@@ -908,3 +908,11 @@ Shift tests (at d9d2544, each from a verified build, .bss pads): 8014F400
 
 Shift tests: code_801779C0 (at d63f091) 38/38 references followed;
 code_80179810 (d3d67d2) 146/146; code_801802E0 (fe9f379) 22/22.
+
+## code_80182090's `.bss`: `[0x80297C00, 0x80297C24)`, defined
+
+`Puzzle *`, `Action *`, `Condition *`, `GaribGp *`, `s16` x2, `u8[8]` (the
+model-name buffer func_801831FC reads eight bytes into; on 8, so the word
+at 0x80297C14 is the ladder's pad), `s16` x2. Every word is code_80182090's
+alone. Its start is the 16-byte line behind code_80180A80's block (which
+ends at 0x80297BF4); its end is 0xC bytes short of code_80188F90's block.

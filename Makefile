@@ -498,7 +498,10 @@ build/src/code_80180A80.c.o: COMM_IN_ORDER := 1
 # pool). Until this line the same .align was an asm() statement in the .c.
 build/src/code_80180A80.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/code_80182090.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_80182090.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Defines its own .data and .bss: `-G 0` for gas and COMM_IN_ORDER, as
+# code_80133E60.
+build/src/code_80182090.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80182090.c.o: COMM_IN_ORDER := 1
 # This object's .rodata run is ROM 0x9BA0..0xA4F0 and its last literal,
 # func_80188A5C's "Plat_Str", ends at 0xA4E8; the eight zero bytes up to
 # code_80188F90's pair belong to no symbol, so the section's own trailing

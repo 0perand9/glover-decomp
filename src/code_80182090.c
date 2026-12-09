@@ -99,12 +99,26 @@ typedef struct Vent {
  *    "(u8 *)&D_80297C10 + 8": the same symbol+8 address constant (it is the
  *    model-name buffer the TU also knows as D_80297C18).
  * Whole object re-measured: every byte outside func_80186420 identical. */
-extern s16 D_80297C10;
+/* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x80297C00,
+ * 0x80297C24), defined here in address order (their first declarations;
+ * COMM_IN_ORDER keeps it; the header declares none of them): the puzzle,
+ * action and condition being built and the garib group, two counters, the
+ * model-name buffer the level script reads eight bytes into (on 8: the
+ * word at 0x80297C14 is the ladder's pad), two more counters. Every word is
+ * this object's alone (notes/DATA_HIGH_EXTENTS.md). */
+Puzzle *D_80297C00;
+Action *D_80297C04;
+Condition *D_80297C08;
+GaribGp *D_80297C0C;
+s16 D_80297C10;
+s16 D_80297C12;
+u8 D_80297C18[8];
+s16 D_80297C20;
+s16 D_80297C22;
 extern s16 D_801EFD44;
 
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern void *memcpy(void *dst, void *src, s32 n);
-extern u8 D_80297C18[];
 extern f32   func_80147460(f32 y, f32 x);
 extern f32   sqrtf(f32);
 extern void  func_801BAF8C(Blur *blur);
@@ -128,8 +142,6 @@ typedef struct Unk12 {
  * table): func_80182090 clears ten of them; func_801857D4 fills one per rope
  * and counts them in D_80297C22. */
 
-extern s16    D_80297C12;
-extern s16    D_80297C22;
 extern s32    D_801EFDD0;
 extern Unk12  D_801EFDE4[];
 
@@ -745,7 +757,6 @@ extern Fog    D_801ED400;
 extern u8     D_801ED40C[][4];
 extern Hit  D_801F95C8;
 extern Hit  D_801F95F0;
-extern s16    D_80297C20;
 
 extern void func_80178B6C(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7,
                           s16 arg8, f32 arg9);
@@ -1086,9 +1097,6 @@ typedef struct CamCond {
     /* 0x1C */ u8  pad1C[0x8];
 } CamCond;
 
-extern Puzzle *D_80297C00;
-extern Action *D_80297C04;
-extern Condition   *D_80297C08;
 
 
 extern s32     func_801910AC(s16 arg0);
@@ -1324,7 +1332,6 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
 /* Globals and callees only func_80184FC0 (so far) uses from this file. */
 extern void func_8018B3FC(GaribGp *g);
 extern void func_8018DD54(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3);
-extern GaribGp *D_80297C0C;
 extern s32 D_80299478;
 
 s32 func_80184FC0(s16 arg0, u8 **arg1) {
