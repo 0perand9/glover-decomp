@@ -2836,18 +2836,23 @@ typedef struct Garib {
 
 /* A group of garibs: func_8013FCDC(0xD8, 1, "GaribGp%d") in the level
  * loader, (0xD8, 1, "GaribGroup") for the one an enemy leaves behind
- * (code_80191120.c's func_80195D50). Its inner list's
- * sentinel is the two words at +0x08 (the last garib, then the first: the
- * list code uses (Garib *)&g->unk08), a count, a centre and a radius. A node
- * of the group list at 0x802993A0 (GaribList). Nine views in eight files:
- * GaribGp (two), Group (three), ONode, NodeC, NodeG, CGroup, GaribGroup. */
+ * (code_80191120.c's func_80195D50). Its garibs, a list whose sentinel is a
+ * Garib at +0x08 (so &g->list.sentinel is a usable node) with the count
+ * behind it at +0xB8, a centre and a radius. A node of the group list at
+ * 0x802993A0 (GaribList). Nine views in eight files: GaribGp (two), Group
+ * (three), ONode, NodeC, NodeG, CGroup, GaribGroup; code_8018B310.c's list
+ * functions had the inner list as a type of its own (Owner, ListD, NodeD:
+ * func_8018B48C needs &o->list in a register before its test), which is
+ * GaribRing; the others spelled it flat (unk08, unk0C, unkB8). */
+typedef struct GaribRing {
+    /* 0x00 */ Garib sentinel;       /* .prev the last garib, .next the first */
+    /* 0xB0 */ s32   count;
+} GaribRing;
+
 typedef struct GaribGp {
     /* 0x00 */ struct GaribGp *prev;
     /* 0x04 */ struct GaribGp *next;
-    /* 0x08 */ Garib *unk08;
-    /* 0x0C */ Garib *unk0C;
-    /* 0x10 */ u8    pad10[0xA8];
-    /* 0xB8 */ s32   unkB8;          /* how many garibs */
+    /* 0x08 */ GaribRing list;
     /* 0xBC */ u8    padBC[4];
     /* 0xC0 */ Vec3f unkC0;          /* centre */
     /* 0xCC */ f32   unkCC;          /* radius */

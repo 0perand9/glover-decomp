@@ -137,23 +137,6 @@ void func_801B760C(Vec3f *v);
 
 extern f32 func_8015B524(void *arg0, void *arg1, void *arg2, void *arg3);
 
-/* --- registry D: node 0xB0 bytes, embedded in a bigger object at +8 ------ */
-typedef struct NodeD {
-    /* 0x00 */ struct NodeD *prev;
-    /* 0x04 */ struct NodeD *next;
-    /* 0x08 */ u8 unk08[0xA8];
-} NodeD;
-
-typedef struct ListD {
-    /* 0x00 */ NodeD sentinel;
-    /* 0xB0 */ s32 count;
-} ListD;
-
-typedef struct Owner {
-    /* 0x00 */ u8 unk00[8];
-    /* 0x08 */ ListD list;
-} Owner;
-
 
 /* Appends at the tail. These two are the functions spimdisasm could not find:
  * the four bytes of linker fill ahead of func_8018B310 are not an instruction,
@@ -231,7 +214,7 @@ void func_8018B44C(GaribGp *n) {
     D_802993A0.count--;
 }
 
-void func_8018B47C(ListD *l) {
+void func_8018B47C(GaribRing *l) {
     l->count = 0;
     l->sentinel.prev = &l->sentinel;
     l->sentinel.next = &l->sentinel;
@@ -242,8 +225,8 @@ void func_8018B47C(ListD *l) {
  * delay slot at 0x8018B494), which only happens if the expression is evaluated
  * outside the if. Spelled with every access as o->list.* the addiu lands after
  * the count increment and the delay slot stays empty, 4/14. */
-void func_8018B48C(Owner *o, NodeD *n) {
-    ListD *l = &o->list;
+void func_8018B48C(GaribGp *o, Garib *n) {
+    GaribRing *l = &o->list;
 
     if (n->next == NULL) {
         l->count++;
@@ -285,7 +268,7 @@ void func_8018B4C4(s16 id, f32 height) {
                 n->unkC0.y = height;
             }
             n->unkD0 = 0;
-            for (s = n->unk0C; s != (Garib *)&n->unk08; s = s->next) {
+            for (s = n->list.sentinel.next; s != &n->list.sentinel; s = s->next) {
                 if (s->unk0D == 0) {
                     s->unk10 = 1.0f;
                     s->unk14 = 1.0f;
@@ -391,7 +374,7 @@ void func_8018B650(void) {
     }
     for (n = D_802993A0.sentinel.next; n != &D_802993A0.sentinel; n = n->next) {
         first = 1;
-        for (s = n->unk0C; s != (Garib *)&n->unk08; s = s->next) {
+        for (s = n->list.sentinel.next; s != &n->list.sentinel; s = s->next) {
             if (s->unk0D != 0) {
                 if (s->unk0D >= 2) {
                     s->unk0D--;
@@ -444,7 +427,7 @@ void func_8018B650(void) {
             func_80148E48(&n->unkC0, &D_8029F978.unk34) > n->unkCC) {
             continue;
         }
-        for (s = n->unk0C; s != (Garib *)&n->unk08; s = s->next) {
+        for (s = n->list.sentinel.next; s != &n->list.sentinel; s = s->next) {
             if (abs(s->unk0D) == 1) {
                 best = 100000.0f;
                 if (D_8029F468.unk00 == 0) {

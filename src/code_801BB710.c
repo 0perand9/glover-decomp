@@ -393,7 +393,7 @@ void func_801BB9AC(u8 id, u8 show) {
         break;
     case 13:
         for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
-            for (n = g->unk0C; n != (Garib *)&g->unk08; n = n->next) {
+            for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
                 if (n->unk0E == 0) {
                     if (on) {
                         func_8014B7F0(&n->unk18, &D_801EFD64[3], 0);

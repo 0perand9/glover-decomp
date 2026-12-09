@@ -884,9 +884,9 @@ void func_8011CD50(s32 arg0) {
     }
     D_80299250.count = 0;
     for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = gnext) {
-        e = g->unk0C;
+        e = g->list.sentinel.next;
         gnext = g->next;
-        for (; e != (Garib *)&g->unk08; e = enext) {
+        for (; e != &g->list.sentinel; e = enext) {
             enext = e->next;
             func_80141720(&e);
         }

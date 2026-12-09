@@ -1358,7 +1358,7 @@ s32 func_801AB404(Bullet *self) {
         return 1;
     }
     for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
-        for (p = g->unk0C; p != (Garib *)&g->unk08; p = p->next) {
+        for (p = g->list.sentinel.next; p != &g->list.sentinel; p = p->next) {
             if (p->unk0D != 0) {
                 if (func_80148EBC(&self->act.unk34, &p->unk18.unk0C) <
                     (self->act.unk30 + 10.0f) * (self->act.unk30 + 10.0f)) {
@@ -2179,7 +2179,7 @@ void func_801ADAF8(Bullet *b, Vec3f *pos) {
                 b->unk164 = (Actor *)&b->unk164->unk34;
             }
             for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
-                for (p = g->unk0C; p != (Garib *)&g->unk08; p = p->next) {
+                for (p = g->list.sentinel.next; p != &g->list.sentinel; p = p->next) {
                     if (p->unk0D != 0) {
                         d = func_80148EBC(&p->unk18.unk0C, &D_802902D8.unk34);
                         if (d < best) {

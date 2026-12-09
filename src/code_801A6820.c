@@ -819,7 +819,7 @@ void func_801A7B8C(void) {
         }
     }
     for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
-        for (n = g->unk0C; n != (Garib *)&g->unk08; n = n->next) {
+        for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
             if (!(n->unkA8 > 360000.0f)) {
                 if (n->unk5C > n->unk5D) {
                     n->unk5C = MAX(n->unk5D, n->unk5C - 10);
@@ -880,7 +880,7 @@ void func_801A8528(void) {
         }
     }
     for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
-        for (n = g->unk0C; n != (Garib *)&g->unk08; n = n->next) {
+        for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
             if (!(n->unkA8 > 360000.0f) && n->unk0D != 0 && n->unk0F == 1) {
                 n->unk50 = func_8015B524(&n->unk18.unk0C, &n->unk54, &plat, NULL);
             }
