@@ -44,6 +44,7 @@ typedef struct Boss {
 
 /* One colour of the bar palette at D_801F19C0, 8-byte stride. */
 
+extern SprSlot  D_8028DCD0[];
 extern Gfx  *D_80202240;
 
 extern Sprite D_801ED34C;
