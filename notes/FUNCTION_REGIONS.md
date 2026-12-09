@@ -109,10 +109,13 @@ Leaf functions store unused arguments to their home slots
 cannot share a translation unit with it, and decompiling it means building
 these three files with IDO (`tools/ido`, `tools/ido53` in the primary), plus
 IDO's own `.rodata`/`.data` placement: its pooled constants are .rodata
-0x8010C170-0x8010C1F0 and 0x8010C200, its tables .data 0x801F3E00-0x801F46D0
+0x8010C170-0x8010C1F0 and 0x8010C200, its tables .data 0x801F3E00-0x801F43A0
 (the handler table is 0x801F40C0, 43 entries) and 0x801F0000-0x801F008C, its
-.bss 0x802AB010.., 0x802AD370 and 0x802B0000... **Needs the owner's call:**
-adding a second compiler to the build is a project decision. Not attempted.
+.bss 0x802AB010.., 0x802AD370 and 0x802B0000... The `.data` upper end was
+first written here as 0x801F46D0; corrected to 0x801F43A0, where
+`gu/rotate.c`'s data begins (the three objects reference nothing above
+0x801F41F8; `notes/SDK_DATA.md`). **Owner's call (2026-12-09): IDO goes into
+the build for these three files.**
 
 Objects: three, both inner seams pad-proved (two zero words after a spent
 delay slot, next start 16-aligned): 0x801C2C10 and 0x801C3710. Upper end is

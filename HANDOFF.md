@@ -125,6 +125,38 @@ authority. Two rules govern what may land:
        of 187 words with the rule and 185 without. The second nop behind the
        slot (nine sites) has since been measured and is in the tool as pass 0c
        (2026-12-07; see "Landed on a blanket instruction" in README.md).
+   - **Owner rulings of 2026-12-09** ("yes to all", on the measurements in
+     `notes/BLANKET_REVISIT.md`, `notes/FUNCTION_REGIONS.md` and
+     `notes/SDK_DATA.md`). Each is scoped to what the ROM showed.
+     - *Four blanket-instruction items are now rulings*: the red-channel
+       variable in `func_801ABD38` (the `alpha` argument: one pseudo across a
+       merge), `goto done` in `func_80157708` (the control flow itself; the
+       goto-free flag form is ten instructions long), `D_8028FBB0[2]` /
+       `D_802902D0[2]` (an aggregate is required and no larger one is shown),
+       `D_801F1AD8[3]` (an aggregate is required; read by index). Two more get
+       the `i += nv;` treatment, required in kind but not in letter:
+       `Plane *p = NULL;` in `func_80162FF8` and the repeated
+       `if (k >= 0.0f)` in `func_801B2B58`. `func_801B4078` and
+       `func_801A7B8C` stay open.
+     - *Inline assembly for an instruction C cannot express*
+       (`__asm__("break 1")` in `func_8010D39C`): the trap is in the ROM in
+       the middle of compiled code. Admissible because it records the
+       instruction and steers nothing, as `#line` records two facts. Not a
+       licence to write any other instruction as inline assembly when C can
+       produce it.
+     - *IDO in the build* for the three audio objects at 0x801BF800..0x801C4030,
+       which the ROM shows were compiled by IDO (`or` moves, argument spills in
+       leaves). That compiler for those three files only.
+     - *`SDK_COMM_IN_ORDER`* (Makefile): the SDK counterpart of
+       `COMM_IN_ORDER`, per object, linker emulation of the same kind.
+     - *A text-less object is named after its `.data` address*
+       (`src/code_801EAB30.c`).
+     - *The SDK owns `.data` 0x801F43A0..0x801F46D0*; the IDO objects' `.data`
+       is 0x801F3E00..0x801F43A0 (and 0x801F0000..0x801F008C). Every reference
+       above 0x801F41F8 is the SDK's.
+     - *`D_801F0238` may be retyped from `MtxF` to the vertex data its bytes
+       are*, kept only if `code_801425D0.c`'s whole-object copy stays
+       byte-identical.
    - **`func_8014D3AC` is the vindication case.** Its 73/73 was rejected for
      the scalar-as-array trick; it was later matched 73/73 with the plain
      scalar. Holding the line cost one function's delay and bought a correct
