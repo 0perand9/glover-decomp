@@ -29,6 +29,7 @@
 Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 
 /* src/code_8010C920.c */
+s32 func_8010D4DC(char *name, s32 mode);
 s32 func_8010D5FC(s32 fd);
 s32 func_8010D728(s32 fd, u8 *buf, u32 len);
 

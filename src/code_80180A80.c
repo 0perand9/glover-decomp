@@ -74,7 +74,6 @@ extern void func_801B760C(Vec3f *v);
 extern void func_801AEC14(void);
 
 extern void func_801BC43C(void);
-extern s32 func_8010D4DC(char *name, s32 mode);
 extern s32 sprintf(void *buf, void *fmt, ...);
 
 /* Forward declarations for functions defined in this file,
