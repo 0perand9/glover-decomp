@@ -1494,8 +1494,8 @@ typedef struct Unk5AC {
  * it does the player's second actor D_8028FBD8.unk1F8, and func_801AEE04
  * takes an actor's member offsets off it (+0x34, +0x78, +0x7C, +0x9C from
  * 0x8029F504) and its +0xC8 from 0x8029F487. 0xE4 bytes, sizeof(Actor).
- * unk15C is read as a float here (0x8016A994 lwc1) and declared s32 in
- * src/code_801AE510.c's `Timers`, which only tests the byte behind it. */
+ * unk15C is read as a float here (0x8016A994 lwc1); src/code_801AE510.c,
+ * which had it and unk160 as a `Timers` of its own, only stores zero to it. */
 typedef struct Unk164 {
     /* 0x000 */ s32   unk00;
     /* 0x004 */ Unk300 *unk04;            /* `Unk300 *` in src/code_80191120.c; case 42
