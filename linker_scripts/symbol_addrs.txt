@@ -914,7 +914,7 @@ D_8010B664 = 0x8010B664; // type:f32 size:0x4
 // identically to %lo(D_801E7634), so no byte moves. It is a separate object
 // from the bare f32 at 0x801E762C, which func_80125040 reaches with the fully
 // symbolic form at all six of its references.
-D_801E7630 = 0x801E7630;
+D_801E7630 = 0x801E7630; // size:0xC
 
 // src/code_8011C7F0.c -- the period assembler pooled three consecutive
 // doubles in run 9 at 4 mod 8 (0x8010177C, 0x80101784, 0x8010178C), and
@@ -937,7 +937,7 @@ D_8010178C = 0x8010178C; // type:f32 size:4
 // splat never made a label, but the two are independent state: func_8011DF60
 // tests the index for equality and counts the timer down. %lo(D_801E7599) and
 // %lo(D_801E7598 + 1) assemble identically, so naming it moves no byte.
-D_801E7599 = 0x801E7599;
+D_801E7599 = 0x801E7599; // defined:True
 
 // src/code_8011C7F0.c -- the one Src record func_80120A90 fills in and hands
 // to both fade actors display lists. It sits inside splat s 0x14-byte bss
@@ -1727,3 +1727,24 @@ D_801EF46F = 0x801EF46F; // defined:True
 D_801EF471 = 0x801EF471; // defined:True
 D_801EEC14 = 0x801EEC14; // size:0x2C
 D_801EEC44 = 0x801EEC44; // size:0x7E9
+
+// src/code_8011C7F0.c's .data (notes/code_8011C7F0_DATA.md). Its variables at
+// addresses that are not a multiple of four are marked defined, and its
+// arrays and records are given their sizes, so that splat writes neither as
+// numbers into undefined_syms_auto.txt (which would override the C
+// definitions).
+D_801E7462 = 0x801E7462; // defined:True
+D_801E7466 = 0x801E7466; // defined:True
+D_801E760E = 0x801E760E; // defined:True
+D_801E765A = 0x801E765A; // defined:True
+D_801E766A = 0x801E766A; // defined:True
+D_801E76A4 = 0x801E76A4; // defined:True
+D_801E6790 = 0x801E6790; // size:0xC0
+D_801E6850 = 0x801E6850; // size:0xC0
+D_801E6910 = 0x801E6910; // size:0xA80
+D_801E7390 = 0x801E7390; // size:0xA8
+D_801E743C = 0x801E743C; // size:0x24
+D_801E7500 = 0x801E7500; // size:0xC
+D_801E7530 = 0x801E7530; // size:0x60
+D_801E75B8 = 0x801E75B8; // size:0xC
+D_801E76A0 = 0x801E76A0; // size:0x3

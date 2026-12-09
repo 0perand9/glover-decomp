@@ -133,11 +133,11 @@ extern SpikeList D_80299488;
  * lwl/lwr words and an `lh`/`sh` tail (0x80116B08..0x80116B7C), which cc1
  * emits for memcpy only when BOTH declarations are known to be 2-aligned; a
  * cast does not carry alignment into memcpy and an incomplete tag fixes the
- * declaration's at 1 (both measured: lb/sb tails). Spelled inline, without
- * a tag, until LevelBest moves to structs.h: a named type here would
- * collide with those files' own typedefs. The two -O0 objects that pass it to
- * memcpy as bytes (code_80132940.c, code_80139D70.c) emit calls either way. */
-extern struct { s16 score; char name[4]; } D_801E6850[];
+ * declaration's at 1 (both measured: lb/sb tails). LevelBest is in
+ * include/structs.h now; code_8011C7F0.c defines the table. The two -O0
+ * objects that pass it to memcpy as bytes (code_80132940.c,
+ * code_80139D70.c) emit calls either way. */
+extern LevelBest D_801E6850[];
 
 extern s16 D_801E7460;
 extern s16 D_801E7464;

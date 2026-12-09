@@ -4903,8 +4903,9 @@ void func_80128F74(void) {
 
 /* The hub cutscene's captions: the animation frame each goes up on and how
  * long it stays, ended by a zero frame; D_801EAC68 has the three languages'
- * text for each. Rgb is src/code_8014A5C0.c's 8-byte palette entry
- * (D_801F19C0); the three bytes at 0x801E76A0 are read the same way. */
+ * text for each. The three bytes at 0x801E76A0 are a colour read r, g, b;
+ * they are u8[3] and not src/code_8014A5C0.c's 8-byte Rgb, because the s16
+ * D_801E76A4 sits four bytes in. */
 typedef struct Caption {
     /* 0x00 */ s16 unk00;
     /* 0x02 */ s16 unk02;
@@ -4916,7 +4917,7 @@ extern TextEntry  *D_801F847C;
 extern Bullet  *D_801F8480[3];
 extern s32     D_801F848C;
 extern s16     D_801E76A4;
-extern Rgb     D_801E76A0;
+extern u8      D_801E76A0[];
 extern s32     D_801E7690;
 extern s32     D_801E7694;
 extern f32     D_801E7698;
@@ -4924,6 +4925,282 @@ extern u8      D_802988B8;
 extern u8      D_802988B9;
 extern u8      D_802988BA;
 void func_801B7344(Vec3f *a, s32 b, f32 c);
+
+/* THIS OBJECT'S .data, defined here in the ROM's order: vram 0x801E6790..
+ * 0x801E76A6 (ROM 0xE7790..0xE86A6), every value the ROM's.
+ * notes/code_8011C7F0_DATA.md has the extent and the evidence. The block
+ * stands here, below the Caption type it needs; the externs above (and in
+ * include/variables.h) are what the code ahead of it sees. Pieces nothing
+ * references are marked UNKNOWN where they stand.
+ *
+ * The best times by level, five a world, and the defaults they are reset
+ * to (code_80114740, code_80132940 and code_80139D70 reach them too). */
+LevelBest D_801E6790[32] = {
+    { 90, "WUK" },
+    { 150, "CAD" },
+    { 270, "MAT" },
+    { 135, "DIB" },
+    { 245, "STE" },
+    { 450, "KEV" },
+    { 360, "NIK" },
+    { 330, "ALX" },
+    { 120, "FLN" },
+    { 110, "JIM" },
+    { 500, "TDY" },
+    { 315, "JOF" },
+    { 360, "TOM" },
+    { 160, "XRS" },
+    { 190, "JON" },
+    { 180, "RIK" },
+    { 450, "TNY" },
+    { 450, "ASH" },
+    { 145, "DAZ" },
+    { 85, "PST" },
+    { 315, "ROB" },
+    { 225, "GRM" },
+    { 315, "GDY" },
+    { 280, "SCT" },
+    { 40, "JSE" },
+    { 315, "TEE" },
+    { 180, "IAN" },
+    { 600, "MIK" },
+    { 360, "BEN" },
+    { 190, "SAT" },
+    { 15, "BUM" },
+    { 15, "BUM" },
+};
+LevelBest D_801E6850[32] = {
+    { 90, "WUK" },
+    { 150, "CAD" },
+    { 270, "MAT" },
+    { 135, "DIB" },
+    { 225, "STE" },
+    { 450, "KEV" },
+    { 360, "NIK" },
+    { 330, "ALX" },
+    { 120, "FLN" },
+    { 110, "JIM" },
+    { 500, "TDY" },
+    { 315, "JOF" },
+    { 360, "TOM" },
+    { 150, "XRS" },
+    { 190, "JON" },
+    { 180, "RIK" },
+    { 450, "TNY" },
+    { 450, "ASH" },
+    { 135, "DAZ" },
+    { 85, "PST" },
+    { 315, "ROB" },
+    { 225, "GRM" },
+    { 315, "GDY" },
+    { 270, "SCT" },
+    { 40, "JSE" },
+    { 315, "TEE" },
+    { 180, "IAN" },
+    { 600, "MIK" },
+    { 360, "BEN" },
+    { 190, "SAT" },
+    { 15, "BUM" },
+    { 15, "BUM" },
+};
+
+/* The levels, 48 of them, 0x38 bytes each: the name the debug menu and the
+ * level select print, then the members include/structs.h's Level gives.
+ * Several name buffers hold bytes after their NUL ("50%", "90%" and the like,
+ * at +0x18): the ROM has them, so the initialisers spell them, as string
+ * literals with the NULs written out. */
+Level D_801E6910[48] = {
+    { "HUB 1", 2, 30, 1000, { 0 }, 28, 0xFFFF },
+    { "HUB 2", 3, 30, 1000, { 0 }, 28, 0xFFFF },
+    { "HUB 3\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0" "50%", 4, 30, 1000, { 0 }, 29, 0xFFFF },
+    { "HUB 4\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0" "50%", 5, 30, 1000, { 0 }, 30, 0xFFFF },
+    { "HUB 5\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0" "50%", 6, 30, 1000, { 0 }, 31, 0xFFFF },
+    { "HUB 6\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0" "50%", 7, 30, 1000, { 0 }, 32, 0xFFFF },
+    { "HUB 7\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0" "50%", 8, 30, 1000, { 0 }, 32, 0xFFFF },
+    { "HUB 8\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0" "50%", 9, 30, 1000, { 0 }, 33, 0xFFFF },
+    { "CAVE\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\090%", 10, 30, 2000, { 0 }, 0, 0xFFFF },
+    { "ASSAULT COURSE\0\0\0\0\0\0\0\0\0\090%", 11, 30, 1000, { 0 }, 25, 0xFFFF },
+    { "ATLANTIS 1\0\0\0\0\0\0\0\0\0\0\0\0\0\095%", 13, 0, 800, { 0 }, 1, 0xFFFF },
+    { "ATLANTIS 2\0\0\0\0\0\0\0\0\0\0\0\0\0\090%", 14, 1, 1000, { 0 }, 2, 0xFFFF },
+    { "ATLANTIS 3\0\0\0\0\0\0\0\0\0\0\0\0\0\090%", 15, 2, 1000, { 0 }, 3, 0xFFFF },
+    { "ATLANTIS BOSS\0\0\0\0\0\0\0\0\0\0\095%", 17, 3, 1500, { 0 }, 4, 0xFFFF },
+    { "ATLANTIS BONUS\0\0\0\0\0\0\0\0\0\0" "0%", 18, 4, 1100, { 0 }, 58, 0x168 },
+    { "CARNIVAL 1\0\0\0\0\0\0\0\0\0\0\0\0\0\090%", 20, 5, 1000, { 0 }, 5, 0xFFFF },
+    { "CARNIVAL 2\0\0\0\0\0\0\0\0\0\0\0\0\0\080%", 21, 6, 1000, { 0 }, 6, 0xFFFF },
+    { "CARNIVAL 3\0\0\0\0\0\0\0\0\0\0\0\0\0\080%", 23, 7, 1000, { 0 }, 7, 0xFFFF },
+    { "CARNIVAL BOSS\0\0\0\0\0\0\0\0\0\0\095%", 25, 8, 1800, { 0 }, 8, 0xFFFF },
+    { "CARNIVAL BONUS\0\0\0\0\0\0\0\0\0\080%", 26, 9, 1200, { 0 }, 58, 0x5A },
+    { "PIRATES 1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\080%", 39, 10, 1000, { 0 }, 9, 0xFFFF },
+    { "PIRATES 2\0\0\0\0\0\0\0\0\0\0\0\0\0\0\090%", 40, 11, 1000, { 0 }, 10, 0xFFFF },
+    { "PIRATES 3\0\0\0\0\0\0\0\0\0\0\0\0\0\0\080%", 43, 12, 1000, { 0 }, 11, 0xFFFF },
+    { "PIRATES BOSS\0\0\0\0\0\0\0\0\0\0\0\095%", 44, 13, 1200, { 0 }, 12, 0xFFFF },
+    { "PIRATES BONUS\0\0\0\0\0\0\0\0\0\0\0" "0%", 45, 14, 800, { 0 }, 58, 0xB4 },
+    { "PREHIST 1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\080%", 47, 15, 1000, { 0 }, 13, 0xFFFF },
+    { "PREHIST 2\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0" "60%", 49, 16, 1000, { 0 }, 14, 0xFFFF },
+    { "PREHIST 3\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0" "60%", 52, 17, 1000, { 0 }, 15, 0xFFFF },
+    { "PREHIST BOSS\0\0\0\0\0\0\0\0\0\0\0\0" "60%", 53, 18, 3000, { 0 }, 16, 0xFFFF },
+    { "PREHIST BONUS\0\0\0\0\0\0\0\0\0\0\0" "0%", 54, 19, 1200, { 0 }, 58, 0x3C },
+    { "FEAR 1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\080%", 56, 20, 1000, { 0 }, 17, 0xFFFF },
+    { "FEAR 2\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\080%", 58, 21, 1000, { 0 }, 18, 0xFFFF },
+    { "FEAR 3\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0" "70%", 61, 22, 1000, { 0 }, 19, 0xFFFF },
+    { "FEAR BOSS\0\0\0\0\0\0\0\0\0\0\0\0\0\0\095%", 62, 23, 1800, { 0 }, 20, 0xFFFF },
+    { "FEAR BONUS\0\0\0\0\0\0\0\0\0\0\0\0\0\0" "0%", 63, 24, 800, { 0 }, 58, 0x5A },
+    { "SPACE 1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0" "70%", 29, 25, 1000, { 0 }, 21, 0xFFFF },
+    { "SPACE 2\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0" "0%", 30, 26, 1000, { 0 }, 22, 0xFFFF },
+    { "SPACE 3\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0" "50%", 31, 27, 1000, { 0 }, 23, 0xFFFF },
+    { "SPACE BOSS 1\0\0\0\0\0\0\0\0\0\0\0\080%", 33, 28, 3750, { 0 }, 24, 0xFFFF },
+    { "SPBTWEEN\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0" "0%", 71, 30, 800, { 0 }, 24, 0xFFFF },
+    { "SPACE BOSS 2\0\0\0\0\0\0\0\0\0\0\0\0" "50%", 33, 28, 5000, { 0 }, 24, 0xFFFF },
+    { "SPACE BONUS\0\0\0\0\0\0\0\0\0\0\0\0\0" "0%", 35, 29, 1000, { 0 }, 58, 0x96 },
+    { "WAYROOM\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0" "0%", 67, 30, 800, { 0 }, 0, 0xFFFF },
+    { "PRESENT\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0" "0%", 68, 30, 800, { 0 }, 59, 0xFFFF },
+    { "FLYTHRU\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0" "0%", 9, 30, 800, { 0 }, 33, 0xFFFF },
+    { "FLYTHRU2\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0" "0%", 9, 30, 800, { 0 }, 33, 0xFFFF },
+    { "INTRO\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0" "0%", 65, 30, 800, { 0 }, 26, 0xFFFF },
+    { "OUTRO\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0" "0%", 66, 30, 800, { 0 }, 27, 0xFFFF },
+};
+
+/* The worlds' records (World, above). */
+World D_801E7390[7] = {
+    { 64, 9, { 0, 0, 0, 0, 0 }, 0, "endlev2.bmp" },
+    { 12, 3, { 10, 11, 12, 13, 14 }, 12, "atlantis.bmp" },
+    { 19, 4, { 15, 16, 17, 18, 19 }, 17, "carnivbg.bmp" },
+    { 38, 6, { 20, 21, 22, 23, 24 }, 22, "pirmoon.bmp" },
+    { 46, 7, { 25, 26, 27, 28, 29 }, 27, "prehist.bmp" },
+    { 55, 8, { 30, 31, 32, 33, 34 }, 32, "fearme.bmp" },
+    { 27, 5, { 35, 36, 37, 38, 41 }, 37, "space2.bmp" },
+};
+/* UNKNOWN: a word holding 1, behind the last World, that nothing
+ * references. s32 is the smallest declaration that keeps the captions at
+ * 0x801E743C; it is not a recovered type. */
+s32 D_801E7438 = 1;
+
+/* The hub cutscene's captions (Caption, above): seven, the zero frame that
+ * ends them, and one more record the loop never reaches. */
+Caption D_801E743C[9] = {
+    { 88, 30 }, { 268, 30 }, { 473, 30 }, { 756, 30 }, { 873, 30 }, { 1018, 30 }, { 1139, 30 }, { 0, 0 }, { 0, 30 },
+};
+s16 D_801E7460 = 0;
+s16 D_801E7462 = 0;
+s16 D_801E7464 = 0;
+s16 D_801E7466 = 0;
+s16 D_801E7468 = 0;
+s32 D_801E746C = 0;
+s32 D_801E7470 = 0;
+s32 D_801E7474 = 0;
+s32 D_801E7478 = 0;
+s32 D_801E747C = 0;
+
+/* 0x80 bytes of 0xFF, and the descriptor-like words below hold its address. */
+u8 D_801E7480[0x80] = {
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+};
+
+/* The three difficulties (code_8018B310 reads them too). */
+Difficulty D_801E7500[3] = {
+    { 10, 40, 5000 }, { 5, 50, 10000 }, { 3, 60, 15000 },
+};
+/* UNKNOWN, all eight: 0x24 bytes behind the difficulties that nothing
+ * references by name -- three zero words, the halfwords 8, 8, 4, 4, then
+ * 0x80, 2, the ADDRESS of D_801E7480 (the 0x80-byte buffer above: 0x80 is
+ * its size) and a zero. They read like one descriptor of that buffer, but
+ * no code shows its shape, so each piece is its own smallest declaration;
+ * the pointer is written as the address it is, which the ROM held as a raw
+ * word. */
+s32 D_801E750C[3] = { 0, 0, 0 };
+s16 D_801E7518[4] = { 8, 8, 4, 4 };
+s32 D_801E7520 = 0x80;
+s32 D_801E7524 = 2;
+u8 *D_801E7528 = D_801E7480;
+s32 D_801E752C = 0;
+
+/* The game's state record, read by some thirty files (include/structs.h's
+ * Unk801E7530): mode 1 at start. */
+Unk801E7530 D_801E7530[1] = {
+    { 1, -1, -1, 0, 0, { 0, 0, 0, 0, 0, 0, 0 }, 0, 0, 0, 0, 0,
+      { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+      0, 0, 0, 0, 0, 0 },
+};
+
+s32 D_801E7590 = 0;
+s32 D_801E7594 = 999;
+u8 D_801E7598 = 0;
+u8 D_801E7599 = 0;
+s32 D_801E759C = 0;
+s32 D_801E75A0 = 0;
+s32 D_801E75A4 = 999;
+s32 D_801E75A8 = 0;
+s32 D_801E75AC = 0;
+s32 D_801E75B0 = 999;
+s32 D_801E75B4 = 0;
+
+s16 D_801E75B8[6] = { 110, 220, 210, 110, 120, 195 };
+u8 D_801E75C4 = 0;
+s32 D_801E75C8 = 10;
+s32 D_801E75CC = 17;
+f32 D_801E75D0 = 4.0f;
+f32 D_801E75D4 = 3.0f;
+f32 D_801E75D8 = 10.0f;
+
+s32 D_801E75DC[3] = { 130, 130, 110 };
+s32 D_801E75E8[3] = { 190, 190, 185 };
+s16 D_801E75F4 = 0;
+f32 D_801E75F8 = 0.0f;
+f32 D_801E75FC = 1.0f;
+s16 D_801E7600 = 0;
+f32 D_801E7604 = 0.0f;
+f32 D_801E7608 = 1.0f;
+s16 D_801E760C = 0;
+u8 D_801E760E = 0;
+s32 D_801E7610 = 50;
+s32 D_801E7614 = 20;
+s16 D_801E7618 = 0;
+f32 D_801E761C = 7.0f;
+s16 D_801E7620 = 0;
+f32 D_801E7624 = 0.4f;
+f32 D_801E7628 = 0.0f;
+f32 D_801E762C = 0.0f;
+
+Vec3f D_801E7630 = { 0.0f, 600.0f, 900.0f };
+Vec3f D_801E763C = { -160.0f, 300.0f, 200.0f };
+f32 D_801E7648 = 0.0f;
+u8 D_801E764C = 0;
+SprSlot *D_801E7650 = 0;
+SprSlot *D_801E7654 = 0;
+
+s16 D_801E7658 = 0;
+s16 D_801E765A = 0;
+s32 D_801E765C = 0;
+f32 D_801E7660 = 0.0f;
+u8 D_801E7664 = 0;
+u8 D_801E7665 = 0;
+u8 D_801E7666 = 1;
+u8 D_801E7667 = 0;
+s16 D_801E7668 = 0;
+s16 D_801E766A = 0;
+f32 D_801E766C = 5.0f;
+f32 D_801E7670 = 2.0f;
+u8 D_801E7674 = 0;
+s32 D_801E7678 = 0;
+s16 D_801E767C = 456;
+f32 D_801E7680 = 1.5f;
+f32 D_801E7684 = 8.0f;
+f32 D_801E7688 = 6.0f;
+s32 D_801E768C = 0;
+s32 D_801E7690 = 530;
+s32 D_801E7694 = 551;
+f32 D_801E7698 = 0.85f;
+s32 D_801E769C = 3;
+
+u8 D_801E76A0[3] = { 0x82, 0xFF, 0x14 };
+s16 D_801E76A4 = 0;
 
 /* The hub's cutscene (the one that swaps in "hubevil.bmp"), one call a
  * frame, keyed on the frame counter D_802004E0 and on the animation of the
@@ -5028,9 +5305,9 @@ void func_80129AFC(void) {
             func_801A96A8(m, 0, 0);
             m->sub[0].unk24.desc.unk08 = (D_802004E0 * 3 - 0x3DE + func_80147000(0x38)) / 2;
             m->sub[0].unk24.desc.unk0A = (D_802004E0 * 3 - 0x366 + func_80147000(0x38)) / 2;
-            m->sub[0].unk1D = D_801E76A0.r + func_80147000(0x28);
-            m->sub[0].unk1E = D_801E76A0.g;
-            m->sub[0].unk1F = D_801E76A0.b + func_80147000(0x28);
+            m->sub[0].unk1D = D_801E76A0[0] + func_80147000(0x28);
+            m->sub[0].unk1E = D_801E76A0[1];
+            m->sub[0].unk1F = D_801E76A0[2] + func_80147000(0x28);
             func_801A8E54(m);
         }
     }

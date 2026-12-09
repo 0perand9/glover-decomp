@@ -194,14 +194,16 @@ D_801EEBC9 = 0x801EEBC9;
  * an offset from the object, not a number, so it moves with the definition
  * (measured: notes/STITCH_FREE.md, the shift test). */
 
-/* Three of the pause menu's four u8 (func_8012643C): the cursor's line, the
- * stick's held flag and the yes/no prompt. The ROM reaches them only as
- * "D_801E7664 + 1..3", each with its own %hi/%lo and never through a shared
- * base register, which is what four scalars give and a struct or an array
- * does not; splat named the first. */
-D_801E7665 = 0x801E7665;
-D_801E7666 = 0x801E7666;
-D_801E7667 = 0x801E7667;
+/* The pause menu's four u8 at 0x801E7664..7 (func_8012643C) were named here
+ * as numbers until src/code_8011C7F0.c defined them: they are four scalars
+ * there now, and symbol_addrs.txt marks the odd ones defined. */
+
+/* A MEMBER OF D_801E7530 (src/code_8011C7F0.c defines it: Unk801E7530[1]).
+ * include/variables.h declares 0x801E7544 as `u8 D_801E7544[]`, a message
+ * buffer at +0x14 that code_8011C7F0 and code_80150110 sprintf into; the
+ * record's type calls those 0x40 bytes pad14. An offset from the object, so
+ * it moves with the definition; it goes when Unk801E7530 names the member. */
+D_801E7544 = D_801E7530 + 0x14;
 
 /* Second names for two ROM file bounds (cart-domain addresses), used by
  * func_801326F0 (src/code_801326F0.c). The audio files [0xB04D58A0,

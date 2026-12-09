@@ -3196,6 +3196,17 @@ segments:
       # src/code_8012C2B0.c's .data, ROM 0xE86C0..0xE86C8: the LZSS output
       # cursor and length, two zero words. Debris on both sides; the eight
       # bytes above ("p@locale") are main_data_r11d. notes/code_8012C2B0_DATA.md.
+      # src/code_8011C7F0.c's .data, ROM 0xE7790..0xE86A6, vram 0x801E6790..
+      # 0x801E76A6: the best times and their defaults, the levels, the
+      # worlds, the captions, the difficulties, the state record and about
+      # ninety scalars. 16-aligned behind "streambuf_it" debris (in
+      # main_data). It ends 2 mod 4 with its s16 D_801E76A4, and the ten
+      # bytes of debris behind it ("@AAEXW4eve") start there, which no
+      # `data` subsegment can (splat works in whole words): they are a `bin`
+      # in .data order, as main_rdata1b_r12z is in .rodata.
+      # notes/code_8011C7F0_DATA.md.
+      - [0xE7790, .data, code_8011C7F0]
+      - {start: 0xE86A6, type: bin, name: main_data_r9d, linker_section_order: .data}
       # src/code_8012ACC0.c's .data, ROM 0xE86B0..0xE86B4: one pointer,
       # between debris ("AEXW4eve" below, "@@Z?_Clocpt" above, main_data_r10d).
       # notes/code_8012ACC0_DATA.md.
