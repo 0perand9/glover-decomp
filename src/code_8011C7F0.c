@@ -691,19 +691,6 @@ typedef struct NodeH {
     /* 0x24 */ SubA *unk24;
 } NodeH;
 
-/* 0x802993A0 (linked at +4): each node heads one list at +8, linked at +4. */
-typedef struct SubG {
-    /* 0x00 */ struct SubG *prev;
-    /* 0x04 */ struct SubG *next;
-} SubG;
-
-typedef struct NodeG {
-    /* 0x00 */ struct NodeG *prev;
-    /* 0x04 */ struct NodeG *next;
-    /* 0x08 */ SubG *unk08;
-    /* 0x0C */ SubG *unk0C;
-} NodeG;
-
 /* What D_801E76B0 points to: 0x24-byte records opening with two vectors
  * (func_80128F74 reads the first of records 0..8 and both of record 0). */
 
@@ -712,7 +699,7 @@ extern NodeR   D_802903C0;
 extern Link    D_8029948C;
 extern Link    D_80299290;
 extern LinkJ   D_80299250;
-extern NodeG   D_802993A0;
+extern GaribList   D_802993A0;
 extern Lights  D_802991A0;
 extern s32    *D_8028DA38;
 extern Vec3f   D_801EC7B0;
@@ -781,10 +768,10 @@ void func_8011CD50(s32 arg0) {
     Link *l2;
     Link *l3;
     Link *l4;
-    SubG *e;
-    SubG *enext;
-    NodeG *g;
-    NodeG *gnext;
+    Garib *e;
+    Garib *enext;
+    GaribGp *g;
+    GaribGp *gnext;
     Wind *f;
     Wind *fnext;
     Link *l5;
@@ -967,10 +954,10 @@ void func_8011CD50(s32 arg0) {
         func_80141720(&l4);
     }
     D_80299250.count = 0;
-    for (g = D_802993A0.next; g != &D_802993A0; g = gnext) {
+    for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = gnext) {
         e = g->unk0C;
         gnext = g->next;
-        for (; e != (SubG *)&g->unk08; e = enext) {
+        for (; e != (Garib *)&g->unk08; e = enext) {
             enext = e->next;
             func_80141720(&e);
         }

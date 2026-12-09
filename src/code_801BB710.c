@@ -171,26 +171,8 @@ typedef struct BallKind {
     /* 0x08 */ u8  pad08[0x48];
 } BallKind; /* 0x50 */
 
-/* The nested list at 0x802993A0 (src/code_80182090.c's Group and Node2): an
- * inner node's kind byte at +0xE and its sprite at +0x18. */
-typedef struct CNode {
-    /* 0x00 */ struct CNode *prev;
-    /* 0x04 */ struct CNode *next;
-    /* 0x08 */ u8  pad08[6];
-    /* 0x0E */ u8  unk0E;           /* lbu at 0x801BBEC0 */
-    /* 0x0F */ u8  pad0F[9];
-    /* 0x18 */ Spr unk18;           /* addiu 0x18 at 0x801BBED0 */
-} CNode;
-
-typedef struct CGroup {
-    /* 0x00 */ struct CGroup *prev;
-    /* 0x04 */ struct CGroup *next;
-    /* 0x08 */ CNode *unk08;
-    /* 0x0C */ CNode *unk0C;
-} CGroup;
-
 extern BallKind D_801ED934[];
-extern CGroup D_802993A0;
+extern GaribList D_802993A0;
 /* The switches that are on, bit n for record n. UNSIGNED, and the ROM
  * decides it: func_801BB9AC tests `D_80297BEC & (1 << n)` by building the
  * mask (`sllv` / `and`, 0x801BBA20 and 0x801BC078). On an s32 fold rewrites
@@ -305,8 +287,8 @@ s8 func_801BB938(void) {
  * the counter survives beside the pointer. */
 void func_801BB9AC(u8 id, u8 show) {
     char buf[64];
-    CGroup *g;
-    CNode *n;
+    GaribGp *g;
+    Garib *n;
     s32 i;
     u8 on = 0;
 
@@ -412,8 +394,8 @@ void func_801BB9AC(u8 id, u8 show) {
         func_8014915C(&D_801EC7B0, &D_801EC7B0, 0.7853982f, 2);
         break;
     case 13:
-        for (g = D_802993A0.next; g != &D_802993A0; g = g->next) {
-            for (n = g->unk0C; n != (CNode *)&g->unk08; n = n->next) {
+        for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
+            for (n = g->unk0C; n != (Garib *)&g->unk08; n = n->next) {
                 if (n->unk0E == 0) {
                     if (on) {
                         func_8014B7F0(&n->unk18, &D_801EFD64[3], 0);

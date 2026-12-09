@@ -164,42 +164,8 @@ extern CollectList D_80299290;
  * (ONode/INode) walk: each carries an inner list whose sentinel is the two
  * words at +8, and every inner element holds a sprite whose position is the
  * element's position (+0x24 = unk18.unk0C). */
-typedef struct NodeCSub {
-    /* 0x00 */ struct NodeCSub *prev;
-    /* 0x04 */ struct NodeCSub *next;
-    /* 0x08 */ f32 unk08;           /* fall speed: lwc1/swc1 0x8 throughout func_8018B650 */
-    /* 0x0C */ u8  pad0C;
-    /* 0x0D */ s8  unk0D;
-    /* 0x0E */ u8  unk0E;
-    /* 0x0F */ u8  unk0F;
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ f32 unk14;
-    /* 0x18 */ Spr unk18;
-    /* 0x50 */ f32 unk50;
-    /* 0x54 */ u8  unk54[0x54];
-    /* 0xA8 */ f32 unkA8;           /* squared distance from the camera, swc1 at 0x8018B744 */
-} NodeCSub;
 
-typedef struct NodeC {
-    /* 0x00 */ struct NodeC *prev;
-    /* 0x04 */ struct NodeC *next;
-    /* 0x08 */ NodeCSub *unk08;
-    /* 0x0C */ NodeCSub *unk0C;
-    /* 0x10 */ u8  pad10[0xB0];
-    /* 0xC0 */ Vec3f unkC0;
-    /* 0xCC */ f32 unkCC;
-    /* 0xD0 */ u8  unkD0;
-    /* 0xD1 */ u8  padD1;
-    /* 0xD2 */ s16 unkD2;
-    /* 0xD4 */ u8  padD4[4];
-} NodeC;
-
-typedef struct NodeCList {
-    /* 0x00 */ NodeC sentinel;
-    /* 0xD8 */ s32 count;
-} NodeCList;
-
-extern NodeCList D_802993A0;
+extern GaribList D_802993A0;
 extern f32 func_8015B524(void *arg0, void *arg1, void *arg2, void *arg3);
 
 /* --- registry D: node 0xB0 bytes, embedded in a bigger object at +8 ------ */
@@ -280,7 +246,7 @@ void func_8018B3D8(void) {
 }
 
 /* Registry C inserts at the HEAD, where B appends at the tail. */
-void func_8018B3FC(NodeC *n) {
+void func_8018B3FC(GaribGp *n) {
     if (n->next == NULL) {
         D_802993A0.count++;
         n->prev = &D_802993A0.sentinel;
@@ -290,7 +256,7 @@ void func_8018B3FC(NodeC *n) {
     }
 }
 
-void func_8018B44C(NodeC *n) {
+void func_8018B44C(GaribGp *n) {
     n->prev->next = n->next;
     n->next->prev = n->prev;
     D_802993A0.count--;
@@ -340,8 +306,8 @@ void func_8018B48C(Owner *o, NodeD *n) {
 #ident "$Revision: 1.49 $"
 
 void func_8018B4C4(s16 id, f32 height) {
-    NodeC *n;
-    NodeCSub *s;
+    GaribGp *n;
+    Garib *s;
     void *plat;
 
     for (n = D_802993A0.sentinel.next; n != &D_802993A0.sentinel; n = n->next) {
@@ -350,7 +316,7 @@ void func_8018B4C4(s16 id, f32 height) {
                 n->unkC0.y = height;
             }
             n->unkD0 = 0;
-            for (s = n->unk0C; s != (NodeCSub *)&n->unk08; s = s->next) {
+            for (s = n->unk0C; s != (Garib *)&n->unk08; s = s->next) {
                 if (s->unk0D == 0) {
                     s->unk10 = 1.0f;
                     s->unk14 = 1.0f;
@@ -362,7 +328,7 @@ void func_8018B4C4(s16 id, f32 height) {
                     }
                     s->unk0D = 1;
                     if (s->unk0F == 0) {
-                        s->unk50 = func_8015B524(&s->unk18.unk0C, s->unk54, &plat, 0);
+                        s->unk50 = func_8015B524(&s->unk18.unk0C, &s->unk54, &plat, 0);
                     }
                 }
             }
@@ -435,8 +401,8 @@ static __inline void vecSub(Vec3f *d, Vec3f *a, Vec3f *b) {
  *    and the fifth-garib test `best == dPlayer` at 0x8018BE0C reads $f24
  *    when the player block was skipped. */
 void func_8018B650(void) {
-    NodeC *n;
-    NodeCSub *s;
+    GaribGp *n;
+    Garib *s;
     Vec3f v;
     Pcl *p;
     Pcl *q;
@@ -456,7 +422,7 @@ void func_8018B650(void) {
     }
     for (n = D_802993A0.sentinel.next; n != &D_802993A0.sentinel; n = n->next) {
         first = 1;
-        for (s = n->unk0C; s != (NodeCSub *)&n->unk08; s = s->next) {
+        for (s = n->unk0C; s != (Garib *)&n->unk08; s = s->next) {
             if (s->unk0D != 0) {
                 if (s->unk0D >= 2) {
                     s->unk0D--;
@@ -509,7 +475,7 @@ void func_8018B650(void) {
             func_80148E48(&n->unkC0, &D_8029F978.unk34) > n->unkCC) {
             continue;
         }
-        for (s = n->unk0C; s != (NodeCSub *)&n->unk08; s = s->next) {
+        for (s = n->unk0C; s != (Garib *)&n->unk08; s = s->next) {
             if (abs(s->unk0D) == 1) {
                 best = 100000.0f;
                 if (D_8029F468.unk00 == 0) {

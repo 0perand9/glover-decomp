@@ -158,28 +158,6 @@ typedef struct PickupList {
     /* 0x100 */ s32 count;
 } PickupList;
 
-typedef struct Garib {
-    /* 0x00 */ struct Garib *prev;
-    /* 0x04 */ struct Garib *next;
-    /* 0x08 */ u8 pad08[5];
-    /* 0x0D */ s8 unk0D;
-} Garib;
-
-typedef struct GaribGroup {
-    /* 0x00 */ struct GaribGroup *prev;
-    /* 0x04 */ struct GaribGroup *next;
-    /* 0x08 */ Garib *unk08;
-    /* 0x0C */ Garib *unk0C;
-    /* 0x10 */ u8  pad10[0xC2];
-    /* 0xD2 */ s16 unkD2;
-    /* 0xD4 */ u8  padD4[4];
-} GaribGroup;
-
-typedef struct GaribList {
-    /* 0x00 */ GaribGroup sentinel;
-    /* 0xD8 */ s32 count;
-} GaribList;
-
 extern PickupList D_80299290;
 extern GaribList D_802993A0;
 f32 sqrtf(f32 x);
@@ -953,7 +931,7 @@ s32 func_8018FF50(Cond *c) {
     Plat *p;
     Plat *it;
     Pickup *n;
-    GaribGroup *g;
+    GaribGp *g;
     Garib *s;
     s32 i;
 

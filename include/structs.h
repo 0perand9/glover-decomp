@@ -2727,6 +2727,64 @@ typedef struct ListR {
     /* 0x4C */ s32   count;
 } ListR;
 
+/* A garib, the collectible: func_8013FCDC(0xB0, 1, "Garib") in
+ * code_80182090.c's loader. A node of its group's inner list, its fall
+ * speed, a sprite (+0x18; so +0x20 is its picture and +0x24 its world
+ * position, which two views named directly), the plane under it and a
+ * squared distance from the camera (+0xA8, swc1 at 0x8018B744).
+ * Ten views in nine files: Garib (three), Node2 (two), NodeCSub, INode,
+ * GrpNode, CNode, SubG. The inner list's functions are code_8018B310.c's
+ * (func_8018B3FC, func_8018B47C, func_8018B48C). */
+typedef struct Garib {
+    /* 0x00 */ struct Garib *prev;
+    /* 0x04 */ struct Garib *next;
+    /* 0x08 */ f32   unk08;          /* fall speed: lwc1/swc1 0x8 throughout func_8018B650 */
+    /* 0x0C */ u8    unk0C;
+    /* 0x0D */ s8    unk0D;          /* stored from u8, re-read with lb */
+    /* 0x0E */ u8    unk0E;          /* lbu at 0x801BBEC0 */
+    /* 0x0F */ u8    unk0F;
+    /* 0x10 */ f32   unk10;
+    /* 0x14 */ f32   unk14;
+    /* 0x18 */ Spr   unk18;          /* passed to func_8014B7F0/AC1C */
+    /* 0x50 */ f32   unk50;
+    /* 0x54 */ struct ObjPlane *unk54;
+    /* 0x58 */ u8    pad58[4];
+    /* 0x5C */ u8    unk5C;
+    /* 0x5D */ u8    unk5D;
+    /* 0x5E */ u8    pad5E[0x4A];
+    /* 0xA8 */ f32   unkA8;
+    /* 0xAC */ u8    padAC[4];
+} Garib; /* 0xB0 */
+
+/* A group of garibs: func_8013FCDC(0xD8, 1, "GaribGp%d") in the level
+ * loader, (0xD8, 1, "GaribGroup") for the one an enemy leaves behind
+ * (code_80191120.c's func_80195D50). Its inner list's
+ * sentinel is the two words at +0x08 (the last garib, then the first: the
+ * list code uses (Garib *)&g->unk08), a count, a centre and a radius. A node
+ * of the group list at 0x802993A0 (GaribList). Nine views in eight files:
+ * GaribGp (two), Group (three), ONode, NodeC, NodeG, CGroup, GaribGroup. */
+typedef struct GaribGp {
+    /* 0x00 */ struct GaribGp *prev;
+    /* 0x04 */ struct GaribGp *next;
+    /* 0x08 */ Garib *unk08;
+    /* 0x0C */ Garib *unk0C;
+    /* 0x10 */ u8    pad10[0xA8];
+    /* 0xB8 */ s32   unkB8;          /* how many garibs */
+    /* 0xBC */ u8    padBC[4];
+    /* 0xC0 */ Vec3f unkC0;          /* centre */
+    /* 0xCC */ f32   unkCC;          /* radius */
+    /* 0xD0 */ u8    unkD0;
+    /* 0xD1 */ u8    unkD1;
+    /* 0xD2 */ s16   unkD2;
+    /* 0xD4 */ u8    padD4[4];
+} GaribGp; /* 0xD8 */
+
+/* The garib groups' list at 0x802993A0, the count behind the sentinel. */
+typedef struct GaribList {
+    /* 0x00 */ GaribGp sentinel;
+    /* 0xD8 */ s32      count;
+} GaribList;
+
 /* A light, "Light" to its allocator (func_8013FCDC(0x58, 1, "Light") in
  * code_80165340.c and code_80182090.c), a node of code_80188F90.c's two
  * light registries (0x802991A8 and 0x802988C8). Named LightNode because the
