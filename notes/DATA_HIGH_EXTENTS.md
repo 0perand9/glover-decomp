@@ -711,3 +711,90 @@ type is involved, only how code_8019A990 declares these.)
 
 Shift tests: code_80191120 (at ea76005) 305/305 references followed, the
 five offset names moved; code_80197360 (at 7cbf158) 3/3.
+
+### code_80188F90's `.bss`: `[0x80297C30, 0x80299208)`, defined (after feat/shared-types)
+
+`s32 D_80297C30`; `Light D_80297C38[100][2]` (on 8: the four bytes at
+0x80297C34 are the ladder's); `u8` x3 at 0x802988B8; `Src *D_802988BC` (both
+declarations now `Src *`); `Lights D_802988C0`; `Vec3f D_80298928[14]`;
+`Req D_802989D0[50]` (0x28 each, exactly to 0x802991A0); `Lights D_802991A0`.
+Every word is this object's or a member of its records; the other readers
+(8011C7F0, 801B4010, 8010E0D0, 80182090, 80180A80) reach the three bytes and
+the level's lights. Lower boundary: code_80182090's last word is 0x80297C22,
+0x80297C30 the next 16-byte line. Upper: the wind list at 0x80299210.
+
+`Req` moved from code_80188F90.c to include/structs.h, unchanged, because
+the header now declares the request table (the .bss rule); objcheck showed
+no other object changing.
+
+Shift test (at e66abce + the pin removal): 95/95 references followed (88 before
+the stale `D_802988C0 = 0x802988C0;` in hardcoded_syms.txt was removed).
+
+## `.data` 0x801F263C..0x801F3E00 (the old main_data_r50z)
+
+| range | what | references |
+|---|---|---|
+| 0x801F263C | 4 bytes, 00004810: linker fill behind code_801BB710's block | none |
+| 0x801F2640..0x801F2E40 | 0x800 bytes, the data of the graphics microcode whose text is at 0x801BC710 (last non-zero word 0x801F29D4) | code_80139D70 (func_8013A018: `unk28 = &D_801F2640` with `unk20 = func_801BC710`) |
+| 0x801F2E40..0x801F3E00 | the data of the microcode whose text is at 0x801BDB40 (0x338 bytes of content, last non-zero word 0x801F3174), then zeros | code_80139D70 (the same function's second arm) |
+| 0x801F3E00.. | the audio microcode's data, then the IDO audio objects' tables | out of scope (notes/IDO_AUDIO.md) |
+
+No game object owns any of it, and none of it is C: it is RSP microcode
+data (the DMEM images of the microcodes), owned by feat/microcode. An
+earlier commit here (82a5623) split it into two named data subsegments; that
+was reverted so the microcode agent finds `main_data_r50z` as it was. What
+this branch found, for that agent to check:
+- 0x801F263C: one word of linker fill (00004810) behind code_801BB710.
+- 0x801F2640..0x801F2E40 (0x800): handed to the RSP as ucode_data with the
+  text at 0x801BC710 (code_80139D70's func_8013A018); last non-zero word
+  0x801F29D4. The F3DEX 1.21 version string at 0x801F28F0 is inside it.
+- 0x801F2E40..: handed as ucode_data with the text at 0x801BDB40 (same
+  function, second arm); 0x338 bytes of content to 0x801F3174 ("RSP SW
+  Version: 2.0H" at 0x801F30B0 is inside), then zeros to 0x801F3E00 (the
+  audio microcode's data); where its own zeros end is not shown.
+Nothing in this range is referenced by game or SDK C code as ordinary data.
+
+## The shared band, re-examined: two objects
+
+A scan of `[0x801ED670, 0x801EEB80)` for linker fill (ASCII fragments of the
+PE image's mangled names) finds three runs: "@D@@MBEDD@Z." at 0x801ED674,
+**"ABV1@@Z\0?equ" at 0x801ED8E4**, and "char" at 0x801EEB6C. The middle one
+was not seen before; every other ASCII run inside is float bytes ("?333",
+"?fff"). So the band is two objects' `.data`, each fenced by fill:
+
+### code_80155B90: `[0x801ED680, 0x801ED8E4)`, defined
+
+`f32` 1.2, `u8` 0 (+3 pad), `f32` 10.0, `Vec3f[8]` x2, `SurfType[14]`
+(0x1C each, exactly 0x188 to 0x801ED8D4), and the four contact words
+0x801ED8D4..0x801ED8E0 that code_80155B90 alone references. OWNER BY
+POSITION (owner ruling: acceptable between seam records): it is the next
+object with data after code_80150110 in text order, and the one that
+references most of the block (the others, 133E60, 15C350, 165340, 18B310,
+1AE510 and more, read the surface table and the scalars). Names other
+objects reach inside are members (`D_801ED710` is `D_801ED6EC[3]`,
+`D_801ED750..` are SurfType members) and link as offsets without new lines. Shift test (at af0deaf): 2088 symbols
+moved; all 170 references followed; no raw word holds an address in it.
+
+### `[0x801ED8F0, 0x801EEB6C)`: identified, not defined
+
+By the same rule it is code_8015C350's: the only object with text between
+code_80155B90 and code_80162BE0, whose block begins behind the "char" fill,
+and code_8015C350 alone references its last words (0x801EEB64; 0x801EEB60
+and 0x801EEB68 with others). 4.7 KB of tables (ActBeh records, the ball
+kinds `D_801ED934`/`D_801ED938`, code_8011AB30's tables at 0x801EE1F8..,
+code_80165340's ActBeh at 0x801EE4D0 and 0x801EEB10, ...), most read by
+objects other than code_8015C350. Not attempted in this round.
+
+## Still undecided (this round)
+
+- `ListJ D_80299250`: directly behind code_8018A9D0's wind list and directly
+  in front of code_8018B310's collectibles, contiguous with both on the
+  ladder, with no fill on either side and referenced by neither. Either
+  object's; nothing separates them.
+- `D_8029F0F0`: neither code_80191120's block (ends 0x8029F0E8; a pointer
+  would follow at 0x8029F0E8 on the ladder) nor code_80197360's (a word at
+  0x8029F0F0 would put its s32 at 0x8029F0F4, not 0x8029F100) contiguously;
+  an unreferenced variable in one or the other is needed either way.
+- `Vec3f D_8029F398[]`: contiguous behind code_801A8E30's bullet list on the
+  ladder, read only by code_80165340 by index; its length (2..12) is not
+  shown.

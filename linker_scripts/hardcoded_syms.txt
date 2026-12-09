@@ -308,8 +308,3 @@ D_801EAA48 = D_801EAA44 + 0x4;
 /* The same for src/code_80182090.c's `u8 D_801EAA55[]`, read as
  * D_801EAA55[slot * 0x1C]: the slot's unk11. */
 D_801EAA55 = D_801EAA44 + 0x11;
-
-/* The second lighting set (Lights, include/structs.h): an ambient light and
- * the registry code_80188F90.c reaches at +8 (0x802988C8). Nothing in the
- * assembly references its first word, so splat did not name it. */
-D_802988C0 = 0x802988C0;

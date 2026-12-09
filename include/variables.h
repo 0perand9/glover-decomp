@@ -48,6 +48,7 @@
  *                                defines them. (It was at "none" while two
  *                                of them had SDK types no game file could
  *                                name; PR/os_cont.h ended that.)
+ *   src/code_80188F90.c   all    its ten, D_80297C30 .. D_802991A0.
  *   src/code_8018A9D0.c   all    its one, D_80299210.
  *   src/code_8018B310.c   all    its four, D_80299290 .. D_802993A0.
  *   src/code_8018E380.c   all    its one, D_80299488.
@@ -151,8 +152,6 @@ extern Blk D_80290300;
 extern Src *D_80297900;
 
 extern Src *D_80297904;
-extern Src *D_802988BC;
-extern Lights D_802991A0;
 extern ListJ D_80299250;
 /* The default best times, D_801E6790's backup: six-byte records at alignment
  * 2, the layout four files call LevelBest (code_8011C7F0.c's comment has it).
@@ -604,9 +603,19 @@ extern PlatList D_802904D0;
 
 extern Vec3f D_802978F4;
 extern Actor D_80297940[];
+/* code_80188F90.c's .bss, in its order: a counter, the light slots, three
+ * bytes, a picture, the scene's lights, ribbon scratch, the requests and the
+ * level's lights. */
+extern s32 D_80297C30;
+extern Light D_80297C38[100][2];
 extern u8 D_802988B8;
 extern u8 D_802988B9;
 extern u8 D_802988BA;
+extern Src *D_802988BC;
+extern Lights D_802988C0;
+extern Vec3f D_80298928[14];
+extern Req D_802989D0[50];
+extern Lights D_802991A0;
 
 /* The wind list (code_8018A9D0.c defines it). */
 extern WindList D_80299210;

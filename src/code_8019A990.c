@@ -198,9 +198,46 @@ extern Camera D_8028F9C8;
 
 /* D_8029F468.unk04 is the enemy the player is holding on to, if any. */
 
-extern s32   D_8029F160;
-extern s32   D_8029F158;
-extern SpanList *D_8029F15C;
+/* THIS OBJECT'S UNINITIALISED VARIABLES: its .bss, vram [0x8029F110,
+ * 0x8029F164), in the order they are defined here (first declarations;
+ * COMM_IN_ORDER keeps it; include/variables.h declares none of them).
+ * Alignment (notes/BSS_ALIGNMENT.md) decides two things:
+ *  - D_8029F124 is STATIC. A Vec3f[2] is 0x18 bytes; as a global it would be
+ *    on 8 (gas's ladder) and sit at 0x8029F128, as a static on 4 (the
+ *    largest power of two dividing 0x18, at most 4) and sit at 0x8029F124,
+ *    where the ROM has it, right behind the 4-byte pointer.
+ *  - one byte at 0x8029F147 that nothing references: the byte at 0x8029F148
+ *    would otherwise land at 0x8029F147 (a one-byte variable has no
+ *    alignment), directly behind D_8029F144[3]. Defined as a byte of its own,
+ *    the smaller claim; a D_8029F144 of four elements would place the same.
+ * notes/DATA_HIGH_EXTENTS.md has the extent. */
+/* func_801A29F0's own state.  Each is reached absolutely at every site, two
+ * and three times in one block (lw / addiu / sw of 0x8029F13C at 0x801A2EC0),
+ * which is a scalar global's addressing and not a member's; the two vectors
+ * are indexed off their own symbol (0x801A2C94, 0x801A30B8). */
+s32    D_8029F110;      /* the dying sound has been started */
+s32    D_8029F114;      /* the animation-4 sound is running */
+s32    D_8029F118;
+s32    D_8029F11C;      /* effects spawned in animation 2 */
+Actor *D_8029F120;      /* level 0x12: the actor of kind 0x3F */
+static Vec3f D_8029F124[2]; /* level 0x28: its last two positions, D_801F0208 the newer */
+s32    D_8029F13C;      /* level 0x28: a countdown from 0x4E */
+/* func_801A44F8's own state.  The two byte arrays are indexed off their own
+ * symbols (0x801A4C28, 0x801A4E94) and their elements reached through a
+ * register where one is read and written (la at 0x801A4628, 0x801A4678); the
+ * words are absolute everywhere.  Three elements each is the loop's bound
+ * (slti 3 at 0x801A4D40); the byte behind each is not touched. */
+u8  D_8029F140[3];   /* what each of its three parts can still take (3 to start) */
+u8  D_8029F144[3];   /* frames before each can be hit again */
+/* UNKNOWN: see the head of this block. */
+u8  D_8029F147;
+u8  D_8029F148;      /* the counter of the loop over its two arms, a global */
+s32 D_8029F14C;      /* frames, for the bob; zeroed at each descent */
+s32 D_8029F150;
+s32 D_8029F154;      /* the frame it last fired on */
+s32 D_8029F158;
+SpanList *D_8029F15C;
+s32 D_8029F160;
 extern s16   D_801F0228[];
 /* The controller state, one record a port (defined in src/code_80133E60.c;
  * the header leaves it to each file, see variables.h on the .bss rule). */
@@ -2928,17 +2965,6 @@ void func_801A297C(Unk300 *o) {
  * the list at 0x801F9628 (SeqList, include/structs.h), halfwords at +2 and
  * +8. */
 
-/* func_801A29F0's own state.  Each is reached absolutely at every site, two
- * and three times in one block (lw / addiu / sw of 0x8029F13C at 0x801A2EC0),
- * which is a scalar global's addressing and not a member's; the two vectors
- * are indexed off their own symbol (0x801A2C94, 0x801A30B8). */
-extern s32    D_8029F110;      /* the dying sound has been started */
-extern s32    D_8029F114;      /* the animation-4 sound is running */
-extern s32    D_8029F118;
-extern s32    D_8029F11C;      /* effects spawned in animation 2 */
-extern Actor *D_8029F120;      /* level 0x12: the actor of kind 0x3F */
-extern Vec3f  D_8029F124[2];   /* level 0x28: its last two positions, D_801F0208 the newer */
-extern s32    D_8029F13C;      /* level 0x28: a countdown from 0x4E */
 /* The actor at 0x801FA840, as src/code_8012C5E0.c has it (its "spring.ndo";
  * here the bomb of level 0x12). */
 extern f32 D_801ED680;
@@ -3424,17 +3450,6 @@ typedef struct CycleNode {
     /* 0x08 */ s16 unk08;
 } CycleNode;
 
-/* func_801A44F8's own state.  The two byte arrays are indexed off their own
- * symbols (0x801A4C28, 0x801A4E94) and their elements reached through a
- * register where one is read and written (la at 0x801A4628, 0x801A4678); the
- * words are absolute everywhere.  Three elements each is the loop's bound
- * (slti 3 at 0x801A4D40); the byte behind each is not touched. */
-extern u8  D_8029F140[3];   /* what each of its three parts can still take (3 to start) */
-extern u8  D_8029F144[3];   /* frames before each can be hit again */
-extern u8  D_8029F148;      /* the counter of the loop over its two arms, a global */
-extern s32 D_8029F14C;      /* frames, for the bob; zeroed at each descent */
-extern s32 D_8029F150;
-extern s32 D_8029F154;      /* the frame it last fired on */
 
 /* Copies a vector through two addresses, as the header's vector macros take
  * theirs; this one is this file's.  Required at 0x801A4C7C: see

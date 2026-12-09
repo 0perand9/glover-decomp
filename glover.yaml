@@ -3323,6 +3323,10 @@ segments:
       # both sides (notes/DATA_HIGH_EXTENTS.md).
       - [0xEE670, .data, code_80150110]
       - [0xEE674, data, main_data_r25z]
+      # src/code_80155B90.c's .data, ROM 0xEE680..0xEE8E4: between two runs of
+      # linker fill, owner by position (notes/DATA_HIGH_EXTENTS.md).
+      - [0xEE680, .data, code_80155B90]
+      - [0xEE8E4, data, main_data_r26z]
       # code_80162BE0's .data, ROM 0xEFB70..0xEFBC8, vram
       # 0x801EEB70..0x801EEBC8: the camera's state and zoom tables
       # (notes/DATA_HIGH_EXTENTS.md). Fenced by fill on both sides; its last
@@ -3670,6 +3674,10 @@ segments:
       # particles' ActBeh records and the pool of 120 particles
       # (notes/DATA_HIGH_EXTENTS.md). Flush against code_801B7B40's block,
       # which is still in the filler behind it.
+      # src/code_80188F90.c's .bss, vram 0x80297C30..0x80299208: lights and
+      # requests (notes/DATA_HIGH_EXTENTS.md).
+      - { start: 0xF6680, type: .bss, vram: 0x80297C30, name: code_80188F90 }
+      - { start: 0xF6680, type: bss,  vram: 0x80299208, name: main_bss_r36z }
       # Four list-head objects (notes/DATA_HIGH_EXTENTS.md):
       # code_8018A9D0's wind list, code_8018B310's collectibles and garibs,
       # code_8018E380's spike list, code_8018E660's puzzles. ListJ
@@ -3692,6 +3700,10 @@ segments:
       # boundary between the enemies and code_8019A990's words.
       - { start: 0xF6680, type: .bss, vram: 0x8029F100, name: code_80197360 }
       - { start: 0xF6680, type: bss,  vram: 0x8029F104, name: main_bss_r42z }
+      # src/code_8019A990.c's .bss, vram 0x8029F110..0x8029F164, one static
+      # among them (notes/DATA_HIGH_EXTENTS.md).
+      - { start: 0xF6680, type: .bss, vram: 0x8029F110, name: code_8019A990 }
+      - { start: 0xF6680, type: bss,  vram: 0x8029F164, name: main_bss_r43a }
       # src/code_801A6820.c's .bss, the footprint list [0x8029F170,
       # 0x8029F204), and src/code_801A8E30.c's, the bullet list [0x8029F210,
       # 0x8029F398) (notes/DATA_HIGH_EXTENTS.md). What lies between them and

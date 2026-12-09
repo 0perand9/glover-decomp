@@ -492,7 +492,9 @@ build/src/code_80182090.c.o: FIXUPFLAGS := --pad-rodata16
 # slots carry real instructions, and loop values live in $s0-$s7/$fp across
 # calls. Assembler stays at -O1 so gas neither fills nor swaps delay slots.
 build/src/code_80188F90.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_80188F90.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+build/src/code_80188F90.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80188F90.c.o: COMM_IN_ORDER := 1
 # This object's .rodata run is ROM 0xA4F0..0xA590 and its last literal,
 # func_8018A050's 8.0f, ends at 0xA584; the three zero words up to
 # code_8018A9D0's pair belong to no symbol, so the section's own trailing
@@ -548,7 +550,9 @@ build/src/code_80197360.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80197360.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_80197360.c.o: COMM_IN_ORDER := 1
 build/src/code_8019A990.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_8019A990.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+build/src/code_8019A990.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_8019A990.c.o: COMM_IN_ORDER := 1
 build/src/code_801A6820.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
 build/src/code_801A6820.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
