@@ -487,3 +487,4 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `Mtx` (PR/gu.h, code_801A6820.c: `union { s32 m[4][4]; s16 i[16]; }`; code_801425D0.c: `struct { s32 m[4][4]; }`), PR/gu.h's `Light_t`/`Light`/`LookAt`/`Hilite_t`/`Hilite` | the SDK's in PR/gbi.h (`Mtx_t`, long long alignment); PR/gu.h includes PR/gbi.h |
 | `AMConfig` (code_801BF800.c, code_801C2C10.c, identical) | `AMConfig` in include/audiomgr.h (the SDK sample's header name; these IDO objects do not include structs.h) |
 | `Obj`, `UnkD8` (code_80155B90.c: func_80155B90's and func_8015C1D4's actor and its collision block) | `Actor`, `ActCol`; `unkD8->unk58[i]` -> `unkD8->unk058[i]`, `func_801499A0(.., &..unk58[i], obj->unk9C)` -> `(.., &..unk058[i].unk00, &obj->unk9C)` as line 300 spells it; `func_8015C1D4((Obj *)a)` -> `func_8015C1D4(a)` |
+| `Obj` (code_8017F25C.c: `{ pad[0x11C]; OSMesgQueue unk11C; }`) | `Sched` (func_8017FF5C's caller passes the Sched; it hands it to the client functions) |

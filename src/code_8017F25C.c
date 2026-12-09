@@ -91,11 +91,6 @@ typedef struct QueueNode {
     /* 0x04 */ void *queue;
 } QueueNode;
 
-typedef struct Obj {
-    u8 pad00[0x11C];
-    OSMesgQueue unk11C;
-} Obj;
-
 typedef struct {
     u8 pad00[0xC];
     void *unk0C;
@@ -170,7 +165,7 @@ void func_8017FA1C(Sched *arg0, OSScClient *arg1);
 void func_8017FAF4(Sched *arg0, void *arg1);
 void func_8017FB70(Sched *sc);
 void func_8017FD8C(Sched *sc);
-void func_8017FF5C(Obj *arg0, Fb *arg1);
+void func_8017FF5C(Sched *arg0, Fb *arg1);
 void func_80180024(Obj_80180024 *arg0);
 
 /* This object's head was corrected from 0x8017F25C (12 mod 16, which no
@@ -422,7 +417,7 @@ void func_8017FD8C(Sched *sc) {
 
 
 
-void func_8017FF5C(Obj *arg0, Fb *arg1) {
+void func_8017FF5C(Sched *arg0, Fb *arg1) {
     s32 msg;
     QueueNode node;
     void *fb;
