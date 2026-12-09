@@ -90,31 +90,9 @@ typedef struct Ctx {
     /* 0x178 */ Plat *unk178;
 } Ctx;
 
-typedef struct {
-    /* 0x000 */ u8    pad000[0x58];
-    /* 0x058 */ Hit unk58[8];
-    /* 0x178 */ u8    pad178[0x10];
-    /* 0x188 */ u8    unk188;
-    /* 0x189 */ u8    pad189[2];
-    /* 0x18B */ u8    unk18B;
-} UnkD8;
-
-typedef struct {
-    /* 0x00 */ u8     pad00[0x30];
-    /* 0x30 */ f32    unk30;
-    /* 0x34 */ Vec3f  unk34;
-    /* 0x40 */ u8     pad40[0x18];
-    /* 0x58 */ Vec3f  unk58;
-    /* 0x64 */ u8     pad64[0x38];
-    /* 0x9C */ f32    unk9C[15];
-    /* 0xD8 */ UnkD8 *unkD8;
-} Obj;
-
-
-
 typedef struct Holder {
     /* 0x00 */ u8   pad00[0xC];
-    /* 0x0C */ Obj *unk0C;
+    /* 0x0C */ Actor *unk0C;
 } Holder;
 
 
@@ -138,8 +116,8 @@ f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3);
 f32 func_8015B878(Vec3f *arg0, Poly *arg1, f32 *arg2, f32 arg3);
 void func_8015BA6C(Poly *arg0);
 void func_8015BE58(Poly *arg0);
-void func_8015C1D4(Obj *obj);
-void func_80155B90(Obj *obj, Vec3f *arg1, f32 arg2);
+void func_8015C1D4(Actor *obj);
+void func_80155B90(Actor *obj, Vec3f *arg1, f32 arg2);
 void func_80158D44(Vec3f *arg0, Vec3f *arg1);
 f32 func_80158DC4(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3);
 
@@ -156,7 +134,7 @@ void func_8015739C(s32 n, Poly *polys, s32 i);
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-void func_80155B90(Obj *obj, Vec3f *arg1, f32 arg2) {
+void func_80155B90(Actor *obj, Vec3f *arg1, f32 arg2) {
     Vec3f d;
     f32 dist;
     f32 s;
@@ -188,8 +166,7 @@ void func_80155B90(Obj *obj, Vec3f *arg1, f32 arg2) {
 
 /* An actor's collision block as func_80155D54 reads it: the eight spheres
  * (Hit, include/structs.h), the resting flag, the per-frame bits it sets and
- * the sphere count.  func_80155B90 and func_8015C1D4 below still use this
- * file's older view of the same record (UnkD8). */
+ * the sphere count. */
 void func_801AA8D4(Actor *b);
 void func_801AEC14(void);
 void func_801B0DDC(void);
@@ -1514,7 +1491,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                 break;
             }
         }
-        func_8015C1D4((Obj *)a);
+        func_8015C1D4(a);
         if (p->unk74 == 6) {
             if (a->unk28 & 0x400000) {
                 a->unk24 = 1;
@@ -1960,7 +1937,7 @@ void func_8015BE58(Poly *arg0) {
     }
 }
 
-void func_8015C1D4(Obj *obj) {
+void func_8015C1D4(Actor *obj) {
     Vec3f *pA;
     Vec3f *pB;
     u32 i;
@@ -1968,16 +1945,16 @@ void func_8015C1D4(Obj *obj) {
     pA = D_801ED6EC;
     pB = D_801ED68C;
     for (i = 0; i < obj->unkD8->unk18B; i++) {
-        if (obj->unkD8->unk58[i].flags & 0x20) {
+        if (obj->unkD8->unk058[i].flags & 0x20) {
             pA[i] = obj->unk34;
             pB[i].x = pB[i].y = pB[i].z = 0.0f;
-        } else if (obj->unkD8->unk58[i].flags & 0x10) {
-            pA[i] = obj->unkD8->unk58[i].unk00;
+        } else if (obj->unkD8->unk058[i].flags & 0x10) {
+            pA[i] = obj->unkD8->unk058[i].unk00;
             pB[i].x = pA[i].x - obj->unk34.x;
             pB[i].y = pA[i].y - obj->unk34.y;
             pB[i].z = pA[i].z - obj->unk34.z;
         } else {
-            func_801499A0(&pB[i], &obj->unkD8->unk58[i], obj->unk9C);
+            func_801499A0(&pB[i], &obj->unkD8->unk058[i].unk00, &obj->unk9C);
             pA[i].x = pB[i].x + obj->unk34.x;
             pA[i].y = pB[i].y + obj->unk34.y;
             pA[i].z = pB[i].z + obj->unk34.z;
