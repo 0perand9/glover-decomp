@@ -25,9 +25,10 @@
  * THE STATE THIS OBJECT OWNS, established the same way io/vimgr.c documents
  * its own.
  *
- * .data, 0x801F55C0-0x801F55DC: __osPiDevMgr, the seven-word OSDevMgr record
- * (the shape piint.h fixes from pigetcmdq's two reads). .data and not .bss for
- * the documented reason: it is explicitly zero-initialised.
+ * .data, 0x801F55C0-0x801F55E8: __osPiDevMgr, the seven-word OSDevMgr record
+ * (the shape piint.h fixes from pigetcmdq's two reads), then __osPiTable and
+ * __osCurrentHandle -- see the note at the definitions. __osPiDevMgr is .data
+ * and not .bss for the documented reason: it is explicitly zero-initialised.
  *
  * .bss, 0x802AE990-0x802AFB5C, four statics, contiguous and in declaration
  * order, each address read off an instruction:
@@ -80,7 +81,18 @@ extern s32 __osEPiRawStartDma(OSPiHandle *, s32, u32, void *, u32);
 #define PI_STACKSIZE  0x1000
 #define PI_NUM_EVENTS 1
 
+extern OSPiHandle CartRomHandle;
+extern OSPiHandle LeoDiskHandle;
+
+/* .data, vram 0x801F55C0-0x801F55E8, then eight zero bytes up to piacs.c's
+ * flag on the 16-byte line (--pad-data16). __osPiTable is flush behind the
+ * manager record and __osCurrentHandle flush behind it, holding the two
+ * handles' addresses (0x802AFB60, 0x802AFBE0) as initialised words; the three
+ * rom-init accessors push onto the first and the epiraw* objects index the
+ * second by domain (notes/SDK_DATA.md). */
 OSDevMgr __osPiDevMgr = { 0 };
+OSPiHandle *__osPiTable = NULL;
+OSPiHandle *__osCurrentHandle[2] = { &CartRomHandle, &LeoDiskHandle };
 
 static OSThread piThread;
 static u64 piThreadStack[PI_STACKSIZE / sizeof(u64)];

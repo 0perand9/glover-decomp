@@ -132,6 +132,14 @@ func_801C6270 = 0x801C6270;
 D_801F43D0 = osClockRate;
 D_801F43DC = __osShutdown;
 
+/* io/vitbl.c's osViModeTable, as code_8017F25C.c spells it: D_801F4790 is the
+ * table and D_801F47B8 is its first record's field array (+0x28), which that
+ * file indexes by record with a 0x50-byte stride of its own. Offsets from the
+ * definition, not numbers; each line goes when the game file spells the
+ * table. */
+D_801F4790 = osViModeTable;
+D_801F47B8 = osViModeTable + 0x28;
+
 /* The RSP boot microcode, vram 0x8011C720..0x8011C7F0 (0xD0 bytes), and the
  * label one byte past its end. func_8013A018 in code_80139D70.c stores
  * &D_8011C720 and (&D_8011C7F0 - &D_8011C720) into an OSTask, i.e. a pointer

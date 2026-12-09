@@ -3240,54 +3240,43 @@ segments:
       # is closed by reference: every reference to these seven words anywhere in
       # the ROM is one of osCreateViManager's own, and there are no others.
       - [0xF5770, .data, libultra/io/vimgr]
-      - [0xF578C, data, main_data_c]
+      # From here to xprintf.c's strings every object closes its .data on the
+      # next 16-byte line with its own --pad-data16 tail (vimgr.c, siacs.c,
+      # controller.c, pimgr.c, piacs.c), so the zero runs that were fillers
+      # here are gone, and the four objects with NO text sit between them:
+      # io/vitbl.c's osViModeTable (0x801F4790, 42 records of 0x50) and the
+      # three single modes vi.c selects at boot (0x801F54D0, 0x801F5520,
+      # 0x801F5570). A text-less `.data` line has no `c` sibling to be emitted
+      # at, so splat writes it where it stands, like a filler: hoisted to just
+      # before the next sibling, which here is the object that follows it in
+      # the ROM. Ownership of every row: notes/SDK_DATA.md.
+      - [0xF5790, .data, libultra/io/vitbl]
       # io/siacs.c's one static: the created-once flag for the SI access
-      # mutex, ROM 0xF64B0, vram 0x801F54B0. .data and not .bss for the same
-      # reason as io/aisetnextbuf.c's flag -- cc1-sn0001 emits an explicitly
-      # zero-initialised static as ".data / .word 0". Four bytes exactly; the
-      # 0x1C zero bytes above it stay with the filler, because this object's
-      # .data needs no trailing alignment of its own (the next NAMED object's
-      # data is osViModeNtscLan1 at 0x801F54D0, which the filler covers).
-      # Ownership is closed by reference: 0x801F54B0 is read or written only
-      # by __osSiGetAccess and __osSiCreateAccessQueue.
+      # mutex, vram 0x801F54B0. .data and not .bss for the same reason as
+      # io/aisetnextbuf.c's flag -- cc1-sn0001 emits an explicitly
+      # zero-initialised static as ".data / .word 0". Ownership is closed by
+      # reference: 0x801F54B0 is read or written only by __osSiGetAccess and
+      # __osSiCreateAccessQueue.
       - [0xF64B0, .data, libultra/io/siacs]
-      # Twelve zero bytes: siacs.c's flag ends at 0x801F54B4 and the original
-      # linker put the next object's .data on the 16-byte boundary at
-      # 0x801F54C0. Nothing in the ROM references them.
-      - [0xF64B4, data, main_data_c2_pre]
       # io/controller.c's one initialised global: __osContinitialized, the
-      # ran-once flag osContInit tests and sets, ROM 0xF64C0, vram 0x801F54C0.
-      # .data and not .bss for the same reason as siacs.c's flag sixteen bytes
-      # below. Four bytes exactly; the twelve zero bytes above it stay with
-      # the filler as siacs.c's do, being the alignment of osViModeNtscLan1 at
-      # 0x801F54D0 rather than anything this object emits. Ownership is closed
-      # by reference: 0x801F54C0 is touched only by osContInit, the lui/lw at
-      # 0x801CF8C0 and the lui/sw at 0x801CF908. The chain is expressible
-      # because controller follows siacs in text (0x801CF7D0 < 0x801CF8C0) as
-      # it does in .data.
+      # ran-once flag osContInit tests and sets, vram 0x801F54C0. Ownership is
+      # closed by reference: 0x801F54C0 is touched only by osContInit, the
+      # lui/lw at 0x801CF8C0 and the lui/sw at 0x801CF908. The chain is
+      # expressible because controller follows siacs in text (0x801CF7D0 <
+      # 0x801CF8C0) as it does in .data.
       - [0xF64C0, .data, libultra/io/controller]
-      - [0xF64C4, data, main_data_c2]
-      # io/pimgr.c's .data, ROM 0xF65C0..0xF65DC, vram 0x801F55C0..0x801F55DC:
-      # __osPiDevMgr, the seven-word OSDevMgr record osCreatePiManager fills.
-      # .data and not .bss because it is explicitly zero-initialised, the same
-      # rule vimgr's header documents for __osViDevMgr; the record's shape and
-      # the first three offsets are fixed independently by osPiGetCmdQueue.
-      # main_data_c2 now ends where this begins; the 0x14 bytes above it are
-      # the tail of the old c2 range -- __osPiTable's head word at 0x801F55DC
-      # (piint.h), the `{&CartRomHandle, &LeoDiskHandle}` initialiser at
-      # 0x801F55E0, and the eight bytes of padding above it -- and they stay
-      # unattributed in main_data_c2b.
+      - [0xF64D0, .data, libultra/io/vimodentsclan1]
+      - [0xF6520, .data, libultra/io/vimodepallan1]
+      - [0xF6570, .data, libultra/io/vimodempallan1]
+      # io/pimgr.c's .data, vram 0x801F55C0..0x801F55E8: __osPiDevMgr, the
+      # seven-word OSDevMgr record osCreatePiManager fills, then __osPiTable
+      # and __osCurrentHandle[2] = {&CartRomHandle, &LeoDiskHandle}, each flush
+      # behind the one before. __osPiDevMgr's shape and first three offsets
+      # are fixed independently by osPiGetCmdQueue.
       - [0xF65C0, .data, libultra/io/pimgr]
-      - [0xF65DC, data, main_data_c2b]
-      # io/piacs.c's twin of the above, ROM 0xF65F0, vram 0x801F55F0, and the
-      # same closure: only __osPiGetAccess and __osPiCreateAccessQueue touch
-      # it.
+      # io/piacs.c's twin of siacs.c's flag, vram 0x801F55F0, and the same
+      # closure: only __osPiGetAccess and __osPiCreateAccessQueue touch it.
       - [0xF65F0, .data, libultra/io/piacs]
-      # main_data_c3 now runs only to 0xF6600: its last eighty bytes are the
-      # two pad strings below, and the eight-byte 16-boundary pad above xlitob's
-      # digits stays inside the xprintf section's own --pad-data16 tail. What
-      # remains raw here is twelve bytes: one OSMesgQueue record's worth.
-      - [0xF65F4, data, main_data_c3]
       # libc/xprintf.c's .data, ROM 0xF6600..0xF6650, vram
       # 0x801F5600..0x801F5650 (the LROM offset of its vram -- this chain is
       # listed in LROM): the 32-space and 32-zero pad strings _Printf's PUT/PAD

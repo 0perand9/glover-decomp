@@ -652,6 +652,10 @@ SDK_IO_TUS := \
   src/libultra/io/vi.c \
   src/libultra/io/vigetnextframebuf.c \
   src/libultra/io/vimgr.c \
+  src/libultra/io/vitbl.c \
+  src/libultra/io/vimodentsclan1.c \
+  src/libultra/io/vimodepallan1.c \
+  src/libultra/io/vimodempallan1.c \
   src/libultra/io/vigetcurrcontext.c \
   src/libultra/io/visetevent.c \
   src/libultra/io/visetmode.c \
@@ -876,7 +880,12 @@ SDK_DATA16_TUS := \
   src/libultra/os/thread.c \
   src/libultra/os/timerintr.c \
   src/libaudio/reverb.c \
-  src/libaudio/sl.c
+  src/libaudio/sl.c \
+  src/libultra/io/vimgr.c \
+  src/libultra/io/siacs.c \
+  src/libultra/io/controller.c \
+  src/libultra/io/pimgr.c \
+  src/libultra/io/piacs.c
 $(foreach f,$(SDK_DATA16_TUS),build/$(f).o): FIXUPFLAGS := --sdk --pad-data16
 build/src/sp/sprite.c.o: FIXUPFLAGS := --sdk --pad-rodata16 --pad-data16 --hilo-pad
 # The gu (graphics utility) objects, vram 0x801C4030-0x801C61A0. Same build as
