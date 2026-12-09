@@ -161,7 +161,13 @@ at 0x802AAFD0), Weather 0x802AAFD8. That is consistent with the 2/4/8 ladder
 everywhere except 0x802AA9D4. Below it nothing is referenced from 0x802A2108
 (code_801B6370's last byte) to 0x802AA700.
 
-What stops it: `include/variables.h` already declares four of these
+**Unblocked (feat/shared-types, 2026-12-09):** every type is now shared
+(`ObjB`, `Tip`/`ListP`, `TipLine` for the 8-byte `Cue`, `NodeQ`/`ListQ`) and
+`include/variables.h` declares all thirteen as one run in address order, so
+the file can define them without a header change. What follows is how it
+stood before.
+
+What stopped it: `include/variables.h` already declares four of these
 (`D_802AA708` Quake, `D_802AA7A0` ListO, `D_802AAF60` ListN, `D_802AAFD8`
 Weather), so by the rule at its top it must declare all of them, in address
 order, once the file defines them. The others are of types that are still

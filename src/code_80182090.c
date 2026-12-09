@@ -375,7 +375,6 @@ extern PlatRec D_80290430[];
 extern Unk12  D_801EFDE4[];
 extern Shadow D_80299290;
 extern Group  D_802993A0;
-extern ListP  D_802AA918;
 
 extern void  func_801B6370(void);
 /* Declared here rather than from <string.h>, and deliberately without
@@ -1013,7 +1012,6 @@ typedef struct Lights {
     /* 0x00 */ u8 col[3];
 } Lights;
 
-extern Src   *D_802AA798[2];
 extern Lights D_802991A0;
 extern Vec3f  D_801EFCC0;
 extern Fog    D_801ED400;

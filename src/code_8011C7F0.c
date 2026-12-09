@@ -693,9 +693,6 @@ void func_8011CCF0(void) {
 extern char  *D_801F0124;
 extern s32    D_801E7590;
 extern ObjB   D_801F8BD0[];
-extern ObjB   D_802AA720;
-extern ObjB   D_802AA828;
-extern void  *D_802AA798[2];
 extern Asset *D_80297908;
 extern Asset *D_8029790C;
 extern Asset *D_80297910;
@@ -810,8 +807,6 @@ typedef struct NodeF {
 extern NodeH   D_802994B0;
 extern Link    D_8029F170;
 extern NodeR   D_802903C0;
-extern ListQ   D_802AA9E0;
-extern ListP   D_802AA918;
 extern Link    D_8029948C;
 extern Link    D_80299290;
 extern LinkJ   D_80299250;
@@ -827,7 +822,6 @@ extern ObjB    D_8028F618;
 extern ObjB    D_8028F708;
 extern ObjB    D_8028DA40[];
 extern ObjB    D_8028F3D0[];
-extern ObjB    D_802AA8A0;
 extern ObjB    D_801F92F8;
 void func_8011FF08(ObjB *node);
 void func_8011FE48(void);

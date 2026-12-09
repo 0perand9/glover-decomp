@@ -72,39 +72,22 @@ extern Vec3f D_801EC7BC;
 /* The 0x80-byte layout is src/code_8011C7F0.c's (SfxSlot at 0x58); the members
  * between are read off func_801B8824 and func_801B889C. */
 
-extern s32 D_802AA794;
-
 /* The timed shake func_801B9894 arms and func_801B9C44 runs. One object:
  * func_801B9C44 reads and decrements the countdown through a single
  * `la $v1` and 0($v1), three words, where a bare scalar -- which is how
  * src/code_8019A990.c, reading it once, has it -- costs four and never puts
  * its address in a register. */
 
-
-extern ListP D_802AA918;
-
-
-
-/* D_802AA9D8 is the hint table in use, one of the three by language. */
+/* The hint tables, one per language (code_801EAB30.c). */
 extern TipLine D_801EB538[];
 extern TipLine D_801EBB30[];
 extern TipLine D_801EC130[];
-extern TipLine *D_802AA9D8;
 
-
-/* The hint panel: three ObjB screen sprites. */
-extern ObjB D_802AA720;
-extern ObjB D_802AA828;
-extern ObjB D_802AA8A0;
 extern u8 *D_801EAB6C[];
-extern void *D_802AA798[2];
-extern s16 D_802AA700;
 
 /* A fourth sentinel of the same node type, this one not adjacent to a count
  * that any function here touches. */
 extern NodeP D_802903C0;
-
-extern ListQ D_802AA9E0;
 
 extern Gfx *D_80202240;
 

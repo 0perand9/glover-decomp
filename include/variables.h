@@ -51,6 +51,12 @@
  *   src/code_801B4010.c   all    its one, D_8029FA70.
  *   src/code_801B6370.c   all    its two, D_8029FA80 and D_802A2000.
  *   src/code_801BB710.c   all    its three, D_802AAFF0 .. D_802AB000.
+ *
+ *   Not defining yet, but declared whole, so that defining them needs no
+ *   header change:
+ *   src/code_801B7B40.c   all    its thirteen, D_802AA700 .. D_802AAFD8, one
+ *                                run in address order (the extent is in
+ *                                notes/DATA_HIGH_EXTENTS.md).
  */
 
 #include "common.h"
@@ -214,9 +220,22 @@ extern Actor D_8029F5D8[];
  *
  * The screen-shake state at 0x802AA708 (src/code_801B7B40.c's Quake);
  * unk00 is non-zero while one is running. (code_8019A990.c) */
+extern s16 D_802AA700;
 extern Quake D_802AA708;
-
+/* The hint panel: D_802AA720, D_802AA828 and D_802AA8A0. */
+extern ObjB D_802AA720;
+extern s32 D_802AA794;
+/* The two pictures of the hint-giver (mrtip.bmp, mrtip2.bmp; func_8011D88C
+ * binds them), which code_801B7B40.c and code_80182090.c set as its sprite's
+ * frame. */
+extern Src *D_802AA798[2];
 extern ListO D_802AA7A0;
+extern ObjB D_802AA828;
+extern ObjB D_802AA8A0;
+extern ListP D_802AA918;
+/* The hint table in use, one of the three by language (func_801B7B40). */
+extern TipLine *D_802AA9D8;
+extern ListQ D_802AA9E0;
 extern ListN D_802AAF60;
 extern Weather D_802AAFD8;
 extern u8 D_B04DA9A0[];

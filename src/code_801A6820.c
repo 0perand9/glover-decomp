@@ -657,10 +657,6 @@ typedef struct Pool {
 } Pool;
 Pool *func_801B5458(s32 id);
 
-/* The hint-givers (Tip), whose shadows these are: a position, a height, the
- * plane it lies on and an opacity. */
-extern ListP D_802AA918;
-
 /* The shadow pass: binds the shadow picture (D_80297908, an IA16 block
  * load) and draws a shadow quad with func_801A77D8 under every bullet, every
  * actor, the player's water-level shadow and the platforms above the water
