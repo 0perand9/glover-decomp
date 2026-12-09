@@ -57,13 +57,6 @@ typedef struct ListE {
 
 extern ListE D_80299488;
 
-typedef struct ActCol {
-    /* 0x000 */ u8  pad000[0x70];
-    /* 0x070 */ f32 unk070;
-    /* 0x074 */ u8  pad074[0x114];
-    /* 0x188 */ u8  unk188;
-} ActCol;
-
 void func_801B0DDC(void);
 f32 sqrtf(f32 x);
 
@@ -103,7 +96,7 @@ void func_8018E380(void) {
             if (a == &D_802902D8) {
                 if (VEC_LEN_XZ(&D_802902D8.unk58) > 1.6
                     || D_802902D8.unkD8->unk188 == 0) {
-                    if (func_80148E48(&a->unk34, &pos) < D_802902D8.unkD8->unk070 + 1.0 + D_801EFDC0) {
+                    if (func_80148E48(&a->unk34, &pos) < D_802902D8.unkD8->unk058[0].unk18 + 1.0 + D_801EFDC0) {
                         func_801743A8(0, 1);
                     }
                 }
@@ -114,7 +107,7 @@ void func_8018E380(void) {
                     }
                 }
             } else if (a->unk20 == 0x1C) {
-                if (func_80148E48(&a->unk34, &pos) < a->unkD8->unk070 + 4.0 + D_801EFDC0) {
+                if (func_80148E48(&a->unk34, &pos) < a->unkD8->unk058[0].unk18 + 4.0 + D_801EFDC0) {
                     func_80195D50(&D_802996E8[a->unkD4->unk02]);
                 }
             }

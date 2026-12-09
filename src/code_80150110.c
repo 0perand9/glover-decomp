@@ -59,7 +59,7 @@ typedef struct Obj {
     s32 unk20;
     s32 unk24;
     s32 unk28;
-    S2 *unk2C;
+    MdlSpr *unk2C;
     s32 unk30;
     struct Obj *unk34;
     struct Obj *unk38;
@@ -114,41 +114,15 @@ typedef struct {
 } Unk80154300;
 
 
-typedef struct { s16 unk00, unk02, unk04; } Tri;
-
-typedef struct {
-    s16 unk00;
-    s16 unk02;
-    Vec3f *unk04;
-    Tri *unk08;
-    RGBA *unk0C;
-    Uv *unk10;
-    u8 pad14[0xC];
-    s32 *unk20;
-} Model;
-
 typedef struct {
     u8 pad00[0x14];
-    Model *unk14;
+    MdlMesh *unk14;
 } Obj_801528E0;
 
 
 typedef struct {
-    s16 unk00;
-    s16 unk02;
-    Vec3f *unk04;
-    Tri *unk08;
-    RGBA *unk0C;
-    Uv *unk10;
-    u8 pad14[4];
-    RGBA *unk18;
-    u8 pad1C[4];
-    s32 *unk20;
-} Model_80153588;
-
-typedef struct {
     u8 pad00[0x14];
-    Model *unk14;
+    MdlMesh *unk14;
 } Obj_80153588;
 
 
@@ -358,7 +332,7 @@ void func_8015092C(Obj *arg0, s32 arg1) {
     }
     sp = (s32) arg0->unk2C;
     if (sp != 0) {
-        arg0->unk2C = (S2 *) func_80150110((s32) arg0->unk2C, arg1);
+        arg0->unk2C = (MdlSpr *) func_80150110((s32) arg0->unk2C, arg1);
         for (i = 0; i < arg0->unk28; i++) {
             func_8014FCF8(&arg0->unk2C[i], arg0->unk2C[i].unk00, 1);
         }
@@ -920,7 +894,7 @@ void func_801528E0(Obj_801528E0 *arg0) {
     s32 sp14;
     s32 sp18;
     s32 sp1C;
-    Model *sp20;
+    MdlMesh *sp20;
     Uv *sp24;
     Vec3f *sp28;
     Vec3f *sp2C;
@@ -938,10 +912,10 @@ void func_801528E0(Obj_801528E0 *arg0) {
     sp18 = 0;
     sp20 = arg0->unk14;
     sp24 = sp20->unk10;
-    sp28 = sp20->unk04;
-    sp30 = sp20->unk08;
-    sp3C = sp20->unk00 / 10;
-    sp40 = sp20->unk00 % 10;
+    sp28 = sp20->verts;
+    sp30 = sp20->tris;
+    sp3C = sp20->count / 10;
+    sp40 = sp20->count % 10;
     sp48 = 0;
     sp50 = sp20->unk0C;
     sp54 = D_80202240++;
@@ -961,9 +935,9 @@ void func_801528E0(Obj_801528E0 *arg0) {
             }
             sp34 = sp30 + sp18;
             sp4C = sp50 + sp18;
-            EMIT(0, unk00)
-            EMIT(1, unk02)
-            EMIT(2, unk04)
+            EMIT(0, v[0])
+            EMIT(1, v[1])
+            EMIT(2, v[2])
             sp18++;
             D_80269F3C = D_80269F3C + 3;
             sp14++;
@@ -999,9 +973,9 @@ void func_801528E0(Obj_801528E0 *arg0) {
         }
         sp34 = sp30 + sp18;
         sp4C = sp50 + sp18;
-        EMIT(0, unk00)
-        EMIT(1, unk02)
-        EMIT(2, unk04)
+        EMIT(0, v[0])
+        EMIT(1, v[1])
+        EMIT(2, v[2])
         sp18++;
         D_80269F3C = D_80269F3C + 3;
         sp14++;
@@ -1043,7 +1017,7 @@ void func_80153588(Obj_80153588 *arg0) {
     s32 sp14;
     s32 sp18;
     s32 sp1C;
-    Model_80153588 *sp20;
+    MdlMesh *sp20;
     Uv *sp24;
     Vec3f *sp28;
     Vec3f *sp2C;
@@ -1061,10 +1035,10 @@ void func_80153588(Obj_80153588 *arg0) {
     sp18 = 0;
     sp20 = arg0->unk14;
     sp24 = sp20->unk10;
-    sp28 = sp20->unk04;
-    sp30 = sp20->unk08;
-    sp3C = sp20->unk00 / 10;
-    sp40 = sp20->unk00 % 10;
+    sp28 = sp20->verts;
+    sp30 = sp20->tris;
+    sp3C = sp20->count / 10;
+    sp40 = sp20->count % 10;
     sp48 = 0;
     sp50 = sp20->unk18;
     sp54 = D_80202240++;
@@ -1083,9 +1057,9 @@ void func_80153588(Obj_80153588 *arg0) {
                 break;
             }
             sp34 = sp30 + sp18;
-            EMIT_80153588(0, unk00)
-            EMIT_80153588(1, unk02)
-            EMIT_80153588(2, unk04)
+            EMIT_80153588(0, v[0])
+            EMIT_80153588(1, v[1])
+            EMIT_80153588(2, v[2])
             sp18++;
             D_80269F3C = D_80269F3C + 3;
             sp14++;
@@ -1123,9 +1097,9 @@ void func_80153588(Obj_80153588 *arg0) {
             break;
         }
         sp34 = sp30 + sp18;
-        EMIT_80153588(0, unk00)
-        EMIT_80153588(1, unk02)
-        EMIT_80153588(2, unk04)
+        EMIT_80153588(0, v[0])
+        EMIT_80153588(1, v[1])
+        EMIT_80153588(2, v[2])
         sp18++;
         D_80269F3C = D_80269F3C + 3;
         sp14++;

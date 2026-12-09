@@ -105,21 +105,6 @@ typedef struct ObjPlane {
     /* 0x74 */ u8    unk74;    /* lbu 0x74($v1) at 0x80138280 */
 } Plane;
 
-/* unk070 and unk074 are spelled as src/code_80162BE0.c spells them;
- * src/code_80165340.c reaches the same two floats as members of the first of
- * eight 0x24-byte records at +0x58. This object only stores one constant to
- * both and shows neither view. */
-typedef struct ActCol {                        /* Actor.unkD8 */
-    /* 0x000 */ Plane *unk000[4];  /* indexed 0..3 at 0x8013737C */
-    /* 0x010 */ u8  pad010[0x60];
-    /* 0x070 */ f32 unk070;
-    /* 0x074 */ f32 unk074;
-    /* 0x078 */ u8  pad078[0x110];
-    /* 0x188 */ u8  unk188;        /* lbu 0x188($v0) at 0x80136838 */
-    /* 0x189 */ u8  pad189[2];
-    /* 0x18B */ u8  unk18B;
-} Col;
-
 /* The 0x5AC-byte object at 0x8028FBD8, as src/code_80165340.c establishes it
  * (base and size from func_801758D0's func_8013FBC0 call; see that file).
  * This is that file's declaration with three members named out of its
@@ -677,7 +662,7 @@ void func_8013640C(void) {
     D_8028F8E0.unk84.y = D_8028F8E0.unk78.y;
     D_8028F8E0.unkD0->unk24[1] = 1;
     D_801F1A94 = 0.002f;
-    D_8028F8E0.unkD8->unk070 = D_8028F8E0.unkD8->unk074 = 5.0f;
+    D_8028F8E0.unkD8->unk058[0].unk18 = D_8028F8E0.unkD8->unk058[0].unk1C = 5.0f;
     D_801FAA1C = D_8028F8E0.unk78.y;
 }
 
@@ -708,7 +693,7 @@ void func_801364D0(void) {
     D_8028F9C8.unk17C = 0.0f;
     D_8028F9C8.unk174 = 1.0f;
     D_801F1A94 = 0.003f;
-    D_8028F8E0.unkD8->unk070 = D_8028F8E0.unkD8->unk074 = 40.0f;
+    D_8028F8E0.unkD8->unk058[0].unk18 = D_8028F8E0.unkD8->unk058[0].unk1C = 40.0f;
 }
 
 /* The player's controls for one frame: the pause request, the look-around

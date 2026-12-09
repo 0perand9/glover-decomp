@@ -42,13 +42,6 @@ extern void *D_801ED62C;
 extern void *D_801ED630;
 extern void *D_801ED634;
 
-/* The collision sub-object at Actor+0xD8: its eight spheres (Hit,
- * include/structs.h) are all this file reaches. */
-typedef struct ActCol {
-    /* 0x000 */ u8  pad000[0x58];
-    /* 0x058 */ Hit unk58[8];
-} ActCol;
-
 /* The weather emitter's state, src/code_801B7B40.c's record. */
 
 /* THIS OBJECT'S DATA, defined here (notes/code_8012ACC0_DATA.md).
@@ -58,7 +51,7 @@ typedef struct ActCol {
  * .data; this object is the only one with text between code_8011C7F0 and
  * code_8012C2B0. Its code does not use it: code_8011C7F0 and code_80182090
  * do (the joints of the model being followed). Declared in variables.h. */
-Joint *D_801E76B0 = 0;
+Hit *D_801E76B0 = 0;
 
 /* .bss, vram 0x801F95C0..0x801F968C, in the order include/variables.h
  * declares it (the .bss rule): the camera's two followed pointers as case 1
@@ -69,8 +62,8 @@ Joint *D_801E76B0 = 0;
  * mod 8. */
 Vec3f *D_801F95C0;
 Vec3f *D_801F95C4;
-Joint D_801F95C8;
-Joint D_801F95F0;
+Hit D_801F95C8;
+Hit D_801F95F0;
 Vec3f D_801F9618;
 SeqList D_801F9628;
 
@@ -432,7 +425,7 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             D_802996E8[step->unk0A - 1].actor.unk2C = actor;
             break;
         }
-        VCOPY(pos, &actor->unkD8->unk58[step->unk0C.s.unk02].unk00);
+        VCOPY(pos, &actor->unkD8->unk058[step->unk0C.s.unk02].unk00);
         break;
     }
     if (step->unk02 == step->unk04 || (step->unk04 < -1 && seq->unk10[-step->unk04]->unk08 != 0)) {
@@ -494,14 +487,14 @@ void func_8012BD44(void) {
             func_801B7764(&D_8029F978.unk34, 8, 0x15);
         } else if (D_802902D8.unkD4->unk04 == 0x14 && D_8028FBD8.unk12 == 10) {
             func_8018C700(-1, -1);
-            D_8029F978.unkD8->unk58[0].unk1C = 15.0f;
+            D_8029F978.unkD8->unk058[0].unk1C = 15.0f;
         }
     }
     if (D_802004E0 == 199) {
         func_80149318(&D_802902D8.unk34, &D_8028F8E0.unk34);
     } else if (D_802004E0 == 100) {
         func_8018C700(7, -1);
-        D_8029F978.unkD8->unk58[0].unk1C = 15.0f;
+        D_8029F978.unkD8->unk058[0].unk1C = 15.0f;
     }
 }
 

@@ -3,25 +3,6 @@
 #include "functions.h"
 #include "variables.h"
 
-/* One node of the level script's path/link tree. func_80181FC4 walks it. */
-typedef struct PathNode {
-    /* 0x00 */ u8 pad00[0x32];
-    /* 0x32 */ u16 flags;
-    /* 0x34 */ struct PathNode *unk34;
-    /* 0x38 */ struct PathNode *unk38;
-} PathNode;
-
-typedef struct ActSkel {
-    /* 0x00 */ u8 pad00[0xC];
-    /* 0x0C */ PathNode *unk0C;
-} Holder;
-
-
-typedef struct ActCol {
-    /* 0x000 */ u8 pad000[0x178];
-    /* 0x178 */ Plat *unk178;
-    /* 0x17C */ Plat *unk17C;
-} CamTarget;
 
 typedef struct Rec {
     /* 0x00 */ s32 unk00;
@@ -88,7 +69,7 @@ extern s32 sprintf(void *buf, void *fmt, ...);
 void func_80180B78(void);
 void func_80181B4C(void);
 void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
-void func_80181FC4(PathNode *node);
+void func_80181FC4(MdlNode *node);
 void func_80182018(Actor *actor);
 
 /* The head of this object's .rodata run (rcsid run 34, ROM 0x99D0..0x9BA0): the unreferenced "$Revision:"
@@ -211,7 +192,7 @@ void func_80180B78(void) {
                 /* Chained: the first store goes through a pointer, which
                  * wipes cse's memory table, so two statements reload
                  * cam->unkD8. */
-                cam->unkD8->unk178 = cam->unkD8->unk17C = D_801EFCB4;
+                cam->unkD8->unk178[0] = cam->unkD8->unk178[1] = D_801EFCB4;
             }
         }
         cam = &D_802902D8;
@@ -230,7 +211,7 @@ void func_80180B78(void) {
         cam->unk58 = D_801ED3C4;
         cam->unk58.y -= D_801ED680;
         if (!(D_801EFCB4->unk14 & 4)) {
-            cam->unkD8->unk178 = cam->unkD8->unk17C = D_801EFCB4;
+            cam->unkD8->unk178[0] = cam->unkD8->unk178[1] = D_801EFCB4;
         }
         /* Save the previous eye/target, then apply the delta the level moved
          * by. The "previous" copy of each vector lives in the 12 bytes right
@@ -639,8 +620,8 @@ void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2) {
  * It was written out by hand there; as the call it is, the object is also
  * the same bytes at -O3 with the keyword deleted, which the hand-written
  * copy was not (-O3 expanded each of its two calls once more). */
-inline void func_80181FC4(PathNode *node) {
-    node->flags |= 2;
+inline void func_80181FC4(MdlNode *node) {
+    node->flags.h.h32 |= 2;
     if (node->unk34 != NULL) {
         func_80181FC4(node->unk34);
     }

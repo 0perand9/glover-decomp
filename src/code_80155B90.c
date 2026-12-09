@@ -82,27 +82,6 @@ typedef struct ObjPlane {
     /* 0x77 */ u8  unk77;
 } Poly;
 
-typedef struct Tri {
-    /* 0x00 */ s16 v[3];
-} Tri; /* 0x6 */
-
-typedef struct MeshC {
-    /* 0x00 */ s16    unk00;
-    /* 0x02 */ u8     pad02[2];
-    /* 0x04 */ Vec3f *unk04;
-    /* 0x08 */ Tri   *unk08;
-} MeshC;
-
-typedef struct MeshB {
-    /* 0x00 */ u8     pad00[0x14];
-    /* 0x14 */ MeshC *unk14;
-} MeshB;
-
-typedef struct ActSkel {
-    /* 0x00 */ u8     pad00[0xC];
-    /* 0x0C */ MeshB *unk0C;
-} MeshA;
-
 typedef struct Ctx {
     /* 0x000 */ Poly  *unk000;
     /* 0x004 */ u8     pad004[0x10];
@@ -113,7 +92,7 @@ typedef struct Ctx {
 
 typedef struct {
     /* 0x000 */ u8    pad000[0x58];
-    /* 0x058 */ Unk58 unk58[8];
+    /* 0x058 */ Hit unk58[8];
     /* 0x178 */ u8    pad178[0x10];
     /* 0x188 */ u8    unk188;
     /* 0x189 */ u8    pad189[2];
@@ -132,16 +111,6 @@ typedef struct {
 } Obj;
 
 
-typedef struct Elem {
-    /* 0x00 */ Src *unk00;
-    /* 0x04 */ Spr *unk04;
-    /* 0x08 */ u8   pad08[6];
-    /* 0x0E */ s16  unk0E;
-    /* 0x10 */ s16  unk10;
-    /* 0x12 */ u8   pad12[4];
-    /* 0x16 */ u16  unk16;
-} Elem;
-
 
 typedef struct Holder {
     /* 0x00 */ u8   pad00[0xC];
@@ -154,18 +123,6 @@ typedef struct Holder {
 
 
 
-
-typedef struct SceneObj {
-    /* 0x00 */ u8   pad00[0xD];
-    /* 0x0D */ u8   unk0D;
-    /* 0x0E */ u8   pad0E[0x1A];
-    /* 0x28 */ s32  unk28;
-    /* 0x2C */ Elem *unk2C;
-    /* 0x30 */ u16  unk30;
-    /* 0x32 */ u16  unk32;
-    /* 0x34 */ struct SceneObj *unk34;
-    /* 0x38 */ struct SceneObj *unk38;
-} SceneObj;
 
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
@@ -233,23 +190,6 @@ void func_80155B90(Obj *obj, Vec3f *arg1, f32 arg2) {
  * (Hit, include/structs.h), the resting flag, the per-frame bits it sets and
  * the sphere count.  func_80155B90 and func_8015C1D4 below still use this
  * file's older view of the same record (UnkD8). */
-struct ActCol {
-    /* 0x000 */ struct ObjPlane *unk000[4];
-    /* 0x010 */ Vec3f unk010[4];
-    /* 0x040 */ u8  unk040[4];
-    /* 0x044 */ s32 unk044[4];
-    /* 0x054 */ u8  unk054[4];
-    /* 0x058 */ Hit unk058[8];
-    /* 0x178 */ Plat *unk178;
-    /* 0x17C */ Plat *unk17C;
-    /* 0x180 */ Plat *unk180;
-    /* 0x184 */ Plat *unk184;
-    /* 0x188 */ u8  unk188;
-    /* 0x189 */ u8  unk189;
-    /* 0x18A */ u8  unk18A;
-    /* 0x18B */ u8  unk18B;
-};
-
 void func_801AA8D4(Actor *b);
 void func_801AEC14(void);
 void func_801B0DDC(void);
@@ -666,7 +606,7 @@ void func_80155D54(Actor *a) {
 /* Mesh triangles into polys: scale, rotate by rot's matrix, and return the
  * largest corner distance. With arg5 set, also take each normal, move it to pos
  * and finish it, as code_80179810.c's func_8017D558 does for a platform. */
-f32 func_801570AC(MeshC *mesh, Vec3f *pos, Poly *polys, Vec3f *scale, Quat *rot, s32 arg5) {
+f32 func_801570AC(MdlMesh *mesh, Vec3f *pos, Poly *polys, Vec3f *scale, Quat *rot, s32 arg5) {
     Vec3f sp10;
     Vec3f sp20;
     f32 m[16];
@@ -681,12 +621,12 @@ f32 func_801570AC(MeshC *mesh, Vec3f *pos, Poly *polys, Vec3f *scale, Quat *rot,
 
     func_801484F0(rot, m);
     max = 0.0f;
-    for (i = 0; i < mesh->unk00; i++) {
+    for (i = 0; i < mesh->count; i++) {
         p = &polys[i];
         for (j = 0; j < 3; j++) {
-            x = scale->x * mesh->unk04[mesh->unk08[i].v[j]].x;
-            y = scale->y * mesh->unk04[mesh->unk08[i].v[j]].y;
-            z = scale->z * mesh->unk04[mesh->unk08[i].v[j]].z;
+            x = scale->x * mesh->verts[mesh->tris[i].v[j]].x;
+            y = scale->y * mesh->verts[mesh->tris[i].v[j]].y;
+            z = scale->z * mesh->verts[mesh->tris[i].v[j]].z;
             *(p->unk10 + j * 3) = m[0] * x + m[4] * y + m[8] * z;
             *(p->unk10 + j * 3 + 1) = m[1] * x + m[5] * y + m[9] * z;
             *(p->unk10 + j * 3 + 2) = m[2] * x + m[6] * y + m[10] * z;
@@ -715,8 +655,8 @@ f32 func_801570AC(MeshC *mesh, Vec3f *pos, Poly *polys, Vec3f *scale, Quat *rot,
         }
     }
     if (arg5 != 0) {
-        for (i = 0; i < mesh->unk00; i++) {
-            func_8015739C(mesh->unk00, polys, i);
+        for (i = 0; i < mesh->count; i++) {
+            func_8015739C(mesh->count, polys, i);
         }
     }
     return max;
@@ -929,7 +869,7 @@ void func_80157708(Actor *a) {
         if (func_80148EBC(&a->unk34, &o->unk34) > r) {
             continue;
         }
-        for (i = 0; i < o->unkC8->unk0C->unk14->unk00; i++) {
+        for (i = 0; i < o->unkC8->unk0C->unk14->count; i++) {
             res = func_80158F84(a, &o->unkE0[i], NULL);
             if (res & 1) {
                 return;
@@ -959,7 +899,7 @@ void func_80157708(Actor *a) {
         if (p->unk6E < D_802004E0) {
             func_8017D7B8(p);
         }
-        for (i = 0; i < p->act.unkC8->unk0C->unk14->unk00; i++) {
+        for (i = 0; i < p->act.unkC8->unk0C->unk14->count; i++) {
             res = func_80158F84(a, &p->act.unkE0[i], p);
             if (res & 1) {
                 return;
@@ -1558,7 +1498,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                         }
                     }
                     if (p->unk04 > 0.3 || (a->unk28 & 0x8000)) {
-                        a->unkD8->unk178 = plat;
+                        a->unkD8->unk178[0] = plat;
                     }
                 }
             }
@@ -1616,9 +1556,9 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
             }
         }
         if ((a->unk28 & 0x400) && (plat->act.unk28 & 0x400)) {
-            a->unkD8->unk178 = plat;
+            a->unkD8->unk178[0] = plat;
         }
-        a->unkD8->unk180 = plat;
+        a->unkD8->unk178[2] = plat;
         if (plat->unk14 & 8) {
             a->unkD4->unk0B = 1;
         }
@@ -1675,7 +1615,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
             } else {
                 VSUB(&spF8, &a->unk58, &plat->act.unk58);
                 onTop = 0;
-                if (a->unkD8->unk178 == plat || a->unkD8->unk17C == plat) {
+                if (a->unkD8->unk178[0] == plat || a->unkD8->unk178[1] == plat) {
                     onTop = 1;
                     if (plat->act.unk58.y <= 0.0f) {
                         spF8.y = -D_801ED680;
@@ -1780,7 +1720,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
         if ((&spE8.x)[axis] == 0.0f) {
             continue;
         }
-        if (a->unkD8->unk184 == plat) {
+        if (a->unkD8->unk178[3] == plat) {
             continue;
         }
         VSUB(&hit, &proj, &plat->act.unk34);
@@ -1865,7 +1805,7 @@ f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
         if (arg0->y - ent->unk34.y - ent->unk30 > best) {
             continue;
         }
-        for (i = 0; i < ent->unkC8->unk0C->unk14->unk00; i++) {
+        for (i = 0; i < ent->unkC8->unk0C->unk14->count; i++) {
             dist = func_8015B878(arg0, &ent->unkE0[i], (f32 *)&sp20, best);
             if (dist != 1000000.0f) {
                 best = dist;
@@ -1888,7 +1828,7 @@ f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
         if (actor->unk6E < D_802004E0) {
             func_8017D7B8(actor);
         }
-        for (i = 0; i < actor->act.unkC8->unk0C->unk14->unk00; i++) {
+        for (i = 0; i < actor->act.unkC8->unk0C->unk14->count; i++) {
             dist = func_8015B878(arg0, &actor->act.unkE0[i], (f32 *)&sp20, best);
             if (dist != 1000000.0f) {
                 best = dist;
@@ -2028,10 +1968,10 @@ void func_8015C1D4(Obj *obj) {
     pA = D_801ED6EC;
     pB = D_801ED68C;
     for (i = 0; i < obj->unkD8->unk18B; i++) {
-        if (obj->unkD8->unk58[i].unk22 & 0x20) {
+        if (obj->unkD8->unk58[i].flags & 0x20) {
             pA[i] = obj->unk34;
             pB[i].x = pB[i].y = pB[i].z = 0.0f;
-        } else if (obj->unkD8->unk58[i].unk22 & 0x10) {
+        } else if (obj->unkD8->unk58[i].flags & 0x10) {
             pA[i] = obj->unkD8->unk58[i].unk00;
             pB[i].x = pA[i].x - obj->unk34.x;
             pB[i].y = pA[i].y - obj->unk34.y;

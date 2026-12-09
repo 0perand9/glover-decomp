@@ -84,7 +84,7 @@ typedef struct Obj {
     s32 unk20;
     s32 unk24;
     s32 unk28;
-    S2 *unk2C;
+    MdlSpr *unk2C;
     s32 unk30;
     struct Obj *unk34;
     struct Obj *unk38;
@@ -139,41 +139,15 @@ typedef struct {
 } Unk80154300;
 
 
-typedef struct { s16 unk00, unk02, unk04; } Tri;
-
-typedef struct {
-    s16 unk00;
-    s16 unk02;
-    Vec3f *unk04;
-    Tri *unk08;
-    RGBA *unk0C;
-    Uv *unk10;
-    u8 pad14[0xC];
-    s32 *unk20;
-} Model;
-
 typedef struct {
     u8 pad00[0x14];
-    Model *unk14;
+    MdlMesh *unk14;
 } Obj_801528E0;
 
 
 typedef struct {
-    s16 unk00;
-    s16 unk02;
-    Vec3f *unk04;
-    Tri *unk08;
-    RGBA *unk0C;
-    Uv *unk10;
-    u8 pad14[4];
-    RGBA *unk18;
-    u8 pad1C[4];
-    s32 *unk20;
-} Model_80153588;
-
-typedef struct {
     u8 pad00[0x14];
-    Model *unk14;
+    MdlMesh *unk14;
 } Obj_80153588;
 
 

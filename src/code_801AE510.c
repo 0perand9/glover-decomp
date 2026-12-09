@@ -162,26 +162,6 @@ typedef struct ObjPlane {
     /* 0x74 */ u8 unk74;
 } Plane;
 
-/* unk000 and unk178 as src/code_80133E60.c and src/code_8015C350.c name them
- * (the touched surfaces, and the platform ridden). */
-typedef struct ActCol {
-    /* 0x000 */ Plane *unk000[4];
-    /* 0x010 */ u8 unk010[0x44];
-    /* 0x054 */ u8 unk054[4];       /* one per plane of unk000: func_801B2B58 indexes it,
-                                     * lbu 0x54 at 0x801B2C44 */
-    /* 0x058 */ Hit unk058[8];      /* the eight spheres. [0] is the ball's own (its radii at
-                                     * +0x70 and +0x74); func_801AE510 sets [1]..[3] up, the
-                                     * hands' (+0x7C..0x98, +0xA0..0xBC, +0xC4..0xE0), and
-                                     * func_801AEE04 indexes them [i + 1] */
-    /* 0x178 */ Plat *unk178[4];    /* four, as src/code_80165340.c and src/code_80179810.c
-                                     * have them: func_801B2B58 reads [0], [1] and [2]
-                                     * (lw 0x178, 0x17C, 0x180 at 0x801B2C5C, 0x801B2CA4,
-                                     * 0x801B2C50) */
-    /* 0x188 */ u8 unk188;
-    /* 0x189 */ u8 unk189[2];
-    /* 0x18B */ u8 unk18B;
-} Spawn;
-
 /* One row of the surface-material table at 0x801ED74C, stride 0x1C, as
  * src/code_80133E60.c declares it (only unk00 is read here). */
 
@@ -203,7 +183,7 @@ typedef struct Mode {
 extern Blk D_80290300;
 extern Grid *D_8029F440[];
 extern Quat D_8029FA14;
-/* The spawn cursor at 0x8029FA50 is Actor.unk0D8, NOT a bare `Spawn *` global,
+/* The spawn cursor at 0x8029FA50 is Actor.unk0D8, NOT a bare `ActCol *` global,
  * and func_801B3EF4 is what proves it (the member-vs-scalar oracle this file
  * uses throughout).  0x8029FA50 == &D_8029F978 + 0xD8, one word past unk0D0
  * (= D_8029FA48).  As a bare scalar pointer its load is a fixed scalar, which
@@ -1941,7 +1921,7 @@ void func_801B3D60(void) {
  * and fires two one-shot events.
  *
  * SPELLINGS forced by the ROM (both are this file's standing oracles):
- *  - the cursor is Actor.unk0D8, not a bare `Spawn *` -- see the note at its
+ *  - the cursor is Actor.unk0D8, not a bare `ActCol *` -- see the note at its
  *    declaration; the member form reloads the pointer per statement (71/71), the
  *    scalar form hoists one load (35/71).
  *  - the mode is D_8029F468.unk1F, not the bare s8 D_8029F487: the member access

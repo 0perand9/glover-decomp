@@ -72,6 +72,33 @@ it, RENAMES.md (last section) every respelling.
   typedef names (`Plane`, `Poly`, ...), `Node` (10 files, generic: several
   records), `Group` and the 0x802991A0.. list heads.
 
+- **Third session (after main d4ee7c4): the model chain and ActCol.**
+  Shared, bottom up: `Hit` takes in `Joint` (the camera's "CamColSph"
+  spheres) and `Unk58`, and its +0x0C is a `Vec3f`; code_801425D0.c's `Part`
+  was two records (`Hit` at a node's +0x3C, `Spr` at a sprite entry's +0x04);
+  `MdlSpr` (a node's sprite entry, "UniqSpr"; Sub/Elem/S2 and
+  code_80191120.c's Prim), `Tri`, `MdlMesh` (11 views), `MdlKey`, `MdlNode`
+  (14 views, nine names), `ActSkel` (17 files) and `ActCol` (25 files), all
+  byte-identical. Now: 200 named struct definitions in the game files, 29
+  names defined twice or more.
+- **Not merged, and why:** code_8014F400.c's and code_80150110.c's
+  relocation views of the node and the mesh (`Obj`, `S1`: every pointer as
+  s32, for func_80150110's fix-ups) would need casts at every fix-up; they
+  are the same records as `MdlNode`/`MdlMesh`.
+
+**RULING NEEDED: `struct ObjPlane` +0x10.** The collision triangle's
+corners: code_80165340.c (func_80173D28), code_80179810.c and
+code_801A6820.c walk them as `Vec3f[3]`; code_80155B90.c and code_801B4010.c
+index 21 floats flat (`unk10[i * 3]`, `unk10[18 + edge]` for the edge
+lengths at +0x58, `unk10[axis]`), and code_801B4010.c measured `Vec3f [j]`
+as wrong there (323/331). One definition is reachable byte-identically:
+with `Vec3f` corners, code_801B4010.c's site written
+`((f32 *)p->unk10)[k * 3]` matches (measured). But that, or the reverse for
+the three Vec3f files, is a spelling chosen for the codegen, at every flat
+site of code_80155B90.c. Which side the original's declaration was on is
+the question; until then the twelve completions of the tag stay, under
+their typedef names (`Plane`, `Poly`, `Floor`, `PolyInfo`).
+
 **RULING NEEDED: `Src.unk1C` / `Src.unk20`.** `D_8029F440[]` (the ball's
 seven pictures, code_801AE510.c binds each with func_8014FCF8 as a `Src`)
 is `Pal *[]` in code_8018B310.c (Src's layout exactly) and `Grid *[]` in

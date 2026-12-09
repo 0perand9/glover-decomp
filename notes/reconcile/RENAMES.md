@@ -444,3 +444,15 @@ and `Bitmap` come from `PR/sp.h` through it.
 | a local `Meter` (four files) | `Meter` (structs.h); `.unk14` is `TextEntry *` |
 | `Slot` (code_8014A5C0.c, code_8011C7F0.c, code_801B7B40.c: the debris sprite) | `SprSlot` (structs.h) |
 | `Slot` (code_801425D0.c: D_801F0330[]) | `Kind`, code_801A8E30.c's name for the same table's record |
+| `Joint` (structs.h; D_801E76B0, D_801F95C8, D_801F95F0; a model node's unk3C in code_80182090.c) | `Hit`; `.unk22` -> `.flags`. `Hit.pad0C` -> `Vec3f unk0C` |
+| `Part` (code_801425D0.c) | `struct Hit *` at Mdl.unk3C (`.cur` -> `.unk00`); `Spr *` at Sub.unk04 |
+| `Sub` (code_801425D0.c), `Elem` (code_80155B90.c, code_8015C350.c), `S2` (structs.h), `Prim` as a model node's entry (code_80191120.c) | `MdlSpr` (structs.h). code_80191120.c: `Prim *unk2C[1]` -> `MdlSpr *unk2C`, `pp = n->unk2C` -> `pp = &n->unk2C`, `n->unk2C[0]->unk04` -> `n->unk2C->unk04`, `unk2C[0][j]` -> `unk2C[j]` |
+| `Prim.unk04` (`Spr *`, structs.h) | gone: `Prim` is `u8 pad00[0x18]`, func_801C6270's record |
+| `Tri { s16 unk00, unk02, unk04; }` (code_8014F400.c, code_80150110.c), `Tri { s16 v[3]; }` (three files) | `Tri { s16 v[3]; }` (structs.h); `EMIT(n, unk00)` -> `EMIT(n, v[0])` ... |
+| `Mesh` as a node's mesh (code_801425D0.c, code_8015C350.c, code_801B4010.c), `MeshC` (code_8012C5E0.c, code_80155B90.c, code_80179810.c), `GfxC` (structs.h), `MeshInfo` (code_80182090.c), `Model`, `Model_80153588` (code_8014F400.c, code_80150110.c) | `MdlMesh` (structs.h); `.unk00`/`.numPolys` -> `.count`, `.unk04` -> `.verts`, `.unk08` -> `.tris`, `.wave`/`.base` -> `.unk10`/`.unk14`; `GfxB.unk14` is `struct MdlMesh *` |
+| `Wave { u16 a, b; }` (code_801425D0.c) | `Uv`; `.a`, `.b` -> `.u`, `.v` |
+| `Key` (code_801425D0.c), `MdlKey` (code_80165340.c) | `MdlKey` (structs.h) |
+| `Mdl` (code_801425D0.c, code_80165340.c, code_801B4010.c), `Mesh` (code_80182090.c), `MeshB` (code_8012C5E0.c, code_80155B90.c, code_80179810.c), `GfxB` (structs.h), `SceneObj` (code_80155B90.c, code_8015C350.c), `PathNode` (code_80180A80.c), `MeshNode` (code_80191120.c) | `MdlNode` (structs.h). `.unk32`/`.flags` (u16) -> `.flags.h.h32`; `.unk0E/10/12` -> `.nScale/.nPos/.nRot`; `.unk1C/20/24` -> `.scale/.pos/.rot`; `.unk04` -> `.name`; `.unk28`/`.count` -> `.nSub`; `.unk2C` -> `.sub` |
+| `struct ActSkel` (tag only; completed by 17 files as GfxA, Skel, MeshA, Holder, UnkC8, ActSkel and bare) | `ActSkel` (structs.h), complete. A file that completes the tag itself no longer compiles |
+| `Unk58` (structs.h; code_80155B90.c, code_8015C350.c) | `Hit`; `.unk22` -> `.flags` |
+| `struct ActCol` (tag only; completed by 25 files as Col, Ctl, CamTarget, UnkD8, Spawn, ActCol and bare) | `ActCol` (structs.h), complete. Flattened members: `.unk070`/`.unk70` -> `.unk058[0].unk18`, `.unk074`/`.unk74` -> `.unk058[0].unk1C`, `.unk7A` -> `.unk058[0].flags`, `.unk7C` -> `.unk058[1].unk00`, `.unk94` -> `.unk058[1].unk18`, `.unk9E` -> `.unk058[1].flags`; scalars at array offsets -> `[0]`; `.unk17C/180/184` -> `.unk178[1..3]`; `.count` -> `.unk18B`; `.unk00`/`.unk58`/`.unk44` -> `.unk000`/`.unk058`/`.unk044` |

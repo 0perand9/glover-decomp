@@ -153,18 +153,13 @@ extern Level D_801E6910[];
 
 /* The per-actor graphics chain. 0x8028D8B0 is NOT a global of its own -- it
  * is D_8028D7E8.unkC8, and 0x8028D9A0 is D_8028D8D8.unkC8. The codegen proves
- * it rather than merely allowing it: as a bare `extern GfxA *` a cached
+ * it rather than merely allowing it: as a bare `extern ActSkel *` a cached
  * pointer load is exempted by true_dependence's !MEM_IN_STRUCT_P clause, so
  * it survives the `sh ...,0x32($v1)` store and cse folds the second load
  * away, and func_80120A90 builds 156 instructions against the ROM's 162
  * (76/162). As a struct member the two loads per block come back and it is
  * 162/162. func_8012A738, the only other user, is byte-neutral under the
  * rewrite. */
-
-typedef struct ActSkel {
-    /* 0x00 */ u8    pad00[0xC];
-    /* 0x0C */ GfxB *unk0C;
-} GfxA;
 
 /* src/code_801425D0.c's Actor, at its offsets, with unkC8 typed as the
  * graphics chain this object walks (that file leaves it a Skel *). */
@@ -2173,7 +2168,7 @@ void func_80120A90(void) {
     D_8028D7E8.unk78.x = -1.57f;
     D_8028D7E8.unk78.y = 0.0f;
     D_8028D7E8.unk78.z = 1.57f;
-    D_8028D7E8.unkC8->unk0C->unk32 |= 2;
+    D_8028D7E8.unkC8->unk0C->flags.h.h32 |= 2;
     D_8028D7E8.unk26 = 0x80;
     D_8028D7E8.unkC8->unk0C->unk14->unk20[0] = D_80297918;
     func_8015C350(&D_8028D7E8.unk9C, &D_8028D7E8.unk78.x);
@@ -2188,9 +2183,9 @@ void func_80120A90(void) {
     D_8028D8D8.unk34.x = 0.0f;
     D_8028D8D8.unk34.y = 0.0f;
     D_8028D8D8.unk34.z = 13.0f;
-    D_8028D8D8.unkC8->unk0C->unk32 |= 2;
+    D_8028D8D8.unkC8->unk0C->flags.h.h32 |= 2;
     D_8028D8D8.unk26 = 0x80;
-    for (i = 0; i < D_8028D8D8.unkC8->unk0C->unk14->unk00; i++) {
+    for (i = 0; i < D_8028D8D8.unkC8->unk0C->unk14->count; i++) {
         D_8028D8D8.unkC8->unk0C->unk14->unk20[i] = D_80297918;
     }
     func_8015C350(&D_8028D8D8.unk9C, &D_8028D8D8.unk78.x);
@@ -3318,19 +3313,6 @@ void func_80123514(void) {
 }
 
 
-/* The collision sub-object ("ActCol", 0x18C bytes): only the object the
- * actor stands on, +0x178, is reached from here (src/code_80179810.c has
- * four `Obj *` there). */
-typedef struct ActCol {
-    /* 0x000 */ s32   unk00;
-    /* 0x004 */ u8    pad004[0x70];
-    /* 0x074 */ f32   unk74;
-    /* 0x078 */ u8    pad078[0x100];
-    /* 0x178 */ Plat *unk178;
-    /* 0x17C */ u8    pad17C[0xC];
-    /* 0x188 */ u8    unk188;
-} ActCol;
-
 void func_8018D39C(s32 arg0);
 void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
 
@@ -3400,7 +3382,7 @@ void func_801246AC(Plat *o) {
         pos = &D_8029F978.unk34;
     }
     if (o->unk18 == 3) {
-        if (D_8029F978.unkD8->unk178 == o && func_8015C4C8() != 0) {
+        if (D_8029F978.unkD8->unk178[0] == o && func_8015C4C8() != 0) {
             func_80173CE8(500);
             D_8029F978.unk58.x = D_8029F978.unk58.y = D_8029F978.unk58.z = 0.0f;
             if (D_801E7620 == 0 && (D_801E7530[0].unk54 & 1) == 0) {
@@ -3705,7 +3687,7 @@ extern s32     D_801F8428;
 extern SfxSlot D_801F842C;
 extern s32     D_801EFCF8;
 extern f32     D_801E761C;
-f32  func_801570AC(GfxC *arg0, Vec3f *arg1, struct ObjPlane *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
+f32  func_801570AC(MdlMesh *arg0, Vec3f *arg1, struct ObjPlane *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
 void func_8018C700(s16 arg0, s32 arg1);
 
 /* The hub, one call a frame. With all seven crystals in (slot unk13 == 7)
@@ -3817,7 +3799,7 @@ void func_80125794(void) {
                     D_801E7530[0].unk55 = 1;
                     D_8029F978.unk28 &= ~0x19;
                     D_8029F978.unkD8->unk188 = 0;
-                    D_8029F978.unkD8->unk00 = 0;
+                    D_8029F978.unkD8->unk000[0] = 0;
                     if (D_8029F978.unk2C == &D_802902D8) {
                         func_80167604(9);
                     }
@@ -3891,7 +3873,7 @@ void func_80125794(void) {
                             D_801E7530[0].unk55 = 0;
                             D_801EAA44[D_801EAB24].unk13++;
                             D_8029F978.unk58.x = D_8029F978.unk58.y = D_8029F978.unk58.z = 0.0f;
-                            D_8029F978.unkD8->unk74 *= 2.0f;
+                            D_8029F978.unkD8->unk058[0].unk1C *= 2.0f;
                             D_801EFCF8 = 0;
                             D_8029F978.unk34.x = 0.0f;
                             D_8029F978.unk34.y = -5000.0f;
@@ -5181,7 +5163,7 @@ void func_8012A738(u8 r, u8 g, u8 b) {
     u8 *p;
     s32 i;
 
-    p = D_8028D7E8.unkC8->unk0C->unk14->unk18;
+    p = (u8 *)D_8028D7E8.unkC8->unk0C->unk14->unk18;
     for (i = 0; i < 4; i++) {
         p[0] = r;
         p[1] = g;

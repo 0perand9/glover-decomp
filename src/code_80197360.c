@@ -51,25 +51,6 @@
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
-/* The sub-objects of an Actor that this file looks inside (structs.h declares
- * the tags; each file defines the members it needs). */
-/* The padding is words because the struct is word-aligned: func_8019993C and
- * func_801990D4 test unk188 == 1 && unk189 == 0 as one masked word compare
- * (lw 0x188 / and 0xFFFF0000 / == 0x01000000), and fold merges two member
- * tests that way only into a mode the struct's alignment allows. */
-struct ActCol {
-    /* 0x000 */ s32 pad000[0x1F];
-    /* 0x07C */ Vec3f unk7C;
-    /* 0x088 */ s32 pad088[0x3];
-    /* 0x094 */ f32 unk94;
-    /* 0x098 */ s32 pad098;
-    /* 0x09C */ u16 unk9C;
-    /* 0x09E */ u16 unk9E;
-    /* 0x0A0 */ s32 pad0A0[0x3A];
-    /* 0x188 */ u8  unk188;
-    /* 0x189 */ u8  unk189;
-};
-
 /* A per-frame count func_8019787C keeps and func_80198C20 clears; only this
  * object touches it. */
 extern s32    D_8029F100;
@@ -1194,8 +1175,8 @@ void func_80199500(Unk300 *o) {
         fire = 1;
     }
     if (fire) {
-        pos = o->actor.unkD8->unk7C;
-        pos.y -= o->actor.unkD8->unk94 - 2.0f;
+        pos = o->actor.unkD8->unk058[1].unk00;
+        pos.y -= o->actor.unkD8->unk058[1].unk18 - 2.0f;
         func_801B70F8(&pos, 6, 0.0f, 0.5f);
         vel.x = 5.0f;
         vel.y = func_80147000(5) + 10;
@@ -1415,22 +1396,22 @@ void func_8019A018(Unk300 *o) {
     Vec3f pos;
     Vec3f vel;
 
-    o->actor.unkD8->unk9E |= 8;
+    o->actor.unkD8->unk058[1].flags |= 8;
     if (o->actor.unkDC->unk02 == 0xF && D_802004E0 % 3 == 0) {
         func_80178134(func_80147000(2) == 0 ? 9 : 8, &o->actor.unk34, 0x46, 0x80);
     }
     if (c->instr.unk00 == 7 && c->instr.unk04.i == 0) {
         if (o->actor.unkDC->unk4C > 10.0f && o->actor.unkDC->unk4C < 30.0f) {
             D_802978F4.x = D_802978F4.y = D_802978F4.z = 30.0f;
-            o->actor.unkD8->unk9E &= ~8;
+            o->actor.unkD8->unk058[1].flags &= ~8;
         }
         if (func_801A2944(46.0f, &o->actor)) {
             func_80178134(0x7B, &o->actor.unk34, 0x64, 0x80);
         }
         if (o->actor.unkDC->unk4C >= 24.0f && o->actor.unkDC->unk4C < o->actor.unkDC->unk0C + 24.0f) {
             func_80178134(0xB, &o->actor.unk34, 0x64, 0x80);
-            pos = o->actor.unkD8->unk7C;
-            pos.y -= o->actor.unkD8->unk94;
+            pos = o->actor.unkD8->unk058[1].unk00;
+            pos.y -= o->actor.unkD8->unk058[1].unk18;
             func_801B70F8(&pos, 4, 2.0f, 2.0f);
             vel.x = 5.0f;
             vel.y = func_80147000(5) + 10;

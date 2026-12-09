@@ -202,30 +202,6 @@ typedef struct ObjPlane {
     /* 0x74 */ u8   unk74;
 } Plane;
 
-typedef struct ActCol {                       /* Actor.unk0D8, and *D_8029FA50 */
-    /* 0x000 */ Plane *unk000[4];          /* four words: cases 1 and 34 run
-                                            * i = 0..3 over them, and
-                                            * src/code_801425D0.c's view of this
-                                            * struct (`Col`) has s32 unk00[4] */
-    /* 0x010 */ Vec3f unk010;               /* func_801735E8 measures from it:
-                                            * `addiu $a0,$a0,0x10` at 0x80173B50 */
-    /* 0x01C */ u8   unk01C;
-    /* 0x01D */ u8   unk01D;
-    /* 0x01E */ u8   unk01E[0x26];
-    /* 0x044 */ s32  unk044[4];             /* one per plane of unk000: func_80171924
-                                            * reads [i], `lw 0x44` off unkD8 + i * 4,
-                                            * 0x801728C0 */
-    /* 0x054 */ u8   unk054;                /* func_80176E9C: lbu at 0x80176FBC */
-    /* 0x055 */ u8   unk055[3];
-    /* 0x058 */ Hit  unk058[8];
-
-    /* 0x178 */ Plat *unk178[4];           /* what it stands on; four, as
-                                            * src/code_80179810.c has them */
-    /* 0x188 */ u8   unk188;
-    /* 0x189 */ u8   unk189;
-    /* 0x18A */ u8   unk18A;
-} Ctl;
-
 /* Every D_8029 03xx symbol this function touches is a member of this one
  * object, not a free-standing global -- 0x80290300 is flags, 0x8029030C is
  * unk034, 0x80290374 is unk09C, 0x802903AC is unk0D4. The ROM proves it:
@@ -234,35 +210,7 @@ typedef struct ActCol {                       /* Actor.unk0D8, and *D_8029FA50 *
  * recovered in src/code_8011AB30.c. */
 /* Actor.unk0C8 and what hangs off it, as far as case 40 follows it.  The
  * names are src/code_801425D0.c's, which has the same +0xC step in its own
- * `Skel`; func_80145298, defined there, takes what +0x34 holds. */
-/* One key of a model's animation track (src/code_801425D0.c's `Key`): a
- * position, a scale or a quaternion and the tick it lands on. */
-typedef struct MdlKey {
-    /* 0x00 */ f32 v[4];
-    /* 0x10 */ s32 t;
-} MdlKey;                                  /* 0x14 */
-
-typedef struct Mdl {
-    /* 0x00 */ u8    unk00[0xE];
-    /* 0x0E */ s16   unk0E;    /* the three tracks' key counts and, below, the */
-    /* 0x10 */ s16   unk10;    /* tracks: func_80175EC0 samples [1] of 0x1C and */
-    /* 0x12 */ s16   unk12;    /* 0x20 and the quaternion at 0x24 */
-    /* 0x14 */ u8    unk14[8];
-    /* 0x1C */ MdlKey *unk1C;
-    /* 0x20 */ MdlKey *unk20;
-    /* 0x24 */ MdlKey *unk24;
-    /* 0x28 */ u8    unk28[0xA];
-    /* 0x32 */ u16   unk32;    /* func_801758D0: lhu/ori/sh at 0x80175E00 */
-    /* 0x34 */ void *unk34;
-    /* 0x38 */ void *unk38;
-    /* 0x3C */ struct Hit *unk3C;  /* func_801758D0 points a named part at a
-                                    * collision record, sw 0x3C($v0) at 0x80175D18 */
-} Mdl;
-
-typedef struct ActSkel {
-    /* 0x00 */ u8   unk00[0xC];
-    /* 0x0C */ Mdl *unk0C;
-} Skel;
+ * `ActSkel`; func_80145298, defined there, takes what +0x34 holds. */
 
 /* The 0x1C-byte surface kinds a Plane's unk74 indexes, as
  * src/code_8015C350.c and src/code_80133E60.c declare them. */
@@ -337,7 +285,7 @@ void func_8014A040(Actor *a, Quat *out, Plane *pl);
 void func_80147B10(Quat *a, Quat *b, f32 c, Quat *d);
 void func_801489F0(Quat *a, Quat *b);
 void func_801499EC(Vec3f *a, Vec3f *b, Quat *c);
-Mdl *func_80152220(Mdl *root, s32 key);
+MdlNode *func_80152220(MdlNode *root, s32 key);
 void func_80151FD0(struct ActSkel **dst, s32 handle, char *name, s32 arg3);
 s32 func_8016536C(s32 state);
 void func_8017479C(void);
@@ -2355,7 +2303,7 @@ void func_8016A058(void) {
         if ((D_802902D8.unk28 & 0x8000) != 0) {
             D_802902D8.unkD0->unk0C = 2.3333333f;
             sq = sp28.x * sp28.x + sp28.y * sp28.y + sp28.z * sp28.z;
-        /* 0x8016B0C4 reads 0x188($v0), i.e. Ctl.unk188 -- not unk062 -- and the
+        /* 0x8016B0C4 reads 0x188($v0), i.e. ActCol.unk188 -- not unk062 -- and the
          * ROM tests the positive form (`unk188 == 0 && flags & 0x1000`) falling
          * into the x^2+z^2 arm, so the arms go this way round. */
         } else if (D_802902D8.unkD8->unk188 == 0 &&
@@ -3646,7 +3594,7 @@ void func_8016A058(void) {
                        D_8028FBD8.unk4F0->unk58.z * D_8028FBD8.unk4F0->unk58.z) - 8.0f;
         func_801489F0(&q48, &D_802902D8.unk9C);
         func_801499EC(&D_8028FBD8.unk4F4, &sp28, &q48);
-        /* 0x8016FCAC..0x8016FCE4: the index is loaded first, scaled, the Ctl
+        /* 0x8016FCAC..0x8016FCE4: the index is loaded first, scaled, the ActCol
          * pointer added to it, and three words copied from +0x58 off the sum.
          * That is the element reached through its address, as case 44 reaches
          * D_8029F398's; `unk058[D_8028FBD8.unk500].unk00` adds the other way round and
@@ -4783,8 +4731,8 @@ void func_801735E8(void) {
             func_801490AC(&sp18, &sp18, D_802902D8.unkD8->unk178[0]->unk2C->unk38.y);
         }
         VADD(&sp18, &D_802902D8.unkD8->unk178[0]->act.unk34, &sp18);
-        if ((D_802902D8.unkD4->unk04 == 3 && func_80148EBC(&D_8029F978.unkD8->unk010, &sp18) < 100.0f) ||
-            (D_802902D8.unkD4->unk04 != 3 && func_80148E48(&D_802902D8.unkD8->unk010, &sp18) < 10.0f)) {
+        if ((D_802902D8.unkD4->unk04 == 3 && func_80148EBC(&D_8029F978.unkD8->unk010[0], &sp18) < 100.0f) ||
+            (D_802902D8.unkD4->unk04 != 3 && func_80148E48(&D_802902D8.unkD8->unk010[0], &sp18) < 10.0f)) {
             if (D_802902D8.unkD4->unk04 == 3) {
                 func_80149318(&D_8029F978.unk58, &D_801ED3C4);
                 func_801B1E48();
@@ -5536,7 +5484,7 @@ void func_801758D0(s32 arg0) {
             D_802902D8.unkD8->unk058[3].flags = 0x1F;
             func_80152220(D_802902D8.unkC8->unk0C, func_80139CA0("bot_hed_UFO"))->unk3C = &D_802902D8.unkD8->unk058[4];
             D_802902D8.unkD8->unk058[4].flags = 0x1F;
-            func_80152220(D_802902D8.unkC8->unk0C, func_80139CA0("bot_hed_light"))->unk32 |= 0x40;
+            func_80152220(D_802902D8.unkC8->unk0C, func_80139CA0("bot_hed_light"))->flags.h.h32 |= 0x40;
             D_802902D8.unk28 = 0x4000;
             D_802902D8.unk58.x = D_802902D8.unk58.y = D_802902D8.unk58.z = 0.0f;
             D_802902D8.unk78.x = D_802902D8.unk78.y = D_802902D8.unk78.z = 0.0f;
@@ -5580,7 +5528,7 @@ void func_80175EC0(void) {
     Vec3f sp10;
     Vec3f sp20;
     Quat sp30;
-    Mdl *o;
+    MdlNode *o;
     f32 time;
     f32 frac;
     f32 py;
@@ -5594,61 +5542,61 @@ void func_80175EC0(void) {
     i1 = -1;
     i0 = -1;
     time = D_802902D8.unk2C->unkDC->unk4C + D_802902D8.unk2C->unkDC->unk0C;
-    if (o->unk10 >= 2) {
-        for (k = 0; k < o->unk10; k++) {
-            if (time < (f32)o->unk20[k].t) {
+    if (o->nPos >= 2) {
+        for (k = 0; k < o->nPos; k++) {
+            if (time < (f32)o->pos[k].t) {
                 i0 = k;
                 i1 = k - 1;
                 break;
             }
         }
         if (i1 != -1) {
-            d = o->unk20[i0].t - o->unk20[i1].t;
+            d = o->pos[i0].t - o->pos[i1].t;
             frac = (f32)abs(d);
-            frac = (time - (f32)o->unk20[i1].t) / frac;
+            frac = (time - (f32)o->pos[i1].t) / frac;
         } else {
-            i0 = o->unk10 - 1;
+            i0 = o->nPos - 1;
             i1 = i0;
             frac = 1.0f;
         }
-        py = o->unk20[i1].v[1] + (o->unk20[i0].v[1] - o->unk20[i1].v[1]) * frac;
+        py = o->pos[i1].v[1] + (o->pos[i0].v[1] - o->pos[i1].v[1]) * frac;
     } else {
-        py = o->unk20[0].v[1];
+        py = o->pos[0].v[1];
     }
-    if (o->unk0E >= 2) {
+    if (o->nScale >= 2) {
         i0 = -1;
         i1 = -1;
-        for (k = 0; k < o->unk0E; k++) {
-            if (time < (f32)o->unk1C[k].t) {
+        for (k = 0; k < o->nScale; k++) {
+            if (time < (f32)o->scale[k].t) {
                 i0 = k;
                 i1 = k - 1;
                 break;
             }
         }
         if (i1 != -1) {
-            d = o->unk1C[i0].t - o->unk1C[i1].t;
+            d = o->scale[i0].t - o->scale[i1].t;
             frac = (f32)abs(d);
-            frac = (time - (f32)o->unk1C[i1].t) / frac;
+            frac = (time - (f32)o->scale[i1].t) / frac;
         } else {
-            i0 = o->unk0E - 1;
+            i0 = o->nScale - 1;
             i1 = i0;
             frac = 1.0f;
         }
-        sy = o->unk1C[i1].v[1] + (o->unk1C[i0].v[1] - o->unk1C[i1].v[1]) * frac;
+        sy = o->scale[i1].v[1] + (o->scale[i0].v[1] - o->scale[i1].v[1]) * frac;
     } else {
-        sy = o->unk1C[0].v[1];
+        sy = o->scale[0].v[1];
     }
-    if (o->unk12 >= 2) {
+    if (o->nRot >= 2) {
         i0 = -1;
         i1 = -1;
-        hi = o->unk12 - 1;
+        hi = o->nRot - 1;
         lo = 0;
         while (lo <= hi) {
             k = (lo + hi) >> 1;
-            if ((f32)o->unk24[k].t == time) {
+            if ((f32)o->rot[k].t == time) {
                 break;
             }
-            if (time < (f32)o->unk24[k].t) {
+            if (time < (f32)o->rot[k].t) {
                 hi = k - 1;
             } else {
                 lo = k + 1;
@@ -5657,23 +5605,23 @@ void func_80175EC0(void) {
         if (lo > 0) {
             lo--;
         }
-        for (k = lo; k < o->unk12; k++) {
-            if (time < (f32)o->unk24[k].t) {
+        for (k = lo; k < o->nRot; k++) {
+            if (time < (f32)o->rot[k].t) {
                 i0 = k;
                 i1 = k - 1;
                 break;
             }
         }
         if (i1 != -1) {
-            d = o->unk24[i0].t - o->unk24[i1].t;
+            d = o->rot[i0].t - o->rot[i1].t;
             frac = (f32)abs(d);
-            frac = (time - (f32)o->unk24[i1].t) / frac;
+            frac = (time - (f32)o->rot[i1].t) / frac;
         } else {
-            i0 = o->unk12 - 1;
+            i0 = o->nRot - 1;
             i1 = i0;
             frac = 1.0f;
         }
-        func_80147704((Quat *)o->unk24[i1].v, (Quat *)o->unk24[i0].v, frac, &sp30);
+        func_80147704((Quat *)o->rot[i1].v, (Quat *)o->rot[i0].v, frac, &sp30);
     }
     /* sp30 IS READ UNASSIGNED when the rotation track has fewer than two keys
      * (the ROM's own; landed under the standing ruling on uninitialised reads
@@ -5946,7 +5894,7 @@ void func_80176E9C(void) {
         r2 = D_8028FBD8.unk558->unk3C * D_801EF478;
         r1 = D_8028FBD8.unk558->unk38 * D_801EF478;
         D_8028FBD8.unk554--;
-        if (D_8029F978.unkD8->unk188 != 0 && D_8029F978.unkD8->unk000[0] != NULL && D_8029F978.unkD8->unk054 != 0) {
+        if (D_8029F978.unkD8->unk188 != 0 && D_8029F978.unkD8->unk000[0] != NULL && D_8029F978.unkD8->unk054[0] != 0) {
             if (ABS(D_8029F978.unk34.y - sp10.y - D_8029F978.unkCC->unk00) <= 10.0f) {
                 if (func_80148DB0(&D_8029F978.unk34, &sp10) <= r1) {
                     D_8029F978.unk58.y = ((r2 - r1) / 8.0f + 1.0f) * 10.0f / 10.0f;

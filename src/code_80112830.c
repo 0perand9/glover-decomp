@@ -35,11 +35,6 @@
 
 /* The actor's graphics chain, src/code_8010E0D0.c's spelling of it. */
 
-typedef struct ActSkel {
-    /* 0x00 */ u8    pad00[0xC];
-    /* 0x0C */ GfxB *unk0C;
-} GfxA;
-
 /* The save slot as src/code_8011C7F0.c recovered it. */
 
 extern u8       D_80092030[];
@@ -97,7 +92,7 @@ s32 func_801128C8(MenuInput *arg0, State *arg1) {
     D_80269F40[0]->unk78.y = 0.0f;
     D_80269F40[0]->unk78.x = -0.2f;
     D_80269F40[0]->unk26 = 0xFF;
-    D_80269F40[0]->unkC8->unk0C->unk32 |= 2;
+    D_80269F40[0]->unkC8->unk0C->flags.h.h32 |= 2;
     func_80142700(D_80269F40[0], 4);
     func_80133998(D_80269F40[0], 0, 1, 1, 1.0f);
     D_80269F40[1] = func_8013FCDC(0xE4, 1, "TitA1");
@@ -107,7 +102,7 @@ s32 func_801128C8(MenuInput *arg0, State *arg1) {
     D_80269F40[1]->unk78.x = -0.2f;
     D_80269F40[1]->unkBC.y = 0.6f;
     D_80269F40[1]->unk26 = 0xFF;
-    D_80269F40[1]->unkC8->unk0C->unk32 |= 2;
+    D_80269F40[1]->unkC8->unk0C->flags.h.h32 |= 2;
     func_80142700(D_80269F40[1], 4);
     func_80133998(D_80269F40[1], 0, 1, 1, 0.8f);
     D_80269F40[2] = func_8013FCDC(0xE4, 1, "TitA1");
@@ -115,7 +110,7 @@ s32 func_801128C8(MenuInput *arg0, State *arg1) {
     D_80269F40[2]->unk78.z = 3.14f;
     D_80269F40[2]->unk78.y = 0.0f;
     D_80269F40[2]->unk26 = 0xFF;
-    D_80269F40[2]->unkC8->unk0C->unk32 |= 2;
+    D_80269F40[2]->unkC8->unk0C->flags.h.h32 |= 2;
     func_80142700(D_80269F40[2], 4);
     func_80133998(D_80269F40[2], 0, 1, 1, 1.1f);
     D_80269F40[3] = func_8013FCDC(0xE4, 1, "TitA1");
@@ -123,7 +118,7 @@ s32 func_801128C8(MenuInput *arg0, State *arg1) {
     D_80269F40[3]->unk78.z = 3.14f;
     D_80269F40[3]->unk78.y = 0.0f;
     D_80269F40[3]->unk26 = 0xFF;
-    D_80269F40[3]->unkC8->unk0C->unk32 |= 2;
+    D_80269F40[3]->unkC8->unk0C->flags.h.h32 |= 2;
     func_80142700(D_80269F40[3], 4);
     func_80133998(D_80269F40[3], 0, 1, 1, 1.1f);
     D_801EC860 = 4;

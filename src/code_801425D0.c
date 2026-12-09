@@ -44,94 +44,24 @@
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-/* One triangle of the deform mesh. The outer-loop giv advances by 6 bytes,
- * so the row is an object of its own rather than a flat s16 array; spelling
- * it as a struct is also what orders the two halves of the element address
- * the way the ROM has them. */
-typedef struct Tri {
-    /* 0x00 */ s16 v[3];
-} Tri;
-
-/* One vertex's wave pair. The table is addressed as an array of these, not as
- * a flat u16 array: func_80144AF8's fix-up loops walk it with a single giv
- * whose two accesses differ only by the +2 displacement, which is what the
- * struct spelling gives and the flat spelling does not. */
-typedef struct Wave {
-    /* 0x00 */ u16 a;
-    /* 0x02 */ u16 b;
-} Wave;
-
-typedef struct Mesh {
-    /* 0x00 */ s16    count;
-    /* 0x02 */ u8     pad02[0x2];
-    /* 0x04 */ Vec3f *verts;
-    /* 0x08 */ Tri   *tris;
-    /* 0x0C */ u8     pad0C[0x4];
-    /* 0x10 */ Wave  *wave;
-    /* 0x14 */ Wave  *base;
-} Mesh;
-
-/* The flags word at Mdl+0x30 is tested both as a full word (& 0x82) and as
+/* The flags word at MdlNode+0x30 is tested both as a full word (& 0x82) and as
  * its high half (& 8, & 0x80): the ROM uses lw for one and lhu for the
  * other, which is what the union spells. */
-/* One keyframe of an animation track: a position (x,y,z) or a quaternion,
- * plus the tick it lands on. Both tracks share the 0x14-byte stride. */
-typedef struct Key {
-    /* 0x00 */ f32 v[4];
-    /* 0x10 */ s32 t;
-} Key;
-
 typedef struct Anim {
     /* 0x00 */ u8   pad00[0x10];
     /* 0x10 */ s16  nPos;
     /* 0x12 */ s16  nRot;
     /* 0x14 */ u8   pad14[0xC];
-    /* 0x20 */ Key *pos;
-    /* 0x24 */ Key *rot;
+    /* 0x20 */ MdlKey *pos;
+    /* 0x24 */ MdlKey *rot;
 } Anim;
 
-typedef struct Mdl {
-    /* 0x00 */ u8    pad00[0xD];
-    /* 0x0D */ u8    unk0D;      /* alpha */
-    /* 0x0E */ s16   nScale;     /* key counts of the three tracks */
-    /* 0x10 */ s16   nPos;
-    /* 0x12 */ s16   nRot;
-    /* 0x14 */ Mesh *unk14;
-    /* 0x18 */ Gfx  *unk18;      /* the node's own display list, if it has one */
-    /* 0x1C */ Key  *scale;
-    /* 0x20 */ Key  *pos;
-    /* 0x24 */ Key  *rot;
-    /* 0x28 */ s32   nSub;
-    /* 0x2C */ struct Sub *sub;
-    /* 0x30 */ union { u32 w; struct { u16 h30; u16 h32; } h; } flags;
-    /* 0x34 */ struct Mdl *unk34;    /* first child */
-    /* 0x38 */ struct Mdl *unk38;    /* next sibling */
-    /* 0x3C */ struct Part *unk3C;
-} Mdl;
-
-typedef struct ActSkel {
-    /* 0x00 */ u8   pad00[0xC];
-    /* 0x0C */ Mdl *unk0C;
-    /* 0x10 */ u8   pad10[0x8];
-    /* 0x18 */ s32  unk18;
-} Skel;
-
-typedef struct ActCol {
-    /* 0x000 */ s32 unk00[4];
-    /* 0x010 */ u8  pad10[0x34];
-    /* 0x044 */ s32 unk44[4];
-    /* 0x054 */ u8  pad54[0x26];
-    /* 0x07A */ s16 unk7A;
-    /* 0x07C */ u8  pad7C[0x10F];
-    /* 0x18B */ u8  unk18B;
-} Col;
-
 /* One entry of the 30-slot model table func_80142A10 fills: a name buffer
- * passed straight to the loader, the Skel * it loads into, and an s16 that
+ * passed straight to the loader, the ActSkel * it loads into, and an s16 that
  * marks the slot as already loaded. Stride 0xC0. */
 typedef struct Kind {
     /* 0x00 */ u8    unk00[0x10];
-    /* 0x10 */ Skel *unk10;
+    /* 0x10 */ ActSkel *unk10;
     /* 0x14 */ s16   unk14;
     /* 0x16 */ u8    pad16[0xAA];
 } Kind;
@@ -210,12 +140,12 @@ extern Actor  *D_80269F38;
 extern s16     D_801EC87A;
 extern s32     D_801EC810;
 extern s32     D_801EC814;
-/* func_80142A10's globals. The model handles are Skel * because that is what
+/* func_80142A10's globals. The model handles are ActSkel * because that is what
  * func_80151FD0 loads into (Actor.unkC8 is the same type). */
 extern Kind    D_801F0330[];
 
 extern s32  func_80139CA0(u8 *name);
-extern void func_80151FD0(Skel **dst, s32 handle, u8 *name, s32 arg3);
+extern void func_80151FD0(ActSkel **dst, s32 handle, u8 *name, s32 arg3);
 extern void func_801804A0(s32, u8 *);
 extern void func_80180534(s32);
 extern void func_801B3D60(void);
@@ -231,7 +161,7 @@ extern void func_801C5580(f32 *d, f32 *a, f32 *b);
  * byte-identical under this prototype, so func_80142700 is unaffected. */
 extern s32  sprintf(void *buf, void *fmt, ...);
 extern void func_80191284(Actor *actor, s32 arg1);
-extern void func_80147704(Key *a, Key *b, f32 t, Quat *out);
+extern void func_80147704(MdlKey *a, MdlKey *b, f32 t, Quat *out);
 extern void func_801C5B90(f32 *m, f32 a, f32 x, f32 y, f32 z);
 extern void func_80148654(f32 *m, u8 *name);
 extern int  abs(int x);
@@ -239,8 +169,8 @@ extern int  abs(int x);
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
 s32  func_801425D0(Node **pp, s16 arg);
-void func_80143AFC(Mdl *m, f32 t, s16 c, s16 d);
-void func_80144F0C(Mdl *m);
+void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d);
+void func_80144F0C(MdlNode *m);
 void func_80145298(Anim *o, f32 t, s16 lo, s16 hi, f32 dt);
 s32  func_80145258(Actor *a);
 
@@ -309,10 +239,10 @@ void func_80142700(Actor *actor, s32 flags) {
         sprintf(buf, "ActCol%d", D_801EC810++);
         actor->unkD8 = func_8013FCDC(0x18C, 1, buf);
         actor->unkD8->unk18B = 1;
-        actor->unkD8->unk7A = 0x20;
+        actor->unkD8->unk058[0].flags = 0x20;
         for (i = 0; i < 4; i++) {
-            actor->unkD8->unk00[i] = 0;
-            actor->unkD8->unk44[i] = 0;
+            actor->unkD8->unk000[i] = 0;
+            actor->unkD8->unk044[i] = 0;
         }
     }
     if (flags & 4) {
@@ -421,7 +351,7 @@ void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5) {
  *    place in the block. No other code references those labels.
  *  - the candidate's stand-in structs were dropped in favour of the TU's
  *    types: Actor gained unk00/unk28 and the 0xE4 tail pad (no offsets
- *    moved), the loader's `Model` is the TU's Skel, and Kind was added next
+ *    moved), the loader's `Model` is the TU's ActSkel, and Kind was added next
  *    to Actor.
  */
 
@@ -674,7 +604,7 @@ void func_801431AC(void) {
     Gfx *g3;
     ActorList *l2;
     BulletList *lw;
-    Mdl *m;
+    MdlNode *m;
     u16 fl;
     void *sp;
     s32 i;
@@ -895,33 +825,6 @@ void func_801437E4(Actor *a) {
     }
 }
 
-/* What a model node's unk3C and each of its Sub entries point at: a point
- * that rides the node. `cur` and `unk0C` are its position this frame and
- * last, unk18/unk1A a size, unk20 an alpha and unk21 flags. Through unk3C,
- * unk20 and unk21 are platform numbers instead (func_8017DBA0 looks them
- * up). One type for both because the members used agree; nothing here shows
- * whether the original had one record or two. */
-typedef struct Part {
-    /* 0x00 */ Vec3f cur;
-    /* 0x0C */ Vec3f unk0C;
-    /* 0x18 */ s16   unk18;
-    /* 0x1A */ s16   unk1A;
-    /* 0x1C */ u8    pad1C[0x4];
-    /* 0x20 */ u8    unk20;
-    /* 0x21 */ u8    unk21;
-} Part;
-
-typedef struct Sub {
-    /* 0x00 */ u8    pad00[0x4];
-    /* 0x04 */ Part *unk04;
-    /* 0x08 */ s16   unk08;
-    /* 0x0A */ s16   unk0A;
-    /* 0x0C */ s16   unk0C;
-    /* 0x0E */ s16   unk0E;
-    /* 0x10 */ s16   unk10;
-    /* 0x12 */ u8    pad12[0x6];
-} Sub; /* 0x18 */
-
 /* The SDK's fixed-point matrix, as far as this file needs it: 0x40 bytes
  * that are copied whole. */
 typedef struct Mtx {
@@ -934,8 +837,8 @@ extern u8      D_801EC8E4;
 extern MtxF    D_80284D74;
 
 extern void func_80149940(void);
-extern void func_80153588(Mdl *m);
-extern void func_801528E0(Mdl *m);
+extern void func_80153588(MdlNode *m);
+extern void func_801528E0(MdlNode *m);
 extern void guMtxXFMF(f32 mf[4][4], f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *oz);
 
 /* Draws one node of an actor's model and recurses into its child (unk34) and
@@ -985,7 +888,7 @@ extern void guMtxXFMF(f32 mf[4][4], f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *
  *   (0x80144870). That is how it is.
  * - D_80263ABC is the s32 func_801437E4 stores from the actor; here it is the
  *   address of a matrix. */
-void func_80143AFC(Mdl *m, f32 t, s16 c, s16 d) {
+void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d) {
     Quat q;
     f32 m0[16];
     f32 m1[16];
@@ -1000,7 +903,7 @@ void func_80143AFC(Mdl *m, f32 t, s16 c, s16 d) {
     s32 k;
     s16 i0, i1;
     s16 lo, hi;
-    Part *part;
+    Spr *part;
     Plat *plat;
 
     i0 = -1;
@@ -1283,8 +1186,8 @@ void func_80143AFC(Mdl *m, f32 t, s16 c, s16 d) {
 
     if (m->unk3C != NULL) {
         guMtxXFMF(D_80284D74.m, 0.0f, 0.0f, 0.0f, &pos.x, &pos.y, &pos.z);
-        m->unk3C->unk0C = m->unk3C->cur;
-        m->unk3C->cur = pos;
+        m->unk3C->unk0C = m->unk3C->unk00;
+        m->unk3C->unk00 = pos;
         if (m->unk3C->unk20 != 0) {
             plat = func_8017DBA0(m->unk3C->unk20);
             plat->act.unk34 = pos;
@@ -1328,9 +1231,9 @@ void func_80143AFC(Mdl *m, f32 t, s16 c, s16 d) {
  * gives the ROM's two loop registers for the reads plus the running one. */
 void func_80144AF8(Actor *a, f32 sx, f32 sz) {
     Vec3f *p[3];
-    Mdl *mdl;
-    Wave *w;
-    Wave *wv;
+    MdlNode *mdl;
+    Uv *w;
+    Uv *wv;
     f32 t;
     s32 i;
     s32 j;
@@ -1345,7 +1248,7 @@ void func_80144AF8(Actor *a, f32 sx, f32 sz) {
     u16 e;
 
     mdl = a->unkC8->unk0C;
-    w = mdl->unk14->wave;
+    w = mdl->unk14->unk10;
     if (w == NULL) {
         return;
     }
@@ -1354,13 +1257,13 @@ void func_80144AF8(Actor *a, f32 sx, f32 sz) {
         p[0] = &mdl->unk14->verts[mdl->unk14->tris[i].v[0]];
         p[1] = &mdl->unk14->verts[mdl->unk14->tris[i].v[1]];
         p[2] = &mdl->unk14->verts[mdl->unk14->tris[i].v[2]];
-        e0 = abs(wv[0].a - wv[1].a);
-        e = abs(wv[0].a - wv[2].a);
+        e0 = abs(wv[0].u - wv[1].u);
+        e = abs(wv[0].u - wv[2].u);
         if (e > e0) {
             e0 = e;
         }
-        e1 = abs(wv[0].b - wv[1].b);
-        e = abs(wv[0].b - wv[2].b);
+        e1 = abs(wv[0].v - wv[1].v);
+        e = abs(wv[0].v - wv[2].v);
         if (e > e1) {
             e1 = e;
         }
@@ -1394,12 +1297,12 @@ void func_80144AF8(Actor *a, f32 sx, f32 sz) {
         f0 = 0;
         f1 = 0;
         for (j = 0; j < 3; j++) {
-            w->a += ax;
-            if (w->a > 0x7FFF) {
+            w->u += ax;
+            if (w->u > 0x7FFF) {
                 f0 = 1;
             }
-            w->b += az;
-            if (w->b > 0x7FFF) {
+            w->v += az;
+            if (w->v > 0x7FFF) {
                 f1 = 1;
             }
             w++;
@@ -1407,22 +1310,22 @@ void func_80144AF8(Actor *a, f32 sx, f32 sz) {
         if (f0 != 0) {
             if (ax > 0) {
                 for (j = 1; j < 4; j++) {
-                    w[-j].a -= e0;
+                    w[-j].u -= e0;
                 }
             } else {
                 for (j = 1; j < 4; j++) {
-                    w[-j].a += e0;
+                    w[-j].u += e0;
                 }
             }
         }
         if (f1 != 0) {
             if (az > 0) {
                 for (j = 1; j < 4; j++) {
-                    w[-j].b -= e1;
+                    w[-j].v -= e1;
                 }
             } else {
                 for (j = 1; j < 4; j++) {
-                    w[-j].b += e1;
+                    w[-j].v += e1;
                 }
             }
         }
@@ -1434,24 +1337,24 @@ void func_80144AF8(Actor *a, f32 sx, f32 sz) {
  * that vertex's u16 pair. D_801EC8F0 selects between the additive "ripple"
  * pass and the absolute "flow" pass, which rebases each pair off the stored
  * base pair instead of adding to it. */
-void func_80144F0C(Mdl *m) {
-    Wave *wave;
-    Wave *base;
+void func_80144F0C(MdlNode *m) {
+    Uv *wave;
+    Uv *base;
     s32 i;
     s32 j;
     s32 d;
     Vec3f *v;
 
-    wave = m->unk14->wave;
-    base = m->unk14->base;
+    wave = m->unk14->unk10;
+    base = m->unk14->unk14;
     if (D_801EC8F0 == 0) {
         for (i = 0; i < m->unk14->count; i++) {
             for (j = 0; j < 3; j++) {
                 v = &m->unk14->verts[m->unk14->tris[i].v[j]];
                 d = (s32)(func_80149724(20.0f, (f32)(s16)(v->x + v->y + v->z), D_802004E0) * 8.0f);
-                wave->a += d;
+                wave->u += d;
                 d = (s32)(func_80149724(20.0f, (f32)((s16)(v->x + v->y + v->z) / 2), D_802004E0) * 8.0f);
-                wave->b += d;
+                wave->v += d;
                 wave++;
             }
         }
@@ -1459,8 +1362,8 @@ void func_80144F0C(Mdl *m) {
         for (i = 0; i < m->unk14->count; i++) {
             for (j = 0; j < 3; j++) {
                 v = &m->unk14->verts[m->unk14->tris[i].v[j]];
-                wave->a = (u32)((f32)base->a + func_80149724(20.0f, (v->x + v->z) / D_801EC8E8, D_802004E0) * 300.0f);
-                wave->b = (u32)((f32)base->b + func_80149724(25.0f, (v->x + v->z) / D_801EC8EC + 37.699111848, D_802004E0) * 300.0f);
+                wave->u = (u32)((f32)base->u + func_80149724(20.0f, (v->x + v->z) / D_801EC8E8, D_802004E0) * 300.0f);
+                wave->v = (u32)((f32)base->v + func_80149724(25.0f, (v->x + v->z) / D_801EC8EC + 37.699111848, D_802004E0) * 300.0f);
                 wave++;
                 base++;
             }

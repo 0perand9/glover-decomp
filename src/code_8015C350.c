@@ -26,44 +26,8 @@
  * referenced by func_8015C350 -- the first function above the record.
  */
 
-typedef struct Elem {
-    /* 0x00 */ Src *unk00;
-    /* 0x04 */ Spr *unk04;
-    /* 0x08 */ u8   pad08[6];
-    /* 0x0E */ s16  unk0E;
-    /* 0x10 */ s16  unk10;
-    /* 0x12 */ u8   pad12[4];
-    /* 0x16 */ u16  unk16;
-} Elem;
-
 /* The deform mesh a model node points at; only the buffer at +0x14 is touched
- * here (code_801425D0.c's `Mesh` has the rest). */
-typedef struct Mesh {
-    /* 0x00 */ u8    pad00[0x14];
-    /* 0x14 */ void *unk14;
-} Mesh;
-
-/* One node of a model's binary tree: the same record code_801425D0.c walks
- * as `Actor`.  unk04 is the node's name, printed with %s. */
-typedef struct SceneObj {
-    /* 0x00 */ u8   pad00[4];
-    /* 0x04 */ char unk04[9];
-    /* 0x0D */ u8   unk0D;
-    /* 0x0E */ u8   pad0E[6];
-    /* 0x14 */ Mesh *unk14;
-    /* 0x18 */ u8   pad18[0x10];
-    /* 0x28 */ s32  unk28;
-    /* 0x2C */ Elem *unk2C;
-    /* 0x30 */ u16  unk30;
-    /* 0x32 */ u16  unk32;
-    /* 0x34 */ struct SceneObj *unk34;
-    /* 0x38 */ struct SceneObj *unk38;
-} SceneObj;
-
-typedef struct ActSkel {
-    /* 0x00 */ u8   pad00[0xC];
-    /* 0x0C */ SceneObj *unk0C;
-} Holder;
+ * here (code_801425D0.c's `MdlMesh` has the rest). */
 
 /* One collision sphere of an actor's "ActCol" block, stride 0x24. */
 
@@ -74,24 +38,6 @@ typedef struct ObjPlane {
     /* 0x10 */ u8 pad10[0x64];
     /* 0x74 */ u8 unk74;
 } Floor;
-
-/* A catapult platform's own block (code_80165340.c has the rest). */
-typedef struct ActCol {
-    /* 0x000 */ Floor *unk000[4];
-    /* 0x010 */ Vec3f unk010[4];
-    /* 0x040 */ u8    unk040[4];
-    /* 0x044 */ u8    pad044[0x10];
-    /* 0x054 */ u8    unk054[4];
-    /* 0x058 */ Unk58 unk58[8];
-    /* 0x178 */ Plat *unk178;
-    /* 0x17C */ Plat *unk17C;
-    /* 0x180 */ s32   unk180;
-    /* 0x184 */ s32   unk184;
-    /* 0x188 */ u8    unk188;
-    /* 0x189 */ u8    unk189;
-    /* 0x18A */ u8    unk18A;
-    /* 0x18B */ u8    unk18B;
-} UnkD8;
 
 /* What a collision surface's unk4C points at: the trigger a touching actor
  * may set off.  unk0C says which kinds of actor it applies to. */
@@ -131,7 +77,7 @@ extern void  func_8015C1D4(Actor *arg0);
 extern void  func_801B2B58(Actor *arg0, f32 arg1, f32 arg2);
 extern void  func_801B31A8(Actor *arg0);
 extern s32   func_80139CA0(u8 *name);
-extern void  func_80151FD0(Holder **dst, s32 handle, u8 *name, s32 arg3);
+extern void  func_80151FD0(ActSkel **dst, s32 handle, u8 *name, s32 arg3);
 extern void  func_80195CD4(Unk300 *o, s32 idx);
 extern void  func_801B10B8(Actor *a, Vec3f *dir, f32 speed, f32 max);
 extern void  func_801B182C(void);
@@ -140,8 +86,8 @@ extern s32   func_801B2AF0(void);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
-void func_8015C580(SceneObj *arg0);
-__inline void func_8015CA7C(SceneObj *arg0, s32 arg1);
+void func_8015C580(MdlNode *arg0);
+__inline void func_8015CA7C(MdlNode *arg0, s32 arg1);
 void func_8015CD4C(f32 *arg0, f32 *arg1);
 void func_8015CE38(Vec3f *arg0, Plat *arg1, Vec3f *arg2, s32 arg3);
 s32 func_8015E0A0(Actor *arg0);
@@ -149,8 +95,8 @@ void func_8015EE6C(Actor *arg0);
 s32 func_8015F098(Actor *arg0);
 void func_80160CC4(Actor *arg0, Actor *arg1, f32 arg2, f32 arg3);
 s32 func_8016225C(Actor *arg0, Surf *arg1);
-void func_80162694(SceneObj *arg0);
-__inline void func_801626EC(SceneObj *arg0);
+void func_80162694(MdlNode *arg0);
+__inline void func_801626EC(MdlNode *arg0);
 void func_80162A38(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, Quat *arg4, s32 arg5);
 
 /* The head of this object's .rodata run (rcsid run 27, ROM 0x81C0..0x8498):
@@ -225,22 +171,22 @@ __inline s32 func_8015C4C8(void) {
     return 0;
 }
 
-void func_8015C580(SceneObj *arg0) {
+void func_8015C580(MdlNode *arg0) {
     s32 i;
     Spr *sp;
 
-    if (arg0->unk28 > 0) {
-        for (i = 0; i < arg0->unk28; i++) {
+    if (arg0->nSub > 0) {
+        for (i = 0; i < arg0->nSub; i++) {
             sp = (Spr *)func_8013FCDC(0x38, 1, "Obj_Sprite");
-            sp->unk08 = arg0->unk2C[i].unk00;
+            sp->unk08 = arg0->sub[i].unk00;
             sp->unk0C = D_801ED3C4;
-            if ((arg0->unk2C[i].unk16 & 8) == 0) {
-                arg0->unk2C[i].unk16 |= 8;
+            if ((arg0->sub[i].unk16 & 8) == 0) {
+                arg0->sub[i].unk16 |= 8;
                 if (sp->unk08->unk0C == 0x10) {
-                    arg0->unk2C[i].unk0E = arg0->unk2C[i].unk0E * 2;
+                    arg0->sub[i].unk0E = arg0->sub[i].unk0E * 2;
                 }
                 if (sp->unk08->unk0E == 0x10) {
-                    arg0->unk2C[i].unk10 = arg0->unk2C[i].unk10 * 2;
+                    arg0->sub[i].unk10 = arg0->sub[i].unk10 * 2;
                 }
             }
             sp->unk1F = 0xFF;
@@ -255,7 +201,7 @@ void func_8015C580(SceneObj *arg0) {
             sp->unk22 = -sp->unk08->unk0C / 2;
             sp->unk23 = -sp->unk08->unk0E / 2;
             func_8014AC1C(sp, 0);
-            arg0->unk2C[i].unk04 = sp;
+            arg0->sub[i].unk04 = sp;
         }
     }
     if (arg0->unk34 != 0) {
@@ -298,7 +244,7 @@ void func_8015C7C4(Actor *arg0) {
 void func_8015C840(Actor *arg0) {
     Actor *p;
     Actor *q;
-    SceneObj *o;
+    MdlNode *o;
 
     p = D_8026A148.sentinel.unk00;
     if (arg0->unk00 == 0) {
@@ -312,7 +258,7 @@ void func_8015C840(Actor *arg0) {
         }
         if (arg0->unkC8 != 0) {
             o = arg0->unkC8->unk0C;
-            if ((o->unk32 & 2) != 0) {
+            if ((o->flags.h.h32 & 2) != 0) {
                 p = &D_8026A148.sentinel;
             }
             if (o != 0) {
@@ -344,15 +290,15 @@ void func_8015C924(Actor *arg0) {
 
     max = 0.0f;
     for (i = 0; i < arg0->unkD8->unk18B; i++) {
-        if (arg0->unkD8->unk58[i].unk22 & 0x10) {
-            VSUB(&d, &arg0->unk34, &arg0->unkD8->unk58[i].unk00);
+        if (arg0->unkD8->unk058[i].flags & 0x10) {
+            VSUB(&d, &arg0->unk34, &arg0->unkD8->unk058[i].unk00);
             r = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
         } else {
-            r = sqrtf(arg0->unkD8->unk58[i].unk00.x * arg0->unkD8->unk58[i].unk00.x +
-                      arg0->unkD8->unk58[i].unk00.y * arg0->unkD8->unk58[i].unk00.y +
-                      arg0->unkD8->unk58[i].unk00.z * arg0->unkD8->unk58[i].unk00.z);
+            r = sqrtf(arg0->unkD8->unk058[i].unk00.x * arg0->unkD8->unk058[i].unk00.x +
+                      arg0->unkD8->unk058[i].unk00.y * arg0->unkD8->unk058[i].unk00.y +
+                      arg0->unkD8->unk058[i].unk00.z * arg0->unkD8->unk058[i].unk00.z);
         }
-        r += arg0->unkD8->unk58[i].unk18;
+        r += arg0->unkD8->unk058[i].unk18;
         if (max < r) {
             max = r;
         }
@@ -364,16 +310,16 @@ void func_8015C924(Actor *arg0) {
  * free them too.  `__inline` without `static`: the ROM has this out of line
  * here and also open-coded once in func_8015CB44, with the arg1 test folded
  * away and the two recursive calls left as calls. */
-__inline void func_8015CA7C(SceneObj *arg0, s32 arg1) {
+__inline void func_8015CA7C(MdlNode *arg0, s32 arg1) {
     s32 i;
 
-    if (arg0->unk2C != 0) {
-        for (i = 0; i < arg0->unk28; i++) {
-            if (arg0->unk2C[i].unk04 != 0) {
-                func_8014ACB4(arg0->unk2C[i].unk04);
+    if (arg0->sub != 0) {
+        for (i = 0; i < arg0->nSub; i++) {
+            if (arg0->sub[i].unk04 != 0) {
+                func_8014ACB4(arg0->sub[i].unk04);
             }
             if (arg1 != 0) {
-                func_80141720(&arg0->unk2C[i].unk04);
+                func_80141720(&arg0->sub[i].unk04);
             }
         }
     }
@@ -587,14 +533,14 @@ void func_8015D020(Actor *arg0) {
     }
     if (arg0->unkD8 != NULL) {
         for (j = 0; j < arg0->unkD8->unk18B; j++) {
-            if (arg0->unkD8->unk58[j].unk1C != arg0->unkD8->unk58[j].unk18) {
-                arg0->unkD8->unk58[j].unk18 +=
-                    MIN(MAX(-arg0->unkD0->unk4C, (arg0->unkD8->unk58[j].unk1C - arg0->unkD8->unk58[j].unk18) / 4.0f),
+            if (arg0->unkD8->unk058[j].unk1C != arg0->unkD8->unk058[j].unk18) {
+                arg0->unkD8->unk058[j].unk18 +=
+                    MIN(MAX(-arg0->unkD0->unk4C, (arg0->unkD8->unk058[j].unk1C - arg0->unkD8->unk058[j].unk18) / 4.0f),
                         arg0->unkD0->unk4C);
             }
         }
         func_8015F910(&arg0->unk34, &arg0->unk4C, &arg0->unk58, &arg0->unk78, &arg0->unk84, &arg0->unk9C,
-                      arg0->unkD0->unk24[1], arg0->unk28, arg0->unkD8->unk178, arg0->unkD8->unk17C);
+                      arg0->unkD0->unk24[1], arg0->unk28, arg0->unkD8->unk178[0], arg0->unkD8->unk178[1]);
         arg0->unkD8->unk18A = 0;
     }
     if (arg0->unkD4 != NULL && arg0->unkD4->unk0C != NULL && arg0->unk20 != 4 && func_8015F098(arg0)) {
@@ -695,9 +641,9 @@ void func_8015D020(Actor *arg0) {
             func_80148D50(&arg0->unk58, &D_802902D8.unkD8->unk000[0]->unk00, -D_801ED680);
         }
         if (D_802902D8.unkD4->unk04 != 0x1C && D_8028FBD8.unk12 >= 3 && D_802902D8.unkD4->unk0B == 0) {
-            D_8028FBD8.unk4CC = D_802902D8.unkD8->unk178;
-            if (D_802902D8.unkD8->unk178 != NULL) {
-                VSUB(&D_8028FBD8.unk4C0, &D_802902D8.unk34, &D_802902D8.unkD8->unk178->act.unk34);
+            D_8028FBD8.unk4CC = D_802902D8.unkD8->unk178[0];
+            if (D_802902D8.unkD8->unk178[0] != NULL) {
+                VSUB(&D_8028FBD8.unk4C0, &D_802902D8.unk34, &D_802902D8.unkD8->unk178[0]->act.unk34);
             } else {
                 D_8028FBD8.unk4C0 = D_802902D8.unk34;
             }
@@ -742,10 +688,10 @@ s32 func_8015E0A0(Actor *arg0) {
 
     if (arg0->unk28 & 0x18) {
         arg0->unk74 = sqrtf(arg0->unk58.x * arg0->unk58.x + arg0->unk58.y * arg0->unk58.y + arg0->unk58.z * arg0->unk58.z);
-        arg0->unkD8->unk17C = arg0->unkD8->unk178;
-        arg0->unkD8->unk178 = NULL;
-        arg0->unkD8->unk184 = arg0->unkD8->unk180;
-        arg0->unkD8->unk180 = 0;
+        arg0->unkD8->unk178[1] = arg0->unkD8->unk178[0];
+        arg0->unkD8->unk178[0] = NULL;
+        arg0->unkD8->unk178[3] = arg0->unkD8->unk178[2];
+        arg0->unkD8->unk178[2] = 0;
         if (arg0->unkD4 != NULL) {
             arg0->unkD4->unk0B = 0;
         }
@@ -776,16 +722,16 @@ s32 func_8015E0A0(Actor *arg0) {
         if (arg0 == &D_802902D8) {
             if (D_8028FBD8.unk4B8 != NULL && D_8028FBD8.unk4B8->unk50->unk1A > 0) {
                 if (D_802902D8.unkD4->unk04 == 3) {
-                    D_8029F978.unkD8->unk178 = D_802902D8.unkD8->unk178 = D_8028FBD8.unk4B8;
+                    D_8029F978.unkD8->unk178[0] = D_802902D8.unkD8->unk178[0] = D_8028FBD8.unk4B8;
                 } else {
-                    D_802902D8.unkD8->unk178 = D_8028FBD8.unk4B8;
+                    D_802902D8.unkD8->unk178[0] = D_8028FBD8.unk4B8;
                 }
             }
             if (D_8028FBD8.unk4BC != NULL) {
-                D_802902D8.unkD8->unk178 = D_8028FBD8.unk4BC;
+                D_802902D8.unkD8->unk178[0] = D_8028FBD8.unk4BC;
             }
             if (D_8028FBD8.unk4D0 != NULL) {
-                arg0->unkD8->unk178 = D_8028FBD8.unk4D0;
+                arg0->unkD8->unk178[0] = D_8028FBD8.unk4D0;
             }
         }
     }
@@ -1042,7 +988,7 @@ s32 func_8015F098(Actor *arg0) {
             if (arg0->unkD4->unk03 == 0) {
                 if (arg0 == &D_8029F978) {
                     D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z =
-                        D_8029F978.unkD8->unk58[0].unk18 * 0.05 / 9.0;
+                        D_8029F978.unkD8->unk058[0].unk18 * 0.05 / 9.0;
                 } else {
                     arg0->unkBC.x = arg0->unkBC.y = arg0->unkBC.z = 0.05f;
                 }
@@ -1066,7 +1012,7 @@ s32 func_8015F098(Actor *arg0) {
                     arg0->unk34.z = t->unk00.z + t->unk14->act.unk34.z;
                 }
                 if (t->unk0C & 0x20) {
-                    arg0->unkD8->unk17C = arg0->unkD8->unk178 = t->unk14;
+                    arg0->unkD8->unk178[1] = arg0->unkD8->unk178[0] = t->unk14;
                     if (t->unk14->unk30 != 0) {
                         arg0->unk34.y = t->unk14->act.unk34.y +
                                         t->unk14->unk08.y * t->unk14->act.unkBC.y / t->unk14->unk30->a.y;
@@ -1081,7 +1027,7 @@ s32 func_8015F098(Actor *arg0) {
                     D_802902D8.unk34 = sp18;
                     D_8029F978.unkD4->unk03 = -t->unk12;
                     D_8029F978.unkD4->unk0C = t;
-                    D_8029F978.unkD8->unk58[0].unk18 = D_8029F978.unkD8->unk58[0].unk1C = 0.0f;
+                    D_8029F978.unkD8->unk058[0].unk18 = D_8029F978.unkD8->unk058[0].unk1C = 0.0f;
                 } else if (arg0 == &D_8029F978) {
                     sp18 = D_8029F978.unk34;
                     D_8029F978.unk34 = D_802902D8.unk34;
@@ -1122,7 +1068,7 @@ s32 func_8015F098(Actor *arg0) {
             arg0->unkD4->unk03--;
             if (arg0 == &D_8029F978) {
                 D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z =
-                    (f32)(D_8029F978.unkD4->unk03 * 0.05 * D_8029F978.unkD8->unk58[0].unk18) /
+                    (f32)(D_8029F978.unkD4->unk03 * 0.05 * D_8029F978.unkD8->unk058[0].unk18) /
                     (D_8029F978.unkD4->unk0C->unk10 * 9.0);
             } else {
                 arg0->unkBC.x = arg0->unkBC.y = arg0->unkBC.z =
@@ -1134,7 +1080,7 @@ s32 func_8015F098(Actor *arg0) {
         if (arg0 == &D_8029F978) {
             D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z =
                 (f32)((D_8029F978.unkD4->unk0C->unk12 + D_8029F978.unkD4->unk03) * 0.05 *
-                      D_8029F978.unkD8->unk58[0].unk18) /
+                      D_8029F978.unkD8->unk058[0].unk18) /
                 (D_8029F978.unkD4->unk0C->unk12 * 9.0);
         } else {
             arg0->unkBC.x = arg0->unkBC.y = arg0->unkBC.z =
@@ -1143,7 +1089,7 @@ s32 func_8015F098(Actor *arg0) {
         if (arg0->unkD4->unk03 == 0) {
             if (arg0 == &D_8029F978) {
                 D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z =
-                    D_8029F978.unkD8->unk58[0].unk18 * 0.05 / 9.0;
+                    D_8029F978.unkD8->unk058[0].unk18 * 0.05 / 9.0;
             } else {
                 arg0->unkBC.x = arg0->unkBC.y = arg0->unkBC.z = 0.05f;
             }
@@ -1588,7 +1534,7 @@ void func_80160EFC(void) {
     }
     if (D_802902D8.unkD4->unk04 == 0x14) {
         func_80149318(&D_802902D8.unk34, &D_8029F978.unk34);
-        f = D_8029F978.unkD8->unk58[0].unk18 + D_802902D8.unkD8->unk58[0].unk18 + 2.0;
+        f = D_8029F978.unkD8->unk058[0].unk18 + D_802902D8.unkD8->unk058[0].unk18 + 2.0;
         if (D_802902D8.unk34.y - D_8029F978.unk34.y < f) {
             D_802902D8.unk34.y = D_8029F978.unk34.y + f - 5.0;
             if (D_8029F978.unk58.y > 0.0f) {
@@ -1606,8 +1552,8 @@ void func_80160EFC(void) {
                 func_80149318(&D_8029F978.unk58, &D_8029F468.unk04->actor.unk58);
                 D_8029F468.unk04->actor.unk58.y = D_8029F978.unk58.y;
                 D_8029F468.unk04->actor.unk34.y =
-                    D_8029F978.unk34.y + D_8029F978.unkD8->unk58[0].unk18 +
-                    D_8029F468.unk04->actor.unkD8->unk58[0].unk18 - D_8029F468.unk04->actor.unkD8->unk58[0].unk00.y - 5.0f;
+                    D_8029F978.unk34.y + D_8029F978.unkD8->unk058[0].unk18 +
+                    D_8029F468.unk04->actor.unkD8->unk058[0].unk18 - D_8029F468.unk04->actor.unkD8->unk058[0].unk00.y - 5.0f;
             } else {
                 func_801490AC(&sp20, &D_8029F468.unk08, D_8029F468.unk04->actor.unk78.y);
                 VADD(&sp10, &D_8029F468.unk04->actor.unk34, &sp20);
@@ -1616,7 +1562,7 @@ void func_80160EFC(void) {
                 VSUB(&D_8029F978.unk34, &D_8029F978.unk34, &sp20);
             }
         } else {
-            VCOPY(&D_8029F978.unk34, &D_8029F468.unk04->actor.unkD8->unk58[D_8029F468.unk14].unk00);
+            VCOPY(&D_8029F978.unk34, &D_8029F468.unk04->actor.unkD8->unk058[D_8029F468.unk14].unk00);
             func_801499A0(&sp10, &D_8029F468.unk08, &D_8029F468.unk04->actor.unk9C);
             VADD(&D_8029F978.unk34, &D_8029F978.unk34, &sp10);
             VADD(&D_8029F978.unk34, &D_8029F978.unk34, &D_8029F468.unk04->actor.unk58);
@@ -1656,7 +1602,7 @@ void func_80160EFC(void) {
             }
             VSUB(&D_802902D8.unk34, &D_802902D8.unk34, &sp20);
         } else {
-            VCOPY(&D_802902D8.unk34, &D_8028FBD8.unk4F0->unkD8->unk58[D_8028FBD8.unk500].unk00);
+            VCOPY(&D_802902D8.unk34, &D_8028FBD8.unk4F0->unkD8->unk058[D_8028FBD8.unk500].unk00);
             func_801499A0(&sp10, &D_8028FBD8.unk4F4, &D_8028FBD8.unk4F0->unk9C);
             VADD(&D_802902D8.unk34, &D_802902D8.unk34, &sp10);
         }
@@ -1675,7 +1621,7 @@ void func_80160EFC(void) {
         if (D_8029F468.unk104 == 0 && D_801FAA90[D_80202218].unk004 < 5.0f) {
             VEC_SCALE_XZ(&D_8029F978.unk58, 0.7);
         }
-        d = D_8029F978.unk34.y - 6.0 + D_8029F978.unkD8->unk58[0].unk18;
+        d = D_8029F978.unk34.y - 6.0 + D_8029F978.unkD8->unk058[0].unk18;
         if (D_802902D8.unk34.y < d) {
             D_802902D8.unk34.y = d;
             if (D_802902D8.unk58.y < 0.0f) {
@@ -1875,7 +1821,7 @@ __inline void func_801625F0(Actor *arg0, s32 arg1) {
 }
 
 /* Free the deform buffer of every node in a model tree, children first. */
-void func_80162694(SceneObj *arg0) {
+void func_80162694(MdlNode *arg0) {
     if (arg0->unk34 != 0) {
         func_80162694(arg0->unk34);
     }
@@ -1888,13 +1834,13 @@ void func_80162694(SceneObj *arg0) {
 /* Free every sprite of a model tree, logging each.  `__inline` without
  * `static`: func_801627AC carries a copy, and the format string is emitted
  * once, here. */
-__inline void func_801626EC(SceneObj *arg0) {
+__inline void func_801626EC(MdlNode *arg0) {
     s32 i;
 
-    if (arg0->unk2C != 0) {
-        for (i = 0; i < arg0->unk28; i++) {
-            func_80141720(&arg0->unk2C[i].unk04);
-            func_80139D70(sprintf(D_8025D578, "Freeing sprite %d from %s\n", i, arg0->unk04));
+    if (arg0->sub != 0) {
+        for (i = 0; i < arg0->nSub; i++) {
+            func_80141720(&arg0->sub[i].unk04);
+            func_80139D70(sprintf(D_8025D578, "Freeing sprite %d from %s\n", i, arg0->name));
         }
     }
     if (arg0->unk34 != 0) {

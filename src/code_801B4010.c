@@ -87,32 +87,8 @@
 
 extern ListJ D_80299250;
 
-typedef struct ActCol {
-    /* 0x000 */ Vec3f *unk000[4];   /* the planes it rests on (func_801B33A0, src/code_801AE510.c) */
-    /* 0x010 */ u8 unk010[0x168];
-    /* 0x178 */ void *unk178;
-    /* 0x17C */ u8 unk17C[0xC];
-    /* 0x188 */ u8 unk188;
-} Col;
-
-/* What Actor.unkC8->unk0C points at: src/code_801425D0.c's Mdl, the deforming
+/* What Actor.unkC8->unk0C points at: src/code_801425D0.c's MdlNode, the deforming
  * mesh func_80144F0C and func_80144AF8 work on. */
-typedef struct Mesh {
-    /* 0x00 */ s16 count;
-} Mesh;
-
-typedef struct Mdl {
-    /* 0x00 */ s32 unk00;       /* the frame func_801B4BBC last deformed it on */
-    /* 0x04 */ u8 unk04[0x10];
-    /* 0x14 */ Mesh *unk14;
-    /* 0x18 */ u8 unk18[0x1A];
-    /* 0x32 */ u16 unk32;
-} Mdl;
-
-typedef struct ActSkel {
-    /* 0x00 */ u8 unk00[0xC];
-    /* 0x0C */ Mdl *unk0C;
-} Skel;
 
 /* One of the 0x78-byte records Actor.unkE0 points at ("Obj_Planes",
  * src/code_80182090.c's PolyInfo). */
@@ -186,7 +162,7 @@ extern s32 D_8029790C;
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 
 f32 sqrtf(f32 x);
-void func_80144F0C(Mdl *m);
+void func_80144F0C(MdlNode *m);
 void func_801B33A0(Actor *a, Vec3f **best, s32 *bestIdx);
 void func_801B4078(NodeJ *n, Actor *a, s32 arg2);
 void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag);
@@ -578,10 +554,10 @@ void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag) {
 
 /* Once a frame (src/code_80139D70.c calls it): every actor of the list at
  * 0x8026A148 standing on a type-12 plane has its unk26 eased toward 0x50 by
- * a factor of 2.5; every deforming mesh (Mdl flag 0x20), in that list and in
+ * a factor of 2.5; every deforming mesh (MdlNode flag 0x20), in that list and in
  * the table D_80269F40, is advanced with func_80144F0C; and each registry
  * node with flag 0x200 and unk68 at rest pushes its own mesh back with
- * func_80144AF8, once per frame (the Mdl's first word is the frame stamp).
+ * func_80144AF8, once per frame (the MdlNode's first word is the frame stamp).
  *
  * The 2.5 is a double at 0x8010BBAC, 4 mod 8, straddling what spimdisasm
  * reads as func_801B48DC's last "double" (see symbol_addrs.txt). */
@@ -594,13 +570,13 @@ void func_801B4BBC(void) {
         if (a->unkE0 != NULL && a->unkE0->unk74 == 12) {
             a->unk26 = a->unk26 - (a->unk26 - 0x50) / 2.5;
         }
-        if (a->unkC8->unk0C->unk32 & 0x20) {
+        if (a->unkC8->unk0C->flags.h.h32 & 0x20) {
             func_80144F0C(a->unkC8->unk0C);
         }
     }
     for (i = 0; i < D_801EC860; i++) {
         a = D_80269F40[i];
-        if (a->unkC8->unk0C->unk32 & 0x20) {
+        if (a->unkC8->unk0C->flags.h.h32 & 0x20) {
             func_80144F0C(a->unkC8->unk0C);
         }
     }
@@ -1025,7 +1001,7 @@ s32 func_801B5F74(Actor *a, NodeJ *n, s32 arg2) {
         }
         func_801B4078(n, a, !(a->unk28 & 0x10000000));
         if (arg2 && a->unk34.y - a->unk30 < n->unk30 && n->unk30 <= a->unk34.y + a->unk30) {
-            func_801B614C(&a->unk34, &a->unk58, a->unkD8->unk178, n->unk30, sqrtf(a->unk58.x * a->unk58.x + a->unk58.z * a->unk58.z), &D_801ED3E0);
+            func_801B614C(&a->unk34, &a->unk58, a->unkD8->unk178[0], n->unk30, sqrtf(a->unk58.x * a->unk58.x + a->unk58.z * a->unk58.z), &D_801ED3E0);
             ret = 1;
         }
     }

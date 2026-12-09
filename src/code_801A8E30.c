@@ -118,25 +118,6 @@
  * pointers and the offsets just shift -- so this is recovered from the table
  * and from func_80148EBC's own body, not from a score. */
 
-/* What an actor's unkD8 points at, as far as this file reads it: the four
- * plane pointers (func_801ACBD0 tests the first), the eight collision
- * spheres (Hit, include/structs.h; func_801A9054 indexes them with a
- * variable, 0x801A9354) and the two bytes func_801AB0AC tests.  The two
- * floats func_801AC398 scales by, +0x70 and +0x74, are the first sphere's
- * unk18 and unk1C, and the +0x170 func_801ADDC4 stores is the last one's
- * unk1C. */
-struct ActCol {
-    /* 0x000 */ struct ObjPlane *unk000[4];
-    /* 0x010 */ u8 unk010[0x44];
-    /* 0x054 */ u8 unk054;
-    /* 0x055 */ u8 unk055[3];
-    /* 0x058 */ Hit unk058[8];
-    /* 0x178 */ u8 unk178[0x10];
-    /* 0x188 */ u8 unk188;
-    /* 0x189 */ u8 unk189;
-    /* 0x18A */ u8 unk18A;
-};
-
 /* The per-kind bullet record, 0xC0 bytes, at 0x801F0330: func_801AA5BC
  * indexes it from that base (sll 1 / addu / sll 6, addiu %lo(D_801F0330)) and
  * reads members up to +0xB0, and code_801425D0.c's func_80142A10 walks the
@@ -1566,7 +1547,7 @@ s32 func_801AB88C(Bullet *b) {
     f32 speed;
     Bullet *o;
 
-    if (b->act.unkD8->unk000[0] != NULL && b->act.unkD8->unk054 == 0) {
+    if (b->act.unkD8->unk000[0] != NULL && b->act.unkD8->unk054[0] == 0) {
         func_80178134(0xBE, &b->act.unk34, MIN(ABS(b->act.unk64.y * 8.0f), 100),
                       func_80147000(60) + 50);
     }

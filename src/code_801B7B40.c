@@ -59,11 +59,6 @@
  * had carried a single unverified s16. */
 
 
-typedef struct ActCol {
-    /* 0x000 */ u8 pad000[0x188];
-    /* 0x188 */ u8 unk188;
-} Col;
-
 
 
 

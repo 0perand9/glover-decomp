@@ -46,16 +46,6 @@
 
 /* As src/code_8010E0D0.c and src/code_8011C7F0.c declare it. */
 
-/* Actor.unkD8: its hit spheres, which func_801A8528 indexes 1-based by the
- * shadow's unk50 (0x34 + i*0x24 off the record), and the two ends
- * func_801A87CC reads (src/code_80165340.c's view has all four). */
-struct ActCol {
-    /* 0x000 */ struct ObjPlane *unk000[4]; /* what it touches; [0] is read at 0x801A8A10 */
-    /* 0x010 */ u8  pad010[0x48];
-    /* 0x058 */ Hit unk058[8];
-    /* 0x178 */ Plat *unk178[4];            /* what it stands on; [0]: lw 0x178 at 0x801A8A98 */
-};
-
 /* The nested list at D_802993A0, as src/code_80182090.c walks it (`Group`,
  * `Node2`): an outer list whose nodes carry an inner list, sentinel at +8. */
 typedef struct Node2 {
@@ -705,7 +695,7 @@ Pool *func_801B5458(s32 id);
  *    The zero goes through an FP register, so x and z are one chain.
  *  - The picture is bound with the SDK's gDPLoadTextureBlock, spelled like
  *    src/code_80150110.c's (MIN and MAX in the LoadBlock word).
- *  - Hit.pad0C is a sphere's second vector (the actor loop passes it).
+ *  - Hit.unk0C is a sphere's second vector (the actor loop passes it).
  *  - `pl`. Two things in the ROM, one variable:
  *    (1) the actor loop. At 0x801A80C0 the actor is compared with a
  *        register holding &D_802902D8 ($s3, loaded ahead of the loop at
@@ -833,7 +823,7 @@ void func_801A7B8C(void) {
                     func_801A77D8(&a->unk34, &a->unkCC->unk04->n, a->unkCC->unk08, a->unkCC->unk00, a->unkCC->unk0C,
                                   (Vtx *)&a->unkCC->unk10, &D_801ED3E0.xyz);
                 } else {
-                    func_801A77D8((Vec3f *)a->unkD8->unk058[a->unkCC->unk50 - 1].pad0C, &a->unkCC->unk04->n,
+                    func_801A77D8(&a->unkD8->unk058[a->unkCC->unk50 - 1].unk0C, &a->unkCC->unk04->n,
                                   a->unkCC->unk08, a->unkCC->unk00, a->unkCC->unk0C, (Vtx *)&a->unkCC->unk10,
                                   &D_801ED3E0.xyz);
                 }

@@ -198,11 +198,8 @@ typedef struct MtxF {
  * The four below are merged from every file's own definition: a member is
  * named when some file's matched code reaches it, the files are listed
  * after it, and the size is the allocator's. No two files disagreed about a
- * member of these four except where noted. ActSkel and ActCol are still
- * declared by tag only: every file that looks inside one defines the members
- * it needs itself, under that tag, so the files agree on WHICH object hangs
- * at which offset and not yet on its layout
- * (notes/reconcile/inventory_classes.md has the definitions side by side). */
+ * member of these four except where noted. ActSkel and ActCol are completed
+ * further down (with the model tree and the spheres they point to). */
 struct ActSkel;
 struct ActCol;
 
@@ -1184,10 +1181,18 @@ typedef struct PtclList {
  * with the constant -33, which cse shares. As a u16 the tree is already
  * `& 0xFFDF` and every site is an `andi` (1376 words for the ROM's 1380).
  * Three files had it u16; all three are byte-identical with s16 (their
- * loads are `lhu` either way: the value is stored straight back). */
+ * loads are `lhu` either way: the value is stored straight back).
+ *
+ * The camera's collision spheres are the same record: func_8013FCDC(10 *
+ * 0x24, 1, "CamColSph") (code_80182090.c) for D_801E76B0, D_801F95C8 and
+ * D_801F95F0, and what a model node's unk3C points to. Two files had them as
+ * Joint (Vec3f at +0x0C, an s32 at +0x18 the loader only zeroes, an s16 at
+ * +0x22); every object is byte-identical on Hit. */
 typedef struct Hit {
     /* 0x00 */ Vec3f unk00;          /* swc1 at 0x80191BB4; lwc1 at 0x8019B3F4 ([1]: 0x8019BACC) */
-    /* 0x0C */ u8    pad0C[0xC];
+    /* 0x0C */ Vec3f unk0C;          /* a second point: code_801A6820.c passes an actor sphere's;
+                                      * code_8011C7F0.c subtracts the camera spheres' unk00 from it;
+                                      * code_801425D0.c copies unk00 into a model node's */
     /* 0x18 */ f32   unk18;          /* lwc1 at 0x8019AC4C, 0x80166328 */
     /* 0x1C */ f32   unk1C;          /* lwc1 at 0x80167EB8; swc1 at 0x80191A78 */
     /* 0x20 */ u8    unk20;          /* sb at 0x801A5138; [1]: sb at 0x80192C30. Stored only, as is */
@@ -1440,6 +1445,38 @@ typedef struct Spr {
     /* 0x23 */ s8    unk23;          /* lb at 0x8014C3C0 */
     /* 0x24 */ WidgetAnim unk24;     /* the WidgetDesc copy and its counters (above) */
 } Spr; /* 0x38 */
+
+/* One key of a model node's animation track: a value (a vector, or a
+ * quaternion for the rotation track; code_80165340.c's func_80175EC0
+ * samples [1] of the scale and position tracks and the quaternion of the
+ * rotation one) and its time. Two files, identical (Key, MdlKey). */
+typedef struct MdlKey {
+    /* 0x00 */ f32 v[4];
+    /* 0x10 */ s32 t;
+} MdlKey; /* 0x14 */
+
+/* One sprite entry of a model node: a node's +0x2C points at its entries and
+ * +0x28 counts them. 0x18 bytes; code_80191120.c allocates a copy of one as
+ * "UniqSpr" (D_80109D0C), beside the node copy's "UniqAct". The picture
+ * (+0x00: the level data's handle until func_8014FCF8 binds it, in
+ * code_80150110.c), the sprite (+0x04, which func_8014B7F0 is given), an
+ * offset from the node (+0x08.., transformed by guMtxXFMF in
+ * code_801425D0.c) and a size (+0x0E, +0x10). Word-aligned, as
+ * code_80191120.c's whole copy needs (lw/sw, not lwl/lwr).
+ * Five views: Sub (code_801425D0.c), Elem (code_80155B90.c,
+ * code_8015C350.c), S2 (code_8014F400.c, code_80150110.c), and
+ * code_80191120.c's Prim. */
+typedef struct MdlSpr {
+    /* 0x00 */ Src  *unk00;
+    /* 0x04 */ Spr  *unk04;
+    /* 0x08 */ s16   unk08;
+    /* 0x0A */ s16   unk0A;
+    /* 0x0C */ s16   unk0C;
+    /* 0x0E */ s16   unk0E;
+    /* 0x10 */ s16   unk10;
+    /* 0x12 */ u8    pad12[4];
+    /* 0x16 */ u16   unk16;
+} MdlSpr; /* 0x18 */
 
 /* The list of sprites at 0x802892D8. That the count sits in the same object
  * as the head is the ROM's (code_8014A5C0.c: its three lists each have their
@@ -2339,15 +2376,6 @@ typedef struct Difficulty {
 /* DmaWord: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
 typedef union { u32 v; u64 align; } DmaWord;
 
-/* GfxC: one definition for 2 files (8010E0D0, 8011C7F0). The text is src/code_8011C7F0.c's. */
-typedef struct GfxC {
-    /* 0x00 */ s16   unk00;
-    /* 0x02 */ u8    pad02[0x16];
-    /* 0x18 */ u8   *unk18;
-    /* 0x1C */ u8    pad1C[4];
-    /* 0x20 */ Src **unk20;
-} GfxC;
-
 /* HiScore: one definition for 2 files (80114740, 8011C7F0). The text is src/code_80114740.c's. */
 typedef struct HiScore {
     /* 0x00 */ s32  score;
@@ -2380,12 +2408,15 @@ typedef struct PairAC {
     /* 0x02 */ s16 unkAE;
 } PairAC;
 
-/* Prim: one definition for 2 files (8014A5C0, 80191120). The text is src/code_80191120.c's. */
+/* The 0x18-byte record func_801C6270 (still assembly) fills in, two of
+ * which an ObjC holds at +0x18 and +0x30. Its 0x14-byte payload is written
+ * by that callee (sw 0x0, sw 0x4, sh 0x8/0xA/0xC, sb 0xE/0xF, sh
+ * 0x10/0x12); code_8014A5C0.c only passes its address. Not a model node's
+ * sprite entry (MdlSpr), which code_80191120.c had called Prim: the byte
+ * stores at +0x0E/+0x0F are not that record's s16. */
 typedef struct Prim {
-    /* 0x00 */ u8   pad00[0x4];
-    /* 0x04 */ Spr  *unk04;      /* its sprite: func_8014B7F0 is given it */
-    /* 0x08 */ u8   pad08[0x10];
-} Prim;
+    /* 0x00 */ u8    pad00[0x18];
+} Prim; /* 0x18 */
 
 /* A screen primitive, 0x70 bytes: two links, a parent it may be placed
  * relative to, a position, two Prim records and a picture (a backdrop
@@ -2458,12 +2489,6 @@ typedef struct S1 {
     s32 *unk20;
 } S1;
 
-/* S2: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
-typedef struct S2 {
-    s32 unk00;
-    s8  pad04[0x14];
-} S2;
-
 /* S3: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
 typedef struct S3 {
     s8  pad00[0x1C];
@@ -2476,16 +2501,6 @@ typedef struct Song {
     /* 0x00 */ u8 *data;
     /* 0x04 */ s32 handle;
 } Song;
-
-/* Unk58: one definition for 2 files (80155B90, 8015C350). The text is src/code_8015C350.c's. */
-typedef struct Unk58 {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ u8    pad0C[0xC];
-    /* 0x18 */ f32   unk18;
-    /* 0x1C */ f32   unk1C;
-    /* 0x20 */ u8    pad20[2];
-    /* 0x22 */ u16   unk22;
-} Unk58;
 
 /* Unk80151EC0: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
 typedef struct {
@@ -2521,8 +2536,137 @@ typedef struct Unk8028F7DC {
     /* 0x04 */ u8    pad04[8];
 } Unk8028F7DC; /* 0xC */
 
+/* One triangle of a mesh: three vertex indices (6 bytes). Five files: three
+ * had it as `s16 v[3]`, code_8014F400.c and code_80150110.c as three named
+ * s16 (which their EMIT macros name through an argument, now `v[0]`..`v[2]`;
+ * byte-identical). A struct and not a flat s16 array: in code_801425D0.c's
+ * deform loop the outer giv advances by 6 bytes, and the struct is what
+ * orders the two halves of the element address as the ROM has them; and in
+ * code_80179810.c's func_8017D558 an array-of-arrays row expands the row-base
+ * load ahead of the column shift where the ROM has the shift first (147/152
+ * with `s16 (*)[3]`). */
+typedef struct Tri {
+    /* 0x00 */ s16 v[3];
+} Tri; /* 0x6 */
+
 /* Uv: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
+/* A struct and not a flat u16 array: code_801425D0.c's func_80144AF8 walks
+ * the table (its `wave` pairs, MdlMesh.unk10) with a single giv whose two
+ * accesses differ only by the +2 displacement, which is what the struct
+ * spelling gives (that file had it as Wave { u16 a, b; }). */
 typedef struct { u16 u, v; } Uv;
+
+/* A model node's mesh (node +0x14): the triangle count, a second count, the
+ * vertices, the triangles, a colour per vertex, a texture coordinate per
+ * triangle corner and a saved copy of them (code_80150110.c copies count * 12
+ * bytes from one to the other; code_801425D0.c animates the first from the
+ * second, its `wave` and `base`), a second colour set (func_80153588 draws
+ * with it where func_801528E0 uses +0x0C) and a picture per triangle (+0x20:
+ * code_80150110.c binds each with func_8014FCF8, code_8011C7F0.c stores
+ * pictures into it).
+ * Views: Mesh (code_801425D0.c, code_8015C350.c, code_801B4010.c), MeshC
+ * (code_8012C5E0.c, code_80155B90.c, code_80179810.c), GfxC (structs.h,
+ * four files), MeshInfo (code_80182090.c), Model and Model_80153588
+ * (code_8014F400.c, code_80150110.c, which also relocate it through an
+ * all-s32 view, S1, not merged here). Two files write the colours a byte at
+ * a time through a u8 or s8 pointer, stepping 4. */
+typedef struct MdlMesh {
+    /* 0x00 */ s16    count;
+    /* 0x02 */ s16    unk02;
+    /* 0x04 */ Vec3f *verts;
+    /* 0x08 */ Tri   *tris;
+    /* 0x0C */ RGBA  *unk0C;
+    /* 0x10 */ Uv    *unk10;
+    /* 0x14 */ Uv    *unk14;
+    /* 0x18 */ RGBA  *unk18;
+    /* 0x1C */ u8     pad1C[4];
+    /* 0x20 */ Src  **unk20;
+} MdlMesh; /* 0x24 shown */
+
+/* A node of a model's tree, 0x40 bytes (code_80191120.c allocates and
+ * copies 0x40 for one, "UniqAct"): a name of at most nine bytes, an alpha,
+ * the key counts and key tracks of its animation (scale, position,
+ * rotation), its mesh, its own display list, its sprite entries, flags, its
+ * first child and next sibling, and a collision sphere that rides it.
+ * Fourteen views in thirteen files under nine names: Mdl (code_801425D0.c,
+ * whose names these are; code_80165340.c; code_801B4010.c), Mesh
+ * (code_80182090.c), MeshB (three files), GfxB (structs.h, four files),
+ * SceneObj (two files), PathNode (code_80180A80.c), MeshNode
+ * (code_80191120.c). code_8014F400.c's and code_80150110.c's Obj is the same
+ * node as the relocation code sees it (all s32) and is not merged here.
+ * The name is nine bytes: code_801425D0.c reads the alpha at +0x0D and the
+ * key counts from +0x0E (two files had a 0x10-byte name, used only as a
+ * string).
+ * The flags word is tested both as a full word (& 0x82) and as its halves
+ * (& 8, & 0x80, |= 0x20): the ROM uses lw for one and lhu for the others,
+ * which is what the union spells (code_801425D0.c). */
+typedef struct MdlNode {
+    /* 0x00 */ s32      unk00;       /* the frame func_801B4BBC last deformed it on */
+    /* 0x04 */ char     name[9];
+    /* 0x0D */ u8       unk0D;       /* alpha */
+    /* 0x0E */ s16      nScale;      /* key counts of the three tracks */
+    /* 0x10 */ s16      nPos;
+    /* 0x12 */ s16      nRot;
+    /* 0x14 */ MdlMesh *unk14;
+    /* 0x18 */ Gfx     *unk18;       /* the node's own display list, if it has one */
+    /* 0x1C */ MdlKey  *scale;
+    /* 0x20 */ MdlKey  *pos;
+    /* 0x24 */ MdlKey  *rot;
+    /* 0x28 */ s32      nSub;
+    /* 0x2C */ MdlSpr  *sub;
+    /* 0x30 */ union { u32 w; struct { u16 h30; u16 h32; } h; } flags;
+    /* 0x34 */ struct MdlNode *unk34;  /* first child */
+    /* 0x38 */ struct MdlNode *unk38;  /* next sibling */
+    /* 0x3C */ struct Hit *unk3C;      /* a point that rides the node; unk20/unk21 platform
+                                        * numbers func_8017DBA0 looks up */
+} MdlNode; /* 0x40 */
+
+/* An actor's model (Actor.unkC8): its node tree at +0x0C and its own
+ * animation record at +0x18. 17 files completed the tag, under eight names
+ * (GfxA, Skel, MeshA, Holder, UnkC8, ActSkel and three bare); all agree.
+ * +0x18 is an ActAnim * by code_80133900.c, which plays it; code_801425D0.c
+ * only tests it against zero. func_80151FD0 loads one; func_801B362C hands
+ * one to each particle it throws; func_801A6170 (code_8019A990.c) hands
+ * +0x0C to func_80152220 to look a bone up by name. Only what the code
+ * reaches is shown. */
+typedef struct ActSkel {
+    /* 0x00 */ u8       pad00[0xC];
+    /* 0x0C */ MdlNode *unk0C;
+    /* 0x10 */ u8       pad10[8];
+    /* 0x18 */ ActAnim *unk18;       /* the model's own animation record */
+} ActSkel; /* 0x1C shown */
+
+/* An actor's collision state (Actor.unkD8), 0x18C bytes: func_8013FCDC(0x18C,
+ * 1, ...) in code_801425D0.c. The planes it touches, a point per plane, a
+ * counter per plane, its eight collision spheres (Hit), the platforms it is
+ * on or against, and four bytes, the last a count. 25 files completed the
+ * tag under seven names (Col, Ctl, CamTarget, UnkD8, Spawn, ActCol, bare);
+ * every member any of them reaches is here at its offset. Several had the
+ * first sphere's or the second's members flattened (+0x70, +0x74, +0x7A,
+ * +0x7C, +0x94, +0x9E: unk058[0].unk18/.unk1C/.flags,
+ * unk058[1].unk00/.unk18/.flags).
+ * Allocated per actor as "ActCol%d" (code_8019A990.c's note). +0x178 are the
+ * objects the actor stands on or touches: func_80179F5C clears whichever of
+ * them names a dying platform. func_801A8528 indexes the spheres 1-based
+ * (0x34 + i * 0x24 off the record); func_801A9054 indexes them with a
+ * variable (0x801A9354).
+ * Word-aligned, and that is the ROM's: func_8019993C and func_801990D4
+ * (code_80197360.c) test unk188 == 1 && unk189 == 0 as one masked word
+ * compare (lw 0x188 / and 0xFFFF0000 / == 0x01000000), which fold makes only
+ * in a mode the struct's alignment allows. */
+typedef struct ActCol {
+    /* 0x000 */ struct ObjPlane *unk000[4];
+    /* 0x010 */ Vec3f  unk010[4];
+    /* 0x040 */ u8     unk040[4];
+    /* 0x044 */ s32    unk044[4];
+    /* 0x054 */ u8     unk054[4];
+    /* 0x058 */ Hit    unk058[8];
+    /* 0x178 */ Plat  *unk178[4];
+    /* 0x188 */ u8     unk188;
+    /* 0x189 */ u8     unk189;
+    /* 0x18A */ u8     unk18A;
+    /* 0x18B */ u8     unk18B;
+} ActCol; /* 0x18C */
 
 /* Weather: one definition for 2 files (8012ACC0, 801B7B40). The text is src/code_801B7B40.c's. */
 typedef struct Weather {
@@ -2547,14 +2691,6 @@ typedef struct Blur {
     /* 0x578 */ f32 unk578;
     /* 0x57C */ u8  unk57C[4];
 } Blur;
-
-/* GfxB: one definition for 4 files (8010E0D0, 80112830, 80118B70, 8011C7F0). The text is src/code_8011C7F0.c's. */
-typedef struct GfxB {
-    /* 0x00 */ u8    pad00[0x14];
-    /* 0x14 */ GfxC *unk14;
-    /* 0x18 */ u8    pad18[0x1A];
-    /* 0x32 */ u16   unk32;
-} GfxB;
 
 /* Unk8028F82C: one definition for 4 files (8010E0D0, 8011C7F0, 8014F400, 80150110). The text is src/code_8010E0D0.c's. */
 typedef struct Unk8028F82C {
@@ -2647,15 +2783,6 @@ typedef struct Level {
     /* 0x35 */ u8 unk35; /* 8011C7F0 */
     /* 0x36 */ u16 unk36; /* 8012C5E0 */
 } Level; /* 0x38 */
-
-/* Joint: one definition for 2 files (8011C7F0, 80182090). Merged by notes/reconcile/unify.py from the members each file's code reaches; each member names the first file that does. */
-typedef struct Joint {
-    /* 0x00 */ Vec3f unk00; /* 8011C7F0 */
-    /* 0x0C */ Vec3f unk0C; /* 8011C7F0 */
-    /* 0x18 */ s32 unk18; /* 80182090 */
-    /* 0x1C */ u8 pad1C[0x6];
-    /* 0x22 */ s16 unk22; /* 80182090 */
-} Joint; /* 0x24 */
 
 /* PlatFan: one definition for 3 files (8018A9D0, 80182090, 8018E660). The text is src/code_8018A9D0.c's. */
 typedef struct PlatFan {
