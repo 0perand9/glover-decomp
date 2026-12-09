@@ -4,16 +4,64 @@
 #include "variables.h"
 #include "PR/gbi.h"
 
+/* THIS OBJECT'S .data, vram 0x801EC7A0..0x801EC7FC (ROM 0xED7A0..0xED7FC),
+ * in the ROM's order (notes/code_80139D70_DATA.md): flush on the 16-byte
+ * boundary behind code_80133E60's block, and "aits..llocator" debris above
+ * it. D_801EC7A0, which only code_8011C7F0 and code_801B4010 use, is here BY
+ * POSITION ONLY: it could as well be code_80133E60's last variable or the
+ * CRC object's only one; nothing in the ROM separates the three. The ones
+ * other files use are declared in include/variables.h. */
+f32 D_801EC7A0 = 40000.0f;
+u8 D_801EC7A4 = 0;
+u8 D_801EC7A5 = 1;
+u8 D_801EC7A6 = 0;
+u8 D_801EC7A7 = 0;
+u8 D_801EC7A8 = 0;
+/* UNKNOWN: a byte holding 0x79 that nothing references. */
+u8 D_801EC7A9 = 0x79;
+u8 D_801EC7AA = 1;
+u8 D_801EC7AB = 0x8C;
+u8 D_801EC7AC = 10;
+u8 D_801EC7AD = 20;
+u8 D_801EC7AE = 0x73;
+Vec3f D_801EC7B0 = { 0.0f, 1.0f, 0.0f };
+Vec3f D_801EC7BC = { 0.0f, 1.0f, 0.0f };
+s32 D_801EC7C8 = 0;
+s32 D_801EC7CC = 0;
+u8 D_801EC7D0 = 1;
+u8 D_801EC7D1 = 4;
+u8 D_801EC7D2 = 0;
+u8 D_801EC7D3 = 0;
+s32 D_801EC7D4 = 0x1000;
+u8 D_801EC7D8 = 0;
+u8 D_801EC7D9 = 1;
+s16 D_801EC7DA = 2000;
+s16 D_801EC7DC = 6;
+s16 D_801EC7DE = 45;
+s16 D_801EC7E0 = 45;
+u8 D_801EC7E2 = 0;
+u8 D_801EC7E3 = 0;
+u8 D_801EC7E4 = 0;
+u8 D_801EC7E5 = 0;
+u8 D_801EC7E6 = 1;
+u8 D_801EC7E7 = 4;
+u8 D_801EC7E8 = 1;
+u8 D_801EC7E9 = 2;
+u8 D_801EC7EA = 1;
+u8 D_801EC7EB = 4;
+u8 D_801EC7EC = 0;
+s32 D_801EC7F0 = 0;
+u8 D_801EC7F4 = 0;
+s16 D_801EC7F6 = 0;
+float D_801EC7F8 = 1.0f;
+
 extern s32 D_80105BC4;
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern void func_801C61F4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 extern u8 D_802B0D40[];
 extern s32 D_801FB6A0;
-extern u8  D_801EC7AA;
 extern s32 osPiRawReadIo(u32 devAddr, u32 *data);
 extern u8 D_80000430[];
-extern u8 D_801EC7E8;
-extern u8 D_801EC7E9;
 
 /* Graphics task wrapper: ten per buffer, two buffers, built by func_8013EB18.
  * Offsets confirmed against the disassembly. */
@@ -50,14 +98,11 @@ extern f64  D_80105CF4;
 extern f64  D_80105CFC;
 extern f64  D_80105D04;
 
-extern u8 D_801EC7E7;
 extern OSMesgQueue D_8025D140;
 extern OSMesg D_80202220[8];
 extern u8 D_80202210[];
 extern u8 D_801EA9E4[];
 extern u8 D_801E6790[];
-extern u8  D_801EC7AE;
-extern u8  D_801EC7AD;
 extern s32 D_80297BEC;
 /* Declared here rather than from <string.h>, and deliberately without
  * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
@@ -65,7 +110,6 @@ extern s32 D_80297BEC;
  * calls libc/string.c's out-of-line copy at 0x801D211C instead. A
  * prototype that conflicts with the builtin is what keeps the call. */
 extern void memcpy(u8 *dst, u8 *src, s32 len);
-extern s16 D_801EC7F6;
 extern s32 D_80296C30;
 extern s32  osGetCount(void);
 extern void func_80180370(void);
@@ -98,7 +142,6 @@ extern void func_801A8528(void);
 extern void func_8012AE00(void);
 extern s32 D_801F21A4;
 extern s32 D_80105D14;
-extern float D_801EC7F8;
 extern f32 D_80105D1C;
 extern f32 D_80105D20;
 extern f32 D_80105D24;
@@ -119,7 +162,6 @@ extern f32 D_801EEB94;
 extern f32 D_801EEB98;
 extern f32 D_801EEB9C;
 
-extern u8 D_801EC7E5;
 
 
 extern Vec3f  D_80202248[];
@@ -130,7 +172,6 @@ extern Vec3f  D_802586F8[];
 extern f32 D_80105BE4;
 extern f32 D_80105BE8;
 extern f32 D_80105BEC;
-extern s32 D_801EC7BC;
 extern void func_801C5224(u8 *a, u8 *b, u8 *c, f32 d, f32 e, f32 f, f32 g, f32 h, f32 i, f32 j, f32 k, f32 l, s32 m, s32 n, f32 o, s32 p, s32 q, f32 r, s32 s, s32 t);
 
 #define GPACK_RGBA5551(r, g, b, a) ((((r) << 8) & 0xF800) | \
@@ -159,7 +200,6 @@ extern void func_801D0480(s32 arg0, void *arg1, void *arg2, s32 arg3);
 extern u8 D_801FBC80;
 extern u8 D_801FBC50;
 extern u8 D_801FFC98;
-extern u8 D_801EC7AC;
 extern OSMesg D_802586EC;
 extern OSMesgQueue D_80201C40;
 extern OSMesg D_80258EF8;
@@ -196,7 +236,6 @@ extern u8    D_800B7830;
 extern u8    D_80105D0C;
 extern u8  D_8011C720;
 extern u8  D_8011C7F0;
-extern s32 D_801EC7D4;
 extern u8  D_801F2640;
 extern u8  D_801F2E40;
 extern u8  D_801BDB40;

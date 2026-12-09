@@ -592,7 +592,9 @@ build/src/code_801BB710.c.o: COMM_IN_ORDER := 1
 build/src/code_8014A5C0.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_8014A5C0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_80139D70.c.o: CC1FLAGS  := -O0 -G0 -quiet
-build/src/code_80139D70.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .data (notes/code_80139D70_DATA.md): -G 0 for gas, as at
+# code_80133E60. Measured: without it the object's text grows by two words.
+build/src/code_80139D70.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_80145680.c.o: CC1FLAGS  := -O0 -quiet
 build/src/code_80145680.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # The two -O0 objects of the carved `main` blob. Measured, not inferred: 28 of

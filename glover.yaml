@@ -3315,7 +3315,15 @@ segments:
       # because every object with text between the two has an empty .data.
       # main_data_r18 is the rest of the old main_data, unattributed as before.
       - [0xED740, .data, code_80133E60]
-      - [0xED7A0, data, main_data_r18]
+      # src/code_80139D70.c's .data, ROM 0xED7A0..0xED7FC: flush behind
+      # code_80133E60's, "aits..llocator" debris above it (main_data_r18).
+      # notes/code_80139D70_DATA.md.
+      - [0xED7A0, .data, code_80139D70]
+      # Four bytes peeled off the filler so that it starts 8-aligned: it holds
+      # two .doubles (0x801ED3A8, 0x801ED3B0), which gas aligns to 8 against
+      # the section start, and 0x801EC7FC is 4 mod 8 (the main_data_pre move).
+      - [0xED7FC, data, main_data_r18pre]
+      - [0xED800, data, main_data_r18]
       # src/code_80182090.c's power-up model-name table, ROM 0xF0D08..0xF0D44,
       # vram 0x801EFD08..0x801EFD44: fifteen `char *` into the fourteen
       # strings at the head of that object's rodata run (0x80108BC4..

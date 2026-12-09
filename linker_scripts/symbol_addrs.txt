@@ -1764,3 +1764,27 @@ D_801E662C = 0x801E662C; // defined:True
 // (D_801DDE22, D_801D8FF0) as offsets and not as numbers.
 D_801D41D0 = 0x801D41D0; // size:0x9C42
 D_801DDE20 = 0x801DDE20; // size:0x7A18
+// src/code_80139D70.c's .data: its variables at addresses that are not a
+// multiple of four, which splat would otherwise write as numbers.
+D_801EC7A5 = 0x801EC7A5; // defined:True
+D_801EC7A6 = 0x801EC7A6; // defined:True
+D_801EC7A7 = 0x801EC7A7; // defined:True
+D_801EC7AA = 0x801EC7AA; // defined:True
+D_801EC7AB = 0x801EC7AB; // defined:True
+D_801EC7AD = 0x801EC7AD; // defined:True
+D_801EC7AE = 0x801EC7AE; // defined:True
+D_801EC7D1 = 0x801EC7D1; // defined:True
+D_801EC7D2 = 0x801EC7D2; // defined:True
+D_801EC7D3 = 0x801EC7D3; // defined:True
+D_801EC7D9 = 0x801EC7D9; // defined:True
+D_801EC7DA = 0x801EC7DA; // defined:True
+D_801EC7DE = 0x801EC7DE; // defined:True
+D_801EC7E2 = 0x801EC7E2; // defined:True
+D_801EC7E3 = 0x801EC7E3; // defined:True
+D_801EC7E5 = 0x801EC7E5; // defined:True
+D_801EC7E6 = 0x801EC7E6; // defined:True
+D_801EC7E7 = 0x801EC7E7; // defined:True
+D_801EC7E9 = 0x801EC7E9; // defined:True
+D_801EC7EA = 0x801EC7EA; // defined:True
+D_801EC7EB = 0x801EC7EB; // defined:True
+D_801EC7F6 = 0x801EC7F6; // defined:True
