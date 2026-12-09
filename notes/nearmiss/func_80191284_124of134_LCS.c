@@ -229,6 +229,51 @@
  *   computation with it).  No spelling of that has evidence in the ROM, so
  *   none was built into a candidate; the `do {} while (0)` probe remains the
  *   only form that shows the mechanism, and it stops at (B).
+ *
+ * FIFTH ROUND: what (B) needs from the pass order (gcc-2.7.2.2 source,
+ * oldgcc/, toplev.c rest_of_compilation; cse.c make_regs_eqv; local-alloc.c
+ * optimize_reg_copy_1).
+ *   - (B) cannot come out of cse as `A = S; final = A + 64` with S the
+ *     pointer `->count` is read through.  The block move's src_reg A dies in
+ *     the copy loop; S is read after it, so S's regno_last_uid is later and
+ *     make_regs_eqv keeps S first whatever the block boundaries are; canon_reg
+ *     then gives `final = S + 64`.  The only RTL that reaches the ROM is
+ *         R1 = X; R2 = R1; ...; A = R1; final = A + 64      (R1 dies at A = R1,
+ *                                                         R2 is the count pointer)
+ *     followed by local-alloc's optimize_reg_copy_1 on `R2 = R1`, which
+ *     rewrites `A = R1` to `A = R2` and moves R1's death up: v1 = s2,
+ *     s3 = v1, a2 = s3, t0 = a2 + 0x40.  cse leaves R1 first (so R2 = R1 and
+ *     A = R1 survive) only if a block boundary lies between `R2 = R1` and
+ *     `A = R1` in BOTH cse passes, and optimize_reg_copy_1 stops at any
+ *     CODE_LABEL / jump / LOOP note, so that boundary must be gone before
+ *     local-alloc.  After cse2 there is no delete_dead_from_cse, and the
+ *     jump pass behind cse2 runs only when cse2 simplified a jump; nothing
+ *     else removes a label before jump2.  So: a conditional jump between the
+ *     count-pointer copy and the struct copy that cse2 folds and cse1 cannot
+ *     (cse1 stops at NOTE_INSN_LOOP_END, cse2 does not).  In the out-of-line
+ *     func_80191120 the same source must fold in cse1, which it would if
+ *     what decides the test is inside the body -- consistent with the
+ *     out-of-line `addiu $t0,$s3,0x40`.  No source shape for that was found;
+ *     the body as written has nothing between the allocation and `*dst = *src`
+ *     and makes one pseudo both the copy source and the count pointer.
+ *   - Mechanism check (scratch, not a candidate): the mesh copy written out
+ *     in the caller as `t = n; s = t; if (idx == K) D[0] = 1; else D[1] = 2;
+ *     *dst = *t; ...count via s` gives `final = A + 64` (`addu $6,$3` /
+ *     `addu $8,$6,64`), confirming the cse half; with the join label still
+ *     there at local-alloc, A copies from t ($v1), not s -- the half the label
+ *     has to be gone for.  A plain `if` without `else` does not split the cse
+ *     block (cse-skip-blocks follows the jump round the arm).
+ *   - Also built, all no better (this round's scorer counts opcode+register
+ *     LCS slightly differently: the do/while(0) probe reads 129 here, 130 in
+ *     the rounds above): `u8 c = D_802996A8[idx]` tested twice (skeleton in
+ *     the first `if`, mesh in the second) is folded in cse1, 117, same code as
+ *     the plain body; a two-parameter inline `H(dst, src)` with
+ *     func_80191120 as `return H(func_8013FCDC(...), src);` (80/80 out of
+ *     line), called here with the plain member, `n = H(...)`, a local
+ *     argument, or through `MeshNode **pm`, each with no wrapper, the
+ *     skeleton wrapped or the mesh wrapped: best 129 (= the probe), never the
+ *     two copies.  `if (x) m = n; else m = n;` ahead of the call: the arms
+ *     are gone before sched1, no change.
  */
 #include "common.h"
 #include "structs.h"
