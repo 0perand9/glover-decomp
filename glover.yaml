@@ -3327,6 +3327,11 @@ segments:
       # linker fill, owner by position (notes/DATA_HIGH_EXTENTS.md).
       - [0xEE680, .data, code_80155B90]
       - [0xEE8E4, data, main_data_r26z]
+      # src/code_8015C350.c's .data, ROM 0xEE8F0..0xEFB6C: the actor
+      # behaviours and three words, between two runs of linker fill; owner by
+      # position only (notes/DATA_HIGH_EXTENTS.md).
+      - [0xEE8F0, .data, code_8015C350]
+      - [0xEFB6C, data, main_data_r27z]
       # code_80162BE0's .data, ROM 0xEFB70..0xEFBC8, vram
       # 0x801EEB70..0x801EEBC8: the camera's state and zoom tables
       # (notes/DATA_HIGH_EXTENTS.md). Fenced by fill on both sides; its last
@@ -3674,6 +3679,12 @@ segments:
       # particles' ActBeh records and the pool of 120 particles
       # (notes/DATA_HIGH_EXTENTS.md). Flush against code_801B7B40's block,
       # which is still in the filler behind it.
+      # src/code_8017F25C.c's .bss from 0x80292C10: a byte, the mode record
+      # and two thread stacks, to 0x80296C30 (notes/DATA_HIGH_EXTENTS.md).
+      # The third stack below 0x80292C10 and the word at 0x80296C30 stay in
+      # the fillers.
+      - { start: 0xF6680, type: .bss, vram: 0x80292C10, name: code_8017F25C }
+      - { start: 0xF6680, type: bss,  vram: 0x80296C30, name: main_bss_r33z }
       # src/code_80188F90.c's .bss, vram 0x80297C30..0x80299208: lights and
       # requests (notes/DATA_HIGH_EXTENTS.md).
       - { start: 0xF6680, type: .bss, vram: 0x80297C30, name: code_80188F90 }

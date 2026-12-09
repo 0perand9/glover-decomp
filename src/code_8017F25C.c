@@ -104,10 +104,22 @@ typedef struct Obj_80180024 {
 extern Obj_80180024 D_801FFE60;
 
 extern f32 D_80108984;
-extern u8  D_80292C10;
-extern u8  D_80292C18[];
-extern u8  D_80294C30[];
-extern u8  D_80296C30[];
+/* THIS OBJECT'S UNINITIALISED GLOBALS (part): its .bss from 0x80292C10 to
+ * 0x80296C30, in the order they are defined here (first declarations;
+ * COMM_IN_ORDER keeps it; include/variables.h declares none of them).
+ * notes/DATA_HIGH_EXTENTS.md has the extent.
+ *  - D_80292C10, a byte, is also the top of the third thread's stack, which
+ *    lies below it; that stack's base, and so its size, is not shown, and it
+ *    is not defined here.
+ *  - D_80292C18 is the 0x14-byte mode record func_80180024 copies in and
+ *    out; 8 bytes or more, so on 8 behind the byte.
+ *  - D_80292C30 and D_80294C30 are the second and first threads' stacks,
+ *    0x2000 bytes each: each thread is given the end of its own, which is the
+ *    next variable's address (0x80294C30, 0x80296C30). */
+u8  D_80292C10;
+u8  D_80292C18[0x14];
+u64 D_80292C30[0x2000 / sizeof(u64)];
+u64 D_80294C30[0x2000 / sizeof(u64)];
 extern ModeEntry D_801F4790[];
 extern ModeEntry D_801F47B8[];
 extern void osViSetMode(void *arg0);
@@ -223,9 +235,9 @@ void func_8017F25C(GameCtx *ctx, u8 arg1, u8 arg2) {
     osSetEventMesg(9, ctx->unk0E4, 0x29C);
     osSetEventMesg(0xE, ctx->unk074, 0x29D);
 
-    osCreateThread(ctx->unk158, 0x13, func_8017F6D0, ctx, D_80296C30, 0x78);
+    osCreateThread(ctx->unk158, 0x13, func_8017F6D0, ctx, D_80294C30 + 0x2000 / sizeof(u64), 0x78);
     osStartThread(ctx->unk158);
-    osCreateThread(ctx->unk308, 0x12, func_8017FB70, ctx, D_80294C30, 0x6E);
+    osCreateThread(ctx->unk308, 0x12, func_8017FB70, ctx, D_80292C30 + 0x2000 / sizeof(u64), 0x6E);
     osStartThread(ctx->unk308);
     osCreateThread(ctx->unk4B8, 0x11, func_8017FD8C, ctx, &D_80292C10, 0x64);
     osStartThread(ctx->unk4B8);

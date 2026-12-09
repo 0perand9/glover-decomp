@@ -775,15 +775,31 @@ objects reach inside are members (`D_801ED710` is `D_801ED6EC[3]`,
 `D_801ED750..` are SurfType members) and link as offsets without new lines. Shift test (at af0deaf): 2088 symbols
 moved; all 170 references followed; no raw word holds an address in it.
 
-### `[0x801ED8F0, 0x801EEB6C)`: identified, not defined
+### code_8015C350: `[0x801ED8F0, 0x801EEB6C)`, defined (owner by position)
 
-By the same rule it is code_8015C350's: the only object with text between
-code_80155B90 and code_80162BE0, whose block begins behind the "char" fill,
-and code_8015C350 alone references its last words (0x801EEB64; 0x801EEB60
-and 0x801EEB68 with others). 4.7 KB of tables (ActBeh records, the ball
-kinds `D_801ED934`/`D_801ED938`, code_8011AB30's tables at 0x801EE1F8..,
-code_80165340's ActBeh at 0x801EE4D0 and 0x801EEB10, ...), most read by
-objects other than code_8015C350. Not attempted in this round.
+One table and three words. `ActBeh D_801ED8F0[59]`: 59 x 0x50 = 0x1270
+ends exactly at 0x801EEB60. Every address any object reaches inside is a
+record or a member at a fixed index, which is what had made the run look
+like many objects' data:
+
+| address | as | reached by |
+|---|---|---|
+| 0x801ED8F0 | the table (variables.h) | 18B310, 191120, 1A8E30, 1AE510 |
+| 0x801ED90C | [0].unk1C | 1A8E30 |
+| 0x801ED934 / 0x801ED938 | [0].unk44 / [0].unk48, as arrays of 0x50-byte views (`BallKind`, `Slot`, `Rank`) | 180A80, 18B310, 191120, 1AE510, 1BB710 |
+| 0x801EDA80 | [5] | 18B310 |
+| 0x801EE1F8, 0x801EE248, 0x801EE298 | [28..30].unk48 | 11AB30 |
+| 0x801EE4D0, 0x801EEB10 | [38], [58] | 165340 |
+| 0x801EE8E4, 0x801EE8EC | [51].unk04 as a Vec3f, [51].unk0C | 12ACC0, 12C5E0 |
+| 0x801EEB58 | [58].unk48 | 191120 |
+| 0x801EEB60, 0x801EEB64, 0x801EEB68 | `u8` 1, `s32` 1, `f32` 3.0 | 15C350; EB60 also 155B90, 180A80; EB68 also 165340 |
+
+Every record's `pad27` byte is zero, and the fields fit the shared `ActBeh`
+(floats, three signed bytes, a flag word). The names files declare as
+globals of their own are offsets in `hardcoded_syms.txt`. OWNER BY POSITION
+ONLY, as the comment at the site says: fill on both sides makes it one
+object's whole `.data`, and code_8015C350 is the only object with text
+between code_80155B90 and code_80162BE0.
 
 ## Still undecided (this round)
 
@@ -798,3 +814,25 @@ objects other than code_8015C350. Not attempted in this round.
 - `Vec3f D_8029F398[]`: contiguous behind code_801A8E30's bullet list on the
   ladder, read only by code_80165340 by index; its length (2..12) is not
   shown.
+
+## code_8017F25C: two thread stacks and two variables
+
+func_8017F25C starts three threads and hands `osCreateThread` the top of
+each stack: 0x80296C30, 0x80294C30 and `&D_80292C10`. A stack top is the
+end of its array, so:
+- 0x80292C10 `u8` (also the third stack's top; that stack lies below and its
+  base is not shown, so it is not defined: 0x802904DC..0x80292C10 is
+  unreferenced and could be it, wholly or in part, or code_80179810's);
+- 0x80292C18 `u8[0x14]`, the mode record copied in and out (on 8 behind the
+  byte: 8 bytes or more);
+- 0x80292C30 and 0x80294C30, `u64[0x400]` each: 0x2000 bytes, each ending at
+  the address the thread is given. The two calls now spell the top as
+  `stack + 0x2000 / sizeof(u64)` (they passed the next symbol; same bytes);
+- 0x80296C30, the word behind the last stack, is a timer code_80139D70
+  writes and code_801802E0 reads; code_8017F25C's block or code_801802E0's
+  (which begins with words at 0x80296C60), and not defined.
+Defined as globals in first-declaration order (the header declares none).
+
+Shift tests: code_8015C350 (at 6a0c7ea) 56/56 references followed, the nine
+offset names moved, raw hits only in the asset pack; code_8017F25C (at
+8fa137f) 6/6, every symbol moved.
