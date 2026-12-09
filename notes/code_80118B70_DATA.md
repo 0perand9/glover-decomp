@@ -19,3 +19,6 @@ and `D_801E672F` as numbers. All four are C relocations against those
 symbols plus an addend (0x801E66FF is `D_801E6700[-1]`).
 
 Verified from a clean split.
+
+Shift test (`notes/stitchfree/shift_result_80118B70.txt`): every symbol moved
+and 97 of 97 references followed; no word that is not a relocation changed.

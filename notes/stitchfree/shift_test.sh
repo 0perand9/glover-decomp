@@ -11,7 +11,8 @@ S=${1:?scratch dir}
 PY=${PYTHON:-python3}
 # Another object: SHIFT_C=src/x.c SHIFT_DATA_ANCHOR='first .data definition line'
 # [SHIFT_BSS_ANCHOR='first .bss definition line'] and the SHIFT_* extents
-# shiftcheck.py reads. For a file whose .bss include/variables.h declares
+# shiftcheck.py reads. The script leaves the SHIFTED link in build/: run
+# `make verify` before the next shift test, or that test's baseline is wrong. For a file whose .bss include/variables.h declares
 # (the header's .bss rule), anchor the .bss pad on '#include "variables.h"':
 # the pad has to be DECLARED first to land first.
 C=${SHIFT_C:-src/code_80133E60.c}

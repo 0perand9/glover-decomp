@@ -20,3 +20,6 @@ check`: all).
 The `Aud` base declaration mentioned in the file's header was not touched.
 
 Verified from a clean split; no pins.
+
+Shift test (`notes/stitchfree/shift_result_8011AB30.txt`): every symbol moved
+and 82 of 82 references followed; no word that is not a relocation changed.
