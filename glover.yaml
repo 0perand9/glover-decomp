@@ -3622,6 +3622,14 @@ segments:
       # stay in main_bss_r50z, whose vram is where the link puts it.
       - { start: 0xF6680, type: .bss, vram: 0x802AAFF0, name: code_801BB710 }
       - { start: 0xF6680, type: bss,  vram: 0x802AB009, name: main_bss_r50z }
+      # The IDO audio objects' .bss (notes/IDO_AUDIO.md), in text order. IDO
+      # (-G 0) lays a file's uninitialised variables out in .bss in
+      # declaration order, every struct or array aligned to 8, and pads the
+      # section to 16: the holes at 0x802AB024 and 0x802AD334 are that
+      # alignment (an ALHeap and an OSMesgQueue after a 4 mod 8 end).
+      - { start: 0xF6680, type: .bss, vram: 0x802AB010, name: code_801BF800 }
+      - { start: 0xF6680, type: .bss, vram: 0x802AB090, name: code_801C2C10 }
+      - { start: 0xF6680, type: .bss, vram: 0x802AD370, name: code_801C3710 }
       # The SDK's .bss below io/sptask.c (notes/SDK_DATA.md): os/initialize.c's
       # __osFinalrom (0x802AD3A0, one common), twelve bytes of the original
       # linker's alignment, os/kdebugserver.c's __osThreadSave (0x802AD3B0,

@@ -284,8 +284,6 @@ D_801EAA48 = D_801EAA44 + 0x4;
  * D_801EAA55[slot * 0x1C]: the slot's unk11. */
 D_801EAA55 = D_801EAA44 + 0x11;
 
-/* The audio manager's thread stack (src/code_801C2C10.c), 0x2000 bytes of
- * .bss between the manager record at 0x802AB090 and the DMA state at
- * 0x802AD318. Only its end is ever referenced, so splat has no label for its
- * base. Goes when that object owns its .bss. */
-D_802AB318 = 0x802AB318;
+/* The heap's `cur` (ALHeap +4) of src/code_801BF800.c's D_802AB028, read by
+ * name by func_801C0300 while that function is still GLOBAL_ASM. */
+D_802AB02C = D_802AB028 + 0x4;

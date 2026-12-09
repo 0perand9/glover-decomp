@@ -163,29 +163,33 @@ typedef struct {
 
 typedef SeqSong SeqSongHdr;
 
-extern ALHeap D_802AB028;
-extern ALVoice *D_802AB03C;
-extern s32 D_802AB050;
-extern u16 D_802AB054;
-extern u16 D_802AB056;
-extern ALSynth D_802AB2C8;
+extern ALGlobals D_802AB2C8;
+
+ALPlayer D_802AB010;
+ALHeap D_802AB028;
+s32 D_802AB038;
+ALVoice *D_802AB03C;
+SeqTrack *D_802AB040;
+u8 **D_802AB044;
+s32 *D_802AB048;
+s32 D_802AB04C;
+s32 D_802AB050;
+u16 D_802AB054;
+u16 D_802AB056;
+s32 D_802AB058;
+u32 D_802AB05C;
+SeqBank *D_802AB060;
+SeqBank *D_802AB064;
+s32 D_802AB068;
+s32 D_802AB06C;
+s32 D_802AB070;
+s32 D_802AB074;
+s32 D_802AB078;
+s32 D_802AB07C;
+SeqMsg *D_802AB080;
+
 extern f32 sinf(f32);
 f32 func_801C2314(f32 x);
-extern s32 D_802AB038;
-extern s32 *D_802AB048;
-extern SeqBank *D_802AB060;
-extern SeqBank *D_802AB064;
-extern s32 D_802AB06C;
-extern s32 D_802AB074;
-extern s32 D_802AB078;
-extern s32 D_802AB07C;
-extern SeqMsg *D_802AB080;
-extern SeqTrack *D_802AB040;
-extern s32 D_802AB04C;
-extern u8 **D_802AB044;
-extern s32 D_802AB058;
-extern u32 D_802AB05C;
-extern s32 D_802AB068;
 
 s32 func_801C2668(s32 n);
 extern s32 func_801C3FC0(s32);
@@ -970,10 +974,10 @@ s32 func_801C12A0(SeqMsg *msg) {
 
 void func_801C19FC(SeqTrack *t, s32 voice) {
     if (t->unk0C5) {
-        alSynStopVoice(&D_802AB2C8, &D_802AB03C[voice]);
+        alSynStopVoice(&D_802AB2C8.drvr, &D_802AB03C[voice]);
     }
     t->unk0C5 = 1;
-    alSynStartVoice(&D_802AB2C8, &D_802AB03C[voice], (void *)t->unk008);
+    alSynStartVoice(&D_802AB2C8.drvr, &D_802AB03C[voice], (void *)t->unk008);
     t->unk008 = 0;
 }
 
@@ -996,12 +1000,12 @@ void func_801C1A90(SeqTrack *t, s32 voice) {
     }
     if (v != t->unk09C) {
         t->unk09C = v;
-        alSynSetVol(&D_802AB2C8, &D_802AB03C[voice], v, D_802AB050);
+        alSynSetVol(&D_802AB2C8.drvr, &D_802AB03C[voice], v, D_802AB050);
     }
     if (t->unk0B9 != t->unk0BA) {
         v = ((t->unk0B9 * t->unk0AC) >> 7) & 0x7F;
         t->unk0BA = v;
-        alSynSetPan(&D_802AB2C8, &D_802AB03C[voice], t->unk0BA);
+        alSynSetPan(&D_802AB2C8.drvr, &D_802AB03C[voice], t->unk0BA);
     }
 }
 

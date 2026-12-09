@@ -81,3 +81,43 @@ builds them with `tools/asm-processor/build.py`, `IDO_CC := tools/ido/cc`
 (the recomp binaries ignore `-B` and find their passes beside themselves).
 Header dependencies come from `cc -M`; asm-processor writes `.asmproc.d` for
 the included `.s` files. Nothing else in the build changed.
+
+## Data: .rodata, .data, .bss
+
+All three objects now define their own data; each range was checked against
+every reference in the ROM (the objects' own code, and nothing else, reaches
+each one except `D_802AB070`, read by code_801C2C10 and defined by
+code_801BF800).
+
+| object | .rodata | .data | .bss |
+|---|---|---|---|
+| code_801BF800 | 0x8010C170..0x8010C1F4, padded to 0x8010C200 | 0x801F40C0..0x801F416C (the 43 handlers), padded to 0x801F4170 | 0x802AB010..0x802AB084, padded to 0x802AB090 |
+| code_801C2C10 | none | 0x801F4170..0x801F4188, padded to 0x801F4190 | 0x802AB090..0x802AD370 |
+| code_801C3710 | 0x8010C200..0x8010C208, padded to 0x8010C210 | 0x801F4190..0x801F43A0 | 0x802AD370..0x802AD398, padded to 0x802AD3A0 |
+
+Corrections to the ranges first written in `notes/FUNCTION_REGIONS.md`:
+0x801F3E00..0x801F40C0 is **not** these objects' .data -- it is the audio
+microcode's data segment (code_801C2C10 hands 0x801F3E00 to the RSP task as
+`ucode_data`, next to the microcode text at 0x801BE9E0). 0x801F0000..
+0x801F008C is not theirs either (it is code_80191120's table; corrected on
+`main`). Nothing in these objects references 0x802B0000 and up.
+
+IDO's placement rules, measured on test files with the build's flags and
+then confirmed by the link (every variable is referenced from `.text`, so a
+misplaced one changes code bytes):
+
+* **Every section is padded to a multiple of 16** (.text, .rodata, .data,
+  .bss alike). That accounts for every gap between the objects and between
+  the last of them and the SDK's sections.
+* **.rodata**: the literals IDO pools (doubles, and floats it cannot build
+  with `lui`), in function order, one copy per use -- 2*pi appears twice,
+  the exp2 coefficients twice (two branches of func_801C2314). No strings.
+* **.data** in definition order; a function-local static comes after the
+  file-scope definitions (func_801C3364's flag at 0x801F4184).
+* **.bss** (with -G 0, no COMMON at all: IDO allocates uninitialised
+  globals itself): declaration order, statics and globals interleaved, and
+  **every struct or array aligned to 8**. The two holes, 0x802AB024 (before
+  an ALHeap) and 0x802AD334 (before an OSMesgQueue), are that rule.
+
+Not the game's rules (`notes/STITCH_FREE.md`): cc1's objects put commons in
+.comm and need COMM_IN_ORDER; none of that applies here.

@@ -1,5 +1,5 @@
 #include "common.h"
-#include "PR/libaudio.h"
+#include "libaudio/synthInternals.h"
 #include "PR/os_message.h"
 
 /* IDO-COMPILED AUDIO OBJECT 2 of 3: vram [0x801C2C10, 0x801C3710), 7
@@ -103,7 +103,6 @@ typedef struct {
     /* 0x1E0 */ OSMesg audioFrameMsgBuf[8];
     /* 0x200 */ OSMesgQueue audioReplyMsgQ;
     /* 0x218 */ OSMesg audioReplyMsgBuf[8];
-    /* 0x238 */ u8 g[0x50]; /* the synthesizer's globals; only its address is taken */
 } AMAudioMgr;
 
 typedef struct {
@@ -119,22 +118,23 @@ typedef struct {
     /* 0x08 */ AMDMABuffer *firstFree;
 } AMDMAState;
 
-extern AMAudioMgr D_802AB090;
-extern u64 D_802AB318[];
-extern AMDMAState D_802AD318;
-extern u32 D_802AD324;
-extern u32 D_802AD328;
-extern u32 D_802AD32C;
-extern u32 D_802AD330;
-extern OSMesgQueue D_802AD338;
-extern void *D_802AD350;
-extern AMDMABuffer *D_802AD354;
-extern AMIoMesg *D_802AD358;
-extern OSMesg *D_802AD35C;
-extern s32 D_802AD360;
-extern s32 D_802AD364;
-extern void *D_802AD368;
-extern void *D_802AD36C;
+AMAudioMgr D_802AB090;
+ALGlobals D_802AB2C8;
+u64 D_802AB318[0x2000 / sizeof(u64)];
+AMDMAState D_802AD318;
+u32 D_802AD324;
+u32 D_802AD328;
+u32 D_802AD32C;
+u32 D_802AD330;
+OSMesgQueue D_802AD338;
+void *D_802AD350;
+AMDMABuffer *D_802AD354;
+AMIoMesg *D_802AD358;
+OSMesg *D_802AD35C;
+s32 D_802AD360;
+s32 D_802AD364;
+void *D_802AD368;
+void *D_802AD36C;
 u32 D_801F4170 = 0;
 u32 D_801F4174 = 0;
 u32 D_801F4178 = 0;
@@ -153,8 +153,8 @@ extern u32 osAiGetLength(void);
 extern s32 osAiSetNextBuffer(void *, u32);
 extern u32 osVirtualToPhysical(void *);
 extern s32 osEPiStartDma(void *, AMIoMesg *, s32);
-extern void func_801C3710(void *, ALSynConfig *);
-extern void alClose(void *);
+extern void func_801C3710(ALGlobals *, ALSynConfig *);
+
 extern OSMesgQueue *func_8017F660(void *);
 extern void func_8017F9A4(void *, void *, OSMesgQueue *);
 
@@ -199,7 +199,7 @@ void func_801C2C10(void *sched, ALSynConfig *c, OSPri pri, AMConfig *amc, s32 nu
     D_802AD324 = D_802AD328 - 0x10;
     D_802AD32C = D_802AD364 + D_802AD328 + 0x10;
 
-    func_801C3710(D_802AB090.g, c);
+    func_801C3710(&D_802AB2C8, c);
 
     D_802AD354[0].node.prev = NULL;
     D_802AD354[0].node.next = NULL;
@@ -257,7 +257,7 @@ void func_801C3040(void *arg) {
                 break;
         }
     }
-    alClose(D_802AB090.g);
+    alClose(&D_802AB2C8);
 }
 
 s32 func_801C3198(AudioInfo *info, AudioInfo *lastInfo) {

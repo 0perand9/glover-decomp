@@ -42,7 +42,7 @@ typedef struct {
     /* 0x24 */ POLEF_STATE *lpState;
 } FxStore;
 
-extern FxStore D_802AD370;
+FxStore D_802AD370;
 /* The effect settings, in alFxNew's parameter layout: section count, buffer
  * length, then eight words per section. D_801F4384 lists them for
  * func_801C3FC0, NULL-terminated, with their count in D_801F4380. */
