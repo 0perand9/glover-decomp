@@ -116,6 +116,10 @@ extern f32 D_801E6614[4];
  * either way. */
 extern s16 D_801EC878;
 
+/* func_80142A10's globals. The model handles are ActSkel * because that is what
+ * func_80151FD0 loads into (Actor.unkC8 is the same type). (code_801425D0.c) */
+extern Kind D_801F0330[];
+
 /* The HUD meters of src/code_8014A5C0.c; [3] is the lives readout. (code_8018B310.c) */
 extern Meter D_80284DC0[];
 

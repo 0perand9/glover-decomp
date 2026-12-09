@@ -132,9 +132,6 @@ extern Actor  *D_80269F38;
 extern s16     D_801EC87A;
 extern s32     D_801EC810;
 extern s32     D_801EC814;
-/* func_80142A10's globals. The model handles are ActSkel * because that is what
- * func_80151FD0 loads into (Actor.unkC8 is the same type). */
-extern Kind    D_801F0330[];
 
 extern s32  func_80139CA0(u8 *name);
 extern void func_801804A0(s32, u8 *);
