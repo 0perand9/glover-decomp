@@ -360,7 +360,7 @@ def attempt(c, log):
             err = [l for l in o2.split("\n") if l.strip() and "warning" not in l and "In function" not in l and "At top level" not in l][:2]
         revert(files)
         return fail(c, log, "does not compile (%s): %s" % (", ".join(R_short(x) for x in bad) or "?", " | ".join(e.strip()[-150:] for e in err) or out.strip()[-200:]))
-    rc, out = sh(["../.venv/bin/python", "notes/reconcile/objcheck.py", "check"] + objs)
+    rc, out = sh([P.PYTHON, "notes/reconcile/objcheck.py", "check"] + objs)
     if rc != 0:
         bad = [l.split()[1] for l in out.split("\n") if l.startswith("DIFFERS")]
         fn = [l.strip() for l in out.split("\n") if "functions whose" in l][:2]
