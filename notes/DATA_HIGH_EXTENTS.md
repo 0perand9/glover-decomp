@@ -739,32 +739,20 @@ the stale `D_802988C0 = 0x802988C0;` in hardcoded_syms.txt was removed).
 | 0x801F2E40..0x801F3E00 | the data of the microcode whose text is at 0x801BDB40 (0x338 bytes of content, last non-zero word 0x801F3174), then zeros | code_80139D70 (the same function's second arm) |
 | 0x801F3E00.. | the audio microcode's data, then the IDO audio objects' tables | out of scope (notes/IDO_AUDIO.md) |
 
-No game object owns any of it, and none of it is C: it is the RSP's DMEM
-image as the SDK's microcode objects were assembled, linked as data, the
-counterpart of the microcode text kept in `asm/main1f2.s`. So nothing is
-defined; the blob is split into the fill word (`main_data_r50z`) and two
-named data subsegments, `rspdata_801F2640` and `rspdata_801F2E40`. Where the
-second block's own zeros end and the audio data's padding begins is not
-shown.
-
-### code_8019A990's `.bss`: `[0x8029F110, 0x8029F164)`, defined
-
-Sixteen variables as the file declared them (`s32` x4, `Actor *`,
-`Vec3f[2]`, `s32`, `u8[3]` x2, `u8`, `s32` x4, `SpanList *`, `s32`) plus one
-unknown byte, under the alignment rule by kind now accepted
-(notes/BSS_ALIGNMENT.md, statics at most 4):
-- `D_8029F124` (`Vec3f[2]`, 0x18) is `static`: a global would be on 8, at
-  0x8029F128; a static aligns to 4 and sits at 0x8029F124, where the ROM has
-  it. Only this file uses it. No respelling was needed: the array stays an
-  array.
-- 0x8029F147: the byte at 0x8029F148 would land at 0x8029F147 either way
-  (a one-byte variable has no alignment), so one byte nothing references
-  lies there. Defined as `u8 D_8029F147` of its own; a four-element
-  `D_8029F144` would place the same and is the other reading.
-- Every other gap is the ladder's: `u8 D_8029F144[3]` (three bytes, on 2)
-  at 0x8029F144 behind `D_8029F140[3]`.
-The header declares none of the sixteen (its "none" state); they are
-defined ahead of every use in the file, which is their first declaration.
+No game object owns any of it, and none of it is C: it is RSP microcode
+data (the DMEM images of the microcodes), owned by feat/microcode. An
+earlier commit here (82a5623) split it into two named data subsegments; that
+was reverted so the microcode agent finds `main_data_r50z` as it was. What
+this branch found, for that agent to check:
+- 0x801F263C: one word of linker fill (00004810) behind code_801BB710.
+- 0x801F2640..0x801F2E40 (0x800): handed to the RSP as ucode_data with the
+  text at 0x801BC710 (code_80139D70's func_8013A018); last non-zero word
+  0x801F29D4. The F3DEX 1.21 version string at 0x801F28F0 is inside it.
+- 0x801F2E40..: handed as ucode_data with the text at 0x801BDB40 (same
+  function, second arm); 0x338 bytes of content to 0x801F3174 ("RSP SW
+  Version: 2.0H" at 0x801F30B0 is inside), then zeros to 0x801F3E00 (the
+  audio microcode's data); where its own zeros end is not shown.
+Nothing in this range is referenced by game or SDK C code as ordinary data.
 
 ## The shared band, re-examined: two objects
 
