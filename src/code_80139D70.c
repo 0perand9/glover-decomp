@@ -128,7 +128,6 @@ extern f32 D_801EEB80;
 extern f32 D_801EEB94;
 extern f32 D_801EEB98;
 extern f32 D_801EEB9C;
-extern Src *D_80297900;
 extern Src *D_80297904;
 
 extern u8 D_801EC7E5;

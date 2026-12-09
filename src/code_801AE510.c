@@ -176,16 +176,6 @@ typedef struct Mode {
 
 extern Blk D_80290300;
 extern Quat D_8029FA14;
-/* The spawn cursor at 0x8029FA50 is Actor.unk0D8, NOT a bare `ActCol *` global,
- * and func_801B3EF4 is what proves it (the member-vs-scalar oracle this file
- * uses throughout).  0x8029FA50 == &D_8029F978 + 0xD8, one word past unk0D0
- * (= D_8029FA48).  As a bare scalar pointer its load is a fixed scalar, which
- * gcc 2.7 exempts from the varying-struct stores through it, so cse hoists one
- * load and reuses it -- 35/71.  As Actor.unk0D8 the load carries
- * MEM_IN_STRUCT_P, the f32 stores through the cursor conflict with it, and the
- * pointer is reloaded before every dereference exactly as the ROM does -- 71/71.
- * func_801AEB0C's single use does not discriminate, so nothing contradicts it. */
-extern Src *D_80297900;
 /* FREE-STANDING EXCEPTION (notes/reconcile/EXCEPTIONS.md). 0x8029F487 is
  * D_8029F468.unk1F, and every other function of this file reads it as that
  * member (it was `Party.mode` here). func_801B3BB8 does not match with the
