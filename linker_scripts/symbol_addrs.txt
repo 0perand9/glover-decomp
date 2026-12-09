@@ -1618,3 +1618,11 @@ D_801E6714 = 0x801E6714; // size:0x4
 // only ever addresses their unk0C (0x801F69DC, stepped by 0x74), so splat
 // names that address and not the array's; the C names the array.
 D_801F69D0 = 0x801F69D0; // size:0x2B8
+
+// code_8010C920 (SN's PC file-server client; notes/FUNCTION_REGIONS.md).
+// func_8010C9FC is `for (D_801F5680 = 0; D_801F5680 < n; D_801F5680++);`
+// with the counter volatile: gcc 2.7 -O2 enters the loop through a `j` to its
+// test, and spimdisasm read the `j` + delay slot as a function end and called
+// the loop body func_8010CA0C. 0x8010CA0C is no jal target and no pointer
+// target; the only branch to it is the loop's own back edge at 0x8010CA34.
+func_8010C9FC = 0x8010C9FC; // type:func size:0x48
