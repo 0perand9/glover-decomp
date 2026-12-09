@@ -190,32 +190,9 @@ typedef struct Blk {
 
 /* The registry code_801B4010 owns; func_801AC2F4 walks it. */
 
-/* The nested list at 0x802993A0 func_801AB404 walks: each group heads a list
- * of its own at +8 (sentinel prev/next at +8/+0xC), as code_80165340.c and
- * code_80182090.c have it.  An element's sprite is at +0x18 and the position
- * tested is the sprite's own. */
-typedef struct GrpNode {
-    /* 0x00 */ struct GrpNode *prev;
-    /* 0x04 */ struct GrpNode *next;
-    /* 0x08 */ u8  unk08[5];
-    /* 0x0D */ s8  unk0D;
-    /* 0x0E */ u8  unk0E;
-    /* 0x0F */ u8  unk0F[9];
-    /* 0x18 */ Spr spr;
-} GrpNode;
-
-typedef struct Group {
-    /* 0x00 */ struct Group *prev;
-    /* 0x04 */ struct Group *next;
-    /* 0x08 */ GrpNode *last;
-    /* 0x0C */ GrpNode *first;
-} Group;
-
 /* One colour of the palette at D_801F19C0, 8-byte stride, as
  * code_8014A5C0.c has it: a player's bullet is tinted by entry unk163 + 1. */
 
-extern ListJ D_80299250;
-extern Group D_802993A0;
 extern Blk D_80290300;
 /* The particle textures (src/code_801B6370.c), as far as this table needs
  * them: records of 0x10 bytes, whose head is a WidgetSub. */
@@ -1444,31 +1421,31 @@ s32 func_801AB2F0(Bullet *self) {
 }
 
 s32 func_801AB404(Bullet *self) {
-    Group *g;
-    GrpNode *p;
+    GaribGp *g;
+    Garib *p;
 
     if (self->act.unk34.y < -80.0f) {
         return 1;
     }
-    for (g = D_802993A0.next; g != &D_802993A0; g = g->next) {
-        for (p = g->first; p != (GrpNode *)&g->last; p = p->next) {
+    for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
+        for (p = g->unk0C; p != (Garib *)&g->unk08; p = p->next) {
             if (p->unk0D != 0) {
-                if (func_80148EBC(&self->act.unk34, &p->spr.unk0C) <
+                if (func_80148EBC(&self->act.unk34, &p->unk18.unk0C) <
                     (self->act.unk30 + 10.0f) * (self->act.unk30 + 10.0f)) {
                     if (p->unk0E == 2) {
                         func_8018DF4C();
                         func_8018E260(500);
                         p->unk0D = 0;
-                        func_8014ACB4(&p->spr);
-                        func_801B66D4(5, &p->spr.unk0C, &D_801ED3C4, 0, 0);
-                        func_801B66D4(0x1B, &p->spr.unk0C, &D_801ED3C4, 0, 0);
+                        func_8014ACB4(&p->unk18);
+                        func_801B66D4(5, &p->unk18.unk0C, &D_801ED3C4, 0, 0);
+                        func_801B66D4(0x1B, &p->unk18.unk0C, &D_801ED3C4, 0, 0);
                     } else {
-                        func_8018DFAC(&p->spr.unk0C, 0x80, 0x8C);
+                        func_8018DFAC(&p->unk18.unk0C, 0x80, 0x8C);
                         func_8018E260(10);
                         p->unk0D = 0;
-                        func_8014ACB4(&p->spr);
-                        func_801B66D4(5, &p->spr.unk0C, &D_801ED3C4, 0, 0);
-                        func_801B66D4(0x17, &p->spr.unk0C, &D_801ED3C4, 0, 0);
+                        func_8014ACB4(&p->unk18);
+                        func_801B66D4(5, &p->unk18.unk0C, &D_801ED3C4, 0, 0);
+                        func_801B66D4(0x17, &p->unk18.unk0C, &D_801ED3C4, 0, 0);
                     }
                 }
             }
@@ -2240,8 +2217,8 @@ void func_801ADAF8(Bullet *b, Vec3f *pos) {
     f32 best;
     f32 d;
     s32 i;
-    Group *g;
-    GrpNode *p;
+    GaribGp *g;
+    Garib *p;
 
     if (b->unk160 & 1) {
         b->unk164 = &D_8029F978;
@@ -2271,13 +2248,13 @@ void func_801ADAF8(Bullet *b, Vec3f *pos) {
             } else {
                 b->unk164 = (Actor *)&b->unk164->unk34;
             }
-            for (g = D_802993A0.next; g != &D_802993A0; g = g->next) {
-                for (p = g->first; p != (GrpNode *)&g->last; p = p->next) {
+            for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
+                for (p = g->unk0C; p != (Garib *)&g->unk08; p = p->next) {
                     if (p->unk0D != 0) {
-                        d = func_80148EBC(&p->spr.unk0C, &D_802902D8.unk34);
+                        d = func_80148EBC(&p->unk18.unk0C, &D_802902D8.unk34);
                         if (d < best) {
                             best = d;
-                            b->unk164 = (Actor *)&p->spr.unk0C;
+                            b->unk164 = (Actor *)&p->unk18.unk0C;
                         }
                     }
                 }

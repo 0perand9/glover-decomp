@@ -46,35 +46,8 @@
 
 /* As src/code_8010E0D0.c and src/code_8011C7F0.c declare it. */
 
-/* The nested list at D_802993A0, as src/code_80182090.c walks it (`Group`,
- * `Node2`): an outer list whose nodes carry an inner list, sentinel at +8. */
-typedef struct Node2 {
-    /* 0x00 */ struct Node2 *prev;
-    /* 0x04 */ struct Node2 *next;
-    /* 0x08 */ u8    pad08[5];
-    /* 0x0D */ s8    unk0D;
-    /* 0x0E */ u8    pad0E;
-    /* 0x0F */ u8    unk0F;
-    /* 0x10 */ f32   unk10;
-    /* 0x14 */ u8    pad14[0xC];
-    /* 0x20 */ Src   *unk20;
-    /* 0x24 */ Vec3f unk24;
-    /* 0x30 */ u8    pad30[0x20];
-    /* 0x50 */ f32   unk50;
-    /* 0x54 */ struct ObjPlane *unk54;
-    /* 0x58 */ u8    pad58[4];
-    /* 0x5C */ u8    unk5C;
-    /* 0x5D */ u8    unk5D;
-    /* 0x5E */ u8    pad5E[0x4A];
-    /* 0xA8 */ f32   unkA8;
-} Node2;
-
-typedef struct Group {
-    /* 0x00 */ struct Group *prev;
-    /* 0x04 */ struct Group *next;
-    /* 0x08 */ Node2 *unk08;
-    /* 0x0C */ Node2 *unk0C;
-} Group;
+/* The nested list at D_802993A0, as src/code_80182090.c walks it (`GaribGp`,
+ * `Garib`): an outer list whose nodes carry an inner list, sentinel at +8. */
 
 /* What hangs off Plat+0x54 ("Plat_Rest"), as src/code_80182090.c and
  * src/code_80179810.c have it, plus the two members func_801A76CC reads: the
@@ -111,7 +84,6 @@ extern u8 D_801F0279;
 
 extern Gfx *D_80202240;
 extern Fog  D_801ED400;
-extern Group D_802993A0;
 
 f32 func_8015B524(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *col);
 
@@ -731,8 +703,8 @@ void func_801A7B8C(void) {
     Actor *a;
     Pool *e;
     Plat *p;
-    Group *g;
-    Node2 *n;
+    GaribGp *g;
+    Garib *n;
     Tip *t;
     Actor *pl;
 
@@ -846,8 +818,8 @@ void func_801A7B8C(void) {
             }
         }
     }
-    for (g = D_802993A0.next; g != &D_802993A0; g = g->next) {
-        for (n = g->unk0C; n != (Node2 *)&g->unk08; n = n->next) {
+    for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
+        for (n = g->unk0C; n != (Garib *)&g->unk08; n = n->next) {
             if (!(n->unkA8 > 360000.0f)) {
                 if (n->unk5C > n->unk5D) {
                     n->unk5C = MAX(n->unk5D, n->unk5C - 10);
@@ -860,7 +832,7 @@ void func_801A7B8C(void) {
                     } else {
                         n->unk5D = 0xFF;
                     }
-                    func_801A77D8(&n->unk24, &n->unk54->n, n->unk10 * n->unk20->unk0C * 0.25, n->unk50, n->unk5C,
+                    func_801A77D8(&n->unk18.unk0C, &n->unk54->n, n->unk10 * n->unk18.unk08->unk0C * 0.25, n->unk50, n->unk5C,
                                   (Vtx *)&D_801F0238, &D_801ED3E0.xyz);
                 }
             }
@@ -884,8 +856,8 @@ void func_801A7B8C(void) {
 void func_801A8528(void) {
     Bullet *b;
     Actor *a;
-    Group *g;
-    Node2 *n;
+    GaribGp *g;
+    Garib *n;
     void *plat;
 
     if (D_801E7530[0].unk01 >= 0x2E) {
@@ -907,10 +879,10 @@ void func_801A8528(void) {
             }
         }
     }
-    for (g = D_802993A0.next; g != &D_802993A0; g = g->next) {
-        for (n = g->unk0C; n != (Node2 *)&g->unk08; n = n->next) {
+    for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
+        for (n = g->unk0C; n != (Garib *)&g->unk08; n = n->next) {
             if (!(n->unkA8 > 360000.0f) && n->unk0D != 0 && n->unk0F == 1) {
-                n->unk50 = func_8015B524(&n->unk24, &n->unk54, &plat, NULL);
+                n->unk50 = func_8015B524(&n->unk18.unk0C, &n->unk54, &plat, NULL);
             }
         }
     }

@@ -1354,12 +1354,15 @@ typedef struct Unk300 {
  * CHOICE of name: Src in four of the seven files that had a view (Img in two,
  * PropSrc in one). */
 typedef struct Src {
-    /* 0x00 */ u8  pad00[0xC];
+    /* 0x00 */ s32 unk00;            /* its key in the bank: func_8014FCF8 (code_8014F400.c)
+                                      * compares it with the one asked for */
+    /* 0x04 */ u8  pad04[8];
     /* 0x0C */ u16 unk0C;            /* lhu at 0x8014A5DC, 0x8011CA74 */
     /* 0x0E */ u16 unk0E;            /* lhu at 0x8014A630, 0x8011CA78 */
     /* 0x10 */ s16 unk10;            /* named by 8011C7F0, NO INSTRUCTION FOUND by the search */
     /* 0x12 */ s16 unk12;            /* the same */
-    /* 0x14 */ u8  pad14[4];
+    /* 0x14 */ s32 unk14;            /* its size in the bank: func_8014FCF8 steps to the next
+                                      * record by it */
     /* 0x18 */ s16 unk18;            /* signed: func_8014B4A4 passes it to a callee with no
                                       * prototype, so the member's own sign picks `lh`
                                       * (0x8014B4E0); lh at 0x801214D4 */
@@ -2723,6 +2726,170 @@ typedef struct ListR {
     /* 0x00 */ NodeP sentinel;
     /* 0x4C */ s32   count;
 } ListR;
+
+/* A garib, the collectible: func_8013FCDC(0xB0, 1, "Garib") in
+ * code_80182090.c's loader. A node of its group's inner list, its fall
+ * speed, a sprite (+0x18; so +0x20 is its picture and +0x24 its world
+ * position, which two views named directly), the plane under it and a
+ * squared distance from the camera (+0xA8, swc1 at 0x8018B744).
+ * Ten views in nine files: Garib (three), Node2 (two), NodeCSub, INode,
+ * GrpNode, CNode, SubG. The inner list's functions are code_8018B310.c's
+ * (func_8018B3FC, func_8018B47C, func_8018B48C). */
+typedef struct Garib {
+    /* 0x00 */ struct Garib *prev;
+    /* 0x04 */ struct Garib *next;
+    /* 0x08 */ f32   unk08;          /* fall speed: lwc1/swc1 0x8 throughout func_8018B650 */
+    /* 0x0C */ u8    unk0C;
+    /* 0x0D */ s8    unk0D;          /* stored from u8, re-read with lb */
+    /* 0x0E */ u8    unk0E;          /* lbu at 0x801BBEC0 */
+    /* 0x0F */ u8    unk0F;
+    /* 0x10 */ f32   unk10;
+    /* 0x14 */ f32   unk14;
+    /* 0x18 */ Spr   unk18;          /* passed to func_8014B7F0/AC1C */
+    /* 0x50 */ f32   unk50;
+    /* 0x54 */ struct ObjPlane *unk54;
+    /* 0x58 */ u8    pad58[4];
+    /* 0x5C */ u8    unk5C;
+    /* 0x5D */ u8    unk5D;
+    /* 0x5E */ u8    pad5E[0x4A];
+    /* 0xA8 */ f32   unkA8;
+    /* 0xAC */ u8    padAC[4];
+} Garib; /* 0xB0 */
+
+/* A group of garibs: func_8013FCDC(0xD8, 1, "GaribGp%d") in the level
+ * loader, (0xD8, 1, "GaribGroup") for the one an enemy leaves behind
+ * (code_80191120.c's func_80195D50). Its inner list's
+ * sentinel is the two words at +0x08 (the last garib, then the first: the
+ * list code uses (Garib *)&g->unk08), a count, a centre and a radius. A node
+ * of the group list at 0x802993A0 (GaribList). Nine views in eight files:
+ * GaribGp (two), Group (three), ONode, NodeC, NodeG, CGroup, GaribGroup. */
+typedef struct GaribGp {
+    /* 0x00 */ struct GaribGp *prev;
+    /* 0x04 */ struct GaribGp *next;
+    /* 0x08 */ Garib *unk08;
+    /* 0x0C */ Garib *unk0C;
+    /* 0x10 */ u8    pad10[0xA8];
+    /* 0xB8 */ s32   unkB8;          /* how many garibs */
+    /* 0xBC */ u8    padBC[4];
+    /* 0xC0 */ Vec3f unkC0;          /* centre */
+    /* 0xCC */ f32   unkCC;          /* radius */
+    /* 0xD0 */ u8    unkD0;
+    /* 0xD1 */ u8    unkD1;
+    /* 0xD2 */ s16   unkD2;
+    /* 0xD4 */ u8    padD4[4];
+} GaribGp; /* 0xD8 */
+
+/* The garib groups' list at 0x802993A0, the count behind the sentinel. */
+typedef struct GaribList {
+    /* 0x00 */ GaribGp sentinel;
+    /* 0xD8 */ s32      count;
+} GaribList;
+
+/* A pickup, "Collect" to its allocator (func_8013FCDC(0x100, 1, "Collect"),
+ * code_8018B310.c, which owns the registry at 0x80299290, CollectList): a
+ * respawn timer and an actor at +0x14. Four views: code_8018B310.c's (the
+ * text), code_8018E660.c's Pickup, code_80182090.c's Shadow (which had the
+ * actor flattened: its +0x48 is act.unk34, and its +0xE0, a "PolyInfo *"
+ * whose +0x00 and +0x04 it hands to func_8015B524 as the height and the
+ * plane **, is act.unkCC, the ActShad that has exactly those), and
+ * code_8011C7F0.c's bare link. The count is a member: the ROM reaches the
+ * sentinel by subtracting from the count's address (-0x100 at 0x8018B33C). */
+typedef struct Collect {
+    /* 0x000 */ struct Collect *prev;
+    /* 0x004 */ struct Collect *next;
+    /* 0x008 */ f32 unk08;
+    /* 0x00C */ u8  unk0C;          /* index into D_801EFD08 */
+    /* 0x00D */ u8  unk0D;
+    /* 0x00E */ s16 unk0E;
+    /* 0x010 */ s16 unk10;          /* collect/respawn timer, func_8018BFA4 */
+    /* 0x012 */ s16 unk12;
+    /* 0x014 */ Actor act;          /* func_801627AC is its destructor */
+    /* 0x0F8 */ f32 unkF8;
+    /* 0x0FC */ s16 unkFC;
+    /* 0x0FE */ s16 unkFE;          /* code_8018E660.c */
+} Collect; /* 0x100: the func_8013FCDC size, func_8018DD54 */
+
+typedef struct CollectList {
+    /* 0x000 */ Collect sentinel;
+    /* 0x100 */ s32 count;
+} CollectList;
+
+/* A spike: func_8013FCDC(0xC, 1, "spike") in code_80182090.c's loader
+ * (opcode 0x82), which hands it the platform it makes dangerous, and a node
+ * of code_8018E380.c's registry at 0x80299488 (SpikeList). Three views:
+ * code_8018E380.c's NodeE (the text), code_80182090.c's Unk82, and
+ * code_8011C7F0.c's bare link at 0x8029948C. */
+typedef struct Spike {
+    /* 0x00 */ struct Spike *prev;
+    /* 0x04 */ struct Spike *next;
+    /* 0x08 */ Plat *unk08;
+} Spike; /* 0xC */
+
+/* The spikes' registry. The count comes FIRST, ahead of the sentinel, which
+ * is why func_8018E5F0 reaches the sentinel with "+4" where the other
+ * registries use a negative offset off the count's own address. */
+typedef struct SpikeList {
+    /* 0x00 */ s32   count;
+    /* 0x04 */ Spike sentinel;
+} SpikeList;
+
+/* A light, "Light" to its allocator (func_8013FCDC(0x58, 1, "Light") in
+ * code_80165340.c and code_80182090.c), a node of code_80188F90.c's two
+ * light registries (0x802991A8 and 0x802988C8). Named LightNode because the
+ * SDK's lighting type is Light, which code_80188F90.c also uses. Seven views:
+ * code_80188F90.c's Node (the text), code_8010E0D0.c's and code_8011C7F0.c's
+ * Node, code_80165340.c's and code_80182090.c's Light, code_801B4010.c's
+ * and code_8011C7F0.c's NodeU. Two of those call it a scrolling texture: it
+ * also carries a uv offset, its per-frame step at +0x44 and its resting value
+ * at +0x4C. */
+typedef struct LightNode {
+    /* 0x00 */ struct LightNode *next;
+    /* 0x04 */ struct LightNode *prev;
+    /* 0x08 */ u8 id;
+    /* 0x09 */ u8 unk09;
+    /* 0x0A */ s16 unk0A;
+    /* 0x0C */ Vec3f unk0C;
+    /* 0x18 */ f32 unk18;
+    /* 0x1C */ f32 unk1C;
+    /* 0x20 */ Vec3f cur;
+    /* 0x2C */ Vec3f tgt;
+    /* 0x38 */ f32 rate;
+    /* 0x3C */ f32 uv[2];
+    /* 0x44 */ f32 duv[2];
+    /* 0x4C */ f32 unk4C[2];
+    /* 0x54 */ f32 unk54;
+} LightNode; /* 0x58 */
+
+/* A wind volume, "Wind" to its allocator (func_8013FCDC(0x3C, 1, "Wind") in
+ * code_80182090.c's loader), and a node of code_8018A9D0.c's registry at
+ * 0x80299210 (WindList). The links are at +0x34/+0x38 rather than at the
+ * head, which is why the list's sentinel has to be the whole record: the
+ * list code dereferences (Wind *)&list, 0x34 bytes below the head pointer
+ * (the "-0x3C" in func_8018A9D0 and func_8018A9F8). Four views: code_8018A9D0.c's
+ * Node (the text), code_8018E660.c's Node, code_80182090.c's Wind (the
+ * loader; it only takes members' addresses, so its f32 at +0x24 and +0x30
+ * do not decide them: code_8018A9D0.c compares +0x24 with 1 as an integer),
+ * code_8011C7F0.c's NodeF (which walks +0x34; `prev` here). */
+typedef struct Wind {
+    /* 0x00 */ f32   unk00[3];
+    /* 0x0C */ f32   unk0C[3];
+    /* 0x18 */ Vec3f dir;
+    /* 0x24 */ s32   unk24;
+    /* 0x28 */ f32   unk28;
+    /* 0x2C */ f32   unk2C;
+    /* 0x30 */ s32   id;
+    /* 0x34 */ struct Wind *prev;
+    /* 0x38 */ struct Wind *next;
+} Wind; /* 0x3C */
+
+/* The wind registry at 0x80299210; the count is a member: as a member its
+ * address is a related value of the sentinel's, which is what lets cse form
+ * the sentinel pointer as "&count - 0x3C" (the negative addiu at 0x8018A9DC
+ * and 0x8018AA20). */
+typedef struct WindList {
+    /* 0x00 */ Wind sentinel;
+    /* 0x3C */ s32  count;
+} WindList;
 
 /* The hint-givers' registry, 0x802AA918 (code_801B7B40.c). The count is a
  * member: func_801B7BD0 is byte-exact only so (the measurement is there). */

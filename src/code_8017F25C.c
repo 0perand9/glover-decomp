@@ -39,14 +39,17 @@ typedef struct GameCtx {
     /* 0x678 */ s32 unk678;
 } GameCtx;
 
-typedef struct Node {
-    /* 0x00 */ struct Node *next;
-    /* 0x04 */ void *unk04;
-} Node;
+/* A scheduler client, the SDK's OSScClient: func_8017F9A4 is osScAddClient
+ * (mask interrupts, store the client's queue, push it on the list) and
+ * func_8017FA1C osScRemoveClient. */
+typedef struct OSScClient {
+    /* 0x00 */ struct OSScClient *next;
+    /* 0x04 */ OSMesgQueue *msgQ;
+} OSScClient;
 
 typedef struct Owner {
     /* 0x000 */ u8 pad000[0x668];
-    /* 0x668 */ Node *list;
+    /* 0x668 */ OSScClient *list;
 } Owner;
 
 typedef struct OSTask {
@@ -166,8 +169,8 @@ void func_8017F200(GameCtx *ctx, u8 arg1);
 void func_8017F25C(GameCtx *ctx, u8 arg1, u8 arg2);
 void *func_8017F660(void *arg0);
 void func_8017F6D0(void *arg0);
-void func_8017F9A4(Owner *arg0, Node *arg1, void *arg2);
-void func_8017FA1C(Owner *arg0, Node *arg1);
+void func_8017F9A4(Owner *arg0, OSScClient *arg1, OSMesgQueue *arg2);
+void func_8017FA1C(Owner *arg0, OSScClient *arg1);
 void func_8017FAF4(Owner *arg0, void *arg1);
 void func_8017FB70(Sched *sc);
 void func_8017FD8C(Sched *sc);
@@ -299,19 +302,19 @@ void func_8017F6D0(void *arg0) {
 
 
 
-void func_8017F9A4(Owner *arg0, Node *arg1, void *arg2) {
+void func_8017F9A4(Owner *arg0, OSScClient *arg1, OSMesgQueue *arg2) {
     s32 mask;
 
     mask = osSetIntMask(1);
-    arg1->unk04 = arg2;
+    arg1->msgQ = arg2;
     arg1->next = arg0->list;
     arg0->list = arg1;
     osSetIntMask(mask);
 }
 
-void func_8017FA1C(Owner *arg0, Node *arg1) {
-    Node *cur;
-    Node *prev;
+void func_8017FA1C(Owner *arg0, OSScClient *arg1) {
+    OSScClient *cur;
+    OSScClient *prev;
     s32 mask;
 
     cur = arg0->list;
@@ -334,11 +337,11 @@ void func_8017FA1C(Owner *arg0, Node *arg1) {
 
 
 void func_8017FAF4(Owner *arg0, void *arg1) {
-    Node *cur;
+    OSScClient *cur;
 
     cur = arg0->list;
     while (cur != NULL) {
-        osSendMesg(cur->unk04, arg1, 0);
+        osSendMesg(cur->msgQ, arg1, 0);
         cur = cur->next;
     }
 }

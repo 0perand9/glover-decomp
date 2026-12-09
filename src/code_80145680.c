@@ -35,8 +35,6 @@ extern s32 D_801ED338;
 extern FontInfo *D_802846F4;
 
 
-/* A queued text entry. The first two fields make it a member of the circular
- * list headed at D_80284800, so Node and TextEntry overlay each other there. */
 extern Gfx *D_80202240;
 
 typedef struct Asset { u8 pad[0x1C]; s32 unk1C; } Asset;
@@ -72,11 +70,6 @@ extern f32 D_80106134;
 extern f32 D_80106138;
 void func_8014666C(Gfx **gfxp, u8 *text, FontInfo *info);
 
-typedef struct Node {
-    struct Node *next;  /* 0x0 */
-    struct Node *prev;  /* 0x4 */
-} Node;
-
 /* Forward declarations for functions defined later in this file. Without these,
  * a call creates an implicit int-returning declaration that then conflicts with
  * the real definition -- and cc1 2.7.2.3 segfaults on that rather than
@@ -90,7 +83,7 @@ void func_80146594(u8 arg0, u8 arg1, u8 arg2, u8 arg3);
 void func_8014653C(f64 arg0, f64 arg1);
 void func_80146604(s32 arg0);
 u8 *func_801462E0(u8 *str, u8 c);
-void func_80145CEC(Node *node);
+void func_80145CEC(TextEntry *node);
 
 
 /* Declared here rather than from <string.h>, and deliberately without
@@ -250,7 +243,7 @@ void func_80145B98(TextEntry *entry, s32 centered) {
  * "D_80284864 = D_80284864 - 1". At -O0 the post-decrement form materialises the
  * result and then moves it into place, which is the extra addu the ROM has.
  */
-void func_80145CEC(Node *node) {
+void func_80145CEC(TextEntry *node) {
     if (node != NULL && node->next != NULL) {
         node->prev->next = node->next;
         node->next->prev = node->prev;
@@ -278,7 +271,7 @@ void func_80145D88(void) {
     for (p = (TextEntry *)D_80284800; p != (TextEntry *)&D_80284800; p = next) {
         next = p->next;
         if (p->state == 2) {
-            func_80145CEC((Node *)p);
+            func_80145CEC(p);
         }
     }
 }
@@ -291,10 +284,10 @@ void func_80145D88(void) {
  * after the prologue that only the for-loop form produces.
  */
 void func_80145E30(void) {
-    Node *p;
-    Node *next;
+    TextEntry *p;
+    TextEntry *next;
 
-    for (p = (Node *)D_80284800; p != (Node *)&D_80284800; p = next) {
+    for (p = (TextEntry *)D_80284800; p != (TextEntry *)&D_80284800; p = next) {
         next = p->next;
         func_80145CEC(p);
     }

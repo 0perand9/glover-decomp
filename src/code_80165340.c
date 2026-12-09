@@ -164,29 +164,6 @@ f32 D_801EF478 = 10.0f;
  * whose nodes each carry an inner list (sentinel at +8, first element at
  * +0xC). */
 
-typedef struct INode {
-    /* 0x00 */ struct INode *prev;
-    /* 0x04 */ struct INode *next;
-    /* 0x08 */ u8   unk08[5];
-    /* 0x0D */ s8   unk0D;
-    /* 0x0E */ u8   unk0E;
-    /* 0x0F */ u8   unk0F;
-    /* 0x10 */ u8   unk10[0x14];
-    /* 0x24 */ Vec3f pos;
-} INode;
-
-typedef struct ONode {
-    /* 0x00 */ struct ONode *prev;
-    /* 0x04 */ struct ONode *next;
-    /* 0x08 */ INode        *inner;
-    /* 0x0C */ INode        *first;
-    /* 0x10 */ u8            unk10[0xA8];
-    /* 0xB8 */ s32           count;
-    /* 0xBC */ u8            unkBC[4];
-    /* 0xC0 */ Vec3f          centre;
-    /* 0xCC */ f32           radius;
-} ONode;
-
 /* A surface the object is in contact with: a plane (normal, then the
  * constant; case 34 evaluates n.p + d on both actors) and a kind byte.
  * func_80149318 copies its first three floats as a Vec3f. */
@@ -273,7 +250,6 @@ extern Bullet *D_8029020C;
 extern Plat     D_802904D4;
 extern s32      D_80297910;
 extern u32      D_80297BEC;
-extern ONode    D_802993A0;
 extern Vec3f     D_8029F398[];
 
 s32 func_80139CA0(char *name);
@@ -322,17 +298,8 @@ s32 func_80176C3C(void);
 void func_80176C70(void);
 void func_80177390(void *arg0);
 /* The 0x58-byte light node of src/code_80188F90.c (`Node` there). */
-typedef struct Light {
-    /* 0x00 */ u8  unk00[9];
-    /* 0x09 */ u8  unk09;
-    /* 0x0A */ s16 unk0A;
-    /* 0x0C */ u8  unk0C[0xC];
-    /* 0x18 */ f32 unk18;
-    /* 0x1C */ f32 unk1C;
-    /* 0x20 */ u8  unk20[0x38];
-} Light;                                   /* 0x58 */
-void func_801890EC(Light *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
-void func_80188FD8(Light *n);
+void func_801890EC(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
+void func_80188FD8(LightNode *n);
 void func_801B2B58(Actor *a, f32 b, f32 c);
 void func_801B182C(void);
 void func_801B33A0(Actor *a, Plane **best, s32 *bestIdx);
@@ -1164,7 +1131,7 @@ void func_80167604(s32 state) {
     f32 kick;
     f32 rate;
     s32 count;
-    Light *l;
+    LightNode *l;
 
     if (D_802902D8.unkD4->unk04 == 0x21) {
         func_8018D39C(6);
@@ -1977,8 +1944,8 @@ void func_8016A058(void) {
     f64 dv;
     Quat spD8;
     Plat *ob;
-    ONode *on;
-    INode *in;
+    GaribGp *on;
+    Garib *in;
     Spr *pp;
     Spr *pq;
     f32 v2;
@@ -1988,7 +1955,7 @@ void func_8016A058(void) {
     s16 sva;
     s16 svb;
     s32 dd;
-    INode *q;
+    Garib *q;
     Bullet *ac;
     f32 tc;
     f32 tb;
@@ -3470,12 +3437,12 @@ void func_8016A058(void) {
                                   &D_802996E8[i].actor.unk34, 1.0f - ta);
                 }
             }
-            for (on = D_802993A0.next; on != &D_802993A0; on = on->next) {
-                for (in = on->first; in != (INode *)&on->inner; in = in->next) {
+            for (on = D_802993A0.sentinel.next; on != &D_802993A0.sentinel; on = on->next) {
+                for (in = on->unk0C; in != (Garib *)&on->unk08; in = in->next) {
                     /* 0x8016F544/550 go to the `== 10` test at 0x8016F5C8, so that
                      * test is not inside this one. */
                     if (D_802901FC == 0 && in->unk0D != 0 && in->unk0F != 10) {
-                        if (func_80148EBC(&in->pos, &D_8029020C->act.unk34) <
+                        if (func_80148EBC(&in->unk18.unk0C, &D_8029020C->act.unk34) <
                             256.0f) {
                             in->unk0F = 10;
                             if (D_801EEC04 >= (f32)D_8028FBD8.unk12) {
@@ -3486,22 +3453,22 @@ void func_8016A058(void) {
                     }
                     if (in->unk0F == 10) {
                         tb = (f32)D_8028FBD8.unk12 / (D_801EEC04 + D_801EEC04);
-                        func_80149398(&in->pos, &D_8029020C->act.unk34, tb, &in->pos,
+                        func_80149398(&in->unk18.unk0C, &D_8029020C->act.unk34, tb, &in->unk18.unk0C,
                                       1.0f - tb);
-                        on->centre.x = on->centre.y = on->centre.z = 0.0f;
-                        for (q = on->first; q != (INode *)&on->inner; q = q->next) {
-                            on->centre.x = on->centre.x + q->pos.x;
-                            on->centre.y = on->centre.y + q->pos.y;
-                            on->centre.z = on->centre.z + q->pos.z;
+                        on->unkC0.x = on->unkC0.y = on->unkC0.z = 0.0f;
+                        for (q = on->unk0C; q != (Garib *)&on->unk08; q = q->next) {
+                            on->unkC0.x = on->unkC0.x + q->unk18.unk0C.x;
+                            on->unkC0.y = on->unkC0.y + q->unk18.unk0C.y;
+                            on->unkC0.z = on->unkC0.z + q->unk18.unk0C.z;
                         }
-                        on->centre.x = on->centre.x * (1.0f / (f32)on->count);
-                        on->centre.y = on->centre.y * (1.0f / (f32)on->count);
-                        on->centre.z = on->centre.z * (1.0f / (f32)on->count);
-                        for (q = on->first; q != (INode *)&on->inner; q = q->next) {
-                            tc = func_80148E48(&on->centre, &q->pos);
-                            if (on->radius < tc) { on->radius = tc; }
+                        on->unkC0.x = on->unkC0.x * (1.0f / (f32)on->unkB8);
+                        on->unkC0.y = on->unkC0.y * (1.0f / (f32)on->unkB8);
+                        on->unkC0.z = on->unkC0.z * (1.0f / (f32)on->unkB8);
+                        for (q = on->unk0C; q != (Garib *)&on->unk08; q = q->next) {
+                            tc = func_80148E48(&on->unkC0, &q->unk18.unk0C);
+                            if (on->unkCC < tc) { on->unkCC = tc; }
                         }
-                        on->radius = on->radius + 3.0e1f;
+                        on->unkCC = on->unkCC + 3.0e1f;
                     }
                 }
             }
@@ -3763,12 +3730,12 @@ void func_8016A058(void) {
             }
             if (D_8028FBD8.unk564 == 1) {
                 v2 = 1.0e7f;
-                for (on = D_802993A0.next; on != &D_802993A0; on = on->next) {
-                    for (in = on->first; in != (INode *)&on->inner; in = in->next) {
+                for (on = D_802993A0.sentinel.next; on != &D_802993A0.sentinel; on = on->next) {
+                    for (in = on->unk0C; in != (Garib *)&on->unk08; in = in->next) {
                         if (in->unk0D != 0 && in->unk0E != 2) {
-                            v = func_80148E48(&in->pos, &D_802902D8.unk34);
+                            v = func_80148E48(&in->unk18.unk0C, &D_802902D8.unk34);
                             if (v < v2) {
-                                sp28 = in->pos;
+                                sp28 = in->unk18.unk0C;
                                 v2 = v;
                             }
                         }

@@ -62,16 +62,9 @@ extern void func_8012ACE4(Cameo *c);
 
 extern f32 func_801C4040(f32 a);
 extern f32 func_801C6000(f32 a);
-typedef struct Unk82 {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ u8 pad04[0x4];
-    /* 0x08 */ Plat *unk08;
-} Unk82;
-
 
 
 extern void func_801B922C(void *arg0);
-extern void func_8018E610(Unk82 *arg0);
 typedef struct Vent {
     /* 0x00 */ u8    pad00[0x8];
     /* 0x08 */ s16   unk08;
@@ -127,38 +120,6 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2);
 s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor);
 s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2);
 
-typedef struct Node2 {
-    /* 0x00 */ struct Node2 *prev;
-    /* 0x04 */ struct Node2 *next;
-    /* 0x08 */ u8  pad08[0x5];
-    /* 0x0D */ s8  unk0D;
-    /* 0x0E */ u8  pad0E[0x16];
-    /* 0x24 */ Vec3f unk24;
-    /* 0x30 */ u8  pad30[0x20];
-    /* 0x50 */ f32 unk50;
-    /* 0x54 */ u8  unk54[0x24];
-} Node2;
-
-typedef struct Group {
-    /* 0x000 */ struct Group *prev;
-    /* 0x004 */ struct Group *next;
-    /* 0x008 */ struct Node2 *unk08;
-    /* 0x00C */ struct Node2 *unk0C;
-    /* 0x010 */ u8  pad010[0xA8];
-    /* 0x0B8 */ s32 unkB8;
-    /* 0x0BC */ u8  pad0BC[0x4];
-    /* 0x0C0 */ Vec3f unkC0;
-    /* 0x0CC */ f32 unkCC;
-} Group;
-
-typedef struct Shadow {
-    /* 0x00 */ struct Shadow *next;
-    /* 0x04 */ u8 pad04[0x44];
-    /* 0x48 */ Vec3f unk48;
-    /* 0x54 */ u8 pad54[0x8C];
-    /* 0xE0 */ PolyInfo *unkE0;
-} Shadow;
-
 typedef struct Unk12 {
     /* 0x00 */ s32 unk00;
     /* 0x04 */ u8  pad04[0x8];
@@ -179,8 +140,6 @@ extern s16    D_80297C22;
 extern s32    D_801EFDD0;
 extern PlatRec D_80290430[];
 extern Unk12  D_801EFDE4[];
-extern Shadow D_80299290;
-extern Group  D_802993A0;
 
 extern void  func_801B6370(void);
 /* Declared here rather than from <string.h>, and deliberately without
@@ -193,7 +152,7 @@ extern void  func_801B9164(Vent *vent);
 extern s32   func_80139CA0(char *name);
 extern f32   func_801570AC(MdlMesh *arg0, Vec3f *arg1, PolyInfo *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
 extern f32 func_8015B524(void *arg0, void *arg1, void *arg2, void *arg3);
-extern void  func_8018B44C(Group *g);
+extern void  func_8018B44C(GaribGp *g);
 
 extern s32 func_801835F4(s16 arg0, u8 **pp);
 extern s32 func_80184814(s16 arg0, u8 **pp);
@@ -320,13 +279,13 @@ void func_80182090(s32 arg0) {
     f32 sp38;
     PolyInfo *sp3C;
     Plat *plat;
-    Group *g;
-    Group *nextG;
+    GaribGp *g;
+    GaribGp *nextG;
     Actor *actor;
     Actor *nextActor;
-    Shadow *sh;
+    Collect *sh;
     Tip *dc;
-    Node2 *n;
+    Garib *n;
     s32 i;
     s16 op;
     f32 maxDist;
@@ -559,31 +518,31 @@ void func_80182090(s32 arg0) {
         }
     }
 
-    for (sh = D_80299290.next; sh != &D_80299290; sh = sh->next) {
-        sh->unkE0->unk00 = func_8015B524(&sh->unk48, &sh->unkE0->unk04, &plat, 0);
+    for (sh = D_80299290.sentinel.prev; sh != &D_80299290.sentinel; sh = sh->prev) {
+        sh->act.unkCC->unk00 = func_8015B524(&sh->act.unk34, &sh->act.unkCC->unk04, &plat, 0);
     }
 
-    for (g = D_802993A0.next; g != &D_802993A0; g = nextG) {
+    for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = nextG) {
         nextG = g->next;
         if (g->unkB8 == 0) {
             func_8018B44C(g);
             func_80141720((PolyInfo **)&g);
         } else {
             g->unkC0.x = g->unkC0.y = g->unkC0.z = 0.0f;
-            for (n = g->unk0C; n != (Node2 *)&g->unk08; n = n->next) {
-                g->unkC0.x += n->unk24.x;
-                g->unkC0.y += n->unk24.y;
-                g->unkC0.z += n->unk24.z;
+            for (n = g->unk0C; n != (Garib *)&g->unk08; n = n->next) {
+                g->unkC0.x += n->unk18.unk0C.x;
+                g->unkC0.y += n->unk18.unk0C.y;
+                g->unkC0.z += n->unk18.unk0C.z;
                 if (n->unk0D != 0) {
-                    n->unk50 = func_8015B524(&n->unk24, n->unk54, &plat, 0);
+                    n->unk50 = func_8015B524(&n->unk18.unk0C, &n->unk54, &plat, 0);
                 }
             }
             g->unkC0.x = g->unkC0.x * (1.0f / g->unkB8);
             g->unkC0.y = g->unkC0.y * (1.0f / g->unkB8);
             g->unkC0.z = g->unkC0.z * (1.0f / g->unkB8);
             maxDist = 1.0f;
-            for (n = g->unk0C; n != (Node2 *)&g->unk08; n = n->next) {
-                f32 d = func_80148E48(&g->unkC0, &n->unk24);
+            for (n = g->unk0C; n != (Garib *)&g->unk08; n = n->next) {
+                f32 d = func_80148E48(&g->unkC0, &n->unk18.unk0C);
                 if (maxDist < d) {
                     maxDist = d;
                 }
@@ -773,29 +732,8 @@ s32 func_80183340(s16 arg0, u8 **pp) {
 
 /* What func_801835F4 builds or fills in, each as far as it does. */
 
-/* src/code_80188F90.c's Node, a light. */
-typedef struct Light {
-    /* 0x00 */ u8  pad00[0x9];
-    /* 0x09 */ u8  unk09;
-    /* 0x0A */ s16 unk0A;
-    /* 0x0C */ u8  pad0C[0x48];
-    /* 0x54 */ f32 unk54;
-} Light; /* 0x58 */
-
 /* src/code_8011C7F0.c's Joint, what D_801E76B0 points to and a mesh node's
  * unk3C: a camera collision sphere. */
-
-/* src/code_8018A9D0.c's Node, a wind volume. */
-typedef struct Wind {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ Vec3f unk0C;
-    /* 0x18 */ Vec3f unk18;
-    /* 0x24 */ f32   unk24;
-    /* 0x28 */ f32   unk28;
-    /* 0x2C */ f32   unk2C;
-    /* 0x30 */ f32   unk30;
-    /* 0x34 */ u8    pad34[0x8];
-} Wind; /* 0x3C */
 
 /* src/code_801B4010.c's NodeJ, a body of water. */
 typedef struct Water {
@@ -825,8 +763,8 @@ extern s16    D_80297C20;
 extern void func_80178B6C(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7,
                           s16 arg8, f32 arg9);
 extern void func_801B7BD0(Tip *tip);
-extern void func_801890EC(Light *l, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
-extern void func_80188FD8(Light *l);
+extern void func_801890EC(LightNode *l, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
+extern void func_80188FD8(LightNode *l);
 extern void func_801891E4(Lights *t, u8 r, u8 g, u8 b);
 extern MdlNode *func_80152220(MdlNode *arg0, s32 arg1);
 extern void func_8018A9F8(Wind *w);
@@ -894,7 +832,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
     s32 sp54;
     s32 sp58;
     Tip *tip;
-    Light *light;
+    LightNode *light;
     MdlNode *mesh;
     Actor *act;
     Wind *wind;
@@ -954,7 +892,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         func_801831FC(sp28, pp, 6);
         func_801831FC(&sp48, pp, 4);
         func_801831FC(&sp4C, pp, 4);
-        light = func_8013FCDC(sizeof(Light), 1, "Light");
+        light = func_8013FCDC(sizeof(LightNode), 1, "Light");
         func_801890EC(light, sp28[0], sp28[1], sp28[2], sp28[0], sp28[1], sp28[2], sp48, sp4C, 1.0f);
         func_80188FD8(light);
         light->unk0A = -1;
@@ -1077,11 +1015,11 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         wind = func_8013FCDC(sizeof(Wind), 1, "Wind");
         func_801831FC(&wind->unk00, pp, 0xC);
         func_801831FC(&wind->unk0C, pp, 0xC);
-        func_801831FC(&wind->unk18, pp, 0xC);
+        func_801831FC(&wind->dir, pp, 0xC);
         func_801831FC(&wind->unk28, pp, 4);
         func_801831FC(&wind->unk2C, pp, 4);
         func_801831FC(&wind->unk24, pp, 4);
-        func_801831FC(&wind->unk30, pp, 4);
+        func_801831FC(&wind->id, pp, 4);
         func_8018A9F8(wind);
         return 1;
     }
@@ -1440,28 +1378,6 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
  *    by the retired func_80184FC0.s), emitted here by the C in that order.
  * ------------------------------------------------------------------------- */
 
-typedef struct Garib {
-    /* 0x00 */ u8    pad00[0xD];
-    /* 0x0D */ s8    unk0D; /* stored from u8, re-read with lb => s8 */
-    /* 0x0E */ u8    unk0E;
-    /* 0x0F */ u8    unk0F;
-    /* 0x10 */ f32   unk10;
-    /* 0x14 */ f32   unk14;
-    /* 0x18 */ Spr   unk18; /* its sprite: passed to func_8014B7F0/AC1C; unk0C is a BLKmode
-                            * copy, lw/lw/lw/sw/sw/sw (movstrsi) */
-    /* 0x50 */ f32   unk50;
-    /* 0x54 */ u8    pad54[0x5C];
-} Garib; /* 0xB0: the func_8013FCDC size */
-
-typedef struct GaribGp {
-    /* 0x00 */ u8 pad00[8];
-    /* 0x08 */ u8 unk08[0xC8];
-    /* 0xD0 */ u8 unkD0;
-    /* 0xD1 */ u8 unkD1;
-    /* 0xD2 */ u8 unkD2[2];
-    /* 0xD4 */ u8 padD4[4];
-} GaribGp; /* 0xD8: the func_8013FCDC size */
-
 /* Globals and callees only func_80184FC0 (so far) uses from this file. */
 extern void func_8018B3FC(GaribGp *g);
 extern void func_8018B47C(void *arg0);
@@ -1485,9 +1401,9 @@ s32 func_80184FC0(s16 arg0, u8 **arg1) {
         sprintf(sp28, "GaribGp%d", D_80299478);
         D_80297C0C = func_8013FCDC(0xD8, 1, sp28);
         func_8018B3FC(D_80297C0C);
-        func_8018B47C(&D_80297C0C->unk08[0]);
+        func_8018B47C(&D_80297C0C->unk08);
         D_80297C0C->unkD0 = 1;
-        func_801831FC(&D_80297C0C->unkD2[0], arg1, 2);
+        func_801831FC(&D_80297C0C->unkD2, arg1, 2);
         func_801831FC(&sp38[0], arg1, 2);
         D_80297C0C->unkD1 = sp38[0];
         return 1;
@@ -2814,7 +2730,7 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor) {
 
 s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
     u16 sp18[8];
-    Unk82 *p;
+    Spike *p;
     s32 i;
     s32 j;
     u8 v;
@@ -2915,7 +2831,7 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
         p = func_8013FCDC(0xC, 1, "spike");
         p->unk08 = arg2;
         arg2->unk14 |= 4;
-        p->unk00 = 0;
+        p->prev = NULL;
         func_80141720(&arg2->act.unkE0);
         func_8018E610(p);
     }

@@ -45,39 +45,6 @@
 #include "functions.h"
 #include "variables.h"
 
-/* One entry of the registry this object owns. The links are at +0x34/+0x38
- * rather than at the head of the record, which is why the sentinel below has
- * to be the whole Node and not a two-word stub: the list code dereferences
- * (Node *)&list, so &list must be 0x34 bytes BELOW the head pointer. That is
- * exactly the "-0x3C" in func_8018A9D0 and func_8018A9F8. */
-typedef struct Node {
-    /* 0x00 */ f32 unk00[3];
-    /* 0x0C */ f32 unk0C[3];
-    /* 0x18 */ Vec3f dir;
-    /* 0x24 */ s32 unk24;
-    /* 0x28 */ f32 unk28;
-    /* 0x2C */ f32 unk2C;
-    /* 0x30 */ s32 id;
-    /* 0x34 */ struct Node *prev;
-    /* 0x38 */ struct Node *next;
-} Node;
-
-/* Circular doubly-linked registry with an embedded sentinel, the same shape
- * code_80188F90 next door recovered byte-exact -- sentinel->next is the head
- * and sentinel->prev is the tail, so (Node *)&list is itself a usable node.
- *
- * count has to be a member rather than a free-standing global for the same
- * reason it does in code_80188F90: as a member its address is a related value
- * of the sentinel's, which is what lets cse form the sentinel pointer as
- * "&count - 0x3C" -- the negative addiu at 0x8018A9DC and 0x8018AA20. A bare
- * scalar gives a two-instruction lui/sw with no register to relate to and the
- * sentinel address is then materialised separately. */
-typedef struct List {
-    /* 0x00 */ Node sentinel;
-    /* 0x3C */ s32 count;
-} List;
-
-extern List D_80299210;
 
 /* Plat+0x48, "Plat_Fan": a direction that turns with the platform's spin,
  * an on flag, a strength (its sign picks which actors it moves, by flag
@@ -94,7 +61,7 @@ void func_8018A9D0(void) {
     D_80299210.sentinel.prev = &D_80299210.sentinel;
 }
 
-void func_8018A9F8(Node *n) {
+void func_8018A9F8(Wind *n) {
     if (n->prev == NULL) {
         D_80299210.count++;
         n->next = &D_80299210.sentinel;
@@ -206,7 +173,7 @@ void func_8018AA60(Plat *o) {
  * helper were each built and do not match; the helper also cannot share
  * the box loop's counter with the emitter's, which the ROM does ($s3). */
 void func_8018AE5C(void) {
-    Node *n;
+    Wind *n;
     Actor *a;
     Actor *act;
     Pcl *p;
@@ -306,8 +273,8 @@ void func_8018AE5C(void) {
  * reorg has to annul it. (Contrast func_8014308C, where the ROM's beql is NOT
  * reachable from C because the slot register is reset by a jal's own delay
  * slot and cc1 can prove annulling unnecessary.) */
-Node *func_8018B2D4(Node *n, s32 id) {
-    Node *p;
+Wind *func_8018B2D4(Wind *n, s32 id) {
+    Wind *p;
 
     for (p = n->prev; p != &D_80299210.sentinel; p = p->prev) {
         if (p->id == id) {

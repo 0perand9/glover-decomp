@@ -145,43 +145,6 @@ typedef struct CondCyl {
 /* The pickup and garib registries of src/code_8018B310.c (its ListB and
  * ListC), as far as func_8018FF50 walks them and func_8018E9AC sets up the
  * pickup func_8018DD54 hands back. */
-typedef struct Pickup {
-    /* 0x00 */ struct Pickup *prev;
-    /* 0x04 */ u8  pad04[0x10];
-    /* 0x14 */ Actor act;
-    /* 0xF8 */ u8  padF8[6];
-    /* 0xFE */ s16 unkFE;
-} Pickup;
-
-typedef struct PickupList {
-    /* 0x000 */ Pickup sentinel;
-    /* 0x100 */ s32 count;
-} PickupList;
-
-typedef struct Garib {
-    /* 0x00 */ struct Garib *prev;
-    /* 0x04 */ struct Garib *next;
-    /* 0x08 */ u8 pad08[5];
-    /* 0x0D */ s8 unk0D;
-} Garib;
-
-typedef struct GaribGroup {
-    /* 0x00 */ struct GaribGroup *prev;
-    /* 0x04 */ struct GaribGroup *next;
-    /* 0x08 */ Garib *unk08;
-    /* 0x0C */ Garib *unk0C;
-    /* 0x10 */ u8  pad10[0xC2];
-    /* 0xD2 */ s16 unkD2;
-    /* 0xD4 */ u8  padD4[4];
-} GaribGroup;
-
-typedef struct GaribList {
-    /* 0x00 */ GaribGroup sentinel;
-    /* 0xD8 */ s32 count;
-} GaribList;
-
-extern PickupList D_80299290;
-extern GaribList D_802993A0;
 f32 sqrtf(f32 x);
 
 /* A Vec3f read as three floats by index. THE ROM NEEDS THE ARRAY, and
@@ -221,24 +184,12 @@ struct StatsTrig;
 
 
 
-typedef struct Node {
-    /* 0x00 */ u8  pad00[0x24];
-    /* 0x24 */ s32 unk24;
-    /* 0x28 */ u8  pad28[0x14];
-} Node; /* 0x3C */
-
-typedef struct List {
-    /* 0x00 */ Node sentinel;
-    /* 0x3C */ s32 count;
-} List;
-
 typedef struct Asset {
     /* 0x00 */ u8  pad00[0xE];
     /* 0x0E */ u16 unk0E;
 } Asset;
 
 extern ListR D_802903C0;
-extern List D_80299210;
 extern Fog D_801ED400;
 extern NmeType D_801EFDE4[];
 /* Where the camera was last sent by action 19, and the frame it was. */
@@ -254,12 +205,12 @@ void func_801779C0(NodeP *n);
 void func_80178B6C(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7, s16 arg8,
                    f32 arg9);
 void func_8018E260(s32 points);
-Pickup *func_8018DD54(s16 type, Vec3f *pos, s16 arg2, s16 arg3);
+Collect *func_8018DD54(s16 type, Vec3f *pos, s16 arg2, s16 arg3);
 void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
 void func_8012AD30(s32 arg0);
 NodeJ *func_801B5458(s32 id);
 void func_801919F4(Unk300 *o, s32 type);
-Node *func_8018B2D4(Node *n, s32 id);
+Wind *func_8018B2D4(Wind *n, s32 id);
 void func_8018B4C4(s16 id, f32 height);
 f32 func_80147460(f32 y, f32 x);
 
@@ -467,8 +418,8 @@ void func_8018E9AC(NodeG *a) {
     NodeN *n;
     NodeO *o;
     NodeP *r;
-    Node *b;
-    Pickup *g;
+    Wind *b;
+    Collect *g;
     s32 i;
 
     if (func_80191024(a->unk0C)) {
@@ -964,8 +915,8 @@ s32 func_8018FF50(Cond *c) {
     Vec3f v;
     Plat *p;
     Plat *it;
-    Pickup *n;
-    GaribGroup *g;
+    Collect *n;
+    GaribGp *g;
     Garib *s;
     s32 i;
 

@@ -86,6 +86,45 @@ it, RENAMES.md (last section) every respelling.
   s32, for func_80150110's fix-ups) would need casts at every fix-up; they
   are the same records as `MdlNode`/`MdlMesh`.
 
+- **Fourth session (after main 8e19ccb): Node, the garibs, the list heads.**
+  The ten `Node`s were seven records: `Wind`/`WindList` (0x80299210),
+  `LightNode` (the 0x58 "Light"; not `Light`, the SDK's lighting type), the
+  text queue's links (`TextEntry`), a picture bank record (`Src`, which gains
+  its key at +0x00 and size at +0x14), the SDK scheduler's `OSScClient`
+  (code_8017F25C.c: func_8017F9A4 is osScAddClient), and the loader's
+  relocation view of a model node (`RelocNode`, kept as its own view like
+  `Obj`). Then `Garib`/`GaribGp`/`GaribList` (0x802993A0; nineteen local
+  names), `Collect`/`CollectList` (0x80299290), `ListJ` for 0x80299250 in the
+  two files that had views of it, `Spike`/`SpikeList` (0x80299488; 0x8029948C
+  is its sentinel). All five list heads are in variables.h. Now: 154 named
+  struct definitions in the game files, 21 names defined twice or more.
+- **Next, mapped:** the puzzle registry at 0x802994B0. The ROM names five
+  records: "Puzzle" (0x50: code_8018E660.c's NodeH, code_8011C7F0.c's NodeH),
+  "Condition" (0x10: Cond in two files, code_8011C7F0.c's SubB), "CamCond"
+  (0x24, code_80182090.c only), "Action" (0x28: code_8018E660.c's NodeG,
+  code_8011C7F0.c's SubA, code_80182090.c's Action), "CamAction" (0x18, two
+  files, which disagree at +0x0C: s32 against f32; code_8018E660.c says kind
+  40's first word is a picture key). code_8018E660.c builds the two inner
+  lists on a generic two-word link (NodeF) that one pair of link functions
+  serves for both owners, where the other files spell the links flat; that
+  decides how the shared types are written and wants a pass of its own.
+- Then the lighting header at 0x802991A0 / 0x802988C0 (an SDK-shaped
+  ambient followed by a LightList whose sentinel is a LightNode: views
+  `Ambient` (three files), `Lights` (two), `Group` (code_80180A80.c,
+  code_80188F90.c)); it means putting the SDK's Ambient/Light in PR/gbi.h
+  with this ROM's alignment (code_80188F90.c has s32 force_structure_alignment
+  where the SDK has long long).
+- Left among the 21 and needing no ruling: `Blk`, `Owner`, `Asset`, `Thing`,
+  `Kind` (code_801A8E30.c's table, code_801425D0.c's view), `Mtx` (two
+  local copies of the SDK's fixed-point matrix), `AMConfig` (the audio
+  manager's config, two IDO objects), and code_8014F400.c's and
+  code_80150110.c's identical copies of `Obj_801528E0` and `Obj_80153588`
+  (drawing-side views of MdlNode: +0x14 is the mesh), `Bank`, `BankEntry`
+  and `Unk80154300` (not yet examined). Not to be merged: `Plane`/`Poly`
+  (ObjPlane, with the owner) and the relocation view `Obj` in those two
+  files (left as asked; code_80155B90.c's and code_8017F25C.c's `Obj` are
+  unrelated records that share the name).
+
 **RULING NEEDED: `struct ObjPlane` +0x10.** The collision triangle's
 corners: code_80165340.c (func_80173D28), code_80179810.c and
 code_801A6820.c walk them as `Vec3f[3]`; code_80155B90.c and code_801B4010.c
