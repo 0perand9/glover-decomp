@@ -110,34 +110,6 @@
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-/* The 0x74-byte sprite object of src/code_8014A5C0.c (ObjB there), as far
- * as func_8014A460 / func_8014A50C touch it. Member names and offsets are
- * that file's; unk3C (inside its Sprite unk28, which starts at 0x28) and
- * unk70 (its pad70) are the two fields only this file writes, added at the
- * same offsets. The pointer members are void * here because their pointee
- * types (Src, Tile) are private to that file and never dereferenced here. */
-typedef struct ObjB {
-    /* 0x00 */ struct ObjB *next;
-    /* 0x04 */ struct ObjB *prev;
-    /* 0x08 */ void *unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ s16 unk14;
-    /* 0x16 */ u8 pad16[2];
-    /* 0x18 */ s32 unk18;
-    /* 0x1C */ s32 unk1C;
-    /* 0x20 */ u8 unk20;
-    /* 0x21 */ u8 unk21;
-    /* 0x22 */ u8 unk22;
-    /* 0x23 */ u8 unk23;
-    /* 0x24 */ void *unk24;
-    /* 0x28 */ u8 pad28[0x14];
-    /* 0x3C */ s16 unk3C;
-    /* 0x3E */ u8 pad3E[0x2E];
-    /* 0x6C */ s32 unk6C;
-    /* 0x70 */ s32 unk70;
-} ObjB; /* 0x74 */
-
 /* libultra/gu/sqrtf.s, vram 0x801C4030. Spelled as a call rather than as
  * __builtin_sqrt: the ROM's shape is `sqrt.s` / `c.eq.s $f0,$f0` / `bc1t` over
  * a `jal`, i.e. the hardware square root with a call to the library routine on
@@ -2049,7 +2021,7 @@ void func_8014A040(Actor *a, Quat *out, Vec3f *n) {
 /* Initialise a sprite object (ObjB, the 0x74-byte record of
  * src/code_8014A5C0.c): bind the named image, place it at (x, y) with depth
  * `depth`, scales 0x400 (= 1.0), then run func_8014A5C0's setup and set the
- * alpha byte to 0xFF and the sprite's unk3C.
+ * alpha byte to 0xFF and the sprite's attr.
  *
  * ROM, 43 words:
  *   8014A460 frame 0x28 ; $s3 = 5th arg (0x38($sp)), $s4 = 6th (0x3C($sp))
@@ -2077,9 +2049,7 @@ void func_8014A040(Actor *a, Quat *out, Vec3f *n) {
  *   then sh): declaring them s16 makes cc1 read the low halves -- measured
  *   41/43.
  * - x and y are ints converted on store (cvt.s.w) into the f32 unk0C/unk10.
- * - ObjB below mirrors src/code_8014A5C0.c's layout and member names; it
- *   adds unk3C (inside that file's Sprite unk28, its +0x14) and unk70 (that
- *   file's pad70) at the same offsets, which only this file touches.
+ * - arg5 is the sprite's attr (ObjB.unk28, the SDK Sprite, +0x14: sh 0x3C).
  * Scored 43/43 FULL MATCH. */
 void func_8014A460(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) {
     func_8014FCF8(&o->unk08, func_80139CA0(name), 0);
@@ -2091,7 +2061,7 @@ void func_8014A460(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) {
     o->unk14 = depth;
     func_8014A5C0(o);
     o->unk23 = 0xFF;
-    o->unk3C = arg5;
+    o->unk28.attr = arg5;
 }
 
 /* func_8014A460 followed by func_8014AB20(o), which links the object into
@@ -2117,6 +2087,6 @@ void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) {
     o->unk14 = depth;
     func_8014A5C0(o);
     o->unk23 = 0xFF;
-    o->unk3C = arg5;
+    o->unk28.attr = arg5;
     func_8014AB20(o);
 }

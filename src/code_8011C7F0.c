@@ -82,29 +82,11 @@
 
 f32  sqrtf(f32 x);
 
-/* Fog, Sprite, ObjB, ObjC and ListC are the layouts src/code_801425D0.c and
+/* ObjC and ListC are the layouts src/code_801425D0.c and
  * src/code_8014A5C0.c already recovered and match against; only the members
  * this object actually reaches are named here, the rest is padding at the
  * established offsets. Contradicting a sibling's layout is not an option, so
  * these are copied rather than re-derived. */
-
-typedef struct ObjB {
-    /* 0x00 */ struct ObjB *next;
-    /* 0x04 */ u8     pad04[8];
-    /* 0x0C */ f32    unk0C;
-    /* 0x10 */ f32    unk10;
-    /* 0x14 */ u8     pad14[4];
-    /* 0x18 */ s32    unk18;
-    /* 0x1C */ s32    unk1C;
-    /* 0x20 */ u8     unk20;
-    /* 0x21 */ u8     unk21;
-    /* 0x22 */ u8     unk22;
-    /* 0x23 */ u8     unk23;
-    /* 0x24 */ Bitmap *unk24;
-    /* 0x28 */ Sprite unk28;
-    /* 0x6C */ s32    unk6C;
-    /* 0x70 */ void  *unk70;
-} ObjB; /* 0x74 */
 
 typedef struct ObjC {
     /* 0x00 */ struct ObjC *next;

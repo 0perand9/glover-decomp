@@ -131,25 +131,7 @@ extern Cue D_801EC130[];
 extern Cue *D_802AA9D8;
 
 
-/* The head of src/code_8014A5C0.c's ObjB, the 0x74-byte screen sprite, at its
- * offsets and with its names. The hint panel is three of them. */
-typedef struct ObjB {
-    /* 0x00 */ struct ObjB *next;
-    /* 0x04 */ struct ObjB *prev;
-    /* 0x08 */ void *unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ s16 unk14;
-    /* 0x16 */ s16 unk16;
-    /* 0x18 */ s32 unk18;
-    /* 0x1C */ s32 unk1C;
-    /* 0x20 */ u8 unk20;
-    /* 0x21 */ u8 unk21;
-    /* 0x22 */ u8 unk22;
-    /* 0x23 */ u8 unk23;
-    /* 0x24 */ u8 pad24[0x50];
-} ObjB; /* 0x74 */
-
+/* The hint panel: three ObjB screen sprites. */
 extern ObjB D_802AA720;
 extern ObjB D_802AA828;
 extern ObjB D_802AA8A0;

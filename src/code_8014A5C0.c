@@ -32,28 +32,6 @@ typedef f32 Mtx4[4][4];
  * so an inlined member reference keeps the constant address AND
  * MEM_IN_STRUCT_P at the same time. See notes/nearmiss/probe_member_vs_scalar4.py
  * and notes/nearmiss/README_split_code_8014A5C0.md section 5. */
-typedef struct ObjB {
-    /* 0x00 */ struct ObjB *next;
-    /* 0x04 */ struct ObjB *prev;
-    /* 0x08 */ Src *unk08;
-    /* 0x0C */ f32 unk0C;      /* screen x / y (func_8014D66C writes both) */
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ s16 unk14;
-    /* 0x16 */ s16 unk16;      /* current frame of unk70 (lh/lhu+sh in
-                                * func_8014B110, wrapped at unk70->unk04) */
-    /* 0x18 */ s32 unk18;      /* the two draw scales, 0x400 = 1.0 */
-    /* 0x1C */ s32 unk1C;
-    /* 0x20 */ u8  unk20;
-    /* 0x21 */ u8  unk21;
-    /* 0x22 */ u8  unk22;
-    /* 0x23 */ u8  unk23;
-    /* 0x24 */ Bitmap *unk24;
-    /* 0x28 */ Sprite unk28;
-    /* 0x6C */ s32 unk6C;
-    /* 0x70 */ struct WidgetSub *unk70; /* frame list, or NULL for a still
-                                         * sprite: the same {Src **, s16 count}
-                                         * record a Spr animates from */
-} ObjB; /* 0x74 */
 
 /* unk78 is the display-list cursor the sprite draws advance (splat's
  * D_8028DA38). It is a member, not a scalar: func_8014B110 reaches it both as

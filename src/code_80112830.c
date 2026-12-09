@@ -42,27 +42,6 @@ typedef struct ActSkel {
 
 /* The save slot as src/code_8011C7F0.c recovered it. */
 
-/* Sprite and ObjB as src/code_8014A5C0.c recovered them. */
-typedef struct ObjB {
-    /* 0x00 */ struct ObjB *next;
-    /* 0x04 */ struct ObjB *prev;
-    /* 0x08 */ void  *unk08;
-    /* 0x0C */ f32    unk0C;
-    /* 0x10 */ f32    unk10;
-    /* 0x14 */ s16    unk14;
-    /* 0x16 */ s16    unk16;
-    /* 0x18 */ s32    unk18;
-    /* 0x1C */ s32    unk1C;
-    /* 0x20 */ u8     unk20;
-    /* 0x21 */ u8     unk21;
-    /* 0x22 */ u8     unk22;
-    /* 0x23 */ u8     unk23;
-    /* 0x24 */ Bitmap *unk24;
-    /* 0x28 */ Sprite unk28;
-    /* 0x6C */ s32    unk6C;
-    /* 0x70 */ void  *unk70;
-} ObjB; /* 0x74 */
-
 extern u8       D_80092030[];
 extern u8       D_800B7830[];
 extern s32      D_801E660C;

@@ -169,3 +169,14 @@ member-by-member comparison for every one.
 | `View` | definitions conflict where both files use the bytes (HARD): 12 definitions |
 | `Vtx` | Vtx is another type's name in 801A6820 |
 | `Wave` | definitions conflict where both files use the bytes (HARD): 5 definitions |
+
+## 2026-12-09, by hand (feat/shared-types)
+
+The names this table lists as HARD or skipped that block a `.bss` block
+(notes/DATA_HIGH_EXTENTS.md), compared member by member. Each row is one
+commit, `make objcheck` and `make verify` byte-for-byte.
+
+| name | files | what was done |
+|---|---|---|
+| `Sprite`, `Tile` | 8 | the SDK's `Sprite` and `Bitmap`: `structs.h` includes `PR/sp.h`; code_80145680.c's `TextCtx` is the same record. Not a conflict: the reduced copies padded what they did not reach |
+| `ObjB` | 10 | one definition (code_8014A5C0.c's text). The HARD verdict was the sprite at +0x28: code_80147000.c named its +0x14 (`unk3C`, the `attr`) and the others padded it. `unk70` is `s32` there and a pointer elsewhere; that file only stores zero to it |

@@ -1222,6 +1222,42 @@ typedef struct SprList {
     /* 0x40 */ Src *unk40;           /* named by 8014A5C0, NO INSTRUCTION FOUND by the search */
 } SprList; /* 0x44 */
 
+/* A screen sprite, 0x74 bytes: two links, the picture, a screen position,
+ * a depth, the two draw scales, four colour bytes, the bitmap array and the
+ * SDK Sprite (PR/sp.h) it is drawn through, and an optional frame list.
+ * code_8014A5C0.c owns its lists (D_8028D9C0 and the two beside it hold the
+ * count at head + 0x74; func_8014B03C computes `addiu $a0,$a1,-0x74` back
+ * from one) and draws it (func_8014B110); func_8014A460 / func_8014A50C
+ * (code_80147000.c) make one. code_801B7B40.c's hint panel is three of them.
+ * Ten files had their own copy, all of code_8014A5C0.c's layout; the text is
+ * that file's. */
+typedef struct ObjB {
+    /* 0x00 */ struct ObjB *next;
+    /* 0x04 */ struct ObjB *prev;
+    /* 0x08 */ Src *unk08;           /* the picture: func_8014FCF8 binds it (func_8014A460);
+                                      * func_8014B110 stores a frame of unk70 here */
+    /* 0x0C */ f32 unk0C;            /* screen x / y (func_8014D66C writes both) */
+    /* 0x10 */ f32 unk10;
+    /* 0x14 */ s16 unk14;            /* the depth the lists are sorted by (sh at 0x8014A4D8) */
+    /* 0x16 */ s16 unk16;            /* current frame of unk70 (lh/lhu+sh in func_8014B110,
+                                      * wrapped at unk70->unk04) */
+    /* 0x18 */ s32 unk18;            /* the two draw scales, 0x400 = 1.0 */
+    /* 0x1C */ s32 unk1C;
+    /* 0x20 */ u8  unk20;            /* the colour spColor is given (func_8014B110) */
+    /* 0x21 */ u8  unk21;
+    /* 0x22 */ u8  unk22;
+    /* 0x23 */ u8  unk23;
+    /* 0x24 */ Bitmap *unk24;        /* the tiles func_8014A760 lays out; unk28.bitmap is
+                                      * pointed at them */
+    /* 0x28 */ Sprite unk28;         /* struct-assigned from the template D_801ED34C
+                                      * (func_8014A5C0); its attr is func_8014A460's last
+                                      * argument (sh at 0x8014A4E4) */
+    /* 0x6C */ s32 unk6C;
+    /* 0x70 */ WidgetSub *unk70;     /* frame list, or NULL for a still sprite: the same
+                                      * {Src **, s16 count} record a Spr animates from
+                                      * (sw $zero at 0x8014A4C4) */
+} ObjB; /* 0x74 */
+
 /* A particle, what func_801B66D4 returns: an actor, four bytes and a sprite,
  * 0x120 bytes. The pool of them is D_802A2000[120] (two files declare the
  * count). code_801425D0.c's func_801431AC walks the pool by that stride and
