@@ -212,3 +212,16 @@ label behind 0x802A2107.
 their own) are offsets in `hardcoded_syms.txt`. The sizes in
 `symbol_addrs.txt` make every other name inside the tables (the blobs' raw
 pointers into the textures among them) an offset.
+
+### Shift test (at a8db19d)
+
+2892 symbols moved as expected; the four offset names moved; all 113
+references followed; no name of the object is a number. **One raw word does
+not follow**: ROM 0xF2908 (vram 0x801F1908) holds 0x801F1EE4, which is
+`&D_801F1D84[22]`, inside code_801A8E30's table of records (the ones holding
+function pointers 0x801AADDC / 0x801AB88C). splat left it as a `.float`
+because nothing gave it a reason to symbolise the word. It is the stitch
+`census.py` counts ("6 into .data"): it goes when that table is defined in C
+with `&D_801F1D84[22]` as the initialiser (code_801A8E30 is in this scope;
+see its section). The other word-aligned hits are in the asset pack (ROM
+0x10B74C and up) and in instruction streams; none of them is a pointer.
