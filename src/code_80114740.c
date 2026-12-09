@@ -69,6 +69,29 @@ extern s32         D_801F6CC4;
 extern s32         D_801F6DB0;
 extern s32         D_801E6680;
 extern s32         D_801E668C;
+
+/* THIS OBJECT'S .data, vram 0x801E6630..0x801E66A4 (ROM 0xE7630..0xE76A4),
+ * in the ROM's order: 16-aligned behind code_80112830's "amb" debris;
+ * "ey_get@G$0A@" debris above. notes/code_80114740_DATA.md. */
+f32 D_801E6630 = 1024.0f;
+f32 D_801E6634 = 1024.0f;
+f32 D_801E6638 = 1.0f;
+f32 D_801E663C = 1.0f;
+s32 D_801E6640 = 0;
+s32 D_801E6644 = -1;
+s32 D_801E6648 = -1;
+/* UNKNOWN: 0x34 zero bytes nothing references. */
+s32 D_801E664C[13] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+s32 D_801E6680 = 0;
+/* UNKNOWN: two words nothing references (4 and 0x104). */
+s32 D_801E6684 = 4;
+s32 D_801E6688 = 0x104;
+s32 D_801E668C = 20;
+s32 D_801E6690 = 0;
+f32 D_801E6694 = 0.0f;
+f32 D_801E6698 = 250.0f;
+f32 D_801E669C = -53.0f;
+s32 D_801E66A0 = 40;
 extern u8          D_801F652B;
 extern s32         D_801F6C9C;
 extern s16         D_801F6CA0;

@@ -1755,3 +1755,7 @@ D_801E66FC = 0x801E66FC; // size:0x4
 D_801E6700 = 0x801E6700; // size:0x4
 D_801E672C = 0x801E672C; // size:0x4
 D_801E6752 = 0x801E6752; // defined:True
+// src/code_80112830.c's .data: three u8 the generated script set to numbers.
+D_801E6625 = 0x801E6625; // defined:True
+D_801E6626 = 0x801E6626; // defined:True
+D_801E662C = 0x801E662C; // defined:True

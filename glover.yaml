@@ -3196,6 +3196,21 @@ segments:
       # src/code_8012C2B0.c's .data, ROM 0xE86C0..0xE86C8: the LZSS output
       # cursor and length, two zero words. Debris on both sides; the eight
       # bytes above ("p@locale") are main_data_r11d. notes/code_8012C2B0_DATA.md.
+      # src/code_8010E0D0.c's .data, ROM 0xE6890..0xE759C (behind asm/main.s's
+      # memory map at 0xE6840, in main_data), "@@8" debris above, then
+      # src/code_80110520.c's, ROM 0xE75A0..0xE75BC, an unclaimed word, then
+      # src/code_80112830.c's, ROM 0xE75C0..0xE762D, which ends with a u8 so
+      # its "amb" debris is a bin in .data order, then src/code_80114740.c's,
+      # ROM 0xE7630..0xE76A4. notes/code_8010E0D0_DATA.md and the three
+      # others; notes/LOWER_DATA_SEAMS.md has the seams.
+      - [0xE6890, .data, code_8010E0D0]
+      - [0xE759C, data, main_data_r2d]
+      - [0xE75A0, .data, code_80110520]
+      - [0xE75BC, data, main_data_r3d]
+      - [0xE75C0, .data, code_80112830]
+      - {start: 0xE762D, type: bin, name: main_data_r4d, linker_section_order: .data}
+      - [0xE7630, .data, code_80114740]
+      - [0xE76A4, data, main_data_r5d]
       # src/code_80117020.c's .data, ROM 0xE76B0..0xE76BC: three words between
       # debris ("ey_get@G$0A@" below; "f_it" above, main_data_r6d).
       # notes/code_80117020_DATA.md.

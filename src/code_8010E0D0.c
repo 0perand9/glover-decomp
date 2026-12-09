@@ -1028,3 +1028,178 @@ s32 func_801100B8(MenuInput *input, State *state) {
     }
     return 0;
 }
+
+/* THIS OBJECT'S .data, vram 0x801E5890..0x801E659C (ROM 0xE6890..0xE759C),
+ * defined here in the ROM's order, below every function it names
+ * (notes/code_8010E0D0_DATA.md). It starts behind asm/main.s's memory map
+ * (D_801E5840, 0x50 bytes); "@@8" debris at 0x801E659C ends it. The other
+ * files' screen functions the state table names are declared here without a
+ * prototype, as this codebase declares a function it calls through a
+ * different signature (func_8011A6EC's func_8010E0D8, owner ruling
+ * 2026-12-01): each table slot is called as (MenuInput *, State *).
+ * Pieces nothing references are marked UNKNOWN where they stand. */
+void func_80112830();
+s32 func_801128C8();
+s32 func_80112F58();
+s32 func_80112F80();
+s32 func_80112E18();
+s32 func_80112338();
+s32 func_80110598();
+s32 func_801126C4();
+s32 func_80118590();
+s32 func_80118580();
+s32 func_801170DC();
+s32 func_80117020();
+s32 func_801151C8();
+s32 func_80115CE4();
+s32 func_80115144();
+s32 func_80118B70();
+s32 func_801198D0();
+s32 func_8011A6EC();
+s32 func_80114C5C();
+s32 func_80114CC0();
+s32 func_80114F64();
+s32 func_801145A4();
+s32 func_8011A85C();
+s32 func_8011A900();
+s32 func_80118D54();
+s32 func_801190BC();
+s32 func_8011A99C();
+s32 func_8012BCA8();
+void func_80110520();
+
+f32 D_801E5890 = 1.0f;
+s32 D_801E5894 = 1;
+s32 D_801E5898 = 0;
+s32 D_801E589C = 0;
+f32 D_801E58A0 = 0.0f;
+s32 D_801E58A4 = 13;
+s32 D_801E58A8 = 0;
+/* UNKNOWN: a word nothing references; its bytes are 0.3f. */
+f32 D_801E58AC = 0.3f;
+s32 D_801E58B0 = 0;
+s32 D_801E58B4 = 0;
+s32 D_801E58B8 = 1;
+
+/* The front end's thirteen screens (State, include/structs.h): the handlers
+ * the dispatcher calls by slot, the cursor, the item count and the items.
+ * 36 words of it were raw code addresses in the ROM's data; they are the
+ * functions named here. */
+State D_801E58BC[13] = {
+    { { func_8010E86C, func_8012BCA8, 0, 0, 0, 0, 0 },
+      0, 1,
+      {
+          { 0, 100, 100, 0, 1 },
+          { 4, 0, 0, 0, 0 },
+      } },
+    { { func_80112830, func_801128C8, func_80112F58, func_80112F80, 0, 0, func_80112E18 },
+      0, 5,
+      {
+          { 0, 50, 230, 0, 9 },
+          { 0, 145, 48, 0, 2 },
+          { 0, 120, 93, 0, 11 },
+          { 0, 122, 135, 0, 3 },
+          { 0, 110, 180, 0, 12 },
+          { 4, 0, 0, 0, 0 },
+      } },
+    { { func_80112338, 0, 0, func_80110598, 0, 0, func_801126C4 },
+      0, 4,
+      {
+          { 0, 95, 60, func_8010E0D0, 13 },
+          { 0, 80, 120, 0, 8 },
+          { 0, 80, 149, 0, 5 },
+          { 0, 78, 184, func_80110520, 13 },
+          { 4, 0, 0, 0, 0 },
+      } },
+    { { 0, func_80118590, func_80118580, func_801170DC, 0, 0, func_80117020 },
+      0, 4,
+      {
+          { 0, 116, 70, func_8010E0D0, 13 },
+          { 0, 116, 103, func_8010E0D0, 13 },
+          { 0, 116, 157, func_8010E0D0, 6 },
+          { 0, 107, 185, 0, 4 },
+          { 4, 0, 0, 0, 0 },
+      } },
+    { { func_801151C8, func_80115CE4, 0, func_80115144, 0, 0, 0 },
+      0, 1,
+      {
+          { 0, 160, 200, 0, 3 },
+          { 4, 0, 0, 0, 0 },
+      } },
+    { { func_80118B70, func_801198D0, func_8011A6EC, 0, 0, 0, 0 },
+      0, 2,
+      {
+          { 0, 100, 100, 0, 8 },
+          { 0, 100, 130, 0, 8 },
+          { 4, 0, 0, 0, 0 },
+      } },
+    { { func_80114C5C, func_80114CC0, func_80114F64, 0, 0, 0, 0 },
+      0, 1,
+      {
+          { 0, 100, 300, 0, 1 },
+          { 4, 0, 0, 0, 0 },
+      } },
+    { { 0, 0, 0, func_801145A4, 0, 0, 0 },
+      0, 1,
+      {
+          { 0, 100, 100, 0, 1 },
+          { 4, 0, 0, 0, 0 },
+      } },
+    { { 0, 0, 0, func_8011A85C, 0, 0, 0 },
+      0, 1,
+      {
+          { 0, 100, 300, 0, 1 },
+          { 4, 0, 0, 0, 0 },
+      } },
+    { { 0, 0, 0, func_8011A900, 0, 0, 0 },
+      0, 1,
+      {
+          { 0, 100, 300, 0, 1 },
+          { 4, 0, 0, 0, 0 },
+      } },
+    { { 0, 0, func_80118D54, func_801190BC, func_8011A99C, 0, 0 },
+      0, 2,
+      {
+          { 0, 75, 93, 0, 1 },
+          { 0, 57, 132, 0, 1 },
+          { 4, 0, 0, 0, 0 },
+      } },
+    { { 0, 0, 0, func_8010E174, 0, 0, 0 },
+      0, 1,
+      {
+          { 0, 100, 300, 0, 1 },
+          { 4, 0, 0, 0, 0 },
+      } },
+    { { 0, 0, 0, func_8010E0D8, 0, 0, 0 },
+      0, 1,
+      {
+          { 0, 100, 300, 0, 1 },
+          { 4, 0, 0, 0, 0 },
+      } },
+};
+
+u32 D_801E64B8 = 0;
+u32 D_801E64BC = 0xFF;
+s32 D_801E64C0 = 0;
+f32 D_801E64C4 = 1.0f;
+s32 D_801E64C8 = 1;
+s32 D_801E64CC = 0;
+/* UNKNOWN: a word nothing references; its bytes are 0.5f. */
+f32 D_801E64D0 = 0.5f;
+u32 D_801E64D4 = 0;
+s16 D_801E64D8 = 0;
+/* UNKNOWN: three words nothing references, each 1.0f by its bytes. */
+f32 D_801E64DC[3] = { 1.0f, 1.0f, 1.0f };
+f32 D_801E64E8[4] = { 0.35f, 0.3f, 0.25f, 0.2f };
+s32 D_801E64F8 = 0;
+s32 D_801E64FC[4] = { 0, 8, 16, 24 };
+s32 D_801E650C[8] = { 1, 2, 0, 3, 0, 0, 0, 0 };
+f32 D_801E652C[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+f32 D_801E654C[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+f32 D_801E656C[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+f32 D_801E658C = 10.0f;
+s16 D_801E6590 = 0;
+/* UNKNOWN: a word nothing references, between the s16 above and the float
+ * below, which would otherwise sit at 0x801E6594. */
+s32 D_801E6594 = 0;
+f32 D_801E6598 = 0.0f;
