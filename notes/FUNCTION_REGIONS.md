@@ -13,8 +13,8 @@ CPU code:**
 * **[0x8010C920, 0x8010D860), 3,904 B**, was counted as "SN's hand-written
   host-comms and exception code". It is 24 functions compiled by this ROM's
   own cc1 at -O2: SN's PC file-server client. Now `src/code_8010C920.c`,
-  **23 of 24 decompiled byte-exact**; `func_8010D170` stays asm only because
-  its switch table is the first word of blob-owned `.rodata`.
+  **all 24 decompiled byte-exact** (`func_8010D170` landed once the object
+  owned its switch table, the first nine words of `.rodata`).
 
 Everything else checked out. Measurements, method and what was ruled out
 follow. Coverage (`tools/progress.py`) went 80.52% -> 80.85%; the IDO bytes
@@ -110,12 +110,15 @@ cannot share a translation unit with it, and decompiling it means building
 these three files with IDO (`tools/ido`, `tools/ido53` in the primary), plus
 IDO's own `.rodata`/`.data` placement: its pooled constants are .rodata
 0x8010C170-0x8010C1F0 and 0x8010C200, its tables .data 0x801F3E00-0x801F43A0
-(the handler table is 0x801F40C0, 43 entries) and 0x801F0000-0x801F008C, its
+(the handler table is 0x801F40C0, 43 entries), its
 .bss 0x802AB010.., 0x802AD370 and 0x802B0000... The `.data` upper end was
 first written here as 0x801F46D0; corrected to 0x801F43A0, where
 `gu/rotate.c`'s data begins (the three objects reference nothing above
 0x801F41F8; `notes/SDK_DATA.md`). **Owner's call (2026-12-09): IDO goes into
-the build for these three files.**
+the build for these three files.** A second range first listed here, .data
+0x801F0000-0x801F008C, is not theirs either: nothing references it, and it is
+records 26..37 of code_80191120's `NmeType[59]` (0x801EFDE4 + 59 * 12 =
+0x801F00A8, its name table; `notes/DATA_HIGH_EXTENTS.md`).
 
 Objects: three, both inner seams pad-proved (two zero words after a spent
 delay slot, next start 16-aligned): 0x801C2C10 and 0x801C3710. Upper end is
@@ -171,8 +174,7 @@ their own). No prologue anywhere in them. Nothing to carve.
 
 ## What is left, by kind
 
-* `func_8010D170` (556 B): C is straightforward, blocked only on `.rodata`
-  0x80100040-0x80100064 moving into `code_8010C920` -- the data owners'
-  call.
+* ~~`func_8010D170`~~ (556 B): DONE on feat/data-low; the table needed a
+  `case 0x10:` that does nothing (nine words based at 0x10).
 * The IDO audio objects (18,480 B, 109 functions): needs IDO in the build.
 * `func_80191284` (536 B), as before.

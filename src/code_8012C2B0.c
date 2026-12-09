@@ -35,17 +35,28 @@
 #include "functions.h"
 #include "variables.h"
 
-/* The output cursor and the running output length -- func_8012C32C advances
+/* Run 11, ROM 0x29A0: this object's "$Revision:" pair and nothing else. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
+
+/* THIS OBJECT'S DATA, defined here; nothing else references any of it.
+ * .data: vram 0x801E76C0..0x801E76C8, linker debris on both sides
+ * ("@@Z?_Clocpt" below, "p@locale" above). .bss: vram 0x801F9690..
+ * 0x801FA692, 16-aligned at the bottom behind code_8012ACC0's last word.
+ * notes/code_8012C2B0_DATA.md.
+ *
+ * The output cursor and the running output length -- func_8012C32C advances
  * both. D_801E76C0 is loaded with lw and stored through with sb, so it is a
- * u8 *; D_801E76C4 increments by 1 per byte written. */
-extern u8 *D_801E76C0;
-extern s32 D_801E76C4;
+ * u8 *; D_801E76C4 increments by 1 per byte written. Both are zero in the
+ * ROM; func_8012C3BC sets them before each use. */
+u8 *D_801E76C0 = 0;
+s32 D_801E76C4 = 0;
 
 /* The 0x1000-byte sliding window and its write index, which the ROM masks
  * with 0xFFF. The index is read with lh where it is used as a subscript and
  * with lhu where it is only being incremented, i.e. an s16. */
-extern u8 D_801F9690[];
-extern s16 D_801FA690;
+u8 D_801F9690[0x1000];
+s16 D_801FA690;
 
 void func_8012C32C(u8 arg0);
 

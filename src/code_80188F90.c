@@ -4,6 +4,11 @@
 #include "variables.h"
 #include "PR/gbi.h"
 
+/* THIS OBJECT'S INITIALISED GLOBAL: its .data, the one word at 0x801EFD50
+ * (glover.yaml; notes/DATA_HIGH_EXTENTS.md). The next free entry of
+ * D_80297C38, 0..99 (func_80189224). include/variables.h declares it. */
+s32 D_801EFD50 = 0;
+
 /* One entry of either registry. The list links are the first two words, so
  * (Node *)&list is itself a usable sentinel node. */
 typedef struct Node {
@@ -103,21 +108,6 @@ typedef union {
     Ambient_t l;
     s32 force_structure_alignment[2];
 } Ambient;
-
-/* One RSP vertex as func_8018A050 fills it (gbi Vtx_t: ob[3], flag, tc[2],
- * cn[4]); same layout as the Vtx in code_8014F400.c / code_80150110.c. */
-typedef struct {
-    /* 0x00 */ s16 x;
-    /* 0x02 */ s16 y;
-    /* 0x04 */ s16 z;
-    /* 0x06 */ s16 flag;
-    /* 0x08 */ s16 u;
-    /* 0x0A */ s16 v;
-    /* 0x0C */ u8 r;
-    /* 0x0D */ u8 g;
-    /* 0x0E */ u8 b;
-    /* 0x0F */ u8 a;
-} Vtx;
 
 /* Same layout the byte-exact code_801425D0.c and code_8014A5C0.c recovered.
  * The `enable` flag at +3 is what splat calls D_801ED403; spelling it as the
@@ -780,16 +770,16 @@ void func_8018A050(Vec3f *pos, Vec3f *dir, u8 r, u8 g, u8 b, s16 n, s16 flags, f
         p->z = p->z + sp10.z;
     }
     for (i = 0; i < n + 1; i++) {
-        D_80269F3C[i * 2].x = (s32)D_80298928[i].x;
-        D_80269F3C[i * 2].y = (s32)D_80298928[i].y;
-        D_80269F3C[i * 2].z = (s32)D_80298928[i].z;
-        D_80269F3C[i * 2].flag = 0;
-        D_80269F3C[i * 2].u = 0;
-        D_80269F3C[i * 2].v = (i & 1) ? 0x200 : 0;
-        D_80269F3C[i * 2].r = 0xFF;
-        D_80269F3C[i * 2].g = 0xFF;
-        D_80269F3C[i * 2].b = 0xFF;
-        D_80269F3C[i * 2].a = 0xFF;
+        D_80269F3C[i * 2].v.ob[0] = (s32)D_80298928[i].x;
+        D_80269F3C[i * 2].v.ob[1] = (s32)D_80298928[i].y;
+        D_80269F3C[i * 2].v.ob[2] = (s32)D_80298928[i].z;
+        D_80269F3C[i * 2].v.flag = 0;
+        D_80269F3C[i * 2].v.tc[0] = 0;
+        D_80269F3C[i * 2].v.tc[1] = (i & 1) ? 0x200 : 0;
+        D_80269F3C[i * 2].v.cn[0] = 0xFF;
+        D_80269F3C[i * 2].v.cn[1] = 0xFF;
+        D_80269F3C[i * 2].v.cn[2] = 0xFF;
+        D_80269F3C[i * 2].v.cn[3] = 0xFF;
         if (flags & 1) {
             sp10.x = (f32)i * (5.0 / n) + 3.0;
         } else if (flags & 2) {
@@ -809,16 +799,16 @@ void func_8018A050(Vec3f *pos, Vec3f *dir, u8 r, u8 g, u8 b, s16 n, s16 flags, f
         sp10.x = sp10.x + p->x;
         sp10.y = sp10.y + p->y;
         sp10.z = sp10.z + p->z;
-        D_80269F3C[i * 2 + 1].x = (s32)sp10.x;
-        D_80269F3C[i * 2 + 1].y = (s32)sp10.y;
-        D_80269F3C[i * 2 + 1].z = (s32)sp10.z;
-        D_80269F3C[i * 2 + 1].flag = 0;
-        D_80269F3C[i * 2 + 1].u = 0x200;
-        D_80269F3C[i * 2 + 1].v = (i & 1) ? 0x200 : 0;
-        D_80269F3C[i * 2 + 1].r = 0xFF;
-        D_80269F3C[i * 2 + 1].g = 0xFF;
-        D_80269F3C[i * 2 + 1].b = 0xFF;
-        D_80269F3C[i * 2 + 1].a = 0xFF;
+        D_80269F3C[i * 2 + 1].v.ob[0] = (s32)sp10.x;
+        D_80269F3C[i * 2 + 1].v.ob[1] = (s32)sp10.y;
+        D_80269F3C[i * 2 + 1].v.ob[2] = (s32)sp10.z;
+        D_80269F3C[i * 2 + 1].v.flag = 0;
+        D_80269F3C[i * 2 + 1].v.tc[0] = 0x200;
+        D_80269F3C[i * 2 + 1].v.tc[1] = (i & 1) ? 0x200 : 0;
+        D_80269F3C[i * 2 + 1].v.cn[0] = 0xFF;
+        D_80269F3C[i * 2 + 1].v.cn[1] = 0xFF;
+        D_80269F3C[i * 2 + 1].v.cn[2] = 0xFF;
+        D_80269F3C[i * 2 + 1].v.cn[3] = 0xFF;
     }
     { Gfx *gp = D_80202240++;
       gp->w0 = 0x04000000 | ((((i * 2) << 10) | (16 * (i * 2) - 1)) & 0xFFFF);

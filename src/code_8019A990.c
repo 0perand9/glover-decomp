@@ -83,17 +83,6 @@ struct ObjPlane {
     /* 0x00 */ Vec3f unk00;
 };
 
-/* One entry of an animation's clip table, ActAnim.unk48[] (12 bytes).  unk04
- * is a float: func_8019B7AC doubles entry [unk02]'s into ActAnim.unk0C, and
- * func_8019A990 reads entry 15's (lwc1 0xB8 off the table) for the blend time
- * of animation 15. */
-struct AnimSeg {
-    /* 0x00 */ s16 unk00;
-    /* 0x02 */ s16 unk02;
-    /* 0x04 */ f32 unk04;
-    /* 0x08 */ u8  pad08[0x4];
-};
-
 /* The model handle, Actor.unkC8: the word at 0xC is what func_801A6170 hands
  * to func_80152220 to look a bone up by name. */
 struct ActSkel {
@@ -213,7 +202,6 @@ f32 D_801F0224 = 0.0f;
 
 /* Callees of the enemy routines further down, as the files that define them
  * have them. */
-void func_80133BD0(Unk300 *o);
 void func_801B0DDC(void);
 extern f32 D_801F0DA0;
 
@@ -1553,7 +1541,7 @@ void func_8019E248(Unk300 *o) {
                 p->actor.unk78.y = p->actor.unk84.y;
                 func_8015C350(&p->actor.unk9C, &p->actor.unk78.x);
                 func_80133998(&p->actor, 5, 1, 0, 0.0f);
-                func_80133BD0(p);
+                func_80133BD0(&p->actor);
             }
         }
     }
@@ -2262,11 +2250,6 @@ typedef struct PlatSpin {
     /* 0x44 */ u8    pad44[0x28];
     /* 0x6C */ f32   unk6C;    /* its damping; func_801A44F8 sets 1.0f (swc1 at 0x801A51F4) */
 } PlatSpin;
-
-typedef struct PlatPath {
-    /* 0x00 */ u8    pad00[0x50];
-    /* 0x50 */ s16   unk50;    /* its countdown; func_801A44F8: lh at 0x801A4EF4, sh at 0x801A4EC4 */
-} PlatPath;
 
 /* Assembly in src/code_80165340.c; guesses from the calls here. */
 

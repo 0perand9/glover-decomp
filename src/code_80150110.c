@@ -4,6 +4,12 @@
 #include "variables.h"
 #include "PR/gbi.h"
 
+/* THIS OBJECT'S INITIALISED GLOBAL: its .data, the one word at 0x801ED670
+ * (glover.yaml; notes/DATA_HIGH_EXTENTS.md). The counter func_8015092C
+ * numbers the copies it names with (sprintf of D_801068B4);
+ * src/code_8011C7F0.c resets it. include/variables.h declares it. */
+s32 D_801ED670 = 0;
+
 /* RUN 25'S OBJECT, WHOLE: vram [0x80150110, 0x80155B84), 15 functions.
  *
  * This file replaces src/code_8014FE88.c, whose declared head 0x8014FE88 is
@@ -111,19 +117,6 @@ typedef struct {
 typedef struct { s16 unk00, unk02, unk04; } Tri;
 
 typedef struct {
-    s16 x;
-    s16 y;
-    s16 z;
-    s16 flag;
-    s16 u;
-    s16 v;
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
-} Vtx;
-
-typedef struct {
     s16 unk00;
     s16 unk02;
     Vec3f *unk04;
@@ -165,31 +158,31 @@ extern u8 D_802846F8[];
 #define EMIT_80153588(vi, fld)                              \
     sp2C = sp28 + sp34->fld;                       \
     sp4C = sp50 + sp34->fld;                       \
-    D_80269F3C[vi].x = sp2C->x;                    \
-    D_80269F3C[vi].y = sp2C->y;                    \
-    D_80269F3C[vi].z = sp2C->z;                    \
-    D_80269F3C[vi].flag = 0;                       \
-    D_80269F3C[vi].u = sp24->u;                    \
-    D_80269F3C[vi].v = (sp24++)->v;                \
-    D_80269F3C[vi].r = sp4C->r;                    \
-    D_80269F3C[vi].g = sp4C->g;                    \
-    D_80269F3C[vi].b = sp4C->b;                    \
-    D_80269F3C[vi].a = D_801EC879;
+    D_80269F3C[vi].v.ob[0] = sp2C->x;              \
+    D_80269F3C[vi].v.ob[1] = sp2C->y;              \
+    D_80269F3C[vi].v.ob[2] = sp2C->z;              \
+    D_80269F3C[vi].v.flag = 0;                     \
+    D_80269F3C[vi].v.tc[0] = sp24->u;              \
+    D_80269F3C[vi].v.tc[1] = (sp24++)->v;          \
+    D_80269F3C[vi].v.cn[0] = sp4C->r;              \
+    D_80269F3C[vi].v.cn[1] = sp4C->g;              \
+    D_80269F3C[vi].v.cn[2] = sp4C->b;              \
+    D_80269F3C[vi].v.cn[3] = D_801EC879;
 
 #define GVTXW0(n) ((((((n) * 3) << 10) | ((((n) * 3) << 4) - 1)) & 0xFFFF) | 0x04000000)
 #define TRI1(v0, v1, v2) (((((v0) * 2) & 0xFF) << 16) | ((((v1) * 2) & 0xFF) << 8) | (((v2) * 2) & 0xFF))
 #define EMIT(vi, fld)                              \
     sp2C = sp28 + sp34->fld;                       \
-    D_80269F3C[vi].x = sp2C->x;                    \
-    D_80269F3C[vi].y = sp2C->y;                    \
-    D_80269F3C[vi].z = sp2C->z;                    \
-    D_80269F3C[vi].flag = 0;                       \
-    D_80269F3C[vi].u = sp24->u;                    \
-    D_80269F3C[vi].v = (sp24++)->v;                \
-    D_80269F3C[vi].r = sp4C->r;                    \
-    D_80269F3C[vi].g = sp4C->g;                    \
-    D_80269F3C[vi].b = sp4C->b;                    \
-    D_80269F3C[vi].a = D_801EC879;
+    D_80269F3C[vi].v.ob[0] = sp2C->x;              \
+    D_80269F3C[vi].v.ob[1] = sp2C->y;              \
+    D_80269F3C[vi].v.ob[2] = sp2C->z;              \
+    D_80269F3C[vi].v.flag = 0;                     \
+    D_80269F3C[vi].v.tc[0] = sp24->u;              \
+    D_80269F3C[vi].v.tc[1] = (sp24++)->v;          \
+    D_80269F3C[vi].v.cn[0] = sp4C->r;              \
+    D_80269F3C[vi].v.cn[1] = sp4C->g;              \
+    D_80269F3C[vi].v.cn[2] = sp4C->b;              \
+    D_80269F3C[vi].v.cn[3] = D_801EC879;
 
 extern Vtx *D_80269F3C;
 

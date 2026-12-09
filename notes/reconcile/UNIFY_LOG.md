@@ -169,3 +169,22 @@ member-by-member comparison for every one.
 | `View` | definitions conflict where both files use the bytes (HARD): 12 definitions |
 | `Vtx` | Vtx is another type's name in 801A6820 |
 | `Wave` | definitions conflict where both files use the bytes (HARD): 5 definitions |
+
+## 2026-12-09, by hand (feat/shared-types)
+
+The names this table lists as HARD or skipped that block a `.bss` block
+(notes/DATA_HIGH_EXTENTS.md), compared member by member. Each row is one
+commit, `make objcheck` and `make verify` byte-for-byte.
+
+| name | files | what was done |
+|---|---|---|
+| `Sprite`, `Tile` | 8 | the SDK's `Sprite` and `Bitmap`: `structs.h` includes `PR/sp.h`; code_80145680.c's `TextCtx` is the same record. Not a conflict: the reduced copies padded what they did not reach |
+| `ObjB` | 10 | one definition (code_8014A5C0.c's text). The HARD verdict was the sprite at +0x28: code_80147000.c named its +0x14 (`unk3C`, the `attr`) and the others padded it. `unk70` is `s32` there and a pointer elsewhere; that file only stores zero to it |
+| `Tip`, `ListP` | 4 | one definition, merged: code_801B7B40.c's text with its flattened sprite (+0x80..+0x98) as `Spr unk78` (code_80182090.c's), +0x20 and +0x24 from code_801A6820.c. The "different sizes" verdict was code_801A6820.c's view stopping at +0x2D. `Decal` (code_80182090.c) is the same node; its `Vec3f unk24` was the plane pointer (`&dc->unk24` is func_8015B524's `struct ObjPlane **`). The list is `ListP` in all four files, code_8011C7F0.c's `Link` walk included |
+| `Cue` | 3 | two records under one name: code_801779C0.c's music cue (0x10: start and stop clock, a sound handle) keeps `Cue`, private; the 8-byte line of hint text of code_801B7B40.c and code_801EAB30.c is `TipLine`, shared |
+| `Vtx` | 5 | the SDK's `Vtx_t` and `Vtx` union, in `PR/gbi.h`. Three files had it as one flat struct with their own member names (stores only, member by member); code_801B7B40.c had the SDK's union, whose 8-byte alignment its whole-vertex copies need; structs.h's `PtclVtx` was `Vtx_t` under another name and is gone |
+| `NodeQ`, `ListQ`, `Seg` | 3 | one definition, code_801B7B40.c's. code_80165340.c's `NodeQ` was NOT a different record: it is the same "Blur" node, of which it names the links only (its comment said so). code_801B7B40.c's `Seg` is `BlurSeg` (the name is five other records'). structs.h's `Blur` (0x580, an f32 at +0x578) is the platform's allocation of the same thing and is left separate: the list head's count at +0x578 shows the node type is 0x578 bytes (STATUS.md) |
+| `Link` | 1 | code_8011C7F0.c's generic link for the lists it frees; the two of them that block code_801B7B40.c's `.bss` (0x802AA918, 0x802AA9E0) are now declared `ListP` and `ListQ` there. `Link` stays for the lists whose node types are not shared yet |
+| `AnimSeg` | 5 | the tag `struct AnimSeg` (ActAnim.unk48) completed in `structs.h` as `AnimSeg`: five identical layouts, code_80165340.c's under the typedef name `Seg`. unify.py had failed on it for want of the definition's text (a bare `struct` body) |
+| `Fall`, `Crumb`, `Wave` (`struct PlatCrumb`) | 4 | one definition, `PlatCrumb` (Plat+0x3C, "Plat_Crumb", 0x34). code_80182090.c's flattened +0x1C..+0x2A are the `SfxSlot`'s members and its `u16`s are stores only; code_80155B90.c completed the tag with two of the same `s16`s. unify.py had failed because the accesses go through `Plat.unk3C` and were left on `slot`/`unk1C`.. |
+| `Path`, `Anim`, `ObjPath`, `PlatPath` (`struct PlatPath`) | 9 | one definition, `PlatPath` (Plat+0x38, "Plat_Path", 0x5C). Its stops are `Stop`, which needed +0x10 as a word (the loader's `sw`; the reader's `lh 0x12` is cc1's narrowing of that word to an s16 argument) to take in the loader's `PathPoint`. unify.py had failed on accesses through `Plat.unk38` |

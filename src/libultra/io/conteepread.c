@@ -46,8 +46,10 @@
  *    ("andi $v0, $s0, 0xFF" for the range test, "andi $a0, $s0, 0xFF" in the
  *    packer call's delay slot), as in conteeplongread.c.
  *
- * __osEepPifRam is declared extern: the references define it in this file,
- * but here its bytes are still in the .bss filler. See conteepwrite.c.
+ * .bss: __osEepPifRam, 0x802AE950-0x802AE990, the EEPROM objects' PIF image.
+ * Both this object and conteepwrite.c use it and both sit between
+ * controller.c and pimgr.c in text, so the ROM cannot say which defines it;
+ * the references define it here, and that is followed (notes/SDK_DATA.md).
  *
  * Boundaries: FLUSH on BOTH sides -- 0x801D0030 and 0x801D0280 are both 16-byte
  * boundaries reached with no pad. Two bets, argued from the reference's file
@@ -58,6 +60,8 @@
 #include <PR/os_internal.h>
 #include "siint.h"
 #include "controller.h"
+
+OSPifRam __osEepPifRam;
 
 extern s32 osRecvMesg(OSMesgQueue *mq, OSMesg *msg, s32 flag);
 

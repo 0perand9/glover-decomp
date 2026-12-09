@@ -49,8 +49,6 @@ typedef struct Group {
 
 extern u16 D_80092030[];
 extern s32 D_80297BEC;
-extern s32 D_801EFCB8;
-extern s32 D_801EFCBC;
 
 /* --- func_80180B78 (debug/free camera) --- */
 /* Two adjacent debug-key flags. The guard below reads both as one word; the
@@ -59,7 +57,21 @@ extern s32 D_801EFCBC;
  * ROM's lbu at +1. So these are two u8 objects and the guard is a deliberate
  * word read of the pair. */
 
-extern Plat *D_801EFCB4;
+/* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801EFCB0,
+ * 0x801EFCC0), DEFINED here in the ROM's order (glover.yaml;
+ * notes/DATA_HIGH_EXTENTS.md has the extent's evidence).
+ *
+ * UNKNOWN. A word nothing in the ROM references, holding 1. Defined as
+ * bytes because the variables behind it depend on them; the type is not
+ * known. It is this object's by position: the block begins on the 16-byte
+ * boundary after fill, and the next three words are this object's alone. */
+u8 D_801EFCB0[4] = { 0, 0, 0, 1 };
+/* The platform the debug camera is following (func_80180B78), the bias
+ * func_80181A40's blur adds to each averaged byte, and the number of the
+ * next screenshot ("c:\n64%04d.bmp"). */
+Plat *D_801EFCB4 = NULL;
+s32 D_801EFCB8 = 2;
+s32 D_801EFCBC = 0;
 
 extern Rec D_801EAA48[];
 extern Vec3f D_802978E8;
@@ -74,9 +86,6 @@ extern void func_801B760C(Vec3f *v);
 extern void func_801AEC14(void);
 
 extern void func_801BC43C(void);
-extern s32 func_8010D4DC(char *name, s32 mode);
-extern void func_8010D728(s32 fd, void *buf, s32 n);
-extern void func_8010D5FC(s32 fd);
 extern s32 sprintf(void *buf, void *fmt, ...);
 
 /* Forward declarations for functions defined in this file,

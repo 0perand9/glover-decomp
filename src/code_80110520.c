@@ -39,35 +39,6 @@
 /* The front-end state record and its menu items, as src/code_8010E0D0.c
  * recovered them. An item's unk0C is called when the state is left. */
 
-/* Sprite and ObjB as src/code_8014A5C0.c recovered them. */
-typedef struct Tile Tile;
-
-typedef struct Sprite {
-    /* 0x00 */ u8    pad00[0x34];
-    /* 0x34 */ Tile *unk34;
-    /* 0x38 */ u8    pad38[0xC];
-} Sprite; /* 0x44 */
-
-typedef struct ObjB {
-    /* 0x00 */ struct ObjB *next;
-    /* 0x04 */ struct ObjB *prev;
-    /* 0x08 */ void  *unk08;
-    /* 0x0C */ f32    unk0C;
-    /* 0x10 */ f32    unk10;
-    /* 0x14 */ s16    unk14;
-    /* 0x16 */ s16    unk16;
-    /* 0x18 */ s32    unk18;
-    /* 0x1C */ s32    unk1C;
-    /* 0x20 */ u8     unk20;
-    /* 0x21 */ u8     unk21;
-    /* 0x22 */ u8     unk22;
-    /* 0x23 */ u8     unk23;
-    /* 0x24 */ Tile  *unk24;
-    /* 0x28 */ Sprite unk28;
-    /* 0x6C */ s32    unk6C;
-    /* 0x70 */ void  *unk70;
-} ObjB; /* 0x74 */
-
 extern s32      D_801E65A0;
 extern s32      D_801E65A4;
 extern s32      D_801E65A8;
@@ -183,7 +154,7 @@ __inline void func_80110520(void) {
  *    wrong place or the first tail merged into the other two).
  *  - case 3's toggle is a call of func_80110520, expanded in place (see
  *    there). Written out statement by statement it is the same bytes.
- *  - `(s32)arg1->cur` is tested signed throughout (bgtz/blez/slti at
+ *  - `arg1->cur` (s32) is tested signed throughout (bgtz/blez/slti at
  *    0x80111114, 0x80111138, 0x80111B4C, 0x80111D4C). */
 
 /* The selected item's alpha, swinging between 76 and 256; a button's alpha
@@ -360,12 +331,12 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
         if (D_801E65B0 != 0) {
             func_801100B8(arg0, arg1);
         }
-        if ((s32)arg1->cur <= 0) {
+        if (arg1->cur <= 0) {
             if (D_801E65A8 == 0) {
                 arg1->cur = 1;
             }
         }
-        if ((s32)arg1->cur > 0) {
+        if (arg1->cur > 0) {
             if (D_801E65A8 != 0) {
                 arg1->cur = 0;
             }
@@ -400,10 +371,10 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
             func_801469E4(160.0f - D_801F60A0[0], D_801E65B4 + 93, 0xFF, 50, 50, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[8][D_801E7530[0].unk56], 1);
         }
         func_80145680(0);
-        if ((s32)arg1->cur < 2) {
+        if (arg1->cur < 2) {
             arg1->cur = 2;
         }
-        if ((s32)arg1->cur > 3) {
+        if (arg1->cur > 3) {
             arg1->cur = 3;
         }
         if (arg0->code == 4) {
@@ -442,7 +413,7 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
         D_801F6128[5] = 0;
     }
     if (arg0->code == 0 || arg0->code == 1) {
-        if ((s32)arg1->cur > 0) {
+        if (arg1->cur > 0) {
             D_801E6614[arg1->cur - 1] = 6.28f;
         }
     }

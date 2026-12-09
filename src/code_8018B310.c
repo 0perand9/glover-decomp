@@ -56,12 +56,41 @@ s32  func_80139CA0(u8 *name);
 void func_80151FD0(struct ActSkel **dst, s32 handle, u8 *name, s32 arg3);
 
 extern u8 *D_801EFD08[];
-extern s16 D_801EFD60;
-extern s16 D_801EFD62;
-extern s16 D_801EFDB4;
-extern s16 D_801EFDB6;
+/* The particle textures (src/code_801B6370.c), as far as this file's sprite
+ * table needs them: records of 0x10 bytes whose head is a WidgetSub. */
+extern Unk801F1B24 D_801F1B24[];
+
+/* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801EFD60,
+ * 0x801EFDB8), DEFINED here in the ROM's order (glover.yaml;
+ * notes/DATA_HIGH_EXTENTS.md has the extent's evidence, notes/STITCH_FREE.md
+ * the rules). The order of these lines is the layout.
+ *
+ * The particle kind a garib throws (func_801B66D4's first argument, in
+ * func_8018B650 and once more below) and the third argument of the
+ * combo sound (func_8018DFAC, beside the pitch; 0x8C in the plain call). */
+s16 D_801EFD60 = 6;
+s16 D_801EFD62 = 145;
+/* The four garib kinds' sprites, indexed by kind (func_8014B7F0 copies one
+ * into the garib's sprite): each names one of the particle textures through
+ * a cast, as the ROM holds the record's address. include/variables.h
+ * declares it. */
+WidgetDesc D_801EFD64[4] = {
+    { (WidgetSub *)&D_801F1B24[12], 0, 4, 150, 150, 64, 64, 0, 0 },
+    { (WidgetSub *)&D_801F1B24[35], 0, 0, 255, 255, 64, 64, 0, 0 },
+    { (WidgetSub *)&D_801F1B24[19], 0, 4, 255, 255, 64, 64, 0, 0 },
+    { (WidgetSub *)&D_801F1B24[36], 32, 4, 150, 150, 64, 64, 0, 0 },
+};
+/* The rest height of each kind (func_8018B650). Four, one per kind: the
+ * fourth is 0.0. */
+f32 D_801EFDA4[4] = { 10.0f, 13.0f, 13.0f, 0.0f };
+/* The combo timer and the combo count (func_8018B650). */
+s16 D_801EFDB4 = 0;
+s16 D_801EFDB6 = 0;
+/* The pitch step per combo (func_8018B650). This object's last .data, and
+ * NOT DEFINED: it ends at 0x801EFDBA, off a word boundary, in front of fill
+ * ("@Z.?se"), where a `data` filler cannot start; it stays in
+ * main_data_r39z (the code_80182090 precedent). */
 extern s16 D_801EFDB8;
-extern f32 D_801EFDA4[];
 /* The HUD sprite src/code_8014A5C0.c and src/code_8011C7F0.c call ObjB
  * D_80289320; func_8018B650 reads its position's x and y (0x8028932C, +0xC). */
 extern Spr D_80289320;
@@ -91,11 +120,9 @@ extern Pal *D_8029F440[];       /* the ball's textures, by ball kind; `Grid *` i
 extern Pal *D_8028FBB8[2];      /* Glover's two skin textures; `void *` in src/code_80165340.c */
 /* the ball kinds' behaviour records */
 extern s32 D_80297BEC;
-extern s32 D_8029F460;
 void func_8017797C(void);
 void func_801B3BB8(s32 arg0);
 void func_801B760C(Vec3f *v);
-void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
 
 /* src/code_8011C7F0.c's layouts. D_801EAA44[D_801EAB24] is the current save
  * slot, unk11 its difficulty; D_801E7500[] is indexed by difficulty and unk02
@@ -189,7 +216,6 @@ typedef struct ListC {
 } ListC;
 
 extern ListC D_802993A0;
-extern WidgetDesc D_801EFD64[];
 extern f32 func_8015B524(void *arg0, void *arg1, void *arg2, void *arg3);
 
 /* --- registry D: node 0xB0 bytes, embedded in a bigger object at +8 ------ */

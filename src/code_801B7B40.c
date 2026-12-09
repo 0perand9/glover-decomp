@@ -72,152 +72,22 @@ extern Vec3f D_801EC7BC;
 /* The 0x80-byte layout is src/code_8011C7F0.c's (SfxSlot at 0x58); the members
  * between are read off func_801B8824 and func_801B889C. */
 
-extern s32 D_802AA794;
-
 /* The timed shake func_801B9894 arms and func_801B9C44 runs. One object:
  * func_801B9C44 reads and decrements the countdown through a single
  * `la $v1` and 0($v1), three words, where a bare scalar -- which is how
  * src/code_8019A990.c, reading it once, has it -- costs four and never puts
  * its address in a register. */
 
+/* The hint tables, one per language (code_801EAB30.c). */
+extern TipLine D_801EB538[];
+extern TipLine D_801EBB30[];
+extern TipLine D_801EC130[];
 
-/* What the registry at 0x802AA918 holds: a hint-giver, bobbing in place until
- * the player talks to it. src/code_80182090.c walks the same list as `Decal`
- * and names 0x08, 0x20 (an f32) and 0x24. It is NOT a NodeP, which the carve
- * had borrowed for it: 0x4A is not an id here. */
-typedef struct Tip {
-    /* 0x00 */ struct Tip *prev;
-    /* 0x04 */ struct Tip *next;
-    /* 0x08 */ Vec3f unk08;
-    /* 0x14 */ u8 unk14;
-    /* 0x15 */ u8 unk15;
-    /* 0x16 */ s16 unk16;
-    /* 0x18 */ s16 unk18;
-    /* 0x1A */ u8 pad1A[0x12];
-    /* 0x2C */ u8 unk2C;
-    /* 0x2D */ u8 unk2D;
-    /* 0x2E */ u8 pad2E[0x52];
-    /* 0x80 */ void *unk80;
-    /* 0x84 */ Vec3f unk84;
-    /* 0x90 */ s16 unk90;
-    /* 0x92 */ s16 unk92;
-    /* 0x94 */ u8 pad94[4];
-    /* 0x98 */ u8 unk98;
-    /* 0x99 */ u8 pad99[0x17];
-    /* 0xB0 */ s16 unkB0;
-    /* 0xB2 */ u8 padB2[6];
-} Tip; /* 0xB8 */
-
-typedef struct ListP {
-    /* 0x00 */ Tip sentinel;
-    /* 0xB8 */ s32 count;
-} ListP;
-
-extern ListP D_802AA918;
-
-
-
-/* One entry of a cue table: a line of text and what follows it (0 another
- * line, 1 a new page, 2 the end). D_802AA9D8 is the table in use, one of
- * three by language. */
-typedef struct Cue {
-    /* 0x00 */ u8 *unk00;
-    /* 0x04 */ s32 unk04;
-} Cue;
-
-extern Cue D_801EB538[];
-extern Cue D_801EBB30[];
-extern Cue D_801EC130[];
-extern Cue *D_802AA9D8;
-
-
-/* The head of src/code_8014A5C0.c's ObjB, the 0x74-byte screen sprite, at its
- * offsets and with its names. The hint panel is three of them. */
-typedef struct ObjB {
-    /* 0x00 */ struct ObjB *next;
-    /* 0x04 */ struct ObjB *prev;
-    /* 0x08 */ void *unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ s16 unk14;
-    /* 0x16 */ s16 unk16;
-    /* 0x18 */ s32 unk18;
-    /* 0x1C */ s32 unk1C;
-    /* 0x20 */ u8 unk20;
-    /* 0x21 */ u8 unk21;
-    /* 0x22 */ u8 unk22;
-    /* 0x23 */ u8 unk23;
-    /* 0x24 */ u8 pad24[0x50];
-} ObjB; /* 0x74 */
-
-extern ObjB D_802AA720;
-extern ObjB D_802AA828;
-extern ObjB D_802AA8A0;
 extern u8 *D_801EAB6C[];
-extern void *D_802AA798[2];
-extern s16 D_802AA700;
 
 /* A fourth sentinel of the same node type, this one not adjacent to a count
  * that any function here touches. */
 extern NodeP D_802903C0;
-
-/* gbi.h's vertex, union and all. The alignment member is not decoration here:
- * every copy of one in this file is four word moves, which move_by_pieces
- * only emits for an object aligned to 4 or more -- the members alone are
- * 2-aligned and would be copied as eight halfwords -- and NodeQ's first vertex
- * array sits at 0x1B0, four bytes past the end of the fifteen 0x1C-byte
- * segments ahead of it. */
-typedef struct Vtx_t {
-    /* 0x00 */ s16 ob[3];
-    /* 0x06 */ u16 flag;
-    /* 0x08 */ s16 tc[2];
-    /* 0x0C */ u8 cn[4];
-} Vtx_t;
-
-typedef union Vtx {
-    Vtx_t v;
-    long long int force_structure_alignment;
-} Vtx;
-
-/* One cross-section of a trail: its two ends and their two alphas. */
-typedef struct Seg {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ Vec3f unk0C;
-    /* 0x18 */ u8 unk18;
-    /* 0x19 */ u8 unk19;
-} Seg; /* 0x1C */
-
-/* The motion-blur trail: src/code_80182090.c allocates one with the tag "Blur"
- * and calls it that. A ring of fifteen cross-sections and two buffers of the
- * thirty vertices they are drawn from. The two buffers are one [2][30] array:
- * func_801BA84C picks one with unk570 * 0x1E0, and func_801BA5BC fills both
- * the same way spelled either way.
- *
- * NOT RECONCILED with that file: its Blur is the 0x580 bytes it allocates, with
- * an f32 at 0x578, while the list head here is 0x578 bytes of node followed by
- * an s32 count at that same offset. Nothing in this object reads 0x578 off a
- * node, so the node type stops where the head's does. */
-typedef struct NodeQ {
-    /* 0x000 */ struct NodeQ *prev;
-    /* 0x004 */ struct NodeQ *next;
-    /* 0x008 */ Seg unk008[15];
-    /* 0x1B0 */ Vtx unk1B0[2][30];
-    /* 0x570 */ u8 unk570;
-    /* 0x571 */ u8 unk571;
-    /* 0x572 */ u8 unk572;
-    /* 0x573 */ u8 unk573;
-    /* 0x574 */ u8 unk574;
-    /* 0x575 */ u8 unk575;
-    /* 0x576 */ u8 unk576;
-    /* 0x577 */ u8 unk577;
-} NodeQ; /* 0x578 */
-
-typedef struct ListQ {
-    /* 0x000 */ NodeQ sentinel;
-    /* 0x578 */ s32 count;
-} ListQ;
-
-extern ListQ D_802AA9E0;
 
 extern Gfx *D_80202240;
 
@@ -407,35 +277,35 @@ void func_801B7C0C(void) {
         if (D_801EC7D2 == 0 && p->unk14 == 0) {
             if (p->unk15 == 0) {
                 bob = func_80149724(5.0f, D_802004E0, 0) * 10.0f;
-                p->unk90 = bob + 48.0f;
-                p->unk92 = 48.0f - bob;
+                p->unk78.unk18 = bob + 48.0f;
+                p->unk78.unk1A = 48.0f - bob;
                 bob = func_80149724(2.0f, p->unkB0 / 3.0f, 0);
                 dir.x = 1.0f;
                 dir.y = -0.5f;
                 dir.z = 0.0f;
                 func_801490AC(&dir, &dir, D_802004E0);
                 pos = p->unk08;
-                p->unk84.y = p->unk08.y + bob * 4.0f + 10.0f;
+                p->unk78.unk0C.y = p->unk08.y + bob * 4.0f + 10.0f;
                 pos.y += bob;
                 if (D_802004E0 & 1) {
-                    pos = p->unk84;
+                    pos = p->unk78.unk0C;
                     pos.x += func_80147000(7) - 3;
                     pos.y -= 5.0f;
                     pos.z += func_80147000(7) - 3;
                     func_801B66D4(7, &pos, &dir, 0, 0);
                 }
                 if (func_80147000(0x14) == 1) {
-                    p->unk80 = D_802AA798[1];
+                    p->unk78.unk08 = D_802AA798[1];
                 } else {
-                    p->unk80 = D_802AA798[0];
+                    p->unk78.unk08 = D_802AA798[0];
                 }
-                p->unk98 = 0xF0;
+                p->unk78.unk20 = 0xF0;
             } else {
                 bob = func_80149724(10.0f, D_802004E0, 0) * 10.0f;
-                p->unk90 = bob + 48.0f;
-                p->unk92 = 48.0f - bob;
-                p->unk98 = (func_80149724(5.0f, p->unkB0 / 3.0f, 0) + 1.0f) * 30.0f + 60.0f;
-                p->unk80 = D_802AA798[1];
+                p->unk78.unk18 = bob + 48.0f;
+                p->unk78.unk1A = 48.0f - bob;
+                p->unk78.unk20 = (func_80149724(5.0f, p->unkB0 / 3.0f, 0) + 1.0f) * 30.0f + 60.0f;
+                p->unk78.unk08 = D_802AA798[1];
                 p->unk2C = 0x8C;
                 p->unk2D = 0x8C;
             }

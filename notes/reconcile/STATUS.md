@@ -1,5 +1,66 @@
 # Reconciliation: where it stands
 
+## 2026-12-09: the types that blocked the .bss blocks (feat/shared-types)
+
+By hand, one type per commit, each `make objcheck` and `make verify`
+byte-for-byte. UNIFY_LOG.md (last section) has each name and what decided
+it, RENAMES.md (last section) every respelling.
+
+- **code_801B7B40.c's `.bss` is unblocked.** Shared now: `ObjB` (ten
+  files), `Tip`/`ListP` (four, with code_80182090.c's `Decal`), `TipLine`
+  (the hint text line two files called `Cue`; code_801779C0.c's `Cue` is a
+  different record and keeps the name), `NodeQ`/`ListQ`/`BlurSeg`; the SDK's
+  `Sprite`/`Bitmap` (`PR/sp.h`) and `Vtx_t`/`Vtx` (`PR/gbi.h`) for every
+  game file. `variables.h` declares all thirteen of the file's `.bss`
+  globals as one run, so it can define them with no header change.
+- **variables.h is one address-ordered run.** It was two sorted runs, which
+  put some objects' globals in both (code_801AE510.c's) and would have
+  failed `var.py bss` for them.
+- **0x8029F164..0x8029FA70 (code_801A8E30, code_801AE510):** the seven model
+  pointers are `struct ActSkel *` in `variables.h` (`func_801B362C` takes
+  one), `D_8029F170` is `PtclList` there. What is left in that range:
+  `D_8029F440`, below.
+- **HANDOFF item 5:** `D_801EC878` is `s16` (u16 changes func_80143AFC);
+  `D_801EAE70` was already gone; `State.cur` is `s32` with two `(u32)` casts
+  in func_801100B8 (EXCEPTIONS.md); `func_8014D61C` was already settled at
+  its definition; code_80133900.c's four functions and code_8010C920.c's
+  three are in `functions.h`.
+
+- **Then by count of definitions:** `AnimSeg` (5 files; the tag completed),
+  `PlatCrumb` (4), `PlatPath` (9) with `Stop` taking in the loader's
+  `PathPoint` (+0x10 is a word: the reader's `lh 0x12` is cc1 narrowing it
+  to an s16 argument, measured). `unify.py` now finds the objcheck Python
+  through `PYTHON`; note that `unify.py run` REWRITES UNIFY_LOG.md (restore
+  it with git afterwards). After this: 300 named struct definitions in the
+  game files, 54 names defined twice or more (`Node` 11, `Col`, `Entry`,
+  `ObjC`, `ListC` 6 each).
+- **Next:** `PlatSpin` (twelve views of Plat+0x2C): `Vec3f` against indexed
+  `f32[3]` at +0x38..+0x5C, signedness at +0x08/+0x0A/+0x0E, `s32` against
+  `f32` at +0x20, and the loader's floats over the `SfxSlot` at +0x74, each
+  to measure; then `ActSkel`/`ActCol` and the 0x802991A0.. list heads.
+
+**RULING NEEDED: `Src.unk1C` / `Src.unk20`.** `D_8029F440[]` (the ball's
+seven pictures, code_801AE510.c binds each with func_8014FCF8 as a `Src`)
+is `Pal *[]` in code_8018B310.c (Src's layout exactly) and `Grid *[]` in
+code_801AE510.c, which reads and writes +0x1C a byte at a time and +0x20 a
+halfword at a time (func_801B392C). So +0x1C and +0x20 are a `u8 *` and a
+`u16 *` by the ROM, where `structs.h` has `s32` (a recorded choice:
+RENAMES.md, Src). Retyping them is byte-identical in all 181 objects
+(measured) but turns about forty integer uses (display-list words, the
+`*D_8029F438 = ...` slots, func_801C6270's arguments) into `(s32)` casts in
+four files. Either way the array can then be `Src *D_8029F440[]` in
+`variables.h`. Not done: it reverses the recorded choice.
+
+**Not reconciled, and why.** `Blur` (structs.h, 0x580, an f32 at +0x578)
+and `NodeQ` (0x578) are the same allocation name: the platform allocates
+0x580 bytes and writes the float, the player 0x578, and the list head at
+0x802AA9E0 has its count at +0x578, so the node type is 0x578. Expressing
+`Blur` as `{ NodeQ; f32; pad }` is open. The lower end of code_8019A990's
+block, 0x802991A0..0x802996E4, is still declared under several types per
+address (`D_802991A0` six ways, `D_802993A0` eight, `D_80299210`,
+`D_80299250`, `D_80299290`, `D_802994B0`): those are code_80191120's and its
+neighbours' list heads and need their node types reconciled first.
+
 ## 2026-12-08: the struct pass (`unify.py`)
 
 After the 2026-12-07 session every function agent had left its own local

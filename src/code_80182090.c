@@ -32,28 +32,6 @@ typedef struct ActSkel {
 typedef struct ObjPlane { f32 unk00; f32 unk04; u8 pad08[0x6C]; u8 unk74; u8 pad75[3]; } PolyInfo;
 
 
-typedef struct PathPoint {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-    /* 0x0C */ u16 unk0C;
-    /* 0x0E */ u8 pad0E[2];
-    /* 0x10 */ s32 unk10;
-    /* 0x14 */ u16 unk14;
-    /* 0x16 */ u16 unk16;
-} PathPoint;
-
-typedef struct PlatPath {
-    /* 0x00 */ PathPoint *points[20];
-    /* 0x50 */ s16 unk50;
-    /* 0x52 */ u8 pad52[2];
-    /* 0x54 */ u8 unk54;
-    /* 0x55 */ u8 numPoints;
-    /* 0x56 */ u8 unk56;
-    /* 0x57 */ u8 unk57;
-    /* 0x58 */ f32 unk58;           /* swc1 at 0x80185F7C (func_801857D4) */
-} Path;
-
 typedef struct PlatOrbit {
     /* 0x00 */ f32 unk00;
     /* 0x04 */ s8  unk04[4];
@@ -160,22 +138,6 @@ typedef struct PlatCat {
     /* 0x22 */ u8  pad22[2];
 } Cat;
 
-typedef struct PlatCrumb {
-    /* 0x00 */ u8    pad00[2];
-    /* 0x02 */ u16   unk02;
-    /* 0x04 */ u16   unk04;
-    /* 0x06 */ u8    pad06[2];
-    /* 0x08 */ f32   unk08;
-    /* 0x0C */ Vec3f unk0C;
-    /* 0x18 */ u8    pad18[4];
-    /* 0x1C */ s32   unk1C;
-    /* 0x20 */ u8    pad20[4];
-    /* 0x24 */ s32   unk24;
-    /* 0x28 */ u16   unk28;
-    /* 0x2A */ u16   unk2A;
-    /* 0x2C */ u8    pad2C[8];
-} Crumb;
-
 typedef struct PlatPush {
     /* 0x00 */ u8  unk00;
     /* 0x01 */ u8  unk01;
@@ -230,7 +192,6 @@ typedef struct Cameo {
     /* 0x10 */ u8  *list[1];
 } Cameo;
 
-extern Cameo *D_801EFCEC;
 extern void func_8012ACE4(Cameo *c);
 
 extern f32 func_801C4040(f32 a);
@@ -259,9 +220,7 @@ typedef struct Unk82 {
 } Unk82;
 
 
-extern f32 D_801EFCF4;
 
-extern void func_80133900(void *arg0);
 extern void func_801B922C(void *arg0);
 extern void func_8018E610(Unk82 *arg0);
 typedef struct Vent {
@@ -300,8 +259,6 @@ typedef struct Vent {
  * Whole object re-measured: every byte outside func_80186420 identical. */
 extern s16 D_80297C10;
 extern s16 D_801EFD44;
-extern Vent *D_801EFCE8;
-extern Actor *D_801EFCF0;
 
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern void *memcpy(void *dst, void *src, s32 n);
@@ -353,15 +310,6 @@ typedef struct Shadow {
     /* 0xE0 */ PolyInfo *unkE0;
 } Shadow;
 
-typedef struct Decal {
-    /* 0x00 */ struct Decal *next;
-    /* 0x04 */ u8 pad04[0x4];
-    /* 0x08 */ Vec3f unk08;
-    /* 0x14 */ u8 pad14[0xC];
-    /* 0x20 */ f32 unk20;
-    /* 0x24 */ Vec3f unk24;
-} Decal;
-
 typedef struct Unk12 {
     /* 0x00 */ s32 unk00;
     /* 0x04 */ u8  pad04[0x8];
@@ -384,7 +332,6 @@ extern PlatRec D_80290430[];
 extern Unk12  D_801EFDE4[];
 extern Shadow D_80299290;
 extern Group  D_802993A0;
-extern Decal  D_802AA918;
 
 extern void  func_801B6370(void);
 /* Declared here rather than from <string.h>, and deliberately without
@@ -406,7 +353,6 @@ extern s32 func_80186420(s16 arg0, u8 **pp, Plat *plat);
 extern s32 func_801857D4(s16 arg0, u8 **pp);
 
 /* Globals and callees only func_80186420 (so far) uses from this file. */
-extern Buzzer *D_801EFD04;
 extern u8      D_801EAA55[];
 extern void    func_801B87E8(Buzzer *arg0);
 /*
@@ -465,6 +411,35 @@ extern void    func_801B87E8(Buzzer *arg0);
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
+/* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801EFCC0,
+ * 0x801EFD44), DEFINED here in the ROM's order (glover.yaml;
+ * notes/DATA_HIGH_EXTENTS.md has the extent's evidence, notes/STITCH_FREE.md
+ * the rules). The order of the definitions from here to the end of
+ * D_801EFD08 is the layout. Every one is zero but D_801EFD00.
+ *
+ * The level script's player start (op 1, func_801831FC reads twelve bytes
+ * into it), the ball's position as placed, and the player's checkpoint
+ * position (include/variables.h declares the last two). */
+Vec3f D_801EFCC0 = { 0.0f, 0.0f, 0.0f };
+Vec3f D_801EFCCC = { 0.0f, 0.0f, 0.0f };
+Vec3f D_801EFCD8 = { 0.0f, 0.0f, 0.0f };
+/* UNKNOWN. A zero word nothing in the ROM references; defined as bytes
+ * because D_801EFCE8's address depends on them, the type is not known. */
+u8 D_801EFCE4[4] = { 0, 0, 0, 0 };
+/* The level's "Vent", "Cameo" and the actor the level's mesh came from. */
+Vent *D_801EFCE8 = NULL;
+Cameo *D_801EFCEC = NULL;
+Actor *D_801EFCF0 = NULL;
+/* Copied from the level script by op 0xB7 (four bytes). */
+f32 D_801EFCF4 = 0.0f;
+/* The checkpoint state: whether the ball is placed, how it was placed and
+ * the level the checkpoint was taken in (-1: none). include/variables.h
+ * declares the three. */
+s32 D_801EFCF8 = 0;
+s32 D_801EFCFC = 0;
+s32 D_801EFD00 = -1;
+/* The level's "Buzzer" (func_80186420's ops 0xB5/0xB6). */
+Buzzer *D_801EFD04 = NULL;
 /* The power-up model names, indexed by the pickup's kind (code_8018B310's
  * func_8018C584 and func_8018DD54 read it). It is this file's initialised
  * data, the fifteen words at 0x801EFD08 (this object's .data subsegment in
@@ -501,7 +476,7 @@ void func_80182090(s32 arg0) {
     Actor *actor;
     Actor *nextActor;
     Shadow *sh;
-    Decal *dc;
+    Tip *dc;
     Node2 *n;
     s32 i;
     s16 op;
@@ -768,7 +743,7 @@ void func_80182090(s32 arg0) {
         }
     }
 
-    for (dc = D_802AA918.next; dc != &D_802AA918; dc = dc->next) {
+    for (dc = D_802AA918.sentinel.prev; dc != &D_802AA918.sentinel; dc = dc->prev) {
         dc->unk20 = func_8015B524(&dc->unk08, &dc->unk24, &plat, 0);
     }
 }
@@ -800,18 +775,18 @@ void func_80182F64(Plat *plat, f32 x, f32 y, f32 z, s32 arg4) {
     if (plat->unk38->numPoints < 20) {
         plat->unk38->unk54 = 1;
         if (plat->unk28 == 0) {
-            plat->unk38->points[plat->unk38->numPoints] = func_8013FCDC(0x18, 1, "Path_Point");
+            plat->unk38->stops[plat->unk38->numPoints] = func_8013FCDC(0x18, 1, "Path_Point");
             if (arg4 == 0) {
-                plat->unk38->points[plat->unk38->numPoints]->unk0C = 1;
+                plat->unk38->stops[plat->unk38->numPoints]->unk0C = 1;
             } else {
-                plat->unk38->points[plat->unk38->numPoints]->unk0C = arg4;
+                plat->unk38->stops[plat->unk38->numPoints]->unk0C = arg4;
             }
-            plat->unk38->points[plat->unk38->numPoints]->x = x;
-            plat->unk38->points[plat->unk38->numPoints]->y = y;
-            plat->unk38->points[plat->unk38->numPoints]->z = z;
+            plat->unk38->stops[plat->unk38->numPoints]->pos.x = x;
+            plat->unk38->stops[plat->unk38->numPoints]->pos.y = y;
+            plat->unk38->stops[plat->unk38->numPoints]->pos.z = z;
             plat->unk38->numPoints = plat->unk38->numPoints + 1;
             if (plat->unk38->numPoints == 1) {
-                func_8018315C(plat, plat->unk38->points[0], 0);
+                func_8018315C(plat, plat->unk38->stops[0], 0);
                 plat->unk38->unk50 = arg4;
                 if (plat->unk38->unk50 == 0) {
                     plat->unk38->unk50 = plat->unk38->unk50 + 1;
@@ -949,23 +924,6 @@ s32 func_80183340(s16 arg0, u8 **pp) {
 
 /* What func_801835F4 builds or fills in, each as far as it does. */
 
-/* A hint-giver, "tip": src/code_801B7B40.c's Tip (the registry at
- * 0x802AA918, which this file walks as Decal). Its last 0x38 bytes are a
- * sprite. */
-typedef struct Tip {
-    /* 0x00 */ u8    pad00[0x8];
-    /* 0x08 */ Vec3f unk08;
-    /* 0x14 */ u8    unk14;
-    /* 0x15 */ u8    pad15[0x3];
-    /* 0x18 */ s16   unk18;
-    /* 0x1A */ u8    pad1A[0x12];
-    /* 0x2C */ u8    unk2C;
-    /* 0x2D */ u8    pad2D[0x4B];
-    /* 0x78 */ Spr   unk78;
-    /* 0xB0 */ s16   unkB0;
-    /* 0xB2 */ u8    padB2[0x6];
-} Tip; /* 0xB8 */
-
 /* src/code_80188F90.c's Node, a light. */
 typedef struct Light {
     /* 0x00 */ u8  pad00[0x9];
@@ -1039,9 +997,7 @@ typedef struct Lights {
     /* 0x00 */ u8 col[3];
 } Lights;
 
-extern Src   *D_802AA798[2];
 extern Lights D_802991A0;
-extern Vec3f  D_801EFCC0;
 extern Fog    D_801ED400;
 extern u8     D_801ED40C[][4];
 extern Joint  D_801F95C8;
@@ -2503,10 +2459,10 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
     if (arg0 == 0xC7) {
         memcpy(sp18, *arg1, 6);
         *arg1 += 6;
-        arg2->unk3C->unk2A = sp18[0];
-        arg2->unk3C->unk1C = sp18[1];
-        arg2->unk3C->unk24 = sp18[1];
-        arg2->unk3C->unk28 = sp18[2];
+        arg2->unk3C->sfx.unk12 = sp18[0];
+        arg2->unk3C->sfx.unk04 = sp18[1];
+        arg2->unk3C->sfx.unk0C = sp18[1];
+        arg2->unk3C->sfx.unk10 = sp18[2];
         return 1;
     }
     if (arg0 == 0x6E) {
@@ -2931,9 +2887,9 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor) {
     if (arg0 == 0xC2) {
         memcpy(sp18, *arg1, 6);
         *arg1 += 6;
-        arg2->unk38->points[arg2->unk38->numPoints - 1]->unk16 = sp18[0];
-        arg2->unk38->points[arg2->unk38->numPoints - 1]->unk10 = (s16)sp18[1];
-        arg2->unk38->points[arg2->unk38->numPoints - 1]->unk14 = sp18[2];
+        arg2->unk38->stops[arg2->unk38->numPoints - 1]->unk16 = sp18[0];
+        arg2->unk38->stops[arg2->unk38->numPoints - 1]->unk10 = (s16)sp18[1];
+        arg2->unk38->stops[arg2->unk38->numPoints - 1]->unk14 = sp18[2];
         return 1;
     }
     if (arg0 == 0x5E) {
@@ -2952,8 +2908,8 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor) {
             arg2->unk2C->unk68[1] = 1;
             arg2->unk2C->unk04.b[1] = 1;
             arg2->unk2C->unk5C[1] = arg2->unk2C->unk38[1] =
-                func_801496C8(func_80147460(arg2->unk38->points[0]->x - arg2->unk38->points[1]->x,
-                                            arg2->unk38->points[0]->z - arg2->unk38->points[1]->z));
+                func_801496C8(func_80147460(arg2->unk38->stops[0]->pos.x - arg2->unk38->stops[1]->pos.x,
+                                            arg2->unk38->stops[0]->pos.z - arg2->unk38->stops[1]->pos.z));
         } else {
             func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have LOOKATPOINT without PLATFORM\n"));
         }
@@ -2983,8 +2939,8 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor) {
             arg2->unk2C->unk68[0] = 1;
             arg2->unk2C->unk04.b[1] = 1;
             arg2->unk2C->unk5C[1] = arg2->unk2C->unk38[1] =
-                func_801496C8(func_80147460(arg2->unk38->points[0]->x - arg2->unk38->points[1]->x,
-                                            arg2->unk38->points[0]->z - arg2->unk38->points[1]->z));
+                func_801496C8(func_80147460(arg2->unk38->stops[0]->pos.x - arg2->unk38->stops[1]->pos.x,
+                                            arg2->unk38->stops[0]->pos.z - arg2->unk38->stops[1]->pos.z));
         } else {
             func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have GOFORWARDS without PLATFORM\n"));
         }
@@ -3018,9 +2974,9 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor) {
         *arg1 += 2;
         arg2->unk38->unk57 = sp18[0];
         arg2->unk38->unk56 = sp18[0];
-        arg2->act.unk34 = *(Vec3f *)arg2->unk38->points[(s16)sp18[0]];
+        arg2->act.unk34 = *(Vec3f *)arg2->unk38->stops[(s16)sp18[0]];
         arg2->act.unk40 = arg2->act.unk34;
-        arg2->unk38->unk50 = arg2->unk38->points[(s16)sp18[0]]->unk0C;
+        arg2->unk38->unk50 = arg2->unk38->stops[(s16)sp18[0]]->unk0C;
         return 1;
     }
     if (arg0 == 0x6C) {

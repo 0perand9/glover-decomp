@@ -217,12 +217,16 @@ D_801E7667 = 0x801E7667;
 _B04D58A0SegmentRomEnd = 0xB04DA9A0;
 _B04E3EE0SegmentRomStart = 0xB04E3EE0;
 
-/* Two names for the inside of D_801F00A8, the enemy model-name table that
+/* Names for the inside of D_801EFDE4 (the enemy-type records) and of
+ * D_801F00A8, the enemy model-name table, both of which
  * src/code_80191120.c defines (its .data): src/code_8011AB30.c declares
  * elements 28..30 as an array of its own and src/code_8011C7F0.c element 31
  * as a scalar. Offsets from the definition, not numbers, so they move with
  * it; each line is a debt of the file named and goes when that file spells
  * the element. */
+D_801EFDE8 = D_801EFDE4 + 0x004; /* code_8018E660.c, code_801AE510.c, code_801BB710.c: &D_801EFDE4[0].scale, as Vec3f[] */
+D_801EFE48 = D_801EFDE4 + 0x064; /* code_801A8E30.c: D_801EFDE4[8].scale */
+D_801F00A0 = D_801EFDE4 + 0x2BC; /* code_80165340.c, code_80191120.c: D_801EFDE4[58].scale */
 D_801F0118 = D_801F00A8 + 0x70; /* code_8011AB30.c: [28] "bugle.ndo" */
 D_801F0124 = D_801F00A8 + 0x7C; /* code_8011C7F0.c: [31] "hubchicken1.ndo" */
 
@@ -254,6 +258,14 @@ D_801F0F0C = D_801F0330 + 0xBDC;  /* code_801A8E30.c: D_801F0330[15].unk9C */
 D_801F1760 = D_801F0330 + 0x1430; /* code_801A8E30.c: D_801F0330[26].unkB0 */
 D_801F18CE = D_801F0330 + 0x159E; /* code_801A8E30.c: D_801F0330[28].unk9E */
 D_801F1998 = D_801F0330 + 0x1668; /* code_801A8E30.c: D_801F0330[29].unkA8 */
+
+/* Names for elements of src/code_80162BE0.c's zoom tables (its .data), which
+ * code_80139D70.c and code_80133E60.c declare as globals of their own.
+ * Offsets, not numbers; each is a debt of the file named. */
+D_801EEB80 = D_801EEB7C + 0x4; /* code_80139D70.c: D_801EEB7C[1] */
+D_801EEB84 = D_801EEB7C + 0x8; /* code_80133E60.c, code_80139D70.c: D_801EEB7C[2] */
+D_801EEB98 = D_801EEB94 + 0x4; /* code_80139D70.c: D_801EEB94[1] */
+D_801EEB9C = D_801EEB94 + 0x8; /* code_80139D70.c: D_801EEB94[2] */
 
 /* cc1 clears the tail of an initialised automatic array with a call it emits
  * as "memset" (func_801198D0's `char buf[20] = "M";`, jal at 0x80119CA4).

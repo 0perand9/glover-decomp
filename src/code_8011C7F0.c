@@ -82,37 +82,11 @@
 
 f32  sqrtf(f32 x);
 
-typedef struct Tile Tile;
-
-/* Fog, Sprite, ObjB, ObjC and ListC are the layouts src/code_801425D0.c and
+/* ObjC and ListC are the layouts src/code_801425D0.c and
  * src/code_8014A5C0.c already recovered and match against; only the members
  * this object actually reaches are named here, the rest is padding at the
  * established offsets. Contradicting a sibling's layout is not an option, so
  * these are copied rather than re-derived. */
-
-typedef struct Sprite {
-    /* 0x00 */ u8    pad00[0x34];
-    /* 0x34 */ Tile *unk34;
-    /* 0x38 */ u8    pad38[0xC];
-} Sprite; /* 0x44 */
-
-typedef struct ObjB {
-    /* 0x00 */ struct ObjB *next;
-    /* 0x04 */ u8     pad04[8];
-    /* 0x0C */ f32    unk0C;
-    /* 0x10 */ f32    unk10;
-    /* 0x14 */ u8     pad14[4];
-    /* 0x18 */ s32    unk18;
-    /* 0x1C */ s32    unk1C;
-    /* 0x20 */ u8     unk20;
-    /* 0x21 */ u8     unk21;
-    /* 0x22 */ u8     unk22;
-    /* 0x23 */ u8     unk23;
-    /* 0x24 */ Tile  *unk24;
-    /* 0x28 */ Sprite unk28;
-    /* 0x6C */ s32    unk6C;
-    /* 0x70 */ void  *unk70;
-} ObjB; /* 0x74 */
 
 typedef struct ObjC {
     /* 0x00 */ struct ObjC *next;
@@ -265,11 +239,6 @@ typedef struct PlatSpin {
     /* 0x90 */ u8      pad90[8];
 } Orbit98; /* 0x98 */
 
-typedef struct PlatCrumb {
-    /* 0x00 */ u8      pad00[0x18];
-    /* 0x18 */ SfxSlot sfx;
-} Wave;
-
 /* The moving object of the list at 0x802904D4: src/code_80179810.c's `Obj`
  * (and src/code_80182090.c's `Plat`), with the members this object reaches.
  * It carries an actor at +0x80, so what this file used to name unkA6 and
@@ -277,10 +246,6 @@ typedef struct PlatCrumb {
  * byte the actor ends and is the struct's tail. unk18 is the kind
  * func_801246AC switches on (`lw 0x18($s2)`), unk38 a record whose s16 at
  * +0x50 that function sets (0x80124A58). */
-typedef struct PlatPath {
-    /* 0x00 */ u8  pad00[0x50];
-    /* 0x50 */ s16 unk50;
-} Path;
 
 /* Reduced copies of three objects other files establish whole, with the
  * members this object reaches, under those files' names.
@@ -719,9 +684,6 @@ void func_8011CCF0(void) {
 extern char  *D_801F0124;
 extern s32    D_801E7590;
 extern ObjB   D_801F8BD0[];
-extern ObjB   D_802AA720;
-extern ObjB   D_802AA828;
-extern void  *D_802AA798[2];
 extern Asset *D_80297908;
 extern Asset *D_8029790C;
 extern Asset *D_80297910;
@@ -736,13 +698,12 @@ void func_8011C8F4(s32 level);
 
 /* The lists func_8011CD50 empties. Each is declared with the node type of
  * the file that owns it where this file already had one (ListB, ListC,
- * BulletList, ListN, ListO, Plat); for the rest only the links and the members the
- * teardown frees are named.
+ * BulletList, ListN, ListO, ListP, ListQ, PtclList, Plat); for the rest only the links
+ * and the members the teardown frees are named.
  *
  * Link: a node of which only the link at +0 is reached. The sentinels at
- * 0x8029F170 (src/code_801A6820.c's ListI), 0x802AA9E0 (ListQ), 0x802AA918
- * (ListP), 0x8029948C, 0x80299290, 0x80299250 (ListJ, with its count at
- * +0x3C), 0x802991A8 and 0x802892D8 (SprList) are walked that way. */
+ * 0x8029948C, 0x80299290, 0x80299250 (ListJ, with its count at +0x3C), 0x802991A8 and 0x802892D8
+ * (SprList) are walked that way. */
 typedef struct Link {
     /* 0x00 */ struct Link *next;
 } Link;
@@ -834,10 +795,7 @@ typedef struct NodeF {
  * (func_80128F74 reads the first of records 0..8 and both of record 0). */
 
 extern NodeH   D_802994B0;
-extern Link    D_8029F170;
 extern NodeR   D_802903C0;
-extern Link    D_802AA9E0;
-extern Link    D_802AA918;
 extern Link    D_8029948C;
 extern Link    D_80299290;
 extern LinkJ   D_80299250;
@@ -853,7 +811,6 @@ extern ObjB    D_8028F618;
 extern ObjB    D_8028F708;
 extern ObjB    D_8028DA40[];
 extern ObjB    D_8028F3D0[];
-extern ObjB    D_802AA8A0;
 extern ObjB    D_801F92F8;
 void func_8011FF08(ObjB *node);
 void func_8011FE48(void);
@@ -894,12 +851,15 @@ void func_8011CD50(s32 arg0) {
     SubB *bnext;
     NodeH *h;
     NodeH *hnext;
-    Link *l;
+    Ptcl *c;
+    Ptcl *cnext;
     Link *lnext;
     NodeR *r;
     NodeR *rnext;
-    Link *q;
-    Link *p;
+    NodeQ *q;
+    NodeQ *qnext;
+    Tip *p;
+    Tip *pnext;
     NodeO *o;
     NodeO *onext;
     Seq *k;
@@ -1042,9 +1002,9 @@ void func_8011CD50(s32 arg0) {
         }
         func_80141720(&h);
     }
-    for (l = D_8029F170.next; l != &D_8029F170; l = lnext) {
-        lnext = l->next;
-        func_80141720(&l);
+    for (c = D_8029F170.sentinel.prev; c != &D_8029F170.sentinel; c = cnext) {
+        cnext = c->prev;
+        func_80141720(&c);
     }
     for (r = D_802903C0.next; r != &D_802903C0; r = rnext) {
         rnext = r->next;
@@ -1053,12 +1013,12 @@ void func_8011CD50(s32 arg0) {
         }
         func_80141720(&r);
     }
-    for (q = D_802AA9E0.next; q != &D_802AA9E0; q = lnext) {
-        lnext = q->next;
+    for (q = D_802AA9E0.sentinel.prev; q != &D_802AA9E0.sentinel; q = qnext) {
+        qnext = q->prev;
         func_80141720(&q);
     }
-    for (p = D_802AA918.next; p != &D_802AA918; p = lnext) {
-        lnext = p->next;
+    for (p = D_802AA918.sentinel.prev; p != &D_802AA918.sentinel; p = pnext) {
+        pnext = p->prev;
         func_80141720(&p);
     }
     for (o = D_802AA7A0.sentinel.prev; o != &D_802AA7A0.sentinel; o = onext) {
@@ -2049,10 +2009,10 @@ void func_8011FE48(void) {
 }
 
 /* 0x5C is the sprite's own tile pointer -- ObjB's Sprite sits at 0x28 and its
- * Tile * at 0x34 -- so this drops the sprite's tile and then the node's. */
+ * bitmap at 0x34 -- so this drops the sprite's tiles and then the node's. */
 void func_8011FF08(ObjB *node) {
     func_8014AAB8(node);
-    func_80141720(&node->unk28.unk34);
+    func_80141720(&node->unk28.bitmap);
     func_80141720(&node->unk24);
 }
 
@@ -3071,7 +3031,6 @@ void func_801230A8(void) {
 }
 
 
-void func_8010D5FC(s32 fd);
 void func_80125794(void);
 void func_80128F74(void);
 void func_80129AFC(void);

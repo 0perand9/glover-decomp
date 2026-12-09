@@ -70,13 +70,6 @@ struct ActCol {
     /* 0x189 */ u8  unk189;
 };
 
-/* One entry of an animation's clip table (12 bytes; only the first frame is
- * read here). */
-struct AnimSeg {
-    /* 0x00 */ s16 unk00;
-    /* 0x02 */ u8  pad02[0xA];
-};
-
 /* A per-frame count func_8019787C keeps and func_80198C20 clears; only this
  * object touches it. */
 extern s32    D_8029F100;
@@ -88,7 +81,6 @@ f32 func_80147460(f32 y, f32 x);
 void func_80147B10(Quat *a, Quat *b, f32 c, Quat *d);
 void func_801499EC(Vec3f *dst, Vec3f *src, Quat *q);
 void func_801B2B58(Actor *a, f32 b, f32 c);
-s32 func_80133E24(Unk300 *o, f32 arg1);
 f32 sqrtf(f32 x);
 
 /* The per-kind enemy routines func_80198C20 dispatches to: the ones below it
@@ -1106,18 +1098,18 @@ void func_801990D4(Unk300 *o) {
         func_80178134(0x36, &o->actor.unk34, 0x64, 0x80);
     }
     if (o->actor.unkDC->unk02 == 0xF) {
-        if (func_80133E24(o, 42.0f)) {
+        if (func_80133E24(&o->actor, 42.0f)) {
             func_80178134(0x34, &o->actor.unk34, 0x64, 0x80);
         }
-        if (func_80133E24(o, 60.0f)) {
+        if (func_80133E24(&o->actor, 60.0f)) {
             func_80178134(0x35, &o->actor.unk34, 0x64, 0x80);
         }
     }
     if (o->actor.unkDC->unk02 == 5) {
-        if (func_80133E24(o, 25.0f)) {
+        if (func_80133E24(&o->actor, 25.0f)) {
             func_80178134(0x34, &o->actor.unk34, 0x32, 0x80);
         }
-        if (func_80133E24(o, 35.0f)) {
+        if (func_80133E24(&o->actor, 35.0f)) {
             func_80178134(0x35, &o->actor.unk34, 0x32, 0x80);
         }
     }

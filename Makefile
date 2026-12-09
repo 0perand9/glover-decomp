@@ -109,16 +109,30 @@ FIXUPFLAGS :=
 # queue D_801FB268 at 0 mod 16, 6454 differing ranges
 # (notes/stitchfree/bss_as_ld_commons_FAILS.patch is that attempt).
 #
-# So each `.comm name,size` becomes `.globl name` + `.lcomm name,size`: the
-# same symbol, still global, allocated by the assembler in the place and with
-# the alignment the ROM has. Nothing else in the file changes.
+# So each `.comm name,size` becomes `.globl name` + an allocation in .bss in
+# line order: the same symbol, still global, in the place the ROM has it.
+# Each `.lcomm` (a static) gets the same allocation without the `.globl`.
+#
+# THE ALIGNMENT DEPENDS ON THE KIND, measured (notes/BSS_ALIGNMENT.md):
+#   a GLOBAL (`.comm`): 8 if 8 bytes or more, 4 if 4 or more, 2 if 2 or more
+#     -- gas's own `.lcomm` ladder. code_8012ACC0 shows it: two 0x24-byte
+#     Joints other files use, at 0x801F95C8 and 0x801F95F0, the second on 8
+#     right behind the first's end at 4 mod 8.
+#   a STATIC (`.lcomm`): the largest power of two that DIVIDES the size, at
+#     most 8. code_8012C5E0 shows it: 12-byte Vec3fs at 4 mod 8 directly
+#     behind other 12-byte objects (0x801FA6B4, 0x801FA6CC, 0x801FA6E4), which
+#     the ladder would put on 8. Only that file uses them.
+# No rule on size alone fits both objects. gas's `.lcomm` takes no alignment
+# on MIPS ELF, so the allocation is spelled out: `.section .bss`, `.align`,
+# the label, `.space`, `.previous` (an `.lcomm` cc1 writes above a function
+# for a function-local static must not leave the text in .bss).
 #
 # It must NOT be turned on for the SDK's objects: their commons follow the
 # other rule (16 for a 0x18 queue), which is what ld does with a real `.comm`
 # (io/siacs.c). The two libraries did not go through the same assembler.
 COMM_IN_ORDER :=
 # In a variable because the expression has commas, which $(if) would split on.
-COMM_IN_ORDER_CMD = sed -i -E 's/^\t\.comm\t([^,]+),/\t.globl\t\1\n\t.lcomm\t\1,/'
+COMM_IN_ORDER_CMD = awk 'BEGIN { FS = "[\t,]+" } /^\t\.l?comm\t/ { s = $$4 + 0; k = ($$2 == ".comm") ? ((s >= 8) ? 3 : (s >= 4) ? 2 : (s >= 2) ? 1 : 0) : ((s % 8 == 0) ? 3 : (s % 4 == 0) ? 2 : (s % 2 == 0) ? 1 : 0); if ($$2 == ".comm") printf "\t.globl\t%s\n", $$3; printf "\t.section\t.bss\n\t.align\t%d\n%s:\n\t.space\t%d\n\t.previous\n", k, $$3, s; next } { print }' build/$*.fixed.s > build/$*.fixed2.s && mv build/$*.fixed2.s build/$*.fixed.s
 # The SDK's counterpart, set to 1 per object. WHAT THE ROM SHOWS: an SDK
 # object's commons are one run in the order cc1 wrote their `.comm` lines,
 # each aligned to the power of two at or above its size, capped at 16 -- the
@@ -219,7 +233,7 @@ build/%.c.o: %.c tools/fixup_asm.py tools/asm_processor.py
 	$(CPP) $(CPPFLAGS) -I$(dir $<) -MMD -MP -MT $@ -MF build/$*.d build/$*.stripped.c -o build/$*.i
 	$(CC1) build/$*.i -o build/$*.raw.s $(CC1FLAGS)
 	$(PYTHON) tools/fixup_asm.py $(FIXUPFLAGS) build/$*.raw.s build/$*.fixed.s
-	$(if $(COMM_IN_ORDER),$(COMM_IN_ORDER_CMD) build/$*.fixed.s)
+	$(if $(COMM_IN_ORDER),$(COMM_IN_ORDER_CMD))
 	$(if $(SDK_COMM_IN_ORDER),$(SDK_COMM_IN_ORDER_CMD))
 	$(PYTHON) tools/asm_processor.py merge $< build/$*.fixed.s build/$*.s
 	$(AS) $(ASFLAGS_C) -o $@ build/$*.s
@@ -567,7 +581,10 @@ build/src/code_80132940.c.o: CC1FLAGS  := -O0 -G0 -quiet
 build/src/code_80132940.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_80132940.c.o: COMM_IN_ORDER := 1
 build/src/code_8012C2B0.c.o: CC1FLAGS  := -O0 -G0 -quiet
-build/src/code_8012C2B0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .data and .bss (notes/code_8012C2B0_DATA.md): -G 0 for
+# gas and COMM_IN_ORDER, as at code_80133E60.
+build/src/code_8012C2B0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_8012C2B0.c.o: COMM_IN_ORDER := 1
 # code_801326F0 is -O2 but still needs the ASSEMBLER at -O1: func_80132880's
 # epilogue is "addiu $sp / jr $ra / nop" in the ROM, i.e. the delay slot is
 # left empty, and gas -O2 fills it. Measured, not assumed -- the same C is
@@ -576,7 +593,15 @@ build/src/code_8012C2B0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # cannot reach them $gp-relative -- 16/100 without -G0, 100/100 with it;
 # func_80132880 is 45/45 either way.
 build/src/code_801326F0.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_801326F0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .data and .bss word and block: -G 0 for gas, as at
+# code_80133E60 below (one .bss variable, so COMM_IN_ORDER changes nothing
+# and is set for the same reason the others are).
+build/src/code_801326F0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_801326F0.c.o: COMM_IN_ORDER := 1
+# The text-less sound-effect object (src/code_801E7760.c). Data only: -G0 so
+# no definition goes to .sdata; the optimisation level changes no data.
+build/src/code_801E7760.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_801E7760.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O2 -Iinclude -I.
 # code_8011AB30. -O2: no function in the range builds an $fp frame, values
 # live in $s0-$s3/$f20-$f23 across calls and delay slots are filled. The
 # assembler must stay at -O1, and that was measured here rather than inherited:
@@ -629,13 +654,19 @@ build/src/code_8011C7F0.c.o: FIXUPFLAGS := --pad-rodata16
 # unfilled `jr $ra` delay slot, which gas -O2 fills (8 words and a length
 # mismatch at gas -O2, 9/9 at -O1).
 build/src/code_8012ACC0.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_8012ACC0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .data and .bss (notes/code_8012ACC0_DATA.md): -G 0 for
+# gas and COMM_IN_ORDER, as at code_80133E60.
+build/src/code_8012ACC0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_8012ACC0.c.o: COMM_IN_ORDER := 1
 # code_8012C5E0 (13 functions, 0x6110 bytes). -O2: none of the thirteen has
 # "addu $fp, $sp, $zero" (its lower neighbour code_8012C2B0 is -O0, which is
 # part of what proves that boundary), values live in $s0-$s7 across calls and
 # delay slots are filled. Assembler at -O1 like the rest of the blob.
 build/src/code_8012C5E0.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_8012C5E0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .data and .bss (notes/code_8012C5E0_DATA.md): -G 0 for
+# gas and COMM_IN_ORDER, as at code_80133E60.
+build/src/code_8012C5E0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_8012C5E0.c.o: COMM_IN_ORDER := 1
 # -O2, verified rather than inferred from the neighbours: the 33 functions
 # below 0x801425D0 all build an $fp frame and spill their arguments, and not
 # one of the 12 functions from 0x801425D0 to 0x80145674 mentions $fp. They
@@ -982,6 +1013,8 @@ SDK_DATA16_TUS := \
 $(foreach f,$(SDK_DATA16_TUS),build/$(f).o): FIXUPFLAGS := --sdk --pad-data16
 # Objects whose commons are allocated in line order (see SDK_COMM_IN_ORDER).
 build/src/libultra/os/timerintr.c.o: SDK_COMM_IN_ORDER := 1
+build/src/libultra/io/controller.c.o: SDK_COMM_IN_ORDER := 1
+build/src/libultra/io/leodiskinit.c.o: SDK_COMM_IN_ORDER := 1
 # The same for .rodata: each pool ends short of the next object's 16-byte line
 # and the zeros between are the object's trailing .align, not a blob.
 build/src/libultra/io/aisetfreq.c.o: FIXUPFLAGS := --sdk --pad-rodata16
@@ -1038,6 +1071,8 @@ build/src/libultra/gu/rotate.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-da
 # lookathil.c: its five doubles end eight bytes short of perspective.c's run on
 # the 16-byte line, and the zeros between are its trailing .align.
 build/src/libultra/gu/lookathil.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-rodata16
+build/src/libultra/gu/cosf.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-rodata16
+build/src/libultra/gu/sinf.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-rodata16
 
 # Raw binary blobs (assets, and any region not yet classified) are wrapped into
 # relocatable objects so the linker can place them verbatim. The blob must land

@@ -23,7 +23,7 @@
  * WHY THE .data AND THE STRINGS ARE ONE OBJECT. No instruction anywhere
  * references a byte of run 15. What references it is 1,208 words in .data,
  * every one of them in [0x801EAB30, 0x801EC740) -- and every word in that
- * range is either such a pointer, a small integer beside one (the Cue
+ * range is either such a pointer, a small integer beside one (the TipLine
  * tables' codes), or zero. cc1 writes the strings of a file-scope
  * initialiser into the .rdata of the file that holds the initialiser, so
  * the tables and the strings are one file's. The .data begins on a 16-byte
@@ -56,14 +56,6 @@
  * measurements. */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
-
-/* code_801B7B40.c's Cue, the one other file that reads these tables, which
- * declares it locally: a line of text and what follows it (0 another line,
- * 1 a new page, 2 the end). */
-typedef struct Cue {
-    /* 0x00 */ u8 *unk00;
-    /* 0x04 */ s32 unk04;
-} Cue;
 
 /* What follows is every message the game draws, three languages to a
  * message (English, French, German; D_801E7530[0].unk56 picks the column).
@@ -439,7 +431,7 @@ Unk801EAF00 D_801EAF00[199] = {
 
 /* Mr Tip's hints, one table per language -- code_801B7B40 (func_801B7B40
  * picks one into D_802AA9D8). English: */
-Cue D_801EB538[191] = {
+TipLine D_801EB538[191] = {
     { "HI, MY NAME IS", 0 },
     { "MR TIP.  IF YOU WANT", 0 },
     { "ANY HINTS, JUST", 0 },
@@ -634,7 +626,7 @@ Cue D_801EB538[191] = {
 };
 
 /* French: */
-Cue D_801EBB30[192] = {
+TipLine D_801EBB30[192] = {
     { "BONJOUR, JE M'APPELLE", 0 },
     { "M. TIP. SI TU VEUX", 0 },
     { "DES CONSEILS, JE", 0 },
@@ -830,7 +822,7 @@ Cue D_801EBB30[192] = {
 };
 
 /* German: */
-Cue D_801EC130[194] = {
+TipLine D_801EC130[194] = {
     { "HI, MEIN NAME IST", 0 },
     { "DR. TIP. WENN DU HILFE", 0 },
     { "BRAUCHST, SPRICH", 0 },

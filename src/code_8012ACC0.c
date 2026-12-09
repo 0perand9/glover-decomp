@@ -51,11 +51,28 @@ typedef struct ActCol {
 
 /* The weather emitter's state, src/code_801B7B40.c's record. */
 
-/* The camera's two followed pointers as case 1 found them, and a position of
- * the file's own for the camera to follow. */
-extern Vec3f *D_801F95C0;
-extern Vec3f *D_801F95C4;
-extern Vec3f D_801F9618;
+/* THIS OBJECT'S DATA, defined here (notes/code_8012ACC0_DATA.md).
+ *
+ * .data, vram 0x801E76B0, one word between two runs of linker debris
+ * ("AEXW4eve" below, "@@Z?_Clocpt" above), so the whole of an object's
+ * .data; this object is the only one with text between code_8011C7F0 and
+ * code_8012C2B0. Its code does not use it: code_8011C7F0 and code_80182090
+ * do (the joints of the model being followed). Declared in variables.h. */
+Joint *D_801E76B0 = 0;
+
+/* .bss, vram 0x801F95C0..0x801F968C, in the order include/variables.h
+ * declares it (the .bss rule): the camera's two followed pointers as case 1
+ * found them; two joints code_80139D70 and code_80182090 use; a position of
+ * the file's own for the camera to follow; and the sequence list six files
+ * use. All six are globals on the ladder (notes/BSS_ALIGNMENT.md): the
+ * second joint, the position and the list each sit on 8 behind an end at 4
+ * mod 8. */
+Vec3f *D_801F95C0;
+Vec3f *D_801F95C4;
+Joint D_801F95C8;
+Joint D_801F95F0;
+Vec3f D_801F9618;
+SeqList D_801F9628;
 
 #define ABS(x) ((x) > 0 ? (x) : -(x))
 /* A vector copied through two addresses (src/code_8019A990.c's macro; see

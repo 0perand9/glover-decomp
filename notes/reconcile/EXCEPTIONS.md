@@ -206,3 +206,17 @@ a byte inside a wider member is read on its own.
 them is byte-identical on the struct). The comment at `Actor` has the
 instructions.
 
+
+## State.cur: signed in the screens, unsigned in the menu driver
+
+`State.cur` (structs.h) is compared signed by the four menu screens
+(code_80110520.c, code_80112830.c, code_80117020.c, code_80118B70.c: bgtz,
+blez and slti, eleven sites, 0x80111114 the first) and unsigned by
+code_8010E0D0.c's func_801100B8 (sltu at 0x8011027C against
+`D_801F613C - 1`, at 0x80110328 against `D_801F6128[4]`). No one spelling
+gives both: as `u32` (how it was shared first) the screens needed eleven
+`(s32)` casts; as `s32` func_801100B8 needs two `(u32)` casts. Making the
+other operands unsigned instead is contradicted: `D_801F6128` as `u32[]`
+changes five objects. CHOICE: `s32`, the two casts at the driver's bound
+tests. The original very likely had two views of the record (or of the
+count it is compared with); the ROM does not say which.

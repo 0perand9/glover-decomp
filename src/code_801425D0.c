@@ -213,13 +213,6 @@ extern s32     D_801EC814;
 /* func_80142A10's globals. The model handles are Skel * because that is what
  * func_80151FD0 loads into (Actor.unkC8 is the same type). */
 extern Slot    D_801F0330[];
-extern Skel   *D_8029F5CC;
-extern Skel   *D_8029FA60;
-extern Skel   *D_8029F460;
-extern Skel   *D_8029F43C;
-extern Skel   *D_8029F970;
-extern Skel   *D_8029F0F0;
-extern Skel   *D_802996E4;
 
 extern s32  func_80139CA0(u8 *name);
 extern void func_80151FD0(Skel **dst, s32 handle, u8 *name, s32 arg3);
@@ -229,7 +222,6 @@ extern void func_801B3D60(void);
 extern void func_801A7AC4(u8);
 extern void func_801A7B8C(void);
 extern void func_801A6C24(void);
-extern void func_80133BD0(Actor *a);
 extern void func_801C61A0(f32 *m, f32 x, f32 y, f32 z);
 extern void func_801C5F20(f32 *m, f32 x, f32 y, f32 z);
 extern void func_801484F0(Quat *q, f32 *m);
@@ -239,7 +231,6 @@ extern void func_801C5580(f32 *d, f32 *a, f32 *b);
  * byte-identical under this prototype, so func_80142700 is unaffected. */
 extern s32  sprintf(void *buf, void *fmt, ...);
 extern void func_80191284(Actor *actor, s32 arg1);
-extern void func_80133900(Actor *a);
 extern void func_80147704(Key *a, Key *b, f32 t, Quat *out);
 extern void func_801C5B90(f32 *m, f32 a, f32 x, f32 y, f32 z);
 extern void func_80148654(f32 *m, u8 *name);
@@ -938,7 +929,6 @@ typedef struct Mtx {
 } Mtx;
 
 extern u8      D_801EC8E4;
-extern s16     D_801EC878;
 /* The matrix stack's current matrix: `cur` of the MtxStack that
  * src/code_80147000.c declares at D_80284870. */
 extern MtxF    D_80284D74;

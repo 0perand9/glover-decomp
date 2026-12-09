@@ -37,10 +37,12 @@
  * func_8010D170 is the debugger's command loop that the exception stub there
  * enters.
  *
- * 23 of the 24 functions are C and byte-exact. func_8010D170 must stay
- * assembly while .rodata is owned by the blobs: its
- * switch table is jtbl_80100040, the first word of .rodata, and the C would
- * emit that table into this object.
+ * All 24 functions are C and byte-exact. The object's .rodata is
+ * func_8010D170's switch table, jtbl_80100040, the first nine words of
+ * .rodata (ROM 0x1040..0x1064, its subsegment in glover.yaml); it has no
+ * "$Revision:" pair. It has no .data or .bss of its own: D_801F5680..
+ * D_801F59B2 and D_801F5808, which it uses, are at the head of .bss, below
+ * everything any game object defines, and are not claimed here.
  */
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -52,6 +54,7 @@ extern volatile s32 D_801F5680;
 extern u8 D_801F5690[];
 extern u8 D_801F59B0;
 extern u8 D_801F59B2;
+extern s32 D_801F5808;
 
 typedef struct {
     u32 end;
@@ -264,7 +267,77 @@ void func_8010D104(void) {
     func_8010C958(ie);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_8010C920/func_8010D170.s")
+/* The debugger's command loop, which the exception stub in asm/main.s
+ * enters: wait for the host to post a command in the mailbox word at
+ * 0xB1FFFFF0, acknowledge it with 0x101 at 0xB1FFFFFC, wait for the host to
+ * take the acknowledgement, and act on it. 2 means the host has gone away.
+ * Commands 0x10..0x18. 0x10 is acknowledged and does nothing: the ROM's
+ * switch table is nine words based at 0x10 (jtbl_80100040, owned here now),
+ * and its first entry is the end of the switch, where a `break` goes; with
+ * no 0x10 label cc1 builds eight words based at 0x11. 0x11 leaves the loop once the debugger is running
+ * (D_801F59B2 nonzero); 0x12 stops it and masks the interrupt again; 0x13,
+ * 0x14 and 0x15 set its state; 0x16 reports that state at 0xB1FE0000; 0x17
+ * and 0x18 call func_8010CF54 with 2 and 1. */
+void func_8010D170(void) {
+    s32 cmd;
+    s32 stay;
+
+    do {
+        stay = 1;
+        while ((cmd = func_8010C9C0(0xB1FFFFF0)) == 0) {
+            func_8010C9FC(1000);
+        }
+        if (cmd == 2) {
+            func_8010C988(0xB1FFFFFC, 0);
+            func_8010C9FC(1000);
+            continue;
+        }
+        func_8010C988(0xB1FFFFFC, 0x101);
+        while (func_8010C9C0(0xB1FFFFF0) == cmd) {
+            func_8010C9FC(500);
+        }
+        if (func_8010C9C0(0xB1FFFFF0) == 2) {
+            func_8010C988(0xB1FFFFFC, 0);
+            continue;
+        }
+        switch (cmd) {
+        case 0x10:
+            break;
+        case 0x11:
+            stay = 0;
+            break;
+        case 0x12:
+            D_801F59B0 = 0;
+            D_801F59B2 = 0;
+            D_801F5808 &= ~1;
+            func_8010D9C0(func_8010D9B4() & ~1);
+            break;
+        case 0x13:
+            D_801F59B2 = 0;
+            D_801F59B0 = 0;
+            break;
+        case 0x14:
+            D_801F59B2 = 0xFF;
+            break;
+        case 0x15:
+            D_801F59B2 = 0;
+            break;
+        case 0x16:
+            func_8010C988(0xB1FE0000, (D_801F59B2 << 24) | (D_801F59B0 << 16));
+            break;
+        case 0x17:
+            func_8010CF54(2);
+            break;
+        case 0x18:
+            func_8010CF54(1);
+            break;
+        }
+        func_8010C988(0xB1FFFFFC, 0);
+        while (func_8010C9C0(0xB1FFFFF0) == 1) {
+            func_8010C9FC(500);
+        }
+    } while (stay || D_801F59B2 == 0);
+}
 
 s32 func_8010D39C(s32 cmd, s32 arg0, s32 arg1, s32 arg2) {
     func_8010C988(0xB1FFFFE4, arg0);

@@ -1,0 +1,92 @@
+59549 relocations -> /tmp/opencode/sdk/shift/b0/xref.tsv
+59549 relocations -> /tmp/opencode/sdk/shift/b1/xref.tsv
+1. SYMBOLS
+   2871 symbols defined by an object in the shifted region; 2871 moved as expected
+   3 symbols in the shifted region are given their value by a linker script, not by an object:
+     1 as an offset from a defined symbol; they moved as expected
+       of this object: D_801F47B8
+     2 as a NUMBER; they did not move
+       of this object: none
+       of the rest of .data/.bss: 2
+   this object's own, defined by the object:
+     D_801F43D0   801F43D0 -> 801F43E0  +16
+     osClockRate  801F43D0 -> 801F43E0  +16
+     osViClock    801F43D8 -> 801F43E8  +16
+     D_801F43DC   801F43DC -> 801F43EC  +16
+     __osShutdown 801F43DC -> 801F43EC  +16
+     __OSGlobalIntMask 801F43E0 -> 801F43F0  +16
+     __osThreadTail 801F43F0 -> 801F4400  +16
+     __osRunQueue 801F43F8 -> 801F4408  +16
+     __osActiveQueue 801F43FC -> 801F440C  +16
+     __osRunningThread 801F4400 -> 801F4410  +16
+     __osFaultedThread 801F4404 -> 801F4414  +16
+     __osTimerList 801F4410 -> 801F4420  +16
+     SMALLROOM_PARAMS 801F4420 -> 801F4430  +16
+     BIGROOM_PARAMS 801F4488 -> 801F4498  +16
+     ECHO_PARAMS  801F4510 -> 801F4520  +16
+     CHORUS_PARAMS 801F4538 -> 801F4548  +16
+     FLANGE_PARAMS 801F4560 -> 801F4570  +16
+     NULL_PARAMS  801F4588 -> 801F4598  +16
+     alGlobals    801F46D0 -> 801F46E0  +16
+     __osViCurr   801F4760 -> 801F4770  +16
+     __osViNext   801F4764 -> 801F4774  +16
+     osViModeTable 801F4790 -> 801F47A0  +16
+     D_801F4790   801F4790 -> 801F47A0  +16
+     __osContinitialized 801F54C0 -> 801F54D0  +16
+     osViModeNtscLan1 801F54D0 -> 801F54E0  +16
+     osViModePalLan1 801F5520 -> 801F5530  +16
+     osViModeMpalLan1 801F5570 -> 801F5580  +16
+     __osPiDevMgr 801F55C0 -> 801F55D0  +16
+     __osPiTable  801F55DC -> 801F55EC  +16
+     __osCurrentHandle 801F55E0 -> 801F55F0  +16
+     __osPiAccessQueueCreated 801F55F0 -> 801F5600  +16
+     __osFinalrom 802AD3A0 -> 802AD3C0  +32
+     D_802AD3A4.NON_MATCHING 802AD3A4 -> 802AD3C4  +32
+     D_802AD3A4   802AD3A4 -> 802AD3C4  +32
+     __osThreadSave 802AD3B0 -> 802AD3D0  +32
+     __osEventStateTab 802AD560 -> 802AD580  +32
+     D_802AD5D8.NON_MATCHING 802AD5D8 -> 802AD5F8  +32
+     D_802AD5D8   802AD5D8 -> 802AD5F8  +32
+     __osBaseCounter 802AD5E0 -> 802AD600  +32
+     __osViIntrCount 802AD5E4 -> 802AD604  +32
+     __osCurrentTime 802AD5E8 -> 802AD608  +32
+     __osTimerCounter 802AD5F0 -> 802AD610  +32
+     __osBaseTimer 802AD600 -> 802AD620  +32
+     __osSiAccessBuf 802AE890 -> 802AE8B0  +32
+     __osSiAccessQueue 802AE8A0 -> 802AE8C0  +32
+     D_802AE8B8   802AE8B8 -> 802AE8D8  +32
+     D_802AE8B8.NON_MATCHING 802AE8B8 -> 802AE8D8  +32
+     __osEepromTimer 802AE8C0 -> 802AE8E0  +32
+     __osEepromTimerQ 802AE8E0 -> 802AE900  +32
+     __osEepromTimerMsg 802AE8F8 -> 802AE918  +32
+     __osMaxControllers 802AE8FC -> 802AE91C  +32
+     __osContPifRam 802AE900 -> 802AE920  +32
+     __osContLastCmd 802AE940 -> 802AE960  +32
+     D_802AE941.NON_MATCHING 802AE941 -> 802AE961  +32
+     D_802AE941   802AE941 -> 802AE961  +32
+     __osEepPifRam 802AE950 -> 802AE970  +32
+     CartRomHandle 802AFB60 -> 802AFB80  +32
+     D_802AFBD4   802AFBD4 -> 802AFBF4  +32
+     D_802AFBD4.NON_MATCHING 802AFBD4 -> 802AFBF4  +32
+     LeoDiskHandle 802AFBE0 -> 802AFC00  +32
+     __osDiskHandle 802AFC54 -> 802AFC74  +32
+     D_802AFC58.NON_MATCHING 802AFC58 -> 802AFC78  +32
+     D_802AFC58   802AFC58 -> 802AFC78  +32
+     leoDiskStack 802AFC60 -> 802AFC80  +32
+     DriveRomHandle 802B0C60 -> 802B0C80  +32
+     D_802B0CD4   802B0CD4 -> 802B0CF4  +32
+     D_802B0CD4.NON_MATCHING 802B0CD4 -> 802B0CF4  +32
+     __osPiAccessBuf 802B0CE0 -> 802B0D00  +32
+     __osPiAccessQueue 802B0CF0 -> 802B0D10  +32
+     D_802B0D08   802B0D08 -> 802B0D28  +32
+     D_802B0D08.NON_MATCHING 802B0D08 -> 802B0D28  +32
+2. RELOCATIONS
+   386 references to this object's globals; 386 followed
+   references to OTHER symbols of the shifted region that did not follow: 22, to 3 symbols
+     D_801F5690(1) D_80269F70(13) D_802994B0(8)
+3. WORDS OF THE IMAGE
+   11971 words differ between the two images (position-corrected); 0 of them are not relocation sites
+   raw words holding an address of this object (verified image, every byte offset): 317
+     word-aligned, at a relocation site: 7
+     word-aligned, NOT at a relocation site: 7 rom 0x104580=801F500F rom 0x251420=802AFD54 rom 0x2A8C74=802AFE3E rom 0x48E604=801F54FF rom 0x571CFC=801F4FCF rom 0x5756C8=801F44F3 rom 0x6BCF88=802B0316
+     unaligned: 303, of which 268 are the low half of a relocated lui followed by the next opcode

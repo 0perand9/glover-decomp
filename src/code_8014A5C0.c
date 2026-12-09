@@ -4,45 +4,10 @@
 #include "variables.h"
 #include "PR/gbi.h"
 
-/* One entry of the tile list func_8014A760 builds: source rect plus a pointer
- * into the image data. */
-typedef struct Tile {
-    /* 0x00 */ s16 unk00;
-    /* 0x02 */ s16 unk02;
-    /* 0x04 */ s16 unk04;
-    /* 0x06 */ s16 unk06;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ s16 unk0C;
-    /* 0x0E */ s16 unk0E;
-} Tile; /* 0x10 */
-
 /* The 0x18-byte primitive record func_801C6270 fills in. Its 0x14-byte payload
  * is written by that callee (sw 0x0, sw 0x4, sh 0x8/0xA/0xC, sb 0xE/0xF,
  * sh 0x10/0x12); the 0x18 stride comes from ObjC holding two of them, at
  * +0x18 and +0x30. */
-
-/* The 0x44-byte sprite record. D_801ED34C is the template that func_8014A5C0
- * struct-assigns into each new ObjB. */
-typedef struct Sprite {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s16 unk04;
-    /* 0x06 */ s16 unk06;
-    /* 0x08 */ u8  pad08[0x20];
-    /* 0x28 */ s16 unk28;
-    /* 0x2A */ s16 unk2A;
-    /* 0x2C */ s16 unk2C;
-    /* 0x2E */ s16 unk2E;
-    /* 0x30 */ u8  unk30;
-    /* 0x31 */ u8  unk31;
-    /* 0x32 */ u8  pad32[2];
-    /* 0x34 */ Tile *unk34;
-    /* 0x38 */ u8  pad38[4];
-    /* 0x3C */ Gfx *unk3C;        /* the display list spDraw builds into (sp.h's
-                                   * rsp_dl_next); func_8014B110 points it at the
-                                   * D_8028D9C0.unk78 cursor before spDraw and
-                                   * reads the advanced value back after */
-    /* 0x40 */ u8  pad40[4];
-} Sprite; /* 0x44 */
 
 typedef f32 Mtx4[4][4];
 
@@ -67,28 +32,6 @@ typedef f32 Mtx4[4][4];
  * so an inlined member reference keeps the constant address AND
  * MEM_IN_STRUCT_P at the same time. See notes/nearmiss/probe_member_vs_scalar4.py
  * and notes/nearmiss/README_split_code_8014A5C0.md section 5. */
-typedef struct ObjB {
-    /* 0x00 */ struct ObjB *next;
-    /* 0x04 */ struct ObjB *prev;
-    /* 0x08 */ Src *unk08;
-    /* 0x0C */ f32 unk0C;      /* screen x / y (func_8014D66C writes both) */
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ s16 unk14;
-    /* 0x16 */ s16 unk16;      /* current frame of unk70 (lh/lhu+sh in
-                                * func_8014B110, wrapped at unk70->unk04) */
-    /* 0x18 */ s32 unk18;      /* the two draw scales, 0x400 = 1.0 */
-    /* 0x1C */ s32 unk1C;
-    /* 0x20 */ u8  unk20;
-    /* 0x21 */ u8  unk21;
-    /* 0x22 */ u8  unk22;
-    /* 0x23 */ u8  unk23;
-    /* 0x24 */ Tile *unk24;
-    /* 0x28 */ Sprite unk28;
-    /* 0x6C */ s32 unk6C;
-    /* 0x70 */ struct WidgetSub *unk70; /* frame list, or NULL for a still
-                                         * sprite: the same {Src **, s16 count}
-                                         * record a Spr animates from */
-} ObjB; /* 0x74 */
 
 /* unk78 is the display-list cursor the sprite draws advance (splat's
  * D_8028DA38). It is a member, not a scalar: func_8014B110 reaches it both as
@@ -323,16 +266,6 @@ extern unsigned int strlen(const char *);
  * the D_8028D9C0.unk78 cursor. */
 extern u8 D_80289218[];
 extern u8 D_8028D718[];
-/* The libultra sprite calls (src/sp/sprite.c; names from symbol_addrs.txt).
- * Typed for this file's Sprite; spColor's components are passed as s32 here,
- * which is what the ROM's caller does (lbu, then a plain register/stack
- * pass). spDraw returns the start of the list it built. */
-extern void spInit(Gfx **glistp);
-extern void spMove(Sprite *sp, s32 x, s32 y);
-extern void spColor(Sprite *sp, s32 r, s32 g, s32 b, s32 a);
-extern void spScale(Sprite *sp, f32 sx, f32 sy);
-extern Gfx *spDraw(Sprite *sp);
-extern void spFinish(Gfx **glistp);
 
 /* Plain textbook min/max, used by func_8014C6B0. gcc 2.7 turns MAX(v, 0) on
  * an int into the nor/sra 31/and mask and MIN(v, 0) into slti/negu/and -- the
@@ -395,17 +328,17 @@ void func_8014A5C0(ObjB *arg0) {
     arg0->unk20 = 0xFF;
     arg0->unk23 = 0x7F;
     arg0->unk28 = D_801ED34C;
-    arg0->unk28.unk30 = p->unk18;
-    arg0->unk28.unk31 = p->unk1A;
-    arg0->unk28.unk04 = p->unk0C;
-    arg0->unk28.unk06 = p->unk0E;
+    arg0->unk28.bmfmt = p->unk18;
+    arg0->unk28.bmsiz = p->unk1A;
+    arg0->unk28.width = p->unk0C;
+    arg0->unk28.height = p->unk0E;
     arg0->unk6C = 1;
     func_8014A760(arg0);
 }
 
 void func_8014A760(ObjB *obj) {
     Src *img;
-    Tile *p;
+    Bitmap *p;
     s32 w;
     s32 h;
     s32 tw;
@@ -438,33 +371,33 @@ void func_8014A760(ObjB *obj) {
     total = nx * ny;
     for (j = 0; j < ny; j++) {
         for (i = 0; i < nx; i++) {
-            p->unk04 = i * tw;
-            p->unk06 = 0;
+            p->s = i * tw;
+            p->t = 0;
             if (w < 0x20) {
-                p->unk00 = w;
+                p->width = w;
             } else if (i == nx - 1 && i > 0) {
                 rem = w % tw;
-                p->unk00 = rem;
+                p->width = rem;
                 if (rem == 0) {
-                    p->unk00 = tw;
+                    p->width = tw;
                 }
             } else {
-                p->unk00 = tw;
+                p->width = tw;
             }
-            p->unk02 = w;
-            p->unk08 = img->unk1C + j * th * w * 2;
+            p->width_img = w;
+            p->buf = (void *)(img->unk1C + j * th * w * 2);
             if (h < th) {
-                p->unk0C = h;
+                p->actualHeight = h;
             } else if (j == ny - 1 && j > 0) {
                 rem2 = h % th;
-                p->unk0C = rem2;
+                p->actualHeight = rem2;
                 if (rem2 == 0) {
-                    p->unk0C = th;
+                    p->actualHeight = th;
                 }
             } else {
-                p->unk0C = th;
+                p->actualHeight = th;
             }
-            p->unk0E = 0;
+            p->LUToffset = 0;
             p++;
         }
     }
@@ -472,15 +405,15 @@ void func_8014A760(ObjB *obj) {
     if (th < t) {
         t = th;
     }
-    obj->unk28.unk2C = t;
+    obj->unk28.bmheight = t;
     t = img->unk0E;
     if (th < t) {
         t = th;
     }
-    obj->unk28.unk2E = t;
-    obj->unk28.unk28 = total;
-    obj->unk28.unk2A = total * 12 + 0x18;
-    obj->unk28.unk34 = obj->unk24;
+    obj->unk28.bmHreal = t;
+    obj->unk28.nbitmaps = total;
+    obj->unk28.ndisplist = total * 12 + 0x18;
+    obj->unk28.bitmap = obj->unk24;
 }
 
 
@@ -757,13 +690,13 @@ void func_8014B110(ObjB *obj) {
         return;
     }
     if (obj->unk70 != 0) {
-        /* A multi-tile sprite (unk28 >= 2) is rebuilt from the new frame by
+        /* A multi-tile sprite (nbitmaps >= 2) is rebuilt from the new frame by
          * func_8014A760; a single-tile one just repoints its one tile. */
-        if (obj->unk28.unk28 >= 2) {
+        if (obj->unk28.nbitmaps >= 2) {
             obj->unk08 = obj->unk70->unk00[obj->unk16];
             func_8014A760(obj);
         } else {
-            obj->unk28.unk34->unk08 = obj->unk70->unk00[obj->unk16]->unk1C;
+            obj->unk28.bitmap->buf = (void *)obj->unk70->unk00[obj->unk16]->unk1C;
         }
         obj->unk16++;
         if (obj->unk16 >= obj->unk70->unk04) {
@@ -773,7 +706,7 @@ void func_8014B110(ObjB *obj) {
 
     gfx = D_80202240;
     spInit(&gfx);
-    sp->unk3C = D_8028D9C0.unk78;
+    sp->rsp_dl_next = D_8028D9C0.unk78;
     img = obj->unk08;
     hw = img->unk0C / 2.0f;
     hh = img->unk0E / 2.0f;
@@ -787,7 +720,7 @@ void func_8014B110(ObjB *obj) {
     g = gfx++;
     g->w0 = 0x06000000;
     g->w1 = (u32)spDraw(sp);
-    D_8028D9C0.unk78 = sp->unk3C;
+    D_8028D9C0.unk78 = sp->rsp_dl_next;
     spFinish(&gfx);
     D_80202240 = gfx - 1;
 }
