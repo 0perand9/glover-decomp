@@ -1581,6 +1581,28 @@ typedef struct BulletList {
     /* 0x184 */ s32    count;
 } BulletList; /* 0x188 */
 
+/* A queued line of text (code_80145680.c): what func_801469E4 queues and
+ * returns, a node of the circular list headed at D_80284800 (the first two
+ * members are the links), the text, a position, two scales, a colour, a
+ * state (func_80145EAC draws entries in state 1 once and promotes them to 2,
+ * and skips those in 2). Four files had it, identically, as Entry; the name
+ * is five other records' too. */
+typedef struct TextEntry {
+    /* 0x00 */ struct TextEntry *next;
+    /* 0x04 */ struct TextEntry *prev;
+    /* 0x08 */ u8  text[0x40];
+    /* 0x48 */ s32 x;
+    /* 0x4C */ s32 y;
+    /* 0x50 */ f32 scaleX;
+    /* 0x54 */ f32 scaleY;
+    /* 0x58 */ u8  r;
+    /* 0x59 */ u8  g;
+    /* 0x5A */ u8  b;
+    /* 0x5B */ u8  a;
+    /* 0x5C */ s32 state;
+    /* 0x60 */ s32 unk60;
+} TextEntry; /* 0x64 */
+
 /* ---- the two large state objects at 0x8028FBD8 and 0x8029F468 ------------ */
 
 /* Both were established by code_80165340.c from func_8016A058 ("this

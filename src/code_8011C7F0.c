@@ -291,24 +291,6 @@ extern s16 D_801E766A;
 
 int  abs(int x);
 
-/* The text-entry record src/code_80145680.c recovered; func_80125294 writes
- * the `y` of two of them. */
-typedef struct Entry {
-    /* 0x00 */ struct Entry *next;
-    /* 0x04 */ struct Entry *prev;
-    /* 0x08 */ u8   text[0x40];
-    /* 0x48 */ s32  x;
-    /* 0x4C */ s32  y;
-    /* 0x50 */ f32  scaleX;
-    /* 0x54 */ f32  scaleY;
-    /* 0x58 */ u8   r;
-    /* 0x59 */ u8   g;
-    /* 0x5A */ u8   b;
-    /* 0x5B */ u8   a;
-    /* 0x5C */ s32  state;
-    /* 0x60 */ s32  unk60;
-} Entry;
-
 /* Both of these have to be AGGREGATE references, and the reason is cse, not
  * style. expand_expr forces an aggregate's base into a register at offset 0 --
  * the ROM's `la $a0,D_801F8420` with four `0($a0)` accesses -- and
@@ -320,7 +302,7 @@ typedef struct Entry {
  * short plus a whole segment of wrong allocation for D_801F8414. By contrast
  * D_801F841C stays a bare f32 -- symbolic at all four references and never
  * invalidated, which an aggregate at offset 0 would have changed. */
-extern Entry *D_801F8414[2];
+extern TextEntry *D_801F8414[2];
 extern f32    D_801F8420[2];
 extern f32    D_801F841C;
 
@@ -3663,9 +3645,9 @@ void func_80125294(void) {
     if (D_801E7470 == 1) {
         func_80177A14(D_801E7530[0].unk03 * 4 + 30 + func_80147000(2));
         func_80145680(0);
-        D_801F8414[0] = (Entry *)func_801469E4(160, -32, 0xFF, 0xFF, 0xFF, 0xFF,
+        D_801F8414[0] = (TextEntry *)func_801469E4(160, -32, 0xFF, 0xFF, 0xFF, 0xFF,
                                       1.0f, 1.0f, 0, D_801EAB54[D_801E7530[0].unk56], 1);
-        D_801F8414[1] = (Entry *)func_801469E4(160, 288, 0xFF, 0xFF, 0xFF, 0xFF,
+        D_801F8414[1] = (TextEntry *)func_801469E4(160, 288, 0xFF, 0xFF, 0xFF, 0xFF,
                                       1.0f, 1.0f, 0, D_801EAB60[D_801E7530[0].unk56], 1);
         D_801F841C = 0.0f;
         D_801F8420[0] = -32.0f;
@@ -5012,7 +4994,7 @@ typedef struct Caption {
 
 extern Caption D_801E743C[];
 extern char   *D_801EAC68[][3];
-extern Entry  *D_801F847C;
+extern TextEntry  *D_801F847C;
 extern Bullet  *D_801F8480[3];
 extern s32     D_801F848C;
 extern s16     D_801E76A4;

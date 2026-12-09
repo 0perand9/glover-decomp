@@ -72,24 +72,6 @@ typedef struct Slot {
     /* 0x8F */ u8  unk8F;
 } Slot; /* 0x90 */
 
-/* The queued-text record owned by code_80145680.c. func_8014AD0C touches only
- * its alpha byte; the three globals below are assigned from func_801469E4. */
-typedef struct Entry {
-    /* 0x00 */ struct Entry *next;
-    /* 0x04 */ struct Entry *prev;
-    /* 0x08 */ u8  text[0x40];
-    /* 0x48 */ s32 x;
-    /* 0x4C */ s32 y;
-    /* 0x50 */ f32 scaleX;
-    /* 0x54 */ f32 scaleY;
-    /* 0x58 */ u8  r;
-    /* 0x59 */ u8  g;
-    /* 0x5A */ u8  b;
-    /* 0x5B */ u8  a;
-    /* 0x5C */ s32 state;
-    /* 0x60 */ s32 unk60;
-} Entry; /* 0x64 */
-
 /* The HUD types of func_8014D66C.
  *
  * Meter: one animated readout -- a displayed value (unk00) that eases halfway
@@ -104,7 +86,7 @@ typedef struct Meter {
     /* 0x08 */ s32 unk08;
     /* 0x0C */ s32 unk0C;
     /* 0x10 */ s32 unk10;
-    /* 0x14 */ Entry *unk14;
+    /* 0x14 */ TextEntry *unk14;
 } Meter; /* 0x18 */
 
 /* Only the two boss fields the HUD reads: the number of full health-bar
@@ -139,9 +121,9 @@ extern s16 D_8020227C;
  * as structs, loop-invariant motion hoists the two base addresses into
  * callee-saved registers and grows func_8014CF98's frame, where the ROM keeps
  * the lui/%lo symbolic form on every load. */
-extern Entry *D_801ED62C;
-extern Entry *D_801ED630;
-extern Entry *D_801ED634;
+extern TextEntry *D_801ED62C;
+extern TextEntry *D_801ED630;
+extern TextEntry *D_801ED634;
 
 extern Gfx D_801ED558[];
 extern Gfx D_801ED578[];

@@ -198,3 +198,4 @@ commit, `make objcheck` and `make verify` byte-for-byte.
 | `ObjCat`, `Cat`, two bare `struct PlatCat` (`struct PlatCat`) | 4 | `PlatCat` (Plat+0x50, 0x24), code_80165340.c's text. +0x20 is `s32` (as `s16` func_801735E8 changes; the loader only memcpy's to it) |
 | `ListB` | 4 | three were code_8014A5C0.c's sprite list at 0x8028D9C0 (`ObjB` sentinel, count, the display-list cursor at +0x78), now shared; code_8018B310.c's was its "Collect" list and is `CollectList` there |
 | `ObjC`, `ListC` | 6 | one definition each, code_8014A5C0.c's text. +0x48 is `Src` (two files' `Asset` agreed with it on what they reach); +0x5C..+0x5F four bytes (the loader's two s16 were only addresses handed to a two-byte reader). code_8018B310.c's `ListC` was the group list, `NodeCList` there |
+| `Entry` | 6 | two records: the 0x64-byte queued text line of four files is `TextEntry`, shared; code_8014F400.c's and code_80150110.c's 8-byte bank element is `BankEntry` there |
