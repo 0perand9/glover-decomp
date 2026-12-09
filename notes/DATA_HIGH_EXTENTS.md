@@ -646,3 +646,5 @@ code_80150110, ...) only code_80150110 references it.
 code_8014F400 references no `.data` address at all (only `.bss`), so it has
 no `.data` to define. code_80155B90 and code_8015C350's `.data` are inside
 the interleaved run at 0x801ED680.. (above): not done.
+
+Shift test (at db26932): all 3 references followed; 3276 symbols moved.
