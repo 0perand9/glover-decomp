@@ -39,6 +39,39 @@ it, RENAMES.md (last section) every respelling.
   `f32` at +0x20, and the loader's floats over the `SfxSlot` at +0x74, each
   to measure; then `ActSkel`/`ActCol` and the 0x802991A0.. list heads.
 
+- **Second session (after main f459873):** every platform block is shared
+  (`PlatSpin` 12 files with `Axes4`, `PlatDest`, `PlatOrbit`, `PlatStr`,
+  `PlatMvSpn`, `PlatPush`, `PlatConf`, `PlatCat`); `ListB`, `ObjC`/`ListC`,
+  `Meter`, `TextEntry` (four files' `Entry`), `SprSlot` (three files'
+  `Slot`), with `D_8028D9C0`, `D_8028F350`, `D_80284DC0` in `variables.h` and
+  `func_8014E9F4`/`func_8014ED9C` in `functions.h`. Renamed where one name
+  was several records: `Collect`/`CollectList`, `NodeCList`
+  (code_8018B310.c), `BankEntry` (code_8014F400.c, code_80150110.c), `Kind`
+  (code_801425D0.c). `Env` and `D_802AAFDC` are `Weather` members; their
+  hardcoded_syms.txt lines are gone. Now: 246 named struct definitions in
+  the game files, 46 names defined twice or more.
+- **Next: the model chain, as one piece of work.** `ActSkel` (Actor.unkC8,
+  17 views) cannot be shared alone: every view agrees on its layout (+0x0C
+  the root node, +0x18 the animation record: `ActAnim *` in code_80133900.c,
+  `s32`/`void *` elsewhere), but +0x0C's type is the model-tree node, which
+  is per-file under nine names: `Mdl` (code_801425D0.c, code_80165340.c,
+  code_801B4010.c), `Mesh` (code_80182090.c), `MeshB` (three files), `GfxB`
+  (structs.h, through the four files' `GfxA`), `SceneObj` (two), `PathNode`
+  (code_80180A80.c), `MeshNode` (code_80191120.c), `Obj` (code_8014F400.c and
+  code_80150110.c, whose whole type sections are identical copies). They
+  agree on the tree (+0x34 first child, +0x38 next sibling, flags at
+  +0x30/+0x32, a name at +0x04 that is at most 9 bytes: code_801425D0.c has
+  members at +0x0D..+0x12) but each points at further per-file types: the
+  mesh at +0x14 (`Mesh` in code_801425D0.c, `Model`, `MeshC`, `GfxC`,
+  `MeshInfo`), the sub-items at +0x2C (`Sub`, `Elem`, `Prim *[1]`, `S2 *`),
+  and a 0x24-byte record at +0x3C (`Part`, `Hit`, `Joint`, `Vec3f *`) whose
+  +0x18 is read as an f32 (Hit: lwc1), an s16 pair (Part) and an s32
+  (Joint) -- that one has to be measured first. Bottom up: +0x3C, the mesh,
+  the sub-items, the node, then ActSkel.
+- Also open: `ActCol` (25 completions of the tag), `ObjPlane`'s per-file
+  typedef names (`Plane`, `Poly`, ...), `Node` (10 files, generic: several
+  records), `Group` and the 0x802991A0.. list heads.
+
 **RULING NEEDED: `Src.unk1C` / `Src.unk20`.** `D_8029F440[]` (the ball's
 seven pictures, code_801AE510.c binds each with func_8014FCF8 as a `Src`)
 is `Pal *[]` in code_8018B310.c (Src's layout exactly) and `Grid *[]` in
