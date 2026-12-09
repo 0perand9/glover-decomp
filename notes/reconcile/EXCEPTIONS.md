@@ -290,3 +290,15 @@ code_8011C7F0.c's optimized teardown, whose loop pointer is
 hands it out as one): the loader func_80150EA4, which relocates it as an
 integer, takes `(s32)` and `(ActSkel *)` at its two relocation sites, and
 the three teardown loops lose their `(Unk80150EA4Obj *)` casts.
+
+## Src +0x10/+0x12 are u16 (measured)
+
+`Src` had `s16` at +0x10/+0x12 with no instruction found for the sign.
+code_80150110.c's `Unk80154300`, the view func_80154300 draws a picture
+through, had `u16`, and that function (unoptimized) needs it: as `s16`
+the G_SETTILE words take `sll 16; sra 16` where the ROM has `andi 0xffff`.
+Every other object is byte-identical with `u16`, so `Src` has `u16`.
+
+The three files that pass `Src.unk1C` to func_80181A40 (`u8 *`) take a
+`(u8 *)` view of it (code_8011C7F0.c one site, code_80139D70.c two), as
+code_801AE510.c does: the owner's Src ruling keeps the member `s32`.

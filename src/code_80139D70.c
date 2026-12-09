@@ -35,14 +35,6 @@ typedef struct {
 
 
 
-typedef struct Thing {
-    /* 0x00 */ u8   pad00[0xC];
-    /* 0x0C */ u16  unk0C;
-    /* 0x0E */ u16  unk0E;
-    /* 0x10 */ u8   pad10[0xC];
-    /* 0x1C */ void *unk1C;
-} Thing;
-
 
 
 typedef struct {
@@ -136,8 +128,8 @@ extern f32 D_801EEB80;
 extern f32 D_801EEB94;
 extern f32 D_801EEB98;
 extern f32 D_801EEB9C;
-extern Thing *D_80297900;
-extern Thing *D_80297904;
+extern Src *D_80297900;
+extern Src *D_80297904;
 
 extern u8 D_801EC7E5;
 
@@ -1430,9 +1422,9 @@ void func_8013F358(void) {
         D_801EEB84 = (D_801EEB9C * sp20 < D_80105D48) ? D_80105D50 : D_801EEB9C * sp20;
         func_8014ED2C();
         func_8014FE88();
-        func_80181A40(D_80297900->unk1C, D_80297900->unk0C, D_80297900->unk0E);
+        func_80181A40((u8 *)D_80297900->unk1C, D_80297900->unk0C, D_80297900->unk0E);
         if (D_801E7530[0].unk01 == 13) {
-            func_80181A40(D_80297904->unk1C, D_80297904->unk0C, D_80297904->unk0E);
+            func_80181A40((u8 *)D_80297904->unk1C, D_80297904->unk0C, D_80297904->unk0E);
         }
     }
     if (func_80124FF8() != 0) {

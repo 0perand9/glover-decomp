@@ -72,19 +72,6 @@ typedef struct Obj {
 
 
 
-typedef struct {
-    s8 unk00[0xC];
-    u16 unk0C;
-    u16 unk0E;
-    u16 unk10;
-    u16 unk12;
-    s8 unk14[4];
-    s16 unk18;
-    s16 unk1A;
-    u32 unk1C;
-    u32 unk20;
-} Unk80154300;
-
 
 
 
@@ -173,7 +160,7 @@ f32 func_80151EC0(Unk80151EC0 *arg0);
 Unk80152220 *func_80152220(Unk80152220 *arg0, s32 arg1);
 void func_801528E0(MdlNode *arg0);
 void func_80153588(MdlNode *arg0);
-void func_80154300(Unk80154300 *arg0);
+void func_80154300(Src *arg0);
 
 s32 func_80150110(s32 arg0, s32 arg1) {
     s32 v;
@@ -1099,7 +1086,7 @@ void func_80153588(MdlNode *arg0) {
 
 
 
-void func_80154300(Unk80154300 *arg0) {
+void func_80154300(Src *arg0) {
     Gfx *gfx;
 
     if (arg0 == 0) {

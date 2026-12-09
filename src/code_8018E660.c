@@ -100,11 +100,6 @@ struct StatsTrig;
 
 
 
-typedef struct Asset {
-    /* 0x00 */ u8  pad00[0xE];
-    /* 0x0E */ u16 unk0E;
-} Asset;
-
 extern ListR D_802903C0;
 extern Fog D_801ED400;
 extern NmeType D_801EFDE4[];
