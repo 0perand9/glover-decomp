@@ -460,3 +460,4 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `Node` (code_80188F90.c, code_8010E0D0.c, code_8011C7F0.c's 0x58-byte one), `Light` (code_80165340.c, code_80182090.c), `NodeU` (code_801B4010.c, code_8011C7F0.c) | `LightNode` (structs.h); code_8011C7F0.c's `NodeU.unk20`..`unk34` -> `.cur.x`..`.tgt.z` |
 | `Node { next; prev; }` (code_80145680.c, the text queue's links) | `TextEntry` |
 | `Node` (code_8014F400.c: a picture bank record, key at +0x00, size at +0x14; an unused copy in code_80150110.c) | `Src`; `Src.pad00`/`pad14` -> `s32 unk00` (key), `s32 unk14` (size) |
+| `Node { next; void *unk04; }` (code_8017F25C.c) | `OSScClient { next; OSMesgQueue *msgQ; }`, the SDK scheduler's client (func_8017F9A4 is osScAddClient, func_8017FA1C osScRemoveClient) |
