@@ -325,7 +325,7 @@ subsegment cannot start at 0x801F022E, so the array stays `extern` in
 `D_801F01BA` and `D_801F01BE` are `defined:True` and `D_801F020C` has its
 size in `symbol_addrs.txt`; no name in the range is a number after the split.
 
-### `.bss`: NOT DEFINED (ownership too weak)
+### `.bss`: NOT DEFINED (ownership too weak) -- SUPERSEDED, see below
 
 Re-examined after feat/shared-types (no type conflicts remain). The range
 `[0x80299930, 0x8029F164)` is not one object's block by reference: inside it
@@ -667,8 +667,22 @@ sentinel's member at +0x34), `D_80299478` (code_80182090, the garib count).
 `include/variables.h` had the five heads in an out-of-order group; they are
 now in the address-ordered run with their files' other globals.
 
-`[0x802996A8, ..)` is code_80191120's enemy state, which runs into the band
-below (next section); not attempted.
+### code_80191120's `.bss`: `[0x802996A8, 0x8029F0E8)`, defined
+
+`u8 D_802996A8[59]` (func_80191260 clears [0..58]; the pointer behind it is
+at +0x3C on the 4 ladder), `struct ActSkel *D_802996E4`, and
+`Unk300 D_802996E8[30]`: 30 x 0x300 = 0x5A00 ends at 0x8029F0E8, eight bytes
+short of the next referenced word (0x8029F0F0). This settles most of what
+the previous section called a band: every address other objects reference
+alone in 0x80299930..0x80299FA0 is a member of one of the thirty enemies at
+a fixed index (code_8012C5E0, code_8012ACC0, code_80179810, code_801A8E30,
+code_8011AB30, code_80182090 and code_8019A990 reach records 0..2 by
+address). Five of those files declare the member as a global of its own:
+`D_802997BC`, `D_80299960`, `D_8029999C`, `D_802999E8`, `D_80299A40` are
+offsets in `hardcoded_syms.txt`. The eight bytes at 0x802996A0 in front of
+the block (on a 16-byte boundary after code_8018E660's array) are not
+claimed. The `.data` word 0x801F0194 (`&D_802996E8`, also this object's)
+now points at the definition.
 
 Shift tests (at 76e71ed, each from a verified build, .bss pads): 8018A9D0
 13/13 references followed, 8018B310 81/81, 8018E380 7/7, 8018E660 29/29;

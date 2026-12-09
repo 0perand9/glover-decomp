@@ -3628,6 +3628,11 @@ segments:
       - { start: 0xF6680, type: bss,  vram: 0x80299498, name: main_bss_r39z }
       - { start: 0xF6680, type: .bss, vram: 0x802994A0, name: code_8018E660 }
       - { start: 0xF6680, type: bss,  vram: 0x80299698, name: main_bss_r40z }
+      # src/code_80191120.c's .bss, vram 0x802996A8..0x8029F0E8: one byte per
+      # enemy model, a pointer and the thirty enemies
+      # (notes/DATA_HIGH_EXTENTS.md).
+      - { start: 0xF6680, type: .bss, vram: 0x802996A8, name: code_80191120 }
+      - { start: 0xF6680, type: bss,  vram: 0x8029F0E8, name: main_bss_r41z }
       # src/code_801A6820.c's .bss, the footprint list [0x8029F170,
       # 0x8029F204), and src/code_801A8E30.c's, the bullet list [0x8029F210,
       # 0x8029F398) (notes/DATA_HIGH_EXTENTS.md). What lies between them and

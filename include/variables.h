@@ -52,6 +52,7 @@
  *   src/code_8018B310.c   all    its four, D_80299290 .. D_802993A0.
  *   src/code_8018E380.c   all    its one, D_80299488.
  *   src/code_8018E660.c   all    its four, D_802994A0 .. D_80299508.
+ *   src/code_80191120.c   all    its three, D_802996A8 .. D_802996E8.
  *   src/code_801AE510.c   all    its sixteen, D_8029F430 .. D_8029FA60.
  *   src/code_801B4010.c   all    its one, D_8029FA70.
  *   src/code_801B6370.c   all    its two, D_8029FA80 and D_802A2000.
@@ -600,6 +601,9 @@ extern s32 D_802994AC;
 extern PuzzleList D_802994B0;
 extern s32 D_80299508[100];
 
+/* code_80191120.c's .bss, in its order: one byte per enemy model, the
+ * model of the current enemy, the enemies. */
+extern u8 D_802996A8[59];
 extern struct ActSkel *D_802996E4;
 
 /* The enemies (Unk300, include/structs.h). THE ARRAY IS HERE, at 0x802996E8: a word in .data points at

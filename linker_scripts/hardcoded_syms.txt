@@ -280,6 +280,16 @@ D_80299478 = D_802993A0 + 0xD8;
  * pointer of its own (code_8018A9D0.c's .bss). An offset. */
 D_80299244 = D_80299210 + 0x34;
 
+/* Names for members of the enemies, D_802996E8[30] (Unk300, 0x300 each),
+ * which src/code_80191120.c defines (its .bss), declared by other files as
+ * globals of their own. Offsets, not numbers; each is a debt of the file
+ * named, gone when it spells the element and member. */
+D_802997BC = D_802996E8 + 0x0D4; /* code_8014A5C0.c: &D_802996E8[0] + 0xD4 */
+D_80299960 = D_802996E8 + 0x278; /* code_8011C7F0.c: D_802996E8[0] + 0x278 */
+D_8029999C = D_802996E8 + 0x2B4; /* code_801425D0.c: D_802996E8[0] + 0x2B4 */
+D_802999E8 = D_802996E8 + 0x300; /* code_8011AB30.c: &D_802996E8[1] */
+D_80299A40 = D_802996E8 + 0x358; /* code_8011AB30.c: D_802996E8[1] + 0x58 */
+
 /* cc1 clears the tail of an initialised automatic array with a call it emits
  * as "memset" (func_801198D0's `char buf[20] = "M";`, jal at 0x80119CA4).
  * The ROM's call there goes to func_8012C2B0, src/code_8012C2B0.c's

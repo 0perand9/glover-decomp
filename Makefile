@@ -536,7 +536,9 @@ build/src/code_8018E660.c.o: COMM_IN_ORDER := 1
 # function's migrated .s while it was assembly.
 build/src/code_8018E660.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/code_80191120.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_80191120.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+build/src/code_80191120.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80191120.c.o: COMM_IN_ORDER := 1
 build/src/code_80197360.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80197360.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_8019A990.c.o: CC1FLAGS  := -O2 -G0 -quiet
