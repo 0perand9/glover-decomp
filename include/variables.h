@@ -59,9 +59,7 @@
  *   src/code_8012C2B0.c   none   its two are used by no other file.
  *   src/code_801326F0.c   none   its one has a type only that file has.
  *
- *   Not defining yet, but declared whole, so that defining them needs no
- *   header change:
- *   src/code_801B7B40.c   all    its thirteen, D_802AA700 .. D_802AAFD8, one
+ *   src/code_801B7B40.c   all    its fourteen, D_802AA700 .. D_802AAFD8, one
  *                                run in address order (the extent is in
  *                                notes/DATA_HIGH_EXTENTS.md).
  */
@@ -659,6 +657,9 @@ extern ListO D_802AA7A0;
 extern ObjB D_802AA828;
 extern ObjB D_802AA8A0;
 extern ListP D_802AA918;
+/* Four bytes nothing references, between the ListP and the hint table
+ * (code_801B7B40.c defines them as an unknown; see its note). */
+extern u8 D_802AA9D4[4];
 
 /* The hint table in use, one of the three by language (func_801B7B40). */
 extern TipLine *D_802AA9D8;

@@ -267,6 +267,17 @@ D_801EEB84 = D_801EEB7C + 0x8; /* code_80133E60.c, code_80139D70.c: D_801EEB7C[2
 D_801EEB98 = D_801EEB94 + 0x4; /* code_80139D70.c: D_801EEB94[1] */
 D_801EEB9C = D_801EEB94 + 0x8; /* code_80139D70.c: D_801EEB94[2] */
 
+/* Names for members of D_802AAFD8, the Weather src/code_801B7B40.c defines
+ * (its .bss), that two files declare as globals of their own. Offsets, not
+ * numbers; each is a debt of the file named. */
+D_802AAFDC = D_802AAFD8 + 0x4; /* code_8011C7F0.c: D_802AAFD8.unk04 (s16) */
+D_802AAFE0 = D_802AAFD8 + 0x8; /* code_8014A5C0.c: its `Env` view of unk08.. */
+
+/* src/code_80165340.c reads the last element of its own squash table
+ * D_801EEC14[11] (its .data) by a name of its own. An offset; a debt of that
+ * file. */
+D_801EEC3C = D_801EEC14 + 0x28; /* code_80165340.c: D_801EEC14[10] */
+
 /* cc1 clears the tail of an initialised automatic array with a call it emits
  * as "memset" (func_801198D0's `char buf[20] = "M";`, jal at 0x80119CA4).
  * The ROM's call there goes to func_8012C2B0, src/code_8012C2B0.c's

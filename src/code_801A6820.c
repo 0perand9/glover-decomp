@@ -112,6 +112,11 @@ extern void *D_8029793C;
  * six bytes of fill, where a `data` filler cannot start; they stay in
  * main_data_r43z (the code_80182090 precedent). */
 extern u8 D_801F0278;
+
+/* THIS OBJECT'S UNINITIALISED GLOBAL: its .bss, the footprint list at
+ * [0x8029F170, 0x8029F204) (notes/DATA_HIGH_EXTENTS.md; include/variables.h
+ * declares it). */
+PtclList D_8029F170;
 extern u8 D_801F0279;
 
 extern Gfx *D_80202240;
