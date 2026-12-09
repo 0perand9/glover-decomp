@@ -1695,3 +1695,8 @@ D_801EFC92 = 0x801EFC92; // defined:True
 D_801EFC98 = 0x801EFC98; // size:0x4
 D_801EFC9C = 0x801EFC9C; // size:0x4
 D_801EFC80 = 0x801EFC80; // size:0x3
+
+// src/code_801779C0.c DEFINES its .data: the sizes of its two cue tables, so
+// that splat's names inside them are offsets.
+D_801EF494 = 0x801EF494; // size:0x400
+D_801EF894 = 0x801EF894; // size:0x3E0

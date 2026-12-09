@@ -546,3 +546,31 @@ variables. It ends at its s16 `D_801EFD44`, which stays extern as before.
 
 Shift test (at 87a3862): 3084 symbols moved; all 168 references followed;
 no name of the object is a number; no raw word holds an address in it.
+
+## code_801779C0 (the music player)
+
+### `.data`: `[0x801EF480, 0x801EFC74)`
+
+| address | size | type | references |
+|---|---|---|---|
+| *0x801EF47C* | 4 | "ic_f", fill behind code_80165340's last word (0x801EF478) | |
+| 0x801EF480 | 4 | `s32` 800 (variables.h) | 801779C0 x7, 8011C7F0 |
+| 0x801EF484 | 4 | `s32` 0 (variables.h) | 801779C0, 8011C7F0 |
+| 0x801EF488 | 4 | `s32` | 801779C0 only |
+| 0x801EF48C | 2 | `u16` (+2 cc1 `.align 2`) | 801779C0 only |
+| 0x801EF490 | 4 | `Cue *` | 801779C0 only |
+| 0x801EF494 | 0x400 | `Cue[64]` | 801779C0, 8011C7F0 |
+| 0x801EF894 | 0x3E0 | `Cue[62]` | 8011C7F0 only (by name), interior of the block |
+| *0x801EFC74* | 0xC | "nip@H@@H@Z.?", fill | |
+
+Each cue table is a run of 16-byte `Cue` records whose last has unk00 = -1
+(func_80179524's loop stops on a negative unk00) and whose every other
+record has unk00 >= 0: the first ends at 0x801EF894, exactly where the
+second begins (the address code_8011C7F0 starts it from), the second at
+0x801EFC74, exactly where the fill begins. Every handle word is zero. The
+second table is referenced only by code_8011C7F0, but it lies inside this
+object's block (no fill or boundary between the two tables) and has the
+type of the first.
+
+`D_801EF46D..D_801EF471` are still numbers in `undefined_syms_auto.txt`:
+they are code_80165340's (below this block), not this object's.
