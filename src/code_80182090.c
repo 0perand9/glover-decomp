@@ -230,7 +230,6 @@ typedef struct Cameo {
     /* 0x10 */ u8  *list[1];
 } Cameo;
 
-extern Cameo *D_801EFCEC;
 extern void func_8012ACE4(Cameo *c);
 
 extern f32 func_801C4040(f32 a);
@@ -259,7 +258,6 @@ typedef struct Unk82 {
 } Unk82;
 
 
-extern f32 D_801EFCF4;
 
 extern void func_80133900(void *arg0);
 extern void func_801B922C(void *arg0);
@@ -300,8 +298,6 @@ typedef struct Vent {
  * Whole object re-measured: every byte outside func_80186420 identical. */
 extern s16 D_80297C10;
 extern s16 D_801EFD44;
-extern Vent *D_801EFCE8;
-extern Actor *D_801EFCF0;
 
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern void *memcpy(void *dst, void *src, s32 n);
@@ -406,7 +402,6 @@ extern s32 func_80186420(s16 arg0, u8 **pp, Plat *plat);
 extern s32 func_801857D4(s16 arg0, u8 **pp);
 
 /* Globals and callees only func_80186420 (so far) uses from this file. */
-extern Buzzer *D_801EFD04;
 extern u8      D_801EAA55[];
 extern void    func_801B87E8(Buzzer *arg0);
 /*
@@ -465,6 +460,35 @@ extern void    func_801B87E8(Buzzer *arg0);
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
+/* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801EFCC0,
+ * 0x801EFD44), DEFINED here in the ROM's order (glover.yaml;
+ * notes/DATA_HIGH_EXTENTS.md has the extent's evidence, notes/STITCH_FREE.md
+ * the rules). The order of the definitions from here to the end of
+ * D_801EFD08 is the layout. Every one is zero but D_801EFD00.
+ *
+ * The level script's player start (op 1, func_801831FC reads twelve bytes
+ * into it), the ball's position as placed, and the player's checkpoint
+ * position (include/variables.h declares the last two). */
+Vec3f D_801EFCC0 = { 0.0f, 0.0f, 0.0f };
+Vec3f D_801EFCCC = { 0.0f, 0.0f, 0.0f };
+Vec3f D_801EFCD8 = { 0.0f, 0.0f, 0.0f };
+/* UNKNOWN. A zero word nothing in the ROM references; defined as bytes
+ * because D_801EFCE8's address depends on them, the type is not known. */
+u8 D_801EFCE4[4] = { 0, 0, 0, 0 };
+/* The level's "Vent", "Cameo" and the actor the level's mesh came from. */
+Vent *D_801EFCE8 = NULL;
+Cameo *D_801EFCEC = NULL;
+Actor *D_801EFCF0 = NULL;
+/* Copied from the level script by op 0xB7 (four bytes). */
+f32 D_801EFCF4 = 0.0f;
+/* The checkpoint state: whether the ball is placed, how it was placed and
+ * the level the checkpoint was taken in (-1: none). include/variables.h
+ * declares the three. */
+s32 D_801EFCF8 = 0;
+s32 D_801EFCFC = 0;
+s32 D_801EFD00 = -1;
+/* The level's "Buzzer" (func_80186420's ops 0xB5/0xB6). */
+Buzzer *D_801EFD04 = NULL;
 /* The power-up model names, indexed by the pickup's kind (code_8018B310's
  * func_8018C584 and func_8018DD54 read it). It is this file's initialised
  * data, the fifteen words at 0x801EFD08 (this object's .data subsegment in
@@ -1041,7 +1065,6 @@ typedef struct Lights {
 
 extern Src   *D_802AA798[2];
 extern Lights D_802991A0;
-extern Vec3f  D_801EFCC0;
 extern Fog    D_801ED400;
 extern u8     D_801ED40C[][4];
 extern Joint  D_801F95C8;

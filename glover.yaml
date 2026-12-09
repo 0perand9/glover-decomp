@@ -3223,22 +3223,70 @@ segments:
       # filler is hoisted in front of the next sibling, and every object with
       # text between code_80133E60, code_80182090, code_80191120 and gu/rotate
       # has an empty .data.
-      - [0xF0D08, .data, code_80182090]
+      # Three one-object blocks below code_80182090's, each starting on a
+      # 16-byte boundary after fill (notes/DATA_HIGH_EXTENTS.md):
+      # code_80179810's axis order and margin, code_8017F25C's counters,
+      # code_80180A80's debug-camera words. 0x801EFCA0, one byte two objects
+      # use, ends off a word boundary in front of fill and stays in
+      # main_data_r33z.
+      # code_80150110's .data: the one word at 0x801ED670, fenced by fill on
+      # both sides (notes/DATA_HIGH_EXTENTS.md).
+      - [0xEE670, .data, code_80150110]
+      - [0xEE674, data, main_data_r25z]
+      # code_80162BE0's .data, ROM 0xEFB70..0xEFBC8, vram
+      # 0x801EEB70..0x801EEBC8: the camera's state and zoom tables
+      # (notes/DATA_HIGH_EXTENTS.md). Fenced by fill on both sides; its last
+      # two bytes end off a word boundary and stay in main_data_r28z.
+      - [0xEFB70, .data, code_80162BE0]
+      - [0xEFBC8, data, main_data_r28z]
+      # code_801779C0's .data, ROM 0xF0480..0xF0C74, vram
+      # 0x801EF480..0x801EFC74: the positioned-sound range, the cue state and
+      # the two cue tables (notes/DATA_HIGH_EXTENTS.md). The fill behind it
+      # ("nip@H@@H@Z.?") stays in main_data_r30z.
+      - [0xF0480, .data, code_801779C0]
+      - [0xF0C74, data, main_data_r30z]
+      - [0xF0C80, .data, code_80179810]
+      - [0xF0C88, data, main_data_r31z]
+      - [0xF0C90, .data, code_8017F25C]
+      - [0xF0CA0, data, main_data_r33z]
+      - [0xF0CB0, .data, code_80180A80]
+      # code_80182090's block starts directly behind code_80180A80's, with
+      # no fill between: the three Vec3f and the level-state words in front
+      # of its model-name table are its own (notes/DATA_HIGH_EXTENTS.md).
+      - [0xF0CC0, .data, code_80182090]
       - [0xF0D44, data, main_data_r18b]
+      # Three one-object blocks between code_80182090's and code_80191120's,
+      # each after fill and on a 16-byte boundary (notes/DATA_HIGH_EXTENTS.md):
+      # code_80188F90's counter, code_8018B310's garib tables (its last s16,
+      # 0x801EFDB8, ends off a word boundary in front of fill and stays in
+      # main_data_r39z) and code_8018E380's reach.
+      - [0xF0D50, .data, code_80188F90]
+      - [0xF0D54, data, main_data_r36z]
+      - [0xF0D60, .data, code_8018B310]
+      - [0xF0DB8, data, main_data_r39z]
+      - [0xF0DC0, .data, code_8018E380]
+      - [0xF0DC4, data, main_data_r40z]
       # src/code_80191120.c's enemy model-name table, ROM 0xF10A8..0xF1194,
       # vram 0x801F00A8..0x801F0194: 59 `u8 *` into the 53 strings at the head
       # of that object's rodata run (0x80109A74..0x80109D04), again in reverse
-      # table order directly behind the pair. Only the table is claimed; the
-      # word behind it (0x801F0194, &D_802996E8) is referenced by no symbol
-      # and stays in main_data_r18c.
-      - [0xF10A8, .data, code_80191120]
-      - [0xF1194, data, main_data_r18c]
+      # table order directly behind the pair. The object's .data is the
+      # whole run [0x801EFDD0, 0x801F01A4) around the table: the bolt colour,
+      # the 59 enemy-type records ahead of the names, and four words behind
+      # them (notes/DATA_HIGH_EXTENTS.md); ROM 0xF0DD0..0xF11A4.
+      - [0xF0DD0, .data, code_80191120]
+      - [0xF11A4, data, main_data_r18c]
       # src/code_8019A990.c's .data, ROM 0xF11B0..0xF1228, vram
       # 0x801F01B0..0x801F0228 (notes/DATA_HIGH_EXTENTS.md). Its last
       # variable, the s16[3] at 0x801F0228, ends off a word boundary in front
       # of two bytes of fill, so it stays in main_data_r41z.
       - [0xF11B0, .data, code_8019A990]
       - [0xF1228, data, main_data_r41z]
+      # src/code_801A6820.c's .data, ROM 0xF1230..0xF1278, vram
+      # 0x801F0230..0x801F0278: a halfword and the shadow quad D_801F0238
+      # (notes/DATA_HIGH_EXTENTS.md). Its two bytes at 0x801F0278 end off a
+      # word boundary in front of fill and stay in main_data_r43z.
+      - [0xF1230, .data, code_801A6820]
+      - [0xF1278, data, main_data_r43z]
       # src/code_801A8E30.c's .data, ROM 0xF1280..0xF2A88, vram
       # 0x801F0280..0x801F1A88: the bullets' sprite descriptions, the thirty
       # bullet kinds, the palette and the tuning words

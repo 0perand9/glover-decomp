@@ -111,7 +111,10 @@ extern void *D_80297908;
 extern void *D_80297910;
 extern void *D_8029793C;
 /* A footprint's opacity on the surfaces that take a full one, and the grey
- * it is drawn in there. */
+ * it is drawn in there. This object's last .data, 0x801F0278 and 0x801F0279,
+ * and NOT DEFINED: they end at 0x801F027A, off a word boundary, in front of
+ * six bytes of fill, where a `data` filler cannot start; they stay in
+ * main_data_r43z (the code_80182090 precedent). */
 extern u8 D_801F0278;
 extern u8 D_801F0279;
 
@@ -158,9 +161,8 @@ f32 func_8015B524(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *
  * type of the four a Ptcl carries (include/structs.h), and Mtx the RSP
  * fixed-point matrix of include/PR/gu.h, declared here because gu.h's MtxF typedef collides with
  * structs.h's; the gu prototypes are spelled as code_80147000.c spells them.
- * D_801F0238 is declared MtxF as code_801425D0.c does (it copies it, 0x40
- * bytes, into ActShad.unk10); the bytes are four Vtx-shaped records, and the
- * only use here is the address. */
+ * D_801F0238 is the ShadQuad (include/structs.h) code_801425D0.c copies into
+ * every new ActShad.unk10; the only use here is the address. */
 typedef PtclVtx Vtx;
 
 typedef union {
@@ -168,10 +170,27 @@ typedef union {
     s16 i[16];
 } Mtx;
 
-/* This object's .data begins at 0x801F0230 with eight bytes of which only
- * this halfword is ever touched: func_801A6FD0 stores the picture's unk18
- * in it. Then the quad D_801F0238. */
-extern s16 D_801F0232;
+/* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801F0230,
+ * 0x801F0278), DEFINED here in the ROM's order (glover.yaml;
+ * notes/DATA_HIGH_EXTENTS.md has the extent's evidence, notes/STITCH_FREE.md
+ * the rules). The order of these lines is the layout.
+ *
+ * UNKNOWN. Two zero bytes nothing in the ROM references; defined as bytes
+ * because D_801F0232's address depends on them, the type is not known. */
+u8 D_801F0230[2] = { 0, 0 };
+/* func_801A6FD0 stores the picture's unk18 here. The four zero bytes behind
+ * it are cc1's `.align 3` ahead of the 8-aligned quad. */
+s16 D_801F0232 = 0;
+/* The shadow quad every ActShad starts from: the square with corners at
+ * +-1 in x and z (y 0), texture coordinates 0 and 0x400 (32 texels in
+ * 10.5), and in cn[] the normal (0, 127, 0), straight up, with alpha 0xFF.
+ * include/variables.h declares it. */
+ShadQuad D_801F0238 = { {
+    { { { 1, 0, 1 }, 0, { 0, 0 }, { 0x00, 0x7F, 0x00, 0xFF } } },
+    { { { 1, 0, -1 }, 0, { 0, 0x400 }, { 0x00, 0x7F, 0x00, 0xFF } } },
+    { { { -1, 0, -1 }, 0, { 0x400, 0x400 }, { 0x00, 0x7F, 0x00, 0xFF } } },
+    { { { -1, 0, 1 }, 0, { 0x400, 0 }, { 0x00, 0x7F, 0x00, 0xFF } } },
+} };
 
 f32 sqrtf(f32 x);
 void func_80149C4C(Quat *q, Vec3f *dir);

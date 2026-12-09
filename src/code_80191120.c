@@ -120,7 +120,6 @@ extern s32  sprintf(void *buf, void *fmt, ...);
  * gcc 2.7's movsf stores a CONST_DOUBLE 0.0 to memory as `sw $0`, so the bytes
  * are the same either way here.  arg2 and arg3 are u8: see func_80193988. */
 extern void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
-extern f32   D_801F01A0;
 void func_80195794(Unk300 *o);
 extern s32  func_80139CA0(u8 *name);
 extern void func_80151FD0(UnkC8 **dst, s32 handle, u8 *name, s32 arg3);
@@ -130,14 +129,6 @@ extern UnkC8 *D_802996E4;
 void func_80195CD4(Unk300 *o, s32 idx);
 f32 func_8019655C(Unk300 *o);
 extern f32  func_8015B524(Vec3f *pos, void **arg1, void **arg2, UnkD8 *col);
-/* Twelve bytes per enemy type, from 0x801EFDE4: the flags its unk198 starts
- * with (func_801919F4 reads the word at 0x801EFDE4 off type*12: the
- * `lui $at` / `lw $v0,%lo(D_801EFDE4)($at)` pairs at 0x80191B3C and
- * 0x80191B5C), its scale (func_80191794 and func_80195794 read
- * the float at 0x801EFDE8 the same way) and a word func_80195D50 hands to
- * func_8018E260 when one dies (0x801EFDEC).  Three addresses one stride
- * apart, so one table of three-member records. */
-extern NmeType D_801EFDE4[];
 
 /* The collectible an enemy leaves behind and the group it is put in, as
  * src/code_80182090.c's func_80184FC0 builds them from a level script (same
@@ -170,7 +161,6 @@ typedef struct GaribGp {
 } GaribGp; /* 0xD8 */
 
 
-extern GaribGp *D_801EFDD0;
 extern s32 D_80297BEC;
 extern void func_8018E260(s32 arg0);
 extern void func_8018B3FC(GaribGp *g);
@@ -210,6 +200,104 @@ void func_8019149C(MeshNode *n);
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
+/* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801EFDD0,
+ * 0x801F01A4), DEFINED here in the ROM's order (glover.yaml;
+ * notes/DATA_HIGH_EXTENTS.md has the extent's evidence, notes/STITCH_FREE.md
+ * the rules). The order of the definitions from here to D_801F01A0 is the
+ * layout; the model-name table D_801F00A8 sits in the middle of it.
+ *
+ * The group the next garib an enemy drops is put in (func_80195D50);
+ * src/code_80182090.c clears it when a level is loaded. */
+GaribGp *D_801EFDD0 = NULL;
+/* The colour, two more bytes and two floats func_801966D8 gives every bolt,
+ * and the spread it randomises the colour by.  Eight separate variables
+ * because that is all the ROM shows: each is read on its own, absolutely,
+ * once per block, and nothing else in .text references any of them.  They look like
+ * one record; no instruction relates two of them. */
+u8  D_801EFDD4 = 0xC8;
+u8  D_801EFDD5 = 0xC8;
+u8  D_801EFDD6 = 0xC8;
+u8  D_801EFDD7 = 8;
+u8  D_801EFDD8 = 1;
+u8  D_801EFDD9 = 60;
+f32 D_801EFDDC = 4.0f;
+f32 D_801EFDE0 = 0.7f;
+/* Twelve bytes per enemy type, from 0x801EFDE4: the flags its unk198 starts
+ * with (func_801919F4 reads the word at 0x801EFDE4 off type*12: the
+ * `lui $at` / `lw $v0,%lo(D_801EFDE4)($at)` pairs at 0x80191B3C and
+ * 0x80191B5C), its scale (func_80191794 and func_80195794 read
+ * the float at 0x801EFDE8 the same way) and a word func_80195D50 hands to
+ * func_8018E260 when one dies (0x801EFDEC).  Three addresses one stride
+ * apart, so one table of three-member records.
+ * Fifty-nine, one per model name of D_801F00A8 below (the names are in the
+ * comments): 59 * 12 bytes from 0x801EFDE4 end exactly at 0x801F00A8.
+ * Other files name members as globals of their own: D_801EFDE8 ([i].scale
+ * as a Vec3f array, code_8018E660/code_801AE510/code_801BB710), D_801EFE48
+ * ([8].scale, code_801A8E30), D_801F00A0 ([58].scale, code_80165340 and
+ * this file's func_80195794); they are offsets in
+ * linker_scripts/hardcoded_syms.txt. */
+NmeType D_801EFDE4[59] = {
+    { 0x0, 0.0f, 0 }, /*  0 X */
+    { 0x0, 0.05f, 0 }, /*  1 X */
+    { 0x0, 0.05f, 0 }, /*  2 X */
+    { 0x0, 0.0f, 0 }, /*  3 X */
+    { 0x0, 0.0f, 0 }, /*  4 X */
+    { 0x0, 0.0f, 0 }, /*  5 X */
+    { 0x0, 0.05f, 0 }, /*  6 X */
+    { 0x0, 0.05f, 1000 }, /*  7 bovva.ndo */
+    { 0x4, 0.05f, 500 }, /*  8 cannon.ndo */
+    { 0x4, 0.065f, 0 }, /*  9 samtex.ndo */
+    { 0x245, 0.05f, 200 }, /* 10 mallet.ndo */
+    { 0x200, 0.05f, 500 }, /* 11 generalw.ndo */
+    { 0x5, 0.05f, 500 }, /* 12 lionfish.ndo */
+    { 0x204, 0.05f, 500 }, /* 13 chester.ndo */
+    { 0x4, 0.05f, 0 }, /* 14 keg.ndo */
+    { 0x45, 0.07f, 100 }, /* 15 reggie.ndo */
+    { 0x0, 0.1f, 1000 }, /* 16 swish.ndo */
+    { 0x4, 0.05f, 500 }, /* 17 thrice.ndo */
+    { 0x4, 0.05f, 2000 }, /* 18 robes.ndo */
+    { 0x200, 0.05f, 500 }, /* 19 fumble.ndo */
+    { 0x0, 0.05f, 1000 }, /* 20 mike.ndo */
+    { 0x0, 0.075f, 500 }, /* 21 raptor.ndo */
+    { 0x4, 0.1f, 500 }, /* 22 crumpet.ndo */
+    { 0x0, 0.05f, 1000 }, /* 23 tracey.ndo */
+    { 0x4, 0.05f, 1000 }, /* 24 yoofow.ndo */
+    { 0x4, 0.075f, 500 }, /* 25 opec.ndo */
+    { 0x200, 0.065f, 500 }, /* 26 cymon.ndo */
+    { 0x0, 0.05f, 500 }, /* 27 sucker.ndo */
+    { 0x0, 0.05f, 500 }, /* 28 bugle.ndo */
+    { 0x4, 0.05f, 200 }, /* 29 dennis.ndo */
+    { 0x0, 0.05f, 500 }, /* 30 chuck.ndo */
+    { 0x24, 0.15f, 500 }, /* 31 hubchicken1.ndo */
+    { 0x24, 0.065f, 5000 }, /* 32 frankie2.ndo */
+    { 0x24, 0.06f, 5000 }, /* 33 kloset.ndo */
+    { 0x24, 0.375f, 0 }, /* 34 willy.ndo */
+    { 0x24, 0.075f, 3000 }, /* 35 joff.ndo */
+    { 0x20, 0.075f, 1000 }, /* 36 cancer.ndo */
+    { 0x24, 0.075f, 1000 }, /* 37 kirk.ndo */
+    { 0x24, 0.5f, 5000 }, /* 38 robot.ndo */
+    { 0x24, 0.5f, 5000 }, /* 39 evilrobot.ndo */
+    { 0x24, 0.08f, 5000 }, /* 40 spank.ndo */
+    { 0x200, 0.05f, 1000 }, /* 41 babyspk2.ndo */
+    { 0x0, 0.07f, 0 }, /* 42 evilglove.ndo */
+    { 0x45, 0.125f, 100 }, /* 43 dibber.ndo */
+    { 0x4, 0.1f, 0 }, /* 44 brundle.ndo */
+    { 0x4, 0.065f, 0 }, /* 45 malcom.ndo */
+    { 0x4, 0.09f, 0 }, /* 46 spotty.ndo */
+    { 0x4, 0.08f, 0 }, /* 47 gordon.ndo */
+    { 0x0, 0.05f, 0 }, /* 48 sidney.ndo */
+    { 0x0, 0.05f, 0 }, /* 49 weevil.ndo */
+    { 0x4, 0.08f, 0 }, /* 50 chopstik.ndo */
+    { 0x4, 0.1f, 0 }, /* 51 butterfly.ndo */
+    { 0x4, 0.05f, 0 }, /* 52 spider.ndo */
+    { 0x4, 0.05f, 0 }, /* 53 bat.ndo */
+    { 0x0, 0.1f, 0 }, /* 54 frog.ndo */
+    { 0x4, 0.05f, 0 }, /* 55 dragfly.ndo */
+    { 0x0, 0.075f, 0 }, /* 56 boxthing.ndo */
+    { 0x0, 0.065f, 0 }, /* 57 bug.ndo */
+    { 0x4, 0.15f, 500 }, /* 58 nmefrog.ndo */
+};
+
 /* The enemy model names, indexed by actor kind (func_80191640 and
  * func_80195794 below read it; kinds 0..6 have no model of their own and
  * share the placeholder "X"). It is this file's initialised data, the 59
@@ -241,6 +329,18 @@ u8 *D_801F00A8[59] = {
     "spider.ndo", "bat.ndo", "frog.ndo", "dragfly.ndo",
     "boxthing.ndo", "bug.ndo", "nmefrog.ndo"
 };
+/* UNREFERENCED: no instruction reads it, but its value is the address of
+ * the enemy array, &D_802996E8[0] (it was a raw word in the old blob). */
+Unk300 *D_801F0194 = D_802996E8;
+/* The next free slot of D_802996E8 (func_80191640's post-increment); eleven
+ * files read it. include/variables.h declares it. */
+s32 D_801F0198 = 0;
+/* UNKNOWN. Four bytes nothing in the ROM references, 0A 00 00 00. Defined
+ * as bytes because D_801F01A0's address depends on them; the type is not
+ * known. */
+u8 D_801F019C[4] = { 0x0A, 0x00, 0x00, 0x00 };
+/* The period func_801971A8 hands func_80149724 (its bob). */
+f32 D_801F01A0 = 2.0f;
 
 /* The deep-copy counterpart of func_8019149C below, and it uses the same
  * "pp = dst->unk2C; pp += i;" two-assignment idiom for the same reason -- see
@@ -2511,20 +2611,6 @@ void func_80196610(Unk300 *o) {
     }
 }
 
-/* The colour, two more bytes and two floats func_801966D8 gives every bolt,
- * and the spread it randomises the colour by.  Eight separate symbols
- * because that is all the ROM shows: each is read on its own, absolutely,
- * once per block, and nothing else in .text references any of them (they
- * are initialised data between D_801EFDD0 and D_801EFDE4).  They look like
- * one record; no instruction relates two of them. */
-extern u8  D_801EFDD4;
-extern u8  D_801EFDD5;
-extern u8  D_801EFDD6;
-extern u8  D_801EFDD7;
-extern u8  D_801EFDD8;
-extern u8  D_801EFDD9;
-extern f32 D_801EFDDC;
-extern f32 D_801EFDE0;
 
 /* One bolt between two points, in the base colour with each channel moved
  * by a random amount within +-D_801EFDD9 and clamped to a byte.  The ROM has

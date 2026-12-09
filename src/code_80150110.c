@@ -4,6 +4,12 @@
 #include "variables.h"
 #include "PR/gbi.h"
 
+/* THIS OBJECT'S INITIALISED GLOBAL: its .data, the one word at 0x801ED670
+ * (glover.yaml; notes/DATA_HIGH_EXTENTS.md). The counter func_8015092C
+ * numbers the copies it names with (sprintf of D_801068B4);
+ * src/code_8011C7F0.c resets it. include/variables.h declares it. */
+s32 D_801ED670 = 0;
+
 /* RUN 25'S OBJECT, WHOLE: vram [0x80150110, 0x80155B84), 15 functions.
  *
  * This file replaces src/code_8014FE88.c, whose declared head 0x8014FE88 is

@@ -378,15 +378,273 @@ references from code_80191120, code_801A8E30 and code_8012C5E0 at its low end
 (0x80299930..0x802999E8), so its lower boundary needs the code_80191120
 block settled first. Not attempted.
 
-## code_801A6820 (footprints, shadows): NOT DONE
+## code_801A6820 (footprints, shadows)
 
-Its `.data` is `[0x801F0230, 0x801F027A)`: two halfwords (only 0x801F0232
-referenced), `D_801F0238` (0x40 bytes) and the two bytes `D_801F0278/9`. The
-blocker is `D_801F0238`'s type: `include/variables.h` declares it `MtxF`,
-which `code_801425D0.c` needs (it copies it whole into an `ActShad.unk10`),
-while its bytes are four vertices (`PtclVtx`, as code_801A6820 uses the
-address), integers and not floats. A definition has to agree with the
-header's declaration in the defining file, and an `MtxF` initialiser of
-these bytes would be floats no one wrote. Needs a ruling on the type (or the
-header declaring it as the vertices and code_801425D0 reading it as such,
-byte-neutral or not).
+### `.data`: `[0x801F0230, 0x801F0278)` defined; 0x801F0278/9 left in the filler
+
+| address | size | bytes | type | references |
+|---|---|---|---|---|
+| *0x801F022E* | 2 | "ar" | | fill behind code_8019A990's `s16[3]` |
+| 0x801F0230 | 2 | 0 | **unknown**, `u8[2]` | none |
+| 0x801F0232 | 2 | 0 | `s16` | 801A6820 only (func_801A6FD0 stores) |
+| *0x801F0234* | 4 | 0 | cc1's `.align 3` ahead of the quad | |
+| 0x801F0238 | 0x40 | four vertices | `ShadQuad` (variables.h) | 801A6820 (address x4), 801425D0 (whole copy) |
+| 0x801F0278, 0x801F0279 | 1 + 1 | 0x78, 0x50 | `u8` each | 801A6820 only. **Not defined**: end off a word boundary in front of fill |
+| *0x801F027A* | 6 | "DU?$ch" | | fill in front of code_801A8E30's block |
+
+`D_801F0238` was `MtxF` in `include/variables.h` and `ActShad.unk10` (owner
+ruling 2026-12-09 to retype it to the vertex data its bytes are, kept only if
+code_801425D0 stays byte-identical). Its bytes are four `Vtx_t`: positions
+(+-1, 0, +-1), flag 0, texture coordinates 0/0x400, cn (0, 127, 0, 255).
+Measured with objcheck: a struct of four bare `PtclVtx` (2-aligned) changes
+code_801425D0 in eight functions (the 0x40-byte copy in func_80142700 stops
+being four-word lw/sw steps and everything behind moves); the same four
+inside the SDK `Vtx`'s union with `long long` (8-aligned) gives all 181
+objects identical. So `ShadQuad` (include/structs.h, placed just ahead of
+`ActShad`, with `PtclVtx` moved up with it) is that, and the 8-alignment
+also explains the four zero bytes at 0x801F0234 as cc1's own `.align 3`.
+
+### `.bss`: not done
+
+`D_8029F170` (the footprint list `PtclList`, three objects), 0x8029F174 and
+0x8029F200 are this object's. It is next to code_8019A990's and
+code_801A8E30's blocks, which wait for feat/shared-types; done with them.
+
+### Shift test (at 9c2abc0)
+
+3007 symbols moved; all 6 references followed; no name of the object is a
+number; one unaligned raw hit, not a pointer.
+
+## code_80191120 (the enemies' common code): the rest of its `.data`
+
+### `.data`: `[0x801EFDD0, 0x801F01A4)` (was only the name table)
+
+| address | size | type | references |
+|---|---|---|---|
+| *0x801EFDC4* | 0xC | | "flags@@YA?AU", fill behind code_8018E380's `D_801EFDC0` |
+| 0x801EFDD0 | 4 | `GaribGp *` = NULL | 80191120 (x8), 80182090 (as `s32`, a store of 0) |
+| 0x801EFDD4..D9 | 6 x 1 | `u8` C8 C8 C8 08 01 3C | 80191120 only |
+| 0x801EFDDC, 0x801EFDE0 | 4 + 4 | `f32` 4.0, 0.7 | 80191120 only |
+| 0x801EFDE4 | 0x2C4 | `NmeType[59]` | 80191120, 80182090, 8018E660, 8019A990 (offsets of the base); as names of members: `D_801EFDE8` (8018E660, 801AE510, 801BB710), `D_801EFE48` (801A8E30), `D_801F00A0` (80165340, 80191120) |
+| 0x801F00A8 | 0xEC | `u8 *[59]` (already defined) | |
+| 0x801F0194 | 4 | `Unk300 *` = `D_802996E8` | **none** (a raw pointer word) |
+| 0x801F0198 | 4 | `s32` = 0 (variables.h) | eleven objects |
+| 0x801F019C | 4 | **unknown**, `u8[4]` 0A 00 00 00 | none |
+| 0x801F01A0 | 4 | `f32` 2.0 | 80191120 only |
+| *0x801F01A4* | 0xC | | "XZ.?uflow@?$", fill in front of code_8019A990's block |
+
+Owner: the block is between code_8018E380's word (0x801EFDC0) and
+code_8019A990's block (0x801F01B0), both ends on 16-byte boundaries after
+fill; every address in it is referenced by this object or holds its tables.
+code_8018E660, whose text lies between code_8018E380 and this object, has no
+address in it that it alone references, so nothing places a block of its own
+here. 59 enemy-type records x 12 = 0x2C4 ends exactly at the name table, and
+59 is the name table's count; each record is (flags, scale, a word handed to
+func_8018E260).
+
+**The IDO audio objects' range.** notes/FUNCTION_REGIONS.md gives those
+objects `.data` 0x801F0000..0x801F008C. That range is records 26..37 of this
+table: no relocation of the three IDO objects (or of anything else) targets
+an address in it (xref.py on the merged build: the only references into
+[0x801EFDD0, 0x801F01A4) are the ones above), the IDO objects' assembly names
+no symbol below 0x801F3E00, and the 12-byte (flags, scale, word) pattern
+runs through it unbroken from 0x801EFDE4 to 0x801F00A8. So it is taken as
+this object's; flagged for the driver.
+
+### Shift test (at 1b14281)
+
+3055 symbols moved; the five offset names moved; all 161 references
+followed; no name of the object is a number; the raw hits are in the asset
+pack.
+
+## code_80188F90, code_8018B310, code_8018E380: three small blocks
+
+Between code_80182090's table (ending with its s16 at 0x801EFD44) and
+code_80191120's block (0x801EFDD0), the words are:
+
+| address | bytes | owner | type | references |
+|---|---|---|---|---|
+| *0x801EFD48* | "@?$basic" | | fill | |
+| 0x801EFD50 | 0 | **code_80188F90** | `s32` (variables.h) | 80188F90 x7, 80139D70 |
+| *0x801EFD54* | "eambuf@DU?$c" | | fill | |
+| 0x801EFD60 | 6 | **code_8018B310** | `s16` | 8018B310 only |
+| 0x801EFD62 | 145 | 8018B310 | `s16` | 8018B310 only |
+| 0x801EFD64 | 4 x 0x10 | 8018B310 | `WidgetDesc[4]` (variables.h) | 8018B310, 80165340, 80182090, 80191120, 801BB710 |
+| 0x801EFDA4 | 10, 13, 13, 0 | 8018B310 | `f32[4]` | 8018B310 only |
+| 0x801EFDB4, 0x801EFDB6 | 0, 0 | 8018B310 | `s16` | 8018B310 only |
+| 0x801EFDB8 | 8 | 8018B310 | `s16`, **not defined** (ends off a word boundary) | 8018B310 only |
+| *0x801EFDBA* | "@Z.?se" | | fill | |
+| 0x801EFDC0 | 20 | **code_8018E380** | `s32` (variables.h) | 8018E380 x3, 8011C7F0 |
+| *0x801EFDC4* | "flags@@YA?AU" | | fill | |
+
+Each block starts on a 16-byte boundary after fill whose shape is the
+linker's (MSVC-mangled fragments), and each owner is the one object of the
+group that references every word of it; the other referencers are lower
+objects (80139D70, 8011C7F0) or users of the shared sprite table. Text order
+(188F90 < 18A9D0 < 18B310 < 18E380 < 18E660) agrees with the data order, and
+code_8018A9D0 and code_8018E660 have no address here that they alone use,
+so they contribute no `.data` and the chain needs nothing from them.
+
+`D_801EFD64[4]`: four entries is the extent (the f32 table follows at
++0x40) and the garib kinds the f32 table is indexed by; every pointer is a
+record of code_801B6370's `D_801F1B24` ([12], [35], [19], [36]), written as
+`(WidgetSub *)&D_801F1B24[k]`. The fourth rest height is 0.0, an element by
+the same count.
+
+Shift tests (at d4a954b, each from a verified build): code_80188F90 8/8
+references followed, code_8018B310 25/25, code_8018E380 4/4; every symbol in
+the shifted region moved; no raw word holds an address in any of the three.
+
+## code_80179810, code_8017F25C, code_80180A80: three small blocks
+
+| address | bytes | owner | type | references |
+|---|---|---|---|---|
+| *0x801EFC74* | "nip@H@@H@Z.?" | | fill (behind code_801779C0's block) | |
+| 0x801EFC80 | 01 02 00 | **code_80179810** by position | `s8[3]` (variables.h) | 8015C350, 8019A990 |
+| *0x801EFC83* | 00 | | cc1's `.align 2` | |
+| 0x801EFC84 | 1.0f | code_80179810 | `f32` | 80179810 only |
+| *0x801EFC88* | "$basic_f" | | fill | |
+| 0x801EFC90..0x801EFC92 | 00 02 02 | **code_8017F25C** | `u8` x3 (C92 in variables.h) | 8017F25C; C92 also 8010E0D0, 80114740, 8011C7F0 |
+| *0x801EFC93* | 00 | | cc1's `.align 2` | |
+| 0x801EFC94 | 00 09 00 0B | 8017F25C | `u8[4]` | 8017F25C only |
+| 0x801EFC98, 0x801EFC9C | 0 | 8017F25C | `s16[2]` each | 8017F25C only |
+| 0x801EFCA0 | 00 | **code_801802E0** | `u8`? | 801802E0, 80180A80. **Not defined**: a byte in front of fill ("rait s@D@@@@MAEP") |
+| 0x801EFCB0 | 00000001 | **code_80180A80** by position | **unknown**, `u8[4]` | none |
+| 0x801EFCB4..0x801EFCBC | | 80180A80 | `Plat *`, `s32`, `s32` | 80180A80 only |
+
+Placement by position, the rule each of these rests on: an object's `.data`
+starts on a 16-byte boundary and fill lies only between objects. So the word
+0x801EFC84, which code_80179810 alone references, belongs to the block that
+starts at 0x801EFC80, and the axis array in front of it with it, although
+code_80179810 does not read the array (the two users are lower objects; the
+array cannot be theirs without their blocks being out of text order). The
+same for the unreferenced word 0x801EFCB0 in front of code_80180A80's three.
+The byte 0x801EFCA0 sits alone between fill on both sides, so it is one
+object's whole `.data`; code_80180A80's block begins after the fill behind
+it, so it is code_801802E0's. It cannot be defined (a byte, with a filler
+behind it) and stays extern.
+
+Shift tests (at aabf765, each from a verified build): code_80179810 8/8
+references followed, code_8017F25C 47/47, code_80180A80 18/18; every symbol
+in the shifted region moved; no raw word holds an address in any of them.
+
+## code_80182090: the rest of its `.data`
+
+`[0x801EFCC0, 0x801EFD44)` now defined (was the table at 0x801EFD08 only):
+three `Vec3f` (0x801EFCC0 this object only; 0x801EFCCC and 0x801EFCD8,
+variables.h, also 8011C7F0 and 801AE510), one unreferenced zero word
+(0x801EFCE4, `u8[4]`), the level's `Vent *`, `Cameo *`, `Actor *` (this
+object only), an `f32` (op 0xB7), the three checkpoint words 0x801EFCF8..
+0x801EFD00 (variables.h; up to ten objects read them) and the `Buzzer *`. All
+zero but `D_801EFD00` = -1.
+
+Owner: the block starts directly behind code_80180A80's sixteen bytes with no
+fill between (0x801EFCC0, a 16-byte boundary); every word except the
+unreferenced one is referenced by this object, and the words only other
+objects reference (8011C7F0 reads D_801EFCD8's y and z) are members of its
+variables. It ends at its s16 `D_801EFD44`, which stays extern as before.
+
+Shift test (at 87a3862): 3084 symbols moved; all 168 references followed;
+no name of the object is a number; no raw word holds an address in it.
+
+## code_801779C0 (the music player)
+
+### `.data`: `[0x801EF480, 0x801EFC74)`
+
+| address | size | type | references |
+|---|---|---|---|
+| *0x801EF47C* | 4 | "ic_f", fill behind code_80165340's last word (0x801EF478) | |
+| 0x801EF480 | 4 | `s32` 800 (variables.h) | 801779C0 x7, 8011C7F0 |
+| 0x801EF484 | 4 | `s32` 0 (variables.h) | 801779C0, 8011C7F0 |
+| 0x801EF488 | 4 | `s32` | 801779C0 only |
+| 0x801EF48C | 2 | `u16` (+2 cc1 `.align 2`) | 801779C0 only |
+| 0x801EF490 | 4 | `Cue *` | 801779C0 only |
+| 0x801EF494 | 0x400 | `Cue[64]` | 801779C0, 8011C7F0 |
+| 0x801EF894 | 0x3E0 | `Cue[62]` | 8011C7F0 only (by name), interior of the block |
+| *0x801EFC74* | 0xC | "nip@H@@H@Z.?", fill | |
+
+Each cue table is a run of 16-byte `Cue` records whose last has unk00 = -1
+(func_80179524's loop stops on a negative unk00) and whose every other
+record has unk00 >= 0: the first ends at 0x801EF894, exactly where the
+second begins (the address code_8011C7F0 starts it from), the second at
+0x801EFC74, exactly where the fill begins. Every handle word is zero. The
+second table is referenced only by code_8011C7F0, but it lies inside this
+object's block (no fill or boundary between the two tables) and has the
+type of the first.
+
+`D_801EF46D..D_801EF471` are still numbers in `undefined_syms_auto.txt`:
+they are code_80165340's (below this block), not this object's.
+
+Shift test (at 121cad8): 3109 symbols moved; all 45 references followed; no
+name of the object is a number; one raw word-aligned hit in the asset pack.
+
+## code_80162BE0 (the camera)
+
+### `.data`: `[0x801EEB70, 0x801EEBC8)` defined; 0x801EEBC8/9 left in the filler
+
+| address | bytes | type | references |
+|---|---|---|---|
+| *0x801EEB6C* | "char" | fill | |
+| 0x801EEB70, 0x801EEB74 | -30, 100 | `s32` (variables.h) | 80162BE0, 8018E660, 8019A990, 8011C7F0 |
+| 0x801EEB78 | 1 (+2 pad) | `s16` (variables.h) | 80162BE0, 8011C7F0 |
+| 0x801EEB7C | 0.8 1.2 1.6 | `f32[3]` | 80162BE0 (indexed by the 0..2 zoom step), 80139D70 ([0], [1]), 80133E60 ([2]) |
+| 0x801EEB88 | 0.2 0.5 0.7 | **unknown**, `f32[3]` by its bytes | none |
+| 0x801EEB94 | 0.8 1.2 1.6 | `f32[3]` | 80139D70 only (all three) |
+| 0x801EEBA0 | 0.2 0.5 0.7 | **unknown**, `f32[3]` by its bytes | none |
+| 0x801EEBAC | 0 (+3 pad) | `u8` (variables.h) | 80162BE0, 8018E660 |
+| 0x801EEBB0 | 20.0 | **unknown**, `f32` by its bytes | none |
+| 0x801EEBB4..0x801EEBC4 | 0.6 1.0 0.3 0 0 | `f32` x5 | 80162BE0 only |
+| 0x801EEBC8, 0x801EEBC9 | 0, 0 | `u8` x2, **not defined** (end off a word boundary) | 80162BE0 only |
+| *0x801EEBCA* | "?is_bo" | fill | |
+
+Owner by position: the run is fenced by linker fill on both sides, and the
+only object with text inside the right range that references it is
+code_80162BE0; code_80139D70 (lower) reads the second zoom table and
+rescales the first, code_80133E60 reads the zoom. The two unreferenced
+triples repeat the tail of a 0.8/1.2/1.6/0.2/0.5/0.7 pattern: they may be
+elements 3..5 of the two tables, which nothing shows; they are declared on
+their own as the smaller claim.
+
+Shift test (at c2ca530): 3199 symbols moved; the four offset names moved;
+all 59 references followed; no name of the object is a number; no raw word
+holds an address in it.
+
+### The rest of the shared band, `[0x801ED670, 0x801EEB70)`: NOT DONE
+
+Mapped and left, because ownership by reference does not decide it:
+- 0x801ED680..0x801ED8E0: 155B90, 15C350 and 165340 interleave word by word
+  (0x801ED680 is read by fifteen objects), with 18B310's 0x801ED710 inside.
+- 0x801ED8F0..0x801EDA80: tables read only by 180A80, 18B310, 191120,
+  1A8E30, 1AE510, 1BB710, i.e. objects whose own blocks are higher up.
+- 0x801EE1F8..0x801EE298 read only by code_8011AB30, 0x801EE8E4 by
+  code_8012ACC0/code_8012C5E0, 0x801EEB80.. by code_80139D70: lower objects'
+  data in the middle of the upper band.
+- 0x801EEB58 (191120) and 0x801EEB60..0x801EEB68 (15C350 with others),
+  between fills.
+That shape is what a separate, text-less "globals" object would look like,
+or what objects whose data does not follow their text would; either way the
+reference table does not say which file defined what. Left in the blob.
+
+### code_80165340: `[0x801EEBD0, 0x801EF47C)`, held
+
+Clean by reference (fill "?is_bo" below, "ic_f" above; everything inside is
+80165340's or a member of a table it owns: `Quat` identity at 0x801EEBD8,
+`f32 D_801EEC14[11]` read [0..10], `u8 D_801EEC44[45][45]` + 3 pad, then the
+scalars to 0x801EF478). Not defined yet: its declarations use `NodeQ`, which
+feat/shared-types is unifying; doing it after that lands avoids a conflict.
+
+## code_80150110: one word
+
+`s32 D_801ED670 = 0` (variables.h): code_80150110's func_8015092C
+post-increments it as a sprintf counter, code_8011C7F0 resets it. Fill on
+both sides ("@?$c" at 0x801ED66C behind code_8014A5C0's last float at
+0x801ED668; "@D@@MBEDD@Z." from 0x801ED674 to the 16-byte boundary at
+0x801ED680), so it is one object's whole `.data`; of the objects whose text
+lies between code_8014A5C0 and the shared band (code_8014F400,
+code_80150110, ...) only code_80150110 references it.
+
+code_8014F400 references no `.data` address at all (only `.bss`), so it has
+no `.data` to define. code_80155B90 and code_8015C350's `.data` are inside
+the interleaved run at 0x801ED680.. (above): not done.
+
+Shift test (at db26932): all 3 references followed; 3276 symbols moved.

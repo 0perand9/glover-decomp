@@ -210,6 +210,35 @@ struct StatsTrig;       /* ActStats.unk0C, code_8015C350.c's `Trig` */
 struct AnimSeg;         /* ActAnim.unk48, an array of 12-byte entries; code_80165340.c's `Seg`,
                          * code_80197360.c's `AnimClip` (both: s16 at +0) */
 
+/* One RSP vertex, the SDK's Vtx_t: position, flag, texture coordinates,
+ * colour. A Ptcl carries four of them (below). Five files have a `Vtx` of
+ * their own with this shape; this one has a tag of its own so that it
+ * collides with none of them (code_801A6820.c makes its Vtx this type). */
+typedef struct PtclVtx {
+    /* 0x00 */ s16 ob[3];
+    /* 0x06 */ u16 flag;
+    /* 0x08 */ s16 tc[2];
+    /* 0x0C */ u8  cn[4];
+} PtclVtx; /* 0x10 */
+
+/* A shadow's quad: four vertices, as the bytes of its template D_801F0238
+ * are (integer positions, texture coordinates and colours, not floats) and
+ * as code_801A6820.c draws it (the address handed on as the vertices).
+ * Owner ruling 2026-12-09: retyped from MtxF.
+ * Each vertex is in the SDK Vtx's union with `long long`, which makes it
+ * 8-aligned: code_801425D0.c copies the whole quad (func_80142700,
+ * `actor->unkCC->unk10 = D_801F0238`) with four-word lw/sw steps, which
+ * cc1's block move emits only for an object aligned to 4 or more; with the
+ * bare 2-aligned PtclVtx the object changes (measured, objcheck). The
+ * SDK's union also has a `Vtx_tn n` member, which nothing here shows. A
+ * struct because the copy is an assignment. */
+typedef struct ShadQuad {
+    union {
+        PtclVtx v;
+        long long int force_structure_alignment;
+    } v[4];
+} ShadQuad; /* 0x40 */
+
 /* Actor.unkCC, "Act_Shad". 0x58 bytes by the allocator call; code_80179810.c
  * arrives at the same size independently. */
 typedef struct ActShad {
@@ -224,7 +253,7 @@ typedef struct ActShad {
     /* 0x0D */ u8   unk0D;          /* 801425D0, 801AE510 */
     /* 0x0E */ u8   unk0E;          /* 801425D0, 801AE510 */
     /* 0x0F */ u8   pad0F;
-    /* 0x10 */ MtxF unk10;          /* 801425D0 */
+    /* 0x10 */ ShadQuad unk10;      /* 801425D0 */
     /* 0x50 */ u8   unk50;          /* 80191120 (func_801919F4: sb $zero,0x50($v0) at 0x80191BA0,
                                      * and 1 or 2 by type at 0x801926FC, 0x80192AB0, 0x80192B1C) */
     /* 0x51 */ u8   pad51[0x7];
@@ -843,16 +872,6 @@ typedef struct PlatList {
 
 /* ---- the footprint record -------------------------------------------------- */
 
-/* One RSP vertex, the SDK's Vtx_t: position, flag, texture coordinates,
- * colour. A Ptcl carries four of them (below). Five files have a `Vtx` of
- * their own with this shape; this one has a tag of its own so that it
- * collides with none of them (code_801A6820.c makes its Vtx this type). */
-typedef struct PtclVtx {
-    /* 0x00 */ s16 ob[3];
-    /* 0x06 */ u16 flag;
-    /* 0x08 */ s16 tc[2];
-    /* 0x0C */ u8  cn[4];
-} PtclVtx; /* 0x10 */
 
 
 /* 0x90 bytes, and the size is the ROM's: it is allocated as
