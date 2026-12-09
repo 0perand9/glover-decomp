@@ -1184,10 +1184,18 @@ typedef struct PtclList {
  * with the constant -33, which cse shares. As a u16 the tree is already
  * `& 0xFFDF` and every site is an `andi` (1376 words for the ROM's 1380).
  * Three files had it u16; all three are byte-identical with s16 (their
- * loads are `lhu` either way: the value is stored straight back). */
+ * loads are `lhu` either way: the value is stored straight back).
+ *
+ * The camera's collision spheres are the same record: func_8013FCDC(10 *
+ * 0x24, 1, "CamColSph") (code_80182090.c) for D_801E76B0, D_801F95C8 and
+ * D_801F95F0, and what a model node's unk3C points to. Two files had them as
+ * Joint (Vec3f at +0x0C, an s32 at +0x18 the loader only zeroes, an s16 at
+ * +0x22); every object is byte-identical on Hit. */
 typedef struct Hit {
     /* 0x00 */ Vec3f unk00;          /* swc1 at 0x80191BB4; lwc1 at 0x8019B3F4 ([1]: 0x8019BACC) */
-    /* 0x0C */ u8    pad0C[0xC];
+    /* 0x0C */ Vec3f unk0C;          /* a second point: code_801A6820.c passes an actor sphere's;
+                                      * code_8011C7F0.c subtracts the camera spheres' unk00 from it;
+                                      * code_801425D0.c copies unk00 into a model node's */
     /* 0x18 */ f32   unk18;          /* lwc1 at 0x8019AC4C, 0x80166328 */
     /* 0x1C */ f32   unk1C;          /* lwc1 at 0x80167EB8; swc1 at 0x80191A78 */
     /* 0x20 */ u8    unk20;          /* sb at 0x801A5138; [1]: sb at 0x80192C30. Stored only, as is */
@@ -2647,15 +2655,6 @@ typedef struct Level {
     /* 0x35 */ u8 unk35; /* 8011C7F0 */
     /* 0x36 */ u16 unk36; /* 8012C5E0 */
 } Level; /* 0x38 */
-
-/* Joint: one definition for 2 files (8011C7F0, 80182090). Merged by notes/reconcile/unify.py from the members each file's code reaches; each member names the first file that does. */
-typedef struct Joint {
-    /* 0x00 */ Vec3f unk00; /* 8011C7F0 */
-    /* 0x0C */ Vec3f unk0C; /* 8011C7F0 */
-    /* 0x18 */ s32 unk18; /* 80182090 */
-    /* 0x1C */ u8 pad1C[0x6];
-    /* 0x22 */ s16 unk22; /* 80182090 */
-} Joint; /* 0x24 */
 
 /* PlatFan: one definition for 3 files (8018A9D0, 80182090, 8018E660). The text is src/code_8018A9D0.c's. */
 typedef struct PlatFan {

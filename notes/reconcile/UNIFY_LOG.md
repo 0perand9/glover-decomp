@@ -201,3 +201,4 @@ commit, `make objcheck` and `make verify` byte-for-byte.
 | `Entry` | 6 | two records: the 0x64-byte queued text line of four files is `TextEntry`, shared; code_8014F400.c's and code_80150110.c's 8-byte bank element is `BankEntry` there |
 | `Meter` | 4 | one definition, code_8014A5C0.c's text and description; +0x14 is a `TextEntry *` (`void *` or an incomplete `struct Entry *` in the others) |
 | `Slot` | 5 | three records: the 0x90-byte debris sprite of three files (code_8014A5C0.c's D_8028DCD0 table) is `SprSlot`, shared; code_801425D0.c's is the kind table code_801A8E30.c calls `Kind` and takes that name; code_80180A80.c's (0x50, D_801ED934) keeps `Slot`, now its own |
+| `Joint` (structs.h) | - | folded into `Hit`: the camera collision spheres ("CamColSph") are the actor's sphere record. `Hit.pad0C` is `Vec3f unk0C` (Joint's; code_801A6820.c passed it as a vector); Joint's `s32 unk18` was only zeroed, the same `sw $zero` as Hit's f32 |

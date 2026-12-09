@@ -19,7 +19,7 @@ typedef struct Mesh {
     /* 0x32 */ u16 unk32;   /* func_80186420 ops 0xB3: "|= 0x20" (lhu/ori/sh 0x32) */
     /* 0x34 */ struct Mesh *unk34;
     /* 0x38 */ struct Mesh *unk38;
-    /* 0x3C */ struct Joint *unk3C;
+    /* 0x3C */ struct Hit *unk3C;
 } Mesh;
 
 typedef struct ActSkel {
@@ -837,8 +837,8 @@ typedef struct Lights {
 extern Lights D_802991A0;
 extern Fog    D_801ED400;
 extern u8     D_801ED40C[][4];
-extern Joint  D_801F95C8;
-extern Joint  D_801F95F0;
+extern Hit  D_801F95C8;
+extern Hit  D_801F95F0;
 extern s16    D_80297C20;
 
 extern void func_80178B6C(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7,
@@ -1033,7 +1033,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         func_801831FC(&sp54, pp, 4);
         mesh = func_80152220(D_801EFCF0->unkC8->unk0C, sp54);
         if (sp28[0] == 0) {
-            D_801E76B0 = func_8013FCDC(10 * sizeof(Joint), 1, "CamColSph");
+            D_801E76B0 = func_8013FCDC(10 * sizeof(Hit), 1, "CamColSph");
             D_80297C20 = 0;
             mesh->unk3C = &D_801F95C8;
             D_801F95C8.unk00.x = D_801F95C8.unk00.y = D_801F95C8.unk00.z = 0.0f;
@@ -1048,7 +1048,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
             mesh->unk3C->unk00.y = 0.0f;
             mesh->unk3C->unk00.z = 0.0f;
         }
-        mesh->unk3C->unk22 = 0x10;
+        mesh->unk3C->flags = 0x10;
         mesh->unk3C->unk18 = 0;
     }
     if (arg0 == 0x91 || arg0 == 0x92 || arg0 == 0xBC) {

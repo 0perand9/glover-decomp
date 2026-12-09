@@ -58,7 +58,7 @@ typedef struct ActCol {
  * .data; this object is the only one with text between code_8011C7F0 and
  * code_8012C2B0. Its code does not use it: code_8011C7F0 and code_80182090
  * do (the joints of the model being followed). Declared in variables.h. */
-Joint *D_801E76B0 = 0;
+Hit *D_801E76B0 = 0;
 
 /* .bss, vram 0x801F95C0..0x801F968C, in the order include/variables.h
  * declares it (the .bss rule): the camera's two followed pointers as case 1
@@ -69,8 +69,8 @@ Joint *D_801E76B0 = 0;
  * mod 8. */
 Vec3f *D_801F95C0;
 Vec3f *D_801F95C4;
-Joint D_801F95C8;
-Joint D_801F95F0;
+Hit D_801F95C8;
+Hit D_801F95F0;
 Vec3f D_801F9618;
 SeqList D_801F9628;
 

@@ -155,7 +155,7 @@ extern s16 D_801E7658;
  * constant -- it drives a real `mult`. (code_8011C7F0.c) */
 extern s16 D_801E765A;
 
-extern Joint *D_801E76B0;
+extern Hit *D_801E76B0;
 extern s16 D_801E76D4;
 extern s16 D_801E76DC;
 
@@ -329,8 +329,8 @@ extern s32 D_801F7D88;
  * code_8012C5E0.c, code_80139D70.c, code_8019A990.c). */
 extern Vec3f *D_801F95C0;
 extern Vec3f *D_801F95C4;
-extern Joint D_801F95C8;
-extern Joint D_801F95F0;
+extern Hit D_801F95C8;
+extern Hit D_801F95F0;
 extern Vec3f D_801F9618;
 extern SeqList D_801F9628;
 

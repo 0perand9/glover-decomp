@@ -705,7 +705,7 @@ Pool *func_801B5458(s32 id);
  *    The zero goes through an FP register, so x and z are one chain.
  *  - The picture is bound with the SDK's gDPLoadTextureBlock, spelled like
  *    src/code_80150110.c's (MIN and MAX in the LoadBlock word).
- *  - Hit.pad0C is a sphere's second vector (the actor loop passes it).
+ *  - Hit.unk0C is a sphere's second vector (the actor loop passes it).
  *  - `pl`. Two things in the ROM, one variable:
  *    (1) the actor loop. At 0x801A80C0 the actor is compared with a
  *        register holding &D_802902D8 ($s3, loaded ahead of the loop at
@@ -833,7 +833,7 @@ void func_801A7B8C(void) {
                     func_801A77D8(&a->unk34, &a->unkCC->unk04->n, a->unkCC->unk08, a->unkCC->unk00, a->unkCC->unk0C,
                                   (Vtx *)&a->unkCC->unk10, &D_801ED3E0.xyz);
                 } else {
-                    func_801A77D8((Vec3f *)a->unkD8->unk058[a->unkCC->unk50 - 1].pad0C, &a->unkCC->unk04->n,
+                    func_801A77D8(&a->unkD8->unk058[a->unkCC->unk50 - 1].unk0C, &a->unkCC->unk04->n,
                                   a->unkCC->unk08, a->unkCC->unk00, a->unkCC->unk0C, (Vtx *)&a->unkCC->unk10,
                                   &D_801ED3E0.xyz);
                 }
