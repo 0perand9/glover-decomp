@@ -66,9 +66,9 @@ struct ObjPlane {
 
 /* Three of the pictures src/code_8011C7F0.c binds: "newshadow.bmp",
  * "blastring.bmp" and "gloveprnt.bmp". A record's unk08 is one of them. */
-extern void *D_80297908;
-extern void *D_80297910;
-extern void *D_8029793C;
+extern Src *D_80297908;
+extern Src *D_80297910;
+extern Src *D_8029793C;
 /* A footprint's opacity on the surfaces that take a full one, and the grey
  * it is drawn in there. This object's last .data, 0x801F0278 and 0x801F0279,
  * and NOT DEFINED: they end at 0x801F027A, off a word boundary, in front of
@@ -196,7 +196,7 @@ void func_801A6820(void) {
 /* Fills a record in. `inline`, like func_801A6AEC below: func_801A7360 and
  * func_801A87CC each carry this whole body, the Quat on their own frames
  * (0x28($sp) and 0x38($sp)), and neither calls it. */
-inline s32 func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, s32 arg5, s32 arg6, s32 arg7) {
+inline s32 func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, Src *arg5, s32 arg6, s32 arg7) {
     Quat q;
 
     if (p->unk0C != NULL && vel == NULL) {
@@ -417,7 +417,7 @@ void func_801A6FD0(Ptcl *p) {
     Vec3f pos;
     Vec3f *dir;
 
-    D_801F0232 = ((Src *)p->unk08)->unk18;
+    D_801F0232 = p->unk08->unk18;
     gDPSetPrimColor(D_80202240++, 0, 0, p->unk2C, p->unk2D, p->unk2E, p->unk2F);
     dir = &p->unk20;
     if (p->unk0C != NULL && p->unk0C->unk54 == NULL) {
@@ -522,7 +522,7 @@ void func_801A7360(void) {
             pos = p->act.unk34;
             pos.y -= func_8015B524(&pos, &poly, &plat, NULL) - 1.5;
             q = func_8013FCDC(0x90, 1, "Footprint");
-            func_801A6844(q, &pos, &poly->n, 20.0f, -1.0f, (s32)D_80297908, 5, 0x400);
+            func_801A6844(q, &pos, &poly->n, 20.0f, -1.0f, D_80297908, 5, 0x400);
             q->unk0C = p;
             q->unk2F = q->unk30 = 200;
             q->unk2C = q->unk2D = q->unk2E = 0;
@@ -718,13 +718,13 @@ void func_801A7B8C(void) {
     {
         Gfx *_g = D_80202240++;
         _g->w0 = 0xFD700000;
-        _g->w1 = ((Src *)D_80297908)->unk1C;
+        _g->w1 = D_80297908->unk1C;
     }
     {
         Gfx *_g = D_80202240++;
         _g->w0 = 0xF5700000;
-        _g->w1 = 0x07000000 | 0 | (2 << 18) | ((((Src *)D_80297908)->unk12 & 0xF) << 14) | 0 | (2 << 8) |
-                 ((((Src *)D_80297908)->unk10 & 0xF) << 4) | 0;
+        _g->w1 = 0x07000000 | 0 | (2 << 18) | ((D_80297908->unk12 & 0xF) << 14) | 0 | (2 << 8) |
+                 ((D_80297908->unk10 & 0xF) << 4) | 0;
     }
     {
         Gfx *_g = D_80202240++;
@@ -734,8 +734,8 @@ void func_801A7B8C(void) {
     {
         Gfx *_g = D_80202240++;
         _g->w0 = 0xF3000000;
-        _g->w1 = 0x07000000 | ((MIN(((Src *)D_80297908)->unk0C * ((Src *)D_80297908)->unk0E - 1, 0x7FF)) & 0xFFF) << 12 |
-                 (((0x800 + MAX(1, ((Src *)D_80297908)->unk0C * 2 / 8) - 1) / MAX(1, ((Src *)D_80297908)->unk0C * 2 / 8)) & 0xFFF);
+        _g->w1 = 0x07000000 | ((MIN(D_80297908->unk0C * D_80297908->unk0E - 1, 0x7FF)) & 0xFFF) << 12 |
+                 (((0x800 + MAX(1, D_80297908->unk0C * 2 / 8) - 1) / MAX(1, D_80297908->unk0C * 2 / 8)) & 0xFFF);
     }
     {
         Gfx *_g = D_80202240++;
@@ -744,14 +744,14 @@ void func_801A7B8C(void) {
     }
     {
         Gfx *_g = D_80202240++;
-        _g->w0 = 0xF5700000 | (((((Src *)D_80297908)->unk0C * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
-        _g->w1 = 0 | 0 | (2 << 18) | ((((Src *)D_80297908)->unk12 & 0xF) << 14) | 0 | (2 << 8) |
-                 ((((Src *)D_80297908)->unk10 & 0xF) << 4) | 0;
+        _g->w0 = 0xF5700000 | (((D_80297908->unk0C * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
+        _g->w1 = 0 | 0 | (2 << 18) | ((D_80297908->unk12 & 0xF) << 14) | 0 | (2 << 8) |
+                 ((D_80297908->unk10 & 0xF) << 4) | 0;
     }
     {
         Gfx *_g = D_80202240++;
         _g->w0 = 0xF2000000;
-        _g->w1 = 0 | (((((Src *)D_80297908)->unk0C - 1) << 2) & 0xFFF) << 12 | (((((Src *)D_80297908)->unk0E - 1) << 2) & 0xFFF);
+        _g->w1 = 0 | (((D_80297908->unk0C - 1) << 2) & 0xFFF) << 12 | (((D_80297908->unk0E - 1) << 2) & 0xFFF);
     }
     for (b = D_8029F210.sentinel.prev; b != &D_8029F210.sentinel; b = b->prev) {
         pl = &D_802902D8;
@@ -958,7 +958,7 @@ void func_801A87CC(s16 arg0) {
         if (arg0 == 0) {
             size = 0.6f;
         }
-        if (func_801A6844(f, &v, &D_802902D8.unkD8->unk000[0]->n, size, 60.0f, (s32)D_8029793C, 0xE, 0x200)) {
+        if (func_801A6844(f, &v, &D_802902D8.unkD8->unk000[0]->n, size, 60.0f, D_8029793C, 0xE, 0x200)) {
             f->unk2F = f->unk30 = alpha;
             if (alpha == D_801F0278) {
                 f->unk2C = f->unk2D = f->unk2E = D_801F0279;

@@ -1114,10 +1114,11 @@ typedef struct Ptcl {
                                       * calls it `next`). lw at 0x8017A008; sw at 0x801A6830 */
     /* 0x04 */ struct Ptcl *next;    /* named by 80179810 and 801A6820; the store at 0x801A682C
                                       * is to the sentinel's, by absolute address */
-    /* 0x08 */ void  *unk08;         /* 801A6820: sw at 0x801A688C from an s32 argument; lw at
-                                      * 0x801A6A14/0x801A6A1C, compared for equality with another node's.
-                                      * CHOICE of type (EXCEPTIONS.md): only stored and
-                                      * compared, so it could be a pointer */
+    /* 0x08 */ struct Src *unk08;         /* 801A6820: the particle's picture -- one of the three
+                                      * Src pointers func_8014FCF8 loads (D_80297908/10/3C); handed to
+                                      * func_80154300 (Src *) and read through as a Src (->unk18,
+                                      * 0x801A6820's func at line 420); sw at 0x801A688C, compared for
+                                      * equality between nodes at 0x801A6A1C */
     /* 0x0C */ struct Plat *unk0C;   /* 80165340, 80179810: lw at 0x8017A018, 0x8016F528. An s32
                                       * in 801B4010, which only stores zero (0x801B535C,
                                       * 0x801B6234) */

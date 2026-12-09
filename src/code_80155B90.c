@@ -1132,7 +1132,7 @@ f32 func_80158DC4(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3) {
 /* One row of the surface-material table at 0x801ED74C, stride 0x1C, as
  * code_8015C350.c has it. */
 
-extern s32 D_80297910;
+extern Src *D_80297910;
 
 void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag);
 void func_801B52BC(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, s32 arg6, s16 arg7);

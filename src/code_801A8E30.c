@@ -444,7 +444,7 @@ void func_801C0D40(s32 arg0, f32 arg1);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
-extern s32 D_80297910;
+extern Src *D_80297910;
 
 /* Same forced chained assignment as func_801A6820; see the note there. */
 void func_801A8E30(void) {
