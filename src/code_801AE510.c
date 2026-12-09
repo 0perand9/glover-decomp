@@ -311,7 +311,7 @@ f32 sinf(f32 x);
 f32 cosf(f32 x);
 void func_8018C700(s16 arg0, s32 arg1);
 void func_801B7764(Vec3f *arg0, s32 arg1, s32 arg2);
-void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
+void func_801B362C(Actor *a, struct ActSkel *model, s32 n, f32 speed);
 void func_8018D39C(s32 arg0);
 void func_801B2B58(Actor *a, f32 b, f32 c);
 void func_801B3408(void);
@@ -1767,7 +1767,7 @@ void func_801B3408(void) {
  * 2pi/n from pi with a little jitter, and is scaled by `speed`.  The mode-6
  * test is inverted against intuition but is the ROM's: the non-player case
  * and mode 6 both get 100. */
-void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
+void func_801B362C(Actor *a, struct ActSkel *model, s32 n, f32 speed);
 void func_8018D39C(s32 arg0);
 void func_801B2B58(Actor *a, f32 b, f32 c);
 void func_801B3408(void);
@@ -1781,7 +1781,7 @@ void func_801489F0(Quat *dst, Quat *src);
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
-void func_801B362C(Actor *a, s32 arg1, s32 n, f32 speed) {
+void func_801B362C(Actor *a, struct ActSkel *model, s32 n, f32 speed) {
     s32 i;
     f32 step;
     f32 ang;
@@ -1803,7 +1803,7 @@ void func_801B362C(Actor *a, s32 arg1, s32 n, f32 speed) {
         ang += step;
         p = func_801B66D4(4, &pos, &dir, 0, 0);
         if (p != NULL) {
-            p->act.unkC8 = (struct ActSkel *)arg1;
+            p->act.unkC8 = model;
             p->act.unk24 = p->unkE6 -= 4;
             p->act.unk70 = 0.92f;
             p->act.unk28 = (p->act.unk28 | 0x12000) & ~0x10;
