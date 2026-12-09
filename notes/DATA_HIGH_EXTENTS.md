@@ -711,3 +711,18 @@ type is involved, only how code_8019A990 declares these.)
 
 Shift tests: code_80191120 (at ea76005) 305/305 references followed, the
 five offset names moved; code_80197360 (at 7cbf158) 3/3.
+
+### code_80188F90's `.bss`: `[0x80297C30, 0x80299208)`, defined (after feat/shared-types)
+
+`s32 D_80297C30`; `Light D_80297C38[100][2]` (on 8: the four bytes at
+0x80297C34 are the ladder's); `u8` x3 at 0x802988B8; `Src *D_802988BC` (both
+declarations now `Src *`); `Lights D_802988C0`; `Vec3f D_80298928[14]`;
+`Req D_802989D0[50]` (0x28 each, exactly to 0x802991A0); `Lights D_802991A0`.
+Every word is this object's or a member of its records; the other readers
+(8011C7F0, 801B4010, 8010E0D0, 80182090, 80180A80) reach the three bytes and
+the level's lights. Lower boundary: code_80182090's last word is 0x80297C22,
+0x80297C30 the next 16-byte line. Upper: the wind list at 0x80299210.
+
+`Req` moved from code_80188F90.c to include/structs.h, unchanged, because
+the header now declares the request table (the .bss rule); objcheck showed
+no other object changing.

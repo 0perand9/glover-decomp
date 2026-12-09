@@ -2667,6 +2667,22 @@ typedef struct ActCol {
     /* 0x18B */ u8     unk18B;
 } ActCol; /* 0x18C */
 
+/* Req: code_80188F90.c's. One slot of the 50-entry request table at
+ * 0x802989D0; here because include/variables.h declares that table (the
+ * .bss rule: the defining file's globals all or none). */
+typedef struct Req {
+    /* 0x00 */ Vec3f pos;
+    /* 0x0C */ Vec3f dir;
+    /* 0x18 */ u8 unk18;
+    /* 0x19 */ u8 unk19;
+    /* 0x1A */ u8 unk1A;
+    /* 0x1B */ u8 unk1B;
+    /* 0x1C */ s16 unk1C;
+    /* 0x1E */ s16 unk1E;
+    /* 0x20 */ f32 unk20;
+    /* 0x24 */ f32 unk24;
+} Req;
+
 /* Weather: one definition for 2 files (8012ACC0, 801B7B40). The text is src/code_801B7B40.c's. */
 typedef struct Weather {
     /* 0x00 */ s16 unk00;

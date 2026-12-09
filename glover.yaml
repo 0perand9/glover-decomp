@@ -3670,6 +3670,10 @@ segments:
       # particles' ActBeh records and the pool of 120 particles
       # (notes/DATA_HIGH_EXTENTS.md). Flush against code_801B7B40's block,
       # which is still in the filler behind it.
+      # src/code_80188F90.c's .bss, vram 0x80297C30..0x80299208: lights and
+      # requests (notes/DATA_HIGH_EXTENTS.md).
+      - { start: 0xF6680, type: .bss, vram: 0x80297C30, name: code_80188F90 }
+      - { start: 0xF6680, type: bss,  vram: 0x80299208, name: main_bss_r36z }
       # Four list-head objects (notes/DATA_HIGH_EXTENTS.md):
       # code_8018A9D0's wind list, code_8018B310's collectibles and garibs,
       # code_8018E380's spike list, code_8018E660's puzzles. ListJ

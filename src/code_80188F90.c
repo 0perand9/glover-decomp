@@ -4,6 +4,22 @@
 #include "variables.h"
 #include "PR/gbi.h"
 
+/* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x80297C30,
+ * 0x80299208), in the order include/variables.h declares them (address
+ * order; COMM_IN_ORDER keeps it). Every gap is the global ladder's: the
+ * four bytes at 0x80297C34 put the light slots (8-aligned SDK Lights) on 8
+ * (notes/DATA_HIGH_EXTENTS.md). */
+s32 D_80297C30;
+Light D_80297C38[100][2];
+u8 D_802988B8;
+u8 D_802988B9;
+u8 D_802988BA;
+Src *D_802988BC;
+Lights D_802988C0;
+Vec3f D_80298928[14];
+Req D_802989D0[50];
+Lights D_802991A0;
+
 /* THIS OBJECT'S INITIALISED GLOBAL: its .data, the one word at 0x801EFD50
  * (glover.yaml; notes/DATA_HIGH_EXTENTS.md). The next free entry of
  * D_80297C38, 0..99 (func_80189224). include/variables.h declares it. */
@@ -12,19 +28,6 @@ s32 D_801EFD50 = 0;
 /* One entry of either registry. The list links are the first two words, so
  * (LightNode *)&list is itself a usable sentinel node. */
 
-/* One slot of the 50-entry request table at 0x802989D0. */
-typedef struct Req {
-    /* 0x00 */ Vec3f pos;
-    /* 0x0C */ Vec3f dir;
-    /* 0x18 */ u8 unk18;
-    /* 0x19 */ u8 unk19;
-    /* 0x1A */ u8 unk1A;
-    /* 0x1B */ u8 unk1B;
-    /* 0x1C */ s16 unk1C;
-    /* 0x1E */ s16 unk1E;
-    /* 0x20 */ f32 unk20;
-    /* 0x24 */ f32 unk24;
-} Req;
 
 /* The SDK light records the RSP consumes (PR/gbi.h). D_80297C38 is 0xC80
  * bytes, exactly 100 slots of two lights (one per viewport, indexed by
@@ -38,18 +41,13 @@ typedef struct Req {
 
 
 
-extern Req D_802989D0[50];
 
 /* func_8018A050's vertex cursor (advanced by 2n+2 per ribbon), point-chain
  * scratch (n <= 13, 14 slots) and the angle the sideways offset is rotated by. */
 extern Vtx *D_80269F3C;
-extern Vec3f D_80298928[14];
 
 
 extern Gfx *D_80202240;
-extern Lights D_802988C0;
-extern Light D_80297C38[100][2];
-extern s32 D_80297C30;
 extern Fog D_801ED400;
 
 
