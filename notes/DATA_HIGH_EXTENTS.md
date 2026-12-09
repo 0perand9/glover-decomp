@@ -456,3 +456,37 @@ this object's; flagged for the driver.
 3055 symbols moved; the five offset names moved; all 161 references
 followed; no name of the object is a number; the raw hits are in the asset
 pack.
+
+## code_80188F90, code_8018B310, code_8018E380: three small blocks
+
+Between code_80182090's table (ending with its s16 at 0x801EFD44) and
+code_80191120's block (0x801EFDD0), the words are:
+
+| address | bytes | owner | type | references |
+|---|---|---|---|---|
+| *0x801EFD48* | "@?$basic" | | fill | |
+| 0x801EFD50 | 0 | **code_80188F90** | `s32` (variables.h) | 80188F90 x7, 80139D70 |
+| *0x801EFD54* | "eambuf@DU?$c" | | fill | |
+| 0x801EFD60 | 6 | **code_8018B310** | `s16` | 8018B310 only |
+| 0x801EFD62 | 145 | 8018B310 | `s16` | 8018B310 only |
+| 0x801EFD64 | 4 x 0x10 | 8018B310 | `WidgetDesc[4]` (variables.h) | 8018B310, 80165340, 80182090, 80191120, 801BB710 |
+| 0x801EFDA4 | 10, 13, 13, 0 | 8018B310 | `f32[4]` | 8018B310 only |
+| 0x801EFDB4, 0x801EFDB6 | 0, 0 | 8018B310 | `s16` | 8018B310 only |
+| 0x801EFDB8 | 8 | 8018B310 | `s16`, **not defined** (ends off a word boundary) | 8018B310 only |
+| *0x801EFDBA* | "@Z.?se" | | fill | |
+| 0x801EFDC0 | 20 | **code_8018E380** | `s32` (variables.h) | 8018E380 x3, 8011C7F0 |
+| *0x801EFDC4* | "flags@@YA?AU" | | fill | |
+
+Each block starts on a 16-byte boundary after fill whose shape is the
+linker's (MSVC-mangled fragments), and each owner is the one object of the
+group that references every word of it; the other referencers are lower
+objects (80139D70, 8011C7F0) or users of the shared sprite table. Text order
+(188F90 < 18A9D0 < 18B310 < 18E380 < 18E660) agrees with the data order, and
+code_8018A9D0 and code_8018E660 have no address here that they alone use,
+so they contribute no `.data` and the chain needs nothing from them.
+
+`D_801EFD64[4]`: four entries is the extent (the f32 table follows at
++0x40) and the garib kinds the f32 table is indexed by; every pointer is a
+record of code_801B6370's `D_801F1B24` ([12], [35], [19], [36]), written as
+`(WidgetSub *)&D_801F1B24[k]`. The fourth rest height is 0.0, an element by
+the same count.

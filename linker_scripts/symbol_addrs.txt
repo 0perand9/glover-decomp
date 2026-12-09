@@ -1683,3 +1683,7 @@ D_801EFDD6 = 0x801EFDD6; // defined:True
 D_801EFDD7 = 0x801EFDD7; // defined:True
 D_801EFDD9 = 0x801EFDD9; // defined:True
 D_801EFDE4 = 0x801EFDE4; // size:0x2C4
+
+// src/code_8018B310.c DEFINES its .data: an s16 at 2 mod 4 it names.
+D_801EFD62 = 0x801EFD62; // defined:True
+D_801EFDB6 = 0x801EFDB6; // defined:True

@@ -86,6 +86,12 @@ f32 sqrtf(f32 x);
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
+/* THIS OBJECT'S INITIALISED GLOBAL: its .data, the one word at 0x801EFDC0
+ * (glover.yaml; notes/DATA_HIGH_EXTENTS.md). The reach func_8018E380 adds to
+ * the player's radius; src/code_8011C7F0.c reads it too. include/variables.h
+ * declares it. */
+s32 D_801EFDC0 = 20;
+
 void func_8018E380(void) {
     NodeE *n;
     Actor *a;

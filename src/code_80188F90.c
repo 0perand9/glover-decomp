@@ -4,6 +4,11 @@
 #include "variables.h"
 #include "PR/gbi.h"
 
+/* THIS OBJECT'S INITIALISED GLOBAL: its .data, the one word at 0x801EFD50
+ * (glover.yaml; notes/DATA_HIGH_EXTENTS.md). The next free entry of
+ * D_80297C38, 0..99 (func_80189224). include/variables.h declares it. */
+s32 D_801EFD50 = 0;
+
 /* One entry of either registry. The list links are the first two words, so
  * (Node *)&list is itself a usable sentinel node. */
 typedef struct Node {

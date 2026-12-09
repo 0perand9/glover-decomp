@@ -3218,6 +3218,17 @@ segments:
       # has an empty .data.
       - [0xF0D08, .data, code_80182090]
       - [0xF0D44, data, main_data_r18b]
+      # Three one-object blocks between code_80182090's and code_80191120's,
+      # each after fill and on a 16-byte boundary (notes/DATA_HIGH_EXTENTS.md):
+      # code_80188F90's counter, code_8018B310's garib tables (its last s16,
+      # 0x801EFDB8, ends off a word boundary in front of fill and stays in
+      # main_data_r39z) and code_8018E380's reach.
+      - [0xF0D50, .data, code_80188F90]
+      - [0xF0D54, data, main_data_r36z]
+      - [0xF0D60, .data, code_8018B310]
+      - [0xF0DB8, data, main_data_r39z]
+      - [0xF0DC0, .data, code_8018E380]
+      - [0xF0DC4, data, main_data_r40z]
       # src/code_80191120.c's enemy model-name table, ROM 0xF10A8..0xF1194,
       # vram 0x801F00A8..0x801F0194: 59 `u8 *` into the 53 strings at the head
       # of that object's rodata run (0x80109A74..0x80109D04), again in reverse
