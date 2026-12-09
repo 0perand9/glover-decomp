@@ -1434,7 +1434,8 @@ typedef struct Unk5AC {
                                     * (func_80171924: base formed at 0x80172474, index scaled
                                     * `sll 1` and added at 0x80172480/84, slti at 0x801724C0;
                                     * func_8017E49C: 0x8017E808, slti at 0x8017E82C), and
-                                    * func_801ADFC0 indexes it by its argument (0x801ADFD8..E8).
+                                    * func_801ADFC8 (801A8E30, which had it as a u16 global of its own,
+                                    * D_80290118) indexes it by its argument (0x801ADFD8..E8).
                                     * The third element is +0x544, which code_80165340.c had
                                     * as a scalar `unk544` (func_80176758: lh at 0x80176780,
                                     * sh at 0x8017691C) and code_8011AB30.c as a global of its
