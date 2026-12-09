@@ -535,6 +535,12 @@ Five, each measured. The first two supersede claims above.
    disassembly resolves against the C definition. Verified byte-identical from
    a clean split. No link flag changed.
 
+   **Update, feat/data-sdk (2026-12-09):** `__osDiskHandle` is now defined in
+   `leodiskinit.c`, the references' file, with `SDK_COMM_IN_ORDER` laying it
+   out after `LeoDiskHandle` as the ROM has it. The ROM still cannot separate
+   the two readings below; what changed is that the references' reading is
+   now expressible.
+
    It does **not** settle `__osDiskHandle`. The four bytes at 0x802AFC54 are
    still consistent with both readings, and now for a sharper reason: a 4-byte
    common followed by a 16-aligned one lands at 0x802AFC54 / 0x802AFC60

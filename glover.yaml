@@ -3551,12 +3551,11 @@ segments:
       # original linker aligned the next 0x74 common up to 0x802AFBE0.
       - { start: 0xF6680, type: bss,  vram: 0x802AFBD4, name: main_bss_hi2 }
       - { start: 0xF6680, type: .bss, vram: 0x802AFBE0, name: libultra/io/leodiskinit }
-      # Twelve bytes: __osDiskHandle at 0x802AFC54, declared extern by
-      # leodiskinit.c and by leointerrupt.c and still unattributed -- see
-      # leodiskinit.c's header for why this build cannot put it inside that
-      # object's own COMMON block -- then the eight bytes by which the original
-      # linker aligned the next common, a 0x1000 one, up to 16.
-      - { start: 0xF6680, type: bss,  vram: 0x802AFC54, name: main_bss_hi2b }
+      # leodiskinit.c's block is LeoDiskHandle and then __osDiskHandle at
+      # 0x802AFC54, in declaration order (SDK_COMM_IN_ORDER); the eight bytes
+      # after are the original linker aligning the next common, a 0x1000 one,
+      # up to 16.
+      - { start: 0xF6680, type: bss,  vram: 0x802AFC58, name: main_bss_hi2b }
       # leoDiskStack, the 0x1000-byte stack the exception handler switches to
       # for the cartridge interrupt: os/exceptasm.s materialises 0x802AFC60
       # into $sp at 0x801C68BC and adds 0xFF0. It closes at 0x802B0C60, exactly
