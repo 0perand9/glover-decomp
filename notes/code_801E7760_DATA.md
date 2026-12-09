@@ -54,3 +54,15 @@ no fill between them, which nothing suggests).
 
 After the clean split, nothing in 0x801E7750..0x801EA9E0 or
 0x801FA940..0x801FA988 is pinned.
+
+## Shift test
+
+`notes/stitchfree/shift_result_801326F0_801E7760.txt`. A 16-byte pad goes
+in at `D_801E7750`, which moves code_801E7760 too, and at the head of
+code_801326F0's `.bss`. Result:
+- 4,037 of 4,037 object-defined symbols above the pads moved;
+- 439 of 439 references into the two extents followed;
+- no word that is not a relocation changed.
+- The 420 table words are relocation sites now. Six word-aligned raw hits
+  remain, all at odd addresses in the asset pack (ROM 0x2747F8 and up), so
+  they are coincidences in texture or sound data.
