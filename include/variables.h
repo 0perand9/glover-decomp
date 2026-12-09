@@ -435,7 +435,19 @@ extern Camera D_8028F9C8;
  * member of an aggregate, by codegen two scalars cannot give.  What it does
  * not show is the aggregate's extent, that it is exactly the pair: that is
  * read from func_80150110 (left and right of one material) and from
- * D_8028FBB8[2], the two skin textures these words come from. */
+ * D_8028FBB8[2], the two skin textures these words come from.
+ * LARGER STRUCT? Checked 2026-12-09 (notes/BLANKET_REVISIT.md), for this
+ * pair and D_802902D0: none shown. Every instruction in the ROM that touches
+ * either pair addresses it by its own symbol (%hi/%lo of the pair, [1] as
+ * +4); nothing reaches it off a neighbour's base or a neighbour off its base.
+ * The neighbours (D_8028FBB8[2] here, the Actor D_802902D8 behind D_802902D0)
+ * are aggregates already, so their codegen could not tell a larger record
+ * from separate globals either. The other materials' words that
+ * func_80150168 records (D_8029F438/D_8029F96C for "gball", D_8029F45C/
+ * D_8029FA5C for "cball", D_8029F968/D_8029F5D0 for "gbl_bt") sit at no
+ * common offset from anything, so they show no per-character record. The
+ * pair is the smallest aggregate the ROM requires and the largest its users
+ * show. */
 extern s32 *D_8028FBB0[2];
 extern f32 D_8028FBCC;
 
@@ -460,7 +472,9 @@ extern s32 D_80290188[25];
  * back only when it is not a bare register, so at offset 0 the two loads
  * never meet, while at offset 4 the address is a sum, is folded, and they
  * do. The asymmetry between the two elements is that rule and nothing else
- * produces it. */
+ * produces it. No larger struct is shown (see D_8028FBB0 above): in
+ * particular nothing addresses D_802902D8, the actor directly behind, from
+ * this pair's base. */
 extern s32 *D_802902D0[2];
 
 /* An actor record: Glover, in code_8015C350.c's reading of func_8016225C
