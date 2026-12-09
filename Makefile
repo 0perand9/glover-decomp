@@ -519,7 +519,10 @@ build/src/code_80132940.c.o: CC1FLAGS  := -O0 -G0 -quiet
 build/src/code_80132940.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_80132940.c.o: COMM_IN_ORDER := 1
 build/src/code_8012C2B0.c.o: CC1FLAGS  := -O0 -G0 -quiet
-build/src/code_8012C2B0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .data and .bss (notes/code_8012C2B0_DATA.md): -G 0 for
+# gas and COMM_IN_ORDER, as at code_80133E60.
+build/src/code_8012C2B0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_8012C2B0.c.o: COMM_IN_ORDER := 1
 # code_801326F0 is -O2 but still needs the ASSEMBLER at -O1: func_80132880's
 # epilogue is "addiu $sp / jr $ra / nop" in the ROM, i.e. the delay slot is
 # left empty, and gas -O2 fills it. Measured, not assumed -- the same C is

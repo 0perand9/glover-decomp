@@ -208,6 +208,12 @@ segments:
       # with run 11's pair.
       - [0x2890, .rodata, code_8012ACC0]
       - [0x2998, rodata, main_rdata1b]
+      # Run 11 -- src/code_8012C2B0.c (ROM 0x29A0..0x29C4): the bare pair,
+      # two `#ident` lines; the object has no literals. The twelve bytes
+      # behind it (75 00 F2 F1 12 00 09 00 61 10 53 10) are debris up to run
+      # 12 and stay in main_rdata1b_r11z.
+      - [0x29A0, .rodata, code_8012C2B0]
+      - [0x29C4, rodata, main_rdata1b_r11z]
       # Run 12 -- src/code_8012C5E0.c (ROM 0x29D0..0x2F70, vram
       # 0x801019D0..0x80101F70), cut AT the "$Revision:" pair, which is
       # 16-aligned. The twelve bytes in front of it stay at the tail of
@@ -3172,6 +3178,11 @@ segments:
       # absolute alignment agree and the .align directives become no-ops.
       - [0xD51CC, data, main_data_pre]
       - [0xD51D0, data, main_data]
+      # src/code_8012C2B0.c's .data, ROM 0xE86C0..0xE86C8: the LZSS output
+      # cursor and length, two zero words. Debris on both sides; the eight
+      # bytes above ("p@locale") are main_data_r11d. notes/code_8012C2B0_DATA.md.
+      - [0xE86C0, .data, code_8012C2B0]
+      - [0xE86C8, data, main_data_r11d]
       # src/code_801326F0.c's .data, ROM 0xE8750..0xE8754: D_801E7750, one
       # s32. 16-aligned; the twelve bytes behind it ("har_traits@G") are
       # linker debris, main_data_r13d.
@@ -3462,6 +3473,11 @@ segments:
       # To carve another object's .bss, split the filler either side of it and
       # insert a `.bss` sibling, keeping the total across the chain unchanged.
       - { start: 0xF6680, type: bss,  vram: 0x801F5680, name: main_bss }
+      # src/code_8012C2B0.c's .bss, vram 0x801F9690..0x801FA692: the 4 KB
+      # window and its index. 16-aligned below; the fourteen bytes above it
+      # up to code_8012C5E0's first, 0x801FA6A0, are main_bss_r11.
+      - { start: 0xF6680, type: .bss, vram: 0x801F9690, name: code_8012C2B0 }
+      - { start: 0xF6680, type: bss,  vram: 0x801FA692, name: main_bss_r11 }
       # src/code_801326F0.c's .bss, vram 0x801FA940..0x801FA988: the
       # AudioConfig it fills. 16-aligned behind four unreferenced bytes (left
       # in main_bss); the 0x20 unreferenced bytes above it are main_bss_r13.
