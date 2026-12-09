@@ -211,20 +211,40 @@ followed; one word-aligned raw hit, in the asset pack.
 The two eight-halfword tables are indexed by the ball kind; whether their
 last (zero) halfword is an element or alignment is not shown.
 
-### `.bss`: NOT DEFINED (waits for the D_8029F440 ruling)
+### `.bss`: `[0x8029F430, 0x8029FA64)`, defined (after the Src ruling)
 
-`D_8029F440` (`Src *` against `s32`) is pending an owner ruling, and the
-header rule needs every one of this object's globals declared alike. Until
-then, as before: the object's block is the ball's state,
-`[0x8029F430?, 0x8029FA64)`, and its
-lower end is not settled: 0x8029F398..0x8029F3AC are referenced only by
-code_80165340 and 0x8029F428 only by code_8018B310, between code_801A8E30's
-0x8029F394 and this object's first own word 0x8029F430. The block holds the
-records eighteen other objects use (`D_8029F468` Unk164, `D_8029F5D8` Actor[],
-the ball `D_8029F978` with the members other files name as globals
-0x8029F9A0..0x8029FA60). `include/variables.h` declares several of them
-already, so the header rule needs every one there, with types the other
-files agree on; that is reconcile work, not done here.
+| address | size | type | gap before it |
+|---|---|---|---|
+| 0x8029F430, 0x8029F434 | 4 + 4 | `f32` x2 | (block start) |
+| 0x8029F438 | 4 | `s32 *` | 0 |
+| 0x8029F43C | 4 | `struct ActSkel *` | 0 |
+| 0x8029F440 | 0x1C | `Src *[7]` | 0 (on 8 already) |
+| 0x8029F45C | 4 | `s32 *` | 0 |
+| 0x8029F460 | 4 | `struct ActSkel *` | 0 |
+| 0x8029F468 | 0x164 | `Unk164` | 4: ladder (8 for 8 bytes or more) |
+| 0x8029F5CC, 0x8029F5D0 | 4 + 4 | `struct ActSkel *`, `s32 *` | 0 |
+| 0x8029F5D8 | 0x390 | `Actor[4]` | 4: ladder |
+| 0x8029F968..0x8029F970 | 3 x 4 | `s32 *`, `s32 *`, `struct ActSkel *` | 0 |
+| 0x8029F978 | 0xE4 | `Actor` (the ball) | 4: ladder |
+| 0x8029FA5C, 0x8029FA60 | 4 + 4 | `s32 *`, `struct ActSkel *` | 0 |
+| *0x8029FA64* | 0xC | | filler, up to code_801B4010's word at 0x8029FA70 |
+
+Sixteen globals, every gap the global ladder's, nothing unreferenced inside.
+`D_8029F440[7]`: func_801AE510 binds [0..6]; 7 x 4 ends exactly at the next
+variable. code_8018B310's references at 0x8029F428, 0x8029F454 and
+0x8029F458 are `D_8029F440 - 0x18` (an address it forms), [5] and [6]: no
+variable of their own, so the unreferenced run 0x8029F3B0..0x8029F42F has no
+reference at all. The lower end, 0x8029F430, is the smaller claim: the block
+could start lower (0x8029F3B0..0x8029F420) with unused variables; nothing
+shows it. `Actor[4]`: 0x390 bytes, exactly to 0x8029F968.
+
+`include/variables.h` now declares all sixteen as one run in address order
+(it had `D_8029F440` out of order, ahead of the run, which would have put it
+first in the block; moved).
+
+Names other files use: `D_8029F458` (code_8011C7F0, `[6]`), `D_8029FA14`
+(this file, the ball's `unk9C`), `D_8029F487` (this file, `Unk164.unk1F`,
+its documented FREE-STANDING EXCEPTION) are offsets in `hardcoded_syms.txt`.
 
 ## code_801A8E30 (bullets)
 

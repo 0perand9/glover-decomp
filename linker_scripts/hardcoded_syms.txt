@@ -272,6 +272,13 @@ D_801EEB9C = D_801EEB94 + 0x8; /* code_80139D70.c: D_801EEB94[2] */
  * file. */
 D_801EEC3C = D_801EEC14 + 0x28; /* code_80165340.c: D_801EEC14[10] */
 
+/* Names for parts of code_801AE510.c's .bss (the ball's state) that files
+ * declare as globals of their own. Offsets, not numbers; each is a debt of
+ * the file named. */
+D_8029F458 = D_8029F440 + 0x18; /* code_8011C7F0.c: D_8029F440[6] */
+D_8029FA14 = D_8029F978 + 0x9C; /* code_801AE510.c: D_8029F978.unk9C (a Quat) */
+D_8029F487 = D_8029F468 + 0x1F; /* code_801AE510.c: D_8029F468.unk1F, its documented FREE-STANDING EXCEPTION */
+
 /* cc1 clears the tail of an initialised automatic array with a call it emits
  * as "memset" (func_801198D0's `char buf[20] = "M";`, jal at 0x80119CA4).
  * The ROM's call there goes to func_8012C2B0, src/code_8012C2B0.c's

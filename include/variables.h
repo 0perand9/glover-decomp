@@ -48,6 +48,7 @@
  *                                defines them. (It was at "none" while two
  *                                of them had SDK types no game file could
  *                                name; PR/os_cont.h ended that.)
+ *   src/code_801AE510.c   all    its sixteen, D_8029F430 .. D_8029FA60.
  *   src/code_801B4010.c   all    its one, D_8029FA70.
  *   src/code_801B6370.c   all    its two, D_8029FA80 and D_802A2000.
  *   src/code_801BB710.c   all    its three, D_802AAFF0 .. D_802AB000.
@@ -128,7 +129,6 @@ extern CollectList D_80299290;
 extern GaribList D_802993A0;
 extern SpikeList D_80299488;
 extern PuzzleList D_802994B0;
-extern Src *D_8029F440[];
 /* The default best times, D_801E6790's backup: six-byte records at alignment
  * 2, the layout four files call LevelBest (code_8011C7F0.c's comment has it).
  * A complete type and not `u8[]`, because code decides it: func_80115CE4
@@ -607,8 +607,12 @@ extern PtclList D_8029F170;
  * where the ROM has a nop. Five files. */
 extern BulletList D_8029F210;
 
+/* The ball's hold height, now and where it is heading (code_801AE510.c). */
+extern f32 D_8029F430;
+extern f32 D_8029F434;
 extern s32 *D_8029F438;
 extern struct ActSkel *D_8029F43C;
+extern Src *D_8029F440[];
 extern s32 *D_8029F45C;
 extern struct ActSkel *D_8029F460;
 
