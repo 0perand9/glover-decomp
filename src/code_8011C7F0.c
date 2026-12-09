@@ -627,22 +627,15 @@ void func_80179468(void *table);
 void func_8011C8F4(s32 level);
 
 /* The lists func_8011CD50 empties. Each is declared with the node type of
- * the file that owns it where this file already had one (ListB, ListC,
- * BulletList, ListN, ListO, ListP, ListQ, PtclList, Plat); for the rest only the links
- * and the members the teardown frees are named.
+ * the file that owns it (ListB, ListC, BulletList, ListN, ListO, ListP,
+ * ListQ, PtclList, WindList, CollectList, ListJ, GaribList, Plat); for the
+ * rest only the links and the members the teardown frees are named.
  *
  * Link: a node of which only the link at +0 is reached. The sentinels at
- * 0x8029948C, 0x80299290, 0x80299250 (ListJ, with its count at +0x3C), 0x802991A8 and 0x802892D8
- * (SprList) are walked that way. */
+ * 0x8029948C, 0x802991A8 and 0x802892D8 (SprList) are walked that way. */
 typedef struct Link {
     /* 0x00 */ struct Link *next;
 } Link;
-
-typedef struct LinkJ {
-    /* 0x00 */ Link sentinel;
-    /* 0x04 */ u8   pad04[0x38];
-    /* 0x3C */ s32  count;
-} LinkJ;
 
 /* 0x802991A0: the two ambient colours (src/code_80188F90.c's Ambient) and,
  * at +8, the head of the list of scrolling-texture nodes. One object:
@@ -697,7 +690,7 @@ typedef struct NodeH {
 extern NodeH   D_802994B0;
 extern NodeR   D_802903C0;
 extern Link    D_8029948C;
-extern LinkJ   D_80299250;
+extern ListJ   D_80299250;
 extern Lights  D_802991A0;
 extern s32    *D_8028DA38;
 extern Vec3f   D_801EC7B0;
@@ -766,7 +759,8 @@ void func_8011CD50(s32 arg0) {
     Link *l2;
     Collect *c3;
     Collect *c3next;
-    Link *l4;
+    NodeJ *j4;
+    NodeJ *j4next;
     Garib *e;
     Garib *enext;
     GaribGp *g;
@@ -948,9 +942,9 @@ void func_8011CD50(s32 arg0) {
         c3next = c3->prev;
         func_80141720(&c3);
     }
-    for (l4 = D_80299250.sentinel.next; l4 != &D_80299250.sentinel; l4 = lnext) {
-        lnext = l4->next;
-        func_80141720(&l4);
+    for (j4 = D_80299250.sentinel.prev; j4 != &D_80299250.sentinel; j4 = j4next) {
+        j4next = j4->prev;
+        func_80141720(&j4);
     }
     D_80299250.count = 0;
     for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = gnext) {

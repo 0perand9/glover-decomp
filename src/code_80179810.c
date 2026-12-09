@@ -21,19 +21,6 @@
  * glover.yaml and notes/MAIN1D_CARVE.md.
  */
 
-/* A node of the collision registry rooted at the sentinel D_80299250: a
- * circular doubly-linked list (prev at +0x00, next at +0x04, same layout as the
- * registries in MAIN1D_CARVE.md) whose node carries a Box at +0x0C. */
-typedef struct ColNode {
-    /* 0x00 */ struct ColNode *prev;
-    /* 0x04 */ struct ColNode *next;
-    /* 0x08 */ u8 pad08[0x4];
-    /* 0x0C */ Box box;
-} ColNode;
-
-/* The timed fall hung off Plat+0x3C: a frame counter with two thresholds, a
- * weight, the place the object goes back to and the sound it makes. */
-
 /* One stop on an object's path. */
 
 
@@ -86,9 +73,9 @@ extern Chain D_80290430[10];
 extern u32 D_80297BEC;
 
 
-extern ColNode D_80299250;    /* collision-registry sentinel */
+extern ListJ D_80299250;    /* collision-registry sentinel */
 f32 sqrtf(f32 x);
-extern void func_801B4078(ColNode *n, Actor *a, s32 c);
+extern void func_801B4078(NodeJ *n, Actor *a, s32 c);
 void func_801484F0(Quat *q, f32 *m);
 void func_8015739C(s32 n, Poly *polys, s32 i);
 void func_8015BA6C(Poly *arg0);
@@ -1412,10 +1399,10 @@ void func_8017CF00(Plat *o) {
  *   three `unk1C / unkF4` expressions each emit their own `div.s`, matching the
  *   ROM. */
 void func_8017D0FC(Plat *a0) {
-    ColNode *p;
+    NodeJ *p;
     f32 len;
 
-    for (p = D_80299250.prev; p != &D_80299250; p = p->prev) {
+    for (p = D_80299250.sentinel.prev; p != &D_80299250.sentinel; p = p->prev) {
         if (func_80148F10(&p->box, &a0->act.unk34)) {
             a0->act.unk58.y -= D_801ED680;
             func_801B4078(p, &a0->act, 0);
