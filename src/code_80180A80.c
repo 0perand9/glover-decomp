@@ -75,7 +75,6 @@ extern void func_801AEC14(void);
 
 extern void func_801BC43C(void);
 extern s32 func_8010D4DC(char *name, s32 mode);
-extern void func_8010D728(s32 fd, void *buf, s32 n);
 extern s32 sprintf(void *buf, void *fmt, ...);
 
 /* Forward declarations for functions defined in this file,
