@@ -59,3 +59,9 @@ spelling as identical, and objcheck confirms it. `MemRegion` moved from
 code_8010C920.c to include/structs.h, since both files use it.
 
 Verified from a clean split; nothing in 0x801D41D0..0x801E5890 is pinned.
+
+Shift test (`notes/stitchfree/shift_result_low_tables.txt`, a pad at
+0x801D41D0, which moves all three): 3,171 of 3,171 symbols moved and 27 of
+27 references followed. The one raw word-aligned hit in `.data`, ROM
+0xD9A8C, is two acos entries side by side (0x801D, 0x801B); the rest are in
+the asset pack.
