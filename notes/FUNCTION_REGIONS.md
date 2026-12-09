@@ -13,8 +13,8 @@ CPU code:**
 * **[0x8010C920, 0x8010D860), 3,904 B**, was counted as "SN's hand-written
   host-comms and exception code". It is 24 functions compiled by this ROM's
   own cc1 at -O2: SN's PC file-server client. Now `src/code_8010C920.c`,
-  **23 of 24 decompiled byte-exact**; `func_8010D170` stays asm only because
-  its switch table is the first word of blob-owned `.rodata`.
+  **all 24 decompiled byte-exact** (`func_8010D170` landed once the object
+  owned its switch table, the first nine words of `.rodata`).
 
 Everything else checked out. Measurements, method and what was ruled out
 follow. Coverage (`tools/progress.py`) went 80.52% -> 80.85%; the IDO bytes
@@ -174,8 +174,7 @@ their own). No prologue anywhere in them. Nothing to carve.
 
 ## What is left, by kind
 
-* `func_8010D170` (556 B): C is straightforward, blocked only on `.rodata`
-  0x80100040-0x80100064 moving into `code_8010C920` -- the data owners'
-  call.
+* ~~`func_8010D170`~~ (556 B): DONE on feat/data-low; the table needed a
+  `case 0x10:` that does nothing (nine words based at 0x10).
 * The IDO audio objects (18,480 B, 109 functions): needs IDO in the build.
 * `func_80191284` (536 B), as before.

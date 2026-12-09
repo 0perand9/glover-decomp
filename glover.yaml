@@ -83,7 +83,16 @@ segments:
     # work; see notes/IO_REST_NOTES.md.
     bss_contains_common: True
     subsegments:
-      - [0x1040, rodata, main_rdata]
+      # src/code_8010C920.c's .rodata, ROM 0x1040..0x1064 (vram
+      # 0x80100040..0x80100064): func_8010D170's switch table and nothing
+      # else -- nine words, cases 0x10..0x18. The object emits no
+      # "$Revision:" pair (SN's library code includes no game header); the
+      # pair at 0x80100070 is run 1, the next object's, and cc1 writes #ident
+      # at the head of .rdata, AHEAD of any jump table, so it cannot be this
+      # object's. The twelve zero bytes behind the table pad to 16 and stay
+      # in main_rdata.
+      - [0x1040, .rodata, code_8010C920]
+      - [0x1064, rodata, main_rdata]
       # Run 2 -- src/code_8010E0D0.c (ROM 0x10A0..0x1220, vram
       # 0x801000A0..0x80100220), cut pair to pair. Both ends are 16-aligned,
       # so the .align 3 ahead of each 8-aligned double and of
@@ -199,6 +208,12 @@ segments:
       # with run 11's pair.
       - [0x2890, .rodata, code_8012ACC0]
       - [0x2998, rodata, main_rdata1b]
+      # Run 11 -- src/code_8012C2B0.c (ROM 0x29A0..0x29C4): the bare pair,
+      # two `#ident` lines; the object has no literals. The twelve bytes
+      # behind it (75 00 F2 F1 12 00 09 00 61 10 53 10) are debris up to run
+      # 12 and stay in main_rdata1b_r11z.
+      - [0x29A0, .rodata, code_8012C2B0]
+      - [0x29C4, rodata, main_rdata1b_r11z]
       # Run 12 -- src/code_8012C5E0.c (ROM 0x29D0..0x2F70, vram
       # 0x801019D0..0x80101F70), cut AT the "$Revision:" pair, which is
       # 16-aligned. The twelve bytes in front of it stay at the tail of
@@ -235,10 +250,11 @@ segments:
       # pooled constant, name a string or go through the jump table.
       - [0x29D0, .rodata, code_8012C5E0]
       - {start: 0x2F63, type: bin, name: main_rdata1b_r12z, linker_section_order: .rodata}
-      # Run 13's "$Revision:" pair (code_801326F0, which references nothing
-      # else) and run 14's (code_80132940's, with its "GVR8"), each followed
-      # by twelve or seven bytes of debris, up to run 15.
-      - [0x2F70, rodata, main_rdata1b_r13]
+      # Run 13 -- src/code_801326F0.c (ROM 0x2F70..0x2F94): its pair and
+      # nothing else, two `#ident` lines. The twelve bytes behind it,
+      # "ic_string<ch", are linker debris up to run 14's pair.
+      - [0x2F70, .rodata, code_801326F0]
+      - [0x2F94, rodata, main_rdata1b_r13]
       # Run 14 -- src/code_80132940.c (ROM 0x2FA0..0x2FC9): its pair, cut AT
       # the pair, and "GVR8", the string of D_801EAB2C's initialiser.
       - [0x2FA0, .rodata, code_80132940]
@@ -3169,6 +3185,33 @@ segments:
       # absolute alignment agree and the .align directives become no-ops.
       - [0xD51CC, data, main_data_pre]
       - [0xD51D0, data, main_data]
+      # src/code_8012C2B0.c's .data, ROM 0xE86C0..0xE86C8: the LZSS output
+      # cursor and length, two zero words. Debris on both sides; the eight
+      # bytes above ("p@locale") are main_data_r11d. notes/code_8012C2B0_DATA.md.
+      # src/code_8012ACC0.c's .data, ROM 0xE86B0..0xE86B4: one pointer,
+      # between debris ("AEXW4eve" below, "@@Z?_Clocpt" above, main_data_r10d).
+      # notes/code_8012ACC0_DATA.md.
+      - [0xE86B0, .data, code_8012ACC0]
+      - [0xE86B4, data, main_data_r10d]
+      - [0xE86C0, .data, code_8012C2B0]
+      - [0xE86C8, data, main_data_r11d]
+      # src/code_8012C5E0.c's .data, ROM 0xE86D0..0xE874C: debris on both
+      # sides ("p@locale" below, "ng@G" above, main_data_r12d).
+      # notes/code_8012C5E0_DATA.md.
+      - [0xE86D0, .data, code_8012C5E0]
+      - [0xE874C, data, main_data_r12d]
+      # src/code_801326F0.c's .data, ROM 0xE8750..0xE8754: D_801E7750, one
+      # s32. 16-aligned; the twelve bytes behind it ("har_traits@G") are
+      # linker debris, main_data_r13d.
+      - [0xE8750, .data, code_801326F0]
+      - [0xE8754, data, main_data_r13d]
+      # src/code_801E7760.c, the sound effects' streams and tables, a
+      # text-less object: ROM 0xE8760..0xEB9D4, vram 0x801E7760..0x801EA9D4.
+      # Debris on both sides (twelve bytes each), so its own object; see
+      # that file and notes/code_801E7760_DATA.md. The twelve bytes above it
+      # ("V?$allocator") are main_data_r14d.
+      - [0xE8760, .data, code_801E7760]
+      - [0xEB9D4, data, main_data_r14d]
       # src/code_80132940.c's .data, ROM 0xEB9E0..0xEBB30, vram
       # 0x801EA9E0..0x801EAB30: the save layer's persistent state (the EEPROM
       # flag, the high scores and their defaults, the save slots and their
@@ -3501,10 +3544,30 @@ segments:
       # To carve another object's .bss, split the filler either side of it and
       # insert a `.bss` sibling, keeping the total across the chain unchanged.
       - { start: 0xF6680, type: bss,  vram: 0x801F5680, name: main_bss }
+      # src/code_8012C2B0.c's .bss, vram 0x801F9690..0x801FA692: the 4 KB
+      # window and its index. 16-aligned below; the fourteen bytes above it
+      # up to code_8012C5E0's first, 0x801FA6A0, are main_bss_r11.
+      # src/code_8012ACC0.c's .bss, vram 0x801F95C0..0x801F968C, 16-aligned
+      # behind code_8011C7F0's last object (an ObjB ending 0x801F95BC); the
+      # four bytes above it are main_bss_r10. notes/code_8012ACC0_DATA.md.
+      - { start: 0xF6680, type: .bss, vram: 0x801F95C0, name: code_8012ACC0 }
+      - { start: 0xF6680, type: bss,  vram: 0x801F968C, name: main_bss_r10 }
+      - { start: 0xF6680, type: .bss, vram: 0x801F9690, name: code_8012C2B0 }
+      - { start: 0xF6680, type: bss,  vram: 0x801FA692, name: main_bss_r11 }
+      # src/code_8012C5E0.c's .bss, vram 0x801FA6A0..0x801FA93C, 16-aligned;
+      # the four unreferenced bytes above it up to code_801326F0's are
+      # main_bss_r12. notes/code_8012C5E0_DATA.md.
+      - { start: 0xF6680, type: .bss, vram: 0x801FA6A0, name: code_8012C5E0 }
+      - { start: 0xF6680, type: bss,  vram: 0x801FA93C, name: main_bss_r12 }
+      # src/code_801326F0.c's .bss, vram 0x801FA940..0x801FA988: the
+      # AudioConfig it fills. 16-aligned behind four unreferenced bytes (left
+      # in main_bss); the 0x20 unreferenced bytes above it are main_bss_r13.
+      - { start: 0xF6680, type: .bss, vram: 0x801FA940, name: code_801326F0 }
+      - { start: 0xF6680, type: bss,  vram: 0x801FA988, name: main_bss_r13 }
       # src/code_80132940.c's .bss, vram 0x801FA9A8..0x801FA9D8: the
       # initials, the command queue and the eight checksums, one list on the
       # .lcomm ladder (COMM_IN_ORDER). It starts 8 mod 16; the 0x20 bytes
-      # below it that nothing references are left in main_bss, as are the
+      # below it that nothing references are main_bss_r13, as are the
       # eight above it (main_bss_r14). notes/code_80132940_DATA.md.
       - { start: 0xF6680, type: .bss, vram: 0x801FA9A8, name: code_80132940 }
       - { start: 0xF6680, type: bss,  vram: 0x801FA9D8, name: main_bss_r14 }

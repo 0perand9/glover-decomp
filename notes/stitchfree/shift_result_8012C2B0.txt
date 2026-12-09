@@ -1,0 +1,29 @@
+1. SYMBOLS
+   4087 symbols defined by an object in the shifted region; 4087 moved as expected
+   86 symbols in the shifted region are given their value by a linker script, not by an object:
+     17 as an offset from a defined symbol; they moved as expected
+       of this object: none
+     69 as a NUMBER; they did not move
+       of this object: none
+       of the rest of .data/.bss: 69
+   this object's own, defined by the object:
+     D_801E76C0   801E76C0 -> 801E76D0  +16
+     D_801E76C4   801E76C4 -> 801E76D4  +16
+     D_801F9690   801F9690 -> 801F96B0  +32
+     D_801FA690   801FA690 -> 801FA6B0  +32
+2. RELOCATIONS
+   16 references to this object's globals; 16 followed
+   references to OTHER symbols of the shifted region that did not follow: 381, to 61 symbols
+     D_801E76D6(1) D_801E76DA(3) D_801E76F1(4) D_801E76F2(3) D_801E76F3(4) D_801E76FA(4) D_801E76FB(4) D_801E76FD(9) D_801EC7A5(6) D_801EC7A6(6) D_801EC7A7(6) D_801EC7AA(1) D_801EC7AB(1) D_801EC7AD(1) D_801EC7AE(1) D_801EC7D1(2) D_801EC7D2(44) D_801EC7D3(7) D_801EC7D9(2) D_801EC7DA(16) D_801EC7DE(19) D_801EC7E2(8) D_801EC7E3(7) D_801EC7E5(30) D_801EC7E6(32) D_801EC7E7(1) D_801EC7E9(6) D_801EC7EA(2) D_801EC7EB(3) D_801EC7F6(4) D_801EC866(3) D_801EC879(12) D_801EC87A(2) D_801ED391(3) D_801ED392(3) D_801ED393(3) D_801ED401(3) D_801ED402(3) D_801ED403(9) D_801ED427(1) D_801ED65A(2) D_801EEBC9(3) D_801EEBF2(1) D_801EEC12(1) D_801EF46D(1) D_801EF46E(1) D_801EF46F(1) D_801EF471(1) D_801EFC91(8) D_801EFC92(11) D_801EFD62(1) D_801EFDB6(5) D_801EFDD5(6) D_801EFDD6(6) D_801EFDD7(6) D_801EFDD9(24) D_801F0232(1) D_801F0279(1) D_801F5690(1) D_80269F70(13) D_802994B0(8)
+3. WORDS OF THE IMAGE
+   15006 words differ between the two images (position-corrected); 0 of them are not relocation sites
+   raw words holding an address of this object (verified image, every byte offset): 355
+     word-aligned, at a relocation site: 0
+     word-aligned, NOT at a relocation site: 4 rom 0x106378=801F9A0F rom 0x13E994=801FA01F rom 0x21F634=801FA161 rom 0x221AB0=801FA041
+     unaligned: 351, of which 345 are the low half of a relocated lui followed by the next opcode
+       other: rom 0x106625=801F980F
+       other: rom 0x10D461=801F9C0F
+       other: rom 0x122B31=801FA01F
+       other: rom 0x1A4B4E=801FA01D
+       other: rom 0x25CFBB=801F9C48
+       other: rom 0x49100E=801FA462

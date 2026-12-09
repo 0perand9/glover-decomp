@@ -454,9 +454,13 @@ The method generalises to `main1d` and `main1f` and is written up in
   at. That is what makes the fill oracle decisive rather than suggestive.
   **Parse the ROM, not `asm/*.s`** — spimdisasm bails to `.word` at every fill
   blob and swallows the next function, which silently loses whole runs.
-- **Jump tables are emitted BEFORE the rcsid pair.** `func_8010D170`'s switch
-  table is at 0x80100040, below stamp 1 at 0x80100070. So for an object with a
-  `switch`, the run's head is further back than `pair - 0xC`. Dumping
+- **`func_8010D170`'s switch table is at 0x80100040, below stamp 1 at
+  0x80100070** -- but that is because the table is a DIFFERENT object's
+  (code_8010C920, SN's library code, which emits no pair), not because jump
+  tables precede pairs: cc1 writes `#ident` at the head of `.rdata`, ahead of
+  any table (corrected 2026-12-09, notes/code_801EAB30_DATA.md's sibling
+  work; glover.yaml's code_8010C920 .rodata entry). So the run's head is
+  still not reliably `pair - 0xC`. Dumping
   `pair - 0xC` for all 18 runs in the first region: zeros twice, PE debris five
   times, and otherwise the *lower* object's own float literals. **Cut at the
   pair.**

@@ -90,8 +90,6 @@ extern void func_80180370(void);
 extern void func_801CF530(s32 *arg0);
 extern void func_801CF5B8(s32 *arg0);
 
-extern Vec3f D_801F95C8;
-extern Vec3f D_801F95F0;
 extern s32  *D_8028DA38;
 extern s32   D_80105CCC;
 extern f32   D_80105CD8;
@@ -1169,8 +1167,8 @@ void func_8013E1B0(s32 arg0) {
             }
             if (D_801E7530[0].unk01 >= 0x2E) {
                 if (D_8026A148.sentinel.unk00->unkDC == NULL || D_8026A148.sentinel.unk00->unkDC->unk04 == 0) {
-                    D_8028F8E0.unk34 = D_801F95C8;
-                    D_8028F9C8.unk004.unk34 = D_801F95F0;
+                    D_8028F8E0.unk34 = D_801F95C8.unk00;
+                    D_8028F9C8.unk004.unk34 = D_801F95F0.unk00;
                 }
                 D_802902D8.unk26 = 0;
                 D_8029F978.unk26 = 0;
