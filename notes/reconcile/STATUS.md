@@ -30,7 +30,7 @@ it, RENAMES.md (last section) every respelling.
 seven pictures, code_801AE510.c binds each with func_8014FCF8 as a `Src`)
 is `Pal *[]` in code_8018B310.c (Src's layout exactly) and `Grid *[]` in
 code_801AE510.c, which reads and writes +0x1C a byte at a time and +0x20 a
-halfword at a time (func_801B3730). So +0x1C and +0x20 are a `u8 *` and a
+halfword at a time (func_801B392C). So +0x1C and +0x20 are a `u8 *` and a
 `u16 *` by the ROM, where `structs.h` has `s32` (a recorded choice:
 RENAMES.md, Src). Retyping them is byte-identical in all 181 objects
 (measured) but turns about forty integer uses (display-list words, the
