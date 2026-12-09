@@ -10,8 +10,7 @@ baserom.z64   sha1 270be17b3c8da9b88a7b99c2a545b0bce16837f4   8,388,608 bytes
 ## Status
 
 **80.85% of the code segment is C**, byte-for-byte identical to the original ROM
-(as of 2026-12-09). Functions still in assembly: `func_80191284`, `func_8010D170`
-(SN's debugger loop), and 109 IDO-compiled audio functions found on 2026-12-09
+(as of 2026-12-09). Functions still in assembly: `func_80191284` and 109 IDO-compiled audio functions found on 2026-12-09
 in what had been counted as RSP microcode (`notes/FUNCTION_REGIONS.md`).
 
 ```
@@ -48,7 +47,6 @@ What the 19.48% is, measured from the linker map:
 | 18,480 | IDO-compiled audio code, three objects carved out of what was counted as microcode (`src/code_801BF800.c`, `code_801C2C10.c`, `code_801C3710.c`, all `GLOBAL_ASM`) | **yes**, but needs IDO in the build -- `notes/FUNCTION_REGIONS.md` |
 | 12,532 | RSP microcode (`main1f2`) | no |
 | 2,160 | SN's hand-written exception code (`asm/main.s`) | no -- assembly in the original |
-| 556 | `func_8010D170`, the last function of SN's PC file-server client (`src/code_8010C920.c`), held only by its blob-owned jump table | yes |
 | 4,448 | libultra's hand-written `.s` objects | no -- assembly in the original |
 | 1,228 | linker fill and seam records | no |
 | 536 | `func_80191284` | yes |
