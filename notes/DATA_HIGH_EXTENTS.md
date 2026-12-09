@@ -746,3 +746,22 @@ defined; the blob is split into the fill word (`main_data_r50z`) and two
 named data subsegments, `rspdata_801F2640` and `rspdata_801F2E40`. Where the
 second block's own zeros end and the audio data's padding begins is not
 shown.
+
+### code_8019A990's `.bss`: `[0x8029F110, 0x8029F164)`, defined
+
+Sixteen variables as the file declared them (`s32` x4, `Actor *`,
+`Vec3f[2]`, `s32`, `u8[3]` x2, `u8`, `s32` x4, `SpanList *`, `s32`) plus one
+unknown byte, under the alignment rule by kind now accepted
+(notes/BSS_ALIGNMENT.md, statics at most 4):
+- `D_8029F124` (`Vec3f[2]`, 0x18) is `static`: a global would be on 8, at
+  0x8029F128; a static aligns to 4 and sits at 0x8029F124, where the ROM has
+  it. Only this file uses it. No respelling was needed: the array stays an
+  array.
+- 0x8029F147: the byte at 0x8029F148 would land at 0x8029F147 either way
+  (a one-byte variable has no alignment), so one byte nothing references
+  lies there. Defined as `u8 D_8029F147` of its own; a four-element
+  `D_8029F144` would place the same and is the other reading.
+- Every other gap is the ladder's: `u8 D_8029F144[3]` (three bytes, on 2)
+  at 0x8029F144 behind `D_8029F140[3]`.
+The header declares none of the sixteen (its "none" state); they are
+defined ahead of every use in the file, which is their first declaration.
