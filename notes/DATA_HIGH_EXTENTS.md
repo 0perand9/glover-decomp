@@ -574,3 +574,6 @@ type of the first.
 
 `D_801EF46D..D_801EF471` are still numbers in `undefined_syms_auto.txt`:
 they are code_80165340's (below this block), not this object's.
+
+Shift test (at 121cad8): 3109 symbols moved; all 45 references followed; no
+name of the object is a number; one raw word-aligned hit in the asset pack.
