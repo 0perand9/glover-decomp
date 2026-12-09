@@ -194,3 +194,4 @@ commit, `make objcheck` and `make verify` byte-for-byte.
 | `Drv`, `Unk30`, `PlatAnim`, `ObjDef` (`struct PlatStr`) | 4 | `PlatStr` (Plat+0x30, 0x28), code_80179810.c's names. The loader only memcpy's and sets +0x1A |
 | `Gear`, `Rec40`, `ObjGear` (`struct PlatMvSpn`) | 3 | `PlatMvSpn` (Plat+0x34, 0x40). The loader's f32[3]s are `Vec3f`; +0x0C an `s16[2]` (code_80165340.c's `[4]` ran over the f32 at +0x10) |
 | `Node` (code_8011AB30.c), `Push`, bare `struct PlatPush` | 3 | `PlatPush` (Plat+0x40, 8). The flags are `s8` (as `u8` func_80158F84 changes) |
+| `Conf` (two files), bare `struct PlatConf` (`struct PlatConf`) | 3 | `PlatConf` (Plat+0x44, 0x18) as one `f32 unk00[6]`: code_8018E660.c indexes all six with one variable; the others' `unk0C[i]` is `unk00[3 + i]`, byte-identical |

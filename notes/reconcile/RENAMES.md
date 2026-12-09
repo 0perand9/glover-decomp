@@ -432,3 +432,4 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `Drv` (code_80179810.c), `Unk30` (code_80182090.c), `PlatAnim` (code_8015C350.c), `ObjDef` (code_80180A80.c) | `PlatStr`; `.unk04` -> `.a.y`; the loader's `.unk0C` (bytes) -> `.b`, `.unk18` -> `.count`, `.unk1A` -> `.cc` |
 | `Gear` (code_80179810.c), `Rec40` (code_80182090.c), `ObjGear` (code_80165340.c) | `PlatMvSpn`; the loader's `.unk00[0]`, `.unk28[0]`, `.unk34[0]` -> `.unk00.x` ...; `s16 unk0C[4]` -> `[2]` |
 | `Node` (code_8011AB30.c), `Push` (code_80182090.c), a bare `struct PlatPush` (code_80155B90.c) | `PlatPush`; the loader's `.unk00`, `.unk01`, `.unk02` -> `.unk00[0..2]` |
+| `Conf { f32 unk00[3]; f32 unk0C[3]; }` (code_80179810.c, code_80182090.c), `struct PlatConf { f32 unk00[6]; }` (code_8018E660.c) | `PlatConf { f32 unk00[6]; }`; `.unk0C[i]` -> `.unk00[3 + i]` |

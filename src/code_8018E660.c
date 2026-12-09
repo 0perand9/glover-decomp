@@ -142,10 +142,6 @@ typedef struct CondCyl {
 /* What func_8018FF50 reads of a platform's parts (include/structs.h has the
  * tags; the layouts are src/code_80179810.c's). */
 
-struct PlatConf {
-    /* 0x00 */ f32 unk00[6];
-};
-
 /* Actor.unkD8: the four platforms an actor stands on or touches, as
  * src/code_80165340.c has them. */
 struct ActCol {

@@ -54,11 +54,6 @@ typedef struct PlatCat {
     /* 0x22 */ u8  pad22[2];
 } Cat;
 
-typedef struct PlatConf {
-    /* 0x00 */ f32 unk00[3];
-    /* 0x0C */ f32 unk0C[3];
-} Conf;
-
 /* Tele points back at a Plat, so it is defined after Plat; Plat only needs
  * the incomplete tag for its 0x4C pointer. */
 struct PlatTele;
@@ -2406,7 +2401,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
         arg2->unk44 = func_8013FCDC(0x18, 1, "Plat_Conf");
         memcpy(arg2->unk44, *arg1, 0xC);
         *arg1 += 0xC;
-        memcpy(&arg2->unk44->unk0C[0], *arg1, 0xC);
+        memcpy(&arg2->unk44->unk00[3], *arg1, 0xC);
         *arg1 += 0xC;
         return 1;
     }

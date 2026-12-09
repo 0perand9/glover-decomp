@@ -966,6 +966,17 @@ typedef struct PlatPush {
     /* 0x04 */ f32 unk04;
 } PlatPush; /* 0x08 */
 
+/* What hangs off Plat+0x44, "Plat_Conf" (0x18 bytes): a box a platform is
+ * confined to, three lower bounds and three extents, which func_8017BDD0
+ * (code_80179810.c) walks an axis at a time. One array:
+ * code_8018E660.c indexes all six with one variable (`[c->unk0A]` up to 5 and
+ * `[c->unk0A - 3]`); code_80179810.c and the loader had two f32[3] and read
+ * the extents as `[3 + i]` here, byte-identical. Nothing shows it to be a
+ * Box (RENAMES.md). */
+typedef struct PlatConf {
+    /* 0x00 */ f32 unk00[6];
+} PlatConf; /* 0x18 */
+
 /* Which of a spinning platform's three axes turn: a byte each, and the
  * word they make, which code_80182090.c copies whole from a parent's
  * (lw/sw). The name is code_80182090.c's. */
