@@ -699,7 +699,6 @@ extern NodeR   D_802903C0;
 extern Link    D_8029948C;
 extern Link    D_80299290;
 extern LinkJ   D_80299250;
-extern GaribList   D_802993A0;
 extern Lights  D_802991A0;
 extern s32    *D_8028DA38;
 extern Vec3f   D_801EC7B0;

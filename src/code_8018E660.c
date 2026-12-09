@@ -159,7 +159,6 @@ typedef struct PickupList {
 } PickupList;
 
 extern PickupList D_80299290;
-extern GaribList D_802993A0;
 f32 sqrtf(f32 x);
 
 /* A Vec3f read as three floats by index. THE ROM NEEDS THE ARRAY, and

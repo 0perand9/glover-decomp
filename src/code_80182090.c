@@ -156,7 +156,6 @@ extern s32    D_801EFDD0;
 extern PlatRec D_80290430[];
 extern Unk12  D_801EFDE4[];
 extern Shadow D_80299290;
-extern GaribList  D_802993A0;
 
 extern void  func_801B6370(void);
 /* Declared here rather than from <string.h>, and deliberately without

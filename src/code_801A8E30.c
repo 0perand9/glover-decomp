@@ -194,7 +194,6 @@ typedef struct Blk {
  * code_8014A5C0.c has it: a player's bullet is tinted by entry unk163 + 1. */
 
 extern ListJ D_80299250;
-extern GaribList D_802993A0;
 extern Blk D_80290300;
 /* The particle textures (src/code_801B6370.c), as far as this table needs
  * them: records of 0x10 bytes, whose head is a WidgetSub. */

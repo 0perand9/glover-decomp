@@ -84,7 +84,6 @@ extern u8 D_801F0279;
 
 extern Gfx *D_80202240;
 extern Fog  D_801ED400;
-extern GaribList D_802993A0;
 
 f32 func_8015B524(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *col);
 

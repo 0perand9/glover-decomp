@@ -165,7 +165,6 @@ extern CollectList D_80299290;
  * words at +8, and every inner element holds a sprite whose position is the
  * element's position (+0x24 = unk18.unk0C). */
 
-extern GaribList D_802993A0;
 extern f32 func_8015B524(void *arg0, void *arg1, void *arg2, void *arg3);
 
 /* --- registry D: node 0xB0 bytes, embedded in a bigger object at +8 ------ */
