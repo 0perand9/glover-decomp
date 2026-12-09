@@ -462,6 +462,12 @@ build/src/code_801B7B40.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_801B7B40.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_801BB710.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_801BB710.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# The three IDO-compiled audio objects at [0x801BF800, 0x801C4030), carved out
+# of what was counted as RSP microcode (notes/FUNCTION_REGIONS.md). They are
+# GLOBAL_ASM only: cc1 here compiles nothing but the pragma placeholders, and
+# the assembler flags only matter once a function is C -- at which point the
+# file needs IDO, not this cc1, and this rule has to change with it.
+build/src/code_801BF800.c.o build/src/code_801C2C10.c.o build/src/code_801C3710.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # HUD / sprite-and-bank cluster. -O2: loop-invariant constants are hoisted into
 # $a1-$t0 above the loop, induction variables are strength-reduced (+0x90 per
 # iteration instead of a multiply), every delay slot is filled, and no function
