@@ -83,7 +83,16 @@ segments:
     # work; see notes/IO_REST_NOTES.md.
     bss_contains_common: True
     subsegments:
-      - [0x1040, rodata, main_rdata]
+      # src/code_8010C920.c's .rodata, ROM 0x1040..0x1064 (vram
+      # 0x80100040..0x80100064): func_8010D170's switch table and nothing
+      # else -- nine words, cases 0x10..0x18. The object emits no
+      # "$Revision:" pair (SN's library code includes no game header); the
+      # pair at 0x80100070 is run 1, the next object's, and cc1 writes #ident
+      # at the head of .rdata, AHEAD of any jump table, so it cannot be this
+      # object's. The twelve zero bytes behind the table pad to 16 and stay
+      # in main_rdata.
+      - [0x1040, .rodata, code_8010C920]
+      - [0x1064, rodata, main_rdata]
       # Run 2 -- src/code_8010E0D0.c (ROM 0x10A0..0x1220, vram
       # 0x801000A0..0x80100220), cut pair to pair. Both ends are 16-aligned,
       # so the .align 3 ahead of each 8-aligned double and of
