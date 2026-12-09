@@ -128,9 +128,6 @@ void func_801B760C(Vec3f *v);
  * slot, unk11 its difficulty; D_801E7500[] is indexed by difficulty and unk02
  * is the score per extra life. */
 
-/* The HUD meters of src/code_8014A5C0.c; [3] is the lives readout. */
-extern Meter      D_80284DC0[];
-
 /* Three separate registries live in this object, all the same circular
  * doubly-linked shape code_80188F90 and code_8018A9D0 recovered byte-exact:
  * the List's own first two words are the sentinel's links, so (Node *)&list
