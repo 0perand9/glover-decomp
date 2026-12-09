@@ -72,8 +72,10 @@ typedef struct Elem {
 } Elem;
 
 /* The relocatable object the loader walks in func_801425D0: an s32 byte size
- * followed by the node itself, so the next object starts `size` bytes on. */
-typedef struct Node {
+ * followed by the node itself, so the next object starts `size` bytes on.
+ * RelocNode is MdlNode (structs.h) as the loader sees it before its pointers
+ * are fixed up: every pointer an offset, a u32. */
+typedef struct RelocNode {
     /* 0x00 */ u8   pad00[0x0C];
     /* 0x0C */ u8   unk0C;
     /* 0x0D */ u8   pad0D[0x7];
@@ -84,19 +86,19 @@ typedef struct Node {
     /* 0x24 */ u32  unk24;
     /* 0x28 */ u8   pad28[0xA];
     /* 0x32 */ s16  unk32;
-    /* 0x34 */ struct Node *unk34;
-    /* 0x38 */ struct Node *unk38;
-} Node;
+    /* 0x34 */ struct RelocNode *unk34;
+    /* 0x38 */ struct RelocNode *unk38;
+} RelocNode;
 
-typedef struct NodeSub {
+typedef struct RelocNodeSub {
     /* 0x00 */ u32 unk00;
     /* 0x04 */ u32 unk04;
     /* 0x08 */ u32 unk08;
-} NodeSub;
+} RelocNodeSub;
 
 typedef struct Chunk {
     /* 0x00 */ s32  size;
-    /* 0x04 */ Node node;
+    /* 0x04 */ RelocNode node;
 } Chunk;
 
 /* Three globals that have to be one struct, not three scalars. As separate
@@ -110,7 +112,7 @@ typedef struct Vec3fG {
 } Vec3fG;
 
 extern Chunk  *D_80269F68;
-extern Node   *D_8026A140;
+extern RelocNode   *D_8026A140;
 
 extern u8      D_8028F914[];
 /* D_80269F80, D_80269F84 and D_8026A054 are this object's fields at +0x10,
@@ -168,7 +170,7 @@ extern int  abs(int x);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
-s32  func_801425D0(Node **pp, s16 arg);
+s32  func_801425D0(RelocNode **pp, s16 arg);
 void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d);
 void func_80144F0C(MdlNode *m);
 void func_80145298(Anim *o, f32 t, s16 lo, s16 hi, f32 dt);
@@ -187,7 +189,7 @@ s32  func_80145258(Actor *a);
  * not `f += base`: only that order gives `addu $v0,$v1,$v0`, and with it the
  * ROM's register allocation. Spelled the other way the function scores 49/76.
  */
-s32 func_801425D0(Node **pp, s16 arg) {
+s32 func_801425D0(RelocNode **pp, s16 arg) {
     Chunk *c;
     s32 size;
     u32 base;
@@ -205,8 +207,8 @@ s32 func_801425D0(Node **pp, s16 arg) {
     (*pp)->unk1C = base + (*pp)->unk1C;
     (*pp)->unk20 = base + (*pp)->unk20;
     (*pp)->unk24 = base + (*pp)->unk24;
-    ((NodeSub *)(*pp)->unk14)->unk04 = base + ((NodeSub *)(*pp)->unk14)->unk04;
-    ((NodeSub *)(*pp)->unk14)->unk08 = base + ((NodeSub *)(*pp)->unk14)->unk08;
+    ((RelocNodeSub *)(*pp)->unk14)->unk04 = base + ((RelocNodeSub *)(*pp)->unk14)->unk04;
+    ((RelocNodeSub *)(*pp)->unk14)->unk08 = base + ((RelocNodeSub *)(*pp)->unk14)->unk08;
     D_80269F68 = (Chunk *)(base + size);
     if ((*pp)->unk34 != NULL) {
         func_801425D0(&(*pp)->unk34, arg);

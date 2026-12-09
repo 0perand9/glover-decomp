@@ -461,3 +461,4 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `Node { next; prev; }` (code_80145680.c, the text queue's links) | `TextEntry` |
 | `Node` (code_8014F400.c: a picture bank record, key at +0x00, size at +0x14; an unused copy in code_80150110.c) | `Src`; `Src.pad00`/`pad14` -> `s32 unk00` (key), `s32 unk14` (size) |
 | `Node { next; void *unk04; }` (code_8017F25C.c) | `OSScClient { next; OSMesgQueue *msgQ; }`, the SDK scheduler's client (func_8017F9A4 is osScAddClient, func_8017FA1C osScRemoveClient) |
+| `Node`, `NodeSub` (code_801425D0.c: the loader's view of a model node before relocation) | `RelocNode`, `RelocNodeSub` (local; not merged with MdlNode, as code_8014F400.c's `Obj` is not) |
