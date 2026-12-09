@@ -2814,6 +2814,25 @@ typedef struct CollectList {
     /* 0x100 */ s32 count;
 } CollectList;
 
+/* A spike: func_8013FCDC(0xC, 1, "spike") in code_80182090.c's loader
+ * (opcode 0x82), which hands it the platform it makes dangerous, and a node
+ * of code_8018E380.c's registry at 0x80299488 (SpikeList). Three views:
+ * code_8018E380.c's NodeE (the text), code_80182090.c's Unk82, and
+ * code_8011C7F0.c's bare link at 0x8029948C. */
+typedef struct Spike {
+    /* 0x00 */ struct Spike *prev;
+    /* 0x04 */ struct Spike *next;
+    /* 0x08 */ Plat *unk08;
+} Spike; /* 0xC */
+
+/* The spikes' registry. The count comes FIRST, ahead of the sentinel, which
+ * is why func_8018E5F0 reaches the sentinel with "+4" where the other
+ * registries use a negative offset off the count's own address. */
+typedef struct SpikeList {
+    /* 0x00 */ s32   count;
+    /* 0x04 */ Spike sentinel;
+} SpikeList;
+
 /* A light, "Light" to its allocator (func_8013FCDC(0x58, 1, "Light") in
  * code_80165340.c and code_80182090.c), a node of code_80188F90.c's two
  * light registries (0x802991A8 and 0x802988C8). Named LightNode because the

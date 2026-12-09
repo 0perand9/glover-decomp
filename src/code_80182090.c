@@ -62,16 +62,10 @@ extern void func_8012ACE4(Cameo *c);
 
 extern f32 func_801C4040(f32 a);
 extern f32 func_801C6000(f32 a);
-typedef struct Unk82 {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ u8 pad04[0x4];
-    /* 0x08 */ Plat *unk08;
-} Unk82;
-
 
 
 extern void func_801B922C(void *arg0);
-extern void func_8018E610(Unk82 *arg0);
+extern void func_8018E610(Spike *arg0);
 typedef struct Vent {
     /* 0x00 */ u8    pad00[0x8];
     /* 0x08 */ s16   unk08;
@@ -2737,7 +2731,7 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor) {
 
 s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
     u16 sp18[8];
-    Unk82 *p;
+    Spike *p;
     s32 i;
     s32 j;
     u8 v;
@@ -2838,7 +2832,7 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
         p = func_8013FCDC(0xC, 1, "spike");
         p->unk08 = arg2;
         arg2->unk14 |= 4;
-        p->unk00 = 0;
+        p->prev = NULL;
         func_80141720(&arg2->act.unkE0);
         func_8018E610(p);
     }

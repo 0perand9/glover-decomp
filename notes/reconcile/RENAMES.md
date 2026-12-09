@@ -467,3 +467,4 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `NodeCList`, `GaribList`, and a bare group for `D_802993A0` (six files) | `GaribList`; `D_802993A0.next` -> `.sentinel.next`, `&D_802993A0` -> `&D_802993A0.sentinel` |
 | `Pickup`, `PickupList` (code_8018E660.c), `Shadow` (code_80182090.c), `extern Link D_80299290` (code_8011C7F0.c) | `Collect`, `CollectList` (structs.h); `Shadow.next` -> `.prev`, `.unk48` -> `.act.unk34`, `.unkE0` -> `.act.unkCC` |
 | `ColNode` (code_80179810.c), `LinkJ` (code_8011C7F0.c) for 0x80299250 | `NodeJ`, `ListJ` (structs.h, already shared); `D_80299250.prev` -> `.sentinel.prev` |
+| `NodeE`, `ListE` (code_8018E380.c), `Unk82` (code_80182090.c), `extern Link D_8029948C` (code_8011C7F0.c) | `Spike`, `SpikeList` (structs.h); `D_8029948C` -> `D_80299488.sentinel`; `Unk82.unk00` -> `.prev` |

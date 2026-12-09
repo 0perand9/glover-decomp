@@ -41,21 +41,7 @@
 #include "functions.h"
 #include "variables.h"
 
-/* This object's registry. The count comes FIRST, ahead of the sentinel, which
- * is why func_8018E5F0 reaches the sentinel with "+4" where the other
- * registries in main1f use a negative offset off the count's own address. */
-typedef struct NodeE {
-    /* 0x00 */ struct NodeE *prev;
-    /* 0x04 */ struct NodeE *next;
-    /* 0x08 */ Plat *unk08;         /* func_80188A5C (code_80182090.c), opcode 0x82 */
-} NodeE; /* 0xC: the func_8013FCDC size */
-
-typedef struct ListE {
-    /* 0x00 */ s32 count;
-    /* 0x04 */ NodeE sentinel;
-} ListE;
-
-extern ListE D_80299488;
+extern SpikeList D_80299488;
 
 void func_801B0DDC(void);
 f32 sqrtf(f32 x);
@@ -86,7 +72,7 @@ f32 sqrtf(f32 x);
 s32 D_801EFDC0 = 20;
 
 void func_8018E380(void) {
-    NodeE *n;
+    Spike *n;
     Actor *a;
     Vec3f pos;
 
@@ -122,9 +108,9 @@ void func_8018E5F0(void) {
 }
 
 /* Appends at the tail. sentinel.prev is the tail and sentinel.next the head,
- * so (NodeE *)&sentinel is itself a usable node and the list is never
+ * so (Spike *)&sentinel is itself a usable node and the list is never
  * null-checked. */
-void func_8018E610(NodeE *n) {
+void func_8018E610(Spike *n) {
     if (n->prev == NULL) {
         D_80299488.count++;
         n->next = &D_80299488.sentinel;
