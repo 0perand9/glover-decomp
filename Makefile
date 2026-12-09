@@ -109,16 +109,29 @@ FIXUPFLAGS :=
 # queue D_801FB268 at 0 mod 16, 6454 differing ranges
 # (notes/stitchfree/bss_as_ld_commons_FAILS.patch is that attempt).
 #
-# So each `.comm name,size` becomes `.globl name` + `.lcomm name,size`: the
-# same symbol, still global, allocated by the assembler in the place and with
-# the alignment the ROM has. Nothing else in the file changes.
+# So each `.comm name,size` becomes `.globl name` + an allocation in .bss in
+# line order: the same symbol, still global, in the place the ROM has it.
+# Each `.lcomm` (a static) gets the same allocation without the `.globl`.
+#
+# THE ALIGNMENT IS NOT GNU as's. It was first written as `.lcomm name,size`,
+# whose ladder (8 if 8 bytes or more, 4 if 4 or more, 2 if 2 or more) fits
+# code_80133E60 and code_80132940. code_8012C5E0 refutes it: its .bss has
+# separate 12-byte Vec3fs at 0x801FA6B4 and 0x801FA6CC, 4 mod 8, behind other
+# 12-byte ones; gas puts a 12-byte `.lcomm` on 8 (measured: `.lcomm a,12` /
+# `.lcomm b,12` gives b at 0x10). The rule every placement measured so far
+# fits -- code_80133E60, code_80132940, code_8012C2B0, code_8012C5E0 -- is
+# the largest power of two that DIVIDES the size, at most 8: 0x18 and 0xE8
+# go on 8, 12 on 4, 2 on 2, 3 on 1. gas's `.lcomm` takes no alignment on MIPS
+# ELF, so the allocation is spelled out: `.section .bss`, `.align`, the
+# label, `.space`, `.previous` (an `.lcomm` cc1 writes above a function for a
+# function-local static must not leave the text in .bss).
 #
 # It must NOT be turned on for the SDK's objects: their commons follow the
 # other rule (16 for a 0x18 queue), which is what ld does with a real `.comm`
 # (io/siacs.c). The two libraries did not go through the same assembler.
 COMM_IN_ORDER :=
 # In a variable because the expression has commas, which $(if) would split on.
-COMM_IN_ORDER_CMD = sed -i -E 's/^\t\.comm\t([^,]+),/\t.globl\t\1\n\t.lcomm\t\1,/'
+COMM_IN_ORDER_CMD = awk 'BEGIN { FS = "[\t,]+" } /^\t\.l?comm\t/ { s = $$4 + 0; k = (s % 8 == 0) ? 3 : (s % 4 == 0) ? 2 : (s % 2 == 0) ? 1 : 0; if ($$2 == ".comm") printf "\t.globl\t%s\n", $$3; printf "\t.section\t.bss\n\t.align\t%d\n%s:\n\t.space\t%d\n\t.previous\n", k, $$3, s; next } { print }' build/$*.fixed.s > build/$*.fixed2.s && mv build/$*.fixed2.s build/$*.fixed.s
 # The SDK's counterpart, set to 1 per object. WHAT THE ROM SHOWS: an SDK
 # object's commons are one run in the order cc1 wrote their `.comm` lines,
 # each aligned to the power of two at or above its size, capped at 16 -- the
@@ -219,7 +232,7 @@ build/%.c.o: %.c tools/fixup_asm.py tools/asm_processor.py
 	$(CPP) $(CPPFLAGS) -I$(dir $<) -MMD -MP -MT $@ -MF build/$*.d build/$*.stripped.c -o build/$*.i
 	$(CC1) build/$*.i -o build/$*.raw.s $(CC1FLAGS)
 	$(PYTHON) tools/fixup_asm.py $(FIXUPFLAGS) build/$*.raw.s build/$*.fixed.s
-	$(if $(COMM_IN_ORDER),$(COMM_IN_ORDER_CMD) build/$*.fixed.s)
+	$(if $(COMM_IN_ORDER),$(COMM_IN_ORDER_CMD))
 	$(if $(SDK_COMM_IN_ORDER),$(SDK_COMM_IN_ORDER_CMD))
 	$(PYTHON) tools/asm_processor.py merge $< build/$*.fixed.s build/$*.s
 	$(AS) $(ASFLAGS_C) -o $@ build/$*.s
