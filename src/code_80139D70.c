@@ -142,9 +142,6 @@ extern f32 D_801EEB98;
 extern f32 D_801EEB9C;
 extern Thing *D_80297900;
 extern Thing *D_80297904;
-extern s16 D_8029010A;
-extern Vec3f  D_802900F8;
-extern Vec3f  D_80290350;
 
 extern u8 D_801EC7E5;
 extern u16 D_801EC878;
@@ -1471,7 +1468,7 @@ void func_8013F358(void) {
     }
     if (func_80124FF8() != 0 && D_801EC7D2 == 0) {
         func_801804A0(0, &D_80105D14);
-        D_8029010A = 0;
+        D_8028FBD8.unk532 = 0;
         sp10 = D_8029F978.unk58;
         D_8025D678 = D_802902D8.unk34;
         D_8029F468.unk10C &= ~8;
@@ -1500,7 +1497,7 @@ void func_8013F358(void) {
                 func_801AEE04();
                 func_80171924();
                 D_802902D8.unk28 &= ~0x1000;
-                D_802900F8 = D_80290350;
+                D_8028FBD8.unk520 = D_802902D8.unk78;
             }
         } else {
             func_80160EFC();
