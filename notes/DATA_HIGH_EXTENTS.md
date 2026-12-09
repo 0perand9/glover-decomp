@@ -708,3 +708,6 @@ static of 12 aligns to 4), as would a 4-byte `D_8029F144`, but each means
 respelling matched code (`D_8029F124[1]`) and measuring it. Left for that
 work; nothing is defined in the block. (For feat/shared-types: no struct
 type is involved, only how code_8019A990 declares these.)
+
+Shift tests: code_80191120 (at ea76005) 305/305 references followed, the
+five offset names moved; code_80197360 (at 7cbf158) 3/3.
