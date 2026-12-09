@@ -813,12 +813,6 @@ void func_801437E4(Actor *a) {
     }
 }
 
-/* The SDK's fixed-point matrix, as far as this file needs it: 0x40 bytes
- * that are copied whole. */
-typedef struct Mtx {
-    /* 0x00 */ s32 m[4][4];
-} Mtx;
-
 extern u8      D_801EC8E4;
 /* The matrix stack's current matrix: `cur` of the MtxStack that
  * src/code_80147000.c declares at D_80284870. */

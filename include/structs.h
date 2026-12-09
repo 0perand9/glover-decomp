@@ -14,15 +14,16 @@
  * nothing else needs anything: structs.h is at the bottom and the other two
  * include it. It is the layout the other N64 decompilations use, so the next
  * reader knows where to look. The game files include all three after
- * common.h; the SDK directories include none of them (PR/gu.h has an MtxF and
- * a Mtx of its own, and so does code_801A6820.c).
+ * common.h; the SDK directories include none of them (PR/gu.h has an MtxF of
+ * its own).
  *
  * SDK TYPES THE GAME USES come the other way: this file includes the SDK's
  * PUBLIC header that defines them, one small header per need, and no game
  * file keeps a copy. Today: PR/os_cont.h (OSContStatus, OSContPad),
  * PR/os_thread.h (OSPri, OSId), PR/os_message.h (OSMesg, OSMesgQueue,
  * OSEvent), PR/os_time.h (OSTime, OSTimer) and PR/sp.h (Sprite, Bitmap, and
- * the sprite library's prototypes; it brings PR/gbi.h: Gfx, Vtx). The SDK's
+ * the sprite library's prototypes; it brings PR/gbi.h: Gfx, Vtx, Mtx, Light,
+ * Ambient). The SDK's
  * private headers (src/libultra/os/osint.h and the ones beside the sources)
  * are not included from here: they carry the library's internals.
  *

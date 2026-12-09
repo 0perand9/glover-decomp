@@ -302,3 +302,13 @@ Every other object is byte-identical with `u16`, so `Src` has `u16`.
 The three files that pass `Src.unk1C` to func_80181A40 (`u8 *`) take a
 `(u8 *)` view of it (code_8011C7F0.c one site, code_80139D70.c two), as
 code_801AE510.c does: the owner's Src ruling keeps the member `s32`.
+
+## Mtx, LookAt, Hilite: the SDK's, in PR/gbi.h (measured, no exception)
+
+`Mtx` was in PR/gu.h (`union { s32 m[4][4]; s16 i[16]; }`, 4-aligned) and
+copied into code_801A6820.c and code_801425D0.c (a plain struct), which
+cannot include gu.h (its `MtxF` typedef collides with structs.h's). PR/gu.h
+also had its own `Light_t`/`Light` beside gbi.h's. All of them, and `LookAt`
+and `Hilite`, are now the SDK's spelling in PR/gbi.h (`Mtx_t`, `long long`
+alignment), gu.h includes gbi.h, and all 182 objects, the thirteen gu ones
+included, are byte-identical.

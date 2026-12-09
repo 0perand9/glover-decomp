@@ -81,4 +81,35 @@ typedef union {
     long long int force_structure_alignment[1];
 } Ambient;
 
+/* Mtx is the RSP's fixed-point matrix -- 16 s15.16 values split into an
+ * all-integer half and an all-fraction half, which is exactly what guMtxF2L
+ * (0x801C5300) builds with its 0xFFFF0000 mask and its two walking pointers
+ * 0x20 apart. */
+typedef long Mtx_t[4][4];
+
+typedef union {
+    Mtx_t m;
+    long long int force_structure_alignment;
+} Mtx;
+
+/* gu/lookathil.c writes these byte by byte: dir[0..2] at +0x8/+0x9/+0xA
+ * (the six sb+c.lt.s sites 0x801C4F18-0x801C4FE4) and the second light's
+ * dir at +0x18/+0x19/+0x1A, so each Light is 0x10, the union's alignment
+ * padding the twelve bytes of members; the literal 0x80 lands on the two
+ * col/colc second bytes (one addiu $v0,$zero,0x80 feeds four sb's through
+ * cse). LookAt is the pair. Hilite's four ints are the sw/swc1 pair every
+ * half-angle branch writes (+0x0/+0x4 first light, +0x8/+0xC second). */
+typedef struct {
+    Light l[2];
+} LookAt;
+
+typedef struct {
+    int x1, y1, x2, y2;
+} Hilite_t;
+
+typedef union {
+    Hilite_t h;
+    long int force_structure_alignment[4];
+} Hilite;
+
 #endif /* _GBI_H_ */

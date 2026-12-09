@@ -484,3 +484,4 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `Owner`/`ListD`/`NodeD` (code_8018B310.c); `GaribGp.unk08/unk0C/unkB8` (structs.h, 27 sites in 9 files) | `GaribGp`/`GaribRing`/`Garib`; `GaribGp.list` (a `GaribRing`: `Garib sentinel; s32 count`); `g->unk0C` -> `g->list.sentinel.next`, `(Garib *)&g->unk08` -> `&g->list.sentinel`, `g->unkB8` -> `g->list.count`, `&g->unk08` -> `&g->list` |
 | `Owner` (code_8017F25C.c: `{ pad[0x668]; OSScClient *list; }`) | see the Sched entry |
 | `Owner` (code_8017F25C.c) | `Sched` (the same file's scheduler): `Sched.clientList` at +0x668, `arg0->list` -> `arg0->clientList` |
+| `Mtx` (PR/gu.h, code_801A6820.c: `union { s32 m[4][4]; s16 i[16]; }`; code_801425D0.c: `struct { s32 m[4][4]; }`), PR/gu.h's `Light_t`/`Light`/`LookAt`/`Hilite_t`/`Hilite` | the SDK's in PR/gbi.h (`Mtx_t`, long long alignment); PR/gu.h includes PR/gbi.h |
