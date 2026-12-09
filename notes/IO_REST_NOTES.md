@@ -605,6 +605,13 @@ Five, each measured. The first two supersede claims above.
    declares them last command, timer, message, queue, PIF image, controller
    count.
 
+   **Resolved on feat/data-sdk (2026-12-09).** The six are now defined in
+   `controller.c` with the Makefile's `SDK_COMM_IN_ORDER`, which allocates an
+   SDK object's commons in `.comm` line order with the pow2-capped-16
+   alignment, and the header's declaration order gives exactly the ROM's
+   layout. `__osEepPifRam` (0x802AE950) is defined in `conteepread.c`, the
+   references' file; see `notes/SDK_DATA.md`.
+
    Where the ROM and the references differ otherwise: nowhere in the six
    bodies. The two spellings the references disagree with each other on
    (`&__osContPifRam` against `.ramarray`, `0xFFFF` against `-1` for the

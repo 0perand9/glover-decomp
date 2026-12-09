@@ -934,6 +934,7 @@ SDK_DATA16_TUS := \
 $(foreach f,$(SDK_DATA16_TUS),build/$(f).o): FIXUPFLAGS := --sdk --pad-data16
 # Objects whose commons are allocated in line order (see SDK_COMM_IN_ORDER).
 build/src/libultra/os/timerintr.c.o: SDK_COMM_IN_ORDER := 1
+build/src/libultra/io/controller.c.o: SDK_COMM_IN_ORDER := 1
 # The same for .rodata: each pool ends short of the next object's 16-byte line
 # and the zeros between are the object's trailing .align, not a blob.
 build/src/libultra/io/aisetfreq.c.o: FIXUPFLAGS := --sdk --pad-rodata16

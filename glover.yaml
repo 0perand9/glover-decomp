@@ -3535,7 +3535,16 @@ segments:
       # 0x802AFB5C to cartrominit's handle are a declared static inside that
       # block (io/pimgr.c), so this filler now stops at 0x802AE990; the bss
       # note's hoisting rule puts it immediately before the pimgr sibling.
+      # Eight bytes aligning controller.c's first 16-aligned common, then
+      # controller.c's six commons (0x802AE8C0..0x802AE941, line order by
+      # SDK_COMM_IN_ORDER), fifteen bytes aligning the next one, and
+      # conteepread.c's __osEepPifRam (0x802AE950..0x802AE990, flush on
+      # pimgr.c's block). Text order siacs < controller < conteepread < pimgr
+      # matches, and no object with text between has .bss of its own.
       - { start: 0xF6680, type: bss,  vram: 0x802AE8B8, name: main_bss_hi }
+      - { start: 0xF6680, type: .bss, vram: 0x802AE8C0, name: libultra/io/controller }
+      - { start: 0xF6680, type: bss,  vram: 0x802AE941, name: main_bss_hi_ctl }
+      - { start: 0xF6680, type: .bss, vram: 0x802AE950, name: libultra/io/conteepread }
       - { start: 0xF6680, type: .bss, vram: 0x802AE990, name: libultra/io/pimgr }
       - { start: 0xF6680, type: .bss, vram: 0x802AFB60, name: libultra/io/cartrominit }
       # Twelve bytes: cartrominit.c's 0x74 handle ends at 0x802AFBD4 and the
