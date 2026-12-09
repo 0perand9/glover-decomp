@@ -26,16 +26,6 @@
  * referenced by func_8015C350 -- the first function above the record.
  */
 
-typedef struct Elem {
-    /* 0x00 */ Src *unk00;
-    /* 0x04 */ Spr *unk04;
-    /* 0x08 */ u8   pad08[6];
-    /* 0x0E */ s16  unk0E;
-    /* 0x10 */ s16  unk10;
-    /* 0x12 */ u8   pad12[4];
-    /* 0x16 */ u16  unk16;
-} Elem;
-
 /* The deform mesh a model node points at; only the buffer at +0x14 is touched
  * here (code_801425D0.c's `Mesh` has the rest). */
 typedef struct Mesh {
@@ -53,7 +43,7 @@ typedef struct SceneObj {
     /* 0x14 */ Mesh *unk14;
     /* 0x18 */ u8   pad18[0x10];
     /* 0x28 */ s32  unk28;
-    /* 0x2C */ Elem *unk2C;
+    /* 0x2C */ MdlSpr *unk2C;
     /* 0x30 */ u16  unk30;
     /* 0x32 */ u16  unk32;
     /* 0x34 */ struct SceneObj *unk34;

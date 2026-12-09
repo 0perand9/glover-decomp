@@ -84,7 +84,7 @@ typedef struct Obj {
     s32 unk20;
     s32 unk24;
     s32 unk28;
-    S2 *unk2C;
+    MdlSpr *unk2C;
     s32 unk30;
     struct Obj *unk34;
     struct Obj *unk38;

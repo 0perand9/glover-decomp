@@ -4,11 +4,6 @@
 #include "variables.h"
 #include "PR/gbi.h"
 
-/* The 0x18-byte primitive record func_801C6270 fills in. Its 0x14-byte payload
- * is written by that callee (sw 0x0, sw 0x4, sh 0x8/0xA/0xC, sb 0xE/0xF,
- * sh 0x10/0x12); the 0x18 stride comes from ObjC holding two of them, at
- * +0x18 and +0x30. */
-
 typedef f32 Mtx4[4][4];
 
 /* Exactly the layout src/code_801425D0.c already recovered and uses. */

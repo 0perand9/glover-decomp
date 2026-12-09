@@ -1449,6 +1449,29 @@ typedef struct Spr {
     /* 0x24 */ WidgetAnim unk24;     /* the WidgetDesc copy and its counters (above) */
 } Spr; /* 0x38 */
 
+/* One sprite entry of a model node: a node's +0x2C points at its entries and
+ * +0x28 counts them. 0x18 bytes; code_80191120.c allocates a copy of one as
+ * "UniqSpr" (D_80109D0C), beside the node copy's "UniqAct". The picture
+ * (+0x00: the level data's handle until func_8014FCF8 binds it, in
+ * code_80150110.c), the sprite (+0x04, which func_8014B7F0 is given), an
+ * offset from the node (+0x08.., transformed by guMtxXFMF in
+ * code_801425D0.c) and a size (+0x0E, +0x10). Word-aligned, as
+ * code_80191120.c's whole copy needs (lw/sw, not lwl/lwr).
+ * Five views: Sub (code_801425D0.c), Elem (code_80155B90.c,
+ * code_8015C350.c), S2 (code_8014F400.c, code_80150110.c), and
+ * code_80191120.c's Prim. */
+typedef struct MdlSpr {
+    /* 0x00 */ Src  *unk00;
+    /* 0x04 */ Spr  *unk04;
+    /* 0x08 */ s16   unk08;
+    /* 0x0A */ s16   unk0A;
+    /* 0x0C */ s16   unk0C;
+    /* 0x0E */ s16   unk0E;
+    /* 0x10 */ s16   unk10;
+    /* 0x12 */ u8    pad12[4];
+    /* 0x16 */ u16   unk16;
+} MdlSpr; /* 0x18 */
+
 /* The list of sprites at 0x802892D8. That the count sits in the same object
  * as the head is the ROM's (code_8014A5C0.c: its three lists each have their
  * counter at head + sizeof(element), and func_8014B03C computes
@@ -2388,12 +2411,15 @@ typedef struct PairAC {
     /* 0x02 */ s16 unkAE;
 } PairAC;
 
-/* Prim: one definition for 2 files (8014A5C0, 80191120). The text is src/code_80191120.c's. */
+/* The 0x18-byte record func_801C6270 (still assembly) fills in, two of
+ * which an ObjC holds at +0x18 and +0x30. Its 0x14-byte payload is written
+ * by that callee (sw 0x0, sw 0x4, sh 0x8/0xA/0xC, sb 0xE/0xF, sh
+ * 0x10/0x12); code_8014A5C0.c only passes its address. Not a model node's
+ * sprite entry (MdlSpr), which code_80191120.c had called Prim: the byte
+ * stores at +0x0E/+0x0F are not that record's s16. */
 typedef struct Prim {
-    /* 0x00 */ u8   pad00[0x4];
-    /* 0x04 */ Spr  *unk04;      /* its sprite: func_8014B7F0 is given it */
-    /* 0x08 */ u8   pad08[0x10];
-} Prim;
+    /* 0x00 */ u8    pad00[0x18];
+} Prim; /* 0x18 */
 
 /* A screen primitive, 0x70 bytes: two links, a parent it may be placed
  * relative to, a position, two Prim records and a picture (a backdrop
@@ -2465,12 +2491,6 @@ typedef struct S1 {
     s32 unk1C;
     s32 *unk20;
 } S1;
-
-/* S2: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
-typedef struct S2 {
-    s32 unk00;
-    s8  pad04[0x14];
-} S2;
 
 /* S3: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
 typedef struct S3 {

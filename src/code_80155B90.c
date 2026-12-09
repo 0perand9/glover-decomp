@@ -132,16 +132,6 @@ typedef struct {
 } Obj;
 
 
-typedef struct Elem {
-    /* 0x00 */ Src *unk00;
-    /* 0x04 */ Spr *unk04;
-    /* 0x08 */ u8   pad08[6];
-    /* 0x0E */ s16  unk0E;
-    /* 0x10 */ s16  unk10;
-    /* 0x12 */ u8   pad12[4];
-    /* 0x16 */ u16  unk16;
-} Elem;
-
 
 typedef struct Holder {
     /* 0x00 */ u8   pad00[0xC];
@@ -160,7 +150,7 @@ typedef struct SceneObj {
     /* 0x0D */ u8   unk0D;
     /* 0x0E */ u8   pad0E[0x1A];
     /* 0x28 */ s32  unk28;
-    /* 0x2C */ Elem *unk2C;
+    /* 0x2C */ MdlSpr *unk2C;
     /* 0x30 */ u16  unk30;
     /* 0x32 */ u16  unk32;
     /* 0x34 */ struct SceneObj *unk34;

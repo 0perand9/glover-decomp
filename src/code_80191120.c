@@ -77,17 +77,15 @@ typedef struct ActCol {
  * recursively through two child pointers and has an inline array of element
  * pointers between them. */
 /* Both sizes come from func_80191120's own allocate-and-copy: it asks
- * func_8013FCDC for 0x40 bytes and copies 0x40, and 0x18 for each element.
- * The 4-byte padding member is what keeps Prim word-ALIGNED -- declared as a
- * bare u8[0x18] the struct's alignment is 1 and cc1 copies it with
- * lwl/lwr/swl/swr pairs, twelve instructions too many. */
+ * func_8013FCDC for 0x40 bytes and copies 0x40, and 0x18 for each element
+ * (MdlSpr, structs.h, which is word-aligned: as a bare u8[0x18] cc1 copies
+ * it with lwl/lwr/swl/swr pairs, twelve instructions too many). */
 
 typedef struct MeshNode {
     /* 0x00 */ u8   pad00[0x28];
     /* 0x28 */ s32  count;
-    /* 0x2C */ Prim *unk2C[1];  /* an array for func_80191120's `pp = unk2C`;
-                                   one element, because +0x32 is a word of
-                                   its own (func_801919F4, 0x80192EA4) */
+    /* 0x2C */ MdlSpr *unk2C;    /* the entries; but see func_8019149C: this file
+                                   steps through pointers stored from +0x2C */
     /* 0x30 */ u8   pad30[0x2];
     /* 0x32 */ u16  unk32;      /* u16 or s16: lhu/ori/sh either way */
     /* 0x34 */ struct MeshNode *unk34;
@@ -341,23 +339,23 @@ u8 D_801F019C[4] = { 0x0A, 0x00, 0x00, 0x00 };
 f32 D_801F01A0 = 2.0f;
 
 /* The deep-copy counterpart of func_8019149C below, and it uses the same
- * "pp = dst->unk2C; pp += i;" two-assignment idiom for the same reason -- see
+ * "pp = &dst->unk2C; pp += i;" two-assignment idiom for the same reason -- see
  * that function's note.  The 0x40-byte "*dst = *src" comes out as a four-word
  * copy loop rather than straight-line code, which is cc1's movstrsi above its
  * unrolling threshold. */
 MeshNode *func_80191120(MeshNode *src) {
     MeshNode *dst;
-    Prim **pp;
-    Prim *q;
+    MdlSpr **pp;
+    MdlSpr *q;
     s32 i;
 
     dst = func_8013FCDC(sizeof(MeshNode), 1, D_80109D04);
     *dst = *src;
     if (src->count != 0) {
         for (i = 0; i < src->count; i++) {
-            pp = dst->unk2C;
+            pp = &dst->unk2C;
             pp += i;
-            q = func_8013FCDC(sizeof(Prim), 1, D_80109D0C);
+            q = func_8013FCDC(sizeof(MdlSpr), 1, D_80109D0C);
             *q = **pp;
             *pp = q;
         }
@@ -396,14 +394,15 @@ void func_80191260(void) {
  * 0x30 frame.  So the original had a second pointer variable, assigned the
  * argument and only ever address-taken.
  *
- * (2) `pp = n->unk2C; pp += i;` and not `pp = &n->unk2C[i]`.  The subscript
+ * (2) `pp = &n->unk2C; pp += i;` and not `pp = &(&n->unk2C)[i]`.  The subscript
  * form expands to n + (i*4 + 44), and loop.c reduces that giv: the .loop dump
  * says "giv at 36 reduced to (reg:SI 90)", which costs a fourth callee-saved
  * register and an `addiu $s3,$s3,4`.  Assigning pp twice per iteration leaves
  * the register set twice in the loop, so it is neither invariant nor a giv,
  * and the ROM's `addiu $s0,$s2,0x2C` / `sll $v0,$s1,2` / `addu $s0,$s0,$v0`
- * comes out.  Four spellings were measured: the subscript form 22/43, a
- * pointer temp `&n->unk2C[i]` 22/43, `n->unk2C + i` 22/43, this one 43/43.
+ * comes out.  Four spellings were measured (when unk2C was declared
+ * `Prim *[1]`): the subscript form 22/43, a pointer temp to the element
+ * 22/43, the base plus i 22/43, this one 43/43.
  *
  * (3) The redundant `!= 0` guard ahead of the loop is the ROM's `beqz`
  * above the `for`'s own `blez`.
@@ -427,12 +426,12 @@ void func_80191260(void) {
  * the struct names are ours; the ROM carries none. */
 static __inline void releaseMeshNode(MeshNode *n) {
     MeshNode *p = n;
-    Prim **pp;
+    MdlSpr **pp;
     s32 i;
 
     if (n->count != 0) {
         for (i = 0; i < n->count; i++) {
-            pp = n->unk2C;
+            pp = &n->unk2C;
             pp += i;
             func_80141720(&(*pp)->unk04);
             func_80141720(pp);
@@ -676,13 +675,13 @@ void func_801919F4(Unk300 *o, s32 type) {
             p->actor.unkD8->unk058[0].unk00.y = -10.0f;
             o->ai.unk1C4 += 10.0f;
             n = func_80152220(p->actor.unkC8->unk0C, func_80139CA0("egg1"));
-            func_8014B7F0(n->unk2C[0]->unk04, &D_801F02C0, 0);
+            func_8014B7F0(n->unk2C->unk04, &D_801F02C0, 0);
             n = func_80152220(p->actor.unkC8->unk0C, func_80139CA0("egg2"));
-            func_8014B7F0(n->unk2C[0]->unk04, &D_801F02C0, 0);
+            func_8014B7F0(n->unk2C->unk04, &D_801F02C0, 0);
             n = func_80152220(p->actor.unkC8->unk0C, func_80139CA0("egg3"));
-            func_8014B7F0(n->unk2C[0]->unk04, &D_801F02C0, 0);
+            func_8014B7F0(n->unk2C->unk04, &D_801F02C0, 0);
             n = func_80152220(p->actor.unkC8->unk0C, func_80139CA0("egg4"));
-            func_8014B7F0(n->unk2C[0]->unk04, &D_801F02C0, 0);
+            func_8014B7F0(n->unk2C->unk04, &D_801F02C0, 0);
             break;
         case 21:
             p->actor.unkCC->unk08 = 10.0f;
@@ -2070,10 +2069,10 @@ void func_80194D30(Unk300 *o, Vec3f *pos, s32 arg2, s32 flags) {
  * `count > 0` ahead of the inner loop is the ROM's second `blez`.
  *
  * The inner loop reads the node's first sprite pointer as an ARRAY of
- * 0x18-byte sprites (`unk2C[0][j]`, the giv steps 0x18), where
- * func_80191120 and func_8019149C treat unk2C[i] as `count` separate
- * pointers.  The two agree only for a count of 1; that is the ROM's, at
- * 0x80195148..0x801951A4. */
+ * 0x18-byte sprites (`unk2C[j]`, the giv steps 0x18), where
+ * func_80191120 and func_8019149C step through `count` pointers stored from
+ * +0x2C (`pp = &n->unk2C; pp += i`).  The two agree only for a count of
+ * 1; that is the ROM's, at 0x80195148..0x801951A4. */
 void func_80194FE8(void) {
     s32 i;
     s32 j;
@@ -2088,8 +2087,8 @@ void func_80194FE8(void) {
             func_80195224(i);
         } else if (D_802996E8[i].actor.unkC8->unk0C->count > 0) {
             for (j = 0; j < D_802996E8[i].actor.unkC8->unk0C->count; j++) {
-                if (D_802996E8[i].actor.unkC8->unk0C->unk2C[0][j].unk04 != NULL) {
-                    D_802996E8[i].actor.unkC8->unk0C->unk2C[0][j].unk04->unk0C = D_802996E8[i].actor.unk34;
+                if (D_802996E8[i].actor.unkC8->unk0C->unk2C[j].unk04 != NULL) {
+                    D_802996E8[i].actor.unkC8->unk0C->unk2C[j].unk04->unk0C = D_802996E8[i].actor.unk34;
                 }
             }
         }

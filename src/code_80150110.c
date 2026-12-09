@@ -59,7 +59,7 @@ typedef struct Obj {
     s32 unk20;
     s32 unk24;
     s32 unk28;
-    S2 *unk2C;
+    MdlSpr *unk2C;
     s32 unk30;
     struct Obj *unk34;
     struct Obj *unk38;
@@ -358,7 +358,7 @@ void func_8015092C(Obj *arg0, s32 arg1) {
     }
     sp = (s32) arg0->unk2C;
     if (sp != 0) {
-        arg0->unk2C = (S2 *) func_80150110((s32) arg0->unk2C, arg1);
+        arg0->unk2C = (MdlSpr *) func_80150110((s32) arg0->unk2C, arg1);
         for (i = 0; i < arg0->unk28; i++) {
             func_8014FCF8(&arg0->unk2C[i], arg0->unk2C[i].unk00, 1);
         }

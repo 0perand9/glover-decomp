@@ -446,3 +446,5 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `Slot` (code_801425D0.c: D_801F0330[]) | `Kind`, code_801A8E30.c's name for the same table's record |
 | `Joint` (structs.h; D_801E76B0, D_801F95C8, D_801F95F0; a model node's unk3C in code_80182090.c) | `Hit`; `.unk22` -> `.flags`. `Hit.pad0C` -> `Vec3f unk0C` |
 | `Part` (code_801425D0.c) | `struct Hit *` at Mdl.unk3C (`.cur` -> `.unk00`); `Spr *` at Sub.unk04 |
+| `Sub` (code_801425D0.c), `Elem` (code_80155B90.c, code_8015C350.c), `S2` (structs.h), `Prim` as a model node's entry (code_80191120.c) | `MdlSpr` (structs.h). code_80191120.c: `Prim *unk2C[1]` -> `MdlSpr *unk2C`, `pp = n->unk2C` -> `pp = &n->unk2C`, `n->unk2C[0]->unk04` -> `n->unk2C->unk04`, `unk2C[0][j]` -> `unk2C[j]` |
+| `Prim.unk04` (`Spr *`, structs.h) | gone: `Prim` is `u8 pad00[0x18]`, func_801C6270's record |

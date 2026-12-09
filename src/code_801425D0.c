@@ -102,7 +102,7 @@ typedef struct Mdl {
     /* 0x20 */ Key  *pos;
     /* 0x24 */ Key  *rot;
     /* 0x28 */ s32   nSub;
-    /* 0x2C */ struct Sub *sub;
+    /* 0x2C */ MdlSpr *sub;
     /* 0x30 */ union { u32 w; struct { u16 h30; u16 h32; } h; } flags;
     /* 0x34 */ struct Mdl *unk34;    /* first child */
     /* 0x38 */ struct Mdl *unk38;    /* next sibling */
@@ -895,18 +895,6 @@ void func_801437E4(Actor *a) {
         }
     }
 }
-
-typedef struct Sub {
-    /* 0x00 */ u8    pad00[0x4];
-    /* 0x04 */ Spr  *unk04;      /* a sprite that rides the node: its position, half-
-                                  * extents, alpha and flags are set here */
-    /* 0x08 */ s16   unk08;
-    /* 0x0A */ s16   unk0A;
-    /* 0x0C */ s16   unk0C;
-    /* 0x0E */ s16   unk0E;
-    /* 0x10 */ s16   unk10;
-    /* 0x12 */ u8    pad12[0x6];
-} Sub; /* 0x18 */
 
 /* The SDK's fixed-point matrix, as far as this file needs it: 0x40 bytes
  * that are copied whole. */
