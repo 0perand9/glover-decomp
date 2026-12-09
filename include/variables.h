@@ -55,6 +55,7 @@
  *                                above its #include of this header, because
  *                                three of the block are static.
  *   src/code_80132940.c   all    its three, D_801FA9A8 .. D_801FA9B8.
+ *   src/code_8012ACC0.c   all    its six, D_801F95C0 .. D_801F9628.
  *   src/code_8012C2B0.c   none   its two are used by no other file.
  *   src/code_801326F0.c   none   its one has a type only that file has.
  */
@@ -357,9 +358,15 @@ extern u8 D_801F20F0;
 /* osClockRate: a u64, divided into cycles * 1000000 to get microseconds. (code_80132940.c) */
 extern u64 D_801F43D0;
 
-/* The sequence list and its count: see SeqList. (code_8011AB30.c,
- * code_8011C7F0.c, code_8012ACC0.c, code_8012C5E0.c, code_80139D70.c,
- * code_8019A990.c) */
+/* THE .bss OF src/code_8012ACC0.c, WHOLE AND IN ORDER (the rule at the top
+ * of this file): D_801F95C0 to D_801F9628. The last is the sequence list and
+ * its count, see SeqList (code_8011AB30.c, code_8011C7F0.c, code_8012ACC0.c,
+ * code_8012C5E0.c, code_80139D70.c, code_8019A990.c). */
+extern Vec3f *D_801F95C0;
+extern Vec3f *D_801F95C4;
+extern Joint D_801F95C8;
+extern Joint D_801F95F0;
+extern Vec3f D_801F9618;
 extern SeqList D_801F9628;
 
 /* THE .bss OF src/code_80132940.c, WHOLE AND IN ORDER (the rule at the top

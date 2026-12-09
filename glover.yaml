@@ -3181,6 +3181,11 @@ segments:
       # src/code_8012C2B0.c's .data, ROM 0xE86C0..0xE86C8: the LZSS output
       # cursor and length, two zero words. Debris on both sides; the eight
       # bytes above ("p@locale") are main_data_r11d. notes/code_8012C2B0_DATA.md.
+      # src/code_8012ACC0.c's .data, ROM 0xE86B0..0xE86B4: one pointer,
+      # between debris ("AEXW4eve" below, "@@Z?_Clocpt" above, main_data_r10d).
+      # notes/code_8012ACC0_DATA.md.
+      - [0xE86B0, .data, code_8012ACC0]
+      - [0xE86B4, data, main_data_r10d]
       - [0xE86C0, .data, code_8012C2B0]
       - [0xE86C8, data, main_data_r11d]
       # src/code_8012C5E0.c's .data, ROM 0xE86D0..0xE874C: debris on both
@@ -3481,6 +3486,11 @@ segments:
       # src/code_8012C2B0.c's .bss, vram 0x801F9690..0x801FA692: the 4 KB
       # window and its index. 16-aligned below; the fourteen bytes above it
       # up to code_8012C5E0's first, 0x801FA6A0, are main_bss_r11.
+      # src/code_8012ACC0.c's .bss, vram 0x801F95C0..0x801F968C, 16-aligned
+      # behind code_8011C7F0's last object (an ObjB ending 0x801F95BC); the
+      # four bytes above it are main_bss_r10. notes/code_8012ACC0_DATA.md.
+      - { start: 0xF6680, type: .bss, vram: 0x801F95C0, name: code_8012ACC0 }
+      - { start: 0xF6680, type: bss,  vram: 0x801F968C, name: main_bss_r10 }
       - { start: 0xF6680, type: .bss, vram: 0x801F9690, name: code_8012C2B0 }
       - { start: 0xF6680, type: bss,  vram: 0x801FA692, name: main_bss_r11 }
       # src/code_8012C5E0.c's .bss, vram 0x801FA6A0..0x801FA93C, 16-aligned;

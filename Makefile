@@ -606,7 +606,10 @@ build/src/code_8011C7F0.c.o: FIXUPFLAGS := --pad-rodata16
 # unfilled `jr $ra` delay slot, which gas -O2 fills (8 words and a length
 # mismatch at gas -O2, 9/9 at -O1).
 build/src/code_8012ACC0.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_8012ACC0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .data and .bss (notes/code_8012ACC0_DATA.md): -G 0 for
+# gas and COMM_IN_ORDER, as at code_80133E60.
+build/src/code_8012ACC0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_8012ACC0.c.o: COMM_IN_ORDER := 1
 # code_8012C5E0 (13 functions, 0x6110 bytes). -O2: none of the thirteen has
 # "addu $fp, $sp, $zero" (its lower neighbour code_8012C2B0 is -O0, which is
 # part of what proves that boundary), values live in $s0-$s7 across calls and
