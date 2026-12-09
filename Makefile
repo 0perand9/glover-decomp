@@ -419,7 +419,8 @@ build/src/code_8013FBC0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # keyword anywhere all 57 functions are byte-identical; with -O2 the same
 # source differs in seven of them. The .c's header has the list.
 build/src/code_80147000.c.o: CC1FLAGS  := -O3 -G0 -quiet
-build/src/code_80147000.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .data (notes/code_80147000_DATA.md): -G 0 for gas.
+build/src/code_80147000.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 # The object above the SN record at 0x8015C34C. -O2, verified for this object
 # and not inherited from its neighbour below: func_8015C580 keeps the loop
 # counter and the SceneObj pointer in $s0/$s1 across two calls, builds no $fp
