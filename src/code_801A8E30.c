@@ -536,7 +536,6 @@ f32 sqrtf(f32 x);
  * makes cc1 pass a double instead: two swc1 to the stack and a pooled
  * constant, 0/11. */
 void func_801B70F8(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
-void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
 void func_801B10B8(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
 /* Defined in code_80155B90.c on a view of its own; what it is handed here is
  * Glover's actor. */

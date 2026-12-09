@@ -484,6 +484,7 @@ f32 func_801B1498(void);
 f32 func_801B150C(void);
 void func_801B1E48(void);
 void func_801B2A1C(void);
+void func_801B362C(Actor *a, struct ActSkel *model, s32 n, f32 speed);
 void func_801B392C(s32 arg0);
 void func_801B39DC(s32 arg0, s32 arg1, f32 arg2);
 void func_801B3CA8(void);

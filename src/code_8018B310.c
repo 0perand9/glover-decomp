@@ -95,7 +95,6 @@ extern s32 D_8029F460;
 void func_8017797C(void);
 void func_801B3BB8(s32 arg0);
 void func_801B760C(Vec3f *v);
-void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
 
 /* src/code_8011C7F0.c's layouts. D_801EAA44[D_801EAB24] is the current save
  * slot, unk11 its difficulty; D_801E7500[] is indexed by difficulty and unk02
