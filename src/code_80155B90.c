@@ -82,16 +82,9 @@ typedef struct ObjPlane {
     /* 0x77 */ u8  unk77;
 } Poly;
 
-typedef struct MeshC {
-    /* 0x00 */ s16    unk00;
-    /* 0x02 */ u8     pad02[2];
-    /* 0x04 */ Vec3f *unk04;
-    /* 0x08 */ Tri   *unk08;
-} MeshC;
-
 typedef struct MeshB {
     /* 0x00 */ u8     pad00[0x14];
-    /* 0x14 */ MeshC *unk14;
+    /* 0x14 */ MdlMesh *unk14;
 } MeshB;
 
 typedef struct ActSkel {
@@ -652,7 +645,7 @@ void func_80155D54(Actor *a) {
 /* Mesh triangles into polys: scale, rotate by rot's matrix, and return the
  * largest corner distance. With arg5 set, also take each normal, move it to pos
  * and finish it, as code_80179810.c's func_8017D558 does for a platform. */
-f32 func_801570AC(MeshC *mesh, Vec3f *pos, Poly *polys, Vec3f *scale, Quat *rot, s32 arg5) {
+f32 func_801570AC(MdlMesh *mesh, Vec3f *pos, Poly *polys, Vec3f *scale, Quat *rot, s32 arg5) {
     Vec3f sp10;
     Vec3f sp20;
     f32 m[16];
@@ -667,12 +660,12 @@ f32 func_801570AC(MeshC *mesh, Vec3f *pos, Poly *polys, Vec3f *scale, Quat *rot,
 
     func_801484F0(rot, m);
     max = 0.0f;
-    for (i = 0; i < mesh->unk00; i++) {
+    for (i = 0; i < mesh->count; i++) {
         p = &polys[i];
         for (j = 0; j < 3; j++) {
-            x = scale->x * mesh->unk04[mesh->unk08[i].v[j]].x;
-            y = scale->y * mesh->unk04[mesh->unk08[i].v[j]].y;
-            z = scale->z * mesh->unk04[mesh->unk08[i].v[j]].z;
+            x = scale->x * mesh->verts[mesh->tris[i].v[j]].x;
+            y = scale->y * mesh->verts[mesh->tris[i].v[j]].y;
+            z = scale->z * mesh->verts[mesh->tris[i].v[j]].z;
             *(p->unk10 + j * 3) = m[0] * x + m[4] * y + m[8] * z;
             *(p->unk10 + j * 3 + 1) = m[1] * x + m[5] * y + m[9] * z;
             *(p->unk10 + j * 3 + 2) = m[2] * x + m[6] * y + m[10] * z;
@@ -701,8 +694,8 @@ f32 func_801570AC(MeshC *mesh, Vec3f *pos, Poly *polys, Vec3f *scale, Quat *rot,
         }
     }
     if (arg5 != 0) {
-        for (i = 0; i < mesh->unk00; i++) {
-            func_8015739C(mesh->unk00, polys, i);
+        for (i = 0; i < mesh->count; i++) {
+            func_8015739C(mesh->count, polys, i);
         }
     }
     return max;
@@ -915,7 +908,7 @@ void func_80157708(Actor *a) {
         if (func_80148EBC(&a->unk34, &o->unk34) > r) {
             continue;
         }
-        for (i = 0; i < o->unkC8->unk0C->unk14->unk00; i++) {
+        for (i = 0; i < o->unkC8->unk0C->unk14->count; i++) {
             res = func_80158F84(a, &o->unkE0[i], NULL);
             if (res & 1) {
                 return;
@@ -945,7 +938,7 @@ void func_80157708(Actor *a) {
         if (p->unk6E < D_802004E0) {
             func_8017D7B8(p);
         }
-        for (i = 0; i < p->act.unkC8->unk0C->unk14->unk00; i++) {
+        for (i = 0; i < p->act.unkC8->unk0C->unk14->count; i++) {
             res = func_80158F84(a, &p->act.unkE0[i], p);
             if (res & 1) {
                 return;
@@ -1851,7 +1844,7 @@ f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
         if (arg0->y - ent->unk34.y - ent->unk30 > best) {
             continue;
         }
-        for (i = 0; i < ent->unkC8->unk0C->unk14->unk00; i++) {
+        for (i = 0; i < ent->unkC8->unk0C->unk14->count; i++) {
             dist = func_8015B878(arg0, &ent->unkE0[i], (f32 *)&sp20, best);
             if (dist != 1000000.0f) {
                 best = dist;
@@ -1874,7 +1867,7 @@ f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
         if (actor->unk6E < D_802004E0) {
             func_8017D7B8(actor);
         }
-        for (i = 0; i < actor->act.unkC8->unk0C->unk14->unk00; i++) {
+        for (i = 0; i < actor->act.unkC8->unk0C->unk14->count; i++) {
             dist = func_8015B878(arg0, &actor->act.unkE0[i], (f32 *)&sp20, best);
             if (dist != 1000000.0f) {
                 best = dist;

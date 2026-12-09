@@ -9,12 +9,11 @@
  * (PathNode, Geom, Mesh for the node; Holder, Holder, Holder,
  * Holder for the model); the members are the union, at the offsets those
  * had. */
-typedef struct MeshInfo { s16 numPolys; } MeshInfo;
 
 typedef struct Mesh {
     /* 0x00 */ u8 pad00[0x4];
     /* 0x04 */ char name[0x10];
-    /* 0x14 */ MeshInfo *unk14;
+    /* 0x14 */ MdlMesh *unk14;
     /* 0x18 */ u8 pad18[0x1A];
     /* 0x32 */ u16 unk32;   /* func_80186420 ops 0xB3: "|= 0x20" (lhu/ori/sh 0x32) */
     /* 0x34 */ struct Mesh *unk34;
@@ -210,7 +209,7 @@ extern void  func_801B6370(void);
 extern s32   strlen(u8 *s);
 extern void  func_801B9164(Vent *vent);
 extern s32   func_80139CA0(char *name);
-extern f32   func_801570AC(MeshInfo *arg0, Vec3f *arg1, PolyInfo *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
+extern f32   func_801570AC(MdlMesh *arg0, Vec3f *arg1, PolyInfo *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
 extern f32 func_8015B524(void *arg0, void *arg1, void *arg2, void *arg3);
 extern void  func_8018B44C(Group *g);
 
@@ -493,7 +492,7 @@ void func_80182090(s32 arg0) {
                 plat->act.unkBC.x = plat->act.unkBC.z = 1.5f;
                 plat->act.unkBC.y = 2.0f;
             }
-            numPolys = plat->act.unkC8->unk0C->unk14->numPolys;
+            numPolys = plat->act.unkC8->unk0C->unk14->count;
             plat->act.unkE0 = func_8013FCDC(numPolys * 0x78, 1, "Plat_Plane");
             plat->act.unk28 = 0x10004;
             plat->act.unk20 = 0x3B;
@@ -545,7 +544,7 @@ void func_80182090(s32 arg0) {
     for (actor = D_8026A148.sentinel.unk00; actor != &D_8026A148.sentinel; actor = nextActor) {
         nextActor = actor->unk00;
         if (actor->unk20 == 0x3C || actor->unk20 == 0x3E) {
-            numPolys = actor->unkC8->unk0C->unk14->numPolys;
+            numPolys = actor->unkC8->unk0C->unk14->count;
             if (numPolys > 0) {
                 actor->unkE0 = func_8013FCDC(numPolys * 0x78, 1, "Obj_Planes");
                 actor->unk30 = func_801570AC(actor->unkC8->unk0C->unk14, &actor->unk34,
@@ -620,7 +619,7 @@ void func_80182EB4(Plat *actor, u8 arg1) {
     s32 i;
     PolyInfo *p;
 
-    for (i = 0; i < actor->act.unkC8->unk0C->unk14->numPolys; i++) {
+    for (i = 0; i < actor->act.unkC8->unk0C->unk14->count; i++) {
         p = &actor->act.unkE0[i];
         p->unk74 = arg1;
     }
@@ -630,7 +629,7 @@ void func_80182F0C(Actor *actor, u8 arg1) {
     s32 i;
     PolyInfo *p;
 
-    for (i = 0; i < actor->unkC8->unk0C->unk14->numPolys; i++) {
+    for (i = 0; i < actor->unkC8->unk0C->unk14->count; i++) {
         p = &actor->unkE0[i];
         p->unk74 = arg1;
     }
@@ -705,7 +704,7 @@ inline void func_80183240(Actor *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5)
         actor->unkBC.x = actor->unkBC.y = actor->unkBC.z = 1.0f;
         actor->unk9C = D_801ED3D0;
         if (!(actor->unk28 & 4)) {
-            if (actor->unkC8->unk0C->unk14->numPolys == 0) {
+            if (actor->unkC8->unk0C->unk14->count == 0) {
                 actor->unk28 |= 4;
             }
         }
@@ -1779,7 +1778,7 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
             plat->act.unk20 = 0x3B;
             func_80142700(&plat->act, 0);
             func_80151FD0(&plat->act.unkC8, sp54, D_80297C18, 1);
-            plat->act.unkE0 = func_8013FCDC(plat->act.unkC8->unk0C->unk14->numPolys * 0x78, 1, "Plat_Plane");
+            plat->act.unkE0 = func_8013FCDC(plat->act.unkC8->unk0C->unk14->count * 0x78, 1, "Plat_Plane");
             plat->act.unk28 = 4;
             func_8015C840(&plat->act);
             plat->act.unk9C = D_801ED3D0;
@@ -1851,7 +1850,7 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
             plat->act.unk20 = 0x3B;
             func_80142700(&plat->act, 0);
             func_80151FD0(&plat->act.unkC8, sp54, D_80297C18, 1);
-            plat->act.unkE0 = func_8013FCDC(plat->act.unkC8->unk0C->unk14->numPolys * 0x78, 1, "Plat_Plane");
+            plat->act.unkE0 = func_8013FCDC(plat->act.unkC8->unk0C->unk14->count * 0x78, 1, "Plat_Plane");
             plat->act.unk28 = 4;
             func_8015C840(&plat->act);
             plat->act.unk9C = D_801ED3D0;
@@ -1903,7 +1902,7 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
         plat->act.unk20 = 0x3B;
         func_80142700(&plat->act, 0);
         func_80151FD0(&plat->act.unkC8, sp54, D_80297C18, 1);
-        plat->act.unkE0 = func_8013FCDC(plat->act.unkC8->unk0C->unk14->numPolys * 0x78, 1, "Plat_Plane");
+        plat->act.unkE0 = func_8013FCDC(plat->act.unkC8->unk0C->unk14->count * 0x78, 1, "Plat_Plane");
         plat->act.unk28 = 4;
         func_8015C840(&plat->act);
         plat->act.unk9C = D_801ED3D0;
@@ -2913,7 +2912,7 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
         *arg1 += 2;
         if (D_801EFD44 == 0x62) {
             v = sp18[0];
-            for (j = 0; j < arg2->act.unkC8->unk0C->unk14->numPolys; j++) {
+            for (j = 0; j < arg2->act.unkC8->unk0C->unk14->count; j++) {
                 /* (j << 7) - (j << 3) == j * 0x78.  Written with shifts because
                  * fold() canonicalises PLUS_EXPR(ptr, MULT_EXPR) by swapping the
                  * multiply to the front, which emits "addu $v0,$a0,$v0"; the ROM

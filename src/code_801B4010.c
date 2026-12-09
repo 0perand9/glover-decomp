@@ -97,14 +97,11 @@ typedef struct ActCol {
 
 /* What Actor.unkC8->unk0C points at: src/code_801425D0.c's Mdl, the deforming
  * mesh func_80144F0C and func_80144AF8 work on. */
-typedef struct Mesh {
-    /* 0x00 */ s16 count;
-} Mesh;
 
 typedef struct Mdl {
     /* 0x00 */ s32 unk00;       /* the frame func_801B4BBC last deformed it on */
     /* 0x04 */ u8 unk04[0x10];
-    /* 0x14 */ Mesh *unk14;
+    /* 0x14 */ MdlMesh *unk14;
     /* 0x18 */ u8 unk18[0x1A];
     /* 0x32 */ u16 unk32;
 } Mdl;

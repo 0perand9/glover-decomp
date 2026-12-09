@@ -102,14 +102,10 @@ extern Unk80299244 *D_80299244;
 
 /* An actor's model: the chain to the vertex colours of its first mesh
  * (src/code_8011C7F0.c's GfxA/GfxB/GfxC). */
-typedef struct MeshC {
-    /* 0x00 */ u8  pad00[0x18];
-    /* 0x18 */ s8 *unk18;
-} MeshC;
 
 typedef struct MeshB {
     /* 0x00 */ u8     pad00[0x14];
-    /* 0x14 */ MeshC *unk14;
+    /* 0x14 */ MdlMesh *unk14;
     /* 0x18 */ u8     pad18[0x24];
     /* 0x3C */ Vec3f *unk3C;
 } MeshB;
@@ -1708,7 +1704,7 @@ void func_80131424(void) {
         if (D_80269F40[0] != NULL) {
             if (D_801FA750 != 0) {
                 D_80269F40[0]->unk26 = D_80269F40[0]->unk26 + MIN(MAX(-20, (100 - D_80269F40[0]->unk26) / 4), 20);
-                col = D_80269F40[0]->unkC8->unk0C->unk14->unk18;
+                col = (s8 *)D_80269F40[0]->unkC8->unk0C->unk14->unk18;
                 col[0] = func_80149724(5.0f, D_802004E0, 0) * 63.0f + 192.0f;
                 col[1] = 0;
                 col[2] = 0;

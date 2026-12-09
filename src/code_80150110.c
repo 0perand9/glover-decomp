@@ -115,38 +115,14 @@ typedef struct {
 
 
 typedef struct {
-    s16 unk00;
-    s16 unk02;
-    Vec3f *unk04;
-    Tri *unk08;
-    RGBA *unk0C;
-    Uv *unk10;
-    u8 pad14[0xC];
-    s32 *unk20;
-} Model;
-
-typedef struct {
     u8 pad00[0x14];
-    Model *unk14;
+    MdlMesh *unk14;
 } Obj_801528E0;
 
 
 typedef struct {
-    s16 unk00;
-    s16 unk02;
-    Vec3f *unk04;
-    Tri *unk08;
-    RGBA *unk0C;
-    Uv *unk10;
-    u8 pad14[4];
-    RGBA *unk18;
-    u8 pad1C[4];
-    s32 *unk20;
-} Model_80153588;
-
-typedef struct {
     u8 pad00[0x14];
-    Model *unk14;
+    MdlMesh *unk14;
 } Obj_80153588;
 
 
@@ -918,7 +894,7 @@ void func_801528E0(Obj_801528E0 *arg0) {
     s32 sp14;
     s32 sp18;
     s32 sp1C;
-    Model *sp20;
+    MdlMesh *sp20;
     Uv *sp24;
     Vec3f *sp28;
     Vec3f *sp2C;
@@ -936,10 +912,10 @@ void func_801528E0(Obj_801528E0 *arg0) {
     sp18 = 0;
     sp20 = arg0->unk14;
     sp24 = sp20->unk10;
-    sp28 = sp20->unk04;
-    sp30 = sp20->unk08;
-    sp3C = sp20->unk00 / 10;
-    sp40 = sp20->unk00 % 10;
+    sp28 = sp20->verts;
+    sp30 = sp20->tris;
+    sp3C = sp20->count / 10;
+    sp40 = sp20->count % 10;
     sp48 = 0;
     sp50 = sp20->unk0C;
     sp54 = D_80202240++;
@@ -1041,7 +1017,7 @@ void func_80153588(Obj_80153588 *arg0) {
     s32 sp14;
     s32 sp18;
     s32 sp1C;
-    Model_80153588 *sp20;
+    MdlMesh *sp20;
     Uv *sp24;
     Vec3f *sp28;
     Vec3f *sp2C;
@@ -1059,10 +1035,10 @@ void func_80153588(Obj_80153588 *arg0) {
     sp18 = 0;
     sp20 = arg0->unk14;
     sp24 = sp20->unk10;
-    sp28 = sp20->unk04;
-    sp30 = sp20->unk08;
-    sp3C = sp20->unk00 / 10;
-    sp40 = sp20->unk00 % 10;
+    sp28 = sp20->verts;
+    sp30 = sp20->tris;
+    sp3C = sp20->count / 10;
+    sp40 = sp20->count % 10;
     sp48 = 0;
     sp50 = sp20->unk18;
     sp54 = D_80202240++;

@@ -2370,15 +2370,6 @@ typedef struct Difficulty {
 /* DmaWord: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
 typedef union { u32 v; u64 align; } DmaWord;
 
-/* GfxC: one definition for 2 files (8010E0D0, 8011C7F0). The text is src/code_8011C7F0.c's. */
-typedef struct GfxC {
-    /* 0x00 */ s16   unk00;
-    /* 0x02 */ u8    pad02[0x16];
-    /* 0x18 */ u8   *unk18;
-    /* 0x1C */ u8    pad1C[4];
-    /* 0x20 */ Src **unk20;
-} GfxC;
-
 /* HiScore: one definition for 2 files (80114740, 8011C7F0). The text is src/code_80114740.c's. */
 typedef struct HiScore {
     /* 0x00 */ s32  score;
@@ -2554,13 +2545,47 @@ typedef struct Unk8028F7DC {
  * s16 (which their EMIT macros name through an argument, now `v[0]`..`v[2]`;
  * byte-identical). A struct and not a flat s16 array: in code_801425D0.c's
  * deform loop the outer giv advances by 6 bytes, and the struct is what
- * orders the two halves of the element address as the ROM has them. */
+ * orders the two halves of the element address as the ROM has them; and in
+ * code_80179810.c's func_8017D558 an array-of-arrays row expands the row-base
+ * load ahead of the column shift where the ROM has the shift first (147/152
+ * with `s16 (*)[3]`). */
 typedef struct Tri {
     /* 0x00 */ s16 v[3];
 } Tri; /* 0x6 */
 
 /* Uv: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
+/* A struct and not a flat u16 array: code_801425D0.c's func_80144AF8 walks
+ * the table (its `wave` pairs, MdlMesh.unk10) with a single giv whose two
+ * accesses differ only by the +2 displacement, which is what the struct
+ * spelling gives (that file had it as Wave { u16 a, b; }). */
 typedef struct { u16 u, v; } Uv;
+
+/* A model node's mesh (node +0x14): the triangle count, a second count, the
+ * vertices, the triangles, a colour per vertex, a texture coordinate per
+ * triangle corner and a saved copy of them (code_80150110.c copies count * 12
+ * bytes from one to the other; code_801425D0.c animates the first from the
+ * second, its `wave` and `base`), a second colour set (func_80153588 draws
+ * with it where func_801528E0 uses +0x0C) and a picture per triangle (+0x20:
+ * code_80150110.c binds each with func_8014FCF8, code_8011C7F0.c stores
+ * pictures into it).
+ * Views: Mesh (code_801425D0.c, code_8015C350.c, code_801B4010.c), MeshC
+ * (code_8012C5E0.c, code_80155B90.c, code_80179810.c), GfxC (structs.h,
+ * four files), MeshInfo (code_80182090.c), Model and Model_80153588
+ * (code_8014F400.c, code_80150110.c, which also relocate it through an
+ * all-s32 view, S1, not merged here). Two files write the colours a byte at
+ * a time through a u8 or s8 pointer, stepping 4. */
+typedef struct MdlMesh {
+    /* 0x00 */ s16    count;
+    /* 0x02 */ s16    unk02;
+    /* 0x04 */ Vec3f *verts;
+    /* 0x08 */ Tri   *tris;
+    /* 0x0C */ RGBA  *unk0C;
+    /* 0x10 */ Uv    *unk10;
+    /* 0x14 */ Uv    *unk14;
+    /* 0x18 */ RGBA  *unk18;
+    /* 0x1C */ u8     pad1C[4];
+    /* 0x20 */ Src  **unk20;
+} MdlMesh; /* 0x24 shown */
 
 /* Weather: one definition for 2 files (8012ACC0, 801B7B40). The text is src/code_801B7B40.c's. */
 typedef struct Weather {
@@ -2589,7 +2614,7 @@ typedef struct Blur {
 /* GfxB: one definition for 4 files (8010E0D0, 80112830, 80118B70, 8011C7F0). The text is src/code_8011C7F0.c's. */
 typedef struct GfxB {
     /* 0x00 */ u8    pad00[0x14];
-    /* 0x14 */ GfxC *unk14;
+    /* 0x14 */ struct MdlMesh *unk14;
     /* 0x18 */ u8    pad18[0x1A];
     /* 0x32 */ u16   unk32;
 } GfxB;

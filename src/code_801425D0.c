@@ -44,25 +44,6 @@
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-/* One vertex's wave pair. The table is addressed as an array of these, not as
- * a flat u16 array: func_80144AF8's fix-up loops walk it with a single giv
- * whose two accesses differ only by the +2 displacement, which is what the
- * struct spelling gives and the flat spelling does not. */
-typedef struct Wave {
-    /* 0x00 */ u16 a;
-    /* 0x02 */ u16 b;
-} Wave;
-
-typedef struct Mesh {
-    /* 0x00 */ s16    count;
-    /* 0x02 */ u8     pad02[0x2];
-    /* 0x04 */ Vec3f *verts;
-    /* 0x08 */ Tri   *tris;
-    /* 0x0C */ u8     pad0C[0x4];
-    /* 0x10 */ Wave  *wave;
-    /* 0x14 */ Wave  *base;
-} Mesh;
-
 /* The flags word at Mdl+0x30 is tested both as a full word (& 0x82) and as
  * its high half (& 8, & 0x80): the ROM uses lw for one and lhu for the
  * other, which is what the union spells. */
@@ -88,7 +69,7 @@ typedef struct Mdl {
     /* 0x0E */ s16   nScale;     /* key counts of the three tracks */
     /* 0x10 */ s16   nPos;
     /* 0x12 */ s16   nRot;
-    /* 0x14 */ Mesh *unk14;
+    /* 0x14 */ MdlMesh *unk14;
     /* 0x18 */ Gfx  *unk18;      /* the node's own display list, if it has one */
     /* 0x1C */ Key  *scale;
     /* 0x20 */ Key  *pos;
@@ -1295,8 +1276,8 @@ void func_80143AFC(Mdl *m, f32 t, s16 c, s16 d) {
 void func_80144AF8(Actor *a, f32 sx, f32 sz) {
     Vec3f *p[3];
     Mdl *mdl;
-    Wave *w;
-    Wave *wv;
+    Uv *w;
+    Uv *wv;
     f32 t;
     s32 i;
     s32 j;
@@ -1311,7 +1292,7 @@ void func_80144AF8(Actor *a, f32 sx, f32 sz) {
     u16 e;
 
     mdl = a->unkC8->unk0C;
-    w = mdl->unk14->wave;
+    w = mdl->unk14->unk10;
     if (w == NULL) {
         return;
     }
@@ -1320,13 +1301,13 @@ void func_80144AF8(Actor *a, f32 sx, f32 sz) {
         p[0] = &mdl->unk14->verts[mdl->unk14->tris[i].v[0]];
         p[1] = &mdl->unk14->verts[mdl->unk14->tris[i].v[1]];
         p[2] = &mdl->unk14->verts[mdl->unk14->tris[i].v[2]];
-        e0 = abs(wv[0].a - wv[1].a);
-        e = abs(wv[0].a - wv[2].a);
+        e0 = abs(wv[0].u - wv[1].u);
+        e = abs(wv[0].u - wv[2].u);
         if (e > e0) {
             e0 = e;
         }
-        e1 = abs(wv[0].b - wv[1].b);
-        e = abs(wv[0].b - wv[2].b);
+        e1 = abs(wv[0].v - wv[1].v);
+        e = abs(wv[0].v - wv[2].v);
         if (e > e1) {
             e1 = e;
         }
@@ -1360,12 +1341,12 @@ void func_80144AF8(Actor *a, f32 sx, f32 sz) {
         f0 = 0;
         f1 = 0;
         for (j = 0; j < 3; j++) {
-            w->a += ax;
-            if (w->a > 0x7FFF) {
+            w->u += ax;
+            if (w->u > 0x7FFF) {
                 f0 = 1;
             }
-            w->b += az;
-            if (w->b > 0x7FFF) {
+            w->v += az;
+            if (w->v > 0x7FFF) {
                 f1 = 1;
             }
             w++;
@@ -1373,22 +1354,22 @@ void func_80144AF8(Actor *a, f32 sx, f32 sz) {
         if (f0 != 0) {
             if (ax > 0) {
                 for (j = 1; j < 4; j++) {
-                    w[-j].a -= e0;
+                    w[-j].u -= e0;
                 }
             } else {
                 for (j = 1; j < 4; j++) {
-                    w[-j].a += e0;
+                    w[-j].u += e0;
                 }
             }
         }
         if (f1 != 0) {
             if (az > 0) {
                 for (j = 1; j < 4; j++) {
-                    w[-j].b -= e1;
+                    w[-j].v -= e1;
                 }
             } else {
                 for (j = 1; j < 4; j++) {
-                    w[-j].b += e1;
+                    w[-j].v += e1;
                 }
             }
         }
@@ -1401,23 +1382,23 @@ void func_80144AF8(Actor *a, f32 sx, f32 sz) {
  * pass and the absolute "flow" pass, which rebases each pair off the stored
  * base pair instead of adding to it. */
 void func_80144F0C(Mdl *m) {
-    Wave *wave;
-    Wave *base;
+    Uv *wave;
+    Uv *base;
     s32 i;
     s32 j;
     s32 d;
     Vec3f *v;
 
-    wave = m->unk14->wave;
-    base = m->unk14->base;
+    wave = m->unk14->unk10;
+    base = m->unk14->unk14;
     if (D_801EC8F0 == 0) {
         for (i = 0; i < m->unk14->count; i++) {
             for (j = 0; j < 3; j++) {
                 v = &m->unk14->verts[m->unk14->tris[i].v[j]];
                 d = (s32)(func_80149724(20.0f, (f32)(s16)(v->x + v->y + v->z), D_802004E0) * 8.0f);
-                wave->a += d;
+                wave->u += d;
                 d = (s32)(func_80149724(20.0f, (f32)((s16)(v->x + v->y + v->z) / 2), D_802004E0) * 8.0f);
-                wave->b += d;
+                wave->v += d;
                 wave++;
             }
         }
@@ -1425,8 +1406,8 @@ void func_80144F0C(Mdl *m) {
         for (i = 0; i < m->unk14->count; i++) {
             for (j = 0; j < 3; j++) {
                 v = &m->unk14->verts[m->unk14->tris[i].v[j]];
-                wave->a = (u32)((f32)base->a + func_80149724(20.0f, (v->x + v->z) / D_801EC8E8, D_802004E0) * 300.0f);
-                wave->b = (u32)((f32)base->b + func_80149724(25.0f, (v->x + v->z) / D_801EC8EC + 37.699111848, D_802004E0) * 300.0f);
+                wave->u = (u32)((f32)base->u + func_80149724(20.0f, (v->x + v->z) / D_801EC8E8, D_802004E0) * 300.0f);
+                wave->v = (u32)((f32)base->v + func_80149724(25.0f, (v->x + v->z) / D_801EC8EC + 37.699111848, D_802004E0) * 300.0f);
                 wave++;
                 base++;
             }

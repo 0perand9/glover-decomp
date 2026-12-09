@@ -27,11 +27,7 @@
  */
 
 /* The deform mesh a model node points at; only the buffer at +0x14 is touched
- * here (code_801425D0.c's `Mesh` has the rest). */
-typedef struct Mesh {
-    /* 0x00 */ u8    pad00[0x14];
-    /* 0x14 */ void *unk14;
-} Mesh;
+ * here (code_801425D0.c's `MdlMesh` has the rest). */
 
 /* One node of a model's binary tree: the same record code_801425D0.c walks
  * as `Actor`.  unk04 is the node's name, printed with %s. */
@@ -40,7 +36,7 @@ typedef struct SceneObj {
     /* 0x04 */ char unk04[9];
     /* 0x0D */ u8   unk0D;
     /* 0x0E */ u8   pad0E[6];
-    /* 0x14 */ Mesh *unk14;
+    /* 0x14 */ MdlMesh *unk14;
     /* 0x18 */ u8   pad18[0x10];
     /* 0x28 */ s32  unk28;
     /* 0x2C */ MdlSpr *unk2C;

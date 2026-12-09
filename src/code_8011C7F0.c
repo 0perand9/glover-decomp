@@ -2190,7 +2190,7 @@ void func_80120A90(void) {
     D_8028D8D8.unk34.z = 13.0f;
     D_8028D8D8.unkC8->unk0C->unk32 |= 2;
     D_8028D8D8.unk26 = 0x80;
-    for (i = 0; i < D_8028D8D8.unkC8->unk0C->unk14->unk00; i++) {
+    for (i = 0; i < D_8028D8D8.unkC8->unk0C->unk14->count; i++) {
         D_8028D8D8.unkC8->unk0C->unk14->unk20[i] = D_80297918;
     }
     func_8015C350(&D_8028D8D8.unk9C, &D_8028D8D8.unk78.x);
@@ -3705,7 +3705,7 @@ extern s32     D_801F8428;
 extern SfxSlot D_801F842C;
 extern s32     D_801EFCF8;
 extern f32     D_801E761C;
-f32  func_801570AC(GfxC *arg0, Vec3f *arg1, struct ObjPlane *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
+f32  func_801570AC(MdlMesh *arg0, Vec3f *arg1, struct ObjPlane *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
 void func_8018C700(s16 arg0, s32 arg1);
 
 /* The hub, one call a frame. With all seven crystals in (slot unk13 == 7)
@@ -5181,7 +5181,7 @@ void func_8012A738(u8 r, u8 g, u8 b) {
     u8 *p;
     s32 i;
 
-    p = D_8028D7E8.unkC8->unk0C->unk14->unk18;
+    p = (u8 *)D_8028D7E8.unkC8->unk0C->unk14->unk18;
     for (i = 0; i < 4; i++) {
         p[0] = r;
         p[1] = g;

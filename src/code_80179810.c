@@ -56,25 +56,9 @@ typedef struct ObjPlane {
     /* 0x34 */ u8    pad34[0x44];
 } Poly; /* 0x78 */
 
-/* The mesh those triangles are built from, reached as Plat+0x148 -> +0xC ->
- * +0x14 (MeshA/MeshB/MeshC in src/code_80155B90.c; +0x148 is the actor's
- * unkC8, so MeshA is defined under include/structs.h's tag for it): a triangle count, the
- * model-space vertices and three vertex indices per triangle.
- *
- * The index triple is a struct and not `s16 (*)[3]`.  Both give the same
- * 6-byte stride, but an array-of-arrays row expands the row-base load ahead
- * of the column shift and an array-of-structs row the shift first, which is
- * what puts the shift in $v0 in func_8017D558 (147/152 with the array). */
-typedef struct MeshC {
-    /* 0x00 */ s16    count;
-    /* 0x02 */ u8     pad02[2];
-    /* 0x04 */ Vec3f *verts;
-    /* 0x08 */ Tri   *tris;
-} MeshC;
-
 typedef struct MeshB {
     /* 0x00 */ u8     pad00[0x14];
-    /* 0x14 */ MeshC *unk14;
+    /* 0x14 */ MdlMesh *unk14;
 } MeshB;
 
 typedef struct ActSkel {
@@ -1485,7 +1469,7 @@ void func_8017D0FC(Plat *a0) {
  *   promoting the last loop's `lw $a1` over the `sll` beside it. */
 void func_8017D21C(Plat *o, f32 arg1) {
     Poly tri;
-    MeshC *mesh;
+    MdlMesh *mesh;
     s32 i;
     s32 j;
     f32 len;
@@ -1540,7 +1524,7 @@ void func_8017D558(Plat *o, f32 arg1) {
     Vec3f sp10;
     Vec3f sp20;
     f32 m[16];
-    MeshC *mesh;
+    MdlMesh *mesh;
     Poly *p;
     s32 i;
     s32 j;
@@ -1596,7 +1580,7 @@ void func_8017D7B8(Plat *o) {
     Vec3f sp10;
     Vec3f sp20;
     f32 m[16];
-    MeshC *mesh;
+    MdlMesh *mesh;
     Poly *p;
     s32 i;
     s32 j;
