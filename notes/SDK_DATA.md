@@ -111,3 +111,47 @@ Referenced SDK addresses below sptask.c's 0x802AD630: __osFinalrom 0x802AD3A0
 event table 0x802AD560 (seteventmesg.c), timerintr.c's block
 0x802AD5E0..0x802AD620, sprite.c's four scissor words 0x802AD620..0x802AD630.
 The last game reference below them is 0x802AB000 (code_801BB710).
+
+## The IDO audio objects (merged from main, notes/FUNCTION_REGIONS.md)
+
+FUNCTION_REGIONS.md gives their `.data` as 0x801F3E00-0x801F46D0. Measured
+after the merge with xref.py, the three objects (code_801BF800,
+code_801C2C10, code_801C3710) reference 0x801F3E00..0x801F41F8 and nothing
+at or above 0x801F43A0. Their text lies below gu/'s and data follows text
+order, so their data must end by gu/rotate.c's pi/180 at 0x801F43A0, which
+was C on main before this branch, as was drvrnew.c's block at 0x801F4420.
+Everything this branch defines in 0x801F43A0..0x801F46D0 is the SDK's by the
+table above, so the upper bound in that note is wider than the references
+show. This branch does not touch their .rodata 0x8010C170-0x8010C200, their
+.data below 0x801F43A0 or at 0x801F0000-0x801F008C, their .bss (0x802AB010..,
+0x802AD370, 0x802B0000..), or jtbl_80100040.
+
+## Landed on feat/data-sdk
+
+- .data, all C: os/initialize.c (+__OSGlobalIntMask), os/thread.c (five),
+  os/timerintr.c (__osTimerList), libaudio/env.c (eqpower), libaudio/reverb.c
+  (L_INC + three statics), libaudio/sl.c (alGlobals), sp/sprite.c (two),
+  io/pimgr.c (+__osPiTable, __osCurrentHandle), and four text-less objects:
+  io/vitbl.c (osViModeTable[42]), io/vimodentsclan1.c, io/vimodepallan1.c,
+  io/vimodempallan1.c. Every 16-byte pad behind an SDK object is now that
+  object's --pad-data16 / --pad-rodata16 tail.
+- .rodata: xldtob.c emits _Genld's "0" and its tail.
+- .bss: sprite.c's scissor words, initialize.c's __osFinalrom,
+  seteventmesg.c's __osEventStateTab[15], kdebugserver.c's __osThreadSave
+  (text-less), timerintr.c's five commons (new SDK_COMM_IN_ORDER in the
+  Makefile).
+
+## Left, and why
+
+- os/exceptasm.s's interrupt table 0x801F43B0 (main_data_b): hand-written
+  assembly. Its .rodata 0x8010C370..0x8010C440 is assembly too, as are
+  setintmask.s's tables and gu/libm_vals.s (0x8010C270).
+- 0x8010C064 (linker debris), 0x8010C200..0x8010C210 and 0x8010C268: the
+  first is debris, the other two are not established.
+- io/controller.c's six commons: the same out-of-sort-order case as
+  timerintr.c. SDK_COMM_IN_ORDER should now express it, but it is not
+  attempted yet.
+- __osDiskHandle (0x802AFC54): ownership is unsettled (IO_REST_NOTES.md
+  correction 5).
+- The unclaimed SDK .bss between 0x802AE8B8 and pimgr's block (conteep*,
+  0x802AE950..0x802AE990) is not attempted.
