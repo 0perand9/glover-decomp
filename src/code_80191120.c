@@ -2209,7 +2209,7 @@ void func_80195794(Unk300 *o) {
 void func_80195CD4(Unk300 *o, s32 idx) {
     o->actor.unkD0 = &D_801ED8F0[idx];
     func_80191284(o, idx);
-    func_80133900(o);
+    func_80133900(&o->actor);
     func_8015C840(&o->actor);
     o->actor.unkBC.x = o->actor.unkBC.y = o->actor.unkBC.z = 0.0f;
     func_801919F4(o, idx);

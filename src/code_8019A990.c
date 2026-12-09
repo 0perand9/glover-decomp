@@ -1552,7 +1552,7 @@ void func_8019E248(Unk300 *o) {
                 p->actor.unk78.y = p->actor.unk84.y;
                 func_8015C350(&p->actor.unk9C, &p->actor.unk78.x);
                 func_80133998(&p->actor, 5, 1, 0, 0.0f);
-                func_80133BD0(p);
+                func_80133BD0(&p->actor);
             }
         }
     }

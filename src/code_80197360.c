@@ -1105,18 +1105,18 @@ void func_801990D4(Unk300 *o) {
         func_80178134(0x36, &o->actor.unk34, 0x64, 0x80);
     }
     if (o->actor.unkDC->unk02 == 0xF) {
-        if (func_80133E24(o, 42.0f)) {
+        if (func_80133E24(&o->actor, 42.0f)) {
             func_80178134(0x34, &o->actor.unk34, 0x64, 0x80);
         }
-        if (func_80133E24(o, 60.0f)) {
+        if (func_80133E24(&o->actor, 60.0f)) {
             func_80178134(0x35, &o->actor.unk34, 0x64, 0x80);
         }
     }
     if (o->actor.unkDC->unk02 == 5) {
-        if (func_80133E24(o, 25.0f)) {
+        if (func_80133E24(&o->actor, 25.0f)) {
             func_80178134(0x34, &o->actor.unk34, 0x32, 0x80);
         }
-        if (func_80133E24(o, 35.0f)) {
+        if (func_80133E24(&o->actor, 35.0f)) {
             func_80178134(0x35, &o->actor.unk34, 0x32, 0x80);
         }
     }
