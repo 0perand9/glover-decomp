@@ -22,3 +22,7 @@ same address; byte-identical.
 passes).
 
 Verified from a clean split; no pins in either extent.
+
+Shift test (`notes/stitchfree/shift_result_8012ACC0.txt`): 3,951 of 3,951
+symbols moved and 59 of 59 references followed. No raw word holds an
+address in either extent.
