@@ -661,7 +661,6 @@ typedef struct NodeR {
 /* What D_801E76B0 points to: 0x24-byte records opening with two vectors
  * (func_80128F74 reads the first of records 0..8 and both of record 0). */
 
-extern PuzzleList D_802994B0;
 extern NodeR   D_802903C0;
 extern Lights  D_802991A0;
 extern s32    *D_8028DA38;

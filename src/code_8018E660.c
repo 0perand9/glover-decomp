@@ -85,7 +85,6 @@ typedef union Vec3fA {
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 
-extern PuzzleList D_802994B0;
 extern s32 D_80299508[100];
 
 void func_8018E7A4(Puzzle *n);
