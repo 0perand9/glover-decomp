@@ -304,6 +304,11 @@ D_801EEB58 = D_801ED8F0 + 0x1268; /* [58].unk48 */
  * Unk8028F7DC's unk00 is the table's unk04. An offset; their debt. */
 D_8028F7DC = D_8028F7D8 + 0x4;
 
+/* The platform list's sentinel, D_802904D0 + 4 (code_80179810.c's .bss),
+ * which code_80165340.c names as a global of its own
+ * (notes/reconcile/BLOCKERS.md). An offset; that file's debt. */
+D_802904D4 = D_802904D0 + 0x4;
+
 /* cc1 clears the tail of an initialised automatic array with a call it emits
  * as "memset" (func_801198D0's `char buf[20] = "M";`, jal at 0x80119CA4).
  * The ROM's call there goes to func_8012C2B0, src/code_8012C2B0.c's

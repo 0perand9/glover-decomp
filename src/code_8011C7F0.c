@@ -708,17 +708,9 @@ void func_8011C8F4(s32 level);
  * ListQ, PtclList, WindList, CollectList, ListJ, GaribList, SpikeList,
  * PuzzleList, Lights, Plat). */
 
-/* 0x802903C0: a sound slot behind the link. */
-typedef struct NodeR {
-    /* 0x00 */ struct NodeR *next;
-    /* 0x04 */ u8      pad04[4];
-    /* 0x08 */ SfxSlot sfx;
-} NodeR;
-
 /* What D_801E76B0 points to: 0x24-byte records opening with two vectors
  * (func_80128F74 reads the first of records 0..8 and both of record 0). */
 
-extern NodeR   D_802903C0;
 extern s32    *D_8028DA38;
 extern Vec3f   D_801EC7B0;
 extern Vec3f   D_801EC7BC;
@@ -770,8 +762,8 @@ void func_8011CD50(s32 arg0) {
     Puzzle *hnext;
     Ptcl *c;
     Ptcl *cnext;
-    NodeR *r;
-    NodeR *rnext;
+    NodeP *r;
+    NodeP *rnext;
     NodeQ *q;
     NodeQ *qnext;
     Tip *p;
@@ -926,10 +918,10 @@ void func_8011CD50(s32 arg0) {
         cnext = c->prev;
         func_80141720(&c);
     }
-    for (r = D_802903C0.next; r != &D_802903C0; r = rnext) {
-        rnext = r->next;
-        if (r->sfx.handle != 0) {
-            func_80178704(&r->sfx);
+    for (r = D_802903C0.sentinel.prev; r != &D_802903C0.sentinel; r = rnext) {
+        rnext = r->prev;
+        if (r->slot.handle != 0) {
+            func_80178704(&r->slot);
         }
         func_80141720(&r);
     }

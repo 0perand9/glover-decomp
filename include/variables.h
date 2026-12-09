@@ -50,6 +50,8 @@
  *                                name; PR/os_cont.h ended that.)
  *   src/code_8014F400.c   all    its four, D_8028F780 .. D_8028F814.
  *   src/code_80150110.c   all    its one, D_8028F828.
+ *   src/code_801779C0.c   all    its six, D_802903C0 .. D_80290428.
+ *   src/code_80179810.c   all    its two, D_80290430 and D_802904D0.
  *   src/code_80188F90.c   all    its ten, D_80297C30 .. D_802991A0.
  *   src/code_8018A9D0.c   all    its one, D_80299210.
  *   src/code_8018B310.c   all    its four, D_80299290 .. D_802993A0.
@@ -590,7 +592,12 @@ extern s32 *D_802902D0[2];
  * is from its being passed where an actor is expected. */
 extern Actor D_802902D8;
 
+/* code_801779C0.c's .bss, in its order: the sound list (code_801B7B40.c and
+ * code_8011C7F0.c walk its sentinel), the music data, an unreferenced word,
+ * the bank, the song, a word. */
+extern ListR D_802903C0;
 extern u8 *D_80290410;
+extern u8 D_80290414[4];
 
 /* (code_801326F0.c, code_801779C0.c) */
 extern PtrBank D_80290418;
@@ -598,6 +605,8 @@ extern PtrBank D_80290418;
 extern Song D_80290420;
 extern s32 D_80290428;
 
+/* code_80179810.c's .bss: the rope table and the list of platforms. */
+extern Chain D_80290430[10];
 /* The list of platforms: see PlatList in include/structs.h for why the count
  * and the sentinel are one object. Two held files still name the sentinel
  * as a symbol of its own, D_802904D4 (notes/reconcile/BLOCKERS.md). */

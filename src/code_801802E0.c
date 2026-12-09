@@ -29,8 +29,12 @@ typedef struct ProfTimer {
     /* 0x9F */ u8   count;       /* samples taken this frame */
 } ProfTimer;
 
-extern ProfTimer D_802972A0[10]; /* the frame being measured */
-extern ProfTimer D_80296C60[10]; /* the last complete frame, which is drawn */
+/* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x80296C60,
+ * 0x802978E0), defined here in address order (their first declarations;
+ * COMM_IN_ORDER keeps it; the header declares neither): ten 0xA0-byte
+ * timers each, flush (notes/DATA_HIGH_EXTENTS.md). */
+ProfTimer D_80296C60[10]; /* the last complete frame, which is drawn */
+ProfTimer D_802972A0[10]; /* the frame being measured */
 extern u32 D_80296C30;           /* osGetCount() at the top of the frame */
 extern u32 D_802586E8;           /* ticks the last frame took */
 extern Gfx *D_80202240;

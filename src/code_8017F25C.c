@@ -149,7 +149,6 @@ s16 D_801EFC9C[2] = { 0, 0 };
 extern u8  D_801FFC98[];
 extern u8  D_80200168[];
 extern f32 D_80108988;
-extern void *D_80290424;
 extern void func_801C0B70(void *arg0, s32 arg1);
 extern s32 osSetIntMask(s32 arg0);
 extern void osWritebackDCacheAll(void);
@@ -293,7 +292,7 @@ void func_8017F6D0(void *arg0) {
             break;
         case 0x29D:
             func_8017FAF4(arg0, (u8 *)arg0 + 2);
-            func_801C0B70(D_80290424, 0x14);
+            func_801C0B70(D_80290420.handle, 0x14);
             D_801EFC90 = 0x14;
             func_8014D4D0();
             break;

@@ -124,20 +124,13 @@ typedef struct Unk12 {
     /* 0x04 */ u8  pad04[0x8];
 } Unk12;
 
-/* One record per rope (opcode 0x8D): the ids of its first and last plank
- * and the float the script gives the rope. func_80182090 clears ten of them;
- * func_801857D4 fills one per rope and counts them in D_80297C22. */
-typedef struct PlatRec {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ f32 unk08;
-    /* 0x0C */ s32 unk0C;
-} PlatRec;
+/* The rope records (Chain, include/structs.h; code_80179810.c defines the
+ * table): func_80182090 clears ten of them; func_801857D4 fills one per rope
+ * and counts them in D_80297C22. */
 
 extern s16    D_80297C12;
 extern s16    D_80297C22;
 extern s32    D_801EFDD0;
-extern PlatRec D_80290430[];
 extern Unk12  D_801EFDE4[];
 
 extern void  func_801B6370(void);
@@ -1615,9 +1608,9 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
         memcpy(&sp6C, *pp, 4);
         *pp = *pp + 4;
 
-        D_80290430[D_80297C22].unk00 = D_80297C12;
+        D_80290430[D_80297C22].first = D_80297C12;
         D_80290430[D_80297C22].unk08 = sp18[0];
-        D_80290430[D_80297C22].unk04 = D_80297C12 + sp40[0] - 1;
+        D_80290430[D_80297C22].last = D_80297C12 + sp40[0] - 1;
         for (i = 0; i < sp40[0]; i++) {
             plat = func_8013FCDC(0x180, 1, "Rope_Plat");
             func_80179ECC(plat);
@@ -1649,7 +1642,7 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
             plat->unk2C->unk6C = sp18[1];
             D_80297C12 = D_80297C12 + 1;
             plat->unk2C->unk1C = sp18[2];
-            plat->unk2C->unk28 = sp18[3] + MIN(i, D_80290430[D_80297C22].unk04 - i - D_80290430[D_80297C22].unk00) * sp18[6];
+            plat->unk2C->unk28 = sp18[3] + MIN(i, D_80290430[D_80297C22].last - i - D_80290430[D_80297C22].first) * sp18[6];
             plat->unk2C->unk2C = sp18[5];
             plat->unk2C->unk70 = (f32)sp40[1];
             func_8017D21C(plat, 0.0f);

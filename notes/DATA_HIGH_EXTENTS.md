@@ -854,33 +854,50 @@ Shift tests (at d9d2544, each from a verified build, .bss pads): 8014F400
 
 ## Still to do in `.bss` 0x8028F8D4..0x80297C00 (mapped, not defined)
 
-- **code_801779C0, 0x802903C0..0x8029042C.** `ListR D_802903C0` (0x50: a
-  NodeP sentinel and the count at 0x8029040C), `u8 *D_80290410`, an
-  unreferenced word at 0x80290414, `PtrBank D_80290418`, `Song D_80290420`
-  (its `handle` is 0x80290424), `s32 D_80290428`. Blocked by three
-  declarations of the list head that disagree: `ListR` (code_801779C0),
-  `NodeP` (code_801B7B40, the sentinel), `NodeR` (code_8011C7F0); and
-  0x80290424 as `void *` / `s32` (code_801B4010 / code_8017F25C). The header
-  rule needs one declaration of the head in include/variables.h; the other
-  two files would have to spell it as `D_802903C0.sentinel` (byte-neutral is
-  expected but has to be measured per file).
-- **code_80179810, 0x80290430..0x802904DC.** `D_80290430` is `Chain[10]` in
-  code_80179810 and `PlatRec[]` in code_80182090; then `PlatList D_802904D0`
-  (0x184, variables.h), whose sentinel code_8011AB30 and ten more reach as
-  `D_802904D4`. Needs the two views of 0x80290430 reconciled. The
-  unreferenced 0x80290654..0x80292C10 lies between this block and
-  code_8017F25C's byte: code_8017F25C's third stack (top 0x80292C10) is in
-  there, but its base, and so how much belongs to which object, is not shown.
-- **code_801802E0, 0x80296C60..0x80297340** (its own words only), and the
-  timer `D_80296C30` in front (code_80139D70 writes it, code_801802E0 reads
-  it; code_8017F25C passed it as a stack top): by position the word right
-  behind code_8017F25C's last stack, on the ladder; whether it is that
-  object's or the start of code_801802E0's block is not shown.
-- **code_80180A80, 0x802978E8..** and the words up to 0x80297BF0, which mix
-  code_80180A80, code_8011C7F0, code_80139D70, code_801AE510 and
-  code_801A6820 references (out of text order): not mapped yet.
+- **code_801779C0, 0x802903C0..0x8029042C: DEFINED** (later commit).
+  `ListR D_802903C0`, `u8 *D_80290410`, an unknown `u8[4]` at 0x80290414
+  (the 4-byte `PtrBank` would sit there on the ladder), `PtrBank
+  D_80290418`, `Song D_80290420` (on 8; 0x8029041C is the ladder's pad),
+  `s32 D_80290428`. Reconciled first, byte-neutral (objcheck: no other
+  object changed): one `extern ListR D_802903C0` in variables.h;
+  code_801B7B40 reaches `&D_802903C0.sentinel`; code_8011C7F0's private
+  `NodeR` (a `next` at +0 and a sound slot at +8) is NodeP's `prev` and
+  `slot` and is gone; code_8018E660's local copy dropped; code_8017F25C's
+  `extern void *D_80290424` is `D_80290420.handle`.
+- **code_80179810, 0x80290430..0x80290654: DEFINED.** `Chain
+  D_80290430[10]` (0xA0) and `PlatList D_802904D0` (0x184), contiguous on the
+  ladder. Reconciled first, byte-neutral: code_80182090's `PlatRec` was the
+  same four members as code_80179810's `Chain`; `Chain` moved to
+  include/structs.h, code_80182090 spells `.first` / `.last`, one
+  declaration in variables.h. code_80165340's free-standing `D_802904D4`
+  (the sentinel) is an offset. Below code_8017F25C's byte at 0x80292C10 the
+  unreferenced 0x80290654..0x80292C10 holds that object's third stack (top
+  0x80292C10); its base is still not shown, so it stays in the filler.
+- **code_801802E0, 0x80296C60..0x802978E0: DEFINED.** Two `ProfTimer[10]`
+  (0xA0 each), flush. `D_80296C30` in front (written by code_80139D70, read
+  by this object, once passed by code_8017F25C as a stack top) stays
+  undefined: if it is code_8017F25C's (directly behind the last stack, on
+  the ladder) this object's block starts at 0x80296C40 with 0x20 bytes
+  nothing references; if it is this object's (block at 0x80296C30) the
+  0x24..0x2C bytes behind it are unreferenced instead. Either reading needs
+  an unknown, and nothing chooses.
+- **`[0x802978E0, 0x80297C00)`, code_80180A80's by position** (the only
+  object with text between code_801802E0's block and code_80182090's).
+  Mapped: 0x802978E8 (`Cam` in code_80180A80, `Vec3f` elsewhere),
+  `Vec3f D_802978F4`, the pictures 0x80297900..0x80297910 (`Src *`, `void *`
+  or `s32` by file), `Src D_80297918[]` (one record to 0x8029793C),
+  0x8029793C (`Src *` / `void *`), `Actor D_80297940[3]` (3 x 0xE4 ends
+  exactly at 0x80297BEC), the cheat switches `D_80297BEC` (`u32` in
+  code_801BB710, where the codegen requires it, `s32` in eight files) and
+  0x80297BF0 (`s32` / `Src *`). Not defined: seven of these names have
+  declarations that disagree, each to be reconciled (or recorded in
+  EXCEPTIONS.md) first; the `s32`/`u32` of `D_80297BEC` is the one most
+  likely to be a real per-file codegen difference.
 - **code_80162BE0 and code_80165340, 0x8028F8E0..0x802903B8.** The shared
   player and camera records (`Actor D_8028F8E0`, `Camera D_8028F9C8`, the
   Unk5AC at 0x8028FBD8, `D_80290188[]`, `Blk D_80290300`, ...), read by up
   to twenty-five objects each, with documented doubts about two bases in
   func_8016A058's header. Not started; to be mapped as the `.data` was.
+
+Shift tests: code_801779C0 (at d63f091) 38/38 references followed;
+code_80179810 (d3d67d2) 146/146; code_801802E0 (fe9f379) 22/22.

@@ -3725,12 +3725,25 @@ segments:
       - { start: 0xF6680, type: bss,  vram: 0x8028F878, name: main_bss_r25z }
       - { start: 0xF6680, type: .bss, vram: 0x8028F880, name: code_80155B90 }
       - { start: 0xF6680, type: bss,  vram: 0x8028F8D4, name: main_bss_r26z }
+      # src/code_801779C0.c's .bss, vram 0x802903C0..0x8029042C: the sound
+      # list, the music state (notes/DATA_HIGH_EXTENTS.md).
+      - { start: 0xF6680, type: .bss, vram: 0x802903C0, name: code_801779C0 }
+      - { start: 0xF6680, type: bss,  vram: 0x8029042C, name: main_bss_r30z }
+      # src/code_80179810.c's .bss, vram 0x80290430..0x80290654: the rope
+      # table and the platform list (notes/DATA_HIGH_EXTENTS.md).
+      - { start: 0xF6680, type: .bss, vram: 0x80290430, name: code_80179810 }
+      - { start: 0xF6680, type: bss,  vram: 0x80290654, name: main_bss_r31z }
       # src/code_8017F25C.c's .bss from 0x80292C10: a byte, the mode record
       # and two thread stacks, to 0x80296C30 (notes/DATA_HIGH_EXTENTS.md).
       # The third stack below 0x80292C10 and the word at 0x80296C30 stay in
       # the fillers.
       - { start: 0xF6680, type: .bss, vram: 0x80292C10, name: code_8017F25C }
       - { start: 0xF6680, type: bss,  vram: 0x80296C30, name: main_bss_r33z }
+      # src/code_801802E0.c's .bss, vram 0x80296C60..0x802978E0: the two
+      # profiler tables (notes/DATA_HIGH_EXTENTS.md). D_80296C30 in front
+      # stays in main_bss_r33z.
+      - { start: 0xF6680, type: .bss, vram: 0x80296C60, name: code_801802E0 }
+      - { start: 0xF6680, type: bss,  vram: 0x802978E0, name: main_bss_r34z }
       # src/code_80188F90.c's .bss, vram 0x80297C30..0x80299208: lights and
       # requests (notes/DATA_HIGH_EXTENTS.md).
       - { start: 0xF6680, type: .bss, vram: 0x80297C30, name: code_80188F90 }
