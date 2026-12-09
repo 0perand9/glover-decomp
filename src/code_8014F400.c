@@ -2,6 +2,19 @@
 #include "structs.h"
 #include "functions.h"
 #include "variables.h"
+
+/* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x8028F780,
+ * 0x8028F818), in the order include/variables.h declares them (address
+ * order; COMM_IN_ORDER keeps it). The table of five at 0x8028F7D8 is 0x3C
+ * bytes and goes on 8 under either alignment rule, so it would sit at
+ * 0x8028F7D0, directly behind the twenty words, if nothing lay between:
+ * something nothing references does. Defined as four unknown bytes, the
+ * smaller claim (the ladder pads the next variable to 8 either way); the
+ * type is not known. notes/DATA_HIGH_EXTENTS.md has the extent. */
+s32 D_8028F780[20];
+u8 D_8028F7D0[4];
+Unk8028F7D8 D_8028F7D8[5];
+s32 D_8028F814;
 #include "PR/gbi.h"
 
 /* RUN 24'S OBJECT, WHOLE: vram [0x8014F400, 0x80150110), 4 functions --

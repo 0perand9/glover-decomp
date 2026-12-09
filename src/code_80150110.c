@@ -10,6 +10,13 @@
  * src/code_8011C7F0.c resets it. include/variables.h declares it. */
 s32 D_801ED670 = 0;
 
+/* THIS OBJECT'S UNINITIALISED GLOBAL (the part shown): the five object
+ * banks, vram [0x8028F828, 0x8028F878) (notes/DATA_HIGH_EXTENTS.md). The
+ * object's block starts on the 16-byte line at 0x8028F820; what fills the
+ * eight bytes in front of the table nothing references, and they are not
+ * defined. include/variables.h declares the table. */
+ObjBank D_8028F828[5];
+
 /* RUN 25'S OBJECT, WHOLE: vram [0x80150110, 0x80155B84), 15 functions.
  *
  * This file replaces src/code_8014FE88.c, whose declared head 0x8014FE88 is

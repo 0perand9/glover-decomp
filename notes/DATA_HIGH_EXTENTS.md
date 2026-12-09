@@ -836,3 +836,15 @@ Defined as globals in first-declaration order (the header declares none).
 Shift tests: code_8015C350 (at 6a0c7ea) 56/56 references followed, the nine
 offset names moved, raw hits only in the asset pack; code_8017F25C (at
 8fa137f) 6/6, every symbol moved.
+
+## The lower upper-objects' `.bss`, 0x8028F780..0x8028F8D4
+
+| block | owner | contents | gaps |
+|---|---|---|---|
+| `[0x8028F780, 0x8028F818)` | code_8014F400 | `s32[20]`, **unknown** `u8[4]` at 0x8028F7D0, `Unk8028F7D8[5]`, `s32` | the table of five (0x3C) goes on 8 under either rule and would sit at 0x8028F7D0; something unreferenced lies there. Four bytes, the smaller claim (eight would place the same). `D_8028F7DC` (code_8010E0D0, code_8011C7F0) is the table's +4, an offset |
+| `[0x8028F828, 0x8028F878)` | code_80150110 | `ObjBank[5]` (0x10 each) | the block starts on the 16-byte line at 0x8028F820; the eight bytes in front are unreferenced and not defined |
+| `[0x8028F880, 0x8028F8D4)` | code_80155B90 | `Poly *[4]`, `Vec3f`, `Poly *`, `Vec3f`, `Vec3f`, `Poly *`, `f32`, `f32`, `Vec3f` | every gap the global ladder's |
+
+Each object's words are its own by reference (code_8019A990 also reads
+0x8028F780; code_8011C7F0, code_8010E0D0, code_80180A80 read the 14F400 and
+150110 tables), and the blocks ascend with the text.
