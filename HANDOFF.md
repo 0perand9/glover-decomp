@@ -106,7 +106,10 @@ authority. Two rules govern what may land:
        `_B04E3EE0SegmentRomStart`). Not a licence to alias other addresses.
      - *An unprototyped declaration* (`func_8011A6EC`'s
        `s32 func_8010E0D8();`): the ROM passes two arguments to a function
-       whose matched definition takes none.
+       whose matched definition takes none. **Resolved 2026-12-09
+       (feat/data-low):** func_8010E0D8 is a state handler in the front end's
+       state table, and its definition is byte-identical taking the two
+       arguments, so the call now has a prototype.
      - *A list head and count as one record* (`SeqList`, `func_8012ACE4`):
        the count sits directly after the 0x60-byte head in .bss, and the ROM
        keeps its load/store behind a node store that a scalar's would be

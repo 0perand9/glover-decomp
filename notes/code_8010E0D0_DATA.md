@@ -27,19 +27,16 @@ They are now the functions they name, in four objects: code_8010E0D0,
 `func_8012BCA8` in code_8012ACC0).
 
 The other files' handlers are declared in code_8010E0D0.c without a
-prototype, following the precedent of func_8011A6EC's `func_8010E0D8()`
-(owner ruling 2026-12-01). Several have their own signatures:
-- `s32 f(void)`: func_8010E86C, func_8010E174, func_8010E0D8, and others in
-  their own files;
-- `void func_80112830(void)`;
-- `s32 func_80112F58(void *, void *)`.
+prototype. Three of this file's own handlers (`func_8010E86C`,
+`func_8010E174`, `func_8010E0D8`) were declared `(void)`. They take the
+slot's `(MenuInput *, State *)` byte-identically (-O2, parameters unused),
+so they do now. That also gives func_8011A6EC's call of func_8010E0D8 a
+prototype, resolving the 2026-12-01 ruling's unprototyped declaration.
 
-The dispatcher calls every slot as `(MenuInput *, State *)`. Three
-initialisers therefore draw gcc's "initialization from incompatible pointer
-type" warning: the slots holding this file's own `(void)` handlers and
-`void func_80112830`. That is the original's mismatch, and the build already
-carries warnings of this kind. **Not decided:** whether the original cast
-here. The ROM cannot show a cast.
+**One handler genuinely differs:** `void func_80112830(void)` (state 1,
+slot 0) returns nothing. Its initialiser draws gcc's "incompatible pointer
+type" warning and is left uncast, per the driver's instruction; the ROM
+cannot show whether the original cast it.
 
 ## UNKNOWN pieces
 
