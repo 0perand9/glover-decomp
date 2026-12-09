@@ -225,7 +225,6 @@ void func_8014A50C(void *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_8018D39C(s32 arg0);
 void func_801B760C(Vec3f *v);
 f32 func_80147460(f32 y, f32 x);
-s32 func_80133E24(Actor *a, f32 arg1);
 void func_801BC43C(void);
 void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 void func_80114784(void);

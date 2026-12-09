@@ -119,6 +119,7 @@ void func_80133B90(Actor *actor, f32 speed);
 /* An actor (lw 0xDC off it at 0x80133B9C). Two files declared the parameter as the 0x300-byte record that opens with one. */
 void func_80133B9C(Actor *actor);
 void func_80133BD0(Actor *actor);
+s32 func_80133E24(Actor *actor, f32 frame);
 
 /* src/code_80133E60.c */
 s32 func_80133E60(void);
