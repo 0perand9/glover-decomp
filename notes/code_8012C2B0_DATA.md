@@ -7,3 +7,7 @@
 | `.rodata` | ROM 0x29A0..0x29C4 (run 11) | the bare `$Revision:` pair, two `#ident` lines; the object has no literals. It is the only pair between code_8012ACC0's (0x2890) and code_8012C5E0's run 12 (0x29D0), and this is the only object with text between them. 4 bytes of debris below it ("\n\0\1\2") and 12 above stay in the blobs |
 
 Verified from a clean split. No pins in either extent.
+
+Shift test (`notes/stitchfree/shift_result_8012C2B0.txt`): 4087 of 4087
+symbols moved and 16 of 16 references followed. The remaining raw hits are
+unaligned bytes and coincidences in the asset pack.
