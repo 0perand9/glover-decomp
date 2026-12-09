@@ -881,11 +881,23 @@ Shift tests (at d9d2544, each from a verified build, .bss pads): 8014F400
   nothing references; if it is this object's (block at 0x80296C30) the
   0x24..0x2C bytes behind it are unreferenced instead. Either reading needs
   an unknown, and nothing chooses.
-- **code_80180A80, 0x802978E8..** and the words up to 0x80297BF0, which mix
-  code_80180A80, code_8011C7F0, code_80139D70, code_801AE510 and
-  code_801A6820 references (out of text order): not mapped yet.
+- **`[0x802978E0, 0x80297C00)`, code_80180A80's by position** (the only
+  object with text between code_801802E0's block and code_80182090's).
+  Mapped: 0x802978E8 (`Cam` in code_80180A80, `Vec3f` elsewhere),
+  `Vec3f D_802978F4`, the pictures 0x80297900..0x80297910 (`Src *`, `void *`
+  or `s32` by file), `Src D_80297918[]` (one record to 0x8029793C),
+  0x8029793C (`Src *` / `void *`), `Actor D_80297940[3]` (3 x 0xE4 ends
+  exactly at 0x80297BEC), the cheat switches `D_80297BEC` (`u32` in
+  code_801BB710, where the codegen requires it, `s32` in eight files) and
+  0x80297BF0 (`s32` / `Src *`). Not defined: seven of these names have
+  declarations that disagree, each to be reconciled (or recorded in
+  EXCEPTIONS.md) first; the `s32`/`u32` of `D_80297BEC` is the one most
+  likely to be a real per-file codegen difference.
 - **code_80162BE0 and code_80165340, 0x8028F8E0..0x802903B8.** The shared
   player and camera records (`Actor D_8028F8E0`, `Camera D_8028F9C8`, the
   Unk5AC at 0x8028FBD8, `D_80290188[]`, `Blk D_80290300`, ...), read by up
   to twenty-five objects each, with documented doubts about two bases in
   func_8016A058's header. Not started; to be mapped as the `.data` was.
+
+Shift tests: code_801779C0 (at d63f091) 38/38 references followed;
+code_80179810 (d3d67d2) 146/146; code_801802E0 (fe9f379) 22/22.
