@@ -513,9 +513,6 @@ f32 D_801F1A7C = 0.2777778f;
 f32 D_801F1A80 = 0.08f;
 f32 D_801F1A84 = 0.75f;
 
-extern s32 D_8029F970;
-extern s32 D_8029F43C;
-extern s32 D_8029F460;
 extern f32 D_801F1998;
 extern s32 D_80297BEC;
 
@@ -536,7 +533,6 @@ f32 sqrtf(f32 x);
  * makes cc1 pass a double instead: two swc1 to the stack and a pooled
  * constant, 0/11. */
 void func_801B70F8(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
-void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
 void func_801B10B8(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
 /* Defined in code_80155B90.c on a view of its own; what it is handed here is
  * Glover's actor. */
@@ -798,7 +794,6 @@ extern Unk801EFE48 D_801EFE48;
 /* The behaviour records code_80191120.c indexes; an enemy's kind picks one.
  * Kinds 0x16 and 0x19 take a copy of the first. */
 extern f32 D_801F1760;
-void func_80133900(Actor *a);
 
 /* Dresses a new bullet.  A kind with no sprites (count 0) is a model: it
  * gets the kind's skeleton and whatever its kind needs -- size and
@@ -1610,7 +1605,6 @@ s32 func_801AB88C(Bullet *b) {
 }
 
 extern s16 D_801F0F0C;
-extern struct ActSkel *D_8029F0F0;
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
 /* RULING NEEDED: the red channel is a variable.  `r`, `g` and `bl` are the

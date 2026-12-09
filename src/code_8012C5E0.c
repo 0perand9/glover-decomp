@@ -81,12 +81,6 @@ Vec3f D_801FA930;
 /* An object's path (Plat+0x38), as src/code_80179810.c has it: a countdown,
  * the direction of travel, the stop being made for and the one last
  * reached. */
-typedef struct AnimSeg {
-    /* 0x00 */ s16 unk00;
-    /* 0x02 */ s16 unk02;
-    /* 0x04 */ f32 unk04;
-    /* 0x08 */ u8  unk08[4];
-} AnimSeg; /* 0x0C */
 
 /* An object's own rotation (Plat+0x2C; src/code_80179810.c's Spin). */
 typedef struct PlatSpin {
@@ -97,17 +91,6 @@ typedef struct PlatSpin {
     /* 0x58 */ u8    pad58[0x14];
     /* 0x6C */ f32   unk6C;
 } Spin;
-
-typedef struct PlatPath {
-    /* 0x00 */ Stop *stops[20];
-    /* 0x50 */ s16   unk50;
-    /* 0x52 */ u8    pad52[2];
-    /* 0x54 */ s8    unk54;
-    /* 0x55 */ u8    unk55;
-    /* 0x56 */ u8    unk56;
-    /* 0x57 */ u8    unk57;
-    /* 0x58 */ f32   unk58;
-} Path; /* 0x5C */
 
 /* A moving object, the node of the list at 0x802904D4 (src/code_80179810.c's
  * Plat, 0x180 bytes there; it carries an actor at +0x80). */
@@ -221,7 +204,6 @@ typedef struct ActCol {
 } ActCol; /* 0x18C */
 
 
-extern s32 D_8029F460;
 
 
 /* The 26 records at 0x801F21BC, 0x2C bytes each: a line of text and the
@@ -251,7 +233,6 @@ s32 func_80139CA0(char *name);
 void func_801B0DDC(void);
 void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 void func_80151FD0(struct ActSkel **dst, s32 handle, s32 arg2, s32 arg3);
-void func_80133900(Actor *a);
 MeshB *func_80152220(MeshB *arg0, s32 arg1);
 void func_8015D020(Actor *a);
 void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
@@ -267,11 +248,9 @@ void func_8013072C(void);
 void func_80131424(void);
 void func_801320E8(void);
 void func_8014A50C(void *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-void func_801B362C(Actor *arg0, s32 arg1, s32 arg2, f32 arg3);
 void func_8018D39C(s32 arg0);
 void func_801B760C(Vec3f *v);
 f32 func_80147460(f32 y, f32 x);
-s32 func_80133E24(Actor *a, f32 arg1);
 void func_801BC43C(void);
 void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 void func_80114784(void);
@@ -1344,7 +1323,7 @@ void func_801305D8(s16 id, s16 stop) {
     func_80130620(func_8017DBD8(&D_802904D0.sentinel, id), stop);
 }
 
-/* Make an object's Path head for stop `stop`: start its countdown, and aim one
+/* Make an object's PlatPath head for stop `stop`: start its countdown, and aim one
  * short of the stop from below (direction 1) or one past it from above
  * (direction -1); nothing if it is the stop last reached.
  *

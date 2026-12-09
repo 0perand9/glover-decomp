@@ -140,7 +140,6 @@ extern Thing *D_80297900;
 extern Thing *D_80297904;
 
 extern u8 D_801EC7E5;
-extern u16 D_801EC878;
 
 
 extern Vec3f  D_80202248[];

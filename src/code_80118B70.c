@@ -45,14 +45,6 @@ typedef struct ActSkel {
 /* The save slot, level record and level best-time record as
  * src/code_8011C7F0.c recovered them; see the comments there. */
 
-/* src/code_8011C7F0.c's sprite node, as far as this file reaches. */
-typedef struct ObjB {
-    /* 0x00 */ u8  pad00[0xC];
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ u8  pad14[0x60];
-} ObjB; /* 0x74 */
-
 extern Level     D_801E6910[];
 extern LevelBest D_801E6790[];
 /* Three name bytes copied into a best-time record, read with lbu. */
@@ -253,7 +245,7 @@ s32 func_801190BC(MenuInput *arg0, State *arg1) {
         if (D_801E64C0 == 1 && D_801E64C8 == 0) {
             return 0;
         }
-        switch ((s32)arg1->cur) {
+        switch (arg1->cur) {
         case 0:
             func_8013FBC0(&D_801EAA44[D_801EAB24], 0x1C);
             D_801EAA44[D_801EAB24].unk11 = 0;

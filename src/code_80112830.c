@@ -42,35 +42,6 @@ typedef struct ActSkel {
 
 /* The save slot as src/code_8011C7F0.c recovered it. */
 
-/* Sprite and ObjB as src/code_8014A5C0.c recovered them. */
-typedef struct Tile Tile;
-
-typedef struct Sprite {
-    /* 0x00 */ u8    pad00[0x34];
-    /* 0x34 */ Tile *unk34;
-    /* 0x38 */ u8    pad38[0xC];
-} Sprite; /* 0x44 */
-
-typedef struct ObjB {
-    /* 0x00 */ struct ObjB *next;
-    /* 0x04 */ struct ObjB *prev;
-    /* 0x08 */ void  *unk08;
-    /* 0x0C */ f32    unk0C;
-    /* 0x10 */ f32    unk10;
-    /* 0x14 */ s16    unk14;
-    /* 0x16 */ s16    unk16;
-    /* 0x18 */ s32    unk18;
-    /* 0x1C */ s32    unk1C;
-    /* 0x20 */ u8     unk20;
-    /* 0x21 */ u8     unk21;
-    /* 0x22 */ u8     unk22;
-    /* 0x23 */ u8     unk23;
-    /* 0x24 */ Tile  *unk24;
-    /* 0x28 */ Sprite unk28;
-    /* 0x6C */ s32    unk6C;
-    /* 0x70 */ void  *unk70;
-} ObjB; /* 0x74 */
-
 extern u8       D_80092030[];
 extern u8       D_800B7830[];
 extern s32      D_801E660C;
@@ -254,7 +225,7 @@ s32 func_80112F58(void *arg0, void *arg1) {
  *    ahead of D_801E65C8's (0x801140E8, 0x80114108).
  *  - both clamps have an `else` that stores the target, so the second undoes
  *    the first's step: the ROM's own logic.
- *  - `(s32)arg1->cur > 0` is a signed test (blez at 0x801143A8), as
+ *  - `arg1->cur > 0` is a signed test (blez at 0x801143A8), as
  *    func_801170DC's and func_801190BC's are.
  *  - D_801F69D0 is six ObjB directly ahead of D_801F6C88 (0x801F69D0 +
  *    6 * 0x74 = 0x801F6C88); the ROM walks their unk0C from 0x801F69DC in
@@ -423,7 +394,7 @@ s32 func_80112F80(MenuInput *arg0, State *arg1) {
         arg1->cur = 1;
     }
     if (arg0->code == 0 || arg0->code == 1) {
-        if ((s32)arg1->cur > 0) {
+        if (arg1->cur > 0) {
             D_801E6614[arg1->cur - 1] = 6.28f;
         }
     }

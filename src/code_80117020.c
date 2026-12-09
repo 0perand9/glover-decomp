@@ -35,33 +35,6 @@
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-/* src/code_8011C7F0.c's sprite node. */
-typedef struct Tile Tile;
-
-typedef struct Sprite {
-    /* 0x00 */ u8    pad00[0x34];
-    /* 0x34 */ Tile *unk34;
-    /* 0x38 */ u8    pad38[0xC];
-} Sprite; /* 0x44 */
-
-typedef struct ObjB {
-    /* 0x00 */ struct ObjB *next;
-    /* 0x04 */ u8     pad04[8];
-    /* 0x0C */ f32    unk0C;
-    /* 0x10 */ f32    unk10;
-    /* 0x14 */ u8     pad14[4];
-    /* 0x18 */ s32    unk18;
-    /* 0x1C */ s32    unk1C;
-    /* 0x20 */ u8     unk20;
-    /* 0x21 */ u8     unk21;
-    /* 0x22 */ u8     unk22;
-    /* 0x23 */ u8     unk23;
-    /* 0x24 */ Tile  *unk24;
-    /* 0x28 */ Sprite unk28;
-    /* 0x6C */ s32    unk6C;
-    /* 0x70 */ void  *unk70;
-} ObjB; /* 0x74 */
-
 /* The front-end state record and its menu items, as src/code_8010E0D0.c
  * recovered them. */
 
@@ -135,7 +108,7 @@ s32 func_80117020(MenuInput *arg0, State *arg1) {
  *    0x80117458).
  *  - only slider 1 clicks (func_801C08E4 with a five-frame gap); case 0 has
  *    no such block in the ROM.
- *  - `(s32)arg1->cur >= 2` is a signed test (slti at 0x801184B4), as the
+ *  - `arg1->cur >= 2` is a signed test (slti at 0x801184B4), as the
  *    switch in func_801190BC is.
  *  - no local buffer here: the frame's 8 bytes at 0x30($sp) are reload's
  *    (built without one the frame is the ROM's 0x70). */
@@ -251,7 +224,7 @@ s32 func_801170DC(MenuInput *arg0, State *arg1) {
     D_801E6614[2] *= 0.9;
     D_801E6614[3] *= 0.9;
     if (arg0->code == 4 || arg0->code == 5) {
-        if ((s32)arg1->cur >= 2 || arg0->code == 5) {
+        if (arg1->cur >= 2 || arg0->code == 5) {
             if (D_801E64C0 == 1 && D_801E64C8 == 0) {
                 return 0;
             }

@@ -14,16 +14,17 @@
  * nothing else needs anything: structs.h is at the bottom and the other two
  * include it. It is the layout the other N64 decompilations use, so the next
  * reader knows where to look. The game files include all three after
- * common.h; the SDK directories include none of them (the SDK has types named
- * Gfx, Vtx, Mtx and Sprite of its own, and so do several game files).
+ * common.h; the SDK directories include none of them (PR/gu.h has an MtxF and
+ * a Mtx of its own, and so does code_801A6820.c).
  *
  * SDK TYPES THE GAME USES come the other way: this file includes the SDK's
  * PUBLIC header that defines them, one small header per need, and no game
  * file keeps a copy. Today: PR/os_cont.h (OSContStatus, OSContPad),
  * PR/os_thread.h (OSPri, OSId), PR/os_message.h (OSMesg, OSMesgQueue,
- * OSEvent) and PR/os_time.h (OSTime, OSTimer). The SDK's private headers
- * (src/libultra/os/osint.h and the ones beside the sources) are not included
- * from here: they carry the library's internals.
+ * OSEvent), PR/os_time.h (OSTime, OSTimer) and PR/sp.h (Sprite, Bitmap, and
+ * the sprite library's prototypes; it brings PR/gbi.h: Gfx, Vtx). The SDK's
+ * private headers (src/libultra/os/osint.h and the ones beside the sources)
+ * are not included from here: they carry the library's internals.
  *
  * WHAT MAY BE HERE. A type is here only when every file that used to define
  * it has been compared field by field (notes/reconcile/inventory_structs.md)
@@ -47,6 +48,7 @@
 #include "PR/os_message.h"
 #include "PR/os_time.h"
 #include "PR/os_vi.h"
+#include "PR/sp.h"
 
 /* ---- basic value types -------------------------------------------------- */
 
@@ -207,36 +209,20 @@ struct ActCol;
 /* Types the four structs below point to that only one file describes. By tag
  * only, completed in that file; the tag names are ours. */
 struct StatsTrig;       /* ActStats.unk0C, code_8015C350.c's `Trig` */
-struct AnimSeg;         /* ActAnim.unk48, an array of 12-byte entries; code_80165340.c's `Seg`,
-                         * code_80197360.c's `AnimClip` (both: s16 at +0) */
-
-/* One RSP vertex, the SDK's Vtx_t: position, flag, texture coordinates,
- * colour. A Ptcl carries four of them (below). Five files have a `Vtx` of
- * their own with this shape; this one has a tag of its own so that it
- * collides with none of them (code_801A6820.c makes its Vtx this type). */
-typedef struct PtclVtx {
-    /* 0x00 */ s16 ob[3];
-    /* 0x06 */ u16 flag;
-    /* 0x08 */ s16 tc[2];
-    /* 0x0C */ u8  cn[4];
-} PtclVtx; /* 0x10 */
 
 /* A shadow's quad: four vertices, as the bytes of its template D_801F0238
  * are (integer positions, texture coordinates and colours, not floats) and
  * as code_801A6820.c draws it (the address handed on as the vertices).
  * Owner ruling 2026-12-09: retyped from MtxF.
- * Each vertex is in the SDK Vtx's union with `long long`, which makes it
+ * Each vertex is the SDK's Vtx, whose union with `long long` makes it
  * 8-aligned: code_801425D0.c copies the whole quad (func_80142700,
  * `actor->unkCC->unk10 = D_801F0238`) with four-word lw/sw steps, which
- * cc1's block move emits only for an object aligned to 4 or more; with the
- * bare 2-aligned PtclVtx the object changes (measured, objcheck). The
- * SDK's union also has a `Vtx_tn n` member, which nothing here shows. A
+ * cc1's block move emits only for an object aligned to 4 or more; with a
+ * bare 2-aligned Vtx_t the object changes (measured, objcheck). The
+ * union's `Vtx_tn n` member is the SDK's; nothing here shows it. A
  * struct because the copy is an assignment. */
 typedef struct ShadQuad {
-    union {
-        PtclVtx v;
-        long long int force_structure_alignment;
-    } v[4];
+    Vtx v[4];
 } ShadQuad; /* 0x40 */
 
 /* Actor.unkCC, "Act_Shad". 0x58 bytes by the allocator call; code_80179810.c
@@ -359,6 +345,18 @@ typedef struct ActAnim {
     /* 0x48 */ struct AnimSeg *unk48; /* 801425D0, 80165340, 80197360 (its `AnimClip`) */
     /* 0x4C */ f32 unk4C;           /* 801425D0, 80165340, 80191120, 80197360 */
 } ActAnim; /* 0x50 */
+
+/* One segment of the table an ActAnim plays from (ActAnim.unk48): 12 bytes,
+ * the stride every indexed access uses. Five files had it, all of this
+ * layout (code_80165340.c as `Seg`); none reaches +0x08. */
+typedef struct AnimSeg {
+    /* 0x00 */ s16 unk00;            /* first frame */
+    /* 0x02 */ s16 unk02;            /* last frame */
+    /* 0x04 */ f32 unk04;            /* default speed. A float: func_8019B7AC doubles entry
+                                      * [unk02]'s into ActAnim.unk0C; func_8019A990 reads entry
+                                      * 15's (lwc1 0xB8 off the table) */
+    /* 0x08 */ u8  pad08[4];
+} AnimSeg; /* 0x0C */
 
 /* +0xE0: the actor's collision planes, an array. The ROM names it too:
  * func_80182F64 (code_80182090.c) allocates `numPolys * 0x78` bytes for it
@@ -870,9 +868,27 @@ typedef struct PlatList {
     /* 0x004 */ Plat sentinel;
 } PlatList; /* 0x184 */
 
+/* What hangs off Plat+0x3C, "Plat_Crumb" to its allocator (0x34 bytes,
+ * func_8013FCDC at 0x80187144's call): a platform that crumbles. A frame
+ * counter and its two bounds, a float, a vector and the sound it plays.
+ * Three views: code_80179810.c's Fall (the counter and bounds, read), the
+ * script loader's Crumb (code_80182090.c, which only stores, the sound's
+ * members flattened), code_8011C7F0.c's Wave (the sound only). The bounds
+ * are s16 as code_80179810.c compares them; the loader's u16 stores are the
+ * same `sh`.
+ * CHOICE of names: the typedef after the allocation and the tag, as
+ * PlatFan; `sfx` as code_8011C7F0.c and NodeO. */
+typedef struct PlatCrumb {
+    /* 0x00 */ s16   unk00;
+    /* 0x02 */ s16   unk02;
+    /* 0x04 */ s16   unk04;
+    /* 0x06 */ u8    pad06[2];
+    /* 0x08 */ f32   unk08;
+    /* 0x0C */ Vec3f unk0C;
+    /* 0x18 */ SfxSlot sfx;
+} PlatCrumb; /* 0x34 */
+
 /* ---- the footprint record -------------------------------------------------- */
-
-
 
 /* 0x90 bytes, and the size is the ROM's: it is allocated as
  * func_8013FCDC(0x90, 1, "Footprint") (0x801A73F4, 0x801A8A78, 0x801AD808,
@@ -927,9 +943,11 @@ typedef struct Ptcl {
                                       * signed by the ROM (as u16 func_801A6844 is 41/109) */
     /* 0x42 */ s16    unk42;         /* signed by the ROM: lh at 0x801A6AB0, slt against an s32 */
     /* 0x44 */ u8     pad44[4];
-    /* 0x48 */ PtclVtx unk48[4];     /* 801A6820: the quad it is drawn with. func_801A6FD0 fills the
+    /* 0x48 */ Vtx_t   unk48[4];     /* 801A6820: the quad it is drawn with. func_801A6FD0 fills the
                                       * four in (sh 0x48..0x82, sb 0x54..0x87 off the record) and
-                                      * hands their address to the RSP (addiu 0x48 at 0x801A72C8) */
+                                      * hands their address to the RSP (addiu 0x48 at 0x801A72C8).
+                                      * Vtx_t and not the Vtx union: nothing shows the record
+                                      * 8-aligned */
     /* 0x88 */ s16    unk88;         /* 801A6820: sh at 0x801A6888 from an int argument. Stored
                                       * only: the sign is CHOICE (EXCEPTIONS.md) */
     /* 0x8A */ u8     unk8A;         /* sb at 0x80176DE8, 0x801A03D0, 0x801B53F4 */
@@ -1238,6 +1256,42 @@ typedef struct SprList {
     /* 0x3C */ s32  unk3C;           /* 8014A5C0: sw at 0x8014B23C, lw at 0x8014B31C */
     /* 0x40 */ Src *unk40;           /* named by 8014A5C0, NO INSTRUCTION FOUND by the search */
 } SprList; /* 0x44 */
+
+/* A screen sprite, 0x74 bytes: two links, the picture, a screen position,
+ * a depth, the two draw scales, four colour bytes, the bitmap array and the
+ * SDK Sprite (PR/sp.h) it is drawn through, and an optional frame list.
+ * code_8014A5C0.c owns its lists (D_8028D9C0 and the two beside it hold the
+ * count at head + 0x74; func_8014B03C computes `addiu $a0,$a1,-0x74` back
+ * from one) and draws it (func_8014B110); func_8014A460 / func_8014A50C
+ * (code_80147000.c) make one. code_801B7B40.c's hint panel is three of them.
+ * Ten files had their own copy, all of code_8014A5C0.c's layout; the text is
+ * that file's. */
+typedef struct ObjB {
+    /* 0x00 */ struct ObjB *next;
+    /* 0x04 */ struct ObjB *prev;
+    /* 0x08 */ Src *unk08;           /* the picture: func_8014FCF8 binds it (func_8014A460);
+                                      * func_8014B110 stores a frame of unk70 here */
+    /* 0x0C */ f32 unk0C;            /* screen x / y (func_8014D66C writes both) */
+    /* 0x10 */ f32 unk10;
+    /* 0x14 */ s16 unk14;            /* the depth the lists are sorted by (sh at 0x8014A4D8) */
+    /* 0x16 */ s16 unk16;            /* current frame of unk70 (lh/lhu+sh in func_8014B110,
+                                      * wrapped at unk70->unk04) */
+    /* 0x18 */ s32 unk18;            /* the two draw scales, 0x400 = 1.0 */
+    /* 0x1C */ s32 unk1C;
+    /* 0x20 */ u8  unk20;            /* the colour spColor is given (func_8014B110) */
+    /* 0x21 */ u8  unk21;
+    /* 0x22 */ u8  unk22;
+    /* 0x23 */ u8  unk23;
+    /* 0x24 */ Bitmap *unk24;        /* the tiles func_8014A760 lays out; unk28.bitmap is
+                                      * pointed at them */
+    /* 0x28 */ Sprite unk28;         /* struct-assigned from the template D_801ED34C
+                                      * (func_8014A5C0); its attr is func_8014A460's last
+                                      * argument (sh at 0x8014A4E4) */
+    /* 0x6C */ s32 unk6C;
+    /* 0x70 */ WidgetSub *unk70;     /* frame list, or NULL for a still sprite: the same
+                                      * {Src **, s16 count} record a Spr animates from
+                                      * (sw $zero at 0x8014A4C4) */
+} ObjB; /* 0x74 */
 
 /* A particle, what func_801B66D4 returns: an actor, four bytes and a sprite,
  * 0x120 bytes. The pool of them is D_802A2000[120] (two files declare the
@@ -1774,15 +1828,47 @@ typedef struct NodeJ {
     /* 0x3A */ s16 unk3A;
 } NodeJ;
 
-/* Stop: one definition for 4 files (8011AB30, 8012C5E0, 80179810, 8018E660). The text is src/code_80179810.c's. */
+/* Stop: one point of a platform's path ("Path_Point", 0x18 bytes, allocated by
+ * code_80182090.c's loader, which called it PathPoint). Five files; the text
+ * is src/code_80179810.c's.
+ * +0x10 is a word: func_801884A4 (code_80182090.c) stores an s16 into it
+ * with `sw`; func_8017A6B8 (code_80179810.c) passes it to func_80178134's
+ * s16 parameter, which cc1 narrows to `lh` of the low half (+0x12, at
+ * 0x8017AA20). Both
+ * objects are byte-identical so; the s16 at +0x12 they had before cannot
+ * give the loader's store. */
 typedef struct Stop {
     /* 0x00 */ Vec3f pos;
     /* 0x0C */ s16   unk0C;
-    /* 0x0E */ u8    pad0E[4];
-    /* 0x12 */ s16   unk12;
+    /* 0x0E */ u8    pad0E[2];
+    /* 0x10 */ s32   unk10;
     /* 0x14 */ s16   unk14;
     /* 0x16 */ s16   unk16;
 } Stop;
+
+/* What hangs off Plat+0x38, "Plat_Path" to its allocator (0x5C bytes,
+ * func_80182F64 in code_80182090.c): up to twenty stops, a countdown, the
+ * direction of travel, how many stops there are, the stop being made for and
+ * the one last reached, and the speed (the loader sets it: swc1 at
+ * 0x80185F7C).
+ * Nine views in nine files (Path in four, Anim, ObjPath, PlatPath, two bare
+ * completions of the tag); they agree at every offset any of them reaches.
+ * unk54 is signed: code_80179810.c adds it into a modulus; the loader's u8
+ * is a store of 1.
+ * CHOICE of names: `stops`, four files' (`points` in the loader, which
+ * allocates them; code_8011AB30.c named the first two); `numPoints`, the
+ * loader's, which counts them up to 20 (`unk55` in four files). */
+typedef struct PlatPath {
+    /* 0x00 */ Stop *stops[20];
+    /* 0x50 */ s16   unk50;          /* the countdown; func_801A44F8: lh at 0x801A4EF4, sh at
+                                      * 0x801A4EC4; func_801246AC sets it (0x80124A58) */
+    /* 0x52 */ u8    pad52[2];
+    /* 0x54 */ s8    unk54;
+    /* 0x55 */ u8    numPoints;
+    /* 0x56 */ u8    unk56;
+    /* 0x57 */ u8    unk57;
+    /* 0x58 */ f32   unk58;
+} PlatPath; /* 0x5C */
 
 /* Unk80150EA4Elem: one definition for 4 files (8010E0D0, 8011C7F0, 8014F400, 80150110). The text is src/code_8010E0D0.c's. */
 typedef struct Unk80150EA4Elem {
@@ -1883,6 +1969,53 @@ typedef struct NodeP {
     /* 0x48 */ s16  unk48;
     /* 0x4A */ s16  unk4A;
 } NodeP; /* 0x4C */
+
+/* One line of a hint's text and what follows it (0 another line, 1 a new
+ * page, 2 the end). The hints are three tables of these, one per language,
+ * defined in code_801EAB30.c (D_801EB538, D_801EBB30, D_801EC130);
+ * func_801B7B40 (code_801B7B40.c) picks one into D_802AA9D8.
+ * Both files called it Cue, which is code_801779C0.c's name for a different
+ * record (a music cue, 0x10 bytes); this one is named after the hint-giver
+ * it is read for. */
+typedef struct TipLine {
+    /* 0x00 */ u8 *unk00;
+    /* 0x04 */ s32 unk04;            /* lw at 0x801B821C (func_801B80A4) */
+} TipLine; /* 0x08 */
+
+/* A hint-giver, "tip" to its allocator (func_8013FCDC(sizeof(Tip), 1, "tip")
+ * in code_80182090.c), a node of the registry at 0x802AA918 (ListP): a
+ * position, the plane under it and its height above that plane
+ * (code_80182090.c fills both from func_8015B524, whose out-parameter +0x24
+ * is; code_801A6820.c draws its shadow from them), and the sprite it is
+ * drawn as at +0x78.
+ * Four views in four files: Tip in three, Decal in code_80182090.c (+0x24 as
+ * a Vec3f there, which `&dc->unk24` passed as the plane ** contradicts), and
+ * code_8011C7F0.c walked the list through a bare link. code_801B7B40.c had the
+ * sprite flattened (unk80, unk84, unk90, unk92, unk98: its unk08, unk0C,
+ * unk18, unk1A, unk20).
+ * It is not a NodeP, which the carve of code_801B7B40.c had borrowed for it:
+ * +0x4A is not an id here.
+ * CHOICE of link names: code_801B7B40.c's and code_801A6820.c's, as NodeO's;
+ * the other two called +0 `next`. */
+typedef struct Tip {
+    /* 0x00 */ struct Tip *prev;
+    /* 0x04 */ struct Tip *next;
+    /* 0x08 */ Vec3f unk08;
+    /* 0x14 */ u8    unk14;
+    /* 0x15 */ u8    unk15;
+    /* 0x16 */ s16   unk16;
+    /* 0x18 */ s16   unk18;
+    /* 0x1A */ u8    pad1A[6];
+    /* 0x20 */ f32   unk20;
+    /* 0x24 */ struct ObjPlane *unk24;
+    /* 0x28 */ u8    pad28[4];
+    /* 0x2C */ u8    unk2C;          /* the shadow's opacity: lbu at 0x801A84D8 */
+    /* 0x2D */ u8    unk2D;
+    /* 0x2E */ u8    pad2E[0x4A];
+    /* 0x78 */ Spr   unk78;
+    /* 0xB0 */ s16   unkB0;
+    /* 0xB2 */ u8    padB2[6];
+} Tip; /* 0xB8 */
 
 /* Rgb: one definition for 3 files (8011C7F0, 8014A5C0, 801A8E30). The text is src/code_801A8E30.c's. */
 typedef struct Rgb {
@@ -2107,6 +2240,55 @@ typedef struct ListR {
     /* 0x4C */ s32   count;
 } ListR;
 
+/* The hint-givers' registry, 0x802AA918 (code_801B7B40.c). The count is a
+ * member: func_801B7BD0 is byte-exact only so (the measurement is there). */
+typedef struct ListP {
+    /* 0x00 */ Tip sentinel;
+    /* 0xB8 */ s32 count;
+} ListP;
+
+/* One cross-section of a motion-blur trail (NodeQ): its two ends and their
+ * two alphas. code_801B7B40.c called it Seg, a name five other files use for
+ * records of their own. */
+typedef struct BlurSeg {
+    /* 0x00 */ Vec3f unk00;
+    /* 0x0C */ Vec3f unk0C;
+    /* 0x18 */ u8    unk18;
+    /* 0x19 */ u8    unk19;
+} BlurSeg; /* 0x1C */
+
+/* The motion-blur trail, "Blur" to its allocator, and a node of the list at
+ * 0x802AA9E0 (ListQ): a ring of fifteen cross-sections and two buffers of the
+ * thirty vertices they are drawn from. The two buffers are one [2][30] array:
+ * func_801BA84C picks one with unk570 * 0x1E0, and func_801BA5BC fills both
+ * the same way spelled either way. The first vertex array sits at 0x1B0, four
+ * bytes past the end of the cross-sections, by the Vtx union's alignment.
+ * code_801B7B40.c draws them; code_80165340.c allocates two for the player
+ * (func_8013FCDC(0x578, 1, "Blur")) and names only the links.
+ * NOT RECONCILED with Blur below: code_80182090.c allocates a platform's as
+ * 0x580 bytes and writes an f32 at 0x578, while the list head's count is at
+ * +0x578 (0x802AAF58), so the node type stops where the head's does. */
+typedef struct NodeQ {
+    /* 0x000 */ struct NodeQ *prev;
+    /* 0x004 */ struct NodeQ *next;
+    /* 0x008 */ BlurSeg unk008[15];
+    /* 0x1B0 */ Vtx unk1B0[2][30];
+    /* 0x570 */ u8 unk570;
+    /* 0x571 */ u8 unk571;
+    /* 0x572 */ u8 unk572;
+    /* 0x573 */ u8 unk573;
+    /* 0x574 */ u8 unk574;
+    /* 0x575 */ u8 unk575;
+    /* 0x576 */ u8 unk576;
+    /* 0x577 */ u8 unk577;
+} NodeQ; /* 0x578 */
+
+/* The trails' registry, 0x802AA9E0 (code_801B7B40.c). */
+typedef struct ListQ {
+    /* 0x000 */ NodeQ sentinel;
+    /* 0x578 */ s32 count;
+} ListQ;
+
 /* Level: one definition for 3 files (80118B70, 8011C7F0, 8012C5E0). Merged by notes/reconcile/unify.py from the members each file's code reaches; each member names the first file that does. */
 typedef struct Level {
     /* 0x00 */ char name[0x28]; /* 8011C7F0 */
@@ -2173,7 +2355,10 @@ typedef struct MenuItem {
 /* State: one definition for 6 files (8010E0D0, 80110520, 80112830, 80114740, 80117020, 80118B70). The text is src/code_8010E0D0.c's. */
 typedef struct State {
     /* 0x00 */ s32 (*funcs[7])(MenuInput *, struct State *);
-    /* 0x1C */ u32 cur;
+    /* 0x1C */ s32 cur;              /* signed in the four screens (bgtz/blez/slti at 0x80111114,
+                                      * 0x80111138, 0x80111B4C, 0x80111D4C and more), unsigned in
+                                      * func_801100B8's two bound tests (sltu at 0x8011027C,
+                                      * 0x80110328), which cast: EXCEPTIONS.md */
     /* 0x20 */ s32 count;
     /* 0x24 */ MenuItem items[10];
 } State; /* 0xEC */

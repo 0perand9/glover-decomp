@@ -24,12 +24,6 @@ extern u8 D_801EEC44[][45];
  * include/variables.h; the per-file views of the record types below are the
  * repository-wide struct work (notes/reconcile/UNIFY_LOG.md). */
 
-typedef struct AnimSeg {
-    /* 0x00 */ s16 unk00;
-    /* 0x02 */ s16 unk02;
-    /* 0x04 */ f32 unk04;
-    /* 0x08 */ u8  unk08[4];
-} Seg;                                     /* 0x0C */
 
 /* A platform is `Plat` (include/structs.h, which has the whole record and the
  * evidence that an actor sits at +0x80).  What this file adds to that: here
@@ -47,11 +41,6 @@ typedef struct PlatMvSpn {                 /* Plat.unk34; src/code_80179810.c's 
     /* 0x14 */ u8    unk14[0x20];
     /* 0x34 */ Vec3f unk34;
 } ObjGear;
-
-typedef struct PlatPath {                  /* Plat.unk38; that file's `Path` */
-    /* 0x00 */ u8    unk00[0x50];
-    /* 0x50 */ s16   unk50;
-} ObjPath;
 
 typedef struct PlatSpin {                  /* Plat.unk2C; that file's `Spin` */
     /* 0x00 */ u8    unk00[0x38];
@@ -216,12 +205,6 @@ typedef struct ActSkel {
  * view of it, `Eye`, named the same members and is gone. */
 extern Camera D_8028F9C8;
 
-/* The two "Blur" objects (0x578 bytes from func_8013FCDC) open with the list
- * links of src/code_801B7B40.c's NodeQ, whose func_801BB064 unlinks them. */
-typedef struct NodeQ {
-    /* 0x00 */ struct NodeQ *prev;
-    /* 0x04 */ struct NodeQ *next;
-} NodeQ;
 
 /* The 0x1C-byte save slot, as declared in src/code_8011C7F0.c (matched). */
 
@@ -288,13 +271,9 @@ extern Plat     D_802904D4;
 extern s32      D_80297910;
 extern u32      D_80297BEC;
 extern ONode    D_802993A0;
-extern struct ActSkel *D_802996E4;
 extern Vec3f     D_8029F398[];
 
-void func_80133900(Actor *a);
-s32 func_80133E24(Actor *a, f32 frame);
 s32 func_80139CA0(char *name);
-void func_80133B90(Actor *a, f32 b);
 void func_80145298(void *o, f32 t, s16 lo, s16 hi, f32 dt);
 f32 func_80147460(f32 a, f32 b);
 void func_80147704(Quat *a, Quat *b, f32 t, Quat *out);

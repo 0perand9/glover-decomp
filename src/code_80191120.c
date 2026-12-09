@@ -125,7 +125,6 @@ extern s32  func_80139CA0(u8 *name);
 extern void func_80151FD0(UnkC8 **dst, s32 handle, u8 *name, s32 arg3);
 extern void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
 extern f32  D_801EEB58;
-extern UnkC8 *D_802996E4;
 void func_80195CD4(Unk300 *o, s32 idx);
 f32 func_8019655C(Unk300 *o);
 extern f32  func_8015B524(Vec3f *pos, void **arg1, void **arg2, UnkD8 *col);
@@ -178,7 +177,6 @@ extern void func_801ADDC4(Unk300 *o, s32 arg1, s32 arg2);
  * forced.  src/code_8014A5C0.c and src/code_8019A990.c declare it s16 and
  * match only because their call sites pass constants. */
 extern f32  func_80147460(f32 y, f32 x);
-extern void func_80133900(Unk300 *o);
 
 /* Still assembly in this file. */
 extern void func_80191284(Unk300 *o, s32 idx);
@@ -2311,7 +2309,7 @@ void func_80195794(Unk300 *o) {
 void func_80195CD4(Unk300 *o, s32 idx) {
     o->actor.unkD0 = &D_801ED8F0[idx];
     func_80191284(o, idx);
-    func_80133900(o);
+    func_80133900(&o->actor);
     func_8015C840(&o->actor);
     o->actor.unkBC.x = o->actor.unkBC.y = o->actor.unkBC.z = 0.0f;
     func_801919F4(o, idx);

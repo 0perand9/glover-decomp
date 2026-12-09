@@ -28,6 +28,11 @@
 /* Still assembly (code_801B6370.c). Read off the body: $a0 is compared as a signed word (slti 0x17 at 0x801B67E0); $a1 and $a2 are copied whole, three words each, to +0x34 and +0x58 of the record (0x801B6894, 0x801B67C8); $a3 and the word at 0x38($sp) are kept whole; the result is an element of D_802A2000[] (index * 0x120) or 0. Twelve files declared it, with five return types. */
 Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 
+/* src/code_8010C920.c */
+s32 func_8010D4DC(char *name, s32 mode);
+s32 func_8010D5FC(s32 fd);
+s32 func_8010D728(s32 fd, u8 *buf, u32 len);
+
 /* src/code_8010E0D0.c */
 void func_8010E6AC(void);
 /* As src/code_8010E0D0.c defines it. (code_8019A990.c) */
@@ -112,10 +117,14 @@ void func_801335A8(u8 arg0);
 void func_801336E8(void);
 
 /* src/code_80133900.c */
+void func_80133900(Actor *actor);
 /* An actor: unkDC is loaded off it (lw 0xDC, 0x801339B4). loop and queue are u8: the body masks both (andi 0xFF at 0x801339CC and 0x80133A2C). speed is f32: lwc1 0x38($sp) at 0x801339B8. Eight files declared it, six with s32 for the two bytes and one with s32 for the float; every caller is byte-identical with this. */
 void func_80133998(Actor *actor, s32 seg, u8 loop, u8 queue, f32 speed);
+void func_80133B90(Actor *actor, f32 speed);
 /* An actor (lw 0xDC off it at 0x80133B9C). Two files declared the parameter as the 0x300-byte record that opens with one. */
 void func_80133B9C(Actor *actor);
+void func_80133BD0(Actor *actor);
+s32 func_80133E24(Actor *actor, f32 frame);
 
 /* src/code_80133E60.c */
 s32 func_80133E60(void);
@@ -484,6 +493,7 @@ f32 func_801B1498(void);
 f32 func_801B150C(void);
 void func_801B1E48(void);
 void func_801B2A1C(void);
+void func_801B362C(Actor *a, struct ActSkel *model, s32 n, f32 speed);
 void func_801B392C(s32 arg0);
 void func_801B39DC(s32 arg0, s32 arg1, f32 arg2);
 void func_801B3CA8(void);

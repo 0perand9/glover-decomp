@@ -503,6 +503,7 @@ The method generalises to `main1d` and `main1f` and is written up in
    signed in the menu screens and is `u32` in `code_8010E0D0.c`; `func_8014D61C`
    takes `s16` where the ROM cannot tell `s16` from `s32`; four of
    `code_80133900.c`'s functions are still declared locally by their callers.
+   (Done on feat/shared-types, 2026-12-09: notes/reconcile/STATUS.md.)
 6. **`tools/MATCHING_GUIDE.md`** has a new closing section with the mechanisms
    found this round; the per-agent notes (`notes/ALLC_MID_NOTES.md`,
    `notes/ALLC_MID2_NOTES.md`, `notes/allc-8018_NOTES.md`,

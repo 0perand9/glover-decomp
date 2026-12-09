@@ -46,6 +46,7 @@ introduced them. Names introduced before main @ e9ae25a (`Vec3f`, `Quat`,
 | `ActShad`, `ActBeh`, `ActStats`, `ActAnim` | structs | a2a3a4a |
 | `struct StatsTrig`, `struct AnimSeg` | tags | a2a3a4a |
 | `SfxSlot` | struct, 0x1C. `src/code_80179810.c` and `src/code_80197360.c`, both held when it was introduced, define it locally and must drop their definition when they meet the header | the commit that adds this row |
+| `Sprite`, `Bitmap` and the `sp*` prototypes | `include/structs.h` includes `PR/sp.h` (feat/shared-types). A game file's own `Sprite`, `Tile` or `sp*` declaration no longer compiles: `Tile` is `Bitmap`, `TextCtx` (code_80145680.c) is `Sprite`; the members by offset are sp.h's (`unk34` -> `bitmap`, `unk3C` -> `rsp_dl_next`, `unk28` -> `nbitmaps`, `unk04`/`unk06` -> `width`/`height`, `unk10` -> `expx`, `unk20` -> `LUT`; Bitmap `unk00`..`unk0E` -> `width`, `width_img`, `s`, `t`, `buf`, `actualHeight`, `LUToffset`) | the commit that adds this row |
 
 ## Spellings the merge of main @ 5e866fe changed in files that landed there
 
@@ -388,3 +389,36 @@ sprites at +0xEC) and the list of them at 0x8029F210 are in `structs.h`.
 | a local `Part` (code_8011AB30.c: what func_801A9054 returns); `.unk038`, `.unk03C`, `.unk060`, `.unk0C0`, `.unk0D0` (`Skel *`), `.unk0E0` (`Mat *`, its `unk70`) | `Bullet`; `.act.unk30`, `.act.unk34`, `.act.unk58`, `.act.unkAC.w`, `.act.unkC8` (`struct ActSkel *`), `.act.unkD8` (`struct ActCol *`, its `unk058[0].unk18`: the first sphere) |
 | a local `Part` (code_80197360.c); `.unk60` | `Bullet`; `.act.unk58` |
 | a local `Wrap` (a link, a word, an `Actor`) and `ListW` (code_801425D0.c); `lw->next`, `w->unk00`, `w->unk08`, `(Wrap *)&D_8029F210` | `Bullet`, `BulletList`; `lw->sentinel.prev`, `w->prev`, `w->act`, `&D_8029F210.sentinel` |
+
+## The .bss blockers of code_801B7B40.c (feat/shared-types)
+
+`ObjB`, `Tip`, `ListP` and `TipLine` are defined in `structs.h`; `Sprite`
+and `Bitmap` come from `PR/sp.h` through it.
+
+| private spelling | shared spelling |
+|---|---|
+| a local `Sprite`, `typedef struct Tile Tile;` (seven files) | delete both; `Tile` is `Bitmap`, `.unk28.unk34` is `.unk28.bitmap` |
+| `TextCtx` (code_80145680.c) | `Sprite`; `unk04`, `unk06`, `unk10`, `unk20`, `unk28`, `unk34`, `unk3C` are `width`, `height`, `expx`, `LUT`, `nbitmaps`, `bitmap`, `rsp_dl_next` |
+| a local `ObjB` (ten files) | delete it; the members are the same |
+| `ObjB.unk3C` (code_80147000.c) | `.unk28.attr` |
+| a local `Tip` (code_801B7B40.c, code_80182090.c, code_801A6820.c); `Decal` (code_80182090.c) | `Tip`. `.next` at +0 (Decal) is `.prev` |
+| `Tip.unk80`, `.unk84`, `.unk90`, `.unk92`, `.unk98` (code_801B7B40.c) | `.unk78.unk08`, `.unk78.unk0C`, `.unk78.unk18`, `.unk78.unk1A`, `.unk78.unk20` |
+| `Tip.unk24` as `Vec3f *` or `Vec3f` | `struct ObjPlane *`; passed as the normal, `&t->unk24->n` |
+| `extern Tip D_802AA918;`, `Decal`, `Link` (code_801A6820.c, code_80182090.c, code_8011C7F0.c) | `ListP D_802AA918`; `.prev`/`.next` -> `.sentinel.prev`, `&D_802AA918` -> `&D_802AA918.sentinel` |
+| `Cue` for a line of hint text (code_801B7B40.c, code_801EAB30.c) | `TipLine`. code_801779C0.c's `Cue` (a music cue) keeps its name |
+| a local `Vtx` `{ x, y, z, flag, u, v, r, g, b, a }` (code_8014F400.c, code_80150110.c, code_80188F90.c) | the SDK's `Vtx` (`PR/gbi.h`, through structs.h): `.v.ob[0..2]`, `.v.flag`, `.v.tc[0..1]`, `.v.cn[0..3]` |
+| a local `Vtx_t` / `union Vtx` (code_801B7B40.c); `typedef PtclVtx Vtx;` (code_801A6820.c) | delete it; `PR/gbi.h` defines both. `vtx[i].cn[3]` -> `vtx[i].v.cn[3]` |
+| `PtclVtx` (structs.h, `Ptcl.unk48[4]`) | `Vtx_t`, the same struct |
+| `Seg` (code_801B7B40.c, a trail's cross-section) | `BlurSeg` |
+| a local `NodeQ` (code_801B7B40.c; code_80165340.c, links only), `ListQ` (code_801B7B40.c) | delete them; structs.h's are the same |
+| `extern Link D_802AA9E0;` (code_8011C7F0.c) | `ListQ D_802AA9E0`, walked with `NodeQ *` through `.sentinel.prev` |
+| `extern Link D_8029F170;` (code_8011C7F0.c), `extern PtclList D_8029F170;` (two files) | `PtclList D_8029F170` in `variables.h`; code_8011C7F0.c walks it with `Ptcl *` through `.sentinel.prev` |
+| `s32` / `Skel *` / `UnkC8 *` for the model pointers `D_802996E4`, `D_8029F0F0`, `D_8029F43C`, `D_8029F460`, `D_8029F5CC`, `D_8029F970`, `D_8029FA60` | `struct ActSkel *` in `variables.h` (func_80151FD0 loads each; they are stored into `Actor.unkC8`) |
+| `func_801B362C(Actor *, s32, s32, f32)` (five declarations) | `functions.h`: `(Actor *a, struct ActSkel *model, s32 n, f32 speed)` |
+| `State.cur` (structs.h) | `u32`; `(s32)arg1->cur` at eleven sites in four screens | `s32`; `(u32)state->cur` at func_801100B8's two bound tests (EXCEPTIONS.md) |
+| `D_801EC878` | `s16` (code_801425D0.c), `u16` (code_80139D70.c) | `s16` in `variables.h` |
+| `struct AnimSeg` (structs.h, tag only; completed by five files) | `AnimSeg`, complete; code_80165340.c's `Seg` is `AnimSeg`. A file that completes the tag itself no longer compiles |
+| `Fall` (code_80179810.c), `Crumb` (code_80182090.c), `Wave` (code_8011C7F0.c), a bare `struct PlatCrumb` (code_80155B90.c) | `PlatCrumb` (structs.h); `.slot` -> `.sfx`; `.unk1C`, `.unk24`, `.unk28`, `.unk2A` -> `.sfx.unk04`, `.sfx.unk0C`, `.sfx.unk10`, `.sfx.unk12` |
+| `Stop` +0x0E..+0x13 (structs.h): `u8 pad0E[4]; s16 unk12;` | `u8 pad0E[2]; s32 unk10;` (the loader stores a word there); code_80179810.c's `->unk12` -> `->unk10`, the same `lh 0x12` |
+| `PathPoint` (code_80182090.c); `.x`, `.y`, `.z` | `Stop`; `.pos.x`, `.pos.y`, `.pos.z` |
+| `Path` (four files), `Anim` (code_8011AB30.c), `ObjPath` (code_80165340.c), a bare `struct PlatPath` (two files) | `PlatPath` (structs.h); `.unk55` -> `.numPoints`; `.points` -> `.stops`; code_8011AB30.c's `.unk00`, `.unk04` -> `.stops[0]`, `.stops[1]` |

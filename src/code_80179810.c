@@ -51,15 +51,6 @@ typedef struct PlatStr {
 
 /* The timed fall hung off Plat+0x3C: a frame counter with two thresholds, a
  * weight, the place the object goes back to and the sound it makes. */
-typedef struct PlatCrumb {
-    /* 0x00 */ s16   unk00;
-    /* 0x02 */ s16   unk02;
-    /* 0x04 */ s16   unk04;
-    /* 0x06 */ u8    pad06[2];
-    /* 0x08 */ f32   unk08;
-    /* 0x0C */ Vec3f unk0C;
-    /* 0x18 */ SfxSlot slot;
-} Fall;
 
 /* The object's own rotation state (Plat+0x2C): a speed, per-axis "this axis
  * turns" flags, the angles this frame and last and the turn applied to each,
@@ -108,19 +99,6 @@ typedef struct PlatSpin {
 
 /* One stop on an object's path. */
 
-/* The path an object moves along (Plat+0x38): up to twenty stops, a
- * countdown, the direction of travel, how many stops there are, the one
- * being made for and the one last reached, and the speed. */
-typedef struct PlatPath {
-    /* 0x00 */ Stop *stops[20];
-    /* 0x50 */ s16   unk50;
-    /* 0x52 */ u8    pad52[2];
-    /* 0x54 */ s8    unk54;
-    /* 0x55 */ u8    unk55;
-    /* 0x56 */ u8    unk56;
-    /* 0x57 */ u8    unk57;
-    /* 0x58 */ f32   unk58;
-} Path; /* 0x5C */
 
 /* The circle an object is carried round (Plat+0x28), in the same terms as a
  * Spin: a speed, per-axis flags marking the axis the circle is about, a
@@ -241,10 +219,6 @@ typedef struct ActCol {
     /* 0x188 */ u8   pad188[4];
 } Col; /* 0x18C */
 
-/* PtclList is in include/structs.h; the declaration is still here because
- * src/code_8011C7F0.c (held) declares this address as a 4-byte link of its
- * own, so include/variables.h cannot carry it yet. */
-extern PtclList D_8029F170;
 /* the zero vector */
 /* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801EFC80,
  * 0x801EFC88), DEFINED here in the ROM's order (glover.yaml;
@@ -329,7 +303,7 @@ void func_801A6AEC(Ptcl *n);
  * piece and a puff (func_801B70F8) unless flag 0x80000; object 0x74 on level
  * 0x23 also flashes the screen and scatters twenty chunks.  Then
  * func_8017CF00 for every object left, a shake about its rest position for
- * one whose Fall has started and is not yet falling, and the orientation
+ * one whose PlatCrumb has started and is not yet falling, and the orientation
  * rebuilt from its Spin's angles.  func_8017DC10 last.
  *
  * WHY THIS SPELLING:
@@ -512,8 +486,8 @@ void func_80179F5C(Plat *o, s32 arg1) {
     if (o->unk28 != NULL && o->unk28->slot.handle != 0) {
         func_80178704(&o->unk28->slot);
     }
-    if (o->unk3C != NULL && o->unk3C->slot.handle != 0) {
-        func_80178704(&o->unk3C->slot);
+    if (o->unk3C != NULL && o->unk3C->sfx.handle != 0) {
+        func_80178704(&o->unk3C->sfx);
     }
     for (p = D_8029F170.sentinel.prev; p != &D_8029F170.sentinel; p = next) {
         next = p->prev;
@@ -675,7 +649,7 @@ void func_8017A38C(Plat *arg) {
  * guards, the sum stored from a copy), which is the post-increment inside
  * the test. */
 void func_8017A514(Plat *o) {
-    Fall *t = o->unk3C;
+    PlatCrumb *t = o->unk3C;
 
     if (t == NULL) {
         return;
@@ -694,26 +668,26 @@ void func_8017A514(Plat *o) {
     if (t->unk00++ > o->unk3C->unk02) {
         o->act.unk26 = 0;
         o->unk14 |= 4;
-        if (o->unk3C->slot.handle != 0) {
-            func_80178704(&o->unk3C->slot);
+        if (o->unk3C->sfx.handle != 0) {
+            func_80178704(&o->unk3C->sfx);
         }
     }
     if (o->unk3C->unk00 > o->unk3C->unk04) {
         o->act.unk58.y -= D_801ED680 * o->unk3C->unk08;
     }
-    if (o->unk3C->slot.unk12 == 0) {
+    if (o->unk3C->sfx.unk12 == 0) {
         return;
     }
     if (o->unk3C->unk00 > o->unk3C->unk04) {
-        o->unk3C->slot.unk04 -= 0x3C;
-        if (o->unk3C->slot.unk04 <= 0) {
-            func_80178704(&o->unk3C->slot);
+        o->unk3C->sfx.unk04 -= 0x3C;
+        if (o->unk3C->sfx.unk04 <= 0) {
+            func_80178704(&o->unk3C->sfx);
             return;
         }
-    } else if (o->unk3C->slot.handle == 0) {
-        func_801785E0(&o->unk3C->slot, o->unk3C->slot.unk12, o->unk3C->slot.unk0C, &o->act.unk34, o->unk3C->slot.unk10);
+    } else if (o->unk3C->sfx.handle == 0) {
+        func_801785E0(&o->unk3C->sfx, o->unk3C->sfx.unk12, o->unk3C->sfx.unk0C, &o->act.unk34, o->unk3C->sfx.unk10);
     }
-    func_80178760(&o->unk3C->slot);
+    func_80178760(&o->unk3C->sfx);
 }
 
 /* Move an object along its path (Plat+0x38), or just damp its velocity and
@@ -751,7 +725,7 @@ void func_8017A6B8(Plat *o, Vec3f *arg1) {
     o->act.unk58.y *= o->act.unk70;
     o->act.unk58.z *= o->act.unk70;
     moving = 1;
-    if (o->unk38 != NULL && o->unk38->unk55 >= 2) {
+    if (o->unk38 != NULL && o->unk38->numPoints >= 2) {
         if (o->unk38->unk50 >= -9 && o->unk38->unk50 <= -4) {
             if (D_8029F978.unkD8->unk178[0] == o) {
                 o->unk38->unk50 = -4;
@@ -772,7 +746,7 @@ void func_8017A6B8(Plat *o, Vec3f *arg1) {
         }
         if (o->unk38->unk50 > 0) {
             if (--o->unk38->unk50 == 0) {
-                o->unk38->unk56 = (o->unk38->unk56 + o->unk38->unk55 + o->unk38->unk54) % o->unk38->unk55;
+                o->unk38->unk56 = (o->unk38->unk56 + o->unk38->numPoints + o->unk38->unk54) % o->unk38->numPoints;
             }
         } else if (o->unk38->unk50 == 0 && (!(o->unk14 & 0x1000) || o->unk2C->unk38.y == o->unk2C->unk5C.y || (o->unk14 & 0x2000))) {
             if (o->unk20 != NULL) {
@@ -802,13 +776,13 @@ void func_8017A6B8(Plat *o, Vec3f *arg1) {
                 o->unk38->unk50 = o->unk38->stops[o->unk38->unk56]->unk0C;
                 o->unk38->unk57 = o->unk38->unk56;
                 if (o->unk38->stops[o->unk38->unk57]->unk16 != 0) {
-                    func_80178134(o->unk38->stops[o->unk38->unk57]->unk16, &o->act.unk34, o->unk38->stops[o->unk38->unk57]->unk12, o->unk38->stops[o->unk38->unk57]->unk14);
+                    func_80178134(o->unk38->stops[o->unk38->unk57]->unk16, &o->act.unk34, o->unk38->stops[o->unk38->unk57]->unk10, o->unk38->stops[o->unk38->unk57]->unk14);
                 }
                 if (o->unk14 & 0x1000) {
-                    o->unk2C->unk5C.y = func_801496C8(func_80147460(o->act.unk34.x - o->unk38->stops[(o->unk38->unk56 + o->unk38->unk55 + o->unk38->unk54) % o->unk38->unk55]->pos.x, o->act.unk34.z - o->unk38->stops[(o->unk38->unk56 + o->unk38->unk55 + o->unk38->unk54) % o->unk38->unk55]->pos.z));
+                    o->unk2C->unk5C.y = func_801496C8(func_80147460(o->act.unk34.x - o->unk38->stops[(o->unk38->unk56 + o->unk38->numPoints + o->unk38->unk54) % o->unk38->numPoints]->pos.x, o->act.unk34.z - o->unk38->stops[(o->unk38->unk56 + o->unk38->numPoints + o->unk38->unk54) % o->unk38->numPoints]->pos.z));
                 }
                 if (o->unk14 & 0x20) {
-                    if (o->unk38->unk57 == 0 || o->unk38->unk57 == o->unk38->unk55 - 1) {
+                    if (o->unk38->unk57 == 0 || o->unk38->unk57 == o->unk38->numPoints - 1) {
                         o->unk38->unk54 = -o->unk38->unk54;
                     }
                 }
@@ -886,7 +860,7 @@ void func_8017AE0C(Plat *o, Vec3f *arg1) {
     if (o->unk2C != NULL) {
         o->unk2C->unk44 = o->unk2C->unk38;
     }
-    if (o->unk38 != NULL && o->unk38->unk55 >= 2) {
+    if (o->unk38 != NULL && o->unk38->numPoints >= 2) {
         *arg1 = o->unk38->stops[o->unk38->unk56]->pos;
     }
     if (par == NULL) {
@@ -922,7 +896,7 @@ void func_8017AE0C(Plat *o, Vec3f *arg1) {
     o->act.unk34.x = par->act.unk34.x + sp10.x;
     o->act.unk34.y = par->act.unk34.y + sp10.y;
     o->act.unk34.z = par->act.unk34.z + sp10.z;
-    if (o->unk38 != NULL && o->unk38->unk55 >= 2) {
+    if (o->unk38 != NULL && o->unk38->numPoints >= 2) {
         func_8014915C(arg1, &o->unk38->stops[o->unk38->unk56]->pos, (&par->unk2C->unk38.x)[axis], axis);
     }
 }

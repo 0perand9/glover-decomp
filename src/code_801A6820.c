@@ -43,10 +43,6 @@
 #include "PR/gbi.h"
 
 
-/* PtclList is in include/structs.h; the declaration is still here because
- * src/code_8011C7F0.c (held) declares this address as a 4-byte link of its
- * own, so include/variables.h cannot carry it yet. */
-extern PtclList D_8029F170;
 
 /* As src/code_8010E0D0.c and src/code_8011C7F0.c declare it. */
 
@@ -157,13 +153,12 @@ f32 func_8015B524(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *
              (((b) & 0xFF) << 8) | ((a) & 0xFF);                            \
 }
 
-/* func_801A77D8's types and callees. Vtx is the SDK's Vtx_t shape, the
- * type of the four a Ptcl carries (include/structs.h), and Mtx the RSP
+/* func_801A77D8's types and callees. Vtx is the SDK's (PR/gbi.h); a Ptcl
+ * carries four of its Vtx_t. Mtx is the RSP
  * fixed-point matrix of include/PR/gu.h, declared here because gu.h's MtxF typedef collides with
  * structs.h's; the gu prototypes are spelled as code_80147000.c spells them.
  * D_801F0238 is the ShadQuad (include/structs.h) code_801425D0.c copies into
  * every new ActShad.unk10; the only use here is the address. */
-typedef PtclVtx Vtx;
 
 typedef union {
     s32 m[4][4];
@@ -621,7 +616,7 @@ void func_801A77D8(Vec3f *pos, Vec3f *dir, f32 size, f32 dist, u16 alpha, Vtx *v
     gDPSetPrimColor(D_80202240++, 0, 0, 0, 0, 0, alpha);
     if (vtx != (Vtx *)&D_801F0238) {
         for (i = 0; i < 4; i++) {
-            vtx[i].cn[3] = alpha;
+            vtx[i].v.cn[3] = alpha;
         }
     }
     func_80149C4C(&q, dir);
@@ -676,21 +671,6 @@ typedef struct Pool {
     /* 0x08 */ Actor *unk08;
 } Pool;
 Pool *func_801B5458(s32 id);
-
-/* A record of the list at D_802AA918 (src/code_80182090.c's Decal, whose
- * shadows these are): a position, a height, the normal it lies on and an
- * opacity. */
-typedef struct Tip {
-    /* 0x00 */ struct Tip *prev;
-    /* 0x04 */ struct Tip *next;
-    /* 0x08 */ Vec3f unk08;
-    /* 0x14 */ u8    pad14[0xC];
-    /* 0x20 */ f32   unk20;
-    /* 0x24 */ Vec3f *unk24;
-    /* 0x28 */ u8    pad28[4];
-    /* 0x2C */ u8    unk2C;         /* lbu at 0x801A84D8 */
-} Tip;
-extern Tip D_802AA918;
 
 /* The shadow pass: binds the shadow picture (D_80297908, an IA16 block
  * load) and draws a shadow quad with func_801A77D8 under every bullet, every
@@ -897,8 +877,8 @@ void func_801A7B8C(void) {
                           D_8028FBD8.unk518->act.unkCC->unk00, 0xFF, (Vtx *)&D_801F0238, &D_801ED3E0.xyz);
         }
     }
-    for (t = D_802AA918.prev; t != &D_802AA918; t = t->prev) {
-        func_801A77D8(&t->unk08, t->unk24, 10.0f, t->unk20, t->unk2C, (Vtx *)&D_801F0238, &D_801ED3E0.xyz);
+    for (t = D_802AA918.sentinel.prev; t != &D_802AA918.sentinel; t = t->prev) {
+        func_801A77D8(&t->unk08, &t->unk24->n, 10.0f, t->unk20, t->unk2C, (Vtx *)&D_801F0238, &D_801ED3E0.xyz);
     }
 }
 
