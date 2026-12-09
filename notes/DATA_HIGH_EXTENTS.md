@@ -253,3 +253,38 @@ the filler.
 
 2901 symbols moved as expected; all 13 references followed; no name of the
 object is a number; no raw word holds an address in either extent.
+
+## code_801AE510 (the ball's handling)
+
+### `.data`: `[0x801F1A90, 0x801F1AF8)`
+
+| address | size | bytes | type | references |
+|---|---|---|---|---|
+| *0x801F1A88* | 8 | 0.008f, "    " | | none. The float is unreferenced and probably code_801A8E30's last variable; the spaces are fill. Not claimed |
+| 0x801F1A90 | 4 | 0.003 | `f32` | 801AE510 only |
+| 0x801F1A94 | 4 | 0.003 | `f32` (variables.h) | 801AE510, 80133E60 |
+| 0x801F1A98 | 0xC | 7, 9, -1, 12, -1, -1 | `s16[6]` (variables.h) | 801AE510, 80165340 |
+| 0x801F1AA4 | 2 | -1 | `s16` | 801AE510 only |
+| *0x801F1AA6* | 2 | 0 | cc1's `.align 2` | |
+| 0x801F1AA8 | 0x10 | eight halfwords | `s16[8]` | 801AE510 only |
+| 0x801F1AB8 | 0x10 | eight halfwords | `s16[8]` | 801AE510 only |
+| 0x801F1AC8..0x801F1AD4 | 4 x 4 | 0.05, 1, 20, 2 | `f32` each | 801AE510 only |
+| 0x801F1AD8 | 0xC | 2.1, 4.1, 6.1 | `f32[3]` (the RULING NEEDED at the site stands) | 801AE510 only |
+| 0x801F1AE4 | 4 | 3 | `s32` | 801AE510 only |
+| 0x801F1AE8..0x801F1AF4 | 4 x 4 | 0.3, 0.3, 16.5, 6 | `f32` each | 801AE510 only |
+| *0x801F1AF8* | 8 | 0, 400030C0 | | none; the zero word could be an unused variable, the second is fill. Not claimed |
+
+The two eight-halfword tables are indexed by the ball kind; whether their
+last (zero) halfword is an element or alignment is not shown.
+
+### `.bss`: NOT DEFINED
+
+The object's block is the ball's state, `[0x8029F430?, 0x8029FA64)`, and its
+lower end is not settled: 0x8029F398..0x8029F3AC are referenced only by
+code_80165340 and 0x8029F428 only by code_8018B310, between code_801A8E30's
+0x8029F394 and this object's first own word 0x8029F430. The block holds the
+records eighteen other objects use (`D_8029F468` Unk164, `D_8029F5D8` Actor[],
+the ball `D_8029F978` with the members other files name as globals
+0x8029F9A0..0x8029FA60). `include/variables.h` declares several of them
+already, so the header rule needs every one there, with types the other
+files agree on; that is reconcile work, not done here.

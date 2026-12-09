@@ -3164,6 +3164,11 @@ segments:
       # and stays in main_data_r18c.
       - [0xF10A8, .data, code_80191120]
       - [0xF1194, data, main_data_r18c]
+      # src/code_801AE510.c's .data, ROM 0xF2A90..0xF2AF8, vram
+      # 0x801F1A90..0x801F1AF8 (notes/DATA_HIGH_EXTENTS.md). Behind it a zero
+      # word and the fill word 400030C0 stay in main_data_r46z.
+      - [0xF2A90, .data, code_801AE510]
+      - [0xF2AF8, data, main_data_r46z]
       # src/code_801B4010.c's .data, ROM 0xF2B00..0xF2B18, vram
       # 0x801F1B00..0x801F1B18 (notes/DATA_HIGH_EXTENTS.md). The eight bytes
       # behind it read as fill.

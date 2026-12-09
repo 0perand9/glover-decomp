@@ -243,9 +243,68 @@ extern Rank D_801ED938[];
  * file reads the byte at +0x11 of the one in use. */
 extern s32 D_8029F460;
 extern s32 D_8029FA60;
-extern f32 D_801F1A90;
-extern f32 D_801F1AE8;
-extern f32 D_801F1AEC;
+
+/* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801F1A90,
+ * 0x801F1AF8), DEFINED here in the ROM's order (glover.yaml;
+ * notes/DATA_HIGH_EXTENTS.md has the extent's evidence, notes/STITCH_FREE.md
+ * the rules). The order of these lines is the layout; the two bytes at
+ * 0x801F1AA6 are cc1's `.align 2` ahead of an array.
+ *
+ * The ball's squash and the value it moves a quarter of the way to
+ * (func_801AEE04); src/code_80133E60.c sets the second for the look-around
+ * view. include/variables.h declares D_801F1A94 and D_801F1A98. */
+f32 D_801F1A90 = 0.003f;
+f32 D_801F1A94 = 0.003f;
+/* Per ball kind (D_8029F468.unk1F); src/code_80165340.c copies an element
+ * into two power-up timers. Six: the next symbol is twelve bytes on. */
+s16 D_801F1A98[6] = { 7, 9, -1, 12, -1, -1 };
+/* func_801AEE04 sets it to 8 or -1. */
+s16 D_801F1AA4 = -1;
+/* Two more per-kind tables, read by func_801AEE04 (added into the rolling
+ * sound's unk10 from the first, a volume factor out of 256 from the second). Eight
+ * each by their extent; the last element of each is zero and whether it is
+ * an element or the two bytes of alignment ahead of the next array the ROM
+ * cannot say. */
+s16 D_801F1AA8[8] = { 60, -30, 70, 90, 28, 30, 28, 0 };
+s16 D_801F1AB8[8] = { 0x14C, 0x1400, 0x14C, 0x100, 0, 0x100, 0, 0 };
+/* The ball's tuning, all read by func_801AEE04: the growth per frame (0.05,
+ * or 0.2 when func_801AEE04 sets it), the shrink divisor, the frames a
+ * change of look runs, the period of the circling particle's spin. */
+f32 D_801F1AC8 = 0.05f;
+f32 D_801F1ACC = 1.0f;
+f32 D_801F1AD0 = 20.0f;
+f32 D_801F1AD4 = 2.0f;
+/* The periods of the three colour channels of the circling particle. An
+ * array of three and not three scalars: with three scalars the loads for
+ * the first func_80149724 are scheduled above the four `sh` stores through
+ * the particle and the last store lands in the call's delay slot; as
+ * elements of one array they stay behind the stores, as in the ROM
+ * (0x801AF4B8..0x801AF4E4).
+ * RULING NEEDED: in form this is the contract's "declaring a scalar as an
+ * array", the same question as D_8028FBB0[2] in include/variables.h.  What
+ * the ROM shows is that the three loads are scheduled as an aggregate's
+ * members are (as three scalars the function is 2032 of 2038 by LCS, the
+ * same length).  What it does not show is the aggregate's extent: that it
+ * is these three floats is read from their use, one per colour channel.
+ * LARGER STRUCT? Checked 2026-12-09 (notes/BLANKET_REVISIT.md): the ROM
+ * cannot show one. As a Vec3f the function is byte-exact, and so is the
+ * whole run D_801F1AC8..D_801F1AE4 (the ball's other tuning words, all read
+ * only by this function) declared as ONE struct with these three as a member
+ * -- linked, `make verify` identical. As three scalars it is not. So an
+ * aggregate is required and its extent is free between the three and the
+ * whole run; the data shows no record (the run is scalars and the two s16
+ * tables D_801F1AA8/D_801F1AB8, each with its own symbol in every
+ * reference), and the values (2.1, 4.1, 6.1) are one set, used by index. */
+f32 D_801F1AD8[3] = { 2.1f, 4.1f, 6.1f };
+s32 D_801F1AE4 = 3;
+/* The factor func_801B182C eases (the first) toward the second. */
+f32 D_801F1AE8 = 0.3f;
+f32 D_801F1AEC = 0.3f;
+/* How far the ball is held above (or sunk below) the hand: D_801F1AF0 is
+ * the full hold height, lower with the power-up D_80290188[9]; each frame
+ * the hold moves at most D_801F1AF4 either way. */
+f32 D_801F1AF0 = 16.5f;
+f32 D_801F1AF4 = 6.0f;
 
 s32 func_801B1B4C(Vec3f *arg0, Vec3f *arg1);
 f32 sinf(f32 x);
@@ -434,36 +493,6 @@ void func_801AEC14(void) {
 void func_8017479C(void);
 f32 sqrtf(f32 x);
 void func_801B10B8(Actor *a, Vec3f *dir, f32 speed, f32 max);
-extern s16 D_801F1AA4;
-extern s16 D_801F1AA8[];
-extern s16 D_801F1AB8[];
-extern f32 D_801F1AC8;
-extern f32 D_801F1ACC;
-extern f32 D_801F1AD0;
-extern f32 D_801F1AD4;
-/* The periods of the three colour channels of the circling particle. An
- * array of three and not three scalars: with three scalars the loads for
- * the first func_80149724 are scheduled above the four `sh` stores through
- * the particle and the last store lands in the call's delay slot; as
- * elements of one array they stay behind the stores, as in the ROM
- * (0x801AF4B8..0x801AF4E4).
- * RULING NEEDED: in form this is the contract's "declaring a scalar as an
- * array", the same question as D_8028FBB0[2] in include/variables.h.  What
- * the ROM shows is that the three loads are scheduled as an aggregate's
- * members are (as three scalars the function is 2032 of 2038 by LCS, the
- * same length).  What it does not show is the aggregate's extent: that it
- * is these three floats is read from their use, one per colour channel.
- * LARGER STRUCT? Checked 2026-12-09 (notes/BLANKET_REVISIT.md): the ROM
- * cannot show one. As a Vec3f the function is byte-exact, and so is the
- * whole run D_801F1AC8..D_801F1AE4 (the ball's other tuning words, all read
- * only by this function) declared as ONE struct with these three as a member
- * -- linked, `make verify` identical. As three scalars it is not. So an
- * aggregate is required and its extent is free between the three and the
- * whole run; the data shows no record (the run is scalars and the two s16
- * tables D_801F1AA8/D_801F1AB8, each with its own symbol in every
- * reference), and the values (2.1, 4.1, 6.1) are one set, used by index. */
-extern f32 D_801F1AD8[3];
-extern s32 D_801F1AE4;
 extern u32 D_80297BEC;          /* u32, as src/code_801BB710.c has it */
 
 #define CLAMP(x, lo, hi) MIN(MAX(lo, x), hi)
@@ -1273,8 +1302,6 @@ void func_801B1E48(void) {
  * the full hold height, lower with the power-up D_80290188[9]. */
 extern f32 D_8029F430;
 extern f32 D_8029F434;
-extern f32 D_801F1AF0;
-extern f32 D_801F1AF4;
 
 #define CLAMP(x, lo, hi) MIN(MAX(lo, x), hi)
 
