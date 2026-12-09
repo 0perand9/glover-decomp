@@ -1,0 +1,51 @@
+1. SYMBOLS
+   2106 symbols defined by an object in the shifted region; 2106 moved as expected
+   57 symbols in the shifted region are given their value by a linker script, not by an object:
+     44 as an offset from a defined symbol; they moved as expected
+       of this object: none
+     13 as a NUMBER; they did not move
+       of this object: none
+       of the rest of .data/.bss: 13
+   this object's own, defined by the object:
+     D_801EC900   801EC900 -> 801EC910  +16
+     D_801EC904   801EC904 -> 801EC914  +16
+     D_801EC908   801EC908 -> 801EC918  +16
+     D_801EC940   801EC940 -> 801EC950  +16
+     D_801EC994   801EC994 -> 801EC9A4  +16
+     D_801ECA00   801ECA00 -> 801ECA10  +16
+     D_801ECAA4   801ECAA4 -> 801ECAB4  +16
+     D_801ECE04   801ECE04 -> 801ECE14  +16
+     D_801ED324   801ED324 -> 801ED334  +16
+     D_801ED338   801ED338 -> 801ED348  +16
+     D_801ED34C   801ED34C -> 801ED35C  +16
+     D_801ED390   801ED390 -> 801ED3A0  +16
+     D_801ED391   801ED391 -> 801ED3A1  +16
+     D_801ED392   801ED392 -> 801ED3A2  +16
+     D_801ED393   801ED393 -> 801ED3A3  +16
+     D_801ED394   801ED394 -> 801ED3A4  +16
+     D_801ED398   801ED398 -> 801ED3A8  +16
+     D_801ED39C   801ED39C -> 801ED3AC  +16
+     D_801ED3A0   801ED3A0 -> 801ED3B0  +16
+     D_801ED3A8   801ED3A8 -> 801ED3B8  +16
+     D_801ED3B0   801ED3B0 -> 801ED3C0  +16
+     D_801ED3B8   801ED3B8 -> 801ED3C8  +16
+     D_801ED3BC   801ED3BC -> 801ED3CC  +16
+2. RELOCATIONS
+   78 references to this object's globals; 78 followed
+   references to OTHER symbols of the shifted region that did not follow: 36, to 9 symbols
+     D_801ED401(3) D_801ED402(3) D_801ED403(9) D_801ED427(1) D_801ED65A(2) D_801EEBC9(3) D_801F0279(1) D_801F5690(1) D_80269F70(13)
+3. WORDS OF THE IMAGE
+   13823 words differ between the two images (position-corrected); 0 of them are not relocation sites
+   raw words holding an address of this object (verified image, every byte offset): 18
+     word-aligned, at a relocation site: 4
+     word-aligned, NOT at a relocation site: 5 rom 0x2B0C84=801ECF0F rom 0x5DD43C=801ECE76 rom 0x64CB74=801ED1FE rom 0x69D254=801ECE21 rom 0x6CD614=801ECB12
+     unaligned: 9, of which 0 are the low half of a relocated lui followed by the next opcode
+       other: rom 0x5703F6=801ED30D
+       other: rom 0x57E159=801ED0FA
+       other: rom 0x5E2BF6=801ECB02
+       other: rom 0x5FB06B=801ED034
+       other: rom 0x645E09=801ED010
+       other: rom 0x67905A=801ECE0F
+       other: rom 0x67A2C9=801ED2FC
+       other: rom 0x6C673A=801ECE1B
+       other: rom 0x6CD557=801ECBBF

@@ -1794,3 +1794,8 @@ D_801EC7F6 = 0x801EC7F6; // defined:True
 D_801EC866 = 0x801EC866; // defined:True
 D_801EC87A = 0x801EC87A; // defined:True
 D_801EC878 = 0x801EC878; // size:0x2
+// src/code_80145680.c's .data: three odd-address bytes, which splat would
+// otherwise number in undefined_syms_auto.txt over the definitions.
+D_801ED391 = 0x801ED391; // defined:True
+D_801ED392 = 0x801ED392; // defined:True
+D_801ED393 = 0x801ED393; // defined:True
