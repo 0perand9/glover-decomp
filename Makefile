@@ -885,8 +885,13 @@ SDK_DATA16_TUS := \
   src/libultra/io/siacs.c \
   src/libultra/io/controller.c \
   src/libultra/io/pimgr.c \
-  src/libultra/io/piacs.c
+  src/libultra/io/piacs.c \
+  src/libultra/io/vi.c
 $(foreach f,$(SDK_DATA16_TUS),build/$(f).o): FIXUPFLAGS := --sdk --pad-data16
+# The same for .rodata: each pool ends short of the next object's 16-byte line
+# and the zeros between are the object's trailing .align, not a blob.
+build/src/libultra/io/aisetfreq.c.o: FIXUPFLAGS := --sdk --pad-rodata16
+build/src/libaudio/resample.c.o: FIXUPFLAGS := --sdk --pad-rodata16
 build/src/sp/sprite.c.o: FIXUPFLAGS := --sdk --pad-rodata16 --pad-data16 --hilo-pad
 # The gu (graphics utility) objects, vram 0x801C4030-0x801C61A0. Same build as
 # the io objects above and for the same reason, but here the three behaviours
@@ -936,6 +941,9 @@ $(foreach f,$(SDK_GU_TUS),build/$(f).o): FIXUPFLAGS := --sdk --no-pool-doubles
 # win and shed the 12 pad bytes, shifting everything above main_data's split by
 # 0xC -- which is exactly how the first landing attempt failed.
 build/src/libultra/gu/rotate.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-data16
+# lookathil.c: its five doubles end eight bytes short of perspective.c's run on
+# the 16-byte line, and the zeros between are its trailing .align.
+build/src/libultra/gu/lookathil.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-rodata16
 
 # Raw binary blobs (assets, and any region not yet classified) are wrapped into
 # relocatable objects so the linker can place them verbatim. The blob must land
