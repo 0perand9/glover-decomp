@@ -133,21 +133,18 @@ typedef struct Blk {
 } Blk;
 
 /* (The first of the two was `Hud D_8028FAC8`, now members unk100/unk108 of
- * the camera object, include/structs.h.)
+ * the camera object, include/structs.h.  The second was `Timers D_8029F5C4`,
+ * now members unk15C/unk160 of D_8029F468.)
  * Both of these are objects rather than bare scalars, and func_801B13CC
  * settles it by instruction count: it reads and writes each one, and the ROM
  * materialises the address into a register (`la` then 0($r)), which
  * MATCHING_GUIDE.md's table says a bare scalar never does -- a bare scalar
  * emits lui/lw for the read and lui/sw for the write every time.  For the
- * Timers case the difference is not even cosmetic: with the address in a
- * register the `D_8029F5C4.unk04 = 0` store is ONE instruction, so reorg can
+ * timer the difference is not even cosmetic: with the address in a
+ * register the `D_8029F468.unk160 = 0` store is ONE instruction, so reorg can
  * annul it into the ROM's `bgtzl` delay slot; as a bare scalar it is two, the
  * slot cannot be filled, and the function comes out a word long. */
 
-typedef struct Timers {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s8 unk04;
-} Timers;
 
 typedef struct Grid {
     /* 0x00 */ u8 unk00[0x1C];
@@ -210,7 +207,6 @@ typedef struct Mode {
 } Mode;
 
 extern Blk D_80290300;
-extern Timers D_8029F5C4;
 extern Grid *D_8029F440[];
 extern Quat D_8029FA14;
 /* The spawn cursor at 0x8029FA50 is Actor.unk0D8, NOT a bare `Spawn *` global,
@@ -242,12 +238,6 @@ extern Src *D_80297900;
  * does not say. */
 extern s8 D_8029F487;
 extern s32 D_8029F5CC;
-extern s32 D_8029F584;
-extern s32 D_8029F588;
-extern s32 D_802901B8[];
-extern s32 D_8029F570;
-extern f32 D_802900F8;
-extern f32 D_802900FC;
 extern Rank D_801ED938[];
 /* The save slots, 0x1C bytes each, as src/code_8011C7F0.c has them; this
  * file reads the byte at +0x11 of the one in use. */
@@ -403,7 +393,7 @@ void func_801AEB0C(void *arg0) {
         func_8015C840(&D_80297940[i]);
     }
     D_8029F468.unk104 = arg0;
-    D_8029F570 = 0;
+    D_8029F468.unk108 = 0.0f;
     D_8029F978.unkD8->unk18B = 4;
     *D_8029F438 = D_80297900->unk1C;
     *D_8029F96C = D_80297900->unk20;
@@ -462,7 +452,16 @@ extern f32 D_801F1AD4;
  * the ROM shows is that the three loads are scheduled as an aggregate's
  * members are (as three scalars the function is 2032 of 2038 by LCS, the
  * same length).  What it does not show is the aggregate's extent: that it
- * is these three floats is read from their use, one per colour channel. */
+ * is these three floats is read from their use, one per colour channel.
+ * LARGER STRUCT? Checked 2026-12-09 (notes/BLANKET_REVISIT.md): the ROM
+ * cannot show one. As a Vec3f the function is byte-exact, and so is the
+ * whole run D_801F1AC8..D_801F1AE4 (the ball's other tuning words, all read
+ * only by this function) declared as ONE struct with these three as a member
+ * -- linked, `make verify` identical. As three scalars it is not. So an
+ * aggregate is required and its extent is free between the three and the
+ * whole run; the data shows no record (the run is scalars and the two s16
+ * tables D_801F1AA8/D_801F1AB8, each with its own symbol in every
+ * reference), and the values (2.1, 4.1, 6.1) are one set, used by index. */
 extern f32 D_801F1AD8[3];
 extern s32 D_801F1AE4;
 extern u32 D_80297BEC;          /* u32, as src/code_801BB710.c has it */
@@ -903,8 +902,8 @@ void func_801AEE04(void) {
 
 
 /* The timer at 0x8029F5C4 is read here as the float it is,
- * D_8029F468.unk15C (lwc1, c.eq.s against zero); this file's `Timers` view of
- * the same word only ever stores zero through it.  0.7, 0.5 and 0.4 are double
+ * D_8029F468.unk15C (lwc1, c.eq.s against zero); the rest of this file only
+ * ever stores zero through it.  0.7, 0.5 and 0.4 are double
  * literals (cvt.d.s, add.d/mul.d, cvt.s.d) pooled at 0x8010B84C, 4 mod 8.
  * func_801B101C is defined below this function, so its call stays a `jal`. */
 void func_801B0DDC(void) {
@@ -1022,8 +1021,8 @@ void func_801B13CC(void) {
         D_8028F9C8.unk108 = D_80290300.unk030;
     }
     D_80290300.unk048 = D_8028FBCC;
-    if (D_8029F5C4.unk04 > 0) {
-        D_8029F5C4.unk04 = 0;
+    if (D_8029F468.unk160 > 0) {
+        D_8029F468.unk160 = 0;
     }
 }
 
@@ -1426,13 +1425,13 @@ void func_801B2A1C(void) {
     Quat sp10;
     Quat sp20;
 
-    D_801ED3E0.w = D_80290300.unk054 - D_802900FC;
+    D_801ED3E0.w = D_80290300.unk054 - D_8028FBD8.unk520.y;
     func_80148C3C(&sp20, &D_801ED3E0);
     func_801488C0(&D_8029FA14, &sp20, &D_8029FA14);
     sp10.xyz.z = -sinf(D_80290300.unk054);
     sp10.xyz.x = cosf(D_80290300.unk054);
     sp10.xyz.y = 0.0f;
-    sp10.w = D_80290300.unk050 - D_802900F8;
+    sp10.w = D_80290300.unk050 - D_8028FBD8.unk520.x;
     func_80148C3C(&sp20, &sp10);
     func_801488C0(&D_8029FA14, &sp20, &D_8029FA14);
 }
@@ -1853,13 +1852,14 @@ void func_801B39DC(s32 arg0, s32 arg1, f32 arg2) {
 
 /* Runs the swap when exactly one of arg0 and the current mode is 6.  `old` is
  * s32, not s8: the ROM's `lb` already sign-extends and stores the result
- * straight into the s32 at 0x8029F588, whereas an s8 local costs an lbu plus
+ * straight into the s32 at 0x8029F588 (unk120), whereas an s8 local costs an lbu plus
  * an sll/sra pair to widen it again.
  *
  * D_8029F5CC is genuinely a bare scalar, and here that is measurable rather
  * than assumed: it is read and written in one basic block, and the ROM keeps
  * the folded lui/lw and lui/sw form instead of materialising the address. It
- * is 8 bytes above D_8029F5C4, so this is what bounds the Timers object.
+ * is D_8029F468's first byte past its end (+0x164), so this is what bounds
+ * that object.
  *
  * The new mode goes to func_801B39DC as D_8029F487, read back after the
  * store, as func_801AEE04 passes it at both its calls: the ROM narrows it at
@@ -1878,31 +1878,33 @@ void func_801B3BB8(s32 arg0) {
     }
     for (i = 1; i < 7; i++) {
         if (i != arg0) {
-            D_802901B8[i - 1] = 0;
+            /* the fifteen words from D_80290188[5] (code_801A8E30.c's
+             * func_801ADFC8 walks them), entries 7..12 here */
+            D_80290188[i + 11] = 0;
         }
     }
     old = D_8029F487;
-    D_8029F584 = 0;
+    D_8029F468.unk11C = 0;
     D_8029F487 = arg0;
-    D_8029F588 = old;
+    D_8029F468.unk120 = old;
     func_801B39DC(D_8029F487, old, 0);
 }
 
-/* The two Timers stores being members of one object is what puts the
- * D_8029F5C4.unk00 store into the two idle cycles of the mode load's latency,
+/* The two timer stores being members of one object is what puts the
+ * D_8029F468.unk15C store into the two idle cycles of the mode load's latency,
  * where the ROM has it.  As two separate globals they do not conflict, sched1
  * sinks the store past the table load, and seven source orderings all come
  * out 40/46.  The merge was forced independently by func_801B13CC. */
 void func_801B3CA8(void) {
     func_80178134(0xB0, &D_8029F978.unk34, 100, 128);
-    D_8029F5C4.unk00 = 0;
+    D_8029F468.unk15C = 0.0f;
     func_8018C700(D_801F1A98[D_8029F468.unk1F], -1);
     /* The ROM copies three floats here as one aggregate (three lw/sw) and
      * stores the fourth separately: an axis and an angle (func_80148C3C
      * takes them as such). This is one of the sites that gave Quat its
      * Vec3f first member (include/structs.h). */
     D_8029F978.unkAC.xyz = D_801ED3E0.xyz;
-    D_8029F5C4.unk04 = -20;
+    D_8029F468.unk160 = -20;
     D_8029F978.unkAC.w = 2.0f;
     func_801B7764(&D_8029F978.unk34, 5, 0x13);
 }

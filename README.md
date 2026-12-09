@@ -9,12 +9,14 @@ baserom.z64   sha1 270be17b3c8da9b88a7b99c2a545b0bce16837f4   8,388,608 bytes
 
 ## Status
 
-**80.52% of the code segment is C**, byte-for-byte identical to the original ROM
-(as of 2026-12-07). **One function is still assembly**: `func_80191284`.
+**80.85% of the code segment is C**, byte-for-byte identical to the original ROM
+(as of 2026-12-09). Functions still in assembly: `func_80191284`, `func_8010D170`
+(SN's debugger loop), and 109 IDO-compiled audio functions found on 2026-12-09
+in what had been counted as RSP microcode (`notes/FUNCTION_REGIONS.md`).
 
 ```
-built from C            809,368 B   80.52%
-built from assembly     195,860 B   19.48%
+built from C            812,716 B   80.85%
+built from assembly     192,512 B   19.15%
 code segment total    1,005,228 B
                                     (+ 7,383,373 B of raw assets, excluded below)
 ```
@@ -43,10 +45,12 @@ What the 19.48% is, measured from the linker map:
 | bytes | what | is it decompilation work? |
 |---|---|---|
 | 152,264 | data blobs under `asm/data/`: the game's initialised `.data` (about 135 KB) and the `.rodata` not yet owned by a C file, chiefly the 14.7 KB localised string table | **yes** -- these are C variable definitions in the original. `src/code_80133E60.c` shows the recipe (`notes/STITCH_FREE.md`) |
-| 31,012 | RSP microcode (`main1f2`) | no |
-| 6,064 | SN's host-comms and exception code (`asm/main.s`) | no -- assembly in the original |
+| 18,480 | IDO-compiled audio code, three objects carved out of what was counted as microcode (`src/code_801BF800.c`, `code_801C2C10.c`, `code_801C3710.c`, all `GLOBAL_ASM`) | **yes**, but needs IDO in the build -- `notes/FUNCTION_REGIONS.md` |
+| 12,532 | RSP microcode (`main1f2`) | no |
+| 2,160 | SN's hand-written exception code (`asm/main.s`) | no -- assembly in the original |
+| 556 | `func_8010D170`, the last function of SN's PC file-server client (`src/code_8010C920.c`), held only by its blob-owned jump table | yes |
 | 4,448 | libultra's hand-written `.s` objects | no -- assembly in the original |
-| 1,012 | linker fill and seam records | no |
+| 1,228 | linker fill and seam records | no |
 | 536 | `func_80191284` | yes |
 
 So the functions are done bar one; the data is the job that is left.
@@ -143,19 +147,19 @@ tree **without** having passed the test above one by one, and none of them is a
 precedent. Each carries its evidence in a comment at the site; the list, for
 whoever revisits them:
 
-| what | where |
-|---|---|
-| a variable for the red channel, set in both arms | `func_801ABD38` |
-| a repeated `if (k >= 0.0f)` test (the ROM has two branches on one compare) | `func_801B2B58` |
-| a single-use local holding the ball actor's address | `func_801B4078` |
-| `Plane *p = NULL;`, an initialiser nothing reads | `func_80162FF8` |
-| `pl = &D_802902D8;` at the head of a loop body that does not read it | `func_801A7B8C` |
-| `goto done` out of two nested list walks | `func_80157708` |
-| two left/right pointer pairs declared as arrays of two (`D_8028FBB0`, `D_802902D0`) | `func_8018C700`, `func_8018D39C` |
-| three adjacent floats declared as one array (`D_801F1AD8[3]`) | `func_801AEE04` |
-| the run 15/16 seam: six functions carved as ONE object, `src/code_80133900.c`, which is **not proved** (see its `glover.yaml` comment) | `func_80133900` .. `func_80133E24` |
-| `src/code_80147000.c` built `-O3` | `Makefile` |
-| three assembler rules in `tools/fixup_asm.py`, each with its ROM count in its comment: the second nop behind an emptied `bc1fl` slot (9 of 9 sites), the nop behind a multiply hoisted out of a `j` (10 of 10), a label kept in front of the HI/LO hazard nop (2 sites, both in the function it lands -- the thin one) | `func_801170DC`, `func_801B1B4C`, `func_80112F80`, `func_80157708`, `func_80160EFC`, `func_801AEE04`, `func_8014B8F8` |
+| what | where | revisited 2026-12-09 (`notes/BLANKET_REVISIT.md`) |
+|---|---|---|
+| a variable for the red channel, set in both arms | `func_801ABD38` | demonstrated, for a ruling: the 0xFF is one pseudo across a merge (the `alpha` argument of `func_801835F4`) |
+| a repeated `if (k >= 0.0f)` test (the ROM has two branches on one compare) | `func_801B2B58` | demonstrated in kind (a second test of the one compare), not in letter; not re-measured |
+| a single-use local holding the ball actor's address | `func_801B4078` | open; `?:` and operand-order spellings ruled out |
+| `Plane *p = NULL;`, an initialiser nothing reads | `func_80162FF8` | demonstrated in kind (an earlier reference flow deletes), not in letter |
+| `pl = &D_802902D8;` at the head of a loop body that does not read it | `func_801A7B8C` | open; six more spellings ruled out |
+| `goto done` out of two nested list walks | `func_80157708` | demonstrated, for a ruling: the control flow itself; the goto-free form (a flag) is excluded |
+| two left/right pointer pairs declared as arrays of two (`D_8028FBB0`, `D_802902D0`) | `func_8018C700`, `func_8018D39C` | demonstrated, for a ruling: an aggregate is required; no larger struct is shown |
+| three adjacent floats declared as one array (`D_801F1AD8[3]`) | `func_801AEE04` | demonstrated, for a ruling: an aggregate is required; its extent is not shown (a struct over the whole run is also exact) |
+| the run 15/16 seam: six functions carved as ONE object, `src/code_80133900.c`, which is **not proved** (see its `glover.yaml` comment) | `func_80133900` .. `func_80133E24` | not taken (out of scope) |
+| `src/code_80147000.c` built `-O3` | `Makefile` | not taken (out of scope) |
+| three assembler rules in `tools/fixup_asm.py`, each with its ROM count in its comment: the second nop behind an emptied `bc1fl` slot (9 of 9 sites), the nop behind a multiply hoisted out of a `j` (10 of 10), a label kept in front of the HI/LO hazard nop (2 sites, both in the function it lands -- the thin one) | `func_801170DC`, `func_801B1B4C`, `func_80112F80`, `func_80157708`, `func_80160EFC`, `func_801AEE04`, `func_8014B8F8` | not taken (out of scope) |
 
 An uninitialised read added to *steer* code generation, rather than one the ROM
 performs, is still rejected.

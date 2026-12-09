@@ -200,11 +200,9 @@ extern s32 D_8028F1FC[];
 extern Unk8028F7D8 D_8028F7D8[5];
 extern Unk8028F7DC D_8028F7DC[];
 extern Unk8028F82C D_8028F82C[];
-extern s32 D_8029019C[];
 extern u8 *D_80290410;
 extern Song D_80290420;
 
-/* The object at 0x8028FBD8, likewise: src/code_80165340.c's Unk5AC. (code_80197360.c) */
 extern Vec3f D_802978F4;
 
 extern Actor D_8029F5D8[];
@@ -435,17 +433,39 @@ extern Camera D_8028F9C8;
  * member of an aggregate, by codegen two scalars cannot give.  What it does
  * not show is the aggregate's extent, that it is exactly the pair: that is
  * read from func_80150110 (left and right of one material) and from
- * D_8028FBB8[2], the two skin textures these words come from. */
+ * D_8028FBB8[2], the two skin textures these words come from.
+ * LARGER STRUCT? Checked 2026-12-09 (notes/BLANKET_REVISIT.md), for this
+ * pair and D_802902D0: none shown. Every instruction in the ROM that touches
+ * either pair addresses it by its own symbol (%hi/%lo of the pair, [1] as
+ * +4); nothing reaches it off a neighbour's base or a neighbour off its base.
+ * The neighbours (D_8028FBB8[2] here, the Actor D_802902D8 behind D_802902D0)
+ * are aggregates already, so their codegen could not tell a larger record
+ * from separate globals either. The other materials' words that
+ * func_80150168 records (D_8029F438/D_8029F96C for "gball", D_8029F45C/
+ * D_8029FA5C for "cball", D_8029F968/D_8029F5D0 for "gbl_bt") sit at no
+ * common offset from anything, so they show no per-character record. The
+ * pair is the smallest aggregate the ROM requires and the largest its users
+ * show. */
 extern s32 *D_8028FBB0[2];
 extern f32 D_8028FBCC;
 
 /* The 0x5AC-byte object at 0x8028FBD8, whose base and extent
- * src/code_80165340.c derives (func_801758D0 zeroes exactly that).  Only the
- * member this file touches is named: the object the player is riding. (code_80179810.c) */
+ * src/code_80165340.c derives (func_801758D0 zeroes exactly that); see Unk5AC
+ * in include/structs.h. */
 extern Unk5AC D_8028FBD8;
 
-/* The 100 bytes behind D_8028FBD8, [0x80290188, 0x802901EC): func_8011F9F4
- * (src/code_8011C7F0.c) zeroes exactly that. (code_80179810.c) */
+/* The 100 bytes behind it, [0x80290188, 0x802901EC).  func_8011F9F4 and
+ * func_8011FB8C (matched, src/code_8011C7F0.c) zero exactly that with
+ * func_8013FBC0(D_80290188, 100), and func_8011FB8C stores 0x802901E0 as
+ * "sw 0x58($s0)" off &D_80290188 (0x8011FCE0).  Every access anywhere is a
+ * word, or a byte of one narrowed by a byte store (src/code_80132940.c), so
+ * twenty-five s32; an array, as that file declares it -- a struct of words
+ * would assemble identically.  [18] is shown to be an element here too: its
+ * load keeps its place after case 30's D_801FAA90[i].unk0E8 store in
+ * func_8016A058 (a varying in-struct store may alias an in-struct load, not a
+ * scalar), landing in $v1 just ahead of the test, so case 6's tail
+ * cross-jumps to 0x8016D88C.  [5..19] are fifteen counters walked as one run
+ * (src/code_8014A5C0.c, src/code_801A8E30.c, src/code_801AE510.c). */
 extern s32 D_80290188[25];
 
 /* The second pair of shin palette words (see D_8028FBB0 above).
@@ -460,7 +480,9 @@ extern s32 D_80290188[25];
  * back only when it is not a bare register, so at offset 0 the two loads
  * never meet, while at offset 4 the address is a sum, is folded, and they
  * do. The asymmetry between the two elements is that rule and nothing else
- * produces it. */
+ * produces it. No larger struct is shown (see D_8028FBB0 above): in
+ * particular nothing addresses D_802902D8, the actor directly behind, from
+ * this pair's base. */
 extern s32 *D_802902D0[2];
 
 /* An actor record: Glover, in code_8015C350.c's reading of func_8016225C
@@ -517,11 +539,8 @@ extern BulletList D_8029F210;
 extern s32 *D_8029F438;
 extern s32 *D_8029F45C;
 
-/* The object at 0x8029F468 (src/code_80165340.c's `Unk164`, where its base
- * and what is and is not shown about it are written up). (code_80179810.c)
- *
- * The object at 0x8029F468, as far as this file reads it; the layout and the
- * evidence for its extent are at src/code_80165340.c's Unk164. (code_80197360.c) */
+/* The object at 0x8029F468; see Unk164 in include/structs.h for its layout
+ * and what is and is not shown about its base and extent. */
 extern Unk164 D_8029F468;
 
 extern s32 *D_8029F5D0;
@@ -607,24 +626,5 @@ extern u8 D_B0492500[];
 extern u8 D_B04D5890[];
 extern u8 D_B077BBE0[];
 extern u8 D_B077DE20[];
-
-/* See Unk5AC in include/structs.h for the evidence that 0x8028FBD8..0x80290184
- * is one object. */
-extern Unk5AC D_8028FBD8;
-
-/* The 100 bytes behind it, [0x80290188, 0x802901EC).  func_8011F9F4 and
- * func_8011FB8C (matched, src/code_8011C7F0.c) zero exactly that with
- * func_8013FBC0(D_80290188, 100), and func_8011FB8C stores 0x802901E0 as
- * "sw 0x58($s0)" off &D_80290188 (0x8011FCE0).  Every access anywhere is a
- * word, so twenty-five s32; an array, as that file declares it -- a struct of
- * words would assemble identically.  [18] is shown to be an element here
- * too: its load keeps its place after case 30's D_801FAA90[i].unk0E8 store
- * (a varying in-struct store may alias an in-struct load, not a scalar),
- * landing in $v1 just ahead of the test, so case 6's tail cross-jumps to
- * 0x8016D88C. */
-extern s32 D_80290188[25];
-
-/* See Unk164 in include/structs.h. */
-extern Unk164 D_8029F468;
 
 #endif /* VARIABLES_H */

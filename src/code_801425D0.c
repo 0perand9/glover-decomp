@@ -183,7 +183,6 @@ extern Chunk  *D_80269F68;
 extern Node   *D_8026A140;
 
 extern u8      D_8028F914[];
-extern u8      D_8029F5C9;
 /* D_80269F80, D_80269F84 and D_8026A054 are this object's fields at +0x10,
  * +0x14 and +0xE4. The target's `addiu $v0,$v0,-0xE4` is cc1's related-value
  * CSE, which only fires when the addresses share one symbol. */
@@ -691,7 +690,7 @@ void func_801431AC(void) {
     s32 d;
 
     func_801804A0(3, "NEAR");
-    if (D_8029F5C9 != 0) {
+    if (D_8029F468.unk161 != 0) {
         func_801B3D60();
     }
     D_80269F70.count = 0;

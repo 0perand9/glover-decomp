@@ -1419,7 +1419,10 @@ typedef struct Unk5AC {
     /* 0x518 */ Pcl   *unk518;     /* func_80175560 stores func_801B66D4's result here; 801B4010
                                     * reads it as an actor, which a Pcl opens with */
     /* 0x51C */ s16    unk51C;
-    /* 0x51E */ u8     unk51E[0xE];
+    /* 0x51E */ u8     unk51E[2];
+    /* 0x520 */ Vec3f  unk520;     /* 80139D70 (func_8013F358) copies the player actor's unk78
+                                    * into it whole; 801AE510 (func_801B2A1C) reads .x and .y.
+                                    * Both files had it as a global of their own, D_802900F8 */
     /* 0x52C */ s32    unk52C;     /* 80165340 (func_80171924): lw at 0x80172F68 (`slti 3`),
                                     * lw / addiu 1 / sw at 0x80173284, `sw $zero` at 0x801732A0 */
     /* 0x530 */ s16    unk530;
@@ -1431,7 +1434,8 @@ typedef struct Unk5AC {
                                     * (func_80171924: base formed at 0x80172474, index scaled
                                     * `sll 1` and added at 0x80172480/84, slti at 0x801724C0;
                                     * func_8017E49C: 0x8017E808, slti at 0x8017E82C), and
-                                    * func_801ADFC0 indexes it by its argument (0x801ADFD8..E8).
+                                    * func_801ADFC8 (801A8E30, which had it as a u16 global of its own,
+                                    * D_80290118) indexes it by its argument (0x801ADFD8..E8).
                                     * The third element is +0x544, which code_80165340.c had
                                     * as a scalar `unk544` (func_80176758: lh at 0x80176780,
                                     * sh at 0x8017691C) and code_8011AB30.c as a global of its
@@ -1490,8 +1494,8 @@ typedef struct Unk5AC {
  * it does the player's second actor D_8028FBD8.unk1F8, and func_801AEE04
  * takes an actor's member offsets off it (+0x34, +0x78, +0x7C, +0x9C from
  * 0x8029F504) and its +0xC8 from 0x8029F487. 0xE4 bytes, sizeof(Actor).
- * unk15C is read as a float here (0x8016A994 lwc1) and declared s32 in
- * src/code_801AE510.c's `Timers`, which only tests the byte behind it. */
+ * unk15C is read as a float here (0x8016A994 lwc1); src/code_801AE510.c,
+ * which had it and unk160 as a `Timers` of its own, only stores zero to it. */
 typedef struct Unk164 {
     /* 0x000 */ s32   unk00;
     /* 0x004 */ Unk300 *unk04;            /* `Unk300 *` in src/code_80191120.c; case 42

@@ -237,7 +237,6 @@ extern Group D_802993A0;
 extern Blk D_80290300;
 extern Kind D_801F0330[];
 
-extern u16 D_80290118[];
 extern s32 D_801F19B4;
 extern s32 D_8029F970;
 extern s32 D_8029F43C;
@@ -1377,6 +1376,11 @@ extern struct ActSkel *D_8029F0F0;
  * variables 336; the call written in each arm 331 (LCS), with or without
  * locals; one call with g and bl as two ?: on the test 337 (LCS).  The three
  * are s16: as s32, $a0 gets a sign-extension the ROM does not have (336).
+ * Revisited 2026-12-09: this is the argument of the ruling on func_801835F4's
+ * `alpha` (a constant in one register across a merge can only be one pseudo,
+ * so a variable), with the alternative mechanism excluded by the 336 row; the
+ * triple in each arm is the spelling of the two that keeps r, g and bl alike.
+ * Demonstrated, for a ruling (notes/BLANKET_REVISIT.md).
  *
  * func_8014D61C's first three parameters are s16 (code_8014A5C0.c): this is
  * the one caller in the ROM that passes them variables, and it sign-extends
@@ -2116,7 +2120,7 @@ void func_801ADDC4(Actor *t, s16 idx, s16 delta) {
 void func_801ADFC8(s16 arg0) {
     s32 i;
 
-    D_80290118[arg0] = D_80290118[arg0] + D_801F19B4;
+    D_8028FBD8.unk540[arg0] += D_801F19B4;
     if (arg0 == 2) {
         if (D_8029F978.unk2C == &D_802902D8) {
             func_80167604(9);
@@ -2124,10 +2128,10 @@ void func_801ADFC8(s16 arg0) {
             D_8029F978.unk2C = NULL;
         }
         for (i = 0; i < 15; i++) {
-            if (D_8029019C[i] >= 41) {
+            if (D_80290188[i + 5] >= 41) {
                 if (i < 7 || i > 12) {
                     if (i != 4) {
-                        D_8029019C[i] = 40;
+                        D_80290188[i + 5] = 40;
                     } else {
                         func_8018D39C(4);
                         D_8028FBD8.unk510 = 0;

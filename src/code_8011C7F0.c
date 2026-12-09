@@ -297,8 +297,6 @@ typedef struct PlatPath {
  * D_8028FBF8, unk574 its D_8029014C, unk124 its D_8029F58C. */
 
 extern Camera D_8028F9C8;
-extern Unk5AC D_8028FBD8;
-extern Unk164 D_8029F468;
 
 /* NodeO/ListO and NodeN/ListN are src/code_801B7B40.c's layouts with the
  * padding past what that file needed spelled out: its
@@ -511,17 +509,14 @@ extern LevelBest D_801E6790[];
  * way. */
 extern f32 D_801F94CC;
 
-/* Two adjacent word pairs. The AGGREGATE reference is proved and the shape is
- * not: as bare `extern s32` (the spelling src/code_80182090.c and
- * src/code_80132940.c use) the same true_dependence clause lets sched1 hoist
- * the second word's load above the store into D_801EAA44[i].unk04 and
- * func_8012801C reads 167/168; with both as aggregates it is 168/168.
- * %lo(sym+4) and %lo(sym_plus_4) assemble identically, so array-of-two versus
- * two members cannot be told apart -- the array reading is supported, not
- * proved, by func_8011F9F4 in this same object passing &D_80290188 with a
- * byte count. src/code_80132940.c carries the scalar spelling byte-exactly,
- * so this is a per-TU divergence like the D_801FA9A8 one above. */
-extern s32 D_80290188[];
+/* Two adjacent word pairs, D_80290188[0..1] (include/variables.h) and these.
+ * The AGGREGATE reference is proved and the shape is not: as bare
+ * `extern s32` the same true_dependence clause lets sched1 hoist the second
+ * word's load above the store into D_801EAA44[i].unk04 and func_8012801C
+ * reads 167/168; with both as aggregates it is 168/168. %lo(sym+4) and
+ * %lo(sym_plus_4) assemble identically, so array versus members cannot be
+ * told apart -- the array reading is supported, not proved, by func_8011F9F4
+ * in this same object passing &D_80290188 with a byte count. */
 extern s32 D_80299394[];
 
 
