@@ -104,7 +104,6 @@ extern s16 D_801EFD44;
 
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern void *memcpy(void *dst, void *src, s32 n);
-extern void func_80151FD0(ActSkel **dst, s32 arg1, u8 *name, s32 arg3);
 extern u8 D_80297C18[];
 extern f32   func_80147460(f32 y, f32 x);
 extern f32   sqrtf(f32);

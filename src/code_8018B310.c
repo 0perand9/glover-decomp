@@ -53,7 +53,6 @@ void func_8018BFA4(void);
 void func_8018D39C(s32 arg0);
 void func_8018E260(s32 points);
 s32  func_80139CA0(u8 *name);
-void func_80151FD0(struct ActSkel **dst, s32 handle, u8 *name, s32 arg3);
 
 extern u8 *D_801EFD08[];
 /* The particle textures (src/code_801B6370.c), as far as this file's sprite

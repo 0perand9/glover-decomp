@@ -196,7 +196,6 @@ f32 sqrtf(f32 x);
 s32 func_80139CA0(char *name);
 void func_801B0DDC(void);
 void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
-void func_80151FD0(struct ActSkel **dst, s32 handle, s32 arg2, s32 arg3);
 MdlNode *func_80152220(MdlNode *arg0, s32 arg1);
 void func_8015D020(Actor *a);
 void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);

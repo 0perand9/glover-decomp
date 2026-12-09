@@ -262,7 +262,6 @@ void func_80147B10(Quat *a, Quat *b, f32 c, Quat *d);
 void func_801489F0(Quat *a, Quat *b);
 void func_801499EC(Vec3f *a, Vec3f *b, Quat *c);
 MdlNode *func_80152220(MdlNode *root, s32 key);
-void func_80151FD0(struct ActSkel **dst, s32 handle, char *name, s32 arg3);
 s32 func_8016536C(s32 state);
 void func_8017479C(void);
 void func_801735E8(void);

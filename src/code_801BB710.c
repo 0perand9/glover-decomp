@@ -191,7 +191,6 @@ s8   func_801BB938(void);
 void func_801BB9AC(u8 id, u8 show);
 s32  func_801BC5E4(s32 arg0);
 s32  func_80139CA0(u8 *name);
-void func_80151FD0(struct ActSkel **dst, s32 handle, u8 *name, s32 arg3);
 void func_8015C580(void *arg0);
 void func_8015CA7C(void *arg0, s32 arg1);
 void func_8018C700(s16 arg0, s32 arg1);

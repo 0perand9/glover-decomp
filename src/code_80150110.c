@@ -183,7 +183,6 @@ extern f32 func_801C4030(f32 arg0);
 void func_80150168(u8 *arg0, s32 arg1, Obj *arg2);
 void func_8015092C(Obj *arg0, s32 arg1);
 f32 func_80151EC0(Unk80151EC0 *arg0);
-void func_80151FD0(ActSkel **out, s32 key, u8 *name, s32 verbose);
 Unk80152220 *func_80152220(Unk80152220 *arg0, s32 arg1);
 void func_801528E0(MdlNode *arg0);
 void func_80153588(MdlNode *arg0);

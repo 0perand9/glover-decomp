@@ -92,7 +92,6 @@ extern s32  sprintf(void *buf, void *fmt, ...);
 extern void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 void func_80195794(Unk300 *o);
 extern s32  func_80139CA0(u8 *name);
-extern void func_80151FD0(ActSkel **dst, s32 handle, u8 *name, s32 arg3);
 extern void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
 extern f32  D_801EEB58;
 void func_80195CD4(Unk300 *o, s32 idx);

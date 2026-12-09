@@ -147,7 +147,6 @@ extern s32     D_801EC814;
 extern Kind    D_801F0330[];
 
 extern s32  func_80139CA0(u8 *name);
-extern void func_80151FD0(ActSkel **dst, s32 handle, u8 *name, s32 arg3);
 extern void func_801804A0(s32, u8 *);
 extern void func_80180534(s32);
 extern void func_801B3D60(void);
