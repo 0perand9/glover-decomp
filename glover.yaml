@@ -3282,6 +3282,11 @@ segments:
       # two bytes end off a word boundary and stay in main_data_r28z.
       - [0xEFB70, .data, code_80162BE0]
       - [0xEFBC8, data, main_data_r28z]
+      # code_80165340's .data, ROM 0xEFBD0..0xF047C, vram
+      # 0x801EEBD0..0x801EF47C: the player's tuning and the 45x45 state
+      # transition table (notes/DATA_HIGH_EXTENTS.md). Fill on both sides.
+      - [0xEFBD0, .data, code_80165340]
+      - [0xF047C, data, main_data_r29z]
       # code_801779C0's .data, ROM 0xF0480..0xF0C74, vram
       # 0x801EF480..0x801EFC74: the positioned-sound range, the cue state and
       # the two cue tables (notes/DATA_HIGH_EXTENTS.md). The fill behind it

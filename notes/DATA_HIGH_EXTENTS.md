@@ -553,13 +553,35 @@ That shape is what a separate, text-less "globals" object would look like,
 or what objects whose data does not follow their text would; either way the
 reference table does not say which file defined what. Left in the blob.
 
-### code_80165340: `[0x801EEBD0, 0x801EF47C)`, held
+### code_80165340: `[0x801EEBD0, 0x801EF47C)`, defined (after feat/shared-types)
 
-Clean by reference (fill "?is_bo" below, "ic_f" above; everything inside is
-80165340's or a member of a table it owns: `Quat` identity at 0x801EEBD8,
-`f32 D_801EEC14[11]` read [0..10], `u8 D_801EEC44[45][45]` + 3 pad, then the
-scalars to 0x801EF478). Not defined yet: its declarations use `NodeQ`, which
-feat/shared-types is unifying; doing it after that lands avoids a conflict.
+Fill on both sides ("?is_bo" below, "ic_f" above); every referenced word is
+code_80165340's, a few also read by 133E60, 162BE0, 179810, 19A990, 1A8E30
+or 1AE510 (`D_801EEC14`, `D_801EEC40`, `D_801EF444`, `D_801EF474`, all in
+variables.h). The layout, in definition order:
+
+| address | type | notes |
+|---|---|---|
+| 0x801EEBD0, 0x801EEBD4 | `NodeQ *` x2 | the "Blur" trails of func_8016A058 |
+| 0x801EEBD8 | `Quat` (0,0,0,1) | |
+| 0x801EEBE8, 0x801EEBEC | `f32` -0.4, `s32` 0 | |
+| 0x801EEBF0 | **unknown**, `u8[2]` | unreferenced |
+| 0x801EEBF2, 0x801EEBF4 | `s16` 257, `s32` 275 | |
+| 0x801EEBF8..0x801EEC04 | `f32` 7, 7, 8, 10 | |
+| 0x801EEC08, 0x801EEC0C | **unknown**, `f32` 10.0, 1.0 by their bytes | unreferenced |
+| 0x801EEC10, 0x801EEC12 | `u16` 28, 48 | |
+| 0x801EEC14 | `f32[11]` | [0] a reach (here and 1A8E30), [1..10] squash steps; [10] also read as `D_801EEC3C` (offset in hardcoded_syms.txt) |
+| 0x801EEC40 | `f32` 0.05 | |
+| 0x801EEC44 | `u8[45][45]` | the state-transition table, 0/1; + 3 bytes cc1 `.align 2` |
+| 0x801EF430..0x801EF458 | `f32` x11 | |
+| 0x801EF45C, 0x801EF460, 0x801EF464, 0x801EF468 | `s32` 20, `f32` 0, `s32` 4, `s32` 1 | |
+| 0x801EF46C..0x801EF471 | `u8` x6 FF 80 00 FF FF FF | + 2 bytes cc1 `.align 2` |
+| 0x801EF474, 0x801EF478 | `f32` 0.5, 10.0 | |
+
+`D_801EEC14`'s count: indices 0..10 are read (unk510 runs 1..10 and is
+reset when it passes 10; [0] by two functions), and the next variable is at
++0x2C. The grid's 45 is the row stride of the code (cc1's multiply by 45)
+and 2025 bytes plus the three pad bytes is exactly the extent.
 
 ## code_80150110: one word
 
