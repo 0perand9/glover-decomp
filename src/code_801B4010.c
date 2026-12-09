@@ -133,7 +133,6 @@ s32 D_801F1B14 = 0;
 s32 D_8029FA70;
 extern s32 D_80297BEC;
 extern Vec3f D_801EC7BC;
-extern Lights D_802991A0;
 extern s32 D_80297BF0;
 extern s32 D_8029790C;
 

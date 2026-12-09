@@ -158,7 +158,6 @@ extern Fog    D_801ED400;
 /* osTvType. */
 extern Unk801F1B24 D_801F1B24[];
 extern LightNode   D_801F6040;
-extern Lights D_802991A0;
 /* The stick's repeat delay. */
 extern s16    D_801E6590;
 /* The cursor's target scale and x offset, and the integer position it is

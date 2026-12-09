@@ -47,7 +47,6 @@ s32 D_801EFCBC = 0;
 
 extern Rec D_801EAA48[];
 extern Vec3f D_802978E8;
-extern Lights D_802991A0;
 extern Slot D_801ED934[];
 extern char D_802846F8[];
 extern Ent D_801E6910[];

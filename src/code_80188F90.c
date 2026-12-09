@@ -48,7 +48,6 @@ extern Vec3f D_80298928[14];
 
 
 extern Gfx *D_80202240;
-extern Lights D_802991A0;
 extern Lights D_802988C0;
 extern Light D_80297C38[100][2];
 extern s32 D_80297C30;

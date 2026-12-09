@@ -642,7 +642,6 @@ typedef struct NodeR {
  * (func_80128F74 reads the first of records 0..8 and both of record 0). */
 
 extern NodeR   D_802903C0;
-extern Lights  D_802991A0;
 extern s32    *D_8028DA38;
 extern Vec3f   D_801EC7B0;
 extern Vec3f   D_801EC7BC;
