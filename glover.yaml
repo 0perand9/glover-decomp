@@ -3744,6 +3744,11 @@ segments:
       # stays in main_bss_r33z.
       - { start: 0xF6680, type: .bss, vram: 0x80296C60, name: code_801802E0 }
       - { start: 0xF6680, type: bss,  vram: 0x802978E0, name: main_bss_r34z }
+      # src/code_80180A80.c's .bss, vram 0x802978E8..0x80297BF4: the title
+      # camera, pictures, three actors, the cheat switches; owner by position
+      # (notes/DATA_HIGH_EXTENTS.md).
+      - { start: 0xF6680, type: .bss, vram: 0x802978E8, name: code_80180A80 }
+      - { start: 0xF6680, type: bss,  vram: 0x80297BF4, name: main_bss_r34a }
       # src/code_80188F90.c's .bss, vram 0x80297C30..0x80299208: lights and
       # requests (notes/DATA_HIGH_EXTENTS.md).
       - { start: 0xF6680, type: .bss, vram: 0x80297C30, name: code_80188F90 }

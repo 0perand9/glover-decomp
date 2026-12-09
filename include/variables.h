@@ -52,6 +52,7 @@
  *   src/code_80150110.c   all    its one, D_8028F828.
  *   src/code_801779C0.c   all    its six, D_802903C0 .. D_80290428.
  *   src/code_80179810.c   all    its two, D_80290430 and D_802904D0.
+ *   src/code_80180A80.c   all    its eleven, D_802978E8 .. D_80297BF0.
  *   src/code_80188F90.c   all    its ten, D_80297C30 .. D_802991A0.
  *   src/code_8018A9D0.c   all    its one, D_80299210.
  *   src/code_8018B310.c   all    its four, D_80299290 .. D_802993A0.
@@ -143,19 +144,7 @@ extern Meter D_80284DC0[];
 extern ListB D_8028D9C0;
 extern ListC D_8028F350;
 
-extern Blk D_80290300;
-/* The spawn cursor at 0x8029FA50 is Actor.unk0D8, NOT a bare `ActCol *` global,
- * and func_801B3EF4 is what proves it (the member-vs-scalar oracle this file
- * uses throughout).  0x8029FA50 == &D_8029F978 + 0xD8, one word past unk0D0
- * (= D_8029FA48).  As a bare scalar pointer its load is a fixed scalar, which
- * gcc 2.7 exempts from the varying-struct stores through it, so cse hoists one
- * load and reuses it -- 35/71.  As Actor.unk0D8 the load carries
- * MEM_IN_STRUCT_P, the f32 stores through the cursor conflict with it, and the
- * pointer is reloaded before every dereference exactly as the ROM does -- 71/71.
- * func_801AEB0C's single use does not discriminate, so nothing contradicts it. (code_801AE510.c) */
-extern Src *D_80297900;
 
-extern Src *D_80297904;
 extern ListJ D_80299250;
 /* The default best times, D_801E6790's backup: six-byte records at alignment
  * 2, the layout four files call LevelBest (code_8011C7F0.c's comment has it).
@@ -612,8 +601,27 @@ extern Chain D_80290430[10];
  * as a symbol of its own, D_802904D4 (notes/reconcile/BLOCKERS.md). */
 extern PlatList D_802904D0;
 
-extern Vec3f D_802978F4;
-extern Actor D_80297940[];
+/* code_80180A80.c's .bss, in its order: the title camera, the pictures, a
+ * picture record, a picture, three actors, the cheat switches, a picture. */
+extern Cam D_802978E8;
+extern Blk D_80290300;
+/* The spawn cursor at 0x8029FA50 is Actor.unk0D8, NOT a bare `ActCol *` global,
+ * and func_801B3EF4 is what proves it (the member-vs-scalar oracle this file
+ * uses throughout).  0x8029FA50 == &D_8029F978 + 0xD8, one word past unk0D0
+ * (= D_8029FA48).  As a bare scalar pointer its load is a fixed scalar, which
+ * gcc 2.7 exempts from the varying-struct stores through it, so cse hoists one
+ * load and reuses it -- 35/71.  As Actor.unk0D8 the load carries
+ * MEM_IN_STRUCT_P, the f32 stores through the cursor conflict with it, and the
+ * pointer is reloaded before every dereference exactly as the ROM does -- 71/71.
+ * func_801AEB0C's single use does not discriminate, so nothing contradicts it. (code_801AE510.c) */
+extern Src *D_80297900;
+extern Src *D_80297904;
+extern Src *D_80297908;
+extern Src *D_8029790C;
+extern Src *D_80297910;
+extern Src D_80297918[1];
+extern Src *D_8029793C;
+extern Actor D_80297940[3];
 /* The cheat switches that are on, bit n for cheat n (code_801BB710.c).
  * UNSIGNED, and the ROM decides it: func_801BB9AC tests
  * `D_80297BEC & (1 << n)` by building the mask (`sllv` / `and`, 0x801BBA20
@@ -621,6 +629,7 @@ extern Actor D_80297940[];
  * (`srav` / `andi 1`). The other twelve files test it against constant masks
  * and are byte-identical either way (measured). */
 extern u32 D_80297BEC;
+extern Src *D_80297BF0;
 /* code_80188F90.c's .bss, in its order: a counter, the light slots, three
  * bytes, a picture, the scene's lights, ribbon scratch, the requests and the
  * level's lights. */

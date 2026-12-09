@@ -486,7 +486,10 @@ build/src/code_8017F25C.c.o: CC1FLAGS  := -O0 -G0 -quiet
 build/src/code_8017F25C.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_8017F25C.c.o: COMM_IN_ORDER := 1
 build/src/code_80180A80.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_80180A80.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Defines its own .data and .bss: `-G 0` for gas and COMM_IN_ORDER, as
+# code_80133E60.
+build/src/code_80180A80.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80180A80.c.o: COMM_IN_ORDER := 1
 # This object's .rodata run is ROM 0x99D0..0x9BA0 and its last literal,
 # func_80181DC8's 17-entry pool, ends at 0x9B9C; the zero word up to
 # code_80182090's pair belongs to no symbol, so the section's own trailing

@@ -1405,7 +1405,7 @@ void func_8019A018(Unk300 *o) {
     }
     if (c->instr.unk00 == 7 && c->instr.unk04.i == 0) {
         if (o->actor.unkDC->unk4C > 10.0f && o->actor.unkDC->unk4C < 30.0f) {
-            D_802978F4.x = D_802978F4.y = D_802978F4.z = 30.0f;
+            D_802978E8.unk0C.x = D_802978E8.unk0C.y = D_802978E8.unk0C.z = 30.0f;
             o->actor.unkD8->unk058[1].flags &= ~8;
         }
         if (func_801A2944(46.0f, &o->actor)) {

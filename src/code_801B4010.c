@@ -132,8 +132,6 @@ s32 D_801F1B14 = 0;
  * (func_801B5490's shake phase). include/variables.h declares it. */
 s32 D_8029FA70;
 extern Vec3f D_801EC7BC;
-extern s32 D_80297BF0;
-extern s32 D_8029790C;
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -144,7 +142,7 @@ void func_80144F0C(MdlNode *m);
 void func_801B33A0(Actor *a, Vec3f **best, s32 *bestIdx);
 void func_801B4078(NodeJ *n, Actor *a, s32 arg2);
 void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag);
-void func_801B52BC(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, s32 arg6, s16 arg7);
+void func_801B52BC(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Src *arg6, s16 arg7);
 void func_801B5490(void);
 void func_801B6A78(Pcl *e);
 void func_801B7494(Vec3f *pos, s32 arg1, f32 arg2);
@@ -720,7 +718,7 @@ void func_801B4D90(void) {
  *  - `vel.x = vel.z = 0.0f`: the chain stores z first and from one register
  *    (swc1 $f22 at 0x801B538C/90, the zero hoisted out of the loop). Three
  *    statements give two `sw $zero` and no $f22, so the frame is 0xE0. */
-void func_801B52BC(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, s32 arg6, s16 arg7) {
+void func_801B52BC(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Src *arg6, s16 arg7) {
     Vec3f vel;
     u8 buf[0x68];
     Vec3f pos;
