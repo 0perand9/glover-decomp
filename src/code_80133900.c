@@ -40,15 +40,6 @@
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-/* One segment of the table an ActAnim plays from (ActAnim.unk48). */
-struct AnimSeg {
-    /* 0x00 */ s16 unk00;       /* first frame */
-    /* 0x02 */ s16 unk02;       /* last frame */
-    /* 0x04 */ f32 unk04;       /* default speed */
-    /* 0x08 */ u8  pad08[4];
-}; /* 0xC */
-typedef struct AnimSeg AnimSeg;
-
 /* Actor.unkC8 as this file reaches into it. */
 struct ActSkel {
     /* 0x00 */ u8 pad00[0x18];

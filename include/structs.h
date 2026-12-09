@@ -209,8 +209,6 @@ struct ActCol;
 /* Types the four structs below point to that only one file describes. By tag
  * only, completed in that file; the tag names are ours. */
 struct StatsTrig;       /* ActStats.unk0C, code_8015C350.c's `Trig` */
-struct AnimSeg;         /* ActAnim.unk48, an array of 12-byte entries; code_80165340.c's `Seg`,
-                         * code_80197360.c's `AnimClip` (both: s16 at +0) */
 
 /* Actor.unkCC, "Act_Shad". 0x58 bytes by the allocator call; code_80179810.c
  * arrives at the same size independently. */
@@ -332,6 +330,18 @@ typedef struct ActAnim {
     /* 0x48 */ struct AnimSeg *unk48; /* 801425D0, 80165340, 80197360 (its `AnimClip`) */
     /* 0x4C */ f32 unk4C;           /* 801425D0, 80165340, 80191120, 80197360 */
 } ActAnim; /* 0x50 */
+
+/* One segment of the table an ActAnim plays from (ActAnim.unk48): 12 bytes,
+ * the stride every indexed access uses. Five files had it, all of this
+ * layout (code_80165340.c as `Seg`); none reaches +0x08. */
+typedef struct AnimSeg {
+    /* 0x00 */ s16 unk00;            /* first frame */
+    /* 0x02 */ s16 unk02;            /* last frame */
+    /* 0x04 */ f32 unk04;            /* default speed. A float: func_8019B7AC doubles entry
+                                      * [unk02]'s into ActAnim.unk0C; func_8019A990 reads entry
+                                      * 15's (lwc1 0xB8 off the table) */
+    /* 0x08 */ u8  pad08[4];
+} AnimSeg; /* 0x0C */
 
 /* +0xE0: the actor's collision planes, an array. The ROM names it too:
  * func_80182F64 (code_80182090.c) allocates `numPolys * 0x78` bytes for it

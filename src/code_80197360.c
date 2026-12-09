@@ -70,13 +70,6 @@ struct ActCol {
     /* 0x189 */ u8  unk189;
 };
 
-/* One entry of an animation's clip table (12 bytes; only the first frame is
- * read here). */
-struct AnimSeg {
-    /* 0x00 */ s16 unk00;
-    /* 0x02 */ u8  pad02[0xA];
-};
-
 /* A per-frame count func_8019787C keeps and func_80198C20 clears; only this
  * object touches it. */
 extern s32    D_8029F100;

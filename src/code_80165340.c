@@ -24,12 +24,6 @@ extern u8 D_801EEC44[][45];
  * include/variables.h; the per-file views of the record types below are the
  * repository-wide struct work (notes/reconcile/UNIFY_LOG.md). */
 
-typedef struct AnimSeg {
-    /* 0x00 */ s16 unk00;
-    /* 0x02 */ s16 unk02;
-    /* 0x04 */ f32 unk04;
-    /* 0x08 */ u8  unk08[4];
-} Seg;                                     /* 0x0C */
 
 /* A platform is `Plat` (include/structs.h, which has the whole record and the
  * evidence that an actor sits at +0x80).  What this file adds to that: here

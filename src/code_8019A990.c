@@ -83,17 +83,6 @@ struct ObjPlane {
     /* 0x00 */ Vec3f unk00;
 };
 
-/* One entry of an animation's clip table, ActAnim.unk48[] (12 bytes).  unk04
- * is a float: func_8019B7AC doubles entry [unk02]'s into ActAnim.unk0C, and
- * func_8019A990 reads entry 15's (lwc1 0xB8 off the table) for the blend time
- * of animation 15. */
-struct AnimSeg {
-    /* 0x00 */ s16 unk00;
-    /* 0x02 */ s16 unk02;
-    /* 0x04 */ f32 unk04;
-    /* 0x08 */ u8  pad08[0x4];
-};
-
 /* The model handle, Actor.unkC8: the word at 0xC is what func_801A6170 hands
  * to func_80152220 to look a bone up by name. */
 struct ActSkel {

@@ -417,3 +417,4 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `func_801B362C(Actor *, s32, s32, f32)` (five declarations) | `functions.h`: `(Actor *a, struct ActSkel *model, s32 n, f32 speed)` |
 | `State.cur` (structs.h) | `u32`; `(s32)arg1->cur` at eleven sites in four screens | `s32`; `(u32)state->cur` at func_801100B8's two bound tests (EXCEPTIONS.md) |
 | `D_801EC878` | `s16` (code_801425D0.c), `u16` (code_80139D70.c) | `s16` in `variables.h` |
+| `struct AnimSeg` (structs.h, tag only; completed by five files) | `AnimSeg`, complete; code_80165340.c's `Seg` is `AnimSeg`. A file that completes the tag itself no longer compiles |

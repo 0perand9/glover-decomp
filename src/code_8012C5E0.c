@@ -41,12 +41,6 @@
 /* An object's path (Plat+0x38), as src/code_80179810.c has it: a countdown,
  * the direction of travel, the stop being made for and the one last
  * reached. */
-typedef struct AnimSeg {
-    /* 0x00 */ s16 unk00;
-    /* 0x02 */ s16 unk02;
-    /* 0x04 */ f32 unk04;
-    /* 0x08 */ u8  unk08[4];
-} AnimSeg; /* 0x0C */
 
 /* An object's own rotation (Plat+0x2C; src/code_80179810.c's Spin). */
 typedef struct PlatSpin {
