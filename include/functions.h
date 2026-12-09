@@ -378,6 +378,7 @@ void func_8018E5F0(void);
 void func_8018E610(Spike *n);
 
 /* src/code_8018E660.c */
+void func_8018E660(DLink *n, CondList *l);
 void func_8018E6F8(void);
 
 /* src/code_80191120.c */
