@@ -98,21 +98,6 @@ extern Gfx *D_80202240;
 
 
 
-/* src/code_8014A5C0.c's Slot, the debris sprite func_8014E9F4 hands out: the
- * members func_801BB1DC sets, at that file's offsets and types. */
-typedef struct Slot {
-    /* 0x00 */ u8 pad00[0x74];
-    /* 0x74 */ f32 unk74;
-    /* 0x78 */ f32 unk78;
-    /* 0x7C */ u8 pad7C[4];
-    /* 0x80 */ s16 unk80;
-    /* 0x82 */ s16 unk82;
-    /* 0x84 */ s16 unk84;
-    /* 0x86 */ s16 unk86;
-    /* 0x88 */ s16 unk88;
-    /* 0x8A */ s16 unk8A;
-} Slot;
-
 /* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801F20F0,
  * 0x801F2180), DEFINED here in the ROM's order (glover.yaml carves the range
  * out of the old main_data_r18c; notes/DATA_HIGH_EXTENTS.md has the extent's
@@ -193,7 +178,6 @@ ListQ D_802AA9E0;
 ListN D_802AAF60;
 Weather D_802AAFD8;
 
-Slot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) < (b) ? (b) : (a))
@@ -1357,7 +1341,7 @@ void func_801BB128(void) {
  *  - in the two smaller sizes the scale follows the stores. Scale first, and
  *    sched1 interleaves the second multiply ahead of the first store. */
 void func_801BB1DC(void) {
-    Slot *s;
+    SprSlot *s;
     s16 i;
 
     if ((D_802004E0 & 1) && D_802AAFD8.unk0F != 0) {

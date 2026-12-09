@@ -16,11 +16,6 @@ typedef struct ActSkel {
     /* 0x0C */ PathNode *unk0C;
 } Holder;
 
-typedef struct PlatStr {
-    /* 0x00 */ u8 pad00[0x4];
-    /* 0x04 */ f32 unk04;
-} ObjDef;
-
 
 typedef struct ActCol {
     /* 0x000 */ u8 pad000[0x178];
@@ -200,8 +195,8 @@ void func_80180B78(void) {
             cam = &D_8029F978;
             D_8029F978.unk34 = D_801EFCB4->act.unk34;
             if (D_801EFCB4->unk30 != NULL) {
-                if (1.0f < D_801EFCB4->unk30->unk04) {
-                    t = D_801EFCB4->unk30->unk04;
+                if (1.0f < D_801EFCB4->unk30->a.y) {
+                    t = D_801EFCB4->unk30->a.y;
                 } else {
                     t = 1.0f;
                 }
@@ -222,8 +217,8 @@ void func_80180B78(void) {
         cam = &D_802902D8;
         D_802902D8.unk34 = D_801EFCB4->act.unk34;
         if (D_801EFCB4->unk30 != NULL) {
-            if (1.0f < D_801EFCB4->unk30->unk04) {
-                t = D_801EFCB4->unk30->unk04;
+            if (1.0f < D_801EFCB4->unk30->a.y) {
+                t = D_801EFCB4->unk30->a.y;
             } else {
                 t = 1.0f;
             }

@@ -71,23 +71,6 @@ typedef struct Cheat {
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
-/* A queued text entry (src/code_80145680.c's view). */
-typedef struct Entry {
-    struct Entry *next;   /* 0x00 */
-    struct Entry *prev;   /* 0x04 */
-    u8   text[0x40];      /* 0x08 */
-    s32  x;               /* 0x48 */
-    s32  y;               /* 0x4C */
-    f32  scaleX;          /* 0x50 */
-    f32  scaleY;          /* 0x54 */
-    u8   r;               /* 0x58 */
-    u8   g;               /* 0x59 */
-    u8   b;               /* 0x5A */
-    u8   a;               /* 0x5B */
-    s32  state;           /* 0x5C */
-    s32  unk60;           /* 0x60 */
-} Entry;
-
 /* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801F2190,
  * 0x801F263C), 0x4AC bytes, DEFINED here in the ROM's order (glover.yaml
  * carves the range out of the old main_data_r18c; the extent's evidence is in
@@ -110,7 +93,7 @@ u8 D_801F21A0 = 0;
 u8 D_801F21A1 = 0;
 /* D_801F21A4 is the entry func_801BC240 scrolls, and D_801F21A8 the frames
  * it has been scrolling. */
-Entry *D_801F21A4 = NULL;
+TextEntry *D_801F21A4 = NULL;
 s32 D_801F21A8 = 1;
 /* The note each button of a code plays, indexed by func_801BB8D4's 0..3
  * (src/code_8019A990.c's view).  unkAE goes to func_801793DC as a u8, which
@@ -247,8 +230,8 @@ void func_8018C700(s16 arg0, s32 arg1);
 void func_8018D39C(s32 arg0);
 void func_801ADFC8(s16 arg0);
 int  sprintf(char *dst, const char *fmt, ...);
-Entry *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
-void func_80145CEC(Entry *entry);
+TextEntry *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
+void func_80145CEC(TextEntry *entry);
 
 s32 func_801BB710(void) {
     s8 code;

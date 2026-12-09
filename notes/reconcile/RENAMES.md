@@ -422,3 +422,25 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `Stop` +0x0E..+0x13 (structs.h): `u8 pad0E[4]; s16 unk12;` | `u8 pad0E[2]; s32 unk10;` (the loader stores a word there); code_80179810.c's `->unk12` -> `->unk10`, the same `lh 0x12` |
 | `PathPoint` (code_80182090.c); `.x`, `.y`, `.z` | `Stop`; `.pos.x`, `.pos.y`, `.pos.z` |
 | `Path` (four files), `Anim` (code_8011AB30.c), `ObjPath` (code_80165340.c), a bare `struct PlatPath` (two files) | `PlatPath` (structs.h); `.unk55` -> `.numPoints`; `.points` -> `.stops`; code_8011AB30.c's `.unk00`, `.unk04` -> `.stops[0]`, `.stops[1]` |
+| `Spin` (code_80179810.c, code_8012C5E0.c), `Orbit98` (code_80182090.c, code_8011C7F0.c), `View` (code_8011AB30.c), `PlatView` (code_8015C350.c), `ObjSpin` (code_80165340.c), a local `PlatSpin` (three files), a bare `struct PlatSpin` (two files) | `PlatSpin` (structs.h); `Axes4` moved there from code_80182090.c |
+| `PlatSpin` +0x38/+0x44/+0x50/+0x5C as `f32[3]` (code_8015C350.c, code_80182090.c, code_8018E660.c) or scalars (code_8011AB30.c's `unk38`, `unk3C`, `unk44`, `unk48`; `unk3C` in three files; code_8012C5E0.c's `unk54`) | `Vec3f`: `[0]`..`[2]` -> `.x`..`.z`, `[i]` -> `(&v.x)[i]`; `unk3C` -> `unk38.y`, `unk48` -> `unk44.y`, `unk54` -> `unk50.y` |
+| `PlatSpin.unk04[i]` (`s8[3]`, four files) | `.unk04.b[i]` |
+| `PlatSpin.slot` (code_80179810.c); `.unk78`, `.unk80`, `.unk84`, `.unk86` (code_80182090.c) | `.sfx`; `.sfx.unk04`, `.sfx.unk0C`, `.sfx.unk10`, `.sfx.unk12` |
+| `PlatSpin.unk92` (`s16`, code_80179810.c) | `.unk90` (`s32`; the same `lh 0x92`) |
+| `Burst` (code_80179810.c), `Unk24` (code_80182090.c) | `PlatDest`; code_80179810.c's `.unk0A` -> `.unk08` (`s32`, the same `lh 0xA`) |
+| `Orbit` (code_80179810.c, code_80182090.c, code_8011C7F0.c), a bare `struct PlatOrbit` (code_8018E660.c) | `PlatOrbit`; `.slot` -> `.sfx`; `.unk46` -> `.unk44`; the loader's `.unk18[i]` -> `(&.unk18.x)[i]`, `.unk2C`, `.unk34`, `.unk38`, `.unk3A` -> `.sfx.unk04`, `.sfx.unk0C`, `.sfx.unk10`, `.sfx.unk12` |
+| `Drv` (code_80179810.c), `Unk30` (code_80182090.c), `PlatAnim` (code_8015C350.c), `ObjDef` (code_80180A80.c) | `PlatStr`; `.unk04` -> `.a.y`; the loader's `.unk0C` (bytes) -> `.b`, `.unk18` -> `.count`, `.unk1A` -> `.cc` |
+| `Gear` (code_80179810.c), `Rec40` (code_80182090.c), `ObjGear` (code_80165340.c) | `PlatMvSpn`; the loader's `.unk00[0]`, `.unk28[0]`, `.unk34[0]` -> `.unk00.x` ...; `s16 unk0C[4]` -> `[2]` |
+| `Node` (code_8011AB30.c), `Push` (code_80182090.c), a bare `struct PlatPush` (code_80155B90.c) | `PlatPush`; the loader's `.unk00`, `.unk01`, `.unk02` -> `.unk00[0..2]` |
+| `Conf { f32 unk00[3]; f32 unk0C[3]; }` (code_80179810.c, code_80182090.c), `struct PlatConf { f32 unk00[6]; }` (code_8018E660.c) | `PlatConf { f32 unk00[6]; }`; `.unk0C[i]` -> `.unk00[3 + i]` |
+| `Env D_802AAFE0` (code_8014A5C0.c: `.unk06`, `.unk09`); `extern s16 D_802AAFDC` (code_8011C7F0.c) | `D_802AAFD8.unk0E`, `.unk11`; `D_802AAFD8.unk04` (Weather). Their two offset names in hardcoded_syms.txt are gone |
+| `ObjCat` (code_80165340.c), `Cat` (code_80182090.c), a bare `struct PlatCat` (code_8015C350.c, code_8018E660.c) | `PlatCat`; the members are the same |
+| `NodeB`, `ListB` (code_8018B310.c: the 0x100-byte nodes at 0x80299290) | `Collect`, `CollectList` (the allocation name); `ListB` is code_8014A5C0.c's sprite list |
+| a local `ListB` (code_8010E0D0.c, code_8011C7F0.c, code_8014A5C0.c); `D_8028D9C0.head` | `ListB` (structs.h); `D_8028D9C0.sentinel` |
+| `ListC` (code_8018B310.c: the group list at 0x802993A0) | `NodeCList`; `ListC` is code_8014A5C0.c's list of ObjC |
+| a local `ObjC`, `ListC` (six files); `D_8028F350.head` | `ObjC`, `ListC` (structs.h); `D_8028F350.sentinel`; `ObjC.unk48` is `Src *` (`Asset *` in code_8011C7F0.c, code_8018E660.c); the loader's `s16 unk5C`, `unk5E` are `u8 unk5C`..`unk5F` |
+| `Entry` (code_8014F400.c, code_80150110.c: `{ s32; Thing *; }`, a Bank's element) | `BankEntry`; `Entry` was also four files' queued text line, shared as `TextEntry` |
+| `Entry` (code_8011C7F0.c, code_80145680.c, code_8014A5C0.c, code_801BB710.c) | `TextEntry` (structs.h), the same members |
+| a local `Meter` (four files) | `Meter` (structs.h); `.unk14` is `TextEntry *` |
+| `Slot` (code_8014A5C0.c, code_8011C7F0.c, code_801B7B40.c: the debris sprite) | `SprSlot` (structs.h) |
+| `Slot` (code_801425D0.c: D_801F0330[]) | `Kind`, code_801A8E30.c's name for the same table's record |

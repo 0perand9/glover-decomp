@@ -147,24 +147,10 @@ typedef struct NodeU {
     /* 0x4C */ f32 unk4C[2];
 } NodeU;
 
-/* The HUD list at 0x8028F350 (src/code_8014A5C0.c's ListC: a 0x70-byte
- * sentinel and the count behind it). */
-typedef struct ObjC {
-    /* 0x00 */ struct ObjC *next;
-    /* 0x04 */ u8 unk04[0x6B];
-    /* 0x6F */ u8 unk6F;
-} ObjC;
-
-typedef struct ListC {
-    /* 0x00 */ ObjC head;
-    /* 0x70 */ s32 count;
-} ListC;
-
 /* The music player's song (src/code_801779C0.c's Song). */
 
 extern Fog D_801ED400;
 extern u8 D_801ED427;
-extern ListC D_8028F350;
 
 /* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801F1B00,
  * 0x801F1B18), DEFINED here in the ROM's order (glover.yaml;
@@ -921,10 +907,10 @@ void func_801B5490(void) {
         D_801ED400.min = D_801ED400.min - d;
     }
     if (D_8028F350.count != 0) {
-        d = D_8028F350.head.next->unk6F - alpha;
+        d = D_8028F350.sentinel.next->unk6F - alpha;
         if (ABS(d) > 1.0f) {
             d = d / 4.0f;
-            D_8028F350.head.next->unk6F = D_8028F350.head.next->unk6F - d;
+            D_8028F350.sentinel.next->unk6F = D_8028F350.sentinel.next->unk6F - d;
         }
     }
     if (D_801F1B14) {

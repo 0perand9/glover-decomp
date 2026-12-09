@@ -101,13 +101,13 @@ typedef struct {
 typedef struct {
     /* 0x0 */ s32    unk0;
     /* 0x4 */ Thing *unk4;
-} Entry;
+} BankEntry;
 
 typedef struct {
     /* 0x00 */ s32    unk0;
     /* 0x04 */ s32    unk4;
     /* 0x08 */ s32    unk8;
-    /* 0x0C */ Entry *unkC;
+    /* 0x0C */ BankEntry *unkC;
 } Bank;
 
 

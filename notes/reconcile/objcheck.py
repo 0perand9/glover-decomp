@@ -41,7 +41,10 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BASELINE = os.path.join(ROOT, "notes", "reconcile", "objcheck.baseline")
-SKIP = {".symtab", ".strtab", ".shstrtab"}
+SKIP = {".symtab", ".strtab", ".shstrtab",
+        # IDO's debug section (the three IDO audio objects). It differs from
+        # build to build, in size too, and the link discards it.
+        ".mdebug"}
 
 
 def sha(b):

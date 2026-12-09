@@ -114,24 +114,6 @@ typedef struct ActSkel {
     /* 0x0C */ GfxB *unk0C;
 } GfxA;
 
-/* The backdrop node: src/code_8014A5C0.c's ObjC at its offsets, with only
- * the members this object writes named. */
-typedef struct ObjC {
-    /* 0x00 */ struct ObjC *next;
-    /* 0x04 */ struct ObjC *prev;
-    /* 0x08 */ u8   pad08[0x40];
-    /* 0x48 */ Src *unk48;
-    /* 0x4C */ s32  unk4C;
-    /* 0x50 */ u8   pad50[8];
-    /* 0x58 */ s16  unk58;
-    /* 0x5A */ s16  unk5A;
-    /* 0x5C */ u8   pad5C[0x10];
-    /* 0x6C */ u8   unk6C;
-    /* 0x6D */ u8   unk6D;
-    /* 0x6E */ u8   unk6E;
-    /* 0x6F */ u8   unk6F;
-} ObjC; /* 0x70 */
-
 /* Only the link of src/code_8014A5C0.c's 0x38-byte Spr is reached here. */
 
 /* The scene-object bank table and the two allocation arrays, exactly as
@@ -153,11 +135,6 @@ typedef struct Ambient Ambient;
  * skipped by up/down, 4 the terminator), unk04/unk08 the cursor position and
  * unk10 the state to enter. */
 
-
-typedef struct ListB {
-    /* 0x00 */ ObjB head;
-    /* 0x74 */ s32  count;
-} ListB;
 
 /* The two fade sprites, "fade1.bmp" and "fade2.bmp". */
 extern ObjB   D_801F6440[];
@@ -193,7 +170,6 @@ extern ObjC  *D_801F6098;
 extern ObjB   D_801F9208;
 extern Fog    D_801ED400;
 /* osTvType. */
-extern ListB  D_8028D9C0;
 extern Unk801F1B24 D_801F1B24[];
 extern Node   D_801F6040;
 extern Ambient D_802991A0;
@@ -567,7 +543,7 @@ void func_8010EBE8(void) {
     for (i = 0; i < 38; i++) {
         func_80141720(&D_801F1B24[i].unk00);
     }
-    for (b = D_8028D9C0.head.next; b != &D_8028D9C0.head; b = bnext) {
+    for (b = D_8028D9C0.sentinel.next; b != &D_8028D9C0.sentinel; b = bnext) {
         bnext = b->next;
         func_8011FF08(b);
         b->next = NULL;

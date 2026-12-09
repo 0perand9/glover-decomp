@@ -36,23 +36,7 @@ extern FontInfo *D_802846F4;
 
 
 /* A queued text entry. The first two fields make it a member of the circular
- * list headed at D_80284800, so Node and Entry overlay each other there. */
-typedef struct Entry {
-    struct Entry *next;   /* 0x00 */
-    struct Entry *prev;   /* 0x04 */
-    u8   text[0x40];      /* 0x08 */
-    s32  x;               /* 0x48 */
-    s32  y;               /* 0x4C */
-    f32  scaleX;          /* 0x50 */
-    f32  scaleY;          /* 0x54 */
-    u8   r;               /* 0x58 */
-    u8   g;               /* 0x59 */
-    u8   b;               /* 0x5A */
-    u8   a;               /* 0x5B */
-    s32  state;           /* 0x5C */
-    s32  unk60;           /* 0x60 */
-} Entry;
-
+ * list headed at D_80284800, so Node and TextEntry overlay each other there. */
 extern Gfx *D_80202240;
 
 typedef struct Asset { u8 pad[0x1C]; s32 unk1C; } Asset;
@@ -82,7 +66,7 @@ extern u8  D_80289458[];
 extern u32 D_8028DA38;
 extern void func_80146008(Sprite *ctx, u8 *text, FontInfo *info, s32 a, s32 b);
 extern s16 D_801EC904;
-extern Entry *D_802847F8;
+extern TextEntry *D_802847F8;
 extern s32 D_8010614C;
 extern f32 D_80106134;
 extern f32 D_80106138;
@@ -239,8 +223,8 @@ s16 func_80145AA0(u8 *str, s16 index, f32 scale, s32 arg3) {
  * D_801EC904 is raised around the list surgery and lowered afterwards, so it
  * reads as a "list is being modified" guard.
  */
-void func_80145B98(Entry *entry, s32 centered) {
-    Entry *head;
+void func_80145B98(TextEntry *entry, s32 centered) {
+    TextEntry *head;
     f32 w;
 
     w = 0.0f;
@@ -251,7 +235,7 @@ void func_80145B98(Entry *entry, s32 centered) {
         entry->y = (s32)((f32)entry->y - entry->scaleY * D_80106138);
     }
     D_801EC904 = 1;
-    head = (Entry *)D_80284800;
+    head = (TextEntry *)D_80284800;
     entry->prev = head;
     entry->next = head->next;
     head->next->prev = entry;
@@ -285,13 +269,13 @@ void func_80145CEC(Node *node) {
  *     entry back to the allocator.
  */
 void func_80145D88(void) {
-    Entry *p;
-    Entry *next;
+    TextEntry *p;
+    TextEntry *next;
 
     if (D_801EC904 != 0) {
         return;
     }
-    for (p = (Entry *)D_80284800; p != (Entry *)&D_80284800; p = next) {
+    for (p = (TextEntry *)D_80284800; p != (TextEntry *)&D_80284800; p = next) {
         next = p->next;
         if (p->state == 2) {
             func_80145CEC((Node *)p);
@@ -321,10 +305,10 @@ void func_80145E30(void) {
  * and skipped; an entry in state 1 is promoted to 2 after being drawn once.
  */
 void func_80145EAC(void) {
-    Entry *p;
+    TextEntry *p;
 
     func_80146380(&D_80202240);
-    for (p = (Entry *)D_80284800; p != (Entry *)&D_80284800; p = p->next) {
+    for (p = (TextEntry *)D_80284800; p != (TextEntry *)&D_80284800; p = p->next) {
         if (p->state != 2) {
             func_801464FC(p->x - 1, p->y - 1);
             func_80146594(p->r, p->g, p->b, p->a);
@@ -538,7 +522,7 @@ void func_801468EC(u8 *dst, u8 *src) {
 /* Allocate a text entry, populate it from the caller's parameters, copy the
  * string into it, and queue it for drawing. Returns the new entry.
  */
-Entry *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy,
+TextEntry *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy,
                      u8 state, u8 *text, u8 centered) {
     D_802847F8 = func_8013FCDC(100, 0, &D_8010614C);
     D_802847F8->x = x;

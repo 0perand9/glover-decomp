@@ -33,131 +33,6 @@ typedef f32 Mtx4[4][4];
  * MEM_IN_STRUCT_P at the same time. See notes/nearmiss/probe_member_vs_scalar4.py
  * and notes/nearmiss/README_split_code_8014A5C0.md section 5. */
 
-/* unk78 is the display-list cursor the sprite draws advance (splat's
- * D_8028DA38). It is a member, not a scalar: func_8014B110 reaches it both as
- * bare %hi/%lo (one use per block) and as an `la` held in $s1 across three
- * calls (two uses in one block), which is exactly what one member reference
- * compiles to; the object also provably extends past it (D_8028DA40 =
- * head + 0x80 is referenced). See notes/nearmiss/README_func_8014B110.md. */
-typedef struct ListB {
-    /* 0x00 */ ObjB head;
-    /* 0x74 */ s32 count;
-    /* 0x78 */ Gfx *unk78;
-} ListB;
-
-typedef struct ObjC {
-    /* 0x00 */ struct ObjC *next;
-    /* 0x04 */ struct ObjC *prev;
-    /* 0x08 */ struct ObjC *unk08; /* parent, when this node is placed relative
-                                    * to another */
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ u8  pad14[4];
-    /* 0x18 */ Prim unk18;
-    /* 0x30 */ Prim unk30;
-    /* 0x48 */ Src *unk48;
-    /* 0x4C */ s32 unk4C;
-    /* 0x50 */ s32 unk50; /* a whole word: func_8014CF98 reads it with lwc1 for
-                           * cvt.s.w and writes it with sw. func_8014B4A4 wants
-                           * only its low halfword and spells that (u16)unk50,
-                           * which gcc narrows to the big-endian lhu at +2 --
-                           * the same idiom it already uses for (u16)unk4C. */
-    /* 0x54 */ s32 unk54;
-    /* 0x58 */ s16 unk58;
-    /* 0x5A */ s16 unk5A;
-    /* 0x5C */ u8  unk5C;
-    /* 0x5D */ u8  unk5D;
-    /* 0x5E */ u8  unk5E;
-    /* 0x5F */ u8  unk5F;
-    /* 0x60 */ s16 unk60;
-    /* 0x62 */ s16 unk62;
-    /* 0x64 */ s16 unk64;
-    /* 0x66 */ s16 unk66;
-    /* 0x68 */ s32 unk68;
-    /* 0x6C */ u8  unk6C;
-    /* 0x6D */ u8  unk6D;
-    /* 0x6E */ u8  unk6E;
-    /* 0x6F */ u8  unk6F;
-} ObjC; /* 0x70 */
-
-typedef struct ListC {
-    /* 0x00 */ ObjC head;
-    /* 0x70 */ s32 count;
-} ListC;
-
-
-/* 40-entry sprite/HUD slot table. D_8028DD58 and D_8028DD5A are not separate
- * arrays -- they are unk88/unk8A of this struct, which splat named after the
- * nearest label.
- *
- * The first 0x74 bytes are an ObjB: func_8014E9F4 hands a Slot * to
- * func_8014A5C0 and to the inlined func_8014AB20 through an (ObjB *) cast, so
- * a slot is simultaneously a draw-list node and the 0x1C bytes of debris state
- * at unk74..unk8F. */
-typedef struct Slot {
-    /* 0x00 */ struct Slot *unk00;
-    /* 0x04 */ struct Slot *unk04;
-    /* 0x08 */ Src *unk08;
-    /* 0x0C */ f32 unk0C;      /* screen x / y */
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ s16 unk14;
-    /* 0x16 */ s16 unk16;
-    /* 0x18 */ s32 unk18;
-    /* 0x1C */ s32 unk1C;
-    /* 0x20 */ u8  unk20[3];
-    /* 0x23 */ u8  unk23;
-    /* 0x24 */ u8  unk24[0x48];
-    /* 0x6C */ s32 unk6C;
-    /* 0x70 */ u8  pad70[4];
-    /* 0x74 */ f32 unk74;      /* per-frame x / y velocity */
-    /* 0x78 */ f32 unk78;
-    /* 0x7C */ u8  pad7C[4];
-    /* 0x80 */ s16 unk80;
-    /* 0x82 */ s16 unk82;
-    /* 0x84 */ s16 unk84;
-    /* 0x86 */ s16 unk86;
-    /* 0x88 */ s16 unk88;      /* in use */
-    /* 0x8A */ s16 unk8A;      /* frames to live */
-    /* 0x8C */ u8  unk8C;
-    /* 0x8D */ u8  unk8D;      /* behaviour flags */
-    /* 0x8E */ u8  unk8E;
-    /* 0x8F */ u8  unk8F;
-} Slot; /* 0x90 */
-
-/* The queued-text record owned by code_80145680.c. func_8014AD0C touches only
- * its alpha byte; the three globals below are assigned from func_801469E4. */
-typedef struct Entry {
-    /* 0x00 */ struct Entry *next;
-    /* 0x04 */ struct Entry *prev;
-    /* 0x08 */ u8  text[0x40];
-    /* 0x48 */ s32 x;
-    /* 0x4C */ s32 y;
-    /* 0x50 */ f32 scaleX;
-    /* 0x54 */ f32 scaleY;
-    /* 0x58 */ u8  r;
-    /* 0x59 */ u8  g;
-    /* 0x5A */ u8  b;
-    /* 0x5B */ u8  a;
-    /* 0x5C */ s32 state;
-    /* 0x60 */ s32 unk60;
-} Entry; /* 0x64 */
-
-/* The HUD types of func_8014D66C.
- *
- * Meter: one animated readout -- a displayed value (unk00) that eases halfway
- * toward its target (unk04) every frame, a second such pair (unk08/unk0C)
- * that doubles as the alpha of the queued text entry it drives (unk14).
- * D_80284DC0 is nine of them; [3].unk14 is the lives text, which is why
- * 0x80284DC0 + 3*0x18 + 0x14 = 0x80284E1C shows up as the hoisted slot
- * address in that function. */
-typedef struct Meter {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ s32 unk10;
-    /* 0x14 */ Entry *unk14;
-} Meter; /* 0x18 */
 
 /* Only the two boss fields the HUD reads: the number of full health-bar
  * segments (lb, so signed) and the partial segment's fill, 0..20. */
@@ -169,9 +44,7 @@ typedef struct Boss {
 
 /* One colour of the bar palette at D_801F19C0, 8-byte stride. */
 
-extern ListB D_8028D9C0;
-extern ListC D_8028F350;
-extern Slot  D_8028DCD0[];
+extern SprSlot  D_8028DCD0[];
 extern Gfx  *D_80202240;
 
 extern Sprite D_801ED34C;
@@ -193,9 +66,9 @@ extern s16 D_8020227C;
  * as structs, loop-invariant motion hoists the two base addresses into
  * callee-saved registers and grows func_8014CF98's frame, where the ROM keeps
  * the lui/%lo symbolic form on every load. */
-extern Entry *D_801ED62C;
-extern Entry *D_801ED630;
-extern Entry *D_801ED634;
+extern TextEntry *D_801ED62C;
+extern TextEntry *D_801ED630;
+extern TextEntry *D_801ED634;
 
 extern Gfx D_801ED558[];
 extern Gfx D_801ED578[];
@@ -244,7 +117,6 @@ extern f32   D_801ED654;
 extern s16   D_801ED658;
 extern s16   D_801ED65A;
 extern ObjB  D_801F8BD0[];
-extern Meter D_80284DC0[];
 extern ObjB  D_80289320;
 extern ObjB  D_8028DA40[];
 extern ObjB  D_8028F3D0[];
@@ -278,11 +150,8 @@ void func_8014B110(ObjB *arg0);
 void func_8014B4A4(ObjC *arg0);
 void func_8014B8F8(Spr *arg0);
 void func_8014C054(Spr *arg0);
-void func_8014ED9C(Slot *arg0);
 void func_8014D66C(void);
 void func_8014C6B0(Gfx **arg0, Spr *arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5, s32 arg6);
-/* Returns the slot it claimed, or NULL when all 40 are busy. */
-Slot *func_8014E9F4(s32 arg0, s32 arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5);
 
 static __inline s32 ceildiv(s32 n, s32 d) {
     return n / d + (n % d != 0);
@@ -418,12 +287,12 @@ void func_8014A760(ObjB *obj) {
 
 
 void func_8014A9D8(void) {
-    D_8028D9C0.head.next = D_8028D9C0.head.prev = &D_8028D9C0.head;
+    D_8028D9C0.sentinel.next = D_8028D9C0.sentinel.prev = &D_8028D9C0.sentinel;
     D_8028D9C0.count = 0;
 }
 
 void func_8014A9FC(void) {
-    D_8028F350.head.next = D_8028F350.head.prev = &D_8028F350.head;
+    D_8028F350.sentinel.next = D_8028F350.sentinel.prev = &D_8028F350.sentinel;
     D_8028F350.count = 0;
 }
 
@@ -431,7 +300,7 @@ void func_8014AA20(ObjC *node) {
     ObjC *p;
 
     if (node->next == NULL) {
-        for (p = D_8028F350.head.next; p != &D_8028F350.head; p = p->next) {
+        for (p = D_8028F350.sentinel.next; p != &D_8028F350.sentinel; p = p->next) {
             if (p->unk54 < node->unk54) {
                 break;
             }
@@ -473,8 +342,8 @@ __inline void func_8014AB20(ObjB *node) {
     if (node->next != NULL) {
         return;
     }
-    p = D_8028D9C0.head.next;
-    while (p != &D_8028D9C0.head) {
+    p = D_8028D9C0.sentinel.next;
+    while (p != &D_8028D9C0.sentinel) {
         if (p == NULL) {
             func_80139D70(sprintf(D_8025D578, "oo la la\n"));
         }
@@ -551,8 +420,8 @@ void func_8014AD0C(void) {
     gfx->w1 = (u32)D_801ED430;
 
     if (D_8028D9C0.count != 0 && D_801EC7D9 != 0) {
-        p = D_8028D9C0.head.next;
-        while (p != &D_8028D9C0.head) {
+        p = D_8028D9C0.sentinel.next;
+        while (p != &D_8028D9C0.sentinel) {
             if (p->unk6C != 0) {
                 func_8014B110(p);
             }
@@ -598,8 +467,8 @@ void func_8014B03C(void) {
     gfx->w1 = (u32)D_801ED430;
 
     if (D_8028D9C0.count != 0 && D_801EC7D9 != 0) {
-        p = D_8028D9C0.head.next;
-        while (p != &D_8028D9C0.head) {
+        p = D_8028D9C0.sentinel.next;
+        while (p != &D_8028D9C0.sentinel) {
             if (p->unk6C == 0) {
                 func_8014B110(p);
             }
@@ -745,7 +614,7 @@ void func_8014B360(void) {
             g->w1 = (u32)D_801ED538;
         }
 
-        for (n = D_8028F350.head.next; n != &D_8028F350.head; n = n->next) {
+        for (n = D_8028F350.sentinel.next; n != &D_8028F350.sentinel; n = n->next) {
             if (n->unk60 != 0 && n->unk48 != 0) {
                 Gfx *g = D_80202240++;
                 g->w0 = 0xFA000000;
@@ -1523,7 +1392,7 @@ void func_8014CF98(void) {
     func_801C5710(D_8025D0C0 + 0x4080, D_8025D0C0, sp50);
     func_801C5398(sp10, sp50);
 
-    for (n = D_8028F350.head.next; n != &D_8028F350.head; n = n->next) {
+    for (n = D_8028F350.sentinel.next; n != &D_8028F350.sentinel; n = n->next) {
         if (n->unk62 != 0) {
             /* VSUB (include/structs.h): every operand an address. All three
              * loads of the actor's position are absolute (lui/lwc1 %lo) in
@@ -2096,7 +1965,7 @@ void func_8014D66C(void) {
 /* Loads the six texture banks. The six filenames are this function's own
  * literals, in the run between func_8014D66C's and func_8014E8B4's. */
 void func_8014E760(void) {
-    Slot *p;
+    SprSlot *p;
     s32 i;
 
     for (i = 0; i < 0x28; i++) {
@@ -2157,8 +2026,8 @@ void func_8014E8B4(s32 arg0, s32 arg1, s32 count, s32 arg3) {
  * note off the second setter's pseudo, which is what lets jump2 cross-jump the
  * two sb stores and drop the j. A register local instead reaches the ROM load
  * order but 190/206; every plain-store spelling keeps the j. */
-Slot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force) {
-    Slot *p;
+SprSlot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force) {
+    SprSlot *p;
     s32 i;
 
     for (i = 0; i < 40; i++) {
@@ -2255,17 +2124,9 @@ extern f32 D_801ED65C;
 extern f32 D_801ED660;
 extern f32 D_801ED664;
 extern f32 D_801ED668;
-typedef struct Env {
-    /* 0x00 */ u8 pad00[6];
-    /* 0x06 */ u8 unk06;
-    /* 0x07 */ u8 pad07[2];
-    /* 0x09 */ s8 unk09;
-    /* 0x0A */ u8 unk0A;
-} Env;
-extern Env D_802AAFE0;
 extern f32  func_801C6000(f32 a);
 
-void func_8014ED9C(Slot *p) {
+void func_8014ED9C(SprSlot *p) {
     Vec3f v;
     f32 ang;
     f32 base;
@@ -2292,9 +2153,9 @@ void func_8014ED9C(Slot *p) {
             if ((f32)p->unk86 > D_801ED668 || p->unk86 < 100) {
                 p->unk84 = p->unk86 = D_801ED668;
             }
-            n = D_802AAFE0.unk06 >> 1;
+            n = D_802AAFD8.unk0E >> 1;
             p->unk80 = p->unk82 = (f32)n + (f32)((255 - n) * p->unk84) / D_801ED668;
-            p->unk78 = D_802AAFE0.unk09 * 0.25 + (f32)(D_802AAFE0.unk09 * p->unk84) / D_801ED668;
+            p->unk78 = D_802AAFD8.unk11 * 0.25 + (f32)(D_802AAFD8.unk11 * p->unk84) / D_801ED668;
         }
     }
 

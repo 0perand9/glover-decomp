@@ -233,15 +233,6 @@ extern Pad190 D_801FAA90[];
  * an element of the array is that function's: its store stays behind the
  * controller record's (0x801A65C4), which a global of its own does not once
  * that record is a struct (409/413). */
-typedef struct Meter {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ s32 unk10;
-    /* 0x14 */ void *unk14;
-} Meter; /* 0x18 */
-extern Meter D_80284DC0[];
 extern Row44 D_801F21DC[];
 
 
@@ -2240,16 +2231,6 @@ void func_801A02A0(Vec3f *pos, s32 n, f32 a, f32 b) {
         func_801A69F8(p);
     }
 }
-
-/* A moving object of the level (the shared Plat, which func_8017DBA0 finds by
- * id): two of its sub-blocks, as far as func_801A0444 and func_801A44F8 touch
- * them (src/code_80179810.c has both whole). */
-typedef struct PlatSpin {
-    /* 0x00 */ u8    pad00[0x38];
-    /* 0x38 */ Vec3f unk38;
-    /* 0x44 */ u8    pad44[0x28];
-    /* 0x6C */ f32   unk6C;    /* its damping; func_801A44F8 sets 1.0f (swc1 at 0x801A51F4) */
-} PlatSpin;
 
 /* Assembly in src/code_80165340.c; guesses from the calls here. */
 

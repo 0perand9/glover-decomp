@@ -129,12 +129,12 @@ typedef struct ActCol {
 /* One entry of the 30-slot model table func_80142A10 fills: a name buffer
  * passed straight to the loader, the Skel * it loads into, and an s16 that
  * marks the slot as already loaded. Stride 0xC0. */
-typedef struct Slot {
+typedef struct Kind {
     /* 0x00 */ u8    unk00[0x10];
     /* 0x10 */ Skel *unk10;
     /* 0x14 */ s16   unk14;
     /* 0x16 */ u8    pad16[0xAA];
-} Slot;
+} Kind;
 
 typedef struct Elem {
     /* 0x000 */ s16 unk00;
@@ -212,7 +212,7 @@ extern s32     D_801EC810;
 extern s32     D_801EC814;
 /* func_80142A10's globals. The model handles are Skel * because that is what
  * func_80151FD0 loads into (Actor.unkC8 is the same type). */
-extern Slot    D_801F0330[];
+extern Kind    D_801F0330[];
 
 extern s32  func_80139CA0(u8 *name);
 extern void func_80151FD0(Skel **dst, s32 handle, u8 *name, s32 arg3);
@@ -421,7 +421,7 @@ void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5) {
  *    place in the block. No other code references those labels.
  *  - the candidate's stand-in structs were dropped in favour of the TU's
  *    types: Actor gained unk00/unk28 and the 0xE4 tail pad (no offsets
- *    moved), the loader's `Model` is the TU's Skel, and Slot was added next
+ *    moved), the loader's `Model` is the TU's Skel, and Kind was added next
  *    to Actor.
  */
 

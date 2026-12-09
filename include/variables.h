@@ -116,6 +116,11 @@ extern f32 D_801E6614[4];
  * either way. */
 extern s16 D_801EC878;
 
+/* The HUD meters of src/code_8014A5C0.c; [3] is the lives readout. (code_8018B310.c) */
+extern Meter D_80284DC0[];
+
+extern ListB D_8028D9C0;
+extern ListC D_8028F350;
 /* The default best times, D_801E6790's backup: six-byte records at alignment
  * 2, the layout four files call LevelBest (code_8011C7F0.c's comment has it).
  * A complete type and not `u8[]`, because code decides it: func_80115CE4

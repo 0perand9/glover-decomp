@@ -21,12 +21,6 @@
  * glover.yaml and notes/MAIN1D_CARVE.md.
  */
 
-/* The "Plat_Conf" block (Plat.unk44, 0x18 bytes): two triples of floats that
- * func_8017BDD0 walks an axis at a time with a variable index, which is why
- * they are arrays (src/code_80182090.c fills them the same way). This file
- * had used Box for it, indexing through `(&c->pos.x)[i]`. */
-typedef struct PlatConf { f32 unk00[3]; f32 unk0C[3]; } Conf;
-
 /* A node of the collision registry rooted at the sentinel D_80299250: a
  * circular doubly-linked list (prev at +0x00, next at +0x04, same layout as the
  * registries in MAIN1D_CARVE.md) whose node carries a Box at +0x0C. */
@@ -37,115 +31,11 @@ typedef struct ColNode {
     /* 0x0C */ Box box;
 } ColNode;
 
-/* The per-axis "driver" hung off Plat+0x30: two corner vectors, a frame count
- * and a signed phase counter.  The corners are Vec3f because func_8017D21C
- * copies Plat+0x13C into the first as one aggregate; func_8017A38C walks all
- * three with an index. */
-typedef struct PlatStr {
-    /* 0x00 */ Vec3f a;
-    /* 0x0C */ Vec3f b;
-    /* 0x18 */ s16 count;
-    /* 0x1A */ s16 cc;
-    /* 0x1C */ s16 unk1C;
-} Drv;
-
 /* The timed fall hung off Plat+0x3C: a frame counter with two thresholds, a
  * weight, the place the object goes back to and the sound it makes. */
 
-/* The object's own rotation state (Plat+0x2C): a speed, per-axis "this axis
- * turns" flags, the angles this frame and last and the turn applied to each,
- * either a number of equal stops round the circle (unk0C of them, unk0D the
- * next) or an arc to swing through (unk14 either side of unk30), a countdown
- * that holds it at a stop (unk0E, reloaded from unk0A), and its sounds.
- * func_8017C17C adds the rest: per-axis "seek the angle in unk5C" flags
- * (unk68) with an acceleration (unk1C) and a speed limit (unk2C), a spring
- * back to zero (unk18), limits either side of unk30 (unk28, or fractions of
- * unk24, chosen by the bits of unk10) and a damping factor (unk6C). */
-typedef struct PlatSpin {
-    /* 0x00 */ f32   unk00;
-    /* 0x04 */ s8    unk04[3];
-    /* 0x07 */ u8    pad07;
-    /* 0x08 */ u8    unk08;
-    /* 0x09 */ u8    pad09;
-    /* 0x0A */ s16   unk0A;
-    /* 0x0C */ u8    unk0C;
-    /* 0x0D */ u8    unk0D;
-    /* 0x0E */ s16   unk0E;
-    /* 0x10 */ u16   unk10;
-    /* 0x12 */ u8    pad12[2];
-    /* 0x14 */ f32   unk14;
-    /* 0x18 */ f32   unk18;
-    /* 0x1C */ f32   unk1C;
-    /* 0x20 */ s32   unk20;
-    /* 0x24 */ f32   unk24;
-    /* 0x28 */ f32   unk28;
-    /* 0x2C */ f32   unk2C;
-    /* 0x30 */ f32   unk30;
-    /* 0x34 */ f32   unk34;
-    /* 0x38 */ Vec3f unk38;
-    /* 0x44 */ Vec3f unk44;
-    /* 0x50 */ Vec3f unk50;
-    /* 0x5C */ Vec3f unk5C;
-    /* 0x68 */ s8    unk68[3];
-    /* 0x6B */ u8    pad6B;
-    /* 0x6C */ f32   unk6C;
-    /* 0x70 */ u8    pad70[4];
-    /* 0x74 */ SfxSlot slot;
-    /* 0x90 */ u8    pad90[2];
-    /* 0x92 */ s16   unk92;
-    /* 0x94 */ s16   unk94;
-    /* 0x96 */ s16   unk96;
-} Spin; /* 0x98 */
-
 /* One stop on an object's path. */
 
-
-/* The circle an object is carried round (Plat+0x28), in the same terms as a
- * Spin: a speed, per-axis flags marking the axis the circle is about, a
- * countdown (unk0A, reloaded from unk08), stops round the circle or an arc
- * (unk10 either side of unk14), the centre, the present angle, and the
- * sounds. */
-typedef struct PlatOrbit {
-    /* 0x00 */ f32   unk00;
-    /* 0x04 */ s8    unk04[3];
-    /* 0x07 */ u8    pad07;
-    /* 0x08 */ s16   unk08;
-    /* 0x0A */ s16   unk0A;
-    /* 0x0C */ u8    unk0C;
-    /* 0x0D */ u8    unk0D;
-    /* 0x0E */ u8    pad0E[2];
-    /* 0x10 */ f32   unk10;
-    /* 0x14 */ f32   unk14;
-    /* 0x18 */ Vec3f unk18;
-    /* 0x24 */ f32   unk24;
-    /* 0x28 */ SfxSlot slot;
-    /* 0x44 */ u8    pad44[2];
-    /* 0x46 */ s16   unk46;
-    /* 0x48 */ s16   unk48;
-    /* 0x4A */ s16   unk4A;
-} Orbit; /* 0x4C */
-
-/* What hangs off Plat+0x34: three couplings to other objects, each a factor
- * and the id of the objects driven.  This object's turn times unk10 scales a
- * velocity (unk00 plus the driven object's own unk34) given to the objects
- * with id unk14; its turn times unk18 becomes the Spin speed of the objects
- * with id unk1C; and its movement along unk28 times unk20 the Spin speed of
- * those with id unk24. */
-typedef struct PlatMvSpn {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ u8    pad0C[4];
-    /* 0x10 */ f32   unk10;
-    /* 0x14 */ s16   unk14;
-    /* 0x16 */ u8    pad16[2];
-    /* 0x18 */ f32   unk18;
-    /* 0x1C */ s16   unk1C;
-    /* 0x1E */ u8    pad1E[2];
-    /* 0x20 */ f32   unk20;
-    /* 0x24 */ s16   unk24;
-    /* 0x26 */ u8    pad26[2];
-    /* 0x28 */ Vec3f unk28;
-    /* 0x34 */ Vec3f unk34;
-} Gear;
 
 /* What hangs off Plat+0x58, handed to func_801BA700 with two points; one
  * float of it is read here.  (src/code_801B7B40.c's NodeQ / `Blur` is 0x578
@@ -154,17 +44,6 @@ typedef struct PlatMvSpn {
 /* What hangs off Plat+0x54: a scale the object eases towards, an armed flag,
  * a flag the rest of the game reads at +0x02 (func_8017A514 here,
  * src/code_80165340.c through D_8028FBD8.unk508) and a saved position. */
-
-/* What hangs off Plat+0x24: what an object leaves behind when it is
- * destroyed -- how many pieces, the model they use and a sound. */
-typedef struct PlatDest {
-    /* 0x00 */ s32   unk00;
-    /* 0x04 */ struct ActSkel *unk04;
-    /* 0x08 */ u8    pad08[2];
-    /* 0x0A */ s16   unk0A;
-    /* 0x0C */ s16   unk0C;
-    /* 0x0E */ s16   unk0E;
-} Burst;
 
 /* One collision triangle of an object's mesh in world space (Plat+0x160
  * points at an array of them): plane normal and distance, then the three
@@ -361,7 +240,7 @@ void func_80179810(void) {
                     }
                 }
                 if (o->unk24->unk0E != 0) {
-                    func_80178134(o->unk24->unk0E, &o->act.unk34, o->unk24->unk0A, o->unk24->unk0C);
+                    func_80178134(o->unk24->unk0E, &o->act.unk34, o->unk24->unk08, o->unk24->unk0C);
                 }
                 for (i = 0; i < o->unk24->unk00; i++) {
                     sp28 = o->act.unk34;
@@ -480,11 +359,11 @@ void func_80179F5C(Plat *o, s32 arg1) {
     if (o->unk164.handle != 0) {
         func_80178704(&o->unk164);
     }
-    if (o->unk2C != NULL && o->unk2C->slot.handle != 0) {
-        func_80178704(&o->unk2C->slot);
+    if (o->unk2C != NULL && o->unk2C->sfx.handle != 0) {
+        func_80178704(&o->unk2C->sfx);
     }
-    if (o->unk28 != NULL && o->unk28->slot.handle != 0) {
-        func_80178704(&o->unk28->slot);
+    if (o->unk28 != NULL && o->unk28->sfx.handle != 0) {
+        func_80178704(&o->unk28->sfx);
     }
     if (o->unk3C != NULL && o->unk3C->sfx.handle != 0) {
         func_80178704(&o->unk3C->sfx);
@@ -882,7 +761,7 @@ void func_8017AE0C(Plat *o, Vec3f *arg1) {
             (&o->unk2C->unk38.x)[i] = func_801496C8((&o->unk2C->unk38.x)[i] + (&par->unk2C->unk38.x)[i] - (&par->unk2C->unk44.x)[i]);
             (&o->unk2C->unk5C.x)[i] = func_801496C8((&o->unk2C->unk38.x)[i] + (&par->unk2C->unk38.x)[i] - (&par->unk2C->unk44.x)[i]);
         }
-        if (par->unk2C->unk04[i] != 0) {
+        if (par->unk2C->unk04.b[i] != 0) {
             axis = i;
         }
     }
@@ -955,7 +834,7 @@ void func_8017B178(Plat *o) {
     }
     if (o->unk2C != NULL && o->unk2C->unk00 != 0.0f) {
         for (i = 0; i < 3; i++) {
-            if (o->unk2C->unk04[i] != 0) {
+            if (o->unk2C->unk04.b[i] != 0) {
                 if (o->unk2C->unk0E > 0) {
                     o->unk2C->unk0E--;
                     if (o->unk2C->unk0C == 1 && o->unk2C->unk0E == 0) {
@@ -981,8 +860,8 @@ void func_8017B178(Plat *o) {
                                 (&o->unk2C->unk38.x)[i] = b;
                             }
                             o->unk2C->unk0D = (o->unk2C->unk0D + 1) % o->unk2C->unk0C;
-                            if (o->unk2C->slot.unk12 == 0 && o->unk2C->unk96 != 0) {
-                                func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk92, o->unk2C->unk94);
+                            if (o->unk2C->sfx.unk12 == 0 && o->unk2C->unk96 != 0) {
+                                func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk90, o->unk2C->unk94);
                             }
                         }
                     } else if (o->unk2C->unk14 != 0.0f) {
@@ -998,9 +877,9 @@ void func_8017B178(Plat *o) {
                             if ((o->unk7A & 2) || (o->unk2C->unk0D == 1 && (o->unk7A & 1))) {
                                 o->unk2C->unk00 = 0.0f;
                             }
-                            func_80178704(&o->unk2C->slot);
+                            func_80178704(&o->unk2C->sfx);
                             if (o->unk2C->unk96 != 0) {
-                                func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk92, o->unk2C->unk94);
+                                func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk90, o->unk2C->unk94);
                             }
                         }
                     }
@@ -1057,21 +936,21 @@ void func_8017B780(Plat *o) {
         return;
     }
     if (o->unk28->unk0A != 0) {
-        if (o->unk28->slot.handle != 0) {
-            func_80178760(&o->unk28->slot);
-            o->unk28->slot.unk04 -= 0x3C;
-            if (o->unk28->slot.unk04 <= 0) {
-                func_80178704(&o->unk28->slot);
+        if (o->unk28->sfx.handle != 0) {
+            func_80178760(&o->unk28->sfx);
+            o->unk28->sfx.unk04 -= 0x3C;
+            if (o->unk28->sfx.unk04 <= 0) {
+                func_80178704(&o->unk28->sfx);
                 if (o->unk28->unk4A != 0) {
-                    func_80178134(o->unk28->unk4A, &o->act.unk34, o->unk28->unk46, o->unk28->unk48);
+                    func_80178134(o->unk28->unk4A, &o->act.unk34, o->unk28->unk44, o->unk28->unk48);
                 }
             }
         }
-    } else if (o->unk28->slot.unk12 != 0) {
-        if (o->unk28->slot.handle == 0) {
-            func_801785E0(&o->unk28->slot, o->unk28->slot.unk12, o->unk28->slot.unk0C, &o->act.unk34, o->unk28->slot.unk10);
+    } else if (o->unk28->sfx.unk12 != 0) {
+        if (o->unk28->sfx.handle == 0) {
+            func_801785E0(&o->unk28->sfx, o->unk28->sfx.unk12, o->unk28->sfx.unk0C, &o->act.unk34, o->unk28->sfx.unk10);
         } else {
-            func_80178760(&o->unk28->slot);
+            func_80178760(&o->unk28->sfx);
         }
     }
     axis = 10;
@@ -1235,7 +1114,7 @@ void func_8017BDD0(Plat *o) {
     }
     if (o->unk44 != NULL) {
         for (i = 0; i < 3; i++) {
-            if (o->unk44->unk0C[i] >= 0.0f) {
+            if (o->unk44->unk00[3 + i] >= 0.0f) {
                 (&sp10.x)[i] = (&o->act.unk34.x)[i];
                 if (par != NULL) {
                     (&sp10.x)[i] -= (&par->act.unk34.x)[i];
@@ -1243,8 +1122,8 @@ void func_8017BDD0(Plat *o) {
                 if ((&sp10.x)[i] < o->unk44->unk00[i]) {
                     (&sp10.x)[i] = o->unk44->unk00[i];
                     (&o->act.unk58.x)[i] = 0.0f;
-                } else if ((&sp10.x)[i] > o->unk44->unk00[i] + o->unk44->unk0C[i]) {
-                    (&sp10.x)[i] = o->unk44->unk00[i] + o->unk44->unk0C[i];
+                } else if ((&sp10.x)[i] > o->unk44->unk00[i] + o->unk44->unk00[3 + i]) {
+                    (&sp10.x)[i] = o->unk44->unk00[i] + o->unk44->unk00[3 + i];
                     (&o->act.unk58.x)[i] = 0.0f;
                 }
                 (&o->act.unk34.x)[i] = (&sp10.x)[i];
@@ -1371,7 +1250,7 @@ void func_8017C17C(Plat *o) {
             }
         }
         o->unk2C->unk20++;
-        if (o->unk2C->unk18 != 0.0f && o->unk2C->unk04[i] != 0) {
+        if (o->unk2C->unk18 != 0.0f && o->unk2C->unk04.b[i] != 0) {
             if (o->unk58 != NULL) {
                 sp18.x = 0.0f;
                 sp18.y = -o->unk08.y;
@@ -1399,7 +1278,7 @@ void func_8017C17C(Plat *o) {
         }
         (&o->unk2C->unk38.x)[i] += (&o->unk2C->unk50.x)[i];
         (&o->unk2C->unk38.x)[i] = func_801496C8((&o->unk2C->unk38.x)[i]);
-        if (o->unk2C->unk28 > 0.0f && o->unk2C->unk04[i] == 1) {
+        if (o->unk2C->unk28 > 0.0f && o->unk2C->unk04.b[i] == 1) {
             d = ((&o->unk2C->unk38.x)[i] > 3.141592654) ? (&o->unk2C->unk38.x)[i] - 6.283185308 : (&o->unk2C->unk38.x)[i];
             d = (d < -3.141592654) ? d + 6.283185308 : d;
             if (o->unk2C->unk10 & 1) {
@@ -1413,8 +1292,8 @@ void func_8017C17C(Plat *o) {
                 if (o->unk2C->unk24 != 0.0f && lim == o->unk2C->unk28) {
                     o->unk14 &= ~0x10;
                     o->unk2C->unk68[i] = 0;
-                    if (o->unk2C->slot.unk12 == 0 && o->unk2C->unk96 != 0) {
-                        func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk92, o->unk2C->unk94);
+                    if (o->unk2C->sfx.unk12 == 0 && o->unk2C->unk96 != 0) {
+                        func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk90, o->unk2C->unk94);
                     }
                 }
             }
@@ -1429,8 +1308,8 @@ void func_8017C17C(Plat *o) {
                 if (o->unk2C->unk24 != 0.0f && lim == o->unk2C->unk28) {
                     o->unk14 &= ~0x10;
                     o->unk2C->unk68[i] = 0;
-                    if (o->unk2C->slot.unk12 == 0 && o->unk2C->unk96 != 0) {
-                        func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk92, o->unk2C->unk94);
+                    if (o->unk2C->sfx.unk12 == 0 && o->unk2C->unk96 != 0) {
+                        func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk90, o->unk2C->unk94);
                     }
                 }
             }
@@ -1482,21 +1361,21 @@ void func_8017C17C(Plat *o) {
         }
     }
     if (moving == 0.0f) {
-        if (o->unk2C->slot.handle != 0) {
-            func_80178760(&o->unk2C->slot);
-            o->unk2C->slot.unk04 -= 0x3C;
-            if (o->unk2C->slot.unk04 <= 0) {
-                func_80178704(&o->unk2C->slot);
+        if (o->unk2C->sfx.handle != 0) {
+            func_80178760(&o->unk2C->sfx);
+            o->unk2C->sfx.unk04 -= 0x3C;
+            if (o->unk2C->sfx.unk04 <= 0) {
+                func_80178704(&o->unk2C->sfx);
                 if (o->unk2C->unk96 != 0) {
-                    func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk92, o->unk2C->unk94);
+                    func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk90, o->unk2C->unk94);
                 }
             }
         }
-    } else if (o->unk2C->slot.unk12 != 0) {
-        if (o->unk2C->slot.handle == 0) {
-            func_801785E0(&o->unk2C->slot, o->unk2C->slot.unk12, o->unk2C->slot.unk0C, &o->act.unk34, o->unk2C->slot.unk10);
+    } else if (o->unk2C->sfx.unk12 != 0) {
+        if (o->unk2C->sfx.handle == 0) {
+            func_801785E0(&o->unk2C->sfx, o->unk2C->sfx.unk12, o->unk2C->sfx.unk0C, &o->act.unk34, o->unk2C->sfx.unk10);
         } else {
-            func_80178760(&o->unk2C->slot);
+            func_80178760(&o->unk2C->sfx);
         }
     }
 }

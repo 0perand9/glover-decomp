@@ -237,7 +237,10 @@ s32 func_8014D5E0(void);
 void func_8014D61C(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4);
 void func_8014E760(void);
 void func_8014E8B4(s32 arg0, s32 arg1, s32 count, s32 arg3);
+/* Returns the slot it claimed, or NULL when all 40 are busy. (code_8014A5C0.c) */
+SprSlot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
 void func_8014ED2C(void);
+void func_8014ED9C(SprSlot *p);
 void func_8014F38C(void);
 
 /* src/code_8014F400.c */
