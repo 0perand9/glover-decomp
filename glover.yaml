@@ -3703,6 +3703,11 @@ segments:
       # the fillers.
       - { start: 0xF6680, type: .bss, vram: 0x80292C10, name: code_8017F25C }
       - { start: 0xF6680, type: bss,  vram: 0x80296C30, name: main_bss_r33z }
+      # src/code_801802E0.c's .bss, vram 0x80296C60..0x802978E0: the two
+      # profiler tables (notes/DATA_HIGH_EXTENTS.md). D_80296C30 in front
+      # stays in main_bss_r33z.
+      - { start: 0xF6680, type: .bss, vram: 0x80296C60, name: code_801802E0 }
+      - { start: 0xF6680, type: bss,  vram: 0x802978E0, name: main_bss_r34z }
       # src/code_80188F90.c's .bss, vram 0x80297C30..0x80299208: lights and
       # requests (notes/DATA_HIGH_EXTENTS.md).
       - { start: 0xF6680, type: .bss, vram: 0x80297C30, name: code_80188F90 }

@@ -873,11 +873,14 @@ Shift tests (at d9d2544, each from a verified build, .bss pads): 8014F400
   (the sentinel) is an offset. Below code_8017F25C's byte at 0x80292C10 the
   unreferenced 0x80290654..0x80292C10 holds that object's third stack (top
   0x80292C10); its base is still not shown, so it stays in the filler.
-- **code_801802E0, 0x80296C60..0x80297340** (its own words only), and the
-  timer `D_80296C30` in front (code_80139D70 writes it, code_801802E0 reads
-  it; code_8017F25C passed it as a stack top): by position the word right
-  behind code_8017F25C's last stack, on the ladder; whether it is that
-  object's or the start of code_801802E0's block is not shown.
+- **code_801802E0, 0x80296C60..0x802978E0: DEFINED.** Two `ProfTimer[10]`
+  (0xA0 each), flush. `D_80296C30` in front (written by code_80139D70, read
+  by this object, once passed by code_8017F25C as a stack top) stays
+  undefined: if it is code_8017F25C's (directly behind the last stack, on
+  the ladder) this object's block starts at 0x80296C40 with 0x20 bytes
+  nothing references; if it is this object's (block at 0x80296C30) the
+  0x24..0x2C bytes behind it are unreferenced instead. Either reading needs
+  an unknown, and nothing chooses.
 - **code_80180A80, 0x802978E8..** and the words up to 0x80297BF0, which mix
   code_80180A80, code_8011C7F0, code_80139D70, code_801AE510 and
   code_801A6820 references (out of text order): not mapped yet.
