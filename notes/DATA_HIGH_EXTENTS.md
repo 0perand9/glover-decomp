@@ -490,3 +490,7 @@ so they contribute no `.data` and the chain needs nothing from them.
 record of code_801B6370's `D_801F1B24` ([12], [35], [19], [36]), written as
 `(WidgetSub *)&D_801F1B24[k]`. The fourth rest height is 0.0, an element by
 the same count.
+
+Shift tests (at d4a954b, each from a verified build): code_80188F90 8/8
+references followed, code_8018B310 25/25, code_8018E380 4/4; every symbol in
+the shifted region moved; no raw word holds an address in any of the three.

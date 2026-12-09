@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # The shift test of shift_test.sh for any object that defines its globals.
+# NOTE: it leaves the SHIFTED link in build/; rebuild (make verify) before
+# running it again, or the next run compares against a shifted baseline.
 #     bash notes/stitchfree/shift_obj.sh SCRATCH FILE 'DATA ANCHOR' 'BSS ANCHOR' 'D0 DEND B0 BEND'
 # Each anchor is the exact text of the object's first .data / .bss definition
 # line ('' when the object has no such section); the four hex addresses are
