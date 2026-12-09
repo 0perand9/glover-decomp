@@ -814,3 +814,21 @@ between code_80155B90 and code_80162BE0.
 - `Vec3f D_8029F398[]`: contiguous behind code_801A8E30's bullet list on the
   ladder, read only by code_80165340 by index; its length (2..12) is not
   shown.
+
+## code_8017F25C: two thread stacks and two variables
+
+func_8017F25C starts three threads and hands `osCreateThread` the top of
+each stack: 0x80296C30, 0x80294C30 and `&D_80292C10`. A stack top is the
+end of its array, so:
+- 0x80292C10 `u8` (also the third stack's top; that stack lies below and its
+  base is not shown, so it is not defined: 0x802904DC..0x80292C10 is
+  unreferenced and could be it, wholly or in part, or code_80179810's);
+- 0x80292C18 `u8[0x14]`, the mode record copied in and out (on 8 behind the
+  byte: 8 bytes or more);
+- 0x80292C30 and 0x80294C30, `u64[0x400]` each: 0x2000 bytes, each ending at
+  the address the thread is given. The two calls now spell the top as
+  `stack + 0x2000 / sizeof(u64)` (they passed the next symbol; same bytes);
+- 0x80296C30, the word behind the last stack, is a timer code_80139D70
+  writes and code_801802E0 reads; code_8017F25C's block or code_801802E0's
+  (which begins with words at 0x80296C60), and not defined.
+Defined as globals in first-declaration order (the header declares none).
