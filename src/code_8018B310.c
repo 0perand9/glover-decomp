@@ -135,7 +135,6 @@ void func_801B760C(Vec3f *v);
  * negative addiu only appears if the two are members of one object, so that
  * cse can treat the sentinel's address as a related value of the count's. */
 
-extern CollectList D_80299290;
 
 /* --- registry C: node 0xD8 bytes, count at +0xD8 ------------------------- */
 /* The groups src/code_80182090.c (Group/Node2) and src/code_80165340.c

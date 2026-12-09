@@ -147,7 +147,6 @@ extern s16    D_80297C22;
 extern s32    D_801EFDD0;
 extern PlatRec D_80290430[];
 extern Unk12  D_801EFDE4[];
-extern CollectList D_80299290;
 
 extern void  func_801B6370(void);
 /* Declared here rather than from <string.h>, and deliberately without

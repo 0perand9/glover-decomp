@@ -145,7 +145,6 @@ typedef struct CondCyl {
 /* The pickup and garib registries of src/code_8018B310.c (its ListB and
  * ListC), as far as func_8018FF50 walks them and func_8018E9AC sets up the
  * pickup func_8018DD54 hands back. */
-extern CollectList D_80299290;
 f32 sqrtf(f32 x);
 
 /* A Vec3f read as three floats by index. THE ROM NEEDS THE ARRAY, and
