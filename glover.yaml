@@ -3323,6 +3323,10 @@ segments:
       # both sides (notes/DATA_HIGH_EXTENTS.md).
       - [0xEE670, .data, code_80150110]
       - [0xEE674, data, main_data_r25z]
+      # src/code_80155B90.c's .data, ROM 0xEE680..0xEE8E4: between two runs of
+      # linker fill, owner by position (notes/DATA_HIGH_EXTENTS.md).
+      - [0xEE680, .data, code_80155B90]
+      - [0xEE8E4, data, main_data_r26z]
       # code_80162BE0's .data, ROM 0xEFB70..0xEFBC8, vram
       # 0x801EEB70..0x801EEBC8: the camera's state and zoom tables
       # (notes/DATA_HIGH_EXTENTS.md). Fenced by fill on both sides; its last

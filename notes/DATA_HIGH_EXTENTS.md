@@ -765,3 +765,33 @@ unknown byte, under the alignment rule by kind now accepted
   at 0x8029F144 behind `D_8029F140[3]`.
 The header declares none of the sixteen (its "none" state); they are
 defined ahead of every use in the file, which is their first declaration.
+
+## The shared band, re-examined: two objects
+
+A scan of `[0x801ED670, 0x801EEB80)` for linker fill (ASCII fragments of the
+PE image's mangled names) finds three runs: "@D@@MBEDD@Z." at 0x801ED674,
+**"ABV1@@Z\0?equ" at 0x801ED8E4**, and "char" at 0x801EEB6C. The middle one
+was not seen before; every other ASCII run inside is float bytes ("?333",
+"?fff"). So the band is two objects' `.data`, each fenced by fill:
+
+### code_80155B90: `[0x801ED680, 0x801ED8E4)`, defined
+
+`f32` 1.2, `u8` 0 (+3 pad), `f32` 10.0, `Vec3f[8]` x2, `SurfType[14]`
+(0x1C each, exactly 0x188 to 0x801ED8D4), and the four contact words
+0x801ED8D4..0x801ED8E0 that code_80155B90 alone references. OWNER BY
+POSITION (owner ruling: acceptable between seam records): it is the next
+object with data after code_80150110 in text order, and the one that
+references most of the block (the others, 133E60, 15C350, 165340, 18B310,
+1AE510 and more, read the surface table and the scalars). Names other
+objects reach inside are members (`D_801ED710` is `D_801ED6EC[3]`,
+`D_801ED750..` are SurfType members) and link as offsets without new lines.
+
+### `[0x801ED8F0, 0x801EEB6C)`: identified, not defined
+
+By the same rule it is code_8015C350's: the only object with text between
+code_80155B90 and code_80162BE0, whose block begins behind the "char" fill,
+and code_8015C350 alone references its last words (0x801EEB64; 0x801EEB60
+and 0x801EEB68 with others). 4.7 KB of tables (ActBeh records, the ball
+kinds `D_801ED934`/`D_801ED938`, code_8011AB30's tables at 0x801EE1F8..,
+code_80165340's ActBeh at 0x801EE4D0 and 0x801EEB10, ...), most read by
+objects other than code_8015C350. Not attempted in this round.

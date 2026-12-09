@@ -3,6 +3,70 @@
 #include "functions.h"
 #include "variables.h"
 
+/* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801ED680,
+ * 0x801ED8E4), DEFINED here in the ROM's order (glover.yaml;
+ * notes/DATA_HIGH_EXTENTS.md has the extent's evidence, notes/STITCH_FREE.md
+ * the rules). OWNER BY POSITION: the block lies between two runs of linker
+ * fill ("@D@@MBEDD@Z." at 0x801ED674, "ABV1@@Z\0?equ" at 0x801ED8E4), so it
+ * is one object's whole .data; it is the next object with data after
+ * code_80150110 (whose word is behind the first fill) in text order, and
+ * this object references most of it and its last four words alone. The
+ * three bytes at 0x801ED685 are cc1's `.align 2`.
+ *
+ * include/variables.h declares the first five. */
+f32 D_801ED680 = 1.2f;
+u8 D_801ED684 = 0;
+f32 D_801ED688 = 10.0f;
+/* Two tables of eight vectors (0x60 bytes each, the distance to the next).
+ * src/code_8018B310.c reaches [3] of the second at 0x801ED710. */
+Vec3f D_801ED68C[8] = {
+    { 0.0f, 0.0f, 0.0f },
+    { 0.0f, 0.0f, 0.0f },
+    { 0.0f, 0.0f, 0.0f },
+    { 0.0f, 0.0f, 0.0f },
+    { 0.0f, 0.0f, 0.0f },
+    { 0.0f, 0.0f, 0.0f },
+    { 0.0f, 0.0f, 0.0f },
+    { 0.0f, 0.0f, 0.0f },
+};
+Vec3f D_801ED6EC[8] = {
+    { 0.0f, 0.0f, 0.0f },
+    { 0.0f, 0.0f, 0.0f },
+    { 0.0f, 0.0f, 0.0f },
+    { 0.0f, 0.0f, 0.0f },
+    { 0.0f, 0.0f, 0.0f },
+    { 0.0f, 0.0f, 0.0f },
+    { 0.0f, 0.0f, 0.0f },
+    { 0.0f, 0.0f, 0.0f },
+};
+/* The surface kinds, indexed by a plane's material byte (stride 0x1C, as the
+ * ROM indexes it). Fourteen: 0x188 bytes, to this object's own words. */
+SurfType D_801ED74C[14] = {
+    { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 10.0f, 1.0f },
+    { 0.5f, 1.0f, 1.0f, 0.25f, 1.0f, 14.0f, 1.0f },
+    { 6.0f, 1.0f, 6.0f, 36.0f, 1.0f, 10.0f, 3.0f },
+    { 0.3f, 0.6f, 1.0f, 0.09f, 1.0f, 17.0f, 1.0f },
+    { 1.0f, 0.7f, 1.0f, 1.0f, 1.0f, 14.0f, 1.0f },
+    { 0.6f, 0.8f, 1.0f, 0.36f, 1.0f, 12.0f, 1.0f },
+    { 1.0f, 0.5f, 1.0f, 1.0f, 1.0f, 17.0f, 1.0f },
+    { 1.0f, 1.0f, 1.0f, 1.0f, 0.2f, 10.0f, 1.0f },
+    { 3.0f, 1.0f, 3.0f, 9.0f, 1.0f, 10.0f, 1.5f },
+    { 0.5f, 0.7f, 1.0f, 1.0f, 1.0f, 15.0f, 1.0f },
+    { 0.9f, 0.9f, 0.9f, 0.81f, 1.0f, 15.0f, 1.0f },
+    { 7.0f, 1.0f, 7.0f, 49.0f, 1.0f, 10.0f, 4.0f },
+    { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 10.0f, 1.0f },
+    { 1.0f, 1.0f, 1.0f, 1.0f, 0.9f, 10.0f, 1.0f },
+};
+/* The contact state func_80157708 clears and func_80158F84 fills (see the
+ * note there):
+ * D_801ED8D4 the planes touched, D_801ED8D8 those stood on, D_801ED8DC the
+ * sphere that hit an edge, D_801ED8E0 touched in all. src/code_80165340.c
+ * reads the first as an s32. */
+u32 D_801ED8D4 = 0;
+u32 D_801ED8D8 = 0;
+u32 D_801ED8DC = 0;
+s32 D_801ED8E0 = 0;
+
 /* RUN 26'S OBJECT, WHOLE: vram [0x80155B90, 0x8015C34C), 13 functions.
  *
  * This file replaces src/code_8015B524.c, which was a PARTIAL carve of this
@@ -719,11 +783,6 @@ void func_8015739C(s32 n, Poly *polys, s32 i) {
  * D_8028F8C4), the sum of the bounces (D_8028F8B0) and the platforms' push
  * (D_8028F8C8).  D_801ED684 is set for the camera's two actors, which only
  * record. */
-extern u32 D_801ED8D4;
-extern u32 D_801ED8D8;
-extern u32 D_801ED8DC;
-extern s32 D_801ED8E0;
-extern f32 D_801ED688;
 extern Poly *D_8028F880[4];
 extern Vec3f D_8028F890;
 extern Poly *D_8028F89C;
