@@ -45,7 +45,6 @@
 #include "functions.h"
 #include "variables.h"
 
-extern WindList D_80299210;
 
 /* Plat+0x48, "Plat_Fan": a direction that turns with the platform's spin,
  * an on flag, a strength (its sign picks which actors it moves, by flag

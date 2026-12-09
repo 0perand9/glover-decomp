@@ -227,7 +227,6 @@ typedef struct Asset {
 } Asset;
 
 extern ListR D_802903C0;
-extern WindList D_80299210;
 extern Fog D_801ED400;
 extern NmeType D_801EFDE4[];
 /* Where the camera was last sent by action 19, and the frame it was. */

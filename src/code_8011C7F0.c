@@ -725,7 +725,6 @@ extern Link    D_8029948C;
 extern Link    D_80299290;
 extern LinkJ   D_80299250;
 extern NodeG   D_802993A0;
-extern WindList D_80299210;
 extern Lights  D_802991A0;
 extern s32    *D_8028DA38;
 extern Vec3f   D_801EC7B0;
