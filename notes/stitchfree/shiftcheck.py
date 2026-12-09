@@ -10,10 +10,16 @@ head of its .data and 16 at the head of its .bss. Everything from the
 object's .data up should then be 16 higher, and everything from its .bss up
 32 higher. This prints what is not.
 """
-import struct, sys, collections
+import struct, sys, collections, os
 
 DATA0, BSS0 = 0x801EC740, 0x801FA9E0          # where the two pads went in
 DATA_END, BSS_END = 0x801EC7A0, 0x801FB298    # the object's own extents
+# Another object's extents, from shift_obj.sh: SHIFT_EXTENTS="D0 DEND B0 BEND"
+# (hex vram; a missing section is given as an empty range, e.g. "0 0").
+if os.environ.get('SHIFT_EXTENTS'):
+    DATA0, DATA_END, BSS0, BSS_END = (int(x, 16) for x in os.environ['SHIFT_EXTENTS'].split())
+    if DATA0 == 0:
+        DATA0 = BSS0
 IMG_END = 0x802B0D10
 PAD = 16
 

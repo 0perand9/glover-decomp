@@ -68,18 +68,6 @@ typedef struct Cheat {
                                      * message only, shown as it stands */
 } Cheat; /* 0x2C */
 
-/* The note each button of a code plays, indexed by func_801BB8D4's 0..3
- * (src/code_8019A990.c's view).  unkAE goes to func_801793DC as a u8, which
- * is why the ROM reads only its low byte (lbu at +3). */
-
-/* D_801F2198 is the code entered so far, D_801F21A1 how many buttons of it;
- * D_801F2190 is the playing note's sound handle and D_802AAFFC the frames
- * until it is stopped. */
-extern u8     D_801F2198[8];
-extern Cheat  D_801F21BC[];
-extern s32    D_801F2190;
-extern s32    D_802AAFFC;
-
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
@@ -100,13 +88,95 @@ typedef struct Entry {
     s32  unk60;           /* 0x60 */
 } Entry;
 
-/* D_802AAFF0 is the entered code as glyphs (0xAA..0xAD the four C-button
- * arrows), D_802AB000 the copy func_801BC240 scrolls in D_801F21A4, and
- * D_801F21A8 the frames it has been scrolling. */
-extern u8     D_802AB000[];
-extern Entry *D_801F21A4;
-extern s32    D_801F2638;
-extern s32    D_801F2194;
+/* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801F2190,
+ * 0x801F263C), 0x4AC bytes, DEFINED here in the ROM's order (glover.yaml
+ * carves the range out of the old main_data_r18c; the extent's evidence is in
+ * notes/DATA_HIGH_EXTENTS.md, the rules in notes/STITCH_FREE.md). cc1 writes
+ * an initialised global into .data where its definition stands, so the order
+ * of these lines IS the layout. A variable holding zero is here, and not in
+ * .bss, because the source gave it an explicit `= 0`.
+ *
+ * D_801F2190 is the playing note's sound handle and D_802AAFFC (.bss,
+ * below) the frames until it is stopped. */
+s32 D_801F2190 = 0;
+/* How fast the scrolled code fades: alpha 0x1FE - frames * this
+ * (func_801BC240). */
+s32 D_801F2194 = 12;
+/* The code entered so far, one button (func_801BB8D4's 0..3) per byte, 0xFF
+ * where none has been entered yet; D_801F21A1 is how many. func_8012643C
+ * (src/code_8011C7F0.c) puts it back to all 0xFF the same way. */
+u8 D_801F2198[8] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
+u8 D_801F21A0 = 0;
+u8 D_801F21A1 = 0;
+/* D_801F21A4 is the entry func_801BC240 scrolls, and D_801F21A8 the frames
+ * it has been scrolling. */
+Entry *D_801F21A4 = NULL;
+s32 D_801F21A8 = 1;
+/* The note each button of a code plays, indexed by func_801BB8D4's 0..3
+ * (src/code_8019A990.c's view).  unkAE goes to func_801793DC as a u8, which
+ * is why the ROM reads only its low byte (lbu at +3). */
+PairAC D_801F21AC[4] = {
+    { 0x49, 0x80 }, { 0x6F, 0x80 }, { 0x6E, 0x80 }, { 0x6D, 0x80 },
+};
+/* The codes. 26 records: 0x801F21BC + 26 * 0x2C is 0x801F2634, where the
+ * next word begins. src/code_8019A990.c reaches record 0's sequence as a
+ * symbol of its own, D_801F21DC, which linker_scripts/hardcoded_syms.txt
+ * gives as an offset from this array. */
+Cheat D_801F21BC[26] = {
+    { "LOCATE GARIBS", { 2, 1, 3, 0, 2, 1, 2, 2 }, 0 },
+    { "CALL BALL", { 1, 2, 2, 1, 3, 2, 0, 1 }, 0 },
+    { "CHECKPOINTS", { 0, 0, 3, 2, 1, 1, 0, 2 }, 0 },
+    { "INFINITE LIVES", { 1, 1, 1, 1, 1, 3, 0, 3 }, 0 },
+    { "POWERBALL", { 1, 0, 1, 0, 1, 0, 2, 1 }, 0 },
+    { "CONTROL BALL", { 2, 3, 2, 3, 1, 0, 3, 3 }, 0 },
+    { "INFINITE ENERGY", { 3, 3, 0, 3, 3, 3, 1, 2 }, 0 },
+    { "ENEMY BALL", { 2, 0, 1, 3, 2, 2, 0, 0 }, 0 },
+    { "LOW GRAVITY", { 2, 2, 1, 2, 3, 1, 1, 1 }, 0 },
+    { "BIG BALL", { 0, 0, 1, 0, 0, 2, 3, 0 }, 0 },
+    { "FISH EYE", { 2, 3, 2, 3, 2, 3, 2, 3 }, 0 },
+    { "CAMERA ROTATE R", { 2, 3, 1, 1, 0, 3, 0, 3 }, 1 },
+    { "CAMERA ROTATE L", { 3, 0, 3, 0, 1, 1, 3, 2 }, 1 },
+    { "MAD GARIBS", { 0, 3, 0, 1, 2, 0, 2, 1 }, 0 },
+    { "DEATH SPELL", { 1, 2, 2, 2, 2, 1, 3, 1 }, 0 },
+    { "FROG SPELL", { 0, 2, 0, 0, 2, 0, 1, 2 }, 0 },
+    { "HERCULES", { 0, 0, 0, 2, 2, 0, 3, 2 }, 0 },
+    { "SPEEDUP", { 2, 2, 3, 1, 3, 2, 0, 0 }, 0 },
+    { "BOOMERANG BALL", { 3, 1, 1, 1, 1, 2, 2, 0 }, 0 },
+    { "VANISH BALL", { 0, 0, 2, 2, 1, 1, 0, 1 }, 0 },
+    { "FROGGY", { 1, 3, 0, 3, 1, 2, 2, 1 }, 0 },
+    { "SECRET CHEAT", { 0, 1, 3, 3, 0, 2, 3, 3 }, 0 },
+    { "ALL CHEATS OFF!", { 0, 0, 0, 0, 0, 0, 0, 0 }, 1 },
+    { "LEVEL SELECT", { 1, 1, 1, 2, 2, 3, 2, 3 }, 0 },
+    { "OPEN PORTALS", { 1, 3, 3, 0, 2, 0, 1, 3 }, 0 },
+    { "OPEN LEVELS", { 0, 0, 2, 1, 1, 1, 3, 0 }, 0 },
+};
+/* UNKNOWN. Four bytes nothing in the ROM references, 00 0A 00 8E; read as
+ * halfwords they are 10 and 142, which says nothing certain. Defined as
+ * bytes because D_801F2638's address depends on them; the type is not
+ * known. */
+u8 D_801F2634[4] = { 0x00, 0x0A, 0x00, 0x8E };
+/* The frames the scrolled name holds before it leaves (func_801BC240). The
+ * word behind it, 0x00004810 at 0x801F263C, is not claimed: it sits in front
+ * of the microcode's data at the 16-byte boundary 0x801F2640 and reads as
+ * the linker's unzeroed fill (0x801F218C, in front of this block, holds
+ * 0x00004010). */
+s32 D_801F2638 = 20;
+
+/* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x802AAFF0,
+ * 0x802AB009), in the order include/variables.h first declares them (which
+ * is address order; the Makefile's COMM_IN_ORDER keeps that order).
+ * D_802AAFF0 is the entered code as glyphs (0xAA..0xAD the four C-button
+ * arrows) with its terminator at [8] (func_801BC43C writes [0..8]), and
+ * D_802AB000 the copy func_801BC240 scrolls: memcpy'd eight bytes from
+ * D_802AAFF0 and drawn as a string, so its [8] is the zero the array never
+ * has written into it.
+ * THE SIZES ARE MINIMA. 9 for D_802AAFF0 is what the code writes and any of
+ * 9..12 puts D_802AAFFC where it is. Nothing past D_802AB000[8] is
+ * referenced up to os/initialize.c's .bss at 0x802AD3A0, so the ROM does
+ * not say how long that buffer was; the rest stays in the filler. */
+u8  D_802AAFF0[9];
+s32 D_802AAFFC;
+u8  D_802AB000[9];
 
 /* What func_801BB9AC reaches of the things its switches act on. */
 

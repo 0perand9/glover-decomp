@@ -216,6 +216,12 @@ _B04E3EE0SegmentRomStart = 0xB04E3EE0;
 D_801F0118 = D_801F00A8 + 0x70; /* code_8011AB30.c: [28] "bugle.ndo" */
 D_801F0124 = D_801F00A8 + 0x7C; /* code_8011C7F0.c: [31] "hubchicken1.ndo" */
 
+/* A name for the inside of D_801F21BC, the cheat-code table src/code_801BB710.c
+ * defines (its .data): src/code_8019A990.c declares record 0's button sequence
+ * (+0x20) as an array of its own. An offset, not a number; a debt of that file,
+ * gone when it spells the member. */
+D_801F21DC = D_801F21BC + 0x20; /* code_8019A990.c: D_801F21BC[0].unk20 */
+
 /* cc1 clears the tail of an initialised automatic array with a call it emits
  * as "memset" (func_801198D0's `char buf[20] = "M";`, jal at 0x80119CA4).
  * The ROM's call there goes to func_8012C2B0, src/code_8012C2B0.c's

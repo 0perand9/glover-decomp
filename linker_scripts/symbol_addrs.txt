@@ -1,11 +1,10 @@
 // Data symbols whose type splat cannot infer on its own.
 //
-// spimdisasm only emits .asciz where its own string heuristic fires. These four
+// spimdisasm only emits .asciz where its own string heuristic fires. These
 // globals are NUL-terminated strings that it dumps as raw .word/.byte instead;
 // each one is a defined string in the Ghidra database. Marking them asciz only
 // changes how the disassembly reads -- the assembled bytes are identical, which
 // "make verify" proves.
-D_801F21BC = 0x801F21BC; // type:asciz size:0x20
 D_801F5600 = 0x801F5600; // type:asciz size:0x24
 D_801F5624 = 0x801F5624; // type:asciz size:0x2C
 D_801F5650 = 0x801F5650; // type:asciz size:0x14
@@ -1609,3 +1608,14 @@ D_801E6714 = 0x801E6714; // size:0x4
 // only ever addresses their unk0C (0x801F69DC, stepped by 0x74), so splat
 // names that address and not the array's; the C names the array.
 D_801F69D0 = 0x801F69D0; // size:0x2B8
+
+// src/code_801BB710.c DEFINES its .data and .bss (notes/DATA_HIGH_EXTENTS.md).
+// D_801F21A1 is a byte at 1 mod 4, so splat would otherwise write
+// `D_801F21A1 = 0x801F21A1;` into undefined_syms_auto.txt and override the
+// definition (notes/STITCH_FREE.md, step 4). The sizes make the names splat
+// sees inside the two arrays (D_801F21AE, D_801F21AF, D_801F21DC, D_801F21E4)
+// offsets instead of pins. D_801F21BC was `type:asciz size:0x20` (record 0's
+// name); it is the whole 26-record table.
+D_801F21A1 = 0x801F21A1; // defined:True
+D_801F21AC = 0x801F21AC; // size:0x10
+D_801F21BC = 0x801F21BC; // size:0x478

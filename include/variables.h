@@ -48,6 +48,7 @@
  *                                defines them. (It was at "none" while two
  *                                of them had SDK types no game file could
  *                                name; PR/os_cont.h ended that.)
+ *   src/code_801BB710.c   all    its three, D_802AAFF0 .. D_802AB000.
  */
 
 #include "common.h"
@@ -565,6 +566,8 @@ extern s32 *D_8029FA5C;
 extern Pcl D_802A2000[120];
 
 extern u8 D_802AAFF0[];
+extern s32 D_802AAFFC;
+extern u8 D_802AB000[];
 extern u8 D_802B0D10;
 extern u8 D_B02607C0[];
 extern u8 D_B0282600[];
