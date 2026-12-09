@@ -2204,12 +2204,6 @@ typedef struct PlatPath {
     /* 0x58 */ f32   unk58;
 } PlatPath; /* 0x5C */
 
-/* Unk80150EA4Elem: one definition for 4 files (8010E0D0, 8011C7F0, 8014F400, 80150110). The text is src/code_8010E0D0.c's. */
-typedef struct Unk80150EA4Elem {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
-} Unk80150EA4Elem;
-
 /* Unk80150EA4Obj: one definition for 4 files (8010E0D0, 8011C7F0, 8014F400, 80150110). The text is src/code_80150110.c's. */
 typedef struct {
     s32 unk00;
@@ -2695,13 +2689,24 @@ typedef struct Blur {
     /* 0x57C */ u8  unk57C[4];
 } Blur;
 
-/* Unk8028F82C: one definition for 4 files (8010E0D0, 8011C7F0, 8014F400, 80150110). The text is src/code_8010E0D0.c's. */
-typedef struct Unk8028F82C {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ Unk80150EA4Elem *unk08;
-    /* 0x0C */ s32 unk0C;
-} Unk8028F82C;
+/* The object banks, five records at 0x8028F828 (D_8028F828[5]). Each is a
+ * bank func_80150EA4 loads into one allocation ("ObjBank"), whose start is a
+ * zero-terminated table of (key, object) pairs; func_80151FD0 looks an
+ * object up by key. The records start at 0x8028F828, not 0x8028F82C:
+ * func_80151FD0 (unoptimized) loads +0x00 of each 16-byte record. Two
+ * files had the table as Bank at 0x8028F828, four as Unk8028F82C four bytes
+ * in; both spellings are byte-identical. */
+typedef struct ObjBankEntry {
+    /* 0x00 */ s32      unk00;      /* the key */
+    /* 0x04 */ ActSkel *unk04;
+} ObjBankEntry;
+
+typedef struct ObjBank {
+    /* 0x00 */ s32           unk00;
+    /* 0x04 */ s32           unk04; /* the allocation, 0 when the slot is free */
+    /* 0x08 */ s32           unk08; /* the number of objects */
+    /* 0x0C */ ObjBankEntry *unk0C; /* the table at the start of the allocation */
+} ObjBank;
 
 /* ListN: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
 typedef struct ListN {

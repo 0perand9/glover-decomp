@@ -477,3 +477,4 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `Link` (code_8011C7F0.c) | gone: every list its teardown walks has its node type now |
 | `Obj_801528E0`, `Obj_80153588` (code_8014F400.c, code_80150110.c: `{ pad[0x14]; MdlMesh *unk14; }`) | `MdlNode` |
 | `Thing` (code_8014F400.c, code_80150110.c: `{ s32 unk0, unk4, unk8; void *unkC; }`) | `ActSkel` (what func_80151FD0 hands out; every other caller passes `ActSkel **`); `->unkC` -> `->unk0C` |
+| `Bank`/`BankEntry` (code_8014F400.c, code_80150110.c, at 0x8028F828), `Unk8028F82C`/`Unk80150EA4Elem` (structs.h, at 0x8028F82C) | `ObjBank`/`ObjBankEntry` (structs.h), `D_8028F828[5]`; `D_8028F82C[i].unk00/04/08` -> `D_8028F828[i].unk04/08/0C`; the entry's object is `ActSkel *` |

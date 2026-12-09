@@ -515,11 +515,11 @@ void func_8010EBE8(void) {
     func_80188F90();
     func_801779F0();
     for (i = 0; i < 5; i++) {
-        for (j = 0; j < D_8028F82C[i].unk04; j++) {
-            func_80162694(((Unk80150EA4Obj *)D_8028F82C[i].unk08[j].unk04)->unk0C);
+        for (j = 0; j < D_8028F828[i].unk08; j++) {
+            func_80162694(D_8028F828[i].unk0C[j].unk04->unk0C);
         }
-        func_80141720(&D_8028F82C[i].unk00);
-        D_8028F82C[i].unk04 = 0;
+        func_80141720(&D_8028F828[i].unk04);
+        D_8028F828[i].unk08 = 0;
     }
     for (i = 0; i < 5; i++) {
         func_80141720(&D_8028F7DC[i].unk00);

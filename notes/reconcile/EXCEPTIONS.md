@@ -277,3 +277,16 @@ chosen for the codegen on one side (every flat site of code_80155B90.c, or
 the reverse in the three Vec3f files). The tag `struct ObjPlane` stays
 completed per file under the files' names (`Plane`, `Poly`, `Floor`,
 `PolyInfo`).
+
+## ObjBank: the base is 0x8028F828 (measured, no exception)
+
+The object-bank table was `Bank` at 0x8028F828 in two files and
+`Unk8028F82C` at 0x8028F82C in four, the same 16-byte records seen from two
+bases. func_80151FD0 is unoptimized and loads +0x00 of each record from
+0x8028F828 (`lw v1,0(at)` against `%lo(D_8028F828)`), so the records start
+there; the four files' spelling, rebased, is byte-identical (including
+code_8011C7F0.c's optimized teardown, whose loop pointer is
+&D_8028F828[i].unk08). The entry's object is `ActSkel *` (func_80151FD0
+hands it out as one): the loader func_80150EA4, which relocates it as an
+integer, takes `(s32)` and `(ActSkel *)` at its two relocation sites, and
+the three teardown loops lose their `(Unk80150EA4Obj *)` casts.

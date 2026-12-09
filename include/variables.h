@@ -450,7 +450,7 @@ extern s32 D_8028F780[20];
 extern Unk8028F7D8 D_8028F7D8[5];
 extern Unk8028F7DC D_8028F7DC[];
 extern s32 D_8028F814;
-extern Unk8028F82C D_8028F82C[];
+extern ObjBank D_8028F828[];
 
 /* An actor record; code_801779C0.c, the sound layer, uses it as the
  * listener. That it is an actor: 0x8028F8E0 is handed to

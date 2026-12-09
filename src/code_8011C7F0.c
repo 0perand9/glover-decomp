@@ -545,8 +545,8 @@ void func_8011C8F4(s32 level) {
  * the two object lists, then hand the whole upper region back to the heap.
  *
  * The 0x54 bound on the first loop is the giv's, not the source's: $s1 tracks
- * &D_8028F82C[i].unk04 and is compared against base+0x54, which is five
- * 0x10-byte records. `D_8028F82C[i].unk04` is reloaded after the call inside
+ * &D_8028F828[i].unk08 and is compared against 0x8028F82C+0x54
+ * (&D_8028F828[5].unk08), which is five 0x10-byte records. `D_8028F828[i].unk08` is reloaded after the call inside
  * the inner loop because the call invalidates the cached global.
  *
  * The heap hand-back is spelled exactly as src/code_80139D70.c already spells
@@ -564,11 +564,11 @@ void func_8011CAF8(void) {
     func_80145E30();
     func_8014F38C();
     for (i = 0; i < 5; i++) {
-        for (j = 0; j < D_8028F82C[i].unk04; j++) {
-            func_80162694(((Unk80150EA4Obj *)D_8028F82C[i].unk08[j].unk04)->unk0C);
+        for (j = 0; j < D_8028F828[i].unk08; j++) {
+            func_80162694(D_8028F828[i].unk0C[j].unk04->unk0C);
         }
-        func_80141720(&D_8028F82C[i].unk00);
-        D_8028F82C[i].unk04 = 0;
+        func_80141720(&D_8028F828[i].unk04);
+        D_8028F828[i].unk08 = 0;
     }
     for (i = 0; i < 5; i++) {
         func_80141720(&D_8028F7DC[i].unk00);
@@ -798,11 +798,11 @@ void func_8011CD50(s32 arg0) {
     func_8011FF08(&D_801F92F8);
     func_8010F94C();
     for (i = 0; i < 5; i++) {
-        for (j = 0; j < D_8028F82C[i].unk04; j++) {
-            func_80162694(((Unk80150EA4Obj *)D_8028F82C[i].unk08[j].unk04)->unk0C);
+        for (j = 0; j < D_8028F828[i].unk08; j++) {
+            func_80162694(D_8028F828[i].unk0C[j].unk04->unk0C);
         }
-        func_80141720(&D_8028F82C[i].unk00);
-        D_8028F82C[i].unk04 = 0;
+        func_80141720(&D_8028F828[i].unk04);
+        D_8028F828[i].unk08 = 0;
     }
     if (arg0 != 0) {
         for (i = 0; i < 5; i++) {

@@ -91,18 +91,6 @@ typedef struct Obj {
 } Obj;
 
 
-typedef struct {
-    /* 0x0 */ s32    unk0;
-    /* 0x4 */ ActSkel *unk4;
-} BankEntry;
-
-typedef struct {
-    /* 0x00 */ s32    unk0;
-    /* 0x04 */ s32    unk4;
-    /* 0x08 */ s32    unk8;
-    /* 0x0C */ BankEntry *unkC;
-} Bank;
-
 
 
 
@@ -238,7 +226,6 @@ extern void osInvalDCache(void *addr, s32 len);
 extern void osWritebackDCache(void *addr, s32 len);
 extern void func_801D1C50(void *mb, s32 pri, s32 dir, void *devAddr, void *dramAddr, u32 size, void *mq);
 
-extern Bank D_8028F828[];
 
 /* Declared here rather than from <string.h>, and deliberately without
  * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
