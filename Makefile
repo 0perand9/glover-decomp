@@ -204,13 +204,18 @@ LDFLAGS := -T $(LDSCRIPT) $(foreach f,$(AUTO_SYMS),-T $(f)) \
 ARMIPS     ?= armips
 RSP_UCODES := rspboot gspF3DEX_fifo gspSprite2D aspMain
 RSP_O_FILES := $(foreach n,$(RSP_UCODES),build/rsp/$(n).o)
+# SN's hand-written exception code, src/sn/*.s, placed by glover.yaml's
+# `o` segment at 0x8010D860. Kept out of build/src/ on purpose:
+# tools/progress.py counts anything under build/src/ as C.
+SN_O_FILES := build/sn/exception.o
 C_FILES   := $(shell find -L src -name '*.c' 2>/dev/null)
 S_FILES   := $(shell find -L asm -name '*.s' -not -path 'asm/nonmatchings/*' 2>/dev/null)
 BIN_FILES := $(shell find -L assets -name '*.bin' 2>/dev/null)
 O_FILES   := $(foreach f,$(S_FILES),build/$(f).o) \
              $(foreach f,$(C_FILES),build/$(f).o) \
              $(foreach f,$(BIN_FILES),build/$(f).o) \
-             $(RSP_O_FILES)
+             $(RSP_O_FILES) \
+             $(SN_O_FILES)
 
 .PHONY: all split verify progress clean distclean check-tools objcheck \
         assets-extract assets-pack assets-verify
@@ -239,6 +244,12 @@ build/rsp/%.o: build/rsp/%.text.bin build/rsp/%.data.bin
 	  if [ -s build/rsp/$*.data.bin ]; then printf '%s\n' '.section .data' \
 	    '.globl $*DataStart' '$*DataStart:' '.incbin "build/rsp/$*.data.bin"' \
 	    '.globl $*DataEnd' '$*DataEnd:'; fi; } | $(AS) $(ASFLAGS) -o $@ -
+
+# SN's hand-written assembly: cpp for the register and offset names (GNU as
+# has no COP0 register names), then GNU as like any other .s.
+build/sn/%.o: src/sn/%.s
+	@mkdir -p $(dir $@)
+	$(CPP) -P -undef -x assembler-with-cpp $< | $(AS) $(ASFLAGS) -o $@ -
 
 # C -> .s via the period cc1, then the move fixup, then assemble.
 # GCC 2.7 emits "move $d,$s"; the period assembler expanded that to addu while

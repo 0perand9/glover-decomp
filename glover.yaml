@@ -1126,7 +1126,10 @@ segments:
       # the lower part is one object or several cannot be told (no fill inside
       # it, every seam FLUSH) and it is carved as one.
       - [0xD920, c, code_8010C920]
-      - [0xE860, asm, main]
+      # [0x8010D860, 0x8010E0D0): SN's exception handler and debugger entry,
+      # hand-written, built from src/sn/exception.s (cpp + GNU as; the
+      # Makefile's SN rule). One object: no fill or record inside it.
+      - [0xE860, o, sn/exception]
       # RUN 2'S OBJECT: [0x8010E0D0, 0x80110518), 24 functions, 5192 bytes.
       #
       # notes/MAIN_CARVE.md investigated this region and DECLINED it, naming
