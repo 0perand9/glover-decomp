@@ -117,10 +117,13 @@ it, RENAMES.md (last section) every respelling.
 - Left among the 21 and needing no ruling: `Blk`, `Owner`, `Asset`, `Thing`,
   `Kind` (code_801A8E30.c's table, code_801425D0.c's view), `Mtx` (two
   local copies of the SDK's fixed-point matrix), `AMConfig` (the audio
-  manager's config, two IDO objects). The rest are ruled out: `Plane`/`Poly`
-  (ObjPlane, with the owner), and code_8014F400.c's and code_80150110.c's
-  six copies of the relocation views (`Obj`, `Obj_801528E0`, `Obj_80153588`,
-  `Unk80154300`, `Bank`, `BankEntry`), left as asked.
+  manager's config, two IDO objects), and code_8014F400.c's and
+  code_80150110.c's identical copies of `Obj_801528E0` and `Obj_80153588`
+  (drawing-side views of MdlNode: +0x14 is the mesh), `Bank`, `BankEntry`
+  and `Unk80154300` (not yet examined). Not to be merged: `Plane`/`Poly`
+  (ObjPlane, with the owner) and the relocation view `Obj` in those two
+  files (left as asked; code_80155B90.c's and code_8017F25C.c's `Obj` are
+  unrelated records that share the name).
 
 **RULING NEEDED: `struct ObjPlane` +0x10.** The collision triangle's
 corners: code_80165340.c (func_80173D28), code_80179810.c and
