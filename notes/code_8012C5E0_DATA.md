@@ -21,31 +21,22 @@ whole `.bss` now is, as one run in order (the header's rule).
 - **`.data` 0x801E770C..0x801E772C**, 0x20 bytes referenced by nothing.
   Read as halfwords they are five (x, 122, z) triples and a zero, so they
   are defined as `s16 D_801E770C[16]`, marked UNKNOWN. The element type and
-  grouping are not shown by the ROM.
-- **`.bss` 0x801FA83C**, four bytes between the two 0xE4-byte Actors. They
-  are defined as `s32 D_801FA83C`, marked UNKNOWN.
+  grouping are not shown.
+- **`.bss` 0x801FA83C**, four bytes between the two Actors. They are the
+  alignment of the global `D_801FA840` (an Actor, 0xE4 bytes, so on 8), not
+  a variable.
 
-## The `.bss` alignment rule, corrected
+## Three statics, by alignment
 
-This object's `.bss` is what refuted the rule STITCH_FREE.md took from gas
-(8-align anything of 8 bytes or more). `D_801FA6B4` and `D_801FA6CC` are
-12-byte Vec3fs at 4 mod 8, each directly behind another 12-byte Vec3f.
-They are separate objects: the code names them separately, and two of them
-are the two endpoints func_80189E78 is passed. gas puts a 12-byte `.lcomm`
-on 8 (measured).
+`D_801FA6B4`, `D_801FA6CC` and `D_801FA6E4` are `static`. Each is a 12-byte
+Vec3f at 4 mod 8 directly behind another 12-byte object, which only a
+static's alignment allows (`notes/BSS_ALIGNMENT.md`). All three are used by
+this file alone. Because a static cannot be pre-declared in a header, the
+file's `.bss` is defined above its `#include "variables.h"`; the header
+lists the twenty globals.
 
-The rule that fits every placement measured so far (code_80133E60,
-code_80132940, code_8012C2B0, this object, and data-high's three objects)
-is: **the largest power of two that divides the size, at most 8**. The
-Makefile's COMM_IN_ORDER now allocates with it, and all those objects build
-byte-identical.
-
-The alternative, gas's ladder, would need the Vec3fs to be members of
-arrays the code does not show. Under that reading the four bytes at
-0x801FA83C would be padding rather than a variable. The divisibility rule
-needs that variable instead. Both readings reproduce the ROM only if one of
-those two things is accepted; this file takes the rule that invents no
-aggregates.
+An intermediate commit (da4a296) used one alignment rule for both kinds and
+defined an UNKNOWN `s32 D_801FA83C` instead; that is superseded.
 
 ## Pins
 

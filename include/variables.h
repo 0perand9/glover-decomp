@@ -51,7 +51,9 @@
  *   src/code_801B4010.c   all    its one, D_8029FA70.
  *   src/code_801B6370.c   all    its two, D_8029FA80 and D_802A2000.
  *   src/code_801BB710.c   all    its three, D_802AAFF0 .. D_802AB000.
- *   src/code_8012C5E0.c   all    its twenty-four, D_801FA6A0 .. D_801FA930.
+ *   src/code_8012C5E0.c   all    its twenty globals; it defines its .bss
+ *                                above its #include of this header, because
+ *                                three of the block are static.
  *   src/code_80132940.c   all    its three, D_801FA9A8 .. D_801FA9B8.
  *   src/code_8012C2B0.c   none   its two are used by no other file.
  *   src/code_801326F0.c   none   its one has a type only that file has.
@@ -190,16 +192,14 @@ extern s32 D_801F6CB0;
 
 extern s32 D_801F7D84;
 extern s32 D_801F7D88;
-/* THE .bss OF src/code_8012C5E0.c, WHOLE AND IN ORDER (the rule at the top
- * of this file): D_801FA6A0 to D_801FA930. */
+/* The twenty globals of src/code_8012C5E0.c's .bss, D_801FA6A0 to D_801FA930,
+ * in order. That file defines its .bss above its #include of this header
+ * (three of the block are static), so this list cannot reorder it. */
 extern s16 D_801FA6A0;
 extern Plat *D_801FA6A4;
 extern Vec3f D_801FA6A8;
-extern Vec3f D_801FA6B4;
 extern Vec3f D_801FA6C0;
-extern Vec3f D_801FA6CC;
 extern Vec3f D_801FA6D8;
-extern Vec3f D_801FA6E4;
 extern f32 D_801FA6F0[3];
 extern s32 D_801FA6FC;
 extern Spr D_801FA700;
@@ -212,7 +212,6 @@ extern s32 D_801FA74C;
 extern s32 D_801FA750;
 extern s16 D_801FA754;
 extern Actor D_801FA758;
-extern s32 D_801FA83C;
 extern Actor D_801FA840;
 extern Spr *D_801FA928[2];
 extern Vec3f D_801FA930;

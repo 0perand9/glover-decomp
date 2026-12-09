@@ -256,17 +256,14 @@ the SDK.**
   where three file-scope variables declared first would. Not decided; they
   are file-scope here.
 
-**CORRECTION (2026-12-09, feat/data-low): the ladder is NOT gas's.** The
-rule every placement measured since fits is "the largest power of two that
-DIVIDES the size, at most 8". code_8012C5E0's `.bss` has separate 12-byte
-Vec3fs at 4 mod 8 (0x801FA6B4, 0x801FA6CC), which gas's `.lcomm` cannot
-produce: it 8-aligns anything of 8 bytes or more, so a 12-byte object goes
-on 8. This object's sizes (4, 2, 0x18, 0x10, 0x20, 0x50, 0x7D0) are all
-multiples of their alignment either way, so it could not tell the two rules
-apart. The Makefile's COMM_IN_ORDER now writes each allocation out as
-`.section .bss` / `.align k` / label / `.space` / `.previous`, with k from
-the divisibility rule. All seven objects that used the old rewrite stay
-byte-identical. The paragraph below is kept as it was written.
+**CORRECTION (2026-12-09, feat/data-low): the ladder holds for GLOBALS
+only.** A `static` is aligned on the largest power of two that divides its
+size (at most 8). code_8012C5E0's 12-byte static Vec3fs at 4 mod 8 and
+code_8012ACC0's 0x24-byte global Joints on 8 force the split, since no
+size-only rule fits both. This object's sizes cannot tell the two kinds
+apart. `notes/BSS_ALIGNMENT.md` has the measurements; the Makefile's
+COMM_IN_ORDER now spells each allocation out with the right `.align`. The
+paragraph below is kept as it was written.
 
 **The ladder is the assembler's `.lcomm` ladder**, which is why
 `COMM_IN_ORDER` works: rewriting `.comm name,size` as `.globl name` +

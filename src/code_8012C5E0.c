@@ -32,6 +32,46 @@
  */
 #include "common.h"
 #include "structs.h"
+
+/* THIS OBJECT'S .bss, vram 0x801FA6A0..0x801FA93C (notes/code_8012C5E0_DATA.md).
+ * It stands ABOVE variables.h on purpose: the block is one list in the order
+ * the file FIRST DECLARES its variables, and three of them are `static`,
+ * which a header cannot declare ahead of the definition (variables.h's
+ * second way out of its .bss rule). The header still declares every one of
+ * the twenty globals.
+ *
+ * The three statics are what the ROM shows by alignment (the Makefile's
+ * COMM_IN_ORDER has the rule and notes/BSS_ALIGNMENT.md the measurements):
+ * a global of eight bytes or more lands on 8, a static on the largest power
+ * of two dividing its size, and D_801FA6B4, D_801FA6CC and D_801FA6E4 are
+ * 12-byte Vec3fs at 4 mod 8 directly behind other 12-byte objects. All
+ * three are used by this file alone. The others are global by default; the
+ * ROM does not say which of them, if any, were static too, except that
+ * D_801FA750, D_801FA754 and D_801FA840 are used by other files. */
+s16 D_801FA6A0;
+Plat *D_801FA6A4;
+Vec3f D_801FA6A8;
+static Vec3f D_801FA6B4;
+Vec3f D_801FA6C0;
+static Vec3f D_801FA6CC;
+Vec3f D_801FA6D8;
+static Vec3f D_801FA6E4;
+f32 D_801FA6F0[3];
+s32 D_801FA6FC;
+Spr D_801FA700;
+u8 D_801FA738;
+s32 D_801FA73C;
+s32 D_801FA740;
+s32 D_801FA744;
+f32 D_801FA748;
+s32 D_801FA74C;
+s32 D_801FA750;
+s16 D_801FA754;
+Actor D_801FA758;
+Actor D_801FA840;
+Spr *D_801FA928[2];
+Vec3f D_801FA930;
+
 #include "functions.h"
 #include "variables.h"
 
@@ -155,40 +195,6 @@ f32 D_801E7740 = 6.25f;
 u8 D_801E7744 = 0xF0;
 f32 D_801E7748 = 7.0f;
 
-/* .bss, vram 0x801FA6A0..0x801FA93C, one list in the order include/
- * variables.h declares it (the .bss rule at the top of that header), each on
- * the largest power of two that divides its size (the Makefile's
- * COMM_IN_ORDER has why: the two 12-byte Vec3fs at 4 mod 8 here are what
- * showed it). */
-s16 D_801FA6A0;
-Plat *D_801FA6A4;
-Vec3f D_801FA6A8;
-Vec3f D_801FA6B4;
-Vec3f D_801FA6C0;
-Vec3f D_801FA6CC;
-Vec3f D_801FA6D8;
-Vec3f D_801FA6E4;
-f32 D_801FA6F0[3];
-s32 D_801FA6FC;
-Spr D_801FA700;
-u8 D_801FA738;
-s32 D_801FA73C;
-s32 D_801FA740;
-s32 D_801FA744;
-f32 D_801FA748;
-s32 D_801FA74C;
-s32 D_801FA750;
-s16 D_801FA754;
-Actor D_801FA758;
-/* UNKNOWN: four bytes nothing references, between the two Actors. An Actor
- * is 0xE4, so the second would sit at 0x801FA83C without them; it is at
- * 0x801FA840. Under gas's own ladder they would be alignment instead, but
- * that ladder cannot place this file's Vec3fs (see above), so they are a
- * variable of unknown type here. */
-s32 D_801FA83C;
-Actor D_801FA840;
-Spr *D_801FA928[2];
-Vec3f D_801FA930;
 
 
 extern WidgetDesc D_801F0320;

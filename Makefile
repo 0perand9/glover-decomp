@@ -113,25 +113,26 @@ FIXUPFLAGS :=
 # line order: the same symbol, still global, in the place the ROM has it.
 # Each `.lcomm` (a static) gets the same allocation without the `.globl`.
 #
-# THE ALIGNMENT IS NOT GNU as's. It was first written as `.lcomm name,size`,
-# whose ladder (8 if 8 bytes or more, 4 if 4 or more, 2 if 2 or more) fits
-# code_80133E60 and code_80132940. code_8012C5E0 refutes it: its .bss has
-# separate 12-byte Vec3fs at 0x801FA6B4 and 0x801FA6CC, 4 mod 8, behind other
-# 12-byte ones; gas puts a 12-byte `.lcomm` on 8 (measured: `.lcomm a,12` /
-# `.lcomm b,12` gives b at 0x10). The rule every placement measured so far
-# fits -- code_80133E60, code_80132940, code_8012C2B0, code_8012C5E0 -- is
-# the largest power of two that DIVIDES the size, at most 8: 0x18 and 0xE8
-# go on 8, 12 on 4, 2 on 2, 3 on 1. gas's `.lcomm` takes no alignment on MIPS
-# ELF, so the allocation is spelled out: `.section .bss`, `.align`, the
-# label, `.space`, `.previous` (an `.lcomm` cc1 writes above a function for a
-# function-local static must not leave the text in .bss).
+# THE ALIGNMENT DEPENDS ON THE KIND, measured (notes/BSS_ALIGNMENT.md):
+#   a GLOBAL (`.comm`): 8 if 8 bytes or more, 4 if 4 or more, 2 if 2 or more
+#     -- gas's own `.lcomm` ladder. code_8012ACC0 shows it: two 0x24-byte
+#     Joints other files use, at 0x801F95C8 and 0x801F95F0, the second on 8
+#     right behind the first's end at 4 mod 8.
+#   a STATIC (`.lcomm`): the largest power of two that DIVIDES the size, at
+#     most 8. code_8012C5E0 shows it: 12-byte Vec3fs at 4 mod 8 directly
+#     behind other 12-byte objects (0x801FA6B4, 0x801FA6CC, 0x801FA6E4), which
+#     the ladder would put on 8. Only that file uses them.
+# No rule on size alone fits both objects. gas's `.lcomm` takes no alignment
+# on MIPS ELF, so the allocation is spelled out: `.section .bss`, `.align`,
+# the label, `.space`, `.previous` (an `.lcomm` cc1 writes above a function
+# for a function-local static must not leave the text in .bss).
 #
 # It must NOT be turned on for the SDK's objects: their commons follow the
 # other rule (16 for a 0x18 queue), which is what ld does with a real `.comm`
 # (io/siacs.c). The two libraries did not go through the same assembler.
 COMM_IN_ORDER :=
 # In a variable because the expression has commas, which $(if) would split on.
-COMM_IN_ORDER_CMD = awk 'BEGIN { FS = "[\t,]+" } /^\t\.l?comm\t/ { s = $$4 + 0; k = (s % 8 == 0) ? 3 : (s % 4 == 0) ? 2 : (s % 2 == 0) ? 1 : 0; if ($$2 == ".comm") printf "\t.globl\t%s\n", $$3; printf "\t.section\t.bss\n\t.align\t%d\n%s:\n\t.space\t%d\n\t.previous\n", k, $$3, s; next } { print }' build/$*.fixed.s > build/$*.fixed2.s && mv build/$*.fixed2.s build/$*.fixed.s
+COMM_IN_ORDER_CMD = awk 'BEGIN { FS = "[\t,]+" } /^\t\.l?comm\t/ { s = $$4 + 0; k = ($$2 == ".comm") ? ((s >= 8) ? 3 : (s >= 4) ? 2 : (s >= 2) ? 1 : 0) : ((s % 8 == 0) ? 3 : (s % 4 == 0) ? 2 : (s % 2 == 0) ? 1 : 0); if ($$2 == ".comm") printf "\t.globl\t%s\n", $$3; printf "\t.section\t.bss\n\t.align\t%d\n%s:\n\t.space\t%d\n\t.previous\n", k, $$3, s; next } { print }' build/$*.fixed.s > build/$*.fixed2.s && mv build/$*.fixed2.s build/$*.fixed.s
 # The SDK's counterpart, set to 1 per object. WHAT THE ROM SHOWS: an SDK
 # object's commons are one run in the order cc1 wrote their `.comm` lines,
 # each aligned to the power of two at or above its size, capped at 16 -- the
