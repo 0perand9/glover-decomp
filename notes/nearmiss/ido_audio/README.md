@@ -11,5 +11,5 @@ function compiled alone; relocated words compared on opcode/upper half).
 | func_801C2A84 | 0/40 (41 words) | IDO's 4x unrolled loop; same instructions, but uopt moves the base argument out of $a1 (`move $a3,$a1`) and every register after is permuted. Unchanged across 25 element/base type pairs, `+=` and explicit forms, `i < n`/`i != n`/do-while/continue forms, a value temporary, and one-line layouts |
 | func_801C15B8 | 230/273 | the track step; everything to 0x238 is exact. From the transpose computation on, the same instructions with ugen's temporaries rotated (t4/t1 in the ROM where this builds t9/t6): ugen numbers temporaries round-robin, so the ROM spent a different number of them somewhere above with identical final code. The transpose test is a float compare against 0.0 in the ROM (`(f32)(x & 0x80) ? ...`), which is what the WIP writes |
 
-func_801C3758 (`src/code_801C3710.c`) is byte-exact but held for a ruling:
-`../func_801C3758_192of192_PENDING_RULING.c`.
+
+

@@ -14,14 +14,6 @@
  * settings (func_801C3F30/func_801C3F78); func_801C3C34 loads one setting
  * into those buffers and func_801C3FC0 switches to setting n at run time.
  *
- * One function is still GLOBAL_ASM:
- *   func_801C3758  byte-exact only with two pointer locals that are declared
- *                  and never used (the frame is 0x78 with them, 0x70 with
- *                  none, and one shifts the spill slots: 187/192). They are
- *                  the two unused locals of the library's alSynNew, which
- *                  this is a copy of. Held for the owner's ruling;
- *                  notes/nearmiss/func_801C3758_192of192_PENDING_RULING.c.
- *
  * IDO 7.1 -O2 -mips2, like the two objects below it (Makefile, IDO_TUS;
  * notes/IDO_AUDIO.md).
  */
@@ -106,7 +98,90 @@ void func_801C3710(ALGlobals *g, ALSynConfig *c) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801C3710/func_801C3758.s")
+void func_801C3758(ALSynth *drvr, ALSynConfig *c) {
+    s32 i;
+    /* vv and vvoices are declared and never used. The library's own alSynNew,
+     * which this function copies, declares the same two unused locals in the
+     * same places, and the ROM's frame requires them: without either it is 8
+     * bytes short (0x70 for 0x78, 190/192), with only one the spill slots of
+     * `save` and &drvr->pFreeList move (187/192). Owner's ruling of
+     * 2026-12-09 (HANDOFF.md, second set). */
+    ALVoice *vv;
+    PVoice *pv;
+    ALVoice *vvoices;
+    PVoice *pvoices;
+    ALHeap *hp = c->heap;
+    ALSave *save;
+    ALFilter **sources;
+    ALParam *params;
+    ALParam *paramPtr;
+
+    drvr->head = NULL;
+    drvr->numPVoices = c->maxPVoices;
+    drvr->curSamples = 0;
+    drvr->paramSamples = 0;
+    drvr->outputRate = c->outputRate;
+    drvr->maxOutSamples = 160;
+    drvr->dma = c->dmaproc;
+
+    save = alHeapAlloc(hp, 1, sizeof(ALSave));
+    alSaveNew(save);
+    drvr->outputFilter = (ALFilter *)save;
+
+    drvr->auxBus = alHeapAlloc(hp, 1, sizeof(ALAuxBus));
+    drvr->maxAuxBusses = 1;
+    sources = alHeapAlloc(hp, c->maxPVoices, sizeof(ALFilter *));
+    alAuxBusNew(drvr->auxBus, sources, c->maxPVoices);
+
+    drvr->mainBus = alHeapAlloc(hp, 1, sizeof(ALMainBus));
+    sources = alHeapAlloc(hp, c->maxPVoices, sizeof(ALFilter *));
+    alMainBusNew(drvr->mainBus, sources, c->maxPVoices);
+
+    if (c->fxType != AL_FX_NONE) {
+        func_801C3A58(drvr, 0, c, hp);
+    } else {
+        alMainBusParam(drvr->mainBus, AL_FILTER_ADD_SOURCE, drvr->auxBus);
+    }
+
+    drvr->pFreeList.next = NULL;
+    drvr->pFreeList.prev = NULL;
+    drvr->pLameList.next = NULL;
+    drvr->pLameList.prev = NULL;
+    drvr->pAllocList.next = NULL;
+    drvr->pAllocList.prev = NULL;
+
+    pvoices = alHeapAlloc(hp, c->maxPVoices, sizeof(PVoice));
+    for (i = 0; i < c->maxPVoices; i++) {
+        pv = &pvoices[i];
+        alLink((ALLink *)pv, &drvr->pFreeList);
+        pv->vvoice = NULL;
+
+        alLoadNew(&pv->decoder, drvr->dma, hp);
+        alLoadParam(&pv->decoder, AL_FILTER_SET_SOURCE, NULL);
+
+        alResampleNew(&pv->resampler, hp);
+        alResampleParam(&pv->resampler, AL_FILTER_SET_SOURCE, &pv->decoder);
+
+        alEnvmixerNew(&pv->envmixer, hp);
+        alEnvmixerParam(&pv->envmixer, AL_FILTER_SET_SOURCE, &pv->resampler);
+
+        alAuxBusParam(drvr->auxBus, AL_FILTER_ADD_SOURCE, &pv->envmixer);
+
+        pv->channelKnob = (ALFilter *)&pv->envmixer;
+    }
+
+    alSaveParam(save, AL_FILTER_SET_SOURCE, drvr->mainBus);
+
+    params = alHeapAlloc(hp, c->maxUpdates, sizeof(ALParam));
+    drvr->paramList = NULL;
+    for (i = 0; i < c->maxUpdates; i++) {
+        paramPtr = &params[i];
+        paramPtr->next = drvr->paramList;
+        drvr->paramList = paramPtr;
+    }
+
+    drvr->heap = hp;
+}
 
 ALFx *func_801C3A58(ALSynth *s, s16 bus, ALSynConfig *c, ALHeap *hp) {
     D_802AD370.synth = s;
