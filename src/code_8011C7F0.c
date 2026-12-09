@@ -2484,7 +2484,6 @@ extern char  *D_801EAC2C[][3];
 u32  strlen(const char *s);
 void func_801890EC(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
 void func_80188FD8(LightNode *n);
-void func_801891E4(Lights *t, u8 r, u8 g, u8 b);
 
 /* The end-of-world screen. Tick 1 builds it (the level-end bookkeeping, the
  * world's name split into letters, the backdrop, the two title boxes and the

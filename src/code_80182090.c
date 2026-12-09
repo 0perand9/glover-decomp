@@ -760,7 +760,6 @@ extern void func_80178B6C(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s
 extern void func_801B7BD0(Tip *tip);
 extern void func_801890EC(LightNode *l, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
 extern void func_80188FD8(LightNode *l);
-extern void func_801891E4(Lights *t, u8 r, u8 g, u8 b);
 extern MdlNode *func_80152220(MdlNode *arg0, s32 arg1);
 extern void func_8018A9F8(Wind *w);
 extern void func_801B4030(Water *w);
