@@ -42,29 +42,45 @@
 
 extern Level     D_801E6910[];
 extern LevelBest D_801E6790[];
-/* Three name bytes copied into a best-time record, read with lbu. */
-extern u8        D_801E6700[];
 extern u8  D_80092030[];
 extern u8  D_800B7830[];
-extern s32 D_801E6720;
-extern u32 D_801E6704;
-extern u32 D_801E6708;
-extern u32 D_801E670C;
-extern u32 D_801E6710;
-extern u32 D_801E6714;
-extern u32 D_801E6718;
-extern s32 D_801E671C;
-extern s32 D_801E6724;
-extern char D_801E66F4[];
-extern char D_801E66F8[];
-extern char D_801E66FC[];
 extern ObjB D_801F9208;
 /* Four per-item floats, an array: func_80110598 and func_80112F80 store
  * D_801E6614[arg1->cur - 1] (%lo(D_801E6610) off cur * 4). */
-extern u32 D_801F7D34;
-extern char D_801E66C0[];
+/* THIS OBJECT'S DATA, defined here (notes/code_80118B70_DATA.md).
+ *
+ * .data, vram 0x801E66C0..0x801E6730, in the ROM's order: 16-aligned behind
+ * "f_it" debris; flush against code_8011AB30's first word above (the seam
+ * is the 16-byte boundary and the two objects' references, which do not
+ * overlap). The name-entry screen's alphabet, then the three glyphs it
+ * draws for its end, rub-out and space keys. */
+char D_801E66C0[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ!?:-1234567890'.,*@ @$@\243";
+char D_801E66F4[] = "\202";
+char D_801E66F8[] = "\201";
+char D_801E66FC[] = "\200";
+/* The name bytes copied into a best-time record, read with lbu: three are
+ * used, and func_801190BC's entry clears four (func_8012C2B0(.., 0, 4)). */
+u8 D_801E6700[4] = { 0, 0, 0, 0 };
+u32 D_801E6704 = 0;
+u32 D_801E6708 = 5;
+u32 D_801E670C = 70;
+u32 D_801E6710 = 80;
+u32 D_801E6714 = 140;
+u32 D_801E6718 = 180;
+s32 D_801E671C = 0;
+s32 D_801E6720 = 0;
+s32 D_801E6724 = 0;
+/* UNKNOWN: a word holding -30 that nothing references; s32 is the smallest
+ * declaration that keeps D_801E672C in place, not a recovered type. */
+s32 D_801E6728 = -30;
 /* The live name: three bytes, copied into the current save slot. */
-extern s32 D_801E672C;
+s32 D_801E672C = 0;
+
+/* .bss: vram 0x801F7D34, this one word. The four bytes in front of it, from
+ * code_80117020's end at 0x801F7D2C's 16-byte boundary, are referenced by
+ * nothing and are not claimed. */
+u32 D_801F7D34;
+
 /* Menu text, one pointer per language. */
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))

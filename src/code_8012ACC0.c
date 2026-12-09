@@ -50,7 +50,10 @@ extern void *D_801ED634;
  * ("AEXW4eve" below, "@@Z?_Clocpt" above), so the whole of an object's
  * .data; this object is the only one with text between code_8011C7F0 and
  * code_8012C2B0. Its code does not use it: code_8011C7F0 and code_80182090
- * do (the joints of the model being followed). Declared in variables.h. */
+ * do (the joints of the model being followed). Declared in variables.h.
+ * OWNERSHIP IS BY POSITION ONLY: nothing in this object references the word,
+ * and it is this object's only because no other object can sit between those
+ * two debris runs (accepted by owner ruling, 2026-12-09, second set). */
 Hit *D_801E76B0 = 0;
 
 /* .bss, vram 0x801F95C0..0x801F968C, in the order include/variables.h

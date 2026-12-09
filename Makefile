@@ -119,9 +119,12 @@ FIXUPFLAGS :=
 #     Joints other files use, at 0x801F95C8 and 0x801F95F0, the second on 8
 #     right behind the first's end at 4 mod 8.
 #   a STATIC (`.lcomm`): the largest power of two that DIVIDES the size, at
-#     most 8. code_8012C5E0 shows it: 12-byte Vec3fs at 4 mod 8 directly
+#     most 4. code_8012C5E0 shows it: 12-byte Vec3fs at 4 mod 8 directly
 #     behind other 12-byte objects (0x801FA6B4, 0x801FA6CC, 0x801FA6E4), which
-#     the ladder would put on 8. Only that file uses them.
+#     the ladder would put on 8. Only that file uses them. code_8011C7F0 sets
+#     the cap: its `TextEntry *D_801F8414[2]`, eight bytes the code needs as
+#     one aggregate, sits at 4 mod 8 (an 8-byte object on 8 under "at most
+#     8"); so do three s32 arrays whose sizes are multiples of 8.
 # No rule on size alone fits both objects. gas's `.lcomm` takes no alignment
 # on MIPS ELF, so the allocation is spelled out: `.section .bss`, `.align`,
 # the label, `.space`, `.previous` (an `.lcomm` cc1 writes above a function
@@ -132,7 +135,7 @@ FIXUPFLAGS :=
 # (io/siacs.c). The two libraries did not go through the same assembler.
 COMM_IN_ORDER :=
 # In a variable because the expression has commas, which $(if) would split on.
-COMM_IN_ORDER_CMD = awk 'BEGIN { FS = "[\t,]+" } /^\t\.l?comm\t/ { s = $$4 + 0; k = ($$2 == ".comm") ? ((s >= 8) ? 3 : (s >= 4) ? 2 : (s >= 2) ? 1 : 0) : ((s % 8 == 0) ? 3 : (s % 4 == 0) ? 2 : (s % 2 == 0) ? 1 : 0); if ($$2 == ".comm") printf "\t.globl\t%s\n", $$3; printf "\t.section\t.bss\n\t.align\t%d\n%s:\n\t.space\t%d\n\t.previous\n", k, $$3, s; next } { print }' build/$*.fixed.s > build/$*.fixed2.s && mv build/$*.fixed2.s build/$*.fixed.s
+COMM_IN_ORDER_CMD = awk 'BEGIN { FS = "[\t,]+" } /^\t\.l?comm\t/ { s = $$4 + 0; k = ($$2 == ".comm") ? ((s >= 8) ? 3 : (s >= 4) ? 2 : (s >= 2) ? 1 : 0) : ((s % 4 == 0) ? 2 : (s % 2 == 0) ? 1 : 0); if ($$2 == ".comm") printf "\t.globl\t%s\n", $$3; printf "\t.section\t.bss\n\t.align\t%d\n%s:\n\t.space\t%d\n\t.previous\n", k, $$3, s; next } { print }' build/$*.fixed.s > build/$*.fixed2.s && mv build/$*.fixed2.s build/$*.fixed.s
 # The SDK's counterpart, set to 1 per object. WHAT THE ROM SHOWS: an SDK
 # object's commons are one run in the order cc1 wrote their `.comm` lines,
 # each aligned to the power of two at or above its size, capped at 16 -- the
@@ -632,7 +635,10 @@ build/src/code_801E7760.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pa
 # delay slot, which gas -O2 fills with the stack adjustment. func_8011BCB8
 # reads 39/42 at gas -O2 and is byte-exact at -O1.
 build/src/code_8011AB30.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_8011AB30.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .data and .bss (notes/code_8011AB30_DATA.md): -G 0 for
+# gas and COMM_IN_ORDER, as at code_80133E60.
+build/src/code_8011AB30.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_8011AB30.c.o: COMM_IN_ORDER := 1
 # code_80110520 and code_80117020, two more objects of the carved `main` blob.
 # -O2 (as recorded in their headers: no $fp frame, values in $s0-$s2 across
 # calls, delay slots filled). Assembler at -O1 like the rest of the blob, and
@@ -640,7 +646,10 @@ build/src/code_8011AB30.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 build/src/code_80110520.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80110520.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_80117020.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_80117020.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .data and .bss (notes/code_80117020_DATA.md): -G 0 for
+# gas and COMM_IN_ORDER, as at code_80133E60.
+build/src/code_80117020.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80117020.c.o: COMM_IN_ORDER := 1
 # code_80114740. -O2 with gas at -O1, measured: func_80116F4C is byte-exact
 # at gas -O1 and 21/51 with a length mismatch at -O2 (gas splits the lui/lw
 # of a global load into the jal delay slots the ROM leaves unfilled), and
@@ -656,7 +665,10 @@ build/src/code_80112830.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # epilogue unfilled; at gas -O2 the store of the fade pair moves into one and
 # func_8011A900 comes out 37 words against 39, at -O1 both are byte-exact.
 build/src/code_80118B70.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_80118B70.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .data and .bss (notes/code_80118B70_DATA.md): -G 0 for
+# gas and COMM_IN_ORDER, as at code_80133E60.
+build/src/code_80118B70.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80118B70.c.o: COMM_IN_ORDER := 1
 # code_8011C7F0, the largest object of the carved `main` blob (0xE4D0 bytes,
 # 48 functions). -O2: no function in the range builds an $fp frame, values
 # live in $s0-$s7 across calls, loops are strength-reduced and delay slots are
@@ -665,7 +677,10 @@ build/src/code_80118B70.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # which makes func_8011FD64 come out four bytes short (measured: 7/7 words at
 # gas -O1, 6 words and a length mismatch at gas -O2).
 build/src/code_8011C7F0.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_8011C7F0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .data and .bss (notes/code_8011C7F0_DATA.md): -G 0 for
+# gas and COMM_IN_ORDER, as at code_80133E60.
+build/src/code_8011C7F0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_8011C7F0.c.o: COMM_IN_ORDER := 1
 # Run 9 is ROM 0x1DC0..0x2890 and its last literal, func_80129AFC's 8.0f, ends
 # at 0x288C; the four zero bytes up to the next object's pool belong to no
 # symbol. They rode in func_80129AFC's migrated .s (behind D_80101888) while

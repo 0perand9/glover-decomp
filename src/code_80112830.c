@@ -237,6 +237,31 @@ extern u8       D_801E6624;
 extern u8       D_801E6625;
 extern u8       D_801E6626;
 extern s32      D_801E6628;
+
+/* THIS OBJECT'S .data, vram 0x801E65C0..0x801E662D (ROM 0xE75C0..0xE762D),
+ * in the ROM's order: 16-aligned; it ends with the u8 D_801E662C, and "amb"
+ * debris follows from 0x801E662D. notes/code_80112830_DATA.md. D_801E65C0,
+ * D_801E65C4, D_801E6608 and D_801E6614 are declared in variables.h (other
+ * files use them). */
+s32 D_801E65C0 = 110;
+s32 D_801E65C4 = 110;
+s32 D_801E65C8[4] = { 255, 127, 127, 127 };
+s32 D_801E65D8[4] = { 255, 127, 127, 127 };
+f32 D_801E65E8[4] = { 0.2f, 0.01f, 0.01f, 0.01f };
+f32 D_801E65F8[4] = { 0.2f, 0.01f, 0.01f, 0.01f };
+s32 D_801E6608 = 31;
+s32 D_801E660C = -40;
+/* UNKNOWN: a word holding -110 that no symbol names; it is what
+ * D_801E6614[cur - 1] reads for cur 0 (0x801E6610, which func_80110598 and
+ * func_80112F80 form as D_801E6614 - 4), if that ever happens. s32 by its
+ * value; not a recovered type. */
+s32 D_801E6610 = -110;
+f32 D_801E6614[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+u8 D_801E6624 = 0xFF;
+u8 D_801E6625 = 0xFF;
+u8 D_801E6626 = 0xFF;
+s32 D_801E6628 = 600;
+u8 D_801E662C = 0;
 extern ObjB     D_801F69D0[];
 extern s32      D_80297BEC;
 

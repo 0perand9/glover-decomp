@@ -62,6 +62,12 @@
  *                                three of the block are static.
  *   src/code_80132940.c   all    its three, D_801FA9A8 .. D_801FA9B8.
  *   src/code_8012ACC0.c   all    its six, D_801F95C0 .. D_801F9628.
+ *   src/code_8011AB30.c   all    its nine globals; .bss defined above the
+ *                                #include (two statics).
+ *   src/code_8011C7F0.c   none   .bss defined above the #include (eight
+ *                                statics); other files keep local externs.
+ *   src/code_80117020.c   none   its four are declared where they are used.
+ *   src/code_80118B70.c   none   its one is used by no other file.
  *   src/code_8012C2B0.c   none   its two are used by no other file.
  *   src/code_801326F0.c   none   its one has a type only that file has.
  *
@@ -136,11 +142,11 @@ extern ListJ D_80299250;
  * lwl/lwr words and an `lh`/`sh` tail (0x80116B08..0x80116B7C), which cc1
  * emits for memcpy only when BOTH declarations are known to be 2-aligned; a
  * cast does not carry alignment into memcpy and an incomplete tag fixes the
- * declaration's at 1 (both measured: lb/sb tails). Spelled inline, without
- * a tag, until LevelBest moves to structs.h: a named type here would
- * collide with those files' own typedefs. The two -O0 objects that pass it to
- * memcpy as bytes (code_80132940.c, code_80139D70.c) emit calls either way. */
-extern struct { s16 score; char name[4]; } D_801E6850[];
+ * declaration's at 1 (both measured: lb/sb tails). LevelBest is in
+ * include/structs.h now; code_8011C7F0.c defines the table. The two -O0
+ * objects that pass it to memcpy as bytes (code_80132940.c,
+ * code_80139D70.c) emit calls either way. */
+extern LevelBest D_801E6850[];
 
 extern s16 D_801E7460;
 extern s16 D_801E7464;
@@ -328,6 +334,16 @@ extern s32 D_801F6C88;
 /* 8-byte records whose first word points to text. (code_8012C5E0.c) */
 extern s32 D_801F6CB0;
 
+/* The seven globals of src/code_8011AB30.c's .bss, in order. That file
+ * defines its .bss above its #include of this header (two of the block are
+ * static), so this list cannot reorder it. */
+extern Vec3f D_801F7D40;
+extern Vec3f D_801F7D58;
+extern s32 D_801F7D70;
+extern s32 D_801F7D74;
+extern f32 D_801F7D78;
+extern s32 D_801F7D7C;
+extern s32 D_801F7D80;
 extern s32 D_801F7D84;
 extern s32 D_801F7D88;
 

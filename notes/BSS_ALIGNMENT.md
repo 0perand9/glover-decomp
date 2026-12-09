@@ -6,7 +6,7 @@ the Makefile's COMM_IN_ORDER implements.
 | kind | cc1 writes | alignment in the ROM |
 |---|---|---|
 | global (file scope, not `static`) | `.comm name,size` | 8 if 8 bytes or more, 4 if 4 or more, 2 if 2 or more (gas's own `.lcomm` ladder) |
-| `static` | `.lcomm name,size` | the largest power of two that DIVIDES the size, at most 8 |
+| `static` | `.lcomm name,size` | the largest power of two that DIVIDES the size, at most 4 (was "at most 8" until code_8011C7F0, below) |
 
 Both kinds go in ONE list, in the order the file first declares them
 (`notes/STITCH_FREE.md`).
@@ -59,3 +59,13 @@ kind fits both, and every other object measured so far:
   rule for both kinds (commit 9ed761b). That needed an unknown 4-byte
   variable at 0x801FA83C and would have needed three more in code_8012ACC0;
   it is superseded.
+
+## Third object: code_8011C7F0 (2026-12-09, after the ruling)
+
+`TextEntry *D_801F8414[2]` must be one 8-byte aggregate (cse needs it; see
+the note at the definition). It sits at 4 mod 8, directly behind a Vec3f.
+No 8-aligned rule allows that, so a static's alignment is capped at 4. Three
+s32 arrays with sizes that are multiples of 8, and a 0x1C SfxSlot, are at
+4 mod 8 the same way. All eight are used by that file alone and are
+`static`. The 57-variable block fits the revised rule exactly, and every
+other object that uses COMM_IN_ORDER is byte-identical under it.

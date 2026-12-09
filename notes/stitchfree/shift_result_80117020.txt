@@ -1,0 +1,38 @@
+1. SYMBOLS
+   3467 symbols defined by an object in the shifted region; 3467 moved as expected
+   68 symbols in the shifted region are given their value by a linker script, not by an object:
+     26 as an offset from a defined symbol; they moved as expected
+       of this object: none
+     42 as a NUMBER; they did not move
+       of this object: none
+       of the rest of .data/.bss: 42
+   this object's own, defined by the object:
+     D_801E66B0   801E66B0 -> 801E66C0  +16
+     D_801E66B4   801E66B4 -> 801E66C4  +16
+     D_801E66B8   801E66B8 -> 801E66C8  +16
+     D_801F6DC0   801F6DC0 -> 801F6DE0  +32
+     D_801F6E38   801F6E38 -> 801F6E58  +32
+     D_801F7578   801F7578 -> 801F7598  +32
+     D_801F7CB8   801F7CB8 -> 801F7CD8  +32
+2. RELOCATIONS
+   36 references to this object's globals; 36 followed
+   references to OTHER symbols of the shifted region that did not follow: 275, to 38 symbols
+     D_801EC7A5(6) D_801EC7A6(6) D_801EC7A7(6) D_801EC7AA(1) D_801EC7AB(1) D_801EC7AD(1) D_801EC7AE(1) D_801EC7D1(2) D_801EC7D2(44) D_801EC7D3(7) D_801EC7D9(2) D_801EC7DA(16) D_801EC7DE(19) D_801EC7E2(8) D_801EC7E3(7) D_801EC7E5(30) D_801EC7E6(32) D_801EC7E7(1) D_801EC7E9(6) D_801EC7EA(2) D_801EC7EB(3) D_801EC7F6(4) D_801EC866(3) D_801EC879(12) D_801EC87A(2) D_801ED391(3) D_801ED392(3) D_801ED393(3) D_801ED401(3) D_801ED402(3) D_801ED403(9) D_801ED427(1) D_801ED65A(2) D_801EEBC9(3) D_801F0279(1) D_801F5690(1) D_80269F70(13) D_802994B0(8)
+3. WORDS OF THE IMAGE
+   16382 words differ between the two images (position-corrected); 0 of them are not relocation sites
+   raw words holding an address of this object (verified image, every byte offset): 14
+     word-aligned, at a relocation site: 0
+     word-aligned, NOT at a relocation site: 2 rom 0x1BEB88=801F760F rom 0x20AE6C=801F760F
+     unaligned: 12, of which 0 are the low half of a relocated lui followed by the next opcode
+       other: rom 0xDE7CD=801F7B1F
+       other: rom 0x1BCF4D=801F7280
+       other: rom 0x1BDB77=801F760F
+       other: rom 0x1C42E5=801F7184
+       other: rom 0x20BE6A=801F760F
+       other: rom 0x239DF6=801F7C4F
+       other: rom 0x23A2DB=801F720F
+       other: rom 0x2798D5=801F7C00
+       other: rom 0x2A2F8D=801F7004
+       other: rom 0x2B7E32=801F7C81
+       other: rom 0x575665=801F6E12
+       other: rom 0x688299=801F7032

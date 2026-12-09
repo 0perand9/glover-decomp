@@ -45,6 +45,18 @@ extern s32      D_801E65A8;
 extern s32      D_801E65AC;
 extern s32      D_801E65B4;
 extern s32      D_801E65B8;
+
+/* THIS OBJECT'S .data, vram 0x801E65A0..0x801E65BC (ROM 0xE75A0..0xE75BC),
+ * in the ROM's order: 16-aligned behind "@@8" debris; the word at
+ * 0x801E65BC (0x3C), which nothing references, is not claimed.
+ * notes/code_80110520_DATA.md. D_801E65B0 is declared in variables.h. */
+s32 D_801E65A0 = 0;
+s32 D_801E65A4 = 0;
+s32 D_801E65A8 = 0;
+s32 D_801E65AC = 0;
+s32 D_801E65B0 = 1;
+s32 D_801E65B4 = 35;
+s32 D_801E65B8 = 8;
 extern u8       D_801EC7A7;
 extern ObjB     D_801F65A8[];
 extern s32      D_801F6860;
