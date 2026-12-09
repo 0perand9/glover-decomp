@@ -105,7 +105,7 @@ void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
  * (Unk8029F458). */
 /* Actor.unkD8 as far as this file reaches into it: the contact records at
  * +0x58, src/code_80165340.c's layout. */
-extern Src *D_8029F440[];       /* the ball's textures, by ball kind */
+/* the ball's textures, by ball kind */
 extern Src *D_8028FBB8[2];      /* Glover's two skin textures; `void *` in src/code_80165340.c */
 /* the ball kinds' behaviour records */
 extern s32 D_80297BEC;

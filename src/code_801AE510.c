@@ -175,7 +175,6 @@ typedef struct Mode {
 } Mode;
 
 extern Blk D_80290300;
-extern Src *D_8029F440[];
 extern Quat D_8029FA14;
 /* The spawn cursor at 0x8029FA50 is Actor.unk0D8, NOT a bare `ActCol *` global,
  * and func_801B3EF4 is what proves it (the member-vs-scalar oracle this file
