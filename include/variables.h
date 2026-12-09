@@ -122,6 +122,7 @@ extern Meter D_80284DC0[];
 extern ListB D_8028D9C0;
 extern ListC D_8028F350;
 extern WindList D_80299210;
+extern ListJ D_80299250;
 extern CollectList D_80299290;
 extern GaribList D_802993A0;
 /* The default best times, D_801E6790's backup: six-byte records at alignment

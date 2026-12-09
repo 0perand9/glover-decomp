@@ -73,7 +73,7 @@ extern Chain D_80290430[10];
 extern u32 D_80297BEC;
 
 
-extern ListJ D_80299250;    /* collision-registry sentinel */
+/* collision-registry sentinel */
 f32 sqrtf(f32 x);
 extern void func_801B4078(NodeJ *n, Actor *a, s32 c);
 void func_801484F0(Quat *q, f32 *m);

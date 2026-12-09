@@ -690,7 +690,6 @@ typedef struct NodeH {
 extern NodeH   D_802994B0;
 extern NodeR   D_802903C0;
 extern Link    D_8029948C;
-extern ListJ   D_80299250;
 extern Lights  D_802991A0;
 extern s32    *D_8028DA38;
 extern Vec3f   D_801EC7B0;

@@ -85,7 +85,6 @@
  * count at sentinel+0x3C: there the node's links are at +0x34/+0x38, here they
  * are at +0x00/+0x04. They are separate record types in separate modules. */
 
-extern ListJ D_80299250;
 
 /* What Actor.unkC8->unk0C points at: src/code_801425D0.c's MdlNode, the deforming
  * mesh func_80144F0C and func_80144AF8 work on. */
