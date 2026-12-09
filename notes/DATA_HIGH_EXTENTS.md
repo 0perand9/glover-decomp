@@ -131,10 +131,9 @@ variable here except by chance (0x801F21FD, 0x801F2631 are odd addresses).
 
 The display list was decoded command by command against F3D's encoding (the
 annotation at each line); ten commands, the last `gsSPEndDisplayList()`,
-ending exactly at 0x801F2180. The colours: five triples whose bytes are all
-plausible RGB and whose count is the `func_80147000(5)`-style pick in
-func_801BB5C4 cannot be read off the ROM; the extent (15 bytes, then the s32 at
-0x801F2104 on its word) is what fixes five.
+ending exactly at 0x801F2180. The colours: the extent (15 bytes, then the
+s32 at 0x801F2104 on its word) is what fixes five triples; how func_801BB5C4
+picks among them the table does not show.
 
 `D_801F2180` is this object's by reference, but the bytes behind it up to
 code_801BB710's block are not anyone's (eleven zeros, then the fill word), so
@@ -166,3 +165,9 @@ different record in `code_801779C0.c`, `NodeQ` a different one in
 `D_802AA9E0` as `Link`. Declaring them in the header needs those reconciled
 first (notes/reconcile/), or the four taken back out of the header, which
 edits lower objects' files. Left for that decision.
+
+### Shift test (`.data` only, at d08ba0d)
+
+2928 symbols in the shifted region moved as expected; all 51 references to
+the object's globals followed; no name of the object is a number; no raw word
+in the image holds an address in `[0x801F20F0, 0x801F2180)`.
