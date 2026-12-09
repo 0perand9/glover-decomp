@@ -104,44 +104,6 @@ extern s16 D_802AA700;
  * that any function here touches. */
 extern NodeP D_802903C0;
 
-/* One cross-section of a trail: its two ends and their two alphas. */
-typedef struct Seg {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ Vec3f unk0C;
-    /* 0x18 */ u8 unk18;
-    /* 0x19 */ u8 unk19;
-} Seg; /* 0x1C */
-
-/* The motion-blur trail: src/code_80182090.c allocates one with the tag "Blur"
- * and calls it that. A ring of fifteen cross-sections and two buffers of the
- * thirty vertices they are drawn from. The two buffers are one [2][30] array:
- * func_801BA84C picks one with unk570 * 0x1E0, and func_801BA5BC fills both
- * the same way spelled either way.
- *
- * NOT RECONCILED with that file: its Blur is the 0x580 bytes it allocates, with
- * an f32 at 0x578, while the list head here is 0x578 bytes of node followed by
- * an s32 count at that same offset. Nothing in this object reads 0x578 off a
- * node, so the node type stops where the head's does. */
-typedef struct NodeQ {
-    /* 0x000 */ struct NodeQ *prev;
-    /* 0x004 */ struct NodeQ *next;
-    /* 0x008 */ Seg unk008[15];
-    /* 0x1B0 */ Vtx unk1B0[2][30];
-    /* 0x570 */ u8 unk570;
-    /* 0x571 */ u8 unk571;
-    /* 0x572 */ u8 unk572;
-    /* 0x573 */ u8 unk573;
-    /* 0x574 */ u8 unk574;
-    /* 0x575 */ u8 unk575;
-    /* 0x576 */ u8 unk576;
-    /* 0x577 */ u8 unk577;
-} NodeQ; /* 0x578 */
-
-typedef struct ListQ {
-    /* 0x000 */ NodeQ sentinel;
-    /* 0x578 */ s32 count;
-} ListQ;
-
 extern ListQ D_802AA9E0;
 
 extern Gfx *D_80202240;

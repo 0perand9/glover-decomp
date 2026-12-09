@@ -216,12 +216,6 @@ typedef struct ActSkel {
  * view of it, `Eye`, named the same members and is gone. */
 extern Camera D_8028F9C8;
 
-/* The two "Blur" objects (0x578 bytes from func_8013FCDC) open with the list
- * links of src/code_801B7B40.c's NodeQ, whose func_801BB064 unlinks them. */
-typedef struct NodeQ {
-    /* 0x00 */ struct NodeQ *prev;
-    /* 0x04 */ struct NodeQ *next;
-} NodeQ;
 
 /* The 0x1C-byte save slot, as declared in src/code_8011C7F0.c (matched). */
 

@@ -2170,6 +2170,48 @@ typedef struct ListP {
     /* 0xB8 */ s32 count;
 } ListP;
 
+/* One cross-section of a motion-blur trail (NodeQ): its two ends and their
+ * two alphas. code_801B7B40.c called it Seg, a name five other files use for
+ * records of their own. */
+typedef struct BlurSeg {
+    /* 0x00 */ Vec3f unk00;
+    /* 0x0C */ Vec3f unk0C;
+    /* 0x18 */ u8    unk18;
+    /* 0x19 */ u8    unk19;
+} BlurSeg; /* 0x1C */
+
+/* The motion-blur trail, "Blur" to its allocator, and a node of the list at
+ * 0x802AA9E0 (ListQ): a ring of fifteen cross-sections and two buffers of the
+ * thirty vertices they are drawn from. The two buffers are one [2][30] array:
+ * func_801BA84C picks one with unk570 * 0x1E0, and func_801BA5BC fills both
+ * the same way spelled either way. The first vertex array sits at 0x1B0, four
+ * bytes past the end of the cross-sections, by the Vtx union's alignment.
+ * code_801B7B40.c draws them; code_80165340.c allocates two for the player
+ * (func_8013FCDC(0x578, 1, "Blur")) and names only the links.
+ * NOT RECONCILED with Blur below: code_80182090.c allocates a platform's as
+ * 0x580 bytes and writes an f32 at 0x578, while the list head's count is at
+ * +0x578 (0x802AAF58), so the node type stops where the head's does. */
+typedef struct NodeQ {
+    /* 0x000 */ struct NodeQ *prev;
+    /* 0x004 */ struct NodeQ *next;
+    /* 0x008 */ BlurSeg unk008[15];
+    /* 0x1B0 */ Vtx unk1B0[2][30];
+    /* 0x570 */ u8 unk570;
+    /* 0x571 */ u8 unk571;
+    /* 0x572 */ u8 unk572;
+    /* 0x573 */ u8 unk573;
+    /* 0x574 */ u8 unk574;
+    /* 0x575 */ u8 unk575;
+    /* 0x576 */ u8 unk576;
+    /* 0x577 */ u8 unk577;
+} NodeQ; /* 0x578 */
+
+/* The trails' registry, 0x802AA9E0 (code_801B7B40.c). */
+typedef struct ListQ {
+    /* 0x000 */ NodeQ sentinel;
+    /* 0x578 */ s32 count;
+} ListQ;
+
 /* Level: one definition for 3 files (80118B70, 8011C7F0, 8012C5E0). Merged by notes/reconcile/unify.py from the members each file's code reaches; each member names the first file that does. */
 typedef struct Level {
     /* 0x00 */ char name[0x28]; /* 8011C7F0 */

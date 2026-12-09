@@ -710,13 +710,13 @@ void func_8011C8F4(s32 level);
 
 /* The lists func_8011CD50 empties. Each is declared with the node type of
  * the file that owns it where this file already had one (ListB, ListC,
- * BulletList, ListN, ListO, ListP, Plat); for the rest only the links and the
- * members the teardown frees are named.
+ * BulletList, ListN, ListO, ListP, ListQ, Plat); for the rest only the links
+ * and the members the teardown frees are named.
  *
  * Link: a node of which only the link at +0 is reached. The sentinels at
- * 0x8029F170 (src/code_801A6820.c's ListI), 0x802AA9E0 (ListQ),
- * 0x8029948C, 0x80299290, 0x80299250 (ListJ, with its count at
- * +0x3C), 0x802991A8 and 0x802892D8 (SprList) are walked that way. */
+ * 0x8029F170 (src/code_801A6820.c's ListI), 0x8029948C, 0x80299290,
+ * 0x80299250 (ListJ, with its count at +0x3C), 0x802991A8 and 0x802892D8
+ * (SprList) are walked that way. */
 typedef struct Link {
     /* 0x00 */ struct Link *next;
 } Link;
@@ -810,7 +810,7 @@ typedef struct NodeF {
 extern NodeH   D_802994B0;
 extern Link    D_8029F170;
 extern NodeR   D_802903C0;
-extern Link    D_802AA9E0;
+extern ListQ   D_802AA9E0;
 extern ListP   D_802AA918;
 extern Link    D_8029948C;
 extern Link    D_80299290;
@@ -872,7 +872,8 @@ void func_8011CD50(s32 arg0) {
     Link *lnext;
     NodeR *r;
     NodeR *rnext;
-    Link *q;
+    NodeQ *q;
+    NodeQ *qnext;
     Tip *p;
     Tip *pnext;
     NodeO *o;
@@ -1028,8 +1029,8 @@ void func_8011CD50(s32 arg0) {
         }
         func_80141720(&r);
     }
-    for (q = D_802AA9E0.next; q != &D_802AA9E0; q = lnext) {
-        lnext = q->next;
+    for (q = D_802AA9E0.sentinel.prev; q != &D_802AA9E0.sentinel; q = qnext) {
+        qnext = q->prev;
         func_80141720(&q);
     }
     for (p = D_802AA918.sentinel.prev; p != &D_802AA918.sentinel; p = pnext) {

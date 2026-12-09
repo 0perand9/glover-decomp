@@ -409,3 +409,6 @@ and `Bitmap` come from `PR/sp.h` through it.
 | a local `Vtx` `{ x, y, z, flag, u, v, r, g, b, a }` (code_8014F400.c, code_80150110.c, code_80188F90.c) | the SDK's `Vtx` (`PR/gbi.h`, through structs.h): `.v.ob[0..2]`, `.v.flag`, `.v.tc[0..1]`, `.v.cn[0..3]` |
 | a local `Vtx_t` / `union Vtx` (code_801B7B40.c); `typedef PtclVtx Vtx;` (code_801A6820.c) | delete it; `PR/gbi.h` defines both. `vtx[i].cn[3]` -> `vtx[i].v.cn[3]` |
 | `PtclVtx` (structs.h, `Ptcl.unk48[4]`) | `Vtx_t`, the same struct |
+| `Seg` (code_801B7B40.c, a trail's cross-section) | `BlurSeg` |
+| a local `NodeQ` (code_801B7B40.c; code_80165340.c, links only), `ListQ` (code_801B7B40.c) | delete them; structs.h's are the same |
+| `extern Link D_802AA9E0;` (code_8011C7F0.c) | `ListQ D_802AA9E0`, walked with `NodeQ *` through `.sentinel.prev` |
