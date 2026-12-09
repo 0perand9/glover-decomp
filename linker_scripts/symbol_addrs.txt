@@ -1788,3 +1788,9 @@ D_801EC7E9 = 0x801EC7E9; // defined:True
 D_801EC7EA = 0x801EC7EA; // defined:True
 D_801EC7EB = 0x801EC7EB; // defined:True
 D_801EC7F6 = 0x801EC7F6; // defined:True
+// src/code_801425D0.c's .data: two odd-address variables, and the s16
+// D_801EC878 given its size so that its low byte (D_801EC879, which
+// hardcoded_syms.txt names as an offset) is not written as a number.
+D_801EC866 = 0x801EC866; // defined:True
+D_801EC87A = 0x801EC87A; // defined:True
+D_801EC878 = 0x801EC878; // size:0x2

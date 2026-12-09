@@ -3324,6 +3324,15 @@ segments:
       # the section start, and 0x801EC7FC is 4 mod 8 (the main_data_pre move).
       - [0xED7FC, data, main_data_r18pre]
       - [0xED800, data, main_data_r18]
+      # src/code_801425D0.c's .data, ROM 0xED810..0xED8F4, between debris
+      # ("aits..llocator" below, "00V?$ostream" above, main_data_r20d).
+      # notes/code_801425D0_DATA.md.
+      - [0xED810, .data, code_801425D0]
+      # The first four bytes of the debris peeled off, so that the filler,
+      # which holds the two .doubles at 0x801ED3A8, starts 8-aligned (the
+      # main_data_r18pre reason).
+      - [0xED8F4, data, main_data_r20pre]
+      - [0xED8F8, data, main_data_r20d]
       # src/code_80182090.c's power-up model-name table, ROM 0xF0D08..0xF0D44,
       # vram 0x801EFD08..0x801EFD44: fifteen `char *` into the fourteen
       # strings at the head of that object's rodata run (0x80108BC4..

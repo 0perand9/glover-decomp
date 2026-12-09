@@ -723,7 +723,8 @@ build/src/code_8012C5E0.c.o: COMM_IN_ORDER := 1
 # hoist loads above the stack-pointer adjustment -- none of which SN cc1 does
 # at -O0. Assembler stays -O1 so gas neither fills nor swaps on its own.
 build/src/code_801425D0.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_801425D0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .data (notes/code_801425D0_DATA.md): -G 0 for gas.
+build/src/code_801425D0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 # The N64 SDK sprite library's sprite.c, vram 0x801CC0D0-0x801CE2E4. Named by
 # the "sprite.c" __FILE__ string its assert passes to func_801CA030.
 # -O2, verified for this object and not inferred from a neighbour: neither of
