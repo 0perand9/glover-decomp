@@ -150,7 +150,6 @@ void func_8014B110(ObjB *arg0);
 void func_8014B4A4(ObjC *arg0);
 void func_8014B8F8(Spr *arg0);
 void func_8014C054(Spr *arg0);
-void func_8014ED9C(SprSlot *arg0);
 void func_8014D66C(void);
 void func_8014C6B0(Gfx **arg0, Spr *arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5, s32 arg6);
 

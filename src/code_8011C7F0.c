@@ -3962,7 +3962,6 @@ extern u8     D_801F2198[];
 extern char  *D_801EAB48[];
 extern char  *D_801EACE4[5][3];
 
-void  func_8014ED9C(SprSlot *arg0);
 void  func_8014AB20(ObjB *node);
 u8    func_801BB710(void);
 
