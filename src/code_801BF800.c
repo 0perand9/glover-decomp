@@ -134,7 +134,10 @@ typedef struct SeqTrack {
 } SeqTrack;
 
 typedef struct SeqSong {
-    /* 0x00 */ u8 pad00[0x10];
+    /* 0x00 */ s32 numTracks;
+    /* 0x04 */ u8 **tracks;
+    /* 0x08 */ u8 **unk08;
+    /* 0x0C */ u8 **unk0C;
     /* 0x10 */ u8 *unk10;
     /* 0x14 */ s32 *unk14;
 } SeqSong;
@@ -147,14 +150,14 @@ typedef struct {
 typedef struct {
     /* 0x00 */ u8 pad00[0x10];
     /* 0x10 */ u32 flags;
+    /* 0x14 */ u8 pad14[0x20 - 0x14];
+    /* 0x20 */ s32 numWaves;
+    /* 0x24 */ u8 *unk24;
+    /* 0x28 */ f32 *unk28;
+    /* 0x2C */ ALWaveTable **waves;
 } SeqBank;
 
-typedef struct SeqSongHdr {
-    /* 0x00 */ s32 numTracks;
-    /* 0x04 */ u8 **tracks;
-    /* 0x08 */ u8 **unk08;
-    /* 0x0C */ u8 **unk0C;
-} SeqSongHdr;
+typedef SeqSong SeqSongHdr;
 
 extern ALHeap D_802AB028;
 extern ALVoice *D_802AB03C;
@@ -190,7 +193,11 @@ void func_801C1228(SeqMsg *msg);
 s32 func_801C12A0(SeqMsg *msg);
 s32 func_801C2B24(SeqTrack *t, s32 id, s32 arg1, s32 arg2, s32 prio);
 void func_801C2768(SeqTrack *t);
-extern void func_801C249C(void *, void *);
+void func_801C249C(SeqBank *bank, u8 *base);
+void func_801C2A84(u32 *table, u32 base, s32 n);
+s32 func_801C28A0(SeqSongHdr *song, s32 idx);
+s32 func_801C1054(s32 id);
+extern void osWritebackDCacheAll(void);
 void func_801C2BB0(s32 id, u32 clear, u32 set);
 void func_801C2A4C(void *src, void *dst, s32 n);
 
@@ -552,7 +559,35 @@ u8 *func_801C02BC(SeqTrack *t, u8 *p) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C066C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C0694.s")
+s32 func_801C0694(SeqSongHdr *song) {
+    s32 n = song->numTracks;
+    s32 id;
+    s32 i;
+    SeqTrack *tr;
+
+    if ((u32)song->tracks < 0x400) {
+        func_801C2A84((u32 *)&song->tracks, (u32)song, 5);
+        func_801C2A84((u32 *)song->tracks, (u32)song, n);
+        func_801C2A84((u32 *)song->unk08, (u32)song, n);
+        func_801C2A84((u32 *)song->unk0C, (u32)song, n);
+    }
+    id = D_802AB058++;
+    for (i = 0; i < n; i++) {
+        if (song->tracks[i] == NULL) {
+            continue;
+        }
+        tr = &D_802AB040[func_801C28A0(song, i)];
+        func_801C2768(tr);
+        tr->flags |= 1;
+        tr->song = song;
+        tr->unk038 = tr->unk088 = song->unk08[i];
+        tr->unk034 = tr->unk084 = song->unk0C[i];
+        tr->unk004 = tr->unk07C = song->tracks[i];
+        tr->unk044 = id;
+    }
+    func_801C1054(id);
+    return id;
+}
 
 s32 func_801C0808(s32 id) {
     SeqTrack *tr = D_802AB040;
@@ -772,7 +807,7 @@ s32 func_801C0E3C(s32 id, s32 value) {
     return n;
 }
 
-void func_801C0EC0(void *bank, void *table) {
+void func_801C0EC0(SeqBank *bank, u8 *table) {
     func_801C249C(bank, table);
 }
 
@@ -1170,12 +1205,12 @@ s32 func_801C28A0(SeqSongHdr *song, s32 idx) {
         return best;
     }
     for (i = 0, tr = D_802AB040; i < D_802AB038; i++) {
-        if (!tr->unk0A2 && tr->song != (SeqSong *)song) {
+        if (!tr->unk0A2 && tr->song != song) {
             return i;
         }
     }
     for (i = 0, tr = D_802AB040; i < D_802AB038; i++, tr++) {
-        if (tr->song == (SeqSong *)song && tr->unk07C == song->tracks[idx]) {
+        if (tr->song == song && tr->unk07C == song->tracks[idx]) {
             return i;
         }
     }
