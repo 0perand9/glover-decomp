@@ -252,11 +252,18 @@ void func_8014FE88(void);
 /* src/code_80150110.c */
 s32 func_80150110(s32 arg0, s32 arg1);
 void func_80150EA4(s32 arg0);
+void func_80151FD0(ActSkel **out, s32 key, u8 *name, s32 verbose);
 void func_80152330(void * *out, s32 arg1);
 s32 func_80152498(s32 count);
 s32 func_801526C4(s32 count);
 void func_80155A44(s32 arg0);
 void func_80155AE4(s32 arg0);
+
+/* src/code_80155B90.c */
+/* Defined in code_80155B90.c on a view of its own; what it is handed here is
+ * Glover's actor. (code_801A8E30.c) */
+void func_80155B90(Actor *obj, Vec3f *arg1, f32 arg2);
+void func_8015C1D4(Actor *obj);
 
 /* src/code_8015C350.c */
 void func_8015C350(Quat *arg0, f32 *arg1);
@@ -372,6 +379,8 @@ void func_8018A9D0(void);
 /* src/code_8018B310.c */
 void func_8018B3B8(void);
 void func_8018B3D8(void);
+void func_8018B47C(GaribRing *l);
+void func_8018B48C(GaribGp *o, Garib *n);
 void func_8018C55C(void);
 void func_8018DD18(void);
 

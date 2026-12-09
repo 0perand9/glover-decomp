@@ -7,59 +7,14 @@
  * Recovered from the ROM, not transcribed: every signature below is fixed by
  * the calling sequence of the object that implements it plus the argument
  * registers its callers load. The names are the library's published interface.
- * Mtx is the RSP's fixed-point matrix -- 16 s15.16 values split into an
- * all-integer half and an all-fraction half, which is exactly what guMtxF2L
- * (0x801C5300) builds with its 0xFFFF0000 mask and its two walking pointers
- * 0x20 apart.
+ * The RSP's types the library fills (Mtx, Light, LookAt, Hilite) are the
+ * SDK's in PR/gbi.h.
  */
 
 #include "common.h"
-
-typedef union {
-    s32 m[4][4];
-    s16 i[16];
-} Mtx;
+#include "PR/gbi.h"
 
 typedef f32 MtxF[4][4];
-
-/* The light structures gu/lookathil.c writes byte by byte. The layout is the
- * stores: dir[0..2] at +0x8/+0x9/+0xA (the six sb+c.lt.s sites
- * 0x801C4F18-0x801C4FE4) and the second entry's dir at +0x18/+0x19/+0x1A,
- * which makes each entry 0x10 -- 12 bytes of members plus the 8-alignment the
- * union's padding forces -- and the colour block fills +0x0..+0x7 and
- * +0x10..+0x17, the literal 0x80 landing on the two col/colc second bytes
- * (one addiu $v0,$zero,0x80 feeds four sb's through cse). LookAt is the pair.
- * Hilite's four int fields are the sw/swc1 pair every half-angle branch writes
- * (+0x0/+0x4 first light, +0x8/+0xC second). In the SDK these live in gbi.h;
- * this tree has no reason to split them from the rest of the interface. */
-typedef struct {
-    u8      col[3];
-    char    pad1;
-    u8      colc[3];
-    char    pad2;
-    s8      dir[3];
-    char    pad3;
-} Light_t;
-
-typedef union {
-    Light_t l;
-    /* The union's alignment is what makes the entry 16 and 8-aligned, as the
-     * 16-byte stride fixes. */
-    u64     align[2];
-} Light;
-
-typedef struct {
-    Light l[2];
-} LookAt;
-
-typedef struct {
-    s32 x1, y1, x2, y2;
-} Hilite_t;
-
-typedef union {
-    Hilite_t h;
-    s32      align[4];
-} Hilite;
 
 #define MIN(a, b) (((a) < (b)) ? (a) : (b))
 

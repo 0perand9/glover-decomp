@@ -179,7 +179,6 @@ f32 D_801E677C = 17.0f;
 f32 D_801E6780 = 900.0f;
 
 s32   func_80139CA0(u8 *arg0);
-void  func_80151FD0(struct ActSkel **dst, s32 handle, u8 *name, s32 arg3);
 
 void func_8011AB30(void) {
     Plat *cam;

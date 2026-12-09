@@ -121,16 +121,11 @@ f32 func_8015B524(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *
 }
 
 /* func_801A77D8's types and callees. Vtx is the SDK's (PR/gbi.h); a Ptcl
- * carries four of its Vtx_t. Mtx is the RSP
- * fixed-point matrix of include/PR/gu.h, declared here because gu.h's MtxF typedef collides with
- * structs.h's; the gu prototypes are spelled as code_80147000.c spells them.
+ * carries four of its Vtx_t. Mtx is the SDK's (PR/gbi.h); PR/gu.h is not
+ * included, its MtxF typedef colliding with structs.h's, so the gu
+ * prototypes are spelled as code_80147000.c spells them.
  * D_801F0238 is the ShadQuad (include/structs.h) code_801425D0.c copies into
  * every new ActShad.unk10; the only use here is the address. */
-
-typedef union {
-    s32 m[4][4];
-    s16 i[16];
-} Mtx;
 
 /* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801F0230,
  * 0x801F0278), DEFINED here in the ROM's order (glover.yaml;
@@ -819,7 +814,7 @@ void func_801A7B8C(void) {
         }
     }
     for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
-        for (n = g->unk0C; n != (Garib *)&g->unk08; n = n->next) {
+        for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
             if (!(n->unkA8 > 360000.0f)) {
                 if (n->unk5C > n->unk5D) {
                     n->unk5C = MAX(n->unk5D, n->unk5C - 10);
@@ -880,7 +875,7 @@ void func_801A8528(void) {
         }
     }
     for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
-        for (n = g->unk0C; n != (Garib *)&g->unk08; n = n->next) {
+        for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
             if (!(n->unkA8 > 360000.0f) && n->unk0D != 0 && n->unk0F == 1) {
                 n->unk50 = func_8015B524(&n->unk18.unk0C, &n->unk54, &plat, NULL);
             }

@@ -144,27 +144,6 @@ struct ActCol;
  * 2.7's output_dependence tests aliasing, so stores to distinct SYMBOL_REFs are
  * free to reorder.  Declared as members of one object they stay put. */
 
-/* 0x80290300..0x802903B3 is one object, and the proof is a pair of opposite
- * signs rather than adjacency.  func_801AAC30 in code_801A8E30.c reaches
- * 0x8029030C and 0x80290330 as +0xC and +0x30 off a register holding
- * 0x80290300; func_801B13CC here reaches the same two addresses as -0xA4 and
- * -0x80 off a register holding 0x802903B0.  Only one object spans both. */
-typedef struct Blk {
-    /* 0x000 */ u32 flags;
-    /* 0x004 */ u8 unk004[8];
-    /* 0x00C */ u8 unk00C[0x24];
-    /* 0x030 */ u8 unk030[0x18];
-    /* 0x048 */ f32 unk048;
-    /* 0x04C */ u8 unk04C[4];
-    /* 0x050 */ f32 unk050;
-    /* 0x054 */ f32 unk054;
-    /* 0x058 */ u8 unk058[0x4C];
-    /* 0x0A4 */ ActShad *unk0A4;
-    /* 0x0A8 */ u8 unk0A8[4];
-    /* 0x0AC */ struct Mode *unk0AC;
-    /* 0x0B0 */ u8 *unk0B0;
-} Blk;
-
 /* (The first of the two was `Hud D_8028FAC8`, now members unk100/unk108 of
  * the camera object, include/structs.h.  The second was `Timers D_8029F5C4`,
  * now members unk15C/unk160 of D_8029F468.)
@@ -207,18 +186,7 @@ typedef struct Mode {
     /* 0x04 */ s16 unk04;
 } Mode;
 
-extern Blk D_80290300;
 extern Quat D_8029FA14;
-/* The spawn cursor at 0x8029FA50 is Actor.unk0D8, NOT a bare `ActCol *` global,
- * and func_801B3EF4 is what proves it (the member-vs-scalar oracle this file
- * uses throughout).  0x8029FA50 == &D_8029F978 + 0xD8, one word past unk0D0
- * (= D_8029FA48).  As a bare scalar pointer its load is a fixed scalar, which
- * gcc 2.7 exempts from the varying-struct stores through it, so cse hoists one
- * load and reuses it -- 35/71.  As Actor.unk0D8 the load carries
- * MEM_IN_STRUCT_P, the f32 stores through the cursor conflict with it, and the
- * pointer is reloaded before every dereference exactly as the ROM does -- 71/71.
- * func_801AEB0C's single use does not discriminate, so nothing contradicts it. */
-extern Src *D_80297900;
 /* FREE-STANDING EXCEPTION (notes/reconcile/EXCEPTIONS.md). 0x8029F487 is
  * D_8029F468.unk1F, and every other function of this file reads it as that
  * member (it was `Party.mode` here). func_801B3BB8 does not match with the
@@ -1040,7 +1008,7 @@ void func_801B13CC(void) {
     func_80175388(D_80290300.unk0B0 + 0x74, 13.0f);
     D_8028FBD8.unk23 = 7;
     if (D_8028F9C8.unk100 == (u8 *)&D_8029F978.unk34) {
-        D_8028F9C8.unk100 = D_80290300.unk00C;
+        D_8028F9C8.unk100 = &D_80290300.unk00C;
         D_8028F9C8.unk108 = D_80290300.unk030;
     }
     D_80290300.unk048 = D_8028FBCC;

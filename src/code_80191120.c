@@ -103,7 +103,6 @@ extern s32  sprintf(void *buf, void *fmt, ...);
 extern void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 void func_80195794(Unk300 *o);
 extern s32  func_80139CA0(u8 *name);
-extern void func_80151FD0(ActSkel **dst, s32 handle, u8 *name, s32 arg3);
 extern void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
 extern f32  D_801EEB58;
 void func_80195CD4(Unk300 *o, s32 idx);
@@ -113,8 +112,6 @@ extern f32  func_8015B524(Vec3f *pos, void **arg1, void **arg2, ActCol *col);
 extern s32 D_80297BEC;
 extern void func_8018E260(s32 arg0);
 extern void func_8018B3FC(GaribGp *g);
-extern void func_8018B47C(void *arg0);
-extern void func_8018B48C(GaribGp *gp, Garib *g);
 void func_80195224(s32 idx);
 extern void func_8015D020(Unk300 *o);
 void func_801966D8(Unk300 *o);
@@ -2312,7 +2309,7 @@ void func_80195D50(Unk300 *o) {
         if (D_801EFDD0 == NULL) {
             D_801EFDD0 = func_8013FCDC(sizeof(GaribGp), 1, "GaribGroup");
             func_8018B3FC(D_801EFDD0);
-            func_8018B47C(&D_801EFDD0->unk08);
+            func_8018B47C(&D_801EFDD0->list);
             D_801EFDD0->unkD1 = 1;
             D_801EFDD0->unkC0 = o->actor.unk34;
             D_801EFDD0->unkCC = 30000.0f;

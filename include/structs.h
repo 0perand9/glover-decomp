@@ -14,15 +14,16 @@
  * nothing else needs anything: structs.h is at the bottom and the other two
  * include it. It is the layout the other N64 decompilations use, so the next
  * reader knows where to look. The game files include all three after
- * common.h; the SDK directories include none of them (PR/gu.h has an MtxF and
- * a Mtx of its own, and so does code_801A6820.c).
+ * common.h; the SDK directories include none of them (PR/gu.h has an MtxF of
+ * its own).
  *
  * SDK TYPES THE GAME USES come the other way: this file includes the SDK's
  * PUBLIC header that defines them, one small header per need, and no game
  * file keeps a copy. Today: PR/os_cont.h (OSContStatus, OSContPad),
  * PR/os_thread.h (OSPri, OSId), PR/os_message.h (OSMesg, OSMesgQueue,
  * OSEvent), PR/os_time.h (OSTime, OSTimer) and PR/sp.h (Sprite, Bitmap, and
- * the sprite library's prototypes; it brings PR/gbi.h: Gfx, Vtx). The SDK's
+ * the sprite library's prototypes; it brings PR/gbi.h: Gfx, Vtx, Mtx, Light,
+ * Ambient). The SDK's
  * private headers (src/libultra/os/osint.h and the ones beside the sources)
  * are not included from here: they carry the library's internals.
  *
@@ -1359,8 +1360,9 @@ typedef struct Src {
     /* 0x04 */ u8  pad04[8];
     /* 0x0C */ u16 unk0C;            /* lhu at 0x8014A5DC, 0x8011CA74 */
     /* 0x0E */ u16 unk0E;            /* lhu at 0x8014A630, 0x8011CA78 */
-    /* 0x10 */ s16 unk10;            /* named by 8011C7F0, NO INSTRUCTION FOUND by the search */
-    /* 0x12 */ s16 unk12;            /* the same */
+    /* 0x10 */ u16 unk10;            /* unsigned: func_80154300 (code_80150110.c) zero-extends
+                                      * both into its G_SETTILE words (andi 0xffff) */
+    /* 0x12 */ u16 unk12;
     /* 0x14 */ s32 unk14;            /* its size in the bank: func_8014FCF8 steps to the next
                                       * record by it */
     /* 0x18 */ s16 unk18;            /* signed: func_8014B4A4 passes it to a callee with no
@@ -2204,12 +2206,6 @@ typedef struct PlatPath {
     /* 0x58 */ f32   unk58;
 } PlatPath; /* 0x5C */
 
-/* Unk80150EA4Elem: one definition for 4 files (8010E0D0, 8011C7F0, 8014F400, 80150110). The text is src/code_8010E0D0.c's. */
-typedef struct Unk80150EA4Elem {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
-} Unk80150EA4Elem;
-
 /* Unk80150EA4Obj: one definition for 4 files (8010E0D0, 8011C7F0, 8014F400, 80150110). The text is src/code_80150110.c's. */
 typedef struct {
     s32 unk00;
@@ -2695,13 +2691,96 @@ typedef struct Blur {
     /* 0x57C */ u8  unk57C[4];
 } Blur;
 
-/* Unk8028F82C: one definition for 4 files (8010E0D0, 8011C7F0, 8014F400, 80150110). The text is src/code_8010E0D0.c's. */
-typedef struct Unk8028F82C {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ Unk80150EA4Elem *unk08;
-    /* 0x0C */ s32 unk0C;
-} Unk8028F82C;
+/* The object banks, five records at 0x8028F828 (D_8028F828[5]). Each is a
+ * bank func_80150EA4 loads into one allocation ("ObjBank"), whose start is a
+ * zero-terminated table of (key, object) pairs; func_80151FD0 looks an
+ * object up by key. The records start at 0x8028F828, not 0x8028F82C:
+ * func_80151FD0 (unoptimized) loads +0x00 of each 16-byte record. Two
+ * files had the table as Bank at 0x8028F828, four as Unk8028F82C four bytes
+ * in; both spellings are byte-identical. */
+typedef struct ObjBankEntry {
+    /* 0x00 */ s32      unk00;      /* the key */
+    /* 0x04 */ ActSkel *unk04;
+} ObjBankEntry;
+
+typedef struct ObjBank {
+    /* 0x00 */ s32           unk00;
+    /* 0x04 */ s32           unk04; /* the allocation, 0 when the slot is free */
+    /* 0x08 */ s32           unk08; /* the number of objects */
+    /* 0x0C */ ObjBankEntry *unk0C; /* the table at the start of the allocation */
+} ObjBank;
+
+/* The per-kind bullet record, 0xC0 bytes, at 0x801F0330: func_801AA5BC
+ * indexes it from that base (sll 1 / addu / sll 6, addiu %lo(D_801F0330)) and
+ * reads members up to +0xB0, and code_801425D0.c's func_80142A10 walks the
+ * same thirty records from the same base, loading the model named at +0x00
+ * into +0x10 while the s16 at +0x14 is 0.  func_801A8EF8 reads that s16 as the bullet's sprite
+ * count, and func_801AAFC8 and func_801AC398 the f32 at +0x88.
+ * func_801A9054 reads the two tables of four vectors (stride 0xC from +0x28
+ * and +0x58, 0x801A91D8..E0), how many of them count (lbu +0x92) and a
+ * second flag word at +0xB4. */
+/* One of a kind's sprites: what it animates from and its colour. */
+typedef struct KindSpr {
+    /* 0x00 */ WidgetDesc *desc;
+    /* 0x04 */ u8 r;
+    /* 0x05 */ u8 g;
+    /* 0x06 */ u8 b;
+    /* 0x07 */ u8 pad07;
+} KindSpr; /* 0x08 */
+
+typedef struct Kind {
+    /* 0x00 */ u8  unk00[0x10];
+    /* 0x10 */ struct ActSkel *unk10;
+    /* 0x14 */ s16 count;
+    /* 0x16 */ u8  pad16[2];
+    /* 0x18 */ KindSpr unk18[2];
+    /* 0x28 */ Vec3f unk28[4];
+    /* 0x58 */ Vec3f unk58[4];
+    /* 0x88 */ f32 unk88;
+    /* 0x8C */ f32 unk8C;
+    /* 0x90 */ u8  unk90;
+    /* 0x91 */ u8  unk91;
+    /* 0x92 */ u8  unk92;
+    /* 0x93 */ u8  pad93;
+    /* 0x94 */ f32 unk94;
+    /* 0x98 */ f32 unk98;      /* 10.0 or 6.0 in five records of the table, 0 in the
+                                * rest; no instruction in the ROM reads it */
+    /* 0x9C */ u16 unk9C;
+    /* 0x9E */ s16 unk9E;
+    /* 0xA0 */ u8  unkA0;
+    /* 0xA1 */ u8  padA1[3];
+    /* 0xA4 */ u32 flags;
+    /* 0xA8 */ f32 unkA8;
+    /* 0xAC */ f32 unkAC;
+    /* 0xB0 */ f32 unkB0;
+    /* 0xB4 */ u32 unkB4;
+    /* 0xB8 */ void (*unkB8)(Actor *);
+    /* 0xBC */ s32 (*unkBC)(Bullet *);
+} Kind;
+
+/* The block whose base address func_801AAC30 keeps in one register.  Its
+ * extent, 0x80290300..0x802903B3, is established in src/code_801AE510.c:
+ * func_801AAC30 reaches +0xC and +0x30 off 0x80290300 and func_801B13CC
+ * reaches the same two addresses as -0xA4 and -0x80 off 0x802903B0.  +0xC is
+ * a Vec3f: func_801AAA98 hands it to func_80148EBC. Two files had it
+ * (code_801A8E30.c, code_801AE510.c); the second also names +0xA4 and +0xAC,
+ * and is where struct Mode is completed. */
+typedef struct Blk {
+    /* 0x000 */ u32 flags;
+    /* 0x004 */ u8 unk004[8];
+    /* 0x00C */ Vec3f unk00C;
+    /* 0x018 */ u8 unk018[0x18];
+    /* 0x030 */ u8 unk030[0x18];
+    /* 0x048 */ f32 unk048;
+    /* 0x04C */ u8 unk04C[4];
+    /* 0x050 */ f32 unk050;
+    /* 0x054 */ f32 unk054;
+    /* 0x058 */ u8 unk058[0x4C];
+    /* 0x0A4 */ ActShad *unk0A4;
+    /* 0x0A8 */ u8 unk0A8[4];
+    /* 0x0AC */ struct Mode *unk0AC;
+    /* 0x0B0 */ u8 *unk0B0;
+} Blk;
 
 /* ListN: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
 typedef struct ListN {
@@ -2758,18 +2837,23 @@ typedef struct Garib {
 
 /* A group of garibs: func_8013FCDC(0xD8, 1, "GaribGp%d") in the level
  * loader, (0xD8, 1, "GaribGroup") for the one an enemy leaves behind
- * (code_80191120.c's func_80195D50). Its inner list's
- * sentinel is the two words at +0x08 (the last garib, then the first: the
- * list code uses (Garib *)&g->unk08), a count, a centre and a radius. A node
- * of the group list at 0x802993A0 (GaribList). Nine views in eight files:
- * GaribGp (two), Group (three), ONode, NodeC, NodeG, CGroup, GaribGroup. */
+ * (code_80191120.c's func_80195D50). Its garibs, a list whose sentinel is a
+ * Garib at +0x08 (so &g->list.sentinel is a usable node) with the count
+ * behind it at +0xB8, a centre and a radius. A node of the group list at
+ * 0x802993A0 (GaribList). Nine views in eight files: GaribGp (two), Group
+ * (three), ONode, NodeC, NodeG, CGroup, GaribGroup; code_8018B310.c's list
+ * functions had the inner list as a type of its own (Owner, ListD, NodeD:
+ * func_8018B48C needs &o->list in a register before its test), which is
+ * GaribRing; the others spelled it flat (unk08, unk0C, unkB8). */
+typedef struct GaribRing {
+    /* 0x00 */ Garib sentinel;       /* .prev the last garib, .next the first */
+    /* 0xB0 */ s32   count;
+} GaribRing;
+
 typedef struct GaribGp {
     /* 0x00 */ struct GaribGp *prev;
     /* 0x04 */ struct GaribGp *next;
-    /* 0x08 */ Garib *unk08;
-    /* 0x0C */ Garib *unk0C;
-    /* 0x10 */ u8    pad10[0xA8];
-    /* 0xB8 */ s32   unkB8;          /* how many garibs */
+    /* 0x08 */ GaribRing list;
     /* 0xBC */ u8    padBC[4];
     /* 0xC0 */ Vec3f unkC0;          /* centre */
     /* 0xCC */ f32   unkCC;          /* radius */

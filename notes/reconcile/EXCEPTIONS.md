@@ -277,3 +277,38 @@ chosen for the codegen on one side (every flat site of code_80155B90.c, or
 the reverse in the three Vec3f files). The tag `struct ObjPlane` stays
 completed per file under the files' names (`Plane`, `Poly`, `Floor`,
 `PolyInfo`).
+
+## ObjBank: the base is 0x8028F828 (measured, no exception)
+
+The object-bank table was `Bank` at 0x8028F828 in two files and
+`Unk8028F82C` at 0x8028F82C in four, the same 16-byte records seen from two
+bases. func_80151FD0 is unoptimized and loads +0x00 of each record from
+0x8028F828 (`lw v1,0(at)` against `%lo(D_8028F828)`), so the records start
+there; the four files' spelling, rebased, is byte-identical (including
+code_8011C7F0.c's optimized teardown, whose loop pointer is
+&D_8028F828[i].unk08). The entry's object is `ActSkel *` (func_80151FD0
+hands it out as one): the loader func_80150EA4, which relocates it as an
+integer, takes `(s32)` and `(ActSkel *)` at its two relocation sites, and
+the three teardown loops lose their `(Unk80150EA4Obj *)` casts.
+
+## Src +0x10/+0x12 are u16 (measured)
+
+`Src` had `s16` at +0x10/+0x12 with no instruction found for the sign.
+code_80150110.c's `Unk80154300`, the view func_80154300 draws a picture
+through, had `u16`, and that function (unoptimized) needs it: as `s16`
+the G_SETTILE words take `sll 16; sra 16` where the ROM has `andi 0xffff`.
+Every other object is byte-identical with `u16`, so `Src` has `u16`.
+
+The three files that pass `Src.unk1C` to func_80181A40 (`u8 *`) take a
+`(u8 *)` view of it (code_8011C7F0.c one site, code_80139D70.c two), as
+code_801AE510.c does: the owner's Src ruling keeps the member `s32`.
+
+## Mtx, LookAt, Hilite: the SDK's, in PR/gbi.h (measured, no exception)
+
+`Mtx` was in PR/gu.h (`union { s32 m[4][4]; s16 i[16]; }`, 4-aligned) and
+copied into code_801A6820.c and code_801425D0.c (a plain struct), which
+cannot include gu.h (its `MtxF` typedef collides with structs.h's). PR/gu.h
+also had its own `Light_t`/`Light` beside gbi.h's. All of them, and `LookAt`
+and `Hilite`, are now the SDK's spelling in PR/gbi.h (`Mtx_t`, `long long`
+alignment), gu.h includes gbi.h, and all 182 objects, the thirteen gu ones
+included, are byte-identical.

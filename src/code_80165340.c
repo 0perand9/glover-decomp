@@ -262,7 +262,6 @@ void func_80147B10(Quat *a, Quat *b, f32 c, Quat *d);
 void func_801489F0(Quat *a, Quat *b);
 void func_801499EC(Vec3f *a, Vec3f *b, Quat *c);
 MdlNode *func_80152220(MdlNode *root, s32 key);
-void func_80151FD0(struct ActSkel **dst, s32 handle, char *name, s32 arg3);
 s32 func_8016536C(s32 state);
 void func_8017479C(void);
 void func_801735E8(void);
@@ -290,7 +289,6 @@ void func_80191284(Actor *o, s32 idx);
 void func_801A87CC(s32 a);
 s32 func_801B1580(void);
 f32 func_8015B524(Vec3f *pos, Plane **pl, Plat **plat, struct ActCol *col);
-void func_8015C1D4(Actor *a);
 void func_80157708(Actor *a);
 void func_8015F910(Vec3f *arg0, Vec3f *arg1, Vec3f *arg2, Vec3f *arg3, Vec3f *arg4, Quat *arg5, u8 arg6, s32 arg7, Plat *arg8, Plat *arg9);
 void func_801B10B8(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
@@ -3438,7 +3436,7 @@ void func_8016A058(void) {
                 }
             }
             for (on = D_802993A0.sentinel.next; on != &D_802993A0.sentinel; on = on->next) {
-                for (in = on->unk0C; in != (Garib *)&on->unk08; in = in->next) {
+                for (in = on->list.sentinel.next; in != &on->list.sentinel; in = in->next) {
                     /* 0x8016F544/550 go to the `== 10` test at 0x8016F5C8, so that
                      * test is not inside this one. */
                     if (D_802901FC == 0 && in->unk0D != 0 && in->unk0F != 10) {
@@ -3456,15 +3454,15 @@ void func_8016A058(void) {
                         func_80149398(&in->unk18.unk0C, &D_8029020C->act.unk34, tb, &in->unk18.unk0C,
                                       1.0f - tb);
                         on->unkC0.x = on->unkC0.y = on->unkC0.z = 0.0f;
-                        for (q = on->unk0C; q != (Garib *)&on->unk08; q = q->next) {
+                        for (q = on->list.sentinel.next; q != &on->list.sentinel; q = q->next) {
                             on->unkC0.x = on->unkC0.x + q->unk18.unk0C.x;
                             on->unkC0.y = on->unkC0.y + q->unk18.unk0C.y;
                             on->unkC0.z = on->unkC0.z + q->unk18.unk0C.z;
                         }
-                        on->unkC0.x = on->unkC0.x * (1.0f / (f32)on->unkB8);
-                        on->unkC0.y = on->unkC0.y * (1.0f / (f32)on->unkB8);
-                        on->unkC0.z = on->unkC0.z * (1.0f / (f32)on->unkB8);
-                        for (q = on->unk0C; q != (Garib *)&on->unk08; q = q->next) {
+                        on->unkC0.x = on->unkC0.x * (1.0f / (f32)on->list.count);
+                        on->unkC0.y = on->unkC0.y * (1.0f / (f32)on->list.count);
+                        on->unkC0.z = on->unkC0.z * (1.0f / (f32)on->list.count);
+                        for (q = on->list.sentinel.next; q != &on->list.sentinel; q = q->next) {
                             tc = func_80148E48(&on->unkC0, &q->unk18.unk0C);
                             if (on->unkCC < tc) { on->unkCC = tc; }
                         }
@@ -3731,7 +3729,7 @@ void func_8016A058(void) {
             if (D_8028FBD8.unk564 == 1) {
                 v2 = 1.0e7f;
                 for (on = D_802993A0.sentinel.next; on != &D_802993A0.sentinel; on = on->next) {
-                    for (in = on->unk0C; in != (Garib *)&on->unk08; in = in->next) {
+                    for (in = on->list.sentinel.next; in != &on->list.sentinel; in = in->next) {
                         if (in->unk0D != 0 && in->unk0E != 2) {
                             v = func_80148E48(&in->unk18.unk0C, &D_802902D8.unk34);
                             if (v < v2) {

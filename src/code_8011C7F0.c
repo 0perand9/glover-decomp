@@ -271,18 +271,6 @@ extern u8    D_801E7480[];
  * and loses the shared address register. */
 extern Src   D_80297918[];
 
-/* The loaded-asset handle src/code_80145680.c recovered as
- * `struct Asset { u8 pad[0x1C]; s32 unk1C; }`. Same size and same unk1C; two
- * halfwords this object reads with `lhu` are named inside what that file left
- * as padding. */
-typedef struct Asset {
-    /* 0x00 */ u8  pad00[0xC];
-    /* 0x0C */ u16 unk0C;
-    /* 0x0E */ u16 unk0E;
-    /* 0x10 */ u8  pad10[0xC];
-    /* 0x1C */ u8 *unk1C;
-} Asset; /* 0x20 */
-
 /* The moving object of the list at 0x802904D4: src/code_80179810.c's `Obj`
  * (and src/code_80182090.c's `Plat`), with the members this object reaches.
  * It carries an actor at +0x80, so what this file used to name unkA6 and
@@ -440,9 +428,6 @@ void func_80145CEC(void *node);
  * call site. func_8012A77C is defined further down this same object. */
 void func_8012A77C(s32 score);
 
-extern Asset *D_80297900;
-extern Asset *D_80297904;
-extern Asset *D_802988BC;
 
 void func_801AE510(void);
 void func_801A7360(void);
@@ -627,7 +612,7 @@ void func_8011C8F4(s32 level) {
     func_801A7360();
     func_8014FCF8(&D_80297900, func_80139CA0("restart.bmp"), 0);
     for (i = 0; i < 50; i++) {
-        func_80181A40(D_80297900->unk1C, D_80297900->unk0C, D_80297900->unk0E);
+        func_80181A40((u8 *)D_80297900->unk1C, D_80297900->unk0C, D_80297900->unk0E);
     }
     func_8014FCF8(&D_80297904, func_80139CA0("bubble.bmp"), 0);
     func_8014FCF8(&D_802988BC, func_80139CA0("lightning.bmp"), 0);
@@ -637,8 +622,8 @@ void func_8011C8F4(s32 level) {
  * the two object lists, then hand the whole upper region back to the heap.
  *
  * The 0x54 bound on the first loop is the giv's, not the source's: $s1 tracks
- * &D_8028F82C[i].unk04 and is compared against base+0x54, which is five
- * 0x10-byte records. `D_8028F82C[i].unk04` is reloaded after the call inside
+ * &D_8028F828[i].unk08 and is compared against 0x8028F82C+0x54
+ * (&D_8028F828[5].unk08), which is five 0x10-byte records. `D_8028F828[i].unk08` is reloaded after the call inside
  * the inner loop because the call invalidates the cached global.
  *
  * The heap hand-back is spelled exactly as src/code_80139D70.c already spells
@@ -656,11 +641,11 @@ void func_8011CAF8(void) {
     func_80145E30();
     func_8014F38C();
     for (i = 0; i < 5; i++) {
-        for (j = 0; j < D_8028F82C[i].unk04; j++) {
-            func_80162694(((Unk80150EA4Obj *)D_8028F82C[i].unk08[j].unk04)->unk0C);
+        for (j = 0; j < D_8028F828[i].unk08; j++) {
+            func_80162694(D_8028F828[i].unk0C[j].unk04->unk0C);
         }
-        func_80141720(&D_8028F82C[i].unk00);
-        D_8028F82C[i].unk04 = 0;
+        func_80141720(&D_8028F828[i].unk04);
+        D_8028F828[i].unk08 = 0;
     }
     for (i = 0; i < 5; i++) {
         func_80141720(&D_8028F7DC[i].unk00);
@@ -706,11 +691,11 @@ void func_8011CCF0(void) {
 extern char  *D_801F0124;
 extern s32    D_801E7590;
 extern ObjB   D_801F8BD0[];
-extern Asset *D_80297908;
-extern Asset *D_8029790C;
-extern Asset *D_80297910;
-extern Asset *D_8029793C;
-extern Asset *D_80297BF0;
+extern Src *D_80297908;
+extern Src *D_8029790C;
+extern Src *D_80297910;
+extern Src *D_8029793C;
+extern Src *D_80297BF0;
 extern u8     D_801EF494[];
 extern u8     D_801EF894[];
 void func_8014A460(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
@@ -890,11 +875,11 @@ void func_8011CD50(s32 arg0) {
     func_8011FF08(&D_801F92F8);
     func_8010F94C();
     for (i = 0; i < 5; i++) {
-        for (j = 0; j < D_8028F82C[i].unk04; j++) {
-            func_80162694(((Unk80150EA4Obj *)D_8028F82C[i].unk08[j].unk04)->unk0C);
+        for (j = 0; j < D_8028F828[i].unk08; j++) {
+            func_80162694(D_8028F828[i].unk0C[j].unk04->unk0C);
         }
-        func_80141720(&D_8028F82C[i].unk00);
-        D_8028F82C[i].unk04 = 0;
+        func_80141720(&D_8028F828[i].unk04);
+        D_8028F828[i].unk08 = 0;
     }
     if (arg0 != 0) {
         for (i = 0; i < 5; i++) {
@@ -991,9 +976,9 @@ void func_8011CD50(s32 arg0) {
     }
     D_80299250.count = 0;
     for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = gnext) {
-        e = g->unk0C;
+        e = g->list.sentinel.next;
         gnext = g->next;
-        for (; e != (Garib *)&g->unk08; e = enext) {
+        for (; e != &g->list.sentinel; e = enext) {
             enext = e->next;
             func_80141720(&e);
         }

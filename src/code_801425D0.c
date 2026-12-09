@@ -56,16 +56,6 @@ typedef struct Anim {
     /* 0x24 */ MdlKey *rot;
 } Anim;
 
-/* One entry of the 30-slot model table func_80142A10 fills: a name buffer
- * passed straight to the loader, the ActSkel * it loads into, and an s16 that
- * marks the slot as already loaded. Stride 0xC0. */
-typedef struct Kind {
-    /* 0x00 */ u8    unk00[0x10];
-    /* 0x10 */ ActSkel *unk10;
-    /* 0x14 */ s16   unk14;
-    /* 0x16 */ u8    pad16[0xAA];
-} Kind;
-
 typedef struct Elem {
     /* 0x000 */ s16 unk00;
     /* 0x002 */ u8  pad02[0x2FE];
@@ -142,12 +132,8 @@ extern Actor  *D_80269F38;
 extern s16     D_801EC87A;
 extern s32     D_801EC810;
 extern s32     D_801EC814;
-/* func_80142A10's globals. The model handles are ActSkel * because that is what
- * func_80151FD0 loads into (Actor.unkC8 is the same type). */
-extern Kind    D_801F0330[];
 
 extern s32  func_80139CA0(u8 *name);
-extern void func_80151FD0(ActSkel **dst, s32 handle, u8 *name, s32 arg3);
 extern void func_801804A0(s32, u8 *);
 extern void func_80180534(s32);
 extern void func_801B3D60(void);
@@ -496,7 +482,7 @@ void func_80142A10(void) {
     }
 
     for (i = 0; i < 30; i++) {
-        if (D_801F0330[i].unk14 == 0) {
+        if (D_801F0330[i].count == 0) {
             handle = func_80139CA0(D_801F0330[i].unk00);
             func_80151FD0(&D_801F0330[i].unk10, handle, D_801F0330[i].unk00, 0);
         }
@@ -826,12 +812,6 @@ void func_801437E4(Actor *a) {
         }
     }
 }
-
-/* The SDK's fixed-point matrix, as far as this file needs it: 0x40 bytes
- * that are copied whole. */
-typedef struct Mtx {
-    /* 0x00 */ s32 m[4][4];
-} Mtx;
 
 extern u8      D_801EC8E4;
 /* The matrix stack's current matrix: `cur` of the MtxStack that

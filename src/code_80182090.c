@@ -104,7 +104,6 @@ extern s16 D_801EFD44;
 
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern void *memcpy(void *dst, void *src, s32 n);
-extern void func_80151FD0(ActSkel **dst, s32 arg1, u8 *name, s32 arg3);
 extern u8 D_80297C18[];
 extern f32   func_80147460(f32 y, f32 x);
 extern f32   sqrtf(f32);
@@ -524,12 +523,12 @@ void func_80182090(s32 arg0) {
 
     for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = nextG) {
         nextG = g->next;
-        if (g->unkB8 == 0) {
+        if (g->list.count == 0) {
             func_8018B44C(g);
             func_80141720((PolyInfo **)&g);
         } else {
             g->unkC0.x = g->unkC0.y = g->unkC0.z = 0.0f;
-            for (n = g->unk0C; n != (Garib *)&g->unk08; n = n->next) {
+            for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
                 g->unkC0.x += n->unk18.unk0C.x;
                 g->unkC0.y += n->unk18.unk0C.y;
                 g->unkC0.z += n->unk18.unk0C.z;
@@ -537,11 +536,11 @@ void func_80182090(s32 arg0) {
                     n->unk50 = func_8015B524(&n->unk18.unk0C, &n->unk54, &plat, 0);
                 }
             }
-            g->unkC0.x = g->unkC0.x * (1.0f / g->unkB8);
-            g->unkC0.y = g->unkC0.y * (1.0f / g->unkB8);
-            g->unkC0.z = g->unkC0.z * (1.0f / g->unkB8);
+            g->unkC0.x = g->unkC0.x * (1.0f / g->list.count);
+            g->unkC0.y = g->unkC0.y * (1.0f / g->list.count);
+            g->unkC0.z = g->unkC0.z * (1.0f / g->list.count);
             maxDist = 1.0f;
-            for (n = g->unk0C; n != (Garib *)&g->unk08; n = n->next) {
+            for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
                 f32 d = func_80148E48(&g->unkC0, &n->unk18.unk0C);
                 if (maxDist < d) {
                     maxDist = d;
@@ -1331,8 +1330,6 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
 
 /* Globals and callees only func_80184FC0 (so far) uses from this file. */
 extern void func_8018B3FC(GaribGp *g);
-extern void func_8018B47C(void *arg0);
-extern void func_8018B48C(GaribGp *gp, Garib *g);
 extern void func_8018DD54(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3);
 extern GaribGp *D_80297C0C;
 extern s32 D_80299478;
@@ -1352,7 +1349,7 @@ s32 func_80184FC0(s16 arg0, u8 **arg1) {
         sprintf(sp28, "GaribGp%d", D_80299478);
         D_80297C0C = func_8013FCDC(0xD8, 1, sp28);
         func_8018B3FC(D_80297C0C);
-        func_8018B47C(&D_80297C0C->unk08);
+        func_8018B47C(&D_80297C0C->list);
         D_80297C0C->unkD0 = 1;
         func_801831FC(&D_80297C0C->unkD2, arg1, 2);
         func_801831FC(&sp38[0], arg1, 2);

@@ -128,11 +128,30 @@ extern f32 D_801E6614[4];
  * either way. */
 extern s16 D_801EC878;
 
+/* func_80142A10's globals. The model handles are ActSkel * because that is what
+ * func_80151FD0 loads into (Actor.unkC8 is the same type). (code_801425D0.c) */
+extern Kind D_801F0330[];
+
 /* The HUD meters of src/code_8014A5C0.c; [3] is the lives readout. (code_8018B310.c) */
 extern Meter D_80284DC0[];
 
 extern ListB D_8028D9C0;
 extern ListC D_8028F350;
+
+extern Blk D_80290300;
+/* The spawn cursor at 0x8029FA50 is Actor.unk0D8, NOT a bare `ActCol *` global,
+ * and func_801B3EF4 is what proves it (the member-vs-scalar oracle this file
+ * uses throughout).  0x8029FA50 == &D_8029F978 + 0xD8, one word past unk0D0
+ * (= D_8029FA48).  As a bare scalar pointer its load is a fixed scalar, which
+ * gcc 2.7 exempts from the varying-struct stores through it, so cse hoists one
+ * load and reuses it -- 35/71.  As Actor.unk0D8 the load carries
+ * MEM_IN_STRUCT_P, the f32 stores through the cursor conflict with it, and the
+ * pointer is reloaded before every dereference exactly as the ROM does -- 71/71.
+ * func_801AEB0C's single use does not discriminate, so nothing contradicts it. (code_801AE510.c) */
+extern Src *D_80297900;
+
+extern Src *D_80297904;
+extern Src *D_802988BC;
 extern Lights D_802991A0;
 extern ListJ D_80299250;
 /* The default best times, D_801E6790's backup: six-byte records at alignment
@@ -466,7 +485,7 @@ extern s32 D_8028F780[20];
 extern Unk8028F7D8 D_8028F7D8[5];
 extern Unk8028F7DC D_8028F7DC[];
 extern s32 D_8028F814;
-extern Unk8028F82C D_8028F82C[];
+extern ObjBank D_8028F828[];
 
 /* An actor record; code_801779C0.c, the sound layer, uses it as the
  * listener. That it is an actor: 0x8028F8E0 is handed to

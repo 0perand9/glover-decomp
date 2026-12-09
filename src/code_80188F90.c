@@ -36,7 +36,6 @@ typedef struct Req {
  * with the display-list stores made through a Gfx *, so the load cannot float
  * above them the way a bare scalar's would. */
 
-typedef struct Unk80154300 Unk80154300;
 
 
 extern Req D_802989D0[50];
@@ -52,11 +51,10 @@ extern Lights D_802988C0;
 extern Light D_80297C38[100][2];
 extern s32 D_80297C30;
 extern Fog D_801ED400;
-extern Unk80154300 *D_802988BC;
 
 
 extern s32 sprintf(void *buf, void *fmt, ...);
-extern void func_80154300(Unk80154300 *arg0);
+extern void func_80154300(Src *arg0);
 extern void func_8018A050(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, s16 arg5, s16 arg6, f32 arg7, f32 arg8);
 
 f32 sqrtf(f32 x);

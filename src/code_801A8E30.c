@@ -118,82 +118,12 @@
  * pointers and the offsets just shift -- so this is recovered from the table
  * and from func_80148EBC's own body, not from a score. */
 
-/* The per-kind bullet record, 0xC0 bytes, at 0x801F0330: func_801AA5BC
- * indexes it from that base (sll 1 / addu / sll 6, addiu %lo(D_801F0330)) and
- * reads members up to +0xB0, and code_801425D0.c's func_80142A10 walks the
- * same thirty records from the same base (its `Slot`, which names +0x14 as
- * the s16 it tests).  func_801A8EF8 reads that s16 as the bullet's sprite
- * count, and func_801AAFC8 and func_801AC398 the f32 at +0x88.
- * func_801A9054 reads the two tables of four vectors (stride 0xC from +0x28
- * and +0x58, 0x801A91D8..E0), how many of them count (lbu +0x92) and a
- * second flag word at +0xB4. */
-/* One of a kind's sprites: what it animates from and its colour. */
-typedef struct KindSpr {
-    /* 0x00 */ WidgetDesc *desc;
-    /* 0x04 */ u8 r;
-    /* 0x05 */ u8 g;
-    /* 0x06 */ u8 b;
-    /* 0x07 */ u8 pad07;
-} KindSpr; /* 0x08 */
-
-typedef struct Kind {
-    /* 0x00 */ u8  unk00[0x10];
-    /* 0x10 */ struct ActSkel *unk10;
-    /* 0x14 */ s16 count;
-    /* 0x16 */ u8  pad16[2];
-    /* 0x18 */ KindSpr unk18[2];
-    /* 0x28 */ Vec3f unk28[4];
-    /* 0x58 */ Vec3f unk58[4];
-    /* 0x88 */ f32 unk88;
-    /* 0x8C */ f32 unk8C;
-    /* 0x90 */ u8  unk90;
-    /* 0x91 */ u8  unk91;
-    /* 0x92 */ u8  unk92;
-    /* 0x93 */ u8  pad93;
-    /* 0x94 */ f32 unk94;
-    /* 0x98 */ f32 unk98;      /* 10.0 or 6.0 in five records of the table, 0 in the
-                                * rest; no instruction in the ROM reads it */
-    /* 0x9C */ u16 unk9C;
-    /* 0x9E */ s16 unk9E;
-    /* 0xA0 */ u8  unkA0;
-    /* 0xA1 */ u8  padA1[3];
-    /* 0xA4 */ u32 flags;
-    /* 0xA8 */ f32 unkA8;
-    /* 0xAC */ f32 unkAC;
-    /* 0xB0 */ f32 unkB0;
-    /* 0xB4 */ u32 unkB4;
-    /* 0xB8 */ void (*unkB8)(Actor *);
-    /* 0xBC */ s32 (*unkBC)(Bullet *);
-} Kind;
-
-/* The block whose base address func_801AAC30 keeps in one register.  Its
- * extent, 0x80290300..0x802903B3, is established in src/code_801AE510.c:
- * func_801AAC30 reaches +0xC and +0x30 off 0x80290300 and func_801B13CC
- * reaches the same two addresses as -0xA4 and -0x80 off 0x802903B0.  +0xC is
- * a Vec3f: func_801AAA98 hands it to func_80148EBC. */
-typedef struct Blk {
-    /* 0x000 */ u32 flags;
-    /* 0x004 */ u8 unk004[8];
-    /* 0x00C */ Vec3f unk00C;
-    /* 0x018 */ u8 unk018[0x18];
-    /* 0x030 */ u8 unk030[0x18];
-    /* 0x048 */ f32 unk048;
-    /* 0x04C */ u8 unk04C[4];
-    /* 0x050 */ f32 unk050;
-    /* 0x054 */ f32 unk054;
-    /* 0x058 */ u8 unk058[0x4C];
-    /* 0x0A4 */ void *unk0A4;
-    /* 0x0A8 */ u8 unk0A8[4];
-    /* 0x0AC */ void *unk0AC;
-    /* 0x0B0 */ u8 *unk0B0;
-} Blk;
 
 /* The registry code_801B4010 owns; func_801AC2F4 walks it. */
 
 /* One colour of the palette at D_801F19C0, 8-byte stride, as
  * code_8014A5C0.c has it: a player's bullet is tinted by entry unk163 + 1. */
 
-extern Blk D_80290300;
 /* The particle textures (src/code_801B6370.c), as far as this table needs
  * them: records of 0x10 bytes, whose head is a WidgetSub. */
 extern Unk801F1B24 D_801F1B24[];
@@ -497,9 +427,6 @@ f32 sqrtf(f32 x);
  * constant, 0/11. */
 void func_801B70F8(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
 void func_801B10B8(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
-/* Defined in code_80155B90.c on a view of its own; what it is handed here is
- * Glover's actor. */
-void func_80155B90(Actor *obj, Vec3f *arg1, f32 arg2);
 
 void func_801AA8D4(Actor *b);
 void func_801ADAF8(Bullet *b, Vec3f *pos);
@@ -1193,7 +1120,7 @@ void func_801AAC30(Actor *b) {
     if (D_8028FBD8.unk4F0 == b) {
         func_80173F6C(1);
         blk = &D_80290300;
-        D_8028F9C8.unk100 = (u8 *)&blk->unk00C;
+        D_8028F9C8.unk100 = &blk->unk00C;
         D_8028F9C8.unk108 = blk->unk030;
         blk->flags = blk->flags & ~0x4000;
         func_801743A8(2, 1);
@@ -1428,7 +1355,7 @@ s32 func_801AB404(Bullet *self) {
         return 1;
     }
     for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
-        for (p = g->unk0C; p != (Garib *)&g->unk08; p = p->next) {
+        for (p = g->list.sentinel.next; p != &g->list.sentinel; p = p->next) {
             if (p->unk0D != 0) {
                 if (func_80148EBC(&self->act.unk34, &p->unk18.unk0C) <
                     (self->act.unk30 + 10.0f) * (self->act.unk30 + 10.0f)) {
@@ -2249,7 +2176,7 @@ void func_801ADAF8(Bullet *b, Vec3f *pos) {
                 b->unk164 = (Actor *)&b->unk164->unk34;
             }
             for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
-                for (p = g->unk0C; p != (Garib *)&g->unk08; p = p->next) {
+                for (p = g->list.sentinel.next; p != &g->list.sentinel; p = p->next) {
                     if (p->unk0D != 0) {
                         d = func_80148EBC(&p->unk18.unk0C, &D_802902D8.unk34);
                         if (d < best) {

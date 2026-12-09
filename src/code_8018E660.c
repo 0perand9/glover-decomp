@@ -109,11 +109,6 @@ struct StatsTrig;
 
 
 
-typedef struct Asset {
-    /* 0x00 */ u8  pad00[0xE];
-    /* 0x0E */ u16 unk0E;
-} Asset;
-
 extern ListR D_802903C0;
 extern Fog D_801ED400;
 extern NmeType D_801EFDE4[];
@@ -868,7 +863,7 @@ s32 func_8018FF50(Condition *c) {
         case 2:
             for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
                 if (g->unkD2 == c->unk09) {
-                    for (s = g->unk0C; s != (Garib *)&g->unk08; s = s->next) {
+                    for (s = g->list.sentinel.next; s != &g->list.sentinel; s = s->next) {
                         if (s->unk0D != 0) {
                             return 1;
                         }
@@ -879,7 +874,7 @@ s32 func_8018FF50(Condition *c) {
         case 3:
             for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
                 if (g->unkD2 == c->unk09) {
-                    for (s = g->unk0C; s != (Garib *)&g->unk08; s = s->next) {
+                    for (s = g->list.sentinel.next; s != &g->list.sentinel; s = s->next) {
                         if (s->unk0D != 0) {
                             return 0;
                         }

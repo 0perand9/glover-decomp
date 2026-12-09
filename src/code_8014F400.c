@@ -91,43 +91,11 @@ typedef struct Obj {
 } Obj;
 
 
-typedef struct {
-    /* 0x00 */ s32   unk0;
-    /* 0x04 */ s32   unk4;
-    /* 0x08 */ s32   unk8;
-    /* 0x0C */ void *unkC;
-} Thing;
-
-typedef struct {
-    /* 0x0 */ s32    unk0;
-    /* 0x4 */ Thing *unk4;
-} BankEntry;
-
-typedef struct {
-    /* 0x00 */ s32    unk0;
-    /* 0x04 */ s32    unk4;
-    /* 0x08 */ s32    unk8;
-    /* 0x0C */ BankEntry *unkC;
-} Bank;
 
 
 
 
 
-
-
-typedef struct {
-    s8 unk00[0xC];
-    u16 unk0C;
-    u16 unk0E;
-    u16 unk10;
-    u16 unk12;
-    s8 unk14[4];
-    s16 unk18;
-    s16 unk1A;
-    u32 unk1C;
-    u32 unk20;
-} Unk80154300;
 
 
 
@@ -245,7 +213,6 @@ extern void osInvalDCache(void *addr, s32 len);
 extern void osWritebackDCache(void *addr, s32 len);
 extern void func_801D1C50(void *mb, s32 pri, s32 dir, void *devAddr, void *dramAddr, u32 size, void *mq);
 
-extern Bank D_8028F828[];
 
 /* Declared here rather than from <string.h>, and deliberately without
  * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
@@ -279,11 +246,10 @@ extern f32 func_801C4030(f32 arg0);
 void func_80150168(u8 *arg0, s32 arg1, Obj *arg2);
 void func_8015092C(Obj *arg0, s32 arg1);
 f32 func_80151EC0(Unk80151EC0 *arg0);
-void func_80151FD0(Thing **out, s32 key, u8 *name, s32 verbose);
 Unk80152220 *func_80152220(Unk80152220 *arg0, s32 arg1);
 void func_801528E0(MdlNode *arg0);
 void func_80153588(MdlNode *arg0);
-void func_80154300(Unk80154300 *arg0);
+void func_80154300(Src *arg0);
 
 
 

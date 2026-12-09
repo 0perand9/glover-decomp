@@ -66,43 +66,11 @@ typedef struct Obj {
 } Obj;
 
 
-typedef struct {
-    /* 0x00 */ s32   unk0;
-    /* 0x04 */ s32   unk4;
-    /* 0x08 */ s32   unk8;
-    /* 0x0C */ void *unkC;
-} Thing;
-
-typedef struct {
-    /* 0x0 */ s32    unk0;
-    /* 0x4 */ Thing *unk4;
-} BankEntry;
-
-typedef struct {
-    /* 0x00 */ s32    unk0;
-    /* 0x04 */ s32    unk4;
-    /* 0x08 */ s32    unk8;
-    /* 0x0C */ BankEntry *unkC;
-} Bank;
 
 
 
 
 
-
-
-typedef struct {
-    s8 unk00[0xC];
-    u16 unk0C;
-    u16 unk0E;
-    u16 unk10;
-    u16 unk12;
-    s8 unk14[4];
-    s16 unk18;
-    s16 unk1A;
-    u32 unk1C;
-    u32 unk20;
-} Unk80154300;
 
 
 
@@ -154,7 +122,6 @@ extern void osInvalDCache(void *addr, s32 len);
 extern void osWritebackDCache(void *addr, s32 len);
 extern void func_801D1C50(void *mb, s32 pri, s32 dir, void *devAddr, void *dramAddr, u32 size, void *mq);
 
-extern Bank D_8028F828[];
 
 /* Declared here rather than from <string.h>, and deliberately without
  * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
@@ -190,11 +157,10 @@ extern f32 func_801C4030(f32 arg0);
 void func_80150168(u8 *arg0, s32 arg1, Obj *arg2);
 void func_8015092C(Obj *arg0, s32 arg1);
 f32 func_80151EC0(Unk80151EC0 *arg0);
-void func_80151FD0(Thing **out, s32 key, u8 *name, s32 verbose);
 Unk80152220 *func_80152220(Unk80152220 *arg0, s32 arg1);
 void func_801528E0(MdlNode *arg0);
 void func_80153588(MdlNode *arg0);
-void func_80154300(Unk80154300 *arg0);
+void func_80154300(Src *arg0);
 
 s32 func_80150110(s32 arg0, s32 arg1) {
     s32 v;
@@ -665,7 +631,7 @@ void func_80150EA4(s32 arg0) {
         return;
     }
     for (;;) {
-        if (D_8028F82C[++i].unk00 == 0) {
+        if (D_8028F828[++i].unk04 == 0) {
             break;
         }
     }
@@ -674,16 +640,16 @@ void func_80150EA4(s32 arg0) {
 "));
         return;
     }
-    D_8028F82C[i].unk00 = sp10;
-    D_8028F82C[i].unk08 = (Unk80150EA4Elem *) sp10;
+    D_8028F828[i].unk04 = sp10;
+    D_8028F828[i].unk0C = (ObjBankEntry *) sp10;
     j = 0;
     for (;;) {
-        if (D_8028F82C[i].unk08[j].unk04 == 0) {
+        if (D_8028F828[i].unk0C[j].unk04 == 0) {
             break;
         }
-        sp24 = D_8028F82C[i].unk08[j].unk04;
-        D_8028F82C[i].unk08[j].unk04 = func_80150110(sp24, sp10);
-        sp28 = (Unk80150EA4Obj *) D_8028F82C[i].unk08[j].unk04;
+        sp24 = (s32) D_8028F828[i].unk0C[j].unk04;
+        D_8028F828[i].unk0C[j].unk04 = (ActSkel *) func_80150110(sp24, sp10);
+        sp28 = (Unk80150EA4Obj *) D_8028F828[i].unk0C[j].unk04;
         sp28->unk0C = func_80150110(sp28->unk0C, sp10);
         if (sp28->unk18 != 0) {
             sp28->unk18 = func_80150110(sp28->unk18, sp10);
@@ -694,7 +660,7 @@ void func_80150EA4(s32 arg0) {
         func_8015092C(sp28->unk0C, sp10);
         j++;
     }
-    D_8028F82C[i].unk04 = j;
+    D_8028F828[i].unk08 = j;
     if (arg0 == 0) {
         func_80120A90();
     }
@@ -724,17 +690,17 @@ f32 func_80151EC0(Unk80151EC0 *arg0) {
 
 
 
-void func_80151FD0(Thing **out, s32 key, u8 *name, s32 verbose) {
+void func_80151FD0(ActSkel **out, s32 key, u8 *name, s32 verbose) {
     s32 i;
     s32 j;
     s32 x;
 
     for (i = 0; i < 5; i++) {
-        if (D_8028F828[i].unk4 != 0) {
-            x = D_8028F828[i].unk0;
-            for (j = 0; j < D_8028F828[i].unk8; j++) {
-                if (D_8028F828[i].unkC[j].unk0 == key) {
-                    *out = D_8028F828[i].unkC[j].unk4;
+        if (D_8028F828[i].unk04 != 0) {
+            x = D_8028F828[i].unk00;
+            for (j = 0; j < D_8028F828[i].unk08; j++) {
+                if (D_8028F828[i].unk0C[j].unk00 == key) {
+                    *out = D_8028F828[i].unk0C[j].unk04;
                     return;
                 }
             }
@@ -791,9 +757,9 @@ void func_80152330(void **out, s32 arg1) {
     void *r;
 
     for (i = 0; i < 5; i++) {
-        if (D_8028F828[i].unk4 != 0) {
-            for (j = 0; j < D_8028F828[i].unk8; j++) {
-                x = D_8028F828[i].unkC[j].unk4->unkC;
+        if (D_8028F828[i].unk04 != 0) {
+            for (j = 0; j < D_8028F828[i].unk08; j++) {
+                x = D_8028F828[i].unk0C[j].unk04->unk0C;
                 r = func_80152220(x, arg1);
                 if (r != 0) {
                     *out = r;
@@ -1120,7 +1086,7 @@ void func_80153588(MdlNode *arg0) {
 
 
 
-void func_80154300(Unk80154300 *arg0) {
+void func_80154300(Src *arg0) {
     Gfx *gfx;
 
     if (arg0 == 0) {

@@ -1,6 +1,7 @@
 #include "common.h"
 #include "libaudio/synthInternals.h"
 #include "PR/os_message.h"
+#include "audiomgr.h"
 
 /* IDO-COMPILED AUDIO OBJECT 2 of 3: vram [0x801C2C10, 0x801C3710), 7
  * functions in [0x801C2C10, 0x801C3708) and then IDO's padding of .text to
@@ -88,12 +89,6 @@ typedef struct AudioInfo {
     /* 0x08 */ AMScTask task;
     /* 0x60 */ AMDoneMsg msg;
 } AudioInfo;
-
-typedef struct {
-    /* 0x00 */ u32 outputRate;
-    /* 0x04 */ u32 framesPerField;
-    /* 0x08 */ u32 maxACMDSize;
-} AMConfig;
 
 typedef struct {
     /* 0x000 */ Acmd *ACMDList[2];
