@@ -1634,3 +1634,12 @@ D_801F1D84 = 0x801F1D84; // size:0x180
 D_801F1F04 = 0x801F1F04; // size:0x1E0
 D_8029FA80 = 0x8029FA80; // size:0x2580
 D_802A2000 = 0x802A2000; // size:0x8700
+
+// src/code_801A8E30.c DEFINES its .data. The sizes make the names inside its
+// three tables offsets.
+D_801F0280 = 0x801F0280; // size:0xB0
+D_801F0330 = 0x801F0330; // size:0x1680
+D_801F19C0 = 0x801F19C0; // size:0x88
+// An s16 at 2 mod 4 that src/code_80165340.c names: without this splat pins
+// it in undefined_syms_auto.txt over the definition.
+D_801F19B2 = 0x801F19B2; // defined:True

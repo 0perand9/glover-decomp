@@ -170,7 +170,8 @@ typedef struct Kind {
     /* 0x92 */ u8  unk92;
     /* 0x93 */ u8  pad93;
     /* 0x94 */ f32 unk94;
-    /* 0x98 */ u8  pad98[4];
+    /* 0x98 */ f32 unk98;      /* 10.0 or 6.0 in five records of the table, 0 in the
+                                * rest; no instruction in the ROM reads it */
     /* 0x9C */ u16 unk9C;
     /* 0x9E */ s16 unk9E;
     /* 0xA0 */ u8  unkA0;
@@ -235,18 +236,286 @@ typedef struct Group {
 extern ListJ D_80299250;
 extern Group D_802993A0;
 extern Blk D_80290300;
-extern Kind D_801F0330[];
+/* The particle textures (src/code_801B6370.c), as far as this table needs
+ * them: records of 0x10 bytes, whose head is a WidgetSub. */
+extern Unk801F1B24 D_801F1B24[];
+/* The particle kinds' sprite descriptions (src/code_801B6370.c). */
+extern WidgetDesc D_801F1D84[];
 
-extern s32 D_801F19B4;
+/* The kinds' per-frame and on-hit routines, defined below. */
+void func_801AA74C(Actor *b);
+void func_801AA8A8(Actor *b);
+void func_801AA8D4(Actor *b);
+void func_801AAA98(Actor *b);
+void func_801AAB10(Actor *b);
+void func_801AAB3C(Actor *b);
+void func_801AAB88(Actor *b);
+void func_801AABD0(Actor *b);
+void func_801AAC00(Actor *b);
+void func_801AAC30(Actor *b);
+void func_801AACD4(Actor *b);
+void func_801AAD50(Actor *b);
+void func_801AADDC(Actor *b);
+void func_801AADFC(Actor *b);
+s32 func_801AAFC8(Bullet *o);
+s32 func_801AB0A4(void);
+s32 func_801AB0AC(Bullet *o);
+s32 func_801AB140(Bullet *o);
+s32 func_801AB2F0(Bullet *self);
+s32 func_801AB404(Bullet *self);
+s32 func_801AB58C(Bullet *o);
+s32 func_801AB88C(Bullet *b);
+s32 func_801ABD38(Bullet *b);
+s32 func_801AC2F4(Bullet *o);
+s32 func_801AC398(Bullet *b);
+s32 func_801AC518(Bullet *b);
+s32 func_801ACBD0(Bullet *b);
+
+/* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801F0280,
+ * 0x801F1A88), DEFINED here in the ROM's order (glover.yaml carves the range
+ * out of the old main_data_r18c; notes/DATA_HIGH_EXTENTS.md has the extent's
+ * evidence, notes/STITCH_FREE.md the rules). The order of these lines is the
+ * layout.
+ *
+ * The bullets' sprite descriptions, which the kinds' KindSpr point at.
+ * Eleven: 0x801F0330, the kinds, follows directly. Each names one of the
+ * particle textures through a cast (the record's address is what the ROM
+ * holds; its head is a WidgetSub). src/code_80191120.c reaches [4] and
+ * src/code_8012C5E0.c [10] under names of their own
+ * (linker_scripts/hardcoded_syms.txt). */
+WidgetDesc D_801F0280[11] = {
+    { (WidgetSub *)&D_801F1B24[7], 0, 4, 255, 255, 56, 16, 0, 0 },
+    { (WidgetSub *)&D_801F1B24[8], 0, 3, 255, 160, 192, 192, 1, 0 },
+    { (WidgetSub *)&D_801F1B24[11], 0, 3, 255, 200, 160, 160, 1, 0 },
+    { (WidgetSub *)&D_801F1B24[1], 16, 2, 200, 32, 128, 128, 1, 0 },
+    { (WidgetSub *)&D_801F1B24[16], 0, 4, 255, 255, 48, 48, 0, 0 },
+    { (WidgetSub *)&D_801F1B24[17], 0, 5, 160, 160, 16, 48, 1, 0 },
+    { (WidgetSub *)&D_801F1B24[1], 64, 2, 190, 100, 128, 128, 1, 0 },
+    { (WidgetSub *)&D_801F1B24[20], 0, 5, 140, 20, 25, 120, 1, 0 },
+    { (WidgetSub *)&D_801F1B24[21], 32, 2, 200, 30, 40, 80, 1, 0 },
+    { (WidgetSub *)&D_801F1B24[25], 0, 0, 255, 255, 64, 64, 0, 0 },
+    { (WidgetSub *)&D_801F1B24[32], 0, 1, 160, 160, 32, 32, 1, 0 },
+};
+/* The thirty bullet kinds (see Kind above). unk00 is the model's file name
+ * where the kind has one (unk10, its skeleton, is loaded from it at run
+ * time); func_801AB0A4 takes no argument and sits in an on-hit slot, so it is
+ * converted to the slot's type. Record 29's first sprite is the particle
+ * kinds' entry 22 (src/code_801B6370.c's table): the one pointer here out of
+ * this object, a raw word in the old blob. This file's own code reaches five
+ * members as free-standing names (D_801F0DA0 is [13].unkB0, D_801F0F0C
+ * [15].unk9C, D_801F1760 [26].unkB0, D_801F18CE [28].unk9E, D_801F1998
+ * [29].unkA8); they are offsets in linker_scripts/hardcoded_syms.txt. */
+Kind D_801F0330[30] = {
+    /*  0 */ { "", NULL, 2, { 0 }, { { &D_801F0280[1], 255, 128, 0, 0 }, { &D_801F0280[2], 255, 255, 255, 0 } },
+             { { 0.0f, 0.0f, 10.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 0.0f, 11.0f, 8.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             1.0f, 0.04f, 10, 24, 1, 0, 0.01f, 0.0f, 5000, 0, 1, { 0 }, 0x0, 15.0f, 1.0f, 7.0f, 0x11,
+             NULL, NULL },
+    /*  1 */ { "", NULL, 2, { 0 }, { { &D_801F0280[1], 0, 160, 255, 0 }, { &D_801F0280[2], 255, 255, 255, 0 } },
+             { { -1.0f, 8.0f, 1.0f }, { 1.0f, 8.0f, 1.0f }, { -1.0f, 8.0f, -1.0f }, { 1.0f, 8.0f, -1.0f } },
+             { { 10.0f, 7.0f, 5.0f }, { -10.0f, 7.0f, 5.0f }, { 10.0f, 7.0f, -5.0f }, { -10.0f, 7.0f, -5.0f } },
+             0.5f, 0.02f, 12, 24, 4, 0, 0.01f, 0.0f, 5000, 40, 2, { 0 }, 0x0, 10.0f, 1.0f, 7.0f, 0x12,
+             NULL, NULL },
+    /*  2 */ { "", NULL, 2, { 0 }, { { &D_801F0280[1], 255, 0, 200, 0 }, { &D_801F0280[2], 255, 255, 255, 0 } },
+             { { 0.0f, 0.0f, 12.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 0.0f, 7.0f, 7.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             0.4f, 0.02f, 10, 24, 1, 0, 0.01f, 10.0f, 100, 0, 4, { 0 }, 0x98, 15.0f, 1.0f, 7.0f, 0x11,
+             func_801AAD50, NULL },
+    /*  3 */ { "", NULL, 1, { 0 }, { { &D_801F0280[0], 255, 255, 255, 0 }, { NULL, 0, 0, 0, 0 } },
+             { { 0.0f, 0.0f, 5.0f }, { 0.0f, 0.0f, 5.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { -7.0f, -4.0f, 0.0f }, { 7.0f, -4.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             0.0f, 0.0f, 24, 24, 2, 0, 0.0f, 0.0f, 6, 0, 0, { 0 }, 0x20000, 30.0f, 1.0f, 7.0f, 0xD,
+             NULL, NULL },
+    /*  4 */ { "", NULL, 2, { 0 }, { { &D_801F0280[7], 255, 200, 0, 0 }, { &D_801F0280[8], 255, 255, 255, 0 } },
+             { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             0.0f, 0.0f, 24, 24, 1, 0, 3.0f, 0.0f, 16, 0, 16, { 0 }, 0x60000, 50.0f, 1.0f, 5.0f, 0x1,
+             NULL, NULL },
+    /*  5 */ { "", NULL, 1, { 0 }, { { &D_801F0280[3], 255, 255, 255, 0 }, { NULL, 0, 0, 0, 0 } },
+             { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             0.0f, 0.0f, 24, 24, 1, 0, 1.0f, 0.0f, 0, 0, 0, { 0 }, 0x60000, 15.0f, 1.0f, 5.0f, 0x1,
+             NULL, NULL },
+    /*  6 */ { "", NULL, 2, { 0 }, { { &D_801F0280[7], 255, 180, 0, 0 }, { &D_801F0280[8], 255, 255, 255, 0 } },
+             { { 0.0f, -3.0f, 9.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 0.0f, 2.0f, -8.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             0.0f, 0.0f, 24, 24, 1, 0, 3.0f, 0.0f, 16, 0, 16, { 0 }, 0x60000, 15.0f, 1.0f, 5.0f, 0x5,
+             NULL, NULL },
+    /*  7 */ { "", NULL, 2, { 0 }, { { &D_801F0280[1], 50, 255, 50, 0 }, { &D_801F0280[2], 255, 255, 255, 0 } },
+             { { 0.0f, 0.0f, 8.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 0.0f, -14.0f, 28.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             0.2f, 0.02f, 10, 24, 1, 0, 0.01f, 10.0f, 70, 0, 2, { 0 }, 0x20000, 5.0f, 1.0f, 7.0f, 0x11,
+             NULL, NULL },
+    /*  8 */ { "", NULL, 1, { 0 }, { { &D_801F0280[0], 255, 255, 255, 0 }, { &D_801F0280[2], 255, 255, 255, 0 } },
+             { { 0.0f, -16.0f, 12.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 0.0f, 22.0f, 10.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             0.0f, 0.0f, 11, 24, 1, 0, 3.0f, 0.0f, 30, 0, 0, { 0 }, 0x60090, 10.0f, 1.0f, 5.0f, 0x1,
+             func_801AAD50, NULL },
+    /*  9 */ { "", NULL, 1, { 0 }, { { &D_801F0280[4], 255, 255, 255, 0 }, { NULL, 0, 0, 0, 0 } },
+             { { 0.0f, 10.0f, 8.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { -7.0f, -14.0f, -12.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             0.0f, 0.0f, 24, 17, 1, 0, 3.0f, 0.0f, 60, 0, 0, { 0 }, 0x20191, 30.0f, 0.95f, 5.0f, 0x2,
+             func_801AAB3C, NULL },
+    /* 10 */ { "sting.ndo", NULL, 0, { 0 }, { { NULL, 0, 0, 0, 0 }, { NULL, 0, 0, 0, 0 } },
+             { { 0.0f, 0.0f, -12.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 0.0f, 0.0f, -8.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             0.0f, 0.0f, 24, 24, 1, 0, 3.0f, 0.0f, 60, 0, 0, { 0 }, 0x60010, 30.0f, 1.0f, 1.0f, 0x1,
+             func_801AADFC, func_801ACBD0 },
+    /* 11 */ { "bubble2.ndo", NULL, 0, { 0 }, { { NULL, 0, 0, 0, 0 }, { NULL, 0, 0, 0, 0 } },
+             { { 0.0f, 0.0f, 0.5f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 0.0f, -5.0f, 20.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             0.4f, 0.04f, 24, 24, 1, 0, 5.0f, 10.0f, 250, 0, 2, { 0 }, 0x118, 1.5f, 0.9f, 27.0f, 0x21,
+             NULL, func_801AC518 },
+    /* 12 */ { "bubble1.ndo", NULL, 0, { 0 }, { { NULL, 0, 0, 0, 0 }, { NULL, 0, 0, 0, 0 } },
+             { { 0.0f, 0.0f, 0.5f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 0.0f, -5.0f, 20.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             0.2f, 0.04f, 24, 24, 1, 0, 3.0f, 0.0f, 1000, 0, 0, { 0 }, 0x110, 2.5f, 1.0f, 13.0f, 0x21,
+             NULL, func_801AC398 },
+    /* 13 */ { "", NULL, 1, { 0 }, { { &D_801F0280[5], 255, 255, 255, 0 }, { NULL, 0, 0, 0, 0 } },
+             { { 0.0f, -1.0f, 12.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 0.0f, 0.0f, 20.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             0.1f, 0.1f, 24, 24, 1, 0, 4.0f, 6.0f, 1000, 0, 2, { 0 }, 0x80000C1, 30.0f, 0.95f, 5.0f, 0x6,
+             func_801AACD4, func_801AC2F4 },
+    /* 14 */ { "cancerclaw.ndo", NULL, 0, { 0 }, { { NULL, 0, 0, 0, 0 }, { NULL, 0, 0, 0, 0 } },
+             { { 0.0f, 0.0f, 10.0f }, { 0.0f, 0.0f, 10.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 2.0f, 0.0f, 0.0f }, { 3.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             0.0f, 0.0f, 1, 24, 2, 0, 4.0f, 0.0f, 1000, 0, 0, { 0 }, 0x60090, 30.0f, 1.0f, 10.0f, 0x45,
+             func_801AAD50, NULL },
+    /* 15 */ { "bomb.ndo", NULL, 0, { 0 }, { { NULL, 0, 0, 0, 0 }, { NULL, 0, 0, 0, 0 } },
+             { { 0.0f, 0.0f, 8.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 3.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             0.0f, 0.0f, 24, 24, 1, 0, 20.0f, 0.0f, 200, 0, 0, { 0 }, 0x19, 30.0f, 0.98f, 10.0f, 0x42,
+             NULL, func_801ABD38 },
+    /* 16 */ { "klospie.ndo", NULL, 0, { 0 }, { { NULL, 0, 0, 0, 0 }, { NULL, 0, 0, 0, 0 } },
+             { { 0.0f, 8.0f, 14.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 1.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             0.0f, 0.0f, 24, 17, 1, 0, 2.0f, 0.0f, 200, 0, 0, { 0 }, 0x20099, 30.0f, 0.96f, 20.0f, 0x42,
+             func_801AAB88, NULL },
+    /* 17 */ { "", NULL, 1, { 0 }, { { &D_801F0280[6], 0, 0, 0, 0 }, { NULL, 0, 0, 0, 0 } },
+             { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             0.0f, 0.0f, 24, 24, 1, 0, 3.0f, 0.0f, 0, 0, 0, { 0 }, 0x0, 15.0f, 0.95f, 5.0f, 0x1,
+             NULL, NULL },
+    /* 18 */ { "snowball.ndo", NULL, 0, { 0 }, { { NULL, 0, 0, 0, 0 }, { NULL, 0, 0, 0, 0 } },
+             { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             0.0f, 0.0f, 24, 24, 1, 0, 999999.0f, 0.0f, 500, 0, 0, { 0 }, 0x8000139, 50.0f, 1.0f, 17.0f, 0x1,
+             func_801AAC30, func_801AB58C },
+    /* 19 */ { "boulder.ndo", NULL, 0, { 0 }, { { NULL, 0, 0, 0, 0 }, { NULL, 0, 0, 0, 0 } },
+             { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             0.0f, 0.0f, 24, 24, 1, 0, 100000.0f, 0.0f, 500, 0, 0, { 0 }, 0x88080139, 50.0f, 1.0f, 17.0f, 0x1,
+             func_801AABD0, func_801AB0AC },
+    /* 20 */ { "pre1tooth.ndo", NULL, 0, { 0 }, { { NULL, 0, 0, 0, 0 }, { NULL, 0, 0, 0, 0 } },
+             { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             0.0f, 0.0f, 24, 24, 1, 0, 100000.0f, 0.0f, 500, 0, 0, { 0 }, 0xC0199, 50.0f, 1.0f, 17.0f, 0x1,
+             func_801AAB10, NULL },
+    /* 21 */ { "", NULL, 1, { 0 }, { { &D_801F0280[9], 255, 255, 255, 0 }, { NULL, 0, 0, 0, 0 } },
+             { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             0.0f, 0.0f, 24, 24, 1, 0, 100000.0f, 0.0f, 500, 0, 0, { 0 }, 0x260109, 50.0f, 0.9f, 9.0f, 0x1,
+             NULL, NULL },
+    /* 22 */ { "gball.ndo", NULL, 0, { 0 }, { { NULL, 0, 0, 0, 0 }, { NULL, 0, 0, 0, 0 } },
+             { { 0.0f, 0.0f, 30.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 0.0f, -24.0f, 14.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             0.0f, 0.0f, 24, 24, 1, 0, 10.0f, 0.0f, 60, 0, 0, { 0 }, 0x4031, 50.0f, 1.0f, 9.0f, 0x1,
+             NULL, func_801AB404 },
+    /* 23 */ { "fireball.ndo", NULL, 0, { 0 }, { { NULL, 0, 0, 0, 0 }, { NULL, 0, 0, 0, 0 } },
+             { { 0.0f, 22.0f, 30.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 0.0f, 8.0f, 5.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             0.0f, 0.0f, 24, 24, 1, 0, 100000.0f, 0.0f, 500, 0, 0, { 0 }, 0x8180139, 50.0f, 1.0f, 25.0f, 0x1,
+             func_801AAC00, func_801AB140 },
+    /* 24 */ { "cannon.ndo", NULL, 0, { 0 }, { { NULL, 0, 0, 0, 0 }, { NULL, 0, 0, 0, 0 } },
+             { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             0.0f, 0.0f, 24, 24, 1, 0, 3.0f, 0.0f, 100, 0, 0, { 0 }, 0x8004199, 50.0f, 1.0f, 12.0f, 0x1,
+             func_801AAA98, NULL },
+    /* 25 */ { "gball.ndo", NULL, 0, { 0 }, { { NULL, 0, 0, 0, 0 }, { NULL, 0, 0, 0, 0 } },
+             { { 0.0f, 10.0f, 95.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 0.0f, 10.0f, 14.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             0.0f, 0.0f, 24, 24, 1, 0, 10.0f, 0.0f, 60, 0, 0, { 0 }, 0x1004039, 50.0f, 1.0f, 36.0f, 0x1,
+             func_801AA8A8, func_801AB2F0 },
+    /* 26 */ { "missile.ndo", NULL, 0, { 0 }, { { NULL, 0, 0, 0, 0 }, { NULL, 0, 0, 0, 0 } },
+             { { 0.0f, 0.0f, 10.0f }, { 0.0f, 0.0f, 10.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 4.0f, 0.0f, 100.0f }, { 5.0f, 0.0f, 100.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             0.6f, 0.02f, 12, 24, 2, 0, 0.0001f, 0.0f, 80, 0, 2, { 0 }, 0x20080, 50.0f, 1.0f, 46.0f, 0x41,
+             func_801AA8D4, func_801AAFC8 },
+    /* 27 */ { "bolt.ndo", NULL, 0, { 0 }, { { NULL, 0, 0, 0, 0 }, { NULL, 0, 0, 0, 0 } },
+             { { 0.0f, -20.0f, 80.0f }, { 0.0f, -20.0f, 80.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 0.0f, 30.0f, 20.0f }, { 0.0f, 30.0f, 20.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             2.0f, 0.05f, 24, 24, 2, 0, 10.0f, 0.0f, 40, 0, 2, { 0 }, 0x20000, 90.0f, 1.0f, 36.0f, 0x1,
+             func_801AA74C, (s32 (*)(Bullet *))func_801AB0A4 },
+    /* 28 */ { "spiderbomb.ndo", NULL, 0, { 0 }, { { NULL, 0, 0, 0, 0 }, { NULL, 0, 0, 0, 0 } },
+             { { 0.0f, -8.0f, 0.0f }, { -18.0f, -8.0f, 0.0f }, { 18.0f, -8.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 0.0f, -8.0f, 0.0f }, { 0.0f, -8.0f, 0.0f }, { 0.0f, -8.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             0.5f, 0.01f, 24, 24, 3, 0, 20.0f, 0.0f, 400, -50, 2, { 0 }, 0x11, 30.0f, 0.98f, 30.0f, 0x22,
+             func_801AADDC, func_801AB88C },
+    /* 29 */ { "", NULL, 1, { 0 }, { { &D_801F1D84[22], 255, 0, 0, 0 }, { NULL, 255, 255, 255, 0 } },
+             { { 0.0f, 0.0f, 15.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             { { 0.0f, -0.5f, -4.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
+             8.0f, 0.8f, 24, 24, 1, 0, 0.01f, 10.0f, 400, 500, 4, { 0 }, 0x18, 15.0f, 1.0f, 2.0f, 0x21,
+             NULL, NULL },
+};
+/* The bullet range check's scale (func_801ADAF8) and its partner, which
+ * src/code_80165340.c reads as a name of its own; the damage a hit does
+ * (func_801AD764, func_801ADFC8). include/variables.h declares D_801F19B0. */
+s16 D_801F19B0 = 10;
+s16 D_801F19B2 = 4;
+s32 D_801F19B4 = 600;
+/* include/variables.h declares both. */
+s32 D_801F19B8 = 0;
+s32 D_801F19BC = 0;
+/* The palette, two colours an entry; a player's bullet is tinted by entry
+ * unk163 + 1. Seventeen by extent. The fourth byte of each colour is 0xFF in
+ * every entry: an alpha, which the shared Rgb (include/structs.h) carries as
+ * padding. */
+Rgb D_801F19C0[17] = {
+    { 0xFF, 0x00, 0x00, 0xFF, 0xFF, 0xDC, 0x00, 0xFF },
+    { 0xFF, 0x00, 0xC8, 0xFF, 0xFF, 0xC8, 0xDC, 0xFF },
+    { 0x00, 0x00, 0x00, 0xFF, 0xFF, 0xC8, 0xDC, 0xFF },
+    { 0x28, 0xFF, 0x28, 0xFF, 0xFF, 0xC8, 0xDC, 0xFF },
+    { 0xFF, 0x64, 0x64, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF },
+    { 0xFF, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF },
+    { 0xFF, 0xFF, 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF },
+    { 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF },
+    { 0x20, 0x20, 0x20, 0xFF, 0x40, 0x40, 0x80, 0xFF },
+    { 0xFF, 0x00, 0xC8, 0xFF, 0xFF, 0x80, 0x00, 0xFF },
+    { 0x80, 0x80, 0x80, 0xFF, 0xFF, 0xFF, 0xC8, 0xFF },
+    { 0xFF, 0xC8, 0x00, 0xFF, 0xFF, 0xDC, 0x80, 0xFF },
+    { 0x00, 0x00, 0xFF, 0xFF, 0x00, 0x00, 0xFF, 0xFF },
+    { 0x32, 0xFF, 0x32, 0xFF, 0xA0, 0xFF, 0xFF, 0xFF },
+    { 0xE6, 0x00, 0x00, 0xFF, 0xFF, 0x20, 0x20, 0xFF },
+    { 0xFF, 0xFF, 0x00, 0xFF, 0xFF, 0xFF, 0x64, 0xFF },
+    { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF },
+};
+/* UNKNOWN. Four zero bytes nothing in the ROM references. Defined as bytes
+ * because D_801F1A4C's address depends on them; the type is not known. */
+u8 D_801F1A48[4] = { 0, 0, 0, 0 };
+/* Tuning words, each read by one function: func_801A96A8 (1A4C),
+ * func_801AADFC (1A50, 1A54), func_801AB88C (1A58..1A60), func_801ABD38
+ * (1A64..1A74; src/code_8011C7F0.c and src/code_80191120.c read 1A6C too,
+ * and include/variables.h declares it), func_801AC2F4 (1A78), func_801AC398
+ * (1A7C), func_801AC518 (1A80, 1A84). */
+f32 D_801F1A4C = 6.0f;
+f32 D_801F1A50 = 50.0f;
+f32 D_801F1A54 = 100.0f;
+f32 D_801F1A58 = 4.0f;
+f32 D_801F1A5C = 10.0f;
+f32 D_801F1A60 = 2.0f;
+f32 D_801F1A64 = 2000.0f;
+f32 D_801F1A68 = 40.0f;
+f32 D_801F1A6C = 100.0f;
+f32 D_801F1A70 = 100.0f;
+f32 D_801F1A74 = 30.0f;
+f32 D_801F1A78 = 0.0f;
+f32 D_801F1A7C = 0.2777778f;
+f32 D_801F1A80 = 0.08f;
+f32 D_801F1A84 = 0.75f;
+
 extern s32 D_8029F970;
 extern s32 D_8029F43C;
 extern s32 D_8029F460;
-extern f32 D_801F1A78;
-extern f32 D_801F1A7C;
-extern f32 D_801F1A80;
-extern f32 D_801F1A84;
-extern f32 D_801F1A50;
-extern f32 D_801F1A54;
 extern f32 D_801F1998;
 extern s32 D_80297BEC;
 
@@ -284,9 +553,6 @@ void func_801ADFC8(s16 arg0);
 void func_801B0DDC(void);
 void func_801AEC14(void);
 extern s16 D_801F18CE;
-extern f32 D_801F1A58;
-extern f32 D_801F1A5C;
-extern f32 D_801F1A60;
 f32 func_80147460(f32 y, f32 x);
 void func_801C0D40(s32 arg0, f32 arg1);
 
@@ -532,7 +798,6 @@ extern Unk801EFE48 D_801EFE48;
 /* The behaviour records code_80191120.c indexes; an enemy's kind picks one.
  * Kinds 0x16 and 0x19 take a copy of the first. */
 extern f32 D_801F1760;
-extern f32 D_801F1A4C;
 void func_80133900(Actor *a);
 
 /* Dresses a new bullet.  A kind with no sprites (count 0) is a model: it
@@ -1344,10 +1609,6 @@ s32 func_801AB88C(Bullet *b) {
     return 0;
 }
 
-extern f32 D_801F1A64;
-extern f32 D_801F1A68;
-extern f32 D_801F1A70;
-extern f32 D_801F1A74;
 extern s16 D_801F0F0C;
 extern struct ActSkel *D_8029F0F0;
 #define MAX(a, b) ((a) > (b) ? (a) : (b))

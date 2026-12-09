@@ -3164,6 +3164,13 @@ segments:
       # and stays in main_data_r18c.
       - [0xF10A8, .data, code_80191120]
       - [0xF1194, data, main_data_r18c]
+      # src/code_801A8E30.c's .data, ROM 0xF1280..0xF2A88, vram
+      # 0x801F0280..0x801F1A88: the bullets' sprite descriptions, the thirty
+      # bullet kinds, the palette and the tuning words
+      # (notes/DATA_HIGH_EXTENTS.md). The unreferenced 0.008f and the fill
+      # "    " behind it stay in main_data_r45z.
+      - [0xF1280, .data, code_801A8E30]
+      - [0xF2A88, data, main_data_r45z]
       # src/code_801AE510.c's .data, ROM 0xF2A90..0xF2AF8, vram
       # 0x801F1A90..0x801F1AF8 (notes/DATA_HIGH_EXTENTS.md). Behind it a zero
       # word and the fill word 400030C0 stay in main_data_r46z.

@@ -232,6 +232,19 @@ D_801F1CD4 = D_801F1B24 + 0x1B0; /* code_80112830.c: &D_801F1B24[27] */
 D_801F1CE4 = D_801F1B24 + 0x1C0; /* code_8011C7F0.c: &D_801F1B24[28] */
 D_801F1D34 = D_801F1B24 + 0x210; /* code_80117020.c: &D_801F1B24[33] */
 
+/* Names for members of the two tables src/code_801A8E30.c defines (its .data),
+ * the bullets' sprite descriptions D_801F0280[11] and the kinds
+ * D_801F0330[30] (0xC0 each). Offsets, not numbers; each is a debt of the file
+ * named, gone when it spells the member. The four in code_801A8E30.c itself
+ * are FREE-STANDING names its matched functions read. */
+D_801F02C0 = D_801F0280 + 0x40;   /* code_80191120.c: &D_801F0280[4] */
+D_801F0320 = D_801F0280 + 0xA0;   /* code_8012C5E0.c: &D_801F0280[10] */
+D_801F0DA0 = D_801F0330 + 0xA70;  /* code_8019A990.c: D_801F0330[13].unkB0 */
+D_801F0F0C = D_801F0330 + 0xBDC;  /* code_801A8E30.c: D_801F0330[15].unk9C */
+D_801F1760 = D_801F0330 + 0x1430; /* code_801A8E30.c: D_801F0330[26].unkB0 */
+D_801F18CE = D_801F0330 + 0x159E; /* code_801A8E30.c: D_801F0330[28].unk9E */
+D_801F1998 = D_801F0330 + 0x1668; /* code_801A8E30.c: D_801F0330[29].unkA8 */
+
 /* cc1 clears the tail of an initialised automatic array with a call it emits
  * as "memset" (func_801198D0's `char buf[20] = "M";`, jal at 0x80119CA4).
  * The ROM's call there goes to func_8012C2B0, src/code_8012C2B0.c's

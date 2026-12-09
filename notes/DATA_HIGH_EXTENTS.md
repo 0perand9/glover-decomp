@@ -288,3 +288,51 @@ the ball `D_8029F978` with the members other files name as globals
 0x8029F9A0..0x8029FA60). `include/variables.h` declares several of them
 already, so the header rule needs every one there, with types the other
 files agree on; that is reconcile work, not done here.
+
+## code_801A8E30 (bullets)
+
+### `.data`: `[0x801F0280, 0x801F1A88)`, 0x1808 bytes
+
+| address | size | type | references |
+|---|---|---|---|
+| *0x801F027A* | 6 | | none: "DU?$ch", fill behind code_801A6820's last bytes (0x801F0278/9) |
+| 0x801F0280 | 0xB0 | `WidgetDesc[11]` | no instruction of this object; the kinds' sprite pointers (raw words in the old blob, 0x801F0348..), code_80191120 ([4]) and code_8012C5E0 ([10]) |
+| 0x801F0330 | 0x1680 | `Kind[30]` | 801A8E30 (39 + five members by name), 801425D0 (its `Slot` view), 8019A990 ([13].unkB0) |
+| 0x801F19B0 | 2 | `s16` = 10 (variables.h) | 801A8E30, 80165340 |
+| 0x801F19B2 | 2 | `s16` = 4 | 80165340 only |
+| 0x801F19B4 | 4 | `s32` = 600 | 801A8E30 only |
+| 0x801F19B8, 0x801F19BC | 4 + 4 | `s32` = 0 (variables.h) | 801A8E30, 80182090, 8019A990, 8012C5E0 |
+| 0x801F19C0 | 0x88 | `Rgb[17]` (variables.h) | 801A8E30, 8011C7F0, 8014A5C0 |
+| 0x801F1A48 | 4 | **unknown**, `u8[4]` = 0 | none |
+| 0x801F1A4C..0x801F1A84 | 15 x 4 | `f32` each | 801A8E30 (1A6C also 8011C7F0, 80191120) |
+| *0x801F1A88* | 8 | 0.008f, "    " | none. Not claimed: the float may be this object's last variable, the spaces are fill |
+
+The table at 0x801F0280 is given to this object, not to code_801A6820 below
+it: nothing in code_801A6820 references it, this object's own kinds point
+into it (their first sprites are entries 1 and 2, 0x801F0290 and
+0x801F02A0), and it begins on the 16-byte boundary after code_801A6820's last
+referenced byte and six bytes of fill. 30 kinds is func_80142A10's loop
+(code_801425D0) and 0x1680 is exactly 0x801F19B0 - 0x801F0330; seventeen
+palette entries is the room up to the unreferenced word at 0x801F1A48.
+
+Every record's model name at +0x00 ends in NULs to +0x10 and its skeleton
+pointer at +0x10 is zero; every sprite pointer is an entry of 0x801F0280 or,
+once (record 29), entry 22 of code_801B6370's 0x801F1D84; every routine
+pointer is one of the 27 functions of this object (`func_801AB0A4` takes no
+argument and stands in an on-hit slot: converted, as the comment says). The
+`pad98` word of `Kind` held 10.0 or 6.0 in five records, so it is a member,
+`f32 unk98`, which no instruction reads.
+
+Names: `D_801F02C0`, `D_801F0320`, `D_801F0DA0` (other files) and
+`D_801F0F0C`, `D_801F1760`, `D_801F18CE`, `D_801F1998` (this file's matched
+functions, free-standing) are offsets in `hardcoded_syms.txt`;
+`D_801F19B2` is `defined:True`. `D_801F19B6` is still generated as a number;
+nothing names it (it is `D_801F19B4 + 2`).
+
+### `.bss`: NOT DEFINED
+
+`D_8029F210` (the bullet list, five objects), 0x8029F214 and the word
+0x8029F394 (three objects) are this object's by position; the block's upper
+end is not settled (0x8029F398..0x8029F3AC are referenced only by
+code_80165340, 0x8029F428 only by code_8018B310). Left with code_801AE510's
+block, which has the same question.
