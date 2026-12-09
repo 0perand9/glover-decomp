@@ -164,17 +164,34 @@ typedef struct ListC {
 
 extern Fog D_801ED400;
 extern u8 D_801ED427;
-extern u16 D_801F1B10;
-extern s32 D_801F1B14;
 extern ListC D_8028F350;
+
+/* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801F1B00,
+ * 0x801F1B18), DEFINED here in the ROM's order (glover.yaml;
+ * notes/DATA_HIGH_EXTENTS.md has the extent's evidence, notes/STITCH_FREE.md
+ * the rules). The order of these lines is the layout.
+ *
+ * The cap on the ball's upward step (func_801B4078), the particle kind
+ * func_801B4D90 throws and the push it gives it. */
+f32 D_801F1B00 = 6.0f;
+s32 D_801F1B04 = 10;
+f32 D_801F1B08 = -6.0f;
+/* UNKNOWN. Four bytes nothing in the ROM references, 00 00 FF 00. Defined
+ * as bytes because the variables behind them depend on them; the type is
+ * not known. */
+u8 D_801F1B0C[4] = { 0x00, 0x00, 0xFF, 0x00 };
+/* The distance func_801B5490 uses while D_801F1B14 is set, and the flag. The
+ * two bytes between them are cc1's `.align 2` ahead of the s32. */
+u16 D_801F1B10 = 920;
+s32 D_801F1B14 = 0;
+
+/* THIS OBJECT'S UNINITIALISED GLOBAL: its .bss, the one word at 0x8029FA70
+ * (func_801B5490's shake phase). include/variables.h declares it. */
+s32 D_8029FA70;
 extern s32 D_80297BEC;
 extern Vec3f D_801EC7BC;
 extern Ambient D_802991A0;
 extern NodeU D_802991A8;
-extern s32 D_8029FA70;
-extern s32 D_801F1B04;
-extern f32 D_801F1B08;
-extern f32 D_801F1B00;
 extern s32 D_80297BF0;
 extern s32 D_8029790C;
 

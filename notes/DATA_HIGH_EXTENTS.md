@@ -225,3 +225,26 @@ because nothing gave it a reason to symbolise the word. It is the stitch
 with `&D_801F1D84[22]` as the initialiser (code_801A8E30 is in this scope;
 see its section). The other word-aligned hits are in the asset pack (ROM
 0x10B74C and up) and in instruction streams; none of them is a pointer.
+
+## code_801B4010 (the ball)
+
+### `.data`: `[0x801F1B00, 0x801F1B18)`
+
+| address | size | bytes | type | references |
+|---|---|---|---|---|
+| *0x801F1AF8* | 8 | 00000000 400030C0 | | none; fill behind code_801AE510's last word (0x801F1AF4) |
+| 0x801F1B00 | 4 | 6.0 | `f32` | 801B4010 only |
+| 0x801F1B04 | 4 | 10 | `s32` | 801B4010 only (a particle kind) |
+| 0x801F1B08 | 4 | -6.0 | `f32` | 801B4010 only |
+| 0x801F1B0C | 4 | 0000FF00 | **unknown**, `u8[4]` | none |
+| 0x801F1B10 | 2 | 920 | `u16` | 801B4010 only (`lhu`) |
+| *0x801F1B12* | 2 | 0 | cc1's `.align 2` | |
+| 0x801F1B14 | 4 | 0 | `s32` | 801B4010; 801B6370's one hit is `D_801F1B24[i - 1]` |
+| *0x801F1B18* | 8 | 02001D00 00007F4D | | none; fill in front of code_801B6370 |
+
+### `.bss`: `[0x8029FA70, 0x8029FA74)`
+
+One `s32`, 801B4010 only. Below, code_801AE510's last referenced address is
+0x8029FA60 (an `s32`/pointer two files use); above, the twelve bytes up to
+code_801B6370's block at 0x8029FA80 are referenced by nothing and stay in
+the filler.

@@ -3164,6 +3164,11 @@ segments:
       # and stays in main_data_r18c.
       - [0xF10A8, .data, code_80191120]
       - [0xF1194, data, main_data_r18c]
+      # src/code_801B4010.c's .data, ROM 0xF2B00..0xF2B18, vram
+      # 0x801F1B00..0x801F1B18 (notes/DATA_HIGH_EXTENTS.md). The eight bytes
+      # behind it read as fill.
+      - [0xF2B00, .data, code_801B4010]
+      - [0xF2B18, data, main_data_r47z]
       # src/code_801B6370.c's .data, ROM 0xF2B20..0xF30E4, vram
       # 0x801F1B20..0x801F20E4: the particle system's switch and its three
       # tables (notes/DATA_HIGH_EXTENTS.md). The twelve bytes behind it,
@@ -3374,6 +3379,10 @@ segments:
       # particles' ActBeh records and the pool of 120 particles
       # (notes/DATA_HIGH_EXTENTS.md). Flush against code_801B7B40's block,
       # which is still in the filler behind it.
+      # src/code_801B4010.c's .bss: one word, 0x8029FA70; the twelve bytes
+      # behind it are unreferenced and stay in main_bss_r47z.
+      - { start: 0xF6680, type: .bss, vram: 0x8029FA70, name: code_801B4010 }
+      - { start: 0xF6680, type: bss,  vram: 0x8029FA74, name: main_bss_r47z }
       - { start: 0xF6680, type: .bss, vram: 0x8029FA80, name: code_801B6370 }
       - { start: 0xF6680, type: bss,  vram: 0x802AA700, name: main_bss_r48z }
       # src/code_801BB710.c's .bss, vram 0x802AAFF0..0x802AB009: three
