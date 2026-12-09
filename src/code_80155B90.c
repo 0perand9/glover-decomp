@@ -1214,16 +1214,6 @@ f32 func_80158DC4(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3) {
     return 0.0f;
 }
 
-/* What func_80158F84 reads of four of a platform's blocks (tags in
- * include/structs.h, completed per file): the spin block's axis flags, its
- * angles and its inertia; the path block's state; the crumble block's two
- * counters; the push block's axis flags and mass. */
-struct PlatPush {
-    /* 0x00 */ s8  unk00[3];
-    /* 0x03 */ u8  pad03;
-    /* 0x04 */ f32 unk04;
-};
-
 /* One row of the surface-material table at 0x801ED74C, stride 0x1C, as
  * code_8015C350.c has it. */
 

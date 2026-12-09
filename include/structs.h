@@ -955,6 +955,17 @@ typedef struct PlatMvSpn {
     /* 0x34 */ Vec3f unk34;
 } PlatMvSpn; /* 0x40 */
 
+/* What hangs off Plat+0x40, "Plat_Push" (8 bytes): per-axis flags and a
+ * float. The flags are signed: as u8, func_80158F84 (code_80155B90.c)
+ * changes; the
+ * loader (code_80182090.c's Push) only sets them. code_8011AB30.c (its
+ * Node) uses the float only. */
+typedef struct PlatPush {
+    /* 0x00 */ s8  unk00[3];
+    /* 0x03 */ u8  pad03;
+    /* 0x04 */ f32 unk04;
+} PlatPush; /* 0x08 */
+
 /* Which of a spinning platform's three axes turn: a byte each, and the
  * word they make, which code_80182090.c copies whole from a parent's
  * (lw/sw). The name is code_80182090.c's. */

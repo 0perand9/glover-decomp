@@ -54,14 +54,6 @@ typedef struct PlatCat {
     /* 0x22 */ u8  pad22[2];
 } Cat;
 
-typedef struct PlatPush {
-    /* 0x00 */ u8  unk00;
-    /* 0x01 */ u8  unk01;
-    /* 0x02 */ u8  unk02;
-    /* 0x03 */ u8  pad03;
-    /* 0x04 */ f32 unk04;
-} Push;
-
 typedef struct PlatConf {
     /* 0x00 */ f32 unk00[3];
     /* 0x0C */ f32 unk0C[3];
@@ -2394,13 +2386,13 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
         memcpy(sp18, *arg1, 2);
         *arg1 += 2;
         if (sp18[0] & 1) {
-            arg2->unk40->unk00 = 1;
+            arg2->unk40->unk00[0] = 1;
         }
         if (sp18[0] & 2) {
-            arg2->unk40->unk01 = 1;
+            arg2->unk40->unk00[1] = 1;
         }
         if (sp18[0] & 4) {
-            arg2->unk40->unk02 = 1;
+            arg2->unk40->unk00[2] = 1;
         }
         memcpy(&arg2->unk40->unk04, *arg1, 4);
         *arg1 += 4;

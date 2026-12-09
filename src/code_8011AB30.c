@@ -114,11 +114,6 @@
 #include "functions.h"
 #include "variables.h"
 
-typedef struct PlatPush {
-    /* 0x00 */ u8  unk00[4];
-    /* 0x04 */ f32 unk04;
-} Node;
-
 /* One stop of a path, as far as this file reads it: the float at +4, which
  * func_8011BDE0 sets to the platform's y (src/code_80179810.c and
  * src/code_80182090.c have the stop whole; +4 is the y of its position).
