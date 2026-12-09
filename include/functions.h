@@ -373,6 +373,7 @@ void func_8018A9D0(void);
 /* src/code_8018B310.c */
 void func_8018B3B8(void);
 void func_8018B3D8(void);
+void func_8018B47C(GaribRing *l);
 void func_8018C55C(void);
 void func_8018DD18(void);
 
