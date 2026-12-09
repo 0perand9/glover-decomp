@@ -415,3 +415,5 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `extern Link D_8029F170;` (code_8011C7F0.c), `extern PtclList D_8029F170;` (two files) | `PtclList D_8029F170` in `variables.h`; code_8011C7F0.c walks it with `Ptcl *` through `.sentinel.prev` |
 | `s32` / `Skel *` / `UnkC8 *` for the model pointers `D_802996E4`, `D_8029F0F0`, `D_8029F43C`, `D_8029F460`, `D_8029F5CC`, `D_8029F970`, `D_8029FA60` | `struct ActSkel *` in `variables.h` (func_80151FD0 loads each; they are stored into `Actor.unkC8`) |
 | `func_801B362C(Actor *, s32, s32, f32)` (five declarations) | `functions.h`: `(Actor *a, struct ActSkel *model, s32 n, f32 speed)` |
+| `State.cur` (structs.h) | `u32`; `(s32)arg1->cur` at eleven sites in four screens | `s32`; `(u32)state->cur` at func_801100B8's two bound tests (EXCEPTIONS.md) |
+| `D_801EC878` | `s16` (code_801425D0.c), `u16` (code_80139D70.c) | `s16` in `variables.h` |
