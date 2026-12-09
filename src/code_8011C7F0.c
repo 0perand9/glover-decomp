@@ -116,7 +116,6 @@ typedef struct ListC {
  * 0x10; nothing else about either record is reached from here. */
 
 extern ListC D_8028F350;
-extern ListB D_8028D9C0;
 extern Unk801F1B24 D_801F1B24[];
 
 void func_80162694(void *arg0);

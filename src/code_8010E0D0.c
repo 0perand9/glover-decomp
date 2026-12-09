@@ -188,7 +188,6 @@ extern ObjC  *D_801F6098;
 extern ObjB   D_801F9208;
 extern Fog    D_801ED400;
 /* osTvType. */
-extern ListB  D_8028D9C0;
 extern Unk801F1B24 D_801F1B24[];
 extern Node   D_801F6040;
 extern Ambient D_802991A0;
