@@ -1,0 +1,72 @@
+1. SYMBOLS
+   3960 symbols defined by an object in the shifted region; 3960 moved as expected
+   78 symbols in the shifted region are given their value by a linker script, not by an object:
+     17 as an offset from a defined symbol; they moved as expected
+       of this object: none
+     61 as a NUMBER; they did not move
+       of this object: none
+       of the rest of .data/.bss: 61
+   this object's own, defined by the object:
+     D_801E76D0   801E76D0 -> 801E76E0  +16
+     D_801E76D4   801E76D4 -> 801E76E4  +16
+     D_801E76D6   801E76D6 -> 801E76E6  +16
+     D_801E76D8   801E76D8 -> 801E76E8  +16
+     D_801E76DA   801E76DA -> 801E76EA  +16
+     D_801E76DC   801E76DC -> 801E76EC  +16
+     D_801E76E0   801E76E0 -> 801E76F0  +16
+     D_801E76F0   801E76F0 -> 801E7700  +16
+     D_801E76F1   801E76F1 -> 801E7701  +16
+     D_801E76F2   801E76F2 -> 801E7702  +16
+     D_801E76F3   801E76F3 -> 801E7703  +16
+     D_801E76F4   801E76F4 -> 801E7704  +16
+     D_801E76F8   801E76F8 -> 801E7708  +16
+     D_801E76FA   801E76FA -> 801E770A  +16
+     D_801E76FB   801E76FB -> 801E770B  +16
+     D_801E76FC   801E76FC -> 801E770C  +16
+     D_801E76FD   801E76FD -> 801E770D  +16
+     D_801E7700   801E7700 -> 801E7710  +16
+     D_801E7704   801E7704 -> 801E7714  +16
+     D_801E7708   801E7708 -> 801E7718  +16
+     D_801E770C   801E770C -> 801E771C  +16
+     D_801E772C   801E772C -> 801E773C  +16
+     D_801E7730   801E7730 -> 801E7740  +16
+     D_801E7734   801E7734 -> 801E7744  +16
+     D_801E7738   801E7738 -> 801E7748  +16
+     D_801E773C   801E773C -> 801E774C  +16
+     D_801E7740   801E7740 -> 801E7750  +16
+     D_801E7744   801E7744 -> 801E7754  +16
+     D_801E7748   801E7748 -> 801E7758  +16
+     D_801FA6A0   801FA6A0 -> 801FA6C0  +32
+     D_801FA6A4   801FA6A4 -> 801FA6C4  +32
+     D_801FA6A8   801FA6A8 -> 801FA6C8  +32
+     D_801FA6B4   801FA6B4 -> 801FA6D4  +32
+     D_801FA6C0   801FA6C0 -> 801FA6E0  +32
+     D_801FA6CC   801FA6CC -> 801FA6EC  +32
+     D_801FA6D8   801FA6D8 -> 801FA6F8  +32
+     D_801FA6E4   801FA6E4 -> 801FA704  +32
+     D_801FA6F0   801FA6F0 -> 801FA710  +32
+     D_801FA6FC   801FA6FC -> 801FA71C  +32
+     D_801FA700   801FA700 -> 801FA720  +32
+     D_801FA738   801FA738 -> 801FA758  +32
+     D_801FA73C   801FA73C -> 801FA75C  +32
+     D_801FA740   801FA740 -> 801FA760  +32
+     D_801FA744   801FA744 -> 801FA764  +32
+     D_801FA748   801FA748 -> 801FA768  +32
+     D_801FA74C   801FA74C -> 801FA76C  +32
+     D_801FA750   801FA750 -> 801FA770  +32
+     D_801FA754   801FA754 -> 801FA774  +32
+     D_801FA758   801FA758 -> 801FA778  +32
+     D_801FA83C   801FA83C -> 801FA85C  +32
+     D_801FA840   801FA840 -> 801FA860  +32
+     D_801FA928   801FA928 -> 801FA948  +32
+     D_801FA930   801FA930 -> 801FA950  +32
+2. RELOCATIONS
+   347 references to this object's globals; 347 followed
+   references to OTHER symbols of the shifted region that did not follow: 349, to 53 symbols
+     D_801EC7A5(6) D_801EC7A6(6) D_801EC7A7(6) D_801EC7AA(1) D_801EC7AB(1) D_801EC7AD(1) D_801EC7AE(1) D_801EC7D1(2) D_801EC7D2(44) D_801EC7D3(7) D_801EC7D9(2) D_801EC7DA(16) D_801EC7DE(19) D_801EC7E2(8) D_801EC7E3(7) D_801EC7E5(30) D_801EC7E6(32) D_801EC7E7(1) D_801EC7E9(6) D_801EC7EA(2) D_801EC7EB(3) D_801EC7F6(4) D_801EC866(3) D_801EC879(12) D_801EC87A(2) D_801ED391(3) D_801ED392(3) D_801ED393(3) D_801ED401(3) D_801ED402(3) D_801ED403(9) D_801ED427(1) D_801ED65A(2) D_801EEBC9(3) D_801EEBF2(1) D_801EEC12(1) D_801EF46D(1) D_801EF46E(1) D_801EF46F(1) D_801EF471(1) D_801EFC91(8) D_801EFC92(11) D_801EFD62(1) D_801EFDB6(5) D_801EFDD5(6) D_801EFDD6(6) D_801EFDD7(6) D_801EFDD9(24) D_801F0232(1) D_801F0279(1) D_801F5690(1) D_80269F70(13) D_802994B0(8)
+3. WORDS OF THE IMAGE
+   15030 words differ between the two images (position-corrected); 0 of them are not relocation sites
+   raw words holding an address of this object (verified image, every byte offset): 1
+     word-aligned, at a relocation site: 0
+     word-aligned, NOT at a relocation site: 1 rom 0x2B0F88=801FA81D
+     unaligned: 0, of which 0 are the low half of a relocated lui followed by the next opcode

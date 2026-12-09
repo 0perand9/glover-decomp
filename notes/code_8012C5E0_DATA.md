@@ -55,3 +55,10 @@ multiple of four, and `undefined_syms_auto.txt` set them to numbers
 `D_801E76FD`). `symbol_addrs.txt` now marks them `defined:True` (the entry
 for `D_801E76FB` already existed with its type). After a clean split,
 nothing in either extent is pinned.
+
+## Shift test
+
+`notes/stitchfree/shift_result_8012C5E0.txt`: 3,960 of 3,960 symbols moved
+and 347 of 347 references followed, with no word that is not a relocation
+changed. One raw hit remains, ROM 0x2B0F88 = 0x801FA81D: an odd address in
+the asset pack, a coincidence.
