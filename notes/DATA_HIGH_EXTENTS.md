@@ -184,6 +184,10 @@ and `D_802AAFE0` (code_8014A5C0's `Env`, a view of Weather from +8: its
 unk06, unk09, unk0A are Weather's unk0E, unk11, unk12) are offsets in
 `hardcoded_syms.txt`. For shared-types: `Env` is a second view of `Weather`.
 
+Shift test (at a379e72, `.data` and `.bss` both padded): every symbol in the
+shifted region moved; the two offset names moved; all 268 references
+followed; one word-aligned raw hit, in the asset pack.
+
 ## code_801AE510 (the ball's handling)
 
 ### `.data`: `[0x801F1A90, 0x801F1AF8)`
