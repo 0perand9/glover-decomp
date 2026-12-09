@@ -246,10 +246,6 @@ typedef struct PlatSpin {
  * byte the actor ends and is the struct's tail. unk18 is the kind
  * func_801246AC switches on (`lw 0x18($s2)`), unk38 a record whose s16 at
  * +0x50 that function sets (0x80124A58). */
-typedef struct PlatPath {
-    /* 0x00 */ u8  pad00[0x50];
-    /* 0x50 */ s16 unk50;
-} Path;
 
 /* Reduced copies of three objects other files establish whole, with the
  * members this object reaches, under those files' names.

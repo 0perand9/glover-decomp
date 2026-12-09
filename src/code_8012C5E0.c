@@ -52,17 +52,6 @@ typedef struct PlatSpin {
     /* 0x6C */ f32   unk6C;
 } Spin;
 
-typedef struct PlatPath {
-    /* 0x00 */ Stop *stops[20];
-    /* 0x50 */ s16   unk50;
-    /* 0x52 */ u8    pad52[2];
-    /* 0x54 */ s8    unk54;
-    /* 0x55 */ u8    unk55;
-    /* 0x56 */ u8    unk56;
-    /* 0x57 */ u8    unk57;
-    /* 0x58 */ f32   unk58;
-} Path; /* 0x5C */
-
 /* A moving object, the node of the list at 0x802904D4 (src/code_80179810.c's
  * Plat, 0x180 bytes there; it carries an actor at +0x80). */
 
@@ -1291,7 +1280,7 @@ void func_801305D8(s16 id, s16 stop) {
     func_80130620(func_8017DBD8(&D_802904D0.sentinel, id), stop);
 }
 
-/* Make an object's Path head for stop `stop`: start its countdown, and aim one
+/* Make an object's PlatPath head for stop `stop`: start its countdown, and aim one
  * short of the stop from below (direction 1) or one past it from above
  * (direction -1); nothing if it is the stop last reached.
  *

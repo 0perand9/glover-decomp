@@ -42,11 +42,6 @@ typedef struct PlatMvSpn {                 /* Plat.unk34; src/code_80179810.c's 
     /* 0x34 */ Vec3f unk34;
 } ObjGear;
 
-typedef struct PlatPath {                  /* Plat.unk38; that file's `Path` */
-    /* 0x00 */ u8    unk00[0x50];
-    /* 0x50 */ s16   unk50;
-} ObjPath;
-
 typedef struct PlatSpin {                  /* Plat.unk2C; that file's `Spin` */
     /* 0x00 */ u8    unk00[0x38];
     /* 0x38 */ Vec3f unk38;                /* its angles */

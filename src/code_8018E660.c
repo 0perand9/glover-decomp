@@ -142,16 +142,6 @@ typedef struct CondCyl {
 /* What func_8018FF50 reads of a platform's parts (include/structs.h has the
  * tags; the layouts are src/code_80179810.c's). */
 
-struct PlatPath {
-    /* 0x00 */ Stop *stops[20];
-    /* 0x50 */ s16   unk50;
-    /* 0x52 */ u8    pad52[2];
-    /* 0x54 */ s8    unk54;
-    /* 0x55 */ u8    unk55;
-    /* 0x56 */ u8    unk56;
-    /* 0x57 */ u8    unk57;
-};
-
 struct PlatSpin {
     /* 0x00 */ f32 unk00;
     /* 0x04 */ s8  unk04[3];
@@ -882,7 +872,7 @@ void func_8018E9AC(NodeG *a) {
                     }
                     break;
                 case 3:
-                    p->unk38->unk56 = (p->unk38->unk55 + (s32)a->unk10 - 1) % p->unk38->unk55;
+                    p->unk38->unk56 = (p->unk38->numPoints + (s32)a->unk10 - 1) % p->unk38->numPoints;
                     p->unk38->unk50 = 1;
                     break;
                 case 6:

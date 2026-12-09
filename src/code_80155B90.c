@@ -1231,11 +1231,6 @@ struct PlatSpin {
     /* 0x70 */ f32   unk70;
 };
 
-struct PlatPath {
-    /* 0x00 */ u8  pad00[0x50];
-    /* 0x50 */ s16 unk50;
-};
-
 struct PlatPush {
     /* 0x00 */ s8  unk00[3];
     /* 0x03 */ u8  pad03;

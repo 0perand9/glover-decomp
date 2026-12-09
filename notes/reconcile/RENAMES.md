@@ -421,3 +421,4 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `Fall` (code_80179810.c), `Crumb` (code_80182090.c), `Wave` (code_8011C7F0.c), a bare `struct PlatCrumb` (code_80155B90.c) | `PlatCrumb` (structs.h); `.slot` -> `.sfx`; `.unk1C`, `.unk24`, `.unk28`, `.unk2A` -> `.sfx.unk04`, `.sfx.unk0C`, `.sfx.unk10`, `.sfx.unk12` |
 | `Stop` +0x0E..+0x13 (structs.h): `u8 pad0E[4]; s16 unk12;` | `u8 pad0E[2]; s32 unk10;` (the loader stores a word there); code_80179810.c's `->unk12` -> `->unk10`, the same `lh 0x12` |
 | `PathPoint` (code_80182090.c); `.x`, `.y`, `.z` | `Stop`; `.pos.x`, `.pos.y`, `.pos.z` |
+| `Path` (four files), `Anim` (code_8011AB30.c), `ObjPath` (code_80165340.c), a bare `struct PlatPath` (two files) | `PlatPath` (structs.h); `.unk55` -> `.numPoints`; `.points` -> `.stops`; code_8011AB30.c's `.unk00`, `.unk04` -> `.stops[0]`, `.stops[1]` |

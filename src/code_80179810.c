@@ -99,19 +99,6 @@ typedef struct PlatSpin {
 
 /* One stop on an object's path. */
 
-/* The path an object moves along (Plat+0x38): up to twenty stops, a
- * countdown, the direction of travel, how many stops there are, the one
- * being made for and the one last reached, and the speed. */
-typedef struct PlatPath {
-    /* 0x00 */ Stop *stops[20];
-    /* 0x50 */ s16   unk50;
-    /* 0x52 */ u8    pad52[2];
-    /* 0x54 */ s8    unk54;
-    /* 0x55 */ u8    unk55;
-    /* 0x56 */ u8    unk56;
-    /* 0x57 */ u8    unk57;
-    /* 0x58 */ f32   unk58;
-} Path; /* 0x5C */
 
 /* The circle an object is carried round (Plat+0x28), in the same terms as a
  * Spin: a speed, per-axis flags marking the axis the circle is about, a
@@ -725,7 +712,7 @@ void func_8017A6B8(Plat *o, Vec3f *arg1) {
     o->act.unk58.y *= o->act.unk70;
     o->act.unk58.z *= o->act.unk70;
     moving = 1;
-    if (o->unk38 != NULL && o->unk38->unk55 >= 2) {
+    if (o->unk38 != NULL && o->unk38->numPoints >= 2) {
         if (o->unk38->unk50 >= -9 && o->unk38->unk50 <= -4) {
             if (D_8029F978.unkD8->unk178[0] == o) {
                 o->unk38->unk50 = -4;
@@ -746,7 +733,7 @@ void func_8017A6B8(Plat *o, Vec3f *arg1) {
         }
         if (o->unk38->unk50 > 0) {
             if (--o->unk38->unk50 == 0) {
-                o->unk38->unk56 = (o->unk38->unk56 + o->unk38->unk55 + o->unk38->unk54) % o->unk38->unk55;
+                o->unk38->unk56 = (o->unk38->unk56 + o->unk38->numPoints + o->unk38->unk54) % o->unk38->numPoints;
             }
         } else if (o->unk38->unk50 == 0 && (!(o->unk14 & 0x1000) || o->unk2C->unk38.y == o->unk2C->unk5C.y || (o->unk14 & 0x2000))) {
             if (o->unk20 != NULL) {
@@ -779,10 +766,10 @@ void func_8017A6B8(Plat *o, Vec3f *arg1) {
                     func_80178134(o->unk38->stops[o->unk38->unk57]->unk16, &o->act.unk34, o->unk38->stops[o->unk38->unk57]->unk10, o->unk38->stops[o->unk38->unk57]->unk14);
                 }
                 if (o->unk14 & 0x1000) {
-                    o->unk2C->unk5C.y = func_801496C8(func_80147460(o->act.unk34.x - o->unk38->stops[(o->unk38->unk56 + o->unk38->unk55 + o->unk38->unk54) % o->unk38->unk55]->pos.x, o->act.unk34.z - o->unk38->stops[(o->unk38->unk56 + o->unk38->unk55 + o->unk38->unk54) % o->unk38->unk55]->pos.z));
+                    o->unk2C->unk5C.y = func_801496C8(func_80147460(o->act.unk34.x - o->unk38->stops[(o->unk38->unk56 + o->unk38->numPoints + o->unk38->unk54) % o->unk38->numPoints]->pos.x, o->act.unk34.z - o->unk38->stops[(o->unk38->unk56 + o->unk38->numPoints + o->unk38->unk54) % o->unk38->numPoints]->pos.z));
                 }
                 if (o->unk14 & 0x20) {
-                    if (o->unk38->unk57 == 0 || o->unk38->unk57 == o->unk38->unk55 - 1) {
+                    if (o->unk38->unk57 == 0 || o->unk38->unk57 == o->unk38->numPoints - 1) {
                         o->unk38->unk54 = -o->unk38->unk54;
                     }
                 }
@@ -860,7 +847,7 @@ void func_8017AE0C(Plat *o, Vec3f *arg1) {
     if (o->unk2C != NULL) {
         o->unk2C->unk44 = o->unk2C->unk38;
     }
-    if (o->unk38 != NULL && o->unk38->unk55 >= 2) {
+    if (o->unk38 != NULL && o->unk38->numPoints >= 2) {
         *arg1 = o->unk38->stops[o->unk38->unk56]->pos;
     }
     if (par == NULL) {
@@ -896,7 +883,7 @@ void func_8017AE0C(Plat *o, Vec3f *arg1) {
     o->act.unk34.x = par->act.unk34.x + sp10.x;
     o->act.unk34.y = par->act.unk34.y + sp10.y;
     o->act.unk34.z = par->act.unk34.z + sp10.z;
-    if (o->unk38 != NULL && o->unk38->unk55 >= 2) {
+    if (o->unk38 != NULL && o->unk38->numPoints >= 2) {
         func_8014915C(arg1, &o->unk38->stops[o->unk38->unk56]->pos, (&par->unk2C->unk38.x)[axis], axis);
     }
 }

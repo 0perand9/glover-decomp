@@ -2251,11 +2251,6 @@ typedef struct PlatSpin {
     /* 0x6C */ f32   unk6C;    /* its damping; func_801A44F8 sets 1.0f (swc1 at 0x801A51F4) */
 } PlatSpin;
 
-typedef struct PlatPath {
-    /* 0x00 */ u8    pad00[0x50];
-    /* 0x50 */ s16   unk50;    /* its countdown; func_801A44F8: lh at 0x801A4EF4, sh at 0x801A4EC4 */
-} PlatPath;
-
 /* Assembly in src/code_80165340.c; guesses from the calls here. */
 
 /* Zeroes a vector through its address, as the header's vector macros do

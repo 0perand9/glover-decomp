@@ -134,17 +134,6 @@ typedef struct PlatPush {
  * src/code_80182090.c have the stop whole; +4 is the y of its position).
  * This file had used `Node`, its view of the "Plat_Push" block, for both. */
 
-typedef struct PlatPath {
-    /* 0x00 */ Stop *unk00;
-    /* 0x04 */ Stop *unk04;
-    /* 0x08 */ u8    unk08[0x48];
-    /* 0x50 */ s16   unk50;
-    /* 0x52 */ u8    unk52[4];
-    /* 0x56 */ u8    unk56;
-    /* 0x57 */ u8    unk57;
-    /* 0x58 */ f32   unk58;
-} Anim;
-
 typedef struct ActCol {
     /* 0x000 */ s32  unk000;
     /* 0x004 */ u8   unk004[0x54];
@@ -657,8 +646,8 @@ void func_8011BDE0(void) {
                 n->act.unk70 = D_801E6754;
             }
             if (n->id == 3) {
-                n->unk38->unk00->pos.y = n->act.unk34.y;
-                n->unk38->unk04->pos.y = n->act.unk34.y;
+                n->unk38->stops[0]->pos.y = n->act.unk34.y;
+                n->unk38->stops[1]->pos.y = n->act.unk34.y;
                 n->act.unk58.z = -2.0f / D_801E6758;
                 if (n->act.unk34.z < -4500.0f) {
                     n->act.unk34.z = 200.0f;

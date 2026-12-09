@@ -1831,6 +1831,30 @@ typedef struct Stop {
     /* 0x16 */ s16   unk16;
 } Stop;
 
+/* What hangs off Plat+0x38, "Plat_Path" to its allocator (0x5C bytes,
+ * func_80182F64 in code_80182090.c): up to twenty stops, a countdown, the
+ * direction of travel, how many stops there are, the stop being made for and
+ * the one last reached, and the speed (the loader sets it: swc1 at
+ * 0x80185F7C).
+ * Nine views in nine files (Path in four, Anim, ObjPath, PlatPath, two bare
+ * completions of the tag); they agree at every offset any of them reaches.
+ * unk54 is signed: code_80179810.c adds it into a modulus; the loader's u8
+ * is a store of 1.
+ * CHOICE of names: `stops`, four files' (`points` in the loader, which
+ * allocates them; code_8011AB30.c named the first two); `numPoints`, the
+ * loader's, which counts them up to 20 (`unk55` in four files). */
+typedef struct PlatPath {
+    /* 0x00 */ Stop *stops[20];
+    /* 0x50 */ s16   unk50;          /* the countdown; func_801A44F8: lh at 0x801A4EF4, sh at
+                                      * 0x801A4EC4; func_801246AC sets it (0x80124A58) */
+    /* 0x52 */ u8    pad52[2];
+    /* 0x54 */ s8    unk54;
+    /* 0x55 */ u8    numPoints;
+    /* 0x56 */ u8    unk56;
+    /* 0x57 */ u8    unk57;
+    /* 0x58 */ f32   unk58;
+} PlatPath; /* 0x5C */
+
 /* Unk80150EA4Elem: one definition for 4 files (8010E0D0, 8011C7F0, 8014F400, 80150110). The text is src/code_8010E0D0.c's. */
 typedef struct Unk80150EA4Elem {
     /* 0x00 */ s32 unk00;
