@@ -70,7 +70,6 @@ extern f32   cosf(f32 arg0);
 extern f32   func_80147460(f32 y, f32 x);
 extern void  func_8018D39C(s32 arg0);
 extern s32   sprintf(void *buf, void *fmt, ...);
-extern void  func_80155B90(Actor *arg0, Vec3f *arg1, f32 arg2);
 extern void  func_80155D54(Actor *arg0);
 extern void  func_80157708(Actor *arg0);
 extern void  func_8015C1D4(Actor *arg0);

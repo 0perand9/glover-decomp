@@ -427,9 +427,6 @@ f32 sqrtf(f32 x);
  * constant, 0/11. */
 void func_801B70F8(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
 void func_801B10B8(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
-/* Defined in code_80155B90.c on a view of its own; what it is handed here is
- * Glover's actor. */
-void func_80155B90(Actor *obj, Vec3f *arg1, f32 arg2);
 
 void func_801AA8D4(Actor *b);
 void func_801ADAF8(Bullet *b, Vec3f *pos);

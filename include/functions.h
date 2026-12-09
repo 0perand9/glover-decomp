@@ -259,6 +259,11 @@ s32 func_801526C4(s32 count);
 void func_80155A44(s32 arg0);
 void func_80155AE4(s32 arg0);
 
+/* src/code_80155B90.c */
+/* Defined in code_80155B90.c on a view of its own; what it is handed here is
+ * Glover's actor. (code_801A8E30.c) */
+void func_80155B90(Actor *obj, Vec3f *arg1, f32 arg2);
+
 /* src/code_8015C350.c */
 void func_8015C350(Quat *arg0, f32 *arg1);
 s32 func_8015C4C8(void);

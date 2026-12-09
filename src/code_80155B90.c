@@ -117,7 +117,6 @@ f32 func_8015B878(Vec3f *arg0, Poly *arg1, f32 *arg2, f32 arg3);
 void func_8015BA6C(Poly *arg0);
 void func_8015BE58(Poly *arg0);
 void func_8015C1D4(Actor *obj);
-void func_80155B90(Actor *obj, Vec3f *arg1, f32 arg2);
 void func_80158D44(Vec3f *arg0, Vec3f *arg1);
 f32 func_80158DC4(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3);
 
