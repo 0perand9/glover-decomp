@@ -772,7 +772,8 @@ object with data after code_80150110 in text order, and the one that
 references most of the block (the others, 133E60, 15C350, 165340, 18B310,
 1AE510 and more, read the surface table and the scalars). Names other
 objects reach inside are members (`D_801ED710` is `D_801ED6EC[3]`,
-`D_801ED750..` are SurfType members) and link as offsets without new lines.
+`D_801ED750..` are SurfType members) and link as offsets without new lines. Shift test (at af0deaf): 2088 symbols
+moved; all 170 references followed; no raw word holds an address in it.
 
 ### `[0x801ED8F0, 0x801EEB6C)`: identified, not defined
 
@@ -783,3 +784,17 @@ and 0x801EEB68 with others). 4.7 KB of tables (ActBeh records, the ball
 kinds `D_801ED934`/`D_801ED938`, code_8011AB30's tables at 0x801EE1F8..,
 code_80165340's ActBeh at 0x801EE4D0 and 0x801EEB10, ...), most read by
 objects other than code_8015C350. Not attempted in this round.
+
+## Still undecided (this round)
+
+- `ListJ D_80299250`: directly behind code_8018A9D0's wind list and directly
+  in front of code_8018B310's collectibles, contiguous with both on the
+  ladder, with no fill on either side and referenced by neither. Either
+  object's; nothing separates them.
+- `D_8029F0F0`: neither code_80191120's block (ends 0x8029F0E8; a pointer
+  would follow at 0x8029F0E8 on the ladder) nor code_80197360's (a word at
+  0x8029F0F0 would put its s32 at 0x8029F0F4, not 0x8029F100) contiguously;
+  an unreferenced variable in one or the other is needed either way.
+- `Vec3f D_8029F398[]`: contiguous behind code_801A8E30's bullet list on the
+  ladder, read only by code_80165340 by index; its length (2..12) is not
+  shown.
