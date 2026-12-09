@@ -3757,6 +3757,13 @@ segments:
       - { start: 0xF6680, type: bss,  vram: 0x8028F878, name: main_bss_r25z }
       - { start: 0xF6680, type: .bss, vram: 0x8028F880, name: code_80155B90 }
       - { start: 0xF6680, type: bss,  vram: 0x8028F8D4, name: main_bss_r26z }
+      # The camera's and the player's records (notes/DATA_HIGH_EXTENTS.md):
+      # src/code_80162BE0.c's .bss, 0x8028F8E0..0x8028FB9C, and
+      # src/code_80165340.c's, 0x8028FBA0..0x802903BC.
+      - { start: 0xF6680, type: .bss, vram: 0x8028F8E0, name: code_80162BE0 }
+      - { start: 0xF6680, type: bss,  vram: 0x8028FB9C, name: main_bss_r28z }
+      - { start: 0xF6680, type: .bss, vram: 0x8028FBA0, name: code_80165340 }
+      - { start: 0xF6680, type: bss,  vram: 0x802903BC, name: main_bss_r29z }
       # src/code_801779C0.c's .bss, vram 0x802903C0..0x8029042C: the sound
       # list, the music state (notes/DATA_HIGH_EXTENTS.md).
       - { start: 0xF6680, type: .bss, vram: 0x802903C0, name: code_801779C0 }

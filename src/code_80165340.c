@@ -140,6 +140,31 @@ u8 D_801EF471 = 0xFF;
 f32 D_801EF474 = 0.5f;
 f32 D_801EF478 = 10.0f;
 
+/* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x8028FBA0,
+ * 0x802903BC), in the order include/variables.h declares them (address
+ * order; COMM_IN_ORDER keeps it). The player's state: a rotation, the shin
+ * palettes and skins, a vector, the player record (Unk5AC, 0x5AC), the
+ * power-up timers, the hold vectors and the bullet held, two tables of eight
+ * vectors, two pointers and the player actor. Every gap is the global
+ * ladder's (notes/DATA_HIGH_EXTENTS.md, which also has why the bases stay
+ * where they are declared). */
+Quat D_8028FBA0;
+s32 *D_8028FBB0[2];
+Src *D_8028FBB8[2];
+Vec3f D_8028FBC0;
+f32 D_8028FBCC;
+s32 D_8028FBD0;
+Unk5AC D_8028FBD8;
+s32 D_80290188[25];
+Vec3f D_802901F0;
+s32 D_802901FC;
+Vec3f D_80290200;
+Bullet *D_8029020C;
+Vec3f D_80290210[8];
+Vec3f D_80290270[8];
+s32 *D_802902D0[2];
+Actor D_802902D8;
+
 /* ---- func_8016A058: its types, the objects it touches, its prototypes ----
  * Only the members that function reads or writes are named.  Constructs that
  * are not recovered source are tagged ODDITY: and listed in its header.  The
@@ -227,11 +252,6 @@ extern Camera D_8028F9C8;
 extern s16      D_801E7462;
 extern s32      D_801ED8D4;
 extern s16      D_801F19B2;
-extern Quat     D_8028FBA0;
-extern Vec3f    D_8028FBC0;
-extern s32      D_8028FBD0;
-extern Vec3f    D_80290210[];
-extern Vec3f    D_80290270[];
 /* The screen shake's record, as src/code_801B7B40.c defines it; this file
  * reads its first word. */
 extern ActBeh   D_801EE4D0;
@@ -240,13 +260,6 @@ extern Pad190   D_801FAA90[];
 extern s32      D_80284DF0;
 extern f32      D_8028F714;
 extern f32      D_8028F718;
-extern void    *D_8028FBB8[2];
-extern f32      D_8028FBC4;
-extern f32      D_8028FBCC;
-extern Vec3f     D_802901F0;
-extern s32      D_802901FC;
-extern Vec3f     D_80290200;
-extern Bullet *D_8029020C;
 extern Plat     D_802904D4;
 extern Src *D_80297910;
 extern Vec3f     D_8029F398[];
@@ -3228,7 +3241,7 @@ void func_8016A058(void) {
         } else {
             func_80148D0C(&D_802902D8.unk34, &sp28, (f32)(0.4 / D_8028FBD8.unk12));
         }
-        D_8028FBC4 = D_802902D8.unk34.y;
+        D_8028FBC0.y = D_802902D8.unk34.y;
         break;
     case 35:    /* 0x8016EAFC */
         if (func_8016536C(0x19) != 0) {
@@ -5388,9 +5401,9 @@ void func_801758D0(s32 arg0) {
     D_801EEBD0 = NULL;
     D_801EEBD4 = NULL;
     sprintf(sp10, "white.bmp");
-    func_8014FCF8(&D_8028FBB8[0], func_80139CA0(sp10), 1);
+    func_8014FCF8((void **)&D_8028FBB8[0], func_80139CA0(sp10), 1);
     sprintf(sp10, "whitered.bmp");
-    func_8014FCF8(&D_8028FBB8[1], func_80139CA0(sp10), 1);
+    func_8014FCF8((void **)&D_8028FBB8[1], func_80139CA0(sp10), 1);
     func_8013FBC0((u8 *)D_802902D8.unkD0, 0x50);
     D_802902D8.unk70 = 0.6f;
     D_802902D8.unkD0->unk2C = 1.0f;
