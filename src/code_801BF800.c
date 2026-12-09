@@ -31,12 +31,16 @@
  * where the ROM requires it: that is the form whose counter is live in $v0
  * from before the bounds load (func_801C0C1C 21/21, 14/21 as a `for`).
  *
+ * In func_801C0B00, func_801C0C70 and func_801C0CD4 `i = 0; tr = ...;` share
+ * a line, and that is what the ROM records: IDO's as1 does not move an
+ * instruction across a source-line boundary (the .loc it carries), and only
+ * with both on one line does it schedule the track-base load ahead of the
+ * counter's `move $v0,$zero`, as the ROM has. Measured: the same function
+ * with that one line break and nothing else changed swaps the two
+ * instructions (26/28 against 28/28).
+ *
  * Still GLOBAL_ASM, with the best attempt of each in notes/nearmiss/ido_audio/:
  *   func_801C0300  the initialiser; not attempted.
- *   func_801C0B00, func_801C0C70, func_801C0CD4  26/28, 23/25, 25/27: two
- *                  instructions of the loop preheader in the other order (the
- *                  `move $v0,$zero` against the load of the track base), in
- *                  every declaration and initialisation order tried.
  *   func_801C15B8  the track step; partial (85/273 at best).
  *   func_801C1C1C  pitch: 4/75, the f32 parameter is homed in $f14 in the
  *                  ROM and $f12 in every spelling tried.
@@ -738,7 +742,23 @@ void func_801C0A2C(s32 mask, s32 time) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C0B00.s")
+s32 func_801C0B00(s32 mask) {
+    s32 i, n;
+    SeqTrack *tr;
+
+    i = 0; tr = D_802AB040;
+    n = 0;
+    while (i < D_802AB038) {
+        i++;
+        if (tr->unk004) {
+            if ((tr->unk0A2 && (mask & 1)) || (!tr->unk0A2 && (mask & 2))) {
+                n++;
+            }
+        }
+        tr++;
+    }
+    return n;
+}
 
 s32 func_801C0B70(s32 id, s32 time) {
     SeqTrack *tr;
@@ -791,9 +811,46 @@ s32 func_801C0C1C(s32 id) {
     return n;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C0C70.s")
+s32 func_801C0C70(s32 id, s32 value) {
+    s32 i, n;
+    SeqTrack *tr;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C0CD4.s")
+    if (!id) {
+        return 0;
+    }
+    i = 0; tr = D_802AB040;
+    n = 0;
+    while (i < D_802AB038) {
+        i++;
+        if (id == tr->unk044) {
+            tr->unk09A = value;
+            n++;
+        }
+        tr++;
+    }
+    return n;
+}
+
+s32 func_801C0CD4(s32 id, s32 value) {
+    s32 i, n;
+    SeqTrack *tr;
+
+    if (!id) {
+        return 0;
+    }
+    i = 0; tr = D_802AB040;
+    n = 0;
+    while (i < D_802AB038) {
+        i++;
+        if (id == tr->unk044) {
+            tr->unk0AC = value;
+            tr->unk0BA = 0xFF;
+            n++;
+        }
+        tr++;
+    }
+    return n;
+}
 
 s32 func_801C0D40(s32 id, f32 value) {
     SeqTrack *tr;
