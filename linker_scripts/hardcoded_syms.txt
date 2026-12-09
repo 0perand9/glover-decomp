@@ -140,23 +140,6 @@ D_801F43DC = __osShutdown;
 D_801F4790 = osViModeTable;
 D_801F47B8 = osViModeTable + 0x28;
 
-/* The RSP boot microcode, vram 0x8011C720..0x8011C7F0 (0xD0 bytes), and the
- * label one byte past its end. func_8013A018 in code_80139D70.c stores
- * &D_8011C720 and (&D_8011C7F0 - &D_8011C720) into an OSTask, i.e. a pointer
- * and a length, so these two addresses are an already-matching C function's
- * own statement about where that blob begins and ends.
- *
- * The blob is hand-written assembly for the RSP: it programs the RSP's own
- * coprocessor-0 registers (DMA_CACHE, DMA_DRAM, DMA_READ_LENGTH, DMA_BUSY,
- * SP_RESERVED), ends in "break 0", and jumps to IMEM addresses. cc1 cannot
- * emit mtc0 or break, so it cannot belong to the C objects on either side --
- * which is why glover.yaml carves it as its own subsegment. Both symbols
- * previously fell inside the single big "main" asm subsegment and splat
- * labelled them itself; now that 0x8011C7F0 is the first function of the
- * carved code_8011C7F0.c, the end label has to be declared here. */
-D_8011C720 = 0x8011C720;
-D_8011C7F0 = 0x8011C7F0;
-
 /* The f64 0.7 in rcsid run 46 (code_801AE510's pool), at 0x8010BAAC, 4 mod 8.
  * Its bytes are carried by the existing D_8010BAA8 (.double) and D_8010BAB0
  * data pragmas; this names the double's own head so func_801B3EF4 can reach it

@@ -123,10 +123,28 @@ decompiled were built against, and the only place 1.17/1.49 survive there is as
 pair. That is a direct same-vintage match between Glover's build and the build
 ultralib decompiled, and it is the strongest version evidence available.
 
+### What the microcode says (2026-12-09)
+
+The ROM carries one SDK release string: **"RSP SW Version: 2.0H, 02-12-97"**,
+at 0x801F30B0, inside the DMEM data of the Sprite2D microcode
+(`notes/MICROCODE.md`), with the "SGI U64 GFX SW TEAM" credit after it. That
+is strong evidence that **the SGI microcode objects linked into Glover come
+from the 2.0H release** (dated 12 February 1997).
+
+It is **not** proof of the libultra version. The microcode objects are
+separate files that a developer links by name, and they need not come from
+the same release as `libultra_d.a`; the graphics microcode beside it is
+Nintendo's F3DEX 1.21, which was not part of the SGI release at all. What it
+does is fit the other signals: the assert line numbers place the libraries
+at or before 2.0I, and the three file-split differences point earlier than
+2.0I. A 2.0H microcode set beside an at-or-before-2.0I libultra is
+consistent; it does not establish that the libultra is 2.0H.
+
 ### Where that leaves it
 
 **Glover's SDK version is not established.** One structural signal says older
-than the reference; the ident pair says same vintage. Treat any version claim
+than the reference; the ident pair says same vintage; the microcode is 2.0H
+(above), which says nothing firm about libultra. Treat any version claim
 as open, and **do not let a version assumption drive a decompilation decision**
 — use the ROM.
 
@@ -166,7 +184,10 @@ The library region `0x801BB6A0`–`0x801D4200` was described here as **354
 functions still in raw assembly**. About **60 of those are not functions at
 all**: 0x801BC710–0x801BF880 is RSP microcode living in `.text`, which the
 splitter disassembles as MIPS. See `SDK_REGION_MAP.md`, which maps the region
-object by object and says how each identification was made.
+object by object and says how each identification was made. (Corrected
+2026-12-09: the microcode is 0x801BC710–0x801BF800, three microcodes, now
+built from armips source; `notes/MICROCODE.md`. From 0x801BF800 it is IDO
+CPU code, `notes/FUNCTION_REGIONS.md`.)
 
 Only 11 objects assert, so the assert-name oracle is exhausted — everything
 further has to be identified by matching behaviour against these reference

@@ -245,8 +245,8 @@ pragmas to this. What is NOT C yet, from the linker map:
 | bytes | what |
 |---|---|
 | 152,264 | data blobs under `asm/data/`: the game's initialised `.data` (~135 KB) and the `.rodata` no C file owns yet, chiefly run 15's 14.7 KB string table. **This is the work that is left.** |
-| 31,012 | RSP microcode (`main1f2`). Not decompilation work. |
-| 6,064 | SN's host-comms and exception code (`asm/main.s`). Assembly in the original. |
+| 31,012 | RSP microcode (`main1f2`). Not decompilation work. (2026-12-09: 12,528 of it was, and is now built from armips source in `src/rsp/`, `notes/MICROCODE.md`; the rest was IDO code.) |
+| 6,064 | SN's host-comms and exception code (`asm/main.s`). Assembly in the original. (2026-12-09: 3,904 of it was C, `code_8010C920.c`; the 2,160 that is assembly is now `src/sn/exception.s`.) |
 | 4,448 | libultra's hand-written `.s` objects. Assembly in the original. |
 | 1,012 | linker fill and seam records. |
 | 536 | `func_80191284`. |

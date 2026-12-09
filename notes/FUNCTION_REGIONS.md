@@ -32,10 +32,10 @@ still count as assembly because they are pragmas.
 | 0x80100000-0x80100040 | 64 | `entry.s`: crt0 (set `$sp`, zero .bss, `jal` main, `break`) | no | no frame, writes `$sp`, ends in `break`; bss bounds are the README's | certain |
 | 0x8010C920-0x8010D860 | 3,904 | SN PC file-server client, `code_8010C920.c` | **yes -- done bar one** | see "main.s" below | certain |
 | of which `func_8010D170` | 556 | debugger command loop, still `GLOBAL_ASM` | yes, blocked on .rodata ownership | its `switch` table `jtbl_80100040` sits in `main_rdata`, owned by a blob | certain |
-| 0x8010D860-0x8010E0D0 | 2,160 | `asm/main.s`: SN exception vectors, vector installer, cache loops, `__osGetSR/__osSetSR`-shaped leaves, register dump, `eret` paths | no | 51 COP0 ops, 2 `cache`, 121 `ld/sd`, 153 `$k0/$k1` operands, 2 `eret`, 0 stack frames, 0 cc1 moves | certain |
-| 0x8011C720-0x8011C7F0 | 208 | `main_asmblob_8011C720`: rspboot | no | RSP code (`mtc0` on RSP regs, IMEM jumps `09000419`..`09000402`), exactly 0xD0 bytes; both neighbours end/start with complete cc1 functions | certain |
+| 0x8010D860-0x8010E0D0 | 2,160 | `src/sn/exception.s` (was `asm/main.s`; section 6 below): SN exception vectors, vector installer, cache loops, `__osGetSR/__osSetSR`-shaped leaves, register dump, `eret` paths | no | 51 COP0 ops, 2 `cache`, 121 `ld/sd`, 153 `$k0/$k1` operands, 2 `eret`, 0 stack frames, 0 cc1 moves | certain |
+| 0x8011C720-0x8011C7F0 | 208 | rspboot, now `src/rsp/rspboot.s` (armips; `notes/MICROCODE.md`) | no | RSP code (`mtc0` on RSP regs, IMEM jumps `09000419`..`09000402`), exactly 0xD0 bytes; both neighbours end/start with complete cc1 functions | certain |
 | 0x801BC70C | 4 | zero pad before the RSP text | no | lone zero after `jr $ra` slot, next is 16-aligned | high |
-| 0x801BC710-0x801BF800 | 12,528 | RSP microcode (graphics + audio ucode text) | no | 171 j/jal with IMEM targets (0x040010xx-0x04001FFF), **0** with a CPU target; COP2 and LWC2/SWC2 throughout; ends `j 0x04001118; nop` + two zero words | certain |
+| 0x801BC710-0x801BF800 | 12,528 | RSP microcode: gspF3DEX_fifo, gspSprite2D, aspMain text, now `src/rsp/*.s` (armips; `notes/MICROCODE.md`) | no | 171 j/jal with IMEM targets (0x040010xx-0x04001FFF), **0** with a CPU target; COP2 and LWC2/SWC2 throughout; ends `j 0x04001118; nop` + two zero words | certain |
 | 0x801BF800-0x801C2C08 | 13,320 | IDO audio object 1: sequencer, 93 functions | **yes, needs IDO** | see "main1f2" below | certain |
 | 0x801C2C10-0x801C3708 | 2,808 | IDO audio object 2: audio manager, 7 functions | **yes, needs IDO** | same | certain |
 | 0x801C3710-0x801C4024 | 2,324 | IDO audio object 3: synth/FX construction, 9 functions | **yes, needs IDO** | same | certain |
@@ -179,3 +179,28 @@ their own). No prologue anywhere in them. Nothing to carve.
   `case 0x10:` that does nothing (nine words based at 0x10).
 * The IDO audio objects (18,480 B, 109 functions): needs IDO in the build.
 * `func_80191284` (536 B), as before.
+
+## 6. The exception code is now readable source (2026-12-09)
+
+[0x8010D860, 0x8010E0D0) is built from `src/sn/exception.s` (cpp for the
+names, then GNU as; glover.yaml's `o` segment `sn/exception`), byte-for-byte.
+One file: no fill, pad or seam record anywhere inside, so no object boundary
+is shown. No string or record names any routine, so the names are from
+behaviour: `sn_exc_vector_stub`/`sn_exc_vector_saved` and the TLB pair (the
+five-word stubs and the five words they displace), `sn_install_vectors`
+(func_8010D8D0), `sn_remove_vectors`, `sn_dcache_writeback_invalidate_all`,
+`sn_icache_invalidate_all`, `sn_get_sr`/`sn_set_sr` (func_8010D9B4/9C0),
+`sn_exception_handler` with its break functions `break 0x400`..`0x408`, and
+`sn_save_registers`. COP0 registers are named, the save area at D_801F5690 has
+a named layout, and each routine has a comment saying what it saves, what it
+talks to and how it returns. The file's header has the whole flow.
+
+Two things the ROM does that the source states rather than tidies: the break
+range test admits code 0x409, one past the nine-entry table, and `break
+0x408`'s result in $v0 is overwritten by the common exit before the caller
+sees it.
+
+The three names code_8010C920.c calls (func_8010D8D0, func_8010D9B4,
+func_8010D9C0) stay defined, as aliases; renaming them in the C is left for a
+commit of its own. That file's header comment still says "asm/main.s".
+

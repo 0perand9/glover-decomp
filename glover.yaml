@@ -1131,7 +1131,10 @@ segments:
       # the lower part is one object or several cannot be told (no fill inside
       # it, every seam FLUSH) and it is carved as one.
       - [0xD920, c, code_8010C920]
-      - [0xE860, asm, main]
+      # [0x8010D860, 0x8010E0D0): SN's exception handler and debugger entry,
+      # hand-written, built from src/sn/exception.s (cpp + GNU as; the
+      # Makefile's SN rule). One object: no fill or record inside it.
+      - [0xE860, o, sn/exception]
       # RUN 2'S OBJECT: [0x8010E0D0, 0x80110518), 24 functions, 5192 bytes.
       #
       # notes/MAIN_CARVE.md investigated this region and DECLINED it, naming
@@ -1224,7 +1227,11 @@ segments:
       # slot), so 0x8011C7F0 is PAD-proved.
       # find_boundaries.py reports 0x8011C780 instead, which is INSIDE this
       # stub; see notes/MAIN_CARVE.md for the cause.
-      - [0x1D720, asm, main_asmblob_8011C720]
+      # (2026-12-09) It is the SDK's rspboot, the RSP's boot microcode:
+      # every OSTask the game builds names it as ucode_boot. Built from
+      # src/rsp/rspboot.s by armips (notes/MICROCODE.md); the object defines
+      # rspbootTextStart/rspbootTextEnd, which replace D_8011C720/D_8011C7F0.
+      - [0x1D720, o, rsp/rspboot]
       - [0x1D7F0, c, code_8011C7F0]
       # "INK 4.20" -- the LINK 4.20 version banner.
       - [0x2BCB8, asm, main_seam_8012ACB8]
@@ -1985,7 +1992,19 @@ segments:
       # is a multiple of 16 bytes: the zero words at 0x801C2C08, 0x801C3708
       # and 0x801C4024 are each object's own section padding, emitted by the
       # compiler, so they are inside the c subsegments and not pad_ segments.
-      - [0x0BD70C, asm, main1f2]
+      #
+      # The RSP text, split by microcode (2026-12-09, notes/MICROCODE.md).
+      # The three objects are built from armips source, src/rsp/*.s (the
+      # Makefile's RSP rules); their .data halves are placed below, at
+      # main_data_r50z. Extents come from the OSTasks the game builds
+      # (code_80139D70.c, code_801C2C10.c), sizes from the next object:
+      #   gspF3DEX_fifo  F3DEX 1.21, fifo        0x801BC710  0x1430 bytes
+      #   gspSprite2D    Sprite2D 2.0H, XBUS     0x801BDB40   0xEA0
+      #   aspMain        the SDK audio ucode     0x801BE9E0   0xE20
+      - [0x0BD70C, asm, pad_801BC70C]
+      - [0x0BD710, o, rsp/gspF3DEX_fifo]
+      - [0x0BEB40, o, rsp/gspSprite2D]
+      - [0x0BF9E0, o, rsp/aspMain]
       - [0x0C0800, c, code_801BF800]
       - [0x0C3C10, c, code_801C2C10]
       - [0x0C4710, c, code_801C3710]
@@ -3464,7 +3483,20 @@ segments:
       # fill and stay in the fillers; above it, from 0x801F2640, is the RSP
       # microcode's data, not a game object's. Same chain as the tables above.
       - [0xF3190, .data, code_801BB710]
+      # main_data_r50z is now the one fill word at 0x801F263C (00004810).
+      # Above it, the microcodes' DMEM data (notes/MICROCODE.md), each the
+      # .data half of the object whose text is placed at 0x801BC710 up:
+      # gspF3DEX_fifo 0x801F2640 and gspSprite2D 0x801F2E40, 0x800 bytes
+      # each (the game's gfx tasks pass ucode_data_size 0x800,
+      # code_80139D70.c), and aspMain 0x801F3E00, 0x2C0 bytes up to
+      # code_801BF800's table. The 0x7C0 zero bytes 0x801F3640..0x801F3E00
+      # between the second and third are not shown to belong to either: no
+      # task, pointer or table reaches them. They stay a filler.
       - [0xF363C, data, main_data_r50z]
+      - { start: 0xF3640, type: o, name: rsp/gspF3DEX_fifo, section: .data }
+      - { start: 0xF3E40, type: o, name: rsp/gspSprite2D, section: .data }
+      - [0xF4640, data, main_data_801F3640]
+      - { start: 0xF4E00, type: o, name: rsp/aspMain, section: .data }
       # The IDO audio objects' .data (notes/IDO_AUDIO.md). Below 0x801F40C0
       # is the audio microcode's data (code_801C2C10 passes 0x801F3E00 as
       # the task's ucode_data); from there, in text order: code_801BF800's

@@ -234,12 +234,12 @@ extern void *D_8025D0BC;
 extern u8    D_80092030;
 extern u8    D_800B7830;
 extern u8    D_80105D0C;
-extern u8  D_8011C720;
-extern u8  D_8011C7F0;
-extern u8  D_801F2640;
-extern u8  D_801F2E40;
-extern u8  D_801BDB40;
-extern void func_801BC710(void);
+extern u8  rspbootTextStart;
+extern u8  rspbootTextEnd;
+extern u8  gspF3DEX_fifoDataStart;
+extern u8  gspSprite2DDataStart;
+extern u8  gspSprite2DTextStart;
+extern u8  gspF3DEX_fifoTextStart;
 extern u8 D_430;
 
 extern void func_801804A0(s32 arg0, s32 *arg1);
@@ -318,19 +318,19 @@ void func_80139F80(void) {
 }
 
 void func_8013A018(s32 arg0, s32 arg1) {
-    D_80202244[arg0]->unk18 = &D_8011C720;
-    D_80202244[arg0]->unk1C = (s32)&D_8011C7F0 - (s32)&D_8011C720;
+    D_80202244[arg0]->unk18 = &rspbootTextStart;
+    D_80202244[arg0]->unk1C = (s32)&rspbootTextEnd - (s32)&rspbootTextStart;
     switch (D_801EC7EB) {
     case 4:
-        D_80202244[arg0]->unk20 = func_801BC710;
-        D_80202244[arg0]->unk28 = &D_801F2640;
+        D_80202244[arg0]->unk20 = &gspF3DEX_fifoTextStart;
+        D_80202244[arg0]->unk28 = &gspF3DEX_fifoDataStart;
         D_80202244[arg0]->unk3C = &D_80025C60[D_801EC7D4];
         D_80202244[arg0]->unk14 = 0;
         break;
     }
     if (arg1 != 0) {
-        D_80202244[arg0]->unk20 = &D_801BDB40;
-        D_80202244[arg0]->unk28 = &D_801F2E40;
+        D_80202244[arg0]->unk20 = &gspSprite2DTextStart;
+        D_80202244[arg0]->unk28 = &gspSprite2DDataStart;
     }
     D_80202244[arg0 + 1]->unk40 = D_80202240;
 }
