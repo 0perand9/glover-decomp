@@ -82,31 +82,6 @@
 
 f32  sqrtf(f32 x);
 
-/* ObjC and ListC are the layouts src/code_801425D0.c and
- * src/code_8014A5C0.c already recovered and match against; only the members
- * this object actually reaches are named here, the rest is padding at the
- * established offsets. Contradicting a sibling's layout is not an option, so
- * these are copied rather than re-derived. */
-
-typedef struct ObjC {
-    /* 0x00 */ struct ObjC *next;
-    /* 0x04 */ u8   pad04[0x44];
-    /* 0x48 */ struct Asset *unk48;
-    /* 0x4C */ u8   pad4C[0xC];
-    /* 0x58 */ s16  unk58;
-    /* 0x5A */ s16  unk5A;
-    /* 0x5C */ u8   pad5C[0x10];
-    /* 0x6C */ u8   unk6C;
-    /* 0x6D */ u8   unk6D;
-    /* 0x6E */ u8   unk6E;
-    /* 0x6F */ u8   unk6F;
-} ObjC; /* 0x70 */
-
-typedef struct ListC {
-    /* 0x00 */ ObjC head;
-    /* 0x70 */ s32  count;
-} ListC;
-
 /* The three types src/code_8014FE88.c recovered for the scene-object table:
  * a 0x10-byte record per bank, holding the allocation to free, a live count,
  * and a pointer to 8-byte entries. Reproduced at its offsets. */
@@ -507,7 +482,7 @@ void func_8011C810(void) {
     ObjC *n;
     ObjC *next;
 
-    for (n = D_8028F350.head.next; n != &D_8028F350.head; n = next) {
+    for (n = D_8028F350.sentinel.next; n != &D_8028F350.sentinel; n = next) {
         next = n->next;
         func_80141720(&n);
     }
@@ -521,7 +496,7 @@ static __inline void drainSceneList(void) {
     ObjC *n;
     ObjC *next;
 
-    for (n = D_8028F350.head.next; n != &D_8028F350.head; n = next) {
+    for (n = D_8028F350.sentinel.next; n != &D_8028F350.sentinel; n = next) {
         next = n->next;
         func_80141720(&n);
     }
@@ -5125,8 +5100,8 @@ void func_80129AFC(void) {
         D_801ED400.min = 0x3D4;
         D_8028D7E0 = D_801ED400;
         D_801EC7DA = 3000;
-        func_8014FCF8(&D_8028F350.head.next->unk48, func_80139CA0("hubevil.bmp"), 1);
-        D_8028F350.head.next->unk48->unk0E--;
+        func_8014FCF8(&D_8028F350.sentinel.next->unk48, func_80139CA0("hubevil.bmp"), 1);
+        D_8028F350.sentinel.next->unk48->unk0E--;
     }
     if (D_802004E0 >= 0x35C && D_802004E0 <= 0x36C) {
         if (D_802004E0 == 0x36C) {

@@ -114,24 +114,6 @@ typedef struct ActSkel {
     /* 0x0C */ GfxB *unk0C;
 } GfxA;
 
-/* The backdrop node: src/code_8014A5C0.c's ObjC at its offsets, with only
- * the members this object writes named. */
-typedef struct ObjC {
-    /* 0x00 */ struct ObjC *next;
-    /* 0x04 */ struct ObjC *prev;
-    /* 0x08 */ u8   pad08[0x40];
-    /* 0x48 */ Src *unk48;
-    /* 0x4C */ s32  unk4C;
-    /* 0x50 */ u8   pad50[8];
-    /* 0x58 */ s16  unk58;
-    /* 0x5A */ s16  unk5A;
-    /* 0x5C */ u8   pad5C[0x10];
-    /* 0x6C */ u8   unk6C;
-    /* 0x6D */ u8   unk6D;
-    /* 0x6E */ u8   unk6E;
-    /* 0x6F */ u8   unk6F;
-} ObjC; /* 0x70 */
-
 /* Only the link of src/code_8014A5C0.c's 0x38-byte Spr is reached here. */
 
 /* The scene-object bank table and the two allocation arrays, exactly as

@@ -2310,6 +2310,60 @@ typedef struct Prim {
     /* 0x08 */ u8   pad08[0x10];
 } Prim;
 
+/* A screen primitive, 0x70 bytes: two links, a parent it may be placed
+ * relative to, a position, two Prim records and a picture (a backdrop
+ * layer, to code_8010E0D0.c and code_80182090.c).
+ * code_8014A5C0.c owns its list (ListC, 0x8028F350) and draws it; six files
+ * had a copy of that file's layout, which is the text. code_8011C7F0.c and
+ * code_8018E660.c had +0x48 as their `Asset`, which agrees with Src on
+ * everything they reach through it (+0x0E, u16; the picture func_8014FCF8
+ * binds). The loader (code_80182090.c) had s16 at +0x5C and +0x5E: it only
+ * hands their addresses to func_801831FC, a two-byte reader; code_8014A5C0.c
+ * reads +0x5D and +0x5F as bytes. */
+typedef struct ObjC {
+    /* 0x00 */ struct ObjC *next;
+    /* 0x04 */ struct ObjC *prev;
+    /* 0x08 */ struct ObjC *unk08; /* parent, when this node is placed relative
+                                    * to another */
+    /* 0x0C */ f32 unk0C;
+    /* 0x10 */ f32 unk10;
+    /* 0x14 */ u8  pad14[4];
+    /* 0x18 */ Prim unk18;
+    /* 0x30 */ Prim unk30;
+    /* 0x48 */ Src *unk48;
+    /* 0x4C */ s32 unk4C;
+    /* 0x50 */ s32 unk50; /* a whole word: func_8014CF98 reads it with lwc1 for
+                           * cvt.s.w and writes it with sw. func_8014B4A4 wants
+                           * only its low halfword and spells that (u16)unk50,
+                           * which gcc narrows to the big-endian lhu at +2 --
+                           * the same idiom it already uses for (u16)unk4C. */
+    /* 0x54 */ s32 unk54;
+    /* 0x58 */ s16 unk58;
+    /* 0x5A */ s16 unk5A;
+    /* 0x5C */ u8  unk5C;
+    /* 0x5D */ u8  unk5D;
+    /* 0x5E */ u8  unk5E;
+    /* 0x5F */ u8  unk5F;
+    /* 0x60 */ s16 unk60;
+    /* 0x62 */ s16 unk62;
+    /* 0x64 */ s16 unk64;
+    /* 0x66 */ s16 unk66;
+    /* 0x68 */ s32 unk68;
+    /* 0x6C */ u8  unk6C;
+    /* 0x6D */ u8  unk6D;
+    /* 0x6E */ u8  unk6E;
+    /* 0x6F */ u8  unk6F;
+} ObjC; /* 0x70 */
+
+/* The list of ObjC at 0x8028F350, its count at head + 0x70 (a member: see
+ * code_8014A5C0.c's header comment). Five files had it; code_8018B310.c's
+ * ListC was another list (NodeCList there).
+ * CHOICE: `sentinel`, as the other lists (the files said `head`). */
+typedef struct ListC {
+    /* 0x00 */ ObjC sentinel;
+    /* 0x70 */ s32  count;
+} ListC; /* 0x74 */
+
 /* RGBA: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
 typedef struct { u8 r, g, b, a; } RGBA;
 

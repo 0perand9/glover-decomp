@@ -33,46 +33,6 @@ typedef f32 Mtx4[4][4];
  * MEM_IN_STRUCT_P at the same time. See notes/nearmiss/probe_member_vs_scalar4.py
  * and notes/nearmiss/README_split_code_8014A5C0.md section 5. */
 
-typedef struct ObjC {
-    /* 0x00 */ struct ObjC *next;
-    /* 0x04 */ struct ObjC *prev;
-    /* 0x08 */ struct ObjC *unk08; /* parent, when this node is placed relative
-                                    * to another */
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ u8  pad14[4];
-    /* 0x18 */ Prim unk18;
-    /* 0x30 */ Prim unk30;
-    /* 0x48 */ Src *unk48;
-    /* 0x4C */ s32 unk4C;
-    /* 0x50 */ s32 unk50; /* a whole word: func_8014CF98 reads it with lwc1 for
-                           * cvt.s.w and writes it with sw. func_8014B4A4 wants
-                           * only its low halfword and spells that (u16)unk50,
-                           * which gcc narrows to the big-endian lhu at +2 --
-                           * the same idiom it already uses for (u16)unk4C. */
-    /* 0x54 */ s32 unk54;
-    /* 0x58 */ s16 unk58;
-    /* 0x5A */ s16 unk5A;
-    /* 0x5C */ u8  unk5C;
-    /* 0x5D */ u8  unk5D;
-    /* 0x5E */ u8  unk5E;
-    /* 0x5F */ u8  unk5F;
-    /* 0x60 */ s16 unk60;
-    /* 0x62 */ s16 unk62;
-    /* 0x64 */ s16 unk64;
-    /* 0x66 */ s16 unk66;
-    /* 0x68 */ s32 unk68;
-    /* 0x6C */ u8  unk6C;
-    /* 0x6D */ u8  unk6D;
-    /* 0x6E */ u8  unk6E;
-    /* 0x6F */ u8  unk6F;
-} ObjC; /* 0x70 */
-
-typedef struct ListC {
-    /* 0x00 */ ObjC head;
-    /* 0x70 */ s32 count;
-} ListC;
-
 
 /* 40-entry sprite/HUD slot table. D_8028DD58 and D_8028DD5A are not separate
  * arrays -- they are unk88/unk8A of this struct, which splat named after the
@@ -410,7 +370,7 @@ void func_8014A9D8(void) {
 }
 
 void func_8014A9FC(void) {
-    D_8028F350.head.next = D_8028F350.head.prev = &D_8028F350.head;
+    D_8028F350.sentinel.next = D_8028F350.sentinel.prev = &D_8028F350.sentinel;
     D_8028F350.count = 0;
 }
 
@@ -418,7 +378,7 @@ void func_8014AA20(ObjC *node) {
     ObjC *p;
 
     if (node->next == NULL) {
-        for (p = D_8028F350.head.next; p != &D_8028F350.head; p = p->next) {
+        for (p = D_8028F350.sentinel.next; p != &D_8028F350.sentinel; p = p->next) {
             if (p->unk54 < node->unk54) {
                 break;
             }
@@ -732,7 +692,7 @@ void func_8014B360(void) {
             g->w1 = (u32)D_801ED538;
         }
 
-        for (n = D_8028F350.head.next; n != &D_8028F350.head; n = n->next) {
+        for (n = D_8028F350.sentinel.next; n != &D_8028F350.sentinel; n = n->next) {
             if (n->unk60 != 0 && n->unk48 != 0) {
                 Gfx *g = D_80202240++;
                 g->w0 = 0xFA000000;
@@ -1510,7 +1470,7 @@ void func_8014CF98(void) {
     func_801C5710(D_8025D0C0 + 0x4080, D_8025D0C0, sp50);
     func_801C5398(sp10, sp50);
 
-    for (n = D_8028F350.head.next; n != &D_8028F350.head; n = n->next) {
+    for (n = D_8028F350.sentinel.next; n != &D_8028F350.sentinel; n = n->next) {
         if (n->unk62 != 0) {
             /* VSUB (include/structs.h): every operand an address. All three
              * loads of the actor's position are absolute (lui/lwc1 %lo) in

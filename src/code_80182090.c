@@ -828,37 +828,6 @@ typedef struct Water {
     /* 0x3A */ u8     pad3A[0x2];
 } Water; /* 0x3C */
 
-/* src/code_8014A5C0.c's ObjC, a backdrop layer. */
-typedef struct ObjC {
-    /* 0x00 */ struct ObjC *next;
-    /* 0x04 */ struct ObjC *prev;
-    /* 0x08 */ struct ObjC *unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ u8  pad14[0x34];
-    /* 0x48 */ Src *unk48;
-    /* 0x4C */ u8  pad4C[0x8];
-    /* 0x54 */ s32 unk54;
-    /* 0x58 */ s16 unk58;
-    /* 0x5A */ s16 unk5A;
-    /* 0x5C */ s16 unk5C;
-    /* 0x5E */ s16 unk5E;
-    /* 0x60 */ u8  pad60[0x2];
-    /* 0x62 */ s16 unk62;
-    /* 0x64 */ s16 unk64;
-    /* 0x66 */ s16 unk66;
-    /* 0x68 */ u8  pad68[0x4];
-    /* 0x6C */ u8  unk6C;
-    /* 0x6D */ u8  unk6D;
-    /* 0x6E */ u8  unk6E;
-    /* 0x6F */ u8  unk6F;
-} ObjC; /* 0x70 */
-
-typedef struct ListC {
-    /* 0x00 */ ObjC head;
-    /* 0x70 */ s32  count;
-} ListC;
-
 /* A save slot (src/code_80132940.c's), six of them at 0x801EAA44. */
 
 typedef struct Lights {
@@ -1196,7 +1165,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
             bd->unk6F = 0xFF;
         }
         if (sp28[0] != 0) {
-            bd->unk08 = &D_8028F350.head;
+            bd->unk08 = &D_8028F350.sentinel;
             for (sp58 = 0; sp58 < sp28[0]; sp58++) {
                 bd->unk08 = bd->unk08->next;
             }

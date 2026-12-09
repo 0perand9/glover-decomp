@@ -244,18 +244,6 @@ typedef struct Asset {
     /* 0x0E */ u16 unk0E;
 } Asset;
 
-typedef struct ObjC {
-    /* 0x00 */ struct ObjC *next;
-    /* 0x04 */ u8   pad04[0x44];
-    /* 0x48 */ Asset *unk48;
-    /* 0x4C */ u8   pad4C[0x24];
-} ObjC; /* 0x70 */
-
-typedef struct ListC {
-    /* 0x00 */ ObjC head;
-    /* 0x70 */ s32  count;
-} ListC;
-
 extern ListR D_802903C0;
 extern List D_80299210;
 extern ListC D_8028F350;
@@ -545,8 +533,8 @@ void func_8018E9AC(NodeG *a) {
         D_8028D7E0 = D_801ED400;
         break;
     case 40:
-        func_8014FCF8((void **)&D_8028F350.head.next->unk48, *(s32 *)a->unk24, 1);
-        D_8028F350.head.next->unk48->unk0E--;
+        func_8014FCF8((void **)&D_8028F350.sentinel.next->unk48, *(s32 *)a->unk24, 1);
+        D_8028F350.sentinel.next->unk48->unk0E--;
         break;
     case 39:
         if (a->unk14.w[1] > 0) {

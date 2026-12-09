@@ -438,3 +438,4 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `NodeB`, `ListB` (code_8018B310.c: the 0x100-byte nodes at 0x80299290) | `Collect`, `CollectList` (the allocation name); `ListB` is code_8014A5C0.c's sprite list |
 | a local `ListB` (code_8010E0D0.c, code_8011C7F0.c, code_8014A5C0.c); `D_8028D9C0.head` | `ListB` (structs.h); `D_8028D9C0.sentinel` |
 | `ListC` (code_8018B310.c: the group list at 0x802993A0) | `NodeCList`; `ListC` is code_8014A5C0.c's list of ObjC |
+| a local `ObjC`, `ListC` (six files); `D_8028F350.head` | `ObjC`, `ListC` (structs.h); `D_8028F350.sentinel`; `ObjC.unk48` is `Src *` (`Asset *` in code_8011C7F0.c, code_8018E660.c); the loader's `s16 unk5C`, `unk5E` are `u8 unk5C`..`unk5F` |
