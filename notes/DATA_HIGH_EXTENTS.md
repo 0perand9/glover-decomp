@@ -248,3 +248,8 @@ One `s32`, 801B4010 only. Below, code_801AE510's last referenced address is
 0x8029FA60 (an `s32`/pointer two files use); above, the twelve bytes up to
 code_801B6370's block at 0x8029FA80 are referenced by nothing and stay in
 the filler.
+
+### Shift test (at 8d546e7)
+
+2901 symbols moved as expected; all 13 references followed; no name of the
+object is a number; no raw word holds an address in either extent.
