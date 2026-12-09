@@ -48,6 +48,9 @@
  *                                defines them. (It was at "none" while two
  *                                of them had SDK types no game file could
  *                                name; PR/os_cont.h ended that.)
+ *   src/code_801B4010.c   all    its one, D_8029FA70.
+ *   src/code_801B6370.c   all    its two, D_8029FA80 and D_802A2000.
+ *   src/code_801BB710.c   all    its three, D_802AAFF0 .. D_802AB000.
  */
 
 #include "common.h"
@@ -562,9 +565,13 @@ extern s32 *D_8029FA5C;
 
 /* The pool of particles func_801B66D4 hands out; the count is declared by
  * code_80179810.c and code_801B4010.c, whose loops stop at 120. Four files. */
+extern s32 D_8029FA70;
+extern ActBeh D_8029FA80[120];
 extern Pcl D_802A2000[120];
 
 extern u8 D_802AAFF0[];
+extern s32 D_802AAFFC;
+extern u8 D_802AB000[];
 extern u8 D_802B0D10;
 extern u8 D_B02607C0[];
 extern u8 D_B0282600[];

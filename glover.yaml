@@ -3209,6 +3209,50 @@ segments:
       # and stays in main_data_r18c.
       - [0xF10A8, .data, code_80191120]
       - [0xF1194, data, main_data_r18c]
+      # src/code_8019A990.c's .data, ROM 0xF11B0..0xF1228, vram
+      # 0x801F01B0..0x801F0228 (notes/DATA_HIGH_EXTENTS.md). Its last
+      # variable, the s16[3] at 0x801F0228, ends off a word boundary in front
+      # of two bytes of fill, so it stays in main_data_r41z.
+      - [0xF11B0, .data, code_8019A990]
+      - [0xF1228, data, main_data_r41z]
+      # src/code_801A8E30.c's .data, ROM 0xF1280..0xF2A88, vram
+      # 0x801F0280..0x801F1A88: the bullets' sprite descriptions, the thirty
+      # bullet kinds, the palette and the tuning words
+      # (notes/DATA_HIGH_EXTENTS.md). The unreferenced 0.008f and the fill
+      # "    " behind it stay in main_data_r45z.
+      - [0xF1280, .data, code_801A8E30]
+      - [0xF2A88, data, main_data_r45z]
+      # src/code_801AE510.c's .data, ROM 0xF2A90..0xF2AF8, vram
+      # 0x801F1A90..0x801F1AF8 (notes/DATA_HIGH_EXTENTS.md). Behind it a zero
+      # word and the fill word 400030C0 stay in main_data_r46z.
+      - [0xF2A90, .data, code_801AE510]
+      - [0xF2AF8, data, main_data_r46z]
+      # src/code_801B4010.c's .data, ROM 0xF2B00..0xF2B18, vram
+      # 0x801F1B00..0x801F1B18 (notes/DATA_HIGH_EXTENTS.md). The eight bytes
+      # behind it read as fill.
+      - [0xF2B00, .data, code_801B4010]
+      - [0xF2B18, data, main_data_r47z]
+      # src/code_801B6370.c's .data, ROM 0xF2B20..0xF30E4, vram
+      # 0x801F1B20..0x801F20E4: the particle system's switch and its three
+      # tables (notes/DATA_HIGH_EXTENTS.md). The twelve bytes behind it,
+      # zeros and the fill word 00004010, stay in main_data_r48z.
+      - [0xF2B20, .data, code_801B6370]
+      - [0xF30E4, data, main_data_r48z]
+      # src/code_801B7B40.c's .data, ROM 0xF30F0..0xF3180, vram
+      # 0x801F20F0..0x801F2180 (notes/DATA_HIGH_EXTENTS.md). The byte at
+      # 0x801F2180 (D_801F2180) is the object's too but stays in the filler
+      # behind it: the fifteen bytes after it are not, and a `data` filler
+      # cannot start off a word boundary.
+      - [0xF30F0, .data, code_801B7B40]
+      - [0xF3180, data, main_data_r49z]
+      # src/code_801BB710.c's .data, ROM 0xF3190..0xF363C, vram
+      # 0x801F2190..0x801F263C: the cheat-code state and the 26-record code
+      # table. Extent and evidence: notes/DATA_HIGH_EXTENTS.md. The word in
+      # front (0x801F218C) and the one behind (0x801F263C) read as linker
+      # fill and stay in the fillers; above it, from 0x801F2640, is the RSP
+      # microcode's data, not a game object's. Same chain as the tables above.
+      - [0xF3190, .data, code_801BB710]
+      - [0xF363C, data, main_data_r50z]
       # gu/rotate.c's only static: the f32 pi/180 at vram 0x801F43A0, word
       # 0x3C8EFA35, whose section --pad-data16 pads to the 16-byte boundary
       # at 0x801F43B0. The run continues to os/initialize.c's block.
@@ -3394,6 +3438,22 @@ segments:
       # (splat writes its labels at absolute addresses inside a .space run).
       - { start: 0xF6680, type: .bss, vram: 0x801FA9E0, name: code_80133E60 }
       - { start: 0xF6680, type: bss,  vram: 0x801FB298, name: main_bss_r18 }
+      # src/code_801B6370.c's .bss, vram 0x8029FA80..0x802AA700: the
+      # particles' ActBeh records and the pool of 120 particles
+      # (notes/DATA_HIGH_EXTENTS.md). Flush against code_801B7B40's block,
+      # which is still in the filler behind it.
+      # src/code_801B4010.c's .bss: one word, 0x8029FA70; the twelve bytes
+      # behind it are unreferenced and stay in main_bss_r47z.
+      - { start: 0xF6680, type: .bss, vram: 0x8029FA70, name: code_801B4010 }
+      - { start: 0xF6680, type: bss,  vram: 0x8029FA74, name: main_bss_r47z }
+      - { start: 0xF6680, type: .bss, vram: 0x8029FA80, name: code_801B6370 }
+      - { start: 0xF6680, type: bss,  vram: 0x802AA700, name: main_bss_r48z }
+      # src/code_801BB710.c's .bss, vram 0x802AAFF0..0x802AB009: three
+      # globals (notes/DATA_HIGH_EXTENTS.md). The last one's length is a
+      # minimum; the bytes above it, unreferenced up to the IDO audio objects' .bss at 0x802AB010,
+      # stay in main_bss_r50z, whose vram is where the link puts it.
+      - { start: 0xF6680, type: .bss, vram: 0x802AAFF0, name: code_801BB710 }
+      - { start: 0xF6680, type: bss,  vram: 0x802AB009, name: main_bss_r50z }
       - { start: 0xF6680, type: .bss, vram: 0x802AD630, name: libultra/io/sptask }
       #  * 0x802AE890 is where io/vimgr.c's seven statics end -- viCounterMsg
       #    is an OSIoMesg and 0x802AE878 + 0x18 lands exactly there.

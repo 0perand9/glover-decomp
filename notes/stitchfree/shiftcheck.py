@@ -10,10 +10,21 @@ head of its .data and 16 at the head of its .bss. Everything from the
 object's .data up should then be 16 higher, and everything from its .bss up
 32 higher. This prints what is not.
 """
-import struct, sys, collections
+import struct, sys, collections, os
 
 DATA0, BSS0 = 0x801EC740, 0x801FA9E0          # where the two pads went in
 DATA_END, BSS_END = 0x801EC7A0, 0x801FB298    # the object's own extents
+# Another object's extents, from shift_obj.sh: SHIFT_EXTENTS="D0 DEND B0 BEND"
+# (hex vram; a missing section is given as an empty range, e.g. "0 0").
+if os.environ.get('SHIFT_EXTENTS'):
+    DATA0, DATA_END, BSS0, BSS_END = (int(x, 16) for x in os.environ['SHIFT_EXTENTS'].split())
+DPAD = BPAD = 16
+if DATA0 == 0:                  # no .data pad: the shift starts at the .bss pad
+    DATA0 = DATA_END = BSS0
+    DPAD = 0
+if BSS0 == 0:                   # no .bss pad
+    BSS0 = BSS_END = 0xFFFFFFFF
+    BPAD = 0
 IMG_END = 0x802B0D10
 PAD = 16
 
@@ -22,7 +33,7 @@ def f(a):
     """Where address a of the verified build should be in the shifted one."""
     if a is None or not (DATA0 <= a < IMG_END):
         return a
-    return a + (2 * PAD if a >= BSS0 else PAD)
+    return a + DPAD + (BPAD if a >= BSS0 else 0)
 
 
 def mine(a):
@@ -117,7 +128,7 @@ for a in r0:
         sites.add(p)
 diff = notsite = 0
 for p in range(0, len(i0) - PAD, 4):
-    q = p + PAD if p >= P0 else p
+    q = p + DPAD if p >= P0 else p
     if i0[p:p + 4] != i1[q:q + 4]:
         diff += 1
         if p not in sites:

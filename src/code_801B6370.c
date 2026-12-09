@@ -53,13 +53,6 @@ typedef struct PclKind {
     /* 0x10 */ s32 unk10;
 } PclKind; /* 0x14 */
 
-extern PclKind D_801F1F04[];
-/* What each kind's sprite animates from, indexed like D_801F1F04
- * (`sll $v1,$a0,4` at 0x801B6920); it sits directly behind the 38 textures
- * of D_801F1B24, whose frame arrays its entries point into. */
-extern WidgetDesc D_801F1D84[];
-/* Set to turn particles off: func_801B66D4 makes none. */
-extern s32 D_801F1B20;
 
 /* An actor's collision block, as far as this file reaches into it: the
  * two radii of its first sphere, +0x70 and +0x74 (swc1 at 0x801B6A2C/30). */
@@ -101,10 +94,129 @@ typedef struct PclTex {
     /* 0x08 */ char unk08[8];       /* the base name, sprintf's %s: 0x801B63F8 */
 } PclTex; /* 0x10 */
 
-extern PclTex D_801F1B24[];
-/* The particles' ActBeh records, one each: 120 * 0x50 bytes end where the
- * pool D_802A2000 begins. */
-extern ActBeh D_8029FA80[];
+/* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801F1B20,
+ * 0x801F20E4), DEFINED here in the ROM's order (glover.yaml carves the range
+ * out of the old main_data_r18c; notes/DATA_HIGH_EXTENTS.md has the extent's
+ * evidence, notes/STITCH_FREE.md the rules). The order of these lines is the
+ * layout. A variable holding zero is in .data because the source gave it an
+ * explicit `= 0`.
+ *
+ * Set to turn particles off: func_801B66D4 makes none. */
+s32 D_801F1B20 = 0;
+/* The textures. The frames pointer is NULL in the ROM, and so is every
+ * count but the one texture whose count is given (11: four frames of
+ * "fardus", flagged in unk06 not to be counted); func_801B6370 fills the rest
+ * in at start-up. src/code_80117020.c points sprites at [33] and [34], and
+ * src/code_8010E0D0.c and src/code_8011C7F0.c release every [i].unk00. */
+PclTex D_801F1B24[38] = {
+    { NULL, 0, 0, "smoke" },
+    { NULL, 0, 0, "smk" },
+    { NULL, 0, 0, "plat" },
+    { NULL, 0, 0, "ai_spl" },
+    { NULL, 0, 0, "bstar" },
+    { NULL, 0, 0, "glow" },
+    { NULL, 0, 0, "newisp" },
+    { NULL, 0, 0, "photon" },
+    { NULL, 0, 0, "sfair" },
+    { NULL, 0, 0, "fardus" },
+    { NULL, 0, 0, "score" },
+    { NULL, 4, 4, "fardus" },
+    { NULL, 0, 0, "acard00" },
+    { NULL, 0, 0, "ballg2" },
+    { NULL, 0, 0, "popa" },
+    { NULL, 0, 0, "popb" },
+    { NULL, 0, 0, "egg" },
+    { NULL, 0, 0, "tear" },
+    { NULL, 0, 0, "p" },
+    { NULL, 0, 0, "marble" },
+    { NULL, 0, 0, "firea" },
+    { NULL, 0, 0, "fireb" },
+    { NULL, 0, 0, "splat" },
+    { NULL, 0, 0, "heart" },
+    { NULL, 0, 0, "star" },
+    { NULL, 0, 0, "balls" },
+    { NULL, 0, 0, "bubble" },
+    { NULL, 0, 0, "glob" },
+    { NULL, 0, 0, "eolgb" },
+    { NULL, 0, 0, "eolcl" },
+    { NULL, 0, 0, "trop00" },
+    { NULL, 0, 0, "puff" },
+    { NULL, 0, 0, "cross" },
+    { NULL, 0, 0, "horn00" },
+    { NULL, 0, 0, "note00" },
+    { NULL, 0, 0, "ohno" },
+    { NULL, 0, 0, "rgarib" },
+    { NULL, 0, 0, "traj" },
+};
+/* What each kind's sprite animates from, indexed like D_801F1F04
+ * (`sll $v1,$a0,4` at 0x801B6920); it sits directly behind the 38 textures,
+ * whose records its entries point at. The pointer is a WidgetSub * (a frames
+ * pointer and a count, the head of a PclTex), so each entry names a texture
+ * record through a cast: the ROM has the record's address, 0x801F1B24 +
+ * k * 0x10, in the word (raw in the old blob; the four zero words of entry 4
+ * are a kind with no sprite). */
+WidgetDesc D_801F1D84[24] = {
+    { (WidgetSub *)&D_801F1B24[0], 0, 5, 160, 16, 32, 64, 1, 0 },
+    { (WidgetSub *)&D_801F1B24[1], 32, 2, 160, 32, 96, 96, 1, 0 },
+    { (WidgetSub *)&D_801F1B24[2], 0, 1, 128, 128, 32, 32, 0, 0 },
+    { (WidgetSub *)&D_801F1B24[3], 0, 5, 248, 32, 54, 32, 1, 0 },
+    { NULL, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { (WidgetSub *)&D_801F1B24[4], 0, 2, 255, 50, 96, 96, 1, 0 },
+    { (WidgetSub *)&D_801F1B24[5], 16, 1, 255, 50, 96, 96, 1, 0 },
+    { (WidgetSub *)&D_801F1B24[6], 16, 2, 255, 255, 64, 64, 1, 0 },
+    { (WidgetSub *)&D_801F1B24[7], 0, 4, 255, 128, 80, 32, 1, 0 },
+    { (WidgetSub *)&D_801F1B24[8], 0, 3, 255, 30, 128, 128, 1, 0 },
+    { (WidgetSub *)&D_801F1B24[9], 32, 2, 200, 100, 112, 112, 1, 0 },
+    { (WidgetSub *)&D_801F1B24[11], 0, 2, 255, 255, 96, 96, 1, 0 },
+    { (WidgetSub *)&D_801F1B24[8], 0, 5, 255, 100, 128, 64, 1, 0 },
+    { (WidgetSub *)&D_801F1B24[37], 0, 7, 128, 128, 32, 32, 1, 0 },
+    { (WidgetSub *)&D_801F1B24[14], 0, 5, 255, 255, 64, 100, 0, 0 },
+    { (WidgetSub *)&D_801F1B24[15], 0, 5, 255, 0, 2, 200, 1, 0 },
+    { (WidgetSub *)&D_801F1B24[18], 0, 4, 255, 255, 64, 64, 1, 0 },
+    { (WidgetSub *)&D_801F1B24[22], 16, 2, 255, 255, 64, 64, 0, 0 },
+    { (WidgetSub *)&D_801F1B24[23], 16, 5, 255, 0, 64, 128, 1, 0 },
+    { (WidgetSub *)&D_801F1B24[24], 0, 5, 255, 0, 64, 16, 1, 0 },
+    { (WidgetSub *)&D_801F1B24[26], 0, 0, 155, 155, 32, 32, 1, 0 },
+    { (WidgetSub *)&D_801F1B24[31], 0, 5, 255, 0, 48, 0, 1, 0 },
+    { (WidgetSub *)&D_801F1B24[37], 0, 5, 255, 0, 32, 32, 1, 0 },
+    { (WidgetSub *)&D_801F1B24[10], 0, 5, 255, 0, 64, 64, 1, 0 },
+};
+/* The kinds (see PclKind above). unk10 24 (0x18) is "none". */
+PclKind D_801F1F04[24] = {
+    { 0x0, 20, 0, 5.0f, 0.7f, 24 },
+    { 0x0, 0, 0, 5.0f, 0.9f, 24 },
+    { 0x1, 20, 0, 5.0f, 0.8f, 24 },
+    { 0x1, 20, 0, 5.0f, 0.8f, 24 },
+    { 0x1, 13, 6, 5.0f, 0.87f, 24 },
+    { 0x800000, 0, 0, 5.0f, 0.7f, 24 },
+    { 0x0, 30, 8, 5.0f, 0.7f, 24 },
+    { 0x0, 18, 8, 5.0f, 1.0f, 24 },
+    { 0x40000091, 30, 10, 7.0f, 0.8f, 5 },
+    { 0x0, 12, 0, 5.0f, 0.8f, 24 },
+    { 0x0, 0, 0, 5.0f, 0.8f, 24 },
+    { 0x0, 0, 0, 5.0f, 0.8f, 24 },
+    { 0x800000, 6, 0, 5.0f, 1.0f, 24 },
+    { 0x40000010, 60, 0, 5.0f, 1.0f, 5 },
+    { 0x0, 3, 0, 0.0f, 1.0f, 24 },
+    { 0x0, 4, 0, 0.0f, 1.0f, 24 },
+    { 0x1000000, 20, 0, 0.0f, 1.0f, 24 },
+    { 0x800000, 0, 0, 0.0f, 0.0f, 24 },
+    { 0x0, 14, 10, 0.0f, 0.8f, 24 },
+    { 0x800000, 8, 0, 0.0f, 0.0f, 24 },
+    { 0x0, 1000, 5, 0.0f, 1.0f, 24 },
+    { 0x0, 10, 5, 0.0f, 0.7f, 24 },
+    { 0x0, 12, 0, 5.0f, 0.8f, 24 },
+    { 0x0, 40, 0, 5.0f, 1.0f, 24 },
+};
+
+/* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x8029FA80,
+ * 0x802AA700), in the order include/variables.h declares them (address
+ * order; the Makefile's COMM_IN_ORDER keeps it). The particles' ActBeh
+ * records, one each: 120 * 0x50 bytes end where the pool begins, and the
+ * pool, 120 * 0x120 bytes, ends at 0x802AA700 where code_801B7B40's block
+ * begins. */
+ActBeh D_8029FA80[120];
+Pcl D_802A2000[120];
 
 s32 func_80139CA0(char *name);
 int sprintf(char *dst, const char *fmt, ...);

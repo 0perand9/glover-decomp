@@ -68,10 +68,6 @@ typedef struct ActCol {
 
 
 extern Vec3f D_801EC7BC;
-extern f32 D_801F2110;
-extern f32 D_801F2114;
-extern f32 D_801F2118;
-extern f32 D_801F211C;
 
 /* The 0x80-byte layout is src/code_8011C7F0.c's (SfxSlot at 0x58); the members
  * between are read off func_801B8824 and func_801B889C. */
@@ -157,9 +153,6 @@ typedef struct ObjB {
 extern ObjB D_802AA720;
 extern ObjB D_802AA828;
 extern ObjB D_802AA8A0;
-extern s32 D_801F2104;
-extern f32 D_801F2108;
-extern u8 D_801F210C;
 extern u8 *D_801EAB6C[];
 extern void *D_802AA798[2];
 extern s16 D_802AA700;
@@ -227,8 +220,6 @@ typedef struct ListQ {
 extern ListQ D_802AA9E0;
 
 extern Gfx *D_80202240;
-extern Vtx D_801F2120;
-extern Gfx D_801F2130[];
 
 /* The emitter state func_801BB554 fills in and func_801BB1DC runs every frame.
  * One object, not thirteen scalars: func_801BB1DC's spawn loop reads nine of
@@ -236,7 +227,6 @@ extern Gfx D_801F2130[];
 
 
 
-extern u8 D_801F20F4[][3];
 
 /* src/code_8014A5C0.c's Slot, the debris sprite func_8014E9F4 hands out: the
  * members func_801BB1DC sets, at that file's offsets and types. */
@@ -253,6 +243,57 @@ typedef struct Slot {
     /* 0x8A */ s16 unk8A;
 } Slot;
 
+/* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801F20F0,
+ * 0x801F2180), DEFINED here in the ROM's order (glover.yaml carves the range
+ * out of the old main_data_r18c; notes/DATA_HIGH_EXTENTS.md has the extent's
+ * evidence, notes/STITCH_FREE.md the rules). The order of these lines is the
+ * layout. A variable holding zero is in .data because the source gave it an
+ * explicit `= 0`.
+ *
+ * Set while a hint is being read (func_801B7C0C stores 1 and 0);
+ * src/code_8011C7F0.c and src/code_80133E60.c hold the player still on it.
+ * include/variables.h declares it. */
+u8 D_801F20F0 = 0;
+/* The weather drops' five colours, one RGB triple each (func_801BB5C4
+ * copies one into a drop's unkE8.unk1D..1F). */
+u8 D_801F20F4[5][3] = {
+    { 0xFD, 0xAD, 0x29 }, { 0xFF, 0xD2, 0x05 }, { 0xFE, 0x8D, 0x1E },
+    { 0xFB, 0xE3, 0x15 }, { 0xFF, 0x6A, 0x11 },
+};
+/* The hint panel: the cue it has reached, its text scale and its alpha. */
+s32 D_801F2104 = 0;
+f32 D_801F2108 = 0.0f;
+u8 D_801F210C = 0;
+/* The screen shake's tuning (func_801B9C44). */
+f32 D_801F2110 = 10.0f;
+f32 D_801F2114 = 60.0f;
+f32 D_801F2118 = 0.1f;
+f32 D_801F211C = 0.05f;
+/* The vertex every trail vertex starts as (func_801BA5BC): at the origin,
+ * grey 0xC8 and transparent. */
+Vtx D_801F2120 = { { { 0, 0, 0 }, 0, { 0, 0 }, { 0xC8, 0xC8, 0xC8, 0x00 } } };
+/* The trails' render state, which func_801BB0A4 calls (G_DL, 0x06) ahead of
+ * drawing the trails. Written as the words, as include/PR/gbi.h asks (it has
+ * no g* macros); each is annotated with the SDK command the words are,
+ * decoded against F3D's encoding. */
+Gfx D_801F2130[10] = {
+    { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
+    { 0xB6000000, 0x001F3204 }, /* gsSPClearGeometryMode(G_SHADE | G_SHADING_SMOOTH | G_CULL_BOTH |
+                                 *   G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD) */
+    { 0xBB000000, 0x00000000 }, /* gsSPTexture(0, 0, 0, 0, G_OFF) */
+    { 0xFCFFFFFF, 0xFFFE793C }, /* gsDPSetCombineMode(G_CC_SHADE, G_CC_SHADE) */
+    { 0xB900031D, 0x005049D8 }, /* gsDPSetRenderMode(G_RM_AA_ZB_XLU_SURF, G_RM_AA_ZB_XLU_SURF2) */
+    { 0xB7000000, 0x00000205 }, /* gsSPSetGeometryMode(G_SHADE | G_SHADING_SMOOTH | G_ZBUFFER) */
+    { 0xBA001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
+    { 0xBA001701, 0x00000000 }, /* gsDPPipelineMode(G_PM_NPRIMITIVE) */
+    { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
+    { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
+};
+/* Which of three sizes the next drop is (func_801BB1DC). NOT DEFINED HERE:
+ * it is a byte at 0x801F2180 and the next eleven bytes and the word behind
+ * them (00004010, fill in front of code_801BB710's .data at 0x801F2190) are
+ * nobody's, and a `data` filler cannot start off a word boundary, so it stays
+ * with them in main_data_r49z (as code_80182090's s16 at 0x801EFD44 does). */
 extern u8 D_801F2180;
 
 Slot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
