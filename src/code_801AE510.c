@@ -100,6 +100,39 @@
 #include "functions.h"
 #include "variables.h"
 
+/* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x8029F430,
+ * 0x8029FA64), in the order include/variables.h first declares them (one
+ * run in address order; the Makefile's COMM_IN_ORDER keeps it). The ball's
+ * state. Three gaps, at 0x8029F464, 0x8029F5D4 and 0x8029F974, are the
+ * global ladder's padding ahead of an object of 8 bytes or more (the Unk164,
+ * the Actor array, the Actor); there is nothing else unreferenced inside
+ * (notes/DATA_HIGH_EXTENTS.md).
+ *
+ * The hold height and its target (see below, ahead of func_80175388's
+ * users), then the three model records of the ball kinds ("gball" et al.,
+ * func_80150168) and the textures of its seven looks, indexed by kind
+ * (D_8029F440[0..6], bound by func_801AE510; code_8011C7F0.c names [6] as
+ * D_8029F458, an offset in linker_scripts/hardcoded_syms.txt). */
+f32 D_8029F430;
+f32 D_8029F434;
+s32 *D_8029F438;
+struct ActSkel *D_8029F43C;
+Src *D_8029F440[7];
+s32 *D_8029F45C;
+struct ActSkel *D_8029F460;
+Unk164 D_8029F468;
+struct ActSkel *D_8029F5CC;
+s32 *D_8029F5D0;
+/* Four actors: 0x8029F5D8 + 4 * 0xE4 is 0x8029F968, the next variable. */
+Actor D_8029F5D8[4];
+s32 *D_8029F968;
+s32 *D_8029F96C;
+struct ActSkel *D_8029F970;
+/* The ball. */
+Actor D_8029F978;
+s32 *D_8029FA5C;
+struct ActSkel *D_8029FA60;
+
 struct ActCol;
 
 /* 0x8029F46C..0x8029F487 is ONE object, and that is a codegen result rather
@@ -1257,12 +1290,11 @@ void func_801B1E48(void) {
     func_801B1B4C(&D_802902D8.unk34, &sp10);
 }
 
-/* How far the ball is held above (or sunk below) the hand, now and where it
- * is heading; func_80175388 eases the second, and each frame the first
- * moves half the way to it, at most D_801F1AF4 either way. D_801F1AF0 is
- * the full hold height, lower with the power-up D_80290188[9]. */
-extern f32 D_8029F430;
-extern f32 D_8029F434;
+/* D_8029F430 and D_8029F434 (defined above) are how far the ball is held
+ * above (or sunk below) the hand, now and where it is heading;
+ * func_80175388 eases the second, and each frame the first moves half the
+ * way to it, at most D_801F1AF4 either way. D_801F1AF0 is the full hold
+ * height, lower with the power-up D_80290188[9]. */
 
 #define CLAMP(x, lo, hi) MIN(MAX(lo, x), hi)
 

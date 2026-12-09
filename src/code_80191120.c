@@ -71,7 +71,18 @@ typedef struct ObjPlane {
  * (MdlSpr, structs.h, which is word-aligned: as a bare u8[0x18] cc1 copies
  * it with lwl/lwr/swl/swr pairs, twelve instructions too many). */
 
-extern u8 D_802996A8[59];
+/* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x802996A8,
+ * 0x8029F0E8), in the order include/variables.h declares them (address
+ * order; COMM_IN_ORDER keeps it). The byte per model (func_80191260 clears
+ * [0..58]), the 4-byte pointer behind it on the ladder, and the enemies:
+ * thirty records of 0x300 by extent, 0x802996E8 + 30 * 0x300 = 0x8029F0E8,
+ * eight bytes short of the next referenced word, and the loop over each
+ * enemy's routines in src/code_8011C7F0.c runs to D_801F0198. Every member
+ * other files reach at fixed addresses (code_8012C5E0, code_8019A990, ...)
+ * falls inside one of the thirty (notes/DATA_HIGH_EXTENTS.md). */
+u8 D_802996A8[59];
+struct ActSkel *D_802996E4;
+Unk300 D_802996E8[30];
 
 /* "UniqAct" and "UniqSpr", func_80191120's two allocation tags.  They are
  * externs only while func_80191284, which open-codes func_80191120 and so

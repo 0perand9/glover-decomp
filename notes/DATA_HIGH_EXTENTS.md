@@ -211,20 +211,40 @@ followed; one word-aligned raw hit, in the asset pack.
 The two eight-halfword tables are indexed by the ball kind; whether their
 last (zero) halfword is an element or alignment is not shown.
 
-### `.bss`: NOT DEFINED (waits for the D_8029F440 ruling)
+### `.bss`: `[0x8029F430, 0x8029FA64)`, defined (after the Src ruling)
 
-`D_8029F440` (`Src *` against `s32`) is pending an owner ruling, and the
-header rule needs every one of this object's globals declared alike. Until
-then, as before: the object's block is the ball's state,
-`[0x8029F430?, 0x8029FA64)`, and its
-lower end is not settled: 0x8029F398..0x8029F3AC are referenced only by
-code_80165340 and 0x8029F428 only by code_8018B310, between code_801A8E30's
-0x8029F394 and this object's first own word 0x8029F430. The block holds the
-records eighteen other objects use (`D_8029F468` Unk164, `D_8029F5D8` Actor[],
-the ball `D_8029F978` with the members other files name as globals
-0x8029F9A0..0x8029FA60). `include/variables.h` declares several of them
-already, so the header rule needs every one there, with types the other
-files agree on; that is reconcile work, not done here.
+| address | size | type | gap before it |
+|---|---|---|---|
+| 0x8029F430, 0x8029F434 | 4 + 4 | `f32` x2 | (block start) |
+| 0x8029F438 | 4 | `s32 *` | 0 |
+| 0x8029F43C | 4 | `struct ActSkel *` | 0 |
+| 0x8029F440 | 0x1C | `Src *[7]` | 0 (on 8 already) |
+| 0x8029F45C | 4 | `s32 *` | 0 |
+| 0x8029F460 | 4 | `struct ActSkel *` | 0 |
+| 0x8029F468 | 0x164 | `Unk164` | 4: ladder (8 for 8 bytes or more) |
+| 0x8029F5CC, 0x8029F5D0 | 4 + 4 | `struct ActSkel *`, `s32 *` | 0 |
+| 0x8029F5D8 | 0x390 | `Actor[4]` | 4: ladder |
+| 0x8029F968..0x8029F970 | 3 x 4 | `s32 *`, `s32 *`, `struct ActSkel *` | 0 |
+| 0x8029F978 | 0xE4 | `Actor` (the ball) | 4: ladder |
+| 0x8029FA5C, 0x8029FA60 | 4 + 4 | `s32 *`, `struct ActSkel *` | 0 |
+| *0x8029FA64* | 0xC | | filler, up to code_801B4010's word at 0x8029FA70 |
+
+Sixteen globals, every gap the global ladder's, nothing unreferenced inside.
+`D_8029F440[7]`: func_801AE510 binds [0..6]; 7 x 4 ends exactly at the next
+variable. code_8018B310's references at 0x8029F428, 0x8029F454 and
+0x8029F458 are `D_8029F440 - 0x18` (an address it forms), [5] and [6]: no
+variable of their own, so the unreferenced run 0x8029F3B0..0x8029F42F has no
+reference at all. The lower end, 0x8029F430, is the smaller claim: the block
+could start lower (0x8029F3B0..0x8029F420) with unused variables; nothing
+shows it. `Actor[4]`: 0x390 bytes, exactly to 0x8029F968.
+
+`include/variables.h` now declares all sixteen as one run in address order
+(it had `D_8029F440` out of order, ahead of the run, which would have put it
+first in the block; moved).
+
+Names other files use: `D_8029F458` (code_8011C7F0, `[6]`), `D_8029FA14`
+(this file, the ball's `unk9C`), `D_8029F487` (this file, `Unk164.unk1F`,
+its documented FREE-STANDING EXCEPTION) are offsets in `hardcoded_syms.txt`.
 
 ## code_801A8E30 (bullets)
 
@@ -305,7 +325,7 @@ subsegment cannot start at 0x801F022E, so the array stays `extern` in
 `D_801F01BA` and `D_801F01BE` are `defined:True` and `D_801F020C` has its
 size in `symbol_addrs.txt`; no name in the range is a number after the split.
 
-### `.bss`: NOT DEFINED (ownership too weak)
+### `.bss`: NOT DEFINED (ownership too weak) -- SUPERSEDED, see below
 
 Re-examined after feat/shared-types (no type conflicts remain). The range
 `[0x80299930, 0x8029F164)` is not one object's block by reference: inside it
@@ -621,3 +641,73 @@ references followed; no raw word-aligned hit.
 
 Shift tests (at 20986b0, .bss pads): code_801A6820 34/34 references followed,
 code_801A8E30 38/38; every symbol in the shifted region moved.
+
+Shift test (at 5cebfb9, .bss pad): 125 symbols in the shifted region moved;
+the three offset names moved; all 1669 references followed.
+
+## The list heads, `[0x80297C30, 0x802996A8)` (after feat/shared-types)
+
+Sizes from cc1 itself (`sizeof` of the shared types): `Lights` 0x68,
+`WindList` 0x40, `ListJ` 0x40, `CollectList` 0x104, `GaribList` 0xDC,
+`SpikeList` 0x10, `PuzzleList` 0x54.
+
+| block | owner | contents | evidence |
+|---|---|---|---|
+| `[0x80297C30, 0x80299208)` | code_80188F90 | `s32`, `Light[100][2]`, 3 x `u8`, `D_802988BC`, `Lights`, `Vec3f[14]`, `Req[50]`, `Lights D_802991A0` | contiguous on the ladder, every word 80188F90's or a member of its records. **Not defined**: `Req` is a type of that file alone, and `D_802988BC` is `Unk80154300 *` there and `Asset *` in code_8011C7F0; both need feat/shared-types |
+| `[0x80299210, 0x80299250)` | **code_8018A9D0** | `WindList D_80299210` | its members are 8018A9D0's (and 8018E660's); a 16-byte boundary 8 bytes past the Lights end, where the ladder would have put a contiguous global at 0x80299208: an object start. Defined |
+| `[0x80299250, 0x80299290)` | 18A9D0 or 18B310 | `ListJ D_80299250` | referenced by 11C7F0, 179810, 1A8E30, 1B4010 and by neither candidate. **Left** in a filler |
+| `[0x80299290, 0x8029947C)` | **code_8018B310** by position | `CollectList`, `s32 D_80299394[1]`, `s32 D_80299398`, `GaribList D_802993A0` | the only object with text between the wind list's and the spike list's owners; contiguous on the ladder (GaribList on 8). Defined |
+| `[0x80299488, 0x80299498)` | **code_8018E380** | `SpikeList D_80299488` | its members are referenced by 8018E380 alone. Defined. The 0xC bytes in front (0x8029947C..0x80299487) are an unreferenced 4-byte variable plus ladder pad in one of the two objects, or block padding; not claimed |
+| `[0x802994A0, 0x80299698)` | **code_8018E660** | `Vec3f`, `s32`, `PuzzleList D_802994B0`, `s32[100]` | 16-byte boundary after the spike list; every gap the ladder's. Defined |
+
+Removed with it: `D_802994B0 = 0x802994B0;` in `hardcoded_syms.txt`, a pin
+from before (the sentinel splat could not label) that would have overridden
+the definition. New offsets there: `D_80299244` (code_8012C5E0, the wind
+sentinel's member at +0x34), `D_80299478` (code_80182090, the garib count).
+`include/variables.h` had the five heads in an out-of-order group; they are
+now in the address-ordered run with their files' other globals.
+
+### code_80191120's `.bss`: `[0x802996A8, 0x8029F0E8)`, defined
+
+`u8 D_802996A8[59]` (func_80191260 clears [0..58]; the pointer behind it is
+at +0x3C on the 4 ladder), `struct ActSkel *D_802996E4`, and
+`Unk300 D_802996E8[30]`: 30 x 0x300 = 0x5A00 ends at 0x8029F0E8, eight bytes
+short of the next referenced word (0x8029F0F0). This settles most of what
+the previous section called a band: every address other objects reference
+alone in 0x80299930..0x80299FA0 is a member of one of the thirty enemies at
+a fixed index (code_8012C5E0, code_8012ACC0, code_80179810, code_801A8E30,
+code_8011AB30, code_80182090 and code_8019A990 reach records 0..2 by
+address). Five of those files declare the member as a global of its own:
+`D_802997BC`, `D_80299960`, `D_8029999C`, `D_802999E8`, `D_80299A40` are
+offsets in `hardcoded_syms.txt`. The eight bytes at 0x802996A0 in front of
+the block (on a 16-byte boundary after code_8018E660's array) are not
+claimed. The `.data` word 0x801F0194 (`&D_802996E8`, also this object's)
+now points at the definition.
+
+Shift tests (at 76e71ed, each from a verified build, .bss pads): 8018A9D0
+13/13 references followed, 8018B310 81/81, 8018E380 7/7, 8018E660 29/29;
+every symbol moved, the offset names with them.
+
+### Above the enemies: `[0x8029F0E8, 0x8029F170)`
+
+| address | referenced by | decision |
+|---|---|---|
+| 0x8029F0F0 | 801425D0, 801A8E30 (`struct ActSkel *`, variables.h) | between code_80191120's block and code_80197360's word; either object's by position, neither references it. **Left** |
+| 0x8029F100 | code_80197360 only (`s32`) | on a 16-byte boundary. **Defined** in code_80197360 (a global: a four-byte variable aligns to 4 as a static too, so nothing shows `static`) |
+| 0x8029F110..0x8029F163 | code_8019A990 only | **Not defined**, see below |
+
+code_8019A990's sixteen words do not fit either alignment rule
+(notes/BSS_ALIGNMENT.md) as the file declares them: `Vec3f D_8029F124[2]`
+(0x18 bytes) sits at 4 mod 8, where a global of that size goes on 8 by the
+ladder and a static on 8 by divisibility; and `u8 D_8029F144[3]` is followed
+by a byte the object reads at 0x8029F146 that no declaration covers, and a
+`u8` at 0x8029F148 that the ladder (no alignment for one byte) would have put
+at 0x8029F147. So the declarations are not the original variables here: two
+separate twelve-byte statics at 0x8029F124 and 0x8029F130 would fit (a
+static of 12 aligns to 4), as would a 4-byte `D_8029F144`, but each means
+respelling matched code (`D_8029F124[1]`) and measuring it. Left for that
+work; nothing is defined in the block. (For feat/shared-types: no struct
+type is involved, only how code_8019A990 declares these.)
+
+Shift tests: code_80191120 (at ea76005) 305/305 references followed, the
+five offset names moved; code_80197360 (at 7cbf158) 3/3.

@@ -51,9 +51,12 @@
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
-/* A per-frame count func_8019787C keeps and func_80198C20 clears; only this
- * object touches it. */
-extern s32    D_8029F100;
+/* THIS OBJECT'S UNINITIALISED GLOBAL: its .bss, the word at 0x8029F100
+ * (notes/DATA_HIGH_EXTENTS.md). A per-frame count func_8019787C keeps and
+ * func_80198C20 clears; only this object touches it. Not `static` for want
+ * of evidence: a four-byte variable aligns to 4 under either rule
+ * (notes/BSS_ALIGNMENT.md). */
+s32 D_8029F100;
 extern s32    sprintf(void *buf, void *fmt, ...);
 s32 func_80198310(Unk300 *o, Instr *in);
 void func_801B70F8(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);

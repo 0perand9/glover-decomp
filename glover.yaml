@@ -3615,6 +3615,28 @@ segments:
       # particles' ActBeh records and the pool of 120 particles
       # (notes/DATA_HIGH_EXTENTS.md). Flush against code_801B7B40's block,
       # which is still in the filler behind it.
+      # Four list-head objects (notes/DATA_HIGH_EXTENTS.md):
+      # code_8018A9D0's wind list, code_8018B310's collectibles and garibs,
+      # code_8018E380's spike list, code_8018E660's puzzles. ListJ
+      # (0x80299250), between the first two, is neither's by reference and
+      # stays in a filler, as do the gaps between the blocks.
+      - { start: 0xF6680, type: .bss, vram: 0x80299210, name: code_8018A9D0 }
+      - { start: 0xF6680, type: bss,  vram: 0x80299250, name: main_bss_r37z }
+      - { start: 0xF6680, type: .bss, vram: 0x80299290, name: code_8018B310 }
+      - { start: 0xF6680, type: bss,  vram: 0x8029947C, name: main_bss_r38z }
+      - { start: 0xF6680, type: .bss, vram: 0x80299488, name: code_8018E380 }
+      - { start: 0xF6680, type: bss,  vram: 0x80299498, name: main_bss_r39z }
+      - { start: 0xF6680, type: .bss, vram: 0x802994A0, name: code_8018E660 }
+      - { start: 0xF6680, type: bss,  vram: 0x80299698, name: main_bss_r40z }
+      # src/code_80191120.c's .bss, vram 0x802996A8..0x8029F0E8: one byte per
+      # enemy model, a pointer and the thirty enemies
+      # (notes/DATA_HIGH_EXTENTS.md).
+      - { start: 0xF6680, type: .bss, vram: 0x802996A8, name: code_80191120 }
+      - { start: 0xF6680, type: bss,  vram: 0x8029F0E8, name: main_bss_r41z }
+      # src/code_80197360.c's .bss: the word at 0x8029F100, on a 16-byte
+      # boundary between the enemies and code_8019A990's words.
+      - { start: 0xF6680, type: .bss, vram: 0x8029F100, name: code_80197360 }
+      - { start: 0xF6680, type: bss,  vram: 0x8029F104, name: main_bss_r42z }
       # src/code_801A6820.c's .bss, the footprint list [0x8029F170,
       # 0x8029F204), and src/code_801A8E30.c's, the bullet list [0x8029F210,
       # 0x8029F398) (notes/DATA_HIGH_EXTENTS.md). What lies between them and
@@ -3626,6 +3648,11 @@ segments:
       - { start: 0xF6680, type: bss,  vram: 0x8029F398, name: main_bss_r44z }
       # src/code_801B4010.c's .bss: one word, 0x8029FA70; the twelve bytes
       # behind it are unreferenced and stay in main_bss_r47z.
+      # src/code_801AE510.c's .bss, vram 0x8029F430..0x8029FA64: the ball's
+      # state (notes/DATA_HIGH_EXTENTS.md). Its lower end is the smaller claim;
+      # the twelve bytes above it stay in main_bss_r46z.
+      - { start: 0xF6680, type: .bss, vram: 0x8029F430, name: code_801AE510 }
+      - { start: 0xF6680, type: bss,  vram: 0x8029FA64, name: main_bss_r46z }
       - { start: 0xF6680, type: .bss, vram: 0x8029FA70, name: code_801B4010 }
       - { start: 0xF6680, type: bss,  vram: 0x8029FA74, name: main_bss_r47z }
       - { start: 0xF6680, type: .bss, vram: 0x8029FA80, name: code_801B6370 }

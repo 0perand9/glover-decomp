@@ -40,6 +40,16 @@
 #include "functions.h"
 #include "variables.h"
 
+/* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x802994A0,
+ * 0x80299698), in the order include/variables.h declares them (address
+ * order; COMM_IN_ORDER keeps it). Every gap is the global ladder's: the
+ * PuzzleList (0x54) ends at 0x80299504 and the array of a hundred words,
+ * 8 bytes or more, goes on 8 (notes/DATA_HIGH_EXTENTS.md). */
+Vec3f D_802994A0;
+s32 D_802994AC;
+PuzzleList D_802994B0;
+s32 D_80299508[100];
+
 /* The shapes behind Condition.unk0C: a box (kinds 26, 28, 30; func_80148F10
  * takes it), the same record read as a centre and a radius at +0x18 (27,
  * 29, 31), and an upright cylinder (32). */
@@ -85,7 +95,6 @@ typedef union Vec3fA {
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 
-extern s32 D_80299508[100];
 
 void func_8018E7A4(Puzzle *n);
 void func_8018E888(ActionList *l);
@@ -109,8 +118,6 @@ extern ListR D_802903C0;
 extern Fog D_801ED400;
 extern NmeType D_801EFDE4[];
 /* Where the camera was last sent by action 19, and the frame it was. */
-extern Vec3f D_802994A0;
-extern s32 D_802994AC;
 
 s32 func_80191024(s16 a);
 Plat *func_8017DBA0(s32 id);
