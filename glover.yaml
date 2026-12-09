@@ -3164,6 +3164,12 @@ segments:
       # and stays in main_data_r18c.
       - [0xF10A8, .data, code_80191120]
       - [0xF1194, data, main_data_r18c]
+      # src/code_8019A990.c's .data, ROM 0xF11B0..0xF1228, vram
+      # 0x801F01B0..0x801F0228 (notes/DATA_HIGH_EXTENTS.md). Its last
+      # variable, the s16[3] at 0x801F0228, ends off a word boundary in front
+      # of two bytes of fill, so it stays in main_data_r41z.
+      - [0xF11B0, .data, code_8019A990]
+      - [0xF1228, data, main_data_r41z]
       # src/code_801A8E30.c's .data, ROM 0xF1280..0xF2A88, vram
       # 0x801F0280..0x801F1A88: the bullets' sprite descriptions, the thirty
       # bullet kinds, the palette and the tuning words

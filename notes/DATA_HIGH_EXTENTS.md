@@ -344,3 +344,43 @@ followed; the one number is `D_801F19B6`, which nothing names. Every raw hit
 is in the asset pack or the microcode. The word at 0x801F1908 that the
 code_801B6370 test found not following is now `&D_801F1D84[22]`, a
 relocation.
+
+## code_8019A990 (the enemies)
+
+### `.data`: `[0x801F01B0, 0x801F0228)` defined; 0x801F0228 left in the filler
+
+29 scalars and one `u8[5][3]`, every one referenced by this object only,
+each group by one function (the comments at the definitions name them). In
+front: code_80191120's last variable is the f32 at 0x801F01A0 and
+0x801F01A4..0x801F01AF is fill ("XZ.?uflow@?$"). Two `.align 2` pads are
+cc1's (none here: the s16 run is four, the colour table is followed by an
+s32 on its word after one pad byte at 0x801F021B).
+
+The object's last variable, `s16 D_801F0228[3]` = {1, 5, 15} (indexed by the
+hub chicken, func_801A6170), ends at 0x801F022E, and the two bytes behind it
+are fill ("ar") in front of code_801A6820's block at 0x801F0230. A `data`
+subsegment cannot start at 0x801F022E, so the array stays `extern` in
+`main_data_r41z` (the code_80182090 precedent).
+
+`D_801F01BA` and `D_801F01BE` are `defined:True` and `D_801F020C` has its
+size in `symbol_addrs.txt`; no name in the range is a number after the split.
+
+### `.bss`: NOT DEFINED
+
+The object's block is roughly `[0x80299930, 0x8029F164)`, interleaved with
+references from code_80191120, code_801A8E30 and code_8012C5E0 at its low end
+(0x80299930..0x802999E8), so its lower boundary needs the code_80191120
+block settled first. Not attempted.
+
+## code_801A6820 (footprints, shadows): NOT DONE
+
+Its `.data` is `[0x801F0230, 0x801F027A)`: two halfwords (only 0x801F0232
+referenced), `D_801F0238` (0x40 bytes) and the two bytes `D_801F0278/9`. The
+blocker is `D_801F0238`'s type: `include/variables.h` declares it `MtxF`,
+which `code_801425D0.c` needs (it copies it whole into an `ActShad.unk10`),
+while its bytes are four vertices (`PtclVtx`, as code_801A6820 uses the
+address), integers and not floats. A definition has to agree with the
+header's declaration in the defining file, and an `MtxF` initialiser of
+these bytes would be floats no one wrote. Needs a ruling on the type (or the
+header declaring it as the vertices and code_801425D0 reading it as such,
+byte-neutral or not).

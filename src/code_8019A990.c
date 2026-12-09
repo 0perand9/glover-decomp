@@ -157,9 +157,62 @@ extern f32  sqrtf(f32 x);
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
+/* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801F01B0,
+ * 0x801F0228), DEFINED here in the ROM's order (glover.yaml carves the range
+ * out of the old main_data_r18c; notes/DATA_HIGH_EXTENTS.md has the extent's
+ * evidence, notes/STITCH_FREE.md the rules). The order of these lines is the
+ * layout. Every one is read by this object only, each group by one function.
+ *
+ * func_8019B3DC. */
+f32 D_801F01B0 = 0.96f;
+f32 D_801F01B4 = 0.1f;
+/* func_8019C52C. */
+s16 D_801F01B8 = 1;
+s16 D_801F01BA = 1;
+s16 D_801F01BC = 120;
+s16 D_801F01BE = 20;
+f32 D_801F01C0 = 3.0f;
+/* func_801A0444. */
+f32 D_801F01C4 = 1000.0f;
+s32 D_801F01C8 = 0;
+s32 D_801F01CC = 0;
+/* func_801A1558. */
+f32 D_801F01D0 = 4.0f;
+f32 D_801F01D4 = 0.2f;
+f32 D_801F01D8 = 150.0f;
+f32 D_801F01DC = 65.0f;
+f32 D_801F01E0 = 6.0f;
+f32 D_801F01E4 = 8.0f;
+f32 D_801F01E8 = -10.0f;
+/* func_801A21B8. */
+f32 D_801F01EC = 130.0f;
+/* func_801A29F0 (D_801F0204, D_801F0208 too, below). */
+f32 D_801F01F0 = 900.0f;
+f32 D_801F01F4 = 0.001f;
+s32 D_801F01F8 = 100;
+/* func_801A5EDC. */
+f32 D_801F01FC = 20.0f;
+f32 D_801F0200 = -4.0f;
+f32 D_801F0204 = 0.05f;
+s32 D_801F0208 = 0;
+/* func_801A44F8: five colours for its exhaust (the same five triples as
+ * src/code_801B7B40.c's weather, a copy of its own), then three words. */
+u8 D_801F020C[5][3] = {
+    { 0xFD, 0xAD, 0x29 }, { 0xFF, 0xD2, 0x05 }, { 0xFE, 0x8D, 0x1E },
+    { 0xFB, 0xE3, 0x15 }, { 0xFF, 0x6A, 0x11 },
+};
+s32 D_801F021C = 360;
+s32 D_801F0220 = 0;
+f32 D_801F0224 = 0.0f;
+/* The hub chickens' frame counts, one per chicken (1, 5, 15), indexed by
+ * func_801A67E4() in func_801A6170. NOT DEFINED HERE: the three halfwords
+ * end at 0x801F022E and the two bytes behind them are fill ("ar"), so the
+ * object's .data ends off a word boundary, where a `data` filler cannot
+ * start; the array stays in main_data_r41z with the fill, as
+ * src/code_80182090.c's s16 at 0x801EFD44 does. */
+
 /* Callees of the enemy routines further down, as the files that define them
  * have them. */
-extern f32 D_801F01EC;
 void func_80133BD0(Unk300 *o);
 void func_801B0DDC(void);
 extern f32 D_801F0DA0;
@@ -415,8 +468,6 @@ void func_8019B078(Unk300 *o) {
     }
 }
 
-extern f32 D_801F01B0;
-extern f32 D_801F01B4;
 /* Still assembly in src/code_80147000.c.  From this call: two quaternions, a
  * weight passed in $a2 (0.8f as lui/ori) and a destination. */
 void func_80148000(Quat *a, Quat *b, f32 t, Quat *dst);
@@ -831,11 +882,6 @@ void func_8019C020(Unk300 *o) {
     }
 }
 
-extern s16 D_801F01B8;
-extern s16 D_801F01BA;
-extern s16 D_801F01BC;
-extern s16 D_801F01BE;
-extern f32 D_801F01C0;
 /* Both still assembly in src/code_801AE510.c (func_801AEB0C is C there with a
  * pointer parameter and is called here with 500); guesses from these calls. */
 void func_801AEC14(void);
@@ -2223,9 +2269,6 @@ typedef struct PlatPath {
 } PlatPath;
 
 /* Assembly in src/code_80165340.c; guesses from the calls here. */
-extern f32 D_801F01C4;
-extern s32 D_801F01C8;
-extern s32 D_801F01CC;
 
 /* Zeroes a vector through its address, as the header's vector macros do
  * theirs; this one is this file's.  Required at 0x801A0EDC: see
@@ -2511,13 +2554,6 @@ void func_801A0444(Unk300 *o) {
     }
 }
 
-extern f32 D_801F01D0;
-extern f32 D_801F01D4;
-extern f32 D_801F01D8;
-extern f32 D_801F01DC;
-extern f32 D_801F01E0;
-extern f32 D_801F01E4;
-extern f32 D_801F01E8;
 
 /* The frame of a boss that shrinks when it is hurt.  Its size (the last
  * sphere's radius) eases towards its target a step of at most 1 a frame and
@@ -2962,11 +2998,6 @@ extern s32    D_8029F11C;      /* effects spawned in animation 2 */
 extern Actor *D_8029F120;      /* level 0x12: the actor of kind 0x3F */
 extern Vec3f  D_8029F124[2];   /* level 0x28: its last two positions, D_801F0208 the newer */
 extern s32    D_8029F13C;      /* level 0x28: a countdown from 0x4E */
-extern f32 D_801F01F0;
-extern f32 D_801F01F4;
-extern s32 D_801F01F8;
-extern f32 D_801F0204;
-extern s32 D_801F0208;
 /* The actor at 0x801FA840, as src/code_8012C5E0.c has it (its "spring.ndo";
  * here the bomb of level 0x12). */
 extern f32 D_801ED680;
@@ -3463,10 +3494,6 @@ extern u8  D_8029F148;      /* the counter of the loop over its two arms, a glob
 extern s32 D_8029F14C;      /* frames, for the bob; zeroed at each descent */
 extern s32 D_8029F150;
 extern s32 D_8029F154;      /* the frame it last fired on */
-extern u8  D_801F020C[5][3];  /* five colours for its exhaust */
-extern s32 D_801F021C;
-extern s32 D_801F0220;
-extern f32 D_801F0224;
 
 /* Copies a vector through two addresses, as the header's vector macros take
  * theirs; this one is this file's.  Required at 0x801A4C7C: see
@@ -3910,8 +3937,6 @@ void func_801A44F8(Unk300 *o) {
     }
 }
 
-extern f32 D_801F01FC;
-extern f32 D_801F0200;
 
 /* Two particles of kind 12 with velocity `vel`, one from each side of the
  * enemy: the offset (+-D_801F01FC, D_801F0200, 4) turned by its orientation.
