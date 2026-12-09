@@ -120,6 +120,7 @@ extern s16 D_801EC878;
 extern Meter D_80284DC0[];
 
 extern ListB D_8028D9C0;
+extern SprSlot D_8028DCD0[];
 extern ListC D_8028F350;
 /* The default best times, D_801E6790's backup: six-byte records at alignment
  * 2, the layout four files call LevelBest (code_8011C7F0.c's comment has it).
