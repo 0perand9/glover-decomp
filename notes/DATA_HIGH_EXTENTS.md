@@ -832,3 +832,7 @@ end of its array, so:
   writes and code_801802E0 reads; code_8017F25C's block or code_801802E0's
   (which begins with words at 0x80296C60), and not defined.
 Defined as globals in first-declaration order (the header declares none).
+
+Shift tests: code_8015C350 (at 6a0c7ea) 56/56 references followed, the nine
+offset names moved, raw hits only in the asset pack; code_8017F25C (at
+8fa137f) 6/6, every symbol moved.
