@@ -2186,7 +2186,8 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
  *    members give the same bytes. The "< 8" test is an UNSIGNED compare in
  *    the ROM (0x80186F34: lbu + sltiu 8), hence the (u8) cast; "== 0x29"
  *    needs the sign-extended lb (0x80187060), hence none.
- *  - The D_802900E0 store is "D_802900E0.cur = arg2" (see its declaration).
+ *  - The 0x802900E0 store is "D_8028FBD8.unk508 = arg2", a member (the
+ *    measurement is above, after func_801B87E8's prototype).
  */
 s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
     s16 sp18[8];
