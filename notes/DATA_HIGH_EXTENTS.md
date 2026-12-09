@@ -669,3 +669,7 @@ now in the address-ordered run with their files' other globals.
 
 `[0x802996A8, ..)` is code_80191120's enemy state, which runs into the band
 below (next section); not attempted.
+
+Shift tests (at 76e71ed, each from a verified build, .bss pads): 8018A9D0
+13/13 references followed, 8018B310 81/81, 8018E380 7/7, 8018E660 29/29;
+every symbol moved, the offset names with them.
