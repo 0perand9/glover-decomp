@@ -40,10 +40,11 @@
  * instructions (26/28 against 28/28).
  *
  * Still GLOBAL_ASM, with the best attempt of each in notes/nearmiss/ido_audio/:
- *   func_801C15B8  the track step; partial (85/273 at best).
- *   func_801C1C1C  pitch: 4/75, the f32 parameter is homed in $f14 in the
+ *   func_801C15B8  the track step; 230/273, temporaries numbered differently
+ *                  from 0x23C on.
+ *   func_801C1C1C  pitch: 52/75, the f32 parameter is homed in $f14 in the
  *                  ROM and $f12 in every spelling tried.
- *   func_801C249C  bank relocation; 23/115, register and frame differences.
+ *   func_801C249C  bank relocation; 28/115.
  *   func_801C2A84  table relocation; IDO's unrolled loop with a different
  *                  register assignment (moves the base out of $a1).
  *

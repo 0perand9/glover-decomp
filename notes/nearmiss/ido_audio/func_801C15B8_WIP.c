@@ -2,11 +2,10 @@ void func_801C15B8(SeqTrack *t, s32 voice) {
     u8 *p = t->unk004;
     u8 cmd;
     s32 note;
-    SeqBank *bank;
     u16 sound;
-    u8 tr;
-    u8 v;
+    SeqBank *bank;
     u32 start;
+    ALWaveTable *wave;
 
     if (p != NULL) {
         cmd = *p;
@@ -21,11 +20,9 @@ void func_801C15B8(SeqTrack *t, s32 voice) {
     t->unk004 = p;
     if (p != NULL) {
         t->unk04C = t->unk050;
-        note = *p;
-        t->unk004 = ++p;
+        note = *t->unk004++;
         if (t->unk0CE) {
-            t->unk0B7 = *p;
-            t->unk004 = ++p;
+            t->unk0B7 = *t->unk004++;
         } else {
             t->unk0B7 = t->unk0CF;
         }
@@ -34,23 +31,23 @@ void func_801C15B8(SeqTrack *t, s32 voice) {
                 t->unk096 = t->unk0A8;
             } else {
                 t->unk0B3 = 0;
-                v = *t->unk004++;
-                if (v < 0x80) {
-                    t->unk096 = v;
+                cmd = *t->unk004++;
+                if (cmd < 0x80) {
+                    t->unk096 = cmd;
                 } else {
-                    t->unk096 = *t->unk004++ + ((v & 0x7F) << 8);
+                    t->unk096 = *t->unk004++ + ((cmd & 0x7F) << 8);
                 }
             }
         } else {
-            v = *t->unk004++;
-            if (v < 0x80) {
-                t->unk096 = v;
+            cmd = *t->unk004++;
+            if (cmd < 0x80) {
+                t->unk096 = cmd;
             } else {
-                t->unk096 = ((v & 0x7F) << 8) + *t->unk004++;
+                t->unk096 = ((cmd & 0x7F) << 8) + *t->unk004++;
             }
         }
         start = t->unk03C;
-        t->unk03C = (t->unk096 << 8) + start;
+        t->unk03C += t->unk096 << 8;
         t->unk0A6 = 0;
         t->unk0CD = 0;
         t->unk040 = start;
@@ -71,7 +68,8 @@ void func_801C15B8(SeqTrack *t, s32 voice) {
             }
             sound = t->unk0AA;
             if (!t->unk0D3) {
-                t->unk008 = (s32)bank->waves[sound];
+                wave = bank->waves[sound];
+                t->unk008 = (s32)wave;
                 if (t->unk0C5 && t->unk09C) {
                     t->unk09C = 0;
                     alSynSetVol(&D_802AB2C8.drvr, &D_802AB03C[voice], 0, D_802AB050);
@@ -79,9 +77,9 @@ void func_801C15B8(SeqTrack *t, s32 voice) {
                     func_801C19FC(t, voice);
                 }
             }
-            tr = t->unk0B5 * (1 - t->unk0B6);
+            cmd = t->unk0B5 * (1 - t->unk0B6);
             t->unk02C = bank->unk28[sound] + (f32)note;
-            t->unk02C += (tr & 0x80) ? tr - 0x100 : tr;
+            t->unk02C += (f32)(cmd & 0x80) ? -(0x100 - cmd) : cmd;
             if (t->unk0C8 != t->unk0C6) {
                 t->unk0C8 = t->unk0C6;
                 alSynSetFXMix(&D_802AB2C8.drvr, &D_802AB03C[voice], t->unk0C7 + (((0x80 - t->unk0C7) * t->unk0C6) >> 7));

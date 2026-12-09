@@ -122,11 +122,11 @@ misplaced one changes code bytes):
 Not the game's rules (`notes/STITCH_FREE.md`): cc1's objects put commons in
 .comm and need COMM_IN_ORDER; none of that applies here.
 
-## Status (2026-12-09)
+## Status (2026-12-09, second round)
 
 | object | functions in C | still GLOBAL_ASM |
 |---|---|---|
-| code_801BF800 | 85 of 93 | func_801C0300, func_801C0B00, func_801C0C70, func_801C0CD4, func_801C15B8, func_801C1C1C, func_801C249C, func_801C2A84 |
+| code_801BF800 | 89 of 93 | func_801C15B8, func_801C1C1C, func_801C249C, func_801C2A84 |
 | code_801C2C10 | 7 of 7 | -- |
 | code_801C3710 | 8 of 9 | func_801C3758 (byte-exact, pending a ruling on two unused locals) |
 
@@ -144,3 +144,14 @@ Things found on the way that the C relies on:
   in the variable-length readers.
 * Unsigned u8 -> float conversions carry IDO's 2^32 fix-up (`bgez` +
   0x4F800000); a conversion without it was an int expression in the source.
+
+* **IDO's as1 schedules only within a source line.** Two instructions from
+  different lines keep their order; from one line, as1 may move a load ahead
+  of an independent `move`. Measured: one function compiled twice, differing
+  only in a line break between `i = 0;` and `tr = D_802AB040;`, swaps the two
+  instructions. func_801C0B00, func_801C0C70 and func_801C0CD4 need the two
+  on one line, and that is what the ROM records of the source's layout.
+* **Two separate statements and a chained assignment are not the same
+  code.** `a = b = x;` gives ugen a temporary in a $t register; two
+  statements reading the same global give uopt a common subexpression in
+  $v0. func_801C0300's `syn.maxVVoices`/`syn.maxPVoices` need the latter.
