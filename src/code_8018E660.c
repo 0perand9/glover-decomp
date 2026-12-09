@@ -142,15 +142,6 @@ typedef struct CondCyl {
 /* What func_8018FF50 reads of a platform's parts (include/structs.h has the
  * tags; the layouts are src/code_80179810.c's). */
 
-struct PlatOrbit {
-    /* 0x00 */ f32 unk00;
-    /* 0x04 */ u8  pad04[4];
-    /* 0x08 */ s16 unk08;
-    /* 0x0A */ s16 unk0A;
-    /* 0x0C */ u8  unk0C;
-    /* 0x0D */ u8  unk0D;
-};
-
 struct PlatConf {
     /* 0x00 */ f32 unk00[6];
 };

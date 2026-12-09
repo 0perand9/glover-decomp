@@ -427,3 +427,6 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `PlatSpin.unk04[i]` (`s8[3]`, four files) | `.unk04.b[i]` |
 | `PlatSpin.slot` (code_80179810.c); `.unk78`, `.unk80`, `.unk84`, `.unk86` (code_80182090.c) | `.sfx`; `.sfx.unk04`, `.sfx.unk0C`, `.sfx.unk10`, `.sfx.unk12` |
 | `PlatSpin.unk92` (`s16`, code_80179810.c) | `.unk90` (`s32`; the same `lh 0x92`) |
+| `Burst` (code_80179810.c), `Unk24` (code_80182090.c) | `PlatDest`; code_80179810.c's `.unk0A` -> `.unk08` (`s32`, the same `lh 0xA`) |
+| `Orbit` (code_80179810.c, code_80182090.c, code_8011C7F0.c), a bare `struct PlatOrbit` (code_8018E660.c) | `PlatOrbit`; `.slot` -> `.sfx`; `.unk46` -> `.unk44`; the loader's `.unk18[i]` -> `(&.unk18.x)[i]`, `.unk2C`, `.unk34`, `.unk38`, `.unk3A` -> `.sfx.unk04`, `.sfx.unk0C`, `.sfx.unk10`, `.sfx.unk12` |
+| `Drv` (code_80179810.c), `Unk30` (code_80182090.c), `PlatAnim` (code_8015C350.c), `ObjDef` (code_80180A80.c) | `PlatStr`; `.unk04` -> `.a.y`; the loader's `.unk0C` (bytes) -> `.b`, `.unk18` -> `.count`, `.unk1A` -> `.cc` |

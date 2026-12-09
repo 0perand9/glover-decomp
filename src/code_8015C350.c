@@ -65,13 +65,6 @@ typedef struct ActSkel {
     /* 0x0C */ SceneObj *unk0C;
 } Holder;
 
-/* A moving platform, the record code_8011AB30.c calls `Obj` (unk02C, unk0B4
- * and unk11C are the same members there). */
-typedef struct PlatStr {
-    /* 0x00 */ u8  pad00[4];
-    /* 0x04 */ f32 unk04;
-} PlatAnim;
-
 /* One collision sphere of an actor's "ActCol" block, stride 0x24. */
 
 /* The plane an actor rests against: unit normal, then the plane constant. */
@@ -1081,7 +1074,7 @@ s32 func_8015F098(Actor *arg0) {
                     arg0->unkD8->unk17C = arg0->unkD8->unk178 = t->unk14;
                     if (t->unk14->unk30 != 0) {
                         arg0->unk34.y = t->unk14->act.unk34.y +
-                                        t->unk14->unk08.y * t->unk14->act.unkBC.y / t->unk14->unk30->unk04;
+                                        t->unk14->unk08.y * t->unk14->act.unkBC.y / t->unk14->unk30->a.y;
                     } else {
                         arg0->unk34.y = t->unk14->act.unk34.y + t->unk14->unk08.y;
                     }

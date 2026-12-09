@@ -224,13 +224,6 @@ typedef struct Asset {
     /* 0x1C */ u8 *unk1C;
 } Asset; /* 0x20 */
 
-/* SfxSlot (structs.h), the 0x1C-byte record the mixer wants, is embedded at
- * seven different offsets in the five owners below. */
-typedef struct PlatOrbit {
-    /* 0x00 */ u8      pad00[0x28];
-    /* 0x28 */ SfxSlot sfx;
-} Orbit;
-
 /* The moving object of the list at 0x802904D4: src/code_80179810.c's `Obj`
  * (and src/code_80182090.c's `Plat`), with the members this object reaches.
  * It carries an actor at +0x80, so what this file used to name unkA6 and

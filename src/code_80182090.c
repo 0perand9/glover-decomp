@@ -32,30 +32,6 @@ typedef struct ActSkel {
 typedef struct ObjPlane { f32 unk00; f32 unk04; u8 pad08[0x6C]; u8 unk74; u8 pad75[3]; } PolyInfo;
 
 
-typedef struct PlatOrbit {
-    /* 0x00 */ f32 unk00;
-    /* 0x04 */ s8  unk04[4];
-    /* 0x08 */ s16 unk08;
-    /* 0x0A */ s16 unk0A;
-    /* 0x0C */ u8  unk0C;
-    /* 0x0D */ u8  unk0D;
-    /* 0x0E */ u8  unk0E[2];
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ f32 unk14;
-    /* 0x18 */ f32 unk18[3];
-    /* 0x24 */ f32 unk24;
-    /* 0x28 */ s32 unk28;
-    /* 0x2C */ s32 unk2C;
-    /* 0x30 */ s32 unk30;
-    /* 0x34 */ s32 unk34;
-    /* 0x38 */ u16 unk38;
-    /* 0x3A */ u16 unk3A;
-    /* 0x3C */ u8  unk3C[8];
-    /* 0x44 */ s32 unk44;
-    /* 0x48 */ u16 unk48;
-    /* 0x4A */ u16 unk4A;
-} Orbit;
-
 typedef struct PlatMvSpn {
     /* 0x00 */ f32 unk00[3];
     /* 0x0C */ s16 unk0C;
@@ -153,23 +129,6 @@ extern void func_8012ACE4(Cameo *c);
 
 extern f32 func_801C4040(f32 a);
 extern f32 func_801C6000(f32 a);
-typedef struct PlatDest {
-    /* 0x00 */ void *unk00;
-    /* 0x04 */ Holder *unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ u16 unk0C;
-    /* 0x0E */ u16 unk0E;
-} Unk24;
-
-typedef struct PlatStr {
-    /* 0x00 */ u8 pad00[0xC];
-    /* 0x0C */ u8 unk0C[0xC];
-    /* 0x18 */ u16 unk18;
-    /* 0x1A */ s16 unk1A;
-    /* 0x1C */ u16 unk1C;
-    /* 0x1E */ u8 pad1E[0xA];
-} Unk30;
-
 typedef struct Unk82 {
     /* 0x00 */ s32 unk00;
     /* 0x04 */ u8 pad04[0x4];
@@ -2031,9 +1990,9 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
         plat->act.unk70 = 1.0f;
         plat->unk28 = func_8013FCDC(0x4C, 1, "Plat_Orbit");
         plat->unk28->unk00 = sp18[0];
-        plat->unk28->unk18[0] = sp58 + i * sp64;
-        plat->unk28->unk18[1] = sp5C + i * sp64;
-        plat->unk28->unk18[2] = sp60 + i * sp64;
+        plat->unk28->unk18.x = sp58 + i * sp64;
+        plat->unk28->unk18.y = sp5C + i * sp64;
+        plat->unk28->unk18.z = sp60 + i * sp64;
         if (sp40[2] == -1) {
             plat->act.unk34.x = sp58 + i * sp64 + sp70;
             plat->act.unk34.y = sp5C + i * sp68 + sp74;
@@ -2482,7 +2441,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
 s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
     u16 sp10[8];
     f32 sp20[2];
-    Orbit *p;
+    PlatOrbit *p;
     s32 i;
     s32 j;
     s32 v;
@@ -2490,10 +2449,10 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
     if (arg0 == 0xC4) {
         memcpy(sp10, *arg1, 6);
         *arg1 += 6;
-        arg2->unk28->unk3A = sp10[0];
-        arg2->unk28->unk2C = (s16)sp10[1];
-        arg2->unk28->unk34 = (s16)sp10[1];
-        arg2->unk28->unk38 = sp10[2];
+        arg2->unk28->sfx.unk12 = sp10[0];
+        arg2->unk28->sfx.unk04 = (s16)sp10[1];
+        arg2->unk28->sfx.unk0C = (s16)sp10[1];
+        arg2->unk28->sfx.unk10 = sp10[2];
         return 1;
     }
     if (arg0 == 0xC6) {
@@ -2510,7 +2469,7 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
         *arg1 += 2;
         arg2->unk28->unk04[(s16)sp10[0]] = 1;
         if (arg2->unk38 == 0 || arg2->unk38->numPoints < 2) {
-            memcpy(&arg2->unk28->unk18[0], *arg1, 0xC);
+            memcpy(&arg2->unk28->unk18.x, *arg1, 0xC);
             *arg1 += 0xC;
             memcpy(arg2->unk28, *arg1, 4);
             *arg1 += 4;
@@ -2520,7 +2479,7 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
         j = 0;
         for (i = 0; i < 3; i++) {
             if (arg2->unk28->unk04[i] == 0) {
-                sp20[j] = (&arg2->act.unk34.x)[i] - arg2->unk28->unk18[i];
+                sp20[j] = (&arg2->act.unk34.x)[i] - (&arg2->unk28->unk18.x)[i];
                 j++;
             }
         }
@@ -3070,13 +3029,13 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0x7A) {
         arg2->unk30 = func_8013FCDC(0x28, 1, "Plat_Str");
-        memcpy(arg2->unk30->unk0C, *arg1, 0xC);
+        memcpy(&arg2->unk30->b, *arg1, 0xC);
         *arg1 += 0xC;
-        memcpy(&arg2->unk30->unk18, *arg1, 2);
+        memcpy(&arg2->unk30->count, *arg1, 2);
         *arg1 += 2;
         memcpy(&arg2->unk30->unk1C, *arg1, 2);
         *arg1 += 2;
-        arg2->unk30->unk1A = 1;
+        arg2->unk30->cc = 1;
         return 1;
     }
     return 0;

@@ -37,48 +37,11 @@ typedef struct ColNode {
     /* 0x0C */ Box box;
 } ColNode;
 
-/* The per-axis "driver" hung off Plat+0x30: two corner vectors, a frame count
- * and a signed phase counter.  The corners are Vec3f because func_8017D21C
- * copies Plat+0x13C into the first as one aggregate; func_8017A38C walks all
- * three with an index. */
-typedef struct PlatStr {
-    /* 0x00 */ Vec3f a;
-    /* 0x0C */ Vec3f b;
-    /* 0x18 */ s16 count;
-    /* 0x1A */ s16 cc;
-    /* 0x1C */ s16 unk1C;
-} Drv;
-
 /* The timed fall hung off Plat+0x3C: a frame counter with two thresholds, a
  * weight, the place the object goes back to and the sound it makes. */
 
 /* One stop on an object's path. */
 
-
-/* The circle an object is carried round (Plat+0x28), in the same terms as a
- * Spin: a speed, per-axis flags marking the axis the circle is about, a
- * countdown (unk0A, reloaded from unk08), stops round the circle or an arc
- * (unk10 either side of unk14), the centre, the present angle, and the
- * sounds. */
-typedef struct PlatOrbit {
-    /* 0x00 */ f32   unk00;
-    /* 0x04 */ s8    unk04[3];
-    /* 0x07 */ u8    pad07;
-    /* 0x08 */ s16   unk08;
-    /* 0x0A */ s16   unk0A;
-    /* 0x0C */ u8    unk0C;
-    /* 0x0D */ u8    unk0D;
-    /* 0x0E */ u8    pad0E[2];
-    /* 0x10 */ f32   unk10;
-    /* 0x14 */ f32   unk14;
-    /* 0x18 */ Vec3f unk18;
-    /* 0x24 */ f32   unk24;
-    /* 0x28 */ SfxSlot slot;
-    /* 0x44 */ u8    pad44[2];
-    /* 0x46 */ s16   unk46;
-    /* 0x48 */ s16   unk48;
-    /* 0x4A */ s16   unk4A;
-} Orbit; /* 0x4C */
 
 /* What hangs off Plat+0x34: three couplings to other objects, each a factor
  * and the id of the objects driven.  This object's turn times unk10 scales a
@@ -109,17 +72,6 @@ typedef struct PlatMvSpn {
 /* What hangs off Plat+0x54: a scale the object eases towards, an armed flag,
  * a flag the rest of the game reads at +0x02 (func_8017A514 here,
  * src/code_80165340.c through D_8028FBD8.unk508) and a saved position. */
-
-/* What hangs off Plat+0x24: what an object leaves behind when it is
- * destroyed -- how many pieces, the model they use and a sound. */
-typedef struct PlatDest {
-    /* 0x00 */ s32   unk00;
-    /* 0x04 */ struct ActSkel *unk04;
-    /* 0x08 */ u8    pad08[2];
-    /* 0x0A */ s16   unk0A;
-    /* 0x0C */ s16   unk0C;
-    /* 0x0E */ s16   unk0E;
-} Burst;
 
 /* One collision triangle of an object's mesh in world space (Plat+0x160
  * points at an array of them): plane normal and distance, then the three
@@ -316,7 +268,7 @@ void func_80179810(void) {
                     }
                 }
                 if (o->unk24->unk0E != 0) {
-                    func_80178134(o->unk24->unk0E, &o->act.unk34, o->unk24->unk0A, o->unk24->unk0C);
+                    func_80178134(o->unk24->unk0E, &o->act.unk34, o->unk24->unk08, o->unk24->unk0C);
                 }
                 for (i = 0; i < o->unk24->unk00; i++) {
                     sp28 = o->act.unk34;
@@ -438,8 +390,8 @@ void func_80179F5C(Plat *o, s32 arg1) {
     if (o->unk2C != NULL && o->unk2C->sfx.handle != 0) {
         func_80178704(&o->unk2C->sfx);
     }
-    if (o->unk28 != NULL && o->unk28->slot.handle != 0) {
-        func_80178704(&o->unk28->slot);
+    if (o->unk28 != NULL && o->unk28->sfx.handle != 0) {
+        func_80178704(&o->unk28->sfx);
     }
     if (o->unk3C != NULL && o->unk3C->sfx.handle != 0) {
         func_80178704(&o->unk3C->sfx);
@@ -1012,21 +964,21 @@ void func_8017B780(Plat *o) {
         return;
     }
     if (o->unk28->unk0A != 0) {
-        if (o->unk28->slot.handle != 0) {
-            func_80178760(&o->unk28->slot);
-            o->unk28->slot.unk04 -= 0x3C;
-            if (o->unk28->slot.unk04 <= 0) {
-                func_80178704(&o->unk28->slot);
+        if (o->unk28->sfx.handle != 0) {
+            func_80178760(&o->unk28->sfx);
+            o->unk28->sfx.unk04 -= 0x3C;
+            if (o->unk28->sfx.unk04 <= 0) {
+                func_80178704(&o->unk28->sfx);
                 if (o->unk28->unk4A != 0) {
-                    func_80178134(o->unk28->unk4A, &o->act.unk34, o->unk28->unk46, o->unk28->unk48);
+                    func_80178134(o->unk28->unk4A, &o->act.unk34, o->unk28->unk44, o->unk28->unk48);
                 }
             }
         }
-    } else if (o->unk28->slot.unk12 != 0) {
-        if (o->unk28->slot.handle == 0) {
-            func_801785E0(&o->unk28->slot, o->unk28->slot.unk12, o->unk28->slot.unk0C, &o->act.unk34, o->unk28->slot.unk10);
+    } else if (o->unk28->sfx.unk12 != 0) {
+        if (o->unk28->sfx.handle == 0) {
+            func_801785E0(&o->unk28->sfx, o->unk28->sfx.unk12, o->unk28->sfx.unk0C, &o->act.unk34, o->unk28->sfx.unk10);
         } else {
-            func_80178760(&o->unk28->slot);
+            func_80178760(&o->unk28->sfx);
         }
     }
     axis = 10;

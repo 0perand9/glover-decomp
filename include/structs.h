@@ -868,6 +868,65 @@ typedef struct PlatList {
     /* 0x004 */ Plat sentinel;
 } PlatList; /* 0x184 */
 
+/* What hangs off Plat+0x24, "Plat_Dest" to its allocator (0x10 bytes): what
+ * a platform leaves behind when it is destroyed -- how many pieces, the
+ * model they use and a sound (its three func_80178134 arguments).
+ * code_80179810.c's Burst and the loader's Unk24 (code_80182090.c). +0x08 is
+ * a word: the loader stores an s16 into it with `sw`, code_80179810.c passes
+ * it to func_80178134's s16 parameter, narrowed to `lh 0xA`, as Stop's +0x10.
+ * The loader's u16 halves are stores. */
+typedef struct PlatDest {
+    /* 0x00 */ s32   unk00;
+    /* 0x04 */ struct ActSkel *unk04;
+    /* 0x08 */ s32   unk08;
+    /* 0x0C */ s16   unk0C;
+    /* 0x0E */ s16   unk0E;
+} PlatDest; /* 0x10 */
+
+/* What hangs off Plat+0x28, "Plat_Orbit" (0x4C bytes): a platform swinging
+ * round a centre. code_80179810.c's Orbit names it whole; the loader
+ * (code_80182090.c) flattens the sound and indexes the centre as f32[3]
+ * (here `(&v.x)[i]`, byte-identical); code_8011C7F0.c and code_8018E660.c
+ * name a few members. In code_80179810.c's terms, those of a PlatSpin: a
+ * speed, per-axis flags marking the axis the circle is about, a countdown
+ * (unk0A, reloaded from unk08), stops round the circle or an arc (unk10
+ * either side of unk14), the centre, the present angle, and the sounds.
+ * +0x44 is a word, as PlatDest's +0x08 (code_80179810.c reads `lh 0x46`). */
+typedef struct PlatOrbit {
+    /* 0x00 */ f32   unk00;
+    /* 0x04 */ s8    unk04[3];
+    /* 0x07 */ u8    pad07;
+    /* 0x08 */ s16   unk08;
+    /* 0x0A */ s16   unk0A;
+    /* 0x0C */ u8    unk0C;
+    /* 0x0D */ u8    unk0D;
+    /* 0x0E */ u8    pad0E[2];
+    /* 0x10 */ f32   unk10;
+    /* 0x14 */ f32   unk14;
+    /* 0x18 */ Vec3f unk18;
+    /* 0x24 */ f32   unk24;
+    /* 0x28 */ SfxSlot sfx;
+    /* 0x44 */ s32   unk44;
+    /* 0x48 */ s16   unk48;
+    /* 0x4A */ s16   unk4A;
+} PlatOrbit; /* 0x4C */
+
+/* What hangs off Plat+0x30, "Plat_Str" (0x28 bytes): two vectors and two
+ * counters (code_80179810.c's Drv, whose names these are): two corner
+ * vectors, a frame count and a signed phase counter. The corners are Vec3f
+ * because func_8017D21C copies Plat+0x13C into the first as one aggregate;
+ * func_8017A38C walks all three with an index. The loader
+ * (code_80182090.c's Unk30) memcpy's into +0x0C, +0x18, +0x1C and sets
+ * +0x1A; code_8015C350.c and code_80180A80.c read the float at +0x04. */
+typedef struct PlatStr {
+    /* 0x00 */ Vec3f a;
+    /* 0x0C */ Vec3f b;
+    /* 0x18 */ s16   count;
+    /* 0x1A */ s16   cc;
+    /* 0x1C */ s16   unk1C;
+    /* 0x1E */ u8    pad1E[0xA];
+} PlatStr; /* 0x28 */
+
 /* Which of a spinning platform's three axes turn: a byte each, and the
  * word they make, which code_80182090.c copies whole from a parent's
  * (lw/sw). The name is code_80182090.c's. */
