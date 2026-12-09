@@ -3963,7 +3963,6 @@ extern char  *D_801EAB48[];
 extern char  *D_801EACE4[5][3];
 
 void  func_8014ED9C(SprSlot *arg0);
-SprSlot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
 void  func_8014AB20(ObjB *node);
 u8    func_801BB710(void);
 

@@ -178,7 +178,6 @@ ListQ D_802AA9E0;
 ListN D_802AAF60;
 Weather D_802AAFD8;
 
-SprSlot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) < (b) ? (b) : (a))

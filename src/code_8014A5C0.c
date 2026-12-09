@@ -153,8 +153,6 @@ void func_8014C054(Spr *arg0);
 void func_8014ED9C(SprSlot *arg0);
 void func_8014D66C(void);
 void func_8014C6B0(Gfx **arg0, Spr *arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5, s32 arg6);
-/* Returns the slot it claimed, or NULL when all 40 are busy. */
-SprSlot *func_8014E9F4(s32 arg0, s32 arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5);
 
 static __inline s32 ceildiv(s32 n, s32 d) {
     return n / d + (n % d != 0);
