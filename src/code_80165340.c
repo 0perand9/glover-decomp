@@ -286,7 +286,6 @@ extern Vec3f     D_8029F398[];
 
 s32 func_80133E24(Actor *a, f32 frame);
 s32 func_80139CA0(char *name);
-void func_80133B90(Actor *a, f32 b);
 void func_80145298(void *o, f32 t, s16 lo, s16 hi, f32 dt);
 f32 func_80147460(f32 a, f32 b);
 void func_80147704(Quat *a, Quat *b, f32 t, Quat *out);
