@@ -49,7 +49,7 @@ nothing in either extent is pinned.
 
 ## Shift test
 
-`notes/stitchfree/shift_result_8012C5E0.txt`: 3,960 of 3,960 symbols moved
+`notes/stitchfree/shift_result_8012C5E0.txt` (rerun after the statics): 3,956 of 3,956 symbols moved
 and 347 of 347 references followed, with no word that is not a relocation
 changed. One raw hit remains, ROM 0x2B0F88 = 0x801FA81D: an odd address in
 the asset pack, a coincidence.
