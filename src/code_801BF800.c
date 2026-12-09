@@ -1,5 +1,5 @@
 #include "common.h"
-#include "PR/libaudio.h"
+#include "libaudio/synthInternals.h"
 
 /* IDO-COMPILED AUDIO OBJECT 1 of 3: vram [0x801BF800, 0x801C2C10), 93
  * functions in [0x801BF800, 0x801C2C08) and then IDO's own padding of .text
@@ -81,8 +81,8 @@ typedef struct SeqTrack {
     /* 0x0A8 */ u16 unk0A8;
     /* 0x0AA */ u16 unk0AA;
     /* 0x0AC */ s16 unk0AC;
-    /* 0x0AE */ s16 unk0AE;
-    /* 0x0B0 */ s16 unk0B0;
+    /* 0x0AE */ u16 unk0AE;
+    /* 0x0B0 */ u16 unk0B0;
     /* 0x0B2 */ u8 unk0B2;
     /* 0x0B3 */ u8 unk0B3;
     /* 0x0B4 */ u8 unk0B4;
@@ -110,15 +110,16 @@ typedef struct SeqTrack {
     /* 0x0CA */ u8 unk0CA;
     /* 0x0CB */ u8 unk0CB;
     /* 0x0CC */ u8 unk0CC;
-    /* 0x0CD */ u8 unk0CD;
+    /* 0x0CD */ s8 unk0CD;
     /* 0x0CE */ u8 unk0CE;
     /* 0x0CF */ u8 unk0CF;
     /* 0x0D0 */ u8 unk0D0;
     /* 0x0D1 */ u8 unk0D1;
     /* 0x0D2 */ u8 unk0D2;
     /* 0x0D3 */ u8 unk0D3;
-    /* 0x0D4 */ u8 unk0D4;
-    /* 0x0D5 */ u8 pad0D5[0xD7 - 0xD5];
+    /* 0x0D4 */ s8 unk0D4;
+    /* 0x0D5 */ u8 unk0D5;
+    /* 0x0D6 */ u8 unk0D6;
     /* 0x0D7 */ u8 depth;
     /* 0x0D8 */ f32 unk0D8;
     /* 0x0DC */ u8 *retPtr[4];
@@ -151,6 +152,12 @@ typedef struct {
 typedef struct SeqSongHdr SeqSongHdr;
 
 extern ALHeap D_802AB028;
+extern ALVoice *D_802AB03C;
+extern s32 D_802AB050;
+extern u16 D_802AB054;
+extern u16 D_802AB056;
+extern ALSynth D_802AB2C8;
+extern f32 sinf(f32);
 extern s32 D_802AB038;
 extern s32 *D_802AB048;
 extern SeqBank *D_802AB060;
@@ -900,27 +907,213 @@ s32 func_801C12A0(SeqMsg *msg) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C15B8.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C19FC.s")
+void func_801C19FC(SeqTrack *t, s32 voice) {
+    if (t->unk0C5) {
+        alSynStopVoice(&D_802AB2C8, &D_802AB03C[voice]);
+    }
+    t->unk0C5 = 1;
+    alSynStartVoice(&D_802AB2C8, &D_802AB03C[voice], (void *)t->unk008);
+    t->unk008 = 0;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C1A90.s")
+void func_801C1A90(SeqTrack *t, s32 voice) {
+    u32 v;
+
+    v = t->unk0B8 * t->unk0C0 * t->unk0B7 * t->unk09A;
+    v >>= 13;
+    if (v >= 0x8000) {
+        v = 0x7FFF;
+    }
+    if (t->unk0A2 == 0) {
+        v *= D_802AB056;
+    } else {
+        v *= D_802AB054;
+    }
+    v >>= 15;
+    if (t->unk010 != -1) {
+        v = (t->unk010 * v) / t->unk01C;
+    }
+    if (v != t->unk09C) {
+        t->unk09C = v;
+        alSynSetVol(&D_802AB2C8, &D_802AB03C[voice], v, D_802AB050);
+    }
+    if (t->unk0B9 != t->unk0BA) {
+        v = ((t->unk0B9 * t->unk0AC) >> 7) & 0x7F;
+        t->unk0BA = v;
+        alSynSetPan(&D_802AB2C8, &D_802AB03C[voice], t->unk0BA);
+    }
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C1C1C.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C1D48.s")
+void func_801C1D48(SeqTrack *t) {
+    if (t->unk096 != 0x7FFF) {
+        if (t->unk0AE) {
+            t->unk054 = t->unk040 + (t->unk0AE << 8);
+        } else {
+            t->unk054 = t->unk03C - (t->unk0B0 << 8);
+        }
+    } else {
+        t->unk054 = 0x7FFFFFFF;
+    }
+    t->unk0C0 = t->unk0BC;
+    t->unk0C1 = t->unk0BB;
+    t->unk0BF = 1;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C1DB4.s")
+void func_801C1DB4(SeqTrack *t) {
+    s32 v;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C1FBC.s")
+    if (t->unk00C >= t->unk054 && t->unk0BF < 4) {
+        t->unk0BF = 4;
+        t->unk0C1 = 1;
+        t->unk0C9 = t->unk0C0;
+    }
+    if (--t->unk0C1 == 0) {
+        t->unk0C1 = t->unk0BB;
+        switch (t->unk0BF) {
+            case 1:
+                v = (((t->unk00C - t->unk040) >> 8) * t->unk064) >> 10;
+                if (v < t->unk0C2) {
+                    t->unk0C0 = t->unk0BC + (s32)(t->unk058 * v);
+                    return;
+                }
+                t->unk0BF++;
+                t->unk0C0 = t->unk0BD;
+                return;
+            case 2:
+                v = ((((t->unk00C - t->unk040) >> 8) - t->unk0C2) * t->unk064) >> 10;
+                if (v < t->unk0C3) {
+                    t->unk0C0 = t->unk0BD + (s32)(t->unk05C * v);
+                    return;
+                }
+                t->unk0BF++;
+                t->unk0C0 = t->unk0BE;
+                return;
+            case 3:
+                return;
+            case 4:
+                v = (((t->unk00C - t->unk054) >> 8) * t->unk064) >> 10;
+                if (v < t->unk0C4) {
+                    t->unk0C0 = t->unk0C9 - (s32)(t->unk060 * v * t->unk0C9);
+                    return;
+                }
+                t->unk0BF++;
+                t->unk0C0 = 0;
+                return;
+        }
+    }
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C1FD8.s")
+void func_801C1FBC(SeqTrack *t) {
+    t->unk090 = t->unk040;
+    t->unk0D5 = 0;
+    t->unk0D6 = t->unk0B9 & 0x40;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C2088.s")
+void func_801C1FD8(SeqTrack *t) {
+    u32 v;
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C20D8.s")
+    do {
+        t->unk090 += 0x100;
+        v = t->unk0D5 + t->unk0D0;
+        if (v < 0x40) {
+            t->unk0D5 = v;
+        } else {
+            t->unk0D5 = v & 0x3F;
+            v >>= 6;
+            if (!t->unk0D6) {
+                t->unk0B9 += v;
+                if (t->unk0B9 >= 0x80) {
+                    t->unk0B9 = 0x7F;
+                    t->unk0D6 = 1;
+                }
+            } else {
+                t->unk0B9 -= v;
+                if (t->unk0B9 >= 0x80 || t->unk0B9 == 0) {
+                    t->unk0B9 = 0;
+                    t->unk0D6 = 0;
+                }
+            }
+        }
+    } while (t->unk090 < t->unk00C);
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C2144.s")
+f32 func_801C2088(SeqTrack *t) {
+    if (--t->unk0CC == 0) {
+        if (t->unk0CD == 0) {
+            t->unk0CD = t->unk0D4;
+            t->unk0CC = t->unk0CA;
+        } else {
+            t->unk0CD = 0;
+            t->unk0CC = t->unk0CB;
+        }
+    }
+    return t->unk0CD;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C21FC.s")
+f32 func_801C20D8(SeqTrack *t) {
+    s32 n = t->unk0A6 - t->unk0B2;
+    f32 v;
+
+    if (n > 0) {
+        v = sinf(n * t->unk0D8) * t->unk020;
+        t->unk068 = v;
+    } else {
+        t->unk068 = 0.0f;
+    }
+    return t->unk068;
+}
+
+void func_801C2144(SeqTrack *t) {
+    u8 v;
+
+    do {
+        t->unk014 += 0x100;
+        if (--t->unk09E == 0) {
+            v = *t->unk038++;
+            if (v >= 0x80) {
+                t->unk0B8 = v & 0x7F;
+                v = *t->unk038++;
+                if (v >= 0x80) {
+                    t->unk09E = (v & 0x7F) << 8;
+                    t->unk09E += *t->unk038++ + 2;
+                } else {
+                    t->unk09E = v + 2;
+                }
+            } else {
+                t->unk0B8 = v;
+                t->unk09E = 1;
+            }
+        }
+    } while (t->unk014 < t->unk00C);
+}
+
+void func_801C21FC(SeqTrack *t) {
+    u8 v;
+
+    do {
+        t->unk018 += 0x100;
+        if (--t->unk0A0 == 0) {
+            v = *t->unk034++;
+            if (v >= 0x80) {
+                t->unk070 = (f32)(v & 0x7F) - 64.0;
+                t->unk024 = t->unk070 * t->unk06C;
+                v = *t->unk034++;
+                if (v >= 0x80) {
+                    t->unk0A0 = (v & 0x7F) << 8;
+                    t->unk0A0 += *t->unk034++ + 2;
+                } else {
+                    t->unk0A0 = v + 2;
+                }
+            } else {
+                t->unk070 = (f32)v - 64.0;
+                t->unk0A0 = 1;
+                t->unk024 = t->unk070 * t->unk06C;
+            }
+        }
+    } while (t->unk018 < t->unk00C);
+}
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C2314.s")
 
