@@ -47,11 +47,6 @@ typedef struct OSScClient {
     /* 0x04 */ OSMesgQueue *msgQ;
 } OSScClient;
 
-typedef struct Owner {
-    /* 0x000 */ u8 pad000[0x668];
-    /* 0x668 */ OSScClient *list;
-} Owner;
-
 typedef struct OSTask {
     /* 0x00 */ u8 pad00[0x40];
 } OSTask;
@@ -80,7 +75,8 @@ typedef struct Sched {
     /* 0x0FC */ OSMesg       unk0FC[8];
     /* 0x11C */ OSMesgQueue  unk11C;
     /* 0x134 */ OSMesg       unk134[8];
-    /* 0x154 */ u8           pad154[0x66C - 0x154];
+    /* 0x154 */ u8           pad154[0x668 - 0x154];
+    /* 0x668 */ OSScClient  *clientList;
     /* 0x66C */ SCTask      *unk66C;
     /* 0x670 */ SCTask      *unk670;
     /* 0x674 */ SCTask      *unk674;
@@ -169,9 +165,9 @@ void func_8017F200(GameCtx *ctx, u8 arg1);
 void func_8017F25C(GameCtx *ctx, u8 arg1, u8 arg2);
 void *func_8017F660(void *arg0);
 void func_8017F6D0(void *arg0);
-void func_8017F9A4(Owner *arg0, OSScClient *arg1, OSMesgQueue *arg2);
-void func_8017FA1C(Owner *arg0, OSScClient *arg1);
-void func_8017FAF4(Owner *arg0, void *arg1);
+void func_8017F9A4(Sched *arg0, OSScClient *arg1, OSMesgQueue *arg2);
+void func_8017FA1C(Sched *arg0, OSScClient *arg1);
+void func_8017FAF4(Sched *arg0, void *arg1);
 void func_8017FB70(Sched *sc);
 void func_8017FD8C(Sched *sc);
 void func_8017FF5C(Obj *arg0, Fb *arg1);
@@ -302,22 +298,22 @@ void func_8017F6D0(void *arg0) {
 
 
 
-void func_8017F9A4(Owner *arg0, OSScClient *arg1, OSMesgQueue *arg2) {
+void func_8017F9A4(Sched *arg0, OSScClient *arg1, OSMesgQueue *arg2) {
     s32 mask;
 
     mask = osSetIntMask(1);
     arg1->msgQ = arg2;
-    arg1->next = arg0->list;
-    arg0->list = arg1;
+    arg1->next = arg0->clientList;
+    arg0->clientList = arg1;
     osSetIntMask(mask);
 }
 
-void func_8017FA1C(Owner *arg0, OSScClient *arg1) {
+void func_8017FA1C(Sched *arg0, OSScClient *arg1) {
     OSScClient *cur;
     OSScClient *prev;
     s32 mask;
 
-    cur = arg0->list;
+    cur = arg0->clientList;
     prev = NULL;
     mask = osSetIntMask(1);
     while (cur != NULL) {
@@ -325,7 +321,7 @@ void func_8017FA1C(Owner *arg0, OSScClient *arg1) {
             if (prev != NULL) {
                 prev->next = arg1->next;
             } else {
-                arg0->list = arg1->next;
+                arg0->clientList = arg1->next;
             }
             break;
         }
@@ -336,10 +332,10 @@ void func_8017FA1C(Owner *arg0, OSScClient *arg1) {
 }
 
 
-void func_8017FAF4(Owner *arg0, void *arg1) {
+void func_8017FAF4(Sched *arg0, void *arg1) {
     OSScClient *cur;
 
-    cur = arg0->list;
+    cur = arg0->clientList;
     while (cur != NULL) {
         osSendMesg(cur->msgQ, arg1, 0);
         cur = cur->next;
