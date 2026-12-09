@@ -1236,11 +1236,6 @@ struct PlatPath {
     /* 0x50 */ s16 unk50;
 };
 
-struct PlatCrumb {
-    /* 0x00 */ s16 unk00;
-    /* 0x02 */ s16 unk02;
-};
-
 struct PlatPush {
     /* 0x00 */ s8  unk00[3];
     /* 0x03 */ u8  pad03;

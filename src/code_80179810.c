@@ -51,15 +51,6 @@ typedef struct PlatStr {
 
 /* The timed fall hung off Plat+0x3C: a frame counter with two thresholds, a
  * weight, the place the object goes back to and the sound it makes. */
-typedef struct PlatCrumb {
-    /* 0x00 */ s16   unk00;
-    /* 0x02 */ s16   unk02;
-    /* 0x04 */ s16   unk04;
-    /* 0x06 */ u8    pad06[2];
-    /* 0x08 */ f32   unk08;
-    /* 0x0C */ Vec3f unk0C;
-    /* 0x18 */ SfxSlot slot;
-} Fall;
 
 /* The object's own rotation state (Plat+0x2C): a speed, per-axis "this axis
  * turns" flags, the angles this frame and last and the turn applied to each,
@@ -312,7 +303,7 @@ void func_801A6AEC(Ptcl *n);
  * piece and a puff (func_801B70F8) unless flag 0x80000; object 0x74 on level
  * 0x23 also flashes the screen and scatters twenty chunks.  Then
  * func_8017CF00 for every object left, a shake about its rest position for
- * one whose Fall has started and is not yet falling, and the orientation
+ * one whose PlatCrumb has started and is not yet falling, and the orientation
  * rebuilt from its Spin's angles.  func_8017DC10 last.
  *
  * WHY THIS SPELLING:
@@ -495,8 +486,8 @@ void func_80179F5C(Plat *o, s32 arg1) {
     if (o->unk28 != NULL && o->unk28->slot.handle != 0) {
         func_80178704(&o->unk28->slot);
     }
-    if (o->unk3C != NULL && o->unk3C->slot.handle != 0) {
-        func_80178704(&o->unk3C->slot);
+    if (o->unk3C != NULL && o->unk3C->sfx.handle != 0) {
+        func_80178704(&o->unk3C->sfx);
     }
     for (p = D_8029F170.sentinel.prev; p != &D_8029F170.sentinel; p = next) {
         next = p->prev;
@@ -658,7 +649,7 @@ void func_8017A38C(Plat *arg) {
  * guards, the sum stored from a copy), which is the post-increment inside
  * the test. */
 void func_8017A514(Plat *o) {
-    Fall *t = o->unk3C;
+    PlatCrumb *t = o->unk3C;
 
     if (t == NULL) {
         return;
@@ -677,26 +668,26 @@ void func_8017A514(Plat *o) {
     if (t->unk00++ > o->unk3C->unk02) {
         o->act.unk26 = 0;
         o->unk14 |= 4;
-        if (o->unk3C->slot.handle != 0) {
-            func_80178704(&o->unk3C->slot);
+        if (o->unk3C->sfx.handle != 0) {
+            func_80178704(&o->unk3C->sfx);
         }
     }
     if (o->unk3C->unk00 > o->unk3C->unk04) {
         o->act.unk58.y -= D_801ED680 * o->unk3C->unk08;
     }
-    if (o->unk3C->slot.unk12 == 0) {
+    if (o->unk3C->sfx.unk12 == 0) {
         return;
     }
     if (o->unk3C->unk00 > o->unk3C->unk04) {
-        o->unk3C->slot.unk04 -= 0x3C;
-        if (o->unk3C->slot.unk04 <= 0) {
-            func_80178704(&o->unk3C->slot);
+        o->unk3C->sfx.unk04 -= 0x3C;
+        if (o->unk3C->sfx.unk04 <= 0) {
+            func_80178704(&o->unk3C->sfx);
             return;
         }
-    } else if (o->unk3C->slot.handle == 0) {
-        func_801785E0(&o->unk3C->slot, o->unk3C->slot.unk12, o->unk3C->slot.unk0C, &o->act.unk34, o->unk3C->slot.unk10);
+    } else if (o->unk3C->sfx.handle == 0) {
+        func_801785E0(&o->unk3C->sfx, o->unk3C->sfx.unk12, o->unk3C->sfx.unk0C, &o->act.unk34, o->unk3C->sfx.unk10);
     }
-    func_80178760(&o->unk3C->slot);
+    func_80178760(&o->unk3C->sfx);
 }
 
 /* Move an object along its path (Plat+0x38), or just damp its velocity and

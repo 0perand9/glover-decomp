@@ -160,22 +160,6 @@ typedef struct PlatCat {
     /* 0x22 */ u8  pad22[2];
 } Cat;
 
-typedef struct PlatCrumb {
-    /* 0x00 */ u8    pad00[2];
-    /* 0x02 */ u16   unk02;
-    /* 0x04 */ u16   unk04;
-    /* 0x06 */ u8    pad06[2];
-    /* 0x08 */ f32   unk08;
-    /* 0x0C */ Vec3f unk0C;
-    /* 0x18 */ u8    pad18[4];
-    /* 0x1C */ s32   unk1C;
-    /* 0x20 */ u8    pad20[4];
-    /* 0x24 */ s32   unk24;
-    /* 0x28 */ u16   unk28;
-    /* 0x2A */ u16   unk2A;
-    /* 0x2C */ u8    pad2C[8];
-} Crumb;
-
 typedef struct PlatPush {
     /* 0x00 */ u8  unk00;
     /* 0x01 */ u8  unk01;
@@ -2474,10 +2458,10 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
     if (arg0 == 0xC7) {
         memcpy(sp18, *arg1, 6);
         *arg1 += 6;
-        arg2->unk3C->unk2A = sp18[0];
-        arg2->unk3C->unk1C = sp18[1];
-        arg2->unk3C->unk24 = sp18[1];
-        arg2->unk3C->unk28 = sp18[2];
+        arg2->unk3C->sfx.unk12 = sp18[0];
+        arg2->unk3C->sfx.unk04 = sp18[1];
+        arg2->unk3C->sfx.unk0C = sp18[1];
+        arg2->unk3C->sfx.unk10 = sp18[2];
         return 1;
     }
     if (arg0 == 0x6E) {

@@ -239,11 +239,6 @@ typedef struct PlatSpin {
     /* 0x90 */ u8      pad90[8];
 } Orbit98; /* 0x98 */
 
-typedef struct PlatCrumb {
-    /* 0x00 */ u8      pad00[0x18];
-    /* 0x18 */ SfxSlot sfx;
-} Wave;
-
 /* The moving object of the list at 0x802904D4: src/code_80179810.c's `Obj`
  * (and src/code_80182090.c's `Plat`), with the members this object reaches.
  * It carries an actor at +0x80, so what this file used to name unkA6 and

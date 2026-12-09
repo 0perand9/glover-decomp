@@ -853,6 +853,26 @@ typedef struct PlatList {
     /* 0x004 */ Plat sentinel;
 } PlatList; /* 0x184 */
 
+/* What hangs off Plat+0x3C, "Plat_Crumb" to its allocator (0x34 bytes,
+ * func_8013FCDC at 0x80187144's call): a platform that crumbles. A frame
+ * counter and its two bounds, a float, a vector and the sound it plays.
+ * Three views: code_80179810.c's Fall (the counter and bounds, read), the
+ * script loader's Crumb (code_80182090.c, which only stores, the sound's
+ * members flattened), code_8011C7F0.c's Wave (the sound only). The bounds
+ * are s16 as code_80179810.c compares them; the loader's u16 stores are the
+ * same `sh`.
+ * CHOICE of names: the typedef after the allocation and the tag, as
+ * PlatFan; `sfx` as code_8011C7F0.c and NodeO. */
+typedef struct PlatCrumb {
+    /* 0x00 */ s16   unk00;
+    /* 0x02 */ s16   unk02;
+    /* 0x04 */ s16   unk04;
+    /* 0x06 */ u8    pad06[2];
+    /* 0x08 */ f32   unk08;
+    /* 0x0C */ Vec3f unk0C;
+    /* 0x18 */ SfxSlot sfx;
+} PlatCrumb; /* 0x34 */
+
 /* ---- the footprint record -------------------------------------------------- */
 
 /* 0x90 bytes, and the size is the ROM's: it is allocated as
