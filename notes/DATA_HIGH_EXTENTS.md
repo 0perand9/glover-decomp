@@ -508,7 +508,7 @@ the shifted region moved; no raw word holds an address in any of the three.
 | *0x801EFC93* | 00 | | cc1's `.align 2` | |
 | 0x801EFC94 | 00 09 00 0B | 8017F25C | `u8[4]` | 8017F25C only |
 | 0x801EFC98, 0x801EFC9C | 0 | 8017F25C | `s16[2]` each | 8017F25C only |
-| 0x801EFCA0 | 00 | code_801802E0 or code_80180A80 | `u8`? | 801802E0, 80180A80. **Not defined**: a byte in front of fill ("rait s@D@@@@MAEP") |
+| 0x801EFCA0 | 00 | **code_801802E0** | `u8`? | 801802E0, 80180A80. **Not defined**: a byte in front of fill ("rait s@D@@@@MAEP") |
 | 0x801EFCB0 | 00000001 | **code_80180A80** by position | **unknown**, `u8[4]` | none |
 | 0x801EFCB4..0x801EFCBC | | 80180A80 | `Plat *`, `s32`, `s32` | 80180A80 only |
 
@@ -520,5 +520,10 @@ code_80179810 does not read the array (the two users are lower objects; the
 array cannot be theirs without their blocks being out of text order). The
 same for the unreferenced word 0x801EFCB0 in front of code_80180A80's three.
 The byte 0x801EFCA0 sits alone between fill on both sides, so it is one
-object's whole `.data`; that object is code_801802E0 or code_80180A80, and
-it cannot be defined anyway (a byte, with a filler behind it).
+object's whole `.data`; code_80180A80's block begins after the fill behind
+it, so it is code_801802E0's. It cannot be defined (a byte, with a filler
+behind it) and stays extern.
+
+Shift tests (at aabf765, each from a verified build): code_80179810 8/8
+references followed, code_8017F25C 47/47, code_80180A80 18/18; every symbol
+in the shifted region moved; no raw word holds an address in any of them.
