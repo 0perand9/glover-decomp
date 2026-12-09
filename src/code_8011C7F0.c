@@ -90,7 +90,6 @@ f32  sqrtf(f32 x);
  * func_80141720 frees. The strides are the ROM's own giv increments, 0xC and
  * 0x10; nothing else about either record is reached from here. */
 
-extern ListC D_8028F350;
 extern Unk801F1B24 D_801F1B24[];
 
 void func_80162694(void *arg0);

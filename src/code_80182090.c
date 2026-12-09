@@ -840,7 +840,6 @@ extern u8     D_801ED40C[][4];
 extern Joint  D_801F95C8;
 extern Joint  D_801F95F0;
 extern s16    D_80297C20;
-extern ListC  D_8028F350;
 
 extern void func_80178B6C(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7,
                           s16 arg8, f32 arg9);

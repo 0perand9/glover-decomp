@@ -151,7 +151,6 @@ typedef struct NodeU {
 
 extern Fog D_801ED400;
 extern u8 D_801ED427;
-extern ListC D_8028F350;
 
 /* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801F1B00,
  * 0x801F1B18), DEFINED here in the ROM's order (glover.yaml;
