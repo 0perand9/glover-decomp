@@ -441,3 +441,4 @@ and `Bitmap` come from `PR/sp.h` through it.
 | a local `ObjC`, `ListC` (six files); `D_8028F350.head` | `ObjC`, `ListC` (structs.h); `D_8028F350.sentinel`; `ObjC.unk48` is `Src *` (`Asset *` in code_8011C7F0.c, code_8018E660.c); the loader's `s16 unk5C`, `unk5E` are `u8 unk5C`..`unk5F` |
 | `Entry` (code_8014F400.c, code_80150110.c: `{ s32; Thing *; }`, a Bank's element) | `BankEntry`; `Entry` was also four files' queued text line, shared as `TextEntry` |
 | `Entry` (code_8011C7F0.c, code_80145680.c, code_8014A5C0.c, code_801BB710.c) | `TextEntry` (structs.h), the same members |
+| a local `Meter` (four files) | `Meter` (structs.h); `.unk14` is `TextEntry *` |

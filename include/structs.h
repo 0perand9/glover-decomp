@@ -1603,6 +1603,21 @@ typedef struct TextEntry {
     /* 0x60 */ s32 unk60;
 } TextEntry; /* 0x64 */
 
+/* One animated HUD readout (func_8014D66C, code_8014A5C0.c): a displayed
+ * value (unk00) that eases halfway toward its target (unk04) every frame, a
+ * second such pair (unk08/unk0C) that doubles as the alpha of the queued
+ * text entry it drives (unk14). D_80284DC0 is nine of them; [3].unk14 is the
+ * lives text, which is why 0x80284DC0 + 3*0x18 + 0x14 = 0x80284E1C shows up
+ * as the hoisted slot address in that function. Four files, identical. */
+typedef struct Meter {
+    /* 0x00 */ s32 unk00;
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ s32 unk10;
+    /* 0x14 */ TextEntry *unk14;
+} Meter; /* 0x18 */
+
 /* ---- the two large state objects at 0x8028FBD8 and 0x8029F468 ------------ */
 
 /* Both were established by code_80165340.c from func_8016A058 ("this

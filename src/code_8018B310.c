@@ -129,15 +129,6 @@ void func_801B760C(Vec3f *v);
  * is the score per extra life. */
 
 /* The HUD meters of src/code_8014A5C0.c; [3] is the lives readout. */
-typedef struct Meter {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ s32 unk10;
-    /* 0x14 */ struct Entry *unk14;
-} Meter; /* 0x18 */
-
 extern Meter      D_80284DC0[];
 
 /* Three separate registries live in this object, all the same circular

@@ -1963,15 +1963,6 @@ extern f32 D_801E7628;
  * record (nine of them end exactly at 0x80284E98); the demo cursor pair is
  * src/code_80133E60.c's (`u16 *`: the second is the first plus four bytes at
  * 0x80120190). D_801F1BE4 is stored by address only. */
-typedef struct Meter {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ s32 unk10;
-    /* 0x14 */ void *unk14;
-} Meter; /* 0x18 */
-
 extern Meter  D_80284DC0[];
 extern u8     D_801F1BE4[];
 s32  func_80128D34(void);

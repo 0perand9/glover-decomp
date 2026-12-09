@@ -72,23 +72,6 @@ typedef struct Slot {
     /* 0x8F */ u8  unk8F;
 } Slot; /* 0x90 */
 
-/* The HUD types of func_8014D66C.
- *
- * Meter: one animated readout -- a displayed value (unk00) that eases halfway
- * toward its target (unk04) every frame, a second such pair (unk08/unk0C)
- * that doubles as the alpha of the queued text entry it drives (unk14).
- * D_80284DC0 is nine of them; [3].unk14 is the lives text, which is why
- * 0x80284DC0 + 3*0x18 + 0x14 = 0x80284E1C shows up as the hoisted slot
- * address in that function. */
-typedef struct Meter {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ s32 unk0C;
-    /* 0x10 */ s32 unk10;
-    /* 0x14 */ TextEntry *unk14;
-} Meter; /* 0x18 */
-
 /* Only the two boss fields the HUD reads: the number of full health-bar
  * segments (lb, so signed) and the partial segment's fill, 0..20. */
 typedef struct Boss {
