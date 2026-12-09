@@ -51,7 +51,6 @@ extern Lights D_802988C0;
 extern Light D_80297C38[100][2];
 extern s32 D_80297C30;
 extern Fog D_801ED400;
-extern Src *D_802988BC;
 
 
 extern s32 sprintf(void *buf, void *fmt, ...);

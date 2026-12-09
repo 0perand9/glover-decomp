@@ -134,6 +134,7 @@ extern ListC D_8028F350;
 extern Src *D_80297900;
 
 extern Src *D_80297904;
+extern Src *D_802988BC;
 extern Lights D_802991A0;
 extern WindList D_80299210;
 extern ListJ D_80299250;
