@@ -1419,7 +1419,10 @@ typedef struct Unk5AC {
     /* 0x518 */ Pcl   *unk518;     /* func_80175560 stores func_801B66D4's result here; 801B4010
                                     * reads it as an actor, which a Pcl opens with */
     /* 0x51C */ s16    unk51C;
-    /* 0x51E */ u8     unk51E[0xE];
+    /* 0x51E */ u8     unk51E[2];
+    /* 0x520 */ Vec3f  unk520;     /* 80139D70 (func_8013F358) copies the player actor's unk78
+                                    * into it whole; 801AE510 (func_801B2A1C) reads .x and .y.
+                                    * Both files had it as a global of their own, D_802900F8 */
     /* 0x52C */ s32    unk52C;     /* 80165340 (func_80171924): lw at 0x80172F68 (`slti 3`),
                                     * lw / addiu 1 / sw at 0x80173284, `sw $zero` at 0x801732A0 */
     /* 0x530 */ s16    unk530;
