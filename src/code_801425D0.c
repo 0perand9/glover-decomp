@@ -216,7 +216,6 @@ extern Slot    D_801F0330[];
 extern Skel   *D_8029F5CC;
 extern Skel   *D_8029FA60;
 extern Skel   *D_8029F460;
-extern Skel   *D_8029F43C;
 extern Skel   *D_8029F970;
 
 extern s32  func_80139CA0(u8 *name);
