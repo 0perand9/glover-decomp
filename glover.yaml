@@ -3420,6 +3420,15 @@ segments:
       # microcode's data, not a game object's. Same chain as the tables above.
       - [0xF3190, .data, code_801BB710]
       - [0xF363C, data, main_data_r50z]
+      # The graphics microcodes' data (notes/DATA_HIGH_EXTENTS.md), assembled
+      # RSP data from the SDK's microcode objects and not C: code_80139D70
+      # hands 0x801F2640 to the RSP as ucode_data with the microcode text at
+      # 0x801BC710, and 0x801F2E40 with the text at 0x801BDB40. The first is
+      # 0x800 bytes, the size of a microcode's DMEM image; the second holds
+      # 0x338 bytes and then zeros up to the audio microcode's data at
+      # 0x801F3E00, where it is not known which zeros are its own.
+      - [0xF3640, data, rspdata_801F2640]
+      - [0xF3E40, data, rspdata_801F2E40]
       # The IDO audio objects' .data (notes/IDO_AUDIO.md). Below 0x801F40C0
       # is the audio microcode's data (code_801C2C10 passes 0x801F3E00 as
       # the task's ucode_data); from there, in text order: code_801BF800's

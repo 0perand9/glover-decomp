@@ -729,3 +729,20 @@ no other object changing.
 
 Shift test (at e66abce + the pin removal): 95/95 references followed (88 before
 the stale `D_802988C0 = 0x802988C0;` in hardcoded_syms.txt was removed).
+
+## `.data` 0x801F263C..0x801F3E00 (the old main_data_r50z)
+
+| range | what | references |
+|---|---|---|
+| 0x801F263C | 4 bytes, 00004810: linker fill behind code_801BB710's block | none |
+| 0x801F2640..0x801F2E40 | 0x800 bytes, the data of the graphics microcode whose text is at 0x801BC710 (last non-zero word 0x801F29D4) | code_80139D70 (func_8013A018: `unk28 = &D_801F2640` with `unk20 = func_801BC710`) |
+| 0x801F2E40..0x801F3E00 | the data of the microcode whose text is at 0x801BDB40 (0x338 bytes of content, last non-zero word 0x801F3174), then zeros | code_80139D70 (the same function's second arm) |
+| 0x801F3E00.. | the audio microcode's data, then the IDO audio objects' tables | out of scope (notes/IDO_AUDIO.md) |
+
+No game object owns any of it, and none of it is C: it is the RSP's DMEM
+image as the SDK's microcode objects were assembled, linked as data, the
+counterpart of the microcode text kept in `asm/main1f2.s`. So nothing is
+defined; the blob is split into the fill word (`main_data_r50z`) and two
+named data subsegments, `rspdata_801F2640` and `rspdata_801F2E40`. Where the
+second block's own zeros end and the audio data's padding begins is not
+shown.
