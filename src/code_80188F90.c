@@ -63,34 +63,9 @@ typedef struct Req {
     /* 0x24 */ f32 unk24;
 } Req;
 
-/* The SDK light records the RSP consumes. D_80297C38 is 0xC80 bytes, exactly
- * 100 slots of two lights (one per viewport, indexed by D_801EC7F4); the next
- * symbol, D_802988B8, starts right after it. */
-typedef struct {
-    /* 0x00 */ u8 col[3];
-    /* 0x03 */ s8 pad1;
-    /* 0x04 */ u8 colc[3];
-    /* 0x07 */ s8 pad2;
-    /* 0x08 */ s8 dir[3];
-    /* 0x0B */ s8 pad3;
-} Light_t;
-
-typedef union {
-    Light_t l;
-    s32 force_structure_alignment[4];
-} Light;
-
-typedef struct {
-    /* 0x00 */ u8 col[3];
-    /* 0x03 */ s8 pad1;
-    /* 0x04 */ u8 colc[3];
-    /* 0x07 */ s8 pad2;
-} Ambient_t;
-
-typedef union {
-    Ambient_t l;
-    s32 force_structure_alignment[2];
-} Ambient;
+/* The SDK light records the RSP consumes (PR/gbi.h). D_80297C38 is 0xC80
+ * bytes, exactly 100 slots of two lights (one per viewport, indexed by
+ * D_801EC7F4); the next symbol, D_802988B8, starts right after it. */
 
 /* Same layout the byte-exact code_801425D0.c and code_8014A5C0.c recovered.
  * The `enable` flag at +3 is what splat calls D_801ED403; spelling it as the

@@ -220,3 +220,12 @@ other operands unsigned instead is contradicted: `D_801F6128` as `u32[]`
 changes five objects. CHOICE: `s32`, the two casts at the driver's bound
 tests. The original very likely had two views of the record (or of the
 count it is compared with); the ROM does not say which.
+
+## Light, Ambient: the SDK's alignment (measured, no exception)
+
+`PR/gbi.h` has the SDK's `Light`/`Ambient` unions with `long long` fillers.
+code_80188F90.c had them with `s32` fillers (4-aligned) and
+code_801B4010.c had `Ambient` as a plain struct (1-aligned). All 182 objects
+are byte-identical with the SDK's spelling, so the ROM's code does not
+decide; the objects of these types are at 8-aligned addresses (0x80297C38,
+0x802991A0, 0x802988C0), which the SDK's alignment agrees with.

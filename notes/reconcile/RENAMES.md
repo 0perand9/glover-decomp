@@ -471,3 +471,4 @@ and `Bitmap` come from `PR/sp.h` through it.
 | code_8018E660.c: `NodeF`, `ListF`, `ListG`, `NodeG`, `NodeH`, `ListH`, `Cond` | `DLink`, `CondList`, `ActionList`, `Action`, `Puzzle`, `PuzzleList`, `Condition` (structs.h) |
 | code_80182090.c: `Cond`, `CamAction` (f32[3], s32), `Action` (flat s16 at +0x14..+0x1E), `Puzzle` (`unk1C`, `unk1E`) | `Condition`; `CamAction` (Vec3f, f32; `memcpy(x->unk00, ...)` -> `memcpy(&x->unk00, ...)`); `Action` (`.unk14.w[0..5]`); `Puzzle` (`.unk08.unk14`, `.unk08.unk16`) |
 | code_8011C7F0.c: `SubA`, `SubB`, `NodeH` | `Action`, `Condition`, `Puzzle`; walked through casts from the lists' DLink sentinels |
+| local `Light_t`/`Light`/`Ambient_t`/`Ambient` (code_80188F90.c, s32 fillers), `struct Ambient` (code_801B4010.c), a forward `Ambient` (code_8010E0D0.c) | the SDK's in `PR/gbi.h` (long long fillers); code_801B4010.c's `.col[i]` -> `.l.col[i]` |

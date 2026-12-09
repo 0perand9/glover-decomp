@@ -114,8 +114,6 @@
 /* The scene-object bank table and the two allocation arrays, exactly as
  * src/code_8011C7F0.c declares them for func_8011CAF8. */
 
-typedef struct Ambient Ambient;
-
 /* One front-end state: up to seven handlers run in turn, and a menu of up to
  * ten items. 0xEC is the ROM's index multiply ((n*15*4 - n)*4) and the items'
  * 0x14 stride its (n*5)*4; func_801100B8 reaches cur, count and the items
