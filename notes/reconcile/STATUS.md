@@ -135,53 +135,26 @@ it, RENAMES.md (last section) every respelling.
   two lighting sets `Lights`/`LightList` (0x802991A0, 0x802988C0; the lists
   as their members), and code_8014F400.c's/code_80150110.c's two MdlNode
   views. code_8011C7F0.c's `Link` is gone.
-- **Left, mapped, no ruling needed:**
-  - `Thing` in code_8014F400.c/code_80150110.c is what func_80151FD0 loads,
-    an `ActSkel` (every other caller passes `struct ActSkel **`); its s32 at
-    +0x00..+0x08 would become ActSkel members.
-  - `Bank` (`D_8028F828[]`, two identical copies) overlaps the shared
-    `Unk8028F82C` four bytes in (0x8028F82C): one table seen from two bases.
-  - `Unk80154300` (two identical copies) is a `Src` view with u16 where Src
-    has s16 at +0x10/+0x12 and u32 at +0x1C/+0x20: measure.
-  - code_80139D70.c's `Thing` is a `Src` view too.
-  - `Blk`, `Owner`, `Asset`, `Kind`, `Mtx` (two copies of the SDK's
-    fixed-point matrix; PR/gu.h's MtxF collides with structs.h's), and
-    `AMConfig` (two IDO audio objects).
+- **Sixth session (after main 100973f).** `Thing` (code_8014F400.c,
+  code_80150110.c) is `ActSkel`. The object-bank table is `ObjBank` at
+  0x8028F828 (was `Bank` there and `Unk8028F82C` four bytes in; the -O0
+  func_80151FD0 loads +0x00 of each record), with `ObjBankEntry`.
+  `Unk80154300`, code_80139D70.c's `Thing` and code_8011C7F0.c's `Asset` are
+  `Src`, and func_80154300 puts u16 at Src+0x10/+0x12. `Kind`, `KindSpr` and
+  `Blk` are in structs.h. code_8018B310.c's `Owner`/`ListD`/`NodeD` were
+  `GaribGp` with its garib list as a member: `GaribGp.list` is a `GaribRing`
+  everywhere (27 flat sites respelled). code_8017F25C.c's `Owner` and `Obj`
+  are its `Sched` (`clientList` at +0x668). `Mtx`, `LookAt`, `Hilite` are
+  the SDK's in PR/gbi.h, which PR/gu.h includes. `AMConfig` is in
+  include/audiomgr.h. code_80155B90.c's `Obj`/`UnkD8` are `Actor`/`ActCol`.
+  Every list head at 0x802991A0..0x802994B0 now has one declaration.
 
-**RULING NEEDED: `struct ObjPlane` +0x10.** The collision triangle's
-corners: code_80165340.c (func_80173D28), code_80179810.c and
-code_801A6820.c walk them as `Vec3f[3]`; code_80155B90.c and code_801B4010.c
-index 21 floats flat (`unk10[i * 3]`, `unk10[18 + edge]` for the edge
-lengths at +0x58, `unk10[axis]`), and code_801B4010.c measured `Vec3f [j]`
-as wrong there (323/331). One definition is reachable byte-identically:
-with `Vec3f` corners, code_801B4010.c's site written
-`((f32 *)p->unk10)[k * 3]` matches (measured). But that, or the reverse for
-the three Vec3f files, is a spelling chosen for the codegen, at every flat
-site of code_80155B90.c. Which side the original's declaration was on is
-the question; until then the twelve completions of the tag stay, under
-their typedef names (`Plane`, `Poly`, `Floor`, `PolyInfo`).
-
-**RULING NEEDED: `Src.unk1C` / `Src.unk20`.** `D_8029F440[]` (the ball's
-seven pictures, code_801AE510.c binds each with func_8014FCF8 as a `Src`)
-is `Pal *[]` in code_8018B310.c (Src's layout exactly) and `Grid *[]` in
-code_801AE510.c, which reads and writes +0x1C a byte at a time and +0x20 a
-halfword at a time (func_801B392C). So +0x1C and +0x20 are a `u8 *` and a
-`u16 *` by the ROM, where `structs.h` has `s32` (a recorded choice:
-RENAMES.md, Src). Retyping them is byte-identical in all 181 objects
-(measured) but turns about forty integer uses (display-list words, the
-`*D_8029F438 = ...` slots, func_801C6270's arguments) into `(s32)` casts in
-four files. Either way the array can then be `Src *D_8029F440[]` in
-`variables.h`. Not done: it reverses the recorded choice.
-
-**Not reconciled, and why.** `Blur` (structs.h, 0x580, an f32 at +0x578)
-and `NodeQ` (0x578) are the same allocation name: the platform allocates
-0x580 bytes and writes the float, the player 0x578, and the list head at
-0x802AA9E0 has its count at +0x578, so the node type is 0x578. Expressing
-`Blur` as `{ NodeQ; f32; pad }` is open. The lower end of code_8019A990's
-block, 0x802991A0..0x802996E4, is still declared under several types per
-address (`D_802991A0` six ways, `D_802993A0` eight, `D_80299210`,
-`D_80299250`, `D_80299290`, `D_802994B0`): those are code_80191120's and its
-neighbours' list heads and need their node types reconciled first.
+**Left, all held by the owner's rulings of 2026-12-09 (EXCEPTIONS.md):**
+- `struct ObjPlane`, completed per file as `Plane` (five files), `Poly`
+  (three), `Floor`, `PolyInfo`: the Vec3f-or-flat-floats question at +0x10.
+- `Obj` in code_8014F400.c and code_80150110.c: the loader's relocation
+  view (s32 words it relocates), identical in both files.
+- `Src.unk1C`/`unk20` stay s32; `Blur` and `NodeQ` stay two types.
 
 ## 2026-12-08: the struct pass (`unify.py`)
 
