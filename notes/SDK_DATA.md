@@ -155,3 +155,17 @@ show. This branch does not touch their .rodata 0x8010C170-0x8010C200, their
   correction 5).
 - The unclaimed SDK .bss between 0x802AE8B8 and pimgr's block (conteep*,
   0x802AE950..0x802AE990) is not attempted.
+
+## Shift test (notes/stitchfree/shift_sdk.sh, result shift_result_sdk.txt)
+
+16 bytes padded at the head of os/initialize.c's .data and a 16-byte static
+at the head of its .bss, so every SDK address from 0x801F43D0 (.data) and
+0x802AD3A0 (.bss) up has to move +16 / +32. Result, after giving vi.c's
+vi[2] its size in symbol_addrs.txt (it had left D_801F4702 and D_801F4732
+pinned as numbers, referenced by nothing): 2879 symbols defined by objects
+in the region all moved; no pinned name inside the extents; 386 of 386
+references to the extents followed; no image word changed that is not a
+relocation site. The 22 references that did not follow are to three game
+names above the SDK's data (D_801F5690, D_80269F70, D_802994B0), outside
+scope. The seven word-aligned raw hits not at a relocation site are all in
+the asset pack (ROM >= 0xF6680). Not tested: .rodata (no pad was put there).
