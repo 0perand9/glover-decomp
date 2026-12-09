@@ -56,16 +56,6 @@ typedef struct Anim {
     /* 0x24 */ MdlKey *rot;
 } Anim;
 
-/* One entry of the 30-slot model table func_80142A10 fills: a name buffer
- * passed straight to the loader, the ActSkel * it loads into, and an s16 that
- * marks the slot as already loaded. Stride 0xC0. */
-typedef struct Kind {
-    /* 0x00 */ u8    unk00[0x10];
-    /* 0x10 */ ActSkel *unk10;
-    /* 0x14 */ s16   unk14;
-    /* 0x16 */ u8    pad16[0xAA];
-} Kind;
-
 typedef struct Elem {
     /* 0x000 */ s16 unk00;
     /* 0x002 */ u8  pad02[0x2FE];
@@ -495,7 +485,7 @@ void func_80142A10(void) {
     }
 
     for (i = 0; i < 30; i++) {
-        if (D_801F0330[i].unk14 == 0) {
+        if (D_801F0330[i].count == 0) {
             handle = func_80139CA0(D_801F0330[i].unk00);
             func_80151FD0(&D_801F0330[i].unk10, handle, D_801F0330[i].unk00, 0);
         }

@@ -111,27 +111,6 @@ struct ActCol;
  * 2.7's output_dependence tests aliasing, so stores to distinct SYMBOL_REFs are
  * free to reorder.  Declared as members of one object they stay put. */
 
-/* 0x80290300..0x802903B3 is one object, and the proof is a pair of opposite
- * signs rather than adjacency.  func_801AAC30 in code_801A8E30.c reaches
- * 0x8029030C and 0x80290330 as +0xC and +0x30 off a register holding
- * 0x80290300; func_801B13CC here reaches the same two addresses as -0xA4 and
- * -0x80 off a register holding 0x802903B0.  Only one object spans both. */
-typedef struct Blk {
-    /* 0x000 */ u32 flags;
-    /* 0x004 */ u8 unk004[8];
-    /* 0x00C */ u8 unk00C[0x24];
-    /* 0x030 */ u8 unk030[0x18];
-    /* 0x048 */ f32 unk048;
-    /* 0x04C */ u8 unk04C[4];
-    /* 0x050 */ f32 unk050;
-    /* 0x054 */ f32 unk054;
-    /* 0x058 */ u8 unk058[0x4C];
-    /* 0x0A4 */ ActShad *unk0A4;
-    /* 0x0A8 */ u8 unk0A8[4];
-    /* 0x0AC */ struct Mode *unk0AC;
-    /* 0x0B0 */ u8 *unk0B0;
-} Blk;
-
 /* (The first of the two was `Hud D_8028FAC8`, now members unk100/unk108 of
  * the camera object, include/structs.h.  The second was `Timers D_8029F5C4`,
  * now members unk15C/unk160 of D_8029F468.)
@@ -997,7 +976,7 @@ void func_801B13CC(void) {
     func_80175388(D_80290300.unk0B0 + 0x74, 13.0f);
     D_8028FBD8.unk23 = 7;
     if (D_8028F9C8.unk100 == (u8 *)&D_8029F978.unk34) {
-        D_8028F9C8.unk100 = D_80290300.unk00C;
+        D_8028F9C8.unk100 = &D_80290300.unk00C;
         D_8028F9C8.unk108 = D_80290300.unk030;
     }
     D_80290300.unk048 = D_8028FBCC;
