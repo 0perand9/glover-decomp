@@ -780,7 +780,8 @@ checkout and cannot disturb the others. The brief must contain:
    ```
    ln -sfn "$PRIMARY/baserom.z64" baserom.z64
    ln -sfn "$PRIMARY/tools/sn272"  tools/sn272
-   ls -l baserom.z64 tools/sn272          # BOTH must resolve -- see below
+   ln -sfn "$PRIMARY/tools/ido"    tools/ido      # the three IDO audio objects
+   ls -l baserom.z64 tools/sn272 tools/ido   # ALL must resolve -- see below
    nix-shell "$PRIMARY/shell.nix" --run \
        'make PYTHON=/path/to/venv/bin/python split'
    ```
