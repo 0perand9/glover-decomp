@@ -41,7 +41,6 @@
 #include "functions.h"
 #include "variables.h"
 
-extern SpikeList D_80299488;
 
 void func_801B0DDC(void);
 f32 sqrtf(f32 x);
