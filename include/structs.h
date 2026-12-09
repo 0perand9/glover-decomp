@@ -1354,12 +1354,15 @@ typedef struct Unk300 {
  * CHOICE of name: Src in four of the seven files that had a view (Img in two,
  * PropSrc in one). */
 typedef struct Src {
-    /* 0x00 */ u8  pad00[0xC];
+    /* 0x00 */ s32 unk00;            /* its key in the bank: func_8014FCF8 (code_8014F400.c)
+                                      * compares it with the one asked for */
+    /* 0x04 */ u8  pad04[8];
     /* 0x0C */ u16 unk0C;            /* lhu at 0x8014A5DC, 0x8011CA74 */
     /* 0x0E */ u16 unk0E;            /* lhu at 0x8014A630, 0x8011CA78 */
     /* 0x10 */ s16 unk10;            /* named by 8011C7F0, NO INSTRUCTION FOUND by the search */
     /* 0x12 */ s16 unk12;            /* the same */
-    /* 0x14 */ u8  pad14[4];
+    /* 0x14 */ s32 unk14;            /* its size in the bank: func_8014FCF8 steps to the next
+                                      * record by it */
     /* 0x18 */ s16 unk18;            /* signed: func_8014B4A4 passes it to a callee with no
                                       * prototype, so the member's own sign picks `lh`
                                       * (0x8014B4E0); lh at 0x801214D4 */

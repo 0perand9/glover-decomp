@@ -114,15 +114,6 @@ typedef struct {
 
 
 
-typedef struct {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ s32 unkC;
-    /* 0x10 */ s32 unk10;
-    /* 0x14 */ s32 unk14;
-} Node;
-
 
 
 typedef struct {
@@ -483,14 +474,14 @@ void func_8014F510(s32 arg0) {
 void func_8014FCF8(void **out, s32 key, s32 verbose) {
     s32 i;
     s32 j;
-    Node *e;
+    Src *e;
     u8 *p;
 
     for (i = 4; i >= 0; i--) {
         if (D_8028F7D8[i].unk04 != 0) {
             p = D_8028F7D8[i].unk00;
             for (j = 0; j < D_8028F7D8[i].unk08; j++) {
-                e = (Node *)p;
+                e = (Src *)p;
                 if (e->unk00 == key) {
                     *out = e;
                     return;

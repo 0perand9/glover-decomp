@@ -459,3 +459,4 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `Node`, `List` (code_8018A9D0.c, code_8018E660.c), `Wind` (code_80182090.c), `NodeF` (code_8011C7F0.c) | `Wind`, `WindList` (structs.h); the loader's `.unk18`, `.unk30` -> `.dir`, `.id`; code_8011C7F0.c's `D_80299210.next` -> `.sentinel.prev` |
 | `Node` (code_80188F90.c, code_8010E0D0.c, code_8011C7F0.c's 0x58-byte one), `Light` (code_80165340.c, code_80182090.c), `NodeU` (code_801B4010.c, code_8011C7F0.c) | `LightNode` (structs.h); code_8011C7F0.c's `NodeU.unk20`..`unk34` -> `.cur.x`..`.tgt.z` |
 | `Node { next; prev; }` (code_80145680.c, the text queue's links) | `TextEntry` |
+| `Node` (code_8014F400.c: a picture bank record, key at +0x00, size at +0x14; an unused copy in code_80150110.c) | `Src`; `Src.pad00`/`pad14` -> `s32 unk00` (key), `s32 unk14` (size) |
