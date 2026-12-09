@@ -715,7 +715,6 @@ typedef struct NodeG {
     /* 0x0C */ SubG *unk0C;
 } NodeG;
 
-/* 0x80299210: linked at +0x34. */
 /* What D_801E76B0 points to: 0x24-byte records opening with two vectors
  * (func_80128F74 reads the first of records 0..8 and both of record 0). */
 
