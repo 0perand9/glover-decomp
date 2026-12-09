@@ -215,7 +215,7 @@ void func_8010E0D0(void) {
  * take $v0); this one could, and follows its sibling. Two statements for the
  * fade pair (unk0C, unk0E), in this order: a chained assignment stores the
  * target first. */
-s32 func_8010E0D8(void) {
+s32 func_8010E0D8(MenuInput *arg0, State *arg1) {
     if (D_801E64C8 == 0) {
         func_8010E558();
         return 0;
@@ -233,7 +233,7 @@ s32 func_8010E0D8(void) {
 /* As func_8010E0D8, into the practice level: slot 6 of the save table is
  * cleared and made current. cse folds the index of the first D_801EAA44
  * reference to the 6 just stored; the second, across the call, reloads it. */
-s32 func_8010E174(void) {
+s32 func_8010E174(MenuInput *arg0, State *arg1) {
     if (D_801E64C8 == 0) {
         func_8010E558();
         return 0;
@@ -390,7 +390,7 @@ void func_8010E6AC(void) {
  *    `andi`. A u8 local is promoted to SImode and has none.
  *  - the ternary names "n64.bmp" first: that is the pool order, and the
  *    opposite test sense flips the `bnez` to `beqz`. */
-s32 func_8010E86C(void) {
+s32 func_8010E86C(MenuInput *arg0, State *arg1) {
     s32 i;
 
     if (D_801E64D4 == 0) {
@@ -1031,9 +1031,16 @@ s32 func_801100B8(MenuInput *input, State *state) {
  * (D_801E5840, 0x50 bytes); "@@8" debris at 0x801E659C ends it. The other
  * files' screen functions the state table names are declared here without a
  * prototype, as this codebase declares a function it calls through a
- * different signature (func_8011A6EC's func_8010E0D8, owner ruling
- * 2026-12-01): each table slot is called as (MenuInput *, State *).
+ * different signature (owner ruling 2026-12-01): each table slot is called
+ * as (MenuInput *, State *). This file's own handlers in the table
+ * (func_8010E86C, func_8010E174, func_8010E0D8) take those two arguments:
+ * they were declared (void), and with the parameters they are
+ * byte-identical (-O2, unused).
  * Pieces nothing references are marked UNKNOWN where they stand. */
+/* The one handler whose definition genuinely differs from the slot it sits
+ * in: func_80112830 (state 1, slot 0) returns nothing. Its initialiser draws
+ * gcc's "incompatible pointer type" warning; the ROM cannot show whether the
+ * original cast it, so it is not cast here. */
 void func_80112830();
 s32 func_801128C8();
 s32 func_80112F58();

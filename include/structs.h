@@ -1114,10 +1114,11 @@ typedef struct Ptcl {
                                       * calls it `next`). lw at 0x8017A008; sw at 0x801A6830 */
     /* 0x04 */ struct Ptcl *next;    /* named by 80179810 and 801A6820; the store at 0x801A682C
                                       * is to the sentinel's, by absolute address */
-    /* 0x08 */ void  *unk08;         /* 801A6820: sw at 0x801A688C from an s32 argument; lw at
-                                      * 0x801A6A14/0x801A6A1C, compared for equality with another node's.
-                                      * CHOICE of type (EXCEPTIONS.md): only stored and
-                                      * compared, so it could be a pointer */
+    /* 0x08 */ struct Src *unk08;         /* 801A6820: the particle's picture -- one of the three
+                                      * Src pointers func_8014FCF8 loads (D_80297908/10/3C); handed to
+                                      * func_80154300 (Src *) and read through as a Src (->unk18,
+                                      * 0x801A6820's func at line 420); sw at 0x801A688C, compared for
+                                      * equality between nodes at 0x801A6A1C */
     /* 0x0C */ struct Plat *unk0C;   /* 80165340, 80179810: lw at 0x8017A018, 0x8016F528. An s32
                                       * in 801B4010, which only stores zero (0x801B535C,
                                       * 0x801B6234) */
@@ -2004,7 +2005,7 @@ typedef struct Unk801E7530 {
                                  * to it (func_80128DF8, func_801246AC; func_801A0444 in 8019A990):
                                  * `sb` under either type */
     /* 0x12 */ s16 unk12;       /* 801B7B40 */
-    /* 0x14 */ s32 pad14[0x10];
+    /* 0x14 */ char unk14[0x40];  /* a message line: 8011C7F0 draws it, 80150110 sprintf's into it */
     /* 0x54 */ u8  unk54;       /* 8011C7F0 */
     /* 0x55 */ u8  unk55;       /* 8011C7F0: func_80125794's step counter, `la $v1` + `lbu`/`sb 0($v1)` at 0x80125C14 */
     /* 0x56 */ s16 unk56;       /* language. 801B7B40 */
@@ -3219,5 +3220,14 @@ typedef struct State {
     /* 0x20 */ s32 count;
     /* 0x24 */ MenuItem items[10];
 } State; /* 0xEC */
+
+/* MemRegion: one entry of the host-access memory map, src/code_801E5840.c's
+ * table, which src/code_8010C920.c's func_8010CF54 walks until `end` reaches
+ * the requested address. flags is the access allowed (func_8010CF54 tests it
+ * against the request's mode, 1 or 2, and bit 2). */
+typedef struct MemRegion {
+    /* 0x0 */ u32 end;
+    /* 0x4 */ u32 flags;
+} MemRegion;
 
 #endif /* STRUCTS_H */

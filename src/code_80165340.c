@@ -248,7 +248,7 @@ extern s32      D_802901FC;
 extern Vec3f     D_80290200;
 extern Bullet *D_8029020C;
 extern Plat     D_802904D4;
-extern s32      D_80297910;
+extern Src *D_80297910;
 extern u32      D_80297BEC;
 extern Vec3f     D_8029F398[];
 

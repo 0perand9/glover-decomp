@@ -1,0 +1,125 @@
+1. SYMBOLS
+   3171 symbols defined by an object in the shifted region; 3171 moved as expected
+   77 symbols in the shifted region are given their value by a linker script, not by an object:
+     35 as an offset from a defined symbol; they moved as expected
+       of this object: none
+     42 as a NUMBER; they did not move
+       of this object: none
+       of the rest of .data/.bss: 42
+   this object's own, defined by the object:
+     D_801D41D0   801D41D0 -> 801D41E0  +16
+     _binary_assets_main_data_t1z_bin_start 801DDE12 -> 801DDE22  +16
+     _binary_assets_main_data_t1z_bin_end 801DDE20 -> 801DDE30  +16
+     D_801DDE20   801DDE20 -> 801DDE30  +16
+     D_801E5838   801E5838 -> 801E5848  +16
+     D_801E5838.NON_MATCHING 801E5838 -> 801E5848  +16
+     D_801E5840   801E5840 -> 801E5850  +16
+2. RELOCATIONS
+   27 references to this object's globals; 27 followed
+   references to OTHER symbols of the shifted region that did not follow: 274, to 38 symbols
+     D_801EC7A5(6) D_801EC7A6(6) D_801EC7A7(6) D_801EC7AA(1) D_801EC7AB(1) D_801EC7AD(1) D_801EC7AE(1) D_801EC7D1(2) D_801EC7D2(44) D_801EC7D3(7) D_801EC7D9(2) D_801EC7DA(16) D_801EC7DE(19) D_801EC7E2(8) D_801EC7E3(7) D_801EC7E5(30) D_801EC7E6(32) D_801EC7E7(1) D_801EC7E9(6) D_801EC7EA(2) D_801EC7EB(3) D_801EC7F6(4) D_801EC866(3) D_801EC879(12) D_801EC87A(2) D_801ED391(3) D_801ED392(3) D_801ED393(3) D_801ED401(3) D_801ED402(3) D_801ED403(9) D_801ED427(1) D_801ED65A(2) D_801EEBC9(3) D_801F0279(1) D_801F5690(1) D_80269F70(13) D_802988C0(7)
+3. WORDS OF THE IMAGE
+   16965 words differ between the two images (position-corrected); 0 of them are not relocation sites
+   raw words holding an address of this object (verified image, every byte offset): 379
+     word-aligned, at a relocation site: 0
+     word-aligned, NOT at a relocation site: 39 rom 0xD9A8C=801D801B rom 0x121CD4=801D801F rom 0x1DF9DC=801E27ED rom 0x1E2C38=801D54C8 rom 0x1E59E8=801DEC13 rom 0x1F7728=801DC286 rom 0x23696C=801DECDB rom 0x2B3728=801E1C92 rom 0x2BF548=801E00A0 rom 0x2D1670=801E0022 rom 0x2EC5C0=801D9040 rom 0x2EFC34=801E30FC rom 0x3CCD28=801E0528 rom 0x3D1D10=801E22CF rom 0x3EFBB8=801D805E rom 0x44AF00=801D805A rom 0x45930C=801E0318 rom 0x46E500=801E0520 rom 0x470788=801E0E52 rom 0x48761C=801E491C rom 0x555BDC=801D42EF rom 0x557CD4=801D73E7 rom 0x586A44=801E00FD rom 0x5DCAD0=801E0B1E rom 0x5F8B9C=801E3FE1 rom 0x5F92C8=801E25DD rom 0x616034=801DDDE1 rom 0x629AA0=801DCED2 rom 0x62A400=801E0272 rom 0x62BA7C=801DF221 rom 0x645E24=801E45F0 rom 0x64A900=801DB273 rom 0x64B3E0=801DC331 rom 0x64C250=801DAC2E rom 0x6739CC=801DF142 rom 0x6CD8E4=801DABDF rom 0x6DD9CC=801DB98D rom 0x6E2A14=801DDEC0 rom 0x6EC674=801D9D56
+     unaligned: 340, of which 241 are the low half of a relocated lui followed by the next opcode
+       other: rom 0x1179DD=801D9032
+       other: rom 0x11969A=801D801F
+       other: rom 0x11CBC2=801D4AFD
+       other: rom 0x121E33=801D801F
+       other: rom 0x15A14E=801E3EE3
+       other: rom 0x1882D1=801D801F
+       other: rom 0x19A81E=801DC04F
+       other: rom 0x1A187D=801E1364
+       other: rom 0x1A7561=801DC036
+       other: rom 0x1D37B7=801D610A
+       other: rom 0x1D870A=801DD17B
+       other: rom 0x1E6189=801D7E3F
+       other: rom 0x1E61A6=801D7E1F
+       other: rom 0x1E9B51=801D8038
+       other: rom 0x1EA6F3=801E0084
+       other: rom 0x1F2C3E=801DED32
+       other: rom 0x1F3ADB=801D7FEC
+       other: rom 0x2020B1=801DC036
+       other: rom 0x20969D=801E49C0
+       other: rom 0x214943=801D9480
+       other: rom 0x21FF53=801D8D91
+       other: rom 0x220DBA=801D5800
+       other: rom 0x223383=801DD759
+       other: rom 0x225E8F=801E121F
+       other: rom 0x22732F=801D8F7A
+       other: rom 0x230A8E=801DEC95
+       other: rom 0x241303=801DE019
+       other: rom 0x261D12=801E1CD5
+       other: rom 0x265E39=801E2A22
+       other: rom 0x287072=801DD501
+       other: rom 0x28958F=801E0E14
+       other: rom 0x294CC2=801E4005
+       other: rom 0x2B431F=801E2C24
+       other: rom 0x2B9E6A=801DB8BE
+       other: rom 0x2BEC49=801D503F
+       other: rom 0x2C5D4B=801E1037
+       other: rom 0x2CD7C3=801E2000
+       other: rom 0x2EF24F=801D9600
+       other: rom 0x309AC2=801E0268
+       other: rom 0x33C882=801E3444
+       other: rom 0x357B72=801DB009
+       other: rom 0x361A73=801E5188
+       other: rom 0x369895=801E103F
+       other: rom 0x371B61=801DFF42
+       other: rom 0x37E632=801E001A
+       other: rom 0x394A22=801D61D8
+       other: rom 0x3A00ED=801D6C3F
+       other: rom 0x3A3AF9=801E082B
+       other: rom 0x3AFE9E=801E0006
+       other: rom 0x3B9382=801E2E14
+       other: rom 0x3BA57D=801E0006
+       other: rom 0x3BF642=801E0508
+       other: rom 0x3C0F4D=801D5A0E
+       other: rom 0x3C2E41=801E0D02
+       other: rom 0x3D090A=801E0470
+       other: rom 0x3D0F72=801E22CF
+       other: rom 0x3DC0AA=801E1624
+       other: rom 0x3E299B=801E0278
+       other: rom 0x3EEF92=801D4E30
+       other: rom 0x403B36=801D9801
+       other: rom 0x406BC2=801D98AC
+       other: rom 0x4370A6=801E00B1
+       other: rom 0x457842=801D805A
+       other: rom 0x46EB07=801E18AB
+       other: rom 0x46FF06=801E2672
+       other: rom 0x47185E=801E2672
+       other: rom 0x50CDE6=801DA0C5
+       other: rom 0x554576=801E142F
+       other: rom 0x56A9CD=801DF712
+       other: rom 0x571D05=801E41F0
+       other: rom 0x571DE6=801D44A3
+       other: rom 0x5731E7=801DEDF1
+       other: rom 0x5778D9=801E4DBE
+       other: rom 0x5800E3=801D6C99
+       other: rom 0x592C2D=801DD2D0
+       other: rom 0x5A71FB=801D639C
+       other: rom 0x5AB3C1=801DFE13
+       other: rom 0x5B718B=801E0DF0
+       other: rom 0x5DDB56=801D4CDF
+       other: rom 0x5F152E=801DD472
+       other: rom 0x5FB236=801E0303
+       other: rom 0x602486=801E0264
+       other: rom 0x607913=801E4225
+       other: rom 0x60C4CA=801E3014
+       other: rom 0x64BFDA=801E0120
+       other: rom 0x658189=801E2D31
+       other: rom 0x65F802=801D4F9B
+       other: rom 0x674D56=801E0EB3
+       other: rom 0x674F3F=801DC5F2
+       other: rom 0x674FA2=801DFEB2
+       other: rom 0x67E21D=801E333A
+       other: rom 0x681859=801E4DF7
+       other: rom 0x697C97=801E0DFC
+       other: rom 0x697CC2=801D812C
+       other: rom 0x6B749E=801DD4D1
+       other: rom 0x6BC82A=801DA3A0
+       other: rom 0x6CE2AA=801DFF0F
+       other: rom 0x6DED69=801DF7DA
+       other: rom 0x6DEDD5=801E48A7

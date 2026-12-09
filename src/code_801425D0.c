@@ -4,6 +4,58 @@
 #include "variables.h"
 #include "PR/gbi.h"
 
+/* THIS OBJECT'S .data, vram 0x801EC810..0x801EC8F4 (ROM 0xED810..0xED8F4),
+ * in the ROM's order (notes/code_801425D0_DATA.md): 16-aligned behind
+ * "aits..llocator" debris, "00V?$ostream" debris above it. The ones other
+ * files use are declared in include/variables.h. Pieces nothing references
+ * are marked UNKNOWN; each is the smallest declaration that keeps the next
+ * address. */
+s32 D_801EC810 = 0;
+s32 D_801EC814 = 0;
+s32 D_801EC818 = 0;
+/* UNKNOWN: 0x44 zero bytes. */
+s32 D_801EC81C[17] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+s32 D_801EC860 = 0;
+/* UNKNOWN: two zero bytes; the u8 behind them would otherwise sit at
+ * 0x801EC864. */
+s16 D_801EC864 = 0;
+u8 D_801EC866 = 0;
+s32 D_801EC868 = 0;
+s32 D_801EC86C = 0;
+s32 D_801EC870 = 0;
+/* UNKNOWN: a zero word. */
+s32 D_801EC874 = 0;
+s16 D_801EC878 = 0x8F;
+s16 D_801EC87A = 0;
+u8 D_801EC87C = 0;
+/* UNKNOWN: two display lists nothing references by name, the first for a
+ * fogged and the second for a plain shaded opaque surface. Written as the
+ * words they are, each annotated with the command it encodes, as
+ * src/code_801B7B40.c writes its list (include/PR/gbi.h is deliberately
+ * minimal: no gs* macros). */
+Gfx D_801EC880[6] = {
+    { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
+    { 0xBA001402, 0x00100000 }, /* gsDPSetCycleType(G_CYC_2CYCLE) */
+    { 0xB7000000, 0x00012205 }, /* gsSPSetGeometryMode(G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH | G_CULL_BACK | G_FOG) */
+    { 0xB900031D, 0xC8112078 }, /* gsDPSetRenderMode(G_RM_FOG_SHADE_A, G_RM_AA_ZB_OPA_SURF2) */
+    { 0xFCFFFE04, 0xFFFCF9FC }, /* G_SETCOMBINE */
+    { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
+};
+Gfx D_801EC8B0[6] = {
+    { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
+    { 0xBA001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
+    { 0xB7000000, 0x00002205 }, /* gsSPSetGeometryMode(G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH | G_CULL_BACK) */
+    { 0xB900031D, 0x00552078 }, /* gsDPSetRenderMode(G_RM_AA_ZB_OPA_SURF, G_RM_AA_ZB_OPA_SURF2) */
+    { 0xFC127E24, 0xFF33F9FF }, /* G_SETCOMBINE */
+    { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
+};
+/* UNKNOWN: a zero word. */
+s32 D_801EC8E0 = 0;
+u8 D_801EC8E4 = 1;
+f32 D_801EC8E8 = 1.0f;
+f32 D_801EC8EC = 0.5f;
+s32 D_801EC8F0 = 0;
+
 /* Model/actor asset-loading and render-pass cluster, vram 0x801425D0-
  * 0x80145674, built -O2 -G0 and assembled at -O1.
  *
@@ -108,7 +160,6 @@ extern u8      D_8028F914[];
 /* D_80269F80, D_80269F84 and D_8026A054 are this object's fields at +0x10,
  * +0x14 and +0xE4. The target's `addiu $v0,$v0,-0xE4` is cc1's related-value
  * CSE, which only fires when the addresses share one symbol. */
-extern u8      D_801EC866;
 extern u8      D_801EC7D1;
 extern u8      D_801EC7E4;
 extern u8      D_80263AC0[];
@@ -119,19 +170,10 @@ extern s32     D_80289310;
 extern Elem    D_8029999C[];
 extern Vec3fG  D_80263AB0;
 extern s32     D_80263ABC;
-extern u8      D_801EC87C;
 extern u8      D_8026A144;
-extern s32     D_801EC8F0;
-extern f32     D_801EC8E8;
-extern f32     D_801EC8EC;
 extern u8      D_80290374[];
-extern s32     D_801EC870;
 extern Vec3fG  D_80269EC0[];
-extern s32     D_801EC868;
 extern Actor  *D_80269F38;
-extern s16     D_801EC87A;
-extern s32     D_801EC810;
-extern s32     D_801EC814;
 
 extern s32  func_80139CA0(u8 *name);
 extern void func_801804A0(s32, u8 *);
@@ -813,7 +855,6 @@ void func_801437E4(Actor *a) {
     }
 }
 
-extern u8      D_801EC8E4;
 /* The matrix stack's current matrix: `cur` of the MtxStack that
  * src/code_80147000.c declares at D_80284870. */
 extern MtxF    D_80284D74;

@@ -102,11 +102,13 @@ s32  func_801190BC(MenuInput *arg0, State *arg1);
 s32  func_801198D0(MenuInput *arg0, State *arg1);
 void func_8012643C(void);
 s32  abs(s32 x);
-/* Defined as (void) in src/code_8010E0D0.c, yet func_8011A6EC passes it its
- * own two arguments ($a0/$a1 reloaded from $s0/$s1 before the jal), so this
- * object saw no prototype for it. Admissible by owner ruling 2026-12-01: the
- * ROM passes arguments that the definition does not take. */
-s32  func_8010E0D8();
+/* func_8011A6EC passes it its own two arguments ($a0/$a1 reloaded from
+ * $s0/$s1 before the jal). It was declared without a prototype while its
+ * definition said (void) (owner ruling 2026-12-01); it is a state handler,
+ * slot 3 of the front end's state 12, and its definition now takes the two
+ * arguments every handler is called with, byte-identical, so the call has a
+ * prototype. */
+s32  func_8010E0D8(MenuInput *arg0, State *arg1);
 
 s32 func_80118B70(MenuInput *arg0, State *arg1) {
     D_801E65B0 = 1;

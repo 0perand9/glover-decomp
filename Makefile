@@ -604,7 +604,9 @@ build/src/code_801BB710.c.o: COMM_IN_ORDER := 1
 build/src/code_8014A5C0.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_8014A5C0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_80139D70.c.o: CC1FLAGS  := -O0 -G0 -quiet
-build/src/code_80139D70.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .data (notes/code_80139D70_DATA.md): -G 0 for gas, as at
+# code_80133E60. Measured: without it the object's text grows by two words.
+build/src/code_80139D70.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_80145680.c.o: CC1FLAGS  := -O0 -quiet
 build/src/code_80145680.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # The two -O0 objects of the carved `main` blob. Measured, not inferred: 28 of
@@ -636,6 +638,15 @@ build/src/code_801326F0.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # and is set for the same reason the others are).
 build/src/code_801326F0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_801326F0.c.o: COMM_IN_ORDER := 1
+# The three text-less objects at the bottom of .data (src/code_801D41D0.c,
+# src/code_801DDE20.c, src/code_801E5840.c; notes/LOW_DATA_TABLES.md). Data
+# only: -G0 so no definition goes to .sdata; the level changes no data.
+build/src/code_801D41D0.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_801D41D0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O2 -Iinclude -I.
+build/src/code_801DDE20.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_801DDE20.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O2 -Iinclude -I.
+build/src/code_801E5840.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_801E5840.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O2 -Iinclude -I.
 # The text-less sound-effect object (src/code_801E7760.c). Data only: -G0 so
 # no definition goes to .sdata; the optimisation level changes no data.
 build/src/code_801E7760.c.o: CC1FLAGS  := -O2 -G0 -quiet
@@ -724,7 +735,8 @@ build/src/code_8012C5E0.c.o: COMM_IN_ORDER := 1
 # hoist loads above the stack-pointer adjustment -- none of which SN cc1 does
 # at -O0. Assembler stays -O1 so gas neither fills nor swaps on its own.
 build/src/code_801425D0.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_801425D0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .data (notes/code_801425D0_DATA.md): -G 0 for gas.
+build/src/code_801425D0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 # The N64 SDK sprite library's sprite.c, vram 0x801CC0D0-0x801CE2E4. Named by
 # the "sprite.c" __FILE__ string its assert passes to func_801CA030.
 # -O2, verified for this object and not inferred from a neighbour: neither of
