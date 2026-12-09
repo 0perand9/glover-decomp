@@ -614,8 +614,10 @@ build/src/code_80139D70.c.o: CC1FLAGS  := -O0 -G0 -quiet
 # It defines its own .data (notes/code_80139D70_DATA.md): -G 0 for gas, as at
 # code_80133E60. Measured: without it the object's text grows by two words.
 build/src/code_80139D70.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
-build/src/code_80145680.c.o: CC1FLAGS  := -O0 -quiet
-build/src/code_80145680.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80145680.c.o: CC1FLAGS  := -O0 -G0 -quiet
+# It defines its own .data (notes/code_80145680_DATA.md): -G0 for cc1 and
+# -G 0 for gas, or its scalars go to a .sdata the link discards.
+build/src/code_80145680.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 # The two -O0 objects of the carved `main` blob. Measured, not inferred: 28 of
 # code_80132940's functions and 3 of code_8012C2B0's build a real frame with
 # "addu $fp, $sp, $zero" and spill their incoming arguments to it, while every

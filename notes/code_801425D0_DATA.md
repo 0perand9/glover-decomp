@@ -22,7 +22,8 @@ code_8013FBC0, between it and code_80139D70 in link order, has no `.data`
   the s16 `D_801EC878`, which code_80139D70 reads with lhu. It is now
   `D_801EC879 = D_801EC878 + 1` in hardcoded_syms.txt, a debt of those two
   files.
-- **The filler above starts 4 mod 8 and holds two .doubles**, so four bytes
-  are peeled (`main_data_r20pre`), as for `main_data_r18pre`.
+- **The filler above starts 4 mod 8 and held two .doubles**, so four bytes
+  were peeled (`main_data_r20pre`), as for `main_data_r18pre`, until
+  code_80145680 defined the doubles (notes/code_80145680_DATA.md).
 
 Verified from a clean split; no pins.

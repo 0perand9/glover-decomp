@@ -4,66 +4,44 @@
 #include "variables.h"
 #include "PR/gbi.h"
 
-typedef struct GlyphEntry { u32 unk0; u32 unk4; u32 unk8; u32 unkC; } GlyphEntry;
-typedef struct Tex { u8 pad[0x20]; u32 unk20; } Tex;
+/* A font: its character map, the SDK Bitmap of each glyph (width at +0,
+ * texels at buf), the texture's base (unk08) and record (unkC), and the
+ * letter spacing. */
 typedef struct FontInfo {
     u8 *chars;            /* 0x00 */
-    GlyphEntry *glyphs;   /* 0x04 */
-    u8 pad8[4];
-    Tex *unkC;            /* 0x0C */
+    Bitmap *glyphs;       /* 0x04 */
+    s32 unk08;            /* 0x08: the texture's unk1C, its base */
+    Src *unkC;            /* 0x0C: the texture record */
     union {                              /* 0x10 */
         s32 spacing;                     /*   read as a whole word */
         struct { u16 hi; u16 unk12; } h; /*   big-endian: unk12 at 0x12 */
     } u10;
 } FontInfo;
-extern u8 D_801ED390;
-extern u8 D_801ED391;
-extern u8 D_801ED392;
-extern u8 D_801ED393;
 /* The text is drawn as one sprite of the N64 SDK's sprite library
  * (<PR/sp.h>, through structs.h), D_801ED34C, whose bitmap array
  * func_80146008 fills with the font's glyphs.
  *
- * The glyph table is that library's Bitmap array too: the font's glyph
- * pointer (D_801ED324 + 4) is 0x801ECAA4, so D_801ECAAC below is the first
- * glyph's +8, its buf, which func_801456DC relocates glyph by glyph. Kept as
- * GlyphEntry, based at +8, until those globals are respelled as members. */
-extern f64 D_801ED3A8;
-extern f64 D_801ED3B0;
-extern s32 D_801ED324;
-extern s32 D_801ED338;
+ * The glyph tables are that library's Bitmap arrays too: each font's glyph
+ * pointer is one (D_801ECAA4, D_801ECE04), whose buf func_801456DC relocates
+ * glyph by glyph. They were GlyphEntry views based at +8 (D_801ECAAC,
+ * D_801ECE0C) until the data was defined; the code is byte-identical as
+ * Bitmap members. */
 extern FontInfo *D_802846F4;
 
 
 extern Gfx *D_80202240;
 
-typedef struct Asset { u8 pad[0x1C]; s32 unk1C; } Asset;
-
-extern Asset *D_801EC900;
-extern Asset *D_802846F0;
-extern Asset *D_801ED330;
-extern Asset *D_801ED344;
-extern s32 D_801ED32C;
-extern s32 D_801ED340;
-extern u8 D_801EC908[];
-extern u8 D_801EC940[];
-extern u16 D_801EC994[];
-extern u16 D_801ECA00[];
-extern GlyphEntry D_801ECAAC[];
-extern GlyphEntry D_801ECE0C[];
+extern Src *D_802846F0;
 extern s32 D_80106114;
 extern s32 D_80106124;
 extern s32 func_80139CA0(s32 *arg0);
 
 
 
-extern Sprite D_801ED34C;
-extern s32 D_801ED3B8;
 extern u8  D_80284F58[];
 extern u8  D_80289458[];
 extern u32 D_8028DA38;
 extern void func_80146008(Sprite *ctx, u8 *text, FontInfo *info, s32 a, s32 b);
-extern s16 D_801EC904;
 extern TextEntry *D_802847F8;
 extern s32 D_8010614C;
 extern f32 D_80106134;
@@ -92,24 +70,226 @@ void func_80145CEC(TextEntry *node);
  * calls libc/string.c's out-of-line copy at 0x801D211C instead. A
  * prototype that conflicts with the builtin is what keeps the call. */
 extern s32 strlen(u8 *arg0);
-extern s32 D_801ED384;
-extern s32 D_801ED388;
 extern f64 D_8010613C;
 extern f64 D_80106144;
 extern void *D_80284800;
 extern void *D_80284804;
 extern s32 D_80284864;
-extern s32 D_801ED394;
-extern s32 D_801ED398;
-extern s32 D_801ED39C;
-extern s32 D_801ED3A0;
+
+Src *D_801EC900 = NULL;
+s16 D_801EC904 = 0;
+/* The two fonts' character maps, in glyph order. */
+u8 D_801EC908[] = " /!*-,.0123456789:'?ABCDEFGHIJKLMNOPQRSTUVWXYZ\x80\x81\x82\xe9\xea\xc4\xd6\xdc";
+u8 D_801EC940[] = " !'*+,-.0123456789:;ABCDEFGHIJKLMNOPQRSTUVWXYZ\xc4\xb5\xb5\xdc\xd6%\xe9\xb5\xb5\xb5\xb5\xb5\xb5\xb5\xb5\xea\xb5\xb5\xb5\xb5\xa3\xa4\xa5\xa6\xb5\xb5\xb5\xb5\xa8\xa9?/\xaa\xab\xac\xad";
+/* Each glyph's texel offset within its font's texture. */
+u16 D_801EC994[54] = {
+    0x0000, 0x0000, 0x0000, 0x0000, 0x0A80, 0x0A80, 0x0A80, 0x1500,
+    0x1500, 0x1500, 0x1F80, 0x1F80, 0x1F80, 0x2A00, 0x2A00, 0x2A00,
+    0x3480, 0x3480, 0x3480, 0x3480, 0x3F00, 0x3F00, 0x3F00, 0x4980,
+    0x4980, 0x4980, 0x5400, 0x5400, 0x5400, 0x5E80, 0x5E80, 0x5E80,
+    0x6900, 0x6900, 0x6900, 0x7380, 0x7380, 0x7380, 0x7E00, 0x7E00,
+    0x7E00, 0x8880, 0x8880, 0x8880, 0x9300, 0x9300, 0x9300, 0x9D80,
+    0x9D80, 0xA800, 0xA800, 0xB380, 0xB380, 0xB380,
+};
+u16 D_801ECA00[82] = {
+    0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0800, 0x0800,
+    0x0800, 0x0800, 0x0800, 0x1000, 0x1000, 0x1000, 0x1000, 0x1000,
+    0x1800, 0x1800, 0x1800, 0x1800, 0x1800, 0x2000, 0x2000, 0x2000,
+    0x2000, 0x2000, 0x2800, 0x2800, 0x2800, 0x2800, 0x2800, 0x3100,
+    0x3100, 0x3100, 0x3100, 0x3100, 0x3980, 0x3980, 0x3980, 0x3980,
+    0x3980, 0x4200, 0x4200, 0x4200, 0x4200, 0x4A00, 0x4A00, 0x4A00,
+    0x4A00, 0x4A00, 0x5200, 0x5200, 0x5200, 0x5200, 0x5200, 0x5A00,
+    0x5A00, 0x5A00, 0x5A00, 0x5A00, 0x6200, 0x6200, 0x6200, 0x6200,
+    0x6200, 0x6A00, 0x6A00, 0x6A00, 0x6A00, 0x7200, 0x7200, 0x7200,
+    0x7200, 0x7200, 0x7A00, 0x7A00, 0x7A00, 0x7A00, 0x8200, 0x8200,
+    0x8200, 0x8200,
+};
+Bitmap D_801ECAA4[54] = {
+    { 17, 64, 0, 0, NULL, 1, 0 },
+    { 12, 64, 6, 0, NULL, 21, 0 },
+    { 11, 64, 27, 0, NULL, 21, 0 },
+    { 14, 64, 47, 0, NULL, 21, 0 },
+    { 16, 64, 3, 0, NULL, 21, 0 },
+    { 10, 64, 27, 0, NULL, 21, 0 },
+    { 8, 64, 49, 0, NULL, 21, 0 },
+    { 21, 64, 0, 0, NULL, 21, 0 },
+    { 14, 64, 26, 0, NULL, 21, 0 },
+    { 19, 64, 43, 0, NULL, 21, 0 },
+    { 18, 64, 2, 0, NULL, 21, 0 },
+    { 20, 64, 22, 0, NULL, 21, 0 },
+    { 19, 64, 44, 0, NULL, 21, 0 },
+    { 19, 64, 2, 0, NULL, 21, 0 },
+    { 18, 64, 23, 0, NULL, 21, 0 },
+    { 19, 64, 44, 0, NULL, 21, 0 },
+    { 19, 64, 2, 0, NULL, 21, 0 },
+    { 9, 64, 23, 0, NULL, 21, 0 },
+    { 9, 64, 33, 0, NULL, 21, 0 },
+    { 16, 64, 45, 0, NULL, 21, 0 },
+    { 18, 64, 2, 0, NULL, 21, 0 },
+    { 17, 64, 24, 0, NULL, 21, 0 },
+    { 19, 64, 44, 0, NULL, 21, 0 },
+    { 19, 64, 2, 0, NULL, 21, 0 },
+    { 16, 64, 24, 0, NULL, 21, 0 },
+    { 15, 64, 46, 0, NULL, 21, 0 },
+    { 21, 64, 1, 0, NULL, 21, 0 },
+    { 18, 64, 23, 0, NULL, 21, 0 },
+    { 17, 64, 45, 0, NULL, 21, 0 },
+    { 20, 64, 1, 0, NULL, 21, 0 },
+    { 19, 64, 23, 0, NULL, 21, 0 },
+    { 17, 64, 45, 0, NULL, 21, 0 },
+    { 20, 64, 1, 0, NULL, 21, 0 },
+    { 19, 64, 23, 0, NULL, 21, 0 },
+    { 20, 64, 43, 0, NULL, 21, 0 },
+    { 17, 64, 2, 0, NULL, 21, 0 },
+    { 20, 64, 22, 0, NULL, 21, 0 },
+    { 18, 64, 44, 0, NULL, 21, 0 },
+    { 17, 64, 2, 0, NULL, 21, 0 },
+    { 18, 64, 23, 0, NULL, 21, 0 },
+    { 17, 64, 44, 0, NULL, 21, 0 },
+    { 18, 64, 2, 0, NULL, 21, 0 },
+    { 20, 64, 21, 0, NULL, 21, 0 },
+    { 21, 64, 42, 0, NULL, 21, 0 },
+    { 18, 64, 1, 0, NULL, 21, 0 },
+    { 20, 64, 19, 0, NULL, 21, 0 },
+    { 22, 64, 41, 0, NULL, 16, 0 },
+    { 31, 64, 1, 0, NULL, 16, 0 },
+    { 29, 64, 34, 0, NULL, 16, 0 },
+    { 16, 64, 25, 0, NULL, 21, 0 },
+    { 16, 64, 44, 0, NULL, 21, 0 },
+    { 18, 64, 1, 0, NULL, 21, 0 },
+    { 20, 64, 22, 0, NULL, 21, 0 },
+    { 17, 64, 44, 0, NULL, 21, 0 },
+};
+Bitmap D_801ECE04[82] = {
+    { 10, 64, 0, 0, NULL, 1, 0 },
+    { 6, 64, 2, 0, NULL, 16, 0 },
+    { 6, 64, 11, 0, NULL, 16, 0 },
+    { 10, 64, 23, 0, NULL, 16, 0 },
+    { 11, 64, 36, 0, NULL, 16, 0 },
+    { 6, 64, 53, 0, NULL, 16, 0 },
+    { 11, 64, 2, 0, NULL, 16, 0 },
+    { 5, 64, 16, 0, NULL, 16, 0 },
+    { 11, 64, 24, 0, NULL, 16, 0 },
+    { 7, 64, 40, 0, NULL, 16, 0 },
+    { 10, 64, 50, 0, NULL, 16, 0 },
+    { 10, 64, 2, 0, NULL, 16, 0 },
+    { 10, 64, 15, 0, NULL, 16, 0 },
+    { 10, 64, 28, 0, NULL, 16, 0 },
+    { 10, 64, 41, 0, NULL, 16, 0 },
+    { 10, 64, 53, 0, NULL, 16, 0 },
+    { 10, 64, 2, 0, NULL, 16, 0 },
+    { 10, 64, 15, 0, NULL, 16, 0 },
+    { 5, 64, 28, 0, NULL, 16, 0 },
+    { 6, 64, 36, 0, NULL, 16, 0 },
+    { 10, 64, 44, 0, NULL, 16, 0 },
+    { 10, 64, 2, 0, NULL, 16, 0 },
+    { 11, 64, 15, 0, NULL, 16, 0 },
+    { 10, 64, 28, 0, NULL, 16, 0 },
+    { 9, 64, 41, 0, NULL, 16, 0 },
+    { 9, 64, 53, 0, NULL, 16, 0 },
+    { 11, 64, 0, 0, NULL, 18, 0 },
+    { 10, 64, 13, 0, NULL, 16, 0 },
+    { 9, 64, 26, 0, NULL, 16, 0 },
+    { 9, 64, 36, 0, NULL, 16, 0 },
+    { 10, 64, 46, 0, NULL, 16, 0 },
+    { 9, 64, 1, 0, NULL, 16, 0 },
+    { 10, 64, 11, 0, NULL, 16, 0 },
+    { 10, 64, 23, 0, NULL, 16, 0 },
+    { 11, 64, 36, 0, NULL, 16, 0 },
+    { 10, 64, 50, 0, NULL, 17, 0 },
+    { 11, 64, 1, 0, NULL, 16, 0 },
+    { 10, 64, 15, 0, NULL, 16, 0 },
+    { 10, 64, 28, 0, NULL, 16, 0 },
+    { 10, 64, 42, 0, NULL, 16, 0 },
+    { 9, 64, 53, 0, NULL, 16, 0 },
+    { 12, 64, 1, 0, NULL, 16, 0 },
+    { 10, 64, 15, 0, NULL, 16, 0 },
+    { 12, 64, 28, 0, NULL, 16, 0 },
+    { 11, 64, 43, 0, NULL, 16, 0 },
+    { 11, 64, 1, 0, NULL, 16, 0 },
+    { 10, 64, 15, 0, NULL, 16, 0 },
+    { 8, 64, 0, 0, NULL, 16, 0 },
+    { 8, 64, 0, 0, NULL, 16, 0 },
+    { 9, 64, 52, 0, NULL, 16, 0 },
+    { 12, 64, 1, 0, NULL, 16, 0 },
+    { 10, 64, 17, 0, NULL, 16, 0 },
+    { 9, 64, 29, 0, NULL, 16, 0 },
+    { 8, 64, 0, 0, NULL, 16, 0 },
+    { 8, 64, 0, 0, NULL, 16, 0 },
+    { 8, 64, 0, 0, NULL, 16, 0 },
+    { 8, 64, 0, 0, NULL, 16, 0 },
+    { 8, 64, 0, 0, NULL, 16, 0 },
+    { 8, 64, 0, 0, NULL, 16, 0 },
+    { 8, 64, 0, 0, NULL, 16, 0 },
+    { 8, 64, 0, 0, NULL, 16, 0 },
+    { 9, 64, 15, 0, NULL, 16, 0 },
+    { 8, 64, 0, 0, NULL, 16, 0 },
+    { 8, 64, 0, 0, NULL, 16, 0 },
+    { 8, 64, 0, 0, NULL, 16, 0 },
+    { 8, 64, 0, 0, NULL, 16, 0 },
+    { 13, 64, 14, 0, NULL, 16, 0 },
+    { 13, 64, 29, 0, NULL, 16, 0 },
+    { 14, 64, 46, 0, NULL, 18, 0 },
+    { 16, 64, 0, 0, NULL, 18, 0 },
+    { 13, 64, 16, 0, NULL, 16, 0 },
+    { 13, 64, 28, 0, NULL, 16, 0 },
+    { 13, 64, 40, 0, NULL, 16, 0 },
+    { 13, 64, 52, 0, NULL, 16, 0 },
+    { 16, 64, 1, 0, NULL, 16, 0 },
+    { 16, 64, 19, 0, NULL, 16, 0 },
+    { 11, 64, 36, 0, NULL, 16, 0 },
+    { 9, 64, 49, 0, NULL, 16, 0 },
+    { 13, 64, 1, 0, NULL, 16, 0 },
+    { 13, 64, 14, 0, NULL, 16, 0 },
+    { 13, 64, 27, 0, NULL, 16, 0 },
+    { 13, 64, 40, 0, NULL, 16, 0 },
+};
+FontInfo D_801ED324 = { D_801EC908, D_801ECAA4, 0, NULL, { -3 } };
+FontInfo D_801ED338 = { D_801EC940, D_801ECE04, 0, NULL, { -1 } };
+
+/* The sprite every string is laid out into (func_80146008) and drawn as.
+ * Its bitmap array and display-list buffer are .bss arrays sized by
+ * nbitmaps and ndisplist. */
+extern Bitmap D_8026A230[960];
+extern Gfx D_8026DE30[11544];
+Sprite D_801ED34C = {
+    0, 0,                   /* x, y */
+    0, 0,                   /* width, height: func_80146008 sets them */
+    1.0f, 1.0f,             /* scalex, scaley */
+    0, 0,                   /* expx, expy */
+    SP_TRANSPARENT, 0,      /* attr, zdepth */
+    255, 255, 255, 255,     /* red, green, blue, alpha */
+    0, 1,                   /* startTLUT, nTLUT */
+    NULL,                   /* LUT */
+    0, 1,                   /* istart, istep */
+    960, 11544,             /* nbitmaps, ndisplist */
+    128, 208,               /* bmheight, bmHreal */
+    0, 2,                   /* bmfmt, bmsiz: G_IM_FMT_RGBA, G_IM_SIZ_16b */
+    0,                      /* pad32 */
+    D_8026A230,             /* bitmap */
+    D_8026DE30,             /* rsp_dl */
+    NULL,                   /* rsp_dl_next */
+    0, 0,                   /* frac_s, frac_t */
+};
+u8 D_801ED390 = 0xFF;
+u8 D_801ED391 = 0xFF;
+u8 D_801ED392 = 0xFF;
+u8 D_801ED393 = 0xFF;
+s32 D_801ED394 = 0;
+s32 D_801ED398 = 0;
+s32 D_801ED39C = 0x28;
+s32 D_801ED3A0 = 1;
+f64 D_801ED3A8 = 1.0;
+f64 D_801ED3B0 = 1.0;
+s32 D_801ED3B8 = 10;
+f32 D_801ED3BC = 1.0f;
 
 /* Select which of two tables the global pointer refers to. */
 void func_80145680(u8 arg0) {
     if (arg0 == 0) {
-        D_802846F4 = (FontInfo *)&D_801ED324;
+        D_802846F4 = &D_801ED324;
     } else {
-        D_802846F4 = (FontInfo *)&D_801ED338;
+        D_802846F4 = &D_801ED338;
     }
 }
 
@@ -126,22 +306,22 @@ void func_801456DC(void) {
     func_8014F510(10);
     func_8014FCF8(&D_801EC900, func_80139CA0(&D_80106114), 0);
     func_8014FCF8(&D_802846F0, func_80139CA0(&D_80106124), 0);
-    D_801ED330 = D_801EC900;
-    D_801ED344 = D_802846F0;
+    D_801ED324.unkC = D_801EC900;
+    D_801ED338.unkC = D_802846F0;
 
     n = strlen(D_801EC908);
     for (i = 0; i < n; i++) {
-        D_801ECAAC[i].unk0 = D_801EC994[i] + D_801EC900->unk1C;
+        D_801ECAA4[i].buf = (void *)(D_801EC994[i] + D_801EC900->unk1C);
     }
-    D_801ED32C = D_801EC900->unk1C;
+    D_801ED324.unk08 = D_801EC900->unk1C;
 
     n = strlen(D_801EC940);
     for (i = 0; i < n; i++) {
-        D_801ECE0C[i].unk0 = D_801ECA00[i] + D_802846F0->unk1C;
+        D_801ECE04[i].buf = (void *)(D_801ECA00[i] + D_802846F0->unk1C);
     }
-    D_801ED340 = D_802846F0->unk1C;
+    D_801ED338.unk08 = D_802846F0->unk1C;
 
-    D_802846F4 = (FontInfo *)&D_801ED324;
+    D_802846F4 = &D_801ED324;
 }
 
 
@@ -179,7 +359,7 @@ s16 func_80145928(u8 *str, f32 scale, f32 arg2) {
         if (glyph == NULL) {
             glyph = D_802846F4->chars;
         }
-        total += (f32)*(s16 *)&D_802846F4->glyphs[glyph - D_802846F4->chars];
+        total += (f32)D_802846F4->glyphs[glyph - D_802846F4->chars].width;
     }
     total = total * scale;
     if (len >= 2) {
@@ -204,7 +384,7 @@ s16 func_80145AA0(u8 *str, s16 index, f32 scale, s32 arg3) {
     if (g == NULL) {
         g = D_802846F4->chars;
     }
-    t = (f32)*(s16 *)&D_802846F4->glyphs[g - D_802846F4->chars];
+    t = (f32)D_802846F4->glyphs[g - D_802846F4->chars].width;
     t = t * scale;
     return (s16)t;
 }
@@ -331,24 +511,24 @@ void func_80146008(Sprite *ctx, u8 *text, FontInfo *font, s32 cols, s32 rows) {
     s32 col;
     s32 row;
     u8 *g;
-    GlyphEntry *buf;
+    Bitmap *buf;
 
     ctx->width = cols * 16;
     ctx->height = rows * 16;
-    buf = (GlyphEntry *)ctx->bitmap;
+    buf = ctx->bitmap;
     outIdx = 0;
     srcIdx = 0;
     for (row = 0; row < rows; row++) {
         for (col = 0; col < cols; col++, outIdx++, srcIdx++) {
             if (text[srcIdx] == '\0') {
                 buf[outIdx] = font->glyphs[0];
-                *(s16 *)&buf[outIdx] = -1;
+                buf[outIdx].width = -1;
                 ctx->nbitmaps = outIdx;
                 return;
             }
             if (text[srcIdx] == '\n') {
                 buf[outIdx] = font->glyphs[0];
-                buf[outIdx].unk8 = 0;
+                buf[outIdx].buf = NULL;
                 srcIdx--;
             } else {
                 g = func_801462E0(font->chars, text[srcIdx]);
@@ -398,7 +578,7 @@ void func_80146380(Gfx **arg0) {
 
     sp10 = *arg0;
     spInit(&sp10);
-    D_801ED388 = D_801ED384;
+    D_801ED34C.rsp_dl_next = D_801ED34C.rsp_dl;
     *arg0 = sp10;
     D_801ED390 = 0xFF;
     D_801ED391 = 0xFF;
