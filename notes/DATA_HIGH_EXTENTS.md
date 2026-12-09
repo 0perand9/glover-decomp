@@ -919,3 +919,47 @@ ends at 0x80297BF4); its end is 0xC bytes short of code_80188F90's block.
 
 Shift tests: code_80180A80 (at 89acdd3) 132/132 references followed;
 code_80182090 (6eabe12) 79/79.
+
+## The player and camera records, `.bss` 0x8028F8E0..0x802903BC (mapped before editing)
+
+Sizes from cc1 (`sizeof`): Actor 0xE4, Camera 0x1D0, Unk5AC 0x5AC, Blk 0xB4.
+
+| address | size | type (declaration) | gap before it | owner |
+|---|---|---|---|---|
+| 0x8028F8E0 | 0xE4 | `Actor` (variables.h), the scene's eye | block start, on 16 behind code_80155B90's (0x8028F8D4) | code_80162BE0 |
+| 0x8028F9C8 | 0x1D0 | `Camera` (variables.h) | 4: the global ladder (8 for 8 bytes or more) | code_80162BE0 |
+| 0x8028FB98 | 4 | `s32` (code_80133E60 alone reads it) | 0 | code_80162BE0, by position (no block can start at 0x8028FB98) |
+| 0x8028FBA0 | 0x10 | `Quat` | block start, on 16 | code_80165340 |
+| 0x8028FBB0 | 8 | `s32 *[2]` (variables.h) | 0 | 80165340 |
+| 0x8028FBB8 | 8 | `Src *[2]` (18B310) / `void *[2]` (165340) | 0 | 80165340 |
+| 0x8028FBC0 | 0xC | `Vec3f`; 165340 also names its y, 0x8028FBC4, as an `f32` of its own | 0 | 80165340 |
+| 0x8028FBCC | 4 | `f32` (variables.h) | 0 | 80165340 |
+| 0x8028FBD0 | 4 | `s32` | 0 | 80165340 |
+| 0x8028FBD8 | 0x5AC | `Unk5AC` (variables.h) | 4: ladder | 80165340 |
+| 0x80290188 | 0x64 | `s32[25]` (variables.h) | 4: ladder | 80165340 |
+| 0x802901F0 | 0xC | `Vec3f` | 4: ladder | 80165340 |
+| 0x802901FC | 4 | `s32` | 0 | 80165340 |
+| 0x80290200 | 0xC | `Vec3f` | 0 (on 8) | 80165340 |
+| 0x8029020C | 4 | `Bullet *` | 0 | 80165340 |
+| 0x80290210, 0x80290270 | 0x60 + 0x60 | `Vec3f[8]` each (the next variable is exactly 0x60 on) | 0 | 80165340 |
+| 0x802902D0 | 8 | `s32 *[2]` (variables.h) | 0 | 80165340 |
+| 0x802902D8 | 0xE4 | `Actor` (variables.h), the player | 0 | 80165340 |
+| *0x802903BC* | 4 | | the ladder's pad in front of code_801779C0's ListR at 0x802903C0 | |
+
+Every gap is the global ladder's; nothing unreferenced lies inside. Text
+order agrees: code_80162BE0 (the camera) below code_80165340 (the player),
+code_8015C350 between code_80155B90 and code_80162BE0 contributing nothing.
+
+The documented doubts, honoured:
+- **Camera's base, 0x8028F9C8 against 0x8028F9C4.** The eye actor ends at
+  0x8028F9C4, and a 0x1D0-byte global goes on 8 by the ladder, i.e. at
+  0x8028F9C8, the declared base: the doubted word is the ladder's padding
+  on this reading. (A static Camera, 4-aligned, could sit at 0x8028F9C4;
+  nothing shows one.) No instruction relates 0x8028F9C4 to a neighbour, so
+  the base stays.
+- **`Blk D_80290300`** lies inside the player actor (0x802902D8 + 0x28,
+  0xB4 bytes, ending 0x802903B4 inside the actor's 0xE4): a view of the
+  actor's members from +0x28 (code_801A8E30's func_801AAC30), not a
+  variable. It keeps its declaration and links as an offset.
+- **Unk164 `D_8029F468`** is in code_801AE510's block, already defined; not
+  touched.
