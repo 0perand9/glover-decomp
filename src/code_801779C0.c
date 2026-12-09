@@ -52,7 +52,19 @@
  * address computation).  The measured cc1 rule is tabulated in
  * notes/TU_MAP.md under code_8014A5C0. */
 
-extern ListR D_802903C0;
+/* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x802903C0,
+ * 0x8029042C), in the order include/variables.h declares them (address
+ * order; COMM_IN_ORDER keeps it). The pointer bank D_80290418 is four bytes
+ * and the ladder puts a four-byte variable on 4, so the word at 0x80290414
+ * is something nothing references: four unknown bytes, the type not known.
+ * The word at 0x8029041C is the ladder's padding ahead of the 8-byte Song.
+ * notes/DATA_HIGH_EXTENTS.md has the extent. */
+ListR D_802903C0;
+u8 *D_80290410;
+u8 D_80290414[4];
+PtrBank D_80290418;
+Song D_80290420;
+s32 D_80290428;
 
 /* One entry of a cue table: a sound to start when the music clock reaches
  * (unk00, unk02) and to stop when it reaches (unk04, unk06).  A negative

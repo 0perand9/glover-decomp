@@ -80,9 +80,8 @@ extern TipLine D_801EC130[];
 
 extern u8 *D_801EAB6C[];
 
-/* A fourth sentinel of the same node type, this one not adjacent to a count
- * that any function here touches. */
-extern NodeP D_802903C0;
+/* D_802903C0 is code_801779C0.c's list of the same node type; this file
+ * reaches its sentinel. */
 
 extern Gfx *D_80202240;
 
@@ -813,7 +812,7 @@ NodeN *func_801B97EC(NodeN *n, s32 id) {
 NodeP *func_801B9824(NodeP *n, s32 id) {
     NodeP *p;
 
-    for (p = n->prev; p != &D_802903C0; p = p->prev) {
+    for (p = n->prev; p != &D_802903C0.sentinel; p = p->prev) {
         if (p->unk4A == id) {
             return p;
         }

@@ -451,7 +451,9 @@ build/src/code_80165340.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # already a multiple of sixteen.
 build/src/code_80165340.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/code_801779C0.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_801779C0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+build/src/code_801779C0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_801779C0.c.o: COMM_IN_ORDER := 1
 # This object's .rodata run is ROM 0x9570..0x9780 and cc1's part of it ends at
 # 0x977C, with func_80179524's last pooled double; the four zero bytes up to
 # code_80179810's pair are padding that no symbol owns. While func_80179524 was

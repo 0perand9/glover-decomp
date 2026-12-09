@@ -854,16 +854,16 @@ Shift tests (at d9d2544, each from a verified build, .bss pads): 8014F400
 
 ## Still to do in `.bss` 0x8028F8D4..0x80297C00 (mapped, not defined)
 
-- **code_801779C0, 0x802903C0..0x8029042C.** `ListR D_802903C0` (0x50: a
-  NodeP sentinel and the count at 0x8029040C), `u8 *D_80290410`, an
-  unreferenced word at 0x80290414, `PtrBank D_80290418`, `Song D_80290420`
-  (its `handle` is 0x80290424), `s32 D_80290428`. Blocked by three
-  declarations of the list head that disagree: `ListR` (code_801779C0),
-  `NodeP` (code_801B7B40, the sentinel), `NodeR` (code_8011C7F0); and
-  0x80290424 as `void *` / `s32` (code_801B4010 / code_8017F25C). The header
-  rule needs one declaration of the head in include/variables.h; the other
-  two files would have to spell it as `D_802903C0.sentinel` (byte-neutral is
-  expected but has to be measured per file).
+- **code_801779C0, 0x802903C0..0x8029042C: DEFINED** (later commit).
+  `ListR D_802903C0`, `u8 *D_80290410`, an unknown `u8[4]` at 0x80290414
+  (the 4-byte `PtrBank` would sit there on the ladder), `PtrBank
+  D_80290418`, `Song D_80290420` (on 8; 0x8029041C is the ladder's pad),
+  `s32 D_80290428`. Reconciled first, byte-neutral (objcheck: no other
+  object changed): one `extern ListR D_802903C0` in variables.h;
+  code_801B7B40 reaches `&D_802903C0.sentinel`; code_8011C7F0's private
+  `NodeR` (a `next` at +0 and a sound slot at +8) is NodeP's `prev` and
+  `slot` and is gone; code_8018E660's local copy dropped; code_8017F25C's
+  `extern void *D_80290424` is `D_80290420.handle`.
 - **code_80179810, 0x80290430..0x802904DC.** `D_80290430` is `Chain[10]` in
   code_80179810 and `PlatRec[]` in code_80182090; then `PlatList D_802904D0`
   (0x184, variables.h), whose sentinel code_8011AB30 and ten more reach as
