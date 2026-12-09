@@ -3599,7 +3599,12 @@ segments:
       - { start: 0xF6680, type: .bss, vram: 0x8029FA70, name: code_801B4010 }
       - { start: 0xF6680, type: bss,  vram: 0x8029FA74, name: main_bss_r47z }
       - { start: 0xF6680, type: .bss, vram: 0x8029FA80, name: code_801B6370 }
-      - { start: 0xF6680, type: bss,  vram: 0x802AA700, name: main_bss_r48z }
+      # src/code_801B7B40.c's .bss, vram 0x802AA700..0x802AAFEC: its fourteen
+      # globals, flush behind code_801B6370's (notes/DATA_HIGH_EXTENTS.md).
+      # The four bytes behind it to code_801BB710's block stay in
+      # main_bss_r49z.
+      - { start: 0xF6680, type: .bss, vram: 0x802AA700, name: code_801B7B40 }
+      - { start: 0xF6680, type: bss,  vram: 0x802AAFEC, name: main_bss_r49z }
       # src/code_801BB710.c's .bss, vram 0x802AAFF0..0x802AB009: three
       # globals (notes/DATA_HIGH_EXTENTS.md). The last one's length is a
       # minimum; the bytes above it, unreferenced up to the IDO audio objects' .bss at 0x802AB010,

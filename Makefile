@@ -499,7 +499,10 @@ build/src/code_801B6370.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_801B6370.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_801B6370.c.o: COMM_IN_ORDER := 1
 build/src/code_801B7B40.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_801B7B40.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Defines its own .data and .bss: `-G 0` for gas and COMM_IN_ORDER, as
+# code_80133E60 (the reasons are there).
+build/src/code_801B7B40.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_801B7B40.c.o: COMM_IN_ORDER := 1
 build/src/code_801BB710.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # Defines its own .data and .bss: `-G 0` for gas and COMM_IN_ORDER, as
 # code_80133E60 above (the reasons are there).

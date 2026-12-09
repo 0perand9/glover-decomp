@@ -166,6 +166,33 @@ Gfx D_801F2130[10] = {
  * with them in main_data_r49z (as code_80182090's s16 at 0x801EFD44 does). */
 extern u8 D_801F2180;
 
+/* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x802AA700,
+ * 0x802AAFEC), in the order include/variables.h first declares them (one
+ * run in address order; the Makefile's COMM_IN_ORDER keeps it). Every gap
+ * is the global ladder's (8 for 8 bytes or more, 4, 2) but one, at
+ * 0x802AA9D4. */
+s16 D_802AA700;
+Quake D_802AA708;
+ObjB D_802AA720;
+s32 D_802AA794;
+Src *D_802AA798[2];
+ListO D_802AA7A0;
+ObjB D_802AA828;
+ObjB D_802AA8A0;
+ListP D_802AA918;
+/* UNKNOWN. The ListP above is 0xBC bytes and ends at 0x802AA9D4; the hint
+ * table pointer behind it is at 0x802AA9D8, where the ladder (4 for a
+ * pointer) would have put it at 0x802AA9D4. So four bytes nothing in the
+ * ROM references lie between: an unused variable of four bytes or less, or
+ * a ListP declared larger than its members (its type is shared and not this
+ * file's to change). Defined as four bytes, the smaller claim; the type is
+ * not known. */
+u8 D_802AA9D4[4];
+TipLine *D_802AA9D8;
+ListQ D_802AA9E0;
+ListN D_802AAF60;
+Weather D_802AAFD8;
+
 Slot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
