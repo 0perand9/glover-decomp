@@ -442,3 +442,5 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `Entry` (code_8014F400.c, code_80150110.c: `{ s32; Thing *; }`, a Bank's element) | `BankEntry`; `Entry` was also four files' queued text line, shared as `TextEntry` |
 | `Entry` (code_8011C7F0.c, code_80145680.c, code_8014A5C0.c, code_801BB710.c) | `TextEntry` (structs.h), the same members |
 | a local `Meter` (four files) | `Meter` (structs.h); `.unk14` is `TextEntry *` |
+| `Slot` (code_8014A5C0.c, code_8011C7F0.c, code_801B7B40.c: the debris sprite) | `SprSlot` (structs.h) |
+| `Slot` (code_801425D0.c: D_801F0330[]) | `Kind`, code_801A8E30.c's name for the same table's record |

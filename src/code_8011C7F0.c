@@ -3937,25 +3937,17 @@ void func_80125794(void) {
  * a struct; `la $a0,D_801E7667` at 0x80127F40 where the ROM has two %lo).
  * D_801F21A1 likewise is not D_801F2198[9] (1737). D_801E7650 and
  * D_801E7654 are the prompt's two sprites (what func_8014E9F4 returns: its
- * Slot, of which this file reaches three members). D_801F844C counts the
+ * SprSlot, of which this file reaches three members). D_801F844C counts the
  * platforms line 1 can pick among, D_801F8448 is the one picked, D_801F8454
  * its node and D_801F8450 the stick's repeat delay. D_801EACE4 is five rows
  * of three languages (it ends where D_801EAD20 begins), read as [k][lang]
  * with k a variable at 0x801271B4. */
-typedef struct Slot {
-    /* 0x00 */ u8  pad00[0xC];
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ u8  pad14[0x79];
-    /* 0x8D */ u8  unk8D;
-} Slot;
-
 extern u8     D_801E7664;
 extern u8     D_801E7665;
 extern u8     D_801E7666;
 extern u8     D_801E7667;
-extern Slot  *D_801E7650;
-extern Slot  *D_801E7654;
+extern SprSlot  *D_801E7650;
+extern SprSlot  *D_801E7654;
 extern s32    D_801E765C;
 extern f32    D_801E7660;
 extern s32    D_801F8448;
@@ -3970,8 +3962,8 @@ extern u8     D_801F2198[];
 extern char  *D_801EAB48[];
 extern char  *D_801EACE4[5][3];
 
-void  func_8014ED9C(Slot *arg0);
-Slot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
+void  func_8014ED9C(SprSlot *arg0);
+SprSlot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
 void  func_8014AB20(ObjB *node);
 u8    func_801BB710(void);
 

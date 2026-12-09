@@ -1510,6 +1510,46 @@ typedef struct ListB {
     /* 0x78 */ Gfx *unk78;
 } ListB; /* 0x7C */
 
+/* The 40-entry sprite/HUD slot table of code_8014A5C0.c, D_8028DCD0 (the
+ * debris sprites func_8014E9F4 hands out). Three files; code_8014A5C0.c's
+ * text, named SprSlot because two other records are called Slot.
+ * D_8028DD58 and D_8028DD5A are not separate arrays -- they are unk88/unk8A
+ * of this struct, which splat named after the nearest label.
+ *
+ * The first 0x74 bytes are an ObjB: func_8014E9F4 hands a SprSlot * to
+ * func_8014A5C0 and to the inlined func_8014AB20 through an (ObjB *) cast, so
+ * a slot is simultaneously a draw-list node and the 0x1C bytes of debris state
+ * at unk74..unk8F. */
+typedef struct SprSlot {
+    /* 0x00 */ struct SprSlot *unk00;
+    /* 0x04 */ struct SprSlot *unk04;
+    /* 0x08 */ Src *unk08;
+    /* 0x0C */ f32 unk0C;      /* screen x / y */
+    /* 0x10 */ f32 unk10;
+    /* 0x14 */ s16 unk14;
+    /* 0x16 */ s16 unk16;
+    /* 0x18 */ s32 unk18;
+    /* 0x1C */ s32 unk1C;
+    /* 0x20 */ u8  unk20[3];
+    /* 0x23 */ u8  unk23;
+    /* 0x24 */ u8  unk24[0x48];
+    /* 0x6C */ s32 unk6C;
+    /* 0x70 */ u8  pad70[4];
+    /* 0x74 */ f32 unk74;      /* per-frame x / y velocity */
+    /* 0x78 */ f32 unk78;
+    /* 0x7C */ u8  pad7C[4];
+    /* 0x80 */ s16 unk80;
+    /* 0x82 */ s16 unk82;
+    /* 0x84 */ s16 unk84;
+    /* 0x86 */ s16 unk86;
+    /* 0x88 */ s16 unk88;      /* in use */
+    /* 0x8A */ s16 unk8A;      /* frames to live */
+    /* 0x8C */ u8  unk8C;
+    /* 0x8D */ u8  unk8D;      /* behaviour flags */
+    /* 0x8E */ u8  unk8E;
+    /* 0x8F */ u8  unk8F;
+} SprSlot; /* 0x90 */
+
 /* A particle, what func_801B66D4 returns: an actor, four bytes and a sprite,
  * 0x120 bytes. The pool of them is D_802A2000[120] (two files declare the
  * count). code_801425D0.c's func_801431AC walks the pool by that stride and

@@ -34,44 +34,6 @@ typedef f32 Mtx4[4][4];
  * and notes/nearmiss/README_split_code_8014A5C0.md section 5. */
 
 
-/* 40-entry sprite/HUD slot table. D_8028DD58 and D_8028DD5A are not separate
- * arrays -- they are unk88/unk8A of this struct, which splat named after the
- * nearest label.
- *
- * The first 0x74 bytes are an ObjB: func_8014E9F4 hands a Slot * to
- * func_8014A5C0 and to the inlined func_8014AB20 through an (ObjB *) cast, so
- * a slot is simultaneously a draw-list node and the 0x1C bytes of debris state
- * at unk74..unk8F. */
-typedef struct Slot {
-    /* 0x00 */ struct Slot *unk00;
-    /* 0x04 */ struct Slot *unk04;
-    /* 0x08 */ Src *unk08;
-    /* 0x0C */ f32 unk0C;      /* screen x / y */
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ s16 unk14;
-    /* 0x16 */ s16 unk16;
-    /* 0x18 */ s32 unk18;
-    /* 0x1C */ s32 unk1C;
-    /* 0x20 */ u8  unk20[3];
-    /* 0x23 */ u8  unk23;
-    /* 0x24 */ u8  unk24[0x48];
-    /* 0x6C */ s32 unk6C;
-    /* 0x70 */ u8  pad70[4];
-    /* 0x74 */ f32 unk74;      /* per-frame x / y velocity */
-    /* 0x78 */ f32 unk78;
-    /* 0x7C */ u8  pad7C[4];
-    /* 0x80 */ s16 unk80;
-    /* 0x82 */ s16 unk82;
-    /* 0x84 */ s16 unk84;
-    /* 0x86 */ s16 unk86;
-    /* 0x88 */ s16 unk88;      /* in use */
-    /* 0x8A */ s16 unk8A;      /* frames to live */
-    /* 0x8C */ u8  unk8C;
-    /* 0x8D */ u8  unk8D;      /* behaviour flags */
-    /* 0x8E */ u8  unk8E;
-    /* 0x8F */ u8  unk8F;
-} Slot; /* 0x90 */
-
 /* Only the two boss fields the HUD reads: the number of full health-bar
  * segments (lb, so signed) and the partial segment's fill, 0..20. */
 typedef struct Boss {
@@ -82,7 +44,7 @@ typedef struct Boss {
 
 /* One colour of the bar palette at D_801F19C0, 8-byte stride. */
 
-extern Slot  D_8028DCD0[];
+extern SprSlot  D_8028DCD0[];
 extern Gfx  *D_80202240;
 
 extern Sprite D_801ED34C;
@@ -188,11 +150,11 @@ void func_8014B110(ObjB *arg0);
 void func_8014B4A4(ObjC *arg0);
 void func_8014B8F8(Spr *arg0);
 void func_8014C054(Spr *arg0);
-void func_8014ED9C(Slot *arg0);
+void func_8014ED9C(SprSlot *arg0);
 void func_8014D66C(void);
 void func_8014C6B0(Gfx **arg0, Spr *arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5, s32 arg6);
 /* Returns the slot it claimed, or NULL when all 40 are busy. */
-Slot *func_8014E9F4(s32 arg0, s32 arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5);
+SprSlot *func_8014E9F4(s32 arg0, s32 arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5);
 
 static __inline s32 ceildiv(s32 n, s32 d) {
     return n / d + (n % d != 0);
@@ -2006,7 +1968,7 @@ void func_8014D66C(void) {
 /* Loads the six texture banks. The six filenames are this function's own
  * literals, in the run between func_8014D66C's and func_8014E8B4's. */
 void func_8014E760(void) {
-    Slot *p;
+    SprSlot *p;
     s32 i;
 
     for (i = 0; i < 0x28; i++) {
@@ -2067,8 +2029,8 @@ void func_8014E8B4(s32 arg0, s32 arg1, s32 count, s32 arg3) {
  * note off the second setter's pseudo, which is what lets jump2 cross-jump the
  * two sb stores and drop the j. A register local instead reaches the ROM load
  * order but 190/206; every plain-store spelling keeps the j. */
-Slot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force) {
-    Slot *p;
+SprSlot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force) {
+    SprSlot *p;
     s32 i;
 
     for (i = 0; i < 40; i++) {
@@ -2167,7 +2129,7 @@ extern f32 D_801ED664;
 extern f32 D_801ED668;
 extern f32  func_801C6000(f32 a);
 
-void func_8014ED9C(Slot *p) {
+void func_8014ED9C(SprSlot *p) {
     Vec3f v;
     f32 ang;
     f32 base;
