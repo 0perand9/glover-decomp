@@ -114,13 +114,6 @@
 /* The scene-object bank table and the two allocation arrays, exactly as
  * src/code_8011C7F0.c declares them for func_8011CAF8. */
 
-/* src/code_80188F90.c's 0x58-byte light node; only the link is written
- * here. Its Ambient is passed by address and never looked into. */
-typedef struct Node {
-    /* 0x00 */ struct Node *next;
-    /* 0x04 */ u8 pad04[0x54];
-} Node; /* 0x58 */
-
 typedef struct Ambient Ambient;
 
 /* One front-end state: up to seven handlers run in turn, and a menu of up to
@@ -166,7 +159,7 @@ extern ObjB   D_801F9208;
 extern Fog    D_801ED400;
 /* osTvType. */
 extern Unk801F1B24 D_801F1B24[];
-extern Node   D_801F6040;
+extern LightNode   D_801F6040;
 extern Ambient D_802991A0;
 /* The stick's repeat delay. */
 extern s16    D_801E6590;
@@ -195,8 +188,8 @@ void func_801C066C(s32 arg0, s32 arg1);
 void func_8014AA20(ObjC *node);
 s32  func_80139CA0(char *name);
 void func_80162694(void *arg0);
-void func_801890EC(Node *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
-void func_80188FD8(Node *n);
+void func_801890EC(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
+void func_80188FD8(LightNode *n);
 void func_801891E4(Ambient *t, u8 r, u8 g, u8 b);
 void func_801B6370(void);
 void func_8010E558(void);

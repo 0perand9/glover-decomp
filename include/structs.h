@@ -2724,6 +2724,33 @@ typedef struct ListR {
     /* 0x4C */ s32   count;
 } ListR;
 
+/* A light, "Light" to its allocator (func_8013FCDC(0x58, 1, "Light") in
+ * code_80165340.c and code_80182090.c), a node of code_80188F90.c's two
+ * light registries (0x802991A8 and 0x802988C8). Named LightNode because the
+ * SDK's lighting type is Light, which code_80188F90.c also uses. Seven views:
+ * code_80188F90.c's Node (the text), code_8010E0D0.c's and code_8011C7F0.c's
+ * Node, code_80165340.c's and code_80182090.c's Light, code_801B4010.c's
+ * and code_8011C7F0.c's NodeU. Two of those call it a scrolling texture: it
+ * also carries a uv offset, its per-frame step at +0x44 and its resting value
+ * at +0x4C. */
+typedef struct LightNode {
+    /* 0x00 */ struct LightNode *next;
+    /* 0x04 */ struct LightNode *prev;
+    /* 0x08 */ u8 id;
+    /* 0x09 */ u8 unk09;
+    /* 0x0A */ s16 unk0A;
+    /* 0x0C */ Vec3f unk0C;
+    /* 0x18 */ f32 unk18;
+    /* 0x1C */ f32 unk1C;
+    /* 0x20 */ Vec3f cur;
+    /* 0x2C */ Vec3f tgt;
+    /* 0x38 */ f32 rate;
+    /* 0x3C */ f32 uv[2];
+    /* 0x44 */ f32 duv[2];
+    /* 0x4C */ f32 unk4C[2];
+    /* 0x54 */ f32 unk54;
+} LightNode; /* 0x58 */
+
 /* A wind volume, "Wind" to its allocator (func_8013FCDC(0x3C, 1, "Wind") in
  * code_80182090.c's loader), and a node of code_8018A9D0.c's registry at
  * 0x80299210 (WindList). The links are at +0x34/+0x38 rather than at the

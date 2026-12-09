@@ -322,17 +322,8 @@ s32 func_80176C3C(void);
 void func_80176C70(void);
 void func_80177390(void *arg0);
 /* The 0x58-byte light node of src/code_80188F90.c (`Node` there). */
-typedef struct Light {
-    /* 0x00 */ u8  unk00[9];
-    /* 0x09 */ u8  unk09;
-    /* 0x0A */ s16 unk0A;
-    /* 0x0C */ u8  unk0C[0xC];
-    /* 0x18 */ f32 unk18;
-    /* 0x1C */ f32 unk1C;
-    /* 0x20 */ u8  unk20[0x38];
-} Light;                                   /* 0x58 */
-void func_801890EC(Light *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
-void func_80188FD8(Light *n);
+void func_801890EC(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
+void func_80188FD8(LightNode *n);
 void func_801B2B58(Actor *a, f32 b, f32 c);
 void func_801B182C(void);
 void func_801B33A0(Actor *a, Plane **best, s32 *bestIdx);
@@ -1164,7 +1155,7 @@ void func_80167604(s32 state) {
     f32 kick;
     f32 rate;
     s32 count;
-    Light *l;
+    LightNode *l;
 
     if (D_802902D8.unkD4->unk04 == 0x21) {
         func_8018D39C(6);

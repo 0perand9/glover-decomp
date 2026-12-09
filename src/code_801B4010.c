@@ -113,16 +113,6 @@ typedef struct Ambient {
     /* 0x07 */ s8 pad2;
 } Ambient;
 
-/* A node of the list at 0x802991A8 (src/code_80188F90.c's Node: a scrolling
- * texture, uv step at +0x44 and its resting value at +0x4C). */
-typedef struct NodeU {
-    /* 0x00 */ struct NodeU *next;
-    /* 0x04 */ struct NodeU *prev;
-    /* 0x08 */ u8 unk08[0x3C];
-    /* 0x44 */ f32 duv[2];
-    /* 0x4C */ f32 unk4C[2];
-} NodeU;
-
 /* The music player's song (src/code_801779C0.c's Song). */
 
 extern Fog D_801ED400;
@@ -153,7 +143,7 @@ s32 D_8029FA70;
 extern s32 D_80297BEC;
 extern Vec3f D_801EC7BC;
 extern Ambient D_802991A0;
-extern NodeU D_802991A8;
+extern LightNode D_802991A8;
 extern s32 D_80297BF0;
 extern s32 D_8029790C;
 
@@ -833,7 +823,7 @@ NodeJ *func_801B5458(s32 id) {
 void func_801B5490(void) {
     Vec3f v;
     NodeJ *n;
-    NodeU *p;
+    LightNode *p;
     s32 was;
     s32 r;
     s32 g;

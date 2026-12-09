@@ -773,15 +773,6 @@ s32 func_80183340(s16 arg0, u8 **pp) {
 
 /* What func_801835F4 builds or fills in, each as far as it does. */
 
-/* src/code_80188F90.c's Node, a light. */
-typedef struct Light {
-    /* 0x00 */ u8  pad00[0x9];
-    /* 0x09 */ u8  unk09;
-    /* 0x0A */ s16 unk0A;
-    /* 0x0C */ u8  pad0C[0x48];
-    /* 0x54 */ f32 unk54;
-} Light; /* 0x58 */
-
 /* src/code_8011C7F0.c's Joint, what D_801E76B0 points to and a mesh node's
  * unk3C: a camera collision sphere. */
 
@@ -813,8 +804,8 @@ extern s16    D_80297C20;
 extern void func_80178B6C(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7,
                           s16 arg8, f32 arg9);
 extern void func_801B7BD0(Tip *tip);
-extern void func_801890EC(Light *l, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
-extern void func_80188FD8(Light *l);
+extern void func_801890EC(LightNode *l, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
+extern void func_80188FD8(LightNode *l);
 extern void func_801891E4(Lights *t, u8 r, u8 g, u8 b);
 extern MdlNode *func_80152220(MdlNode *arg0, s32 arg1);
 extern void func_8018A9F8(Wind *w);
@@ -882,7 +873,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
     s32 sp54;
     s32 sp58;
     Tip *tip;
-    Light *light;
+    LightNode *light;
     MdlNode *mesh;
     Actor *act;
     Wind *wind;
@@ -942,7 +933,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         func_801831FC(sp28, pp, 6);
         func_801831FC(&sp48, pp, 4);
         func_801831FC(&sp4C, pp, 4);
-        light = func_8013FCDC(sizeof(Light), 1, "Light");
+        light = func_8013FCDC(sizeof(LightNode), 1, "Light");
         func_801890EC(light, sp28[0], sp28[1], sp28[2], sp28[0], sp28[1], sp28[2], sp48, sp4C, 1.0f);
         func_80188FD8(light);
         light->unk0A = -1;

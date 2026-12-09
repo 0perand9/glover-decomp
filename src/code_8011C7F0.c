@@ -649,17 +649,6 @@ typedef struct LinkJ {
  * func_80129AFC loads the list's first node as `lw 0x8($v1)` off the
  * register holding &D_802991A0 (0x8012A1A0) and forms the sentinel's address
  * as that register + 8. Other files declare 0x802991A8 by itself. */
-typedef struct NodeU {
-    /* 0x00 */ struct NodeU *next;
-    /* 0x04 */ u8  pad04[0x1C];
-    /* 0x20 */ f32 unk20;
-    /* 0x24 */ f32 unk24;
-    /* 0x28 */ f32 unk28;
-    /* 0x2C */ f32 unk2C;
-    /* 0x30 */ f32 unk30;
-    /* 0x34 */ f32 unk34;
-} NodeU;
-
 typedef struct Lights {
     /* 0x00 */ u8   col[3];
     /* 0x03 */ u8   pad03;
@@ -2537,13 +2526,7 @@ void func_8012BEE0(void);
  * headings and the trophy and a hundred of the same for the letters, each as
  * the ROM addresses them (fully symbolic, or three walking pointers); the
  * world's name one character to a two-byte string; the three sine
- * parameters of the letters' wave; and the text tables by language.
- * Node is src/code_80188F90.c's
- * 0x58-byte light node. */
-typedef struct Node {
-    /* 0x00 */ struct Node *next;
-    /* 0x04 */ u8 pad04[0x54];
-} Node; /* 0x58 */
+ * parameters of the letters' wave; and the text tables by language. */
 
 extern s32    D_801E7474;
 extern s16    D_801E75F4;
@@ -2564,12 +2547,12 @@ extern s16    D_801F8310[100];
 extern char   D_801F82A8[];
 extern u8     D_801F830C;
 extern ObjC  *D_801F83D8;
-extern Node   D_801F91B0;
+extern LightNode   D_801F91B0;
 extern char  *D_801EAB9C[][3];
 extern char  *D_801EAC2C[][3];
 u32  strlen(const char *s);
-void func_801890EC(Node *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
-void func_80188FD8(Node *n);
+void func_801890EC(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
+void func_80188FD8(LightNode *n);
 void func_801891E4(Lights *t, u8 r, u8 g, u8 b);
 
 /* The end-of-world screen. Tick 1 builds it (the level-end bookkeeping, the
@@ -4999,7 +4982,7 @@ void func_80129AFC(void) {
     Vec3f sp30;
     Actor *a = D_8026A148.sentinel.unk00;
     Bullet *m;
-    NodeU *n;
+    LightNode *n;
     Pcl *pcl;
     s32 i;
 
@@ -5101,20 +5084,20 @@ void func_80129AFC(void) {
             D_802991A0.col[1] = D_802991A0.colc[1] = D_802988B9 = 0x6E;
             D_802991A0.col[2] = D_802991A0.colc[2] = D_802988BA = 0x96;
             i = 0;
-            for (n = (NodeU *)D_802991A0.list.next; n != (NodeU *)&D_802991A0.list; n = n->next) {
-                n->unk20 = n->unk2C = 160.0f;
-                n->unk24 = n->unk30 = 160.0f;
-                n->unk28 = n->unk34 = i * 60 + 160;
+            for (n = (LightNode *)D_802991A0.list.next; n != (LightNode *)&D_802991A0.list; n = n->next) {
+                n->cur.x = n->tgt.x = 160.0f;
+                n->cur.y = n->tgt.y = 160.0f;
+                n->cur.z = n->tgt.z = i * 60 + 160;
                 i++;
             }
         } else {
             D_802991A0.col[0] = D_802991A0.colc[0] = D_802988B8 = D_802991A0.col[0] * D_801E7698;
             D_802991A0.col[1] = D_802991A0.colc[1] = D_802988B9 = D_802991A0.col[1] * D_801E7698;
             D_802991A0.col[2] = D_802991A0.colc[2] = D_802988BA = D_802991A0.col[2] * D_801E7698;
-            for (n = (NodeU *)D_802991A0.list.next; n != (NodeU *)&D_802991A0.list; n = n->next) {
-                n->unk20 = n->unk2C = n->unk20 * D_801E7698;
-                n->unk24 = n->unk30 = n->unk24 * D_801E7698;
-                n->unk28 = n->unk34 = n->unk28 * D_801E7698;
+            for (n = (LightNode *)D_802991A0.list.next; n != (LightNode *)&D_802991A0.list; n = n->next) {
+                n->cur.x = n->tgt.x = n->cur.x * D_801E7698;
+                n->cur.y = n->tgt.y = n->cur.y * D_801E7698;
+                n->cur.z = n->tgt.z = n->cur.z * D_801E7698;
             }
         }
     }

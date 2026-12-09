@@ -10,27 +10,10 @@
 s32 D_801EFD50 = 0;
 
 /* One entry of either registry. The list links are the first two words, so
- * (Node *)&list is itself a usable sentinel node. */
-typedef struct Node {
-    /* 0x00 */ struct Node *next;
-    /* 0x04 */ struct Node *prev;
-    /* 0x08 */ u8 id;
-    /* 0x09 */ u8 unk09;
-    /* 0x0A */ s16 unk0A;
-    /* 0x0C */ Vec3f unk0C;
-    /* 0x18 */ f32 unk18;
-    /* 0x1C */ f32 unk1C;
-    /* 0x20 */ Vec3f cur;
-    /* 0x2C */ Vec3f tgt;
-    /* 0x38 */ f32 rate;
-    /* 0x3C */ f32 uv[2];
-    /* 0x44 */ f32 duv[2];
-    /* 0x4C */ f32 unk4C[2];
-    /* 0x54 */ f32 unk54;
-} Node;
+ * (LightNode *)&list is itself a usable sentinel node. */
 
 /* Circular doubly-linked registry. head doubles as the sentinel's "next" and
- * tail as its "prev", which is why func_80188F90 can hand (Node *)&list
+ * tail as its "prev", which is why func_80188F90 can hand (LightNode *)&list
  * straight to the link code.
  *
  * count has to be a member of this struct rather than a free-standing global:
@@ -39,8 +22,8 @@ typedef struct Node {
  * "n->id = count" load in func_80188FD8 and func_80189098. As a member it
  * conflicts with those stores and stays where the ROM has it. */
 typedef struct List {
-    /* 0x00 */ Node *head;
-    /* 0x04 */ Node *tail;
+    /* 0x00 */ LightNode *head;
+    /* 0x04 */ LightNode *tail;
     /* 0x08 */ u8 unk08[0x50];
     /* 0x58 */ s16 count;
     /* 0x5A */ s16 unk5A;
@@ -145,8 +128,8 @@ extern void func_8018A050(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, s16
 
 f32 sqrtf(f32 x);
 
-void func_80189908(Node *n);
-void func_80189A58(Node *n);
+void func_80189908(LightNode *n);
+void func_80189A58(LightNode *n);
 
 /* The head of this object's .rodata run (rcsid run 36, ROM 0xA4F0..0xA590):
  * the unreferenced "$Revision:" pair every source file in this ROM emits,
@@ -159,7 +142,7 @@ void func_80189A58(Node *n);
 #ident "$Revision: 1.49 $"
 
 void func_80188F90(void) {
-    Node *sentinel = (Node *)&D_802991A8;
+    LightNode *sentinel = (LightNode *)&D_802991A8;
 
     D_802991A8.tail = sentinel;
     sentinel->next = sentinel;
@@ -167,15 +150,15 @@ void func_80188F90(void) {
 }
 
 void func_80188FB4(void) {
-    Node *sentinel = (Node *)&D_802988C8;
+    LightNode *sentinel = (LightNode *)&D_802988C8;
 
     D_802988C8.tail = sentinel;
     sentinel->next = sentinel;
     D_802988C8.count = 0;
 }
 
-void func_80188FD8(Node *n) {
-    Node *head = D_802991A8.head;
+void func_80188FD8(LightNode *n) {
+    LightNode *head = D_802991A8.head;
 
     if (D_802991A8.count < 7 && n->next == NULL) {
         n->next = head;
@@ -191,7 +174,7 @@ void func_80188FD8(Node *n) {
  * site has this whole body open-coded, down to spilling the parameter to its
  * own stack slot for func_80141720. A non-static "__inline" still emits the
  * out-of-line copy the rest of the game calls. */
-__inline void func_80189040(Node *n) {
+__inline void func_80189040(LightNode *n) {
     if (n->next != NULL) {
         n->prev->next = n->next;
         n->next->prev = n->prev;
@@ -201,8 +184,8 @@ __inline void func_80189040(Node *n) {
     func_80141720(&n);
 }
 
-void func_80189098(Node *n) {
-    Node *head = D_802988C8.head;
+void func_80189098(LightNode *n) {
+    LightNode *head = D_802988C8.head;
 
     if (n->next == NULL) {
         n->next = head;
@@ -216,7 +199,7 @@ void func_80189098(Node *n) {
 
 /* Initialise one entry: the two colour triples arrive as u8 components and are
  * converted to float, the three UV copies all start at the same value. */
-void func_801890EC(Node *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate) {
+void func_801890EC(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate) {
     n->cur.x = r;
     n->cur.y = g;
     n->cur.z = b;
@@ -291,7 +274,7 @@ void func_801891E4(Tint *t, u8 r, u8 g, u8 b) {
  *   address -- which then takes $a3 away from idx and rotates four more
  *   registers. */
 void func_80189224(Actor *arg0) {
-    Node *n;
+    LightNode *n;
     s32 num;
     Light *l;
     s32 idx;
@@ -309,7 +292,7 @@ void func_80189224(Actor *arg0) {
     }
     if (arg0->unk28 & 0x10000) {
         { Gfx *g = D_80202240; g->w0 = 0xBC000002; g->w1 = (D_802991A8.count - D_802991A8.unk5A + 1) * 32 - 0x80000000; D_80202240 = g + 1; }
-        for (n = D_802991A8.head; n != (Node *)&D_802991A8; n = n->next) {
+        for (n = D_802991A8.head; n != (LightNode *)&D_802991A8; n = n->next) {
             if (n->unk09 != 2) {
                 idx = D_801EFD50;
                 sub = D_801EC7F4;
@@ -343,7 +326,7 @@ void func_80189224(Actor *arg0) {
         }
     } else {
         { Gfx *g = D_80202240; g->w0 = 0xBC000002; g->w1 = (D_802991A8.count + 1) * 32 - 0x80000000; D_80202240 = g + 1; }
-        for (n = D_802991A8.head; n != (Node *)&D_802991A8; n = n->next) {
+        for (n = D_802991A8.head; n != (LightNode *)&D_802991A8; n = n->next) {
             idx = D_801EFD50;
             sub = D_801EC7F4;
             r = n->cur.x;
@@ -381,11 +364,11 @@ void func_80189224(Actor *arg0) {
 /* Per-frame update over the whole registry: age each entry out, drop the ones
  * whose colour has faded to nothing, and re-evaluate the rest. */
 void func_8018978C(void) {
-    Node *n;
-    Node *next;
+    LightNode *n;
+    LightNode *next;
 
     D_802991A8.unk5A = 0;
-    for (n = D_802991A8.head; n != (Node *)&D_802991A8; n = next) {
+    for (n = D_802991A8.head; n != (LightNode *)&D_802991A8; n = next) {
         next = n->next;
         if (n->unk0A > 0) {
             n->unk0A = n->unk0A - 1;
@@ -425,7 +408,7 @@ void func_8018978C(void) {
  * ifs it is 82 instructions against the ROM's 84, with three loads; with an
  * explicit `f32 *u` it gets a second induction variable
  * (notes/nearmiss/README_code_80188F90.md has both). */
-void func_80189908(Node *n) {
+void func_80189908(LightNode *n) {
     Vec3f v;
     f32 d;
     s32 i;
@@ -452,7 +435,7 @@ void func_80189908(Node *n) {
 
 /* Step cur toward tgt by rate along the unit vector between them, clamping
  * each component at zero. */
-void func_80189A58(Node *n) {
+void func_80189A58(LightNode *n) {
     Vec3f d;
 
     d.x = n->tgt.x - n->cur.x;
@@ -477,9 +460,9 @@ void func_80189A58(Node *n) {
 }
 
 void func_80189B50(Group *g, s32 id, f32 u, f32 v, f32 w) {
-    Node *n;
+    LightNode *n;
 
-    for (n = g->list.head; n != (Node *)&g->list; n = n->next) {
+    for (n = g->list.head; n != (LightNode *)&g->list; n = n->next) {
         if (n->id == id) {
             n->duv[0] = u;
             n->duv[1] = v;
@@ -491,9 +474,9 @@ void func_80189B50(Group *g, s32 id, f32 u, f32 v, f32 w) {
 }
 
 void func_80189BE8(Group *g, s32 id, f32 du, f32 dv) {
-    Node *n;
+    LightNode *n;
 
-    for (n = g->list.head; n != (Node *)&g->list; n = n->next) {
+    for (n = g->list.head; n != (LightNode *)&g->list; n = n->next) {
         if (n->id == id) {
             n->duv[0] += du;
             n->uv[0] += du;
