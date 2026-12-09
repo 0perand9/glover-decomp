@@ -1566,6 +1566,16 @@ D_801EA9E4 = 0x801EA9E4; // size:0x30
 D_801EAA44 = 0x801EAA44; // size:0xC4
 D_801EAB08 = 0x801EAB08; // size:0x1C
 D_801EAB29 = 0x801EAB29; // defined:True
+// src/code_8012C5E0.c's .data, the same reason: eight of its variables sit at
+// addresses that are not a multiple of four (the eighth, D_801E76FB, is
+// further down with its type).
+D_801E76D6 = 0x801E76D6; // defined:True
+D_801E76DA = 0x801E76DA; // defined:True
+D_801E76F1 = 0x801E76F1; // defined:True
+D_801E76F2 = 0x801E76F2; // defined:True
+D_801E76F3 = 0x801E76F3; // defined:True
+D_801E76FA = 0x801E76FA; // defined:True
+D_801E76FD = 0x801E76FD; // defined:True
 
 // code_8012C5E0's own objects that no assembly names, so splat has no symbol
 // for them once the functions that reach them are C.
@@ -1579,7 +1589,7 @@ D_801EAB29 = 0x801EAB29; // defined:True
 // and written back by absolute address (0x8012FCE0.., 0x8012FDC4..), which
 // two elements of one array would not be.
 D_801FA758 = 0x801FA758; // size:0xE4
-D_801E76FB = 0x801E76FB; // type:u8 size:0x1
+D_801E76FB = 0x801E76FB; // type:u8 size:0x1 defined:True
 
 // code_80155B90 owns rcsid run 26, ROM 0x7EA0..0x81B4 (vram 0x80106EA0..
 // 0x801071B4). Entries that make func_80157708's literals migrate into its

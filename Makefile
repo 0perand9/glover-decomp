@@ -611,7 +611,10 @@ build/src/code_8012ACC0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # part of what proves that boundary), values live in $s0-$s7 across calls and
 # delay slots are filled. Assembler at -O1 like the rest of the blob.
 build/src/code_8012C5E0.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_8012C5E0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .data and .bss (notes/code_8012C5E0_DATA.md): -G 0 for
+# gas and COMM_IN_ORDER, as at code_80133E60.
+build/src/code_8012C5E0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_8012C5E0.c.o: COMM_IN_ORDER := 1
 # -O2, verified rather than inferred from the neighbours: the 33 functions
 # below 0x801425D0 all build an $fp frame and spill their arguments, and not
 # one of the 12 functions from 0x801425D0 to 0x80145674 mentions $fp. They

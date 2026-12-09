@@ -3183,6 +3183,11 @@ segments:
       # bytes above ("p@locale") are main_data_r11d. notes/code_8012C2B0_DATA.md.
       - [0xE86C0, .data, code_8012C2B0]
       - [0xE86C8, data, main_data_r11d]
+      # src/code_8012C5E0.c's .data, ROM 0xE86D0..0xE874C: debris on both
+      # sides ("p@locale" below, "ng@G" above, main_data_r12d).
+      # notes/code_8012C5E0_DATA.md.
+      - [0xE86D0, .data, code_8012C5E0]
+      - [0xE874C, data, main_data_r12d]
       # src/code_801326F0.c's .data, ROM 0xE8750..0xE8754: D_801E7750, one
       # s32. 16-aligned; the twelve bytes behind it ("har_traits@G") are
       # linker debris, main_data_r13d.
@@ -3478,6 +3483,11 @@ segments:
       # up to code_8012C5E0's first, 0x801FA6A0, are main_bss_r11.
       - { start: 0xF6680, type: .bss, vram: 0x801F9690, name: code_8012C2B0 }
       - { start: 0xF6680, type: bss,  vram: 0x801FA692, name: main_bss_r11 }
+      # src/code_8012C5E0.c's .bss, vram 0x801FA6A0..0x801FA93C, 16-aligned;
+      # the four unreferenced bytes above it up to code_801326F0's are
+      # main_bss_r12. notes/code_8012C5E0_DATA.md.
+      - { start: 0xF6680, type: .bss, vram: 0x801FA6A0, name: code_8012C5E0 }
+      - { start: 0xF6680, type: bss,  vram: 0x801FA93C, name: main_bss_r12 }
       # src/code_801326F0.c's .bss, vram 0x801FA940..0x801FA988: the
       # AudioConfig it fills. 16-aligned behind four unreferenced bytes (left
       # in main_bss); the 0x20 unreferenced bytes above it are main_bss_r13.
