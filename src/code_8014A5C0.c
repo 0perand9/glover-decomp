@@ -2059,7 +2059,7 @@ void func_8014D66C(void) {
      * around the body rather than a negated `continue` guard -- because fold
      * merges the first two terms into the ROM's single bitwise test. */
     for (i = 0, j = 0; i < 15; i++) {
-        if (D_8029019C[i] < 3) {
+        if (D_80290188[i + 5] < 3) {
             continue;
         }
         if (D_8029F468.unk160 == 0 || i < 7 || i >= 13) {
@@ -2068,8 +2068,8 @@ void func_8014D66C(void) {
                                             D_801F19C0[i + 1].b, 1) << 16) |
                             GPACK_RGBA5551(D_801F19C0[i + 1].r, D_801F19C0[i + 1].g,
                                            D_801F19C0[i + 1].b, 1));
-            if (D_8029019C[i] < 10) {
-                t = (D_8029019C[i] - 10) * 3;
+            if (D_80290188[i + 5] < 10) {
+                t = (D_80290188[i + 5] - 10) * 3;
                 sp10[j] = ((j & 1) != 0) ? -t : t;
             } else {
                 sp10[j] = 0;
@@ -2083,17 +2083,17 @@ void func_8014D66C(void) {
              * clamp -- folding it into the w1 expression gives 1074. */
             gfx = D_80202240++;
             gfx->w0 = 0xF6000000 | (((x + 8) & 0x3FF) << 14) | ((y & 0x3FF) << 2);
-            h = D_8029019C[i] / 18;
+            h = D_80290188[i + 5] / 18;
             xs = (x & 0x3FF) << 14;
             if (h > 0x38) {
                 h = 0x38;
             }
             gfx->w1 = xs | (((y - h) & 0x3FF) << 2);
-            if (D_8029019C[i] >= 10) {
+            if (D_80290188[i + 5] >= 10) {
                 for (k = 0; k < D_801ED64C; k++) {
                     if (k < D_801ED64C / 2) {
                         xx = x + func_80147000(8) + sp10[j];
-                        h = D_8029019C[i] / 18;
+                        h = D_80290188[i + 5] / 18;
                         if (h > 0x38) {
                             h = 0x38;
                         }
@@ -2106,7 +2106,7 @@ void func_8014D66C(void) {
                     } else {
                         xx = x + func_80147000(8) + sp10[j];
                         if (func_80147000(2) == 1) {
-                            h = D_8029019C[i] / 18;
+                            h = D_80290188[i + 5] / 18;
                             if (h > 0x38) {
                                 h = 0x38;
                             }
@@ -2114,7 +2114,7 @@ void func_8014D66C(void) {
                             yy = y - d;
                             gDPFillRectangle(D_80202240++, xx, yy, xx, yy);
                         } else {
-                            h = D_8029019C[i] / 18;
+                            h = D_80290188[i + 5] / 18;
                             if (h > 0x38) {
                                 h = 0x38;
                             }
@@ -2139,7 +2139,7 @@ void func_8014D66C(void) {
 
     /* Second pass over the same bars, placing the sprite that caps each one. */
     for (i = 0, j = 0; i < 15; i++) {
-        if (D_8029019C[i] < 3) {
+        if (D_80290188[i + 5] < 3) {
             continue;
         }
         if (D_8029F468.unk160 == 0 || i < 7 || i >= 13) {

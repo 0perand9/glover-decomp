@@ -200,7 +200,6 @@ extern s32 D_8028F1FC[];
 extern Unk8028F7D8 D_8028F7D8[5];
 extern Unk8028F7DC D_8028F7DC[];
 extern Unk8028F82C D_8028F82C[];
-extern s32 D_8029019C[];
 extern u8 *D_80290410;
 extern Song D_80290420;
 
