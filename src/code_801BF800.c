@@ -538,9 +538,70 @@ u8 *func_801C02BC(SeqTrack *t, u8 *p) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C0694.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C0808.s")
+s32 func_801C0808(s32 id) {
+    SeqTrack *tr = D_802AB040;
+    SeqTrack *oldest;
+    s32 i = 0;
+    s32 min;
+    s32 prio = D_802AB048[id];
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C08E4.s")
+    min = prio + 1;
+    while (i < D_802AB038) {
+        i++;
+        if (tr->unk004 == 0) {
+            return func_801C2B24(tr, id, 0x80, 0x80, prio);
+        }
+        if (tr->unk0A2 && tr->unk048 < min) {
+            min = tr->unk048;
+            oldest = tr;
+        }
+        tr++;
+    }
+    if (min < prio) {
+        return func_801C2B24(oldest, id, 0x80, 0x80, prio);
+    }
+    return 0;
+}
+
+s32 func_801C08E4(s32 id, s32 arg1, s32 arg2, s32 any, s32 prio) {
+    s32 i;
+    SeqTrack *oldest;
+    SeqTrack *tr;
+    s32 min;
+
+    if (prio == -1) {
+        prio = D_802AB048[id];
+    }
+    if (any) {
+        tr = D_802AB040;
+        i = 0;
+        while (i < D_802AB038) {
+            i++;
+            if (id == tr->unk0A2) {
+                return func_801C2B24(tr, id, arg1, arg2, prio);
+            }
+            tr++;
+        }
+    }
+    min = prio + 1;
+    tr = D_802AB040;
+    i = 0;
+    while (i < D_802AB038) {
+        i++;
+        if (tr->unk004 == 0) {
+            return func_801C2B24(tr, id, arg1, arg2, prio);
+        }
+        if (tr->unk0A2 && tr->unk048 < min) {
+            min = tr->unk048;
+            oldest = tr;
+        }
+        tr++;
+    }
+    if (min < prio) {
+        return func_801C2B24(oldest, id, arg1, arg2, prio);
+    }
+    return 0;
+}
 
 void func_801C0A2C(s32 mask, s32 time) {
     s32 i;
@@ -565,7 +626,36 @@ void func_801C0A2C(s32 mask, s32 time) {
 
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C0B00.s")
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C0B70.s")
+s32 func_801C0B70(s32 id, s32 time) {
+    SeqTrack *tr;
+    s32 i;
+    s32 n;
+    s32 t;
+
+    if (!id) {
+        return 0;
+    }
+    t = time ? time : 1;
+    i = 0;
+    tr = D_802AB040;
+    n = 0;
+    while (i < D_802AB038) {
+        i++;
+        if (id == tr->unk044 && tr->unk010 == -1) {
+            if (tr->flags & 1) {
+                tr->unk01C = 1;
+                tr->unk010 = 0;
+                tr->flags &= ~1;
+            } else {
+                tr->unk01C = t;
+                tr->unk010 = time;
+            }
+            n++;
+        }
+        tr++;
+    }
+    return n;
+}
 
 s32 func_801C0C1C(s32 id) {
     s32 i = 0;
@@ -592,7 +682,7 @@ s32 func_801C0C1C(s32 id) {
 #pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C0CD4.s")
 
 s32 func_801C0D40(s32 id, f32 value) {
-    SeqTrack * tr;
+    SeqTrack *tr;
     s32 i = 0;
     s32 n;
 
@@ -613,7 +703,7 @@ s32 func_801C0D40(s32 id, f32 value) {
 }
 
 s32 func_801C0DAC(s32 id, s32 value) {
-    SeqTrack * tr;
+    SeqTrack *tr;
     s32 i = 0;
     s32 n;
 
@@ -640,7 +730,7 @@ s32 func_801C0DAC(s32 id, s32 value) {
 }
 
 s32 func_801C0E3C(s32 id, s32 value) {
-    SeqTrack * tr;
+    SeqTrack *tr;
     s32 i = 0;
     s32 n;
 
@@ -704,7 +794,7 @@ s32 func_801C0F70(SeqBank *bank, s32 sound, s32 arg1, s32 arg2, s32 any, s32 pri
 }
 
 s32 func_801C0FD8(s32 id) {
-    SeqTrack * tr;
+    SeqTrack *tr;
     s32 i;
 
     if (!id) {
@@ -759,9 +849,27 @@ s32 func_801C10B4(s32 arg) {
     return ok;
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C1100.s")
+void func_801C1100(s32 n) {
+    if (n < 0x40) {
+        n = 0x40;
+    } else if (n > 0x400) {
+        n = 0x400;
+    }
+    D_802AB080 = alHeapAlloc(&D_802AB028, 1, n * sizeof(SeqMsg));
+    D_802AB07C = n;
+    D_802AB074 = D_802AB078 = 0;
+}
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C1184.s")
+void func_801C1184(void) {
+    if (D_802AB074 != D_802AB078) {
+        while (D_802AB074 != D_802AB078) {
+            func_801C1228(&D_802AB080[D_802AB074]);
+            if (++D_802AB074 == D_802AB07C) {
+                D_802AB074 = 0;
+            }
+        }
+    }
+}
 
 void func_801C1228(SeqMsg *msg) {
     switch (msg->type) {
