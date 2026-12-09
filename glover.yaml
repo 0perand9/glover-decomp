@@ -1076,7 +1076,30 @@ segments:
       # 0xB1FF0000, the exception vectors at 0x8010D860/0x8010D898, the
       # vector installer, the ICache/DCache invalidate loops, and an
       # exception dump that reads all 32 COP0 registers.
-      - [0xD920, asm, main]
+      #
+      # CORRECTION (2026-12-09, notes/FUNCTION_REGIONS.md): the "NOT C" above
+      # holds only from 0x8010D860 up. The same five counts split at that
+      # address are
+      #
+      #                          [0x8010C920,       [0x8010D860,
+      #                           0x8010D860)        0x8010E0D0)
+      #   COP0 (mfc0/mtc0/eret)          0                 51
+      #   cache                          0                  2
+      #   ld / sd (64-bit)               0                121
+      #   $k0 or $k1 as an operand       0                153
+      #   addiu $sp,$sp,-N prologue     20                  0
+      #   addu rd,rs,$zero (cc1 move)  164                  0
+      #
+      # so the lower 3904 bytes are 24 compiled functions in this ROM's own
+      # cc1 shape and the upper 2160 are the hand-written part. The lower part
+      # is SN's PC file-server client (PCinit/PCopen/PCcreat/PCclose/PCread/
+      # PCwrite/PClseek as commands 0x101..0x707 on the board's mailbox), which
+      # the game calls from code_80180A80.c and code_8011C7F0.c. 0x8010D860 is
+      # 16-aligned and the language changes there, so it is the seam; whether
+      # the lower part is one object or several cannot be told (no fill inside
+      # it, every seam FLUSH) and it is carved as one.
+      - [0xD920, c, code_8010C920]
+      - [0xE860, asm, main]
       # RUN 2'S OBJECT: [0x8010E0D0, 0x80110518), 24 functions, 5192 bytes.
       #
       # notes/MAIN_CARVE.md investigated this region and DECLINED it, naming

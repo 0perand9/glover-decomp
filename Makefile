@@ -257,6 +257,11 @@ build/src/code_80150110.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # unfilled, so gas must still not swap branches.
 build/src/code_80155B90.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/code_80155B90.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# SN's PC file-server client, [0x8010C920, 0x8010D860) -- the compiled half
+# of what was asm/main.s (notes/FUNCTION_REGIONS.md). -O2, measured: no
+# `addu $fp,$sp,$zero` in the range, s-registers held across calls.
+build/src/code_8010C920.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_8010C920.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # Run 2's object, [0x8010E0D0, 0x80110518) -- the lowest C object in the ROM,
 # above SN's hand-written host-comms and exception plumbing. -O2, measured:
 # no `addu $fp,$sp,$zero` anywhere in the range.
