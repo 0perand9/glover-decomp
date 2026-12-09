@@ -6,15 +6,10 @@ function compiled alone; relocated words compared on opcode/upper half).
 
 | function | best | what differs |
 |---|---|---|
-| func_801C0B00 | 26/28 | `move $v0,$zero` (counter) and `lw $v1,%lo(D_802AB040)` swapped in the loop preheader |
-| func_801C0C70 | 23/25 | same two instructions; 96 declaration/initialisation orders, `for`/`while`/index forms, if/else layouts tried |
-| func_801C0CD4 | 25/27 | same |
-| func_801C1C1C | 4/75 | the f32 argument (in $a2) is moved to $f14 in the ROM, $f12 here; everything after follows from the register choice. The C reads right (portamento, then pitch = 2^(semitones/12) through func_801C2314, clamped to 2.0) |
-| func_801C249C | 23/115 | the bank-relocation loop; the ROM keeps two copies of the bank pointer ($a3, $t3: one for the loop bound) and a 0x30 frame; `b` and `tune` here get part of the way |
-| func_801C2A84 | 0/40 (41 words) | IDO's 4x unrolled loop; same shape, but the base argument is moved out of $a1 here |
-| func_801C15B8 | 85/273 (WIP) | the track step; the structure is right (handler loop, note/velocity/duration, instrument remap, voice start, FX mix); the frame is 8 bytes short and several branches still to settle |
-
-func_801C0300 (the initialiser, 0x36C bytes) was not attempted.
+| func_801C1C1C | 52/75 | Structure now right: the portamento store is common to both arms (the ROM's `bnezl` carries it in its delay slot) and one variable serves pitch and ratio. What remains is register choice: the f32 argument arrives in $a2 (the callers' prototype is (SeqTrack *, s32, f32)) and IDO homes it in $f14 in the ROM, $f12 here, with t->unk04C in $f12 in the ROM. Measured on small files: IDO picks $f14 for such an argument unless a double-precision operation sits under a branch later in the function (the `pitch * (1.0 / 12)`); every spelling of the ROM's computation tried keeps $f12 |
+| func_801C249C | 28/115 | the bank-relocation loop. The frame (0x30) and the second copy of the bank pointer the ROM keeps for the loop bound ($t3, a local `b`) are right; the two signed-byte conversions are not: the ROM converts to float in each arm of the test (`cvt.s.w` twice, through a copy of the byte), neither an if/else on an f32 nor a ternary reproduces it |
+| func_801C2A84 | 0/40 (41 words) | IDO's 4x unrolled loop; same instructions, but uopt moves the base argument out of $a1 (`move $a3,$a1`) and every register after is permuted. Unchanged across 25 element/base type pairs, `+=` and explicit forms, `i < n`/`i != n`/do-while/continue forms, a value temporary, and one-line layouts |
+| func_801C15B8 | 230/273 | the track step; everything to 0x238 is exact. From the transpose computation on, the same instructions with ugen's temporaries rotated (t4/t1 in the ROM where this builds t9/t6): ugen numbers temporaries round-robin, so the ROM spent a different number of them somewhere above with identical final code. The transpose test is a float compare against 0.0 in the ROM (`(f32)(x & 0x80) ? ...`), which is what the WIP writes |
 
 func_801C3758 (`src/code_801C3710.c`) is byte-exact but held for a ruling:
 `../func_801C3758_192of192_PENDING_RULING.c`.
