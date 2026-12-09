@@ -44,8 +44,6 @@
  *                  from 0x23C on.
  *   func_801C1C1C  pitch: 52/75, the f32 parameter is homed in $f14 in the
  *                  ROM and $f12 in every spelling tried.
- *   func_801C2A84  table relocation; IDO's unrolled loop with a different
- *                  register assignment (moves the base out of $a1).
  *
  * Built by IDO 7.1 -O2 -mips2 (Makefile, IDO_TUS; notes/IDO_AUDIO.md).
  */
@@ -275,7 +273,7 @@ s32 func_801C12A0(SeqMsg *msg);
 s32 func_801C2B24(SeqTrack *t, s32 id, s32 arg1, s32 arg2, s32 prio);
 void func_801C2768(SeqTrack *t);
 void func_801C249C(SeqBank *bank, u8 *base);
-void func_801C2A84(u32 *table, u32 base, s32 n);
+void func_801C2A84(void *table, u32 base, s32 n);
 s32 func_801C28A0(SeqSongHdr *song, s32 idx);
 s32 func_801C1054(s32 id);
 extern void osWritebackDCacheAll(void);
@@ -723,10 +721,10 @@ s32 func_801C0694(SeqSongHdr *song) {
     SeqTrack *tr;
 
     if ((u32)song->tracks < 0x400) {
-        func_801C2A84((u32 *)&song->tracks, (u32)song, 5);
-        func_801C2A84((u32 *)song->tracks, (u32)song, n);
-        func_801C2A84((u32 *)song->unk08, (u32)song, n);
-        func_801C2A84((u32 *)song->unk0C, (u32)song, n);
+        func_801C2A84(&song->tracks, (u32)song, 5);
+        func_801C2A84(song->tracks, (u32)song, n);
+        func_801C2A84(song->unk08, (u32)song, n);
+        func_801C2A84(song->unk0C, (u32)song, n);
     }
     id = D_802AB058++;
     for (i = 0; i < n; i++) {
@@ -1465,8 +1463,8 @@ void func_801C249C(SeqBank *bank, u8 *base) {
         return;
     }
     bank->flags |= 0x80000000;
-    func_801C2A84((u32 *)&bank->unk24, (u32)bank, 3);
-    func_801C2A84((u32 *)bank->waves, (u32)bank, bank->numWaves);
+    func_801C2A84(&bank->unk24, (u32)bank, 3);
+    func_801C2A84(bank->waves, (u32)bank, bank->numWaves);
     for (i = 0; i < b->numWaves; i++) {
         tune = &bank->unk28[i];
         v = *(u8 *)tune;
@@ -1619,7 +1617,20 @@ void func_801C2A4C(void *src, void *dst, s32 n) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C2A84.s")
+void func_801C2A84(void *table, u32 base, s32 n) {
+    s32 i;
+    /* The tables are of different pointer types (tracks, waves, the bank's
+     * own pointers), hence the void * parameter; indexing it through this
+     * local is also what keeps `base` in $a1 (indexing a u32 * parameter
+     * directly moves it out: 0/40, 41 words). */
+    u32 *t = table;
+
+    for (i = 0; i < n; i++) {
+        if (t[i]) {
+            t[i] += base;
+        }
+    }
+}
 
 s32 func_801C2B24(SeqTrack *t, s32 id, s32 arg1, s32 arg2, s32 prio) {
     func_801C2768(t);
