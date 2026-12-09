@@ -776,7 +776,7 @@ void func_8017A6B8(Plat *o, Vec3f *arg1) {
                 o->unk38->unk50 = o->unk38->stops[o->unk38->unk56]->unk0C;
                 o->unk38->unk57 = o->unk38->unk56;
                 if (o->unk38->stops[o->unk38->unk57]->unk16 != 0) {
-                    func_80178134(o->unk38->stops[o->unk38->unk57]->unk16, &o->act.unk34, o->unk38->stops[o->unk38->unk57]->unk12, o->unk38->stops[o->unk38->unk57]->unk14);
+                    func_80178134(o->unk38->stops[o->unk38->unk57]->unk16, &o->act.unk34, o->unk38->stops[o->unk38->unk57]->unk10, o->unk38->stops[o->unk38->unk57]->unk14);
                 }
                 if (o->unk14 & 0x1000) {
                     o->unk2C->unk5C.y = func_801496C8(func_80147460(o->act.unk34.x - o->unk38->stops[(o->unk38->unk56 + o->unk38->unk55 + o->unk38->unk54) % o->unk38->unk55]->pos.x, o->act.unk34.z - o->unk38->stops[(o->unk38->unk56 + o->unk38->unk55 + o->unk38->unk54) % o->unk38->unk55]->pos.z));

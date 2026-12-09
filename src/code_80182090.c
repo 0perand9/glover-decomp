@@ -32,19 +32,8 @@ typedef struct ActSkel {
 typedef struct ObjPlane { f32 unk00; f32 unk04; u8 pad08[0x6C]; u8 unk74; u8 pad75[3]; } PolyInfo;
 
 
-typedef struct PathPoint {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-    /* 0x0C */ u16 unk0C;
-    /* 0x0E */ u8 pad0E[2];
-    /* 0x10 */ s32 unk10;
-    /* 0x14 */ u16 unk14;
-    /* 0x16 */ u16 unk16;
-} PathPoint;
-
 typedef struct PlatPath {
-    /* 0x00 */ PathPoint *points[20];
+    /* 0x00 */ Stop *points[20];
     /* 0x50 */ s16 unk50;
     /* 0x52 */ u8 pad52[2];
     /* 0x54 */ u8 unk54;
@@ -779,9 +768,9 @@ void func_80182F64(Plat *plat, f32 x, f32 y, f32 z, s32 arg4) {
             } else {
                 plat->unk38->points[plat->unk38->numPoints]->unk0C = arg4;
             }
-            plat->unk38->points[plat->unk38->numPoints]->x = x;
-            plat->unk38->points[plat->unk38->numPoints]->y = y;
-            plat->unk38->points[plat->unk38->numPoints]->z = z;
+            plat->unk38->points[plat->unk38->numPoints]->pos.x = x;
+            plat->unk38->points[plat->unk38->numPoints]->pos.y = y;
+            plat->unk38->points[plat->unk38->numPoints]->pos.z = z;
             plat->unk38->numPoints = plat->unk38->numPoints + 1;
             if (plat->unk38->numPoints == 1) {
                 func_8018315C(plat, plat->unk38->points[0], 0);
@@ -2907,8 +2896,8 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor) {
             arg2->unk2C->unk68[1] = 1;
             arg2->unk2C->unk04.b[1] = 1;
             arg2->unk2C->unk5C[1] = arg2->unk2C->unk38[1] =
-                func_801496C8(func_80147460(arg2->unk38->points[0]->x - arg2->unk38->points[1]->x,
-                                            arg2->unk38->points[0]->z - arg2->unk38->points[1]->z));
+                func_801496C8(func_80147460(arg2->unk38->points[0]->pos.x - arg2->unk38->points[1]->pos.x,
+                                            arg2->unk38->points[0]->pos.z - arg2->unk38->points[1]->pos.z));
         } else {
             func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have LOOKATPOINT without PLATFORM\n"));
         }
@@ -2938,8 +2927,8 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor) {
             arg2->unk2C->unk68[0] = 1;
             arg2->unk2C->unk04.b[1] = 1;
             arg2->unk2C->unk5C[1] = arg2->unk2C->unk38[1] =
-                func_801496C8(func_80147460(arg2->unk38->points[0]->x - arg2->unk38->points[1]->x,
-                                            arg2->unk38->points[0]->z - arg2->unk38->points[1]->z));
+                func_801496C8(func_80147460(arg2->unk38->points[0]->pos.x - arg2->unk38->points[1]->pos.x,
+                                            arg2->unk38->points[0]->pos.z - arg2->unk38->points[1]->pos.z));
         } else {
             func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have GOFORWARDS without PLATFORM\n"));
         }

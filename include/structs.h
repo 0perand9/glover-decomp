@@ -1813,12 +1813,20 @@ typedef struct NodeJ {
     /* 0x3A */ s16 unk3A;
 } NodeJ;
 
-/* Stop: one definition for 4 files (8011AB30, 8012C5E0, 80179810, 8018E660). The text is src/code_80179810.c's. */
+/* Stop: one point of a platform's path ("Path_Point", 0x18 bytes, allocated by
+ * code_80182090.c's loader, which called it PathPoint). Five files; the text
+ * is src/code_80179810.c's.
+ * +0x10 is a word: func_801884A4 (code_80182090.c) stores an s16 into it
+ * with `sw`; func_8017A6B8 (code_80179810.c) passes it to func_80178134's
+ * s16 parameter, which cc1 narrows to `lh` of the low half (+0x12, at
+ * 0x8017AA20). Both
+ * objects are byte-identical so; the s16 at +0x12 they had before cannot
+ * give the loader's store. */
 typedef struct Stop {
     /* 0x00 */ Vec3f pos;
     /* 0x0C */ s16   unk0C;
-    /* 0x0E */ u8    pad0E[4];
-    /* 0x12 */ s16   unk12;
+    /* 0x0E */ u8    pad0E[2];
+    /* 0x10 */ s32   unk10;
     /* 0x14 */ s16   unk14;
     /* 0x16 */ s16   unk16;
 } Stop;

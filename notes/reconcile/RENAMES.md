@@ -419,3 +419,5 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `D_801EC878` | `s16` (code_801425D0.c), `u16` (code_80139D70.c) | `s16` in `variables.h` |
 | `struct AnimSeg` (structs.h, tag only; completed by five files) | `AnimSeg`, complete; code_80165340.c's `Seg` is `AnimSeg`. A file that completes the tag itself no longer compiles |
 | `Fall` (code_80179810.c), `Crumb` (code_80182090.c), `Wave` (code_8011C7F0.c), a bare `struct PlatCrumb` (code_80155B90.c) | `PlatCrumb` (structs.h); `.slot` -> `.sfx`; `.unk1C`, `.unk24`, `.unk28`, `.unk2A` -> `.sfx.unk04`, `.sfx.unk0C`, `.sfx.unk10`, `.sfx.unk12` |
+| `Stop` +0x0E..+0x13 (structs.h): `u8 pad0E[4]; s16 unk12;` | `u8 pad0E[2]; s32 unk10;` (the loader stores a word there); code_80179810.c's `->unk12` -> `->unk10`, the same `lh 0x12` |
+| `PathPoint` (code_80182090.c); `.x`, `.y`, `.z` | `Stop`; `.pos.x`, `.pos.y`, `.pos.z` |
