@@ -528,7 +528,15 @@ build/src/code_8012C2B0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # cannot reach them $gp-relative -- 16/100 without -G0, 100/100 with it;
 # func_80132880 is 45/45 either way.
 build/src/code_801326F0.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_801326F0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# It defines its own .data and .bss word and block: -G 0 for gas, as at
+# code_80133E60 below (one .bss variable, so COMM_IN_ORDER changes nothing
+# and is set for the same reason the others are).
+build/src/code_801326F0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_801326F0.c.o: COMM_IN_ORDER := 1
+# The text-less sound-effect object (src/code_801E7760.c). Data only: -G0 so
+# no definition goes to .sdata; the optimisation level changes no data.
+build/src/code_801E7760.c.o: CC1FLAGS  := -O2 -G0 -quiet
+build/src/code_801E7760.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O2 -Iinclude -I.
 # code_8011AB30. -O2: no function in the range builds an $fp frame, values
 # live in $s0-$s3/$f20-$f23 across calls and delay slots are filled. The
 # assembler must stay at -O1, and that was measured here rather than inherited:

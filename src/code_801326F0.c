@@ -5,9 +5,11 @@
  * had no translation unit at all before this. Method and oracles:
  * notes/MAIN_CARVE.md.
  *
- * rodata run 13: 0x80101F70-0x80101FA0, which is the 0x24-byte rcsid pair
- * plus 0xC and NOTHING ELSE -- this object emitted no literals, which is why
- * no rodata is claimed for it in glover.yaml and why nothing here needs any.
+ * rodata run 13: 0x80101F70-0x80101F94, the 0x24-byte rcsid pair and
+ * nothing else (two `#ident` lines below); the twelve bytes behind it,
+ * "ic_string<ch", are linker debris and stay in glover.yaml's
+ * main_rdata1b_r13. Its .data is D_801E7750 and its .bss D_801FA940, both
+ * defined here (notes/code_801E7760_DATA.md has both neighbours' evidence).
  *
  * LOWER boundary 0x801326F0 -- FILL, the 0x00000600 word described as
  * code_8012C5E0.c's upper seam.
@@ -27,6 +29,9 @@
 #include "structs.h"
 #include "functions.h"
 #include "variables.h"
+
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 
 /* The 0x18-byte I/O message osPiStartDma takes. The size is proved by the
  * frame: the outgoing-argument area ends at $sp+0x20, the block lives at
@@ -87,9 +92,20 @@ extern u8 _B04D58A0SegmentRomEnd[], _B04E3EE0SegmentRomStart[];
 extern u8 D_801EC7AB;
 extern u8 D_801FFE60[];
 extern u8 D_8002DC90[];
-extern u8 D_801E9CB4[], D_801EA344[];
-extern AudioConfig D_801FA940;
-extern s32 D_801E7750;
+/* The sound effects' stream table and per-effect values: src/code_801E7760.c,
+ * the text-less object above this one in .data. */
+extern u8 *D_801E9CB4[];
+extern s32 D_801EA344[];
+
+/* This object's .data, vram 0x801E7750: what func_801C0300 returns. It is
+ * referenced by this function alone; behind it are twelve bytes of linker
+ * debris up to the next object. */
+s32 D_801E7750 = 0;
+
+/* This object's .bss, vram 0x801FA940..0x801FA988, the one block it fills.
+ * Not declared in include/variables.h (its type is this file's); no other
+ * file uses it. */
+AudioConfig D_801FA940;
 extern s32 func_801C0300(AudioConfig *config);
 extern void func_801C0EC0(void *bank, u8 *romAddr);
 
