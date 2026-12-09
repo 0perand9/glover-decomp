@@ -374,6 +374,7 @@ void func_8018A9D0(void);
 void func_8018B3B8(void);
 void func_8018B3D8(void);
 void func_8018B47C(GaribRing *l);
+void func_8018B48C(GaribGp *o, Garib *n);
 void func_8018C55C(void);
 void func_8018DD18(void);
 

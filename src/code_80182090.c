@@ -1330,7 +1330,6 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
 
 /* Globals and callees only func_80184FC0 (so far) uses from this file. */
 extern void func_8018B3FC(GaribGp *g);
-extern void func_8018B48C(GaribGp *gp, Garib *g);
 extern void func_8018DD54(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3);
 extern GaribGp *D_80297C0C;
 extern s32 D_80299478;

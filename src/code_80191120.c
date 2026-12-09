@@ -101,7 +101,6 @@ extern f32  func_8015B524(Vec3f *pos, void **arg1, void **arg2, ActCol *col);
 extern s32 D_80297BEC;
 extern void func_8018E260(s32 arg0);
 extern void func_8018B3FC(GaribGp *g);
-extern void func_8018B48C(GaribGp *gp, Garib *g);
 void func_80195224(s32 idx);
 extern void func_8015D020(Unk300 *o);
 void func_801966D8(Unk300 *o);
