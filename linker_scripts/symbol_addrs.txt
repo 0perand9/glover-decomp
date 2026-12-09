@@ -475,6 +475,9 @@ __osSetSR = 0x801C73C0; // os/setsr.s -- mtc0 $a0, $12
 osMapTLBRdb = 0x801C73D0; // os/maptlbrdb.s -- tlbwi index 31 mapping 0xC0000000
 __osSetCompare = 0x801C7D80; // os/setcompare.s -- mtc0 $a0, $11
 __osRcpImTable = 0x8010C370; // os/setintmask.s rodata -- 64 halfwords, MI_INTR to MI_INTR_MASK
+__osIntOffTable = 0x8010C3F0; // os/exceptasm.s rodata, 32 bytes of handler-table offsets
+__osIntTable = 0x8010C410; // os/exceptasm.s rodata, nine handler addresses
+__osHwIntTable = 0x801F43B0; // os/exceptasm.s data, five one-word handler slots // size:0x14
 
 // os/exceptasm.s -- six functions, hand-written kernel assembly, no pads between.
 __osException = 0x801C6620; // exception entry, dispatches MI_INTR then the device status regs

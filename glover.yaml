@@ -763,11 +763,21 @@ segments:
       # the assembler pooled each li.d where it met it and cc1 pools per
       # function, not per file. Reaches the next boundary exactly.
       - [0xD2D0, .rodata, libultra/gu/perspective]
-      # gu/sinf.c: 0xD310..0xD368, 88 bytes, laid out exactly as cosf.c's is.
-      # The eight zero bytes at 0xD368 are the next object's alignment and
-      # stay in the asm run below.
+      # gu/sinf.c: 0xD310..0xD368, 88 bytes, laid out exactly as cosf.c's is,
+      # and like cosf.c it emits the eight zeros to the next line itself
+      # (--pad-rodata16).
       - [0xD310, .rodata, libultra/gu/sinf]
-      - [0xD368, rodata, main_rdata2c2gu2]
+      # The two hand-written os objects' .rdata, which stay assembly as the
+      # SDK has them (both references carry them as .s): os/setintmask.s's
+      # __osRcpImTable, 64 halfwords at 0xD370, and os/exceptasm.s's
+      # __osIntOffTable (32 bytes, 0xD3F0) and __osIntTable (nine handler
+      # addresses, 0xD410), then twelve zeros to drvrnew.c's line. In
+      # text order (setintmask 0x801C63D0 < exceptasm 0x801C6620), as their
+      # runs are. exceptasm.s has no __osCauseTable_pt, which the references
+      # emit only for a non-final-ROM build -- consistent with initialize.c's
+      # __osFinalrom store.
+      - [0xD370, rodata, libultra/os/setintmask]
+      - [0xD3F0, rodata, libultra/os/exceptasm]
       # libaudio/drvrnew.c's .rodata: ROM 0xD440..0xD480, vram
       # 0x8010C440..0x8010C480. One pool per function, both cc1's own:
       # _init_lpfilter's f64 16384.0 at 0xD440, then alFxNew's six-entry jump
@@ -3271,7 +3281,13 @@ segments:
       # 0x3C8EFA35, whose section --pad-data16 pads to the 16-byte boundary
       # at 0x801F43B0. The run continues to os/initialize.c's block.
       - [0xF53A0, .data, libultra/gu/rotate]
-      - [0xF53B0, data, main_data_b]
+      # os/exceptasm.s's .data, 0x801F43B0: __osHwIntTable, five one-word
+      # handler slots (the cartridge arm loads slot 1 at offset 4, so the
+      # entries are words: the references' pre-VERSION_J layout, not the
+      # later {handler, sp} pairs), then twelve zeros to initialize.c's line.
+      # Hand-written assembly in the SDK; it stays a blob, named for its
+      # object, in text order between gu/rotate.c and os/initialize.c.
+      - [0xF53B0, data, libultra/os/exceptasm]
       # os/initialize.c's .data: osClockRate (the 8-byte OSTime at +0),
       # osViClock (+8), __osShutdown (+C) and __OSGlobalIntMask (+10), then
       # its --pad-data16 tail to the 16-byte line at 0x801F43F0. The next two

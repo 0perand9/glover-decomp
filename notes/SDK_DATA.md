@@ -141,20 +141,28 @@ show. This branch does not touch their .rodata 0x8010C170-0x8010C200, their
   (text-less), timerintr.c's five commons (new SDK_COMM_IN_ORDER in the
   Makefile).
 
-## Left, and why
+## Left, and why (updated after the second round)
 
-- os/exceptasm.s's interrupt table 0x801F43B0 (main_data_b): hand-written
-  assembly. Its .rodata 0x8010C370..0x8010C440 is assembly too, as are
-  setintmask.s's tables and gu/libm_vals.s (0x8010C270).
-- 0x8010C064 (linker debris), 0x8010C200..0x8010C210 and 0x8010C268: the
-  first is debris, the other two are not established.
-- io/controller.c's six commons: the same out-of-sort-order case as
-  timerintr.c. SDK_COMM_IN_ORDER should now express it, but it is not
-  attempted yet.
-- __osDiskHandle (0x802AFC54): ownership is unsettled (IO_REST_NOTES.md
-  correction 5).
-- The unclaimed SDK .bss between 0x802AE8B8 and pimgr's block (conteep*,
-  0x802AE950..0x802AE990) is not attempted.
+- Assembly in the SDK, and staying so (both references carry them as `.s`):
+  os/exceptasm.s's `.data` `__osHwIntTable` (0x801F43B0, five one-word slots
+  -- the handler loads slot 1 at offset 4, so this is the references'
+  pre-VERSION_J layout, not the later {handler, sp} pairs) and its `.rdata`
+  `__osIntOffTable` (0x8010C3F0) and `__osIntTable` (0x8010C410), with no
+  `__osCauseTable_pt` (non-final-ROM only in the references, consistent with
+  `__osFinalrom`); os/setintmask.s's `__osRcpImTable` (0x8010C370); and
+  gu/libm_vals.s's `__libm_qnan_f` (0x8010C270). Each is now a subsegment
+  named for its object, and the zeros ahead of each are the lower C
+  object's trailing `.align` (cosf.c, sinf.c), as everywhere else here.
+- 0x8010C200..0x8010C210 is IDO's: 0x8010C200 is read only by
+  code_801C3710's func_801C3C34, nothing reads the rest, and IDO's text
+  precedes cosf.c's, so the block sits in IDO's run. Left to feat/ido-audio.
+- 0x8010C064 (linker debris after code_801BB710's run): not SDK.
+- Done in the second round: io/controller.c's six commons and
+  `__osEepPifRam` (conteepread.c, the references' file; the ROM cannot tell
+  it from conteepwrite.c) via SDK_COMM_IN_ORDER; `__osDiskHandle` defined in
+  leodiskinit.c, the references' file, laid out after LeoDiskHandle the same
+  way. Every SDK `.bss` address from 0x802AD3A0 up is now defined by an
+  object; what remains in the fillers there is alignment.
 
 ## Shift test (notes/stitchfree/shift_sdk.sh, result shift_result_sdk.txt)
 
