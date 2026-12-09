@@ -375,6 +375,7 @@ void func_8018DD18(void);
 
 /* src/code_8018E380.c */
 void func_8018E5F0(void);
+void func_8018E610(Spike *n);
 
 /* src/code_8018E660.c */
 void func_8018E6F8(void);

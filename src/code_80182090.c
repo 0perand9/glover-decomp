@@ -65,7 +65,6 @@ extern f32 func_801C6000(f32 a);
 
 
 extern void func_801B922C(void *arg0);
-extern void func_8018E610(Spike *arg0);
 typedef struct Vent {
     /* 0x00 */ u8    pad00[0x8];
     /* 0x08 */ s16   unk08;
