@@ -598,3 +598,6 @@ no `.data` to define. code_80155B90 and code_8015C350's `.data` are inside
 the interleaved run at 0x801ED680.. (above): not done.
 
 Shift test (at db26932): all 3 references followed; 3276 symbols moved.
+
+Shift test (at bb6acdf): 2894 symbols moved; `D_801EEC3C` moved; all 116
+references followed; no raw word-aligned hit.
