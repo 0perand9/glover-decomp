@@ -45,6 +45,11 @@
 #include "functions.h"
 #include "variables.h"
 
+/* THIS OBJECT'S UNINITIALISED GLOBAL: its .bss, the wind list at
+ * [0x80299210, 0x80299250) (notes/DATA_HIGH_EXTENTS.md; include/variables.h
+ * declares it). */
+WindList D_80299210;
+
 
 /* Plat+0x48, "Plat_Fan": a direction that turns with the platform's spin,
  * an on flag, a strength (its sign picks which actors it moves, by flag

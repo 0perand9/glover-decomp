@@ -3615,6 +3615,19 @@ segments:
       # particles' ActBeh records and the pool of 120 particles
       # (notes/DATA_HIGH_EXTENTS.md). Flush against code_801B7B40's block,
       # which is still in the filler behind it.
+      # Four list-head objects (notes/DATA_HIGH_EXTENTS.md):
+      # code_8018A9D0's wind list, code_8018B310's collectibles and garibs,
+      # code_8018E380's spike list, code_8018E660's puzzles. ListJ
+      # (0x80299250), between the first two, is neither's by reference and
+      # stays in a filler, as do the gaps between the blocks.
+      - { start: 0xF6680, type: .bss, vram: 0x80299210, name: code_8018A9D0 }
+      - { start: 0xF6680, type: bss,  vram: 0x80299250, name: main_bss_r37z }
+      - { start: 0xF6680, type: .bss, vram: 0x80299290, name: code_8018B310 }
+      - { start: 0xF6680, type: bss,  vram: 0x8029947C, name: main_bss_r38z }
+      - { start: 0xF6680, type: .bss, vram: 0x80299488, name: code_8018E380 }
+      - { start: 0xF6680, type: bss,  vram: 0x80299498, name: main_bss_r39z }
+      - { start: 0xF6680, type: .bss, vram: 0x802994A0, name: code_8018E660 }
+      - { start: 0xF6680, type: bss,  vram: 0x80299698, name: main_bss_r40z }
       # src/code_801A6820.c's .bss, the footprint list [0x8029F170,
       # 0x8029F204), and src/code_801A8E30.c's, the bullet list [0x8029F210,
       # 0x8029F398) (notes/DATA_HIGH_EXTENTS.md). What lies between them and

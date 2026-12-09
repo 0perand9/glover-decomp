@@ -509,18 +509,26 @@ build/src/code_80188F90.c.o: FIXUPFLAGS := --pad-rodata16
 # .rodata at ROM 0x1008 rather than as anything near the functions involved.
 # The ROM keeps the nop, so the original assembler did not do the split.
 build/src/code_8018A9D0.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_8018A9D0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+build/src/code_8018A9D0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_8018A9D0.c.o: COMM_IN_ORDER := 1
 build/src/code_8018B310.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_8018B310.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+build/src/code_8018B310.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_8018B310.c.o: COMM_IN_ORDER := 1
 build/src/code_8018E380.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_8018E380.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+build/src/code_8018E380.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_8018E380.c.o: COMM_IN_ORDER := 1
 # This object's .rodata run is ROM 0xA7D0..0xA810 and its last literal,
 # func_8018E380's pool, ends at 0xA80C; the zero word up to code_8018E660's
 # pair belongs to no symbol, so the section's own trailing .align emits it
 # (as for code_801779C0 above). It was a GLOBAL_ASM pragma for D_8010980C.
 build/src/code_8018E380.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/code_8018E660.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_8018E660.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+build/src/code_8018E660.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_8018E660.c.o: COMM_IN_ORDER := 1
 # This object's .rodata run is ROM 0xA810..0xAA50 and its last literal,
 # func_8018FF50's second jump table, ends at 0xAA48; the two zero words up to
 # code_80191120's pair belong to no symbol, so the section's own trailing

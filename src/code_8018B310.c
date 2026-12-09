@@ -48,6 +48,19 @@
 #include "functions.h"
 #include "variables.h"
 
+/* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x80299290,
+ * 0x8029947C), in the order include/variables.h declares them (address
+ * order; COMM_IN_ORDER keeps it). Owner by position: the block lies between
+ * code_8018A9D0's wind list and code_8018E380's spike list, and this is the
+ * only object with text between those two (notes/DATA_HIGH_EXTENTS.md). The
+ * collectibles (0x104 bytes) end at 0x80299394; the two words follow; the
+ * garib list goes on 8 by the global ladder. src/code_8011C7F0.c reads the
+ * first word as D_80299394[], the second as a scalar of its own. */
+CollectList D_80299290;
+s32 D_80299394[1];
+s32 D_80299398;
+GaribList D_802993A0;
+
 void func_8018B650(void);
 void func_8018BFA4(void);
 void func_8018D39C(s32 arg0);

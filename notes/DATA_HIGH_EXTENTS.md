@@ -644,3 +644,28 @@ code_801A8E30 38/38; every symbol in the shifted region moved.
 
 Shift test (at 5cebfb9, .bss pad): 125 symbols in the shifted region moved;
 the three offset names moved; all 1669 references followed.
+
+## The list heads, `[0x80297C30, 0x802996A8)` (after feat/shared-types)
+
+Sizes from cc1 itself (`sizeof` of the shared types): `Lights` 0x68,
+`WindList` 0x40, `ListJ` 0x40, `CollectList` 0x104, `GaribList` 0xDC,
+`SpikeList` 0x10, `PuzzleList` 0x54.
+
+| block | owner | contents | evidence |
+|---|---|---|---|
+| `[0x80297C30, 0x80299208)` | code_80188F90 | `s32`, `Light[100][2]`, 3 x `u8`, `D_802988BC`, `Lights`, `Vec3f[14]`, `Req[50]`, `Lights D_802991A0` | contiguous on the ladder, every word 80188F90's or a member of its records. **Not defined**: `Req` is a type of that file alone, and `D_802988BC` is `Unk80154300 *` there and `Asset *` in code_8011C7F0; both need feat/shared-types |
+| `[0x80299210, 0x80299250)` | **code_8018A9D0** | `WindList D_80299210` | its members are 8018A9D0's (and 8018E660's); a 16-byte boundary 8 bytes past the Lights end, where the ladder would have put a contiguous global at 0x80299208: an object start. Defined |
+| `[0x80299250, 0x80299290)` | 18A9D0 or 18B310 | `ListJ D_80299250` | referenced by 11C7F0, 179810, 1A8E30, 1B4010 and by neither candidate. **Left** in a filler |
+| `[0x80299290, 0x8029947C)` | **code_8018B310** by position | `CollectList`, `s32 D_80299394[1]`, `s32 D_80299398`, `GaribList D_802993A0` | the only object with text between the wind list's and the spike list's owners; contiguous on the ladder (GaribList on 8). Defined |
+| `[0x80299488, 0x80299498)` | **code_8018E380** | `SpikeList D_80299488` | its members are referenced by 8018E380 alone. Defined. The 0xC bytes in front (0x8029947C..0x80299487) are an unreferenced 4-byte variable plus ladder pad in one of the two objects, or block padding; not claimed |
+| `[0x802994A0, 0x80299698)` | **code_8018E660** | `Vec3f`, `s32`, `PuzzleList D_802994B0`, `s32[100]` | 16-byte boundary after the spike list; every gap the ladder's. Defined |
+
+Removed with it: `D_802994B0 = 0x802994B0;` in `hardcoded_syms.txt`, a pin
+from before (the sentinel splat could not label) that would have overridden
+the definition. New offsets there: `D_80299244` (code_8012C5E0, the wind
+sentinel's member at +0x34), `D_80299478` (code_80182090, the garib count).
+`include/variables.h` had the five heads in an out-of-order group; they are
+now in the address-ordered run with their files' other globals.
+
+`[0x802996A8, ..)` is code_80191120's enemy state, which runs into the band
+below (next section); not attempted.

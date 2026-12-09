@@ -157,12 +157,6 @@ D_801F47B8 = osViModeTable + 0x28;
 D_8011C720 = 0x8011C720;
 D_8011C7F0 = 0x8011C7F0;
 
-/* The sentinel of the registry func_8018E6F8 (src/code_8018E660.c) sets up.
- * The ROM only ever reaches it as "D_80299500 - 0x50", so splat gave it no
- * label of its own -- it falls inside D_802994AC, which spans 0x802994AC to
- * 0x802994B4. */
-D_802994B0 = 0x802994B0;
-
 /* The f64 0.7 in rcsid run 46 (code_801AE510's pool), at 0x8010BAAC, 4 mod 8.
  * Its bytes are carried by the existing D_8010BAA8 (.double) and D_8010BAB0
  * data pragmas; this names the double's own head so func_801B3EF4 can reach it
@@ -278,6 +272,13 @@ D_801EEC3C = D_801EEC14 + 0x28; /* code_80165340.c: D_801EEC14[10] */
 D_8029F458 = D_8029F440 + 0x18; /* code_8011C7F0.c: D_8029F440[6] */
 D_8029FA14 = D_8029F978 + 0x9C; /* code_801AE510.c: D_8029F978.unk9C (a Quat) */
 D_8029F487 = D_8029F468 + 0x1F; /* code_801AE510.c: D_8029F468.unk1F, its documented FREE-STANDING EXCEPTION */
+
+/* The garib list's count, src/code_80182090.c's free-standing name for
+ * D_802993A0.count (code_8018B310.c's .bss). An offset. */
+D_80299478 = D_802993A0 + 0xD8;
+/* code_8012C5E0.c names the wind list's sentinel member at +0x34 as a
+ * pointer of its own (code_8018A9D0.c's .bss). An offset. */
+D_80299244 = D_80299210 + 0x34;
 
 /* cc1 clears the tail of an initialised automatic array with a call it emits
  * as "memset" (func_801198D0's `char buf[20] = "M";`, jal at 0x80119CA4).

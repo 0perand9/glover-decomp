@@ -48,6 +48,10 @@
  *                                defines them. (It was at "none" while two
  *                                of them had SDK types no game file could
  *                                name; PR/os_cont.h ended that.)
+ *   src/code_8018A9D0.c   all    its one, D_80299210.
+ *   src/code_8018B310.c   all    its four, D_80299290 .. D_802993A0.
+ *   src/code_8018E380.c   all    its one, D_80299488.
+ *   src/code_8018E660.c   all    its four, D_802994A0 .. D_80299508.
  *   src/code_801AE510.c   all    its sixteen, D_8029F430 .. D_8029FA60.
  *   src/code_801B4010.c   all    its one, D_8029FA70.
  *   src/code_801B6370.c   all    its two, D_8029FA80 and D_802A2000.
@@ -123,12 +127,7 @@ extern Meter D_80284DC0[];
 extern ListB D_8028D9C0;
 extern ListC D_8028F350;
 extern Lights D_802991A0;
-extern WindList D_80299210;
 extern ListJ D_80299250;
-extern CollectList D_80299290;
-extern GaribList D_802993A0;
-extern SpikeList D_80299488;
-extern PuzzleList D_802994B0;
 /* The default best times, D_801E6790's backup: six-byte records at alignment
  * 2, the layout four files call LevelBest (code_8011C7F0.c's comment has it).
  * A complete type and not `u8[]`, because code decides it: func_80115CE4
@@ -573,6 +572,13 @@ extern u8 D_802988B8;
 extern u8 D_802988B9;
 extern u8 D_802988BA;
 
+/* The wind list (code_8018A9D0.c defines it). */
+extern WindList D_80299210;
+
+/* code_8018B310.c's .bss, in its order: the collectibles, two words, the
+ * garibs. */
+extern CollectList D_80299290;
+extern s32 D_80299394[];
 /* A BARE SCALAR here, not D_80299394[1], even though the two are adjacent
  * words and func_8012801C needs the aggregate for its own neighbour. Spelling
  * this store as an array element costs func_8011FB8C 14 words (104/118):
@@ -582,6 +588,17 @@ extern u8 D_802988BA;
  * contradiction -- the same per-TU divergence the file already records for
  * D_801FA9A8. (code_8011C7F0.c) */
 extern s32 D_80299398;
+extern GaribList D_802993A0;
+
+/* The spikes (code_8018E380.c defines it). */
+extern SpikeList D_80299488;
+
+/* code_8018E660.c's .bss, in its order: a position, a word, the puzzles and
+ * a hundred words. */
+extern Vec3f D_802994A0;
+extern s32 D_802994AC;
+extern PuzzleList D_802994B0;
+extern s32 D_80299508[100];
 
 extern struct ActSkel *D_802996E4;
 
