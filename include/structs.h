@@ -2506,16 +2506,6 @@ typedef struct Song {
     /* 0x04 */ s32 handle;
 } Song;
 
-/* Unk58: one definition for 2 files (80155B90, 8015C350). The text is src/code_8015C350.c's. */
-typedef struct Unk58 {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ u8    pad0C[0xC];
-    /* 0x18 */ f32   unk18;
-    /* 0x1C */ f32   unk1C;
-    /* 0x20 */ u8    pad20[2];
-    /* 0x22 */ u16   unk22;
-} Unk58;
-
 /* Unk80151EC0: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
 typedef struct {
     s16 unk00;

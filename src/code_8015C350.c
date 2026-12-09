@@ -46,7 +46,7 @@ typedef struct ActCol {
     /* 0x040 */ u8    unk040[4];
     /* 0x044 */ u8    pad044[0x10];
     /* 0x054 */ u8    unk054[4];
-    /* 0x058 */ Unk58 unk58[8];
+    /* 0x058 */ Hit unk58[8];
     /* 0x178 */ Plat *unk178;
     /* 0x17C */ Plat *unk17C;
     /* 0x180 */ s32   unk180;
@@ -308,7 +308,7 @@ void func_8015C924(Actor *arg0) {
 
     max = 0.0f;
     for (i = 0; i < arg0->unkD8->unk18B; i++) {
-        if (arg0->unkD8->unk58[i].unk22 & 0x10) {
+        if (arg0->unkD8->unk58[i].flags & 0x10) {
             VSUB(&d, &arg0->unk34, &arg0->unkD8->unk58[i].unk00);
             r = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
         } else {

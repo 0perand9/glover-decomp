@@ -92,7 +92,7 @@ typedef struct Ctx {
 
 typedef struct {
     /* 0x000 */ u8    pad000[0x58];
-    /* 0x058 */ Unk58 unk58[8];
+    /* 0x058 */ Hit unk58[8];
     /* 0x178 */ u8    pad178[0x10];
     /* 0x188 */ u8    unk188;
     /* 0x189 */ u8    pad189[2];
@@ -1985,10 +1985,10 @@ void func_8015C1D4(Obj *obj) {
     pA = D_801ED6EC;
     pB = D_801ED68C;
     for (i = 0; i < obj->unkD8->unk18B; i++) {
-        if (obj->unkD8->unk58[i].unk22 & 0x20) {
+        if (obj->unkD8->unk58[i].flags & 0x20) {
             pA[i] = obj->unk34;
             pB[i].x = pB[i].y = pB[i].z = 0.0f;
-        } else if (obj->unkD8->unk58[i].unk22 & 0x10) {
+        } else if (obj->unkD8->unk58[i].flags & 0x10) {
             pA[i] = obj->unkD8->unk58[i].unk00;
             pB[i].x = pA[i].x - obj->unk34.x;
             pB[i].y = pA[i].y - obj->unk34.y;
