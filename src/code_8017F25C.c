@@ -108,7 +108,6 @@ typedef struct Obj_80180024 {
 } Obj_80180024;
 
 extern Obj_80180024 D_801FFE60;
-extern s16 D_801EFC9C[];
 
 extern f32 D_80108984;
 extern u8  D_80292C10;
@@ -124,10 +123,23 @@ extern void osViSetMode(void *arg0);
  * calls libc/string.c's out-of-line copy at 0x801D211C instead. A
  * prototype that conflicts with the builtin is what keeps the call. */
 extern void memcpy(void *dst, void *src, s32 len);
-extern s16 D_801EFC98[2];
-extern u8  D_801EFC90;
-extern u8  D_801EFC91;
-extern u8  D_801EFC94[];
+/* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801EFC90,
+ * 0x801EFCA0), DEFINED here in the ROM's order (glover.yaml;
+ * notes/DATA_HIGH_EXTENTS.md has the extent's evidence, notes/STITCH_FREE.md
+ * the rules). The order of these lines is the layout; the byte at 0x801EFC93
+ * is cc1's `.align 2` ahead of the array.
+ *
+ * A countdown (0x14 when armed), the current interval and the interval it
+ * is reset to, which seven other files set to 2 or 3 (include/variables.h
+ * declares D_801EFC92). */
+u8 D_801EFC90 = 0;
+u8 D_801EFC91 = 2;
+u8 D_801EFC92 = 2;
+/* Handed to func_8017FAF4 as its record. Four bytes by extent. */
+u8 D_801EFC94[4] = { 0, 9, 0, 11 };
+/* Two pairs of frame counters, the second pair for the other mode. */
+s16 D_801EFC98[2] = { 0, 0 };
+s16 D_801EFC9C[2] = { 0, 0 };
 extern u8  D_801FFC98[];
 extern u8  D_80200168[];
 extern f32 D_80108988;

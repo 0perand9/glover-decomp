@@ -246,7 +246,20 @@ typedef struct ActCol {
  * own, so include/variables.h cannot carry it yet. */
 extern PtclList D_8029F170;
 /* the zero vector */
-extern f32 D_801EFC84;        /* 1.0f, in main .data */
+/* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801EFC80,
+ * 0x801EFC88), DEFINED here in the ROM's order (glover.yaml;
+ * notes/DATA_HIGH_EXTENTS.md). The byte at 0x801EFC83 is cc1's `.align 2`
+ * ahead of the float.
+ *
+ * The order the three Euler axes are applied in (src/code_8015C350.c's
+ * func_8015C350: `arg1[D_801EFC80[i]]` for i < 3); src/code_8019A990.c reads
+ * it too, and include/variables.h declares it. This object does not read it:
+ * it is placed here because it lies in this object's block, in front of
+ * D_801EFC84 with no fill between, and a block starts on a 16-byte boundary
+ * (notes/DATA_HIGH_EXTENTS.md). */
+s8 D_801EFC80[3] = { 1, 2, 0 };
+/* The height margin func_8017BDD0 adds (`lim = o->unk08.y + D_801EFC84`). */
+f32 D_801EFC84 = 1.0f;
 /* Ten runs of objects with consecutive ids whose rotations are coupled
  * (func_8017DC10); a zero stiffness ends the table.  The table stops on the
  * byte D_802904D0 starts.  src/code_80182090.c clears its records sixteen

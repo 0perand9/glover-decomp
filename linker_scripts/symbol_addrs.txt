@@ -1687,3 +1687,11 @@ D_801EFDE4 = 0x801EFDE4; // size:0x2C4
 // src/code_8018B310.c DEFINES its .data: an s16 at 2 mod 4 it names.
 D_801EFD62 = 0x801EFD62; // defined:True
 D_801EFDB6 = 0x801EFDB6; // defined:True
+
+// src/code_8017F25C.c and src/code_80179810.c DEFINE their .data: bytes at odd
+// addresses and halfwords at 2 mod 4 they or others name, and the axis array.
+D_801EFC91 = 0x801EFC91; // defined:True
+D_801EFC92 = 0x801EFC92; // defined:True
+D_801EFC98 = 0x801EFC98; // size:0x4
+D_801EFC9C = 0x801EFC9C; // size:0x4
+D_801EFC80 = 0x801EFC80; // size:0x3

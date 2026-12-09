@@ -494,3 +494,31 @@ the same count.
 Shift tests (at d4a954b, each from a verified build): code_80188F90 8/8
 references followed, code_8018B310 25/25, code_8018E380 4/4; every symbol in
 the shifted region moved; no raw word holds an address in any of the three.
+
+## code_80179810, code_8017F25C, code_80180A80: three small blocks
+
+| address | bytes | owner | type | references |
+|---|---|---|---|---|
+| *0x801EFC74* | "nip@H@@H@Z.?" | | fill (behind code_801779C0's block) | |
+| 0x801EFC80 | 01 02 00 | **code_80179810** by position | `s8[3]` (variables.h) | 8015C350, 8019A990 |
+| *0x801EFC83* | 00 | | cc1's `.align 2` | |
+| 0x801EFC84 | 1.0f | code_80179810 | `f32` | 80179810 only |
+| *0x801EFC88* | "$basic_f" | | fill | |
+| 0x801EFC90..0x801EFC92 | 00 02 02 | **code_8017F25C** | `u8` x3 (C92 in variables.h) | 8017F25C; C92 also 8010E0D0, 80114740, 8011C7F0 |
+| *0x801EFC93* | 00 | | cc1's `.align 2` | |
+| 0x801EFC94 | 00 09 00 0B | 8017F25C | `u8[4]` | 8017F25C only |
+| 0x801EFC98, 0x801EFC9C | 0 | 8017F25C | `s16[2]` each | 8017F25C only |
+| 0x801EFCA0 | 00 | code_801802E0 or code_80180A80 | `u8`? | 801802E0, 80180A80. **Not defined**: a byte in front of fill ("rait s@D@@@@MAEP") |
+| 0x801EFCB0 | 00000001 | **code_80180A80** by position | **unknown**, `u8[4]` | none |
+| 0x801EFCB4..0x801EFCBC | | 80180A80 | `Plat *`, `s32`, `s32` | 80180A80 only |
+
+Placement by position, the rule each of these rests on: an object's `.data`
+starts on a 16-byte boundary and fill lies only between objects. So the word
+0x801EFC84, which code_80179810 alone references, belongs to the block that
+starts at 0x801EFC80, and the axis array in front of it with it, although
+code_80179810 does not read the array (the two users are lower objects; the
+array cannot be theirs without their blocks being out of text order). The
+same for the unreferenced word 0x801EFCB0 in front of code_80180A80's three.
+The byte 0x801EFCA0 sits alone between fill on both sides, so it is one
+object's whole `.data`; that object is code_801802E0 or code_80180A80, and
+it cannot be defined anyway (a byte, with a filler behind it).
