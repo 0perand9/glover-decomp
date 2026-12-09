@@ -1160,7 +1160,7 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
             type = sp10[0];
             D_80297C08 = func_8013FCDC(0x10, 1, "Condition");
             sub = type - 9;
-            func_8018E660(D_80297C08, &D_80297C00->unk08);
+            func_8018E660(&D_80297C08->links, &D_80297C00->unk08);
             D_80297C08->unk08 = sub;
             if (func_801910AC(sub)) {
                 D_80297C08->unk0C = func_8013FCDC(0x24, 1, "CamCond");
@@ -1217,7 +1217,7 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
             sub = type - 0x2D;
             D_80297C04->unk0C = sub;
             D_80297C04->unk08 = -1;
-            func_8018E698(D_80297C04, &D_80297C00->unk20);
+            func_8018E698(&D_80297C04->links, &D_80297C00->unk20);
             if (func_80191024(sub)) {
                 D_80297C04->unk24 = func_8013FCDC(0x18, 1, "CamAction");
                 switch (type) {
