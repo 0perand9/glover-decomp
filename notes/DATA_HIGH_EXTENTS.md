@@ -632,3 +632,17 @@ Clean by reference (fill "?is_bo" below, "ic_f" above; everything inside is
 `f32 D_801EEC14[11]` read [0..10], `u8 D_801EEC44[45][45]` + 3 pad, then the
 scalars to 0x801EF478). Not defined yet: its declarations use `NodeQ`, which
 feat/shared-types is unifying; doing it after that lands avoids a conflict.
+
+## code_80150110: one word
+
+`s32 D_801ED670 = 0` (variables.h): code_80150110's func_8015092C
+post-increments it as a sprintf counter, code_8011C7F0 resets it. Fill on
+both sides ("@?$c" at 0x801ED66C behind code_8014A5C0's last float at
+0x801ED668; "@D@@MBEDD@Z." from 0x801ED674 to the 16-byte boundary at
+0x801ED680), so it is one object's whole `.data`; of the objects whose text
+lies between code_8014A5C0 and the shared band (code_8014F400,
+code_80150110, ...) only code_80150110 references it.
+
+code_8014F400 references no `.data` address at all (only `.bss`), so it has
+no `.data` to define. code_80155B90 and code_8015C350's `.data` are inside
+the interleaved run at 0x801ED680.. (above): not done.
