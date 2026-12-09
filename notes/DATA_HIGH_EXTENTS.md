@@ -726,3 +726,6 @@ the level's lights. Lower boundary: code_80182090's last word is 0x80297C22,
 `Req` moved from code_80188F90.c to include/structs.h, unchanged, because
 the header now declares the request table (the .bss rule); objcheck showed
 no other object changing.
+
+Shift test (at e66abce + the pin removal): 95/95 references followed (88 before
+the stale `D_802988C0 = 0x802988C0;` in hardcoded_syms.txt was removed).
