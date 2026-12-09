@@ -126,9 +126,9 @@ Not the game's rules (`notes/STITCH_FREE.md`): cc1's objects put commons in
 
 | object | functions in C | still GLOBAL_ASM |
 |---|---|---|
-| code_801BF800 | 89 of 93 | func_801C15B8, func_801C1C1C, func_801C249C, func_801C2A84 |
+| code_801BF800 | 91 of 93 | func_801C15B8, func_801C1C1C |
 | code_801C2C10 | 7 of 7 | -- |
-| code_801C3710 | 8 of 9 | func_801C3758 (byte-exact, pending a ruling on two unused locals) |
+| code_801C3710 | 9 of 9 | -- (func_801C3758 landed on the owner's ruling) |
 
 Near-misses and their diagnoses: `notes/nearmiss/ido_audio/`.
 

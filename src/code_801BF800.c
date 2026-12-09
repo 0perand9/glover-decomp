@@ -44,9 +44,6 @@
  *                  from 0x23C on.
  *   func_801C1C1C  pitch: 52/75, the f32 parameter is homed in $f14 in the
  *                  ROM and $f12 in every spelling tried.
- *   func_801C249C  bank relocation; 28/115.
- *   func_801C2A84  table relocation; IDO's unrolled loop with a different
- *                  register assignment (moves the base out of $a1).
  *
  * Built by IDO 7.1 -O2 -mips2 (Makefile, IDO_TUS; notes/IDO_AUDIO.md).
  */
@@ -276,7 +273,7 @@ s32 func_801C12A0(SeqMsg *msg);
 s32 func_801C2B24(SeqTrack *t, s32 id, s32 arg1, s32 arg2, s32 prio);
 void func_801C2768(SeqTrack *t);
 void func_801C249C(SeqBank *bank, u8 *base);
-void func_801C2A84(u32 *table, u32 base, s32 n);
+void func_801C2A84(void *table, u32 base, s32 n);
 s32 func_801C28A0(SeqSongHdr *song, s32 idx);
 s32 func_801C1054(s32 id);
 extern void osWritebackDCacheAll(void);
@@ -724,10 +721,10 @@ s32 func_801C0694(SeqSongHdr *song) {
     SeqTrack *tr;
 
     if ((u32)song->tracks < 0x400) {
-        func_801C2A84((u32 *)&song->tracks, (u32)song, 5);
-        func_801C2A84((u32 *)song->tracks, (u32)song, n);
-        func_801C2A84((u32 *)song->unk08, (u32)song, n);
-        func_801C2A84((u32 *)song->unk0C, (u32)song, n);
+        func_801C2A84(&song->tracks, (u32)song, 5);
+        func_801C2A84(song->tracks, (u32)song, n);
+        func_801C2A84(song->unk08, (u32)song, n);
+        func_801C2A84(song->unk0C, (u32)song, n);
     }
     id = D_802AB058++;
     for (i = 0; i < n; i++) {
@@ -1447,7 +1444,64 @@ f32 func_801C2314(f32 x) {
                   x4 * 0.00961812910762848 + x4 * x * 0.00133335581464284 + x4 * x2 * 0.000154035303933816);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C249C.s")
+void func_801C249C(SeqBank *bank, u8 *base) {
+    s32 i;
+    u8 v;
+    f32 f;
+    /* A second pointer to the bank, read only for the loop bound: the ROM
+     * keeps it apart from `bank` in its own register and stack slot ($t3 at
+     * 0x20 against $a3 at the argument's home); with `bank` in the bound the
+     * frame is 0x20 and the copies merge (6/115). */
+    SeqBank *b = bank;
+    /* The tune entry is addressed once and used three times: the ROM keeps
+     * the address in one register across the store and the reload
+     * (43/115 indexing bank->unk28[i] each time). */
+    f32 *tune;
+    u32 addr;
+
+    if (bank->flags & 0x80000000) {
+        return;
+    }
+    bank->flags |= 0x80000000;
+    func_801C2A84(&bank->unk24, (u32)bank, 3);
+    func_801C2A84(bank->waves, (u32)bank, bank->numWaves);
+    for (i = 0; i < b->numWaves; i++) {
+        tune = &bank->unk28[i];
+        v = *(u8 *)tune;
+        /* A signed byte. Converted as an int: the ROM has no unsigned
+         * fix-up here (40/115 with `f = v`). */
+        if (v & 0x80) {
+            f = -(0x100 - v);
+        } else {
+            f = (s32)v;
+        }
+        *tune = f / 100.0;
+        v = bank->unk24[i] - 0x30;
+        if (v & 0x80) {
+            f = -(0x100 - v);
+        } else {
+            f = (s32)v;
+        }
+        *tune += f;
+        if (!bank->waves[i]->flags) {
+            /* One value for the test and the sum: the ROM adds into the
+             * register it tested (93/115 spelled as `->base +=`). */
+            addr = (u32)bank->waves[i]->base;
+            if ((addr & 0xFF000000) != 0xFF000000) {
+                addr += (u32)base;
+                bank->waves[i]->base = (u8 *)addr;
+            }
+            bank->waves[i]->flags = 1;
+            if (bank->waves[i]->waveInfo.adpcmWave.loop) {
+                bank->waves[i]->waveInfo.adpcmWave.loop = (ALADPCMloop *)((u32)bank->waves[i]->waveInfo.adpcmWave.loop + (u32)bank);
+            }
+            if (bank->waves[i]->type == AL_ADPCM_WAVE) {
+                bank->waves[i]->waveInfo.adpcmWave.book = (ALADPCMBook *)((u32)bank->waves[i]->waveInfo.adpcmWave.book + (u32)bank);
+            }
+        }
+    }
+    osWritebackDCacheAll();
+}
 
 s32 func_801C2668(s32 n) {
     s32 i;
@@ -1563,7 +1617,20 @@ void func_801C2A4C(void *src, void *dst, s32 n) {
     }
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_801BF800/func_801C2A84.s")
+void func_801C2A84(void *table, u32 base, s32 n) {
+    s32 i;
+    /* The tables are of different pointer types (tracks, waves, the bank's
+     * own pointers), hence the void * parameter; indexing it through this
+     * local is also what keeps `base` in $a1 (indexing a u32 * parameter
+     * directly moves it out: 0/40, 41 words). */
+    u32 *t = table;
+
+    for (i = 0; i < n; i++) {
+        if (t[i]) {
+            t[i] += base;
+        }
+    }
+}
 
 s32 func_801C2B24(SeqTrack *t, s32 id, s32 arg1, s32 arg2, s32 prio) {
     func_801C2768(t);
