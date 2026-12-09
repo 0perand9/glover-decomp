@@ -292,6 +292,15 @@ D_8028F7DC = D_8028F7D8 + 0x4;
  * (notes/reconcile/BLOCKERS.md). An offset; that file's debt. */
 D_802904D4 = D_802904D0 + 0x4;
 
+/* Names for members of the camera's and the player's records, which
+ * src/code_80162BE0.c and src/code_80165340.c define (their .bss), declared
+ * by other files as globals of their own. Offsets, not numbers; each is a
+ * debt of the file named. D_80290300 is the Blk view of the player actor
+ * from +0x28 (include/variables.h; code_801A8E30.c, code_801AE510.c). */
+D_8028F914 = D_8028F8E0 + 0x34;  /* code_801425D0.c: the eye actor's unk34 */
+D_80290300 = D_802902D8 + 0x28;  /* the player actor from +0x28, as Blk */
+D_80290374 = D_802902D8 + 0x9C;  /* code_801425D0.c: the player actor's unk9C */
+
 /* cc1 clears the tail of an initialised automatic array with a call it emits
  * as "memset" (func_801198D0's `char buf[20] = "M";`, jal at 0x80119CA4).
  * The ROM's call there goes to func_8012C2B0, src/code_8012C2B0.c's

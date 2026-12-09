@@ -963,3 +963,21 @@ The documented doubts, honoured:
   variable. It keeps its declaration and links as an offset.
 - **Unk164 `D_8029F468`** is in code_801AE510's block, already defined; not
   touched.
+
+### Defined (after the map above)
+
+code_80162BE0: `Actor D_8028F8E0`, `Camera D_8028F9C8`, `s32 D_8028FB98`.
+code_80165340: the sixteen in the table, `Quat D_8028FBA0` .. `Actor
+D_802902D8`. Both blocks exactly as mapped; nothing unknown inside.
+Reconciled on the way, the ROM byte-identical:
+- `D_8028FBB8`: `void *[2]` in code_80165340, `Src *[2]` in code_8018B310;
+  one `Src *[2]` in variables.h, code_80165340 casts the two
+  `func_8014FCF8` arguments to `void **` as code_801AE510 does.
+- `D_8028FBC4`: code_80165340's own free-standing name for
+  `D_8028FBC0.y`, respelled as the member (one store in func_8016A058's
+  head; `make verify` identical).
+- Names other files declare inside the records link as offsets
+  (`D_8028F914`, `D_80290374` in code_801425D0; `D_80290300` the Blk view).
+The bases: Camera stays at 0x8028F9C8 and the player actor at 0x802902D8;
+nothing in this work relates a doubted word to a neighbour. objcheck: only
+the two defining objects changed.

@@ -51,6 +51,8 @@
  *   src/code_8014F400.c   all    its four, D_8028F780 .. D_8028F814.
  *   src/code_80150110.c   all    its one, D_8028F828.
  *   src/code_801779C0.c   all    its six, D_802903C0 .. D_80290428.
+ *   src/code_80162BE0.c   all    its three, D_8028F8E0 .. D_8028FB98.
+ *   src/code_80165340.c   all    its sixteen, D_8028FBA0 .. D_802902D8.
  *   src/code_80179810.c   all    its two, D_80290430 and D_802904D0.
  *   src/code_80180A80.c   all    its eleven, D_802978E8 .. D_80297BF0.
  *   src/code_80188F90.c   all    its ten, D_80297C30 .. D_802991A0.
@@ -500,6 +502,8 @@ extern Actor D_8028F8E0;
  * two pointers func_80194D30 retargets are what it follows: a position and a
  * velocity. (code_80191120.c) */
 extern Camera D_8028F9C8;
+/* code_80162BE0.c's last word; code_80133E60.c reads it. */
+extern s32 D_8028FB98;
 
 /* Where Glover's left and right shin materials keep their palette words:
  * func_80150110 fills [0] for "GShinL" and [1] for "GShinR", once per
@@ -531,9 +535,15 @@ extern Camera D_8028F9C8;
  * common offset from anything, so they show no per-character record. The
  * pair is the smallest aggregate the ROM requires and the largest its users
  * show. */
+/* code_80165340.c's .bss begins: a rotation. */
+extern Quat D_8028FBA0;
 extern s32 *D_8028FBB0[2];
+/* Glover's two skin textures (code_8018B310.c binds into them). */
+extern Src *D_8028FBB8[2];
+extern Vec3f D_8028FBC0;
 
 extern f32 D_8028FBCC;
+extern s32 D_8028FBD0;
 
 /* The 0x5AC-byte object at 0x8028FBD8, whose base and extent
  * src/code_80165340.c derives (func_801758D0 zeroes exactly that); see Unk5AC
@@ -553,6 +563,12 @@ extern Unk5AC D_8028FBD8;
  * cross-jumps to 0x8016D88C.  [5..19] are fifteen counters walked as one run
  * (src/code_8014A5C0.c, src/code_801A8E30.c, src/code_801AE510.c). */
 extern s32 D_80290188[25];
+extern Vec3f D_802901F0;
+extern s32 D_802901FC;
+extern Vec3f D_80290200;
+extern Bullet *D_8029020C;
+extern Vec3f D_80290210[8];
+extern Vec3f D_80290270[8];
 
 /* The second pair of shin palette words (see D_8028FBB0 above).
  * AN ARRAY OF TWO AND NOT TWO POINTERS, by the ROM, at two sites

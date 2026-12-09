@@ -476,9 +476,15 @@ build/src/code_8015C350.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sec
 # bytes short of the ROM's. In main1f that presented as 7587 differing ranges
 # beginning in .rodata, nowhere near the functions involved.
 build/src/code_80162BE0.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_80162BE0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Defines its own .data and .bss: `-G 0` for gas and COMM_IN_ORDER, as
+# code_80133E60.
+build/src/code_80162BE0.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80162BE0.c.o: COMM_IN_ORDER := 1
 build/src/code_80165340.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_80165340.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Defines its own .data and .bss: `-G 0` for gas and COMM_IN_ORDER, as
+# code_80133E60.
+build/src/code_80165340.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80165340.c.o: COMM_IN_ORDER := 1
 # This object's .rodata run is ROM 0x8710..0x9570 and its last literal,
 # func_80177390's "thought.bmp", ends at 0x9568; the eight zero bytes up to
 # code_801779C0's pair belong to no symbol. spimdisasm hangs them on that

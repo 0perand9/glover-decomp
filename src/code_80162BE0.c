@@ -3,6 +3,17 @@
 #include "functions.h"
 #include "variables.h"
 
+/* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x8028F8E0,
+ * 0x8028FB9C), in the order include/variables.h declares them (address
+ * order; COMM_IN_ORDER keeps it): the scene's eye, the camera behind it (on
+ * 8 by the global ladder: the word at 0x8028F9C4 is the ladder's padding on
+ * this reading, see Camera in include/structs.h for the open question of the
+ * base), and a word only src/code_80133E60.c reads, which lies in this block
+ * because no block can start at 0x8028FB98 (notes/DATA_HIGH_EXTENTS.md). */
+Actor D_8028F8E0;
+Camera D_8028F9C8;
+s32 D_8028FB98;
+
 /* The two actor sub-objects this file writes to (tags from include/structs.h;
  * only the members this file touches are named). */
 
