@@ -334,6 +334,8 @@ void func_801B4030(NodeJ *n) {
  * differently, or had a statement between them; which, the ROM cannot say.
  * The `st` row is the only one that reads like ordinary code and it is two
  * words off. Nothing in the ROM shows an out-of-line `isBall`.
+ * Revisited 2026-12-09: either test as a `?:`, and either operand order in
+ * either test, give BODY B too (notes/BLANKET_REVISIT.md).
  *
  * RESULT. No plain spelling is byte-exact, at -O2 or at -O3 (this object is
  * byte-identical at -O3 with its `inline` keywords deleted, so -O3 is a real
