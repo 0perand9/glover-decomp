@@ -463,7 +463,10 @@ build/src/code_801779C0.c.o: COMM_IN_ORDER := 1
 # whole image above it moves down by four.
 build/src/code_801779C0.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/code_80179810.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/code_80179810.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
+# Defines its own .data and .bss: `-G 0` for gas and COMM_IN_ORDER, as
+# code_80133E60.
+build/src/code_80179810.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
+build/src/code_80179810.c.o: COMM_IN_ORDER := 1
 # This object's .rodata run is ROM 0x9780..0x9960 and its last literal ends
 # at 0x9954; the twelve zero bytes up to code_8017F25C's pair belong to no
 # symbol, so the section's own trailing .align emits them (as for

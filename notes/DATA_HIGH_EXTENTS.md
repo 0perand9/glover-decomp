@@ -864,13 +864,15 @@ Shift tests (at d9d2544, each from a verified build, .bss pads): 8014F400
   `NodeR` (a `next` at +0 and a sound slot at +8) is NodeP's `prev` and
   `slot` and is gone; code_8018E660's local copy dropped; code_8017F25C's
   `extern void *D_80290424` is `D_80290420.handle`.
-- **code_80179810, 0x80290430..0x802904DC.** `D_80290430` is `Chain[10]` in
-  code_80179810 and `PlatRec[]` in code_80182090; then `PlatList D_802904D0`
-  (0x184, variables.h), whose sentinel code_8011AB30 and ten more reach as
-  `D_802904D4`. Needs the two views of 0x80290430 reconciled. The
-  unreferenced 0x80290654..0x80292C10 lies between this block and
-  code_8017F25C's byte: code_8017F25C's third stack (top 0x80292C10) is in
-  there, but its base, and so how much belongs to which object, is not shown.
+- **code_80179810, 0x80290430..0x80290654: DEFINED.** `Chain
+  D_80290430[10]` (0xA0) and `PlatList D_802904D0` (0x184), contiguous on the
+  ladder. Reconciled first, byte-neutral: code_80182090's `PlatRec` was the
+  same four members as code_80179810's `Chain`; `Chain` moved to
+  include/structs.h, code_80182090 spells `.first` / `.last`, one
+  declaration in variables.h. code_80165340's free-standing `D_802904D4`
+  (the sentinel) is an offset. Below code_8017F25C's byte at 0x80292C10 the
+  unreferenced 0x80290654..0x80292C10 holds that object's third stack (top
+  0x80292C10); its base is still not shown, so it stays in the filler.
 - **code_801802E0, 0x80296C60..0x80297340** (its own words only), and the
   timer `D_80296C30` in front (code_80139D70 writes it, code_801802E0 reads
   it; code_8017F25C passed it as a stack top): by position the word right

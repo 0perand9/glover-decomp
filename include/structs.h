@@ -2683,6 +2683,19 @@ typedef struct Req {
     /* 0x24 */ f32 unk24;
 } Req;
 
+/* Chain: code_80179810.c's, and code_80182090.c's rope records (it was
+ * that file's PlatRec, the same four members). Ten runs of objects with consecutive ids whose rotations are coupled
+ * (func_8017DC10); a zero stiffness ends the table.  The table stops on the
+ * byte D_802904D0 starts.  code_80182090.c fills one per rope
+ * (opcode 0x8D: the ids of its first and last plank, the float the script
+ * gives it) and clears ten. */
+typedef struct Chain {
+    /* 0x00 */ s32 first;
+    /* 0x04 */ s32 last;
+    /* 0x08 */ f32 unk08;
+    /* 0x0C */ s32 unk0C;
+} Chain; /* 0x10 */
+
 /* Weather: one definition for 2 files (8012ACC0, 801B7B40). The text is src/code_801B7B40.c's. */
 typedef struct Weather {
     /* 0x00 */ s16 unk00;

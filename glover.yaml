@@ -3693,6 +3693,10 @@ segments:
       # list, the music state (notes/DATA_HIGH_EXTENTS.md).
       - { start: 0xF6680, type: .bss, vram: 0x802903C0, name: code_801779C0 }
       - { start: 0xF6680, type: bss,  vram: 0x8029042C, name: main_bss_r30z }
+      # src/code_80179810.c's .bss, vram 0x80290430..0x80290654: the rope
+      # table and the platform list (notes/DATA_HIGH_EXTENTS.md).
+      - { start: 0xF6680, type: .bss, vram: 0x80290430, name: code_80179810 }
+      - { start: 0xF6680, type: bss,  vram: 0x80290654, name: main_bss_r31z }
       # src/code_8017F25C.c's .bss from 0x80292C10: a byte, the mode record
       # and two thread stacks, to 0x80296C30 (notes/DATA_HIGH_EXTENTS.md).
       # The third stack below 0x80292C10 and the word at 0x80296C30 stay in

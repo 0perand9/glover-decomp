@@ -3,6 +3,14 @@
 #include "functions.h"
 #include "variables.h"
 
+/* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x80290430,
+ * 0x80290654), in the order include/variables.h declares them (address
+ * order; COMM_IN_ORDER keeps it): the rope table (Chain, include/structs.h)
+ * and the platform list behind it, every gap the global ladder's
+ * (notes/DATA_HIGH_EXTENTS.md). */
+Chain D_80290430[10];
+PlatList D_802904D0;
+
 /* Object 0x80179810-0x8017F200, rodata run 31 (pair 0x80108780), 23
  * functions.  -O2, measured: no `addu $fp,$sp,$zero` in the object.
  *
@@ -58,17 +66,6 @@ typedef struct ObjPlane {
 s8 D_801EFC80[3] = { 1, 2, 0 };
 /* The height margin func_8017BDD0 adds (`lim = o->unk08.y + D_801EFC84`). */
 f32 D_801EFC84 = 1.0f;
-/* Ten runs of objects with consecutive ids whose rotations are coupled
- * (func_8017DC10); a zero stiffness ends the table.  The table stops on the
- * byte D_802904D0 starts.  src/code_80182090.c clears its records sixteen
- * bytes at a time through `u8 D_80290430[]`. */
-typedef struct Chain {
-    /* 0x00 */ s32 first;
-    /* 0x04 */ s32 last;
-    /* 0x08 */ f32 unk08;
-    /* 0x0C */ s32 unk0C;
-} Chain; /* 0x10 */
-extern Chain D_80290430[10];
 
 extern u32 D_80297BEC;
 
