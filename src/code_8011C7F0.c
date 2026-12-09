@@ -336,7 +336,6 @@ void func_80145CEC(void *node);
  * call site. func_8012A77C is defined further down this same object. */
 void func_8012A77C(s32 score);
 
-extern Src *D_80297904;
 extern Src *D_802988BC;
 
 void func_801AE510(void);

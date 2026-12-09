@@ -133,6 +133,7 @@ extern ListC D_8028F350;
  * func_801AEB0C's single use does not discriminate, so nothing contradicts it. (code_801AE510.c) */
 extern Src *D_80297900;
 
+extern Src *D_80297904;
 extern Lights D_802991A0;
 extern WindList D_80299210;
 extern ListJ D_80299250;
