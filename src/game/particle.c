@@ -227,7 +227,7 @@ void pclInit(void) {
         gPcls[n].act.kind = 3;
         gPcls[n].act.damping = 0.7f;
         gPcls[n].act.beh->spinDamping = 1.0f;
-        gPcls[n].act.flags = 5;
+        gPcls[n].act.flags = ACTOR_FLAG_GRAVITY | ACTOR_FLAG_NO_PLANES;
         gPcls[n].act.beh->mass = 0.0f;
         gPcls[n].act.beh->maxSpeed = 10.0f;
         gPcls[n].act.beh->bounce = 0.9f;
@@ -310,15 +310,15 @@ Pcl *pclSpawn(s32 kind, Vec3f *pos, Vec3f *vel, s32 after, s32 reuse) {
         sprLink(&p->spr, (Spr *)after);
     } else {
         p->spr.pic = NULL;
-        p->spr.anim.desc.mode = 0;
+        p->spr.anim.desc.mode = SPR_ANIM_OFF;
         p->act.alpha = 0x64;
     }
-    if (p->act.flags & 0x18) {
-        actorAllocParts(&p->act, 2);
+    if (p->act.flags & (ACTOR_FLAG_HIT_ACTORS | ACTOR_FLAG_HIT_WORLD)) {
+        actorAllocParts(&p->act, ACTOR_PART_COL);
         p->act.col->spheres[0].unk18 = p->act.col->spheres[0].unk1C = p->act.radius;
     }
     if (p->kind == PCL_TRAJ) {
-        actorAllocParts(&p->act, 0x18);
+        actorAllocParts(&p->act, ACTOR_PART_SHADOW | ACTOR_PART_STATS);
     }
     return p;
 }
@@ -338,7 +338,7 @@ __inline void pclRetire(Pcl *p) {
         if (p == gPlayer.unk518) {
             gPlayer.unk518 = NULL;
         }
-        actorFreeBlocks(&p->act, 0x1E);
+        actorFreeBlocks(&p->act, ACTOR_PART_COL | ACTOR_PART_ANIM | ACTOR_PART_SHADOW | ACTOR_PART_STATS);
     }
 }
 
@@ -446,7 +446,7 @@ void pclRingScaled(Vec3f *pos, s32 n, f32 y, f32 scale) {
         p = pclSpawn(PCL_SMOKE, pos, &v, 0, 0);
         if (p != NULL) {
             if (i & 1) {
-                p->spr.flags |= 4;
+                p->spr.flags |= SPR_FLAG_FLIP_Y;
             }
             p->spr.scaleX *= scale;
             p->spr.scaleY *= scale;
@@ -477,7 +477,7 @@ void pclRing(Vec3f *pos, s32 n, f32 y) {
         ang = angleWrap(ang + step);
         p = pclSpawn(PCL_SMOKE, pos, &v, 0, 0);
         if (p != NULL && (i & 1)) {
-            p->spr.flags |= 4;
+            p->spr.flags |= SPR_FLAG_FLIP_Y;
         }
     }
 }
@@ -503,7 +503,7 @@ void pclRingRandom(Vec3f *pos, s32 n, f32 y) {
         ang = angleWrap(ang + step);
         p = pclSpawn(PCL_AI_SPL, pos, &v, 0, 0);
         if ((i & 1) && p != NULL) {
-            p->spr.flags |= 2;
+            p->spr.flags |= SPR_FLAG_FLIP_X;
         }
     }
 }
@@ -598,7 +598,7 @@ void pclRing5(Vec3f *pos, f32 y) {
         p = pclSpawn(PCL_SMOKE, &v, &dir, 0, 0);
         if (p != NULL) {
             if (i & 1) {
-                p->spr.flags |= 2;
+                p->spr.flags |= SPR_FLAG_FLIP_X;
             }
             p->spr.scaleX *= 2;
             p->spr.scaleY *= 2;
