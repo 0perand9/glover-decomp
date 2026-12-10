@@ -747,15 +747,14 @@ build/src/game/audioinit.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # and is set for the same reason the others are).
 build/src/game/audioinit.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/audioinit.c.o: COMM_IN_ORDER := 1
-# The three text-less objects at the bottom of .data (src/game/acostab.c,
-# src/game/atantab.c, src/game/memmap.c; notes/LOW_DATA_TABLES.md). Data
-# only: -G0 so no definition goes to .sdata; the level changes no data.
+# Two of the three text-less objects at the bottom of .data
+# (src/game/acostab.c, src/game/atantab.c; notes/LOW_DATA_TABLES.md; the
+# third, memmap.c, is libsn's). Data only: -G0 so no definition goes to
+# .sdata; the level changes no data.
 build/src/game/acostab.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/game/acostab.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O2 -Iinclude -I.
 build/src/game/atantab.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/game/atantab.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O2 -Iinclude -I.
-build/src/game/memmap.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/game/memmap.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O2 -Iinclude -I.
 # The text-less sound-effect object (src/game/sfxdata.c). Data only: -G0 so
 # no definition goes to .sdata; the optimisation level changes no data.
 build/src/game/sfxdata.c.o: CC1FLAGS  := -O2 -G0 -quiet

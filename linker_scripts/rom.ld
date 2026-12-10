@@ -25,7 +25,7 @@
  *
  * Inside main each list runs in the original link's object order, which is
  * not quite the same in every section: data-only objects (the tables of
- * acostab.c, atantab.c, memmap.c, sfxdata.c, messages.c)
+ * acostab.c, atantab.c, libsn's memmap.c, sfxdata.c, messages.c)
  * sit where their bytes are, the microcode has only .text and .data, and the
  * SN exception code only .text.
  *
@@ -134,7 +134,7 @@ SECTIONS
          * below (the data-only objects sit where their bytes are). */
         main_RODATA_START = .;
         . = ALIGN(16); build/lib/libsn.a:libsn.o(.rodata);
-        . = ALIGN(16); build/src/game/memmap.c.o(.rodata);
+        . = ALIGN(16); build/lib/libsn.a:memmap.o(.rodata);
         . = ALIGN(16); build/src/game/menu.c.o(.rodata);
         . = ALIGN(16); build/src/game/slotsel.c.o(.rodata);
                        build/src/linker_debris.s.o(.debris.801003FC);
@@ -646,7 +646,7 @@ SECTIONS
         . = ALIGN(16); build/lib/libsn.a:libsn.o(.data);
         . = ALIGN(16); build/src/game/acostab.c.o(.data);
         . = ALIGN(16); build/src/game/atantab.c.o(.data);
-        . = ALIGN(16); build/src/game/memmap.c.o(.data);
+        . = ALIGN(16); build/lib/libsn.a:memmap.o(.data);
         . = ALIGN(16); build/src/game/menu.c.o(.data);
                        build/src/linker_debris.s.o(.debris.801E659C);
         . = ALIGN(16); build/src/game/slotsel.c.o(.data);

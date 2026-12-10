@@ -199,7 +199,9 @@ authority. Two rules govern what may land:
        memory-map object `src/game/memmap.c`, by inference: cc1 writes
        `#ident` ahead of any jump table, so `libsn.c` (whose table is
        below the pair) cannot have emitted it, and the only other candidate
-       is SN's hand-written code. The file says it is an inference.
+       is SN's hand-written code. The file says it is an inference. (Since
+       2026-12-10 the file is `lib/libsn/src/memmap.c`, a member of
+       libsn.a by the owner's ruling, and the inference moved with it.)
      - *`notes/reconcile/objcheck.py` reads microcode symbols from the linked
        ELF*, for names `build/rsp/*.o` define and only those (a broader
        version changed `sched.c`'s result).

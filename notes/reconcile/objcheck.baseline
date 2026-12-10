@@ -826,7 +826,7 @@
 },
 "symbols": "60 739168259dcf67fc"
 },
-"build/src/game/memmap.c.o": {
+"build/lib/libsn/src/memmap.c.o": {
 "functions": {},
 "sections": {
 ".bss": "8 3 0 16 da39a3ee5e6b4b0d",

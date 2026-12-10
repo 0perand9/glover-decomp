@@ -1,6 +1,12 @@
 # memmap.c: matching notes
 
-Moved out of `src/game/memmap.c` in refactor step 2 (2026-12-10). The flag
+Moved out of `src/game/memmap.c` in refactor step 2 (2026-12-10). The file
+itself is `lib/libsn/src/memmap.c` since feat/libsplit's follow-up (owner,
+2026-12-10): SN's host memory map, a member of libsn.a, with its header
+private to libsn (`lib/libsn/src/memmap.h`, which declares the MemRegion
+typedef the game's types.h used to). It stays where rom.ld places it; the
+run-1 inference below moved with it, and makes the pair SN's library's on
+either reading. The flag
 names (MEMMAP_READ, MEMMAP_WRITE, MEMMAP_PI = 4, MEMMAP_WORD = 8) are read
 off snMemTransfer in src/sn/libsn.c: 4 copies through snPiCopy, 8 writes
 through snPiReadBlockPoke.

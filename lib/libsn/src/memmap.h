@@ -2,14 +2,16 @@
 #define MEMMAP_H
 
 /*
- * src/game/memmap.c (core): text-less: the host-access memory map libsn.c
- * reads, and run 1's $Revision pair (inferred)
+ * libsn's private header: the host-access memory map (memmap.c, a
+ * text-less object of libsn.a) that libsn.c's snMemTransfer reads.
  */
 
-#include "types.h"
+#include "common.h"
 
-/* MemRegion: one entry of the host-access memory map, src/game/memmap.c's
- * table, which src/sn/libsn.c's snMemTransfer walks until `end` reaches
+typedef struct MemRegion MemRegion;
+
+/* MemRegion: one entry of the host-access memory map, memmap.c's
+ * table, which libsn.c's snMemTransfer walks until `end` reaches
  * the requested address. flags is the access allowed: snMemTransfer tests it
  * against the request's mode (MEMMAP_READ or MEMMAP_WRITE), then for how to
  * move the bytes. */

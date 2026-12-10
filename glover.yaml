@@ -107,10 +107,10 @@ segments:
       # object's. The twelve zero bytes behind the table pad to 16 and stay
       # in main_rdata.
       - [0x1040, .rodata, lib/libsn/src/libsn]
-      # Run 1, ROM 0x1070..0x1094: a bare "$Revision:" pair, src/game/memmap.c's
+      # Run 1, ROM 0x1070..0x1094: a bare "$Revision:" pair, lib/libsn/src/memmap.c's
       # by the inference that file states; twelve zero bytes behind it up to
       # run 2.
-      - [0x1070, .rodata, src/game/memmap]
+      - [0x1070, .rodata, lib/libsn/src/memmap]
       # Run 2 -- src/game/menu.c (ROM 0x10A0..0x1220, vram
       # 0x801000A0..0x80100220), cut pair to pair. Both ends are 16-aligned,
       # so the .align 3 ahead of each 8-aligned double and of
@@ -2825,13 +2825,13 @@ segments:
       # table, ROM 0xD51D0..0xDEE12, whose fourteen zero bytes of padding
       # start 2 mod 4 and so are a bin in .data order; src/game/atantab.c,
       # the arc-tangent table, ROM 0xDEE20..0xE6838, eight bytes of padding;
-      # src/game/memmap.c, the host memory map, ROM 0xE6840..0xE6888, eight
+      # lib/libsn/src/memmap.c, the host memory map, ROM 0xE6840..0xE6888, eight
       # bytes of padding up to menu.c's .data. Being text-less they are
       # placed as the fillers are, hoisted in front of the next sibling with
       # text.
       - [0xD51D0, .data, src/game/acostab]
       - [0xDEE20, .data, src/game/atantab]
-      - [0xE6840, .data, src/game/memmap]
+      - [0xE6840, .data, lib/libsn/src/memmap]
       # src/game/lzss.c's .data, ROM 0xE86C0..0xE86C8: the LZSS output
       # cursor and length, two zero words. Debris on both sides; the eight
       # bytes above ("p@locale") are main_data_r11d. notes/code_8012C2B0_DATA.md.

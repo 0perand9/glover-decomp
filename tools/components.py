@@ -126,7 +126,7 @@ def layout_spec(p):
 INCLUDES = {
     "game": ["-Iinclude", "-Ilib/libultra/include", "-Ilib/libsn/include", "-Ilib/audiodrv/include"],
     "libultra": ["-Ilib/libultra/include"],
-    "libsn": ["-Ilib/libsn/include", "-Ilib/libultra/include", "-Iinclude"],
+    "libsn": ["-Ilib/libsn/include", "-Ilib/libultra/include"],
     "audiodrv": ["-Ilib/audiodrv/include", "-Ilib/audiodrv/src", "-Ilib/libultra/include", "-Ilib/libultra/src"],
     "libgcc": [],
 }

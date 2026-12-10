@@ -1,6 +1,7 @@
 /*
  * memmap.c: the host-access memory map, which SN's debugger client
- * (src/sn/libsn.c, snMemTransfer) checks a host memory request against. A
+ * (libsn.c, snMemTransfer) checks a host memory request against: a member
+ * of libsn.a with it (owner, 2026-12-10; it was src/game/memmap.c). A
  * text-less object: this table and run 1's $Revision pair (an inference:
  * notes/matching/memmap.md).
  *
@@ -18,10 +19,14 @@
  *   0xB1FE0000..0xFFFFFFFF  none
  */
 #include "common.h"
-#include "types.h"
 #include "memmap.h"
 
-/* Run 1's pair, by inference (owner ruling of 2026-12-09, third set). */
+/* Run 1's pair, by inference (owner ruling of 2026-12-09, third set): run 1
+ * lies in .rodata between libsn.c's jump table and menu.c's run 2; libsn.c
+ * cannot have emitted it (cc1 writes #ident ahead of a jump table), and the
+ * only other candidate is SN's hand-written code. The ruling placed it here
+ * while this file was the game's; it moved with the file into libsn.a, so
+ * on either reading the pair is SN's library's. */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 

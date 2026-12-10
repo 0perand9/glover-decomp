@@ -166,17 +166,21 @@ object names are the build's own and layout_check compares them directly.
 * Tool drift: each step runs verify (layout-check included), objcheck,
   symcheck, `var.py check`, demotest-quick.
 
-## Cross-component includes the source still has (owner's ruling)
+## Cross-component includes
 
-No source text changes on this branch, so two includes that cross a
-component boundary are kept and stated rather than fixed:
-
-1. **libsn includes game headers**: `libsn.c` includes `types.h` (the
-   `MemRegion` typedef) and `memmap.h` (the host memory map the game defines
-   in `src/game/memmap.c`). libsn's include path therefore has the game's
-   `include/`. Fix: `memmap.h` becomes libsn's public header and declares
-   its own typedef (a text change).
-2. **The IDO driver includes a libultra private header**:
+1. **libsn included game headers** -- resolved (owner, 2026-12-10). The
+   host memory map is SN's: `src/game/memmap.c` became
+   `lib/libsn/src/memmap.c`, a member of libsn.a (placed where it always
+   was: libsn.a:memmap.o in rom.ld; the run-1 `$Revision` inference moved
+   with it), `memmap.h` is private to libsn and declares the `MemRegion`
+   typedef itself (gone from the game's types.h and types.tsv), and
+   `libsn.h` takes its scalar types from libultra's `common.h`. libsn's
+   include path is its own `include/` and libultra's; no game header.
+   (memmap's .data sits behind the game's acostab/atantab tables, not next
+   to libsn.o's; its .rodata pair is next to libsn.o's. The layout keeps
+   both as they are.)
+2. **The IDO driver includes a libultra private header** -- accepted by the
+   owner (2026-12-10) as a real dependency:
    `"libaudio/synthInternals.h"` (in its sources and its private
    `synth.h`/`audiomgr.h`). Its include path therefore has
    `lib/libultra/src`. The driver uses the synthesizer's internal records,

@@ -54,7 +54,7 @@ code_801C2C10	lib/audiodrv/src/audiomgr.c	audio	IDO-compiled audio manager, the 
 code_801C3710	lib/audiodrv/src/synth.c	audio	IDO-compiled copy of alInit/alSynNew/alSynAllocFX/alFxNew
 code_801D41D0	src/game/acostab.c	core	text-less: the arc-cosine table maths.c reads
 code_801DDE20	src/game/atantab.c	core	text-less: the arc-tangent table maths.c reads
-code_801E5840	src/game/memmap.c	core	text-less: the host-access memory map libsn.c reads, and run 1's $Revision pair (inferred)
+code_801E5840	lib/libsn/src/memmap.c	core	text-less: the host-access memory map libsn.c reads, and run 1's $Revision pair (inferred)
 code_801E7760	src/game/sfxdata.c	audio	text-less: the sound effects' byte streams and the two tables audioinit.c hands the library
 code_801EAB30	src/game/messages.c	frontend	text-less: every message the game draws (run 15) and the tables pointing at them
 copy	lib/libultra/src/libaudio/copy.c	sdk	libaudio's copy.c (alCopy): byte-identical shape to the SDK's alCopy, placed between heapalloc.c and synthesizer.c in the library's run
