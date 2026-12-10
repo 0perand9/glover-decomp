@@ -161,14 +161,15 @@ static void NMEInitInstruction(void *stream, Instr **dest) {
     *dest = jalloc(0x48, 1, "Instruct");
     (*dest)->duration = arg;
     (*dest)->op = op;
-    if (op == 0 || op == 0x16 || op == 1 || op == 2 || op == 9 || op == 0xD) {
+    if (op == NME_OP_MOVE_TO || op == NME_OP_MOVE_DIR || op == NME_OP_MOVE_TO_XZ || op == NME_OP_TURN_TOWARD ||
+        op == NME_OP_FOLLOW_PLAYER || op == NME_OP_ORBIT) {
         landRead(&(*dest)->unk04, stream, 0xC);
         landRead(&(*dest)->unk1C, stream, 4);
         landRead(&(*dest)->condMin, stream, 4);
         landRead(&(*dest)->condMax, stream, 4);
         landRead(&(*dest)->flags, stream, 4);
         landRead(&(*dest)->cond, stream, 2);
-    } else if (op == 3) {
+    } else if (op == NME_OP_WANDER) {
         landRead(&(*dest)->unk04, stream, 0xC);
         landRead(&(*dest)->unk04.box.size, stream, 0xC);
         landRead(&(*dest)->unk1C, stream, 4);
@@ -176,22 +177,24 @@ static void NMEInitInstruction(void *stream, Instr **dest) {
         landRead(&(*dest)->condMax, stream, 4);
         landRead(&(*dest)->flags, stream, 4);
         landRead(&(*dest)->cond, stream, 2);
-    } else if (op == 4 || op == 5 || op == 6 || op == 7 || op == 0xC || op == 0xF || op == 0xE ||
-               op == 0x10 || op == 0x12 || op == 0x13 || op == 0x14 || op == 0x15 || op == 0x18) {
+    } else if (op == NME_OP_ANIM_DUST || op == NME_OP_ACTION || op == NME_OP_ACTION_NOWAIT || op == NME_OP_PLAY_ANIM ||
+               op == NME_OP_FLEE_PLAYER || op == NME_OP_START_ATTACK || op == NME_OP_SET_COOLDOWN ||
+               op == NME_OP_END_ATTACK || op == NME_OP_GOTO || op == NME_OP_NOP || op == NME_OP_LOOP ||
+               op == NME_OP_SET_LOOP || op == NME_OP_KILL) {
         landRead(&(*dest)->unk04, stream, 4);
         landRead(&(*dest)->unk1C, stream, 4);
         landRead(&(*dest)->condMin, stream, 4);
         landRead(&(*dest)->condMax, stream, 4);
         landRead(&(*dest)->flags, stream, 4);
         landRead(&(*dest)->cond, stream, 2);
-    } else if (op == 8 || op == 0x11) {
+    } else if (op == NME_OP_FACE_PLAYER || op == NME_OP_CHARGE) {
         landRead(&(*dest)->unk04, stream, 4);
         landRead(&(*dest)->unk1C, stream, 4);
         landRead(&(*dest)->condMin, stream, 4);
         landRead(&(*dest)->condMax, stream, 4);
         landRead(&(*dest)->flags, stream, 4);
         landRead(&(*dest)->cond, stream, 2);
-    } else if (op == 0xA || op == 0xB || op == 0x17) {
+    } else if (op == NME_OP_GRAB || op == NME_OP_THROW || op == NME_OP_JUMP) {
         landRead(&(*dest)->unk04, stream, 0xC);
         landRead(&(*dest)->unk1C, stream, 4);
         landRead(&(*dest)->condMin, stream, 4);
@@ -275,7 +278,7 @@ void nmeAddAttack(void *stream) {
  * words shorter (40/58 LCS). */
 __inline void nmeSetStep(Nme *o, s16 i, s32 arg2) {
     NmeAi *c = &o->ai;
-    if (o->ai.instr.op == 0xD) {
+    if (o->ai.instr.op == NME_OP_ORBIT) {
         o->actor.targetRot.x = 0.0f;
     }
     if (arg2 == 0) {
@@ -388,13 +391,13 @@ void nmeExecInstruction(Nme *o) {
         o->actor.targetRot.y = angleWrap(atan2Table(d.x, d.z));
     }
     switch (in->op) {
-    case 22:
+    case NME_OP_MOVE_DIR:
         vec3AddScaled(&d, &o->actor.pos, &in->unk04.v, 10.0f);
         if (nmeTurnToward(o, &d) == 1 || (in->flags & 0x1000)) {
             nmeMoveTo(o, &d, 0.0f, in->flags);
         }
         break;
-    case 0:
+    case NME_OP_MOVE_TO:
         if (nmeMoveTo(o, &in->unk04.v, in->unk1C.f, in->flags) == 1) {
             next = c->step + 1;
             done = 1;
@@ -403,7 +406,7 @@ void nmeExecInstruction(Nme *o) {
             }
         }
         break;
-    case 1:
+    case NME_OP_MOVE_TO_XZ:
         if (c->stepTime == 0) {
             if (in->flags & 0x40000) {
                 animPlay(&o->actor, 0xD, 0, 0, 0.0f);
@@ -421,16 +424,16 @@ void nmeExecInstruction(Nme *o) {
             done = 1;
         }
         break;
-    case 2:
+    case NME_OP_TURN_TOWARD:
         if (nmeTurnToward(o, &in->unk04.v) == 1) {
             next = c->step + 1;
             done = 1;
         }
         break;
-    case 3:
+    case NME_OP_WANDER:
         nmeWander(o);
         break;
-    case 4:
+    case NME_OP_ANIM_DUST:
         func_80193988(o);
         if (c->stepLeft < 0 && o->actor.anim->ended != 0) {
             if (o->actor.anim->ended == 6 || !(in->unk04.i & 4)) {
@@ -439,17 +442,17 @@ void nmeExecInstruction(Nme *o) {
             }
         }
         break;
-    case 24:
+    case NME_OP_KILL:
         nmeKill(o);
         return;
-    case 5:
+    case NME_OP_ACTION:
         func_80194CC8(o);
         if (c->stepLeft == -1 && o->actor.anim->ended != 0) {
             next = c->step + 1;
             done = 1;
         }
         break;
-    case 7:
+    case NME_OP_PLAY_ANIM:
         if (c->stepTime == 0) {
             if (c->instr.flags & 4) {
                 animClearQueue(&o->actor);
@@ -481,29 +484,29 @@ void nmeExecInstruction(Nme *o) {
             }
         }
         break;
-    case 6:
+    case NME_OP_ACTION_NOWAIT:
         func_80194CC8(o);
         next = c->step + 1;
         done = 1;
         break;
-    case 8:
+    case NME_OP_FACE_PLAYER:
         if (nmeFacePlayer(o, c->instr.flags) == 1 && c->stepLeft < 0) {
             next = c->step + 1;
             done = 1;
         }
         break;
-    case 9:
+    case NME_OP_FOLLOW_PLAYER:
         if (nmeFollowPlayer(o) == 1) {
             next = c->step + 1;
             done = 1;
         }
         break;
-    case 10:
+    case NME_OP_GRAB:
         nmeGrab(o, &in->unk04.v, in->unk1C.i, in->flags);
         next = c->step + 1;
         done = 1;
         break;
-    case 11:
+    case NME_OP_THROW:
         if (c->stepTime == 0) {
             if (in->flags & 0x80) {
                 if (gBall.owner == &o->actor) {
@@ -529,13 +532,13 @@ void nmeExecInstruction(Nme *o) {
             done = 1;
         }
         break;
-    case 12:
+    case NME_OP_FLEE_PLAYER:
         nmeFleePlayer(o);
         break;
-    case 13:
+    case NME_OP_ORBIT:
         nmeOrbit(o);
         break;
-    case 23:
+    case NME_OP_JUMP:
         nmeJump(o);
         if (c->stepTime >= 0xB) {
             if (o->actor.anim->seg == 8 && o->actor.anim->ended != 0) {
@@ -551,12 +554,12 @@ void nmeExecInstruction(Nme *o) {
             }
         }
         break;
-    case 15:
+    case NME_OP_START_ATTACK:
         nmeStartAttack(o);
         done = 1;
         next = 0;
         break;
-    case 16:
+    case NME_OP_END_ATTACK:
         if (c->stepTime == 0 && !(in->flags & 0x4000)) {
             animPlay(&o->actor, 3, 0, in->unk1C.i & 0xFF, 0.0f);
         }
@@ -566,19 +569,19 @@ void nmeExecInstruction(Nme *o) {
             done = 1;
         }
         break;
-    case 14:
+    case NME_OP_SET_COOLDOWN:
         next = c->step + 1;
         done = 1;
         c->cooldown = in->unk04.i;
         break;
-    case 17:
+    case NME_OP_CHARGE:
         nmeCharge(o);
         break;
-    case 18:
+    case NME_OP_GOTO:
         next = in->unk04.i;
         done = 1;
         break;
-    case 20:
+    case NME_OP_LOOP:
         if (c->loopCount != 0) {
             done = 1;
             c->loopCount--;
@@ -588,12 +591,12 @@ void nmeExecInstruction(Nme *o) {
             next = step + 1;
         }
         break;
-    case 21:
+    case NME_OP_SET_LOOP:
         done = 1;
         next = step + 1;
         c->loopCount = in->unk04.i;
         break;
-    case 19:
+    case NME_OP_NOP:
         break;
     }
     c->stepTime++;
@@ -608,7 +611,7 @@ void nmeExecInstruction(Nme *o) {
             if (!(in->flags & 0x8000) || nmeConditionsMet(o, in) == 0) {
                 done = 1;
                 next = step + 1;
-                if (in->op == 0x10) {
+                if (in->op == NME_OP_END_ATTACK) {
                     nmeEndAttack(o);
                     next = c->step;
                 }
@@ -622,7 +625,7 @@ void nmeExecInstruction(Nme *o) {
             c->step = c->returnStep;
             c->program = c->normal;
             c->inConditional = 0;
-            if (in->op != 0x12) {
+            if (in->op != NME_OP_GOTO) {
                 next = c->step;
             }
         }
@@ -686,17 +689,17 @@ static s32 nmeConditionsMet(Nme *o, Instr *in) {
     f32 hNear;
     f32 t;
 
-    if (o->actor.kind == 0x12 && in->op == 0xF &&
+    if (o->actor.kind == NME_ROBES && in->op == NME_OP_START_ATTACK &&
         (gBallState.kind == 6 || gBallState.unk104 != 0)) {
         return 0;
     }
-    if (in->op == 0xA && gBallState.holder == o && (in->flags & 0x80)) {
+    if (in->op == NME_OP_GRAB && gBallState.holder == o && (in->flags & 0x80)) {
         return 0;
     }
-    if (in->op == 0xA && gPlayer.ridden == &o->actor && (in->flags & 0x40)) {
+    if (in->op == NME_OP_GRAB && gPlayer.ridden == &o->actor && (in->flags & 0x40)) {
         return 0;
     }
-    if (in->op == 0xF && o->ai.cooldown > 0) {
+    if (in->op == NME_OP_START_ATTACK && o->ai.cooldown > 0) {
         return 0;
     }
     dBall = vec3Dist(&gBall.pos, &a->pos);
@@ -706,7 +709,7 @@ static s32 nmeConditionsMet(Nme *o, Instr *in) {
     hBall = vecXZDist(&gBall.pos, &a->pos);
     hPlayer = vecXZDist(&gPlayerActor.pos, &a->pos);
     hNear = MIN(hBall, hPlayer);
-    if (in->op == 9 && o->ai.bounds.size.x > 0.0f) {
+    if (in->op == NME_OP_FOLLOW_PLAYER && o->ai.bounds.size.x > 0.0f) {
         if ((in->flags & 0x40) && !boxContains(&o->ai.bounds, &gPlayerActor.pos)) {
             return 0;
         }
@@ -858,13 +861,13 @@ static s32 nmeCheckConditionals(Nme *o) {
             if (r == 1) {
                 if (c->conditional[i]->flags & 0x800) {
                     switch (c->conditional[i]->op) {
-                    case 5:
+                    case NME_OP_ACTION:
                         func_80194CC8(o);
                         break;
-                    case 6:
+                    case NME_OP_ACTION_NOWAIT:
                         func_80194CC8(o);
                         break;
-                    case 8:
+                    case NME_OP_FACE_PLAYER:
                         nmeFacePlayer(o, c->conditional[i]->flags);
                         break;
                     }
@@ -913,121 +916,121 @@ void nmeRunAi(Nme *o) {
         }
         if (o->actor.unk22 == 1) {
             switch (o->actor.kind) {
-        case 31:
+        case NME_HUBCHICKEN:
             nmeUpdateHubChicken(o);
             break;
-        case 53:
+        case NME_BAT:
             nmeUpdateBat(o);
             break;
-        case 42:
+        case NME_EVILGLOVE:
             nmeUpdateEvilGlove(o);
             break;
-        case 15:
+        case NME_REGGIE:
             nmeUpdateReggie(o);
             break;
-        case 40:
+        case NME_SPANK:
             nmeUpdateSpank(o);
             break;
-        case 41:
+        case NME_BABYSPK:
             nmeUpdateBabySpk(o);
             break;
-        case 34:
+        case NME_WILLY:
             nmeUpdateWilly(o);
             break;
-        case 35:
+        case NME_JOFF:
             nmeUpdateJoff(o);
             break;
-        case 36:
+        case NME_CANCER:
             nmeUpdateCancer(o);
             break;
-        case 37:
+        case NME_KIRK:
             nmeUpdateKirk(o);
             break;
-        case 38:
+        case NME_ROBOT:
             nmeUpdateRobot(o);
             break;
-        case 39:
+        case NME_EVILROBOT:
             nmeUpdateEvilRobot(o);
             break;
-        case 19:
+        case NME_FUMBLE:
             nmeUpdateFumble(o);
             break;
-        case 23:
+        case NME_TRACEY:
             nmeUpdateTracey(o);
             break;
-        case 33:
+        case NME_KLOSET:
             nmeUpdateKloset(o);
             break;
-        case 7:
+        case NME_BOVVA:
             nmeUpdateBovva(o);
             break;
-        case 54:
+        case NME_FROG:
             nmeUpdateFrog(o);
             break;
-        case 30:
+        case NME_CHUCK:
             nmeUpdateChuck(o);
             break;
-        case 21:
+        case NME_RAPTOR:
             nmeUpdateRaptor(o);
             break;
-        case 25:
+        case NME_OPEC:
             nmeUpdateOpec(o);
             break;
-        case 27:
+        case NME_SUCKER:
             nmeUpdateSucker(o);
             break;
-        case 26:
+        case NME_CYMON:
             nmeUpdateCymon(o);
             break;
-        case 24:
+        case NME_YOOFOW:
             nmeUpdateYoofow(o);
             break;
-        case 12:
+        case NME_LIONFISH:
             nmeUpdateLionfish(&o->actor);
             break;
-        case 18:
+        case NME_ROBES:
             nmeUpdateRobes(o);
             break;
-        case 11:
+        case NME_GENERALW:
             nmeUpdateGeneralw(o);
             break;
-        case 28:
+        case NME_BUGLE:
             nmeUpdateBugle(o);
             break;
-        case 29:
+        case NME_DENNIS:
             nmeUpdateDennis(o);
             break;
-        case 14:
+        case NME_KEG:
             nmeUpdateKeg(o);
             break;
-        case 16:
+        case NME_SWISH:
             nmeUpdateSwish(o);
             break;
-        case 22:
+        case NME_CRUMPET:
             nmeUpdateCrumpet(o);
             break;
-        case 8:
+        case NME_CANNON:
             nmeUpdateCannon(o);
             break;
-        case 9:
+        case NME_SAMTEX:
             nmeUpdateSamtex(o);
             break;
-        case 17:
+        case NME_THRICE:
             nmeUpdateThrice(o);
             break;
-        case 45:
+        case NME_MALCOM:
             nmeUpdateMalcom(o);
             break;
-        case 50:
+        case NME_CHOPSTIK:
             nmeUpdateChopstik(o);
             break;
-        case 13:
+        case NME_CHESTER:
             nmeUpdateChester(&o->actor);
             break;
-        case 20:
+        case NME_MIKE:
             nmeUpdateMike(o);
             break;
-        case 10:
+        case NME_MALLET:
             nmeUpdateMallet(o);
             break;
             }
@@ -1046,10 +1049,10 @@ void nmeRunAi(Nme *o) {
  * register holds 1 on the path through the call.  An if/else has no second
  * read at all (39 words, 32/42 LCS). */
 static void nmeUpdateMallet(Nme *o) {
-    if (o->ai.instr.op == 1 && o->ai.stepTime == 8) {
+    if (o->ai.instr.op == NME_OP_MOVE_TO_XZ && o->ai.stepTime == 8) {
         sfxSlotStart(&o->sfx[0], 6, 0x3C, &o->actor.pos, 0x80);
     }
-    if (o->ai.instr.op != 1 && o->sfx[0].handle != 0) {
+    if (o->ai.instr.op != NME_OP_MOVE_TO_XZ && o->sfx[0].handle != 0) {
         sfxSlotStop(&o->sfx[0]);
     }
     if (nmeAnimPassed(88.0f, &o->actor)) {
@@ -1156,7 +1159,7 @@ static void nmeUpdateChester(Actor *a) {
             sfxPlayAt(0x4C, &o->actor.pos, 0x32, 0x80);
         }
     }
-    if (o->ai.instr.op == 0x17) {
+    if (o->ai.instr.op == NME_OP_JUMP) {
         if (o->ai.stepTime == 2) {
             sfxPlayAt(0x76, &o->actor.pos, 0x32, 0x80);
         }
@@ -1192,13 +1195,13 @@ static void nmeUpdateThrice(Nme *o) {
     Vec3f pos;
     Vec3f vel;
 
-    if (o->ai.instr.op == 4 && (o->ai.stepTime == 0x12 || o->ai.stepTime == 0x1B)) {
+    if (o->ai.instr.op == NME_OP_ANIM_DUST && (o->ai.stepTime == 0x12 || o->ai.stepTime == 0x1B)) {
         sfxPlayAt(0x33, &o->actor.pos, 0x64, 0x80);
     }
-    if (c->instr.op == 7 && c->instr.unk04.i == 0 && c->stepTime == 0x36) {
+    if (c->instr.op == NME_OP_PLAY_ANIM && c->instr.unk04.i == 0 && c->stepTime == 0x36) {
         fire = 1;
     }
-    if (c->instr.op == 7 && c->instr.unk04.i == 1 && c->stepTime == 9) {
+    if (c->instr.op == NME_OP_PLAY_ANIM && c->instr.unk04.i == 1 && c->stepTime == 9) {
         fire = 1;
     }
     if (fire) {
@@ -1248,7 +1251,7 @@ static void nmeUpdateKeg(Nme *o) {
             sfxSlotStart(&o->sfx[0], 0x4A, 0x64, &o->actor.pos, 0x80);
         }
     }
-    if (o->ai.instr.op == 7 && o->ai.instr.unk04.i == 1) {
+    if (o->ai.instr.op == NME_OP_PLAY_ANIM && o->ai.instr.unk04.i == 1) {
         actorAccelForward(&o->actor, 0.85f, o->actor.beh->maxSpeed);
         o->actor.anim->speed = sqrtf(o->actor.vel.x * o->actor.vel.x +
                                       o->actor.vel.y * o->actor.vel.y +
@@ -1344,7 +1347,7 @@ static void nmeUpdateBugle(Nme *o) {
                 angleWrap(-atan2Table(d.y, sqrtf(d.x * d.x + d.z * d.z)) - 0.3);
             o->actor.rot.z = 0.0f;
             eulerToQuat(&q, &o->actor.rot.x);
-            if (o->ai.instr.op == 7) {
+            if (o->ai.instr.op == NME_OP_PLAY_ANIM) {
                 o->actor.vel.x *= 0.6;
                 o->actor.vel.y *= 0.6;
                 o->actor.vel.z *= 0.6;
@@ -1427,7 +1430,7 @@ static void nmeUpdateGeneralw(Nme *o) {
     if (o->actor.anim->seg == 0xF && gModeFrames % 3 == 0) {
         sfxPlayAt(randInt(2) == 0 ? 9 : 8, &o->actor.pos, 0x46, 0x80);
     }
-    if (c->instr.op == 7 && c->instr.unk04.i == 0) {
+    if (c->instr.op == NME_OP_PLAY_ANIM && c->instr.unk04.i == 0) {
         if (o->actor.anim->frame > 10.0f && o->actor.anim->frame < 30.0f) {
             D_802978E8.unk0C.x = D_802978E8.unk0C.y = D_802978E8.unk0C.z = 30.0f;
             o->actor.col->spheres[1].flags &= ~8;
@@ -1481,7 +1484,7 @@ static void nmeUpdateLionfish(Actor *a) {
     Nme *o = (Nme *)a;
     Instr *in = &c->instr;
 
-    if (o->ai.instr.op == 0x17) {
+    if (o->ai.instr.op == NME_OP_JUMP) {
         if (o->ai.stepTime == 1) {
             o->actor.vel.x *= 0.3;
             o->actor.vel.y *= 0.3;

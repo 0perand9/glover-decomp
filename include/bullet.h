@@ -90,6 +90,28 @@ struct KindSpr {
     /* 0x07 */ u8 pad07;
 }; /* 0x08 */
 
+/* The bullet kinds (gBulletKinds[kind], Bullet.kind) that have a model are
+ * named after it; the others are sprite kinds the ROM gives no name. */
+enum BulletKindId {
+    BULLET_STING = 10,
+    BULLET_BUBBLE2 = 11,
+    BULLET_BUBBLE1 = 12,
+    BULLET_CANCERCLAW = 14,
+    BULLET_BOMB = 15,
+    BULLET_KLOSPIE = 16,
+    BULLET_SNOWBALL = 18,
+    BULLET_BOULDER = 19,
+    BULLET_PRE1TOOTH = 20,
+    BULLET_GBALL = 22,
+    BULLET_FIREBALL = 23,
+    BULLET_CANNON = 24,
+    BULLET_GBALL2 = 25,     /* the second "gball.ndo" kind */
+    BULLET_MISSILE = 26,
+    BULLET_BOLT = 27,
+    BULLET_SPIDERBOMB = 28,
+    BULLET_KIND_COUNT = 30
+};
+
 /* A kind's routines (BulletKind.onEnd, .onUpdate). onEnd is run when a
  * bullet ends (its life runs out, it has no model, or it hits) and takes the
  * bullet's Actor; onUpdate is run every frame and takes the Bullet, and a

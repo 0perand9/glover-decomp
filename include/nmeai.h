@@ -11,6 +11,59 @@
 
 /* ---- the enemy record ------------------------------------------------------ */
 
+/* Instr.op: the opcodes nmeExecInstruction (nmeai.c) runs, with the handler
+ * where there is one. 4, 5 and 6 are named for what the handlers visibly do
+ * (an animation with dust; the type's own action, opec firing bullet 3). */
+enum NmeOp {
+    NME_OP_MOVE_TO,          /*  0: nmeMoveTo, to the operand point */
+    NME_OP_MOVE_TO_XZ,       /*  1: nmeMoveToXZ, on the ground */
+    NME_OP_TURN_TOWARD,      /*  2: nmeTurnToward */
+    NME_OP_WANDER,           /*  3: nmeWander, random points in a box */
+    NME_OP_ANIM_DUST,        /*  4: func_80193988 */
+    NME_OP_ACTION,           /*  5: func_80194CC8, until the animation ends */
+    NME_OP_ACTION_NOWAIT,    /*  6: func_80194CC8, one frame */
+    NME_OP_PLAY_ANIM,        /*  7 */
+    NME_OP_FACE_PLAYER,      /*  8: nmeFacePlayer */
+    NME_OP_FOLLOW_PLAYER,    /*  9: nmeFollowPlayer */
+    NME_OP_GRAB,             /* 10: nmeGrab, Glover or the ball */
+    NME_OP_THROW,            /* 11: throws what it holds */
+    NME_OP_FLEE_PLAYER,      /* 12: nmeFleePlayer */
+    NME_OP_ORBIT,            /* 13: nmeOrbit */
+    NME_OP_SET_COOLDOWN,     /* 14 */
+    NME_OP_START_ATTACK,     /* 15: nmeStartAttack */
+    NME_OP_END_ATTACK,       /* 16: waits for the animation, then nmeEndAttack */
+    NME_OP_CHARGE,           /* 17: nmeCharge */
+    NME_OP_GOTO,             /* 18 */
+    NME_OP_NOP,              /* 19 */
+    NME_OP_LOOP,             /* 20: back to the operand step loopCount times */
+    NME_OP_SET_LOOP,         /* 21: sets loopCount */
+    NME_OP_MOVE_DIR,         /* 22: along the operand direction */
+    NME_OP_JUMP,             /* 23: nmeJump */
+    NME_OP_KILL              /* 24: nmeKill */
+};
+
+/* NmeAi.flags, the enemy's state bits; gNmeTypes[type].aiFlags is what they
+ * start as. Each is named for what its readers and writers do with it. */
+#define NME_FLAG_KILLABLE       0x001   /* Glover's slam kills it (collide.c); set while it is down */
+#define NME_FLAG_NO_BLOCK_CHECK 0x004   /* nmeCheckBlocked never stops it (stream op 0xBA sets it) */
+#define NME_FLAG_HIT            0x008   /* hit this frame: nmeHit and collide.c set it, nmeUpdateAll clears it */
+#define NME_FLAG_FROG           0x010   /* in frog form (nmeUpdateFrogged) */
+#define NME_FLAG_NO_HIT         0x020   /* a slam does not call nmeHit (collide.c) */
+#define NME_FLAG_HAS_GARIB      0x040   /* drops a garib when it dies (nmeKill; landload.c counts it) */
+#define NME_FLAG_GARIB_DROPPED  0x080   /* ... and has dropped it */
+#define NME_FLAG_HELD           0x100   /* not run: a cameo holds it (cameo.c sets and clears it) */
+#define NME_FLAG_BALL_HITS      0x200   /* the moving ball touching it calls nmeHit (nmeUpdate) */
+#define NME_FLAG_CAPTURED       0x400   /* drawn in by player.c and harmless to Glover (collide.c) */
+
+/* NmeAi.effectTime[]: the three effects a bullet (Bullet.effect, bulletHit)
+ * can put on an enemy, each a countdown nmeUpdate runs. */
+enum NmeEffect {
+    NME_EFFECT_STUN,    /* no AI, sparkles over it (nmeSpinParticles) */
+    NME_EFFECT_SHRINK,  /* shrinks inside ribbons (nmeShrinkRibbons), dies at 0 */
+    NME_EFFECT_FROG,    /* turned into NME_NMEFROG and back (nmeUpdateFrogged) */
+    NME_EFFECT_COUNT
+};
+
 /* One instruction of an enemy's program, 0x48 bytes, allocated under the
  * name "Instruct" and filled from the level stream by NMEInitInstruction, which
  * is what gives the extents of the members (it reads +0x04 as 4 or 12 bytes
