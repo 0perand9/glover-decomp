@@ -108,7 +108,7 @@ s32 initTitleWait(MenuInput *input, State *state) {
     gFgObjs[0]->rot.x = -0.2f;
     gFgObjs[0]->alpha = 0xFF;
     gFgObjs[0]->model->root->flags.h.h32 |= 2;
-    actorAllocParts(gFgObjs[0], 4);
+    actorAllocParts(gFgObjs[0], ACTOR_PART_ANIM);
     animPlay(gFgObjs[0], 0, 1, 1, 1.0f);
     gFgObjs[1] = jalloc(0xE4, 1, "TitA1");
     actorLoadModel(gFgObjs[1], "newwave.ndo", -15.0f, 35.0f, 400.0f, 0);
@@ -118,7 +118,7 @@ s32 initTitleWait(MenuInput *input, State *state) {
     gFgObjs[1]->scale.y = 0.6f;
     gFgObjs[1]->alpha = 0xFF;
     gFgObjs[1]->model->root->flags.h.h32 |= 2;
-    actorAllocParts(gFgObjs[1], 4);
+    actorAllocParts(gFgObjs[1], ACTOR_PART_ANIM);
     animPlay(gFgObjs[1], 0, 1, 1, 0.8f);
     gFgObjs[2] = jalloc(0xE4, 1, "TitA1");
     actorLoadModel(gFgObjs[2], "newwave.ndo", -15.0f, 95.0f, 400.0f, 0);
@@ -126,7 +126,7 @@ s32 initTitleWait(MenuInput *input, State *state) {
     gFgObjs[2]->rot.y = 0.0f;
     gFgObjs[2]->alpha = 0xFF;
     gFgObjs[2]->model->root->flags.h.h32 |= 2;
-    actorAllocParts(gFgObjs[2], 4);
+    actorAllocParts(gFgObjs[2], ACTOR_PART_ANIM);
     animPlay(gFgObjs[2], 0, 1, 1, 1.1f);
     gFgObjs[3] = jalloc(0xE4, 1, "TitA1");
     actorLoadModel(gFgObjs[3], "newwave.ndo", -15.0f, -90.0f, 400.0f, 0);
@@ -134,11 +134,11 @@ s32 initTitleWait(MenuInput *input, State *state) {
     gFgObjs[3]->rot.y = 0.0f;
     gFgObjs[3]->alpha = 0xFF;
     gFgObjs[3]->model->root->flags.h.h32 |= 2;
-    actorAllocParts(gFgObjs[3], 4);
+    actorAllocParts(gFgObjs[3], ACTOR_PART_ANIM);
     animPlay(gFgObjs[3], 0, 1, 1, 1.1f);
     gFgObjCount = 4;
     fgObjCreate("newglove.ndo", 325.0f, 396.0f, 550.0f, 0.0f, 3.5f, 0.0f, 1.0f, 1.0f, 1.0f, 0xFF);
-    actorAllocParts(gFgObjs[4], 4);
+    actorAllocParts(gFgObjs[4], ACTOR_PART_ANIM);
     animPlay(gFgObjs[4], 0, 0, 0, 1.0f);
     animPlay(gFgObjs[4], 3, 0, 1, 1.0f);
     animPlay(gFgObjs[4], 2, 1, 1, 1.0f);
