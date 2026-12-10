@@ -491,9 +491,7 @@ void nmeUpdateSamtex(Nme *o) {
     }
 }
 
-/* A guess from the one call at 0x8019BBF8 (two integers); its body is still
- * assembly. */
-void powerUpStart(s32 arg0, s32 arg1);
+void powerUpStart(s32 kind, s32 time);
 
 /* The frame of an enemy that sucks the ball in and spits it out. It puffs
  * smoke from its third sphere every third frame. Holding the ball
