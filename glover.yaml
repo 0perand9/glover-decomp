@@ -320,16 +320,10 @@ segments:
       # `#ident` lines in the .c), then three switch jump tables interleaved
       # with the literals its functions use, in original source order.
       - [0x6BA0, .rodata, code_80139D70]
-      # Split so each piece's size is naturally aligned: 2a holds the .double
-      # entries and so needs 8-byte alignment (size 0x6C48); 2b is strings only
-      # (size 0xC). Left whole, the 8-byte alignment would round 0x6C54 up to
-      # 0x6C58 and shift the ROM by 4.
-      # GNU as resolves .align relative to the section start, not the absolute
-      # address. This run contains .double entries needing 8-byte alignment, so
-      # the main piece must both START and END 8-aligned or as pads it. Peel the
-      # leading 4 bytes (no doubles, so alignment 4 is fine) to get there.
-      - [0x6CCC, rodata, main_rdata2pre]
-      - [0x6CD0, rodata, main_rdata2a]
+      # code_80139D70's run ends at 0x6D54 (func_8013F358's 0.5f). The twelve
+      # bytes there are code_8013FBC0's build stamp and the 0x24 bytes behind
+      # them its "$Revision:" pair.
+      - [0x6D54, rodata, main_rdata2a]
       # Run 19 -- src/code_8013FBC0.c, the Jalloc heap allocator (ROM
       # 0x6D84..0x6F44, vram 0x80105D84..0x80105F44). Cut at the first literal,
       # pair + 0x24, as code_8011AB30's run is: the 12-byte stamp and the

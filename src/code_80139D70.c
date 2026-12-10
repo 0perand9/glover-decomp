@@ -99,9 +99,6 @@ typedef struct {
 
 extern s32  D_802586E8;
 extern f32  D_80201000;
-extern f64  D_80105CF4;
-extern f64  D_80105CFC;
-extern f64  D_80105D04;
 
 extern OSMesgQueue D_8025D140;
 extern OSMesg D_80202220[8];
@@ -121,12 +118,6 @@ extern void func_801CF530(s32 *arg0);
 extern void func_801CF5B8(s32 *arg0);
 
 extern s32  *D_8028DA38;
-extern s32   D_80105CCC;
-extern f32   D_80105CD8;
-extern f32   D_80105CDC;
-extern f64   D_80105CE0;
-extern f64   D_80105CE8;
-extern f32   D_80105CF0;
 extern void func_8014308C(void);
 extern void func_80180644(void);
 
@@ -145,18 +136,6 @@ extern void func_80162FF8(void);
 extern void func_801A8528(void);
 extern void func_8012AE00(void);
 extern s32 D_801F21A4;
-extern s32 D_80105D14;
-extern f32 D_80105D1C;
-extern f32 D_80105D20;
-extern f32 D_80105D24;
-extern f32 D_80105D28;
-extern f32 D_80105D2C;
-extern f32 D_80105D30;
-extern f64 D_80105D34;
-extern f64 D_80105D3C;
-extern f32 D_80105D44;
-extern f64 D_80105D48;
-extern f32 D_80105D50;
 extern f32 D_8028D8A4;
 extern f32 D_8028D8A8;
 extern f32 D_8028D8AC;
@@ -227,7 +206,6 @@ extern u32 D_8025D0B8[];
 extern void *D_8025D0BC;
 extern u8    D_80092030;
 extern u8    D_800B7830;
-extern u8    D_80105D0C;
 extern u8  rspbootTextStart;
 extern u8  rspbootTextEnd;
 extern u8  gspF3DEX_fifoDataStart;
@@ -236,7 +214,7 @@ extern u8  gspSprite2DTextStart;
 extern u8  gspF3DEX_fifoTextStart;
 extern u8 D_430;
 
-extern void func_801804A0(s32 arg0, s32 *arg1);
+extern void func_801804A0(s32 arg0, char *arg1);
 extern void func_80180534(s32 arg0);
 
 
@@ -1190,14 +1168,14 @@ void func_8013E1B0(s32 arg0) {
             func_80165230();
             if (D_801E7530[0].unk00 != 1 && D_801E7530[0].unk00 != 2 && D_802004E0 >= 0xB && D_801E7530[0].unk01 >= 0x2E) {
                 if (D_801E7530[0].unk01 == 0x28) {
-                    sp1C = D_80105CD8;
+                    sp1C = 100000000.0f;
                 } else {
-                    sp1C = D_80105CDC;
+                    sp1C = 2500.0f;
                 }
-                if (func_8014944C(D_8028F8E0.unk78.x, D_8028F9C8.unk1BC) > D_80105CE0 ||
-                    func_8014944C(D_8028F8E0.unk78.y, D_8028F9C8.unk1C0) > D_80105CE8 ||
+                if (func_8014944C(D_8028F8E0.unk78.x, D_8028F9C8.unk1BC) > 0.5 ||
+                    func_8014944C(D_8028F8E0.unk78.y, D_8028F9C8.unk1C0) > 0.5 ||
                     (func_80148EBC(&D_8028F8E0.unk34, &D_8028F8E0.unk40) > sp1C &&
-                     (sp18 = (func_80148EBC(&D_8028F9C8.unk004.unk34, &D_8028F9C8.unk004.unk40) > sp1C) ? D_80105CF0 : 0.0f) != 0.0f)) {
+                     (sp18 = (func_80148EBC(&D_8028F9C8.unk004.unk34, &D_8028F9C8.unk004.unk40) > sp1C) ? 1.0f : 0.0f) != 0.0f)) {
                     D_8028F8E0.unk40 = D_8028F8E0.unk34;
                     D_8028F9C8.unk004.unk40 = D_8028F9C8.unk004.unk34;
                     func_8013A284();
@@ -1212,7 +1190,7 @@ void func_8013E1B0(s32 arg0) {
                 D_8028DA38 = &D_80289398;
             }
             D_801EC7CC++;
-            func_801804A0(1, &D_80105CCC);
+            func_801804A0(1, "GRAPHICS");
             func_8013D8AC();
             D_8025D0C0 = (u8 *)&D_80202280[D_801EC7F4];
             D_80202244 = &D_8025D0F0[D_801EC7F4 * 10];
@@ -1231,7 +1209,7 @@ void func_8013E1B0(s32 arg0) {
         D_801EC7A4 = 1;
         func_8014308C();
     }
-    func_801804A0(1, &D_80105CCC);
+    func_801804A0(1, "GRAPHICS");
     func_8013A284();
     if (D_801E7530[0].unk00 == 2 || D_801E7530[0].unk00 == 0xF || func_80124FF8() != 0) {
         func_8014CF98();
@@ -1248,7 +1226,7 @@ void func_8013E1B0(s32 arg0) {
         }
         func_8013C9BC();
     }
-    func_801804A0(1, &D_80105CCC);
+    func_801804A0(1, "GRAPHICS");
     func_8014AD0C();
     func_80145EAC();
     func_8014B03C();
@@ -1295,10 +1273,8 @@ void func_8013E90C(void) {
 
     D_802586E8 = end - start;
 
-    /* (f64)(u32)(end - start), spelled out.  The compiler's own unsigned
-     * conversion emits the 2^32 bias as an inline `li.d`, which cannot be
-     * pointed at the ROM's pool entry; doing the bias by hand keeps the
-     * same three instructions and lets the constant come from D_80105CF4. */
+    /* (f64)(u32)(end - start), spelled out: the bias by hand gives the
+     * ROM's three instructions, with the 2^32 constant pooled in place. */
     {
         register s32 ticks;
 
@@ -1306,11 +1282,11 @@ void func_8013E90C(void) {
         ticks -= start;
         delta = (f64)ticks;
         if (ticks < 0) {
-            delta = delta + D_80105CF4;
+            delta = delta + 4294967296.0;
         }
     }
 
-    D_80201000 = (D_80000300 == 0) ? (delta * D_80105CFC) : (delta * D_80105D04);
+    D_80201000 = (D_80000300 == 0) ? (delta * 50.0) : (delta * 60.0);
 }
 
 void func_8013EB18(void *arg0) {
@@ -1397,7 +1373,7 @@ void func_8013EB18(void *arg0) {
     func_801458E8();
     func_801456DC();
     func_801326F0();
-    func_80155A44(&D_80105D0C);
+    func_80155A44("main");
     func_80150EA4(0);
     func_8013D990((s32)arg0);
 }
@@ -1422,25 +1398,25 @@ void func_8013F358(void) {
     if (D_801F21A4 != 0) {
         func_801BC240();
     }
-    func_801804A0(0, &D_80105D14);
+    func_801804A0(0, "Main");
     if (D_801EC7D2 == 0) {
         D_801EC7DE = (f32)D_801EC7DE +
-            (((-D_801EC7F8 * D_80105D1C > (f32)((D_801EC7E0 - D_801EC7DE) / 4))
-                    ? -D_801EC7F8 * D_80105D20
+            (((-D_801EC7F8 * 3.0f > (f32)((D_801EC7E0 - D_801EC7DE) / 4))
+                    ? -D_801EC7F8 * 3.0f
                     : (f32)((D_801EC7E0 - D_801EC7DE) / 4)) < D_801EC7F8
-                ? ((-D_801EC7F8 * D_80105D24 > (f32)((D_801EC7E0 - D_801EC7DE) / 4))
-                        ? -D_801EC7F8 * D_80105D28
+                ? ((-D_801EC7F8 * 3.0f > (f32)((D_801EC7E0 - D_801EC7DE) / 4))
+                        ? -D_801EC7F8 * 3.0f
                         : (f32)((D_801EC7E0 - D_801EC7DE) / 4))
                 : D_801EC7F8);
         if (D_801EC7DE >= 0x31) {
-            D_8028D8A4 = D_8028D8A8 = D_8028D8AC = D_80105D2C;
+            D_8028D8A4 = D_8028D8A8 = D_8028D8AC = 4.0f;
         } else {
-            D_8028D8A4 = D_8028D8A8 = D_8028D8AC = D_80105D30;
+            D_8028D8A4 = D_8028D8A8 = D_8028D8AC = 1.0f;
         }
-        sp20 = D_80105D34 / func_801C4030((f32)(D_801EC7DE * D_801EC7DE * D_801EC7DE));
+        sp20 = 301.87 / func_801C4030((f32)(D_801EC7DE * D_801EC7DE * D_801EC7DE));
         D_801EEB7C = D_801EEB94 * sp20;
-        D_801EEB80 = (D_801EEB98 * sp20 < D_80105D3C) ? D_80105D44 : D_801EEB98 * sp20;
-        D_801EEB84 = (D_801EEB9C * sp20 < D_80105D48) ? D_80105D50 : D_801EEB9C * sp20;
+        D_801EEB80 = (D_801EEB98 * sp20 < 0.3) ? 0.3f : D_801EEB98 * sp20;
+        D_801EEB84 = (D_801EEB9C * sp20 < 0.5) ? 0.5f : D_801EEB9C * sp20;
         func_8014ED2C();
         func_8014FE88();
         func_80181A40((u8 *)D_80297900->unk1C, D_80297900->unk0C, D_80297900->unk0E);
@@ -1467,7 +1443,7 @@ void func_8013F358(void) {
         func_80180534(0);
     }
     if (D_801EC7D2 == 0) {
-        func_801804A0(0, &D_80105D14);
+        func_801804A0(0, "Main");
         if (D_8028F9C8.unk12C == 0 || (D_8028F9C8.unk1CC & 4) == 0) {
             func_80194FE8();
         }
@@ -1475,7 +1451,7 @@ void func_8013F358(void) {
         func_801A6B5C();
     }
     if (func_80124FF8() != 0 && D_801EC7D2 == 0) {
-        func_801804A0(0, &D_80105D14);
+        func_801804A0(0, "Main");
         D_8028FBD8.unk532 = 0;
         sp10 = D_8029F978.unk58;
         D_8025D678 = D_802902D8.unk34;
@@ -1496,7 +1472,7 @@ void func_8013F358(void) {
         }
     }
     func_80180534(0);
-    func_801804A0(0, &D_80105D14);
+    func_801804A0(0, "Main");
     if (D_801EC7D2 == 0) {
         if (func_80124FF8() != 0) {
             if (D_801E7530[0].unk00 != 5) {
