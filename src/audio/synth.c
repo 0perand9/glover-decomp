@@ -1,22 +1,22 @@
+/*
+ * synth.c: the game's own copy of libaudio's synthesizer set-up: synInit is
+ * alInit, synNew alSynNew, synAllocFx alSynAllocFX and fxNew alFxNew,
+ * changed so that the effect is always the custom one (fxSetDefault) and its
+ * buffers are allocated once, at the largest size over the table of effect
+ * settings (fxMaxSections, fxMaxLength). fxLoadParams loads one setting into
+ * those buffers, and fxSelect switches to setting n (FX_*, include/synth.h)
+ * at run time.
+ *
+ * Main records: FxStore (gFxStore, the effect's buffers), the settings
+ * gFxNone .. gFxEcho in alFxNew's parameter layout, listed in gFxSettings.
+ *
+ * Built by IDO 7.1 -O2 -mips2 (notes/IDO_AUDIO.md). Matching notes:
+ * notes/matching/synth.md.
+ */
 #include "common.h"
 #include "libaudio/synthInternals.h"
+#include "synth.h"
 
-/* IDO-COMPILED AUDIO OBJECT 3 of 3: vram [0x801C3710, 0x801C4030), 9
- * functions in [0x801C3710, 0x801C4024), then IDO's padding of .text to 16
- * bytes, then gu/sqrtf.s. Lower seam pad-proved: two zero words after
- * amClearDma's spent delay slot.
- *
- * The game's own copy of the library's synthesizer set-up, built against
- * libaudio's internal types: synInit is alInit, synNew
- * alSynNew, synAllocFx alSynAllocFX and fxNew alFxNew, changed
- * so that the effect is always the custom one (fxSetDefault) and its
- * buffers are allocated once, at the largest size over a table of effect
- * settings (fxMaxSections/fxMaxLength); fxLoadParams loads one setting
- * into those buffers and fxSelect switches to setting n at run time.
- *
- * IDO 7.1 -O2 -mips2, like the two objects below it (Makefile, IDO_TUS;
- * notes/IDO_AUDIO.md).
- */
 
 #define RANGE   2.0
 #define CONVERT 173123.404906676
@@ -100,12 +100,8 @@ void synInit(ALGlobals *g, ALSynConfig *c) {
 
 void synNew(ALSynth *drvr, ALSynConfig *c) {
     s32 i;
-    /* vv and vvoices are declared and never used. The library's own alSynNew,
-     * which this function copies, declares the same two unused locals in the
-     * same places, and the ROM's frame requires them: without either it is 8
-     * bytes short (0x70 for 0x78, 190/192), with only one the spill slots of
-     * `save` and &drvr->pFreeList move (187/192). Owner's ruling of
-     * 2026-12-09 (HANDOFF.md, second set). */
+    /* vv and vvoices are never used, as in the library's alSynNew: owner
+     * ruling 2026-12-09 (notes/matching/synth.md). */
     ALVoice *vv;
     PVoice *pv;
     ALVoice *vvoices;

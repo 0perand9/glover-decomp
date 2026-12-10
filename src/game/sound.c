@@ -1,3 +1,20 @@
+/*
+ * sound.c: the game's sound layer, on top of the sequencer (src/audio/).
+ *
+ * - Positional sounds: sfxPlayAt / sfxPlayAtRadius start a sound whose
+ *   volume falls off to nothing at gSfxRange from the camera and whose pan
+ *   follows its bearing; an SfxSlot (sfxSlotStart, sfxSlotUpdate,
+ *   sfxSlotStop) keeps one such sound going and re-levels it every frame.
+ * - The "AmbSnd" registry (gAmbSnds): sounds registered with a position or a
+ *   platform and repeat timing; ambSndUpdate runs it once a frame from
+ *   levelUpdate.
+ * - Music: musicPlay loads song 1..60 from the ROM behind the sound bank and
+ *   plays it (gMusic).
+ * - Cues: a table of sounds started and stopped at music-clock positions
+ *   (cueTableSet, cueUpdate).
+ *
+ * Matching notes: notes/matching/sound.md.
+ */
 #include "common.h"
 #include "types.h"
 #include "actor.h"
@@ -22,62 +39,28 @@
 #include "text.h"
 #include "wind.h"
 
-/* Object 0x801779C0-0x80179810, rodata run 30 (pair 0x80108570), 17
- * functions.  -O2, measured: no `addu $fp,$sp,$zero` in the object.
- *
- * Lower seam: FILL, the single NON-ZERO word 0x00000300 at 0x801779BC.
- * playerToIdle's jr $ra is at 0x801779B4 and its delay slot is the zero word
- * at 0x801779B8, so the slot is already spent; cc1's nop is always
- * 0x00000000, so a non-zero word above a spent delay slot is linker fill.
- * Upper seam: FILL, "24360000 00000000" at 0x80179808 -- a boundary
- * find_boundaries.py cannot see, because 0x24360000 decodes as
- * `addiu $s6,$at,0` and its is_code() therefore discards the fill.
- * notes/MAIN1D_CARVE.md has both derivations.
- */
-
-/* The head of this object's .rodata run (rcsid run 30, ROM 0x9570..0x9780): the unreferenced "$Revision:"
- * pair every source file in this ROM emits, written as the two `#ident`
- * lines it came from. cc1 puts them at the head of .rdata, unlabelled and
- * unaligned: 0x24 bytes, the ROM's (src/game/input.c has the measurement,
- * notes/STITCH_FREE.md the recipe). They have to stay ahead of everything in
- * this file that emits rodata. Until this was done the pair was a GLOBAL_ASM
- * pragma for D_80108570. */
+/* The head of this object's .rodata run: the "$Revision:" pair every source
+ * file in this ROM emits (notes/matching/sound.md). */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-/* Circular doubly-linked registry with an embedded sentinel -- the idiom
- * notes/MAIN1F_CARVE.md documents, of which this is another instance.  The
- * node layout is NOT guessed: the already-matching src/game/worldobj.c
- * declares this very sentinel as `extern AmbSnd gAmbSnds;` with prev at
- * +0x00, next at +0x04 and sizeof 0x4C, and notes there that it is "a fourth
- * sentinel of the same node type, this one not adjacent to a count that any
- * function here touches".  This object is the one that touches the count, and
- * the count sits at 0x8029040C = 0x802903C0 + 0x4C, i.e. exactly one node
- * past the sentinel. */
+/* Pan and pitch arguments of the sound calls: 0x80 is the centre, and the
+ * player's pitch offset is (pitch - SFX_CENTRE) / 10. */
+#define SFX_CENTRE 0x80
+/* A sound's volume is its level times this, capped at 0xFF. */
+#define SFX_VOL_SCALE 1.8
+/* The effect mix a positional sound starts with in a reverberant place. */
+#define SFX_REVERB_MIX 0x1E
+/* Bearing to pan: a quarter turn added to the camera's heading, and the
+ * radians-to-pan scale (written divided; the compiler folds it). */
+#define HALF_PI 1.570796327
+#define PAN_PER_RADIAN (255.0 / 3.141592654)
+/* osTvType */
+#define OS_TV_PAL 0
 
-/* A registered sound: a slot, the place it plays from (pos, kept at
- * offset `offset` from plat when it is attached to a platform) and its repeat
- * timing -- timer counts down to the next start, reloaded from period or from
- * delay plus a random part of delayRand. */
-
-/* The count MUST be a member of the same object as the sentinel, and here the
- * ROM proves it rather than merely permitting it.  ambSndUnlink references
- * the count twice in one basic block and the ROM forms its address as
- * `lui`/`addiu` into $v1 and then uses `0($v1)` twice -- the `la` + offset
- * shape that cc1 emits for a struct member referenced two or more times in an
- * extended basic block.  A bare `extern s32 D_8029040C;` is excluded: it
- * gives `lw $2,SYM` / `addiu` / `sw $2,SYM`, which is the same FIVE words but
- * a different five instructions (two lui/%lo macro pairs instead of one
- * address computation).  The measured cc1 rule is tabulated in
- * notes/TU_MAP.md under screen.c. */
-
-/* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x802903C0,
- * 0x8029042C), in the order include/sound.h declares them (address
- * order; COMM_IN_ORDER keeps it). The pointer bank gMusicBank is four bytes
- * and the ladder puts a four-byte variable on 4, so the word at 0x80290414
- * is something nothing references: four unknown bytes, the type not known.
- * The word at 0x8029041C is the ladder's padding ahead of the 8-byte Song.
- * notes/DATA_HIGH_EXTENTS.md has the extent. */
+/* This object's .bss, in the order include/sound.h declares it: the sound
+ * registry, the music data, an unreferenced word, the bank, the song, a
+ * word (notes/matching/sound.md). */
 AmbSndList gAmbSnds;
 u8 *gSfxBank;
 u8 D_80290414[4];
@@ -99,22 +82,19 @@ typedef struct Cue {
     /* 0x0C */ s32 handle;
 } Cue; /* 0x10 */
 
-/* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801EF480,
- * 0x801EFC74), DEFINED here in the ROM's order (glover.yaml;
- * notes/DATA_HIGH_EXTENTS.md has the extent's evidence, notes/STITCH_FREE.md
- * the rules). The order of these lines is the layout; the two bytes at
- * 0x801EF48E are cc1's `.align 2` ahead of the pointer.
+/* This object's .data, in the ROM's order (the order of these lines is the
+ * layout).
  *
  * The distance at which a positioned sound has faded to nothing, and the
- * flag that starts them with an effect mix of 0x1E (sndSetFxMix;
- * src/game/game.c sets it from the level); both in include/sound.h. */
+ * flag that starts them with an effect mix of SFX_REVERB_MIX (game.c sets it
+ * from the level). */
 s32 gSfxRange = 800;
 s32 gSfxReverb = 0;
 /* How many slots hold a sound handle; how many cues of the running table
  * have started; the table running. */
-s32 gSfxSlotsPlaying = 0;
-u16 gCueCount = 0;
-Cue *gCueTable = NULL;
+static s32 gSfxSlotsPlaying = 0;
+static u16 gCueCount = 0;
+static Cue *gCueTable = NULL;
 /* The two cue tables, each closed by an entry whose start is -1 (the test
  * cueUpdate stops on). The handles are zero until a cue plays.
  * src/game/game.c starts them (cueTableSet) and declares them u8[]. */
@@ -250,55 +230,24 @@ Cue D_801EF894[62] = {
 };
 
 
+/* The sequencer (src/audio/sequencer.c), as this file calls it. */
+s32  sndStartSound(s32 id, s32 vol, s32 pan, s32 any, s32 prio);
+void sndStop(s32 handle, s32 fade);
+void sndSetPitch(s32 handle, f32 pitch);
+void sndSetTempo(s32 handle, s32 tempo);
 
-s32  sndStartSound(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
-void sndStop(s32 arg0, s32 arg1);
-void sndSetPitch(s32 arg0, f32 arg1);
-void sndSetTempo(s32 arg0, s32 arg1);
-
-/* __inline, and ambSndUpdate is what shows it.  That function unlinks a
- * node with these same three statements, and there the count is decremented
- * through two symbolic `lui`/`%lo` macros, not through the register this
- * body uses out of line.  Written out in place the three statements give the
- * register form in ambSndUpdate as well (328/337); a call to this function,
- * inlined, gives the ROM's (337/337). */
+/* __inline: ambSndUpdate's copy is what shows it (notes/matching/sound.md). */
 __inline void ambSndUnlink(AmbSnd *n) {
     n->next->prev = n->prev;
     n->prev->next = n->next;
     gAmbSnds.count--;
 }
 
-/* The chained sentinel assignment, and the ROM fixes its direction.  Writing
- * `prev = next = &sentinel` evaluates `next` first, so the store to +0x04
- * precedes the store to +0x00 -- which is the ROM's order.  Spelling it the
- * other way round (`next = prev = ...`) reverses the two stores.
- *
- * The empty jr $ra delay slot is not a puzzle here and needs no device: the
- * last instruction is the second half of the `sw $zero, D_8029040C` macro,
- * whose cc1 length is 2, and MIPS's define_delay requires length == 1.  A
- * two-word absolute store can never be pulled into a delay slot. */
+/* The chained assignment stores next before prev, the ROM's order. */
 void ambSndInit(void) {
     gAmbSnds.sentinel.prev = gAmbSnds.sentinel.next = &gAmbSnds.sentinel;
     gAmbSnds.count = 0;
 }
-
-/* The streamed music.  gSfxBank is the base of the audio heap's song
- * area and gMusicSong the number of the song loaded there; both are bare
- * scalars (gMusicSong is read and written in one block here as two separate
- * `lui`/`%lo` macros).
- *
- * gMusic is NOT two scalars.  The ROM forms `la $s0, 0x80290424` and
- * reads 0($s0) three times across two calls, and does the same for
- * 0x80290420 around DMAMemory -- the address-in-a-register shape cc1
- * gives only to a member of an aggregate.  Measured: with `extern u8
- * *gMusic; extern s32 D_80290424;` every one of those sites is a
- * symbolic `lw $a0, SYM`, $s0 is never used and the function is 408/456.
- * The two words also share one 8-byte slot of .bss between objects that
- * each occupy a slot of their own (0x80290410, 0x80290418, 0x80290428), so
- * the object is this pair and nothing wider is claimed for it.
- * src/game/sched.c declares 0x80290424 as `extern void *D_80290424;`;
- * its one reference cannot tell the two forms apart. */
-
 
 /* The songs in the ROM, as the cart-domain addresses of their first bytes;
  * each ends where the next begins.  D_B04DA9A0..D_B04E3EE0 is the sample
@@ -321,38 +270,33 @@ extern u8 D_B07717E0[], D_B0771A60[], D_B0771D60[], D_B0772040[];
 extern u8 D_B0775580[], D_B0777420[];
 
 s32  sprintf(void *buf, void *fmt, ...);
-s32  sndIsPlaying(s32 arg0);
-void sndSetVolume(s32 arg0, s32 arg1);
-void sndSetFxMix(s32 arg0, s32 arg1);
-s32  sndPlaySongBank(void *arg0, void *arg1);
+s32  sndIsPlaying(s32 handle);
+void sndSetVolume(s32 handle, s32 vol);
+void sndSetFxMix(s32 handle, s32 mix);
+s32  sndPlaySongBank(void *bank, void *song);
 
-/* Changes the music to song arg0 (1..60; 0 just stops it): fades and stops
- * the current one, waits for the player to let go of it, reads the new
- * song's bytes out of the ROM over the old and starts it.
- *
- * The 60 arms only pick a ROM range; the load and the start are written
- * once, after the switch.  The ROM's arms are `la $a1` / `la $a2` / `j` to
- * one tail, i.e. two locals that the tail passes on, and their order in
- * the text -- 28..33, 1..27, 42..45, 34..41, 46..60 -- is the order of the
- * case labels in the source, kept here.  Song 0x1A plays at a different
- * tempo when osTvType (0x80000300) is PAL. */
-void musicPlay(u8 arg0) {
+/* Changes the music to song `song` (1..60; 0 just stops it): fades and
+ * stops the current one, waits for the player to let go of it, reads the new
+ * song's bytes out of the ROM over the old and starts it.  The case labels
+ * are in the ROM's order (notes/matching/sound.md).  Song 0x1A plays at a
+ * different tempo on a PAL machine. */
+void musicPlay(u8 song) {
     u8 *start;
     u8 *end;
 
     sndSetFxMix(gMusic.handle, 0);
     sndSetVolume(gMusic.handle, 0x50);
-    if (arg0 == gMusicSong) {
+    if (song == gMusicSong) {
         return;
     }
-    gMusicSong = arg0;
+    gMusicSong = song;
     sndStop(gMusic.handle, 1);
     while (sndIsPlaying(gMusic.handle)) {
     }
-    if (arg0 == 0) {
+    if (song == 0) {
         return;
     }
-    switch (arg0) {
+    switch (song) {
     case 28:
         start = D_B07630A0;
         end = D_B0763DA0;
@@ -603,7 +547,7 @@ void musicPlay(u8 arg0) {
     while (!sndIsPlaying(gMusic.handle)) {
     }
     sndSetVolume(gMusic.handle, 0x50);
-    if (arg0 == 0x1A && D_80000300 == 0) {
+    if (song == 0x1A && D_80000300 == OS_TV_PAL) {
         sndSetTempo(gMusic.handle, 0x6A);
     }
 }
@@ -612,173 +556,117 @@ void musicPlay(u8 arg0) {
 f32  sqrtf(f32 x);
 f32  atan2Table(f32 y, f32 x);
 
-/* Starts sound arg0 at position arg1, at a volume that falls off linearly
- * to nothing at gSfxRange units from the listener and panned by the bearing
- * of the source from the listener's heading, and returns its handle (0 when
- * out of range).  arg2 is the volume at no distance, arg3 the pitch.
- *
- * Callers elsewhere declare this `void sfxPlayAt(s32, Vec3f *, s32,
- * s32)`.  The body says otherwise on both counts: $v0 carries the handle out
- * on every path, and arg0, arg2 and arg3 are each sign-extended from 16 bits
- * (sll/sra 16) before use.
- *
- * What the ROM decides about the locals:
- *   - the square root is a statement of its own, not part of the
- *     subtraction: written as one expression the conversion of gSfxRange
- *     is evaluated first and has to survive the sqrtf() call in a
- *     callee-saved register (144/157 LCS, $f24 saved).  Whether it is
- *     assigned back to `d` or to a local of its own the ROM does not say
- *     (157/157 both ways); `d` is what sfxSlotUpdate does;
- *   - the fall-off is built in two steps in one register (sub.s then div.s
- *     in place) and that same register later carries the pan, so they are
- *     one variable assigned three times;
- *   - `d` is reused for the bearing, which has to outlive a call;
- *   - the pan scale is the pooled double 0x40544AD13D509D71.  That is not
- *     255/pi; it is 255.0 / 3.141592654 to the last bit, the same
- *     nine-decimal pi the heading offset 1.570796327 is half of, so the
- *     source divided and the compiler folded;
- *   - the volume passed to the player goes through `unsigned`, the
- *     compare-against-2^31 conversion, and is then masked to a byte: a (u8)
- *     cast.  sfxPlayAtRadius below has a plain trunc.w.s in the same place. */
-s32 sfxPlayAt(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3) {
-    Vec3f sp18;
-    f32 vol;
-    f32 d;
+/* Starts sound `sound` at `pos`, at a volume that falls off linearly from
+ * `vol` to nothing at gSfxRange units from the camera and panned by the
+ * bearing of the source from the camera's heading, with pitch `pitch`.
+ * Returns the handle, 0 when out of range.  The locals' roles are the ROM's
+ * (notes/matching/sound.md). */
+s32 sfxPlayAt(s16 sound, Vec3f *pos, s16 vol, s16 pitch) {
+    Vec3f delta;
+    f32 level;
+    f32 dist;
     f32 t;
-    s32 h;
+    s32 handle;
 
-    vol = arg2;
-    d = vec3DistSq(&gCamEye.pos, arg1);
-    if ((f32)(gSfxRange * gSfxRange) < d) {
+    level = vol;
+    dist = vec3DistSq(&gCamEye.pos, pos);
+    if ((f32)(gSfxRange * gSfxRange) < dist) {
         return 0;
     }
-    d = sqrtf(d);
-    t = (f32)gSfxRange - d;
+    dist = sqrtf(dist);
+    t = (f32)gSfxRange - dist;
     t = t / (f32)gSfxRange;
-    vol = vol * t;
-    vecXZSub(&sp18, arg1, &gCamEye.pos);
-    d = angleWrap(atan2Table(sp18.x, sp18.z));
-    t = angleDist(angleWrap(gCamEye.rot.y + 1.570796327), d) * (255.0 / 3.141592654);
-    if (arg0 != 0) {
-        vol = vol * 1.8;
-        if (vol > 255.0f) {
-            vol = 255.0f;
+    level = level * t;
+    vecXZSub(&delta, pos, &gCamEye.pos);
+    dist = angleWrap(atan2Table(delta.x, delta.z));
+    t = angleDist(angleWrap(gCamEye.rot.y + HALF_PI), dist) * PAN_PER_RADIAN;
+    if (sound != 0) {
+        level = level * SFX_VOL_SCALE;
+        if (level > 255.0f) {
+            level = 255.0f;
         }
-        h = sndStartSound(arg0, (u8)vol, t, 0, -1);
-        sndSetPitch(h, (f32)(arg3 - 0x80) / 10.0);
-        sndSetTempo(h, arg3);
+        handle = sndStartSound(sound, (u8)level, t, 0, -1);
+        sndSetPitch(handle, (f32)(pitch - SFX_CENTRE) / 10.0);
+        sndSetTempo(handle, pitch);
     } else {
-        h = 0;
+        handle = 0;
     }
     if (gSfxReverb != 0 || gCamEye.stats->unk09 != 0) {
-        sndSetFxMix(h, 0x1E);
+        sndSetFxMix(handle, SFX_REVERB_MIX);
     }
-    return h;
+    return handle;
 }
 
-/* The same, for a source with a size: arg4 is a radius inside which the
- * sound is at full volume, and the fall-off is over the distance beyond it
- * (not squared here, so no square root).
- *
- * The clamp calls vec3Dist twice, once to test and once to keep, which
- * is what a MAX() of the usual two-evaluation kind expands to.  `d` is a
- * local and NOT arg4 reassigned, although both live in $f20: the ROM keeps
- * the 0.0f and the fall-off in $f14, a register no local would get by
- * default, and the only route to it is global-alloc's preference
- * propagation -- `d` is copied to $f14 as angleDist's second argument,
- * and that preference passes to a pseudo whose set kills `d` without
- * conflicting with it.  The 0.0f copied into `d` and `t = max - d` both
- * qualify.  With arg4 as the distance the zero conflicts with it (arg4 is
- * still live in the other arm) and stays in $f2: 136/142 LCS. */
-s32 sfxPlayAtRadius(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3, f32 arg4) {
-    Vec3f sp18;
-    f32 vol;
-    f32 d;
+/* The same for a source with a size: inside `radius` the sound is at full
+ * volume, and the fall-off is over the distance beyond it. */
+static s32 sfxPlayAtRadius(s16 sound, Vec3f *pos, s16 vol, s16 pitch, f32 radius) {
+    Vec3f delta;
+    f32 level;
+    f32 dist;
     f32 t;
-    s32 h;
+    s32 handle;
 
-    vol = arg2;
-    if (vec3Dist(&gCamEye.pos, arg1) - arg4 < 0.0f) {
-        d = 0.0f;
+    level = vol;
+    if (vec3Dist(&gCamEye.pos, pos) - radius < 0.0f) {
+        dist = 0.0f;
     } else {
-        d = vec3Dist(&gCamEye.pos, arg1) - arg4;
+        dist = vec3Dist(&gCamEye.pos, pos) - radius;
     }
-    if ((f32)gSfxRange < d) {
+    if ((f32)gSfxRange < dist) {
         return 0;
     }
-    t = (f32)gSfxRange - d;
+    t = (f32)gSfxRange - dist;
     t = t / (f32)gSfxRange;
-    vol = vol * t;
-    vecXZSub(&sp18, arg1, &gCamEye.pos);
-    d = angleWrap(atan2Table(sp18.x, sp18.z));
-    t = angleDist(angleWrap(gCamEye.rot.y + 1.570796327), d) * (255.0 / 3.141592654);
-    if (arg0 != 0) {
-        vol = vol * 1.8;
-        if (vol > 255.0f) {
-            vol = 255.0f;
+    level = level * t;
+    vecXZSub(&delta, pos, &gCamEye.pos);
+    dist = angleWrap(atan2Table(delta.x, delta.z));
+    t = angleDist(angleWrap(gCamEye.rot.y + HALF_PI), dist) * PAN_PER_RADIAN;
+    if (sound != 0) {
+        level = level * SFX_VOL_SCALE;
+        if (level > 255.0f) {
+            level = 255.0f;
         }
-        h = sndStartSound(arg0, vol, t, 0, -1);
-        sndSetPitch(h, (f32)(arg3 - 0x80) / 10.0);
-        sndSetTempo(h, arg3);
+        handle = sndStartSound(sound, level, t, 0, -1);
+        sndSetPitch(handle, (f32)(pitch - SFX_CENTRE) / 10.0);
+        sndSetTempo(handle, pitch);
     } else {
-        h = 0;
+        handle = 0;
     }
     if (gSfxReverb != 0 || gCamEye.stats->unk09 != 0) {
-        sndSetFxMix(h, 0x1E);
+        sndSetFxMix(handle, SFX_REVERB_MIX);
     }
-    return h;
+    return handle;
 }
 
 
-/* (Re)starts a slot: sound arg1 at volume arg2 from position arg3 with
- * pitch arg4, replacing whatever the slot was playing.  level is the level
- * the slot then asks for, 1.8 times arg2 capped at 255.
- *
- * Callers elsewhere declare the three numeric arguments s32; the body
- * sign-extends each from 16 bits.
- *
- * __inline: ambSndAddAt and ambSndUpdate each carry an open-coded copy.
- * Both copies reach sfxSlotStop with a jal even though that function is
- * __inline too, because it is defined below this one -- hence the plain
- * prototype above.
- *
- * The scaled volume is assigned back to arg2 rather than to a local, and it
- * is the copy in ambSndUpdate that says so.  There the argument is loaded
- * from memory into $s0 and the scaled value comes back in $s0; with a
- * separate local it lands in $a0 (334/337).  Out of line, and in
- * ambSndAddAt's copy, the parameter's first life is folded into the
- * register it arrived in, so only the second is left and $a0 is what it
- * gets -- which is why those two cannot tell the difference. */
-__inline void sfxSlotStart(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4) {
-    if (arg1 != 0) {
+/* (Re)starts a slot: sound `sound` at volume `vol` from `pos` with pitch
+ * `pitch`, replacing whatever the slot was playing.  The slot's level is then
+ * vol * SFX_VOL_SCALE capped at 0xFF.  __inline: two callers carry a copy,
+ * and one of them decides that the scaled volume goes back into `vol`
+ * (notes/matching/sound.md). */
+__inline void sfxSlotStart(SfxSlot *s, s16 sound, s16 vol, Vec3f *pos, s16 pitch) {
+    if (sound != 0) {
         if (s->handle != 0) {
             sfxSlotStop(s);
         }
-        s->handle = sfxPlayAtRadius(arg1, arg3, arg2, arg4, s->radius);
-        arg2 = (f32)arg2 * 1.8;
-        if (arg2 > 0xFF) {
-            arg2 = 0xFF;
+        s->handle = sfxPlayAtRadius(sound, pos, vol, pitch, s->radius);
+        vol = (f32)vol * SFX_VOL_SCALE;
+        if (vol > 0xFF) {
+            vol = 0xFF;
         }
-        s->level = arg2;
-        s->pos = arg3;
-        s->sound = arg1;
-        s->pitch = arg4;
+        s->level = vol;
+        s->pos = pos;
+        s->sound = sound;
+        s->pitch = pitch;
         if (s->handle != 0) {
             gSfxSlotsPlaying++;
         }
     }
 }
 
-/* Stops a slot's sound, if it has one, and clears the slot.  gSfxSlotsPlaying is
- * the count of slots holding a handle, and is a bare scalar: every one of its
- * read-modify-writes in this object is the two-macro `lw SYM` / `sw SYM`
- * form.
- *
- * __inline, not static: this body exists out of line here and is also
- * open-coded inside ambSndStopAll and ambSndUpdate below, field for field.
- * The two callers
- * that sit ABOVE this definition (sfxSlotStart, and ambSndAddAt through
- * its own inlined copy of sfxSlotStart) reach it with a jal. */
+/* Stops a slot's sound, if it has one, and clears the slot.  __inline, not
+ * static: ambSndStopAll and ambSndUpdate carry copies and the out-of-line
+ * body is called too. */
 __inline void sfxSlotStop(SfxSlot *s) {
     if (s->handle != 0) {
         sndStop(s->handle, 0);
@@ -789,26 +677,15 @@ __inline void sfxSlotStop(SfxSlot *s) {
     s->handle = 0;
 }
 
-void sndSetPan(s32 arg0, s32 arg1);
+void sndSetPan(s32 handle, s32 pan);
 
 /* Per-frame update of a positional slot: recomputes the fall-off and the
- * pan from where the listener now is, starts the sound if it has come into
+ * pan from where the camera now is, starts the sound if it has come into
  * range and stops it when it has gone out.  It is sfxPlayAt and
- * sfxPlayAtRadius in one body, chosen by whether the slot has a radius.
- *
- * One float does every job here ($f20 throughout: distance, fall-off,
- * bearing, pan).
- *
- * The out-of-range block is written in both arms; the ROM keeps the second
- * copy and jumps to it from the first, which is cross-jumping.  The
- * `max - f` and the division are written once, after the arms join.  The
- * ROM's radius arm appears to skip them (bc1fl with the sub.s in its slot,
- * straight to the div.s) but that is reorg: the conversion of gSfxRange at
- * the join is redundant on that path, so the branch is threaded past it.
- * Written inside each arm the square root is folded into the subtraction
- * and never reaches $f20 (177/186 LCS). */
+ * sfxPlayAtRadius in one body, chosen by whether the slot has a radius; one
+ * float does every job (notes/matching/sound.md). */
 void sfxSlotUpdate(SfxSlot *s) {
-    Vec3f sp18;
+    Vec3f delta;
     f32 f;
 
     if (s->sound == 0) {
@@ -846,114 +723,98 @@ void sfxSlotUpdate(SfxSlot *s) {
     f = (f32)gSfxRange - f;
     f = f / (f32)gSfxRange;
     s->vol = (f32)s->level * f;
-    vecXZSub(&sp18, s->pos, &gCamEye.pos);
-    f = angleWrap(atan2Table(sp18.x, sp18.z));
-    f = angleDist(angleWrap(gCamEye.rot.y + 1.570796327), f) * (255.0 / 3.141592654);
+    vecXZSub(&delta, s->pos, &gCamEye.pos);
+    f = angleWrap(atan2Table(delta.x, delta.z));
+    f = angleDist(angleWrap(gCamEye.rot.y + HALF_PI), f) * PAN_PER_RADIAN;
     if (s->handle == 0) {
         s->handle = sndStartSound(s->sound, s->vol, f, 0, -1);
         if (gSfxReverb != 0 || gCamEye.stats->unk09 != 0) {
-            sndSetFxMix(s->handle, 0x1E);
+            sndSetFxMix(s->handle, SFX_REVERB_MIX);
         }
         gSfxSlotsPlaying++;
     } else {
         sndSetVolume(s->handle, s->vol);
     }
     sndSetPan(s->handle, f);
-    sndSetPitch(s->handle, (f32)(s->pitch - 0x80) / 10.0);
+    sndSetPitch(s->handle, (f32)(s->pitch - SFX_CENTRE) / 10.0);
     sndSetTempo(s->handle, s->pitch);
 }
 
 /* Sets the distance beyond which a positional sound is not started. */
-void sfxSetRange(s32 arg0) {
-    gSfxRange = arg0;
+void sfxSetRange(s32 range) {
+    gSfxRange = range;
 }
 
 
-/* Registers a sound with no position: starts arg0 at 1.8 times volume arg1
- * (capped at 255) and pitch arg2 and links a node for it into the registry.
- *
- * The new node goes in front of the registry's first node, whose address is
- * read before the allocation (it sits in $s0 across the call).  The count
- * here is two symbolic macros, not the `la` of ambSndUnlink, from the same
- * member declaration: this function has already formed &gAmbSnds in the
- * block, cse rewrites the count's address as that register plus 0x4C, and
- * the sum folds back to a constant address.
- *
- * arg0 is an int: the ROM passes it on without the sll/sra pair, and stores
- * its low half. */
-void ambSndAdd(s32 arg0, s32 arg1, s32 arg2) {
-    AmbSnd *p = gAmbSnds.sentinel.prev;
+/* Registers a sound with no position: starts `sound` at vol * SFX_VOL_SCALE
+ * (capped at 0xFF) and pan `pan`, and links a node for it into the registry
+ * in front of its first node. */
+void ambSndAdd(s32 sound, s32 vol, s32 pan) {
+    AmbSnd *first = gAmbSnds.sentinel.prev;
     AmbSnd *n = jalloc(sizeof(AmbSnd), 1, "AmbSnd");
 
-    n->next = p;
-    n->prev = p->prev;
-    p->prev->next = n;
-    p->prev = n;
+    n->next = first;
+    n->prev = first->prev;
+    first->prev->next = n;
+    first->prev = n;
     gAmbSnds.count++;
-    arg1 = (f32)arg1 * 1.8;
-    if (arg1 > 0xFF) {
-        arg1 = 0xFF;
+    vol = (f32)vol * SFX_VOL_SCALE;
+    if (vol > 0xFF) {
+        vol = 0xFF;
     }
-    n->slot.handle = sndStartSound(arg0, arg1, arg2, 0, -1);
+    n->slot.handle = sndStartSound(sound, vol, pan, 0, -1);
     n->slot.pos = &D_801ED3C4;
-    n->slot.baseLevel = arg1;
-    n->slot.vol = arg1;
-    n->slot.sound = arg0;
+    n->slot.baseLevel = vol;
+    n->slot.vol = vol;
+    n->slot.sound = sound;
     gSfxSlotsPlaying++;
 }
 
 
-/* Registers a positional sound.  arg2 is its position, or its offset from
- * object arg7 when arg7 is non-zero; arg4/arg5 and arg6 are the repeat
- * timing (see AmbSnd) and arg9 the radius.  It starts at once unless it has
- * a random delay and no fixed period.
- *
- * arg0 and arg1 are ints and arg3 is s16, measured over the four
- * combinations for arg0 and arg3: only this one gives the ROM's $s3/$s4/$s5
- * for arg0, arg2 and arg3 (166/166; the others 60, 146 and 47).  arg1 is
- * stored to slot.level as a whole word with no extension. */
-void ambSndAddAt(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4,
-                   s16 arg5, s16 arg6, s16 arg7, s16 arg8, f32 arg9) {
-    AmbSnd *p = gAmbSnds.sentinel.prev;
+/* Registers a positional sound.  `pos` is its position, or its offset from
+ * platform `platId` when that is non-zero; delay/delayRand and period are
+ * the repeat timing (see AmbSnd).  It starts at once unless it has a random
+ * delay and no fixed period.  The parameter types are measured
+ * (notes/matching/sound.md). */
+void ambSndAddAt(s32 sound, s32 vol, Vec3f *pos, s16 pitch, s16 delay, s16 delayRand, s16 period, s16 platId, s16 arg8, f32 radius) {
+    AmbSnd *first = gAmbSnds.sentinel.prev;
     AmbSnd *n = jalloc(sizeof(AmbSnd), 1, "AmbSnd");
 
-    n->next = p;
-    n->prev = p->prev;
-    p->prev->next = n;
-    p->prev = n;
+    n->next = first;
+    n->prev = first->prev;
+    first->prev->next = n;
+    first->prev = n;
     gAmbSnds.count++;
-    if (arg7 != 0) {
-        n->offset = *arg2;
-        n->plat = platFind(arg7);
+    if (platId != 0) {
+        n->offset = *pos;
+        n->plat = platFind(platId);
     } else {
-        n->pos = *arg2;
+        n->pos = *pos;
         n->plat = NULL;
     }
-    n->slot.level = arg1;
-    n->slot.sound = arg0;
-    n->slot.pitch = arg3;
-    if (arg6 != 0 || (arg4 == 0 && arg5 == 0)) {
-        sfxSlotStart(&n->slot, arg0, arg1, &n->pos, arg3);
+    n->slot.level = vol;
+    n->slot.sound = sound;
+    n->slot.pitch = pitch;
+    if (period != 0 || (delay == 0 && delayRand == 0)) {
+        sfxSlotStart(&n->slot, sound, vol, &n->pos, pitch);
         if (n->slot.handle != 0 && n->slot.sound == 0x1C) {
             sndSetFxMix(n->slot.handle, 0x28);
         }
-        n->timer = arg6;
+        n->timer = period;
     } else {
-        n->timer = arg4 + randInt(arg5);
+        n->timer = delay + randInt(delayRand);
         n->slot.pos = &n->pos;
     }
-    n->slot.radius = arg9;
-    n->level = arg1;
-    n->delay = arg4;
-    n->delayRand = arg5;
-    n->period = arg6;
+    n->slot.radius = radius;
+    n->level = vol;
+    n->delay = delay;
+    n->delayRand = delayRand;
+    n->period = period;
     n->unk4A = arg8;
 }
 
 /* Silences every registered sound and detaches it from its position.  The
- * guard is in the source: without it the three clearing stores of
- * sfxSlotStop would run for every node, and the ROM skips them (beql) when
- * the node has no handle. */
+ * guard is the ROM's (beql past the clearing stores). */
 void ambSndStopAll(void) {
     AmbSnd *n;
 
@@ -967,20 +828,15 @@ void ambSndStopAll(void) {
 
 
 
-/* Per-frame update of the registry.  While gWorldFrozen is set or the game is
- * paused (gGameState[0].exitFlags bit 0) it only re-applies the master level
+/* Per-frame update of the registry.  While gWorldFrozen is set or an exit is
+ * pending (gGameState[0].exitFlags bit 0) it only re-applies the master level
  * gSfxVolumeNow.  Otherwise each node is either a fixed sound (position
  * &D_801ED3C4), re-levelled -- sound 0xDF also has its pitch and level
  * swept by two slow oscillators -- or a positional one, which follows its
- * object, is updated by sfxSlotUpdate and runs its repeat timer: a periodic
+ * platform, is updated by sfxSlotUpdate and runs its repeat timer: a periodic
  * sound (period) is faded out and restarted, a one-shot (delay) is fired and
  * re-armed, and a faded-out sound with no timing left is unlinked and
- * freed.
- *
- * `n` lives on the stack because the free takes its address; `next` is read
- * first for the same reason.  The level scale is `/ 0x8000` on the product,
- * as src/game/game.c's RESCALE_SFX has it.  `n->delay != 0 ||
- * n->delayRand != 0` is the ROM's single `lw` of the two adjacent halves. */
+ * freed.  `n` is on the stack because jfree takes its address. */
 void ambSndUpdate(void) {
     AmbSnd *n;
     AmbSnd *next;
@@ -1064,63 +920,40 @@ void ambSndUpdate(void) {
     }
 }
 
-/* Starts sound arg0 at volume arg1, pan arg2 (sndStartSound's volScale and
- * panScale; 0x80 is centre) and pitch arg3 (sndSetPitch((arg3 - 0x80) / 10)
- * and sndSetTempo(arg3)), and returns the player's handle.  The u8
- * parameters are the ROM's `andi 0xFF` on each; the pitch offset is divided
- * in double, by a bare 10.0.
- *
- * __inline for the same reason as sfxSlotStop: cueUpdate carries an
- * open-coded copy of this body. */
-__inline s32 sfxPlay(s32 arg0, u8 arg1, u8 arg2, u8 arg3) {
-    s32 h;
+/* Starts sound `sound` at volume `vol`, pan `pan` (SFX_CENTRE is the centre)
+ * and pitch `pitch`, and returns the player's handle.  __inline: cueUpdate
+ * carries a copy. */
+__inline s32 sfxPlay(s32 sound, u8 vol, u8 pan, u8 pitch) {
+    s32 handle;
 
-    h = sndStartSound(arg0, arg1, arg2, 0, -1);
-    sndSetPitch(h, (f32)(arg3 - 0x80) / 10.0);
-    sndSetTempo(h, arg3);
-    return h;
+    handle = sndStartSound(sound, vol, pan, 0, -1);
+    sndSetPitch(handle, (f32)(pitch - SFX_CENTRE) / 10.0);
+    sndSetTempo(handle, pitch);
+    return handle;
 }
 
 /* Installs a cue table (see cueUpdate) and rewinds its counter. */
-void cueTableSet(Cue *arg0) {
+void cueTableSet(Cue *table) {
     gCueCount = 0;
-    gCueTable = arg0;
+    gCueTable = table;
 }
 
-/* Whether the music clock gModeFrames has reached position (arg0, arg1).  The
+/* Whether the music clock gModeFrames has reached position (pos, sub).  The
  * built-in table D_801EF494 counts in whole units offset by 4; any other
- * table counts 20 to the unit plus 0.8 per sub-unit.
- *
- * __inline: cueUpdate carries two open-coded copies, and they decide
- * most of the spelling, because out of line several forms give the same 41
- * words:
- *   - the result is `return 1` / `return 0`, not the value of the
- *     comparison: the ROM branches and loads 0 or 1 where an `==` used as a
- *     value would be xor/sltiu, and it loads gModeFrames once in each arm
- *     with the two compares cross-jumped into one tail;
- *   - the tick count is assigned back to arg0.  A parameter that is never
- *     assigned is substituted into an inlined body as the caller's own
- *     expression; one that is assigned gets a register and a copy.  With a
- *     separate s16 local the first loop of cueUpdate is short enough
- *     for loop.c to hoist the 0.8 into $f20, which the ROM does not do
- *     (166/185 LCS, a 0x48 frame);
- *   - the sub-unit part goes through an f32 local (cvt.s.d before the
- *     add.s).  Folded into the sum as a cast, the second copy in
- *     cueUpdate allocates $f0 and $f2 the other way round (173/185).
- *     Whether `f` is computed before or after `arg0 * 20` the ROM does not
- *     say: both orders are byte-identical here and in both copies. */
-__inline s32 cueReached(s16 arg0, s16 arg1) {
+ * table counts 20 to the unit plus 0.8 per sub-unit.  __inline: cueUpdate's
+ * two copies decide the spelling (notes/matching/sound.md). */
+__inline s32 cueReached(s16 pos, s16 sub) {
     f32 f;
 
     if (gCueTable == D_801EF494) {
-        if (gModeFrames == arg0 + 4) {
+        if (gModeFrames == pos + 4) {
             return 1;
         }
     } else {
-        arg0 = arg0 * 20;
-        f = (f32)arg1 * 0.8;
-        arg0 = arg0 + f;
-        if (gModeFrames == arg0) {
+        pos = pos * 20;
+        f = (f32)sub * 0.8;
+        pos = pos + f;
+        if (gModeFrames == pos) {
             return 1;
         }
     }
@@ -1128,19 +961,10 @@ __inline s32 cueReached(s16 arg0, s16 arg1) {
 }
 
 /* Runs the installed cue table against the music clock, once a frame:
- * first stops every cue whose end has come (all of them while the game is
- * paused; a cue whose end is -1 only then), then, unless paused, starts
- * every cue whose beginning has come.  gCueCount counts the starts.
- *
- * The pan default is inside the argument list.  sfxPlay's parameters
- * are never assigned, so the inlined body takes the caller's expressions as
- * they stand: the id is loaded where the arguments are evaluated, ahead of
- * the test on the pan, and the volume only where the body uses it, after
- * it.  With the default applied in a statement before the call the id load
- * comes after the test.
- *
- * The test against -1 after a start reads the entry that was just started,
- * before the loop steps on. */
+ * first stops every cue whose end has come (all of them while an exit is
+ * pending; a cue whose end is -1 only then), then, unless an exit is
+ * pending, starts every cue whose beginning has come.  gCueCount counts the
+ * starts. */
 void cueUpdate(void) {
     Cue *e;
 
@@ -1160,8 +984,8 @@ void cueUpdate(void) {
     }
     for (e = gCueTable; e->start >= 0; e++) {
         if (cueReached(e->start, e->startSub)) {
-            e->handle = sfxPlay(e->sound, e->vol, 0x80,
-                                      e->pitch ? e->pitch : 0x80);
+            e->handle = sfxPlay(e->sound, e->vol, SFX_CENTRE,
+                                      e->pitch ? e->pitch : SFX_CENTRE);
             if (e->sound == 0x1C) {
                 sndSetFxMix(e->handle, 0x3C);
             }

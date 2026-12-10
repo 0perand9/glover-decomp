@@ -1,34 +1,50 @@
+/*
+ * audiomgr.c: the audio manager, the SDK sample audio manager (audiomgr.c)
+ * function for function, with a choice of cartridge or 64DD ROM for the
+ * sample DMA and the buffer count, buffer length and field rate as
+ * parameters.
+ *
+ * amCreateAudioMgr (called by sndInit) sets up the DMA buffers, the
+ * synthesizer (synInit) and the manager thread, amMain. amMain is a
+ * scheduler client: on each retrace message amHandleFrameMsg builds an audio
+ * frame (alAudioFrame, which runs the sequencer) and hands the task to the
+ * scheduler's audio queue. amDma / amDmaNew are the synthesizer's DMA
+ * callback, amClearDma frees buffers not used for a frame.
+ *
+ * Main records: AMAudioMgr (gAudioMgr: the command lists, the four
+ * AudioInfo frames, the thread and its queues), AMDMABuffer / AMDMAState
+ * (the sample DMA cache).
+ *
+ * Built by IDO 7.1 -O2 -mips2 (notes/IDO_AUDIO.md). Matching notes:
+ * notes/matching/audiomgr.md.
+ */
 #include "common.h"
 #include "libaudio/synthInternals.h"
 #include "PR/os_message.h"
 #include "audiomgr.h"
+#include "sequencer.h"
+#include "synth.h"
 
-/* IDO-COMPILED AUDIO OBJECT 2 of 3: vram [0x801C2C10, 0x801C3710), 7
- * functions in [0x801C2C10, 0x801C3708) and then IDO's padding of .text to
- * 16 bytes. Lower seam pad-proved: two zero words after sndSetFlags's spent
- * delay slot.
- *
- * The audio manager. amCreateAudioMgr creates it: osCreateMesgQueue,
- * osCreateThread/osStartThread, alHeapDBAlloc, osAiSetFrequency,
- * osCartRomInit and osDriveRomInit in one function. amHandleFrameMsg is the
- * per-frame AI feed (osAiGetLength, osVirtualToPhysical, osAiSetNextBuffer,
- * osSendMesg). The shape is that of the SDK sample audio manager that many
- * games copied, extended with a choice of cartridge or 64DD ROM for the
- * sample DMA (amDma) and with the buffer count, buffer length and
- * field rate as parameters; the names are not recovered here.
- *
- * amHandleDoneMsg's flag is a function-local static: that is the only form
- * IDO addresses with a fresh lui at the load and at the store (a file-scope
- * static or an extern shares one address register, 12/16).
- *
- * IDO 7.1 -O2 -mips2, like the object below it (Makefile, IDO_TUS;
- * notes/IDO_AUDIO.md).
- */
 
 #define TRUE 1
 #define FALSE 0
 #define OS_MESG_NOBLOCK 0
 #define OS_MESG_BLOCK 1
+
+/* The scheduler's messages (src/game/sched.c: retraceMsg 1, prenmiMsg 3),
+ * the done message the audio task returns, and the sample's quit message. */
+#define OS_SC_RETRACE_MSG 1
+#define OS_SC_DONE_MSG    2
+#define OS_SC_PRE_NMI_MSG 3
+#define QUIT_MSG          10
+
+#define M_AUDTASK          2
+#define SP_UCODE_DATA_SIZE 0x800
+
+/* A sample address whose top byte is 0xFF is in the 64DD's ROM, at this
+ * offset. */
+#define DRIVE_ADDR     0xFF000000
+#define DRIVE_ROM_BASE 0x140000
 
 /* An OSThread (0x1B0 bytes: the record's queues follow it). This file only
  * takes its address. */
@@ -135,7 +151,6 @@ u32 gAudioNextDma = 0;
 u32 gAudioCurAcmdList = 0;
 s32 gAudioMgrStarted = FALSE;
 AudioInfo *gAudioLastInfo = NULL;
-extern s32 gSndFlags;
 extern u64 aspMainTextStart[];
 extern u64 aspMainDataStart[];
 extern u64 rspbootTextStart[];
@@ -148,7 +163,6 @@ extern u32 osAiGetLength(void);
 extern s32 osAiSetNextBuffer(void *, u32);
 extern u32 osVirtualToPhysical(void *);
 extern s32 osEPiStartDma(void *, AMIoMesg *, s32);
-extern void synInit(ALGlobals *, ALSynConfig *);
 
 extern OSMesgQueue *schedGetAudioTaskQ(void *);
 extern void schedAddClient(void *, void *, OSMesgQueue *);
@@ -162,8 +176,7 @@ void amClearDma(void);
 
 void amCreateAudioMgr(void *sched, ALSynConfig *c, OSPri pri, AMConfig *amc, s32 numBuffers, s32 bufferLength, s32 rate) {
     f32 fsize;
-    /* Unsigned: the DMA-buffer loop's entry test is `beqz` on numBuffers - 1,
-     * where an s32 counter gives `blez`. */
+    /* Unsigned: notes/matching/audiomgr.md. */
     u32 i;
 
     gAudioCartHandle = osCartRomInit();
@@ -211,7 +224,7 @@ void amCreateAudioMgr(void *sched, ALSynConfig *c, OSPri pri, AMConfig *amc, s32
 
     for (i = 0; i < 4; i++) {
         gAudioMgr.audioInfo[i] = alHeapAlloc(c->heap, 1, sizeof(AudioInfo));
-        gAudioMgr.audioInfo[i]->msg.type = 2;
+        gAudioMgr.audioInfo[i]->msg.type = OS_SC_DONE_MSG;
         gAudioMgr.audioInfo[i]->msg.info = gAudioMgr.audioInfo[i];
         gAudioMgr.audioInfo[i]->data = alHeapAlloc(c->heap, 1, gAudioMaxFrameSize * 4);
     }
@@ -227,8 +240,7 @@ void amCreateAudioMgr(void *sched, ALSynConfig *c, OSPri pri, AMConfig *amc, s32
 }
 
 void amMain(void *arg) {
-    /* Unsigned: with s32, IDO reuses the 1 it keeps in $s4 for OS_MESG_BLOCK
-     * (`move $s2,$s4`); the ROM sets it with its own `li $s2,1`. */
+    /* Unsigned: notes/matching/audiomgr.md. */
     u32 done = FALSE;
     AMDoneMsg *msg;
     u8 client[8];
@@ -238,16 +250,16 @@ void amMain(void *arg) {
         osRecvMesg(&gAudioMgr.audioFrameMsgQ, (OSMesg *)&msg, OS_MESG_BLOCK);
         osRecvMesg(&gAudioMgr.audioFrameMsgQ, NULL, OS_MESG_NOBLOCK);
         switch (msg->type) {
-            case 1:
+            case OS_SC_RETRACE_MSG:
                 if (amHandleFrameMsg(gAudioMgr.audioInfo[gAudioFrameCount % 4], gAudioLastInfo)) {
                     osRecvMesg(&gAudioMgr.audioReplyMsgQ, (OSMesg *)&msg, OS_MESG_BLOCK);
                     amHandleDoneMsg(msg->info);
                     gAudioLastInfo = msg->info;
                 }
                 break;
-            case 3:
+            case OS_SC_PRE_NMI_MSG:
                 break;
-            case 10:
+            case QUIT_MSG:
                 done = TRUE;
                 break;
         }
@@ -280,13 +292,13 @@ s32 amHandleFrameMsg(AudioInfo *info, AudioInfo *lastInfo) {
     t->msg = &info->msg;
     t->list.data_ptr = (u64 *)gAudioMgr.ACMDList[gAudioCurAcmdList];
     t->list.data_size = (cmdp - gAudioMgr.ACMDList[gAudioCurAcmdList]) * sizeof(Acmd);
-    t->list.type = 2;
+    t->list.type = M_AUDTASK;
     t->list.ucode_boot = rspbootTextStart;
     t->list.ucode_boot_size = (u32)rspbootTextEnd - (u32)rspbootTextStart;
     t->list.flags = 0;
     t->list.ucode = aspMainTextStart;
     t->list.ucode_data = aspMainDataStart;
-    t->list.ucode_data_size = 0x800;
+    t->list.ucode_data_size = SP_UCODE_DATA_SIZE;
     t->list.dram_stack = NULL;
     t->list.dram_stack_size = 0;
     t->list.output_buff = NULL;
@@ -298,11 +310,12 @@ s32 amHandleFrameMsg(AudioInfo *info, AudioInfo *lastInfo) {
     return TRUE;
 }
 
+/* firstTime is function-local static: notes/matching/audiomgr.md. */
 void amHandleDoneMsg(AudioInfo *info) {
-    static s32 D_801F4184 = TRUE;
+    static s32 firstTime = TRUE;
 
-    if ((osAiGetLength() >> 2) == 0 && D_801F4184 == FALSE) {
-        D_801F4184 = FALSE;
+    if ((osAiGetLength() >> 2) == 0 && firstTime == FALSE) {
+        firstTime = FALSE;
     }
 }
 
@@ -316,9 +329,9 @@ s32 amDma(s32 addr, s32 len, void *state) {
     void *handle;
     AMIoMesg *iomsg;
 
-    if ((addr & 0xFF000000) == 0xFF000000) {
+    if ((addr & DRIVE_ADDR) == DRIVE_ADDR) {
         handle = gAudioDriveHandle;
-        addr = (addr & 0xFFFFFF) + 0x140000;
+        addr = (addr & 0xFFFFFF) + DRIVE_ROM_BASE;
     } else {
         if (gSndFlags & 1) {
             return osVirtualToPhysical((void *)addr);

@@ -15,7 +15,7 @@ of the naming pass (notes/NAMING.md, notes/CALL_TREE.md).
 | `gPlayerActor` (0x802902D8) | `Actor` (physics owns it) | Glover. `unkD4->unk04` is the player state, `unkD4->unk06` the one before. The ball is D_8029F978 (physics). |
 | `gPlayer` (0x8028FBD8) | `Player` (0x5AC) | the player's own state: `stateLock`, `stateFrames`, `lastState`, `gait`, `inputLock`, `deathTimer`, `idleFrames`, `fallFrames`, `airJumpUsed`, `contactFrames`; five embedded actors (`unk030`, `probe` at +0x114 for the ledge and wall probes, three companions at +0x1F8/+0x2DC/+0x3C0); `catapult`, `ridden` (+`rideOffset`, `rideSphere`), `otherGlove`, the footprint (`footprint`, `footprintPos`, `footprintFrames`), `thought` (two sprites), `sfx[2]` |
 | `gPlayerStats[25]` (0x80290188) | s32 | `PSTAT_LIVES` 2, `PSTAT_HEALTH` 3, power-up timers 5..19 (which is which is not named yet: 9 makes the player bigger and faster, 10 faster with the "Blur" trail, 8 slower), `PSTAT_HURT_FRAMES` 21, `PSTAT_POTION` 22 / `PSTAT_CAST` 23 / 24 (the potion R casts) |
-| `gPlayerStateTable[45][45]` (0x801EEC44) | u8 | which state may follow which |
+| `sPlayerStateTable[45][45]` (0x801EEC44, static) | u8 | which state may follow which |
 | `gControlMode` (0x801EC740) | s32 | 0 the look-around view, 1 normal, 2 the ball-camera mode (levplat.c hides the player and follows the ball). Almost every voluntary state change needs 1. |
 
 ## Life cycle
@@ -36,10 +36,10 @@ of the naming pass (notes/NAMING.md, notes/CALL_TREE.md).
   `playerFootprintUpdate`, lean and fall handling, sound slots, the hurt
   flicker, the death countdown (`deathTimer` -> `playerLoseLife`), the
   shape change of the other glove (`playerGloveChangeUpdate`), then
-  `playerCatapultUpdate`, func_801748D0 (what the platform under the player
+  `playerCatapultUpdate`, `playerDrivePlats` (what the platform under the player
   drives), `playerStateUpdate`, `playerCompanionsUpdate`, orientation,
   and, while `stateLock` is 0, the transition walk: the first `j` with
-  `gPlayerStateTable[state][j]` and `playerCanEnterState(j)` is entered with
+  `sPlayerStateTable[state][j]` and `playerCanEnterState(j)` is entered with
   `playerSetState(j)`. Then the frame counters (`idleFrames`, `stateFrames`
   ...) and the per-frame speeds by power-up.
 - Damage: `playerDamage(kind, amount)` (enemies, bullets, spikes, levels)
@@ -54,7 +54,7 @@ of the naming pass (notes/NAMING.md, notes/CALL_TREE.md).
 velocities, sounds; `stateFrames` = 0; it may set `stateLock`), called from
 fifteen files. `playerStateUpdate` runs the current state's body every frame
 (its head first: the "Blur" trail, the contact flags, countdowns). The
-voluntary transitions are `gPlayerStateTable` x `playerCanEnterState`; bodies
+voluntary transitions are `sPlayerStateTable` x `playerCanEnterState`; bodies
 and other files also call `playerSetState` or store the state directly (a
 direct store skips the entry: `gPlayerActor.unkD4->unk04 = 2` is "falling"
 where `playerSetState(2)` is a jump).
@@ -67,14 +67,19 @@ Named states (include/player.h `PLAYER_STATE_*`), with what shows it:
 | 1 | WALK | stick > 5 on ground | gait -1/0/1/2 by speed picks clips 0x18/0xC/0x3A; `playerFootsteps`; playerControls pushes along the heading |
 | 2 | AIR | A on the ground (entry: upward speed from gPlayerSizeScale) | holding A in frames 1..4 adds height; a second A press while `airJumpUsed` is 0 is the double jump; a long fall is stored as 2 directly |
 | 3 | BALL | ball close in height, `unk532` | ball.unk2C = the player; the player's contacts copied from the ball; playerControls pushes the ball by the stick |
+| 4 | THROW_HIGH | B let go in AIM_HIGH (its only way in) | a frame later `playerThrowHigh` launches the ball (upward twice the push); sound 0xA7 |
+| 5 | AIM_LONG | A held 3 frames with the ball | held still; after 21 frames a copy of the ball (`playerMakeBallCopy`) is sent along `playerThrowLong`'s path; Z cancels to BALL |
+| 6 | THROW_LONG | A let go in AIM_LONG (its only way in) | a frame later `playerThrowLong` launches the ball (14 along the heading, 5.25 up); sound 0xAB; shares 16's body |
 | 7 | SKID | stick turned > 2.5 rad at speed > 3, or a slippery surface | clip 0x3D, sound 0x96, dust for four frames |
 | 8 | CROUCH | Z held 4 frames on ground | contact size 4, speed * 0.8 a frame |
 | 10 | CROUCH_END | Z released | size 13, a small hop |
+| 11 | AIM_HIGH | B held 5 frames, the ball within five radii in height | as AIM_LONG, along `playerThrowHigh`'s path; Z cancels to BALL |
 | 17 | LAND | contact after 2+ frames in the air states | clip 0x2D, footstep; on a platform with unk70 set it goes straight back to AIR |
 | 18 | POUND | Z in the air, falling slower than -9 | still for 3 frames, then -14 |
 | 19 | POUND_LAND | contact from POUND | sound 0xA6, dust, `playerMakeFootprint` (whose blast throws the ball up and hits enemies) |
 | 20 | ON_BALL | L in BALL | contact forced on, faces the ball's motion, the stick rolls the ball (reversed unless the save slot's unk11), walking clips 0/1 by speed; falls off to WALK |
 | 21 | CRAWL | stick in CROUCH for 5+ frames | moves only between animation frames 270 and 280 |
+| 22 | LUNGE | Z tapped (pressed and let go within 6 frames) on the ground | contact size 6.5, a hop of 6 at frame 4, pushed forward frames 4..21 by `sLungePush` (3.5, x0.95 a frame) |
 | 23 | EDGE_CLIMB | A or the stick from EDGE_HANG | turns at frame 10, pushes -0.2 then +0.2 |
 | 24 | EDGE_HANG | slow walk (or SKID) onto an edge with a drop of 30+ beyond (`playerFindEdge`) | turned 180, held at `gPlayerEdgePoint` on the platform |
 | 25 | LEDGE_GRAB | in the air, the `probe` 18 ahead finds a floor 0..12 below it | pulled to the ledge point |
@@ -89,13 +94,9 @@ Named states (include/player.h `PLAYER_STATE_*`), with what shows it:
 | 42 | LOCATE | B held with no ball to take | `playerThoughtBubble`; the bubble's widget points at the ball, or with unk564 at the nearest garib or flagged enemy |
 
 Not named yet (the bodies are read in player.c; what they are in the
-game is not shown well enough): 4/11 (B held then released with the ball:
-11 aims, the stick turning the heading; 4 lets the ball go with
-func_8017541C), 5/6 (the same with A; 6 shares 16's body and uses
-func_801754C0), 9 (Z with the ball: probes ahead, pushes ball or player),
-12, 13, 14/15/16 (around the ball bouncing: 14 sets the ball's upward speed
-and repeats on A/B), 22 (Z tapped on the ground: a forward lunge with a hop
-at frame 4), 30 (A tapped with the ball: the ball thrown up), 31 (the ball
+game is not shown well enough): 9 (Z with the ball: probes ahead, pushes
+ball or player), 12, 13, 14/15/16 (around the ball bouncing: 14 sets the
+ball's upward speed and repeats on A/B; 16 shares THROW_LONG's body), 30 (A tapped with the ball: the ball thrown up), 31 (the ball
 in reach, `playerBallInReach`), 33 (pitch turned pi, A rises, speed clamped:
 possibly swimming), 37..41, 43, 44 (the other glove's states: 37 its
 standing, 38 a hop on A, 39 on B, 44 on Z sends out a bullet that drags
@@ -117,8 +118,14 @@ the robot of level 0x28).
 
 ## Left
 
-Functions: func_80173F6C (sets state 2, `unk502` frames until the player is
-untied from unk2C; called by enemies), func_801748D0,
-func_8017541C, func_801754C0, func_80175560, func_80176C3C,
-func_80177888, func_80177910. Most `Player` members between +0x02 and +0x28,
-+0x4A4..+0x544 and +0x55C..+0x572; the power-up timers' identities.
+Functions: func_80173F6C (public: releases the player from its owner after
+`unk502` frames; `playerRelease` / `releaseTimer` proposed, the renames touch
+bullet.c, nme.c, nmeai.c and four more files), func_80177888. Most `Player`
+members between +0x04 and +0x26 and +0x4A8..+0x572 (the ones other files
+touch are theirs to rename with us); the power-up timers' identities.
+
+## Refactor step 2 (2026-12-10)
+
+player.c's file-scope functions and data are static; the states are
+`enum PlayerState`; `PSTAT_SCORE`/`PSTAT_GARIBS`; locals named; the matching
+measurements are in notes/matching/player.md (`[Mn]` in the code).

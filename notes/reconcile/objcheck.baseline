@@ -242,7 +242,7 @@
 ".rodata": "1 2 24 16 1d857c9c7908c5cb",
 ".text": "1 6 244 16 bb15114b35ad5562"
 },
-"symbols": "4 b9af1cb4a35331dd"
+"symbols": "2 cb355da2a3815b95"
 },
 "build/src/game/ball.c.o": {
 "functions": {
@@ -336,7 +336,7 @@
 ".rodata": "1 2 368 16 af7a9eeed4c772b6",
 ".text": "1 6 56d8 16 c42049128ba19e96"
 },
-"symbols": "68 be9801ad20e5a25b"
+"symbols": "24 b60b153049589e4e"
 },
 "build/src/game/cameo.c.o": {
 "functions": {
@@ -946,7 +946,7 @@
 ".rodata": "1 2 a2c 16 9127de2ed6759ee4",
 ".text": "1 6 623c 16 6ab1070ce4208d6c"
 },
-"symbols": "53 aafb1561218af8c5"
+"symbols": "36 355196796c4c8e13"
 },
 "build/src/game/nmeai.c.o": {
 "functions": {
@@ -979,7 +979,7 @@
 ".rodata": "1 2 3ac 16 5a6bf97ed9a545d2",
 ".text": "1 6 3628 16 886da55ad79439ef"
 },
-"symbols": "23 817d13e922355781"
+"symbols": "8 055a31c92c0bbee5"
 },
 "build/src/game/nmetype.c.o": {
 "functions": {
@@ -1026,7 +1026,7 @@
 ".rodata": "1 2 8ac 16 b2479e16d94484df",
 ".text": "1 6 be84 16 f3443a2d57996aca"
 },
-"symbols": "81 820a98cfc28137bc"
+"symbols": "35 00cc8768a490a7fc"
 },
 "build/src/game/objbank.c.o": {
 "functions": {
@@ -1168,7 +1168,7 @@
 ".rodata": "1 2 e60 16 a280d0601592790e",
 ".text": "1 6 1267c 16 86a60c8446f77ebb"
 },
-"symbols": "93 6dd6e85c0c8e7fac"
+"symbols": "32 8ecb02de0bfe2519"
 },
 "build/src/game/prof.c.o": {
 "functions": {
@@ -1348,7 +1348,7 @@
 ".data": "1 3 3274 16 db5eb93dab8f0a96",
 ".text": "1 6 0 16 da39a3ee5e6b4b0d"
 },
-"symbols": "422 b9bdb6da8b839830"
+"symbols": "2 c816608419f08c1f"
 },
 "build/src/game/shadow.c.o": {
 "functions": {
@@ -1419,7 +1419,7 @@
 ".rodata": "1 2 210 16 2dc7966f55cacfb1",
 ".text": "1 6 1e48 16 45dea219d75986b4"
 },
-"symbols": "30 56c4b37293d8a887"
+"symbols": "26 ab62725993685cbc"
 },
 "build/src/game/spike.c.o": {
 "functions": {

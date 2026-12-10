@@ -573,6 +573,11 @@ gGfxTask*, the local `Task` -> `GfxTask` with the SDK's OSScTask member names),
 the scheduler record's members (`Sched`/`GameCtx`, OSSched's roles) and its
 globals; include/variables.h and include/functions.h follow the tables.
 
+Refactor step 2, player (notes/names/player.tsv, "clean-player"): include/player.h
+follows the table for gSavedContactCount, gSavedSpherePos, gSavedSphereOffset and
+the Player members actionDelay, hopCount, bounceCount, ledgeDepth, wallFrames (used
+by player.c alone); the rest of the rows are player.c's statics.
+
 Refactor step 2, frontend (notes/names/frontend.tsv from "refactor step 2"):
 the variables the step made static take the `s` prefix (98 `static`
 rows continuing their address-name rows: a chain, as player.tsv has); func_8010E0D0 -> menuItemNop, func_8010E558 ->

@@ -1664,7 +1664,7 @@ gPcls = 0x802A2000; // size:0x8700
 
 // src/game/bullet.c DEFINES its .data. The sizes make the names inside its
 // three tables offsets.
-D_801F0280 = 0x801F0280; // size:0xB0
+gBulletSprites = 0x801F0280; // size:0xB0
 gBulletKinds = 0x801F0330; // size:0x1680
 D_801F19C0 = 0x801F19C0; // size:0x88
 // An s16 at 2 mod 4 that src/game/player.c names: without this splat pins
@@ -1720,12 +1720,12 @@ D_801EF894 = 0x801EF894; // size:0x3E0
 // multiple of four, and the sizes of its two tables.
 D_801EEBF2 = 0x801EEBF2; // defined:True
 D_801EEC12 = 0x801EEC12; // defined:True
-D_801EF46D = 0x801EF46D; // defined:True
-D_801EF46E = 0x801EF46E; // defined:True
-D_801EF46F = 0x801EF46F; // defined:True
-D_801EF471 = 0x801EF471; // defined:True
+sAimHighG = 0x801EF46D; // defined:True
+sAimHighB = 0x801EF46E; // defined:True
+sAimLongR = 0x801EF46F; // defined:True
+sAimLongB = 0x801EF471; // defined:True
 D_801EEC14 = 0x801EEC14; // size:0x2C
-gPlayerStateTable = 0x801EEC44; // size:0x7E9
+sPlayerStateTable = 0x801EEC44; // size:0x7E9
 
 // src/game/game.c's .data (notes/code_8011C7F0_DATA.md). Its variables at
 // addresses that are not a multiple of four are marked defined, and its
@@ -1946,3 +1946,4 @@ gAtanMax = 0x80284DB6; // defined:True
 gSnDelayCount = 0x801F5680; // defined:True
 gAudioHeap = 0x8002DC90;
 gAudioBankData = 0x80077070;
+firstTime = 0x801F4184;

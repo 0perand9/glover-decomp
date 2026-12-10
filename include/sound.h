@@ -71,15 +71,16 @@ struct AmbSndList {
 };
 
 void ambSndInit(void);
-void musicPlay(u8 arg0);
-s32 sfxPlayAt(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3);
-void sfxSlotStart(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
+void musicPlay(u8 song);
+s32 sfxPlayAt(s16 sound, Vec3f *pos, s16 vol, s16 pitch);
+void sfxSlotStart(SfxSlot *s, s16 sound, s16 vol, Vec3f *pos, s16 pitch);
 void sfxSlotStop(SfxSlot *s);
 void sfxSlotUpdate(SfxSlot *s);
-void ambSndAdd(s32 arg0, s32 arg1, s32 arg2);
+void ambSndAdd(s32 sound, s32 vol, s32 pan);
+void ambSndAddAt(s32 sound, s32 vol, Vec3f *pos, s16 pitch, s16 delay, s16 delayRand, s16 period, s16 platId, s16 arg8, f32 radius);
 void ambSndStopAll(void);
 void ambSndUpdate(void);
-s32 sfxPlay(s32 arg0, u8 arg1, u8 arg2, u8 arg3);
+s32 sfxPlay(s32 sound, u8 vol, u8 pan, u8 pitch);
 void cueUpdate(void);
 
 extern s32 gSfxRange;
