@@ -178,7 +178,6 @@ static f32   sMenuCamAngle;
 
 f32  sinf(f32 x);
 
-extern u8    D_801EC7EA;
 static Vec3f sMenuOrbitEyeBase;
 static Vec3f sMenuOrbitLookBase;
 static f32   sMenuOrbitAngle;
@@ -367,13 +366,11 @@ extern char  *D_801F0124;
 static s32    sSecretBankToggle;
 extern u8     gIntroCues[];
 extern u8     gOutroCues[];
-void screenObjInit(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 static s32  levelGetWorld(s8 level);
 void cueTableSet(void *table);
 static void levelSetup(s32 level);
 
 extern s32    *D_8028DA38;
-extern Vec3f   gViewUp;
 extern ScreenSpr    D_80289320;
 extern ScreenSpr    D_8028F5A0;
 extern ScreenSpr    D_8028F618;
@@ -3759,8 +3756,6 @@ static f32    sOutroCircleRate;
 static f32    sOutroFireballSpeed;
 static f32    sOutroSmokeRise;
 static s32    sOutroWhiteout;
-void bulletFlash(Vec3f *pos);
-void vec3RotateAxisAngle(Vec3f *dst, Vec3f *src, Quat *q);
 
 /* LEVEL_OUTRO's frame (levelTransition), keyed on the animation time `t` of the first
  * actor in the list (its ActAnim.unk4C). When that animation reports done

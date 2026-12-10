@@ -257,15 +257,11 @@ extern Plat     D_802904D4;
 extern Vec3f     D_8029F398[];
 
 void func_80145298(void *o, f32 t, s16 lo, s16 hi, f32 dt);
-f32 atan2Table(f32 a, f32 b);
 void quatSlerp(Quat *a, Quat *b, f32 t, Quat *out);
 void quatTurnTowardLong(Quat *a, Quat *b, f32 t, Quat *out);
 void quatFromYawAndNormal(Actor *a, Quat *out, Plane *pl);
 void quatTurnToward(Quat *a, Quat *b, f32 c, Quat *d);
-void quatToAxisAngle(Quat *a, Quat *b);
-void vec3RotateAxisAngle(Vec3f *a, Vec3f *b, Quat *c);
 MdlNode *mdlFindNode(MdlNode *root, s32 key);
-void footprintStep(s16 side);
 f32 findFloor(Vec3f *pos, Plane **pl, Plat **plat, struct ActCol *col);
 void platCarry(Vec3f *arg0, Vec3f *arg1, Vec3f *arg2, Vec3f *arg3, Vec3f *arg4, Quat *arg5, u8 arg6, s32 arg7, Plat *arg8, Plat *arg9);
 void actorTopPlane(Actor *a, Plane **best, s32 *bestIdx);

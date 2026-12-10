@@ -348,7 +348,6 @@ f32 sqrtf(f32 x);
 static void bulletFindTarget(Bullet *b, Vec3f *pos);
 static void bulletHit(Bullet *b, Actor *t);
 extern s16 D_801F18CE;
-f32 atan2Table(f32 y, f32 x);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))

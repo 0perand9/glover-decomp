@@ -101,11 +101,6 @@ typedef struct LaunchParams {
     /* 0x10 */ Vec3f vel;
 } LaunchParams;
 
-/* arg1 is the object's own position, not a byte buffer: the ROM passes
- * &o->unk034, and vec3DistSq -- a Vec3f distance, per src/game/light.c --
- * is called on that same address here. */
-extern f32  atan2Table(f32 y, f32 x);
-
 /* nmeUpdateBovva's callees and data. */
 extern f32  sqrtf(f32 x);
 

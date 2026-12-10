@@ -48,8 +48,6 @@
 #include "worldobj.h"
 #include "PR/gbi.h"
 
-extern Vec3f gViewUp;
-
 extern Gfx *gDisplayListHead;
 
 /* This object's .data, in the ROM's order. Set while a hint is being read;
@@ -117,7 +115,6 @@ Weather gWeather;
 #define LEN(v) sqrtf((v).x * (v).x + (v).y * (v).y + (v).z * (v).z)
 
 f32 sqrtf(f32);
-f32 atan2Table(f32 y, f32 x);
 static void tipPanelUpdate(Tip *p);
 
 static void buzzerUpdate(BuzzerNode *n);

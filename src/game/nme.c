@@ -75,8 +75,6 @@ extern f32  findFloor(Vec3f *pos, void **arg1, void **arg2, ActCol *col);
 static void nmeUpdate(s32 idx);
 static void nmeShrinkRibbons(Nme *o);
 
-extern f32  atan2Table(f32 y, f32 x);
-
 extern MdlNode *mdlFindNode(MdlNode *arg0, s32 arg1);
 extern WidgetDesc D_801F02C0;
 

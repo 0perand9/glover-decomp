@@ -186,7 +186,6 @@ extern void func_801C5580(f32 *d, f32 *a, f32 *b);
  * arguments. Checked: the cc1 -O2 -G0 output for the rest of this file is
  * byte-identical under this prototype, so actorAllocParts is unaffected. */
 extern s32  sprintf(void *buf, void *fmt, ...);
-extern void nmeUniqueModel(Actor *actor, s32 arg1);
 extern void quatSlerp(MdlKey *a, MdlKey *b, f32 t, Quat *out);
 extern void func_801C5B90(f32 *m, f32 a, f32 x, f32 y, f32 z);
 extern void mtxToQuat(f32 *m, u8 *name);
