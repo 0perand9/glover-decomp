@@ -27,6 +27,7 @@
 #include "bullet.h"
 #include "cameo.h"
 #include "camera.h"
+#include "cheat.h"
 #include "collect.h"
 #include "crc.h"
 #include "debug.h"
@@ -48,12 +49,14 @@
 #include "platform.h"
 #include "player.h"
 #include "prof.h"
+#include "puzzle.h"
 #include "records.h"
 #include "savegame.h"
 #include "sched.h"
 #include "screen.h"
 #include "shadow.h"
 #include "sound.h"
+#include "spike.h"
 #include "texbank.h"
 #include "text.h"
 #include "water.h"
@@ -173,22 +176,10 @@ extern void func_801CF530(s32 *arg0);
 extern void func_801CF5B8(s32 *arg0);
 
 extern s32  *D_8028DA38;
-extern void buildStatMtx(void);
-
-extern void cheatNameScroll(void);
 extern f32  func_801C4030(f32);
-extern void spikesUpdate(void);
-extern void pclUpdateAll(void);
-extern void puzzlesUpdate(void);
-extern void windUpdate(void);
-extern void footprintReap(void);
 extern void actorUpdate(void *);
 extern void bulletUpdateAll(void);
-extern void physicsLateUpdate(void);
-extern void ballUpdate(void);
 extern void camUpdate(void);
-extern void shadowsProbe(void);
-extern void cameoUpdateAll(void);
 extern s32 gCheatText;
 extern f32 D_8028D8A4;
 extern f32 D_8028D8A8;
@@ -212,8 +203,6 @@ extern void func_801C5224(u8 *a, u8 *b, u8 *c, f32 d, f32 e, f32 f, f32 g, f32 h
 
 extern Gfx *gDisplayListHead;
 extern s16 gViewport[8];
-/* The fog (screen.c defines it): its colour here, its enable below. */
-extern Fog gFog;
 extern void func_801C59C0(void *m, u16 *perspNorm, f32 fovy, f32 aspect, f32 near, f32 far, f32 scale);
 extern void func_801C4510(void *m, f32 xEye, f32 yEye, f32 zEye, f32 xAt, f32 yAt, f32 zAt, f32 xUp, f32 yUp, f32 zUp);
 extern u32 gGfxTaskDlSize[];
