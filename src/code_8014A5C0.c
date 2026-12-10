@@ -1828,7 +1828,7 @@ void func_8014D66C(void) {
     /* Every readout halves the distance to its target, and the second pair
      * doubles as the alpha of the entry's queued text. */
     for (i = 0; i < 9; i++) {
-        m = &D_80284DC0[i];
+        m = &gHudMeters[i];
         if (m->unk04 != m->unk00) {
             m->unk00 = m->unk00 + (m->unk04 - m->unk00) / 2;
         }
@@ -1840,25 +1840,25 @@ void func_8014D66C(void) {
         }
     }
 
-    sprintf(D_80284DC0[1].unk14->text, "%8d", D_80290188[0]);
+    sprintf(gHudMeters[1].unk14->text, "%8d", D_80290188[0]);
 
     /* Three lives pips, filled or empty, drawn from the same two templates. */
     for (i = 0; i < 3; i++) {
         o = (i < D_80290188[3]) ? &D_8028F5A0 : &D_8028F618;
-        o->unk18 = o->unk1C = D_80284DC0[2].unk00;
-        o->unk23 = D_80284DC0[2].unk08;
+        o->unk18 = o->unk1C = gHudMeters[2].unk00;
+        o->unk23 = gHudMeters[2].unk08;
         o->unk0C = (f32)(i * 0x10 + 0x20);
         func_8014B110(o);
     }
 
     D_8028F708.unk10 = 210.0f;
-    D_8028F708.unk18 = D_8028F708.unk1C = D_80284DC0[3].unk00;
-    D_8028F708.unk23 = D_80284DC0[3].unk08;
+    D_8028F708.unk18 = D_8028F708.unk1C = gHudMeters[3].unk00;
+    D_8028F708.unk23 = gHudMeters[3].unk08;
     D_8028F708.unk0C = 280.0f;
     func_8014B110(&D_8028F708);
 
     for (i = 0; i < 4; i++) {
-        D_80284DC0[3].unk14->text[i] = 0;
+        gHudMeters[3].unk14->text[i] = 0;
     }
     /* The lives count, clamped at zero, then a '*' appended by hand.
      *
@@ -1884,9 +1884,9 @@ void func_8014D66C(void) {
      * code_80145680.c's builtin-conflicting `s32 strlen(u8 *)`, or with a
      * plain func_801D20F8 extern, the base is fetched after the jal into $v1
      * and the function drops to 1072/1068. */
-    sprintf(D_80284DC0[3].unk14->text, "%2d", D_80290188[2] < 0 ? 0 : D_80290188[2]);
-    D_80284DC0[3].unk14->text[strlen(D_80284DC0[3].unk14->text)] = '*';
-    D_80284DC0[3].unk14->text[strlen(D_80284DC0[3].unk14->text) + 1] = 0;
+    sprintf(gHudMeters[3].unk14->text, "%2d", D_80290188[2] < 0 ? 0 : D_80290188[2]);
+    gHudMeters[3].unk14->text[strlen(gHudMeters[3].unk14->text)] = '*';
+    gHudMeters[3].unk14->text[strlen(gHudMeters[3].unk14->text) + 1] = 0;
 
     if (gGameState[0].level == 13 || gGameState[0].level == 18 || gGameState[0].level == 23 ||
         gGameState[0].level == 40 || gGameState[0].level == 28) {
@@ -1927,24 +1927,24 @@ void func_8014D66C(void) {
     }
 
     if (gGaribTotal != 0) {
-        D_80289320.unk23 = D_80284DC0[0].unk08;
-        D_80289320.unk18 = D_80289320.unk1C = D_80284DC0[0].unk00;
+        D_80289320.unk23 = gHudMeters[0].unk08;
+        D_80289320.unk18 = D_80289320.unk1C = gHudMeters[0].unk00;
         func_8014B110(&D_80289320);
         if (D_80290188[1] >= gGaribTotal && gGaribTotal > 0) {
             /* All collected: pulse the label. The 2147483648.0f in the pool is
              * gcc's float-to-unsigned bias for the u8 store, not a constant the
              * author wrote. */
-            D_80284DC0[0].unk14->b = 0x80;
+            gHudMeters[0].unk14->b = 0x80;
             /* Both colour chains are written r = g = value: the ROM stores g
              * first, then r. The reversed chain costs a row at each of the
              * two sites (1083 / 1084). */
-            D_80284DC0[0].unk14->r = D_80284DC0[0].unk14->g =
+            gHudMeters[0].unk14->r = gHudMeters[0].unk14->g =
                 sineWave(3.0f, (f32)D_802004E0, 0) * 64.0f + 127.0f + 64.0f;
         } else {
-            D_80284DC0[0].unk14->b = 0;
-            D_80284DC0[0].unk14->r = D_80284DC0[0].unk14->g = 0xFF;
+            gHudMeters[0].unk14->b = 0;
+            gHudMeters[0].unk14->r = gHudMeters[0].unk14->g = 0xFF;
         }
-        sprintf(D_80284DC0[0].unk14->text, "%d/%d", D_80290188[1], gGaribTotal);
+        sprintf(gHudMeters[0].unk14->text, "%d/%d", D_80290188[1], gGaribTotal);
     }
 
     gDPPipeSync(gDisplayListHead++);

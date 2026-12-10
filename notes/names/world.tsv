@@ -396,3 +396,11 @@ member	unk04	camPos	ObjRest	platRestUpdate saves the camera actor's position (D_
 member	unk14	armed	ObjRest	platRestUpdate watches for the ball only while it is set; cleared when the ball enters
 member	unk18	sizeTarget	ObjRest	platRestUpdate eases the platform's scale towards it
 member	unk1C	facing	ObjRest	script op 0x63's angle: platRestSequence turns the player to it; landOpPlatAttach rotates the offset by it
+#
+# --- batch 5: requested by render and frontend ---
+member	unk02	numVerts	MdlMesh	the vertex count: func_80151EC0 (code_80150110.c, view Unk80151EC0) walks that many Vec3f from +0x04 for the radius (render's request)
+member	unk10	uvs	MdlMesh	a texture coordinate per triangle corner: code_80150110.c relocates it and copies count * 12 bytes of it into unk14 (render's request)
+member	unk14	uvsSaved	MdlMesh	the copy of uvs code_80150110.c allocates and fills; code_801425D0.c animates uvs from it (render's request)
+member	unk18	colours2	MdlMesh	a second RGBA set: func_80153588 draws with it where func_801528E0 uses +0x0C; code_801425D0.c hands it to the RSP (render's request)
+member	unk20	textures	MdlMesh	a picture per triangle: code_80150110.c binds each with func_8014FCF8 and switches on change while drawing (render's request)
+var	D_80284DC0	gHudMeters	-	the HUD's nine meters (frontend's code_8014A5C0.c walks them); garibsUpdate/garibCollected/gainLife flash [0] score, [2] and [3] lives by setting .unk00 = 0x800

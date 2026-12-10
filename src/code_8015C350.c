@@ -2029,7 +2029,7 @@ void func_80162694(MdlNode *arg0) {
     if (arg0->unk38 != 0) {
         func_80162694(arg0->unk38);
     }
-    jfree(&arg0->unk14->unk14);
+    jfree(&arg0->unk14->uvsSaved);
 }
 
 /* Free every sprite of a model tree, logging each.  `__inline` without

@@ -1681,7 +1681,7 @@ void func_80131424(void) {
         if (D_80269F40[0] != NULL) {
             if (D_801FA750 != 0) {
                 D_80269F40[0]->unk26 = D_80269F40[0]->unk26 + MIN(MAX(-20, (100 - D_80269F40[0]->unk26) / 4), 20);
-                col = (s8 *)D_80269F40[0]->unkC8->unk0C->unk14->unk18;
+                col = (s8 *)D_80269F40[0]->unkC8->unk0C->unk14->colours2;
                 col[0] = sineWave(5.0f, D_802004E0, 0) * 63.0f + 192.0f;
                 col[1] = 0;
                 col[2] = 0;

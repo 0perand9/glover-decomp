@@ -865,7 +865,7 @@ void func_801528E0(MdlNode *arg0) {
 
     sp18 = 0;
     sp20 = arg0->unk14;
-    sp24 = sp20->unk10;
+    sp24 = sp20->uvs;
     sp28 = sp20->verts;
     sp30 = sp20->tris;
     sp3C = sp20->count / 10;
@@ -904,8 +904,8 @@ void func_801528E0(MdlNode *arg0) {
             if (sp1C >= 10) {
                 break;
             }
-            if (sp48 != *(arg0->unk14->unk20 + (sp1C + sp18) - 10)) {
-                sp48 = *(arg0->unk14->unk20 + (sp1C + sp18) - 10);
+            if (sp48 != *(arg0->unk14->textures + (sp1C + sp18) - 10)) {
+                sp48 = *(arg0->unk14->textures + (sp1C + sp18) - 10);
                 sp54 = gDisplayListHead++;
                 sp54->w0 = 0xE7000000;
                 sp54->w1 = 0;
@@ -946,8 +946,8 @@ void func_801528E0(MdlNode *arg0) {
             if (sp10 >= sp40) {
                 break;
             }
-            if (sp48 != arg0->unk14->unk20[sp18]) {
-                sp48 = arg0->unk14->unk20[sp18];
+            if (sp48 != arg0->unk14->textures[sp18]) {
+                sp48 = arg0->unk14->textures[sp18];
                 sp54 = gDisplayListHead++;
                 sp54->w0 = 0xE7000000;
                 sp54->w1 = 0;
@@ -988,13 +988,13 @@ void func_80153588(MdlNode *arg0) {
 
     sp18 = 0;
     sp20 = arg0->unk14;
-    sp24 = sp20->unk10;
+    sp24 = sp20->uvs;
     sp28 = sp20->verts;
     sp30 = sp20->tris;
     sp3C = sp20->count / 10;
     sp40 = sp20->count % 10;
     sp48 = 0;
-    sp50 = sp20->unk18;
+    sp50 = sp20->colours2;
     sp54 = gDisplayListHead++;
     sp54->w0 = 0xE7000000;
     sp54->w1 = 0;
@@ -1029,8 +1029,8 @@ void func_80153588(MdlNode *arg0) {
             if (sp1C >= 10) {
                 break;
             }
-            if (sp48 != *(arg0->unk14->unk20 + (sp1C + sp18) - 10)) {
-                sp48 = *(arg0->unk14->unk20 + (sp1C + sp18) - 10);
+            if (sp48 != *(arg0->unk14->textures + (sp1C + sp18) - 10)) {
+                sp48 = *(arg0->unk14->textures + (sp1C + sp18) - 10);
                 sp54 = gDisplayListHead++;
                 sp54->w0 = 0xE7000000;
                 sp54->w1 = 0;
@@ -1070,8 +1070,8 @@ void func_80153588(MdlNode *arg0) {
             if (sp10 >= sp40) {
                 break;
             }
-            if (sp48 != arg0->unk14->unk20[sp18]) {
-                sp48 = arg0->unk14->unk20[sp18];
+            if (sp48 != arg0->unk14->textures[sp18]) {
+                sp48 = arg0->unk14->textures[sp18];
                 sp54 = gDisplayListHead++;
                 sp54->w0 = 0xE7000000;
                 sp54->w1 = 0;

@@ -1853,3 +1853,4 @@ gMtxStack = 0x80284870; // defined:True
 gLandLastOp = 0x801EFD44; // defined:True
 gComboPitchStep = 0x801EFDB8; // defined:True
 gWeatherDropSize = 0x801F2180; // defined:True
+gHudMeters = 0x80284DC0; // defined:True

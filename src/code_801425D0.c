@@ -1271,7 +1271,7 @@ void func_80144AF8(Actor *a, f32 sx, f32 sz) {
     u16 e;
 
     mdl = a->unkC8->unk0C;
-    w = mdl->unk14->unk10;
+    w = mdl->unk14->uvs;
     if (w == NULL) {
         return;
     }
@@ -1368,8 +1368,8 @@ void func_80144F0C(MdlNode *m) {
     s32 d;
     Vec3f *v;
 
-    wave = m->unk14->unk10;
-    base = m->unk14->unk14;
+    wave = m->unk14->uvs;
+    base = m->unk14->uvsSaved;
     if (D_801EC8F0 == 0) {
         for (i = 0; i < m->unk14->count; i++) {
             for (j = 0; j < 3; j++) {

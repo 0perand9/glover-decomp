@@ -1689,7 +1689,7 @@ typedef struct TextEntry {
 /* One animated HUD readout (func_8014D66C, code_8014A5C0.c): a displayed
  * value (unk00) that eases halfway toward its target (unk04) every frame, a
  * second such pair (unk08/unk0C) that doubles as the alpha of the queued
- * text entry it drives (unk14). D_80284DC0 is nine of them; [3].unk14 is the
+ * text entry it drives (unk14). gHudMeters is nine of them; [3].unk14 is the
  * lives text, which is why 0x80284DC0 + 3*0x18 + 0x14 = 0x80284E1C shows up
  * as the hoisted slot address in that function. Four files, identical. */
 typedef struct Meter {
@@ -2572,15 +2572,15 @@ typedef struct { u16 u, v; } Uv;
  * a time through a u8 or s8 pointer, stepping 4. */
 typedef struct MdlMesh {
     /* 0x00 */ s16    count;
-    /* 0x02 */ s16    unk02;
+    /* 0x02 */ s16    numVerts;
     /* 0x04 */ Vec3f *verts;
     /* 0x08 */ Tri   *tris;
     /* 0x0C */ RGBA  *unk0C;
-    /* 0x10 */ Uv    *unk10;
-    /* 0x14 */ Uv    *unk14;
-    /* 0x18 */ RGBA  *unk18;
+    /* 0x10 */ Uv    *uvs;
+    /* 0x14 */ Uv    *uvsSaved;
+    /* 0x18 */ RGBA  *colours2;
     /* 0x1C */ u8     pad1C[4];
-    /* 0x20 */ Src  **unk20;
+    /* 0x20 */ Src  **textures;
 } MdlMesh; /* 0x24 shown */
 
 /* A node of a model's tree, 0x40 bytes (code_80191120.c allocates and

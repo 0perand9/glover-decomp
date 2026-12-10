@@ -2076,12 +2076,12 @@ void stNewLevel(s32 level) {
     func_8014A460(&D_80289320, "acard0001.bmp", 0x23, 0x1B, 5, 0);
     D_80289320.unk70 = D_801F1BE4;
     for (i = 0; i < 9; i++) {
-        D_80284DC0[i].unk04 = 0x400;
-        D_80284DC0[i].unk0C = 0xFF;
+        gHudMeters[i].unk04 = 0x400;
+        gHudMeters[i].unk0C = 0xFF;
     }
-    D_80284DC0[1].unk14 = textPrint(0xB4, 0x12, 0xFF, 0xFF, 0xFF, D_80284DC0[1].unk08, 1.0f, 1.0f, 0, "", 0);
-    D_80284DC0[3].unk14 = textPrint(0xDC, 0xC7, 0xFF, 0xFF, 0xFF, D_80284DC0[3].unk08, 1.0f, 1.0f, 0, "", 0);
-    D_80284DC0[0].unk14 = textPrint(0x36, 0x12, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, "", 0);
+    gHudMeters[1].unk14 = textPrint(0xB4, 0x12, 0xFF, 0xFF, 0xFF, gHudMeters[1].unk08, 1.0f, 1.0f, 0, "", 0);
+    gHudMeters[3].unk14 = textPrint(0xDC, 0xC7, 0xFF, 0xFF, 0xFF, gHudMeters[3].unk08, 1.0f, 1.0f, 0, "", 0);
+    gHudMeters[0].unk14 = textPrint(0x36, 0x12, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, "", 0);
     D_80290188[4] = 0;
     if (gGameState[0].mode != 0xD) {
         if (gGameState[0].level < 0x2E) {
@@ -2137,7 +2137,7 @@ void func_80120A90(void) {
     D_8028D7E8.unk78.z = 1.57f;
     D_8028D7E8.unkC8->unk0C->flags.h.h32 |= 2;
     D_8028D7E8.unk26 = 0x80;
-    D_8028D7E8.unkC8->unk0C->unk14->unk20[0] = D_80297918;
+    D_8028D7E8.unkC8->unk0C->unk14->textures[0] = D_80297918;
     func_8015C350(&D_8028D7E8.unk9C, &D_8028D7E8.unk78.x);
 
     func_80142928(&D_8028D8D8, "fadestar.ndo", 0.0f, 0.0f, 400.0f, 0);
@@ -2153,7 +2153,7 @@ void func_80120A90(void) {
     D_8028D8D8.unkC8->unk0C->flags.h.h32 |= 2;
     D_8028D8D8.unk26 = 0x80;
     for (i = 0; i < D_8028D8D8.unkC8->unk0C->unk14->count; i++) {
-        D_8028D8D8.unkC8->unk0C->unk14->unk20[i] = D_80297918;
+        D_8028D8D8.unkC8->unk0C->unk14->textures[i] = D_80297918;
     }
     func_8015C350(&D_8028D8D8.unk9C, &D_8028D8D8.unk78.x);
 }
@@ -5387,7 +5387,7 @@ void func_8012A738(u8 r, u8 g, u8 b) {
     u8 *p;
     s32 i;
 
-    p = (u8 *)D_8028D7E8.unkC8->unk0C->unk14->unk18;
+    p = (u8 *)D_8028D7E8.unkC8->unk0C->unk14->colours2;
     for (i = 0; i < 4; i++) {
         p[0] = r;
         p[1] = g;

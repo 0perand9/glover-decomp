@@ -481,11 +481,11 @@ void garibsUpdate(void) {
                     if (s->kind != 0) {
                         if (D_80290188[3] < 3) {
                             D_80290188[3]++;
-                            D_80284DC0[2].unk00 = 0x800;
+                            gHudMeters[2].unk00 = 0x800;
                         }
                         p = func_801B66D4(0x1B, &s->spr.unk0C, &D_801ED3C4, 0, 0);
                         scoreAdd(mult * 500);
-                        D_80284DC0[0].unk00 = 0x800;
+                        gHudMeters[0].unk00 = 0x800;
                         func_8014E8B4(D_80289320.unk0C.x, D_80289320.unk0C.y, 6, 0);
                         if (s->kind == 2) {
                             gainLife();
@@ -1157,7 +1157,7 @@ Collect *collectNew(s16 type, Vec3f *pos, s16 arg2, s16 arg3) {
  * this copy. */
 __inline void gainLife(void) {
     D_80290188[2]++;
-    D_80284DC0[3].unk00 = 0x800;
+    gHudMeters[3].unk00 = 0x800;
     func_801793DC(0x8F, 100, 0x80, 0x80);
     func_801793DC(0x10D, 100, 0x80, 0x80);
 }
@@ -1166,12 +1166,12 @@ void garibCollected(Vec3f *pos, s16 arg1, s16 arg2) {
     func_80178134(arg2, pos, 100, arg1);
     if (++D_80290188[1] % 10 == 0 && D_80290188[3] < 3) {
         D_80290188[3]++;
-        D_80284DC0[2].unk00 = 0x800;
+        gHudMeters[2].unk00 = 0x800;
     }
     if (D_80290188[1] % D_801E7500[gSaveSlots[gSaveSlotIndex].unk11].unk01 == 0) {
         gainLife();
     }
-    D_80284DC0[0].unk00 = 0x800;
+    gHudMeters[0].unk00 = 0x800;
     if (D_80290188[1] == gGaribTotal) {
         scoreAdd(5000);
         func_80178134(0x110, &D_802902D8.unk34, 100, 0x80);

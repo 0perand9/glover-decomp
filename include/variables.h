@@ -141,7 +141,7 @@ extern s16 D_801EC878;
 extern Kind D_801F0330[];
 
 /* The HUD meters of src/code_8014A5C0.c; [3] is the lives readout. (code_8018B310.c) */
-extern Meter D_80284DC0[];
+extern Meter gHudMeters[];
 
 extern ListB D_8028D9C0;
 extern ListC D_8028F350;
