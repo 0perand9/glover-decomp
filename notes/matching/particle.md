@@ -151,4 +151,7 @@ in include/particle.h and every local declaration dropped, all 185 objects
 are byte-identical (objcheck). The header line cannot land alone (it
 conflicts with the callers' locals, which are groups B and C's files), so it
 is staged as notes/patches/pclburst_footprintstep_prototypes.patch, to be
-applied in one commit with the callers' side.
+applied in one commit with the callers' side. Since group B's merge, ball,
+bullet, collect, nme and puzzle declare `s16 kind` themselves; cameo.c,
+game.c and levelcode.c (group C) still declare `s32 arg2`, and they are what
+keeps the line out of include/particle.h.

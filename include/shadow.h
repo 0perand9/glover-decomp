@@ -65,6 +65,7 @@ s32 footprintInit(Footprint *fp, Vec3f *pos, Vec3f *normal, f32 size, f32 life, 
 void footprintLink(Footprint *fp);
 void footprintFree(Footprint *fp);
 void footprintReap(void);
+void footprintStep(s16 side);
 void footprintsDraw(void);
 void platShadowsCreate(void);
 void drawSetTranslucent(u8 alpha);

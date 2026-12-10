@@ -357,6 +357,5 @@ struct FootprintList {
 The definition's `s16 side` is the ROM's: with `s32 side` func_801A87CC
 changes. player.c declares it `void footprintStep(s32 a);`. Measured: with
 `void footprintStep(s16 side);` in include/shadow.h and player.c's line
-dropped, all 185 objects are byte-identical. Staged with pclBurst's in
-notes/patches/pclburst_footprintstep_prototypes.patch (it touches player.c,
-group B's).
+dropped, all 185 objects are byte-identical. Once group B's player.c
+declared it `(s16 side)` itself, the prototype went into include/shadow.h.
