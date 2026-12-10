@@ -35,9 +35,9 @@ of the naming pass (notes/NAMING.md, notes/CALL_TREE.md).
   into heading and push by state), then `playerUpdate`:
   `playerFootprintUpdate`, lean and fall handling, sound slots, the hurt
   flicker, the death countdown (`deathTimer` -> `playerLoseLife`), the
-  shape change of the other glove (func_80176758), then
+  shape change of the other glove (`playerGloveChangeUpdate`), then
   `playerCatapultUpdate`, func_801748D0 (what the platform under the player
-  drives), `playerStateUpdate`, func_80174D4C (the companions), orientation,
+  drives), `playerStateUpdate`, `playerCompanionsUpdate`, orientation,
   and, while `stateLock` is 0, the transition walk: the first `j` with
   `gPlayerStateTable[state][j]` and `playerCanEnterState(j)` is entered with
   `playerSetState(j)`. Then the frame counters (`idleFrames`, `stateFrames`
@@ -118,7 +118,7 @@ the robot of level 0x28).
 ## Left
 
 Functions: func_80173F6C (sets state 2, `unk502` frames until the player is
-untied from unk2C; called by enemies), func_801748D0, func_80174D4C,
-func_8017541C, func_801754C0, func_80175560, func_80176758, func_80176C3C,
+untied from unk2C; called by enemies), func_801748D0,
+func_8017541C, func_801754C0, func_80175560, func_80176C3C,
 func_80177888, func_80177910. Most `Player` members between +0x02 and +0x28,
 +0x4A4..+0x544 and +0x55C..+0x572; the power-up timers' identities.

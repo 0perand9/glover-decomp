@@ -1764,7 +1764,7 @@ typedef struct Meter {
  * and +0x4A4 the ROM takes addresses at 0xE4 spacing (0x8028FDD0,
  * 0x8028FEB4, 0x8028FF98, each related to its own +0xC8 in func_8018C700 or
  * func_8018D39C): three more actor records, five in all from +0x30, which
- * func_80174D4C confirms.  Other matched files still declare several of these addresses
+ * playerCompanionsUpdate confirms.  Other matched files still declare several of these addresses
  * as their own externs (gPlayer as an s16 in src/code_801AE510.c,
  * D_8028FBF4 in src/code_8011AB30.c, D_8029014C in two); those files touch
  * them once per block, where the two spellings assemble identically. */
@@ -1800,7 +1800,7 @@ typedef struct Player {
     /* 0x02C */ s32    airJumpUsed;
     /* 0x030 */ Actor  unk030;
     /* 0x114 */ Actor  probe;
-    /* 0x1F8 */ Actor  unk1F8;     /* three more actor records: func_80174D4C works on each by */
+    /* 0x1F8 */ Actor  unk1F8;     /* three more actor records: playerCompanionsUpdate works on each by */
     /* 0x2DC */ Actor  unk2DC;     /* its members (their unkC8, unk78, unk9C, unkBC ...) off one */
     /* 0x3C0 */ Actor  unk3C0;     /* base register each */
     /* 0x4A4 */ f32    unk4A4;
@@ -1866,7 +1866,7 @@ typedef struct Player {
                                     * func_801ADFC8 (801A8E30, which had it as a u16 global of its own,
                                     * D_80290118) indexes it by its argument (0x801ADFD8..E8).
                                     * The third element is +0x544, which code_80165340.c had
-                                    * as a scalar `unk544` (func_80176758: lh at 0x80176780,
+                                    * as a scalar `unk544` (playerGloveChangeUpdate: lh at 0x80176780,
                                     * sh at 0x8017691C) and code_8011AB30.c as a global of its
                                     * own; a constant index gives the same instructions. Not
                                     * four: both loops stop at 3, and unk546 is its own member */

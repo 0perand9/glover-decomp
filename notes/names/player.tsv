@@ -117,3 +117,7 @@ var	D_801EEBD4	gRideBlur	-	the second "Blur" trail (jalloc(0x578, 1, "Blur")), m
 var	D_801EC784	gLookEyeStep	-	in the look-around view playerControls moves the eye toward its place by at most this much a frame (vec3AccScaled by D_801EC784 / distance)
 var	D_801EC788	gLookAtDistance	-	lookViewExit puts the camera's look-at point this far in front of the eye (scaled by the zoom clamped to [0.5, 1])
 var	D_801EC794	gLookExitPitch	-	the pitch playerControls turns the eye back to on leaving the look-around view (with gLookSavedYaw)
+#
+# --- batch 4 ---
+func	func_80176758	playerGloveChangeUpdate	-	playerUpdate calls it while gPlayer.unk540[2] runs: shrinks the player and rebuilds it as the other glove (model D_802996E4, otherGlove = 1, state 0x25), or shrinks it back and calls playerRestoreGlove
+func	func_80174D4C	playerCompanionsUpdate	-	moves the three actors embedded in gPlayer at +0x1F8/+0x2DC (circling the player 20 out, bobbing on sineWave, shrinking on their timers) and +0x3C0 (hung 22 off what it is tied to); playerUpdate calls it every frame

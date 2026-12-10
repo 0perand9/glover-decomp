@@ -279,9 +279,9 @@ void playerLoseLife(void);
 void playerCatapultUpdate(void);
 s32 playerFindEdge(Actor *a, Plane *pl);
 void func_801748D0(void);
-void func_80174D4C(void);
+void playerCompanionsUpdate(void);
 void playerCheckSlide(Plane *pl);
-void func_80176758(void);
+void playerGloveChangeUpdate(void);
 void playerFootprintUpdate(void);
 s32 playerCanTakeBall(void);
 s32 playerBallInReach(void);
@@ -4083,7 +4083,7 @@ void playerStateUpdate(void) {
  *           to, else the player), which ends in state 2 and the camera's
  *           unk1C8.  With unk1E still running the function stops here.
  *   middle  playerCatapultUpdate (catapults), func_801748D0 (platforms),
- *           playerStateUpdate (the state), func_80174D4C (helpers); the ball
+ *           playerStateUpdate (the state), playerCompanionsUpdate (helpers); the ball
  *           while gPlayerStats[19] holds it to the player.
  *   after   the countdown in unk00 (1000 + animation while that animation
  *           runs; 2000 until landing); the orientation D_801EEBD8 the
@@ -4290,7 +4290,7 @@ void playerUpdate(void) {
         if (--gPlayer.deathTimer == 0) {
             playerLoseLife();
         }
-        func_80174D4C();
+        playerCompanionsUpdate();
         if (gPlayerActor.unkD8->unk000[0] != NULL && gPlayer.deathTimer < 0x46) {
             func_801B33A0(&gPlayerActor, &sp48, &i);
             gPlayerActor.unk28 |= 0x4000;
@@ -4351,7 +4351,7 @@ void playerUpdate(void) {
         }
     }
     if (gPlayer.unk540[2] != 0) {
-        func_80176758();
+        playerGloveChangeUpdate();
     }
     if (gPlayerActor.unkD4->unk04 != PLAYER_STATE_TAKE_BALL && gPlayerActor.unkD4->unk04 != PLAYER_STATE_EDGE_HANG && gPlayerActor.unkD4->unk04 != PLAYER_STATE_EDGE_CLIMB) {
         gPlayer.unk4BC = NULL;
@@ -4359,7 +4359,7 @@ void playerUpdate(void) {
     playerCatapultUpdate();
     func_801748D0();
     playerStateUpdate();
-    func_80174D4C();
+    playerCompanionsUpdate();
     if (gPlayerStats[19] != 0) {
         D_8029F978.unk2C = &gPlayerActor;
         D_8029F468.unk16 = 0;
@@ -5165,7 +5165,7 @@ s32 playerBallInReach(void) {
  *    src/code_801A8E30.c declares (functions.h);
  *  - sp10's vector part is copied from sp40 a float at a time
  *    (0x8017530C..0x80175328): a Quat's members from a Vec3f's. */
-void func_80174D4C(void) {
+void playerCompanionsUpdate(void) {
     Quat sp10;
     Quat sp20;
     Quat sp30;
@@ -5700,7 +5700,7 @@ void playerLetGo(void) {
  * is one chain x, y, z from the left (x is stored in each arm and the y and
  * z stores are shared, 0x801768F8), and unk058[0].unk1C is stored ahead of
  * unk18. */
-void func_80176758(void) {
+void playerGloveChangeUpdate(void) {
     if (gPlayer.otherGlove != 0) {
         if (gPlayer.unk540[2] < 0x32) {
             VSCALE(&gPlayerActor.unkBC, 0.5);
