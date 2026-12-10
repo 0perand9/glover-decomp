@@ -306,7 +306,7 @@ static void actionsStart(ActionList *l) {
     l->running = 1;
     for (n = (Action *)l->sentinel.next; n != (Action *)&l->sentinel; n = (Action *)n->links.next) {
         if (n->timer == -1) {
-            if (n->flags & 0x200) {
+            if (n->flags & ACTION_FLAG_RANDOM_DELAY) {
                 n->timer = n->delay + randInt(6) * 5;
             } else {
                 n->timer = n->delay;
@@ -369,13 +369,13 @@ static void actionDo(Action *a) {
         }
         gCamera.unk1A0 = 0;
     }
-    if (a->kind == 0 && a->target < 0) {
+    if (a->kind == ACTION_PATH_SPEED && a->target < 0) {
         p = platFind(-a->target);
         p->act.pos.y += p->act.vel.y = a->value;
         return;
     }
-    if (a->kind == 7) {
-        if (a->flags & 0x100) {
+    if (a->kind == ACTION_SWITCH) {
+        if (a->flags & ACTION_FLAG_VENTS) {
             n = &gVentList.sentinel;
             do {
                 n = ventFindNext(n, a->target);
@@ -387,7 +387,7 @@ static void actionDo(Action *a) {
                 }
             } while (n != NULL);
         }
-        if (a->flags & 0x400) {
+        if (a->flags & ACTION_FLAG_BUZZERS) {
             o = &gBuzzerList.sentinel;
             do {
                 o = buzzerFindNext(o, a->target);
@@ -405,10 +405,10 @@ static void actionDo(Action *a) {
         }
     }
     switch (a->kind) {
-    case 42:
+    case ACTION_SCORE:
         scoreAdd(a->value);
         break;
-    case 41:
+    case ACTION_FOG:
         gFog.r = a->args.w[0];
         gFog.g = a->args.w[1];
         gFog.b = a->args.w[2];
@@ -416,11 +416,11 @@ static void actionDo(Action *a) {
         gViewFar = a->args.w[4];
         D_8028D7E0 = gFog;
         break;
-    case 40:
+    case ACTION_BACKDROP:
         texFind((void **)&gBackdrops.sentinel.next->tex, *(s32 *)a->cam, 1);
         gBackdrops.sentinel.next->tex->height--;
         break;
-    case 39:
+    case ACTION_SOUND:
         if (a->args.w[1] > 0) {
             ambSndAddAt(a->args.w[0], a->args.w[1], &a->cam->unk00, a->args.w[2], a->args.w[3], a->args.w[4],
                           a->args.w[5], a->value, a->target, 0.0f);
@@ -454,63 +454,63 @@ static void actionDo(Action *a) {
         D_801EFCFC = 0;
         gBall.flags |= 0x19;
         break;
-    case 20:
+    case ACTION_CAM_DIST:
         gCamDist = a->value;
         if (gCameos.count != 0 && gCameos.head.next->frame != 0) {
             gCamera.dist = a->value;
         }
         break;
-    case 21:
+    case ACTION_CAM_HEIGHT:
         gCamHeight = a->value;
         break;
-    case 14:
+    case ACTION_PICKUP:
         g = collectNew(a->target, &a->args.vec, 0, a->flags);
         g->tag = a->value;
         g->act.scale.x = g->act.scale.y = g->act.scale.z = 0.0f;
         pclBurst(&g->act.pos, 6, 0x13);
         screenFadeSet(0, 0, 0xFF, 0xF5, -0x1E);
         break;
-    case 36:
+    case ACTION_CAMEO:
         cameoStart(a->target);
         break;
-    case 35:
+    case ACTION_GRAVITY:
         gGravity = a->value;
         break;
-    case 34:
+    case ACTION_QUAKE:
         quakeStart(a->args.w[0], a->args.w[1], a->args.w[2], a->args.w[3], 3);
         break;
-    case 33:
+    case ACTION_WATER_LEVEL:
         waterFind(a->target)->levelTo = a->value;
         break;
-    case 11:
-        if (a->flags & 0x80) {
+    case ACTION_VAR_SET:
+        if (a->flags & ACTION_FLAG_VALUE_IS_VAR) {
             gPuzzleVars[a->target] = gPuzzleVars[(s32)a->value];
         } else {
             gPuzzleVars[a->target] = a->value;
         }
         break;
-    case 12:
-        if (a->flags & 0x80) {
+    case ACTION_VAR_ADD:
+        if (a->flags & ACTION_FLAG_VALUE_IS_VAR) {
             gPuzzleVars[a->target] += gPuzzleVars[(s32)a->value];
         } else {
             gPuzzleVars[a->target] += a->value;
         }
         break;
-    case 13:
-        if (a->flags & 0x80) {
+    case ACTION_VAR_SUB:
+        if (a->flags & ACTION_FLAG_VALUE_IS_VAR) {
             gPuzzleVars[a->target] -= gPuzzleVars[(s32)a->value];
         } else {
             gPuzzleVars[a->target] -= a->value;
         }
         break;
-    case 19:
+    case ACTION_CAM_MARK:
         if (gPlayerActor.stats->warp == NULL && gControlMode != 0 && gPlayer.unk508->rest->countdown == 0) {
             gPuzzleCamPos = a->args.vec;
             gCamZoomLocked = 1;
             gPuzzleCamFrame = gModeFrames;
         }
         break;
-    case 18:
+    case ACTION_CAM_SHOT:
         if (gCamera.shotTimer == 0 && gPlayerActor.stats->warp == NULL && gControlMode != 0 &&
             gPlayer.unk508->rest->countdown == 0) {
             if (gModeFrames == gPuzzleCamFrame) {
@@ -523,14 +523,14 @@ static void actionDo(Action *a) {
             gCamZoomLocked = 1;
         }
         break;
-    case 22:
+    case ACTION_NME_STEP:
         for (i = 0; i < gNmeCount; i++) {
             if (gNmes[i].ai.unk19C == a->target) {
                 nmeSetStep(&gNmes[i], a->value, 1);
             }
         }
         break;
-    case 15:
+    case ACTION_NME_APPEAR:
         for (i = 0; i < gNmeCount; i++) {
             if (gNmes[i].ai.unk19C == a->target && gNmes[i].actor.unk22 == 0) {
                 gNmes[i].actor.unk22 = 1;
@@ -546,22 +546,22 @@ static void actionDo(Action *a) {
             }
         }
         break;
-    case 23:
+    case ACTION_WIND:
         b = &gWindList.sentinel;
         while ((b = windFindNext(b, a->target)) != NULL) {
             b->on = a->value;
         }
         break;
-    case 24:
+    case ACTION_GARIB_RELEASE:
         if (a->flags >= 0) {
             garibGpRelease(a->target, a->value);
             a->flags--;
         }
         break;
-    case 25:
+    case ACTION_CAM_BASE_HEIGHT:
         gCamera.baseHeight = a->cam->unk00.x;
         break;
-    case 26:
+    case ACTION_CAM_WANT_DIST:
         gCamZoomLocked = 1;
         gCamera.wantDist = a->cam->unk00.x;
         break;
@@ -614,7 +614,7 @@ static void actionDo(Action *a) {
         gCamera.unk14C = 1;
         gCamera.unk150 = a->cam->unk00.x;
         break;
-    case 28:
+    case ACTION_CAM_GLIDE:
         gCamera.mode = 1;
         gCamera.glideTo = a->cam->unk00;
         gCamZoomLocked = 1;
@@ -629,30 +629,30 @@ static void actionDo(Action *a) {
             it = platFindNext(it, a->target);
             if (it != NULL) {
                 p = it;
-                if (a->kind == 0 || a->kind == 3) {
+                if (a->kind == ACTION_PATH_SPEED || a->kind == ACTION_PATH_GOTO) {
                     it->pathStop = 0;
-                    if (a->flags & 2) {
-                        it->pathStop = 2;
-                    } else if (a->flags & 1) {
-                        it->pathStop = 1;
+                    if (a->flags & ACTION_FLAG_STOP_AT_NEXT) {
+                        it->pathStop = PLAT_STOP_AT_NEXT;
+                    } else if (a->flags & ACTION_FLAG_STOP_AT_FIRST) {
+                        it->pathStop = PLAT_STOP_AT_FIRST;
                     }
-                } else if (a->kind == 2) {
+                } else if (a->kind == ACTION_ORBIT_SPEED) {
                     it->orbitStop = 0;
-                    if (a->flags & 2) {
-                        it->orbitStop = 2;
-                    } else if (a->flags & 1) {
-                        it->orbitStop = 1;
+                    if (a->flags & ACTION_FLAG_STOP_AT_NEXT) {
+                        it->orbitStop = PLAT_STOP_AT_NEXT;
+                    } else if (a->flags & ACTION_FLAG_STOP_AT_FIRST) {
+                        it->orbitStop = PLAT_STOP_AT_FIRST;
                     }
-                } else if (a->kind == 1 || a->kind == 4) {
+                } else if (a->kind == ACTION_SPIN_SPEED || a->kind == ACTION_SPIN_GOTO) {
                     it->spinStop = 0;
-                    if (a->flags & 2) {
-                        it->spinStop = 2;
-                    } else if (a->flags & 1) {
-                        it->spinStop = 1;
+                    if (a->flags & ACTION_FLAG_STOP_AT_NEXT) {
+                        it->spinStop = PLAT_STOP_AT_NEXT;
+                    } else if (a->flags & ACTION_FLAG_STOP_AT_FIRST) {
+                        it->spinStop = PLAT_STOP_AT_FIRST;
                     }
                 }
                 switch (a->kind) {
-                case 8:
+                case ACTION_CARRY:
                     p->unk5C = a->args.vec;
                     if (sqrtf(p->unk5C.x * p->unk5C.x + p->unk5C.y * p->unk5C.y + p->unk5C.z * p->unk5C.z) != 0.0f) {
                         p->flags |= PLAT_FLAG_CARRIES;
@@ -660,15 +660,15 @@ static void actionDo(Action *a) {
                         p->flags &= ~PLAT_FLAG_CARRIES;
                     }
                     break;
-                case 16:
+                case ACTION_VELOCITY:
                     p->act.vel = a->args.vec;
                     break;
-                case 37:
+                case ACTION_PATH_DIR:
                     p->path->dir = a->value;
                     break;
-                case 0:
-                    if (a->value != 0.0f || (a->flags & 4)) {
-                        if ((a->flags & 4) && a->value != 0.0f && p->path->wait != 0) {
+                case ACTION_PATH_SPEED:
+                    if (a->value != 0.0f || (a->flags & ACTION_FLAG_NOW)) {
+                        if ((a->flags & ACTION_FLAG_NOW) && a->value != 0.0f && p->path->wait != 0) {
                             p->path->wait = 1;
                         }
                         if (a->value != -1.0f) {
@@ -682,10 +682,10 @@ static void actionDo(Action *a) {
                         }
                     }
                     break;
-                case 1:
-                    if (a->value != 0.0f || (a->flags & 4)) {
+                case ACTION_SPIN_SPEED:
+                    if (a->value != 0.0f || (a->flags & ACTION_FLAG_NOW)) {
                         p->spin->speed = a->value;
-                        if (a->flags & 4) {
+                        if (a->flags & ACTION_FLAG_NOW) {
                             if (a->value != 0.0f && p->spin->wait != 0) {
                                 p->spin->wait = 1;
                             }
@@ -697,33 +697,33 @@ static void actionDo(Action *a) {
                         }
                     }
                     break;
-                case 5:
+                case ACTION_SPIN_PAUSE:
                     p->spin->pause = a->value;
                     if (a->value == 0.0f) {
                         p->spin->wait = a->value;
                     }
                     break;
-                case 2:
-                    if (a->value != 0.0f || (a->flags & 4)) {
+                case ACTION_ORBIT_SPEED:
+                    if (a->value != 0.0f || (a->flags & ACTION_FLAG_NOW)) {
                         p->orbit->speed = a->value;
                         if (p->orbit->speed == 0.0f) {
                             p->act.vel = D_801ED3C4;
                         }
                     }
                     break;
-                case 3:
+                case ACTION_PATH_GOTO:
                     p->path->target = (p->path->numPoints + (s32)a->value - 1) % p->path->numPoints;
                     p->path->wait = 1;
                     break;
-                case 6:
+                case ACTION_SPIN_AXIS:
                     p->spin->axes.b[0] = p->spin->axes.b[1] = p->spin->axes.b[2] = 0;
                     p->spin->axes.b[(s32)a->value] = 1;
                     break;
-                case 4:
+                case ACTION_SPIN_GOTO:
                     p->spin->nextStop = a->value;
                     break;
-                case 7:
-                    if (a->flags & 8) {
+                case ACTION_SWITCH:
+                    if (a->flags & ACTION_FLAG_FAN) {
                         if (a->value == 2.0f) {
                             p->fan->on = 1 - p->fan->on;
                         } else {
@@ -733,13 +733,13 @@ static void actionDo(Action *a) {
                             p->act.flags |= 0x400;
                         }
                     }
-                    if (a->flags & 0x10) {
+                    if (a->flags & ACTION_FLAG_TELEPORT) {
                         p->tele->on = a->value;
                     }
-                    if (a->flags & 0x20) {
+                    if (a->flags & ACTION_FLAG_CATAPULT) {
                         p->cat->unk14 = a->value;
                     }
-                    if (a->flags & 0x40) {
+                    if (a->flags & ACTION_FLAG_HARMFUL) {
                         if (a->value != 0.0f) {
                             p->flags |= PLAT_FLAG_HARMFUL;
                         } else {
@@ -747,7 +747,7 @@ static void actionDo(Action *a) {
                         }
                     }
                     break;
-                case 9:
+                case ACTION_SHOW:
                     if (a->value != 0.0f) {
                         p->act.alpha = 100;
                         p->flags &= ~PLAT_FLAG_INTANGIBLE;
@@ -763,14 +763,14 @@ static void actionDo(Action *a) {
                         }
                     }
                     break;
-                case 10:
+                case ACTION_FALLS:
                     if (a->value != 0.0f) {
                         p->act.flags |= 1;
                     } else {
                         p->act.flags &= ~1;
                     }
                     break;
-                case 17:
+                case ACTION_CAM_SHOT_PLAT:
                     if (gCamera.shotTimer == 0) {
                         if (a->args.vec.x == 0.0f && a->args.vec.y == 0.0f && a->args.vec.z == 0.0f) {
                             camFixedShot(gCamEye.pos.x, gCamEye.pos.y, gCamEye.pos.z, &p->act.pos,
@@ -792,7 +792,7 @@ static s32 condListTest(CondList *l) {
     DLink *n;
     s32 i;
 
-    if (l->needed == 0) {
+    if (l->needed == COND_NEEDED_ALL) {
         for (n = l->sentinel.next; n != &l->sentinel; n = n->next) {
             if (!conditionTest((Condition *)n)) {
                 return 0;
@@ -862,12 +862,12 @@ static s32 conditionTest(Condition *c) {
     s32 i;
 
     switch (c->kind) {
-    case 35:
+    case COND_POWERUP:
         if (c->value != 0) {
             return gPlayerStats[5 + c->subject] > 0;
         }
         return gPlayerStats[5 + c->subject] == 0;
-    case 34:
+    case COND_COLLECTIBLE:
         switch (c->value) {
         case 0:
             for (n = gCollectList.sentinel.prev; n != &gCollectList.sentinel; n = n->prev) {
@@ -906,27 +906,27 @@ static s32 conditionTest(Condition *c) {
             }
             return 1;
         }
-    case 18:
+    case COND_VAR_EQ:
         if (c->subject >= 100) {
             return gPuzzleVars[c->subject - 100] == gPuzzleVars[c->value];
         }
         return gPuzzleVars[c->subject] == c->value;
-    case 19:
+    case COND_VAR_NE:
         if (c->subject >= 100) {
             return gPuzzleVars[c->subject - 100] != gPuzzleVars[c->value];
         }
         return gPuzzleVars[c->subject] != c->value;
-    case 20:
+    case COND_VAR_GT:
         if (c->subject >= 100) {
             return gPuzzleVars[c->subject - 100] > gPuzzleVars[c->value];
         }
         return gPuzzleVars[c->subject] > c->value;
-    case 21:
+    case COND_VAR_LT:
         if (c->subject >= 100) {
             return gPuzzleVars[c->subject - 100] < gPuzzleVars[c->value];
         }
         return gPuzzleVars[c->subject] < c->value;
-    case 24:
+    case COND_NMES_DEAD:
         if (c->value != 0) {
             for (i = 0; i < gNmeCount; i++) {
                 if (gNmes[i].ai.unk19C == c->subject && gNmes[i].actor.unk22 != 0) {
@@ -941,11 +941,11 @@ static s32 conditionTest(Condition *c) {
             }
         }
         return 0;
-    case 25:
+    case COND_ALWAYS:
         return 1;
-    case 26:
+    case COND_PLAYER_IN_BOX:
         return boxContains(c->volume, &gPlayerActor.pos);
-    case 32:
+    case COND_PLAYER_IN_CYLINDER:
         v.x = ((CondCyl *)c->volume)->x;
         v.z = ((CondCyl *)c->volume)->z;
         if (vecXZDist(&v, &gPlayerActor.pos) < ((CondCyl *)c->volume)->radius &&
@@ -954,15 +954,15 @@ static s32 conditionTest(Condition *c) {
             return 1;
         }
         return 0;
-    case 27:
+    case COND_PLAYER_IN_SPHERE:
         return vec3DistSq(&gPlayerActor.pos, c->volume) < ((CondSphere *)c->volume)->radius * ((CondSphere *)c->volume)->radius;
-    case 28:
+    case COND_BALL_IN_BOX:
         return boxContains(c->volume, &gBall.pos);
-    case 29:
+    case COND_BALL_IN_SPHERE:
         return vec3DistSq(&gBall.pos, c->volume) < ((CondSphere *)c->volume)->radius * ((CondSphere *)c->volume)->radius;
-    case 30:
+    case COND_CAMERA_IN_BOX:
         return boxContains(c->volume, &gCamEye.pos);
-    case 31:
+    case COND_CAMERA_IN_SPHERE:
         return vec3DistSq(&gCamEye.pos, c->volume) < ((CondSphere *)c->volume)->radius * ((CondSphere *)c->volume)->radius;
     default:
         break;
@@ -973,7 +973,7 @@ static s32 conditionTest(Condition *c) {
         if (it != NULL) {
             p = it;
             switch (c->kind) {
-            case 0:
+            case COND_PATH_STOPPED_AT:
                 if (p->path->reached != c->value) {
                     return 0;
                 }
@@ -981,7 +981,7 @@ static s32 conditionTest(Condition *c) {
                     return 0;
                 }
                 break;
-            case 3:
+            case COND_PATH_ARRIVES:
                 if (c->value == -1) {
                     if (p->act.speed == 0.0f) {
                         return 0;
@@ -999,7 +999,7 @@ static s32 conditionTest(Condition *c) {
                     return 0;
                 }
                 break;
-            case 1:
+            case COND_SPIN_STOPPED_AT:
                 if (c->value == -1) {
                     if (p->spin->speed != 0.0f) {
                         return 0;
@@ -1013,31 +1013,31 @@ static s32 conditionTest(Condition *c) {
                     }
                 }
                 break;
-            case 4:
+            case COND_SPIN_ARRIVES:
                 if (((p->spin->nextStop + p->spin->numStops - 1) % p->spin->numStops != c->value) ||
                     p->spin->wait != p->spin->pause) {
                     return 0;
                 }
                 break;
-            case 2:
+            case COND_ORBIT_WAITING_AT:
                 if (((p->orbit->nextStop + p->orbit->numStops - 1) % p->orbit->numStops != c->value) ||
                     p->orbit->wait == 0) {
                     return 0;
                 }
                 break;
-            case 5:
+            case COND_ORBIT_ARRIVES:
                 if (((p->orbit->nextStop + p->orbit->numStops - 1) % p->orbit->numStops != c->value) ||
                     p->orbit->wait != p->orbit->pause) {
                     return 0;
                 }
                 break;
-            case 6:
+            case COND_PLAYER_ON:
                 if ((gPlayerActor.col->plats[0] == p && c->value != 0) ||
                     (gPlayerActor.col->plats[0] != p && c->value == 0)) {
                     return 1;
                 }
                 return 0;
-            case 7:
+            case COND_PLAYER_ON_CHANGE:
                 if ((c->value == 0 && gPlayerActor.col->plats[1] == p && gPlayerActor.col->plats[0] != p) ||
                     (gPlayerActor.col->plats[0] == p && gPlayerActor.col->plats[1] != p &&
                      (c->value == 1 ||
@@ -1045,19 +1045,19 @@ static s32 conditionTest(Condition *c) {
                     return 1;
                 }
                 return 0;
-            case 8:
+            case COND_BALL_ON:
                 if ((gBall.col->plats[0] == p && c->value != 0) ||
                     (gBall.col->plats[0] != p && c->value == 0)) {
                     return 1;
                 }
                 return 0;
-            case 9:
+            case COND_BALL_ON_CHANGE:
                 if ((c->value != 0 && gBall.col->plats[0] == p && gBall.col->plats[1] != p) ||
                     (c->value == 0 && gBall.col->plats[1] == p && gBall.col->plats[0] != p)) {
                     return 1;
                 }
                 return 0;
-            case 10:
+            case COND_NME_ON:
                 if (c->value != 0) {
                     for (i = 0; i < gNmeCount; i++) {
                         if (gNmes[i].actor.col->plats[0] == p) {
@@ -1075,7 +1075,7 @@ static s32 conditionTest(Condition *c) {
                     return 0;
                 }
                 break;
-            case 11:
+            case COND_NME_ON_CHANGE:
                 if (c->value != 0) {
                     for (i = 0; i < gNmeCount; i++) {
                         if (gNmes[i].actor.col->plats[0] == p &&
@@ -1092,31 +1092,31 @@ static s32 conditionTest(Condition *c) {
                     }
                 }
                 return 0;
-            case 12:
+            case COND_PLAYER_TOUCHES:
                 if ((gPlayerActor.col->plats[2] == p && c->value != 0) ||
                     (gPlayerActor.col->plats[2] != p && c->value == 0)) {
                     return 1;
                 }
                 return 0;
-            case 13:
+            case COND_PLAYER_TOUCH_CHANGE:
                 if ((c->value != 0 && gPlayerActor.col->plats[2] == p && gPlayerActor.col->plats[3] != p) ||
                     (c->value == 0 && gPlayerActor.col->plats[3] == p && gPlayerActor.col->plats[2] != p)) {
                     return 1;
                 }
                 return 0;
-            case 14:
+            case COND_BALL_TOUCHES:
                 if ((gBall.col->plats[2] == p && c->value != 0) ||
                     (gBall.col->plats[2] != p && c->value == 0)) {
                     return 1;
                 }
                 return 0;
-            case 15:
+            case COND_BALL_TOUCH_CHANGE:
                 if ((c->value != 0 && gBall.col->plats[2] == p && gBall.col->plats[3] != p) ||
                     (c->value == 0 && gBall.col->plats[3] == p && gBall.col->plats[2] != p)) {
                     return 1;
                 }
                 return 0;
-            case 16:
+            case COND_NME_TOUCHES:
                 if (c->value != 0) {
                     for (i = 0; i < gNmeCount; i++) {
                         if (gNmes[i].actor.col->plats[2] == p) {
@@ -1134,7 +1134,7 @@ static s32 conditionTest(Condition *c) {
                     return 0;
                 }
                 break;
-            case 17:
+            case COND_NME_TOUCH_CHANGE:
                 if (c->value != 0) {
                     for (i = 0; i < gNmeCount; i++) {
                         if (gNmes[i].actor.col->plats[2] == p &&
@@ -1151,7 +1151,7 @@ static s32 conditionTest(Condition *c) {
                     }
                 }
                 return 0;
-            case 22:
+            case COND_AT_BOUND:
                 if (c->value < 3) {
                     if (p->parent != NULL) {
                         if (VEC_AT(p->act.pos, c->value) - VEC_AT(p->parent->act.pos, c->value) !=
@@ -1177,7 +1177,7 @@ static s32 conditionTest(Condition *c) {
                     }
                 }
                 break;
-            case 23:
+            case COND_REACHES_BOUND:
                 if (c->value < 3) {
                     if (p->parent != NULL) {
                         if (ABS(VEC_AT(p->act.pos, c->value) - VEC_AT(p->parent->act.pos, c->value) -
@@ -1210,7 +1210,7 @@ static s32 conditionTest(Condition *c) {
                     }
                 }
                 break;
-            case 33:
+            case COND_NEVER:
                 return 0;
             }
         }
@@ -1221,8 +1221,8 @@ static s32 conditionTest(Condition *c) {
 s32 actionHasCamAction(s16 a) {
     s32 r = 0;
 
-    if (a == 25 || a == 26 || a == 27 || a == 28 || a == 29 || a == 30 ||
-        a == 31 || a == 32 || a == 41 || a == 39 || a == 40) {
+    if (a == ACTION_CAM_BASE_HEIGHT || a == ACTION_CAM_WANT_DIST || a == 27 || a == ACTION_CAM_GLIDE || a == 29 || a == 30 ||
+        a == 31 || a == 32 || a == ACTION_FOG || a == ACTION_SOUND || a == ACTION_BACKDROP) {
         r = 1;
     }
     return r;
@@ -1231,8 +1231,8 @@ s32 actionHasCamAction(s16 a) {
 s32 condHasCamCond(s16 a) {
     s32 r = 0;
 
-    if (a == 25 || a == 26 || a == 27 || a == 28 || a == 29 || a == 30 ||
-        a == 31 || a == 32) {
+    if (a == COND_ALWAYS || a == COND_PLAYER_IN_BOX || a == COND_PLAYER_IN_SPHERE || a == COND_BALL_IN_BOX || a == COND_BALL_IN_SPHERE || a == COND_CAMERA_IN_BOX ||
+        a == COND_CAMERA_IN_SPHERE || a == COND_PLAYER_IN_CYLINDER) {
         r = 1;
     }
     return r;

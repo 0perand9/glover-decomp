@@ -44,6 +44,11 @@
  * 0x80, 0x81 (two spin set-ups with limits), 0xB3, 0xB4 and 0xBA stay
  * numbers. A platform opcode works on the current platform, the last made
  * by LAND_OP_PLATFORM or LAND_OP_NULL_PLATFORM. */
+/* A CONDITION's script type is its kind (enum CondKind) plus LAND_COND_BASE,
+ * an ACTION's its kind (enum ActionKind) plus LAND_ACTION_BASE. */
+#define LAND_COND_BASE   9
+#define LAND_ACTION_BASE 0x2D
+
 enum LandOp {
     /* landOpScenery */
     LAND_OP_PLAYER_START     = 0x01,
@@ -1251,7 +1256,7 @@ static s32 landOpPuzzle(s16 arg0, u8 **arg1) {
     }
     if (arg0 == LAND_OP_AND) {
         if (gLandPuzzle != NULL) {
-            gLandPuzzle->conds.needed = 0;
+            gLandPuzzle->conds.needed = COND_NEEDED_ALL;
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have an AND without a PUZZLE\n"));
         }
@@ -1259,7 +1264,7 @@ static s32 landOpPuzzle(s16 arg0, u8 **arg1) {
     }
     if (arg0 == LAND_OP_OR) {
         if (gLandPuzzle != NULL) {
-            gLandPuzzle->conds.needed = 1;
+            gLandPuzzle->conds.needed = COND_NEEDED_ONE;
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have an OR without a PUZZLE\n"));
         }
@@ -1290,13 +1295,13 @@ static s32 landOpPuzzle(s16 arg0, u8 **arg1) {
             *arg1 += 2;
             type = sp10[0];
             gLandCondition = jalloc(0x10, 1, "Condition");
-            sub = type - 9;
+            sub = type - LAND_COND_BASE;
             condListAdd(&gLandCondition->links, &gLandPuzzle->conds);
             gLandCondition->kind = sub;
             if (condHasCamCond(sub)) {
                 gLandCondition->volume = jalloc(0x24, 1, "CamCond");
                 switch (type) {
-                case 0x22:
+                case LAND_COND_BASE + COND_ALWAYS:
                     memcpy(gLandCondition->volume->unk00, *arg1, 0xC);
                     *arg1 += 0xC;
                     memcpy(gLandCondition->volume->unk0C, *arg1, 0xC);
@@ -1304,23 +1309,23 @@ static s32 landOpPuzzle(s16 arg0, u8 **arg1) {
                     memcpy(&gLandCondition->volume->unk18, *arg1, 4);
                     *arg1 += 4;
                     break;
-                case 0x23:
-                case 0x25:
-                case 0x27:
+                case LAND_COND_BASE + COND_PLAYER_IN_BOX:
+                case LAND_COND_BASE + COND_BALL_IN_BOX:
+                case LAND_COND_BASE + COND_CAMERA_IN_BOX:
                     memcpy(gLandCondition->volume->unk00, *arg1, 0xC);
                     *arg1 += 0xC;
                     memcpy(gLandCondition->volume->unk0C, *arg1, 0xC);
                     *arg1 += 0xC;
                     break;
-                case 0x24:
-                case 0x26:
-                case 0x28:
+                case LAND_COND_BASE + COND_PLAYER_IN_SPHERE:
+                case LAND_COND_BASE + COND_BALL_IN_SPHERE:
+                case LAND_COND_BASE + COND_CAMERA_IN_SPHERE:
                     memcpy(gLandCondition->volume->unk00, *arg1, 0xC);
                     *arg1 += 0xC;
                     memcpy(&gLandCondition->volume->unk18, *arg1, 4);
                     *arg1 += 4;
                     break;
-                case 0x29:
+                case LAND_COND_BASE + COND_PLAYER_IN_CYLINDER:
                     memcpy(gLandCondition->volume->unk00, *arg1, 0xC);
                     *arg1 += 0xC;
                     memcpy(gLandCondition->volume->unk0C, *arg1, 8);
@@ -1345,22 +1350,22 @@ static s32 landOpPuzzle(s16 arg0, u8 **arg1) {
             memcpy(sp10, *arg1, 2);
             *arg1 += 2;
             type = sp10[0];
-            sub = type - 0x2D;
+            sub = type - LAND_ACTION_BASE;
             gLandAction->kind = sub;
             gLandAction->timer = -1;
             actionListAdd(&gLandAction->links, &gLandPuzzle->actions);
             if (actionHasCamAction(sub)) {
                 gLandAction->cam = jalloc(0x18, 1, "CamAction");
                 switch (type) {
-                case 0x56:
+                case LAND_ACTION_BASE + ACTION_FOG:
                     memcpy(&gLandAction->args, *arg1, 0xA);
                     *arg1 += 0xA;
                     break;
-                case 0x55:
+                case LAND_ACTION_BASE + ACTION_BACKDROP:
                     memcpy(&gLandAction->cam->unk00, *arg1, 4);
                     *arg1 += 4;
                     break;
-                case 0x54:
+                case LAND_ACTION_BASE + ACTION_SOUND:
                     memcpy(sp10, *arg1, 0x10);
                     *arg1 += 0x10;
                     memcpy(&gLandAction->cam->unk00, *arg1, 0xC);
@@ -1374,20 +1379,20 @@ static s32 landOpPuzzle(s16 arg0, u8 **arg1) {
                     gLandAction->value = sp10[6];
                     gLandAction->target = sp10[7];
                     break;
-                case 0x46:
-                case 0x47:
-                case 0x48:
+                case LAND_ACTION_BASE + ACTION_CAM_BASE_HEIGHT:
+                case LAND_ACTION_BASE + ACTION_CAM_WANT_DIST:
+                case LAND_ACTION_BASE + 27:
                     memcpy(&gLandAction->cam->unk00, *arg1, 4);
                     *arg1 += 4;
                     break;
-                case 0x4A:
+                case LAND_ACTION_BASE + 29:
                     memcpy(&gLandAction->cam->unk00, *arg1, 4);
                     *arg1 += 4;
                     memcpy(&gLandAction->cam->unk0C, *arg1, 4);
                     *arg1 += 4;
                     break;
-                case 0x49:
-                case 0x4D:
+                case LAND_ACTION_BASE + ACTION_CAM_GLIDE:
+                case LAND_ACTION_BASE + 32:
                     memcpy(&gLandAction->cam->unk00, *arg1, 0xC);
                     *arg1 += 0xC;
                     break;
@@ -1395,11 +1400,11 @@ static s32 landOpPuzzle(s16 arg0, u8 **arg1) {
                 memcpy(&gLandAction->delay, *arg1, 2);
                 *arg1 += 2;
             } else {
-                if (sub == 0x11 || sub == 0x12 || sub == 0x13 || sub == 0x0E || sub == 0x0F ||
-                    sub == 0x10 || sub == 8) {
+                if (sub == ACTION_CAM_SHOT_PLAT || sub == ACTION_CAM_SHOT || sub == ACTION_CAM_MARK || sub == ACTION_PICKUP ||
+                    sub == ACTION_NME_APPEAR || sub == ACTION_VELOCITY || sub == ACTION_CARRY) {
                     memcpy(&gLandAction->args, *arg1, 0xC);
                     *arg1 += 0xC;
-                } else if (sub == 0x22) {
+                } else if (sub == ACTION_QUAKE) {
                     memcpy(&gLandAction->args, *arg1, 8);
                     *arg1 += 8;
                 }

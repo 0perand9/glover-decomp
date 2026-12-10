@@ -634,12 +634,12 @@ static void platPathUpdate(Plat *o, Vec3f *arg1) {
                         o->path->dir = -o->path->dir;
                     }
                 }
-                if ((o->pathStop & 2) || (o->path->reached == 0 && (o->pathStop & 1))) {
-                    o->pathStop |= 0x800;
+                if ((o->pathStop & PLAT_STOP_AT_NEXT) || (o->path->reached == 0 && (o->pathStop & PLAT_STOP_AT_FIRST))) {
+                    o->pathStop |= PLAT_STOP_STOPPED;
                 }
             }
             if (moving) {
-                if (o->pathStop & 0x800) {
+                if (o->pathStop & PLAT_STOP_STOPPED) {
                     o->act.speed = 0.0f;
                     o->act.vel.x = o->act.vel.y = o->act.vel.z = o->act.speed;
                 } else {
@@ -824,7 +824,7 @@ static void platSpinUpdate(Plat *o) {
                             if (d < 0.0001) {
                                 (&o->spin->angle.x)[i] = b;
                             }
-                            if ((o->spinStop & 2) || (o->spin->nextStop == 0 && (o->spinStop & 1))) {
+                            if ((o->spinStop & PLAT_STOP_AT_NEXT) || (o->spin->nextStop == 0 && (o->spinStop & PLAT_STOP_AT_FIRST))) {
                                 o->spin->speed = 0.0f;
                                 (&o->spin->angle.x)[i] = b;
                             }
@@ -843,7 +843,7 @@ static void platSpinUpdate(Plat *o) {
                             o->spin->wait = o->spin->pause;
                             o->spin->speed = -o->spin->speed;
                             (&o->spin->turn.x)[i] = 0.0f;
-                            if ((o->spinStop & 2) || (o->spin->nextStop == 1 && (o->spinStop & 1))) {
+                            if ((o->spinStop & PLAT_STOP_AT_NEXT) || (o->spin->nextStop == 1 && (o->spinStop & PLAT_STOP_AT_FIRST))) {
                                 o->spin->speed = 0.0f;
                             }
                             sfxSlotStop(&o->spin->sfx);
@@ -969,7 +969,7 @@ static void platOrbitUpdate(Plat *o) {
                 o->orbit->wait = o->orbit->pause;
                 o->act.vel = D_801ED3C4;
                 o->orbit->nextStop = (o->orbit->nextStop + 1) % o->orbit->numStops;
-                if ((o->orbitStop & 2) || (o->orbit->nextStop == 1 && (o->orbitStop & 1))) {
+                if ((o->orbitStop & PLAT_STOP_AT_NEXT) || (o->orbit->nextStop == 1 && (o->orbitStop & PLAT_STOP_AT_FIRST))) {
                     o->orbit->speed = 0.0f;
                 }
             }
@@ -978,7 +978,7 @@ static void platOrbitUpdate(Plat *o) {
                 o->orbit->wait = o->orbit->pause;
                 o->orbit->speed = -o->orbit->speed;
                 o->act.vel = D_801ED3C4;
-                if ((o->orbitStop & 2) || (o->orbit->nextStop == 1 && (o->orbitStop & 1))) {
+                if ((o->orbitStop & PLAT_STOP_AT_NEXT) || (o->orbit->nextStop == 1 && (o->orbitStop & PLAT_STOP_AT_FIRST))) {
                     o->orbit->speed = 0.0f;
                 }
             }

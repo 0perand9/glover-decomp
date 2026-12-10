@@ -136,6 +136,13 @@ struct Plat {
 #define PLAT_FLAG_BOWLING_BREAKS    0x40000 /* the ball as a bowling ball (kind 1) moving fast destroys it (collide.c) */
 #define PLAT_FLAG_QUIET_DESTROY     0x80000 /* destroyed without the puff and the second kind of piece */
 
+/* Plat.pathStop, spinStop and orbitStop, which puzzle actions set
+ * (ACTION_FLAG_STOP_AT_*): stop at the first stop, or at the next one;
+ * platPathUpdate marks a path that has stopped. */
+#define PLAT_STOP_AT_FIRST 0x001
+#define PLAT_STOP_AT_NEXT  0x002
+#define PLAT_STOP_STOPPED  0x800
+
 /* The list of platforms at 0x802904D0: the number linked, then a sentinel.
  *
  * THAT THE COUNT AND THE SENTINEL ARE ONE OBJECT is the ROM's: platListInit
