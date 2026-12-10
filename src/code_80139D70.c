@@ -118,30 +118,30 @@ extern void func_801CF530(s32 *arg0);
 extern void func_801CF5B8(s32 *arg0);
 
 extern s32  *D_8028DA38;
-extern void func_8014308C(void);
+extern void buildStatMtx(void);
 extern void profDraw(void);
 
 extern void func_801BC240(void);
 extern f32  func_801C4030(f32);
 extern void func_8018E380(void);
-extern void func_801B6B3C(void);
+extern void pclUpdateAll(void);
 extern void func_8018E7F4(void);
 extern void func_8018AE5C(void);
-extern void func_801A6B5C(void);
+extern void footprintReap(void);
 extern void func_8015D020(void *);
 extern void bulletUpdateAll(void);
 extern void func_80160EFC(void);
 extern void func_801AEE04(void);
-extern void func_80162FF8(void);
-extern void func_801A8528(void);
+extern void camUpdate(void);
+extern void shadowsProbe(void);
 extern void func_8012AE00(void);
 extern s32 D_801F21A4;
 extern f32 D_8028D8A4;
 extern f32 D_8028D8A8;
 extern f32 D_8028D8AC;
-extern f32 D_801EEB7C;
+extern f32 gCamZoomScale;
 extern f32 D_801EEB80;
-extern f32 D_801EEB94;
+extern f32 gCamZoomScaleBase;
 extern f32 D_801EEB98;
 extern f32 D_801EEB9C;
 
@@ -322,7 +322,7 @@ void func_8013A284(void) {
 
     func_801C59C0(D_8025D0C0, &sp50, (f32)D_801EC7DE, 1.3333334f,
                   (f32)D_801EC7DC, (f32)D_801EC7DA, 1.0f);
-    vec3RotateY(&D_80202260, &D_801EC7BC, D_8028F8E0.unk78.y);
+    vec3RotateY(&D_80202260, &D_801EC7BC, gCamEye.unk78.y);
     if (D_801EC7E9 == 2) {
         func_801C5224(D_8025D0C0 + 0x4080, D_8025D0C0 + 0x2B200, D_8025D0C0 + 0x2B220,
                       D_80202248[D_801EC7F4].x,
@@ -402,7 +402,7 @@ void func_8013A874(void) {
             }
             g = gDisplayListHead++;
             g->w0 = 0xFA000000;
-            g->w1 = (s16)(D_801EC878 & 0xFF);
+            g->w1 = (s16)(gDrawAlpha & 0xFF);
             if (D_801EC7E5 == 0 && D_801EC7E6 != 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
@@ -553,7 +553,7 @@ void func_8013A874(void) {
         }
         g = gDisplayListHead++;
         g->w0 = 0xFA000000;
-        g->w1 = (s16)(D_801EC878 & 0xFF);
+        g->w1 = (s16)(gDrawAlpha & 0xFF);
         if (D_801EC7E3 != 0) {
             if (D_801EC7E5 == 0 && D_801EC7E6 != 0) {
                 g = gDisplayListHead++;
@@ -737,9 +737,9 @@ void func_8013C458(void) {
 /* Tear down profiling scope 3 and reset the pause state. */
 void func_8013C9BC(void) {
     profStart(3, "NEAR");
-    D_801EFD50 = 0;
+    gLightBufCount = 0;
     profStop(3);
-    func_801431AC();
+    drawScene();
     D_8025D0B0 = 0;
 }
 
@@ -1015,7 +1015,7 @@ void gameLoop(s32 arg0) {
                 case 5:
                     if (!(gGameState[0].unk54 & 1) && gGameState[0].level != 0x2F) {
                         if (padABStartHeld(D_80202218) != 0 ||
-                            (D_8026A148.sentinel.unk00->unkDC != NULL && D_8026A148.sentinel.unk00->unkDC->unk04 != 0)) {
+                            (gActors.sentinel.unk00->unkDC != NULL && gActors.sentinel.unk00->unkDC->ended != 0)) {
                             levelExitRequest(0xE, 1, 1);
                         }
                     }
@@ -1156,28 +1156,28 @@ void graphicsThread(s32 arg0) {
                 }
             }
             if (gGameState[0].level >= 0x2E) {
-                if (D_8026A148.sentinel.unk00->unkDC == NULL || D_8026A148.sentinel.unk00->unkDC->unk04 == 0) {
-                    D_8028F8E0.unk34 = D_801F95C8.unk00;
-                    D_8028F9C8.unk004.unk34 = D_801F95F0.unk00;
+                if (gActors.sentinel.unk00->unkDC == NULL || gActors.sentinel.unk00->unkDC->ended == 0) {
+                    gCamEye.unk34 = D_801F95C8.unk00;
+                    gCamera.lookAt.unk34 = D_801F95F0.unk00;
                 }
                 gPlayerActor.unk26 = 0;
                 D_8029F978.unk26 = 0;
             }
-            D_80202248[D_801EC7F4] = D_8028F8E0.unk34;
-            D_802586F8[D_801EC7F4] = D_8028F9C8.unk004.unk34;
-            func_80165230();
+            D_80202248[D_801EC7F4] = gCamEye.unk34;
+            D_802586F8[D_801EC7F4] = gCamera.lookAt.unk34;
+            camFaceLookAt();
             if (gGameState[0].mode != 1 && gGameState[0].mode != 2 && gModeFrames >= 0xB && gGameState[0].level >= 0x2E) {
                 if (gGameState[0].level == 0x28) {
                     sp1C = 100000000.0f;
                 } else {
                     sp1C = 2500.0f;
                 }
-                if (angleDist(D_8028F8E0.unk78.x, D_8028F9C8.unk1BC) > 0.5 ||
-                    angleDist(D_8028F8E0.unk78.y, D_8028F9C8.unk1C0) > 0.5 ||
-                    (vec3DistSq(&D_8028F8E0.unk34, &D_8028F8E0.unk40) > sp1C &&
-                     (sp18 = (vec3DistSq(&D_8028F9C8.unk004.unk34, &D_8028F9C8.unk004.unk40) > sp1C) ? 1.0f : 0.0f) != 0.0f)) {
-                    D_8028F8E0.unk40 = D_8028F8E0.unk34;
-                    D_8028F9C8.unk004.unk40 = D_8028F9C8.unk004.unk34;
+                if (angleDist(gCamEye.unk78.x, gCamera.prevPitch) > 0.5 ||
+                    angleDist(gCamEye.unk78.y, gCamera.prevYaw) > 0.5 ||
+                    (vec3DistSq(&gCamEye.unk34, &gCamEye.unk40) > sp1C &&
+                     (sp18 = (vec3DistSq(&gCamera.lookAt.unk34, &gCamera.lookAt.unk40) > sp1C) ? 1.0f : 0.0f) != 0.0f)) {
+                    gCamEye.unk40 = gCamEye.unk34;
+                    gCamera.lookAt.unk40 = gCamera.lookAt.unk34;
                     func_8013A284();
                 }
             }
@@ -1207,7 +1207,7 @@ void graphicsThread(s32 arg0) {
     profStop(1);
     if (D_801EC7A4 == 0) {
         D_801EC7A4 = 1;
-        func_8014308C();
+        buildStatMtx();
     }
     profStart(1, "GRAPHICS");
     func_8013A284();
@@ -1222,7 +1222,7 @@ void graphicsThread(s32 arg0) {
     }
     if (gGameState[0].mode != 0xD) {
         if (D_801EC7D2 == 0 && gModeFrames >= 3) {
-            func_801B4BBC();
+            meshAnimateAll();
         }
         func_8013C9BC();
     }
@@ -1369,12 +1369,12 @@ void mainproc(void *arg0) {
     func_8011FD80();
     atanTableInit();
     mtxStackInit();
-    func_80162BE0();
+    camInit();
     textQueueInit();
     textLoadFonts();
     func_801326F0();
     stopDrawing("main");
-    func_80150EA4(0);
+    objBankLoad(0);
     gameLoop((s32)arg0);
 }
 
@@ -1414,26 +1414,26 @@ void levelUpdate(void) {
             D_8028D8A4 = D_8028D8A8 = D_8028D8AC = 1.0f;
         }
         sp20 = 301.87 / func_801C4030((f32)(D_801EC7DE * D_801EC7DE * D_801EC7DE));
-        D_801EEB7C = D_801EEB94 * sp20;
+        gCamZoomScale = gCamZoomScaleBase * sp20;
         D_801EEB80 = (D_801EEB98 * sp20 < 0.3) ? 0.3f : D_801EEB98 * sp20;
         D_801EEB84 = (D_801EEB9C * sp20 < 0.5) ? 0.5f : D_801EEB9C * sp20;
         debrisUpdateAll();
-        func_8014FE88();
-        func_80181A40((u8 *)D_80297900->unk1C, D_80297900->unk0C, D_80297900->unk0E);
+        texAnimatePalettes();
+        func_80181A40((u8 *)D_80297900->pixels, D_80297900->width, D_80297900->height);
         if (gGameState[0].level == 13) {
-            func_80181A40((u8 *)D_80297904->unk1C, D_80297904->unk0C, D_80297904->unk0E);
+            func_80181A40((u8 *)D_80297904->pixels, D_80297904->width, D_80297904->height);
         }
     }
     if (gameModeHasWorld() != 0) {
         if (D_801EC7D2 == 0) {
             func_8017E49C();
         }
-        D_8028F9C8.unk1A0 = 1;
+        gCamera.unk1A0 = 1;
         if (D_801EC7D2 == 0) {
             func_8018C55C();
-            func_801B4D90();
+            waterUpdate();
             func_8018E380();
-            func_801B6B3C();
+            pclUpdateAll();
             func_8018E7F4();
             func_8018AE5C();
             func_80179810();
@@ -1444,11 +1444,11 @@ void levelUpdate(void) {
     }
     if (D_801EC7D2 == 0) {
         profStart(0, "Main");
-        if (D_8028F9C8.unk12C == 0 || (D_8028F9C8.unk1CC & 4) == 0) {
+        if (gCamera.shotTimer == 0 || (gCamera.unk1CC & 4) == 0) {
             nmeUpdateAll();
         }
         profStop(0);
-        func_801A6B5C();
+        footprintReap();
     }
     if (gameModeHasWorld() != 0 && D_801EC7D2 == 0) {
         profStart(0, "Main");
@@ -1463,11 +1463,11 @@ void levelUpdate(void) {
     }
     if (D_801EC7D2 == 0) {
         if (gControlMode == 0) {
-            D_8028F9C8.unk1C0 = D_8028F8E0.unk78.y;
+            gCamera.prevYaw = gCamEye.unk78.y;
         }
-        func_8015D020(&D_8028F8E0);
+        func_8015D020(&gCamEye);
         gPlayer.unk55C &= ~1;
-        if (D_8028F9C8.unk12C == 0 || (D_8028F9C8.unk1CC & 2) == 0) {
+        if (gCamera.shotTimer == 0 || (gCamera.unk1CC & 2) == 0) {
             bulletUpdateAll();
         }
     }
@@ -1488,11 +1488,11 @@ void levelUpdate(void) {
         }
     }
     if (D_801EC7D2 == 0) {
-        func_80162FF8();
-        func_801648E0();
-        func_801A8528();
-        func_8018978C();
-        if (D_8028F9C8.unk12C == 0 || (D_8028F9C8.unk1CC & 2) == 0) {
+        camUpdate();
+        camSwing();
+        shadowsProbe();
+        lightsUpdate();
+        if (gCamera.shotTimer == 0 || (gCamera.unk1CC & 2) == 0) {
             func_801B91D0();
         }
         func_801B9C44();

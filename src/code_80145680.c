@@ -17,7 +17,7 @@ typedef struct FontInfo {
     u8 *chars;            /* 0x00 */
     Bitmap *glyphs;       /* 0x04 */
     s32 unk08;            /* 0x08: the texture's unk1C, its base */
-    Src *unkC;            /* 0x0C: the texture record */
+    Texture *unkC;            /* 0x0C: the texture record */
     union {                              /* 0x10 */
         s32 spacing;                     /*   read as a whole word */
         struct { u16 hi; u16 unk12; } h; /*   big-endian: unk12 at 0x12 */
@@ -37,7 +37,7 @@ extern FontInfo *gTextFont;
 
 extern Gfx *gDisplayListHead;
 
-extern Src *gFontHelpPic;
+extern Texture *gFontHelpPic;
 extern s32 crcString(char *arg0);
 
 
@@ -75,7 +75,7 @@ extern void *gTextQueue;
 extern void *gTextQueueTail;
 extern s32 gTextQueueCount;
 
-Src *gFontBigPic = NULL;
+Texture *gFontBigPic = NULL;
 s16 gTextQueueBusy = 0;
 /* The two fonts' character maps, in glyph order. */
 u8 gFontBigChars[] = " /!*-,.0123456789:'?ABCDEFGHIJKLMNOPQRSTUVWXYZ\x80\x81\x82\xe9\xea\xc4\xd6\xdc";
@@ -302,23 +302,23 @@ void textLoadFonts(void) {
 
     D_80201004 = 0;
     gModeFrames = 0;
-    func_8014F510(10);
-    func_8014FCF8(&gFontBigPic, crcString("bigfinal.bmp"), 0);
-    func_8014FCF8(&gFontHelpPic, crcString("helpfnt3.bmp"), 0);
+    texBankLoad(10);
+    texFind(&gFontBigPic, crcString("bigfinal.bmp"), 0);
+    texFind(&gFontHelpPic, crcString("helpfnt3.bmp"), 0);
     gFontBig.unkC = gFontBigPic;
     gFontHelp.unkC = gFontHelpPic;
 
     n = strlen(gFontBigChars);
     for (i = 0; i < n; i++) {
-        gFontBigGlyphs[i].buf = (void *)(gFontBigTexOffsets[i] + gFontBigPic->unk1C);
+        gFontBigGlyphs[i].buf = (void *)(gFontBigTexOffsets[i] + gFontBigPic->pixels);
     }
-    gFontBig.unk08 = gFontBigPic->unk1C;
+    gFontBig.unk08 = gFontBigPic->pixels;
 
     n = strlen(gFontHelpChars);
     for (i = 0; i < n; i++) {
-        gFontHelpGlyphs[i].buf = (void *)(gFontHelpTexOffsets[i] + gFontHelpPic->unk1C);
+        gFontHelpGlyphs[i].buf = (void *)(gFontHelpTexOffsets[i] + gFontHelpPic->pixels);
     }
-    gFontHelp.unk08 = gFontHelpPic->unk1C;
+    gFontHelp.unk08 = gFontHelpPic->pixels;
 
     gTextFont = &gFontBig;
 }
@@ -658,7 +658,7 @@ void textEmit(Gfx **gfxp, u8 *text, FontInfo *info) {
 
     gfx = *gfxp;
     ctx = &gTextSprite;
-    ctx->LUT = (void *)info->unkC->unk20;
+    ctx->LUT = (void *)info->unkC->palette;
     ctx->width = gTextCols * 8 + 8;
     ctx->height = gTextRows * 16 + 8;
     textLayout(ctx, text, info, gTextCols, gTextRows);

@@ -40,7 +40,7 @@
 
 /* The sprite animation records, src/code_8010E0D0.c's table. */
 
-extern Unk801F1B24 D_801F1B24[];
+extern Unk801F1B24 gPclTex[];
 extern char *D_801EADEC[];
 
 /* THIS OBJECT'S DATA, defined here (notes/code_80117020_DATA.md).
@@ -243,8 +243,8 @@ s32 optionsUpdate(MenuInput *arg0, State *arg1) {
             }
             menuFadeClose();
             fgSwingLeaveInit(4);
-            gFgObjs[4]->unkDC->unk08 = 0;
-            func_80133998(gFgObjs[4], 1, 0, 0, 0.7f);
+            gFgObjs[4]->unkDC->loop = 0;
+            animPlay(gFgObjs[4], 1, 0, 0, 0.7f);
             return 1;
         }
     }
@@ -293,30 +293,30 @@ s32 optionsInit(MenuInput *arg0, State *arg1) {
         }
     }
     fgObjCreate("newwave.ndo", -25.0f, 18.0f, 500.0f, 0.1f, 0.0f, 3.14f, 1.2f, 0.7f, 1.0f, 0xFF);
-    func_80142700(gFgObjs[0], 4);
-    func_80133998(gFgObjs[0], 0, 1, 1, 1.0f);
+    actorAllocParts(gFgObjs[0], 4);
+    animPlay(gFgObjs[0], 0, 1, 1, 1.0f);
     gFgObjs[0]->unkBC.x = 1.3f;
     fgObjCreate("newwave.ndo", -25.0f, 70.0f, 500.0f, 0.1f, 0.0f, 3.14f, 1.0f, 0.7f, 1.0f, 0xFF);
-    func_80142700(gFgObjs[1], 4);
-    func_80133998(gFgObjs[1], 0, 1, 1, 1.1f);
+    actorAllocParts(gFgObjs[1], 4);
+    animPlay(gFgObjs[1], 0, 1, 1, 1.1f);
     gFgObjs[1]->unkBC.x = 1.3f;
     fgObjCreate("newwave.ndo", -25.0f, -125.0f, 500.0f, 0.1f, 0.0f, 3.14f, 0.9f, 0.9f, 1.0f, 0xFF);
-    func_80142700(gFgObjs[2], 4);
-    func_80133998(gFgObjs[2], 0, 1, 1, 0.9f);
+    actorAllocParts(gFgObjs[2], 4);
+    animPlay(gFgObjs[2], 0, 1, 1, 0.9f);
     gFgObjs[2]->unkBC.x = 1.3f;
     fgObjCreate("newwave.ndo", -25.0f, -70.0f, 500.0f, 0.1f, 0.0f, 3.14f, 0.9f, 0.9f, 1.0f, 0xFF);
-    func_80142700(gFgObjs[3], 4);
-    func_80133998(gFgObjs[3], 0, 1, 1, 0.9f);
+    actorAllocParts(gFgObjs[3], 4);
+    animPlay(gFgObjs[3], 0, 1, 1, 0.9f);
     gFgObjs[3]->unkBC.x = 1.3f;
     fgObjCreate("newglove.ndo", 360.0f, 396.0f, 550.0f, 0.0f, 3.5f, 0.0f, 1.0f, 1.0f, 1.0f, 0xFF);
-    func_80142700(gFgObjs[4], 4);
-    func_80133998(gFgObjs[4], 0, 0, 0, 1.0f);
-    func_80133998(gFgObjs[4], 2, 1, 1, 1.0f);
+    actorAllocParts(gFgObjs[4], 4);
+    animPlay(gFgObjs[4], 0, 0, 0, 1.0f);
+    animPlay(gFgObjs[4], 2, 1, 1, 1.0f);
     func_8014A50C(&gOptionsHorn, "horn0001.bmp", 270, 112, 0, 1);
-    gOptionsHorn.frames = &D_801F1B24[33];
+    gOptionsHorn.frames = &gPclTex[33];
     gOptionsHorn.belowText = 0;
     func_8014A50C(&gOptionsNote, "note0001.bmp", 260, 70, 0, 1);
-    gOptionsNote.frames = &D_801F1B24[34];
+    gOptionsNote.frames = &gPclTex[34];
     gOptionsNote.belowText = 0;
     fgSwingInit(4);
     gFgSwingDir[0] = 3;

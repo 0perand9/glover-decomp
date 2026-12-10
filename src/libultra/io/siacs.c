@@ -21,7 +21,7 @@
  *    queue address in $s0 across its two calls (the value is live across a
  *    call, so it earns a callee-saved register), the inlined copy
  *    re-materialises it with a fresh lui/addiu at each use because each range
- *    dies inside the caller's own block. Same idiom as func_80189040 in
+ *    dies inside the caller's own block. Same idiom as lightFree in
  *    tools/MATCHING_GUIDE.md.
  *  * The wait is OS_MESG_BLOCK and the post is OS_MESG_NOBLOCK, read off the
  *    "addiu $a2, $zero, 0x1" in osRecvMesg's delay slot against the

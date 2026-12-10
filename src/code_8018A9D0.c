@@ -129,7 +129,7 @@ void func_8018AA60(Plat *o) {
     if (fan->unk0C != 1) {
         return;
     }
-    for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
+    for (a = gActors.sentinel.unk00; a != &gActors.sentinel; a = a->unk00) {
         if ((fan->unk10 > 0.0f && (a->unk28 & 0x800)) || (fan->unk10 < 0.0f && (a->unk28 & 0x400))) {
             d.x = a->unk34.x - o->act.unk34.x;
             d.y = a->unk34.y - o->act.unk34.y;
@@ -215,19 +215,19 @@ void func_8018AE5C(void) {
                     }
                     (&pos.x)[j] += n->unk00[j];
                 }
-                p = func_801B66D4(0x10, &pos, &n->dir, 0, 0);
+                p = pclSpawn(0x10, &pos, &n->dir, 0, 0);
                 if (p != NULL) {
                     p->act.unk58.x *= f;
                     p->act.unk58.y *= f;
                     p->act.unk58.z *= f;
                     p->act.unk24 = life;
                     if (randInt(2) == 0) {
-                        p->unkE8.flags |= 2;
+                        p->spr.flags |= 2;
                     }
                 }
             }
         }
-        for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
+        for (a = gActors.sentinel.unk00; a != &gActors.sentinel; a = a->unk00) {
             if (!(a->unk28 & 0x800)) {
                 continue;
             }
@@ -275,7 +275,7 @@ void func_8018AE5C(void) {
  * matches. The "beql" at 0x8018B2E0 is forced rather than chosen: its delay
  * slot zeroes the return value, which on the fall-through path would clobber
  * the sentinel address that the very next instruction copies into $a0, so
- * reorg has to annul it. (Contrast func_8014308C, where the ROM's beql is NOT
+ * reorg has to annul it. (Contrast buildStatMtx, where the ROM's beql is NOT
  * reachable from C because the slot register is reset by a jal's own delay
  * slot and cc1 can prove annulling unnecessary.) */
 Wind *func_8018B2D4(Wind *n, s32 id) {

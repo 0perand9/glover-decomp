@@ -143,12 +143,12 @@ s32 difficultyInit(MenuInput *arg0, State *arg1) {
     gBannerSpin[3] = 0.0f;
     x = gBannerSpin[0];
     fgObjCreate("newwave.ndo", x, -30.0f, 400.0f, 0.1f, x, 3.14f, 1.0f, 1.0f, 1.0f, 0xFF);
-    func_80142700(gFgObjs[0], 4);
-    func_80133998(gFgObjs[0], 0, 1, 1, 1.0f);
+    actorAllocParts(gFgObjs[0], 4);
+    animPlay(gFgObjs[0], 0, 1, 1, 1.0f);
     gFgObjs[0]->unkC8->unk0C->flags.h.h32 |= 2;
     fgObjCreate("newwave.ndo", x, 25.0f, 400.0f, 0.1f, x, 3.14f, 1.0f, 1.0f, 1.0f, 0xFF);
-    func_80142700(gFgObjs[1], 4);
-    func_80133998(gFgObjs[1], 0, 1, 1, 0.9f);
+    actorAllocParts(gFgObjs[1], 4);
+    animPlay(gFgObjs[1], 0, 1, 1, 0.9f);
     gFgObjs[1]->unkC8->unk0C->flags.h.h32 |= 2;
     gDifficultyChosen = 0;
     arg1->cur = 1;

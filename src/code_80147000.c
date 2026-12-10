@@ -129,7 +129,7 @@ extern void guMtxCatF(f32 m[4][4], f32 n[4][4], f32 res[4][4]);
  * call or define them: sprintf with the (void *, void *, ...) prototype the
  * repo uses everywhere (code_801425D0.c's note explains it); the debug print
  * pair debugPrint / debugCrash (code_8014A5C0.c, code_8014F400.c);
- * crcString / func_8014FCF8 / screenSprBuild / screenSprLink as
+ * crcString / texFind / screenSprBuild / screenSprLink as
  * code_8014A5C0.c declares and defines them. */
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern s32 crcString(char *arg0);
@@ -2028,7 +2028,7 @@ void func_8014A040(Actor *a, Quat *out, Vec3f *n) {
  *   8014A460 frame 0x28 ; $s3 = 5th arg (0x38($sp)), $s4 = 6th (0x3C($sp))
  *   8014A478 $s0 = o ; $a0 = name ; $s1 = x ; $s2 = y
  *   8014A490 jal crcString                    handle = crcString(name)
- *   8014A498 addiu $a0,$s0,8 ; $a1 = $v0 ; jal func_8014FCF8 ; $a2 = 0
+ *   8014A498 addiu $a0,$s0,8 ; $a1 = $v0 ; jal texFind ; $a2 = 0
  *   8014A4A8 $a0 = o ; li $v0,0x400
  *   8014A4B0 mtc1/cvt.s.w x ; swc1 0xC            o->unk0C = x
  *   8014A4BC mtc1/cvt.s.w y
@@ -2053,7 +2053,7 @@ void func_8014A040(Actor *a, Quat *out, Vec3f *n) {
  * - arg5 is the sprite's attr (ScreenSpr.unk28, the SDK Sprite, +0x14: sh 0x3C).
  * Scored 43/43 FULL MATCH. */
 void func_8014A460(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) {
-    func_8014FCF8(&o->pic, crcString(name), 0);
+    texFind(&o->pic, crcString(name), 0);
     o->frames = 0;
     o->scaleY = 0x400;
     o->scaleX = 0x400;
@@ -2079,7 +2079,7 @@ void func_8014A460(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) 
  * is what this jal reaches; here it is a plain extern call. Scored 45/45
  * FULL MATCH. */
 void func_8014A50C(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) {
-    func_8014FCF8(&o->pic, crcString(name), 0);
+    texFind(&o->pic, crcString(name), 0);
     o->frames = 0;
     o->scaleY = 0x400;
     o->scaleX = 0x400;

@@ -15,16 +15,16 @@
  * bytes at 0x802978E0 in front, which the ladder would have filled with the
  * camera, are not claimed. notes/DATA_HIGH_EXTENTS.md has the extent. */
 Cam D_802978E8;
-Src *D_80297900;
-Src *D_80297904;
-Src *D_80297908;
-Src *D_8029790C;
-Src *D_80297910;
-Src D_80297918[1];
-Src *D_8029793C;
+Texture *D_80297900;
+Texture *D_80297904;
+Texture *D_80297908;
+Texture *D_8029790C;
+Texture *D_80297910;
+Texture D_80297918[1];
+Texture *D_8029793C;
 Actor D_80297940[3];
 u32 D_80297BEC;
-Src *D_80297BF0;
+Texture *D_80297BF0;
 
 
 typedef struct Rec {
@@ -112,15 +112,15 @@ void func_80180A80(void) {
     if (D_80297BEC & 0x20) {
         func_8011BCB8();
     }
-    if (D_8028F9C8.unk1A4 == 0 && D_801EC7D2 == 0) {
+    if (gCamera.unk1A4 == 0 && D_801EC7D2 == 0) {
         sp10.x = 0.0f;
         sp10.y = 0.0f;
         sp10.z = 100.0f;
-        vec3RotateAxis(&sp10, &sp10, -D_8028F8E0.unk78.x, 0);
-        vec3RotateY(&sp10, &sp10, D_8028F8E0.unk78.y);
-        D_8028F9C8.unk004.unk34.x = D_8028F8E0.unk34.x + sp10.x;
-        D_8028F9C8.unk004.unk34.y = D_8028F8E0.unk34.y + sp10.y;
-        D_8028F9C8.unk004.unk34.z = D_8028F8E0.unk34.z + sp10.z;
+        vec3RotateAxis(&sp10, &sp10, -gCamEye.unk78.x, 0);
+        vec3RotateY(&sp10, &sp10, gCamEye.unk78.y);
+        gCamera.lookAt.unk34.x = gCamEye.unk34.x + sp10.x;
+        gCamera.lookAt.unk34.y = gCamEye.unk34.y + sp10.y;
+        gCamera.lookAt.unk34.z = gCamEye.unk34.z + sp10.z;
     }
 }
 
@@ -207,7 +207,7 @@ void func_80180B78(void) {
                 /* Chained: the first store goes through a pointer, which
                  * wipes cse's memory table, so two statements reload
                  * cam->unkD8. */
-                cam->unkD8->unk178[0] = cam->unkD8->unk178[1] = D_801EFCB4;
+                cam->unkD8->plats[0] = cam->unkD8->plats[1] = D_801EFCB4;
             }
         }
         cam = &gPlayerActor;
@@ -226,7 +226,7 @@ void func_80180B78(void) {
         cam->unk58 = D_801ED3C4;
         cam->unk58.y -= D_801ED680;
         if (!(D_801EFCB4->unk14 & 4)) {
-            cam->unkD8->unk178[0] = cam->unkD8->unk178[1] = D_801EFCB4;
+            cam->unkD8->plats[0] = cam->unkD8->plats[1] = D_801EFCB4;
         }
         /* Save the previous eye/target, then apply the delta the level moved
          * by. The "previous" copy of each vector lives in the 12 bytes right
@@ -255,20 +255,20 @@ void func_80180B78(void) {
          * first instead -- a separate D_8028F920 destination -- the source's
          * pseudo is exactly &D_8028F914, .x shares it as a plain register,
          * and the ROM's symbolic .x load becomes 0($reg). */
-        (&D_8028F8E0.unk34)[1] = D_8028F8E0.unk34;
-        (&D_8028F9C8.unk004.unk34)[1] = D_8028F9C8.unk004.unk34;
-        D_8028F8E0.unk34.x -= sp10.x;
-        D_8028F8E0.unk34.y -= sp10.y;
-        D_8028F8E0.unk34.z -= sp10.z;
-        D_8028F9C8.unk004.unk34.x -= sp10.x;
-        D_8028F9C8.unk004.unk34.y -= sp10.y;
-        D_8028F9C8.unk004.unk34.z -= sp10.z;
-        D_8028F8E0.unk34.x += gPlayerActor.unk34.x;
-        D_8028F8E0.unk34.y += gPlayerActor.unk34.y;
-        D_8028F8E0.unk34.z += gPlayerActor.unk34.z;
-        D_8028F9C8.unk004.unk34.x += gPlayerActor.unk34.x;
-        D_8028F9C8.unk004.unk34.y += gPlayerActor.unk34.y;
-        D_8028F9C8.unk004.unk34.z += gPlayerActor.unk34.z;
+        (&gCamEye.unk34)[1] = gCamEye.unk34;
+        (&gCamera.lookAt.unk34)[1] = gCamera.lookAt.unk34;
+        gCamEye.unk34.x -= sp10.x;
+        gCamEye.unk34.y -= sp10.y;
+        gCamEye.unk34.z -= sp10.z;
+        gCamera.lookAt.unk34.x -= sp10.x;
+        gCamera.lookAt.unk34.y -= sp10.y;
+        gCamera.lookAt.unk34.z -= sp10.z;
+        gCamEye.unk34.x += gPlayerActor.unk34.x;
+        gCamEye.unk34.y += gPlayerActor.unk34.y;
+        gCamEye.unk34.z += gPlayerActor.unk34.z;
+        gCamera.lookAt.unk34.x += gPlayerActor.unk34.x;
+        gCamera.lookAt.unk34.y += gPlayerActor.unk34.y;
+        gCamera.lookAt.unk34.z += gPlayerActor.unk34.z;
     }
     if (gPads[4].pressed[4]) {
         D_801EAA48[gSaveSlotIndex].unk00 = D_801EAA48[gSaveSlotIndex].unk04 = -1;
@@ -322,8 +322,8 @@ void func_80180B78(void) {
         func_80177A14((D_80290428 - 1) % 61);
     }
     if (gPads[4].down[7]) {
-        func_80189BE8(&D_802991A0, 0, 0.0f, 0.2f);
-        func_80189BE8(&D_802991A0, 1, 0.0f, 0.2f);
+        lightTurnBy(&gLights, 0, 0.0f, 0.2f);
+        lightTurnBy(&gLights, 1, 0.0f, 0.2f);
     }
     if (gPads[4].pressed[7]) {
         func_80177A14((D_80290428 + 1) % 61);
@@ -332,8 +332,8 @@ void func_80180B78(void) {
         func_801B760C(&gPlayerActor.unk34);
     }
     if (gPads[4].down[9]) {
-        func_80189BE8(&D_802991A0, 0, -0.2f, 0.0f);
-        func_80189BE8(&D_802991A0, 1, -0.2f, 0.0f);
+        lightTurnBy(&gLights, 0, -0.2f, 0.0f);
+        lightTurnBy(&gLights, 1, -0.2f, 0.0f);
     }
     if (D_80297BEC & 2) {
         if (gPads[D_80202218].pressed[4] != 0) {
@@ -412,7 +412,7 @@ void func_80180B78(void) {
                 D_801EC7F0 = 0;
             }
             gGameState[0].mode = 1;
-            D_8028F814 = 0;
+            gPalAnimTexCount = 0;
             func_8011CCF0();
             return;
         }
@@ -637,11 +637,11 @@ void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2) {
  * copy was not (-O3 expanded each of its two calls once more). */
 inline void func_80181FC4(MdlNode *node) {
     node->flags.h.h32 |= 2;
-    if (node->unk34 != NULL) {
-        func_80181FC4(node->unk34);
+    if (node->child != NULL) {
+        func_80181FC4(node->child);
     }
-    if (node->unk38 != NULL) {
-        func_80181FC4(node->unk38);
+    if (node->next != NULL) {
+        func_80181FC4(node->next);
     }
 }
 

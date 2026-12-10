@@ -613,7 +613,7 @@
 
 /* 0x801EEBC8, 2 bytes, behind code_80162BE0 .data, before code_80165340
  * .data. OBJECT DATA, not debris: code_80162BE0's two u8 at
- * 0x801EEBC8/0x801EEBC9 (0, 0: func_801648E0's hold-off counters), which the
+ * 0x801EEBC8/0x801EEBC9 (0, 0: camSwing's hold-off counters), which the
  * .c declares extern. It can be defined there now (a gap piece may start on
  * any byte); until then it is placed here. */
 .section .objdata.801EEBC8, "a"
@@ -728,8 +728,8 @@ D_801F0228:
  * be defined there now (a gap piece may start on any byte); until then it is
  * placed here. */
 .section .objdata.801F0278, "a"
-.globl D_801F0278
-D_801F0278:
+.globl gFootprintAlpha
+gFootprintAlpha:
     .byte 0x78, 0x50
 
 /* 0x801F027A, 6 bytes, behind code_801A6820 .data, before code_801A8E30

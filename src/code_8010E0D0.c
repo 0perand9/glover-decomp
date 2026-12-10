@@ -182,7 +182,7 @@ extern s16    gLogoScreen;
 extern ScreenSpr   D_801F9208;
 extern Fog    D_801ED400;
 /* osTvType. */
-extern Unk801F1B24 D_801F1B24[];
+extern Unk801F1B24 gPclTex[];
 /* The stick's repeat delay. */
 extern s16    gMenuStickDelay;
 /* The cursor's target scale and x offset, and the integer position it is
@@ -198,9 +198,9 @@ void func_801C066C(s32 arg0, s32 arg1);
 void backdropLink(ObjC *node);
 s32  crcString(char *name);
 void func_80162694(void *arg0);
-void func_801890EC(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
-void func_80188FD8(LightNode *n);
-void func_801B6370(void);
+void lightSet(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
+void lightAdd(LightNode *n);
+void pclInit(void);
 void func_8010E558(void);
 s32  menuNextStep(s32 *arg0);
 void killTitle(void);
@@ -407,7 +407,7 @@ s32 logoScreens(MenuInput *arg0, State *arg1) {
     s32 i;
 
     if (gLogoTick == 0) {
-        func_8014F510(0);
+        texBankLoad(0);
         D_801EC7DA = 30000;
     }
     if (gLogoTick == 1) {
@@ -416,7 +416,7 @@ s32 logoScreens(MenuInput *arg0, State *arg1) {
         gMenuBackdrop->unk6F = 0;
         gMenuBackdrop->unk4C = 10;
         backdropLink(gMenuBackdrop);
-        func_8014FCF8(&gMenuBackdrop->unk48,
+        texFind(&gMenuBackdrop->unk48,
                       crcString((D_80000300 == 0) ? "n64.bmp" : "licence.bmp"), 1);
         gMenuBackdrop->unk58 = 0x400;
         gMenuBackdrop->unk5A = 0x400;
@@ -444,7 +444,7 @@ s32 logoScreens(MenuInput *arg0, State *arg1) {
             goto done;
         }
         gLogoScreen = 1;
-        func_8014FCF8(&gMenuBackdrop->unk48, crcString("licence.bmp"), 1);
+        texFind(&gMenuBackdrop->unk48, crcString("licence.bmp"), 1);
         screenFadeIn();
     }
     if (gLogoTick > 250 && screenFadeIsOut() != 0 && gLogoScreen == 1) {
@@ -453,7 +453,7 @@ done:
             jfree(&D_8028F7DC[i].unk00);
         }
         for (i = 0; i < 38; i++) {
-            jfree(&D_801F1B24[i].unk00);
+            jfree(&gPclTex[i].unk00);
         }
         func_8011C810();
         return 1;
@@ -518,27 +518,27 @@ void killTitle(void) {
     gMenuStep = 7;
     D_801E747C = 0;
     gBannerSwayOff = 0x1F;
-    D_8028F9C8.unk12C = 0;
+    gCamera.shotTimer = 0;
     gModeFrames = 0;
     jallocDump();
     screenSprListInit();
     sprListInit();
     func_8015C758();
     backdropListInit();
-    func_80188F90();
+    lightsInit();
     func_801779F0();
     for (i = 0; i < 5; i++) {
-        for (j = 0; j < D_8028F828[i].unk08; j++) {
-            func_80162694(D_8028F828[i].unk0C[j].unk04->unk0C);
+        for (j = 0; j < gObjBanks[i].count; j++) {
+            func_80162694(gObjBanks[i].entries[j].obj->unk0C);
         }
-        jfree(&D_8028F828[i].unk04);
-        D_8028F828[i].unk08 = 0;
+        jfree(&gObjBanks[i].data);
+        gObjBanks[i].count = 0;
     }
     for (i = 0; i < 5; i++) {
         jfree(&D_8028F7DC[i].unk00);
     }
     for (i = 0; i < 38; i++) {
-        jfree(&D_801F1B24[i].unk00);
+        jfree(&gPclTex[i].unk00);
     }
     for (b = gScreenSprs.sentinel.next; b != &gScreenSprs.sentinel; b = bnext) {
         bnext = b->next;
@@ -555,11 +555,11 @@ void killTitle(void) {
     func_8011FD80();
     jallocDump();
     textLoadFonts();
-    func_801627AC(&D_8028F8E0);
-    func_801627AC(&D_8028F9C8.unk004);
+    func_801627AC(&gCamEye);
+    func_801627AC(&gCamera.lookAt);
     jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
-    func_80150EA4(0);
-    func_80162BE0();
+    objBankLoad(0);
+    camInit();
 }
 
 /* Creates one foreground actor from model `name`: position, Euler rotation,
@@ -571,7 +571,7 @@ void fgObjCreate(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz,
     s32 i;
 
     gFgObjs[D_801EC860] = jalloc(0xE4, 1, "FGObj");
-    func_80142928(gFgObjs[D_801EC860], name, x, y, z, 0);
+    actorLoadModel(gFgObjs[D_801EC860], name, x, y, z, 0);
     gFgObjs[D_801EC860]->unkBC.x = sx;
     gFgObjs[D_801EC860]->unkBC.y = sy;
     gFgObjs[D_801EC860]->unkBC.z = sz;
@@ -862,7 +862,7 @@ void doMenu(void) {
         D_801E58B0 = 0;
         D_801EFC92 = 2;
         func_8011FD80();
-        D_8028F9C8.unk100 = &D_801ED3C4;
+        gCamera.follow = &D_801ED3C4;
         D_801ED400.enable = 0;
         D_801ED400.r = 0;
         D_801ED400.g = 0;
@@ -870,26 +870,26 @@ void doMenu(void) {
         memFill(D_80092030, 0, 0x25800);
         memFill(D_800B7830, 0, 0x25800);
         screenFadeIn();
-        func_801890EC(&gMenuLight, 0xFF, 0xC8, 0xFF, 0xFF, 0xC8, 0xFF, 4.0f, 1.0f, 0.0f);
+        lightSet(&gMenuLight, 0xFF, 0xC8, 0xFF, 0xFF, 0xC8, 0xFF, 4.0f, 1.0f, 0.0f);
         gMenuLight.next = NULL;
-        func_80188FD8(&gMenuLight);
-        func_801891E4(&D_802991A0, 100, 80, 80);
+        lightAdd(&gMenuLight);
+        lightsSetAmbient(&gLights, 100, 80, 80);
         func_8012A738(0, 0, 0);
         gGameState[0].unk0C = 0xFF;
         gGameState[0].unk0E = 300;
         if (gMenuState != 0) {
             if (D_801E58B8 == 0) {
-                func_8014F510(0);
-                func_80150EA4(70);
+                texBankLoad(0);
+                objBankLoad(70);
             }
             D_801E58B8 = 0;
-            func_801B6370();
+            pclInit();
             func_80177A14(60);
             func_8011C810();
             gMenuBackdrop = jalloc(0x70, 1, "Backdrop");
             gMenuBackdrop->unk6C = gMenuBackdrop->unk6D = gMenuBackdrop->unk6E = gMenuBackdrop->unk6F = 0xFF;
             backdropLink(gMenuBackdrop);
-            func_8014FCF8(&gMenuBackdrop->unk48, crcString("backgr.bmp"), 1);
+            texFind(&gMenuBackdrop->unk48, crcString("backgr.bmp"), 1);
             gMenuBackdrop->unk58 = 0x400;
             gMenuBackdrop->unk5A = 0x400;
             D_801ED400.r = 0;

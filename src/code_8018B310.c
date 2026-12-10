@@ -70,14 +70,14 @@ s32  crcString(u8 *name);
 extern u8 *D_801EFD08[];
 /* The particle textures (src/code_801B6370.c), as far as this file's sprite
  * table needs them: records of 0x10 bytes whose head is a WidgetSub. */
-extern Unk801F1B24 D_801F1B24[];
+extern Unk801F1B24 gPclTex[];
 
 /* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801EFD60,
  * 0x801EFDB8), DEFINED here in the ROM's order (glover.yaml;
  * notes/DATA_HIGH_EXTENTS.md has the extent's evidence, notes/STITCH_FREE.md
  * the rules). The order of these lines is the layout.
  *
- * The particle kind a garib throws (func_801B66D4's first argument, in
+ * The particle kind a garib throws (pclSpawn's first argument, in
  * func_8018B650 and once more below) and the third argument of the
  * combo sound (func_8018DFAC, beside the pitch; 0x8C in the plain call). */
 s16 D_801EFD60 = 6;
@@ -87,10 +87,10 @@ s16 D_801EFD62 = 145;
  * a cast, as the ROM holds the record's address. include/variables.h
  * declares it. */
 WidgetDesc D_801EFD64[4] = {
-    { (WidgetSub *)&D_801F1B24[12], 0, 4, 150, 150, 64, 64, 0, 0 },
-    { (WidgetSub *)&D_801F1B24[35], 0, 0, 255, 255, 64, 64, 0, 0 },
-    { (WidgetSub *)&D_801F1B24[19], 0, 4, 255, 255, 64, 64, 0, 0 },
-    { (WidgetSub *)&D_801F1B24[36], 32, 4, 150, 150, 64, 64, 0, 0 },
+    { (WidgetSub *)&gPclTex[12], 0, 4, 150, 150, 64, 64, 0, 0 },
+    { (WidgetSub *)&gPclTex[35], 0, 0, 255, 255, 64, 64, 0, 0 },
+    { (WidgetSub *)&gPclTex[19], 0, 4, 255, 255, 64, 64, 0, 0 },
+    { (WidgetSub *)&gPclTex[36], 32, 4, 150, 150, 64, 64, 0, 0 },
 };
 /* The rest height of each kind (func_8018B650). Four, one per kind: the
  * fourth is 0.0. */
@@ -111,14 +111,14 @@ void debrisBurst(s32 arg0, s32 arg1, s32 count, s32 arg3);
 void func_8018DF4C(void);
 void func_8018DFAC(Vec3f *pos, s16 arg1, s16 arg2);
 void func_8018C700(s32 arg0, s32 arg1);
-void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
+void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
 
 /* A texture's two palette words, as src/code_8011C7F0.c reads them
  * (Unk8029F458). */
 /* Actor.unkD8 as far as this file reaches into it: the contact records at
  * +0x58, src/code_80165340.c's layout. */
 /* the ball's textures, by ball kind */
-extern Src *gGloveTex[2];      /* Glover's two skin textures; `void *` in src/code_80165340.c */
+extern Texture *gGloveTex[2];      /* Glover's two skin textures; `void *` in src/code_80165340.c */
 /* the ball kinds' behaviour records */
 void playerToIdle(void);
 void func_801B3BB8(s32 arg0);
@@ -391,7 +391,7 @@ void func_8018B650(void) {
                 if (s->unk0D >= 2) {
                     s->unk0D--;
                 }
-                s->unkA8 = vec3DistSq(&s->unk18.pos, &D_8028F8E0.unk34);
+                s->unkA8 = vec3DistSq(&s->unk18.pos, &gCamEye.unk34);
                 r = D_801EFDA4[s->unk0E];
                 if (n->unkD0 == 0 && s->unk0D != -1) {
                     vel = (s->unk08 - D_801ED680 > -15.0) ? s->unk08 - D_801ED680 : -15.0;
@@ -428,9 +428,9 @@ void func_8018B650(void) {
                     v.x += s->unk18.pos.x;
                     v.y += s->unk18.pos.y;
                     v.z += s->unk18.pos.z;
-                    q = func_801B66D4(D_801EFD60, &v, &D_801ED3C4, 0, 0);
+                    q = pclSpawn(D_801EFD60, &v, &D_801ED3C4, 0, 0);
                     if (q != NULL) {
-                        q->act.unk24 = q->unkE6 = q->unkE8.anim.desc.life = q->unkE8.anim.life = 10;
+                        q->act.unk24 = q->life = q->spr.anim.desc.life = q->spr.anim.life = 10;
                     }
                 }
             }
@@ -467,7 +467,7 @@ void func_8018B650(void) {
                 if (best < (r + 15.0) * (r + 15.0)) {
                     s->unk0D = 0;
                     sprUnlink(&s->unk18);
-                    func_801B66D4(5, &s->unk18.pos, &D_801ED3C4, 0, 0);
+                    pclSpawn(5, &s->unk18.pos, &D_801ED3C4, 0, 0);
                     if (who == 1) {
                         if (D_801EFDB6 < 5) {
                             D_801EFDB6++;
@@ -483,7 +483,7 @@ void func_8018B650(void) {
                             gPlayerStats[3]++;
                             D_80284DC0[2].value = 0x800;
                         }
-                        p = func_801B66D4(0x1B, &s->unk18.pos, &D_801ED3C4, 0, 0);
+                        p = pclSpawn(0x1B, &s->unk18.pos, &D_801ED3C4, 0, 0);
                         func_8018E260(mult * 500);
                         D_80284DC0[0].value = 0x800;
                         debrisBurst(D_80289320.pos.x, D_80289320.pos.y, 6, 0);
@@ -497,28 +497,28 @@ void func_8018B650(void) {
                         pitch = (D_801EFDB6 - 1) * D_801EFDB8 + 0x80;
                         switch (D_801EFDB6) {
                         case 1:
-                            p = func_801B66D4(0x17, &s->unk18.pos, &D_801ED3C4, 0, 0);
+                            p = pclSpawn(0x17, &s->unk18.pos, &D_801ED3C4, 0, 0);
                             func_8018E260(mult * 10);
                             break;
                         case 2:
-                            p = func_801B66D4(0x18, &s->unk18.pos, &D_801ED3C4, 0, 0);
+                            p = pclSpawn(0x18, &s->unk18.pos, &D_801ED3C4, 0, 0);
                             func_8018E260(mult * 20);
                             break;
                         case 3:
-                            p = func_801B66D4(0x19, &s->unk18.pos, &D_801ED3C4, 0, 0);
+                            p = pclSpawn(0x19, &s->unk18.pos, &D_801ED3C4, 0, 0);
                             func_8018E260(mult * 50);
                             break;
                         case 4:
-                            p = func_801B66D4(0x1A, &s->unk18.pos, &D_801ED3C4, 0, 0);
+                            p = pclSpawn(0x1A, &s->unk18.pos, &D_801ED3C4, 0, 0);
                             func_8018E260(mult * 100);
                             break;
                         default:
                             if (best == dPlayer) {
                                 pitch -= D_801EFDB8;
-                                p = func_801B66D4(0x1A, &s->unk18.pos, &D_801ED3C4, 0, 0);
+                                p = pclSpawn(0x1A, &s->unk18.pos, &D_801ED3C4, 0, 0);
                                 func_8018E260(mult * 100);
                             } else {
-                                p = func_801B66D4(0x1B, &s->unk18.pos, &D_801ED3C4, 0, 0);
+                                p = pclSpawn(0x1B, &s->unk18.pos, &D_801ED3C4, 0, 0);
                                 func_8018E260(mult * 500);
                             }
                             break;
@@ -533,7 +533,7 @@ void func_8018B650(void) {
                         p->act.unk34.y += 6.0f;
                     }
                     if (mult == 2) {
-                        p = func_801B66D4(0x1C, &s->unk18.pos, &D_801ED3C4, 0, 0);
+                        p = pclSpawn(0x1C, &s->unk18.pos, &D_801ED3C4, 0, 0);
                         if (p != NULL) {
                             p->act.unk34.y -= 2.0f;
                         }
@@ -605,14 +605,14 @@ void func_8018BFA4(void) {
         n->act.unk78.y = angleWrap(n->act.unk78.y - 0.2);
         func_8015C350(&n->act.unk9C, &n->act.unk78.x);
         if (n->unk10 > 0) {
-            n->act.unkCC->unk0D = 0;
+            n->act.unkCC->alphaTo = 0;
             n->unk10--;
             f = (f32)n->unk10 * 0.7 / 10.0;
             n->act.unkBC.x = f;
             n->act.unkBC.y = f;
             n->act.unkBC.z = f;
             if (n->unk10 == 0) {
-                func_801B7764(&n->act.unk34, 6, 0x13);
+                pclBurst(&n->act.unk34, 6, 0x13);
                 func_8018E260(300);
                 if (n->unk12 == 0) {
                     func_8018B358(n);
@@ -634,7 +634,7 @@ void func_8018BFA4(void) {
             }
             if (n->unk10 == 0) {
                 n->unk0D = 1;
-                n->act.unkCC->unk0D = 0xFF;
+                n->act.unkCC->alphaTo = 0xFF;
             }
         }
         if (n->unk0D != 0) {
@@ -660,9 +660,9 @@ void func_8018BFA4(void) {
                 v.x += n->act.unk34.x;
                 v.y += n->act.unk34.y;
                 v.z += n->act.unk34.z;
-                p = func_801B66D4(D_801EFD60, &v, &D_801ED3C4, 0, 0);
+                p = pclSpawn(D_801EFD60, &v, &D_801ED3C4, 0, 0);
                 if (p != NULL) {
-                    p->act.unk24 = p->unkE6 = p->unkE8.anim.desc.life = p->unkE8.anim.life = 10;
+                    p->act.unk24 = p->life = p->spr.anim.desc.life = p->spr.anim.life = 10;
                 }
             }
         }
@@ -677,7 +677,7 @@ void func_8018BFA4(void) {
             if (v.x * v.x + v.y * v.y + v.z * v.z < n->unk08) {
                 n->unk0D = 0;
                 n->unk10 = 10;
-                n->act.unkCC->unk0D = 0;
+                n->act.unkCC->alphaTo = 0;
                 func_80178134(0x93, &n->act.unk34, 100, 0x80);
                 gPlayerStats[23] = n->unk0C;
                 gPlayerStats[24] = n->unk0C;
@@ -707,7 +707,7 @@ void func_8018C55C(void) {
     func_8018BFA4();
 }
 
-/* Shape of func_80142928 (code_801425D0.c). The second actor tested is
+/* Shape of actorLoadModel (code_801425D0.c). The second actor tested is
  * D_8029F468.unk020, which mirrors the player's gPlayer.unk1F8: the one
  * loaded second is turned to face away from the other. Non-static __inline:
  * func_8018C700 has four open-coded copies, and they are why the turned
@@ -716,8 +716,8 @@ void func_8018C55C(void) {
  * form gives C4, C0, BC. */
 __inline void func_8018C584(Actor *a, s32 idx, f32 scale) {
     if (a->unkC8 == NULL) {
-        func_80151FD0(&a->unkC8, crcString(D_801EFD08[idx]), D_801EFD08[idx], 1);
-        func_80142700(a, 0);
+        objFind(&a->unkC8, crcString(D_801EFD08[idx]), D_801EFD08[idx], 1);
+        actorAllocParts(a, 0);
         a->unk28 = 0x10004;
         a->unk20 = idx + 1000;
         a->unk9C = D_801ED3D0;
@@ -762,12 +762,12 @@ void func_8018C700(s32 arg0, s32 arg1) {
 
     if (arg0 == 11 && D_8029F468.unk15C == 0.0f) {
         func_801B392C(5);
-        *D_8029F438 = D_8029F440[5]->unk1C;
-        *D_8029F96C = D_8029F440[5]->unk20;
-        *D_8029F45C = D_8029F440[5]->unk1C;
-        *D_8029FA5C = D_8029F440[5]->unk20;
-        *D_8029F968 = D_8029F440[5]->unk1C;
-        *D_8029F5D0 = D_8029F440[5]->unk20;
+        *D_8029F438 = D_8029F440[5]->pixels;
+        *D_8029F96C = D_8029F440[5]->palette;
+        *D_8029F45C = D_8029F440[5]->pixels;
+        *D_8029FA5C = D_8029F440[5]->palette;
+        *D_8029F968 = D_8029F440[5]->pixels;
+        *D_8029F5D0 = D_8029F440[5]->palette;
         D_8029F468.unk15C = 1.0f;
         D_8029F978.unkD0 = &D_801ED8F0[5];
         for (i = 0; i < 4; i++) {
@@ -787,7 +787,7 @@ void func_8018C700(s32 arg0, s32 arg1) {
     }
     switch (arg0) {
     case -1:
-        D_8029F978.unkCC->unk0D = 0xFF;
+        D_8029F978.unkCC->alphaTo = 0xFF;
         for (i = 7; i < 13; i++) {
             func_8018D39C(i);
         }
@@ -795,13 +795,13 @@ void func_8018C700(s32 arg0, s32 arg1) {
     case 3:
         gPlayer.unk4E8 = 0;
         gPlayerActor.unk28 |= 0xC000;
-        *D_8028FBB0[0] = gGloveTex[1]->unk1C;
-        *D_8028FBB0[1] = gGloveTex[1]->unk1C;
+        *D_8028FBB0[0] = gGloveTex[1]->pixels;
+        *D_8028FBB0[1] = gGloveTex[1]->pixels;
         if (D_802902D0[0] != NULL) {
-            *D_802902D0[0] = gGloveTex[1]->unk20;
+            *D_802902D0[0] = gGloveTex[1]->palette;
         }
         if (D_802902D0[1] != NULL) {
-            *D_802902D0[1] = gGloveTex[1]->unk20;
+            *D_802902D0[1] = gGloveTex[1]->palette;
         }
         func_801B760C(&gPlayerActor.unk34);
         func_80178134(0x92, &gPlayerActor.unk34, 100, 200);
@@ -811,8 +811,8 @@ void func_8018C700(s32 arg0, s32 arg1) {
         gPlayer.unk514 = 0;
         gPlayer.stateLock = 10;
         gPlayerActor.unkD0->unk00 = 18.0f;
-        playerScaleSize(&gPlayerActor.unkD8->unk058[0].unk1C, 13.0f);
-        gPlayerActor.unkD8->unk058[0].unk18 = gPlayerActor.unkD8->unk058[0].unk1C;
+        playerScaleSize(&gPlayerActor.unkD8->spheres[0].unk1C, 13.0f);
+        gPlayerActor.unkD8->spheres[0].unk18 = gPlayerActor.unkD8->spheres[0].unk1C;
         func_801B760C(&gPlayerActor.unk34);
         func_80178134(0x92, &gPlayerActor.unk34, 100, 200);
         break;
@@ -851,18 +851,18 @@ void func_8018C700(s32 arg0, s32 arg1) {
     case 11:
         if (D_8029F468.unk104 == 0) {
             func_801B392C(arg0 - 6);
-            *D_8029F438 = D_8029F440[arg0 - 6]->unk1C;
-            *D_8029F96C = D_8029F440[arg0 - 6]->unk20;
-            *D_8029F45C = D_8029F440[arg0 - 6]->unk1C;
-            *D_8029FA5C = D_8029F440[arg0 - 6]->unk20;
-            *D_8029F968 = D_8029F440[arg0 - 6]->unk1C;
-            *D_8029F5D0 = D_8029F440[arg0 - 6]->unk20;
+            *D_8029F438 = D_8029F440[arg0 - 6]->pixels;
+            *D_8029F96C = D_8029F440[arg0 - 6]->palette;
+            *D_8029F45C = D_8029F440[arg0 - 6]->pixels;
+            *D_8029FA5C = D_8029F440[arg0 - 6]->palette;
+            *D_8029F968 = D_8029F440[arg0 - 6]->pixels;
+            *D_8029F5D0 = D_8029F440[arg0 - 6]->palette;
         }
         D_8029F978.unk28 &= ~D_8029F978.unkD0->unk44;
         D_8029F978.unkD0 = &D_801ED8F0[arg0 - 6];
         D_8029F978.unk28 |= D_8029F978.unkD0->unk44;
-        D_8029F978.unkD8->unk058[0].unk1C = D_8029F978.unkD0->unk48;
-        D_8029F978.unkCC->unk0D = 0xFF;
+        D_8029F978.unkD8->spheres[0].unk1C = D_8029F978.unkD0->unk48;
+        D_8029F978.unkCC->alphaTo = 0xFF;
         func_801B3BB8(arg0 - 6);
         if (gGameState[0].level == 0x1C) {
             D_8029F978.unk70 = 1.0f;
@@ -954,13 +954,13 @@ void func_8018D39C(s32 arg0) {
 
     if (arg0 == 11 && D_8029F468.unk15C != 0.0f) {
         D_8029F468.unk15C = 0.0f;
-        *D_8029F438 = D_8029F440[D_8029F468.unk1F]->unk1C;
-        *D_8029F96C = D_8029F440[D_8029F468.unk1F]->unk20;
-        *D_8029F45C = D_8029F440[D_8029F468.unk1F]->unk1C;
-        *D_8029FA5C = D_8029F440[D_8029F468.unk1F]->unk20;
-        *D_8029F968 = D_8029F440[D_8029F468.unk1F]->unk1C;
-        *D_8029F5D0 = D_8029F440[D_8029F468.unk1F]->unk20;
-        D_8029F978.unkD8->unk058[0].unk18 = D_8029F978.unkD8->unk058[0].unk1C = D_801ED8F0[D_8029F468.unk1F].unk48;
+        *D_8029F438 = D_8029F440[D_8029F468.unk1F]->pixels;
+        *D_8029F96C = D_8029F440[D_8029F468.unk1F]->palette;
+        *D_8029F45C = D_8029F440[D_8029F468.unk1F]->pixels;
+        *D_8029FA5C = D_8029F440[D_8029F468.unk1F]->palette;
+        *D_8029F968 = D_8029F440[D_8029F468.unk1F]->pixels;
+        *D_8029F5D0 = D_8029F440[D_8029F468.unk1F]->palette;
+        D_8029F978.unkD8->spheres[0].unk18 = D_8029F978.unkD8->spheres[0].unk1C = D_801ED8F0[D_8029F468.unk1F].unk48;
         D_8029F978.unkD0 = &D_801ED8F0[D_8029F468.unk1F];
         if (D_8029F978.unkD0->unk30 == 0.0f) {
             D_8029F978.unkD4->unk18.f = 0.0f;
@@ -991,13 +991,13 @@ void func_8018D39C(s32 arg0) {
             func_8015CB44(&gPlayer.unk1F8);
             break;
         case 3:
-            *D_8028FBB0[0] = gGloveTex[0]->unk1C;
-            *D_8028FBB0[1] = gGloveTex[0]->unk1C;
+            *D_8028FBB0[0] = gGloveTex[0]->pixels;
+            *D_8028FBB0[1] = gGloveTex[0]->pixels;
             if (D_802902D0[0] != NULL) {
-                *D_802902D0[0] = gGloveTex[0]->unk20;
+                *D_802902D0[0] = gGloveTex[0]->palette;
             }
             if (D_802902D0[1] != NULL) {
-                *D_802902D0[1] = gGloveTex[0]->unk20;
+                *D_802902D0[1] = gGloveTex[0]->palette;
             }
             gPlayerActor.unk28 &= ~0xC000;
             gPlayer.unk4E4 = 0;
@@ -1010,8 +1010,8 @@ void func_8018D39C(s32 arg0) {
             gPlayer.stateLock = 10;
             gPlayerActor.unkD0->unk00 = 10.0f;
             gPlayerActor.unkD0->unk04 = 5.0f;
-            playerScaleSize(&gPlayerActor.unkD8->unk058[0].unk1C, 13.0f);
-            gPlayerActor.unkD8->unk058[0].unk18 = gPlayerActor.unkD8->unk058[0].unk1C;
+            playerScaleSize(&gPlayerActor.unkD8->spheres[0].unk1C, 13.0f);
+            gPlayerActor.unkD8->spheres[0].unk18 = gPlayerActor.unkD8->spheres[0].unk1C;
             gPlayerActor.unkD0->unk0C = 7.0f;
             gPlayerActor.unk70 = 0.6f;
             D_8028FBCC = 0.6f;
@@ -1039,10 +1039,10 @@ void func_8018D39C(s32 arg0) {
             func_8015CB44(&gPlayer.unk3C0);
             gPlayerActor.unk28 |= 1;
             D_8029F978.unk28 |= 1;
-            gPlayerActor.unkD8->unk058[0].flags |= 0x20;
+            gPlayerActor.unkD8->spheres[0].flags |= 0x20;
             col = gPlayerActor.unkD8;
-            col->unk058[0].unk00.y = 0.0f;
-            gPlayerActor.unk78.x = gPlayerActor.unk84.x = col->unk058[0].unk00.y;
+            col->spheres[0].unk00.y = 0.0f;
+            gPlayerActor.unk78.x = gPlayerActor.unk84.x = col->spheres[0].unk00.y;
             func_8015C350(&gPlayerActor.unk9C, &gPlayerActor.unk78.x);
             sp10 = gPlayerActor.unk34;
             sp10.y += 10.0f;
@@ -1058,18 +1058,18 @@ void func_8018D39C(s32 arg0) {
         case 12:
             if (D_8029F468.unk104 == 0) {
                 func_801B392C(0);
-                *D_8029F438 = D_8029F440[0]->unk1C;
-                *D_8029F96C = D_8029F440[0]->unk20;
-                *D_8029F45C = D_8029F440[6]->unk1C;
-                *D_8029FA5C = D_8029F440[6]->unk20;
-                *D_8029F968 = D_8029F440[0]->unk1C;
-                *D_8029F5D0 = D_8029F440[0]->unk20;
+                *D_8029F438 = D_8029F440[0]->pixels;
+                *D_8029F96C = D_8029F440[0]->palette;
+                *D_8029F45C = D_8029F440[6]->pixels;
+                *D_8029FA5C = D_8029F440[6]->palette;
+                *D_8029F968 = D_8029F440[0]->pixels;
+                *D_8029F5D0 = D_8029F440[0]->palette;
             }
             func_801B3BB8(0);
             D_8029F978.unk28 &= ~D_8029F978.unkD0->unk44;
             D_8029F978.unkD0 = &D_801ED8F0[0];
             D_8029F978.unk28 |= D_8029F978.unkD0->unk44;
-            D_8029F978.unkD8->unk058[0].unk1C = 9.0f;
+            D_8029F978.unkD8->spheres[0].unk1C = 9.0f;
             D_8029F978.unk70 = D_8029F978.unkD0->unk18;
             for (i = 0; i < 4; i++) {
                 D_8029F5D8[i].unk26 = 100;
@@ -1093,7 +1093,7 @@ void func_8018D39C(s32 arg0) {
                 func_8018D39C(11);
                 func_8018D39C(12);
                 func_8018D39C(9);
-                D_8029F978.unkD8->unk058[0].unk1C = 9.0f;
+                D_8029F978.unkD8->spheres[0].unk1C = 9.0f;
                 D_8029F978.unk58 = D_801ED3C4;
                 D_8029F978.unk64 = D_801ED3C4;
                 if (gPlayerStats[11] != 0) {
@@ -1129,9 +1129,9 @@ Collect *func_8018DD54(s16 type, Vec3f *pos, s16 arg2, s16 arg3) {
     n->act.unk34 = *pos;
     n->unk12 = arg2;
     n->unk0E = arg3;
-    func_80151FD0(&n->act.unkC8, crcString(D_801EFD08[n->unk0C]), NULL, 1);
-    func_80142700(&n->act, 0xC);
-    func_80133998(&n->act, 0, 1, 0, 0.0f);
+    objFind(&n->act.unkC8, crcString(D_801EFD08[n->unk0C]), NULL, 1);
+    actorAllocParts(&n->act, 0xC);
+    animPlay(&n->act, 0, 1, 0, 0.0f);
     n->unkF8 = 0.4f;
     n->act.unkBC.x = n->unkF8;
     n->act.unkBC.y = n->unkF8;
@@ -1142,10 +1142,10 @@ Collect *func_8018DD54(s16 type, Vec3f *pos, s16 arg2, s16 arg3) {
     n->unk08 = 400.0f;
     n->unk0D = 1;
     n->act.unk28 = 0x10104;
-    n->act.unkCC->unk00 = func_8015B524(&n->act.unk34, &n->act.unkCC->unk04, &plat, 0);
-    n->act.unkCC->unk08 = 10.0f;
-    n->act.unkCC->unk0D = 0xFF;
-    n->act.unkCC->unk0E = 0x1E;
+    n->act.unkCC->groundDist = func_8015B524(&n->act.unk34, &n->act.unkCC->ground, &plat, 0);
+    n->act.unkCC->size = 10.0f;
+    n->act.unkCC->alphaTo = 0xFF;
+    n->act.unkCC->alphaStep = 0x1E;
     func_8015C840(&n->act);
     func_8018B310(n);
     return n;
@@ -1178,8 +1178,8 @@ void func_8018DFAC(Vec3f *pos, s16 arg1, s16 arg2) {
         if (gPlayer.otherGlove == 0 && gGameState[0].level != 0x13
             && gPlayerActor.unkD4->unk04 != 0x14 && gPlayerActor.unkD4->unk04 != 0x21
             && func_8015C4C8() == 0 && gPlayerActor.unk2C == NULL) {
-            func_80133998(&gPlayerActor, 0xD, 0, 0, 0.0f);
-            gPlayerActor.unk84.y = D_8028F8E0.unk78.y;
+            animPlay(&gPlayerActor, 0xD, 0, 0, 0.0f);
+            gPlayerActor.unk84.y = gCamEye.unk78.y;
             gPlayerActor.unkD4->unk04 = 0x29;
             gPlayer.stateLock = 0x3F5;
             playerLockInput(0x14);

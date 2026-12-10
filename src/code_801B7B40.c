@@ -154,7 +154,7 @@ s16 D_802AA700;
 Quake D_802AA708;
 ScreenSpr D_802AA720;
 s32 D_802AA794;
-Src *D_802AA798[2];
+Texture *D_802AA798[2];
 ListO D_802AA7A0;
 ScreenSpr D_802AA828;
 ScreenSpr D_802AA8A0;
@@ -220,7 +220,7 @@ void func_801B7B40(void) {
  *    and reorg then fills the jr's delay slot with the last store, 14 words
  *    against the ROM's 15 (5/15). Statement order cannot override it -- count
  *    first, count last and an explicit "= count + 1" all give the identical
- *    14-word schedule, the same shape as func_80142A10's closed case.
+ *    14-word schedule, the same shape as loadCommonModels's closed case.
  *
  * As a member the count's load carries MEM_IN_STRUCT_P and so conflicts with
  * the stores made through Tip *, which is what pins it after them. */
@@ -297,7 +297,7 @@ void func_801B7C0C(void) {
                     pos.x += randInt(7) - 3;
                     pos.y -= 5.0f;
                     pos.z += randInt(7) - 3;
-                    func_801B66D4(7, &pos, &dir, 0, 0);
+                    pclSpawn(7, &pos, &dir, 0, 0);
                 }
                 if (randInt(0x14) == 1) {
                     p->unk78.pic = D_802AA798[1];
@@ -464,7 +464,7 @@ void func_801B80A4(Tip *p) {
     textSetFont(0);
 }
 
-/* Chained, with `next` inner: see the note on func_801A6820 in
+/* Chained, with `next` inner: see the note on footprintListInit in
  * src/code_801A6820.c. Two plain statements make cc1 address one member off
  * the other and the function comes out a word short. */
 void func_801B87C4(void) {
@@ -527,7 +527,7 @@ static __inline s32 clamp(s16 x) {
  *    spelled out in the macro argument: the ROM takes the square root four
  *    times, once per expansion, and pools 10.0 and 5.0 twice;
  *  - the flash is one chained assignment, blue innermost;
- *  - func_80189E78's eighth parameter is signed. unk28 goes to it through an
+ *  - ribbonQueue's eighth parameter is signed. unk28 goes to it through an
  *    lh; with a u16 parameter that load is an lhu. The definition in
  *    src/code_80188F90.c used to say u16 and now says s16: its own code only
  *    stores the value into a 16-bit member and is the same either way. */
@@ -592,7 +592,7 @@ void func_801B889C(NodeO *n) {
                 green = n->unk2D;
                 blue = n->unk2E;
             }
-            func_80189E78(&a, &b, red, green, blue, count, 1, n->unk28, n->unk50, n->unk54);
+            ribbonQueue(&a, &b, red, green, blue, count, 1, n->unk28, n->unk50, n->unk54);
         }
         if ((gModeFrames & 1) && (n->unk28 & 0x40)) {
             gGameState[0].unk0C = 0xEB;
@@ -735,7 +735,7 @@ void func_801B922C(NodeN *n) {
                 pos.x += randInt(10) - 5;
                 pos.y += randInt(10) - 5;
                 pos.z += randInt(10) - 5;
-                func_801B66D4(0x14, &pos, &dir, 0, 0);
+                pclSpawn(0x14, &pos, &dir, 0, 0);
             }
         } else {
             b = bulletNew(n->unk0C);
@@ -767,12 +767,12 @@ void func_801B922C(NodeN *n) {
                 }
             } else if (n->unk0C == 0x18) {
                 func_80178134(0x1B, &b->act.unk34, 0x64, 0x64);
-                func_801B66D4(0xF, &b->act.unk34, &D_801ED3C4, 0, 0);
+                pclSpawn(0xF, &b->act.unk34, &D_801ED3C4, 0, 0);
                 for (i = 0; i < 5; i++) {
                     dir.x = b->act.unk58.x / 2.0f + randInt(7) - 3.0f;
                     dir.y = b->act.unk58.y / 2.0f + randInt(7) - 3.0f;
                     dir.z = b->act.unk58.z / 2.0f + randInt(7) - 3.0f;
-                    p = func_801B66D4(0x10, &b->act.unk34, &dir, 0, 0);
+                    p = pclSpawn(0x10, &b->act.unk34, &dir, 0, 0);
                     if (p != NULL) {
                         p->act.unk24 = 5;
                         p->act.unkD0->unk18 = 0.6f;
@@ -795,7 +795,7 @@ void func_801B922C(NodeN *n) {
 }
 
 /* The three searches below all take an s32 key even though the field is s16,
- * for the reason given on func_801B5458 in src/code_801B4010.c: an s16
+ * for the reason given on waterFind in src/code_801B4010.c: an s16
  * parameter forces a sign-extending sll into the loop-guard branch's delay
  * slot and the beql degrades to beq. */
 NodeN *func_801B97EC(NodeN *n, s32 id) {
@@ -882,7 +882,7 @@ void func_801B9974(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags)
     if (D_801EC7F0 == 2) {
         return;
     }
-    d = vec3Dist(D_8028F9C8.unk100, pos);
+    d = vec3Dist(gCamera.follow, pos);
     if (!(d < near) && gGameState[0].level != 0x26) {
         return;
     }
@@ -933,22 +933,22 @@ void func_801B9C44(void) {
             vec3RotateAxis(&D_801EC7BC, &D_801EC7B0, sineWave(D_801F2118, gModeFrames, 0) * (D_801F211C * MIN(amp, 500.0f)) / 200.0f, 2);
             if (D_802AA708.unk10 & 8) {
                 if (D_802AA708.unk00 & 1) {
-                    D_8028F8E0.unk34.y += amp / (D_801F2110 * 2.0f);
-                    D_8028F9C8.unk004.unk34.y += amp / (D_801F2110 * 2.0f);
+                    gCamEye.unk34.y += amp / (D_801F2110 * 2.0f);
+                    gCamera.lookAt.unk34.y += amp / (D_801F2110 * 2.0f);
                 } else {
-                    D_8028F8E0.unk34.y -= amp / (D_801F2110 * 2.0f);
-                    D_8028F9C8.unk004.unk34.y -= amp / (D_801F2110 * 2.0f);
+                    gCamEye.unk34.y -= amp / (D_801F2110 * 2.0f);
+                    gCamera.lookAt.unk34.y -= amp / (D_801F2110 * 2.0f);
                 }
             } else {
                 if (randInt(10) < 5) {
-                    (&D_8028F8E0.unk58.x)[randInt(3)] += amp / (D_801F2110 * 2.0f);
+                    (&gCamEye.unk58.x)[randInt(3)] += amp / (D_801F2110 * 2.0f);
                 } else {
-                    (&D_8028F8E0.unk58.x)[randInt(3)] -= amp / (D_801F2110 * 2.0f);
+                    (&gCamEye.unk58.x)[randInt(3)] -= amp / (D_801F2110 * 2.0f);
                 }
                 if (randInt(10) < 5) {
-                    (&D_8028F9C8.unk004.unk34.x)[randInt(3)] += amp / (D_801F2110 * 4.0f);
+                    (&gCamera.lookAt.unk34.x)[randInt(3)] += amp / (D_801F2110 * 4.0f);
                 } else {
-                    (&D_8028F9C8.unk004.unk34.x)[randInt(3)] -= amp / (D_801F2110 * 4.0f);
+                    (&gCamera.lookAt.unk34.x)[randInt(3)] -= amp / (D_801F2110 * 4.0f);
                 }
             }
         }
@@ -1411,17 +1411,17 @@ void func_801BB554(s16 arg0, s16 arg1, s16 arg2, u8 arg3, u8 arg4, u8 arg5, s8 a
  * sizes. The pair of 2147483648.0f the pool ends on are cc1's own, one per
  * float-to-u16 conversion. */
 void func_801BB5C4(Vec3f *pos, Vec3f *vel, f32 scale) {
-    Pcl *p = func_801B66D4(0x15, pos, vel, 0, 0);
+    Pcl *p = pclSpawn(0x15, pos, vel, 0, 0);
 
     if (p != NULL) {
         u8 i = randInt(5);
 
-        p->unkE8.r = D_801F20F4[i][0];
-        p->unkE8.g = D_801F20F4[i][1];
-        p->unkE8.b = D_801F20F4[i][2];
-        p->unkE8.scaleY = 0;
-        p->unkE8.scaleX = 0;
-        p->unkE8.anim.desc.scaleStart = p->unkE8.anim.desc.scaleStart * scale;
-        p->unkE8.anim.desc.scaleEnd = p->unkE8.anim.desc.scaleEnd * scale;
+        p->spr.r = D_801F20F4[i][0];
+        p->spr.g = D_801F20F4[i][1];
+        p->spr.b = D_801F20F4[i][2];
+        p->spr.scaleY = 0;
+        p->spr.scaleX = 0;
+        p->spr.anim.desc.scaleStart = p->spr.anim.desc.scaleStart * scale;
+        p->spr.anim.desc.scaleEnd = p->spr.anim.desc.scaleEnd * scale;
     }
 }

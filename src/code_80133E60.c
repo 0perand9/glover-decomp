@@ -34,15 +34,15 @@
  *
  * The nine are one per function, each inside its function's prologue. Below
  * the seam there is no frame pointer at all, and the two clearest cases
- * exclude -O0 outright rather than merely failing to show it: func_80133900's
+ * exclude -O0 outright rather than merely failing to show it: animReset's
  * FIRST instruction is `addu $a3,$a0,$zero`, with no stack adjustment
- * anywhere, and func_80133B90 is three instructions long
+ * anywhere, and animSetSpeed is three instructions long
  * (lw 0xDC($a0) / jr $ra / move). At -O0 this cc1 allocates a frame and
  * spills every parameter to it before use, so neither shape is reachable at
  * -O0. A different optimisation level cannot be the same translation unit.
  *
  * BY FILL CLASS THE SEAM IS STILL FLUSH and nothing changes that:
- * func_80133E24's jr $ra is at 0x80133E58, its delay slot at 0x80133E5C, and
+ * animAtFrame's jr $ra is at 0x80133E58, its delay slot at 0x80133E5C, and
  * 0x80133E60 is `addiu $sp,$sp,-0x30` with no padding between. The fill
  * oracle is simply silent here; the opt-level argument is what makes the
  * boundary a proof, exactly as for code_8017F25C's head.
@@ -258,7 +258,7 @@ OSMesg gContMesgBuf[1];
  * src/code_80139D70.c, src/code_80132940.c): an OSMesgQueue, as above. */
 OSMesgQueue gSiMesgQ;
 OSContPad gContPads[4];      /* what osContGetReadData fills */
-extern Camera D_8028F9C8;
+extern Camera gCamera;
 /* The word 4 bytes past the last member src/code_80162BE0.c's Camera names
  * (unk1CC at 0x8028FB94). No instruction this object has relates it to the
  * camera object, so it is declared on its own. */
@@ -658,15 +658,15 @@ void lookViewEnter(void) {
     }
     gControlMode = 0;
     D_8028FB98 = 0;
-    D_8028F9C8.unk1A4 = 0;
-    D_8028F8E0.unk84.y = D_8028F8E0.unk78.y;
-    D_8028F8E0.unkD0->unk24[1] = 1;
+    gCamera.unk1A4 = 0;
+    gCamEye.unk84.y = gCamEye.unk78.y;
+    gCamEye.unkD0->unk24[1] = 1;
     D_801F1A94 = 0.002f;
-    D_8028F8E0.unkD8->unk058[0].unk18 = D_8028F8E0.unkD8->unk058[0].unk1C = 5.0f;
-    gLookSavedYaw = D_8028F8E0.unk78.y;
+    gCamEye.unkD8->spheres[0].unk18 = gCamEye.unkD8->spheres[0].unk1C = 5.0f;
+    gLookSavedYaw = gCamEye.unk78.y;
 }
 
-/* Leaves the look-around view (and is the camera's reset: func_80162D18 in
+/* Leaves the look-around view (and is the camera's reset: camReset in
  * src/code_80162BE0.c calls it): the camera's look-at point is put in front
  * of the scene's eye, gLookAtDistance away scaled by the zoom D_801EEB84 clamped
  * to [0.5, 1], along the eye's pitch and yaw; the mode goes back to 1 and the
@@ -681,25 +681,25 @@ void lookViewExit(void) {
 
     sp10.z = gLookAtDistance * MIN(MAX(0.5, D_801EEB84), 1.0);
     sp10.x = sp10.y = 0.0f;
-    vec3RotateAxis(&sp10, &sp10, -D_8028F8E0.unk78.x, 0);
-    vec3RotateY(&sp10, &sp10, D_8028F8E0.unk78.y);
-    D_8028F9C8.unk004.unk34.x = D_8028F8E0.unk34.x + sp10.x;
-    D_8028F9C8.unk004.unk34.y = D_8028F8E0.unk34.y + sp10.y;
-    D_8028F9C8.unk004.unk34.z = D_8028F8E0.unk34.z + sp10.z;
+    vec3RotateAxis(&sp10, &sp10, -gCamEye.unk78.x, 0);
+    vec3RotateY(&sp10, &sp10, gCamEye.unk78.y);
+    gCamera.lookAt.unk34.x = gCamEye.unk34.x + sp10.x;
+    gCamera.lookAt.unk34.y = gCamEye.unk34.y + sp10.y;
+    gCamera.lookAt.unk34.z = gCamEye.unk34.z + sp10.z;
     gControlMode = 1;
-    D_8028F9C8.unk1A4 = 1;
-    D_8028F8E0.unkD0->unk24[1] = 0;
-    D_8028F8E0.unkD0->unk28 = 0.05f;
-    D_8028F9C8.unk17C = 0.0f;
-    D_8028F9C8.unk174 = 1.0f;
+    gCamera.unk1A4 = 1;
+    gCamEye.unkD0->unk24[1] = 0;
+    gCamEye.unkD0->unk28 = 0.05f;
+    gCamera.unk17C = 0.0f;
+    gCamera.unk174 = 1.0f;
     D_801F1A94 = 0.003f;
-    D_8028F8E0.unkD8->unk058[0].unk18 = D_8028F8E0.unkD8->unk058[0].unk1C = 40.0f;
+    gCamEye.unkD8->spheres[0].unk18 = gCamEye.unkD8->spheres[0].unk1C = 40.0f;
 }
 
 /* The player's controls for one frame: the pause request, the look-around
  * view, and the stick turned into a heading and a push on whatever the
  * player is driving. gPlayerActor is the player, D_8029F978 the ball,
- * D_8028F8E0 the scene's eye; gPlayerActor.unkD4->unk04 is the player's state
+ * gCamEye the scene's eye; gPlayerActor.unkD4->unk04 is the player's state
  * and decides nearly everything below.
  *
  *  1. Button 3 pressed with nothing else going on asks for the pause
@@ -822,11 +822,11 @@ void playerControls(void) {
         if (gPads[D_80202218].pressed[PAD_CUP]) {
             lookViewEnter();
         }
-    } else if (D_8028F8E0.unkD0->unk24[1] == 2) {
+    } else if (gCamEye.unkD0->unk24[1] == 2) {
         if (gPads[D_80202218].pressed[PAD_CDOWN] || gPads[D_80202218].pressed[PAD_CUP] || gPads[D_80202218].pressed[PAD_A] ||
             gPads[D_80202218].pressed[PAD_B] || gPads[D_80202218].pressed[PAD_Z]) {
             D_8028FB98 = 1;
-            D_8028F8E0.unkD0->unk28 = 0.5f;
+            gCamEye.unkD0->unk28 = 0.5f;
             if (gPads[D_80202218].pressed[PAD_CDOWN]) {
                 gPads[D_80202218].ignore[PAD_CDOWN] = 1;
                 gPads[D_80202218].down[PAD_CDOWN] = 0;
@@ -858,54 +858,54 @@ void playerControls(void) {
         sp38.z = -20.0f;
         sp38.x = 0.0f;
         sp38.y = 15.0f;
-        vec3RotateAxis(&sp28, &sp38, -D_8028F8E0.unk78.x, 0);
-        vec3RotateY(&sp38, &sp28, D_8028F8E0.unk78.y);
+        vec3RotateAxis(&sp28, &sp38, -gCamEye.unk78.x, 0);
+        vec3RotateY(&sp38, &sp28, gCamEye.unk78.y);
         sp38.x += gPlayerActor.unk34.x;
         sp38.y += gPlayerActor.unk34.y;
         sp38.z += gPlayerActor.unk34.z;
-        sp28.x = sp38.x - D_8028F8E0.unk34.x;
-        sp28.y = sp38.y - D_8028F8E0.unk34.y;
-        sp28.z = sp38.z - D_8028F8E0.unk34.z;
+        sp28.x = sp38.x - gCamEye.unk34.x;
+        sp28.y = sp38.y - gCamEye.unk34.y;
+        sp28.z = sp38.z - gCamEye.unk34.z;
         sp24 = VEC_LEN(&sp28);
-        if (D_8028F8E0.unkD0->unk24[1] == 2) {
+        if (gCamEye.unkD0->unk24[1] == 2) {
             if (D_8028FB98 != 0) {
-                D_8028F8E0.unk84.x = gLookExitPitch;
-                D_8028F8E0.unk84.y = gLookSavedYaw;
-                if (ABS(D_8028F8E0.unk78.x - D_8028F8E0.unk84.x) < 0.1 && ABS(D_8028F8E0.unk78.y - D_8028F8E0.unk84.y) < 0.1) {
+                gCamEye.unk84.x = gLookExitPitch;
+                gCamEye.unk84.y = gLookSavedYaw;
+                if (ABS(gCamEye.unk78.x - gCamEye.unk84.x) < 0.1 && ABS(gCamEye.unk78.y - gCamEye.unk84.y) < 0.1) {
                     lookViewExit();
                     D_8028FB98 = 0;
                 }
             } else {
-                sp20 = angleDiff(D_8028F8E0.unk84.y, gPlayerActor.unk78.y);
-                D_8028F8E0.unk84.y -= gPads[D_80202218].stickX / 800.0f;
-                sp20 = D_8028F8E0.unk84.x;
-                D_8028F8E0.unk84.x = angleWrap(D_8028F8E0.unk84.x - gPads[D_80202218].stickY / 800.0f);
-                if (D_8028F8E0.unk84.x > 0.6 && D_8028F8E0.unk84.x < 4.962388981) {
+                sp20 = angleDiff(gCamEye.unk84.y, gPlayerActor.unk78.y);
+                gCamEye.unk84.y -= gPads[D_80202218].stickX / 800.0f;
+                sp20 = gCamEye.unk84.x;
+                gCamEye.unk84.x = angleWrap(gCamEye.unk84.x - gPads[D_80202218].stickY / 800.0f);
+                if (gCamEye.unk84.x > 0.6 && gCamEye.unk84.x < 4.962388981) {
                     if (sp20 <= 3.141592654 / 1.1) {
-                        D_8028F8E0.unk84.x = 0.6f;
+                        gCamEye.unk84.x = 0.6f;
                     } else {
-                        D_8028F8E0.unk84.x = 4.962388981f;
+                        gCamEye.unk84.x = 4.962388981f;
                     }
                 }
                 if (D_8028FB98 == 0) {
                     sp38.z = -20.0f;
                     sp38.x = 0.0f;
                     sp38.y = 15.0f;
-                    vec3RotateAxis(&sp28, &sp38, -D_8028F8E0.unk84.x, 0);
-                    vec3RotateY(&sp38, &sp28, D_8028F8E0.unk84.y);
+                    vec3RotateAxis(&sp28, &sp38, -gCamEye.unk84.x, 0);
+                    vec3RotateY(&sp38, &sp28, gCamEye.unk84.y);
                     sp38.x += gPlayerActor.unk34.x;
                     sp38.y += gPlayerActor.unk34.y;
                     sp38.z += gPlayerActor.unk34.z;
-                    sp28.x = sp38.x - D_8028F8E0.unk34.x;
-                    sp28.y = sp38.y - D_8028F8E0.unk34.y;
-                    sp28.z = sp38.z - D_8028F8E0.unk34.z;
+                    sp28.x = sp38.x - gCamEye.unk34.x;
+                    sp28.y = sp38.y - gCamEye.unk34.y;
+                    sp28.z = sp38.z - gCamEye.unk34.z;
                     sp24 = VEC_LEN(&sp28);
                     for (sp50 = 0; sp50 < 4; sp50++) {
-                        if (D_8028F8E0.unkD8->unk000[sp50] != NULL) {
-                            if (sp28.x * D_8028F8E0.unkD8->unk000[sp50]->unk00.x + sp28.y * D_8028F8E0.unkD8->unk000[sp50]->unk00.y +
-                                sp28.z * D_8028F8E0.unkD8->unk000[sp50]->unk00.z < -0.1) {
-                                D_8028F8E0.unk84.x = D_8028F8E0.unk78.x;
-                                D_8028F8E0.unk84.y = D_8028F8E0.unk78.y;
+                        if (gCamEye.unkD8->planes[sp50] != NULL) {
+                            if (sp28.x * gCamEye.unkD8->planes[sp50]->unk00.x + sp28.y * gCamEye.unkD8->planes[sp50]->unk00.y +
+                                sp28.z * gCamEye.unkD8->planes[sp50]->unk00.z < -0.1) {
+                                gCamEye.unk84.x = gCamEye.unk78.x;
+                                gCamEye.unk84.y = gCamEye.unk78.y;
                                 return;
                             }
                         }
@@ -914,30 +914,30 @@ void playerControls(void) {
             }
         } else {
             if (sp24 > 20.0f) {
-                D_8028F8E0.unk84.y = gPlayerActor.unk78.y;
-                D_8028F8E0.unk84.x = 6.07f;
-                D_8028F8E0.unkD0->unk28 = MIN(20.0f / sp24, 0.2);
+                gCamEye.unk84.y = gPlayerActor.unk78.y;
+                gCamEye.unk84.x = 6.07f;
+                gCamEye.unkD0->unk28 = MIN(20.0f / sp24, 0.2);
             } else {
-                D_8028F8E0.unkD0->unk28 = 0.1f;
-                D_8028F8E0.unkD0->unk24[1] = 2;
+                gCamEye.unkD0->unk28 = 0.1f;
+                gCamEye.unkD0->unk24[1] = 2;
             }
         }
         sp38.z = -20.0f;
         sp38.x = 0.0f;
         sp38.y = 15.0f;
-        vec3RotateAxis(&sp28, &sp38, -D_8028F8E0.unk78.x, 0);
-        vec3RotateY(&sp38, &sp28, D_8028F8E0.unk78.y);
+        vec3RotateAxis(&sp28, &sp38, -gCamEye.unk78.x, 0);
+        vec3RotateY(&sp38, &sp28, gCamEye.unk78.y);
         sp38.x += gPlayerActor.unk34.x;
         sp38.y += gPlayerActor.unk34.y;
         sp38.z += gPlayerActor.unk34.z;
-        sp28.x = sp38.x - D_8028F8E0.unk34.x;
-        sp28.y = sp38.y - D_8028F8E0.unk34.y;
-        sp28.z = sp38.z - D_8028F8E0.unk34.z;
+        sp28.x = sp38.x - gCamEye.unk34.x;
+        sp28.y = sp38.y - gCamEye.unk34.y;
+        sp28.z = sp38.z - gCamEye.unk34.z;
         sp24 = VEC_LEN(&sp28);
         if (sp24 > gLookEyeStep) {
-            vec3AccScaled(&D_8028F8E0.unk34, &sp28, gLookEyeStep / sp24);
+            vec3AccScaled(&gCamEye.unk34, &sp28, gLookEyeStep / sp24);
         } else {
-            D_8028F8E0.unk34 = sp38;
+            gCamEye.unk34 = sp38;
         }
     }
     if (gControlMode != 1 && gControlMode != 2) {
@@ -958,7 +958,7 @@ void playerControls(void) {
                    gPlayerActor.unkD4->unk04 != PLAYER_STATE_EDGE_HANG && gPlayerActor.unkD4->unk04 != PLAYER_STATE_LEDGE_GRAB && gPlayerActor.unkD4->unk04 != PLAYER_STATE_SKID &&
                    gPlayerActor.unkD4->unk04 != PLAYER_STATE_SLIDE && gPlayerActor.unkD4->unk04 != 0x2C &&
                    (gPlayerActor.unkD4->unk04 != PLAYER_STATE_CAST || gPlayerStats[PSTAT_CAST] != 0xF)) {
-            gPlayerActor.unk84.y = angleWrap(-gPads[D_80202218].stickAngle + D_8028F8E0.unk78.y);
+            gPlayerActor.unk84.y = angleWrap(-gPads[D_80202218].stickAngle + gCamEye.unk78.y);
         }
         if (gPlayerActor.unkD4->unk04 == 5 || gPlayerActor.unkD4->unk04 == 0xB) {
             gPlayerActor.unkD0->unk28 = gPads[D_80202218].stickMag / 80.0f * 0.6;
@@ -975,7 +975,7 @@ void playerControls(void) {
         sp28.x = 0.0f;
         sp28.y = 0.0f;
         sp28.z = gPlayerActor.unkD0->unk04 * 10.0f / gPlayerActor.unkD0->unk00 * gPads[D_80202218].stickMag / 180.0f;
-        sp18 = angleWrap(D_8028F8E0.unk78.y - gPads[D_80202218].stickAngle);
+        sp18 = angleWrap(gCamEye.unk78.y - gPads[D_80202218].stickAngle);
         vec3RotateY(&sp28, &sp28, sp18);
         if (gPlayerActor.unkD4->unk04 == 0x1F) {
             sp28.x *= 0.8;
@@ -984,8 +984,8 @@ void playerControls(void) {
             sp28.x *= D_801EC798;
             sp28.z *= D_801EC798;
         } else if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_SLIDE) {
-            if ((gPlayer.unk530 != 0 || gPlayer.unk570 != 0) && gPlayerActor.unkD8->unk000[0] != NULL) {
-                vecXZCopy(&sp38, &gPlayerActor.unkD8->unk000[0]->unk00);
+            if ((gPlayer.unk530 != 0 || gPlayer.unk570 != 0) && gPlayerActor.unkD8->planes[0] != NULL) {
+                vecXZCopy(&sp38, &gPlayerActor.unkD8->planes[0]->unk00);
             } else {
                 vecXZCopy(&sp38, &gPlayerActor.unk58);
             }
@@ -1014,19 +1014,19 @@ void playerControls(void) {
                 sp28.z *= gPlayerActor.unkD0->unk00 / (gPlayerActor.unkD0->unk00 + D_8029F978.unkD0->unk00 / 2.0f);
             }
         }
-        if (gPlayerActor.unkD8->unk000[0] != NULL) {
-            if (D_801ED74C[gPlayerActor.unkD8->unk000[0]->unk74].unk00 > 1.0f) {
-                sp28.x /= D_801ED74C[gPlayerActor.unkD8->unk000[0]->unk74].unk00 / 2.0f;
-                sp28.z /= D_801ED74C[gPlayerActor.unkD8->unk000[0]->unk74].unk00 / 2.0f;
-                sp1C = gPlayerActor.unkD0->unk0C * D_801ED74C[gPlayerActor.unkD8->unk000[0]->unk74].unk00 / 3.0f;
+        if (gPlayerActor.unkD8->planes[0] != NULL) {
+            if (D_801ED74C[gPlayerActor.unkD8->planes[0]->unk74].unk00 > 1.0f) {
+                sp28.x /= D_801ED74C[gPlayerActor.unkD8->planes[0]->unk74].unk00 / 2.0f;
+                sp28.z /= D_801ED74C[gPlayerActor.unkD8->planes[0]->unk74].unk00 / 2.0f;
+                sp1C = gPlayerActor.unkD0->unk0C * D_801ED74C[gPlayerActor.unkD8->planes[0]->unk74].unk00 / 3.0f;
             } else {
-                sp1C = gPlayerActor.unkD0->unk0C * D_801ED74C[gPlayerActor.unkD8->unk000[0]->unk74].unk00;
+                sp1C = gPlayerActor.unkD0->unk0C * D_801ED74C[gPlayerActor.unkD8->planes[0]->unk74].unk00;
             }
         } else {
             if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_RIDE) {
                 if (gPlayer.ridden->unkD8->unk188 == 0) {
-                    if (gPlayer.ridden->unkCC->unk00 == -1.0f ||
-                        gPlayer.ridden->unkCC->unk00 >= gPlayer.ridden->unk30 + 8.0f) {
+                    if (gPlayer.ridden->unkCC->groundDist == -1.0f ||
+                        gPlayer.ridden->unkCC->groundDist >= gPlayer.ridden->unk30 + 8.0f) {
                         sp28.x *= D_801EC77C;
                         sp28.y *= D_801EC77C;
                         sp28.z *= D_801EC77C;
@@ -1042,7 +1042,7 @@ void playerControls(void) {
         if (gPlayer.unk4E4 != NULL) {
             sp48 = gPlayer.unk4E4;
         } else {
-            if (gPlayerActor.unkD8->unk000[0] != NULL) {
+            if (gPlayerActor.unkD8->planes[0] != NULL) {
                 func_801B33A0(&gPlayerActor, &sp48, &sp4C);
                 if (sp48 != NULL && sp48->unk00.y <= D_801EF474) {
                     sp48 = NULL;
@@ -1062,12 +1062,12 @@ void playerControls(void) {
                         func_801628F4(&gPlayerActor, &sp48->unk00,
                                       ((sp28.x * sp48->unk00.x + sp28.z * sp48->unk00.z) / (sp18 * 3.0f) + 1.0f) * sp18,
                                       gPlayerActor.unkD0->unk0C,
-                                      angleWrap(-gPads[D_80202218].stickAngle + D_8028F8E0.unk78.y), 0);
+                                      angleWrap(-gPads[D_80202218].stickAngle + gCamEye.unk78.y), 0);
                     } else {
                         func_801628F4(&gPlayerActor, &sp48->unk00,
                                       ((sp28.x * sp48->unk00.x + sp28.z * sp48->unk00.z) / (sp18 * 2.0f) + 1.0f) * sp18,
                                       gPlayerActor.unkD0->unk0C,
-                                      angleWrap(-gPads[D_80202218].stickAngle + D_8028F8E0.unk78.y), 0);
+                                      angleWrap(-gPads[D_80202218].stickAngle + gCamEye.unk78.y), 0);
                         vec3AccScaled(&gPlayerActor.unk58, &sp48->unk00, -D_801ED680);
                     }
                 }
@@ -1092,9 +1092,9 @@ void playerControls(void) {
     } else if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_BALL || gPlayerActor.unkD4->unk04 == 0xE) {
         sp28.y = 0.0f;
         sp28.x = gPlayerActor.unkD0->unk04 / 0.5 * D_8029F978.unkD0->unk04 * 10.0 / D_8029F978.unkD0->unk00 *
-                 (sinf(D_8028F8E0.unk78.y) * gPads[D_80202218].stickY / 120.0f - sinf(D_8028F8E0.unk78.y + 1.570796327) * gPads[D_80202218].stickX / 120.0f);
+                 (sinf(gCamEye.unk78.y) * gPads[D_80202218].stickY / 120.0f - sinf(gCamEye.unk78.y + 1.570796327) * gPads[D_80202218].stickX / 120.0f);
         sp28.z = gPlayerActor.unkD0->unk04 / 0.5 * D_8029F978.unkD0->unk04 * 10.0 / D_8029F978.unkD0->unk00 *
-                 (cosf(D_8028F8E0.unk78.y) * gPads[D_80202218].stickY / 120.0f - cosf(D_8028F8E0.unk78.y + 1.570796327) * gPads[D_80202218].stickX / 120.0f);
+                 (cosf(gCamEye.unk78.y) * gPads[D_80202218].stickY / 120.0f - cosf(gCamEye.unk78.y + 1.570796327) * gPads[D_80202218].stickX / 120.0f);
         sp28.x *= 0.32;
         sp28.z *= 0.32;
         sp20 = VEC_LEN_XZ(&D_8029F978.unk58);
@@ -1102,18 +1102,18 @@ void playerControls(void) {
             sp28.x *= 1.25;
             sp28.z *= 1.25;
         }
-        if (D_8029F978.unkD8->unk000[0] != NULL) {
-            if (D_801ED74C[D_8029F978.unkD8->unk000[0]->unk74].unk00 > 1.0f) {
-                sp28.x /= D_801ED74C[D_8029F978.unkD8->unk000[0]->unk74].unk00 / 2.0f;
-                sp28.z /= D_801ED74C[D_8029F978.unkD8->unk000[0]->unk74].unk00 / 2.0f;
-                sp1C = D_8029F978.unkD0->unk0C * D_801ED74C[D_8029F978.unkD8->unk000[0]->unk74].unk00 / 3.0f;
+        if (D_8029F978.unkD8->planes[0] != NULL) {
+            if (D_801ED74C[D_8029F978.unkD8->planes[0]->unk74].unk00 > 1.0f) {
+                sp28.x /= D_801ED74C[D_8029F978.unkD8->planes[0]->unk74].unk00 / 2.0f;
+                sp28.z /= D_801ED74C[D_8029F978.unkD8->planes[0]->unk74].unk00 / 2.0f;
+                sp1C = D_8029F978.unkD0->unk0C * D_801ED74C[D_8029F978.unkD8->planes[0]->unk74].unk00 / 3.0f;
             } else {
-                sp1C = D_8029F978.unkD0->unk0C * D_801ED74C[D_8029F978.unkD8->unk000[0]->unk74].unk00;
+                sp1C = D_8029F978.unkD0->unk0C * D_801ED74C[D_8029F978.unkD8->planes[0]->unk74].unk00;
             }
         } else {
             sp1C = D_8029F978.unkD0->unk0C;
         }
-        if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_BALL && D_8029F978.unkD8->unk000[0] != NULL) {
+        if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_BALL && D_8029F978.unkD8->planes[0] != NULL) {
             sp18 = VEC_LEN_XZ(&sp28);
             if (sp18 != 0.0f) {
                 func_801B33A0(&D_8029F978, &sp48, &sp4C);
@@ -1157,9 +1157,9 @@ void playerControls(void) {
     } else if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_ON_BALL) {
         sp28.y = 0.0f;
         sp28.x = gPlayerActor.unkD0->unk04 / 0.5 * D_8029F978.unkD0->unk04 * 10.0 / D_8029F978.unkD0->unk00 *
-                 (sinf(D_8028F8E0.unk78.y) * gPads[D_80202218].stickY / 180.0f - sinf(D_8028F8E0.unk78.y + 1.570796327) * gPads[D_80202218].stickX / 180.0f);
+                 (sinf(gCamEye.unk78.y) * gPads[D_80202218].stickY / 180.0f - sinf(gCamEye.unk78.y + 1.570796327) * gPads[D_80202218].stickX / 180.0f);
         sp28.z = gPlayerActor.unkD0->unk04 / 0.5 * D_8029F978.unkD0->unk04 * 10.0 / D_8029F978.unkD0->unk00 *
-                 (cosf(D_8028F8E0.unk78.y) * gPads[D_80202218].stickY / 180.0f - cosf(D_8028F8E0.unk78.y + 1.570796327) * gPads[D_80202218].stickX / 180.0f);
+                 (cosf(gCamEye.unk78.y) * gPads[D_80202218].stickY / 180.0f - cosf(gCamEye.unk78.y + 1.570796327) * gPads[D_80202218].stickX / 180.0f);
         sp28.x *= 0.32;
         sp28.z *= 0.32;
         vec3Negate(&sp28);

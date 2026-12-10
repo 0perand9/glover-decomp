@@ -74,7 +74,7 @@ typedef struct Vec3f {
  * the sites below the ROM has the folded form, which direct members do not
  * give, and which a function taking pointers could not give either (no call).
  *
- * VSUB: func_80162FF8 (code_80162BE0.c), backdropPlaceAll (code_8014A5C0.c: the
+ * VSUB: camUpdate (code_80162BE0.c), backdropPlaceAll (code_8014A5C0.c: the
  * ROM's three absolute loads in a loop with a call; direct members are a
  * word longer), func_8015C924 (code_8015C350.c: `&spheres[i].pos` puts the
  * scaled index first in the address add, addu $v0,$s1,$v0, where a direct
@@ -156,7 +156,7 @@ typedef struct Box {
  * notes/reconcile/RENAMES.md). What the ROM shows: the first three words are
  * moved as one aggregate (func_801B3CA8 copies D_801ED3E0's into an actor's
  * unkAC, three lw/sw, and stores w separately; nmeSpawnRing copies them into
- * a Ptcl), and the vector part alone is handed to functions and macros that
+ * a Footprint), and the vector part alone is handed to functions and macros that
  * take a Vec3f (vec3Normalize normalises an actor's unkAC axis in two files;
  * func_801B10B8 is given D_801ED3E0's; func_80128F74 runs VSUB, VEC_LEN,
  * VSCALE and VADD over a local one and then sets its w). On four floats that
@@ -186,7 +186,7 @@ typedef struct MtxF {
 
 /* ---- the actor record ---------------------------------------------------- */
 
-/* The sub-objects func_80142700 (code_801425D0.c) hangs off an actor, one per
+/* The sub-objects actorAllocParts (code_801425D0.c) hangs off an actor, one per
  * flag bit. The ROM names them in the strings it passes to the allocator and
  * gives their sizes in the same calls:
  *
@@ -208,13 +208,13 @@ struct ActCol;
  * only, completed in that file; the tag names are ours. */
 struct StatsTrig;       /* ActStats.unk0C, code_8015C350.c's `Trig` */
 
-/* A shadow's quad: four vertices, as the bytes of its template D_801F0238
+/* A shadow's quad: four vertices, as the bytes of its template gShadQuad
  * are (integer positions, texture coordinates and colours, not floats) and
  * as code_801A6820.c draws it (the address handed on as the vertices).
  * Owner ruling 2026-12-09: retyped from MtxF.
  * Each vertex is the SDK's Vtx, whose union with `long long` makes it
- * 8-aligned: code_801425D0.c copies the whole quad (func_80142700,
- * `actor->unkCC->unk10 = D_801F0238`) with four-word lw/sw steps, which
+ * 8-aligned: code_801425D0.c copies the whole quad (actorAllocParts,
+ * `actor->unkCC->unk10 = gShadQuad`) with four-word lw/sw steps, which
  * cc1's block move emits only for an object aligned to 4 or more; with a
  * bare 2-aligned Vtx_t the object changes (measured, objcheck). The
  * union's `Vtx_tn n` member is the SDK's; nothing here shows it. A
@@ -226,19 +226,19 @@ typedef struct ShadQuad {
 /* Actor.unkCC, "Act_Shad". 0x58 bytes by the allocator call; code_80179810.c
  * arrives at the same size independently. */
 typedef struct ActShad {
-    /* 0x00 */ f32  unk00;          /* 80165340, 80133E60 (lwc1 0x0($v1) at 0x80138418), 80191120, 801B4010:
+    /* 0x00 */ f32  groundDist;          /* 80165340, 80133E60 (lwc1 0x0($v1) at 0x80138418), 80191120, 801B4010:
                                      * a height, func_8015B524's result */
-    /* 0x04 */ struct ObjPlane *unk04; /* 80191120: nmePlace passes its ADDRESS as func_8015B524's
+    /* 0x04 */ struct ObjPlane *ground; /* 80191120: nmePlace passes its ADDRESS as func_8015B524's
                                      * second argument, the `plane **` that function returns the
                                      * surface it found through (so no load or store of it here) */
-    /* 0x08 */ f32  unk08;          /* 80179810 (swc1 $f0,0x8($v0) at 0x8017F1C4, func_8017E49C),
+    /* 0x08 */ f32  size;          /* 80179810 (swc1 $f0,0x8($v0) at 0x8017F1C4, func_8017E49C),
                                      * 80191120 (lwc1/swc1 0x8($v0) at 0x8019675C/6C, nmeShrinkRibbons) */
-    /* 0x0C */ u8   unk0C;          /* 801425D0 */
-    /* 0x0D */ u8   unk0D;          /* 801425D0, 801AE510 */
-    /* 0x0E */ u8   unk0E;          /* 801425D0, 801AE510 */
+    /* 0x0C */ u8   alpha;          /* 801425D0 */
+    /* 0x0D */ u8   alphaTo;          /* 801425D0, 801AE510 */
+    /* 0x0E */ u8   alphaStep;          /* 801425D0, 801AE510 */
     /* 0x0F */ u8   pad0F;
-    /* 0x10 */ ShadQuad unk10;      /* 801425D0 */
-    /* 0x50 */ u8   unk50;          /* 80191120 (nmeLoadType: sb $zero,0x50($v0) at 0x80191BA0,
+    /* 0x10 */ ShadQuad quad;      /* 801425D0 */
+    /* 0x50 */ u8   sphere;          /* 80191120 (nmeLoadType: sb $zero,0x50($v0) at 0x80191BA0,
                                      * and 1 or 2 by type at 0x801926FC, 0x80192AB0, 0x80192B1C) */
     /* 0x51 */ u8   pad51[0x7];
 } ActShad; /* 0x58 */
@@ -256,7 +256,7 @@ typedef struct ActBeh {
     /* 0x14 */ f32 unk14;           /* 80165340: ... and this to 0.5, swc1 0x14($v0) at 0x80175B78 */
     /* 0x18 */ f32 unk18;           /* 8015C350, 80133E60, 80162BE0, 80197360 */
     /* 0x1C */ f32 unk1C;           /* 8015C350, 80133E60, 80162BE0 */
-    /* 0x20 */ f32 unk20;           /* 80162BE0 (swc1 $f0,0x20($v0) at 0x80162DB0, func_80162D18).
+    /* 0x20 */ f32 unk20;           /* 80162BE0 (swc1 $f0,0x20($v0) at 0x80162DB0, camReset).
                                      * 80133E60 names it too; no instruction of its own */
     /* 0x24 */ s8  unk24[3];        /* 8015C350 indexes it with a variable. 80133E60 and 80162BE0 named
                                      * [0] and [1] as members of their own (unk24, unk25): [1] is read
@@ -279,8 +279,8 @@ typedef struct ActBeh {
 } ActBeh; /* 0x50 */
 
 /* Actor.unkD4, "Act_Stats".
- * unk18 is written as an integer zero by func_80142700 and read as a float
- * by func_801437E4 (both code_801425D0.c), so it is spelled as both: an f32
+ * unk18 is written as an integer zero by actorAllocParts and read as a float
+ * by actorDraw (both code_801425D0.c), so it is spelled as both: an f32
  * member would make the store go through a float register, an s32 member
  * would make the compare an integer one. */
 typedef struct ActStats {
@@ -322,35 +322,35 @@ typedef struct ActStats {
  * unk48 was an s32 in code_801425D0.c, which only tests it against zero, and
  * is a pointer because playerStateUpdate indexes it (`unk48[8].unk00`). */
 typedef struct ActAnim {
-    /* 0x00 */ s16 unk00;           /* named by 80197360, NO INSTRUCTION FOUND: its matched code reaches
-                                     * unk02, unk04 and unk08, not this */
-    /* 0x02 */ s16 unk02;           /* 80165340, 80191120, 80197360 */
-    /* 0x04 */ s32 unk04;           /* 80165340, 80197360 */
-    /* 0x08 */ s32 unk08;           /* 80165340, 80191120, 80197360 */
-    /* 0x0C */ f32 unk0C;           /* 80165340, 80197360 */
-    /* 0x10 */ s16 unk10[5];        /* the queue, five entries: segments (80133900 writes all five
+    /* 0x00 */ s16 lastSeg;           /* named by 80197360, NO INSTRUCTION FOUND: its matched code reaches
+                                     * seg, unk04 and loop, not this */
+    /* 0x02 */ s16 seg;           /* 80165340, 80191120, 80197360 */
+    /* 0x04 */ s32 ended;           /* 80165340, 80197360 */
+    /* 0x08 */ s32 loop;           /* 80165340, 80191120, 80197360 */
+    /* 0x0C */ f32 speed;           /* 80165340, 80197360 */
+    /* 0x10 */ s16 qSeg[5];        /* the queue, five entries: segments (80133900 writes all five
                                      * out, `sh` at 0x80133954..0x80133974, and shifts them down in
-                                     * func_80133BD0; 80165340 reads [0]), */
+                                     * animStep; 80165340 reads [0]), */
     /* 0x1A */ u8  pad1A[0x2];
-    /* 0x1C */ s32 unk1C[5];        /* their loop flags (80133900: sw at 0x80133B70), */
-    /* 0x30 */ f32 unk30[5];        /* and speeds (80133900: swc1 at 0x80133B78, and the -1.0f
+    /* 0x1C */ s32 qLoop[5];        /* their loop flags (80133900: sw at 0x80133B70), */
+    /* 0x30 */ f32 qSpeed[5];        /* and speeds (80133900: swc1 at 0x80133B78, and the -1.0f
                                      * stored to [4] at 0x80133DA0; 80165340: playerLetGoRide stores
                                      * a segment's unk04 to [0], `swc1 $f0,0x30($a0)` at
                                      * 0x801765B0) */
-    /* 0x44 */ s16 unk44;           /* entries queued. 8019A990: `lh $v0,0x44($v0)` at 0x801A22D8
+    /* 0x44 */ s16 qLen;           /* entries queued. 8019A990: `lh $v0,0x44($v0)` at 0x801A22D8
                                      * (nmeUpdateBabySpk) */
     /* 0x46 */ u8  pad46[0x2];
-    /* 0x48 */ struct AnimSeg *unk48; /* 801425D0, 80165340, 80197360 (its `AnimClip`) */
-    /* 0x4C */ f32 unk4C;           /* 801425D0, 80165340, 80191120, 80197360 */
+    /* 0x48 */ struct AnimSeg *segs; /* 801425D0, 80165340, 80197360 (its `AnimClip`) */
+    /* 0x4C */ f32 frame;           /* 801425D0, 80165340, 80191120, 80197360 */
 } ActAnim; /* 0x50 */
 
 /* One segment of the table an ActAnim plays from (ActAnim.unk48): 12 bytes,
  * the stride every indexed access uses. Five files had it, all of this
  * layout (code_80165340.c as `Seg`); none reaches +0x08. */
 typedef struct AnimSeg {
-    /* 0x00 */ s16 unk00;            /* first frame */
-    /* 0x02 */ s16 unk02;            /* last frame */
-    /* 0x04 */ f32 unk04;            /* default speed. A float: nmeUpdateSamtex doubles entry
+    /* 0x00 */ s16 first;            /* first frame */
+    /* 0x02 */ s16 last;            /* last frame */
+    /* 0x04 */ f32 speed;            /* default speed. A float: nmeUpdateSamtex doubles entry
                                       * [unk02]'s into ActAnim.unk0C; nmeUpdateSwish reads entry
                                       * 15's (lwc1 0xB8 off the table) */
     /* 0x08 */ u8  pad08[4];
@@ -371,7 +371,7 @@ typedef struct AnimSeg {
 struct ObjPlane;
 
 /* One actor: the player, the ball, the camera's and the scene's own records,
- * every enemy and prop. 0xE4 bytes: func_80142A10 (code_801425D0.c) steps
+ * every enemy and prop. 0xE4 bytes: loadCommonModels (code_801425D0.c) steps
  * through D_80297940[] and D_8029F5D8[] with `addiu $s0,$s0,0xE4` at
  * 0x80142F38. The ROM calls it "Actor" (the strings at 0x80108E08).
  *
@@ -382,9 +382,9 @@ struct ObjPlane;
  * Bytes no matched function touches are padding.
  *
  * WHERE THE FILES DISAGREED:
- *  - unk00 and unk28 are full words: func_80142A10 clears one with
+ *  - unk00 and unk28 are full words: loadCommonModels clears one with
  *    `sw $zero` and ORs 4 into the other with lw/ori/sw.
- *  - unk18 is an f32 here (the culling test reads a float). func_801431AC
+ *  - unk18 is an f32 here (the culling test reads a float). drawScene
  *    in code_801425D0.c walks the same records through a second view, its
  *    local `Obj` (0x120 bytes), in which +0x18 is STORED as an s32 by the
  *    render pass. Both are matched code. Not reconciled: that view is still
@@ -450,7 +450,7 @@ typedef struct Actor {
     /* 0x22 */ s8    unk22;              /* 801425D0, 80165340, 80191120, 8019A990, 801B7B40 */
     /* 0x23 */ u8    unk23;              /* 80179810: `lbu 0xA3($s0)` at 0x8017D034, the actor at Obj+0x80.
                                           * 801B4010: `lbu $v1,0x23($s1)` at 0x801B4E18, a period in frames
-                                          * (func_801B4D90 divides gModeFrames by it) */
+                                          * (waterUpdate divides gModeFrames by it) */
     /* 0x24 */ s16   unk24;              /* 80165340 */
     /* 0x26 */ s16   unk26;              /* 8010E0D0, 8011AB30, 8011C7F0, 801425D0, 8015C350 */
     /* 0x28 */ u32   unk28;              /* flags. ten files */
@@ -509,7 +509,7 @@ typedef struct Actor {
  *                  0x8015C780 addiu $v0,$v0,-0xE4   &0x8026A13C -> 0x8026A058
  *                  0x8015C7A0 addiu $v0,$v0,-0xE4   &0x8026A054 -> 0x80269F70
  *   func_8015C7C4  0x8015C7D4 addiu $a1,$v1,-0xE4   &0x8026A054 -> 0x80269F70
- *   func_801431AC  0x80143204 addiu $v0,$v0,-0xE4   &0x8026A054 -> 0x80269F70
+ *   drawScene  0x80143204 addiu $v0,$v0,-0xE4   &0x8026A054 -> 0x80269F70
  * (notes/playerStateUpdate/addrscan.py 0x80269F70 0x8026A240 lists them.)
  *
  * What the ROM does NOT show is that the first 0xE4 bytes are a whole Actor.
@@ -517,7 +517,7 @@ typedef struct Actor {
  * compared with and assigned to actor pointers, which is why it is one here.
  * The two files that own these lists used a single 0xE8 type, `Ent`, for
  * both the actors and the sentinels. An actor is 0xE4 (the array stride in
- * func_80142A10), so that type was a sentinel's, and Actor is not grown to
+ * loadCommonModels), so that type was a sentinel's, and Actor is not grown to
  * hold the count. */
 typedef struct ActorList {
     /* 0x00 */ Actor sentinel;   /* `head` until notes/reconcile/RENAMES.md: `sentinel` is what the
@@ -534,38 +534,38 @@ typedef struct ActorList {
  * Two objects lie in 0x8028F8E0..0x8028FB98, and this file's code separates
  * them:
  *
- *   - `Actor D_8028F8E0` (include/variables.h), the scene's eye: 0xE4 bytes,
- *     0x8028F8E0..0x8028F9C4. func_80162BE0 zeroes exactly that with
- *     memZero (0x80162BE8..0x80162BF8) and hands it to func_80142700;
- *     func_801648E0 forms &D_8028F8E0.unk34 as "addiu $a0,$a0,-0x24" off a
- *     register holding &D_8028F8E0.unk58 (0x80165088).
- *   - the object below, which func_80162BE0 reaches by a second lui/addiu
+ *   - `Actor gCamEye` (include/variables.h), the scene's eye: 0xE4 bytes,
+ *     0x8028F8E0..0x8028F9C4. camInit zeroes exactly that with
+ *     memZero (0x80162BE8..0x80162BF8) and hands it to actorAllocParts;
+ *     camSwing forms &gCamEye.unk34 as "addiu $a0,$a0,-0x24" off a
+ *     register holding &gCamEye.unk58 (0x80165088).
+ *   - the object below, which camInit reaches by a second lui/addiu
  *     (0x80162C1C) in the same straight-line block. That the two are not
  *     one symbol is MEASURED, not inferred: declared as members of one
- *     aggregate based at 0x8028F8E0, func_80162BE0 is 21/78 (cse derives the
- *     second address from the first), func_80162EAC 10/83, func_80164428
- *     86/302 and func_801648E0 504/536.
+ *     aggregate based at 0x8028F8E0, camInit is 21/78 (cse derives the
+ *     second address from the first), camFixedShot 10/83, camPushOffWalls
+ *     86/302 and camSwing 504/536.
  *
  * What ties the camera object together (cse's use_related_value only
  * relates addresses that share a symbol):
- *   - func_80162FF8 holds &D_8028FAC0 in $a0 (la at 0x80163558) and reads
+ *   - camUpdate holds &D_8028FAC0 in $a0 (la at 0x80163558) and reads
  *     0x8028F9C8 as "lwc1 -0xF8($a0)" (0x80163588), then forms its address
  *     as "addiu $v0,$a0,-0xF8" (0x80163598).
- *   - func_80162FF8 holds &D_8028FB90 in $v1 (la at 0x801641F4) and reads
+ *   - camUpdate holds &D_8028FB90 in $v1 (la at 0x801641F4) and reads
  *     0x8028FB24 as "lwc1 -0x6C($v1)" (0x80164228) and 0x8028FB28 as
  *     "lwc1 -0x68($v1)" (0x801642FC; $v1 is still &D_8028FB90 there, the
  *     addiu at 0x80164258 being on the other arm).
- *   - func_80164428 forms 0x8028FB50 as "addiu $a3,$v0,-0x10" off
+ *   - camPushOffWalls forms 0x8028FB50 as "addiu $a3,$v0,-0x10" off
  *     &D_8028FB60 (0x801644BC) and walks four floats from it.
- *   - func_80162BE0 zeroes 0xE4 bytes at 0x8028F9CC (0x80162C1C..0x80162C28)
- *     and hands them to func_80142700: an actor record at +4. Its position
+ *   - camInit zeroes 0xE4 bytes at 0x8028F9CC (0x80162C1C..0x80162C28)
+ *     and hands them to actorAllocParts: an actor record at +4. Its position
  *     is 0x8028FA00, which src/code_8011AB30.c took for the object's start;
  *     that file and src/code_8015C350.c relate 0x8028FA00 to 0x8028FAB0,
  *     0x8028FAF8, 0x8028FB3C, 0x8028FB6C, 0x8028FB7C and 0x8028FB80
  *     (0x8011BB84, 0x8011BC04, 0x80161A00, 0x80161D00, 0x80162148,
  *     0x8016220C), so the actor and everything up to +0x1B8 are one symbol.
  *   - 0x8028FB94 (+0x1CC) is related by no instruction. It is a member
- *     because func_80162FF8's store to it at 0x80163088 stays between the
+ *     because camUpdate's store to it at 0x80163088 stays between the
  *     three loads and the three member stores around it; declared as a
  *     global of its own the store leaves that place (measured on the
  *     near-miss, where those rows match). The six functions landed here are
@@ -579,18 +579,18 @@ typedef struct ActorList {
  * claim. THE END is likewise the last member shown, +0x1CC; 0x8028FB98 on is
  * not related to it by anything found.
  * (code_80165340.c adds: the highest address an instruction RELATES to the
- * rest is 0x8028FB90, +0x1C8, by func_80162FF8's "lwc1 -0x6C($v1)" off it at
+ * rest is 0x8028FB90, +0x1C8, by camUpdate's "lwc1 -0x6C($v1)" off it at
  * 0x80164228.)
  *
  * A member is named when a function of this file reads or writes it; the
- * instruction is given where the function is func_80162FF8, which is not
+ * instruction is given where the function is camUpdate, which is not
  * landed (notes/nearmiss/). Members other files reach are named with the
  * file. The rest is padding.
  *
  * HOW THE FILES SAW IT before this was shared (code_80162BE0.c's notes):
  *   `Aud D_8028FA00` in src/code_8011AB30.c and src/code_801B7B40.c is this
  *   object from +0x38: its pos is unk004.unk34 and every other member is
- *   0x38 higher here. `Eye D_8028F9C8` in src/code_80165340.c is this
+ *   0x38 higher here. `Eye gCamera` in src/code_80165340.c is this
  *   object and agrees member for member. D_8028F9CC (two files) is
  *   &unk004; D_8028FA00/04/08, D_8028FA0C, D_8028FAC8, D_8028FAD0,
  *   D_8028FAF4, D_8028FB24, D_8028FB68, D_8028FB6C, D_8028FB84, D_8028FB88
@@ -598,36 +598,36 @@ typedef struct ActorList {
  *   members; `Hud D_8028FAC8` (two files) is an aggregate declared inside
  *   it, from +0x100. */
 typedef struct Camera {
-    /* 0x000 */ f32   unk000;       /* how far the eye keeps from its target */
-    /* 0x004 */ Actor unk004;       /* the camera's own actor; .unk34 is what the eye looks at */
+    /* 0x000 */ f32   dist;       /* how far the eye keeps from its target */
+    /* 0x004 */ Actor lookAt;       /* the camera's own actor; .unk34 is what the eye looks at */
     /* 0x0E8 */ f32   unk0E8;       /* how far above the followed position it looks: lwc1 at 0x80161CD0
                                      * (func_80160EFC) and at 0x8012B954 (func_8012B048, 8012ACC0) */
     /* 0x0EC */ f32   unk0EC;
-    /* 0x0F0 */ f32   unk0F0;       /* unk0EC as it was before func_80162EAC's shot */
+    /* 0x0F0 */ f32   unk0F0;       /* unk0EC as it was before camFixedShot's shot */
     /* 0x0F4 */ u8    pad0F4[4];
-    /* 0x0F8 */ f32   unk0F8;       /* swc1 0x0($a0) at 0x80163560 */
+    /* 0x0F8 */ f32   height;       /* swc1 0x0($a0) at 0x80163560 */
     /* 0x0FC */ u8    pad0FC[4];
-    /* 0x100 */ Vec3f *unk100;      /* the position followed */
-    /* 0x104 */ Vec3f *unk104;      /* ... saved by func_80162EAC */
-    /* 0x108 */ Vec3f *unk108;      /* the velocity it is led by */
-    /* 0x10C */ Vec3f *unk10C;      /* ... saved */
-    /* 0x110 */ Vec3f unk110;       /* unk004.unk34, saved */
-    /* 0x11C */ s32   unk11C;       /* unk130, saved */
-    /* 0x120 */ Vec3f unk120;       /* copied to unk134 at 0x80163114..0x80163138 */
-    /* 0x12C */ s32   unk12C;       /* frames left of a fixed shot */
-    /* 0x130 */ s32   unk130;
-    /* 0x134 */ Vec3f unk134;
-    /* 0x140 */ Vec3f unk140;       /* the eye's position, saved */
+    /* 0x100 */ Vec3f *follow;      /* the position followed */
+    /* 0x104 */ Vec3f *savedFollow;      /* ... saved by camFixedShot */
+    /* 0x108 */ Vec3f *lead;      /* the velocity it is led by */
+    /* 0x10C */ Vec3f *savedLead;      /* ... saved */
+    /* 0x110 */ Vec3f savedLookAt;       /* unk004.unk34, saved */
+    /* 0x11C */ s32   savedMode;       /* mode, saved */
+    /* 0x120 */ Vec3f savedGlideTo;       /* copied to unk134 at 0x80163114..0x80163138 */
+    /* 0x12C */ s32   shotTimer;       /* frames left of a fixed shot */
+    /* 0x130 */ s32   mode;
+    /* 0x134 */ Vec3f glideTo;
+    /* 0x140 */ Vec3f savedEye;       /* the eye's position, saved */
     /* 0x14C */ s32   unk14C;
     /* 0x150 */ f32   unk150;       /* lwc1 at 0x80163808 */
     /* 0x154 */ f32   unk154;       /* lwc1 at 0x80163874 */
     /* 0x158 */ f32   unk158;
-    /* 0x15C */ f32   unk15C;
-    /* 0x160 */ f32   unk160;
+    /* 0x15C */ f32   wantDist;
+    /* 0x160 */ f32   baseHeight;
     /* 0x164 */ s32   unk164;       /* lw at 0x80163FB4 */
     /* 0x168 */ s32   unk168;       /* lw at 0x80163390, sw at 0x801643F4 */
-    /* 0x16C */ s16   unk16C;       /* lh at 0x8016321C */
-    /* 0x170 */ f32   unk170;       /* lwc1 at 0x8016322C */
+    /* 0x16C */ s16   turnTimer;       /* lh at 0x8016321C */
+    /* 0x170 */ f32   turnTo;       /* lwc1 at 0x8016322C */
     /* 0x174 */ f32   unk174;       /* swc1 at 0x8016DC70 (playerStateUpdate) */
     /* 0x178 */ s16   unk178;       /* 80165340, 8011AB30: sh at 0x8011AE0C, 0x8011BEDC, 0x80167E9C,
                                      * 0x8016DC68; lh/sh at 0x8016215C/70 */
@@ -637,18 +637,18 @@ typedef struct Camera {
                                      * 0x80136684, which is how this cc1 stores a float zero */
     /* 0x180 */ f32   unk180;       /* the sideways lead unk17C eases toward: swc1 at 0x80161FE0 */
     /* 0x184 */ f32   unk184;       /* 80179810 (swc1 at 0x8017EA8C); swc1 at 0x80159760 */
-    /* 0x188 */ f32   unk188[4];    /* depth in each of the eye's four contact planes */
+    /* 0x188 */ f32   wallDepth[4];    /* depth in each of the eye's four contact planes */
     /* 0x198 */ f32   unk198;
     /* 0x19C */ f32   unk19C;
     /* 0x1A0 */ s32   unk1A0;       /* 80139D70 (it was `s32 D_8028FB68` there) */
     /* 0x1A4 */ s32   unk1A4;
-    /* 0x1A8 */ s32   unk1A8;       /* func_80164428's result, sw 0x0($s0) at 0x80163B80 */
+    /* 0x1A8 */ s32   wallStop;       /* camPushOffWalls's result, sw 0x0($s0) at 0x80163B80 */
     /* 0x1AC */ s32   unk1AC;
     /* 0x1B0 */ s32   unk1B0;       /* sw at 0x801643E8 */
     /* 0x1B4 */ s32   unk1B4;
     /* 0x1B8 */ s32   unk1B8;
-    /* 0x1BC */ f32   unk1BC;       /* the eye's pitch and yaw before func_80165230 */
-    /* 0x1C0 */ f32   unk1C0;
+    /* 0x1BC */ f32   prevPitch;       /* the eye's pitch and yaw before camFaceLookAt */
+    /* 0x1C0 */ f32   prevYaw;
     /* 0x1C4 */ u8    pad1C4[4];
     /* 0x1C8 */ s16   unk1C8;
     /* 0x1CC */ s32   unk1CC;
@@ -689,9 +689,9 @@ typedef struct Camera {
  * to the same symbol+offset as a member of its own, so no other file's code
  * can tell. Its `f32 unk004` is the same member here. stickX/stickY are
  * src/code_8011AB30.c's names. *
- * Readers elsewhere: func_801648E0 (code_80162BE0.c) swings the eye with
+ * Readers elsewhere: camSwing (code_80162BE0.c) swings the eye with
  * unk01A[10] and unk01A[11] and sets unk060[10]/[11] to hold them off, and
- * scales the port index by 400 at 0x801649D8; func_80162FF8 reads unk004
+ * scales the port index by 400 at 0x801649D8; camUpdate reads unk004
  * (lwc1 at 0x80163FF4). code_8014A5C0.c indexes unk01A[] and unk0E0[]
  * together and its comment took them for a per-player progress record (a
  * "found" flag per pickup type and the level it first appears on). That
@@ -1110,80 +1110,80 @@ typedef struct PlatCrumb {
 /* 0x90 bytes, and the size is the ROM's: it is allocated as
  * jalloc(0x90, 1, "Footprint") (0x801A73F4, 0x801A8A78, 0x801AD808,
  * 0x801B5348, 0x801B6214) and (0x90, 1, "Footprnt") (0x80176CAC,
- * 0x801A02D8). func_801A6844 fills one in and func_801A69F8 links it into
- * the list at 0x8029F170 (PtclList below); Player.unk558 points at one.
+ * 0x801A02D8). footprintInit fills one in and footprintLink links it into
+ * the list at 0x8029F170 (FootprintList below); Player.unk558 points at one.
  *
- * CHOICE of name: `Ptcl` in three of the five files that had a view of it
- * (code_80165340.c, code_8019A990.c, code_801B4010.c), `NodeI` in the two
- * that only walk the list (code_80179810.c, code_801A6820.c). "Footprint" is
- * what the ROM calls the allocation.
+ * Named after what the ROM calls the allocation (notes/names/render.tsv has
+ * the name it had before: three of the five files that had a view of it,
+ * code_80165340.c, code_8019A990.c, code_801B4010.c, shared it; `NodeI` in
+ * the two that only walk the list, code_80179810.c, code_801A6820.c).
  *
  * Something that hangs off a platform by an offset: the platform is at +0xC.
  * code_8019A990.c reads it as a ground particle (where it is, how long it has
  * left and how big); the position at +0x14 is from playerMakeFootprint, which
  * copies it out as one aggregate and adjusts its y.
- * func_801A69F8 compares the word at +8 and reads +0x31 and +0x42;
- * func_801A6844 writes +0x08, +0x31, +0x40, +0x42 and +0x88.
- * func_801A6FC0 (code_801A6820.c) takes one: func_801A69F8 walks this
+ * footprintLink compares the word at +8 and reads +0x31 and +0x42;
+ * footprintInit writes +0x08, +0x31, +0x40, +0x42 and +0x88.
+ * footprintRetire (code_801A6820.c) takes one: footprintLink walks this
  * list and calls it with the node it picked (the node goes to $a0
  * at 0x801A6AC4, the call is at 0x801A6AD4). That file had the argument as a
  * type of its own, `ObjL`. */
-typedef struct Ptcl {
-    /* 0x00 */ struct Ptcl *prev;    /* 80179810, 801A6820 (8011C7F0 walks the list through +0 and
+typedef struct Footprint {
+    /* 0x00 */ struct Footprint *prev;    /* 80179810, 801A6820 (8011C7F0 walks the list through +0 and
                                       * calls it `next`). lw at 0x8017A008; sw at 0x801A6830 */
-    /* 0x04 */ struct Ptcl *next;    /* named by 80179810 and 801A6820; the store at 0x801A682C
+    /* 0x04 */ struct Footprint *next;    /* named by 80179810 and 801A6820; the store at 0x801A682C
                                       * is to the sentinel's, by absolute address */
-    /* 0x08 */ struct Src *unk08;         /* 801A6820: the particle's picture -- one of the three
-                                      * Src pointers func_8014FCF8 loads (D_80297908/10/3C); handed to
-                                      * func_80154300 (Src *) and read through as a Src (->unk18,
+    /* 0x08 */ struct Texture *tex;         /* 801A6820: the particle's picture -- one of the three
+                                      * Texture pointers texFind loads (D_80297908/10/3C); handed to
+                                      * texLoad (Texture *) and read through as a Texture (->unk18,
                                       * 0x801A6820's func at line 420); sw at 0x801A688C, compared for
                                       * equality between nodes at 0x801A6A1C */
-    /* 0x0C */ struct Plat *unk0C;   /* 80165340, 80179810: lw at 0x8017A018, 0x8016F528. An s32
+    /* 0x0C */ struct Plat *plat;   /* 80165340, 80179810: lw at 0x8017A018, 0x8016F528. An s32
                                       * in 801B4010, which only stores zero (0x801B535C,
                                       * 0x801B6234) */
-    /* 0x10 */ Vec3f *unk10;         /* 80179810: lw at 0x8017A080, sw at 0x8017A0A8 */
-    /* 0x14 */ Vec3f  unk14;         /* copied whole by playerMakeFootprint (lw at 0x80176E0C, 10, 14) */
-    /* 0x20 */ Vec3f  unk20;         /* 80179810, 8019A990 (assigned whole, nmeSpawnRing:
+    /* 0x10 */ Vec3f *normalRef;         /* 80179810: lw at 0x8017A080, sw at 0x8017A0A8 */
+    /* 0x14 */ Vec3f  pos;         /* copied whole by playerMakeFootprint (lw at 0x80176E0C, 10, 14) */
+    /* 0x20 */ Vec3f  normal;         /* 80179810, 8019A990 (assigned whole, nmeSpawnRing:
                                       * sw at 0x801A0400) */
-    /* 0x2C */ u8     unk2C;         /* sb at 0x80176DEC, 0x801B6314. Stored only, as are unk2D, */
-    /* 0x2D */ u8     unk2D;         /* unk2E, unk30 and unk8A below: their sign is the files' */
-    /* 0x2E */ u8     unk2E;         /* spelling (three agree) */
-    /* 0x2F */ u8     unk2F;         /* lbu at 0x801A0088, 0x80176D60 */
-    /* 0x30 */ u8     unk30;         /* sb at 0x80176D88, 0x801A03C0, 0x801B53D4 */
-    /* 0x31 */ u8     unk31;         /* flag bits: 801A6820 tests 0x2, 0x4 and 0x10 (lbu/andi at
+    /* 0x2C */ u8     r;         /* sb at 0x80176DEC, 0x801B6314. Stored only, as are g, */
+    /* 0x2D */ u8     g;         /* b, unk30 and unk8A below: their sign is the files' */
+    /* 0x2E */ u8     b;         /* spelling (three agree) */
+    /* 0x2F */ u8     alpha;         /* lbu at 0x801A0088, 0x80176D60 */
+    /* 0x30 */ u8     alphaTo;         /* sb at 0x80176D88, 0x801A03C0, 0x801B53D4 */
+    /* 0x31 */ u8     flags;         /* flag bits: 801A6820 tests 0x2, 0x4 and 0x10 (lbu/andi at
                                       * 0x801A6908, 0x801A6928, 0x801A6AA0); sb at 0x801A68D8.
                                       * Only masked: the sign is CHOICE (EXCEPTIONS.md) */
     /* 0x32 */ u8     pad32[2];
-    /* 0x34 */ f32    unk34;         /* 8019A990: lwc1 at 0x8019B224 */
-    /* 0x38 */ f32    unk38;         /* lwc1 at 0x801A0128, 0x80174990; swc1 at 0x801B62F8 */
-    /* 0x3C */ f32    unk3C;         /* 80165340: lwc1 at 0x80176F80 (playerFootprintUpdate) */
-    /* 0x40 */ s16    unk40;         /* 801A6820: sh at 0x801A68FC of a bare trunc.w.s of an f32;
-                                      * signed by the ROM (as u16 func_801A6844 is 41/109) */
-    /* 0x42 */ s16    unk42;         /* signed by the ROM: lh at 0x801A6AB0, slt against an s32 */
+    /* 0x34 */ f32    sizeRate;         /* 8019A990: lwc1 at 0x8019B224 */
+    /* 0x38 */ f32    size;         /* lwc1 at 0x801A0128, 0x80174990; swc1 at 0x801B62F8 */
+    /* 0x3C */ f32    sizeTo;         /* 80165340: lwc1 at 0x80176F80 (playerFootprintUpdate) */
+    /* 0x40 */ s16    life;         /* 801A6820: sh at 0x801A68FC of a bare trunc.w.s of an f32;
+                                      * signed by the ROM (as u16 footprintInit is 41/109) */
+    /* 0x42 */ s16    age;         /* signed by the ROM: lh at 0x801A6AB0, slt against an s32 */
     /* 0x44 */ u8     pad44[4];
-    /* 0x48 */ Vtx_t   unk48[4];     /* 801A6820: the quad it is drawn with. func_801A6FD0 fills the
+    /* 0x48 */ Vtx_t   vtx[4];     /* 801A6820: the quad it is drawn with. footprintDraw fills the
                                       * four in (sh 0x48..0x82, sb 0x54..0x87 off the record) and
                                       * hands their address to the RSP (addiu 0x48 at 0x801A72C8).
                                       * Vtx_t and not the Vtx union: nothing shows the record
                                       * 8-aligned */
-    /* 0x88 */ s16    unk88;         /* 801A6820: sh at 0x801A6888 from an int argument. Stored
+    /* 0x88 */ s16    texExtent;         /* 801A6820: sh at 0x801A6888 from an int argument. Stored
                                       * only: the sign is CHOICE (EXCEPTIONS.md) */
-    /* 0x8A */ u8     unk8A;         /* sb at 0x80176DE8, 0x801A03D0, 0x801B53F4 */
-    /* 0x8B */ u8     unk8B;         /* 801A6820: sb at 0x801A6FCC (func_801A6FC0). Stored only */
+    /* 0x8A */ u8     alphaStep;         /* sb at 0x80176DE8, 0x801A03D0, 0x801B53F4 */
+    /* 0x8B */ u8     freeDelay;         /* 801A6820: sb at 0x801A6FCC (footprintRetire). Stored only */
     /* 0x8C */ u8     pad8C[4];
-} Ptcl; /* 0x90 */
+} Footprint; /* 0x90 */
 
 /* The list of them at 0x8029F170: a sentinel, then the number linked.
  *
- * THAT THE SENTINEL AND THE COUNT ARE ONE OBJECT is the ROM's: func_801A69F8
+ * THAT THE SENTINEL AND THE COUNT ARE ONE OBJECT is the ROM's: footprintLink
  * holds &count (0x8029F200) in $a1 and forms the sentinel's address as
  * `addiu $v0,$a1,-0x90` (0x801A6A90), reading its first word as
  * `lw $v1,-0x90($a1)` (0x801A6A94). As with the other lists, only the
  * sentinel's two links are ever touched (0x8029F170 and 0x8029F174). */
-typedef struct PtclList {
-    /* 0x00 */ Ptcl sentinel;
+typedef struct FootprintList {
+    /* 0x00 */ Footprint sentinel;
     /* 0x90 */ s32  count;
-} PtclList; /* 0x94 */
+} FootprintList; /* 0x94 */
 
 /* ---- an actor's collision spheres ------------------------------------------ */
 
@@ -1369,36 +1369,38 @@ typedef struct Nme {
 /* ---- sprites ---------------------------------------------------------------- */
 
 /* The picture a sprite draws: what crcString(name) finds and
- * func_8014FCF8 binds. Width and height at +0xC and +0xE (screenSprBuild:
+ * texFind binds. Width and height at +0xC and +0xE (screenSprBuild:
  * lhu at 0x8014A5DC, 0x8014A630; playerThoughtBubble halves them to centre a
  * sprite). The extent is the last member shown.
- * CHOICE of name: Src in four of the seven files that had a view (Img in two,
+ * A texture of a texture bank ("TexBank", src/code_8014F400.c); texLoad
+ * (src/code_80150110.c) loads one into TMEM. Before notes/names/render.tsv
+ * four of the seven files that had a view shared one name (Img in two,
  * PropSrc in one). */
-typedef struct Src {
-    /* 0x00 */ s32 unk00;            /* its key in the bank: func_8014FCF8 (code_8014F400.c)
+typedef struct Texture {
+    /* 0x00 */ s32 id;            /* its key in the bank: texFind (code_8014F400.c)
                                       * compares it with the one asked for */
     /* 0x04 */ u8  pad04[8];
-    /* 0x0C */ u16 unk0C;            /* lhu at 0x8014A5DC, 0x8011CA74 */
-    /* 0x0E */ u16 unk0E;            /* lhu at 0x8014A630, 0x8011CA78 */
-    /* 0x10 */ u16 unk10;            /* unsigned: func_80154300 (code_80150110.c) zero-extends
+    /* 0x0C */ u16 width;            /* lhu at 0x8014A5DC, 0x8011CA74 */
+    /* 0x0E */ u16 height;            /* lhu at 0x8014A630, 0x8011CA78 */
+    /* 0x10 */ u16 masks;            /* unsigned: texLoad (code_80150110.c) zero-extends
                                       * both into its G_SETTILE words (andi 0xffff) */
-    /* 0x12 */ u16 unk12;
-    /* 0x14 */ s32 unk14;            /* its size in the bank: func_8014FCF8 steps to the next
+    /* 0x12 */ u16 maskt;
+    /* 0x14 */ s32 size;            /* its size in the bank: texFind steps to the next
                                       * record by it */
-    /* 0x18 */ s16 unk18;            /* signed: backdropDraw passes it to a callee with no
+    /* 0x18 */ s16 fmt;            /* signed: backdropDraw passes it to a callee with no
                                       * prototype, so the member's own sign picks `lh`
                                       * (0x8014B4E0); lh at 0x801214D4 */
-    /* 0x1A */ s16 unk1A;            /* lh at 0x8014B4EC, 0x801214C8 */
-    /* 0x1C */ s32 unk1C;            /* lw at 0x8014A8E4. `void *` in 8011C7F0, which hands it on */
-    /* 0x20 */ s32 unk20;            /* lw at 0x8014B504, 0x801AEB90 */
-} Src; /* 0x24 shown */
+    /* 0x1A */ s16 siz;            /* lh at 0x8014B4EC, 0x801214C8 */
+    /* 0x1C */ s32 pixels;            /* lw at 0x8014A8E4. `void *` in 8011C7F0, which hands it on */
+    /* 0x20 */ s32 palette;            /* lw at 0x8014B504, 0x801AEB90 */
+} Texture; /* 0x24 shown */
 
-/* A list of frames: unk00[0 .. unk04-1] are pictures. Pointers to Src because
+/* A list of frames: unk00[0 .. unk04-1] are pictures. Pointers to Texture because
  * screenSprDraw stores a frame straight into a sprite's unk08 and reads
  * ->unk1C through it. */
 typedef struct WidgetSub {
-    /* 0x00 */ Src **unk00;          /* lw at 0x8014AD5C */
-    /* 0x04 */ s16   unk04;          /* lh at 0x8014B1FC, 0x8014B8AC */
+    /* 0x00 */ Texture **frames;          /* lw at 0x8014AD5C */
+    /* 0x04 */ s16   count;          /* lh at 0x8014B1FC, 0x8014B8AC */
     /* 0x06 */ u8    pad06[2];
 } WidgetSub; /* 0x08 */
 
@@ -1454,7 +1456,7 @@ typedef struct Spr {
     /* 0x00 */ struct Spr *next;     /* three files; `prev` in 8012C5E0. sw at 0x8014A9E8, lw at
                                       * 0x8014AA20, 0x8011C828 */
     /* 0x04 */ struct Spr *prev;     /* lw at 0x8014AA80 */
-    /* 0x08 */ Src  *pic;          /* the current frame. lw at 0x8014A5D8; sprAnimStart sets it */
+    /* 0x08 */ Texture  *pic;          /* the current frame. lw at 0x8014A5D8; sprAnimStart sets it */
     /* 0x0C */ Vec3f pos;          /* world position: copied whole (lw/sw from 0x8014A6EC;
                                       * 0x80131BF4; sw at 0x8015C600) */
     /* 0x18 */ s16   scaleX;          /* sprDraw sizes the picture by unk18 * 33 / distance. lh at
@@ -1484,7 +1486,7 @@ typedef struct MdlKey {
 /* One sprite entry of a model node: a node's +0x2C points at its entries and
  * +0x28 counts them. 0x18 bytes; code_80191120.c allocates a copy of one as
  * "UniqSpr" (D_80109D0C), beside the node copy's "UniqAct". The picture
- * (+0x00: the level data's handle until func_8014FCF8 binds it, in
+ * (+0x00: the level data's handle until texFind binds it, in
  * code_80150110.c), the sprite (+0x04, which sprAnimStart is given), an
  * offset from the node (+0x08.., transformed by guMtxXFMF in
  * code_801425D0.c) and a size (+0x0E, +0x10). Word-aligned, as
@@ -1493,7 +1495,7 @@ typedef struct MdlKey {
  * code_8015C350.c), S2 (code_8014F400.c, code_80150110.c), and
  * code_80191120.c's Prim. */
 typedef struct MdlSpr {
-    /* 0x00 */ Src  *unk00;
+    /* 0x00 */ Texture  *unk00;
     /* 0x04 */ Spr  *unk04;
     /* 0x08 */ s16   unk08;
     /* 0x0A */ s16   unk0A;
@@ -1517,7 +1519,7 @@ typedef struct SprList {
     /* 0x00 */ Spr  sentinel;
     /* 0x38 */ s32  count;
     /* 0x3C */ s32  unk3C;           /* 8014A5C0: sw at 0x8014B23C, lw at 0x8014B31C */
-    /* 0x40 */ Src *lastPic;           /* named by 8014A5C0, NO INSTRUCTION FOUND by the search */
+    /* 0x40 */ Texture *lastPic;           /* named by 8014A5C0, NO INSTRUCTION FOUND by the search */
 } SprList; /* 0x44 */
 
 /* A screen sprite, 0x74 bytes: two links, the picture, a screen position,
@@ -1532,7 +1534,7 @@ typedef struct SprList {
 typedef struct ScreenSpr {
     /* 0x00 */ struct ScreenSpr *next;
     /* 0x04 */ struct ScreenSpr *prev;
-    /* 0x08 */ Src *pic;           /* the picture: func_8014FCF8 binds it (func_8014A460);
+    /* 0x08 */ Texture *pic;           /* the picture: texFind binds it (func_8014A460);
                                       * screenSprDraw stores a frame of unk70 here */
     /* 0x0C */ f32 x;            /* screen x / y (hudDrawStatus writes both) */
     /* 0x10 */ f32 y;
@@ -1552,7 +1554,7 @@ typedef struct ScreenSpr {
                                       * argument (sh at 0x8014A4E4) */
     /* 0x6C */ s32 belowText;
     /* 0x70 */ WidgetSub *frames;     /* frame list, or NULL for a still sprite: the same
-                                      * {Src **, s16 count} record a Spr animates from
+                                      * {Texture **, s16 count} record a Spr animates from
                                       * (sw $zero at 0x8014A4C4) */
 } ScreenSpr; /* 0x74 */
 
@@ -1586,7 +1588,7 @@ typedef struct ListB {
 typedef struct ScreenDebris {
     /* 0x00 */ struct ScreenDebris *next;
     /* 0x04 */ struct ScreenDebris *prev;
-    /* 0x08 */ Src *pic;
+    /* 0x08 */ Texture *pic;
     /* 0x0C */ f32 x;      /* screen x / y */
     /* 0x10 */ f32 y;
     /* 0x14 */ s16 depth;
@@ -1613,9 +1615,9 @@ typedef struct ScreenDebris {
     /* 0x8F */ u8  phase;
 } ScreenDebris; /* 0x90 */
 
-/* A particle, what func_801B66D4 returns: an actor, four bytes and a sprite,
- * 0x120 bytes. The pool of them is D_802A2000[120] (two files declare the
- * count). code_801425D0.c's func_801431AC walks the pool by that stride and
+/* A particle, what pclSpawn returns: an actor, four bytes and a sprite,
+ * 0x120 bytes. The pool of them is gPcls[120] (two files declare the
+ * count). code_801425D0.c's drawScene walks the pool by that stride and
  * draws each record whose byte at +0xE4 is set; code_801B4010.c reads +0xE5.
  * The actor is shown by func_80175560, which copies the ball's 0x50-byte
  * ActBeh into the one at +0xD0, sets flags at +0x28 and an owner at +0x2C and
@@ -1628,10 +1630,10 @@ typedef struct ScreenDebris {
  * had the actor as an Actor called it. */
 typedef struct Pcl {
     /* 0x000 */ Actor act;
-    /* 0x0E4 */ u8    unkE4;         /* in use. 801425D0 (the pool walk), 80179810, 801B4010 */
-    /* 0x0E5 */ u8    unkE5;         /* lbu at 0x801B50D0 */
-    /* 0x0E6 */ s16   unkE6;         /* 80191120: sh at 0x801962C4 */
-    /* 0x0E8 */ Spr   unkE8;         /* 80165340 had it whole; the others by offset: +0xF8 is
+    /* 0x0E4 */ u8    inUse;         /* in use. 801425D0 (the pool walk), 80179810, 801B4010 */
+    /* 0x0E5 */ u8    kind;         /* lbu at 0x801B50D0 */
+    /* 0x0E6 */ s16   life;         /* 80191120: sh at 0x801962C4 */
+    /* 0x0E8 */ Spr   spr;         /* 80165340 had it whole; the others by offset: +0xF8 is
                                       * its unk0C.y (lwc1 at 0x801298D4), +0x100 its unk18 (lh
                                       * at 0x8019C7BC), +0x114 its unk24.unk08, and so on */
 } Pcl; /* 0x120 */
@@ -1640,7 +1642,7 @@ typedef struct Pcl {
  * bulletNew (code_801A8E30.c) makes one with
  * jalloc(0x184, 1, "Bullet") (`addiu $a0,$zero,0x184` at 0x801AA61C,
  * the string at 0x8010B364) and hands the address 8 bytes in to
- * func_80142700, which sets up an Actor (`addiu $a0,$s0,0x8` at 0x801AA634).
+ * actorAllocParts, which sets up an Actor (`addiu $a0,$s0,0x8` at 0x801AA634).
  * So: two links, an actor, and behind the actor two sprites, which
  * bulletFree walks as an array (`addiu $s1,$s1,0x38` off +0xEC, a count
  * per kind) and takes out of the sprite list with sprUnlink; the two end
@@ -1657,7 +1659,7 @@ typedef struct Pcl {
 typedef struct Bullet {
     /* 0x000 */ struct Bullet *prev; /* lw at 0x801A8E58 (the sentinel's), 0x801A8E60; sw at 0x801A8E64 */
     /* 0x004 */ struct Bullet *next; /* sw at 0x801A8E5C, 0x801A8E6C */
-    /* 0x008 */ Actor act;           /* func_80142700's argument, 0x801AA634 */
+    /* 0x008 */ Actor act;           /* actorAllocParts's argument, 0x801AA634 */
     /* 0x0EC */ Spr   sub[2];        /* addiu 0xEC at 0x80169F94; [0].unk18 is lh 0x104 at
                                       * 0x801A43C4, [1].unk18 lh 0x13C at 0x801A43E4 */
     /* 0x15C */ s16   age;        /* sh at 0x801AA694; lh at 0x801AB0F0 */
@@ -1740,7 +1742,7 @@ typedef struct Meter {
  *     lower is: 0x8028FBD8 is the address the whole is cleared from.
  *   - The same function forms 0x8028FC08 as "addiu $s1,$s0,-0x538"
  *     (0x80175BD0) and 0x8028FCEC as "addiu $s0,$s0,-0x454" (0x80175BF4),
- *     zeroes 0xE4 bytes at each and hands each to func_80142700, which
+ *     zeroes 0xE4 bytes at each and hands each to actorAllocParts, which
  *     allocates an actor record's sub-objects (src/code_801425D0.c): two
  *     embedded Scenes, at +0x30 and +0x114.
  *     playerSetState forms 0x8028FCEC as "addiu $a0,$a0,0x114" off
@@ -1846,7 +1848,7 @@ typedef struct Player {
     /* 0x50C */ f32    unk50C;     /* la + lwc1 0($reg) at 0x8016DF74, 0x8016E048 */
     /* 0x510 */ s32    unk510;     /* 80179810; lw at 0x80172024, sw at 0x80172044 */
     /* 0x514 */ s32    unk514;     /* 80165340 (playerUpdate): lw at 0x80172034, tested for zero */
-    /* 0x518 */ Pcl   *unk518;     /* func_80175560 stores func_801B66D4's result here; 801B4010
+    /* 0x518 */ Pcl   *unk518;     /* func_80175560 stores pclSpawn's result here; 801B4010
                                     * reads it as an actor, which a Pcl opens with */
     /* 0x51C */ s16    unk51C;
     /* 0x51E */ u8     unk51E[2];
@@ -1876,7 +1878,7 @@ typedef struct Player {
                                     * words off &unk548 (0x80176E04..20) */
     /* 0x554 */ s16    footprintFrames;     /* playerMakeFootprint: sh at 0x80176E6C */
     /* 0x556 */ s16    unk556;
-    /* 0x558 */ Ptcl  *footprint;     /* playerMakeFootprint: sw at 0x80176E00; lw at 0x80176EE8,
+    /* 0x558 */ Footprint  *footprint;     /* playerMakeFootprint: sw at 0x80176E00; lw at 0x80176EE8,
                                     * 0x8017A030. 80179810 compares it with the nodes of the
                                     * list at 0x8029F170 as it walks them */
     /* 0x55C */ s32    unk55C;
@@ -2209,18 +2211,18 @@ typedef struct LevelBest {
     /* 0x02 */ char name[4];
 } LevelBest; /* 0x06 */
 
-/* NodeJ: one definition for 4 files (8012C5E0, 8018E660, 801A8E30, 801B4010). The text is src/code_801B4010.c's. */
-typedef struct NodeJ {
-    /* 0x00 */ struct NodeJ *prev;
-    /* 0x04 */ struct NodeJ *next;
-    /* 0x08 */ Actor *unk08;    /* moved with the surface (func_801B4D90) */
-    /* 0x0C */ Box box;         /* func_801B5F74 hands it to boxContainsRaised */
-    /* 0x24 */ Vec3f unk24;     /* its current, added to what floats in it */
-    /* 0x30 */ f32 unk30;       /* the height of the surface inside the box */
-    /* 0x34 */ f32 unk34;       /* the height it is moving to */
+/* WaterBody: one definition for 4 files (8012C5E0, 8018E660, 801A8E30, 801B4010). The text is src/code_801B4010.c's. */
+typedef struct WaterBody {
+    /* 0x00 */ struct WaterBody *prev;
+    /* 0x04 */ struct WaterBody *next;
+    /* 0x08 */ Actor *actor;    /* moved with the surface (waterUpdate) */
+    /* 0x0C */ Box box;         /* waterTestActor hands it to boxContainsRaised */
+    /* 0x24 */ Vec3f current;     /* its current, added to what floats in it */
+    /* 0x30 */ f32 level;       /* the height of the surface inside the box */
+    /* 0x34 */ f32 levelTo;       /* the height it is moving to */
     /* 0x38 */ s16 id;
     /* 0x3A */ s16 unk3A;
-} NodeJ;
+} WaterBody;
 
 /* Stop: one point of a platform's path ("Path_Point", 0x18 bytes, allocated by
  * code_80182090.c's loader, which called it PathPoint). Five files; the text
@@ -2449,14 +2451,14 @@ typedef struct {
 
 /* Obj_8014FE88: one definition for 2 files (8014F400, 80150110). The text is src/code_8014F400.c's. */
 typedef struct {
-    /* 0x00 */ s32  unk0;
-    /* 0x04 */ u8   unk4;
-    /* 0x05 */ u8   unk5;
+    /* 0x00 */ s32  id;
+    /* 0x04 */ u8   palFirst;
+    /* 0x05 */ u8   palLast;
     /* 0x06 */ u8   unk6[2];
-    /* 0x08 */ s16  unk8;
-    /* 0x0A */ s16  unkA;
+    /* 0x08 */ s16  palSpeed;
+    /* 0x0A */ s16  palPhase;
     /* 0x0C */ u8   unkC[0x14];
-    /* 0x20 */ u16 *unk20;
+    /* 0x20 */ u16 *palette;
 } Obj_8014FE88;
 
 /* PairAC: one definition for 2 files (8019A990, 801BB710). The text is src/code_8019A990.c's. */
@@ -2480,8 +2482,8 @@ typedef struct Prim {
  * layer, to code_8010E0D0.c and code_80182090.c).
  * code_8014A5C0.c owns its list (ListC, 0x8028F350) and draws it; six files
  * had a copy of that file's layout, which is the text. code_8011C7F0.c and
- * code_8018E660.c had +0x48 as their `Asset`, which agrees with Src on
- * everything they reach through it (+0x0E, u16; the picture func_8014FCF8
+ * code_8018E660.c had +0x48 as their `Asset`, which agrees with Texture on
+ * everything they reach through it (+0x0E, u16; the picture texFind
  * binds). The loader (code_80182090.c) had s16 at +0x5C and +0x5E: it only
  * hands their addresses to func_801831FC, a two-byte reader; code_8014A5C0.c
  * reads +0x5D and +0x5F as bytes. */
@@ -2495,7 +2497,7 @@ typedef struct ObjC {
     /* 0x14 */ u8  pad14[4];
     /* 0x18 */ Prim unk18;
     /* 0x30 */ Prim unk30;
-    /* 0x48 */ Src *unk48;
+    /* 0x48 */ Texture *unk48;
     /* 0x4C */ s32 unk4C;
     /* 0x50 */ s32 unk50; /* a whole word: backdropPlaceAll reads it with lwc1 for
                            * cvt.s.w and writes it with sw. backdropDraw wants
@@ -2562,16 +2564,16 @@ typedef struct Song {
 /* Unk80151EC0: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
 typedef struct {
     s16 unk00;
-    s16 unk02;
-    Vec3f *unk04;
+    s16 nVerts;
+    Vec3f *verts;
 } Unk80151EC0;
 
 /* Unk80152220: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
 typedef struct Unk80152220 {
     s32 unk00;
     s8 pad04[0x30];
-    struct Unk80152220 *unk34;
-    struct Unk80152220 *unk38;
+    struct Unk80152220 *child;
+    struct Unk80152220 *next;
 } Unk80152220;
 
 /* CreditLine: one definition for 2 files (80114740, 8012C5E0). The text is src/code_80114740.c's. */
@@ -2580,12 +2582,12 @@ typedef struct CreditLine {
     /* 0x04 */ u8 *heading;
 } CreditLine;
 
-/* Unk8028F7D8: one definition for 2 files (8014F400, 80150110). The text is src/code_8014F400.c's. */
+/* TexBank: one definition for 2 files (8014F400, 80150110). The text is src/code_8014F400.c's. */
 typedef struct {
-    /* 0x0 */ u8 *unk00;   /* func_8014FCF8 uses this member as a pointer */
-    /* 0x4 */ s32 unk04;
-    /* 0x8 */ s32 unk08;
-} Unk8028F7D8;
+    /* 0x0 */ u8 *first;   /* texFind uses this member as a pointer */
+    /* 0x4 */ s32 data;
+    /* 0x8 */ s32 count;
+} TexBank;
 
 /* Unk8028F7DC: one definition for 2 files (8010E0D0, 8011C7F0). The text is src/code_8010E0D0.c's. */
 typedef struct Unk8028F7DC {
@@ -2607,7 +2609,7 @@ typedef struct Tri {
 } Tri; /* 0x6 */
 
 /* Uv: one definition for 2 files (8014F400, 80150110). The text is src/code_80150110.c's. */
-/* A struct and not a flat u16 array: code_801425D0.c's func_80144AF8 walks
+/* A struct and not a flat u16 array: code_801425D0.c's meshScrollUv walks
  * the table (its `wave` pairs, MdlMesh.unk10) with a single giv whose two
  * accesses differ only by the +2 displacement, which is what the struct
  * spelling gives (that file had it as Wave { u16 a, b; }). */
@@ -2618,8 +2620,8 @@ typedef struct { u16 u, v; } Uv;
  * triangle corner and a saved copy of them (code_80150110.c copies count * 12
  * bytes from one to the other; code_801425D0.c animates the first from the
  * second, its `wave` and `base`), a second colour set (func_80153588 draws
- * with it where func_801528E0 uses +0x0C) and a picture per triangle (+0x20:
- * code_80150110.c binds each with func_8014FCF8, code_8011C7F0.c stores
+ * with it where meshDraw uses +0x0C) and a picture per triangle (+0x20:
+ * code_80150110.c binds each with texFind, code_8011C7F0.c stores
  * pictures into it).
  * Views: Mesh (code_801425D0.c, code_8015C350.c, code_801B4010.c), MeshC
  * (code_8012C5E0.c, code_80155B90.c, code_80179810.c), GfxC (structs.h,
@@ -2637,7 +2639,7 @@ typedef struct MdlMesh {
     /* 0x14 */ Uv    *unk14;
     /* 0x18 */ RGBA  *unk18;
     /* 0x1C */ u8     pad1C[4];
-    /* 0x20 */ Src  **unk20;
+    /* 0x20 */ Texture  **unk20;
 } MdlMesh; /* 0x24 shown */
 
 /* A node of a model's tree, 0x40 bytes (code_80191120.c allocates and
@@ -2658,23 +2660,23 @@ typedef struct MdlMesh {
  * (& 8, & 0x80, |= 0x20): the ROM uses lw for one and lhu for the others,
  * which is what the union spells (code_801425D0.c). */
 typedef struct MdlNode {
-    /* 0x00 */ s32      unk00;       /* the frame func_801B4BBC last deformed it on */
+    /* 0x00 */ s32      unk00;       /* the frame meshAnimateAll last deformed it on */
     /* 0x04 */ char     name[9];
-    /* 0x0D */ u8       unk0D;       /* alpha */
+    /* 0x0D */ u8       alpha;       /* alpha */
     /* 0x0E */ s16      nScale;      /* key counts of the three tracks */
     /* 0x10 */ s16      nPos;
     /* 0x12 */ s16      nRot;
-    /* 0x14 */ MdlMesh *unk14;
-    /* 0x18 */ Gfx     *unk18;       /* the node's own display list, if it has one */
+    /* 0x14 */ MdlMesh *mesh;
+    /* 0x18 */ Gfx     *dl;       /* the node's own display list, if it has one */
     /* 0x1C */ MdlKey  *scale;
     /* 0x20 */ MdlKey  *pos;
     /* 0x24 */ MdlKey  *rot;
     /* 0x28 */ s32      nSub;
     /* 0x2C */ MdlSpr  *sub;
     /* 0x30 */ union { u32 w; struct { u16 h30; u16 h32; } h; } flags;
-    /* 0x34 */ struct MdlNode *unk34;  /* first child */
-    /* 0x38 */ struct MdlNode *unk38;  /* next sibling */
-    /* 0x3C */ struct Hit *unk3C;      /* a point that rides the node; unk20/unk21 platform
+    /* 0x34 */ struct MdlNode *child;  /* first child */
+    /* 0x38 */ struct MdlNode *next;  /* next sibling */
+    /* 0x3C */ struct Hit *hit;      /* a point that rides the node; unk20/unk21 platform
                                         * numbers func_8017DBA0 looks up */
 } MdlNode; /* 0x40 */
 
@@ -2682,9 +2684,9 @@ typedef struct MdlNode {
  * animation record at +0x18. 17 files completed the tag, under eight names
  * (GfxA, Skel, MeshA, Holder, UnkC8, ActSkel and three bare); all agree.
  * +0x18 is an ActAnim * by code_80133900.c, which plays it; code_801425D0.c
- * only tests it against zero. func_80151FD0 loads one; func_801B362C hands
+ * only tests it against zero. objFind loads one; func_801B362C hands
  * one to each particle it throws; nmeUpdateHubChicken (code_8019A990.c) hands
- * +0x0C to func_80152220 to look a bone up by name. Only what the code
+ * +0x0C to mdlFindNode to look a bone up by name. Only what the code
  * reaches is shown. */
 typedef struct ActSkel {
     /* 0x00 */ u8       pad00[0xC];
@@ -2704,7 +2706,7 @@ typedef struct ActSkel {
  * unk058[1].unk00/.unk18/.flags).
  * Allocated per actor as "ActCol%d" (code_8019A990.c's note). +0x178 are the
  * objects the actor stands on or touches: func_80179F5C clears whichever of
- * them names a dying platform. func_801A8528 indexes the spheres 1-based
+ * them names a dying platform. shadowsProbe indexes the spheres 1-based
  * (0x34 + i * 0x24 off the record); bulletFire indexes them with a
  * variable (0x801A9354).
  * Word-aligned, and that is the ROM's: nmeUpdateDennis and nmeUpdateMike
@@ -2712,34 +2714,34 @@ typedef struct ActSkel {
  * compare (lw 0x188 / and 0xFFFF0000 / == 0x01000000), which fold makes only
  * in a mode the struct's alignment allows. */
 typedef struct ActCol {
-    /* 0x000 */ struct ObjPlane *unk000[4];
+    /* 0x000 */ struct ObjPlane *planes[4];
     /* 0x010 */ Vec3f  unk010[4];
     /* 0x040 */ u8     unk040[4];
     /* 0x044 */ s32    unk044[4];
     /* 0x054 */ u8     unk054[4];
-    /* 0x058 */ Hit    unk058[8];
-    /* 0x178 */ Plat  *unk178[4];
+    /* 0x058 */ Hit    spheres[8];
+    /* 0x178 */ Plat  *plats[4];
     /* 0x188 */ u8     unk188;
     /* 0x189 */ u8     unk189;
     /* 0x18A */ u8     unk18A;
     /* 0x18B */ u8     unk18B;
 } ActCol; /* 0x18C */
 
-/* Req: code_80188F90.c's. One slot of the 50-entry request table at
+/* Ribbon: code_80188F90.c's. One slot of the 50-entry request table at
  * 0x802989D0; here because include/variables.h declares that table (the
  * .bss rule: the defining file's globals all or none). */
-typedef struct Req {
+typedef struct Ribbon {
     /* 0x00 */ Vec3f pos;
     /* 0x0C */ Vec3f dir;
-    /* 0x18 */ u8 unk18;
-    /* 0x19 */ u8 unk19;
-    /* 0x1A */ u8 unk1A;
-    /* 0x1B */ u8 unk1B;
-    /* 0x1C */ s16 unk1C;
-    /* 0x1E */ s16 unk1E;
-    /* 0x20 */ f32 unk20;
-    /* 0x24 */ f32 unk24;
-} Req;
+    /* 0x18 */ u8 r;
+    /* 0x19 */ u8 g;
+    /* 0x1A */ u8 b;
+    /* 0x1B */ u8 segs;
+    /* 0x1C */ s16 life;
+    /* 0x1E */ s16 flags;
+    /* 0x20 */ f32 jitter;
+    /* 0x24 */ f32 width;
+} Ribbon;
 
 /* Chain: code_80179810.c's, and code_80182090.c's rope records (it was
  * that file's PlatRec, the same four members). Ten runs of objects with consecutive ids whose rotations are coupled
@@ -2788,28 +2790,28 @@ typedef struct Blur {
     /* 0x57C */ u8  unk57C[4];
 } Blur;
 
-/* The object banks, five records at 0x8028F828 (D_8028F828[5]). Each is a
- * bank func_80150EA4 loads into one allocation ("ObjBank"), whose start is a
- * zero-terminated table of (key, object) pairs; func_80151FD0 looks an
+/* The object banks, five records at 0x8028F828 (gObjBanks[5]). Each is a
+ * bank objBankLoad loads into one allocation ("ObjBank"), whose start is a
+ * zero-terminated table of (key, object) pairs; objFind looks an
  * object up by key. The records start at 0x8028F828, not 0x8028F82C:
- * func_80151FD0 (unoptimized) loads +0x00 of each 16-byte record. Two
+ * objFind (unoptimized) loads +0x00 of each 16-byte record. Two
  * files had the table as Bank at 0x8028F828, four as Unk8028F82C four bytes
  * in; both spellings are byte-identical. */
 typedef struct ObjBankEntry {
-    /* 0x00 */ s32      unk00;      /* the key */
-    /* 0x04 */ ActSkel *unk04;
+    /* 0x00 */ s32      id;      /* the key */
+    /* 0x04 */ ActSkel *obj;
 } ObjBankEntry;
 
 typedef struct ObjBank {
     /* 0x00 */ s32           unk00;
-    /* 0x04 */ s32           unk04; /* the allocation, 0 when the slot is free */
-    /* 0x08 */ s32           unk08; /* the number of objects */
-    /* 0x0C */ ObjBankEntry *unk0C; /* the table at the start of the allocation */
+    /* 0x04 */ s32           data; /* the allocation, 0 when the slot is free */
+    /* 0x08 */ s32           count; /* the number of objects */
+    /* 0x0C */ ObjBankEntry *entries; /* the table at the start of the allocation */
 } ObjBank;
 
 /* The per-kind bullet record, 0xC0 bytes, at 0x801F0330: bulletNew
  * indexes it from that base (sll 1 / addu / sll 6, addiu %lo(gBulletKinds)) and
- * reads members up to +0xB0, and code_801425D0.c's func_80142A10 walks the
+ * reads members up to +0xB0, and code_801425D0.c's loadCommonModels walks the
  * same thirty records from the same base, loading the model named at +0x00
  * into +0x10 while the s16 at +0x14 is 0.  bulletFree reads that s16 as the bullet's sprite
  * count, and bulletMissileUpdate and bulletBubble1Update the f32 at +0x88.
@@ -2893,7 +2895,7 @@ typedef struct ListO {
 
 /* ListJ: one definition for 2 files (801A8E30, 801B4010). The text is src/code_801B4010.c's. */
 typedef struct ListJ {
-    /* 0x00 */ NodeJ sentinel;
+    /* 0x00 */ WaterBody sentinel;
     /* 0x3C */ s32 count;
 } ListJ;
 
@@ -3119,24 +3121,24 @@ typedef struct LightNode {
     /* 0x04 */ struct LightNode *prev;
     /* 0x08 */ u8 id;
     /* 0x09 */ u8 unk09;
-    /* 0x0A */ s16 unk0A;
-    /* 0x0C */ Vec3f unk0C;
-    /* 0x18 */ f32 unk18;
-    /* 0x1C */ f32 unk1C;
+    /* 0x0A */ s16 life;
+    /* 0x0C */ Vec3f dir;
+    /* 0x18 */ f32 spinX;
+    /* 0x1C */ f32 spinY;
     /* 0x20 */ Vec3f cur;
     /* 0x2C */ Vec3f tgt;
     /* 0x38 */ f32 rate;
-    /* 0x3C */ f32 uv[2];
-    /* 0x44 */ f32 duv[2];
-    /* 0x4C */ f32 unk4C[2];
-    /* 0x54 */ f32 unk54;
+    /* 0x3C */ f32 angle[2];
+    /* 0x44 */ f32 angleTo[2];
+    /* 0x4C */ f32 angleRest[2];
+    /* 0x54 */ f32 turnStep;
 } LightNode; /* 0x58 */
 
 /* A light registry (code_80188F90.c): a LightNode sentinel (so (LightNode *)
  * &list is a usable node) and the count. The count is a member: gcc 2.7's
  * alias rule (MEM_IN_STRUCT_P) lets a non-struct scalar load move above
  * stores made through a struct pointer, which reorders the "n->id = count"
- * load in func_80188FD8 and func_80189098; as a member it stays where the ROM
+ * load in lightAdd and func_80189098; as a member it stays where the ROM
  * has it. */
 typedef struct LightList {
     /* 0x00 */ LightNode sentinel;
@@ -3144,10 +3146,10 @@ typedef struct LightList {
     /* 0x5A */ s16 unk5A;
 } LightList;
 
-/* A lighting set: the ambient light the RSP is handed (func_80189224 passes
- * &D_802991A0 as the frame's last gSPLight) and the registry of lights behind
+/* A lighting set: the ambient light the RSP is handed (lightsEmit passes
+ * &gLights as the frame's last gSPLight) and the registry of lights behind
  * it. There are two, at 0x802991A0 and 0x802988C0. One object: code_8011C7F0.c
- * reaches the list as `lw 0x8($v1)` off the register holding &D_802991A0
+ * reaches the list as `lw 0x8($v1)` off the register holding &gLights
  * (0x8012A1A0). Views: Lights (code_8011C7F0.c, code_80182090.c), Group
  * (code_80188F90.c, code_80180A80.c), Ambient (three files), and the list
  * declared on its own at 0x802991A8 / 0x802988C8. */

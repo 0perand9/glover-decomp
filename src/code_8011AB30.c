@@ -46,7 +46,7 @@
  * TWO AGGREGATES ARE RECOVERED HERE, and both are codegen results rather
  * than inferences from adjacency:
  *
- *   - The camera object, `Camera D_8028F9C8` (include/structs.h, where
+ *   - The camera object, `Camera gCamera` (include/structs.h, where
  *     src/code_80162BE0.c's evidence for its base is). What THIS object
  *     contributes: func_8011BB3C forms 0x8028FA00 as
  *     "addiu $a3,$s0,-0x17C" off a register holding 0x8028FB7C, and
@@ -203,14 +203,14 @@ void func_8011AB30(void) {
     cam = func_8017DBA0(1);
     n = 0;
     if (gModeFrames == 0) {
-        D_8028F8E0.unk28 = D_8028F8E0.unk28 & ~0x10;
+        gCamEye.unk28 = gCamEye.unk28 & ~0x10;
         D_801F7D88 = 0;
         D_801F7D74 = 0;
         D_801F7D84 = 0;
         D_801F7D70 = 0;
         cam->unk2C->unk38.x = 5.9f;
         gPlayerActor.unk2C = &D_8029F978;
-        func_80133998(&gPlayerActor, 0xF, 0, 0, 0.0f);
+        animPlay(&gPlayerActor, 0xF, 0, 0, 0.0f);
         D_801F7D4C.x = 0.0f;
         D_801F7D78 = 0.0f;
         D_801F7D4C.y = 40.0f;
@@ -254,8 +254,8 @@ void func_8011AB30(void) {
         D_801F7D74 = 0;
     }
     if (gGameState[0].unk12 != 0) {
-        D_8028F9C8.unk174 = 0.0f;
-        D_8028F9C8.unk178 = 5;
+        gCamera.unk174 = 0.0f;
+        gCamera.unk178 = 5;
     }
     gPlayerActor.unk28 = 0;
     gPlayerActor.unkD4->unk04 = 0x29;
@@ -339,9 +339,9 @@ void func_8011AB30(void) {
     D_801F7D58.x = D_801F7D58.x + gPlayerActor.unk34.x;
     D_801F7D58.y = D_801F7D58.y + gPlayerActor.unk34.y;
     D_801F7D58.z = D_801F7D58.z + gPlayerActor.unk34.z;
-    vec3Combine(&D_8028F8E0.unk34, &D_8028F8E0.unk34, D_801E6740, &D_801F7D58,
+    vec3Combine(&gCamEye.unk34, &gCamEye.unk34, D_801E6740, &D_801F7D58,
                   1.0f - D_801E6740);
-    func_80162EAC(D_8028F8E0.unk34.x, D_8028F8E0.unk34.y, D_8028F8E0.unk34.z, &D_801F7D40,
+    camFixedShot(gCamEye.unk34.x, gCamEye.unk34.y, gCamEye.unk34.z, &D_801F7D40,
                   &D_801ED3C4, 0xA, 0);
     if (D_801EC7D2 != 0) {
         return;
@@ -369,37 +369,37 @@ void func_8011AB30(void) {
         if (p != NULL) {
             switch (randInt(0xF)) {
             case 0:
-                func_80151FD0(&p->act.unkC8, crcString(D_801F0118[0]),
+                objFind(&p->act.unkC8, crcString(D_801F0118[0]),
                               D_801F0118[0], 1);
                 m = p->act.unkD8;
                 p->act.unk30 = D_801EE1F8;
-                m->unk058[0].unk18 = D_801EE1F8;
+                m->spheres[0].unk18 = D_801EE1F8;
                 p->act.unkAC.w = 0.6f;
                 func_80178134(0x19, &p->act.unk34, 0x50,
                               (s16)(randInt(0x18) + 0x74));
                 break;
             case 1:
-                func_80151FD0(&p->act.unkC8, crcString(D_801F0118[1]),
+                objFind(&p->act.unkC8, crcString(D_801F0118[1]),
                               D_801F0118[1], 1);
                 m = p->act.unkD8;
                 p->act.unk30 = D_801EE248;
-                m->unk058[0].unk18 = D_801EE248;
+                m->spheres[0].unk18 = D_801EE248;
                 func_80178134(0x13, &p->act.unk34, 0x50,
                               (s16)(randInt(0x18) + 0x74));
                 break;
             case 2:
-                func_80151FD0(&p->act.unkC8, crcString(D_801F0118[2]),
+                objFind(&p->act.unkC8, crcString(D_801F0118[2]),
                               D_801F0118[2], 1);
                 m = p->act.unkD8;
                 p->act.unk30 = D_801EE298;
-                m->unk058[0].unk18 = D_801EE298;
+                m->spheres[0].unk18 = D_801EE298;
                 func_80178134(0x15, &p->act.unk34, 0x50,
                               (s16)(randInt(0x18) + 0x74));
                 break;
             }
             func_80178134(0x1B, &p->act.unk34, 0x50,
                           (s16)(randInt(0x18) + 0x74));
-            func_801B66D4(0xF, &p->act.unk34, &D_801ED3C4, 0, 0);
+            pclSpawn(0xF, &p->act.unk34, &D_801ED3C4, 0, 0);
             speed = randInt(0x3E) / 10;
             for (i = 0; i < 5; i++) {
                 D_801F7D64.x = D_801F7D64.z = 0.0f;
@@ -410,7 +410,7 @@ void func_8011AB30(void) {
                 D_801F7D58.x = D_801F7D64.x + p->act.unk34.x;
                 D_801F7D58.y = D_801F7D64.y + p->act.unk34.y;
                 D_801F7D58.z = D_801F7D64.z + p->act.unk34.z;
-                q = func_801B66D4(0x10, &D_801F7D58, &D_801F7D64, 0, 0);
+                q = pclSpawn(0x10, &D_801F7D58, &D_801F7D64, 0, 0);
                 if (q != NULL) {
                     q->act.unk24 = 5;
                     q->act.unkD0->unk18 = 0.6f;
@@ -423,14 +423,14 @@ void func_8011AB30(void) {
                 D_801F7D64.y = D_801F7D64.y + (f32)(randInt(0xF) - 7);
                 D_801F7D64.z = D_801F7D64.z + (f32)(randInt(0xF) - 7);
                 if (i < 5) {
-                    q = func_801B66D4(0x10, &p->act.unk34, &D_801F7D64, 0, 0);
+                    q = pclSpawn(0x10, &p->act.unk34, &D_801F7D64, 0, 0);
                     if (q != NULL) {
                         q->act.unk24 = 8;
                         q->act.unkD0->unk18 = 0.6f;
                         q->act.unk70 = 0.6f;
                     }
                 } else {
-                    q = func_801B66D4(0x13, &p->act.unk34, &D_801F7D64, 0, 0);
+                    q = pclSpawn(0x13, &p->act.unk34, &D_801F7D64, 0, 0);
                     if (q != NULL) {
                         q->act.unk28 = q->act.unk28 & ~0x800000;
                         q->act.unkD0->unk18 = 0.6f;
@@ -463,13 +463,13 @@ void func_8011AB30(void) {
 }
 
 void func_8011BB3C(void) {
-    D_8028F9C8.unk1B4 = 0;
+    gCamera.unk1B4 = 0;
     func_8011BCB8();
     if (D_8029F468.unk00 != 0) {
-        if (D_8028F9C8.unk130 == 0) {
-            if (D_8028F9C8.unk12C == 0) {
-                func_80162EAC(D_8028F8E0.unk34.x, D_8028F8E0.unk34.y, D_8028F8E0.unk34.z,
-                              &D_8028F9C8.unk004.unk34, &D_801ED3C4, 0x3C, 0);
+        if (gCamera.mode == 0) {
+            if (gCamera.shotTimer == 0) {
+                camFixedShot(gCamEye.unk34.x, gCamEye.unk34.y, gCamEye.unk34.z,
+                              &gCamera.lookAt.unk34, &D_801ED3C4, 0x3C, 0);
             }
         }
     }
@@ -479,15 +479,15 @@ void func_8011BB3C(void) {
  * where the f suffix would give add.s and a 4-byte constant. */
 void func_8011BBD0(void) {
     if (D_8029F468.unk00 != 0) {
-        if (D_8028F9C8.unk130 == 0) {
-            if (D_8028F9C8.unk12C == 0) {
-                func_80162EAC(D_8028F8E0.unk34.x, D_8028F8E0.unk34.y, D_8028F8E0.unk34.z,
-                              &D_8028F9C8.unk004.unk34, &D_801ED3C4, 0x3C, 0);
+        if (gCamera.mode == 0) {
+            if (gCamera.shotTimer == 0) {
+                camFixedShot(gCamEye.unk34.x, gCamEye.unk34.y, gCamEye.unk34.z,
+                              &gCamera.lookAt.unk34, &D_801ED3C4, 0x3C, 0);
             }
         }
     }
     if (D_8029F468.unk00 != 0) {
-        D_8028F8E0.unk34.z = D_8028F8E0.unk34.z + 5.8;
+        gCamEye.unk34.z = gCamEye.unk34.z + 5.8;
     }
     func_8011BCB8();
     if (D_8029F978.unk34.z > 3750.0f) {
@@ -504,8 +504,8 @@ void func_8011BCB8(void) {
     gPlayerActor.unkBC.x = gPlayerActor.unkBC.y = gPlayerActor.unkBC.z = 0.0f;
     if (gControlMode == 1) {
         if (gPlayer.inputLock == 0) {
-            D_8028F9C8.unk100 = &D_8029F978.unk34;
-            D_8028F9C8.unk108 = &D_8029F978.unk58;
+            gCamera.follow = &D_8029F978.unk34;
+            gCamera.lead = &D_8029F978.unk58;
             gControlMode = 2;
         }
     }
@@ -522,8 +522,8 @@ void func_8011BCB8(void) {
 void func_8011BD60(void) {
     gPlayerActor.unkBC.x = gPlayerActor.unkBC.y = gPlayerActor.unkBC.z = 0.05f;
     gPlayerActor.unk26 = 0xFF;
-    D_8028F9C8.unk100 = &gPlayerActor.unk34;
-    D_8028F9C8.unk108 = &gPlayerActor.unk58;
+    gCamera.follow = &gPlayerActor.unk34;
+    gCamera.lead = &gPlayerActor.unk58;
     if (gControlMode == 0) {
         lookViewExit();
     }
@@ -566,20 +566,20 @@ void func_8011BDE0(void) {
             levelExitRequest(5, 0, 0);
         }
     }
-    if (D_8028F8E0.unk34.z >= (f32)D_801E6764) {
-        D_8028F8E0.unk34.z = (f32)D_801E6764;
-    } else if (D_8028F8E0.unk34.z <= (f32)D_801E6770) {
-        D_8028F8E0.unk34.z = (f32)D_801E6770;
+    if (gCamEye.unk34.z >= (f32)D_801E6764) {
+        gCamEye.unk34.z = (f32)D_801E6764;
+    } else if (gCamEye.unk34.z <= (f32)D_801E6770) {
+        gCamEye.unk34.z = (f32)D_801E6770;
     }
-    if (D_8028F9C8.unk004.unk34.z >= (f32)D_801E676C) {
-        D_8028F9C8.unk004.unk34.z = (f32)D_801E676C;
-        D_8028F9C8.unk174 = 0.0f;
-        D_8028F9C8.unk178 = 2;
+    if (gCamera.lookAt.unk34.z >= (f32)D_801E676C) {
+        gCamera.lookAt.unk34.z = (f32)D_801E676C;
+        gCamera.unk174 = 0.0f;
+        gCamera.unk178 = 2;
     }
-    if (D_8028F9C8.unk004.unk34.z <= (f32)D_801E6778) {
-        D_8028F9C8.unk004.unk34.z = (f32)D_801E6778;
-        D_8028F9C8.unk174 = 0.0f;
-        D_8028F9C8.unk178 = 2;
+    if (gCamera.lookAt.unk34.z <= (f32)D_801E6778) {
+        gCamera.lookAt.unk34.z = (f32)D_801E6778;
+        gCamera.unk174 = 0.0f;
+        gCamera.unk178 = 2;
     }
     if (gPlayerActor.unk34.z > (f32)D_801E6768 ||
         gPlayerActor.unk34.z < (f32)D_801E6774) {
@@ -588,8 +588,8 @@ void func_8011BDE0(void) {
     if (gPlayer.otherGlove != 0) {
         gPlayer.unk540[2] = gPlayer.unk540[2] + 1;
     }
-    D_8028F9C8.unk1B4 = 0;
-    if (gPlayerActor.unkD8->unk000[0] != 0 && gPlayerActor.unk58.y < 0.0f) {
+    gCamera.unk1B4 = 0;
+    if (gPlayerActor.unkD8->planes[0] != 0 && gPlayerActor.unk58.y < 0.0f) {
         gPlayerActor.unk58.x = gPlayerActor.unk58.x * 0.6;
         gPlayerActor.unk58.z = gPlayerActor.unk58.z * 0.6;
     }
@@ -613,7 +613,7 @@ void func_8011BDE0(void) {
                         p = jalloc(0x180, 1, "Plat");
                         p->act.unk20 = 0x3B;
                         p->unk14 = p->unk14 | 0x80;
-                        func_80142700(&p->act, 0);
+                        actorAllocParts(&p->act, 0);
                         p->act.unk70 = 1.0f;
                         func_80179ECC(p);
                         p->id = 3;
@@ -636,7 +636,7 @@ void func_8011BDE0(void) {
         }
         startDrawing("atbonus");
     }
-    q = gPlayerActor.unkD8->unk178[0];
+    q = gPlayerActor.unkD8->plats[0];
     if (q != NULL && q->unk20 != NULL && q->unk20->id == 3 &&
         q->unk38->unk50 < -99) {
         q->unk38->unk50 = 0x19;
@@ -679,14 +679,14 @@ void func_8011C36C(void) {
     o = func_8017DBA0(4);
     p = func_8017DBA0(5);
     if (gModeFrames < 0x82) {
-        D_8028F9C8.unk004.unk34.x = -8.1f;
-        D_8028F9C8.unk004.unk34.y = 22.7f;
-        D_8028F9C8.unk004.unk34.z = 268.0f;
+        gCamera.lookAt.unk34.x = -8.1f;
+        gCamera.lookAt.unk34.y = 22.7f;
+        gCamera.lookAt.unk34.z = 268.0f;
         if (gModeFrames == 1) {
-            D_8028F8E0.unk34 = D_8028F9C8.unk134;
+            gCamEye.unk34 = gCamera.glideTo;
         }
     }
-    D_8028F8E0.unk28 = D_8028F8E0.unk28 & ~0x10;
+    gCamEye.unk28 = gCamEye.unk28 & ~0x10;
     if (gPlayerActor.unkD4->unk04 == 0x29) {
         D_801F7D80 = D_801F7D80 + 1;
         if (o->act.unk34.z > -100.0f) {
@@ -708,11 +708,11 @@ void func_8011C36C(void) {
         if (D_801F7D80 >= 0x46) {
             if (D_801F7D80 == 0x46) {
                 nmeSetStep(D_802999E8, 4, 1);
-                D_8028F9C8.unk100 = D_802999E8 + 0x34;
-                D_8028F9C8.unk108 = D_802999E8 + 0x58;
-                D_8028F9C8.unk134 = D_8028F8E0.unk34;
+                gCamera.follow = D_802999E8 + 0x34;
+                gCamera.lead = D_802999E8 + 0x58;
+                gCamera.glideTo = gCamEye.unk34;
             }
-            D_8028F9C8.unk130 = 1;
+            gCamera.mode = 1;
         }
         gPlayerActor.unk84.y = 3.1415927f;
         sp18 = o->act.unk34;
@@ -728,7 +728,7 @@ void func_8011C36C(void) {
         D_801F7D80 = 0;
         gPlayerActor.unk58.x = gPlayerActor.unk58.y = gPlayerActor.unk58.z = 0.0f;
         gPlayerActor.unkD4->unk04 = 0x29;
-        func_80133998(&gPlayerActor, 0x3E, 0, 0, 0.0f);
+        animPlay(&gPlayerActor, 0x3E, 0, 0, 0.0f);
         gPlayerActor.unk28 = gPlayerActor.unk28 & ~0x11;
     }
     p->act.unk34.z = o->act.unk34.z;
