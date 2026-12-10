@@ -2329,31 +2329,31 @@ void func_80195D50(Unk300 *o) {
             garibGpAdd(D_801EFDD0);
             garibRingInit(&D_801EFDD0->list);
             D_801EFDD0->unkD1 = 1;
-            D_801EFDD0->unkC0 = o->actor.unk34;
-            D_801EFDD0->unkCC = 30000.0f;
+            D_801EFDD0->centre = o->actor.unk34;
+            D_801EFDD0->radius = 30000.0f;
         }
-        D_801EFDD0->unkD0 = 0;
+        D_801EFDD0->held = 0;
         g = jalloc(sizeof(Garib), 1, "Garib");
         garibGpAddGarib(D_801EFDD0, g);
-        vecXZCopy(&g->unk18.unk0C, &o->actor.unk34);
-        g->unk18.unk0C.y = o->actor.unk34.y + 3.0f;
+        vecXZCopy(&g->spr.unk0C, &o->actor.unk34);
+        g->spr.unk0C.y = o->actor.unk34.y + 3.0f;
         g->unk0F = 0;
-        g->unk50 = func_8015B524(&g->unk18.unk0C, &g->unk54, &sp28, NULL);
-        g->unk0D = 0xC;
-        g->unk14 = g->unk10 = 1.0f;
+        g->height = func_8015B524(&g->spr.unk0C, &g->plane, &sp28, NULL);
+        g->state = 0xC;
+        g->sizeTarget = g->size = 1.0f;
         if (D_80297BEC & 0x2000) {
-            func_8014B7F0(&g->unk18, &gGaribSprites[3], 0);
+            func_8014B7F0(&g->spr, &gGaribSprites[3], 0);
         } else {
-            func_8014B7F0(&g->unk18, &gGaribSprites[g->unk0E], 0);
+            func_8014B7F0(&g->spr, &gGaribSprites[g->kind], 0);
         }
-        g->unk18.unk21 = 0x20;
-        g->unk18.unk1D = 0xFF;
-        g->unk18.unk1E = 0xFF;
-        g->unk18.unk1F = 0xFF;
-        g->unk18.unk22 = -g->unk18.unk08->unk0C / 2;
-        g->unk18.unk23 = -g->unk18.unk08->unk0E / 2;
-        func_8014AC1C(&g->unk18, NULL);
-        g->unk08 = 12.0f;
+        g->spr.unk21 = 0x20;
+        g->spr.unk1D = 0xFF;
+        g->spr.unk1E = 0xFF;
+        g->spr.unk1F = 0xFF;
+        g->spr.unk22 = -g->spr.unk08->unk0C / 2;
+        g->spr.unk23 = -g->spr.unk08->unk0E / 2;
+        func_8014AC1C(&g->spr, NULL);
+        g->fallSpeed = 12.0f;
     }
     if (D_8029F978.unk2C == (Actor *)o) {
         func_801B1344(5);

@@ -390,11 +390,11 @@ void func_801BB9AC(u8 id, u8 show) {
     case 13:
         for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
             for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
-                if (n->unk0E == 0) {
+                if (n->kind == 0) {
                     if (on) {
-                        func_8014B7F0(&n->unk18, &gGaribSprites[3], 0);
+                        func_8014B7F0(&n->spr, &gGaribSprites[3], 0);
                     } else {
-                        func_8014B7F0(&n->unk18, &gGaribSprites[0], 0);
+                        func_8014B7F0(&n->spr, &gGaribSprites[0], 0);
                     }
                 }
             }

@@ -81,7 +81,7 @@ void spikesUpdate(void) {
     Vec3f pos;
 
     for (n = gSpikeList.sentinel.prev; n != &gSpikeList.sentinel; n = n->prev) {
-        pos = n->unk08->act.unk34;
+        pos = n->plat->act.unk34;
         for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
             if (a == &D_802902D8) {
                 if (VEC_LEN_XZ(&D_802902D8.unk58) > 1.6

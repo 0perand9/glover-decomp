@@ -452,11 +452,11 @@ s32 func_8016536C(s32 state) {
                 if (VEC_LEN_XZ(&v) < 1.5) {
                     return 1;
                 }
-                if (gQuake.unk00 != 0) {
+                if (gQuake.timer != 0) {
                     return 1;
                 }
             }
-            if (VEC_LEN_XZ(&v) < 0.3 || gQuake.unk00 != 0) {
+            if (VEC_LEN_XZ(&v) < 0.3 || gQuake.timer != 0) {
                 if (D_802902D8.unkD8->unk188 != 0 || (D_802902D8.unk28 & 0x1000)) {
                     if (D_802902D8.unkD4->unk04 != 9) {
                         return 1;
@@ -3451,8 +3451,8 @@ void func_8016A058(void) {
                 for (in = on->list.sentinel.next; in != &on->list.sentinel; in = in->next) {
                     /* 0x8016F544/550 go to the `== 10` test at 0x8016F5C8, so that
                      * test is not inside this one. */
-                    if (D_802901FC == 0 && in->unk0D != 0 && in->unk0F != 10) {
-                        if (vec3DistSq(&in->unk18.unk0C, &D_8029020C->act.unk34) <
+                    if (D_802901FC == 0 && in->state != 0 && in->unk0F != 10) {
+                        if (vec3DistSq(&in->spr.unk0C, &D_8029020C->act.unk34) <
                             256.0f) {
                             in->unk0F = 10;
                             if (D_801EEC04 >= (f32)D_8028FBD8.unk12) {
@@ -3463,22 +3463,22 @@ void func_8016A058(void) {
                     }
                     if (in->unk0F == 10) {
                         tb = (f32)D_8028FBD8.unk12 / (D_801EEC04 + D_801EEC04);
-                        vec3Combine(&in->unk18.unk0C, &D_8029020C->act.unk34, tb, &in->unk18.unk0C,
+                        vec3Combine(&in->spr.unk0C, &D_8029020C->act.unk34, tb, &in->spr.unk0C,
                                       1.0f - tb);
-                        on->unkC0.x = on->unkC0.y = on->unkC0.z = 0.0f;
+                        on->centre.x = on->centre.y = on->centre.z = 0.0f;
                         for (q = on->list.sentinel.next; q != &on->list.sentinel; q = q->next) {
-                            on->unkC0.x = on->unkC0.x + q->unk18.unk0C.x;
-                            on->unkC0.y = on->unkC0.y + q->unk18.unk0C.y;
-                            on->unkC0.z = on->unkC0.z + q->unk18.unk0C.z;
+                            on->centre.x = on->centre.x + q->spr.unk0C.x;
+                            on->centre.y = on->centre.y + q->spr.unk0C.y;
+                            on->centre.z = on->centre.z + q->spr.unk0C.z;
                         }
-                        on->unkC0.x = on->unkC0.x * (1.0f / (f32)on->list.count);
-                        on->unkC0.y = on->unkC0.y * (1.0f / (f32)on->list.count);
-                        on->unkC0.z = on->unkC0.z * (1.0f / (f32)on->list.count);
+                        on->centre.x = on->centre.x * (1.0f / (f32)on->list.count);
+                        on->centre.y = on->centre.y * (1.0f / (f32)on->list.count);
+                        on->centre.z = on->centre.z * (1.0f / (f32)on->list.count);
                         for (q = on->list.sentinel.next; q != &on->list.sentinel; q = q->next) {
-                            tc = vec3Dist(&on->unkC0, &q->unk18.unk0C);
-                            if (on->unkCC < tc) { on->unkCC = tc; }
+                            tc = vec3Dist(&on->centre, &q->spr.unk0C);
+                            if (on->radius < tc) { on->radius = tc; }
                         }
-                        on->unkCC = on->unkCC + 3.0e1f;
+                        on->radius = on->radius + 3.0e1f;
                     }
                 }
             }
@@ -3742,10 +3742,10 @@ void func_8016A058(void) {
                 v2 = 1.0e7f;
                 for (on = gGaribGpList.sentinel.next; on != &gGaribGpList.sentinel; on = on->next) {
                     for (in = on->list.sentinel.next; in != &on->list.sentinel; in = in->next) {
-                        if (in->unk0D != 0 && in->unk0E != 2) {
-                            v = vec3Dist(&in->unk18.unk0C, &D_802902D8.unk34);
+                        if (in->state != 0 && in->kind != 2) {
+                            v = vec3Dist(&in->spr.unk0C, &D_802902D8.unk34);
                             if (v < v2) {
-                                sp28 = in->unk18.unk0C;
+                                sp28 = in->spr.unk0C;
                                 v2 = v;
                             }
                         }

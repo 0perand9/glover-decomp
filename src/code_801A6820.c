@@ -815,19 +815,19 @@ void func_801A7B8C(void) {
     }
     for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
         for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
-            if (!(n->unkA8 > 360000.0f)) {
+            if (!(n->camDistSq > 360000.0f)) {
                 if (n->unk5C > n->unk5D) {
                     n->unk5C = MAX(n->unk5D, n->unk5C - 10);
                 } else if (n->unk5C < n->unk5D) {
                     n->unk5C = (n->unk5C + 10 < n->unk5D) ? (u8)(n->unk5C + 10) : n->unk5D;
                 }
-                if (n->unk0D != 0 && n->unk50 != -1.0f) {
-                    if (n->unkA8 > 324900.0f) {
+                if (n->state != 0 && n->height != -1.0f) {
+                    if (n->camDistSq > 324900.0f) {
                         n->unk5D = 0;
                     } else {
                         n->unk5D = 0xFF;
                     }
-                    func_801A77D8(&n->unk18.unk0C, &n->unk54->n, n->unk10 * n->unk18.unk08->unk0C * 0.25, n->unk50, n->unk5C,
+                    func_801A77D8(&n->spr.unk0C, &n->plane->n, n->size * n->spr.unk08->unk0C * 0.25, n->height, n->unk5C,
                                   (Vtx *)&D_801F0238, &D_801ED3E0.xyz);
                 }
             }
@@ -840,7 +840,7 @@ void func_801A7B8C(void) {
         }
     }
     for (t = gTipList.sentinel.prev; t != &gTipList.sentinel; t = t->prev) {
-        func_801A77D8(&t->unk08, &t->unk24->n, 10.0f, t->unk20, t->unk2C, (Vtx *)&D_801F0238, &D_801ED3E0.xyz);
+        func_801A77D8(&t->pos, &t->plane->n, 10.0f, t->height, t->unk2C, (Vtx *)&D_801F0238, &D_801ED3E0.xyz);
     }
 }
 
@@ -876,8 +876,8 @@ void func_801A8528(void) {
     }
     for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
         for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
-            if (!(n->unkA8 > 360000.0f) && n->unk0D != 0 && n->unk0F == 1) {
-                n->unk50 = func_8015B524(&n->unk18.unk0C, &n->unk54, &plat, NULL);
+            if (!(n->camDistSq > 360000.0f) && n->state != 0 && n->unk0F == 1) {
+                n->height = func_8015B524(&n->spr.unk0C, &n->plane, &plat, NULL);
             }
         }
     }

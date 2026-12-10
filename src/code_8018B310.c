@@ -275,24 +275,24 @@ void garibGpRelease(s16 id, f32 height) {
     void *plat;
 
     for (n = gGaribGpList.sentinel.next; n != &gGaribGpList.sentinel; n = n->next) {
-        if (n->unkD2 == id && (height != 0.0f || n->unkD0 == 1)) {
+        if (n->id == id && (height != 0.0f || n->held == 1)) {
             if (height != 0.0f) {
-                n->unkC0.y = height;
+                n->centre.y = height;
             }
-            n->unkD0 = 0;
+            n->held = 0;
             for (s = n->list.sentinel.next; s != &n->list.sentinel; s = s->next) {
-                if (s->unk0D == 0) {
-                    s->unk10 = 1.0f;
-                    s->unk14 = 1.0f;
-                    s->unk08 = 0;
-                    func_8014B7F0(&s->unk18, &gGaribSprites[s->unk0E], 0);
-                    func_8014AC1C(&s->unk18, NULL);
+                if (s->state == 0) {
+                    s->size = 1.0f;
+                    s->sizeTarget = 1.0f;
+                    s->fallSpeed = 0;
+                    func_8014B7F0(&s->spr, &gGaribSprites[s->kind], 0);
+                    func_8014AC1C(&s->spr, NULL);
                     if (height != 0.0f) {
-                        s->unk18.unk0C.y = height;
+                        s->spr.unk0C.y = height;
                     }
-                    s->unk0D = 1;
+                    s->state = 1;
                     if (s->unk0F == 0) {
-                        s->unk50 = func_8015B524(&s->unk18.unk0C, &s->unk54, &plat, 0);
+                        s->height = func_8015B524(&s->spr.unk0C, &s->plane, &plat, 0);
                     }
                 }
             }
@@ -387,47 +387,47 @@ void garibsUpdate(void) {
     for (n = gGaribGpList.sentinel.next; n != &gGaribGpList.sentinel; n = n->next) {
         first = 1;
         for (s = n->list.sentinel.next; s != &n->list.sentinel; s = s->next) {
-            if (s->unk0D != 0) {
-                if (s->unk0D >= 2) {
-                    s->unk0D--;
+            if (s->state != 0) {
+                if (s->state >= 2) {
+                    s->state--;
                 }
-                s->unkA8 = vec3DistSq(&s->unk18.unk0C, &D_8028F8E0.unk34);
-                r = gGaribRestHeight[s->unk0E];
-                if (n->unkD0 == 0 && s->unk0D != -1) {
-                    vel = (s->unk08 - D_801ED680 > -15.0) ? s->unk08 - D_801ED680 : -15.0;
-                    s->unk08 = vel;
-                    s->unk18.unk0C.y += s->unk08;
+                s->camDistSq = vec3DistSq(&s->spr.unk0C, &D_8028F8E0.unk34);
+                r = gGaribRestHeight[s->kind];
+                if (n->held == 0 && s->state != -1) {
+                    vel = (s->fallSpeed - D_801ED680 > -15.0) ? s->fallSpeed - D_801ED680 : -15.0;
+                    s->fallSpeed = vel;
+                    s->spr.unk0C.y += s->fallSpeed;
                     if (first) {
-                        n->unkC0.y += s->unk08;
+                        n->centre.y += s->fallSpeed;
                     }
                     if (s->unk0F == 0) {
-                        s->unk50 += s->unk08;
+                        s->height += s->fallSpeed;
                     }
-                    if (s->unk50 < r && s->unk08 <= 0.0f) {
-                        s->unk08 = -s->unk08 * 0.7;
-                        s->unk18.unk0C.y += s->unk08;
+                    if (s->height < r && s->fallSpeed <= 0.0f) {
+                        s->fallSpeed = -s->fallSpeed * 0.7;
+                        s->spr.unk0C.y += s->fallSpeed;
                         if (first) {
-                            n->unkC0.y += s->unk08;
+                            n->centre.y += s->fallSpeed;
                         }
                         if (s->unk0F == 0) {
-                            s->unk50 += s->unk08;
+                            s->height += s->fallSpeed;
                         }
-                        if (((s->unk08 > 0.0f) ? s->unk08 : -s->unk08) < 0.5) {
-                            s->unk0D = -1;
+                        if (((s->fallSpeed > 0.0f) ? s->fallSpeed : -s->fallSpeed) < 0.5) {
+                            s->state = -1;
                         }
                     }
                     first = 0;
                 }
-                s->unk10 = s->unk10 - (s->unk10 - s->unk14) / 2.0f;
-                s->unk18.unk1A = s->unk18.unk18 = s->unk10 * 64.0f;
-                if (s->unk0E == 2) {
+                s->size = s->size - (s->size - s->sizeTarget) / 2.0f;
+                s->spr.unk1A = s->spr.unk18 = s->size * 64.0f;
+                if (s->kind == 2) {
                     v.x = 0.0f;
                     v.y = sineWave(5.0f, 0.0f, D_802004E0) * 5.0f;
                     v.z = 10.0f;
                     vec3RotateY(&v, &v, (f32)D_802004E0 / 3.0);
-                    v.x += s->unk18.unk0C.x;
-                    v.y += s->unk18.unk0C.y;
-                    v.z += s->unk18.unk0C.z;
+                    v.x += s->spr.unk0C.x;
+                    v.y += s->spr.unk0C.y;
+                    v.z += s->spr.unk0C.z;
                     q = func_801B66D4(gGaribSparkle, &v, &D_801ED3C4, 0, 0);
                     if (q != NULL) {
                         q->act.unk24 = q->unkE6 = q->unkE8.unk24.desc.unk0E = q->unkE8.unk24.unk10 = 10;
@@ -435,16 +435,16 @@ void garibsUpdate(void) {
                 }
             }
         }
-        if (vec3Dist(&n->unkC0, &D_802902D8.unk34) > n->unkCC &&
-            vec3Dist(&n->unkC0, &D_8029F978.unk34) > n->unkCC) {
+        if (vec3Dist(&n->centre, &D_802902D8.unk34) > n->radius &&
+            vec3Dist(&n->centre, &D_8029F978.unk34) > n->radius) {
             continue;
         }
         for (s = n->list.sentinel.next; s != &n->list.sentinel; s = s->next) {
-            if (abs(s->unk0D) == 1) {
+            if (abs(s->state) == 1) {
                 best = 100000.0f;
                 if (D_8029F468.unk00 == 0) {
                     r = D_8029F978.unk30 * 1.5;
-                    vecSub(&v, &D_8029F978.unk34, &s->unk18.unk0C);
+                    vecSub(&v, &D_8029F978.unk34, &s->spr.unk0C);
                     best = v.x * v.x + v.y * v.y + v.z * v.z;
                     dBall = best;
                     who = 2;
@@ -454,7 +454,7 @@ void garibsUpdate(void) {
                     }
                 }
                 if (D_802902D8.unkD4->unk04 != 3) {
-                    vecSub(&v, &D_802902D8.unk34, &s->unk18.unk0C);
+                    vecSub(&v, &D_802902D8.unk34, &s->spr.unk0C);
                     dPlayer = v.x * v.x + v.y * v.y + v.z * v.z;
                     rPlayer = D_802902D8.unk30;
                     if (dPlayer < dBall) {
@@ -465,9 +465,9 @@ void garibsUpdate(void) {
                     }
                 }
                 if (best < (r + 15.0) * (r + 15.0)) {
-                    s->unk0D = 0;
-                    func_8014ACB4(&s->unk18);
-                    func_801B66D4(5, &s->unk18.unk0C, &D_801ED3C4, 0, 0);
+                    s->state = 0;
+                    func_8014ACB4(&s->spr);
+                    func_801B66D4(5, &s->spr.unk0C, &D_801ED3C4, 0, 0);
                     if (who == 1) {
                         if (gComboCount < 5) {
                             gComboCount++;
@@ -478,62 +478,62 @@ void garibsUpdate(void) {
                         }
                     }
                     gComboTimer = 20;
-                    if (s->unk0E != 0) {
+                    if (s->kind != 0) {
                         if (D_80290188[3] < 3) {
                             D_80290188[3]++;
                             D_80284DC0[2].unk00 = 0x800;
                         }
-                        p = func_801B66D4(0x1B, &s->unk18.unk0C, &D_801ED3C4, 0, 0);
+                        p = func_801B66D4(0x1B, &s->spr.unk0C, &D_801ED3C4, 0, 0);
                         scoreAdd(mult * 500);
                         D_80284DC0[0].unk00 = 0x800;
                         func_8014E8B4(D_80289320.unk0C.x, D_80289320.unk0C.y, 6, 0);
-                        if (s->unk0E == 2) {
+                        if (s->kind == 2) {
                             gainLife();
                         } else {
-                            garibCollected(&s->unk18.unk0C, 0x80, 0x8C);
+                            garibCollected(&s->spr.unk0C, 0x80, 0x8C);
                         }
                     } else {
                         func_8014E8B4(D_80289320.unk0C.x, D_80289320.unk0C.y, 6, 0);
                         pitch = (gComboCount - 1) * gComboPitchStep + 0x80;
                         switch (gComboCount) {
                         case 1:
-                            p = func_801B66D4(0x17, &s->unk18.unk0C, &D_801ED3C4, 0, 0);
+                            p = func_801B66D4(0x17, &s->spr.unk0C, &D_801ED3C4, 0, 0);
                             scoreAdd(mult * 10);
                             break;
                         case 2:
-                            p = func_801B66D4(0x18, &s->unk18.unk0C, &D_801ED3C4, 0, 0);
+                            p = func_801B66D4(0x18, &s->spr.unk0C, &D_801ED3C4, 0, 0);
                             scoreAdd(mult * 20);
                             break;
                         case 3:
-                            p = func_801B66D4(0x19, &s->unk18.unk0C, &D_801ED3C4, 0, 0);
+                            p = func_801B66D4(0x19, &s->spr.unk0C, &D_801ED3C4, 0, 0);
                             scoreAdd(mult * 50);
                             break;
                         case 4:
-                            p = func_801B66D4(0x1A, &s->unk18.unk0C, &D_801ED3C4, 0, 0);
+                            p = func_801B66D4(0x1A, &s->spr.unk0C, &D_801ED3C4, 0, 0);
                             scoreAdd(mult * 100);
                             break;
                         default:
                             if (best == dPlayer) {
                                 pitch -= gComboPitchStep;
-                                p = func_801B66D4(0x1A, &s->unk18.unk0C, &D_801ED3C4, 0, 0);
+                                p = func_801B66D4(0x1A, &s->spr.unk0C, &D_801ED3C4, 0, 0);
                                 scoreAdd(mult * 100);
                             } else {
-                                p = func_801B66D4(0x1B, &s->unk18.unk0C, &D_801ED3C4, 0, 0);
+                                p = func_801B66D4(0x1B, &s->spr.unk0C, &D_801ED3C4, 0, 0);
                                 scoreAdd(mult * 500);
                             }
                             break;
                         }
                         if (mult == 1) {
-                            garibCollected(&s->unk18.unk0C, pitch, 0x8C);
+                            garibCollected(&s->spr.unk0C, pitch, 0x8C);
                         } else {
-                            garibCollected(&s->unk18.unk0C, pitch, D_801EFD62);
+                            garibCollected(&s->spr.unk0C, pitch, D_801EFD62);
                         }
                     }
                     if (p != NULL) {
                         p->act.unk34.y += 6.0f;
                     }
                     if (mult == 2) {
-                        p = func_801B66D4(0x1C, &s->unk18.unk0C, &D_801ED3C4, 0, 0);
+                        p = func_801B66D4(0x1C, &s->spr.unk0C, &D_801ED3C4, 0, 0);
                         if (p != NULL) {
                             p->act.unk34.y -= 2.0f;
                         }
@@ -604,42 +604,42 @@ void collectsUpdate(void) {
         next = n->prev;
         n->act.unk78.y = angleWrap(n->act.unk78.y - 0.2);
         func_8015C350(&n->act.unk9C, &n->act.unk78.x);
-        if (n->unk10 > 0) {
+        if (n->timer > 0) {
             n->act.unkCC->unk0D = 0;
-            n->unk10--;
-            f = (f32)n->unk10 * 0.7 / 10.0;
+            n->timer--;
+            f = (f32)n->timer * 0.7 / 10.0;
             n->act.unkBC.x = f;
             n->act.unkBC.y = f;
             n->act.unkBC.z = f;
-            if (n->unk10 == 0) {
+            if (n->timer == 0) {
                 func_801B7764(&n->act.unk34, 6, 0x13);
                 scoreAdd(300);
-                if (n->unk12 == 0) {
+                if (n->respawn == 0) {
                     collectFree(n);
                 } else {
-                    n->unk10 = -n->unk12;
+                    n->timer = -n->respawn;
                 }
             }
-        } else if (n->unk10 < 0) {
-            n->unk10++;
-            if (-n->unk10 < 10) {
-                if (n->unkF8 == 0.0f) {
-                    n->unk10--;
+        } else if (n->timer < 0) {
+            n->timer++;
+            if (-n->timer < 10) {
+                if (n->size == 0.0f) {
+                    n->timer--;
                 } else {
-                    f = (f32)(n->unk10 + 10) * 0.7 / 10.0;
+                    f = (f32)(n->timer + 10) * 0.7 / 10.0;
                     n->act.unkBC.x = f;
                     n->act.unkBC.y = f;
                     n->act.unkBC.z = f;
                 }
             }
-            if (n->unk10 == 0) {
-                n->unk0D = 1;
+            if (n->timer == 0) {
+                n->active = 1;
                 n->act.unkCC->unk0D = 0xFF;
             }
         }
-        if (n->unk0D != 0) {
+        if (n->active != 0) {
             f = n->act.unkBC.x;
-            f -= (f - n->unkF8) / 2.0f;
+            f -= (f - n->size) / 2.0f;
             n->act.unkBC.x = f;
             n->act.unkBC.y = f;
             n->act.unkBC.z = f;
@@ -670,23 +670,23 @@ void collectsUpdate(void) {
     for (n = gCollectList.sentinel.prev; n != &gCollectList.sentinel; n = n->prev) {
         Vec3f *pos = &D_802902D8.unk34;
 
-        if (n->unk0D == 1 && n->unkF8 != 0.0f && n->unkFC > 0) {
+        if (n->active == 1 && n->size != 0.0f && n->unkFC > 0) {
             v.x = pos->x - n->act.unk34.x;
             v.y = pos->y - n->act.unk34.y;
             v.z = pos->z - n->act.unk34.z;
-            if (v.x * v.x + v.y * v.y + v.z * v.z < n->unk08) {
-                n->unk0D = 0;
-                n->unk10 = 10;
+            if (v.x * v.x + v.y * v.y + v.z * v.z < n->radiusSq) {
+                n->active = 0;
+                n->timer = 10;
                 n->act.unkCC->unk0D = 0;
                 func_80178134(0x93, &n->act.unk34, 100, 0x80);
-                D_80290188[23] = n->unk0C;
-                D_80290188[24] = n->unk0C;
+                D_80290188[23] = n->kind;
+                D_80290188[24] = n->kind;
                 if (D_8028FBD8.unk546 != 0 || D_802902D8.unkD4->unk04 == 0x21 || D_8029F978.unk2C == &D_802902D8 ||
-                    gGameState[0].level == 0x29 || n->unk0C == 1 || n->unk0C == 2 || n->unk0C == 0) {
-                    powerUpStart(n->unk0C, n->unk0E);
+                    gGameState[0].level == 0x29 || n->kind == 1 || n->kind == 2 || n->kind == 0) {
+                    powerUpStart(n->kind, n->time);
                 } else {
                     func_80167604(0x20);
-                    D_8028FBD8.unk556 = n->unk0E;
+                    D_8028FBD8.unk556 = n->time;
                 }
             }
         }
@@ -972,8 +972,8 @@ void powerUpEnd(s32 arg0) {
     }
     if (D_80290188[5 + arg0] != 0) {
         for (n = gCollectList.sentinel.prev; n != &gCollectList.sentinel; n = n->prev) {
-            if (n->unk0C == arg0 && n->unk10 < 0) {
-                n->unk10 = -11;
+            if (n->kind == arg0 && n->timer < 0) {
+                n->timer = -11;
             }
         }
         D_80290188[5 + arg0] = 0;
@@ -1125,22 +1125,22 @@ Collect *collectNew(s16 type, Vec3f *pos, s16 arg2, s16 arg3) {
     void *plat;
 
     n = jalloc(0x100, 1, "Collect");
-    n->unk0C = type;
+    n->kind = type;
     n->act.unk34 = *pos;
-    n->unk12 = arg2;
-    n->unk0E = arg3;
-    func_80151FD0(&n->act.unkC8, crcString(gPowerUpModels[n->unk0C]), NULL, 1);
+    n->respawn = arg2;
+    n->time = arg3;
+    func_80151FD0(&n->act.unkC8, crcString(gPowerUpModels[n->kind]), NULL, 1);
     func_80142700(&n->act, 0xC);
     func_80133998(&n->act, 0, 1, 0, 0.0f);
-    n->unkF8 = 0.4f;
-    n->act.unkBC.x = n->unkF8;
-    n->act.unkBC.y = n->unkF8;
-    n->act.unkBC.z = n->unkF8;
+    n->size = 0.4f;
+    n->act.unkBC.x = n->size;
+    n->act.unkBC.y = n->size;
+    n->act.unkBC.z = n->size;
     n->unkFC = 0x65;
     n->act.unk20 = 0x3D;
     n->act.unk9C = D_801ED3D0;
-    n->unk08 = 400.0f;
-    n->unk0D = 1;
+    n->radiusSq = 400.0f;
+    n->active = 1;
     n->act.unk28 = 0x10104;
     n->act.unkCC->unk00 = func_8015B524(&n->act.unk34, &n->act.unkCC->unk04, &plat, 0);
     n->act.unkCC->unk08 = 10.0f;

@@ -1355,23 +1355,23 @@ s32 func_801AB404(Bullet *self) {
     }
     for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
         for (p = g->list.sentinel.next; p != &g->list.sentinel; p = p->next) {
-            if (p->unk0D != 0) {
-                if (vec3DistSq(&self->act.unk34, &p->unk18.unk0C) <
+            if (p->state != 0) {
+                if (vec3DistSq(&self->act.unk34, &p->spr.unk0C) <
                     (self->act.unk30 + 10.0f) * (self->act.unk30 + 10.0f)) {
-                    if (p->unk0E == 2) {
+                    if (p->kind == 2) {
                         gainLife();
                         scoreAdd(500);
-                        p->unk0D = 0;
-                        func_8014ACB4(&p->unk18);
-                        func_801B66D4(5, &p->unk18.unk0C, &D_801ED3C4, 0, 0);
-                        func_801B66D4(0x1B, &p->unk18.unk0C, &D_801ED3C4, 0, 0);
+                        p->state = 0;
+                        func_8014ACB4(&p->spr);
+                        func_801B66D4(5, &p->spr.unk0C, &D_801ED3C4, 0, 0);
+                        func_801B66D4(0x1B, &p->spr.unk0C, &D_801ED3C4, 0, 0);
                     } else {
-                        garibCollected(&p->unk18.unk0C, 0x80, 0x8C);
+                        garibCollected(&p->spr.unk0C, 0x80, 0x8C);
                         scoreAdd(10);
-                        p->unk0D = 0;
-                        func_8014ACB4(&p->unk18);
-                        func_801B66D4(5, &p->unk18.unk0C, &D_801ED3C4, 0, 0);
-                        func_801B66D4(0x17, &p->unk18.unk0C, &D_801ED3C4, 0, 0);
+                        p->state = 0;
+                        func_8014ACB4(&p->spr);
+                        func_801B66D4(5, &p->spr.unk0C, &D_801ED3C4, 0, 0);
+                        func_801B66D4(0x17, &p->spr.unk0C, &D_801ED3C4, 0, 0);
                     }
                 }
             }
@@ -2176,11 +2176,11 @@ void func_801ADAF8(Bullet *b, Vec3f *pos) {
             }
             for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
                 for (p = g->list.sentinel.next; p != &g->list.sentinel; p = p->next) {
-                    if (p->unk0D != 0) {
-                        d = vec3DistSq(&p->unk18.unk0C, &D_802902D8.unk34);
+                    if (p->state != 0) {
+                        d = vec3DistSq(&p->spr.unk0C, &D_802902D8.unk34);
                         if (d < best) {
                             best = d;
-                            b->unk164 = (Actor *)&p->unk18.unk0C;
+                            b->unk164 = (Actor *)&p->spr.unk0C;
                         }
                     }
                 }

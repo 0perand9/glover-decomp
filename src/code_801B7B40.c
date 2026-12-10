@@ -279,57 +279,57 @@ void tipsUpdate(void) {
     gTipOpen = 0;
     for (p = gTipList.sentinel.prev; p != &gTipList.sentinel; p = p->prev) {
         p->unkB0++;
-        if (D_801EC7D2 == 0 && p->unk14 == 0) {
-            if (p->unk15 == 0) {
+        if (D_801EC7D2 == 0 && p->state == 0) {
+            if (p->heard == 0) {
                 bob = sineWave(5.0f, D_802004E0, 0) * 10.0f;
-                p->unk78.unk18 = bob + 48.0f;
-                p->unk78.unk1A = 48.0f - bob;
+                p->spr.unk18 = bob + 48.0f;
+                p->spr.unk1A = 48.0f - bob;
                 bob = sineWave(2.0f, p->unkB0 / 3.0f, 0);
                 dir.x = 1.0f;
                 dir.y = -0.5f;
                 dir.z = 0.0f;
                 vec3RotateY(&dir, &dir, D_802004E0);
-                pos = p->unk08;
-                p->unk78.unk0C.y = p->unk08.y + bob * 4.0f + 10.0f;
+                pos = p->pos;
+                p->spr.unk0C.y = p->pos.y + bob * 4.0f + 10.0f;
                 pos.y += bob;
                 if (D_802004E0 & 1) {
-                    pos = p->unk78.unk0C;
+                    pos = p->spr.unk0C;
                     pos.x += randInt(7) - 3;
                     pos.y -= 5.0f;
                     pos.z += randInt(7) - 3;
                     func_801B66D4(7, &pos, &dir, 0, 0);
                 }
                 if (randInt(0x14) == 1) {
-                    p->unk78.unk08 = gTipSprites[1];
+                    p->spr.unk08 = gTipSprites[1];
                 } else {
-                    p->unk78.unk08 = gTipSprites[0];
+                    p->spr.unk08 = gTipSprites[0];
                 }
-                p->unk78.unk20 = 0xF0;
+                p->spr.unk20 = 0xF0;
             } else {
                 bob = sineWave(10.0f, D_802004E0, 0) * 10.0f;
-                p->unk78.unk18 = bob + 48.0f;
-                p->unk78.unk1A = 48.0f - bob;
-                p->unk78.unk20 = (sineWave(5.0f, p->unkB0 / 3.0f, 0) + 1.0f) * 30.0f + 60.0f;
-                p->unk78.unk08 = gTipSprites[1];
+                p->spr.unk18 = bob + 48.0f;
+                p->spr.unk1A = 48.0f - bob;
+                p->spr.unk20 = (sineWave(5.0f, p->unkB0 / 3.0f, 0) + 1.0f) * 30.0f + 60.0f;
+                p->spr.unk08 = gTipSprites[1];
                 p->unk2C = 0x8C;
                 p->unk2D = 0x8C;
             }
-            if ((vec3Dist(&D_802902D8.unk34, &p->unk08) < 20.0f && D_801FAA90[D_80202218].unk036[1] != 0)
-                || (gGameState[0].level == 0 && p->unk18 == 0 && D_802004E0 == 0x14A && gGameState[0].unk12 != 0)
-                || (gGameState[0].level == 9 && p->unk18 == 0 && D_802004E0 == 0x43)) {
-                func_80178134(0x3B, &p->unk08, 0x64, 0xBE);
-                p->unk14 = 1;
-                p->unk15 = 1;
-                p->unk16 = 0;
-                gTipHint = p->unk18;
+            if ((vec3Dist(&D_802902D8.unk34, &p->pos) < 20.0f && D_801FAA90[D_80202218].unk036[1] != 0)
+                || (gGameState[0].level == 0 && p->hint == 0 && D_802004E0 == 0x14A && gGameState[0].unk12 != 0)
+                || (gGameState[0].level == 9 && p->hint == 0 && D_802004E0 == 0x43)) {
+                func_80178134(0x3B, &p->pos, 0x64, 0xBE);
+                p->state = 1;
+                p->heard = 1;
+                p->timer = 0;
+                gTipHint = p->hint;
             }
         }
-        if (p->unk14 == 1) {
+        if (p->state == 1) {
             gTipOpen = 1;
             tipPanelUpdate(p);
         }
-        if (p->unk14 == 2) {
-            p->unk14 = 0;
+        if (p->state == 2) {
+            p->state = 0;
         }
     }
 }
@@ -359,7 +359,7 @@ void tipPanelUpdate(Tip *p) {
     s32 line;
 
     textSetFont(1);
-    if (p->unk16 == 0) {
+    if (p->timer == 0) {
         D_801EC7D2 = 1;
         D_802AA720.unk0C = 80.0f;
         D_802AA720.unk10 = 60.0f;
@@ -384,19 +384,19 @@ void tipPanelUpdate(Tip *p) {
         gTipAlpha = 0;
         gTipLine = 0;
         gTipTextScale = 1.0f;
-        for (; i < p->unk18; i++) {
-            while (gTipLines[gTipLine].unk04 != 2) {
+        for (; i < p->hint; i++) {
+            while (gTipLines[gTipLine].end != 2) {
                 gTipLine++;
             }
             gTipLine++;
         }
     }
-    if (p->unk16 < 6) {
+    if (p->timer < 6) {
         D_802AA828.unk0C += 26.0f;
         D_802AA828.unk10 += 20.0f;
         D_802AA828.unk18 += 0x42A;
         D_802AA828.unk1C += 0x341;
-    } else if (p->unk16 < 12) {
+    } else if (p->timer < 12) {
         D_802AA828.unk18 = 0x1900;
         D_802AA828.unk1C = 0x1388;
         gTipAlpha += 0x2A;
@@ -404,20 +404,20 @@ void tipPanelUpdate(Tip *p) {
         D_802AA828.unk0C = 160.0f;
         D_802AA828.unk10 = 120.0f;
     }
-    if (D_801FAA90[D_80202218].unk036[0] != 0 && p->unk16 >= 13 && p->unk16 < 1000) {
-        func_80178134(0xB4, &p->unk08, 0x78, 0x78);
+    if (D_801FAA90[D_80202218].unk036[0] != 0 && p->timer >= 13 && p->timer < 1000) {
+        func_80178134(0xB4, &p->pos, 0x78, 0x78);
         i = gTipLine;
-        while (gTipLines[i++].unk04 == 0) {
+        while (gTipLines[i++].end == 0) {
         }
         i--;
-        if (gTipLines[i].unk04 == 2) {
-            p->unk16 = 1000;
+        if (gTipLines[i].end == 2) {
+            p->timer = 1000;
         } else {
-            while (gTipLines[gTipLine++].unk04 == 0) {
+            while (gTipLines[gTipLine++].end == 0) {
             }
         }
     }
-    if (p->unk16 == 100) {
+    if (p->timer == 100) {
         D_802AA8A0.unk1C = 0x400;
         D_802AA8A0.unk18 = 0x400;
         if (D_802004E0 & 4) {
@@ -429,22 +429,22 @@ void tipPanelUpdate(Tip *p) {
         D_802AA8A0.unk1C = 0;
         D_802AA8A0.unk18 = 0;
     }
-    if (!(p->unk16 >= 100 && p->unk16 < 1000)) {
-        p->unk16++;
+    if (!(p->timer >= 100 && p->timer < 1000)) {
+        p->timer++;
     }
-    if (p->unk16 >= 1000 && p->unk16 < 1007) {
+    if (p->timer >= 1000 && p->timer < 1007) {
         gTipAlpha -= 0x2A;
         D_802AA720.unk23 -= 0x2A;
     }
-    if (p->unk16 >= 1007) {
+    if (p->timer >= 1007) {
         D_802AA828.unk0C += 26.0f;
         D_802AA828.unk10 += 20.0f;
         gTipAlpha = 0;
         D_802AA828.unk18 -= 0x42A;
         D_802AA828.unk1C -= 0x341;
     }
-    if (p->unk16 == 1012) {
-        p->unk14 = 2;
+    if (p->timer == 1012) {
+        p->state = 2;
         D_801EC7D2 = 0;
         D_801FAA90[D_80202218].unk060[0] = 1;
         func_8014AAB8(&D_802AA720);
@@ -453,11 +453,11 @@ void tipPanelUpdate(Tip *p) {
     i = gTipLine;
     line = 1;
     textPrint(0xA0, 0x41, 0xAA, 0xAA, 0xFF, gTipAlpha, gTipTextScale, gTipTextScale, 1, D_801EAB6C[gGameState[0].unk56], 1);
-    while (gTipLines[i].unk04 == 0) {
-        textPrint(0xA0, line++ * 0xF + 0x46, 0xFF, 0xFF, 0xFF, gTipAlpha, gTipTextScale, gTipTextScale, 1, gTipLines[i].unk00, 1);
+    while (gTipLines[i].end == 0) {
+        textPrint(0xA0, line++ * 0xF + 0x46, 0xFF, 0xFF, 0xFF, gTipAlpha, gTipTextScale, gTipTextScale, 1, gTipLines[i].text, 1);
         i++;
     }
-    textPrint(0xA0, line * 0xF + 0x46, 0xFF, 0xFF, 0xFF, gTipAlpha, gTipTextScale, gTipTextScale, 1, gTipLines[i].unk00, 1);
+    textPrint(0xA0, line * 0xF + 0x46, 0xFF, 0xFF, 0xFF, gTipAlpha, gTipTextScale, gTipTextScale, 1, gTipLines[i].text, 1);
     if (D_802004E0 & 8) {
         textPrint(0xF5, 0xBE, 0xFF, 0xFF, 0xFF, gTipAlpha, gTipTextScale, gTipTextScale, 1, "\xA3", 1);
     }
@@ -489,7 +489,7 @@ void buzzersUpdate(void) {
 
     gBuzzerPhase = 0;
     for (p = gBuzzerList.sentinel.prev; p != &gBuzzerList.sentinel; p = p->prev) {
-        if (p->unk30 != 0) {
+        if (p->on != 0) {
             buzzerUpdate(p);
         }
         gBuzzerPhase += 0x3C;
@@ -541,60 +541,60 @@ void buzzerUpdate(BuzzerNode *n) {
     s16 green;
     s16 blue;
 
-    if (n->unk4C > 0) {
-        n->unk4C--;
-        if (n->unk4C == 0) {
-            if (n->unk31 != 0) {
+    if (n->timer > 0) {
+        n->timer--;
+        if (n->timer == 0) {
+            if (n->lit != 0) {
                 func_80178704(&n->sfx);
-                n->unk31 = 0;
-                n->unk4C = n->unk34[n->unk4E];
+                n->lit = 0;
+                n->timer = n->offTimes[n->span];
             } else {
-                func_801785E0(&n->sfx, 0x3C, 0x3C, &n->unk74, 0x80);
-                n->unk31 = 1;
-                n->unk4C = n->unk40[n->unk4E];
-                n->unk4E = (n->unk4E + 1) % n->unk32;
+                func_801785E0(&n->sfx, 0x3C, 0x3C, &n->mid, 0x80);
+                n->lit = 1;
+                n->timer = n->onTimes[n->span];
+                n->span = (n->span + 1) % n->numSpans;
             }
         }
     }
-    if (n->unk31 != 0 && D_802004E0 != 0) {
-        if (n->unk20 != NULL) {
-            vec3RotateQuat(&a, &n->unk08, &n->unk20->act.unk9C);
-            a.x += n->unk20->act.unk34.x;
-            a.y += n->unk20->act.unk34.y;
-            a.z += n->unk20->act.unk34.z;
+    if (n->lit != 0 && D_802004E0 != 0) {
+        if (n->plat0 != NULL) {
+            vec3RotateQuat(&a, &n->p0, &n->plat0->act.unk9C);
+            a.x += n->plat0->act.unk34.x;
+            a.y += n->plat0->act.unk34.y;
+            a.z += n->plat0->act.unk34.z;
         } else {
-            a = n->unk08;
+            a = n->p0;
         }
-        if (n->unk24 != NULL) {
-            vec3RotateQuat(&b, &n->unk14, &n->unk24->act.unk9C);
-            b.x += n->unk24->act.unk34.x;
-            b.y += n->unk24->act.unk34.y;
-            b.z += n->unk24->act.unk34.z;
+        if (n->plat1 != NULL) {
+            vec3RotateQuat(&b, &n->p1, &n->plat1->act.unk9C);
+            b.x += n->plat1->act.unk34.x;
+            b.y += n->plat1->act.unk34.y;
+            b.z += n->plat1->act.unk34.z;
         } else {
-            b = n->unk14;
+            b = n->p1;
         }
         d.x = a.x - b.x;
         d.y = a.y - b.y;
         d.z = a.z - b.z;
         count = MIN(MAX(LEN(d) / 10.0, 5.0), 13.0);
         for (i = 0; i < 2; i++) {
-            if ((n->unk28 & 0x10) && randInt(10) < 3) {
+            if ((n->flags & 0x10) && randInt(10) < 3) {
                 red = green = blue = 0xFF;
-            } else if (n->unk2F != 0) {
-                red = n->unk2C + randInt(n->unk2F * 2 + 1) - n->unk2F;
-                green = n->unk2D + randInt(n->unk2F * 2 + 1) - n->unk2F;
-                blue = n->unk2E + randInt(n->unk2F * 2 + 1) - n->unk2F;
+            } else if (n->jitter != 0) {
+                red = n->r + randInt(n->jitter * 2 + 1) - n->jitter;
+                green = n->g + randInt(n->jitter * 2 + 1) - n->jitter;
+                blue = n->b + randInt(n->jitter * 2 + 1) - n->jitter;
                 red = clamp(red);
                 green = clamp(green);
                 blue = clamp(blue);
             } else {
-                red = n->unk2C;
-                green = n->unk2D;
-                blue = n->unk2E;
+                red = n->r;
+                green = n->g;
+                blue = n->b;
             }
-            func_80189E78(&a, &b, red, green, blue, count, 1, n->unk28, n->unk50, n->unk54);
+            func_80189E78(&a, &b, red, green, blue, count, 1, n->flags, n->unk50, n->unk54);
         }
-        if ((D_802004E0 & 1) && (n->unk28 & 0x40)) {
+        if ((D_802004E0 & 1) && (n->flags & 0x40)) {
             gGameState[0].unk0C = 0xEB;
             if (red == 0xFF && green == 0xFF && blue == 0xFF) {
                 func_8012A738(0, 0, 0);
@@ -608,12 +608,12 @@ void buzzerUpdate(BuzzerNode *n) {
         if (actorTouchesSegment(&D_8029F978, &a, &b)) {
             func_801B0DDC();
         }
-        n->unk74.x = a.x + b.x;
-        n->unk74.y = a.y + b.y;
-        n->unk74.z = a.z + b.z;
-        n->unk74.x *= 0.5;
-        n->unk74.y *= 0.5;
-        n->unk74.z *= 0.5;
+        n->mid.x = a.x + b.x;
+        n->mid.y = a.y + b.y;
+        n->mid.z = a.z + b.z;
+        n->mid.x *= 0.5;
+        n->mid.y *= 0.5;
+        n->mid.z *= 0.5;
         func_80178760(&n->sfx);
         n->sfx.unk10 = sineWave(30.0f, D_802004E0, gBuzzerPhase) * 10.0f + 128.0f;
     }
@@ -679,7 +679,7 @@ void ventsUpdate(void) {
     VentNode *p;
 
     for (p = gVentList.sentinel.prev; p != &gVentList.sentinel; p = p->prev) {
-        if (p->unk0D != 0) {
+        if (p->on != 0) {
             ventUpdate(p);
         }
     }
@@ -704,68 +704,68 @@ void ventUpdate(VentNode *n) {
     Pcl *p;
     s32 i;
 
-    if (n->unk28 > 0) {
-        n->unk28--;
-        if (n->unk28 == 0) {
-            if (n->unk0E != 0) {
-                n->unk0E = 0;
-                n->unk28 = n->unk10[n->unk2A];
+    if (n->timer > 0) {
+        n->timer--;
+        if (n->timer == 0) {
+            if (n->firing != 0) {
+                n->firing = 0;
+                n->timer = n->offTimes[n->span];
             } else {
                 if (n->sfx.handle == 0 && n->sfx.unk12 != 0) {
-                    func_801785E0(&n->sfx, n->sfx.unk12, 0x46, &n->unk64, n->sfx.unk10);
+                    func_801785E0(&n->sfx, n->sfx.unk12, 0x46, &n->sfxPos, n->sfx.unk10);
                 }
-                n->unk0E = 1;
-                n->unk28 = n->unk1C[n->unk2A];
-                n->unk2A = (n->unk2A + 1) % n->unk0F;
-                if (n->unk28 == 0) {
-                    n->unk0E = 0;
-                    n->unk28 = 1;
+                n->firing = 1;
+                n->timer = n->onTimes[n->span];
+                n->span = (n->span + 1) % n->numSpans;
+                if (n->timer == 0) {
+                    n->firing = 0;
+                    n->timer = 1;
                     ventUpdate(n);
                     return;
                 }
             }
         }
     }
-    if (n->unk0E != 0 && D_802004E0 != 0) {
-        if (n->unk08 == 8) {
+    if (n->firing != 0 && D_802004E0 != 0) {
+        if (n->type == 8) {
             if (randInt(10) < 5) {
-                dir = n->unk2C;
+                dir = n->dir;
                 dir.y += 1.0f;
-                pos = n->unk38;
+                pos = n->pos;
                 pos.x += randInt(10) - 5;
                 pos.y += randInt(10) - 5;
                 pos.z += randInt(10) - 5;
                 func_801B66D4(0x14, &pos, &dir, 0, 0);
             }
         } else {
-            b = func_801AA5BC(n->unk0C);
-            if (n->unk44 != NULL) {
-                vec3RotateQuat(&b->act.unk58, &n->unk2C, &n->unk44->act.unk9C);
-                vec3RotateQuat(&b->act.unk34, &n->unk38, &n->unk44->act.unk9C);
-                b->act.unk58.x += n->unk44->act.unk58.x;
-                b->act.unk58.y += n->unk44->act.unk58.y;
-                b->act.unk58.z += n->unk44->act.unk58.z;
-                b->act.unk34.x += n->unk44->act.unk34.x;
-                b->act.unk34.y += n->unk44->act.unk34.y;
-                b->act.unk34.z += n->unk44->act.unk34.z;
+            b = func_801AA5BC(n->bulletKind);
+            if (n->plat != NULL) {
+                vec3RotateQuat(&b->act.unk58, &n->dir, &n->plat->act.unk9C);
+                vec3RotateQuat(&b->act.unk34, &n->pos, &n->plat->act.unk9C);
+                b->act.unk58.x += n->plat->act.unk58.x;
+                b->act.unk58.y += n->plat->act.unk58.y;
+                b->act.unk58.z += n->plat->act.unk58.z;
+                b->act.unk34.x += n->plat->act.unk34.x;
+                b->act.unk34.y += n->plat->act.unk34.y;
+                b->act.unk34.z += n->plat->act.unk34.z;
             } else {
-                b->act.unk34 = n->unk38;
-                b->act.unk58 = n->unk2C;
+                b->act.unk34 = n->pos;
+                b->act.unk58 = n->dir;
             }
-            if (n->unk0C != 0x12) {
+            if (n->bulletKind != 0x12) {
                 b->act.unk58.x += (randInt(11) - 5) / 20.0f;
                 b->act.unk58.y += (randInt(11) - 5) / 20.0f;
                 b->act.unk58.z += (randInt(11) - 5) / 20.0f;
             }
             func_801A96A8(b, 0, 0);
-            if (n->unk0C == 4 && gGameState[0].level == 0xF) {
+            if (n->bulletKind == 4 && gGameState[0].level == 0xF) {
                 for (i = 0; i < 2; i++) {
                     b->sub[i].unk18 *= 2;
                     b->sub[i].unk1A *= 2;
                     b->sub[i].unk24.desc.unk08 *= 2;
                     b->sub[i].unk24.desc.unk0A *= 2;
                 }
-            } else if (n->unk0C == 0x18) {
+            } else if (n->bulletKind == 0x18) {
                 func_80178134(0x1B, &b->act.unk34, 0x64, 0x64);
                 func_801B66D4(0xF, &b->act.unk34, &D_801ED3C4, 0, 0);
                 for (i = 0; i < 5; i++) {
@@ -781,7 +781,7 @@ void ventUpdate(VentNode *n) {
                 }
             }
             func_801A8E54(b);
-            n->unk64 = b->act.unk34;
+            n->sfxPos = b->act.unk34;
             b->unk163 = 0xF;
             b->unk162 = 0xF;
         }
@@ -843,15 +843,15 @@ BuzzerNode *buzzerFindNext(BuzzerNode *n, s32 id) {
 __inline void quakeStart(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s32 flags) {
     if (D_801EC7F0 == 0) {
         if (flags & 4) {
-            gQuake.unk00 = arg0 / 2 + 1;
+            gQuake.timer = arg0 / 2 + 1;
         } else {
-            gQuake.unk00 = arg0;
+            gQuake.timer = arg0;
         }
-        gQuake.unk0C = gQuake.unk00 / (f32)(arg3 * 6.283185308);
-        gQuake.unk08 = gQuake.unk0C * 9.424777962 / 2.0 - D_802004E0;
+        gQuake.rate = gQuake.timer / (f32)(arg3 * 6.283185308);
+        gQuake.phase = gQuake.rate * 9.424777962 / 2.0 - D_802004E0;
         gQuake.unk06 = arg2;
         gQuake.unk04 = arg1;
-        gQuake.unk10 = flags;
+        gQuake.flags = flags;
     }
 }
 
@@ -898,7 +898,7 @@ void quakeStartAt(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags) 
         lo = MIN(MAX(lo, 50.0f), 800.0f);
         hi = MIN(MAX(hi, 25.0f), 400.0f);
     }
-    if (gQuake.unk00 != 0 && !(gQuake.unk04 < d)) {
+    if (gQuake.timer != 0 && !(gQuake.unk04 < d)) {
         return;
     }
     quakeStart(arg1, lo, hi, arg4, flags);
@@ -925,14 +925,14 @@ void quakeUpdate(void) {
     f32 t;
     s32 axis;
 
-    if (gQuake.unk00 > 0) {
-        gQuake.unk00--;
-        t = (sineWave(gQuake.unk0C, gQuake.unk08, D_802004E0) + 1.0) / 2.0;
+    if (gQuake.timer > 0) {
+        gQuake.timer--;
+        t = (sineWave(gQuake.rate, gQuake.phase, D_802004E0) + 1.0) / 2.0;
         amp = t * gQuake.unk04 + (1.0f - t) * gQuake.unk06;
-        if (gQuake.unk10 & 2) {
+        if (gQuake.flags & 2) {
             vec3RotateAxis(&D_801EC7BC, &D_801EC7B0, sineWave(D_801F2118, D_802004E0, 0) * (D_801F211C * MIN(amp, 500.0f)) / 200.0f, 2);
-            if (gQuake.unk10 & 8) {
-                if (gQuake.unk00 & 1) {
+            if (gQuake.flags & 8) {
+                if (gQuake.timer & 1) {
                     D_8028F8E0.unk34.y += amp / (D_801F2110 * 2.0f);
                     D_8028F9C8.unk004.unk34.y += amp / (D_801F2110 * 2.0f);
                 } else {
@@ -957,7 +957,7 @@ void quakeUpdate(void) {
         if (axis == 1) {
             axis = 2;
         }
-        if (gQuake.unk10 & 1) {
+        if (gQuake.flags & 1) {
             if (D_802902D8.unkD8->unk188 != 0) {
                 (&D_802902D8.unk58.x)[axis] += amp * 10.0f / D_802902D8.unkD0->unk00;
             }

@@ -532,31 +532,31 @@ void landLoad(s32 arg0) {
             garibGpRemove(g);
             jfree((PolyInfo **)&g);
         } else {
-            g->unkC0.x = g->unkC0.y = g->unkC0.z = 0.0f;
+            g->centre.x = g->centre.y = g->centre.z = 0.0f;
             for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
-                g->unkC0.x += n->unk18.unk0C.x;
-                g->unkC0.y += n->unk18.unk0C.y;
-                g->unkC0.z += n->unk18.unk0C.z;
-                if (n->unk0D != 0) {
-                    n->unk50 = func_8015B524(&n->unk18.unk0C, &n->unk54, &plat, 0);
+                g->centre.x += n->spr.unk0C.x;
+                g->centre.y += n->spr.unk0C.y;
+                g->centre.z += n->spr.unk0C.z;
+                if (n->state != 0) {
+                    n->height = func_8015B524(&n->spr.unk0C, &n->plane, &plat, 0);
                 }
             }
-            g->unkC0.x = g->unkC0.x * (1.0f / g->list.count);
-            g->unkC0.y = g->unkC0.y * (1.0f / g->list.count);
-            g->unkC0.z = g->unkC0.z * (1.0f / g->list.count);
+            g->centre.x = g->centre.x * (1.0f / g->list.count);
+            g->centre.y = g->centre.y * (1.0f / g->list.count);
+            g->centre.z = g->centre.z * (1.0f / g->list.count);
             maxDist = 1.0f;
             for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
-                f32 d = vec3Dist(&g->unkC0, &n->unk18.unk0C);
+                f32 d = vec3Dist(&g->centre, &n->spr.unk0C);
                 if (maxDist < d) {
                     maxDist = d;
                 }
             }
-            g->unkCC = maxDist + 30.0f;
+            g->radius = maxDist + 30.0f;
         }
     }
 
     for (dc = gTipList.sentinel.prev; dc != &gTipList.sentinel; dc = dc->prev) {
-        dc->unk20 = func_8015B524(&dc->unk08, &dc->unk24, &plat, 0);
+        dc->height = func_8015B524(&dc->pos, &dc->plane, &plat, 0);
     }
 }
 
@@ -862,26 +862,26 @@ s32 landOpScenery(s16 arg0, u8 **pp) {
         landRead(&sp50, pp, 4);
         landRead(sp28, pp, 2);
         tip = jalloc(sizeof(Tip), 1, "tip");
-        tip->unk14 = 0;
-        tip->unk18 = sp28[0];
-        if (gSaveSlots[gSaveSlotIndex].unk11 == 0 && tip->unk18 == 0xE) {
-            tip->unk18 = 0x20;
+        tip->state = 0;
+        tip->hint = sp28[0];
+        if (gSaveSlots[gSaveSlotIndex].unk11 == 0 && tip->hint == 0xE) {
+            tip->hint = 0x20;
         }
-        tip->unk08.x = sp48;
-        tip->unk08.y = sp4C;
-        tip->unk08.z = sp50;
+        tip->pos.x = sp48;
+        tip->pos.y = sp4C;
+        tip->pos.z = sp50;
         tip->unkB0 = randInt(100);
-        tip->unk78.unk21 |= 1;
+        tip->spr.unk21 |= 1;
         tip->unk2C = 0xFF;
-        if (gSaveSlots[gSaveSlotIndex].unk11 != 0 || tip->unk18 != 0x1F) {
+        if (gSaveSlots[gSaveSlotIndex].unk11 != 0 || tip->hint != 0x1F) {
             tipAdd(tip);
-            tip->unk78.unk08 = gTipSprites[0];
-            tip->unk78.unk0C = tip->unk08;
-            tip->unk78.unk18 = tip->unk78.unk1A = 0x2C;
-            tip->unk78.unk1D = tip->unk78.unk1E = tip->unk78.unk1F = tip->unk78.unk20 = 0xFF;
-            tip->unk78.unk22 = -tip->unk78.unk08->unk0C / 2;
-            tip->unk78.unk23 = -tip->unk78.unk08->unk0E / 2;
-            func_8014AC1C(&tip->unk78, 0);
+            tip->spr.unk08 = gTipSprites[0];
+            tip->spr.unk0C = tip->pos;
+            tip->spr.unk18 = tip->spr.unk1A = 0x2C;
+            tip->spr.unk1D = tip->spr.unk1E = tip->spr.unk1F = tip->spr.unk20 = 0xFF;
+            tip->spr.unk22 = -tip->spr.unk08->unk0C / 2;
+            tip->spr.unk23 = -tip->spr.unk08->unk0E / 2;
+            func_8014AC1C(&tip->spr, 0);
         }
         return 1;
     }
@@ -1010,12 +1010,12 @@ s32 landOpScenery(s16 arg0, u8 **pp) {
     }
     if (arg0 == 0x8C) {
         wind = jalloc(sizeof(Wind), 1, "Wind");
-        landRead(&wind->unk00, pp, 0xC);
-        landRead(&wind->unk0C, pp, 0xC);
+        landRead(&wind->corner, pp, 0xC);
+        landRead(&wind->size, pp, 0xC);
         landRead(&wind->dir, pp, 0xC);
-        landRead(&wind->unk28, pp, 4);
-        landRead(&wind->unk2C, pp, 4);
-        landRead(&wind->unk24, pp, 4);
+        landRead(&wind->strength, pp, 4);
+        landRead(&wind->falloff, pp, 4);
+        landRead(&wind->on, pp, 4);
         landRead(&wind->id, pp, 4);
         windAdd(wind);
         return 1;
@@ -1114,7 +1114,7 @@ s32 landOpPuzzle(s16 arg0, u8 **arg1) {
     }
     if (arg0 == 5) {
         if (gLandPuzzle != NULL) {
-            gLandPuzzle->unk08.unk14 = 0;
+            gLandPuzzle->conds.needed = 0;
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have an AND without a PUZZLE\n"));
         }
@@ -1122,7 +1122,7 @@ s32 landOpPuzzle(s16 arg0, u8 **arg1) {
     }
     if (arg0 == 6) {
         if (gLandPuzzle != NULL) {
-            gLandPuzzle->unk08.unk14 = 1;
+            gLandPuzzle->conds.needed = 1;
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have an OR without a PUZZLE\n"));
         }
@@ -1130,7 +1130,7 @@ s32 landOpPuzzle(s16 arg0, u8 **arg1) {
     }
     if (arg0 == 7) {
         if (gLandPuzzle != NULL) {
-            memcpy(&gLandPuzzle->unk08.unk16, *arg1, 2);
+            memcpy(&gLandPuzzle->conds.repeats, *arg1, 2);
             *arg1 += 2;
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have a NUMTIMES without a PUZZLE\n"));
@@ -1139,7 +1139,7 @@ s32 landOpPuzzle(s16 arg0, u8 **arg1) {
     }
     if (arg0 == 8) {
         if (gLandPuzzle != NULL) {
-            memcpy(&gLandPuzzle->unk08.unk14, *arg1, 2);
+            memcpy(&gLandPuzzle->conds.needed, *arg1, 2);
             *arg1 += 2;
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have an ANY without a PUZZLE\n"));
@@ -1154,47 +1154,47 @@ s32 landOpPuzzle(s16 arg0, u8 **arg1) {
             type = sp10[0];
             gLandCondition = jalloc(0x10, 1, "Condition");
             sub = type - 9;
-            condListAdd(&gLandCondition->links, &gLandPuzzle->unk08);
-            gLandCondition->unk08 = sub;
+            condListAdd(&gLandCondition->links, &gLandPuzzle->conds);
+            gLandCondition->kind = sub;
             if (condHasCamCond(sub)) {
-                gLandCondition->unk0C = jalloc(0x24, 1, "CamCond");
+                gLandCondition->volume = jalloc(0x24, 1, "CamCond");
                 switch (type) {
                 case 0x22:
-                    memcpy(gLandCondition->unk0C->unk00, *arg1, 0xC);
+                    memcpy(gLandCondition->volume->unk00, *arg1, 0xC);
                     *arg1 += 0xC;
-                    memcpy(gLandCondition->unk0C->unk0C, *arg1, 0xC);
+                    memcpy(gLandCondition->volume->unk0C, *arg1, 0xC);
                     *arg1 += 0xC;
-                    memcpy(&gLandCondition->unk0C->unk18, *arg1, 4);
+                    memcpy(&gLandCondition->volume->unk18, *arg1, 4);
                     *arg1 += 4;
                     break;
                 case 0x23:
                 case 0x25:
                 case 0x27:
-                    memcpy(gLandCondition->unk0C->unk00, *arg1, 0xC);
+                    memcpy(gLandCondition->volume->unk00, *arg1, 0xC);
                     *arg1 += 0xC;
-                    memcpy(gLandCondition->unk0C->unk0C, *arg1, 0xC);
+                    memcpy(gLandCondition->volume->unk0C, *arg1, 0xC);
                     *arg1 += 0xC;
                     break;
                 case 0x24:
                 case 0x26:
                 case 0x28:
-                    memcpy(gLandCondition->unk0C->unk00, *arg1, 0xC);
+                    memcpy(gLandCondition->volume->unk00, *arg1, 0xC);
                     *arg1 += 0xC;
-                    memcpy(&gLandCondition->unk0C->unk18, *arg1, 4);
+                    memcpy(&gLandCondition->volume->unk18, *arg1, 4);
                     *arg1 += 4;
                     break;
                 case 0x29:
-                    memcpy(gLandCondition->unk0C->unk00, *arg1, 0xC);
+                    memcpy(gLandCondition->volume->unk00, *arg1, 0xC);
                     *arg1 += 0xC;
-                    memcpy(gLandCondition->unk0C->unk0C, *arg1, 8);
+                    memcpy(gLandCondition->volume->unk0C, *arg1, 8);
                     *arg1 += 8;
                     break;
                 }
             } else {
                 memcpy(hdr, *arg1, 2);
                 *arg1 += 2;
-                gLandCondition->unk09 = sp10[0];
-                memcpy(&gLandCondition->unk0A, *arg1, 2);
+                gLandCondition->subject = sp10[0];
+                memcpy(&gLandCondition->value, *arg1, 2);
                 *arg1 += 2;
             }
         } else {
@@ -1209,70 +1209,70 @@ s32 landOpPuzzle(s16 arg0, u8 **arg1) {
             *arg1 += 2;
             type = sp10[0];
             sub = type - 0x2D;
-            gLandAction->unk0C = sub;
-            gLandAction->unk08 = -1;
-            actionListAdd(&gLandAction->links, &gLandPuzzle->unk20);
+            gLandAction->kind = sub;
+            gLandAction->timer = -1;
+            actionListAdd(&gLandAction->links, &gLandPuzzle->actions);
             if (actionHasCamAction(sub)) {
-                gLandAction->unk24 = jalloc(0x18, 1, "CamAction");
+                gLandAction->cam = jalloc(0x18, 1, "CamAction");
                 switch (type) {
                 case 0x56:
-                    memcpy(&gLandAction->unk14, *arg1, 0xA);
+                    memcpy(&gLandAction->args, *arg1, 0xA);
                     *arg1 += 0xA;
                     break;
                 case 0x55:
-                    memcpy(&gLandAction->unk24->unk00, *arg1, 4);
+                    memcpy(&gLandAction->cam->unk00, *arg1, 4);
                     *arg1 += 4;
                     break;
                 case 0x54:
                     memcpy(sp10, *arg1, 0x10);
                     *arg1 += 0x10;
-                    memcpy(&gLandAction->unk24->unk00, *arg1, 0xC);
+                    memcpy(&gLandAction->cam->unk00, *arg1, 0xC);
                     *arg1 += 0xC;
-                    gLandAction->unk14.w[0] = sp10[0];
-                    gLandAction->unk14.w[1] = sp10[1];
-                    gLandAction->unk14.w[2] = sp10[2];
-                    gLandAction->unk14.w[3] = sp10[3];
-                    gLandAction->unk14.w[4] = sp10[4];
-                    gLandAction->unk14.w[5] = sp10[5];
-                    gLandAction->unk10 = sp10[6];
-                    gLandAction->unk0E = sp10[7];
+                    gLandAction->args.w[0] = sp10[0];
+                    gLandAction->args.w[1] = sp10[1];
+                    gLandAction->args.w[2] = sp10[2];
+                    gLandAction->args.w[3] = sp10[3];
+                    gLandAction->args.w[4] = sp10[4];
+                    gLandAction->args.w[5] = sp10[5];
+                    gLandAction->value = sp10[6];
+                    gLandAction->target = sp10[7];
                     break;
                 case 0x46:
                 case 0x47:
                 case 0x48:
-                    memcpy(&gLandAction->unk24->unk00, *arg1, 4);
+                    memcpy(&gLandAction->cam->unk00, *arg1, 4);
                     *arg1 += 4;
                     break;
                 case 0x4A:
-                    memcpy(&gLandAction->unk24->unk00, *arg1, 4);
+                    memcpy(&gLandAction->cam->unk00, *arg1, 4);
                     *arg1 += 4;
-                    memcpy(&gLandAction->unk24->unk0C, *arg1, 4);
+                    memcpy(&gLandAction->cam->unk0C, *arg1, 4);
                     *arg1 += 4;
                     break;
                 case 0x49:
                 case 0x4D:
-                    memcpy(&gLandAction->unk24->unk00, *arg1, 0xC);
+                    memcpy(&gLandAction->cam->unk00, *arg1, 0xC);
                     *arg1 += 0xC;
                     break;
                 }
-                memcpy(&gLandAction->unk0A, *arg1, 2);
+                memcpy(&gLandAction->delay, *arg1, 2);
                 *arg1 += 2;
             } else {
                 if (sub == 0x11 || sub == 0x12 || sub == 0x13 || sub == 0x0E || sub == 0x0F ||
                     sub == 0x10 || sub == 8) {
-                    memcpy(&gLandAction->unk14, *arg1, 0xC);
+                    memcpy(&gLandAction->args, *arg1, 0xC);
                     *arg1 += 0xC;
                 } else if (sub == 0x22) {
-                    memcpy(&gLandAction->unk14, *arg1, 8);
+                    memcpy(&gLandAction->args, *arg1, 8);
                     *arg1 += 8;
                 }
-                memcpy(&gLandAction->unk10, *arg1, 4);
+                memcpy(&gLandAction->value, *arg1, 4);
                 *arg1 += 4;
-                memcpy(&gLandAction->unk0E, *arg1, 2);
+                memcpy(&gLandAction->target, *arg1, 2);
                 *arg1 += 2;
-                memcpy(&gLandAction->unk0A, *arg1, 2);
+                memcpy(&gLandAction->delay, *arg1, 2);
                 *arg1 += 2;
-                memcpy(&gLandAction->unk20, *arg1, 4);
+                memcpy(&gLandAction->flags, *arg1, 4);
                 *arg1 += 4;
             }
         } else {
@@ -1349,8 +1349,8 @@ s32 landOpGarib(s16 arg0, u8 **arg1) {
         gLandGaribGp = jalloc(0xD8, 1, sp28);
         garibGpAdd(gLandGaribGp);
         garibRingInit(&gLandGaribGp->list);
-        gLandGaribGp->unkD0 = 1;
-        landRead(&gLandGaribGp->unkD2, arg1, 2);
+        gLandGaribGp->held = 1;
+        landRead(&gLandGaribGp->id, arg1, 2);
         landRead(&sp38[0], arg1, 2);
         gLandGaribGp->unkD1 = sp38[0];
         return 1;
@@ -1360,30 +1360,30 @@ s32 landOpGarib(s16 arg0, u8 **arg1) {
         landRead(&sp10[0], arg1, 4);
         g = jalloc(0xB0, 1, "Garib");
         garibGpAddGarib(gLandGaribGp, g);
-        g->unk18.unk0C = sp18;
-        g->unk0E = sp10[0];
+        g->spr.unk0C = sp18;
+        g->kind = sp10[0];
         g->unk0F = sp10[1];
-        g->unk50 = -1.0f;
-        g->unk0D = gLandGaribGp->unkD1;
-        g->unk14 = g->unk10 = 1.0f;
-        if (g->unk0E == 0) {
+        g->height = -1.0f;
+        g->state = gLandGaribGp->unkD1;
+        g->sizeTarget = g->size = 1.0f;
+        if (g->kind == 0) {
             if (D_80297BEC & 0x2000) {
-                func_8014B7F0(&g->unk18, &gGaribSprites[3], 0);
+                func_8014B7F0(&g->spr, &gGaribSprites[3], 0);
             } else {
-                func_8014B7F0(&g->unk18, &gGaribSprites[0], 0);
+                func_8014B7F0(&g->spr, &gGaribSprites[0], 0);
             }
         } else {
-            func_8014B7F0(&g->unk18, &gGaribSprites[g->unk0E], 0);
+            func_8014B7F0(&g->spr, &gGaribSprites[g->kind], 0);
         }
-        g->unk18.unk1D = 0xFF;
-        g->unk18.unk1E = 0xFF;
-        g->unk18.unk1F = 0xFF;
-        g->unk18.unk22 = -g->unk18.unk08->unk0C / 2;
-        g->unk18.unk23 = -g->unk18.unk08->unk0E / 2;
-        if (g->unk0D != 0) {
-            func_8014AC1C(&g->unk18, 0);
+        g->spr.unk1D = 0xFF;
+        g->spr.unk1E = 0xFF;
+        g->spr.unk1F = 0xFF;
+        g->spr.unk22 = -g->spr.unk08->unk0C / 2;
+        g->spr.unk23 = -g->spr.unk08->unk0E / 2;
+        if (g->state != 0) {
+            func_8014AC1C(&g->spr, 0);
         }
-        if (g->unk0E != 2) {
+        if (g->kind != 2) {
             gGaribTotal += 1;
         }
         return 1;
@@ -2016,11 +2016,11 @@ s32 landOpPlatAttach(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0x8A) {
         arg2->unk48 = jalloc(0x20, 1, "Plat_Fan");
-        memcpy(&arg2->unk48->unk0C, *arg1, 2);
+        memcpy(&arg2->unk48->on, *arg1, 2);
         *arg1 += 2;
         memcpy(arg2->unk48, *arg1, 0xC);
         *arg1 += 0xC;
-        memcpy(&arg2->unk48->unk10, *arg1, 4);
+        memcpy(&arg2->unk48->strength, *arg1, 4);
         *arg1 += 4;
         memcpy(&arg2->unk48->unk14, *arg1, 4);
         *arg1 += 4;
@@ -2032,11 +2032,11 @@ s32 landOpPlatAttach(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0x8B) {
         arg2->unk48 = jalloc(0x20, 1, "Plat_Magnet");
-        memcpy(&arg2->unk48->unk0C, *arg1, 2);
+        memcpy(&arg2->unk48->on, *arg1, 2);
         *arg1 += 2;
         memcpy(arg2->unk48, *arg1, 0xC);
         *arg1 += 0xC;
-        memcpy(&arg2->unk48->unk10, *arg1, 4);
+        memcpy(&arg2->unk48->strength, *arg1, 4);
         *arg1 += 4;
         memcpy(&arg2->unk48->unk14, *arg1, 4);
         *arg1 += 4;
@@ -2044,7 +2044,7 @@ s32 landOpPlatAttach(s16 arg0, u8 **arg1, Plat *arg2) {
         *arg1 += 4;
         memcpy(&arg2->unk48->unk1C, *arg1, 4);
         *arg1 += 4;
-        if (arg2->unk48->unk0C != 0) {
+        if (arg2->unk48->on != 0) {
             arg2->act.unk28 |= 0x400;
         }
         return 1;
@@ -2776,7 +2776,7 @@ s32 landOpPlatProps(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0x82) {
         p = jalloc(0xC, 1, "spike");
-        p->unk08 = arg2;
+        p->plat = arg2;
         arg2->unk14 |= 4;
         p->prev = NULL;
         jfree(&arg2->act.unkE0);

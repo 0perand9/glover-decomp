@@ -1175,7 +1175,7 @@ void func_8019D294(Unk300 *o) {
 
     if (o->actor.unkDC->unk02 == 5) {
         if (o->actor.unkDC->unk4C > 83.0f && o->actor.unkDC->unk4C < 90.0f) {
-            if (gQuake.unk00 == 0) {
+            if (gQuake.timer == 0) {
                 quakeStartAt(&o->actor.unk34, 0x32, 700.0f, 350.0f, 1, 2);
             }
         }

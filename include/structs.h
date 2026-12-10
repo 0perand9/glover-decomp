@@ -2127,12 +2127,12 @@ typedef struct Fog {
 
 /* Quake: one definition for 5 files (8012C5E0, 80165340, 80197360, 8019A990, 801B7B40). The text is src/code_801B7B40.c's. */
 typedef struct Quake {
-    /* 0x00 */ s32 unk00;
+    /* 0x00 */ s32 timer;
     /* 0x04 */ s16 unk04;
     /* 0x06 */ s16 unk06;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ s32 unk10;
+    /* 0x08 */ s32 phase;
+    /* 0x0C */ f32 rate;
+    /* 0x10 */ s32 flags;
 } Quake;
 
 /* SurfType: one definition for 5 files (80133E60, 80155B90, 8015C350, 80165340, 801AE510). The text is src/code_8015C350.c's. */
@@ -2241,48 +2241,48 @@ typedef struct NmeType {
 typedef struct VentNode {
     /* 0x00 */ struct VentNode *prev;
     /* 0x04 */ struct VentNode *next;
-    /* 0x08 */ s16 unk08;
+    /* 0x08 */ s16 type;
     /* 0x0A */ s16 id;
-    /* 0x0C */ u8 unk0C;
-    /* 0x0D */ u8 unk0D;
-    /* 0x0E */ u8 unk0E;
-    /* 0x0F */ u8 unk0F;
-    /* 0x10 */ u16 unk10[6];
-    /* 0x1C */ u16 unk1C[6];
-    /* 0x28 */ s16 unk28;
-    /* 0x2A */ s16 unk2A;
-    /* 0x2C */ Vec3f unk2C;
-    /* 0x38 */ Vec3f unk38;
-    /* 0x44 */ Plat *unk44;
+    /* 0x0C */ u8 bulletKind;
+    /* 0x0D */ u8 on;
+    /* 0x0E */ u8 firing;
+    /* 0x0F */ u8 numSpans;
+    /* 0x10 */ u16 offTimes[6];
+    /* 0x1C */ u16 onTimes[6];
+    /* 0x28 */ s16 timer;
+    /* 0x2A */ s16 span;
+    /* 0x2C */ Vec3f dir;
+    /* 0x38 */ Vec3f pos;
+    /* 0x44 */ Plat *plat;
     /* 0x48 */ SfxSlot sfx;
-    /* 0x64 */ Vec3f unk64;
+    /* 0x64 */ Vec3f sfxPos;
 } VentNode; /* 0x70 */
 
 /* BuzzerNode: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
 typedef struct BuzzerNode {
     /* 0x00 */ struct BuzzerNode *prev;
     /* 0x04 */ struct BuzzerNode *next;
-    /* 0x08 */ Vec3f unk08;
-    /* 0x14 */ Vec3f unk14;
-    /* 0x20 */ Plat *unk20;
-    /* 0x24 */ Plat *unk24;
-    /* 0x28 */ s16 unk28;
+    /* 0x08 */ Vec3f p0;
+    /* 0x14 */ Vec3f p1;
+    /* 0x20 */ Plat *plat0;
+    /* 0x24 */ Plat *plat1;
+    /* 0x28 */ s16 flags;
     /* 0x2A */ s16 id;
-    /* 0x2C */ u8 unk2C;
-    /* 0x2D */ u8 unk2D;
-    /* 0x2E */ u8 unk2E;
-    /* 0x2F */ u8 unk2F;
-    /* 0x30 */ u8 unk30;
-    /* 0x31 */ u8 unk31;
-    /* 0x32 */ s16 unk32;
-    /* 0x34 */ u16 unk34[6];
-    /* 0x40 */ u16 unk40[6];
-    /* 0x4C */ s16 unk4C;
-    /* 0x4E */ s16 unk4E;
+    /* 0x2C */ u8 r;
+    /* 0x2D */ u8 g;
+    /* 0x2E */ u8 b;
+    /* 0x2F */ u8 jitter;
+    /* 0x30 */ u8 on;
+    /* 0x31 */ u8 lit;
+    /* 0x32 */ s16 numSpans;
+    /* 0x34 */ u16 offTimes[6];
+    /* 0x40 */ u16 onTimes[6];
+    /* 0x4C */ s16 timer;
+    /* 0x4E */ s16 span;
     /* 0x50 */ f32 unk50;
     /* 0x54 */ f32 unk54;
     /* 0x58 */ SfxSlot sfx;
-    /* 0x74 */ Vec3f unk74;
+    /* 0x74 */ Vec3f mid;
 } BuzzerNode; /* 0x80 */
 
 /* NodeP: one definition for 3 files (801779C0, 8018E660, 801B7B40). The text is src/code_801779C0.c's. */
@@ -2309,8 +2309,8 @@ typedef struct NodeP {
  * record (a music cue, 0x10 bytes); this one is named after the hint-giver
  * it is read for. */
 typedef struct TipLine {
-    /* 0x00 */ u8 *unk00;
-    /* 0x04 */ s32 unk04;            /* lw at 0x801B821C (tipPanelUpdate) */
+    /* 0x00 */ u8 *text;
+    /* 0x04 */ s32 end;            /* lw at 0x801B821C (tipPanelUpdate) */
 } TipLine; /* 0x08 */
 
 /* A hint-giver, "tip" to its allocator (jalloc(sizeof(Tip), 1, "tip")
@@ -2331,19 +2331,19 @@ typedef struct TipLine {
 typedef struct Tip {
     /* 0x00 */ struct Tip *prev;
     /* 0x04 */ struct Tip *next;
-    /* 0x08 */ Vec3f unk08;
-    /* 0x14 */ u8    unk14;
-    /* 0x15 */ u8    unk15;
-    /* 0x16 */ s16   unk16;
-    /* 0x18 */ s16   unk18;
+    /* 0x08 */ Vec3f pos;
+    /* 0x14 */ u8    state;
+    /* 0x15 */ u8    heard;
+    /* 0x16 */ s16   timer;
+    /* 0x18 */ s16   hint;
     /* 0x1A */ u8    pad1A[6];
-    /* 0x20 */ f32   unk20;
-    /* 0x24 */ struct ObjPlane *unk24;
+    /* 0x20 */ f32   height;
+    /* 0x24 */ struct ObjPlane *plane;
     /* 0x28 */ u8    pad28[4];
     /* 0x2C */ u8    unk2C;          /* the shadow's opacity: lbu at 0x801A84D8 */
     /* 0x2D */ u8    unk2D;
     /* 0x2E */ u8    pad2E[0x4A];
-    /* 0x78 */ Spr   unk78;
+    /* 0x78 */ Spr   spr;
     /* 0xB0 */ s16   unkB0;
     /* 0xB2 */ u8    padB2[6];
 } Tip; /* 0xB8 */
@@ -2857,21 +2857,21 @@ typedef struct ListR {
 typedef struct Garib {
     /* 0x00 */ struct Garib *prev;
     /* 0x04 */ struct Garib *next;
-    /* 0x08 */ f32   unk08;          /* fall speed: lwc1/swc1 0x8 throughout garibsUpdate */
+    /* 0x08 */ f32   fallSpeed;          /* fall speed: lwc1/swc1 0x8 throughout garibsUpdate */
     /* 0x0C */ u8    unk0C;
-    /* 0x0D */ s8    unk0D;          /* stored from u8, re-read with lb */
-    /* 0x0E */ u8    unk0E;          /* lbu at 0x801BBEC0 */
+    /* 0x0D */ s8    state;          /* stored from u8, re-read with lb */
+    /* 0x0E */ u8    kind;          /* lbu at 0x801BBEC0 */
     /* 0x0F */ u8    unk0F;
-    /* 0x10 */ f32   unk10;
-    /* 0x14 */ f32   unk14;
-    /* 0x18 */ Spr   unk18;          /* passed to func_8014B7F0/AC1C */
-    /* 0x50 */ f32   unk50;
-    /* 0x54 */ struct ObjPlane *unk54;
+    /* 0x10 */ f32   size;
+    /* 0x14 */ f32   sizeTarget;
+    /* 0x18 */ Spr   spr;          /* passed to func_8014B7F0/AC1C */
+    /* 0x50 */ f32   height;
+    /* 0x54 */ struct ObjPlane *plane;
     /* 0x58 */ u8    pad58[4];
     /* 0x5C */ u8    unk5C;
     /* 0x5D */ u8    unk5D;
     /* 0x5E */ u8    pad5E[0x4A];
-    /* 0xA8 */ f32   unkA8;
+    /* 0xA8 */ f32   camDistSq;
     /* 0xAC */ u8    padAC[4];
 } Garib; /* 0xB0 */
 
@@ -2895,11 +2895,11 @@ typedef struct GaribGp {
     /* 0x04 */ struct GaribGp *next;
     /* 0x08 */ GaribRing list;
     /* 0xBC */ u8    padBC[4];
-    /* 0xC0 */ Vec3f unkC0;          /* centre */
-    /* 0xCC */ f32   unkCC;          /* radius */
-    /* 0xD0 */ u8    unkD0;
+    /* 0xC0 */ Vec3f centre;          /* centre */
+    /* 0xCC */ f32   radius;          /* radius */
+    /* 0xD0 */ u8    held;
     /* 0xD1 */ u8    unkD1;
-    /* 0xD2 */ s16   unkD2;
+    /* 0xD2 */ s16   id;
     /* 0xD4 */ u8    padD4[4];
 } GaribGp; /* 0xD8 */
 
@@ -2921,16 +2921,16 @@ typedef struct GaribList {
 typedef struct Collect {
     /* 0x000 */ struct Collect *prev;
     /* 0x004 */ struct Collect *next;
-    /* 0x008 */ f32 unk08;
-    /* 0x00C */ u8  unk0C;          /* index into gPowerUpModels */
-    /* 0x00D */ u8  unk0D;
-    /* 0x00E */ s16 unk0E;
-    /* 0x010 */ s16 unk10;          /* collect/respawn timer, collectsUpdate */
-    /* 0x012 */ s16 unk12;
+    /* 0x008 */ f32 radiusSq;
+    /* 0x00C */ u8  kind;          /* index into gPowerUpModels */
+    /* 0x00D */ u8  active;
+    /* 0x00E */ s16 time;
+    /* 0x010 */ s16 timer;          /* collect/respawn timer, collectsUpdate */
+    /* 0x012 */ s16 respawn;
     /* 0x014 */ Actor act;          /* func_801627AC is its destructor */
-    /* 0x0F8 */ f32 unkF8;
+    /* 0x0F8 */ f32 size;
     /* 0x0FC */ s16 unkFC;
-    /* 0x0FE */ s16 unkFE;          /* code_8018E660.c */
+    /* 0x0FE */ s16 tag;          /* code_8018E660.c */
 } Collect; /* 0x100: the jalloc size, collectNew */
 
 typedef struct CollectList {
@@ -2946,7 +2946,7 @@ typedef struct CollectList {
 typedef struct Spike {
     /* 0x00 */ struct Spike *prev;
     /* 0x04 */ struct Spike *next;
-    /* 0x08 */ Plat *unk08;
+    /* 0x08 */ Plat *plat;
 } Spike; /* 0xC */
 
 /* The spikes' registry. The count comes FIRST, ahead of the sentinel, which
@@ -2977,10 +2977,10 @@ typedef struct DLink {
  * code_8018E660.c), SubB (code_8011C7F0.c). */
 typedef struct Condition {
     /* 0x00 */ DLink links;
-    /* 0x08 */ u8    unk08;
-    /* 0x09 */ u8    unk09;
-    /* 0x0A */ s16   unk0A;
-    /* 0x0C */ struct CamCond *unk0C;
+    /* 0x08 */ u8    kind;
+    /* 0x09 */ u8    subject;
+    /* 0x0A */ s16   value;
+    /* 0x0C */ struct CamCond *volume;
 } Condition; /* 0x10 */
 
 /* What an action carries, "CamAction" (0x18): a position or a single value
@@ -3003,32 +3003,32 @@ typedef struct CamAction {
  * Action (code_80182090.c), SubA (code_8011C7F0.c). */
 typedef struct Action {
     /* 0x00 */ DLink links;
-    /* 0x08 */ s16   unk08;
-    /* 0x0A */ s16   unk0A;
-    /* 0x0C */ s16   unk0C;
-    /* 0x0E */ s16   unk0E;
-    /* 0x10 */ f32   unk10;
+    /* 0x08 */ s16   timer;
+    /* 0x0A */ s16   delay;
+    /* 0x0C */ s16   kind;
+    /* 0x0E */ s16   target;
+    /* 0x10 */ f32   value;
     /* 0x14 */ union {
         Vec3f vec;
         s16   w[6];
-    } unk14;
-    /* 0x20 */ s32   unk20;
-    /* 0x24 */ CamAction *unk24;
+    } args;
+    /* 0x20 */ s32   flags;
+    /* 0x24 */ CamAction *cam;
 } Action; /* 0x28 */
 
 typedef struct CondList {
     /* 0x00 */ DLink sentinel;
     /* 0x08 */ u8    unk08[8];
     /* 0x10 */ s32   count;
-    /* 0x14 */ s16   unk14;
-    /* 0x16 */ s16   unk16;
+    /* 0x14 */ s16   needed;
+    /* 0x16 */ s16   repeats;
 } CondList; /* 0x18 */
 
 typedef struct ActionList {
     /* 0x00 */ DLink sentinel;
     /* 0x08 */ u8    unk08[0x20];
     /* 0x28 */ s32   count;
-    /* 0x2C */ s32   unk2C;
+    /* 0x2C */ s32   running;
 } ActionList; /* 0x30 */
 
 /* A puzzle, "Puzzle" (0x50, puzzleNew): its conditions and its actions.
@@ -3037,8 +3037,8 @@ typedef struct ActionList {
 typedef struct Puzzle {
     /* 0x00 */ struct Puzzle *prev;
     /* 0x04 */ struct Puzzle *next;
-    /* 0x08 */ CondList   unk08;
-    /* 0x20 */ ActionList unk20;
+    /* 0x08 */ CondList   conds;
+    /* 0x20 */ ActionList actions;
 } Puzzle; /* 0x50 */
 
 /* The puzzles' registry at 0x802994B0, count behind the sentinel (and the
@@ -3110,12 +3110,12 @@ typedef struct Lights {
  * do not decide them: code_8018A9D0.c compares +0x24 with 1 as an integer),
  * code_8011C7F0.c's NodeF (which walks +0x34; `prev` here). */
 typedef struct Wind {
-    /* 0x00 */ f32   unk00[3];
-    /* 0x0C */ f32   unk0C[3];
+    /* 0x00 */ f32   corner[3];
+    /* 0x0C */ f32   size[3];
     /* 0x18 */ Vec3f dir;
-    /* 0x24 */ s32   unk24;
-    /* 0x28 */ f32   unk28;
-    /* 0x2C */ f32   unk2C;
+    /* 0x24 */ s32   on;
+    /* 0x28 */ f32   strength;
+    /* 0x2C */ f32   falloff;
     /* 0x30 */ s32   id;
     /* 0x34 */ struct Wind *prev;
     /* 0x38 */ struct Wind *next;
@@ -3192,10 +3192,10 @@ typedef struct Level {
 
 /* PlatFan: one definition for 3 files (8018A9D0, 80182090, 8018E660). The text is src/code_8018A9D0.c's. */
 typedef struct PlatFan {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ s16   unk0C;
+    /* 0x00 */ Vec3f dir;
+    /* 0x0C */ s16   on;
     /* 0x0E */ u8    pad0E[2];
-    /* 0x10 */ f32   unk10;
+    /* 0x10 */ f32   strength;
     /* 0x14 */ f32   unk14;
     /* 0x18 */ f32   unk18;
     /* 0x1C */ f32   unk1C;

@@ -221,3 +221,96 @@ type	ListO	BuzzerList	-	the registry at 0x802AA7A0 (gBuzzerList) of BuzzerNode
 type	ListP	TipList	-	the registry at 0x802AA918 (gTipList) of Tip ("tip")
 type	NodeQ	BlurTrail	-	the motion-blur trail code_80165340.c allocates as jalloc(0x578, 1, "Blur") and blurAdd links; `Blur` is already the loader's 0x580 view (not reconciled, see structs.h)
 type	ListQ	BlurList	-	the registry at 0x802AA9E0 (gBlurList) of BlurTrail
+#
+# --- members (batch 3): the registries' records ---
+member	unk00	corner	Wind	windUpdate's box is unk00[i] .. unk00[i] + unk0C[i]; script op 0x8C reads it first
+member	unk0C	size	Wind	windUpdate's box extent per axis (unk00[i] + unk0C[i]); particles are spread over it
+member	unk24	on	Wind	windUpdate runs only a wind with unk24 == 1; puzzle action 23 (actionDo) sets it
+member	unk28	strength	Wind	windUpdate: the push (unk28 * 10 / mass along dir) and the particle count and speed
+member	unk2C	falloff	Wind	windUpdate: outside the box the push falls to 0 over this distance
+member	unk08	plat	Spike	the platform script op 0x82 makes dangerous (p->unk08 = the current platform); spikesUpdate measures from its actor
+member	unk00	dir	PlatFan	platFanUpdate: the direction the push is along, turned with the platform's spin
+member	unk0C	on	PlatFan	platFanUpdate does nothing unless it is 1; puzzle action 7 (flag 8) sets or toggles it
+member	unk10	strength	PlatFan	platFanUpdate: the push's size; its sign picks the actors moved (flag 0x800 positive, 0x400 negative)
+member	unk08	radiusSq	Collect	collectsUpdate takes a pickup when the player's squared distance is below it; collectNew sets 400
+member	unk0C	kind	Collect	index into gPowerUpModels (collectNew) and the power-up passed to powerUpStart
+member	unk0D	active	Collect	1 while collectable (collectsUpdate tests it), 0 once taken or while away
+member	unk0E	time	Collect	the power-up's duration handed to powerUpStart (script op 0x87, puzzle action 14's flags)
+member	unk10	timer	Collect	collectsUpdate: counts down from 10 while being taken, up from -unk12 while away
+member	unk12	respawn	Collect	collectsUpdate: after being taken a pickup is freed when 0, else away for this many frames
+member	unkF8	size	Collect	collectsUpdate eases the actor's scale towards it; collectNew sets 0.4
+member	unkFE	tag	Collect	set by puzzle action 14 (actionDo) on the pickup it makes; condition 34 (conditionTest) looks for it
+member	unk08	fallSpeed	Garib	garibsUpdate: added to the height each frame, minus gravity, reversed * 0.7 on a bounce
+member	unk0D	state	Garib	garibsUpdate: 0 gone or hidden, 1 live, -1 at rest, above 1 counting down; garibGpRelease sets 1
+member	unk0E	kind	Garib	indexes gGaribSprites and gGaribRestHeight; kind 2 sheds sparkles; kinds 1/2 score 500 (garibsUpdate)
+member	unk10	size	Garib	garibsUpdate: eased halfway to unk14 each frame and turned into the sprite size (* 64)
+member	unk14	sizeTarget	Garib	garibsUpdate eases unk10 towards it
+member	unk18	spr	Garib	the garib's sprite (Spr): func_8014B7F0/func_8014AC1C set it up, its unk0C is the garib's position
+member	unk50	height	Garib	the height above the ground func_8015B524 returns (landLoad, garibGpRelease); garibsUpdate bounces when it is below the rest height
+member	unk54	plane	Garib	func_8015B524's plane out-parameter beside unk50
+member	unkA8	camDistSq	Garib	garibsUpdate: vec3DistSq of the garib from the camera actor (D_8028F8E0)
+member	unkC0	centre	GaribGp	landLoad sets it to the average of the group's garib positions
+member	unkCC	radius	GaribGp	landLoad: the furthest garib from the centre plus 30; garibsUpdate skips a group the player and ball are outside of
+member	unkD0	held	GaribGp	1 from script op 0x85; garibGpRelease clears it, and garibsUpdate lets the garibs fall only when it is 0
+member	unkD2	id	GaribGp	script op 0x85; garibGpRelease and condition 34 pick groups by it
+member	unk08	kind	Condition	landOpPuzzle: the script's condition type - 9; conditionTest switches on it
+member	unk09	subject	Condition	conditionTest: the platform id, variable, enemy group, pickup tag or power-up the condition is about
+member	unk0A	value	Condition	conditionTest: the value or stop number the subject is compared with
+member	unk0C	volume	Condition	the jalloc(0x24, 1, "CamCond") shape for kinds 25..32 (condHasCamCond); conditionTest reads it as a box, sphere or cylinder
+member	unk08	timer	Action	actionsStep counts it down and calls actionDo at 0; -1 is idle; actionsStart loads it from unk0A
+member	unk0A	delay	Action	actionsStart: the countdown an action starts with
+member	unk0C	kind	Action	landOpPuzzle: the script's action type - 0x2D; actionDo switches on it
+member	unk0E	target	Action	actionDo: the platform id, variable, enemy group, vent/buzzer or wind id acted on
+member	unk10	value	Action	actionDo: the speed, value or amount the action applies
+member	unk14	args	Action	actionDo: up to six halfwords or a vector the script gives some kinds
+member	unk20	flags	Action	actionDo and actionsStart test its bits (0x200 random delay, 0x80 value is a variable, 1/2 stop flags, 8/0x10/0x20/0x40/0x100/0x400 what action 7 switches)
+member	unk24	cam	Action	the jalloc(0x18, 1, "CamAction") for the kinds actionHasCamAction lists
+member	unk14	needed	CondList	condListTest: 0 needs every condition, n needs n of them; script AND sets 0, OR 1, ANY its value
+member	unk16	repeats	CondList	script NUMTIMES; puzzlesUpdate fires only while it is not 0 and decrements it; -1 from puzzleNew
+member	unk2C	running	ActionList	set by actionsStart, cleared by actionsStep when every action is idle; puzzlesUpdate steps the list while it is set
+member	unk08	conds	Puzzle	the puzzle's condition list: condListAdd (script op 0x95), condListTest
+member	unk20	actions	Puzzle	the puzzle's action list: actionListAdd (script op 0x96), actionsStart/actionsStep
+member	unk08	pos	Tip	script op 0xBB reads it; tipsUpdate measures the player from it and bobs the sprite over it
+member	unk14	state	Tip	tipsUpdate: 0 idle, 1 open (tipPanelUpdate runs), 2 just closed
+member	unk15	heard	Tip	tipsUpdate sets it when the hint opens; a heard hint-giver only pulses
+member	unk16	timer	Tip	tipPanelUpdate: frames since opening (slide 0..6, fade 6..12, 100 waiting on the last page, 1000..1012 closing)
+member	unk18	hint	Tip	script op 0xBB; tipPanelUpdate skips that many hints of gTipLines; stored into gTipHint
+member	unk20	height	Tip	func_8015B524's height (landLoad)
+member	unk24	plane	Tip	func_8015B524's plane out-parameter (landLoad)
+member	unk78	spr	Tip	the hint-giver's sprite (Spr): set up in landOpScenery, animated in tipsUpdate
+member	unk00	text	TipLine	the line textPrint prints (tipPanelUpdate)
+member	unk04	end	TipLine	tipPanelUpdate: 0 another line follows, 1 the page ends, 2 the hint ends
+member	unk08	type	VentNode	the script's vent type (op 0xA2); landLoad picks the bullet kind from it, 8 sheds particles only (ventUpdate)
+member	unk0C	bulletKind	VentNode	ventUpdate: the kind passed to func_801AA5BC (the bullet record index)
+member	unk0D	on	VentNode	ventsUpdate runs only a vent with it set; puzzle action 7 (flag 0x100) sets it
+member	unk0E	firing	VentNode	ventUpdate: set during an on span, cleared during an off span; fires only while set
+member	unk0F	numSpans	VentNode	ventUpdate: the span index wraps at it; script op 0xA3 counts them
+member	unk10	offTimes	VentNode	ventUpdate: the off spans' lengths (script op 0xA3)
+member	unk1C	onTimes	VentNode	ventUpdate: the on spans' lengths (script op 0xA3)
+member	unk28	timer	VentNode	ventUpdate: counts the present span down
+member	unk2A	span	VentNode	ventUpdate: the present span
+member	unk2C	dir	VentNode	ventUpdate: the shot's velocity (turned by the platform's orientation)
+member	unk38	pos	VentNode	ventUpdate: where the shot starts
+member	unk44	plat	VentNode	the platform the vent rides (script op 0xA2's tag, platFind)
+member	unk64	sfxPos	VentNode	ventUpdate: the position its sound plays at, the last shot's
+member	unk08	p0	BuzzerNode	buzzerUpdate: one end of the beam (relative to unk20 when set)
+member	unk14	p1	BuzzerNode	buzzerUpdate: the other end (relative to unk24 when set)
+member	unk20	plat0	BuzzerNode	buzzerUpdate: the platform the first end rides (script op 0xB5's first tag)
+member	unk24	plat1	BuzzerNode	buzzerUpdate: the platform the second end rides
+member	unk28	flags	BuzzerNode	buzzerUpdate tests 0x10 (white flashes), 0x40 (screen flash)
+member	unk2C	r	BuzzerNode	buzzerUpdate: the beam's red
+member	unk2D	g	BuzzerNode	buzzerUpdate: the beam's green
+member	unk2E	b	BuzzerNode	buzzerUpdate: the beam's blue
+member	unk2F	jitter	BuzzerNode	buzzerUpdate: each channel varies by up to this much
+member	unk30	on	BuzzerNode	buzzersUpdate runs only a buzzer with it set; puzzle action 7 (flag 0x400) sets it
+member	unk31	lit	BuzzerNode	buzzerUpdate: set during an on span; the beam is drawn and hurts only while set
+member	unk32	numSpans	BuzzerNode	buzzerUpdate: the span index wraps at it; script op 0xB6 counts them
+member	unk34	offTimes	BuzzerNode	buzzerUpdate: the off spans' lengths (script op 0xB6)
+member	unk40	onTimes	BuzzerNode	buzzerUpdate: the on spans' lengths (script op 0xB6)
+member	unk4C	timer	BuzzerNode	buzzerUpdate: counts the present span down
+member	unk4E	span	BuzzerNode	buzzerUpdate: the present span
+member	unk74	mid	BuzzerNode	buzzerUpdate: the beam's midpoint, where its sound plays
+member	unk00	timer	Quake	quakeUpdate counts it down; quakeStart sets the duration
+member	unk08	phase	Quake	quakeStart: the start time handed to sineWave by quakeUpdate
+member	unk0C	rate	Quake	quakeStart: the sineWave rate quakeUpdate eases the strength with
+member	unk10	flags	Quake	quakeUpdate: 1 kick the actors, 2 roll and jolt the camera, 8 vertical judder; quakeStart: 4 halves the duration

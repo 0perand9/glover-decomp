@@ -1596,7 +1596,7 @@ void func_8019A668(Unk300 *o) {
         o->actor.unk70 = o->actor.unkD0->unk18;
     }
     if (o->actor.unkDC->unk02 == 5 && o->actor.unkDC->unk4C > 83.0f && o->actor.unkDC->unk4C < 90.0f &&
-        gQuake.unk00 == 0) {
+        gQuake.timer == 0) {
         quakeStartAt(&D_802902D8.unk34, 0x32, 700.0f, 350.0f, 1, 2);
     }
 }

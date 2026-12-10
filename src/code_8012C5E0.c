@@ -1665,7 +1665,7 @@ void func_80131424(void) {
         vec3Combine(&D_8028F8E0.unk34, &D_8028F8E0.unk34, D_801E772C, &D_801FA6D8, 1.0f - D_801E772C);
         VADD(&D_801FA6C0, &D_801FA6C0, &D_8028F8E0.unk34);
         D_801FA700.unk0C = D_801FA6C0;
-        if (gQuake.unk00 < 3) {
+        if (gQuake.timer < 3) {
             vec3Combine(&D_801FA6C0, D_8028F9C8.unk100, D_801E7730, &D_801FA6C0, 1.0f - D_801E7730);
             D_801FA6E4 = D_801FA6C0;
             func_80162EAC(D_8028F8E0.unk34.x, D_8028F8E0.unk34.y, D_8028F8E0.unk34.z, &D_801FA6E4, &D_801ED3C4, 10, 0);

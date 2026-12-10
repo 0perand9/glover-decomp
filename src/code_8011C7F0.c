@@ -887,16 +887,16 @@ void freeLevel2(s32 arg0) {
         func_801625F0(&D_802A2000[i].act, -1);
     }
     for (h = gPuzzleList.sentinel.next; h != &gPuzzleList.sentinel; h = hnext) {
-        a = (Action *)h->unk20.sentinel.next;
+        a = (Action *)h->actions.sentinel.next;
         hnext = h->next;
-        for (; a != (Action *)&h->unk20.sentinel; a = anext) {
+        for (; a != (Action *)&h->actions.sentinel; a = anext) {
             anext = (Action *)a->links.next;
-            jfree(&a->unk24);
+            jfree(&a->cam);
             jfree(&a);
         }
-        for (b = (Condition *)h->unk08.sentinel.next; b != (Condition *)&h->unk08.sentinel; b = bnext) {
+        for (b = (Condition *)h->conds.sentinel.next; b != (Condition *)&h->conds.sentinel; b = bnext) {
             bnext = (Condition *)b->links.next;
-            jfree(&b->unk0C);
+            jfree(&b->volume);
             jfree(&b);
         }
         jfree(&h);

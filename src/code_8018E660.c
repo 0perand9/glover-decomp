@@ -162,7 +162,7 @@ void condListInit(CondList *l) {
     l->count = 0;
     l->sentinel.prev = &l->sentinel;
     l->sentinel.next = &l->sentinel;
-    l->unk16 = -1;
+    l->repeats = -1;
 }
 
 void actionListInit(ActionList *l) {
@@ -221,13 +221,13 @@ Puzzle *puzzleNew(void) {
     Puzzle *n = jalloc(0x50, 1, "Puzzle");
 
     puzzleAdd(n);
-    n->unk08.count = 0;
-    n->unk08.sentinel.prev = &n->unk08.sentinel;
-    n->unk08.sentinel.next = &n->unk08.sentinel;
-    n->unk08.unk16 = -1;
-    n->unk20.count = 0;
-    n->unk20.sentinel.prev = &n->unk20.sentinel;
-    n->unk20.sentinel.next = &n->unk20.sentinel;
+    n->conds.count = 0;
+    n->conds.sentinel.prev = &n->conds.sentinel;
+    n->conds.sentinel.next = &n->conds.sentinel;
+    n->conds.repeats = -1;
+    n->actions.count = 0;
+    n->actions.sentinel.prev = &n->actions.sentinel;
+    n->actions.sentinel.next = &n->actions.sentinel;
     return n;
 }
 
@@ -247,12 +247,12 @@ void puzzlesUpdate(void) {
 
     D_801EEBAC = 0;
     for (n = gPuzzleList.sentinel.next; n != &gPuzzleList.sentinel; n = n->next) {
-        if (n->unk08.unk16 != 0 && condListTest(&n->unk08)) {
-            n->unk08.unk16--;
-            actionsStart(&n->unk20);
+        if (n->conds.repeats != 0 && condListTest(&n->conds)) {
+            n->conds.repeats--;
+            actionsStart(&n->actions);
         }
-        if (n->unk20.unk2C) {
-            actionsStep(&n->unk20);
+        if (n->actions.running) {
+            actionsStep(&n->actions);
         }
     }
 }
@@ -262,30 +262,30 @@ void actionsStep(ActionList *l) {
     s32 done = 0;
 
     for (n = (Action *)l->sentinel.next; n != (Action *)&l->sentinel; n = (Action *)n->links.next) {
-        if (n->unk08 != -1) {
-            if (n->unk08 == 0) {
+        if (n->timer != -1) {
+            if (n->timer == 0) {
                 actionDo(n);
             }
-            n->unk08--;
+            n->timer--;
         } else {
             done++;
         }
     }
     if (done == l->count) {
-        l->unk2C = 0;
+        l->running = 0;
     }
 }
 
 void actionsStart(ActionList *l) {
     Action *n;
 
-    l->unk2C = 1;
+    l->running = 1;
     for (n = (Action *)l->sentinel.next; n != (Action *)&l->sentinel; n = (Action *)n->links.next) {
-        if (n->unk08 == -1) {
-            if (n->unk20 & 0x200) {
-                n->unk08 = n->unk0A + randInt(6) * 5;
+        if (n->timer == -1) {
+            if (n->flags & 0x200) {
+                n->timer = n->delay + randInt(6) * 5;
             } else {
-                n->unk08 = n->unk0A;
+                n->timer = n->delay;
             }
         }
     }
@@ -339,82 +339,82 @@ void actionDo(Action *a) {
     Collect *g;
     s32 i;
 
-    if (actionHasCamAction(a->unk0C)) {
+    if (actionHasCamAction(a->kind)) {
         if (D_8028F9C8.unk16C != 0) {
             return;
         }
         D_8028F9C8.unk1A0 = 0;
     }
-    if (a->unk0C == 0 && a->unk0E < 0) {
-        p = platFind(-a->unk0E);
-        p->act.unk34.y += p->act.unk58.y = a->unk10;
+    if (a->kind == 0 && a->target < 0) {
+        p = platFind(-a->target);
+        p->act.unk34.y += p->act.unk58.y = a->value;
         return;
     }
-    if (a->unk0C == 7) {
-        if (a->unk20 & 0x100) {
+    if (a->kind == 7) {
+        if (a->flags & 0x100) {
             n = &gVentList.sentinel;
             do {
-                n = ventFindNext(n, a->unk0E);
+                n = ventFindNext(n, a->target);
                 if (n != NULL) {
-                    n->unk0D = a->unk10;
-                    if (n->unk0D == 0 && n->sfx.handle != 0) {
+                    n->on = a->value;
+                    if (n->on == 0 && n->sfx.handle != 0) {
                         func_80178704(&n->sfx);
                     }
                 }
             } while (n != NULL);
         }
-        if (a->unk20 & 0x400) {
+        if (a->flags & 0x400) {
             o = &gBuzzerList.sentinel;
             do {
-                o = buzzerFindNext(o, a->unk0E);
+                o = buzzerFindNext(o, a->target);
                 if (o != NULL) {
-                    o->unk30 = a->unk10;
-                    if (o->unk30 == 0) {
+                    o->on = a->value;
+                    if (o->on == 0) {
                         if (o->sfx.handle != 0) {
                             func_80178704(&o->sfx);
                         }
-                    } else if (o->unk31 != 0) {
-                        func_801785E0(&o->sfx, 60, 100, &o->unk74, 0x80);
+                    } else if (o->lit != 0) {
+                        func_801785E0(&o->sfx, 60, 100, &o->mid, 0x80);
                     }
                 }
             } while (o != NULL);
         }
     }
-    switch (a->unk0C) {
+    switch (a->kind) {
     case 42:
-        scoreAdd(a->unk10);
+        scoreAdd(a->value);
         break;
     case 41:
-        D_801ED400.r = a->unk14.w[0];
-        D_801ED400.g = a->unk14.w[1];
-        D_801ED400.b = a->unk14.w[2];
-        D_801ED400.min = a->unk14.w[3];
-        D_801EC7DA = a->unk14.w[4];
+        D_801ED400.r = a->args.w[0];
+        D_801ED400.g = a->args.w[1];
+        D_801ED400.b = a->args.w[2];
+        D_801ED400.min = a->args.w[3];
+        D_801EC7DA = a->args.w[4];
         D_8028D7E0 = D_801ED400;
         break;
     case 40:
-        func_8014FCF8((void **)&D_8028F350.sentinel.next->unk48, *(s32 *)a->unk24, 1);
+        func_8014FCF8((void **)&D_8028F350.sentinel.next->unk48, *(s32 *)a->cam, 1);
         D_8028F350.sentinel.next->unk48->unk0E--;
         break;
     case 39:
-        if (a->unk14.w[1] > 0) {
-            func_80178B6C(a->unk14.w[0], a->unk14.w[1], &a->unk24->unk00, a->unk14.w[2], a->unk14.w[3], a->unk14.w[4],
-                          a->unk14.w[5], a->unk10, a->unk0E, 0.0f);
-        } else if (a->unk14.w[1] < 0) {
-            if (a->unk10 != 0.0f) {
-                p = platFind(a->unk10);
-                vec3RotateQuat(&v, &a->unk24->unk00, &p->act.unk9C);
+        if (a->args.w[1] > 0) {
+            func_80178B6C(a->args.w[0], a->args.w[1], &a->cam->unk00, a->args.w[2], a->args.w[3], a->args.w[4],
+                          a->args.w[5], a->value, a->target, 0.0f);
+        } else if (a->args.w[1] < 0) {
+            if (a->value != 0.0f) {
+                p = platFind(a->value);
+                vec3RotateQuat(&v, &a->cam->unk00, &p->act.unk9C);
                 v.x += p->act.unk34.x;
                 v.y += p->act.unk34.y;
                 v.z += p->act.unk34.z;
-                func_80178134(a->unk14.w[0], &v, -a->unk14.w[1], a->unk14.w[2]);
+                func_80178134(a->args.w[0], &v, -a->args.w[1], a->args.w[2]);
             } else {
-                func_80178134(a->unk14.w[0], &a->unk24->unk00, -a->unk14.w[1], a->unk14.w[2]);
+                func_80178134(a->args.w[0], &a->cam->unk00, -a->args.w[1], a->args.w[2]);
             }
         } else {
             r = &D_802903C0.sentinel;
             do {
-                r = ambSndFindNext(r, a->unk0E);
+                r = ambSndFindNext(r, a->target);
                 q = r;
                 if (q != NULL) {
                     if (q->slot.handle != 0) {
@@ -431,57 +431,57 @@ void actionDo(Action *a) {
         D_8029F978.unk28 |= 0x19;
         break;
     case 20:
-        D_801EEB74 = a->unk10;
+        D_801EEB74 = a->value;
         if (D_801F9628.count != 0 && D_801F9628.head.next->unk08 != 0) {
-            D_8028F9C8.unk000 = a->unk10;
+            D_8028F9C8.unk000 = a->value;
         }
         break;
     case 21:
-        D_801EEB70 = a->unk10;
+        D_801EEB70 = a->value;
         break;
     case 14:
-        g = collectNew(a->unk0E, &a->unk14.vec, 0, a->unk20);
-        g->unkFE = a->unk10;
+        g = collectNew(a->target, &a->args.vec, 0, a->flags);
+        g->tag = a->value;
         g->act.unkBC.x = g->act.unkBC.y = g->act.unkBC.z = 0.0f;
         func_801B7764(&g->act.unk34, 6, 0x13);
         func_8014D61C(0, 0, 0xFF, 0xF5, -0x1E);
         break;
     case 36:
-        func_8012AD30(a->unk0E);
+        func_8012AD30(a->target);
         break;
     case 35:
-        D_801ED680 = a->unk10;
+        D_801ED680 = a->value;
         break;
     case 34:
-        quakeStart(a->unk14.w[0], a->unk14.w[1], a->unk14.w[2], a->unk14.w[3], 3);
+        quakeStart(a->args.w[0], a->args.w[1], a->args.w[2], a->args.w[3], 3);
         break;
     case 33:
-        func_801B5458(a->unk0E)->unk34 = a->unk10;
+        func_801B5458(a->target)->unk34 = a->value;
         break;
     case 11:
-        if (a->unk20 & 0x80) {
-            gPuzzleVars[a->unk0E] = gPuzzleVars[(s32)a->unk10];
+        if (a->flags & 0x80) {
+            gPuzzleVars[a->target] = gPuzzleVars[(s32)a->value];
         } else {
-            gPuzzleVars[a->unk0E] = a->unk10;
+            gPuzzleVars[a->target] = a->value;
         }
         break;
     case 12:
-        if (a->unk20 & 0x80) {
-            gPuzzleVars[a->unk0E] += gPuzzleVars[(s32)a->unk10];
+        if (a->flags & 0x80) {
+            gPuzzleVars[a->target] += gPuzzleVars[(s32)a->value];
         } else {
-            gPuzzleVars[a->unk0E] += a->unk10;
+            gPuzzleVars[a->target] += a->value;
         }
         break;
     case 13:
-        if (a->unk20 & 0x80) {
-            gPuzzleVars[a->unk0E] -= gPuzzleVars[(s32)a->unk10];
+        if (a->flags & 0x80) {
+            gPuzzleVars[a->target] -= gPuzzleVars[(s32)a->value];
         } else {
-            gPuzzleVars[a->unk0E] -= a->unk10;
+            gPuzzleVars[a->target] -= a->value;
         }
         break;
     case 19:
         if (D_802902D8.unkD4->unk0C == NULL && D_801EC740 != 0 && D_8028FBD8.unk508->unk54->unk02 == 0) {
-            gPuzzleCamPos = a->unk14.vec;
+            gPuzzleCamPos = a->args.vec;
             D_801EEBAC = 1;
             gPuzzleCamFrame = D_802004E0;
         }
@@ -490,28 +490,28 @@ void actionDo(Action *a) {
         if (D_8028F9C8.unk12C == 0 && D_802902D8.unkD4->unk0C == NULL && D_801EC740 != 0 &&
             D_8028FBD8.unk508->unk54->unk02 == 0) {
             if (D_802004E0 == gPuzzleCamFrame) {
-                func_80162EAC(gPuzzleCamPos.x, gPuzzleCamPos.y, gPuzzleCamPos.z, &a->unk14.vec, &D_801ED3C4, a->unk10,
-                              a->unk20);
+                func_80162EAC(gPuzzleCamPos.x, gPuzzleCamPos.y, gPuzzleCamPos.z, &a->args.vec, &D_801ED3C4, a->value,
+                              a->flags);
             } else {
-                func_80162EAC(D_8028F8E0.unk34.x, D_8028F8E0.unk34.y, D_8028F8E0.unk34.z, &a->unk14.vec, &D_801ED3C4,
-                              a->unk10, a->unk20);
+                func_80162EAC(D_8028F8E0.unk34.x, D_8028F8E0.unk34.y, D_8028F8E0.unk34.z, &a->args.vec, &D_801ED3C4,
+                              a->value, a->flags);
             }
             D_801EEBAC = 1;
         }
         break;
     case 22:
         for (i = 0; i < D_801F0198; i++) {
-            if (D_802996E8[i].ai.unk19C == a->unk0E) {
-                func_80197794(&D_802996E8[i], a->unk10, 1);
+            if (D_802996E8[i].ai.unk19C == a->target) {
+                func_80197794(&D_802996E8[i], a->value, 1);
             }
         }
         break;
     case 15:
         for (i = 0; i < D_801F0198; i++) {
-            if (D_802996E8[i].ai.unk19C == a->unk0E && D_802996E8[i].actor.unk22 == 0) {
+            if (D_802996E8[i].ai.unk19C == a->target && D_802996E8[i].actor.unk22 == 0) {
                 D_802996E8[i].actor.unk22 = 1;
                 func_801919F4(&D_802996E8[i], D_802996E8[i].actor.unk20);
-                D_802996E8[i].actor.unk34 = a->unk14.vec;
+                D_802996E8[i].actor.unk34 = a->args.vec;
                 D_802996E8[i].actor.unkBC.x = D_802996E8[i].actor.unkBC.y = D_802996E8[i].actor.unkBC.z =
                     D_801EFDE4[D_802996E8[i].actor.unk20].scale;
                 func_8015C840(&D_802996E8[i].actor);
@@ -524,40 +524,40 @@ void actionDo(Action *a) {
         break;
     case 23:
         b = &gWindList.sentinel;
-        while ((b = windFindNext(b, a->unk0E)) != NULL) {
-            b->unk24 = a->unk10;
+        while ((b = windFindNext(b, a->target)) != NULL) {
+            b->on = a->value;
         }
         break;
     case 24:
-        if (a->unk20 >= 0) {
-            garibGpRelease(a->unk0E, a->unk10);
-            a->unk20--;
+        if (a->flags >= 0) {
+            garibGpRelease(a->target, a->value);
+            a->flags--;
         }
         break;
     case 25:
-        D_8028F9C8.unk160 = a->unk24->unk00.x;
+        D_8028F9C8.unk160 = a->cam->unk00.x;
         break;
     case 26:
         D_801EEBAC = 1;
-        D_8028F9C8.unk15C = a->unk24->unk00.x;
+        D_8028F9C8.unk15C = a->cam->unk00.x;
         break;
     case 32:
         D_8028F9C8.unk130 = 1;
         D_801EEBAC = 1;
-        if (a->unk24->unk00.z != 0.0f) {
-            v.x = a->unk24->unk00.x;
-            v.z = a->unk24->unk00.y;
+        if (a->cam->unk00.z != 0.0f) {
+            v.x = a->cam->unk00.x;
+            v.z = a->cam->unk00.y;
             v.y = D_802902D8.unk34.y;
             d.x = D_802902D8.unk34.x - v.x;
             d.y = D_802902D8.unk34.y - v.y;
             d.z = D_802902D8.unk34.z - v.z;
             vec3Normalize(&d);
-            d.x *= a->unk24->unk00.z;
-            d.z *= a->unk24->unk00.z;
+            d.x *= a->cam->unk00.z;
+            d.z *= a->cam->unk00.z;
             vecXZSub(&v, &v, &d);
         } else {
-            v.x = a->unk24->unk00.x;
-            v.z = a->unk24->unk00.y;
+            v.x = a->cam->unk00.x;
+            v.z = a->cam->unk00.y;
             v.y = D_802902D8.unk34.y;
             d.x = D_802902D8.unk34.x - v.x;
             d.y = D_802902D8.unk34.y - v.y;
@@ -581,55 +581,55 @@ void actionDo(Action *a) {
         D_8028F9C8.unk1AC = 1;
         break;
     case 29:
-        if (a->unk24->unk0C < 0.0f) {
-            D_8028F9C8.unk154 = -a->unk24->unk0C;
+        if (a->cam->unk0C < 0.0f) {
+            D_8028F9C8.unk154 = -a->cam->unk0C;
             D_8028F9C8.unk1B4 = 0;
         } else {
-            D_8028F9C8.unk154 = a->unk24->unk0C;
+            D_8028F9C8.unk154 = a->cam->unk0C;
         }
         D_8028F9C8.unk14C = 1;
-        D_8028F9C8.unk150 = a->unk24->unk00.x;
+        D_8028F9C8.unk150 = a->cam->unk00.x;
         break;
     case 28:
         D_8028F9C8.unk130 = 1;
-        D_8028F9C8.unk134 = a->unk24->unk00;
+        D_8028F9C8.unk134 = a->cam->unk00;
         D_801EEBAC = 1;
         break;
     case 31:
         D_8028F9C8.unk168 = 0;
-        D_8028F9C8.unk134 = a->unk24->unk00;
+        D_8028F9C8.unk134 = a->cam->unk00;
         break;
     default:
         it = &gPlatList.sentinel;
         do {
-            it = platFindNext(it, a->unk0E);
+            it = platFindNext(it, a->target);
             if (it != NULL) {
                 p = it;
-                if (a->unk0C == 0 || a->unk0C == 3) {
+                if (a->kind == 0 || a->kind == 3) {
                     it->unk78 = 0;
-                    if (a->unk20 & 2) {
+                    if (a->flags & 2) {
                         it->unk78 = 2;
-                    } else if (a->unk20 & 1) {
+                    } else if (a->flags & 1) {
                         it->unk78 = 1;
                     }
-                } else if (a->unk0C == 2) {
+                } else if (a->kind == 2) {
                     it->unk7C = 0;
-                    if (a->unk20 & 2) {
+                    if (a->flags & 2) {
                         it->unk7C = 2;
-                    } else if (a->unk20 & 1) {
+                    } else if (a->flags & 1) {
                         it->unk7C = 1;
                     }
-                } else if (a->unk0C == 1 || a->unk0C == 4) {
+                } else if (a->kind == 1 || a->kind == 4) {
                     it->unk7A = 0;
-                    if (a->unk20 & 2) {
+                    if (a->flags & 2) {
                         it->unk7A = 2;
-                    } else if (a->unk20 & 1) {
+                    } else if (a->flags & 1) {
                         it->unk7A = 1;
                     }
                 }
-                switch (a->unk0C) {
+                switch (a->kind) {
                 case 8:
-                    p->unk5C = a->unk14.vec;
+                    p->unk5C = a->args.vec;
                     if (sqrtf(p->unk5C.x * p->unk5C.x + p->unk5C.y * p->unk5C.y + p->unk5C.z * p->unk5C.z) != 0.0f) {
                         p->unk14 |= 0x200;
                     } else {
@@ -637,20 +637,20 @@ void actionDo(Action *a) {
                     }
                     break;
                 case 16:
-                    p->act.unk58 = a->unk14.vec;
+                    p->act.unk58 = a->args.vec;
                     break;
                 case 37:
-                    p->unk38->unk54 = a->unk10;
+                    p->unk38->unk54 = a->value;
                     break;
                 case 0:
-                    if (a->unk10 != 0.0f || (a->unk20 & 4)) {
-                        if ((a->unk20 & 4) && a->unk10 != 0.0f && p->unk38->unk50 != 0) {
+                    if (a->value != 0.0f || (a->flags & 4)) {
+                        if ((a->flags & 4) && a->value != 0.0f && p->unk38->unk50 != 0) {
                             p->unk38->unk50 = 1;
                         }
-                        if (a->unk10 != -1.0f) {
-                            p->unk1C = a->unk10;
+                        if (a->value != -1.0f) {
+                            p->unk1C = a->value;
                         }
-                        if ((a->unk20 & 4) && p->act.unk74 > p->unk1C) {
+                        if ((a->flags & 4) && p->act.unk74 > p->unk1C) {
                             p->act.unk58.x *= p->unk1C / p->act.unk74;
                             p->act.unk58.y *= p->unk1C / p->act.unk74;
                             p->act.unk58.z *= p->unk1C / p->act.unk74;
@@ -659,64 +659,64 @@ void actionDo(Action *a) {
                     }
                     break;
                 case 1:
-                    if (a->unk10 != 0.0f || (a->unk20 & 4)) {
-                        p->unk2C->unk00 = a->unk10;
-                        if (a->unk20 & 4) {
-                            if (a->unk10 != 0.0f && p->unk2C->unk0E != 0) {
+                    if (a->value != 0.0f || (a->flags & 4)) {
+                        p->unk2C->unk00 = a->value;
+                        if (a->flags & 4) {
+                            if (a->value != 0.0f && p->unk2C->unk0E != 0) {
                                 p->unk2C->unk0E = 1;
                             }
                             for (i = 0; i < 3; i++) {
                                 if (p->unk2C->unk04.b[i] != 0) {
-                                    (&p->unk2C->unk50.x)[i] = a->unk10;
+                                    (&p->unk2C->unk50.x)[i] = a->value;
                                 }
                             }
                         }
                     }
                     break;
                 case 5:
-                    p->unk2C->unk0A = a->unk10;
-                    if (a->unk10 == 0.0f) {
-                        p->unk2C->unk0E = a->unk10;
+                    p->unk2C->unk0A = a->value;
+                    if (a->value == 0.0f) {
+                        p->unk2C->unk0E = a->value;
                     }
                     break;
                 case 2:
-                    if (a->unk10 != 0.0f || (a->unk20 & 4)) {
-                        p->unk28->unk00 = a->unk10;
+                    if (a->value != 0.0f || (a->flags & 4)) {
+                        p->unk28->unk00 = a->value;
                         if (p->unk28->unk00 == 0.0f) {
                             p->act.unk58 = D_801ED3C4;
                         }
                     }
                     break;
                 case 3:
-                    p->unk38->unk56 = (p->unk38->numPoints + (s32)a->unk10 - 1) % p->unk38->numPoints;
+                    p->unk38->unk56 = (p->unk38->numPoints + (s32)a->value - 1) % p->unk38->numPoints;
                     p->unk38->unk50 = 1;
                     break;
                 case 6:
                     p->unk2C->unk04.b[0] = p->unk2C->unk04.b[1] = p->unk2C->unk04.b[2] = 0;
-                    p->unk2C->unk04.b[(s32)a->unk10] = 1;
+                    p->unk2C->unk04.b[(s32)a->value] = 1;
                     break;
                 case 4:
-                    p->unk2C->unk0D = a->unk10;
+                    p->unk2C->unk0D = a->value;
                     break;
                 case 7:
-                    if (a->unk20 & 8) {
-                        if (a->unk10 == 2.0f) {
-                            p->unk48->unk0C = 1 - p->unk48->unk0C;
+                    if (a->flags & 8) {
+                        if (a->value == 2.0f) {
+                            p->unk48->on = 1 - p->unk48->on;
                         } else {
-                            p->unk48->unk0C = a->unk10;
+                            p->unk48->on = a->value;
                         }
-                        if (p->unk48->unk0C != 0 && p->unk48->unk10 < 0.0f) {
+                        if (p->unk48->on != 0 && p->unk48->strength < 0.0f) {
                             p->act.unk28 |= 0x400;
                         }
                     }
-                    if (a->unk20 & 0x10) {
-                        p->unk4C->unk0E = a->unk10;
+                    if (a->flags & 0x10) {
+                        p->unk4C->unk0E = a->value;
                     }
-                    if (a->unk20 & 0x20) {
-                        p->unk50->unk14 = a->unk10;
+                    if (a->flags & 0x20) {
+                        p->unk50->unk14 = a->value;
                     }
-                    if (a->unk20 & 0x40) {
-                        if (a->unk10 != 0.0f) {
+                    if (a->flags & 0x40) {
+                        if (a->value != 0.0f) {
                             p->unk14 |= 0x4000;
                         } else {
                             p->unk14 &= ~0x4000;
@@ -724,7 +724,7 @@ void actionDo(Action *a) {
                     }
                     break;
                 case 9:
-                    if (a->unk10 != 0.0f) {
+                    if (a->value != 0.0f) {
                         p->act.unk26 = 100;
                         p->unk14 &= ~4;
                     } else {
@@ -740,7 +740,7 @@ void actionDo(Action *a) {
                     }
                     break;
                 case 10:
-                    if (a->unk10 != 0.0f) {
+                    if (a->value != 0.0f) {
                         p->act.unk28 |= 1;
                     } else {
                         p->act.unk28 &= ~1;
@@ -748,12 +748,12 @@ void actionDo(Action *a) {
                     break;
                 case 17:
                     if (D_8028F9C8.unk12C == 0) {
-                        if (a->unk14.vec.x == 0.0f && a->unk14.vec.y == 0.0f && a->unk14.vec.z == 0.0f) {
+                        if (a->args.vec.x == 0.0f && a->args.vec.y == 0.0f && a->args.vec.z == 0.0f) {
                             func_80162EAC(D_8028F8E0.unk34.x, D_8028F8E0.unk34.y, D_8028F8E0.unk34.z, &p->act.unk34,
-                                          &p->act.unk58, a->unk10, a->unk20);
+                                          &p->act.unk58, a->value, a->flags);
                         } else {
-                            func_80162EAC(a->unk14.vec.x, a->unk14.vec.y, a->unk14.vec.z, &p->act.unk34,
-                                          &p->act.unk58, a->unk10, a->unk20);
+                            func_80162EAC(a->args.vec.x, a->args.vec.y, a->args.vec.z, &p->act.unk34,
+                                          &p->act.unk58, a->value, a->flags);
                         }
                     }
                     break;
@@ -768,7 +768,7 @@ s32 condListTest(CondList *l) {
     DLink *n;
     s32 i;
 
-    if (l->unk14 == 0) {
+    if (l->needed == 0) {
         for (n = l->sentinel.next; n != &l->sentinel; n = n->next) {
             if (!conditionTest((Condition *)n)) {
                 return 0;
@@ -780,7 +780,7 @@ s32 condListTest(CondList *l) {
     for (n = l->sentinel.next; n != &l->sentinel; n = n->next) {
         if (conditionTest((Condition *)n) == 1) {
             i++;
-            if (i == l->unk14) {
+            if (i == l->needed) {
                 return 1;
             }
         }
@@ -837,33 +837,33 @@ s32 conditionTest(Condition *c) {
     Garib *s;
     s32 i;
 
-    switch (c->unk08) {
+    switch (c->kind) {
     case 35:
-        if (c->unk0A != 0) {
-            return D_80290188[5 + c->unk09] > 0;
+        if (c->value != 0) {
+            return D_80290188[5 + c->subject] > 0;
         }
-        return D_80290188[5 + c->unk09] == 0;
+        return D_80290188[5 + c->subject] == 0;
     case 34:
-        switch (c->unk0A) {
+        switch (c->value) {
         case 0:
             for (n = gCollectList.sentinel.prev; n != &gCollectList.sentinel; n = n->prev) {
-                if (n->unkFE == c->unk09) {
+                if (n->tag == c->subject) {
                     return 1;
                 }
             }
             return 0;
         case 1:
             for (n = gCollectList.sentinel.prev; n != &gCollectList.sentinel; n = n->prev) {
-                if (n->unkFE == c->unk09) {
+                if (n->tag == c->subject) {
                     return 0;
                 }
             }
             return 1;
         case 2:
             for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
-                if (g->unkD2 == c->unk09) {
+                if (g->id == c->subject) {
                     for (s = g->list.sentinel.next; s != &g->list.sentinel; s = s->next) {
-                        if (s->unk0D != 0) {
+                        if (s->state != 0) {
                             return 1;
                         }
                     }
@@ -872,9 +872,9 @@ s32 conditionTest(Condition *c) {
             return 0;
         case 3:
             for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
-                if (g->unkD2 == c->unk09) {
+                if (g->id == c->subject) {
                     for (s = g->list.sentinel.next; s != &g->list.sentinel; s = s->next) {
-                        if (s->unk0D != 0) {
+                        if (s->state != 0) {
                             return 0;
                         }
                     }
@@ -883,36 +883,36 @@ s32 conditionTest(Condition *c) {
             return 1;
         }
     case 18:
-        if (c->unk09 >= 100) {
-            return gPuzzleVars[c->unk09 - 100] == gPuzzleVars[c->unk0A];
+        if (c->subject >= 100) {
+            return gPuzzleVars[c->subject - 100] == gPuzzleVars[c->value];
         }
-        return gPuzzleVars[c->unk09] == c->unk0A;
+        return gPuzzleVars[c->subject] == c->value;
     case 19:
-        if (c->unk09 >= 100) {
-            return gPuzzleVars[c->unk09 - 100] != gPuzzleVars[c->unk0A];
+        if (c->subject >= 100) {
+            return gPuzzleVars[c->subject - 100] != gPuzzleVars[c->value];
         }
-        return gPuzzleVars[c->unk09] != c->unk0A;
+        return gPuzzleVars[c->subject] != c->value;
     case 20:
-        if (c->unk09 >= 100) {
-            return gPuzzleVars[c->unk09 - 100] > gPuzzleVars[c->unk0A];
+        if (c->subject >= 100) {
+            return gPuzzleVars[c->subject - 100] > gPuzzleVars[c->value];
         }
-        return gPuzzleVars[c->unk09] > c->unk0A;
+        return gPuzzleVars[c->subject] > c->value;
     case 21:
-        if (c->unk09 >= 100) {
-            return gPuzzleVars[c->unk09 - 100] < gPuzzleVars[c->unk0A];
+        if (c->subject >= 100) {
+            return gPuzzleVars[c->subject - 100] < gPuzzleVars[c->value];
         }
-        return gPuzzleVars[c->unk09] < c->unk0A;
+        return gPuzzleVars[c->subject] < c->value;
     case 24:
-        if (c->unk0A != 0) {
+        if (c->value != 0) {
             for (i = 0; i < D_801F0198; i++) {
-                if (D_802996E8[i].ai.unk19C == c->unk09 && D_802996E8[i].actor.unk22 != 0) {
+                if (D_802996E8[i].ai.unk19C == c->subject && D_802996E8[i].actor.unk22 != 0) {
                     return 0;
                 }
             }
             return 1;
         }
         for (i = 0; i < D_801F0198; i++) {
-            if (D_802996E8[i].ai.unk19C == c->unk09 && D_802996E8[i].actor.unk22 != 0) {
+            if (D_802996E8[i].ai.unk19C == c->subject && D_802996E8[i].actor.unk22 != 0) {
                 return 1;
             }
         }
@@ -920,37 +920,37 @@ s32 conditionTest(Condition *c) {
     case 25:
         return 1;
     case 26:
-        return boxContains(c->unk0C, &D_802902D8.unk34);
+        return boxContains(c->volume, &D_802902D8.unk34);
     case 32:
-        v.x = ((CondCyl *)c->unk0C)->x;
-        v.z = ((CondCyl *)c->unk0C)->z;
-        if (vecXZDist(&v, &D_802902D8.unk34) < ((CondCyl *)c->unk0C)->radius &&
-                D_802902D8.unk34.y <= ((CondCyl *)c->unk0C)->top &&
-            ((CondCyl *)c->unk0C)->bottom <= D_802902D8.unk34.y) {
+        v.x = ((CondCyl *)c->volume)->x;
+        v.z = ((CondCyl *)c->volume)->z;
+        if (vecXZDist(&v, &D_802902D8.unk34) < ((CondCyl *)c->volume)->radius &&
+                D_802902D8.unk34.y <= ((CondCyl *)c->volume)->top &&
+            ((CondCyl *)c->volume)->bottom <= D_802902D8.unk34.y) {
             return 1;
         }
         return 0;
     case 27:
-        return vec3DistSq(&D_802902D8.unk34, c->unk0C) < ((CondSphere *)c->unk0C)->radius * ((CondSphere *)c->unk0C)->radius;
+        return vec3DistSq(&D_802902D8.unk34, c->volume) < ((CondSphere *)c->volume)->radius * ((CondSphere *)c->volume)->radius;
     case 28:
-        return boxContains(c->unk0C, &D_8029F978.unk34);
+        return boxContains(c->volume, &D_8029F978.unk34);
     case 29:
-        return vec3DistSq(&D_8029F978.unk34, c->unk0C) < ((CondSphere *)c->unk0C)->radius * ((CondSphere *)c->unk0C)->radius;
+        return vec3DistSq(&D_8029F978.unk34, c->volume) < ((CondSphere *)c->volume)->radius * ((CondSphere *)c->volume)->radius;
     case 30:
-        return boxContains(c->unk0C, &D_8028F8E0.unk34);
+        return boxContains(c->volume, &D_8028F8E0.unk34);
     case 31:
-        return vec3DistSq(&D_8028F8E0.unk34, c->unk0C) < ((CondSphere *)c->unk0C)->radius * ((CondSphere *)c->unk0C)->radius;
+        return vec3DistSq(&D_8028F8E0.unk34, c->volume) < ((CondSphere *)c->volume)->radius * ((CondSphere *)c->volume)->radius;
     default:
         break;
     }
     it = &gPlatList.sentinel;
     do {
-        it = platFindNext(it, c->unk09);
+        it = platFindNext(it, c->subject);
         if (it != NULL) {
             p = it;
-            switch (c->unk08) {
+            switch (c->kind) {
             case 0:
-                if (p->unk38->unk57 != c->unk0A) {
+                if (p->unk38->unk57 != c->value) {
                     return 0;
                 }
                 if (p->act.unk74 != 0.0f) {
@@ -958,7 +958,7 @@ s32 conditionTest(Condition *c) {
                 }
                 break;
             case 3:
-                if (c->unk0A == -1) {
+                if (c->value == -1) {
                     if (p->act.unk74 == 0.0f) {
                         return 0;
                     }
@@ -970,18 +970,18 @@ s32 conditionTest(Condition *c) {
                     }
                     return 0;
                 }
-                if (p->unk38->unk57 != c->unk0A ||
+                if (p->unk38->unk57 != c->value ||
                     p->unk38->unk50 != p->unk38->stops[p->unk38->unk57]->unk0C) {
                     return 0;
                 }
                 break;
             case 1:
-                if (c->unk0A == -1) {
+                if (c->value == -1) {
                     if (p->unk2C->unk00 != 0.0f) {
                         return 0;
                     }
                 } else {
-                    if (((p->unk2C->unk0D + p->unk2C->unk0C - 1) % p->unk2C->unk0C != c->unk0A)) {
+                    if (((p->unk2C->unk0D + p->unk2C->unk0C - 1) % p->unk2C->unk0C != c->value)) {
                         return 0;
                     }
                     if (p->unk2C->unk00 != 0.0f) {
@@ -990,51 +990,51 @@ s32 conditionTest(Condition *c) {
                 }
                 break;
             case 4:
-                if (((p->unk2C->unk0D + p->unk2C->unk0C - 1) % p->unk2C->unk0C != c->unk0A) ||
+                if (((p->unk2C->unk0D + p->unk2C->unk0C - 1) % p->unk2C->unk0C != c->value) ||
                     p->unk2C->unk0E != p->unk2C->unk0A) {
                     return 0;
                 }
                 break;
             case 2:
-                if (((p->unk28->unk0D + p->unk28->unk0C - 1) % p->unk28->unk0C != c->unk0A) ||
+                if (((p->unk28->unk0D + p->unk28->unk0C - 1) % p->unk28->unk0C != c->value) ||
                     p->unk28->unk0A == 0) {
                     return 0;
                 }
                 break;
             case 5:
-                if (((p->unk28->unk0D + p->unk28->unk0C - 1) % p->unk28->unk0C != c->unk0A) ||
+                if (((p->unk28->unk0D + p->unk28->unk0C - 1) % p->unk28->unk0C != c->value) ||
                     p->unk28->unk0A != p->unk28->unk08) {
                     return 0;
                 }
                 break;
             case 6:
-                if ((D_802902D8.unkD8->unk178[0] == p && c->unk0A != 0) ||
-                    (D_802902D8.unkD8->unk178[0] != p && c->unk0A == 0)) {
+                if ((D_802902D8.unkD8->unk178[0] == p && c->value != 0) ||
+                    (D_802902D8.unkD8->unk178[0] != p && c->value == 0)) {
                     return 1;
                 }
                 return 0;
             case 7:
-                if ((c->unk0A == 0 && D_802902D8.unkD8->unk178[1] == p && D_802902D8.unkD8->unk178[0] != p) ||
+                if ((c->value == 0 && D_802902D8.unkD8->unk178[1] == p && D_802902D8.unkD8->unk178[0] != p) ||
                     (D_802902D8.unkD8->unk178[0] == p && D_802902D8.unkD8->unk178[1] != p &&
-                     (c->unk0A == 1 ||
-                         (c->unk0A == 2 && D_8028FBD8.unk12 < 3 && D_802902D8.unkD4->unk04 == 0x13)))) {
+                     (c->value == 1 ||
+                         (c->value == 2 && D_8028FBD8.unk12 < 3 && D_802902D8.unkD4->unk04 == 0x13)))) {
                     return 1;
                 }
                 return 0;
             case 8:
-                if ((D_8029F978.unkD8->unk178[0] == p && c->unk0A != 0) ||
-                    (D_8029F978.unkD8->unk178[0] != p && c->unk0A == 0)) {
+                if ((D_8029F978.unkD8->unk178[0] == p && c->value != 0) ||
+                    (D_8029F978.unkD8->unk178[0] != p && c->value == 0)) {
                     return 1;
                 }
                 return 0;
             case 9:
-                if ((c->unk0A != 0 && D_8029F978.unkD8->unk178[0] == p && D_8029F978.unkD8->unk178[1] != p) ||
-                    (c->unk0A == 0 && D_8029F978.unkD8->unk178[1] == p && D_8029F978.unkD8->unk178[0] != p)) {
+                if ((c->value != 0 && D_8029F978.unkD8->unk178[0] == p && D_8029F978.unkD8->unk178[1] != p) ||
+                    (c->value == 0 && D_8029F978.unkD8->unk178[1] == p && D_8029F978.unkD8->unk178[0] != p)) {
                     return 1;
                 }
                 return 0;
             case 10:
-                if (c->unk0A != 0) {
+                if (c->value != 0) {
                     for (i = 0; i < D_801F0198; i++) {
                         if (D_802996E8[i].actor.unkD8->unk178[0] == p) {
                             return 1;
@@ -1052,7 +1052,7 @@ s32 conditionTest(Condition *c) {
                 }
                 break;
             case 11:
-                if (c->unk0A != 0) {
+                if (c->value != 0) {
                     for (i = 0; i < D_801F0198; i++) {
                         if (D_802996E8[i].actor.unkD8->unk178[0] == p &&
                                 D_802996E8[i].actor.unkD8->unk178[1] != p) {
@@ -1069,31 +1069,31 @@ s32 conditionTest(Condition *c) {
                 }
                 return 0;
             case 12:
-                if ((D_802902D8.unkD8->unk178[2] == p && c->unk0A != 0) ||
-                    (D_802902D8.unkD8->unk178[2] != p && c->unk0A == 0)) {
+                if ((D_802902D8.unkD8->unk178[2] == p && c->value != 0) ||
+                    (D_802902D8.unkD8->unk178[2] != p && c->value == 0)) {
                     return 1;
                 }
                 return 0;
             case 13:
-                if ((c->unk0A != 0 && D_802902D8.unkD8->unk178[2] == p && D_802902D8.unkD8->unk178[3] != p) ||
-                    (c->unk0A == 0 && D_802902D8.unkD8->unk178[3] == p && D_802902D8.unkD8->unk178[2] != p)) {
+                if ((c->value != 0 && D_802902D8.unkD8->unk178[2] == p && D_802902D8.unkD8->unk178[3] != p) ||
+                    (c->value == 0 && D_802902D8.unkD8->unk178[3] == p && D_802902D8.unkD8->unk178[2] != p)) {
                     return 1;
                 }
                 return 0;
             case 14:
-                if ((D_8029F978.unkD8->unk178[2] == p && c->unk0A != 0) ||
-                    (D_8029F978.unkD8->unk178[2] != p && c->unk0A == 0)) {
+                if ((D_8029F978.unkD8->unk178[2] == p && c->value != 0) ||
+                    (D_8029F978.unkD8->unk178[2] != p && c->value == 0)) {
                     return 1;
                 }
                 return 0;
             case 15:
-                if ((c->unk0A != 0 && D_8029F978.unkD8->unk178[2] == p && D_8029F978.unkD8->unk178[3] != p) ||
-                    (c->unk0A == 0 && D_8029F978.unkD8->unk178[3] == p && D_8029F978.unkD8->unk178[2] != p)) {
+                if ((c->value != 0 && D_8029F978.unkD8->unk178[2] == p && D_8029F978.unkD8->unk178[3] != p) ||
+                    (c->value == 0 && D_8029F978.unkD8->unk178[3] == p && D_8029F978.unkD8->unk178[2] != p)) {
                     return 1;
                 }
                 return 0;
             case 16:
-                if (c->unk0A != 0) {
+                if (c->value != 0) {
                     for (i = 0; i < D_801F0198; i++) {
                         if (D_802996E8[i].actor.unkD8->unk178[2] == p) {
                             return 1;
@@ -1111,7 +1111,7 @@ s32 conditionTest(Condition *c) {
                 }
                 break;
             case 17:
-                if (c->unk0A != 0) {
+                if (c->value != 0) {
                     for (i = 0; i < D_801F0198; i++) {
                         if (D_802996E8[i].actor.unkD8->unk178[2] == p &&
                                 D_802996E8[i].actor.unkD8->unk178[3] != p) {
@@ -1128,59 +1128,59 @@ s32 conditionTest(Condition *c) {
                 }
                 return 0;
             case 22:
-                if (c->unk0A < 3) {
+                if (c->value < 3) {
                     if (p->unk20 != NULL) {
-                        if (VEC_AT(p->act.unk34, c->unk0A) - VEC_AT(p->unk20->act.unk34, c->unk0A) !=
-                                p->unk44->unk00[c->unk0A]) {
+                        if (VEC_AT(p->act.unk34, c->value) - VEC_AT(p->unk20->act.unk34, c->value) !=
+                                p->unk44->unk00[c->value]) {
                             return 0;
                         }
                     } else {
-                        if (VEC_AT(p->act.unk34, c->unk0A) != p->unk44->unk00[c->unk0A]) {
+                        if (VEC_AT(p->act.unk34, c->value) != p->unk44->unk00[c->value]) {
                             return 0;
                         }
                     }
                 } else {
                     if (p->unk20 != NULL) {
-                        if (VEC_AT(p->act.unk34, c->unk0A - 3) - VEC_AT(p->unk20->act.unk34, c->unk0A - 3) !=
-                                p->unk44->unk00[c->unk0A - 3] + p->unk44->unk00[c->unk0A]) {
+                        if (VEC_AT(p->act.unk34, c->value - 3) - VEC_AT(p->unk20->act.unk34, c->value - 3) !=
+                                p->unk44->unk00[c->value - 3] + p->unk44->unk00[c->value]) {
                             return 0;
                         }
                     } else {
-                        if (VEC_AT(p->act.unk34, c->unk0A - 3) != p->unk44->unk00[c->unk0A - 3] +
-                                p->unk44->unk00[c->unk0A]) {
+                        if (VEC_AT(p->act.unk34, c->value - 3) != p->unk44->unk00[c->value - 3] +
+                                p->unk44->unk00[c->value]) {
                             return 0;
                         }
                     }
                 }
                 break;
             case 23:
-                if (c->unk0A < 3) {
+                if (c->value < 3) {
                     if (p->unk20 != NULL) {
-                        if (ABS(VEC_AT(p->act.unk34, c->unk0A) - VEC_AT(p->unk20->act.unk34, c->unk0A) -
-                                p->unk44->unk00[c->unk0A]) > 0.0001 ||
-                            ABS(VEC_AT(p->act.unk4C, c->unk0A) - VEC_AT(p->unk20->act.unk4C, c->unk0A) -
-                                p->unk44->unk00[c->unk0A]) <= 0.0001) {
+                        if (ABS(VEC_AT(p->act.unk34, c->value) - VEC_AT(p->unk20->act.unk34, c->value) -
+                                p->unk44->unk00[c->value]) > 0.0001 ||
+                            ABS(VEC_AT(p->act.unk4C, c->value) - VEC_AT(p->unk20->act.unk4C, c->value) -
+                                p->unk44->unk00[c->value]) <= 0.0001) {
                             return 0;
                         }
                     } else {
-                        if (ABS(VEC_AT(p->act.unk34, c->unk0A) - p->unk44->unk00[c->unk0A]) > 0.0001 ||
-                            ABS(VEC_AT(p->act.unk40, c->unk0A) - p->unk44->unk00[c->unk0A]) <= 0.0001) {
+                        if (ABS(VEC_AT(p->act.unk34, c->value) - p->unk44->unk00[c->value]) > 0.0001 ||
+                            ABS(VEC_AT(p->act.unk40, c->value) - p->unk44->unk00[c->value]) <= 0.0001) {
                             return 0;
                         }
                     }
                 } else {
                     if (p->unk20 != NULL) {
-                        if (ABS(VEC_AT(p->act.unk34, c->unk0A - 3) - VEC_AT(p->unk20->act.unk34, c->unk0A -
-                                3) - p->unk44->unk00[c->unk0A - 3] - p->unk44->unk00[c->unk0A]) > 0.0001 ||
-                            ABS(VEC_AT(p->act.unk4C, c->unk0A - 3) - VEC_AT(p->unk20->act.unk4C, c->unk0A -
-                                3) - p->unk44->unk00[c->unk0A - 3] - p->unk44->unk00[c->unk0A]) <= 0.0001) {
+                        if (ABS(VEC_AT(p->act.unk34, c->value - 3) - VEC_AT(p->unk20->act.unk34, c->value -
+                                3) - p->unk44->unk00[c->value - 3] - p->unk44->unk00[c->value]) > 0.0001 ||
+                            ABS(VEC_AT(p->act.unk4C, c->value - 3) - VEC_AT(p->unk20->act.unk4C, c->value -
+                                3) - p->unk44->unk00[c->value - 3] - p->unk44->unk00[c->value]) <= 0.0001) {
                             return 0;
                         }
                     } else {
-                        if (ABS(VEC_AT(p->act.unk34, c->unk0A - 3) - p->unk44->unk00[c->unk0A - 3] -
-                                p->unk44->unk00[c->unk0A]) > 0.0001 ||
-                            ABS(VEC_AT(p->act.unk40, c->unk0A - 3) - p->unk44->unk00[c->unk0A - 3] -
-                                p->unk44->unk00[c->unk0A]) <= 0.0001) {
+                        if (ABS(VEC_AT(p->act.unk34, c->value - 3) - p->unk44->unk00[c->value - 3] -
+                                p->unk44->unk00[c->value]) > 0.0001 ||
+                            ABS(VEC_AT(p->act.unk40, c->value - 3) - p->unk44->unk00[c->value - 3] -
+                                p->unk44->unk00[c->value]) <= 0.0001) {
                             return 0;
                         }
                     }

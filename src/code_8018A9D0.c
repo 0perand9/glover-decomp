@@ -119,28 +119,28 @@ void platFanUpdate(Plat *o) {
     spin = o->unk2C;
     if (spin != NULL) {
         if ((ang = spin->unk38.y - spin->unk44.y) != 0.0f) {
-            vec3RotateY(&fan->unk00, &fan->unk00, ang);
+            vec3RotateY(&fan->dir, &fan->dir, ang);
         } else if ((ang = spin->unk38.x - spin->unk44.x) != 0.0f) {
-            vec3RotateAxis(&fan->unk00, &fan->unk00, ang, 0);
+            vec3RotateAxis(&fan->dir, &fan->dir, ang, 0);
         } else if ((ang = spin->unk38.z - spin->unk44.z) != 0.0f) {
-            vec3RotateAxis(&fan->unk00, &fan->unk00, ang, 2);
+            vec3RotateAxis(&fan->dir, &fan->dir, ang, 2);
         }
     }
-    if (fan->unk0C != 1) {
+    if (fan->on != 1) {
         return;
     }
     for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
-        if ((fan->unk10 > 0.0f && (a->unk28 & 0x800)) || (fan->unk10 < 0.0f && (a->unk28 & 0x400))) {
+        if ((fan->strength > 0.0f && (a->unk28 & 0x800)) || (fan->strength < 0.0f && (a->unk28 & 0x400))) {
             d.x = a->unk34.x - o->act.unk34.x;
             d.y = a->unk34.y - o->act.unk34.y;
             d.z = a->unk34.z - o->act.unk34.z;
-            dot = d.x * fan->unk00.x + d.y * fan->unk00.y + d.z * fan->unk00.z;
+            dot = d.x * fan->dir.x + d.y * fan->dir.y + d.z * fan->dir.z;
             if (dot <= 0.0f) {
                 continue;
             }
-            vec3AddScaled(&axis, &d, &fan->unk00, fan->unk1C);
+            vec3AddScaled(&axis, &d, &fan->dir, fan->unk1C);
             vec3Normalize(&axis);
-            lim = axis.x * fan->unk00.x + axis.y * fan->unk00.y + axis.z * fan->unk00.z;
+            lim = axis.x * fan->dir.x + axis.y * fan->dir.y + axis.z * fan->dir.z;
             if (fan->unk14 < lim) {
                 distSq = d.x * d.x + d.y * d.y + d.z * d.z;
                 dist = sqrtf(distSq);
@@ -148,11 +148,11 @@ void platFanUpdate(Plat *o) {
                 if (dot <= 0.1 || distSq < a->unk30 * a->unk30) {
                     continue;
                 }
-                f = fan->unk10 * (lim - fan->unk14) / (distSq * dot * dot * (1.0f - fan->unk14));
+                f = fan->strength * (lim - fan->unk14) / (distSq * dot * dot * (1.0f - fan->unk14));
                 mass = a->unkD0->unk00 > 0.1 ? a->unkD0->unk00 : 0.1f;
                 f *= 10.0f / mass;
                 if (ABS(f * (fan->unk18 + 1.0f)) > 0.01) {
-                    vec3Combine(&push, &fan->unk00, 1.0f - fan->unk18, &d, fan->unk18 / dist);
+                    vec3Combine(&push, &fan->dir, 1.0f - fan->unk18, &d, fan->unk18 / dist);
                     vec3AddScaled(&a->unk58, &a->unk58, &push, f);
                     vy = a->unk58.y;
                     if (vy > 15.0) {
@@ -193,27 +193,27 @@ void windUpdate(void) {
     f32 mass;
 
     for (n = gWindList.sentinel.prev; n != &gWindList.sentinel; n = n->prev) {
-        if (n->unk24 != 1) {
+        if (n->on != 1) {
             continue;
         }
         if (D_802004E0 & 1) {
-            for (i = 0; i < n->unk28; i++) {
-                f = n->unk28 * (randInt(10) / 4.0f + 12.0f);
+            for (i = 0; i < n->strength; i++) {
+                f = n->strength * (randInt(10) / 4.0f + 12.0f);
                 life = 0;
                 for (j = 0; j < 3; j++) {
                     if ((&n->dir.x)[j] == 0.0f) {
-                        (&pos.x)[j] = randInt(n->unk0C[j]);
+                        (&pos.x)[j] = randInt(n->size[j]);
                     } else {
-                        if (life < n->unk0C[j] / f) {
-                            life = n->unk0C[j] / f;
+                        if (life < n->size[j] / f) {
+                            life = n->size[j] / f;
                         }
                         if ((&n->dir.x)[j] < 0.0f) {
-                            (&pos.x)[j] = n->unk0C[j];
+                            (&pos.x)[j] = n->size[j];
                         } else {
                             (&pos.x)[j] = 0.0f;
                         }
                     }
-                    (&pos.x)[j] += n->unk00[j];
+                    (&pos.x)[j] += n->corner[j];
                 }
                 p = func_801B66D4(0x10, &pos, &n->dir, 0, 0);
                 if (p != NULL) {
@@ -235,10 +235,10 @@ void windUpdate(void) {
             out = 3;
             mass = act->unkD0->unk00 > 0.1 ? act->unkD0->unk00 : 0.1f;
             for (i = 0; i < 3; i++) {
-                if ((&act->unk34.x)[i] < n->unk00[i]) {
+                if ((&act->unk34.x)[i] < n->corner[i]) {
                     side[i] = -1;
                     out--;
-                } else if (n->unk00[i] + n->unk0C[i] < (&act->unk34.x)[i]) {
+                } else if (n->corner[i] + n->size[i] < (&act->unk34.x)[i]) {
                     side[i] = 1;
                     out--;
                 } else {
@@ -246,21 +246,21 @@ void windUpdate(void) {
                 }
             }
             if (out == 3) {
-                vec3AddScaled(&act->unk58, &act->unk58, &n->dir, n->unk28 * 10.0f / mass);
+                vec3AddScaled(&act->unk58, &act->unk58, &n->dir, n->strength * 10.0f / mass);
                 act->unk28 |= 0x1000;
             } else if (out != 0) {
                 for (j = 0; j < 3; j++) {
                     if (side[j] == 1) {
-                        d[j] = (&act->unk34.x)[j] - n->unk00[j] - n->unk0C[j];
+                        d[j] = (&act->unk34.x)[j] - n->corner[j] - n->size[j];
                     } else if (side[j] == -1) {
-                        d[j] = n->unk00[j] - (&act->unk34.x)[j];
+                        d[j] = n->corner[j] - (&act->unk34.x)[j];
                     } else {
                         d[j] = 0.0f;
                     }
                 }
                 f = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
-                if (f < n->unk2C) {
-                    f = n->unk28 * (n->unk2C - f) * 10.0f / (n->unk2C * mass);
+                if (f < n->falloff) {
+                    f = n->strength * (n->falloff - f) * 10.0f / (n->falloff * mass);
                     if (f > 0.01) {
                         vec3AddScaled(&act->unk58, &act->unk58, &n->dir, f);
                         act->unk28 |= 0x1000;
