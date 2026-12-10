@@ -57,7 +57,7 @@ func	func_80160228	actorSteerAngle	-	steps angle unk78[arg1] toward target unk84
 func	func_8016049C	actorAccelForward	-	adds arg1 along the actor's yaw (sinf/cosf of unk78.y) to its velocity and caps the ground speed at arg2; callers pass ActBeh.unk04 and unk0C
 func	func_80160610	actorAccelFacing	-	adds arg1 along the actor's facing (its quaternion under flag 0x4000, else pitch then yaw) and caps the speed at arg2 (func_80160728)
 func	func_80160728	actorCapSpeed	-	refreshes unk74 = |velocity| and scales the velocity down to arg1 unless flag 0x1000000
-func	func_80160830	actorCapSpeedXZ	-	the ground-plane form of func_80160728: tests the XZ speed, scales x and z
+func	func_80160830	actorCapGroundSpeed	-	the ground-plane form of func_80160728: tests the XZ speed, scales x and z
 func	func_80160920	actorAccelQuat	-	adds arg1 along +z turned by the quaternion arg3, then caps the speed (3D with arg4, else XZ)
 func	func_80160B6C	actorPushAlongHeading	-	adds arg2 to arg1's velocity along arg0's yaw, capped at arg3 (func_80160728)
 func	func_80160CC4	actorPushAlongHeadingXZ	-	as func_80160B6C with the ground-plane cap (func_80160830)

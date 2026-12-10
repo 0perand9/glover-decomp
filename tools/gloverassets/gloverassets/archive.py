@@ -198,7 +198,27 @@ def load_manifest(tree):
     return m
 
 
-def build_entry(tree, e):
+def compress_cached(data, cache):
+    """fla2.compress(data), remembered in the folder cache by the input's
+    sha1. Compression is nearly all of pack()'s time, and an edit touches
+    one file."""
+    if not cache:
+        return fla2.compress(data)
+    path = os.path.join(cache, "%s.fla2" % sha1(data))
+    try:
+        with open(path, "rb") as f:
+            return f.read()
+    except OSError:
+        pass
+    packed = fla2.compress(data)
+    os.makedirs(cache, exist_ok=True)
+    with open(path + ".tmp", "wb") as f:
+        f.write(packed)
+    os.replace(path + ".tmp", path)
+    return packed
+
+
+def build_entry(tree, e, cache=None):
     """The bytes an entry occupies in the ROM, from its files."""
     path = os.path.join(tree, FILES, e["path"])
     if e["storage"] == "records":
@@ -210,11 +230,11 @@ def build_entry(tree, e):
     with open(path, "rb") as f:
         data = f.read()
     if e["storage"] == "fla2":
-        return fla2.compress(data)
+        return compress_cached(data, cache)
     return data
 
 
-def pack(tree, compact=False, log=print):
+def pack(tree, compact=False, log=print, cache=None):
     """Rebuild the asset region. Returns (region bytes, layout).
 
     By default every file stays at its original ROM offset unless the file
@@ -223,7 +243,8 @@ def pack(tree, compact=False, log=print):
     lays the files end to end at their alignment instead. Either way an
     unedited tree packs to the original bytes.
 
-    layout is a list of (entry, new start, new end).
+    layout is a list of (entry, new start, new end). cache names a folder
+    in which FLA2 compressions are kept between runs (compress_cached).
     """
     m = load_manifest(tree)
     base = catalog.REGION_START
@@ -234,7 +255,7 @@ def pack(tree, compact=False, log=print):
         if not compact:
             pos = max(pos, e["start"])
         out += bytes(pos - base - len(out))
-        blob = build_entry(tree, e)
+        blob = build_entry(tree, e, cache)
         out += blob
         layout.append((e, pos, pos + len(blob)))
     if m.get("tail_path"):
@@ -268,8 +289,6 @@ def symbol_map(layout):
     for e, s, t in layout:
         if e["end"] not in starts:
             lines.append("D_B0%06X = 0x%08X; /* end of %s */" % (e["end"], 0xB0000000 + t, e["name"]))
-    for name, addr in sorted(catalog.ALIASES.items()):
-        lines.append("%s = 0x%08X;" % (name, 0xB0000000 + starts[addr]))
     return "\n".join(lines) + "\n"
 
 
@@ -300,8 +319,14 @@ def cic6102_crc(rom):
     return (t6 ^ t4 ^ t3) & M, (t5 ^ t2 ^ t1) & M
 
 
+def fix_checksum(rom):
+    """The ROM with its header CRCs (0x10, 0x18) recomputed."""
+    out = bytearray(rom)
+    struct.pack_into(">II", out, 0x10, *cic6102_crc(out))
+    return bytes(out)
+
+
 def patch_rom(rom, region):
     out = bytearray(rom)
     out[catalog.REGION_START:] = region
-    struct.pack_into(">II", out, 0x10, *cic6102_crc(out))
-    return bytes(out)
+    return fix_checksum(out)

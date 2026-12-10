@@ -38,7 +38,7 @@ PlatList D_802904D0;
 
 /* What hangs off Plat+0x54: a scale the object eases towards, an armed flag,
  * a flag the rest of the game reads at +0x02 (func_8017A514 here,
- * src/code_80165340.c through D_8028FBD8.unk508) and a saved position. */
+ * src/code_80165340.c through gPlayer.unk508) and a saved position. */
 
 /* One collision triangle of an object's mesh in world space (Plat+0x160
  * points at an array of them): plane normal and distance, then the three
@@ -71,7 +71,7 @@ f32 D_801EFC84 = 1.0f;
 
 /* collision-registry sentinel */
 f32 sqrtf(f32 x);
-extern void func_801B4078(NodeJ *n, Actor *a, s32 c);
+extern void waterActorUpdate(WaterBody *n, Actor *a, s32 c);
 void quatToMtx(Quat *q, f32 *m);
 void polyDropSharedEdges(s32 n, Poly *polys, s32 i);
 void polyInit(Poly *arg0);
@@ -93,12 +93,12 @@ void quatToAxisAngle(Quat *dst, Quat *src);
 void func_801BA700(Blur *t, Vec3f *a, Vec3f *b);
 void actorUpdate(Actor *a);
 void physicsLateUpdate(void);
-void func_80162FF8(void);
+void camUpdate(void);
 void func_8018D39C(s32 arg0);
 void ballInit(void);
-void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
+void pclRingScaled(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 void func_8017DC10(void);
-void func_801A6AEC(Ptcl *n);
+void footprintFree(Footprint *n);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -118,9 +118,9 @@ void func_801A6AEC(Ptcl *n);
 
 /* The objects' frame.  First every object marked dead (flag 2) is destroyed:
  * if it has a Burst it plays the burst's sound and throws that many pieces
- * (func_801B66D4), each from the object's position jittered within its
+ * (pclSpawn), each from the object's position jittered within its
  * half extents and moving a fifth of that offset, with a second kind of
- * piece and a puff (func_801B70F8) unless flag 0x80000; object 0x74 on level
+ * piece and a puff (pclRingScaled) unless flag 0x80000; object 0x74 on level
  * 0x23 also flashes the screen and scatters twenty chunks.  Then
  * func_8017CF00 for every object left, a shake about its rest position for
  * one whose PlatCrumb has started and is not yet falling, and the orientation
@@ -164,19 +164,19 @@ void func_80179810(void) {
         if (o->unk14 & 2) {
             if (o->unk24 != NULL) {
                 if (o->id == 0x74 && gGameState[0].level == 0x23) {
-                    func_8014D61C(0xDC, 0x64, 0x64, 0xFF, -0x1E);
+                    screenFadeSet(0xDC, 0x64, 0x64, 0xFF, -0x1E);
                     for (i = 0; i < 20; i++) {
-                        c = func_801AA5BC(4);
+                        c = bulletNew(4);
                         c->act.pos = o->act.pos;
                         c->act.vel.x = randInt(0x28) - 0x14;
                         c->act.vel.y = randInt(0x28) - 0x14;
                         c->act.vel.z = randInt(0x28) - 0x14;
-                        func_801A96A8(c, 0, 0);
-                        func_801A8E54(c);
-                        c->sub[0].unk24.desc.unk08 = randInt(0x100) + 0xD4;
-                        c->sub[0].unk24.desc.unk0A = randInt(0x38) + 0x100;
-                        c->sub[1].unk24.desc.unk08 = randInt(0x100) + 0xD4;
-                        c->sub[1].unk24.desc.unk0A = randInt(0x38) + 0x100;
+                        bulletSetup(c, 0, 0);
+                        bulletLink(c);
+                        c->sub[0].anim.desc.scaleStart = randInt(0x100) + 0xD4;
+                        c->sub[0].anim.desc.scaleEnd = randInt(0x38) + 0x100;
+                        c->sub[1].anim.desc.scaleStart = randInt(0x100) + 0xD4;
+                        c->sub[1].anim.desc.scaleEnd = randInt(0x38) + 0x100;
                         func_801793DC(0x63, 0x64, 0x80, 0x80);
                     }
                 }
@@ -195,7 +195,7 @@ void func_80179810(void) {
                     sp18.y *= 0.2;
                     sp18.z *= 0.2;
                     sp18.y = randInt(0xA) + 5;
-                    a = func_801B66D4(4, &sp28, &sp18, 0, 0);
+                    a = pclSpawn(4, &sp28, &sp18, 0, 0);
                     if (a != NULL) {
                         a->act.flags |= 0x10000;
                         a->act.model = o->unk24->unk04;
@@ -209,12 +209,12 @@ void func_80179810(void) {
                         sp18.x = (randInt(0x65) - 0x32) / 10.0f;
                         sp18.z = (randInt(0x65) - 0x32) / 10.0f;
                         sp18.y = randInt(0x65) / 10.0f;
-                        func_801B66D4(2, &sp28, &sp18, 0, 0);
+                        pclSpawn(2, &sp28, &sp18, 0, 0);
                     }
                 }
             }
             if (!(o->unk14 & 0x80000)) {
-                func_801B70F8(&o->act.pos, 5, 8.0f, 2.0f);
+                pclRingScaled(&o->act.pos, 5, 8.0f, 2.0f);
             }
             func_80179F5C(o, 1);
             next = D_802904D0.sentinel.unk00;
@@ -273,7 +273,7 @@ __inline void func_80179F1C(Plat *n) {
 }
 
 /* Destroy an object: stop its four sounds, detach or delete what hangs off
- * it in the registry at 0x8029F170 (the one node D_8028FBD8.unk558 names is
+ * it in the registry at 0x8029F170 (the one node gPlayer.footprint names is
  * kept, moved to where it is in the world), clear every actor's
  * standing-on pointers that name it, destroy its actor, and with arg1 set
  * destroy the objects attached to it first.  Then unlink it and free its
@@ -290,8 +290,8 @@ __inline void func_80179F1C(Plat *n) {
  *   Indexing throughout makes the walking pointer &unkD8 itself (252/268).
  * - +0x44 is freed twice.  That is the ROM (0x8017A320 and 0x8017A32C). */
 void func_80179F5C(Plat *o, s32 arg1) {
-    Ptcl *p;
-    Ptcl *next;
+    Footprint *p;
+    Footprint *next;
     Actor *a;
     Plat *q;
     s32 i;
@@ -309,52 +309,52 @@ void func_80179F5C(Plat *o, s32 arg1) {
     if (o->unk3C != NULL && o->unk3C->sfx.handle != 0) {
         func_80178704(&o->unk3C->sfx);
     }
-    for (p = D_8029F170.sentinel.prev; p != &D_8029F170.sentinel; p = next) {
+    for (p = gFootprints.sentinel.prev; p != &gFootprints.sentinel; p = next) {
         next = p->prev;
-        if (p->unk0C == o) {
-            if (p == D_8028FBD8.unk558) {
-                vec3RotateQuat(&p->unk14, &p->unk14, &p->unk0C->act.orient);
-                p->unk14.x += p->unk0C->act.pos.x;
-                p->unk14.y += p->unk0C->act.pos.y;
-                p->unk14.z += p->unk0C->act.pos.z;
-                p->unk20 = *p->unk10;
-                p->unk0C = NULL;
-                p->unk10 = NULL;
+        if (p->plat == o) {
+            if (p == gPlayer.footprint) {
+                vec3RotateQuat(&p->pos, &p->pos, &p->plat->act.orient);
+                p->pos.x += p->plat->act.pos.x;
+                p->pos.y += p->plat->act.pos.y;
+                p->pos.z += p->plat->act.pos.z;
+                p->normal = *p->normalRef;
+                p->plat = NULL;
+                p->normalRef = NULL;
             } else {
-                func_801A6AEC(p);
+                footprintFree(p);
             }
         }
     }
-    for (a = D_8026A148.sentinel.next; a != &D_8026A148.sentinel; a = a->next) {
+    for (a = gActors.sentinel.next; a != &gActors.sentinel; a = a->next) {
         if (a->col != NULL) {
-            if (a->col->unk178[0] == o) {
-                a->col->unk178[0] = NULL;
+            if (a->col->plats[0] == o) {
+                a->col->plats[0] = NULL;
             }
-            if (a->col->unk178[1] == o) {
-                a->col->unk178[1] = NULL;
+            if (a->col->plats[1] == o) {
+                a->col->plats[1] = NULL;
             }
-            if (a->col->unk178[2] == o) {
-                a->col->unk178[2] = NULL;
+            if (a->col->plats[2] == o) {
+                a->col->plats[2] = NULL;
             }
-            if (a->col->unk178[3] == o) {
-                a->col->unk178[3] = NULL;
+            if (a->col->plats[3] == o) {
+                a->col->plats[3] = NULL;
             }
         }
     }
     for (i = 0; i < 120; i++) {
-        if (D_802A2000[i].unkE4 != 0 && D_802A2000[i].act.col != NULL) {
-            a = &D_802A2000[i].act;
-            if (a->col->unk178[0] == o) {
-                a->col->unk178[0] = NULL;
+        if (gPcls[i].inUse != 0 && gPcls[i].act.col != NULL) {
+            a = &gPcls[i].act;
+            if (a->col->plats[0] == o) {
+                a->col->plats[0] = NULL;
             }
-            if (a->col->unk178[1] == o) {
-                a->col->unk178[1] = NULL;
+            if (a->col->plats[1] == o) {
+                a->col->plats[1] = NULL;
             }
-            if (a->col->unk178[2] == o) {
-                a->col->unk178[2] = NULL;
+            if (a->col->plats[2] == o) {
+                a->col->plats[2] = NULL;
             }
-            if (a->col->unk178[3] == o) {
-                a->col->unk178[3] = NULL;
+            if (a->col->plats[3] == o) {
+                a->col->plats[3] = NULL;
             }
         }
     }
@@ -477,7 +477,7 @@ void func_8017A514(Plat *o) {
     if (t->unk00 <= 0) {
         return;
     }
-    if (t->unk02 + 0x190 < t->unk00 || D_8028FBD8.unk508->unk54->unk02 != 0) {
+    if (t->unk02 + 0x190 < t->unk00 || gPlayer.unk508->unk54->unk02 != 0) {
         o->act.pos = t->unk0C;
         o->act.alpha = 0x64;
         o->act.vel.x = o->act.vel.y = o->act.vel.z = 0.0f;
@@ -547,7 +547,7 @@ void func_8017A6B8(Plat *o, Vec3f *arg1) {
     moving = 1;
     if (o->unk38 != NULL && o->unk38->numPoints >= 2) {
         if (o->unk38->unk50 >= -9 && o->unk38->unk50 <= -4) {
-            if (gBall.col->unk178[0] == o) {
+            if (gBall.col->plats[0] == o) {
                 o->unk38->unk50 = -4;
             } else {
                 if (--o->unk38->unk50 == -10) {
@@ -556,7 +556,7 @@ void func_8017A6B8(Plat *o, Vec3f *arg1) {
             }
         }
         if (o->unk38->unk50 >= -15 && o->unk38->unk50 <= -10) {
-            if (D_802902D8.col->unk178[0] == o) {
+            if (gPlayerActor.col->plats[0] == o) {
                 o->unk38->unk50 = -10;
             } else {
                 if (--o->unk38->unk50 == -16) {
@@ -911,7 +911,7 @@ void func_8017B780(Plat *o) {
         }
     }
     r = sqrtf(sp18[0] * sp18[0] + sp18[1] * sp18[1]);
-    if (D_802004E0 == 0) {
+    if (gModeFrames == 0) {
         ang = atan2Table(sp18[1], sp18[0]);
         o->unk28->unk14 = o->unk28->unk24 = ang;
     } else {
@@ -1134,7 +1134,7 @@ void func_8017C17C(Plat *o) {
     if (o->unk14 & 0x800) {
         tgt = &gBall;
     } else if (o->unk14 & 0x400) {
-        tgt = &D_802902D8;
+        tgt = &gPlayerActor;
     }
     if (tgt != NULL) {
         o->unk2C->unk5C.y = angleWrap(atan2Table(tgt->pos.x - o->act.pos.x, tgt->pos.z - o->act.pos.z));
@@ -1207,9 +1207,9 @@ void func_8017C17C(Plat *o) {
                 sp28.x += o->act.pos.x;
                 sp28.y += o->act.pos.y;
                 sp28.z += o->act.pos.z;
-                sp38.x = sp18.x - D_8028F8E0.pos.x;
-                sp38.y = sp18.y - D_8028F8E0.pos.y;
-                sp38.z = sp18.z - D_8028F8E0.pos.z;
+                sp38.x = sp18.x - gCamEye.pos.x;
+                sp38.y = sp18.y - gCamEye.pos.y;
+                sp38.z = sp18.z - gCamEye.pos.z;
                 vec3Normalize(&sp38);
                 vec3AccScaled(&sp18, &sp38, 2.0f);
                 vec3AccScaled(&sp28, &sp38, 2.0f);
@@ -1359,7 +1359,7 @@ void func_8017CF00(Plat *o) {
             }
         }
     }
-    if (o->act.unk23 != 0 && o->unk6E < D_802004E0) {
+    if (o->act.unk23 != 0 && o->unk6E < gModeFrames) {
         func_8017D7B8(o);
     }
     if (o->unk18 != 0) {
@@ -1380,9 +1380,9 @@ void func_8017CF00(Plat *o) {
     func_8017E324(o);
 }
 
-/* Walk the collision registry (D_80299250); for every node whose box contains
+/* Walk the collision registry (gWaters); for every node whose box contains
  * the object's position (boxContains), pull the object down, hand its actor
- * to func_801B4078 and clamp its velocity (act.unk58) to the maximum speed at
+ * to waterActorUpdate and clamp its velocity (act.unk58) to the maximum speed at
  * Plat+0x1C; act.unk74 keeps the speed.
  *
  * WHY THIS SPELLING:
@@ -1395,13 +1395,13 @@ void func_8017CF00(Plat *o) {
  *   three `unk1C / unkF4` expressions each emit their own `div.s`, matching the
  *   ROM. */
 void func_8017D0FC(Plat *a0) {
-    NodeJ *p;
+    WaterBody *p;
     f32 len;
 
-    for (p = D_80299250.sentinel.prev; p != &D_80299250.sentinel; p = p->prev) {
+    for (p = gWaters.sentinel.prev; p != &gWaters.sentinel; p = p->prev) {
         if (boxContains(&p->box, &a0->act.pos)) {
             a0->act.vel.y -= gGravity;
-            func_801B4078(p, &a0->act, 0);
+            waterActorUpdate(p, &a0->act, 0);
             len = sqrtf(a0->act.vel.x * a0->act.vel.x + a0->act.vel.y * a0->act.vel.y + a0->act.vel.z * a0->act.vel.z);
             a0->act.speed = len;
             if (a0->unk1C < len) {
@@ -1439,7 +1439,7 @@ void func_8017D21C(Plat *o, f32 arg1) {
         return;
     }
     func_8017D558(o, arg1);
-    mesh = o->act.model->root->unk14;
+    mesh = o->act.model->root->mesh;
     if (o->unk30 != NULL) {
         o->unk30->a = o->act.scale;
     }
@@ -1493,11 +1493,11 @@ void func_8017D558(Plat *o, f32 arg1) {
     f32 y;
     f32 z;
 
-    mesh = o->act.model->root->unk14;
+    mesh = o->act.model->root->mesh;
     if (o->unk14 & 0x84) {
         return;
     }
-    o->unk6E = D_802004E0;
+    o->unk6E = gModeFrames;
     quatToMtx(&o->act.orient, m);
     for (i = 0; i < mesh->count; i++) {
         p = &o->act.planes[i];
@@ -1549,11 +1549,11 @@ void func_8017D7B8(Plat *o) {
     f32 y;
     f32 z;
 
-    mesh = o->act.model->root->unk14;
+    mesh = o->act.model->root->mesh;
     if (o->unk14 & 0x20084) {
         return;
     }
-    o->unk6E = D_802004E0;
+    o->unk6E = gModeFrames;
     if (o->unk2C == NULL && o->act.orient.w == 1.0f) {
         for (i = 0; i < mesh->count; i++) {
             p = &o->act.planes[i];
@@ -1723,7 +1723,7 @@ void func_8017DC10(void) {
  * actor (gBall) coming within the object's radius at or below its
  * height.  When it does: six puffs flung outwards a radian apart
  * (func_801BB5C4), the port is disarmed and its target scale zeroed, the
- * object becomes D_8028FBD8.unk508, the camera actor's position is saved and
+ * object becomes gPlayer.unk508, the camera actor's position is saved and
  * sound 0x118 plays.
  *
  * The counter is a u8: the ROM masks it with 0xFF for the `sltiu 6`.  The
@@ -1752,17 +1752,17 @@ void func_8017E324(Plat *o) {
         }
         t->unk14 = 0;
         t->unk18 = 0.0f;
-        D_8028FBD8.unk508 = o;
-        t->unk04 = D_8028F8E0.pos;
+        gPlayer.unk508 = o;
+        t->unk04 = gCamEye.pos;
         func_80178134(0x118, &gBall.pos, 0x64, 0x80);
     }
 }
 
 /* The ObjRest sequence: what happens once func_8017E324 has made an object
- * D_8028FBD8.unk508.  The port's countdown (ObjRest+0x02) is started elsewhere
+ * gPlayer.unk508.  The port's countdown (ObjRest+0x02) is started elsewhere
  * at 0x41.  On that first frame the level is put into the state the
  * sequence runs in -- sounds stopped, timers and flags cleared, the camera
- * (the `Camera` at 0x8028F9C8) pointed at the object, the player (D_802902D8)
+ * (the `Camera` at 0x8028F9C8) pointed at the object, the player (gPlayerActor)
  * put under it and shrunk to nothing, the second actor (gBall) parked
  * if there is one, and the scene stepped twenty frames (thirty, and nothing
  * else, on level 0x28).  Every frame after that the object throws six
@@ -1812,104 +1812,104 @@ void func_8017E49C(void) {
     if (gGameState[0].mode == 1) {
         return;
     }
-    if (D_8028FBD8.unk508 == NULL) {
+    if (gPlayer.unk508 == NULL) {
         return;
     }
-    t = D_8028FBD8.unk508->unk54;
+    t = gPlayer.unk508->unk54;
     if (t->unk02 == 0x41) {
         if (gGameState[0].unk03 != 0 && gGameState[0].level != 0x2A) {
-            D_80290188[21] = 0x46;
+            gPlayerStats[21] = 0x46;
         }
         D_80297BEC &= ~0x20;
         func_8011BD60();
-        if (D_8028FBD8.unk574[0].handle != 0) {
-            func_80178704(&D_8028FBD8.unk574[0]);
+        if (gPlayer.sfx[0].handle != 0) {
+            func_80178704(&gPlayer.sfx[0]);
         }
-        func_80167604(0);
-        D_802902D8.col->unk058[0].unk18 = D_802902D8.col->unk058[0].unk1C = 13.0f;
-        D_8028F9C8.unk100 = &D_8028FBD8.unk508->act.pos;
-        D_8028F9C8.unk004.pos = *D_8028F9C8.unk100;
-        D_8028F9C8.unk108 = &D_802902D8.vel;
-        D_8028F9C8.unk12C = 0;
-        if (D_801EC740 == 0) {
-            func_801364D0();
+        playerSetState(0);
+        gPlayerActor.col->spheres[0].unk18 = gPlayerActor.col->spheres[0].unk1C = 13.0f;
+        gCamera.follow = &gPlayer.unk508->act.pos;
+        gCamera.lookAt.pos = *gCamera.follow;
+        gCamera.lead = &gPlayerActor.vel;
+        gCamera.shotTimer = 0;
+        if (gControlMode == 0) {
+            lookViewExit();
         }
         gBallState.unk10C = 0;
         gBallState.lostTimer = 0;
-        D_8028FBD8.unk1E = 0;
-        D_802902D8.owner = NULL;
+        gPlayer.deathTimer = 0;
+        gPlayerActor.owner = NULL;
         if (gGameState[0].level != 0x1C && gGameState[0].level != 0x21 && gGameState[0].level != 0x26 && gGameState[0].level != 0x28 && gGameState[0].level != 0xD && gGameState[0].level != 0x17 && gGameState[0].level != 0x12) {
-            for (i = 0; i < D_801F0198; i++) {
-                func_80191794(&D_802996E8[i], D_802996E8[i].ai.unk1D8.x, D_802996E8[i].ai.unk1D8.y, D_802996E8[i].ai.unk1D8.z, D_802996E8[i].ai.unk19C, D_802996E8[i].ai.unk1CC, D_802996E8[i].actor.kind);
+            for (i = 0; i < gNmeCount; i++) {
+                nmePlace(&gNmes[i], gNmes[i].ai.home.x, gNmes[i].ai.home.y, gNmes[i].ai.home.z, gNmes[i].ai.unk19C, gNmes[i].ai.heading, gNmes[i].actor.kind);
             }
         }
-        D_80290188[23] = D_80290188[24] = 0xF;
-        D_8028F9C8.unk1C8 = 0;
+        gPlayerStats[23] = gPlayerStats[24] = 0xF;
+        gCamera.unk1C8 = 0;
         if (gGameState[0].level == 0x28) {
-            D_802902D8.pos = D_8028FBD8.unk508->act.pos;
+            gPlayerActor.pos = gPlayer.unk508->act.pos;
             t->unk02 = 0;
-            D_802902D8.rot.y = D_802902D8.targetRot.y = angleWrap(D_8028FBD8.unk508->unk54->unk1C + 3.141592654);
-            D_802902D8.scale.x = 0.5f;
-            D_802902D8.scale.y = 0.5f;
-            D_802902D8.scale.z = 0.5f;
-            D_8028FBD8.unk508->act.alpha = 0;
+            gPlayerActor.rot.y = gPlayerActor.targetRot.y = angleWrap(gPlayer.unk508->unk54->unk1C + 3.141592654);
+            gPlayerActor.scale.x = 0.5f;
+            gPlayerActor.scale.y = 0.5f;
+            gPlayerActor.scale.z = 0.5f;
+            gPlayer.unk508->act.alpha = 0;
             for (i = 0; i < 0x1E; i++) {
-                actorUpdate(&D_8028F8E0);
+                actorUpdate(&gCamEye);
                 physicsLateUpdate();
-                func_80162FF8();
+                camUpdate();
             }
             return;
         }
-        func_801AE244();
+        bulletFreeHoming();
         for (i = 0; i < 3; i++) {
-            if (D_8028FBD8.unk540[i] != 0) {
+            if (gPlayer.unk540[i] != 0) {
                 func_801AE204(i);
-                D_8028FBD8.unk540[i] = 0;
+                gPlayer.unk540[i] = 0;
             }
         }
         if (D_801EFCF8 != 0) {
             ballSetLost(0xA);
             gBallState.lostTimer = 0;
         }
-        D_8028FBD8.unk510 = 0;
+        gPlayer.unk510 = 0;
         if (gBallState.unk104 != 0) {
             gBallState.unk104 = 1;
         }
-        D_802902D8.flags &= ~0x4000;
+        gPlayerActor.flags &= ~0x4000;
         if (D_801EFCF8 != 0) {
             gBall.scale.x = gBall.scale.y = gBall.scale.z = 0.0f;
         }
         gBallState.state = 0;
-        D_802902D8.scale.x = D_802902D8.scale.y = D_802902D8.scale.z = 0.0f;
+        gPlayerActor.scale.x = gPlayerActor.scale.y = gPlayerActor.scale.z = 0.0f;
         if (D_801EFCF8 != 0) {
-            gBall.col->unk058[0].unk18 = gBall.col->unk058[0].unk1C = 0.0f;
+            gBall.col->spheres[0].unk18 = gBall.col->spheres[0].unk1C = 0.0f;
             gBall.radius = 0.0f;
-            gBall.pos = D_8028FBD8.unk508->act.pos;
+            gBall.pos = gPlayer.unk508->act.pos;
             gBall.pos.y += 100.0f;
-            D_8028FBD8.unk1C = 0x4B;
+            gPlayer.inputLock = 0x4B;
         } else {
-            D_8028FBD8.unk1C = 0x2D;
+            gPlayer.inputLock = 0x2D;
         }
-        D_802902D8.pos = D_8028FBD8.unk508->act.pos;
-        D_802902D8.pos.y -= D_801EEC40 * 12.0 / 0.05;
+        gPlayerActor.pos = gPlayer.unk508->act.pos;
+        gPlayerActor.pos.y -= gPlayerSizeScale * 12.0 / 0.05;
         gBallState.ownerTimer = 0;
-        D_8028FBD8.unk23 = 0;
-        func_80173CE8(0x41);
-        D_8028F8E0.pos = t->unk04;
-        D_8028F9C8.unk004.pos = D_802902D8.pos;
-        D_8028F9C8.unk004.pos.y += D_8028F9C8.unk000 / 11.0f;
-        D_8028F8E0.vel.x = D_8028F8E0.vel.y = D_8028F8E0.vel.z = 0.0f;
-        D_8028F9C8.unk17C = D_8028F9C8.unk184 = 0.0f;
-        t->unk18 = D_801EEC40 / 0.05 * 0.8;
-        D_802902D8.rot.y = D_802902D8.targetRot.y = t->unk1C;
+        gPlayer.unk23 = 0;
+        playerLockInput(0x41);
+        gCamEye.pos = t->unk04;
+        gCamera.lookAt.pos = gPlayerActor.pos;
+        gCamera.lookAt.pos.y += gCamera.dist / 11.0f;
+        gCamEye.vel.x = gCamEye.vel.y = gCamEye.vel.z = 0.0f;
+        gCamera.unk17C = gCamera.unk184 = 0.0f;
+        t->unk18 = gPlayerSizeScale / 0.05 * 0.8;
+        gPlayerActor.rot.y = gPlayerActor.targetRot.y = t->unk1C;
         for (i = 0; i < 0x14; i++) {
-            actorUpdate(&D_8028F8E0);
+            actorUpdate(&gCamEye);
             physicsLateUpdate();
-            func_80162FF8();
+            camUpdate();
         }
         gBallState.unk18 = 0;
-        D_8028FBD8.unk28 = 0;
-        func_801758D0(0);
+        gPlayer.fallFrames = 0;
+        playerInit(0);
     } else if (gGameState[0].level == 0x28) {
         return;
     }
@@ -1917,11 +1917,11 @@ void func_8017E49C(void) {
         return;
     }
     gBallState.ownerTimer = 0;
-    D_8028FBD8.unk23 = 0;
+    gPlayer.unk23 = 0;
     sp20.x = 8.0f;
     sp20.y = 0.0f;
     sp20.z = 0.0f;
-    vec3RotateY(&sp20, &sp20, D_8028FBD8.unk508->unk2C->unk38.y);
+    vec3RotateY(&sp20, &sp20, gPlayer.unk508->unk2C->unk38.y);
     if (t->unk02 == 0x23 || (t->unk02 == 0xA && D_801EFCF8 != 0)) {
         k = 2.0f;
     } else if (t->unk02 == 0x24 || (t->unk02 == 0xB && D_801EFCF8 != 0)) {
@@ -1929,22 +1929,22 @@ void func_8017E49C(void) {
     } else {
         k = 0.5f;
     }
-    if (k >= 1.0f || (D_802004E0 & 1)) {
+    if (k >= 1.0f || (gModeFrames & 1)) {
         for (i = 0; i < 6; i++) {
             vec3RotateY(&sp20, &sp20, 1.0f);
-            func_801BB5C4(&D_8028FBD8.unk508->act.pos, &sp20, k);
+            func_801BB5C4(&gPlayer.unk508->act.pos, &sp20, k);
         }
     }
     if (t->unk02 == 0x23) {
         if (D_801EFCF8 == 0 && (gGameState[0].unk12 == 0 || gGameState[0].level == 0xE)) {
-            D_8028F9C8.unk100 = &D_802902D8.pos;
-            D_8028F9C8.unk108 = &D_802902D8.vel;
-            D_8028F9C8.unk174 = 5.0f;
+            gCamera.follow = &gPlayerActor.pos;
+            gCamera.lead = &gPlayerActor.vel;
+            gCamera.unk174 = 5.0f;
         }
-        func_80167604(2);
-        D_802902D8.vel.y = gGravity * 5.0f + 3.0f;
-        D_802902D8.rotVel[2] = 1.257f;
-        D_802902D8.rot.z = D_802902D8.targetRot.z = 0.0f;
+        playerSetState(2);
+        gPlayerActor.vel.y = gGravity * 5.0f + 3.0f;
+        gPlayerActor.rotVel[2] = 1.257f;
+        gPlayerActor.rot.z = gPlayerActor.targetRot.z = 0.0f;
     }
     if (t->unk02 < 0x24) {
         for (i = 0; i < 0xF; i++) {
@@ -1952,29 +1952,29 @@ void func_8017E49C(void) {
         }
         d = 0.05;
         sp20.x = sp20.y = sp20.z = d;
-        D_802902D8.scale = sp20;
-        D_802902D8.scale.x *= D_801EEC40 / d;
-        D_802902D8.scale.y *= D_801EEC40 / d;
-        D_802902D8.scale.z *= D_801EEC40 / d;
+        gPlayerActor.scale = sp20;
+        gPlayerActor.scale.x *= gPlayerSizeScale / d;
+        gPlayerActor.scale.y *= gPlayerSizeScale / d;
+        gPlayerActor.scale.z *= gPlayerSizeScale / d;
         k = 9.0f;
         if (D_801EFCF8 != 0) {
             if (t->unk02 == 0xA) {
                 ballInit();
-                gBall.pos = D_8028FBD8.unk508->act.pos;
+                gBall.pos = gPlayer.unk508->act.pos;
                 actorRandomSpinAxis(&gBall);
                 gBall.vel.y = gGravity * 6.0f + 2.0f;
                 gBall.spin.w = 1.2f;
                 func_80178134(0x5D, &gBall.pos, 0x64, 0x64);
                 if (gGameState[0].unk12 == 0) {
-                    D_8028F9C8.unk100 = &gBall.pos;
-                    D_8028F9C8.unk108 = &gBall.vel;
-                    D_8028F9C8.unk174 = 5.0f;
+                    gCamera.follow = &gBall.pos;
+                    gCamera.lead = &gBall.vel;
+                    gCamera.unk174 = 5.0f;
                 }
             }
             if (t->unk02 < 0xB) {
-                gBall.col->unk058[0].unk18 = gBall.col->unk058[0].unk1C = k * D_801EEC40 / 0.05;
+                gBall.col->spheres[0].unk18 = gBall.col->spheres[0].unk1C = k * gPlayerSizeScale / 0.05;
             } else {
-                gBall.pos = D_8028FBD8.unk508->act.pos;
+                gBall.pos = gPlayer.unk508->act.pos;
                 gBall.pos.y += 100.0f;
                 gBall.pos.x += 100.0f;
                 gBall.vel = D_801ED3C4;
@@ -1982,34 +1982,34 @@ void func_8017E49C(void) {
             }
         }
     } else {
-        D_8028FBD8.unk00 = 2;
+        gPlayer.stateLock = 2;
         if (D_801EFCF8 != 0) {
-            gBall.col->unk058[0].unk18 = gBall.col->unk058[0].unk1C = 0.0f;
-            gBall.pos = D_8028FBD8.unk508->act.pos;
+            gBall.col->spheres[0].unk18 = gBall.col->spheres[0].unk1C = 0.0f;
+            gBall.pos = gPlayer.unk508->act.pos;
             gBall.pos.y += 100.0f;
             gBall.pos.x += 100.0f;
             gBall.vel.x = gBall.vel.y = gBall.vel.z = 0.0f;
         }
-        D_802902D8.scale.x = D_802902D8.scale.y = D_802902D8.scale.z = 0.0f;
-        D_802902D8.pos.y = D_8028FBD8.unk508->act.pos.y - D_801EEC40 * 12.0 / 0.05;
-        D_802902D8.vel = D_801ED3C4;
+        gPlayerActor.scale.x = gPlayerActor.scale.y = gPlayerActor.scale.z = 0.0f;
+        gPlayerActor.pos.y = gPlayer.unk508->act.pos.y - gPlayerSizeScale * 12.0 / 0.05;
+        gPlayerActor.vel = D_801ED3C4;
     }
     if (--t->unk02 == 0) {
         if (gGameState[0].unk12 == 0) {
-            D_8028F9C8.unk100 = &D_802902D8.pos;
+            gCamera.follow = &gPlayerActor.pos;
         }
         if (D_801EFCF8 != 0) {
-            gBall.col->unk058[0].unk18 = gBall.col->unk058[0].unk1C = D_801EEC40 * 9.0 / 0.05;
+            gBall.col->spheres[0].unk18 = gBall.col->spheres[0].unk1C = gPlayerSizeScale * 9.0 / 0.05;
         }
         t->unk18 = 0.0f;
         t->unk14 = 0;
-        D_802902D8.scale.x = D_802902D8.scale.y = D_802902D8.scale.z = 0.05f;
-        D_802902D8.scale.x *= D_801EEC40 / 0.05;
-        D_802902D8.scale.y *= D_801EEC40 / 0.05;
-        D_802902D8.scale.z *= D_801EEC40 / 0.05;
-        D_802902D8.col->unk058[0].unk18 = D_802902D8.col->unk058[0].unk1C = 13.0f;
-        D_802902D8.shadow->unk08 = D_802902D8.col->unk058[0].unk18 * 0.6;
-        func_801758D0(0);
+        gPlayerActor.scale.x = gPlayerActor.scale.y = gPlayerActor.scale.z = 0.05f;
+        gPlayerActor.scale.x *= gPlayerSizeScale / 0.05;
+        gPlayerActor.scale.y *= gPlayerSizeScale / 0.05;
+        gPlayerActor.scale.z *= gPlayerSizeScale / 0.05;
+        gPlayerActor.col->spheres[0].unk18 = gPlayerActor.col->spheres[0].unk1C = 13.0f;
+        gPlayerActor.shadow->size = gPlayerActor.col->spheres[0].unk18 * 0.6;
+        playerInit(0);
     }
     if (t->unk02 == 0xA) {
         t->unk18 = 0.0f;

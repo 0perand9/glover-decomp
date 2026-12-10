@@ -1,3 +1,9 @@
+/* The head of this object's .rodata run (run 18): the unreferenced
+ * "$Revision:" pair every source file in this ROM emits, as the two `#ident`
+ * lines it came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * everything in this file that emits rodata. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 #include "common.h"
 #include "structs.h"
 #include "functions.h"
@@ -55,7 +61,6 @@ u8 D_801EC7F4 = 0;
 s16 D_801EC7F6 = 0;
 float D_801EC7F8 = 1.0f;
 
-extern s32 D_80105BC4;
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern void func_801C61F4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 extern u8 D_802B0D40[];
@@ -94,9 +99,6 @@ typedef struct {
 
 extern s32  D_802586E8;
 extern f32  D_80201000;
-extern f64  D_80105CF4;
-extern f64  D_80105CFC;
-extern f64  D_80105D04;
 
 extern OSMesgQueue D_8025D140;
 extern OSMesg D_80202220[8];
@@ -116,48 +118,30 @@ extern void func_801CF530(s32 *arg0);
 extern void func_801CF5B8(s32 *arg0);
 
 extern s32  *D_8028DA38;
-extern s32   D_80105CCC;
-extern f32   D_80105CD8;
-extern f32   D_80105CDC;
-extern f64   D_80105CE0;
-extern f64   D_80105CE8;
-extern f32   D_80105CF0;
-extern void func_8014308C(void);
+extern void buildStatMtx(void);
 extern void profDraw(void);
 
 extern void func_801BC240(void);
 extern f32  func_801C4030(f32);
 extern void func_8018E380(void);
-extern void func_801B6B3C(void);
+extern void pclUpdateAll(void);
 extern void func_8018E7F4(void);
 extern void func_8018AE5C(void);
-extern void func_801A6B5C(void);
+extern void footprintReap(void);
 extern void actorUpdate(void *);
-extern void func_801ACDFC(void);
+extern void bulletUpdateAll(void);
 extern void physicsLateUpdate(void);
 extern void ballUpdate(void);
-extern void func_80162FF8(void);
-extern void func_801A8528(void);
+extern void camUpdate(void);
+extern void shadowsProbe(void);
 extern void func_8012AE00(void);
 extern s32 D_801F21A4;
-extern s32 D_80105D14;
-extern f32 D_80105D1C;
-extern f32 D_80105D20;
-extern f32 D_80105D24;
-extern f32 D_80105D28;
-extern f32 D_80105D2C;
-extern f32 D_80105D30;
-extern f64 D_80105D34;
-extern f64 D_80105D3C;
-extern f32 D_80105D44;
-extern f64 D_80105D48;
-extern f32 D_80105D50;
 extern f32 D_8028D8A4;
 extern f32 D_8028D8A8;
 extern f32 D_8028D8AC;
-extern f32 D_801EEB7C;
+extern f32 gCamZoomScale;
 extern f32 D_801EEB80;
-extern f32 D_801EEB94;
+extern f32 gCamZoomScaleBase;
 extern f32 D_801EEB98;
 extern f32 D_801EEB9C;
 
@@ -168,9 +152,6 @@ extern f32 D_80202260;
 extern f32 D_80202264;
 extern f32 D_80202268;
 extern Vec3f  D_802586F8[];
-extern f32 D_80105BE4;
-extern f32 D_80105BE8;
-extern f32 D_80105BEC;
 extern void func_801C5224(u8 *a, u8 *b, u8 *c, f32 d, f32 e, f32 f, f32 g, f32 h, f32 i, f32 j, f32 k, f32 l, s32 m, s32 n, f32 o, s32 p, s32 q, f32 r, s32 s, s32 t);
 
 #define GPACK_RGBA5551(r, g, b, a) ((((r) << 8) & 0xF800) | \
@@ -181,9 +162,6 @@ extern Gfx *gDisplayListHead;
 extern s16 D_80202270[8];
 /* The fog (code_8014A5C0.c defines it): its colour here, its enable below. */
 extern Fog D_801ED400;
-extern f32 D_80105BF0;
-extern f32 D_80105BF4;
-extern f32 D_80105BF8;
 extern void func_801C59C0(void *m, u16 *perspNorm, f32 fovy, f32 aspect, f32 near, f32 far, f32 scale);
 extern void func_801C4510(void *m, f32 xEye, f32 yEye, f32 zEye, f32 xAt, f32 yAt, f32 zAt, f32 xUp, f32 yUp, f32 zUp);
 extern u32 D_8025D0C8[];
@@ -228,7 +206,6 @@ extern u32 D_8025D0B8[];
 extern void *D_8025D0BC;
 extern u8    D_80092030;
 extern u8    D_800B7830;
-extern u8    D_80105D0C;
 extern u8  rspbootTextStart;
 extern u8  rspbootTextEnd;
 extern u8  gspF3DEX_fifoDataStart;
@@ -237,7 +214,7 @@ extern u8  gspSprite2DTextStart;
 extern u8  gspF3DEX_fifoTextStart;
 extern u8 D_430;
 
-extern void profStart(s32 arg0, s32 *arg1);
+extern void profStart(s32 arg0, char *arg1);
 extern void profStop(s32 arg0);
 
 
@@ -277,7 +254,7 @@ void debugPrint(s32 arg0) {
 }
 
 void debugCrash(s32 arg0) {
-    debugPrint(sprintf(&gDebugBuf, &D_80105BC4, arg0));
+    debugPrint(sprintf(&gDebugBuf, "\n\nCRASHED %s!!!!!!!!!!!!!!!\n", arg0));
 }
 
 void boot(void) {
@@ -344,8 +321,8 @@ void func_8013A284(void) {
     u16 sp50;
 
     func_801C59C0(D_8025D0C0, &sp50, (f32)D_801EC7DE, 1.3333334f,
-                  (f32)D_801EC7DC, (f32)D_801EC7DA, D_80105BE4);
-    vec3RotateY(&D_80202260, &D_801EC7BC, D_8028F8E0.rot.y);
+                  (f32)D_801EC7DC, (f32)D_801EC7DA, 1.0f);
+    vec3RotateY(&D_80202260, &D_801EC7BC, gCamEye.rot.y);
     if (D_801EC7E9 == 2) {
         func_801C5224(D_8025D0C0 + 0x4080, D_8025D0C0 + 0x2B200, D_8025D0C0 + 0x2B220,
                       D_80202248[D_801EC7F4].x,
@@ -355,7 +332,7 @@ void func_8013A284(void) {
                       D_802586F8[D_801EC7F4].y,
                       D_802586F8[D_801EC7F4].z,
                       D_80202260, D_80202264, D_80202268,
-                      0, 0, D_80105BE8, 0, 0, D_80105BEC, 0x20, 0x20);
+                      0, 0, 127.0f, 0, 0, 127.0f, 0x20, 0x20);
     } else {
         func_801C4510(D_8025D0C0 + 0x4080,
                       D_80202248[D_801EC7F4].x,
@@ -379,8 +356,8 @@ void func_8013A6B0(void) {
     g->w0 = 0xE7000000;
     g->w1 = 0;
 
-    func_801C59C0(D_8025D0C0, &perspNorm, (f32)D_801EC7DE, 1.3333334f, (f32)D_801EC7DC, (f32)D_801EC7DA, D_80105BF0);
-    func_801C4510((u8 *)D_8025D0C0 + 0x40C0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, D_80105BF4, 0.0f, D_80105BF8, 0.0f);
+    func_801C59C0(D_8025D0C0, &perspNorm, (f32)D_801EC7DE, 1.3333334f, (f32)D_801EC7DC, (f32)D_801EC7DA, 1.0f);
+    func_801C4510((u8 *)D_8025D0C0 + 0x40C0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f);
 
     g = gDisplayListHead++;
     g->w0 = 0x01030040;
@@ -425,7 +402,7 @@ void func_8013A874(void) {
             }
             g = gDisplayListHead++;
             g->w0 = 0xFA000000;
-            g->w1 = (s16)(D_801EC878 & 0xFF);
+            g->w1 = (s16)(gDrawAlpha & 0xFF);
             if (D_801EC7E5 == 0 && D_801EC7E6 != 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
@@ -576,7 +553,7 @@ void func_8013A874(void) {
         }
         g = gDisplayListHead++;
         g->w0 = 0xFA000000;
-        g->w1 = (s16)(D_801EC878 & 0xFF);
+        g->w1 = (s16)(gDrawAlpha & 0xFF);
         if (D_801EC7E3 != 0) {
             if (D_801EC7E5 == 0 && D_801EC7E6 != 0) {
                 g = gDisplayListHead++;
@@ -760,9 +737,9 @@ void func_8013C458(void) {
 /* Tear down profiling scope 3 and reset the pause state. */
 void func_8013C9BC(void) {
     profStart(3, "NEAR");
-    D_801EFD50 = 0;
+    gLightBufCount = 0;
     profStop(3);
-    func_801431AC();
+    drawScene();
     D_8025D0B0 = 0;
 }
 
@@ -971,8 +948,8 @@ void gameLoop(s32 arg0) {
     Msg *msg;
 
     msg = NULL;
-    D_80202218 = func_80133E60();
-    D_80202218 = func_80133E60();
+    D_80202218 = padInit();
+    D_80202218 = padInit();
     saveQueueClear();
     osCreateThread(gControllerThread, 6, controllerThread, (void *)arg0, gControllerThread, D_801EC7AE);
     osStartThread(gControllerThread);
@@ -1032,19 +1009,19 @@ void gameLoop(s32 arg0) {
                 case 1:
                     D_8025D0B0 = 1;
                     D_801EC818 = 0;
-                    D_802004E0++;
+                    gModeFrames++;
                     D_80201004++;
                     break;
                 case 5:
                     if (!(gGameState[0].unk54 & 1) && gGameState[0].level != 0x2F) {
-                        if (func_8013990C(D_80202218) != 0 ||
-                            (D_8026A148.sentinel.next->anim != NULL && D_8026A148.sentinel.next->anim->unk04 != 0)) {
+                        if (padABStartHeld(D_80202218) != 0 ||
+                            (gActors.sentinel.next->anim != NULL && gActors.sentinel.next->anim->ended != 0)) {
                             levelExitRequest(0xE, 1, 1);
                         }
                     }
                     /* fallthrough */
                 case 4:
-                    if (D_802004E0 == 1) {
+                    if (gModeFrames == 1) {
                         startDrawing("doPolu");
                     }
                     levelUpdate();
@@ -1052,14 +1029,14 @@ void gameLoop(s32 arg0) {
                     D_8025D0B0 = 1;
                     D_801EC818 = 1;
                     if (D_801EC7D3 == 0) {
-                        D_802004E0++;
+                        gModeFrames++;
                     }
                     D_80201004++;
                     levelTransition();
                     if (D_801E7470 != 0) {
                         func_80125294();
                     }
-                    D_801E58A8 = 0;
+                    gMenuStep = 0;
                     break;
                 case 7:
                     eolScn();
@@ -1107,11 +1084,11 @@ void controllerThread(s32 arg0) {
                 profStart(2, "CONTROL");
                 func_801CF530(&gSiMesgQ);
                 osRecvMesg(&gSiMesgQ, NULL, 1);
-                func_801CF5B8(&D_801FB280);
+                func_801CF5B8(&gContPads);
                 if (D_801EC7F0 == 2) {
-                    func_80135568(D_80202218);
+                    padReadDemo(D_80202218);
                 } else {
-                    func_8013407C(D_80202218);
+                    padRead(D_80202218);
                 }
                 profStop(2);
                 if (gSaveQueue[0] != 0) {
@@ -1179,28 +1156,28 @@ void graphicsThread(s32 arg0) {
                 }
             }
             if (gGameState[0].level >= 0x2E) {
-                if (D_8026A148.sentinel.next->anim == NULL || D_8026A148.sentinel.next->anim->unk04 == 0) {
-                    D_8028F8E0.pos = D_801F95C8.unk00;
-                    D_8028F9C8.unk004.pos = D_801F95F0.unk00;
+                if (gActors.sentinel.next->anim == NULL || gActors.sentinel.next->anim->ended == 0) {
+                    gCamEye.pos = D_801F95C8.unk00;
+                    gCamera.lookAt.pos = D_801F95F0.unk00;
                 }
-                D_802902D8.alpha = 0;
+                gPlayerActor.alpha = 0;
                 gBall.alpha = 0;
             }
-            D_80202248[D_801EC7F4] = D_8028F8E0.pos;
-            D_802586F8[D_801EC7F4] = D_8028F9C8.unk004.pos;
-            func_80165230();
-            if (gGameState[0].mode != 1 && gGameState[0].mode != 2 && D_802004E0 >= 0xB && gGameState[0].level >= 0x2E) {
+            D_80202248[D_801EC7F4] = gCamEye.pos;
+            D_802586F8[D_801EC7F4] = gCamera.lookAt.pos;
+            camFaceLookAt();
+            if (gGameState[0].mode != 1 && gGameState[0].mode != 2 && gModeFrames >= 0xB && gGameState[0].level >= 0x2E) {
                 if (gGameState[0].level == 0x28) {
-                    sp1C = D_80105CD8;
+                    sp1C = 100000000.0f;
                 } else {
-                    sp1C = D_80105CDC;
+                    sp1C = 2500.0f;
                 }
-                if (angleDist(D_8028F8E0.rot.x, D_8028F9C8.unk1BC) > D_80105CE0 ||
-                    angleDist(D_8028F8E0.rot.y, D_8028F9C8.unk1C0) > D_80105CE8 ||
-                    (vec3DistSq(&D_8028F8E0.pos, &D_8028F8E0.prevPos) > sp1C &&
-                     (sp18 = (vec3DistSq(&D_8028F9C8.unk004.pos, &D_8028F9C8.unk004.prevPos) > sp1C) ? D_80105CF0 : 0.0f) != 0.0f)) {
-                    D_8028F8E0.prevPos = D_8028F8E0.pos;
-                    D_8028F9C8.unk004.prevPos = D_8028F9C8.unk004.pos;
+                if (angleDist(gCamEye.rot.x, gCamera.prevPitch) > 0.5 ||
+                    angleDist(gCamEye.rot.y, gCamera.prevYaw) > 0.5 ||
+                    (vec3DistSq(&gCamEye.pos, &gCamEye.prevPos) > sp1C &&
+                     (sp18 = (vec3DistSq(&gCamera.lookAt.pos, &gCamera.lookAt.prevPos) > sp1C) ? 1.0f : 0.0f) != 0.0f)) {
+                    gCamEye.prevPos = gCamEye.pos;
+                    gCamera.lookAt.prevPos = gCamera.lookAt.pos;
                     func_8013A284();
                 }
             }
@@ -1213,7 +1190,7 @@ void graphicsThread(s32 arg0) {
                 D_8028DA38 = &D_80289398;
             }
             D_801EC7CC++;
-            profStart(1, &D_80105CCC);
+            profStart(1, "GRAPHICS");
             gfxSendTasks();
             D_8025D0C0 = (u8 *)&D_80202280[D_801EC7F4];
             D_80202244 = &D_8025D0F0[D_801EC7F4 * 10];
@@ -1230,30 +1207,30 @@ void graphicsThread(s32 arg0) {
     profStop(1);
     if (D_801EC7A4 == 0) {
         D_801EC7A4 = 1;
-        func_8014308C();
+        buildStatMtx();
     }
-    profStart(1, &D_80105CCC);
+    profStart(1, "GRAPHICS");
     func_8013A284();
     if (gGameState[0].mode == 2 || gGameState[0].mode == 0xF || gameModeHasWorld() != 0) {
-        func_8014CF98();
+        backdropPlaceAll();
     }
-    func_8014B360();
+    backdropDrawAll();
     gfxCloseTask(1, 0);
     profStop(1);
     if (D_801EC7A7 != 0) {
         goto block_874;
     }
     if (gGameState[0].mode != 0xD) {
-        if (D_801EC7D2 == 0 && D_802004E0 >= 3) {
-            func_801B4BBC();
+        if (D_801EC7D2 == 0 && gModeFrames >= 3) {
+            meshAnimateAll();
         }
         func_8013C9BC();
     }
-    profStart(1, &D_80105CCC);
-    func_8014AD0C();
+    profStart(1, "GRAPHICS");
+    hudDraw();
     textQueueDraw();
-    func_8014B03C();
-    func_8014D3AC();
+    screenSprDrawOver();
+    screenFadeDraw();
     gfxCloseTask(0, 0);
         block_874:
             profDraw();
@@ -1296,10 +1273,8 @@ void measureRetrace(void) {
 
     D_802586E8 = end - start;
 
-    /* (f64)(u32)(end - start), spelled out.  The compiler's own unsigned
-     * conversion emits the 2^32 bias as an inline `li.d`, which cannot be
-     * pointed at the ROM's pool entry; doing the bias by hand keeps the
-     * same three instructions and lets the constant come from D_80105CF4. */
+    /* (f64)(u32)(end - start), spelled out: the bias by hand gives the
+     * ROM's three instructions, with the 2^32 constant pooled in place. */
     {
         register s32 ticks;
 
@@ -1307,11 +1282,11 @@ void measureRetrace(void) {
         ticks -= start;
         delta = (f64)ticks;
         if (ticks < 0) {
-            delta = delta + D_80105CF4;
+            delta = delta + 4294967296.0;
         }
     }
 
-    D_80201000 = (D_80000300 == 0) ? (delta * D_80105CFC) : (delta * D_80105D04);
+    D_80201000 = (D_80000300 == 0) ? (delta * 50.0) : (delta * 60.0);
 }
 
 void mainproc(void *arg0) {
@@ -1394,12 +1369,12 @@ void mainproc(void *arg0) {
     func_8011FD80();
     atanTableInit();
     mtxStackInit();
-    func_80162BE0();
+    camInit();
     textQueueInit();
     textLoadFonts();
     func_801326F0();
-    stopDrawing(&D_80105D0C);
-    func_80150EA4(0);
+    stopDrawing("main");
+    objBankLoad(0);
     gameLoop((s32)arg0);
 }
 
@@ -1423,42 +1398,42 @@ void levelUpdate(void) {
     if (D_801F21A4 != 0) {
         func_801BC240();
     }
-    profStart(0, &D_80105D14);
+    profStart(0, "Main");
     if (D_801EC7D2 == 0) {
         D_801EC7DE = (f32)D_801EC7DE +
-            (((-D_801EC7F8 * D_80105D1C > (f32)((D_801EC7E0 - D_801EC7DE) / 4))
-                    ? -D_801EC7F8 * D_80105D20
+            (((-D_801EC7F8 * 3.0f > (f32)((D_801EC7E0 - D_801EC7DE) / 4))
+                    ? -D_801EC7F8 * 3.0f
                     : (f32)((D_801EC7E0 - D_801EC7DE) / 4)) < D_801EC7F8
-                ? ((-D_801EC7F8 * D_80105D24 > (f32)((D_801EC7E0 - D_801EC7DE) / 4))
-                        ? -D_801EC7F8 * D_80105D28
+                ? ((-D_801EC7F8 * 3.0f > (f32)((D_801EC7E0 - D_801EC7DE) / 4))
+                        ? -D_801EC7F8 * 3.0f
                         : (f32)((D_801EC7E0 - D_801EC7DE) / 4))
                 : D_801EC7F8);
         if (D_801EC7DE >= 0x31) {
-            D_8028D8A4 = D_8028D8A8 = D_8028D8AC = D_80105D2C;
+            D_8028D8A4 = D_8028D8A8 = D_8028D8AC = 4.0f;
         } else {
-            D_8028D8A4 = D_8028D8A8 = D_8028D8AC = D_80105D30;
+            D_8028D8A4 = D_8028D8A8 = D_8028D8AC = 1.0f;
         }
-        sp20 = D_80105D34 / func_801C4030((f32)(D_801EC7DE * D_801EC7DE * D_801EC7DE));
-        D_801EEB7C = D_801EEB94 * sp20;
-        D_801EEB80 = (D_801EEB98 * sp20 < D_80105D3C) ? D_80105D44 : D_801EEB98 * sp20;
-        D_801EEB84 = (D_801EEB9C * sp20 < D_80105D48) ? D_80105D50 : D_801EEB9C * sp20;
-        func_8014ED2C();
-        func_8014FE88();
-        func_80181A40((u8 *)D_80297900->unk1C, D_80297900->unk0C, D_80297900->unk0E);
+        sp20 = 301.87 / func_801C4030((f32)(D_801EC7DE * D_801EC7DE * D_801EC7DE));
+        gCamZoomScale = gCamZoomScaleBase * sp20;
+        D_801EEB80 = (D_801EEB98 * sp20 < 0.3) ? 0.3f : D_801EEB98 * sp20;
+        D_801EEB84 = (D_801EEB9C * sp20 < 0.5) ? 0.5f : D_801EEB9C * sp20;
+        debrisUpdateAll();
+        texAnimatePalettes();
+        func_80181A40((u8 *)D_80297900->pixels, D_80297900->width, D_80297900->height);
         if (gGameState[0].level == 13) {
-            func_80181A40((u8 *)D_80297904->unk1C, D_80297904->unk0C, D_80297904->unk0E);
+            func_80181A40((u8 *)D_80297904->pixels, D_80297904->width, D_80297904->height);
         }
     }
     if (gameModeHasWorld() != 0) {
         if (D_801EC7D2 == 0) {
             func_8017E49C();
         }
-        D_8028F9C8.unk1A0 = 1;
+        gCamera.unk1A0 = 1;
         if (D_801EC7D2 == 0) {
             func_8018C55C();
-            func_801B4D90();
+            waterUpdate();
             func_8018E380();
-            func_801B6B3C();
+            pclUpdateAll();
             func_8018E7F4();
             func_8018AE5C();
             func_80179810();
@@ -1468,56 +1443,56 @@ void levelUpdate(void) {
         profStop(0);
     }
     if (D_801EC7D2 == 0) {
-        profStart(0, &D_80105D14);
-        if (D_8028F9C8.unk12C == 0 || (D_8028F9C8.unk1CC & 4) == 0) {
-            func_80194FE8();
+        profStart(0, "Main");
+        if (gCamera.shotTimer == 0 || (gCamera.unk1CC & 4) == 0) {
+            nmeUpdateAll();
         }
         profStop(0);
-        func_801A6B5C();
+        footprintReap();
     }
     if (gameModeHasWorld() != 0 && D_801EC7D2 == 0) {
-        profStart(0, &D_80105D14);
-        D_8028FBD8.unk532 = 0;
+        profStart(0, "Main");
+        gPlayer.unk532 = 0;
         sp10 = gBall.vel;
-        D_8025D678 = D_802902D8.pos;
+        D_8025D678 = gPlayerActor.pos;
         gBallState.unk10C &= ~8;
         gBall.flags &= ~0x40000000;
-        actorUpdate(&D_802902D8);
+        actorUpdate(&gPlayerActor);
         actorUpdate(&gBall);
         gBall.prevVel = sp10;
     }
     if (D_801EC7D2 == 0) {
-        if (D_801EC740 == 0) {
-            D_8028F9C8.unk1C0 = D_8028F8E0.rot.y;
+        if (gControlMode == 0) {
+            gCamera.prevYaw = gCamEye.rot.y;
         }
-        actorUpdate(&D_8028F8E0);
-        D_8028FBD8.unk55C &= ~1;
-        if (D_8028F9C8.unk12C == 0 || (D_8028F9C8.unk1CC & 2) == 0) {
-            func_801ACDFC();
+        actorUpdate(&gCamEye);
+        gPlayer.unk55C &= ~1;
+        if (gCamera.shotTimer == 0 || (gCamera.unk1CC & 2) == 0) {
+            bulletUpdateAll();
         }
     }
     profStop(0);
-    profStart(0, &D_80105D14);
+    profStart(0, "Main");
     if (D_801EC7D2 == 0) {
         if (gameModeHasWorld() != 0) {
             if (gGameState[0].mode != 5) {
-                func_801366E8();
+                playerControls();
                 physicsLateUpdate();
                 ballUpdate();
-                func_80171924();
-                D_802902D8.flags &= ~0x1000;
-                D_8028FBD8.unk520 = D_802902D8.rot;
+                playerUpdate();
+                gPlayerActor.flags &= ~0x1000;
+                gPlayer.unk520 = gPlayerActor.rot;
             }
         } else {
             physicsLateUpdate();
         }
     }
     if (D_801EC7D2 == 0) {
-        func_80162FF8();
-        func_801648E0();
-        func_801A8528();
-        func_8018978C();
-        if (D_8028F9C8.unk12C == 0 || (D_8028F9C8.unk1CC & 2) == 0) {
+        camUpdate();
+        camSwing();
+        shadowsProbe();
+        lightsUpdate();
+        if (gCamera.shotTimer == 0 || (gCamera.unk1CC & 2) == 0) {
             func_801B91D0();
         }
         func_801B9C44();

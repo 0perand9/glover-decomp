@@ -6,7 +6,8 @@ Apply a table of renames across the tree, byte-neutrally.
     rename.py apply TABLE.tsv...     apply every row not applied yet
     rename.py apply --merge T.tsv    the same after a merge, where a row may be
                                      half applied (old and new name both present)
-    rename.py status TABLE.tsv...    applied / pending / conflicting, per row
+    rename.py status TABLE.tsv...    applied / pending / absent / noline, per row (a member
+                                     row by its own struct's definition)
 
 The tables live in notes/names/*.tsv so that a rename can be re-applied
 mechanically after a merge: rows already applied are skipped, rows whose old
@@ -27,7 +28,10 @@ What each kind touches:
   hardcoded_syms.txt. If the old name is address-shaped (func_XXXXXXXX,
   D_XXXXXXXX) and the generated asm/ still refers to it while
   symbol_addrs.txt has no line for it, a line `new = 0xXXXXXXXX;` is added at
-  the end of symbol_addrs.txt, so that the next split writes the new name
+  the end of symbol_addrs.txt (unless a line for the new name is there
+  already; without `defined:True` when no object defines the address -- splat
+  lists it in undefined_*_auto.txt, or it is reached only from C and defined
+  nowhere), so that the next split writes the new name
   into the assembly and the link still resolves. A change to symbol_addrs.txt
   means the batch must be verified from a clean split.
 - static: the same, inside the one file named as the scope.
@@ -35,14 +39,26 @@ What each kind touches:
 - member: type-aware, through notes/reconcile/retype.py: only `.old` / `->old`
   whose left side has the struct type named as the scope, in every game file
   that uses it, and the member's declaration in that type's definition. Needs
-  pycparser (see notes/reconcile/README.md for the shell).
+  pycparser (see notes/reconcile/README.md for the shell). Every member row
+  of the tables given is known to the parser while it types the code, so an
+  access that still spells an old member after a merge (its definition
+  already has the new name) is found and renamed too. Afterwards every file
+  is parsed again and anything left is reported with `!!` (STALE: still the
+  old spelling; NOT PARSED: a file the parser failed on; DEFINITION: a
+  declarator not found; UNTYPED: an access spelling an old name whose left
+  side the parser could not type, for a look by hand), and apply exits
+  non-zero for all but UNTYPED.
+- In the SDK's and SN's files (SDK_DIRS) only code is renamed, never a
+  comment. Whether a row is pending is decided on the code alone: an old
+  name left in a comment does not count.
 
 Refused, before anything is written: a new name that is not an identifier, a
 C keyword, or already in use anywhere in src/, include/, linker_scripts/ or the
 linked ELF (an SDK name, another symbol); two rows with the same old or the
 same new name; renaming a function that still has a GLOBAL_ASM pragma (its .s
 file is named after it); an old name found nowhere (unless the new one is, in
-which case the row is already applied).
+which case the row is already applied); a name symbol_addrs.txt defines
+twice (splat's "Duplicate symbol detected").
 
 Comments are renamed along with the code, on purpose: a comment that says
 func_8013FCDC about the function now called jalloc would be stale. Notes
@@ -61,12 +77,17 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SYMS = os.path.join(ROOT, "linker_scripts", "symbol_addrs.txt")
 HARD = os.path.join(ROOT, "linker_scripts", "hardcoded_syms.txt")
+AUTO = [os.path.join(ROOT, "linker_scripts", f) for f in ("undefined_syms_auto.txt", "undefined_funcs_auto.txt")]
 ELF = os.path.join(ROOT, "build", "glover.elf")
 KINDS = ("func", "var", "static", "type", "member")
 KEYWORDS = set("""auto break case char const continue default do double else enum extern float for goto if
 inline int long register return short signed sizeof static struct switch typedef union unsigned void volatile
 while main""".split())
 ADDR = re.compile(r"^(?:func|D)_([0-9A-F]{8})$")
+# The SDK's and SN's sources: a rename may change their code (a game alias they
+# declare), never their comments.
+SDK_DIRS = ("include/PR/", "include/assert.h", "include/stdarg.h", "include/stddef.h", "include/stdlib.h",
+            "include/string.h", "src/libultra/", "src/libaudio/", "src/sp/", "src/libgcc/", "src/rsp/", "src/sn/")
 APPEND_HEAD = "// Names given by tools/rename.py (notes/names/*.tsv) to symbols the\n" \
               "// generated assembly still refers to.\n"
 
@@ -161,6 +182,32 @@ def asm_mentions(names):
     return found
 
 
+_BLANK = {}
+
+
+def code_text(p, t):
+    """t with comments and string contents blanked, for C, headers and the
+    linker scripts; assembly as it is."""
+    if not p.endswith((".c", ".h", ".txt")):
+        return t
+    k = (p, hash(t))
+    if k not in _BLANK:
+        _BLANK[k] = blank(t)
+    return _BLANK[k]
+
+
+def is_sdk(p):
+    return os.path.relpath(p, ROOT).startswith(SDK_DIRS)
+
+
+def sub_words(pat, fn, p, t):
+    """pat.sub(fn, t), but in the SDK's files only outside comments and strings."""
+    if not is_sdk(p):
+        return pat.sub(fn, t)
+    b = code_text(p, t)
+    return pat.sub(lambda mo: fn(mo) if b[mo.start():mo.end()] == mo.group(0) else mo.group(0), t)
+
+
 def classify(rows, texts):
     """-> {row: 'pending'|'applied'|'absent'}"""
     state = {}
@@ -169,14 +216,16 @@ def classify(rows, texts):
             state[r] = "pending"          # decided by retype at apply time
             continue
         scope_files = [p for p in texts if r.kind != "static" or os.path.relpath(p, ROOT) == r.scope]
-        has_old = any(word(r.old).search(texts[p]) for p in scope_files)
-        has_new = any(word(r.new).search(texts[p]) for p in scope_files)
+        # Comments do not count: an old name left in a comment (here, in an SDK
+        # header, in linker_scripts/*.txt) does not make a row pending.
+        has_old = any(word(r.old).search(code_text(p, texts[p])) for p in scope_files)
+        has_new = any(word(r.new).search(code_text(p, texts[p])) for p in scope_files)
         state[r] = "pending" if has_old else ("applied" if has_new else "absent")
     return state
 
 
 def validate(rows, texts, state, merge=False):
-    problems = []
+    problems = duplicate_syms(texts[SYMS])
     seen_old, seen_new = {}, {}
     elf = elf_names()
     for r in rows:
@@ -235,7 +284,7 @@ def apply_words(rows, texts):
                     re.escape(o) for o in sorted(mm, key=len, reverse=True)))
                 u = pp.sub(lambda mo: mm[mo.group(1)], t)
             else:
-                u = pat.sub(lambda mo: m[mo.group(1)], t)
+                u = sub_words(pat, lambda mo: m[mo.group(1)], p, t)
             if u != t:
                 changed[p] = u
     for r in rows:
@@ -243,56 +292,163 @@ def apply_words(rows, texts):
             continue
         p = os.path.join(ROOT, r.scope)
         t = changed.get(p, texts[p])
-        u = word(r.old).sub(r.new, t)
+        u = sub_words(word(r.old), lambda mo: r.new, p, t)
         if u != t:
             changed[p] = u
     return changed
 
 
-def linker_additions(rows, texts):
-    """Lines to append to symbol_addrs.txt for address-named symbols the asm still uses."""
+def sym_line(name, text):
+    return re.search(r"^\s*%s\s*=" % re.escape(name), text, re.M)
+
+
+def duplicate_syms(text):
+    """Names symbol_addrs.txt defines more than once (splat refuses them)."""
+    seen, dups = {}, []
+    for i, ln in enumerate(text.splitlines(), 1):
+        m = re.match(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=", ln)
+        if not m:
+            continue
+        if m.group(1) in seen:
+            dups.append("linker_scripts/symbol_addrs.txt:%d: %s is defined again (first on line %d)" % (
+                i, m.group(1), seen[m.group(1)]))
+        else:
+            seen[m.group(1)] = i
+    return dups
+
+
+def defined_in_src(name, texts):
+    """Whether a game or SDK source defines `name`: a file-scope C definition
+    (not extern, not a prototype) or an assembly label."""
+    c = re.compile(r"^(?!extern\b)(?:static\s+|volatile\s+|const\s+)*[A-Za-z_][^\n;(=]*?(?<![A-Za-z0-9_])%s"
+                   r"\s*(?:\[[^\]\n]*\]\s*)*(?:=|;)" % re.escape(name), re.M)
+    fn = re.compile(r"^(?!extern\b)[A-Za-z_][^\n;=]*?(?<![A-Za-z0-9_*])\**\s*%s\s*\([^;]*?\)\s*\{" % re.escape(name), re.M)
+    lab = re.compile(r"^\s*(?:glabel\s+)?%s:?\s*$" % re.escape(name), re.M)
+    for p, t in texts.items():
+        if p.endswith(".c") or p.endswith(".h"):
+            b = code_text(p, t)
+            if c.search(b) or fn.search(b):
+                return True
+        elif p.endswith(".s") and lab.search(t):
+            return True
+    return False
+
+
+def linker_additions(rows, texts, need_asm=True):
+    """Lines to append to symbol_addrs.txt for address-named symbols the asm still uses.
+    Nothing for a row whose new name already has a line (a row half applied by
+    a merge: the line came in with the other branch). An address no object
+    defines (splat lists it in undefined_*_auto.txt, e.g. a fixed RDRAM
+    address) gets a line without `defined:True`, so that the next split emits
+    the new name there instead.
+
+    Rows already applied are checked the same way, under either spelling: a
+    merge conflict at the end of symbol_addrs.txt resolved to one side drops
+    the other side's lines, and the old name then comes back in the asm (or
+    the new one is left undefined) until the line is added again."""
     cand = [r for r in rows if r.kind in ("func", "var", "static") and ADDR.match(r.old)
-            and not re.search(r"^\s*%s\s*=" % re.escape(r.old), texts[SYMS], re.M)]
+            and not sym_line(r.old, texts[SYMS]) and not sym_line(r.new, texts[SYMS])]
     if not cand:
         return []
-    used = asm_mentions([r.old for r in cand])
+    auto = ""
+    for f in AUTO:
+        if os.path.exists(f):
+            auto += open(f).read()
+    used = asm_mentions([r.old for r in cand] + [r.new for r in cand])
     if used is None:
-        sys.exit("rename.py: no asm/ to check which symbols the assembly uses; run make split first")
+        if need_asm:
+            sys.exit("rename.py: no asm/ to check which symbols the assembly uses; run make split first")
+        print("rename.py: no asm/: symbol_addrs.txt lines checked without the assembly")
+        used = set()
     out = []
     for r in cand:
-        if r.old in used:
-            addr = ADDR.match(r.old).group(1)
-            out.append("%s = 0x%s;%s // defined:True" % (r.new, addr, " // type:func" if r.old.startswith("func_") else ""))
+        addr = ADDR.match(r.old).group(1)
+        func = " // type:func" if r.old.startswith("func_") else ""
+        if sym_line(r.old, auto) or sym_line(r.new, auto):
+            out.append("%s = 0x%s;%s" % (r.new, addr, func))
+        elif r.old in used or r.new in used:
+            out.append("%s = 0x%s;%s // defined:True" % (r.new, addr, func))
+        elif not defined_in_src(r.old, texts) and not defined_in_src(r.new, texts):
+            # Referenced only from C and defined nowhere: an address outside
+            # every segment (a framebuffer, a fixed RDRAM buffer) that the old
+            # name reached through undefined_*_auto.txt. Without a line the
+            # new name is undefined at the link.
+            out.append("%s = 0x%s;%s" % (r.new, addr, func))
     return [ln.replace("; // type:func // defined:True", "; // type:func defined:True") for ln in out]
 
 
-def apply_members(rows):
+DEF_RE = r"typedef\s+(?:struct|union)\b[^;{]*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}\s*%s\s*;"
+
+
+def member_decl(name):
+    # a member's declarator: followed by an array bound, `;`, `,`, `:` (a bit
+    # field) or `)` (a function-pointer member, `(*name)(...)`)
+    return re.compile(r"(?<![A-Za-z0-9_.>])%s(?=\s*(\[[^\]]*\]\s*)*[;,:)])" % re.escape(name))
+
+
+def member_state(r, texts):
+    """applied / pending / absent for a member row, from its own struct's
+    definition (not from any struct that has a member of that name)."""
+    for p, t in texts.items():
+        if not p.endswith((".c", ".h")):
+            continue
+        span = re.search(DEF_RE % re.escape(r.scope), code_text(p, t))
+        if span:
+            body = span.group(0)
+            if member_decl(r.old).search(body):
+                return "pending"
+            if member_decl(r.new).search(body):
+                return "applied"
+            return "absent"
+    return "absent"
+
+
+def apply_members(rows, all_rows):
+    """-> (accesses renamed, number of loud problems)"""
     rows = [r for r in rows if r.kind == "member"]
     if not rows:
-        return 0
+        return 0, 0
     sys.path.insert(0, os.path.join(ROOT, "notes", "reconcile"))
     try:
+        import inventory
         import retype
     except ImportError as e:
         sys.exit("rename.py: member renames need pycparser (notes/reconcile/README.md): %s" % e)
+    # Every member row of the tables given, applied or not, is known to the
+    # parser: an access that still spells an old name after a merge (its
+    # struct's definition already has the new one) is typed through it and
+    # renamed like any other.
+    inventory.MEMBER_ALIASES.clear()
+    for r in all_rows:
+        if r.kind == "member":
+            inventory.MEMBER_ALIASES.setdefault(r.scope, {})[r.old] = r.new
+    loud = []
     n = 0
     by_type = {}
     for r in rows:
         by_type.setdefault(r.scope, {})[r.old] = r.new
     files = sorted(os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "src", "code_*.c")))
+
+    def uses(f, typ):
+        t = open(os.path.join(ROOT, f)).read()
+        return re.search(r"\b%s\b" % re.escape(typ), t) or re.search(r'#include\s+"structs.h"', t)
+
+    not_parsed = {}
     for typ, mapping in by_type.items():
         for f in files:
-            if not re.search(r"\b%s\b" % re.escape(typ), open(os.path.join(ROOT, f)).read()) and \
-                    not re.search(r'#include\s+"structs.h"', open(os.path.join(ROOT, f)).read()):
+            if not uses(f, typ):
                 continue
             try:
                 k, problems = retype.rename_members(f, typ, mapping)
             except SystemExit as e:
                 if "no struct type" not in str(e):
-                    print("  %s: %s" % (f, e))
+                    not_parsed[f] = str(e)
+                continue
+            except Exception as e:
+                not_parsed[f] = "%s: %s" % (type(e).__name__, str(e).strip().split("\n")[0])
                 continue
             for pr in problems:
-                print("  PROBLEM " + pr)
+                loud.append("NOT RENAMED " + pr)
             if k:
                 print("  %s: %d member access(es) of %s" % (f, k, typ))
             n += k
@@ -314,19 +470,48 @@ def apply_members(rows):
                 if u != t:
                     open(path, "w").write(u)
         # the definition: whichever header or file defines `} typ;` with the member
+        found = False
         for p in source_files():
             t = open(p).read()
-            span = re.search(r"typedef\s+(?:struct|union)\b[^;{]*\{(?:[^{}]|\{[^{}]*\})*\}\s*%s\s*;" % re.escape(typ), t)
+            span = re.search(DEF_RE % re.escape(typ), t)
             if not span:
                 continue
+            found = True
             body = span.group(0)
             new = body
             for o, nn in mapping.items():
-                new = re.sub(r"(?<![A-Za-z0-9_.>])%s(?=\s*(\[[^\]]*\]\s*)*[;,:])" % re.escape(o), nn, new)
+                new = member_decl(o).sub(nn, new)
+            for o, nn in mapping.items():
+                if not member_decl(nn).search(new):
+                    loud.append("DEFINITION: %s.%s -> %s: no member declarator %s or %s in %s" % (
+                        typ, o, nn, o, nn, os.path.relpath(p, ROOT)))
             if new != body:
                 open(p, "w").write(t[:span.start()] + new + t[span.end():])
                 print("  definition of %s in %s" % (typ, os.path.relpath(p, ROOT)))
-    return n
+            break
+        if not found:
+            loud.append("DEFINITION: no `typedef struct/union {...} %s;` found; its members were not renamed there" % typ)
+
+    # Verification: parse every file that may use the types again and report
+    # what still spells an old name, and every access the parser could not type.
+    for f in files:
+        rel = {typ: mp for typ, mp in by_type.items() if uses(f, typ)}
+        if not rel or f in not_parsed:
+            continue
+        try:
+            stale, untyped = retype.leftovers(f, rel)
+        except Exception as e:
+            not_parsed[f] = "%s: %s" % (type(e).__name__, str(e).strip().split("\n")[0])
+            continue
+        for line, what, text in stale:
+            loud.append("STALE %s:%d: %s still spelled the old way: %s" % (f, line, what, text))
+        for line, m, text in untyped:
+            loud.append("UNTYPED %s:%d: .%s, left side not typed by the parser (check by hand): %s" % (f, line, m, text))
+    for f, why in sorted(not_parsed.items()):
+        loud.append("NOT PARSED %s (its member accesses were NOT renamed): %s" % (f, why))
+    for ln in loud:
+        print("  !! " + ln)
+    return n, len([x for x in loud if not x.startswith("UNTYPED")])
 
 
 def main(argv):
@@ -338,8 +523,15 @@ def main(argv):
     texts = {p: open(p).read() for p in source_files() + [SYMS, HARD]}
     state = classify(rows, texts)
     if cmd == "status":
+        missing = set(ln.split()[0] for ln in linker_additions(
+            [r for r in rows if state[r] in ("applied", "pending")], texts, need_asm=False))
         for r in rows:
-            print("%-8s %-7s %-24s -> %-28s %s" % (state[r], r.kind, r.old, r.new, r.scope or ""))
+            if r.new in missing:
+                print("%-8s %-7s %-24s -> %-28s %s" % ("noline", r.kind, r.old, r.new,
+                                                       "(symbol_addrs.txt needs a line: apply adds it)"))
+                continue
+            st = member_state(r, texts) if r.kind == "member" else state[r]
+            print("%-8s %-7s %-24s -> %-28s %s" % (st, r.kind, r.old, r.new, r.scope or ""))
         return
     problems = validate(rows, texts, state, merge)
     if problems:
@@ -350,7 +542,7 @@ def main(argv):
     if cmd == "check":
         print("rename.py: %d row(s) to apply, %d already applied" % (len(todo), len(done)))
         return
-    adds = linker_additions(todo, texts)
+    adds = linker_additions(todo + done, texts)
     changed = apply_words(todo, texts)
     for p, t in changed.items():
         open(p, "w").write(t)
@@ -360,11 +552,13 @@ def main(argv):
             t = t.rstrip("\n") + "\n" + APPEND_HEAD
         t = t.rstrip("\n") + "\n" + "\n".join(adds) + "\n"
         open(SYMS, "w").write(t)
-    nm = apply_members(todo)
+    nm, nbad = apply_members(todo, rows)
     print("rename.py: %d row(s) applied (%d already were), %d file(s) changed, %d symbol_addrs.txt line(s) added%s" % (
         len(todo), len(done), len(changed), len(adds), (", %d member access(es)" % nm) if nm else ""))
     if adds or any(p in (SYMS, HARD) for p in changed):
         print("rename.py: linker_scripts/ changed -- verify from a clean split")
+    if nbad:
+        sys.exit("rename.py: %d member problem(s) above (!!): the tree is written but NOT complete" % nbad)
 
 
 if __name__ == "__main__":

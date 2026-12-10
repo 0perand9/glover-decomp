@@ -40,7 +40,7 @@
 
 /* The sprite animation records, src/code_8010E0D0.c's table. */
 
-extern Unk801F1B24 D_801F1B24[];
+extern Unk801F1B24 gPclTex[];
 extern char *D_801EADEC[];
 
 /* THIS OBJECT'S DATA, defined here (notes/code_80117020_DATA.md).
@@ -50,50 +50,50 @@ extern char *D_801EADEC[];
  * referenced. The other two are UNKNOWN: s32 is the smallest declaration
  * that holds each place, not a recovered type. */
 s32 D_801E66B0 = 0;
-s32 D_801E66B4 = 5;
+s32 gSfxClickDelay = 5;
 s32 D_801E66B8 = 3;
 
-/* .bss, vram 0x801F6DC0..0x801F7D2C: the screen's sprites, an ObjB, two
- * arrays of sixteen and another ObjB, all globals on the ladder
+/* .bss, vram 0x801F6DC0..0x801F7D2C: the screen's sprites, an ScreenSpr, two
+ * arrays of sixteen and another ScreenSpr, all globals on the ladder
  * (notes/BSS_ALIGNMENT.md). include/variables.h declares none of them. */
-ObjB D_801F6DC0;
-ObjB D_801F6E38[16];
-ObjB D_801F7578[16];
-ObjB D_801F7CB8;
+ScreenSpr gOptionsNote;
+ScreenSpr gMusicSlider[16];
+ScreenSpr gSfxSlider[16];
+ScreenSpr gOptionsHorn;
 
-void func_8011FF08(ObjB *node);
-void func_8010F23C(s32 n);
+void func_8011FF08(ScreenSpr *node);
+void fgSwingLeave(s32 n);
 void func_8010E558(void);
-void func_8010E560(void);
-void func_8010F0B8(s32 n);
-void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-s32  func_801170DC(MenuInput *arg0, State *arg1);
-void func_8010E400(void);
-void func_8010F1AC(s32 n);
-void func_8010F520(s32 n);
+void menuFadeOpen(void);
+void fgSwingInit(s32 n);
+void func_8014A50C(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+s32  optionsUpdate(MenuInput *arg0, State *arg1);
+void menuFadeClose(void);
+void fgSwingLeaveInit(s32 n);
+void fgSwingArrive(s32 n);
 void func_8012519C(void);
 void func_8012643C(void);
-s32  func_801100B8(MenuInput *input, State *state);
+s32  menuNavigate(MenuInput *input, State *state);
 void func_801C08E4(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 f32  sinf(f32 x);
 
-s32 func_80117020(MenuInput *arg0, State *arg1) {
+s32 optionsExit(MenuInput *arg0, State *arg1) {
     s32 i;
 
-    if (D_801E64C8 == 0) {
-        func_801170DC(arg0, arg1);
-        func_8010F23C(4);
+    if (gMenuFadeDone == 0) {
+        optionsUpdate(arg0, arg1);
+        fgSwingLeave(4);
         func_8010E558();
         return 0;
     }
-    func_8010F94C();
+    fgObjsFree();
     for (i = 0; i < 16; i++) {
-        func_8011FF08(&D_801F6E38[i]);
-        func_8011FF08(&D_801F7578[i]);
+        func_8011FF08(&gMusicSlider[i]);
+        func_8011FF08(&gSfxSlider[i]);
     }
-    func_8011FF08(&D_801F6DC0);
-    func_8011FF08(&D_801F7CB8);
+    func_8011FF08(&gOptionsNote);
+    func_8011FF08(&gOptionsHorn);
     return 1;
 }
 
@@ -114,215 +114,215 @@ s32 func_80117020(MenuInput *arg0, State *arg1) {
  *    where the four bc1fl sites come from.
  *  - the sliders' loop has a counter of its own (`j`, in $a2: no call in the
  *    loop); the actor loop's is `i` ($s0).
- *  - `D_801F6DC0.unk0C` is set before `D_801F7CB8.unk0C`: the ROM anchors
- *    D_801F60A0's addresses on [2], the first one the block meets
+ *  - `gOptionsNote.unk0C` is set before `gOptionsHorn.unk0C`: the ROM anchors
+ *    gFgSwingAmp's addresses on [2], the first one the block meets
  *    (la at 0x80117528, [1] and [0] at -4 and -8 off it in the loop).
  *  - the stick's step is narrowed to s16 before it is added (sll/sra 16 at
  *    0x80117458).
  *  - only slider 1 clicks (func_801C08E4 with a five-frame gap); case 0 has
  *    no such block in the ROM.
  *  - `arg1->cur >= 2` is a signed test (slti at 0x801184B4), as the
- *    switch in func_801190BC is.
+ *    switch in difficultyUpdate is.
  *  - no local buffer here: the frame's 8 bytes at 0x30($sp) are reload's
  *    (built without one the frame is the ROM's 0x70). */
 #define FADE(x, full) \
-    ((D_801F6128[4] < 2) \
+    ((gFgSwingStage[4] < 2) \
         ? (((111.0f - (x)) * 255.0f / 110.0f > 255.0f) \
             ? (full) \
             : (((110.0f - (x)) * 255.0f / 110.0f < 0) ? 0 : (110.0f - (x)) * 255.0f / 110.0f)) \
         : (full))
 #define FADE_HALF(x) \
-    ((D_801F6128[4] < 2) \
+    ((gFgSwingStage[4] < 2) \
         ? (((111.0f - (x)) * 255.0f / 110.0f > 255.0f) \
             ? 0x7F \
             : (((110.0f - (x)) * 255.0f / 110.0f < 0) ? 0 : (110.0f - (x)) * 255.0f / 110.0f / 2.0f)) \
         : 0x7F)
-#define PULSE(k) (sinf(D_801E58A0 * (k)) * 90.0f + 128.0f + 38.0f)
+#define PULSE(k) (sinf(gMenuTimer * (k)) * 90.0f + 128.0f + 38.0f)
 
-s32 func_801170DC(MenuInput *arg0, State *arg1) {
+s32 optionsUpdate(MenuInput *arg0, State *arg1) {
     s32 i;
     s32 j;
 
     textSetFont(1);
-    textPrint(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].unk56], 1);
+    textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].unk56], 1);
     textSetFont(0);
-    if (D_801E6608 == 0) {
-        D_80269F40[0]->rot.x = D_801E6614[1];
-        D_80269F40[0]->rot.y = sinf(D_801E58A0 * 0.2) * 0.1 + 3.14;
-        D_80269F40[0]->rot.z = sinf(D_801E58A0 * 0.15) * 0.1;
-        D_80269F40[1]->rot.x = D_801E6614[0];
-        D_80269F40[1]->rot.y = sinf(D_801E58A0 * 0.3) * 0.1 + 3.14;
-        D_80269F40[1]->rot.z = sinf(D_801E58A0 * 0.15) * 0.1;
-        D_80269F40[2]->rot.x = D_801E6614[3];
-        D_80269F40[2]->rot.y = sinf(D_801E58A0 * 0.15) * 0.1 + 3.14;
-        D_80269F40[2]->rot.z = sinf(D_801E58A0 * 0.2) * 0.1;
-        D_80269F40[3]->rot.x = D_801E6614[2];
-        D_80269F40[3]->rot.y = sinf(D_801E58A0 * 0.19) * 0.1 + 3.14;
-        D_80269F40[3]->rot.z = sinf(D_801E58A0 * 0.2) * 0.1;
+    if (gBannerSwayOff == 0) {
+        gFgObjs[0]->rot.x = gBannerSpin[1];
+        gFgObjs[0]->rot.y = sinf(gMenuTimer * 0.2) * 0.1 + 3.14;
+        gFgObjs[0]->rot.z = sinf(gMenuTimer * 0.15) * 0.1;
+        gFgObjs[1]->rot.x = gBannerSpin[0];
+        gFgObjs[1]->rot.y = sinf(gMenuTimer * 0.3) * 0.1 + 3.14;
+        gFgObjs[1]->rot.z = sinf(gMenuTimer * 0.15) * 0.1;
+        gFgObjs[2]->rot.x = gBannerSpin[3];
+        gFgObjs[2]->rot.y = sinf(gMenuTimer * 0.15) * 0.1 + 3.14;
+        gFgObjs[2]->rot.z = sinf(gMenuTimer * 0.2) * 0.1;
+        gFgObjs[3]->rot.x = gBannerSpin[2];
+        gFgObjs[3]->rot.y = sinf(gMenuTimer * 0.19) * 0.1 + 3.14;
+        gFgObjs[3]->rot.z = sinf(gMenuTimer * 0.2) * 0.1;
     }
     switch (arg1->cur) {
     case 0:
-        D_801E65C4 += (s16)(D_801FAA90[D_80202218].stickX / 30);
+        gMusicVolume += (s16)(gPads[D_80202218].stickX / 30);
         break;
     case 1:
-        D_801E65C0 += (s16)(D_801FAA90[D_80202218].stickX / 30);
-        if (D_801FAA90[D_80202218].stickX != 0) {
-            if (D_801E66B4 == 0) {
+        gSfxVolume += (s16)(gPads[D_80202218].stickX / 30);
+        if (gPads[D_80202218].stickX != 0) {
+            if (gSfxClickDelay == 0) {
                 func_801C08E4(0x83, 100, 0x80, 0, -1);
-                D_801E66B4 = 5;
+                gSfxClickDelay = 5;
             } else {
-                D_801E66B4--;
+                gSfxClickDelay--;
             }
         }
         break;
     }
-    D_801F6DC0.unk0C = 2.0f * D_801F60A0[2] + 260.0f;
-    D_801F7CB8.unk0C = 270.0f - D_801F60A0[1];
-    if (D_801E65C0 < 0) {
-        D_801E65C0 = 0;
+    gOptionsNote.x = 2.0f * gFgSwingAmp[2] + 260.0f;
+    gOptionsHorn.x = 270.0f - gFgSwingAmp[1];
+    if (gSfxVolume < 0) {
+        gSfxVolume = 0;
     }
-    if (D_801E65C0 > 160) {
-        D_801E65C0 = 160;
+    if (gSfxVolume > 160) {
+        gSfxVolume = 160;
     }
-    if (D_801E65C4 < 0) {
-        D_801E65C4 = 0;
+    if (gMusicVolume < 0) {
+        gMusicVolume = 0;
     }
-    if (D_801E65C4 > 160) {
-        D_801E65C4 = 160;
+    if (gMusicVolume > 160) {
+        gMusicVolume = 160;
     }
     for (j = 0; j < 16; j++) {
-        D_801F6E38[j].unk0C = (j * 6 + 135) + D_801F60A0[2];
-        D_801F6E38[j].unk23 = FADE(D_801F60A0[0], 0xFF);
-        D_801F7578[j].unk0C = (j * 6 + 135) - 2.0f * D_801F60A0[1];
-        D_801F7578[j].unk23 = FADE(D_801F60A0[0], 0xFF);
-        if ((f32)(D_801E65C4 - 5) / 10.0 < j) {
-            D_801F6E38[j].unk23 = FADE_HALF(D_801F60A0[0]);
+        gMusicSlider[j].x = (j * 6 + 135) + gFgSwingAmp[2];
+        gMusicSlider[j].a = FADE(gFgSwingAmp[0], 0xFF);
+        gSfxSlider[j].x = (j * 6 + 135) - 2.0f * gFgSwingAmp[1];
+        gSfxSlider[j].a = FADE(gFgSwingAmp[0], 0xFF);
+        if ((f32)(gMusicVolume - 5) / 10.0 < j) {
+            gMusicSlider[j].a = FADE_HALF(gFgSwingAmp[0]);
         }
-        if ((f32)(D_801E65C0 - 5) / 10.0 < j) {
-            D_801F7578[j].unk23 = FADE_HALF(D_801F60A0[0]);
+        if ((f32)(gSfxVolume - 5) / 10.0 < j) {
+            gSfxSlider[j].a = FADE_HALF(gFgSwingAmp[0]);
         }
     }
     func_8012643C();
     for (i = 0; i < D_801EC860; i++) {
-        eulerToQuat(&D_80269F40[i]->orient, &D_80269F40[i]->rot.x);
+        eulerToQuat(&gFgObjs[i]->orient, &gFgObjs[i]->rot.x);
     }
     if (arg1->cur == 1) {
-        D_801F7CB8.unk23 = FADE(D_801F60A0[0], 255.0f) * PULSE(0.65) / 255.0f;
+        gOptionsHorn.a = FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) / 255.0f;
     } else {
-        D_801F7CB8.unk23 = FADE(D_801F60A0[0], 0xFF);
+        gOptionsHorn.a = FADE(gFgSwingAmp[0], 0xFF);
     }
     if (arg1->cur == 0) {
-        D_801F6DC0.unk23 = FADE(D_801F60A0[0], 255.0f) * PULSE(0.65) / 255.0f;
+        gOptionsNote.a = FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) / 255.0f;
     } else {
-        D_801F6DC0.unk23 = FADE(D_801F60A0[0], 0xFF);
+        gOptionsNote.a = FADE(gFgSwingAmp[0], 0xFF);
     }
     if (arg1->cur == 2) {
-        textPrint(D_801F60A0[0] + 173.0f, 161, 0xFF, 0xFF, 0xFF, FADE(D_801F60A0[0], 255.0f) * PULSE(0.65) / 255.0f, 1.0f, 1.0f, 1, D_801EADEC[gGameState[0].unk56], 1);
+        textPrint(gFgSwingAmp[0] + 173.0f, 161, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) / 255.0f, 1.0f, 1.0f, 1, D_801EADEC[gGameState[0].unk56], 1);
     } else {
-        textPrint(D_801F60A0[0] + 173.0f, 161, 0xFF, 0xFF, 0xFF, FADE(D_801F60A0[0], 0xFF), 0.8f, 0.8f, 1, D_801EADEC[gGameState[0].unk56], 1);
+        textPrint(gFgSwingAmp[0] + 173.0f, 161, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, 1, D_801EADEC[gGameState[0].unk56], 1);
     }
     if (arg1->cur == 3) {
-        textPrint(175, D_801F60A0[1] + 193.0f, 0xFF, 0xFF, 0xFF, FADE(D_801F60A0[0], 255.0f) * PULSE(0.65) / 255.0f, 1.0f, 1.0f, 1, D_801EAD20[9][gGameState[0].unk56], 1);
+        textPrint(175, gFgSwingAmp[1] + 193.0f, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) / 255.0f, 1.0f, 1.0f, 1, D_801EAD20[9][gGameState[0].unk56], 1);
     } else {
-        textPrint(175, D_801F60A0[1] + 193.0f, 0xFF, 0xFF, 0xFF, FADE(D_801F60A0[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[9][gGameState[0].unk56], 1);
+        textPrint(175, gFgSwingAmp[1] + 193.0f, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[9][gGameState[0].unk56], 1);
     }
-    textPrint(160, 30, 0xFF, 0xFF, 0xFF, FADE(D_801F60A0[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[2][gGameState[0].unk56], 1);
+    textPrint(160, 30, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[2][gGameState[0].unk56], 1);
     func_8012519C();
-    func_801100B8(arg0, arg1);
+    menuNavigate(arg0, arg1);
     if (arg0->code == 0 || arg0->code == 1) {
-        D_801E6614[arg1->cur] = 6.28f;
+        gBannerSpin[arg1->cur] = 6.28f;
     }
-    D_801E6614[0] *= 0.9;
-    D_801E6614[1] *= 0.9;
-    D_801E6614[2] *= 0.9;
-    D_801E6614[3] *= 0.9;
+    gBannerSpin[0] *= 0.9;
+    gBannerSpin[1] *= 0.9;
+    gBannerSpin[2] *= 0.9;
+    gBannerSpin[3] *= 0.9;
     if (arg0->code == 4 || arg0->code == 5) {
         if (arg1->cur >= 2 || arg0->code == 5) {
-            if (D_801E64C0 == 1 && D_801E64C8 == 0) {
+            if (gMenuFadeDir == 1 && gMenuFadeDone == 0) {
                 return 0;
             }
-            func_8010E400();
-            func_8010F1AC(4);
-            D_80269F40[4]->anim->unk08 = 0;
-            func_80133998(D_80269F40[4], 1, 0, 0, 0.7f);
+            menuFadeClose();
+            fgSwingLeaveInit(4);
+            gFgObjs[4]->anim->loop = 0;
+            animPlay(gFgObjs[4], 1, 0, 0, 0.7f);
             return 1;
         }
     }
-    func_8010F520(4);
+    fgSwingArrive(4);
     return 0;
 }
 
-s32 func_80118580(void) {
-    D_801E6608 = 0;
+s32 optionsStartSway(void) {
+    gBannerSwayOff = 0;
     return 1;
 }
 
 /* Sets up the sound options screen: two 16-segment sliders, one for each of
- * the two volume levels (D_801E65C4 on the upper row, D_801E65C0 on the
+ * the two volume levels (gMusicVolume on the upper row, gSfxVolume on the
  * lower; a segment past (level - 5) / 10 is dimmed to 0x5A), four banners,
  * the glove, and the horn and note sprites with their animation records. */
-s32 func_80118590(MenuInput *arg0, State *arg1) {
+s32 optionsInit(MenuInput *arg0, State *arg1) {
     s32 i;
 
-    func_8010E560();
-    D_801E6614[0] = 0.0f;
-    D_801E6614[1] = 0.0f;
-    D_801E6614[2] = 0.0f;
-    D_801E6614[3] = 0.0f;
+    menuFadeOpen();
+    gBannerSpin[0] = 0.0f;
+    gBannerSpin[1] = 0.0f;
+    gBannerSpin[2] = 0.0f;
+    gBannerSpin[3] = 0.0f;
     textSetFont(0);
     for (i = 0; i < 16; i++) {
-        func_8014A50C(&D_801F6E38[i], "sliderbit.bmp", i * 6 + 155, 80, 0, 1);
-        D_801F6E38[i].unk23 = 0xFF;
-        D_801F6E38[i].unk20 = 0xFF;
-        D_801F6E38[i].unk21 = 0x50;
-        D_801F6E38[i].unk22 = 0xFF;
-        D_801F6E38[i].unk18 = 990;
-        D_801F6E38[i].unk1C = 1450 - (16 - i) * 60;
-        if ((f32)(D_801E65C4 - 5) / 10.0 < i) {
-            D_801F6E38[i].unk23 = 0x5A;
+        func_8014A50C(&gMusicSlider[i], "sliderbit.bmp", i * 6 + 155, 80, 0, 1);
+        gMusicSlider[i].a = 0xFF;
+        gMusicSlider[i].r = 0xFF;
+        gMusicSlider[i].g = 0x50;
+        gMusicSlider[i].b = 0xFF;
+        gMusicSlider[i].scaleX = 990;
+        gMusicSlider[i].scaleY = 1450 - (16 - i) * 60;
+        if ((f32)(gMusicVolume - 5) / 10.0 < i) {
+            gMusicSlider[i].a = 0x5A;
         }
-        func_8014A50C(&D_801F7578[i], "sliderbit.bmp", i * 6 + 155, 110, 0, 1);
-        D_801F7578[i].unk23 = 0xFF;
-        D_801F7578[i].unk20 = 0x50;
-        D_801F7578[i].unk21 = 0xFF;
-        D_801F7578[i].unk22 = 0x50;
-        D_801F7578[i].unk18 = 990;
-        D_801F7578[i].unk1C = 1450 - (16 - i) * 60;
-        if ((f32)(D_801E65C0 - 5) / 10.0 < i) {
-            D_801F7578[i].unk23 = 0x5A;
+        func_8014A50C(&gSfxSlider[i], "sliderbit.bmp", i * 6 + 155, 110, 0, 1);
+        gSfxSlider[i].a = 0xFF;
+        gSfxSlider[i].r = 0x50;
+        gSfxSlider[i].g = 0xFF;
+        gSfxSlider[i].b = 0x50;
+        gSfxSlider[i].scaleX = 990;
+        gSfxSlider[i].scaleY = 1450 - (16 - i) * 60;
+        if ((f32)(gSfxVolume - 5) / 10.0 < i) {
+            gSfxSlider[i].a = 0x5A;
         }
     }
-    func_8010EEF8("newwave.ndo", -25.0f, 18.0f, 500.0f, 0.1f, 0.0f, 3.14f, 1.2f, 0.7f, 1.0f, 0xFF);
-    func_80142700(D_80269F40[0], 4);
-    func_80133998(D_80269F40[0], 0, 1, 1, 1.0f);
-    D_80269F40[0]->scale.x = 1.3f;
-    func_8010EEF8("newwave.ndo", -25.0f, 70.0f, 500.0f, 0.1f, 0.0f, 3.14f, 1.0f, 0.7f, 1.0f, 0xFF);
-    func_80142700(D_80269F40[1], 4);
-    func_80133998(D_80269F40[1], 0, 1, 1, 1.1f);
-    D_80269F40[1]->scale.x = 1.3f;
-    func_8010EEF8("newwave.ndo", -25.0f, -125.0f, 500.0f, 0.1f, 0.0f, 3.14f, 0.9f, 0.9f, 1.0f, 0xFF);
-    func_80142700(D_80269F40[2], 4);
-    func_80133998(D_80269F40[2], 0, 1, 1, 0.9f);
-    D_80269F40[2]->scale.x = 1.3f;
-    func_8010EEF8("newwave.ndo", -25.0f, -70.0f, 500.0f, 0.1f, 0.0f, 3.14f, 0.9f, 0.9f, 1.0f, 0xFF);
-    func_80142700(D_80269F40[3], 4);
-    func_80133998(D_80269F40[3], 0, 1, 1, 0.9f);
-    D_80269F40[3]->scale.x = 1.3f;
-    func_8010EEF8("newglove.ndo", 360.0f, 396.0f, 550.0f, 0.0f, 3.5f, 0.0f, 1.0f, 1.0f, 1.0f, 0xFF);
-    func_80142700(D_80269F40[4], 4);
-    func_80133998(D_80269F40[4], 0, 0, 0, 1.0f);
-    func_80133998(D_80269F40[4], 2, 1, 1, 1.0f);
-    func_8014A50C(&D_801F7CB8, "horn0001.bmp", 270, 112, 0, 1);
-    D_801F7CB8.unk70 = &D_801F1B24[33];
-    D_801F7CB8.unk6C = 0;
-    func_8014A50C(&D_801F6DC0, "note0001.bmp", 260, 70, 0, 1);
-    D_801F6DC0.unk70 = &D_801F1B24[34];
-    D_801F6DC0.unk6C = 0;
-    func_8010F0B8(4);
-    D_801E650C[0] = 3;
-    D_801E650C[1] = 0;
-    D_801E650C[2] = 1;
-    D_801E650C[3] = 2;
-    func_801170DC(arg0, arg1);
+    fgObjCreate("newwave.ndo", -25.0f, 18.0f, 500.0f, 0.1f, 0.0f, 3.14f, 1.2f, 0.7f, 1.0f, 0xFF);
+    actorAllocParts(gFgObjs[0], 4);
+    animPlay(gFgObjs[0], 0, 1, 1, 1.0f);
+    gFgObjs[0]->scale.x = 1.3f;
+    fgObjCreate("newwave.ndo", -25.0f, 70.0f, 500.0f, 0.1f, 0.0f, 3.14f, 1.0f, 0.7f, 1.0f, 0xFF);
+    actorAllocParts(gFgObjs[1], 4);
+    animPlay(gFgObjs[1], 0, 1, 1, 1.1f);
+    gFgObjs[1]->scale.x = 1.3f;
+    fgObjCreate("newwave.ndo", -25.0f, -125.0f, 500.0f, 0.1f, 0.0f, 3.14f, 0.9f, 0.9f, 1.0f, 0xFF);
+    actorAllocParts(gFgObjs[2], 4);
+    animPlay(gFgObjs[2], 0, 1, 1, 0.9f);
+    gFgObjs[2]->scale.x = 1.3f;
+    fgObjCreate("newwave.ndo", -25.0f, -70.0f, 500.0f, 0.1f, 0.0f, 3.14f, 0.9f, 0.9f, 1.0f, 0xFF);
+    actorAllocParts(gFgObjs[3], 4);
+    animPlay(gFgObjs[3], 0, 1, 1, 0.9f);
+    gFgObjs[3]->scale.x = 1.3f;
+    fgObjCreate("newglove.ndo", 360.0f, 396.0f, 550.0f, 0.0f, 3.5f, 0.0f, 1.0f, 1.0f, 1.0f, 0xFF);
+    actorAllocParts(gFgObjs[4], 4);
+    animPlay(gFgObjs[4], 0, 0, 0, 1.0f);
+    animPlay(gFgObjs[4], 2, 1, 1, 1.0f);
+    func_8014A50C(&gOptionsHorn, "horn0001.bmp", 270, 112, 0, 1);
+    gOptionsHorn.frames = &gPclTex[33];
+    gOptionsHorn.belowText = 0;
+    func_8014A50C(&gOptionsNote, "note0001.bmp", 260, 70, 0, 1);
+    gOptionsNote.frames = &gPclTex[34];
+    gOptionsNote.belowText = 0;
+    fgSwingInit(4);
+    gFgSwingDir[0] = 3;
+    gFgSwingDir[1] = 0;
+    gFgSwingDir[2] = 1;
+    gFgSwingDir[3] = 2;
+    optionsUpdate(arg0, arg1);
     return 1;
 }

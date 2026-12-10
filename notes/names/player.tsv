@@ -1,0 +1,123 @@
+# Phase 2 names: the player subsystem (src/code_80133E60.c, src/code_80165340.c).
+# kind	old	new	scope	evidence
+# notes/subsystems/player.md has the records, the life cycle and the state machine.
+#
+# --- the controllers (src/code_80133E60.c) ---
+type	Pad190	Pad	-	one controller's state, filled each frame by padRead from the OSContPad read-back (stick, fourteen buttons, edges and timers); "190" was its size
+func	func_80133E60	padInit	-	osCreateMesgQueue/osSetEventMesg(5, ..)/osContInit, then the per-port counters and the present flag of every port answering; gameLoop stores its result as the port in play (D_80202218)
+func	func_8013407C	padRead	-	called by controllerThread once a frame for the port in play: turns D_801FB280[pad] (what osContGetReadData filled) into gPads[pad] (dead zone, stick length and angle, per-button down/pressed/timers) and appends to the demo record while recording
+func	func_80135568	padReadDemo	-	controllerThread calls it instead of padRead when D_801EC7F0 == 2: feeds the port from the recorded (frame, buttons) pairs in gDemoRecord, ends the demo (levelExitRequest) at the -1 frame or on A/B/Start; outside a world mode it is padRead
+func	func_8013990C	padABStartHeld	-	returns 1 if unk01A (down) of button 0, 1 or 3 is set: A, B, Start by gPadButtonMasks
+func	func_801399EC	padABStartPressed	-	as padABStartHeld on unk036 (went down this frame)
+var	D_801FAA90	gPads	-	Pad[5]: the controller records padInit/padRead fill, indexed by port (D_80202218 is the one in play)
+var	D_801FB280	gContPads	-	OSContPad[4] handed to osContGetReadData (func_801CF5B8) by controllerThread; padRead reads stick_x/stick_y/button from it
+var	D_801FAA08	gContStatus	-	OSContStatus[4] that osContInit fills in padInit
+var	D_801FA9F0	gContMesgQ	-	the OSMesgQueue padInit creates, gives to osSetEventMesg(5, ..) and osContInit
+var	D_801FB264	gContMesgBuf	-	the one-message buffer of gContMesgQ (osCreateMesgQueue(&gContMesgQ, D_801FB264, 1))
+var	D_801FAA20	gSiMesgBuf	-	the eight-message buffer of gSiMesgQ (osCreateMesgQueue(&gSiMesgQ, D_801FAA20, 8))
+var	D_801EC74C	gPadButtonMasks	-	u16[14]: CONT_A, CONT_B, Z, START, L, R, the d-pad and C buttons; padRead tests button & D_801EC74C[i] for Pad's fourteen per-button arrays
+var	D_801EC749	gPad0Present	-	set by padInit only when port 0 has a controller, cleared otherwise; padReadDemo lets a press end the demo only while it is set
+var	D_801EC768	gDemoRecord	-	the demo's (frame, buttons) s16 pairs: padRead appends to it while recording, padReadDemo plays it back and jfree's it at the end; code_80180A80 writes it to the PC
+var	D_801FB260	gDemoCursor	-	the cursor into gDemoRecord: set to its start by padReadDemo, advanced two words per pair by padRead and padReadDemo
+var	D_801EC744	gDemoRecordPort	-	the port whose buttons padRead records (compared with D_80202218 and used as the index of the mask loop)
+var	D_801EC76C	gDemoButtonMask	-	u16[2]: the recorded port's buttons packed one bit per button, this frame and the frame before; a change appends a pair to gDemoRecord
+var	D_801EC772	gDemoNextFrame	-	the frame of the next recorded pair: padReadDemo compares it with D_802004E0 and loads the next pair when they meet; -1 ends the demo
+var	D_801EC774	gDemoEndTimer	-	set to 0x14 when gDemoNextFrame reads -1; padReadDemo counts it down and exits the level when it reaches 0
+var	D_801FA9E4	gDemoButtons	-	the buttons of the current recorded pair; padReadDemo writes them over gContPads[pad].button each frame
+var	D_801FA9E0	gPadRecordFrame	-	the frame padRead last recorded in (compared with D_802004E0, then set to it)
+var	D_801FA9E8	gDemoReadFrame	-	the frame padReadDemo last ran in: a second call in the same frame returns
+member	unk004	stickMag	Pad	sqrtf(stickX^2 + stickY^2) in padRead; tested against 5.0 for movement everywhere
+member	unk008	stickAngle	Pad	atan2Table(stickX, stickY), wrapped, set only when stickMag > 0 (padRead)
+member	unk00C	stickAngle1	Pad	padRead shifts stickAngle into it each frame: the angle a frame ago
+member	unk010	stickAngle2	Pad	padRead shifts stickAngle1 into it: two frames ago
+member	unk014	stickAngle3	Pad	padRead shifts stickAngle2 into it: three frames ago (func_8016536C's skid test compares it with stickAngle)
+member	unk01A	down	Pad	per button: set when the button's mask is in the read-back and the button is not being ignored (padRead)
+member	unk028	downPrev	Pad	per button: padRead copies down into it before updating down
+member	unk036	pressed	Pad	per button: down && !downPrev (padRead)
+member	unk060	ignore	Pad	per button: while set down stays 0; padRead clears it when the button is up; the game sets it to swallow a press until release
+member	unk070	stateFrames	Pad	per button: ++ while down == downPrev, else 0 (padRead)
+member	unk0A8	prevStateFrames	Pad	per button: stateFrames at the moment down changed (padRead)
+member	unk0E0	sincePressed	Pad	per button: 0 on pressed, else ++; padInit starts it at 999999
+member	unk118	present	Pad	padInit sets it for a port whose pattern bit is set and whose OSContStatus has no error
+member	unk188	stickMag1	Pad	padRead copies stickMag into it first: the length a frame ago
+member	unk18C	stickMag2	Pad	padRead copies stickMag1 into it: two frames ago
+#
+# --- the player's controls and the look-around view (src/code_80133E60.c) ---
+func	func_801366E8	playerControls	-	levelUpdate calls it each frame in a level: the pause request (button 3), the look-around view, and the stick turned into the player's heading and a push on the player or the ball, by the player's state
+func	func_8013640C	lookViewEnter	-	playerControls calls it on a C-up press (button 12) in the normal mode: gControlMode = 0, the eye's radius to 5 so it can be flown to the player's head, its yaw kept in gLookSavedYaw
+func	func_801364D0	lookViewExit	-	ends the look-around view: the camera's look-at put in front of the eye, gControlMode back to 1, the eye's radius back to 40; also the camera reset (func_80162D18)
+func	func_80139ACC	actorCapSpeedXZ	-	scales an actor's x/z velocity back to arg1 (or eases it by 0.9 when arg2 > arg1) when its horizontal length exceeds arg1; playerControls ends every push with it
+var	D_801EC740	gControlMode	-	0 in the look-around view (lookViewEnter), 1 normal (lookViewExit), 2 when code_8011AB30's func_8011BCB8 hides the player and points the camera at the ball; nearly every player state test needs 1
+var	D_801FAA1C	gLookSavedYaw	-	the eye's yaw kept by lookViewEnter; playerControls turns the eye back to it on leaving the view
+#
+# --- the player (src/code_80165340.c) ---
+type	Unk5AC	Player	-	the player's record (0x5AC at 0x8028FBD8): state timers and locks, the probe actors, the thought bubble, the sound slots; every member named so far is read or written by the player's own functions
+var	D_8028FBD8	gPlayer	-	the one Player record; playerInit zeroes it (memZero 0x5AC) and rebuilds its embedded actors
+var	D_802902D8	gPlayerActor	-	the actor playerControls moves by the stick and whose unkD4->unk04 is the state playerSetState sets and playerStateUpdate switches on
+var	D_80290188	gPlayerStats	-	s32[25]: [2] lives (playerLoseLife decrements it, the HUD prints it "%2d"), [3] health (playerDamage subtracts from it, refilled to 3), [5..19] power-up timers (capped by playerDie), [21] hit flicker, [22..24] the potion held and cast (state 32)
+var	D_801EEC44	gPlayerStateTable	-	u8[45][45]: playerUpdate walks the current state's row and enters the first allowed next state that playerCanEnterState accepts
+var	D_801EEC40	gPlayerSizeScale	-	0.05, or 0.025 on level 0x13 (playerInit): every size playerScaleSize sets is scaled by it, and the jump speeds by it / 0.05
+var	D_801EEBD0	gPlayerBlur	-	the "Blur" trail object (jalloc(0x578, 1, "Blur")) playerStateUpdate's head keeps while power-up 10 runs, freed when it ends
+var	D_8028FBB8	gGloveTex	-	Src*[2]: playerInit loads "white.bmp" into [0] and "whitered.bmp" into [1] (func_8014FCF8)
+var	D_80290200	gPlayerEdgePoint	-	playerFindEdge stores the point of the crossed edge here; the edge and ledge states pull the player toward it (func_8015F910)
+func	func_80171924	playerUpdate	-	levelUpdate calls it once a frame: timers, falls, hurt flicker, power-up shapes, then the catapult, platform gears and playerStateUpdate, and while gPlayer.unk00 is 0 the first state of gPlayerStateTable's row that playerCanEnterState allows
+func	func_8016A058	playerStateUpdate	-	called by playerUpdate only: the head every frame, then a switch on gPlayerActor.unkD4->unk04 with one body per player state
+func	func_80167604	playerSetState	-	stores its argument as gPlayerActor.unkD4->unk04 (the old one in unk06), zeroes the frames in state, and starts the state's animations and motion; called from fifteen files
+func	func_8016536C	playerCanEnterState	-	one case per state: the pad, view mode and contact conditions under which playerUpdate may enter it (it walks gPlayerStateTable and calls this for each allowed state)
+func	func_80165340	playerStateAllowed	-	returns gPlayerStateTable[arg0][arg1]; nothing calls it
+func	func_801758D0	playerInit	-	sets the player up as the glove ("white.bmp", "whitered.bmp", its ActBeh constants, radius 13), with arg0 also zeroing gPlayer and rebuilding its actors; on level 0x28 the robot ("bot_foot_R" ...); called by level load (code_8011C7F0) and code_80179810
+func	func_801735E8	playerCatapultUpdate	-	prints "catapult activated\n" when it starts a catapult under the player; pulls the player (or the ball) to the arm's cup, swings the arm and throws
+func	func_80173CE8	playerLockInput	-	raises gPlayer.unk1C to at least arg0 in game modes 4 and 5; while unk1C is set padRead reads the port as idle and playerControls returns
+func	func_80173D28	playerFindEdge	-	whether the player and actor a lie on opposite sides of an edge of plane pl (x/z); if so the player faces along it, gPlayerEdgePoint gets the crossing point, and 1 is returned
+func	func_801743A8	playerDamage	-	takes arg1 points (1 for 0) off gPlayerStats[3]; at 0 or less playerDie, otherwise a hurt sound, 0x3C frames of flicker, state 0x1C and a knock-back by arg0; called by the enemy, bullet, spike and level files
+func	func_80174058	playerDie	-	state 0x1C, power-up timers capped, then the dying animation and sound by arg0 and gPlayer.unk1E = 0x50, whose end runs playerLoseLife (level 0x28: playerLoseLife at once)
+func	func_8017479C	playerLoseLife	-	when the dying countdown ends: game over (func_80128F0C) exits the level with reason 5, otherwise gPlayerStats[2] (lives, printed by the HUD) is decremented (unless D_80297BEC & 8) and health refilled to 3
+func	func_80174B58	playerBallInReach	-	whether the ball is free or the player's and within reach (radii plus 2.5 * 20, or falling within 20 in plan); playerCanEnterState's test for state 31, which drops the ball when it fails
+func	func_8017723C	playerCanTakeBall	-	whether the ball is free and grounded, the player grounded, no contact plane of the player between them, and the two within 40 (distance squared < 1600); the test for state 34
+func	func_80175388	playerScaleSize	-	*a = b * gPlayerSizeScale / 0.05, scaled again by the player's x scale while power-up 9 runs; every state sets the player's contact size with it
+func	func_8017574C	playerCheckSlide	-	on landing on a plane steeper than its surface kind allows: confirms state 0x23 or enters it (the slide), recording in unk570/unk530 how steep
+func	func_80175EC0	playerRideUpdate	-	moves the player onto the back of the actor it is tied to (gPlayerActor.unk2C), sampling that actor's animation tracks, and takes its velocity; state 36's body
+func	func_801764A8	playerLetGoRide	-	the player lets go of the enemy record in gPlayer.unk4F0 (its program restarted, func_80197794), then jumps off (state 2 entry, kept as 9); Z in states 36 and 40
+func	func_801766C0	playerLetGo	-	the jump-off half of playerLetGoRide alone: state 2 entry, state 9, half the vertical speed, a push of -10, the Z press cleared
+func	func_80176AFC	playerRestoreGlove	-	puts the plain glove back: the alternate model's slot 0x3A released, "goodglov.ndo" loaded (func_80151FD0), playerInit(0), state 2
+func	func_80176C70	playerMakeFootprint	-	jalloc(0x90, 1, "Footprnt") on the plane under the player, kept in gPlayer.unk558; state 19 (the pound's landing) makes it
+func	func_80176E9C	playerFootprintUpdate	-	while gPlayer.unk554 counts down, throws up the ball and hits (func_80196610) the enemies inside the footprint's radius; playerUpdate's first call
+func	func_80177390	playerThoughtBubble	-	(re)makes the two sprites of gPlayer.unk568: "thought.bmp" ("Spr") and the widget arg0 above it; state 42's entry
+func	func_8017753C	playerFootsteps	-	plays the step sounds 0x94/0x95 (a splash in water) at animation frames 27/69/85 and 58/76/90 (func_80133E24); called by the walking states
+func	func_8017797C	playerToIdle	-	playerSetState(0), then state 2 if the player is touching nothing
+#
+# --- batch 2: the Player record's members (include/structs.h) ---
+member	unk00	stateLock	Player	playerUpdate walks gPlayerStateTable only while it is 0; it counts down, or with 1000+n waits for animation n to finish, or at 2000 waits for the player to touch ground (playerUpdate's tail); states set it on entry
+member	unk10	lastState	Player	playerUpdate stores the state (gPlayerActor.unkD4->unk04) into it at the end of each frame; state 2's entry tests it for 0x14
+member	unk12	stateFrames	Player	zeroed by playerSetState, ++ at the end of every playerUpdate: the frames spent in the present state; most state bodies and tests time themselves by it
+member	unk14	gait	Player	the walk body (states 1/29) sets it from the speed: -1 still, 0 slow, 1 middle, 2 fast, and starts animation 0x18/0xC/0x3A when it changes; state 20 uses -1/3
+member	unk15	gaitPrev	Player	playerUpdate copies gait into it each frame; playerCanEnterState's skid test reads it (== 2)
+member	unk18	contactPrev	Player	playerUpdate stores gPlayerActor.unkD8->unk188 (the contact count) into it each frame, after comparing for contactFrames
+member	unk1C	inputLock	Player	playerLockInput raises it, playerUpdate counts it down; while set padRead reads the port as idle and playerControls returns
+member	unk1E	deathTimer	Player	playerDie sets 0x50; playerUpdate counts it down, holding the player (early return), and calls playerLoseLife when it reaches 0; playerDamage does nothing while it runs
+member	unk20	idleFrames	Player	playerUpdate: ++ while the player touches ground with no stick and no A/B/Z/L/R, else 0; state 0 plays its idle animations past 400 and state 3 goes to 0x2B at 400
+member	unk28	fallFrames	Player	playerUpdate: ++ while falling faster than -14.25 (-10.5 with flag 0x8000) with no contact, else 0; past 0xF the fall sound and state 2, past 8/0x10 playerDamage on landing
+member	unk2C	airJumpUsed	Player	state 2's body makes the second jump only while it is 0 and then sets it; cleared when the player touches ground, set on a long fall
+member	unk114	probe	Player	the actor playerCanEnterState (case 25) and playerSetState (case 9) move ahead of the player and collide (func_8015C1D4, func_80157708) to find a ledge or a wall; playerInit gives it radius 10
+member	unk4B8	catapult	Player	the platform whose catapult is working the player: playerCatapultUpdate sets it on "catapult activated" and clears it when the arm is back
+member	unk4F0	ridden	Player	the actor the player rides: state 36's entry sets it from gPlayerActor.unk2C, states 36 and 40 position the player on it, playerLetGoRide restarts its enemy program and clears it
+member	unk4F4	rideOffset	Player	state 40 rotates the player's offset on the ridden actor into it; code_8015C350 adds it, rotated, to the ridden actor's position
+member	unk500	rideSphere	Player	the index of the ridden actor's collision sphere (unkD8->unk058[]) whose centre state 40 and code_8015C350 put the player at
+member	unk546	otherGlove	Player	func_80176758 sets it when it rebuilds the player as the other glove (model D_802996E4, behaviour D_801EEB10, state 0x25); playerRestoreGlove clears it; playerDamage then costs the glove instead of health
+member	unk548	footprintPos	Player	playerMakeFootprint copies the footprint particle's position here; playerFootprintUpdate centres the blast on it
+member	unk554	footprintFrames	Player	playerMakeFootprint sets it to the footprint's size n; playerFootprintUpdate counts it down and acts while it is > 0
+member	unk558	footprint	Player	the "Footprnt" particle playerMakeFootprint allocates
+member	unk568	thought	Player	the two sprites of the thought bubble (playerThoughtBubble); playerUpdate frees them outside state 42
+member	unk574	sfx	Player	two SfxSlots: [0] the fall sound 0xA0 (playerUpdate, playerDie), [1] the loops of power-up 10 and state 33 (playerStateUpdate)
+member	unk52C	contactFrames	Player	playerUpdate: ++ while the contact count equals contactPrev, else 0; the slide check in state 2 needs >= 3
+#
+# --- batch 3: more globals ---
+var	D_801EC748	gPauseBlocked	-	playerControls asks for the pause (Start pressed) only while it is 0, its one reader; code_8012ACC0 sets it as it starts demo playback and code_8012C5E0 sets it, code_8011C7F0 clears it
+var	D_801EEBD4	gRideBlur	-	the second "Blur" trail (jalloc(0x578, 1, "Blur")), made and stepped by state 40's body along the ridden actor's sphere 1; freed on frame 1 of a level
+var	D_801EC784	gLookEyeStep	-	in the look-around view playerControls moves the eye toward its place by at most this much a frame (vec3AccScaled by D_801EC784 / distance)
+var	D_801EC788	gLookAtDistance	-	lookViewExit puts the camera's look-at point this far in front of the eye (scaled by the zoom clamped to [0.5, 1])
+var	D_801EC794	gLookExitPitch	-	the pitch playerControls turns the eye back to on leaving the look-around view (with gLookSavedYaw)
+#
+# --- batch 4 ---
+func	func_80176758	playerGloveChangeUpdate	-	playerUpdate calls it while gPlayer.unk540[2] runs: shrinks the player and rebuilds it as the other glove (model D_802996E4, otherGlove = 1, state 0x25), or shrinks it back and calls playerRestoreGlove
+func	func_80174D4C	playerCompanionsUpdate	-	moves the three actors embedded in gPlayer at +0x1F8/+0x2DC (circling the player 20 out, bobbing on sineWave, shrinking on their timers) and +0x3C0 (hung 22 off what it is tied to); playerUpdate calls it every frame

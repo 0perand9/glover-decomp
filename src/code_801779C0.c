@@ -7,7 +7,7 @@
  * functions.  -O2, measured: no `addu $fp,$sp,$zero` in the object.
  *
  * Lower seam: FILL, the single NON-ZERO word 0x00000300 at 0x801779BC.
- * func_8017797C's jr $ra is at 0x801779B4 and its delay slot is the zero word
+ * playerToIdle's jr $ra is at 0x801779B4 and its delay slot is the zero word
  * at 0x801779B8, so the slot is already spent; cc1's nop is always
  * 0x00000000, so a non-zero word above a spent delay slot is linker fill.
  * Upper seam: FILL, "24360000 00000000" at 0x80179808 -- a boundary
@@ -629,7 +629,7 @@ s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3) {
     s32 h;
 
     vol = arg2;
-    d = vec3DistSq(&D_8028F8E0.pos, arg1);
+    d = vec3DistSq(&gCamEye.pos, arg1);
     if ((f32)(D_801EF480 * D_801EF480) < d) {
         return 0;
     }
@@ -637,9 +637,9 @@ s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3) {
     t = (f32)D_801EF480 - d;
     t = t / (f32)D_801EF480;
     vol = vol * t;
-    vecXZSub(&sp18, arg1, &D_8028F8E0.pos);
+    vecXZSub(&sp18, arg1, &gCamEye.pos);
     d = angleWrap(atan2Table(sp18.x, sp18.z));
-    t = angleDist(angleWrap(D_8028F8E0.rot.y + 1.570796327), d) * (255.0 / 3.141592654);
+    t = angleDist(angleWrap(gCamEye.rot.y + 1.570796327), d) * (255.0 / 3.141592654);
     if (arg0 != 0) {
         vol = vol * 1.8;
         if (vol > 255.0f) {
@@ -651,7 +651,7 @@ s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3) {
     } else {
         h = 0;
     }
-    if (D_801EF484 != 0 || D_8028F8E0.stats->unk09 != 0) {
+    if (D_801EF484 != 0 || gCamEye.stats->unk09 != 0) {
         func_801C0E3C(h, 0x1E);
     }
     return h;
@@ -679,10 +679,10 @@ s32 func_801783A8(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3, f32 arg4) {
     s32 h;
 
     vol = arg2;
-    if (vec3Dist(&D_8028F8E0.pos, arg1) - arg4 < 0.0f) {
+    if (vec3Dist(&gCamEye.pos, arg1) - arg4 < 0.0f) {
         d = 0.0f;
     } else {
-        d = vec3Dist(&D_8028F8E0.pos, arg1) - arg4;
+        d = vec3Dist(&gCamEye.pos, arg1) - arg4;
     }
     if ((f32)D_801EF480 < d) {
         return 0;
@@ -690,9 +690,9 @@ s32 func_801783A8(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3, f32 arg4) {
     t = (f32)D_801EF480 - d;
     t = t / (f32)D_801EF480;
     vol = vol * t;
-    vecXZSub(&sp18, arg1, &D_8028F8E0.pos);
+    vecXZSub(&sp18, arg1, &gCamEye.pos);
     d = angleWrap(atan2Table(sp18.x, sp18.z));
-    t = angleDist(angleWrap(D_8028F8E0.rot.y + 1.570796327), d) * (255.0 / 3.141592654);
+    t = angleDist(angleWrap(gCamEye.rot.y + 1.570796327), d) * (255.0 / 3.141592654);
     if (arg0 != 0) {
         vol = vol * 1.8;
         if (vol > 255.0f) {
@@ -704,7 +704,7 @@ s32 func_801783A8(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3, f32 arg4) {
     } else {
         h = 0;
     }
-    if (D_801EF484 != 0 || D_8028F8E0.stats->unk09 != 0) {
+    if (D_801EF484 != 0 || gCamEye.stats->unk09 != 0) {
         func_801C0E3C(h, 0x1E);
     }
     return h;
@@ -799,10 +799,10 @@ void func_80178760(SfxSlot *s) {
         return;
     }
     if (s->unk18 != 0.0f) {
-        if (vec3Dist(&D_8028F8E0.pos, s->unk14) - s->unk18 < 0.0f) {
+        if (vec3Dist(&gCamEye.pos, s->unk14) - s->unk18 < 0.0f) {
             f = 0.0f;
         } else {
-            f = vec3Dist(&D_8028F8E0.pos, s->unk14) - s->unk18;
+            f = vec3Dist(&gCamEye.pos, s->unk14) - s->unk18;
         }
         if ((f32)D_801EF480 < f) {
             if (s->handle != 0) {
@@ -813,7 +813,7 @@ void func_80178760(SfxSlot *s) {
             return;
         }
     } else {
-        f = vec3DistSq(&D_8028F8E0.pos, s->unk14);
+        f = vec3DistSq(&gCamEye.pos, s->unk14);
         if ((f32)(D_801EF480 * D_801EF480) < f) {
             if (s->handle != 0) {
                 func_801C0B70(s->handle, 0);
@@ -827,12 +827,12 @@ void func_80178760(SfxSlot *s) {
     f = (f32)D_801EF480 - f;
     f = f / (f32)D_801EF480;
     s->vol = (f32)s->unk04 * f;
-    vecXZSub(&sp18, s->unk14, &D_8028F8E0.pos);
+    vecXZSub(&sp18, s->unk14, &gCamEye.pos);
     f = angleWrap(atan2Table(sp18.x, sp18.z));
-    f = angleDist(angleWrap(D_8028F8E0.rot.y + 1.570796327), f) * (255.0 / 3.141592654);
+    f = angleDist(angleWrap(gCamEye.rot.y + 1.570796327), f) * (255.0 / 3.141592654);
     if (s->handle == 0) {
         s->handle = func_801C08E4(s->unk12, s->vol, f, 0, -1);
-        if (D_801EF484 != 0 || D_8028F8E0.stats->unk09 != 0) {
+        if (D_801EF484 != 0 || gCamEye.stats->unk09 != 0) {
             func_801C0E3C(s->handle, 0x1E);
         }
         D_801EF488++;
@@ -980,10 +980,10 @@ void func_80178E98(void) {
         next = n->prev;
         if (n->slot.unk14 == &D_801ED3C4) {
             if (n->slot.unk12 == 0xDF) {
-                f = sineWave(50.0f, D_802004E0, 0) * 30.0f + 128.0f;
+                f = sineWave(50.0f, gModeFrames, 0) * 30.0f + 128.0f;
                 func_801C0D40(n->slot.handle, (f - 128.0f) / 10.0);
                 func_801C0DAC(n->slot.handle, f);
-                f = (sineWave(60.0f, D_802004E0, 0) + 1.0f) / 4.0f + 0.5;
+                f = (sineWave(60.0f, gModeFrames, 0) + 1.0f) / 4.0f + 0.5;
                 f = f * (f32)n->slot.unk0C;
                 v = f;
                 func_801C0C70(n->slot.handle, v);
@@ -1067,7 +1067,7 @@ void func_80179468(Cue *arg0) {
     D_801EF490 = arg0;
 }
 
-/* Whether the music clock D_802004E0 has reached position (arg0, arg1).  The
+/* Whether the music clock gModeFrames has reached position (arg0, arg1).  The
  * built-in table D_801EF494 counts in whole units offset by 4; any other
  * table counts 20 to the unit plus 0.8 per sub-unit.
  *
@@ -1076,7 +1076,7 @@ void func_80179468(Cue *arg0) {
  * words:
  *   - the result is `return 1` / `return 0`, not the value of the
  *     comparison: the ROM branches and loads 0 or 1 where an `==` used as a
- *     value would be xor/sltiu, and it loads D_802004E0 once in each arm
+ *     value would be xor/sltiu, and it loads gModeFrames once in each arm
  *     with the two compares cross-jumped into one tail;
  *   - the tick count is assigned back to arg0.  A parameter that is never
  *     assigned is substituted into an inlined body as the caller's own
@@ -1093,14 +1093,14 @@ __inline s32 func_80179480(s16 arg0, s16 arg1) {
     f32 f;
 
     if (D_801EF490 == D_801EF494) {
-        if (D_802004E0 == arg0 + 4) {
+        if (gModeFrames == arg0 + 4) {
             return 1;
         }
     } else {
         arg0 = arg0 * 20;
         f = (f32)arg1 * 0.8;
         arg0 = arg0 + f;
-        if (D_802004E0 == arg0) {
+        if (gModeFrames == arg0) {
             return 1;
         }
     }

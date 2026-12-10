@@ -30,7 +30,7 @@ typedef struct Gfx {
 
 /* One RSP vertex: position, flag, texture coordinates, colour (G_VTX loads
  * them, 0x10 bytes each). code_8014F400.c, code_80150110.c and
- * code_80188F90.c fill them member by member; a Ptcl carries four.
+ * code_80188F90.c fill them member by member; a Footprint carries four.
  *
  * The union's alignment member is the SDK's and is not decoration:
  * code_801B7B40.c copies vertices whole, and each copy is four word moves,

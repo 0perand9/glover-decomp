@@ -15,16 +15,16 @@
  * bytes at 0x802978E0 in front, which the ladder would have filled with the
  * camera, are not claimed. notes/DATA_HIGH_EXTENTS.md has the extent. */
 Cam D_802978E8;
-Src *D_80297900;
-Src *D_80297904;
-Src *D_80297908;
-Src *D_8029790C;
-Src *D_80297910;
-Src D_80297918[1];
-Src *D_8029793C;
+Texture *D_80297900;
+Texture *D_80297904;
+Texture *D_80297908;
+Texture *D_8029790C;
+Texture *D_80297910;
+Texture D_80297918[1];
+Texture *D_8029793C;
 Actor D_80297940[3];
 u32 D_80297BEC;
-Src *D_80297BF0;
+Texture *D_80297BF0;
 
 
 typedef struct Rec {
@@ -112,15 +112,15 @@ void func_80180A80(void) {
     if (D_80297BEC & 0x20) {
         func_8011BCB8();
     }
-    if (D_8028F9C8.unk1A4 == 0 && D_801EC7D2 == 0) {
+    if (gCamera.unk1A4 == 0 && D_801EC7D2 == 0) {
         sp10.x = 0.0f;
         sp10.y = 0.0f;
         sp10.z = 100.0f;
-        vec3RotateAxis(&sp10, &sp10, -D_8028F8E0.rot.x, 0);
-        vec3RotateY(&sp10, &sp10, D_8028F8E0.rot.y);
-        D_8028F9C8.unk004.pos.x = D_8028F8E0.pos.x + sp10.x;
-        D_8028F9C8.unk004.pos.y = D_8028F8E0.pos.y + sp10.y;
-        D_8028F9C8.unk004.pos.z = D_8028F8E0.pos.z + sp10.z;
+        vec3RotateAxis(&sp10, &sp10, -gCamEye.rot.x, 0);
+        vec3RotateY(&sp10, &sp10, gCamEye.rot.y);
+        gCamera.lookAt.pos.x = gCamEye.pos.x + sp10.x;
+        gCamera.lookAt.pos.y = gCamEye.pos.y + sp10.y;
+        gCamera.lookAt.pos.z = gCamEye.pos.z + sp10.z;
     }
 }
 
@@ -143,7 +143,7 @@ void func_80180B78(void) {
     s32 i;
     f32 t;
 
-    if (*(u32 *)&D_801FAA90[4].unk036[10] & 0xFFFF0000) {
+    if (*(u32 *)&gPads[4].pressed[10] & 0xFFFF0000) {
         count = 0;
         found = 0;
         for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
@@ -163,8 +163,8 @@ void func_80180B78(void) {
         }
         /* The loop above leaves p at the list head, which is where the walks
          * below start when the current selection is not in the list. */
-        sp10 = D_802902D8.pos;
-        if (D_801FAA90[4].unk036[11]) {
+        sp10 = gPlayerActor.pos;
+        if (gPads[4].pressed[11]) {
             if (found) {
                 for (p = D_802904D0.sentinel.unk00; p != D_801EFCB4; p = p->unk00) {
                     ;
@@ -174,7 +174,7 @@ void func_80180B78(void) {
                    (p == D_801EFCB4 && count >= 2)) {
                 p = p->unk00;
             }
-        } else if (D_801FAA90[4].unk036[10]) {
+        } else if (gPads[4].pressed[10]) {
             if (found) {
                 for (p = D_802904D0.sentinel.unk00; p != D_801EFCB4; p = p->unk04) {
                     ;
@@ -186,7 +186,7 @@ void func_80180B78(void) {
             }
         }
         D_801EFCB4 = p;
-        mode = D_802902D8.stats->state;
+        mode = gPlayerActor.stats->state;
         if (mode == 3 || mode == 14) {
             cam = &gBall;
             gBall.pos = D_801EFCB4->act.pos;
@@ -207,11 +207,11 @@ void func_80180B78(void) {
                 /* Chained: the first store goes through a pointer, which
                  * wipes cse's memory table, so two statements reload
                  * cam->unkD8. */
-                cam->col->unk178[0] = cam->col->unk178[1] = D_801EFCB4;
+                cam->col->plats[0] = cam->col->plats[1] = D_801EFCB4;
             }
         }
-        cam = &D_802902D8;
-        D_802902D8.pos = D_801EFCB4->act.pos;
+        cam = &gPlayerActor;
+        gPlayerActor.pos = D_801EFCB4->act.pos;
         if (D_801EFCB4->unk30 != NULL) {
             if (1.0f < D_801EFCB4->unk30->a.y) {
                 t = D_801EFCB4->unk30->a.y;
@@ -220,13 +220,13 @@ void func_80180B78(void) {
             }
             cam->pos.y += cam->radius + D_801EFCB4->unk08.y * D_801EFCB4->act.scale.y / t;
         } else {
-            D_802902D8.pos.y += D_802902D8.radius + D_801EFCB4->unk08.y;
+            gPlayerActor.pos.y += gPlayerActor.radius + D_801EFCB4->unk08.y;
         }
         cam->prevPos = cam->pos;
         cam->vel = D_801ED3C4;
         cam->vel.y -= gGravity;
         if (!(D_801EFCB4->unk14 & 4)) {
-            cam->col->unk178[0] = cam->col->unk178[1] = D_801EFCB4;
+            cam->col->plats[0] = cam->col->plats[1] = D_801EFCB4;
         }
         /* Save the previous eye/target, then apply the delta the level moved
          * by. The "previous" copy of each vector lives in the 12 bytes right
@@ -255,91 +255,91 @@ void func_80180B78(void) {
          * first instead -- a separate D_8028F920 destination -- the source's
          * pseudo is exactly &D_8028F914, .x shares it as a plain register,
          * and the ROM's symbolic .x load becomes 0($reg). */
-        (&D_8028F8E0.pos)[1] = D_8028F8E0.pos;
-        (&D_8028F9C8.unk004.pos)[1] = D_8028F9C8.unk004.pos;
-        D_8028F8E0.pos.x -= sp10.x;
-        D_8028F8E0.pos.y -= sp10.y;
-        D_8028F8E0.pos.z -= sp10.z;
-        D_8028F9C8.unk004.pos.x -= sp10.x;
-        D_8028F9C8.unk004.pos.y -= sp10.y;
-        D_8028F9C8.unk004.pos.z -= sp10.z;
-        D_8028F8E0.pos.x += D_802902D8.pos.x;
-        D_8028F8E0.pos.y += D_802902D8.pos.y;
-        D_8028F8E0.pos.z += D_802902D8.pos.z;
-        D_8028F9C8.unk004.pos.x += D_802902D8.pos.x;
-        D_8028F9C8.unk004.pos.y += D_802902D8.pos.y;
-        D_8028F9C8.unk004.pos.z += D_802902D8.pos.z;
+        (&gCamEye.pos)[1] = gCamEye.pos;
+        (&gCamera.lookAt.pos)[1] = gCamera.lookAt.pos;
+        gCamEye.pos.x -= sp10.x;
+        gCamEye.pos.y -= sp10.y;
+        gCamEye.pos.z -= sp10.z;
+        gCamera.lookAt.pos.x -= sp10.x;
+        gCamera.lookAt.pos.y -= sp10.y;
+        gCamera.lookAt.pos.z -= sp10.z;
+        gCamEye.pos.x += gPlayerActor.pos.x;
+        gCamEye.pos.y += gPlayerActor.pos.y;
+        gCamEye.pos.z += gPlayerActor.pos.z;
+        gCamera.lookAt.pos.x += gPlayerActor.pos.x;
+        gCamera.lookAt.pos.y += gPlayerActor.pos.y;
+        gCamera.lookAt.pos.z += gPlayerActor.pos.z;
     }
-    if (D_801FAA90[4].unk036[4]) {
+    if (gPads[4].pressed[4]) {
         D_801EAA48[gSaveSlotIndex].unk00 = D_801EAA48[gSaveSlotIndex].unk04 = -1;
     }
-    if (D_801FAA90[4].unk036[2]) {
+    if (gPads[4].pressed[2]) {
         D_801EFCA0 = (D_801EFCA0 + 1) % 3;
     }
-    if (D_801FAA90[4].unk01A[2]) {
-        if (D_801FAA90[4].stickX >= 0x10) {
+    if (gPads[4].down[2]) {
+        if (gPads[4].stickX >= 0x10) {
             D_802978E8.unk0C.x += 10.0;
         }
-        if (D_801FAA90[4].stickX < -0xF) {
+        if (gPads[4].stickX < -0xF) {
             D_802978E8.unk0C.x -= 10.0;
         }
-        if (D_801FAA90[4].stickY >= 0x10) {
+        if (gPads[4].stickY >= 0x10) {
             D_802978E8.unk0C.z += 10.0;
         }
-        if (D_801FAA90[4].stickY < -0xF) {
+        if (gPads[4].stickY < -0xF) {
             D_802978E8.unk0C.z -= 10.0;
         }
-        if (D_801FAA90[4].unk01A[1]) {
+        if (gPads[4].down[1]) {
             D_802978E8.unk0C.y += 10.0;
         }
-        if (D_801FAA90[4].unk01A[0]) {
+        if (gPads[4].down[0]) {
             D_802978E8.unk0C.y -= 10.0;
         }
     } else {
-        if (D_801FAA90[4].stickX > 0) {
+        if (gPads[4].stickX > 0) {
             D_802978E8.unk00.x += 10.0;
         }
-        if (D_801FAA90[4].stickX < 0) {
+        if (gPads[4].stickX < 0) {
             D_802978E8.unk00.x -= 10.0;
         }
-        if (D_801FAA90[4].stickY > 0) {
+        if (gPads[4].stickY > 0) {
             D_802978E8.unk00.z -= 10.0;
         }
-        if (D_801FAA90[4].stickY < 0) {
+        if (gPads[4].stickY < 0) {
             D_802978E8.unk00.z += 10.0;
         }
-        if (D_801FAA90[4].unk01A[1]) {
+        if (gPads[4].down[1]) {
             D_802978E8.unk00.y += 10.0;
         }
-        if (D_801FAA90[4].unk01A[0]) {
+        if (gPads[4].down[0]) {
             D_802978E8.unk00.y -= 10.0;
         }
     }
     D_802978E8.unk0C.x = (D_802978E8.unk0C.x < 10.0f) ? 10.0f : D_802978E8.unk0C.x;
     D_802978E8.unk0C.y = (D_802978E8.unk0C.y < 10.0f) ? 10.0f : D_802978E8.unk0C.y;
     D_802978E8.unk0C.z = (D_802978E8.unk0C.z < 10.0f) ? 10.0f : D_802978E8.unk0C.z;
-    if (D_801FAA90[4].unk036[6]) {
+    if (gPads[4].pressed[6]) {
         func_80177A14((D_80290428 - 1) % 61);
     }
-    if (D_801FAA90[4].unk01A[7]) {
-        func_80189BE8(&D_802991A0, 0, 0.0f, 0.2f);
-        func_80189BE8(&D_802991A0, 1, 0.0f, 0.2f);
+    if (gPads[4].down[7]) {
+        lightTurnBy(&gLights, 0, 0.0f, 0.2f);
+        lightTurnBy(&gLights, 1, 0.0f, 0.2f);
     }
-    if (D_801FAA90[4].unk036[7]) {
+    if (gPads[4].pressed[7]) {
         func_80177A14((D_80290428 + 1) % 61);
     }
-    if (D_801FAA90[4].unk01A[8]) {
-        func_801B760C(&D_802902D8.pos);
+    if (gPads[4].down[8]) {
+        func_801B760C(&gPlayerActor.pos);
     }
-    if (D_801FAA90[4].unk01A[9]) {
-        func_80189BE8(&D_802991A0, 0, -0.2f, 0.0f);
-        func_80189BE8(&D_802991A0, 1, -0.2f, 0.0f);
+    if (gPads[4].down[9]) {
+        lightTurnBy(&gLights, 0, -0.2f, 0.0f);
+        lightTurnBy(&gLights, 1, -0.2f, 0.0f);
     }
     if (D_80297BEC & 2) {
-        if (D_801FAA90[D_80202218].unk036[4] != 0) {
+        if (gPads[D_80202218].pressed[4] != 0) {
             if (func_8015C4C8() == 0) {
-                if (gBall.owner != (Plat *)&D_802902D8) {
-                    func_801963AC();
+                if (gBall.owner != (Plat *)&gPlayerActor) {
+                    nmeReleaseBall();
                     /* Every access here goes through one pointer to the
                      * free camera, including the two 12-byte copies. Same
                      * mechanism as the eye/target block above: with all
@@ -358,7 +358,7 @@ void func_80180B78(void) {
                      * struct makes cse share one address register between
                      * the two copies. */
                     cam = &gBall;
-                    cam->pos = D_802902D8.pos;
+                    cam->pos = gPlayerActor.pos;
                     cam->pos.y += cam->radius + 20.0f;
                     cam->vel.x = cam->vel.y = cam->vel.z = 0.0f;
                     cam->prevPos = cam->pos;
@@ -368,24 +368,24 @@ void func_80180B78(void) {
             }
         }
     }
-    if (D_801FAA90[4].unk036[5]) {
+    if (gPads[4].pressed[5]) {
         if (gPhysicsOn == 0) {
             gPhysicsOn = 1;
-            D_802902D8.beh->accel /= 3.0f;
+            gPlayerActor.beh->accel /= 3.0f;
         } else {
             gPhysicsOn = 0;
-            D_802902D8.beh->accel *= 3.0f;
+            gPlayerActor.beh->accel *= 3.0f;
         }
     }
-    cam = (D_802902D8.stats->state == 3) ? &gBall : &D_802902D8;
-    if (D_801FAA90[4].unk01A[0]) {
-        if (D_801FAA90[4].unk036[1]) {
+    cam = (gPlayerActor.stats->state == 3) ? &gBall : &gPlayerActor;
+    if (gPads[4].down[0]) {
+        if (gPads[4].pressed[1]) {
             if (D_801EC7F0 == 1) {
                 /* This store is what makes the cursor `s16 *`: the ROM loads
                  * the constant with `li $v0,-1`, and through a u16 pointer
                  * cc1 gives `li $v0,0xFFFF` (measured, one word). */
-                *D_801FB260 = -1;
-                D_801FB260++;
+                *gDemoCursor = -1;
+                gDemoCursor++;
                 sprintf(D_802846F8, "c:\\n64\\oddballs\\incbins\\records\\%s.moo",
                         &D_801E6910[gGameState[0].level]);
                 for (i = 0; i < strlen(D_802846F8); i++) {
@@ -398,35 +398,35 @@ void func_80180B78(void) {
                  * the ROM's registers are unreachable: the counter and
                  * loop.c's giv swap $s0/$s1 and the count lands in $a2.
                  * Measured -- see probe_func80180B78_loop.py. */
-                i = (u8 *)D_801FB260 - (u8 *)D_801EC768;
+                i = (u8 *)gDemoCursor - (u8 *)gDemoRecord;
                 if (i & 0xF) {
                     /* Must be "+=". Written "i = i + 0x10 - i % 0x10" fold
                      * cancels the i against the one inside the expansion of
                      * %, giving (i/16)*16 + 16 and no subu pair. */
                     i += 0x10 - i % 0x10;
                 }
-                *(s32 *)D_801EC768 = i;
-                func_8010D728(D_801FAA18, D_801EC768, i);
+                *(s32 *)gDemoRecord = i;
+                func_8010D728(D_801FAA18, gDemoRecord, i);
                 func_8010D5FC(D_801FAA18);
-                jfree(&D_801EC768);
+                jfree(&gDemoRecord);
                 D_801EC7F0 = 0;
             }
             gGameState[0].mode = 1;
-            D_8028F814 = 0;
+            gPalAnimTexCount = 0;
             func_8011CCF0();
             return;
         }
     }
-    if (D_801FAA90[4].unk01A[12]) {
+    if (gPads[4].down[12]) {
         cam->vel.y += 2.0f;
-        if (cam == &D_802902D8) {
-            D_802902D8.stats->state = 1;
+        if (cam == &gPlayerActor) {
+            gPlayerActor.stats->state = 1;
         }
     }
-    if (D_801FAA90[4].unk01A[13]) {
+    if (gPads[4].down[13]) {
         cam->vel.y -= 2.0f;
     }
-    if (D_801FAA90[4].unk036[3]) {
+    if (gPads[4].pressed[3]) {
         ballHit();
     }
 }
@@ -637,11 +637,11 @@ void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2) {
  * copy was not (-O3 expanded each of its two calls once more). */
 inline void func_80181FC4(MdlNode *node) {
     node->flags.h.h32 |= 2;
-    if (node->unk34 != NULL) {
-        func_80181FC4(node->unk34);
+    if (node->child != NULL) {
+        func_80181FC4(node->child);
     }
-    if (node->unk38 != NULL) {
-        func_80181FC4(node->unk38);
+    if (node->next != NULL) {
+        func_80181FC4(node->next);
     }
 }
 

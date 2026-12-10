@@ -82,12 +82,12 @@ void func_8018E380(void) {
 
     for (n = D_80299488.sentinel.prev; n != &D_80299488.sentinel; n = n->prev) {
         pos = n->unk08->act.pos;
-        for (a = D_8026A148.sentinel.next; a != &D_8026A148.sentinel; a = a->next) {
-            if (a == &D_802902D8) {
-                if (VEC_LEN_XZ(&D_802902D8.vel) > 1.6
-                    || D_802902D8.col->unk188 == 0) {
-                    if (vec3Dist(&a->pos, &pos) < D_802902D8.col->unk058[0].unk18 + 1.0 + D_801EFDC0) {
-                        func_801743A8(0, 1);
+        for (a = gActors.sentinel.next; a != &gActors.sentinel; a = a->next) {
+            if (a == &gPlayerActor) {
+                if (VEC_LEN_XZ(&gPlayerActor.vel) > 1.6
+                    || gPlayerActor.col->unk188 == 0) {
+                    if (vec3Dist(&a->pos, &pos) < gPlayerActor.col->spheres[0].unk18 + 1.0 + D_801EFDC0) {
+                        playerDamage(0, 1);
                     }
                 }
             } else if (a == &gBall) {
@@ -97,8 +97,8 @@ void func_8018E380(void) {
                     }
                 }
             } else if (a->kind == 0x1C) {
-                if (vec3Dist(&a->pos, &pos) < a->col->unk058[0].unk18 + 4.0 + D_801EFDC0) {
-                    func_80195D50(&D_802996E8[a->stats->enemyIndex]);
+                if (vec3Dist(&a->pos, &pos) < a->col->spheres[0].unk18 + 4.0 + D_801EFDC0) {
+                    nmeKill(&gNmes[a->stats->enemyIndex]);
                 }
             }
         }

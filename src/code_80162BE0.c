@@ -10,8 +10,8 @@
  * this reading, see Camera in include/structs.h for the open question of the
  * base), and a word only src/code_80133E60.c reads, which lies in this block
  * because no block can start at 0x8028FB98 (notes/DATA_HIGH_EXTENTS.md). */
-Actor D_8028F8E0;
-Camera D_8028F9C8;
+Actor gCamEye;
+Camera gCamera;
 s32 D_8028FB98;
 
 /* The two actor sub-objects this file writes to (tags from include/structs.h;
@@ -37,41 +37,41 @@ typedef struct ObjPlane {
  * 0x801EEB7A and 0x801EEBAD are cc1's `.align 2`.
  *
  * The camera's height and distance (include/variables.h declares them, with
- * the zoom step D_801EEB78, 0..2). */
-s32 D_801EEB70 = -30;
-s32 D_801EEB74 = 100;
-s16 D_801EEB78 = 1;
+ * the zoom step gCamZoom, 0..2). */
+s32 gCamHeight = -30;
+s32 gCamDist = 100;
+s16 gCamZoom = 1;
 /* The zoom factor of each step. src/code_80139D70.c rescales the three from
- * D_801EEB94 below, and names them as globals of their own (D_801EEB80;
+ * gCamZoomScaleBase below, and names them as globals of their own (D_801EEB80;
  * src/code_80133E60.c D_801EEB84): offsets in
  * linker_scripts/hardcoded_syms.txt. */
-f32 D_801EEB7C[3] = { 0.8f, 1.2f, 1.6f };
+f32 gCamZoomScale[3] = { 0.8f, 1.2f, 1.6f };
 /* UNKNOWN. Three words nothing in the ROM references, 0.2f, 0.5f and 0.7f
  * by their bytes; defined as what the bytes say because the next table's
  * address depends on them. Whether they are three more elements of the
  * zoom table the ROM does not show. */
 f32 D_801EEB88[3] = { 0.2f, 0.5f, 0.7f };
-/* The zoom factors D_801EEB7C is rescaled from (src/code_80139D70.c reads
+/* The zoom factors gCamZoomScale is rescaled from (src/code_80139D70.c reads
  * all three by name). */
-f32 D_801EEB94[3] = { 0.8f, 1.2f, 1.6f };
+f32 gCamZoomScaleBase[3] = { 0.8f, 1.2f, 1.6f };
 /* UNKNOWN, as D_801EEB88: the same three values, nothing references them. */
 f32 D_801EEBA0[3] = { 0.2f, 0.5f, 0.7f };
 /* Set: button 13 only makes a sound (include/variables.h). */
-u8 D_801EEBAC = 0;
+u8 gCamZoomLocked = 0;
 /* UNKNOWN. A word nothing references, 20.0f by its bytes. */
 f32 D_801EEBB0 = 20.0f;
 /* The run-turn: the speed above which the eye turns behind the player, the
  * factor, the angle window, the turn of this frame, and the slope rise. */
-f32 D_801EEBB4 = 0.6f;
-f32 D_801EEBB8 = 1.0f;
-f32 D_801EEBBC = 0.3f;
-f32 D_801EEBC0 = 0.0f;
-f32 D_801EEBC4 = 0.0f;
+f32 gCamRunTurnSpeed = 0.6f;
+f32 gCamRunTurnFactor = 1.0f;
+f32 gCamRunTurnWindow = 0.3f;
+f32 gCamRunTurn = 0.0f;
+f32 gCamSlopeRise = 0.0f;
 /* This object's last two .data bytes, 0x801EEBC8 and 0x801EEBC9, NOT
  * DEFINED: they end off a word boundary in front of fill ("?is_bo"), where a
  * `data` filler cannot start; they stay in main_data_r28z (the
  * code_80182090 precedent).
- * Two u8 globals, not `u8 D_801EEBC8[2]`: func_801648E0 reads, decrements and
+ * Two u8 globals, not `u8 D_801EEBC8[2]`: camSwing reads, decrements and
  * writes each back by absolute address (0x801649A0/D4, 0x80164A00/18); as an
  * array the first becomes `la $a0` and two 0($a0) (520/536). */
 extern u8     D_801EEBC8;
@@ -85,7 +85,7 @@ f32  atan2Table(f32 y, f32 x);
  * fourth argument here is the eye's Actor.unkD8, so that file's `Ctx` is the
  * collision record under another tag; the two out-parameters are not read. */
 f32  findFloor(Vec3f *arg0, void **arg1, void **arg2, struct ActCol *arg3);
-void func_80162D18(void);
+void camReset(void);
 
 /* The head of this object's .rodata run (rcsid run 28, ROM 0x84A0..0x870C):
  * the unreferenced "$Revision:" pair every source file in this ROM emits,
@@ -97,28 +97,28 @@ void func_80162D18(void);
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-/* Sets the two camera records up from nothing: the scene's eye (D_8028F8E0,
- * through func_80162D18) and the camera's own actor, which starts at
+/* Sets the two camera records up from nothing: the scene's eye (gCamEye,
+ * through camReset) and the camera's own actor, which starts at
  * (33, 30, -48) following the player.
  * The two records' addresses are formed separately (0x80162BE8, 0x80162C1C):
  * see the note at Camera. */
-void func_80162BE0(void) {
-    memZero((u8 *)&D_8028F8E0, sizeof(Actor));
-    func_80142700(&D_8028F8E0, 0x13);
-    D_8028F8E0.kind = 0;
-    func_80162D18();
-    memZero((u8 *)&D_8028F9C8.unk004, sizeof(Actor));
-    func_80142700(&D_8028F9C8.unk004, 1);
-    D_8028F9C8.unk004.pos.x = 33.0f;
-    D_8028F9C8.unk004.pos.y = 30.0f;
-    D_8028F9C8.unk004.pos.z = -48.0f;
-    D_8028F9C8.unk004.damping = 0.2f;
-    D_8028F9C8.unk004.beh->spinDamping = 0.8f;
-    D_8028F9C8.unk004.beh->maxSpeed = 30.0f;
-    D_8028F9C8.unk004.beh->damping = D_8028F9C8.unk004.damping;
-    D_8028F9C8.unk100 = &D_802902D8.pos;
-    D_8028F9C8.unk160 = (f32)D_801EEB70;
-    D_8028F9C8.unk15C = (f32)D_801EEB74 * D_801EEB7C[D_801EEB78];
+void camInit(void) {
+    memZero((u8 *)&gCamEye, sizeof(Actor));
+    actorAllocParts(&gCamEye, 0x13);
+    gCamEye.kind = 0;
+    camReset();
+    memZero((u8 *)&gCamera.lookAt, sizeof(Actor));
+    actorAllocParts(&gCamera.lookAt, 1);
+    gCamera.lookAt.pos.x = 33.0f;
+    gCamera.lookAt.pos.y = 30.0f;
+    gCamera.lookAt.pos.z = -48.0f;
+    gCamera.lookAt.damping = 0.2f;
+    gCamera.lookAt.beh->spinDamping = 0.8f;
+    gCamera.lookAt.beh->maxSpeed = 30.0f;
+    gCamera.lookAt.beh->damping = gCamera.lookAt.damping;
+    gCamera.follow = &gPlayerActor.pos;
+    gCamera.baseHeight = (f32)gCamHeight;
+    gCamera.wantDist = (f32)gCamDist * gCamZoomScale[gCamZoom];
 }
 
 /* The defaults of the scene's eye and of the camera's state, shared by the
@@ -128,82 +128,82 @@ void func_80162BE0(void) {
  * The level is read as the member gGameState[0].level: its load at 0x80162DDC
  * stays behind the three stores through unkD0 that precede the test, where a
  * global of its own (`extern s8 D_801E7531`) rises above them (86/101). */
-void func_80162D18(void) {
-    D_8028F8E0.col->unk058[0].unk18 = 40.0f;
-    D_8028F8E0.col->unk058[0].unk1C = 40.0f;
-    D_801EEB70 = -30;
-    D_801EEB74 = 100;
-    D_8028F8E0.flags = 0x10;
-    D_8028F9C8.unk1B4 = 1;
-    D_8028F9C8.unk1B8 = 0;
-    D_8028F9C8.unk130 = 0;
-    D_8028F8E0.col->unk18B = 1;
-    D_8028F8E0.damping = 4.0f / 15.0f;
-    D_8028F8E0.beh->bounce = -1.0f;
-    D_8028F8E0.beh->spinDamping = 0.8f;
-    D_8028F8E0.beh->damping = D_8028F8E0.damping;
+void camReset(void) {
+    gCamEye.col->spheres[0].unk18 = 40.0f;
+    gCamEye.col->spheres[0].unk1C = 40.0f;
+    gCamHeight = -30;
+    gCamDist = 100;
+    gCamEye.flags = 0x10;
+    gCamera.unk1B4 = 1;
+    gCamera.unk1B8 = 0;
+    gCamera.mode = 0;
+    gCamEye.col->unk18B = 1;
+    gCamEye.damping = 4.0f / 15.0f;
+    gCamEye.beh->bounce = -1.0f;
+    gCamEye.beh->spinDamping = 0.8f;
+    gCamEye.beh->damping = gCamEye.damping;
     if (gGameState[0].level == 0x28) {
-        D_8028F8E0.beh->maxSpeed = 200.0f;
+        gCamEye.beh->maxSpeed = 200.0f;
     } else {
-        D_8028F8E0.beh->maxSpeed = 20.0f;
+        gCamEye.beh->maxSpeed = 20.0f;
     }
-    D_8028F8E0.beh->turnSpeed = 0.05f;
-    D_8028F8E0.beh->steer[0] = 1;
-    D_8028F8E0.unk22 = 1;
-    D_8028F9C8.unk000 = 250.0f;
-    D_8028F9C8.unk0F8 = 0.0f;
-    D_8028F9C8.unk1AC = 0;
-    D_8028F9C8.unk174 = 2.0f;
-    D_8028F9C8.unk1A4 = 1;
-    func_801364D0();
-    D_8028F9C8.unk108 = &D_802902D8.vel;
+    gCamEye.beh->turnSpeed = 0.05f;
+    gCamEye.beh->steer[0] = 1;
+    gCamEye.unk22 = 1;
+    gCamera.dist = 250.0f;
+    gCamera.height = 0.0f;
+    gCamera.unk1AC = 0;
+    gCamera.unk174 = 2.0f;
+    gCamera.unk1A4 = 1;
+    lookViewExit();
+    gCamera.lead = &gPlayerActor.vel;
 }
 
 /* Sends the camera to a fixed shot: the scene's eye goes to (arg0, arg1,
  * arg2), stopped, looking at *arg3, with arg4 as the velocity the look-at
  * point is led by. What it replaces (the two pointers, the mode, the eye and
- * the look-at point) is saved beside it for func_80162FF8 to put back. arg5
+ * the look-at point) is saved beside it for camUpdate to put back. arg5
  * is how long the shot lasts.
  * The four saves are in the one order of the 24 that gives the ROM's loads
  * and stores (measured); the velocity is one chained assignment (stores in
  * z, y, x order). */
-void func_80162EAC(f32 arg0, f32 arg1, f32 arg2, Vec3f *arg3, Vec3f *arg4, s32 arg5, s32 arg6) {
-    D_8028F9C8.unk12C = arg5;
-    D_8028F9C8.unk104 = D_8028F9C8.unk100;
-    D_8028F9C8.unk10C = D_8028F9C8.unk108;
-    D_8028F9C8.unk11C = D_8028F9C8.unk130;
-    D_8028F9C8.unk140 = D_8028F8E0.pos;
-    D_8028F8E0.pos.x = arg0;
-    D_8028F8E0.pos.y = arg1;
-    D_8028F8E0.pos.z = arg2;
-    D_8028F8E0.vel.x = D_8028F8E0.vel.y = D_8028F8E0.vel.z = 0.0f;
-    D_8028F9C8.unk100 = arg3;
-    D_8028F9C8.unk108 = arg4;
-    D_8028F9C8.unk0F0 = D_8028F9C8.unk0EC;
-    D_8028F9C8.unk110 = D_8028F9C8.unk004.pos;
-    D_8028F9C8.unk004.pos = *arg3;
+void camFixedShot(f32 arg0, f32 arg1, f32 arg2, Vec3f *arg3, Vec3f *arg4, s32 arg5, s32 arg6) {
+    gCamera.shotTimer = arg5;
+    gCamera.savedFollow = gCamera.follow;
+    gCamera.savedLead = gCamera.lead;
+    gCamera.savedMode = gCamera.mode;
+    gCamera.savedEye = gCamEye.pos;
+    gCamEye.pos.x = arg0;
+    gCamEye.pos.y = arg1;
+    gCamEye.pos.z = arg2;
+    gCamEye.vel.x = gCamEye.vel.y = gCamEye.vel.z = 0.0f;
+    gCamera.follow = arg3;
+    gCamera.lead = arg4;
+    gCamera.unk0F0 = gCamera.unk0EC;
+    gCamera.savedLookAt = gCamera.lookAt.pos;
+    gCamera.lookAt.pos = *arg3;
     if (gGameState[0].level != 0x2B) {
-        func_80173CE8(arg5 + 10);
-        D_8028F9C8.unk1CC = arg6;
+        playerLockInput(arg5 + 10);
+        gCamera.unk1CC = arg6;
     }
 }
 
 
 #define ABS(x) ((x) > 0 ? (x) : -(x))
 
-s32 func_80164428(void);
+s32 camPushOffWalls(void);
 
-/* The camera's update, once a frame: the scene's eye (D_8028F8E0) follows
+/* The camera's update, once a frame: the scene's eye (gCamEye) follows
  * the look-at point at the distance unk000 and the height unk0F8.
- *  - a fixed shot (func_80162EAC) counts down and what it replaced is put
+ *  - a fixed shot (camFixedShot) counts down and what it replaced is put
  *    back;
- *  - button 13 steps the zoom (D_801EEB78, three steps, into D_801EEB7C),
- *    or only makes a sound while D_801EEBAC is set;
+ *  - button 13 steps the zoom (gCamZoom, three steps, into gCamZoomScale),
+ *    or only makes a sound while gCamZoomLocked is set;
  *  - unk16C turns the eye sideways until its bearing is unk170;
  *  - the height follows the ground under the player (or under the ball, when
  *    the player's state is 3, 5 or 0x14): the eye's distance to a point one
  *    unit above the actor is compared with its distance to the point one
- *    ground normal away, so a slope facing the eye raises it (D_801EEBC4);
+ *    ground normal away, so a slope facing the eye raises it (gCamSlopeRise);
  *  - mode 1 (unk130) glides the eye to unk134; otherwise it is pushed along
  *    its bearing to keep the distance, turned towards unk150 on request
  *    (unk14C), turned behind the player while he runs, and levelled.
@@ -217,7 +217,7 @@ s32 func_80164428(void);
  * VARIABLE WAS ALREADY ASSIGNED EARLIER IN THE FUNCTION; WHICH EARLIER
  * ASSIGNMENT IT WAS IS NOT RECOVERED. The initialiser is the plainest
  * statement that gives the ROM's bytes, not a recovered one: a dead load
- * (`Plane *p = D_802902D8.shadow->unk04;`) and `p = NULL;` as the function's
+ * (`Plane *p = gPlayerActor.shadow->unk04;`) and `p = NULL;` as the function's
  * first statement give the same bytes. Same class as func_801BA84C's
  * `i += nv;`.
  *
@@ -225,7 +225,7 @@ s32 func_80164428(void);
  *  - `p` IS ASSIGNED BEFORE THE BLOCK THAT USES IT, and that is the only
  *    thing the ROM shows about the initialiser below: it leaves no
  *    instruction. The ROM has the ground plane in $s0, loaded straight into
- *    it for the NULL test at 0x801633C0, with &D_8028F8E0.pos in $s1 and
+ *    it for the NULL test at 0x801633C0, with &gCamEye.pos in $s1 and
  *    &sp30 in $s2. local-alloc hands out $s0 first, so the pointer was a
  *    quantity of the block 0x801633DC..0x80163488 like the two addresses,
  *    which a value tested two blocks earlier is not: it was a second pseudo,
@@ -256,12 +256,12 @@ s32 func_80164428(void);
  *    `a` in place.
  *  - The eight bytes at 0x50..0x57($sp) that nothing touches come without a
  *    declaration (cc1 reports vars= 72). */
-void func_80162FF8(void) {
+void camUpdate(void) {
     Vec3f sp10;
     Vec3f sp20;
     Vec3f sp30;
     Vec3f sp40;
-    Actor *who = &D_802902D8;
+    Actor *who = &gPlayerActor;
     Plane *p = NULL;        /* RULING NEEDED: never read; see above */
     f32 a;
     f32 b;
@@ -273,103 +273,103 @@ void func_80162FF8(void) {
     if (gGameState[0].level >= 0x2E) {
         return;
     }
-    if (D_8028F9C8.unk1A4 != 1) {
+    if (gCamera.unk1A4 != 1) {
         return;
     }
-    if (D_8028F9C8.unk12C != 0) {
-        D_8028F9C8.unk12C--;
-        if (D_8028F9C8.unk12C == 0) {
-            D_8028F9C8.unk1CC = 0;
-            D_8028F9C8.unk100 = D_8028F9C8.unk104;
-            D_8028F9C8.unk108 = D_8028F9C8.unk10C;
-            D_8028F9C8.unk130 = D_8028F9C8.unk11C;
-            D_8028F8E0.pos = D_8028F9C8.unk140;
-            D_8028F9C8.unk004.pos = D_8028F9C8.unk110;
-            D_8028F9C8.unk004.pos.y = D_8028F9C8.unk0F0;
-            if (D_8028F9C8.unk130 == 1) {
-                D_8028F9C8.unk134 = D_8028F9C8.unk120;
+    if (gCamera.shotTimer != 0) {
+        gCamera.shotTimer--;
+        if (gCamera.shotTimer == 0) {
+            gCamera.unk1CC = 0;
+            gCamera.follow = gCamera.savedFollow;
+            gCamera.lead = gCamera.savedLead;
+            gCamera.mode = gCamera.savedMode;
+            gCamEye.pos = gCamera.savedEye;
+            gCamera.lookAt.pos = gCamera.savedLookAt;
+            gCamera.lookAt.pos.y = gCamera.unk0F0;
+            if (gCamera.mode == 1) {
+                gCamera.glideTo = gCamera.savedGlideTo;
             }
-            if (D_8028F9C8.unk100 == &gBall.pos) {
+            if (gCamera.follow == &gBall.pos) {
                 if (gBall.owner != who) {
-                    D_8028F9C8.unk100 = &who->pos;
-                    D_8028F9C8.unk108 = &who->vel;
+                    gCamera.follow = &who->pos;
+                    gCamera.lead = &who->vel;
                 }
             }
         }
     }
-    if (D_801FAA90[D_80202218].unk036[13] != 0) {
-        if (D_801EEBAC == 0) {
-            D_801EEB78++;
+    if (gPads[D_80202218].pressed[13] != 0) {
+        if (gCamZoomLocked == 0) {
+            gCamZoom++;
             func_801793DC(0xDB, 100, 0x80, 100);
-            if (D_801EEB78 >= 3) {
-                D_801EEB78 = 0;
+            if (gCamZoom >= 3) {
+                gCamZoom = 0;
             }
         } else {
             func_801793DC(0x6F, 100, 0x80, 100);
         }
     }
-    if (D_8028F9C8.unk16C != 0) {
-        D_8028F9C8.unk16C--;
+    if (gCamera.turnTimer != 0) {
+        gCamera.turnTimer--;
         sp20.x = sp20.y = sp20.z = 0.0f;
-        sp20.z = angleDiff(D_8028F9C8.unk170, D_8028F8E0.rot.y);
+        sp20.z = angleDiff(gCamera.turnTo, gCamEye.rot.y);
         if (ABS(sp20.z) < 0.05) {
-            D_8028F9C8.unk16C = 0;
+            gCamera.turnTimer = 0;
         }
         sp20.z *= 5.0;
-        vec3RotateY(&sp20, &sp20, angleWrap(D_8028F8E0.rot.y - 1.570796327));
-        D_8028F8E0.vel.x += sp20.x;
-        D_8028F8E0.vel.y += sp20.y;
-        D_8028F8E0.vel.z += sp20.z;
+        vec3RotateY(&sp20, &sp20, angleWrap(gCamEye.rot.y - 1.570796327));
+        gCamEye.vel.x += sp20.x;
+        gCamEye.vel.y += sp20.y;
+        gCamEye.vel.z += sp20.z;
     }
-    if (D_802902D8.stats->state == 3 || D_802902D8.stats->state == 5 || D_802902D8.stats->state == 0x14) {
+    if (gPlayerActor.stats->state == 3 || gPlayerActor.stats->state == 5 || gPlayerActor.stats->state == 0x14) {
         who = &gBall;
     }
-    if (D_8028F9C8.unk130 == 0 && D_8028F9C8.unk12C == 0 && D_8028F9C8.unk1A8 == 0) {
-        if (D_8028F9C8.unk168 != 0 && D_80290188[8] == 0) {
-            if (who->col->unk000[0] != NULL && who->shadow->unk04 != NULL) {
+    if (gCamera.mode == 0 && gCamera.shotTimer == 0 && gCamera.wallStop == 0) {
+        if (gCamera.unk168 != 0 && gPlayerStats[8] == 0) {
+            if (who->col->planes[0] != NULL && who->shadow->ground != NULL) {
                 if (who->col->unk044[0] >= 2) {
-                    p = who->shadow->unk04;
+                    p = who->shadow->ground;
                     sp40.x = sp40.z = 0.0f;
                     sp40.y = 1.0f;
                     sp30.x = who->pos.x + sp40.x;
                     sp30.y = who->pos.y + sp40.y;
                     sp30.z = who->pos.z + sp40.z;
-                    d = vec3Dist(&sp30, &D_8028F8E0.pos);
+                    d = vec3Dist(&sp30, &gCamEye.pos);
                     sp30.x = p->unk00.x + who->pos.x;
                     sp30.y = p->unk00.y + who->pos.y;
                     sp30.z = p->unk00.z + who->pos.z;
-                    D_801EEBC4 = (vec3Dist(&sp30, &D_8028F8E0.pos) - d) * 15.0f;
-                    if (D_801EEBC4 >= 0.0f) {
-                        D_801EEBC4 = MIN(9.0f, D_801EEBC4);
+                    gCamSlopeRise = (vec3Dist(&sp30, &gCamEye.pos) - d) * 15.0f;
+                    if (gCamSlopeRise >= 0.0f) {
+                        gCamSlopeRise = MIN(9.0f, gCamSlopeRise);
                     } else {
-                        D_801EEBC4 = MAX(D_801EEBC4, -6.0f);
+                        gCamSlopeRise = MAX(gCamSlopeRise, -6.0f);
                     }
                 }
             } else if (who->col->unk044[0] >= 2) {
-                D_801EEBC4 = 0.0f;
+                gCamSlopeRise = 0.0f;
             }
         } else {
-            D_801EEBC4 = 0.0f;
+            gCamSlopeRise = 0.0f;
         }
-        D_8028F9C8.unk0F8 = (D_801EEBC4 + 3.0f) * 10.0f * D_801EEC40 / 0.05;
-        D_8028F9C8.unk0F8 += D_8028F9C8.unk160;
+        gCamera.height = (gCamSlopeRise + 3.0f) * 10.0f * gPlayerSizeScale / 0.05;
+        gCamera.height += gCamera.baseHeight;
         lim = 5.0f;
         if (gGameState[0].level == 0x28) {
             lim = 50.0f;
         }
-        if (D_8028F9C8.unk000 > D_8028F9C8.unk15C + 1.0f) {
-            D_8028F9C8.unk000 -= MIN(D_8028F9C8.unk000 - D_8028F9C8.unk15C, lim);
-        } else if (D_8028F9C8.unk000 < D_8028F9C8.unk15C - 1.0f) {
-            D_8028F9C8.unk000 += MIN(D_8028F9C8.unk15C - D_8028F9C8.unk000, lim);
+        if (gCamera.dist > gCamera.wantDist + 1.0f) {
+            gCamera.dist -= MIN(gCamera.dist - gCamera.wantDist, lim);
+        } else if (gCamera.dist < gCamera.wantDist - 1.0f) {
+            gCamera.dist += MIN(gCamera.wantDist - gCamera.dist, lim);
         }
     }
-    VSUB(&sp10, &D_8028F8E0.pos, &D_8028F9C8.unk004.pos);
+    VSUB(&sp10, &gCamEye.pos, &gCamera.lookAt.pos);
     a = atan2Table(sp10.x, sp10.z);
-    D_8028F9C8.unk1C0 = D_8028F8E0.rot.y;
-    D_8028F8E0.rot.y = angleWrap(a + 3.141592654);
-    if (D_8028F9C8.unk130 == 1) {
-        VSUB(&sp10, &D_8028F8E0.pos, &D_8028F9C8.unk134);
-        D_8028F9C8.unk0F8 = 0.0f;
+    gCamera.prevYaw = gCamEye.rot.y;
+    gCamEye.rot.y = angleWrap(a + 3.141592654);
+    if (gCamera.mode == 1) {
+        VSUB(&sp10, &gCamEye.pos, &gCamera.glideTo);
+        gCamera.height = 0.0f;
         sp10.x *= 0.25;
         sp10.y *= 0.25;
         sp10.z *= 0.25;
@@ -380,26 +380,26 @@ void func_80162FF8(void) {
             sp10.y *= 20.0f;
             sp10.z *= 20.0f;
         }
-        VSUB(&D_8028F8E0.pos, &D_8028F8E0.pos, &sp10);
-    } else if (D_8028F9C8.unk12C == 0) {
-        if (D_8028F9C8.unk14C == 1) {
-            D_8028F9C8.unk158 = D_8028F9C8.unk150;
-            VSUB(&sp20, &D_802902D8.pos, &D_8028F8E0.pos);
-            b = angleDiff(angleWrap(atan2Table(sp20.x, sp20.z)), D_8028F9C8.unk150);
+        VSUB(&gCamEye.pos, &gCamEye.pos, &sp10);
+    } else if (gCamera.shotTimer == 0) {
+        if (gCamera.unk14C == 1) {
+            gCamera.unk158 = gCamera.unk150;
+            VSUB(&sp20, &gPlayerActor.pos, &gCamEye.pos);
+            b = angleDiff(angleWrap(atan2Table(sp20.x, sp20.z)), gCamera.unk150);
             if (b > 0.01) {
                 sp20.x = sp20.y = sp20.z = 0.0f;
-                sp20.z = MIN(D_8028F9C8.unk154, b * 3.0f) * 10.0f;
-                vec3RotateY(&sp20, &sp20, angleWrap(D_8028F8E0.rot.y + 1.570796327));
-                D_8028F8E0.vel.x += sp20.x;
-                D_8028F8E0.vel.y += sp20.y;
-                D_8028F8E0.vel.z += sp20.z;
+                sp20.z = MIN(gCamera.unk154, b * 3.0f) * 10.0f;
+                vec3RotateY(&sp20, &sp20, angleWrap(gCamEye.rot.y + 1.570796327));
+                gCamEye.vel.x += sp20.x;
+                gCamEye.vel.y += sp20.y;
+                gCamEye.vel.z += sp20.z;
             } else if (b < -0.01) {
                 sp20.x = sp20.y = sp20.z = 0.0f;
-                sp20.z = MIN(D_8028F9C8.unk154, -b * 3.0f) * 10.0f;
-                vec3RotateY(&sp20, &sp20, angleWrap(D_8028F8E0.rot.y - 1.570796327));
-                D_8028F8E0.vel.x += sp20.x;
-                D_8028F8E0.vel.y += sp20.y;
-                D_8028F8E0.vel.z += sp20.z;
+                sp20.z = MIN(gCamera.unk154, -b * 3.0f) * 10.0f;
+                vec3RotateY(&sp20, &sp20, angleWrap(gCamEye.rot.y - 1.570796327));
+                gCamEye.vel.x += sp20.x;
+                gCamEye.vel.y += sp20.y;
+                gCamEye.vel.z += sp20.z;
             }
         }
         dist = sqrtf(sp10.x * sp10.x + sp10.z * sp10.z);
@@ -407,53 +407,53 @@ void func_80162FF8(void) {
         if (gGameState[0].level == 0x28 && gGameState[0].unk12 == 0) {
             spd = 100.0f;
         }
-        D_8028F8E0.beh->maxSpeed = spd * 2.0f;
-        if (dist > D_8028F9C8.unk000 + D_801EEC40 * 10.0f / 0.05) {
-            actorAccelForward(&D_8028F8E0, MIN((dist - (D_8028F9C8.unk000 + D_801EEC40 * 10.0f / 0.05)) / 2.0, spd), D_8028F8E0.beh->maxSpeed);
+        gCamEye.beh->maxSpeed = spd * 2.0f;
+        if (dist > gCamera.dist + gPlayerSizeScale * 10.0f / 0.05) {
+            actorAccelForward(&gCamEye, MIN((dist - (gCamera.dist + gPlayerSizeScale * 10.0f / 0.05)) / 2.0, spd), gCamEye.beh->maxSpeed);
         }
-        if (dist < D_8028F9C8.unk000 - D_801EEC40 * 10.0f / 0.05) {
-            actorAccelForward(&D_8028F8E0, -MIN((D_8028F9C8.unk000 - D_801EEC40 * 10.0f / 0.05 - dist) / 2.0, spd), D_8028F8E0.beh->maxSpeed);
+        if (dist < gCamera.dist - gPlayerSizeScale * 10.0f / 0.05) {
+            actorAccelForward(&gCamEye, -MIN((gCamera.dist - gPlayerSizeScale * 10.0f / 0.05 - dist) / 2.0, spd), gCamEye.beh->maxSpeed);
         }
-        D_8028F9C8.unk1A8 = func_80164428();
-        if (D_8028F9C8.unk1AC == 0) {
-            sp20.x = D_8028F9C8.unk100->x - D_8028F8E0.pos.x;
-            sp20.y = D_8028F9C8.unk100->y - D_8028F8E0.pos.y;
-            sp20.z = D_8028F9C8.unk100->z - D_8028F8E0.pos.z;
-            D_8028F9C8.unk158 = angleWrap(atan2Table(sp20.x, sp20.z));
-            if (D_8028F9C8.unk14C == 0) {
-                if (D_8028F9C8.unk1A8 == 0 && D_801EC7D2 == 0 &&
-                    sqrtf(D_802902D8.vel.x * D_802902D8.vel.x + D_802902D8.vel.z * D_802902D8.vel.z) > D_801EEBB4 &&
-                    D_802902D8.stats->state != 0x1D) {
-                    a = angleDiff(D_8028F8E0.rot.y, angleWrap(D_802902D8.rot.y));
-                    if (ABS(a) > D_801EEBBC && ABS(a) < 3.141592654 - D_801EEBBC) {
+        gCamera.wallStop = camPushOffWalls();
+        if (gCamera.unk1AC == 0) {
+            sp20.x = gCamera.follow->x - gCamEye.pos.x;
+            sp20.y = gCamera.follow->y - gCamEye.pos.y;
+            sp20.z = gCamera.follow->z - gCamEye.pos.z;
+            gCamera.unk158 = angleWrap(atan2Table(sp20.x, sp20.z));
+            if (gCamera.unk14C == 0) {
+                if (gCamera.wallStop == 0 && D_801EC7D2 == 0 &&
+                    sqrtf(gPlayerActor.vel.x * gPlayerActor.vel.x + gPlayerActor.vel.z * gPlayerActor.vel.z) > gCamRunTurnSpeed &&
+                    gPlayerActor.stats->state != 0x1D) {
+                    a = angleDiff(gCamEye.rot.y, angleWrap(gPlayerActor.rot.y));
+                    if (ABS(a) > gCamRunTurnWindow && ABS(a) < 3.141592654 - gCamRunTurnWindow) {
                         if (ABS(a) < 1.570796327) {
-                            D_801EEBC0 = ABS(a / 1.570796327);
+                            gCamRunTurn = ABS(a / 1.570796327);
                         }
                         if (ABS(a) > 1.570796327) {
-                            D_801EEBC0 = (3.141592654 - ABS(a)) / 1.570796327;
+                            gCamRunTurn = (3.141592654 - ABS(a)) / 1.570796327;
                         }
-                        D_801EEBC0 = ABS(D_801EEBC0);
-                        D_801EEBC0 = D_801EEBC0 * D_801EEB7C[D_801EEB78];
+                        gCamRunTurn = ABS(gCamRunTurn);
+                        gCamRunTurn = gCamRunTurn * gCamZoomScale[gCamZoom];
                         if (a > 0.0f) {
                             sp20.x = sp20.y = sp20.z = 0.0f;
-                            sp20.z = D_801EEBB8 * sqrtf(D_802902D8.vel.x * D_802902D8.vel.x + D_802902D8.vel.z * D_802902D8.vel.z) * D_801EEBC0;
-                            vec3RotateY(&sp20, &sp20, angleWrap(D_8028F8E0.rot.y + 1.570796327));
-                            D_8028F8E0.vel.x += sp20.x;
-                            D_8028F8E0.vel.y += sp20.y;
-                            D_8028F8E0.vel.z += sp20.z;
+                            sp20.z = gCamRunTurnFactor * sqrtf(gPlayerActor.vel.x * gPlayerActor.vel.x + gPlayerActor.vel.z * gPlayerActor.vel.z) * gCamRunTurn;
+                            vec3RotateY(&sp20, &sp20, angleWrap(gCamEye.rot.y + 1.570796327));
+                            gCamEye.vel.x += sp20.x;
+                            gCamEye.vel.y += sp20.y;
+                            gCamEye.vel.z += sp20.z;
                         } else {
                             sp20.x = sp20.y = sp20.z = 0.0f;
-                            sp20.z = D_801EEBB8 * sqrtf(D_802902D8.vel.x * D_802902D8.vel.x + D_802902D8.vel.z * D_802902D8.vel.z) * D_801EEBC0;
-                            vec3RotateY(&sp20, &sp20, angleWrap(D_8028F8E0.rot.y - 1.570796327));
-                            D_8028F8E0.vel.x += sp20.x;
-                            D_8028F8E0.vel.y += sp20.y;
-                            D_8028F8E0.vel.z += sp20.z;
+                            sp20.z = gCamRunTurnFactor * sqrtf(gPlayerActor.vel.x * gPlayerActor.vel.x + gPlayerActor.vel.z * gPlayerActor.vel.z) * gCamRunTurn;
+                            vec3RotateY(&sp20, &sp20, angleWrap(gCamEye.rot.y - 1.570796327));
+                            gCamEye.vel.x += sp20.x;
+                            gCamEye.vel.y += sp20.y;
+                            gCamEye.vel.z += sp20.z;
                         }
                     }
                 }
-                if (D_8028F9C8.unk14C == 0 && D_8028F9C8.unk164 != 0 && D_8028F9C8.unk1A8 == 0 &&
-                    D_801FAA90[D_80202218].unk004 == 0.0f) {
-                    a = angleDiff(D_8028F8E0.rot.y, angleWrap(D_802902D8.rot.y));
+                if (gCamera.unk14C == 0 && gCamera.unk164 != 0 && gCamera.wallStop == 0 &&
+                    gPads[D_80202218].stickMag == 0.0f) {
+                    a = angleDiff(gCamEye.rot.y, angleWrap(gPlayerActor.rot.y));
                     if (a > 0.0f) {
                         sp20.x = sp20.y = sp20.z = 0.0f;
                         if (a > 0.2) {
@@ -461,10 +461,10 @@ void func_80162FF8(void) {
                         } else {
                             sp20.z = a * 10.0;
                         }
-                        vec3RotateY(&sp20, &sp20, angleWrap(D_8028F8E0.rot.y + 1.570796327));
-                        D_8028F8E0.vel.x += sp20.x;
-                        D_8028F8E0.vel.y += sp20.y;
-                        D_8028F8E0.vel.z += sp20.z;
+                        vec3RotateY(&sp20, &sp20, angleWrap(gCamEye.rot.y + 1.570796327));
+                        gCamEye.vel.x += sp20.x;
+                        gCamEye.vel.y += sp20.y;
+                        gCamEye.vel.z += sp20.z;
                     } else {
                         sp20.x = sp20.y = sp20.z = 0.0f;
                         if (-a > 0.2) {
@@ -472,50 +472,50 @@ void func_80162FF8(void) {
                         } else {
                             sp20.z = -a * 10.0;
                         }
-                        vec3RotateY(&sp20, &sp20, angleWrap(D_8028F8E0.rot.y - 1.570796327));
-                        D_8028F8E0.vel.x += sp20.x;
-                        D_8028F8E0.vel.y += sp20.y;
-                        D_8028F8E0.vel.z += sp20.z;
+                        vec3RotateY(&sp20, &sp20, angleWrap(gCamEye.rot.y - 1.570796327));
+                        gCamEye.vel.x += sp20.x;
+                        gCamEye.vel.y += sp20.y;
+                        gCamEye.vel.z += sp20.z;
                     }
                 }
             }
         }
     }
-    if (D_8028F9C8.unk12C == 0 && D_8028F9C8.unk1A8 == 0 && D_8028F9C8.unk130 == 0) {
-        sp10.y -= D_8028F9C8.unk000 / 3.0f + D_8028F9C8.unk0F8;
-        D_8028F8E0.vel.y -= sp10.y / 8.0f;
+    if (gCamera.shotTimer == 0 && gCamera.wallStop == 0 && gCamera.mode == 0) {
+        sp10.y -= gCamera.dist / 3.0f + gCamera.height;
+        gCamEye.vel.y -= sp10.y / 8.0f;
     }
-    if (D_8028F9C8.unk1C8 != 0) {
-        if (D_802902D8.shadow->unk00 == -1.0f) {
-            D_8028F9C8.unk15C = MAX(10.0, D_8028F9C8.unk15C / 2.0);
-            if (D_8028F9C8.unk160 < 100.0f) {
-                D_8028F9C8.unk160 = 100.0f;
+    if (gCamera.unk1C8 != 0) {
+        if (gPlayerActor.shadow->groundDist == -1.0f) {
+            gCamera.wantDist = MAX(10.0, gCamera.wantDist / 2.0);
+            if (gCamera.baseHeight < 100.0f) {
+                gCamera.baseHeight = 100.0f;
             } else {
-                D_8028F9C8.unk160 = MIN(D_8028F9C8.unk160 * 1.3, 500.0);
+                gCamera.baseHeight = MIN(gCamera.baseHeight * 1.3, 500.0);
             }
-            if (D_8028F8E0.vel.y < 0.0f) {
-                D_8028F8E0.vel.y = 0.0f;
+            if (gCamEye.vel.y < 0.0f) {
+                gCamEye.vel.y = 0.0f;
             }
         } else {
-            if (D_8028F9C8.unk160 < 10.0f) {
-                D_8028F9C8.unk160 = 10.0f;
+            if (gCamera.baseHeight < 10.0f) {
+                gCamera.baseHeight = 10.0f;
             } else {
-                D_8028F9C8.unk160 = MIN(D_8028F9C8.unk160 * 1.05, 500.0);
+                gCamera.baseHeight = MIN(gCamera.baseHeight * 1.05, 500.0);
             }
         }
-        D_8028F9C8.unk1C8++;
+        gCamera.unk1C8++;
     } else {
-        D_8028F9C8.unk160 = (f32)D_801EEB70;
-        D_8028F9C8.unk15C = (f32)D_801EEB74 * D_801EEB7C[D_801EEB78];
+        gCamera.baseHeight = (f32)gCamHeight;
+        gCamera.wantDist = (f32)gCamDist * gCamZoomScale[gCamZoom];
     }
-    if (D_8028F9C8.unk16C == 0) {
-        D_8028F9C8.unk1B0 = D_8028F9C8.unk1AC;
-        D_8028F9C8.unk1AC = 0;
-        D_8028F9C8.unk14C = 0;
-        D_8028F9C8.unk130 = 0;
-        D_8028F9C8.unk168 = 1;
+    if (gCamera.turnTimer == 0) {
+        gCamera.unk1B0 = gCamera.unk1AC;
+        gCamera.unk1AC = 0;
+        gCamera.unk14C = 0;
+        gCamera.mode = 0;
+        gCamera.unk168 = 1;
     }
-    D_8028F9C8.unk168 = 1;
+    gCamera.unk168 = 1;
 }
 
 /* Pushes the scene's eye off the walls it touches. The up-to-four contact
@@ -531,7 +531,7 @@ void func_80162FF8(void) {
  * do other quotients of the same pi (CHOICE of spelling). The square root is
  * taken into `d` because the clamp is the MIN macro, which names its argument
  * twice: written inside it, the root is computed twice (324 words for 302). */
-s32 func_80164428(void) {
+s32 camPushOffWalls(void) {
     Vec3f sp10;
     Vec3f sp20;
     s32 ret;
@@ -547,40 +547,40 @@ s32 func_80164428(void) {
 
     ret = 0;
     near = 0;
-    D_8028F9C8.unk198 += (D_8028F9C8.unk19C - D_8028F9C8.unk198) / 8.0f;
+    gCamera.unk198 += (gCamera.unk19C - gCamera.unk198) / 8.0f;
     sp20.x = sp20.y = sp20.z = 0.0f;
-    r = D_8028F8E0.col->unk058[0].unk18 / 2.0f;
-    m = D_8028F8E0.col->unk058[0].unk18 - r;
+    r = gCamEye.col->spheres[0].unk18 / 2.0f;
+    m = gCamEye.col->spheres[0].unk18 - r;
     for (i = 0; i < 4; i++) {
-        p = D_8028F8E0.col->unk000[i];
+        p = gCamEye.col->planes[i];
         if (p == NULL) {
             break;
         }
         sp10 = p->unk00;
-        sp10.x *= 2.0f - D_8028F9C8.unk188[i] / m;
-        sp10.y *= 2.0f - D_8028F9C8.unk188[i] / m;
-        sp10.z *= 2.0f - D_8028F9C8.unk188[i] / m;
+        sp10.x *= 2.0f - gCamera.wallDepth[i] / m;
+        sp10.y *= 2.0f - gCamera.wallDepth[i] / m;
+        sp10.z *= 2.0f - gCamera.wallDepth[i] / m;
         sp20.x += sp10.x;
         sp20.y += sp10.y;
         sp20.z += sp10.z;
-        if (D_8028F9C8.unk188[i] < r / 2.0f) {
+        if (gCamera.wallDepth[i] < r / 2.0f) {
             near = 1;
         }
     }
-    D_8028F9C8.unk19C = 0.0f;
+    gCamera.unk19C = 0.0f;
     if (i != 0) {
-        a = angleWrap(atan2Table(D_8028F8E0.vel.z, D_8028F8E0.vel.x));
+        a = angleWrap(atan2Table(gCamEye.vel.z, gCamEye.vel.x));
         b = angleWrap(atan2Table(sp20.z, sp20.x));
-        c = angleWrap(atan2Table(D_8028F8E0.pos.z - D_8028F9C8.unk004.pos.z, D_8028F8E0.pos.x - D_8028F9C8.unk004.pos.x));
+        c = angleWrap(atan2Table(gCamEye.pos.z - gCamera.lookAt.pos.z, gCamEye.pos.x - gCamera.lookAt.pos.x));
         if (angleDist(a, b) > 2.0 * 3.141592654 / 3.0 && angleDist(c, b) > 1.570796327) {
             if (near) {
-                sp10.x = D_8028F8E0.pos.x - D_802902D8.pos.x;
-                sp10.z = D_8028F8E0.pos.z - D_802902D8.pos.z;
-                D_8028F8E0.vel.x = D_8028F8E0.vel.y = D_8028F8E0.vel.z = 0.0f;
+                sp10.x = gCamEye.pos.x - gPlayerActor.pos.x;
+                sp10.z = gCamEye.pos.z - gPlayerActor.pos.z;
+                gCamEye.vel.x = gCamEye.vel.y = gCamEye.vel.z = 0.0f;
                 d = sqrtf(sp10.x * sp10.x + sp10.z * sp10.z);
-                D_8028F9C8.unk19C = MIN(D_8028F9C8.unk000 - d, 120.0f);
-                if (D_8028F9C8.unk19C < 0.0f) {
-                    D_8028F9C8.unk19C = 0.0f;
+                gCamera.unk19C = MIN(gCamera.dist - d, 120.0f);
+                if (gCamera.unk19C < 0.0f) {
+                    gCamera.unk19C = 0.0f;
                 }
                 ret = 1;
             }
@@ -588,10 +588,10 @@ s32 func_80164428(void) {
             sp20.x *= 1.0f / i;
             sp20.y *= 1.0f / i;
             sp20.z *= 1.0f / i;
-            D_8028F9C8.unk19C = 0.0f;
-            D_8028F8E0.vel.x += sp20.x;
-            D_8028F8E0.vel.y += sp20.y;
-            D_8028F8E0.vel.z += sp20.z;
+            gCamera.unk19C = 0.0f;
+            gCamEye.vel.x += sp20.x;
+            gCamEye.vel.y += sp20.y;
+            gCamEye.vel.z += sp20.z;
         } else {
             sp20.x *= 1.0f / i;
             sp20.y *= 1.0f / i;
@@ -599,10 +599,10 @@ s32 func_80164428(void) {
             sp20.x *= 6.0f;
             sp20.y *= 6.0f;
             sp20.z *= 6.0f;
-            D_8028F9C8.unk19C = 0.0f;
-            D_8028F8E0.vel.x += sp20.x;
-            D_8028F8E0.vel.y += sp20.y;
-            D_8028F8E0.vel.z += sp20.z;
+            gCamera.unk19C = 0.0f;
+            gCamEye.vel.x += sp20.x;
+            gCamEye.vel.y += sp20.y;
+            gCamEye.vel.z += sp20.z;
         }
     }
     return ret;
@@ -656,7 +656,7 @@ s32 func_80164428(void) {
  * over the ground) are locals of their own -- as the function's `a` they sit
  * in $f20 where the ROM has $f4 and $f6 (520/536); the four early returns
  * are four `if`s; unk12C is tested twice (0x801648E4, 0x80164990). */
-void func_801648E0(void) {
+void camSwing(void) {
     Vec3f sp10;
     Vec3f sp20;
     Vec3f sp30;     /* never used: see the header */
@@ -673,69 +673,69 @@ void func_801648E0(void) {
     f32 h;
 
     n = 0;
-    if (D_8028F9C8.unk12C != 0 && (D_8028F9C8.unk1CC & 1)) {
-        D_802902D8.vel.x = D_802902D8.vel.y = D_802902D8.vel.z = 0.0f;
+    if (gCamera.shotTimer != 0 && (gCamera.unk1CC & 1)) {
+        gPlayerActor.vel.x = gPlayerActor.vel.y = gPlayerActor.vel.z = 0.0f;
         gBall.vel.x = gBall.vel.y = gBall.vel.z = 0.0f;
     }
-    if (D_8028F9C8.unk14C == 1) {
+    if (gCamera.unk14C == 1) {
         return;
     }
-    if (D_8028F9C8.unk130 == 1) {
+    if (gCamera.mode == 1) {
         return;
     }
-    if (D_801EC740 == 0) {
+    if (gControlMode == 0) {
         return;
     }
-    if (D_8028F9C8.unk12C != 0) {
+    if (gCamera.shotTimer != 0) {
         return;
     }
     sp40.x = sp40.y = sp40.z = 0.0f;
     sp60.x = sp60.y = sp60.z = 0.0f;
     if (D_801EEBC8 != 0) {
         D_801EEBC8--;
-        D_801FAA90[D_80202218].unk060[10] = 1;
+        gPads[D_80202218].ignore[10] = 1;
     }
     if (D_801EEBC9 != 0) {
         D_801EEBC9--;
-        D_801FAA90[D_80202218].unk060[11] = 1;
+        gPads[D_80202218].ignore[11] = 1;
     }
-    if (D_8028F9C8.unk1AC == 1) {
-        if (D_801FAA90[D_80202218].unk01A[11] != 0 || D_801FAA90[D_80202218].unk01A[10] != 0) {
-            sp60.x = D_8028F9C8.unk100->x - D_8028F8E0.pos.x;
-            sp60.y = D_8028F9C8.unk100->y - D_8028F8E0.pos.y;
-            sp60.z = D_8028F9C8.unk100->z - D_8028F8E0.pos.z;
-            D_8028F9C8.unk158 = angleWrap(atan2Table(sp60.x, sp60.z));
+    if (gCamera.unk1AC == 1) {
+        if (gPads[D_80202218].down[11] != 0 || gPads[D_80202218].down[10] != 0) {
+            sp60.x = gCamera.follow->x - gCamEye.pos.x;
+            sp60.y = gCamera.follow->y - gCamEye.pos.y;
+            sp60.z = gCamera.follow->z - gCamEye.pos.z;
+            gCamera.unk158 = angleWrap(atan2Table(sp60.x, sp60.z));
         }
-        if (D_8028F9C8.unk14C == 0) {
-            sp60.x = D_8028F9C8.unk100->x - D_8028F8E0.pos.x;
-            sp60.y = D_8028F9C8.unk100->y - D_8028F8E0.pos.y;
-            sp60.z = D_8028F9C8.unk100->z - D_8028F8E0.pos.z;
-            d = angleDiff(angleWrap(atan2Table(sp60.x, sp60.z)), D_8028F9C8.unk158);
+        if (gCamera.unk14C == 0) {
+            sp60.x = gCamera.follow->x - gCamEye.pos.x;
+            sp60.y = gCamera.follow->y - gCamEye.pos.y;
+            sp60.z = gCamera.follow->z - gCamEye.pos.z;
+            d = angleDiff(angleWrap(atan2Table(sp60.x, sp60.z)), gCamera.unk158);
             sp60.x = sp60.y = sp60.z = 0.0f;
             if (d > 0.0f) {
                 sp60.z = d * 10.0f * 4.0f;
-                vec3RotateY(&sp60, &sp60, angleWrap(D_8028F8E0.rot.y + 1.570796327));
+                vec3RotateY(&sp60, &sp60, angleWrap(gCamEye.rot.y + 1.570796327));
             } else {
                 sp60.z = -d * 10.0f * 4.0f;
-                vec3RotateY(&sp60, &sp60, angleWrap(D_8028F8E0.rot.y - 1.570796327));
+                vec3RotateY(&sp60, &sp60, angleWrap(gCamEye.rot.y - 1.570796327));
             }
             sp50 = sp60;        /* 0x80164C04..18, the only stores to sp50 */
         }
     }
-    if (D_8028F9C8.unk1C8 == 0) {
-        if (D_801FAA90[D_80202218].unk01A[11] != 0) {
-            sp10.x = sinf(D_8028F8E0.rot.y - 1.570796327) * 4.0 * 4.0;
+    if (gCamera.unk1C8 == 0) {
+        if (gPads[D_80202218].down[11] != 0) {
+            sp10.x = sinf(gCamEye.rot.y - 1.570796327) * 4.0 * 4.0;
             sp10.y = 0.0f;
-            sp10.z = cosf(D_8028F8E0.rot.y - 1.570796327) * 4.0 * 4.0;
+            sp10.z = cosf(gCamEye.rot.y - 1.570796327) * 4.0 * 4.0;
             sp40 = sp10;
-        } else if (D_801FAA90[D_80202218].unk01A[10] != 0) {
-            sp10.x = sinf(D_8028F8E0.rot.y + 1.570796327) * 4.0 * 4.0;
+        } else if (gPads[D_80202218].down[10] != 0) {
+            sp10.x = sinf(gCamEye.rot.y + 1.570796327) * 4.0 * 4.0;
             sp10.y = 0.0f;
-            sp10.z = cosf(D_8028F8E0.rot.y + 1.570796327) * 4.0 * 4.0;
+            sp10.z = cosf(gCamEye.rot.y + 1.570796327) * 4.0 * 4.0;
             sp40 = sp10;
         }
     }
-    if (D_8028F9C8.unk1AC == 1) {
+    if (gCamera.unk1AC == 1) {
         /* 0x80164D5C tests unk1AC alone; unk14C is not looked at again */
         sp40.x += sp50.x;
         sp40.y += sp50.y;
@@ -743,12 +743,12 @@ void func_801648E0(void) {
     }
     sp20.x = sp20.y = sp20.z = 0.0f;
     for (i = 0; i < 4; i++) {
-        if (D_8028F8E0.col->unk000[i] == NULL) {
+        if (gCamEye.col->planes[i] == NULL) {
             break;
         }
-        sp20.x += D_8028F8E0.col->unk000[i]->unk00.x;
-        sp20.y += D_8028F8E0.col->unk000[i]->unk00.y;
-        sp20.z += D_8028F8E0.col->unk000[i]->unk00.z;
+        sp20.x += gCamEye.col->planes[i]->unk00.x;
+        sp20.y += gCamEye.col->planes[i]->unk00.y;
+        sp20.z += gCamEye.col->planes[i]->unk00.z;
         n++;
     }
     if (n != 0) {
@@ -770,56 +770,56 @@ void func_801648E0(void) {
             sp40.y *= a;
             sp40.z *= a;
         } else {
-            D_8028F8E0.vel.x = D_8028F8E0.vel.y = D_8028F8E0.vel.z = 0.0f;
+            gCamEye.vel.x = gCamEye.vel.y = gCamEye.vel.z = 0.0f;
             if (a > 0.0f) {
-                if (D_801FAA90[D_80202218].unk01A[10] != 0) {
+                if (gPads[D_80202218].down[10] != 0) {
                     D_801EEBC8 = 20;
-                    D_801FAA90[D_80202218].unk060[10] = 1;
+                    gPads[D_80202218].ignore[10] = 1;
                 }
-                if (D_801FAA90[D_80202218].unk01A[11] != 0) {
+                if (gPads[D_80202218].down[11] != 0) {
                     D_801EEBC9 = 20;
-                    D_801FAA90[D_80202218].unk060[11] = 1;
+                    gPads[D_80202218].ignore[11] = 1;
                 }
                 return;
             }
         }
     }
-    D_8028F8E0.vel.x += sp40.x;
-    D_8028F8E0.vel.y += sp40.y;
-    D_8028F8E0.vel.z += sp40.z;
+    gCamEye.vel.x += sp40.x;
+    gCamEye.vel.y += sp40.y;
+    gCamEye.vel.z += sp40.z;
     if (n != 0) {
-        h = findFloor(&D_8028F8E0.pos, &sp70, &sp74, D_8028F8E0.col);
+        h = findFloor(&gCamEye.pos, &sp70, &sp74, gCamEye.col);
         if (h < 30.0f && h >= 0.0f) {
-            D_8028F8E0.pos.y += 30.0f - h;
-            D_8028F8E0.vel.y /= 2.0f;
+            gCamEye.pos.y += 30.0f - h;
+            gCamEye.vel.y /= 2.0f;
         }
     }
 }
 
 /* Makes the camera follow *arg0 from the player's side: the point at arg0's
  * x and z and the player's height, pushed unk15C further along the line from
- * it to the player and raised by D_801EEB70, becomes unk134.
+ * it to the player and raised by gCamHeight, becomes unk134.
  * sp10 is filled x, z, y: that order makes the player's y the first of his
  * three coordinates the block sees, which is why the ROM's base register
- * holds &D_802902D8.pos.y and reads x at -4 (the other five orders that
+ * holds &gPlayerActor.pos.y and reads x at -4 (the other five orders that
  * keep each subtraction behind its operand score 49..52 of 60). */
-void func_80165140(Vec3f *arg0) {
+void camGlideFrom(Vec3f *arg0) {
     Vec3f sp10;
     Vec3f sp20;
 
-    D_8028F9C8.unk130 = 1;
+    gCamera.mode = 1;
     sp10.x = arg0->x;
     sp10.z = arg0->z;
-    sp10.y = D_802902D8.pos.y;
-    sp20.x = D_802902D8.pos.x - sp10.x;
-    sp20.y = D_802902D8.pos.y - sp10.y;
-    sp20.z = D_802902D8.pos.z - sp10.z;
+    sp10.y = gPlayerActor.pos.y;
+    sp20.x = gPlayerActor.pos.x - sp10.x;
+    sp20.y = gPlayerActor.pos.y - sp10.y;
+    sp20.z = gPlayerActor.pos.z - sp10.z;
     vec3Normalize(&sp20);
-    sp20.x *= D_8028F9C8.unk15C;
-    sp20.z *= D_8028F9C8.unk15C;
-    vecXZAdd(&sp10, &D_802902D8.pos, &sp20);
-    sp10.y += (f32)D_801EEB70;
-    D_8028F9C8.unk134 = sp10;
+    sp20.x *= gCamera.wantDist;
+    sp20.z *= gCamera.wantDist;
+    vecXZAdd(&sp10, &gPlayerActor.pos, &sp20);
+    sp10.y += (f32)gCamHeight;
+    gCamera.glideTo = sp10;
 }
 
 /* Turns the scene's eye to face the camera's look-at point: yaw from the
@@ -828,17 +828,17 @@ void func_80165140(Vec3f *arg0) {
  * Each bearing is taken into `a` before the old angle is saved: nested in
  * the call, the save is emitted ahead of atan2Table (24/66), and the ROM
  * has it behind (0x801652A4, 0x80165314). */
-void func_80165230(void) {
+void camFaceLookAt(void) {
     Vec3f d;
     f32 a;
 
-    d.x = D_8028F8E0.pos.x - D_8028F9C8.unk004.pos.x;
-    d.y = D_8028F8E0.pos.y - D_8028F9C8.unk004.pos.y;
-    d.z = D_8028F8E0.pos.z - D_8028F9C8.unk004.pos.z;
+    d.x = gCamEye.pos.x - gCamera.lookAt.pos.x;
+    d.y = gCamEye.pos.y - gCamera.lookAt.pos.y;
+    d.z = gCamEye.pos.z - gCamera.lookAt.pos.z;
     a = atan2Table(d.x, d.z);
-    D_8028F9C8.unk1C0 = D_8028F8E0.rot.y;
-    D_8028F8E0.rot.y = angleWrap(a + 3.141592654);
+    gCamera.prevYaw = gCamEye.rot.y;
+    gCamEye.rot.y = angleWrap(a + 3.141592654);
     a = atan2Table(sqrtf(d.x * d.x + d.z * d.z), d.y);
-    D_8028F9C8.unk1BC = D_8028F8E0.rot.x;
-    D_8028F8E0.rot.x = angleWrap(a - 1.570796327);
+    gCamera.prevPitch = gCamEye.rot.x;
+    gCamEye.rot.x = angleWrap(a - 1.570796327);
 }

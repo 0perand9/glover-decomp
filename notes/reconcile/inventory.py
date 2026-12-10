@@ -112,6 +112,25 @@ class Rec(T):
         return "<anon %s %s>" % (self.kind, self.origin)
 
 
+# {type name: {old member: new member}}: set by tools/rename.py while it applies
+# member rows, so that an access still spelling a renamed member is typed.
+MEMBER_ALIASES = {}
+
+
+def field_type(rec, name):
+    """The type of member `name` of rec, looking through anonymous struct/union
+    members (whose own members are reached as rec's), or None."""
+    for fname, ft in rec.fields or []:
+        if fname == name:
+            return ft
+    for fname, ft in rec.fields or []:
+        if fname is None and isinstance(ft, Rec):
+            t = field_type(ft, name)
+            if t is not None:
+                return t
+    return None
+
+
 def with_alias(t, alias):
     if isinstance(t, Rec):      # one object per definition: uses are recorded on it
         return t
@@ -302,6 +321,7 @@ class TU:
         self.typed = 0
         self.pragmas = []
         self.refs = []            # (Rec, member, file, line, column) of every member access
+        self.unresolved = []      # (member, file, line, column): accesses whose struct is not known
 
     # ---- constant expressions
     def const(self, n):
@@ -454,7 +474,7 @@ class TU:
             t.names.append(n.name)
         self.typedefs[n.name] = t
 
-    def do_decl(self, n, scope, local_scope=None):
+    def do_decl(self, n, scope, local_scope=None, scopes=None):
         t = self.ctype(n.type)
         if n.name is None or t is None:
             return None
@@ -468,12 +488,16 @@ class TU:
                 t = Arr(t.of, len(n.init.exprs) if isinstance(n.init, c_ast.InitList) else None)
             local_scope[n.name] = t
             if n.init is not None:
-                self.expr(n.init, [local_scope])
+                # the initialiser sees every enclosing scope (the parameters too);
+                # `scopes`, when given, already ends with local_scope
+                self.expr(n.init, scopes if scopes else [local_scope])
             return None
         else:
             if isinstance(t, Arr) and t.n is None and isinstance(n.init, c_ast.InitList):
                 t = Arr(t.of, len(n.init.exprs))
             d = Decl(n.name, t, self.origin(n), self.path, storage, scope, "obj")
+            if n.init is not None and scope is None:
+                self.expr(n.init, [])
             base = t
             while isinstance(base, Arr):
                 base = base.of
@@ -511,7 +535,7 @@ class TU:
             scopes = scopes + [sc]
             for it in n.block_items or []:
                 if isinstance(it, c_ast.Decl):
-                    self.do_decl(it, self.cur, sc)
+                    self.do_decl(it, self.cur, sc, scopes)
                 elif isinstance(it, c_ast.Typedef):
                     self.do_typedef(it)
                 else:
@@ -519,7 +543,7 @@ class TU:
             return
         if isinstance(n, c_ast.DeclList):
             for d in n.decls:
-                self.do_decl(d, self.cur, scopes[-1])
+                self.do_decl(d, self.cur, scopes[-1], scopes)
             return
         if isinstance(n, (c_ast.If,)):
             self.expr(n.cond, scopes)
@@ -559,7 +583,7 @@ class TU:
 
     def stmt_or_decl(self, s, scopes):
         if isinstance(s, c_ast.Decl):
-            self.do_decl(s, self.cur, scopes[-1])
+            self.do_decl(s, self.cur, scopes[-1], scopes)
         else:
             self.stmt(s, scopes)
 
@@ -641,18 +665,33 @@ class TU:
         if isinstance(n, c_ast.StructRef):
             bt = E(n.name)
             rec = self.rec_of(bt, n.type == "->")
+            c = n.field.coord
             if rec is None or rec.fields is None:
                 self.untyped += 1
+                if c is not None:
+                    self.unresolved.append((n.field.name, c.file, c.line, c.column))
                 return None
-            for fname, ft in rec.fields:
-                if fname == n.field.name:
-                    rec.used.add(fname)
-                    self.typed += 1
-                    c = n.field.coord
-                    if c is not None:
-                        self.refs.append((rec, fname, c.file, c.line, c.column))
-                    return ft
+            fname = n.field.name
+            ft = field_type(rec, fname)
+            if ft is None:
+                # A member a rename table has renamed in the definition but this
+                # access still spells the old way (a merge): resolve it through
+                # the table, and record it under the old name so it is renamed.
+                for nm in rec.names + ([rec.tag] if rec.tag else []):
+                    new = MEMBER_ALIASES.get(nm, {}).get(fname)
+                    if new is not None:
+                        ft = field_type(rec, new)
+                        if ft is not None:
+                            break
+            if ft is not None:
+                rec.used.add(fname)
+                self.typed += 1
+                if c is not None:
+                    self.refs.append((rec, fname, c.file, c.line, c.column))
+                return ft
             self.untyped += 1
+            if c is not None:
+                self.unresolved.append((fname, c.file, c.line, c.column))
             return None
         if isinstance(n, c_ast.ArrayRef):
             bt = E(n.name)
@@ -822,11 +861,28 @@ def preprocess(path):
     return p.stdout, pragmas
 
 
+def pp_lines(txt):
+    """{(file, line): text} of the preprocessed text, by its line markers: what
+    the parser's coordinates (line, column) refer to."""
+    out = {}
+    f, ln = None, 0
+    for s in txt.split("\n"):
+        m = re.match(r'^#\s*(\d+)\s+"([^"]*)"', s)
+        if m:
+            ln, f = int(m.group(1)), m.group(2)
+            continue
+        out[(f, ln)] = s
+        ln += 1
+    return out
+
+
 def load(path):
     txt, pragmas = preprocess(path)
-    ast = CParser().parse(fix_text(txt), path)
+    txt = fix_text(txt)
+    ast = CParser().parse(txt, path)
     tu = TU(path)
     tu.pragmas = pragmas
+    tu.pp = pp_lines(txt)
     tu.cur = None
     tu.run(ast)
     return tu

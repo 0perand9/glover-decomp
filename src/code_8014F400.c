@@ -1,3 +1,9 @@
+/* The head of this object's .rodata run (run 24): the unreferenced
+ * "$Revision:" pair every source file in this ROM emits, as the two `#ident`
+ * lines it came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * everything in this file that emits rodata. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 #include "common.h"
 #include "structs.h"
 #include "functions.h"
@@ -11,17 +17,17 @@
  * something nothing references does. Defined as four unknown bytes, the
  * smaller claim (the ladder pads the next variable to 8 either way); the
  * type is not known. notes/DATA_HIGH_EXTENTS.md has the extent. */
-s32 D_8028F780[20];
+s32 gPalAnimTex[20];
 u8 D_8028F7D0[4];
-Unk8028F7D8 D_8028F7D8[5];
-s32 D_8028F814;
+TexBank gTexBanks[5];
+s32 gPalAnimTexCount;
 #include "PR/gbi.h"
 
 /* RUN 24'S OBJECT, WHOLE: vram [0x8014F400, 0x80150110), 4 functions --
- * func_8014F400, func_8014F510, func_8014FCF8, func_8014FE88.
+ * texBanksInit, texBankLoad, texFind, texAnimatePalettes.
  *
  * This file absorbs the whole of the old src/code_8014F510.c and
- * func_8014FE88 from the old src/code_8014FE88.c. THREE translation units
+ * texAnimatePalettes from the old src/code_8014FE88.c. THREE translation units
  * had been carved over what the oracles say are TWO objects, and the upper
  * of the two bad seams -- 0x8014FE88, 8 mod 16 -- was one of the two
  * UNALIGNED object starts notes/TU_MAP.md condemns.
@@ -49,10 +55,10 @@ s32 D_8028F814;
  *    0x80150110 is the only candidate the window admits, and the three
  *    alternatives are excluded rather than merely outscored.
  *
- * 3. REFERENCE CLOSURE, which is what makes func_8014FE88 this object's
- *    function rather than the next object's first. D_8028F780 and
- *    D_8028F814 are referenced by func_8014F400, func_8014F510 and
- *    func_8014FE88 and by NOTHING at or above 0x80150110; putting the seam
+ * 3. REFERENCE CLOSURE, which is what makes texAnimatePalettes this object's
+ *    function rather than the next object's first. gPalAnimTex and
+ *    gPalAnimTexCount are referenced by texBanksInit, texBankLoad and
+ *    texAnimatePalettes and by NOTHING at or above 0x80150110; putting the seam
  *    at 0x8014FE88 splits a two-global cluster that only these three
  *    functions touch. Evaluated over every global referenced in
  *    [0x8014F400, 0x80155B90), the straddle count is 5 at 0x8014FE88 and
@@ -64,9 +70,9 @@ s32 D_8028F814;
  *    closure minimum.
  *
  * WHY 0x8014F510 WAS ALSO SPURIOUS: run 24's literals are referenced only
- * from func_8014F510 and func_8014FCF8 (instructions 0x8014F550..0x8014FE4C),
- * so func_8014F400 -- which references no rodata at all -- can only belong
- * to run 24's object, and D_8028F780/D_8028F814 tie it to func_8014F510
+ * from texBankLoad and texFind (instructions 0x8014F550..0x8014FE4C),
+ * so texBanksInit -- which references no rodata at all -- can only belong
+ * to run 24's object, and gPalAnimTex/gPalAnimTexCount tie it to texBankLoad
  * directly. The two seams came from tools/split_tu.py partitioning on
  * rodata blocks, which is not the same partition as the rcsid runs.
  *
@@ -135,31 +141,7 @@ typedef struct {
     /* 0x24 */ u8    unk24[4];
 } Node_8014F510;
 
-extern s32 D_800DD030[];
-extern u8 D_80106624[];
-extern u8 D_80106634[];
-extern u8 D_80106648[];
-extern u8 D_8010665C[];
-extern u8 D_80106670[];
-extern u8 D_80106680[];
-extern u8 D_80106690[];
-extern u8 D_801066A0[];
-extern u8 D_801066B0[];
-extern u8 D_801066C4[];
-extern u8 D_801066D8[];
-extern u8 D_801066EC[];
-extern u8 D_80106700[];
-extern u8 D_80106714[];
-extern u8 D_8010672C[];
-extern u8 D_80106740[];
-extern u8 D_80106750[];
-extern u8 D_80106764[];
-extern u8 D_80106778[];
-extern u8 D_80106790[];
-extern u8 D_801067A4[];
-extern u8 D_801067AC[];
-extern u8 D_801067CC[];
-extern u8 D_801067EC[];
+extern s32 gFontTexBank[];
 extern u8 D_B00F6780[];
 extern u8 D_B0115240[];
 extern u8 D_B01266C0[];
@@ -186,33 +168,33 @@ extern u8 D_802846F8[];
 #define EMIT_80153588(vi, fld)                              \
     sp2C = sp28 + sp34->fld;                       \
     sp4C = sp50 + sp34->fld;                       \
-    D_80269F3C[vi].v.ob[0] = sp2C->x;              \
-    D_80269F3C[vi].v.ob[1] = sp2C->y;              \
-    D_80269F3C[vi].v.ob[2] = sp2C->z;              \
-    D_80269F3C[vi].v.flag = 0;                     \
-    D_80269F3C[vi].v.tc[0] = sp24->u;              \
-    D_80269F3C[vi].v.tc[1] = (sp24++)->v;          \
-    D_80269F3C[vi].v.cn[0] = sp4C->r;              \
-    D_80269F3C[vi].v.cn[1] = sp4C->g;              \
-    D_80269F3C[vi].v.cn[2] = sp4C->b;              \
-    D_80269F3C[vi].v.cn[3] = D_801EC879;
+    gVtxHead[vi].v.ob[0] = sp2C->x;              \
+    gVtxHead[vi].v.ob[1] = sp2C->y;              \
+    gVtxHead[vi].v.ob[2] = sp2C->z;              \
+    gVtxHead[vi].v.flag = 0;                     \
+    gVtxHead[vi].v.tc[0] = sp24->u;              \
+    gVtxHead[vi].v.tc[1] = (sp24++)->v;          \
+    gVtxHead[vi].v.cn[0] = sp4C->r;              \
+    gVtxHead[vi].v.cn[1] = sp4C->g;              \
+    gVtxHead[vi].v.cn[2] = sp4C->b;              \
+    gVtxHead[vi].v.cn[3] = D_801EC879;
 
 #define GVTXW0(n) ((((((n) * 3) << 10) | ((((n) * 3) << 4) - 1)) & 0xFFFF) | 0x04000000)
 #define TRI1(v0, v1, v2) (((((v0) * 2) & 0xFF) << 16) | ((((v1) * 2) & 0xFF) << 8) | (((v2) * 2) & 0xFF))
 #define EMIT(vi, fld)                              \
     sp2C = sp28 + sp34->fld;                       \
-    D_80269F3C[vi].v.ob[0] = sp2C->x;              \
-    D_80269F3C[vi].v.ob[1] = sp2C->y;              \
-    D_80269F3C[vi].v.ob[2] = sp2C->z;              \
-    D_80269F3C[vi].v.flag = 0;                     \
-    D_80269F3C[vi].v.tc[0] = sp24->u;              \
-    D_80269F3C[vi].v.tc[1] = (sp24++)->v;          \
-    D_80269F3C[vi].v.cn[0] = sp4C->r;              \
-    D_80269F3C[vi].v.cn[1] = sp4C->g;              \
-    D_80269F3C[vi].v.cn[2] = sp4C->b;              \
-    D_80269F3C[vi].v.cn[3] = D_801EC879;
+    gVtxHead[vi].v.ob[0] = sp2C->x;              \
+    gVtxHead[vi].v.ob[1] = sp2C->y;              \
+    gVtxHead[vi].v.ob[2] = sp2C->z;              \
+    gVtxHead[vi].v.flag = 0;                     \
+    gVtxHead[vi].v.tc[0] = sp24->u;              \
+    gVtxHead[vi].v.tc[1] = (sp24++)->v;          \
+    gVtxHead[vi].v.cn[0] = sp4C->r;              \
+    gVtxHead[vi].v.cn[1] = sp4C->g;              \
+    gVtxHead[vi].v.cn[2] = sp4C->b;              \
+    gVtxHead[vi].v.cn[3] = D_801EC879;
 
-extern Vtx *D_80269F3C;
+extern Vtx *gVtxHead;
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
@@ -256,33 +238,33 @@ extern f32 func_801C4030(f32 arg0);
 
 
 
-void func_80150168(u8 *arg0, s32 arg1, Obj *arg2);
-void func_8015092C(Obj *arg0, s32 arg1);
-f32 func_80151EC0(Unk80151EC0 *arg0);
-Unk80152220 *func_80152220(Unk80152220 *arg0, s32 arg1);
-void func_801528E0(MdlNode *arg0);
+void dlRelocate(u8 *arg0, s32 arg1, Obj *arg2);
+void mdlRelocate(Obj *arg0, s32 arg1);
+f32 meshRadius(Unk80151EC0 *arg0);
+Unk80152220 *mdlFindNode(Unk80152220 *arg0, s32 arg1);
+void meshDraw(MdlNode *arg0);
 void func_80153588(MdlNode *arg0);
-void func_80154300(Src *arg0);
+void texLoad(Texture *arg0);
 
 
 
 
-void func_8014F400(void) {
+void texBanksInit(void) {
     s32 i;
 
     for (i = 0; i < 5; i++) {
-        D_8028F7D8[i].unk04 = 0;
-        D_8028F7D8[i].unk00 = 0;
-        D_8028F7D8[i].unk08 = 0;
+        gTexBanks[i].data = 0;
+        gTexBanks[i].first = 0;
+        gTexBanks[i].count = 0;
     }
-    D_8028F814 = 0;
+    gPalAnimTexCount = 0;
     for (i = 0; i < 20; i++) {
-        D_8028F780[i] = 0;
+        gPalAnimTex[i] = 0;
     }
 }
 
 
-void func_8014F510(s32 arg0) {
+void texBankLoad(s32 arg0) {
     s32 *sp10;
     u8 *sp14;
     u8 *sp18;
@@ -298,132 +280,132 @@ void func_8014F510(s32 arg0) {
     case 18:
         sp14 = D_B025EFC0;
         sp18 = D_B02607C0;
-        sprintf(D_802846F8, D_80106624);
+        sprintf(D_802846F8, "RCDEMO_TEX_BANK");
         break;
     case 15:
         sp14 = D_B0250880;
         sp18 = D_B0251FC0;
-        sprintf(D_802846F8, D_80106634);
+        sprintf(D_802846F8, "CKBONUS_TEX_BANK");
         break;
     case 16:
         sp14 = D_B0251FC0;
         sp18 = D_B0253C00;
-        sprintf(D_802846F8, D_80106648);
+        sprintf(D_802846F8, "CKCHEAT1_TEX_BANK");
         break;
     case 17:
         sp14 = D_B0253C00;
         sp18 = D_B0255740;
-        sprintf(D_802846F8, D_8010665C);
+        sprintf(D_802846F8, "CKCHEAT2_TEX_BANK");
         break;
     case 10:
         sp14 = D_B01E5F40;
         sp18 = D_B01EA940;
-        sprintf(D_802846F8, D_80106670);
+        sprintf(D_802846F8, "FONT_TEX_BANK");
         sp20 = 0;
         break;
     case 9:
         sp14 = D_B018F800;
         sp18 = D_B01B0AC0;
-        sprintf(D_802846F8, D_80106680);
+        sprintf(D_802846F8, "HUB_TEX_BANK");
         break;
     case 11:
         sp14 = D_B01EA940;
         sp18 = D_B0206500;
-        sprintf(D_802846F8, D_80106690);
+        sprintf(D_802846F8, "CAMEO_TEX_BANK");
         break;
     case 0:
         sp14 = D_B00F6780;
         sp18 = D_B0115240;
-        sprintf(D_802846F8, D_801066A0);
+        sprintf(D_802846F8, "TITLE_TEX_BANK");
         break;
     case 1:
         sp14 = D_B01B0AC0;
         sp18 = D_B01E5F40;
-        sprintf(D_802846F8, D_801066B0);
+        sprintf(D_802846F8, "LEVELEND_TEX_BANK");
         break;
     case 14:
         sp14 = D_B0206500;
         sp18 = D_B023AB40;
-        sprintf(D_802846F8, D_801066B0);
+        sprintf(D_802846F8, "LEVELEND_TEX_BANK");
         break;
     case 2:
         sp14 = D_B0115240;
         sp18 = D_B01266C0;
-        sprintf(D_802846F8, D_801066C4);
+        sprintf(D_802846F8, "GENERIC_TEX_BANK");
         break;
     case 3:
         sp14 = D_B01266C0;
         sp18 = D_B01373C0;
-        sprintf(D_802846F8, D_801066D8);
+        sprintf(D_802846F8, "ATLANTIS_TEX_BANK");
         break;
     case 4:
         sp14 = D_B01373C0;
         sp18 = D_B0143B00;
-        sprintf(D_802846F8, D_801066EC);
+        sprintf(D_802846F8, "CARNIVAL_TEX_BANK");
         break;
     case 6:
         sp14 = D_B0143B00;
         sp18 = D_B0157A80;
-        sprintf(D_802846F8, D_80106700);
+        sprintf(D_802846F8, "PIRATES_TEX_BANK");
         break;
     case 7:
         sp14 = D_B0157A80;
         sp18 = D_B016BEC0;
-        sprintf(D_802846F8, D_80106714);
+        sprintf(D_802846F8, "PREHISTORIC_TEX_BANK");
         break;
     case 8:
         sp14 = D_B016BEC0;
         sp18 = D_B0180F00;
-        sprintf(D_802846F8, D_8010672C);
+        sprintf(D_802846F8, "FORTRESS_TEX_BANK");
         break;
     case 5:
         sp14 = D_B0180F00;
         sp18 = D_B018F800;
-        sprintf(D_802846F8, D_80106740);
+        sprintf(D_802846F8, "OOTW_TEX_BANK");
         break;
     case 12:
         sp14 = D_B023AB40;
         sp18 = D_B024DEC0;
-        sprintf(D_802846F8, D_80106750);
+        sprintf(D_802846F8, "PRESENT_TEX_BANK");
         break;
     case 13:
         sp14 = D_B024DEC0;
         sp18 = D_B0250880;
-        sprintf(D_802846F8, D_80106764);
+        sprintf(D_802846F8, "FLYTHRU_TEX_BANK");
         break;
     default:
-        debugPrint(sprintf(gDebugBuf, D_80106778));
-        debugCrash(D_80106790);
+        debugPrint(sprintf(gDebugBuf, "Invalid texture bank!\n"));
+        debugCrash("LOAD TEXTURE BANK");
         break;
     }
     sp1C = sp18 - sp14;
     if (arg0 != 10) {
-        sp10 = (s32 *)jalloc(DMAGetSize(sp14, sp18), 0, D_801067A4);
+        sp10 = (s32 *)jalloc(DMAGetSize(sp14, sp18), 0, "TexBank");
     } else {
-        sp10 = D_800DD030;
+        sp10 = gFontTexBank;
     }
     DMAMemory((s32)sp10, sp14, sp18);
     if (sp10 != 0) {
-        debugPrint(sprintf(gDebugBuf, D_801067AC, D_802846F8, sp1C));
+        debugPrint(sprintf(gDebugBuf, "Loaded texture bank %s [%d]\n", D_802846F8, sp1C));
     } else {
-        debugPrint(sprintf(gDebugBuf, D_801067CC, D_802846F8));
+        debugPrint(sprintf(gDebugBuf, "Unable to load texture bank %s\n", D_802846F8));
         return;
     }
     if (arg0 != 10) {
-        while (D_8028F7D8[++sp20].unk04 != 0) {
+        while (gTexBanks[++sp20].data != 0) {
         }
         if (sp20 >= 5) {
-            debugPrint(sprintf(gDebugBuf, D_801067EC));
+            debugPrint(sprintf(gDebugBuf, "ERROR:too many texture banks downloaded\n"));
             return;
         }
     }
-    D_8028F7D8[sp20].unk04 = (s32)sp10;
-    D_8028F7D8[sp20].unk08 = *sp10;
+    gTexBanks[sp20].data = (s32)sp10;
+    gTexBanks[sp20].count = *sp10;
     sp10 = sp10 + 1;
-    D_8028F7D8[sp20].unk00 = (u8 *)sp10;
-    sp28 = D_8028F7D8[sp20].unk00;
+    gTexBanks[sp20].first = (u8 *)sp10;
+    sp28 = gTexBanks[sp20].first;
     sp22 = 0;
-    while (sp22 < D_8028F7D8[sp20].unk08) {
+    while (sp22 < gTexBanks[sp20].count) {
         sp24 = (Node_8014F510 *)sp28;
         sp24->unk1C = (u8 *)sp24 + 0x24;
         if (sp24->unk20 != 0) {
@@ -431,7 +413,7 @@ void func_8014F510(s32 arg0) {
         }
         sp28 = sp28 + sp24->unk14;
         if (sp24->unk06 & 4) {
-            D_8028F780[D_8028F814++] = (s32)sp24;
+            gPalAnimTex[gPalAnimTexCount++] = (s32)sp24;
         }
         sp22++;
     }
@@ -440,22 +422,22 @@ void func_8014F510(s32 arg0) {
 
 
 
-void func_8014FCF8(void **out, s32 key, s32 verbose) {
+void texFind(void **out, s32 key, s32 verbose) {
     s32 i;
     s32 j;
-    Src *e;
+    Texture *e;
     u8 *p;
 
     for (i = 4; i >= 0; i--) {
-        if (D_8028F7D8[i].unk04 != 0) {
-            p = D_8028F7D8[i].unk00;
-            for (j = 0; j < D_8028F7D8[i].unk08; j++) {
-                e = (Src *)p;
-                if (e->unk00 == key) {
+        if (gTexBanks[i].data != 0) {
+            p = gTexBanks[i].first;
+            for (j = 0; j < gTexBanks[i].count; j++) {
+                e = (Texture *)p;
+                if (e->id == key) {
                     *out = e;
                     return;
                 }
-                p = p + e->unk14;
+                p = p + e->size;
             }
         }
     }
@@ -474,32 +456,32 @@ void func_8014FCF8(void **out, s32 key, s32 verbose) {
 }
 
 
-void func_8014FE88(void) {
+void texAnimatePalettes(void) {
     s32 i;
     s32 j;
     Obj_8014FE88 *p;
     u16 *q;
     u16 t;
 
-    for (i = 0; i < D_8028F814; i++) {
-        p = D_8028F780[i];
-        q = p->unk20;
-        p->unkA = p->unkA + abs(p->unk8);
-        while (p->unkA >= 0x40) {
-            if (p->unk8 > 0) {
-                t = q[p->unk4];
-                for (j = p->unk4; j < p->unk5; j++) {
+    for (i = 0; i < gPalAnimTexCount; i++) {
+        p = gPalAnimTex[i];
+        q = p->palette;
+        p->palPhase = p->palPhase + abs(p->palSpeed);
+        while (p->palPhase >= 0x40) {
+            if (p->palSpeed > 0) {
+                t = q[p->palFirst];
+                for (j = p->palFirst; j < p->palLast; j++) {
                     q[j] = q[j + 1];
                 }
-                q[p->unk5] = t;
-                p->unkA = p->unkA - 0x40;
+                q[p->palLast] = t;
+                p->palPhase = p->palPhase - 0x40;
             } else {
-                t = q[p->unk5];
-                for (j = p->unk5; p->unk4 < j; j--) {
+                t = q[p->palLast];
+                for (j = p->palLast; p->palFirst < j; j--) {
                     q[j] = q[j - 1];
                 }
-                q[p->unk4] = t;
-                p->unkA = p->unkA - 0x40;
+                q[p->palFirst] = t;
+                p->palPhase = p->palPhase - 0x40;
             }
         }
     }
