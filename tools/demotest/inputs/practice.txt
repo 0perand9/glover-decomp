@@ -1,0 +1,30 @@
+# Input stream for the "practice" scenario (scenarios.py): one line per
+# change, "<VIs> <buttons> [<stick x> <stick y>]", held for that many VIs
+# (60 a second; the game reads the pad every second VI). Buttons are names
+# joined with '+' (A B Z START L R DUP DDOWN DLEFT DRIGHT CUP CDOWN CLEFT
+# CRIGHT), '-' for none; the stick is -80..80, up and right positive.
+30  -
+90  -       0  80     # walk ahead
+60  -      60  60     # bear right
+20  A       0  80     # jump on the run
+40  -       0  80
+60  -     -80   0     # left
+10  A                 # standing jump
+40  -
+6   A                 # jump ...
+10  -
+6   A                 # ... and the double jump
+50  -
+24  Z                 # crouch
+10  -
+80  -       0 -80     # back
+40  -      30 -20     # slow walk
+30  -
+40  B                 # B: take the ball, or the thought bubble
+60  -      80   0
+20  A      80   0
+40  -     -40  80
+20  Z      0    0     # in the air: pound
+60  -
+30  R                 # cast (with a potion)
+40  -

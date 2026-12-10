@@ -14,6 +14,9 @@ linker_scripts/undefined_funcs_auto.txt
 
 # Written by `make assets-extract`; derived from the ROM like assets/.
 assets_dump/
+# Written by `make demotest-ref`: hashes of the original ROM's frames and RAM,
+# derived from the ROM like assets_dump/.
+demotest_ref/
 # The CIC-6102 boot code (IPL3), extracted from the ROM by the build.
 boot_dump/
 
