@@ -27,7 +27,8 @@ What each kind touches:
   hardcoded_syms.txt. If the old name is address-shaped (func_XXXXXXXX,
   D_XXXXXXXX) and the generated asm/ still refers to it while
   symbol_addrs.txt has no line for it, a line `new = 0xXXXXXXXX;` is added at
-  the end of symbol_addrs.txt, so that the next split writes the new name
+  the end of symbol_addrs.txt (unless a line for the new name is there
+  already), so that the next split writes the new name
   into the assembly and the link still resolves. A change to symbol_addrs.txt
   means the batch must be verified from a clean split.
 - static: the same, inside the one file named as the scope.
@@ -42,7 +43,8 @@ C keyword, or already in use anywhere in src/, include/, linker_scripts/ or the
 linked ELF (an SDK name, another symbol); two rows with the same old or the
 same new name; renaming a function that still has a GLOBAL_ASM pragma (its .s
 file is named after it); an old name found nowhere (unless the new one is, in
-which case the row is already applied).
+which case the row is already applied); a name symbol_addrs.txt defines
+twice (splat's "Duplicate symbol detected").
 
 Comments are renamed along with the code, on purpose: a comment that says
 func_8013FCDC about the function now called jalloc would be stale. Notes
@@ -176,7 +178,7 @@ def classify(rows, texts):
 
 
 def validate(rows, texts, state, merge=False):
-    problems = []
+    problems = duplicate_syms(texts[SYMS])
     seen_old, seen_new = {}, {}
     elf = elf_names()
     for r in rows:
@@ -249,10 +251,31 @@ def apply_words(rows, texts):
     return changed
 
 
+def sym_line(name, text):
+    return re.search(r"^\s*%s\s*=" % re.escape(name), text, re.M)
+
+
+def duplicate_syms(text):
+    """Names symbol_addrs.txt defines more than once (splat refuses them)."""
+    seen, dups = {}, []
+    for i, ln in enumerate(text.splitlines(), 1):
+        m = re.match(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=", ln)
+        if not m:
+            continue
+        if m.group(1) in seen:
+            dups.append("linker_scripts/symbol_addrs.txt:%d: %s is defined again (first on line %d)" % (
+                i, m.group(1), seen[m.group(1)]))
+        else:
+            seen[m.group(1)] = i
+    return dups
+
+
 def linker_additions(rows, texts):
-    """Lines to append to symbol_addrs.txt for address-named symbols the asm still uses."""
+    """Lines to append to symbol_addrs.txt for address-named symbols the asm still uses.
+    Nothing for a row whose new name already has a line (a row half applied by
+    a merge: the line came in with the other branch)."""
     cand = [r for r in rows if r.kind in ("func", "var", "static") and ADDR.match(r.old)
-            and not re.search(r"^\s*%s\s*=" % re.escape(r.old), texts[SYMS], re.M)]
+            and not sym_line(r.old, texts[SYMS]) and not sym_line(r.new, texts[SYMS])]
     if not cand:
         return []
     used = asm_mentions([r.old for r in cand])
