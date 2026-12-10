@@ -419,3 +419,8 @@ progress.
 - The cameo instructions' special negative targets (-2 .. -7) are one-offs
   for particular scenes. Which scene uses which is not established.
 - `D_801EFCF8`/`D_801EFCFC`: the ball-checkpoint state.
+- Opcode 0x02 reads the ball's 12-byte position only when it is going to use
+  it (`landOpScenery`). When it skips, those bytes are not consumed, so either
+  the scripts never reach that branch with a position following, or the
+  format differs from what the code suggests. Not checked against the
+  extracted scripts.
