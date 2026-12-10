@@ -658,15 +658,6 @@ gProfDisplay:
     .byte 0x72, 0x61, 0x69, 0x74, 0x73, 0x40, 0x44, 0x40
     .byte 0x40, 0x40, 0x40, 0x4D, 0x41, 0x45, 0x50
 
-/* 0x801EFD44, 2 bytes, behind landload.c .data, before light.c
- * .data. OBJECT DATA, not debris: landload.c's s16 at 0x801EFD44 (value
- * 0), which the .c declares extern. It can be defined there now (a gap piece
- * may start on any byte); until then it is placed here. */
-.section .objdata.801EFD44, "a"
-.globl gLandLastOp
-gLandLastOp:
-    .byte 0x00, 0x00
-
 /* 0x801EFD46, 10 bytes, behind landload.c .data, before light.c
  * .data. Text "uf@?$basic": a std::basic_* template name; MSVC C++ name
  * mangling. */

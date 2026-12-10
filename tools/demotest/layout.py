@@ -291,7 +291,11 @@ class Layout:
         for s, e in self.static:
             paint(s, e, "static")
         for s, e, o in self.writable:
-            paint(s, e, "os" if OS_OBJ.search(o) else "audio" if o in self.audio_objs else "game")
+            # linker_debris.o's writable pieces are game variables waiting for
+            # their .c (.objdata) or unowned game data, not SN's: as "game",
+            # a piece moving into its object's .data changes no class.
+            paint(s, e, "game" if o.endswith("linker_debris.o") else
+                  "os" if OS_OBJ.search(o) else "audio" if o in self.audio_objs else "game")
         if heap:
             paint(heap[0], heap[1], "heap")
         for s, e, cls in self._volatile_pieces():

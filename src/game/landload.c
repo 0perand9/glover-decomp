@@ -257,8 +257,8 @@ u8 gLandModelName[8];
 static s16 gCamColSphCount;
 static s16 gLandChainCount;
 /* The opcode that made the last object (a platform, a land or background
- * actor, a vent), for the opcodes that modify "the last object". An s16 off
- * a word boundary, so it is defined in src/sn/linker_debris.s. */
+ * actor, a vent), for the opcodes that modify "the last object". Defined
+ * below, the last of this object's .data. */
 extern s16 gLandLastOp;
 
 extern s32 sprintf(void *buf, void *fmt, ...);
@@ -332,6 +332,7 @@ u8 *gPowerUpModels[15] = {
     "bearing.ndo", "beach.ndo", "",
     "", "boomer.ndo", "vanish.ndo"
 };
+s16 gLandLastOp = 0;
 
 void landLoad(s32 level) {
     s16 shorts[2];
