@@ -329,7 +329,7 @@ Pcl *pclSpawn(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
         p->act.unk58.y = 1.0f;
     } else {
         p->kind = kind;
-        p->spr.unk24.unk12 = 0;
+        p->spr.anim.frame = 0;
     }
     p->act.unkC8 = NULL;
     p->act.unk78.x = 0.0f;
@@ -345,20 +345,20 @@ Pcl *pclSpawn(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
     p->act.unk40 = *pos;
     p->act.unk22 = p->inUse = 1;
     p->act.unk24 = p->life = gPclKinds[p->kind].life + randInt(gPclKinds[p->kind].lifeRand);
-    if (gPclSprites[p->kind].unk00 != NULL && gPclSprites[p->kind].unk00->frames != NULL) {
-        func_8014B7F0(&p->spr, &gPclSprites[p->kind], p->life);
+    if (gPclSprites[p->kind].frames != NULL && gPclSprites[p->kind].frames->frames != NULL) {
+        sprAnimStart(&p->spr, &gPclSprites[p->kind], p->life);
         if (kind >= 0x17) {
-            p->spr.unk24.unk12 = kind - 0x17;
-            p->spr.unk08 = p->spr.unk24.desc.unk00->frames[p->spr.unk24.unk12];
+            p->spr.anim.frame = kind - 0x17;
+            p->spr.pic = p->spr.anim.desc.frames->frames[p->spr.anim.frame];
         }
-        p->spr.unk1F = p->spr.unk1E = p->spr.unk1D = 0xFF;
-        p->spr.unk22 = -p->spr.unk08->width / 2;
-        p->spr.unk23 = -p->spr.unk08->height / 2;
-        p->spr.unk0C = p->act.unk34;
-        func_8014AC1C(&p->spr, (Spr *)arg3);
+        p->spr.b = p->spr.g = p->spr.r = 0xFF;
+        p->spr.offsetX = -p->spr.pic->width / 2;
+        p->spr.offsetY = -p->spr.pic->height / 2;
+        p->spr.pos = p->act.unk34;
+        sprLink(&p->spr, (Spr *)arg3);
     } else {
-        p->spr.unk08 = NULL;
-        p->spr.unk24.desc.unk05 = 0;
+        p->spr.pic = NULL;
+        p->spr.anim.desc.mode = 0;
         p->act.unk26 = 0x64;
     }
     if (p->act.unk28 & 0x18) {
@@ -379,14 +379,14 @@ Pcl *pclSpawn(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
 __inline void pclRetire(Pcl *p) {
     if (gPclKinds[p->kind].next != 0x18) {
         p->inUse = 0;
-        func_8014ACB4(&p->spr);
+        sprUnlink(&p->spr);
         pclSpawn(gPclKinds[p->kind].next, &p->act.unk34, &D_801ED3C4, 0, (s32)p);
     } else {
-        func_8014ACB4(&p->spr);
+        sprUnlink(&p->spr);
         func_8015CB44(&p->act);
         p->inUse = 0;
-        if (p == D_8028FBD8.unk518) {
-            D_8028FBD8.unk518 = NULL;
+        if (p == gPlayer.unk518) {
+            gPlayer.unk518 = NULL;
         }
         func_801625F0(&p->act, 0x1E);
     }
@@ -417,13 +417,13 @@ void pclUpdateAll(void) {
             if (gPcls[i].kind == 0xD) {
                 q = pclSpawn(0x16, &gPcls[i].act.unk34, &D_801ED3C4, 0, 0);
                 if (q != NULL) {
-                    q->spr.unk1D = gPcls[i].spr.unk1D;
-                    q->spr.unk1E = gPcls[i].spr.unk1E;
-                    q->spr.unk1F = gPcls[i].spr.unk1F;
+                    q->spr.r = gPcls[i].spr.r;
+                    q->spr.g = gPcls[i].spr.g;
+                    q->spr.b = gPcls[i].spr.b;
                 }
             }
-            if (gPclSprites[gPcls[i].kind].unk00 != NULL && gPclSprites[gPcls[i].kind].unk00->frames != NULL &&
-                gPcls[i].spr.unk08 == NULL) {
+            if (gPclSprites[gPcls[i].kind].frames != NULL && gPclSprites[gPcls[i].kind].frames->frames != NULL &&
+                gPcls[i].spr.pic == NULL) {
                 pclRetire(&gPcls[i]);
             } else {
                 if (gPcls[i].kind == 4) {
@@ -437,20 +437,20 @@ void pclUpdateAll(void) {
                     s->y *= 0.94;
                     s->z *= 0.94;
                 }
-                if (gPcls[i].spr.unk08 != NULL) {
-                    gPcls[i].spr.unk0C = gPcls[i].act.unk34;
+                if (gPcls[i].spr.pic != NULL) {
+                    gPcls[i].spr.pos = gPcls[i].act.unk34;
                 }
                 if (!(gPcls[i].act.unk28 & 0x800000)) {
                     func_8015D020(&gPcls[i].act);
                 }
                 if (gPcls[i].kind == 0x14) {
                     f = sineWave(10.0f, gPcls[i].act.unk24 * 6, 0) * 7.0f;
-                    gPcls[i].spr.unk18 = f + 32.0f;
-                    gPcls[i].spr.unk1A = 32.0f - f;
+                    gPcls[i].spr.scaleX = f + 32.0f;
+                    gPcls[i].spr.scaleY = 32.0f - f;
                     if (randInt(3) == 1) {
                         v.x = 0.7f;
                         v.z = 0.0f;
-                        vec3RotateY(&v, &v, D_802004E0);
+                        vec3RotateY(&v, &v, gModeFrames);
                         gPcls[i].act.unk58.x *= 0.5;
                         gPcls[i].act.unk58.z *= 0.5;
                         gPcls[i].act.unk58.x += v.x;
@@ -467,10 +467,10 @@ void pclUpdateAll(void) {
                                 pclRing(&gPcls[i].act.unk34, 3, 5.0f);
                                 q = pclSpawn(0, &gPcls[i].act.unk34, &D_801ED3C4, 0, 0);
                                 if (q != NULL) {
-                                    q->spr.unk18 *= 2;
-                                    q->spr.unk1A *= 2;
-                                    q->spr.unk24.desc.unk08 *= 2;
-                                    q->spr.unk24.desc.unk0A *= 2;
+                                    q->spr.scaleX *= 2;
+                                    q->spr.scaleY *= 2;
+                                    q->spr.anim.desc.scaleStart *= 2;
+                                    q->spr.anim.desc.scaleEnd *= 2;
                                 }
                             }
                         }
@@ -505,12 +505,12 @@ void pclRingScaled(Vec3f *pos, s32 n, f32 y, f32 scale) {
         p = pclSpawn(0, pos, &v, 0, 0);
         if (p != NULL) {
             if (i & 1) {
-                p->spr.unk21 |= 4;
+                p->spr.flags |= 4;
             }
-            p->spr.unk18 *= scale;
-            p->spr.unk1A *= scale;
-            p->spr.unk24.desc.unk0A *= scale;
-            p->spr.unk24.desc.unk08 *= scale;
+            p->spr.scaleX *= scale;
+            p->spr.scaleY *= scale;
+            p->spr.anim.desc.scaleEnd *= scale;
+            p->spr.anim.desc.scaleStart *= scale;
         }
     }
 }
@@ -537,7 +537,7 @@ void pclRing(Vec3f *pos, s32 n, f32 y) {
         ang = angleWrap(ang + step);
         p = pclSpawn(0, pos, &v, 0, 0);
         if (p != NULL && (i & 1)) {
-            p->spr.unk21 |= 4;
+            p->spr.flags |= 4;
         }
     }
 }
@@ -564,7 +564,7 @@ void pclRingRandom(Vec3f *pos, s32 n, f32 y) {
         ang = angleWrap(ang + step);
         p = pclSpawn(3, pos, &v, 0, 0);
         if ((i & 1) && p != NULL) {
-            p->spr.unk21 |= 2;
+            p->spr.flags |= 2;
         }
     }
 }
@@ -621,10 +621,10 @@ void pclBurst(Vec3f *pos, s32 n, s16 kind) {
             p->act.unk58.y = 8.0f;
             p->act.unk58.x *= 2;
             p->act.unk58.z *= 2;
-            p->spr.unk24.desc.unk08 *= 2;
-            p->spr.unk24.desc.unk0A *= 2;
-            p->spr.unk18 *= 2;
-            p->spr.unk1A *= 2;
+            p->spr.anim.desc.scaleStart *= 2;
+            p->spr.anim.desc.scaleEnd *= 2;
+            p->spr.scaleX *= 2;
+            p->spr.scaleY *= 2;
         }
     }
 }
@@ -655,12 +655,12 @@ void pclRing5(Vec3f *pos, f32 y) {
         p = pclSpawn(0, &v, &dir, 0, 0);
         if (p != NULL) {
             if (i & 1) {
-                p->spr.unk21 |= 2;
+                p->spr.flags |= 2;
             }
-            p->spr.unk18 *= 2;
-            p->spr.unk1A *= 2;
-            p->spr.unk24.desc.unk0A *= 2;
-            p->spr.unk24.desc.unk08 *= 2;
+            p->spr.scaleX *= 2;
+            p->spr.scaleY *= 2;
+            p->spr.anim.desc.scaleEnd *= 2;
+            p->spr.anim.desc.scaleStart *= 2;
         }
     }
 }

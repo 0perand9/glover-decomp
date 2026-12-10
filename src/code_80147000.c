@@ -24,7 +24,7 @@
  *    rodata run 22 and in no other run: 168 references, zero exceptions.
  *    Run 21 (pair 0x801060F0) is referenced only from
  *    0x8014570C..0x80146A60, entirely inside code_80145680 below; run 23
- *    (pair 0x80106440) only from func_8014A5C0 upwards. One run, one object,
+ *    (pair 0x80106440) only from screenSprBuild upwards. One run, one object,
  *    nothing left over on either side.
  *
  * 2. THE HEAD is FILL-proved. textEncodeLarge's jr $ra is at 0x80146FEC and
@@ -129,12 +129,12 @@ extern void guMtxCatF(f32 m[4][4], f32 n[4][4], f32 res[4][4]);
  * call or define them: sprintf with the (void *, void *, ...) prototype the
  * repo uses everywhere (code_801425D0.c's note explains it); the debug print
  * pair debugPrint / debugCrash (code_8014A5C0.c, code_8014F400.c);
- * crcString / texFind / func_8014A5C0 / func_8014AB20 as
+ * crcString / texFind / screenSprBuild / screenSprLink as
  * code_8014A5C0.c declares and defines them. */
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern s32 crcString(char *arg0);
-extern void func_8014A5C0(ObjB *arg0);
-extern void func_8014AB20(ObjB *node);
+extern void screenSprBuild(ScreenSpr *arg0);
+extern void screenSprLink(ScreenSpr *node);
 
 /* The object's .data, 0x801ED3C0..0x801ED3F4 (notes/code_80147000_DATA.md):
  * the maths layer's constants and the random-number state. The block runs
@@ -183,8 +183,8 @@ void snapToZero(f32 *p);
 void mtxStackLoad(MtxF *m);
 void mtxStackCopyTop(void);
 void vec3RotateAxisAngle(Vec3f *dst, Vec3f *src, Quat *q);
-void func_8014A460(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void func_8014A460(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void func_8014A50C(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 
 /* Still-asm functions of this file that the C here calls. */
 void quatSlerp(Quat *from, Quat *to, f32 t, Quat *res);
@@ -239,7 +239,7 @@ void quatToAxisAngle(Quat *dst, Quat *src);
  *   CHOICE: `s32 n` and a u32 state. The callers do not decide it either.
  *   Four files pass it a float, and the ROM converts that float two ways:
  *     unsigned (compare against 2147483648.0 and a second trunc):
- *       code_80188F90.c  ribbonDraw, nine calls
+ *       code_80188F90.c  func_8018A050, nine calls
  *       code_80179810.c  three calls
  *     signed (a bare `trunc.w.s`):
  *       code_801B7B40.c  func_801B9C44, one call
@@ -380,7 +380,7 @@ void vecXZPerp(Vec3f *dst, Vec3f *src) {
  *   sprintf as the variadic double) -- unsuffixed literals in the original.
  * - the two diagnostics are two separate ifs with the identical
  *   debugPrint(sprintf(...)) / debugCrash(...) body (the idiom of
- *   mtxStackPop and code_8014A5C0.c's func_8014AB20).
+ *   mtxStackPop and code_8014A5C0.c's screenSprLink).
  * - THE THREE DOUBLES ARE 4 MOD 8 in the ROM (0x80106194, 0x8010619C,
  *   0x801061A4): the period assembler pooled each li.d where it met it, on
  *   a 4-byte boundary, behind the two strings. fixup_asm's pooling does the
@@ -1601,9 +1601,9 @@ f32 angleWrap(f32 a) {
 /* sinf((t + offset) / period): one sample of a sine wave of the given
  * period, at integer time t plus a float phase offset. Every caller
  * multiplies the result by an amplitude, e.g. src/code_801425D0.c's
- * `sineWave(20.0f, (f32)..., D_802004E0) * 8.0f` and
- * src/code_8014A5C0.c's `(sineWave(2.0f, D_802004E0 / 3.0f, 0) + 1.0f)`
- * (D_802004E0 is a frame counter there).
+ * `sineWave(20.0f, (f32)..., gModeFrames) * 8.0f` and
+ * src/code_8014A5C0.c's `(sineWave(2.0f, gModeFrames / 3.0f, 0) + 1.0f)`
+ * (gModeFrames is a frame counter there).
  *
  * ROM, 11 words:
  *   80149724 mtc1    $a2,$f0
@@ -1767,7 +1767,7 @@ void mtxStackPush(MtxF *m) {
  *   materialised -1 with bne. Measured: `< 0` gives 5/29 (bgez form).
  * - debugPrint(sprintf(buf, fmt)) feeds sprintf's return value straight
  *   to the print routine -- exactly the idiom code_8014A5C0.c's
- *   func_8014AB20 already uses with the same buffer gDebugBuf.
+ *   screenSprLink already uses with the same buffer gDebugBuf.
  * Scored 29/29 FULL MATCH. */
 void mtxStackPop(void) {
     if (gMtxStack.top == -1) {
@@ -2019,9 +2019,9 @@ void func_8014A040(Actor *a, Quat *out, Vec3f *n) {
     quatMul(out, &r, out);
 }
 
-/* Initialise a sprite object (ObjB, the 0x74-byte record of
+/* Initialise a sprite object (ScreenSpr, the 0x74-byte record of
  * src/code_8014A5C0.c): bind the named image, place it at (x, y) with depth
- * `depth`, scales 0x400 (= 1.0), then run func_8014A5C0's setup and set the
+ * `depth`, scales 0x400 (= 1.0), then run screenSprBuild's setup and set the
  * alpha byte to 0xFF and the sprite's attr.
  *
  * ROM, 43 words:
@@ -2035,7 +2035,7 @@ void func_8014A040(Actor *a, Quat *out, Vec3f *n) {
  *   8014A4C4 sw $zero,0x70                        o->unk70 = 0
  *   8014A4C8 sw $v0,0x1C ; sw $v0,0x18            o->unk1C = o->unk18 = 0x400
  *   8014A4D0 swc1 0x10                            o->unk10 = y
- *   8014A4D4 jal func_8014A5C0 ; sh $s3,0x14      o->unk14 = depth (slot)
+ *   8014A4D4 jal screenSprBuild ; sh $s3,0x14      o->unk14 = depth (slot)
  *   8014A4DC sb 0xFF,0x23 ; sh $s4,0x3C
  *
  * WHY THIS SOURCE:
@@ -2050,44 +2050,44 @@ void func_8014A040(Actor *a, Quat *out, Vec3f *n) {
  *   then sh): declaring them s16 makes cc1 read the low halves -- measured
  *   41/43.
  * - x and y are ints converted on store (cvt.s.w) into the f32 unk0C/unk10.
- * - arg5 is the sprite's attr (ObjB.unk28, the SDK Sprite, +0x14: sh 0x3C).
+ * - arg5 is the sprite's attr (ScreenSpr.unk28, the SDK Sprite, +0x14: sh 0x3C).
  * Scored 43/43 FULL MATCH. */
-void func_8014A460(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) {
-    texFind(&o->unk08, crcString(name), 0);
-    o->unk70 = 0;
-    o->unk1C = 0x400;
-    o->unk18 = 0x400;
-    o->unk0C = x;
-    o->unk10 = y;
-    o->unk14 = depth;
-    func_8014A5C0(o);
-    o->unk23 = 0xFF;
-    o->unk28.attr = arg5;
+void func_8014A460(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) {
+    texFind(&o->pic, crcString(name), 0);
+    o->frames = 0;
+    o->scaleY = 0x400;
+    o->scaleX = 0x400;
+    o->x = x;
+    o->y = y;
+    o->depth = depth;
+    screenSprBuild(o);
+    o->a = 0xFF;
+    o->sprite.attr = arg5;
 }
 
-/* func_8014A460 followed by func_8014AB20(o), which links the object into
+/* func_8014A460 followed by screenSprLink(o), which links the object into
  * code_8014A5C0's depth-sorted list.
  *
  * ROM, 45 words: identical to func_8014A460 through 8014A584, then
  *   8014A588 $a0 = o (set up before the last two stores, which go through
  *            $a0: sb 0xFF,0x23($a0) and, in the jal's slot, sh $s4,0x3C($a0))
- *   8014A594 jal func_8014AB20
+ *   8014A594 jal screenSprLink
  *
  * WHY THIS SOURCE: func_8014A460's body (same pinned store order, same
- * s32 parameters) plus the call. func_8014AB20 is __inline in
+ * s32 parameters) plus the call. screenSprLink is __inline in
  * code_8014A5C0.c, but that file still emits its out-of-line copy, which
  * is what this jal reaches; here it is a plain extern call. Scored 45/45
  * FULL MATCH. */
-void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) {
-    texFind(&o->unk08, crcString(name), 0);
-    o->unk70 = 0;
-    o->unk1C = 0x400;
-    o->unk18 = 0x400;
-    o->unk0C = x;
-    o->unk10 = y;
-    o->unk14 = depth;
-    func_8014A5C0(o);
-    o->unk23 = 0xFF;
-    o->unk28.attr = arg5;
-    func_8014AB20(o);
+void func_8014A50C(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) {
+    texFind(&o->pic, crcString(name), 0);
+    o->frames = 0;
+    o->scaleY = 0x400;
+    o->scaleX = 0x400;
+    o->x = x;
+    o->y = y;
+    o->depth = depth;
+    screenSprBuild(o);
+    o->a = 0xFF;
+    o->sprite.attr = arg5;
+    screenSprLink(o);
 }

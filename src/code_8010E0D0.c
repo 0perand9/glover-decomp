@@ -6,31 +6,31 @@
  * in address order. include/variables.h declares all of them, in this order
  * (the header's .bss rule). */
 /* The menu's light. */
-LightNode D_801F6040;
+LightNode gMenuLight;
 /* The backdrop node the logo screens draw (code_8011C7F0 loads it too). */
-ObjC *D_801F6098;
-f32 D_801F60A0[4];
+ObjC *gMenuBackdrop;
+f32 gFgSwingAmp[4];
 /* UNKNOWN: 0x78 bytes nothing references. */
 u8 D_801F60B0[0x78];
-s32 D_801F6128[5];
-s32 D_801F613C;
-/* UNKNOWN: 0x1D0 bytes nothing references (four ObjB's size). */
+s32 gFgSwingStage[5];
+s32 gMenuItemCount;
+/* UNKNOWN: 0x1D0 bytes nothing references (four ScreenSpr's size). */
 u8 D_801F6140[0x1D0];
-/* Two highlight sprites whose colour (unk20..unk23) func_8010EB14 pulses.
- * The instruction stream addresses only those bytes; that they are ObjB is
+/* Two highlight sprites whose colour (unk20..unk23) highlightPulse pulses.
+ * The instruction stream addresses only those bytes; that they are ScreenSpr is
  * read off the spacing (0x78: 0x74 on the global ladder, and the second ends
- * at D_801F63FC) and the member. */
-ObjB D_801F6310;
-ObjB D_801F6388;
-s32 D_801F63FC;
-s32 D_801F6400;
+ * at gMenuCursorX) and the member. */
+ScreenSpr gHighlightA;
+ScreenSpr gHighlightB;
+s32 gMenuCursorX;
+s32 gMenuCursorY;
 /* UNKNOWN: 0x28 bytes nothing references; the four in front are the
  * ladder's padding. */
 u8 D_801F6408[0x28];
-f32 D_801F6430[4];
+f32 gFgSwingSpeed[4];
 /* The two fade sprites, "fade1.bmp" and "fade2.bmp". */
-ObjB D_801F6440[2];
-s32 D_801F6528;
+ScreenSpr gMenuFadeSprites[2];
+s32 gMenuFadeAlpha;
 
 #include "variables.h"
 
@@ -39,10 +39,10 @@ s32 D_801F6528;
  * host-comms and exception plumbing.
  *
  * ALL 24 FUNCTIONS ARE C. It is the front end: the two "fade" sprites that
- * slide across the screen between states (func_8010E2F4..func_8010E6AC), the
- * boot logo screens (func_8010E86C), the teardown (killTitle), the
- * foreground actors that swing in and out (func_8010EEF8..func_8010F94C), and
- * the menu state machine with its handler table (func_8010F9C0..end).
+ * slide across the screen between states (menuFadeLoad..menuFadeUpdate), the
+ * boot logo screens (logoScreens), the teardown (killTitle), the
+ * foreground actors that swing in and out (fgObjCreate..fgObjsFree), and
+ * the menu state machine with its handler table (menuRunState..end).
  *
  * Four things found here that are not this object's alone:
  *
@@ -50,19 +50,19 @@ s32 D_801F6528;
  *     lay out in source order. jump.c's "if (foo) bar; else break;" rewrite
  *     (gcc-2.7.2.3 jump.c:1800) swaps the two ranges whenever the second ends
  *     in an unconditional jump, which a `return` is, so the block
- *     the ROM has LAST is the one the source wrote FIRST. func_8010E0D8 and
- *     func_8010E174 are `if (!c) { short; return 0; } long; return 1;` and
+ *     the ROM has LAST is the one the source wrote FIRST. timeTrialStart and
+ *     practiceStart are `if (!c) { short; return 0; } long; return 1;` and
  *     the ROM has the short arm at the bottom. A result variable also gives
- *     that layout but costs $v0 for the block's constants (func_8010E174).
- *   - func_8010E2B4 and func_8010E2F4 are non-static `__inline`: each exists
+ *     that layout but costs $v0 for the block's constants (practiceStart).
+ *   - menuFadeFree and menuFadeLoad are non-static `__inline`: each exists
  *     at its own address and open-coded in a later function. The tell is
  *     addressing -- out of line the two sprites are $s0 and $s0 + 0x74, in
  *     the copies they are two separate `la`s.
  *   - An address held in a hoisted register says which SYMBOL the access was
- *     spelled against. func_8010F520 reads the word at 0x801F6138 as
- *     0x10($s2), $s2 being &D_801F6128[0]; a separate extern cannot become
- *     that, so the word is D_801F6128[4] everywhere in this file.
- *   - tools/try_match.sh reported func_8010E2F4 as a full match with two
+ *     spelled against. fgSwingArrive reads the word at 0x801F6138 as
+ *     0x10($s2), $s2 being &gFgSwingStage[0]; a separate extern cannot become
+ *     that, so the word is gFgSwingStage[4] everywhere in this file.
+ *   - tools/try_match.sh reported menuFadeLoad as a full match with two
  *     store chains in the wrong order: the six `sb` differ only in their
  *     relocation addends, which it masks. The linked verify caught it.
  *     notes/code_8010E0D0/rcmp.py resolves D_/func_ relocations against the
@@ -138,7 +138,7 @@ s32 D_801F6528;
 
 /* The actor and its graphics chain as src/code_8011C7F0.c spells them (that
  * file's Actor is src/code_801425D0.c's, at its offsets). padCC runs to 0xE4,
- * the size func_8010EEF8 allocates and the stride code_801425D0 measured. */
+ * the size fgObjCreate allocates and the stride code_801425D0 measured. */
 
 /* Only the link of src/code_8014A5C0.c's 0x38-byte Spr is reached here. */
 
@@ -147,7 +147,7 @@ s32 D_801F6528;
 
 /* One front-end state: up to seven handlers run in turn, and a menu of up to
  * ten items. 0xEC is the ROM's index multiply ((n*15*4 - n)*4) and the items'
- * 0x14 stride its (n*5)*4; func_801100B8 reaches cur, count and the items
+ * 0x14 stride its (n*5)*4; menuNavigate reaches cur, count and the items
  * through the State it is handed. Item unk00 is the kind (1..3 selectable, 3
  * skipped by up/down, 4 the terminator), unk04/unk08 the cursor position and
  * unk10 the state to enter. */
@@ -155,56 +155,56 @@ s32 D_801F6528;
 
 /* The fade's direction (-1, 0, +1) and speed, its "busy" flag, and whether
  * the sprites are loaded. */
-extern f32    D_801E64C4;
-extern s32    D_801E64CC;
-extern State  D_801E58BC[];
-extern u32    D_801E64B8;
-extern u32    D_801E64BC;
+extern f32    gMenuFadeSpeed;
+extern s32    gMenuFadeLoaded;
+extern State  gMenuStates[];
+extern u32    gHighlightAlpha;
+extern u32    gHighlightTarget;
 extern s32    D_801E58B0;
 /* Per-actor rest x, rest y and a rest rotation term, eight slots each (the
  * three arrays are 0x20 apart), and the swing amplitudes and speeds. The
  * rotation term is read from unk78[1] and written back, displaced, to
  * unk78[0]: +0x7C and +0x78 in the ROM. */
-extern f32    D_801E652C[];
-extern f32    D_801E654C[];
-extern f32    D_801E656C[];
+extern f32    gFgRestX[];
+extern f32    gFgRestY[];
+extern f32    gFgRestRot[];
 /* Per-slot kind, start tick and bounce factor (initialised data), and the
  * divisor that turns an amplitude into the rotation term. */
-extern s32    D_801E64FC[];
-extern f32    D_801E64E8[];
-extern f32    D_801E658C;
-extern s32    D_801E64F8;
+extern s32    gFgSwingDelay[];
+extern f32    gFgSwingBounce[];
+extern f32    gFgSwingRotDiv;
+extern s32    gFgSwingTick;
 /* The logo screens' tick counter (unsigned: every test on it is sltiu) and
  * which screen is up. */
-extern u32    D_801E64D4;
-extern s16    D_801E64D8;
+extern u32    gLogoTick;
+extern s16    gLogoScreen;
 /* The menu cursor sprite. */
-extern ObjB   D_801F9208;
+extern ScreenSpr   D_801F9208;
 extern Fog    D_801ED400;
 /* osTvType. */
 extern Unk801F1B24 gPclTex[];
 /* The stick's repeat delay. */
-extern s16    D_801E6590;
+extern s16    gMenuStickDelay;
 /* The cursor's target scale and x offset, and the integer position it is
- * easing towards (also written by func_80112F80 in the next object). */
-extern f32    D_801E5890;
+ * easing towards (also written by titleUpdate in the next object). */
+extern f32    gMenuCursorScale;
 extern u8     D_80092030[];
 extern u8     D_800B7830[];
 
 int  abs(int x);
-void func_8011FF08(ObjB *node);
-void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void func_8011FF08(ScreenSpr *node);
+void func_8014A50C(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_801C066C(s32 arg0, s32 arg1);
-void func_8014AA20(ObjC *node);
+void backdropLink(ObjC *node);
 s32  crcString(char *name);
 void func_80162694(void *arg0);
 void lightSet(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
 void lightAdd(LightNode *n);
 void pclInit(void);
 void func_8010E558(void);
-s32  func_8010FC10(s32 *arg0);
+s32  menuNextStep(s32 *arg0);
 void killTitle(void);
-void func_8010FB80(s32 arg0);
+void cheatStart(s32 arg0);
 
 /* The head of this object's .rodata run (rcsid run 2, ROM 0x10A0..0x1220): the unreferenced "$Revision:"
  * pair every source file in this ROM emits, written as the two `#ident`
@@ -219,17 +219,17 @@ void func_8010FB80(s32 arg0);
 void func_8010E0D0(void) {
 }
 
-/* Leaves the fade screen once D_801E64C8 is set: black background, both fades
+/* Leaves the fade screen once gMenuFadeDone is set: black background, both fades
  * to 300, both framebuffers cleared, then on to game mode 0xF. Written as an
  * early return: jump.c's "if (foo) bar; else break;" rewrite then swaps the
  * two ranges, which is the ROM's layout with the short arm last. The opposite
- * spelling puts the short arm first. func_8010E174 below has the same shape
+ * spelling puts the short arm first. practiceStart below has the same shape
  * and cannot be spelled with a result variable instead (its constants would
  * take $v0); this one could, and follows its sibling. Two statements for the
  * fade pair (unk0C, unk0E), in this order: a chained assignment stores the
  * target first. */
-s32 func_8010E0D8(MenuInput *arg0, State *arg1) {
-    if (D_801E64C8 == 0) {
+s32 timeTrialStart(MenuInput *arg0, State *arg1) {
+    if (gMenuFadeDone == 0) {
         func_8010E558();
         return 0;
     }
@@ -239,19 +239,19 @@ s32 func_8010E0D8(MenuInput *arg0, State *arg1) {
     screenFadeUpdate();
     memFill(D_80092030, 0, 0x25800);
     memFill(D_800B7830, 0, 0x25800);
-    func_8010FB80(0xF);
+    cheatStart(0xF);
     return 1;
 }
 
-/* As func_8010E0D8, into the practice level: slot 6 of the save table is
+/* As timeTrialStart, into the practice level: slot 6 of the save table is
  * cleared and made current. cse folds the index of the first gSaveSlots
  * reference to the 6 just stored; the second, across the call, reloads it. */
-s32 func_8010E174(MenuInput *arg0, State *arg1) {
-    if (D_801E64C8 == 0) {
+s32 practiceStart(MenuInput *arg0, State *arg1) {
+    if (gMenuFadeDone == 0) {
         func_8010E558();
         return 0;
     }
-    D_801E589C = 1;
+    gPracticeMode = 1;
     func_8012A738(0, 0, 0);
     gGameState[0].unk0C = 300;
     gGameState[0].unk0E = 300;
@@ -265,25 +265,25 @@ s32 func_8010E174(MenuInput *arg0, State *arg1) {
     gSaveSlots[gSaveSlotIndex].unk11 = 1;
     func_8011F9F4();
     stNewLevel(9);
-    D_801E58B4 = 1;
-    D_801E58A4 = 0xD;
-    D_801E58A8 = 0;
+    gMenuState = 1;
+    gMenuNextState = 0xD;
+    gMenuStep = 0;
     D_801E747C = 0;
-    D_801E6608 = 0x1F;
+    gBannerSwayOff = 0x1F;
     return 1;
 }
 
 /* Drops both fade sprites' tiles. __inline and not static for the same
- * reason as func_8010E2F4 below: killTitle contains an open-coded copy. */
-__inline void func_8010E2B4(void) {
-    func_8011FF08(&D_801F6440[0]);
-    func_8011FF08(&D_801F6440[1]);
-    D_801E64CC = 0;
+ * reason as menuFadeLoad below: killTitle contains an open-coded copy. */
+__inline void menuFadeFree(void) {
+    func_8011FF08(&gMenuFadeSprites[0]);
+    func_8011FF08(&gMenuFadeSprites[1]);
+    gMenuFadeLoaded = 0;
 }
 
 /* Loads the two fade sprites and parks them off screen, left and right.
  * __inline and not static: the ROM has this body out of line here AND
- * open-coded in func_8010E400 and func_8010E560, where the two sprite
+ * open-coded in menuFadeClose and menuFadeOpen, where the two sprite
  * addresses are separate `la`s instead of $s0 and $s0 + 0x74. One source,
  * both shapes: MATCHING_GUIDE's note on expand_inline_function is the likely
  * mechanism, the measurement is that all three copies match from this body.
@@ -291,31 +291,31 @@ __inline void func_8010E2B4(void) {
  * scale chains: it stores right to left, which is the ROM's [1] b, g, r then
  * [0] b, g, r (two chains in [0], [1] order store [0] first; the harness
  * cannot see that, the link can). */
-__inline void func_8010E2F4(void) {
-    func_8014A50C(&D_801F6440[0], "fade1.bmp", 0xA0, 0x78, 0, 1);
-    func_8014A50C(&D_801F6440[1], "fade2.bmp", 0xA0, 0x78, 0, 1);
-    D_801F6440[0].unk0C = -250.0f;
-    D_801F6440[1].unk0C = 550.0f;
-    D_801F6440[0].unk1C = D_801F6440[1].unk1C = 0x2454;
-    D_801F6440[0].unk18 = D_801F6440[1].unk18 = 0x32C8;
-    D_801F6440[0].unk20 = D_801F6440[0].unk21 = D_801F6440[0].unk22 =
-        D_801F6440[1].unk20 = D_801F6440[1].unk21 = D_801F6440[1].unk22 = 0;
-    D_801F6440[0].unk6C = 0;
-    D_801F6440[1].unk6C = 0;
-    D_801E64C0 = 0;
-    D_801E64CC = 1;
+__inline void menuFadeLoad(void) {
+    func_8014A50C(&gMenuFadeSprites[0], "fade1.bmp", 0xA0, 0x78, 0, 1);
+    func_8014A50C(&gMenuFadeSprites[1], "fade2.bmp", 0xA0, 0x78, 0, 1);
+    gMenuFadeSprites[0].x = -250.0f;
+    gMenuFadeSprites[1].x = 550.0f;
+    gMenuFadeSprites[0].scaleY = gMenuFadeSprites[1].scaleY = 0x2454;
+    gMenuFadeSprites[0].scaleX = gMenuFadeSprites[1].scaleX = 0x32C8;
+    gMenuFadeSprites[0].r = gMenuFadeSprites[0].g = gMenuFadeSprites[0].b =
+        gMenuFadeSprites[1].r = gMenuFadeSprites[1].g = gMenuFadeSprites[1].b = 0;
+    gMenuFadeSprites[0].belowText = 0;
+    gMenuFadeSprites[1].belowText = 0;
+    gMenuFadeDir = 0;
+    gMenuFadeLoaded = 1;
 }
 
 /* Starts the fade sprites closing in: direction +1, speed 1.2, opaque. */
-void func_8010E400(void) {
-    if (D_801E64CC == 0) {
-        func_8010E2F4();
+void menuFadeClose(void) {
+    if (gMenuFadeLoaded == 0) {
+        menuFadeLoad();
     }
-    D_801F6440[0].unk0C = -220.0f;
-    D_801F6440[1].unk0C = 520.0f;
-    D_801E64C0 = 1;
-    D_801E64C4 = 1.2f;
-    D_801F6528 = 0xFF;
+    gMenuFadeSprites[0].x = -220.0f;
+    gMenuFadeSprites[1].x = 520.0f;
+    gMenuFadeDir = 1;
+    gMenuFadeSpeed = 1.2f;
+    gMenuFadeAlpha = 0xFF;
 }
 
 void func_8010E558(void) {
@@ -323,43 +323,43 @@ void func_8010E558(void) {
 
 /* Starts the fade sprites opening out from the centre: direction -1, speed
  * 1.5. */
-void func_8010E560(void) {
-    if (D_801E64CC == 0) {
-        func_8010E2F4();
+void menuFadeOpen(void) {
+    if (gMenuFadeLoaded == 0) {
+        menuFadeLoad();
     }
-    D_801F6440[0].unk0C = 178.0f;
-    D_801F6440[1].unk0C = 122.0f;
-    D_801E64C0 = -1;
-    D_801E64C4 = 1.5f;
+    gMenuFadeSprites[0].x = 178.0f;
+    gMenuFadeSprites[1].x = 122.0f;
+    gMenuFadeDir = -1;
+    gMenuFadeSpeed = 1.5f;
 }
 
-/* Moves the fade sprites: both at y 520 (120 once D_801E5894 is set), x
- * stepping apart or together by a speed that grows 16% a tick. D_801E64C8 is
+/* Moves the fade sprites: both at y 520 (120 once gMenuExitFade is set), x
+ * stepping apart or together by a speed that grows 16% a tick. gMenuFadeDone is
  * set while the move has finished. Closing in also steps D_801E7658 down by
  * 1000 a tick into func_801C066C(2, ...) and, until x reaches 160, the alpha
- * at D_801F6528 down by 10.
+ * at gMenuFadeAlpha down by 10.
  *
  * The y stores are written in both arms: cross-jumping merges them below the
  * join, which is where the ROM has them, and the join is what makes it reload
- * D_801E5894. One assignment from a selected value becomes a branchless
+ * gMenuExitFade. One assignment from a selected value becomes a branchless
  * load-520 / bnez / load-120 and keeps the flag in a register (108 words).
  * 1.16 is a double. */
-void func_8010E6AC(void) {
-    if (D_801E64CC != 0) {
-        if (D_801E5894 == 0) {
-            D_801F6440[0].unk10 = 520.0f;
-            D_801F6440[1].unk10 = 520.0f;
+void menuFadeUpdate(void) {
+    if (gMenuFadeLoaded != 0) {
+        if (gMenuExitFade == 0) {
+            gMenuFadeSprites[0].y = 520.0f;
+            gMenuFadeSprites[1].y = 520.0f;
         } else {
-            D_801F6440[0].unk10 = 120.0f;
-            D_801F6440[1].unk10 = 120.0f;
+            gMenuFadeSprites[0].y = 120.0f;
+            gMenuFadeSprites[1].y = 120.0f;
         }
-        D_801E64C8 = 1;
-        if (D_801E64C0 == -1) {
-            if (D_801F6440[0].unk0C > -250.0f) {
-                D_801E64C8 = 0;
+        gMenuFadeDone = 1;
+        if (gMenuFadeDir == -1) {
+            if (gMenuFadeSprites[0].x > -250.0f) {
+                gMenuFadeDone = 0;
             }
         } else {
-            if (D_801E5894 != 0) {
+            if (gMenuExitFade != 0) {
                 if (D_801E7658 > 0) {
                     D_801E7658 -= 1000;
                 }
@@ -368,20 +368,20 @@ void func_8010E6AC(void) {
                 }
                 func_801C066C(2, D_801E7658);
             }
-            if (D_801F6440[0].unk0C < 160.0f) {
-                if (D_801F6528 > 0) {
-                    D_801F6528 -= 10;
+            if (gMenuFadeSprites[0].x < 160.0f) {
+                if (gMenuFadeAlpha > 0) {
+                    gMenuFadeAlpha -= 10;
                 }
-                if (D_801F6528 < 0) {
-                    D_801F6528 = 0;
+                if (gMenuFadeAlpha < 0) {
+                    gMenuFadeAlpha = 0;
                 }
-                D_801E64C8 = 0;
+                gMenuFadeDone = 0;
             }
         }
-        if (D_801E64C8 == 0) {
-            D_801F6440[0].unk0C += D_801E64C4 * D_801E64C0;
-            D_801F6440[1].unk0C -= D_801E64C4 * D_801E64C0;
-            D_801E64C4 *= 1.16;
+        if (gMenuFadeDone == 0) {
+            gMenuFadeSprites[0].x += gMenuFadeSpeed * gMenuFadeDir;
+            gMenuFadeSprites[1].x -= gMenuFadeSpeed * gMenuFadeDir;
+            gMenuFadeSpeed *= 1.16;
         }
     }
 }
@@ -403,51 +403,51 @@ void func_8010E6AC(void) {
  *    `andi`. A u8 local is promoted to SImode and has none.
  *  - the ternary names "n64.bmp" first: that is the pool order, and the
  *    opposite test sense flips the `bnez` to `beqz`. */
-s32 func_8010E86C(MenuInput *arg0, State *arg1) {
+s32 logoScreens(MenuInput *arg0, State *arg1) {
     s32 i;
 
-    if (D_801E64D4 == 0) {
+    if (gLogoTick == 0) {
         texBankLoad(0);
         D_801EC7DA = 30000;
     }
-    if (D_801E64D4 == 1) {
-        D_801F6098 = jalloc(0x70, 1, "Backdrop");
-        D_801F6098->unk6C = D_801F6098->unk6D = D_801F6098->unk6E = 0xFF;
-        D_801F6098->unk6F = 0;
-        D_801F6098->unk4C = 10;
-        func_8014AA20(D_801F6098);
-        texFind(&D_801F6098->unk48,
+    if (gLogoTick == 1) {
+        gMenuBackdrop = jalloc(0x70, 1, "Backdrop");
+        gMenuBackdrop->unk6C = gMenuBackdrop->unk6D = gMenuBackdrop->unk6E = 0xFF;
+        gMenuBackdrop->unk6F = 0;
+        gMenuBackdrop->unk4C = 10;
+        backdropLink(gMenuBackdrop);
+        texFind(&gMenuBackdrop->unk48,
                       crcString((D_80000300 == 0) ? "n64.bmp" : "licence.bmp"), 1);
-        D_801F6098->unk58 = 0x400;
-        D_801F6098->unk5A = 0x400;
+        gMenuBackdrop->unk58 = 0x400;
+        gMenuBackdrop->unk5A = 0x400;
         D_801ED400.r = 0;
         D_801ED400.g = 0;
         D_801ED400.b = 0;
     }
-    if (D_801E64D4 >= 2) {
-        if (D_801E64D4 < 70) {
-            if (D_801F6098->unk6F < 0xFF) {
-                if (D_801F6098->unk6F + 10 < 0x100) {
-                    D_801F6098->unk6F += 10;
+    if (gLogoTick >= 2) {
+        if (gLogoTick < 70) {
+            if (gMenuBackdrop->unk6F < 0xFF) {
+                if (gMenuBackdrop->unk6F + 10 < 0x100) {
+                    gMenuBackdrop->unk6F += 10;
                 } else {
-                    D_801F6098->unk6F = 0xFF;
+                    gMenuBackdrop->unk6F = 0xFF;
                 }
             }
         }
     }
-    D_801E64D4++;
-    if (D_801E64D4 == 125 || D_801E64D4 == 250) {
-        func_8014D4D0();
+    gLogoTick++;
+    if (gLogoTick == 125 || gLogoTick == 250) {
+        screenFadeOut();
     }
-    if (D_801E64D4 > 125 && func_8014D5E0() != 0 && D_801E64D8 == 0) {
+    if (gLogoTick > 125 && screenFadeIsOut() != 0 && gLogoScreen == 0) {
         if (D_80000300 != 0) {
             goto done;
         }
-        D_801E64D8 = 1;
-        texFind(&D_801F6098->unk48, crcString("licence.bmp"), 1);
-        func_8014D548();
+        gLogoScreen = 1;
+        texFind(&gMenuBackdrop->unk48, crcString("licence.bmp"), 1);
+        screenFadeIn();
     }
-    if (D_801E64D4 > 250 && func_8014D5E0() != 0 && D_801E64D8 == 1) {
+    if (gLogoTick > 250 && screenFadeIsOut() != 0 && gLogoScreen == 1) {
 done:
         for (i = 0; i < 5; i++) {
             jfree(&D_8028F7DC[i].unk00);
@@ -461,27 +461,27 @@ done:
     return 0;
 }
 
-/* Pulses the two highlight colours: D_801E64B8 is the alpha, chasing the
- * random target D_801E64BC by -6 / +5 a tick; a new target is drawn once it
+/* Pulses the two highlight colours: gHighlightAlpha is the alpha, chasing the
+ * random target gHighlightTarget by -6 / +5 a tick; a new target is drawn once it
  * is within 6. Both are unsigned (sltu), and each test re-reads the alpha the
  * previous one may have stored. */
-s32 func_8010EB14(void) {
-    D_801F6310.unk20 = 0;
-    D_801F6310.unk21 = 0xFF;
-    D_801F6310.unk22 = 0;
-    D_801F6310.unk23 = D_801E64B8;
-    D_801F6388.unk20 = 0;
-    D_801F6388.unk21 = 0xFF;
-    D_801F6388.unk22 = 0xE6;
-    D_801F6388.unk23 = ~D_801E64B8;
-    if (D_801E64BC < D_801E64B8) {
-        D_801E64B8 -= 6;
+s32 highlightPulse(void) {
+    gHighlightA.r = 0;
+    gHighlightA.g = 0xFF;
+    gHighlightA.b = 0;
+    gHighlightA.a = gHighlightAlpha;
+    gHighlightB.r = 0;
+    gHighlightB.g = 0xFF;
+    gHighlightB.b = 0xE6;
+    gHighlightB.a = ~gHighlightAlpha;
+    if (gHighlightTarget < gHighlightAlpha) {
+        gHighlightAlpha -= 6;
     }
-    if (D_801E64B8 < D_801E64BC) {
-        D_801E64B8 += 5;
+    if (gHighlightAlpha < gHighlightTarget) {
+        gHighlightAlpha += 5;
     }
-    if (abs(D_801E64B8 - D_801E64BC) < 6) {
-        D_801E64BC = randInt(0xFF);
+    if (abs(gHighlightAlpha - gHighlightTarget) < 6) {
+        gHighlightTarget = randInt(0xFF);
     }
     return 0;
 }
@@ -490,41 +490,41 @@ s32 func_8010EB14(void) {
  * bank's allocations and both sprite lists, then hands the upper region back
  * to the heap. The second half is src/code_8011C7F0.c's freeScn nearly
  * statement for statement and is spelled as that file spells it. The first
- * three calls after textQueueReap are func_8010E2B4 open-coded: its two
+ * three calls after textQueueReap are menuFadeFree open-coded: its two
  * sprite addresses are separate `la`s here, $s0 and $s0 + 0x74 out of line. */
 void killTitle(void) {
     s32 i;
     s32 j;
-    ObjB *b;
-    ObjB *bnext;
+    ScreenSpr *b;
+    ScreenSpr *bnext;
     Spr *a;
     Spr *anext;
 
     D_801EFC92 = 3;
-    D_801ED3BC = 1.0f;
+    gTextScale = 1.0f;
     stopDrawing("killtitle");
     textQueueReap();
-    func_8010E2B4();
+    menuFadeFree();
     func_8011FF08(&D_801F9208);
-    jfree(&D_801F6098);
+    jfree(&gMenuBackdrop);
     func_8012A738(0, 0, 0);
     gGameState[0].unk0C = 300;
     gGameState[0].unk0E = 300;
     screenFadeUpdate();
-    func_8010F94C();
+    fgObjsFree();
     gGameState[0].mode = 4;
-    D_801E58B4 = 1;
-    D_801E58A4 = 1;
-    D_801E58A8 = 7;
+    gMenuState = 1;
+    gMenuNextState = 1;
+    gMenuStep = 7;
     D_801E747C = 0;
-    D_801E6608 = 0x1F;
+    gBannerSwayOff = 0x1F;
     gCamera.shotTimer = 0;
-    D_802004E0 = 0;
+    gModeFrames = 0;
     jallocDump();
-    func_8014A9D8();
-    func_8014ABEC();
+    screenSprListInit();
+    sprListInit();
     func_8015C758();
-    func_8014A9FC();
+    backdropListInit();
     lightsInit();
     func_801779F0();
     for (i = 0; i < 5; i++) {
@@ -540,14 +540,14 @@ void killTitle(void) {
     for (i = 0; i < 38; i++) {
         jfree(&gPclTex[i].unk00);
     }
-    for (b = D_8028D9C0.sentinel.next; b != &D_8028D9C0.sentinel; b = bnext) {
+    for (b = gScreenSprs.sentinel.next; b != &gScreenSprs.sentinel; b = bnext) {
         bnext = b->next;
         func_8011FF08(b);
         b->next = NULL;
         jfree(&b);
     }
-    func_8014A9D8();
-    for (a = D_802892D8.sentinel.next; a != &D_802892D8.sentinel; a = anext) {
+    screenSprListInit();
+    for (a = gSprs.sentinel.next; a != &gSprs.sentinel; a = anext) {
         anext = a->next;
         jfree(&a);
     }
@@ -565,227 +565,230 @@ void killTitle(void) {
 /* Creates one foreground actor from model `name`: position, Euler rotation,
  * scale, and an alpha that also sets flag 2 on the model unless it is 0xFF.
  * Every actor's quaternion is then rebuilt from its rotation. Each access
- * goes back through D_80269F40[D_801EC860], as the ROM reloads it. */
-void func_8010EEF8(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz,
+ * goes back through gFgObjs[D_801EC860], as the ROM reloads it. */
+void fgObjCreate(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz,
                    f32 sx, f32 sy, f32 sz, s32 alpha) {
     s32 i;
 
-    D_80269F40[D_801EC860] = jalloc(0xE4, 1, "FGObj");
-    actorLoadModel(D_80269F40[D_801EC860], name, x, y, z, 0);
-    D_80269F40[D_801EC860]->unkBC.x = sx;
-    D_80269F40[D_801EC860]->unkBC.y = sy;
-    D_80269F40[D_801EC860]->unkBC.z = sz;
-    D_80269F40[D_801EC860]->unk78.x = rx;
-    D_80269F40[D_801EC860]->unk78.y = ry;
-    D_80269F40[D_801EC860]->unk78.z = rz;
+    gFgObjs[D_801EC860] = jalloc(0xE4, 1, "FGObj");
+    actorLoadModel(gFgObjs[D_801EC860], name, x, y, z, 0);
+    gFgObjs[D_801EC860]->unkBC.x = sx;
+    gFgObjs[D_801EC860]->unkBC.y = sy;
+    gFgObjs[D_801EC860]->unkBC.z = sz;
+    gFgObjs[D_801EC860]->unk78.x = rx;
+    gFgObjs[D_801EC860]->unk78.y = ry;
+    gFgObjs[D_801EC860]->unk78.z = rz;
     if (alpha != 0xFF) {
-        D_80269F40[D_801EC860]->unkC8->unk0C->flags.h.h32 |= 2;
+        gFgObjs[D_801EC860]->unkC8->unk0C->flags.h.h32 |= 2;
     }
-    D_80269F40[D_801EC860]->unk26 = alpha;
+    gFgObjs[D_801EC860]->unk26 = alpha;
     D_801EC860++;
     for (i = 0; i < D_801EC860; i++) {
-        func_8015C350(&D_80269F40[i]->unk9C, &D_80269F40[i]->unk78.x);
+        func_8015C350(&gFgObjs[i]->unk9C, &gFgObjs[i]->unk78.x);
     }
 }
 
 /* Records the first n foreground actors' rest position (x, y) and rotation
  * term, then resets the four swing slots: amplitude 300, speed 4, stage 1. */
-void func_8010F0B8(s32 n) {
+void fgSwingInit(s32 n) {
     s32 i;
 
     for (i = 0; i < n; i++) {
-        D_801E652C[i] = D_80269F40[i]->unk34.x;
-        D_801E654C[i] = D_80269F40[i]->unk34.y;
-        D_801E656C[i] = D_80269F40[i]->unk78.y;
+        gFgRestX[i] = gFgObjs[i]->unk34.x;
+        gFgRestY[i] = gFgObjs[i]->unk34.y;
+        gFgRestRot[i] = gFgObjs[i]->unk78.y;
     }
-    D_801F60A0[0] = 300.0f;
-    D_801F60A0[1] = 300.0f;
-    D_801F60A0[2] = 300.0f;
-    D_801F60A0[3] = 300.0f;
-    D_801F6430[0] = 4.0f;
-    D_801F6430[1] = 4.0f;
-    D_801F6430[2] = 4.0f;
-    D_801F6430[3] = 4.0f;
-    D_801F6128[0] = 1;
-    D_801F6128[1] = 1;
-    D_801F6128[2] = 1;
-    D_801F6128[3] = 1;
-    D_801E64F8 = 0;
+    gFgSwingAmp[0] = 300.0f;
+    gFgSwingAmp[1] = 300.0f;
+    gFgSwingAmp[2] = 300.0f;
+    gFgSwingAmp[3] = 300.0f;
+    gFgSwingSpeed[0] = 4.0f;
+    gFgSwingSpeed[1] = 4.0f;
+    gFgSwingSpeed[2] = 4.0f;
+    gFgSwingSpeed[3] = 4.0f;
+    gFgSwingStage[0] = 1;
+    gFgSwingStage[1] = 1;
+    gFgSwingStage[2] = 1;
+    gFgSwingStage[3] = 1;
+    gFgSwingTick = 0;
 }
 
-/* As func_8010F0B8's loop, with every actor's swing speed reset to 3. */
-void func_8010F1AC(s32 n) {
+/* As fgSwingInit's loop, with every actor's swing speed reset to 3. */
+void fgSwingLeaveInit(s32 n) {
     s32 i;
 
     for (i = 0; i < n; i++) {
-        D_801E652C[i] = D_80269F40[i]->unk34.x;
-        D_801E654C[i] = D_80269F40[i]->unk34.y;
-        D_801E656C[i] = D_80269F40[i]->unk78.y;
-        D_801F6430[i] = 3.0f;
+        gFgRestX[i] = gFgObjs[i]->unk34.x;
+        gFgRestY[i] = gFgObjs[i]->unk34.y;
+        gFgRestRot[i] = gFgObjs[i]->unk78.y;
+        gFgSwingSpeed[i] = 3.0f;
     }
 }
 
-/* The foreground actors swinging in, once a tick: each takes its alpha from
- * slot 0's amplitude, is displaced from its rest position along the axis and
- * sign its kind (D_801E650C) names -- 0/1 plus/minus in y, 2/3 minus/plus in x
+/* The foreground objects swinging away from rest as a screen is left, once a
+ * tick (the exit handlers run it until the fade is done): each takes its
+ * alpha from slot 0's amplitude (opaque at 0, clear past 110), is displaced
+ * from its rest position along the axis and
+ * sign its kind (gFgSwingDir) names -- 0/1 plus/minus in y, 2/3 minus/plus in x
  * at 1.6 times the amplitude -- with unk78[0] displaced to match, and has its
  * amplitude grown by a speed that itself grows 0.8 a tick, up to 500.
  *
  * The alpha is one conditional expression assigned to the member: the ROM
  * loads the actor pointer before the first test and stores in every arm. As
  * if/else statements it is 190 words. 111.0f in the first test and 110.0f in
- * the others are the ROM's two literals. D_801F6128[4] is discussed at its
+ * the others are the ROM's two literals. gFgSwingStage[4] is discussed at its
  * declaration. 1.6 and 0.8 are doubles. */
-void func_8010F23C(s32 n) {
+void fgSwingLeave(s32 n) {
     s32 i;
 
-    D_801E5898 = 0;
+    gMenuReady = 0;
     for (i = 0; i < n; i++) {
-        D_80269F40[i]->unk26 = (D_801F6128[4] < 2)
-            ? (((111.0f - D_801F60A0[0]) * 255.0f / 110.0f > 255.0f) ? 0xFF
-               : (((110.0f - D_801F60A0[0]) * 255.0f / 110.0f < 0.0f) ? 0
-                  : (110.0f - D_801F60A0[0]) * 255.0f / 110.0f))
+        gFgObjs[i]->unk26 = (gFgSwingStage[4] < 2)
+            ? (((111.0f - gFgSwingAmp[0]) * 255.0f / 110.0f > 255.0f) ? 0xFF
+               : (((110.0f - gFgSwingAmp[0]) * 255.0f / 110.0f < 0.0f) ? 0
+                  : (110.0f - gFgSwingAmp[0]) * 255.0f / 110.0f))
             : 0xFF;
-        switch (D_801E650C[i]) {
+        switch (gFgSwingDir[i]) {
         case 0:
-            D_80269F40[i]->unk34.y = D_801E654C[i] + D_801F60A0[i];
-            D_80269F40[i]->unk78.x = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
+            gFgObjs[i]->unk34.y = gFgRestY[i] + gFgSwingAmp[i];
+            gFgObjs[i]->unk78.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
             break;
         case 1:
-            D_80269F40[i]->unk34.y = D_801E654C[i] - D_801F60A0[i];
-            D_80269F40[i]->unk78.x = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
+            gFgObjs[i]->unk34.y = gFgRestY[i] - gFgSwingAmp[i];
+            gFgObjs[i]->unk78.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
             break;
         case 2:
-            D_80269F40[i]->unk34.x = D_801E652C[i] - D_801F60A0[i] * 1.6;
-            D_80269F40[i]->unk78.x = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
+            gFgObjs[i]->unk34.x = gFgRestX[i] - gFgSwingAmp[i] * 1.6;
+            gFgObjs[i]->unk78.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
             break;
         case 3:
-            D_80269F40[i]->unk34.x = D_801E652C[i] + D_801F60A0[i] * 1.6;
-            D_80269F40[i]->unk78.x = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
+            gFgObjs[i]->unk34.x = gFgRestX[i] + gFgSwingAmp[i] * 1.6;
+            gFgObjs[i]->unk78.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
             break;
         }
-        if (D_801F60A0[i] < 500.0f) {
-            D_801F60A0[i] += D_801F6430[i];
-            D_801F6430[i] += 0.8;
+        if (gFgSwingAmp[i] < 500.0f) {
+            gFgSwingAmp[i] += gFgSwingSpeed[i];
+            gFgSwingSpeed[i] += 0.8;
         }
     }
     for (i = 0; i < D_801EC860; i++) {
-        func_8015C350(&D_80269F40[i]->unk9C, &D_80269F40[i]->unk78.x);
+        func_8015C350(&gFgObjs[i]->unk9C, &gFgObjs[i]->unk78.x);
     }
 }
 
-/* The same actors swinging back out: as func_8010F23C (at 1.2 times the
- * amplitude), but each slot waits for its own start tick (D_801E64FC against
- * the D_801E64F8 counter), shrinks its amplitude, and on reaching 1 reverses
- * its speed scaled by D_801E64E8 and moves to the next stage -- a bounce. At
+/* The same objects swinging in to rest, from the amplitude fgSwingInit
+ * set (every screen's update runs it): as fgSwingLeave (at 1.2 times the
+ * amplitude), but each slot waits for its own start tick (gFgSwingDelay against
+ * the gFgSwingTick counter), shrinks its amplitude, and on reaching 1 reverses
+ * its speed scaled by gFgSwingBounce and moves to the next stage -- a bounce. At
  * stage 3 the actor is put back at rest; the `j` loop that does it indexes
  * with `i`, as the ROM does (its five pointers are copies of the outer
- * loop's and none of them advances). D_801E5898 reports the last slot done.
+ * loop's and none of them advances). gMenuReady reports the last slot done.
  *
- * `D_801E64F8 > D_801E64FC[i]` is spelled in the ROM's load order; the other
+ * `gFgSwingTick > gFgSwingDelay[i]` is spelled in the ROM's load order; the other
  * way round the two loads swap. */
-void func_8010F520(s32 n) {
+void fgSwingArrive(s32 n) {
     s32 i;
     s32 j;
 
-    if (D_801F6128[n - 1] >= 3) {
-        D_801E5898 = 1;
+    if (gFgSwingStage[n - 1] >= 3) {
+        gMenuReady = 1;
     } else {
-        D_801E5898 = 0;
+        gMenuReady = 0;
     }
     for (i = 0; i < n; i++) {
-        if (D_801F6128[i] < 4) {
-            D_80269F40[i]->unk26 = (D_801F6128[4] < 2)
-                ? (((111.0f - D_801F60A0[0]) * 255.0f / 110.0f > 255.0f) ? 0xFF
-                   : (((110.0f - D_801F60A0[0]) * 255.0f / 110.0f < 0.0f) ? 0
-                      : (110.0f - D_801F60A0[0]) * 255.0f / 110.0f))
+        if (gFgSwingStage[i] < 4) {
+            gFgObjs[i]->unk26 = (gFgSwingStage[4] < 2)
+                ? (((111.0f - gFgSwingAmp[0]) * 255.0f / 110.0f > 255.0f) ? 0xFF
+                   : (((110.0f - gFgSwingAmp[0]) * 255.0f / 110.0f < 0.0f) ? 0
+                      : (110.0f - gFgSwingAmp[0]) * 255.0f / 110.0f))
                 : 0xFF;
-            switch (D_801E650C[i]) {
+            switch (gFgSwingDir[i]) {
             case 0:
-                D_80269F40[i]->unk34.y = D_801E654C[i] + D_801F60A0[i];
-                D_80269F40[i]->unk78.x = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
+                gFgObjs[i]->unk34.y = gFgRestY[i] + gFgSwingAmp[i];
+                gFgObjs[i]->unk78.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
                 break;
             case 1:
-                D_80269F40[i]->unk34.y = D_801E654C[i] - D_801F60A0[i];
-                D_80269F40[i]->unk78.x = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
+                gFgObjs[i]->unk34.y = gFgRestY[i] - gFgSwingAmp[i];
+                gFgObjs[i]->unk78.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
                 break;
             case 2:
-                D_80269F40[i]->unk34.x = D_801E652C[i] - D_801F60A0[i] * 1.2;
-                D_80269F40[i]->unk78.x = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
+                gFgObjs[i]->unk34.x = gFgRestX[i] - gFgSwingAmp[i] * 1.2;
+                gFgObjs[i]->unk78.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
                 break;
             case 3:
-                D_80269F40[i]->unk34.x = D_801E652C[i] + D_801F60A0[i] * 1.2;
-                D_80269F40[i]->unk78.x = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
+                gFgObjs[i]->unk34.x = gFgRestX[i] + gFgSwingAmp[i] * 1.2;
+                gFgObjs[i]->unk78.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
                 break;
             }
-            if (D_801E64F8 > D_801E64FC[i]) {
-                D_801F60A0[i] -= D_801F6430[i];
-                if (D_801F60A0[i] < 0.0f) {
-                    D_801F60A0[i] = 0.0f;
+            if (gFgSwingTick > gFgSwingDelay[i]) {
+                gFgSwingAmp[i] -= gFgSwingSpeed[i];
+                if (gFgSwingAmp[i] < 0.0f) {
+                    gFgSwingAmp[i] = 0.0f;
                 }
-                D_801F6430[i] += 0.8;
-                if (D_801F60A0[i] < 1.0f) {
-                    D_801F6430[i] *= -D_801E64E8[i];
-                    D_801F6128[i]++;
+                gFgSwingSpeed[i] += 0.8;
+                if (gFgSwingAmp[i] < 1.0f) {
+                    gFgSwingSpeed[i] *= -gFgSwingBounce[i];
+                    gFgSwingStage[i]++;
                 }
-                if (D_801F6128[i] >= 3) {
+                if (gFgSwingStage[i] >= 3) {
                     for (j = 0; j < n; j++) {
-                        D_80269F40[i]->unk34.x = D_801E652C[i];
-                        D_80269F40[i]->unk34.y = D_801E654C[i];
-                        D_80269F40[i]->unk78.x = D_801E656C[i];
-                        D_801F60A0[i] = 0.0f;
+                        gFgObjs[i]->unk34.x = gFgRestX[i];
+                        gFgObjs[i]->unk34.y = gFgRestY[i];
+                        gFgObjs[i]->unk78.x = gFgRestRot[i];
+                        gFgSwingAmp[i] = 0.0f;
                     }
                 }
             }
         }
     }
-    D_801E64F8++;
+    gFgSwingTick++;
     for (i = 0; i < D_801EC860; i++) {
-        func_8015C350(&D_80269F40[i]->unk9C, &D_80269F40[i]->unk78.x);
+        func_8015C350(&gFgObjs[i]->unk9C, &gFgObjs[i]->unk78.x);
     }
 }
 
-/* Frees every foreground actor func_8010EEF8 created. */
-void func_8010F94C(void) {
+/* Frees every foreground actor fgObjCreate created. */
+void fgObjsFree(void) {
     s32 i;
 
     for (i = 0; i < D_801EC860; i++) {
-        func_801625F0(D_80269F40[i], -1);
-        jfree(&D_80269F40[i]);
+        func_801625F0(gFgObjs[i], -1);
+        jfree(&gFgObjs[i]);
     }
     D_801EC860 = 0;
 }
 
-/* One tick of the front-end state machine: D_801E58B4 picks the State,
- * D_801E58A8 the handler within it. Empty handler slots are stepped over, and
+/* One tick of the front-end state machine: gMenuState picks the State,
+ * gMenuStep the handler within it. Empty handler slots are stepped over, and
  * a handler returning non-zero advances to the next. The handler is passed
  * the State as well as the input code -- the ROM builds the State's address
  * in $a1 and indexes funcs[] off that same register.
  *
- * The count is stored before D_801F6128[4] is cleared. Written the other way
+ * The count is stored before gFgSwingStage[4] is cleared. Written the other way
  * round the clear is emitted ahead of the index multiply and the `.count`
  * load, 81/92; the ROM has it after them. (With the word declared as a scalar
  * of its own the opposite statement order is the one that matches -- a scalar
  * store sinks below that load and an array element's does not, presumably
- * MEM_IN_STRUCT_P; not confirmed in a dump. func_8010F520 rules the scalar
+ * MEM_IN_STRUCT_P; not confirmed in a dump. fgSwingArrive rules the scalar
  * declaration out.) */
-void func_8010F9C0(MenuInput *arg0) {
-    D_801F613C = D_801E58BC[D_801E58B4].count;
-    D_801F6128[4] = 0;
-    if (D_801E58A8 >= 7) {
-        D_801E58A8 = 0;
+void menuRunState(MenuInput *arg0) {
+    gMenuItemCount = gMenuStates[gMenuState].count;
+    gFgSwingStage[4] = 0;
+    if (gMenuStep >= 7) {
+        gMenuStep = 0;
     }
-    while (D_801E58BC[D_801E58B4].funcs[D_801E58A8] == NULL) {
-        func_8010FC10(&D_801E58A8);
+    while (gMenuStates[gMenuState].funcs[gMenuStep] == NULL) {
+        menuNextStep(&gMenuStep);
     }
-    if (D_801E58BC[D_801E58B4].funcs[D_801E58A8](arg0, &D_801E58BC[D_801E58B4]) != 0) {
-        func_8010FC10(&D_801E58A8);
+    if (gMenuStates[gMenuState].funcs[gMenuStep](arg0, &gMenuStates[gMenuState]) != 0) {
+        menuNextStep(&gMenuStep);
     }
-    D_801E58A0 += 1.0f;
+    gMenuTimer += 1.0f;
 }
 
 /* Continue-game entry: tears the front end down and starts the saved level. */
-void func_8010FB30(void) {
+void actContGame(void) {
     D_801EC7A7 = 0;
     killTitle();
     stopDrawing("actcontgame");
@@ -795,17 +798,17 @@ void func_8010FB30(void) {
 
 /* Leaves the front end for game mode arg0. The profiling tag is named twice,
  * around the teardown; one literal, so cse keeps its address in $s0. */
-void func_8010FB80(s32 arg0) {
+void cheatStart(s32 arg0) {
     stopDrawing("cheatstart");
     killTitle();
     stopDrawing("cheatstart");
     gGameState[0].mode = arg0;
     loadLevel(1);
-    D_801E58B4 = 1;
-    D_801E58A4 = 0xD;
-    D_801E58A8 = 0;
+    gMenuState = 1;
+    gMenuNextState = 0xD;
+    gMenuStep = 0;
     D_801E747C = 0;
-    D_801E6608 = 0x1F;
+    gBannerSwayOff = 0x1F;
 }
 
 /* Advances a sub-state counter; running off the end of the seven-entry
@@ -813,18 +816,18 @@ void func_8010FB80(s32 arg0) {
  * and the increment are two statements on one variable -- `v = *arg0 + 1`
  * puts the load in $v0 and the sum in $a2 -- and the two exclusions are
  * nested ifs, since `&&` folds them into one xori/sltu/and test. */
-s32 func_8010FC10(s32 *arg0) {
+s32 menuNextStep(s32 *arg0) {
     s32 v;
     s32 prev;
 
     v = *arg0;
     v++;
     if (v >= 7) {
-        prev = D_801E58A4;
-        D_801E58A4 = 0xD;
-        D_801E58B4 = prev;
+        prev = gMenuNextState;
+        gMenuNextState = 0xD;
+        gMenuState = prev;
         v = 0;
-        if (D_802004E0 >= 0xB) {
+        if (gModeFrames >= 0xB) {
             if (prev != 0xA) {
                 if (prev != 6) {
                     D_801E58B0 = 0x14;
@@ -866,15 +869,15 @@ void doMenu(void) {
         D_801ED400.b = 0;
         memFill(D_80092030, 0, 0x25800);
         memFill(D_800B7830, 0, 0x25800);
-        func_8014D548();
-        lightSet(&D_801F6040, 0xFF, 0xC8, 0xFF, 0xFF, 0xC8, 0xFF, 4.0f, 1.0f, 0.0f);
-        D_801F6040.next = NULL;
-        lightAdd(&D_801F6040);
+        screenFadeIn();
+        lightSet(&gMenuLight, 0xFF, 0xC8, 0xFF, 0xFF, 0xC8, 0xFF, 4.0f, 1.0f, 0.0f);
+        gMenuLight.next = NULL;
+        lightAdd(&gMenuLight);
         lightsSetAmbient(&gLights, 100, 80, 80);
         func_8012A738(0, 0, 0);
         gGameState[0].unk0C = 0xFF;
         gGameState[0].unk0E = 300;
-        if (D_801E58B4 != 0) {
+        if (gMenuState != 0) {
             if (D_801E58B8 == 0) {
                 texBankLoad(0);
                 objBankLoad(70);
@@ -883,12 +886,12 @@ void doMenu(void) {
             pclInit();
             func_80177A14(60);
             func_8011C810();
-            D_801F6098 = jalloc(0x70, 1, "Backdrop");
-            D_801F6098->unk6C = D_801F6098->unk6D = D_801F6098->unk6E = D_801F6098->unk6F = 0xFF;
-            func_8014AA20(D_801F6098);
-            texFind(&D_801F6098->unk48, crcString("backgr.bmp"), 1);
-            D_801F6098->unk58 = 0x400;
-            D_801F6098->unk5A = 0x400;
+            gMenuBackdrop = jalloc(0x70, 1, "Backdrop");
+            gMenuBackdrop->unk6C = gMenuBackdrop->unk6D = gMenuBackdrop->unk6E = gMenuBackdrop->unk6F = 0xFF;
+            backdropLink(gMenuBackdrop);
+            texFind(&gMenuBackdrop->unk48, crcString("backgr.bmp"), 1);
+            gMenuBackdrop->unk58 = 0x400;
+            gMenuBackdrop->unk5A = 0x400;
             D_801ED400.r = 0;
             D_801ED400.g = 0;
             D_801ED400.b = 0;
@@ -906,39 +909,39 @@ void doMenu(void) {
     }
     input.code = 6;
     D_801E747C++;
-    if (D_801E5898 != 0) {
-        if (D_801FAA90[D_80202218].unk036[0] != 0 || D_801FAA90[D_80202218].unk036[3] != 0) {
+    if (gMenuReady != 0) {
+        if (gPads[D_80202218].pressed[0] != 0 || gPads[D_80202218].pressed[3] != 0) {
             input.code = 4;
         }
     }
-    if (D_801E5898 != 0) {
-        if (D_801FAA90[D_80202218].unk036[1] != 0) {
-            if (D_801E58B4 != 1) {
+    if (gMenuReady != 0) {
+        if (gPads[D_80202218].pressed[1] != 0) {
+            if (gMenuState != 1) {
                 input.code = 5;
             }
         }
     }
-    if (D_801E6590 == 0) {
-        if (D_801FAA90[D_80202218].stickY != 0) {
-            if (abs(D_801FAA90[D_80202218].stickY) > 40) {
-                D_801E6590 = 6;
+    if (gMenuStickDelay == 0) {
+        if (gPads[D_80202218].stickY != 0) {
+            if (abs(gPads[D_80202218].stickY) > 40) {
+                gMenuStickDelay = 6;
             }
-            if (D_801FAA90[D_80202218].stickY > 40) {
+            if (gPads[D_80202218].stickY > 40) {
                 input.code = 1;
-            } else if (D_801FAA90[D_80202218].stickY < -40) {
+            } else if (gPads[D_80202218].stickY < -40) {
                 input.code = 0;
             }
         }
     } else {
-        D_801E6590--;
+        gMenuStickDelay--;
     }
     func_80125040();
-    func_8010F9C0(&input);
-    func_8010E6AC();
+    menuRunState(&input);
+    menuFadeUpdate();
 }
 
 /* The menu handler: eases the cursor sprite a third of the way to the current
- * item each tick, steps its scale towards D_801E5890 by 120, and then acts on
+ * item each tick, steps its scale towards gMenuCursorScale by 120, and then acts on
  * the input code -- 0/1 move down/up over the kind-3 items, 2/3 step to the
  * next/previous item if it is selectable, 4 select, 5 back.
  *
@@ -948,56 +951,56 @@ void doMenu(void) {
  * item kind is two nested ifs; `> 0 && < 4` folds to addiu -1 / sltiu 3. The
  * jump table has seven slots, so input 6 has a case of its own. Case 3's
  * wrap stores `count`, not count - 1, as the ROM does. */
-s32 func_801100B8(MenuInput *input, State *state) {
-    D_801F63FC = (f32)state->items[state->cur].unk04 + D_801E6598;
-    D_801F6400 = state->items[state->cur].unk08;
-    D_801F9208.unk0C -= (D_801F9208.unk0C - (f32)D_801F63FC) / 3.0f;
-    D_801F9208.unk10 -= (D_801F9208.unk10 - (f32)D_801F6400) / 3.0f;
-    if ((f32)D_801F9208.unk18 < D_801E5890) {
-        D_801F9208.unk18 += 120;
-        D_801F9208.unk1C += 120;
+s32 menuNavigate(MenuInput *input, State *state) {
+    gMenuCursorX = (f32)state->items[state->cur].x + gMenuCursorXOff;
+    gMenuCursorY = state->items[state->cur].y;
+    D_801F9208.x -= (D_801F9208.x - (f32)gMenuCursorX) / 3.0f;
+    D_801F9208.y -= (D_801F9208.y - (f32)gMenuCursorY) / 3.0f;
+    if ((f32)D_801F9208.scaleX < gMenuCursorScale) {
+        D_801F9208.scaleX += 120;
+        D_801F9208.scaleY += 120;
     }
-    if ((f32)D_801F9208.unk18 > D_801E5890) {
-        D_801F9208.unk18 -= 120;
-        D_801F9208.unk1C -= 120;
+    if ((f32)D_801F9208.scaleX > gMenuCursorScale) {
+        D_801F9208.scaleX -= 120;
+        D_801F9208.scaleY -= 120;
     }
-    if (D_801F9208.unk18 < 350) {
-        D_801E5890 = 1024.0f;
+    if (D_801F9208.scaleX < 350) {
+        gMenuCursorScale = 1024.0f;
     }
-    if (D_801F9208.unk18 > 909) {
-        D_801F9208.unk18 = 0x400;
-        D_801F9208.unk1C = 0x400;
+    if (D_801F9208.scaleX > 909) {
+        D_801F9208.scaleX = 0x400;
+        D_801F9208.scaleY = 0x400;
     }
     switch (input->code) {
     case 0:
-        if ((u32)state->cur < D_801F613C - 1) {
+        if ((u32)state->cur < gMenuItemCount - 1) {
             func_801793DC(0xD4, 100, 0x80, 0x80);
         }
         state->cur++;
-        while (state->items[state->cur].unk00 == 3) {
+        while (state->items[state->cur].kind == 3) {
             state->cur++;
         }
-        if (state->items[state->cur].unk00 == 4) {
+        if (state->items[state->cur].kind == 4) {
             state->cur--;
         }
         break;
     case 1:
-        if ((u32)state->cur > D_801F6128[4]) {
+        if ((u32)state->cur > gFgSwingStage[4]) {
             func_801793DC(0xD4, 100, 0x80, 0x80);
         }
         if (state->cur == 0) {
             state->cur = 1;
         }
         state->cur--;
-        while (state->items[state->cur].unk00 == 3) {
+        while (state->items[state->cur].kind == 3) {
             state->cur--;
         }
         break;
     case 2:
-        if (state->items[state->cur + 1].unk00 > 0) {
-            if (state->items[state->cur + 1].unk00 < 4) {
+        if (state->items[state->cur + 1].kind > 0) {
+            if (state->items[state->cur + 1].kind < 4) {
                 state->cur++;
-                if (state->items[state->cur].unk00 == 4) {
+                if (state->items[state->cur].kind == 4) {
                     state->cur = 0;
                 }
             }
@@ -1005,31 +1008,31 @@ s32 func_801100B8(MenuInput *input, State *state) {
         return 1;
     case 3:
         if (state->cur == 0) {
-            if (state->items[state->count - 1].unk00 > 0) {
-                if (state->items[state->count - 1].unk00 < 4) {
+            if (state->items[state->count - 1].kind > 0) {
+                if (state->items[state->count - 1].kind < 4) {
                     state->cur = state->count;
                 }
             }
         } else {
-            if (state->items[state->cur - 1].unk00 > 0) {
-                if (state->items[state->cur - 1].unk00 < 4) {
+            if (state->items[state->cur - 1].kind > 0) {
+                if (state->items[state->cur - 1].kind < 4) {
                     state->cur--;
                 }
             }
         }
         return 1;
     case 4:
-        if (state->items[state->cur].unk10 != 0xD) {
-            D_801E58A4 = state->items[state->cur].unk10;
-            D_801E6608 = 0x1F;
+        if (state->items[state->cur].next != 0xD) {
+            gMenuNextState = state->items[state->cur].next;
+            gBannerSwayOff = 0x1F;
         }
         func_801793DC(0xD8, 100, 0x80, 0x80);
-        D_801F9208.unk18 = 700;
-        D_801F9208.unk1C = 700;
-        D_801E5890 = 300.0f;
+        D_801F9208.scaleX = 700;
+        D_801F9208.scaleY = 700;
+        gMenuCursorScale = 300.0f;
         return 1;
     case 5:
-        D_801E58A4 = 1;
+        gMenuNextState = 1;
         func_801793DC(0xD9, 100, 0x80, 0x80);
         return 1;
     case 6:
@@ -1046,69 +1049,69 @@ s32 func_801100B8(MenuInput *input, State *state) {
  * prototype, as this codebase declares a function it calls through a
  * different signature (owner ruling 2026-12-01): each table slot is called
  * as (MenuInput *, State *). This file's own handlers in the table
- * (func_8010E86C, func_8010E174, func_8010E0D8) take those two arguments:
+ * (logoScreens, practiceStart, timeTrialStart) take those two arguments:
  * they were declared (void), and with the parameters they are
  * byte-identical (-O2, unused).
  * Pieces nothing references are marked UNKNOWN where they stand. */
 /* The one handler whose definition genuinely differs from the slot it sits
- * in: func_80112830 (state 1, slot 0) returns nothing. Its initialiser draws
+ * in: titleEnter (state 1, slot 0) returns nothing. Its initialiser draws
  * gcc's "incompatible pointer type" warning; the ROM cannot show whether the
  * original cast it, so it is not cast here. */
-void func_80112830();
-s32 func_801128C8();
-s32 func_80112F58();
-s32 func_80112F80();
-s32 func_80112E18();
-s32 func_80112338();
-s32 func_80110598();
-s32 func_801126C4();
-s32 func_80118590();
-s32 func_80118580();
-s32 func_801170DC();
-s32 func_80117020();
-s32 func_801151C8();
-s32 func_80115CE4();
-s32 func_80115144();
-s32 func_80118B70();
-s32 func_801198D0();
-s32 func_8011A6EC();
-s32 func_80114C5C();
-s32 func_80114CC0();
-s32 func_80114F64();
-s32 func_801145A4();
-s32 func_8011A85C();
-s32 func_8011A900();
-s32 func_80118D54();
-s32 func_801190BC();
-s32 func_8011A99C();
+void titleEnter();
+s32 initTitleWait();
+s32 titleStartSway();
+s32 titleUpdate();
+s32 titleExit();
+s32 slotSelInit();
+s32 slotSelUpdate();
+s32 slotSelDone();
+s32 optionsInit();
+s32 optionsStartSway();
+s32 optionsUpdate();
+s32 optionsExit();
+s32 recordsInit();
+s32 recordsUpdate();
+s32 recordsExit();
+s32 initNameScr();
+s32 nameScrUpdate();
+s32 nameScrExit();
+s32 creditsInit();
+s32 creditsUpdate();
+s32 creditsExit();
+s32 titleDemoStart();
+s32 contGameStart();
+s32 levelSelectStart();
+s32 difficultyInit();
+s32 difficultyUpdate();
+s32 difficultyExit();
 s32 func_8012BCA8();
-void func_80110520();
+void slotSelCopyToggle();
 
-f32 D_801E5890 = 1.0f;
-s32 D_801E5894 = 1;
-s32 D_801E5898 = 0;
-s32 D_801E589C = 0;
-f32 D_801E58A0 = 0.0f;
-s32 D_801E58A4 = 13;
-s32 D_801E58A8 = 0;
+f32 gMenuCursorScale = 1.0f;
+s32 gMenuExitFade = 1;
+s32 gMenuReady = 0;
+s32 gPracticeMode = 0;
+f32 gMenuTimer = 0.0f;
+s32 gMenuNextState = 13;
+s32 gMenuStep = 0;
 /* UNKNOWN: a word nothing references; its bytes are 0.3f. */
 f32 D_801E58AC = 0.3f;
 s32 D_801E58B0 = 0;
-s32 D_801E58B4 = 0;
+s32 gMenuState = 0;
 s32 D_801E58B8 = 1;
 
 /* The front end's thirteen screens (State, include/structs.h): the handlers
  * the dispatcher calls by slot, the cursor, the item count and the items.
  * 36 words of it were raw code addresses in the ROM's data; they are the
  * functions named here. */
-State D_801E58BC[13] = {
-    { { func_8010E86C, func_8012BCA8, 0, 0, 0, 0, 0 },
+State gMenuStates[13] = {
+    { { logoScreens, func_8012BCA8, 0, 0, 0, 0, 0 },
       0, 1,
       {
           { 0, 100, 100, 0, 1 },
           { 4, 0, 0, 0, 0 },
       } },
-    { { func_80112830, func_801128C8, func_80112F58, func_80112F80, 0, 0, func_80112E18 },
+    { { titleEnter, initTitleWait, titleStartSway, titleUpdate, 0, 0, titleExit },
       0, 5,
       {
           { 0, 50, 230, 0, 9 },
@@ -1118,16 +1121,16 @@ State D_801E58BC[13] = {
           { 0, 110, 180, 0, 12 },
           { 4, 0, 0, 0, 0 },
       } },
-    { { func_80112338, 0, 0, func_80110598, 0, 0, func_801126C4 },
+    { { slotSelInit, 0, 0, slotSelUpdate, 0, 0, slotSelDone },
       0, 4,
       {
           { 0, 95, 60, func_8010E0D0, 13 },
           { 0, 80, 120, 0, 8 },
           { 0, 80, 149, 0, 5 },
-          { 0, 78, 184, func_80110520, 13 },
+          { 0, 78, 184, slotSelCopyToggle, 13 },
           { 4, 0, 0, 0, 0 },
       } },
-    { { 0, func_80118590, func_80118580, func_801170DC, 0, 0, func_80117020 },
+    { { 0, optionsInit, optionsStartSway, optionsUpdate, 0, 0, optionsExit },
       0, 4,
       {
           { 0, 116, 70, func_8010E0D0, 13 },
@@ -1136,57 +1139,57 @@ State D_801E58BC[13] = {
           { 0, 107, 185, 0, 4 },
           { 4, 0, 0, 0, 0 },
       } },
-    { { func_801151C8, func_80115CE4, 0, func_80115144, 0, 0, 0 },
+    { { recordsInit, recordsUpdate, 0, recordsExit, 0, 0, 0 },
       0, 1,
       {
           { 0, 160, 200, 0, 3 },
           { 4, 0, 0, 0, 0 },
       } },
-    { { func_80118B70, func_801198D0, func_8011A6EC, 0, 0, 0, 0 },
+    { { initNameScr, nameScrUpdate, nameScrExit, 0, 0, 0, 0 },
       0, 2,
       {
           { 0, 100, 100, 0, 8 },
           { 0, 100, 130, 0, 8 },
           { 4, 0, 0, 0, 0 },
       } },
-    { { func_80114C5C, func_80114CC0, func_80114F64, 0, 0, 0, 0 },
+    { { creditsInit, creditsUpdate, creditsExit, 0, 0, 0, 0 },
       0, 1,
       {
           { 0, 100, 300, 0, 1 },
           { 4, 0, 0, 0, 0 },
       } },
-    { { 0, 0, 0, func_801145A4, 0, 0, 0 },
+    { { 0, 0, 0, titleDemoStart, 0, 0, 0 },
       0, 1,
       {
           { 0, 100, 100, 0, 1 },
           { 4, 0, 0, 0, 0 },
       } },
-    { { 0, 0, 0, func_8011A85C, 0, 0, 0 },
+    { { 0, 0, 0, contGameStart, 0, 0, 0 },
       0, 1,
       {
           { 0, 100, 300, 0, 1 },
           { 4, 0, 0, 0, 0 },
       } },
-    { { 0, 0, 0, func_8011A900, 0, 0, 0 },
+    { { 0, 0, 0, levelSelectStart, 0, 0, 0 },
       0, 1,
       {
           { 0, 100, 300, 0, 1 },
           { 4, 0, 0, 0, 0 },
       } },
-    { { 0, 0, func_80118D54, func_801190BC, func_8011A99C, 0, 0 },
+    { { 0, 0, difficultyInit, difficultyUpdate, difficultyExit, 0, 0 },
       0, 2,
       {
           { 0, 75, 93, 0, 1 },
           { 0, 57, 132, 0, 1 },
           { 4, 0, 0, 0, 0 },
       } },
-    { { 0, 0, 0, func_8010E174, 0, 0, 0 },
+    { { 0, 0, 0, practiceStart, 0, 0, 0 },
       0, 1,
       {
           { 0, 100, 300, 0, 1 },
           { 4, 0, 0, 0, 0 },
       } },
-    { { 0, 0, 0, func_8010E0D8, 0, 0, 0 },
+    { { 0, 0, 0, timeTrialStart, 0, 0, 0 },
       0, 1,
       {
           { 0, 100, 300, 0, 1 },
@@ -1194,28 +1197,28 @@ State D_801E58BC[13] = {
       } },
 };
 
-u32 D_801E64B8 = 0;
-u32 D_801E64BC = 0xFF;
-s32 D_801E64C0 = 0;
-f32 D_801E64C4 = 1.0f;
-s32 D_801E64C8 = 1;
-s32 D_801E64CC = 0;
+u32 gHighlightAlpha = 0;
+u32 gHighlightTarget = 0xFF;
+s32 gMenuFadeDir = 0;
+f32 gMenuFadeSpeed = 1.0f;
+s32 gMenuFadeDone = 1;
+s32 gMenuFadeLoaded = 0;
 /* UNKNOWN: a word nothing references; its bytes are 0.5f. */
 f32 D_801E64D0 = 0.5f;
-u32 D_801E64D4 = 0;
-s16 D_801E64D8 = 0;
+u32 gLogoTick = 0;
+s16 gLogoScreen = 0;
 /* UNKNOWN: three words nothing references, each 1.0f by its bytes. */
 f32 D_801E64DC[3] = { 1.0f, 1.0f, 1.0f };
-f32 D_801E64E8[4] = { 0.35f, 0.3f, 0.25f, 0.2f };
-s32 D_801E64F8 = 0;
-s32 D_801E64FC[4] = { 0, 8, 16, 24 };
-s32 D_801E650C[8] = { 1, 2, 0, 3, 0, 0, 0, 0 };
-f32 D_801E652C[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
-f32 D_801E654C[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
-f32 D_801E656C[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
-f32 D_801E658C = 10.0f;
-s16 D_801E6590 = 0;
+f32 gFgSwingBounce[4] = { 0.35f, 0.3f, 0.25f, 0.2f };
+s32 gFgSwingTick = 0;
+s32 gFgSwingDelay[4] = { 0, 8, 16, 24 };
+s32 gFgSwingDir[8] = { 1, 2, 0, 3, 0, 0, 0, 0 };
+f32 gFgRestX[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+f32 gFgRestY[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+f32 gFgRestRot[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+f32 gFgSwingRotDiv = 10.0f;
+s16 gMenuStickDelay = 0;
 /* UNKNOWN: a word nothing references, between the s16 above and the float
  * below, which would otherwise sit at 0x801E6594. */
 s32 D_801E6594 = 0;
-f32 D_801E6598 = 0.0f;
+f32 gMenuCursorXOff = 0.0f;

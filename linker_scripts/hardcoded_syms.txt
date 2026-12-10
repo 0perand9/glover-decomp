@@ -8,24 +8,6 @@
  * "%lo(D_80106138 + 0x4)" assemble to identical bytes.
  */
 
-/* Two f64 constants in the main data blob, used by textReset. */
-D_8010613C = 0x8010613C;
-D_80106144 = 0x80106144;
-
-/* Interior float constants referenced by levelUpdate; splat names only
- * the base of each rodata run, so these addresses have no symbol. */
-D_80105D34 = 0x80105D34;
-D_80105D3C = 0x80105D3C;
-
-/* Three f64 constants in measureRetrace's pool. They sit at 4-aligned (not
- * 8-aligned) addresses, which is why the ROM loads each as a pair of lwc1
- * rather than one ldc1; splat only labelled the 8-aligned neighbours, so the
- * doubles themselves are reachable only as "D_80105CF0 + 0x4" and friends.
- * Values: 4294967296.0 (2^32), 50.0, 60.0. */
-D_80105CF4 = 0x80105CF4;
-D_80105CFC = 0x80105CFC;
-D_80105D04 = 0x80105D04;
-
 /* Sentinel node heading the third of the three intrusive lists that
  * func_8015C758 self-links. Unlike its two siblings (D_8026A058, gActors)
  * splat never saw a reference to its base address, only to interior fields. */
@@ -118,7 +100,7 @@ func_801C6000 = 0x801C6000;
 func_801C61A0 = 0x801C61A0;
 func_801C61F4 = 0x801C61F4;
 /* func_801C6270 = guSprite2DInit, now src/libultra/gu/usprite.c. Its one game
- * caller, func_8014B4A4 in src/code_8014A5C0.c, keeps splat's old spelling and
+ * caller, backdropDraw in src/code_8014A5C0.c, keeps splat's old spelling and
  * its own Prim view of the uSprite, for the reason in the block comment
  * above. */
 func_801C6270 = 0x801C6270;
@@ -152,19 +134,24 @@ D_8010BAAC = 0x8010BAAC;
  * reaches it as "D_801EEBC8 + 0x1", so splat gave it no name. */
 D_801EEBC9 = 0x801EEBC9;
 
+/* The u8 behind gFootprintAlpha (code_801A6820.c reads it by name,
+ * footprintStep): src/sn/linker_debris.s places the two bytes at 0x801F0278
+ * under the one label, so the second gets its name here, as an offset. */
+gFootprintGrey = gFootprintAlpha + 0x1;
+
 /* NOT A CODE LABEL. asm/main_seam_80132934.s is twelve bytes of SN object
  * debris between two objects (04000577 48050000 00001300), and spimdisasm
  * reads its first word as `bltz $zero, .L80133F14` -- a "branch" 0x15E0 bytes
- * forward into func_80133E60 (src/code_80133E60.c). While that function was
+ * forward into padInit (src/code_80133E60.c). While that function was
  * assembly its .s defined the label; now that it is C nothing does, and the
  * seam's PC-relative word still has to assemble to 0x04000577. This gives the
  * name the address it had. It can go when the seam is carried as data. */
 .L80133F14 = 0x80133F14;
 
-/* MEMBERS OF D_801FAA90: NONE LEFT HERE. src/code_80133E60.c defines the
- * array (Pad190 D_801FAA90[5], its .bss). Twenty-five names inside it that
+/* MEMBERS OF gPads: NONE LEFT HERE. src/code_80133E60.c defines the
+ * array (Pad gPads[5], its .bss). Twenty-five names inside it that
  * three C files declared as globals of their own were kept linkable by lines
- * of the form `NAME = D_801FAA90 + offset;` in this place. Every one of those
+ * of the form `NAME = gPads + offset;` in this place. Every one of those
  * files spells the members now (src/code_8011C7F0.c, src/code_8019A990.c,
  * src/code_80180A80.c), so the lines are gone. If a name inside a C-defined
  * object ever has to be kept for a while again, that form is the one to use:
@@ -185,22 +172,24 @@ D_801EEBC9 = 0x801EEBC9;
  * every repeated SYMBOL_REF under -G0, yet 0xB04DA9A0 and 0xB04E3EE0 are each
  * rebuilt with a fresh lui/addiu for the call after the one that used them
  * (one symbol per address: 17/100). Neutral placeholders, named by each
- * file's start address. Owner ruling 2026-12-01. */
-_B04D58A0SegmentRomEnd = 0xB04DA9A0;
-_B04E3EE0SegmentRomStart = 0xB04E3EE0;
+ * file's start address. Owner ruling 2026-12-01. They alias the asset pack's
+ * names for those addresses (gloverassets pack --syms, build/assets_syms.ld)
+ * so that they follow the files if the region is laid out differently. */
+_B04D58A0SegmentRomEnd = D_B04DA9A0;
+_B04E3EE0SegmentRomStart = D_B04E3EE0;
 
-/* Names for the inside of D_801EFDE4 (the enemy-type records) and of
- * D_801F00A8, the enemy model-name table, both of which
+/* Names for the inside of gNmeTypes (the enemy-type records) and of
+ * gNmeModelNames, the enemy model-name table, both of which
  * src/code_80191120.c defines (its .data): src/code_8011AB30.c declares
  * elements 28..30 as an array of its own and src/code_8011C7F0.c element 31
  * as a scalar. Offsets from the definition, not numbers, so they move with
  * it; each line is a debt of the file named and goes when that file spells
  * the element. */
-D_801EFDE8 = D_801EFDE4 + 0x004; /* code_8018E660.c, code_801AE510.c, code_801BB710.c: &D_801EFDE4[0].scale, as Vec3f[] */
-D_801EFE48 = D_801EFDE4 + 0x064; /* code_801A8E30.c: D_801EFDE4[8].scale */
-D_801F00A0 = D_801EFDE4 + 0x2BC; /* code_80165340.c, code_80191120.c: D_801EFDE4[58].scale */
-D_801F0118 = D_801F00A8 + 0x70; /* code_8011AB30.c: [28] "bugle.ndo" */
-D_801F0124 = D_801F00A8 + 0x7C; /* code_8011C7F0.c: [31] "hubchicken1.ndo" */
+D_801EFDE8 = gNmeTypes + 0x004; /* code_8018E660.c, code_801AE510.c, code_801BB710.c: &gNmeTypes[0].scale, as Vec3f[] */
+D_801EFE48 = gNmeTypes + 0x064; /* code_801A8E30.c: gNmeTypes[8].scale */
+D_801F00A0 = gNmeTypes + 0x2BC; /* code_80165340.c, code_80191120.c: gNmeTypes[58].scale */
+D_801F0118 = gNmeModelNames + 0x70; /* code_8011AB30.c: [28] "bugle.ndo" */
+D_801F0124 = gNmeModelNames + 0x7C; /* code_8011C7F0.c: [31] "hubchicken1.ndo" */
 
 /* A name for the inside of D_801F21BC, the cheat-code table src/code_801BB710.c
  * defines (its .data): src/code_8019A990.c declares record 0's button sequence
@@ -220,16 +209,16 @@ D_801F1D34 = gPclTex + 0x210; /* code_80117020.c: &gPclTex[33] */
 
 /* Names for members of the two tables src/code_801A8E30.c defines (its .data),
  * the bullets' sprite descriptions D_801F0280[11] and the kinds
- * D_801F0330[30] (0xC0 each). Offsets, not numbers; each is a debt of the file
+ * gBulletKinds[30] (0xC0 each). Offsets, not numbers; each is a debt of the file
  * named, gone when it spells the member. The four in code_801A8E30.c itself
  * are FREE-STANDING names its matched functions read. */
 D_801F02C0 = D_801F0280 + 0x40;   /* code_80191120.c: &D_801F0280[4] */
 D_801F0320 = D_801F0280 + 0xA0;   /* code_8012C5E0.c: &D_801F0280[10] */
-D_801F0DA0 = D_801F0330 + 0xA70;  /* code_8019A990.c: D_801F0330[13].unkB0 */
-D_801F0F0C = D_801F0330 + 0xBDC;  /* code_801A8E30.c: D_801F0330[15].unk9C */
-D_801F1760 = D_801F0330 + 0x1430; /* code_801A8E30.c: D_801F0330[26].unkB0 */
-D_801F18CE = D_801F0330 + 0x159E; /* code_801A8E30.c: D_801F0330[28].unk9E */
-D_801F1998 = D_801F0330 + 0x1668; /* code_801A8E30.c: D_801F0330[29].unkA8 */
+D_801F0DA0 = gBulletKinds + 0xA70;  /* code_8019A990.c: gBulletKinds[13].unkB0 */
+D_801F0F0C = gBulletKinds + 0xBDC;  /* code_801A8E30.c: gBulletKinds[15].unk9C */
+D_801F1760 = gBulletKinds + 0x1430; /* code_801A8E30.c: gBulletKinds[26].unkB0 */
+D_801F18CE = gBulletKinds + 0x159E; /* code_801A8E30.c: gBulletKinds[28].unk9E */
+D_801F1998 = gBulletKinds + 0x1668; /* code_801A8E30.c: gBulletKinds[29].unkA8 */
 
 /* Names for elements of src/code_80162BE0.c's zoom tables (its .data), which
  * code_80139D70.c and code_80133E60.c declare as globals of their own.
@@ -258,15 +247,15 @@ D_80299478 = D_802993A0 + 0xD8;
  * pointer of its own (code_8018A9D0.c's .bss). An offset. */
 D_80299244 = D_80299210 + 0x34;
 
-/* Names for members of the enemies, D_802996E8[30] (Unk300, 0x300 each),
+/* Names for members of the enemies, gNmes[30] (Nme, 0x300 each),
  * which src/code_80191120.c defines (its .bss), declared by other files as
  * globals of their own. Offsets, not numbers; each is a debt of the file
  * named, gone when it spells the element and member. */
-D_802997BC = D_802996E8 + 0x0D4; /* code_8014A5C0.c: &D_802996E8[0] + 0xD4 */
-D_80299960 = D_802996E8 + 0x278; /* code_8011C7F0.c: D_802996E8[0] + 0x278 */
-D_8029999C = D_802996E8 + 0x2B4; /* code_801425D0.c: D_802996E8[0] + 0x2B4 */
-D_802999E8 = D_802996E8 + 0x300; /* code_8011AB30.c: &D_802996E8[1] */
-D_80299A40 = D_802996E8 + 0x358; /* code_8011AB30.c: D_802996E8[1] + 0x58 */
+D_802997BC = gNmes + 0x0D4; /* code_8014A5C0.c: &gNmes[0] + 0xD4 */
+D_80299960 = gNmes + 0x278; /* code_8011C7F0.c: gNmes[0] + 0x278 */
+D_8029999C = gNmes + 0x2B4; /* code_801425D0.c: gNmes[0] + 0x2B4 */
+D_802999E8 = gNmes + 0x300; /* code_8011AB30.c: &gNmes[1] */
+D_80299A40 = gNmes + 0x358; /* code_8011AB30.c: gNmes[1] + 0x58 */
 
 /* Names for records and members of D_801ED8F0, the actor behaviours
  * (ActBeh[59], 0x50 each) src/code_8015C350.c defines (its .data), that other
@@ -298,11 +287,11 @@ D_802904D4 = D_802904D0 + 0x4;
  * debt of the file named. D_80290300 is the Blk view of the player actor
  * from +0x28 (include/variables.h; code_801A8E30.c, code_801AE510.c). */
 D_8028F914 = gCamEye + 0x34;  /* code_801425D0.c: the eye actor's unk34 */
-D_80290300 = D_802902D8 + 0x28;  /* the player actor from +0x28, as Blk */
-D_80290374 = D_802902D8 + 0x9C;  /* code_801425D0.c: the player actor's unk9C */
+D_80290300 = gPlayerActor + 0x28;  /* the player actor from +0x28, as Blk */
+D_80290374 = gPlayerActor + 0x9C;  /* code_801425D0.c: the player actor's unk9C */
 
 /* cc1 clears the tail of an initialised automatic array with a call it emits
- * as "memset" (func_801198D0's `char buf[20] = "M";`, jal at 0x80119CA4).
+ * as "memset" (nameScrUpdate's `char buf[20] = "M";`, jal at 0x80119CA4).
  * The ROM's call there goes to memFill, src/code_8012C2B0.c's
  * (dst, c, n) fill routine: the same routine under the name the compiler
  * chose, as for sqrtf above -- a second name, not a second definition. */
@@ -327,12 +316,12 @@ D_801EC879 = gDrawAlpha + 1;
 /* A BYTE OF D_801ED400 (src/code_8014A5C0.c defines it: a Fog), its enable.
  * code_8014A5C0 reads it as `u8 D_801ED403` (include/variables.h): spelled
  * as the member, its -O2 cc1 keeps &D_801ED400.enable in $s0 across
- * func_8014BB90's calls, where the ROM loads the symbol each time (measured).
+ * sprDrawList's calls, where the ROM loads the symbol each time (measured).
  * An offset from the definition. */
 D_801ED403 = D_801ED400 + 3;
 
-/* A BYTE OF D_801F6528 (src/code_8010E0D0.c defines it: an s32, the fade
+/* A BYTE OF gMenuFadeAlpha (src/code_8010E0D0.c defines it: an s32, the fade
  * alpha, counted down from 0xFF). code_80114740 reads its low byte with lbu
  * as `u8 D_801F652B`. An offset from the definition; it goes when that file
  * reads the word. */
-D_801F652B = D_801F6528 + 3;
+D_801F652B = gMenuFadeAlpha + 3;

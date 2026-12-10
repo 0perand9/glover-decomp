@@ -1,3 +1,9 @@
+/* The head of this object's .rodata run (run 25): the unreferenced
+ * "$Revision:" pair every source file in this ROM emits, as the two `#ident`
+ * lines it came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * everything in this file that emits rodata. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 #include "common.h"
 #include "structs.h"
 #include "functions.h"
@@ -6,7 +12,7 @@
 
 /* THIS OBJECT'S INITIALISED GLOBAL: its .data, the one word at 0x801ED670
  * (glover.yaml; notes/DATA_HIGH_EXTENTS.md). The counter mdlRelocate
- * numbers the copies it names with (sprintf of D_801068B4);
+ * numbers the copies it names with (sprintf of "OFTC%d");
  * src/code_8011C7F0.c resets it. include/variables.h declares it. */
 s32 gOftcCount = 0;
 
@@ -271,7 +277,7 @@ void mdlRelocate(Obj *arg0, s32 arg1) {
             }
             if (arg0->unk14->unk10 != 0) {
                 arg0->unk14->unk10 = objReloc(arg0->unk14->unk10, arg1);
-                sprintf(buf, D_801068B4, gOftcCount++);
+                sprintf(buf, "OFTC%d", gOftcCount++);
                 arg0->unk14->unk14 = jalloc(arg0->unk14->unk00 * 12, 1, buf);
                 memcpy((void *) arg0->unk14->unk14, (void *) arg0->unk14->unk10, arg0->unk14->unk00 * 12);
             }
@@ -347,42 +353,42 @@ void objBankLoad(s32 arg0) {
     case 71:
         sp14 = D_B03CB680;
         sp18 = D_B03CFB40;
-        sprintf(D_802846F8, D_801068BC);
+        sprintf(D_802846F8, "TWEEN");
         break;
     case 0:
         sp14 = D_B047D680;
         sp18 = D_B047DA80;
-        sprintf(D_802846F8, D_801068C4);
+        sprintf(D_802846F8, "SYSTEM");
         break;
     case 67:
         sp14 = D_B0402540;
         sp18 = D_B040A540;
-        sprintf(D_802846F8, D_801068CC);
+        sprintf(D_802846F8, "WAYROOM");
         break;
     case 66:
         sp14 = D_B046B180;
         sp18 = D_B047D680;
-        sprintf(D_802846F8, D_801068D4);
+        sprintf(D_802846F8, "OUTRO");
         break;
     case 68:
         sp14 = D_B047DA80;
         sp18 = D_B0485880;
-        sprintf(D_802846F8, D_801068DC);
+        sprintf(D_802846F8, "PRESENTATION");
         break;
     case 69:
         sp14 = D_B0485880;
         sp18 = D_B0492500;
-        sprintf(D_802846F8, D_801068EC);
+        sprintf(D_802846F8, "FLYTHRU");
         break;
     case 65:
         sp14 = D_B03E15C0;
         sp18 = D_B0402540;
-        sprintf(D_802846F8, D_801068F4);
+        sprintf(D_802846F8, "INTRO");
         break;
     case 64:
         sp14 = D_B037A100;
         sp18 = D_B037EF00;
-        sprintf(D_802846F8, D_801068FC);
+        sprintf(D_802846F8, "HUB_SHARED");
         break;
     case 2:
         sp14 = D_B037EF00;
@@ -721,17 +727,17 @@ void objFind(ActSkel **out, s32 key, u8 *name, s32 verbose) {
     *out = NULL;
     if (name != 0) {
         if (verbose != 0) {
-            debugPrint(sprintf(gDebugBuf, D_80106D60, name));
-            sprintf(gGameState[0].unk14, D_80106D78, name);
+            debugPrint(sprintf(gDebugBuf, "Object '%s' not found\n", name));
+            sprintf(gGameState[0].unk14, "LEVEL UNPLAYABLE - %s MISSING", name);
         }
     } else {
-        debugPrint(sprintf(gDebugBuf, D_80106D98, key));
+        debugPrint(sprintf(gDebugBuf, "Whoops, object '%X' not found!\n", key));
         if (verbose != 0) {
-            sprintf(gGameState[0].unk14, D_80106DB8);
+            sprintf(gGameState[0].unk14, "LEVEL UNPLAYABLE - OBJECT MISSING");
         }
     }
     if (verbose != 0) {
-        stopDrawing(D_80106DDC);
+        stopDrawing("fondobj");
         gGameState[0].mode = 0xD;
     }
     return;
@@ -781,7 +787,7 @@ void objFindNode(void **out, s32 arg1) {
         }
     }
     *out = NULL;
-    debugPrint(sprintf(gDebugBuf, D_80106D98, arg1));
+    debugPrint(sprintf(gDebugBuf, "Whoops, object '%X' not found!\n", arg1));
 }
 
 
@@ -799,9 +805,9 @@ s32 loadLandscape(s32 count) {
         osRecvMesg(&gDmaMesgQ, 0, 1);
         p = p + size.v;
         if (p >= D_B04D5890) {
-            stopDrawing(D_80106DE4);
+            stopDrawing("loadlandscape");
             gGameState[0].mode = 0xD;
-            sprintf(gGameState[0].unk14, D_80106DF4);
+            sprintf(gGameState[0].unk14, "LEVEL UNPLAYABLE - NO LEV FILE");
             return 0;
         }
     }
@@ -809,7 +815,7 @@ s32 loadLandscape(s32 count) {
     osWritebackDCache(&size, 4);
     func_801D1C50(gDmaIoMesg, 0, 0, p, &size, 4, &gDmaMesgQ);
     osRecvMesg(&gDmaMesgQ, 0, 1);
-    ret = jalloc(DMAGetSize(p, p + size.v), 1, D_80106E14);
+    ret = jalloc(DMAGetSize(p, p + size.v), 1, "LandData");
     DMAMemory(ret, p, p + size.v);
     return ret;
 }
@@ -830,9 +836,9 @@ s32 loadRecord(s32 count) {
         osRecvMesg(&gDmaMesgQ, 0, 1);
         p = p + size.v;
         if (p >= D_B077DE20) {
-            stopDrawing(D_80106E20);
+            stopDrawing("loadrecord");
             gGameState[0].mode = 0xD;
-            sprintf(gGameState[0].unk14, D_80106E2C);
+            sprintf(gGameState[0].unk14, "LEVEL UNPLAYABLE - NO MOO FILE");
             return 0;
         }
     }
@@ -841,7 +847,7 @@ s32 loadRecord(s32 count) {
     func_801D1C50(gDmaIoMesg, 0, 0, p, &size, 4, &gDmaMesgQ);
     osRecvMesg(&gDmaMesgQ, 0, 1);
     p = p + 4;
-    ret = jalloc(size.v, 1, D_80106E4C);
+    ret = jalloc(size.v, 1, "RecKey");
     DMAMemory(ret, p, p + size.v);
     return ret;
 }
@@ -1304,7 +1310,7 @@ void texLoad(Texture *arg0) {
 
 void stopDrawing(s32 arg0) {
     if (D_801EC7A5 == 1) {
-        debugPrint(sprintf(gDebugBuf, D_80106E54, arg0));
+        debugPrint(sprintf(gDebugBuf, "Stop Drawing Requested from '%s'\n", arg0));
     }
     D_801EC7A5 = 0;
     for (;;) {
@@ -1318,7 +1324,7 @@ void stopDrawing(s32 arg0) {
 
 void startDrawing(s32 arg0) {
     if (D_801EC7A5 == 0) {
-        debugPrint(sprintf(gDebugBuf, D_80106E78, arg0));
+        debugPrint(sprintf(gDebugBuf, "Start Drawing Requested from '%s'\n", arg0));
     }
     D_801EC7A5 = 1;
     for (;;) {

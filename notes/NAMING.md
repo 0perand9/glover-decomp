@@ -93,6 +93,9 @@ calls, its functions share a prefix so that a call site reads its subsystem:
 | core: maths | `vec3`, `vecXZ`, `quat`, `mtx`, `mtxStack`, `angle`, `box` | `vec3Normalize` |
 | core: text | `text` | `textPrint` |
 | core: graphics task | `gfx` | `gfxCloseTask` |
+| frontend | `menu` (state machine), `menuFade`, `fgObj`/`fgSwing` (the "FGObj" objects), a screen prefix per screen (`title`, `slotSel`, `options`, `records`, `credits`, `nameScr`, `difficulty`), `screenSpr`, `spr`, `backdrop`, `screenFade`, `hud`, `debris`; labels the ROM hands stopDrawing keep their spelling (`initTitleWait`, `slotSelDone`, `actContGame`, `cheatStart`, `actStNg`) | `menuNavigate`, `fgSwingArrive`, `screenSprDraw` |
+| player: controllers | `pad` (port records, read-back, demo playback) | `padRead`, `padReadDemo` |
+| player: Glover | `player` (the record `gPlayer`, the actor `gPlayerActor`, states `PLAYER_STATE_*`) | `playerSetState`, `playerDamage` |
 | the others | chosen by their phase-2 owner from the records they own (`plat`, `garib`, `actor`, `nme`, `ball`, `cam`, `hud`, `sfx`, ...) and added to this table | |
 
 ## What is never renamed

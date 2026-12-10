@@ -294,8 +294,8 @@ inline void footprintFree(Footprint *p) {
         gFootprints.count--;
         p->prev = NULL;
     }
-    if (p == D_8028FBD8.unk558) {
-        D_8028FBD8.unk558 = NULL;
+    if (p == gPlayer.footprint) {
+        gPlayer.footprint = NULL;
     }
     jfree(&p);
 }
@@ -328,7 +328,7 @@ void platShadowSize(Footprint *p);
  * retires it; steps the alpha unk2F towards unk30 by unk8A; sizes it --
  * platShadowSize for one on a platform with a rest block, otherwise towards
  * unk3C by the fraction unk34, or (unk34 not positive) by a clamped step;
- * and hands a flat blast ring that is not the player's to func_801A0064
+ * and hands a flat blast ring that is not the player's to nmeRingPush
  * (not in level 0x28).
  * `last` is initialised where it is declared: the ROM clears it ahead of the
  * fog test (the `beqz`'s delay slot at 0x801A6C88), not at the loop. */
@@ -387,8 +387,8 @@ void footprintsDraw(void) {
         } else {
             p->size -= MIN(MAX(-p->sizeRate, (p->sizeTo - p->size) / 2.0f), p->sizeRate);
         }
-        if (gGameState[0].level != 0x28 && p->tex == D_80297910 && p != D_8028FBD8.unk558 && p->normal.y == 1.0f) {
-            func_801A0064(p);
+        if (gGameState[0].level != 0x28 && p->tex == D_80297910 && p != gPlayer.footprint && p->normal.y == 1.0f) {
+            nmeRingPush(p);
         }
     }
 }
@@ -425,7 +425,7 @@ void footprintDraw(Footprint *p) {
         pos.x += p->plat->act.unk34.x;
         pos.y += p->plat->act.unk34.y;
         pos.z += p->plat->act.unk34.z;
-        if (p->plat->unk6E < D_802004E0) {
+        if (p->plat->unk6E < gModeFrames) {
             func_8017D7B8(p->plat);
         }
         dir = p->normalRef;
@@ -637,12 +637,12 @@ Pool *waterFind(s32 id);
 /* The shadow pass: binds the shadow picture (D_80297908, an IA16 block
  * load) and draws a shadow quad with shadowDraw under every bullet, every
  * actor, the player's water-level shadow and the platforms above the water
- * in level 0x18, every blob node, the actor at D_8028FBD8.unk518 and every
+ * in level 0x18, every blob node, the actor at gPlayer.unk518 and every
  * record of D_802AA918. A shadow's opacity (unk0C) moves towards its target
  * (unk0D) by unk0E a frame, the nodes' by 10; actors of kinds 3..0x3A and
  * the nodes lose their shadow beyond 570 units (324900 is 570 squared) and
  * nothing further than 600 is drawn, the player and the ball excepted. The
- * player's own shadow lies on the plane D_8028FBD8.unk4E4 when there is one,
+ * player's own shadow lies on the plane gPlayer.unk4E4 when there is one,
  * and an actor whose shadow names a hit sphere (unk50) has it under that.
  *
  * What the ROM fixes that is not obvious:
@@ -665,10 +665,10 @@ Pool *waterFind(s32 id);
  *  - Hit.unk0C is a sphere's second vector (the actor loop passes it).
  *  - `pl`. Two things in the ROM, one variable:
  *    (1) the actor loop. At 0x801A80C0 the actor is compared with a
- *        register holding &D_802902D8 ($s3, loaded ahead of the loop at
+ *        register holding &gPlayerActor ($s3, loaded ahead of the loop at
  *        0x801A7F94) and on the equal path its members are still read off
  *        the loop pointer (lw 0xCC($s0), lw 0x30($s0), addiu $a0,$s0,0x34).
- *        Compared with the address itself, cse records a == &D_802902D8 at
+ *        Compared with the address itself, cse records a == &gPlayerActor at
  *        the jump and folds every a->member behind it into an absolute
  *        address (589 of the 615 instructions). So what `a` is compared with
  *        was a register whose value cse did not know there: a variable, set
@@ -753,8 +753,8 @@ void shadowsDraw(void) {
         _g->w0 = 0xF2000000;
         _g->w1 = 0 | (((D_80297908->width - 1) << 2) & 0xFFF) << 12 | (((D_80297908->height - 1) << 2) & 0xFFF);
     }
-    for (b = D_8029F210.sentinel.prev; b != &D_8029F210.sentinel; b = b->prev) {
-        pl = &D_802902D8;
+    for (b = gBullets.sentinel.prev; b != &gBullets.sentinel; b = b->prev) {
+        pl = &gPlayerActor;
         if ((b->act.unk28 & 0x100) && b->act.unk18 < 360000.0f) {
             if (b->act.unkCC->alpha > b->act.unkCC->alphaTo) {
                 b->act.unkCC->alpha = MAX(b->act.unkCC->alphaTo, b->act.unkCC->alpha - b->act.unkCC->alphaStep);
@@ -768,7 +768,7 @@ void shadowsDraw(void) {
         }
     }
     for (a = gActors.sentinel.unk00; a != &gActors.sentinel; a = a->unk00) {
-        pl = &D_802902D8;
+        pl = &gPlayerActor;
         if ((a->unk28 & 0x100) && (a->unk18 < 360000.0f || (a == pl || a == &D_8029F978))) {
             if (a->unk20 >= 3 && a->unk20 <= 0x3A) {
                 if (a->unk18 > 324900.0f) {
@@ -783,9 +783,9 @@ void shadowsDraw(void) {
                 a->unkCC->alpha = (a->unkCC->alpha + a->unkCC->alphaStep < a->unkCC->alphaTo) ? (u8)(a->unkCC->alpha + a->unkCC->alphaStep) : a->unkCC->alphaTo;
             }
             if (a->unkCC->groundDist != -1.0f && a->unkCC->alpha != 0) {
-                if (a == pl && D_8028FBD8.unk4E4 != NULL) {
-                    shadowDraw(&a->unk34, &D_8028FBD8.unk4E4->n, D_802902D8.unkCC->size, a->unk30,
-                                  D_802902D8.unkCC->alpha, (Vtx *)&a->unkCC->quad, &D_8028FBD8.unk4E4->n);
+                if (a == pl && gPlayer.unk4E4 != NULL) {
+                    shadowDraw(&a->unk34, &gPlayer.unk4E4->n, gPlayerActor.unkCC->size, a->unk30,
+                                  gPlayerActor.unkCC->alpha, (Vtx *)&a->unkCC->quad, &gPlayer.unk4E4->n);
                 } else if (a->unkCC->sphere == 0) {
                     shadowDraw(&a->unk34, &a->unkCC->ground->n, a->unkCC->size, a->unkCC->groundDist, a->unkCC->alpha,
                                   (Vtx *)&a->unkCC->quad, &D_801ED3E0.xyz);
@@ -799,10 +799,10 @@ void shadowsDraw(void) {
     }
     if (gGameState[0].level == 0x18) {
         e = waterFind(0x9F);
-        shadowDraw(&D_802902D8.unk34, &D_802902D8.unkCC->ground->n, D_802902D8.unkCC->size,
-                      D_802902D8.unk34.y - e->unk08->unk34.y, D_802902D8.unkCC->alpha,
-                      (Vtx *)&D_802902D8.unkCC->quad, &D_801ED3E0.xyz);
-        if (D_802004E0 > 0) {
+        shadowDraw(&gPlayerActor.unk34, &gPlayerActor.unkCC->ground->n, gPlayerActor.unkCC->size,
+                      gPlayerActor.unk34.y - e->unk08->unk34.y, gPlayerActor.unkCC->alpha,
+                      (Vtx *)&gPlayerActor.unkCC->quad, &D_801ED3E0.xyz);
+        if (gModeFrames > 0) {
             up.x = up.z = 0.0f;
             up.y = 1.0f;
             for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
@@ -827,16 +827,16 @@ void shadowsDraw(void) {
                     } else {
                         n->unk5D = 0xFF;
                     }
-                    shadowDraw(&n->unk18.unk0C, &n->unk54->n, n->unk10 * n->unk18.unk08->width * 0.25, n->unk50, n->unk5C,
+                    shadowDraw(&n->unk18.pos, &n->unk54->n, n->unk10 * n->unk18.pic->width * 0.25, n->unk50, n->unk5C,
                                   (Vtx *)&gShadQuad, &D_801ED3E0.xyz);
                 }
             }
         }
     }
-    if (D_8028FBD8.unk518 != NULL) {
-        if (D_8028FBD8.unk518->act.unkCC->groundDist != -1.0f) {
-            shadowDraw(&D_8028FBD8.unk518->act.unk34, &D_8028FBD8.unk518->act.unkCC->ground->n, D_8029F978.unk30 * 0.85,
-                          D_8028FBD8.unk518->act.unkCC->groundDist, 0xFF, (Vtx *)&gShadQuad, &D_801ED3E0.xyz);
+    if (gPlayer.unk518 != NULL) {
+        if (gPlayer.unk518->act.unkCC->groundDist != -1.0f) {
+            shadowDraw(&gPlayer.unk518->act.unk34, &gPlayer.unk518->act.unkCC->ground->n, D_8029F978.unk30 * 0.85,
+                          gPlayer.unk518->act.unkCC->groundDist, 0xFF, (Vtx *)&gShadQuad, &D_801ED3E0.xyz);
         }
     }
     for (t = D_802AA918.sentinel.prev; t != &D_802AA918.sentinel; t = t->prev) {
@@ -847,7 +847,7 @@ void shadowsDraw(void) {
 
 /* Re-probes the ground under everything near enough to matter (360000 is
  * 600 squared): bullets, actors (the two players always), the blob nodes, and
- * the actor at D_8028FBD8.unk518. Skipped from level 0x2E on. */
+ * the actor at gPlayer.unk518. Skipped from level 0x2E on. */
 void shadowsProbe(void) {
     Bullet *b;
     Actor *a;
@@ -858,14 +858,14 @@ void shadowsProbe(void) {
     if (gGameState[0].level >= 0x2E) {
         return;
     }
-    for (b = D_8029F210.sentinel.prev; b != &D_8029F210.sentinel; b = b->prev) {
+    for (b = gBullets.sentinel.prev; b != &gBullets.sentinel; b = b->prev) {
         if ((b->act.unk28 & 0x100) && b->act.unk18 < 360000.0f) {
             b->act.unkCC->groundDist = func_8015B524(&b->act.unk34, &b->act.unkCC->ground, &plat, NULL);
         }
     }
     for (a = gActors.sentinel.unk00; a != &gActors.sentinel; a = a->unk00) {
         if (a->unk20 != 0x3D && (a->unk28 & 0x100) &&
-            (a->unk18 < 360000.0f || a == &D_802902D8 || a == &D_8029F978)) {
+            (a->unk18 < 360000.0f || a == &gPlayerActor || a == &D_8029F978)) {
             if (a->unkCC->sphere == 0) {
                 a->unkCC->groundDist = func_8015B524(&a->unk34, &a->unkCC->ground, &plat, a->unkD8);
             } else {
@@ -877,13 +877,13 @@ void shadowsProbe(void) {
     for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
         for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
             if (!(n->unkA8 > 360000.0f) && n->unk0D != 0 && n->unk0F == 1) {
-                n->unk50 = func_8015B524(&n->unk18.unk0C, &n->unk54, &plat, NULL);
+                n->unk50 = func_8015B524(&n->unk18.pos, &n->unk54, &plat, NULL);
             }
         }
     }
-    if (D_8028FBD8.unk518 != NULL) {
-        D_8028FBD8.unk518->act.unkCC->groundDist =
-            func_8015B524(&D_8028FBD8.unk518->act.unk34, &D_8028FBD8.unk518->act.unkCC->ground, &plat, NULL);
+    if (gPlayer.unk518 != NULL) {
+        gPlayer.unk518->act.unkCC->groundDist =
+            func_8015B524(&gPlayer.unk518->act.unk34, &gPlayer.unk518->act.unkCC->ground, &plat, NULL);
     }
 }
 
@@ -897,7 +897,7 @@ void func_801A8794(void) {
 /* The player's step, `arg0` to the side of it. In water (ActStats.unk09 1
  * or 2) it throws a kind 3 particle, half size, up and along the player's
  * velocity. On the ground (0) it leaves a footprint: as dark as
- * D_8028FBD8.unk572 says, up to 40, or gFootprintAlpha on surface kinds 10 and 11
+ * gPlayer.unk572 says, up to 40, or gFootprintAlpha on surface kinds 10 and 11
  * and none elsewhere; never on kind 5.
  * The record's colour is set before its unk8A (the ROM reads gFootprintGrey
  * ahead of the `sb` at 0x801A8D00, and a byte store through a pointer pins
@@ -910,55 +910,55 @@ void footprintStep(s16 arg0) {
     s16 alpha;
     f32 size;
 
-    if (D_802902D8.unkD4->unk09 == 1 || D_802902D8.unkD4->unk09 == 2) {
+    if (gPlayerActor.unkD4->unk09 == 1 || gPlayerActor.unkD4->unk09 == 2) {
         v.x = arg0;
         v.y = 0.0f;
         v.z = 0.0f;
-        vec3RotateY(&v, &v, D_802902D8.unk78.y);
-        v.x += D_802902D8.unk34.x;
-        v.y += D_802902D8.unk34.y;
-        v.z += D_802902D8.unk34.z;
+        vec3RotateY(&v, &v, gPlayerActor.unk78.y);
+        v.x += gPlayerActor.unk34.x;
+        v.y += gPlayerActor.unk34.y;
+        v.z += gPlayerActor.unk34.z;
         v.y += 3.0f;
-        w.x = D_802902D8.unk58.x / 1.5;
-        w.y = MIN(D_802902D8.unk74 * 2, 6.0f);
-        w.z = D_802902D8.unk58.z / 1.5;
+        w.x = gPlayerActor.unk58.x / 1.5;
+        w.y = MIN(gPlayerActor.unk74 * 2, 6.0f);
+        w.z = gPlayerActor.unk58.z / 1.5;
         q = pclSpawn(3, &v, &w, 0, 0);
         if (q != NULL) {
-            q->spr.unk24.desc.unk08 *= 0.5;
-            q->spr.unk24.desc.unk0A *= 0.5;
+            q->spr.anim.desc.scaleStart *= 0.5;
+            q->spr.anim.desc.scaleEnd *= 0.5;
             if (randInt(10) < 5) {
-                q->spr.unk21 |= 2;
+                q->spr.flags |= 2;
             }
         }
-    } else if (D_802902D8.unkD4->unk09 == 0) {
-        if (D_8028FBD8.unk572 == 0) {
-            if (D_802902D8.unkD8->planes[0] == NULL) {
+    } else if (gPlayerActor.unkD4->unk09 == 0) {
+        if (gPlayer.unk572 == 0) {
+            if (gPlayerActor.unkD8->planes[0] == NULL) {
                 return;
             }
-            if (D_802902D8.unkD8->planes[0]->unk74 != 10 && D_802902D8.unkD8->planes[0]->unk74 != 11) {
+            if (gPlayerActor.unkD8->planes[0]->unk74 != 10 && gPlayerActor.unkD8->planes[0]->unk74 != 11) {
                 return;
             }
             alpha = gFootprintAlpha;
         } else {
-            alpha = MIN(D_8028FBD8.unk572, 40);
+            alpha = MIN(gPlayer.unk572, 40);
         }
-        if (D_802902D8.unkD8->planes[0] != NULL && D_802902D8.unkD8->planes[0]->unk74 == 5) {
+        if (gPlayerActor.unkD8->planes[0] != NULL && gPlayerActor.unkD8->planes[0]->unk74 == 5) {
             return;
         }
         f = jalloc(0x90, 1, "Footprint");
-        f->plat = D_802902D8.unkD8->plats[0];
+        f->plat = gPlayerActor.unkD8->plats[0];
         v.x = arg0;
-        v.y = -(D_802902D8.unk30 - 2.0f);
+        v.y = -(gPlayerActor.unk30 - 2.0f);
         v.z = 0.0f;
-        vec3RotateY(&v, &v, D_802902D8.unk78.y);
-        v.x = D_802902D8.unk34.x + v.x;
-        v.y = D_802902D8.unk34.y + v.y;
-        v.z = D_802902D8.unk34.z + v.z;
+        vec3RotateY(&v, &v, gPlayerActor.unk78.y);
+        v.x = gPlayerActor.unk34.x + v.x;
+        v.y = gPlayerActor.unk34.y + v.y;
+        v.z = gPlayerActor.unk34.z + v.z;
         size = 0.3f;
         if (arg0 == 0) {
             size = 0.6f;
         }
-        if (footprintInit(f, &v, &D_802902D8.unkD8->planes[0]->n, size, 60.0f, D_8029793C, 0xE, 0x200)) {
+        if (footprintInit(f, &v, &gPlayerActor.unkD8->planes[0]->n, size, 60.0f, D_8029793C, 0xE, 0x200)) {
             f->alpha = f->alphaTo = alpha;
             if (alpha == gFootprintAlpha) {
                 f->r = f->g = f->b = gFootprintGrey;

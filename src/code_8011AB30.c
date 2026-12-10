@@ -72,7 +72,7 @@
  *     object, and it starts at or below 0x802902D8. This EXTENDS the
  *     0x80290300..0x802903B3 object src/code_801AE510.c calls `Blk` down by
  *     0x28 bytes; that file's own derivation (+0xC/+0x30 off 0x80290300 in
- *     func_801AAC30, -0xA4/-0x80 off 0x802903B0 in func_801B13CC) is
+ *     bulletSnowballEnd, -0xA4/-0x80 off 0x802903B0 in func_801B13CC) is
  *     consistent with the larger extent, it just never saw a reference
  *     below 0x80290300.
  *
@@ -110,6 +110,12 @@
  *
  * All seven functions in this translation unit are C.
  */
+/* The head of this object's .rodata run: the unreferenced "$Revision:"
+ * pair every source file in this ROM emits, as the two `#ident` lines it
+ * came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * everything in this file that emits rodata. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 #include "common.h"
 #include "structs.h"
 
@@ -196,21 +202,21 @@ void func_8011AB30(void) {
 
     cam = func_8017DBA0(1);
     n = 0;
-    if (D_802004E0 == 0) {
+    if (gModeFrames == 0) {
         gCamEye.unk28 = gCamEye.unk28 & ~0x10;
         D_801F7D88 = 0;
         D_801F7D74 = 0;
         D_801F7D84 = 0;
         D_801F7D70 = 0;
         cam->unk2C->unk38.x = 5.9f;
-        D_802902D8.unk2C = &D_8029F978;
-        animPlay(&D_802902D8, 0xF, 0, 0, 0.0f);
+        gPlayerActor.unk2C = &D_8029F978;
+        animPlay(&gPlayerActor, 0xF, 0, 0, 0.0f);
         D_801F7D4C.x = 0.0f;
         D_801F7D78 = 0.0f;
         D_801F7D4C.y = 40.0f;
         D_801F7D4C.z = -60.0f;
     }
-    D_802902D8.unk58.x = D_802902D8.unk58.y = D_802902D8.unk58.z = 0.0f;
+    gPlayerActor.unk58.x = gPlayerActor.unk58.y = gPlayerActor.unk58.z = 0.0f;
     for (i = 0x46; i < 0x50; i++) {
         o = func_8017DBA0(i);
         if (o->unk38->unk56 == 1 ||
@@ -251,8 +257,8 @@ void func_8011AB30(void) {
         gCamera.unk174 = 0.0f;
         gCamera.unk178 = 5;
     }
-    D_802902D8.unk28 = 0;
-    D_802902D8.unkD4->unk04 = 0x29;
+    gPlayerActor.unk28 = 0;
+    gPlayerActor.unkD4->unk04 = 0x29;
     cam->act.unk28 = cam->act.unk28 | 0x4000;
     cam->unk2C->unk44.y = cam->unk2C->unk38.y;
     cam->unk2C->unk44.x = cam->unk2C->unk38.x;
@@ -260,9 +266,9 @@ void func_8011AB30(void) {
         if (D_801F9628.head.next == NULL || D_801F9628.head.next->unk08 == 0) {
             cam->unk2C->unk38.y = angleWrap(
                 cam->unk2C->unk38.y -
-                (f32)D_801FAA90[D_80202218].stickX / D_801E6730);
+                (f32)gPads[D_80202218].stickX / D_801E6730);
             t = cam->unk2C->unk38.x +
-                (f32)D_801FAA90[D_80202218].stickY / D_801E6734;
+                (f32)gPads[D_80202218].stickY / D_801E6734;
             if (t < 5.4977871445 || t < 6.282185308) {
                 if (t < 5.4977871445) {
                     t = 5.4977871445;
@@ -279,17 +285,17 @@ void func_8011AB30(void) {
                 ? speed
                 : angleDist(cam->unk2C->unk44.x, cam->unk2C->unk38.x);
     if (speed != 0.0f) {
-        if (D_8028FBD8.unk574[0].handle == 0) {
-            func_801785E0(D_8028FBD8.unk574, D_801E6752, 0, &D_802902D8.unk34, 0x80);
+        if (gPlayer.sfx[0].handle == 0) {
+            func_801785E0(gPlayer.sfx, D_801E6752, 0, &gPlayerActor.unk34, 0x80);
         }
-        D_8028FBD8.unk574[0].unk04 = (speed * D_801E674C < 100.0f)
+        gPlayer.sfx[0].unk04 = (speed * D_801E674C < 100.0f)
                                   ? (s32)(speed * D_801E674C)
                                   : 100;
-        D_8028FBD8.unk574[0].unk10 = (s32)(speed * 1000.0f + 128.0f);
-    } else if (D_8028FBD8.unk574[0].handle != 0) {
-        D_8028FBD8.unk574[0].unk04 = D_8028FBD8.unk574[0].unk04 - 5;
-        if (D_8028FBD8.unk574[0].unk04 <= 0) {
-            func_80178704(D_8028FBD8.unk574);
+        gPlayer.sfx[0].unk10 = (s32)(speed * 1000.0f + 128.0f);
+    } else if (gPlayer.sfx[0].handle != 0) {
+        gPlayer.sfx[0].unk04 = gPlayer.sfx[0].unk04 - 5;
+        if (gPlayer.sfx[0].unk04 <= 0) {
+            func_80178704(gPlayer.sfx);
         }
     }
     if (cam->unk2C->unk38.x != cam->unk2C->unk44.x ||
@@ -312,27 +318,27 @@ void func_8011AB30(void) {
     D_801F7D64.z = -2.0f;
     vec3RotateY(&o->act.unk34, &D_801F7D64, o->unk2C->unk38.y);
     func_8015C350(&cam->act.unk9C, &cam->unk2C->unk38.x);
-    D_802902D8.unk9C = cam->act.unk9C;
+    gPlayerActor.unk9C = cam->act.unk9C;
     D_801F7D64.x = 0.0f;
     D_801F7D64.z = 0.0f;
     D_801F7D64.y = 13.0f;
-    vec3RotateQuat(&D_801F7D64, &D_801F7D64, &D_802902D8.unk9C);
-    D_802902D8.unk34.x = D_801F7D64.x + cam->act.unk34.x;
-    D_802902D8.unk34.y = D_801F7D64.y + cam->act.unk34.y;
-    D_802902D8.unk34.z = D_801F7D64.z + cam->act.unk34.z;
+    vec3RotateQuat(&D_801F7D64, &D_801F7D64, &gPlayerActor.unk9C);
+    gPlayerActor.unk34.x = D_801F7D64.x + cam->act.unk34.x;
+    gPlayerActor.unk34.y = D_801F7D64.y + cam->act.unk34.y;
+    gPlayerActor.unk34.z = D_801F7D64.z + cam->act.unk34.z;
     if (D_801F9628.head.next->unk08 != 0) {
         return;
     }
     D_801F7D40.x = D_801F7D40.y = 0.0f;
     D_801F7D40.z = 40.0f;
-    vec3RotateQuat(&D_801F7D40, &D_801F7D40, &D_802902D8.unk9C);
-    vec3RotateQuat(&D_801F7D58, &D_801F7D4C, &D_802902D8.unk9C);
-    D_801F7D40.x = D_801F7D40.x + D_802902D8.unk34.x;
-    D_801F7D40.y = D_801F7D40.y + D_802902D8.unk34.y;
-    D_801F7D40.z = D_801F7D40.z + D_802902D8.unk34.z;
-    D_801F7D58.x = D_801F7D58.x + D_802902D8.unk34.x;
-    D_801F7D58.y = D_801F7D58.y + D_802902D8.unk34.y;
-    D_801F7D58.z = D_801F7D58.z + D_802902D8.unk34.z;
+    vec3RotateQuat(&D_801F7D40, &D_801F7D40, &gPlayerActor.unk9C);
+    vec3RotateQuat(&D_801F7D58, &D_801F7D4C, &gPlayerActor.unk9C);
+    D_801F7D40.x = D_801F7D40.x + gPlayerActor.unk34.x;
+    D_801F7D40.y = D_801F7D40.y + gPlayerActor.unk34.y;
+    D_801F7D40.z = D_801F7D40.z + gPlayerActor.unk34.z;
+    D_801F7D58.x = D_801F7D58.x + gPlayerActor.unk34.x;
+    D_801F7D58.y = D_801F7D58.y + gPlayerActor.unk34.y;
+    D_801F7D58.z = D_801F7D58.z + gPlayerActor.unk34.z;
     vec3Combine(&gCamEye.unk34, &gCamEye.unk34, D_801E6740, &D_801F7D58,
                   1.0f - D_801E6740);
     camFixedShot(gCamEye.unk34.x, gCamEye.unk34.y, gCamEye.unk34.z, &D_801F7D40,
@@ -349,17 +355,17 @@ void func_8011AB30(void) {
     cam->act.unk34.x = cam->act.unk34.x * D_801E673C;
     cam->act.unk34.y = cam->act.unk34.y * D_801E673C;
     cam->act.unk34.z = cam->act.unk34.z * D_801E673C;
-    if (D_8029F210.count < 8 && D_801F7D70 == 0 &&
-        D_801FAA90[D_80202218].unk036[0] != 0) {
+    if (gBullets.count < 8 && D_801F7D70 == 0 &&
+        gPads[D_80202218].pressed[0] != 0) {
         D_801F7D64.x = D_801F7D64.y = 0.0f;
         D_801F7D64.z = D_801E6738;
-        vec3RotateQuat(&D_801F7D64, &D_801F7D64, &D_802902D8.unk9C);
+        vec3RotateQuat(&D_801F7D64, &D_801F7D64, &gPlayerActor.unk9C);
         cam->act.unk34.x = cam->act.unk34.x + D_801F7D64.x;
         cam->act.unk34.y = cam->act.unk34.y + D_801F7D64.y;
         D_801F7D84 = D_801F7D84 + 1;
         D_801F7D70 = D_801E6744;
         cam->act.unk34.z = cam->act.unk34.z + D_801F7D64.z;
-        p = func_801A9054(&D_802902D8, 0x16, 0);
+        p = bulletFire(&gPlayerActor, 0x16, 0);
         if (p != NULL) {
             switch (randInt(0xF)) {
             case 0:
@@ -400,7 +406,7 @@ void func_8011AB30(void) {
                 D_801F7D64.y = 8.0f;
                 vec3RotateAxis(&D_801F7D64, &D_801F7D64,
                               speed + (f64)(i * 2) * 3.141592654 / 5.0, 2);
-                vec3RotateQuat(&D_801F7D64, &D_801F7D64, &D_802902D8.unk9C);
+                vec3RotateQuat(&D_801F7D64, &D_801F7D64, &gPlayerActor.unk9C);
                 D_801F7D58.x = D_801F7D64.x + p->act.unk34.x;
                 D_801F7D58.y = D_801F7D64.y + p->act.unk34.y;
                 D_801F7D58.z = D_801F7D64.z + p->act.unk34.z;
@@ -435,25 +441,25 @@ void func_8011AB30(void) {
         }
     }
     v = func_8017DBA0(0x3C)->unk2C;
-    t = (f32)D_802004E0 / 30000.0f;
+    t = (f32)gModeFrames / 30000.0f;
     t = (t < 0.025) ? t * 0.55 + 0.015 : 0.02875;
     v->unk00 = t;
     v = func_8017DBA0(0x9D)->unk2C;
-    t = (f32)D_802004E0 / 30000.0f;
+    t = (f32)gModeFrames / 30000.0f;
     t = (t < 0.025) ? -(t + 0.015) * 0.66 : -0.0264;
     v->unk00 = t;
     v = func_8017DBA0(0x81)->unk2C;
-    t = (f32)D_802004E0 / 30000.0f;
+    t = (f32)gModeFrames / 30000.0f;
     t = (t < 0.025) ? (t + 0.015) * 0.7 : 0.028;
     v->unk00 = t;
     cam->act.unk34.y = cam->act.unk34.y + D_801F7D78;
     D_801F7D64.x = 0.0f;
     D_801F7D64.y = 13.0f;
     D_801F7D64.z = 0.0f;
-    vec3RotateQuat(&D_801F7D64, &D_801F7D64, &D_802902D8.unk9C);
-    D_802902D8.unk34.x = D_801F7D64.x + cam->act.unk34.x;
-    D_802902D8.unk34.y = D_801F7D64.y + cam->act.unk34.y;
-    D_802902D8.unk34.z = D_801F7D64.z + cam->act.unk34.z;
+    vec3RotateQuat(&D_801F7D64, &D_801F7D64, &gPlayerActor.unk9C);
+    gPlayerActor.unk34.x = D_801F7D64.x + cam->act.unk34.x;
+    gPlayerActor.unk34.y = D_801F7D64.y + cam->act.unk34.y;
+    gPlayerActor.unk34.z = D_801F7D64.z + cam->act.unk34.z;
 }
 
 void func_8011BB3C(void) {
@@ -489,39 +495,39 @@ void func_8011BBD0(void) {
     }
 }
 
-/* `D_802902D8.unk0BC.x = ... = ... = 0.0f` is one chain, not three
+/* `gPlayerActor.unk0BC.x = ... = ... = 0.0f` is one chain, not three
  * statements: the ROM stores .z first and .x last, which is the
  * right-to-left order a chained assignment gives, and it hoists the zero
  * into one register. */
 void func_8011BCB8(void) {
-    D_802902D8.unk26 = 0;
-    D_802902D8.unkBC.x = D_802902D8.unkBC.y = D_802902D8.unkBC.z = 0.0f;
-    if (D_801EC740 == 1) {
-        if (D_8028FBD8.unk1C == 0) {
+    gPlayerActor.unk26 = 0;
+    gPlayerActor.unkBC.x = gPlayerActor.unkBC.y = gPlayerActor.unkBC.z = 0.0f;
+    if (gControlMode == 1) {
+        if (gPlayer.inputLock == 0) {
             gCamera.follow = &D_8029F978.unk34;
             gCamera.lead = &D_8029F978.unk58;
-            D_801EC740 = 2;
+            gControlMode = 2;
         }
     }
-    if (D_8029F978.unk2C != &D_802902D8) {
-        func_80167604(3);
+    if (D_8029F978.unk2C != &gPlayerActor) {
+        playerSetState(3);
     }
 }
 
 /* The chain comes FIRST, and that is not cosmetic. Its head's address is
- * what cse anchors on: the ROM materialises &D_802902D8.unk0BC into $v1 and
+ * what cse anchors on: the ROM materialises &gPlayerActor.unk0BC into $v1 and
  * derives both of the addresses below it as -0x88 and -0x64. Written after
  * the two assignments, cse anchors on unk034 instead and the function comes
  * out 1/32. */
 void func_8011BD60(void) {
-    D_802902D8.unkBC.x = D_802902D8.unkBC.y = D_802902D8.unkBC.z = 0.05f;
-    D_802902D8.unk26 = 0xFF;
-    gCamera.follow = &D_802902D8.unk34;
-    gCamera.lead = &D_802902D8.unk58;
-    if (D_801EC740 == 0) {
-        func_801364D0();
+    gPlayerActor.unkBC.x = gPlayerActor.unkBC.y = gPlayerActor.unkBC.z = 0.05f;
+    gPlayerActor.unk26 = 0xFF;
+    gCamera.follow = &gPlayerActor.unk34;
+    gCamera.lead = &gPlayerActor.unk58;
+    if (gControlMode == 0) {
+        lookViewExit();
     }
-    D_801EC740 = 1;
+    gControlMode = 1;
 }
 
 /* `pushKind` is a real local, not a lever. The ROM compares against $s3 --
@@ -554,7 +560,7 @@ void func_8011BDE0(void) {
     s32 kind;
     s32 pushKind;
 
-    if (D_802902D8.unkD4->unk09 == 3 && (gGameState[0].unk54 & 1) == 0) {
+    if (gPlayerActor.unkD4->unk09 == 3 && (gGameState[0].unk54 & 1) == 0) {
         D_801F7D7C = D_801F7D7C + 1;
         if (D_801F7D7C >= 0x15) {
             levelExitRequest(5, 0, 0);
@@ -575,19 +581,19 @@ void func_8011BDE0(void) {
         gCamera.unk174 = 0.0f;
         gCamera.unk178 = 2;
     }
-    if (D_802902D8.unk34.z > (f32)D_801E6768 ||
-        D_802902D8.unk34.z < (f32)D_801E6774) {
+    if (gPlayerActor.unk34.z > (f32)D_801E6768 ||
+        gPlayerActor.unk34.z < (f32)D_801E6774) {
         levelExitRequest(5, 0, 0);
     }
-    if (D_8028FBD8.unk546 != 0) {
-        D_8028FBD8.unk540[2] = D_8028FBD8.unk540[2] + 1;
+    if (gPlayer.otherGlove != 0) {
+        gPlayer.unk540[2] = gPlayer.unk540[2] + 1;
     }
     gCamera.unk1B4 = 0;
-    if (D_802902D8.unkD8->planes[0] != 0 && D_802902D8.unk58.y < 0.0f) {
-        D_802902D8.unk58.x = D_802902D8.unk58.x * 0.6;
-        D_802902D8.unk58.z = D_802902D8.unk58.z * 0.6;
+    if (gPlayerActor.unkD8->planes[0] != 0 && gPlayerActor.unk58.y < 0.0f) {
+        gPlayerActor.unk58.x = gPlayerActor.unk58.x * 0.6;
+        gPlayerActor.unk58.z = gPlayerActor.unk58.z * 0.6;
     }
-    if (D_802004E0 == 0) {
+    if (gModeFrames == 0) {
         D_801F7D7C = 0;
         stopDrawing("atbonus");
         n = D_802904D0.sentinel.unk00;
@@ -630,7 +636,7 @@ void func_8011BDE0(void) {
         }
         startDrawing("atbonus");
     }
-    q = D_802902D8.unkD8->plats[0];
+    q = gPlayerActor.unkD8->plats[0];
     if (q != NULL && q->unk20 != NULL && q->unk20->id == 3 &&
         q->unk38->unk50 < -99) {
         q->unk38->unk50 = 0x19;
@@ -672,22 +678,22 @@ void func_8011C36C(void) {
 
     o = func_8017DBA0(4);
     p = func_8017DBA0(5);
-    if (D_802004E0 < 0x82) {
+    if (gModeFrames < 0x82) {
         gCamera.lookAt.unk34.x = -8.1f;
         gCamera.lookAt.unk34.y = 22.7f;
         gCamera.lookAt.unk34.z = 268.0f;
-        if (D_802004E0 == 1) {
+        if (gModeFrames == 1) {
             gCamEye.unk34 = gCamera.glideTo;
         }
     }
     gCamEye.unk28 = gCamEye.unk28 & ~0x10;
-    if (D_802902D8.unkD4->unk04 == 0x29) {
+    if (gPlayerActor.unkD4->unk04 == 0x29) {
         D_801F7D80 = D_801F7D80 + 1;
         if (o->act.unk34.z > -100.0f) {
             o->act.unk34.z = o->act.unk34.z - (o->act.unk34.z + 100.0f) / 4.0f;
         }
         if (D_801F7D80 == 0x1E || D_801F7D80 == 0x3C) {
-            q = func_801A9054(&D_802902D8, 0x19, 0);
+            q = bulletFire(&gPlayerActor, 0x19, 0);
             o->act.unk34.z = o->act.unk34.z + D_801E677C;
             if (D_801F7D80 == 0x1E) {
                 D_80299A40[0] = D_80299A40[0] + 15.0f;
@@ -701,29 +707,29 @@ void func_8011C36C(void) {
         }
         if (D_801F7D80 >= 0x46) {
             if (D_801F7D80 == 0x46) {
-                func_80197794(D_802999E8, 4, 1);
+                nmeSetStep(D_802999E8, 4, 1);
                 gCamera.follow = D_802999E8 + 0x34;
                 gCamera.lead = D_802999E8 + 0x58;
                 gCamera.glideTo = gCamEye.unk34;
             }
             gCamera.mode = 1;
         }
-        D_802902D8.unk84.y = 3.1415927f;
+        gPlayerActor.unk84.y = 3.1415927f;
         sp18 = o->act.unk34;
         sp18.y = sp18.y + 17.0f;
         sp18.z = sp18.z + 4.0f;
         if (D_801F7D80 >= 0x1E) {
-            D_802902D8.unk34.z = o->act.unk34.z + 4.0f;
+            gPlayerActor.unk34.z = o->act.unk34.z + 4.0f;
         } else {
-            vec3Combine(&D_802902D8.unk34, &D_802902D8.unk34, 0.7f, &sp18,
+            vec3Combine(&gPlayerActor.unk34, &gPlayerActor.unk34, 0.7f, &sp18,
                           0.3f);
         }
-    } else if (vec3DistSq(&D_802902D8.unk34, &o->act.unk34) < D_801E6780) {
+    } else if (vec3DistSq(&gPlayerActor.unk34, &o->act.unk34) < D_801E6780) {
         D_801F7D80 = 0;
-        D_802902D8.unk58.x = D_802902D8.unk58.y = D_802902D8.unk58.z = 0.0f;
-        D_802902D8.unkD4->unk04 = 0x29;
-        animPlay(&D_802902D8, 0x3E, 0, 0, 0.0f);
-        D_802902D8.unk28 = D_802902D8.unk28 & ~0x11;
+        gPlayerActor.unk58.x = gPlayerActor.unk58.y = gPlayerActor.unk58.z = 0.0f;
+        gPlayerActor.unkD4->unk04 = 0x29;
+        animPlay(&gPlayerActor, 0x3E, 0, 0, 0.0f);
+        gPlayerActor.unk28 = gPlayerActor.unk28 & ~0x11;
     }
     p->act.unk34.z = o->act.unk34.z;
 }

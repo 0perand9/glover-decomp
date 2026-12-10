@@ -2,12 +2,13 @@
 #
 # Primary targets:
 #   make split     - disassemble baserom.z64 into asm/ + assets/ (run once, or after
-#                    editing glover.yaml)
-#   make           - build build/glover.z64
+#                    editing glover.yaml), and extract the asset files into
+#                    assets_dump/ if they are not there yet
+#   make           - build build/glover.z64 (the asset region from assets_dump/rom_files)
 #   make verify    - build, then prove the result is byte-identical to baserom.z64
 #   make progress  - report how much of the ROM is decompiled to C
 #   make clean     - remove build output
-#   make distclean - also remove split output
+#   make distclean - also remove split output (never assets_dump/: it holds edits)
 
 BASENAME  := glover
 BASEROM   := baserom.z64
@@ -15,6 +16,10 @@ TARGET    := build/$(BASENAME).z64
 ELF       := build/$(BASENAME).elf
 MAP       := build/$(BASENAME).map
 LDSCRIPT  := linker_scripts/$(BASENAME).ld
+# What the link reads: splat's script with the original linker's gap rule
+# applied (tools/link_fill.py; notes/LINKER_FILL.md).
+LDSCRIPT_FILLED := build/$(BASENAME).ld
+LINKER_DEBRIS   := src/sn/linker_debris.s
 BASEROM_SHA1 := 270be17b3c8da9b88a7b99c2a545b0bce16837f4
 
 # Toolchain. Override CROSS= if you have your own mips binutils on PATH.
@@ -152,9 +157,41 @@ SDK_COMM_IN_ORDER_CMD = awk 'BEGIN { FS = "[\t,]+" } /^\t\.comm\t/ { s = $$4 + 0
 # The *_auto.txt fragments are pure symbol assignments emitted by splat for
 # addresses it could not attribute to a split section (mostly .bss). They must
 # be fed to ld alongside the main script or the link fails on undefined refs.
-AUTO_SYMS := linker_scripts/undefined_syms_auto.txt \
+#
+# Except the addresses into the asset region (D_B0xxxxxx): those come from the
+# asset pack, $(ASSETS_SYMS), which assigns each name the address its file has
+# in the region being linked. tools/asset_syms.py copies splat's file without
+# them (and fails on any other script that still holds an asset address as a
+# number), so each has one definition and it moves with its file.
+AUTO_SYMS := build/undefined_syms_auto.ld \
              linker_scripts/undefined_funcs_auto.txt \
-             linker_scripts/hardcoded_syms.txt
+             linker_scripts/hardcoded_syms.txt \
+             build/assets_syms.ld
+
+# --- the asset region ----------------------------------------------------------
+# ROM 0xF6680 to the end of the cartridge is built from the extracted asset
+# files, not cut from the ROM (tools/gloverassets/README.md):
+#
+#   baserom.z64 --extract--> $(ASSET_DUMP)/rom_files + manifest.json
+#               --pack-----> build/assets.bin + build/assets_syms.ld
+#               --objcopy--> build/assets.o, which glover.yaml's `o` segment
+#                            places
+#
+# Extraction runs once, when the manifest is missing (a clean tree, or
+# `make split`), and never over an existing dump: rom_files/ is where edits
+# go. It skips the PNG/OBJ/WAV views (`make assets-extract` writes them).
+# Packing runs on every make, because no timestamp can tell it everything
+# that matters (an edit reverted with an older mtime, a different
+# ASSET_DUMP): FLA2 compressions are kept in build/assets_cache/ by content,
+# so it takes well under a second unless a bank changed, and build/assets.bin
+# is replaced only when its bytes change, so an unedited tree relinks nothing.
+ASSET_DUMP     ?= assets_dump
+ASSETS_TOOL    := PYTHONPATH=tools/gloverassets $(PYTHON) -m gloverassets
+ASSET_MANIFEST := $(ASSET_DUMP)/manifest.json
+ASSET_TOOL_PY  := $(wildcard tools/gloverassets/gloverassets/*.py)
+ASSETS_BIN     := build/assets.bin
+ASSETS_SYMS    := build/assets_syms.ld
+ASSETS_O       := build/assets.o
 
 # -G 0 matches the -G 0 every object is compiled and assembled with. ld's own
 # default is -G 8, and the MIPS backend uses that threshold to move any COMMON
@@ -182,7 +219,7 @@ AUTO_SYMS := linker_scripts/undefined_syms_auto.txt \
 # objects whose commons happen to be declared smallest-alignment-first. See
 # notes/IO_REST_NOTES.md for io/leodiskinit.c, the one carved object where the
 # two orders disagree.
-LDFLAGS := -T $(LDSCRIPT) $(foreach f,$(AUTO_SYMS),-T $(f)) \
+LDFLAGS := -T $(LDSCRIPT_FILLED) $(foreach f,$(AUTO_SYMS),-T $(f)) \
            -G 0 --sort-common=ascending \
            --no-check-sections --accept-unknown-input-arch \
            -Map $(MAP)
@@ -204,26 +241,32 @@ LDFLAGS := -T $(LDSCRIPT) $(foreach f,$(AUTO_SYMS),-T $(f)) \
 ARMIPS     ?= armips
 RSP_UCODES := rspboot gspF3DEX_fifo gspSprite2D aspMain
 RSP_O_FILES := $(foreach n,$(RSP_UCODES),build/rsp/$(n).o)
-# SN's hand-written exception code, src/sn/*.s, placed by glover.yaml's
-# `o` segment at 0x8010D860. Kept out of build/src/ on purpose:
-# tools/progress.py counts anything under build/src/ as C.
-SN_O_FILES := build/sn/exception.o
+# SN's hand-written exception code, src/sn/exception.s, placed by
+# glover.yaml's `o` segment at 0x8010D860, and the SN linker's debris between
+# objects, src/sn/linker_debris.s, placed piece by piece by tools/link_fill.py.
+# Kept out of build/src/ on purpose: tools/progress.py counts anything under
+# build/src/ as C.
+SN_O_FILES := build/sn/exception.o build/sn/linker_debris.o
 C_FILES   := $(shell find -L src -name '*.c' 2>/dev/null)
 S_FILES   := $(shell find -L asm -name '*.s' -not -path 'asm/nonmatchings/*' 2>/dev/null)
-BIN_FILES := $(shell find -L assets -name '*.bin' 2>/dev/null)
+# assets/assets.bin is what splat wrote for the asset region before it became
+# an `o` segment; a tree split before that still has it, and it is not linked.
+BIN_FILES := $(filter-out assets/assets.bin,$(shell find -L assets -name '*.bin' 2>/dev/null))
 O_FILES   := $(foreach f,$(S_FILES),build/$(f).o) \
              $(foreach f,$(C_FILES),build/$(f).o) \
              $(foreach f,$(BIN_FILES),build/$(f).o) \
              $(RSP_O_FILES) \
-             $(SN_O_FILES)
+             $(SN_O_FILES) \
+             $(ASSETS_O)
 
 .PHONY: all split verify progress clean distclean check-tools objcheck \
-        assets-extract assets-pack assets-verify
+        assets-extract assets-pack assets-verify assets-views
 
 all: $(TARGET)
 
 # --- split -------------------------------------------------------------------
-split: $(BASEROM)
+# Also extracts the asset files if there is no dump yet (see "the asset region").
+split: $(BASEROM) $(ASSET_MANIFEST)
 	$(PYTHON) -m splat split glover.yaml
 
 # --- assemble ----------------------------------------------------------------
@@ -532,6 +575,10 @@ build/src/code_8017F25C.c.o: CC1FLAGS  := -O0 -G0 -quiet
 # Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
 build/src/code_8017F25C.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_8017F25C.c.o: COMM_IN_ORDER := 1
+# Its .rodata run is ROM 0x9960..0x99A0 and its last literal ("RDP") ends at
+# 0x999C; the four zero bytes up to code_801802E0's pair belong to no symbol,
+# so the section's own trailing .align emits them (as for code_801779C0).
+build/src/code_8017F25C.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/code_80180A80.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # Defines its own .data and .bss: `-G 0` for gas and COMM_IN_ORDER, as
 # code_80133E60.
@@ -1216,12 +1263,25 @@ build/%.bin.o: %.bin
 	$(OBJCOPY) -I binary -O elf32-big -B mips $< $@
 
 # --- link + extract ----------------------------------------------------------
-$(ELF): $(O_FILES) $(LDSCRIPT) $(AUTO_SYMS)
+# The gap rule: ". = ALIGN(16);" in front of every input statement of the
+# main segment's loaded sections, and each piece of $(LINKER_DEBRIS) behind
+# the object it follows. --check then fails the link if a piece landed
+# anywhere but the address in its name.
+$(LDSCRIPT_FILLED): $(LDSCRIPT) glover.yaml $(LINKER_DEBRIS) tools/link_fill.py
+	@mkdir -p $(dir $@)
+	$(PYTHON) tools/link_fill.py $(LDSCRIPT) $@ --yaml glover.yaml --fill $(LINKER_DEBRIS)
+
+$(ELF): $(O_FILES) $(LDSCRIPT_FILLED) $(AUTO_SYMS)
 	@mkdir -p $(dir $@)
 	$(LD) $(LDFLAGS) -o $@ $(O_FILES)
+	$(PYTHON) tools/link_fill.py --check $(MAP) --fill $(LINKER_DEBRIS) || { rm -f $@; exit 1; }
 
-$(TARGET): $(ELF)
+# The asset region begins inside the megabyte (ROM 0x1000-0x101000) the
+# CIC-6102 boot code checksums, so the header's two CRC words are recomputed
+# for whatever was linked. For an unedited build they come out as the ROM's.
+$(TARGET): $(ELF) $(ASSET_TOOL_PY)
 	$(OBJCOPY) -O binary --gap-fill 0x00 --pad-to 0x800000 $< $@
+	$(ASSETS_TOOL) checksum $@ || { rm -f $@; exit 1; }
 
 # --- verification ------------------------------------------------------------
 # This is the contract of the whole project: the build must reproduce the ROM
@@ -1247,21 +1307,48 @@ progress:
 	@$(PYTHON) tools/progress.py
 
 # --- assets: tools/gloverassets/README.md --------------------------------------
-# assets-extract dumps every asset to $(ASSET_DUMP)/ (open index.html there);
-# assets-pack rebuilds the asset region from $(ASSET_DUMP)/rom_files and a whole
-# ROM beside it; assets-verify proves an unedited dump packs back to the ROM.
-ASSET_DUMP  ?= assets_dump
-ASSETS_TOOL := PYTHONPATH=tools/gloverassets $(PYTHON) -m gloverassets
+# The build's own rules (variables: "the asset region" above).
+$(ASSET_MANIFEST): | $(BASEROM)
+	$(ASSETS_TOOL) extract --no-views $(BASEROM) $(ASSET_DUMP)
 
+$(ASSETS_BIN) $(ASSETS_SYMS) &: $(ASSET_MANIFEST) FORCE
+	@mkdir -p build
+	@$(ASSETS_TOOL) pack $(ASSET_DUMP) -o $(ASSETS_BIN).new --syms $(ASSETS_SYMS).new \
+	  --cache build/assets_cache > build/assets_pack.log || { cat build/assets_pack.log; exit 1; }
+	@grep -v '^wrote ' build/assets_pack.log || true
+	@for f in $(ASSETS_BIN) $(ASSETS_SYMS); do \
+	  if cmp -s $$f.new $$f; then rm $$f.new; else mv $$f.new $$f; echo "packed $$f"; fi; done
+
+FORCE:
+
+$(ASSETS_O): $(ASSETS_BIN)
+	$(OBJCOPY) -I binary -O elf32-big -B mips $< $@
+
+build/undefined_syms_auto.ld: linker_scripts/undefined_syms_auto.txt $(ASSETS_SYMS) \
+                              linker_scripts/undefined_funcs_auto.txt \
+                              linker_scripts/hardcoded_syms.txt tools/asset_syms.py
+	$(PYTHON) tools/asset_syms.py $(ASSETS_SYMS) $< -o $@ \
+	  --check linker_scripts/undefined_funcs_auto.txt linker_scripts/hardcoded_syms.txt
+
+# assets-extract dumps every asset to $(ASSET_DUMP)/ with the browsable views
+# (open index.html there). It refuses to overwrite an existing dump, whose
+# rom_files/ is what the ROM is built from: ASSETS_FORCE=1 to start over.
+# assets-views regenerates the views from rom_files/ (after an edit, or for a
+# dump the build extracted without them); assets-pack is the region alone;
+# assets-verify proves the dump packs back to exactly the original ROM's.
 assets-extract: $(BASEROM)
+	@if [ -e $(ASSET_MANIFEST) ] && [ -z "$(ASSETS_FORCE)" ]; then \
+	  echo "$(ASSET_DUMP)/ exists and the ROM is built from it; not overwriting." \
+	       "ASSETS_FORCE=1 to re-extract (edits under rom_files/ are lost)," \
+	       "or 'make assets-views' for the views only."; exit 1; fi
 	$(ASSETS_TOOL) extract $(BASEROM) $(ASSET_DUMP)
 
-assets-pack:
-	@mkdir -p build
-	$(ASSETS_TOOL) pack $(ASSET_DUMP) -o build/assets.bin --syms build/assets_syms.txt
-	$(ASSETS_TOOL) pack $(ASSET_DUMP) --rom $(BASEROM) -o build/$(BASENAME)_assets.z64
+assets-views: $(ASSET_MANIFEST)
+	$(ASSETS_TOOL) views $(ASSET_DUMP) --rom $(BASEROM)
 
-assets-verify:
+assets-pack: $(ASSETS_BIN)
+
+assets-verify: $(ASSET_MANIFEST)
 	$(ASSETS_TOOL) verify $(ASSET_DUMP) $(BASEROM)
 
 check-tools:
