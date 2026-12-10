@@ -1428,7 +1428,7 @@ void playerSetState(s32 state) {
         gPlayer.stateLock = 10;
         break;
     case PLAYER_STATE_EDGE_CLIMB:
-        sfxPlayAt(0x98, &gPlayerActor.pos, 0x78, 0x80);
+        sfxPlayAt(SFX_EDGE_CLIMB, &gPlayerActor.pos, 0x78, 0x80);
         animPlay(&gPlayerActor, 0x13, 0, 0, 0.0f);
         gPlayerActor.shadow->alphaTo = 0xFF;
         gPlayerActor.shadow->alphaStep = 0x1E;
@@ -2443,7 +2443,7 @@ static void playerStateUpdate(void) {
             nmeAnimPassed(1079.1f, &gPlayerActor) != 0 ||
             nmeAnimPassed(1084.0f, &gPlayerActor) != 0 ||
             nmeAnimPassed(1088.0f, &gPlayerActor) != 0) {
-            sfxPlayAt(0x94, &gPlayerActor.pos, 0x78,
+            sfxPlayAt(SFX_STEP_1, &gPlayerActor.pos, 0x78,
                           (s16)(randInt(0x28) + 0x6E));
         } else {
             if (nmeAnimPassed(937.0f, &gPlayerActor) != 0 ||
@@ -2452,7 +2452,7 @@ static void playerStateUpdate(void) {
                 nmeAnimPassed(1082.0f, &gPlayerActor) != 0 ||
                 nmeAnimPassed(1086.0f, &gPlayerActor) != 0 ||
                 nmeAnimPassed(1.09e3f, &gPlayerActor) != 0) {
-                sfxPlayAt(0x95, &gPlayerActor.pos, 0x78,
+                sfxPlayAt(SFX_STEP_2, &gPlayerActor.pos, 0x78,
                               (s16)(randInt(0x28) + 0x6E));
             }
         }
@@ -2837,7 +2837,7 @@ static void playerStateUpdate(void) {
                 vec.y = gBall.col->spheres[0].unk18 + -9.0f;
                 lo = -gGravity;
                 vec3RotateAxis(&vec, &vec,
-                              angleWrap(gPlayerActor.rot.x - 3.141592654), 0);
+                              angleWrap(gPlayerActor.rot.x - 3.141592654), AXIS_X);
                 vec3RotateY(&vec, &vec, gPlayerActor.rot.y);
                 /* The two arms are separate copies down to the call. [M16] */
                 blend = (f32)gPlayer.unk504 / (f32)sBlendFrames;
@@ -2851,7 +2851,7 @@ static void playerStateUpdate(void) {
                 gBall.vel = gPlayerActor.vel;
                 vec.y = -(gBall.col->spheres[0].unk18 + -9.0f);
                 vec3RotateAxis(&vec, &vec,
-                              angleWrap(gPlayerActor.rot.x - 3.141592654), 0);
+                              angleWrap(gPlayerActor.rot.x - 3.141592654), AXIS_X);
                 vec3RotateY(&vec, &vec, gPlayerActor.rot.y);
                 blendb = (f32)gPlayer.unk504 / (f32)sBlendFrames;
                 vec2.x = gPlayerActor.pos.x + vec.x;
@@ -3561,11 +3561,11 @@ static void playerStateUpdate(void) {
             gPlayer.stateFrames = 0;
         }
         if (nmeAnimPassed(1289.0f, &gPlayerActor) != 0) {
-            sfxPlayAt(0x94, &gPlayerActor.pos, 0x78,
+            sfxPlayAt(SFX_STEP_1, &gPlayerActor.pos, 0x78,
                           (s16)(randInt(0x38) + 100));
         }
         if (nmeAnimPassed(1293.0f, &gPlayerActor) != 0) {
-            sfxPlayAt(0x95, &gPlayerActor.pos, 0x78,
+            sfxPlayAt(SFX_STEP_2, &gPlayerActor.pos, 0x78,
                           (s16)(randInt(0x38) + 100));
         }
         if (gPlayerActor.anim->seg == 0x41 &&
@@ -3612,12 +3612,12 @@ static void playerStateUpdate(void) {
             gBall.col->contactFlags != 8 && gBall.prevVel.y < -14.25) {
             gBallState.lostTimer = 0x1E;
             gBallState.state = BALL_STATE_DESTROYED;
-            sfxSlotStart(gPlayer.sfx, 0x114, 0x64, &gPlayerActor.pos, 0x8C);
+            sfxSlotStart(gPlayer.sfx, SFX_BALL_GONE, 0x64, &gPlayerActor.pos, 0x8C);
         }
         if (gBallState.unk18 >= 0x29) {
             gBallState.lostTimer = 0x1E;
             gBallState.state = BALL_STATE_DESTROYED;
-            sfxSlotStart(gPlayer.sfx, 0x114, 0x64, &gPlayerActor.pos, 0x8C);
+            sfxSlotStart(gPlayer.sfx, SFX_BALL_GONE, 0x64, &gPlayerActor.pos, 0x8C);
         }
     }
     if (gPlayerActor.col->onGround == 1 && gPlayer.contactPrev == 0 &&
@@ -4693,7 +4693,7 @@ static void playerCompanionsUpdate(void) {
             off.y = -0.9f;
             off.z = -0.45f;
         }
-        vec3RotateAxis(&off, &off, t->rot.x, 0);
+        vec3RotateAxis(&off, &off, t->rot.x, AXIS_X);
         vec3RotateY(&off, &off, t->rot.y);
         vec3AddScaled(&gPlayer.unk3C0.pos, &t->pos, &off, -22.0f);
         gPlayer.unk3C0.rot.y = angleWrap(gPlayer.unk3C0.rot.y - gPlayer.unk50C);
@@ -4712,7 +4712,7 @@ static void playerCompanionsUpdate(void) {
         off.x = 0.0f;
         off.z = 0.0f;
         off.y = 1.0f;
-        vec3RotateAxis(&off, &off, t->rot.x, 0);
+        vec3RotateAxis(&off, &off, t->rot.x, AXIS_X);
         vec3RotateY(&off, &off, t->rot.y);
         axis.xyz.x = off.x;
         axis.xyz.y = off.y;
@@ -4889,9 +4889,9 @@ void playerInit(s32 reset) {
         memZero((u8 *)&gPlayer, 0x5AC);
         gPlayer.unk16 = 0;
         memZero((u8 *)&gPlayer.unk030, 0xE4);
-        actorAllocParts(&gPlayer.unk030, 1);
+        actorAllocParts(&gPlayer.unk030, ACTOR_PART_BEH);
         memZero((u8 *)&gPlayer.probe, 0xE4);
-        actorAllocParts(&gPlayer.probe, 3);
+        actorAllocParts(&gPlayer.probe, ACTOR_PART_BEH | ACTOR_PART_COL);
         gPlayer.probe.col->spheres[0].unk1C = gPlayer.probe.col->spheres[0].unk18 = 10.0f;
         gPlayer.probe.radius = 10.0f;
         if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
@@ -5359,24 +5359,24 @@ static void playerFootsteps(void) {
     if (gPlayerActor.col->onGround != 0 || D_801E7462 != 0) {
         if (animAtFrame(&gPlayerActor, 27.0f) || animAtFrame(&gPlayerActor, 69.0f) || animAtFrame(&gPlayerActor, 85.0f)) {
             if (gPlayerActor.stats->waterState != WATER_OUT || (gPlayerActor.col->planes[0] != NULL && gPlayerActor.col->planes[0]->surf == SURF_WATER)) {
-                sfxPlayAt(3, &gPlayerActor.pos, 0x32, randInt(0x14) + 0x8C);
+                sfxPlayAt(SFX_STEP_WATER, &gPlayerActor.pos, 0x32, randInt(0x14) + 0x8C);
             } else if (gPlayerActor.flags & ACTOR_FLAG_CAP_3D) {
-                sfxPlayAt(0x139, &gPlayerActor.pos, 0x82, 0x80);
+                sfxPlayAt(SFX_STEP_STICKY, &gPlayerActor.pos, 0x82, 0x80);
             } else if (D_801E7462 != 0) {
-                sfxPlayAt(0x94, &gPlayerActor.pos, D_801E7462 * 3 + 0x28, randInt(0x24) + 0x6E);
+                sfxPlayAt(SFX_STEP_1, &gPlayerActor.pos, D_801E7462 * 3 + 0x28, randInt(0x24) + 0x6E);
             } else {
-                sfxPlayAt(0x94, &gPlayerActor.pos, 0x82, randInt(0x38) + 0x64);
+                sfxPlayAt(SFX_STEP_1, &gPlayerActor.pos, 0x82, randInt(0x38) + 0x64);
             }
         }
         if (animAtFrame(&gPlayerActor, 58.0f) || animAtFrame(&gPlayerActor, 76.0f) || animAtFrame(&gPlayerActor, 90.0f)) {
             if (gPlayerActor.stats->waterState != WATER_OUT || (gPlayerActor.col->planes[0] != NULL && gPlayerActor.col->planes[0]->surf == SURF_WATER)) {
-                sfxPlayAt(3, &gPlayerActor.pos, 0x32, randInt(0x14) + 0x8C);
+                sfxPlayAt(SFX_STEP_WATER, &gPlayerActor.pos, 0x32, randInt(0x14) + 0x8C);
             } else if (gPlayerActor.flags & ACTOR_FLAG_CAP_3D) {
-                sfxPlayAt(0x139, &gPlayerActor.pos, 0x82, 0x80);
+                sfxPlayAt(SFX_STEP_STICKY, &gPlayerActor.pos, 0x82, 0x80);
             } else if (D_801E7462 != 0) {
-                sfxPlayAt(0x95, &gPlayerActor.pos, D_801E7462 * 3 + 0x28, randInt(0x24) + 0x6E);
+                sfxPlayAt(SFX_STEP_2, &gPlayerActor.pos, D_801E7462 * 3 + 0x28, randInt(0x24) + 0x6E);
             } else {
-                sfxPlayAt(0x95, &gPlayerActor.pos, 0x82, randInt(0x38) + 0x64);
+                sfxPlayAt(SFX_STEP_2, &gPlayerActor.pos, 0x82, randInt(0x38) + 0x64);
             }
         }
         if (animAtFrame(&gPlayerActor, 77.0f) || animAtFrame(&gPlayerActor, 15.0f) || animAtFrame(&gPlayerActor, 86.0f)) {
