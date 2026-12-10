@@ -711,16 +711,6 @@ D_801F0228:
 .section .debris.801F022E, "a"
     .byte 0x61, 0x72
 
-/* 0x801F0278, 2 bytes, behind shadow.c .data, before bullet.c
- * .data. OBJECT DATA, not debris: shadow.c's two u8 at
- * 0x801F0278/0x801F0279 (0x78, 0x50), which the .c declares extern. It can
- * be defined there now (a gap piece may start on any byte); until then it is
- * placed here. */
-.section .objdata.801F0278, "a"
-.globl gFootprintAlpha
-gFootprintAlpha:
-    .byte 0x78, 0x50
-
 /* 0x801F027A, 6 bytes, behind shadow.c .data, before bullet.c
  * .data. Text "DU?$ch": MSVC C++ name mangling. */
 .section .debris.801F027A, "a"

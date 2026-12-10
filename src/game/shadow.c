@@ -61,14 +61,8 @@ struct ObjPlane {
     /* 0x74 */ u8    surf;          /* the surface kind */
 }; /* 0x78 */
 
-/* A footprint's opacity on the surfaces that take a full one, and the grey
- * it is drawn in there: this object's, but not defined here
- * (notes/matching/shadow.md). */
-extern u8 gFootprintAlpha;
-
 /* This object's .bss: the footprint list. */
 FootprintList gFootprints;
-extern u8 gFootprintGrey;
 
 extern Gfx *gDisplayListHead;
 
@@ -117,6 +111,10 @@ ShadQuad gShadQuad = { {
     { { { -1, 0, -1 }, 0, { 0x400, 0x400 }, { 0x00, 0x7F, 0x00, 0xFF } } },
     { { { -1, 0, 1 }, 0, { 0x400, 0 }, { 0x00, 0x7F, 0x00, 0xFF } } },
 } };
+/* A footprint's opacity on the surfaces that take a full one, and the grey
+ * it is drawn in there: this object's last .data (notes/matching/shadow.md). */
+u8 gFootprintAlpha = 0x78;
+u8 gFootprintGrey = 0x50;
 
 f32 sqrtf(f32 x);
 void quatFromUp(Quat *q, Vec3f *dir);

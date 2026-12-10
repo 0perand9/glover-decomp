@@ -1367,15 +1367,15 @@
 "func_801A7B8C": "b1d4584bfdad9367",
 "func_801A8528": "c61c57efc513b43d",
 "func_801A8794": "aaa660ff7bfaca90",
-"func_801A87CC": "042eaac46928d260"
+"func_801A87CC": "a0e6ec9365568c71"
 },
 "sections": {
 ".bss": "8 3 94 16 da39a3ee5e6b4b0d",
-".data": "1 3 48 16 da374ced055befa6",
+".data": "1 3 4a 16 7efb5d960ba2fbe6",
 ".rodata": "1 2 114 16 52f1cf3d6bcae916",
-".text": "1 6 2608 16 d8dfe7b10d2adf7d"
+".text": "1 6 2608 16 375c4a55675f8289"
 },
-"symbols": "14 3054bfc8052d08e1"
+"symbols": "16 bb98d23ccf317266"
 },
 "build/src/game/slotsel.c.o": {
 "functions": {

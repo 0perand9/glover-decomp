@@ -122,11 +122,6 @@ D_801F47B8 = osViModeTable + 0x28;
  * -- identical resolved addresses). */
 D_8010BAAC = 0x8010BAAC;
 
-/* The u8 behind gFootprintAlpha (shadow.c reads it by name,
- * footprintStep): src/sn/linker_debris.s places the two bytes at 0x801F0278
- * under the one label, so the second gets its name here, as an offset. */
-gFootprintGrey = gFootprintAlpha + 0x1;
-
 /* NOT A CODE LABEL. asm/main_seam_80132934.s is twelve bytes of SN object
  * debris between two objects (04000577 48050000 00001300), and spimdisasm
  * reads its first word as `bltz $zero, .L80133F14` -- a "branch" 0x15E0 bytes
