@@ -11,27 +11,64 @@
 
 /* ---- the enemy record ------------------------------------------------------ */
 
-/* One instruction of an enemy's program, 0x48 bytes, allocated under the
- * name "Instruct" and filled from the level stream by NMEInitInstruction, which
- * is what gives the extents of the members (it reads +0x04 as 4 or 12 bytes
- * by opcode, +0x10 as 12, +0x1C, +0x28, +0x30 and +0x3C as 4 and +0x2C as
- * 2). An enemy's current one sits at +0xE4 of its record: nmeFollowPlayer and
- * its three siblings hold o + 0xE4 in a register (`addiu $s2,$s1,0xE4`) and
- * read +4/+8/+0xC, +0x1C and +0x28 off it.
- * nmeai.c interprets them and has the evidence for the two unions:
- *  - +0x04 is a vector for the opcodes that move (nmeExecInstruction hands its
- *    address to the Vec3f functions, e.g. vec3AddScaled at 0x80197AE0, and
- *    nmeUpdateLionfish reads +0x08 and +0x0C as floats), one integer for others
- *    (lw 0x4, tested, added to, taken modulo; lbu 0x7 for its low byte), and
- *    for one kind a whole Box, +0x04..+0x1B: nmePickWanderPoint (nme.c)
- *    copies those 24 bytes out as one aggregate and uses them as a base
- *    point and a per-axis random range;
- *  - +0x1C goes to nmeMoveTo and nmeMoveToXZ as their float argument
- *    (lw into $a2, and both callees open with mtc1 $a2) and is an integer in
- *    opcodes 7, 10, 16 and 23 (compared with an s16, andi 0x4000, lbu 0x1F).
- * Four files had it. Two of them had a `Vec3f unk10` behind a 12-byte union
- * at +4; it is unk04.box.size here (one use, NMEInitInstruction reading twelve
- * bytes of the stream into it: addiu 0x10 at 0x80197434). */
+/* Instr.op: the opcodes nmeExecInstruction (nmeai.c) runs, with the handler
+ * where there is one. 4, 5 and 6 are named for what the handlers visibly do
+ * (an animation with dust; the type's own action, opec firing bullet 3). */
+enum NmeOp {
+    NME_OP_MOVE_TO,          /*  0: nmeMoveTo, to the operand point */
+    NME_OP_MOVE_TO_XZ,       /*  1: nmeMoveToXZ, on the ground */
+    NME_OP_TURN_TOWARD,      /*  2: nmeTurnToward */
+    NME_OP_WANDER,           /*  3: nmeWander, random points in a box */
+    NME_OP_ANIM_DUST,        /*  4: nmeAnimDust */
+    NME_OP_ACTION,           /*  5: nmeTypeAction, until the animation ends */
+    NME_OP_ACTION_NOWAIT,    /*  6: nmeTypeAction, one frame */
+    NME_OP_PLAY_ANIM,        /*  7 */
+    NME_OP_FACE_PLAYER,      /*  8: nmeFacePlayer */
+    NME_OP_FOLLOW_PLAYER,    /*  9: nmeFollowPlayer */
+    NME_OP_GRAB,             /* 10: nmeGrab, Glover or the ball */
+    NME_OP_THROW,            /* 11: throws what it holds */
+    NME_OP_FLEE_PLAYER,      /* 12: nmeFleePlayer */
+    NME_OP_ORBIT,            /* 13: nmeOrbit */
+    NME_OP_SET_COOLDOWN,     /* 14 */
+    NME_OP_START_ATTACK,     /* 15: nmeStartAttack */
+    NME_OP_END_ATTACK,       /* 16: waits for the animation, then nmeEndAttack */
+    NME_OP_CHARGE,           /* 17: nmeCharge */
+    NME_OP_GOTO,             /* 18 */
+    NME_OP_NOP,              /* 19 */
+    NME_OP_LOOP,             /* 20: back to the operand step loopCount times */
+    NME_OP_SET_LOOP,         /* 21: sets loopCount */
+    NME_OP_MOVE_DIR,         /* 22: along the operand direction */
+    NME_OP_JUMP,             /* 23: nmeJump */
+    NME_OP_KILL              /* 24: nmeKill */
+};
+
+/* NmeAi.flags, the enemy's state bits; gNmeTypes[type].aiFlags is what they
+ * start as. Each is named for what its readers and writers do with it. */
+#define NME_FLAG_KILLABLE       0x001   /* Glover's slam kills it (collide.c); set while it is down */
+#define NME_FLAG_NO_BLOCK_CHECK 0x004   /* nmeCheckBlocked never stops it (stream op 0xBA sets it) */
+#define NME_FLAG_HIT            0x008   /* hit this frame: nmeHit and collide.c set it, nmeUpdateAll clears it */
+#define NME_FLAG_FROG           0x010   /* in frog form (nmeUpdateFrogged) */
+#define NME_FLAG_NO_HIT         0x020   /* a slam does not call nmeHit (collide.c) */
+#define NME_FLAG_HAS_GARIB      0x040   /* drops a garib when it dies (nmeKill; landload.c counts it) */
+#define NME_FLAG_GARIB_DROPPED  0x080   /* ... and has dropped it */
+#define NME_FLAG_HELD           0x100   /* not run: a cameo holds it (cameo.c sets and clears it) */
+#define NME_FLAG_BALL_HITS      0x200   /* the moving ball touching it calls nmeHit (nmeUpdate) */
+#define NME_FLAG_CAPTURED       0x400   /* drawn in by player.c and harmless to Glover (collide.c) */
+
+/* NmeAi.effectTime[]: the three effects a bullet (Bullet.effect, bulletHit)
+ * can put on an enemy, each a countdown nmeUpdate runs. */
+enum NmeEffect {
+    NME_EFFECT_STUN,    /* no AI, sparkles over it (nmeSpinParticles) */
+    NME_EFFECT_SHRINK,  /* shrinks inside ribbons (nmeShrinkRibbons), dies at 0 */
+    NME_EFFECT_FROG,    /* turned into NME_NMEFROG and back (nmeUpdateFrogged) */
+    NME_EFFECT_COUNT
+};
+
+/* One instruction of an enemy's program, 0x48 bytes ("Instruct"), read from
+ * the level stream by NMEInitInstruction. +0x04 is the operand: a vector for
+ * the moving opcodes, an integer for others, a Box for NME_OP_WANDER; +0x1C a
+ * second operand, a float for nmeMoveTo/nmeMoveToXZ and an integer for
+ * opcodes 7, 10, 16 and 23 (notes/matching/nmeai.md has the evidence). */
 struct Instr {
     /* 0x00 */ s16 op;            /* the opcode. lh at 0x801977B0, 0x8019B0AC */
     /* 0x02 */ s16 duration;            /* its first operand. sh at 0x801973B4, lh at 0x80197BF4 */
@@ -56,31 +93,12 @@ struct Instr {
     /* 0x40 */ u8  pad40[0x8];
 }; /* 0x48 */
 
-/* An enemy's own state: the 0x1E4 bytes behind the actor in each 0x300-byte
- * enemy record. That it is a struct of its own at +0xE4 is the ROM's, three
- * ways:
- *  - nmeUpdateOpec keeps o + 0xE4 in a register ($s2) and stores unk194
- *    through it (sh 0x194($s2)); nmeUpdateLionfish and nmeCheckConditionals read one
- *    member both ways (0x25C($s0) and 0x178($s1)); nmeCharge holds
- *    o + 0xE4 in $s3 and reads +0x178, +0x17C and +0x188 off it;
- *  - nmeUpdateBabySpk forms &gNmes[i].ai.normal as (gNmes + i*0x300)
- *    + 0x130 (addu / addiu at 0x801A23BC): fold leaves the two constants of
- *    a doubly nested member apart, where a direct member of the record
- *    gives (sym + 0x130) + i*0x300 (443/445);
- *  - the stream's NMEADDNORMAL / NMEADDCONDITIONAL / NMEADDATTACK handlers
- *    base everything on &record.ai (offsets 0x4C..0x16A off 0x802994CC), and
- *    freeLevel2 forms &gNmes[0].ai and reaches the three tables off
- *    it (0x8011D148..0x8011D150).
- * Those three words are in the ROM, and are where the three tables' names
- * come from. Each member's offset in the whole record is in brackets, since
- * that is what a `0x25C($s0)` in the ROM shows.
- *
- * `instr` is the current instruction, copied by value out of the running
- * program (nmeSetStep). Three programs follow as tables of pointers to
- * allocated instructions, with their fill counts as three adjacent s16;
- * `program` points at whichever table is running, `step` is the live step in
- * it, `stepTime` a per-step frame counter. Five files had a view (NmeAi in four,
- * NmeCfg in nmeai.c). */
+/* An enemy's AI state, Nme.ai at +0xE4 of the record: the current
+ * instruction (a copy), the three programs (normal, conditional, attack: tables
+ * of allocated instructions and their counts), the running program and step,
+ * the timers, flags and targets. Each member's offset in the whole record is
+ * in brackets, as the ROM shows it (notes/matching/nmeai.md has the
+ * evidence). */
 struct NmeAi {
     /* 0x000 [0x0E4] */ Instr  instr;        /* addiu 0xE4 at 0x8019E258, 0x801941C0 */
     /* 0x048 [0x12C] */ s32    inConditional;        /* sw at 0x8019194C; lw at 0x801981B4 */
@@ -134,14 +152,9 @@ struct NmeAi {
 void nmeAddNormal(void *stream);
 void nmeAddConditional(void *stream);
 void nmeAddAttack(void *stream);
-/* The FIFTH argument is an f32, and nmeUpdateMalcom proves it: the ROM passes a
- * pooled float constant there (lwc1 of the 1.3f at 0x8010A8D0 / swc1 0x10($sp)).  Callers
- * that pass zero show `sw $zero,0x10($sp)` instead, which is not evidence of
- * an integer parameter -- gcc 2.7's movsf stores a CONST_DOUBLE 0.0 straight
- * to memory with `sw $0`.  src/game/landload.c, src/game/nme.c and
- * src/game/screen.c all declare arg4 as s32 and match because all of their
- * call sites pass 0; they should adopt f32. (nmetype.c) */
-void nmeSetStep(Nme *o, s16 i, s32 arg2);
+/* Makes step i of the running program current; unless noSkip, it skips
+ * forward past steps whose condition fails first. */
+void nmeSetStep(Nme *o, s16 i, s32 noSkip);
 void nmeExecInstruction(Nme *o);
 void nmeEndAttack(Nme *o);
 void nmeRunAi(Nme *o);

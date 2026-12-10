@@ -220,3 +220,54 @@ member	unkBC	onUpdate	BulletKind	bulletUpdateAll calls it every frame; non-zero 
 #
 # --- batch 3 ---
 var	D_801F01A0	gNmeSpinPeriod	-	the period nmeSpinParticles hands sineWave for the bob of its two circling particles; nothing else reads it
+#
+# --- step 2 of the refactor (feat/clean-enemies): file-scope statics take the s prefix, and the
+# --- address names whose use is now plain. Only names no other subsystem's file uses. ---
+static	gNmeRibbonR	sNmeRibbonR	src/game/nme.c	static since the refactor (only nmeShrinkRibbons reads it); the red of the ribbons, as gNmeRibbonR was
+static	gNmeRibbonG	sNmeRibbonG	src/game/nme.c	as sNmeRibbonR, green
+static	gNmeRibbonB	sNmeRibbonB	src/game/nme.c	as sNmeRibbonR, blue
+static	gNmeRibbonSpread	sNmeRibbonSpread	src/game/nme.c	as sNmeRibbonR, the +-range of each channel
+static	D_801EFDD7	sNmeRibbonArg6	src/game/nme.c	ribbonQueue's sixth argument in nmeShrinkRibbons' BOLT, and nothing else reads it; named for the slot because light.c's ribbonQueue does not show what the slot is yet
+static	D_801EFDD8	sNmeRibbonArg7	src/game/nme.c	ribbonQueue's seventh argument, as sNmeRibbonArg6
+static	D_801EFDDC	sNmeRibbonArg9	src/game/nme.c	ribbonQueue's ninth argument (an f32), as sNmeRibbonArg6
+static	D_801EFDE0	sNmeRibbonArg10	src/game/nme.c	ribbonQueue's tenth argument (an f32), as sNmeRibbonArg6
+static	gNmeSpinPeriod	sNmeSpinPeriod	src/game/nme.c	static since the refactor; nmeSpinParticles' sineWave period
+static	D_801F0194	sNmeArrayPtr	src/game/nme.c	unreferenced word whose value is &gNmes[0]
+static	gNmeChainedSteps	sNmeChainedSteps	src/game/nmeai.c	static since the refactor (only nmeai.c touches it)
+func	func_80193988	nmeAnimDust	-	NME_OP_ANIM_DUST's handler: on the step's first frame plays animation 0xE and/or 5 (by the operand's bits), and with bit 0 raises a dust ring (pclRingScaled) for five frames with sound 0x96 on the third
+func	func_80194CC8	nmeTypeAction	-	NME_OP_ACTION's and NME_OP_ACTION_NOWAIT's handler: what it does depends on the enemy type (opec fires bullet kind 3, cymon plays animation 0 on frame 1)
+static	func_801A28AC	nmeStartHelperAttacks	src/game/nmetype.c	nmeUpdateSpank calls it: starts the attack program of enemies 1 and 2 at step 2 for 300 frames unless they are attacking (in level 0x17 they are spank's two companions, as nmeAddEffectTime treats gNmes[1] and [2] there)
+static	func_801A5EDC	nmeTrailParticles	src/game/nmetype.c	two particles (kind 0xC) either side of the enemy, offset by its orientation, moving with the given velocity; nmeUpdateEvilGlove's trail
+static	D_801F01B0	sCannonSpinRate	src/game/nmetype.c	nmeUpdateCannon hands it to nmeSetSpinY: the spin per frame
+static	D_801F01B8	sRobesPclLife	src/game/nmetype.c	nmeUpdateRobes: the life of each glow particle (40 in level 0x1E, else 1)
+static	D_801F01BA	sRobesPclPeriod	src/game/nmetype.c	nmeUpdateRobes spawns a glow particle when gModeFrames % it == 0
+static	D_801F01BC	sRobesPclAlpha	src/game/nmetype.c	nmeUpdateRobes: the particle's starting alpha before the sine term
+static	D_801F01BE	sRobesPclAlphaAmp	src/game/nmetype.c	nmeUpdateRobes: the amplitude of the sine term on that alpha
+static	D_801F01C0	sRobesMaxPull	src/game/nmetype.c	nmeUpdateRobes clamps the vector it moves by to this length (VSCALE(rel, it / d) when longer)
+static	D_801F01C4	sRobotCircleRadius	src/game/nmetype.c	nmeUpdateRobot: the z of the offset it rotates by unk18C * moveSpeed / it, i.e. the radius of that circle
+static	D_801F01FC	sTrailOffsetX	src/game/nmetype.c	nmeTrailParticles: the x of the two particles' offset (+ and -)
+static	D_801F0200	sTrailOffsetY	src/game/nmetype.c	nmeTrailParticles: the y of that offset
+static	D_801F0208	sEvilGlovePosIdx	src/game/nmetype.c	nmeUpdateEvilGlove: which of sEvilGlovePos[2] holds the newer position (toggled 1 - x after each store)
+static	D_801F020C	sEvilRobotColours	src/game/nmetype.c	nmeUpdateEvilRobot: five r,g,b triples for its exhaust particles
+static	D_801F0224	sEvilRobotExhaustAngle	src/game/nmetype.c	nmeUpdateEvilRobot rotates the exhaust offset by it and adds 0.4 a frame
+static	D_8029F110	sEvilGloveDyingSfx	src/game/nmetype.c	nmeUpdateEvilGlove: set when the dying sound has been started
+static	D_8029F114	sEvilGloveAnim4Sfx	src/game/nmetype.c	nmeUpdateEvilGlove: set while the animation-4 sound runs
+static	D_8029F11C	sEvilGloveAnim2Count	src/game/nmetype.c	nmeUpdateEvilGlove: counts the effects spawned in animation 2 (post-incremented, compared with 10)
+static	D_8029F120	sEvilGloveProp	src/game/nmetype.c	nmeUpdateEvilGlove (level 0x12): the actor of kind 0x3F it finds in gActors and frees
+static	D_8029F124	sEvilGlovePos	src/game/nmetype.c	nmeUpdateEvilGlove (level 0x28): its last two positions
+static	D_8029F13C	sEvilGloveTimer	src/game/nmetype.c	nmeUpdateEvilGlove (level 0x28): a countdown from 0x4E
+static	D_8029F140	sEvilRobotPartHealth	src/game/nmetype.c	nmeUpdateEvilRobot: what each of its three parts can still take (3 to start, decremented per hit)
+var	D_8029F144	gEvilRobotPartCooldown	-	nmeUpdateEvilRobot: frames before each part can be hit again; a global only because a static would be aligned a byte low (only nmetype.c uses it)
+static	D_8029F148	sEvilRobotArm	src/game/nmetype.c	nmeUpdateEvilRobot: the counter of its loop over its two arms (platFind(arm + 1), platFind(arm + 4))
+static	D_8029F14C	sEvilRobotBobFrames	src/game/nmetype.c	nmeUpdateEvilRobot: frames for its bob (sineWave's third argument), zeroed at each descent
+static	D_8029F150	sEvilRobotAnimRamp	src/game/nmetype.c	nmeUpdateEvilRobot: counts up after a descent; enemy 0's animation speed is MIN(it / 40, the clip's)
+static	D_8029F154	sEvilRobotLastShot	src/game/nmetype.c	nmeUpdateEvilRobot: the gModeFrames it last fired on (it fires again only 5 frames later)
+static	D_8029F15C	sHubChickNode	src/game/nmetype.c	nmeUpdateHubChicken: the model node mdlFindNode finds for "HubChick%d"
+static	D_8029F160	sHubChickTimer	src/game/nmetype.c	nmeUpdateHubChicken: a countdown loaded from the per-chicken frame counts D_801F0228[]
+static	gEffectTime	sEffectTime	src/game/bullet.c	static since the refactor; what bulletHit adds to an effect timer
+static	func_801AAB3C	bulletSoundEnd	src/game/bullet.c	the onEnd of sprite kind 9: plays sounds 22 and 31 at the bullet
+static	func_801AACD4	bulletRingEnd	src/game/bullet.c	the onEnd of sprite kind 13: half the time a ring of particles (pclRingRandom), in level 13 sometimes with sound 2
+static	func_801AAD50	bulletPuffEnd	src/game/bullet.c	the onEnd of kinds 2 and 8 (sprite kinds) and 14 (BULLET_CANCERCLAW): one particle 0xB, three times its size, where the bullet last was
+static	func_801AC2F4	bulletWaterUpdate	src/game/bullet.c	the onUpdate of sprite kind 13: ends the bullet (returns 1) when it touches any water of gWaters (waterTestActor); in level 13 also sets its life to 1 below sWaterKillY
+static	D_801F1A78	sWaterKillY	src/game/bullet.c	bulletWaterUpdate: in level 13 a bullet below this height has its life set to 1
+var	D_801F0280	gBulletSprites	-	the bullets' sprite descriptions: the kinds' KindSpr.desc point into it (gBulletKinds' initialiser), nme.c and levelcode.c reach [4] and [10] through offsets in hardcoded_syms.txt
