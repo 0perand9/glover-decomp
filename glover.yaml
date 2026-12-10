@@ -429,7 +429,10 @@ segments:
       # Renamed from code_8014FE88 when that object's UNALIGNED head (8 mod
       # 16) was corrected to 0x80150110.
       - [0x7890, .rodata, code_80150110]
-      - [0x7D60, rodata, main_rdata2c]
+      # The pool ends off a word boundary, at 0x7E9B behind the NUL of
+      # func_80155AE4's string; the five bytes up to run 26's pair are
+      # unzeroed fill.
+      - {start: 0x7E9B, type: bin, name: main_rdata2c, linker_section_order: .rodata}
       # Run 26 -- src/code_80155B90.c (ROM 0x7EA0..0x81B4, vram
       # 0x80106EA0..0x801071B4), cut AT the "$Revision:" pair, which is
       # 16-aligned (the twelve bytes below it, 0x7E94, are the tail of run

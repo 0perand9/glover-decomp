@@ -722,17 +722,17 @@ void func_80151FD0(ActSkel **out, s32 key, u8 *name, s32 verbose) {
     *out = NULL;
     if (name != 0) {
         if (verbose != 0) {
-            func_80139D70(sprintf(D_8025D578, D_80106D60, name));
-            sprintf(D_801E7530[0].unk14, D_80106D78, name);
+            func_80139D70(sprintf(D_8025D578, "Object '%s' not found\n", name));
+            sprintf(D_801E7530[0].unk14, "LEVEL UNPLAYABLE - %s MISSING", name);
         }
     } else {
-        func_80139D70(sprintf(D_8025D578, D_80106D98, key));
+        func_80139D70(sprintf(D_8025D578, "Whoops, object '%X' not found!\n", key));
         if (verbose != 0) {
-            sprintf(D_801E7530[0].unk14, D_80106DB8);
+            sprintf(D_801E7530[0].unk14, "LEVEL UNPLAYABLE - OBJECT MISSING");
         }
     }
     if (verbose != 0) {
-        func_80155A44(D_80106DDC);
+        func_80155A44("fondobj");
         D_801E7530[0].unk00 = 0xD;
     }
     return;
@@ -782,7 +782,7 @@ void func_80152330(void **out, s32 arg1) {
         }
     }
     *out = NULL;
-    func_80139D70(sprintf(D_8025D578, D_80106D98, arg1));
+    func_80139D70(sprintf(D_8025D578, "Whoops, object '%X' not found!\n", arg1));
 }
 
 
@@ -800,9 +800,9 @@ s32 func_80152498(s32 count) {
         osRecvMesg(&D_80201008, 0, 1);
         p = p + size.v;
         if (p >= D_B04D5890) {
-            func_80155A44(D_80106DE4);
+            func_80155A44("loadlandscape");
             D_801E7530[0].unk00 = 0xD;
-            sprintf(D_801E7530[0].unk14, D_80106DF4);
+            sprintf(D_801E7530[0].unk14, "LEVEL UNPLAYABLE - NO LEV FILE");
             return 0;
         }
     }
@@ -810,7 +810,7 @@ s32 func_80152498(s32 count) {
     osWritebackDCache(&size, 4);
     func_801D1C50(D_8025D558, 0, 0, p, &size, 4, &D_80201008);
     osRecvMesg(&D_80201008, 0, 1);
-    ret = func_8013FCDC(func_80141C2C(p, p + size.v), 1, D_80106E14);
+    ret = func_8013FCDC(func_80141C2C(p, p + size.v), 1, "LandData");
     func_80141DD8(ret, p, p + size.v);
     return ret;
 }
@@ -831,9 +831,9 @@ s32 func_801526C4(s32 count) {
         osRecvMesg(&D_80201008, 0, 1);
         p = p + size.v;
         if (p >= D_B077DE20) {
-            func_80155A44(D_80106E20);
+            func_80155A44("loadrecord");
             D_801E7530[0].unk00 = 0xD;
-            sprintf(D_801E7530[0].unk14, D_80106E2C);
+            sprintf(D_801E7530[0].unk14, "LEVEL UNPLAYABLE - NO MOO FILE");
             return 0;
         }
     }
@@ -842,7 +842,7 @@ s32 func_801526C4(s32 count) {
     func_801D1C50(D_8025D558, 0, 0, p, &size, 4, &D_80201008);
     osRecvMesg(&D_80201008, 0, 1);
     p = p + 4;
-    ret = func_8013FCDC(size.v, 1, D_80106E4C);
+    ret = func_8013FCDC(size.v, 1, "RecKey");
     func_80141DD8(ret, p, p + size.v);
     return ret;
 }
@@ -1299,7 +1299,7 @@ void func_80154300(Src *arg0) {
 
 void func_80155A44(s32 arg0) {
     if (D_801EC7A5 == 1) {
-        func_80139D70(sprintf(D_8025D578, D_80106E54, arg0));
+        func_80139D70(sprintf(D_8025D578, "Stop Drawing Requested from '%s'\n", arg0));
     }
     D_801EC7A5 = 0;
     for (;;) {
@@ -1313,7 +1313,7 @@ void func_80155A44(s32 arg0) {
 
 void func_80155AE4(s32 arg0) {
     if (D_801EC7A5 == 0) {
-        func_80139D70(sprintf(D_8025D578, D_80106E78, arg0));
+        func_80139D70(sprintf(D_8025D578, "Start Drawing Requested from '%s'\n", arg0));
     }
     D_801EC7A5 = 1;
     for (;;) {

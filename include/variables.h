@@ -88,19 +88,6 @@
 #include "structs.h"
 
 extern s32 D_80000300;
-extern u8 D_80106D60[];
-extern u8 D_80106D78[];
-extern u8 D_80106D98[];
-extern u8 D_80106DB8[];
-extern u8 D_80106DDC[];
-extern u8 D_80106DE4[];
-extern u8 D_80106DF4[];
-extern u8 D_80106E14[];
-extern u8 D_80106E20[];
-extern u8 D_80106E2C[];
-extern u8 D_80106E4C[];
-extern u8 D_80106E54[];
-extern u8 D_80106E78[];
 extern s32 D_801E5894;
 extern s32 D_801E5898;
 extern s32 D_801E589C;
