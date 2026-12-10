@@ -677,7 +677,7 @@
 ".rodata": "1 2 190 16 d464235559ccfac7",
 ".text": "1 6 1bf0 16 606c21b29708bde7"
 },
-"symbols": "38 35c7d609dff65ebf"
+"symbols": "9 5f66de5025d6e7b9"
 },
 "build/src/game/light.c.o": {
 "functions": {

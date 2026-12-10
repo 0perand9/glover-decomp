@@ -147,15 +147,15 @@
  * D_801F7D4C and D_801F7D64 are static: each is a 12-byte Vec3f at 4 mod 8
  * directly behind another, which only a static's alignment allows
  * (notes/BSS_ALIGNMENT.md); this file alone uses them. */
-Vec3f D_801F7D40;
+static Vec3f D_801F7D40;
 static Vec3f D_801F7D4C;
-Vec3f D_801F7D58;
+static Vec3f D_801F7D58;
 static Vec3f D_801F7D64;
-s32 D_801F7D70;
-s32 D_801F7D74;
-f32 D_801F7D78;
-s32 D_801F7D7C;
-s32 D_801F7D80;
+static s32 D_801F7D70;
+static s32 D_801F7D74;
+static f32 D_801F7D78;
+static s32 D_801F7D7C;
+static s32 D_801F7D80;
 s32 D_801F7D84;
 s32 D_801F7D88;
 #include "levplat.h"
@@ -177,32 +177,32 @@ extern f32    D_80299A40[];
  * word below (no debris there; the seam is the 16-byte boundary and the two
  * objects' references, which do not overlap), "streambuf_it" debris above.
  * notes/code_8011AB30_DATA.md. */
-f32 D_801E6730 = 2000.0f;
-f32 D_801E6734 = 2000.0f;
-f32 D_801E6738 = -4.0f;
-f32 D_801E673C = 0.8f;
-f32 D_801E6740 = 0.9f;
-s32 D_801E6744 = 5;
-s32 D_801E6748 = 4;
-f32 D_801E674C = 5000.0f;
+static f32 D_801E6730 = 2000.0f;
+static f32 D_801E6734 = 2000.0f;
+static f32 D_801E6738 = -4.0f;
+static f32 D_801E673C = 0.8f;
+static f32 D_801E6740 = 0.9f;
+static s32 D_801E6744 = 5;
+static s32 D_801E6748 = 4;
+static f32 D_801E674C = 5000.0f;
 /* UNKNOWN: two zero bytes nothing references; an s16 at 0x801E6752 behind
  * the float would otherwise sit at 0x801E6750. */
-s16 D_801E6750 = 0;
-s16 D_801E6752 = 304;
-f32 D_801E6754 = 0.9f;
-f32 D_801E6758 = 0.9f;
-f32 D_801E675C = 10.0f;
+static s16 D_801E6750 = 0;
+static s16 D_801E6752 = 304;
+static f32 D_801E6754 = 0.9f;
+static f32 D_801E6758 = 0.9f;
+static f32 D_801E675C = 10.0f;
 /* UNKNOWN: a word nothing references; its bytes are 4.0f, which is why it
  * is an f32 here (as input.c's D_801EC790). */
-f32 D_801E6760 = 4.0f;
-s32 D_801E6764 = 100;
-s32 D_801E6768 = 100;
-s32 D_801E676C = 0;
-s32 D_801E6770 = -3700;
-s32 D_801E6774 = -4100;
-s32 D_801E6778 = -3865;
-f32 D_801E677C = 17.0f;
-f32 D_801E6780 = 900.0f;
+static f32 D_801E6760 = 4.0f;
+static s32 D_801E6764 = 100;
+static s32 D_801E6768 = 100;
+static s32 D_801E676C = 0;
+static s32 D_801E6770 = -3700;
+static s32 D_801E6774 = -4100;
+static s32 D_801E6778 = -3865;
+static f32 D_801E677C = 17.0f;
+static f32 D_801E6780 = 900.0f;
 
 s32   crcString(u8 *arg0);
 
