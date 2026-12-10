@@ -51,10 +51,10 @@ struct TextEntry {
     /* 0x60 */ s32 font;
 }; /* 0x64 */
 
-void textSetFont(u8 arg0);
+void textSetFont(u8 font);
 void textLoadFonts(void);
 void textQueueInit(void);
-s16 textWidth(u8 *str, f32 scale, f32 arg2);
+s16 textWidth(u8 *str, f32 scale, f32 scaleY);
 void textQueueReap(void);
 void textQueueClear(void);
 void textQueueDraw(void);

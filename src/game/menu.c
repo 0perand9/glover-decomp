@@ -231,7 +231,7 @@ void modelFreeDeform(void *arg0);
 void lightSet(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
 void lightAdd(LightNode *n);
 void pclInit(void);
-static s32 menuNextStep(s32 *arg0);
+static s32 menuNextStep(s32 *step);
 
 /* The head of this object's .rodata run (rcsid run 2, ROM 0x10A0..0x1220): the unreferenced "$Revision:"
  * pair every source file in this ROM emits, written as the two `#ident`
@@ -255,7 +255,7 @@ static void menuItemNop(void) {
  * take $v0); this one could, and follows its sibling. Two statements for the
  * fade pair (unk0C, unk0E), in this order: a chained assignment stores the
  * target first. */
-s32 timeTrialStart(MenuInput *arg0, State *arg1) {
+s32 timeTrialStart(MenuInput *input, State *state) {
     if (gMenuFadeDone == 0) {
         menuFadeWait();
         return 0;
@@ -273,7 +273,7 @@ s32 timeTrialStart(MenuInput *arg0, State *arg1) {
 /* As timeTrialStart, into the practice level: slot 6 of the save table is
  * cleared and made current. cse folds the index of the first gSaveSlots
  * reference to the 6 just stored; the second, across the call, reloads it. */
-static s32 practiceStart(MenuInput *arg0, State *arg1) {
+static s32 practiceStart(MenuInput *input, State *state) {
     if (gMenuFadeDone == 0) {
         menuFadeWait();
         return 0;
@@ -430,7 +430,7 @@ void menuFadeUpdate(void) {
  *    `andi`. A u8 local is promoted to SImode and has none.
  *  - the ternary names "n64.bmp" first: that is the pool order, and the
  *    opposite test sense flips the `bnez` to `beqz`. */
-static s32 logoScreens(MenuInput *arg0, State *arg1) {
+static s32 logoScreens(MenuInput *input, State *state) {
     s32 i;
 
     if (sLogoTick == 0) {
@@ -522,10 +522,10 @@ static s32 highlightPulse(void) {
 void killTitle(void) {
     s32 i;
     s32 j;
-    ScreenSpr *b;
-    ScreenSpr *bnext;
-    Spr *a;
-    Spr *anext;
+    ScreenSpr *screenSpr;
+    ScreenSpr *nextScreenSpr;
+    Spr *spr;
+    Spr *nextSpr;
 
     gFrameInterval = 3;
     gTextScale = 1.0f;
@@ -567,16 +567,16 @@ void killTitle(void) {
     for (i = 0; i < 38; i++) {
         jfree(&gPclTex[i].unk00);
     }
-    for (b = gScreenSprs.sentinel.next; b != &gScreenSprs.sentinel; b = bnext) {
-        bnext = b->next;
-        func_8011FF08(b);
-        b->next = NULL;
-        jfree(&b);
+    for (screenSpr = gScreenSprs.sentinel.next; screenSpr != &gScreenSprs.sentinel; screenSpr = nextScreenSpr) {
+        nextScreenSpr = screenSpr->next;
+        func_8011FF08(screenSpr);
+        screenSpr->next = NULL;
+        jfree(&screenSpr);
     }
     screenSprListInit();
-    for (a = gSprs.sentinel.next; a != &gSprs.sentinel; a = anext) {
-        anext = a->next;
-        jfree(&a);
+    for (spr = gSprs.sentinel.next; spr != &gSprs.sentinel; spr = nextSpr) {
+        nextSpr = spr->next;
+        jfree(&spr);
     }
     freeBackdrops();
     initLevelSystems();
@@ -799,7 +799,7 @@ void fgObjsFree(void) {
  * store sinks below that load and an array element's does not, presumably
  * MEM_IN_STRUCT_P; not confirmed in a dump. fgSwingArrive rules the scalar
  * declaration out.) */
-void menuRunState(MenuInput *arg0) {
+void menuRunState(MenuInput *input) {
     sMenuItemCount = sMenuStates[gMenuState].count;
     gFgSwingStage[4] = 0;
     if (gMenuStep >= MENU_STEPS) {
@@ -808,7 +808,7 @@ void menuRunState(MenuInput *arg0) {
     while (sMenuStates[gMenuState].funcs[gMenuStep] == NULL) {
         menuNextStep(&gMenuStep);
     }
-    if (sMenuStates[gMenuState].funcs[gMenuStep](arg0, &sMenuStates[gMenuState]) != 0) {
+    if (sMenuStates[gMenuState].funcs[gMenuStep](input, &sMenuStates[gMenuState]) != 0) {
         menuNextStep(&gMenuStep);
     }
     gMenuTimer += 1.0f;
@@ -823,13 +823,13 @@ void actContGame(void) {
     stNewLevel(gGameState[0].level);
 }
 
-/* Leaves the front end for game mode arg0. The profiling tag is named twice,
+/* Leaves the front end for game mode `mode`. The profiling tag is named twice,
  * around the teardown; one literal, so cse keeps its address in $s0. */
-void cheatStart(s32 arg0) {
+void cheatStart(s32 mode) {
     stopDrawing("cheatstart");
     killTitle();
     stopDrawing("cheatstart");
-    gGameState[0].mode = arg0;
+    gGameState[0].mode = mode;
     loadLevel(1);
     gMenuState = MENU_TITLE;
     gMenuNextState = MENU_NONE;
@@ -840,14 +840,14 @@ void cheatStart(s32 arg0) {
 
 /* Advances a sub-state counter; running off the end of the seven-entry
  * handler table queues state 0xD and remembers the state being left. The load
- * and the increment are two statements on one variable -- `v = *arg0 + 1`
+ * and the increment are two statements on one variable -- `v = *step + 1`
  * puts the load in $v0 and the sum in $a2 -- and the two exclusions are
  * nested ifs, since `&&` folds them into one xori/sltu/and test. */
-static s32 menuNextStep(s32 *arg0) {
+static s32 menuNextStep(s32 *step) {
     s32 v;
     s32 prev;
 
-    v = *arg0;
+    v = *step;
     v++;
     if (v >= MENU_STEPS) {
         prev = gMenuNextState;
@@ -862,7 +862,7 @@ static s32 menuNextStep(s32 *arg0) {
             }
         }
     }
-    *arg0 = v;
+    *step = v;
     return v;
 }
 

@@ -69,7 +69,7 @@ extern u8  D_80092030[];
 extern u8  D_800B7830[];
 extern ScreenSpr gMenuCursor;
 /* Four per-item floats, an array: slotSelUpdate and titleUpdate store
- * gBannerSpin[arg1->cur - 1] (%lo(D_801E6610) off cur * 4). */
+ * gBannerSpin[state->cur - 1] (%lo(D_801E6610) off cur * 4). */
 /* THIS OBJECT'S DATA, defined here (notes/code_80118B70_DATA.md).
  *
  * .data, vram 0x801E66C0..0x801E6730, in the ROM's order: 16-aligned behind
@@ -113,7 +113,7 @@ static u32 sNameCols;
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 s32  abs(s32 x);
 
-s32 initNameScr(MenuInput *arg0, State *arg1) {
+s32 initNameScr(MenuInput *input, State *state) {
     gMenuActive = 1;
     menuFadeOpen();
     textSetFont(TEXT_FONT_BIG);
@@ -125,7 +125,7 @@ s32 initNameScr(MenuInput *arg0, State *arg1) {
     fgSwingInit(2);
     memFill(sNameBuf, 0, 4);
     startDrawing("initnamescr");
-    nameScrUpdate(arg0, arg1);
+    nameScrUpdate(input, state);
     return 1;
 }
 
@@ -133,7 +133,7 @@ s32 initNameScr(MenuInput *arg0, State *arg1) {
  * as difficultyUpdate in state 6. The ROM reads gBannerSpin[0] back once, just
  * after zeroing it, and keeps it in $f22 across both fgObjCreate calls,
  * so it is a local. */
-s32 difficultyInit(MenuInput *arg0, State *arg1) {
+s32 difficultyInit(MenuInput *input, State *state) {
     f32 x;
 
     gMenuReady = 0;
@@ -153,14 +153,14 @@ s32 difficultyInit(MenuInput *arg0, State *arg1) {
     animPlay(gFgObjs[1], 0, 1, 1, 0.9f);
     gFgObjs[1]->model->root->flags.h.h32 |= 2;
     sDifficultyChosen = 0;
-    arg1->cur = 1;
+    state->cur = 1;
     fgSwingInit(2);
     gFgSwingDir[0] = 1;
     gFgSwingDir[1] = 3;
     gFgSwingDir[2] = 0;
     gFgSwingDir[3] = 2;
-    arg0->code = MENU_INPUT_NONE;
-    difficultyUpdate(arg0, arg1);
+    input->code = MENU_INPUT_NONE;
+    difficultyUpdate(input, state);
     return 1;
 }
 
@@ -215,11 +215,11 @@ __inline void actStNg(void) {
  * is only needed when the index can be negative. The third label does
  * nothing; any value above 1 compiles to the same bytes, so the 2 is not
  * recovered, only that a label was there. */
-s32 difficultyUpdate(MenuInput *arg0, State *arg1) {
+s32 difficultyUpdate(MenuInput *input, State *state) {
     textSetFont(TEXT_FONT_HELP);
     textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EADF8[MSG_SLOT_BACK][gGameState[0].language], TEXT_ALIGN_CENTER);
     textPrint(gFgSwingAmp[0] + 160.0f, 190, 0xFF, 0xFF, 0xFF, sDifficultyNoteAlpha, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EADF8[MSG_SLOT_BONUS_CLOSED][gGameState[0].language], TEXT_ALIGN_CENTER);
-    if (arg1->cur == 0) {
+    if (state->cur == 0) {
         sDifficultyNoteAlpha = MIN(sDifficultyNoteAlpha + 30, 255);
     } else {
         sDifficultyNoteAlpha = MAX(sDifficultyNoteAlpha - 30, 0);
@@ -227,15 +227,15 @@ s32 difficultyUpdate(MenuInput *arg0, State *arg1) {
     textSetFont(TEXT_FONT_BIG);
     textPrint(160, 30.0f - gFgSwingAmp[0], 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, D_801EADB0[MSG_DIFF_SELECT][gGameState[0].language], TEXT_ALIGN_CENTER);
     textPrint(gFgSwingAmp[1] + 160.0f, 100, 0xFF, 0xFF, 0xFF,
-                  (arg1->cur == 0) ? sinf(gMenuTimer * 0.65) * 90.0f + 128.0f + 38.0f : 0xFF,
-                  (arg1->cur != 0) ? 0.8f : 1.0f, (arg1->cur != 0) ? 0.8f : 1.0f, TEXT_STATE_NEW,
+                  (state->cur == 0) ? sinf(gMenuTimer * 0.65) * 90.0f + 128.0f + 38.0f : 0xFF,
+                  (state->cur != 0) ? 0.8f : 1.0f, (state->cur != 0) ? 0.8f : 1.0f, TEXT_STATE_NEW,
                   D_801EADB0[MSG_DIFF_EASY][gGameState[0].language], TEXT_ALIGN_CENTER);
     textPrint(160.0f - gFgSwingAmp[0], 139, 0xFF, 0xFF, 0xFF,
-                  (arg1->cur == 1) ? sinf(gMenuTimer * 0.65) * 90.0f + 128.0f + 38.0f : 0xFF,
-                  (arg1->cur != 1) ? 0.8f : 1.0f, (arg1->cur != 1) ? 0.8f : 1.0f, TEXT_STATE_NEW,
+                  (state->cur == 1) ? sinf(gMenuTimer * 0.65) * 90.0f + 128.0f + 38.0f : 0xFF,
+                  (state->cur != 1) ? 0.8f : 1.0f, (state->cur != 1) ? 0.8f : 1.0f, TEXT_STATE_NEW,
                   D_801EADB0[MSG_DIFF_NORMAL][gGameState[0].language], TEXT_ALIGN_CENTER);
     if (gMenuFadeDone != 0) {
-        menuNavigate(arg0, arg1);
+        menuNavigate(input, state);
     }
     gFgObjs[0]->rot.x = gBannerSpin[1];
     gFgObjs[0]->rot.y = sinf(gMenuTimer * 0.2) * 0.1 + 3.14;
@@ -243,25 +243,25 @@ s32 difficultyUpdate(MenuInput *arg0, State *arg1) {
     gFgObjs[1]->rot.x = gBannerSpin[0];
     gFgObjs[1]->rot.y = sinf(gMenuTimer * 0.3) * 0.1 + 3.14;
     gFgObjs[1]->rot.z = sinf(gMenuTimer * 0.15) * 0.1;
-    if (arg0->code == MENU_INPUT_DOWN || arg0->code == MENU_INPUT_UP) {
-        gBannerSpin[arg1->cur] = 6.28f;
+    if (input->code == MENU_INPUT_DOWN || input->code == MENU_INPUT_UP) {
+        gBannerSpin[state->cur] = 6.28f;
     }
     gBannerSpin[0] *= 0.9;
     gBannerSpin[1] *= 0.9;
     gBannerSpin[2] *= 0.9;
     gBannerSpin[3] *= 0.9;
-    if (arg0->code == MENU_INPUT_BACK) {
+    if (input->code == MENU_INPUT_BACK) {
         gMenuNextState = MENU_NAME;
         sDifficultyChosen = 0;
         menuFadeClose();
         fgSwingLeaveInit(2);
         return 1;
     }
-    if (arg0->code == MENU_INPUT_SELECT) {
+    if (input->code == MENU_INPUT_SELECT) {
         if (gMenuFadeDir == MENU_FADE_CLOSE && gMenuFadeDone == 0) {
             return 0;
         }
-        switch (arg1->cur) {
+        switch (state->cur) {
         case 0:
             memZero(&gSaveSlots[gSaveSlotIndex], 0x1C);
             gSaveSlots[gSaveSlotIndex].unk11 = 0;
@@ -314,7 +314,7 @@ s32 difficultyUpdate(MenuInput *arg0, State *arg1) {
  *    sNameCursor or the loop counters; the globals are a CHOICE.
  *  - abs() and not a written-out test: bltzl / negu in place
  *    (0x8011A0FC) is the built-in's single insn. */
-s32 nameScrUpdate(MenuInput *arg0, State *arg1) {
+s32 nameScrUpdate(MenuInput *input, State *state) {
     s32 n;
     s32 i;
     s32 j;
@@ -472,7 +472,7 @@ s32 nameScrUpdate(MenuInput *arg0, State *arg1) {
     if (sNameStickDelay != 0) {
         sNameStickDelay--;
     }
-    if (arg0->code == MENU_INPUT_BACK) {
+    if (input->code == MENU_INPUT_BACK) {
         if (gMenuNextState != MENU_SLOTS) {
             sfxPlay(0xD9, 100, 0x80, 0x80);
             gMenuNextState = MENU_SLOTS;
@@ -487,10 +487,10 @@ s32 nameScrUpdate(MenuInput *arg0, State *arg1) {
 /* On leaving the fade with gMenuFadeDone set, a save slot in state 2 writes the
  * name into the current level's best-time record and saves before going on
  * as timeTrialStart. */
-s32 nameScrExit(MenuInput *arg0, State *arg1) {
+s32 nameScrExit(MenuInput *input, State *state) {
     if (gMenuFadeDone == 0) {
         fgSwingLeave(2);
-        nameScrUpdate(arg0, arg1);
+        nameScrUpdate(input, state);
         menuFadeWait();
         return 0;
     }
@@ -501,14 +501,14 @@ s32 nameScrExit(MenuInput *arg0, State *arg1) {
         gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].name[2] = sNameBuf[2];
         saveStoreTimes();
         saveStoreChecksums();
-        timeTrialStart(arg0, arg1);
+        timeTrialStart(input, state);
     }
     return 1;
 }
 
 /* As timeTrialStart (menu.c), clearing D_801EC7A7 first and going
  * on through actContGame. */
-s32 contGameStart(MenuInput *arg0, State *arg1) {
+s32 contGameStart(MenuInput *input, State *state) {
     if (gMenuFadeDone == 0) {
         menuFadeWait();
         return 0;
@@ -525,7 +525,7 @@ s32 contGameStart(MenuInput *arg0, State *arg1) {
 }
 
 /* As timeTrialStart (menu.c), into game mode 2. */
-s32 levelSelectStart(MenuInput *arg0, State *arg1) {
+s32 levelSelectStart(MenuInput *input, State *state) {
     if (gMenuFadeDone == 0) {
         menuFadeWait();
         return 0;
@@ -542,9 +542,9 @@ s32 levelSelectStart(MenuInput *arg0, State *arg1) {
 
 /* With gMenuFadeDone set and sDifficultyChosen set, resets the fade and both frame
  * buffers as levelSelectStart does and then calls actStNg (inlined). */
-s32 difficultyExit(MenuInput *arg0, State *arg1) {
+s32 difficultyExit(MenuInput *input, State *state) {
     if (gMenuFadeDone == 0) {
-        difficultyUpdate(arg0, arg1);
+        difficultyUpdate(input, state);
         fgSwingLeave(2);
         if (sDifficultyChosen != 0) {
             gMenuExitFade = 1;

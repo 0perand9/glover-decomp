@@ -73,13 +73,13 @@ static void textEmit(Gfx **gfxp, u8 *text, FontInfo *info);
  * the real definition -- and cc1 2.7.2.3 segfaults on that rather than
  * reporting it cleanly.
  */
-static void textReset(Gfx **arg0);
-static void textSetGrid(s32 arg0, s32 arg1);
-static void textSetPos(s32 arg0, s32 arg1);
-static void textFinish(Gfx **arg0);
-static void textSetColor(u8 arg0, u8 arg1, u8 arg2, u8 arg3);
-static void textSetScale(f64 arg0, f64 arg1);
-static void textSetTransparent(s32 arg0);
+static void textReset(Gfx **dlp);
+static void textSetGrid(s32 cols, s32 rows);
+static void textSetPos(s32 x, s32 y);
+static void textFinish(Gfx **dlp);
+static void textSetColor(u8 r, u8 g, u8 b, u8 a);
+static void textSetScale(f64 sx, f64 sy);
+static void textSetTransparent(s32 on);
 static u8 *textFindChar(u8 *str, u8 c);
 void textQueueRemove(TextEntry *node);
 
@@ -303,8 +303,8 @@ static s32 sTextLen = 10;
 f32 gTextScale = 1.0f;
 
 /* Select which of two tables the global pointer refers to. */
-void textSetFont(u8 arg0) {
-    if (arg0 == TEXT_FONT_BIG) {
+void textSetFont(u8 font) {
+    if (font == TEXT_FONT_BIG) {
         gTextFont = &sFontBig;
     } else {
         gTextFont = &sFontHelp;
@@ -364,7 +364,7 @@ void textQueueInit(void) {
  * allocate the multiply result to $a3 where the ROM reuses $v0 -- 92/94, and no
  * amount of rewriting the C moves it.
  */
-s16 textWidth(u8 *str, f32 scale, f32 arg2) {
+s16 textWidth(u8 *str, f32 scale, f32 scaleY) {
     s16 len;
     s16 i;
     f32 total;
@@ -591,13 +591,13 @@ static u8 *textFindChar(u8 *str, u8 c) {
 /* Reset the text renderer to its default state: white, no offset, size 0x28,
  * and the two default f64 pairs from the constant pool.
  */
-static void textReset(Gfx **arg0) {
-    Gfx *sp10;
+static void textReset(Gfx **dlp) {
+    Gfx *dl;
 
-    sp10 = *arg0;
-    spInit(&sp10);
+    dl = *dlp;
+    spInit(&dl);
     gTextSprite.rsp_dl_next = gTextSprite.rsp_dl;
-    *arg0 = sp10;
+    *dlp = dl;
     sTextR = 0xFF;
     sTextG = 0xFF;
     sTextB = 0xFF;
@@ -612,20 +612,20 @@ static void textReset(Gfx **arg0) {
 
 /* Hand a copy of the pointer to the callee, then store it back one command
  * (8 bytes) back, as screenSprDraw does with the same cursor. */
-static void textFinish(Gfx **arg0) {
-    Gfx *p = *arg0;
+static void textFinish(Gfx **dlp) {
+    Gfx *p = *dlp;
     spFinish(&p);
-    *arg0 = p - 1;
+    *dlp = p - 1;
 }
 
-static void textSetGrid(s32 arg0, s32 arg1) {
-    sTextCols = arg0;
-    sTextRows = arg1;
+static void textSetGrid(s32 cols, s32 rows) {
+    sTextCols = cols;
+    sTextRows = rows;
 }
 
-static void textSetPos(s32 arg0, s32 arg1) {
-    sTextX = arg0;
-    sTextY = arg1;
+static void textSetPos(s32 x, s32 y) {
+    sTextX = x;
+    sTextY = y;
 }
 
 /* Store two doubles into adjacent globals.
@@ -634,22 +634,22 @@ static void textSetPos(s32 arg0, s32 arg1) {
  * turns those into single sdc1/ldc1 instructions, but the ROM has the MIPS I
  * expansion into swc1/lwc1 word pairs, so tools/fixup_asm.py expands them.
  */
-static void textSetScale(f64 arg0, f64 arg1) {
-    sTextScaleX = arg0;
-    sTextScaleY = arg1;
+static void textSetScale(f64 sx, f64 sy) {
+    sTextScaleX = sx;
+    sTextScaleY = sy;
 }
 
 /* Set four adjacent byte globals (looks like an RGBA quad). */
-static void textSetColor(u8 arg0, u8 arg1, u8 arg2, u8 arg3) {
-    sTextR = arg0;
-    sTextG = arg1;
-    sTextB = arg2;
-    sTextA = arg3;
+static void textSetColor(u8 r, u8 g, u8 b, u8 a) {
+    sTextR = r;
+    sTextG = g;
+    sTextB = b;
+    sTextA = a;
 }
 
 /* Enable or disable the same resource depending on the flag. */
-static void textSetTransparent(s32 arg0) {
-    if (arg0 != 0) {
+static void textSetTransparent(s32 on) {
+    if (on != 0) {
         spSetAttribute(&gTextSprite, 3);
     } else {
         spClearAttribute(&gTextSprite, 3);

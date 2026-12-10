@@ -270,13 +270,13 @@ extern u8 D_8028D718[];
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
-static void screenSprTile(ScreenSpr *arg0);
-static void screenSprDraw(ScreenSpr *arg0);
-static void backdropDraw(Backdrop *arg0);
-static void sprAnimStep(Spr *arg0);
-static void sprDraw(Spr *arg0);
+static void screenSprTile(ScreenSpr *obj);
+static void screenSprDraw(ScreenSpr *obj);
+static void backdropDraw(Backdrop *n);
+static void sprAnimStep(Spr *self);
+static void sprDraw(Spr *spr);
 static void hudDrawStatus(void);
-static void sprDrawRect(Gfx **arg0, Spr *arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5, s32 arg6);
+static void sprDrawRect(Gfx **dlp, Spr *w, f32 x, f32 y, s32 depth, s32 scaleS, s32 scaleT);
 
 static __inline s32 ceildiv(s32 n, s32 d) {
     return n / d + (n % d != 0);
@@ -298,9 +298,9 @@ static __inline s32 ceildiv(s32 n, s32 d) {
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-void screenSprBuild(ScreenSpr *arg0) {
-    char sp10[16];
-    Texture *p = arg0->pic;
+void screenSprBuild(ScreenSpr *spr) {
+    char name[16];
+    Texture *p = spr->pic;
     s32 dw;
     s32 dh;
     s32 n;
@@ -315,19 +315,19 @@ void screenSprBuild(ScreenSpr *arg0) {
     }
     n = ceildiv(p->width, dh) * ceildiv(p->height, dw);
 
-    sprintf(sp10, "bit-%d", sScreenSprBitCount++);
-    arg0->tiles = jalloc(n << 4, 1, sp10);
-    arg0->b = 0xFF;
-    arg0->g = 0xFF;
-    arg0->r = 0xFF;
-    arg0->a = 0x7F;
-    arg0->sprite = gTextSprite;
-    arg0->sprite.bmfmt = p->fmt;
-    arg0->sprite.bmsiz = p->siz;
-    arg0->sprite.width = p->width;
-    arg0->sprite.height = p->height;
-    arg0->belowText = 1;
-    screenSprTile(arg0);
+    sprintf(name, "bit-%d", sScreenSprBitCount++);
+    spr->tiles = jalloc(n << 4, 1, name);
+    spr->b = 0xFF;
+    spr->g = 0xFF;
+    spr->r = 0xFF;
+    spr->a = 0x7F;
+    spr->sprite = gTextSprite;
+    spr->sprite.bmfmt = p->fmt;
+    spr->sprite.bmsiz = p->siz;
+    spr->sprite.width = p->width;
+    spr->sprite.height = p->height;
+    spr->belowText = 1;
+    screenSprTile(spr);
 }
 
 static void screenSprTile(ScreenSpr *obj) {
@@ -799,7 +799,7 @@ static void backdropDraw(Backdrop *n) {
     }
 }
 
-void sprAnimStart(Spr *self, WidgetDesc *desc, u16 arg2) {
+void sprAnimStart(Spr *self, WidgetDesc *desc, u16 life) {
     self->anim.desc = *desc;
     self->flags = self->anim.desc.flags;
     self->anim.delay = 0;
@@ -813,7 +813,7 @@ void sprAnimStart(Spr *self, WidgetDesc *desc, u16 arg2) {
         self->scaleX = self->scaleY = self->anim.desc.scaleStart;
         self->flags &= ~SPR_FLAG_REVERSE;
     }
-    self->anim.life = self->anim.desc.life = arg2;
+    self->anim.life = self->anim.desc.life = life;
     if (self->anim.desc.mode == SPR_ANIM_RANDOM_LOOP) {
         self->anim.frame = randInt(self->anim.desc.frames->count);
         self->anim.desc.mode = SPR_ANIM_LOOP;
@@ -931,7 +931,7 @@ static void sprAnimStep(Spr *self) {
  * that live return value -- src/game/draw.c stores the result and passes
  * it on. */
 Spr *sprDrawList(void) {
-    f32 sp10[16];
+    f32 mtxF[16];
     Spr *p;
 
     gSprs.lastPic = 0;
@@ -941,8 +941,8 @@ Spr *sprDrawList(void) {
     if (D_801ED403 != 0) {
         Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)sDlSpr2Cycle;
     }
-    func_801C5710(gGfxFrame + 0x4080, gGfxFrame, sp10);
-    func_801C5398(D_8028DC88, sp10);
+    func_801C5710(gGfxFrame + 0x4080, gGfxFrame, mtxF);
+    func_801C5398(D_8028DC88, mtxF);
     gSprs.unk3C = 0;
     if (D_801ED403 != 0) {
         { Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0xC4113078; }
@@ -970,8 +970,8 @@ Spr *sprDrawList(void) {
     return p;
 }
 
-void sprDrawListFrom(Spr *arg0) {
-    f32 sp10[16];
+void sprDrawListFrom(Spr *first) {
+    f32 mtxF[16];
     Spr *p;
 
     gSprs.lastPic = 0;
@@ -981,8 +981,8 @@ void sprDrawListFrom(Spr *arg0) {
     if (D_801ED403 != 0) {
         Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)sDlSpr2Cycle;
     }
-    func_801C5710(gGfxFrame + 0x4080, gGfxFrame, sp10);
-    func_801C5398(D_8028DC88, sp10);
+    func_801C5710(gGfxFrame + 0x4080, gGfxFrame, mtxF);
+    func_801C5398(D_8028DC88, mtxF);
     if (D_801ED403 != 0) {
         { Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0xC4113078; }
         { Gfx *g = gDisplayListHead++; g->w0 = 0xFC1197FF; g->w1 = 0xFFFFFE38; }
@@ -990,7 +990,7 @@ void sprDrawListFrom(Spr *arg0) {
         { Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0x00553078; }
         { Gfx *g = gDisplayListHead++; g->w0 = 0xFC119623; g->w1 = 0xFF2FFFFF; }
     }
-    p = arg0;
+    p = first;
     if (gWorldFrozen != 0) {
         while (p != &gSprs.sentinel) {
             sprDraw(p);
@@ -1018,7 +1018,7 @@ void sprDrawListFrom(Spr *arg0) {
  * the two texture scales start from a copy of one another: spelled as two
  * independent `((s32)(d * gViewFov) << 8) / ...` expressions cse folds the
  * two shifts into one and the function comes out a word short. */
-static void sprDraw(Spr *arg0) {
+static void sprDraw(Spr *spr) {
     f32 d;
     f32 pw;
     f32 sx;
@@ -1031,17 +1031,17 @@ static void sprDraw(Spr *arg0) {
     s32 sscale;
     s32 tscale;
 
-    if (arg0->pic == NULL) {
+    if (spr->pic == NULL) {
         return;
     }
-    if (arg0->scaleX == 0) {
+    if (spr->scaleX == 0) {
         return;
     }
-    if (arg0->scaleY == 0) {
+    if (spr->scaleY == 0) {
         return;
     }
 
-    d = vec3DistSq(&gCamEye.pos, &arg0->pos.x);
+    d = vec3DistSq(&gCamEye.pos, &spr->pos.x);
     if (d > (f32)(gViewFar * gViewFar)) {
         return;
     }
@@ -1049,18 +1049,18 @@ static void sprDraw(Spr *arg0) {
         return;
     }
 
-    pw = D_8028DC88[0][3] * arg0->pos.x + D_8028DC88[1][3] * arg0->pos.y + D_8028DC88[2][3] * arg0->pos.z + D_8028DC88[3][3];
+    pw = D_8028DC88[0][3] * spr->pos.x + D_8028DC88[1][3] * spr->pos.y + D_8028DC88[2][3] * spr->pos.z + D_8028DC88[3][3];
     if (pw <= 0.0f) {
         return;
     }
-    sz = D_8028DC88[0][2] * arg0->pos.x + D_8028DC88[1][2] * arg0->pos.y + D_8028DC88[2][2] * arg0->pos.z + D_8028DC88[3][2];
+    sz = D_8028DC88[0][2] * spr->pos.x + D_8028DC88[1][2] * spr->pos.y + D_8028DC88[2][2] * spr->pos.z + D_8028DC88[3][2];
     if (sz < 0.0f) {
         return;
     }
-    sx = D_8028DC88[0][0] * arg0->pos.x + D_8028DC88[1][0] * arg0->pos.y + D_8028DC88[2][0] * arg0->pos.z + D_8028DC88[3][0];
+    sx = D_8028DC88[0][0] * spr->pos.x + D_8028DC88[1][0] * spr->pos.y + D_8028DC88[2][0] * spr->pos.z + D_8028DC88[3][0];
     sx = sx * gViewport / pw + D_80202278;
     sz = (sz * D_80202274 / pw + D_8020227C) * 32.0f;
-    sy = D_8028DC88[0][1] * arg0->pos.x + D_8028DC88[1][1] * arg0->pos.y + D_8028DC88[2][1] * arg0->pos.z + D_8028DC88[3][1];
+    sy = D_8028DC88[0][1] * spr->pos.x + D_8028DC88[1][1] * spr->pos.y + D_8028DC88[2][1] * spr->pos.z + D_8028DC88[3][1];
     sy = sy * D_80202272 / pw + D_8020227A;
 
     t = (sz - 16360.0f) / 16360.0f * D_8028DCC8 + 255.0f - D_8028DCC8;
@@ -1072,24 +1072,24 @@ static void sprDraw(Spr *arg0) {
     sy = 960.0f - sy;
     d = sqrtf(d);
 
-    w = arg0->scaleX * 33;
-    sx = sx + (f32)((arg0->offsetX * w) << 4) / (d * gViewFov);
+    w = spr->scaleX * 33;
+    sx = sx + (f32)((spr->offsetX * w) << 4) / (d * gViewFov);
     if (sx > 1280.0f) {
         return;
     }
-    if (sx + (f32)((arg0->pic->width * w) << 4) / (d * gViewFov) <= 0.0f) {
+    if (sx + (f32)((spr->pic->width * w) << 4) / (d * gViewFov) <= 0.0f) {
         return;
     }
-    h = arg0->scaleY * 33;
-    sy = sy + (f32)((arg0->offsetY * h) << 4) / (d * gViewFov);
+    h = spr->scaleY * 33;
+    sy = sy + (f32)((spr->offsetY * h) << 4) / (d * gViewFov);
     if (sy > 960.0f) {
         return;
     }
-    if (sy + (f32)((arg0->pic->height * h) << 4) / (d * gViewFov) <= 0.0f) {
+    if (sy + (f32)((spr->pic->height * h) << 4) / (d * gViewFov) <= 0.0f) {
         return;
     }
 
-    if (gSprs.unk3C == 0 && (arg0->flags & SPR_FLAG_LATE)) {
+    if (gSprs.unk3C == 0 && (spr->flags & SPR_FLAG_LATE)) {
         gSprs.unk3C = 1;
         if (D_801ED403 != 0) {
             Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0xC4104B50;
@@ -1105,28 +1105,28 @@ static void sprDraw(Spr *arg0) {
     {
         Gfx *g = gDisplayListHead++;
         g->w0 = 0xFA000000;
-        g->w1 = (arg0->r << 24) | (arg0->g << 16) | (arg0->b << 8) | arg0->a;
+        g->w1 = (spr->r << 24) | (spr->g << 16) | (spr->b << 8) | spr->a;
     }
     sscale = (s32)(d * gViewFov);
     tscale = sscale;
-    sscale = (sscale << 8) / (arg0->scaleX * 33);
-    tscale = (tscale << 8) / (arg0->scaleY * 33);
-    sprDrawRect(&gDisplayListHead, arg0, sx, sy, (s32)sz, sscale, tscale);
+    sscale = (sscale << 8) / (spr->scaleX * 33);
+    tscale = (tscale << 8) / (spr->scaleY * 33);
+    sprDrawRect(&gDisplayListHead, spr, sx, sy, (s32)sz, sscale, tscale);
     {
         Gfx *g = gDisplayListHead++;
         g->w0 = 0xE7000000;
         g->w1 = 0;
     }
-    gSprs.lastPic = arg0->pic;
+    gSprs.lastPic = spr->pic;
 }
 
 
 /* Emits one SprList node's textured rectangle (sprDraw is the only
- * caller): G_SETPRIMDEPTH from arg4, then -- only when the node's Texture differs
+ * caller): G_SETPRIMDEPTH from depth, then -- only when the node's Texture differs
  * from the one last loaded, gSprs.lastPic, which the caller updates right
  * after this returns -- the TLUT/tile load chosen by Texture.unk1A (0 = CI4,
  * 1 = CI8, 2 = 16b, 3 = 32b), then G_TEXRECT + G_RDPHALF_1 + G_RDPHALF_2.
- * arg5/arg6 are the s/t scales (dsdx/dtdy, 1<<10 = 1:1) the caller derived
+ * scaleS/scaleT are the s/t scales (dsdx/dtdy, 1<<10 = 1:1) the caller derived
  * from the node's size; unk21 bits 2 and 4 mirror the rectangle in s and t.
  *
  * WHY each spelling is the one that matches (570/570, try_match.sh -O2 -G0,
@@ -1134,12 +1134,12 @@ static void sprDraw(Spr *arg0) {
  *
  * - dtdy/dsdx are s32 locals, declared dtdy FIRST, and every signed use is
  *   spelled (s16)dsdx / (s16)dtdy.
- *     * s32, because with s16 locals `dsdx = arg5` is a subreg copy and cse
- *       rewrites the later `-dsdx` as `-arg5`: that is `negu $t7,$t8` instead
+ *     * s32, because with s16 locals `dsdx = scaleS` is a subreg copy and cse
+ *       rewrites the later `-dsdx` as `-scaleS`: that is `negu $t7,$t8` instead
  *       of the ROM's `addu $t7,$t8,$zero` / `negu $t7,$t7`, and the extra
- *       reference of arg5/arg6 reorders global.c's allocno priorities (the
- *       old prologue diff: dlp in $s0 and arg6 in $t9, ROM has dlp in $t9,
- *       arg6 in $s1, the -16 in $s0). With s32 copies arg6 has exactly 3
+ *       reference of scaleS/scaleT reorders global.c's allocno priorities (the
+ *       old prologue diff: dlp in $s0 and scaleT in $t9, ROM has dlp in $t9,
+ *       scaleT in $s1, the -16 in $s0). With s32 copies scaleT has exactly 3
  *       references and the ROM's order falls out.
  *     * (s16) at the uses, because the ROM sign-extends at each use
  *       (`sll 16 / sra 16` before the bgez tests and the multiplies), which
@@ -1149,7 +1149,7 @@ static void sprDraw(Spr *arg0) {
  *       number, i.e. declaration order; dtdy must win to take $t6 (ROM) and
  *       leave $t7 to dsdx.
  *
- * - arg4 is s32 (the prototype sprDraw is compiled against) and is
+ * - depth is s32 (the prototype sprDraw is compiled against) and is
  *   narrowed with (u16) at its one use; the ROM reads only the low half of
  *   the stack slot (`lhu 0x1A($sp)`), and the cast gives exactly that.
  *
@@ -1166,7 +1166,7 @@ static void sprDraw(Spr *arg0) {
  *   global.c pseudo from the very first statement, so the int->float
  *   convert, the multiply, the divide and the add all target lrx/lry
  *   directly and there is no block-local quantity for the chain. That leaves
- *   only the 4096.0f pseudo and the two int->float conversions of arg5/arg6
+ *   only the 4096.0f pseudo and the two int->float conversions of scaleS/scaleT
  *   for local-alloc, which then gives the literal $f2 (ROM). In the
  *   one-expression form the two chains are local quantities of 6 refs each
  *   and outrank the 3-ref literal, which drops to $f6 -- 8 words of FP
@@ -1182,7 +1182,7 @@ static void sprDraw(Spr *arg0) {
  *   merges them (-3 words; the ROM keeps both copies), and sched1 also hoists
  *   the next `dl++` above the w1 store. As one expression the arms' RTL is
  *   not identical at jump2 time and the store order stays as in the ROM. */
-static void sprDrawRect(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6) {
+static void sprDrawRect(Gfx **dlp, Spr *w, f32 x, f32 y, s32 depth, s32 scaleS, s32 scaleT) {
     Gfx *dl = *dlp;
     s32 dtdy;
     s32 dsdx;
@@ -1196,22 +1196,22 @@ static void sprDrawRect(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32
     {
         Gfx *g = dl++;
         g->w0 = 0xEE000000;
-        g->w1 = (u16)arg4 << 16;
+        g->w1 = (u16)depth << 16;
     }
 
-    dsdx = arg5;
+    dsdx = scaleS;
     if (w->flags & SPR_FLAG_FLIP_X) {
         dsdx = -dsdx;
     }
-    dtdy = arg6;
+    dtdy = scaleT;
     if (w->flags & SPR_FLAG_FLIP_Y) {
         dtdy = -dtdy;
     }
 
-    /* -16 is -0.5 texel in the S10.5 s/t format; for arg5 >= 0x200 the t
+    /* -16 is -0.5 texel in the S10.5 s/t format; for scaleS >= 0x200 the t
      * origin is pulled back a further 8 per unit of ((s32)y & 3). */
     yoff = -16;
-    if (arg5 >= 0x200) {
+    if (scaleS >= 0x200) {
         yoff -= ((s32) y & 3) * 8;
     }
     xoff = -16;
@@ -1446,11 +1446,11 @@ static void sprDrawRect(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32
 
     lrx = w->pic->width - 1;
     lrx *= 4096.0f;
-    lrx /= arg5;
+    lrx /= scaleS;
     lrx += x;
     lry = w->pic->height - 1;
     lry *= 4096.0f;
-    lry /= arg6;
+    lry /= scaleT;
     lry += y;
 
     if (w->flags & SPR_FLAG_FLIP_X) {
@@ -1502,10 +1502,10 @@ static void sprDrawRect(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32
  * the global allocator ranks them differently. 3.141592654 is a double, hence
  * the cvt.d.s / div.d / cvt.s.d around the divide. */
 void backdropPlaceAll(void) {
-    u8 sp10[0x40];
-    f32 sp50[16];
-    Vec3f sp90;
-    Vec3f spA0;
+    u8 mtx[0x40];
+    f32 mtxF[16];
+    Vec3f look;
+    Vec3f ahead;
     Backdrop *n;
     Backdrop *par;
     s32 hw;
@@ -1514,8 +1514,8 @@ void backdropPlaceAll(void) {
     f32 y;
     f32 t;
 
-    func_801C5710(gGfxFrame + 0x4080, gGfxFrame, sp50);
-    func_801C5398(sp10, sp50);
+    func_801C5710(gGfxFrame + 0x4080, gGfxFrame, mtxF);
+    func_801C5398(mtx, mtxF);
 
     for (n = gBackdrops.sentinel.next; n != &gBackdrops.sentinel; n = n->next) {
         if (n->unk62 != 0) {
@@ -1524,11 +1524,11 @@ void backdropPlaceAll(void) {
              * the ROM, inside this loop, which has a call in it; the direct
              * members `gCamEye.pos.x/.y/.z` give 0/4/8 off one register
              * and a function a word longer. */
-            VSUB(&sp90, &gCamera.lookAt.pos, &gCamEye.pos);
-            vec3Normalize(&sp90);
+            VSUB(&look, &gCamera.lookAt.pos, &gCamEye.pos);
+            vec3Normalize(&look);
             hw = (n->tex->width * n->unk58) >> 9;
             hh = (n->tex->height * n->unk5A) >> 9;
-            x = -(atan2Table(sp90.z, sp90.x) * n->unk62 * hw) / 3.141592654;
+            x = -(atan2Table(look.z, look.x) * n->unk62 * hw) / 3.141592654;
             n->unk68 = x + hw * n->unk62;
             while (x < -(hw << 1)) {
                 x = x + (hw << 1);
@@ -1536,10 +1536,10 @@ void backdropPlaceAll(void) {
             while (x > (hw << 1)) {
                 x = x - (hw << 1);
             }
-            spA0.x = 0.0f;
-            spA0.z = 500.0f;
-            vec3RotateY(&spA0, &spA0, gCamEye.rot.x);
-            t = (spA0.x + n->unk66) / 2.0f + 136.0f;
+            ahead.x = 0.0f;
+            ahead.z = 500.0f;
+            vec3RotateY(&ahead, &ahead, gCamEye.rot.x);
+            t = (ahead.x + n->unk66) / 2.0f + 136.0f;
             y = (t < (f32)(hh + D_801ED638)) ? t : (f32)(hh + D_801ED638);
         } else if (n->unk08 == NULL) {
             hw = (n->tex->width * n->unk58) >> 9;
@@ -1677,7 +1677,7 @@ static s32 screenFadeIsIn(void) {
  * emits. This function's own bytes do not prove either width (an `sb` stores
  * the low half either way).
  *
- * arg0..arg2 are not u8, which is what they were declared until bulletBombUpdate
+ * r, g and b are not u8, which is what they were declared until bulletBombUpdate
  * (bullet.c): the `andi 0xFF` on each here is the conversion to
  * fadeSetRgb's u8 parameters, and this function is 20/20 with u8, s16 or
  * s32.  Every other caller in matched code passes constants and is identical
@@ -1685,9 +1685,9 @@ static s32 screenFadeIsIn(void) {
  * them (sll/sra 16 at 0x801ABEC8..D4) where a u8 parameter is masked: with
  * u8 it is 365 words for 367.  CHOICE between s16 and s32, which give the
  * same bytes there too: s16, as the two parameters behind them. */
-void screenFadeSet(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4) {
-    fadeSetRgb(arg0, arg1, arg2);
-    gGameState[0].fade = arg3;
+void screenFadeSet(s16 r, s16 g, s16 b, s16 fade, s16 arg4) {
+    fadeSetRgb(r, g, b);
+    gGameState[0].fade = fade;
     gGameState[0].unk10 = arg4;
 }
 
@@ -2122,7 +2122,7 @@ void debrisInit(void) {
  * and that is load-bearing rather than cosmetic: as `extern const` they are
  * MEMs, which ranks them differently in the global allocator and exchanges
  * $f24 and $f26 between `step` and the hoisted 3.0f. See glover.yaml. */
-void debrisBurst(s32 arg0, s32 arg1, s32 count, s32 arg3) {
+void debrisBurst(s32 x, s32 y, s32 count, s32 kind) {
     Vec3f v;
     s32 i;
     f32 step;
@@ -2135,10 +2135,10 @@ void debrisBurst(s32 arg0, s32 arg1, s32 count, s32 arg3) {
         v.z = 3.0f;
         v.x = 0.0f;
         vec3RotateY(&v, &v, ang);
-        if (arg3 == 0) {
+        if (kind == 0) {
             v.z = v.z + 1.2;
         }
-        debrisSpawn(arg0, arg1, v.x, v.z, arg3, 0);
+        debrisSpawn(x, y, v.x, v.z, kind, 0);
         ang = ang + step;
     }
 }
@@ -2151,7 +2151,7 @@ void debrisBurst(s32 arg0, s32 arg1, s32 count, s32 arg3) {
  * note off the second setter's pseudo, which is what lets jump2 cross-jump the
  * two sb stores and drop the j. A register local instead reaches the ROM load
  * order but 190/206; every plain-store spelling keeps the j. */
-ScreenDebris *debrisSpawn(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force) {
+ScreenDebris *debrisSpawn(s32 x, s32 y, f32 velX, f32 velY, s32 kind, s32 force) {
     ScreenDebris *p;
     s32 i;
 
@@ -2225,8 +2225,8 @@ ScreenDebris *debrisSpawn(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force)
     p->x = x;
     p->y = y;
     p->depth = 0;
-    p->velX = arg2;
-    p->velY = arg3;
+    p->velX = velX;
+    p->velY = velY;
     p->age = 0;
     p->phase = randInt(50);
     screenSprLink((ScreenSpr *)p);

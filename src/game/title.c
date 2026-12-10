@@ -99,10 +99,10 @@ void titleEnter(void) {
  * calls fgObjCreate makes, with a name of their own for the allocation and
  * no quaternion pass), the glove as the fifth foreground actor, and the four
  * swing slots. The banners are shifted sideways by sTitleBannerXOff. */
-s32 initTitleWait(MenuInput *arg0, State *arg1) {
+s32 initTitleWait(MenuInput *input, State *state) {
     menuFadeOpen();
     gMenuActive = 1;
-    arg1->cur = 1;
+    state->cur = 1;
     gFgSwingStage[4] = 1;
     gFgSwingDir[0] = 1;
     gFgSwingDir[1] = 2;
@@ -159,20 +159,20 @@ s32 initTitleWait(MenuInput *arg0, State *arg1) {
     gFgObjs[3]->pos.x += sTitleBannerXOff;
     fgSwingInit(4);
     gMenuCursorXOff = 0.0f;
-    titleUpdate(arg0, arg1);
+    titleUpdate(input, state);
     menuFadeOpen();
     startDrawing("inittitlewait");
     return 1;
 }
 
-s32 titleExit(MenuInput *arg0, State *arg1) {
+s32 titleExit(MenuInput *input, State *state) {
     if (gMenuFadeDone == 0) {
         fgSwingLeave(4);
         if (gMenuNextState == MENU_LEVELSEL || gMenuNextState == MENU_TIMETRIAL) {
             gMenuExitFade = 1;
         }
         menuFadeWait();
-        titleUpdate(arg0, arg1);
+        titleUpdate(input, state);
         return 0;
     }
     /* Nested, not one && chain: fold would merge the 3 and 4 tests into a
@@ -188,15 +188,15 @@ s32 titleExit(MenuInput *arg0, State *arg1) {
     }
     fgObjsFree();
     gMenuActive = 1;
-    if (arg1->items[arg1->cur].onLeave != NULL && gMenuCallOnLeave != 0) {
-        arg1->items[arg1->cur].onLeave();
+    if (state->items[state->cur].onLeave != NULL && gMenuCallOnLeave != 0) {
+        state->items[state->cur].onLeave();
         return 0;
     }
     return 1;
 }
 
-s32 titleStartSway(MenuInput *arg0, State *arg1) {
-    titleUpdate(arg0, arg1);
+s32 titleStartSway(MenuInput *input, State *state) {
+    titleUpdate(input, state);
     gBannerSwayOff = 0;
     return 1;
 }
@@ -246,7 +246,7 @@ s32 titleStartSway(MenuInput *arg0, State *arg1) {
  *    ahead of sTitleItemBrightTarget's (0x801140E8, 0x80114108).
  *  - both clamps have an `else` that stores the target, so the second undoes
  *    the first's step: the ROM's own logic.
- *  - `arg1->cur > 0` is a signed test (blez at 0x801143A8), as
+ *  - `state->cur > 0` is a signed test (blez at 0x801143A8), as
  *    optionsUpdate's and difficultyUpdate's are.
  *  - D_801F69D0 is six ScreenSpr directly ahead of gMenuCallOnLeave (0x801F69D0 +
  *    6 * 0x74 = 0x801F6C88); the ROM walks their unk0C from 0x801F69DC in
@@ -294,13 +294,13 @@ f32  sinf(f32 x);
         : (full))
 #define PULSE(k) (sinf(gMenuTimer * (k)) * 90.0f + 128.0f + 38.0f)
 
-s32 titleUpdate(MenuInput *arg0, State *arg1) {
+s32 titleUpdate(MenuInput *input, State *state) {
     s32 i;
     s32 j;
 
     gPracticeMode = 0;
     pauseMenuUpdate();
-    if (arg0->code != MENU_INPUT_NONE) {
+    if (input->code != MENU_INPUT_NONE) {
         sTitleIdleTimer = 600;
     }
     for (i = 0; i < 6; i++) {
@@ -309,7 +309,7 @@ s32 titleUpdate(MenuInput *arg0, State *arg1) {
         }
     }
     for (i = 0; i < 4; i++) {
-        if (arg1->cur == i + 1) {
+        if (state->cur == i + 1) {
             sTitleItemBrightTarget[i] = 0xFF;
             D_801E65E8[i] = 0.25f;
         } else {
@@ -340,7 +340,7 @@ s32 titleUpdate(MenuInput *arg0, State *arg1) {
         } else {
             sTitleItemBright[i] = sTitleItemBrightTarget[i];
         }
-        if (arg1->cur != i + 1) {
+        if (state->cur != i + 1) {
             if (i == 0) {
                 textPrint(gFgSwingAmp[1] + 199.0f, i * 35 + 53, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, TEXT_STATE_NEW, D_801EAD20[i][gGameState[0].language], TEXT_ALIGN_CENTER);
             }
@@ -414,26 +414,26 @@ s32 titleUpdate(MenuInput *arg0, State *arg1) {
     }
     gFgSwingStage[4] = 1;
     if (gMenuFadeDone != 0) {
-        menuNavigate(arg0, arg1);
+        menuNavigate(input, state);
     } else {
-        gMenuCursorX = (f32)arg1->items[arg1->cur].x + gMenuCursorXOff;
-        gMenuCursorY = arg1->items[arg1->cur].y;
+        gMenuCursorX = (f32)state->items[state->cur].x + gMenuCursorXOff;
+        gMenuCursorY = state->items[state->cur].y;
         gMenuCursor.x -= (gMenuCursor.x - (f32)gMenuCursorX) / 3.0f;
         gMenuCursor.y -= (gMenuCursor.y - (f32)gMenuCursorY) / 3.0f;
     }
-    if (arg1->cur == 0 && !(gCheatsOn & 0x800000)) {
-        arg1->cur = 1;
+    if (state->cur == 0 && !(gCheatsOn & 0x800000)) {
+        state->cur = 1;
     }
-    if (arg0->code == MENU_INPUT_DOWN || arg0->code == MENU_INPUT_UP) {
-        if (arg1->cur > 0) {
-            gBannerSpin[arg1->cur - 1] = 6.28f;
+    if (input->code == MENU_INPUT_DOWN || input->code == MENU_INPUT_UP) {
+        if (state->cur > 0) {
+            gBannerSpin[state->cur - 1] = 6.28f;
         }
     }
     gBannerSpin[0] *= 0.9;
     gBannerSpin[1] *= 0.9;
     gBannerSpin[2] *= 0.9;
     gBannerSpin[3] *= 0.9;
-    if (arg0->code == MENU_INPUT_SELECT || arg0->code == MENU_INPUT_BACK) {
+    if (input->code == MENU_INPUT_SELECT || input->code == MENU_INPUT_BACK) {
         if (gMenuFadeDir == MENU_FADE_CLOSE && gMenuFadeDone == 0) {
             return 0;
         }
@@ -442,7 +442,7 @@ s32 titleUpdate(MenuInput *arg0, State *arg1) {
             gGameState[0].exitFlags |= 1;
         }
         gMenuExitFade = 0;
-        if (arg1->cur == 2) {
+        if (state->cur == 2) {
             gMenuExitFade = 1;
         }
         menuFadeClose();
@@ -458,7 +458,7 @@ s32 titleUpdate(MenuInput *arg0, State *arg1) {
 
 /* cse folds the save-table index to the 6 just stored, as in
  * src/game/menu.c's practiceStart. */
-s32 titleDemoStart(MenuInput *arg0, State *arg1) {
+s32 titleDemoStart(MenuInput *input, State *state) {
     stopDrawing("dkr");
     memFill(D_80092030, 0, 0x25800);
     memFill(D_800B7830, 0, 0x25800);

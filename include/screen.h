@@ -333,7 +333,7 @@ void backdropDrawAll(void);
  * bulletSetup with `lhu` at 0x801AA464; for an s16 parameter both loads
  * are `lh`. Every other caller passes a literal 0. The definition only
  * stores it (sh), so its own code is the same either way. */
-void sprAnimStart(Spr *self, WidgetDesc *desc, u16 arg2);
+void sprAnimStart(Spr *self, WidgetDesc *desc, u16 life);
 Spr *sprDrawList(void);
 void sprDrawListFrom(Spr *arg0);
 void backdropPlaceAll(void);
@@ -341,11 +341,11 @@ void screenFadeDraw(void);
 void screenFadeOut(void);
 void screenFadeIn(void);
 s32 screenFadeIsOut(void);
-void screenFadeSet(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4);
+void screenFadeSet(s16 r, s16 g, s16 b, s16 fade, s16 arg4);
 void debrisInit(void);
-void debrisBurst(s32 arg0, s32 arg1, s32 count, s32 arg3);
+void debrisBurst(s32 x, s32 y, s32 count, s32 kind);
 /* Returns the slot it claimed, or NULL when all 40 are busy. (screen.c) */
-ScreenDebris *debrisSpawn(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
+ScreenDebris *debrisSpawn(s32 x, s32 y, f32 velX, f32 velY, s32 kind, s32 force);
 void debrisUpdateAll(void);
 void debrisUpdate(ScreenDebris *p);
 void debrisFree(void);

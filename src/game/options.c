@@ -88,11 +88,11 @@ void menuCameraOrbitUpdate(void);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 f32  sinf(f32 x);
 
-s32 optionsExit(MenuInput *arg0, State *arg1) {
+s32 optionsExit(MenuInput *input, State *state) {
     s32 i;
 
     if (gMenuFadeDone == 0) {
-        optionsUpdate(arg0, arg1);
+        optionsUpdate(input, state);
         fgSwingLeave(4);
         menuFadeWait();
         return 0;
@@ -131,7 +131,7 @@ s32 optionsExit(MenuInput *arg0, State *arg1) {
  *    0x80117458).
  *  - only slider 1 clicks (sndStartSound with a five-frame gap); case 0 has
  *    no such block in the ROM.
- *  - `arg1->cur >= 2` is a signed test (slti at 0x801184B4), as the
+ *  - `state->cur >= 2` is a signed test (slti at 0x801184B4), as the
  *    switch in difficultyUpdate is.
  *  - no local buffer here: the frame's 8 bytes at 0x30($sp) are reload's
  *    (built without one the frame is the ROM's 0x70). */
@@ -149,7 +149,7 @@ s32 optionsExit(MenuInput *arg0, State *arg1) {
         : 0x7F)
 #define PULSE(k) (sinf(gMenuTimer * (k)) * 90.0f + 128.0f + 38.0f)
 
-s32 optionsUpdate(MenuInput *arg0, State *arg1) {
+s32 optionsUpdate(MenuInput *input, State *state) {
     s32 i;
     s32 j;
 
@@ -170,7 +170,7 @@ s32 optionsUpdate(MenuInput *arg0, State *arg1) {
         gFgObjs[3]->rot.y = sinf(gMenuTimer * 0.19) * 0.1 + 3.14;
         gFgObjs[3]->rot.z = sinf(gMenuTimer * 0.2) * 0.1;
     }
-    switch (arg1->cur) {
+    switch (state->cur) {
     case 0:
         gMusicVolume += (s16)(gPads[gPadPort].stickX / 30);
         break;
@@ -216,38 +216,38 @@ s32 optionsUpdate(MenuInput *arg0, State *arg1) {
     for (i = 0; i < D_801EC860; i++) {
         eulerToQuat(&gFgObjs[i]->orient, &gFgObjs[i]->rot.x);
     }
-    if (arg1->cur == 1) {
+    if (state->cur == 1) {
         sOptionsHorn.a = FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) / 255.0f;
     } else {
         sOptionsHorn.a = FADE(gFgSwingAmp[0], 0xFF);
     }
-    if (arg1->cur == 0) {
+    if (state->cur == 0) {
         sOptionsNote.a = FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) / 255.0f;
     } else {
         sOptionsNote.a = FADE(gFgSwingAmp[0], 0xFF);
     }
-    if (arg1->cur == 2) {
+    if (state->cur == 2) {
         textPrint(gFgSwingAmp[0] + 173.0f, 161, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) / 255.0f, 1.0f, 1.0f, TEXT_STATE_NEW, gMsgCredits[gGameState[0].language], TEXT_ALIGN_CENTER);
     } else {
         textPrint(gFgSwingAmp[0] + 173.0f, 161, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, TEXT_STATE_NEW, gMsgCredits[gGameState[0].language], TEXT_ALIGN_CENTER);
     }
-    if (arg1->cur == 3) {
+    if (state->cur == 3) {
         textPrint(175, gFgSwingAmp[1] + 193.0f, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) / 255.0f, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAD20[MSG_MENU_HI_SCORES][gGameState[0].language], TEXT_ALIGN_CENTER);
     } else {
         textPrint(175, gFgSwingAmp[1] + 193.0f, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, TEXT_STATE_NEW, D_801EAD20[MSG_MENU_HI_SCORES][gGameState[0].language], TEXT_ALIGN_CENTER);
     }
     textPrint(160, 30, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, TEXT_STATE_NEW, D_801EAD20[MSG_MENU_OPTIONS][gGameState[0].language], TEXT_ALIGN_CENTER);
     menuCameraOrbitUpdate();
-    menuNavigate(arg0, arg1);
-    if (arg0->code == MENU_INPUT_DOWN || arg0->code == MENU_INPUT_UP) {
-        gBannerSpin[arg1->cur] = 6.28f;
+    menuNavigate(input, state);
+    if (input->code == MENU_INPUT_DOWN || input->code == MENU_INPUT_UP) {
+        gBannerSpin[state->cur] = 6.28f;
     }
     gBannerSpin[0] *= 0.9;
     gBannerSpin[1] *= 0.9;
     gBannerSpin[2] *= 0.9;
     gBannerSpin[3] *= 0.9;
-    if (arg0->code == MENU_INPUT_SELECT || arg0->code == MENU_INPUT_BACK) {
-        if (arg1->cur >= 2 || arg0->code == MENU_INPUT_BACK) {
+    if (input->code == MENU_INPUT_SELECT || input->code == MENU_INPUT_BACK) {
+        if (state->cur >= 2 || input->code == MENU_INPUT_BACK) {
             if (gMenuFadeDir == MENU_FADE_CLOSE && gMenuFadeDone == 0) {
                 return 0;
             }
@@ -262,7 +262,7 @@ s32 optionsUpdate(MenuInput *arg0, State *arg1) {
     return 0;
 }
 
-s32 optionsStartSway(MenuInput *arg0, State *arg1) {
+s32 optionsStartSway(MenuInput *input, State *state) {
     gBannerSwayOff = 0;
     return 1;
 }
@@ -271,7 +271,7 @@ s32 optionsStartSway(MenuInput *arg0, State *arg1) {
  * the two volume levels (gMusicVolume on the upper row, gSfxVolume on the
  * lower; a segment past (level - 5) / 10 is dimmed to 0x5A), four banners,
  * the glove, and the horn and note sprites with their animation records. */
-s32 optionsInit(MenuInput *arg0, State *arg1) {
+s32 optionsInit(MenuInput *input, State *state) {
     s32 i;
 
     menuFadeOpen();
@@ -333,6 +333,6 @@ s32 optionsInit(MenuInput *arg0, State *arg1) {
     gFgSwingDir[1] = 0;
     gFgSwingDir[2] = 1;
     gFgSwingDir[3] = 2;
-    optionsUpdate(arg0, arg1);
+    optionsUpdate(input, state);
     return 1;
 }

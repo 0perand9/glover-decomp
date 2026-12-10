@@ -145,8 +145,8 @@ void creditsPageInit(void) {
  * computes 255 - |x| as `255 - x` in one arm and `x + 255` in the other,
  * which is the subtraction distributed over ABS's two arms. */
 void creditsPageDraw(void) {
-    s32 alpha;
-    s32 alpha2;
+    s32 headingAlpha;
+    s32 nameAlpha;
 
     if (sCreditsSlideX > 500.0f) {
         sCreditsPageRest = 0;
@@ -173,19 +173,19 @@ void creditsPageDraw(void) {
             sCreditsSlideX += (sCreditsSlideX / 2.0f < 1.0f) ? 1.0f : sCreditsSlideX / 3.0f;
         }
     }
-    alpha = (255.0f - ABS(sCreditsSlideX) < 0) ? 0 : 255.0f - ABS(sCreditsSlideX);
-    alpha2 = (255.0f - ABS(sCreditsSlideX * 2) < 0) ? 0 : 255.0f - ABS(sCreditsSlideX * 2);
+    headingAlpha = (255.0f - ABS(sCreditsSlideX) < 0) ? 0 : 255.0f - ABS(sCreditsSlideX);
+    nameAlpha = (255.0f - ABS(sCreditsSlideX * 2) < 0) ? 0 : 255.0f - ABS(sCreditsSlideX * 2);
     textSetFont(TEXT_FONT_HELP);
     if ((sCreditsHeading == D_801F6CB0 - 1 && sCreditsPageRest < 51) || (D_801EAF00[D_801F6CB0 + 1].name[0] == 0 && sCreditsPageRest > 50)) {
-        textPrint((s32)sCreditsSlideX + 160, 180, 0xFF, 0xFF, 0, alpha, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAF00[sCreditsHeading].heading, TEXT_ALIGN_CENTER);
+        textPrint((s32)sCreditsSlideX + 160, 180, 0xFF, 0xFF, 0, headingAlpha, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAF00[sCreditsHeading].heading, TEXT_ALIGN_CENTER);
     } else {
         textPrint(160, 180, 0xFF, 0xFF, 0, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAF00[sCreditsHeading].heading, TEXT_ALIGN_CENTER);
     }
-    textPrint(160, (s32)sCreditsRiseY / 3 + 200, 0xFF, 0xFF, 0xFF, alpha2, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAF00[D_801F6CB0].name, TEXT_ALIGN_CENTER);
+    textPrint(160, (s32)sCreditsRiseY / 3 + 200, 0xFF, 0xFF, 0xFF, nameAlpha, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAF00[D_801F6CB0].name, TEXT_ALIGN_CENTER);
     textSetFont(TEXT_FONT_BIG);
 }
 
-s32 creditsInit(MenuInput *arg0, State *arg1) {
+s32 creditsInit(MenuInput *input, State *state) {
     sCreditsScroll = 0;
     gFrameInterval = 3;
     gTextScale = 1.0f;
@@ -196,7 +196,7 @@ s32 creditsInit(MenuInput *arg0, State *arg1) {
     return 1;
 }
 
-s32 creditsUpdate(MenuInput *arg0, State *arg1) {
+s32 creditsUpdate(MenuInput *input, State *state) {
     s32 i;
     s32 y;
 
@@ -214,8 +214,8 @@ s32 creditsUpdate(MenuInput *arg0, State *arg1) {
         }
     }
     menuCameraOrbitUpdate();
-    menuNavigate(arg0, arg1);
-    if (arg0->code == MENU_INPUT_SELECT || arg0->code == MENU_INPUT_BACK) {
+    menuNavigate(input, state);
+    if (input->code == MENU_INPUT_SELECT || input->code == MENU_INPUT_BACK) {
         if (gMenuFadeDir != MENU_FADE_CLOSE || gMenuFadeDone != 0) {
             menuFadeClose();
             gMenuNextState = MENU_OPTIONS;
@@ -227,7 +227,7 @@ s32 creditsUpdate(MenuInput *arg0, State *arg1) {
 
 /* Scrolls the D_801EAF00 records up the screen, sCreditsLineGap pixels apart,
  * drawing each one that is on screen as two lines of text. */
-s32 creditsExit(MenuInput *arg0, State *arg1) {
+s32 creditsExit(MenuInput *input, State *state) {
     s32 i;
     s32 y;
 
@@ -248,7 +248,7 @@ s32 creditsExit(MenuInput *arg0, State *arg1) {
     return 1;
 }
 
-s32 recordsExit(MenuInput *arg0, State *arg1) {
+s32 recordsExit(MenuInput *input, State *state) {
     s32 ret;
 
     if (gMenuFadeDone != 0) {
@@ -258,14 +258,14 @@ s32 recordsExit(MenuInput *arg0, State *arg1) {
         ret = 1;
     } else {
         fgSwingLeave(2);
-        recordsUpdate(arg0, arg1);
+        recordsUpdate(input, state);
         menuFadeWait();
         ret = 0;
     }
     return ret;
 }
 
-s32 recordsInit(MenuInput *arg0, State *arg1) {
+s32 recordsInit(MenuInput *input, State *state) {
     sHiScoresTitleAlpha = 0xFF;
     sBestTimesTitleAlpha = 0;
     sHiScoresTitleTarget = 0xFF;
@@ -289,7 +289,7 @@ s32 recordsInit(MenuInput *arg0, State *arg1) {
     fgSwingInit(2);
     sRecordsLeaving = 0;
     sRecordsSlide = 250.0f;
-    recordsUpdate(arg0, arg1);
+    recordsUpdate(input, state);
     return 1;
 }
 
@@ -365,7 +365,7 @@ static void recordsDrawTimes(char *title, s32 first) {
  *    the ROM converts the old speed to double before it loads the bounce
  *    count (0x80116424, 0x8011642C).
  *  - the leave test is `if (gMenuFadeDir == MENU_FADE_CLOSE && gMenuFadeDone == 0) return 0;`
- *    inside `arg0->code == MENU_INPUT_BACK`, as difficultyUpdate has it: written as one
+ *    inside `input->code == MENU_INPUT_BACK`, as difficultyUpdate has it: written as one
  *    condition around the body, cse carries the compared 1 across the two
  *    calls in a saved register and stores it to sRecordsLeaving; the ROM loads a
  *    fresh one (0x80116EE4).
@@ -375,7 +375,7 @@ static void recordsDrawTimes(char *title, s32 first) {
  *    frame's other 24 bytes of locals are reload's). It read 57..64 while
  *    the menu rows D_801EAD20[8] and [9] were symbols of their own; as rows
  *    of one table (src/game/messages.c) cc1 keeps one more slot itself. */
-s32 recordsUpdate(MenuInput *arg0, State *arg1) {
+s32 recordsUpdate(MenuInput *input, State *state) {
     char buf[56];
     s32 i;
     s32 j;
@@ -551,10 +551,10 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1) {
         recordsDrawTimes(gMsgLevelNames[MSG_WORLD_SPACE][gGameState[0].language], 25);
         break;
     }
-    menuNavigate(arg0, arg1);
+    menuNavigate(input, state);
     if (sRecordsConfirmReset != 0) {
         gMenuCursor.x = 560.0f;
-        if (arg0->code == MENU_INPUT_SELECT) {
+        if (input->code == MENU_INPUT_SELECT) {
             switch (sRecordsPage) {
             case -1:
                 memcpy(gHiScores, gHiScoresDefault, 6 * sizeof(HiScore));
@@ -578,15 +578,15 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1) {
                 memcpy(&gBestTimes[25], &gBestTimesDefault[25], 5 * sizeof(LevelBest));
                 break;
             }
-            arg0->code = MENU_INPUT_NONE;
+            input->code = MENU_INPUT_NONE;
             sRecordsConfirmReset = 0;
         }
-        if (arg0->code == MENU_INPUT_BACK) {
+        if (input->code == MENU_INPUT_BACK) {
             sRecordsConfirmReset = 0;
-            arg0->code = MENU_INPUT_NONE;
+            input->code = MENU_INPUT_NONE;
         }
     }
-    if (arg0->code == MENU_INPUT_BACK) {
+    if (input->code == MENU_INPUT_BACK) {
         if (gMenuFadeDir == MENU_FADE_CLOSE && gMenuFadeDone == 0) {
             return 0;
         }

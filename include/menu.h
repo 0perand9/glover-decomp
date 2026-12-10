@@ -68,10 +68,10 @@ enum MenuFadeDir {
  * record, not as a bare `s32 *`.
  *
  * The ROM shows it at one site, slotSelUpdate (src/game/slotsel.c) at
- * 0x80111CF8: `arg0->code = 6; sSlotPicking = 0; arg1->cur = sSlotAction;`
- * reads sSlotAction AHEAD of the store through arg0. sched1 lifts a fixed
+ * 0x80111CF8: `input->code = 6; sSlotPicking = 0; state->cur = sSlotAction;`
+ * reads sSlotAction AHEAD of the store through input. sched1 lifts a fixed
  * scalar's load over a varying store only when that store is a member store
- * (true_dependence's MEM_IN_STRUCT_P exemption). Through `s32 *arg0` the
+ * (true_dependence's MEM_IN_STRUCT_P exemption). Through `s32 *input` the
  * .sched dump has the load depending on the store, and all six orders of the
  * three statements leave it behind (1893 of 1896 words at best); through the
  * member the dependence is gone and the source order above is exact. The one
@@ -128,7 +128,7 @@ struct State {
     /* 0x24 */ MenuItem items[MENU_MAX_ITEMS];
 }; /* 0xEC */
 
-s32 timeTrialStart(MenuInput *arg0, State *arg1);
+s32 timeTrialStart(MenuInput *input, State *state);
 void menuFadeClose(void);
 void menuFadeWait(void);
 void menuFadeOpen(void);
@@ -141,9 +141,9 @@ void fgSwingLeaveInit(s32 n);
 void fgSwingLeave(s32 n);
 void fgSwingArrive(s32 n);
 void fgObjsFree(void);
-void menuRunState(MenuInput *arg0);
+void menuRunState(MenuInput *input);
 void actContGame(void);
-void cheatStart(s32 arg0);
+void cheatStart(s32 mode);
 void doMenu(void);
 s32 menuNavigate(MenuInput *input, State *state);
 

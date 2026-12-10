@@ -138,9 +138,9 @@ __inline void slotSelCopyToggle(void) {
  *    the multiplies (1880; a conditional over the rows or over the strings
  *    1873, 1872). `(c2 ? 1 : 0)` inside and `!= 0` on the test are the same
  *    bytes as this.
- *  - `arg0->code = MENU_INPUT_NONE; sSlotPicking = 0; arg1->cur = sSlotAction;` (B on the
+ *  - `input->code = MENU_INPUT_NONE; sSlotPicking = 0; state->cur = sSlotAction;` (B on the
  *    slot page, 0x80111CF8) loads sSlotAction ahead of the store through
- *    arg0: the store is a member store. See MenuInput in include/menu.h.
+ *    input: the store is a member store. See MenuInput in include/menu.h.
  *  - three more counters than `i` and `j`: the completion count's loop has
  *    its own ($t2, with the five shift amounts in $a1-$a3/$t0/$t1) and so
  *    has the loop that sets the actors' unk26 ($v1). With `i` for the first
@@ -166,12 +166,12 @@ __inline void slotSelCopyToggle(void) {
  *    i--)`): the ROM keeps i and i - 1 in two registers and does not reduce
  *    the index (0x80112210). `for (i = 5; i >= 0; i--)` is reduced to a
  *    walking offset.
- *  - the three `arg1->cur = 0; sSlotAction = k; sSlotPicking = 1;` tails are
+ *  - the three `state->cur = 0; sSlotAction = k; sSlotPicking = 1;` tails are
  *    in that order (six orders measured; the others leave a store in the
  *    wrong place or the first tail merged into the other two).
  *  - case 3's toggle is a call of slotSelCopyToggle, expanded in place (see
  *    there). Written out statement by statement it is the same bytes.
- *  - `arg1->cur` (s32) is tested signed throughout (bgtz/blez/slti at
+ *  - `state->cur` (s32) is tested signed throughout (bgtz/blez/slti at
  *    0x80111114, 0x80111138, 0x80111B4C, 0x80111D4C). */
 
 /* The selected item's alpha, swinging between 76 and 256; a button's alpha
@@ -179,10 +179,10 @@ __inline void slotSelCopyToggle(void) {
  * progress) and its scale. Each use in the ROM is the expression in full. */
 #define PULSE(k) (sinf(gMenuTimer * (k)) * 90.0f + 128.0f + 38.0f)
 #define ITEM_ALPHA(n) \
-    ((arg1->cur == (n)) ? ((sSlotCopying != 0) ? pulse / 2.0f : pulse) : ((sSlotCopying != 0) ? 0x80 : 0xFF))
-#define ITEM_SCALE(n) ((arg1->cur == (n)) ? 1.0f : 0.8f)
+    ((state->cur == (n)) ? ((sSlotCopying != 0) ? pulse / 2.0f : pulse) : ((sSlotCopying != 0) ? 0x80 : 0xFF))
+#define ITEM_SCALE(n) ((state->cur == (n)) ? 1.0f : 0.8f)
 
-s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
+s32 slotSelUpdate(MenuInput *input, State *state) {
     char buf[256];
     s32 i;
     s32 j;
@@ -254,7 +254,7 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
             sSlotSprites[i].r = 0xFF;
             sSlotSprites[i].g = 0xFF;
             sSlotSprites[i].b = 0xFF;
-            sSlotSprites[i].a = (arg1->cur == 0) ? PULSE(0.65) : 0xFF;
+            sSlotSprites[i].a = (state->cur == 0) ? PULSE(0.65) : 0xFF;
             sSlotSprites[i].scaleX = 1500;
             sSlotSprites[i].scaleY = 1500;
         } else if (sSlotCopying != 0 && i == sSlotCopySrc) {
@@ -273,7 +273,7 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
             sSlotSprites[i].scaleY = 0x400;
         }
     }
-    if (arg1->cur == 0 || sSlotCopying != 0) {
+    if (state->cur == 0 || sSlotCopying != 0) {
         if (gMenuActive != 0 && sSlotPrompt == 0 && gMenuFadeDone != 0) {
             if (abs(gPads[gPadPort].stickX) > 20) {
                 if (sSlotStickDelay == 0) {
@@ -342,20 +342,20 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
         eulerToQuat(&gFgObjs[j]->orient, &gFgObjs[j]->rot.x);
     }
     if (sSlotCopying == 0) {
-        if (arg1->cur == 0) {
-            arg1->items[0].x = gSaveSlotIndex * 50 + 35;
+        if (state->cur == 0) {
+            state->items[0].x = gSaveSlotIndex * 50 + 35;
         }
         if (gMenuActive != 0) {
-            menuNavigate(arg0, arg1);
+            menuNavigate(input, state);
         }
-        if (arg1->cur <= 0) {
+        if (state->cur <= 0) {
             if (sSlotPicking == 0) {
-                arg1->cur = 1;
+                state->cur = 1;
             }
         }
-        if (arg1->cur > 0) {
+        if (state->cur > 0) {
             if (sSlotPicking != 0) {
-                arg1->cur = 0;
+                state->cur = 0;
             }
         }
     } else {
@@ -366,15 +366,15 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
         for (m = 0; m < D_801EC860; m++) {
             gFgObjs[m]->alpha = 0xFF;
         }
-        saved = arg1->cur;
+        saved = state->cur;
         if (sSlotPicking != 0) {
-            arg1->cur = sSlotAction;
+            state->cur = sSlotAction;
         }
         textPrint(gFgSwingAmp[0] + 160.0f, sSlotRowY + 95, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(1), ITEM_SCALE(1), ITEM_SCALE(1), TEXT_STATE_NEW, D_801EADF8[MSG_SLOT_CONTINUE][gGameState[0].language], TEXT_ALIGN_CENTER);
         textPrint(160.0f - gFgSwingAmp[1], sSlotRowY + 126, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(2), ITEM_SCALE(2), ITEM_SCALE(2), TEXT_STATE_NEW, D_801EADF8[MSG_SLOT_NEW_GAME][gGameState[0].language], TEXT_ALIGN_CENTER);
-        textPrint(gFgSwingAmp[2] + 160.0f, sSlotRowY + 159, 0xFF, 0xFF, 0xFF, (arg1->cur == 3) ? pulse : 0xFF, ITEM_SCALE(3), ITEM_SCALE(3), TEXT_STATE_NEW,
+        textPrint(gFgSwingAmp[2] + 160.0f, sSlotRowY + 159, 0xFF, 0xFF, 0xFF, (state->cur == 3) ? pulse : 0xFF, ITEM_SCALE(3), ITEM_SCALE(3), TEXT_STATE_NEW,
                       D_801EADF8[sSlotCopying + MSG_SLOT_COPY + (sSlotCopying ? (gSaveSlotIndex == sSlotCopySrc) : 0)][gGameState[0].language], TEXT_ALIGN_CENTER);
-        arg1->cur = saved;
+        state->cur = saved;
     } else {
         gFgObjs[2]->alpha = 0;
         gFgObjs[2]->alpha = 0;
@@ -388,30 +388,30 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
             textPrint(160.0f - gFgSwingAmp[0], sSlotRowY + 93, 0xFF, 50, 50, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EADF8[MSG_SLOT_ERASE_WARNING][gGameState[0].language], TEXT_ALIGN_CENTER);
         }
         textSetFont(TEXT_FONT_BIG);
-        if (arg1->cur < 2) {
-            arg1->cur = 2;
+        if (state->cur < 2) {
+            state->cur = 2;
         }
-        if (arg1->cur > 3) {
-            arg1->cur = 3;
+        if (state->cur > 3) {
+            state->cur = 3;
         }
-        if (arg0->code == MENU_INPUT_SELECT) {
-            arg0->code = MENU_INPUT_NONE;
-            if (arg1->cur == 2) {
+        if (input->code == MENU_INPUT_SELECT) {
+            input->code = MENU_INPUT_NONE;
+            if (state->cur == 2) {
                 if (sSlotPrompt == 2) {
-                    arg0->code = MENU_INPUT_SELECT;
+                    input->code = MENU_INPUT_SELECT;
                     gMenuActive = 0;
-                    arg1->cur = 1;
+                    state->cur = 1;
                     sSlotPrompt = 3;
                 } else {
                     gSaveSlots[gSaveSlotIndex] = gSaveSlots[sSlotCopySrc];
                     saveStoreSlots();
                     saveStoreChecksums();
                     sSlotPrompt = 0;
-                    arg1->cur = 3;
+                    state->cur = 3;
                 }
             } else {
                 if (sSlotPrompt == 2) {
-                    arg1->cur = 2;
+                    state->cur = 2;
                 }
                 sSlotPrompt = 0;
             }
@@ -421,23 +421,23 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
         if (sSlotCopying != 0) {
             gSaveSlotIndex = sSlotCopySrc;
         } else if (sSlotPicking != 0) {
-            arg0->code = MENU_INPUT_NONE;
+            input->code = MENU_INPUT_NONE;
             sSlotPicking = 0;
-            arg1->cur = sSlotAction;
+            state->cur = sSlotAction;
         }
     }
     if (sSlotPicking != 0) {
         gFgSwingStage[5] = 0;
     }
-    if (arg0->code == MENU_INPUT_DOWN || arg0->code == MENU_INPUT_UP) {
-        if (arg1->cur > 0) {
-            gBannerSpin[arg1->cur - 1] = 6.28f;
+    if (input->code == MENU_INPUT_DOWN || input->code == MENU_INPUT_UP) {
+        if (state->cur > 0) {
+            gBannerSpin[state->cur - 1] = 6.28f;
         }
     }
     gBannerSpin[0] *= 0.9;
     gBannerSpin[1] *= 0.9;
     gBannerSpin[2] *= 0.9;
-    if (arg0->code == MENU_INPUT_BACK) {
+    if (input->code == MENU_INPUT_BACK) {
         if (sSlotPrompt == 0) {
             gMenuNextState = MENU_TITLE;
             sSlotPicking = 0;
@@ -457,16 +457,16 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
     } else {
         gMenuCursorXOff = 0.0f;
     }
-    if (arg0->code == MENU_INPUT_SELECT) {
+    if (input->code == MENU_INPUT_SELECT) {
         if (sSlotCopying != 0) {
             sfxPlay(0xD8, 100, 0x80, 0x80);
         }
-        switch (arg1->cur) {
+        switch (state->cur) {
         case 0:
             switch (sSlotAction) {
             case 1:
                 if (gSaveSlots[gSaveSlotIndex].unk00 == 0xD) {
-                    arg1->cur = 2;
+                    state->cur = 2;
                     gMenuNextState = MENU_NAME;
                     sSlotPicking = 0;
                     menuFadeClose();
@@ -482,7 +482,7 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
                 return 1;
             case 2:
                 if (gSaveSlots[gSaveSlotIndex].unk00 == 0xD) {
-                    arg1->cur = 2;
+                    state->cur = 2;
                     sSlotPicking = 0;
                     menuFadeClose();
                     fgSwingLeaveInit(3);
@@ -491,7 +491,7 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
                 }
                 sSlotPrompt = 2;
                 sSlotPicking = 0;
-                arg1->cur = 2;
+                state->cur = 2;
                 break;
             case 3:
                 if (saveSlotIsEmpty(gSaveSlotIndex)) {
@@ -502,14 +502,14 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
                         sSlotPrompt = 0;
                         sSlotPicking = 0;
                         sSlotCopying = 0;
-                        arg1->cur = 3;
+                        state->cur = 3;
                         break;
                     }
                 }
                 slotSelCopyToggle();
                 if (sSlotCopying == 0) {
                     sSlotPicking = 0;
-                    arg1->cur = 3;
+                    state->cur = 3;
                 }
                 break;
             }
@@ -518,7 +518,7 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
             if (sSlotPrompt == 3) {
                 menuFadeClose();
                 sSlotPicking = 0;
-                arg1->cur = 2;
+                state->cur = 2;
                 fgSwingLeaveInit(3);
                 gMenuActive = 0;
                 return 1;
@@ -529,7 +529,7 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
                     gSaveSlotIndex = i;
                 }
             }
-            arg1->cur = 0;
+            state->cur = 0;
             sSlotAction = 1;
             sSlotPicking = 1;
             break;
@@ -539,7 +539,7 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
                     gSaveSlotIndex = i - 1;
                 }
             }
-            arg1->cur = 0;
+            state->cur = 0;
             sSlotAction = 2;
             sSlotPicking = 1;
             break;
@@ -550,7 +550,7 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
                     gSaveSlotIndex = i;
                 }
             }
-            arg1->cur = 0;
+            state->cur = 0;
             sSlotAction = 3;
             sSlotPicking = 1;
             break;
@@ -565,10 +565,10 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
     return 0;
 }
 
-s32 slotSelInit(MenuInput *arg0, State *arg1) {
+s32 slotSelInit(MenuInput *input, State *state) {
     menuFadeOpen();
     gSaveSlotIndex = 0;
-    arg1->cur = 1;
+    state->cur = 1;
     fgObjCreate("newwave.ndo", 0.0f, -125.0f, 500.0f, 3.14f, 0.0f, 0.0f, 3.3f, 1.2f, 1.0f, 255);
     actorAllocParts(gFgObjs[0], 4);
     animPlay(gFgObjs[0], 0, 1, 1, 0.8f);
@@ -592,14 +592,14 @@ s32 slotSelInit(MenuInput *arg0, State *arg1) {
     gFgSwingDir[1] = 2;
     gFgSwingDir[2] = 3;
     gFgSwingDir[3] = 0;
-    slotSelUpdate(arg0, arg1);
+    slotSelUpdate(input, state);
     sSlotBackedOut = 0;
     return 1;
 }
 
-s32 slotSelDone(MenuInput *arg0, State *arg1) {
+s32 slotSelDone(MenuInput *input, State *state) {
     if (gMenuFadeDone == 0) {
-        slotSelUpdate(arg0, arg1);
+        slotSelUpdate(input, state);
         fgSwingLeave(3);
         menuFadeWait();
         return 0;
@@ -617,9 +617,9 @@ s32 slotSelDone(MenuInput *arg0, State *arg1) {
     sSlotPrompt = 0;
     fgObjsFree();
     if (sSlotBackedOut == 0) {
-        if (arg1->items[arg1->cur].onLeave != NULL) {
+        if (state->items[state->cur].onLeave != NULL) {
             gMenuCallOnLeave = 1;
-            arg1->items[arg1->cur].onLeave();
+            state->items[state->cur].onLeave();
             return 0;
         }
     } else {
