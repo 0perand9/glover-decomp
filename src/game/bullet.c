@@ -280,7 +280,11 @@ BulletKind gBulletKinds[30] = {
 s16 D_801F19B0 = 10;
 s16 D_801F19B2 = 4;
 static s32 sEffectTime = 600;
-/* include/bullet.h declares both. */
+/* Live bullets of two kind pairs (bulletLink counts them up, bulletFree
+ * down): BULLET_BUBBLE2 and BULLET_GBALL2, then BULLET_BUBBLE1 and
+ * BULLET_SPIDERBOMB. nmetype.c and levelcode.c cap their firing by them.
+ * Unnamed: nothing shows what the pairing stands for. include/bullet.h
+ * declares both. */
 s32 D_801F19B8 = 0;
 s32 D_801F19BC = 0;
 /* The palette, two colours an entry; a player's bullet is tinted by entry
@@ -1668,7 +1672,7 @@ void bulletUpdateAll(void) {
             d.z = 0.0f;
             d.y = 0.0f;
             vec3RotateY(&d, &d, randInt(7));
-            func_801AE2E8(10, &b->act.prevPos, &d, b->unk163);
+            pclSpawnShort(10, &b->act.prevPos, &d, b->unk163);
         }
         if (b->target == NULL) {
             continue;
@@ -1976,7 +1980,7 @@ void nmeEffectEnd(Nme *o, s16 effect) {
 /* The parameter really is s16 here -- the ROM sign-extends it with sll/sra
  * before the compare. Contrast waterFind, where an s16 parameter is
  * excluded because the sign extension would steal a delay slot. */
-void func_801AE204(s16 effect) {
+void gloverEffectEnd(s16 effect) {
     if (effect == 2) {
         if (gPlayer.otherGlove != 0) {
             playerRestoreGlove();
@@ -2001,7 +2005,7 @@ void bulletFreeHoming(void) {
 
 /* A particle of kind `kind` with a short life, sunk by 5. arg3 is not read,
  * but all four callers load it (notes/matching/bullet.md). */
-void func_801AE2E8(s16 kind, Vec3f *pos, Vec3f *vel, s32 arg3) {
+void pclSpawnShort(s16 kind, Vec3f *pos, Vec3f *vel, s32 arg3) {
     Pcl *p = pclSpawn(kind, pos, vel, 0, 0);
 
     if (p != NULL) {

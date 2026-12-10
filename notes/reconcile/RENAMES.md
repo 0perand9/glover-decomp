@@ -603,3 +603,4 @@ Follow-up round, world members (world.tsv, same block): Plat exitKind /
 carry / pull / bounce / bounceAxes, PlatMvSpn vel / standId / velBias, the
 PlatCat members, the rest of Weather's; include/platform.h and worldobj.h
 follow the table.
+Follow-up round, enemies (enemies.tsv, last block): func_801AE204 -> gloverEffectEnd, func_801AE2E8 -> pclSpawnShort; include/bullet.h follows.

@@ -3904,7 +3904,7 @@ void playerUpdate(void) {
     for (i = 0; i < 3; i++) {
         if (gPlayer.unk540[i] != 0) {
             if (--gPlayer.unk540[i] == 0) {
-                func_801AE204(i);
+                gloverEffectEnd(i);
             }
         }
     }
@@ -4678,7 +4678,7 @@ static void playerCompanionsUpdate(void) {
         if (D_8028F1FC[gPlayer.unk1F8.kind] >= 0x10 && !(gModeFrames & 1)) {
             off.x = off.z = 0.0f;
             off.y = 5.0f;
-            func_801AE2E8(6, &gPlayer.unk1F8.pos, &off, gPlayer.unk1F8.kind - 0x3E8);
+            pclSpawnShort(6, &gPlayer.unk1F8.pos, &off, gPlayer.unk1F8.kind - 0x3E8);
         }
     }
     if (gPlayer.unk2DC.model != NULL) {
@@ -4697,7 +4697,7 @@ static void playerCompanionsUpdate(void) {
         if (D_8028F1FC[gPlayer.unk2DC.kind] >= 0x10 && !(gModeFrames & 1)) {
             off.x = off.z = 0.0f;
             off.y = 5.0f;
-            func_801AE2E8(6, &gPlayer.unk2DC.pos, &off, gPlayer.unk2DC.kind - 0x3E8);
+            pclSpawnShort(6, &gPlayer.unk2DC.pos, &off, gPlayer.unk2DC.kind - 0x3E8);
         }
     }
     if (gPlayer.unk3C0.model != NULL) {

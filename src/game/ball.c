@@ -564,7 +564,7 @@ void ballUpdate(void) {
         if (D_8028F1FC[gBallState.unk020.kind] >= 0x10 && !(gModeFrames & 1)) {
             v.x = v.z = 0.0f;
             v.y = 5.0f;
-            func_801AE2E8(6, &gBallState.unk020.pos, &v, gBallState.unk020.kind - 1000);
+            pclSpawnShort(6, &gBallState.unk020.pos, &v, gBallState.unk020.kind - 1000);
         }
     }
     if (gBall.stats->warp == NULL) {

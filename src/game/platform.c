@@ -1649,7 +1649,7 @@ void platRestSequence(void) {
         bulletFreeHoming();
         for (i = 0; i < 3; i++) {
             if (gPlayer.unk540[i] != 0) {
-                func_801AE204(i);
+                gloverEffectEnd(i);
                 gPlayer.unk540[i] = 0;
             }
         }
