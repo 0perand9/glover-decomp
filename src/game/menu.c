@@ -169,9 +169,9 @@ static s32 practiceStart(MenuInput *input, State *state) {
     killTitle();
     gSaveSlotIndex = 6;
     memZero(&gSaveSlots[gSaveSlotIndex], 0x1C);
-    gSaveSlots[gSaveSlotIndex].unk11 = 1;
+    gSaveSlots[gSaveSlotIndex].unk11 = DIFFICULTY_NORMAL;
     gameInitNew();
-    stNewLevel(9);
+    stNewLevel(LEVEL_ASSAULT_COURSE);
     gMenuState = MENU_TITLE;
     gMenuNextState = MENU_NONE;
     gMenuStep = 0;
@@ -665,7 +665,7 @@ void cheatStart(s32 mode) {
     killTitle();
     stopDrawing("cheatstart");
     gGameState[0].mode = mode;
-    loadLevel(1);
+    loadLevel(LEVEL_HUB_2);
     gMenuState = MENU_TITLE;
     gMenuNextState = MENU_NONE;
     gMenuStep = 0;
@@ -760,12 +760,12 @@ void doMenu(void) {
     input.code = MENU_INPUT_NONE;
     gScreenTick++;
     if (gMenuReady != 0) {
-        if (gPads[gPadPort].pressed[0] != 0 || gPads[gPadPort].pressed[3] != 0) {
+        if (gPads[gPadPort].pressed[PAD_A] != 0 || gPads[gPadPort].pressed[PAD_START] != 0) {
             input.code = MENU_INPUT_SELECT;
         }
     }
     if (gMenuReady != 0) {
-        if (gPads[gPadPort].pressed[1] != 0) {
+        if (gPads[gPadPort].pressed[PAD_B] != 0) {
             if (gMenuState != MENU_TITLE) {
                 input.code = MENU_INPUT_BACK;
             }
