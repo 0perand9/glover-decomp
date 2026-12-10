@@ -68,8 +68,8 @@ struct ActShad {
  * loads are `lhu` either way: the value is stored straight back).
  *
  * The camera's collision spheres are the same record: jalloc(10 *
- * 0x24, 1, "CamColSph") (landload.c) for D_801E76B0, D_801F95C8 and
- * D_801F95F0, and what a model node's unk3C points to. Two files had them as
+ * 0x24, 1, "CamColSph") (landload.c) for gCamColSphs, gCamColSphEye and
+ * gCamColSphLook, and what a model node's unk3C points to. Two files had them as
  * Joint (Vec3f at +0x0C, an s32 at +0x18 the loader only zeroes, an s16 at
  * +0x22); every object is byte-identical on Hit. */
 struct Hit {

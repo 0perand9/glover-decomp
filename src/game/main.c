@@ -1208,8 +1208,8 @@ void graphicsThread(s32 arg0) {
             }
             if (gGameState[0].level >= 0x2E) {
                 if (gActors.sentinel.next->anim == NULL || gActors.sentinel.next->anim->ended == 0) {
-                    gCamEye.pos = D_801F95C8.unk00;
-                    gCamera.lookAt.pos = D_801F95F0.unk00;
+                    gCamEye.pos = gCamColSphEye.unk00;
+                    gCamera.lookAt.pos = gCamColSphLook.unk00;
                 }
                 gPlayerActor.alpha = 0;
                 gBall.alpha = 0;

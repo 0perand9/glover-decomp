@@ -737,7 +737,7 @@ void levelSetup(s32 level);
  * BlurList, FootprintList, WindList, CollectList, ListJ, GaribList, SpikeList,
  * PuzzleList, Lights, Plat). */
 
-/* What D_801E76B0 points to: 0x24-byte records opening with two vectors
+/* What gCamColSphs points to: 0x24-byte records opening with two vectors
  * (outroUpdate reads the first of records 0..8 and both of record 0). */
 
 extern s32    *D_8028DA38;
@@ -857,7 +857,7 @@ void freeLevel2(s32 arg0) {
     debrisFree();
     gViewFovTarget = 0x2D;
     gViewFov = 0x2D;
-    jfree(&D_801E76B0);
+    jfree(&gCamColSphs);
     gPalAnimTexCount = 0;
     gCamera.shotTimer = 0;
     if (gPlayer.otherGlove != 0) {
@@ -4772,7 +4772,7 @@ void vec3RotateAxisAngle(Vec3f *dst, Vec3f *src, Quat *q);
  * in; when it is opaque D_801E7468 hands over to the summary screen
  * (outroSummary). Before that: sparks along the staff (t in 200..260,
  * 450..500 and below 200), a flash at 428, the fireball thrown at frame
- * gOutroThrowFrame and steered round D_801E76B0's first joint until it comes
+ * gOutroThrowFrame and steered round gCamColSphs's first joint until it comes
  * within gOutroFireballSpeed, and smoke shrunk by 0.6 from 520 to 570.
  *
  * Matched at the first build. What the ROM shows that the source follows:
@@ -4843,19 +4843,19 @@ void outroUpdate(void) {
     }
     t = gActors.sentinel.next->anim->frame;
     if (t > 200.0f && t < 260.0f) {
-        VSUB(&sp18, &D_801E76B0[0].unk0C, &D_801E76B0[0].unk00);
+        VSUB(&sp18, &gCamColSphs[0].unk0C, &gCamColSphs[0].unk00);
         if (randInt(30) < 20) {
-            bulletSpawnScaled(&D_801E76B0[0].unk00, &sp18, 6, 3.0f, 2.0f);
+            bulletSpawnScaled(&gCamColSphs[0].unk00, &sp18, 6, 3.0f, 2.0f);
         } else {
-            bulletSpawnScaled(&D_801E76B0[0].unk00, &sp18, 0x11, 2.0f, 1.5f);
+            bulletSpawnScaled(&gCamColSphs[0].unk00, &sp18, 0x11, 2.0f, 1.5f);
         }
     }
     if (t >= 428.0f && t < 429.0f) {
-        pclRingScaled(&D_801E76B0[0].unk00, 4, 0.0f, 2.0f);
+        pclRingScaled(&gCamColSphs[0].unk00, 4, 0.0f, 2.0f);
     }
     if (t > 450.0f && t < 500.0f) {
         if (gModeFrames & 1) {
-            sp18 = D_801E76B0[0].unk00;
+            sp18 = gCamColSphs[0].unk00;
             sp18.y -= 14.0f;
             sp18.x += randInt(9) - 4;
             sp18.z += randInt(9) - 4;
@@ -4865,8 +4865,8 @@ void outroUpdate(void) {
     if (t >= gOutroThrowFrame && t < gOutroThrowFrame + 1) {
         screenFadeSet(0xFF, 0xFF, 0, 0xFF, -30);
         gOutroFireball = bulletNew(7);
-        gOutroFireball->act.pos = D_801E76B0[1].unk00;
-        VSUB(&gOutroFireball->act.vel, &D_801E76B0[0].unk00, &gOutroFireball->act.pos);
+        gOutroFireball->act.pos = gCamColSphs[1].unk00;
+        VSUB(&gOutroFireball->act.vel, &gCamColSphs[0].unk00, &gOutroFireball->act.pos);
         vec3Normalize(&gOutroFireball->act.vel);
         VSCALE(&gOutroFireball->act.vel, 7.0f);
         bulletSetup(gOutroFireball, 0, 0);
@@ -4880,7 +4880,7 @@ void outroUpdate(void) {
         D_801F846C = gOutroFireball->act.pos;
     }
     if (gOutroFireball != NULL) {
-        VSUB(&sp28.xyz, &D_801E76B0[0].unk00, &D_801F846C);
+        VSUB(&sp28.xyz, &gCamColSphs[0].unk00, &D_801F846C);
         if (VEC_LEN(&sp28.xyz) < gOutroFireballSpeed) {
             pclSpawn(0xF, &gOutroFireball->act.pos, &D_801ED3C4, 0, 0);
             pclBurst(&gOutroFireball->act.pos, 5, 0x13);
@@ -4909,7 +4909,7 @@ void outroUpdate(void) {
                 sp18.y = 0.2f;
                 sp18.z = (randInt(9) - 4) / 7.0f;
             }
-            pcl = pclSpawn(1, &D_801E76B0[1].unk00, &sp18, 0, 0);
+            pcl = pclSpawn(1, &gCamColSphs[1].unk00, &sp18, 0, 0);
             if (pcl != NULL) {
                 pcl->act.pos.y += gOutroSmokeRise;
                 pcl->spr.pos.y += gOutroSmokeRise;
@@ -4929,9 +4929,9 @@ void outroUpdate(void) {
     if (t < 200.0f) {
         for (i = 2; i < 9; i++) {
             if (gModeFrames & 1) {
-                sp18.x = D_801E76B0[i].unk00.x + randInt(19) - 9.0f;
-                sp18.y = D_801E76B0[i].unk00.y + randInt(19) - 9.0f;
-                sp18.z = D_801E76B0[i].unk00.z + randInt(19) - 9.0f;
+                sp18.x = gCamColSphs[i].unk00.x + randInt(19) - 9.0f;
+                sp18.y = gCamColSphs[i].unk00.y + randInt(19) - 9.0f;
+                sp18.z = gCamColSphs[i].unk00.z + randInt(19) - 9.0f;
                 pclSpawn(10, &sp18, &D_801ED3C4, 0, 0);
             }
         }
@@ -5326,7 +5326,7 @@ void introUpdate(void) {
             sp30.x = 0.707f;
             sp30.y = -0.707f;
             sp30.z = 0.0f;
-            vec3AddScaled(&gIntroFireballs[0]->act.pos, &D_801E76B0[2].unk00, &sp30, (0x36B - gModeFrames) * 4);
+            vec3AddScaled(&gIntroFireballs[0]->act.pos, &gCamColSphs[2].unk00, &sp30, (0x36B - gModeFrames) * 4);
         }
     }
     if (gModeFrames >= 0x152 && gModeFrames <= 0x1A4) {
@@ -5350,10 +5350,10 @@ void introUpdate(void) {
         }
     }
     if (gModeFrames == 0x280) {
-        pclRing(&D_801E76B0[1].unk00, 5, 1.0f);
+        pclRing(&gCamColSphs[1].unk00, 5, 1.0f);
     }
     if (gModeFrames == 0x284) {
-        pclRing(&D_801E76B0[1].unk00, 3, 1.0f);
+        pclRing(&gCamColSphs[1].unk00, 3, 1.0f);
     }
     if (gModeFrames == 0x1BD) {
         screenFadeSet(0xFF, 0x80, 0, 0xC8, 0);
@@ -5400,8 +5400,8 @@ void introUpdate(void) {
         gIntroFireballs[gIntroFireballCount] = bulletNew(0);
         gIntroFireballs[gIntroFireballCount]->effect = -1;
         gIntroFireballs[gIntroFireballCount]->unk163 = -1;
-        gIntroFireballs[gIntroFireballCount]->act.pos = D_801E76B0[0].unk00;
-        VSUB(&gIntroFireballs[gIntroFireballCount]->act.vel, &D_801E76B0[0].unk00, &D_801E76B0[1].unk00);
+        gIntroFireballs[gIntroFireballCount]->act.pos = gCamColSphs[0].unk00;
+        VSUB(&gIntroFireballs[gIntroFireballCount]->act.vel, &gCamColSphs[0].unk00, &gCamColSphs[1].unk00);
         VADD(&gIntroFireballs[gIntroFireballCount]->act.pos, &gIntroFireballs[gIntroFireballCount]->act.pos, &gIntroFireballs[gIntroFireballCount]->act.vel);
         bulletFlash(&gIntroFireballs[gIntroFireballCount]->act.pos);
         bulletSetup(gIntroFireballs[gIntroFireballCount], 0, 0);
@@ -5413,9 +5413,9 @@ void introUpdate(void) {
     }
     for (i = 3; i < 10; i++) {
         if (gModeFrames & 1) {
-            sp30.x = D_801E76B0[i].unk00.x + randInt(19) - 9.0f;
-            sp30.y = D_801E76B0[i].unk00.y + randInt(19) - 9.0f;
-            sp30.z = D_801E76B0[i].unk00.z + randInt(19) - 9.0f;
+            sp30.x = gCamColSphs[i].unk00.x + randInt(19) - 9.0f;
+            sp30.y = gCamColSphs[i].unk00.y + randInt(19) - 9.0f;
+            sp30.z = gCamColSphs[i].unk00.z + randInt(19) - 9.0f;
             pcl = pclSpawn(10, &sp30, &D_801ED3C4, 0, 0);
             if (pcl != NULL) {
                 if (a->anim->frame > 373.0f && a->anim->frame < 424.0f) {

@@ -357,7 +357,7 @@
 ".rodata": "1 2 108 16 52af6bb87bd0d871",
 ".text": "1 6 15e8 16 f4952ba1e758371b"
 },
-"symbols": "17 6fef207f609692e0"
+"symbols": "15 0fcec22ee5663ae7"
 },
 "build/src/game/camera.c.o": {
 "functions": {

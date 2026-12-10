@@ -319,3 +319,8 @@ static	gCheatFadeRate	sCheatFadeRate	src/game/cheat.c	(made static) how fast the
 static	gCheatTextHold	sCheatTextHold	src/game/cheat.c	(made static) the ticks the cheat's name holds before it scrolls away
 static	gCheatNoteFrames	sCheatNoteFrames	src/game/cheat.c	(made static) frames until the playing note is stopped
 static	gCheatCodeShown	sCheatCodeShown	src/game/cheat.c	(made static) the copy of gCheatCodeGlyphs cheatNameScroll draws
+#
+# --- refactor step 2: the camera spheres the landscape declares ---
+var	D_801E76B0	gCamColSphs	-	landLoad's case 0xBF allocates it as jalloc(10 * sizeof(Hit), 1, "CamColSph") and hangs each sphere record past the first two on a model node; outroUpdate and introUpdate follow its joints
+var	D_801F95C8	gCamColSphEye	-	"CamColSph" record 0 (landLoad's case 0xBF); main.c puts the eye there in the levels from LEVEL_INTRO up
+var	D_801F95F0	gCamColSphLook	-	"CamColSph" record 1 (landLoad's case 0xBF); main.c puts the camera's look-at there in the levels from LEVEL_INTRO up
