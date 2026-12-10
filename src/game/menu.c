@@ -20,6 +20,7 @@
 #include "savegame.h"
 #include "sched.h"
 #include "screen.h"
+#include "sequencer.h"
 #include "slotsel.h"
 #include "sound.h"
 #include "texbank.h"
@@ -225,7 +226,6 @@ extern u8     D_800B7830[];
 int  abs(int x);
 void func_8011FF08(ScreenSpr *node);
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-void sndSetMasterVolume(s32 arg0, s32 arg1);
 s32  crcString(char *name);
 void modelFreeDeform(void *arg0);
 void lightSet(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
@@ -393,7 +393,7 @@ void menuFadeUpdate(void) {
                 if (gMusicVolumeNow < 0) {
                     gMusicVolumeNow = 0;
                 }
-                sndSetMasterVolume(2, gMusicVolumeNow);
+                sndSetMasterVolume(SND_MASK_MUSIC, gMusicVolumeNow);
             }
             if (sMenuFadeSprites[0].x < 160.0f) {
                 if (gMenuFadeAlpha > 0) {

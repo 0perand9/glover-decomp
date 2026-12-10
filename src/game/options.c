@@ -40,6 +40,7 @@
 #include "platform.h"
 #include "records.h"
 #include "screen.h"
+#include "sequencer.h"
 #include "sound.h"
 #include "texbank.h"
 #include "text.h"
@@ -84,7 +85,6 @@ static ScreenSpr sOptionsHorn;
 void func_8011FF08(ScreenSpr *node);
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void menuCameraOrbitUpdate(void);
-void sndStartSound(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 f32  sinf(f32 x);
 
@@ -178,7 +178,7 @@ s32 optionsUpdate(MenuInput *arg0, State *arg1) {
         gSfxVolume += (s16)(gPads[gPadPort].stickX / 30);
         if (gPads[gPadPort].stickX != 0) {
             if (sSfxClickDelay == 0) {
-                sndStartSound(0x83, 100, 0x80, 0, -1);
+                sndStartSound(0x83, 100, 0x80, 0, SND_PRIO_DEFAULT);
                 sSfxClickDelay = 5;
             } else {
                 sSfxClickDelay--;
