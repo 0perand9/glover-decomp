@@ -20,6 +20,29 @@
 #include "common.h"
 #include "structs.h"
 #include "functions.h"
+
+/* The object's .bss, 0x801F6C90..0x801F6DB4 (notes/code_80114740_DATA.md),
+ * in address order. Defined above include/variables.h, which declares
+ * D_801F6CB0. */
+s32 D_801F6C90;
+s32 D_801F6C94;
+/* UNKNOWN: a word nothing references. */
+s32 D_801F6C98;
+s32 D_801F6C9C;
+s16 D_801F6CA0;
+s32 D_801F6CA4;
+s32 D_801F6CA8;
+s32 D_801F6CAC;
+s32 D_801F6CB0;
+f32 D_801F6CB4;
+f32 D_801F6CB8;
+f32 D_801F6CBC;
+s32 D_801F6CC0;
+s32 D_801F6CC4;
+/* The two arrows, "arrow.bmp" and "arrowrev.bmp". */
+ObjB D_801F6CC8[2];
+s32 D_801F6DB0;
+
 #include "variables.h"
 #include "string.h"
 
@@ -49,7 +72,6 @@ extern f32         D_801E6630;
 extern f32         D_801E6634;
 extern s32         D_801E6640;
 extern s32         D_801E66A0;
-extern f32         D_801F6CBC;
 /* The five rank labels, one pointer per language. */
 extern f32         D_801E6638;
 extern f32         D_801E663C;
@@ -59,14 +81,6 @@ extern s32         D_801E6690;
 extern f32         D_801E6694;
 extern f32         D_801E6698;
 extern f32         D_801E669C;
-extern s32         D_801F6C90;
-extern s32         D_801F6C94;
-extern s32         D_801F6CA4;
-extern s32         D_801F6CA8;
-extern s32         D_801F6CAC;
-extern s32         D_801F6CC0;
-extern s32         D_801F6CC4;
-extern s32         D_801F6DB0;
 extern s32         D_801E6680;
 extern s32         D_801E668C;
 
@@ -93,11 +107,6 @@ f32 D_801E6698 = 250.0f;
 f32 D_801E669C = -53.0f;
 s32 D_801E66A0 = 40;
 extern u8          D_801F652B;
-extern s32         D_801F6C9C;
-extern s16         D_801F6CA0;
-extern f32         D_801F6CB4;
-extern f32         D_801F6CB8;
-extern ObjB        D_801F6CC8[];
 /* The menu cursor sprite. */
 extern ObjB        D_801F9208;
 

@@ -338,3 +338,9 @@ D_801EC879 = D_801EC878 + 1;
  * func_8014BB90's calls, where the ROM loads the symbol each time (measured).
  * An offset from the definition. */
 D_801ED403 = D_801ED400 + 3;
+
+/* A BYTE OF D_801F6528 (src/code_8010E0D0.c defines it: an s32, the fade
+ * alpha, counted down from 0xFF). code_80114740 reads its low byte with lbu
+ * as `u8 D_801F652B`. An offset from the definition; it goes when that file
+ * reads the word. */
+D_801F652B = D_801F6528 + 3;

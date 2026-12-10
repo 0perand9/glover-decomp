@@ -21,6 +21,13 @@
 #include "common.h"
 #include "structs.h"
 #include "functions.h"
+
+/* The object's .bss, 0x801F69D0..0x801F6C8C (notes/code_80112830_DATA.md).
+ * Defined above include/variables.h, which declares D_801F6C88. */
+ObjB D_801F69D0[6];
+/* Written here and by code_80110520. */
+s32 D_801F6C88;
+
 #include "variables.h"
 
 /* The head of this object's .rodata run: the unreferenced "$Revision:"
@@ -262,7 +269,6 @@ u8 D_801E6625 = 0xFF;
 u8 D_801E6626 = 0xFF;
 s32 D_801E6628 = 600;
 u8 D_801E662C = 0;
-extern ObjB     D_801F69D0[];
 extern s32      D_80297BEC;
 
 void func_8010E400(void);

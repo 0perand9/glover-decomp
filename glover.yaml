@@ -3660,6 +3660,19 @@ segments:
       # To carve another object's .bss, split the filler either side of it and
       # insert a `.bss` sibling, keeping the total across the chain unchanged.
       - { start: 0xF6680, type: bss,  vram: 0x801F5680, name: main_bss }
+      # The four front-end objects' .bss (notes/code_8010E0D0_DATA.md and
+      # its three neighbours'). The 16 bytes at 0x801F6030 in front of the
+      # first (D_801F6030, which only code_80139D70 uses) stay in main_bss with
+      # asm/main.s's boot stack; the stretches between the objects, which
+      # nothing references, are fillers.
+      - { start: 0xF6680, type: .bss, vram: 0x801F6040, name: code_8010E0D0 }
+      - { start: 0xF6680, type: bss,  vram: 0x801F652C, name: main_bss_r2 }
+      - { start: 0xF6680, type: .bss, vram: 0x801F65A8, name: code_80110520 }
+      - { start: 0xF6680, type: bss,  vram: 0x801F6866, name: main_bss_r3 }
+      - { start: 0xF6680, type: .bss, vram: 0x801F69D0, name: code_80112830 }
+      - { start: 0xF6680, type: bss,  vram: 0x801F6C8C, name: main_bss_r4 }
+      - { start: 0xF6680, type: .bss, vram: 0x801F6C90, name: code_80114740 }
+      - { start: 0xF6680, type: bss,  vram: 0x801F6DB4, name: main_bss_r5 }
       # src/code_80117020.c's .bss, vram 0x801F6DC0..0x801F7D2C (four ObjB
       # blocks); src/code_80118B70.c's one word at 0x801F7D34 (the four bytes
       # in front of it are not claimed); src/code_8011AB30.c's, vram

@@ -1806,3 +1806,7 @@ D_801ED393 = 0x801ED393; // defined:True
 D_801ED65A = 0x801ED65A; // defined:True
 D_801ED400 = 0x801ED400; // size:0x8
 D_801ED40C = 0x801ED40C; // size:0x20
+// src/code_8010E0D0.c's .bss: D_801F6528 given its size so that its low byte
+// (D_801F652B, which hardcoded_syms.txt names as an offset) is not written as
+// a number.
+D_801F6528 = 0x801F6528; // size:0x4
