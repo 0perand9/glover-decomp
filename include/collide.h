@@ -51,14 +51,14 @@ enum SurfKind {
                               * the alpha of an actor whose planes are of it */
 };
 
-void actorConfineToSphere(Actor *obj, Vec3f *arg1, f32 arg2);
-void actorCollideActors(Actor *a);
-f32 polysFromMesh(MdlMesh *mesh, Vec3f *pos, struct ObjPlane *polys, Vec3f *scale, Quat *rot, s32 arg5);
-void polyDropSharedEdges(s32 n, struct ObjPlane *polys, s32 i);
-void actorCollideWorld(Actor *a);
-void polyInit(struct ObjPlane *arg0);
-void polyUpdate(struct ObjPlane *arg0);
-void actorPlaceSpheres(Actor *obj);
+void actorConfineToSphere(Actor *actor, Vec3f *centre, f32 radius);
+void actorCollideActors(Actor *actor);
+f32 polysFromMesh(MdlMesh *mesh, Vec3f *pos, struct ObjPlane *polys, Vec3f *scale, Quat *rot, s32 finish);
+void polyDropSharedEdges(s32 count, struct ObjPlane *polys, s32 index);
+void actorCollideWorld(Actor *actor);
+void polyInit(struct ObjPlane *poly);
+void polyUpdate(struct ObjPlane *poly);
+void actorPlaceSpheres(Actor *actor);
 
 extern f32 gGravity;
 extern u8 gCollideRecordOnly;
