@@ -36,7 +36,7 @@
  * appends them to the function's pool in first-use order with no alignment,
  * exactly as the period assembler did.  Never as an extern and never as a
  * const global -- that makes the constant a MEM instead of a CONST_DOUBLE and
- * moves it to a different callee-saved FP register.  func_801B1498's jump
+ * moves it to a different callee-saved FP register.  ballPushSpeed's jump
  * table, jtbl_8010B880, is likewise inside the run and now nameable.
  *
  * (The functions decompiled before the carve used to name their pooled f32s
@@ -244,12 +244,12 @@ extern Rank gActBehRadius[];
  *
  * The ball's squash and the value it moves a quarter of the way to
  * (ballUpdate); src/game/input.c sets the second for the look-around
- * view. include/ball.h declares D_801F1A94 and D_801F1A98. */
-static f32 D_801F1A90 = 0.003f;
-f32 D_801F1A94 = 0.003f;
+ * view. include/ball.h declares gHitMarkScaleTarget and gBallKindPotion. */
+static f32 sHitMarkScale = 0.003f;
+f32 gHitMarkScaleTarget = 0.003f;
 /* Per ball kind (gBallState.kind); src/game/player.c copies an element
  * into two power-up timers. Six: the next symbol is twelve bytes on. */
-s16 D_801F1A98[6] = { 7, 9, -1, 12, -1, -1 };
+s16 gBallKindPotion[6] = { 7, 9, -1, 12, -1, -1 };
 /* ballUpdate sets it to 8 or -1. */
 static s16 D_801F1AA4 = -1;
 /* Two more per-kind tables, read by ballUpdate (added into the rolling
@@ -257,15 +257,15 @@ static s16 D_801F1AA4 = -1;
  * each by their extent; the last element of each is zero and whether it is
  * an element or the two bytes of alignment ahead of the next array the ROM
  * cannot say. */
-static s16 D_801F1AA8[8] = { 60, -30, 70, 90, 28, 30, 28, 0 };
-static s16 D_801F1AB8[8] = { 0x14C, 0x1400, 0x14C, 0x100, 0, 0x100, 0, 0 };
+static s16 sRollPitch[8] = { 60, -30, 70, 90, 28, 30, 28, 0 };
+static s16 sRollVolume[8] = { 0x14C, 0x1400, 0x14C, 0x100, 0, 0x100, 0, 0 };
 /* The ball's tuning, all read by ballUpdate: the growth per frame (0.05,
  * or 0.2 when ballUpdate sets it), the shrink divisor, the frames a
  * change of look runs, the period of the circling particle's spin. */
-static f32 D_801F1AC8 = 0.05f;
-static f32 D_801F1ACC = 1.0f;
-static f32 D_801F1AD0 = 20.0f;
-static f32 D_801F1AD4 = 2.0f;
+static f32 sGrowStep = 0.05f;
+static f32 sGrowthScale = 1.0f;
+static f32 sLookBlendFrames = 20.0f;
+static f32 sSparkleTurnDiv = 2.0f;
 /* The periods of the three colour channels of the circling particle. An
  * array of three and not three scalars: with three scalars the loads for
  * the first sineWave are scheduled above the four `sh` stores through
@@ -280,25 +280,25 @@ static f32 D_801F1AD4 = 2.0f;
  * is these three floats is read from their use, one per colour channel.
  * LARGER STRUCT? Checked 2026-12-09 (notes/BLANKET_REVISIT.md): the ROM
  * cannot show one. As a Vec3f the function is byte-exact, and so is the
- * whole run D_801F1AC8..D_801F1AE4 (the ball's other tuning words, all read
+ * whole run sGrowStep..sPowerUpBobPeriod (the ball's other tuning words, all read
  * only by this function) declared as ONE struct with these three as a member
  * -- linked, `make verify` identical. As three scalars it is not. So an
  * aggregate is required and its extent is free between the three and the
  * whole run; the data shows no record (the run is scalars and the two s16
- * tables D_801F1AA8/D_801F1AB8, each with its own symbol in every
+ * tables sRollPitch/sRollVolume, each with its own symbol in every
  * reference), and the values (2.1, 4.1, 6.1) are one set, used by index. */
-static f32 D_801F1AD8[3] = { 2.1f, 4.1f, 6.1f };
-static s32 D_801F1AE4 = 3;
-/* The factor func_801B182C eases (the first) toward the second. */
-static f32 D_801F1AE8 = 0.3f;
-static f32 D_801F1AEC = 0.3f;
-/* How far the ball is held above (or sunk below) the hand: gBallHoldHeight is
+static f32 sSparklePeriods[3] = { 2.1f, 4.1f, 6.1f };
+static s32 sPowerUpBobPeriod = 3;
+/* The factor playerEaseToPushSpot eases (the first) toward the second. */
+static f32 sPushEase = 0.3f;
+static f32 sPushEaseTarget = 0.3f;
+/* How far the ball is held above (or sunk below) the hand: sBallHoldHeight is
  * the full hold height, lower with the power-up gPlayerStats[9]; each frame
- * the hold moves at most gBallHoldStep either way. */
-static f32 gBallHoldHeight = 16.5f;
-static f32 gBallHoldStep = 6.0f;
+ * the hold moves at most sBallHoldStep either way. */
+static f32 sBallHoldHeight = 16.5f;
+static f32 sBallHoldStep = 6.0f;
 
-static s32 func_801B1B4C(Vec3f *target, Vec3f *ahead);
+static s32 ballPushSpot(Vec3f *target, Vec3f *ahead);
 f32 sinf(f32 x);
 f32 cosf(f32 x);
 void powerUpStart(s16 arg0, s32 arg1);
@@ -469,7 +469,7 @@ void ballHit(void) {
                 sfxPlayAt(0x8B, &gBall.pos, 100, 128);
                 actorLink(&gBallHitMarks[gBallState.hits++]);
                 gBallState.hitGrace = 60;
-                if (func_8015C4C8() != 0) {
+                if (playerHoldsBall() != 0) {
                     playerSetState(9);
                 }
                 sfxSlotStart(&gBallState.sfx[1], 0x5B, 100, &gBall.pos, 0xA0);
@@ -488,7 +488,7 @@ f32 sqrtf(f32 x);
 #define VCOPY(d, s) { *(d) = *(s); }
 
 /* The ball's frame, in the order it runs:
- *  - the squash D_801F1A90 moves a quarter of the way to D_801F1A94;
+ *  - the squash sHitMarkScale moves a quarter of the way to gHitMarkScaleTarget;
  *  - while a trail actor has just been shed (unk162 frames left) the ball
  *    throws a puff off the last one and is pushed back by it, with sparks on
  *    a behaviour that has them, and sound slot 1 follows the count;
@@ -497,13 +497,13 @@ f32 sqrtf(f32 x);
  *    out by 30 a frame otherwise;
  *  - unk160 > 0 sheds a circling particle whose colour cycles; a negative
  *    one counts up to zero;
- *  - the change of look runs for D_801F1AD0 frames (ballBlendPalette), unk11C
+ *  - the change of look runs for sLookBlendFrames frames (ballBlendPalette), unk11C
  *    counting them;
  *  - with D_801EFCFC set the ball is taken out of play and, without
  *    D_801EFCF8, parked at gBallStart, which ends the frame;
  *  - on a surface of material 10 or 11, moving faster than 3 across it, the
  *    ball starts to grow (powerUpStart) or, once growing, its target radius
- *    rises by D_801F1AC8 a frame to 18 (40 in level 0x1C); while it is grown
+ *    rises by sGrowStep a frame to 18 (40 in level 0x1C); while it is grown
  *    the look and the behaviour follow the radius, and it pops
  *    (ballShrink) on flag 8 or a hard knock, and in level 0x1C outside
  *    z < -42 on a knock against a wall, where it is put back above the
@@ -589,8 +589,8 @@ void ballUpdate(void) {
     s32 mark;
     f32 spread;
 
-    if (D_801F1A90 != D_801F1A94) {
-        D_801F1A90 += (D_801F1A94 - D_801F1A90) / 4.0f;
+    if (sHitMarkScale != gHitMarkScaleTarget) {
+        sHitMarkScale += (gHitMarkScaleTarget - sHitMarkScale) / 4.0f;
     }
     if (gCheatsOn & 0x10) {
         D_801F1AA4 = 8;
@@ -635,9 +635,9 @@ void ballUpdate(void) {
     if (gBall.col->unk188 != 0 && gBall.col->unk054[0] != 0) {
         gBallState.sfx[0].level = CLAMP((gBall.speed - gGravity) * 5.0f, 0, 100);
         if (gBallState.sfx[0].level > 0) {
-            gBallState.sfx[0].level = MIN(gBallState.sfx[0].level * D_801F1AB8[gBallState.kind] / 256, 100);
+            gBallState.sfx[0].level = MIN(gBallState.sfx[0].level * sRollVolume[gBallState.kind] / 256, 100);
         }
-        gBallState.sfx[0].pitch = CLAMP(D_801F1AA8[gBallState.kind] + gBall.speed * 30.0f, 0, 254);
+        gBallState.sfx[0].pitch = CLAMP(sRollPitch[gBallState.kind] + gBall.speed * 30.0f, 0, 254);
         if (gBallState.sfx[0].handle == 0) {
             sfxSlotStart(&gBallState.sfx[0], 0x67, gBallState.sfx[0].level, &gBall.pos, gBallState.sfx[0].pitch);
         } else {
@@ -656,7 +656,7 @@ void ballUpdate(void) {
             v.x = 0.0f;
             v.y = sineWave(5.0f, 0.0f, gModeFrames) * 5.0f;
             v.z = gBall.radius + 4.0f;
-            vec3RotateY(&v, &v, gModeFrames / D_801F1AD4);
+            vec3RotateY(&v, &v, gModeFrames / sSparkleTurnDiv);
             v.x += gBall.pos.x;
             v.y += gBall.pos.y;
             v.z += gBall.pos.z;
@@ -669,9 +669,9 @@ void ballUpdate(void) {
                 pcl->spr.anim.desc.life = 0x14;
                 pcl->life = 0x14;
                 pcl->act.timer = 0x14;
-                pcl->spr.r = sineWave(D_801F1AD8[0], gModeFrames, 0) * 26.0f + 230.0f;
-                pcl->spr.g = sineWave(D_801F1AD8[1], gModeFrames, 0) * 26.0f + 230.0f;
-                pcl->spr.b = sineWave(D_801F1AD8[2], gModeFrames, 0) * 26.0f + 230.0f;
+                pcl->spr.r = sineWave(sSparklePeriods[0], gModeFrames, 0) * 26.0f + 230.0f;
+                pcl->spr.g = sineWave(sSparklePeriods[1], gModeFrames, 0) * 26.0f + 230.0f;
+                pcl->spr.b = sineWave(sSparklePeriods[2], gModeFrames, 0) * 26.0f + 230.0f;
                 pcl->act.flags &= ~0x800000;
                 pcl->act.damping = pcl->act.beh->damping = 0.8f;
                 pcl->spr.anim.desc.alphaEnd = 0;
@@ -683,12 +683,12 @@ void ballUpdate(void) {
         }
     }
     if (gGameState[0].level == 0x1C) {
-        D_801F1AC8 = 0.2f;
+        sGrowStep = 0.2f;
     } else {
-        D_801F1AC8 = 0.05f;
+        sGrowStep = 0.05f;
     }
-    if (gBallState.growth == 0.0f && gBallState.lookFrames <= D_801F1AD0) {
-        ballBlendPalette(gBallState.kind, gBallState.prevKind, gBallState.lookFrames / D_801F1AD0);
+    if (gBallState.growth == 0.0f && gBallState.lookFrames <= sLookBlendFrames) {
+        ballBlendPalette(gBallState.kind, gBallState.prevKind, gBallState.lookFrames / sLookBlendFrames);
     }
     gBallState.lookFrames++;
     if (D_801EFCFC != 0) {
@@ -699,7 +699,7 @@ void ballUpdate(void) {
             return;
         }
     }
-    if (D_801F1AD0 < gBallState.lookFrames && !(gCheatsOn & 0x80) && gBallState.unk160 == 0 && gBallState.kind != 6 &&
+    if (sLookBlendFrames < gBallState.lookFrames && !(gCheatsOn & 0x80) && gBallState.unk160 == 0 && gBallState.kind != 6 &&
         gBall.col->planes[0] != NULL &&
         (gBall.col->planes[0]->surf == SURF_SNOW || gBall.col->planes[0]->surf == SURF_SNOW_SLIPPERY) &&
         sqrtf(gBall.vel.x * gBall.vel.x + gBall.vel.z * gBall.vel.z) > 3.0f) {
@@ -707,12 +707,12 @@ void ballUpdate(void) {
             powerUpStart(0xB, 1);
         } else {
             gBall.col->spheres[0].unk1C =
-                MIN(gBall.col->spheres[0].unk1C + D_801F1AC8, (gGameState[0].level == 0x1C) ? 40.0f : 18.0f);
+                MIN(gBall.col->spheres[0].unk1C + sGrowStep, (gGameState[0].level == 0x1C) ? 40.0f : 18.0f);
         }
     }
     if (gBallState.growth != 0.0f) {
         gBallState.growth =
-            MAX(0.01, (gBall.col->spheres[0].unk18 - gActBehRadius[gBallState.kind].sphereRadius) / D_801F1ACC);
+            MAX(0.01, (gBall.col->spheres[0].unk18 - gActBehRadius[gBallState.kind].sphereRadius) / sGrowthScale);
         ballBlendPalette(5, gBallState.kind, gBallState.growth);
         gBall.beh->mass = (gBall.col->spheres[0].unk18 - 9.0) * 10.0 / 18.0 + 10.0;
         gBall.beh->accel = 4.5 / gBall.col->spheres[0].unk18;
@@ -804,7 +804,7 @@ void ballUpdate(void) {
         } else {
             v.x = gBall.radius + 6.0f;
         }
-        v.y = sineWave(D_801F1AE4, 0.0f, gModeFrames) * 4.0f;
+        v.y = sineWave(sPowerUpBobPeriod, 0.0f, gModeFrames) * 4.0f;
         v.z = 0.0f;
         vec3RotateY(&v, &v, -gBallState.unk020.rot.y);
         if (gBallState.unk020.kind - 1000 == 0xE && gBall.radius <= 0.1) {
@@ -963,7 +963,7 @@ void ballDestroy(void) {
 __inline void ballSetLost(s32 frames) {
     gPlayer.unk504 = frames;
     gBallState.lostTimer = frames;
-    if (func_8015C4C8() == 1) {
+    if (playerHoldsBall() == 1) {
         gPlayer.stateLock = 10;
         playerSetState(9);
         D_80290300.flags = D_80290300.flags & ~0x40;
@@ -1057,7 +1057,7 @@ void func_801B13CC(void) {
  * the cases in numeric order: the 1/3 group came first and the 0/2/5 group
  * last.  The fall-through 0.0f is the mtc1 $zero the table's range check
  * branches to. */
-f32 func_801B1498(void) {
+f32 ballPushSpeed(void) {
     switch (gBallKind) {
     case 1:
     case 3:
@@ -1150,21 +1150,21 @@ s32 ballPlayerOnTop(void) {
     return 0;
 }
 
-/* Eases gPlayerActor toward the position func_801B1B4C proposes (`a`) by a
- * factor kept in D_801F1AE8, which itself chases D_801F1AEC: 1 when the
+/* Eases gPlayerActor toward the position ballPushSpot proposes (`a`) by a
+ * factor kept in sPushEase, which itself chases sPushEaseTarget: 1 when the
  * other point (`b`) passes a test against gBall's horizontal velocity
- * whose sense func_801B1B4C's result selects, else the stick length / 200,
+ * whose sense ballPushSpot's result selects, else the stick length / 200,
  * at most 1.
  *
- * func_801B1B4C returns that flag in $v0 (`addu $a1,$v0,$zero` at
+ * ballPushSpot returns that flag in $v0 (`addu $a1,$v0,$zero` at
  * 0x801B1858), and both of its arguments are Vec3f: here the first is
  * copied 12 bytes into gPlayerActor.pos and the second read as x/y/z, and
- * func_801B1E48 below passes gPlayerActor.pos itself.
+ * playerSnapToPushSpot below passes gPlayerActor.pos itself.
  *
  * The dot product is a local assigned in each arm, not the bare expression
  * in the comparison: written inline, the comparand's load outranks the sum
  * in local-alloc and the two trade $f0/$f2 (194/200). */
-void func_801B182C(void) {
+void playerEaseToPushSpot(void) {
     Vec3f step;
     Vec3f target;
     Vec3f ahead;
@@ -1175,7 +1175,7 @@ void func_801B182C(void) {
     f32 dot;
 
     snap = 0;
-    aligned = func_801B1B4C(&target, &ahead);
+    aligned = ballPushSpot(&target, &ahead);
     gPlayerActor.vel.y = 0.0f;
     if ((D_80290300.flags & 0x2000) || gPlayer.catapult != NULL) {
         gPlayerActor.pos = target;
@@ -1188,22 +1188,22 @@ void func_801B182C(void) {
         dot = toAhead.x * gBall.vel.x + toAhead.z * gBall.vel.z;
         if (dot < gPlayerActor.vel.y) {
             snap = 1;
-            D_801F1AEC = 1.0f;
+            sPushEaseTarget = 1.0f;
         }
     } else {
         dot = toAhead.x * gBall.vel.x + toAhead.z * gBall.vel.z;
         if (dot > gPlayerActor.vel.y) {
             snap = 1;
-            D_801F1AEC = 1.0f;
+            sPushEaseTarget = 1.0f;
         }
     }
     if (snap == 0) {
-        D_801F1AEC = MIN(gPads[gPadPort].stickMag / 100.0f / 2.0f, 1.0f);
+        sPushEaseTarget = MIN(gPads[gPadPort].stickMag / 100.0f / 2.0f, 1.0f);
     }
-    D_801F1AE8 += (D_801F1AEC - D_801F1AE8) / 4.0f;
-    ease = D_801F1AE8 < 0.3 ? 0.3f : D_801F1AE8;
+    sPushEase += (sPushEaseTarget - sPushEase) / 4.0f;
+    ease = sPushEase < 0.3 ? 0.3f : sPushEase;
     if (gPads[gPadPort].stickMag != 0.0f) {
-        D_801F1AEC = ease = D_801F1AE8 = 1.0f;
+        sPushEaseTarget = ease = sPushEase = 1.0f;
     }
     step.x = target.x - gPlayerActor.pos.x;
     step.y = target.y - gPlayerActor.pos.y;
@@ -1241,7 +1241,7 @@ void func_801B182C(void) {
  * the multiply in both arms". */
 f32 atan2Table(f32 x, f32 z);
 
-static s32 func_801B1B4C(Vec3f *target, Vec3f *ahead) {
+static s32 ballPushSpot(Vec3f *target, Vec3f *ahead) {
     Vec3f off;
     Vec3f offAhead;
     f32 dx;
@@ -1276,10 +1276,10 @@ static s32 func_801B1B4C(Vec3f *target, Vec3f *ahead) {
     return 0;
 }
 
-void func_801B1E48(void) {
+void playerSnapToPushSpot(void) {
     Vec3f ahead;
 
-    func_801B1B4C(&gPlayerActor.pos, &ahead);
+    ballPushSpot(&gPlayerActor.pos, &ahead);
 }
 
 /* The ball while the player carries it: by the player's animation
@@ -1287,13 +1287,13 @@ void func_801B1E48(void) {
  * with the ball's spin damped), dropped for a slam (0x38, 0x40), bounced
  * (0x41), sunk (3) -- and the ball is then put where the hand is: behind the
  * player at its radius when the offset is zero, otherwise straight below by
- * the offset. Cases 0x10 and 0x41 also run func_801B182C when the ball's
+ * the offset. Cases 0x10 and 0x41 also run playerEaseToPushSpot when the ball's
  * radius is not the stock 9, keeping the player's height and vertical speed
  * across it; then only the ball's height follows.
  * What the ROM decided:
- *  - gBallHoldHeight is set by an if/else, a store in each arm: the ROM reads it
+ *  - sBallHoldHeight is set by an if/else, a store in each arm: the ROM reads it
  *    back from memory in every case (0x801B1FEC, 0x801B2540). As
- *    `gBallHoldHeight = c ? 14.5f : 16.5f` both constants are loaded and the
+ *    `sBallHoldHeight = c ? 14.5f : 16.5f` both constants are loaded and the
  *    value is kept in $f4.
  *  - the step is `+= CLAMP(...)`, MIN over MAX: fold distributes the sum
  *    over both conditionals, which is the ROM's three arms (D + t, D - lim,
@@ -1314,16 +1314,16 @@ void ballCarry(void) {
     moved = 0;
     v.x = 0.0f;
     if (gPlayerStats[9] != 0) {
-        gBallHoldHeight = 14.5f;
+        sBallHoldHeight = 14.5f;
     } else {
-        gBallHoldHeight = 16.5f;
+        sBallHoldHeight = 16.5f;
     }
     switch (gPlayerActor.anim->seg) {
     case 0x10:
         gBall.spin.w *= 0.8;
         if (gPlayerActor.anim->speed > 0.0f && nmeAnimPassed(1285.0f, (Nme *)&gPlayerActor)) {
             gBallHoldOffset = 0.0f;
-            playerScaleSize(&gBallHoldTarget, (gBallHoldHeight - 3.0f) + (gBall.col->spheres[0].unk18 - gPlayerSizeScale * 9.0 / 0.05) * 0.9);
+            playerScaleSize(&gBallHoldTarget, (sBallHoldHeight - 3.0f) + (gBall.col->spheres[0].unk18 - gPlayerSizeScale * 9.0 / 0.05) * 0.9);
         } else if (gPlayerActor.anim->speed < 0.0f && gPlayerActor.anim->frame <= 1286.0f &&
                    gPlayerActor.anim->speed + 1286.0f < gPlayerActor.anim->frame) {
             gBallHoldTarget = 0.0f;
@@ -1332,12 +1332,12 @@ void ballCarry(void) {
         if (ABS(gBall.radius - 9.0) > 0.2) {
             y = gPlayerActor.pos.y;
             vy = gPlayerActor.vel.y;
-            func_801B182C();
+            playerEaseToPushSpot();
             moved = 1;
             gPlayerActor.pos.y = y;
             gPlayerActor.vel.y = vy;
         }
-        gBallHoldOffset += CLAMP((gBallHoldTarget - gBallHoldOffset) / 2.0f, -gBallHoldStep, gBallHoldStep);
+        gBallHoldOffset += CLAMP((gBallHoldTarget - gBallHoldOffset) / 2.0f, -sBallHoldStep, sBallHoldStep);
         break;
     case 0xE:
         v.x = 1.0f;
@@ -1345,18 +1345,18 @@ void ballCarry(void) {
         v.z = 0.0f;
         vec3RotateY(&gBall.spin.xyz, &v, gPlayerActor.rot.y);
         gBall.spin.w = -4.05 / gBall.radius;
-        gBallHoldOffset += CLAMP((gBallHoldTarget - gBallHoldOffset) / 2.0f, -gBallHoldStep, gBallHoldStep);
+        gBallHoldOffset += CLAMP((gBallHoldTarget - gBallHoldOffset) / 2.0f, -sBallHoldStep, sBallHoldStep);
         break;
     case 0x41:
         gBallHoldTarget = 0.0f;
         playerScaleSize(&gPlayerActor.col->spheres[0].unk1C, gBall.col->spheres[0].unk1C + 0.05);
         if (gBallHoldOffset != gBallHoldTarget) {
-            gBallHoldOffset += CLAMP((gBallHoldTarget - gBallHoldOffset) / 2.0f, -gBallHoldStep, gBallHoldStep);
+            gBallHoldOffset += CLAMP((gBallHoldTarget - gBallHoldOffset) / 2.0f, -sBallHoldStep, sBallHoldStep);
         }
         if (ABS(gBall.radius - 9.0) > 0.2) {
             y = gPlayerActor.pos.y;
             vy = gPlayerActor.vel.y;
-            func_801B182C();
+            playerEaseToPushSpot();
             moved = 1;
             gPlayerActor.pos.y = y;
             gPlayerActor.vel.y = vy;
@@ -1365,9 +1365,9 @@ void ballCarry(void) {
     case 0x38:
         if (gPlayerActor.anim->frame < 413.0f) {
             gBallHoldOffset = 0.0f;
-            playerScaleSize(&gBallHoldTarget, gBallHoldHeight + (gBall.col->spheres[0].unk18 - gPlayerSizeScale * 9.0 / 0.05) * 0.85);
+            playerScaleSize(&gBallHoldTarget, sBallHoldHeight + (gBall.col->spheres[0].unk18 - gPlayerSizeScale * 9.0 / 0.05) * 0.85);
         } else if (gBallHoldOffset != gBallHoldTarget) {
-            gBallHoldOffset += CLAMP((gBallHoldTarget - gBallHoldOffset) / 2.0f, -gBallHoldStep, gBallHoldStep);
+            gBallHoldOffset += CLAMP((gBallHoldTarget - gBallHoldOffset) / 2.0f, -sBallHoldStep, sBallHoldStep);
             gBall.spin.xyz = D_801ED3E0.xyz;
             t = ABS(gBall.spin.w);
             if (t <= 0.01) {
@@ -1380,9 +1380,9 @@ void ballCarry(void) {
         if (gBallState.unk160 > 0) {
             ballEndGrowth();
         }
-        playerScaleSize(&gBallHoldTarget, gBallHoldHeight + (gBall.col->spheres[0].unk18 - gPlayerSizeScale * 9.0 / 0.05) * 0.85);
+        playerScaleSize(&gBallHoldTarget, sBallHoldHeight + (gBall.col->spheres[0].unk18 - gPlayerSizeScale * 9.0 / 0.05) * 0.85);
         if (gBallHoldOffset != gBallHoldTarget) {
-            gBallHoldOffset += CLAMP((gBallHoldTarget - gBallHoldOffset) / 2.0f, -gBallHoldStep, gBallHoldStep);
+            gBallHoldOffset += CLAMP((gBallHoldTarget - gBallHoldOffset) / 2.0f, -sBallHoldStep, sBallHoldStep);
         }
         break;
     case 3:
@@ -1411,7 +1411,7 @@ void ballCarry(void) {
         gBall.pos.y = gPlayerActor.pos.y - v.y;
         gBall.pos.z = gPlayerActor.pos.z - v.z;
     }
-    func_801B2A1C();
+    ballTurnWithPlayer();
     if (gPlayerActor.stats->state != 0x2B) {
         gBall.spin.w = 0.0f;
     }
@@ -1425,7 +1425,7 @@ void ballCarry(void) {
  * emitted store order and therefore the source's: the -sinf result is stored
  * in the cosf call's delay slot, before cosf has returned, so it cannot be
  * later than the x store. */
-void func_801B2A1C(void) {
+void ballTurnWithPlayer(void) {
     Quat pitchAxis;
     Quat turn;
 
@@ -1443,7 +1443,7 @@ void func_801B2A1C(void) {
 /* ret is a real variable rather than two "return" constants: the ROM keeps it
  * in $a1 across the whole function and copies it to $v0 at both exits, which
  * "return 0"/"return 1" does not produce. */
-s32 func_801B2AF0(void) {
+s32 ballCameraWanted(void) {
     s16 state;
     s32 ret;
 
@@ -1568,9 +1568,9 @@ void actorRoll(Actor *actor, f32 dx, f32 dz) {
             }
             if (dx == 0.0f && dz == 0.0f) {
                 if (actor->col != NULL && actor->col->plats[1] != NULL && (actor->col->plats[1]->flags & 0x200)) {
-                    move.x = actor->pos.x - actor->unk4C.x;
-                    move.y = actor->pos.y - actor->unk4C.y;
-                    move.z = actor->pos.z - actor->unk4C.z;
+                    move.x = actor->pos.x - actor->carryPos.x;
+                    move.y = actor->pos.y - actor->carryPos.y;
+                    move.z = actor->pos.z - actor->carryPos.z;
                 } else {
                     move.x = actor->pos.x - actor->prevPos.x;
                     move.y = actor->pos.y - actor->prevPos.y;
@@ -1791,7 +1791,7 @@ void actorThrowPieces(Actor *actor, struct ActSkel *model, s32 n, f32 speed) {
  * and reorg annuls the "v = 15" into a beql instead: 17/44 flat, 24/44 LCS.
  * With the ternary the target address is expanded before the COND_EXPR and
  * the whole function matches. */
-void func_801B392C(s32 tex) {
+void ballTextureMixKind(s32 tex) {
     s32 j;
     s32 i;
 
@@ -1887,7 +1887,7 @@ void ballSetKind(s32 kind) {
 void ballEndGrowth(void) {
     sfxPlayAt(0xB0, &gBall.pos, 100, 128);
     gBallState.growth = 0.0f;
-    powerUpStart(D_801F1A98[gBallState.kind], -1);
+    powerUpStart(gBallKindPotion[gBallState.kind], -1);
     /* The ROM copies three floats here as one aggregate (three lw/sw) and
      * stores the fourth separately: an axis and an angle (axisAngleToQuat
      * takes them as such). This is one of the sites that gave Quat its
@@ -1904,9 +1904,9 @@ void ballPlaceHitMarks(void) {
     for (i = 0; i < gBallState.hits; i++) {
         gBallHitMarks[i].pos = gBall.pos;
         gBallHitMarks[i].scale = gBall.scale;
-        gBallHitMarks[i].scale.x += D_801F1A90;
-        gBallHitMarks[i].scale.y += D_801F1A90;
-        gBallHitMarks[i].scale.z += D_801F1A90;
+        gBallHitMarks[i].scale.x += sHitMarkScale;
+        gBallHitMarks[i].scale.y += sHitMarkScale;
+        gBallHitMarks[i].scale.z += sHitMarkScale;
         quatMul(&gBallHitMarks[i].orient, &gBall.orient, &gBallHitMarks[i].spin);
         *gBallHitMarks[i].stats = *gBall.stats;
     }

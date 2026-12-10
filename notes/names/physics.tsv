@@ -243,3 +243,42 @@ member	unk70	e2v	ObjPlane	polyInit: corner 2 minus corner 0 along axis unk76
 member	unk74	surf	ObjPlane	the surface material, the index into gSurfTypes (actorUpdate, actorCollideAndFall, actorCollidePoly, actorRoll; landload.c sets it from the level file)
 member	unk75	axisU	ObjPlane	polyInit: the first of the two axes the triangle is projected on (the normal's largest component dropped); actorCollidePoly indexes points with it
 member	unk76	axisV	ObjPlane	polyInit: the second projection axis
+#
+# ==== batch 5 (step 2 of the refactor, 2026-12-10): the names left, and the statics' s-prefix ====
+func	func_8015C4C8	playerHoldsBall	-	1 when gBall.owner (the holder, Actor.owner) is Glover's actor, gPlayer.unk23 is 0 (player.c clears it when he takes the ball) and Glover is in one of nine states, PLAYER_STATE_BALL among them; playerDamage, ballSetLost and actorCollideActors then call playerSetState(9)
+func	func_801B1498	ballPushSpeed	-	the ball's ActBeh.moveSpeed by ball kind (gBallKind: 7, 6, 5, 8): playerSetState stores it in gBall.beh->moveSpeed on entering PLAYER_STATE_BALL ("the stick pushes the ball")
+func	func_801B1B4C	ballPushSpot	-	arg0: the point behind the ball, opposite Glover's facing, at the ball's radius (scaled by gPlayerSizeScale); arg1: the same offset turned along the ball's own motion; returns 1 when the ball is still or moves within 1 rad of Glover's yaw. func_801B1E48 puts Glover on the first point, func_801B182C eases him toward it
+func	func_801B1E48	playerSnapToPushSpot	-	ballPushSpot(&gPlayerActor.pos, ...): Glover's position set to the push spot; player.c calls it in PLAYER_STATE_BALL and state 5
+func	func_801B182C	playerEaseToPushSpot	-	moves Glover part of the way to ballPushSpot's point, the part (D_801F1AE8) easing toward 1 when the ball runs toward the second point and toward stick/200 otherwise; physicsLateUpdate in PLAYER_STATE_BALL / 0xC / 0xF, ballCarry, playerSetState entering PLAYER_STATE_BALL
+func	func_801B2A1C	ballTurnWithPlayer	-	turns gBall.orient (D_8029FA14 = gBall + 0x9C) by the change of Glover's yaw and then his pitch since gPlayer.unk520 (D_80290300 is gPlayerActor + 0x28, so its +0x54/+0x50 are rot.y/rot.x); player.c calls it while the ball is his (owner), ballCarry at its end
+func	func_801B2AF0	ballCameraWanted	-	1 when D_801EFCFC is clear and Glover's state (D_80290300.unk0AC is gPlayerActor.stats) is PLAYER_STATE_BALL, 5, 14 or 15; its one caller, physicsLateUpdate, then makes the camera follow the ball instead of Glover
+func	func_801B392C	ballTextureMixKind	-	for gBallTextures[arg0]: every pixel keeps its low nibble and takes the current kind's texture's pixel + 1 (at most 15) as its high nibble; powerUpStart calls it for the looks it swaps in (5, 0, 6)
+var	D_801EEB68	gProbeHeight	-	3.0f: the height of Glover's probe actor (gPlayer.probe) above him, 18 ahead: physicsLateUpdate and player.c's edge test both place the probe with off.y = it
+var	D_801F1A94	gHitMarkScaleTarget	-	what ballUpdate moves D_801F1A90 (the hit marks' extra scale) a quarter of the way to each frame; input.c sets it (0.002 / 0.003) for the look-around view
+static	D_801F1A90	sHitMarkScale	src/game/ball.c	ballPlaceHitMarks adds it to each hit mark's scale; ballUpdate eases it toward D_801F1A94
+var	D_801F1A98	gBallKindPotion	-	per ball kind: player.c copies the kind's entry into gPlayerStats[PSTAT_CAST] ("the potion being cast") and [24]; ballEndGrowth passes it to powerUpStart
+static	D_801F1AA8	sRollPitch	src/game/ball.c	per ball kind: ballUpdate adds it to the rolling sound's pitch (sfx[0].pitch = it + speed * 30)
+static	D_801F1AB8	sRollVolume	src/game/ball.c	per ball kind: ballUpdate scales the rolling sound's level by it / 256
+static	D_801F1AC8	sGrowStep	src/game/ball.c	ballUpdate raises the grown ball's target radius by it per frame (0.05; 0.2 in level 0x1C, set there)
+static	D_801F1ACC	sGrowthScale	src/game/ball.c	ballUpdate: growth = (radius - the kind's stock radius) / it
+static	D_801F1AD0	sLookBlendFrames	src/game/ball.c	the frames ballUpdate blends a change of look over (ballBlendPalette by lookFrames / it)
+static	D_801F1AD4	sSparkleTurnDiv	src/game/ball.c	ballUpdate turns the circling particle's offset by gModeFrames / it
+static	D_801F1AD8	sSparklePeriods	src/game/ball.c	the sineWave periods of the circling particle's red, green and blue (ballUpdate)
+static	D_801F1AE4	sPowerUpBobPeriod	src/game/ball.c	the sineWave period of the carried power-up's height (ballUpdate: sineWave(it, 0, gModeFrames) * 4)
+static	D_801F1AE8	sPushEase	src/game/ball.c	the part of the way playerEaseToPushSpot moves Glover per frame; eased a quarter toward D_801F1AEC
+static	D_801F1AEC	sPushEaseTarget	src/game/ball.c	what playerEaseToPushSpot eases D_801F1AE8 toward (1, or the stick / 200)
+static	gBallHoldHeight	sBallHoldHeight	src/game/ball.c	static since step 2 (file-local); NAMING.md's s-prefix
+static	gBallHoldStep	sBallHoldStep	src/game/ball.c	static since step 2 (file-local); NAMING.md's s-prefix
+static	gSweepSteps	sSweepSteps	src/game/collide.c	static since step 2 (file-local); NAMING.md's s-prefix
+static	gBounceCount	sBounceCount	src/game/collide.c	static since step 2 (file-local); NAMING.md's s-prefix
+static	gEdgeSphere	sEdgeSphere	src/game/collide.c	static since step 2 (file-local); NAMING.md's s-prefix
+static	gImpactCount	sImpactCount	src/game/collide.c	static since step 2 (file-local); NAMING.md's s-prefix
+static	gPrevContacts	sPrevContacts	src/game/collide.c	static since step 2 (file-local); NAMING.md's s-prefix
+static	gEdgeHit	sEdgeHit	src/game/collide.c	static since step 2 (file-local); NAMING.md's s-prefix
+static	gEntryPos	sEntryPos	src/game/collide.c	static since step 2 (file-local); NAMING.md's s-prefix
+static	gEdgePoly	sEdgePoly	src/game/collide.c	static since step 2 (file-local); NAMING.md's s-prefix
+static	gEdgeDist	sEdgeDist	src/game/collide.c	static since step 2 (file-local); NAMING.md's s-prefix
+static	gEntrySpeedXZ	sEntrySpeedXZ	src/game/collide.c	static since step 2 (file-local); NAMING.md's s-prefix
+static	gPlatPush	sPlatPush	src/game/collide.c	static since step 2 (file-local); NAMING.md's s-prefix
+static	D_8028F89C	sEntryEdgePoly	src/game/collide.c	actorCollidePoly: of the triangles the actor lands on, the steepest (lowest normal y) with an edge within reach of the actor's entry position (sEntryPos); actorCollideWorld sweeps toward that edge
+member	unk4C	carryPos	Actor	platCarry writes it (its second argument) as the position carried round by the platform before the platform's push is added; actorRoll measures the motion relative to a pushing platform as pos - it; platform.c copies pos into it (platFollowParent)

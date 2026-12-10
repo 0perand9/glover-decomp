@@ -368,7 +368,7 @@ void debugControls(void) {
     }
     if (gCheatsOn & 2) {
         if (gPads[gPadPort].pressed[4] != 0) {
-            if (func_8015C4C8() == 0) {
+            if (playerHoldsBall() == 0) {
                 if (gBall.owner != (Plat *)&gPlayerActor) {
                     nmeReleaseBall();
                     /* Every access here goes through one pointer to the

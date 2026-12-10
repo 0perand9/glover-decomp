@@ -35,7 +35,7 @@
  * below is written as a literal; the pool is the period assembler's, in
  * li.s/li.d order.  All 36 functions are C.
  *
- * Eight functions here are `__inline` -- eulerToQuat, func_8015C4C8,
+ * Eight functions here are `__inline` -- eulerToQuat, playerHoldsBall,
  * modelUnlinkSprites, velAddPush, actorCapSpeed, actorCapGroundSpeed,
  * actorFreeBlocks and (static) modelFreeSprites.  Each exists out of line at its own address and is also
  * open-coded in a later function of this file, which is what a non-static
@@ -297,7 +297,7 @@ ActBeh gActBeh[59] = {
  * src/game/player.c and are in include/actor.h). */
 u8 gPhysicsOn = 1;
 static s32 D_801EEB64 = 1;
-f32 D_801EEB68 = 3.0f;
+f32 gProbeHeight = 3.0f;
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define VCOPY(d, s) { *(d) = *(s); }
@@ -375,7 +375,7 @@ __inline void eulerToQuat(Quat *q, f32 *angles) {
 /* Is Glover, with the ball in hand, in one of the states that hold him in
  * place?  `__inline` without `static`: out of line here and open-coded in
  * actorTouchWarp. */
-__inline s32 func_8015C4C8(void) {
+__inline s32 playerHoldsBall(void) {
     s16 state;
 
     if (gPlayer.unk23 == 0 && gBall.owner == &gPlayerActor) {
@@ -767,7 +767,7 @@ void actorUpdate(Actor *actor) {
                         actor->beh->sphereRate);
             }
         }
-        platCarry(&actor->pos, &actor->unk4C, &actor->vel, &actor->rot, &actor->targetRot, &actor->orient,
+        platCarry(&actor->pos, &actor->carryPos, &actor->vel, &actor->rot, &actor->targetRot, &actor->orient,
                       actor->beh->steer[1], actor->flags, actor->col->plats[0], actor->col->plats[1]);
         actor->col->unk18A = 0;
     }
@@ -1742,7 +1742,7 @@ void physicsLateUpdate(void) {
     VADD(&gPlayer.unk030.pos, &gPlayerActor.pos, &v);
     v.x = 0.0f;
     v.z = 18.0f;
-    v.y = D_801EEB68;
+    v.y = gProbeHeight;
     vec3RotateY(&v, &v, gPlayerActor.rot.y);
     VADD(&gPlayer.probe.pos, &gPlayerActor.pos, &v);
     if (gPlayerActor.stats->state == PLAYER_STATE_LEDGE_GRAB) {
@@ -1837,7 +1837,7 @@ void physicsLateUpdate(void) {
         gPlayerActor.vel = gPlayer.ridden->vel;
     }
     if (((gPlayerActor.stats->state == PLAYER_STATE_BALL) | (gPlayerActor.stats->state == 0xC)) || gPlayerActor.stats->state == 0xF) {
-        func_801B182C();
+        playerEaseToPushSpot();
     }
     if ((gPlayerActor.stats->state == 0xB) | (gPlayerActor.stats->state == 0x2B)) {
         ballCarry();
@@ -1870,7 +1870,7 @@ void physicsLateUpdate(void) {
     if (gCamera.unk1A4 != 0) {
         camFaceLookAt();
         if (gCamera.shotTimer == 0 && gCamera.unk1B8 == 0) {
-            if (gCamera.follow == &gPlayerActor.pos && func_801B2AF0()) {
+            if (gCamera.follow == &gPlayerActor.pos && ballCameraWanted()) {
                 gCamera.follow = &gBall.pos;
                 gCamera.lead = &gBall.vel;
             } else if (gCamera.follow == &gBall.pos &&
@@ -1962,7 +1962,7 @@ void physicsLateUpdate(void) {
  * free-standing globals: `gPlayerActor.flags &= ~ACTOR_FLAG_HALF_GRAVITY` forms the address once
  * and uses 0($v0) twice, and gPlayerActor.stats is re-read after the word
  * store through it at 0x801624F0, which a bare scalar pointer would survive.
- * func_8015C4C8 is open-coded at 0x801622A4. */
+ * playerHoldsBall is open-coded at 0x801622A4. */
 s32 actorTouchWarp(Actor *actor, Surf *surf) {
     Trig *trig;
 
@@ -1971,7 +1971,7 @@ s32 actorTouchWarp(Actor *actor, Surf *surf) {
             return 0;
         }
         trig = surf->unk4C;
-        if ((actor->kind == ACTOR_KIND_GLOVER && (trig->flags & TRIG_GLOVER) && !func_8015C4C8() &&
+        if ((actor->kind == ACTOR_KIND_GLOVER && (trig->flags & TRIG_GLOVER) && !playerHoldsBall() &&
              gPlayerActor.stats->state != PLAYER_STATE_ON_BALL && gPlayerActor.stats->state != 6) ||
             (actor->kind == ACTOR_KIND_BALL &&
              (((trig->flags & TRIG_BALL) && gPlayerActor.stats->state != 5 && gPlayerActor.stats->state != PLAYER_STATE_BALL) ||

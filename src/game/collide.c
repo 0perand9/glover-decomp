@@ -45,7 +45,7 @@
  * itself. The other three are this file's alone and static. */
 f32 gGravity = 1.2f;
 u8 gCollideRecordOnly = 0;
-static f32 gSweepSteps = 10.0f;
+static f32 sSweepSteps = 10.0f;
 /* Two tables of eight vectors (0x60 bytes each, the distance to the next).
  * src/game/collect.c reaches [3] of the second at 0x801ED710. */
 Vec3f gSphereOffset[8] = {
@@ -88,13 +88,13 @@ SurfType gSurfTypes[14] = {
 };
 /* The contact state actorCollideWorld clears and actorCollidePoly fills (see the
  * note there):
- * gContactCount the planes touched, gBounceCount those stood on, gEdgeSphere the
- * sphere that hit an edge, gImpactCount touched in all. src/game/player.c
+ * gContactCount the planes touched, sBounceCount those stood on, sEdgeSphere the
+ * sphere that hit an edge, sImpactCount touched in all. src/game/player.c
  * reads the first as an s32. */
 u32 gContactCount = 0;
-static u32 gBounceCount = 0;
-static u32 gEdgeSphere = 0;
-static s32 gImpactCount = 0;
+static u32 sBounceCount = 0;
+static u32 sEdgeSphere = 0;
+static s32 sImpactCount = 0;
 
 /* RUN 26'S OBJECT, WHOLE: vram [0x80155B90, 0x8015C34C), 13 functions.
  *
@@ -500,7 +500,7 @@ void actorCollideActors(Actor *actor) {
                                         ballHit();
                                     }
                                     if (other->flags & (ACTOR_FLAG_KILLS_PLAYER | ACTOR_FLAG_HURTS_PLAYER | 0x8000000)) {
-                                        if (func_8015C4C8() != 0) {
+                                        if (playerHoldsBall() != 0) {
                                             if (other->flags & ACTOR_FLAG_KILLS_PLAYER) {
                                                 playerDamage(0, -1);
                                             } else if (other->flags & ACTOR_FLAG_HURTS_PLAYER) {
@@ -532,7 +532,7 @@ void actorCollideActors(Actor *actor) {
                                         ballHit();
                                     }
                                     if (actor->flags & (ACTOR_FLAG_KILLS_PLAYER | ACTOR_FLAG_HURTS_PLAYER | 0x8000000)) {
-                                        if (func_8015C4C8() != 0) {
+                                        if (playerHoldsBall() != 0) {
                                             if (actor->flags & ACTOR_FLAG_KILLS_PLAYER) {
                                                 playerDamage(0, -1);
                                             } else if (actor->flags & ACTOR_FLAG_HURTS_PLAYER) {
@@ -792,12 +792,12 @@ void polyDropSharedEdges(s32 count, Poly *polys, s32 index) {
 
 /* The contact state actorCollideWorld clears and actorCollidePoly fills, one actor
  * at a time: how many planes are stood on (gContactCount), bounced off
- * (gBounceCount) and touched in all (gImpactCount), the sphere that hit an edge
- * (gEdgeSphere), the planes of the frame before (gPrevContacts), the edge hit
- * (point gEdgeHit, plane gEdgePoly, distance gEdgeDist), the lowest
- * plane stood on (D_8028F89C), the position and speed at entry (gEntryPos,
- * gEntrySpeedXZ), the sum of the bounces (gBounceSum) and the platforms' push
- * (gPlatPush).  gCollideRecordOnly is set for the camera's two actors, which only
+ * (sBounceCount) and touched in all (sImpactCount), the sphere that hit an edge
+ * (sEdgeSphere), the planes of the frame before (sPrevContacts), the edge hit
+ * (point sEdgeHit, plane sEdgePoly, distance sEdgeDist), the lowest
+ * plane stood on (sEntryEdgePoly), the position and speed at entry (sEntryPos,
+ * sEntrySpeedXZ), the sum of the bounces (gBounceSum) and the platforms' push
+ * (sPlatPush).  gCollideRecordOnly is set for the camera's two actors, which only
  * record. */
 /* THIS OBJECT'S UNINITIALISED VARIABLES: its .bss, vram [0x8028F880,
  * 0x8028F8D4), defined here in address order (their first declarations;
@@ -806,15 +806,15 @@ void polyDropSharedEdges(s32 count, Poly *polys, s32 index) {
  * and static except gBounceSum: a static's alignment is the largest power of
  * two dividing its size, at most 4 (notes/BSS_ALIGNMENT.md), which would put
  * it at 0x8028F8AC; it is at 0x8028F8B0, on the global ladder's 8. */
-static Poly *gPrevContacts[4];
-static Vec3f gEdgeHit;
-static Poly *D_8028F89C;
-static Vec3f gEntryPos;
+static Poly *sPrevContacts[4];
+static Vec3f sEdgeHit;
+static Poly *sEntryEdgePoly;
+static Vec3f sEntryPos;
 Vec3f gBounceSum;
-static Poly *gEdgePoly;
-static f32 gEdgeDist;
-static f32 gEntrySpeedXZ;
-static Vec3f gPlatPush;
+static Poly *sEdgePoly;
+static f32 sEdgeDist;
+static f32 sEntrySpeedXZ;
+static Vec3f sPlatPush;
 static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat);
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -900,13 +900,13 @@ void actorCollideWorld(Actor *actor) {
     f32 len;
 
     entryVelY = actor->vel.y;
-    gContactCount = gBounceCount = gImpactCount = 0;
-    D_8028F89C = NULL;
-    gBounceSum.x = gBounceSum.y = gBounceSum.z = gPlatPush.x = gPlatPush.y = gPlatPush.z = gEdgeDist = 0.0f;
-    gEntryPos = actor->pos;
-    gEntrySpeedXZ = sqrtf(actor->vel.x * actor->vel.x + actor->vel.z * actor->vel.z);
+    gContactCount = sBounceCount = sImpactCount = 0;
+    sEntryEdgePoly = NULL;
+    gBounceSum.x = gBounceSum.y = gBounceSum.z = sPlatPush.x = sPlatPush.y = sPlatPush.z = sEdgeDist = 0.0f;
+    sEntryPos = actor->pos;
+    sEntrySpeedXZ = sqrtf(actor->vel.x * actor->vel.x + actor->vel.z * actor->vel.z);
     for (j = 0; j < 4; j++) {
-        gPrevContacts[j] = actor->col->planes[j];
+        sPrevContacts[j] = actor->col->planes[j];
         actor->col->planes[j] = NULL;
     }
     if (actor == &gCamEye || actor == &gPlayer.probe) {
@@ -974,7 +974,7 @@ void actorCollideWorld(Actor *actor) {
     }
 done:
     if (actor->kind == ACTOR_KIND_BALL || gGameState[0].level == 0x13) {
-        if (gImpactCount != 0 || (actor->col->planes[0] != NULL && gPrevContacts[0] == NULL)) {
+        if (sImpactCount != 0 || (actor->col->planes[0] != NULL && sPrevContacts[0] == NULL)) {
             volume = 0.0f;
             for (j = 0; j < gContactCount; j++) {
                 if (volume < MIN(IMPACT(actor, j), 100.0f)) {
@@ -1011,13 +1011,13 @@ done:
             }
         }
     }
-    if (gBounceCount != 0) {
+    if (sBounceCount != 0) {
         if (actor->vel.y < -3.0) {
             actor->damping = actor->beh->damping;
         }
-        gBounceSum.x *= actor->speed * actor->beh->bounce / gBounceCount;
-        gBounceSum.y *= actor->speed * actor->beh->bounce / gBounceCount;
-        gBounceSum.z *= actor->speed * actor->beh->bounce / gBounceCount;
+        gBounceSum.x *= actor->speed * actor->beh->bounce / sBounceCount;
+        gBounceSum.y *= actor->speed * actor->beh->bounce / sBounceCount;
+        gBounceSum.z *= actor->speed * actor->beh->bounce / sBounceCount;
         actor->vel = gBounceSum;
     } else {
         if (actor->flags & ACTOR_FLAG_GRAVITY) {
@@ -1029,9 +1029,9 @@ done:
             actor->vel.y = actor->vel.y - gGravity / 7.0f;
         }
         len = sqrtf(actor->vel.x * actor->vel.x + actor->vel.z * actor->vel.z);
-        if (len != 0.0f && gEntrySpeedXZ < len) {
-            actor->vel.x *= gEntrySpeedXZ / len;
-            actor->vel.z *= gEntrySpeedXZ / len;
+        if (len != 0.0f && sEntrySpeedXZ < len) {
+            actor->vel.x *= sEntrySpeedXZ / len;
+            actor->vel.z *= sEntrySpeedXZ / len;
         }
         if (actor->stats != NULL && actor->stats->unk08 != 0) {
             vec3Normalize(&actor->vel);
@@ -1046,19 +1046,19 @@ done:
     if (sqrtf(moved.x * moved.x + moved.z * moved.z) < actor->beh->minSpeed) {
         actor->vel.x = actor->vel.z = 0.0f;
     }
-    velAddPush(&actor->vel.x, &gPlatPush.x);
-    if (gEdgeDist != 0.0f) {
+    velAddPush(&actor->vel.x, &sPlatPush.x);
+    if (sEdgeDist != 0.0f) {
         skip = 0;
-        if (D_8028F89C != NULL) {
+        if (sEntryEdgePoly != NULL) {
             skip = 1;
             if ((gContactCount == 0 || actor->col->unk188 == 0) && actor->vel.y < -3.75 &&
-                (gContactCount == 0 || (gContactCount == 1 && actor->col->planes[0] == D_8028F89C))) {
-                for (i = 0; i <= gSweepSteps; i++) {
-                    vec3Combine(&v, &actor->pos, i / gSweepSteps, &actor->prevPos, 1.0 - i / gSweepSteps);
-                    VADD(&v, &v, &gSphereOffset[gEdgeSphere]);
-                    if (polyEdgeDist(&v, D_8028F89C, actor->col->spheres[gEdgeSphere].unk18, &hit) != 0.0f) {
+                (gContactCount == 0 || (gContactCount == 1 && actor->col->planes[0] == sEntryEdgePoly))) {
+                for (i = 0; i <= sSweepSteps; i++) {
+                    vec3Combine(&v, &actor->pos, i / sSweepSteps, &actor->prevPos, 1.0 - i / sSweepSteps);
+                    VADD(&v, &v, &gSphereOffset[sEdgeSphere]);
+                    if (polyEdgeDist(&v, sEntryEdgePoly, actor->col->spheres[sEdgeSphere].unk18, &hit) != 0.0f) {
                         skip = 0;
-                        gEdgeHit = hit;
+                        sEdgeHit = hit;
                         actor->pos = v;
                         break;
                     }
@@ -1066,10 +1066,10 @@ done:
             }
         }
         for (j = 0; j < 4; j++) {
-            if (actor->col->planes[j] != NULL && gEdgePoly != actor->col->planes[j]) {
-                if (gEdgePoly->n.x * actor->col->planes[j]->n.x + gEdgePoly->n.y * actor->col->planes[j]->n.y +
-                    gEdgePoly->n.z * actor->col->planes[j]->n.z > 0.95) {
-                    if (ABS(gEdgePoly->d - actor->col->planes[j]->d) <= 0.5) {
+            if (actor->col->planes[j] != NULL && sEdgePoly != actor->col->planes[j]) {
+                if (sEdgePoly->n.x * actor->col->planes[j]->n.x + sEdgePoly->n.y * actor->col->planes[j]->n.y +
+                    sEdgePoly->n.z * actor->col->planes[j]->n.z > 0.95) {
+                    if (ABS(sEdgePoly->d - actor->col->planes[j]->d) <= 0.5) {
                         skip = 1;
                     }
                 }
@@ -1077,14 +1077,14 @@ done:
         }
         if (!skip) {
             hit = actor->pos;
-            away.x = actor->pos.x - gEdgeHit.x;
-            away.y = actor->pos.y - gEdgeHit.y;
-            away.z = actor->pos.z - gEdgeHit.z;
+            away.x = actor->pos.x - sEdgeHit.x;
+            away.y = actor->pos.y - sEdgeHit.y;
+            away.z = actor->pos.z - sEdgeHit.z;
             if (actor == &gBall) {
                 if (gContactCount == 0 && away.y < 0.0f && actor->vel.y < 0.0f) {
-                    centre = *(Vec3f *)&gEdgePoly->v[0];
-                    VADD(&centre, &centre, (Vec3f *)&gEdgePoly->v[3]);
-                    VADD(&centre, &centre, (Vec3f *)&gEdgePoly->v[6]);
+                    centre = *(Vec3f *)&sEdgePoly->v[0];
+                    VADD(&centre, &centre, (Vec3f *)&sEdgePoly->v[3]);
+                    VADD(&centre, &centre, (Vec3f *)&sEdgePoly->v[6]);
                     VSCALE(&centre, 1.0 / 3.0);
                     VSUB(&centre, &centre, &actor->pos);
                     if (VDOT(&away, &centre) > 0.0f && VDOT(&actor->vel, &centre) > 0.0f) {
@@ -1096,14 +1096,14 @@ done:
             if ((gContactCount == 0 || actor->col->unk188 == 0) && actor->vel.y < -3.75) {
                 actor->prevPos = actor->pos;
             }
-            VADD(&away, &away, &gSphereOffset[gEdgeSphere]);
+            VADD(&away, &away, &gSphereOffset[sEdgeSphere]);
             vec3Normalize(&away);
-            vec3AddScaled(&actor->pos, &gEdgeHit, &away, actor->col->spheres[gEdgeSphere].unk18);
-            VSUB(&actor->pos, &actor->pos, &gSphereOffset[gEdgeSphere]);
-            if (D_8028F89C != NULL) {
-                actor->vel.x = v.x - gEdgeHit.x;
-                actor->vel.y = v.y - gEdgeHit.y;
-                actor->vel.z = v.z - gEdgeHit.z;
+            vec3AddScaled(&actor->pos, &sEdgeHit, &away, actor->col->spheres[sEdgeSphere].unk18);
+            VSUB(&actor->pos, &actor->pos, &gSphereOffset[sEdgeSphere]);
+            if (sEntryEdgePoly != NULL) {
+                actor->vel.x = v.x - sEdgeHit.x;
+                actor->vel.y = v.y - sEdgeHit.y;
+                actor->vel.z = v.z - sEdgeHit.z;
                 vec3Normalize(&actor->vel);
                 actor->vel.x *= actor->speed * actor->beh->bounce;
                 actor->vel.y *= actor->speed * actor->beh->bounce;
@@ -1117,15 +1117,15 @@ done:
                     actor->vel.z *= actor->speed * actor->beh->bounce;
                 }
                 len = sqrtf(actor->vel.x * actor->vel.x + actor->vel.z * actor->vel.z);
-                if (len != 0.0f && gEntrySpeedXZ < len) {
-                    actor->vel.x *= gEntrySpeedXZ / len;
-                    actor->vel.z *= gEntrySpeedXZ / len;
+                if (len != 0.0f && sEntrySpeedXZ < len) {
+                    actor->vel.x *= sEntrySpeedXZ / len;
+                    actor->vel.z *= sEntrySpeedXZ / len;
                 }
             }
         }
     }
     if (gContactCount == 0) {
-        if (gPrevContacts[0] != NULL) {
+        if (sPrevContacts[0] != NULL) {
             actor->col->unk044[0] = 0;
         } else {
             actor->col->unk044[0]++;
@@ -1133,7 +1133,7 @@ done:
     }
     for (i = 0; i < gContactCount; i++) {
         for (j = 0; j < 4; j++) {
-            if (actor->col->planes[i] == gPrevContacts[j] && actor->col->planes[i] != NULL) {
+            if (actor->col->planes[i] == sPrevContacts[j] && actor->col->planes[i] != NULL) {
                 actor->col->unk044[i]++;
                 break;
             }
@@ -1271,7 +1271,7 @@ f32 atan2Table(f32 y, f32 x);
  *    are the compares the ROM makes (c.le, c.le, c.lt with the branch on
  *    false); cc1 does not invert a float compare, so the source had them
  *    this way round, most likely as early exits.  Likewise
- *    `D_8028F89C->unk04 > p->unk04` loads the global's operand first.
+ *    `sEntryEdgePoly->unk04 > p->unk04` loads the global's operand first.
  *  - refl[] is reached three ways and the ROM tells them apart: through the
  *    vector macros and the struct copies as `(base + n*12)` with the frame
  *    offset in the displacement (0x40($v0), 0x80159830); by plain members
@@ -1409,11 +1409,11 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
             } else {
                 actor->col->unk18A |= 4;
             }
-            gEdgeHit = hit;
-            gEdgeDist = dist;
-            gEdgePoly = poly;
-            D_8028F89C = NULL;
-            gEdgeSphere = i;
+            sEdgeHit = hit;
+            sEdgeDist = dist;
+            sEdgePoly = poly;
+            sEntryEdgePoly = NULL;
+            sEdgeSphere = i;
             if (plat != NULL && plat->path != NULL && plat->path->wait == -3 && actor->kind == ACTOR_KIND_BALL) {
                 if (gGameState[0].level == 0x13) {
                     sfxPlayAt(0x6E, &actor->pos, 100, 0x80);
@@ -1433,14 +1433,14 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
             }
             bounced = 0;
         } else {
-            dist = polyEdgeDist(&gEntryPos, poly, radius, &hit);
+            dist = polyEdgeDist(&sEntryPos, poly, radius, &hit);
             if (dist != 0.0f) {
-                gEdgeHit = hit;
-                gEdgeDist = dist;
-                gEdgePoly = poly;
-                gEdgeSphere = i;
-                if (D_8028F89C == NULL || D_8028F89C->n.y > poly->n.y) {
-                    D_8028F89C = poly;
+                sEdgeHit = hit;
+                sEdgeDist = dist;
+                sEdgePoly = poly;
+                sEdgeSphere = i;
+                if (sEntryEdgePoly == NULL || sEntryEdgePoly->n.y > poly->n.y) {
+                    sEntryEdgePoly = poly;
                 }
             }
             actor->col->planes[gContactCount] = poly;
@@ -1467,21 +1467,21 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
                 bounced = 0;
                 res |= 1;
             } else {
-                refl[gBounceCount] = actor->vel;
+                refl[sBounceCount] = actor->vel;
                 if (plat != NULL) {
-                    VSUB(&refl[gBounceCount], &refl[gBounceCount], &plat->act.vel);
+                    VSUB(&refl[sBounceCount], &refl[sBounceCount], &plat->act.vel);
                 }
-                vec3Reflect(&refl[gBounceCount], normal);
-                if (gEdgeDist == 0.0f && ABS(actor->vel.y) < 2.0 && actor->vel.y < 0.0f) {
-                    refl[gBounceCount].y = 0.0f;
+                vec3Reflect(&refl[sBounceCount], normal);
+                if (sEdgeDist == 0.0f && ABS(actor->vel.y) < 2.0 && actor->vel.y < 0.0f) {
+                    refl[sBounceCount].y = 0.0f;
                 }
                 bounced = 1;
                 if ((actor->flags & ACTOR_FLAG_GRAVITY) && ABS(actor->vel.y) < gGravity && actor->speed < gGravity * 2) {
                     bounced = 0;
                 } else {
-                    if (gPrevContacts[0] != NULL) {
+                    if (sPrevContacts[0] != NULL) {
                         for (axis = 0; axis < 4; axis++) {
-                            if (gPrevContacts[axis] == poly) {
+                            if (sPrevContacts[axis] == poly) {
                                 if (actor->col->unk044[axis] > 0) {
                                     bounced = 0;
                                 }
@@ -1511,35 +1511,35 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
                     }
                     if (plat != NULL) {
                         if (plat->flags & 0x200) {
-                            platVelocityAt(&gPlatPush, plat, &actor->pos, 0);
+                            platVelocityAt(&sPlatPush, plat, &actor->pos, 0);
                         }
                         for (k = 0; k < 3; k++) {
                             if (plat->unk74[k] != 0) {
                                 Vec3f *rv;
 
                                 sfxPlayAt(0x12, &actor->pos, 100, randInt(0x32) + 100);
-                                rv = &refl[gBounceCount];
+                                rv = &refl[sBounceCount];
                                 (&rv->x)[k] *= plat->unk70;
                             }
                         }
                     }
                     if (actor->beh->bounce >= 0.0f) {
-                        bounceVel = refl[gBounceCount];
+                        bounceVel = refl[sBounceCount];
                         bounceVel.x *= actor->speed * gSurfTypes[poly->surf].bounce;
                         bounceVel.y *= actor->speed * gSurfTypes[poly->surf].bounce;
                         bounceVel.z *= actor->speed * gSurfTypes[poly->surf].bounce;
                         actor->col->unk054[gContactCount - 1] = 0;
-                        vec3AccScaled(&gBounceSum, &refl[gBounceCount], gSurfTypes[poly->surf].bounce);
-                        gBounceCount++;
-                        gImpactCount++;
+                        vec3AccScaled(&gBounceSum, &refl[sBounceCount], gSurfTypes[poly->surf].bounce);
+                        sBounceCount++;
+                        sImpactCount++;
                     } else {
                         bounced = 0;
-                        gImpactCount++;
+                        sImpactCount++;
                     }
                 }
                 if (bounced == 0 || actor->beh->bounce <= 0.0f) {
                     if (poly->surf == SURF_WATER) {
-                        waterWake(&pos, &actor->vel, plat, pos.y + depth + 2.0f, gEntrySpeedXZ, (Quat *)poly);
+                        waterWake(&pos, &actor->vel, plat, pos.y + depth + 2.0f, sEntrySpeedXZ, (Quat *)poly);
                     }
                     if (poly->surf == SURF_RIPPLE) {
                         vn = PDOT(&actor->vel, poly);
@@ -1807,10 +1807,10 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
         dir.z *= fc * ABS((&turn.x)[axis]);
         VADD(&actor->vel, &actor->vel, &dir);
         VSUB(&actor->prevPos, &actor->prevPos, &dir);
-        if (gBounceCount != 0) {
+        if (sBounceCount != 0) {
             VADD(&bounceVel, &bounceVel, &dir);
-            VSUB(&gBounceSum, &gBounceSum, &refl[gBounceCount - 1]);
-            vec3AccScaled(&dir, &refl[gBounceCount - 1], actor->speed);
+            VSUB(&gBounceSum, &gBounceSum, &refl[sBounceCount - 1]);
+            vec3AccScaled(&dir, &refl[sBounceCount - 1], actor->speed);
             vec3Normalize(&dir);
             VADD(&gBounceSum, &gBounceSum, &dir);
         }

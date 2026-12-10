@@ -1190,7 +1190,7 @@ s32 conditionTest(Condition *c) {
                     if (p->parent != NULL) {
                         if (ABS(VEC_AT(p->act.pos, c->value) - VEC_AT(p->parent->act.pos, c->value) -
                                 p->conf->bounds[c->value]) > 0.0001 ||
-                            ABS(VEC_AT(p->act.unk4C, c->value) - VEC_AT(p->parent->act.unk4C, c->value) -
+                            ABS(VEC_AT(p->act.carryPos, c->value) - VEC_AT(p->parent->act.carryPos, c->value) -
                                 p->conf->bounds[c->value]) <= 0.0001) {
                             return 0;
                         }
@@ -1204,7 +1204,7 @@ s32 conditionTest(Condition *c) {
                     if (p->parent != NULL) {
                         if (ABS(VEC_AT(p->act.pos, c->value - 3) - VEC_AT(p->parent->act.pos, c->value -
                                 3) - p->conf->bounds[c->value - 3] - p->conf->bounds[c->value]) > 0.0001 ||
-                            ABS(VEC_AT(p->act.unk4C, c->value - 3) - VEC_AT(p->parent->act.unk4C, c->value -
+                            ABS(VEC_AT(p->act.carryPos, c->value - 3) - VEC_AT(p->parent->act.carryPos, c->value -
                                 3) - p->conf->bounds[c->value - 3] - p->conf->bounds[c->value]) <= 0.0001) {
                             return 0;
                         }

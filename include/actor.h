@@ -202,8 +202,9 @@ struct Actor {
     /* 0x30 */ f32   radius;            /* bounding radius (actorUpdateRadius). nine files */
     /* 0x34 */ Vec3f pos;               /* fourteen files */
     /* 0x40 */ Vec3f prevPos;           /* pos before actorMove's step. 8015C350, 80165340, 80180A80, 8019A990 */
-    /* 0x4C */ Vec3f unk4C;             /* 80179810: platFollowParent copies pos here whole (lw/sw x3, 0x8017AE34);
-                                         * platCarry's second argument */
+    /* 0x4C */ Vec3f carryPos;          /* platCarry's second argument: pos carried round by the platform, before
+                                         * its push. 80179810: platFollowParent copies pos here whole (lw/sw x3,
+                                         * 0x8017AE34) */
     /* 0x58 */ Vec3f vel;               /* nine files */
     /* 0x64 */ Vec3f prevVel;           /* vel at the top of actorUpdate. A Vec3f: playerSetState copies it
                                          * whole into vel (lw/sw x3, 0x80167D5C..0x80167D74), and
@@ -319,7 +320,7 @@ struct ActorList {
 }; /* 0xE8 */
 
 void eulerToQuat(Quat *q, f32 *angles);
-s32 func_8015C4C8(void);
+s32 playerHoldsBall(void);
 void actorListsInit(void);
 void actorSortInsert(Actor *actor);
 void actorLink(Actor *actor);
@@ -346,6 +347,6 @@ void actorRandomSpinAxis(Actor *actor);
  * the same array). (ball.c) */
 extern ActBeh gActBeh[];
 extern u8 gPhysicsOn;
-extern f32 D_801EEB68;
+extern f32 gProbeHeight;
 
 #endif /* ACTOR_H */

@@ -2174,7 +2174,7 @@ void nmeUpdate(s32 idx) {
                 sfxSlotStop(&gNmes[idx].sfx[1]);
             }
         }
-        if (gNmes[idx].actor.kind == 0x1D && gPlayerActor.stats->state != 0x2A && !func_8015C4C8() &&
+        if (gNmes[idx].actor.kind == 0x1D && gPlayerActor.stats->state != 0x2A && !playerHoldsBall() &&
             gPlayerActor.stats->state != 0x24 && gPlayerActor.stats->state != 9 &&
             gPlayerActor.stats->state != 0x1C && gPlayerActor.stats->state != 0x12 && gPlayer.otherGlove == 0) {
             d = vecXZDist(&gPlayerActor.pos, &gNmes[idx].actor.pos);

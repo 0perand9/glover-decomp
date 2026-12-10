@@ -790,7 +790,7 @@ void powerUpStart(s32 arg0, s32 arg1) {
     s32 i;
 
     if (arg0 == 11 && gBallState.growth == 0.0f) {
-        func_801B392C(5);
+        ballTextureMixKind(5);
         *D_8029F438 = gBallTextures[5]->pixels;
         *D_8029F96C = gBallTextures[5]->palette;
         *D_8029F45C = gBallTextures[5]->pixels;
@@ -879,7 +879,7 @@ void powerUpStart(s32 arg0, s32 arg1) {
         powerUpEnd(11);
     case 11:
         if (gBallState.unk104 == 0) {
-            func_801B392C(arg0 - 6);
+            ballTextureMixKind(arg0 - 6);
             *D_8029F438 = gBallTextures[arg0 - 6]->pixels;
             *D_8029F96C = gBallTextures[arg0 - 6]->palette;
             *D_8029F45C = gBallTextures[arg0 - 6]->pixels;
@@ -913,7 +913,7 @@ void powerUpStart(s32 arg0, s32 arg1) {
         D_801EFCFC = 0;
         gBall.flags = gActBeh[gBallState.kind].flags;
         powerUpEnd(14);
-        if (func_8015C4C8() == 0) {
+        if (playerHoldsBall() == 0) {
             gBallState.unk1A = 50;
         }
         powerUpLoadModel(&gBallState.unk020, arg0, 0.2f);
@@ -923,7 +923,7 @@ void powerUpStart(s32 arg0, s32 arg1) {
         D_801EFCFC = 0;
         gBall.flags = gActBeh[gBallState.kind].flags;
         powerUpEnd(13);
-        if (func_8015C4C8() == 0) {
+        if (playerHoldsBall() == 0) {
             gBallState.unk1A = 50;
         }
         powerUpLoadModel(&gBallState.unk020, arg0, 0.2f);
@@ -1086,7 +1086,7 @@ void powerUpEnd(s32 arg0) {
         case 11:
         case 12:
             if (gBallState.unk104 == 0) {
-                func_801B392C(0);
+                ballTextureMixKind(0);
                 *D_8029F438 = gBallTextures[0]->pixels;
                 *D_8029F96C = gBallTextures[0]->palette;
                 *D_8029F45C = gBallTextures[6]->pixels;
@@ -1132,7 +1132,7 @@ void powerUpEnd(s32 arg0) {
                 } else {
                     gBall.pos = gPlayerActor.pos;
                     gBall.prevPos = gPlayerActor.pos;
-                    gBall.unk4C = gPlayerActor.pos;
+                    gBall.carryPos = gPlayerActor.pos;
                     playerSetState(3);
                 }
             }
@@ -1206,7 +1206,7 @@ void garibCollected(Vec3f *pos, s16 arg1, s16 arg2) {
         sfxPlayAt(0x110, &gPlayerActor.pos, 100, 0x80);
         if (gPlayer.otherGlove == 0 && gGameState[0].level != 0x13
             && gPlayerActor.stats->state != 0x14 && gPlayerActor.stats->state != 0x21
-            && func_8015C4C8() == 0 && gPlayerActor.owner == NULL) {
+            && playerHoldsBall() == 0 && gPlayerActor.owner == NULL) {
             animPlay(&gPlayerActor, 0xD, 0, 0, 0.0f);
             gPlayerActor.targetRot.y = gCamEye.rot.y;
             gPlayerActor.stats->state = 0x29;
