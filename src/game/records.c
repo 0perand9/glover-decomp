@@ -86,7 +86,7 @@ extern LevelBest   gBestTimes[];
 extern HiScore     gHiScores[];
 /* The six best-times headings and the two page titles, one pointer per
  * language. */
-extern char       *D_801EABA8[][3];
+extern char       *gMsgLevelNames[][3];
 
 /* THIS OBJECT'S .data, vram 0x801E6630..0x801E66A4 (ROM 0xE7630..0xE76A4),
  * in the ROM's order: 16-aligned behind title.c's "amb" debris;
@@ -307,31 +307,31 @@ static void recordsDrawTimes(char *title, s32 first) {
 
     textPrint(40.0f - sRecordsSlide, 60, 0xFF, 0xFF, 0x80, 0xFF, 0.7f, 0.7f, TEXT_STATE_NEW, title, TEXT_ALIGN_LEFT);
     textSetFont(TEXT_FONT_HELP);
-    sprintf(buf, "%6s", D_801EABA8[MSG_STAGE_1][gGameState[0].language]);
+    sprintf(buf, "%6s", gMsgLevelNames[MSG_STAGE_1][gGameState[0].language]);
     textPrint(sRecordsSlide + 55.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
     sprintf(buf, "%3s", gBestTimes[first].name);
     textPrint(sRecordsSlide + 170.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
     sprintf(buf, "%i:%02i", (s16)(gBestTimes[first].score / 60), (s16)(gBestTimes[first].score % 60));
     textPrint(sRecordsSlide + 235.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
-    sprintf(buf, "%6s", D_801EABA8[MSG_STAGE_2][gGameState[0].language]);
+    sprintf(buf, "%6s", gMsgLevelNames[MSG_STAGE_2][gGameState[0].language]);
     textPrint(55.0f - sRecordsSlide, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
     sprintf(buf, "%3s", gBestTimes[first + 1].name);
     textPrint(170.0f - sRecordsSlide, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
     sprintf(buf, "%i:%02i", (s16)(gBestTimes[first + 1].score / 60), (s16)(gBestTimes[first + 1].score % 60));
     textPrint(235.0f - sRecordsSlide, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
-    sprintf(buf, "%6s", D_801EABA8[MSG_STAGE_3][gGameState[0].language]);
+    sprintf(buf, "%6s", gMsgLevelNames[MSG_STAGE_3][gGameState[0].language]);
     textPrint(sRecordsSlide + 55.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
     sprintf(buf, "%3s", gBestTimes[first + 2].name);
     textPrint(sRecordsSlide + 170.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
     sprintf(buf, "%i:%02i", (s16)(gBestTimes[first + 2].score / 60), (s16)(gBestTimes[first + 2].score % 60));
     textPrint(sRecordsSlide + 235.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
-    sprintf(buf, "%6s", D_801EABA8[MSG_STAGE_BOSS][gGameState[0].language]);
+    sprintf(buf, "%6s", gMsgLevelNames[MSG_STAGE_BOSS][gGameState[0].language]);
     textPrint(55.0f - sRecordsSlide, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
     sprintf(buf, "%3s", gBestTimes[first + 3].name);
     textPrint(170.0f - sRecordsSlide, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
     sprintf(buf, "%i:%02i", (s16)(gBestTimes[first + 3].score / 60), (s16)(gBestTimes[first + 3].score % 60));
     textPrint(235.0f - sRecordsSlide, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
-    sprintf(buf, "%6s", D_801EABA8[MSG_STAGE_BONUS][gGameState[0].language]);
+    sprintf(buf, "%6s", gMsgLevelNames[MSG_STAGE_BONUS][gGameState[0].language]);
     textPrint(sRecordsSlide + 55.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
     sprintf(buf, "%3s", gBestTimes[first + 4].name);
     textPrint(sRecordsSlide + 170.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
@@ -533,22 +533,22 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1) {
         }
         break;
     case 0:
-        recordsDrawTimes(D_801EABA8[MSG_WORLD_ATLANTIS][gGameState[0].language], 0);
+        recordsDrawTimes(gMsgLevelNames[MSG_WORLD_ATLANTIS][gGameState[0].language], 0);
         break;
     case 1:
-        recordsDrawTimes(D_801EABA8[MSG_WORLD_CARNIVAL][gGameState[0].language], 5);
+        recordsDrawTimes(gMsgLevelNames[MSG_WORLD_CARNIVAL][gGameState[0].language], 5);
         break;
     case 2:
-        recordsDrawTimes(D_801EABA8[MSG_WORLD_PIRATES][gGameState[0].language], 10);
+        recordsDrawTimes(gMsgLevelNames[MSG_WORLD_PIRATES][gGameState[0].language], 10);
         break;
     case 3:
-        recordsDrawTimes(D_801EABA8[MSG_WORLD_PREHISTORIC][gGameState[0].language], 15);
+        recordsDrawTimes(gMsgLevelNames[MSG_WORLD_PREHISTORIC][gGameState[0].language], 15);
         break;
     case 4:
-        recordsDrawTimes(D_801EABA8[MSG_WORLD_FEAR][gGameState[0].language], 20);
+        recordsDrawTimes(gMsgLevelNames[MSG_WORLD_FEAR][gGameState[0].language], 20);
         break;
     case 5:
-        recordsDrawTimes(D_801EABA8[MSG_WORLD_SPACE][gGameState[0].language], 25);
+        recordsDrawTimes(gMsgLevelNames[MSG_WORLD_SPACE][gGameState[0].language], 25);
         break;
     }
     menuNavigate(arg0, arg1);

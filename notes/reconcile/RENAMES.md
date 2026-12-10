@@ -574,8 +574,10 @@ the scheduler record's members (`Sched`/`GameCtx`, OSSched's roles) and its
 globals; include/variables.h and include/functions.h follow the tables.
 
 Refactor step 2, frontend (notes/names/frontend.tsv from "refactor step 2"):
-the variables the step made static take the `s` prefix (98 rows, each
-scoped to its file); func_8010E0D0 -> menuItemNop, func_8010E558 ->
+the variables the step made static take the `s` prefix (98 `static`
+rows continuing their address-name rows: a chain, as player.tsv has); func_8010E0D0 -> menuItemNop, func_8010E558 ->
 menuFadeWait, D_801F6C88 -> gMenuCallOnLeave, and records.c's and
-slotsel.c's file-local address names. include/menu.h, title.h and
+slotsel.c's file-local address names; D_801EABA8 -> gMsgLevelNames,
+D_801EADEC -> gMsgCredits (the two message tables only frontend files
+read). include/menu.h, title.h and
 records.h follow the table.

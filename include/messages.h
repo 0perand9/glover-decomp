@@ -22,7 +22,7 @@ enum MsgLevelEnd {          /* D_801EAB78 */
     MSG_END_YOU_MISSED,     /* "BUT YOU MISSED" */
     MSG_END_BONUS_LEVELS
 };
-enum MsgLevelNames {        /* D_801EABA8 */
+enum MsgLevelNames {        /* gMsgLevelNames */
     MSG_WORLD_ATLANTIS,
     MSG_WORLD_CARNIVAL,
     MSG_WORLD_PIRATES,
@@ -104,14 +104,14 @@ extern char *D_801EAB48[LANG_COUNT];
 extern char *D_801EAB54[LANG_COUNT];
 extern char *D_801EAB60[LANG_COUNT];
 extern char *D_801EAB78[][LANG_COUNT];
-extern char *D_801EABA8[][LANG_COUNT];
+extern char *gMsgLevelNames[][LANG_COUNT];
 extern char *D_801EAC2C[][LANG_COUNT];
 extern char *D_801EAC68[][LANG_COUNT];
 extern char *D_801EACE0;
 extern char *D_801EACE4[][LANG_COUNT];
 extern char *D_801EAD20[][LANG_COUNT];
 extern char *D_801EADB0[][LANG_COUNT];
-extern char *D_801EADEC[LANG_COUNT];
+extern char *gMsgCredits[LANG_COUNT];
 extern char *D_801EADF8[][LANG_COUNT];
 extern char *D_801EAEAC[][LANG_COUNT];
 extern char *D_801EAEF4[LANG_COUNT];

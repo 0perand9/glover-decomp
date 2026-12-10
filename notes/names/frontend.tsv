@@ -493,3 +493,5 @@ static	D_801F6CA0	sCreditsHeading	src/game/records.c	creditsPageDraw draws D_801
 static	D_801F6CB4	sCreditsSlideX	src/game/records.c	creditsPageDraw: the x offset the heading slides by (from -300, out past 500), easing a third a tick
 static	D_801F6CB8	sCreditsRiseY	src/game/records.c	creditsPageDraw: the y offset (from 300) the name line rises by, a third of it on screen
 static	D_801F6DB0	sRecordsTicks	src/game/records.c	cleared by recordsInit, incremented by every recordsUpdate; nothing reads it
+var	D_801EABA8	gMsgLevelNames	-	messages.c: the six world names then the five stage names ("ATLANTIS" .. "OUT OF THIS WORLD", "LEVEL 1" .. "BONUS"), three languages to a row; recordsUpdate and recordsDrawTimes read them
+var	D_801EADEC	gMsgCredits	-	messages.c: { "CREDITS", "CREDITS", "ABSPANN" }; optionsUpdate draws it as the CREDITS row

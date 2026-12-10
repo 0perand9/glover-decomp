@@ -99,7 +99,7 @@ char *D_801EAB78[3][LANG_COUNT] = {
 
 /* "TIME UP" -- levelcode.c, and game.c's eowScn, which
  * indexes it [gGameState[0].prevWorld][lang]: for a nonzero unk04 that reads
- * past its end into D_801EABA8. It is a table of its own all the same: the next
+ * past its end into gMsgLevelNames. It is a table of its own all the same: the next
  * table's first string lies ABOVE this one's in .rodata, which is where a
  * new initialiser's strings start. */
 char *D_801EAB9C[LANG_COUNT] = { "TIME UP", "TEMPS ECOULE", "ZEIT ABGELAUFEN" };
@@ -107,7 +107,7 @@ char *D_801EAB9C[LANG_COUNT] = { "TIME UP", "TEMPS ECOULE", "ZEIT ABGELAUFEN" };
  * recordsUpdate rows 0..5, recordsDrawTimes rows 6..10 (it once had the stage
  * names as a D_801EABF0 of their own; their strings lie below the world
  * names', so they are rows of this initialiser). */
-char *D_801EABA8[11][LANG_COUNT] = {
+char *gMsgLevelNames[11][LANG_COUNT] = {
     { "ATLANTIS", "ATLANTIS", "ATLANTIS" },
     { "CARNIVAL", "CARNAVAL", "KARNEVAL" },
     { "PIRATES", "PIRATES", "PIRATEN" },
@@ -195,7 +195,7 @@ char *D_801EADB0[5][LANG_COUNT] = {
 };
 
 /* "CREDITS" -- options.c (optionsUpdate). */
-char *D_801EADEC[LANG_COUNT] = { "CREDITS", "CREDITS", "ABSPANN" };
+char *gMsgCredits[LANG_COUNT] = { "CREDITS", "CREDITS", "ABSPANN" };
 /* The save-slot screen's messages and the shared ones behind them --
  * slotsel.c (slotSelUpdate, rows 0..12), row 10 "BACK" in five files,
  * rows 13 and 14 in game.c (timeTrial) and namescr.c
