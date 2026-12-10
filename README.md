@@ -9,32 +9,45 @@ baserom.z64   sha1 270be17b3c8da9b88a7b99c2a545b0bce16837f4   8,388,608 bytes
 
 ## Status
 
-**96.50% of the code segment is C**, byte-for-byte identical to the original ROM
-(`make progress`, 2026-12-09). **98.90%** of what can be C is: 24,400 B of
-the rest was assembly in the original too, and is built here from source
-that will never be C (the RSP microcode, libultra's `.s` objects, SN's
-exception code; the rule is in `tools/progress.py`'s docstring).
+**97.17% of the code segment is C**, byte-for-byte identical to the original ROM
+(`make progress`, 2026-12-10). **99.99%** of what can be C is. The rest of the
+code segment is not work, in two categories that `tools/progress.py` shows on
+their own lines (the rules are in its docstring):
+
+* **original assembly**, 24,464 B: assembly in the original too, built here
+  from source that will never be C (the RSP microcode, libultra's `.s`
+  objects, SN's exception code, the crt0);
+* **linker output (fill and debris)**, 3,908 B: what the original linker put
+  between objects -- 16-byte alignment zeros, which the build makes with a
+  rule, and fragments of its own memory, copied into
+  `src/sn/linker_debris.s` with the documented unowned items
+  (`notes/LINKER_FILL.md`).
+
+What is left is 80 B: the 64-byte ROM header and seven variables still
+placed from `src/sn/linker_debris.s` that their `.c` files can now define.
 
 ```
-built from C                     970,008 B   96.50%
-built from assembly               35,172 B    3.50%
-  of which original assembly      24,400 B
-code segment total             1,005,180 B
-C, excluding original assembly   970,008 of 980,780 B   98.90%
+built from C                          976,796 B   97.17%
+built from assembly                    28,452 B    2.83%
+  of which original assembly           24,464 B
+  of which linker output                3,908 B
+code segment total                  1,005,248 B
+C, excluding original assembly
+  and linker output                 976,796 of 976,876 B   99.99%
                                     (+ 7,379,328 B of assets, built from 233
                                        extracted files and excluded below)
 ```
 
 | | game | SDK libraries | total |
 |---|---|---|---|
-| source files | 50 | 121 | 171 |
-| of those, complete (no assembly left) | 49 | 121 | 170 |
-| functions still in assembly (`GLOBAL_ASM`) | 1 | 0 | 1 |
+| source files | 59 | 126 | 185 |
+| of those, complete (no assembly left) | 59 | 126 | 185 |
+| functions still in assembly (`GLOBAL_ASM`) | 0 | 0 | 0 |
 | data still pulled in as assembly (`GLOBAL_ASM`) | 0 | 0 | 0 |
 
 | | |
 |---|---|
-| object boundaries proved | 147 (plus 42 bets, 0 unaligned) |
+| object boundaries proved | 151 (plus 42 bets, 0 unaligned) |
 
 Run `make progress` for live numbers.
 
@@ -54,7 +67,7 @@ shrunk since), from the linker map:
 | 12,736 | RSP microcode: rspboot, F3DEX 1.21 (fifo), Sprite2D, aspMain text, built from armips source in `src/rsp/` (`notes/MICROCODE.md`); their 4,800 bytes of DMEM data likewise | no -- assembly in the original |
 | 2,160 | SN's hand-written exception code, built from readable source in `src/sn/exception.s` (`notes/FUNCTION_REGIONS.md`, section 6) | no -- assembly in the original |
 | 4,448 | libultra's hand-written `.s` objects | no -- assembly in the original |
-| 1,228 | linker fill and seam records | no |
+| 1,228 | linker fill and seam records (since 2026-12-10 an alignment rule plus `src/sn/linker_debris.s`, `notes/LINKER_FILL.md`) | no |
 | 536 | `func_80191284` (landed 2026-12-10, now C) | yes |
 
 So the game's GCC functions are done (`func_80191284`, the last, landed on 2026-12-10); the data is the job that is left.

@@ -10,11 +10,15 @@ from armips source in `src/rsp/`, byte-for-byte; none of them was ever C.
 | `gspSprite2D` | Sprite2D, SDK microcode release 2.0H, XBUS output | 0x801BDB40, 0xEA0 | 0x801F2E40, 0x800 |
 | `aspMain` | the SDK's audio microcode (libaudio's ABI) | 0x801BE9E0, 0xE20 | 0x801F3E00, 0x2C0 |
 
-Not attributed: the one zero word at 0x801BC70C (`pad_801BC70C`, alignment
-in front of the first 16-aligned microcode), and 0x7C0 zero bytes at
-0x801F3640..0x801F3E00 (`main_data_801F3640`), between gspSprite2D's data and
-aspMain's. No task, pointer or table reaches those bytes, so they are not
-shown to belong to either.
+Not attributed: the one zero word at 0x801BC70C (alignment in front of the
+first 16-aligned microcode; now the link's ALIGN(16), notes/LINKER_FILL.md),
+and 0x7C0 zero bytes at 0x801F3640..0x801F3E00, between gspSprite2D's data
+and aspMain's. No task, pointer or table reaches those bytes. Re-examined on
+2026-12-10 (notes/LINKER_FILL.md, "The zero run"): 0x800 + 0x7C0 is exactly
+the DMEM below the OSTask at 0xFC0, but gspF3DEX_fifo's image in the same
+link is the fixed 0x800 and Sprite2D's code uses nothing an 0xFC0 image would
+add, so they are still not shown to belong to either. They are the piece
+`.unowned.801F3640` of src/sn/linker_debris.s.
 
 ## How each was identified
 
@@ -189,11 +193,6 @@ done.
 
 ## Coverage
 
-`tools/progress.py` counts `build/rsp/*.o` as assembly, as it counted
-`main1f2` and `main_asmblob_8011C720`: coverage did not move. A proposal, not
-applied: count bytes that were assembly in the original and are now built
-from readable, reassembling source (the microcode, libultra's `.s` objects,
-SN's exception code) as a third category, "original assembly, as source",
-excluded from the C denominator. They are not decompilation work and never
-will be C, so leaving them in "remaining" overstates what is left by
-~17 KB.
+`tools/progress.py` counts `build/rsp/*.o` as original assembly (owner ruling
+of 2026-12-09, third set): a category of its own, out of the second figure's
+denominator, as are libultra's `.s` objects and SN's exception code.
