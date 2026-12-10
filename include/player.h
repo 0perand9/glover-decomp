@@ -2,8 +2,8 @@
 #define PLAYER_H
 
 /*
- * src/game/player.c (player): Glover: player* (playerCanEnterState,
- * playerCatapultUpdate, ...), the state machine func_8016A058
+ * src/game/player.c (player): Glover -- the player record, its states and
+ * the state machine (playerSetState, playerUpdate, playerDamage, ...)
  */
 
 #include "types.h"
@@ -62,7 +62,7 @@
  * them once per block, where the two spellings assemble identically. */
 struct Player {
     /* 0x000 */ s16    stateLock;
-    /* 0x002 */ s16    unk02;
+    /* 0x002 */ s16    actionDelay;
     /* 0x004 */ s16    unk04;      /* the head's decrement: la $a0 + lh/sh 0($a0),
                                     * where a plain scalar folds both */
     /* 0x006 */ u8     unk06[2];
@@ -81,9 +81,9 @@ struct Player {
     /* 0x01E */ s16    deathTimer;
     /* 0x020 */ s16    idleFrames;      /* case 0 opens by putting &it in $s1
                                     * (0x8016ACBC) and works off that base */
-    /* 0x022 */ u8     unk22;      /* case 39: la + lbu/sb 0($s2) */
+    /* 0x022 */ u8     hopCount;      /* case 39: la + lbu/sb 0($s2) */
     /* 0x023 */ u8     unk23;      /* lbu/sb 0($a1) across 0x8016A7D0..0x8016A820 */
-    /* 0x024 */ s16    unk24;      /* 80165340 (playerSetState): la + lh / sh 0($a0) at
+    /* 0x024 */ s16    bounceCount;      /* 80165340 (playerSetState): la + lh / sh 0($a0) at
                                     * 0x80167CD0..0x80167D18 (`slti 4`, then `addiu 1`),
                                     * `sh $zero` at 0x80168A64 */
     /* 0x026 */ s16    unk26;
@@ -95,9 +95,9 @@ struct Player {
     /* 0x1F8 */ Actor  unk1F8;     /* three more actor records: playerCompanionsUpdate works on each by */
     /* 0x2DC */ Actor  unk2DC;     /* its members (their unkC8, unk78, unk9C, unkBC ...) off one */
     /* 0x3C0 */ Actor  unk3C0;     /* base register each */
-    /* 0x4A4 */ f32    unk4A4;
+    /* 0x4A4 */ f32    ledgeDepth;
     /* 0x4A8 */ Vec3f   unk4A8;
-    /* 0x4B4 */ s16    unk4B4;     /* 80165340 (playerCanEnterState): lhu / addiu 1 / sh 0($a1) at
+    /* 0x4B4 */ s16    wallFrames;     /* 80165340 (playerCanEnterState): lhu / addiu 1 / sh 0($a1) at
                                     * 0x80167138..0x80167150, the old value sign-extended and
                                     * compared (`slti 3`); `sh $zero` at 0x801671D0 */
     /* 0x4B6 */ u8     unk4B6[2];
@@ -137,7 +137,7 @@ struct Player {
     /* 0x50C */ f32    unk50C;     /* la + lwc1 0($reg) at 0x8016DF74, 0x8016E048 */
     /* 0x510 */ s32    unk510;     /* 80179810; lw at 0x80172024, sw at 0x80172044 */
     /* 0x514 */ s32    unk514;     /* 80165340 (playerUpdate): lw at 0x80172034, tested for zero */
-    /* 0x518 */ Pcl   *unk518;     /* func_80175560 stores pclSpawn's result here; 801B4010
+    /* 0x518 */ Pcl   *unk518;     /* playerMakeBallCopy stores pclSpawn's result here; 801B4010
                                     * reads it as an actor, which a Pcl opens with */
     /* 0x51C */ s16    unk51C;
     /* 0x51E */ u8     unk51E[2];
@@ -181,37 +181,48 @@ struct Player {
     /* 0x574 */ SfxSlot sfx[2];
 };                                  /* 0x5AC */
 
-/* The player's states: gPlayerActor.unkD4->unk04, set by playerSetState,
- * run by playerStateUpdate, chained by gPlayerStateTable and
+/* The player's states: gPlayerActor.stats->state, set by playerSetState,
+ * run by playerStateUpdate, chained by sPlayerStateTable and
  * playerCanEnterState (notes/subsystems/player.md has the evidence for each).
  * Only the states whose bodies show what they are have a name; the others
- * stay numbers. */
-#define PLAYER_STATE_IDLE        0x00 /* stick still, on the ground, slow; idle animations past 400 frames */
-#define PLAYER_STATE_WALK        0x01 /* stick > 5 on the ground; gait and footsteps by speed */
-#define PLAYER_STATE_AIR         0x02 /* entered (playerSetState) it is the jump, A on the ground; stored directly it is the fall */
-#define PLAYER_STATE_BALL        0x03 /* the ball is the player's (ball.unk2C), the stick pushes the ball */
-#define PLAYER_STATE_SKID        0x07 /* the stick reversed at speed, or a slippery surface; dust */
-#define PLAYER_STATE_CROUCH      0x08 /* Z held on the ground: contact size 4 */
-#define PLAYER_STATE_CROUCH_END  0x0A /* Z let go: size 13 again */
-#define PLAYER_STATE_LAND        0x11 /* touching ground after the air states */
-#define PLAYER_STATE_POUND       0x12 /* Z in the air: held still, then falling at -14 */
-#define PLAYER_STATE_POUND_LAND  0x13 /* its landing: dust, sound, the footprint blast */
-#define PLAYER_STATE_ON_BALL     0x14 /* L with the ball: standing on it (contact forced), the stick rolls it */
-#define PLAYER_STATE_CRAWL       0x15 /* the stick while crouched */
-#define PLAYER_STATE_EDGE_CLIMB  0x17 /* back up from EDGE_HANG */
-#define PLAYER_STATE_EDGE_HANG   0x18 /* walked slowly over an edge with a drop of 30 beyond: turned round and held at the edge */
-#define PLAYER_STATE_LEDGE_GRAB  0x19 /* in the air, the probe 18 ahead finds a floor within 12: held at its edge */
-#define PLAYER_STATE_LEDGE_CLIMB 0x1A /* up from LEDGE_GRAB, 16 above the probe */
-#define PLAYER_STATE_LEDGE_DROP  0x1B /* Z, or the stick one way, from EDGE_HANG / LEDGE_GRAB: pushed off */
-#define PLAYER_STATE_HURT        0x1C /* playerDamage and playerDie */
-#define PLAYER_STATE_PUSH        0x1D /* walking into a wall for more than three frames */
-#define PLAYER_STATE_CAST        0x20 /* R with a potion (gPlayerStats[22]): the potion's projectiles and lights */
-#define PLAYER_STATE_TAKE_BALL   0x22 /* B with the ball within 40 (playerCanTakeBall): moved onto it, then BALL */
-#define PLAYER_STATE_SLIDE       0x23 /* landed on a slope steeper than its surface allows (playerCheckSlide) */
-#define PLAYER_STATE_RIDE        0x24 /* on the back of gPlayerActor.unk2C (playerRideUpdate); Z lets go */
-#define PLAYER_STATE_LOCATE      0x2A /* B held with no ball to take: the thought bubble points to the ball (or the nearest garib) */
+ * stay numbers (45 in all, the table's size). "High" and "long" are the two
+ * throws' paths: playerThrowHigh launches upward twice its push,
+ * playerThrowLong pushes 14 for 5.25 upward. */
+enum PlayerState {
+    PLAYER_STATE_IDLE        = 0x00, /* stick still, on the ground, slow; idle animations past 400 frames */
+    PLAYER_STATE_WALK        = 0x01, /* stick > 5 on the ground; gait and footsteps by speed */
+    PLAYER_STATE_AIR         = 0x02, /* entered (playerSetState) it is the jump, A on the ground; stored directly it is the fall */
+    PLAYER_STATE_BALL        = 0x03, /* the ball is the player's (ball.unk2C), the stick pushes the ball */
+    PLAYER_STATE_THROW_HIGH  = 0x04, /* B let go in AIM_HIGH (its only way in): a frame later playerThrowHigh launches the ball; sound 0xA7 */
+    PLAYER_STATE_AIM_LONG    = 0x05, /* A held 3 frames with the ball: the player held still, a stand-in of the ball sent along playerThrowLong's path; Z cancels */
+    PLAYER_STATE_THROW_LONG  = 0x06, /* A let go in AIM_LONG (its only way in): a frame later playerThrowLong launches the ball; sound 0xAB */
+    PLAYER_STATE_SKID        = 0x07, /* the stick reversed at speed, or a slippery surface; dust */
+    PLAYER_STATE_CROUCH      = 0x08, /* Z held on the ground: contact size 4 */
+    PLAYER_STATE_CROUCH_END  = 0x0A, /* Z let go: size 13 again */
+    PLAYER_STATE_AIM_HIGH    = 0x0B, /* B held 5 frames with the ball within five radii in height: as AIM_LONG, along playerThrowHigh's path */
+    PLAYER_STATE_LAND        = 0x11, /* touching ground after the air states */
+    PLAYER_STATE_POUND       = 0x12, /* Z in the air: held still, then falling at -14 */
+    PLAYER_STATE_POUND_LAND  = 0x13, /* its landing: dust, sound, the footprint blast */
+    PLAYER_STATE_ON_BALL     = 0x14, /* L with the ball: standing on it (contact forced), the stick rolls it */
+    PLAYER_STATE_CRAWL       = 0x15, /* the stick while crouched */
+    PLAYER_STATE_LUNGE       = 0x16, /* Z tapped on the ground: size 6.5, a hop at frame 4, pushed forward to frame 21 */
+    PLAYER_STATE_EDGE_CLIMB  = 0x17, /* back up from EDGE_HANG */
+    PLAYER_STATE_EDGE_HANG   = 0x18, /* walked slowly over an edge with a drop of 30 beyond: turned round and held at the edge */
+    PLAYER_STATE_LEDGE_GRAB  = 0x19, /* in the air, the probe 18 ahead finds a floor within 12: held at its edge */
+    PLAYER_STATE_LEDGE_CLIMB = 0x1A, /* up from LEDGE_GRAB, 16 above the probe */
+    PLAYER_STATE_LEDGE_DROP  = 0x1B, /* Z, or the stick one way, from EDGE_HANG / LEDGE_GRAB: pushed off */
+    PLAYER_STATE_HURT        = 0x1C, /* playerDamage and playerDie */
+    PLAYER_STATE_PUSH        = 0x1D, /* walking into a wall for more than three frames */
+    PLAYER_STATE_CAST        = 0x20, /* R with a potion (gPlayerStats[PSTAT_POTION]): the potion's projectiles and lights */
+    PLAYER_STATE_TAKE_BALL   = 0x22, /* B with the ball within 40 (playerCanTakeBall): moved onto it, then BALL */
+    PLAYER_STATE_SLIDE       = 0x23, /* landed on a slope steeper than its surface allows (playerCheckSlide) */
+    PLAYER_STATE_RIDE        = 0x24, /* on the back of gPlayerActor.unk2C (playerRideUpdate); Z lets go */
+    PLAYER_STATE_LOCATE      = 0x2A  /* B held with no ball to take: the thought bubble points to the ball (or the nearest garib) */
+};
 
 /* Indices of gPlayerStats (s32[25]) that the code shows. */
+#define PSTAT_SCORE       0  /* scoreAdd adds to it; the HUD prints it "%6d"; hiScoreInsert takes it */
+#define PSTAT_GARIBS      1  /* collect.c counts a garib into it; compared with gGaribTotal; the HUD prints it "%4d/%d" */
 #define PSTAT_LIVES       2  /* playerLoseLife decrements it; the HUD prints it "%2d"; collect.c adds one */
 #define PSTAT_HEALTH      3  /* playerDamage subtracts from it, playerDie at 0; refilled to 3 */
 #define PSTAT_HURT_FRAMES 21 /* 0x3C after a hit: playerDamage ignores hits and playerUpdate flickers the player while it counts down */
@@ -220,14 +231,16 @@ struct Player {
 
 void playerSetState(s32 state);
 void playerUpdate(void);
-void playerLockInput(s16 arg0);
-void func_80173F6C(s16 arg0);
-void playerDie(s16 arg0);
-void playerDamage(s32 arg0, s16 arg1);
+void playerLockInput(s16 frames);
+void func_80173F6C(s16 frames);
+void playerDie(s16 kind);
+void playerDamage(s32 kind, s16 amount);
+void playerLoseLife(void);
 void playerScaleSize(f32 *a, f32 b);
-void playerInit(s32 arg0);
+void playerInit(s32 reset);
 void playerLetGoRide(void);
 void playerRestoreGlove(void);
+void playerToIdle(void);
 
 extern f32 D_801EEC14[];
 extern f32 gPlayerSizeScale;
@@ -274,7 +287,7 @@ extern Texture *gGloveTex[2];
 extern Vec3f D_8028FBC0;
 
 extern f32 D_8028FBCC;
-extern s32 D_8028FBD0;
+extern s32 gSavedContactCount;
 
 /* The 0x5AC-byte object at 0x8028FBD8, whose base and extent
  * src/game/player.c derives (playerInit zeroes exactly that); see Player
@@ -298,8 +311,8 @@ extern Vec3f D_802901F0;
 extern s32 D_802901FC;
 extern Vec3f gPlayerEdgePoint;
 extern Bullet *D_8029020C;
-extern Vec3f D_80290210[8];
-extern Vec3f D_80290270[8];
+extern Vec3f gSavedSpherePos[8];
+extern Vec3f gSavedSphereOffset[8];
 
 /* The second pair of shin palette words (see D_8028FBB0 above).
  * AN ARRAY OF TWO AND NOT TWO POINTERS, by the ROM, at two sites

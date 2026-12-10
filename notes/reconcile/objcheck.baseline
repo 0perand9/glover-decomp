@@ -1168,7 +1168,7 @@
 ".rodata": "1 2 e60 16 a280d0601592790e",
 ".text": "1 6 1267c 16 86a60c8446f77ebb"
 },
-"symbols": "93 6dd6e85c0c8e7fac"
+"symbols": "32 8ecb02de0bfe2519"
 },
 "build/src/game/prof.c.o": {
 "functions": {

@@ -572,3 +572,8 @@ the graphics state and frame tasks of code_80139D70 (gfx*, gView*, gRender*,
 gGfxTask*, the local `Task` -> `GfxTask` with the SDK's OSScTask member names),
 the scheduler record's members (`Sched`/`GameCtx`, OSSched's roles) and its
 globals; include/variables.h and include/functions.h follow the tables.
+
+Refactor step 2, player (notes/names/player.tsv, "clean-player"): include/player.h
+follows the table for gSavedContactCount, gSavedSpherePos, gSavedSphereOffset and
+the Player members actionDelay, hopCount, bounceCount, ledgeDepth, wallFrames (used
+by player.c alone); the rest of the rows are player.c's statics.

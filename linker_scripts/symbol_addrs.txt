@@ -1720,12 +1720,12 @@ D_801EF894 = 0x801EF894; // size:0x3E0
 // multiple of four, and the sizes of its two tables.
 D_801EEBF2 = 0x801EEBF2; // defined:True
 D_801EEC12 = 0x801EEC12; // defined:True
-D_801EF46D = 0x801EF46D; // defined:True
-D_801EF46E = 0x801EF46E; // defined:True
-D_801EF46F = 0x801EF46F; // defined:True
-D_801EF471 = 0x801EF471; // defined:True
+sAimHighG = 0x801EF46D; // defined:True
+sAimHighB = 0x801EF46E; // defined:True
+sAimLongR = 0x801EF46F; // defined:True
+sAimLongB = 0x801EF471; // defined:True
 D_801EEC14 = 0x801EEC14; // size:0x2C
-gPlayerStateTable = 0x801EEC44; // size:0x7E9
+sPlayerStateTable = 0x801EEC44; // size:0x7E9
 
 // src/game/game.c's .data (notes/code_8011C7F0_DATA.md). Its variables at
 // addresses that are not a multiple of four are marked defined, and its
