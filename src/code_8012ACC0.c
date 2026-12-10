@@ -232,7 +232,7 @@ void func_8012B048(Seq *seq, SeqStep *step) {
     switch (step->unk00) {
     case 6:
         D_802AAFD8.unk0F = step->unk0C.s.unk00 + randInt(step->unk0C.s.unk02);
-        func_801793DC(0xF8, 200, 0x80, 0x80);
+        sfxPlay(0xF8, 200, 0x80, 0x80);
         break;
     case 0:
         if (step->unk0A == 0) {
@@ -469,7 +469,7 @@ s32 func_8012BCA8(void) {
     func_8011F9F4();
     gDemoMode = 2;
     stNewLevel(0x2B);
-    func_80177A14(0x3B);
+    musicPlay(0x3B);
     func_8014D548();
     D_801EC748 = 1;
     D_8028F9C8.unk1B4 = 0;
@@ -536,7 +536,7 @@ void func_8012C124(void) {
     }
     if (D_801EC749 != 0) {
         if ((func_801399EC(D_80202218) != 0 && gGameState[0].unk5C == 0 && gGameState[0].unk0C == 0) || D_802004E0 == 0x929) {
-            func_801793DC(0x3B, 100, 0x80, 0xBE);
+            sfxPlay(0x3B, 100, 0x80, 0xBE);
             D_801EE8E4.x /= 2.0f;
             D_801EE8E4.z /= 2.0f;
             levelExitRequest(0xF, 1, 1);

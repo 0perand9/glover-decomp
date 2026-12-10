@@ -277,10 +277,10 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
                     if (D_801FAA90[D_80202218].stickX > 0) {
                         if (gSaveSlotIndex < 5) {
                             gSaveSlotIndex++;
-                            func_801793DC(0xD4, 100, 0x80, 0x80);
+                            sfxPlay(0xD4, 100, 0x80, 0x80);
                         }
                     } else if (gSaveSlotIndex > 0) {
-                        func_801793DC(0xD4, 100, 0x80, 0x80);
+                        sfxPlay(0xD4, 100, 0x80, 0x80);
                         gSaveSlotIndex--;
                     }
                     D_801E65B8 = 8;
@@ -456,7 +456,7 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
     }
     if (arg0->code == 4) {
         if (D_801E65A0 != 0) {
-            func_801793DC(0xD8, 100, 0x80, 0x80);
+            sfxPlay(0xD8, 100, 0x80, 0x80);
         }
         switch (arg1->cur) {
         case 0:

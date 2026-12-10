@@ -74,7 +74,7 @@ void func_8010F520(s32 n);
 void func_8012519C(void);
 void func_8012643C(void);
 s32  func_801100B8(MenuInput *input, State *state);
-void func_801C08E4(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
+void sndStartSound(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 f32  sinf(f32 x);
 
@@ -119,7 +119,7 @@ s32 func_80117020(MenuInput *arg0, State *arg1) {
  *    (la at 0x80117528, [1] and [0] at -4 and -8 off it in the loop).
  *  - the stick's step is narrowed to s16 before it is added (sll/sra 16 at
  *    0x80117458).
- *  - only slider 1 clicks (func_801C08E4 with a five-frame gap); case 0 has
+ *  - only slider 1 clicks (sndStartSound with a five-frame gap); case 0 has
  *    no such block in the ROM.
  *  - `arg1->cur >= 2` is a signed test (slti at 0x801184B4), as the
  *    switch in func_801190BC is.
@@ -168,7 +168,7 @@ s32 func_801170DC(MenuInput *arg0, State *arg1) {
         D_801E65C0 += (s16)(D_801FAA90[D_80202218].stickX / 30);
         if (D_801FAA90[D_80202218].stickX != 0) {
             if (D_801E66B4 == 0) {
-                func_801C08E4(0x83, 100, 0x80, 0, -1);
+                sndStartSound(0x83, 100, 0x80, 0, -1);
                 D_801E66B4 = 5;
             } else {
                 D_801E66B4--;

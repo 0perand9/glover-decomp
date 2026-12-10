@@ -147,8 +147,8 @@ void func_801B52BC(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Src *ar
 void func_801B5490(void);
 void func_801B6A78(Pcl *e);
 void func_801B7494(Vec3f *pos, s32 arg1, f32 arg2);
-void func_801C0C70(s32 arg0, s32 arg1);
-void func_801C0E3C(s32 arg0, s32 arg1);
+void sndSetVolume(s32 arg0, s32 arg1);
+void sndSetFxMix(s32 arg0, s32 arg1);
 
 void func_801B4010(void) {
     D_80299250.count = 0;
@@ -393,7 +393,7 @@ void func_801B4078(NodeJ *n, Actor *a, s32 arg2) {
                 if (n->unk30 - 2.0f < hi && lo <= n->unk30 - 2.0f) {
                     func_801B52BC(a->unk34.x, n->unk30, a->unk34.z, (s32)(a->unk30 / 8.0f + 1.0f), 2, NULL, D_80297BF0, 0x400);
                     if (a == &D_8029F978) {
-                        func_80178134(3, &a->unk34, 0x28, 0x80);
+                        sfxPlayAt(3, &a->unk34, 0x28, 0x80);
                     }
                 }
             } else if (a->unk58.y < 0.0f && a->unk34.y < n->unk30) {
@@ -519,7 +519,7 @@ void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag) {
         w = v * 20.0f;
         func_801B52BC(pos.x, pos.y, pos.z, v, 1, dir, D_80297BF0, 0x400);
         if (a->unk20 != 4 && w >= 40.0f) {
-            func_80178134(a->unk58.y > 0.0f ? 3 : 2, &a->unk34, w, 0x80);
+            sfxPlayAt(a->unk58.y > 0.0f ? 3 : 2, &a->unk34, w, 0x80);
         }
     }
     if (flag) {
@@ -772,8 +772,8 @@ NodeJ *func_801B5458(s32 id) {
  * level; that is D_801F1B14, and the eye's own stats unk09 at the end. From
  * it: the fog colour, its near distance and the HUD's alpha are eased a
  * quarter of the way to the underwater values or back to the level's own
- * (D_8028D7E0); the music is ducked and filtered (func_801C0E3C,
- * func_801C0C70), the player now and then makes one of five bubble sounds
+ * (D_8028D7E0); the music is ducked and filtered (sndSetFxMix,
+ * sndSetVolume), the player now and then makes one of five bubble sounds
  * while under, the vector gViewUp sways about gViewUpRest on a 20-frame
  * wave started when the eye went under, the scrolling textures of the list
  * at 0x802991A8 are driven or put back to rest, and the two ambient colours
@@ -867,27 +867,27 @@ void func_801B5490(void) {
         }
     }
     if (D_801F1B14) {
-        func_801C0E3C(D_80290420.handle, 0x3C);
-        func_801C0C70(D_80290420.handle, 0x37);
+        sndSetFxMix(gMusic.handle, 0x3C);
+        sndSetVolume(gMusic.handle, 0x37);
         if (!(D_80297BEC & 0x400)) {
             gViewFovTarget = 0x46;
         }
         if (D_802902D8.unkD4->unk09 == 3) {
             switch (randInt(100)) {
             case 1:
-                func_80178134(0x115, &D_8028F8E0.unk34, 0x3C, 0x80);
+                sfxPlayAt(0x115, &D_8028F8E0.unk34, 0x3C, 0x80);
                 break;
             case 2:
-                func_80178134(0x116, &D_8028F8E0.unk34, 0x3C, 0x80);
+                sfxPlayAt(0x116, &D_8028F8E0.unk34, 0x3C, 0x80);
                 break;
             case 3:
-                func_80178134(0x117, &D_8028F8E0.unk34, 0x3C, 0x80);
+                sfxPlayAt(0x117, &D_8028F8E0.unk34, 0x3C, 0x80);
                 break;
             case 4:
-                func_80178134(0xE8, &D_8028F8E0.unk34, 0x3C, 0x80);
+                sfxPlayAt(0xE8, &D_8028F8E0.unk34, 0x3C, 0x80);
                 break;
             case 5:
-                func_80178134(0xE9, &D_8028F8E0.unk34, 0x3C, 0x80);
+                sfxPlayAt(0xE9, &D_8028F8E0.unk34, 0x3C, 0x80);
                 break;
             }
         }
@@ -903,8 +903,8 @@ void func_801B5490(void) {
             p->duv[1] = angleWrap(p->duv[1] + 0.1);
         }
     } else {
-        func_801C0E3C(D_80290420.handle, 0);
-        func_801C0C70(D_80290420.handle, 0x50);
+        sndSetFxMix(gMusic.handle, 0);
+        sndSetVolume(gMusic.handle, 0x50);
         if (!(D_80297BEC & 0x400)) {
             if (gGameState[0].level < 0x2E) {
                 gViewFovTarget = 0x2D;

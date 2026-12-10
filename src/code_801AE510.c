@@ -440,13 +440,13 @@ void func_801AEC14(void) {
                 if (D_8029F468.unk15C != 0.0f) {
                     func_801B3EF4(1.0f, 3.0f, 1.5f);
                 }
-                func_80178134(0x8B, &D_8029F978.unk34, 100, 128);
+                sfxPlayAt(0x8B, &D_8029F978.unk34, 100, 128);
                 func_8015C840(&D_8029F5D8[D_8029F468.unk161++]);
                 D_8029F468.unk162 = 60;
                 if (func_8015C4C8() != 0) {
                     func_80167604(9);
                 }
-                func_801785E0(&D_8029F468.unk124[1], 0x5B, 100, &D_8029F978.unk34, 0xA0);
+                sfxSlotStart(&D_8029F468.unk124[1], 0x5B, 100, &D_8029F978.unk34, 0xA0);
             }
         }
     }
@@ -597,33 +597,33 @@ void func_801AEE04(void) {
                 vec3Normalize(&v);
                 func_801B10B8(&D_8029F978, &v, (f32)randInt(7) * 0.01 + 0.07, D_8029F978.unkD0->unk30);
             }
-            D_8029F468.unk124[1].unk04 = D_8029F468.unk162 * 3;
-            D_8029F468.unk124[1].unk10 = D_8029F468.unk162 + 0xA0;
+            D_8029F468.unk124[1].level = D_8029F468.unk162 * 3;
+            D_8029F468.unk124[1].pitch = D_8029F468.unk162 + 0xA0;
         } else {
-            D_8029F468.unk124[1].unk04 = D_8029F468.unk162 * 1.6 + 80.0;
-            D_8029F468.unk124[1].unk10 = (D_8029F468.unk162 >> 1) + 0xC8;
+            D_8029F468.unk124[1].level = D_8029F468.unk162 * 1.6 + 80.0;
+            D_8029F468.unk124[1].pitch = (D_8029F468.unk162 >> 1) + 0xC8;
         }
-        func_80178760(&D_8029F468.unk124[1]);
+        sfxSlotUpdate(&D_8029F468.unk124[1]);
     } else if (D_8029F468.unk124[1].handle != 0) {
-        func_80178704(&D_8029F468.unk124[1]);
+        sfxSlotStop(&D_8029F468.unk124[1]);
     }
     if (D_8029F978.unkD8->unk188 != 0 && D_8029F978.unkD8->unk054[0] != 0) {
-        D_8029F468.unk124[0].unk04 = CLAMP((D_8029F978.unk74 - D_801ED680) * 5.0f, 0, 100);
-        if (D_8029F468.unk124[0].unk04 > 0) {
-            D_8029F468.unk124[0].unk04 = MIN(D_8029F468.unk124[0].unk04 * D_801F1AB8[D_8029F468.unk1F] / 256, 100);
+        D_8029F468.unk124[0].level = CLAMP((D_8029F978.unk74 - D_801ED680) * 5.0f, 0, 100);
+        if (D_8029F468.unk124[0].level > 0) {
+            D_8029F468.unk124[0].level = MIN(D_8029F468.unk124[0].level * D_801F1AB8[D_8029F468.unk1F] / 256, 100);
         }
-        D_8029F468.unk124[0].unk10 = CLAMP(D_801F1AA8[D_8029F468.unk1F] + D_8029F978.unk74 * 30.0f, 0, 254);
+        D_8029F468.unk124[0].pitch = CLAMP(D_801F1AA8[D_8029F468.unk1F] + D_8029F978.unk74 * 30.0f, 0, 254);
         if (D_8029F468.unk124[0].handle == 0) {
-            func_801785E0(&D_8029F468.unk124[0], 0x67, D_8029F468.unk124[0].unk04, &D_8029F978.unk34, D_8029F468.unk124[0].unk10);
+            sfxSlotStart(&D_8029F468.unk124[0], 0x67, D_8029F468.unk124[0].level, &D_8029F978.unk34, D_8029F468.unk124[0].pitch);
         } else {
-            func_80178760(&D_8029F468.unk124[0]);
+            sfxSlotUpdate(&D_8029F468.unk124[0]);
         }
     } else if (D_8029F468.unk124[0].handle != 0) {
-        D_8029F468.unk124[0].unk04 -= 0x1E;
-        if (D_8029F468.unk124[0].unk04 <= 0) {
-            func_80178704(&D_8029F468.unk124[0]);
+        D_8029F468.unk124[0].level -= 0x1E;
+        if (D_8029F468.unk124[0].level <= 0) {
+            sfxSlotStop(&D_8029F468.unk124[0]);
         } else {
-            func_80178760(&D_8029F468.unk124[0]);
+            sfxSlotUpdate(&D_8029F468.unk124[0]);
         }
     }
     if (D_8029F468.unk160 != 0) {
@@ -706,7 +706,7 @@ void func_801AEE04(void) {
                 if (sqrtf(D_8029F978.unk64.x * D_8029F978.unk64.x + D_8029F978.unk64.y * D_8029F978.unk64.y +
                           D_8029F978.unk64.z * D_8029F978.unk64.z) > 5.0f &&
                     D_8029F978.unkD8->unk000[0]->n.y < 0.5) {
-                    func_80178134(0xC6, &D_8029F978.unk34, 100, 0x80);
+                    sfxPlayAt(0xC6, &D_8029F978.unk34, 100, 0x80);
                     func_801B362C(&D_8029F978, D_8029F460, 8, 5.0f);
                     func_8018D39C(0xB);
                     D_8029F978.unk34 = D_802902D8.unk34;
@@ -910,8 +910,8 @@ void func_801B0DDC(void) {
             D_8029F468.unk1E = 2;
             D_8029F978.unk28 &= ~8;
             D_8029F978.unk58.y += 0.5;
-            func_80178134(0x8B, &D_8029F978.unk34, 100, 128);
-            func_801785E0(D_8028FBD8.unk574, 0x114, 100, &D_802902D8.unk34, 0x8C);
+            sfxPlayAt(0x8B, &D_8029F978.unk34, 100, 128);
+            sfxSlotStart(D_8028FBD8.unk574, 0x114, 100, &D_802902D8.unk34, 0x8C);
             func_801B101C(60);
             D_8028FBD8.unk564 = 0;
             if (D_8028FBD8.unk1E == 0 && D_801EC740 != 2) {
@@ -921,7 +921,7 @@ void func_801B0DDC(void) {
             D_802902D8.unk58.y *= 0.4;
             D_802902D8.unk58.z *= 0.4;
             D_8029F468.unk162 = 60;
-            func_801785E0(&D_8029F468.unk124[1], 0x5B, 100, &D_8029F978.unk34, 0xA0);
+            sfxSlotStart(&D_8029F468.unk124[1], 0x5B, 100, &D_8029F978.unk34, 0xA0);
         }
     }
 }
@@ -1354,7 +1354,7 @@ void func_801B1E70(void) {
             D_8029F978.unkAC.xyz = D_801ED3E0.xyz;
             t = ABS(D_8029F978.unkAC.w);
             if (t <= 0.01) {
-                func_80178134(0xA8, &D_8029F978.unk34, 100, 0x80);
+                sfxPlayAt(0xA8, &D_8029F978.unk34, 100, 0x80);
             }
             D_8029F978.unkAC.w = 2.0f;
         }
@@ -1699,15 +1699,15 @@ void func_801B3408(void) {
     D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z = 0.0f;
     switch (D_8029F468.unk1F) {
     case 6:
-        func_80178134(0x8A, &D_8029F978.unk34, 100, 128);
+        sfxPlayAt(0x8A, &D_8029F978.unk34, 100, 128);
         func_801B362C(&D_8029F978, D_8029FA60, 10, 1.0f);
         break;
     case 1:
-        func_80178134(0x13A, &D_8029F978.unk34, 100, 128);
+        sfxPlayAt(0x13A, &D_8029F978.unk34, 100, 128);
         func_801B362C(&D_8029F978, D_8029FA60, 10, 1.2f);
         break;
     case 3:
-        func_80178134(0x8A, &D_8029F978.unk34, 100, 150);
+        sfxPlayAt(0x8A, &D_8029F978.unk34, 100, 150);
         func_801B362C(&D_8029F978, D_8029FA60, 8, 0.8f);
         break;
     }
@@ -1719,7 +1719,7 @@ void func_801B3408(void) {
     D_8029F978.unkD8->unk188 = 0;
     D_8029F468.unk1E = 2;
     D_8029F468.unk160 = 0;
-    func_801785E0(D_8028FBD8.unk574, 0x114, 100, &D_802902D8.unk34, 0x8C);
+    sfxSlotStart(D_8028FBD8.unk574, 0x114, 100, &D_802902D8.unk34, 0x8C);
 }
 
 /* Throws n particles out of the actor in a ring: each one starts at the
@@ -1882,7 +1882,7 @@ void func_801B3BB8(s32 arg0) {
  * sinks the store past the table load, and seven source orderings all come
  * out 40/46.  The merge was forced independently by func_801B13CC. */
 void func_801B3CA8(void) {
-    func_80178134(0xB0, &D_8029F978.unk34, 100, 128);
+    sfxPlayAt(0xB0, &D_8029F978.unk34, 100, 128);
     D_8029F468.unk15C = 0.0f;
     func_8018C700(D_801F1A98[D_8029F468.unk1F], -1);
     /* The ROM copies three floats here as one aggregate (three lw/sw) and

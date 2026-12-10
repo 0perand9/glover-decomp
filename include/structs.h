@@ -724,24 +724,24 @@ typedef struct Pad190 {
 /* ---- sound -------------------------------------------------------------- */
 
 /* One playing (or playable) positional sound, 0x1C bytes. code_801779C0.c,
- * the sound layer, owns it (func_801785E0 starts one, func_80178704 and
- * func_80178760 stop and update it) and its functions name every member:
+ * the sound layer, owns it (sfxSlotStart starts one, sfxSlotStop and
+ * sfxSlotUpdate stop and update it) and its functions name every member:
  * the handle the player returned, the level the slot is asking for (unk04)
  * and the level last handed to the player (vol), the sound id, the position
  * the sound is attenuated from, and a per-slot range. Four more files had it
  * with the same names at the same offsets and the rest as padding.
- * NOT RECONCILED: code_801A8E30.c's `Sub`, which func_801785E0 also takes,
+ * NOT RECONCILED: code_801A8E30.c's `Sub`, which sfxSlotStart also takes,
  * has an s32 at +0x14 that it multiplies by 3 where this has a pointer;
  * that file keeps its own type. */
 typedef struct SfxSlot {
     /* 0x00 */ s32    handle;       /* 8011AB30, 8011C7F0, 80165340, 801779C0, 801B7B40 */
-    /* 0x04 */ s32    unk04;        /* 8011AB30, 80165340, 801779C0, 801B7B40 */
+    /* 0x04 */ s32    level;        /* 8011AB30, 80165340, 801779C0, 801B7B40 */
     /* 0x08 */ s32    vol;          /* 8011C7F0, 801779C0 */
-    /* 0x0C */ s32    unk0C;        /* 801779C0 */
-    /* 0x10 */ s16    unk10;        /* 8011AB30, 80165340, 801779C0, 801B7B40 */
-    /* 0x12 */ s16    unk12;        /* 801779C0, 801B7B40 */
-    /* 0x14 */ Vec3f *unk14;        /* 801779C0 */
-    /* 0x18 */ f32    unk18;        /* 801779C0 */
+    /* 0x0C */ s32    baseLevel;        /* 801779C0 */
+    /* 0x10 */ s16    pitch;        /* 8011AB30, 80165340, 801779C0, 801B7B40 */
+    /* 0x12 */ s16    sound;        /* 801779C0, 801B7B40 */
+    /* 0x14 */ Vec3f *pos;        /* 801779C0 */
+    /* 0x18 */ f32    radius;        /* 801779C0 */
 } SfxSlot; /* 0x1C */
 
 /* ---- the platform record --------------------------------------------------- */
@@ -868,10 +868,10 @@ typedef struct PlatList {
 
 /* What hangs off Plat+0x24, "Plat_Dest" to its allocator (0x10 bytes): what
  * a platform leaves behind when it is destroyed -- how many pieces, the
- * model they use and a sound (its three func_80178134 arguments).
+ * model they use and a sound (its three sfxPlayAt arguments).
  * code_80179810.c's Burst and the loader's Unk24 (code_80182090.c). +0x08 is
  * a word: the loader stores an s16 into it with `sw`, code_80179810.c passes
- * it to func_80178134's s16 parameter, narrowed to `lh 0xA`, as Stop's +0x10.
+ * it to sfxPlayAt's s16 parameter, narrowed to `lh 0xA`, as Stop's +0x10.
  * The loader's u16 halves are stores. */
 typedef struct PlatDest {
     /* 0x00 */ s32   unk00;
@@ -1022,7 +1022,7 @@ typedef union Axes4 {
  *  - +0x04 is a union: code_80182090.c copies it as one word, the others
  *    index its bytes;
  *  - +0x90 is a word: the loader stores an s16 into it with `sw`;
- *    code_80179810.c passes it to func_80178134's s16 parameter, which cc1
+ *    code_80179810.c passes it to sfxPlayAt's s16 parameter, which cc1
  *    narrows to `lh 0x92`, as Stop's +0x10;
  *  - +0x20 is an s32 counter (code_80179810.c increments it and compares
  *    it, code_80155B90.c clears it);
@@ -1651,7 +1651,7 @@ typedef struct Bullet {
     /* 0x164 */ Actor *unk164;       /* whose it is: 8019A990 compares it with the enemy and sets
                                       * it to the player. lw at 0x801AAFD8, 0x8019C884 */
     /* 0x168 */ SfxSlot sfx;         /* 8011C7F0; func_801A8EF8 passes its address to
-                                      * func_80178704 (addiu 0x168 at 0x801A9018) */
+                                      * sfxSlotStop (addiu 0x168 at 0x801A9018) */
 } Bullet; /* 0x184 */
 
 /* The list of bullets at 0x8029F210. The count is a member, and that is
@@ -1931,7 +1931,7 @@ typedef struct Unk164 {
     /* 0x120 */ s32   unk120;     /* 801AE510: lw into $a1 for func_801B39DC at 0x801AF6F4 */
     /* 0x124 */ SfxSlot unk124[2]; /* 8011C7F0 (it was D_8029F58C there): addiu at 0x8011CDC4, lw at
                                    * 0x8011CDF4 and 0x8012AB8C; handles tested, slots passed to
-                                   * func_80178704 */
+                                   * sfxSlotStop */
     /* 0x15C */ f32   unk15C;
     /* 0x160 */ s8    unk160;     /* its load at 0x8016AAA0 does not move above the
                                    * `unk0D8->... = ` store at 0x8016AA98, as a
@@ -2017,10 +2017,10 @@ typedef struct GameState {
     /* 0x5E */ s16 unk5E;       /* 8014A5C0 */
 } GameState; /* 0x60 */
 
-/* D_80290418, the audio bank func_801326F0 (code_801326F0.c) loads from ROM
- * and code_801779C0.c hands to func_801C0EE0. One member, because the ROM
+/* gMusicBank, the audio bank audioInit (code_801326F0.c) loads from ROM
+ * and code_801779C0.c hands to sndPlaySongBank. One member, because the ROM
  * builds `la $s2, 0x80290418` and reaches 0($s2) for a store and two loads
- * (func_801326F0), the shape cc1 gives only to a member of an aggregate; as a
+ * (audioInit), the shape cc1 gives only to a member of an aggregate; as a
  * bare pointer that function is 16/100. Its .bss slot is 8 bytes; what the
  * other word is, nothing matched shows. */
 typedef struct PtrBank {
@@ -2169,7 +2169,7 @@ typedef struct NodeJ {
  * code_80182090.c's loader, which called it PathPoint). Five files; the text
  * is src/code_80179810.c's.
  * +0x10 is a word: func_801884A4 (code_80182090.c) stores an s16 into it
- * with `sw`; func_8017A6B8 (code_80179810.c) passes it to func_80178134's
+ * with `sw`; func_8017A6B8 (code_80179810.c) passes it to sfxPlayAt's
  * s16 parameter, which cc1 narrows to `lh` of the low half (+0x12, at
  * 0x8017AA20). Both
  * objects are byte-identical so; the s16 at +0x12 they had before cannot
@@ -2285,21 +2285,21 @@ typedef struct NodeO {
     /* 0x74 */ Vec3f unk74;
 } NodeO; /* 0x80 */
 
-/* NodeP: one definition for 3 files (801779C0, 8018E660, 801B7B40). The text is src/code_801779C0.c's. */
-typedef struct NodeP {
-    /* 0x00 */ struct NodeP *prev;
-    /* 0x04 */ struct NodeP *next;
+/* AmbSnd: one definition for 3 files (801779C0, 8018E660, 801B7B40). The text is src/code_801779C0.c's. */
+typedef struct AmbSnd {
+    /* 0x00 */ struct AmbSnd *prev;
+    /* 0x04 */ struct AmbSnd *next;
     /* 0x08 */ SfxSlot slot;
-    /* 0x24 */ Vec3f unk24;
-    /* 0x30 */ Vec3f unk30;
-    /* 0x3C */ Plat *unk3C;
-    /* 0x40 */ s16  unk40;
-    /* 0x42 */ s16  unk42;
-    /* 0x44 */ s16  unk44;
-    /* 0x46 */ s16  unk46;
-    /* 0x48 */ s16  unk48;
+    /* 0x24 */ Vec3f offset;
+    /* 0x30 */ Vec3f pos;
+    /* 0x3C */ Plat *plat;
+    /* 0x40 */ s16  delay;
+    /* 0x42 */ s16  delayRand;
+    /* 0x44 */ s16  timer;
+    /* 0x46 */ s16  period;
+    /* 0x48 */ s16  level;
     /* 0x4A */ s16  unk4A;
-} NodeP; /* 0x4C */
+} AmbSnd; /* 0x4C */
 
 /* One line of a hint's text and what follows it (0 another line, 1 a new
  * page, 2 the end). The hints are three tables of these, one per language,
@@ -2324,7 +2324,7 @@ typedef struct TipLine {
  * code_8011C7F0.c walked the list through a bare link. code_801B7B40.c had the
  * sprite flattened (unk80, unk84, unk90, unk92, unk98: its unk08, unk0C,
  * unk18, unk1A, unk20).
- * It is not a NodeP, which the carve of code_801B7B40.c had borrowed for it:
+ * It is not a AmbSnd, which the carve of code_801B7B40.c had borrowed for it:
  * +0x4A is not an id here.
  * CHOICE of link names: code_801B7B40.c's and code_801A6820.c's, as NodeO's;
  * the other two called +0 `next`. */
@@ -2840,11 +2840,11 @@ typedef struct ListJ {
     /* 0x3C */ s32 count;
 } ListJ;
 
-/* ListR: one definition for 2 files (801779C0, 8018E660). The text is src/code_801779C0.c's. */
-typedef struct ListR {
-    /* 0x00 */ NodeP sentinel;
+/* AmbSndList: one definition for 2 files (801779C0, 8018E660). The text is src/code_801779C0.c's. */
+typedef struct AmbSndList {
+    /* 0x00 */ AmbSnd sentinel;
     /* 0x4C */ s32   count;
-} ListR;
+} AmbSndList;
 
 /* A garib, the collectible: jalloc(0xB0, 1, "Garib") in
  * code_80182090.c's loader. A node of its group's inner list, its fall

@@ -96,7 +96,7 @@
  *            func_801ACBD0 rec-8
  *
  * The two slots' handlers disagree about where the position vector is by
- * exactly 8 bytes.  func_801AAA98 (slot 0) hands arg0+0x34 to func_80178134,
+ * exactly 8 bytes.  func_801AAA98 (slot 0) hands arg0+0x34 to sfxPlayAt,
  * which passes it straight to vec3DistSq; vec3DistSq reads +0x0, +0x4
  * and +0x8 off both its arguments, so that IS a Vec3f.  func_801AB2F0 (slot 1)
  * hands arg0+0x3C to the same two functions.  Both cannot be the Vec3f of one
@@ -439,7 +439,7 @@ void func_801B0DDC(void);
 void func_801AEC14(void);
 extern s16 D_801F18CE;
 f32 atan2Table(f32 y, f32 x);
-void func_801C0D40(s32 arg0, f32 arg1);
+void sndSetPitch(s32 arg0, f32 arg1);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -526,7 +526,7 @@ void func_801A8EF8(Bullet *n) {
         for (i = 0; i < D_801F0330[n->kind].count; i++) {
             func_8014ACB4(&n->sub[i]);
         }
-        func_80178704(&n->sfx);
+        sfxSlotStop(&n->sfx);
         func_801625F0(&n->act, -1);
         n->prev = NULL;
         jfree(&n);
@@ -723,7 +723,7 @@ void func_801A96A8(Bullet *b, Actor *src, s16 arg2) {
         b->act.unkC8 = D_801F0330[b->kind].unk10;
         switch (b->kind) {
         case 0x1A:
-            func_801785E0(&b->sfx, 0x24, 0x46, &b->act.unk34, 100);
+            sfxSlotStart(&b->sfx, 0x24, 0x46, &b->act.unk34, 100);
             b->act.unkBC = src->unkBC;
             b->act.unkBC.x *= 4.0f;
             b->act.unkBC.y *= 4.0f;
@@ -790,7 +790,7 @@ void func_801A96A8(Bullet *b, Actor *src, s16 arg2) {
             b->act.unkD0->unk1C = D_801ED8F0[0].unk1C;
             break;
         case 0x19:
-            func_80178134(0x1B, &b->act.unk34, 0x50, randInt(0x18) + 0x74);
+            sfxPlayAt(0x1B, &b->act.unk34, 0x50, randInt(0x18) + 0x74);
         case 0x16:
             s = b->act.unkD8->unk058[0].unk18 * 0.05 / 9.0;
             b->act.unkBC.x = s;
@@ -916,10 +916,10 @@ void func_801A96A8(Bullet *b, Actor *src, s16 arg2) {
             b->act.unkCC->unk08 = 14.0f;
             break;
         case 0x12:
-            func_801785E0(&b->sfx, 0x67, 0x78, &b->act.unk34, 0x50);
+            sfxSlotStart(&b->sfx, 0x67, 0x78, &b->act.unk34, 0x50);
         case 0x13:
             if (b->kind == 0x13) {
-                func_801785E0(&b->sfx, 0x4A, 0x78, &b->act.unk34, 0x3C);
+                sfxSlotStart(&b->sfx, 0x4A, 0x78, &b->act.unk34, 0x3C);
             }
             b->act.unkD0->unk20 = -1.0f;
             b->act.unkD0->unk14 = 0.99f;
@@ -1023,7 +1023,7 @@ void func_801AA74C(Actor *b) {
     s32 a;
     s32 c;
 
-    func_80178134(0x3E, &b->unk34, 100, 160);
+    sfxPlayAt(0x3E, &b->unk34, 100, 160);
     for (i = 0; i < 5; i++) {
         sp28.x = 0.0f;
         sp28.z = 0.0f;
@@ -1052,7 +1052,7 @@ void func_801AA8A8(Actor *b) {
 void func_801AA8D4(Actor *b) {
     s32 i;
 
-    func_80178134(0x6A, &b->unk34, 100, 128);
+    sfxPlayAt(0x6A, &b->unk34, 100, 128);
     for (i = 0; i < 2; i++) {
         Bullet *o = func_801AA5BC(4);
 
@@ -1073,7 +1073,7 @@ void func_801AA8D4(Actor *b) {
 void func_801AAA98(Actor *b) {
     Vec3f *pos = &b->unk34;
 
-    func_80178134(0x6A, pos, 100, 128);
+    sfxPlayAt(0x6A, pos, 100, 128);
     func_801B7344(pos, 5, 1.0f);
     if (vec3DistSq(&D_80290300.unk00C, pos) < 1600.0f) {
         func_801743A8(2, 1);
@@ -1087,15 +1087,15 @@ void func_801AAB10(Actor *b) {
 void func_801AAB3C(Actor *b) {
     Vec3f *pos = &b->unk34;
 
-    func_80178134(22, pos, 100, 128);
-    func_80178134(31, pos, 50, 128);
+    sfxPlayAt(22, pos, 100, 128);
+    sfxPlayAt(31, pos, 50, 128);
 }
 
 void func_801AAB88(Actor *b) {
     Vec3f *pos = &b->unk34;
 
     func_801B7764(pos, 5, 19);
-    func_80178134(31, pos, 100, 128);
+    sfxPlayAt(31, pos, 100, 128);
 }
 
 void func_801AABD0(Actor *b) {
@@ -1125,14 +1125,14 @@ void func_801AAC30(Actor *b) {
         func_801743A8(2, 1);
     }
     func_801B362C(b, D_8029F460, 10, 1.8f);
-    func_80178134(0x88, &b->unk34, 0xFF, 0x28);
+    sfxPlayAt(0x88, &b->unk34, 0xFF, 0x28);
 }
 
 void func_801AACD4(Actor *b) {
     if (randInt(10) < 5) {
         if (gGameState[0].level == 13) {
             if (randInt(10) < 5) {
-                func_80178134(2, &b->unk34, 0x50, 0x96);
+                sfxPlayAt(2, &b->unk34, 0x50, 0x96);
             }
         }
         func_801B7494(&b->unk34, 1, 2.0f);
@@ -1197,7 +1197,7 @@ void func_801AADFC(Actor *b) {
         }
     }
     func_8014D61C(0xFF, 0xC8, 0x32, 0xC8, -0x14);
-    func_80178134(0x6A, &b->unk34, 0xFF, 0x80);
+    sfxPlayAt(0x6A, &b->unk34, 0xFF, 0x80);
     /* D_801F1A50/54 are float globals passed in GPRs (mfc1) because arg0 is a
      * pointer: the O32 ABI then routes all later FP args through integer regs.
      * The 25.0f/0.2f go on the stack; 500.0f/250.0f below are lui-built since
@@ -1238,19 +1238,19 @@ s32 func_801AB0A4(void) {
  * branch and two stores and `if (v <= 0)` gives slt/subu/and. */
 s32 func_801AB0AC(Bullet *o) {
     if (o->act.unkD8->unk188 != 0) {
-        s32 hot = o->sfx.unk04 + 40;
+        s32 hot = o->sfx.level + 40;
 
         if (hot > 120) {
             hot = 120;
         }
-        o->sfx.unk04 = hot;
+        o->sfx.level = hot;
     } else {
-        s32 cool = o->sfx.unk04 - 10;
+        s32 cool = o->sfx.level - 10;
 
         if (cool < 0) {
             cool = 0;
         }
-        o->sfx.unk04 = cool;
+        o->sfx.level = cool;
     }
     if (o->unk15C >= 21) {
         if (o->act.unkD8->unk188 != 0) {
@@ -1293,7 +1293,7 @@ s32 func_801AB140(Bullet *o) {
     }
     if (o->act.unkD8->unk188 != 0) {
         if (o->act.unkD8->unk189 == 0) {
-            func_80178134(0xC6, &o->act.unk34, 0x64, 0x80);
+            sfxPlayAt(0xC6, &o->act.unk34, 0x64, 0x80);
         }
     }
     if (o->unk15C >= 21) {
@@ -1334,7 +1334,7 @@ s32 func_801AB2F0(Bullet *self) {
                 if (c->unk00 != 0) {
                     c->unk00--;
                     vecXZAccScaled(&n->act.unk58, &self->act.unk58, 0.9f);
-                    func_80178134(0x77, &self->act.unk34, 100, 128);
+                    sfxPlayAt(0x77, &self->act.unk34, 100, 128);
                     return 1;
                 }
                 func_8018E260(500);
@@ -1382,19 +1382,19 @@ s32 func_801AB404(Bullet *self) {
 
 s32 func_801AB58C(Bullet *o) {
     if (o->act.unkD8->unk188 != 0) {
-        s32 hot = o->sfx.unk04 + 40;
+        s32 hot = o->sfx.level + 40;
 
         if (hot > 120) {
             hot = 120;
         }
-        o->sfx.unk04 = hot;
+        o->sfx.level = hot;
     } else {
-        s32 cool = o->sfx.unk04 - 10;
+        s32 cool = o->sfx.level - 10;
 
         if (cool < 0) {
             cool = 0;
         }
-        o->sfx.unk04 = cool;
+        o->sfx.level = cool;
     }
     if (D_8028FBD8.unk4F0 != &o->act && (o->act.unk28 & 0x4000000)) {
         if (D_8029F978.unk2C == &D_802902D8 && randInt(100) < 50) {
@@ -1451,7 +1451,7 @@ s32 func_801AB88C(Bullet *b) {
     Bullet *o;
 
     if (b->act.unkD8->unk000[0] != NULL && b->act.unkD8->unk054[0] == 0) {
-        func_80178134(0xBE, &b->act.unk34, MIN(ABS(b->act.unk64.y * 8.0f), 100),
+        sfxPlayAt(0xBE, &b->act.unk34, MIN(ABS(b->act.unk64.y * 8.0f), 100),
                       randInt(60) + 50);
     }
     if (b->act.unkDC->unk0C == 0.0f) {
@@ -1461,14 +1461,14 @@ s32 func_801AB88C(Bullet *b) {
         axisAngleToQuat(&b->act.unk9C, &D_801ED3E0);
         if (-D_801F18CE < b->unk15C) {
             func_80133998(&b->act, 0, 1, 0, 0.0f);
-            func_801785E0(&b->sfx, 0x2B, 0x14, &b->act.unk34, 0xF0);
+            sfxSlotStart(&b->sfx, 0x2B, 0x14, &b->act.unk34, 0xF0);
         }
     } else {
         speed = sqrtf(b->act.unk58.x * b->act.unk58.x + b->act.unk58.z * b->act.unk58.z);
         b->act.unkDC->unk0C = speed / D_801F1A58;
-        func_801C0D40(b->sfx.handle, speed * D_801F1A5C < 159.0f ?
+        sndSetPitch(b->sfx.handle, speed * D_801F1A5C < 159.0f ?
                                          (speed * D_801F1A5C - 32.0f) / 10.0 : 12.7f);
-        b->sfx.unk04 = MIN(speed * D_801F1A60 + 20.0f, 60);
+        b->sfx.level = MIN(speed * D_801F1A60 + 20.0f, 60);
     }
     if (b->act.unkD4->unk00 < 2) {
         if (b->act.unkD4->unk00 == 0 || randInt(20) < 7) {
@@ -1554,7 +1554,7 @@ s32 func_801ABD38(Bullet *b) {
 
     if (b->act.unk24 <= D_801F1A6C) {
         if (b->act.unk24 == D_801F1A6C) {
-            func_80178134(0x63, &b->act.unk34, 0xFF, 0x80);
+            sfxPlayAt(0x63, &b->act.unk34, 0xFF, 0x80);
             func_801B9974(&b->act.unk34, 0x32, 3000.0f, 0.0f, 1, 6);
             b->act.unkBC.x = b->act.unkBC.y = b->act.unkBC.z = 0.0f;
             b->act.unkC8 = D_8029F0F0;
@@ -1614,7 +1614,7 @@ s32 func_801ABD38(Bullet *b) {
         b->act.unkDC->unk0C = ((D_801F0F0C - b->act.unk24) * 0.03 < 0.6) ?
                                   0.6 : (D_801F0F0C - b->act.unk24) * 0.03;
         if (func_801A2944(10.0f, &b->act) != 0) {
-            func_80178134(0xB6, &b->act.unk34, 0xFF, 0x80);
+            sfxPlayAt(0xB6, &b->act.unk34, 0xFF, 0x80);
         }
     }
     return 0;
@@ -1882,8 +1882,8 @@ void func_801ACDFC(void) {
 
     for (b = D_8029F210.sentinel.prev; b != &D_8029F210.sentinel; b = next) {
         next = b->prev;
-        if (b->sfx.unk04 != 0) {
-            func_80178760(&b->sfx);
+        if (b->sfx.level != 0) {
+            sfxSlotUpdate(&b->sfx);
         }
         if (D_801F0330[b->kind].unkBC != NULL) {
             if (D_801F0330[b->kind].unkBC(b) != 0) {
@@ -2069,7 +2069,7 @@ void func_801AD764(Bullet *b, Actor *t) {
                 func_801B9894(10, 50, 25, 1, 2);
             } else if (b->kind == 0x1B) {
                 if (D_801FA750 != 0) {
-                    func_80178134(0x58, &b->act.unk34, 70, 250);
+                    sfxPlayAt(0x58, &b->act.unk34, 70, 250);
                     vec3Negate(&b->act.unk58);
                     b->unk164 = NULL;
                     p = jalloc(0x90, 1, "Footprint");
@@ -2245,7 +2245,7 @@ void func_801ADDC4(Actor *t, s16 idx, s16 delta) {
         case 0:
             for (i = 0; i < 2; i++) {
                 if (D_802996E8[t->unkD4->unk02].unk2C8[i].handle != 0) {
-                    func_80178704(&D_802996E8[t->unkD4->unk02].unk2C8[i]);
+                    sfxSlotStop(&D_802996E8[t->unkD4->unk02].unk2C8[i]);
                 }
             }
             break;
@@ -2317,11 +2317,11 @@ void func_801AE0CC(Unk300 *o, s16 arg1) {
         if (D_802996E8[o->actor.unkD4->unk02].actor.unk20 != 0x20) {
             for (i = 0; i < 2; i++) {
                 if (D_802996E8[o->actor.unkD4->unk02].unk2C8[i].vol != 0) {
-                    func_801785E0(&D_802996E8[o->actor.unkD4->unk02].unk2C8[i],
-                                  D_802996E8[o->actor.unkD4->unk02].unk2C8[i].unk12,
+                    sfxSlotStart(&D_802996E8[o->actor.unkD4->unk02].unk2C8[i],
+                                  D_802996E8[o->actor.unkD4->unk02].unk2C8[i].sound,
                                   D_802996E8[o->actor.unkD4->unk02].unk2C8[i].vol,
-                                  D_802996E8[o->actor.unkD4->unk02].unk2C8[i].unk14,
-                                  D_802996E8[o->actor.unkD4->unk02].unk2C8[i].unk10);
+                                  D_802996E8[o->actor.unkD4->unk02].unk2C8[i].pos,
+                                  D_802996E8[o->actor.unkD4->unk02].unk2C8[i].pitch);
                 }
             }
         }

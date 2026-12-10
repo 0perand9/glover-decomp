@@ -373,7 +373,7 @@ s32 alLoadParam(void *filter, s32 paramID, void *param)
                         a->loop.start = a->table->waveInfo.adpcmWave.loop->start;
                         a->loop.end = a->table->waveInfo.adpcmWave.loop->end;
                         a->loop.count = a->table->waveInfo.adpcmWave.loop->count;
-                        func_801CB2D0(a->table->waveInfo.adpcmWave.loop->state,
+                        alCopy(a->table->waveInfo.adpcmWave.loop->state,
                                       a->lstate, sizeof(ADPCM_STATE));
                     } else {
                         a->loop.start = a->loop.end = a->loop.count = 0;

@@ -29,20 +29,20 @@
 /* Circular doubly-linked registry with an embedded sentinel -- the idiom
  * notes/MAIN1F_CARVE.md documents, of which this is another instance.  The
  * node layout is NOT guessed: the already-matching src/code_801B7B40.c
- * declares this very sentinel as `extern NodeP D_802903C0;` with prev at
+ * declares this very sentinel as `extern AmbSnd gAmbSnds;` with prev at
  * +0x00, next at +0x04 and sizeof 0x4C, and notes there that it is "a fourth
  * sentinel of the same node type, this one not adjacent to a count that any
  * function here touches".  This object is the one that touches the count, and
  * the count sits at 0x8029040C = 0x802903C0 + 0x4C, i.e. exactly one node
  * past the sentinel. */
 
-/* A registered sound: a slot, the place it plays from (unk30, kept at
- * offset unk24 from unk3C when it is attached to an object) and its repeat
- * timing -- unk44 counts down to the next start, reloaded from unk46 or from
- * unk40 plus a random part of unk42. */
+/* A registered sound: a slot, the place it plays from (pos, kept at
+ * offset `offset` from plat when it is attached to a platform) and its repeat
+ * timing -- timer counts down to the next start, reloaded from period or from
+ * delay plus a random part of delayRand. */
 
 /* The count MUST be a member of the same object as the sentinel, and here the
- * ROM proves it rather than merely permitting it.  func_801779C0 references
+ * ROM proves it rather than merely permitting it.  ambSndUnlink references
  * the count twice in one basic block and the ROM forms its address as
  * `lui`/`addiu` into $v1 and then uses `0($v1)` twice -- the `la` + offset
  * shape that cc1 emits for a struct member referenced two or more times in an
@@ -54,29 +54,29 @@
 
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x802903C0,
  * 0x8029042C), in the order include/variables.h declares them (address
- * order; COMM_IN_ORDER keeps it). The pointer bank D_80290418 is four bytes
+ * order; COMM_IN_ORDER keeps it). The pointer bank gMusicBank is four bytes
  * and the ladder puts a four-byte variable on 4, so the word at 0x80290414
  * is something nothing references: four unknown bytes, the type not known.
  * The word at 0x8029041C is the ladder's padding ahead of the 8-byte Song.
  * notes/DATA_HIGH_EXTENTS.md has the extent. */
-ListR D_802903C0;
-u8 *D_80290410;
+AmbSndList gAmbSnds;
+u8 *gSfxBank;
 u8 D_80290414[4];
-PtrBank D_80290418;
-Song D_80290420;
-s32 D_80290428;
+PtrBank gMusicBank;
+Song gMusic;
+s32 gMusicSong;
 
 /* One entry of a cue table: a sound to start when the music clock reaches
- * (unk00, unk02) and to stop when it reaches (unk04, unk06).  A negative
- * unk00 ends the table. */
+ * (start, startSub) and to stop when it reaches (end, endSub).  A negative
+ * start ends the table. */
 typedef struct Cue {
-    /* 0x00 */ s16 unk00;
-    /* 0x02 */ s16 unk02;
-    /* 0x04 */ s16 unk04;
-    /* 0x06 */ s16 unk06;
-    /* 0x08 */ s16 unk08;
-    /* 0x0A */ u8  unk0A;
-    /* 0x0B */ u8  unk0B;
+    /* 0x00 */ s16 start;
+    /* 0x02 */ s16 startSub;
+    /* 0x04 */ s16 end;
+    /* 0x06 */ s16 endSub;
+    /* 0x08 */ s16 sound;
+    /* 0x0A */ u8  vol;
+    /* 0x0B */ u8  pitch;
     /* 0x0C */ s32 handle;
 } Cue; /* 0x10 */
 
@@ -87,18 +87,18 @@ typedef struct Cue {
  * 0x801EF48E are cc1's `.align 2` ahead of the pointer.
  *
  * The distance at which a positioned sound has faded to nothing, and the
- * flag that mutes them (src/code_8011C7F0.c sets it from the level); both
- * in include/variables.h. */
-s32 D_801EF480 = 800;
-s32 D_801EF484 = 0;
+ * flag that starts them with an effect mix of 0x1E (sndSetFxMix;
+ * src/code_8011C7F0.c sets it from the level); both in include/variables.h. */
+s32 gSfxRange = 800;
+s32 gSfxReverb = 0;
 /* How many slots hold a sound handle; how many cues of the running table
  * have started; the table running. */
-s32 D_801EF488 = 0;
-u16 D_801EF48C = 0;
-Cue *D_801EF490 = NULL;
-/* The two cue tables, each closed by an entry whose unk00 is -1 (the test
- * func_80179524 stops on). The handles are zero until a cue plays.
- * src/code_8011C7F0.c starts them (func_80179468) and declares them u8[]. */
+s32 gSfxSlotsPlaying = 0;
+u16 gCueCount = 0;
+Cue *gCueTable = NULL;
+/* The two cue tables, each closed by an entry whose start is -1 (the test
+ * cueUpdate stops on). The handles are zero until a cue plays.
+ * src/code_8011C7F0.c starts them (cueTableSet) and declares them u8[]. */
 Cue D_801EF494[64] = {
     { 1, 0, 190, 0, 296, 40, 0, 0 },
     { 3, 0, -1, 0, 224, 90, 0, 0 },
@@ -232,21 +232,21 @@ Cue D_801EF894[62] = {
 
 
 
-s32  func_801C08E4(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
-void func_801C0B70(s32 arg0, s32 arg1);
-void func_801C0D40(s32 arg0, f32 arg1);
-void func_801C0DAC(s32 arg0, s32 arg1);
+s32  sndStartSound(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
+void sndStop(s32 arg0, s32 arg1);
+void sndSetPitch(s32 arg0, f32 arg1);
+void sndSetTempo(s32 arg0, s32 arg1);
 
-/* __inline, and func_80178E98 is what shows it.  That function unlinks a
+/* __inline, and ambSndUpdate is what shows it.  That function unlinks a
  * node with these same three statements, and there the count is decremented
  * through two symbolic `lui`/`%lo` macros, not through the register this
  * body uses out of line.  Written out in place the three statements give the
- * register form in func_80178E98 as well (328/337); a call to this function,
+ * register form in ambSndUpdate as well (328/337); a call to this function,
  * inlined, gives the ROM's (337/337). */
-__inline void func_801779C0(NodeP *n) {
+__inline void ambSndUnlink(AmbSnd *n) {
     n->next->prev = n->prev;
     n->prev->next = n->next;
-    D_802903C0.count--;
+    gAmbSnds.count--;
 }
 
 /* The chained sentinel assignment, and the ROM fixes its direction.  Writing
@@ -258,21 +258,21 @@ __inline void func_801779C0(NodeP *n) {
  * last instruction is the second half of the `sw $zero, D_8029040C` macro,
  * whose cc1 length is 2, and MIPS's define_delay requires length == 1.  A
  * two-word absolute store can never be pulled into a delay slot. */
-void func_801779F0(void) {
-    D_802903C0.sentinel.prev = D_802903C0.sentinel.next = &D_802903C0.sentinel;
-    D_802903C0.count = 0;
+void ambSndInit(void) {
+    gAmbSnds.sentinel.prev = gAmbSnds.sentinel.next = &gAmbSnds.sentinel;
+    gAmbSnds.count = 0;
 }
 
-/* The streamed music.  D_80290410 is the base of the audio heap's song
- * area and D_80290428 the number of the song loaded there; both are bare
- * scalars (D_80290428 is read and written in one block here as two separate
+/* The streamed music.  gSfxBank is the base of the audio heap's song
+ * area and gMusicSong the number of the song loaded there; both are bare
+ * scalars (gMusicSong is read and written in one block here as two separate
  * `lui`/`%lo` macros).
  *
- * D_80290420 is NOT two scalars.  The ROM forms `la $s0, 0x80290424` and
+ * gMusic is NOT two scalars.  The ROM forms `la $s0, 0x80290424` and
  * reads 0($s0) three times across two calls, and does the same for
  * 0x80290420 around DMAMemory -- the address-in-a-register shape cc1
  * gives only to a member of an aggregate.  Measured: with `extern u8
- * *D_80290420; extern s32 D_80290424;` every one of those sites is a
+ * *gMusic; extern s32 D_80290424;` every one of those sites is a
  * symbolic `lw $a0, SYM`, $s0 is never used and the function is 408/456.
  * The two words also share one 8-byte slot of .bss between objects that
  * each occupy a slot of their own (0x80290410, 0x80290418, 0x80290428), so
@@ -302,10 +302,10 @@ extern u8 D_B07717E0[], D_B0771A60[], D_B0771D60[], D_B0772040[];
 extern u8 D_B0775580[], D_B0777420[];
 
 s32  sprintf(void *buf, void *fmt, ...);
-s32  func_801C0C1C(s32 arg0);
-void func_801C0C70(s32 arg0, s32 arg1);
-void func_801C0E3C(s32 arg0, s32 arg1);
-s32  func_801C0EE0(void *arg0, void *arg1);
+s32  sndIsPlaying(s32 arg0);
+void sndSetVolume(s32 arg0, s32 arg1);
+void sndSetFxMix(s32 arg0, s32 arg1);
+s32  sndPlaySongBank(void *arg0, void *arg1);
 
 /* Changes the music to song arg0 (1..60; 0 just stops it): fades and stops
  * the current one, waits for the player to let go of it, reads the new
@@ -317,18 +317,18 @@ s32  func_801C0EE0(void *arg0, void *arg1);
  * the text -- 28..33, 1..27, 42..45, 34..41, 46..60 -- is the order of the
  * case labels in the source, kept here.  Song 0x1A plays at a different
  * tempo when osTvType (0x80000300) is PAL. */
-void func_80177A14(u8 arg0) {
+void musicPlay(u8 arg0) {
     u8 *start;
     u8 *end;
 
-    func_801C0E3C(D_80290420.handle, 0);
-    func_801C0C70(D_80290420.handle, 0x50);
-    if (arg0 == D_80290428) {
+    sndSetFxMix(gMusic.handle, 0);
+    sndSetVolume(gMusic.handle, 0x50);
+    if (arg0 == gMusicSong) {
         return;
     }
-    D_80290428 = arg0;
-    func_801C0B70(D_80290420.handle, 1);
-    while (func_801C0C1C(D_80290420.handle)) {
+    gMusicSong = arg0;
+    sndStop(gMusic.handle, 1);
+    while (sndIsPlaying(gMusic.handle)) {
     }
     if (arg0 == 0) {
         return;
@@ -578,14 +578,14 @@ void func_80177A14(u8 arg0) {
         debugPrint(sprintf(gDebugBuf, "Error, so song specified\n"));
         return;
     }
-    D_80290420.data = D_80290410 + (D_B04E3EE0 - D_B04DA9A0);
-    DMAMemory((s32)D_80290420.data, start, end);
-    D_80290420.handle = func_801C0EE0(D_80290418.bank, D_80290420.data);
-    while (!func_801C0C1C(D_80290420.handle)) {
+    gMusic.data = gSfxBank + (D_B04E3EE0 - D_B04DA9A0);
+    DMAMemory((s32)gMusic.data, start, end);
+    gMusic.handle = sndPlaySongBank(gMusicBank.bank, gMusic.data);
+    while (!sndIsPlaying(gMusic.handle)) {
     }
-    func_801C0C70(D_80290420.handle, 0x50);
+    sndSetVolume(gMusic.handle, 0x50);
     if (arg0 == 0x1A && D_80000300 == 0) {
-        func_801C0DAC(D_80290420.handle, 0x6A);
+        sndSetTempo(gMusic.handle, 0x6A);
     }
 }
 
@@ -594,22 +594,22 @@ f32  sqrtf(f32 x);
 f32  atan2Table(f32 y, f32 x);
 
 /* Starts sound arg0 at position arg1, at a volume that falls off linearly
- * to nothing at D_801EF480 units from the listener and panned by the bearing
+ * to nothing at gSfxRange units from the listener and panned by the bearing
  * of the source from the listener's heading, and returns its handle (0 when
  * out of range).  arg2 is the volume at no distance, arg3 the pitch.
  *
- * Callers elsewhere declare this `void func_80178134(s32, Vec3f *, s32,
+ * Callers elsewhere declare this `void sfxPlayAt(s32, Vec3f *, s32,
  * s32)`.  The body says otherwise on both counts: $v0 carries the handle out
  * on every path, and arg0, arg2 and arg3 are each sign-extended from 16 bits
  * (sll/sra 16) before use.
  *
  * What the ROM decides about the locals:
  *   - the square root is a statement of its own, not part of the
- *     subtraction: written as one expression the conversion of D_801EF480
+ *     subtraction: written as one expression the conversion of gSfxRange
  *     is evaluated first and has to survive the sqrtf() call in a
  *     callee-saved register (144/157 LCS, $f24 saved).  Whether it is
  *     assigned back to `d` or to a local of its own the ROM does not say
- *     (157/157 both ways); `d` is what func_80178760 does;
+ *     (157/157 both ways); `d` is what sfxSlotUpdate does;
  *   - the fall-off is built in two steps in one register (sub.s then div.s
  *     in place) and that same register later carries the pan, so they are
  *     one variable assigned three times;
@@ -620,8 +620,8 @@ f32  atan2Table(f32 y, f32 x);
  *     source divided and the compiler folded;
  *   - the volume passed to the player goes through `unsigned`, the
  *     compare-against-2^31 conversion, and is then masked to a byte: a (u8)
- *     cast.  func_801783A8 below has a plain trunc.w.s in the same place. */
-s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3) {
+ *     cast.  sfxPlayAtRadius below has a plain trunc.w.s in the same place. */
+s32 sfxPlayAt(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3) {
     Vec3f sp18;
     f32 vol;
     f32 d;
@@ -630,12 +630,12 @@ s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3) {
 
     vol = arg2;
     d = vec3DistSq(&D_8028F8E0.unk34, arg1);
-    if ((f32)(D_801EF480 * D_801EF480) < d) {
+    if ((f32)(gSfxRange * gSfxRange) < d) {
         return 0;
     }
     d = sqrtf(d);
-    t = (f32)D_801EF480 - d;
-    t = t / (f32)D_801EF480;
+    t = (f32)gSfxRange - d;
+    t = t / (f32)gSfxRange;
     vol = vol * t;
     vecXZSub(&sp18, arg1, &D_8028F8E0.unk34);
     d = angleWrap(atan2Table(sp18.x, sp18.z));
@@ -645,14 +645,14 @@ s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3) {
         if (vol > 255.0f) {
             vol = 255.0f;
         }
-        h = func_801C08E4(arg0, (u8)vol, t, 0, -1);
-        func_801C0D40(h, (f32)(arg3 - 0x80) / 10.0);
-        func_801C0DAC(h, arg3);
+        h = sndStartSound(arg0, (u8)vol, t, 0, -1);
+        sndSetPitch(h, (f32)(arg3 - 0x80) / 10.0);
+        sndSetTempo(h, arg3);
     } else {
         h = 0;
     }
-    if (D_801EF484 != 0 || D_8028F8E0.unkD4->unk09 != 0) {
-        func_801C0E3C(h, 0x1E);
+    if (gSfxReverb != 0 || D_8028F8E0.unkD4->unk09 != 0) {
+        sndSetFxMix(h, 0x1E);
     }
     return h;
 }
@@ -671,7 +671,7 @@ s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3) {
  * conflicting with it.  The 0.0f copied into `d` and `t = max - d` both
  * qualify.  With arg4 as the distance the zero conflicts with it (arg4 is
  * still live in the other arm) and stays in $f2: 136/142 LCS. */
-s32 func_801783A8(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3, f32 arg4) {
+s32 sfxPlayAtRadius(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3, f32 arg4) {
     Vec3f sp18;
     f32 vol;
     f32 d;
@@ -684,11 +684,11 @@ s32 func_801783A8(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3, f32 arg4) {
     } else {
         d = vec3Dist(&D_8028F8E0.unk34, arg1) - arg4;
     }
-    if ((f32)D_801EF480 < d) {
+    if ((f32)gSfxRange < d) {
         return 0;
     }
-    t = (f32)D_801EF480 - d;
-    t = t / (f32)D_801EF480;
+    t = (f32)gSfxRange - d;
+    t = t / (f32)gSfxRange;
     vol = vol * t;
     vecXZSub(&sp18, arg1, &D_8028F8E0.unk34);
     d = angleWrap(atan2Table(sp18.x, sp18.z));
@@ -698,84 +698,84 @@ s32 func_801783A8(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3, f32 arg4) {
         if (vol > 255.0f) {
             vol = 255.0f;
         }
-        h = func_801C08E4(arg0, vol, t, 0, -1);
-        func_801C0D40(h, (f32)(arg3 - 0x80) / 10.0);
-        func_801C0DAC(h, arg3);
+        h = sndStartSound(arg0, vol, t, 0, -1);
+        sndSetPitch(h, (f32)(arg3 - 0x80) / 10.0);
+        sndSetTempo(h, arg3);
     } else {
         h = 0;
     }
-    if (D_801EF484 != 0 || D_8028F8E0.unkD4->unk09 != 0) {
-        func_801C0E3C(h, 0x1E);
+    if (gSfxReverb != 0 || D_8028F8E0.unkD4->unk09 != 0) {
+        sndSetFxMix(h, 0x1E);
     }
     return h;
 }
 
 
 /* (Re)starts a slot: sound arg1 at volume arg2 from position arg3 with
- * pitch arg4, replacing whatever the slot was playing.  unk04 is the level
+ * pitch arg4, replacing whatever the slot was playing.  level is the level
  * the slot then asks for, 1.8 times arg2 capped at 255.
  *
  * Callers elsewhere declare the three numeric arguments s32; the body
  * sign-extends each from 16 bits.
  *
- * __inline: func_80178B6C and func_80178E98 each carry an open-coded copy.
- * Both copies reach func_80178704 with a jal even though that function is
+ * __inline: ambSndAddAt and ambSndUpdate each carry an open-coded copy.
+ * Both copies reach sfxSlotStop with a jal even though that function is
  * __inline too, because it is defined below this one -- hence the plain
  * prototype above.
  *
  * The scaled volume is assigned back to arg2 rather than to a local, and it
- * is the copy in func_80178E98 that says so.  There the argument is loaded
+ * is the copy in ambSndUpdate that says so.  There the argument is loaded
  * from memory into $s0 and the scaled value comes back in $s0; with a
  * separate local it lands in $a0 (334/337).  Out of line, and in
- * func_80178B6C's copy, the parameter's first life is folded into the
+ * ambSndAddAt's copy, the parameter's first life is folded into the
  * register it arrived in, so only the second is left and $a0 is what it
  * gets -- which is why those two cannot tell the difference. */
-__inline void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4) {
+__inline void sfxSlotStart(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4) {
     if (arg1 != 0) {
         if (s->handle != 0) {
-            func_80178704(s);
+            sfxSlotStop(s);
         }
-        s->handle = func_801783A8(arg1, arg3, arg2, arg4, s->unk18);
+        s->handle = sfxPlayAtRadius(arg1, arg3, arg2, arg4, s->radius);
         arg2 = (f32)arg2 * 1.8;
         if (arg2 > 0xFF) {
             arg2 = 0xFF;
         }
-        s->unk04 = arg2;
-        s->unk14 = arg3;
-        s->unk12 = arg1;
-        s->unk10 = arg4;
+        s->level = arg2;
+        s->pos = arg3;
+        s->sound = arg1;
+        s->pitch = arg4;
         if (s->handle != 0) {
-            D_801EF488++;
+            gSfxSlotsPlaying++;
         }
     }
 }
 
-/* Stops a slot's sound, if it has one, and clears the slot.  D_801EF488 is
+/* Stops a slot's sound, if it has one, and clears the slot.  gSfxSlotsPlaying is
  * the count of slots holding a handle, and is a bare scalar: every one of its
  * read-modify-writes in this object is the two-macro `lw SYM` / `sw SYM`
  * form.
  *
  * __inline, not static: this body exists out of line here and is also
- * open-coded inside func_80178E04 and func_80178E98 below, field for field.
+ * open-coded inside ambSndStopAll and ambSndUpdate below, field for field.
  * The two callers
- * that sit ABOVE this definition (func_801785E0, and func_80178B6C through
- * its own inlined copy of func_801785E0) reach it with a jal. */
-__inline void func_80178704(SfxSlot *s) {
+ * that sit ABOVE this definition (sfxSlotStart, and ambSndAddAt through
+ * its own inlined copy of sfxSlotStart) reach it with a jal. */
+__inline void sfxSlotStop(SfxSlot *s) {
     if (s->handle != 0) {
-        func_801C0B70(s->handle, 0);
-        D_801EF488--;
+        sndStop(s->handle, 0);
+        gSfxSlotsPlaying--;
     }
-    s->vol = s->unk04;
-    s->unk04 = 0;
+    s->vol = s->level;
+    s->level = 0;
     s->handle = 0;
 }
 
-void func_801C0CD4(s32 arg0, s32 arg1);
+void sndSetPan(s32 arg0, s32 arg1);
 
 /* Per-frame update of a positional slot: recomputes the fall-off and the
  * pan from where the listener now is, starts the sound if it has come into
- * range and stops it when it has gone out.  It is func_80178134 and
- * func_801783A8 in one body, chosen by whether the slot has a radius.
+ * range and stops it when it has gone out.  It is sfxPlayAt and
+ * sfxPlayAtRadius in one body, chosen by whether the slot has a radius.
  *
  * One float does every job here ($f20 throughout: distance, fall-off,
  * bearing, pan).
@@ -784,69 +784,69 @@ void func_801C0CD4(s32 arg0, s32 arg1);
  * copy and jumps to it from the first, which is cross-jumping.  The
  * `max - f` and the division are written once, after the arms join.  The
  * ROM's radius arm appears to skip them (bc1fl with the sub.s in its slot,
- * straight to the div.s) but that is reorg: the conversion of D_801EF480 at
+ * straight to the div.s) but that is reorg: the conversion of gSfxRange at
  * the join is redundant on that path, so the branch is threaded past it.
  * Written inside each arm the square root is folded into the subtraction
  * and never reaches $f20 (177/186 LCS). */
-void func_80178760(SfxSlot *s) {
+void sfxSlotUpdate(SfxSlot *s) {
     Vec3f sp18;
     f32 f;
 
-    if (s->unk12 == 0) {
+    if (s->sound == 0) {
         return;
     }
-    if (s->handle == 0 && s->unk04 == 0) {
+    if (s->handle == 0 && s->level == 0) {
         return;
     }
-    if (s->unk18 != 0.0f) {
-        if (vec3Dist(&D_8028F8E0.unk34, s->unk14) - s->unk18 < 0.0f) {
+    if (s->radius != 0.0f) {
+        if (vec3Dist(&D_8028F8E0.unk34, s->pos) - s->radius < 0.0f) {
             f = 0.0f;
         } else {
-            f = vec3Dist(&D_8028F8E0.unk34, s->unk14) - s->unk18;
+            f = vec3Dist(&D_8028F8E0.unk34, s->pos) - s->radius;
         }
-        if ((f32)D_801EF480 < f) {
+        if ((f32)gSfxRange < f) {
             if (s->handle != 0) {
-                func_801C0B70(s->handle, 0);
+                sndStop(s->handle, 0);
                 s->handle = 0;
-                D_801EF488--;
+                gSfxSlotsPlaying--;
             }
             return;
         }
     } else {
-        f = vec3DistSq(&D_8028F8E0.unk34, s->unk14);
-        if ((f32)(D_801EF480 * D_801EF480) < f) {
+        f = vec3DistSq(&D_8028F8E0.unk34, s->pos);
+        if ((f32)(gSfxRange * gSfxRange) < f) {
             if (s->handle != 0) {
-                func_801C0B70(s->handle, 0);
+                sndStop(s->handle, 0);
                 s->handle = 0;
-                D_801EF488--;
+                gSfxSlotsPlaying--;
             }
             return;
         }
         f = sqrtf(f);
     }
-    f = (f32)D_801EF480 - f;
-    f = f / (f32)D_801EF480;
-    s->vol = (f32)s->unk04 * f;
-    vecXZSub(&sp18, s->unk14, &D_8028F8E0.unk34);
+    f = (f32)gSfxRange - f;
+    f = f / (f32)gSfxRange;
+    s->vol = (f32)s->level * f;
+    vecXZSub(&sp18, s->pos, &D_8028F8E0.unk34);
     f = angleWrap(atan2Table(sp18.x, sp18.z));
     f = angleDist(angleWrap(D_8028F8E0.unk78.y + 1.570796327), f) * (255.0 / 3.141592654);
     if (s->handle == 0) {
-        s->handle = func_801C08E4(s->unk12, s->vol, f, 0, -1);
-        if (D_801EF484 != 0 || D_8028F8E0.unkD4->unk09 != 0) {
-            func_801C0E3C(s->handle, 0x1E);
+        s->handle = sndStartSound(s->sound, s->vol, f, 0, -1);
+        if (gSfxReverb != 0 || D_8028F8E0.unkD4->unk09 != 0) {
+            sndSetFxMix(s->handle, 0x1E);
         }
-        D_801EF488++;
+        gSfxSlotsPlaying++;
     } else {
-        func_801C0C70(s->handle, s->vol);
+        sndSetVolume(s->handle, s->vol);
     }
-    func_801C0CD4(s->handle, f);
-    func_801C0D40(s->handle, (f32)(s->unk10 - 0x80) / 10.0);
-    func_801C0DAC(s->handle, s->unk10);
+    sndSetPan(s->handle, f);
+    sndSetPitch(s->handle, (f32)(s->pitch - 0x80) / 10.0);
+    sndSetTempo(s->handle, s->pitch);
 }
 
 /* Sets the distance beyond which a positional sound is not started. */
-void func_80178A48(s32 arg0) {
-    D_801EF480 = arg0;
+void sfxSetRange(s32 arg0) {
+    gSfxRange = arg0;
 }
 
 
@@ -855,94 +855,94 @@ void func_80178A48(s32 arg0) {
  *
  * The new node goes in front of the registry's first node, whose address is
  * read before the allocation (it sits in $s0 across the call).  The count
- * here is two symbolic macros, not the `la` of func_801779C0, from the same
- * member declaration: this function has already formed &D_802903C0 in the
+ * here is two symbolic macros, not the `la` of ambSndUnlink, from the same
+ * member declaration: this function has already formed &gAmbSnds in the
  * block, cse rewrites the count's address as that register plus 0x4C, and
  * the sum folds back to a constant address.
  *
  * arg0 is an int: the ROM passes it on without the sll/sra pair, and stores
  * its low half. */
-void func_80178A58(s32 arg0, s32 arg1, s32 arg2) {
-    NodeP *p = D_802903C0.sentinel.prev;
-    NodeP *n = jalloc(sizeof(NodeP), 1, "AmbSnd");
+void ambSndAdd(s32 arg0, s32 arg1, s32 arg2) {
+    AmbSnd *p = gAmbSnds.sentinel.prev;
+    AmbSnd *n = jalloc(sizeof(AmbSnd), 1, "AmbSnd");
 
     n->next = p;
     n->prev = p->prev;
     p->prev->next = n;
     p->prev = n;
-    D_802903C0.count++;
+    gAmbSnds.count++;
     arg1 = (f32)arg1 * 1.8;
     if (arg1 > 0xFF) {
         arg1 = 0xFF;
     }
-    n->slot.handle = func_801C08E4(arg0, arg1, arg2, 0, -1);
-    n->slot.unk14 = &D_801ED3C4;
-    n->slot.unk0C = arg1;
+    n->slot.handle = sndStartSound(arg0, arg1, arg2, 0, -1);
+    n->slot.pos = &D_801ED3C4;
+    n->slot.baseLevel = arg1;
     n->slot.vol = arg1;
-    n->slot.unk12 = arg0;
-    D_801EF488++;
+    n->slot.sound = arg0;
+    gSfxSlotsPlaying++;
 }
 
 
 /* Registers a positional sound.  arg2 is its position, or its offset from
  * object arg7 when arg7 is non-zero; arg4/arg5 and arg6 are the repeat
- * timing (see NodeP) and arg9 the radius.  It starts at once unless it has
+ * timing (see AmbSnd) and arg9 the radius.  It starts at once unless it has
  * a random delay and no fixed period.
  *
  * arg0 and arg1 are ints and arg3 is s16, measured over the four
  * combinations for arg0 and arg3: only this one gives the ROM's $s3/$s4/$s5
  * for arg0, arg2 and arg3 (166/166; the others 60, 146 and 47).  arg1 is
- * stored to unk04 as a whole word with no extension. */
-void func_80178B6C(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4,
+ * stored to slot.level as a whole word with no extension. */
+void ambSndAddAt(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4,
                    s16 arg5, s16 arg6, s16 arg7, s16 arg8, f32 arg9) {
-    NodeP *p = D_802903C0.sentinel.prev;
-    NodeP *n = jalloc(sizeof(NodeP), 1, "AmbSnd");
+    AmbSnd *p = gAmbSnds.sentinel.prev;
+    AmbSnd *n = jalloc(sizeof(AmbSnd), 1, "AmbSnd");
 
     n->next = p;
     n->prev = p->prev;
     p->prev->next = n;
     p->prev = n;
-    D_802903C0.count++;
+    gAmbSnds.count++;
     if (arg7 != 0) {
-        n->unk24 = *arg2;
-        n->unk3C = func_8017DBA0(arg7);
+        n->offset = *arg2;
+        n->plat = func_8017DBA0(arg7);
     } else {
-        n->unk30 = *arg2;
-        n->unk3C = NULL;
+        n->pos = *arg2;
+        n->plat = NULL;
     }
-    n->slot.unk04 = arg1;
-    n->slot.unk12 = arg0;
-    n->slot.unk10 = arg3;
+    n->slot.level = arg1;
+    n->slot.sound = arg0;
+    n->slot.pitch = arg3;
     if (arg6 != 0 || (arg4 == 0 && arg5 == 0)) {
-        func_801785E0(&n->slot, arg0, arg1, &n->unk30, arg3);
-        if (n->slot.handle != 0 && n->slot.unk12 == 0x1C) {
-            func_801C0E3C(n->slot.handle, 0x28);
+        sfxSlotStart(&n->slot, arg0, arg1, &n->pos, arg3);
+        if (n->slot.handle != 0 && n->slot.sound == 0x1C) {
+            sndSetFxMix(n->slot.handle, 0x28);
         }
-        n->unk44 = arg6;
+        n->timer = arg6;
     } else {
-        n->unk44 = arg4 + randInt(arg5);
-        n->slot.unk14 = &n->unk30;
+        n->timer = arg4 + randInt(arg5);
+        n->slot.pos = &n->pos;
     }
-    n->slot.unk18 = arg9;
-    n->unk48 = arg1;
-    n->unk40 = arg4;
-    n->unk42 = arg5;
-    n->unk46 = arg6;
+    n->slot.radius = arg9;
+    n->level = arg1;
+    n->delay = arg4;
+    n->delayRand = arg5;
+    n->period = arg6;
     n->unk4A = arg8;
 }
 
 /* Silences every registered sound and detaches it from its position.  The
  * guard is in the source: without it the three clearing stores of
- * func_80178704 would run for every node, and the ROM skips them (beql) when
+ * sfxSlotStop would run for every node, and the ROM skips them (beql) when
  * the node has no handle. */
-void func_80178E04(void) {
-    NodeP *n;
+void ambSndStopAll(void) {
+    AmbSnd *n;
 
-    for (n = D_802903C0.sentinel.prev; n != &D_802903C0.sentinel; n = n->prev) {
+    for (n = gAmbSnds.sentinel.prev; n != &gAmbSnds.sentinel; n = n->prev) {
         if (n->slot.handle != 0) {
-            func_80178704(&n->slot);
+            sfxSlotStop(&n->slot);
         }
-        n->slot.unk14 = &D_801ED3C4;
+        n->slot.pos = &D_801ED3C4;
     }
 }
 
@@ -953,125 +953,126 @@ void func_80178E04(void) {
  * D_801E765A.  Otherwise each node is either a fixed sound (position
  * &D_801ED3C4), re-levelled -- sound 0xDF also has its pitch and level
  * swept by two slow oscillators -- or a positional one, which follows its
- * object, is updated by func_80178760 and runs its repeat timer: a periodic
- * sound (unk46) is faded out and restarted, a one-shot (unk40) is fired and
+ * object, is updated by sfxSlotUpdate and runs its repeat timer: a periodic
+ * sound (period) is faded out and restarted, a one-shot (delay) is fired and
  * re-armed, and a faded-out sound with no timing left is unlinked and
  * freed.
  *
  * `n` lives on the stack because the free takes its address; `next` is read
  * first for the same reason.  The level scale is `/ 0x8000` on the product,
- * as src/code_8011C7F0.c's RESCALE_SFX has it.  `n->unk40 != 0 ||
- * n->unk42 != 0` is the ROM's single `lw` of the two adjacent halves. */
-void func_80178E98(void) {
-    NodeP *n;
-    NodeP *next;
+ * as src/code_8011C7F0.c's RESCALE_SFX has it.  `n->delay != 0 ||
+ * n->delayRand != 0` is the ROM's single `lw` of the two adjacent halves. */
+void ambSndUpdate(void) {
+    AmbSnd *n;
+    AmbSnd *next;
     f32 f;
     s32 v;
 
     if (gWorldFrozen != 0 || (gGameState[0].unk54 & 1)) {
-        for (n = D_802903C0.sentinel.prev; n != &D_802903C0.sentinel; n = n->prev) {
+        for (n = gAmbSnds.sentinel.prev; n != &gAmbSnds.sentinel; n = n->prev) {
             if (n->slot.handle != 0) {
-                func_801C0C70(n->slot.handle, n->slot.vol * D_801E765A / 0x8000);
+                sndSetVolume(n->slot.handle, n->slot.vol * D_801E765A / 0x8000);
             }
         }
         return;
     }
-    for (n = D_802903C0.sentinel.prev; n != &D_802903C0.sentinel; n = next) {
+    for (n = gAmbSnds.sentinel.prev; n != &gAmbSnds.sentinel; n = next) {
         next = n->prev;
-        if (n->slot.unk14 == &D_801ED3C4) {
-            if (n->slot.unk12 == 0xDF) {
+        if (n->slot.pos == &D_801ED3C4) {
+            if (n->slot.sound == 0xDF) {
                 f = sineWave(50.0f, D_802004E0, 0) * 30.0f + 128.0f;
-                func_801C0D40(n->slot.handle, (f - 128.0f) / 10.0);
-                func_801C0DAC(n->slot.handle, f);
+                sndSetPitch(n->slot.handle, (f - 128.0f) / 10.0);
+                sndSetTempo(n->slot.handle, f);
                 f = (sineWave(60.0f, D_802004E0, 0) + 1.0f) / 4.0f + 0.5;
-                f = f * (f32)n->slot.unk0C;
+                f = f * (f32)n->slot.baseLevel;
                 v = f;
-                func_801C0C70(n->slot.handle, v);
+                sndSetVolume(n->slot.handle, v);
                 n->slot.vol = v;
             } else if (n->slot.handle != 0) {
-                func_801C0C70(n->slot.handle, n->slot.vol * D_801E765A / 0x8000);
+                sndSetVolume(n->slot.handle, n->slot.vol * D_801E765A / 0x8000);
             }
         } else {
-            if (n->unk3C != NULL) {
-                vec3RotateQuat(&n->unk30, &n->unk24, &n->unk3C->act.unk9C);
-                n->unk30.x += n->unk3C->act.unk34.x;
-                n->unk30.y += n->unk3C->act.unk34.y;
-                n->unk30.z += n->unk3C->act.unk34.z;
+            if (n->plat != NULL) {
+                vec3RotateQuat(&n->pos, &n->offset, &n->plat->act.unk9C);
+                n->pos.x += n->plat->act.unk34.x;
+                n->pos.y += n->plat->act.unk34.y;
+                n->pos.z += n->plat->act.unk34.z;
             }
-            if (n->slot.unk04 != 0) {
-                func_80178760(&n->slot);
+            if (n->slot.level != 0) {
+                sfxSlotUpdate(&n->slot);
             }
-            if (n->unk46 != 0) {
-                if (n->unk44 != 0) {
-                    n->unk44--;
-                    if (n->unk44 != 0) {
+            if (n->period != 0) {
+                if (n->timer != 0) {
+                    n->timer--;
+                    if (n->timer != 0) {
                         continue;
                     }
                 }
                 if (n->slot.handle != 0) {
-                    if (n->slot.unk12 == 0x1C) {
-                        n->slot.unk04 -= 2;
+                    if (n->slot.sound == 0x1C) {
+                        n->slot.level -= 2;
                     } else {
-                        n->slot.unk04 -= 20;
+                        n->slot.level -= 20;
                     }
-                    if (n->slot.unk04 <= 0) {
-                        func_80178704(&n->slot);
-                        if (n->unk40 != 0 || n->unk42 != 0) {
-                            n->unk44 = n->unk40 + randInt(n->unk42);
+                    if (n->slot.level <= 0) {
+                        sfxSlotStop(&n->slot);
+                        if (n->delay != 0 || n->delayRand != 0) {
+                            n->timer = n->delay + randInt(n->delayRand);
                         } else {
-                            func_801779C0(n);
+                            ambSndUnlink(n);
                             jfree(&n);
                         }
                     }
                 } else {
-                    func_801785E0(&n->slot, n->slot.unk12, n->unk48, &n->unk30, n->slot.unk10);
-                    n->unk44 = n->unk46;
-                    if (n->slot.handle != 0 && n->slot.unk12 == 0x1C) {
-                        func_801C0E3C(n->slot.handle, 0x28);
+                    sfxSlotStart(&n->slot, n->slot.sound, n->level, &n->pos, n->slot.pitch);
+                    n->timer = n->period;
+                    if (n->slot.handle != 0 && n->slot.sound == 0x1C) {
+                        sndSetFxMix(n->slot.handle, 0x28);
                     }
                 }
-            } else if (n->unk40 != 0) {
-                n->unk44--;
-                if (n->unk44 == 0) {
-                    if (n->slot.unk18 != 0.0f) {
-                        func_801783A8(n->slot.unk12, &n->unk30, n->slot.unk04, n->slot.unk10, n->slot.unk18);
+            } else if (n->delay != 0) {
+                n->timer--;
+                if (n->timer == 0) {
+                    if (n->slot.radius != 0.0f) {
+                        sfxPlayAtRadius(n->slot.sound, &n->pos, n->slot.level, n->slot.pitch, n->slot.radius);
                     } else {
-                        func_80178134(n->slot.unk12, &n->unk30, n->slot.unk04, n->slot.unk10);
+                        sfxPlayAt(n->slot.sound, &n->pos, n->slot.level, n->slot.pitch);
                     }
-                    n->unk44 = n->unk40 + randInt(n->unk42);
+                    n->timer = n->delay + randInt(n->delayRand);
                 }
             }
         }
     }
 }
 
-/* Starts sound arg0 at volume arg1 and pitch arg2, panned to arg3 (0x80 is
- * centre), and returns the player's handle.  The u8 parameters are the
- * ROM's `andi 0xFF` on each; the pan offset is divided in double, by a bare
- * 10.0.
+/* Starts sound arg0 at volume arg1, pan arg2 (sndStartSound's volScale and
+ * panScale; 0x80 is centre) and pitch arg3 (sndSetPitch((arg3 - 0x80) / 10)
+ * and sndSetTempo(arg3)), and returns the player's handle.  The u8
+ * parameters are the ROM's `andi 0xFF` on each; the pitch offset is divided
+ * in double, by a bare 10.0.
  *
- * __inline for the same reason as func_80178704: func_80179524 carries an
+ * __inline for the same reason as sfxSlotStop: cueUpdate carries an
  * open-coded copy of this body. */
-__inline s32 func_801793DC(s32 arg0, u8 arg1, u8 arg2, u8 arg3) {
+__inline s32 sfxPlay(s32 arg0, u8 arg1, u8 arg2, u8 arg3) {
     s32 h;
 
-    h = func_801C08E4(arg0, arg1, arg2, 0, -1);
-    func_801C0D40(h, (f32)(arg3 - 0x80) / 10.0);
-    func_801C0DAC(h, arg3);
+    h = sndStartSound(arg0, arg1, arg2, 0, -1);
+    sndSetPitch(h, (f32)(arg3 - 0x80) / 10.0);
+    sndSetTempo(h, arg3);
     return h;
 }
 
-/* Installs a cue table (see func_80179524) and rewinds its counter. */
-void func_80179468(Cue *arg0) {
-    D_801EF48C = 0;
-    D_801EF490 = arg0;
+/* Installs a cue table (see cueUpdate) and rewinds its counter. */
+void cueTableSet(Cue *arg0) {
+    gCueCount = 0;
+    gCueTable = arg0;
 }
 
 /* Whether the music clock D_802004E0 has reached position (arg0, arg1).  The
  * built-in table D_801EF494 counts in whole units offset by 4; any other
  * table counts 20 to the unit plus 0.8 per sub-unit.
  *
- * __inline: func_80179524 carries two open-coded copies, and they decide
+ * __inline: cueUpdate carries two open-coded copies, and they decide
  * most of the spelling, because out of line several forms give the same 41
  * words:
  *   - the result is `return 1` / `return 0`, not the value of the
@@ -1081,18 +1082,18 @@ void func_80179468(Cue *arg0) {
  *   - the tick count is assigned back to arg0.  A parameter that is never
  *     assigned is substituted into an inlined body as the caller's own
  *     expression; one that is assigned gets a register and a copy.  With a
- *     separate s16 local the first loop of func_80179524 is short enough
+ *     separate s16 local the first loop of cueUpdate is short enough
  *     for loop.c to hoist the 0.8 into $f20, which the ROM does not do
  *     (166/185 LCS, a 0x48 frame);
  *   - the sub-unit part goes through an f32 local (cvt.s.d before the
  *     add.s).  Folded into the sum as a cast, the second copy in
- *     func_80179524 allocates $f0 and $f2 the other way round (173/185).
+ *     cueUpdate allocates $f0 and $f2 the other way round (173/185).
  *     Whether `f` is computed before or after `arg0 * 20` the ROM does not
  *     say: both orders are byte-identical here and in both copies. */
-__inline s32 func_80179480(s16 arg0, s16 arg1) {
+__inline s32 cueReached(s16 arg0, s16 arg1) {
     f32 f;
 
-    if (D_801EF490 == D_801EF494) {
+    if (gCueTable == D_801EF494) {
         if (D_802004E0 == arg0 + 4) {
             return 1;
         }
@@ -1110,9 +1111,9 @@ __inline s32 func_80179480(s16 arg0, s16 arg1) {
 /* Runs the installed cue table against the music clock, once a frame:
  * first stops every cue whose end has come (all of them while the game is
  * paused; a cue whose end is -1 only then), then, unless paused, starts
- * every cue whose beginning has come.  D_801EF48C counts the starts.
+ * every cue whose beginning has come.  gCueCount counts the starts.
  *
- * The pan default is inside the argument list.  func_801793DC's parameters
+ * The pan default is inside the argument list.  sfxPlay's parameters
  * are never assigned, so the inlined body takes the caller's expressions as
  * they stand: the id is loaded where the arguments are evaluated, ahead of
  * the test on the pan, and the volume only where the body uses it, after
@@ -1121,33 +1122,33 @@ __inline s32 func_80179480(s16 arg0, s16 arg1) {
  *
  * The test against -1 after a start reads the entry that was just started,
  * before the loop steps on. */
-void func_80179524(void) {
+void cueUpdate(void) {
     Cue *e;
 
-    e = D_801EF490;
+    e = gCueTable;
     if (e == NULL) {
         return;
     }
-    for (; e->unk00 >= 0; e++) {
-        if (e->unk04 != -1 || (gGameState[0].unk54 & 1)) {
-            if ((gGameState[0].unk54 & 1) || func_80179480(e->unk04, e->unk06)) {
-                func_801C0B70(e->handle, 0);
+    for (; e->start >= 0; e++) {
+        if (e->end != -1 || (gGameState[0].unk54 & 1)) {
+            if ((gGameState[0].unk54 & 1) || cueReached(e->end, e->endSub)) {
+                sndStop(e->handle, 0);
             }
         }
     }
     if (gGameState[0].unk54 & 1) {
         return;
     }
-    for (e = D_801EF490; e->unk00 >= 0; e++) {
-        if (func_80179480(e->unk00, e->unk02)) {
-            e->handle = func_801793DC(e->unk08, e->unk0A, 0x80,
-                                      e->unk0B ? e->unk0B : 0x80);
-            if (e->unk08 == 0x1C) {
-                func_801C0E3C(e->handle, 0x3C);
+    for (e = gCueTable; e->start >= 0; e++) {
+        if (cueReached(e->start, e->startSub)) {
+            e->handle = sfxPlay(e->sound, e->vol, 0x80,
+                                      e->pitch ? e->pitch : 0x80);
+            if (e->sound == 0x1C) {
+                sndSetFxMix(e->handle, 0x3C);
             }
-            D_801EF48C++;
-            if (e->unk00 == -1) {
-                D_801EF490 = NULL;
+            gCueCount++;
+            if (e->start == -1) {
+                gCueTable = NULL;
                 return;
             }
         }

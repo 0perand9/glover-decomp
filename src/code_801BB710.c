@@ -96,7 +96,7 @@ u8 D_801F21A1 = 0;
 TextEntry *D_801F21A4 = NULL;
 s32 D_801F21A8 = 1;
 /* The note each button of a code plays, indexed by func_801BB8D4's 0..3
- * (src/code_8019A990.c's view).  unkAE goes to func_801793DC as a u8, which
+ * (src/code_8019A990.c's view).  unkAE goes to sfxPlay as a u8, which
  * is why the ROM reads only its low byte (lbu at +3). */
 PairAC D_801F21AC[4] = {
     { 0x49, 0x80 }, { 0x6F, 0x80 }, { 0x6E, 0x80 }, { 0x6D, 0x80 },
@@ -181,7 +181,7 @@ extern BallKind D_801ED934[];
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-void func_801C0B70(s32 arg0, s32 arg1);
+void sndStop(s32 arg0, s32 arg1);
 s32  func_801BB8D4(void);
 s8   func_801BB938(void);
 void func_801BB9AC(u8 id, u8 show);
@@ -201,13 +201,13 @@ s32 func_801BB710(void) {
 
     if (D_802AAFFC != 0) {
         if (--D_802AAFFC == 0) {
-            func_801C0B70(D_801F2190, 0);
+            sndStop(D_801F2190, 0);
         }
     }
     if (D_801FAA90[D_80202218].unk036[10] || D_801FAA90[D_80202218].unk036[11] ||
         D_801FAA90[D_80202218].unk036[12] || D_801FAA90[D_80202218].unk036[13]) {
         D_801F2198[D_801F21A1++] = func_801BB8D4();
-        D_801F2190 = func_801793DC(D_801F21AC[D_801F2198[D_801F21A1 - 1]].unkAC, 100, 0x80,
+        D_801F2190 = sfxPlay(D_801F21AC[D_801F2198[D_801F21A1 - 1]].unkAC, 100, 0x80,
                                    D_801F21AC[D_801F2198[D_801F21A1 - 1]].unkAE);
         D_802AAFFC = 12;
         code = func_801BB938();
@@ -491,7 +491,7 @@ void func_801BB9AC(u8 id, u8 show) {
             }
             D_801F21A4 = textPrint(0x140, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, buf, 0);
         }
-        func_801793DC(0x8E, 0x64, 0x80, 0x80);
+        sfxPlay(0x8E, 0x64, 0x80, 0x80);
     }
 }
 

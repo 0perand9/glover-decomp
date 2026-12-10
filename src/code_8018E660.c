@@ -101,7 +101,7 @@ void func_8018E888(ActionList *l);
 void func_8018E914(ActionList *l);
 /* What func_8018E9AC reaches, each as far as it reads it. The registries
  * are the owning files' (the list types and their names are theirs:
- * src/code_801B7B40.c's ListN and ListO, src/code_801779C0.c's ListR,
+ * src/code_801B7B40.c's ListN and ListO, src/code_801779C0.c's AmbSndList,
  * src/code_8018A9D0.c's List, src/code_8011C7F0.c's ListC), cut down to the
  * members used here and padded to the owners' sizes. */
 struct StatsTrig;
@@ -117,9 +117,9 @@ s32 func_80191024(s16 a);
 Plat *func_8017DBA0(s32 id);
 NodeN *func_801B97EC(NodeN *n, s32 id);
 NodeO *func_801B985C(NodeO *n, s32 id);
-NodeP *func_801B9824(NodeP *n, s32 id);
-void func_801779C0(NodeP *n);
-void func_80178B6C(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7, s16 arg8,
+AmbSnd *func_801B9824(AmbSnd *n, s32 id);
+void ambSndUnlink(AmbSnd *n);
+void ambSndAddAt(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7, s16 arg8,
                    f32 arg9);
 void func_8018E260(s32 points);
 Collect *func_8018DD54(s16 type, Vec3f *pos, s16 arg2, s16 arg3);
@@ -329,12 +329,12 @@ void func_8018E914(ActionList *l) {
 void func_8018E9AC(Action *a) {
     Vec3f v;
     Vec3f d;
-    NodeP *q;
+    AmbSnd *q;
     Plat *it;
     Plat *p;
     NodeN *n;
     NodeO *o;
-    NodeP *r;
+    AmbSnd *r;
     Wind *b;
     Collect *g;
     s32 i;
@@ -358,7 +358,7 @@ void func_8018E9AC(Action *a) {
                 if (n != NULL) {
                     n->unk0D = a->unk10;
                     if (n->unk0D == 0 && n->sfx.handle != 0) {
-                        func_80178704(&n->sfx);
+                        sfxSlotStop(&n->sfx);
                     }
                 }
             } while (n != NULL);
@@ -371,10 +371,10 @@ void func_8018E9AC(Action *a) {
                     o->unk30 = a->unk10;
                     if (o->unk30 == 0) {
                         if (o->sfx.handle != 0) {
-                            func_80178704(&o->sfx);
+                            sfxSlotStop(&o->sfx);
                         }
                     } else if (o->unk31 != 0) {
-                        func_801785E0(&o->sfx, 60, 100, &o->unk74, 0x80);
+                        sfxSlotStart(&o->sfx, 60, 100, &o->unk74, 0x80);
                     }
                 }
             } while (o != NULL);
@@ -398,7 +398,7 @@ void func_8018E9AC(Action *a) {
         break;
     case 39:
         if (a->unk14.w[1] > 0) {
-            func_80178B6C(a->unk14.w[0], a->unk14.w[1], &a->unk24->unk00, a->unk14.w[2], a->unk14.w[3], a->unk14.w[4],
+            ambSndAddAt(a->unk14.w[0], a->unk14.w[1], &a->unk24->unk00, a->unk14.w[2], a->unk14.w[3], a->unk14.w[4],
                           a->unk14.w[5], a->unk10, a->unk0E, 0.0f);
         } else if (a->unk14.w[1] < 0) {
             if (a->unk10 != 0.0f) {
@@ -407,20 +407,20 @@ void func_8018E9AC(Action *a) {
                 v.x += p->act.unk34.x;
                 v.y += p->act.unk34.y;
                 v.z += p->act.unk34.z;
-                func_80178134(a->unk14.w[0], &v, -a->unk14.w[1], a->unk14.w[2]);
+                sfxPlayAt(a->unk14.w[0], &v, -a->unk14.w[1], a->unk14.w[2]);
             } else {
-                func_80178134(a->unk14.w[0], &a->unk24->unk00, -a->unk14.w[1], a->unk14.w[2]);
+                sfxPlayAt(a->unk14.w[0], &a->unk24->unk00, -a->unk14.w[1], a->unk14.w[2]);
             }
         } else {
-            r = &D_802903C0.sentinel;
+            r = &gAmbSnds.sentinel;
             do {
                 r = func_801B9824(r, a->unk0E);
                 q = r;
                 if (q != NULL) {
                     if (q->slot.handle != 0) {
-                        func_80178704(&q->slot);
+                        sfxSlotStop(&q->slot);
                     }
-                    func_801779C0(q);
+                    ambSndUnlink(q);
                     jfree((void **)&q);
                 }
             } while (r != NULL);
@@ -729,7 +729,7 @@ void func_8018E9AC(Action *a) {
                         p->unk14 &= ~4;
                     } else {
                         if (p->unk164.handle != 0) {
-                            func_80178704(&p->unk164);
+                            sfxSlotStop(&p->unk164);
                         }
                         if (p->unk24 != NULL) {
                             p->unk14 |= 2;

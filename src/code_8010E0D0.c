@@ -194,7 +194,7 @@ extern u8     D_800B7830[];
 int  abs(int x);
 void func_8011FF08(ObjB *node);
 void screenObjAdd(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-void func_801C066C(s32 arg0, s32 arg1);
+void sndSetMasterVolume(s32 arg0, s32 arg1);
 void func_8014AA20(ObjC *node);
 s32  crcString(char *name);
 void func_80162694(void *arg0);
@@ -336,7 +336,7 @@ void func_8010E560(void) {
 /* Moves the fade sprites: both at y 520 (120 once D_801E5894 is set), x
  * stepping apart or together by a speed that grows 16% a tick. D_801E64C8 is
  * set while the move has finished. Closing in also steps D_801E7658 down by
- * 1000 a tick into func_801C066C(2, ...) and, until x reaches 160, the alpha
+ * 1000 a tick into sndSetMasterVolume(2, ...) and, until x reaches 160, the alpha
  * at D_801F6528 down by 10.
  *
  * The y stores are written in both arms: cross-jumping merges them below the
@@ -366,7 +366,7 @@ void func_8010E6AC(void) {
                 if (D_801E7658 < 0) {
                     D_801E7658 = 0;
                 }
-                func_801C066C(2, D_801E7658);
+                sndSetMasterVolume(2, D_801E7658);
             }
             if (D_801F6440[0].unk0C < 160.0f) {
                 if (D_801F6528 > 0) {
@@ -526,7 +526,7 @@ void killTitle(void) {
     func_8015C758();
     func_8014A9FC();
     func_80188F90();
-    func_801779F0();
+    ambSndInit();
     for (i = 0; i < 5; i++) {
         for (j = 0; j < D_8028F828[i].unk08; j++) {
             func_80162694(D_8028F828[i].unk0C[j].unk04->unk0C);
@@ -881,7 +881,7 @@ void doMenu(void) {
             }
             D_801E58B8 = 0;
             func_801B6370();
-            func_80177A14(60);
+            musicPlay(60);
             func_8011C810();
             D_801F6098 = jalloc(0x70, 1, "Backdrop");
             D_801F6098->unk6C = D_801F6098->unk6D = D_801F6098->unk6E = D_801F6098->unk6F = 0xFF;
@@ -971,7 +971,7 @@ s32 func_801100B8(MenuInput *input, State *state) {
     switch (input->code) {
     case 0:
         if ((u32)state->cur < D_801F613C - 1) {
-            func_801793DC(0xD4, 100, 0x80, 0x80);
+            sfxPlay(0xD4, 100, 0x80, 0x80);
         }
         state->cur++;
         while (state->items[state->cur].unk00 == 3) {
@@ -983,7 +983,7 @@ s32 func_801100B8(MenuInput *input, State *state) {
         break;
     case 1:
         if ((u32)state->cur > D_801F6128[4]) {
-            func_801793DC(0xD4, 100, 0x80, 0x80);
+            sfxPlay(0xD4, 100, 0x80, 0x80);
         }
         if (state->cur == 0) {
             state->cur = 1;
@@ -1023,14 +1023,14 @@ s32 func_801100B8(MenuInput *input, State *state) {
             D_801E58A4 = state->items[state->cur].unk10;
             D_801E6608 = 0x1F;
         }
-        func_801793DC(0xD8, 100, 0x80, 0x80);
+        sfxPlay(0xD8, 100, 0x80, 0x80);
         D_801F9208.unk18 = 700;
         D_801F9208.unk1C = 700;
         D_801E5890 = 300.0f;
         return 1;
     case 5:
         D_801E58A4 = 1;
-        func_801793DC(0xD9, 100, 0x80, 0x80);
+        sfxPlay(0xD9, 100, 0x80, 0x80);
         return 1;
     case 6:
         break;

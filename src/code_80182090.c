@@ -385,7 +385,7 @@ void func_80182090(s32 arg0) {
                 } else {
                     D_801EFCE8->unk64 = D_801EFCE8->unk38;
                 }
-                func_801785E0(D_801EFCE8->unk48, 0x24, 0x64, &D_801EFCE8->unk64, 0x64);
+                sfxSlotStart(D_801EFCE8->unk48, 0x24, 0x64, &D_801EFCE8->unk64, 0x64);
                 break;
             case 1:
             case 2:
@@ -758,7 +758,7 @@ extern u8     D_801ED40C[][4];
 extern Hit  D_801F95C8;
 extern Hit  D_801F95F0;
 
-extern void func_80178B6C(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7,
+extern void ambSndAddAt(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7,
                           s16 arg8, f32 arg9);
 extern void func_801B7BD0(Tip *tip);
 extern void func_801890EC(LightNode *l, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
@@ -839,7 +839,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
     if (arg0 == 0xBD) {
         func_801831FC(sp28, pp, 6);
         if (gGameState[0].mode != 0xF) {
-            func_80178A58(sp28[0], sp28[1], sp28[2]);
+            ambSndAdd(sp28[0], sp28[1], sp28[2]);
         }
         return 1;
     }
@@ -848,7 +848,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         func_801831FC(&sp38, pp, 0xC);
         func_801831FC(&sp48, pp, 4);
         if (gGameState[0].mode != 0xF) {
-            func_80178B6C(sp28[0], sp28[1], &sp38, sp28[2], sp28[3], sp28[4], sp28[5], sp28[6], sp28[7], sp48);
+            ambSndAddAt(sp28[0], sp28[1], &sp38, sp28[2], sp28[3], sp28[4], sp28[5], sp28[6], sp28[7], sp48);
         }
         return 1;
     }
@@ -1897,7 +1897,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
             D_801EFD04->unk74.x *= 0.5;
             D_801EFD04->unk74.y *= 0.5;
             D_801EFD04->unk74.z *= 0.5;
-            func_801785E0(D_801EFD04->unk58, 0x3C, 0x64, &D_801EFD04->unk74, 0x80);
+            sfxSlotStart(D_801EFD04->unk58, 0x3C, 0x64, &D_801EFD04->unk74, 0x80);
             D_801EFD04->unk30 = 1;
         }
         D_801EFD04->unk31 = 1;
@@ -1914,7 +1914,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
                 D_801EFD04->unk31 = 1;
             } else {
                 D_801EFD04->unk31 = 0;
-                func_80178704(D_801EFD04->unk58);
+                sfxSlotStop(D_801EFD04->unk58);
             }
             D_801EFD04->unk4C = D_801EFD04->unk34[0];
         }
@@ -2139,10 +2139,10 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
     if (arg0 == 0xC7) {
         memcpy(sp18, *arg1, 6);
         *arg1 += 6;
-        arg2->unk3C->sfx.unk12 = sp18[0];
-        arg2->unk3C->sfx.unk04 = sp18[1];
-        arg2->unk3C->sfx.unk0C = sp18[1];
-        arg2->unk3C->sfx.unk10 = sp18[2];
+        arg2->unk3C->sfx.sound = sp18[0];
+        arg2->unk3C->sfx.level = sp18[1];
+        arg2->unk3C->sfx.baseLevel = sp18[1];
+        arg2->unk3C->sfx.pitch = sp18[2];
         return 1;
     }
     if (arg0 == 0x6E) {
@@ -2213,10 +2213,10 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
     if (arg0 == 0xC4) {
         memcpy(sp10, *arg1, 6);
         *arg1 += 6;
-        arg2->unk28->sfx.unk12 = sp10[0];
-        arg2->unk28->sfx.unk04 = (s16)sp10[1];
-        arg2->unk28->sfx.unk0C = (s16)sp10[1];
-        arg2->unk28->sfx.unk10 = sp10[2];
+        arg2->unk28->sfx.sound = sp10[0];
+        arg2->unk28->sfx.level = (s16)sp10[1];
+        arg2->unk28->sfx.baseLevel = (s16)sp10[1];
+        arg2->unk28->sfx.pitch = sp10[2];
         return 1;
     }
     if (arg0 == 0xC6) {
@@ -2297,10 +2297,10 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
     if (arg0 == 0xC3) {
         memcpy(sp48, *arg1, 6);
         *arg1 += 6;
-        arg2->unk2C->sfx.unk12 = sp48[0];
-        arg2->unk2C->sfx.unk04 = (s16)sp48[1];
-        arg2->unk2C->sfx.unk0C = (s16)sp48[1];
-        arg2->unk2C->sfx.unk10 = sp48[2];
+        arg2->unk2C->sfx.sound = sp48[0];
+        arg2->unk2C->sfx.level = (s16)sp48[1];
+        arg2->unk2C->sfx.baseLevel = (s16)sp48[1];
+        arg2->unk2C->sfx.pitch = sp48[2];
         return 1;
     }
     if (arg0 == 0xC5) {
@@ -2558,10 +2558,10 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor) {
     if (arg0 == 0xC1) {
         memcpy(sp18, *arg1, 6);
         *arg1 += 6;
-        arg2->unk164.unk12 = sp18[0];
-        arg2->unk164.unk04 = (s16)sp18[1];
-        arg2->unk164.unk0C = (s16)sp18[1];
-        arg2->unk164.unk10 = sp18[2];
+        arg2->unk164.sound = sp18[0];
+        arg2->unk164.level = (s16)sp18[1];
+        arg2->unk164.baseLevel = (s16)sp18[1];
+        arg2->unk164.pitch = sp18[2];
         return 1;
     }
     if (arg0 == 0xC2) {

@@ -280,16 +280,16 @@ void func_8011AB30(void) {
                 : angleDist(cam->unk2C->unk44.x, cam->unk2C->unk38.x);
     if (speed != 0.0f) {
         if (D_8028FBD8.unk574[0].handle == 0) {
-            func_801785E0(D_8028FBD8.unk574, D_801E6752, 0, &D_802902D8.unk34, 0x80);
+            sfxSlotStart(D_8028FBD8.unk574, D_801E6752, 0, &D_802902D8.unk34, 0x80);
         }
-        D_8028FBD8.unk574[0].unk04 = (speed * D_801E674C < 100.0f)
+        D_8028FBD8.unk574[0].level = (speed * D_801E674C < 100.0f)
                                   ? (s32)(speed * D_801E674C)
                                   : 100;
-        D_8028FBD8.unk574[0].unk10 = (s32)(speed * 1000.0f + 128.0f);
+        D_8028FBD8.unk574[0].pitch = (s32)(speed * 1000.0f + 128.0f);
     } else if (D_8028FBD8.unk574[0].handle != 0) {
-        D_8028FBD8.unk574[0].unk04 = D_8028FBD8.unk574[0].unk04 - 5;
-        if (D_8028FBD8.unk574[0].unk04 <= 0) {
-            func_80178704(D_8028FBD8.unk574);
+        D_8028FBD8.unk574[0].level = D_8028FBD8.unk574[0].level - 5;
+        if (D_8028FBD8.unk574[0].level <= 0) {
+            sfxSlotStop(D_8028FBD8.unk574);
         }
     }
     if (cam->unk2C->unk38.x != cam->unk2C->unk44.x ||
@@ -369,7 +369,7 @@ void func_8011AB30(void) {
                 p->act.unk30 = D_801EE1F8;
                 m->unk058[0].unk18 = D_801EE1F8;
                 p->act.unkAC.w = 0.6f;
-                func_80178134(0x19, &p->act.unk34, 0x50,
+                sfxPlayAt(0x19, &p->act.unk34, 0x50,
                               (s16)(randInt(0x18) + 0x74));
                 break;
             case 1:
@@ -378,7 +378,7 @@ void func_8011AB30(void) {
                 m = p->act.unkD8;
                 p->act.unk30 = D_801EE248;
                 m->unk058[0].unk18 = D_801EE248;
-                func_80178134(0x13, &p->act.unk34, 0x50,
+                sfxPlayAt(0x13, &p->act.unk34, 0x50,
                               (s16)(randInt(0x18) + 0x74));
                 break;
             case 2:
@@ -387,11 +387,11 @@ void func_8011AB30(void) {
                 m = p->act.unkD8;
                 p->act.unk30 = D_801EE298;
                 m->unk058[0].unk18 = D_801EE298;
-                func_80178134(0x15, &p->act.unk34, 0x50,
+                sfxPlayAt(0x15, &p->act.unk34, 0x50,
                               (s16)(randInt(0x18) + 0x74));
                 break;
             }
-            func_80178134(0x1B, &p->act.unk34, 0x50,
+            sfxPlayAt(0x1B, &p->act.unk34, 0x50,
                           (s16)(randInt(0x18) + 0x74));
             func_801B66D4(0xF, &p->act.unk34, &D_801ED3C4, 0, 0);
             speed = randInt(0x3E) / 10;

@@ -703,7 +703,7 @@ void func_801364D0(void) {
  * and decides nearly everything below.
  *
  *  1. Button 3 pressed with nothing else going on asks for the pause
- *     (func_801793DC, gPaused).
+ *     (sfxPlay, gPaused).
  *  2. Nothing more while D_8028FBD8.unk1C is set.
  *  3. In the ordinary view (D_801EC740 1 or 2), standing on something that
  *     allows it, button 12 enters the look-around view (func_8013640C).
@@ -807,7 +807,7 @@ void func_801366E8(void) {
     f32 sp54;
 
     if (D_801FAA90[D_80202218].unk036[3] && gPaused == 0 && gGameState[0].unk0C == 0 && D_801E7470 == 0 && D_801EC748 == 0) {
-        func_801793DC(0xB3, 0x78, 0x80, 0x80);
+        sfxPlay(0xB3, 0x78, 0x80, 0x80);
         gPaused = 1;
     }
     if (D_8028FBD8.unk1C != 0) {

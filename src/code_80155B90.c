@@ -964,31 +964,31 @@ done:
             }
             if (a == &D_8029F978) {
                 if (D_8029F468.unk15C != 0.0f) {
-                    func_80178134(0x88, &a->unk34, vol, randInt(0x38) + 100);
+                    sfxPlayAt(0x88, &a->unk34, vol, randInt(0x38) + 100);
                 } else {
                     switch (D_8029F468.unk1F) {
                     case 0:
-                        func_80178134(0x83, &D_8029F978.unk34, vol, randInt(0x38) + 100);
+                        sfxPlayAt(0x83, &D_8029F978.unk34, vol, randInt(0x38) + 100);
                         break;
                     case 1:
-                        func_80178134(0x84, &D_8029F978.unk34, vol, randInt(0x28) + 20);
+                        sfxPlayAt(0x84, &D_8029F978.unk34, vol, randInt(0x28) + 20);
                         break;
                     case 2:
-                        func_80178134(0x85, &D_8029F978.unk34, vol, randInt(0x38) + 100);
+                        sfxPlayAt(0x85, &D_8029F978.unk34, vol, randInt(0x38) + 100);
                         break;
                     case 3:
-                        func_80178134(0x86, &D_8029F978.unk34, vol, randInt(0x24) + 110);
+                        sfxPlayAt(0x86, &D_8029F978.unk34, vol, randInt(0x24) + 110);
                         break;
                     case 4:
-                        func_80178134(0x87, &D_8029F978.unk34, vol, randInt(0x38) + 100);
+                        sfxPlayAt(0x87, &D_8029F978.unk34, vol, randInt(0x38) + 100);
                         break;
                     case 6:
-                        func_80178134(0x89, &D_8029F978.unk34, vol, randInt(0x24) + 110);
+                        sfxPlayAt(0x89, &D_8029F978.unk34, vol, randInt(0x24) + 110);
                         break;
                     }
                 }
             } else {
-                func_80178134(0x83, &a->unk34, vol, 0x80);
+                sfxPlayAt(0x83, &a->unk34, vol, 0x80);
             }
         }
     }
@@ -1402,7 +1402,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
             D_801ED8DC = i;
             if (plat != NULL && plat->unk38 != NULL && plat->unk38->unk50 == -3 && a->unk20 == 2) {
                 if (gGameState[0].level == 0x13) {
-                    func_80178134(0x6E, &a->unk34, 100, 0x80);
+                    sfxPlayAt(0x6E, &a->unk34, 100, 0x80);
                 } else if (gGameState[0].level == 0x28) {
                     func_801AA8D4(a);
                     a->unk24 = 1;
@@ -1503,7 +1503,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                             if (plat->unk74[k] != 0) {
                                 Vec3f *rv;
 
-                                func_80178134(0x12, &a->unk34, 100, randInt(0x32) + 100);
+                                sfxPlayAt(0x12, &a->unk34, 100, randInt(0x32) + 100);
                                 rv = &refl[D_801ED8D8];
                                 (&rv->x)[k] *= plat->unk70;
                             }
@@ -1623,7 +1623,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
         }
         if (plat != NULL && plat->unk38 != NULL && plat->unk38->unk50 == -3 && a->unk20 == 2) {
             if (gGameState[0].level == 0x13) {
-                func_80178134(0x6E, &a->unk34, 100, 0x80);
+                sfxPlayAt(0x6E, &a->unk34, 100, 0x80);
             } else if (gGameState[0].level == 0x28) {
                 func_801AA8D4(a);
                 a->unk24 = 1;

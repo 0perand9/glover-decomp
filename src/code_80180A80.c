@@ -319,14 +319,14 @@ void func_80180B78(void) {
     D_802978E8.unk0C.y = (D_802978E8.unk0C.y < 10.0f) ? 10.0f : D_802978E8.unk0C.y;
     D_802978E8.unk0C.z = (D_802978E8.unk0C.z < 10.0f) ? 10.0f : D_802978E8.unk0C.z;
     if (D_801FAA90[4].unk036[6]) {
-        func_80177A14((D_80290428 - 1) % 61);
+        musicPlay((gMusicSong - 1) % 61);
     }
     if (D_801FAA90[4].unk01A[7]) {
         func_80189BE8(&D_802991A0, 0, 0.0f, 0.2f);
         func_80189BE8(&D_802991A0, 1, 0.0f, 0.2f);
     }
     if (D_801FAA90[4].unk036[7]) {
-        func_80177A14((D_80290428 + 1) % 61);
+        musicPlay((gMusicSong + 1) % 61);
     }
     if (D_801FAA90[4].unk01A[8]) {
         func_801B760C(&D_802902D8.unk34);

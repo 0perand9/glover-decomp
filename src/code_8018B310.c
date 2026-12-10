@@ -678,7 +678,7 @@ void func_8018BFA4(void) {
                 n->unk0D = 0;
                 n->unk10 = 10;
                 n->act.unkCC->unk0D = 0;
-                func_80178134(0x93, &n->act.unk34, 100, 0x80);
+                sfxPlayAt(0x93, &n->act.unk34, 100, 0x80);
                 D_80290188[23] = n->unk0C;
                 D_80290188[24] = n->unk0C;
                 if (D_8028FBD8.unk546 != 0 || D_802902D8.unkD4->unk04 == 0x21 || D_8029F978.unk2C == &D_802902D8 ||
@@ -750,7 +750,7 @@ __inline void func_8018C584(Actor *a, s32 idx, f32 scale) {
  *    above, and its two turn-to-face arms store through `a`: here the arms'
  *    tails are cross-jumped into one call and one store (0x8018CC3C), which
  *    two different global lvalues do not allow (832 instructions for 807).
- *  - the pick-up effect `func_801B760C(pos); func_80178134(0x92, pos, 100,
+ *  - the pick-up effect `func_801B760C(pos); sfxPlayAt(0x92, pos, 100,
  *    200);` is written in each of cases 3..6; jump2 merges the four tails
  *    (0x8018CCE0).
  *  - `default` shares the block of kinds 0..2 and stands last: the block is
@@ -804,7 +804,7 @@ void func_8018C700(s32 arg0, s32 arg1) {
             *D_802902D0[1] = D_8028FBB8[1]->unk20;
         }
         func_801B760C(&D_802902D8.unk34);
-        func_80178134(0x92, &D_802902D8.unk34, 100, 200);
+        sfxPlayAt(0x92, &D_802902D8.unk34, 100, 200);
         break;
     case 4:
         D_8028FBD8.unk510 = 1;
@@ -814,14 +814,14 @@ void func_8018C700(s32 arg0, s32 arg1) {
         func_80175388(&D_802902D8.unkD8->unk058[0].unk1C, 13.0f);
         D_802902D8.unkD8->unk058[0].unk18 = D_802902D8.unkD8->unk058[0].unk1C;
         func_801B760C(&D_802902D8.unk34);
-        func_80178134(0x92, &D_802902D8.unk34, 100, 200);
+        sfxPlayAt(0x92, &D_802902D8.unk34, 100, 200);
         break;
     case 5:
         D_802902D8.unkD0->unk04 = 10.0f;
         D_802902D8.unkD0->unk0C = 10.0f;
         func_8018C584(&D_8028FBD8.unk2DC, arg0, 0.2f);
         func_801B760C(&D_802902D8.unk34);
-        func_80178134(0x92, &D_802902D8.unk34, 100, 200);
+        sfxPlayAt(0x92, &D_802902D8.unk34, 100, 200);
         break;
     case 6:
         func_8018D39C(3);
@@ -836,7 +836,7 @@ void func_8018C700(s32 arg0, s32 arg1) {
         D_8028FBD8.unk3C0.unkBC.y = 0.05f;
         D_8028FBD8.unk3C0.unkBC.z = 0.15f;
         func_801B760C(&D_802902D8.unk34);
-        func_80178134(0x92, &D_802902D8.unk34, 100, 200);
+        sfxPlayAt(0x92, &D_802902D8.unk34, 100, 200);
         break;
     case 12:
         if (D_8029F468.unk15C != 0.0f) {
@@ -1158,12 +1158,12 @@ Collect *func_8018DD54(s16 type, Vec3f *pos, s16 arg2, s16 arg3) {
 __inline void func_8018DF4C(void) {
     D_80290188[2]++;
     D_80284DC0[3].unk00 = 0x800;
-    func_801793DC(0x8F, 100, 0x80, 0x80);
-    func_801793DC(0x10D, 100, 0x80, 0x80);
+    sfxPlay(0x8F, 100, 0x80, 0x80);
+    sfxPlay(0x10D, 100, 0x80, 0x80);
 }
 
 void func_8018DFAC(Vec3f *pos, s16 arg1, s16 arg2) {
-    func_80178134(arg2, pos, 100, arg1);
+    sfxPlayAt(arg2, pos, 100, arg1);
     if (++D_80290188[1] % 10 == 0 && D_80290188[3] < 3) {
         D_80290188[3]++;
         D_80284DC0[2].unk00 = 0x800;
@@ -1174,7 +1174,7 @@ void func_8018DFAC(Vec3f *pos, s16 arg1, s16 arg2) {
     D_80284DC0[0].unk00 = 0x800;
     if (D_80290188[1] == D_80299398) {
         func_8018E260(5000);
-        func_80178134(0x110, &D_802902D8.unk34, 100, 0x80);
+        sfxPlayAt(0x110, &D_802902D8.unk34, 100, 0x80);
         if (D_8028FBD8.unk546 == 0 && gGameState[0].level != 0x13
             && D_802902D8.unkD4->unk04 != 0x14 && D_802902D8.unkD4->unk04 != 0x21
             && func_8015C4C8() == 0 && D_802902D8.unk2C == NULL) {

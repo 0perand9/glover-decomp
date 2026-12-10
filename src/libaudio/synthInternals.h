@@ -559,7 +559,7 @@ extern Acmd *alRaw16Pull(void *filter, s16 *outp, s32 outCount,
  * is what confirms src/copy.c's existing argument order, and 0x20 is
  * sizeof(ADPCM_STATE). Left under its splat name because that is the name
  * src/copy.c defines; renaming both is a separate change. */
-extern void func_801CB2D0(void *src, void *dst, s32 n);
+extern void alCopy(void *src, void *dst, s32 n);
 
 /* resample.c */
 extern Acmd *alResamplePull(void *filter, s16 *outp, s32 outCount,

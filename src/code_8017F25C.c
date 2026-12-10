@@ -158,7 +158,7 @@ s16 gSchedTimerCount[2] = { 0, 0 };
 extern u8  gMainThread[];
 extern u8  D_80200168[];
 extern f32 D_80108988;
-extern void func_801C0B70(void *arg0, s32 arg1);
+extern void sndStop(void *arg0, s32 arg1);
 extern s32 osSetIntMask(s32 arg0);
 extern void osWritebackDCacheAll(void);
 extern void osSpTaskYield(void);
@@ -301,7 +301,7 @@ void schedEventThread(void *arg0) {
             break;
         case 0x29D:
             schedBroadcast(arg0, (u8 *)arg0 + 2);
-            func_801C0B70(D_80290420.handle, 0x14);
+            sndStop(gMusic.handle, 0x14);
             gPreNmiCountdown = 0x14;
             func_8014D4D0();
             break;

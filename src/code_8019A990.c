@@ -85,7 +85,7 @@ typedef struct SpanList {
 } SpanList;
 
 /* 4-byte element of D_801F21AC, indexed by the stage number for the
- * func_801785E0 call (func_801A6170). */
+ * sfxSlotStart call (func_801A6170). */
 
 typedef struct Row44 { u8 unk[44]; } Row44;
 
@@ -282,25 +282,25 @@ void func_8019A990(Unk300 *o) {
     switch (o->actor.unkDC->unk02) {
     case 9:
         if (func_801A2944(52.0f, o)) {
-            func_80178134(0x46, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0x46, &o->actor.unk34, 0x64, 0x80);
         } else if (func_801A2944(59.0f, o)) {
-            func_80178134(0x47, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0x47, &o->actor.unk34, 0x64, 0x80);
         }
         break;
     case 15:
         if (func_801A2944(11.0f, o)) {
-            func_80178134(0x46, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0x46, &o->actor.unk34, 0x64, 0x80);
         } else if (func_801A2944(24.0f, o)) {
-            func_80178134(0x47, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0x47, &o->actor.unk34, 0x64, 0x80);
         }
         break;
     case 0:
         o->actor.unk28 |= 0x200;
         o->actor.unkD8->unk058[1].flags &= ~4;
         if (func_801A2944(144.0f, o)) {
-            func_80178134(0x48, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0x48, &o->actor.unk34, 0x64, 0x80);
         } else if (func_801A2944(156.0f, o)) {
-            func_80178134(0x48, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0x48, &o->actor.unk34, 0x64, 0x80);
         }
         break;
     }
@@ -410,7 +410,7 @@ void func_8019B078(Unk300 *o) {
             func_80133998(&o->actor, 5, 1, 0, 0.0f);
         } else if (o->ai.instr.unk00 == 4) {
             if (randInt(10) < 5) {
-                func_80178134(0x25, &o->actor.unk34, 0x64, 0x80);
+                sfxPlayAt(0x25, &o->actor.unk34, 0x64, 0x80);
             }
         }
     }
@@ -422,7 +422,7 @@ void func_8019B078(Unk300 *o) {
     }
 
     if (o->ai.unk174 == 2) {
-        func_80178134(0x25, &o->actor.unk34, 0x64, 0x80);
+        sfxPlayAt(0x25, &o->actor.unk34, 0x64, 0x80);
     }
 
     if (o->actor.unkDC->unk02 == 0xC) {
@@ -446,15 +446,15 @@ void func_8019B078(Unk300 *o) {
         o->actor.unk84.x = angleWrap(atan2Table(sp18.y, sqrtf(sp18.x * sp18.x + sp18.z * sp18.z)) - 0.4);
         if (o->actor.unkDC->unk48[12].unk00 + 0x23 < o->actor.unkDC->unk4C) {
             if (o->unk2C8[1].handle == 0) {
-                func_801785E0(&o->unk2C8[1], 0x24, 0x50, &o->actor.unk34, 0x80);
+                sfxSlotStart(&o->unk2C8[1], 0x24, 0x50, &o->actor.unk34, 0x80);
             }
             func_801A9054(&o->actor, 6, 0);
         }
     } else {
         if (o->unk2C8[1].handle != 0) {
-            o->unk2C8[1].unk04 -= 5;
-            if (o->unk2C8[1].unk04 <= 0) {
-                func_80178704(&o->unk2C8[1]);
+            o->unk2C8[1].level -= 5;
+            if (o->unk2C8[1].level <= 0) {
+                sfxSlotStop(&o->unk2C8[1]);
             }
         }
         o->actor.unk84.x = 0.0f;
@@ -553,11 +553,11 @@ void func_8019B658(Unk300 *o) {
 
 void func_8019B7AC(Unk300 *o) {
     if (o->ai.instr.unk00 == 0x17 && o->ai.unk178 == 1 && o->actor.unkDC->unk02 != 0xC) {
-        func_80178134(0x68, &o->actor.unk34, 0x64, 0x80);
+        sfxPlayAt(0x68, &o->actor.unk34, 0x64, 0x80);
     }
     if (o->ai.unk174 != 0) {
         if (o->ai.unk174 == 2) {
-            func_801785E0(&o->unk2C8[0], 0x69, 0x64, &o->actor.unk34, 0x80);
+            sfxSlotStart(&o->unk2C8[0], 0x69, 0x64, &o->actor.unk34, 0x80);
         }
         o->actor.unkDC->unk0C = o->actor.unkDC->unk48[o->actor.unkDC->unk02].unk04 * 2.0f;
         if (o->ai.unk174 >= 0x64 && o->actor.unkDC->unk02 != 0xC) {
@@ -569,7 +569,7 @@ void func_8019B7AC(Unk300 *o) {
         func_8014D61C(0xFF, 0xC8, 0x32, 0xFF, -0x14);
         func_801BA0E0(&o->actor.unk34, 60.0f, 180.0f, o, 30.0f, 0.5f);
         func_801B9974(&o->actor.unk34, 0xE, 2500.0f, 1250.0f, 1, 3);
-        func_80178134(0x6A, &o->actor.unk34, 0xFF, 0x80);
+        sfxPlayAt(0x6A, &o->actor.unk34, 0xFF, 0x80);
         func_80195D50(o);
     }
 }
@@ -602,7 +602,7 @@ void func_8018C700(s32 arg0, s32 arg1);
  *    the one expression the comparison is done in double (363).
  *  - The two tests on the animation are one flag computation behind the
  *    first branch (xori / sltu / and at 0x8019BA78).
- *  - unk164 is written ahead of the last func_80178134, in its delay slot. */
+ *  - unk164 is written ahead of the last sfxPlayAt, in its delay slot. */
 void func_8019B968(Unk300 *o) {
     Vec3f sp18;
     Vec3f sp28;
@@ -610,7 +610,7 @@ void func_8019B968(Unk300 *o) {
     f32 t;
 
     if (randInt(500) < 5) {
-        func_80178134((s16)(randInt(3) + 0x5E), &o->actor.unk34, 0x64, 0x80);
+        sfxPlayAt((s16)(randInt(3) + 0x5E), &o->actor.unk34, 0x64, 0x80);
     }
     if (D_802004E0 % 3 == 0) {
         sp18.x = o->actor.unkD8->unk058[2].unk00.x;
@@ -642,13 +642,13 @@ void func_8019B968(Unk300 *o) {
             func_80133998(&o->actor, 0xB, 0, 0, 0.0f);
             func_80133998(&o->actor, 0xF, 1, 1, 0.0f);
             o->ai.unk164 = 0x96;
-            func_80178134(0x5D, &o->actor.unk34, 0xC8, 0x80);
+            sfxPlayAt(0x5D, &o->actor.unk34, 0xC8, 0x80);
         }
     }
 
     if (D_8029F468.unk04 == o) {
         if (D_8029F468.unk1F != 6) {
-            func_80178134(0x61, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0x61, &o->actor.unk34, 0x64, 0x80);
             func_8018C700(0xC, -1);
             D_8029F978.unk28 &= ~0x18;
         }
@@ -657,7 +657,7 @@ void func_8019B968(Unk300 *o) {
 
     if (o->actor.unkDC->unk02 == 0xC) {
         if (o->unk2C8[0].handle == 0) {
-            func_801785E0(&o->unk2C8[0], 0x5B, 0x64, &o->actor.unk34, 0x80);
+            sfxSlotStart(&o->unk2C8[0], 0x5B, 0x64, &o->actor.unk34, 0x80);
         }
         VEC_SCALE_XZ(&D_8029F978.unk58, 0.5);
         sp18.x = D_8029F978.unk34.x - o->actor.unk34.x;
@@ -690,9 +690,9 @@ void func_8019B968(Unk300 *o) {
         }
     } else {
         if (o->unk2C8[0].handle != 0) {
-            o->unk2C8[0].unk04 -= 10;
-            if (o->unk2C8[0].unk04 <= 0) {
-                func_80178704(&o->unk2C8[0]);
+            o->unk2C8[0].level -= 10;
+            if (o->unk2C8[0].level <= 0) {
+                sfxSlotStop(&o->unk2C8[0]);
             }
         }
     }
@@ -859,7 +859,7 @@ void func_8019C020(Unk300 *o) {
             }
             if (o->actor.unkDC->unk02 == 11) {
                 if ((D_802004E0 & 3) == 0) {
-                    func_80178134(0x57, &o->actor.unk34, 0x64, 0x80);
+                    sfxPlayAt(0x57, &o->actor.unk34, 0x64, 0x80);
                 }
                 func_801A9054(&o->actor, 3, 0);
             }
@@ -954,7 +954,7 @@ void func_8019C52C(Unk300 *o) {
 
     if (o->ai.unk178 == 1 && o->ai.instr.unk00 == 4) {
         if (randInt(10) < 5) {
-            func_80178134(0x39, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0x39, &o->actor.unk34, 0x64, 0x80);
         }
     }
 
@@ -1070,8 +1070,8 @@ void func_8019C52C(Unk300 *o) {
                             p->unkE8.unk24.desc.unk08 *= k;
                         }
                     }
-                    func_80178134(0x39, &o->actor.unk34, 0x64, 0x80);
-                    func_80178134(0x3B, &o->actor.unk34, 0x64, 0x80);
+                    sfxPlayAt(0x39, &o->actor.unk34, 0x64, 0x80);
+                    sfxPlayAt(0x3B, &o->actor.unk34, 0x64, 0x80);
                     if (gGameState[0].level == 0x22) {
                         func_801AEC14();
                     } else if (randInt(100) < 0x32) {
@@ -1103,13 +1103,13 @@ void func_8019C52C(Unk300 *o) {
         }
     } else if (o->actor.unkDC->unk02 == 1) {
         if (o->ai.unk178 == 1) {
-            func_80178134(0x3A, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0x3A, &o->actor.unk34, 0x64, 0x80);
         }
         VSUB(&sp18, &D_802902D8.unk34, &o->actor.unk34);
         o->actor.unk84.y = angleWrap(atan2Table(sp18.x, sp18.z));
         if (o->ai.unk178 == 0x18) {
             func_801A9054(&o->actor, 7, 0);
-            func_80178134(0x3B, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0x3B, &o->actor.unk34, 0x64, 0x80);
         }
     }
 }
@@ -1131,26 +1131,26 @@ void func_8019D294(Unk300 *o) {
     switch (o->actor.unkDC->unk02) {
     case 15:
         if (func_801A2944(1.0f, o)) {
-            func_80178134(0x2E, &o->actor.unk34, 0xA, 0x80);
+            sfxPlayAt(0x2E, &o->actor.unk34, 0xA, 0x80);
         } else if (func_801A2944(14.0f, o)) {
-            func_80178134(0x2F, &o->actor.unk34, 0xA, 0x80);
+            sfxPlayAt(0x2F, &o->actor.unk34, 0xA, 0x80);
         }
         break;
     case 9:
         if (func_801A2944(28.0f, o) || func_801A2944(36.0f, o)) {
-            func_80178134(0x2E, &o->actor.unk34, 0xA, 0x80);
+            sfxPlayAt(0x2E, &o->actor.unk34, 0xA, 0x80);
         } else if (func_801A2944(32.0f, o) || func_801A2944(40.0f, o)) {
-            func_80178134(0x2F, &o->actor.unk34, 0xA, 0x80);
+            sfxPlayAt(0x2F, &o->actor.unk34, 0xA, 0x80);
         }
         break;
     case 5:
         if (func_801A2944(84.0f, o)) {
-            func_80178134(0x2C, &o->actor.unk34, 0xFF, 0x80);
+            sfxPlayAt(0x2C, &o->actor.unk34, 0xFF, 0x80);
         }
         break;
     case 0xC:
         if (func_801A2944(56.0f, o)) {
-            func_80178134(0x2D, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0x2D, &o->actor.unk34, 0x64, 0x80);
         }
         break;
     }
@@ -1207,7 +1207,7 @@ void func_8019D58C(Unk300 *o) {
 
     if (D_8029F468.unk04 == o) {
         if (o->unk2C8[0].handle == 0) {
-            func_801785E0(&o->unk2C8[0], 0x17, 0x64, &o->actor.unk34, 0x80);
+            sfxSlotStart(&o->unk2C8[0], 0x17, 0x64, &o->actor.unk34, 0x80);
         }
         o->actor.unk28 |= 0x1000000;
         if (D_8029F468.unk1F == 1) {
@@ -1216,9 +1216,9 @@ void func_8019D58C(Unk300 *o) {
         }
     } else {
         if (o->unk2C8[0].handle != 0) {
-            o->unk2C8[0].unk04 = o->unk2C8[0].unk04 - 5;
-            if (o->unk2C8[0].unk04 <= 0) {
-                func_80178704(&o->unk2C8[0]);
+            o->unk2C8[0].level = o->unk2C8[0].level - 5;
+            if (o->unk2C8[0].level <= 0) {
+                sfxSlotStop(&o->unk2C8[0]);
             }
         }
         o->actor.unk28 &= ~0x1000000;
@@ -1264,7 +1264,7 @@ void func_8019D58C(Unk300 *o) {
             o->actor.unkDC->unk02 != 8 && o->ai.unk188 == 0 &&
             func_80160E00(&o->actor, &D_802902D8, 0.6f) != 0 &&
             vecXZDist(&o->actor.unk34, &D_802902D8.unk34) <= 150.0f) {
-            func_80178134(0x15, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0x15, &o->actor.unk34, 0x64, 0x80);
             func_801A9054(&o->actor, 9, 0);
             o->ai.unk188 = 0x32;
         } else if (o->ai.unk188 != 0) {
@@ -1280,7 +1280,7 @@ void func_8019D58C(Unk300 *o) {
     if ((o->ai.unk198 & 8) || (D_8029F468.unk10C & 8) || D_8029F978.unkCC->unk00 == -1.0f ||
         D_8029F978.unk30 + 50.0f < D_8029F978.unkCC->unk00) {
         if (D_8029F468.unk04 == o) {
-            func_80178134(0x7C, &o->actor.unk34, 0x64, 0x87);
+            sfxPlayAt(0x7C, &o->actor.unk34, 0x64, 0x87);
             func_801B1344(5);
             func_801982F0(o);
             func_80133998(&o->actor, 0xF, 1, 1, 0.0f);
@@ -1291,7 +1291,7 @@ void func_8019D58C(Unk300 *o) {
             o->ai.unk188 = 0x46;
         } else {
             if (o->actor.unkD8->unk188 != 0 && (o->ai.unk198 & 8)) {
-                func_80178134(0x6D, &o->actor.unk34, 0x64, 0x87);
+                sfxPlayAt(0x6D, &o->actor.unk34, 0x64, 0x87);
                 o->actor.unk58.y = 5.0f;
             }
         }
@@ -1311,12 +1311,12 @@ void func_8019DB7C(Unk300 *o) {
     Vec3f sp20;
 
     if (o->ai.instr.unk00 == 0x17 && o->ai.unk178 == 2) {
-        func_80178134(0x68, &o->actor.unk34, 0x32, 0x8C);
+        sfxPlayAt(0x68, &o->actor.unk34, 0x32, 0x8C);
     }
     if (o->actor.unkD8->unk188 != 0) {
         if (o->actor.unkDC->unk02 != 7) {
             if (func_801A2944(35.0f, o) != 0) {
-                func_80178134(0xDA, &o->actor.unk34, 0x32, 0x80);
+                sfxPlayAt(0xDA, &o->actor.unk34, 0x32, 0x80);
             }
             o->actor.unk58.x = o->actor.unk58.x * 0.6;
             o->actor.unk58.z = o->actor.unk58.z * 0.6;
@@ -1390,7 +1390,7 @@ void func_8019DCE4(Unk300 *o) {
     }
 
     if (o->actor.unkDC->unk02 == 3 && o->ai.unk178 == 1) {
-        func_80178134(0x66, &o->actor.unk34, 0x64, 0x80);
+        sfxPlayAt(0x66, &o->actor.unk34, 0x64, 0x80);
         func_801A9054(&o->actor, 0xA, 0);
         o->actor.unk84.x = 0.0f;
     }
@@ -1402,7 +1402,7 @@ void func_8019DCE4(Unk300 *o) {
  *
  * unk2C8[0] is the enemy's first sound slot: its handle says whether the
  * effect is playing, and unk04 is counted down by 5 until <= 0, when
- * func_80178704 stops it.
+ * sfxSlotStop stops it.
  *
  * sp18/sp28 field order is x, z, y: the .y assignment is last in source for
  * both (writing x,y,z scores 177/216).  flags
@@ -1417,37 +1417,37 @@ void func_8019DEE8(Unk300 *o) {
     }
     if (o->actor.unkDC->unk02 == 5) {
         if (o->unk2C8[0].handle == 0) {
-            func_801785E0(&o->unk2C8[0], 0x26, 0x64, &o->actor.unk34, 0x80);
+            sfxSlotStart(&o->unk2C8[0], 0x26, 0x64, &o->actor.unk34, 0x80);
         }
         if (func_801A2944(15.0f, o)) {
-            func_80178134(0x28, &o->actor.unk34, 0x32, 0x80);
+            sfxPlayAt(0x28, &o->actor.unk34, 0x32, 0x80);
         } else if (func_801A2944(47.0f, o)) {
-            func_80178134(0x28, &o->actor.unk34, 0x32, 0x80);
+            sfxPlayAt(0x28, &o->actor.unk34, 0x32, 0x80);
         } else if (func_801A2944(31.0f, o)) {
-            func_80178134(0x29, &o->actor.unk34, 0x32, 0x80);
+            sfxPlayAt(0x29, &o->actor.unk34, 0x32, 0x80);
         } else if (func_801A2944(63.0f, o)) {
-            func_80178134(0x29, &o->actor.unk34, 0x32, 0x80);
+            sfxPlayAt(0x29, &o->actor.unk34, 0x32, 0x80);
         }
     } else {
         if (o->unk2C8[0].handle != 0) {
-            o->unk2C8[0].unk04 -= 5;
-            if (o->unk2C8[0].unk04 <= 0) {
-                func_80178704(&o->unk2C8[0]);
+            o->unk2C8[0].level -= 5;
+            if (o->unk2C8[0].level <= 0) {
+                sfxSlotStop(&o->unk2C8[0]);
             }
         }
     }
     if (o->actor.unkDC->unk02 == 9) {
         if (func_801A2944(122.0f, o)) {
-            func_80178134(0x28, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0x28, &o->actor.unk34, 0x64, 0x80);
         } else if (func_801A2944(128.0f, o)) {
-            func_80178134(0x29, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0x29, &o->actor.unk34, 0x64, 0x80);
         }
     }
     if (o->actor.unkDC->unk02 == 10) {
         if (func_801A2944(94.0f, o)) {
-            func_80178134(0x27, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0x27, &o->actor.unk34, 0x64, 0x80);
         } else if (func_801A2944(105.0f, o)) {
-            func_80178134(0x27, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0x27, &o->actor.unk34, 0x64, 0x80);
         }
         if (D_802004E0 & 1) {
             vecXZCopy(&sp18, &o->actor.unk34);
@@ -1462,11 +1462,11 @@ void func_8019DEE8(Unk300 *o) {
     }
     if (o->ai.instr.unk00 == 0x17) {
         if (o->ai.unk178 == 2) {
-            func_80178134(0x7D, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0x7D, &o->actor.unk34, 0x64, 0x80);
         }
         o->actor.unk28 |= 0x80080000;
         if (o->actor.unkD8->unk188 != 0 && o->actor.unkD8->unk189 == 0) {
-            func_80178134(0x2A, &o->actor.unk34, 0xC8, 0x80);
+            sfxPlayAt(0x2A, &o->actor.unk34, 0xC8, 0x80);
             func_801B9974(&o->actor.unk34, 6, 2000.0f, 1000.0f, 1, 2);
             func_801B7984(&o->actor.unk34, -20.0f);
             func_801A02A0(&o->actor.unk34, 0x14, -28.5f, 0.3f);
@@ -1515,17 +1515,17 @@ void func_8019E248(Unk300 *o) {
         o->actor.unk84.z = 0.0f;
     }
     if (o->ai.unk174 == 2) {
-        func_80178134(0x58, &o->actor.unk34, 0x64, 0x80);
+        sfxPlayAt(0x58, &o->actor.unk34, 0x64, 0x80);
     }
     if (o->actor.unkDC->unk02 == 15 || o->actor.unkDC->unk02 == 13 || o->actor.unkDC->unk02 == 9) {
         fade = (o->actor.unkDC->unk02 == 9) ? 0x96 : 0x78;
         if (o->unk2C8[0].handle == 0) {
-            func_801785E0(&o->unk2C8[0], 0x59, 0x64, &o->actor.unk34, fade);
-            func_801785E0(&o->unk2C8[1], 0x5A, 0x64, &o->actor.unk34, fade);
+            sfxSlotStart(&o->unk2C8[0], 0x59, 0x64, &o->actor.unk34, fade);
+            sfxSlotStart(&o->unk2C8[1], 0x5A, 0x64, &o->actor.unk34, fade);
         }
     } else {
-        func_80178704(&o->unk2C8[0]);
-        func_80178704(&o->unk2C8[1]);
+        sfxSlotStop(&o->unk2C8[0]);
+        sfxSlotStop(&o->unk2C8[1]);
     }
     if (in->unk00 == 9) {
         if (c->unk178 == 1) {
@@ -1585,26 +1585,26 @@ void func_8019E538(Unk300 *o) {
     switch (o->actor.unkDC->unk02) {
     case 15:
         if (func_801A2944(69.0f, o)) {
-            func_80178134(0x38, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0x38, &o->actor.unk34, 0x64, 0x80);
         } else if (func_801A2944(84.0f, o)) {
-            func_80178134(0x38, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0x38, &o->actor.unk34, 0x64, 0x80);
         }
         break;
     case 9:
         if (func_801A2944(119.0f, o)) {
-            func_80178134(0x38, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0x38, &o->actor.unk34, 0x64, 0x80);
         } else if (func_801A2944(123.0f, o)) {
-            func_80178134(0x38, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0x38, &o->actor.unk34, 0x64, 0x80);
         }
         break;
     case 10:
         if (func_801A2944(87.0f, o)) {
-            func_80178134(0x7F, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0x7F, &o->actor.unk34, 0x64, 0x80);
         }
         break;
     case 4:
         if (func_801A2944(136.0f, o)) {
-            func_80178134(0x80, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0x80, &o->actor.unk34, 0x64, 0x80);
         }
         break;
     }
@@ -1655,11 +1655,11 @@ void func_8019E538(Unk300 *o) {
  * What the ROM decided:
  *  - `step` is a local initialised at its declaration (see there).
  *  - `n`, the state read for the last block, is a variable of its own: the
- *    ROM keeps it in $s0 across func_80178134 for func_801B9894's last
+ *    ROM keeps it in $s0 across sfxPlayAt for func_801B9894's last
  *    argument.  Read twice from the record it is reloaded (one word long);
  *    with the loop counter reused it takes $s2, with `hp` 540/564.
  *  - The two stores written ahead of calls (unkD4->unk30 before
- *    func_80178134, the flags before vecXZSub) are in those calls'
+ *    sfxPlayAt, the flags before vecXZSub) are in those calls'
  *    delay slots.
  *  - The thrown thing's three sizes are one chained assignment (stores
  *    0x38, 0x74, 0x70 off one loaded pointer).
@@ -1706,9 +1706,9 @@ void func_8019E7E8(Unk300 *o) {
 
     if (o->actor.unkDC->unk02 == 0xF) {
         if (func_801A2944(33.0f, o) != 0) {
-            func_80178134(0xE, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0xE, &o->actor.unk34, 0x64, 0x80);
         } else if (func_801A2944(43.0f, o) != 0) {
-            func_80178134(0xF, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0xF, &o->actor.unk34, 0x64, 0x80);
         }
     }
 
@@ -1744,7 +1744,7 @@ void func_8019E7E8(Unk300 *o) {
     if (o->actor.unkDC->unk02 == 0xC) {
         if (135.0f <= o->actor.unkDC->unk4C && o->actor.unkDC->unk4C <= 146.0f) {
             if (o->unk2C8[0].handle == 0) {
-                func_801785E0(&o->unk2C8[0], 0xC, 0x64, &o->actor.unk34, 0x80);
+                sfxSlotStart(&o->unk2C8[0], 0xC, 0x64, &o->actor.unk34, 0x80);
             }
             part = func_801A9054(&o->actor, 0xD, 0);
             if (part != 0) {
@@ -1757,15 +1757,15 @@ void func_8019E7E8(Unk300 *o) {
         }
     } else {
         if (o->unk2C8[0].handle != 0) {
-            o->unk2C8[0].unk04 = o->unk2C8[0].unk04 - 5;
-            if (o->unk2C8[0].unk04 <= 0) {
-                func_80178704(&o->unk2C8[0]);
+            o->unk2C8[0].level = o->unk2C8[0].level - 5;
+            if (o->unk2C8[0].level <= 0) {
+                sfxSlotStop(&o->unk2C8[0]);
             }
         }
     }
 
     if (o->actor.unkDC->unk02 == 8 && o->actor.unkD8->unk188 != 0 && o->actor.unkD8->unk189 == 0) {
-        func_80178134(0xD, &o->actor.unk34, 0xFF, 0x80);
+        sfxPlayAt(0xD, &o->actor.unk34, 0xFF, 0x80);
         func_801A02A0(&o->actor.unk34, 0x15, -o->actor.unk30 / 1.1, -0.7f);
         func_801B9974(&o->actor.unk34, 5, 5000.0f, 2500.0f, 1, 3);
         angle = (f32)randInt(6);
@@ -1798,7 +1798,7 @@ void func_8019E7E8(Unk300 *o) {
     if ((o->actor.unk28 & 0x4000000) && o->ai.unk194 == 0 && D_8029F978.unkD8->unk188 == 0 &&
         D_8028FBD8.unk1E == 0 && (D_8029F978.unk2C == NULL || D_8028FBD8.unk23 != 0)) {
         o->actor.unkD4->unk30 = 0x14;
-        func_80178134(0x75, &o->actor.unk34, 0x64, 0x46);
+        sfxPlayAt(0x75, &o->actor.unk34, 0x64, 0x46);
         hp = (s8)--o->actor.unkD4->unk00;
         if (hp == 2) {
             o->actor.unk28 &= ~0x19;
@@ -1840,7 +1840,7 @@ void func_8019E7E8(Unk300 *o) {
         o->actor.unk58.y = 0.0f;
         len = sqrtf(o->actor.unk34.x * o->actor.unk34.x + o->actor.unk34.z * o->actor.unk34.z);
         if (470.0f < len) {
-            func_80178134(0xD, &o->actor.unk34, 0xFF, 0x80);
+            sfxPlayAt(0xD, &o->actor.unk34, 0xFF, 0x80);
             func_801B9894(6, 1000, 500, 1, n);
             o->actor.unkD0->unk18 = 0.9f;
             o->actor.unkD0->unk28 = 0.07f;
@@ -1908,7 +1908,7 @@ void func_8019F0B8(Unk300 *o) {
             func_801A2944(58.0f, o) || func_801A2944(68.0f, o) ||
             func_801A2944(80.0f, o) || func_801A2944(90.0f, o) ||
             func_801A2944(100.0f, o)) {
-            func_80178134(0x10, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0x10, &o->actor.unk34, 0x64, 0x80);
         }
         o->actor.unk34 = D_802996E8[0].actor.unkD8->unk058[1].unk00;
         o->actor.unk84.y = o->actor.unk78.y = D_802996E8[0].actor.unk78.y;
@@ -1920,7 +1920,7 @@ void func_8019F0B8(Unk300 *o) {
     if (o->actor.unkDC->unk02 == 15) {
         if (func_801A2944(283.0f, o) || func_801A2944(298.0f, o) ||
             func_801A2944(311.0f, o) || func_801A2944(326.0f, o)) {
-            func_80178134(0x10, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0x10, &o->actor.unk34, 0x64, 0x80);
         }
     }
 
@@ -2070,7 +2070,7 @@ void func_8019F9F4(Unk300 *o) {
 
     if (o->actor.unkDC->unk02 == 15) {
         if (func_801A2944(179.0f, o) != 0) {
-            func_80178134(0x11, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0x11, &o->actor.unk34, 0x64, 0x80);
         }
     }
 
@@ -2110,7 +2110,7 @@ void func_8019F9F4(Unk300 *o) {
     if (o->ai.unk174 != 0) {
         if (o->actor.unk28 & 0x01000000) {
             if (o->actor.unkD8->unk000[0] != NULL) {
-                func_80178134(0xD, &o->actor.unk34, 0xFF, 0x80);
+                sfxPlayAt(0xD, &o->actor.unk34, 0xFF, 0x80);
                 func_80133998(&o->actor, 4, 0, 0, 0.0f);
                 func_801A02A0(&o->actor.unk34, 0x1E, -o->actor.unk30 / 1.1, -0.7f);
                 func_801B9974(&o->actor.unk34, 5, 5000.0f, 2500.0f, 1, 3);
@@ -2316,7 +2316,7 @@ void func_801A0444(Unk300 *o) {
             if (d < 5.0f || D_801E7460 != 0) {
                 if (D_801E7460 == 0) {
                     D_801E7460 = 10000;
-                    func_80178134((s16)(randInt(4) + 0x10D), &D_802902D8.unk34, 0x64, 0x80);
+                    sfxPlayAt((s16)(randInt(4) + 0x10D), &D_802902D8.unk34, 0x64, 0x80);
                     gGameState[0].unk58 = pl;
                     func_80173CE8(10000);
                     D_8028FBD8.unk00 = 10000;
@@ -2344,8 +2344,8 @@ void func_801A0444(Unk300 *o) {
         }
     }
 
-    o->unk2C8[0].unk04 = MAX(70.0, o->actor.unkBC.x * 100.0 / D_801EFDE4[38].scale);
-    o->unk2C8[0].unk10 = (D_801EFDE4[38].scale - o->actor.unkBC.x) * 200.0 + 128.0;
+    o->unk2C8[0].level = MAX(70.0, o->actor.unkBC.x * 100.0 / D_801EFDE4[38].scale);
+    o->unk2C8[0].pitch = (D_801EFDE4[38].scale - o->actor.unkBC.x) * 200.0 + 128.0;
 
     pl = func_8017DBA0(1);
     VSUB(&sp18, &o->actor.unkD8->unk058[1].unk00, &o->actor.unk34);
@@ -2358,11 +2358,11 @@ void func_801A0444(Unk300 *o) {
     VSUB(&pl->act.unk58, &pl->act.unk34, &pl->act.unk40);
     if (D_802004E0 > 10 && o->actor.unkDC->unk0C != 0.0f) {
         if (pl->act.unk34.y - pl->unk08.y <= 0.0f && 0.0f < pl->act.unk40.y - pl->unk08.y) {
-            func_80178134(0x62, &pl->act.unk34, 0xFF, 0x80);
+            sfxPlayAt(0x62, &pl->act.unk34, 0xFF, 0x80);
             func_801B9974(&pl->act.unk34, 0xA, 1000.0f, 500.0f, 1, 0xE);
             landed = 1;
         } else if (0.0f <= pl->act.unk34.y - pl->unk08.y && pl->act.unk40.y - pl->unk08.y < 0.0f) {
-            func_80178134(0x79, &pl->act.unk34, 0xFF, 0x3C);
+            sfxPlayAt(0x79, &pl->act.unk34, 0xFF, 0x3C);
         }
     }
     pl->act.unkBC = o->actor.unkBC;
@@ -2378,11 +2378,11 @@ void func_801A0444(Unk300 *o) {
     VSUB(&pl->act.unk58, &pl->act.unk34, &pl->act.unk40);
     if (D_802004E0 > 10 && o->actor.unkDC->unk0C != 0.0f) {
         if (pl->act.unk34.y - pl->unk08.y <= 0.0f && 0.0f < pl->act.unk40.y - pl->unk08.y) {
-            func_80178134(0x62, &pl->act.unk34, 0xFF, 0x80);
+            sfxPlayAt(0x62, &pl->act.unk34, 0xFF, 0x80);
             func_801B9974(&pl->act.unk34, 0xA, 1000.0f, 500.0f, 1, 0xE);
             landed = 1;
         } else if (0.0f <= pl->act.unk34.y - pl->unk08.y && pl->act.unk40.y - pl->unk08.y < 0.0f) {
-            func_80178134(0x79, &pl->act.unk34, 0xFF, 0x3C);
+            sfxPlayAt(0x79, &pl->act.unk34, 0xFF, 0x3C);
         }
     }
     pl->act.unkBC = o->actor.unkBC;
@@ -2484,13 +2484,13 @@ void func_801A0444(Unk300 *o) {
             func_801936CC(o, &sp18, 0.0f, 1);
         }
         if (func_801A2944(43.0f, o)) {
-            func_80178134(0x77, &o->actor.unk34, 0xFF, 0);
+            sfxPlayAt(0x77, &o->actor.unk34, 0xFF, 0);
         }
         if (o->actor.unkDC->unk04 == 0xB) {
             func_80133998(&o->actor, 0xB, 0, 0, 0.0f);
             func_801A9054(&o->actor, 0xF, 0);
             o->ai.unk17C = o->actor.unk34;
-            func_80178134(0x77, &o->actor.unk34, 0xFF, 0);
+            sfxPlayAt(0x77, &o->actor.unk34, 0xFF, 0);
         } else if (o->actor.unkDC->unk04 == 0xC) {
             o->ai.unk188 = 0x4B;
             func_80133998(&o->actor, 0xF, 1, 0, 0.0f);
@@ -2578,14 +2578,14 @@ void func_801A1558(Unk300 *o) {
     }
     if (D_802004E0 % 50 == 0) {
         if (randInt(20) < 5) {
-            func_80178134((s16)(randInt(2) + 0x73), &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt((s16)(randInt(2) + 0x73), &o->actor.unk34, 0x64, 0x80);
         }
     }
     o->actor.unk28 &= ~0x1000000;
     o->actor.unk28 &= ~0x180000;
     if (o->actor.unkDC->unk02 == 8) {
         if (func_801A2944(172.0f, o)) {
-            func_80178134(0x52, &o->actor.unk34, 0x96, 0x80);
+            sfxPlayAt(0x52, &o->actor.unk34, 0x96, 0x80);
         }
     }
 
@@ -2595,7 +2595,7 @@ void func_801A1558(Unk300 *o) {
     } else if (o->actor.unkDC->unk02 == 5) {
         o->actor.unk34.y = (D_801EFDE4[40].scale - o->actor.unkBC.y) * 35.0f / 0.04;
         if (func_801A2944(67.0f, o) || func_801A2944(79.0f, o)) {
-            func_80178134(0x50, &o->actor.unk34, 0x32, 0x80);
+            sfxPlayAt(0x50, &o->actor.unk34, 0x32, 0x80);
         }
         o->actor.unk58.y = 0.0f;
         o->actor.unk28 &= ~0x11;
@@ -2604,7 +2604,7 @@ void func_801A1558(Unk300 *o) {
         if (o->ai.unk18C == 0.0f && (o->actor.unk28 & 0x4000000)) {
             if (D_801F01E0 < sqrtf(D_8029F978.unk58.x * D_8029F978.unk58.x + D_8029F978.unk58.y * D_8029F978.unk58.y + D_8029F978.unk58.z * D_8029F978.unk58.z)) {
                 if (D_8029F978.unk2C == NULL || D_8028FBD8.unk23 != 0) {
-                    func_80178134(0x75, &o->actor.unk34, 0x64, 0x80);
+                    sfxPlayAt(0x75, &o->actor.unk34, 0x64, 0x80);
                     o->ai.unk164 = -300;
                     o->actor.unkDC->unk08 = 0;
                     o->ai.unk18C = D_801F01DC;
@@ -2629,7 +2629,7 @@ void func_801A1558(Unk300 *o) {
                 o->actor.unk28 |= 0x10;
             }
             if (func_801A2944(116.0f, o)) {
-                func_80178134(0x52, &o->actor.unk34, 0xFF, 0x80);
+                sfxPlayAt(0x52, &o->actor.unk34, 0xFF, 0x80);
                 func_801B9974(&o->actor.unk34, 0xA, 2000.0f, 1000.0f, 1, 2);
                 func_801B7984(&o->actor.unk34, -25.0f);
             }
@@ -2643,7 +2643,7 @@ void func_801A1558(Unk300 *o) {
             o->ai.unk18C = o->ai.unk18C - 1.0f;
             o->actor.unkDC->unk4C += d;
             if (106.0f < o->actor.unkDC->unk4C) {
-                func_80178134(0x50, &o->actor.unk34, 0x32, 0x80);
+                sfxPlayAt(0x50, &o->actor.unk34, 0x32, 0x80);
                 o->actor.unkDC->unk4C -= 3.0f;
             }
         }
@@ -2668,7 +2668,7 @@ void func_801A1558(Unk300 *o) {
                 func_8016049C(&o->actor, o->actor.unkD0->unk04, 30.0f);
             }
             if (185.0f <= o->actor.unkDC->unk4C && o->actor.unkDC->unk4C < o->actor.unkDC->unk0C + 185.0f) {
-                func_80178134(0x52, &o->actor.unk34, 0xFF, 0x80);
+                sfxPlayAt(0x52, &o->actor.unk34, 0xFF, 0x80);
                 func_801B9974(&o->actor.unk34, 0xA, 2000.0f, 1000.0f, 1, 2);
                 func_801B7984(&o->actor.unk34, -25.0f);
             }
@@ -2682,7 +2682,7 @@ void func_801A1558(Unk300 *o) {
                 func_801A28AC();
             }
             if (o->ai.unk198 & 8) {
-                func_80178134(0x75, &o->actor.unk34, 0x64, 0x80);
+                sfxPlayAt(0x75, &o->actor.unk34, 0x64, 0x80);
                 o->actor.unkD4->unk00--;
                 o->actor.unkD8->unk058[7].unk1C -= o->actor.unkD0->unk48 / 4.0f;
                 o->actor.unkD4->unk30 = 0x14;
@@ -2723,7 +2723,7 @@ void func_801A1558(Unk300 *o) {
             }
         } else if (o->actor.unkDC->unk02 == 9) {
             if (func_801A2944(32.0f, o)) {
-                func_80178134(0x52, &o->actor.unk34, 0x32, 0x80);
+                sfxPlayAt(0x52, &o->actor.unk34, 0x32, 0x80);
             }
             o->actor.unk28 |= 0x1000000;
             if (o->ai.instr.unk00 != 9) {
@@ -2782,7 +2782,7 @@ void func_801A21B8(Unk300 *o) {
     }
     if (D_802004E0 % 50 == 0) {
         if (randInt(20) < 5) {
-            func_80178134((s16)(randInt(2) + 0x4E), &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt((s16)(randInt(2) + 0x4E), &o->actor.unk34, 0x64, 0x80);
         }
     }
     if (o->ai.unk174 != 0 && o->ai.instr.unk00 == 7 && o->ai.unk196 == -1 && o->actor.unkDC->unk08 != 0) {
@@ -2883,7 +2883,7 @@ void func_801A21B8(Unk300 *o) {
             if (D_8029F468.unk1E != 2) {
                 D_8029F978.unk2C = 0;
                 D_8029F468.unk04 = 0;
-                func_80178134(0x51, &o->actor.unk34, 0x96, 0x80);
+                sfxPlayAt(0x51, &o->actor.unk34, 0x96, 0x80);
                 func_801B0DDC();
             }
         }
@@ -2956,7 +2956,7 @@ __inline s32 func_801A2944(f32 x, Unk300 *o) {
 void func_801A297C(Unk300 *o) {
     if (o->actor.unkDC->unk02 == 15) {
         if (D_802004E0 % 10 == 0) {
-            func_80178134(0x44, &o->actor.unk34, 0x32, 0x80);
+            sfxPlayAt(0x44, &o->actor.unk34, 0x32, 0x80);
         }
     }
 }
@@ -3057,7 +3057,7 @@ void func_801A29F0(Unk300 *o) {
             o->ai.unk1A0 = 0.2f;
             func_8018C584(&D_8028FBD8.unk3C0, 0, 0.2f);
             D_8028FBD8.unk3C0.unk34.x = D_8028FBD8.unk3C0.unk34.y = D_8028FBD8.unk3C0.unk34.z = 0.0f;
-            func_801785E0(&o->unk2C8[1], 0x138, 0x3C, &D_8028FBD8.unk3C0.unk34, 0xCD);
+            sfxSlotStart(&o->unk2C8[1], 0x138, 0x3C, &D_8028FBD8.unk3C0.unk34, 0xCD);
             D_8028FBD8.unk3C0.unk2C = &o->actor;
             D_8028FBD8.unk3C0.unkBC.x = 0.15f;
             D_8028FBD8.unk3C0.unkBC.y = 0.05f;
@@ -3067,9 +3067,9 @@ void func_801A29F0(Unk300 *o) {
         if (gGameState[0].level == 0x28) {
             D_8029F13C = 0;
             o->actor.unk78.x = o->actor.unk84.x = 1.5707964f;
-            func_801785E0(&o->unk2C8[0], 0x156, 0x28, &o->actor.unk34, 0x50);
+            sfxSlotStart(&o->unk2C8[0], 0x156, 0x28, &o->actor.unk34, 0x50);
         } else if (gGameState[0].level == 0x27) {
-            func_801785E0(&o->unk2C8[1], 0x156, 0x28, &o->actor.unk34, 0x50);
+            sfxSlotStart(&o->unk2C8[1], 0x156, 0x28, &o->actor.unk34, 0x50);
         }
     }
     if (gGameState[0].level == 0x27) {
@@ -3117,16 +3117,16 @@ void func_801A29F0(Unk300 *o) {
         }
         if (gGameState[0].unk12 != 0) {
             if (D_801F9628.head.next->unk10[9]->unk02 != 0 && 270.0f < o->actor.unk34.y && D_8029F13C == 0) {
-                func_80178704(&o->unk2C8[0]);
+                sfxSlotStop(&o->unk2C8[0]);
                 D_8029F13C = 0x4E;
             }
             if (D_8029F13C != 0) {
                 D_8029F13C--;
                 if (D_8029F13C > 0x32) {
                     if (D_802004E0 % 4 == 0) {
-                        func_80178134(0x94, &D_802996E8[0].actor.unk34, 0xC8, 0xDC - (D_8029F13C - 0x39) * 5);
+                        sfxPlayAt(0x94, &D_802996E8[0].actor.unk34, 0xC8, 0xDC - (D_8029F13C - 0x39) * 5);
                     } else if (D_802004E0 % 4 == 2) {
-                        func_80178134(0x95, &D_802996E8[0].actor.unk34, 0xC8, 0xDC - (D_8029F13C - 0x39) * 5);
+                        sfxPlayAt(0x95, &D_802996E8[0].actor.unk34, 0xC8, 0xDC - (D_8029F13C - 0x39) * 5);
                     }
                 } else {
                     if (D_8029F13C < 11 || D_8029F13C > 40 || (D_8029F13C > 20 && D_8029F13C <= 30)) {
@@ -3135,15 +3135,15 @@ void func_801A29F0(Unk300 *o) {
                         D_802996E8[0].actor.unk34.z += randInt(0x15) - 10;
                     }
                     if (D_8029F13C == 0x32 || D_8029F13C == 0x1E) {
-                        func_80178134(0x152, &D_802996E8[0].actor.unk34, 0xC8, 0x50);
+                        sfxPlayAt(0x152, &D_802996E8[0].actor.unk34, 0xC8, 0x50);
                     } else if (D_8029F13C == 10) {
-                        func_801785E0(&D_802996E8[0].unk2C8[0], 0x153, 0xA0, &D_802996E8[0].actor.unk34, 0x50);
+                        sfxSlotStart(&D_802996E8[0].unk2C8[0], 0x153, 0xA0, &D_802996E8[0].actor.unk34, 0x50);
                     }
                 }
             }
             if (D_802996E8[0].actor.unkD4->unk00 == 0) {
                 if (o->unk2C8[0].handle == 0 && 4000.0f < o->actor.unk34.y) {
-                    func_801785E0(&o->unk2C8[0], 0x147, 0x64, &o->actor.unk34, 0x64);
+                    sfxSlotStart(&o->unk2C8[0], 0x147, 0x64, &o->actor.unk34, 0x64);
                 }
                 if (-5000.0f < o->actor.unk34.y) {
                     VSUB(&sp28, &D_8029F124[1 - D_801F0208], &D_8029F124[D_801F0208]);
@@ -3164,21 +3164,21 @@ void func_801A29F0(Unk300 *o) {
     }
 
     if (o->actor.unkDC->unk02 == 4 && o->unk2C8[0].handle == 0) {
-        func_801785E0(&o->unk2C8[0], 0x1C, 0x64, &o->actor.unk34, 0x14);
+        sfxSlotStart(&o->unk2C8[0], 0x1C, 0x64, &o->actor.unk34, 0x14);
         D_8029F114 = 1;
     }
-    if (D_8029F114 != 0 && o->unk2C8[0].unk04 != 0) {
+    if (D_8029F114 != 0 && o->unk2C8[0].level != 0) {
         if (150.0f < o->actor.unkDC->unk4C || o->actor.unkDC->unk02 != 4) {
-            o->unk2C8[0].unk04 -= 2;
+            o->unk2C8[0].level -= 2;
         }
     }
     if (o->actor.unkDC->unk02 == 6) {
         if (D_8029F110 == 0) {
-            func_80178134(0xB0, &o->actor.unk34, 0x64, 0x80);
+            sfxPlayAt(0xB0, &o->actor.unk34, 0x64, 0x80);
             D_8029F110 = 1;
         }
         if (func_801A2944(218.0f, o)) {
-            func_80178134(0xA5, &o->actor.unk34, 0x64, 0x8C);
+            sfxPlayAt(0xA5, &o->actor.unk34, 0x64, 0x8C);
         }
         if (o->actor.unkDC->unk04 == 7) {
             func_8014D61C(0xFF, 0, 0, 0x12C, 0);
@@ -3203,7 +3203,7 @@ void func_801A29F0(Unk300 *o) {
                 D_801FA840.unk70 = 0.9f;
                 D_801FA840.unk34.y = -5000.0f;
             } else if (gGameState[0].level == 0x26) {
-                func_80178704(&o->unk2C8[1]);
+                sfxSlotStop(&o->unk2C8[1]);
                 D_8028FBD8.unk3C0.unkC8 = NULL;
                 func_8015CB44(&D_8028FBD8.unk3C0);
             }
@@ -3225,8 +3225,8 @@ void func_801A29F0(Unk300 *o) {
         o->actor.unk28 &= ~0x100;
         if (D_802004E0 >= D_801F01F8) {
             if (D_802004E0 == D_801F01F8) {
-                func_80178134(0x1B, &D_801ED3C4, 0x64, 0x78);
-                func_80178134(0x68, &D_801ED3C4, 0x64, 0x78);
+                sfxPlayAt(0x1B, &D_801ED3C4, 0x64, 0x78);
+                sfxPlayAt(0x68, &D_801ED3C4, 0x64, 0x78);
                 func_801B7764(&o->actor.unk34, 5, 0x13);
                 func_801B66D4(0xF, &o->actor.unk34, &D_801ED3C4, 0, 0);
                 for (i = 0; i < 10; i++) {
@@ -3255,7 +3255,7 @@ void func_801A29F0(Unk300 *o) {
             o->actor.unk78.z = D_801FA840.unk78.z;
             if (o->actor.unk34.y > o->actor.unk40.y) {
                 if (D_8029F118 == 0) {
-                    func_80178134(0x68, &D_801ED3C4, MIN(MAX(0x32, 0xDC - D_802004E0), 0x64), randInt(0x1F) + 0x69);
+                    sfxPlayAt(0x68, &D_801ED3C4, MIN(MAX(0x32, 0xDC - D_802004E0), 0x64), randInt(0x1F) + 0x69);
                     D_8029F118 = 1;
                 }
             } else {
@@ -3269,7 +3269,7 @@ void func_801A29F0(Unk300 *o) {
 
     if (o->actor.unkDC->unk02 == 2) {
         if (o->unk2C8[1].handle == 0) {
-            func_801785E0(&o->unk2C8[1], 0x24, 0x64, &o->actor.unk34, 0x80);
+            sfxSlotStart(&o->unk2C8[1], 0x24, 0x64, &o->actor.unk34, 0x80);
         }
         e = func_801AA5BC(6);
         e->act.unk34 = o->actor.unk34;
@@ -3292,9 +3292,9 @@ void func_801A29F0(Unk300 *o) {
             if (pl != NULL) {
                 func_80179F5C(pl, 0);
             }
-            o->unk2C8[1].unk04 -= 5;
-            if (o->unk2C8[1].unk04 <= 0) {
-                func_80178704(&o->unk2C8[1]);
+            o->unk2C8[1].level -= 5;
+            if (o->unk2C8[1].level <= 0) {
+                sfxSlotStop(&o->unk2C8[1]);
             }
         }
     }
@@ -3306,7 +3306,7 @@ void func_801A29F0(Unk300 *o) {
         case 0x17:
         case 0x26:
             if (func_801A2944(86.0f, o)) {
-                func_80178134(0xAF, &o->actor.unk34, 0x64, 0x80);
+                sfxPlayAt(0xAF, &o->actor.unk34, 0x64, 0x80);
             }
             if (func_801A2944(89.0f, o)) {
                 e = func_801A9054(&o->actor, 2, 1);
@@ -3337,7 +3337,7 @@ void func_801A29F0(Unk300 *o) {
         case 0x21:
             if (89.0f <= o->actor.unkDC->unk4C && o->actor.unkDC->unk4C <= 100.0f) {
                 if (o->unk2C8[0].handle == 0) {
-                    func_801785E0(&o->unk2C8[0], 0x3E, 0x64, &o->actor.unk34, 0x80);
+                    sfxSlotStart(&o->unk2C8[0], 0x3E, 0x64, &o->actor.unk34, 0x80);
                 }
                 if (gGameState[0].level == 0xD) {
                     sp28.x = sp28.z = 0.0f;
@@ -3381,7 +3381,7 @@ void func_801A29F0(Unk300 *o) {
                     }
                 }
             } else if (o->unk2C8[0].handle != 0) {
-                func_80178704(&o->unk2C8[0]);
+                sfxSlotStop(&o->unk2C8[0]);
             }
             break;
         }
@@ -3437,7 +3437,7 @@ void func_801A41B4(Vec3f *arg0, Vec3f *arg1, s16 arg2, f32 arg3, f32 arg4) {
 void func_801A446C(Unk300 *o) {
     if (D_802004E0 % 20 == o->actor.unkD4->unk02) {
         if (randInt(100) < 20) {
-            func_80178134(0xEB, &o->actor.unk34, 0x3C, 0x80);
+            sfxPlayAt(0xEB, &o->actor.unk34, 0x3C, 0x80);
         }
     }
 }
@@ -3539,7 +3539,7 @@ void func_801A44F8(Unk300 *o) {
             ((CycleNode *)D_8028F780[D_801F0220])->unk08 = 8;
         }
         if ((o->actor.unk28 & 0x4000000) && D_8029F144[2] == 0) {
-            func_80178134(0x79, &o->actor.unk34, 0xDC, 0x3C);
+            sfxPlayAt(0x79, &o->actor.unk34, 0xDC, 0x3C);
             D_8029F144[2] = 0x14;
             if (o->ai.unk188 < D_801F021C / 2) {
                 o->ai.unk18C = 0.0f;
@@ -3567,7 +3567,7 @@ void func_801A44F8(Unk300 *o) {
         e->sub[0].unk18 = e->sub[0].unk1A = e->sub[0].unk24.desc.unk08 = e->sub[0].unk24.desc.unk0A = (randInt(0x38) + 0x9C) * 3;
         func_801A8E54(e);
         if (D_802004E0 % 8 == 0 && randInt(10) < 6) {
-            func_80178134(0x6A, &o->actor.unk34, 0x96, randInt(0x3C) + 0x50);
+            sfxPlayAt(0x6A, &o->actor.unk34, 0x96, randInt(0x3C) + 0x50);
             sp30.x = o->actor.unk30 / 3.0f + randInt((u32)(o->actor.unk30 / 2.0f));
             if (randInt(2)) {
                 sp30.x = -sp30.x;
@@ -3604,10 +3604,10 @@ void func_801A44F8(Unk300 *o) {
         o->ai.unk194 = 5;
         if (o->unk2C8[0].handle != 0) {
             if (randInt(0x28) < 4) {
-                func_80178704(&o->unk2C8[0]);
+                sfxSlotStop(&o->unk2C8[0]);
             }
         } else if (randInt(0x28) < 4) {
-            func_801785E0(&o->unk2C8[0], 0x153, 0xA0, &o->actor.unk34, 0x50);
+            sfxSlotStart(&o->unk2C8[0], 0x153, 0xA0, &o->actor.unk34, 0x50);
         }
         if (o->actor.unk34.y <= o->actor.unk30 * 3.0f / 4.0f) {
             func_80195D50(o);
@@ -3683,7 +3683,7 @@ void func_801A44F8(Unk300 *o) {
                         e->sub[1].unk24.desc.unk0A = randInt(0x38) + 0x164;
                         e->act.unk28 &= ~0x20000;
                     }
-                    func_80178134(0x6A, &pl1->act.unk34, 0x64, 0x80);
+                    sfxPlayAt(0x6A, &pl1->act.unk34, 0x64, 0x80);
                     o->actor.unkD8->unk058[D_8029F148 + 1].unk20 = o->actor.unkD8->unk058[D_8029F148 + 1].unk21 = 0;
                     o->actor.unkD8->unk058[D_8029F148 + 4].unk20 = o->actor.unkD8->unk058[D_8029F148 + 4].unk21 = 0;
                     VSUB(&pl1->act.unk58, &pl1->act.unk34, &o->actor.unk34);
@@ -3700,9 +3700,9 @@ void func_801A44F8(Unk300 *o) {
                     pl2->unk2C->unk6C = 1.0f;
                     o->actor.unkD4->unk30 = 0x14;
                     o->actor.unkD4->unk00--;
-                    func_80178134(0x63, &pl1->act.unk34, 0xB4, 0xC8);
+                    sfxPlayAt(0x63, &pl1->act.unk34, 0xB4, 0xC8);
                 } else {
-                    func_80178134(0x79, &pl1->act.unk34, 0xDC, 0x3C);
+                    sfxPlayAt(0x79, &pl1->act.unk34, 0xDC, 0x3C);
                 }
             }
         }
@@ -3751,14 +3751,14 @@ void func_801A44F8(Unk300 *o) {
         if (o->ai.unk188 <= D_801F021C) {
             if (o->ai.unk188 >= 0x8D) {
                 o->ai.unk18C = 5.0f;
-                o->unk2C8[0].unk04 = MAX(0x14, o->unk2C8[0].unk04 - 2);
+                o->unk2C8[0].level = MAX(0x14, o->unk2C8[0].level - 2);
                 o->actor.unk28 |= 0x1000000;
                 sp30.x = o->actor.unk34.x;
                 sp30.y = 2000.0f;
                 sp30.z = o->actor.unk34.z;
                 func_80193298(o, &sp30, 100.0f, 2);
             } else {
-                o->unk2C8[0].unk04 = MIN(o->unk2C8[0].unk04 + 2, 0xA0);
+                o->unk2C8[0].level = MIN(o->unk2C8[0].level + 2, 0xA0);
                 o->actor.unkD0->unk04 = 10.0f;
                 o->actor.unk28 &= ~0x1000000;
                 sp30.x = o->actor.unk34.x;
@@ -3822,17 +3822,17 @@ void func_801A44F8(Unk300 *o) {
         break;
     case 11:
         if (func_801A2944(178.0f, o)) {
-            func_80178134(0x78, &o->actor.unk34, 0x8C, 0x32);
+            sfxPlayAt(0x78, &o->actor.unk34, 0x8C, 0x32);
         }
         if (func_801A2944(210.0f, o)) {
-            func_80178134(0x78, &o->actor.unk34, 0x8C, 0x32);
+            sfxPlayAt(0x78, &o->actor.unk34, 0x8C, 0x32);
             o->ai.unk188 = D_801F021C + 1;
         }
         if (func_801A2944(198.0f, o) && D_8029F154 + 5 < D_802004E0) {
             D_8029F154 = D_802004E0;
             o->ai.unk1A4 = 2;
             func_801A9054(&o->actor, 0x1C, 0);
-            func_80178134(0x5D, &o->actor.unk34, 0x8C, 0x32);
+            sfxPlayAt(0x5D, &o->actor.unk34, 0x8C, 0x32);
         }
         break;
     case 12:
@@ -3840,7 +3840,7 @@ void func_801A44F8(Unk300 *o) {
             D_8029F154 = D_802004E0;
             o->ai.unk1A4 = 1;
             func_801A9054(&o->actor, 0x1B, 0);
-            func_80178134(0x54, &o->actor.unk34, 0x8C, 0x32);
+            sfxPlayAt(0x54, &o->actor.unk34, 0x8C, 0x32);
         }
         if (o->actor.unkDC->unk10[0] == -1) {
             if (o->actor.unkDC->unk04 == 0xD || 175.5 <= o->actor.unkDC->unk4C) {
@@ -3865,7 +3865,7 @@ void func_801A44F8(Unk300 *o) {
                 }
             }
             func_801A9054(&o->actor, 0x1A, 0);
-            func_80178134(0x6A, &o->actor.unk34, 0xFA, 0x50);
+            sfxPlayAt(0x6A, &o->actor.unk34, 0xFA, 0x50);
         }
         break;
     case 0:
@@ -3875,7 +3875,7 @@ void func_801A44F8(Unk300 *o) {
                 o->ai.unk1A4 = 1;
                 o->ai.unk1A5 = 0;
                 func_801A9054(&o->actor, 0x1A, 0);
-                func_80178134(0x6A, &o->actor.unk34, 0x8C, 0x50);
+                sfxPlayAt(0x6A, &o->actor.unk34, 0x8C, 0x50);
             }
         }
         break;
@@ -3886,7 +3886,7 @@ void func_801A44F8(Unk300 *o) {
                 o->ai.unk1A4 = 1;
                 o->ai.unk1A5 = 1;
                 func_801A9054(&o->actor, 0x1A, 0);
-                func_80178134(0x6A, &o->actor.unk34, 0x8C, 0x50);
+                sfxPlayAt(0x6A, &o->actor.unk34, 0x8C, 0x50);
             }
         }
         break;
@@ -3944,7 +3944,7 @@ void func_801A5EDC(Unk300 *o, Vec3f *vel) {
  * the object.  Span/launch state machine: allocates the span list on entry
  * (sprintf of the level name -> crcString -> func_80152220), decays and
  * grows span elements through the SpanList/SpanElem views, and on completion
- * hands the stage's PairAC pair to func_801785E0.
+ * hands the stage's PairAC pair to sfxSlotStart.
  *
  * The matching decisions worth documenting:
  *
@@ -3989,7 +3989,7 @@ void func_801A6170(Unk300 *o) {
     if (o->ai.unk188 == 0) {
         if (D_802004E0 % 20 == o->actor.unkD4->unk02) {
             if (randInt(100) < 5) {
-                func_80178134((s16)(x + 0x6B), &o->actor.unk34, 0x3C, 0x80);
+                sfxPlayAt((s16)(x + 0x6B), &o->actor.unk34, 0x3C, 0x80);
                 D_8029F160 = D_801F0228[x];
                 p = D_8029F15C;
                 for (i = 0; i < p->unk10; i++) {
@@ -4045,7 +4045,7 @@ void func_801A6170(Unk300 *o) {
         if (o->ai.unk188 % 15 == 3) {
             D_8029F158 = q;
             x = D_801F21DC[(s32) o->ai.unk18C].unk[q];
-            func_801785E0(&o->unk2C8[0], D_801F21AC[x].unkAC, 0x64, &o->actor.unk34,
+            sfxSlotStart(&o->unk2C8[0], D_801F21AC[x].unkAC, 0x64, &o->actor.unk34,
                           D_801F21AC[x].unkAE);
             p = D_8029F15C;
             for (i = 0; i < p->unk10; i++) {
@@ -4056,7 +4056,7 @@ void func_801A6170(Unk300 *o) {
             if (D_8029F158 == 7) {
                 o->ai.unk188 = 0;
             }
-            func_80178704(&o->unk2C8[0]);
+            sfxSlotStop(&o->unk2C8[0]);
         }
     }
 }

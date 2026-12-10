@@ -80,7 +80,7 @@ extern TipLine D_801EC130[];
 
 extern u8 *D_801EAB6C[];
 
-/* D_802903C0 is code_801779C0.c's list of the same node type; this file
+/* gAmbSnds is code_801779C0.c's list of the same node type; this file
  * reaches its sentinel. */
 
 extern Gfx *gDisplayListHead;
@@ -317,7 +317,7 @@ void func_801B7C0C(void) {
             if ((vec3Dist(&D_802902D8.unk34, &p->unk08) < 20.0f && D_801FAA90[D_80202218].unk036[1] != 0)
                 || (gGameState[0].level == 0 && p->unk18 == 0 && D_802004E0 == 0x14A && gGameState[0].unk12 != 0)
                 || (gGameState[0].level == 9 && p->unk18 == 0 && D_802004E0 == 0x43)) {
-                func_80178134(0x3B, &p->unk08, 0x64, 0xBE);
+                sfxPlayAt(0x3B, &p->unk08, 0x64, 0xBE);
                 p->unk14 = 1;
                 p->unk15 = 1;
                 p->unk16 = 0;
@@ -405,7 +405,7 @@ void func_801B80A4(Tip *p) {
         D_802AA828.unk10 = 120.0f;
     }
     if (D_801FAA90[D_80202218].unk036[0] != 0 && p->unk16 >= 13 && p->unk16 < 1000) {
-        func_80178134(0xB4, &p->unk08, 0x78, 0x78);
+        sfxPlayAt(0xB4, &p->unk08, 0x78, 0x78);
         i = D_801F2104;
         while (D_802AA9D8[i++].unk04 == 0) {
         }
@@ -545,11 +545,11 @@ void func_801B889C(NodeO *n) {
         n->unk4C--;
         if (n->unk4C == 0) {
             if (n->unk31 != 0) {
-                func_80178704(&n->sfx);
+                sfxSlotStop(&n->sfx);
                 n->unk31 = 0;
                 n->unk4C = n->unk34[n->unk4E];
             } else {
-                func_801785E0(&n->sfx, 0x3C, 0x3C, &n->unk74, 0x80);
+                sfxSlotStart(&n->sfx, 0x3C, 0x3C, &n->unk74, 0x80);
                 n->unk31 = 1;
                 n->unk4C = n->unk40[n->unk4E];
                 n->unk4E = (n->unk4E + 1) % n->unk32;
@@ -614,8 +614,8 @@ void func_801B889C(NodeO *n) {
         n->unk74.x *= 0.5;
         n->unk74.y *= 0.5;
         n->unk74.z *= 0.5;
-        func_80178760(&n->sfx);
-        n->sfx.unk10 = sineWave(30.0f, D_802004E0, D_802AA794) * 10.0f + 128.0f;
+        sfxSlotUpdate(&n->sfx);
+        n->sfx.pitch = sineWave(30.0f, D_802004E0, D_802AA794) * 10.0f + 128.0f;
     }
 }
 
@@ -711,8 +711,8 @@ void func_801B922C(NodeN *n) {
                 n->unk0E = 0;
                 n->unk28 = n->unk10[n->unk2A];
             } else {
-                if (n->sfx.handle == 0 && n->sfx.unk12 != 0) {
-                    func_801785E0(&n->sfx, n->sfx.unk12, 0x46, &n->unk64, n->sfx.unk10);
+                if (n->sfx.handle == 0 && n->sfx.sound != 0) {
+                    sfxSlotStart(&n->sfx, n->sfx.sound, 0x46, &n->unk64, n->sfx.pitch);
                 }
                 n->unk0E = 1;
                 n->unk28 = n->unk1C[n->unk2A];
@@ -766,7 +766,7 @@ void func_801B922C(NodeN *n) {
                     b->sub[i].unk24.desc.unk0A *= 2;
                 }
             } else if (n->unk0C == 0x18) {
-                func_80178134(0x1B, &b->act.unk34, 0x64, 0x64);
+                sfxPlayAt(0x1B, &b->act.unk34, 0x64, 0x64);
                 func_801B66D4(0xF, &b->act.unk34, &D_801ED3C4, 0, 0);
                 for (i = 0; i < 5; i++) {
                     dir.x = b->act.unk58.x / 2.0f + randInt(7) - 3.0f;
@@ -786,12 +786,12 @@ void func_801B922C(NodeN *n) {
             b->unk162 = 0xF;
         }
     } else if (n->sfx.handle != 0 && gGameState[0].level != 0xF) {
-        n->sfx.unk04 -= 5;
-        if (n->sfx.unk04 <= 0) {
-            func_80178704(&n->sfx);
+        n->sfx.level -= 5;
+        if (n->sfx.level <= 0) {
+            sfxSlotStop(&n->sfx);
         }
     }
-    func_80178760(&n->sfx);
+    sfxSlotUpdate(&n->sfx);
 }
 
 /* The three searches below all take an s32 key even though the field is s16,
@@ -809,10 +809,10 @@ NodeN *func_801B97EC(NodeN *n, s32 id) {
     return NULL;
 }
 
-NodeP *func_801B9824(NodeP *n, s32 id) {
-    NodeP *p;
+AmbSnd *func_801B9824(AmbSnd *n, s32 id) {
+    AmbSnd *p;
 
-    for (p = n->prev; p != &D_802903C0.sentinel; p = p->prev) {
+    for (p = n->prev; p != &gAmbSnds.sentinel; p = p->prev) {
         if (p->unk4A == id) {
             return p;
         }
@@ -1355,7 +1355,7 @@ void func_801BB1DC(void) {
     if (D_802AAFD8.unk06 == 2 && D_802AAFD8.unk0F == 0) {
         if (randInt(2000) < 5) {
             D_802AAFD8.unk0F = randInt(5) + 5;
-            func_801793DC(0xF8, randInt(0x28) + 0x50, 0x80, randInt(0x38) + 0x64);
+            sfxPlay(0xF8, randInt(0x28) + 0x50, 0x80, randInt(0x38) + 0x64);
         }
     }
     D_802AAFD8.unk08 += D_802AAFD8.unk00;

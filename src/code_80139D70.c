@@ -222,7 +222,7 @@ extern void *gGfxTaskQ;
 extern void schedCreate(void *arg0, u8 arg1, u8 arg2);
 extern void schedAddClient(void *arg0, void *arg1, void *arg2);
 extern void crcInit(void);
-extern void func_801326F0(void);
+extern void audioInit(void);
 extern u8    gSched[];
 extern OSMesgQueue gGfxMesgQ;
 extern OSMesg gGfxMesgBuf[8];
@@ -1409,7 +1409,7 @@ void mainproc(void *arg0) {
     func_80162BE0();
     textQueueInit();
     textLoadFonts();
-    func_801326F0();
+    audioInit();
     stopDrawing(&D_80105D0C);
     func_80150EA4(0);
     gameLoop((s32)arg0);
@@ -1431,7 +1431,7 @@ void levelUpdate(void) {
     Vec3f sp10;
     f32 sp20;
 
-    func_80178E98();
+    ambSndUpdate();
     if (D_801F21A4 != 0) {
         func_801BC240();
     }

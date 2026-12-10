@@ -1166,24 +1166,24 @@ D_8010745C = 0x8010745C; // type:asciz size:0x1C function_owner:func_801626EC
 
 // code_801779C0 owns rcsid run 30, ROM 0x9570..0x9780 (vram 0x80108570..
 // 0x80108780). Its li.d constants were pooled by the period assembler with no
-// alignment, so from func_801783A8 on they sit at 4 mod 8. spimdisasm cuts its
+// alignment, so from sfxPlayAtRadius on they sit at 4 mod 8. spimdisasm cuts its
 // symbols at 8-aligned addresses, which leaves the LAST word of one function's
 // pool and the FIRST word of the next function's inside one 8-byte "double".
 // Declaring the upper word as its own f32, owned by the function it really
 // belongs to, puts each cut where the function boundary is.
 //
-// D_8010870C is the allocation tag "AmbSnd". func_80178A58 and func_80178B6C
+// D_8010870C is the allocation tag "AmbSnd". ambSndAdd and ambSndAddAt
 // both name it and cc1 emits one copy per object, with the first function to
-// use it, so it is func_80178A58's; spimdisasm will not migrate a symbol with
+// use it, so it is ambSndAdd's; spimdisasm will not migrate a symbol with
 // two referencing functions unless the owner is named.
-D_801086EC = 0x801086EC; // type:f32 size:0x4 function_owner:func_801785E0
-D_801086F4 = 0x801086F4; // type:f32 size:0x4 function_owner:func_80178760
-D_8010870C = 0x8010870C; // type:asciz size:0x8 function_owner:func_80178A58
-D_80108714 = 0x80108714; // type:f32 size:0x4 function_owner:func_80178A58
-D_8010871C = 0x8010871C; // type:f32 size:0x4 function_owner:func_80178B6C
-D_80108754 = 0x80108754; // type:f32 size:0x4 function_owner:func_801793DC
-D_8010875C = 0x8010875C; // type:f32 size:0x4 function_owner:func_80179480
-D_80108764 = 0x80108764; // type:f32 size:0x4 function_owner:func_80179524
+D_801086EC = 0x801086EC; // type:f32 size:0x4 function_owner:sfxSlotStart
+D_801086F4 = 0x801086F4; // type:f32 size:0x4 function_owner:sfxSlotUpdate
+D_8010870C = 0x8010870C; // type:asciz size:0x8 function_owner:ambSndAdd
+D_80108714 = 0x80108714; // type:f32 size:0x4 function_owner:ambSndAdd
+D_8010871C = 0x8010871C; // type:f32 size:0x4 function_owner:ambSndAddAt
+D_80108754 = 0x80108754; // type:f32 size:0x4 function_owner:sfxPlay
+D_8010875C = 0x8010875C; // type:f32 size:0x4 function_owner:cueReached
+D_80108764 = 0x80108764; // type:f32 size:0x4 function_owner:cueUpdate
 
 // code_80179810 owns rcsid run 31, ROM 0x9780..0x9960 (vram 0x80108780..
 // 0x80108960). The same assembler-built pool as run 30: no alignment, so two
@@ -1796,7 +1796,7 @@ D_801EC878 = 0x801EC878; // size:0x2
 // The RSP microcode (notes/MICROCODE.md): the SDK's names for where each
 // image starts, defined by build/rsp/<name>.o (Makefile). Only the starts are
 // listed: each end is the next object's start (0x8011C7F0 is func_8011C7F0,
-// 0x801BF800 is func_801BF800), and one address cannot carry two names here.
+// 0x801BF800 is sndOpEnd), and one address cannot carry two names here.
 rspbootTextStart = 0x8011C720; // type:u64 size:0xD0 defined:True
 gspF3DEX_fifoTextStart = 0x801BC710; // type:u64 size:0x1430 defined:True
 gspSprite2DTextStart = 0x801BDB40; // type:u64 size:0xEA0 defined:True
@@ -1878,3 +1878,5 @@ gProfDisplay = 0x801EFCA0; // defined:True
 gAtanScale = 0x80284DB4; // defined:True
 gAtanMax = 0x80284DB6; // defined:True
 gSnDelayCount = 0x801F5680; // defined:True
+gAudioHeap = 0x8002DC90;
+gAudioBankData = 0x80077070;

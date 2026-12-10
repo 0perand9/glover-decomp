@@ -300,12 +300,12 @@ void func_80162FF8(void) {
     if (D_801FAA90[D_80202218].unk036[13] != 0) {
         if (D_801EEBAC == 0) {
             D_801EEB78++;
-            func_801793DC(0xDB, 100, 0x80, 100);
+            sfxPlay(0xDB, 100, 0x80, 100);
             if (D_801EEB78 >= 3) {
                 D_801EEB78 = 0;
             }
         } else {
-            func_801793DC(0x6F, 100, 0x80, 100);
+            sfxPlay(0x6F, 100, 0x80, 100);
         }
     }
     if (D_8028F9C8.unk16C != 0) {

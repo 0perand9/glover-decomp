@@ -14,7 +14,7 @@ PlatList D_802904D0;
 /* Object 0x80179810-0x8017F200, rodata run 31 (pair 0x80108780), 23
  * functions.  -O2, measured: no `addu $fp,$sp,$zero` in the object.
  *
- * Lower seam: FILL at 0x80179808, "24360000 00000000" after func_80179524's
+ * Lower seam: FILL at 0x80179808, "24360000 00000000" after cueUpdate's
  * jr $ra (0x80179800) and its delay slot.  tools/find_boundaries.py does NOT
  * propose this boundary: 0x24360000 decodes as `addiu $s6,$at,0`, so its
  * is_code() accepts the word and rule 2 discards the fill with it -- the same
@@ -177,11 +177,11 @@ void func_80179810(void) {
                         c->sub[0].unk24.desc.unk0A = randInt(0x38) + 0x100;
                         c->sub[1].unk24.desc.unk08 = randInt(0x100) + 0xD4;
                         c->sub[1].unk24.desc.unk0A = randInt(0x38) + 0x100;
-                        func_801793DC(0x63, 0x64, 0x80, 0x80);
+                        sfxPlay(0x63, 0x64, 0x80, 0x80);
                     }
                 }
                 if (o->unk24->unk0E != 0) {
-                    func_80178134(o->unk24->unk0E, &o->act.unk34, o->unk24->unk08, o->unk24->unk0C);
+                    sfxPlayAt(o->unk24->unk0E, &o->act.unk34, o->unk24->unk08, o->unk24->unk0C);
                 }
                 for (i = 0; i < o->unk24->unk00; i++) {
                     sp28 = o->act.unk34;
@@ -262,7 +262,7 @@ void func_80179ECC(Plat *n) {
  * __inline, not static: func_80179F5C carries an open-coded copy, with the
  * count there as two symbolic macros where this body has `la` and two
  * `0($v1)` -- the difference notes/code_801779C0/README.md section 2
- * describes for func_801779C0. */
+ * describes for ambSndUnlink. */
 __inline void func_80179F1C(Plat *n) {
     if (n->unk00 != NULL) {
         n->unk04->unk00 = n->unk00;
@@ -298,16 +298,16 @@ void func_80179F5C(Plat *o, s32 arg1) {
     s32 n = 0;
 
     if (o->unk164.handle != 0) {
-        func_80178704(&o->unk164);
+        sfxSlotStop(&o->unk164);
     }
     if (o->unk2C != NULL && o->unk2C->sfx.handle != 0) {
-        func_80178704(&o->unk2C->sfx);
+        sfxSlotStop(&o->unk2C->sfx);
     }
     if (o->unk28 != NULL && o->unk28->sfx.handle != 0) {
-        func_80178704(&o->unk28->sfx);
+        sfxSlotStop(&o->unk28->sfx);
     }
     if (o->unk3C != NULL && o->unk3C->sfx.handle != 0) {
-        func_80178704(&o->unk3C->sfx);
+        sfxSlotStop(&o->unk3C->sfx);
     }
     for (p = D_8029F170.sentinel.prev; p != &D_8029F170.sentinel; p = next) {
         next = p->prev;
@@ -489,25 +489,25 @@ void func_8017A514(Plat *o) {
         o->act.unk26 = 0;
         o->unk14 |= 4;
         if (o->unk3C->sfx.handle != 0) {
-            func_80178704(&o->unk3C->sfx);
+            sfxSlotStop(&o->unk3C->sfx);
         }
     }
     if (o->unk3C->unk00 > o->unk3C->unk04) {
         o->act.unk58.y -= D_801ED680 * o->unk3C->unk08;
     }
-    if (o->unk3C->sfx.unk12 == 0) {
+    if (o->unk3C->sfx.sound == 0) {
         return;
     }
     if (o->unk3C->unk00 > o->unk3C->unk04) {
-        o->unk3C->sfx.unk04 -= 0x3C;
-        if (o->unk3C->sfx.unk04 <= 0) {
-            func_80178704(&o->unk3C->sfx);
+        o->unk3C->sfx.level -= 0x3C;
+        if (o->unk3C->sfx.level <= 0) {
+            sfxSlotStop(&o->unk3C->sfx);
             return;
         }
     } else if (o->unk3C->sfx.handle == 0) {
-        func_801785E0(&o->unk3C->sfx, o->unk3C->sfx.unk12, o->unk3C->sfx.unk0C, &o->act.unk34, o->unk3C->sfx.unk10);
+        sfxSlotStart(&o->unk3C->sfx, o->unk3C->sfx.sound, o->unk3C->sfx.baseLevel, &o->act.unk34, o->unk3C->sfx.pitch);
     }
-    func_80178760(&o->unk3C->sfx);
+    sfxSlotUpdate(&o->unk3C->sfx);
 }
 
 /* Move an object along its path (Plat+0x38), or just damp its velocity and
@@ -596,7 +596,7 @@ void func_8017A6B8(Plat *o, Vec3f *arg1) {
                 o->unk38->unk50 = o->unk38->stops[o->unk38->unk56]->unk0C;
                 o->unk38->unk57 = o->unk38->unk56;
                 if (o->unk38->stops[o->unk38->unk57]->unk16 != 0) {
-                    func_80178134(o->unk38->stops[o->unk38->unk57]->unk16, &o->act.unk34, o->unk38->stops[o->unk38->unk57]->unk10, o->unk38->stops[o->unk38->unk57]->unk14);
+                    sfxPlayAt(o->unk38->stops[o->unk38->unk57]->unk16, &o->act.unk34, o->unk38->stops[o->unk38->unk57]->unk10, o->unk38->stops[o->unk38->unk57]->unk14);
                 }
                 if (o->unk14 & 0x1000) {
                     o->unk2C->unk5C.y = angleWrap(atan2Table(o->act.unk34.x - o->unk38->stops[(o->unk38->unk56 + o->unk38->numPoints + o->unk38->unk54) % o->unk38->numPoints]->pos.x, o->act.unk34.z - o->unk38->stops[(o->unk38->unk56 + o->unk38->numPoints + o->unk38->unk54) % o->unk38->numPoints]->pos.z));
@@ -801,8 +801,8 @@ void func_8017B178(Plat *o) {
                                 (&o->unk2C->unk38.x)[i] = b;
                             }
                             o->unk2C->unk0D = (o->unk2C->unk0D + 1) % o->unk2C->unk0C;
-                            if (o->unk2C->sfx.unk12 == 0 && o->unk2C->unk96 != 0) {
-                                func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk90, o->unk2C->unk94);
+                            if (o->unk2C->sfx.sound == 0 && o->unk2C->unk96 != 0) {
+                                sfxPlayAt(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk90, o->unk2C->unk94);
                             }
                         }
                     } else if (o->unk2C->unk14 != 0.0f) {
@@ -818,9 +818,9 @@ void func_8017B178(Plat *o) {
                             if ((o->unk7A & 2) || (o->unk2C->unk0D == 1 && (o->unk7A & 1))) {
                                 o->unk2C->unk00 = 0.0f;
                             }
-                            func_80178704(&o->unk2C->sfx);
+                            sfxSlotStop(&o->unk2C->sfx);
                             if (o->unk2C->unk96 != 0) {
-                                func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk90, o->unk2C->unk94);
+                                sfxPlayAt(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk90, o->unk2C->unk94);
                             }
                         }
                     }
@@ -878,20 +878,20 @@ void func_8017B780(Plat *o) {
     }
     if (o->unk28->unk0A != 0) {
         if (o->unk28->sfx.handle != 0) {
-            func_80178760(&o->unk28->sfx);
-            o->unk28->sfx.unk04 -= 0x3C;
-            if (o->unk28->sfx.unk04 <= 0) {
-                func_80178704(&o->unk28->sfx);
+            sfxSlotUpdate(&o->unk28->sfx);
+            o->unk28->sfx.level -= 0x3C;
+            if (o->unk28->sfx.level <= 0) {
+                sfxSlotStop(&o->unk28->sfx);
                 if (o->unk28->unk4A != 0) {
-                    func_80178134(o->unk28->unk4A, &o->act.unk34, o->unk28->unk44, o->unk28->unk48);
+                    sfxPlayAt(o->unk28->unk4A, &o->act.unk34, o->unk28->unk44, o->unk28->unk48);
                 }
             }
         }
-    } else if (o->unk28->sfx.unk12 != 0) {
+    } else if (o->unk28->sfx.sound != 0) {
         if (o->unk28->sfx.handle == 0) {
-            func_801785E0(&o->unk28->sfx, o->unk28->sfx.unk12, o->unk28->sfx.unk0C, &o->act.unk34, o->unk28->sfx.unk10);
+            sfxSlotStart(&o->unk28->sfx, o->unk28->sfx.sound, o->unk28->sfx.baseLevel, &o->act.unk34, o->unk28->sfx.pitch);
         } else {
-            func_80178760(&o->unk28->sfx);
+            sfxSlotUpdate(&o->unk28->sfx);
         }
     }
     axis = 10;
@@ -1233,8 +1233,8 @@ void func_8017C17C(Plat *o) {
                 if (o->unk2C->unk24 != 0.0f && lim == o->unk2C->unk28) {
                     o->unk14 &= ~0x10;
                     o->unk2C->unk68[i] = 0;
-                    if (o->unk2C->sfx.unk12 == 0 && o->unk2C->unk96 != 0) {
-                        func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk90, o->unk2C->unk94);
+                    if (o->unk2C->sfx.sound == 0 && o->unk2C->unk96 != 0) {
+                        sfxPlayAt(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk90, o->unk2C->unk94);
                     }
                 }
             }
@@ -1249,8 +1249,8 @@ void func_8017C17C(Plat *o) {
                 if (o->unk2C->unk24 != 0.0f && lim == o->unk2C->unk28) {
                     o->unk14 &= ~0x10;
                     o->unk2C->unk68[i] = 0;
-                    if (o->unk2C->sfx.unk12 == 0 && o->unk2C->unk96 != 0) {
-                        func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk90, o->unk2C->unk94);
+                    if (o->unk2C->sfx.sound == 0 && o->unk2C->unk96 != 0) {
+                        sfxPlayAt(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk90, o->unk2C->unk94);
                     }
                 }
             }
@@ -1303,20 +1303,20 @@ void func_8017C17C(Plat *o) {
     }
     if (moving == 0.0f) {
         if (o->unk2C->sfx.handle != 0) {
-            func_80178760(&o->unk2C->sfx);
-            o->unk2C->sfx.unk04 -= 0x3C;
-            if (o->unk2C->sfx.unk04 <= 0) {
-                func_80178704(&o->unk2C->sfx);
+            sfxSlotUpdate(&o->unk2C->sfx);
+            o->unk2C->sfx.level -= 0x3C;
+            if (o->unk2C->sfx.level <= 0) {
+                sfxSlotStop(&o->unk2C->sfx);
                 if (o->unk2C->unk96 != 0) {
-                    func_80178134(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk90, o->unk2C->unk94);
+                    sfxPlayAt(o->unk2C->unk96, &o->act.unk34, o->unk2C->unk90, o->unk2C->unk94);
                 }
             }
         }
-    } else if (o->unk2C->sfx.unk12 != 0) {
+    } else if (o->unk2C->sfx.sound != 0) {
         if (o->unk2C->sfx.handle == 0) {
-            func_801785E0(&o->unk2C->sfx, o->unk2C->sfx.unk12, o->unk2C->sfx.unk0C, &o->act.unk34, o->unk2C->sfx.unk10);
+            sfxSlotStart(&o->unk2C->sfx, o->unk2C->sfx.sound, o->unk2C->sfx.baseLevel, &o->act.unk34, o->unk2C->sfx.pitch);
         } else {
-            func_80178760(&o->unk2C->sfx);
+            sfxSlotUpdate(&o->unk2C->sfx);
         }
     }
 }
@@ -1336,7 +1336,7 @@ void func_8017CF00(Plat *o) {
     Vec3f sp28;
     f32 dsq;
 
-    if (o->unk164.unk12 != 0) {
+    if (o->unk164.sound != 0) {
         sp28.x = o->act.unk34.x - o->act.unk40.x;
         sp28.y = o->act.unk34.y - o->act.unk40.y;
         sp28.z = o->act.unk34.z - o->act.unk40.z;
@@ -1344,18 +1344,18 @@ void func_8017CF00(Plat *o) {
         if ((o->unk3C == NULL || o->unk3C->unk00 > o->unk3C->unk04) && (dsq > 0.25 || (dsq > 0.0f && o->unk40 == NULL))) {
             if (o->unk164.handle == 0) {
                 if (o->act.unk26 != 0) {
-                    func_801785E0(&o->unk164, o->unk164.unk12, o->unk164.unk0C, &o->act.unk34, o->unk164.unk10);
+                    sfxSlotStart(&o->unk164, o->unk164.sound, o->unk164.baseLevel, &o->act.unk34, o->unk164.pitch);
                 }
             } else {
-                o->unk164.unk04 = o->unk164.unk0C;
-                func_80178760(&o->unk164);
+                o->unk164.level = o->unk164.baseLevel;
+                sfxSlotUpdate(&o->unk164);
             }
         } else if (o->unk164.handle != 0) {
-            o->unk164.unk04 -= 0x3C;
-            if (o->unk164.unk04 <= 0) {
-                func_80178704(&o->unk164);
+            o->unk164.level -= 0x3C;
+            if (o->unk164.level <= 0) {
+                sfxSlotStop(&o->unk164);
             } else {
-                func_80178760(&o->unk164);
+                sfxSlotUpdate(&o->unk164);
             }
         }
     }
@@ -1754,7 +1754,7 @@ void func_8017E324(Plat *o) {
         t->unk18 = 0.0f;
         D_8028FBD8.unk508 = o;
         t->unk04 = D_8028F8E0.unk34;
-        func_80178134(0x118, &D_8029F978.unk34, 0x64, 0x80);
+        sfxPlayAt(0x118, &D_8029F978.unk34, 0x64, 0x80);
     }
 }
 
@@ -1823,7 +1823,7 @@ void func_8017E49C(void) {
         D_80297BEC &= ~0x20;
         func_8011BD60();
         if (D_8028FBD8.unk574[0].handle != 0) {
-            func_80178704(&D_8028FBD8.unk574[0]);
+            sfxSlotStop(&D_8028FBD8.unk574[0]);
         }
         func_80167604(0);
         D_802902D8.unkD8->unk058[0].unk18 = D_802902D8.unkD8->unk058[0].unk1C = 13.0f;
@@ -1964,7 +1964,7 @@ void func_8017E49C(void) {
                 func_80162B60(&D_8029F978);
                 D_8029F978.unk58.y = D_801ED680 * 6.0f + 2.0f;
                 D_8029F978.unkAC.w = 1.2f;
-                func_80178134(0x5D, &D_8029F978.unk34, 0x64, 0x64);
+                sfxPlayAt(0x5D, &D_8029F978.unk34, 0x64, 0x64);
                 if (gGameState[0].unk12 == 0) {
                     D_8028F9C8.unk100 = &D_8029F978.unk34;
                     D_8028F9C8.unk108 = &D_8029F978.unk58;

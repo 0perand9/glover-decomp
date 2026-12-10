@@ -50,7 +50,7 @@
  *                                name; PR/os_cont.h ended that.)
  *   src/code_8014F400.c   all    its four, D_8028F780 .. D_8028F814.
  *   src/code_80150110.c   all    its one, D_8028F828.
- *   src/code_801779C0.c   all    its six, D_802903C0 .. D_80290428.
+ *   src/code_801779C0.c   all    its six, gAmbSnds .. gMusicSong.
  *   src/code_80162BE0.c   all    its three, D_8028F8E0 .. D_8028FB98.
  *   src/code_80165340.c   all    its sixteen, D_8028FBA0 .. D_802902D8.
  *   src/code_80179810.c   all    its two, D_80290430 and D_802904D0.
@@ -281,8 +281,8 @@ extern f32 D_801EEC14[];
 extern f32 D_801EEC40;
 extern f32 D_801EF444;
 extern f32 D_801EF474;
-extern s32 D_801EF480;
-extern s32 D_801EF484;
+extern s32 gSfxRange;
+extern s32 gSfxReverb;
 extern s8 D_801EFC80[];
 extern u8 gFrameInterval;
 extern u8 gProfDisplay;
@@ -629,15 +629,15 @@ extern Actor D_802902D8;
 /* code_801779C0.c's .bss, in its order: the sound list (code_801B7B40.c and
  * code_8011C7F0.c walk its sentinel), the music data, an unreferenced word,
  * the bank, the song, a word. */
-extern ListR D_802903C0;
-extern u8 *D_80290410;
+extern AmbSndList gAmbSnds;
+extern u8 *gSfxBank;
 extern u8 D_80290414[4];
 
 /* (code_801326F0.c, code_801779C0.c) */
-extern PtrBank D_80290418;
+extern PtrBank gMusicBank;
 
-extern Song D_80290420;
-extern s32 D_80290428;
+extern Song gMusic;
+extern s32 gMusicSong;
 
 /* code_80179810.c's .bss: the rope table and the list of platforms. */
 extern Chain D_80290430[10];

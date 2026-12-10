@@ -1259,7 +1259,7 @@ s32 func_8015F098(Actor *arg0) {
             }
             arg0->unk34.y += arg0->unk30;
             arg0->unk40 = arg0->unk34;
-            func_80178134(0x13E, &arg0->unk34, 100, 0x80);
+            sfxPlayAt(0x13E, &arg0->unk34, 100, 0x80);
             if (arg0 == &D_802902D8) {
                 func_8018D39C(3);
             }
@@ -1990,7 +1990,7 @@ s32 func_8016225C(Actor *arg0, Surf *arg1) {
                 arg0->unkD4->unk0C = t;
                 arg0->unkD4->unk03 = t->unk10;
             }
-            func_80178134(0x13D, &arg0->unk34, 100, 0x80);
+            sfxPlayAt(0x13D, &arg0->unk34, 100, 0x80);
             return 1;
         }
     }

@@ -196,8 +196,8 @@ extern s32   D_801E7614;
 /* __inline in src/code_8014A5C0.c, which also emits the out-of-line copy this
  * object calls. */
 void func_8014AAB8(ObjB *node);
-void func_801C0A2C(s32 arg0, s32 arg1);
-s32  func_801C0B00(s32 arg0);
+void sndStopAll(s32 arg0, s32 arg1);
+s32  sndCountPlaying(s32 arg0);
 
 /* Defined further down this same object. */
 void freeLevel2(s32 arg0);
@@ -302,7 +302,7 @@ extern Camera D_8028F9C8;
  * sentinel.prev, which is src/code_801B7B40.c's own idiom. */
 
 
-void func_801C0C70(s32 arg0, s32 arg1);
+void sndSetVolume(s32 arg0, s32 arg1);
 
 extern s32 D_801E7478;
 extern u8  D_801E760E;
@@ -404,7 +404,7 @@ extern char D_802846F8[];
 /* Called only from levelSelect here; both still ship as assembly
  * elsewhere, so the prototypes are the call sites' own shapes: two
  * immediates in $a0/$a1 (0x8011E8D0/E8D8) and no arguments. */
-void func_801C066C(s32 arg0, s32 arg1);
+void sndSetMasterVolume(s32 arg0, s32 arg1);
 
 void textQueueRemove(void *node);
 /* Required by func_801230A8. func_8014D61C's fifth parameter is SIGNED:
@@ -621,8 +621,8 @@ void freeScn(void) {
     ObjB *b;
     ObjB *bnext;
 
-    func_801C0A2C(3, 1);
-    while (func_801C0B00(3) != 0) {
+    sndStopAll(3, 1);
+    while (sndCountPlaying(3) != 0) {
     }
     stopDrawing("freescn");
     textQueueClear();
@@ -661,8 +661,8 @@ void freeScn(void) {
 void func_8011CCF0(void) {
     D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
     gGameState[0].unk0C = 300;
-    func_801C0A2C(1, 1);
-    while (func_801C0B00(1) != 0) {
+    sndStopAll(1, 1);
+    while (sndCountPlaying(1) != 0) {
     }
     freeLevel2(1);
 }
@@ -687,7 +687,7 @@ extern u8     D_801EF494[];
 extern u8     D_801EF894[];
 void screenObjInit(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 s32  func_80124F2C(s8 level);
-void func_80179468(void *table);
+void cueTableSet(void *table);
 void func_8011C8F4(s32 level);
 
 /* The lists freeLevel2 empties. Each is declared with the node type of
@@ -749,8 +749,8 @@ void freeLevel2(s32 arg0) {
     Puzzle *hnext;
     Ptcl *c;
     Ptcl *cnext;
-    NodeP *r;
-    NodeP *rnext;
+    AmbSnd *r;
+    AmbSnd *rnext;
     NodeQ *q;
     NodeQ *qnext;
     Tip *p;
@@ -790,14 +790,14 @@ void freeLevel2(s32 arg0) {
     D_801ED408 = 0;
     D_801E765A = 0;
     D_801E7658 = 0;
-    func_801C066C(2, 0);
-    func_801C066C(1, 0);
+    sndSetMasterVolume(2, 0);
+    sndSetMasterVolume(1, 0);
     for (i = 0; i < 2; i++) {
         if (D_8028FBD8.unk574[i].handle != 0) {
-            func_80178704(&D_8028FBD8.unk574[i]);
+            sfxSlotStop(&D_8028FBD8.unk574[i]);
         }
         if (D_8029F468.unk124[i].handle != 0) {
-            func_80178704(&D_8029F468.unk124[i]);
+            sfxSlotStop(&D_8029F468.unk124[i]);
         }
     }
     stopDrawing("freelevel2");
@@ -827,7 +827,7 @@ void freeLevel2(s32 arg0) {
         D_8028DA38 = &D_80289398;
     }
     func_8018DD18();
-    func_80178E04();
+    ambSndStopAll();
     D_8028FBD8.unk1C = 0;
     gGameState[0].unk12 = 0;
     D_801E747C = 0;
@@ -875,10 +875,10 @@ void freeLevel2(s32 arg0) {
             jfree(&D_802996E8[i].ai.attack[j]);
         }
         if (D_802996E8[i].unk2C8[0].handle != 0) {
-            func_80178704(&D_802996E8[i].unk2C8[0]);
+            sfxSlotStop(&D_802996E8[i].unk2C8[0]);
         }
         if (D_802996E8[i].unk2C8[1].handle != 0) {
-            func_80178704(&D_802996E8[i].unk2C8[1]);
+            sfxSlotStop(&D_802996E8[i].unk2C8[1]);
         }
         func_80191548(&D_802996E8[i].actor, D_802996E8[i].actor.unk20);
         func_801627AC(&D_802996E8[i].actor);
@@ -905,10 +905,10 @@ void freeLevel2(s32 arg0) {
         cnext = c->prev;
         jfree(&c);
     }
-    for (r = D_802903C0.sentinel.prev; r != &D_802903C0.sentinel; r = rnext) {
+    for (r = gAmbSnds.sentinel.prev; r != &gAmbSnds.sentinel; r = rnext) {
         rnext = r->prev;
         if (r->slot.handle != 0) {
-            func_80178704(&r->slot);
+            sfxSlotStop(&r->slot);
         }
         jfree(&r);
     }
@@ -922,7 +922,7 @@ void freeLevel2(s32 arg0) {
     }
     for (o = D_802AA7A0.sentinel.prev; o != &D_802AA7A0.sentinel; o = onext) {
         if (o->sfx.handle != 0) {
-            func_80178704(&o->sfx);
+            sfxSlotStop(&o->sfx);
         }
         onext = o->prev;
         jfree(&o);
@@ -976,7 +976,7 @@ void freeLevel2(s32 arg0) {
     }
     for (n = D_802AAF60.sentinel.prev; n != &D_802AAF60.sentinel; n = nnext) {
         if (n->sfx.handle != 0) {
-            func_80178704(&n->sfx);
+            sfxSlotStop(&n->sfx);
         }
         nnext = n->prev;
         jfree(&n);
@@ -1060,8 +1060,8 @@ void loadLevel(s32 level) {
     D_801E765A = 0;
     D_801E7658 = 0;
     D_801EEB78 = 1;
-    func_801C066C(2, 0);
-    func_801C066C(1, 0);
+    sndSetMasterVolume(2, 0);
+    sndSetMasterVolume(1, 0);
     debugPrint(sprintf(gDebugBuf, "Loading Level: %s\n-----------------------------------------------\n", D_801E6910[level].name));
     D_801F0198 = 0;
     func_80191260();
@@ -1103,10 +1103,10 @@ void loadLevel(s32 level) {
         func_80150EA4(D_801E7390[gGameState[0].unk03].unk00);
     } else {
         if (gGameState[0].level == 0x2E) {
-            func_80179468(D_801EF494);
+            cueTableSet(D_801EF494);
         }
         if (gGameState[0].level == 0x2F) {
-            func_80179468(D_801EF894);
+            cueTableSet(D_801EF894);
         }
         func_8014F510(0xB);
     }
@@ -1129,12 +1129,12 @@ void loadLevel(s32 level) {
     func_8011C8F4(level);
     gGfxFrameCount = 0;
     if (gGameState[0].level == 0x2A) {
-        func_80177A14(D_801E6910[D_801E7390[gGameState[0].unk03].unk02[0]].unk35);
+        musicPlay(D_801E6910[D_801E7390[gGameState[0].unk03].unk02[0]].unk35);
     } else if (gDemoMode != 2 || gGameState[0].level == 0x27) {
         if (gGameState[0].mode == 0xF) {
-            func_80177A14(0x19);
+            musicPlay(0x19);
         } else {
-            func_80177A14(D_801E6910[level].unk35);
+            musicPlay(D_801E6910[level].unk35);
         }
     }
     switch (level) {
@@ -1251,8 +1251,8 @@ void titleScn(void) {
             D_802004E0 = 0;
             D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
             gGameState[0].unk0C = 300;
-            func_801C0A2C(1, 1);
-            while (func_801C0B00(1) != 0) {
+            sndStopAll(1, 1);
+            while (sndCountPlaying(1) != 0) {
             }
             freeLevel2(1);
             func_8011FB8C();
@@ -1265,8 +1265,8 @@ void titleScn(void) {
             D_802004E0 = 0;
             D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
             gGameState[0].unk0C = 300;
-            func_801C0A2C(1, 1);
-            while (func_801C0B00(1) != 0) {
+            sndStopAll(1, 1);
+            while (sndCountPlaying(1) != 0) {
             }
             freeLevel2(1);
             func_8011F9F4();
@@ -1439,9 +1439,9 @@ void levelSelect(void) {
             D_801E75A0++;
         }
     }
-    func_801C066C(2, 20000);                            /* 0x8011E8D4 */
+    sndSetMasterVolume(2, 20000);                            /* 0x8011E8D4 */
     if (D_801FAA90[D_80202218].unk036[2] != 0) {            /* 0x8011E900 */
-        func_80177A14(D_801E6910[D_801E75A0].unk35);    /* 0x8011E92C */
+        musicPlay(D_801E6910[D_801E75A0].unk35);    /* 0x8011E92C */
     }
     func_8010E6AC();
     D_801E75A0 = D_801F7DC8 - 1 > (D_801E75A0 > 0 ? D_801E75A0 : 0)
@@ -1461,8 +1461,8 @@ void levelSelect(void) {
         D_802004E0 = 0;
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
         gGameState[0].unk0C = 300;
-        func_801C0A2C(1, 1);
-        while (func_801C0B00(1) != 0) {                 /* 0x8011EA28 */
+        sndStopAll(1, 1);
+        while (sndCountPlaying(1) != 0) {                 /* 0x8011EA28 */
         }
         freeLevel2(1);
         func_8011F9F4();
@@ -1648,14 +1648,14 @@ void timeTrial(void) {
     } else if (D_801F7E08 == 0) {
         if (D_801FAA90[D_80202218].stickY >= 51) {
             if (D_801E75AC > 0) {
-                func_801793DC(0xD4, 100, 0x80, 0x80);
+                sfxPlay(0xD4, 100, 0x80, 0x80);
                 D_801E75AC--;
             }
             D_801E75B4 = 3;
         }
         if (D_801FAA90[D_80202218].stickY < -50) {
             if (D_801E75AC < D_801F7F74 - 1) {
-                func_801793DC(0xD4, 100, 0x80, 0x80);
+                sfxPlay(0xD4, 100, 0x80, 0x80);
                 D_801E75AC++;
             }
             D_801E75B4 = 3;
@@ -1668,10 +1668,10 @@ void timeTrial(void) {
     if (D_801E75B4 == 0) {
         if (D_801FAA90[D_80202218].unk036[2] != 0 && D_801F7F74 != 0) {
             if (D_801F7E08 == 0) {
-                func_801793DC(0xD8, 100, 0x80, 0x80);
+                sfxPlay(0xD8, 100, 0x80, 0x80);
                 D_801F7E08 = 1;
             } else {
-                func_801793DC(0xD8, 100, 0x80, 0x80);
+                sfxPlay(0xD8, 100, 0x80, 0x80);
                 D_801E6790[D_801E6910[D_801F7EB4[D_801E75AC]].unk2C] =
                     ((LevelBest *)D_801E6850)[D_801E6910[D_801F7EB4[D_801E75AC]].unk2C];
                 D_801F7E04 = 1;
@@ -1679,13 +1679,13 @@ void timeTrial(void) {
             }
         }
         if (D_801FAA90[D_80202218].unk036[0] != 0 && D_801F7F74 != 0) {
-            func_801793DC(0xD8, 100, 0x80, 0x80);
+            sfxPlay(0xD8, 100, 0x80, 0x80);
             gWorldFrozen = 1;
             func_8014D4D0();
             D_801E75B4 = 200;
         } else if (D_801FAA90[D_80202218].unk036[1] != 0 ||
                    (D_801FAA90[D_80202218].unk036[0] != 0 && D_801F7F74 == 0)) {
-            func_801793DC(0xD9, 100, 0x80, 0x80);
+            sfxPlay(0xD9, 100, 0x80, 0x80);
             if (D_801F7E08 != 0) {
                 D_801F7E08 = 0;
             } else {
@@ -1704,8 +1704,8 @@ void timeTrial(void) {
         D_802004E0 = 0;
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
         gGameState[0].unk0C = 300;
-        func_801C0A2C(1, 1);
-        while (func_801C0B00(1) != 0) {
+        sndStopAll(1, 1);
+        while (sndCountPlaying(1) != 0) {
         }
         freeLevel2(1);
         if (D_801F7E04 != 0) {
@@ -1877,7 +1877,7 @@ __inline void func_8011FD80(void) {
     func_801BAF6C();
     func_801B87C4();
     func_801B7B40();
-    func_801779F0();
+    ambSndInit();
     func_8014A9FC();
 }
 
@@ -1902,7 +1902,7 @@ void func_8011FE48(void) {
     func_801BAF6C();
     func_801B87C4();
     func_801B7B40();
-    func_801779F0();
+    ambSndInit();
 }
 
 /* 0x5C is the sprite's own tile pointer -- ObjB's Sprite sits at 0x28 and its
@@ -1935,7 +1935,7 @@ s32  func_80128D34(void);
  * entries -- and the game mode (4 for a level, 5 for the levels from 0x2E).
  *
  * What the ROM decided:
- *  - D_801EF484 is assigned the value of the `||` chain itself. As an
+ *  - gSfxReverb is assigned the value of the `||` chain itself. As an
  *    if/else storing 1 and 0 the function is three words long (718/724 LCS);
  *    the ROM zeroes $a1 in the first test's slot and stores it once
  *    (0x801203A0, 0x801203D8).
@@ -1984,7 +1984,7 @@ void stNewLevel(s32 level) {
     stopDrawing("stnewlevel");
     textQueueClear();
     func_8011FD80();
-    D_801EF480 = D_801E6910[level].unk30;
+    gSfxRange = D_801E6910[level].unk30;
     if (gDemoMode == 1) {
         D_801EC768 = jalloc(0x2800, 0, "reckey");
         D_801FB260 = D_801EC768 + 2;
@@ -2012,7 +2012,7 @@ void stNewLevel(s32 level) {
     D_802AAFD8.unk04 = 0;
     screenObjInit(&D_8028F5A0, "health01.bmp", 0x28, 0xD2, 1, 0);
     screenObjInit(&D_8028F618, "health02.bmp", 0x28, 0xD2, 1, 0);
-    D_801EF484 = (gGameState[0].level == 0x18 || gGameState[0].level == 8 || gGameState[0].level == 0x1D ||
+    gSfxReverb = (gGameState[0].level == 0x18 || gGameState[0].level == 8 || gGameState[0].level == 0x1D ||
                   gGameState[0].level == 9 || gGameState[0].level == 0x2A);
     if (gGameState[0].level == 0x28 || gGameState[0].level == 0xD || gGameState[0].level == 0x12 ||
         gGameState[0].level == 0x17 || gGameState[0].level == 0x1C) {
@@ -2099,7 +2099,7 @@ void stNewLevel(s32 level) {
     }
     if (gGameState[0].level == 0x1E || gGameState[0].level == 0x20) {
         func_801BB554(2, 0x40, 5, 0x78, 0x50, 0x3C, -8, -0x1E, 7, -1);
-        func_80178A58(0xF6, 0x46, 0x80);
+        ambSndAdd(0xF6, 0x46, 0x80);
     }
     gSaveSlots[gSaveSlotIndex].unk14 |= 1 << D_801E6910[level].unk2C;
     func_8014D548();
@@ -2332,7 +2332,7 @@ void eolScn(void) {
         D_801F9548.unk1C = 0x2000;
         D_801F9548.unk23 = 0;
         func_8014E760();
-        func_80177A14(0x3B);
+        musicPlay(0x3B);
         gGameState[0].unk54 &= ~1;
         startDrawing("eolscn");
     }
@@ -2415,7 +2415,7 @@ void eolScn(void) {
         if (D_80290188[1] != 0) {
             if (D_801E746C & 1) {
                 D_80290188[1]--;
-                func_801793DC(0x8C, 100, 0x80, 0x80);
+                sfxPlay(0x8C, 100, 0x80, 0x80);
                 func_8018E260(10);
             }
         }
@@ -2627,7 +2627,7 @@ void eowScn(void) {
         func_801891E4(&D_802991A0, 100, 0x50, 0x50);
         func_8012A738(0, 0, 0);
         func_8014E760();
-        func_80177A14(0x3B);
+        musicPlay(0x3B);
         gFrameInterval = 2;
         gGameState[0].unk54 &= ~1;
         func_8014D548();
@@ -2741,8 +2741,8 @@ void errorScn(void) {
         textQueueClear();
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
         gGameState[0].unk0C = 300;
-        func_801C0A2C(1, 1);
-        while (func_801C0B00(1) != 0) {
+        sndStopAll(1, 1);
+        while (sndCountPlaying(1) != 0) {
         }
         freeLevel2(1);
         func_8014D548();
@@ -2763,8 +2763,8 @@ void errorScn(void) {
         D_801E7478 = 0;
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
         gGameState[0].unk0C = 300;
-        func_801C0A2C(1, 1);
-        while (func_801C0B00(1) != 0) {
+        sndStopAll(1, 1);
+        while (sndCountPlaying(1) != 0) {
         }
         freeLevel2(1);
         D_801E760E = 0;
@@ -2888,8 +2888,8 @@ void func_801230A8(void) {
         D_801E7618 = 0;
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
         gGameState[0].unk0C = 300;
-        func_801C0A2C(1, 1);
-        while (func_801C0B00(1) != 0) {
+        sndStopAll(1, 1);
+        while (sndCountPlaying(1) != 0) {
         }
         freeLevel2(1);
         freeScn();
@@ -2964,8 +2964,8 @@ void levelTransition(void) {
                     D_8029F978.unk58.y = 9.0f;
                 }
                 if (func_801A2944(1177.0f, &D_802902D8) != 0) {
-                    func_80177A14(gGameState[0].unk03 * 4 + 0x20 + randInt(2));
-                    func_80178134(0xA5, &D_802902D8.unk34, 100, 0x8C);
+                    musicPlay(gGameState[0].unk03 * 4 + 0x20 + randInt(2));
+                    sfxPlayAt(0xA5, &D_802902D8.unk34, 100, 0x8C);
                     func_801B7764(&D_8029F978.unk34, 5, 0x13);
                     D_8029F978.unk26 = 0;
                     func_801B13CC();
@@ -2987,10 +2987,10 @@ void levelTransition(void) {
                 D_802902D8.unkD4->unk04 = 3;
             }
             if (--D_801E7620 == 40) {
-                func_80178134(0x14E, &D_802902D8.unk34, 100, 0x9B);
+                sfxPlayAt(0x14E, &D_802902D8.unk34, 100, 0x9B);
             }
             if (D_801E7620 == 20) {
-                func_80178134(0x14E, &D_802902D8.unk34, 100, 0xB4);
+                sfxPlayAt(0x14E, &D_802902D8.unk34, 100, 0xB4);
             }
             if (D_801E7620 == 0) {
                 levelExitRequest(3, 0, 1);
@@ -3003,10 +3003,10 @@ void levelTransition(void) {
         func_80125794();
     } else if (gGameState[0].level == 0x2F) {
         func_80128F74();
-        func_80179524();
+        cueUpdate();
     } else if (gGameState[0].level == 0x2E) {
         func_80129AFC();
-        func_80179524();
+        cueUpdate();
     }
     if (func_8014D5E0() != 0 && (gGameState[0].unk54 & 1)) {
         if (gDemoMode == 1) {
@@ -3019,8 +3019,8 @@ void levelTransition(void) {
         }
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
         gGameState[0].unk0C = 300;
-        func_801C0A2C(1, 1);
-        while (func_801C0B00(1) != 0) {
+        sndStopAll(1, 1);
+        while (sndCountPlaying(1) != 0) {
         }
         freeLevel2(1);
         switch (gGameState[0].unk11) {
@@ -3251,7 +3251,7 @@ void levelTransition(void) {
                 D_801E58A8 = 0;
                 D_802004E0 = 0;
                 D_801E747C = 0;
-                func_80177A14(0x19);
+                musicPlay(0x19);
             } else {
                 func_8011FD80();
                 gGameState[0].mode = 0xF;
@@ -3343,8 +3343,8 @@ void func_801246AC(Plat *o) {
                 D_8028F9C8.unk134 = D_8028F8E0.unk34;
                 D_801E7620 = 60;
                 o->unk38->unk50 = 30;
-                func_80178134(randInt(4) + 0x10D, &D_802902D8.unk34, 100, 0x80);
-                func_80178134(0x14E, &D_802902D8.unk34, 100, 0x82);
+                sfxPlayAt(randInt(4) + 0x10D, &D_802902D8.unk34, 100, 0x80);
+                sfxPlayAt(0x14E, &D_802902D8.unk34, 100, 0x82);
                 gGameState[0].unk58 = o;
             }
         }
@@ -3355,7 +3355,7 @@ void func_801246AC(Plat *o) {
             if (gGameState[0].level == 0xC || gGameState[0].level == 0xF) {
                 if (D_801E7466 == 0) {
                     D_801E7466 = 50;
-                    func_80177A14(gGameState[0].unk03 * 4 + 0x20 + randInt(2));
+                    musicPlay(gGameState[0].unk03 * 4 + 0x20 + randInt(2));
                     gGameState[0].unk11 = o->unk18;
                 }
             } else {
@@ -3370,7 +3370,7 @@ void func_801246AC(Plat *o) {
             if ((o->unk18 == 1 || gGameState[0].level == 9) && gGameState[0].level != 0x26 &&
                 gGameState[0].level != 0xC && gGameState[0].level != 0xF) {
                 if (gGameState[0].level != 9 || func_8015C4C8() != 0 || D_8029F978.unk2C == &D_802902D8) {
-                    func_80178134(randInt(4) + 0x10D, &D_802902D8.unk34, 100, 0x80);
+                    sfxPlayAt(randInt(4) + 0x10D, &D_802902D8.unk34, 100, 0x80);
                     D_801E7460 = 10000;
                     func_8018D39C(4);
                     gGameState[0].unk58 = o;
@@ -3564,7 +3564,7 @@ void func_80125294(void) {
         }
     }
     if (D_801E7470 == 1) {
-        func_80177A14(gGameState[0].unk03 * 4 + 30 + randInt(2));
+        musicPlay(gGameState[0].unk03 * 4 + 30 + randInt(2));
         textSetFont(0);
         D_801F8414[0] = (TextEntry *)textPrint(160, -32, 0xFF, 0xFF, 0xFF, 0xFF,
                                       1.0f, 1.0f, 0, D_801EAB54[gGameState[0].unk56], 1);
@@ -3607,8 +3607,8 @@ void func_80125294(void) {
         gWorldFrozen = 0;
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
         gGameState[0].unk0C = 300;
-        func_801C0A2C(1, 1);
-        while (func_801C0B00(1) != 0) {
+        sndStopAll(1, 1);
+        while (sndCountPlaying(1) != 0) {
         }
         freeLevel2(1);
         freeScn();
@@ -3730,7 +3730,7 @@ void func_80125794(void) {
         D_80290188[17] = 2;
     }
     if (D_801F842C.handle != 0) {
-        func_80178760(&D_801F842C);
+        sfxSlotUpdate(&D_801F842C);
     }
     if (D_802004E0 == 1) {
         D_801F8428 = gSaveSlots[gSaveSlotIndex].unk13;
@@ -3762,9 +3762,9 @@ void func_80125794(void) {
                         sp28.z = 0.0f;
                         vec3RotateY(&sp28, &sp28, func_8017DBA0(10)->unk2C->unk38.y);
                         if (D_801F842C.handle == 0) {
-                            func_801785E0(&D_801F842C, 0x3C, 100, &D_801ED3C4, 0x80);
+                            sfxSlotStart(&D_801F842C, 0x3C, 100, &D_801ED3C4, 0x80);
                         } else {
-                            D_801F842C.unk04 = 100;
+                            D_801F842C.level = 100;
                         }
                         r = randInt(0xA0) + 0x28;
                         g = randInt(0x78) + 0xC3;
@@ -3787,9 +3787,9 @@ void func_80125794(void) {
                         sp38.z = func_8017DBA0(10)->act.unk34.z - sp28.z;
                         func_80189E78(&sp38, &D_8029F978.unk34, r, g, b, 8, 1, 6, 0.5f, 1.0f);
                     } else if (D_801F842C.handle != 0) {
-                        D_801F842C.unk04 -= 5;
-                        if (D_801F842C.unk04 <= 0) {
-                            func_80178704(&D_801F842C);
+                        D_801F842C.level -= 5;
+                        if (D_801F842C.level <= 0) {
+                            sfxSlotStop(&D_801F842C);
                         }
                     }
                     vecXZCopy(&sp28, &func_8017DBA0(gSaveSlots[gSaveSlotIndex].unk12)->act.unk34);
@@ -3805,14 +3805,14 @@ void func_80125794(void) {
                     } else {
                         gGameState[0].unk55++;
                         if (gGameState[0].unk55 == 2) {
-                            func_80178134(randInt(4) + 0x10D, &D_802902D8.unk34, 100, 0x80);
+                            sfxPlayAt(randInt(4) + 0x10D, &D_802902D8.unk34, 100, 0x80);
                             func_80133998(&D_802902D8, 0x17, 0, 0, 0);
                             D_802902D8.unk84.y = angleWrap(D_8028F8E0.unk78.y - 1.570796327);
                             D_802902D8.unkD4->unk04 = 0x29;
                             D_8028FBD8.unk00 = 0x3FF;
                             func_80173CE8(20);
                             D_8029F978.unk34 = sp28;
-                            func_80178134(0x61, &D_8029F978.unk34, 100, 0x80);
+                            sfxPlayAt(0x61, &D_8029F978.unk34, 100, 0x80);
                             func_8018C700(0xC, 2);
                             func_8014D61C(0, 0xC8, 0, 0x118, -30);
                             D_8029F978.unk28 &= ~0x19;
@@ -3840,9 +3840,9 @@ void func_80125794(void) {
             }
         }
     } else if (D_801F842C.handle != 0) {
-        D_801F842C.unk04 -= 5;
-        if (D_801F842C.unk04 <= 0) {
-            func_80178704(&D_801F842C);
+        D_801F842C.level -= 5;
+        if (D_801F842C.level <= 0) {
+            sfxSlotStop(&D_801F842C);
         }
     }
 }
@@ -3953,15 +3953,15 @@ void func_8012643C(void) {
             D_801E7658 *= 0.9;
         }
         D_801E765A *= 0.9;
-        func_801C066C(2, D_801E7658);
+        sndSetMasterVolume(2, D_801E7658);
         func_8012A850();
     } else {
         t1 = D_801E65C0 * 0x7FFF / 160;
         t2 = D_801E65C4 * 0x7FFF / 160;
         D_801E765A += (t1 - D_801E765A) * 0.1;
         D_801E7658 += (t2 - D_801E7658) * 0.1;
-        func_801C066C(2, D_801E7658);
-        func_801C066C(1, D_801E765A);
+        sndSetMasterVolume(2, D_801E7658);
+        sndSetMasterVolume(1, D_801E765A);
     }
     if (gPaused == 0) {
         return;
@@ -4053,7 +4053,7 @@ void func_8012643C(void) {
     if (D_801F8450 == 0) {
         if (D_801E7665 == 1 && D_801F844C >= 2 && gSaveSlots[gSaveSlotIndex].unk11 != 2) {
             if (D_801FAA90[D_80202218].stickX >= 40) {
-                func_801793DC(0xB4, 100, 0x80, 0x80);
+                sfxPlay(0xB4, 100, 0x80, 0x80);
                 D_801F8448 = (D_801F8448 + 1) % D_801F844C;
                 D_801F8450 = 5;
                 p = &D_802904D0.sentinel;
@@ -4067,7 +4067,7 @@ void func_8012643C(void) {
                 D_801F8454 = p;
             }
             if (D_801FAA90[D_80202218].stickX < -39) {
-                func_801793DC(0xB4, 100, 0x80, 0x80);
+                sfxPlay(0xB4, 100, 0x80, 0x80);
                 D_801F8448 = (D_801F8448 + D_801F844C - 1) % D_801F844C;
                 D_801F8450 = 5;
                 p = &D_802904D0.sentinel;
@@ -4169,7 +4169,7 @@ void func_8012643C(void) {
         }
     }
     if (D_801FAA90[D_80202218].unk036[0] != 0 && D_801E765C > 12 && D_801E765C < 1000) {
-        func_801793DC(0xB5, 100, 0x80, 0x80);
+        sfxPlay(0xB5, 100, 0x80, 0x80);
         D_801FAA90[D_80202218].unk060[0] = 1;
         D_801E7666 = 0;
         D_801FAA90[D_80202218].unk0E0[0] = 99999;
@@ -4294,7 +4294,7 @@ void func_8012643C(void) {
             if (D_801E7666 == 0) {
                 if (D_801E7665 != 0) {
                     D_801E7665--;
-                    func_801793DC(0xB3, 100, 0x80, 0x80);
+                    sfxPlay(0xB3, 100, 0x80, 0x80);
                 }
             }
             D_801E7666 = 1;
@@ -4302,7 +4302,7 @@ void func_8012643C(void) {
             if (D_801E7666 == 0) {
                 if (D_801E7665 < D_801F8460 - 1) {
                     D_801E7665++;
-                    func_801793DC(0xB3, 100, 0x80, 0x80);
+                    sfxPlay(0xB3, 100, 0x80, 0x80);
                 }
             }
             D_801E7666 = 1;
@@ -4351,12 +4351,12 @@ void func_8012643C(void) {
         if ((D_801FAA90[D_80202218].stickX > 50 || D_801FAA90[D_80202218].stickY < -50) &&
             D_801E7667 == 1) {
             D_801E7667 = 2;
-            func_801793DC(0xB3, 100, 0x80, 0x80);
+            sfxPlay(0xB3, 100, 0x80, 0x80);
         }
         if ((D_801FAA90[D_80202218].stickX < -50 || D_801FAA90[D_80202218].stickY > 50) &&
             D_801E7667 == 2) {
             D_801E7667 = 1;
-            func_801793DC(0xB3, 100, 0x80, 0x80);
+            sfxPlay(0xB3, 100, 0x80, 0x80);
         }
     }
     textSetFont(0);
@@ -4543,14 +4543,14 @@ void selLang(void) {
         D_801ED400.g = 0;
         D_801ED400.b = 0;
         startDrawing("sellang");
-        func_801C066C(1, 22000);
+        sndSetMasterVolume(1, 22000);
     }
     func_8014ED2C();
     if (D_801E7678 < 1000) {
         if (D_802004E0 > 400 || func_801399EC(D_80202218) != 0) {
             D_801E7678 = 1000;
             func_8014D4D0();
-            func_801793DC(0xD8, 0x80, 0x78, 0x78);
+            sfxPlay(0xD8, 0x80, 0x78, 0x78);
         }
     }
     if (D_801FAA90[D_80202218].stickX >= 51) {
@@ -4558,7 +4558,7 @@ void selLang(void) {
             D_801E7674 = 5;
             if (gGameState[0].unk56 < 2) {
                 gGameState[0].unk56++;
-                func_801793DC(0xD4, 0x80, 0x78, 0x78);
+                sfxPlay(0xD4, 0x80, 0x78, 0x78);
             }
         }
     } else if (D_801FAA90[D_80202218].stickX < -50) {
@@ -4566,7 +4566,7 @@ void selLang(void) {
             D_801E7674 = 5;
             if (gGameState[0].unk56 > 0) {
                 gGameState[0].unk56--;
-                func_801793DC(0xD4, 0x80, 0x78, 0x78);
+                sfxPlay(0xD4, 0x80, 0x78, 0x78);
             }
         }
     } else {
@@ -5449,7 +5449,7 @@ void func_8012A77C(s32 score) {
  * expand_divmod's signed-divide-by-2^k. */
 #define RESCALE_SFX(s)                                                  \
     if ((s).handle != 0 && (s).vol > 0) {                               \
-        func_801C0C70((s).handle, (s).vol * D_801E765A / 0x8000);       \
+        sndSetVolume((s).handle, (s).vol * D_801E765A / 0x8000);       \
     }
 
 /* The last loop reuses `i` rather than declaring a third counter. That is the

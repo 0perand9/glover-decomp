@@ -456,7 +456,7 @@ s32 func_80115CE4(MenuInput *arg0, State *arg1) {
                     if (D_801E66A0 == 0) {
                         D_801E6648 = D_801E6644 + 1;
                         D_801E663C = 1.2f;
-                        func_801793DC(0xD4, 100, 0x80, 0x80);
+                        sfxPlay(0xD4, 100, 0x80, 0x80);
                         D_801E66A0 = 40;
                         D_801E6694 = 0.0f;
                         D_801E6690 = 0;
@@ -469,7 +469,7 @@ s32 func_80115CE4(MenuInput *arg0, State *arg1) {
                 if (D_801E66A0 == 0) {
                     D_801E6648 = D_801E6644 - 1;
                     D_801E663C = 1.2f;
-                    func_801793DC(0xD4, 100, 0x80, 0x80);
+                    sfxPlay(0xD4, 100, 0x80, 0x80);
                     D_801E66A0 = 40;
                     D_801E6694 = 0.0f;
                     D_801E6690 = 0;
