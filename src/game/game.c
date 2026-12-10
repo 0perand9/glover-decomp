@@ -4093,7 +4093,7 @@ LevelBest gBestTimesDefault[32] = {
  * Several name buffers hold bytes after their NUL ("50%", "90%" and the like,
  * at +0x18): the ROM has them, so the initialisers spell them, as string
  * literals with the NULs written out. */
-Level gLevels[48] = {
+Level gLevels[LEVEL_COUNT] = {
     { "HUB 1", 2, 30, 1000, { 0 }, 28, 0xFFFF },
     { "HUB 2", 3, 30, 1000, { 0 }, 28, 0xFFFF },
     { "HUB 3\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0" "50%", 4, 30, 1000, { 0 }, 29, 0xFFFF },
@@ -4147,12 +4147,12 @@ Level gLevels[48] = {
 /* The worlds' records (World, above). */
 static World sWorlds[7] = {
     { 64, 9, { 0, 0, 0, 0, 0 }, 0, "endlev2.bmp" },
-    { 12, 3, { 10, 11, 12, 13, 14 }, 12, "atlantis.bmp" },
-    { 19, 4, { 15, 16, 17, 18, 19 }, 17, "carnivbg.bmp" },
-    { 38, 6, { 20, 21, 22, 23, 24 }, 22, "pirmoon.bmp" },
-    { 46, 7, { 25, 26, 27, 28, 29 }, 27, "prehist.bmp" },
-    { 55, 8, { 30, 31, 32, 33, 34 }, 32, "fearme.bmp" },
-    { 27, 5, { 35, 36, 37, 38, 41 }, 37, "space2.bmp" },
+    { 12, 3, { LEVEL_ATLANTIS_1, LEVEL_ATLANTIS_2, LEVEL_ATLANTIS_3, LEVEL_ATLANTIS_BOSS, LEVEL_ATLANTIS_BONUS }, 12, "atlantis.bmp" },
+    { 19, 4, { LEVEL_CARNIVAL_1, LEVEL_CARNIVAL_2, LEVEL_CARNIVAL_3, LEVEL_CARNIVAL_BOSS, LEVEL_CARNIVAL_BONUS }, 17, "carnivbg.bmp" },
+    { 38, 6, { LEVEL_PIRATES_1, LEVEL_PIRATES_2, LEVEL_PIRATES_3, LEVEL_PIRATES_BOSS, LEVEL_PIRATES_BONUS }, 22, "pirmoon.bmp" },
+    { 46, 7, { LEVEL_PREHIST_1, LEVEL_PREHIST_2, LEVEL_PREHIST_3, LEVEL_PREHIST_BOSS, LEVEL_PREHIST_BONUS }, 27, "prehist.bmp" },
+    { 55, 8, { LEVEL_FEAR_1, LEVEL_FEAR_2, LEVEL_FEAR_3, LEVEL_FEAR_BOSS, LEVEL_FEAR_BONUS }, 32, "fearme.bmp" },
+    { 27, 5, { LEVEL_SPACE_1, LEVEL_SPACE_2, LEVEL_SPACE_3, LEVEL_SPACE_BOSS_1, LEVEL_SPACE_BONUS }, 37, "space2.bmp" },
 };
 /* UNKNOWN: a word holding 1, behind the last World, that nothing
  * references. s32 is the smallest declaration that keeps the captions at

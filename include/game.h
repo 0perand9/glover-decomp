@@ -2,8 +2,11 @@
 #define GAME_H
 
 /*
- * src/game/game.c (flow): gameInitNew/gameInitFromSlot, loadLevel
- * ("loadlevel"), freeScn, eolScn/eowScn/errorScn, levelSelect, timeTrial
+ * src/game/game.c (flow): the game state, the level table, level start and
+ * exit (stNewLevel, levelExitRequest, levelTransition), the screens between
+ * levels (eolScn, eowScn, errorScn, levelSelect, timeTrial, selLang) and the
+ * pause menu; the game's enums (modes, levels, worlds, exit reasons,
+ * difficulties, languages).
  */
 
 #include "types.h"
@@ -83,8 +86,8 @@ enum LevelId {
     LEVEL_COUNT
 };
 
-/* gGameState[0].world (levelGetWorld; the index of game.c's world table). levelGetWorld also
- * answers 7 for LEVEL_INTRO and LEVEL_OUTRO. */
+/* gGameState[0].world (levelGetWorld; the index of game.c's world table).
+ * levelGetWorld also answers 7 for LEVEL_INTRO and LEVEL_OUTRO. */
 enum WorldId {
     WORLD_HUB,
     WORLD_ATLANTIS,
