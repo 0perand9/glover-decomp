@@ -137,32 +137,6 @@ extern s16 D_801EC878;
  * func_80151FD0 loads into (Actor.unkC8 is the same type). (code_801425D0.c) */
 extern Kind D_801F0330[];
 
-extern LightNode D_801F6040;
-extern ObjC *D_801F6098;
-extern u8 D_801F60B0[0x78];
-extern s32 D_801F613C;
-extern u8 D_801F6140[0x1D0];
-extern ObjB D_801F6310;
-extern ObjB D_801F6388;
-extern u8 D_801F6408[0x28];
-extern f32 D_801F6430[4];
-extern ObjB D_801F6440[2];
-extern ObjB D_801F69D0[6];
-extern s32 D_801F6C90;
-extern s32 D_801F6C94;
-extern s32 D_801F6C98;
-extern s32 D_801F6C9C;
-extern s16 D_801F6CA0;
-extern s32 D_801F6CA4;
-extern s32 D_801F6CA8;
-extern s32 D_801F6CAC;
-extern f32 D_801F6CB4;
-extern f32 D_801F6CB8;
-extern f32 D_801F6CBC;
-extern s32 D_801F6CC0;
-extern s32 D_801F6CC4;
-extern ObjB D_801F6CC8[2];
-extern s32 D_801F6DB0;
 /* The HUD meters of src/code_8014A5C0.c; [3] is the lives readout. (code_8018B310.c) */
 extern Meter D_80284DC0[];
 
@@ -358,8 +332,12 @@ extern PairAC D_801F21AC[];
 /* osClockRate: a u64, divided into cycles * 1000000 to get microseconds. (code_80132940.c) */
 extern u64 D_801F43D0;
 
-extern f32 D_801F60A0[];
-
+/* The .bss of src/code_8010E0D0.c, all of it, in address order: that file
+ * defines it above its #include of this header (the .bss rule). */
+extern LightNode D_801F6040;
+extern ObjC *D_801F6098;
+extern f32 D_801F60A0[4];
+extern u8 D_801F60B0[0x78];
 /* [0..3] are the swing stages. [4] is the word splat labels D_801F6138, and
  * it has to be reached through this array: func_8010F520 loads it as
  * 0x10($s2) off the register holding &D_801F6128[0], which only an address
@@ -368,15 +346,41 @@ extern f32 D_801F60A0[];
  * original was a longer array or a struct of {s32[4]; s32} the codegen does
  * not say (both spellings are byte-identical). Nothing shows the word after
  * it, D_801F613C, to belong to the same object, so that one stays a scalar. (code_8010E0D0.c) */
-extern s32 D_801F6128[];
-
+extern s32 D_801F6128[5];
+extern s32 D_801F613C;
+extern u8 D_801F6140[0x1D0];
+extern ObjB D_801F6310;
+extern ObjB D_801F6388;
 extern s32 D_801F63FC;
 extern s32 D_801F6400;
+extern u8 D_801F6408[0x28];
+extern f32 D_801F6430[4];
+extern ObjB D_801F6440[2];
 extern s32 D_801F6528;
+
+/* The .bss of src/code_80112830.c, in address order (the .bss rule). */
+extern ObjB D_801F69D0[6];
 extern s32 D_801F6C88;
 
+/* The .bss of src/code_80114740.c, all of it, in address order (the .bss
+ * rule). */
+extern s32 D_801F6C90;
+extern s32 D_801F6C94;
+extern s32 D_801F6C98;
+extern s32 D_801F6C9C;
+extern s16 D_801F6CA0;
+extern s32 D_801F6CA4;
+extern s32 D_801F6CA8;
+extern s32 D_801F6CAC;
 /* 8-byte records whose first word points to text. (code_8012C5E0.c) */
 extern s32 D_801F6CB0;
+extern f32 D_801F6CB4;
+extern f32 D_801F6CB8;
+extern f32 D_801F6CBC;
+extern s32 D_801F6CC0;
+extern s32 D_801F6CC4;
+extern ObjB D_801F6CC8[2];
+extern s32 D_801F6DB0;
 
 /* The seven globals of src/code_8011AB30.c's .bss, in order. That file
  * defines its .bss above its #include of this header (two of the block are

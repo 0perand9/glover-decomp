@@ -22,8 +22,8 @@
 #include "functions.h"
 
 /* The object's .bss, 0x801F6C90..0x801F6DB4 (notes/code_80114740_DATA.md),
- * in address order. Defined above include/variables.h, which declares
- * D_801F6CB0. */
+ * in address order. include/variables.h declares all of them, in this order
+ * (the header's .bss rule). */
 s32 D_801F6C90;
 s32 D_801F6C94;
 /* UNKNOWN: a word nothing references. */

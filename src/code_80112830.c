@@ -23,7 +23,7 @@
 #include "functions.h"
 
 /* The object's .bss, 0x801F69D0..0x801F6C8C (notes/code_80112830_DATA.md).
- * Defined above include/variables.h, which declares D_801F6C88. */
+ * include/variables.h declares both, in this order (the header's .bss rule). */
 ObjB D_801F69D0[6];
 /* Written here and by code_80110520. */
 s32 D_801F6C88;

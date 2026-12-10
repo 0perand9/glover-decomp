@@ -3,8 +3,8 @@
 #include "functions.h"
 
 /* The object's .bss, 0x801F6040..0x801F652C (notes/code_8010E0D0_DATA.md),
- * in address order. Defined above include/variables.h, which declares five of
- * these and would otherwise fix their order first (notes/BSS_ALIGNMENT.md). */
+ * in address order. include/variables.h declares all of them, in this order
+ * (the header's .bss rule). */
 /* The menu's light. */
 LightNode D_801F6040;
 /* The backdrop node the logo screens draw (code_8011C7F0 loads it too). */
