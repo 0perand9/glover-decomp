@@ -253,15 +253,16 @@ void nmeClearTypeCounts(void) {
 
 /* Called when an enemy of a type already on the level is spawned
  * (gNmeTypeCounts[idx] counts instances per type): the new enemy gets a private
- * copy of the model record and of its node tree. */
-void nmeUniqueModel(Nme *o, s32 type) {
+ * copy of the model record and of its node tree. It takes the Actor: draw.c
+ * and player.c hand it ones that are not enemies. */
+void nmeUniqueModel(Actor *actor, s32 type) {
     ActSkel *old;
 
     if (gNmeTypeCounts[type] != 0) {
-        old = o->actor.model;
-        o->actor.model = jalloc(sizeof(ActSkel), 1, "UniqObjC");
-        *o->actor.model = *old;
-        o->actor.model->root = nmeCopyMdlNode(o->actor.model->root);
+        old = actor->model;
+        actor->model = jalloc(sizeof(ActSkel), 1, "UniqObjC");
+        *actor->model = *old;
+        actor->model->root = nmeCopyMdlNode(actor->model->root);
         debugPrint(sprintf(gDebugBuf, "Found duplicate enemy %s\n", gNmeModelNames[type]));
     }
     gNmeTypeCounts[type]++;
@@ -323,7 +324,7 @@ void nmeCreate(s32 type, f32 x, f32 y, f32 z, s32 arg4, f32 heading) {
     eulerToQuat(&o->actor.orient, &o->actor.rot.x);
     o->actor.kind = type;
     o->actor.stats->enemyIndex = gNmeCount++;
-    nmeUniqueModel(o, type);
+    nmeUniqueModel(&o->actor, type);
     o->ai.numNormal = 0;
     o->ai.numConditional = 0;
     o->ai.numAttack = 0;
@@ -1762,7 +1763,7 @@ static void nmeUpdateFrogged(Nme *o) {
  * from naming unkBC leftmost. */
 void nmeChangeType(Nme *o, s32 type) {
     o->actor.beh = &gActBeh[type];
-    nmeUniqueModel(o, type);
+    nmeUniqueModel(&o->actor, type);
     animReset(&o->actor);
     actorLink(&o->actor);
     o->actor.scale.x = o->actor.scale.y = o->actor.scale.z = 0.0f;

@@ -264,7 +264,6 @@ void quatTurnToward(Quat *a, Quat *b, f32 c, Quat *d);
 void quatToAxisAngle(Quat *a, Quat *b);
 void vec3RotateAxisAngle(Vec3f *a, Vec3f *b, Quat *c);
 MdlNode *mdlFindNode(MdlNode *root, s32 key);
-void nmeUniqueModel(Actor *o, s32 idx);
 void footprintStep(s32 a);
 f32 findFloor(Vec3f *pos, Plane **pl, Plat **plat, struct ActCol *col);
 void platCarry(Vec3f *arg0, Vec3f *arg1, Vec3f *arg2, Vec3f *arg3, Vec3f *arg4, Quat *arg5, u8 arg6, s32 arg7, Plat *arg8, Plat *arg9);
