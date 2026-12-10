@@ -1044,7 +1044,7 @@ s32 menuNavigate(MenuInput *input, State *state) {
 /* THIS OBJECT'S .data, vram 0x801E5890..0x801E659C (ROM 0xE6890..0xE759C),
  * defined here in the ROM's order, below every function it names
  * (notes/code_8010E0D0_DATA.md). It starts behind asm/main.s's memory map
- * (D_801E5840, 0x50 bytes); "@@8" debris at 0x801E659C ends it. The other
+ * (gSnMemMap, 0x50 bytes); "@@8" debris at 0x801E659C ends it. The other
  * files' screen functions the state table names are declared here without a
  * prototype, as this codebase declares a function it calls through a
  * different signature (owner ruling 2026-12-01): each table slot is called

@@ -2073,7 +2073,7 @@ typedef struct GameState {
                                      * (0x80123588, 0x801237F4, 0x80123B48, 0x801244C8) and its switch
                                      * on it sign-extends from eight bits (lbu, addiu -1, sll 24, sra 24
                                      * at 0x80123A80). It was u8 from the functions that only store
-                                     * to it (levelExitRequest, levelExitObjUpdate; func_801A0444 in 8019A990):
+                                     * to it (levelExitRequest, levelExitObjUpdate; nmeUpdateRobot in 8019A990):
                                      * `sb` under either type */
     /* 0x12 */ s16 cameoActive;     /* set by cameoUpdateAll while a cameo runs. 801B7B40 and seven more */
     /* 0x14 */ char errorText[0x40]; /* errorScn's message: 80150110 sprintf's into it */
@@ -2083,8 +2083,8 @@ typedef struct GameState {
     /* 0x58 */ void *exitObj;       /* 8011C7F0: levelExitObjUpdate stores the object it was called for,
                                      * `sw $s2,%lo(gGameState + 0x58)` at 0x80124A94 and 0x80124D54.
                                      * 8019A990: `sw $s3,%lo(D_801E7588)($at)` at 0x801A0684
-                                     * (func_801A0444), the object platFind(3) returned */
-    /* 0x5C */ s16 starFade;        /* the fade star's z (func_8014B360). 8014A5C0 */
+                                     * (nmeUpdateRobot), the object platFind(3) returned */
+    /* 0x5C */ s16 starFade;        /* the fade star's z (backdropDrawAll). 8014A5C0 */
     /* 0x5E */ s16 starFadeTarget;  /* what `starFade` steps toward. 8014A5C0 */
 } GameState; /* 0x60 */
 
@@ -3316,8 +3316,8 @@ typedef struct State {
 } State; /* 0xEC */
 
 /* MemRegion: one entry of the host-access memory map, src/code_801E5840.c's
- * table, which src/code_8010C920.c's func_8010CF54 walks until `end` reaches
- * the requested address. flags is the access allowed (func_8010CF54 tests it
+ * table, which src/code_8010C920.c's snMemTransfer walks until `end` reaches
+ * the requested address. flags is the access allowed (snMemTransfer tests it
  * against the request's mode, 1 or 2, and bit 2). */
 typedef struct MemRegion {
     /* 0x0 */ u32 end;

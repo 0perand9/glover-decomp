@@ -239,7 +239,7 @@ void quatToAxisAngle(Quat *dst, Quat *src);
  *   CHOICE: `s32 n` and a u32 state. The callers do not decide it either.
  *   Four files pass it a float, and the ROM converts that float two ways:
  *     unsigned (compare against 2147483648.0 and a second trunc):
- *       code_80188F90.c  func_8018A050, nine calls
+ *       code_80188F90.c  ribbonDraw, nine calls
  *       code_80179810.c  three calls
  *     signed (a bare `trunc.w.s`):
  *       code_801B7B40.c  quakeUpdate, one call

@@ -2528,7 +2528,7 @@ f32 nmeHitTop(Nme *o) {
 }
 
 /* An enemy's reaction to an event four callers raise (fearBossUpdate,
- * func_80155D54, playerFootprintUpdate and this file's nmeUpdate, all still
+ * actorCollideActors, playerFootprintUpdate and this file's nmeUpdate, all still
  * assembly), by type: types 0x1E and 0x29 only raise bit 3 of unk198, 0x13
  * does so when unkD8->unk188 is set, 0x1B when it is the record the actor
  * gBall points at through unk2C; everything else with unkD8->unk188 set

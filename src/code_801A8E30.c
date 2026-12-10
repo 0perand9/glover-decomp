@@ -459,7 +459,7 @@ void bulletListInit(void) {
  * Declared non-static __inline because bulletMissileEnd has this whole body
  * open-coded, link stores and both tallies, and the out-of-line copy still has
  * to exist at 0x801A8E54 for the rest of the game to call.  Same construct and
- * same reason as func_80189040 in src/code_80188F90.c. */
+ * same reason as lightFree in src/code_80188F90.c. */
 __inline void bulletLink(Bullet *n) {
     Bullet *tail = gBullets.sentinel.prev;
 

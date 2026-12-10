@@ -1585,7 +1585,7 @@ D_801E76FD = 0x801E76FD; // defined:True
 // 0x801FA758 is an actor record (0xE4 bytes, "elecplat.ndo" / "klospie.ndo"):
 // the ROM forms it as 0x801FA780 - 0x28 (fearBossUpdate 0x8012F0BC..C8,
 // carnivalBossUpdate 0x8012D5A4..AC), 0x801FA780 being its flags word, and hands
-// it to func_80142928, which takes an actor. The record ends on 0x801FA83C;
+// it to actorLoadModel, which takes an actor. The record ends on 0x801FA83C;
 // the ROM forms it as 0x801FA780 - 0x28 (fearBossUpdate 0x8012F0BC..C8,
 // carnivalBossUpdate 0x8012D5A4..AC), 0x801FA780 being its flags word, and hands
 // it to actorLoadModel, which takes an actor. The record ends on 0x801FA83C;

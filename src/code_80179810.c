@@ -132,7 +132,7 @@ void footprintFree(Footprint *n);
  *   compare against 2147483648.0f, a second trunc.w.s and the `or` with
  *   0x80000000.  include/functions.h declares the parameter s32 (a CHOICE,
  *   notes/reconcile/EXCEPTIONS.md), so the conversion is the explicit (u32)
- *   here, as in func_8018A050 (src/code_80188F90.c).  This is the second
+ *   here, as in ribbonDraw (src/code_80188F90.c).  This is the second
  *   file that needs the unsigned one; without the cast the function is 387
  *   instructions for 423.  The other eighteen calls pass constants.
  * - The first walk is counted against the list's count and starts again
