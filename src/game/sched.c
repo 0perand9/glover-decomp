@@ -221,12 +221,12 @@ static void schedSetRetraceCount(GameCtx *ctx, u8 retraceCount) {
 
 void schedCreate(GameCtx *ctx, u8 viMode, u8 retraceCount) {
     ModeInfo fld;
-    s16 vStart;
-    s16 vEnd;
+    s16 firstLine;
+    s16 lastLine;
     f32 yScale;
 
-    vStart = 0x3C;
-    vEnd = 0x258;
+    firstLine = 0x3C;
+    lastLine = 0x258;
     yScale = 0.88f;
 
     ctx->curGfxTask = 0;
@@ -251,7 +251,7 @@ void schedCreate(GameCtx *ctx, u8 viMode, u8 retraceCount) {
     if (D_80000300 == 0) {
         memcpy(&fld, &D_801F47B8[viMode], 0x14);
         memcpy(D_80292C18, &D_801F47B8[viMode], 0x14);
-        fld.vStart = (vStart << 16) + vEnd;
+        fld.vStart = (firstLine << 16) + lastLine;
         memcpy(&D_801F47B8[viMode], &fld, 0x14);
         osViSetYScale(yScale);
         D_80292C10 = viMode;

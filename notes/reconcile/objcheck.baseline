@@ -582,7 +582,7 @@
 ".rodata": "1 2 25c 16 755db21efed9f645",
 ".text": "1 6 5dd4 16 f7c70885eb95b208"
 },
-"symbols": "43 737c83993c147727"
+"symbols": "25 ec5969d4174de18a"
 },
 "build/src/game/jalloc.c.o": {
 "functions": {
