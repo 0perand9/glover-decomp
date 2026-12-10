@@ -1226,7 +1226,7 @@ s32 nmeFollowPlayer(Nme *o) {
         if (gPlayer.deathTimer != 0) {
             return 0;
         }
-        if (gPlayerActor.stats->state == 0x1C) {
+        if (gPlayerActor.stats->state == PLAYER_STATE_HURT) {
             return 0;
         }
         target = &gPlayerActor.pos;
@@ -1240,7 +1240,7 @@ s32 nmeFollowPlayer(Nme *o) {
             if (gPlayer.deathTimer != 0) {
                 return 0;
             }
-            if (gPlayerActor.stats->state == 0x1C) {
+            if (gPlayerActor.stats->state == PLAYER_STATE_HURT) {
                 return 0;
             }
             target = &gPlayerActor.pos;
@@ -1662,9 +1662,9 @@ static void nmeUpdate(s32 idx) {
                 sfxSlotStop(&gNmes[idx].sfx[1]);
             }
         }
-        if (gNmes[idx].actor.kind == NME_DENNIS && gPlayerActor.stats->state != 0x2A && !playerHoldsBall() &&
-            gPlayerActor.stats->state != 0x24 && gPlayerActor.stats->state != 9 &&
-            gPlayerActor.stats->state != 0x1C && gPlayerActor.stats->state != 0x12 && gPlayer.otherGlove == 0) {
+        if (gNmes[idx].actor.kind == NME_DENNIS && gPlayerActor.stats->state != PLAYER_STATE_LOCATE && !playerHoldsBall() &&
+            gPlayerActor.stats->state != PLAYER_STATE_RIDE && gPlayerActor.stats->state != 9 &&
+            gPlayerActor.stats->state != PLAYER_STATE_HURT && gPlayerActor.stats->state != PLAYER_STATE_POUND && gPlayer.otherGlove == 0) {
             distXZ = vecXZDist(&gPlayerActor.pos, &gNmes[idx].actor.pos);
             dy = gPlayerActor.pos.y - gNmes[idx].actor.pos.y;
             if (dy > 0.0f) {
@@ -1673,7 +1673,7 @@ static void nmeUpdate(s32 idx) {
                         gPlayerActor.owner = (Actor *)&gNmes[idx];
                         gPlayer.releaseTimer = 0;
                         gPlayer.unk23 = 0;
-                        playerSetState(0x24);
+                        playerSetState(PLAYER_STATE_RIDE);
                         animPlay(&gNmes[idx].actor, 5, 1, 0, 0.0f);
                         gNmes[idx].ai.effectTime[NME_EFFECT_STUN] = 0;
                     }
@@ -1939,7 +1939,7 @@ void nmeReleaseGlover(void) {
         nmeEndAttack(o);
         nmeSetStep(o, o->ai.step, 0);
     }
-    if (gPlayerActor.stats->state == 0x24 || gPlayerActor.stats->state == 0x28) {
+    if (gPlayerActor.stats->state == PLAYER_STATE_RIDE || gPlayerActor.stats->state == 0x28) {
         playerLetGoRide();
     } else {
         playerRelease(1);

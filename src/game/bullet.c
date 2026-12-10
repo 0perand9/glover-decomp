@@ -502,7 +502,7 @@ Bullet *bulletFire(Actor *src, s16 kind, s16 flash) {
             b->act.pos.y += off.y;
             b->act.pos.z += off.z;
         } else {
-            if (src == &gPlayerActor && gPlayerActor.stats->state == 0x2A) {
+            if (src == &gPlayerActor && gPlayerActor.stats->state == PLAYER_STATE_LOCATE) {
                 off.x = 0.0f;
                 off.y = 2.0f;
                 off.z = 8.0f;
@@ -1464,7 +1464,7 @@ static s32 bulletBubble2Update(Bullet *b) {
                 gPlayerActor.vel.z *= 0.6;
                 gPlayerActor.vel.y = b->act.vel.y;
             }
-            if (gPlayerActor.stats->state == 0x13 && gPlayer.stateFrames == 1) {
+            if (gPlayerActor.stats->state == PLAYER_STATE_POUND_LAND && gPlayer.stateFrames == 1) {
                 actorSquash(&b->act, &gUpAxisAngle.xyz, 3.0f, b->act.beh->squashMax);
                 b->act.stats->squashFrame = b->act.beh->squashFreq * -3.141592654 / 10.0;
                 b->act.alpha = 200;
@@ -1482,7 +1482,7 @@ static s32 bulletBubble2Update(Bullet *b) {
                 b->act.vel.y += bob;
             }
         } else if (dist < b->act.radius + gPlayerActor.radius) {
-            if (gPlayerActor.stats->state == 0x12 || gPlayerActor.stats->state == 0x13) {
+            if (gPlayerActor.stats->state == PLAYER_STATE_POUND || gPlayerActor.stats->state == PLAYER_STATE_POUND_LAND) {
                 gPlayer.unk55C |= 1;
             }
             if (gBall.owner == &gPlayerActor && gPlayer.unk23 == 0) {
@@ -1499,7 +1499,7 @@ static s32 bulletBubble2Update(Bullet *b) {
             b->act.vel.y = d.y + gPlayerActor.vel.y;
             b->act.vel.z = d.z + gPlayerActor.vel.z;
             vec3Negate(&d);
-            if (gPlayerActor.stats->state == 0x12) {
+            if (gPlayerActor.stats->state == PLAYER_STATE_POUND) {
                 gPlayerActor.vel = d;
             } else {
                 vecXZAccScaled(&gPlayerActor.vel, &d, 0.2f);

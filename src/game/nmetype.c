@@ -295,7 +295,7 @@ void nmeUpdateSwish(Nme *o) {
     if (gBallState.state != 2 && o->ai.attackTime == 0 && playerHoldsBall() == 0 &&
         actorFacesActor(&gPlayerActor, &o->actor, 1.2f) != 0 &&
         actorFacesActor(&o->actor, &gPlayerActor, 1.2f) == 0 &&
-        gPlayerActor.stats->state != 0x1C && gPlayerActor.stats->state != 9 &&
+        gPlayerActor.stats->state != PLAYER_STATE_HURT && gPlayerActor.stats->state != 9 &&
         gPlayer.ridden == NULL &&
         vec3Dist(&gPlayerActor.pos, &o->actor.pos) <=
             gPlayerActor.radius + o->actor.col->spheres[0].unk18 + 4.0f) {
@@ -1677,10 +1677,10 @@ void nmeUpdateCancer(Nme *o) {
     if ((o->ai.flags & NME_FLAG_HIT) ||
         ((o->actor.flags & 0x04000000) && gBallState.kind == 1 && gBall.speed > 7.0f)) {
         if ((gPlayer.unk55C & 1) || o->actor.anim->seg != 15) {
-            playerSetState(0x13);
+            playerSetState(PLAYER_STATE_POUND_LAND);
         } else {
             o->ai.unk188 = 250;
-            playerSetState(0x13);
+            playerSetState(PLAYER_STATE_POUND_LAND);
             o->actor.targetRot.z = 3.141592654f;
             o->actor.targetRot.x = 0.4f;
             o->actor.vel.y = 10.0f;

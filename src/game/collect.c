@@ -322,7 +322,7 @@ static void garibsUpdate(void) {
                         mult = 2;
                     }
                 }
-                if (gPlayerActor.stats->state != 3) {
+                if (gPlayerActor.stats->state != PLAYER_STATE_BALL) {
                     vecSub(&v, &gPlayerActor.pos, &s->spr.pos);
                     dPlayer = v.x * v.x + v.y * v.y + v.z * v.z;
                     rPlayer = gPlayerActor.radius;
@@ -512,7 +512,7 @@ static void collectsUpdate(void) {
                     gGameState[0].level == 0x29 || n->kind == POWERUP_DEATH || n->kind == POWERUP_FROG || n->kind == POWERUP_RBLADES) {
                     powerUpStart(n->kind, n->time);
                 } else {
-                    playerSetState(0x20);
+                    playerSetState(PLAYER_STATE_CAST);
                     gPlayer.unk556 = n->time;
                 }
             }
@@ -817,7 +817,7 @@ void powerUpEnd(s32 kind) {
         case POWERUP_BLADES:
             if (gPlayer.deathTimer == 0) {
                 if (gBall.owner == &gPlayerActor) {
-                    playerSetState(3);
+                    playerSetState(PLAYER_STATE_BALL);
                 } else {
                     playerToIdle();
                 }
@@ -892,7 +892,7 @@ void powerUpEnd(s32 kind) {
                     gBall.pos = gPlayerActor.pos;
                     gBall.prevPos = gPlayerActor.pos;
                     gBall.carryPos = gPlayerActor.pos;
-                    playerSetState(3);
+                    playerSetState(PLAYER_STATE_BALL);
                 }
             }
             break;
@@ -962,7 +962,7 @@ void garibCollected(Vec3f *pos, s16 pitch, s16 sound) {
         scoreAdd(5000);
         sfxPlayAt(0x110, &gPlayerActor.pos, 100, 0x80);
         if (gPlayer.otherGlove == 0 && gGameState[0].level != 0x13
-            && gPlayerActor.stats->state != 0x14 && gPlayerActor.stats->state != 0x21
+            && gPlayerActor.stats->state != PLAYER_STATE_ON_BALL && gPlayerActor.stats->state != 0x21
             && playerHoldsBall() == 0 && gPlayerActor.owner == NULL) {
             animPlay(&gPlayerActor, 0xD, 0, 0, 0.0f);
             gPlayerActor.targetRot.y = gCamEye.rot.y;

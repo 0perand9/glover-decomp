@@ -1611,7 +1611,7 @@ void platRestSequence(void) {
         if (gPlayer.sfx[0].handle != 0) {
             sfxSlotStop(&gPlayer.sfx[0]);
         }
-        playerSetState(0);
+        playerSetState(PLAYER_STATE_IDLE);
         gPlayerActor.col->spheres[0].unk18 = gPlayerActor.col->spheres[0].unk1C = 13.0f;
         gCamera.follow = &gPlayer.unk508->act.pos;
         gCamera.lookAt.pos = *gCamera.follow;
@@ -1727,7 +1727,7 @@ void platRestSequence(void) {
             gCamera.lead = &gPlayerActor.vel;
             gCamera.unk174 = 5.0f;
         }
-        playerSetState(2);
+        playerSetState(PLAYER_STATE_AIR);
         gPlayerActor.vel.y = gGravity * 5.0f + 3.0f;
         gPlayerActor.rotVel[2] = 1.257f;
         gPlayerActor.rot.z = gPlayerActor.targetRot.z = 0.0f;

@@ -420,7 +420,7 @@ void ballCamModeEnter(void) {
         }
     }
     if (gBall.owner != &gPlayerActor) {
-        playerSetState(3);
+        playerSetState(PLAYER_STATE_BALL);
     }
 }
 

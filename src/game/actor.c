@@ -870,7 +870,7 @@ static s32 actorCollideAndFall(Actor *actor) {
         if (actor->flags & ACTOR_FLAG_ROLL) {
             if (actor->kind == ACTOR_KIND_BALL) {
                 if (gPlayer.catapult == NULL) {
-                    if ((gPlayerActor.stats->state != 0xB) & (gPlayerActor.stats->state != PLAYER_STATE_ON_BALL)) {
+                    if ((gPlayerActor.stats->state != PLAYER_STATE_AIM_HIGH) & (gPlayerActor.stats->state != PLAYER_STATE_ON_BALL)) {
                         if (actor->col->planes[0] != NULL) {
                             actorRoll(actor, 0.0f, 0.0f);
                         } else if (actor->col->unk18A != 0) {
@@ -1686,7 +1686,7 @@ void physicsLateUpdate(void) {
     if (((gPlayerActor.stats->state == PLAYER_STATE_BALL) | (gPlayerActor.stats->state == 0xC)) || gPlayerActor.stats->state == 0xF) {
         playerEaseToPushSpot();
     }
-    if ((gPlayerActor.stats->state == 0xB) | (gPlayerActor.stats->state == 0x2B)) {
+    if ((gPlayerActor.stats->state == PLAYER_STATE_AIM_HIGH) | (gPlayerActor.stats->state == 0x2B)) {
         ballCarry();
         gBall.vel = gPlayerActor.vel;
     }
@@ -1704,7 +1704,7 @@ void physicsLateUpdate(void) {
             }
         }
     } else if (gCamera.unk1A4 != 0 &&
-               (gCamera.follow != &gPlayerActor.pos || gPlayerActor.stats->state != 0xB)) {
+               (gCamera.follow != &gPlayerActor.pos || gPlayerActor.stats->state != PLAYER_STATE_AIM_HIGH)) {
         vec3AccScaled(&gCamera.lookAt.pos, gCamera.lead, 0.4f);
     }
     if (gBall.speed != 0.0f && gBall.col->unk189 == 0 &&
@@ -1721,7 +1721,7 @@ void physicsLateUpdate(void) {
                 gCamera.follow = &gBall.pos;
                 gCamera.lead = &gBall.vel;
             } else if (gCamera.follow == &gBall.pos &&
-                       ((gPlayerActor.stats->state == 0xB) | (gPlayerActor.stats->state == 0x10))) {
+                       ((gPlayerActor.stats->state == PLAYER_STATE_AIM_HIGH) | (gPlayerActor.stats->state == 0x10))) {
                 gCamera.follow = &gPlayerActor.pos;
                 gCamera.lead = &gPlayerActor.vel;
             }
@@ -1813,9 +1813,9 @@ s32 actorTouchWarp(Actor *actor, Surf *surf) {
         }
         trig = surf->unk4C;
         if ((actor->kind == ACTOR_KIND_GLOVER && (trig->flags & TRIG_GLOVER) && !playerHoldsBall() &&
-             gPlayerActor.stats->state != PLAYER_STATE_ON_BALL && gPlayerActor.stats->state != 6) ||
+             gPlayerActor.stats->state != PLAYER_STATE_ON_BALL && gPlayerActor.stats->state != PLAYER_STATE_THROW_LONG) ||
             (actor->kind == ACTOR_KIND_BALL &&
-             (((trig->flags & TRIG_BALL) && gPlayerActor.stats->state != 5 && gPlayerActor.stats->state != PLAYER_STATE_BALL) ||
+             (((trig->flags & TRIG_BALL) && gPlayerActor.stats->state != PLAYER_STATE_AIM_LONG && gPlayerActor.stats->state != PLAYER_STATE_BALL) ||
               (gPlayerActor.stats->state == PLAYER_STATE_BALL && (trig->flags & TRIG_BALL_IN_PLAY)))) ||
             ((trig->flags & TRIG_OTHERS) && actor->kind != 3 && actor->kind != ACTOR_KIND_PROJECTILE)) {
             if (actor == &gBall) {

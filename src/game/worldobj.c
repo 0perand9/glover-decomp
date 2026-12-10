@@ -841,8 +841,8 @@ void blastAt(Vec3f *pos, f32 hitRange, f32 pushRange, Nme *skip, f32 maxSpeed, f
     }
     hit = actorWithin(&gPlayerActor, pos, hitRange, &d, &dist);
     if (dist < pushRange) {
-        if ((gPlayerActor.stats->state == 8 || gPlayerActor.stats->state == 0x15) == 0 && gPlayer.deathTimer == 0) {
-            playerSetState(2);
+        if ((gPlayerActor.stats->state == PLAYER_STATE_CROUCH || gPlayerActor.stats->state == PLAYER_STATE_CRAWL) == 0 && gPlayer.deathTimer == 0) {
+            playerSetState(PLAYER_STATE_AIR);
         }
         v = &gPlayerActor.vel;
         v->x = v->y = v->z = 0.0f;
@@ -855,7 +855,7 @@ void blastAt(Vec3f *pos, f32 hitRange, f32 pushRange, Nme *skip, f32 maxSpeed, f
         if (gBall.owner == &gPlayerActor) {
             func_801B13CC();
         }
-        if ((gPlayerActor.stats->state == 8 || gPlayerActor.stats->state == 0x15) == 0) {
+        if ((gPlayerActor.stats->state == PLAYER_STATE_CROUCH || gPlayerActor.stats->state == PLAYER_STATE_CRAWL) == 0) {
             gPlayerActor.flags |= 0x1002000;
             gPlayerActor.targetRot.x = 1.5707964f;
             gPlayerActor.targetRot.y = angleWrap(atan2Table(gPlayerActor.vel.x, gPlayerActor.vel.z));
@@ -863,7 +863,7 @@ void blastAt(Vec3f *pos, f32 hitRange, f32 pushRange, Nme *skip, f32 maxSpeed, f
         }
     }
     if (hit) {
-        if (gPlayerActor.stats->state == 8 || gPlayerActor.stats->state == 0x15) {
+        if (gPlayerActor.stats->state == PLAYER_STATE_CROUCH || gPlayerActor.stats->state == PLAYER_STATE_CRAWL) {
             playerDamage(0, 1);
         } else {
             playerDie(0);

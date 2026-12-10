@@ -895,7 +895,7 @@ static s32 conditionTest(Condition *c) {
                 if ((c->value == 0 && gPlayerActor.col->plats[1] == p && gPlayerActor.col->plats[0] != p) ||
                     (gPlayerActor.col->plats[0] == p && gPlayerActor.col->plats[1] != p &&
                      (c->value == 1 ||
-                         (c->value == 2 && gPlayer.stateFrames < 3 && gPlayerActor.stats->state == 0x13)))) {
+                         (c->value == 2 && gPlayer.stateFrames < 3 && gPlayerActor.stats->state == PLAYER_STATE_POUND_LAND)))) {
                     return 1;
                 }
                 return 0;

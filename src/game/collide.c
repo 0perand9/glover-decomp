@@ -1394,7 +1394,7 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
         if (actor->beh->mass != 0.0f) {
             if (plat->push == NULL || plat->push->unk04 == 0.0f || (actor->flags & ACTOR_FLAG_TOUCHED_PLAYER) ||
                 (actor == &gPlayerActor &&
-                 (gPlayerActor.stats->state == PLAYER_STATE_BALL || gPlayerActor.stats->state == 5 || gPlayerActor.stats->state == 0xB))) {
+                 (gPlayerActor.stats->state == PLAYER_STATE_BALL || gPlayerActor.stats->state == PLAYER_STATE_AIM_LONG || gPlayerActor.stats->state == PLAYER_STATE_AIM_HIGH))) {
             } else {
                 VSUB(&relVel, &actor->vel, &plat->act.vel);
                 onTop = 0;
