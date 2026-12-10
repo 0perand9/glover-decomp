@@ -1,0 +1,132 @@
+diff --git a/include/particle.h b/include/particle.h
+index b9466d61..e976f223 100644
+--- a/include/particle.h
++++ b/include/particle.h
+@@ -62,6 +62,7 @@ void pclRing(Vec3f *pos, s32 n, f32 y);
+ void pclRingRandom(Vec3f *pos, s32 n, f32 y);
+ void colourPuffRing(Vec3f *pos);
+ void pclRing5(Vec3f *pos, f32 y);
++void pclBurst(Vec3f *pos, s32 n, s16 kind);
+ 
+ extern ActBeh gPclBeh[PCL_MAX];
+ extern Pcl gPcls[PCL_MAX];
+diff --git a/include/shadow.h b/include/shadow.h
+index 51c27ee3..871293f0 100644
+--- a/include/shadow.h
++++ b/include/shadow.h
+@@ -65,6 +65,7 @@ s32 footprintInit(Footprint *fp, Vec3f *pos, Vec3f *normal, f32 size, f32 life,
+ void footprintLink(Footprint *fp);
+ void footprintFree(Footprint *fp);
+ void footprintReap(void);
++void footprintStep(s16 side);
+ void footprintsDraw(void);
+ void platShadowsCreate(void);
+ void drawSetTranslucent(u8 alpha);
+diff --git a/src/game/ball.c b/src/game/ball.c
+index 0846ee2a..8898747a 100644
+--- a/src/game/ball.c
++++ b/src/game/ball.c
+@@ -145,7 +145,6 @@ static s32 ballPushSpot(Vec3f *target, Vec3f *ahead);
+ f32 sinf(f32 x);
+ f32 cosf(f32 x);
+ void powerUpStart(s16 arg0, s32 arg1);
+-void pclBurst(Vec3f *arg0, s32 arg1, s32 arg2);
+ void powerUpEnd(s32 arg0);
+ static void ballShrink(f32 pieceSpeed, f32 targetStep, f32 radiusStep);
+ int sprintf(char *dst, const char *fmt, ...);
+diff --git a/src/game/bullet.c b/src/game/bullet.c
+index c7a316af..568ddc65 100644
+--- a/src/game/bullet.c
++++ b/src/game/bullet.c
+@@ -334,7 +334,6 @@ extern f32 D_801F1998;
+ 
+ void pclRing(Vec3f *arg0, s32 arg1, f32 arg2);
+ void pclRingRandom(Vec3f *arg0, s32 arg1, f32 arg2);
+-void pclBurst(Vec3f *arg0, s32 arg1, s32 arg2);
+ s32 waterTestActor(Actor *arg0, Water *arg1, s32 arg2);
+ void powerUpEnd(s32 arg0);
+ void powerUpStart(s16 arg0, s32 arg1);
+diff --git a/src/game/cameo.c b/src/game/cameo.c
+index 4c2b596a..06e9ed5d 100644
+--- a/src/game/cameo.c
++++ b/src/game/cameo.c
+@@ -83,7 +83,6 @@ f32 sqrtf(f32 x);
+ f32 findFloor(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol *col);
+ 
+ void powerUpStart(s16 arg0, s32 arg1);
+-void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
+ void screenObjAdd(struct ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+ 
+ static void cameoUpdate(Seq *seq);
+diff --git a/src/game/collect.c b/src/game/collect.c
+index 041443cc..0b7b79bf 100644
+--- a/src/game/collect.c
++++ b/src/game/collect.c
+@@ -91,7 +91,6 @@ extern Spr D_80289320;
+ int abs(int x);
+ void debrisBurst(s32 arg0, s32 arg1, s32 count, s32 arg3);
+ void powerUpStart(s32 kind, s32 time);
+-void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
+ 
+ extern Texture *gGloveTex[2];      /* Glover's two skin textures; `void *` in src/game/player.c */
+ void playerToIdle(void);
+diff --git a/src/game/game.c b/src/game/game.c
+index f1d1a98a..636fe052 100644
+--- a/src/game/game.c
++++ b/src/game/game.c
+@@ -2537,7 +2537,6 @@ void levelTransition(void) {
+ }
+ 
+ 
+-void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
+ 
+ /* A level exit, called every frame for a moving object whose unk18 (its
+  * kind, the ExitReason it requests) is non-zero. In GAME_MODE_LEVEL only: on
+diff --git a/src/game/levelcode.c b/src/game/levelcode.c
+index 7f9802c3..7132b348 100644
+--- a/src/game/levelcode.c
++++ b/src/game/levelcode.c
+@@ -160,7 +160,6 @@ extern ScreenSpr D_801F92F8;
+ f32 sqrtf(f32 x);
+ MdlNode *mdlFindNode(MdlNode *arg0, s32 arg1);
+ void actorUpdate(Actor *a);
+-void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
+ s32 sprintf(char *s, const char *fmt, ...);
+ static void piratesBossUpdate(void);
+ static void carnivalBossUpdate(void);
+diff --git a/src/game/nme.c b/src/game/nme.c
+index 315a38e3..99699695 100644
+--- a/src/game/nme.c
++++ b/src/game/nme.c
+@@ -68,7 +68,6 @@ extern s32  sprintf(void *buf, void *fmt, ...);
+ extern void pclRingScaled(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
+ static void nmeUpdateFrogged(Nme *o);
+ extern s32  crcString(u8 *name);
+-extern void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
+ extern f32  D_801EEB58;
+ void nmeChangeType(Nme *o, s32 type);
+ static f32 nmeHitTop(Nme *o);
+diff --git a/src/game/player.c b/src/game/player.c
+index d867f8e8..0fd05388 100644
+--- a/src/game/player.c
++++ b/src/game/player.c
+@@ -268,7 +268,6 @@ MdlNode *mdlFindNode(MdlNode *root, s32 key);
+ void powerUpEnd(s32 arg0);
+ void gainLife(void);
+ void nmeUniqueModel(Actor *o, s32 idx);
+-void footprintStep(s32 a);
+ s32 ballPlayerOnTop(void);
+ f32 findFloor(Vec3f *pos, Plane **pl, Plat **plat, struct ActCol *col);
+ void actorCollideWorld(Actor *a);
+diff --git a/src/game/puzzle.c b/src/game/puzzle.c
+index 01fc6fe9..c5423a8b 100644
+--- a/src/game/puzzle.c
++++ b/src/game/puzzle.c
+@@ -96,7 +96,6 @@ Plat *platFind(s32 id);
+ void ambSndUnlink(AmbSnd *n);
+ void ambSndAddAt(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7, s16 arg8,
+                    f32 arg9);
+-void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
+ void cameoStart(s32 arg0);
+ Water *waterFind(s32 id);
+ void nmeLoadType(Nme *o, s32 type);

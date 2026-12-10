@@ -785,3 +785,5 @@ static	D_801E9B24	sSfxStream416	src/game/sfxdata.c	gSfxStreams[416]
 static	D_801E9BA4	sSfxStream417	src/game/sfxdata.c	gSfxStreams[417]
 static	D_801E9BCC	sSfxStream418	src/game/sfxdata.c	gSfxStreams[418]
 static	D_801E9C5C	sSfxStream419	src/game/sfxdata.c	gSfxStreams[419]
+var	D_801EF494	gIntroCues	-	loadLevel (game.c) hands it to cueTableSet when the level is LEVEL_INTRO: the intro cutscene's cue table (Cue[64])
+var	D_801EF894	gOutroCues	-	loadLevel (game.c) hands it to cueTableSet when the level is LEVEL_OUTRO: the outro cutscene's cue table (Cue[62])

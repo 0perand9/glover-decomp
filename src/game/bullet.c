@@ -1035,7 +1035,7 @@ static s32 bulletBoltUpdate(void) {
 /* BULLET_BOULDER's onUpdate. The two block-scoped locals are the ROM's
  * registers (notes/matching/bullet.md). */
 static s32 bulletBoulderUpdate(Bullet *o) {
-    if (o->act.col->unk188 != 0) {
+    if (o->act.col->onGround != 0) {
         s32 hot = o->sfx.level + 40;
 
         if (hot > 120) {
@@ -1051,8 +1051,8 @@ static s32 bulletBoulderUpdate(Bullet *o) {
         o->sfx.level = cool;
     }
     if (o->age >= 21) {
-        if (o->act.col->unk188 != 0) {
-            if (o->act.col->unk189 == 0) {
+        if (o->act.col->onGround != 0) {
+            if (o->act.col->wasOnGround == 0) {
                 if (o->act.prevVel.y <= -8.0f) {
                     return 1;
                 }
@@ -1079,14 +1079,14 @@ static s32 bulletFireballUpdate(Bullet *o) {
         n->sub[0].anim.desc.scaleStart = n->sub[0].anim.desc.scaleStart * 7;
         n->sub[1].anim.desc.scaleStart = n->sub[1].anim.desc.scaleStart * 7;
     }
-    if (o->act.col->unk188 != 0) {
-        if (o->act.col->unk189 == 0) {
+    if (o->act.col->onGround != 0) {
+        if (o->act.col->wasOnGround == 0) {
             sfxPlayAt(0xC6, &o->act.pos, 0x64, 0x80);
         }
     }
     if (o->age >= 21) {
-        if (o->act.col->unk188 != 0) {
-            if (o->act.col->unk189 == 0) {
+        if (o->act.col->onGround != 0) {
+            if (o->act.col->wasOnGround == 0) {
                 return 1;
             }
         }
@@ -1157,7 +1157,7 @@ static s32 bulletGball22Update(Bullet *self) {
 }
 
 static s32 bulletSnowballUpdate(Bullet *o) {
-    if (o->act.col->unk188 != 0) {
+    if (o->act.col->onGround != 0) {
         s32 hot = o->sfx.level + 40;
 
         if (hot > 120) {
@@ -1210,8 +1210,8 @@ static s32 bulletSnowballUpdate(Bullet *o) {
         gPlayerActor.flags = (gPlayerActor.flags | 0x4000) & ~0x10;
     }
     if (o->age >= 21) {
-        if (o->act.col->unk188 != 0) {
-            if (o->act.col->unk189 == 0) {
+        if (o->act.col->onGround != 0) {
+            if (o->act.col->wasOnGround == 0) {
                 if (o->act.prevVel.y <= -8.0f) {
                     return 1;
                 }
@@ -1226,7 +1226,7 @@ static s32 bulletSpiderbombUpdate(Bullet *b) {
     f32 speed;
     Bullet *o;
 
-    if (b->act.col->planes[0] != NULL && b->act.col->unk054[0] == 0) {
+    if (b->act.col->planes[0] != NULL && b->act.col->isFloor[0] == 0) {
         sfxPlayAt(0xBE, &b->act.pos, MIN(ABS(b->act.prevVel.y * 8.0f), 100),
                       randInt(60) + 50);
     }
@@ -1432,7 +1432,7 @@ static s32 bulletBubble2Update(Bullet *b) {
         dist = vec3Dist(&b->act.pos, &gPlayerActor.pos);
         if (dist < b->act.radius - gPlayerActor.radius / 2.0f) {
             b->target = NULL;
-            if (b->act.col->unk18A != 0) {
+            if (b->act.col->contactFlags != 0) {
                 b->act.vel.y = b->act.pos.y - b->act.prevPos.y;
             }
             gPlayer.unk504 = 2;
@@ -1443,7 +1443,7 @@ static s32 bulletBubble2Update(Bullet *b) {
             }
             vecXZCombine(&b->act.vel, &b->act.vel, 0.9f, &gPlayerActor.vel, 0.1f);
             actorConfineToSphere(&gPlayerActor, &b->act.pos, b->act.radius);
-            if (gPlayerActor.col->unk188 != 0) {
+            if (gPlayerActor.col->onGround != 0) {
                 vecXZCopy(&gPlayerActor.vel, &b->act.vel);
                 gPlayerActor.vel.x *= 0.6;
                 gPlayerActor.vel.z *= 0.6;

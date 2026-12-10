@@ -393,7 +393,7 @@ void nmeExecInstruction(Nme *o) {
             if (o->actor.anim->seg == 8 && o->actor.anim->ended != 0) {
                 next = ai->step + 1;
                 done = 1;
-            } else if (o->actor.stats->waterState != 0 || o->actor.col->unk188 != 0) {
+            } else if (o->actor.stats->waterState != 0 || o->actor.col->onGround != 0) {
                 if (!(in->unk1C.i & 0x4000)) {
                     animPlay(&o->actor, 8, 0, 0, 0.0f);
                 } else {
@@ -884,7 +884,7 @@ static void nmeUpdateMike(Nme *o) {
     } else if (o->actor.anim->seg == 5) {
         a->targetRot.y = a->rot.y;
     }
-    if (o->actor.col->unk188 == 1 && o->actor.col->unk189 == 0) {
+    if (o->actor.col->onGround == 1 && o->actor.col->wasOnGround == 0) {
         pclRingScaled(&o->actor.pos, 3, 0.0f, 2.0f);
         quakeStartAt(&o->actor.pos, 6, 2000.0f, 500.0f, 1, 2);
         sfxPlayAt(0x36, &o->actor.pos, 0x64, 0x80);
@@ -915,7 +915,7 @@ static void nmeUpdateChester(Actor *a) {
     Nme *o = (Nme *)a;
 
     a->flags &= 0x1FFFF;
-    if (a->col->unk188 == 0) {
+    if (a->col->onGround == 0) {
         a->flags |= 0x60000;
     }
     if (a->anim->seg == 0xC) {
@@ -935,9 +935,9 @@ static void nmeUpdateChester(Actor *a) {
         }
         a->targetRot.x += 0.08;
     }
-    if (a->col->unk188 != 0) {
+    if (a->col->onGround != 0) {
         a->targetRot.x = 0.0f;
-        if (a->col->unk189 == 0) {
+        if (a->col->wasOnGround == 0) {
             if (o->actor.anim->seg == 8) {
                 sfxPlayAt(0x4B, &o->actor.pos, 0x64, 0x80);
             }
@@ -1000,10 +1000,10 @@ static void nmeUpdateKeg(Nme *o) {
     }
     if (o->sfx[0].level != 0) {
         if (o->sfx[0].handle != 0) {
-            if (o->actor.col->unk188 == 0) {
+            if (o->actor.col->onGround == 0) {
                 sfxSlotStop(&o->sfx[0]);
             }
-        } else if (o->actor.col->unk188 != 0) {
+        } else if (o->actor.col->onGround != 0) {
             sfxSlotStart(&o->sfx[0], 0x4A, 0x64, &o->actor.pos, 0x80);
         }
     }
@@ -1024,7 +1024,7 @@ static void nmeUpdateDennis(Nme *o) {
     Vec3f dir;
     f64 speed;
 
-    if (o->actor.col->unk188 == 1 && o->actor.col->unk189 == 0) {
+    if (o->actor.col->onGround == 1 && o->actor.col->wasOnGround == 0) {
         if (o->actor.prevVel.y < -5.0f) {
             sfxPlayAt(0x14, &o->actor.pos, 0x64, 0x80);
         }
@@ -1233,7 +1233,7 @@ void nmeUpdateNmefrog(Nme *o) {
     if (o->actor.anim->seg == 5 && nmeAnimPassed(35.0f, &o->actor)) {
         sfxPlayAt(0xDA, &o->actor.pos, 0x32, 0x76);
     }
-    if (o->actor.col->unk188 != 0) {
+    if (o->actor.col->onGround != 0) {
         o->actor.vel.x *= 0.5;
         o->actor.vel.z *= 0.5;
     }
@@ -1254,7 +1254,7 @@ void nmeUpdateNmefrog(Nme *o) {
             actorAccelForward(&o->actor, 4.0f, 50.0f);
             break;
         case 7:
-            if (o->actor.col->unk188 != 0) {
+            if (o->actor.col->onGround != 0) {
                 animPlay(&o->actor, 8, 0, 0, 0.0f);
                 animPlay(&o->actor, 5, 0, 1, 0.0f);
                 o->ai.unk188 = 3;

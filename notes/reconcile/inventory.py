@@ -900,7 +900,10 @@ def preprocess(path):
             else:
                 lines.append(ln)
     src = '# 1 "%s"\n' % path + "".join(lines)
-    p = subprocess.run(["cpp", "-nostdinc", "-Iinclude", "-I.", "-I" + os.path.dirname(path), "-"],
+    # the IDO objects (src/audio/) include "libaudio/synthInternals.h": the
+    # Makefile's IDO_CFLAGS add -Isrc
+    extra = ["-Isrc"] if path.startswith("src/audio/") else []
+    p = subprocess.run(["cpp", "-nostdinc", "-Iinclude", "-I.", "-I" + os.path.dirname(path)] + extra + ["-"],
                        input=src, capture_output=True, text=True, cwd=ROOT)
     if p.returncode != 0:
         raise RuntimeError("cpp failed on %s:\n%s" % (path, p.stderr))

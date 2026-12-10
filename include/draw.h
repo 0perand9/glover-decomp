@@ -81,8 +81,19 @@ struct Hit {
     /* 0x20 */ u8    unk20;          /* sb at 0x801A5138; [1]: sb at 0x80192C30. Stored only, as is */
     /* 0x21 */ u8    unk21;          /* this one (sb at 0x801A5134): the sign is the files' */
     /* 0x22 */ s16   flags;          /* sh at 0x80191C18; lhu/sh at 0x8016981C, 0x80130F2C.
-                                      * `unk22` in 80165340 */
+                                      * `unk22` in 80165340 (HIT_*) */
 }; /* 0x24 */
+
+/* Hit.flags, as collide.c (actorCollideActors, the polygon test) and actor.c read
+ * them. */
+#define HIT_IGNORE_PLAYER 0x01 /* not tested against gPlayerActor */
+#define HIT_IGNORE_BALL   0x02 /* not tested against gBall */
+#define HIT_IGNORE_WORLD  0x04 /* skipped by the polygon (world) test */
+#define HIT_SOFT          0x08 /* a touch counts (damage, contact bit 8) but
+                                * neither pushes apart nor kills */
+#define HIT_ABSOLUTE      0x10 /* unk00 is a world position, not an offset the
+                                * actor's orientation rotates */
+#define HIT_CENTRED       0x20 /* centred on the actor's position */
 
 /* One key of a model node's animation track: a value (a vector, or a
  * quaternion for the rotation track; player.c's playerRideUpdate
@@ -232,16 +243,16 @@ struct ActSkel {
  * in a mode the struct's alignment allows. */
 struct ActCol {
     /* 0x000 */ struct ObjPlane *planes[4];
-    /* 0x010 */ Vec3f  unk010[4];
-    /* 0x040 */ u8     unk040[4];
-    /* 0x044 */ s32    unk044[4];
-    /* 0x054 */ u8     unk054[4];
+    /* 0x010 */ Vec3f  points[4];
+    /* 0x040 */ u8     sphereIdx[4];
+    /* 0x044 */ s32    contactFrames[4];
+    /* 0x054 */ u8     isFloor[4];
     /* 0x058 */ Hit    spheres[8];
     /* 0x178 */ Plat  *plats[4];
-    /* 0x188 */ u8     unk188;
-    /* 0x189 */ u8     unk189;
-    /* 0x18A */ u8     unk18A;
-    /* 0x18B */ u8     unk18B;
+    /* 0x188 */ u8     onGround;
+    /* 0x189 */ u8     wasOnGround;
+    /* 0x18A */ u8     contactFlags;
+    /* 0x18B */ u8     sphereCount;
 }; /* 0x18C */
 
 void actorAllocParts(Actor *actor, s32 flags);
@@ -258,7 +269,7 @@ void meshWaveUv(MdlNode *m);
  * either way. */
 extern s16 gDrawAlpha;
 extern s32 D_801EC818;
-extern s32 D_801EC860;
+extern s32 gFgObjCount;
 extern s32 gFrameMtxCount;
 
 /* The three lists of actors (ActorList in include/actor.h has the evidence

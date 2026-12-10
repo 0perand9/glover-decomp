@@ -152,6 +152,7 @@ void camInit(void);
  * `lw`: plain o32 passes only the first two FP arguments in $f12/$f14. The
  * other call site, carnivalBonusUpdate, pins the tail (&gVec3Zero, 0xA, 0). (game.c) */
 void camFixedShot(f32 arg0, f32 arg1, f32 arg2, Vec3f *arg3, Vec3f *arg4, s32 arg5, s32 arg6);
+void camUpdate(void);
 void camSwing(void);
 void camGlideFrom(Vec3f *arg0);
 void camFaceLookAt(void);
@@ -182,7 +183,8 @@ extern Actor gCamEye;
  * two pointers nmeGrab retargets are what it follows: a position and a
  * velocity. (nme.c) */
 extern Camera gCamera;
-/* camera.c's last word; input.c reads it. */
+/* camera.c's last word; input.c reads it: set to leave the look-around
+ * view. */
 extern s32 D_8028FB98;
 
 #endif /* CAMERA_H */

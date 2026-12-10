@@ -58,7 +58,7 @@ void spikesUpdate(void) {
         for (a = gActors.sentinel.next; a != &gActors.sentinel; a = a->next) {
             if (a == &gPlayerActor) {
                 if (VEC_LEN_XZ(&gPlayerActor.vel) > 1.6
-                    || gPlayerActor.col->unk188 == 0) {
+                    || gPlayerActor.col->onGround == 0) {
                     if (vec3Dist(&a->pos, &pos) < gPlayerActor.col->spheres[0].unk18 + 1.0 + gSpikeReach) {
                         playerDamage(0, 1);
                     }

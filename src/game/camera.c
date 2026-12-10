@@ -85,15 +85,13 @@ static f32 gCamRunTurnWindow = 0.3f;
 static f32 gCamRunTurn = 0.0f;
 static f32 gCamSlopeRise = 0.0f;
 /* camSwing's hold-offs of the two shoulder buttons: this object's last two
- * .data bytes, not defined here, and two globals, not an array
- * (notes/matching/camera.md). */
-extern u8     D_801EEBC8;
-extern u8     D_801EEBC9;
+ * .data bytes, and two globals, not an array (notes/matching/camera.md). */
+u8 D_801EEBC8 = 0;
+u8 D_801EEBC9 = 0;
 
 f32  sqrtf(f32);
 f32  sinf(f32);
 f32  cosf(f32);
-f32  atan2Table(f32 y, f32 x);
 /* collide.c's, spelled for this file's use (notes/matching/camera.md). */
 f32  findFloor(Vec3f *arg0, void **arg1, void **arg2, struct ActCol *arg3);
 static void camReset(void);
@@ -135,12 +133,12 @@ static void camReset(void) {
     gCamera.unk1B4 = 1;
     gCamera.unk1B8 = 0;
     gCamera.mode = 0;
-    gCamEye.col->unk18B = 1;
+    gCamEye.col->sphereCount = 1;
     gCamEye.damping = 4.0f / 15.0f;
     gCamEye.beh->bounce = -1.0f;
     gCamEye.beh->spinDamping = 0.8f;
     gCamEye.beh->damping = gCamEye.damping;
-    if (gGameState[0].level == 0x28) {
+    if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
         gCamEye.beh->maxSpeed = 200.0f;
     } else {
         gCamEye.beh->maxSpeed = 20.0f;
@@ -177,7 +175,7 @@ void camFixedShot(f32 x, f32 y, f32 z, Vec3f *follow, Vec3f *lead, s32 frames, s
     gCamera.unk0F0 = gCamera.unk0EC;
     gCamera.savedLookAt = gCamera.lookAt.pos;
     gCamera.lookAt.pos = *follow;
-    if (gGameState[0].level != 0x2B) {
+    if (gGameState[0].level != LEVEL_PRESENT) {
         playerLockInput(frames + 10);
         gCamera.unk1CC = arg6;
     }
@@ -223,7 +221,7 @@ void camUpdate(void) {
     f32 dist;
     f32 spd;
 
-    if (gGameState[0].level >= 0x2E) {
+    if (gGameState[0].level >= LEVEL_INTRO) {
         return;
     }
     if (gCamera.unk1A4 != 1) {
@@ -280,7 +278,7 @@ void camUpdate(void) {
     if (gCamera.mode == 0 && gCamera.shotTimer == 0 && gCamera.wallStop == 0) {
         if (gCamera.unk168 != 0 && gPlayerStats[8] == 0) {
             if (who->col->planes[0] != NULL && who->shadow->ground != NULL) {
-                if (who->col->unk044[0] >= 2) {
+                if (who->col->contactFrames[0] >= 2) {
                     p = who->shadow->ground;
                     sp40.x = sp40.z = 0.0f;
                     sp40.y = 1.0f;
@@ -298,7 +296,7 @@ void camUpdate(void) {
                         gCamSlopeRise = MAX(gCamSlopeRise, -6.0f);
                     }
                 }
-            } else if (who->col->unk044[0] >= 2) {
+            } else if (who->col->contactFrames[0] >= 2) {
                 gCamSlopeRise = 0.0f;
             }
         } else {
@@ -307,7 +305,7 @@ void camUpdate(void) {
         gCamera.height = (gCamSlopeRise + 3.0f) * 10.0f * gPlayerSizeScale / 0.05;
         gCamera.height += gCamera.baseHeight;
         lim = 5.0f;
-        if (gGameState[0].level == 0x28) {
+        if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
             lim = 50.0f;
         }
         if (gCamera.dist > gCamera.wantDist + 1.0f) {
@@ -357,7 +355,7 @@ void camUpdate(void) {
         }
         dist = sqrtf(sp10.x * sp10.x + sp10.z * sp10.z);
         spd = 10.0f;
-        if (gGameState[0].level == 0x28 && gGameState[0].cameoActive == 0) {
+        if (gGameState[0].level == LEVEL_SPACE_BOSS_2 && gGameState[0].cameoActive == 0) {
             spd = 100.0f;
         }
         gCamEye.beh->maxSpeed = spd * 2.0f;
@@ -590,7 +588,7 @@ void camSwing(void) {
     if (gCamera.mode == 1) {
         return;
     }
-    if (gControlMode == 0) {
+    if (gControlMode == CONTROL_MODE_LOOK) {
         return;
     }
     if (gCamera.shotTimer != 0) {

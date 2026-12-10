@@ -45,10 +45,15 @@ same. D_801EEBB0: a word nothing references, 20.0f by its bytes.
 
 ## D_801EEBC8 and D_801EEBC9
 
-This object's last two .data bytes, 0x801EEBC8 and 0x801EEBC9, NOT
-DEFINED: they end off a word boundary in front of fill ("?is_bo"), where a
-`data` filler cannot start; they stay in main_data_r28z (the
-landload.c precedent).
+This object's last two .data bytes, 0x801EEBC8 and 0x801EEBC9. Until the
+follow-up round of 2026-12-10 they were not defined here (they end off a word
+boundary, in front of the debris "?is_bo") but placed as a piece of
+src/sn/linker_debris.s; since the link's gap rule lets a piece start on any
+byte, camera.c defines them (`u8 D_801EEBC8 = 0; u8 D_801EEBC9 = 0;`, its
+last .data). ROM and symbols identical; the object's .data is 0x5A bytes
+and func_801648E0's relocations point into it, so its objcheck line was
+re-saved. rom.ld still names the deleted `.objdata.801EEBC8` piece (it
+matches nothing; rom.ld is not this round's to edit).
 Two u8 globals, not `u8 D_801EEBC8[2]`: camSwing reads, decrements and
 writes each back by absolute address (0x801649A0/D4, 0x80164A00/18); as an
 array the first becomes `la $a0` and two 0($a0) (520/536).

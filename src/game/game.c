@@ -365,8 +365,8 @@ void levelQuit(void) {
 /* What loadLevel resets and loads. */
 extern char  *D_801F0124;
 static s32    sSecretBankToggle;
-extern u8     D_801EF494[];
-extern u8     D_801EF894[];
+extern u8     gIntroCues[];
+extern u8     gOutroCues[];
 void screenObjInit(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 static s32  levelGetWorld(s8 level);
 void cueTableSet(void *table);
@@ -739,10 +739,10 @@ void loadLevel(s32 level) {
         objBankLoad(sWorlds[gGameState[0].world].objBank);
     } else {
         if (gGameState[0].level == LEVEL_INTRO) {
-            cueTableSet(D_801EF494);
+            cueTableSet(gIntroCues);
         }
         if (gGameState[0].level == LEVEL_OUTRO) {
-            cueTableSet(D_801EF894);
+            cueTableSet(gOutroCues);
         }
         texBankLoad(TEX_BANK_CAMEO);
     }
@@ -1572,7 +1572,7 @@ void fadeCreate(void) {
 /* The end-of-level screen's sliding lines (eolScn): seven records, each
  * easing to a target x from one side after a delay, overshooting and
  * settling; a line carries a sprite or turns a pair of the title boxes.
- * gEolSlideX holds the six target x. */
+ * sEolSlideX holds the six target x. */
 
 extern u8     D_801F1CE4[][0x10];
 static s16    sEolSlideX[6];
@@ -1751,7 +1751,7 @@ void eolScn(void) {
         }
         gFgObjs[i]->rot.z = sineWave(15.0f, sEolTick, (i / 2) * 60) / 9.0f;
     }
-    for (j = 0; j < D_801EC860; j++) {
+    for (j = 0; j < gFgObjCount; j++) {
         eulerToQuat(&gFgObjs[j]->orient, &gFgObjs[j]->rot.x);
     }
     slide = &gEolSlides[6];
@@ -2006,7 +2006,7 @@ void eowScn(void) {
             sEowWaveSpeed *= 0.0f;
         }
     }
-    for (j = 0; j < D_801EC860; j++) {
+    for (j = 0; j < gFgObjCount; j++) {
         eulerToQuat(&gFgObjs[j]->orient, &gFgObjs[j]->rot.x);
     }
     if (sEowHoldOff == 0 && sEowTick > 500) {
@@ -2907,7 +2907,7 @@ static void caveUpdate(void) {
                 if (gGameState[0].caveStep == 0) {
                     gGameState[0].caveStep = 1;
                     gBall.flags &= ~0x19;
-                    gBall.col->unk188 = 0;
+                    gBall.col->onGround = 0;
                     gBall.col->planes[0] = 0;
                     if (gBall.owner == &gPlayerActor) {
                         playerSetState(9);
@@ -3082,9 +3082,9 @@ void pauseMenuUpdate(void) {
              gGameState[0].level != LEVEL_PREHIST_BOSS && gGameState[0].level != LEVEL_FEAR_BOSS && gGameState[0].cameoActive == 0 &&
              gGameState[0].level != LEVEL_ATLANTIS_BONUS && gGameState[0].level != LEVEL_CARNIVAL_BONUS && gGameState[0].level != LEVEL_PIRATES_BONUS &&
              gGameState[0].level != LEVEL_PREHIST_BONUS && gGameState[0].level != LEVEL_FEAR_BONUS && gGameState[0].level != LEVEL_SPACE_BONUS &&
-             (gPlayerActor.col->unk188 != 0 || gBall.owner == &gPlayerActor) &&
+             (gPlayerActor.col->onGround != 0 || gBall.owner == &gPlayerActor) &&
              gPlayer.deathTimer == 0 && gBallState.lostTimer == 0 &&
-             (D_801EFCFC != 0 || gBall.col->unk188 != 0 ||
+             (D_801EFCFC != 0 || gBall.col->onGround != 0 ||
               ((gBall.flags & 0x200000) && gBall.stats->waterState != 0)))) {
             sPauseLineOn[0] = 1;
             sPauseLines[sPauseLineCount++] = 1;
@@ -3662,7 +3662,7 @@ void selLang(void) {
             }
         }
     }
-    for (j = 0; j < D_801EC860; j++) {
+    for (j = 0; j < gFgObjCount; j++) {
         eulerToQuat(&gFgObjs[j]->orient, &gFgObjs[j]->rot.x);
     }
     gModeFrames++;

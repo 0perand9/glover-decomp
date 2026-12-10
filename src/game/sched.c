@@ -36,6 +36,7 @@
 #include "savegame.h"
 #include "sched.h"
 #include "screen.h"
+#include "sequencer.h"
 #include "sound.h"
 #include "texbank.h"
 #include "text.h"
@@ -194,7 +195,6 @@ static s16 sSchedRetraceCount[2] = { 0, 0 };
 static s16 sSchedTimerCount[2] = { 0, 0 };
 extern u8  gMainThread[];
 extern u8  D_80200168[];
-extern void sndStop(void *arg0, s32 arg1);
 extern s32 osSetIntMask(s32 arg0);
 extern void osWritebackDCacheAll(void);
 extern void osSpTaskYield(void);

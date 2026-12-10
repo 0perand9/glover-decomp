@@ -13,6 +13,7 @@
 
 void func_80180A80(void);
 void texBlur(u8 *buf, u32 count, u32 stride);
+void func_80181DC8(u8 *red, u8 *green, u8 *blue);
 
 /* debug.c's .bss, in its order: the title camera, the pictures, a
  * picture record, a picture, three actors, the cheat switches, a picture. */
@@ -28,11 +29,11 @@ extern Cam D_802978E8;
  * func_801AEB0C's single use does not discriminate, so nothing contradicts it. (ball.c) */
 extern Texture *gTexRestart;
 extern Texture *gTexBubble;
-extern Texture *gTexShadow;
+extern Texture *gTexShadow;      /* "newshadow.bmp" (game.c binds it, shadow.c draws it) */
 extern Texture *gTexAiWake;
-extern Texture *gTexBlastRing;
+extern Texture *gTexBlastRing;   /* "blastring.bmp" (likewise) */
 extern Texture gFadeTex[1];
-extern Texture *gTexGlovePrint;
+extern Texture *gTexGlovePrint;  /* "gloveprnt.bmp" (likewise) */
 extern Actor D_80297940[3];
 /* The cheat switches that are on, bit n for cheat n (cheat.c).
  * UNSIGNED, and the ROM decides it: cheatThrow tests

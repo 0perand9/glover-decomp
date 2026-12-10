@@ -620,3 +620,11 @@ actorTouchWarp takes `Plat *` and reads plat->tele (actor.c's `Surf` view
 is gone); include/actor.h declares it. tools/refactor/types.tsv still lists
 struct:StatsTrig (not a group-B file).
 Follow-up round, physics (physics.tsv, last block): ActStats.unk09 -> waterState (a WaterState); include/actor.h follows, every user by rename.py; the Trig member rows are scoped PlatTele now.
+
+Follow-up round, group A (notes/names/audio.tsv, render.tsv): D_801EF494 ->
+gIntroCues, D_801EF894 -> gOutroCues (sound.c; no header declares them yet:
+game.c's local u8[] view stands), D_801EC860 -> gFgObjCount (draw.c;
+include/draw.h follows). Applied across every user by rename.py.
+ActCol members (render.tsv, follow-up round, physics' proposals): points, sphereIdx,
+contactFrames, isFloor, onGround, wasOnGround, contactFlags, sphereCount;
+include/draw.h follows.

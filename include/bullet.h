@@ -2,7 +2,7 @@
 #define BULLET_H
 
 /*
- * src/game/bullet.c (enemies): bulletFire/bulletHit/bullet<Kind>Update
+ * src/game/bullet.c (enemies): bulletFire/bulletHit and the per-kind bullet*Update
  * ("Bullet")
  */
 

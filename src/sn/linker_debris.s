@@ -24,16 +24,15 @@
  * Sections are named .<kind>.<vram>:
  *   .debris.*   the linker's buffer contents described above. 114 pieces.
  *   .objdata.*  NOT debris: a variable of the object in front, which its .c
- *               still declares extern (the piece defines the symbol). These were stranded in the old word-
- *               aligned fillers; a piece may start on any byte, so each can
- *               now be defined in its .c (and its piece deleted). Counted as
- *               remaining work, not as linker output.
+ *               declared extern (the piece defined the symbol). None is left:
+ *               the seven were defined in their .c files in the follow-up
+ *               round of 2026-12-10 (a piece may start on any byte). The kind
+ *               stays in the tools (progress.py, demotest) for any later one.
  *   .unowned.*  NOT shown to be debris, and not shown to be anyone's: the
  *               documented unowned items (owner rulings of 2026-12-09).
  *
  * No .debris or .unowned piece defines a symbol, and the link succeeds
- * without one, so no code or data refers to those bytes by name. Each
- * .objdata piece defines the name its object's .c uses for the variable.
+ * without one, so no code or data refers to those bytes by name.
  */
 
 /* 0x801003FC, 3 bytes, behind slotsel.c .rodata, before title.c
@@ -610,16 +609,6 @@
 .section .debris.801EEB6C, "a"
     .byte 0x63, 0x68, 0x61, 0x72
 
-/* 0x801EEBC8, 2 bytes, behind camera.c .data, before player.c
- * .data. OBJECT DATA, not debris: camera.c's two u8 at
- * 0x801EEBC8/0x801EEBC9 (0, 0: camSwing's hold-off counters), which the
- * .c declares extern. It can be defined there now (a gap piece may start on
- * any byte); until then it is placed here. */
-.section .objdata.801EEBC8, "a"
-.globl D_801EEBC8
-D_801EEBC8:
-    .byte 0x00, 0x00
-
 /* 0x801EEBCA, 6 bytes, behind camera.c .data, before player.c
  * .data. Text "?is_bo": MSVC C++ name mangling. */
 .section .debris.801EEBCA, "a"
@@ -642,17 +631,7 @@ D_801EEBC8:
 .section .debris.801EFC88, "a"
     .byte 0x24, 0x62, 0x61, 0x73, 0x69, 0x63, 0x5F, 0x66
 
-/* 0x801EFCA0, 1 byte, behind sched.c .data, before debug.c
- * .data. OBJECT DATA, not debris: prof.c's u8 at 0x801EFCA0 (value
- * 0), the debug flag profDraw tests and that object's whole .data, which the
- * .c declares extern. It can be defined there now (a gap piece may start on
- * any byte); until then it is placed here. */
-.section .objdata.801EFCA0, "a"
-.globl gProfDisplay
-gProfDisplay:
-    .byte 0x00
-
-/* 0x801EFCA1, 15 bytes, behind sched.c .data, before debug.c
+/* 0x801EFCA1, 15 bytes, behind prof.c .data, before debug.c
  * .data. Text "raits@D@@@@MAEP": std::char_traits; MSVC C++ name mangling. */
 .section .debris.801EFCA1, "a"
     .byte 0x72, 0x61, 0x69, 0x74, 0x73, 0x40, 0x44, 0x40
@@ -693,16 +672,6 @@ gProfDisplay:
  * .data. Text "ar". */
 .section .debris.801F022E, "a"
     .byte 0x61, 0x72
-
-/* 0x801F0278, 2 bytes, behind shadow.c .data, before bullet.c
- * .data. OBJECT DATA, not debris: shadow.c's two u8 at
- * 0x801F0278/0x801F0279 (0x78, 0x50), which the .c declares extern. It can
- * be defined there now (a gap piece may start on any byte); until then it is
- * placed here. */
-.section .objdata.801F0278, "a"
-.globl gFootprintAlpha
-gFootprintAlpha:
-    .byte 0x78, 0x50
 
 /* 0x801F027A, 6 bytes, behind shadow.c .data, before bullet.c
  * .data. Text "DU?$ch": MSVC C++ name mangling. */

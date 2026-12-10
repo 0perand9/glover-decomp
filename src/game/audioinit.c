@@ -7,12 +7,15 @@
  * Matching notes (the carve, the seams, the assembler level):
  * notes/matching/audioinit.md.
  */
+/* sndInit is declared below with this file's view of its argument. */
+#define LOCAL_PROTOTYPE_sndInit
 #include "common.h"
 #include "types.h"
 #include "PR/os_message.h"
 #include "actor.h"
 #include "anim.h"
 #include "assets.h"
+#include "audioinit.h"
 #include "draw.h"
 #include "jalloc.h"
 #include "landload.h"
@@ -20,6 +23,7 @@
 #include "objbank.h"
 #include "platform.h"
 #include "screen.h"
+#include "sequencer.h"
 #include "sound.h"
 #include "texbank.h"
 #include "text.h"
@@ -88,8 +92,11 @@ static s32 gAudioHeapUsed = 0;
 /* static: alone in this object's .bss, so on its 16-byte start under
  * either alignment rule (notes/BSS_ALIGNMENT.md; symcheck: same address). */
 static AudioConfig gAudioConfig;
+/* PROTOTYPE EXCEPTION: this file's view of sndInit's argument, AudioConfig,
+ * not sequencer.c's SndConfig (owner ruling 2026-12-10: no casts to unify
+ * the two views); include/sequencer.h's prototype is kept out by
+ * LOCAL_PROTOTYPE_sndInit. */
 extern s32 sndInit(AudioConfig *config);
-extern void sndLoadBank(void *bank, u8 *romAddr);
 
 void audioInit(void) {
     gMusicBank.bank = gAudioBankData;

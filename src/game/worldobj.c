@@ -790,10 +790,10 @@ void quakeUpdate(void) {
             axis = 2;
         }
         if (gQuake.flags & 1) {
-            if (gPlayerActor.col->unk188 != 0) {
+            if (gPlayerActor.col->onGround != 0) {
                 (&gPlayerActor.vel.x)[axis] += amp * 10.0f / gPlayerActor.beh->mass;
             }
-            if (gBall.col->unk188 != 0) {
+            if (gBall.col->onGround != 0) {
                 (&gBall.vel.x)[axis] += amp * 10.0f / gBall.beh->mass;
             }
         }
@@ -853,7 +853,7 @@ void blastAt(Vec3f *pos, f32 hitRange, f32 pushRange, Nme *skip, f32 maxSpeed, f
             gPlayerActor.flags |= 0x1002000;
             gPlayerActor.targetRot.x = 1.5707964f;
             gPlayerActor.targetRot.y = angleWrap(atan2Table(gPlayerActor.vel.x, gPlayerActor.vel.z));
-            gPlayerActor.col->unk188 = 0;
+            gPlayerActor.col->onGround = 0;
         }
     }
     if (hit) {
@@ -871,7 +871,7 @@ void blastAt(Vec3f *pos, f32 hitRange, f32 pushRange, Nme *skip, f32 maxSpeed, f
             gBall.vel.y = MIN(gBall.vel.y + 8.0f, 12.0f);
             actorCapSpeed(&gBall, maxSpeed);
         }
-        gBall.col->unk188 = 0;
+        gBall.col->onGround = 0;
     }
     if (hit) {
         ballDestroy();

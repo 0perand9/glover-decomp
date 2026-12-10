@@ -61,22 +61,10 @@ struct ObjPlane {
     /* 0x74 */ u8    surf;          /* the surface kind */
 }; /* 0x78 */
 
-/* Three of the pictures src/game/game.c binds: "newshadow.bmp",
- * "blastring.bmp" and "gloveprnt.bmp". A record's unk08 is one of them. */
-extern Texture *gTexShadow;
-extern Texture *gTexBlastRing;
-extern Texture *gTexGlovePrint;
-/* A footprint's opacity on the surfaces that take a full one, and the grey
- * it is drawn in there: this object's, but not defined here
- * (notes/matching/shadow.md). */
-extern u8 gFootprintAlpha;
-
 /* This object's .bss: the footprint list. */
 FootprintList gFootprints;
-extern u8 gFootprintGrey;
 
 extern Gfx *gDisplayListHead;
-extern Fog  gFog;
 
 f32 findFloor(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *col);
 
@@ -85,28 +73,28 @@ f32 findFloor(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *col)
 #define gDPPipeSync(pkt)                                                    \
 {                                                                           \
     Gfx *_g = (Gfx *)(pkt);                                                 \
-    _g->w0 = 0xE7000000;                                                    \
+    _g->w0 = G_RDPPIPESYNC << 24;                                           \
     _g->w1 = 0;                                                             \
 }
 
 #define gDPSetRenderMode(pkt, mode)                                         \
 {                                                                           \
     Gfx *_g = (Gfx *)(pkt);                                                 \
-    _g->w0 = 0xB900031D;                                                    \
+    _g->w0 = (G_SETOTHERMODE_L << 24) | 0x00031D;                           \
     _g->w1 = (u32)(mode);                                                   \
 }
 
 #define gDPSetCombine(pkt, muxs0, muxs1)                                    \
 {                                                                           \
     Gfx *_g = (Gfx *)(pkt);                                                 \
-    _g->w0 = 0xFC000000 | ((muxs0) & 0xFFFFFF);                             \
+    _g->w0 = (G_SETCOMBINE << 24) | ((muxs0) & 0xFFFFFF);                   \
     _g->w1 = (u32)(muxs1);                                                  \
 }
 
 #define gDPSetPrimColor(pkt, m, l, r, g, b, a)                              \
 {                                                                           \
     Gfx *_g = (Gfx *)(pkt);                                                 \
-    _g->w0 = 0xFA000000 | (((m) & 0xFF) << 8) | ((l) & 0xFF);               \
+    _g->w0 = (G_SETPRIMCOLOR << 24) | (((m) & 0xFF) << 8) | ((l) & 0xFF);   \
     _g->w1 = (((r) & 0xFF) << 24) | (((g) & 0xFF) << 16) |                  \
              (((b) & 0xFF) << 8) | ((a) & 0xFF);                            \
 }
@@ -123,6 +111,10 @@ ShadQuad gShadQuad = { {
     { { { -1, 0, -1 }, 0, { 0x400, 0x400 }, { 0x00, 0x7F, 0x00, 0xFF } } },
     { { { -1, 0, 1 }, 0, { 0x400, 0 }, { 0x00, 0x7F, 0x00, 0xFF } } },
 } };
+/* A footprint's opacity on the surfaces that take a full one, and the grey
+ * it is drawn in there: this object's last .data (notes/matching/shadow.md). */
+u8 gFootprintAlpha = 0x78;
+u8 gFootprintGrey = 0x50;
 
 f32 sqrtf(f32 x);
 void quatFromUp(Quat *q, Vec3f *dir);
@@ -284,8 +276,8 @@ void footprintsDraw(void) {
 
     {
         Gfx *_g = gDisplayListHead++;
-        _g->w0 = 0xB6000000;
-        _g->w1 = 0x00020000;
+        _g->w0 = G_CLEARGEOMETRYMODE << 24;
+        _g->w1 = G_LIGHTING;
     }
     gDPPipeSync(gDisplayListHead++);
     if (gFog.enable) {
@@ -332,7 +324,7 @@ void footprintsDraw(void) {
         } else {
             fp->size -= MIN(MAX(-fp->sizeRate, (fp->sizeTo - fp->size) / 2.0f), fp->sizeRate);
         }
-        if (gGameState[0].level != 0x28 && fp->tex == gTexBlastRing && fp != gPlayer.footprint && fp->normal.y == 1.0f) {
+        if (gGameState[0].level != LEVEL_SPACE_BOSS_2 && fp->tex == gTexBlastRing && fp != gPlayer.footprint && fp->normal.y == 1.0f) {
             nmeRingPush(fp);
         }
     }
@@ -383,7 +375,7 @@ static void footprintDraw(Footprint *fp) {
     guMtxF2L(mtx.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);
     {
         Gfx *_g = gDisplayListHead++;
-        _g->w0 = 0x01040040;
+        _g->w0 = (G_MTX << 24) | 0x040040;
         _g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;
     }
     fp->vtx[0].ob[0] = 10;
@@ -428,22 +420,22 @@ static void footprintDraw(Footprint *fp) {
     fp->vtx[3].cn[3] = fp->alpha;
     {
         Gfx *_g = gDisplayListHead++;
-        _g->w0 = 0x0400103F;
+        _g->w0 = (G_VTX << 24) | 0x00103F;
         _g->w1 = (u32)fp->vtx;
     }
     {
         Gfx *_g = gDisplayListHead++;
-        _g->w0 = 0xB1040002;
+        _g->w0 = (G_TRI2 << 24) | 0x040002;
         _g->w1 = 0x00060004;
     }
     if (fp->flags & FOOTPRINT_QUAD) {
         Gfx *_g = gDisplayListHead++;
-        _g->w0 = 0xB1000402;
+        _g->w0 = (G_TRI2 << 24) | 0x000402;
         _g->w1 = 0x00040006;
     }
     {
         Gfx *_g = gDisplayListHead++;
-        _g->w0 = 0xBD000000;
+        _g->w0 = G_POPMTX << 24;
         _g->w1 = 0;
     }
 }
@@ -526,22 +518,22 @@ static void shadowDraw(Vec3f *pos, Vec3f *dir, f32 size, f32 dist, u16 alpha, Vt
     guMtxF2L(mtx.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);
     {
         Gfx *_g = gDisplayListHead++;
-        _g->w0 = 0x01040040;
+        _g->w0 = (G_MTX << 24) | 0x040040;
         _g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;
     }
     {
         Gfx *_g = gDisplayListHead++;
-        _g->w0 = 0x0400103F;
+        _g->w0 = (G_VTX << 24) | 0x00103F;
         _g->w1 = (u32)vtx;
     }
     {
         Gfx *_g = gDisplayListHead++;
-        _g->w0 = 0xB1040002;
+        _g->w0 = (G_TRI2 << 24) | 0x040002;
         _g->w1 = 0x00060004;
     }
     {
         Gfx *_g = gDisplayListHead++;
-        _g->w0 = 0xBD000000;
+        _g->w0 = G_POPMTX << 24;
         _g->w1 = 0;
     }
 }
@@ -597,45 +589,45 @@ void shadowsDraw(void) {
     }
     {
         Gfx *_g = gDisplayListHead++;
-        _g->w0 = 0xBA000E02;
+        _g->w0 = (G_SETOTHERMODE_H << 24) | 0x000E02;
         _g->w1 = 0;
     }
     {
         Gfx *_g = gDisplayListHead++;
-        _g->w0 = 0xFD700000;
+        _g->w0 = (G_SETTIMG << 24) | 0x700000;
         _g->w1 = gTexShadow->pixels;
     }
     {
         Gfx *_g = gDisplayListHead++;
-        _g->w0 = 0xF5700000;
+        _g->w0 = (G_SETTILE << 24) | 0x700000;
         _g->w1 = 0x07000000 | 0 | (2 << 18) | ((gTexShadow->maskt & 0xF) << 14) | 0 | (2 << 8) |
                  ((gTexShadow->masks & 0xF) << 4) | 0;
     }
     {
         Gfx *_g = gDisplayListHead++;
-        _g->w0 = 0xE6000000;
+        _g->w0 = G_RDPLOADSYNC << 24;
         _g->w1 = 0;
     }
     {
         Gfx *_g = gDisplayListHead++;
-        _g->w0 = 0xF3000000;
+        _g->w0 = G_LOADBLOCK << 24;
         _g->w1 = 0x07000000 | ((MIN(gTexShadow->width * gTexShadow->height - 1, 0x7FF)) & 0xFFF) << 12 |
                  (((0x800 + MAX(1, gTexShadow->width * 2 / 8) - 1) / MAX(1, gTexShadow->width * 2 / 8)) & 0xFFF);
     }
     {
         Gfx *_g = gDisplayListHead++;
-        _g->w0 = 0xE7000000;
+        _g->w0 = G_RDPPIPESYNC << 24;
         _g->w1 = 0;
     }
     {
         Gfx *_g = gDisplayListHead++;
-        _g->w0 = 0xF5700000 | (((gTexShadow->width * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
+        _g->w0 = (G_SETTILE << 24) | 0x700000 | (((gTexShadow->width * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
         _g->w1 = 0 | 0 | (2 << 18) | ((gTexShadow->maskt & 0xF) << 14) | 0 | (2 << 8) |
                  ((gTexShadow->masks & 0xF) << 4) | 0;
     }
     {
         Gfx *_g = gDisplayListHead++;
-        _g->w0 = 0xF2000000;
+        _g->w0 = G_SETTILESIZE << 24;
         _g->w1 = 0 | (((gTexShadow->width - 1) << 2) & 0xFFF) << 12 | (((gTexShadow->height - 1) << 2) & 0xFFF);
     }
     for (b = gBullets.sentinel.prev; b != &gBullets.sentinel; b = b->prev) {
@@ -682,7 +674,7 @@ void shadowsDraw(void) {
             }
         }
     }
-    if (gGameState[0].level == 0x18) {
+    if (gGameState[0].level == LEVEL_PIRATES_BONUS) {
         water = waterFind(0x9F);
         shadowDraw(&gPlayerActor.pos, &gPlayerActor.shadow->ground->n, gPlayerActor.shadow->size,
                       gPlayerActor.pos.y - water->unk08->pos.y, gPlayerActor.shadow->alpha,
@@ -740,7 +732,7 @@ void shadowsProbe(void) {
     Garib *n;
     void *plat;
 
-    if (gGameState[0].level >= 0x2E) {
+    if (gGameState[0].level >= LEVEL_INTRO) {
         return;
     }
     for (b = gBullets.sentinel.prev; b != &gBullets.sentinel; b = b->prev) {

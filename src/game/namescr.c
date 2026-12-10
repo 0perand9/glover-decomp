@@ -282,7 +282,7 @@ s32 nameScrUpdate(MenuInput *input, State *state) {
             ? 0x7F
             : (((110.0f - gFgSwingAmp[0]) * 255.0f / 110.0f < 0) ? 0 : (110.0f - gFgSwingAmp[0]) * 255.0f / 110.0f / 2.0f))
         : 0x7F;
-    for (k = 0; k < D_801EC860; k++) {
+    for (k = 0; k < gFgObjCount; k++) {
         eulerToQuat(&gFgObjs[k]->orient, &gFgObjs[k]->rot.x);
     }
     for (i = 0; i < sNameRows; i++) {

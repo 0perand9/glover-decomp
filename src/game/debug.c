@@ -5,6 +5,7 @@
 #include "ball.h"
 #include "bullet.h"
 #include "camera.h"
+#include "cheat.h"
 #include "collide.h"
 #include "debug.h"
 #include "draw.h"
@@ -56,10 +57,6 @@ typedef struct Rec {
     /* 0x08 */ u8 pad08[0x14];
 } Rec;
 
-typedef struct Ent {
-    /* 0x00 */ u8 pad00[0x38];
-} Ent;
-
 typedef struct Slot {
     /* 0x00 */ s32 unk00;
     /* 0x04 */ u8 pad04[0x4C];
@@ -81,18 +78,14 @@ static s32 sScreenShotCount = 0;
 extern Rec D_801EAA48[];
 extern Slot gActBehFlags[];
 extern char D_802846F8[];
-extern Ent gLevels[];
+extern Level gLevels[];
 
 extern u32 strlen(const char *s);
-extern void colourPuffRing(Vec3f *v);
-extern void ballHit(void);
 
-extern void cheatCodeDraw(void);
 extern s32 sprintf(void *buf, void *fmt, ...);
 
 static void debugControls(void);
 static void takeScreenShot(void);
-void func_80181DC8(u8 *red, u8 *green, u8 *blue);
 static void func_80181FC4(MdlNode *node);
 static void func_80182018(Actor *actor);
 
@@ -109,7 +102,7 @@ void func_80180A80(void) {
     debugControls();
     pauseMenuUpdate();
     cheatCodeDraw();
-    if (gCheatsOn & 0x20) {
+    if (gCheatsOn & CHEAT_BIT(CHEAT_CONTROL_BALL)) {
         ballCamModeEnter();
     }
     if (gCamera.unk1A4 == 0 && gWorldFrozen == 0) {
@@ -301,7 +294,7 @@ static void debugControls(void) {
         lightTurnBy(&gLights, 0, -0.2f, 0.0f);
         lightTurnBy(&gLights, 1, -0.2f, 0.0f);
     }
-    if (gCheatsOn & 2) {
+    if (gCheatsOn & CHEAT_BIT(CHEAT_CALL_BALL)) {
         if (gPads[gPadPort].pressed[PAD_L] != 0) {
             if (playerHoldsBall() == 0) {
                 if (gBall.owner != (Plat *)&gPlayerActor) {
@@ -335,7 +328,7 @@ static void debugControls(void) {
                 *gDemoCursor = -1;
                 gDemoCursor++;
                 sprintf(D_802846F8, "c:\\n64\\oddballs\\incbins\\records\\%s.moo",
-                        &gLevels[gGameState[0].level]);
+                        gLevels[gGameState[0].level].name);
                 for (i = 0; i < strlen(D_802846F8); i++) {
                     if (D_802846F8[i] == ' ') {
                         D_802846F8[i] = '_';
@@ -354,7 +347,7 @@ static void debugControls(void) {
                 jfree(&gDemoRecord);
                 gDemoMode = 0;
             }
-            gGameState[0].mode = 1;
+            gGameState[0].mode = GAME_MODE_MENU;
             gPalAnimTexCount = 0;
             levelQuit();
             return;

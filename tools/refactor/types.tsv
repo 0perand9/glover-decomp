@@ -15,7 +15,6 @@ Actor	actor
 ActorList	actor
 ActBeh	actor
 ActStats	actor
-struct:StatsTrig	actor
 SurfType	collide
 struct:ObjPlane	collide
 MdlNode	draw

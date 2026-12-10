@@ -42,6 +42,7 @@
 #include "player.h"
 #include "records.h"
 #include "screen.h"
+#include "sequencer.h"
 #include "shadow.h"
 #include "sound.h"
 #include "texbank.h"
@@ -62,16 +63,13 @@ typedef struct ObjPlane {
 } Poly;
 
 
-extern Fog gFog;
-/* The colour table (screen.c), RGBA per entry. */
-extern u8 D_801ED40C[][4];
 
 /* This object's .data, in the ROM's order: the cap on what floats' upward
  * step, the particle kind waterUpdate throws off actors' planes and the push
  * it gives it, four bytes nothing references, the fog distance under water
  * and whether the camera is under water. */
 static f32 gWaterLiftMax = 6.0f;
-static s32 sPlaneDripKind = 10;
+static s32 sPlaneDripKind = PCL_FARDUS;
 static f32 sPlaneDripPush = -6.0f;
 static u8 D_801F1B0C[4] = { 0x00, 0x00, 0xFF, 0x00 };
 static u16 gUnderwaterFogMin = 920;
@@ -79,17 +77,14 @@ static s32 gEyeUnderwater = 0;
 
 /* This object's .bss: underwaterUpdate's sway phase. */
 static s32 gUnderwaterPhase;
-extern Vec3f gViewUp;
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 
 f32 sqrtf(f32 x);
-void actorTopPlane(Actor *a, Vec3f **best, s32 *bestIdx);
+void actorTopPlane(Actor *a, Poly **best, s32 *bestIdx);
 static void underwaterUpdate(void);
-void sndSetVolume(s32 arg0, s32 arg1);
-void sndSetFxMix(s32 arg0, s32 arg1);
 
 void waterListInit(void) {
     gWaters.count = 0;
@@ -115,14 +110,14 @@ void waterAdd(Water *w) {
 #ident "$Revision: 1.49 $"
 
 /* What a surface does to an actor inside its box: classifies it in
- * stats->unk09 (WATER_ABOVE / AFLOAT / UNDER, or WATER_FLAGGED for an actor
+ * stats->waterState (WATER_ABOVE / AFLOAT / UNDER, or WATER_FLAGGED for an actor
  * with flag 0x200000), adds the current when `addCurrent`, damps it,
  * splashes, lifts a floater and, on the way out, bleeds off the vertical
  * speed. Called by waterTestActor every frame, by waterUpdate for PCL_TRAJ
  * particles and by platform.c. */
 void waterActorUpdate(Water *w, Actor *a, s32 addCurrent) {
     Vec3f up;
-    Vec3f *plane;
+    Poly *plane;
     s32 idx;
     f32 bottom;
     f32 prevBottom;
@@ -175,7 +170,7 @@ void waterActorUpdate(Water *w, Actor *a, s32 addCurrent) {
             return;
         }
         if (a->col != NULL) {
-            if (a->col->unk188 == 0 || a->col->planes[0] == NULL) {
+            if (a->col->onGround == 0 || a->col->planes[0] == NULL) {
                 if (w->level - 2.0f < prevBottom && bottom <= w->level - 2.0f) {
                     waterRipples(a->pos.x, w->level, a->pos.z, (s32)(a->radius / 8.0f + 1.0f), 2, NULL, gTexAiRipple, 0x400);
                     if (a == &gBall) {
@@ -184,7 +179,7 @@ void waterActorUpdate(Water *w, Actor *a, s32 addCurrent) {
                 }
             } else if (a->vel.y < 0.0f && a->pos.y < w->level) {
                 actorTopPlane(a, &plane, &idx);
-                vec3AccScaled(&a->vel, plane, -gGravity / 2.0f);
+                vec3AccScaled(&a->vel, &plane->n, -gGravity / 2.0f);
             }
         }
         if (w->level <= prevBottom) {
@@ -311,7 +306,7 @@ void meshAnimateAll(void) {
             meshWaveUv(a->model->root);
         }
     }
-    for (i = 0; i < D_801EC860; i++) {
+    for (i = 0; i < gFgObjCount; i++) {
         a = gFgObjs[i];
         if (a->model->root->flags.h.h32 & MDL_FLAG_UV_ANIM) {
             meshWaveUv(a->model->root);
@@ -502,9 +497,9 @@ static void underwaterUpdate(void) {
         }
     }
     if (gEyeUnderwater) {
-        r = (gGameState[0].level == 0x18) ? 0x15 : 0x2B;
-        g = (gGameState[0].level == 0x18) ? 0x68 : 0xD0;
-        b = (gGameState[0].level == 0x18) ? 0x4C : 0x99;
+        r = (gGameState[0].level == LEVEL_PIRATES_BONUS) ? 0x15 : 0x2B;
+        g = (gGameState[0].level == LEVEL_PIRATES_BONUS) ? 0x68 : 0xD0;
+        b = (gGameState[0].level == LEVEL_PIRATES_BONUS) ? 0x4C : 0x99;
         dist = gUnderwaterFogMin;
         alpha = 0;
     } else {
@@ -512,7 +507,7 @@ static void underwaterUpdate(void) {
         g = D_8028D7E0.g;
         b = D_8028D7E0.b;
         dist = D_8028D7E0.min;
-        alpha = (gGameState[0].level == 6) ? D_801ED40C[6][3] : 0xFF;
+        alpha = (gGameState[0].level == LEVEL_HUB_7) ? D_801ED40C[6][3] : 0xFF;
     }
     d = gFog.r - r;
     if (ABS(d) > 1.0f) {
@@ -581,7 +576,7 @@ static void underwaterUpdate(void) {
         sndSetFxMix(gMusic.handle, 0);
         sndSetVolume(gMusic.handle, 0x50);
         if (!(gCheatsOn & 0x400)) {
-            if (gGameState[0].level < 0x2E) {
+            if (gGameState[0].level < LEVEL_INTRO) {
                 gViewFovTarget = 0x2D;
             } else {
                 gViewFovTarget = 0x23;

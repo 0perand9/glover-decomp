@@ -19,6 +19,7 @@
 #include "anim.h"
 #include "bullet.h"
 #include "camera.h"
+#include "crc.h"
 #include "draw.h"
 #include "game.h"
 #include "jalloc.h"
@@ -171,7 +172,6 @@ static PclKind gPclKinds[PCL_KIND_COUNT] = {
 ActBeh gPclBeh[PCL_MAX];
 Pcl gPcls[PCL_MAX];
 
-s32 crcString(char *name);
 int sprintf(char *dst, const char *fmt, ...);
 
 /* Sets the particle system up. Counts the frames of every texture whose
@@ -257,7 +257,7 @@ Pcl *pclSpawn(s32 kind, Vec3f *pos, Vec3f *vel, s32 after, s32 reuse) {
     if (gPclOff != 0) {
         return NULL;
     }
-    if (gGameState[0].level != 0x28) {
+    if (gGameState[0].level != LEVEL_SPACE_BOSS_2) {
         if (vec3DistSq(&gCamEye.pos, pos) > 2250000.0f) {
             return NULL;
         }

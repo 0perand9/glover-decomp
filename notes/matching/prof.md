@@ -26,8 +26,12 @@ alone; `static` since refactor step 2. Measured byte-identical: both stay on
 their addresses (0x640 bytes each; the first is 32-aligned and the second
 follows directly, so the static rule's 4-byte alignment changes nothing).
 
-`gProfDisplay`, this object's whole .data (one u8 at 0x801EFCA0), is still
-defined in src/sn/linker_debris.s as an .objdata piece.
+`gProfDisplay`, this object's whole .data (one u8 at 0x801EFCA0), is defined
+here (follow-up round, 2026-12-10). Until then it was an .objdata piece of
+src/sn/linker_debris.s; defining it needed linker_scripts/rom.ld to place the
+debris piece 0x801EFCA1 after prof.c's .data instead of in front of it
+(prof.c's .data starts on its ALIGN(16) at 0x801EFCA0). ROM, layout-check
+and symbols identical; prof.c.o's .data 0 -> 1 byte, objcheck line re-saved.
 
 ## profNewFrame
 

@@ -83,7 +83,7 @@ extern u8 D_802846F8[];
     gVtxHead[vi].v.cn[2] = sp4C->b;              \
     gVtxHead[vi].v.cn[3] = D_801EC879;
 
-#define GVTXW0(n) ((((((n) * 3) << 10) | ((((n) * 3) << 4) - 1)) & 0xFFFF) | 0x04000000)
+#define GVTXW0(n) ((((((n) * 3) << 10) | ((((n) * 3) << 4) - 1)) & 0xFFFF) | (G_VTX << 24))
 #define TRI1(v0, v1, v2) (((((v0) * 2) & 0xFF) << 16) | ((((v1) * 2) & 0xFF) << 8) | (((v2) * 2) & 0xFF))
 #define EMIT(vi, fld)                              \
     sp2C = sp28 + sp34->fld;                       \
@@ -680,7 +680,7 @@ void objFind(ActSkel **out, s32 key, u8 *name, s32 verbose) {
     }
     if (verbose != 0) {
         stopDrawing("fondobj");
-        gGameState[0].mode = 0xD;
+        gGameState[0].mode = GAME_MODE_ERROR;
     }
     return;
 }
@@ -747,7 +747,7 @@ s32 loadLandscape(s32 count) {
         p = p + size.v;
         if (p >= D_B04D5890) {
             stopDrawing("loadlandscape");
-            gGameState[0].mode = 0xD;
+            gGameState[0].mode = GAME_MODE_ERROR;
             sprintf(gGameState[0].errorText, "LEVEL UNPLAYABLE - NO LEV FILE");
             return 0;
         }
@@ -776,7 +776,7 @@ s32 loadRecord(s32 count) {
         p = p + size.v;
         if (p >= D_B077DE20) {
             stopDrawing("loadrecord");
-            gGameState[0].mode = 0xD;
+            gGameState[0].mode = GAME_MODE_ERROR;
             sprintf(gGameState[0].errorText, "LEVEL UNPLAYABLE - NO MOO FILE");
             return 0;
         }
@@ -822,7 +822,7 @@ void meshDraw(MdlNode *node) {
     sp48 = 0;
     sp50 = sp20->unk0C;
     sp54 = gDisplayListHead++;
-    sp54->w0 = 0xE7000000;
+    sp54->w0 = G_RDPPIPESYNC << 24;
     sp54->w1 = 0;
 
     sp10 = 0;
@@ -856,12 +856,12 @@ void meshDraw(MdlNode *node) {
             if (sp48 != *(node->mesh->textures + (sp1C + sp18) - 10)) {
                 sp48 = *(node->mesh->textures + (sp1C + sp18) - 10);
                 sp54 = gDisplayListHead++;
-                sp54->w0 = 0xE7000000;
+                sp54->w0 = G_RDPPIPESYNC << 24;
                 sp54->w1 = 0;
                 texLoad(sp48);
             }
             sp54 = gDisplayListHead++;
-            sp54->w0 = 0xBF000000;
+            sp54->w0 = G_TRI1 << 24;
             sp54->w1 = TRI1(sp1C * 3 + 2, sp1C * 3, sp1C * 3 + 1);
             sp1C++;
         }
@@ -898,12 +898,12 @@ void meshDraw(MdlNode *node) {
             if (sp48 != node->mesh->textures[sp18]) {
                 sp48 = node->mesh->textures[sp18];
                 sp54 = gDisplayListHead++;
-                sp54->w0 = 0xE7000000;
+                sp54->w0 = G_RDPPIPESYNC << 24;
                 sp54->w1 = 0;
                 texLoad(sp48);
             }
             sp54 = gDisplayListHead++;
-            sp54->w0 = 0xBF000000;
+            sp54->w0 = G_TRI1 << 24;
             sp54->w1 = TRI1(sp44++, sp44++, sp44++);
             sp18++;
             sp10++;
@@ -944,7 +944,7 @@ void meshDrawColour2(MdlNode *node) {
     sp48 = 0;
     sp50 = sp20->colours2;
     sp54 = gDisplayListHead++;
-    sp54->w0 = 0xE7000000;
+    sp54->w0 = G_RDPPIPESYNC << 24;
     sp54->w1 = 0;
 
     sp10 = 0;
@@ -970,7 +970,7 @@ void meshDrawColour2(MdlNode *node) {
         sp54->w0 = GVTXW0(10);
         sp54->w1 = (u32)sp38;
         sp54 = gDisplayListHead++;
-        sp54->w0 = 0xE7000000;
+        sp54->w0 = G_RDPPIPESYNC << 24;
         sp54->w1 = 0;
         sp1C = 0;
         for (;;) {
@@ -980,12 +980,12 @@ void meshDrawColour2(MdlNode *node) {
             if (sp48 != *(node->mesh->textures + (sp1C + sp18) - 10)) {
                 sp48 = *(node->mesh->textures + (sp1C + sp18) - 10);
                 sp54 = gDisplayListHead++;
-                sp54->w0 = 0xE7000000;
+                sp54->w0 = G_RDPPIPESYNC << 24;
                 sp54->w1 = 0;
                 texLoad(sp48);
             }
             sp54 = gDisplayListHead++;
-            sp54->w0 = 0xBF000000;
+            sp54->w0 = G_TRI1 << 24;
             sp54->w1 = TRI1(sp1C * 3 + 2, sp1C * 3, sp1C * 3 + 1);
             sp1C++;
         }
@@ -1021,19 +1021,19 @@ void meshDrawColour2(MdlNode *node) {
             if (sp48 != node->mesh->textures[sp18]) {
                 sp48 = node->mesh->textures[sp18];
                 sp54 = gDisplayListHead++;
-                sp54->w0 = 0xE7000000;
+                sp54->w0 = G_RDPPIPESYNC << 24;
                 sp54->w1 = 0;
                 texLoad(sp48);
             }
             sp54 = gDisplayListHead++;
-            sp54->w0 = 0xBF000000;
+            sp54->w0 = G_TRI1 << 24;
             sp54->w1 = TRI1(sp44++, sp44++, sp44++);
             sp18++;
             sp10++;
         }
     }
     sp54 = gDisplayListHead++;
-    sp54->w0 = 0xE7000000;
+    sp54->w0 = G_RDPPIPESYNC << 24;
     sp54->w1 = 0;
 }
 
@@ -1050,7 +1050,7 @@ void texLoad(Texture *tex) {
 
     case 2:
         gfx = gDisplayListHead++;
-        gfx->w0 = 0xBA000E02;
+        gfx->w0 = (G_SETOTHERMODE_H << 24) | 0x000E02;
         gfx->w1 = 0;
         if (D_801EC7EC != 0) {
             gfx = gDisplayListHead++;
@@ -1060,19 +1060,19 @@ void texLoad(Texture *tex) {
             gfx->w0 = ((tex->fmt & 7) << 21) | 0xF5100000;
             gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (1 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xE6000000;
+            gfx->w0 = G_RDPLOADSYNC << 24;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF3000000;
+            gfx->w0 = G_LOADBLOCK << 24;
             gfx->w1 = 0x07000000 | ((MIN(tex->width * tex->height - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, tex->width * 2 / 8) - 1) / MAX(1, tex->width * 2 / 8)) & 0xFFF);
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xE7000000;
+            gfx->w0 = G_RDPPIPESYNC << 24;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF5000000 | ((tex->fmt & 7) << 21) | 0x00100000 | (((tex->width * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w0 = (G_SETTILE << 24) | ((tex->fmt & 7) << 21) | 0x00100000 | (((tex->width * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
             gfx->w1 = 0 | 0 | (1 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (1 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF2000000;
+            gfx->w0 = G_SETTILESIZE << 24;
             gfx->w1 = 0 | (((tex->width - 1) << 2) & 0xFFF) << 12 | (((tex->height - 1) << 2) & 0xFFF);
         } else {
             gfx = gDisplayListHead++;
@@ -1082,43 +1082,43 @@ void texLoad(Texture *tex) {
             gfx->w0 = ((tex->fmt & 7) << 21) | 0xF5100000;
             gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (0 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xE6000000;
+            gfx->w0 = G_RDPLOADSYNC << 24;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF3000000;
+            gfx->w0 = G_LOADBLOCK << 24;
             gfx->w1 = 0x07000000 | ((MIN(tex->width * tex->height - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, tex->width * 2 / 8) - 1) / MAX(1, tex->width * 2 / 8)) & 0xFFF);
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xE7000000;
+            gfx->w0 = G_RDPPIPESYNC << 24;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF5000000 | ((tex->fmt & 7) << 21) | 0x00100000 | (((tex->width * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w0 = (G_SETTILE << 24) | ((tex->fmt & 7) << 21) | 0x00100000 | (((tex->width * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
             gfx->w1 = 0 | 0 | (0 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (0 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF2000000;
+            gfx->w0 = G_SETTILESIZE << 24;
             gfx->w1 = 0 | (((tex->width - 1) << 2) & 0xFFF) << 12 | (((tex->height - 1) << 2) & 0xFFF);
         }
         break;
     case 1:
         gfx = gDisplayListHead++;
-        gfx->w0 = 0xBA000E02;
+        gfx->w0 = (G_SETOTHERMODE_H << 24) | 0x000E02;
         gfx->w1 = 0x8000;
         gfx = gDisplayListHead++;
-        gfx->w0 = 0xFD100000;
+        gfx->w0 = (G_SETTIMG << 24) | 0x100000;
         gfx->w1 = tex->palette;
         gfx = gDisplayListHead++;
-        gfx->w0 = 0xE8000000;
+        gfx->w0 = G_RDPTILESYNC << 24;
         gfx->w1 = 0;
         gfx = gDisplayListHead++;
-        gfx->w0 = 0xF5000100;
+        gfx->w0 = (G_SETTILE << 24) | 0x000100;
         gfx->w1 = 0x07000000;
         gfx = gDisplayListHead++;
-        gfx->w0 = 0xE6000000;
+        gfx->w0 = G_RDPLOADSYNC << 24;
         gfx->w1 = 0;
         gfx = gDisplayListHead++;
-        gfx->w0 = 0xF0000000;
+        gfx->w0 = G_LOADTLUT << 24;
         gfx->w1 = 0x073FC000;
         gfx = gDisplayListHead++;
-        gfx->w0 = 0xE7000000;
+        gfx->w0 = G_RDPPIPESYNC << 24;
         gfx->w1 = 0;
         if (D_801EC7EC != 0) {
             gfx = gDisplayListHead++;
@@ -1128,19 +1128,19 @@ void texLoad(Texture *tex) {
             gfx->w0 = ((tex->fmt & 7) << 21) | 0xF5100000;
             gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (1 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xE6000000;
+            gfx->w0 = G_RDPLOADSYNC << 24;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF3000000;
+            gfx->w0 = G_LOADBLOCK << 24;
             gfx->w1 = 0x07000000 | ((MIN(((tex->width * tex->height + 1) >> 1) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, tex->width / 8) - 1) / MAX(1, tex->width / 8)) & 0xFFF);
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xE7000000;
+            gfx->w0 = G_RDPPIPESYNC << 24;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF5000000 | ((tex->fmt & 7) << 21) | 0x00080000 | (((tex->width + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w0 = (G_SETTILE << 24) | ((tex->fmt & 7) << 21) | 0x00080000 | (((tex->width + 7) >> 3) & 0x1FF) << 9 | 0;
             gfx->w1 = 0 | 0 | (1 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (1 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF2000000;
+            gfx->w0 = G_SETTILESIZE << 24;
             gfx->w1 = 0 | (((tex->width - 1) << 2) & 0xFFF) << 12 | (((tex->height - 1) << 2) & 0xFFF);
         } else {
             gfx = gDisplayListHead++;
@@ -1150,43 +1150,43 @@ void texLoad(Texture *tex) {
             gfx->w0 = ((tex->fmt & 7) << 21) | 0xF5100000;
             gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (0 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xE6000000;
+            gfx->w0 = G_RDPLOADSYNC << 24;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF3000000;
+            gfx->w0 = G_LOADBLOCK << 24;
             gfx->w1 = 0x07000000 | ((MIN(((tex->width * tex->height + 1) >> 1) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, tex->width / 8) - 1) / MAX(1, tex->width / 8)) & 0xFFF);
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xE7000000;
+            gfx->w0 = G_RDPPIPESYNC << 24;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF5000000 | ((tex->fmt & 7) << 21) | 0x00080000 | (((tex->width + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w0 = (G_SETTILE << 24) | ((tex->fmt & 7) << 21) | 0x00080000 | (((tex->width + 7) >> 3) & 0x1FF) << 9 | 0;
             gfx->w1 = 0 | 0 | (0 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (0 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF2000000;
+            gfx->w0 = G_SETTILESIZE << 24;
             gfx->w1 = 0 | (((tex->width - 1) << 2) & 0xFFF) << 12 | (((tex->height - 1) << 2) & 0xFFF);
         }
         break;
     case 0:
         gfx = gDisplayListHead++;
-        gfx->w0 = 0xBA000E02;
+        gfx->w0 = (G_SETOTHERMODE_H << 24) | 0x000E02;
         gfx->w1 = 0x8000;
         gfx = gDisplayListHead++;
-        gfx->w0 = 0xFD100000;
+        gfx->w0 = (G_SETTIMG << 24) | 0x100000;
         gfx->w1 = tex->palette;
         gfx = gDisplayListHead++;
-        gfx->w0 = 0xE8000000;
+        gfx->w0 = G_RDPTILESYNC << 24;
         gfx->w1 = 0;
         gfx = gDisplayListHead++;
-        gfx->w0 = 0xF5000100;
+        gfx->w0 = (G_SETTILE << 24) | 0x000100;
         gfx->w1 = 0x07000000;
         gfx = gDisplayListHead++;
-        gfx->w0 = 0xE6000000;
+        gfx->w0 = G_RDPLOADSYNC << 24;
         gfx->w1 = 0;
         gfx = gDisplayListHead++;
-        gfx->w0 = 0xF0000000;
+        gfx->w0 = G_LOADTLUT << 24;
         gfx->w1 = 0x0703C000;
         gfx = gDisplayListHead++;
-        gfx->w0 = 0xE7000000;
+        gfx->w0 = G_RDPPIPESYNC << 24;
         gfx->w1 = 0;
         if (D_801EC7EC != 0) {
             gfx = gDisplayListHead++;
@@ -1196,19 +1196,19 @@ void texLoad(Texture *tex) {
             gfx->w0 = ((tex->fmt & 7) << 21) | 0xF5100000;
             gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (1 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xE6000000;
+            gfx->w0 = G_RDPLOADSYNC << 24;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF3000000;
+            gfx->w0 = G_LOADBLOCK << 24;
             gfx->w1 = 0x07000000 | ((MIN(((tex->width * tex->height + 3) >> 2) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, tex->width / 16) - 1) / MAX(1, tex->width / 16)) & 0xFFF);
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xE7000000;
+            gfx->w0 = G_RDPPIPESYNC << 24;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF5000000 | ((tex->fmt & 7) << 21) | 0x00000000 | (((tex->width / 2 + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w0 = (G_SETTILE << 24) | ((tex->fmt & 7) << 21) | (G_SPNOOP << 24) | (((tex->width / 2 + 7) >> 3) & 0x1FF) << 9 | 0;
             gfx->w1 = 0 | 0 | (1 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (1 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF2000000;
+            gfx->w0 = G_SETTILESIZE << 24;
             gfx->w1 = 0 | (((tex->width - 1) << 2) & 0xFFF) << 12 | (((tex->height - 1) << 2) & 0xFFF);
         } else {
             gfx = gDisplayListHead++;
@@ -1218,19 +1218,19 @@ void texLoad(Texture *tex) {
             gfx->w0 = ((tex->fmt & 7) << 21) | 0xF5100000;
             gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (0 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xE6000000;
+            gfx->w0 = G_RDPLOADSYNC << 24;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF3000000;
+            gfx->w0 = G_LOADBLOCK << 24;
             gfx->w1 = 0x07000000 | ((MIN(((tex->width * tex->height + 3) >> 2) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, tex->width / 16) - 1) / MAX(1, tex->width / 16)) & 0xFFF);
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xE7000000;
+            gfx->w0 = G_RDPPIPESYNC << 24;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF5000000 | ((tex->fmt & 7) << 21) | 0x00000000 | (((tex->width / 2 + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w0 = (G_SETTILE << 24) | ((tex->fmt & 7) << 21) | (G_SPNOOP << 24) | (((tex->width / 2 + 7) >> 3) & 0x1FF) << 9 | 0;
             gfx->w1 = 0 | 0 | (0 << 18) | ((tex->maskt & 0xF) << 14) | 0 | (0 << 8) | ((tex->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF2000000;
+            gfx->w0 = G_SETTILESIZE << 24;
             gfx->w1 = 0 | (((tex->width - 1) << 2) & 0xFFF) << 12 | (((tex->height - 1) << 2) & 0xFFF);
         }
         break;

@@ -49,10 +49,13 @@ One collision triangle, what findFloor hands back: the plane's normal first
 ## gFootprintAlpha and gFootprintGrey
 
 A footprint's opacity on the surfaces that take a full one, and the grey
-it is drawn in there. This object's last .data, 0x801F0278 and 0x801F0279,
-and NOT DEFINED: they end at 0x801F027A, off a word boundary, in front of
-six bytes of fill, where a `data` filler cannot start; they stay in
-main_data_r43z (the landload.c precedent).
+it is drawn in there. This object's last .data, 0x801F0278 and 0x801F0279.
+They end off a word boundary, in front of six bytes of debris, and until the
+follow-up round of 2026-12-10 were a piece of src/sn/linker_debris.s (with
+gFootprintGrey an offset line in hardcoded_syms.txt); since the link's gap
+rule lets a piece start on any byte, shadow.c defines them after gShadQuad.
+ROM and symbols identical; rom.ld still names the deleted
+`.objdata.801F0278` piece, which matches nothing.
 
 ## The local display-list macros
 
@@ -348,3 +351,11 @@ struct FootprintList {
     /* 0x90 */ s32  count;
 }; /* 0x94 */
 ```
+
+## footprintStep's prototype (follow-up round, 2026-12-10)
+
+The definition's `s16 side` is the ROM's: with `s32 side` func_801A87CC
+changes. player.c declares it `void footprintStep(s32 a);`. Measured: with
+`void footprintStep(s16 side);` in include/shadow.h and player.c's line
+dropped, all 185 objects are byte-identical. Once group B's player.c
+declared it `(s16 side)` itself, the prototype went into include/shadow.h.

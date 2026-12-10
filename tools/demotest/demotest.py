@@ -145,12 +145,12 @@ class Runner:
         (a level loading, a slow frame) what RAM holds depends on how far it
         has got when the VI fires, which is timing, not behaviour."""
         lay = self.lay
-        if "gMainThread" not in lay.addr or "gGameMesgQ" not in lay.addr:
+        if not lay.has("gMainThread") or not lay.has("gGameMesgQ"):
             return True
-        t = lay.addr["gMainThread"]
+        t = lay.sym("gMainThread")
         queue, = struct.unpack(">I", self.core.read(t + 0x08, 4))
         state, = struct.unpack(">H", self.core.read(t + 0x10, 2))
-        return state == 8 and queue == lay.addr["gGameMesgQ"]
+        return state == 8 and queue == lay.sym("gGameMesgQ")
 
     def screen(self):
         fr = self.core.frame()
@@ -341,8 +341,15 @@ def run_many(jobs, parallel):
 
 
 def load(path):
+    """A run's samples, their record keys by the newest names (notes/names), so
+    that references recorded before a rename compare with a run after it."""
     with gzip.open(path, "rt") as f:
-        return json.load(f)
+        r = json.load(f)
+    ren = L.renames()
+    for s in r.get("samples", ()):
+        if any(n in ren for n in s.get("rec", ())):
+            s["rec"] = {ren.get(n, n): h for n, h in s["rec"].items()}
+    return r
 
 
 class Lockstep:
@@ -604,7 +611,8 @@ def localize(name, tag, ref, test, i, core, threads, rom_ref, rom_test, lay_ref_
     lo = test["samples"][i - 1]["vi"] + 1 if i > 0 else 1
     wd = os.path.join(SCRATCH, "diff-" + tag, name)
     os.makedirs(wd, exist_ok=True)
-    same = lay_ref.addr == lay_test.addr
+    same = ({lay_ref.canon(k): v for k, v in lay_ref.addr.items()}
+            == {lay_test.canon(k): v for k, v in lay_test.addr.items()})    # renames aside
     ls = Lockstep(core, threads, (rom_ref, lay_ref_path), (rom_test, lay_test_path), name, every=1, start=lo)
     lines = []
     try:

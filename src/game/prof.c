@@ -26,6 +26,9 @@ typedef struct ProfTimer {
     /* 0x9F */ u8   count;       /* samples taken this frame */
 } ProfTimer;
 
+/* This object's .data: whether profDraw draws (debug.c cycles it 0..2). */
+u8 gProfDisplay = 0;
+
 static ProfTimer sProfLast[PROF_TIMERS]; /* the last complete frame, which is drawn */
 static ProfTimer sProfCur[PROF_TIMERS];  /* the frame being measured */
 extern u32 gFrameStartCount;           /* osGetCount() at the top of the frame */
@@ -40,35 +43,35 @@ extern s32 sprintf(void *buf, void *fmt, ...);
 #define gDPPipeSync(pkt)                                                    \
 {                                                                           \
     Gfx *_g = (Gfx *)(pkt);                                                 \
-    _g->w0 = 0xE7000000;                                                    \
+    _g->w0 = G_RDPPIPESYNC << 24;                                           \
     _g->w1 = 0;                                                             \
 }
 
 #define gDPSetRenderMode(pkt, mode)                                         \
 {                                                                           \
     Gfx *_g = (Gfx *)(pkt);                                                 \
-    _g->w0 = 0xB900031D;                                                    \
+    _g->w0 = (G_SETOTHERMODE_L << 24) | 0x00031D;                           \
     _g->w1 = (u32)(mode);                                                   \
 }
 
 #define gDPSetCycleType(pkt, type)                                          \
 {                                                                           \
     Gfx *_g = (Gfx *)(pkt);                                                 \
-    _g->w0 = 0xBA001402;                                                    \
+    _g->w0 = (G_SETOTHERMODE_H << 24) | 0x001402;                           \
     _g->w1 = (u32)(type);                                                   \
 }
 
 #define gDPSetFillColor(pkt, d)                                             \
 {                                                                           \
     Gfx *_g = (Gfx *)(pkt);                                                 \
-    _g->w0 = 0xF7000000;                                                    \
+    _g->w0 = G_SETFILLCOLOR << 24;                                          \
     _g->w1 = (u32)(d);                                                      \
 }
 
 #define gDPFillRectangle(pkt, ulx, uly, lrx, lry)                           \
 {                                                                           \
     Gfx *_g = (Gfx *)(pkt);                                                 \
-    _g->w0 = 0xF6000000 | (((lrx) & 0x3FF) << 14) | (((lry) & 0x3FF) << 2); \
+    _g->w0 = (G_FILLRECT << 24) | (((lrx) & 0x3FF) << 14) | (((lry) & 0x3FF) << 2); \
     _g->w1 = (((ulx) & 0x3FF) << 14) | (((uly) & 0x3FF) << 2);              \
 }
 

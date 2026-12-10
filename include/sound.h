@@ -82,6 +82,7 @@ void ambSndStopAll(void);
 void ambSndUpdate(void);
 s32 sfxPlay(s32 sound, u8 vol, u8 pan, u8 pitch);
 void cueUpdate(void);
+void sfxSetRange(s32 range); /* nothing calls it */
 
 extern s32 gSfxRange;
 extern s32 gSfxReverb;

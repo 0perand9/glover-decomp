@@ -12,6 +12,7 @@
 #include "types.h"
 #include "actor.h"
 #include "anim.h"
+#include "crc.h"
 #include "draw.h"
 #include "landload.h"
 #include "main.h"
@@ -38,9 +39,6 @@ extern f32 cosf(f32);
 extern void guMtxCatF(f32 m[4][4], f32 n[4][4], f32 res[4][4]);
 
 extern s32 sprintf(void *buf, void *fmt, ...);
-extern s32 crcString(char *arg0);
-extern void screenSprBuild(ScreenSpr *arg0);
-extern void screenSprLink(ScreenSpr *node);
 
 /* .data, in the ROM's order (notes/code_80147000_DATA.md): the zero vector,
  * the identity quaternions and the random-number state. This object's by
@@ -71,13 +69,10 @@ f32  vecXZDistSq(Vec3f *a, Vec3f *b);
 void snapToZero(f32 *p);
 void mtxStackLoad(MtxF *m);
 void mtxStackCopyTop(void);
-void vec3RotateAxisAngle(Vec3f *dst, Vec3f *src, Quat *q);
-void screenObjInit(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 
 /* Defined below, called above their definitions. */
 void quatSlerp(Quat *from, Quat *to, f32 t, Quat *res);
-void quatToAxisAngle(Quat *dst, Quat *src);
 
 /* The XZ forms below touch x and z only: the ground-plane versions of their
  * 3D neighbours. */

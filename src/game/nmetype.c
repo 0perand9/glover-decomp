@@ -1091,7 +1091,7 @@ void nmeUpdateChuck(Nme *o) {
             o->ai.cooldown = 0x46;
             o->ai.unk188 = 0x46;
         } else {
-            if (o->actor.col->unk188 != 0 && (o->ai.flags & NME_FLAG_HIT)) {
+            if (o->actor.col->onGround != 0 && (o->ai.flags & NME_FLAG_HIT)) {
                 sfxPlayAt(0x6D, &o->actor.pos, 0x64, 0x87);
                 o->actor.vel.y = 5.0f;
             }
@@ -1110,7 +1110,7 @@ void nmeUpdateFrog(Nme *o) {
     if (o->ai.instr.op == NME_OP_JUMP && o->ai.stepTime == 2) {
         sfxPlayAt(0x68, &o->actor.pos, 0x32, 0x8C);
     }
-    if (o->actor.col->unk188 != 0) {
+    if (o->actor.col->onGround != 0) {
         if (o->actor.anim->seg != 7) {
             if (nmeAnimPassed(35.0f, o) != 0) {
                 sfxPlayAt(0xDA, &o->actor.pos, 0x32, 0x80);
@@ -1238,7 +1238,7 @@ void nmeUpdateTracey(Nme *o) {
             sfxPlayAt(0x7D, &o->actor.pos, 0x64, 0x80);
         }
         o->actor.flags |= 0x80080000;
-        if (o->actor.col->unk188 != 0 && o->actor.col->unk189 == 0) {
+        if (o->actor.col->onGround != 0 && o->actor.col->wasOnGround == 0) {
             sfxPlayAt(0x2A, &o->actor.pos, 0xC8, 0x80);
             quakeStartAt(&o->actor.pos, 6, 2000.0f, 1000.0f, 1, 2);
             pclRing5(&o->actor.pos, -20.0f);
@@ -1419,7 +1419,7 @@ void nmeUpdateJoff(Nme *o) {
         o->actor.stats->unk30 = o->actor.stats->unk30 - 1;
     }
 
-    if (o->actor.col->unk188 != 0 && o->actor.shadow->groundDist <= o->actor.radius + 4.0f) {
+    if (o->actor.col->onGround != 0 && o->actor.shadow->groundDist <= o->actor.radius + 4.0f) {
         o->actor.flags &= ~0x80000;
     } else {
         o->actor.flags |= 0x80000;
@@ -1485,7 +1485,7 @@ void nmeUpdateJoff(Nme *o) {
         }
     }
 
-    if (o->actor.anim->seg == 8 && o->actor.col->unk188 != 0 && o->actor.col->unk189 == 0) {
+    if (o->actor.anim->seg == 8 && o->actor.col->onGround != 0 && o->actor.col->wasOnGround == 0) {
         sfxPlayAt(0xD, &o->actor.pos, 0xFF, 0x80);
         nmeSpawnRing(&o->actor.pos, 0x15, -o->actor.radius / 1.1, -0.7f);
         quakeStartAt(&o->actor.pos, 5, 5000.0f, 2500.0f, 1, 3);
@@ -1516,7 +1516,7 @@ void nmeUpdateJoff(Nme *o) {
         }
     }
 
-    if ((o->actor.flags & 0x4000000) && o->ai.pause == 0 && gBall.col->unk188 == 0 &&
+    if ((o->actor.flags & 0x4000000) && o->ai.pause == 0 && gBall.col->onGround == 0 &&
         gPlayer.deathTimer == 0 && (gBall.owner == NULL || gPlayer.unk23 != 0)) {
         o->actor.stats->unk30 = 0x14;
         sfxPlayAt(0x75, &o->actor.pos, 0x64, 0x46);
@@ -1672,7 +1672,7 @@ void nmeUpdateCancer(Nme *o) {
         }
     } else {
         if (o->ai.attackTime == 0) {
-            if (o->actor.col->unk188 != 0 && o->actor.anim->seg == 15 && gBallState.state != 2) {
+            if (o->actor.col->onGround != 0 && o->actor.anim->seg == 15 && gBallState.state != 2) {
                 if (vec3Dist(&o->actor.pos, &gPlayerActor.pos) < 100.0f &&
                     actorFacesActor(&o->actor, &gPlayerActor, 1.0f)) {
                     v.x = gPlayerActor.pos.x - o->actor.pos.x;
@@ -1870,7 +1870,7 @@ void nmeRingPush(Footprint *p) {
     f32 d;
 
     if (p->alpha > 0x14) {
-        if (gPlayerActor.col->unk188 != 0 && !(gPlayer.unk55C & 1) && gPlayerStats[PSTAT_HURT_FRAMES] == 0 && gPlayer.deathTimer == 0) {
+        if (gPlayerActor.col->onGround != 0 && !(gPlayer.unk55C & 1) && gPlayerStats[PSTAT_HURT_FRAMES] == 0 && gPlayer.deathTimer == 0) {
             vecXZSub(&dir, &gPlayerActor.pos, &p->pos);
             d = sqrtf(dir.x * dir.x + dir.z * dir.z);
             if (d < p->size * 10.0f && p->size * 7.5 < d) {
@@ -1880,7 +1880,7 @@ void nmeRingPush(Footprint *p) {
                 gPlayerActor.vel.y = 6.0f;
             }
         }
-        if (gBall.col->unk188 != 0) {
+        if (gBall.col->onGround != 0) {
             vecXZSub(&dir, &gBall.pos, &p->pos);
             d = sqrtf(dir.x * dir.x + dir.z * dir.z);
             if (d < p->size * 10.0f && p->size * 7.0f < d) {
@@ -2042,7 +2042,7 @@ void nmeUpdateRobot(Nme *o) {
     o->actor.vel.y = 0.0f;
     o->actor.stats->unk08 = 0;
 
-    if (gPlayerActor.col->unk188 != 0 && gPlayerActor.col->plats[2] != NULL && gPlayerActor.col->plats[2]->act.vel.y < 0.0f) {
+    if (gPlayerActor.col->onGround != 0 && gPlayerActor.col->plats[2] != NULL && gPlayerActor.col->plats[2]->act.vel.y < 0.0f) {
         for (i = 0; i < 4; i++) {
             if (gPlayerActor.col->planes[i] != NULL && gPlayerActor.col->planes[i]->n.y < 0.0f) {
                 playerDie(3);
@@ -2059,7 +2059,7 @@ void nmeUpdateRobot(Nme *o) {
         gPlayerActor.vel.x = gPlayerActor.vel.y = gPlayerActor.vel.z = 0.0f;
         gPlayerActor.flags &= ~0x11;
     }
-    if (gBall.col->unk188 != 0 && gBall.col->plats[2] != NULL && gBall.col->plats[2]->act.vel.y < 0.0f) {
+    if (gBall.col->onGround != 0 && gBall.col->plats[2] != NULL && gBall.col->plats[2]->act.vel.y < 0.0f) {
         for (i = 0; i < 4; i++) {
             if (gBall.col->planes[i] != NULL && gBall.col->planes[i]->n.y < 0.0f) {
                 ballDestroy();
@@ -2219,7 +2219,7 @@ void nmeUpdateSpank(Nme *o) {
         }
         o->actor.vel.y = 0.0f;
         o->actor.flags &= ~0x11;
-        o->actor.col->unk188 = 0;
+        o->actor.col->onGround = 0;
         o->actor.col->planes[0] = NULL;
         if (o->ai.unk18C == 0.0f && (o->actor.flags & 0x4000000)) {
             if (D_801F01E0 < sqrtf(gBall.vel.x * gBall.vel.x + gBall.vel.y * gBall.vel.y + gBall.vel.z * gBall.vel.z)) {
@@ -2253,7 +2253,7 @@ void nmeUpdateSpank(Nme *o) {
                 quakeStartAt(&o->actor.pos, 0xA, 2000.0f, 1000.0f, 1, 2);
                 pclRing5(&o->actor.pos, -25.0f);
             }
-            if (o->actor.col->unk188 != 0 && (o->actor.flags & 0x10)) {
+            if (o->actor.col->onGround != 0 && (o->actor.flags & 0x10)) {
                 o->actor.anim->speed = o->actor.anim->segs[11].speed;
                 animPlay(&o->actor, 6, 1, 1, 0.0f);
                 o->ai.unk18C = 0.0f;
@@ -2323,7 +2323,7 @@ void nmeUpdateSpank(Nme *o) {
             }
         } else if (o->actor.anim->seg == 7) {
             o->actor.flags &= ~0x10;
-            o->actor.col->unk188 = 0;
+            o->actor.col->onGround = 0;
             o->actor.col->planes[0] = NULL;
             o->actor.targetRot.y = 0.0f;
             v.x = o->ai.target.x - o->actor.pos.x;

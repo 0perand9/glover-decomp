@@ -237,7 +237,7 @@ void ballInit(void) {
     gBall.col->spheres[3].unk00.z = -5.5f;
     gBall.col->spheres[3].unk1C = 6.5f;
     D_80297940[2].vel = gBall.col->spheres[3].unk00;
-    gBall.col->unk18B = 1;
+    gBall.col->sphereCount = 1;
     gBall.shadow->size = gBall.col->spheres[0].unk18 * 0.85;
     gBall.shadow->groundDist = -1.0f;
     gBall.unk22 = 1;
@@ -263,7 +263,7 @@ void func_801AEB0C(void *frames) {
     }
     gBallState.unk104 = frames;
     gBallState.unk108 = 0.0f;
-    gBall.col->unk18B = 4;
+    gBall.col->sphereCount = 4;
     *D_8029F438 = gTexRestart->pixels;
     *D_8029F96C = gTexRestart->palette;
     *D_8029F45C = gTexRestart->pixels;
@@ -366,7 +366,7 @@ void ballUpdate(void) {
     } else if (gBallState.sfx[1].handle != 0) {
         sfxSlotStop(&gBallState.sfx[1]);
     }
-    if (gBall.col->unk188 != 0 && gBall.col->unk054[0] != 0) {
+    if (gBall.col->onGround != 0 && gBall.col->isFloor[0] != 0) {
         gBallState.sfx[0].level = CLAMP((gBall.speed - gGravity) * 5.0f, 0, 100);
         if (gBallState.sfx[0].level > 0) {
             gBallState.sfx[0].level = MIN(gBallState.sfx[0].level * sRollVolume[gBallState.kind] / 256, 100);
@@ -526,7 +526,7 @@ void ballUpdate(void) {
             *D_8029FA5C = gBallTextures[gBallState.kind]->palette;
             *D_8029F968 = gBallTextures[gBallState.kind]->pixels;
             *D_8029F5D0 = gBallTextures[gBallState.kind]->palette;
-            gBall.col->unk18B = 1;
+            gBall.col->sphereCount = 1;
             for (i = 0; i < 3; i++) {
                 actorUnlink(&D_80297940[i]);
             }
@@ -842,7 +842,7 @@ s32 ballPlayerOnTop(void) {
     if (gPlayerActor.vel.y > 0.0f && gPlayerActor.stats->state != PLAYER_STATE_POUND_LAND && gPlayer.unk532 == 0) {
         return 0;
     }
-    if (gBall.col->unk188 == 0 && gBall.stats->waterState == 0) {
+    if (gBall.col->onGround == 0 && gBall.stats->waterState == 0) {
         return 0;
     }
     if (!(vecXZDist(&gPlayerActor.pos, &gBall.pos) < gBall.col->spheres[0].unk18 * 0.8)) {
@@ -916,7 +916,7 @@ void playerEaseToPushSpot(void) {
     gPlayerActor.pos.x += step.x;
     gPlayerActor.pos.y += step.y;
     gPlayerActor.pos.z += step.z;
-    if (gPlayerActor.stats->state == PLAYER_STATE_BALL && gBall.col->unk188 == 0
+    if (gPlayerActor.stats->state == PLAYER_STATE_BALL && gBall.col->onGround == 0
         && gPlayerActor.pos.y < gBall.pos.y && gBallState.kind != 4) {
         gPlayerActor.pos.y = gBall.pos.y;
     }
@@ -1158,7 +1158,7 @@ void actorRoll(Actor *actor, f32 dx, f32 dz) {
                     }
                 }
             }
-            if (actor->col->unk054[idx] == 0) {
+            if (actor->col->isFloor[idx] == 0) {
                 plat = actor->col->plats[2];
             } else {
                 plat = actor->col->plats[0];
@@ -1324,7 +1324,7 @@ void ballShatter(void) {
     for (i = 0; i < 4; i++) {
         gBall.col->planes[i] = NULL;
     }
-    gBall.col->unk188 = 0;
+    gBall.col->onGround = 0;
     gBallState.state = BALL_STATE_DESTROYED;
     gBallState.unk160 = 0;
     sfxSlotStart(gPlayer.sfx, 0x114, 100, &gPlayerActor.pos, 0x8C);

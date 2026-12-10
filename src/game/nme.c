@@ -478,7 +478,7 @@ void nmeLoadType(Nme *o, s32 type) {
             o->ai.unk1A8 = -0.5f;
             break;
         case NME_SWISH:
-            p->actor.col->unk18B = 2;
+            p->actor.col->sphereCount = 2;
             n = mdlFindNode(p->actor.model->root, crcString("swishblade"));
             n->hit = &p->actor.col->spheres[1];
             p->actor.col->spheres[1].flags = 0x14;
@@ -497,14 +497,14 @@ void nmeLoadType(Nme *o, s32 type) {
             p->actor.col->spheres[1].unk00.z = 0.0f;
             p->actor.col->spheres[1].unk1C = p->actor.col->spheres[1].unk18 = 10.0f;
             p->actor.col->spheres[1].flags &= ~0x20;
-            p->actor.col->unk18B = 2;
+            p->actor.col->sphereCount = 2;
             break;
         case NME_SUCKER:
             p->actor.col->spheres[1].unk18 = p->actor.col->spheres[1].unk1C = 1.0f;
             p->actor.col->spheres[1].flags |= 0x17;
             p->actor.col->spheres[1].flags &= ~0x20;
             p->actor.col->spheres[1].unk00 = p->actor.pos;
-            p->actor.col->unk18B = 2;
+            p->actor.col->sphereCount = 2;
             n = mdlFindNode(p->actor.model->root, crcString("SukFan"));
             n->hit = &p->actor.col->spheres[1];
             n = mdlFindNode(p->actor.model->root, crcString("SukWhist"));
@@ -526,7 +526,7 @@ void nmeLoadType(Nme *o, s32 type) {
             p->actor.col->spheres[2].flags |= 0x17;
             n = mdlFindNode(p->actor.model->root, crcString("CyHandR"));
             n->hit = &p->actor.col->spheres[2];
-            p->actor.col->unk18B = 3;
+            p->actor.col->sphereCount = 3;
             p->actor.shadow->size = 10.0f;
             break;
         case NME_OPEC:
@@ -553,7 +553,7 @@ void nmeLoadType(Nme *o, s32 type) {
             break;
         case NME_GENERALW:
             p->actor.col->spheres[0].flags |= 8;
-            p->actor.col->unk18B = 2;
+            p->actor.col->sphereCount = 2;
             p->actor.col->spheres[1].unk1C = 25.0f;
             p->actor.col->spheres[1].unk18 = 25.0f;
             p->actor.col->spheres[1].flags |= 0x1C;
@@ -573,7 +573,7 @@ void nmeLoadType(Nme *o, s32 type) {
             o->ai.bobAmp = 0.05f;
             break;
         case NME_REGGIE:
-            p->actor.col->unk18B = 2;
+            p->actor.col->sphereCount = 2;
             p->actor.col->spheres[0].unk18 = p->actor.col->spheres[0].unk1C = 5.0f;
             p->actor.col->spheres[0].flags = 0x23;
             p->actor.col->spheres[1].unk18 = p->actor.col->spheres[1].unk1C = 12.0f;
@@ -581,7 +581,7 @@ void nmeLoadType(Nme *o, s32 type) {
             p->actor.shadow->size = 10.0f;
             break;
         case NME_THRICE:
-            p->actor.col->unk18B = 2;
+            p->actor.col->sphereCount = 2;
             p->actor.col->spheres[0].flags = 0x28;
             p->actor.col->spheres[0].unk18 = p->actor.col->spheres[0].unk1C = 8.0f;
             p->actor.col->spheres[1].unk18 = p->actor.col->spheres[1].unk1C = 10.0f;
@@ -592,7 +592,7 @@ void nmeLoadType(Nme *o, s32 type) {
             n->hit = &p->actor.col->spheres[1];
             break;
         case NME_MIKE:
-            p->actor.col->unk18B = 3;
+            p->actor.col->sphereCount = 3;
             p->actor.col->spheres[0].flags = 0x2B;
             p->actor.col->spheres[0].unk18 = p->actor.col->spheres[0].unk1C = 8.0f;
             p->actor.col->spheres[1].unk18 = p->actor.col->spheres[1].unk1C = 10.0f;
@@ -639,7 +639,7 @@ void nmeLoadType(Nme *o, s32 type) {
             break;
         case NME_NMEFROG:
             p->actor.shadow->size = 8.0f;
-            p->actor.col->unk18B = 1;
+            p->actor.col->sphereCount = 1;
             VEC_ZERO(&p->actor.col->spheres[0].unk00);
             p->actor.col->spheres[0].flags = 0x20;
             break;
@@ -648,7 +648,7 @@ void nmeLoadType(Nme *o, s32 type) {
             o->ai.bobAmp = 0.05f;
             break;
         case NME_FRANKIE:
-            p->actor.col->unk18B = 4;
+            p->actor.col->sphereCount = 4;
             p->actor.col->spheres[0].flags = 0xA;
             p->actor.col->spheres[0].unk00.y = -30.0f;
             n = mdlFindNode(p->actor.model->root, crcString("GrmHead"));
@@ -674,7 +674,7 @@ void nmeLoadType(Nme *o, s32 type) {
             break;
         case NME_KLOSET:
             p->actor.stats->health = 3;
-            p->actor.col->unk18B = 4;
+            p->actor.col->sphereCount = 4;
             p->actor.col->spheres[0].flags = 0x2A;
             p->actor.col->spheres[0].unk18 = p->actor.col->spheres[0].unk1C = 40.0f;
             n = mdlFindNode(p->actor.model->root, crcString("KlosFingL"));
@@ -704,11 +704,11 @@ void nmeLoadType(Nme *o, s32 type) {
             p->actor.col->spheres[3].flags = 0x1C;
             p->actor.col->spheres[3].unk1C = 0.0f;
             o->actor.stats->health = 3;
-            p->actor.col->unk18B = 4;
+            p->actor.col->sphereCount = 4;
             break;
         case NME_KIRK:
             o->actor.owner = &gNmes[1].actor;
-            p->actor.col->unk18B = 2;
+            p->actor.col->sphereCount = 2;
             p->actor.col->spheres[1].unk18 = p->actor.col->spheres[1].unk1C = 5.0f;
             p->actor.col->spheres[1].flags = 0x2B;
             p->actor.col->spheres[0].flags = 0x24;
@@ -716,7 +716,7 @@ void nmeLoadType(Nme *o, s32 type) {
         case NME_CANCER:
             o->ai.shotMode = 2;
             o->actor.owner = &gNmes[0].actor;
-            p->actor.col->unk18B = 4;
+            p->actor.col->sphereCount = 4;
             p->actor.col->spheres[0].flags = 0x23;
             p->actor.col->spheres[1].unk18 = p->actor.col->spheres[1].unk1C = 23.0f;
             p->actor.col->spheres[1].flags = 0x2C;
@@ -746,7 +746,7 @@ void nmeLoadType(Nme *o, s32 type) {
                 o->actor.stats->health = 3;
             }
             o->actor.shadow->sphere = 2;
-            o->actor.col->unk18B = 2;
+            o->actor.col->sphereCount = 2;
             p->actor.col->spheres[0].flags |= 0xB;
             n = mdlFindNode(p->actor.model->root, crcString("SpkTorso"));
             n->hit = &p->actor.col->spheres[1];
@@ -755,7 +755,7 @@ void nmeLoadType(Nme *o, s32 type) {
             break;
         case NME_BABYSPK:
             o->actor.shadow->sphere = 2;
-            o->actor.col->unk18B = 2;
+            o->actor.col->sphereCount = 2;
             p->actor.col->spheres[0].flags |= 0xB;
             n = mdlFindNode(p->actor.model->root, crcString("SpJTorso"));
             n->hit = &p->actor.col->spheres[1];
@@ -769,7 +769,7 @@ void nmeLoadType(Nme *o, s32 type) {
             if (gModeFrames == 0) {
                 o->actor.stats->health = 3;
             }
-            p->actor.col->unk18B = 1;
+            p->actor.col->sphereCount = 1;
             n = mdlFindNode(p->actor.model->root, crcString("roblsho"));
             n->hit = &p->actor.col->spheres[1];
             p->actor.col->spheres[1].flags = 0x17;
@@ -796,7 +796,7 @@ void nmeLoadType(Nme *o, s32 type) {
             p->actor.col->spheres[5].unk20 = 5;
             break;
         case NME_ROBOT:
-            o->actor.col->unk18B = 4;
+            o->actor.col->sphereCount = 4;
             if (p->actor.unk22 == 1) {
                 sfxSlotStart(&o->sfx[0], 0x64, 0x14, &o->actor.pos, 0x80);
             }
@@ -838,7 +838,7 @@ void nmeLoadType(Nme *o, s32 type) {
             break;
     }
     actorUpdateRadius(&p->actor);
-    for (i = 0; i < p->actor.col->unk18B; i++) {
+    for (i = 0; i < p->actor.col->sphereCount; i++) {
         if (p->actor.col->spheres[i].flags & 0x10) {
             p->actor.col->spheres[i].unk00 = p->actor.pos;
         }
@@ -875,7 +875,7 @@ static s32 nmeCheckBlocked(Nme *o) {
     v.y = o->actor.pos.y + v.y;
     v.z = o->actor.pos.z + v.z;
     floorY = findFloor(&v, &poly, &plat, NULL);
-    if (o->actor.col->unk188 == 1) {
+    if (o->actor.col->onGround == 1) {
         if (o->ai.unk1C4 < floorY || floorY < o->ai.unk1C8) {
             if (o->actor.stats->unk08 == 0) {
                 hit = 1;
@@ -1951,7 +1951,7 @@ static f32 nmeHitTop(Nme *o) {
     s32 i;
 
     best = 0.0f;
-    for (i = 0; i < o->actor.col->unk18B; i++) {
+    for (i = 0; i < o->actor.col->sphereCount; i++) {
         if (o->actor.col->spheres[i].flags & 0x20) {
             v = o->actor.col->spheres[i].unk1C;
             if (best < v) {
@@ -1986,7 +1986,7 @@ void nmeHit(Nme *o) {
         }
         break;
     case NME_FUMBLE:
-        if (o->actor.col->unk188 != 0) {
+        if (o->actor.col->onGround != 0) {
             o->ai.flags |= NME_FLAG_HIT;
         }
         break;
@@ -1998,7 +1998,7 @@ void nmeHit(Nme *o) {
         nmeKill(o);
         break;
     default:
-        if (o->actor.col->unk188 != 0 || o->actor.kind == NME_THRICE) {
+        if (o->actor.col->onGround != 0 || o->actor.kind == NME_THRICE) {
             if (o->actor.kind >= NME_BRUNDLE) {
                 nmeKill(o);
             } else {
@@ -2053,7 +2053,7 @@ static void nmeShrinkRibbons(Nme *o) {
     if (o->actor.shadow != NULL) {
         o->actor.shadow->size = o->actor.shadow->size * 0.94;
     }
-    for (i = 0; i < o->actor.col->unk18B; i++) {
+    for (i = 0; i < o->actor.col->sphereCount; i++) {
         o->actor.col->spheres[i].unk1C = o->actor.col->spheres[i].unk1C * 0.96;
     }
 

@@ -364,7 +364,7 @@ s32 recordsUpdate(MenuInput *input, State *state) {
             ? 0x7F
             : (((110.0f - gFgSwingAmp[0]) * 255.0f / 110.0f < 0) ? 0 : (110.0f - gFgSwingAmp[0]) * 255.0f / 110.0f / 2.0f))
         : 0x7F;
-    for (i = 0; i < D_801EC860; i++) {
+    for (i = 0; i < gFgObjCount; i++) {
         eulerToQuat(&gFgObjs[i]->orient, &gFgObjs[i]->rot.x);
     }
     sRecordsBoxScale += (sRecordsBoxScaleTarget - sRecordsBoxScale) / 3.0f;
@@ -438,7 +438,7 @@ s32 recordsUpdate(MenuInput *input, State *state) {
     if (sRecordsStickDelay != 0) {
         sRecordsStickDelay--;
     }
-    for (i = 0; i < D_801EC860; i++) {
+    for (i = 0; i < gFgObjCount; i++) {
         eulerToQuat(&gFgObjs[i]->orient, &gFgObjs[i]->rot.x);
     }
     textSetFont(TEXT_FONT_BIG);

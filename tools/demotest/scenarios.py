@@ -12,7 +12,7 @@ interrupt, 1/60 s) at a time. The game runs a frame every second VI.
   ("play", file)          replay an input stream (tools/demotest/inputs/)
 
 Expressions are Python, over these helpers (names resolve through the
-build's own ELF, so they follow renames and moves):
+build's own ELF and notes/names/*.tsv, so they follow renames and moves):
 
   s8/u8/s16/u16/s32/u32/f32(symbol, offset=0)   read RAM
   sym(symbol)                                   the symbol's address
