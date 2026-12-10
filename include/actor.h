@@ -2,8 +2,9 @@
 #define ACTOR_H
 
 /*
- * src/game/actor.c (physics): the actor layer: actorListsInit, actorLink,
- * actorMove, actorFree, ...
+ * The actor layer (src/game/actor.c): the Actor record every moving thing
+ * is, its behaviour and stats blocks, the actor lists, the kind and flag
+ * constants physics tests, and the motion and list functions.
  */
 
 #include "types.h"
@@ -11,27 +12,15 @@
 
 /* ---- the actor record ---------------------------------------------------- */
 
-/* The sub-objects actorAllocParts (draw.c) hangs off an actor, one per
- * flag bit. The ROM names them in the strings it passes to the allocator and
- * gives their sizes in the same calls:
- *
- *   +0xD0  "ActBeh%d"   0x50 bytes      +0xCC  "Act_Shad"   0x58 bytes
- *   +0xD8  "ActCol%d"   0x18C bytes     +0xD4  "Act_Stats"  0x34 bytes
- *   +0xDC  "Act_Anim"   0x50 bytes
- *
- * +0xC8 is the model handle; nothing in the ROM names it.
- *
- * The four below are merged from every file's own definition: a member is
- * named when some file's matched code reaches it, the files are listed
- * after it, and the size is the allocator's. No two files disagreed about a
- * member of these four except where noted. ActSkel and ActCol are completed
- * further down (with the model tree and the spheres they point to). */
+/* The blocks actorAllocParts (draw.c) hangs off an actor are named by the
+ * ROM's allocation tags ("ActBeh%d", "Act_Stats", "ActCol%d", "Act_Shad",
+ * "Act_Anim"), with their sizes; ActSkel and ActCol are draw.h's. */
 struct ActSkel;
 struct ActCol;
 
 /* Types the four structs below point to that only one file describes. By tag
  * only, completed in that file; the tag names are ours. */
-struct StatsTrig;       /* ActStats.unk0C, actor.c's `Trig` */
+struct StatsTrig;       /* ActStats.warp, actor.c's `Trig` */
 
 /* Actor.beh, "ActBeh%d". 0x50 bytes by the allocator call, and again by
  * nmeChangeType (nme.c), which points Actor.beh at &gActBeh[i] with
@@ -108,75 +97,11 @@ struct ActStats {
     /* 0x32 */ u8  pad32[0x2];
 }; /* 0x34 */
 
-/* One actor: the player, the ball, the camera's and the scene's own records,
- * every enemy and prop. 0xE4 bytes: loadCommonModels (draw.c) steps
- * through D_80297940[] and gBallHitMarks[] with `addiu $s0,$s0,0xE4` at
- * 0x80142F38. The ROM calls it "Actor" (the strings at 0x80108E08).
- *
- * The files called it Actor (seven), Scene, World, Ent, Cam, Nme's first
- * 0xE4 bytes and more; notes/reconcile/inventory_classes.md has the list and
- * how each was linked. A member is named here when some file's matched code
- * reads or writes it, and the files after each member are the ones that do.
- * Bytes no matched function touches are padding. The member names and their
- * evidence are notes/names/physics.tsv's; the offset names they replaced
- * are the offsets each member's comment starts with.
- *
- * WHERE THE FILES DISAGREED:
- *  - next and flags are full words: loadCommonModels clears one with
- *    `sw $zero` and ORs 4 into the other with lw/ori/sw.
- *  - eyeDistSq is an f32 here (the culling test reads a float). drawScene
- *    in draw.c walks the same records through a second view, its
- *    local `Obj` (0x120 bytes), in which +0x18 is STORED as an s32 by the
- *    render pass. Both are matched code. Not reconciled: that view is still
- *    local to that file, and whether the original had a union there, a cast
- *    or two structs is open.
- *  - unk22 was u8 in draw.c and nme.c, which only store
- *    to it; s8 is from `lb 0x22($v0)` in playerStateUpdate.
- *  - flags was s32 in five files and u32 in five. u32: CHOICE, no matched
- *    function does anything to it that tells the two apart.
- *  - pos, vel and scale were three separate f32 in the files that only
- *    touch one axis at a time and a vector in the files that pass them to
- *    the vector functions; the vector is the wider claim and the proven one.
- *  - rot and targetRot (the three angles, current and target) are Vec3f
- *    structs THAT SOME CODE INDEXES. Each is copied whole somewhere, which
- *    only a struct can do: rot by nmeGrab (three words at
- *    0x80194EF8) and nmeUpdate in nme.c, targetRot by
- *    playerStateUpdate (three lw/sw, case 36). Each is also indexed with a
- *    variable in actor.c (actorSteerAngle; actorMove's loop over
- *    the three axes), and that code is byte-identical written
- *    `(&p->rot.x)[i]` on the struct. So the struct spelling serves every
- *    file and the array spelling cannot serve two of them. rot was
- *    `f32 unk78[3]` here until that was measured (notes/reconcile/
- *    RENAMES.md): with it a Vec3f and all fifteen files respelled, every
- *    object links to the same bytes, including fadeCreate
- *    (game.c), whose comment had the array as required against
- *    three SEPARATE scalars; a member of a nested struct does what the
- *    array element did there. eulerToQuat takes the angles as `f32 *`
- *    and indexes them through a table; its callers pass `&v.x`.
- *  - rotVel (what actorMove adds to rot each frame, per axis) is an
- *    array because the one file that reaches it indexes it and nothing
- *    copies it whole. By analogy with its neighbours it may be a Vec3f too;
- *    the ROM does not show it.
- *
- *  - spin is a Quat because actor.c reads .x/.y/.z/.w and hands
- *    it to axisAngleToQuat. CHOICE, with a known cost: it is used as an axis
- *    and an angle, not as a quaternion, and two matched files each need a
- *    cast to treat its first three floats as a vector (actor.c
- *    `(Vec3f *)&arg0->spin` to normalise it; ball.c, where the ROM
- *    copies those three floats as one aggregate and stores the fourth
- *    separately). The same is true of the global at 0x801ED3E0 it is copied
- *    from. A type shaped { Vec3f; f32 } would need neither cast. Whether
- *    that would be a second type or Quat itself is open: playerStateUpdate uses
- *    one 16-byte local (0x48 on its frame) as a quaternion in one case and
- *    fills it as an axis and an angle for axisAngleToQuat in another, which
- *    one type explains and two block-scoped locals sharing a slot would
- *    explain as well. Either way it is a rename of member accesses across
- *    the tree for the sake of two casts, and is not done.
- *
- * NOT ON THIS DEFINITION YET: the 0x300-byte record that opens with an actor
- * (`Nme`, `Rec`, `Stage`) and some per-function views in
- * landload.c. notes/reconcile/STATUS.md lists every file and
- * where it stands. */
+/* One actor: Glover, the ball, the camera's eye, every enemy, platform,
+ * bullet and particle. 0xE4 bytes, the stride of loadCommonModels's arrays of
+ * actors; the ROM calls it "Actor". Member evidence: notes/names/physics.tsv;
+ * how the files' views were merged and what is open:
+ * notes/matching/actor.md. */
 struct Actor {
     /* 0x00 */ struct Actor *next;      /* gActors's links (actorLink, actorUnlink); */
     /* 0x04 */ struct Actor *prev;      /* 801425D0 clears next */
@@ -218,19 +143,7 @@ struct Actor {
     /* 0x78 */ Vec3f rot;               /* Euler angles. fifteen files; copied whole at 0x80194EF8 */
     /* 0x84 */ Vec3f targetRot;         /* what actorSteerAngle turns rot toward. 8015C350, 80165340,
                                          * 8019A990, 801B7B40 */
-    /* OPEN, not closed: rot and targetRot are INDEXED WITH A VARIABLE by
-     * actorSteerAngle (the axis is its second argument: lwc1/swc1 0x78($s1) and
-     * 0x84($s1) with $s1 = actor + axis * 4, 0x80160288..0x801602CC) and
-     * rot by actorMove's loop over the three axes (0x78($s0) and
-     * 0x90($s0) with $s0 stepping by 4, 0x8015F014..0x8015F04C). On a Vec3f
-     * that is written `(&p->rot.x)[i]`, which matches and which nobody
-     * would write by choice. The original may have had a union, or an array
-     * of three with a struct view for the whole copies; the ROM shows a
-     * struct copy and a variable index and nothing about how the source
-     * spelled a member that allows both. THE SAME FOR pos, the position:
-     * copied whole all over the tree, and landload.c indexes a
-     * platform's (Plat.act.pos) with a variable at five places in two
-     * functions, written `(&plat->act.pos.x)[i]` (that file had it as f32[3]). */
+    /* rot, targetRot and pos are also indexed, `(&p->rot.x)[i]`: notes/matching/actor.md. */
     /* 0x90 */ f32   rotVel[3];         /* added to rot per frame (actorMove). 8015C350 */
     /* 0x9C */ Quat  orient;            /* the orientation, from rot (eulerToQuat) or turned by spin. nine files */
     /* 0xAC */ Quat  spin;              /* an axis and an angle, under flag 0x4000. 8015C350, 8019A990, 801AE510 */
@@ -288,34 +201,13 @@ enum ActSteer {
     STEER_FULL = 2
 };
 
-/* A list of actors: a sentinel actor and the number of actors linked to it.
- * There are three, each chained through a different pair of the link members
- * above: 0x8026A148 through next/prev, 0x8026A058 (gPlaneActorList) through
- * planeNext/planePrev and 0x80269F70 through sortNext/sortPrev (kept sorted by
- * eyeDistSq).
- *
- * THAT THE COUNT AND THE SENTINEL ARE ONE 0xE8 OBJECT is the ROM's: every
- * function that touches both forms the sentinel's address by subtracting
- * 0xE4 from the count's, off one register (cse's use_related_value can only
- * relate two addresses that share a symbol base):
- *   actorListsInit  0x8015C760 addiu $v1,$v0,-0xE4   &0x8026A22C -> 0x8026A148
- *                  0x8015C780 addiu $v0,$v0,-0xE4   &0x8026A13C -> 0x8026A058
- *                  0x8015C7A0 addiu $v0,$v0,-0xE4   &0x8026A054 -> 0x80269F70
- *   actorSortInsert  0x8015C7D4 addiu $a1,$v1,-0xE4   &0x8026A054 -> 0x80269F70
- *   drawScene  0x80143204 addiu $v0,$v0,-0xE4   &0x8026A054 -> 0x80269F70
- * (notes/playerStateUpdate/addrscan.py 0x80269F70 0x8026A240 lists them.)
- *
- * What the ROM does NOT show is that the first 0xE4 bytes are a whole Actor.
- * Only the link members and eyeDistSq of a sentinel are ever touched; it is
- * compared with and assigned to actor pointers, which is why it is one here.
- * The two files that own these lists used a single 0xE8 type, `Ent`, for
- * both the actors and the sentinels. An actor is 0xE4 (the array stride in
- * loadCommonModels), so that type was a sentinel's, and Actor is not grown to
- * hold the count. */
+/* A list of actors: a sentinel actor and the number linked to it. There are
+ * three, chained through the three link pairs: gActors (next/prev),
+ * gPlaneActorList (planeNext/planePrev) and D_80269F70 (sortNext/sortPrev,
+ * sorted by eyeDistSq). That count and sentinel are one 0xE8 object is the
+ * ROM's (notes/matching/actor.md). */
 struct ActorList {
-    /* 0x00 */ Actor sentinel;   /* `head` until notes/reconcile/RENAMES.md: `sentinel` is what the
-                                  * tree calls this member of its other lists (21 declarations
-                                  * in 13 files against 9 of `head`); the ROM names neither */
+    /* 0x00 */ Actor sentinel;
     /* 0xE4 */ s32   count;
 }; /* 0xE8 */
 

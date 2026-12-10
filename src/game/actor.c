@@ -1,3 +1,19 @@
+/*
+ * actor.c -- the actor layer: list membership, motion, platform carrying,
+ * warp triggers and teardown.
+ *
+ * Records: Actor, ActorList, ActBeh, ActStats (include/actor.h), and the
+ * warp trigger Trig below. Entry points: actorUpdate, one actor's frame (run
+ * by levelUpdate and by the enemy, bullet and particle updates);
+ * physicsLateUpdate, once a frame after the player's controls; actorLink,
+ * actorUnlink and actorFree; the motion helpers (actorAccel*, actorCap*,
+ * actorSteerAngle, actorPushAlongHeading).
+ *
+ * The object owns rodata run 27, so constants are plain literals. The
+ * `__inline` helpers exist out of line and are also open-coded further down,
+ * as the ROM has them. Object boundaries and the matching notes:
+ * notes/matching/actor.md.
+ */
 #include "common.h"
 #include "types.h"
 #include "actor.h"
@@ -29,33 +45,6 @@
 #include "text.h"
 #include "wind.h"
 
-/* Object 0x8015C350-0x80162BE0, built -O2 -G0 and assembled at -O1: the
- * actor layer -- list membership, motion, platform carrying, triggers and
- * teardown.  It owns rodata run 27 (ROM 0x81C0..0x8498), so every literal
- * below is written as a literal; the pool is the period assembler's, in
- * li.s/li.d order.  All 36 functions are C.
- *
- * Eight functions here are `__inline` -- eulerToQuat, playerHoldsBall,
- * modelUnlinkSprites, velAddPush, actorCapSpeed, actorCapGroundSpeed,
- * actorFreeBlocks and (static) modelFreeSprites.  Each exists out of line at its own address and is also
- * open-coded in a later function of this file, which is what a non-static
- * inline gives; none is open-coded in a function ABOVE its definition
- * (actorAccelFacing calls actorCapSpeed for real).
- *
- * The lower seam is the four-byte SN object record at 0x8015C34C (value
- * 0x00001700), which pads the previous object's .text up to the 16-byte
- * boundary at 0x8015C350; it lives in asm/main1c2.s because splat drops a
- * trailing data symbol that falls at the end of a `c` segment.  Two oracles
- * agree on that seam and neither was used to derive the other: run 26's
- * literals [0x80106EC4, 0x801071B4) are referenced only by functions below
- * 0x8015C34C, and run 27's first literal D_801071E4 = stamp + 0x24 exactly,
- * referenced by eulerToQuat -- the first function above the record.
- */
-
-/* The deform mesh a model node points at; only the buffer at +0x14 is touched
- * here (draw.c's `MdlMesh` has the rest). */
-
-/* One collision sphere of an actor's "ActCol" block, stride 0x24. */
 
 /* The plane an actor rests against: unit normal, then the plane constant. */
 typedef struct ObjPlane {
@@ -66,7 +55,7 @@ typedef struct ObjPlane {
 } Floor;
 
 /* What a collision surface's unk4C points at: the trigger a touching actor
- * may set off.  unk0C says which kinds of actor it applies to. */
+ * may set off; flags says which kinds of actor it applies to. */
 typedef struct StatsTrig {
     /* 0x00 */ Vec3f pos;
     /* 0x0C */ u16   flags;
@@ -86,33 +75,16 @@ typedef struct StatsTrig {
 #define TRIG_ONTO_PLAT    0x20 /* stood on the destination platform */
 #define TRIG_SWAP         0x40 /* Glover and the ball change places */
 
+/* A platform as actorTouchWarp reads it: its warp trigger (Plat.unk4C). */
 typedef struct Surf {
     /* 0x00 */ u8    pad00[0x4C];
     /* 0x4C */ Trig *unk4C;
 } Surf;
 
-/* One row of the surface-material table at 0x801ED74C, stride 0x1C. */
-
-/* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801ED8F0,
- * 0x801EEB6C), DEFINED here in the ROM's order (glover.yaml;
- * notes/DATA_HIGH_EXTENTS.md has the extent's evidence, notes/STITCH_FREE.md
- * the rules).
- *
- * OWNER BY POSITION ONLY (owner ruling: acceptable between seam records).
- * The block lies between two runs of linker fill ("ABV1@@Z\0?equ" at
- * 0x801ED8E4, behind src/game/collide.c's block, and "char" at 0x801EEB6C,
- * in front of src/game/camera.c's), so it is one object's whole .data, and
- * this is the only object with text between those two. Nothing else says it
- * is this file's: the table is read by eleven other objects, and only the
- * three words behind it are this object's alone.
- *
- * The actor behaviours, one 0x50-byte ActBeh per kind: 59 x 0x50 = 0x1270
- * ends exactly at the next variable. Every address another object reaches in
- * the block is a record or a member at a fixed index; the files that declare
- * one as a global of its own (gActBehFlags / gActBehRadius as views of +0x44 /
- * +0x48, D_801EE1F8.., D_801EE4D0, D_801EE8E4, D_801EEB10, D_801EEB58) link
- * to offsets from this definition (linker_scripts/hardcoded_syms.txt).
- * include/cameo.h declares it. */
+/* The actor behaviours, one ActBeh per kind (59 x 0x50 bytes): ballInit
+ * gives the ball [0], nmeChangeType an enemy [kind]. This object's .data,
+ * defined in the ROM's order; its ownership and the views other files link to
+ * (hardcoded_syms.txt): notes/matching/actor.md. */
 ActBeh gActBeh[59] = {
     /*  0 */ { 10.0f, 0.5f, 26.0f, 13.0f, 0.1f, 0.99f, 0.94f, 0.95f, 0.8f,
              { STEER_OFF, STEER_OFF, STEER_OFF }, 0, 1.0f, 1.5f, 0.4f, 0.9f, 0.1f, 10.0f, 0.88f,
@@ -292,11 +264,12 @@ ActBeh gActBeh[59] = {
              { STEER_OFF, STEER_HALF, STEER_OFF }, 0, 0.1f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
              0x11D, 7.0f, 4.0f },
 };
-/* The three words this object alone reads (D_801EEB64; the other two are
- * also read by src/game/collide.c, src/game/debug.c and
- * src/game/player.c and are in include/actor.h). */
+/* 0 freezes every actor's motion (debug.c's pad combination toggles it). */
 u8 gPhysicsOn = 1;
+/* Selects actorCollideAndFall's ground-plane push-out and its slide on a
+ * low-grip floor; nothing writes it. */
 static s32 D_801EEB64 = 1;
+/* The height of Glover's probe actor above him (physicsLateUpdate, player.c). */
 f32 gProbeHeight = 3.0f;
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
@@ -327,19 +300,13 @@ void modelFreeDeform(MdlNode *node);
 static __inline void modelFreeSprites(MdlNode *node);
 static void actorAccelOnSurfaceQuat(Actor *actor, Vec3f *normal, f32 accel, f32 maxSpeed, Quat *orient, s32 cap3D);
 
-/* The head of this object's .rodata run (rcsid run 27, ROM 0x81C0..0x8498):
- * the unreferenced "$Revision:" pair every source file in this ROM emits,
- * written as the two `#ident` lines it came from. cc1 puts them at the head
- * of .rdata, unlabelled and unaligned: 0x24 bytes, the ROM's
- * (src/game/input.c has the measurement, notes/STITCH_FREE.md the recipe).
- * They have to stay ahead of everything in this file that emits rodata. Until
- * this was done the pair was a GLOBAL_ASM pragma for D_801071C0. */
+/* The "$Revision:" pair at the head of this object's .rodata (run 27); it
+ * must stay ahead of everything that emits rodata (notes/STITCH_FREE.md). */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
 /* Euler angles to a quaternion, one axis at a time in gEulerOrder's order.
- * `__inline` without `static`: out of line here and open-coded at the end of
- * actorUpdate. */
+ * `__inline`: out of line here and open-coded at the end of actorUpdate. */
 __inline void eulerToQuat(Quat *q, f32 *angles) {
     Quat axis;
     Quat turn;
@@ -373,8 +340,7 @@ __inline void eulerToQuat(Quat *q, f32 *angles) {
 }
 
 /* Is Glover, with the ball in hand, in one of the states that hold him in
- * place?  `__inline` without `static`: out of line here and open-coded in
- * actorTouchWarp. */
+ * place? `__inline`: out of line here and open-coded in actorTouchWarp. */
 __inline s32 playerHoldsBall(void) {
     s16 state;
 
@@ -503,13 +469,8 @@ void actorLink(Actor *actor) {
 
 /* Recompute the actor's bounding radius from its collision spheres: the
  * farthest reach of any sphere, measured from the actor for spheres flagged
- * 0x10 (which are in world space) and from the origin for the rest.
- *
- * The subtraction goes through pointers to the two vectors, which is what the
- * ROM's operand order says: `&spheres[i].pos` is pointer arithmetic, so the
- * scaled index comes first in the address add (addu $v0,$s1,$v0), where a
- * plain spheres[i].pos.y puts the base first as the flag test above does.
- * The macro is VSUB, include/maths.h. */
+ * 0x10 (which are in world space) and from the origin for the rest. VSUB's
+ * pointer form is the ROM's operand order (notes/matching/actor.md). */
 void actorUpdateRadius(Actor *actor) {
     Vec3f offset;
     f32 max;
@@ -535,7 +496,7 @@ void actorUpdateRadius(Actor *actor) {
 }
 
 /* Unlink every sprite of a model tree from the draw list, and with release set
- * free them too.  `__inline` without `static`: the ROM has this out of line
+ * free them too. `__inline`: the ROM has this out of line
  * here and also open-coded once in actorUnlink, with the release test folded
  * away and the two recursive calls left as calls. */
 __inline void modelUnlinkSprites(MdlNode *node, s32 release) {
@@ -560,8 +521,7 @@ __inline void modelUnlinkSprites(MdlNode *node, s32 release) {
 }
 
 /* Take an actor off the two lists actorLink put it on and unlink its
- * model's sprites.  The counts are the sentinels' own unkE4, addressed as
- * members (one `la` and two uses at 0($v1)). */
+ * model's sprites. */
 void actorUnlink(Actor *actor) {
     if (actor->next != 0) {
         actor->prev->next = actor->next;
@@ -583,10 +543,7 @@ void actorUnlink(Actor *actor) {
 }
 
 /* Add push to vel where they oppose; otherwise take, per axis, whichever is
- * larger in push's direction.  The vectors are indexed as arrays: the ROM's
- * loop bound is a signed `slt` on the walking pointer, which is what loop.c
- * leaves of an `s32 i < 3` once the counter is eliminated.  `__inline`
- * without `static`: platCarry carries a copy. */
+ * larger in push's direction. `__inline`: platCarry carries a copy. */
 __inline void velAddPush(f32 *vel, f32 *push) {
     s32 i;
 
@@ -623,10 +580,10 @@ static void velRemovePush(f32 *vel, f32 *push) {
     }
 }
 
-/* The velocity a platform imparts to something at at, stored into out
- * (store) or added to it.  A platform with no pull just hands over its own
+/* The velocity a platform imparts to something at point `at`: stored into
+ * out (with store set) or added to it.  A platform with no pull just hands over its own
  * motion, turned by its orientation when it has a parent; one with a pull
- * (unk068) drags toward (positive) or away from its centre on the ground
+ * (Plat.unk68) drags toward (positive) or away from its centre on the ground
  * plane, never faster than the pull and never past the centre. */
 void platVelocityAt(Vec3f *out, Plat *plat, Vec3f *at, s32 store) {
     Vec3f v;
@@ -665,25 +622,16 @@ void platVelocityAt(Vec3f *out, Plat *plat, Vec3f *at, s32 store) {
     }
 }
 
-/* One frame of an actor's motion.  With unk22 == 2 the actor is unlinked
- * and, if it is an enemy whose unk1D0[2] is set, given its model and program
- * again; otherwise: the squash-and-stretch pulse, the speed
- * cap, the collision spheres easing to their target radius, the move itself
- * (platCarry), triggers, friction and gravity, the slide down a slope too
- * steep to stand on, whether it is on the ground, and for Glover the place he
- * last stood.  Last, the turn is rebuilt from the Euler angles.
+/* One frame of an actor: unlink it when unk22 is 2 (re-arming an enemy);
+ * otherwise the squash pulse, the speed caps, the collision spheres eased to
+ * their target radius, the ride on a platform (platCarry), warp triggers,
+ * the move, gravity and collision (actorCollideAndFall), the slide down a
+ * slope too steep to stand on, the on-ground flag, Glover's last standing
+ * place, and the orientation rebuilt from the Euler angles.
  *
- *  - platCarry is called before anything has declared it, so its seventh
- *    argument goes over as the `lb` it was read with; with the prototype in
- *    scope it is converted to the parameter's u8 and the load is `lbu`
- *    (1055/1056).  So no header declares it, and
- *    player.c carries its own prototype.
- *  - the tail is eulerToQuat(&actor->unk9C, &actor->unk78.x) open-coded.
- *  - `len` first holds the pulse's sine and `j` counts both the settled
- *    scales and the spheres: one $f6 and one $a1 in the ROM for each pair.
- *  - `i = 0` stands before the test that guards the ground scan, so the
- *    scan's first `(floor != NULL) & (i < 4)` is computed, not folded: its
- *    label is reached from both arms of that test and cse stops there. */
+ * platCarry is called here before anything declares it, and must be: with
+ * its prototype in scope its u8 argument is narrowed and the function
+ * changes. No header may declare it. Spellings: notes/matching/actor.md. */
 void actorUpdate(Actor *actor) {
     f32 len;
     f32 lim;
@@ -885,23 +833,10 @@ void actorUpdate(Actor *actor) {
         eulerToQuat(&actor->orient, &actor->rot.x);
     }
 }
-/* One frame of gravity and ground contact for an actor; returns 1 when it
- * slid on a slippery floor.  Under flag 0x18 it first re-finds what it stands
- * on; under flag 1 it falls, or is pushed out along the planes it touches.
- *
- * `d` is one variable with three jobs -- the drop passed to actorConfineToSphere
- * (built in two statements: the ROM's cvt.s.d and sub.s both write $f6), the
- * clamped fall speed of the two early exits, and the plane distance in the
- * last loop; written as temporaries the first lands in $f0 and the two
- * clamps under D_801EEB64 trade $f0/$f2 and cross-jump into one.  The three
- * vector lines that index unk010 and gSphereOffset go through VSUB/VADD: `&a[i]`
- * is pointer arithmetic, which puts the reduced index first in the addu.
- * The test that spares a thrown Glover or ball the half-gravity is the
- * positive one with nothing under it -- negated, fold turns its `|` into an
- * `&` of the opposite compares (sltu/and/bnez for the ROM's sltiu/or/beqz).
- * `pushOut` takes its first three terms as one `||` so that cse still follows
- * the Glover test into the third, which is why the ROM keeps the floor
- * pointer and its normal in registers there. */
+/* Collision and gravity for one actor; returns 1 when it slid on a slippery
+ * floor. Under HIT_ACTORS / HIT_WORLD it re-finds what it touches (and rolls
+ * it under ACTOR_FLAG_ROLL); under ACTOR_FLAG_GRAVITY it falls, or is pushed
+ * out along the planes it stands on. Spellings: notes/matching/actor.md. */
 static s32 actorCollideAndFall(Actor *actor) {
     Vec3f onPlane;
     Vec3f push;
@@ -1109,16 +1044,9 @@ static s32 actorCollideAndFall(Actor *actor) {
     return ret;
 }
 /* One tick of an actor's motion: move by the velocity, damp each axis, then
- * turn -- by the spin quaternion under flag 0x4000, otherwise each Euler
- * angle by its own rate, steering toward its target where the behaviour
- * block asks for it.
- *
- * The three position/velocity vectors are walked as arrays (the ROM's loop
- * is one pointer compared against actor + 0xC, and `i == 1` survives as a
- * compare against actor + 4).  The floor-friction term divides by
- * `(k < 1.0f) ? 1.0f : k`: fold distributes the divide over the ?: and
- * evaluates the dividend once, which is the ROM's sub.s in the branch's delay
- * slot with the div.s on one side only. */
+ * turn -- by the spin under ACTOR_FLAG_SPIN, otherwise each Euler angle by
+ * its own rate, steering toward its target where the behaviour asks for it.
+ * Spellings: notes/matching/actor.md. */
 static void actorMove(Actor *actor) {
     Quat turn;
     s32 i;
@@ -1159,37 +1087,11 @@ static void actorMove(Actor *actor) {
     }
 }
 
-/* An actor standing on an armed trigger (stats->unk0C) is teleported.
- * stats->unk03 counts the shrink down; at zero the actor is moved -- onto
- * the trigger's platform, swapped with the other of Glover and the ball, or
- * to the trigger's own point -- and the camera, if it follows this actor, is
- * dragged along by the same step; then unk03 counts the grow back up.
- * unkBC is the actor's scale; the ball's is derived from its first
- * collision sphere's radius, in double. Returns 1 while shrinking.
- *
- * WHY THIS SOURCE:
- * - THE SPARK LOOP IS A LOOP THAT RUNS ONCE, `for (i = 0; i < 1; i++)`: the
- *   ROM keeps its counter in $s1 (`addu $s1,$zero,$zero` at 8015F0C4,
- *   `addiu $s1,$s1,1` at 8015F120) and hoists &pos into $s2 ahead of it.
- * - THE THREE RANDOM OFFSETS GO THROUGH ONE VARIABLE, r. At the third the
- *   ROM has `addiu $v0,$v0,-15` AHEAD of the `lwc1` of pos.z and of the
- *   next call's `li $a0,5` (8015F130..38), where the first two have
- *   lwc1-then-addiu. sched1 puts an insn directly in front of its consumer
- *   when it is the one assignment of its pseudo (x.i.sched: priority
- *   7f000001); at the third site the subtraction then lands behind the
- *   `li`, which has the same priority and the later position. With r set
- *   three times the subtraction is not promoted and the tie goes the ROM's
- *   way. Written in the expression (`pos.z += randInt(31) - 15`),
- *   through three variables, or through a variable at the third site only,
- *   those two words are exchanged: 540/542 each.
- * - the camera block uses the shared objects' members (gCamera.follow is
- *   the point the camera follows, .unk004.unk34 its own position;
- *   gCamEye.pos the eye's): the eye's x keeps a register, everything of
- *   the camera's is absolute. With the camera's position at offset 0 of an
- *   object of its own, as an earlier layout had it, this block is eight
- *   words short.
- * - the chained scale assignments store z, y, x off one value.
- * Scored 542/542 FULL MATCH. */
+/* An actor with an armed trigger (stats->warp) is teleported: it shrinks
+ * over warpTimer frames, is moved (onto the trigger's platform, swapped with
+ * the other of Glover and the ball, or to the trigger's point) with the
+ * camera dragged along, and grows back. Returns 1 while shrinking.
+ * Spellings (the spark loop, the jitter variable): notes/matching/actor.md. */
 static s32 actorWarpUpdate(Actor *actor) {
     Vec3f pos;
     Trig *trig;
@@ -1327,28 +1229,13 @@ static s32 actorWarpUpdate(Actor *actor) {
     return 0;
 }
 
-/* Carry something along with the platform it stands on (standOn) or hangs from
- * (hangFrom): add the platform's pull (platVelocityAt), then its own movement
- * since last frame and that of every parent, then turn the position -- and
- * the velocity vel, and the facing rot/targetRot or the orientation orient --
- * about the platform's origin by however far each of its three angles
- * moved.  A platform with unk050 set or flags 0xA000 turns about all three
- * axes in turn; any other about the one axis that changed.
- *
- * What the ROM decided:
- *  - velAddPush is open-coded at 0x8015FABC while velRemovePush beside it
- *    is a call, so the first is `__inline` and the second is not.
- *  - `plat` is assigned in two arms, tested through standOn and hangFrom themselves
- *    (bnez $s0 / beqz $s4, with the copies in the delay slots).  Written
- *    `plat = standOn; if (plat == 0) ...` it shares standOn's register and the copy
- *    disappears (541/582 LCS).
- *  - the single-axis scan fills flat through an index, `flat[n++]`; a walking
- *    `f32 *p` is the same instructions with the three loop registers
- *    permuted (572/582).  flat's length is only known modulo 8 bytes.
- *  - the prototype above is kept on one line: tools/asm_processor.py takes
- *    the first line that names a function and does not end in `;` for its
- *    definition, and a wrapped prototype moved this function to the head of
- *    .text. */
+/* Carry a position with the platform it stands on (standOn) or hangs from
+ * (hangFrom): the platform's pull (platVelocityAt), its own and its parents'
+ * movement since last frame, then its turn about its origin applied to the
+ * position, the velocity, and the facing or orientation. A platform with a
+ * catapult or flags 0xA000 turns about all three axes, any other about the
+ * one axis that changed. Called unprototyped from actorUpdate (see there);
+ * spellings: notes/matching/actor.md. */
 void platCarry(Vec3f *pos, Vec3f *carryPos, Vec3f *vel, Vec3f *rot, Vec3f *targetRot, Quat *orient,
                    u8 steerY, s32 flags, Plat *standOn, Plat *hangFrom) {
     f32 flat[3];
@@ -1498,14 +1385,10 @@ void platCarry(Vec3f *pos, Vec3f *carryPos, Vec3f *vel, Vec3f *rot, Vec3f *targe
     }
 }
 
-/* Steer Euler angle axis toward its target the short way round, by at most
- * the behaviour block's turn rate and by the whole remaining difference
- * (halved for mode 1's divisor of 2) once that is smaller.
- *
- * Each step is one assignment with the choice inside it.  Written as an
- * if/else over two assignments the store address is not held in its own
- * register across the second angleDist call (the ROM's $s0 = $s3 copy in
- * the branch's delay slot) and the function comes out 4 words long. */
+/* Steer Euler angle `axis` toward its target the short way round, by at
+ * most the behaviour's turn rate (halved for STEER_HALF), or by the whole
+ * remaining difference once that is smaller. Spelling:
+ * notes/matching/actor.md. */
 void actorSteerAngle(Actor *actor, s32 axis) {
     f32 div;
     f32 cur;
@@ -1548,13 +1431,9 @@ void actorSteerAngle(Actor *actor, s32 axis) {
     (&actor->rot.x)[axis] = angleWrap((&actor->rot.x)[axis]);
 }
 
-/* Accelerate the actor by accel along its own heading and cap the ground
- * (XZ) speed at maxSpeed.
- *
- * The XZ length is written back into accel.  The ROM keeps it in $f22 -- a
- * callee-saved register although no call follows, and the one accel lived in
- * -- and a separate local lands in $f0 with the two parameters swapped
- * between $f20 and $f22 (36/93). */
+/* Accelerate the actor along its heading and cap its ground (XZ) speed at
+ * maxSpeed. accel is reused for the XZ speed, as the ROM's register is
+ * (notes/matching/actor.md). */
 void actorAccelForward(Actor *actor, f32 accel, f32 maxSpeed) {
     f32 yaw;
 
@@ -1574,14 +1453,9 @@ void actorAccelForward(Actor *actor, f32 accel, f32 maxSpeed) {
     }
 }
 
-/* Accelerate the actor by accel along the way it faces -- its quaternion when
- * flag 0x4000 says it has one, otherwise pitch then yaw -- and cap the speed
- * at maxSpeed.  actorCapSpeed is defined below this, so here it is a real call.
- *
- * `v.y = v.x = 0.0f`: the ROM stores the zero from an FP register, x first
- * (mtc1 $zero,$f0 / swc1 0x10 / swc1 0x14).  Two plain statements store
- * $zero directly, and the chain the other way round stores y first.  The yaw
- * is read before the pitch call and held in $f20 across it. */
+/* Accelerate the actor along the way it faces -- its orientation under
+ * ACTOR_FLAG_SPIN, otherwise pitch then yaw -- and cap the speed. actorCapSpeed
+ * is defined below this, so here it is a real call (notes/matching/actor.md). */
 void actorAccelFacing(Actor *actor, f32 accel, f32 maxSpeed) {
     Vec3f dir;
     f32 yaw;
@@ -1604,13 +1478,10 @@ void actorAccelFacing(Actor *actor, f32 accel, f32 maxSpeed) {
     actorCapSpeed(actor, maxSpeed);
 }
 
-/* Refresh the actor's speed (unk74) from its velocity and, unless flag
- * 0x1000000 exempts it, scale the velocity down to maxSpeed.  The three divides
- * are written out: the ROM re-reads unk74 for the second and third.
- *
- * This and actorCapGroundSpeed are `__inline` without `static`: both exist here out
- * of line and are open-coded in actorAccelQuat, actorPushAlongHeading and
- * actorPushAlongHeadingXZ below, while actorAccelFacing above them makes a real call. */
+/* Refresh the actor's speed from its velocity and, unless
+ * ACTOR_FLAG_NO_SPEED_CAP, scale the velocity down to maxSpeed. This and
+ * actorCapGroundSpeed are `__inline`: out of line here and open-coded in the
+ * three functions below. */
 __inline void actorCapSpeed(Actor *actor, f32 maxSpeed) {
     actor->speed = sqrtf(actor->vel.x * actor->vel.x + actor->vel.y * actor->vel.y +
                         actor->vel.z * actor->vel.z);
@@ -1624,7 +1495,7 @@ __inline void actorCapSpeed(Actor *actor, f32 maxSpeed) {
 }
 
 /* The ground-plane form: only the XZ speed is tested and only x and z are
- * scaled, by maxSpeed over the 3D speed already in unk74. */
+ * scaled, by maxSpeed over the 3D speed already in Actor.speed. */
 __inline void actorCapGroundSpeed(Actor *actor, f32 maxSpeed) {
     if (!(actor->flags & ACTOR_FLAG_NO_SPEED_CAP) &&
         maxSpeed < sqrtf(actor->vel.x * actor->vel.x + actor->vel.z * actor->vel.z)) {
@@ -1671,7 +1542,7 @@ static void actorPushAlongHeadingXZ(Actor *pusher, Actor *actor, f32 accel, f32 
 }
 
 /* Is other within maxAngle radians of straight ahead of actor?  vecXZSub
- * leaves the XZ offset in d, atan2Table turns it into a bearing. */
+ * leaves the XZ offset in offset, atan2Table turns it into a bearing. */
 s32 actorFacesActor(Actor *actor, Actor *other, f32 maxAngle) {
     Vec3f offset;
 
@@ -1696,32 +1567,8 @@ s32 actorFacesPoint(Actor *actor, Vec3f *point, f32 maxAngle) {
 /* Once a frame, after the actors have moved: Glover's two feelers, the
  * states in which Glover and the ball are tied to each other or to what holds
  * them, the ball's drag on a floor, and the camera's target, height and
- * sideways lead.
- *
- * ASSEMBLER RULE: byte-exact only with tools/fixup_asm.py's pass 0d (the pad
- * behind a multiply hoisted out of a `j`).  Both sites are in the ball's
- * drag, one per axis of VEC_SCALE_XZ(&gBall.vel, MIN(1.6 - d, 0.9)):
- *
- *     80161B08  mul.d  $f6,$f0,$f2        80161B60  mul.d  $f0,$f0,$f2
- *     80161B0C  j      0x80161B1C         80161B64  j      0x80161B74
- *     80161B10   nop                      80161B68   nop
- *     80161B14  nop      <- the pad       80161B6C  nop      <- the pad
- *     80161B18  mul.d  $f6,$f0,$f8        80161B70  mul.d  $f0,$f0,$f4
- *
- * Without the rule the function is two words short (1238 for 1240).
- *
- *  - two scratch floats: `f` ($f6: the stacking height, then the camera's
- *    angle off the back) and `d` ($f4: everything else).  The ball's drag
- *    takes ABS() of the dot product itself, so the ?: writes `d` in place
- *    (neg.s $f4,$f4); through a variable it goes by way of $f0.
- *  - `|= 1`, the VSUB, `&= ~0x18` in that order: flow drops the first of two
- *    stores to one address unless a load stands between them, and the ROM
- *    has both.
- *  - VCOPY of `&...unk58[i].unk00`, and VEC_SCALE_XZ for the two x/z scales:
- *    index first in the addu, and the x address held in a register.
- *  - the camera's two height steps compare `half > step`, so half is
- *    evaluated first; the second tests `y > unk0EC`, which is why y's
- *    address and not unk0EC's is the one formed there. */
+ * sideways lead. Needs tools/fixup_asm.py's pass 0d; spellings:
+ * notes/matching/actor.md. */
 void physicsLateUpdate(void) {
     Vec3f v;
     Vec3f w;
@@ -1952,17 +1799,11 @@ void physicsLateUpdate(void) {
     }
 }
 
-/* An actor has touched a surface: if the surface carries a live trigger that
- * applies to this kind of actor in Glover's current state, arm it in the
- * actor's stats block (and in Glover's and the ball's when one stands in for
- * the other) and play the trigger sound.  Returns whether it fired.
- *
- * Glover is gPlayerActor and the ball gBall, both actor records, and the
- * ROM says the words this function reaches are their members rather than
- * free-standing globals: `gPlayerActor.flags &= ~ACTOR_FLAG_HALF_GRAVITY` forms the address once
- * and uses 0($v0) twice, and gPlayerActor.stats is re-read after the word
- * store through it at 0x801624F0, which a bare scalar pointer would survive.
- * playerHoldsBall is open-coded at 0x801622A4. */
+/* An actor has touched a surface: if its trigger is live and applies to this
+ * kind of actor in Glover's current state, arm it in the actor's stats (and
+ * in Glover's and the ball's when one stands in for the other) and play the
+ * trigger sound. Returns whether it fired. playerHoldsBall is open-coded
+ * here (notes/matching/actor.md). */
 s32 actorTouchWarp(Actor *actor, Surf *surf) {
     Trig *trig;
 
@@ -2024,9 +1865,8 @@ s32 actorTouchWarp(Actor *actor, Surf *surf) {
     return 0;
 }
 
-/* Free the actor's sub-blocks selected by blocks, one bit each.  `__inline`
- * without `static`: actorFree carries a copy with blocks = 0x1F folded
- * through, so all five frees there are unconditional. */
+/* Free the actor's blocks selected by `blocks`, one bit each (the statMtx
+ * always). `__inline`: actorFree carries a copy with 0x1F folded through. */
 __inline void actorFreeBlocks(Actor *actor, s32 blocks) {
     if (actor->model != 0) {
         jfree(&actor->statMtx);
@@ -2059,9 +1899,8 @@ void modelFreeDeform(MdlNode *node) {
     jfree(&node->mesh->uvsSaved);
 }
 
-/* Free every sprite of a model tree, logging each.  `__inline`: actorFree
- * carries a copy, and the format string is emitted once, here; static,
- * since nothing outside this file calls it (byte-identical either way). */
+/* Free every sprite of a model tree, logging each. `__inline`: actorFree
+ * carries a copy, and the format string is emitted once, here. */
 static __inline void modelFreeSprites(MdlNode *node) {
     s32 i;
 
@@ -2079,10 +1918,8 @@ static __inline void modelFreeSprites(MdlNode *node) {
     }
 }
 
-/* Destroy an actor: unlink it, free all five sub-blocks, its model's sprites
- * and its unkE0 buffer, then the record itself.  actor's address is taken for
- * that last free, so it lives in its home slot and is reloaded after every
- * call. */
+/* Destroy an actor: unlink it, free its blocks, its model's sprites and its
+ * planes, then the record itself. */
 void actorFree(Actor *actor) {
     actorUnlink(actor);
     actorFreeBlocks(actor, 0x1F);
@@ -2095,14 +1932,10 @@ void actorFree(Actor *actor) {
     jfree(&actor);
 }
 
-/* Push the actor by accel along the direction D_801ED3E0 (an axis and an
- * angle, the angle set here from angle) tilted so that "up" is the surface
- * normal normal.  A normal pointing straight down has no cross product to tilt
- * about, so it is a half turn about x with the angle mirrored.
- *
- * tiltAxis.w is assigned before tiltAxis.x: the period assembler pooled pi ahead of 1.0
- * (0x80107484, 0x80107488), and the order of the pool is the order of the
- * li.s macros in cc1's output. */
+/* Accelerate the actor along the direction D_801ED3E0 (its angle set here)
+ * tilted so that up is the surface normal. A normal pointing straight down
+ * has no cross product to tilt about: a half turn about x instead, with the
+ * angle mirrored. Assignment order: notes/matching/actor.md. */
 void actorAccelOnSurface(Actor *actor, Vec3f *normal, f32 accel, f32 maxSpeed, f32 angle, s32 cap3D) {
     Quat dir;
     Quat tilt;
