@@ -5,6 +5,7 @@
 #include "ball.h"
 #include "bullet.h"
 #include "camera.h"
+#include "collect.h"
 #include "collide.h"
 #include "debug.h"
 #include "draw.h"
@@ -1846,7 +1847,7 @@ void platRestSequence(void) {
     t = gPlayer.unk508->rest;
     if (t->countdown == 0x41) {
         if (gGameState[0].world != 0 && gGameState[0].level != 0x2A) {
-            gPlayerStats[21] = 0x46;
+            gPlayerStats[PSTAT_HURT_FRAMES] = 0x46;
         }
         gCheatsOn &= ~0x20;
         func_8011BD60();
@@ -1871,7 +1872,7 @@ void platRestSequence(void) {
                 nmePlace(&gNmes[i], gNmes[i].ai.home.x, gNmes[i].ai.home.y, gNmes[i].ai.home.z, gNmes[i].ai.unk19C, gNmes[i].ai.heading, gNmes[i].actor.kind);
             }
         }
-        gPlayerStats[23] = gPlayerStats[24] = 0xF;
+        gPlayerStats[PSTAT_CAST] = gPlayerStats[24] = POWERUP_NONE;
         gCamera.unk1C8 = 0;
         if (gGameState[0].level == 0x28) {
             gPlayerActor.pos = gPlayer.unk508->act.pos;

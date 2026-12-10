@@ -694,7 +694,7 @@ void landLoad(s32 arg0) {
                 g->centre.x += n->spr.pos.x;
                 g->centre.y += n->spr.pos.y;
                 g->centre.z += n->spr.pos.z;
-                if (n->state != 0) {
+                if (n->state != GARIB_HIDDEN) {
                     n->height = findFloor(&n->spr.pos, &n->plane, &plat, 0);
                 }
             }
@@ -1506,7 +1506,7 @@ static s32 landOpGarib(s16 arg0, u8 **arg1) {
         g->height = -1.0f;
         g->state = gLandGaribGp->unkD1;
         g->sizeTarget = g->size = 1.0f;
-        if (g->kind == 0) {
+        if (g->kind == GARIB_KIND_PLAIN) {
             if (gCheatsOn & 0x2000) {
                 sprAnimStart(&g->spr, &gGaribSprites[3], 0);
             } else {
@@ -1520,10 +1520,10 @@ static s32 landOpGarib(s16 arg0, u8 **arg1) {
         g->spr.b = 0xFF;
         g->spr.offsetX = -g->spr.pic->width / 2;
         g->spr.offsetY = -g->spr.pic->height / 2;
-        if (g->state != 0) {
+        if (g->state != GARIB_HIDDEN) {
             sprLink(&g->spr, 0);
         }
-        if (g->kind != 2) {
+        if (g->kind != GARIB_KIND_LIFE) {
             gGaribTotal += 1;
         }
         return 1;

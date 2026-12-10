@@ -887,7 +887,7 @@ static s32 conditionTest(Condition *c) {
             for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
                 if (g->id == c->subject) {
                     for (s = g->list.sentinel.next; s != &g->list.sentinel; s = s->next) {
-                        if (s->state != 0) {
+                        if (s->state != GARIB_HIDDEN) {
                             return 1;
                         }
                     }
@@ -898,7 +898,7 @@ static s32 conditionTest(Condition *c) {
             for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
                 if (g->id == c->subject) {
                     for (s = g->list.sentinel.next; s != &g->list.sentinel; s = s->next) {
-                        if (s->state != 0) {
+                        if (s->state != GARIB_HIDDEN) {
                             return 0;
                         }
                     }

@@ -306,7 +306,7 @@ void garibGpRelease(s16 id, f32 height) {
             }
             n->held = 0;
             for (s = n->list.sentinel.next; s != &n->list.sentinel; s = s->next) {
-                if (s->state == 0) {
+                if (s->state == GARIB_HIDDEN) {
                     s->size = 1.0f;
                     s->sizeTarget = 1.0f;
                     s->fallSpeed = 0;
@@ -315,7 +315,7 @@ void garibGpRelease(s16 id, f32 height) {
                     if (height != 0.0f) {
                         s->spr.pos.y = height;
                     }
-                    s->state = 1;
+                    s->state = GARIB_LIVE;
                     if (s->unk0F == 0) {
                         s->height = findFloor(&s->spr.pos, &s->plane, &plat, 0);
                     }
@@ -412,13 +412,13 @@ static void garibsUpdate(void) {
     for (n = gGaribGpList.sentinel.next; n != &gGaribGpList.sentinel; n = n->next) {
         first = 1;
         for (s = n->list.sentinel.next; s != &n->list.sentinel; s = s->next) {
-            if (s->state != 0) {
+            if (s->state != GARIB_HIDDEN) {
                 if (s->state >= 2) {
                     s->state--;
                 }
                 s->camDistSq = vec3DistSq(&s->spr.pos, &gCamEye.pos);
                 r = gGaribRestHeight[s->kind];
-                if (n->held == 0 && s->state != -1) {
+                if (n->held == 0 && s->state != GARIB_LANDED) {
                     vel = (s->fallSpeed - gGravity > -15.0) ? s->fallSpeed - gGravity : -15.0;
                     s->fallSpeed = vel;
                     s->spr.pos.y += s->fallSpeed;
@@ -438,14 +438,14 @@ static void garibsUpdate(void) {
                             s->height += s->fallSpeed;
                         }
                         if (((s->fallSpeed > 0.0f) ? s->fallSpeed : -s->fallSpeed) < 0.5) {
-                            s->state = -1;
+                            s->state = GARIB_LANDED;
                         }
                     }
                     first = 0;
                 }
                 s->size = s->size - (s->size - s->sizeTarget) / 2.0f;
                 s->spr.scaleY = s->spr.scaleX = s->size * 64.0f;
-                if (s->kind == 2) {
+                if (s->kind == GARIB_KIND_LIFE) {
                     v.x = 0.0f;
                     v.y = sineWave(5.0f, 0.0f, gModeFrames) * 5.0f;
                     v.z = 10.0f;
@@ -490,7 +490,7 @@ static void garibsUpdate(void) {
                     }
                 }
                 if (best < (r + 15.0) * (r + 15.0)) {
-                    s->state = 0;
+                    s->state = GARIB_HIDDEN;
                     sprUnlink(&s->spr);
                     pclSpawn(5, &s->spr.pos, &D_801ED3C4, 0, 0);
                     if (who == 1) {
@@ -503,16 +503,16 @@ static void garibsUpdate(void) {
                         }
                     }
                     gComboTimer = 20;
-                    if (s->kind != 0) {
-                        if (gPlayerStats[3] < 3) {
-                            gPlayerStats[3]++;
+                    if (s->kind != GARIB_KIND_PLAIN) {
+                        if (gPlayerStats[PSTAT_HEALTH] < 3) {
+                            gPlayerStats[PSTAT_HEALTH]++;
                             gHudMeters[2].value = 0x800;
                         }
                         p = pclSpawn(0x1B, &s->spr.pos, &D_801ED3C4, 0, 0);
                         scoreAdd(mult * 500);
                         gHudMeters[0].value = 0x800;
                         debrisBurst(D_80289320.pos.x, D_80289320.pos.y, 6, 0);
-                        if (s->kind == 2) {
+                        if (s->kind == GARIB_KIND_LIFE) {
                             gainLife();
                         } else {
                             garibCollected(&s->spr.pos, 0x80, 0x8C);
@@ -704,10 +704,10 @@ static void collectsUpdate(void) {
                 n->timer = 10;
                 n->act.shadow->alphaTo = 0;
                 sfxPlayAt(0x93, &n->act.pos, 100, 0x80);
-                gPlayerStats[23] = n->kind;
+                gPlayerStats[PSTAT_CAST] = n->kind;
                 gPlayerStats[24] = n->kind;
                 if (gPlayer.otherGlove != 0 || gPlayerActor.stats->state == 0x21 || gBall.owner == &gPlayerActor ||
-                    gGameState[0].level == 0x29 || n->kind == 1 || n->kind == 2 || n->kind == 0) {
+                    gGameState[0].level == 0x29 || n->kind == POWERUP_DEATH || n->kind == POWERUP_FROG || n->kind == POWERUP_RBLADES) {
                     powerUpStart(n->kind, n->time);
                 } else {
                     playerSetState(0x20);
@@ -817,7 +817,7 @@ void powerUpStart(s32 arg0, s32 arg1) {
             powerUpEnd(i);
         }
         break;
-    case 3:
+    case POWERUP_STICKY:
         gPlayer.unk4E8 = 0;
         gPlayerActor.flags |= 0xC000;
         *D_8028FBB0[0] = gGloveTex[1]->pixels;
@@ -831,7 +831,7 @@ void powerUpStart(s32 arg0, s32 arg1) {
         func_801B760C(&gPlayerActor.pos);
         sfxPlayAt(0x92, &gPlayerActor.pos, 100, 200);
         break;
-    case 4:
+    case POWERUP_HERCULES:
         gPlayer.unk510 = 1;
         gPlayer.unk514 = 0;
         gPlayer.stateLock = 10;
@@ -841,17 +841,17 @@ void powerUpStart(s32 arg0, s32 arg1) {
         func_801B760C(&gPlayerActor.pos);
         sfxPlayAt(0x92, &gPlayerActor.pos, 100, 200);
         break;
-    case 5:
+    case POWERUP_FAST:
         gPlayerActor.beh->accel = 10.0f;
         gPlayerActor.beh->moveSpeed = 10.0f;
         powerUpLoadModel(&gPlayer.unk2DC, arg0, 0.2f);
         func_801B760C(&gPlayerActor.pos);
         sfxPlayAt(0x92, &gPlayerActor.pos, 100, 200);
         break;
-    case 6:
-        powerUpEnd(3);
-        powerUpEnd(4);
-        powerUpEnd(5);
+    case POWERUP_BLADES:
+        powerUpEnd(POWERUP_STICKY);
+        powerUpEnd(POWERUP_HERCULES);
+        powerUpEnd(POWERUP_FAST);
         playerSetState(0x21);
         gPlayer.unk50C = 0;
         gPlayerActor.beh->accel = gPlayerActor.beh->accel * 0.2;
@@ -868,10 +868,10 @@ void powerUpStart(s32 arg0, s32 arg1) {
             actorThrowPieces(&gBall, D_8029F460, 8, 1.0f);
         }
         gCheatsOn &= ~0x80;
-    case 7:
-    case 8:
-    case 9:
-    case 10:
+    case POWERUP_BOWLING:
+    case POWERUP_POWER:
+    case POWERUP_BEARING:
+    case POWERUP_BEACH:
         powerUpEnd(11);
     case 11:
         if (gBallState.unk104 == 0) {
@@ -904,29 +904,29 @@ void powerUpStart(s32 arg0, s32 arg1) {
             }
         }
         break;
-    case 13:
+    case POWERUP_BOOMER:
         nmeReleaseBall();
         D_801EFCFC = 0;
         gBall.flags = gActBeh[gBallState.kind].flags;
-        powerUpEnd(14);
+        powerUpEnd(POWERUP_VANISH);
         if (func_8015C4C8() == 0) {
             gBallState.unk1A = 50;
         }
         powerUpLoadModel(&gBallState.unk020, arg0, 0.2f);
         break;
-    case 14:
+    case POWERUP_VANISH:
         nmeReleaseBall();
         D_801EFCFC = 0;
         gBall.flags = gActBeh[gBallState.kind].flags;
-        powerUpEnd(13);
+        powerUpEnd(POWERUP_BOOMER);
         if (func_8015C4C8() == 0) {
             gBallState.unk1A = 50;
         }
         powerUpLoadModel(&gBallState.unk020, arg0, 0.2f);
         break;
-    case 0:
-    case 1:
-    case 2:
+    case POWERUP_RBLADES:
+    case POWERUP_DEATH:
+    case POWERUP_FROG:
     default:
         for (i = 0; i < 3; i++) {
             if (i != arg0) {
@@ -936,7 +936,7 @@ void powerUpStart(s32 arg0, s32 arg1) {
         if (arg0 != 0) {
             powerUpLoadModel(&gPlayer.unk1F8, arg0, 0.2f);
         }
-        gPlayerStats[22] = arg0;
+        gPlayerStats[PSTAT_POTION] = arg0;
         break;
     }
     if (gBall.beh->squashMax == 0.0f) {
@@ -1003,19 +1003,19 @@ void powerUpEnd(s32 arg0) {
         }
         gPlayerStats[5 + arg0] = 0;
         switch (arg0) {
-        case 1:
-            gPlayerStats[22] = 15;
+        case POWERUP_DEATH:
+            gPlayerStats[PSTAT_POTION] = POWERUP_NONE;
             gCheatsOn &= ~0x4000;
             gPlayer.unk1F8.model = NULL;
             actorUnlink(&gPlayer.unk1F8);
             break;
-        case 2:
-            gPlayerStats[22] = 15;
+        case POWERUP_FROG:
+            gPlayerStats[PSTAT_POTION] = POWERUP_NONE;
             gCheatsOn &= ~0x8000;
             gPlayer.unk1F8.model = NULL;
             actorUnlink(&gPlayer.unk1F8);
             break;
-        case 3:
+        case POWERUP_STICKY:
             *D_8028FBB0[0] = gGloveTex[0]->pixels;
             *D_8028FBB0[1] = gGloveTex[0]->pixels;
             if (D_802902D0[0] != NULL) {
@@ -1029,7 +1029,7 @@ void powerUpEnd(s32 arg0) {
             gPlayerActor.targetRot.z = gPlayerActor.rot.z = 0.0f;
             func_801B760C(&gPlayerActor.pos);
             break;
-        case 4:
+        case POWERUP_HERCULES:
             gPlayer.unk510 = 1;
             gPlayer.unk514 = 1;
             gPlayer.stateLock = 10;
@@ -1043,7 +1043,7 @@ void powerUpEnd(s32 arg0) {
             gCheatsOn &= ~0x10000;
             func_801B760C(&gPlayerActor.pos);
             break;
-        case 5:
+        case POWERUP_FAST:
             gPlayerActor.beh->moveSpeed = 7.0f;
             gCheatsOn &= ~0x20000;
             gPlayerActor.beh->accel = 5.0f;
@@ -1051,7 +1051,7 @@ void powerUpEnd(s32 arg0) {
             actorUnlink(&gPlayer.unk2DC);
             func_801B760C(&gPlayerActor.pos);
             break;
-        case 6:
+        case POWERUP_BLADES:
             if (gPlayer.deathTimer == 0) {
                 if (gBall.owner == &gPlayerActor) {
                     playerSetState(3);
@@ -1075,10 +1075,10 @@ void powerUpEnd(s32 arg0) {
             gPads[gPadPort].ignore[0] = 1;
             gPads[gPadPort].ignore[1] = 1;
             break;
-        case 7:
-        case 8:
-        case 9:
-        case 10:
+        case POWERUP_BOWLING:
+        case POWERUP_POWER:
+        case POWERUP_BEARING:
+        case POWERUP_BEACH:
         case 11:
         case 12:
             if (gBallState.unk104 == 0) {
@@ -1100,28 +1100,28 @@ void powerUpEnd(s32 arg0) {
                 gBallHitMarks[i].alpha = 100;
             }
             break;
-        case 13:
+        case POWERUP_BOOMER:
             gBallState.unk020.model = NULL;
             gCheatsOn &= ~0x40000;
             actorUnlink(&gBallState.unk020);
             gBallState.unk1A = 0;
             gBall.flags |= 1;
             break;
-        case 14:
+        case POWERUP_VANISH:
             gBallState.unk020.model = NULL;
             gCheatsOn &= ~0x80000;
             actorUnlink(&gBallState.unk020);
             if (gBall.radius <= 0.1 && gPlayer.deathTimer == 0) {
-                powerUpEnd(8);
-                powerUpEnd(7);
-                powerUpEnd(10);
+                powerUpEnd(POWERUP_POWER);
+                powerUpEnd(POWERUP_BOWLING);
+                powerUpEnd(POWERUP_BEACH);
                 powerUpEnd(11);
                 powerUpEnd(12);
-                powerUpEnd(9);
+                powerUpEnd(POWERUP_BEARING);
                 gBall.col->spheres[0].unk1C = 9.0f;
                 gBall.vel = D_801ED3C4;
                 gBall.prevVel = D_801ED3C4;
-                if (gPlayerStats[11] != 0) {
+                if (gPlayerStats[5 + POWERUP_BLADES] != 0) {
                     gBall.owner = &gPlayerActor;
                     gPlayer.unk23 = 0;
                     gBallState.ownerTimer = 0;
@@ -1181,7 +1181,7 @@ Collect *collectNew(s16 type, Vec3f *pos, s16 arg2, s16 arg3) {
  * %hi/%lo rather than the base register used here), and playerStateUpdate calls
  * this copy. */
 __inline void gainLife(void) {
-    gPlayerStats[2]++;
+    gPlayerStats[PSTAT_LIVES]++;
     gHudMeters[3].value = 0x800;
     sfxPlay(0x8F, 100, 0x80, 0x80);
     sfxPlay(0x10D, 100, 0x80, 0x80);
@@ -1189,8 +1189,8 @@ __inline void gainLife(void) {
 
 void garibCollected(Vec3f *pos, s16 arg1, s16 arg2) {
     sfxPlayAt(arg2, pos, 100, arg1);
-    if (++gPlayerStats[1] % 10 == 0 && gPlayerStats[3] < 3) {
-        gPlayerStats[3]++;
+    if (++gPlayerStats[1] % 10 == 0 && gPlayerStats[PSTAT_HEALTH] < 3) {
+        gPlayerStats[PSTAT_HEALTH]++;
         gHudMeters[2].value = 0x800;
     }
     if (gPlayerStats[1] % gDifficulties[gSaveSlots[gSaveSlotIndex].unk11].garibsPerLife == 0) {
