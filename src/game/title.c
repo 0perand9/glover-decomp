@@ -61,7 +61,6 @@ extern u8       D_801F1CD4[0x10];
 extern ScreenSpr     gMenuCursor;
 
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-void cheatThrow(s32 arg0, s32 arg1);
 
 void titleEnter(void) {
     textSetFont(TEXT_FONT_BIG);

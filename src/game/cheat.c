@@ -143,7 +143,6 @@ extern BallKind gActBehFlags[];
 
 static s32 cheatButtonDigit(void);
 static s8 cheatMatch(void);
-void cheatThrow(u8 id, u8 show);
 static s32 cheatAllowed(s32 id);
 void modelAllocSprites(void *arg0);
 void modelUnlinkSprites(void *arg0, s32 arg1);
@@ -155,7 +154,7 @@ int  sprintf(char *dst, const char *fmt, ...);
  * and plays its note; throws the cheat once the code matches one. Returns 1
  * when a cheat was thrown. After eight digits, or button 2, the code starts
  * over. */
-s32 cheatEnterUpdate(void) {
+u8 cheatEnterUpdate(void) {
     s8 id;
 
     if (sCheatNoteFrames != 0) {

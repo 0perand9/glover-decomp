@@ -3044,7 +3044,6 @@ static ScreenDebris  *sPausePromptR;
 static s32    sPauseTick;
 static f32    D_801E7660;
 
-u8    cheatEnterUpdate(void);
 
 /* Every frame: the two volumes, then the pause menu if it is up.
  *
