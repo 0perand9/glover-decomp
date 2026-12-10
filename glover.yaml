@@ -424,14 +424,11 @@ segments:
       # were merged into one TU -- 0x8014F510 was never an object start (see
       # the `c` segment comment below).
       - [0x7600, .rodata, code_8014F400]
-      - [0x7890, rodata, main_rdata2a2]
-      # Run 25's object: the level-name literals its loader uses plus its
-      # 72-case jump table. Starts 8-aligned so the table's section-relative
-      # offset matches its absolute alignment. This is a partial carve --
-      # run 25's literals begin at 0x78B4, not 0x7908. Renamed from
-      # code_8014FE88 when that object's UNALIGNED head (8 mod 16) was
-      # corrected to 0x80150110.
-      - [0x7908, .rodata, code_80150110]
+      # Run 25's object, from its "$Revision:" pair (two `#ident` lines): the
+      # level-name literals its loader uses plus its 72-case jump table.
+      # Renamed from code_8014FE88 when that object's UNALIGNED head (8 mod
+      # 16) was corrected to 0x80150110.
+      - [0x7890, .rodata, code_80150110]
       - [0x7D60, rodata, main_rdata2c]
       # Run 26 -- src/code_80155B90.c (ROM 0x7EA0..0x81B4, vram
       # 0x80106EA0..0x801071B4), cut AT the "$Revision:" pair, which is

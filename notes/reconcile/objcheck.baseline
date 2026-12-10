@@ -650,8 +650,8 @@
 "functions": {
 "func_80150110": "6a6a9608603de99e",
 "func_80150168": "83c1162c5372d326",
-"func_8015092C": "e0326e7fdb25b450",
-"func_80150EA4": "54426e530c1cded1",
+"func_8015092C": "36840f206f174701",
+"func_80150EA4": "7e5bef180c6b80c6",
 "func_80151EC0": "7c5877afc6d3331b",
 "func_80151FD0": "39ef6870b6d8adf5",
 "func_80152220": "59c18e63f2cf47a6",
@@ -667,8 +667,8 @@
 "sections": {
 ".bss": "8 3 50 16 da39a3ee5e6b4b0d",
 ".data": "1 3 4 16 9069ca78e7450a28",
-".rodata": "1 2 458 16 72af6b2aa8e3e773",
-".text": "1 6 5a74 16 0c1988da7c9c176b"
+".rodata": "1 2 4d0 16 6d779444954769cd",
+".text": "1 6 5a74 16 f887225e2edc2d89"
 },
 "symbols": "17 72be40b1cc8bbbc8"
 },

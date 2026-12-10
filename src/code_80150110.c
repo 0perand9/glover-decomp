@@ -1,3 +1,9 @@
+/* The head of this object's .rodata run (run 25): the unreferenced
+ * "$Revision:" pair every source file in this ROM emits, as the two `#ident`
+ * lines it came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * everything in this file that emits rodata. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 #include "common.h"
 #include "structs.h"
 #include "functions.h"
@@ -6,7 +12,7 @@
 
 /* THIS OBJECT'S INITIALISED GLOBAL: its .data, the one word at 0x801ED670
  * (glover.yaml; notes/DATA_HIGH_EXTENTS.md). The counter func_8015092C
- * numbers the copies it names with (sprintf of D_801068B4);
+ * numbers the copies it names with (sprintf of "OFTC%d");
  * src/code_8011C7F0.c resets it. include/variables.h declares it. */
 s32 D_801ED670 = 0;
 
@@ -266,7 +272,7 @@ void func_8015092C(Obj *arg0, s32 arg1) {
             }
             if (arg0->unk14->unk10 != 0) {
                 arg0->unk14->unk10 = func_80150110(arg0->unk14->unk10, arg1);
-                sprintf(buf, D_801068B4, D_801ED670++);
+                sprintf(buf, "OFTC%d", D_801ED670++);
                 arg0->unk14->unk14 = func_8013FCDC(arg0->unk14->unk00 * 12, 1, buf);
                 memcpy((void *) arg0->unk14->unk14, (void *) arg0->unk14->unk10, arg0->unk14->unk00 * 12);
             }
@@ -342,42 +348,42 @@ void func_80150EA4(s32 arg0) {
     case 71:
         sp14 = D_B03CB680;
         sp18 = D_B03CFB40;
-        sprintf(D_802846F8, D_801068BC);
+        sprintf(D_802846F8, "TWEEN");
         break;
     case 0:
         sp14 = D_B047D680;
         sp18 = D_B047DA80;
-        sprintf(D_802846F8, D_801068C4);
+        sprintf(D_802846F8, "SYSTEM");
         break;
     case 67:
         sp14 = D_B0402540;
         sp18 = D_B040A540;
-        sprintf(D_802846F8, D_801068CC);
+        sprintf(D_802846F8, "WAYROOM");
         break;
     case 66:
         sp14 = D_B046B180;
         sp18 = D_B047D680;
-        sprintf(D_802846F8, D_801068D4);
+        sprintf(D_802846F8, "OUTRO");
         break;
     case 68:
         sp14 = D_B047DA80;
         sp18 = D_B0485880;
-        sprintf(D_802846F8, D_801068DC);
+        sprintf(D_802846F8, "PRESENTATION");
         break;
     case 69:
         sp14 = D_B0485880;
         sp18 = D_B0492500;
-        sprintf(D_802846F8, D_801068EC);
+        sprintf(D_802846F8, "FLYTHRU");
         break;
     case 65:
         sp14 = D_B03E15C0;
         sp18 = D_B0402540;
-        sprintf(D_802846F8, D_801068F4);
+        sprintf(D_802846F8, "INTRO");
         break;
     case 64:
         sp14 = D_B037A100;
         sp18 = D_B037EF00;
-        sprintf(D_802846F8, D_801068FC);
+        sprintf(D_802846F8, "HUB_SHARED");
         break;
     case 2:
         sp14 = D_B037EF00;
