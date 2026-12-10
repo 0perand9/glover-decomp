@@ -26,11 +26,11 @@ LIBSN_SRCS := \
   lib/libsn/src/exception.s
 LIBSN_OBJS := $(LIBSN_SRCS:%=build/%.o)
 
-# Its public header, and the game's include/: libsn.c names the game's
+# Its public header, libultra's (common.h), and the game's include/: libsn.c names the game's
 # MemRegion record (include/types.h) and reads the host memory map the game
 # defines (include/memmap.h, src/game/memmap.c). That crossing is in the
 # source as it stands; notes/LIBRARIES.md, "Cross-component includes".
-$(LIBSN_OBJS): INCLUDES := -Ilib/libsn/include -Iinclude
+$(LIBSN_OBJS): INCLUDES := -Ilib/libsn/include -Ilib/libultra/include -Iinclude
 
 # libsn.c, [0x8010C920, 0x8010D860) -- the compiled half of what was
 # asm/main.s (notes/FUNCTION_REGIONS.md). -O2, measured: no

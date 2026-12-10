@@ -62,7 +62,7 @@ AUDIODRV_OBJS := $(AUDIODRV_SRCS:%=build/%.o)
 # synthesizer's internal records (notes/LIBRARIES.md, "Cross-component
 # includes").
 IDO_CC          := tools/ido/cc
-AUDIODRV_IFLAGS := -Ilib/audiodrv/include -Ilib/audiodrv/src -Iinclude -Isrc
+AUDIODRV_IFLAGS := -Ilib/audiodrv/include -Ilib/audiodrv/src -Ilib/libultra/include -Ilib/libultra/src
 IDO_CFLAGS      := -c -non_shared -G 0 -Xcpluscomm -Wab,-r4300_mul -mips2 -O2 $(AUDIODRV_IFLAGS)
 IDO_ASFLAGS     := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections $(ASMACROS)
 
