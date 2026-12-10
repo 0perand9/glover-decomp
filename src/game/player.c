@@ -1298,7 +1298,7 @@ void playerSetState(s32 state) {
         if (pl != NULL && pl->n.y > 0.1) {
             gBall.vel.y = gPlayerSizeScale * 84.0 / 0.05 / MIN(MAX(gBall.beh->mass, 10.0f), 15.0);
         }
-        gBall.beh->moveSpeed = ballPushSpeed();
+        gBall.beh->moveSpeed = ballBounceMoveSpeed();
         playerScaleSize(&gPlayerActor.col->spheres[0].unk1C, 12.0f);
         gBall.stats->unk0A = 0;
         break;
@@ -1954,7 +1954,7 @@ static void playerStateUpdate(void) {
         if (gPlayerActor.anim->ended != 0 && randInt(500) < 10) {
             animPlay(&gPlayerActor, 0x39, 0, 0, 0.0f);
         }
-        gBall.beh->moveSpeed = func_801B150C();
+        gBall.beh->moveSpeed = ballPushSpeed();
         gPlayerActor.col->spheres[0].unk1C = gBall.col->spheres[0].unk1C + 0.05;
         if (gBallState.unk160 != 0 || gPlayer.stateFrames < 11 || gPlayerStats[PSTAT_POWERUP(POWERUP_VANISH)] != 0) { break; }
         if (gPlayer.unk508 != NULL && gPlayer.unk508->rest->countdown != 0) { break; }

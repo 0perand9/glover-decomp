@@ -765,9 +765,10 @@ void func_801B13CC(void) {
     }
 }
 
-/* The ball's moveSpeed while Glover pushes it (PLAYER_STATE_BALL), by kind.
- * The case order is the ROM's (notes/matching/ball.md). */
-f32 ballPushSpeed(void) {
+/* The ball's moveSpeed by kind, stored once on entering player state 14
+ * (Glover above the ball, bouncing it). The case order is the ROM's
+ * (notes/matching/ball.md). */
+f32 ballBounceMoveSpeed(void) {
     switch (gBallKind) {
     case 1:
     case 3:
@@ -784,7 +785,9 @@ f32 ballPushSpeed(void) {
     return 0.0f;
 }
 
-f32 func_801B150C(void) {
+/* The ball's moveSpeed while Glover pushes it: PLAYER_STATE_BALL's body
+ * stores it every frame. */
+f32 ballPushSpeed(void) {
     if (gPlayerStats[PSTAT_POWERUP(POWERUP_FAST)] != 0) {
         return 14.0f;
     }
