@@ -340,8 +340,10 @@ osRomBase = 0x80000308;    /* the cartridge's PI base address */
 /* The RAM below the code, 0x80000400-0x80100000. No object is linked there:
  * the game lays its big buffers out in it by address. */
 D_80000430 = 0x80000430;   /* code_80139D70.c: the RDP depth (Z) image */
-D_430 = D_80000430 & 0x1FFFFFFF; /* the same buffer as a physical address
-                            * (code_80139D70.c's colour-image setup for it) */
+D_430 = 0x430;             /* the same buffer as a physical address
+                            * (code_80139D70.c's colour-image setup for it).
+                            * A number, not "D_80000430 & 0x1FFFFFFF": objcheck
+                            * reads only numbers and names here. */
 D_80025C60 = 0x80025C60;   /* code_80139D70.c: Gfx buffers, one per frame */
 D_8002DC90 = 0x8002DC90;   /* code_801326F0.c: the audio heap */
 D_80077070 = 0x80077070;   /* code_801326F0.c: an audio bank buffer */
