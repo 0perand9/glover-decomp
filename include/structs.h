@@ -259,7 +259,7 @@ typedef struct ActBeh {
     /* 0x20 */ f32 bounce;          /* 80162BE0 (swc1 $f0,0x20($v0) at 0x80162DB0, camReset).
                                      * 80133E60 names it too; no instruction of its own */
     /* 0x24 */ s8  steer[3];        /* 8015C350 indexes it with a variable. 80133E60 and 80162BE0 named
-                                     * [0] and [1] as members of their own (unk24, unk25): [1] is read
+                                     * [0] and [1] as members of their own (unk24 and unk25): [1] is read
                                      * with `lb 0x25($v0)` at 0x80136950 and stored at 0x80136474 */
     /* 0x27 */ u8  pad27;
     /* 0x28 */ f32 turnSpeed;       /* 8015C350, 80165340, 80162BE0, 80133E60 (swc1 at 0x80136A88) */
