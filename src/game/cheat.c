@@ -158,8 +158,8 @@ u8 cheatEnterUpdate(void) {
             sndStop(sCheatNoteHandle, 0);
         }
     }
-    if (gPads[gPadPort].pressed[10] || gPads[gPadPort].pressed[11] ||
-        gPads[gPadPort].pressed[12] || gPads[gPadPort].pressed[13]) {
+    if (gPads[gPadPort].pressed[PAD_CLEFT] || gPads[gPadPort].pressed[PAD_CRIGHT] ||
+        gPads[gPadPort].pressed[PAD_CUP] || gPads[gPadPort].pressed[PAD_CDOWN]) {
         gCheatCode[gCheatCodeLen++] = cheatButtonDigit();
         sCheatNoteHandle = sfxPlay(gCheatNotes[gCheatCode[gCheatCodeLen - 1]].sfx, 100, 0x80,
                                    gCheatNotes[gCheatCode[gCheatCodeLen - 1]].pan);
@@ -170,7 +170,7 @@ u8 cheatEnterUpdate(void) {
             return 1;
         }
     }
-    if (gCheatCodeLen == 8 || gPads[gPadPort].pressed[2]) {
+    if (gCheatCodeLen == 8 || gPads[gPadPort].pressed[PAD_Z]) {
         gCheatCodeLen = 0;
         memFill(gCheatCode, 0xFF, 8);
     }
@@ -181,16 +181,16 @@ u8 cheatEnterUpdate(void) {
  * The fourth test is dead as compiled; the ROM needs it (owner ruling
  * 2026-12-01, notes/matching/cheat.md). */
 static s32 cheatButtonDigit(void) {
-    if (gPads[gPadPort].pressed[10]) {
+    if (gPads[gPadPort].pressed[PAD_CLEFT]) {
         return CHEAT_DIGIT_C_LEFT;
     }
-    if (gPads[gPadPort].pressed[11]) {
+    if (gPads[gPadPort].pressed[PAD_CRIGHT]) {
         return CHEAT_DIGIT_C_RIGHT;
     }
-    if (gPads[gPadPort].pressed[12]) {
+    if (gPads[gPadPort].pressed[PAD_CUP]) {
         return CHEAT_DIGIT_C_UP;
     }
-    if (gPads[gPadPort].pressed[13]) {
+    if (gPads[gPadPort].pressed[PAD_CDOWN]) {
         return CHEAT_DIGIT_C_DOWN;
     }
     return 0;
@@ -245,9 +245,9 @@ void cheatThrow(u8 id, u8 show) {
     switch (id) {
     case CHEAT_POWERBALL:
         if (on) {
-            powerUpStart(8, -1);
+            powerUpStart(POWERUP_POWER, -1);
         } else {
-            powerUpEnd(8);
+            powerUpEnd(POWERUP_POWER);
         }
         break;
     case CHEAT_CONTROL_BALL:
@@ -334,7 +334,7 @@ void cheatThrow(u8 id, u8 show) {
     case CHEAT_MAD_GARIBS:
         for (group = gGaribGpList.sentinel.next; group != &gGaribGpList.sentinel; group = group->next) {
             for (garib = group->list.sentinel.next; garib != &group->list.sentinel; garib = garib->next) {
-                if (garib->kind == 0) {
+                if (garib->kind == GARIB_KIND_PLAIN) {
                     if (on) {
                         sprAnimStart(&garib->spr, &gGaribSprites[3], 0);
                     } else {
@@ -347,28 +347,28 @@ void cheatThrow(u8 id, u8 show) {
     case CHEAT_DEATH_SPELL:
         if (gPlayerStats[6] != 0) {
             on = 0;
-            powerUpEnd(1);
+            powerUpEnd(POWERUP_DEATH);
         } else {
             on = 1;
-            powerUpStart(1, 1000);
+            powerUpStart(POWERUP_DEATH, 1000);
         }
         break;
     case CHEAT_FROG_SPELL:
         if (gPlayerStats[7] != 0) {
             on = 0;
-            powerUpEnd(2);
+            powerUpEnd(POWERUP_FROG);
         } else {
             on = 1;
-            powerUpStart(2, 1000);
+            powerUpStart(POWERUP_FROG, 1000);
         }
         break;
     case CHEAT_HERCULES:
         if (gPlayerStats[9] != 0) {
             on = 0;
-            powerUpEnd(4);
+            powerUpEnd(POWERUP_HERCULES);
         } else {
             on = 1;
-            powerUpStart(4, 1000);
+            powerUpStart(POWERUP_HERCULES, 1000);
         }
         break;
     case CHEAT_SPEEDUP:
@@ -377,25 +377,25 @@ void cheatThrow(u8 id, u8 show) {
             gPlayerStats[10] = 1;
         } else {
             on = 1;
-            powerUpStart(5, 1000);
+            powerUpStart(POWERUP_FAST, 1000);
         }
         break;
     case CHEAT_BOOMERANG_BALL:
         if (gPlayerStats[18] != 0) {
             on = 0;
-            powerUpEnd(0xD);
+            powerUpEnd(POWERUP_BOOMER);
         } else {
             on = 1;
-            powerUpStart(0xD, 1000);
+            powerUpStart(POWERUP_BOOMER, 1000);
         }
         break;
     case CHEAT_VANISH_BALL:
         if (gPlayerStats[19] != 0) {
             on = 0;
-            powerUpEnd(0xE);
+            powerUpEnd(POWERUP_VANISH);
         } else {
             on = 1;
-            powerUpStart(0xE, 1000);
+            powerUpStart(POWERUP_VANISH, 1000);
         }
         break;
     case CHEAT_FROGGY:
@@ -524,7 +524,7 @@ static s32 cheatAllowed(s32 id) {
         break;
     case CHEAT_BOOMERANG_BALL:
     case CHEAT_VANISH_BALL:
-        if (D_801EFCFC != 0 || gControlMode == 2) {
+        if (D_801EFCFC != 0 || gControlMode == CONTROL_MODE_BALL_CAM) {
             return 0;
         }
         break;
