@@ -120,18 +120,18 @@ struct Tip {
 
 /* Weather: one definition for 2 files (8012ACC0, 801B7B40). The text is src/game/worldobj.c's. */
 struct Weather {
-    /* 0x00 */ s16 unk00;
-    /* 0x02 */ s16 unk02;
+    /* 0x00 */ s16 rate;
+    /* 0x02 */ s16 perBatch;
     /* 0x04 */ s16 unk04;
-    /* 0x06 */ s16 unk06;
-    /* 0x08 */ s32 unk08;
+    /* 0x06 */ s16 kind;
+    /* 0x08 */ s32 accum;
     /* 0x0C */ u8 unk0C;
     /* 0x0D */ u8 unk0D;
     /* 0x0E */ u8 unk0E;
     /* 0x0F */ u8 unk0F;
     /* 0x10 */ s8 unk10;
     /* 0x11 */ s8 unk11;
-    /* 0x12 */ u8 unk12;
+    /* 0x12 */ u8 life;
 };
 
 /* VentList: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/game/worldobj.c's. */

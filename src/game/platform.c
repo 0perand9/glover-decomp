@@ -453,20 +453,20 @@ static void platStrUpdate(Plat *arg) {
     if (arg->str == NULL) {
         return;
     }
-    if (arg->str->count == 0) {
+    if (arg->str->steps == 0) {
         return;
     }
     nsnap = 0;
-    if (arg->str->cc >= 2) {
-        arg->str->cc = arg->str->cc - 1;
-    } else if (arg->str->cc < -1) {
-        arg->str->cc = arg->str->cc + 1;
-    } else if (arg->str->cc != 0) {
+    if (arg->str->phase >= 2) {
+        arg->str->phase = arg->str->phase - 1;
+    } else if (arg->str->phase < -1) {
+        arg->str->phase = arg->str->phase + 1;
+    } else if (arg->str->phase != 0) {
         for (i = 0; i < 3; i++) {
-            if (arg->str->cc == 1) {
-                (&arg->act.scale.x)[i] += ((&arg->str->b.x)[i] - (&arg->str->a.x)[i]) / (f32)arg->str->count;
+            if (arg->str->phase == 1) {
+                (&arg->act.scale.x)[i] += ((&arg->str->b.x)[i] - (&arg->str->a.x)[i]) / (f32)arg->str->steps;
             } else {
-                (&arg->act.scale.x)[i] -= ((&arg->str->b.x)[i] - (&arg->str->a.x)[i]) / (f32)arg->str->count;
+                (&arg->act.scale.x)[i] -= ((&arg->str->b.x)[i] - (&arg->str->a.x)[i]) / (f32)arg->str->steps;
             }
             vb = (&arg->act.scale.x)[i] - (&arg->str->b.x)[i];
             if ((f64)(vb > 0.0f ? vb : -vb) <= 0.0001) {
@@ -482,7 +482,7 @@ static void platStrUpdate(Plat *arg) {
         }
     }
     if (nsnap == 3) {
-        arg->str->cc = -arg->str->cc * (arg->str->unk1C + 1);
+        arg->str->phase = -arg->str->phase * (arg->str->hold + 1);
     }
 }
 
@@ -674,9 +674,9 @@ static void platPathUpdate(Plat *o, Vec3f *arg1) {
     } else {
         o->act.speed = sqrtf(o->act.vel.x * o->act.vel.x + o->act.vel.y * o->act.vel.y + o->act.vel.z * o->act.vel.z);
     }
-    if (o->mvSpn != NULL && o->mvSpn->unk20 != 0.0f) {
-        for (q = platFindNext(&gPlatList.sentinel, o->mvSpn->unk24); q != NULL; q = platFindNext(q, o->mvSpn->unk24)) {
-            q->spin->speed = (o->act.vel.x * o->mvSpn->unk28.x + o->act.vel.y * o->mvSpn->unk28.y + o->act.vel.z * o->mvSpn->unk28.z) * o->mvSpn->unk20;
+    if (o->mvSpn != NULL && o->mvSpn->moveSpinScale != 0.0f) {
+        for (q = platFindNext(&gPlatList.sentinel, o->mvSpn->moveSpinId); q != NULL; q = platFindNext(q, o->mvSpn->moveSpinId)) {
+            q->spin->speed = (o->act.vel.x * o->mvSpn->moveAxis.x + o->act.vel.y * o->mvSpn->moveAxis.y + o->act.vel.z * o->mvSpn->moveAxis.z) * o->mvSpn->moveSpinScale;
         }
     }
 }
@@ -1293,20 +1293,20 @@ static void platTurn(Plat *o) {
             (&o->spin->turn.x)[i] = 0.0f;
         }
         if (o->mvSpn != NULL) {
-            if (o->mvSpn->unk10 != 0.0f) {
-                for (q = platFindNext(&gPlatList.sentinel, o->mvSpn->unk14); q != NULL; q = platFindNext(q, o->mvSpn->unk14)) {
+            if (o->mvSpn->turnVelScale != 0.0f) {
+                for (q = platFindNext(&gPlatList.sentinel, o->mvSpn->turnVelId); q != NULL; q = platFindNext(q, o->mvSpn->turnVelId)) {
                     q->act.vel = o->mvSpn->unk00;
                     q->act.vel.x += q->mvSpn->unk34.x;
                     q->act.vel.y += q->mvSpn->unk34.y;
                     q->act.vel.z += q->mvSpn->unk34.z;
-                    q->act.vel.x *= (&o->spin->turn.x)[i] * o->mvSpn->unk10;
-                    q->act.vel.y *= (&o->spin->turn.x)[i] * o->mvSpn->unk10;
-                    q->act.vel.z *= (&o->spin->turn.x)[i] * o->mvSpn->unk10;
+                    q->act.vel.x *= (&o->spin->turn.x)[i] * o->mvSpn->turnVelScale;
+                    q->act.vel.y *= (&o->spin->turn.x)[i] * o->mvSpn->turnVelScale;
+                    q->act.vel.z *= (&o->spin->turn.x)[i] * o->mvSpn->turnVelScale;
                 }
             }
-            if (o->mvSpn->unk18 != 0.0f) {
-                for (q = platFindNext(&gPlatList.sentinel, o->mvSpn->unk1C); q != NULL; q = platFindNext(q, o->mvSpn->unk1C)) {
-                    q->spin->speed = (&o->spin->turn.x)[i] * o->mvSpn->unk18;
+            if (o->mvSpn->turnSpinScale != 0.0f) {
+                for (q = platFindNext(&gPlatList.sentinel, o->mvSpn->turnSpinId); q != NULL; q = platFindNext(q, o->mvSpn->turnSpinId)) {
+                    q->spin->speed = (&o->spin->turn.x)[i] * o->mvSpn->turnSpinScale;
                 }
             }
         }

@@ -144,18 +144,18 @@
  * cannot declare ahead of the definition, and its order is the order of
  * first declaration. include/levplat.h declares the nine globals.
  *
- * D_801F7D4C and D_801F7D64 are static: each is a 12-byte Vec3f at 4 mod 8
+ * sCarnivalEyeOffset and sCarnivalVec are static: each is a 12-byte Vec3f at 4 mod 8
  * directly behind another, which only a static's alignment allows
  * (notes/BSS_ALIGNMENT.md); this file alone uses them. */
-static Vec3f D_801F7D40;
-static Vec3f D_801F7D4C;
-static Vec3f D_801F7D58;
-static Vec3f D_801F7D64;
-static s32 D_801F7D70;
-static s32 D_801F7D74;
-static f32 D_801F7D78;
-static s32 D_801F7D7C;
-static s32 D_801F7D80;
+static Vec3f sCarnivalLookAt;
+static Vec3f sCarnivalEyeOffset;
+static Vec3f sCarnivalEye;
+static Vec3f sCarnivalVec;
+static s32 sCarnivalFireTimer;
+static s32 sCarnivalExitTimer;
+static f32 sCarnivalShake;
+static s32 sAtBonusFallFrames;
+static s32 sSpBtweenFrames;
 s32 D_801F7D84;
 s32 D_801F7D88;
 #include "levplat.h"
@@ -177,32 +177,32 @@ extern f32    D_80299A40[];
  * word below (no debris there; the seam is the 16-byte boundary and the two
  * objects' references, which do not overlap), "streambuf_it" debris above.
  * notes/code_8011AB30_DATA.md. */
-static f32 D_801E6730 = 2000.0f;
-static f32 D_801E6734 = 2000.0f;
-static f32 D_801E6738 = -4.0f;
-static f32 D_801E673C = 0.8f;
-static f32 D_801E6740 = 0.9f;
-static s32 D_801E6744 = 5;
-static s32 D_801E6748 = 4;
-static f32 D_801E674C = 5000.0f;
+static f32 sCarnivalYawDiv = 2000.0f;
+static f32 sCarnivalPitchDiv = 2000.0f;
+static f32 sCarnivalRecoil = -4.0f;
+static f32 sCarnivalRecoilReturn = 0.8f;
+static f32 sCarnivalEyeLag = 0.9f;
+static s32 sCarnivalFireDelay = 5;
+static s32 sCarnivalShakeRange = 4;
+static f32 sCarnivalTurnSoundGain = 5000.0f;
 /* UNKNOWN: two zero bytes nothing references; an s16 at 0x801E6752 behind
  * the float would otherwise sit at 0x801E6750. */
 static s16 D_801E6750 = 0;
-static s16 D_801E6752 = 304;
-static f32 D_801E6754 = 0.9f;
-static f32 D_801E6758 = 0.9f;
-static f32 D_801E675C = 10.0f;
+static s16 sCarnivalTurnSound = 304;
+static f32 sAtBonusBeltDamping = 0.9f;
+static f32 sAtBonusRaftDamping = 0.9f;
+static f32 sAtBonusPush = 10.0f;
 /* UNKNOWN: a word nothing references; its bytes are 4.0f, which is why it
  * is an f32 here (as input.c's D_801EC790). */
 static f32 D_801E6760 = 4.0f;
-static s32 D_801E6764 = 100;
-static s32 D_801E6768 = 100;
-static s32 D_801E676C = 0;
-static s32 D_801E6770 = -3700;
-static s32 D_801E6774 = -4100;
-static s32 D_801E6778 = -3865;
-static f32 D_801E677C = 17.0f;
-static f32 D_801E6780 = 900.0f;
+static s32 sAtBonusEyeMaxZ = 100;
+static s32 sAtBonusPlayerMaxZ = 100;
+static s32 sAtBonusLookMaxZ = 0;
+static s32 sAtBonusEyeMinZ = -3700;
+static s32 sAtBonusPlayerMinZ = -4100;
+static s32 sAtBonusLookMinZ = -3865;
+static f32 sSpBtweenKick = 17.0f;
+static f32 sSpBtweenRangeSq = 900.0f;
 
 s32   crcString(u8 *arg0);
 
@@ -224,16 +224,16 @@ void func_8011AB30(void) {
     if (gModeFrames == 0) {
         gCamEye.flags = gCamEye.flags & ~0x10;
         D_801F7D88 = 0;
-        D_801F7D74 = 0;
+        sCarnivalExitTimer = 0;
         D_801F7D84 = 0;
-        D_801F7D70 = 0;
+        sCarnivalFireTimer = 0;
         cam->spin->angle.x = 5.9f;
         gPlayerActor.owner = &gBall;
         animPlay(&gPlayerActor, 0xF, 0, 0, 0.0f);
-        D_801F7D4C.x = 0.0f;
-        D_801F7D78 = 0.0f;
-        D_801F7D4C.y = 40.0f;
-        D_801F7D4C.z = -60.0f;
+        sCarnivalEyeOffset.x = 0.0f;
+        sCarnivalShake = 0.0f;
+        sCarnivalEyeOffset.y = 40.0f;
+        sCarnivalEyeOffset.z = -60.0f;
     }
     gPlayerActor.vel.x = gPlayerActor.vel.y = gPlayerActor.vel.z = 0.0f;
     for (i = 0x46; i < 0x50; i++) {
@@ -261,16 +261,16 @@ void func_8011AB30(void) {
         D_801F7D88 = (n < D_801F7D88) ? D_801F7D88 - 1 : D_801F7D88 + 1;
     }
     if (D_801F7D88 == 0x1E) {
-        if (D_801F7D74 == 0) {
-            D_801F7D74 = 0x3C;
+        if (sCarnivalExitTimer == 0) {
+            sCarnivalExitTimer = 0x3C;
         } else {
-            D_801F7D74 = D_801F7D74 - 1;
-            if (D_801F7D74 == 0) {
+            sCarnivalExitTimer = sCarnivalExitTimer - 1;
+            if (sCarnivalExitTimer == 0) {
                 levelExitRequest(5, 1, 1);
             }
         }
     } else {
-        D_801F7D74 = 0;
+        sCarnivalExitTimer = 0;
     }
     if (gGameState[0].cameoActive != 0) {
         gCamera.unk174 = 0.0f;
@@ -285,9 +285,9 @@ void func_8011AB30(void) {
         if (gCameos.head.next == NULL || gCameos.head.next->frame == 0) {
             cam->spin->angle.y = angleWrap(
                 cam->spin->angle.y -
-                (f32)gPads[gPadPort].stickX / D_801E6730);
+                (f32)gPads[gPadPort].stickX / sCarnivalYawDiv);
             t = cam->spin->angle.x +
-                (f32)gPads[gPadPort].stickY / D_801E6734;
+                (f32)gPads[gPadPort].stickY / sCarnivalPitchDiv;
             if (t < 5.4977871445 || t < 6.282185308) {
                 if (t < 5.4977871445) {
                     t = 5.4977871445;
@@ -305,10 +305,10 @@ void func_8011AB30(void) {
                 : angleDist(cam->spin->prevAngle.x, cam->spin->angle.x);
     if (speed != 0.0f) {
         if (gPlayer.sfx[0].handle == 0) {
-            sfxSlotStart(gPlayer.sfx, D_801E6752, 0, &gPlayerActor.pos, 0x80);
+            sfxSlotStart(gPlayer.sfx, sCarnivalTurnSound, 0, &gPlayerActor.pos, 0x80);
         }
-        gPlayer.sfx[0].level = (speed * D_801E674C < 100.0f)
-                                  ? (s32)(speed * D_801E674C)
+        gPlayer.sfx[0].level = (speed * sCarnivalTurnSoundGain < 100.0f)
+                                  ? (s32)(speed * sCarnivalTurnSoundGain)
                                   : 100;
         gPlayer.sfx[0].pitch = (s32)(speed * 1000.0f + 128.0f);
     } else if (gPlayer.sfx[0].handle != 0) {
@@ -319,48 +319,48 @@ void func_8011AB30(void) {
     }
     if (cam->spin->angle.x != cam->spin->prevAngle.x ||
         cam->spin->angle.y != cam->spin->prevAngle.y) {
-        D_801F7D78 = ((f32)randInt((D_801E6748 << 1) | 1) -
-                      (f32)D_801E6748) / 10.0;
+        sCarnivalShake = ((f32)randInt((sCarnivalShakeRange << 1) | 1) -
+                      (f32)sCarnivalShakeRange) / 10.0;
     } else {
-        D_801F7D78 = D_801F7D78 / 2.0f;
+        sCarnivalShake = sCarnivalShake / 2.0f;
     }
     o = platFind(2);
     o->spin->angle.y = cam->spin->angle.y;
-    D_801F7D64.x = -12.0f;
-    D_801F7D64.y = -5.0f;
-    D_801F7D64.z = -2.0f;
-    vec3RotateY(&o->act.pos, &D_801F7D64, o->spin->angle.y);
+    sCarnivalVec.x = -12.0f;
+    sCarnivalVec.y = -5.0f;
+    sCarnivalVec.z = -2.0f;
+    vec3RotateY(&o->act.pos, &sCarnivalVec, o->spin->angle.y);
     o = platFind(3);
     o->spin->angle.y = cam->spin->angle.y;
-    D_801F7D64.x = 12.0f;
-    D_801F7D64.y = -5.0f;
-    D_801F7D64.z = -2.0f;
-    vec3RotateY(&o->act.pos, &D_801F7D64, o->spin->angle.y);
+    sCarnivalVec.x = 12.0f;
+    sCarnivalVec.y = -5.0f;
+    sCarnivalVec.z = -2.0f;
+    vec3RotateY(&o->act.pos, &sCarnivalVec, o->spin->angle.y);
     eulerToQuat(&cam->act.orient, &cam->spin->angle.x);
     gPlayerActor.orient = cam->act.orient;
-    D_801F7D64.x = 0.0f;
-    D_801F7D64.z = 0.0f;
-    D_801F7D64.y = 13.0f;
-    vec3RotateQuat(&D_801F7D64, &D_801F7D64, &gPlayerActor.orient);
-    gPlayerActor.pos.x = D_801F7D64.x + cam->act.pos.x;
-    gPlayerActor.pos.y = D_801F7D64.y + cam->act.pos.y;
-    gPlayerActor.pos.z = D_801F7D64.z + cam->act.pos.z;
+    sCarnivalVec.x = 0.0f;
+    sCarnivalVec.z = 0.0f;
+    sCarnivalVec.y = 13.0f;
+    vec3RotateQuat(&sCarnivalVec, &sCarnivalVec, &gPlayerActor.orient);
+    gPlayerActor.pos.x = sCarnivalVec.x + cam->act.pos.x;
+    gPlayerActor.pos.y = sCarnivalVec.y + cam->act.pos.y;
+    gPlayerActor.pos.z = sCarnivalVec.z + cam->act.pos.z;
     if (gCameos.head.next->frame != 0) {
         return;
     }
-    D_801F7D40.x = D_801F7D40.y = 0.0f;
-    D_801F7D40.z = 40.0f;
-    vec3RotateQuat(&D_801F7D40, &D_801F7D40, &gPlayerActor.orient);
-    vec3RotateQuat(&D_801F7D58, &D_801F7D4C, &gPlayerActor.orient);
-    D_801F7D40.x = D_801F7D40.x + gPlayerActor.pos.x;
-    D_801F7D40.y = D_801F7D40.y + gPlayerActor.pos.y;
-    D_801F7D40.z = D_801F7D40.z + gPlayerActor.pos.z;
-    D_801F7D58.x = D_801F7D58.x + gPlayerActor.pos.x;
-    D_801F7D58.y = D_801F7D58.y + gPlayerActor.pos.y;
-    D_801F7D58.z = D_801F7D58.z + gPlayerActor.pos.z;
-    vec3Combine(&gCamEye.pos, &gCamEye.pos, D_801E6740, &D_801F7D58,
-                  1.0f - D_801E6740);
-    camFixedShot(gCamEye.pos.x, gCamEye.pos.y, gCamEye.pos.z, &D_801F7D40,
+    sCarnivalLookAt.x = sCarnivalLookAt.y = 0.0f;
+    sCarnivalLookAt.z = 40.0f;
+    vec3RotateQuat(&sCarnivalLookAt, &sCarnivalLookAt, &gPlayerActor.orient);
+    vec3RotateQuat(&sCarnivalEye, &sCarnivalEyeOffset, &gPlayerActor.orient);
+    sCarnivalLookAt.x = sCarnivalLookAt.x + gPlayerActor.pos.x;
+    sCarnivalLookAt.y = sCarnivalLookAt.y + gPlayerActor.pos.y;
+    sCarnivalLookAt.z = sCarnivalLookAt.z + gPlayerActor.pos.z;
+    sCarnivalEye.x = sCarnivalEye.x + gPlayerActor.pos.x;
+    sCarnivalEye.y = sCarnivalEye.y + gPlayerActor.pos.y;
+    sCarnivalEye.z = sCarnivalEye.z + gPlayerActor.pos.z;
+    vec3Combine(&gCamEye.pos, &gCamEye.pos, sCarnivalEyeLag, &sCarnivalEye,
+                  1.0f - sCarnivalEyeLag);
+    camFixedShot(gCamEye.pos.x, gCamEye.pos.y, gCamEye.pos.z, &sCarnivalLookAt,
                   &D_801ED3C4, 0xA, 0);
     if (gWorldFrozen != 0) {
         return;
@@ -368,22 +368,22 @@ void func_8011AB30(void) {
     if (gCameos.head.next != NULL && gCameos.head.next->frame != 0) {
         return;
     }
-    if (D_801F7D70 != 0) {
-        D_801F7D70 = D_801F7D70 - 1;
+    if (sCarnivalFireTimer != 0) {
+        sCarnivalFireTimer = sCarnivalFireTimer - 1;
     }
-    cam->act.pos.x = cam->act.pos.x * D_801E673C;
-    cam->act.pos.y = cam->act.pos.y * D_801E673C;
-    cam->act.pos.z = cam->act.pos.z * D_801E673C;
-    if (gBullets.count < 8 && D_801F7D70 == 0 &&
+    cam->act.pos.x = cam->act.pos.x * sCarnivalRecoilReturn;
+    cam->act.pos.y = cam->act.pos.y * sCarnivalRecoilReturn;
+    cam->act.pos.z = cam->act.pos.z * sCarnivalRecoilReturn;
+    if (gBullets.count < 8 && sCarnivalFireTimer == 0 &&
         gPads[gPadPort].pressed[0] != 0) {
-        D_801F7D64.x = D_801F7D64.y = 0.0f;
-        D_801F7D64.z = D_801E6738;
-        vec3RotateQuat(&D_801F7D64, &D_801F7D64, &gPlayerActor.orient);
-        cam->act.pos.x = cam->act.pos.x + D_801F7D64.x;
-        cam->act.pos.y = cam->act.pos.y + D_801F7D64.y;
+        sCarnivalVec.x = sCarnivalVec.y = 0.0f;
+        sCarnivalVec.z = sCarnivalRecoil;
+        vec3RotateQuat(&sCarnivalVec, &sCarnivalVec, &gPlayerActor.orient);
+        cam->act.pos.x = cam->act.pos.x + sCarnivalVec.x;
+        cam->act.pos.y = cam->act.pos.y + sCarnivalVec.y;
         D_801F7D84 = D_801F7D84 + 1;
-        D_801F7D70 = D_801E6744;
-        cam->act.pos.z = cam->act.pos.z + D_801F7D64.z;
+        sCarnivalFireTimer = sCarnivalFireDelay;
+        cam->act.pos.z = cam->act.pos.z + sCarnivalVec.z;
         p = bulletFire(&gPlayerActor, 0x16, 0);
         if (p != NULL) {
             switch (randInt(0xF)) {
@@ -421,15 +421,15 @@ void func_8011AB30(void) {
             pclSpawn(0xF, &p->act.pos, &D_801ED3C4, 0, 0);
             speed = randInt(0x3E) / 10;
             for (i = 0; i < 5; i++) {
-                D_801F7D64.x = D_801F7D64.z = 0.0f;
-                D_801F7D64.y = 8.0f;
-                vec3RotateAxis(&D_801F7D64, &D_801F7D64,
+                sCarnivalVec.x = sCarnivalVec.z = 0.0f;
+                sCarnivalVec.y = 8.0f;
+                vec3RotateAxis(&sCarnivalVec, &sCarnivalVec,
                               speed + (f64)(i * 2) * 3.141592654 / 5.0, 2);
-                vec3RotateQuat(&D_801F7D64, &D_801F7D64, &gPlayerActor.orient);
-                D_801F7D58.x = D_801F7D64.x + p->act.pos.x;
-                D_801F7D58.y = D_801F7D64.y + p->act.pos.y;
-                D_801F7D58.z = D_801F7D64.z + p->act.pos.z;
-                q = pclSpawn(0x10, &D_801F7D58, &D_801F7D64, 0, 0);
+                vec3RotateQuat(&sCarnivalVec, &sCarnivalVec, &gPlayerActor.orient);
+                sCarnivalEye.x = sCarnivalVec.x + p->act.pos.x;
+                sCarnivalEye.y = sCarnivalVec.y + p->act.pos.y;
+                sCarnivalEye.z = sCarnivalVec.z + p->act.pos.z;
+                q = pclSpawn(0x10, &sCarnivalEye, &sCarnivalVec, 0, 0);
                 if (q != NULL) {
                     q->act.timer = 5;
                     q->act.beh->damping = 0.6f;
@@ -437,19 +437,19 @@ void func_8011AB30(void) {
                 }
             }
             for (i = 0; i < 0xA; i++) {
-                D_801F7D64 = p->act.vel;
-                D_801F7D64.x = D_801F7D64.x + (f32)(randInt(0xF) - 7);
-                D_801F7D64.y = D_801F7D64.y + (f32)(randInt(0xF) - 7);
-                D_801F7D64.z = D_801F7D64.z + (f32)(randInt(0xF) - 7);
+                sCarnivalVec = p->act.vel;
+                sCarnivalVec.x = sCarnivalVec.x + (f32)(randInt(0xF) - 7);
+                sCarnivalVec.y = sCarnivalVec.y + (f32)(randInt(0xF) - 7);
+                sCarnivalVec.z = sCarnivalVec.z + (f32)(randInt(0xF) - 7);
                 if (i < 5) {
-                    q = pclSpawn(0x10, &p->act.pos, &D_801F7D64, 0, 0);
+                    q = pclSpawn(0x10, &p->act.pos, &sCarnivalVec, 0, 0);
                     if (q != NULL) {
                         q->act.timer = 8;
                         q->act.beh->damping = 0.6f;
                         q->act.damping = 0.6f;
                     }
                 } else {
-                    q = pclSpawn(0x13, &p->act.pos, &D_801F7D64, 0, 0);
+                    q = pclSpawn(0x13, &p->act.pos, &sCarnivalVec, 0, 0);
                     if (q != NULL) {
                         q->act.flags = q->act.flags & ~0x800000;
                         q->act.beh->damping = 0.6f;
@@ -471,14 +471,14 @@ void func_8011AB30(void) {
     t = (f32)gModeFrames / 30000.0f;
     t = (t < 0.025) ? (t + 0.015) * 0.7 : 0.028;
     v->speed = t;
-    cam->act.pos.y = cam->act.pos.y + D_801F7D78;
-    D_801F7D64.x = 0.0f;
-    D_801F7D64.y = 13.0f;
-    D_801F7D64.z = 0.0f;
-    vec3RotateQuat(&D_801F7D64, &D_801F7D64, &gPlayerActor.orient);
-    gPlayerActor.pos.x = D_801F7D64.x + cam->act.pos.x;
-    gPlayerActor.pos.y = D_801F7D64.y + cam->act.pos.y;
-    gPlayerActor.pos.z = D_801F7D64.z + cam->act.pos.z;
+    cam->act.pos.y = cam->act.pos.y + sCarnivalShake;
+    sCarnivalVec.x = 0.0f;
+    sCarnivalVec.y = 13.0f;
+    sCarnivalVec.z = 0.0f;
+    vec3RotateQuat(&sCarnivalVec, &sCarnivalVec, &gPlayerActor.orient);
+    gPlayerActor.pos.x = sCarnivalVec.x + cam->act.pos.x;
+    gPlayerActor.pos.y = sCarnivalVec.y + cam->act.pos.y;
+    gPlayerActor.pos.z = sCarnivalVec.z + cam->act.pos.z;
 }
 
 void func_8011BB3C(void) {
@@ -580,28 +580,28 @@ void atBonus(void) {
     s32 pushKind;
 
     if (gPlayerActor.stats->unk09 == 3 && (gGameState[0].exitFlags & 1) == 0) {
-        D_801F7D7C = D_801F7D7C + 1;
-        if (D_801F7D7C >= 0x15) {
+        sAtBonusFallFrames = sAtBonusFallFrames + 1;
+        if (sAtBonusFallFrames >= 0x15) {
             levelExitRequest(5, 0, 0);
         }
     }
-    if (gCamEye.pos.z >= (f32)D_801E6764) {
-        gCamEye.pos.z = (f32)D_801E6764;
-    } else if (gCamEye.pos.z <= (f32)D_801E6770) {
-        gCamEye.pos.z = (f32)D_801E6770;
+    if (gCamEye.pos.z >= (f32)sAtBonusEyeMaxZ) {
+        gCamEye.pos.z = (f32)sAtBonusEyeMaxZ;
+    } else if (gCamEye.pos.z <= (f32)sAtBonusEyeMinZ) {
+        gCamEye.pos.z = (f32)sAtBonusEyeMinZ;
     }
-    if (gCamera.lookAt.pos.z >= (f32)D_801E676C) {
-        gCamera.lookAt.pos.z = (f32)D_801E676C;
+    if (gCamera.lookAt.pos.z >= (f32)sAtBonusLookMaxZ) {
+        gCamera.lookAt.pos.z = (f32)sAtBonusLookMaxZ;
         gCamera.unk174 = 0.0f;
         gCamera.unk178 = 2;
     }
-    if (gCamera.lookAt.pos.z <= (f32)D_801E6778) {
-        gCamera.lookAt.pos.z = (f32)D_801E6778;
+    if (gCamera.lookAt.pos.z <= (f32)sAtBonusLookMinZ) {
+        gCamera.lookAt.pos.z = (f32)sAtBonusLookMinZ;
         gCamera.unk174 = 0.0f;
         gCamera.unk178 = 2;
     }
-    if (gPlayerActor.pos.z > (f32)D_801E6768 ||
-        gPlayerActor.pos.z < (f32)D_801E6774) {
+    if (gPlayerActor.pos.z > (f32)sAtBonusPlayerMaxZ ||
+        gPlayerActor.pos.z < (f32)sAtBonusPlayerMinZ) {
         levelExitRequest(5, 0, 0);
     }
     if (gPlayer.otherGlove != 0) {
@@ -613,7 +613,7 @@ void atBonus(void) {
         gPlayerActor.vel.z = gPlayerActor.vel.z * 0.6;
     }
     if (gModeFrames == 0) {
-        D_801F7D7C = 0;
+        sAtBonusFallFrames = 0;
         stopDrawing("atbonus");
         n = gPlatList.sentinel.unk00;
         if (n != &gPlatList.sentinel) {
@@ -664,21 +664,21 @@ void atBonus(void) {
     if (n != &gPlatList.sentinel) {
         do {
             if (n->id == 1) {
-                n->act.vel.z = 1.0f / D_801E6754;
+                n->act.vel.z = 1.0f / sAtBonusBeltDamping;
                 if (n->act.pos.z > 200.0f) {
                     n->act.pos.z = -4500.0f;
                 }
-                n->push->unk04 = D_801E675C;
-                n->act.damping = D_801E6754;
+                n->push->unk04 = sAtBonusPush;
+                n->act.damping = sAtBonusBeltDamping;
             }
             if (n->id == 3) {
                 n->path->stops[0]->pos.y = n->act.pos.y;
                 n->path->stops[1]->pos.y = n->act.pos.y;
-                n->act.vel.z = -2.0f / D_801E6758;
+                n->act.vel.z = -2.0f / sAtBonusRaftDamping;
                 if (n->act.pos.z < -4500.0f) {
                     n->act.pos.z = 200.0f;
                 }
-                n->act.damping = D_801E6758;
+                n->act.damping = sAtBonusRaftDamping;
             }
             n = n->unk00;
         } while (n != &gPlatList.sentinel);
@@ -707,14 +707,14 @@ void func_8011C36C(void) {
     }
     gCamEye.flags = gCamEye.flags & ~0x10;
     if (gPlayerActor.stats->state == 0x29) {
-        D_801F7D80 = D_801F7D80 + 1;
+        sSpBtweenFrames = sSpBtweenFrames + 1;
         if (o->act.pos.z > -100.0f) {
             o->act.pos.z = o->act.pos.z - (o->act.pos.z + 100.0f) / 4.0f;
         }
-        if (D_801F7D80 == 0x1E || D_801F7D80 == 0x3C) {
+        if (sSpBtweenFrames == 0x1E || sSpBtweenFrames == 0x3C) {
             q = bulletFire(&gPlayerActor, 0x19, 0);
-            o->act.pos.z = o->act.pos.z + D_801E677C;
-            if (D_801F7D80 == 0x1E) {
+            o->act.pos.z = o->act.pos.z + sSpBtweenKick;
+            if (sSpBtweenFrames == 0x1E) {
                 D_80299A40[0] = D_80299A40[0] + 15.0f;
             } else {
                 D_80299A40[0] = D_80299A40[0] - 15.0f;
@@ -724,8 +724,8 @@ void func_8011C36C(void) {
                 q->act.vel.y = q->act.vel.y + 5.0f;
             }
         }
-        if (D_801F7D80 >= 0x46) {
-            if (D_801F7D80 == 0x46) {
+        if (sSpBtweenFrames >= 0x46) {
+            if (sSpBtweenFrames == 0x46) {
                 nmeSetStep(D_802999E8, 4, 1);
                 gCamera.follow = D_802999E8 + 0x34;
                 gCamera.lead = D_802999E8 + 0x58;
@@ -737,14 +737,14 @@ void func_8011C36C(void) {
         sp18 = o->act.pos;
         sp18.y = sp18.y + 17.0f;
         sp18.z = sp18.z + 4.0f;
-        if (D_801F7D80 >= 0x1E) {
+        if (sSpBtweenFrames >= 0x1E) {
             gPlayerActor.pos.z = o->act.pos.z + 4.0f;
         } else {
             vec3Combine(&gPlayerActor.pos, &gPlayerActor.pos, 0.7f, &sp18,
                           0.3f);
         }
-    } else if (vec3DistSq(&gPlayerActor.pos, &o->act.pos) < D_801E6780) {
-        D_801F7D80 = 0;
+    } else if (vec3DistSq(&gPlayerActor.pos, &o->act.pos) < sSpBtweenRangeSq) {
+        sSpBtweenFrames = 0;
         gPlayerActor.vel.x = gPlayerActor.vel.y = gPlayerActor.vel.z = 0.0f;
         gPlayerActor.stats->state = 0x29;
         animPlay(&gPlayerActor, 0x3E, 0, 0, 0.0f);

@@ -77,13 +77,13 @@ enum LandOp {
     LAND_OP_DEST             = 0x65, /* "Plat_Dest" */
     LAND_OP_PATH_REVERSES    = 0x66,
     LAND_OP_CRUMB            = 0x67, /* "Plat_Crumb" */
-    LAND_OP_CARRY            = 0x68, /* Plat.carry */
+    LAND_OP_CARRY            = 0x68, /* Plat.unk5C, PLAT_FLAG_CARRIES */
     LAND_OP_CATAPULT         = 0x69, /* "Plat_Cat" */
     LAND_OP_SURFACE          = 0x6A, /* every collision plane's surface kind */
     LAND_OP_POINT            = 0x6B, /* a "Path_Point" (POINTS) */
     LAND_OP_MAX_SPEED        = 0x6C,
     LAND_OP_PATH_ACCEL       = 0x6D,
-    LAND_OP_BOUNCE           = 0x6E, /* Plat.bounceAxes and Plat.bounce */
+    LAND_OP_BOUNCE           = 0x6E, /* Plat.unk74 (bounce axes) and unk70 (bounce factor) */
     LAND_OP_ID               = 0x6F,
     LAND_OP_SPRING           = 0x70, /* a spin with a spring back to rest, and a "Blur" */
     LAND_OP_PARENTTAG        = 0x71,
@@ -128,7 +128,7 @@ enum LandOp {
     LAND_OP_NME_CONDITIONAL  = 0x9B, /* nmeAddConditional */
     LAND_OP_NME_ATTACK       = 0x9C, /* nmeAddAttack */
     LAND_OP_FALLS            = 0x9D, /* actor flag 1: platMove drops it under gravity */
-    LAND_OP_CARRY_PULL       = 0x9E, /* Plat.carry and Plat.pull */
+    LAND_OP_CARRY_PULL       = 0x9E, /* Plat.unk5C and unk68 (the pull) */
     LAND_OP_SELF_RIGHTING    = 0x9F,
     LAND_OP_WATER            = 0xA0, /* "Water" and its "Wtr_Actor" */
     LAND_OP_NME_BOUNDS       = 0xA1,
@@ -138,7 +138,7 @@ enum LandOp {
     LAND_OP_FOG              = 0xA5,
     LAND_OP_POSITION         = 0xA6,
     LAND_OP_START_STOP       = 0xA7,
-    LAND_OP_EXIT             = 0xA8, /* Plat.exitKind */
+    LAND_OP_EXIT             = 0xA8, /* Plat.unk18, the exit kind */
     LAND_OP_GRAVITY          = 0xA9,
     LAND_OP_CAMEO            = 0xAA, /* "Cameo" */
     LAND_OP_CAMEO_INST       = 0xAB, /* "CameoInst" */
@@ -289,7 +289,7 @@ static s32 landOpPlatOrbit(s16 arg0, u8 **arg1, Plat *arg2);
 static s32 landOpPlatSpin(s16 arg0, u8 **arg1, Plat *arg2);
 static s32 landOpPlatPath(s16 arg0, u8 **argPtr, Plat *actor);
 static s32 landOpPlatProps(s16 arg0, u8 **arg1, Plat *arg2);
-static void func_80182F0C(Actor *actor, u8 arg1);
+static void actorSetSurface(Actor *actor, u8 arg1);
 
 typedef struct Unk12 {
     /* 0x00 */ s32 unk00;
@@ -653,11 +653,11 @@ void landLoad(s32 arg0) {
                                              actor->planes, &actor->scale, &actor->orient,
                                              actor->kind == 0x3C && (actor->flags & 4) == 0);
                 if (actor->kind == 0x3C) {
-                    /* unk24 is an s16 and func_80182F0C's parameter a u8: the
+                    /* unk24 is an s16 and actorSetSurface's parameter a u8: the
                      * narrowing at the call is the ROM's `lbu 0x25` (0x80182B7C,
                      * the low byte of the halfword, read directly). This file
                      * once had a view of the actor with a u8 at +0x25 for it. */
-                    func_80182F0C(actor, actor->timer);
+                    actorSetSurface(actor, actor->timer);
                 } else {
                     jfree(&actor->planes);
                 }
@@ -717,7 +717,7 @@ void landLoad(s32 arg0) {
     }
 }
 
-static void func_80182EB4(Plat *actor, u8 arg1) {
+static void platSetSurface(Plat *actor, u8 arg1) {
     s32 i;
     PolyInfo *p;
 
@@ -727,7 +727,7 @@ static void func_80182EB4(Plat *actor, u8 arg1) {
     }
 }
 
-static void func_80182F0C(Actor *actor, u8 arg1) {
+static void actorSetSurface(Actor *actor, u8 arg1) {
     s32 i;
     PolyInfo *p;
 
@@ -1557,9 +1557,9 @@ static s32 landOpPlatMvSpn(s16 arg0, u8 **arg1, Plat *arg2) {
         if (arg2->mvSpn == NULL) {
             arg2->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
         }
-        memcpy(&arg2->mvSpn->unk14, *arg1, 2);
+        memcpy(&arg2->mvSpn->turnVelId, *arg1, 2);
         *arg1 += 2;
-        memcpy(&arg2->mvSpn->unk10, *arg1, 4);
+        memcpy(&arg2->mvSpn->turnVelScale, *arg1, 4);
         *arg1 += 4;
         return 1;
     }
@@ -1567,11 +1567,11 @@ static s32 landOpPlatMvSpn(s16 arg0, u8 **arg1, Plat *arg2) {
         if (arg2->mvSpn == NULL) {
             arg2->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
         }
-        memcpy(&arg2->mvSpn->unk24, *arg1, 2);
+        memcpy(&arg2->mvSpn->moveSpinId, *arg1, 2);
         *arg1 += 2;
-        memcpy(&arg2->mvSpn->unk20, *arg1, 4);
+        memcpy(&arg2->mvSpn->moveSpinScale, *arg1, 4);
         *arg1 += 4;
-        memcpy(&arg2->mvSpn->unk28.x, *arg1, 0xC);
+        memcpy(&arg2->mvSpn->moveAxis.x, *arg1, 0xC);
         *arg1 += 0xC;
         return 1;
     }
@@ -1579,9 +1579,9 @@ static s32 landOpPlatMvSpn(s16 arg0, u8 **arg1, Plat *arg2) {
         if (arg2->mvSpn == NULL) {
             arg2->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
         }
-        memcpy(&arg2->mvSpn->unk1C, *arg1, 2);
+        memcpy(&arg2->mvSpn->turnSpinId, *arg1, 2);
         *arg1 += 2;
-        memcpy(&arg2->mvSpn->unk18, *arg1, 4);
+        memcpy(&arg2->mvSpn->turnSpinScale, *arg1, 4);
         *arg1 += 4;
         return 1;
     }
@@ -2935,11 +2935,11 @@ static s32 landOpPlatProps(s16 arg0, u8 **arg1, Plat *arg2) {
         arg2->str = jalloc(0x28, 1, "Plat_Str");
         memcpy(&arg2->str->b, *arg1, 0xC);
         *arg1 += 0xC;
-        memcpy(&arg2->str->count, *arg1, 2);
+        memcpy(&arg2->str->steps, *arg1, 2);
         *arg1 += 2;
-        memcpy(&arg2->str->unk1C, *arg1, 2);
+        memcpy(&arg2->str->hold, *arg1, 2);
         *arg1 += 2;
-        arg2->str->cc = 1;
+        arg2->str->phase = 1;
         return 1;
     }
     return 0;

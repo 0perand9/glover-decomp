@@ -1379,18 +1379,18 @@ void weatherUpdate(void) {
     if (gWeather.unk04 > 0) {
         gWeather.unk04--;
     }
-    if (gWeather.unk06 == 2 && gWeather.unk0F == 0) {
+    if (gWeather.kind == 2 && gWeather.unk0F == 0) {
         if (randInt(2000) < 5) {
             gWeather.unk0F = randInt(5) + 5;
             sfxPlay(0xF8, randInt(0x28) + 0x50, 0x80, randInt(0x38) + 0x64);
         }
     }
-    gWeather.unk08 += gWeather.unk00;
-    while (gWeather.unk08 > 0x40) {
-        for (i = 0; i < gWeather.unk02; i++) {
-            s = debrisSpawn(randInt(0x15E), 0, gWeather.unk10, gWeather.unk11, gWeather.unk06, 0);
+    gWeather.accum += gWeather.rate;
+    while (gWeather.accum > 0x40) {
+        for (i = 0; i < gWeather.perBatch; i++) {
+            s = debrisSpawn(randInt(0x15E), 0, gWeather.unk10, gWeather.unk11, gWeather.kind, 0);
             if (s == NULL) {
-                gWeather.unk08 %= 0x40;
+                gWeather.accum %= 0x40;
                 return;
             }
             if (gWeatherDropSize == 0) {
@@ -1409,28 +1409,28 @@ void weatherUpdate(void) {
                 s->velX *= 0.5;
                 s->velY *= 0.5;
             }
-            s->life = (s8)gWeather.unk12 + randInt(2);
+            s->life = (s8)gWeather.life + randInt(2);
             gWeatherDropSize++;
             if (gWeatherDropSize == 3) {
                 gWeatherDropSize = 0;
             }
         }
-        gWeather.unk08 -= 0x40;
+        gWeather.accum -= 0x40;
     }
 }
 
 /* Configures the emitter. The members are written in parameter order, which is
  * not address order. */
 void weatherSet(s16 arg0, s16 arg1, s16 arg2, u8 arg3, u8 arg4, u8 arg5, s8 arg6, s8 arg7, u8 arg8, s16 arg9) {
-    gWeather.unk06 = arg0;
-    gWeather.unk00 = arg1;
-    gWeather.unk02 = arg2;
+    gWeather.kind = arg0;
+    gWeather.rate = arg1;
+    gWeather.perBatch = arg2;
     gWeather.unk0C = arg3;
     gWeather.unk0D = arg4;
     gWeather.unk0E = arg5;
     gWeather.unk10 = arg6;
     gWeather.unk11 = arg7;
-    gWeather.unk12 = arg8;
+    gWeather.life = arg8;
     gWeather.unk04 = arg9;
 }
 

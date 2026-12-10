@@ -125,7 +125,7 @@ struct Plat {
 #define PLAT_FLAG_TURNS_WITH_PARENT 0x00040 /* platFollowParent adds the parent's turn to its angles (op 0x7B) */
 #define PLAT_FLAG_NO_MODEL          0x00080 /* made without a model (op 0x5D, atBonus): no planes built */
 #define PLAT_FLAG_BREAKABLE         0x00100 /* collide.c destroys it when a fast actor (actor flag 0x200) hits it */
-#define PLAT_FLAG_CARRIES           0x00200 /* moves what touches it at Plat.carry, or pulls it (Plat.pull): platVelocityAt */
+#define PLAT_FLAG_CARRIES           0x00200 /* moves what touches it at Plat.unk5C, or pulls it (Plat.unk68): platVelocityAt */
 #define PLAT_FLAG_LOOK_AT_HAND      0x00400 /* platTurn turns it to face Glover (script keyword LOOKATHAND) */
 #define PLAT_FLAG_LOOK_AT_BALL      0x00800 /* ... to face the ball (LOOKATBALL) */
 #define PLAT_FLAG_LOOK_AT_POINT     0x01000 /* ... to face its path's next stop (LOOKATPOINT) */
@@ -214,9 +214,9 @@ struct PlatOrbit {
 struct PlatStr {
     /* 0x00 */ Vec3f a;
     /* 0x0C */ Vec3f b;
-    /* 0x18 */ s16   count;
-    /* 0x1A */ s16   cc;
-    /* 0x1C */ s16   unk1C;
+    /* 0x18 */ s16   steps;
+    /* 0x1A */ s16   phase;
+    /* 0x1C */ s16   hold;
     /* 0x1E */ u8    pad1E[0xA];
 }; /* 0x28 */
 
@@ -235,16 +235,16 @@ struct PlatStr {
 struct PlatMvSpn {
     /* 0x00 */ Vec3f unk00;
     /* 0x0C */ s16   unk0C[2];
-    /* 0x10 */ f32   unk10;
-    /* 0x14 */ s16   unk14;
+    /* 0x10 */ f32   turnVelScale;
+    /* 0x14 */ s16   turnVelId;
     /* 0x16 */ u8    pad16[2];
-    /* 0x18 */ f32   unk18;
-    /* 0x1C */ s16   unk1C;
+    /* 0x18 */ f32   turnSpinScale;
+    /* 0x1C */ s16   turnSpinId;
     /* 0x1E */ u8    pad1E[2];
-    /* 0x20 */ f32   unk20;
-    /* 0x24 */ s16   unk24;
+    /* 0x20 */ f32   moveSpinScale;
+    /* 0x24 */ s16   moveSpinId;
     /* 0x26 */ u8    pad26[2];
-    /* 0x28 */ Vec3f unk28;
+    /* 0x28 */ Vec3f moveAxis;
     /* 0x34 */ Vec3f unk34;
 }; /* 0x40 */
 
