@@ -133,15 +133,17 @@ typedef struct Vent {
  * model-name buffer the level script reads eight bytes into (on 8: the
  * word at 0x80297C14 is the ladder's pad), two more counters. Every word is
  * this object's alone (notes/DATA_HIGH_EXTENTS.md). */
-Puzzle *gLandPuzzle;
-Action *gLandAction;
-Condition *gLandCondition;
-GaribGp *gLandGaribGp;
-s16 gLandRestCount;
-s16 gLandRowId;
+static Puzzle *gLandPuzzle;
+static Action *gLandAction;
+static Condition *gLandCondition;
+static GaribGp *gLandGaribGp;
+static s16 gLandRestCount;
+static s16 gLandRowId;
+/* Not static although only this file uses it: a static's alignment would put
+ * it at 0x80297C14, the ROM has it on 8 (notes/BSS_ALIGNMENT.md; measured). */
 u8 gLandModelName[8];
-s16 gCamColSphCount;
-s16 gLandChainCount;
+static s16 gCamColSphCount;
+static s16 gLandChainCount;
 extern s16 gLandLastOp;
 
 extern s32 sprintf(void *buf, void *fmt, ...);
@@ -153,12 +155,13 @@ extern void blurStart(Blur *blur, Vec3f *arg1, Vec3f *arg2, u8 arg3, u8 arg4, u8
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
-s32 landOpCameo(s16 arg0, u8 **pp);
-s32 landOpPlatMvSpn(s16 arg0, u8 **arg1, Plat *arg2);
-s32 landOpPlatOrbit(s16 arg0, u8 **arg1, Plat *arg2);
-s32 landOpPlatSpin(s16 arg0, u8 **arg1, Plat *arg2);
-s32 landOpPlatPath(s16 arg0, u8 **argPtr, Plat *actor);
-s32 landOpPlatProps(s16 arg0, u8 **arg1, Plat *arg2);
+static s32 landOpCameo(s16 arg0, u8 **pp);
+static s32 landOpPlatMvSpn(s16 arg0, u8 **arg1, Plat *arg2);
+static s32 landOpPlatOrbit(s16 arg0, u8 **arg1, Plat *arg2);
+static s32 landOpPlatSpin(s16 arg0, u8 **arg1, Plat *arg2);
+static s32 landOpPlatPath(s16 arg0, u8 **argPtr, Plat *actor);
+static s32 landOpPlatProps(s16 arg0, u8 **arg1, Plat *arg2);
+static void func_80182F0C(Actor *actor, u8 arg1);
 
 typedef struct Unk12 {
     /* 0x00 */ s32 unk00;
@@ -185,11 +188,11 @@ extern f32   polysFromMesh(MdlMesh *arg0, Vec3f *arg1, PolyInfo *arg2, Vec3f *ar
 extern f32 findFloor(void *arg0, void *arg1, void *arg2, void *arg3);
 extern void  garibGpRemove(GaribGp *g);
 
-extern s32 landOpScenery(s16 arg0, u8 **pp);
-extern s32 landOpPuzzle(s16 arg0, u8 **pp);
-extern s32 landOpGarib(s16 arg0, u8 **pp);
-extern s32 landOpPlatAttach(s16 arg0, u8 **pp, Plat *plat);
-extern s32 landOpPlatRow(s16 arg0, u8 **pp);
+static s32 landOpScenery(s16 arg0, u8 **pp);
+static s32 landOpPuzzle(s16 arg0, u8 **pp);
+static s32 landOpGarib(s16 arg0, u8 **pp);
+static s32 landOpPlatAttach(s16 arg0, u8 **pp, Plat *plat);
+static s32 landOpPlatRow(s16 arg0, u8 **pp);
 
 /* Globals and callees only landOpPlatAttach (so far) uses from this file. */
 extern u8      D_801EAA55[];
@@ -259,18 +262,18 @@ extern void    buzzerAdd(Buzzer *arg0);
  * The level script's player start (op 1, landRead reads twelve bytes
  * into it), the ball's position as placed, and the player's checkpoint
  * position (include/landload.h declares the last two). */
-Vec3f gPlayerStart = { 0.0f, 0.0f, 0.0f };
+static Vec3f gPlayerStart = { 0.0f, 0.0f, 0.0f };
 Vec3f gBallStart = { 0.0f, 0.0f, 0.0f };
 Vec3f gSavedBallPos = { 0.0f, 0.0f, 0.0f };
 /* UNKNOWN. A zero word nothing in the ROM references; defined as bytes
  * because gLandVent's address depends on them, the type is not known. */
-u8 D_801EFCE4[4] = { 0, 0, 0, 0 };
+static u8 D_801EFCE4[4] = { 0, 0, 0, 0 };
 /* The level's "Vent", "Cameo" and the actor the level's mesh came from. */
-Vent *gLandVent = NULL;
-Seq *gLandCameo = NULL;
-Actor *gLandActor = NULL;
+static Vent *gLandVent = NULL;
+static Seq *gLandCameo = NULL;
+static Actor *gLandActor = NULL;
 /* Copied from the level script by op 0xB7 (four bytes). */
-f32 gLandPlatLift = 0.0f;
+static f32 gLandPlatLift = 0.0f;
 /* The checkpoint state: whether the ball is placed, how it was placed and
  * the level the checkpoint was taken in (-1: none). include/landload.h
  * declares the three. */
@@ -278,7 +281,7 @@ s32 D_801EFCF8 = 0;
 s32 D_801EFCFC = 0;
 s32 gSavedBallLevel = -1;
 /* The level's "Buzzer" (landOpPlatAttach's ops 0xB5/0xB6). */
-Buzzer *gLandBuzzer = NULL;
+static Buzzer *gLandBuzzer = NULL;
 /* The power-up model names, indexed by the pickup's kind (collect.c's
  * powerUpLoadModel and collectNew read it). It is this file's initialised
  * data, the fifteen words at 0x801EFD08 (this object's .data subsegment in
@@ -587,7 +590,7 @@ void landLoad(s32 arg0) {
     }
 }
 
-void func_80182EB4(Plat *actor, u8 arg1) {
+static void func_80182EB4(Plat *actor, u8 arg1) {
     s32 i;
     PolyInfo *p;
 
@@ -597,7 +600,7 @@ void func_80182EB4(Plat *actor, u8 arg1) {
     }
 }
 
-void func_80182F0C(Actor *actor, u8 arg1) {
+static void func_80182F0C(Actor *actor, u8 arg1) {
     s32 i;
     PolyInfo *p;
 
@@ -686,7 +689,7 @@ inline void landActorSetup(Actor *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5
 /* The case bodies come out in source order while the jump table is indexed by
  * case number, so the ROM's layout -- 0, 1, 5, 2, 3, 4, 6 -- is the order the
  * original wrote them in. */
-s32 landOpCameo(s16 arg0, u8 **pp) {
+static s32 landOpCameo(s16 arg0, u8 **pp) {
     u8 *inst;
     Seq *c;
 
@@ -836,7 +839,7 @@ extern void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
  *    1107.
  * The function builds the same 1160 words at -O3 with the two `inline`
  * keywords deleted. */
-s32 landOpScenery(s16 arg0, u8 **pp) {
+static s32 landOpScenery(s16 arg0, u8 **pp) {
     s16 sp28[8];
     Vec3f sp38;
     f32 sp48;
@@ -1118,7 +1121,7 @@ typedef struct CamCond {
 extern s32     condHasCamCond(s16 arg0);
 extern s32     actionHasCamAction(s16 arg0);
 
-s32 landOpPuzzle(s16 arg0, u8 **arg1) {
+static s32 landOpPuzzle(s16 arg0, u8 **arg1) {
     s16 sp10[12];
     s16 *hdr;
     s32 type;
@@ -1350,7 +1353,7 @@ extern void garibGpAdd(GaribGp *g);
 extern void collectNew(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3);
 extern s32 gGaribGpCount;
 
-s32 landOpGarib(s16 arg0, u8 **arg1) {
+static s32 landOpGarib(s16 arg0, u8 **arg1) {
     /* Declaration order IS the frame: BLK slots are assigned in declaration
      * order, giving 0x10 / 0x18 / 0x28 / 0x38 exactly as the ROM addresses
      * them (each BLK slot rounded to 8; vars area 0x10..0x40). */
@@ -1419,7 +1422,7 @@ s32 landOpGarib(s16 arg0, u8 **arg1) {
     return 0;
 }
 
-s32 landOpPlatMvSpn(s16 arg0, u8 **arg1, Plat *arg2) {
+static s32 landOpPlatMvSpn(s16 arg0, u8 **arg1, Plat *arg2) {
     f32 sp10[2];
     s16 sp18[8];
     Plat *parent;
@@ -1588,7 +1591,7 @@ s32 landOpPlatMvSpn(s16 arg0, u8 **arg1, Plat *arg2) {
  * The frame fixes the two arrays only to their rounded sizes (0x28 and
  * 0x10); f32[10] and s16[8] are the sibling functions' and the codegen does
  * not discriminate. */
-s32 landOpPlatRow(s16 arg0, u8 **pp) {
+static s32 landOpPlatRow(s16 arg0, u8 **pp) {
     f32 sp18[10];
     s16 sp40[8];
     s16 sp50;
@@ -1841,7 +1844,7 @@ s32 landOpPlatRow(s16 arg0, u8 **pp) {
  *  - The 0x802900E0 store is "gPlayer.unk508 = arg2", a member (the
  *    measurement is above, after buzzerAdd's prototype).
  */
-s32 landOpPlatAttach(s16 arg0, u8 **arg1, Plat *arg2) {
+static s32 landOpPlatAttach(s16 arg0, u8 **arg1, Plat *arg2) {
     s16 sp18[8];
     Plat *tgt;
     Tele *tele;
@@ -2218,7 +2221,7 @@ s32 landOpPlatAttach(s16 arg0, u8 **arg1, Plat *arg2) {
     return 0;
 }
 
-s32 landOpPlatOrbit(s16 arg0, u8 **arg1, Plat *arg2) {
+static s32 landOpPlatOrbit(s16 arg0, u8 **arg1, Plat *arg2) {
     u16 sp10[8];
     f32 sp20[2];
     PlatOrbit *p;
@@ -2296,7 +2299,7 @@ s32 landOpPlatOrbit(s16 arg0, u8 **arg1, Plat *arg2) {
     return 0;
 }
 
-s32 landOpPlatSpin(s16 arg0, u8 **arg1, Plat *arg2) {
+static s32 landOpPlatSpin(s16 arg0, u8 **arg1, Plat *arg2) {
     f32 sp20[9];
     u16 sp48[8];
     Vec3f sp58;
@@ -2565,7 +2568,7 @@ s32 landOpPlatSpin(s16 arg0, u8 **arg1, Plat *arg2) {
     return 0;
 }
 
-s32 landOpPlatPath(s16 arg0, u8 **argPtr, Plat *actor) {
+static s32 landOpPlatPath(s16 arg0, u8 **argPtr, Plat *actor) {
     u16 sp18[8];
     f32 sp28[6];
     u8 **arg1 = argPtr;
@@ -2691,7 +2694,7 @@ s32 landOpPlatPath(s16 arg0, u8 **argPtr, Plat *actor) {
     return 0;
 }
 
-s32 landOpPlatProps(s16 arg0, u8 **arg1, Plat *arg2) {
+static s32 landOpPlatProps(s16 arg0, u8 **arg1, Plat *arg2) {
     u16 sp18[8];
     Spike *p;
     s32 i;
