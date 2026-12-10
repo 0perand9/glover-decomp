@@ -572,3 +572,7 @@ the graphics state and frame tasks of code_80139D70 (gfx*, gView*, gRender*,
 gGfxTask*, the local `Task` -> `GfxTask` with the SDK's OSScTask member names),
 the scheduler record's members (`Sched`/`GameCtx`, OSSched's roles) and its
 globals; include/variables.h and include/functions.h follow the tables.
+
+Phase 2 / refactor step 2, physics (notes/names/physics.tsv, batch 5): the
+functions, globals and statics left in actor.c, collide.c and ball.c, and
+Actor.unk4C -> carryPos; include/actor.h and include/ball.h follow the table.
