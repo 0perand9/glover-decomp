@@ -2,17 +2,20 @@
 #define LIGHT_H
 
 /*
- * src/game/light.c (render): lightsInit/lightAdd/lightsUpdate ("Light"),
- * ribbons
+ * src/game/light.c (render): the lighting sets ("Light") and the ribbons.
  */
 
 #include "types.h"
 #include "PR/gbi.h"
 #include "maths.h"
 
-/* Ribbon: light.c's. One slot of the 50-entry request table at
- * 0x802989D0; here because include/light.h declares that table (the
- * .bss rule: the defining file's globals all or none). */
+#define LIGHT_MAX       7   /* lights in gLights' registry (lightAdd) */
+#define LIGHT_BUF_SLOTS 100 /* SDK lights lightsEmit can write in a frame */
+#define RIBBON_MAX      50  /* queued ribbons (gRibbons) */
+#define RIBBON_POINTS   14  /* points of a ribbon's chain, at most 13 segments */
+
+/* A queued ribbon (gRibbons): a jittered strip from pos to dir. Here
+ * because light.h declares the table (the .bss rule). */
 struct Ribbon {
     /* 0x00 */ Vec3f pos;
     /* 0x0C */ Vec3f dir;
@@ -78,27 +81,30 @@ struct Lights {
 };
 
 void lightsInit(void);
-void func_80188FB4(void);
+void lightsBInit(void);
+void lightAdd(LightNode *n);
+void lightFree(LightNode *n);
+void lightSet(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
 void lightsSetAmbient(Lights *t, u8 r, u8 g, u8 b);
-void lightsEmit(Actor *arg0);
+void lightsEmit(Actor *a);
 void lightsUpdate(void);
-void lightTurnBy(Lights *g, s32 id, f32 du, f32 dv);
+void lightTurnBy(Lights *set, s32 id, f32 du, f32 dv);
 void ribbonsDraw(void);
-void ribbonQueue(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6, s16 arg7, f32 arg8, f32 arg9);
+void ribbonQueue(Vec3f *pos, Vec3f *dir, u8 r, u8 g, u8 b, u8 segs, u16 life, s16 flags, f32 jitter, f32 width);
 
 extern s32 gLightBufCount;
-/* light.c's .bss, in its order: a counter, the light slots, three
- * bytes, a picture, the scene's lights, ribbon scratch, the requests and the
- * level's lights. */
+/* light.c's .bss, in its order: the last actor flags lightsEmit saw, the
+ * light slots, the ambient colour, the ribbon texture, the second set,
+ * ribbon scratch, the ribbons and the level's lights. */
 extern s32 D_80297C30;
-extern Light gLightBuf[100][2];
+extern Light gLightBuf[LIGHT_BUF_SLOTS][2];
 extern u8 gAmbientR;
 extern u8 gAmbientG;
 extern u8 gAmbientB;
 extern Texture *gRibbonTex;
-extern Lights D_802988C0;
-extern Vec3f gRibbonPoints[14];
-extern Ribbon gRibbons[50];
+extern Lights gLightsB;
+extern Vec3f gRibbonPoints[RIBBON_POINTS];
+extern Ribbon gRibbons[RIBBON_MAX];
 extern Lights gLights;
 
 #endif /* LIGHT_H */

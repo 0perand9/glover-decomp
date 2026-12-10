@@ -330,3 +330,6 @@ static	D_801F1B04	sPlaneDripKind	src/game/water.c	waterUpdate: the kind of the p
 static	D_801F1B08	sPlaneDripPush	src/game/water.c	waterUpdate: that particle's start is pushed along the direction from the camera by this much (vec3AccScaled; -6.0, i.e. toward the camera)
 func	func_801A7AC4	drawSetTranslucent	-	pipe sync, then the render mode of a translucent surface (with or without fog, the same two footprintsDraw uses) and a texture-times-primitive combine, and the primitive colour white with the given alpha; drawScene calls it for each MDL_FLAG_PASS3 actor of its third pass with the actor's alpha
 func	func_801A8794	drawResetState	-	four calls: gfxInitState, gfxSetRenderMode, gfxSetupView, gfxLoadModelIdentity; drawScene calls it at the head of its third pass (modes 4/5)
+var	D_802988C0	gLightsB	-	a second lighting set (Lights, the type of gLights), emptied by lightsBInit and appended to by lightBAdd; nothing reads it. Named for what is shown: the second one
+func	func_80188FB4	lightsBInit	-	lightsInit's body over gLightsB: points the sentinel at itself, count 0
+func	func_80189098	lightBAdd	-	lightAdd's body over gLightsB, without the cap of seven

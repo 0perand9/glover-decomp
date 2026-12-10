@@ -705,7 +705,7 @@
 ".rodata": "1 2 a0 16 05c725174d89789a",
 ".text": "1 6 1a38 16 76ed542d32c4dcc4"
 },
-"symbols": "28 4ad74cd22f88f525"
+"symbols": "22 f4f3578d62e2dce8"
 },
 "build/src/game/lzss.c.o": {
 "functions": {
