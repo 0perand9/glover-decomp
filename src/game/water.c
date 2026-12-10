@@ -69,7 +69,7 @@ typedef struct ObjPlane {
  * it gives it, four bytes nothing references, the fog distance under water
  * and whether the camera is under water. */
 static f32 gWaterLiftMax = 6.0f;
-static s32 sPlaneDripKind = 10;
+static s32 sPlaneDripKind = PCL_FARDUS;
 static f32 sPlaneDripPush = -6.0f;
 static u8 D_801F1B0C[4] = { 0x00, 0x00, 0xFF, 0x00 };
 static u16 gUnderwaterFogMin = 920;
