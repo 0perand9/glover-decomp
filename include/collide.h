@@ -2,30 +2,22 @@
 #define COLLIDE_H
 
 /*
- * src/game/collide.c (physics):
- * actorCollideWorld/actorCollideActors/actorCollidePoly, poly*; "COLLISION
- * PROB FOUND"
+ * Collision (src/game/collide.c): the surface materials, the gravity and
+ * collision-sphere tables, and the functions that collide actors with the
+ * world's triangles and with each other and build those triangles.
  */
 
 #include "types.h"
 #include "actor.h"
 #include "maths.h"
 
-/* +0xE0: the actor's collision planes, an array. The ROM names it too:
- * platAddPathPoint (landload.c) allocates `numPolys * 0x78` bytes for it
- * under the tag "Obj_Planes", so one element is 0x78 bytes. Declared by tag
- * like the six above, and for the same reason.
- *
- * ONE RECORD, ONE TAG: it is also what ActShad.unk04 and Player.unk4E4 point
- * at and what ActCol names in its first four words (the planes an actor
- * touches). Until notes/reconcile/RENAMES.md four files completed a second
- * tag, `struct Plane`, for those uses; playerUpdate (player.c)
- * assigns ActShad.unk04 to one, compares it with the ActCol pointers
- * (0x80172EB0) and passes it to playerCheckSlide, and nmetype.c and
- * nme.c had the same ActCol member under the two tags. */
+/* One collision triangle (0x78 bytes: platAddPathPoint allocates numPolys *
+ * 0x78 as "Obj_Planes"), what Actor.planes points at and ActCol's contacts
+ * name. By tag only: each file completes its own view (owner ruling of
+ * 2026-12-10; notes/subsystems/physics.md has the layout). */
 struct ObjPlane;
 
-/* SurfType: one definition for 5 files (80133E60, 80155B90, 8015C350, 80165340, 801AE510). The text is src/game/actor.c's. */
+/* One row of gSurfTypes, a surface material's handling. */
 struct SurfType {
     /* 0x00 */ f32 slip;
     /* 0x04 */ f32 bounce;
