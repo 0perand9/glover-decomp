@@ -271,15 +271,15 @@ void func_801B6370(void) {
         D_802A2000[n].act.beh = &D_8029FA80[n];
         D_802A2000[n].act.kind = 3;
         D_802A2000[n].act.damping = 0.7f;
-        D_802A2000[n].act.beh->unk1C = 1.0f;
+        D_802A2000[n].act.beh->spinDamping = 1.0f;
         D_802A2000[n].act.flags = 5;
-        D_802A2000[n].act.beh->unk00 = 0.0f;
-        D_802A2000[n].act.beh->unk08 = 10.0f;
-        D_802A2000[n].act.beh->unk20 = 0.9f;
-        D_802A2000[n].act.beh->unk10 = 0.2f;
-        D_802A2000[n].act.beh->unk14 = 0.1f;
-        D_802A2000[n].act.beh->unk18 = D_802A2000[n].act.damping;
-        D_802A2000[n].act.beh->unk30 = 0.0f;
+        D_802A2000[n].act.beh->mass = 0.0f;
+        D_802A2000[n].act.beh->maxSpeed = 10.0f;
+        D_802A2000[n].act.beh->bounce = 0.9f;
+        D_802A2000[n].act.beh->minSpeed = 0.2f;
+        D_802A2000[n].act.beh->slopeLimit = 0.1f;
+        D_802A2000[n].act.beh->damping = D_802A2000[n].act.damping;
+        D_802A2000[n].act.beh->squashMax = 0.0f;
         D_802A2000[n].act.orient = D_801ED3D0;
         D_802A2000[n].act.scale.x = 1.0f;
         D_802A2000[n].act.scale.y = 1.0f;
@@ -340,7 +340,7 @@ Pcl *func_801B66D4(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
     p->act.scale.z = 1.0f;
     p->act.radius = D_801F1F04[p->unkE5].unk08;
     p->act.flags = D_801F1F04[p->unkE5].unk00;
-    p->act.damping = p->act.beh->unk18 = D_801F1F04[p->unkE5].unk0C;
+    p->act.damping = p->act.beh->damping = D_801F1F04[p->unkE5].unk0C;
     p->act.pos = *pos;
     p->act.prevPos = *pos;
     p->act.unk22 = p->unkE4 = 1;
@@ -617,7 +617,7 @@ void func_801B7764(Vec3f *pos, s32 n, s16 kind) {
         if (kind == 0x13 && p != NULL) {
             p->act.flags &= ~0x800000;
             p->act.damping = 0.9f;
-            p->act.beh->unk18 = 0.9f;
+            p->act.beh->damping = 0.9f;
             p->act.vel.y = 8.0f;
             p->act.vel.x *= 2;
             p->act.vel.z *= 2;

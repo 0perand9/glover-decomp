@@ -629,7 +629,7 @@ void freeScn(void) {
     func_8014F38C();
     for (i = 0; i < 5; i++) {
         for (j = 0; j < D_8028F828[i].unk08; j++) {
-            modelFreeDeform(D_8028F828[i].unk0C[j].unk04->unk0C);
+            modelFreeDeform(D_8028F828[i].unk0C[j].unk04->root);
         }
         jfree(&D_8028F828[i].unk04);
         D_8028F828[i].unk08 = 0;
@@ -736,7 +736,7 @@ void func_8011FE48(void);
  *  - where `next` is read: ahead of the sound test for 0x802903C0
  *    (0x8011D344), behind it for 0x802AA7A0 and 0x802AAF60 (0x8011D3FC,
  *    0x8011D698).
- *  - gBallState.unk161 is cleared inside the four-actor loop (sb at
+ *  - gBallState.hits is cleared inside the four-actor loop (sb at
  *    0x8011CE80, once per pass). */
 void freeLevel2(s32 arg0) {
     s32 i;
@@ -796,8 +796,8 @@ void freeLevel2(s32 arg0) {
         if (D_8028FBD8.unk574[i].handle != 0) {
             func_80178704(&D_8028FBD8.unk574[i]);
         }
-        if (gBallState.unk124[i].handle != 0) {
-            func_80178704(&gBallState.unk124[i]);
+        if (gBallState.sfx[i].handle != 0) {
+            func_80178704(&gBallState.sfx[i]);
         }
     }
     stopDrawing("freelevel2");
@@ -810,7 +810,7 @@ void freeLevel2(s32 arg0) {
     D_801EC7BC.z = 0.0f;
     for (i = 0; i < 4; i++) {
         jfree(&D_8029F5D8[i].stats);
-        gBallState.unk161 = 0;
+        gBallState.hits = 0;
     }
     func_8014F38C();
     D_801EC7E0 = 0x2D;
@@ -855,7 +855,7 @@ void freeLevel2(s32 arg0) {
     func_8010F94C();
     for (i = 0; i < 5; i++) {
         for (j = 0; j < D_8028F828[i].unk08; j++) {
-            modelFreeDeform(D_8028F828[i].unk0C[j].unk04->unk0C);
+            modelFreeDeform(D_8028F828[i].unk0C[j].unk04->root);
         }
         jfree(&D_8028F828[i].unk04);
         D_8028F828[i].unk08 = 0;
@@ -2135,9 +2135,9 @@ void func_80120A90(void) {
     D_8028D7E8.rot.x = -1.57f;
     D_8028D7E8.rot.y = 0.0f;
     D_8028D7E8.rot.z = 1.57f;
-    D_8028D7E8.model->unk0C->flags.h.h32 |= 2;
+    D_8028D7E8.model->root->flags.h.h32 |= 2;
     D_8028D7E8.alpha = 0x80;
-    D_8028D7E8.model->unk0C->unk14->unk20[0] = D_80297918;
+    D_8028D7E8.model->root->unk14->unk20[0] = D_80297918;
     eulerToQuat(&D_8028D7E8.orient, &D_8028D7E8.rot.x);
 
     func_80142928(&D_8028D8D8, "fadestar.ndo", 0.0f, 0.0f, 400.0f, 0);
@@ -2150,10 +2150,10 @@ void func_80120A90(void) {
     D_8028D8D8.pos.x = 0.0f;
     D_8028D8D8.pos.y = 0.0f;
     D_8028D8D8.pos.z = 13.0f;
-    D_8028D8D8.model->unk0C->flags.h.h32 |= 2;
+    D_8028D8D8.model->root->flags.h.h32 |= 2;
     D_8028D8D8.alpha = 0x80;
-    for (i = 0; i < D_8028D8D8.model->unk0C->unk14->count; i++) {
-        D_8028D8D8.model->unk0C->unk14->unk20[i] = D_80297918;
+    for (i = 0; i < D_8028D8D8.model->root->unk14->count; i++) {
+        D_8028D8D8.model->root->unk14->unk20[i] = D_80297918;
     }
     eulerToQuat(&D_8028D8D8.orient, &D_8028D8D8.rot.x);
 }
@@ -2960,7 +2960,7 @@ void levelTransition(void) {
             actorSteerAngle(&D_802902D8, 1);
             if (D_802902D8.anim->unk02 == 3) {
                 if (func_801A2944(1163.0f, &D_802902D8) != 0) {
-                    D_802902D8.stats->unk04 = 0x29;
+                    D_802902D8.stats->state = 0x29;
                     gBall.vel.y = 9.0f;
                 }
                 if (func_801A2944(1177.0f, &D_802902D8) != 0) {
@@ -2984,7 +2984,7 @@ void levelTransition(void) {
             if (gGameState[0].unk58 != NULL) {
                 vecXZCombine(&gBall.pos, &gBall.pos, 0.8f, &((Plat *)gGameState[0].unk58)->act.pos, 0.2f);
                 gBall.pos.y = ((Plat *)gGameState[0].unk58)->act.pos.y + 6.0f + gBall.radius;
-                D_802902D8.stats->unk04 = 3;
+                D_802902D8.stats->state = 3;
             }
             if (--D_801E7620 == 40) {
                 func_80178134(0x14E, &D_802902D8.pos, 100, 0x9B);
@@ -3335,7 +3335,7 @@ void func_801246AC(Plat *o) {
             func_80173CE8(500);
             gBall.vel.x = gBall.vel.y = gBall.vel.z = 0.0f;
             if (D_801E7620 == 0 && (gGameState[0].unk54 & 1) == 0) {
-                if (D_802902D8.stats->unk04 != 3) {
+                if (D_802902D8.stats->state != 3) {
                     func_80167604(3);
                     gBallState.unk160 = 0;
                 }
@@ -3720,7 +3720,7 @@ void func_80125794(void) {
                 }
                 p->act.rot.y += n / 200.0f;
                 eulerToQuat(&p->act.orient, &p->act.rot.x);
-                polysFromMesh(p->act.model->unk0C->unk14, &p->act.pos, p->act.planes, &p->act.scale, &p->act.orient, 1);
+                polysFromMesh(p->act.model->root->unk14, &p->act.pos, p->act.planes, &p->act.scale, &p->act.orient, 1);
             }
         }
     } else {
@@ -3753,7 +3753,7 @@ void func_80125794(void) {
                     }
                     gBall.owner = &D_802902D8;
                     D_8028FBD8.unk23 = 0;
-                    gBallState.unk16 = 0;
+                    gBallState.ownerTimer = 0;
                 } else {
                     func_80173CE8(2000);
                     if (gSaveSlots[gSaveSlotIndex].unk13 != gSaveSlots[gSaveSlotIndex].unk12 && randInt(10) < 8) {
@@ -3808,7 +3808,7 @@ void func_80125794(void) {
                             func_80178134(randInt(4) + 0x10D, &D_802902D8.pos, 100, 0x80);
                             func_80133998(&D_802902D8, 0x17, 0, 0, 0);
                             D_802902D8.targetRot.y = angleWrap(D_8028F8E0.rot.y - 1.570796327);
-                            D_802902D8.stats->unk04 = 0x29;
+                            D_802902D8.stats->state = 0x29;
                             D_8028FBD8.unk00 = 0x3FF;
                             func_80173CE8(20);
                             gBall.pos = sp28;
@@ -3832,7 +3832,7 @@ void func_80125794(void) {
                             D_801EFCCC = gBall.pos;
                             D_801EFCFC = 2;
                             D_801F8428++;
-                            polysFromMesh(p->act.model->unk0C->unk14, &p->act.pos, p->act.planes, &p->act.scale, &p->act.orient, 1);
+                            polysFromMesh(p->act.model->root->unk14, &p->act.pos, p->act.planes, &p->act.scale, &p->act.orient, 1);
                             D_8028FBD8.unk1C = 1;
                         }
                     }
@@ -3986,7 +3986,7 @@ void func_8012643C(void) {
              gGameState[0].level != 14 && gGameState[0].level != 19 && gGameState[0].level != 24 &&
              gGameState[0].level != 29 && gGameState[0].level != 34 && gGameState[0].level != 41 &&
              (D_802902D8.col->unk188 != 0 || gBall.owner == &D_802902D8) &&
-             D_8028FBD8.unk1E == 0 && gBallState.unk00 == 0 &&
+             D_8028FBD8.unk1E == 0 && gBallState.lostTimer == 0 &&
              (D_801EFCFC != 0 || gBall.col->unk188 != 0 ||
               ((gBall.flags & 0x200000) && gBall.stats->unk09 != 0)))) {
             D_801F8458[0] = 1;
@@ -5387,7 +5387,7 @@ void func_8012A738(u8 r, u8 g, u8 b) {
     u8 *p;
     s32 i;
 
-    p = (u8 *)D_8028D7E8.model->unk0C->unk14->unk18;
+    p = (u8 *)D_8028D7E8.model->root->unk14->unk18;
     for (i = 0; i < 4; i++) {
         p[0] = r;
         p[1] = g;
@@ -5494,7 +5494,7 @@ void func_8012A850(void) {
     }
     for (i = 0; i < 2; i++) {
         RESCALE_SFX(D_8028FBD8.unk574[i]);
-        RESCALE_SFX(gBallState.unk124[i]);
+        RESCALE_SFX(gBallState.sfx[i]);
     }
 }
 

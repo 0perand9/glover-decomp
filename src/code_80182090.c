@@ -437,7 +437,7 @@ void func_80182090(s32 arg0) {
                 plat->act.scale.x = plat->act.scale.z = 1.5f;
                 plat->act.scale.y = 2.0f;
             }
-            numPolys = plat->act.model->unk0C->unk14->count;
+            numPolys = plat->act.model->root->unk14->count;
             plat->act.planes = jalloc(numPolys * 0x78, 1, "Plat_Plane");
             plat->act.flags = 0x10004;
             plat->act.kind = 0x3B;
@@ -489,10 +489,10 @@ void func_80182090(s32 arg0) {
     for (actor = D_8026A148.sentinel.next; actor != &D_8026A148.sentinel; actor = nextActor) {
         nextActor = actor->next;
         if (actor->kind == 0x3C || actor->kind == 0x3E) {
-            numPolys = actor->model->unk0C->unk14->count;
+            numPolys = actor->model->root->unk14->count;
             if (numPolys > 0) {
                 actor->planes = jalloc(numPolys * 0x78, 1, "Obj_Planes");
-                actor->radius = polysFromMesh(actor->model->unk0C->unk14, &actor->pos,
+                actor->radius = polysFromMesh(actor->model->root->unk14, &actor->pos,
                                              actor->planes, &actor->scale, &actor->orient,
                                              actor->kind == 0x3C && (actor->flags & 4) == 0);
                 if (actor->kind == 0x3C) {
@@ -506,7 +506,7 @@ void func_80182090(s32 arg0) {
                 }
             } else {
                 debugPrint(sprintf(gDebugBuf, "WARNING - zero poly object %s\n\n",
-                                            actor->model->unk0C->name));
+                                            actor->model->root->name));
                 actorFree(actor);
             }
         }
@@ -564,7 +564,7 @@ void func_80182EB4(Plat *actor, u8 arg1) {
     s32 i;
     PolyInfo *p;
 
-    for (i = 0; i < actor->act.model->unk0C->unk14->count; i++) {
+    for (i = 0; i < actor->act.model->root->unk14->count; i++) {
         p = &actor->act.planes[i];
         p->unk74 = arg1;
     }
@@ -574,7 +574,7 @@ void func_80182F0C(Actor *actor, u8 arg1) {
     s32 i;
     PolyInfo *p;
 
-    for (i = 0; i < actor->model->unk0C->unk14->count; i++) {
+    for (i = 0; i < actor->model->root->unk14->count; i++) {
         p = &actor->planes[i];
         p->unk74 = arg1;
     }
@@ -649,7 +649,7 @@ inline void func_80183240(Actor *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5)
         actor->scale.x = actor->scale.y = actor->scale.z = 1.0f;
         actor->orient = D_801ED3D0;
         if (!(actor->flags & 4)) {
-            if (actor->model->unk0C->unk14->count == 0) {
+            if (actor->model->root->unk14->count == 0) {
                 actor->flags |= 4;
             }
         }
@@ -947,7 +947,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
     if (arg0 == 0xBF) {
         func_801831FC(sp28, pp, 2);
         func_801831FC(&sp54, pp, 4);
-        mesh = func_80152220(D_801EFCF0->model->unk0C, sp54);
+        mesh = func_80152220(D_801EFCF0->model->root, sp54);
         if (sp28[0] == 0) {
             D_801E76B0 = jalloc(10 * sizeof(Hit), 1, "CamColSph");
             D_80297C20 = 0;
@@ -1047,7 +1047,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         func_80183240(act, sp58, sp48, sp4C, sp50, 0);
         actorLink(act);
         water->unk08 = act;
-        act->model->unk0C->flags.h.h32 |= 0x20;
+        act->model->root->flags.h.h32 |= 0x20;
         return 1;
     }
     if (arg0 == 0x99) {
@@ -1623,7 +1623,7 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
             plat->act.kind = 0x3B;
             func_80142700(&plat->act, 0);
             func_80151FD0(&plat->act.model, sp54, D_80297C18, 1);
-            plat->act.planes = jalloc(plat->act.model->unk0C->unk14->count * 0x78, 1, "Plat_Plane");
+            plat->act.planes = jalloc(plat->act.model->root->unk14->count * 0x78, 1, "Plat_Plane");
             plat->act.flags = 4;
             actorLink(&plat->act);
             plat->act.orient = D_801ED3D0;
@@ -1695,7 +1695,7 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
             plat->act.kind = 0x3B;
             func_80142700(&plat->act, 0);
             func_80151FD0(&plat->act.model, sp54, D_80297C18, 1);
-            plat->act.planes = jalloc(plat->act.model->unk0C->unk14->count * 0x78, 1, "Plat_Plane");
+            plat->act.planes = jalloc(plat->act.model->root->unk14->count * 0x78, 1, "Plat_Plane");
             plat->act.flags = 4;
             actorLink(&plat->act);
             plat->act.orient = D_801ED3D0;
@@ -1747,7 +1747,7 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
         plat->act.kind = 0x3B;
         func_80142700(&plat->act, 0);
         func_80151FD0(&plat->act.model, sp54, D_80297C18, 1);
-        plat->act.planes = jalloc(plat->act.model->unk0C->unk14->count * 0x78, 1, "Plat_Plane");
+        plat->act.planes = jalloc(plat->act.model->root->unk14->count * 0x78, 1, "Plat_Plane");
         plat->act.flags = 4;
         actorLink(&plat->act);
         plat->act.orient = D_801ED3D0;
@@ -1838,9 +1838,9 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0xB3) {
         if (D_801EFD44 == 0x62) {
-            arg2->act.model->unk0C->flags.h.h32 |= 0x20;
+            arg2->act.model->root->flags.h.h32 |= 0x20;
         } else {
-            D_801EFCF0->model->unk0C->flags.h.h32 |= 0x20;
+            D_801EFCF0->model->root->flags.h.h32 |= 0x20;
         }
         return 1;
     }
@@ -2684,7 +2684,7 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
 
     if (arg0 == 0xC0) {
         if (arg2->act.model != NULL) {
-            if (arg2->act.model->unk18 != NULL) {
+            if (arg2->act.model->anim != NULL) {
                 arg2->act.anim = jalloc(0x50, 1, "PlatAnim");
                 func_80133900(&arg2->act);
             }
@@ -2757,7 +2757,7 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
         *arg1 += 2;
         if (D_801EFD44 == 0x62) {
             v = sp18[0];
-            for (j = 0; j < arg2->act.model->unk0C->unk14->count; j++) {
+            for (j = 0; j < arg2->act.model->root->unk14->count; j++) {
                 /* (j << 7) - (j << 3) == j * 0x78.  Written with shifts because
                  * fold() canonicalises PLUS_EXPR(ptr, MULT_EXPR) by swapping the
                  * multiply to the front, which emits "addu $v0,$a0,$v0"; the ROM

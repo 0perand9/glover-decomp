@@ -1439,7 +1439,7 @@ void func_8017D21C(Plat *o, f32 arg1) {
         return;
     }
     func_8017D558(o, arg1);
-    mesh = o->act.model->unk0C->unk14;
+    mesh = o->act.model->root->unk14;
     if (o->unk30 != NULL) {
         o->unk30->a = o->act.scale;
     }
@@ -1493,7 +1493,7 @@ void func_8017D558(Plat *o, f32 arg1) {
     f32 y;
     f32 z;
 
-    mesh = o->act.model->unk0C->unk14;
+    mesh = o->act.model->root->unk14;
     if (o->unk14 & 0x84) {
         return;
     }
@@ -1549,7 +1549,7 @@ void func_8017D7B8(Plat *o) {
     f32 y;
     f32 z;
 
-    mesh = o->act.model->unk0C->unk14;
+    mesh = o->act.model->root->unk14;
     if (o->unk14 & 0x20084) {
         return;
     }
@@ -1835,7 +1835,7 @@ void func_8017E49C(void) {
             func_801364D0();
         }
         gBallState.unk10C = 0;
-        gBallState.unk00 = 0;
+        gBallState.lostTimer = 0;
         D_8028FBD8.unk1E = 0;
         D_802902D8.owner = NULL;
         if (gGameState[0].level != 0x1C && gGameState[0].level != 0x21 && gGameState[0].level != 0x26 && gGameState[0].level != 0x28 && gGameState[0].level != 0xD && gGameState[0].level != 0x17 && gGameState[0].level != 0x12) {
@@ -1869,7 +1869,7 @@ void func_8017E49C(void) {
         }
         if (D_801EFCF8 != 0) {
             func_801B101C(0xA);
-            gBallState.unk00 = 0;
+            gBallState.lostTimer = 0;
         }
         D_8028FBD8.unk510 = 0;
         if (gBallState.unk104 != 0) {
@@ -1879,7 +1879,7 @@ void func_8017E49C(void) {
         if (D_801EFCF8 != 0) {
             gBall.scale.x = gBall.scale.y = gBall.scale.z = 0.0f;
         }
-        gBallState.unk1E = 0;
+        gBallState.state = 0;
         D_802902D8.scale.x = D_802902D8.scale.y = D_802902D8.scale.z = 0.0f;
         if (D_801EFCF8 != 0) {
             gBall.col->unk058[0].unk18 = gBall.col->unk058[0].unk1C = 0.0f;
@@ -1892,7 +1892,7 @@ void func_8017E49C(void) {
         }
         D_802902D8.pos = D_8028FBD8.unk508->act.pos;
         D_802902D8.pos.y -= D_801EEC40 * 12.0 / 0.05;
-        gBallState.unk16 = 0;
+        gBallState.ownerTimer = 0;
         D_8028FBD8.unk23 = 0;
         func_80173CE8(0x41);
         D_8028F8E0.pos = t->unk04;
@@ -1916,7 +1916,7 @@ void func_8017E49C(void) {
     if (t->unk02 <= 0) {
         return;
     }
-    gBallState.unk16 = 0;
+    gBallState.ownerTimer = 0;
     D_8028FBD8.unk23 = 0;
     sp20.x = 8.0f;
     sp20.y = 0.0f;

@@ -99,7 +99,7 @@ s32 func_801128C8(MenuInput *arg0, State *arg1) {
     D_80269F40[0]->rot.y = 0.0f;
     D_80269F40[0]->rot.x = -0.2f;
     D_80269F40[0]->alpha = 0xFF;
-    D_80269F40[0]->model->unk0C->flags.h.h32 |= 2;
+    D_80269F40[0]->model->root->flags.h.h32 |= 2;
     func_80142700(D_80269F40[0], 4);
     func_80133998(D_80269F40[0], 0, 1, 1, 1.0f);
     D_80269F40[1] = jalloc(0xE4, 1, "TitA1");
@@ -109,7 +109,7 @@ s32 func_801128C8(MenuInput *arg0, State *arg1) {
     D_80269F40[1]->rot.x = -0.2f;
     D_80269F40[1]->scale.y = 0.6f;
     D_80269F40[1]->alpha = 0xFF;
-    D_80269F40[1]->model->unk0C->flags.h.h32 |= 2;
+    D_80269F40[1]->model->root->flags.h.h32 |= 2;
     func_80142700(D_80269F40[1], 4);
     func_80133998(D_80269F40[1], 0, 1, 1, 0.8f);
     D_80269F40[2] = jalloc(0xE4, 1, "TitA1");
@@ -117,7 +117,7 @@ s32 func_801128C8(MenuInput *arg0, State *arg1) {
     D_80269F40[2]->rot.z = 3.14f;
     D_80269F40[2]->rot.y = 0.0f;
     D_80269F40[2]->alpha = 0xFF;
-    D_80269F40[2]->model->unk0C->flags.h.h32 |= 2;
+    D_80269F40[2]->model->root->flags.h.h32 |= 2;
     func_80142700(D_80269F40[2], 4);
     func_80133998(D_80269F40[2], 0, 1, 1, 1.1f);
     D_80269F40[3] = jalloc(0xE4, 1, "TitA1");
@@ -125,7 +125,7 @@ s32 func_801128C8(MenuInput *arg0, State *arg1) {
     D_80269F40[3]->rot.z = 3.14f;
     D_80269F40[3]->rot.y = 0.0f;
     D_80269F40[3]->alpha = 0xFF;
-    D_80269F40[3]->model->unk0C->flags.h.h32 |= 2;
+    D_80269F40[3]->model->root->flags.h.h32 |= 2;
     func_80142700(D_80269F40[3], 4);
     func_80133998(D_80269F40[3], 0, 1, 1, 1.1f);
     D_801EC860 = 4;

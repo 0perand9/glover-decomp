@@ -149,7 +149,7 @@ void func_8018AA60(Plat *o) {
                     continue;
                 }
                 f = fan->unk10 * (lim - fan->unk14) / (distSq * dot * dot * (1.0f - fan->unk14));
-                mass = a->beh->unk00 > 0.1 ? a->beh->unk00 : 0.1f;
+                mass = a->beh->mass > 0.1 ? a->beh->mass : 0.1f;
                 f *= 10.0f / mass;
                 if (ABS(f * (fan->unk18 + 1.0f)) > 0.01) {
                     vec3Combine(&push, &fan->unk00, 1.0f - fan->unk18, &d, fan->unk18 / dist);
@@ -233,7 +233,7 @@ void func_8018AE5C(void) {
             }
             act = a;
             out = 3;
-            mass = act->beh->unk00 > 0.1 ? act->beh->unk00 : 0.1f;
+            mass = act->beh->mass > 0.1 ? act->beh->mass : 0.1f;
             for (i = 0; i < 3; i++) {
                 if ((&act->pos.x)[i] < n->unk00[i]) {
                     side[i] = -1;

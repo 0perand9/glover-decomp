@@ -113,9 +113,9 @@ void func_80162BE0(void) {
     D_8028F9C8.unk004.pos.y = 30.0f;
     D_8028F9C8.unk004.pos.z = -48.0f;
     D_8028F9C8.unk004.damping = 0.2f;
-    D_8028F9C8.unk004.beh->unk1C = 0.8f;
-    D_8028F9C8.unk004.beh->unk08 = 30.0f;
-    D_8028F9C8.unk004.beh->unk18 = D_8028F9C8.unk004.damping;
+    D_8028F9C8.unk004.beh->spinDamping = 0.8f;
+    D_8028F9C8.unk004.beh->maxSpeed = 30.0f;
+    D_8028F9C8.unk004.beh->damping = D_8028F9C8.unk004.damping;
     D_8028F9C8.unk100 = &D_802902D8.pos;
     D_8028F9C8.unk160 = (f32)D_801EEB70;
     D_8028F9C8.unk15C = (f32)D_801EEB74 * D_801EEB7C[D_801EEB78];
@@ -139,16 +139,16 @@ void func_80162D18(void) {
     D_8028F9C8.unk130 = 0;
     D_8028F8E0.col->unk18B = 1;
     D_8028F8E0.damping = 4.0f / 15.0f;
-    D_8028F8E0.beh->unk20 = -1.0f;
-    D_8028F8E0.beh->unk1C = 0.8f;
-    D_8028F8E0.beh->unk18 = D_8028F8E0.damping;
+    D_8028F8E0.beh->bounce = -1.0f;
+    D_8028F8E0.beh->spinDamping = 0.8f;
+    D_8028F8E0.beh->damping = D_8028F8E0.damping;
     if (gGameState[0].level == 0x28) {
-        D_8028F8E0.beh->unk08 = 200.0f;
+        D_8028F8E0.beh->maxSpeed = 200.0f;
     } else {
-        D_8028F8E0.beh->unk08 = 20.0f;
+        D_8028F8E0.beh->maxSpeed = 20.0f;
     }
-    D_8028F8E0.beh->unk28 = 0.05f;
-    D_8028F8E0.beh->unk24[0] = 1;
+    D_8028F8E0.beh->turnSpeed = 0.05f;
+    D_8028F8E0.beh->steer[0] = 1;
     D_8028F8E0.unk22 = 1;
     D_8028F9C8.unk000 = 250.0f;
     D_8028F9C8.unk0F8 = 0.0f;
@@ -321,7 +321,7 @@ void func_80162FF8(void) {
         D_8028F8E0.vel.y += sp20.y;
         D_8028F8E0.vel.z += sp20.z;
     }
-    if (D_802902D8.stats->unk04 == 3 || D_802902D8.stats->unk04 == 5 || D_802902D8.stats->unk04 == 0x14) {
+    if (D_802902D8.stats->state == 3 || D_802902D8.stats->state == 5 || D_802902D8.stats->state == 0x14) {
         who = &gBall;
     }
     if (D_8028F9C8.unk130 == 0 && D_8028F9C8.unk12C == 0 && D_8028F9C8.unk1A8 == 0) {
@@ -407,12 +407,12 @@ void func_80162FF8(void) {
         if (gGameState[0].level == 0x28 && gGameState[0].unk12 == 0) {
             spd = 100.0f;
         }
-        D_8028F8E0.beh->unk08 = spd * 2.0f;
+        D_8028F8E0.beh->maxSpeed = spd * 2.0f;
         if (dist > D_8028F9C8.unk000 + D_801EEC40 * 10.0f / 0.05) {
-            actorAccelForward(&D_8028F8E0, MIN((dist - (D_8028F9C8.unk000 + D_801EEC40 * 10.0f / 0.05)) / 2.0, spd), D_8028F8E0.beh->unk08);
+            actorAccelForward(&D_8028F8E0, MIN((dist - (D_8028F9C8.unk000 + D_801EEC40 * 10.0f / 0.05)) / 2.0, spd), D_8028F8E0.beh->maxSpeed);
         }
         if (dist < D_8028F9C8.unk000 - D_801EEC40 * 10.0f / 0.05) {
-            actorAccelForward(&D_8028F8E0, -MIN((D_8028F9C8.unk000 - D_801EEC40 * 10.0f / 0.05 - dist) / 2.0, spd), D_8028F8E0.beh->unk08);
+            actorAccelForward(&D_8028F8E0, -MIN((D_8028F9C8.unk000 - D_801EEC40 * 10.0f / 0.05 - dist) / 2.0, spd), D_8028F8E0.beh->maxSpeed);
         }
         D_8028F9C8.unk1A8 = func_80164428();
         if (D_8028F9C8.unk1AC == 0) {
@@ -423,7 +423,7 @@ void func_80162FF8(void) {
             if (D_8028F9C8.unk14C == 0) {
                 if (D_8028F9C8.unk1A8 == 0 && D_801EC7D2 == 0 &&
                     sqrtf(D_802902D8.vel.x * D_802902D8.vel.x + D_802902D8.vel.z * D_802902D8.vel.z) > D_801EEBB4 &&
-                    D_802902D8.stats->unk04 != 0x1D) {
+                    D_802902D8.stats->state != 0x1D) {
                     a = angleDiff(D_8028F8E0.rot.y, angleWrap(D_802902D8.rot.y));
                     if (ABS(a) > D_801EEBBC && ABS(a) < 3.141592654 - D_801EEBBC) {
                         if (ABS(a) < 1.570796327) {

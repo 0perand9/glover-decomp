@@ -575,18 +575,18 @@ Bullet *func_801A9054(Actor *src, s16 kind, s16 arg2) {
     s32 i;
     s32 cur;
 
-    if (src->stats != NULL && src->stats->unk02 != -1) {
-        cur = D_802996E8[src->stats->unk02].ai.unk1A5;
-        if (D_802996E8[src->stats->unk02].ai.unk1A4 == 2) {
+    if (src->stats != NULL && src->stats->enemyIndex != -1) {
+        cur = D_802996E8[src->stats->enemyIndex].ai.unk1A5;
+        if (D_802996E8[src->stats->enemyIndex].ai.unk1A4 == 2) {
             count = D_801F0330[kind].unk92;
             first = 0;
         } else {
             first = cur;
             count = first + 1;
-            if (D_802996E8[src->stats->unk02].ai.unk1A4 == 1) {
-                D_802996E8[src->stats->unk02].ai.unk1A5++;
-                if (D_802996E8[src->stats->unk02].ai.unk1A5 >= D_801F0330[kind].unk92) {
-                    D_802996E8[src->stats->unk02].ai.unk1A5 = 0;
+            if (D_802996E8[src->stats->enemyIndex].ai.unk1A4 == 1) {
+                D_802996E8[src->stats->enemyIndex].ai.unk1A5++;
+                if (D_802996E8[src->stats->enemyIndex].ai.unk1A5 >= D_801F0330[kind].unk92) {
+                    D_802996E8[src->stats->enemyIndex].ai.unk1A5 = 0;
                 }
             }
         }
@@ -630,7 +630,7 @@ Bullet *func_801A9054(Actor *src, s16 kind, s16 arg2) {
             b->act.pos.y += off.y;
             b->act.pos.z += off.z;
         } else {
-            if (src == &D_802902D8 && D_802902D8.stats->unk04 == 0x2A) {
+            if (src == &D_802902D8 && D_802902D8.stats->state == 0x2A) {
                 off.x = 0.0f;
                 off.y = 2.0f;
                 off.z = 8.0f;
@@ -729,7 +729,7 @@ void func_801A96A8(Bullet *b, Actor *src, s16 arg2) {
             b->act.scale.y *= 4.0f;
             b->act.scale.z *= 4.0f;
             vecXZSub(&d, &D_802902D8.pos, &b->act.pos);
-            if (randInt(0x18) < (D_802996E8[0].actor.stats->unk00 - 1) * 3) {
+            if (randInt(0x18) < (D_802996E8[0].actor.stats->health - 1) * 3) {
                 b->act.vel.y = -2.0f;
                 if (d.x > 0.0f) {
                     d.x += 400.0f;
@@ -748,7 +748,7 @@ void func_801A96A8(Bullet *b, Actor *src, s16 arg2) {
             b->act.spin.xyz.y = 0.0f;
             b->act.spin.xyz.z = d.z;
             b->act.spin.w = 0.2f;
-            b->act.beh->unk1C = 1.0f;
+            b->act.beh->spinDamping = 1.0f;
             for (i = 0; i < 3; i++) {
                 o = func_801AA5BC(4);
                 o->act.pos = b->act.pos;
@@ -773,12 +773,12 @@ void func_801A96A8(Bullet *b, Actor *src, s16 arg2) {
             vecXZNormalize(&d);
             D_801ED3E0.w = angleWrap(atan2Table(d.x, d.z));
             axisAngleToQuat(&b->act.orient, &D_801ED3E0);
-            b->act.beh->unk1C = 1.0f;
+            b->act.beh->spinDamping = 1.0f;
             b->act.spin.xyz.x = d.x;
             b->act.spin.xyz.y = 0.0f;
             b->act.spin.xyz.z = d.z;
             b->act.spin.w = 1.0f;
-            b->act.beh->unk1C = 1.0f;
+            b->act.beh->spinDamping = 1.0f;
             break;
         case 0x18:
             b->act.scale.x = D_801EFE48.unk00;
@@ -787,7 +787,7 @@ void func_801A96A8(Bullet *b, Actor *src, s16 arg2) {
             actorRandomSpinAxis(&b->act);
             b->act.orient = D_801ED3D0;
             b->act.spin.w = 2.0f;
-            b->act.beh->unk1C = gActBeh[0].unk1C;
+            b->act.beh->spinDamping = gActBeh[0].spinDamping;
             break;
         case 0x19:
             func_80178134(0x1B, &b->act.pos, 0x50, randInt(0x18) + 0x74);
@@ -803,9 +803,9 @@ void func_801A96A8(Bullet *b, Actor *src, s16 arg2) {
             b->act.spin.w = 1.0f;
             *b->act.beh = gActBeh[0];
             if (b->kind == 0x16) {
-                b->act.damping = b->act.beh->unk18;
+                b->act.damping = b->act.beh->damping;
             } else {
-                b->act.beh->unk0C = b->act.beh->unk08 = 1000.0f;
+                b->act.beh->moveSpeed = b->act.beh->maxSpeed = 1000.0f;
             }
             break;
         case 0x10:
@@ -814,7 +814,7 @@ void func_801A96A8(Bullet *b, Actor *src, s16 arg2) {
             break;
         case 0x1C:
             b->act.vel.y += (f32)randInt(0x18) / 3.0;
-            b->act.stats->unk00 = 2;
+            b->act.stats->health = 2;
             b->unk15C = randInt(8) * 3;
             vecXZSub(&d, &b->act.pos, &D_802902D8.pos);
             vecXZNormalize(&d);
@@ -829,7 +829,7 @@ void func_801A96A8(Bullet *b, Actor *src, s16 arg2) {
             } else {
                 b->act.anim->unk4C = 1.0f;
             }
-            b->act.beh->unk20 = 0.7f;
+            b->act.beh->bounce = 0.7f;
             b->act.scale = src->scale;
             b->act.scale.x *= 4.0f;
             b->act.scale.y *= 4.0f;
@@ -837,12 +837,12 @@ void func_801A96A8(Bullet *b, Actor *src, s16 arg2) {
             break;
         case 0xA:
             b->act.orient = src->orient;
-            b->act.beh->unk20 = 0.0f;
+            b->act.beh->bounce = 0.0f;
             b->act.scale = src->scale;
             break;
         case 0xE:
             b->act.orient = src->orient;
-            b->act.beh->unk20 = 0.0f;
+            b->act.beh->bounce = 0.0f;
             b->act.scale = src->scale;
             if (arg2 == 0) {
                 q.xyz.x = 0.0f;
@@ -855,24 +855,24 @@ void func_801A96A8(Bullet *b, Actor *src, s16 arg2) {
             }
             break;
         case 0xB:
-            b->act.stats->unk00 = 3;
-            b->act.beh->unk20 = 1.0f;
-            b->act.beh->unk30 = 0.3f;
-            b->act.beh->unk34 = 3.0f;
-            b->act.beh->unk38 = 0.01f;
-            b->act.beh->unk3C = -40.0f;
-            b->act.beh->unk40 = 0.95f;
+            b->act.stats->health = 3;
+            b->act.beh->bounce = 1.0f;
+            b->act.beh->squashMax = 0.3f;
+            b->act.beh->squashScale = 3.0f;
+            b->act.beh->squashStop = 0.01f;
+            b->act.beh->squashFreq = -40.0f;
+            b->act.beh->squashDecay = 0.95f;
             b->act.scale = src->scale;
             b->act.scale.x *= 0.3;
             b->act.scale.y *= 0.3;
             b->act.scale.z *= 0.3;
             b->act.orient = D_801ED3D0;
-            actorSquash(&b->act, &D_801ED3E0.xyz, 0.1f, b->act.beh->unk30);
+            actorSquash(&b->act, &D_801ED3E0.xyz, 0.1f, b->act.beh->squashMax);
             b->act.col->unk058[0].unk18 = b->act.col->unk058[0].unk1C / 8.0f;
-            b->act.beh->unk4C = 0.5f;
+            b->act.beh->sphereRate = 0.5f;
             b->act.shadow->unk0C = 0;
             b->act.shadow->unk0D = 0xB4;
-            b->act.beh->unk1C = 1.0f;
+            b->act.beh->spinDamping = 1.0f;
             b->act.spin.xyz.x = 1.0f;
             b->act.spin.xyz.y = 0.0f;
             b->act.spin.xyz.z = 0.0f;
@@ -880,12 +880,12 @@ void func_801A96A8(Bullet *b, Actor *src, s16 arg2) {
             b->act.owner = &D_802902D8;
             break;
         case 0xC:
-            b->act.beh->unk20 = 1.0f;
-            b->act.beh->unk30 = 0.4f;
-            b->act.beh->unk34 = 3.0f;
-            b->act.beh->unk38 = 0.01f;
-            b->act.beh->unk3C = -40.0f;
-            b->act.beh->unk40 = 1.0f;
+            b->act.beh->bounce = 1.0f;
+            b->act.beh->squashMax = 0.4f;
+            b->act.beh->squashScale = 3.0f;
+            b->act.beh->squashStop = 0.01f;
+            b->act.beh->squashFreq = -40.0f;
+            b->act.beh->squashDecay = 1.0f;
             b->act.scale = src->scale;
             b->act.scale.x *= 0.3;
             b->act.scale.y *= 0.3;
@@ -895,20 +895,20 @@ void func_801A96A8(Bullet *b, Actor *src, s16 arg2) {
             d.y = randInt(11) - 5;
             d.z = randInt(11) - 5;
             vec3Normalize(&d);
-            actorSquash(&b->act, &d, 0.07f, b->act.beh->unk30);
+            actorSquash(&b->act, &d, 0.07f, b->act.beh->squashMax);
             b->act.col->unk058[0].unk18 = b->act.col->unk058[0].unk1C / 6.0f;
-            b->act.beh->unk4C = 0.2f;
+            b->act.beh->sphereRate = 0.2f;
             b->act.shadow->unk0C = 0;
             b->act.shadow->unk0D = 0xB4;
-            b->act.beh->unk1C = 1.0f;
+            b->act.beh->spinDamping = 1.0f;
             b->act.spin.xyz.x = 1.0f;
             b->act.spin.xyz.y = 0.0f;
             b->act.spin.xyz.z = 0.0f;
             b->act.spin.w = 0.1f;
             break;
         case 0x17:
-            b->act.beh->unk20 = 0.0f;
-            b->act.beh->unk14 = 0.99f;
+            b->act.beh->bounce = 0.0f;
+            b->act.beh->slopeLimit = 0.99f;
             b->act.orient = D_801ED3D0;
             b->act.scale.x = 0.43f;
             b->act.scale.y = 0.43f;
@@ -921,8 +921,8 @@ void func_801A96A8(Bullet *b, Actor *src, s16 arg2) {
             if (b->kind == 0x13) {
                 func_801785E0(&b->sfx, 0x4A, 0x78, &b->act.pos, 0x3C);
             }
-            b->act.beh->unk20 = -1.0f;
-            b->act.beh->unk14 = 0.99f;
+            b->act.beh->bounce = -1.0f;
+            b->act.beh->slopeLimit = 0.99f;
             b->act.orient = D_801ED3D0;
             b->act.scale.x = 0.43f;
             b->act.scale.y = 0.43f;
@@ -986,18 +986,18 @@ Bullet *func_801AA5BC(s16 kind) {
     b->unk15C = 0;
     b->kind = kind;
     b->act.timer = k->unk9C;
-    b->act.beh->unk00 = k->unk94;
+    b->act.beh->mass = k->unk94;
     b->act.kind = 4;
     b->act.flags = k->flags;
     b->unk160 = k->unkA0;
-    b->act.beh->unk08 = k->unkA8;
+    b->act.beh->maxSpeed = k->unkA8;
     if (b->act.col != NULL) {
         b->act.col->unk058[0].unk18 = b->act.col->unk058[0].unk1C = b->act.radius = k->unkB0;
     }
     b->act.damping = k->unkAC;
-    b->act.beh->unk18 = k->unkAC;
-    b->act.beh->unk20 = 1.0f;
-    b->act.stats->unk02 = -1;
+    b->act.beh->damping = k->unkAC;
+    b->act.beh->bounce = 1.0f;
+    b->act.stats->enemyIndex = -1;
     b->act.unk22 = 1;
     return b;
 }
@@ -1331,8 +1331,8 @@ s32 func_801AB2F0(Bullet *self) {
                     (self->act.radius + n->act.radius)) {
                 ActStats *c = n->act.stats;
 
-                if (c->unk00 != 0) {
-                    c->unk00--;
+                if (c->health != 0) {
+                    c->health--;
                     vecXZAccScaled(&n->act.vel, &self->act.vel, 0.9f);
                     func_80178134(0x77, &self->act.pos, 100, 128);
                     return 1;
@@ -1401,8 +1401,8 @@ s32 func_801AB58C(Bullet *o) {
             o->act.flags |= 0x40000000;
             func_801B13CC();
         } else {
-            if (gBallState.unk15C == 0.0f && !(D_80297BEC & 0x80) &&
-                gBallState.unk1F != 6) {
+            if (gBallState.growth == 0.0f && !(D_80297BEC & 0x80) &&
+                gBallState.kind != 6) {
                 func_8018C700(0xB, 1);
             }
             gBall.col->unk058[0].unk1C = (gBall.col->unk058[0].unk1C + 3.0f < 18.0f)
@@ -1427,7 +1427,7 @@ s32 func_801AB58C(Bullet *o) {
         D_8028F9C8.unk108 = &o->act.vel;
     }
     if (D_8028FBD8.unk4F0 == &o->act) {
-        D_802902D8.stats->unk04 = 0x29;
+        D_802902D8.stats->state = 0x29;
         D_802902D8.anim->unk02 = 0x2C;
         D_802902D8.anim->unk08 = 0;
         D_802902D8.orient = o->act.orient;
@@ -1470,8 +1470,8 @@ s32 func_801AB88C(Bullet *b) {
                                          (speed * D_801F1A5C - 32.0f) / 10.0 : 12.7f);
         b->sfx.unk04 = MIN(speed * D_801F1A60 + 20.0f, 60);
     }
-    if (b->act.stats->unk00 < 2) {
-        if (b->act.stats->unk00 == 0 || randInt(20) < 7) {
+    if (b->act.stats->health < 2) {
+        if (b->act.stats->health == 0 || randInt(20) < 7) {
             o = func_801AA5BC(0x11);
             o->act.pos = b->act.pos;
             o->act.pos.y += 25.0f;
@@ -1706,8 +1706,8 @@ s32 func_801AC518(Bullet *b) {
         b->act.scale.x = b->act.scale.y = b->act.scale.z = s;
         b->act.shadow->unk08 = b->act.radius * 0.85;
     }
-    if (b->act.stats->unk18.f < D_801F1A80) {
-        b->act.stats->unk18.f = D_801F1A80;
+    if (b->act.stats->squash.f < D_801F1A80) {
+        b->act.stats->squash.f = D_801F1A80;
     }
     if (b->act.radius > D_802902D8.radius && !(D_8028FBD8.unk55C & 1)) {
         dist = vec3Dist(&b->act.pos, &D_802902D8.pos);
@@ -1730,13 +1730,13 @@ s32 func_801AC518(Bullet *b) {
                 D_802902D8.vel.z *= 0.6;
                 D_802902D8.vel.y = b->act.vel.y;
             }
-            if (D_802902D8.stats->unk04 == 0x13 && D_8028FBD8.unk12 == 1) {
-                actorSquash(&b->act, &D_801ED3E0.xyz, 3.0f, b->act.beh->unk30);
-                b->act.stats->unk1C = b->act.beh->unk3C * -3.141592654 / 10.0;
+            if (D_802902D8.stats->state == 0x13 && D_8028FBD8.unk12 == 1) {
+                actorSquash(&b->act, &D_801ED3E0.xyz, 3.0f, b->act.beh->squashMax);
+                b->act.stats->squashFrame = b->act.beh->squashFreq * -3.141592654 / 10.0;
                 b->act.alpha = 200;
                 b->act.flags |= 0x1000000;
                 b->act.vel.y -= 5.0f;
-                if (--b->act.stats->unk00 == 0) {
+                if (--b->act.stats->health == 0) {
                     b->act.timer = 1;
                 }
             } else if (!(b->act.flags & 0x1000000) || b->act.vel.y >= -0.5) {
@@ -1748,7 +1748,7 @@ s32 func_801AC518(Bullet *b) {
                 b->act.vel.y += bob;
             }
         } else if (dist < b->act.radius + D_802902D8.radius) {
-            if (D_802902D8.stats->unk04 == 0x12 || D_802902D8.stats->unk04 == 0x13) {
+            if (D_802902D8.stats->state == 0x12 || D_802902D8.stats->state == 0x13) {
                 D_8028FBD8.unk55C |= 1;
             }
             if (gBall.owner == &D_802902D8 && D_8028FBD8.unk23 == 0) {
@@ -1765,7 +1765,7 @@ s32 func_801AC518(Bullet *b) {
             b->act.vel.y = d.y + D_802902D8.vel.y;
             b->act.vel.z = d.z + D_802902D8.vel.z;
             vec3Negate(&d);
-            if (D_802902D8.stats->unk04 == 0x12) {
+            if (D_802902D8.stats->state == 0x12) {
                 D_802902D8.vel = d;
             } else {
                 vecXZAccScaled(&D_802902D8.vel, &d, 0.2f);
@@ -1786,7 +1786,7 @@ s32 func_801ACBD0(Bullet *b) {
     if (b->act.col->unk000[0] != NULL) {
         b->act.vel.x = b->act.vel.y = b->act.vel.z = 0.0f;
         if (!(b->act.flags & 0x1000000)) {
-            b->act.beh->unk1C = 1.06f;
+            b->act.beh->spinDamping = 1.06f;
             b->act.timer = 20;
             b->act.flags |= 0x1000000;
             b->act.spin.xyz.x = randInt(21) - 10;
@@ -2108,7 +2108,7 @@ void func_801AD764(Bullet *b, Actor *t) {
     }
     switch (b->unk162) {
     case 1:
-        if (t->stats != NULL && t->stats->unk02 != -1) {
+        if (t->stats != NULL && t->stats->enemyIndex != -1) {
             func_801ADDC4(t, 1, 50);
         } else if (t == &D_802902D8) {
             func_801ADFC8(b->unk162);
@@ -2116,7 +2116,7 @@ void func_801AD764(Bullet *b, Actor *t) {
         break;
     case 0:
     case 2:
-        if (t->stats != NULL && t->stats->unk02 != -1) {
+        if (t->stats != NULL && t->stats->enemyIndex != -1) {
             func_801ADDC4(t, b->unk162, D_801F19B4);
         } else if (t == &D_802902D8) {
             func_801ADFC8(b->unk162);
@@ -2224,28 +2224,28 @@ void func_801ADDC4(Actor *t, s16 idx, s16 delta) {
     s32 i;
 
     if (t->kind != 0x1F) {
-        D_802996E8[t->stats->unk02].ai.unk1D0[idx] += delta;
+        D_802996E8[t->stats->enemyIndex].ai.unk1D0[idx] += delta;
         switch (idx) {
         case 2:
             if (gGameState[0].level == 0x17) {
                 if (t->kind == 0x28) {
-                    t->col->unk058[7].unk1C = t->beh->unk48;
-                    D_802996E8[t->stats->unk02].ai.unk1D0[idx] = 0;
+                    t->col->unk058[7].unk1C = t->beh->sphereRadius;
+                    D_802996E8[t->stats->enemyIndex].ai.unk1D0[idx] = 0;
                 } else if (D_802996E8[1].ai.unk1D0[2] == 0 && D_802996E8[2].ai.unk1D0[2] == 0) {
-                    D_802996E8[0].actor.col->unk058[7].unk1C = D_802996E8[0].actor.beh->unk48;
+                    D_802996E8[0].actor.col->unk058[7].unk1C = D_802996E8[0].actor.beh->sphereRadius;
                     D_802996E8[0].ai.unk1D0[2] = 0;
                 } else {
-                    D_802996E8[t->stats->unk02].ai.unk1D0[idx] = 50;
+                    D_802996E8[t->stats->enemyIndex].ai.unk1D0[idx] = 50;
                 }
             } else if (t->kind == 0x21 || t->kind == 0x26) {
-                t->col->unk058[0].unk1C = t->beh->unk48;
-                D_802996E8[t->stats->unk02].ai.unk1D0[idx] = 0;
+                t->col->unk058[0].unk1C = t->beh->sphereRadius;
+                D_802996E8[t->stats->enemyIndex].ai.unk1D0[idx] = 0;
             }
             break;
         case 0:
             for (i = 0; i < 2; i++) {
-                if (D_802996E8[t->stats->unk02].unk2C8[i].handle != 0) {
-                    func_80178704(&D_802996E8[t->stats->unk02].unk2C8[i]);
+                if (D_802996E8[t->stats->enemyIndex].unk2C8[i].handle != 0) {
+                    func_80178704(&D_802996E8[t->stats->enemyIndex].unk2C8[i]);
                 }
             }
             break;
@@ -2314,20 +2314,20 @@ void func_801AE0CC(Unk300 *o, s16 arg1) {
 
     switch (arg1) {
     case 0:
-        if (D_802996E8[o->actor.stats->unk02].actor.kind != 0x20) {
+        if (D_802996E8[o->actor.stats->enemyIndex].actor.kind != 0x20) {
             for (i = 0; i < 2; i++) {
-                if (D_802996E8[o->actor.stats->unk02].unk2C8[i].vol != 0) {
-                    func_801785E0(&D_802996E8[o->actor.stats->unk02].unk2C8[i],
-                                  D_802996E8[o->actor.stats->unk02].unk2C8[i].unk12,
-                                  D_802996E8[o->actor.stats->unk02].unk2C8[i].vol,
-                                  D_802996E8[o->actor.stats->unk02].unk2C8[i].unk14,
-                                  D_802996E8[o->actor.stats->unk02].unk2C8[i].unk10);
+                if (D_802996E8[o->actor.stats->enemyIndex].unk2C8[i].vol != 0) {
+                    func_801785E0(&D_802996E8[o->actor.stats->enemyIndex].unk2C8[i],
+                                  D_802996E8[o->actor.stats->enemyIndex].unk2C8[i].unk12,
+                                  D_802996E8[o->actor.stats->enemyIndex].unk2C8[i].vol,
+                                  D_802996E8[o->actor.stats->enemyIndex].unk2C8[i].unk14,
+                                  D_802996E8[o->actor.stats->enemyIndex].unk2C8[i].unk10);
                 }
             }
         }
         break;
     case 1:
-        func_80195D50(&D_802996E8[o->actor.stats->unk02]);
+        func_80195D50(&D_802996E8[o->actor.stats->enemyIndex]);
         break;
     case 2:
         break;

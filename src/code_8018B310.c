@@ -331,7 +331,7 @@ static __inline void vecSub(Vec3f *d, Vec3f *a, Vec3f *b) {
  *    falling carries the group's centre (unkC0.y) with it.
  * 2. Unless both the player and the ball are further from the group's centre
  *    than unkCC, every garib at 1 or -1 is tested against the nearer of the
- *    ball (radius * 1.5, worth double with gBallState.unk1F == 6) and the
+ *    ball (radius * 1.5, worth double with gBallState.kind == 6) and the
  *    player, and collected within radius + 15: the combo count goes up by
  *    one for the player and two for the ball, the score and the particle
  *    depend on the count (10, 20, 50, 100, then 500, times the multiplier),
@@ -357,7 +357,7 @@ static __inline void vecSub(Vec3f *d, Vec3f *a, Vec3f *b) {
  *  - `best` is computed first and copied to `dBall` (add.s into $f20 at
  *    0x8018BACC, mov.s $f28,$f20 in the slot at 0x8018BADC).
  *  - READS OF UNASSIGNED LOCALS, each one the ROM's own. With
- *    gBallState.unk00 set the ball block (0x8018BA58..0x8018BAE0) is skipped
+ *    gBallState.lostTimer set the ball block (0x8018BA58..0x8018BAE0) is skipped
  *    and `dPlayer < dBall` at 0x8018BB48 reads $f28 as an earlier garib left
  *    it; with the player in state 3 as well (branch at 0x8018BAF4) the
  *    radius test at 0x8018BB7C reads `r` ($f22) as the first pass left it,
@@ -442,18 +442,18 @@ void func_8018B650(void) {
         for (s = n->list.sentinel.next; s != &n->list.sentinel; s = s->next) {
             if (abs(s->unk0D) == 1) {
                 best = 100000.0f;
-                if (gBallState.unk00 == 0) {
+                if (gBallState.lostTimer == 0) {
                     r = gBall.radius * 1.5;
                     vecSub(&v, &gBall.pos, &s->unk18.unk0C);
                     best = v.x * v.x + v.y * v.y + v.z * v.z;
                     dBall = best;
                     who = 2;
                     mult = 1;
-                    if (gBallState.unk1F == 6) {
+                    if (gBallState.kind == 6) {
                         mult = 2;
                     }
                 }
-                if (D_802902D8.stats->unk04 != 3) {
+                if (D_802902D8.stats->state != 3) {
                     vecSub(&v, &D_802902D8.pos, &s->unk18.unk0C);
                     dPlayer = v.x * v.x + v.y * v.y + v.z * v.z;
                     rPlayer = D_802902D8.radius;
@@ -681,7 +681,7 @@ void func_8018BFA4(void) {
                 func_80178134(0x93, &n->act.pos, 100, 0x80);
                 D_80290188[23] = n->unk0C;
                 D_80290188[24] = n->unk0C;
-                if (D_8028FBD8.unk546 != 0 || D_802902D8.stats->unk04 == 0x21 || gBall.owner == &D_802902D8 ||
+                if (D_8028FBD8.unk546 != 0 || D_802902D8.stats->state == 0x21 || gBall.owner == &D_802902D8 ||
                     gGameState[0].level == 0x29 || n->unk0C == 1 || n->unk0C == 2 || n->unk0C == 0) {
                     func_8018C700(n->unk0C, n->unk0E);
                 } else {
@@ -760,7 +760,7 @@ __inline void func_8018C584(Actor *a, s32 idx, f32 scale) {
 void func_8018C700(s32 arg0, s32 arg1) {
     s32 i;
 
-    if (arg0 == 11 && gBallState.unk15C == 0.0f) {
+    if (arg0 == 11 && gBallState.growth == 0.0f) {
         func_801B392C(5);
         *D_8029F438 = gBallTextures[5]->unk1C;
         *D_8029F96C = gBallTextures[5]->unk20;
@@ -768,7 +768,7 @@ void func_8018C700(s32 arg0, s32 arg1) {
         *D_8029FA5C = gBallTextures[5]->unk20;
         *D_8029F968 = gBallTextures[5]->unk1C;
         *D_8029F5D0 = gBallTextures[5]->unk20;
-        gBallState.unk15C = 1.0f;
+        gBallState.growth = 1.0f;
         gBall.beh = &gActBeh[5];
         for (i = 0; i < 4; i++) {
             D_8029F5D8[i].alpha = 0;
@@ -810,15 +810,15 @@ void func_8018C700(s32 arg0, s32 arg1) {
         D_8028FBD8.unk510 = 1;
         D_8028FBD8.unk514 = 0;
         D_8028FBD8.unk00 = 10;
-        D_802902D8.beh->unk00 = 18.0f;
+        D_802902D8.beh->mass = 18.0f;
         func_80175388(&D_802902D8.col->unk058[0].unk1C, 13.0f);
         D_802902D8.col->unk058[0].unk18 = D_802902D8.col->unk058[0].unk1C;
         func_801B760C(&D_802902D8.pos);
         func_80178134(0x92, &D_802902D8.pos, 100, 200);
         break;
     case 5:
-        D_802902D8.beh->unk04 = 10.0f;
-        D_802902D8.beh->unk0C = 10.0f;
+        D_802902D8.beh->accel = 10.0f;
+        D_802902D8.beh->moveSpeed = 10.0f;
         func_8018C584(&D_8028FBD8.unk2DC, arg0, 0.2f);
         func_801B760C(&D_802902D8.pos);
         func_80178134(0x92, &D_802902D8.pos, 100, 200);
@@ -829,7 +829,7 @@ void func_8018C700(s32 arg0, s32 arg1) {
         func_8018D39C(5);
         func_80167604(0x21);
         D_8028FBD8.unk50C = 0;
-        D_802902D8.beh->unk04 = D_802902D8.beh->unk04 * 0.2;
+        D_802902D8.beh->accel = D_802902D8.beh->accel * 0.2;
         func_8018C584(&D_8028FBD8.unk3C0, 0, 0.2f);
         D_8028FBD8.unk3C0.owner = &D_802902D8;
         D_8028FBD8.unk3C0.scale.x = 0.15f;
@@ -839,7 +839,7 @@ void func_8018C700(s32 arg0, s32 arg1) {
         func_80178134(0x92, &D_802902D8.pos, 100, 200);
         break;
     case 12:
-        if (gBallState.unk15C != 0.0f) {
+        if (gBallState.growth != 0.0f) {
             actorThrowPieces(&gBall, D_8029F460, 8, 1.0f);
         }
         D_80297BEC &= ~0x80;
@@ -858,16 +858,16 @@ void func_8018C700(s32 arg0, s32 arg1) {
             *D_8029F968 = gBallTextures[arg0 - 6]->unk1C;
             *D_8029F5D0 = gBallTextures[arg0 - 6]->unk20;
         }
-        gBall.flags &= ~gBall.beh->unk44;
+        gBall.flags &= ~gBall.beh->flags;
         gBall.beh = &gActBeh[arg0 - 6];
-        gBall.flags |= gBall.beh->unk44;
-        gBall.col->unk058[0].unk1C = gBall.beh->unk48;
+        gBall.flags |= gBall.beh->flags;
+        gBall.col->unk058[0].unk1C = gBall.beh->sphereRadius;
         gBall.shadow->unk0D = 0xFF;
         ballSetKind(arg0 - 6);
         if (gGameState[0].level == 0x1C) {
             gBall.damping = 1.0f;
         } else {
-            gBall.damping = gBall.beh->unk18;
+            gBall.damping = gBall.beh->damping;
         }
         if (arg0 == 12) {
             for (i = 0; i < 4; i++) {
@@ -882,7 +882,7 @@ void func_8018C700(s32 arg0, s32 arg1) {
     case 13:
         func_801963AC();
         D_801EFCFC = 0;
-        gBall.flags = gActBeh[gBallState.unk1F].unk44;
+        gBall.flags = gActBeh[gBallState.kind].flags;
         func_8018D39C(14);
         if (func_8015C4C8() == 0) {
             gBallState.unk1A = 50;
@@ -892,7 +892,7 @@ void func_8018C700(s32 arg0, s32 arg1) {
     case 14:
         func_801963AC();
         D_801EFCFC = 0;
-        gBall.flags = gActBeh[gBallState.unk1F].unk44;
+        gBall.flags = gActBeh[gBallState.kind].flags;
         func_8018D39C(13);
         if (func_8015C4C8() == 0) {
             gBallState.unk1A = 50;
@@ -914,14 +914,14 @@ void func_8018C700(s32 arg0, s32 arg1) {
         D_80290188[22] = arg0;
         break;
     }
-    if (gBall.beh->unk30 == 0.0f) {
-        gBall.stats->unk18.f = 0.0f;
+    if (gBall.beh->squashMax == 0.0f) {
+        gBall.stats->squash.f = 0.0f;
     }
 }
 
 /* Ends power-up `arg0`: the pickups of that kind that are away come back
  * in ten frames, its timer is cleared and what func_8018C700 switched on is
- * undone. Kind 11 with the ball already armed (gBallState.unk15C) only puts
+ * undone. Kind 11 with the ball already armed (gBallState.growth) only puts
  * the ball back to the kind it had.
  *
  * What the ROM fixes that is not obvious:
@@ -952,18 +952,18 @@ void func_8018D39C(s32 arg0) {
     Collect *n;
     s32 i;
 
-    if (arg0 == 11 && gBallState.unk15C != 0.0f) {
-        gBallState.unk15C = 0.0f;
-        *D_8029F438 = gBallTextures[gBallState.unk1F]->unk1C;
-        *D_8029F96C = gBallTextures[gBallState.unk1F]->unk20;
-        *D_8029F45C = gBallTextures[gBallState.unk1F]->unk1C;
-        *D_8029FA5C = gBallTextures[gBallState.unk1F]->unk20;
-        *D_8029F968 = gBallTextures[gBallState.unk1F]->unk1C;
-        *D_8029F5D0 = gBallTextures[gBallState.unk1F]->unk20;
-        gBall.col->unk058[0].unk18 = gBall.col->unk058[0].unk1C = gActBeh[gBallState.unk1F].unk48;
-        gBall.beh = &gActBeh[gBallState.unk1F];
-        if (gBall.beh->unk30 == 0.0f) {
-            gBall.stats->unk18.f = 0.0f;
+    if (arg0 == 11 && gBallState.growth != 0.0f) {
+        gBallState.growth = 0.0f;
+        *D_8029F438 = gBallTextures[gBallState.kind]->unk1C;
+        *D_8029F96C = gBallTextures[gBallState.kind]->unk20;
+        *D_8029F45C = gBallTextures[gBallState.kind]->unk1C;
+        *D_8029FA5C = gBallTextures[gBallState.kind]->unk20;
+        *D_8029F968 = gBallTextures[gBallState.kind]->unk1C;
+        *D_8029F5D0 = gBallTextures[gBallState.kind]->unk20;
+        gBall.col->unk058[0].unk18 = gBall.col->unk058[0].unk1C = gActBeh[gBallState.kind].sphereRadius;
+        gBall.beh = &gActBeh[gBallState.kind];
+        if (gBall.beh->squashMax == 0.0f) {
+            gBall.stats->squash.f = 0.0f;
         }
         for (i = 0; i < 4; i++) {
             D_8029F5D8[i].alpha = 100;
@@ -1008,20 +1008,20 @@ void func_8018D39C(s32 arg0) {
             D_8028FBD8.unk510 = 1;
             D_8028FBD8.unk514 = 1;
             D_8028FBD8.unk00 = 10;
-            D_802902D8.beh->unk00 = 10.0f;
-            D_802902D8.beh->unk04 = 5.0f;
+            D_802902D8.beh->mass = 10.0f;
+            D_802902D8.beh->accel = 5.0f;
             func_80175388(&D_802902D8.col->unk058[0].unk1C, 13.0f);
             D_802902D8.col->unk058[0].unk18 = D_802902D8.col->unk058[0].unk1C;
-            D_802902D8.beh->unk0C = 7.0f;
+            D_802902D8.beh->moveSpeed = 7.0f;
             D_802902D8.damping = 0.6f;
             D_8028FBCC = 0.6f;
             D_80297BEC &= ~0x10000;
             func_801B760C(&D_802902D8.pos);
             break;
         case 5:
-            D_802902D8.beh->unk0C = 7.0f;
+            D_802902D8.beh->moveSpeed = 7.0f;
             D_80297BEC &= ~0x20000;
-            D_802902D8.beh->unk04 = 5.0f;
+            D_802902D8.beh->accel = 5.0f;
             D_8028FBD8.unk2DC.model = NULL;
             actorUnlink(&D_8028FBD8.unk2DC);
             func_801B760C(&D_802902D8.pos);
@@ -1034,7 +1034,7 @@ void func_8018D39C(s32 arg0) {
                     func_8017797C();
                 }
             }
-            D_802902D8.beh->unk04 = D_802902D8.beh->unk04 / 0.2;
+            D_802902D8.beh->accel = D_802902D8.beh->accel / 0.2;
             D_8028FBD8.unk3C0.model = NULL;
             actorUnlink(&D_8028FBD8.unk3C0);
             D_802902D8.flags |= 1;
@@ -1066,11 +1066,11 @@ void func_8018D39C(s32 arg0) {
                 *D_8029F5D0 = gBallTextures[0]->unk20;
             }
             ballSetKind(0);
-            gBall.flags &= ~gBall.beh->unk44;
+            gBall.flags &= ~gBall.beh->flags;
             gBall.beh = &gActBeh[0];
-            gBall.flags |= gBall.beh->unk44;
+            gBall.flags |= gBall.beh->flags;
             gBall.col->unk058[0].unk1C = 9.0f;
-            gBall.damping = gBall.beh->unk18;
+            gBall.damping = gBall.beh->damping;
             for (i = 0; i < 4; i++) {
                 D_8029F5D8[i].alpha = 100;
             }
@@ -1099,7 +1099,7 @@ void func_8018D39C(s32 arg0) {
                 if (D_80290188[11] != 0) {
                     gBall.owner = &D_802902D8;
                     D_8028FBD8.unk23 = 0;
-                    gBallState.unk16 = 0;
+                    gBallState.ownerTimer = 0;
                 } else {
                     gBall.pos = D_802902D8.pos;
                     gBall.prevPos = D_802902D8.pos;
@@ -1176,11 +1176,11 @@ void func_8018DFAC(Vec3f *pos, s16 arg1, s16 arg2) {
         func_8018E260(5000);
         func_80178134(0x110, &D_802902D8.pos, 100, 0x80);
         if (D_8028FBD8.unk546 == 0 && gGameState[0].level != 0x13
-            && D_802902D8.stats->unk04 != 0x14 && D_802902D8.stats->unk04 != 0x21
+            && D_802902D8.stats->state != 0x14 && D_802902D8.stats->state != 0x21
             && func_8015C4C8() == 0 && D_802902D8.owner == NULL) {
             func_80133998(&D_802902D8, 0xD, 0, 0, 0.0f);
             D_802902D8.targetRot.y = D_8028F8E0.rot.y;
-            D_802902D8.stats->unk04 = 0x29;
+            D_802902D8.stats->state = 0x29;
             D_8028FBD8.unk00 = 0x3F5;
             func_80173CE8(0x14);
             D_802902D8.vel.x *= 0.5;

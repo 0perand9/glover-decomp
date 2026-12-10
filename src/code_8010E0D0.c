@@ -529,7 +529,7 @@ void killTitle(void) {
     func_801779F0();
     for (i = 0; i < 5; i++) {
         for (j = 0; j < D_8028F828[i].unk08; j++) {
-            modelFreeDeform(D_8028F828[i].unk0C[j].unk04->unk0C);
+            modelFreeDeform(D_8028F828[i].unk0C[j].unk04->root);
         }
         jfree(&D_8028F828[i].unk04);
         D_8028F828[i].unk08 = 0;
@@ -579,7 +579,7 @@ void func_8010EEF8(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz,
     D_80269F40[D_801EC860]->rot.y = ry;
     D_80269F40[D_801EC860]->rot.z = rz;
     if (alpha != 0xFF) {
-        D_80269F40[D_801EC860]->model->unk0C->flags.h.h32 |= 2;
+        D_80269F40[D_801EC860]->model->root->flags.h.h32 |= 2;
     }
     D_80269F40[D_801EC860]->alpha = alpha;
     D_801EC860++;

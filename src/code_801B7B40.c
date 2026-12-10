@@ -775,7 +775,7 @@ void func_801B922C(NodeN *n) {
                     p = func_801B66D4(0x10, &b->act.pos, &dir, 0, 0);
                     if (p != NULL) {
                         p->act.timer = 5;
-                        p->act.beh->unk18 = 0.6f;
+                        p->act.beh->damping = 0.6f;
                         p->act.damping = 0.6f;
                     }
                 }
@@ -959,10 +959,10 @@ void func_801B9C44(void) {
         }
         if (D_802AA708.unk10 & 1) {
             if (D_802902D8.col->unk188 != 0) {
-                (&D_802902D8.vel.x)[axis] += amp * 10.0f / D_802902D8.beh->unk00;
+                (&D_802902D8.vel.x)[axis] += amp * 10.0f / D_802902D8.beh->mass;
             }
             if (gBall.col->unk188 != 0) {
-                (&gBall.vel.x)[axis] += amp * 10.0f / gBall.beh->unk00;
+                (&gBall.vel.x)[axis] += amp * 10.0f / gBall.beh->mass;
             }
         }
     }
@@ -1020,7 +1020,7 @@ void func_801BA0E0(Vec3f *pos, f32 hitRange, f32 pushRange, Unk300 *skip, f32 ar
     }
     hit = func_801BA030(&D_802902D8, pos, hitRange, &d, &dist);
     if (dist < pushRange) {
-        if ((D_802902D8.stats->unk04 == 8 || D_802902D8.stats->unk04 == 0x15) == 0 && D_8028FBD8.unk1E == 0) {
+        if ((D_802902D8.stats->state == 8 || D_802902D8.stats->state == 0x15) == 0 && D_8028FBD8.unk1E == 0) {
             func_80167604(2);
         }
         v = &D_802902D8.vel;
@@ -1034,7 +1034,7 @@ void func_801BA0E0(Vec3f *pos, f32 hitRange, f32 pushRange, Unk300 *skip, f32 ar
         if (gBall.owner == &D_802902D8) {
             func_801B13CC();
         }
-        if ((D_802902D8.stats->unk04 == 8 || D_802902D8.stats->unk04 == 0x15) == 0) {
+        if ((D_802902D8.stats->state == 8 || D_802902D8.stats->state == 0x15) == 0) {
             D_802902D8.flags |= 0x1002000;
             D_802902D8.targetRot.x = 1.5707964f;
             D_802902D8.targetRot.y = angleWrap(atan2Table(D_802902D8.vel.x, D_802902D8.vel.z));
@@ -1042,7 +1042,7 @@ void func_801BA0E0(Vec3f *pos, f32 hitRange, f32 pushRange, Unk300 *skip, f32 ar
         }
     }
     if (hit) {
-        if (D_802902D8.stats->unk04 == 8 || D_802902D8.stats->unk04 == 0x15) {
+        if (D_802902D8.stats->state == 8 || D_802902D8.stats->state == 0x15) {
             func_801743A8(0, 1);
         } else {
             func_80174058(0);

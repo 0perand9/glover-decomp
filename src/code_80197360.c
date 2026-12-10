@@ -621,7 +621,7 @@ void func_801982F0(Unk300 *o) {
 /* NMECONDITIONSMET -- is this instruction's condition met?  Returns 1 or 0.
  *
  * Refusals first: a kind-0x12 enemy never takes opcode 15 while
- * gBallState.unk1F is 6 or its unk104 is set; opcode 10 is refused for
+ * gBallState.kind is 6 or its unk104 is set; opcode 10 is refused for
  * whichever of the ball (flag 0x80) and the player (flag 0x40) the enemy is
  * already attached to; opcode 15 while unk164 is positive; opcode 9 when the
  * target named by flags 0x40 / 0x80 / 0x100 (player, ball, the nearer) is
@@ -663,10 +663,10 @@ s32 func_80198310(Unk300 *o, Instr *in) {
     f32 t;
 
     if (o->actor.kind == 0x12 && in->unk00 == 0xF &&
-        (gBallState.unk1F == 6 || gBallState.unk104 != 0)) {
+        (gBallState.kind == 6 || gBallState.unk104 != 0)) {
         return 0;
     }
-    if (in->unk00 == 0xA && gBallState.unk04 == o && (in->unk28 & 0x80)) {
+    if (in->unk00 == 0xA && gBallState.holder == o && (in->unk28 & 0x80)) {
         return 0;
     }
     if (in->unk00 == 0xA && D_8028FBD8.unk4F0 == &o->actor && (in->unk28 & 0x40)) {
@@ -711,18 +711,18 @@ s32 func_80198310(Unk300 *o, Instr *in) {
         }
         break;
     case 0:
-        if (gBallState.unk04 == NULL && gBallState.unk00 == 0 && in->unk30 <= dBall && dBall < in->unk3C) {
+        if (gBallState.holder == NULL && gBallState.lostTimer == 0 && in->unk30 <= dBall && dBall < in->unk3C) {
             return 1;
         }
         break;
     case 1:
-        if (gBallState.unk04 == NULL && gBallState.unk00 == 0 && in->unk30 <= hBall && hBall < in->unk3C) {
+        if (gBallState.holder == NULL && gBallState.lostTimer == 0 && in->unk30 <= hBall && hBall < in->unk3C) {
             return 1;
         }
         break;
     case 4:
         if ((near == &D_802902D8 && D_8028FBD8.unk4F0 != &o->actor && D_8028FBD8.unk1E == 0) ||
-            (near == &gBall && gBallState.unk04 != o && gBallState.unk00 == 0)) {
+            (near == &gBall && gBallState.holder != o && gBallState.lostTimer == 0)) {
             if (in->unk30 <= dNear && dNear < in->unk3C) {
                 return 1;
             }
@@ -730,7 +730,7 @@ s32 func_80198310(Unk300 *o, Instr *in) {
         break;
     case 5:
         if ((near == &D_802902D8 && D_8028FBD8.unk4F0 != &o->actor && D_8028FBD8.unk1E == 0) ||
-            (near == &gBall && gBallState.unk04 != o && gBallState.unk00 == 0)) {
+            (near == &gBall && gBallState.holder != o && gBallState.lostTimer == 0)) {
             if (in->unk30 <= hNear && hNear < in->unk3C) {
                 return 1;
             }
@@ -1065,10 +1065,10 @@ void func_801990D4(Unk300 *o) {
     Actor *a = &o->actor;
 
     if (o->actor.anim->unk02 == 0xF && o->actor.anim->unk08 == 0) {
-        actorAccelForward(&o->actor, o->actor.beh->unk04, o->actor.beh->unk0C);
+        actorAccelForward(&o->actor, o->actor.beh->accel, o->actor.beh->moveSpeed);
     }
     if (o->actor.anim->unk02 == 6) {
-        actorAccelForward(&o->actor, o->actor.beh->unk04 * 2, o->actor.beh->unk0C);
+        actorAccelForward(&o->actor, o->actor.beh->accel * 2, o->actor.beh->moveSpeed);
     }
     if (o->actor.anim->unk02 == 0xA) {
         o->actor.vel.x *= 0.5;
@@ -1225,7 +1225,7 @@ void func_80199758(Unk300 *o) {
         }
     }
     if (o->ai.instr.unk00 == 7 && o->ai.instr.unk04.i == 1) {
-        actorAccelForward(&o->actor, 0.85f, o->actor.beh->unk08);
+        actorAccelForward(&o->actor, 0.85f, o->actor.beh->maxSpeed);
         o->actor.anim->unk0C = sqrtf(o->actor.vel.x * o->actor.vel.x +
                                       o->actor.vel.y * o->actor.vel.y +
                                       o->actor.vel.z * o->actor.vel.z) * 0.3;
@@ -1258,7 +1258,7 @@ void func_8019993C(Unk300 *o) {
         dir = o->actor.vel;
         vec3Normalize(&dir);
         d = o->actor.vel.y * 0.1;
-        actorSquash(&o->actor, &dir, (d > 0.0) ? d : -d, o->actor.beh->unk30);
+        actorSquash(&o->actor, &dir, (d > 0.0) ? d : -d, o->actor.beh->squashMax);
     }
     if (D_802902D8.owner == &o->actor) {
         o->actor.flags |= 0x01000000;
@@ -1270,7 +1270,7 @@ void func_8019993C(Unk300 *o) {
 
 /* A hovering enemy that the ball (gBall) can ride.  A voice at random
  * about once in four of every 64th frame; while the ball sits on it and
- * gBallState.unk1F is 1, it sinks by a third of gGravity a frame.
+ * gBallState.kind is 1, it sinks by a third of gGravity a frame.
  *
  * With a reaction latched (ai.unk174): steps 2 and 3 run a positional loop and
  * halve the ball's horizontal speed, the other steps fade the loop out; steps
@@ -1295,7 +1295,7 @@ void func_80199A9C(Unk300 *o) {
     if ((D_802004E0 & 0x3F) == 0x3F && randInt(0x14) < 5) {
         func_80178134(0x19, &o->actor.pos, 0x64, 0x80);
     }
-    if (gBall.owner == &o->actor && gBallState.unk1F == 1) {
+    if (gBall.owner == &o->actor && gBallState.kind == 1) {
         o->actor.vel.y -= gGravity / 3.0f;
     }
     if (o->ai.unk174 != 0) {
@@ -1578,11 +1578,11 @@ void func_8019A668(Unk300 *o) {
         break;
     }
     if (o->actor.anim->unk02 == 9) {
-        o->actor.beh->unk08 = 160.0f;
-        o->actor.beh->unk0C = 8.0f;
+        o->actor.beh->maxSpeed = 160.0f;
+        o->actor.beh->moveSpeed = 8.0f;
     } else {
-        o->actor.beh->unk0C = 2.0f;
-        o->actor.beh->unk08 = 40.0f;
+        o->actor.beh->moveSpeed = 2.0f;
+        o->actor.beh->maxSpeed = 40.0f;
     }
     if (o->actor.anim->unk02 == 0xC) {
         if (o->actor.anim->unk4C > 48.0f) {
@@ -1593,7 +1593,7 @@ void func_8019A668(Unk300 *o) {
         }
         o->actor.damping = 0.96f;
     } else {
-        o->actor.damping = o->actor.beh->unk18;
+        o->actor.damping = o->actor.beh->damping;
     }
     if (o->actor.anim->unk02 == 5 && o->actor.anim->unk4C > 83.0f && o->actor.anim->unk4C < 90.0f &&
         D_802AA708.unk00 == 0) {

@@ -252,7 +252,7 @@ void func_8011AB30(void) {
         D_8028F9C8.unk178 = 5;
     }
     D_802902D8.flags = 0;
-    D_802902D8.stats->unk04 = 0x29;
+    D_802902D8.stats->state = 0x29;
     cam->act.flags = cam->act.flags | 0x4000;
     cam->unk2C->unk44.y = cam->unk2C->unk38.y;
     cam->unk2C->unk44.x = cam->unk2C->unk38.x;
@@ -407,7 +407,7 @@ void func_8011AB30(void) {
                 q = func_801B66D4(0x10, &D_801F7D58, &D_801F7D64, 0, 0);
                 if (q != NULL) {
                     q->act.timer = 5;
-                    q->act.beh->unk18 = 0.6f;
+                    q->act.beh->damping = 0.6f;
                     q->act.damping = 0.6f;
                 }
             }
@@ -420,14 +420,14 @@ void func_8011AB30(void) {
                     q = func_801B66D4(0x10, &p->act.pos, &D_801F7D64, 0, 0);
                     if (q != NULL) {
                         q->act.timer = 8;
-                        q->act.beh->unk18 = 0.6f;
+                        q->act.beh->damping = 0.6f;
                         q->act.damping = 0.6f;
                     }
                 } else {
                     q = func_801B66D4(0x13, &p->act.pos, &D_801F7D64, 0, 0);
                     if (q != NULL) {
                         q->act.flags = q->act.flags & ~0x800000;
-                        q->act.beh->unk18 = 0.6f;
+                        q->act.beh->damping = 0.6f;
                         q->act.damping = 0.6f;
                     }
                 }
@@ -459,7 +459,7 @@ void func_8011AB30(void) {
 void func_8011BB3C(void) {
     D_8028F9C8.unk1B4 = 0;
     func_8011BCB8();
-    if (gBallState.unk00 != 0) {
+    if (gBallState.lostTimer != 0) {
         if (D_8028F9C8.unk130 == 0) {
             if (D_8028F9C8.unk12C == 0) {
                 func_80162EAC(D_8028F8E0.pos.x, D_8028F8E0.pos.y, D_8028F8E0.pos.z,
@@ -472,7 +472,7 @@ void func_8011BB3C(void) {
 /* The 5.8 is a bare double: the ROM has cvt.d.s / add.d / cvt.s.d around it,
  * where the f suffix would give add.s and a 4-byte constant. */
 void func_8011BBD0(void) {
-    if (gBallState.unk00 != 0) {
+    if (gBallState.lostTimer != 0) {
         if (D_8028F9C8.unk130 == 0) {
             if (D_8028F9C8.unk12C == 0) {
                 func_80162EAC(D_8028F8E0.pos.x, D_8028F8E0.pos.y, D_8028F8E0.pos.z,
@@ -480,7 +480,7 @@ void func_8011BBD0(void) {
             }
         }
     }
-    if (gBallState.unk00 != 0) {
+    if (gBallState.lostTimer != 0) {
         D_8028F8E0.pos.z = D_8028F8E0.pos.z + 5.8;
     }
     func_8011BCB8();
@@ -681,7 +681,7 @@ void func_8011C36C(void) {
         }
     }
     D_8028F8E0.flags = D_8028F8E0.flags & ~0x10;
-    if (D_802902D8.stats->unk04 == 0x29) {
+    if (D_802902D8.stats->state == 0x29) {
         D_801F7D80 = D_801F7D80 + 1;
         if (o->act.pos.z > -100.0f) {
             o->act.pos.z = o->act.pos.z - (o->act.pos.z + 100.0f) / 4.0f;
@@ -721,7 +721,7 @@ void func_8011C36C(void) {
     } else if (vec3DistSq(&D_802902D8.pos, &o->act.pos) < D_801E6780) {
         D_801F7D80 = 0;
         D_802902D8.vel.x = D_802902D8.vel.y = D_802902D8.vel.z = 0.0f;
-        D_802902D8.stats->unk04 = 0x29;
+        D_802902D8.stats->state = 0x29;
         func_80133998(&D_802902D8, 0x3E, 0, 0, 0.0f);
         D_802902D8.flags = D_802902D8.flags & ~0x11;
     }

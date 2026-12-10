@@ -276,7 +276,7 @@ void func_80142700(Actor *actor, s32 flags) {
         }
     }
     if (flags & 4) {
-        if (actor->model != 0 && actor->model->unk18 != 0) {
+        if (actor->model != 0 && actor->model->anim != 0) {
             actor->anim = jalloc(0x50, 1, "Act_Anim");
             func_80133900(actor);
         }
@@ -289,10 +289,10 @@ void func_80142700(Actor *actor, s32 flags) {
     }
     if (flags & 0x10) {
         actor->stats = jalloc(0x34, 1, "Act_Stats");
-        actor->stats->unk02 = -1;
-        actor->stats->unk18.i = 0;
-        actor->stats->unk10 = 1.0f;
-        actor->stats->unk14 = 1.0f;
+        actor->stats->enemyIndex = -1;
+        actor->stats->squash.i = 0;
+        actor->stats->stretchXZ = 1.0f;
+        actor->stats->stretchY = 1.0f;
     }
     actor->unk22 = 1;
     actor->alpha = 0x64;
@@ -641,7 +641,7 @@ void func_801431AC(void) {
     s32 d;
 
     profStart(3, "NEAR");
-    if (gBallState.unk161 != 0) {
+    if (gBallState.hits != 0) {
         func_801B3D60();
     }
     D_80269F70.count = 0;
@@ -673,7 +673,7 @@ void func_801431AC(void) {
         g2->w1 = ((128000 / d) << 16) | (((500 - D_801ED400.min) * 256 / d) & 0xFFFF);
     }
     for (q = D_80269F70.sentinel.sortNext; q != &D_80269F70.sentinel; q = q->sortNext) {
-        m = q->model->unk0C;
+        m = q->model->root;
         if ((m->flags.w & 0x82) == 0) {
             if ((m->flags.h.h32 & 8) == 0) {
                 func_80189224(q);
@@ -689,7 +689,7 @@ void func_801431AC(void) {
     }
     lw = &D_8029F210;
     for (w = lw->sentinel.prev; w != &D_8029F210.sentinel; w = w->prev) {
-        if (w->act.model != 0 && (w->act.model->unk0C->flags.h.h32 & 2) == 0) {
+        if (w->act.model != 0 && (w->act.model->root->flags.h.h32 & 2) == 0) {
             func_80189224(&w->act);
             func_801437E4(&w->act);
         }
@@ -706,7 +706,7 @@ void func_801431AC(void) {
         func_8013A1F4();
     }
     for (q = D_80269F70.sentinel.sortPrev; q != &D_80269F70.sentinel; q = q->sortPrev) {
-        m = q->model->unk0C;
+        m = q->model->root;
         if ((m->flags.w & 0x82) == 2) {
             if ((m->flags.h.h32 & 8) == 0) {
                 func_80189224(q);
@@ -716,7 +716,7 @@ void func_801431AC(void) {
     }
     lw = &D_8029F210;
     for (w = lw->sentinel.prev; w != &D_8029F210.sentinel; w = w->prev) {
-        if (w->act.model != 0 && (w->act.model->unk0C->flags.h.h32 & 2) != 0) {
+        if (w->act.model != 0 && (w->act.model->root->flags.h.h32 & 2) != 0) {
             func_80189224(&w->act);
             func_801437E4(&w->act);
         }
@@ -728,7 +728,7 @@ void func_801431AC(void) {
         func_801A8794();
         D_801EC7E4 = 1;
         for (q = D_80269F70.sentinel.sortNext; q != &D_80269F70.sentinel; q = q->sortNext) {
-            fl = q->model->unk0C->flags.h.h32;
+            fl = q->model->root->flags.h.h32;
             if ((fl & 0x80) != 0) {
                 if ((fl & 8) == 0) {
                     func_80189224(q);
@@ -750,7 +750,7 @@ void func_801431AC(void) {
     func_8013A874();
     for (i = 0; i < D_801EC860; i++) {
         D_80269F40[i]->eyeDistSq = 0;
-        if ((D_80269F40[i]->model->unk0C->flags.h.h32 & 8) == 0) {
+        if ((D_80269F40[i]->model->root->flags.h.h32 & 8) == 0) {
             func_80189224(D_80269F40[i]);
         }
         func_801437E4(D_80269F40[i]);
@@ -806,7 +806,7 @@ void func_801437E4(Actor *a) {
     if (D_801EC866 == 0 && func_80145258(a) == 0) return;
     if (D_801EC7D2 == 0 && D_8025D0B0 != 0) {
         p = a->stats;
-        if (p == NULL || p->unk02 == -1 || D_8029999C[p->unk02].unk00 == 0) {
+        if (p == NULL || p->enemyIndex == -1 || D_8029999C[p->enemyIndex].unk00 == 0) {
             func_80133BD0(a);
         }
     }
@@ -818,12 +818,12 @@ void func_801437E4(Actor *a) {
         func_801C61A0(m2, a->pos.x, a->pos.y, a->pos.z);
         mtxStackPush(m2);
         p = a->stats;
-        if (p != NULL && p->unk18.f != 0.0f) {
-            func_801C5F20(m1, p->unk10, p->unk14, p->unk10);
-            quatToMtx(&a->stats->unk20, m0);
+        if (p != NULL && p->squash.f != 0.0f) {
+            func_801C5F20(m1, p->stretchXZ, p->stretchY, p->stretchXZ);
+            quatToMtx(&a->stats->squashRot, m0);
             func_801C5580(m1, m0, m1);
             mtxStackPush(m1);
-            q = a->stats->unk20;
+            q = a->stats->squashRot;
             q.w = -q.w;
             quatToMtx(&q, m2);
             mtxStackPush(m2);
@@ -842,13 +842,13 @@ void func_801437E4(Actor *a) {
     }
     D_80269F38 = a;
     D_801EC87A = a->alpha;
-    if (a->model->unk0C != NULL) {
-        func_80143AFC(a->model->unk0C, val, 0, 0);
+    if (a->model->root != NULL) {
+        func_80143AFC(a->model->root, val, 0, 0);
     }
     if (D_801EC87C == 1 || D_8026A144 == 0) {
         mtxStackPop();
         mtxStackPop();
-        if (a->stats != NULL && a->stats->unk18.f != 0.0f) {
+        if (a->stats != NULL && a->stats->squash.f != 0.0f) {
             mtxStackPop();
             mtxStackPop();
         }
@@ -1270,7 +1270,7 @@ void func_80144AF8(Actor *a, f32 sx, f32 sz) {
     u16 e1;
     u16 e;
 
-    mdl = a->model->unk0C;
+    mdl = a->model->root;
     w = mdl->unk14->unk10;
     if (w == NULL) {
         return;

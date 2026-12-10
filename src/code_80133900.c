@@ -49,7 +49,7 @@
  * actor->unkDC; the five queue slots are written out, not looped
  * (func_80133B9C is the loop). */
 void func_80133900(Actor *actor) {
-    *actor->anim = *actor->model->unk18;
+    *actor->anim = *actor->model->anim;
     actor->anim->unk02 = -1;
     actor->anim->unk10[0] = -1;
     actor->anim->unk10[1] = -1;

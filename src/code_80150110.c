@@ -766,7 +766,7 @@ void func_80152330(void **out, s32 arg1) {
     for (i = 0; i < 5; i++) {
         if (D_8028F828[i].unk04 != 0) {
             for (j = 0; j < D_8028F828[i].unk08; j++) {
-                x = D_8028F828[i].unk0C[j].unk04->unk0C;
+                x = D_8028F828[i].unk0C[j].unk04->root;
                 r = func_80152220(x, arg1);
                 if (r != 0) {
                     *out = r;

@@ -144,3 +144,64 @@ member	unkD4	stats	Actor	the "Act_Stats" block (jalloc in code_801425D0.c)
 member	unkD8	col	Actor	the "ActCol%d" block (jalloc in code_801425D0.c): the collision spheres and contacts
 member	unkDC	anim	Actor	the "Act_Anim" block (jalloc in code_801425D0.c)
 member	unkE0	planes	Actor	the collision planes: jalloc(numPolys * 0x78, 1, "Obj_Planes") / "Plat_Plane" in code_80182090.c, filled by func_801570AC, collided with by func_80158F84
+#
+# ==== batch 3: the blocks physics owns: ActBeh, ActStats, SurfType, BallState, ActSkel ====
+# ActBeh (Actor.beh, gActBeh[59]): what func_8015D020 and its callees do with each word.
+member	unk00	mass	ActBeh	func_80155D54 weights the velocity exchange and the separation by the two actors' unk00 (impulse a.unk00*2*(n.rv)/(a+b)); 999999.0f is never moved; 0 is not collided with at all
+member	unk04	accel	ActBeh	what the callers of func_8016049C pass as its acceleration (`func_8016049C(a, a->beh->unk04, a->beh->unk0C)` in code_80191120.c, code_80197360.c, code_8019A990.c, code_8012C5E0.c)
+member	unk08	maxSpeed	ActBeh	func_8015D020 scales the velocity down to it, before and after the move, unless flag 0x1000000
+member	unk0C	moveSpeed	ActBeh	the cap the callers of func_8016049C pass with unk04; the player's and the ball's are set per state and per ball kind (func_801B1498, func_801B150C)
+member	unk10	minSpeed	ActBeh	func_80157708 stops the XZ velocity when the actor moved less than it; func_8015E0A0 slides it on a slippery floor below it; func_8015D020's resting test at 1.5x it
+member	unk14	slopeLimit	ActBeh	the cosine a plane's normal.y must exceed to be stood on: func_8015D020 and func_8015E0A0 test `1 - (1 - unk14) / surf.unk0C < n.y`
+member	unk18	damping	ActBeh	the actor's velocity factor: func_801AE510 and func_801AEE04 copy it to Actor.damping; func_8015EE6C multiplies vel.y by it and the air velocity by 1 - (1 - it) / 4
+member	unk1C	spinDamping	ActBeh	func_8015EE6C multiplies the angular velocities (Actor.rotVel) and the spin angle by it each frame
+member	unk20	bounce	ActBeh	the restitution: func_80157708 and func_80158F84 scale the reflected velocity by speed * unk20; <= 0 lands instead of bouncing; func_8015E0A0's floor test accepts any plane when it is 0
+member	unk24	steer	ActBeh	per Euler axis: non-zero makes func_8015EE6C steer that angle toward Actor.targetRot (func_80160228; 1 halves the step); [1] goes to func_8015F910 as its turn-with-platform flag
+member	unk28	turnSpeed	ActBeh	the most func_80160228 turns an angle per frame
+member	unk30	squashMax	ActBeh	the cap func_801B10B8 puts on a squash; non-zero is what makes func_80155D54, func_80158F84 and func_801AEE04 squash the actor at all
+member	unk34	squashScale	ActBeh	func_801B10B8 multiplies the squash it is asked for by it
+member	unk38	squashStop	ActBeh	func_8015D020 ends the squash pulse once its amplitude is below it (after 5 frames)
+member	unk3C	squashFreq	ActBeh	the period func_8015D020 hands sineWave for the squash pulse (and its sign picks the phase); func_801B10B8 stretches only when it is positive
+member	unk40	squashDecay	ActBeh	func_8015D020 multiplies the squash amplitude by it each frame
+member	unk44	flags	ActBeh	the actor's default flag word: func_801AE510 stores ActBeh [0]'s value 0x60493D in the ball's Actor.flags, func_801B1344 and code_8018B310.c OR it back, code_80165340.c and code_80191120.c assign it
+member	unk48	sphereRadius	ActBeh	the radius of collision sphere 0: code_80165340.c, code_80191120.c and code_8018B310.c set `col->unk058[0].unk18 = .unk1C = beh->unk48`; per ball kind it is the stock radius func_801B3EF4 compares with
+member	unk4C	sphereRate	ActBeh	the most func_8015D020 moves a collision sphere's radius toward its target per frame
+# ActStats (Actor.stats, "Act_Stats")
+member	unk00	health	ActStats	func_80155D54 subtracts the other actor's unk01 on contact and sets flag 2 when it goes negative; the boss code in code_8012C5E0.c counts it down per hit
+member	unk01	damage	ActStats	what func_80155D54 subtracts from the other actor's unk00 on contact
+member	unk02	enemyIndex	ActStats	the actor's index in the enemy records D_802996E8, -1 for none (func_80155D54, func_8015D020, code_801A8E30.c)
+member	unk03	warpTimer	ActStats	func_8016225C sets it from the trigger; func_8015F098 counts it down through the shrink and up through the grow
+member	unk04	state	ActStats	the actor's state, compared with constants in eighteen files (the player's 3, 0xB, 0x14, ...); code_80165340.c saves it in unk06 before changing it
+member	unk06	prevState	ActStats	code_80165340.c: `stats->unk06 = stats->unk04` before the state changes, and tests it against states after
+member	unk0C	warp	ActStats	the armed trigger (struct StatsTrig): func_8016225C sets it, func_8015F098 moves the actor to it and clears it
+member	unk10	stretchXZ	ActStats	code_801425D0.c scales the model by (unk10, unk14, unk10) turned by unk20; func_8015D020's squash pulse sets it to 1 + s, func_801B10B8 starts it
+member	unk14	stretchY	ActStats	the y factor of that scale; 1 - s in the pulse
+member	unk18	squash	ActStats	the squash amplitude: func_801B10B8 sets it, func_8015D020 decays it by ActBeh.unk40 and ends the pulse at 0
+member	unk1C	squashFrame	ActStats	the pulse's frame count: func_801B10B8 sets 0 (or -1 for a set squash), func_8015D020 steps it into sineWave's phase
+member	unk20	squashRot	ActStats	the turn from up to the squash direction (axisAngleToQuat in func_801B10B8); code_801425D0.c builds the stretch matrix with it (quatToMtx)
+# SurfType (gSurfTypes[14], by a plane's material byte)
+member	unk00	slip	SurfType	divides the friction: func_8015EE6C damps by 1 - (1 - damping) / max(1, unk00); func_801B2B58 slows the roll and slerps by it; code_80133E60.c scales the push by it
+member	unk04	bounce	SurfType	func_80158F84 scales the reflected velocity by speed * unk04 and adds it to D_8028F8B0
+member	unk08	minSpeedDiv	SurfType	func_8015D020 divides ActBeh.unk10 by it for the resting test
+member	unk0C	slopeDiv	SurfType	divides 1 - ActBeh.unk14 in the stand-on test of func_8015D020 and func_8015E0A0 (36, 9, 49 where unk00 is 6, 3, 7: unk00 squared)
+member	unk10	grip	SurfType	below 1 the floor is slippery: func_8015E0A0 slides the actor down it and scales gravity in the push-out by it; func_8015D020 counts a wall as ground only when it is below 1
+member	unk14	breakSpeed	SurfType	func_80158F84 shatters ball kind 6 (func_801B3408) when it hits the surface faster than this
+# BallState (gBallState)
+member	unk00	lostTimer	BallState	func_801B101C sets it (60, 30; the player's code 0x1E, 0x51); func_801AEE04 counts it down and calls func_8017479C at 0; while non-zero the player's code treats the ball as gone
+member	unk04	holder	BallState	the enemy holding the ball (`Unk300 *`): code_80191120.c sets it with unk1E = 1, func_80160EFC carries the ball on its sphere unk14 at offset unk08, func_801B1344 clears it
+member	unk08	holdOffset	BallState	the ball's offset on its holder (func_80160EFC turns it by the holder's orientation or yaw)
+member	unk14	holdSphere	BallState	the holder's collision sphere the ball rides (func_80160EFC indexes col->unk058 with it; -1 for the holder's position)
+member	unk16	ownerTimer	BallState	func_801B1344 sets it; func_801AEE04 counts it down and clears gBall.owner at 0
+member	unk1E	state	BallState	0 free, 1 held by an enemy (code_80191120.c), 2 destroyed (func_801B0DDC, func_801B3408), 5 inside its holder (func_80160EFC; func_8015E0A0 confines it)
+member	unk1F	kind	BallState	the ball's kind 0..6: indexes gBallTextures, gActBehRadius and the per-kind tables; func_801B3BB8 sets it
+member	unk110	holderRot	BallState	the holder's angles copied whole (code_80191120.c, 0x80194EF8); func_80160EFC turns the ball by holder.rot.y - unk110.y
+member	unk11C	lookFrames	BallState	frames since the kind changed: func_801B3BB8 zeroes it, func_801AEE04 blends the look over D_801F1AD0 of them
+member	unk120	prevKind	BallState	the kind before func_801B3BB8's change, blended from by func_801B39DC
+member	unk124	sfx	BallState	two sound slots: [0] the rolling sound, [1] the hit's (func_801AEE04, func_801AEC14)
+member	unk15C	growth	BallState	non-zero while the ball is grown: func_801AEE04 sets it from the radius over the stock one, func_801B3CA8 clears it
+member	unk161	hits	BallState	func_801AEC14 counts a hit here and destroys the ball when it equals unk163; func_801B3D60 draws one D_8029F5D8 overlay per hit
+member	unk162	hitGrace	BallState	60 after a hit (func_801AEC14, func_801B0DDC); func_801AEC14 ignores hits while it runs, func_801AEE04 counts it down
+member	unk163	maxHits	BallState	func_801AE510 sets it from the save slot's difficulty byte (4, 3, 2); func_801AEC14 compares unk161 with it
+# ActSkel (Actor.model)
+member	unk0C	root	ActSkel	the root of the model's node tree (MdlNode): func_8015C580 / func_801626EC recurse from it, func_80157708 takes its mesh's triangle count
+member	unk18	anim	ActSkel	the model's own animation record (ActAnim, code_80133900.c plays it)

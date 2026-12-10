@@ -186,7 +186,7 @@ void func_80180B78(void) {
             }
         }
         D_801EFCB4 = p;
-        mode = D_802902D8.stats->unk04;
+        mode = D_802902D8.stats->state;
         if (mode == 3 || mode == 14) {
             cam = &gBall;
             gBall.pos = D_801EFCB4->act.pos;
@@ -363,7 +363,7 @@ void func_80180B78(void) {
                     cam->vel.x = cam->vel.y = cam->vel.z = 0.0f;
                     cam->prevPos = cam->pos;
                     D_801EFCFC = 0;
-                    gBall.flags = gActBehFlags[gBallState.unk1F].unk00;
+                    gBall.flags = gActBehFlags[gBallState.kind].unk00;
                 }
             }
         }
@@ -371,13 +371,13 @@ void func_80180B78(void) {
     if (D_801FAA90[4].unk036[5]) {
         if (gPhysicsOn == 0) {
             gPhysicsOn = 1;
-            D_802902D8.beh->unk04 /= 3.0f;
+            D_802902D8.beh->accel /= 3.0f;
         } else {
             gPhysicsOn = 0;
-            D_802902D8.beh->unk04 *= 3.0f;
+            D_802902D8.beh->accel *= 3.0f;
         }
     }
-    cam = (D_802902D8.stats->unk04 == 3) ? &gBall : &D_802902D8;
+    cam = (D_802902D8.stats->state == 3) ? &gBall : &D_802902D8;
     if (D_801FAA90[4].unk01A[0]) {
         if (D_801FAA90[4].unk036[1]) {
             if (D_801EC7F0 == 1) {
@@ -420,7 +420,7 @@ void func_80180B78(void) {
     if (D_801FAA90[4].unk01A[12]) {
         cam->vel.y += 2.0f;
         if (cam == &D_802902D8) {
-            D_802902D8.stats->unk04 = 1;
+            D_802902D8.stats->state = 1;
         }
     }
     if (D_801FAA90[4].unk01A[13]) {
@@ -648,7 +648,7 @@ inline void func_80181FC4(MdlNode *node) {
 void func_80182018(Actor *actor) {
     actorUnlink(actor);
     if (actor->model != NULL) {
-        func_80181FC4(actor->model->unk0C);
+        func_80181FC4(actor->model->root);
     }
     actorLink(actor);
 }

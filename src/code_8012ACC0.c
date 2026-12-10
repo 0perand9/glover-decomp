@@ -317,7 +317,7 @@ void func_8012B048(Seq *seq, SeqStep *step) {
                 p = func_801B66D4(0x10, &step->unk0C.v, &d, 0, 0);
                 if (p != NULL) {
                     p->act.timer = 5;
-                    p->act.beh->unk18 = 0.6f;
+                    p->act.beh->damping = 0.6f;
                     p->act.damping = 0.6f;
                 }
             }
@@ -479,7 +479,7 @@ s32 func_8012BCA8(void) {
 void func_8012BD44(void) {
     D_8028F9C8.unk1B4 = 0;
     if (D_802902D8.stats != NULL) {
-        if (D_802902D8.stats->unk04 == 0x13 && D_8028FBD8.unk12 == 8) {
+        if (D_802902D8.stats->state == 0x13 && D_8028FBD8.unk12 == 8) {
             D_801EFCFC = 0;
             gBall.pos.x = D_802902D8.pos.x;
             gBall.pos.y = D_802902D8.pos.y - 0.5;
@@ -488,7 +488,7 @@ void func_8012BD44(void) {
             func_80167604(0x14);
             func_801B7764(&D_802902D8.pos, 6, 0x13);
             func_801B7764(&gBall.pos, 8, 0x15);
-        } else if (D_802902D8.stats->unk04 == 0x14 && D_8028FBD8.unk12 == 10) {
+        } else if (D_802902D8.stats->state == 0x14 && D_8028FBD8.unk12 == 10) {
             func_8018C700(-1, -1);
             gBall.col->unk058[0].unk1C = 15.0f;
         }

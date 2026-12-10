@@ -309,7 +309,7 @@ void func_801BB9AC(u8 id, u8 show) {
     case 5:
         if (on) {
             D_801EFCFC = 0;
-            gBall.flags = gActBehFlags[gBallState.unk1F].unk00;
+            gBall.flags = gActBehFlags[gBallState.kind].unk00;
             gBall.pos = D_802902D8.pos;
         } else {
             func_8011BD60();
@@ -341,7 +341,7 @@ void func_801BB9AC(u8 id, u8 show) {
             func_8018D39C(0xC);
             func_8018D39C(0xB);
             func_80151FD0(&gBall.model, crcString(D_801F00A8[D_801F21A0]), D_801F00A8[D_801F21A0], 1);
-            modelAllocSprites(gBall.model->unk0C);
+            modelAllocSprites(gBall.model->root);
             gBall.scale.x = gBall.scale.y = gBall.scale.z =
                 gBall.col->unk058[0].unk18 * D_801EFDE8[D_801F21A0].x / gActBehFlags[D_801F21A0].unk04;
             gBall.col->unk058[0].unk1C = gActBehFlags[D_801F21A0].unk04;
@@ -349,10 +349,10 @@ void func_801BB9AC(u8 id, u8 show) {
                 D_8029F5D8[i].alpha = 0;
             }
         } else {
-            modelUnlinkSprites(gBall.model->unk0C, 1);
+            modelUnlinkSprites(gBall.model->root, 1);
             func_80151FD0(&gBall.model, crcString("gball.ndo"), "gball.ndo", 1);
             gBall.scale.x = gBall.scale.y = gBall.scale.z = gBall.col->unk058[0].unk18 * 0.05 / 9.0;
-            gBall.col->unk058[0].unk1C = gActBehFlags[gBallState.unk1F].unk04;
+            gBall.col->unk058[0].unk1C = gActBehFlags[gBallState.kind].unk04;
             for (i = 0; i < 4; i++) {
                 D_8029F5D8[i].alpha = 100;
             }
@@ -370,7 +370,7 @@ void func_801BB9AC(u8 id, u8 show) {
             if (on) {
                 gBall.col->unk058[0].unk1C = 20.0f;
             } else {
-                gBall.col->unk058[0].unk1C = gActBehFlags[gBallState.unk1F].unk04;
+                gBall.col->unk058[0].unk1C = gActBehFlags[gBallState.kind].unk04;
             }
         }
         break;
@@ -566,7 +566,7 @@ s32 func_801BC5E4(s32 arg0) {
         }
         break;
     case 5:
-        if (gBallState.unk04 != NULL || D_8028FBD8.unk4F0 != NULL || gGameState[0].level == 8 || D_801EFCFC != 0) {
+        if (gBallState.holder != NULL || D_8028FBD8.unk4F0 != NULL || gGameState[0].level == 8 || D_801EFCFC != 0) {
             return 0;
         }
         break;

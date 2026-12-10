@@ -410,7 +410,7 @@ void func_801B4078(NodeJ *n, Actor *a, s32 arg2) {
                 a->stats->unk0A = 1;
             }
             if (a == &gBall) {
-                if (D_802902D8.stats->unk04 == 0xE) {
+                if (D_802902D8.stats->state == 0xE) {
                     if (a->pos.y + a->radius / 2.0f < n->unk30) {
                         a->vel.x *= 0.4;
                         a->vel.y *= 0.4;
@@ -422,7 +422,7 @@ void func_801B4078(NodeJ *n, Actor *a, s32 arg2) {
                     }
                     return;
                 }
-                if (D_802902D8.stats->unk04 != 0x14 && D_802902D8.stats->unk04 != 3) {
+                if (D_802902D8.stats->state != 0x14 && D_802902D8.stats->state != 3) {
                     if (-a->vel.y * 1.3 < a->speed && sqrtf(a->vel.x * a->vel.x + a->vel.z * a->vel.z) > 5.0f) {
                         func_801B52BC(a->pos.x, n->unk30, a->pos.z, 2.0f, 1, NULL, D_80297BF0, 0x400);
                         a->vel.x *= 0.8;
@@ -445,10 +445,10 @@ void func_801B4078(NodeJ *n, Actor *a, s32 arg2) {
         if (a == &gBall || a->kind == 4) {
             Actor *g = &D_802902D8;     /* RULING NEEDED: read once; see above */
 
-            if (a == &gBall && g->stats->unk04 == 0xE) {
+            if (a == &gBall && g->stats->state == 0xE) {
                 func_80167604(0xF);
             } else if (a->stats->unk09 != 0) {
-                if (a->kind == 4 || D_802902D8.stats->unk04 != 0xE) {
+                if (a->kind == 4 || D_802902D8.stats->state != 0xE) {
                     a->stats->unk0A = 0;
                     a->vel.y *= 0.8;
                 }
@@ -513,7 +513,7 @@ void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag) {
             func_801B52BC(pos.x, pos.y, pos.z, MIN(MAX(v, 1.0f), 5.0f), 1, dir, D_80297BF0, 0x400);
         }
     } else if (flag) {
-        t = MIN(10.0f, a->beh->unk00);
+        t = MIN(10.0f, a->beh->mass);
         v = ABS(a->prevVel.y * t / 15.0f);
         v = MIN(MAX(v, 1.0f), 5.0f);
         w = v * 20.0f;
@@ -547,21 +547,21 @@ void func_801B4BBC(void) {
         if (a->planes != NULL && a->planes->unk74 == 12) {
             a->alpha = a->alpha - (a->alpha - 0x50) / 2.5;
         }
-        if (a->model->unk0C->flags.h.h32 & 0x20) {
-            func_80144F0C(a->model->unk0C);
+        if (a->model->root->flags.h.h32 & 0x20) {
+            func_80144F0C(a->model->root);
         }
     }
     for (i = 0; i < D_801EC860; i++) {
         a = D_80269F40[i];
-        if (a->model->unk0C->flags.h.h32 & 0x20) {
-            func_80144F0C(a->model->unk0C);
+        if (a->model->root->flags.h.h32 & 0x20) {
+            func_80144F0C(a->model->root);
         }
     }
     for (o = D_802904D0.sentinel.unk00; o != &D_802904D0.sentinel; o = o->unk00) {
         if ((o->unk14 & 0x200) && o->unk68 == 0.0f) {
-            if (D_802004E0 < 12 || o->act.model->unk0C->unk00 < D_802004E0) {
+            if (D_802004E0 < 12 || o->act.model->root->unk00 < D_802004E0) {
                 func_80144AF8(&o->act, -o->unk5C.z, -o->unk5C.x);
-                o->act.model->unk0C->unk00 = D_802004E0;
+                o->act.model->root->unk00 = D_802004E0;
             }
         }
     }
@@ -627,7 +627,7 @@ void func_801B4D90(void) {
              * at 0x801B4EA0, 0x801B4ED4, 0x801B4EE4) inside a loop that has
              * calls in it; direct members give 0/4/8 off one register
              * hoisted out of the loop (330 words). */
-            pos = *(Vec3f *)&a->planes[randInt(a->model->unk0C->unk14->count)].unk10[randInt(3) * 3];
+            pos = *(Vec3f *)&a->planes[randInt(a->model->root->unk14->count)].unk10[randInt(3) * 3];
             VSUB(&dir, &pos, &D_8028F8E0.pos);
             vec3Normalize(&dir);
             vec3AccScaled(&pos, &dir, D_801F1B08);
@@ -966,7 +966,7 @@ s32 func_801B5F74(Actor *a, NodeJ *n, s32 arg2) {
     s32 ret = 0;
 
     if (boxContainsRaised(&n->box, &a->pos, a->radius)) {
-        if (a == &D_802902D8 && D_802902D8.stats->unk04 == 3) {
+        if (a == &D_802902D8 && D_802902D8.stats->state == 3) {
             return 0;
         }
         if (n->unk30 <= a->pos.y + a->radius && a->prevPos.y + a->radius < n->unk30) {

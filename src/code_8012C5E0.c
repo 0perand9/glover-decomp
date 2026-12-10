@@ -480,8 +480,8 @@ __inline void func_8012D3D4(Actor *a, s32 kind) {
         rate = 2.0f;
         break;
     }
-    a->beh->unk0C = speed;
-    a->beh->unk04 = a->beh->unk0C * 0.8;
+    a->beh->moveSpeed = speed;
+    a->beh->accel = a->beh->moveSpeed * 0.8;
     a->anim->unk48[15].unk04 = rate;
 }
 
@@ -557,7 +557,7 @@ void func_8012D478(void) {
     Vec3f sp28;
 
     if (D_802004E0 == 0) {
-        func_8012D3D4(a, D_802996E8[0].actor.stats->unk00);
+        func_8012D3D4(a, D_802996E8[0].actor.stats->health);
         D_801E76F1 = 0;
         D_801E76F0 = 0;
         D_801E76F2 = 0;
@@ -574,12 +574,12 @@ void func_8012D478(void) {
         D_801FA840.scale.z = 0.05f;
         D_801FA840.flags |= 4;
         actorLink(&D_801FA840);
-        D_801FA840.beh->unk48 = 20.0f;
-        D_801FA840.beh->unk18 = 0.9f;
-        D_801FA840.beh->unk08 = 28.0f;
-        D_801FA840.beh->unk0C = 28.0f;
+        D_801FA840.beh->sphereRadius = 20.0f;
+        D_801FA840.beh->damping = 0.9f;
+        D_801FA840.beh->maxSpeed = 28.0f;
+        D_801FA840.beh->moveSpeed = 28.0f;
         D_801FA840.col->unk058[0].unk18 = 20.0f;
-        D_801FA840.beh->unk20 = 0.5f;
+        D_801FA840.beh->bounce = 0.5f;
         D_801FA840.damping = 0.9f;
         D_801FA840.rot.x = 1.5707964f;
         func_801785E0(&o->unk2C8[0], 0x20, 0x64, &D_801ED3C4, 0x64);
@@ -609,7 +609,7 @@ void func_8012D478(void) {
         D_8028F9C8.unk154 = 1.3f;
     }
     if (o->ai.instr.unk00 == 7 && o->ai.instr.unk1C.i == 0 && a->anim->unk02 == 0xF) {
-        actorAccelForward(a, a->beh->unk04, a->beh->unk0C);
+        actorAccelForward(a, a->beh->accel, a->beh->moveSpeed);
     }
     if (a->anim->unk02 == 0) {
         if (a->anim->unk4C >= 41.0f && a->anim->unk4C < 51.0f) {
@@ -623,7 +623,7 @@ void func_8012D478(void) {
             c->act.spin.xyz.y = 0.0f;
             c->act.spin.xyz.z = 0.0f;
             c->act.spin.w = 0.3f;
-            c->act.beh->unk1C = 1.0f;
+            c->act.beh->spinDamping = 1.0f;
             sp18.y = 0.0f;
             vecXZSub(&sp18, &D_802902D8.pos, &c->act.pos);
             sp28 = sp18;
@@ -637,8 +637,8 @@ void func_8012D478(void) {
             func_80178134(0xA7, &c->act.pos, 0x64, 0x64);
         }
     }
-    if (gBall.col->unk178[2] != NULL && (func_8015C4C8() == 0 || D_802902D8.stats->unk04 == 0x10) && VEC_LEN_XZ(&gBall.vel) > 3.0f) {
-        if (gBall.col->unk178[2]->id == 1 && o->actor.stats->unk00 >= 2) {
+    if (gBall.col->unk178[2] != NULL && (func_8015C4C8() == 0 || D_802902D8.stats->state == 0x10) && VEC_LEN_XZ(&gBall.vel) > 3.0f) {
+        if (gBall.col->unk178[2]->id == 1 && o->actor.stats->health >= 2) {
             p = func_8017DBD8(&D_802904D0.sentinel, 4);
             if (p->unk38->unk50 == -0x65) {
                 p->unk38->unk50 = 1;
@@ -647,7 +647,7 @@ void func_8012D478(void) {
                 func_8017DBD8(&D_802904D0.sentinel, 2)->unk38->unk50 = 1;
             }
         }
-        if (gBall.col->unk178[2]->id == 2 && o->actor.stats->unk00 >= 2) {
+        if (gBall.col->unk178[2]->id == 2 && o->actor.stats->health >= 2) {
             p = func_8017DBD8(&D_802904D0.sentinel, 3);
             if (p->unk38->unk50 == -0x65) {
                 p->unk38->unk50 = 1;
@@ -656,7 +656,7 @@ void func_8012D478(void) {
                 func_8017DBD8(&D_802904D0.sentinel, 2)->unk38->unk50 = 1;
             }
         }
-        if (gBall.col->unk178[2]->id == 6 && D_801E76F3 != 0 && o->actor.stats->unk00 == 1) {
+        if (gBall.col->unk178[2]->id == 6 && D_801E76F3 != 0 && o->actor.stats->health == 1) {
             D_801FA840.orient = D_801ED3D0;
             D_801E76F2 = 1;
             p = func_8017DBD8(&D_802904D0.sentinel, 0x14);
@@ -673,7 +673,7 @@ void func_8012D478(void) {
             func_80178134(0x5D, &gBall.pos, 0x96, 0x80);
         }
         if (hit) {
-            switch (o->actor.stats->unk00) {
+            switch (o->actor.stats->health) {
             case 3:
                 D_801FA840.pos = gBall.col->unk178[2]->act.pos;
                 VEC_SCALE_XZ(&D_801FA840.pos, 1.2);
@@ -684,7 +684,7 @@ void func_8012D478(void) {
                 func_80151FD0(&D_801FA840.model, crcString("boxingg.ndo"), 0, 0);
                 func_80133900(&D_801FA840);
                 D_801FA840.col->unk18B = 2;
-                func_80152220(D_801FA840.model->unk0C, crcString("bglvh"))->unk3C = &D_801FA840.col->unk058[1].unk00;
+                func_80152220(D_801FA840.model->root, crcString("bglvh"))->unk3C = &D_801FA840.col->unk058[1].unk00;
                 D_801FA840.col->unk058[1].flags = 0x14;
                 D_801FA840.col->unk058[1].unk1C = D_801FA840.col->unk058[1].unk18 = 20.0f;
                 D_801FA840.pos = gBall.col->unk178[2]->act.pos;
@@ -698,7 +698,7 @@ void func_8012D478(void) {
                 D_801FA840.rot.y = D_801FA840.targetRot.y = atan2Table(sp18.x, sp18.z);
                 D_801FA840.rot.x = 6.05f;
                 D_801FA840.flags &= ~1;
-                D_801FA840.beh->unk1C = 0.0f;
+                D_801FA840.beh->spinDamping = 0.0f;
                 break;
             case 1:
                 vecXZCopy(&D_801FA840.pos, &a->pos);
@@ -706,15 +706,15 @@ void func_8012D478(void) {
                 D_801FA840.pos.y = 500.0f;
                 D_801FA840.col->unk058[0].unk18 = 90.0f;
                 D_801FA840.col->unk18B = 1;
-                D_801FA840.beh->unk48 = 90.0f;
+                D_801FA840.beh->sphereRadius = 90.0f;
                 D_801FA840.damping = 1.0f;
-                D_801FA840.beh->unk18 = 1.0f;
+                D_801FA840.beh->damping = 1.0f;
                 D_801FA840.flags |= 1;
                 break;
             }
         }
     }
-    if (o->actor.stats->unk00 == 2) {
+    if (o->actor.stats->health == 2) {
         if (func_80133E24(&D_801FA840, 10.0f)) {
             func_80178134(0x13, &D_801FA840.pos, 0xAA, 0x80);
         }
@@ -724,15 +724,15 @@ void func_8012D478(void) {
             o->ai.unk194 = -1;
             o->ai.unk170 = 0xD;
             o->ai.unk196 = 1;
-            o->actor.stats->unk00--;
+            o->actor.stats->health--;
             o->actor.stats->unk30 = 0x14;
-            func_8012D3D4(a, o->actor.stats->unk00);
+            func_8012D3D4(a, o->actor.stats->health);
             func_80178134(0x21, &a->pos, 0xA0, 0x80);
             func_8017DBD8(&D_802904D0.sentinel, 1)->unk38->stops[0]->pos.y -= 1000.0f;
             func_8017DBD8(&D_802904D0.sentinel, 2)->unk38->stops[0]->pos.y -= 1000.0f;
         }
     }
-    if (o->actor.stats->unk00 == 1) {
+    if (o->actor.stats->health == 1) {
         if (D_801E76F3 != 0) {
             p = func_8017DBD8(&D_802904D0.sentinel, 6);
             if (D_802004E0 & 8) {
@@ -761,7 +761,7 @@ void func_8012D478(void) {
                 func_801B70F8(&sp18, 4, 0.0f, 10.0f);
                 func_801B9974(&sp18, 8, 2000.0f, 800.0f, 1, 2);
                 a->pos.y = -200.0f;
-                o->actor.stats->unk00 = 0;
+                o->actor.stats->health = 0;
                 if (a->unk22 != 2) {
                     func_80178134(0x82, &D_801FA840.pos, 0x8C, 0x80);
                 }
@@ -783,18 +783,18 @@ void func_8012D478(void) {
         } else {
             func_8017DBA0(5)->unk14 |= 4;
         }
-        if (D_801FA840.beh->unk48 == 90.0f && D_801FA840.vel.y == -15.0) {
+        if (D_801FA840.beh->sphereRadius == 90.0f && D_801FA840.vel.y == -15.0) {
             D_801FA840.pos.y -= 3.0f;
         }
     }
-    if (o->actor.stats->unk00 == 3) {
+    if (o->actor.stats->health == 3) {
         if (D_801FA840.col->unk188 != 0) {
-            D_801FA840.beh->unk1C = 0.0f;
+            D_801FA840.beh->spinDamping = 0.0f;
             if (D_801FA840.col->unk189 == 0) {
                 func_80178134(0xBF, &D_801FA840.pos, 0x64, 0x80);
             }
         } else {
-            D_801FA840.beh->unk1C = 0.9f;
+            D_801FA840.beh->spinDamping = 0.9f;
         }
     }
     if (D_801E76F1 != 0) {
@@ -835,9 +835,9 @@ void func_8012D478(void) {
                 o->ai.unk196 = 1;
                 D_801FA840.flags &= ~0x19;
                 D_801FA840.pos.y = 500.0f;
-                o->actor.stats->unk00--;
+                o->actor.stats->health--;
                 o->actor.stats->unk30 = 0x14;
-                func_8012D3D4(a, o->actor.stats->unk00);
+                func_8012D3D4(a, o->actor.stats->health);
             }
             if (vecXZDist(&D_802902D8.pos, &D_801FA840.pos) < 100.0f) {
                 func_801743A8(0, 1);
@@ -853,7 +853,7 @@ void func_8012D478(void) {
     o->unk2C8[0].unk04 = MIN(p->unk2C->unk50.y * 2.0f, 1.0f) * 1000.0f;
     if (a->anim->unk02 == 1 && a->anim->unk4C >= 94.0f && a->anim->unk4C < 102.0f) {
         p = func_8017DBD8(&D_802904D0.sentinel, 10);
-        if (o->actor.stats->unk00 == 1) {
+        if (o->actor.stats->health == 1) {
             p->unk2C->unk50.y += 0.004;
             D_801E76F3 = 1;
             p->unk2C->unk6C = 1.0f;
@@ -973,7 +973,7 @@ void func_8012EFD0(void) {
     D_8028F9C8.unk14C = 1;
     D_8028F9C8.unk150 = atan2Table(D_802902D8.pos.x, D_802902D8.pos.z);
     D_8028F9C8.unk154 = 0.7f;
-    if (p != NULL && D_802902D8.col->unk189 == 0 && D_802902D8.stats->unk04 == 0x13 && D_8028FBD8.unk12 == 1 && p->unk38->unk57 < 4 && p->id > 0) {
+    if (p != NULL && D_802902D8.col->unk189 == 0 && D_802902D8.stats->state == 0x13 && D_8028FBD8.unk12 == 1 && p->unk38->unk57 < 4 && p->id > 0) {
         if (p->id < 5) {
             p->unk38->unk50 = 1;
             p->unk38->unk54 = 1;
@@ -1427,14 +1427,14 @@ void func_801308A4(void) {
     box.size.y = 370.0f;
     box.size.z = 300.0f;
     if (boxContains(&box, &D_802902D8.pos)) {
-        if (func_8015C4C8() == 1 || D_802902D8.stats->unk04 == 0x14) {
+        if (func_8015C4C8() == 1 || D_802902D8.stats->state == 0x14) {
             func_80167604(9);
         }
     }
     if (o->actor.stats->unk30 != 0) {
         o->actor.stats->unk30--;
     }
-    if (o->actor.stats->unk00 != 0) {
+    if (o->actor.stats->health != 0) {
         if (D_802902D8.pos.z < 55.0f && o->ai.unk174 == 0 && D_8028FBD8.unk1E == 0 && o->ai.unk164 == 0) {
             func_8019321C(o);
             func_80197794(o, 0, 0);
@@ -1452,9 +1452,9 @@ void func_801308A4(void) {
                 func_80133998(&o->actor, 3, 0, 1, 0.0f);
                 func_80133998(&o->actor, 5, 0, 1, 0.0f);
                 o->ai.unk196 = 0x78;
-                o->actor.stats->unk00--;
+                o->actor.stats->health--;
                 o->actor.stats->unk30 = 0x14;
-                if (o->actor.stats->unk00 == 0) {
+                if (o->actor.stats->health == 0) {
                     func_80178134(0x37, &o->actor.pos, 0x64, 0x80);
                     func_80133998(&o->actor, 0xC, 0, 0, 0.0f);
                     func_80133998(&o->actor, 2, 0, 1, 0.0f);
@@ -1483,7 +1483,7 @@ void func_801308A4(void) {
         if (gBall.pos.z > 480.0f && D_802902D8.pos.z <= 0.0f && gBall.vel.z > -2.0f) {
             gBall.vel.z -= 0.5;
         }
-        if (o->actor.stats->unk00 == 0 && o->actor.anim->unk04 != 0) {
+        if (o->actor.stats->health == 0 && o->actor.anim->unk04 != 0) {
             o->ai.unk194 = 200;
             o->actor.col->unk058[0].flags |= 3;
             for (i = 0; i < 2; i++) {
@@ -1501,9 +1501,9 @@ void func_801308A4(void) {
             }
         }
     }
-    if ((o->actor.stats->unk00 == 2 && (D_802004E0 & 1)) || o->actor.stats->unk00 == 1) {
+    if ((o->actor.stats->health == 2 && (D_802004E0 & 1)) || o->actor.stats->health == 1) {
         for (i = 0; i < 2; i++) {
-            if (i == 1 && o->actor.stats->unk00 == 2) {
+            if (i == 1 && o->actor.stats->health == 2) {
                 continue;
             }
             c = func_801AA5BC(0x11);
@@ -1518,7 +1518,7 @@ void func_801308A4(void) {
             c->sub[0].unk18 = c->sub[0].unk1A = randInt(0x38) + 0x9C;
         }
     }
-    if (o->actor.stats->unk00 == 0 && o->actor.anim->unk04 == 0) {
+    if (o->actor.stats->health == 0 && o->actor.anim->unk04 == 0) {
         if (o->unk2C8[0].handle == 0 && o->actor.anim->unk4C < 207.0f) {
             func_801785E0(&o->unk2C8[0], 0x24, 0x46, &D_801ED3C4, 0x46);
         }
@@ -1649,7 +1649,7 @@ void func_80131424(void) {
         if (D_801FA6FC != 0) {
             D_801FA6FC--;
         }
-        D_802902D8.stats->unk04 = 0x29;
+        D_802902D8.stats->state = 0x29;
         if (D_801EC7D2 == 0) {
             D_801FA6F0[1] -= D_801FAA90[D_80202218].stickX / D_801E7738;
             D_801FA6F0[1] = MIN(MAX(4.712388981, D_801FA6F0[1]), 7.853981635);
@@ -1681,7 +1681,7 @@ void func_80131424(void) {
         if (D_80269F40[0] != NULL) {
             if (D_801FA750 != 0) {
                 D_80269F40[0]->alpha = D_80269F40[0]->alpha + MIN(MAX(-20, (100 - D_80269F40[0]->alpha) / 4), 20);
-                col = (s8 *)D_80269F40[0]->model->unk0C->unk14->unk18;
+                col = (s8 *)D_80269F40[0]->model->root->unk14->unk18;
                 col[0] = sineWave(5.0f, D_802004E0, 0) * 63.0f + 192.0f;
                 col[1] = 0;
                 col[2] = 0;

@@ -480,14 +480,14 @@ void func_8018E9AC(Action *a) {
         }
         break;
     case 19:
-        if (D_802902D8.stats->unk0C == NULL && D_801EC740 != 0 && D_8028FBD8.unk508->unk54->unk02 == 0) {
+        if (D_802902D8.stats->warp == NULL && D_801EC740 != 0 && D_8028FBD8.unk508->unk54->unk02 == 0) {
             D_802994A0 = a->unk14.vec;
             D_801EEBAC = 1;
             D_802994AC = D_802004E0;
         }
         break;
     case 18:
-        if (D_8028F9C8.unk12C == 0 && D_802902D8.stats->unk0C == NULL && D_801EC740 != 0 &&
+        if (D_8028F9C8.unk12C == 0 && D_802902D8.stats->warp == NULL && D_801EC740 != 0 &&
             D_8028FBD8.unk508->unk54->unk02 == 0) {
             if (D_802004E0 == D_802994AC) {
                 func_80162EAC(D_802994A0.x, D_802994A0.y, D_802994A0.z, &a->unk14.vec, &D_801ED3C4, a->unk10,
@@ -1017,7 +1017,7 @@ s32 func_8018FF50(Condition *c) {
                 if ((c->unk0A == 0 && D_802902D8.col->unk178[1] == p && D_802902D8.col->unk178[0] != p) ||
                     (D_802902D8.col->unk178[0] == p && D_802902D8.col->unk178[1] != p &&
                      (c->unk0A == 1 ||
-                         (c->unk0A == 2 && D_8028FBD8.unk12 < 3 && D_802902D8.stats->unk04 == 0x13)))) {
+                         (c->unk0A == 2 && D_8028FBD8.unk12 < 3 && D_802902D8.stats->state == 0x13)))) {
                     return 1;
                 }
                 return 0;

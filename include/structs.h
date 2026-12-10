@@ -223,7 +223,7 @@ typedef struct ShadQuad {
     Vtx v[4];
 } ShadQuad; /* 0x40 */
 
-/* Actor.unkCC, "Act_Shad". 0x58 bytes by the allocator call; code_80179810.c
+/* Actor.shadow, "Act_Shad". 0x58 bytes by the allocator call; code_80179810.c
  * arrives at the same size independently. */
 typedef struct ActShad {
     /* 0x00 */ f32  unk00;          /* 80165340, 80133E60 (lwc1 0x0($v1) at 0x80138418), 80191120, 801B4010:
@@ -243,60 +243,60 @@ typedef struct ActShad {
     /* 0x51 */ u8   pad51[0x7];
 } ActShad; /* 0x58 */
 
-/* Actor.unkD0, "ActBeh%d". 0x50 bytes by the allocator call, and again by
+/* Actor.beh, "ActBeh%d". 0x50 bytes by the allocator call, and again by
  * func_80195CD4 (code_80191120.c), which points unkD0 at &gActBeh[i] with
  * the index scaled i*5*16. */
 typedef struct ActBeh {
-    /* 0x00 */ f32 unk00;           /* 80165340, 801B7B40, 80133E60 (lwc1 at 0x80137DCC), 801B4010 */
-    /* 0x04 */ f32 unk04;           /* 80165340, 80180A80, 80133E60 (lwc1 at 0x80137DB4), 80191120, 80197360 */
-    /* 0x08 */ f32 unk08;           /* 80165340, 80162BE0, 80197360, 80133E60 (passed as a float
+    /* 0x00 */ f32 mass;            /* 80165340, 801B7B40, 80133E60 (lwc1 at 0x80137DCC), 801B4010 */
+    /* 0x04 */ f32 accel;           /* 80165340, 80180A80, 80133E60 (lwc1 at 0x80137DB4), 80191120, 80197360 */
+    /* 0x08 */ f32 maxSpeed;        /* 80165340, 80162BE0, 80197360, 80133E60 (passed as a float
                                      * argument, lw $a1,0x8($v0) at 0x80139798) */
-    /* 0x0C */ f32 unk0C;           /* 80165340, 80191120, 80197360, 80133E60 (lwc1 at 0x80138368) */
-    /* 0x10 */ f32 unk10;           /* 80165340: func_801758D0 sets it to 0.1, swc1 0x10($v0) at 0x80175B64 */
-    /* 0x14 */ f32 unk14;           /* 80165340: ... and this to 0.5, swc1 0x14($v0) at 0x80175B78 */
-    /* 0x18 */ f32 unk18;           /* 8015C350, 80133E60, 80162BE0, 80197360 */
-    /* 0x1C */ f32 unk1C;           /* 8015C350, 80133E60, 80162BE0 */
-    /* 0x20 */ f32 unk20;           /* 80162BE0 (swc1 $f0,0x20($v0) at 0x80162DB0, func_80162D18).
+    /* 0x0C */ f32 moveSpeed;       /* 80165340, 80191120, 80197360, 80133E60 (lwc1 at 0x80138368) */
+    /* 0x10 */ f32 minSpeed;        /* 80165340: func_801758D0 sets it to 0.1, swc1 0x10($v0) at 0x80175B64 */
+    /* 0x14 */ f32 slopeLimit;      /* 80165340: ... and this to 0.5, swc1 0x14($v0) at 0x80175B78 */
+    /* 0x18 */ f32 damping;         /* 8015C350, 80133E60, 80162BE0, 80197360 */
+    /* 0x1C */ f32 spinDamping;     /* 8015C350, 80133E60, 80162BE0 */
+    /* 0x20 */ f32 bounce;          /* 80162BE0 (swc1 $f0,0x20($v0) at 0x80162DB0, func_80162D18).
                                      * 80133E60 names it too; no instruction of its own */
-    /* 0x24 */ s8  unk24[3];        /* 8015C350 indexes it with a variable. 80133E60 and 80162BE0 named
-                                     * [0] and [1] as members of their own (unk24, unk25): [1] is read
+    /* 0x24 */ s8  steer[3];        /* 8015C350 indexes it with a variable. 80133E60 and 80162BE0 named
+                                     * [0] and [1] as members of their own (steer, unk25): [1] is read
                                      * with `lb 0x25($v0)` at 0x80136950 and stored at 0x80136474 */
     /* 0x27 */ u8  pad27;
-    /* 0x28 */ f32 unk28;           /* 8015C350, 80165340, 80162BE0, 80133E60 (swc1 at 0x80136A88) */
+    /* 0x28 */ f32 turnSpeed;       /* 8015C350, 80165340, 80162BE0, 80133E60 (swc1 at 0x80136A88) */
     /* 0x2C */ f32 unk2C;           /* 801425D0, 801B4010 */
-    /* 0x30 */ f32 unk30;           /* 80197360: passed on as a float argument,
+    /* 0x30 */ f32 squashMax;       /* 80197360: passed on as a float argument,
                                      * lw $a3,0x30($v0) at 0x80199A38 (func_8019993C) */
-    /* 0x34 */ f32 unk34;           /* 801AE510: lwc1 0x34($v0) at 0x801B10F8 (actorSquash) */
-    /* 0x38 */ f32 unk38;           /* 801A8E30: swc1 0x38($v0) at 0x801A9FA8 (func_801A96A8);
+    /* 0x34 */ f32 squashScale;     /* 801AE510: lwc1 0x34($v0) at 0x801B10F8 (actorSquash) */
+    /* 0x38 */ f32 squashStop;      /* 801A8E30: swc1 0x38($v0) at 0x801A9FA8 (func_801A96A8);
                                      * 8015C350: lwc1 0x38($v0) at 0x8015D2FC (actorUpdate) */
-    /* 0x3C */ f32 unk3C;           /* 801AE510: lwc1 0x3C($v0) at 0x801B2284 (actorSquash) */
-    /* 0x40 */ f32 unk40;           /* 801A8E30: swc1 0x40($v0) at 0x801A9FC8 (func_801A96A8);
+    /* 0x3C */ f32 squashFreq;      /* 801AE510: lwc1 0x3C($v0) at 0x801B2284 (actorSquash) */
+    /* 0x40 */ f32 squashDecay;     /* 801A8E30: swc1 0x40($v0) at 0x801A9FC8 (func_801A96A8);
                                      * 8015C350: lwc1 0x40($v0) at 0x8015D2C4 (actorUpdate) */
-    /* 0x44 */ u32 unk44;           /* 801AE510; s32 in 80191120 */
-    /* 0x48 */ f32 unk48;           /* 8019A990, through its private view (lwc1 0x48($v0) at 0x801A4130,
+    /* 0x44 */ u32 flags;           /* 801AE510; s32 in 80191120 */
+    /* 0x48 */ f32 sphereRadius;    /* 8019A990, through its private view (lwc1 0x48($v0) at 0x801A4130,
                                      * func_801A40F4). 80191120 names it too; no instruction of its own */
-    /* 0x4C */ f32 unk4C;           /* 80165340, 80133E60 */
+    /* 0x4C */ f32 sphereRate;      /* 80165340, 80133E60 */
 } ActBeh; /* 0x50 */
 
-/* Actor.unkD4, "Act_Stats".
- * unk18 is written as an integer zero by func_80142700 and read as a float
+/* Actor.stats, "Act_Stats".
+ * squash (+0x18) is written as an integer zero by func_80142700 and read as a float
  * by func_801437E4 (both code_801425D0.c), so it is spelled as both: an f32
  * member would make the store go through a float register, an s32 member
  * would make the compare an integer one. */
 typedef struct ActStats {
-    /* 0x00 */ s8  unk00;           /* SIGNED: code_8012C5E0.c reads it with `lb` -- func_801308A4 at
+    /* 0x00 */ s8  health;          /* SIGNED: code_8012C5E0.c reads it with `lb` -- func_801308A4 at
                                      * 0x80130A74, 0x80130C70, 0x80130EFC, 0x80131000, 0x80131054 and
                                      * 0x80131124, and func_8012D478 at eleven more sites,
                                      * 0x8012D4F4 the first. It was u8 from 80191120, whose only use is
                                      * `unk00--` (lbu/sb 0x0($v1) at 0x801961E4/EC, func_80195D50): that is
                                      * lbu / addiu -1 / sb under either type, as is the same decrement in
                                      * func_801308A4 (0x80130C54) */
-    /* 0x01 */ u8  unk01;           /* 80155B90: lbu 0x1($v0) at 0x801562A0 (actorCollideActors) */
-    /* 0x02 */ s8  unk02;           /* 801425D0, 80165340, 80191120 */
-    /* 0x03 */ s8  unk03;           /* 8015C350 */
-    /* 0x04 */ s16 unk04;           /* the actor's state. 8011AB30, 8015C350, 80165340, 80180A80, 8019A990,
+    /* 0x01 */ u8  damage;          /* 80155B90: lbu 0x1($v0) at 0x801562A0 (actorCollideActors) */
+    /* 0x02 */ s8  enemyIndex;      /* 801425D0, 80165340, 80191120 */
+    /* 0x03 */ s8  warpTimer;       /* 8015C350 */
+    /* 0x04 */ s16 state;           /* the actor's state. 8011AB30, 8015C350, 80165340, 80180A80, 8019A990,
                                      * 801B7B40, 80191120, 801B4010, 80133E60 (lh 0x4($v0) at 0x80136424) */
-    /* 0x06 */ s16 unk06;           /* 80165340 */
+    /* 0x06 */ s16 prevState;       /* 80165340 */
     /* 0x08 */ u8  unk08;           /* 80191120 (lbu $v0,0x8($v0) at 0x80193CA8, func_80193C2C; again at
                                      * 0x80194C60). 80133E60 names it too; no instruction of its own */
     /* 0x09 */ u8  unk09;           /* 8011AB30, 80165340, 801779C0, 80197360, 80133E60 (lbu 0x9($v0) at
@@ -306,19 +306,19 @@ typedef struct ActStats {
                                      * 0x80169488 (func_80167604) */
     /* 0x0B */ u8  unk0B;           /* 80155B90: sb 0xB($v1) at 0x8015A6D8 (actorCollidePoly);
                                      * 8015C350: sb $zero,0xB($v0) at 0x8015E164 (actorCollideAndFall) */
-    /* 0x0C */ struct StatsTrig *unk0C; /* 8015C350 */
-    /* 0x10 */ f32 unk10;           /* 801425D0 */
-    /* 0x14 */ f32 unk14;           /* 801425D0 */
-    /* 0x18 */ union { s32 i; f32 f; } unk18; /* 801425D0; 80191120 reads the float */
-    /* 0x1C */ s16 unk1C;           /* 801AE510: lh 0x1C($v1) at 0x801B1110, sh at 0x801B22C4 (actorSquash) */
+    /* 0x0C */ struct StatsTrig *warp; /* 8015C350 */
+    /* 0x10 */ f32 stretchXZ;       /* 801425D0 */
+    /* 0x14 */ f32 stretchY;        /* 801425D0 */
+    /* 0x18 */ union { s32 i; f32 f; } squash; /* 801425D0; 80191120 reads the float */
+    /* 0x1C */ s16 squashFrame;     /* 801AE510: lh 0x1C($v1) at 0x801B1110, sh at 0x801B22C4 (actorSquash) */
     /* 0x1E */ u8  pad1E[0x2];
-    /* 0x20 */ Quat unk20;          /* 801425D0 */
+    /* 0x20 */ Quat squashRot;      /* 801425D0 */
     /* 0x30 */ s16 unk30;           /* 80191120 (lh/sh 0x30($a0) at 0x80195754/64, func_80195224;
                                      * sh at 0x801961FC, func_80195D50) */
     /* 0x32 */ u8  pad32[0x2];
 } ActStats; /* 0x34 */
 
-/* Actor.unkDC, "Act_Anim".
+/* Actor.anim, "Act_Anim".
  * unk48 was an s32 in code_801425D0.c, which only tests it against zero, and
  * is a pointer because func_8016A058 indexes it (`unk48[8].unk00`). */
 typedef struct ActAnim {
@@ -1917,40 +1917,41 @@ typedef struct Unk5AC {
  * unk15C is read as a float here (0x8016A994 lwc1); src/code_801AE510.c,
  * which had it and unk160 as a `Timers` of its own, only stores zero to it. */
 typedef struct BallState {
-    /* 0x000 */ s32   unk00;
-    /* 0x004 */ Unk300 *unk04;            /* `Unk300 *` in src/code_80191120.c; case 42
-                                   * reads the s16 at +0x20 of what it points at */
-    /* 0x008 */ Vec3f  unk08;
-    /* 0x014 */ s16   unk14;      /* 80191120; lh at 0x8016120C, sh at 0x80194EB4 */
-    /* 0x016 */ s16   unk16;
-    /* 0x018 */ s16   unk18;
-    /* 0x01A */ s16   unk1A;
-    /* 0x01C */ s8    unk1C;
-    /* 0x01D */ u8    unk1D;
-    /* 0x01E */ s8    unk1E;
-    /* 0x01F */ s8    unk1F;
-    /* 0x020 */ Actor unk020;     /* see above */
-    /* 0x104 */ s32   unk104;
-    /* 0x108 */ f32   unk108;     /* 801AE510: lwc1 at 0x801AFFA0 and 0x801AFFE8 (as +4 off a
-                                   * register holding &unk104), swc1 at 0x801AFFD8; ballUpdate
-                                   * eases it between 0 and 1 while unk104 counts down */
-    /* 0x10C */ s32   unk10C;     /* 80179810, 8019A990; lw/sw at 0x8013F924/34, sw at 0x8017E5F0 */
-    /* 0x110 */ Vec3f unk110;     /* 80191120: an actor's unk78 copied here whole (0x80194EF8) */
-    /* 0x11C */ s32   unk11C;     /* 801AE510: a frame count; lwc1 / cvt.s.w at 0x801AF6CC, lw /
-                                   * addiu 1 / sw at 0x801AF70C..20 */
-    /* 0x120 */ s32   unk120;     /* 801AE510: lw into $a1 for ballBlendPalette at 0x801AF6F4 */
-    /* 0x124 */ SfxSlot unk124[2]; /* 8011C7F0 (it was D_8029F58C there): addiu at 0x8011CDC4, lw at
-                                   * 0x8011CDF4 and 0x8012AB8C; handles tested, slots passed to
-                                   * func_80178704 */
-    /* 0x15C */ f32   unk15C;
-    /* 0x160 */ s8    unk160;     /* its load at 0x8016AAA0 does not move above the
-                                   * `unk0D8->... = ` store at 0x8016AA98, as a
-                                   * scalar global's would */
-    /* 0x161 */ u8    unk161;     /* 8011C7F0; sb at 0x8011CE84, lbu at 0x801431D8 (801425D0 has
-                                   * it as a global of its own, D_8029F5C9), 0x801AECF0 */
-    /* 0x162 */ u8    unk162;     /* 8019A990: `lbu $v0,%lo(D_8029F5CA)` at 0x8019CD0C (func_8019C52C) */
-    /* 0x163 */ u8    unk163;     /* 801AE510: `lbu %lo(D_8029F5CB)` at 0x801AECF8, compared with
-                                   * unk161 (ballHit) */
+    /* 0x000 */ s32     lostTimer;  /* frames until func_8017479C once the ball is gone */
+    /* 0x004 */ Unk300 *holder;     /* the enemy holding the ball. `Unk300 *` in src/code_80191120.c;
+                                     * case 42 reads the s16 at +0x20 of what it points at */
+    /* 0x008 */ Vec3f   holdOffset; /* where on the holder */
+    /* 0x014 */ s16     holdSphere; /* the holder's sphere, -1 none. 80191120; lh at 0x8016120C, sh at
+                                     * 0x80194EB4 */
+    /* 0x016 */ s16     ownerTimer; /* gBall.owner is cleared when it runs out */
+    /* 0x018 */ s16     unk18;
+    /* 0x01A */ s16     unk1A;
+    /* 0x01C */ s8      unk1C;
+    /* 0x01D */ u8      unk1D;
+    /* 0x01E */ s8      state;      /* 0 free, 1 held, 2 destroyed, 5 inside its holder */
+    /* 0x01F */ s8      kind;       /* 0..6, the look (gBallTextures) */
+    /* 0x020 */ Actor   unk020;     /* see above */
+    /* 0x104 */ s32     unk104;
+    /* 0x108 */ f32     unk108;     /* 801AE510: lwc1 at 0x801AFFA0 and 0x801AFFE8 (as +4 off a
+                                     * register holding &unk104), swc1 at 0x801AFFD8; ballUpdate
+                                     * eases it between 0 and 1 while unk104 counts down */
+    /* 0x10C */ s32     unk10C;     /* 80179810, 8019A990; lw/sw at 0x8013F924/34, sw at 0x8017E5F0 */
+    /* 0x110 */ Vec3f   holderRot;  /* 80191120: the holder's rot copied here whole (0x80194EF8) */
+    /* 0x11C */ s32     lookFrames; /* 801AE510: a frame count; lwc1 / cvt.s.w at 0x801AF6CC, lw /
+                                     * addiu 1 / sw at 0x801AF70C..20 */
+    /* 0x120 */ s32     prevKind;   /* 801AE510: lw into $a1 for ballBlendPalette at 0x801AF6F4 */
+    /* 0x124 */ SfxSlot sfx[2];     /* [0] rolling, [1] hit. 8011C7F0 (it was D_8029F58C there): addiu
+                                     * at 0x8011CDC4, lw at 0x8011CDF4 and 0x8012AB8C; handles tested,
+                                     * slots passed to func_80178704 */
+    /* 0x15C */ f32     growth;     /* non-zero while the ball is grown */
+    /* 0x160 */ s8      unk160;     /* its load at 0x8016AAA0 does not move above the
+                                     * `unk0D8->... = ` store at 0x8016AA98, as a
+                                     * scalar global's would */
+    /* 0x161 */ u8      hits;       /* 8011C7F0; sb at 0x8011CE84, lbu at 0x801431D8 (801425D0 has
+                                     * it as a global of its own, D_8029F5C9), 0x801AECF0 */
+    /* 0x162 */ u8      hitGrace;   /* 8019A990: `lbu $v0,%lo(D_8029F5CA)` at 0x8019CD0C (func_8019C52C) */
+    /* 0x163 */ u8      maxHits;    /* 801AE510: `lbu %lo(D_8029F5CB)` at 0x801AECF8, compared with
+                                     * hits (ballHit) */
 } BallState;
 
 /* ---- the game-state record at 0x801E7530 ------------------------------ */
@@ -2147,12 +2148,12 @@ typedef struct Quake {
 
 /* SurfType: one definition for 5 files (80133E60, 80155B90, 8015C350, 80165340, 801AE510). The text is src/code_8015C350.c's. */
 typedef struct SurfType {
-    /* 0x00 */ f32 unk00;
-    /* 0x04 */ f32 unk04;
-    /* 0x08 */ f32 unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ f32 unk14;
+    /* 0x00 */ f32 slip;
+    /* 0x04 */ f32 bounce;
+    /* 0x08 */ f32 minSpeedDiv;
+    /* 0x0C */ f32 slopeDiv;
+    /* 0x10 */ f32 grip;
+    /* 0x14 */ f32 breakSpeed;
     /* 0x18 */ f32 unk18;
 } SurfType;
 
@@ -2631,7 +2632,7 @@ typedef struct MdlNode {
                                         * numbers func_8017DBA0 looks up */
 } MdlNode; /* 0x40 */
 
-/* An actor's model (Actor.unkC8): its node tree at +0x0C and its own
+/* An actor's model (Actor.model): its node tree at +0x0C and its own
  * animation record at +0x18. 17 files completed the tag, under eight names
  * (GfxA, Skel, MeshA, Holder, UnkC8, ActSkel and three bare); all agree.
  * +0x18 is an ActAnim * by code_80133900.c, which plays it; code_801425D0.c
@@ -2641,12 +2642,12 @@ typedef struct MdlNode {
  * reaches is shown. */
 typedef struct ActSkel {
     /* 0x00 */ u8       pad00[0xC];
-    /* 0x0C */ MdlNode *unk0C;
+    /* 0x0C */ MdlNode *root;
     /* 0x10 */ u8       pad10[8];
-    /* 0x18 */ ActAnim *unk18;       /* the model's own animation record */
+    /* 0x18 */ ActAnim *anim;       /* the model's own animation record */
 } ActSkel; /* 0x1C shown */
 
-/* An actor's collision state (Actor.unkD8), 0x18C bytes: jalloc(0x18C,
+/* An actor's collision state (Actor.col), 0x18C bytes: jalloc(0x18C,
  * 1, ...) in code_801425D0.c. The planes it touches, a point per plane, a
  * counter per plane, its eight collision spheres (Hit), the platforms it is
  * on or against, and four bytes, the last a count. 25 files completed the
