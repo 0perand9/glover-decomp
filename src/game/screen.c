@@ -1751,17 +1751,17 @@ static void hudDrawStatus(void) {
      * around the body rather than a negated `continue` guard -- because fold
      * merges the first two terms into the ROM's single bitwise test. */
     for (i = 0, j = 0; i < 15; i++) {
-        if (gPlayerStats[i + 5] < 3) {
+        if (gPlayerStats[PSTAT_POWERUP(i)] < 3) {
             continue;
         }
-        if (gBallState.unk160 == 0 || i < 7 || i >= 13) {
+        if (gBallState.unk160 == 0 || i < POWERUP_BOWLING || i >= POWERUP_BOOMER) {
             gDPSetFillColor(gDisplayListHead++,
                             (GPACK_RGBA5551(D_801F19C0[i + 1].r, D_801F19C0[i + 1].g,
                                             D_801F19C0[i + 1].b, 1) << 16) |
                             GPACK_RGBA5551(D_801F19C0[i + 1].r, D_801F19C0[i + 1].g,
                                            D_801F19C0[i + 1].b, 1));
-            if (gPlayerStats[i + 5] < 10) {
-                t = (gPlayerStats[i + 5] - 10) * 3;
+            if (gPlayerStats[PSTAT_POWERUP(i)] < 10) {
+                t = (gPlayerStats[PSTAT_POWERUP(i)] - 10) * 3;
                 sp10[j] = ((j & 1) != 0) ? -t : t;
             } else {
                 sp10[j] = 0;
@@ -1775,17 +1775,17 @@ static void hudDrawStatus(void) {
              * clamp -- folding it into the w1 expression gives 1074. */
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF6000000 | (((x + 8) & 0x3FF) << 14) | ((y & 0x3FF) << 2);
-            h = gPlayerStats[i + 5] / 18;
+            h = gPlayerStats[PSTAT_POWERUP(i)] / 18;
             xs = (x & 0x3FF) << 14;
             if (h > 0x38) {
                 h = 0x38;
             }
             gfx->w1 = xs | (((y - h) & 0x3FF) << 2);
-            if (gPlayerStats[i + 5] >= 10) {
+            if (gPlayerStats[PSTAT_POWERUP(i)] >= 10) {
                 for (k = 0; k < D_801ED64C; k++) {
                     if (k < D_801ED64C / 2) {
                         xx = x + randInt(8) + sp10[j];
-                        h = gPlayerStats[i + 5] / 18;
+                        h = gPlayerStats[PSTAT_POWERUP(i)] / 18;
                         if (h > 0x38) {
                             h = 0x38;
                         }
@@ -1798,7 +1798,7 @@ static void hudDrawStatus(void) {
                     } else {
                         xx = x + randInt(8) + sp10[j];
                         if (randInt(2) == 1) {
-                            h = gPlayerStats[i + 5] / 18;
+                            h = gPlayerStats[PSTAT_POWERUP(i)] / 18;
                             if (h > 0x38) {
                                 h = 0x38;
                             }
@@ -1806,7 +1806,7 @@ static void hudDrawStatus(void) {
                             yy = y - d;
                             gDPFillRectangle(gDisplayListHead++, xx, yy, xx, yy);
                         } else {
-                            h = gPlayerStats[i + 5] / 18;
+                            h = gPlayerStats[PSTAT_POWERUP(i)] / 18;
                             if (h > 0x38) {
                                 h = 0x38;
                             }
@@ -1831,10 +1831,10 @@ static void hudDrawStatus(void) {
 
     /* Second pass over the same bars, placing the sprite that caps each one. */
     for (i = 0, j = 0; i < 15; i++) {
-        if (gPlayerStats[i + 5] < 3) {
+        if (gPlayerStats[PSTAT_POWERUP(i)] < 3) {
             continue;
         }
-        if (gBallState.unk160 == 0 || i < 7 || i >= 13) {
+        if (gBallState.unk160 == 0 || i < POWERUP_BOWLING || i >= POWERUP_BOOMER) {
             /* Same left-to-right shape as the first pass's
              * `(j % 2) * 260 + D_801ED648 + sp10[j]`, with the constant in
              * the middle. The ROM adds 0x22 to the lh'd sp10[j] ($a1) and then
