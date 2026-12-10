@@ -17,6 +17,7 @@
  */
 #include "common.h"
 #include "types.h"
+#include "PR/os_system.h"
 #include "actor.h"
 #include "anim.h"
 #include "assets.h"
@@ -38,6 +39,7 @@
 #include "sound.h"
 #include "texbank.h"
 #include "text.h"
+#include "water.h"
 #include "wind.h"
 
 /* The head of this object's .rodata run: the "$Revision:" pair every source
@@ -56,8 +58,6 @@
  * radians-to-pan scale (written divided; the compiler folds it). */
 #define HALF_PI 1.570796327
 #define PAN_PER_RADIAN (255.0 / 3.141592654)
-/* osTvType */
-#define OS_TV_PAL 0
 
 /* This object's .bss, in the order include/sound.h declares it: the sound
  * registry, the music data, an unreferenced word, the bank, the song, a
@@ -575,13 +575,13 @@ s32 sfxPlayAt(s16 sound, Vec3f *pos, s16 vol, s16 pitch) {
         if (level > 255.0f) {
             level = 255.0f;
         }
-        handle = sndStartSound(sound, (u8)level, t, 0, -1);
+        handle = sndStartSound(sound, (u8)level, t, 0, SND_PRIO_DEFAULT);
         sndSetPitch(handle, (f32)(pitch - SFX_CENTRE) / 10.0);
         sndSetTempo(handle, pitch);
     } else {
         handle = 0;
     }
-    if (gSfxReverb != 0 || gCamEye.stats->waterState != 0) {
+    if (gSfxReverb != 0 || gCamEye.stats->waterState != WATER_OUT) {
         sndSetFxMix(handle, SFX_REVERB_MIX);
     }
     return handle;
@@ -616,13 +616,13 @@ static s32 sfxPlayAtRadius(s16 sound, Vec3f *pos, s16 vol, s16 pitch, f32 radius
         if (level > 255.0f) {
             level = 255.0f;
         }
-        handle = sndStartSound(sound, level, t, 0, -1);
+        handle = sndStartSound(sound, level, t, 0, SND_PRIO_DEFAULT);
         sndSetPitch(handle, (f32)(pitch - SFX_CENTRE) / 10.0);
         sndSetTempo(handle, pitch);
     } else {
         handle = 0;
     }
-    if (gSfxReverb != 0 || gCamEye.stats->waterState != 0) {
+    if (gSfxReverb != 0 || gCamEye.stats->waterState != WATER_OUT) {
         sndSetFxMix(handle, SFX_REVERB_MIX);
     }
     return handle;
@@ -715,8 +715,8 @@ void sfxSlotUpdate(SfxSlot *s) {
     f = angleWrap(atan2Table(delta.x, delta.z));
     f = angleDist(angleWrap(gCamEye.rot.y + HALF_PI), f) * PAN_PER_RADIAN;
     if (s->handle == 0) {
-        s->handle = sndStartSound(s->sound, s->vol, f, 0, -1);
-        if (gSfxReverb != 0 || gCamEye.stats->waterState != 0) {
+        s->handle = sndStartSound(s->sound, s->vol, f, 0, SND_PRIO_DEFAULT);
+        if (gSfxReverb != 0 || gCamEye.stats->waterState != WATER_OUT) {
             sndSetFxMix(s->handle, SFX_REVERB_MIX);
         }
         gSfxSlotsPlaying++;
@@ -750,7 +750,7 @@ void ambSndAdd(s32 sound, s32 vol, s32 pan) {
     if (vol > 0xFF) {
         vol = 0xFF;
     }
-    n->slot.handle = sndStartSound(sound, vol, pan, 0, -1);
+    n->slot.handle = sndStartSound(sound, vol, pan, 0, SND_PRIO_DEFAULT);
     n->slot.pos = &gVec3Zero;
     n->slot.baseLevel = vol;
     n->slot.vol = vol;
@@ -914,7 +914,7 @@ void ambSndUpdate(void) {
 __inline s32 sfxPlay(s32 sound, u8 vol, u8 pan, u8 pitch) {
     s32 handle;
 
-    handle = sndStartSound(sound, vol, pan, 0, -1);
+    handle = sndStartSound(sound, vol, pan, 0, SND_PRIO_DEFAULT);
     sndSetPitch(handle, (f32)(pitch - SFX_CENTRE) / 10.0);
     sndSetTempo(handle, pitch);
     return handle;

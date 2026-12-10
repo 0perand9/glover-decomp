@@ -9,6 +9,22 @@
  * library's private src/libultra/io/viint.h.
  */
 
+/* osViSetSpecialFeatures's bits, as the SDK's header spells them
+ * (src/libultra/io/viint.h has the same lines for the library). */
+#define OS_VI_GAMMA_ON          0x0001
+#define OS_VI_GAMMA_OFF         0x0002
+#define OS_VI_GAMMA_DITHER_ON   0x0004
+#define OS_VI_GAMMA_DITHER_OFF  0x0008
+#define OS_VI_DIVOT_ON          0x0010
+#define OS_VI_DIVOT_OFF         0x0020
+#define OS_VI_DITHER_FILTER_ON  0x0040
+#define OS_VI_DITHER_FILTER_OFF 0x0080
+
+/* Indices of osViModeTable (src/libultra/io/vitbl.c, whose entries carry
+ * the SDK's names): the two modes the game's schedCreate is handed. */
+#define OS_VI_NTSC_LAN1 2
+#define OS_VI_MPAL_LAN1 30
+
 
 /* The functions. Each prototype is its definition's own first line (the file
  * is named), on one line; the game's files and the library both see it. A
