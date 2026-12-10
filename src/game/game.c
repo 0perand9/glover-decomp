@@ -19,6 +19,7 @@
  */
 #include "common.h"
 #include "types.h"
+#include "PR/os_system.h"
 #include "actor.h"
 #include "anim.h"
 #include "ball.h"
@@ -346,7 +347,7 @@ static void freeScn(void) {
     actorFree(&gCamEye);
     actorFree(&gCamera.lookAt);
     jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
-    objBankLoad(0);
+    objBankLoad(OBJ_BANK_SYSTEM);
     camInit();
 }
 
@@ -664,7 +665,7 @@ static void freeLevel2(s32 all) {
         initLevelSystemsKeepBackdrops();
     }
     jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
-    objBankLoad(0);
+    objBankLoad(OBJ_BANK_SYSTEM);
     camInit();
 }
 
@@ -752,10 +753,10 @@ void loadLevel(s32 level) {
         }
     }
     if (level != LEVEL_FLYTHRU) {
-        objBankLoad(1);
+        objBankLoad(OBJ_BANK_GENERIC);
     } else {
         texBankLoad(TEX_BANK_FLYTHRU);
-        objBankLoad(0x45);
+        objBankLoad(OBJ_BANK_FLYTHRU);
     }
     objBankLoad(gLevels[gGameState[0].level].objBank);
     loadCommonModels();
@@ -1140,14 +1141,14 @@ void timeTrial(void) {
     } else if (sTimeTrialPrompt == 0) {
         if (gPads[gPadPort].stickY >= 51) {
             if (sTimeTrialCursor > 0) {
-                sfxPlay(0xD4, 100, 0x80, 0x80);
+                sfxPlay(SFX_MENU_MOVE, 100, 0x80, 0x80);
                 sTimeTrialCursor--;
             }
             sTimeTrialRepeat = 3;
         }
         if (gPads[gPadPort].stickY < -50) {
             if (sTimeTrialCursor < sTimeTrialCount - 1) {
-                sfxPlay(0xD4, 100, 0x80, 0x80);
+                sfxPlay(SFX_MENU_MOVE, 100, 0x80, 0x80);
                 sTimeTrialCursor++;
             }
             sTimeTrialRepeat = 3;
@@ -1160,10 +1161,10 @@ void timeTrial(void) {
     if (sTimeTrialRepeat == 0) {
         if (gPads[gPadPort].pressed[PAD_Z] != 0 && sTimeTrialCount != 0) {
             if (sTimeTrialPrompt == 0) {
-                sfxPlay(0xD8, 100, 0x80, 0x80);
+                sfxPlay(SFX_MENU_SELECT, 100, 0x80, 0x80);
                 sTimeTrialPrompt = 1;
             } else {
-                sfxPlay(0xD8, 100, 0x80, 0x80);
+                sfxPlay(SFX_MENU_SELECT, 100, 0x80, 0x80);
                 gBestTimes[gLevels[sTimeTrialLevels[sTimeTrialCursor]].progressIndex] =
                     ((LevelBest *)gBestTimesDefault)[gLevels[sTimeTrialLevels[sTimeTrialCursor]].progressIndex];
                 sTimeTrialChanged = 1;
@@ -1171,13 +1172,13 @@ void timeTrial(void) {
             }
         }
         if (gPads[gPadPort].pressed[PAD_A] != 0 && sTimeTrialCount != 0) {
-            sfxPlay(0xD8, 100, 0x80, 0x80);
+            sfxPlay(SFX_MENU_SELECT, 100, 0x80, 0x80);
             gWorldFrozen = 1;
             screenFadeOut();
             sTimeTrialRepeat = 200;
         } else if (gPads[gPadPort].pressed[PAD_B] != 0 ||
                    (gPads[gPadPort].pressed[PAD_A] != 0 && sTimeTrialCount == 0)) {
-            sfxPlay(0xD9, 100, 0x80, 0x80);
+            sfxPlay(SFX_MENU_BACK, 100, 0x80, 0x80);
             if (sTimeTrialPrompt != 0) {
                 sTimeTrialPrompt = 0;
             } else {
@@ -1532,7 +1533,7 @@ void fadeCreate(void) {
     gFadeTex[0].width = gFadeTex[0].height = 8;
     gFadeTex[0].masks = 3;
     gFadeTex[0].maskt = 3;
-    gFadeTex[0].siz = 2;
+    gFadeTex[0].siz = G_IM_SIZ_16b;
     gFadeTex[0].fmt = 0;
 
     actorLoadModel(&gFadePlane, "fadeplane.ndo", 0.0f, 0.0f, 400.0f, 0);
@@ -1616,7 +1617,7 @@ void eolScn(void) {
         } else {
             texBankLoad(TEX_BANK_LEVELEND2);
         }
-        objBankLoad(0x46);
+        objBankLoad(OBJ_BANK_TITLE);
         screenFadeIn();
         bg = jalloc(0x70, 1, "Backdrop");
         backdropLink(bg);
@@ -1771,7 +1772,7 @@ void eolScn(void) {
         if (gPlayerStats[PSTAT_GARIBS] != 0) {
             if (sEolTick & 1) {
                 gPlayerStats[PSTAT_GARIBS]--;
-                sfxPlay(0x8C, 100, 0x80, 0x80);
+                sfxPlay(SFX_GARIB, 100, 0x80, 0x80);
                 scoreAdd(10);
             }
         }
@@ -1905,7 +1906,7 @@ void eowScn(void) {
         } else {
             texBankLoad(TEX_BANK_LEVELEND2);
         }
-        objBankLoad(0x46);
+        objBankLoad(OBJ_BANK_TITLE);
         sEowBackdrop = jalloc(0x70, 1, "Backdrop");
         backdropLink(sEowBackdrop);
         texFind(&sEowBackdrop->tex, crcString(sWorlds[gGameState[0].prevWorld].backdrop), 1);
@@ -1915,7 +1916,7 @@ void eowScn(void) {
         fgObjCreate("titleboxb.ndo", 1000.0f, -50.0f, 500.0f, 0.0f, 0.0f, 0.0f, 2.0f, 2.3f, 1.4f, 0xFF);
         fgObjCreate("titleboxbf.ndo", 1000.0f, -50.0f, 500.0f, 0.0f, 0.0f, 0.0f, 2.0f, 2.3f, 1.4f, 0x80);
         fgObjCreate("newwave.ndo", 0.0f, 87.0f, 500.0f, 0.0f, 0.0f, 0.0f, 1.4f, 1.4f, 1.4f, 0xFF);
-        actorAllocParts(gFgObjs[2], 4);
+        actorAllocParts(gFgObjs[2], ACTOR_PART_ANIM);
         animPlay(gFgObjs[2], 0, 1, 1, 0.8f);
         gFgObjs[2]->scale.x = 2.0f;
         gFgObjs[2]->scale.y = 1.5f;
@@ -2239,10 +2240,10 @@ void levelTransition(void) {
                 gPlayerActor.stats->state = PLAYER_STATE_BALL;
             }
             if (--gWarpTimer == 40) {
-                sfxPlayAt(0x14E, &gPlayerActor.pos, 100, 0x9B);
+                sfxPlayAt(SFX_LEVEL_EXIT, &gPlayerActor.pos, 100, 0x9B);
             }
             if (gWarpTimer == 20) {
-                sfxPlayAt(0x14E, &gPlayerActor.pos, 100, 0xB4);
+                sfxPlayAt(SFX_LEVEL_EXIT, &gPlayerActor.pos, 100, 0xB4);
             }
             if (gWarpTimer == 0) {
                 levelExitRequest(EXIT_WORLD_DONE, 0, 1);
@@ -2264,7 +2265,7 @@ void levelTransition(void) {
         if (gDemoMode == 1) {
             PCclose(D_801FAA18);
         }
-        if (D_80000300 == 0) {
+        if (D_80000300 == OS_TV_PAL) {
             sLevelTime = (f32)gPlayerStats[4] / 16.666666666666668;
         } else {
             sLevelTime = (f32)gPlayerStats[4] / 20.0f;
@@ -2577,7 +2578,7 @@ void levelExitObjUpdate(Plat *o) {
                 gWarpTimer = 60;
                 o->path->wait = 30;
                 sfxPlayAt(randInt(4) + 0x10D, &gPlayerActor.pos, 100, 0x80);
-                sfxPlayAt(0x14E, &gPlayerActor.pos, 100, 0x82);
+                sfxPlayAt(SFX_LEVEL_EXIT, &gPlayerActor.pos, 100, 0x82);
                 gGameState[0].exitObj = o;
             }
         }
@@ -3278,7 +3279,7 @@ void pauseMenuUpdate(void) {
         }
     }
     if (gPads[gPadPort].pressed[PAD_A] != 0 && sPauseTick > 12 && sPauseTick < 1000) {
-        sfxPlay(0xB5, 100, 0x80, 0x80);
+        sfxPlay(SFX_PAUSE_SELECT, 100, 0x80, 0x80);
         gPads[gPadPort].ignore[PAD_A] = 1;
         sPauseStickHeld = 0;
         gPads[gPadPort].sincePressed[PAD_A] = 99999;
@@ -3403,7 +3404,7 @@ void pauseMenuUpdate(void) {
             if (sPauseStickHeld == 0) {
                 if (sPauseCursor != 0) {
                     sPauseCursor--;
-                    sfxPlay(0xB3, 100, 0x80, 0x80);
+                    sfxPlay(SFX_PAUSE, 100, 0x80, 0x80);
                 }
             }
             sPauseStickHeld = 1;
@@ -3411,7 +3412,7 @@ void pauseMenuUpdate(void) {
             if (sPauseStickHeld == 0) {
                 if (sPauseCursor < sPauseLineCount - 1) {
                     sPauseCursor++;
-                    sfxPlay(0xB3, 100, 0x80, 0x80);
+                    sfxPlay(SFX_PAUSE, 100, 0x80, 0x80);
                 }
             }
             sPauseStickHeld = 1;
@@ -3460,12 +3461,12 @@ void pauseMenuUpdate(void) {
         if ((gPads[gPadPort].stickX > 50 || gPads[gPadPort].stickY < -50) &&
             sPausePrompt == PAUSE_PROMPT_YES) {
             sPausePrompt = PAUSE_PROMPT_NO;
-            sfxPlay(0xB3, 100, 0x80, 0x80);
+            sfxPlay(SFX_PAUSE, 100, 0x80, 0x80);
         }
         if ((gPads[gPadPort].stickX < -50 || gPads[gPadPort].stickY > 50) &&
             sPausePrompt == PAUSE_PROMPT_NO) {
             sPausePrompt = PAUSE_PROMPT_YES;
-            sfxPlay(0xB3, 100, 0x80, 0x80);
+            sfxPlay(SFX_PAUSE, 100, 0x80, 0x80);
         }
     }
     textSetFont(TEXT_FONT_BIG);
@@ -3580,7 +3581,7 @@ void selLang(void) {
     s32 j;
     Actor *a;
 
-    if (D_80000300 != 0) {
+    if (D_80000300 != OS_TV_PAL) {
         gGameState[0].language = LANG_ENGLISH;
         gGameState[0].mode = GAME_MODE_MENU;
         D_80201004 = 0;
@@ -3596,12 +3597,12 @@ void selLang(void) {
         texBankLoad(TEX_BANK_GENERIC);
         debrisInit();
         screenFadeIn();
-        objBankLoad(0x46);
+        objBankLoad(OBJ_BANK_TITLE);
         fgObjCreate("flaguk.ndo", 400.0f, -200.0f, 1000.0f, 0.0f, 3.141592654f, 0.0f, 1.6f, 1.6f, 1.6f, 0xFF);
         fgObjCreate("flagfr.ndo", 100.0f, -200.0f, 1000.0f, 0.0f, 3.141592654f, 0.0f, 1.6f, 1.6f, 1.6f, 0xFF);
         fgObjCreate("flagge.ndo", -200.0f, -200.0f, 1000.0f, 0.0f, 3.141592654f, 0.0f, 1.6f, 1.6f, 1.6f, 0xFF);
         for (i = 0; i < 3; i++) {
-            actorAllocParts(gFgObjs[i], 4);
+            actorAllocParts(gFgObjs[i], ACTOR_PART_ANIM);
             gFgObjs[i]->scale.x = 1.6f;
             gFgObjs[i]->scale.y = 1.6f;
             gFgObjs[i]->scale.z = 1.6f;
@@ -3625,7 +3626,7 @@ void selLang(void) {
         if (gModeFrames > 400 || padABStartPressed(gPadPort) != 0) {
             sLangTick = 1000;
             screenFadeOut();
-            sfxPlay(0xD8, 0x80, 0x78, 0x78);
+            sfxPlay(SFX_MENU_SELECT, 0x80, 0x78, 0x78);
         }
     }
     if (gPads[gPadPort].stickX >= 51) {
@@ -3633,7 +3634,7 @@ void selLang(void) {
             sLangRepeat = 5;
             if (gGameState[0].language < LANG_GERMAN) {
                 gGameState[0].language++;
-                sfxPlay(0xD4, 0x80, 0x78, 0x78);
+                sfxPlay(SFX_MENU_MOVE, 0x80, 0x78, 0x78);
             }
         }
     } else if (gPads[gPadPort].stickX < -50) {
@@ -3641,7 +3642,7 @@ void selLang(void) {
             sLangRepeat = 5;
             if (gGameState[0].language > LANG_ENGLISH) {
                 gGameState[0].language--;
-                sfxPlay(0xD4, 0x80, 0x78, 0x78);
+                sfxPlay(SFX_MENU_MOVE, 0x80, 0x78, 0x78);
             }
         }
     } else {
@@ -3683,7 +3684,7 @@ void selLang(void) {
         sLangTick++;
     }
     if (sLangTick == 1010 || gPad0Present == 0) {
-        if (D_80000300 != 0) {
+        if (D_80000300 != OS_TV_PAL) {
             gGameState[0].language = LANG_ENGLISH;
         }
         for (i = 0; i < 3; i++) {
@@ -3738,7 +3739,7 @@ void levelExitRequest(s32 reason, s32 freeze, s32 counts) {
             screenFadeOut();
         }
         sEolTick = 0;
-        if (D_80000300 == 0) {
+        if (D_80000300 == OS_TV_PAL) {
             sLevelTime = (f32)gPlayerStats[4] / 16.666666666666668;
         } else {
             sLevelTime = (f32)gPlayerStats[4] / 20.0f;
