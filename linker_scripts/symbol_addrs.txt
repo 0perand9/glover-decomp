@@ -955,10 +955,6 @@ D_80297918 = 0x80297918;
 // func_8011BDE0's own chunk, where the ROM has them, instead of after it.
 D_80100D40 = 0x80100D40; // function_owner:func_8011BDE0
 D_80100D54 = 0x80100D54; // function_owner:func_8011BDE0
-// The "$Revision:" pair at the head of run 8. Nothing references it, so
-// migration cannot place it; it has to be a standalone unit leading
-// src/code_8011AB30.c or every literal in the run lands 0x24 bytes early.
-D_80100C30 = 0x80100C30; // force_not_migration:True
 // The pooled double at 0x80100D5C -- func_8011BDE0's 0.6, which sits 4 mod 8.
 // spimdisasm types the 8-aligned word at 0x80100D58 as an f64 and swallows the
 // real double's high word, so neither word gets emitted and the link fails on
