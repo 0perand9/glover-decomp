@@ -3,6 +3,7 @@
     gloverassets extract  baserom.z64 assets_dump    files + manifest + views
     gloverassets pack     assets_dump -o assets.bin  byte-exact asset region
     gloverassets pack     assets_dump --rom baserom.z64 -o new.z64
+    gloverassets checksum build/glover.z64           fix the header CRCs in place
     gloverassets verify   assets_dump baserom.z64    pack and compare
     gloverassets views    assets_dump                rebuild PNG/OBJ/WAV/HTML
     gloverassets list                                the file table
@@ -35,7 +36,7 @@ def cmd_extract(a):
 
 
 def cmd_pack(a):
-    region, layout = archive.pack(a.tree, compact=a.compact)
+    region, layout = archive.pack(a.tree, compact=a.compact, cache=a.cache)
     moved = archive.moved(layout)
     if a.rom:
         _, rom = archive.read_region(a.rom)
@@ -78,6 +79,20 @@ def cmd_verify(a):
                   % (e["name"], s, t, e["start"], e["end"]))
     print("MISMATCH")
     return 1
+
+
+def cmd_checksum(a):
+    with open(a.rom, "rb") as f:
+        rom = f.read()
+    if rom[:4] != b"\x80\x37\x12\x40" or len(rom) < 0x101000:
+        print("error: %s is not a big-endian (.z64) ROM image" % a.rom, file=sys.stderr)
+        return 1
+    fixed = archive.fix_checksum(rom)
+    if fixed != rom:
+        with open(a.rom, "wb") as f:
+            f.write(fixed)
+        print("%s: header checksum updated" % a.rom)
+    return 0
 
 
 def cmd_views(a):
@@ -125,7 +140,13 @@ def main(argv=None):
     s.add_argument("--syms", help="write linker assignments for every file's new address")
     s.add_argument("--compact", action="store_true",
                    help="lay files end to end instead of keeping original offsets")
+    s.add_argument("--cache", help="folder to keep FLA2 compressions in between runs")
     s.set_defaults(fn=cmd_pack)
+
+    s = sub.add_parser("checksum", help="recompute a .z64 ROM's CIC-6102 header "
+                                        "checksum in place")
+    s.add_argument("rom")
+    s.set_defaults(fn=cmd_checksum)
 
     s = sub.add_parser("verify", help="pack a folder and compare it with a ROM or assets.bin")
     s.add_argument("tree")

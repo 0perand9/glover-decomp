@@ -185,9 +185,11 @@ D_801EEBC9 = 0x801EEBC9;
  * every repeated SYMBOL_REF under -G0, yet 0xB04DA9A0 and 0xB04E3EE0 are each
  * rebuilt with a fresh lui/addiu for the call after the one that used them
  * (one symbol per address: 17/100). Neutral placeholders, named by each
- * file's start address. Owner ruling 2026-12-01. */
-_B04D58A0SegmentRomEnd = 0xB04DA9A0;
-_B04E3EE0SegmentRomStart = 0xB04E3EE0;
+ * file's start address. Owner ruling 2026-12-01. They alias the asset pack's
+ * names for those addresses (gloverassets pack --syms, build/assets_syms.ld)
+ * so that they follow the files if the region is laid out differently. */
+_B04D58A0SegmentRomEnd = D_B04DA9A0;
+_B04E3EE0SegmentRomStart = D_B04E3EE0;
 
 /* Names for the inside of D_801EFDE4 (the enemy-type records) and of
  * D_801F00A8, the enemy model-name table, both of which

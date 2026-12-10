@@ -62,11 +62,22 @@ def address(name):
         return int(m.group(1), 16)
     if _ADDR is None:
         _ADDR = {}
+        aliases = {}
         for f in glob.glob(os.path.join(ROOT, "linker_scripts", "*.txt")):
             for ln in open(f):
                 m = re.match(r"\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*0x([0-9A-Fa-f]+)\s*;", ln)
                 if m:
                     _ADDR.setdefault(m.group(1), int(m.group(2), 16))
+                m = re.match(r"\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*([A-Za-z_][A-Za-z0-9_]*)\s*;", ln)
+                if m:
+                    aliases.setdefault(m.group(1), m.group(2))
+        # A second name for an address (`_B04D58A0SegmentRomEnd = D_B04DA9A0;`,
+        # whose target the asset pack defines): the target's address.
+        for n, target in aliases.items():
+            if n not in _ADDR:
+                v = address(target)
+                if v is not None:
+                    _ADDR[n] = v
         # Last: the RSP microcode's SDK names (rspbootTextEnd, aspMainDataStart,
         # ...), which build/rsp/*.o define rather than a linker_scripts line
         # (Makefile). Their address is the one the link gave them, so this
