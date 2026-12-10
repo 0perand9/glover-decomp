@@ -522,14 +522,14 @@ void hudDraw(void) {
     /* The four-way test has to nest under the `== 4` rather than join it as a
      * fifth && term: left-associated && would fold the first two into the
      * bitwise form and lose the ROM's separate bne. */
-    if (gGameState[0].mode == 4) {
-        if (gGameState[0].level != 0x2B && gGameState[0].level != 0x27 &&
-            gGameState[0].level != 0x2C && gGameState[0].level != 0x2D) {
+    if (gGameState[0].mode == GAME_MODE_LEVEL) {
+        if (gGameState[0].level != LEVEL_PRESENT && gGameState[0].level != LEVEL_SPBTWEEN &&
+            gGameState[0].level != LEVEL_FLYTHRU && gGameState[0].level != LEVEL_FLYTHRU2) {
             hudDrawStatus();
         }
     }
 
-    if (gGameState[0].mode == 4 && gGameState[0].level == 0x2C) {
+    if (gGameState[0].mode == GAME_MODE_LEVEL && gGameState[0].level == LEVEL_FLYTHRU) {
         if (D_801ED62C != NULL) {
             D_801ED62C->a = (sineWave(2.0f, gModeFrames / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
         }
@@ -1435,7 +1435,7 @@ void screenFadeOut(void) {
     gGameState[0].fade = 0;
     gGameState[0].fadeTarget = 300;
     gGameState[0].starFade = 0;
-    if (gGameState[0].mode == 4 || gGameState[0].mode == 1) {
+    if (gGameState[0].mode == GAME_MODE_LEVEL || gGameState[0].mode == GAME_MODE_MENU) {
         gGameState[0].starFadeTarget = 600;
     } else {
         gGameState[0].starFadeTarget = 0;
@@ -1447,7 +1447,7 @@ void screenFadeIn(void) {
     gGameState[0].fade = 300;
     gGameState[0].fadeTarget = 0;
     gGameState[0].starFadeTarget = 0;
-    if (gGameState[0].mode == 4 || gGameState[0].mode == 1 || gGameState[0].mode == 9 || gGameState[0].mode == 7) {
+    if (gGameState[0].mode == GAME_MODE_LEVEL || gGameState[0].mode == GAME_MODE_MENU || gGameState[0].mode == GAME_MODE_END_OF_WORLD || gGameState[0].mode == GAME_MODE_END_OF_LEVEL) {
         gGameState[0].starFade = 600;
     } else {
         gGameState[0].starFade = 0;
@@ -1638,11 +1638,11 @@ static void hudDrawStatus(void) {
         }
     }
 
-    sprintf(gHudMeters[1].text->text, "%8d", gPlayerStats[0]);
+    sprintf(gHudMeters[1].text->text, "%8d", gPlayerStats[PSTAT_SCORE]);
 
     /* Three lives pips, filled or empty, drawn from the same two templates. */
     for (i = 0; i < 3; i++) {
-        o = (i < gPlayerStats[3]) ? &D_8028F5A0 : &D_8028F618;
+        o = (i < gPlayerStats[PSTAT_HEALTH]) ? &D_8028F5A0 : &D_8028F618;
         o->scaleX = o->scaleY = gHudMeters[2].value;
         o->a = gHudMeters[2].alpha;
         o->x = (f32)(i * 0x10 + 0x20);
@@ -1682,12 +1682,12 @@ static void hudDrawStatus(void) {
      * text.c's builtin-conflicting `s32 strlen(u8 *)`, or with a
      * plain func_801D20F8 extern, the base is fetched after the jal into $v1
      * and the function drops to 1072/1068. */
-    sprintf(gHudMeters[3].text->text, "%2d", gPlayerStats[2] < 0 ? 0 : gPlayerStats[2]);
+    sprintf(gHudMeters[3].text->text, "%2d", gPlayerStats[PSTAT_LIVES] < 0 ? 0 : gPlayerStats[PSTAT_LIVES]);
     gHudMeters[3].text->text[strlen(gHudMeters[3].text->text)] = '*';
     gHudMeters[3].text->text[strlen(gHudMeters[3].text->text) + 1] = 0;
 
-    if (gGameState[0].level == 13 || gGameState[0].level == 18 || gGameState[0].level == 23 ||
-        gGameState[0].level == 40 || gGameState[0].level == 28) {
+    if (gGameState[0].level == LEVEL_ATLANTIS_BOSS || gGameState[0].level == LEVEL_CARNIVAL_BOSS || gGameState[0].level == LEVEL_PIRATES_BOSS ||
+        gGameState[0].level == LEVEL_SPACE_BOSS_2 || gGameState[0].level == LEVEL_PREHIST_BOSS) {
         /* Boss levels: one panel per full boss-bar segment, then the partly
          * drained segment, forced white while the boss flashes.
          *
@@ -1728,7 +1728,7 @@ static void hudDrawStatus(void) {
         D_80289320.a = gHudMeters[0].alpha;
         D_80289320.scaleX = D_80289320.scaleY = gHudMeters[0].value;
         screenSprDraw(&D_80289320);
-        if (gPlayerStats[1] >= gGaribTotal && gGaribTotal > 0) {
+        if (gPlayerStats[PSTAT_GARIBS] >= gGaribTotal && gGaribTotal > 0) {
             /* All collected: pulse the label. The 2147483648.0f in the pool is
              * gcc's float-to-unsigned bias for the u8 store, not a constant the
              * author wrote. */
@@ -1742,7 +1742,7 @@ static void hudDrawStatus(void) {
             gHudMeters[0].text->b = 0;
             gHudMeters[0].text->r = gHudMeters[0].text->g = 0xFF;
         }
-        sprintf(gHudMeters[0].text->text, "%d/%d", gPlayerStats[1], gGaribTotal);
+        sprintf(gHudMeters[0].text->text, "%d/%d", gPlayerStats[PSTAT_GARIBS], gGaribTotal);
     }
 
     gDPPipeSync(gDisplayListHead++);

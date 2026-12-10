@@ -683,8 +683,8 @@ static void carnivalBossUpdate(void) {
             screenFadeSet(0xFA, 0x78, 0x50, 0x104, -30);
         }
         if (sCarnivalBlastTimer == 0) {
-            pclSpawn(0xE, &gBossWeapon.pos, &gVec3Zero, 0, 0);
-            pclSpawn(0xF, &gBossWeapon.pos, &gVec3Zero, 0, 0);
+            pclSpawn(PCL_POPA, &gBossWeapon.pos, &gVec3Zero, 0, 0);
+            pclSpawn(PCL_POPB, &gBossWeapon.pos, &gVec3Zero, 0, 0);
             pclRingScaled(&gBossWeapon.pos, 6, 0.0f, 8.0f);
             pclRingScaled(&gBossWeapon.pos, 6, 8.0f, 2.0f);
             quakeStartAt(&gBossWeapon.pos, 6, 1500.0f, 700.0f, 1, 2);
@@ -803,7 +803,7 @@ static void fearBossUpdate(void) {
     gCamera.unk14C = 1;
     gCamera.unk150 = atan2Table(gPlayerActor.pos.x, gPlayerActor.pos.z);
     gCamera.unk154 = 0.7f;
-    if (p != NULL && gPlayerActor.col->unk189 == 0 && gPlayerActor.stats->state == 0x13 && gPlayer.stateFrames == 1 && p->path->reached < 4 && p->id > 0) {
+    if (p != NULL && gPlayerActor.col->unk189 == 0 && gPlayerActor.stats->state == PLAYER_STATE_POUND_LAND && gPlayer.stateFrames == 1 && p->path->reached < 4 && p->id > 0) {
         if (p->id < 5) {
             p->path->wait = 1;
             p->path->dir = 1;
@@ -1227,7 +1227,7 @@ static void prehistBossUpdate(void) {
     box.size.y = 370.0f;
     box.size.z = 300.0f;
     if (boxContains(&box, &gPlayerActor.pos)) {
-        if (playerHoldsBall() == 1 || gPlayerActor.stats->state == 0x14) {
+        if (playerHoldsBall() == 1 || gPlayerActor.stats->state == PLAYER_STATE_ON_BALL) {
             playerSetState(9);
         }
     }
@@ -1239,7 +1239,7 @@ static void prehistBossUpdate(void) {
             nmeStartAttack(o);
             nmeSetStep(o, 0, 0);
         }
-        if (o->ai.attackTime != 0 && (gPlayer.deathTimer != 0 || gPlayerStats[21] != 0)) {
+        if (o->ai.attackTime != 0 && (gPlayer.deathTimer != 0 || gPlayerStats[PSTAT_HURT_FRAMES] != 0)) {
             nmeEndAttack(o);
             o->ai.cooldown = 400;
             nmeSetStep(o, o->ai.step, 0);
@@ -1498,7 +1498,7 @@ static void spaceBoss2Update(void) {
             bulletFire(&gPlayerActor, 0x19, 0);
         }
     } else {
-        gPlayerStats[21] = 3;
+        gPlayerStats[PSTAT_HURT_FRAMES] = 3;
     }
 }
 

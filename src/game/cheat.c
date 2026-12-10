@@ -466,7 +466,7 @@ void cheatNameScroll(void) {
     textPrint(0x70, 200 - gCheatTextTick * 2, 0xFF, 0xFF, 0xFF, MIN(0x1FE - gCheatTextTick * sCheatFadeRate, 255), 1.0f, 1.0f, 1,
                   sCheatCodeShown, 0);
     if ((gModeFrames & 1) && gCheatTextTick >= 3) {
-        debrisBurst(randInt(60) + 130, 200 - gCheatTextTick * 2, 2, 0);
+        debrisBurst(randInt(60) + 130, 200 - gCheatTextTick * 2, 2, DEBRIS_SPARK);
     }
 }
 

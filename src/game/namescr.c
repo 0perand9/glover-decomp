@@ -470,7 +470,7 @@ s32 levelSelectStart(MenuInput *input, State *state) {
     screenFadeUpdate();
     memFill(gFramebuffer0, 0, 0x25800);
     memFill(gFramebuffer1, 0, 0x25800);
-    cheatStart(2);
+    cheatStart(GAME_MODE_LEVEL_SELECT);
     return 1;
 }
 

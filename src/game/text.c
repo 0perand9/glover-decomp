@@ -325,7 +325,7 @@ void textLoadFonts(void) {
 
     D_80201004 = 0;
     gModeFrames = 0;
-    texBankLoad(10);
+    texBankLoad(TEX_BANK_FONT);
     texFind(&sFontBigPic, crcString("bigfinal.bmp"), 0);
     texFind(&gFontHelpPic, crcString("helpfnt3.bmp"), 0);
     sFontBig.unkC = sFontBigPic;

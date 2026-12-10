@@ -283,19 +283,19 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
         }
         break;
     case CAMEO_OP_FLAG_ENEMY:
-        gNmes[step->target - 1].ai.flags |= 0x100;
+        gNmes[step->target - 1].ai.flags |= NME_FLAG_HELD;
         break;
     case CAMEO_OP_MOVE:
         switch (step->target) {
         case -7:
             pos = &gNmes[1].actor.pos;
-            pclSpawn(0xF, &step->arg.v, &gVec3Zero, 0, 0);
+            pclSpawn(PCL_POPB, &step->arg.v, &gVec3Zero, 0, 0);
             pclBurst(&step->arg.v, 5, 0x13);
             for (i = 0; i < 10; i++) {
                 d.x = randInt(11) - 5;
                 d.z = randInt(11) - 5;
                 d.y = randInt(6) + 3;
-                pcl = pclSpawn(0x10, &step->arg.v, &d, 0, 0);
+                pcl = pclSpawn(PCL_P, &step->arg.v, &d, 0, 0);
                 if (pcl != NULL) {
                     pcl->act.timer = 5;
                     pcl->act.beh->damping = 0.6f;
@@ -426,7 +426,7 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
             gCamera.unk1B4 = 1;
         } else if (step->op == CAMEO_OP_ATTACH) {
         } else if (step->op == CAMEO_OP_FLAG_ENEMY) {
-            gNmes[step->target - 1].ai.flags &= ~0x100;
+            gNmes[step->target - 1].ai.flags &= ~NME_FLAG_HELD;
         }
     }
     if (step->length != 0) {
@@ -465,16 +465,16 @@ s32 setPresent(void) {
 void presentUpdate(void) {
     gCamera.unk1B4 = 0;
     if (gPlayerActor.stats != NULL) {
-        if (gPlayerActor.stats->state == 0x13 && gPlayer.stateFrames == 8) {
+        if (gPlayerActor.stats->state == PLAYER_STATE_POUND_LAND && gPlayer.stateFrames == 8) {
             D_801EFCFC = 0;
             gBall.pos.x = gPlayerActor.pos.x;
             gBall.pos.y = gPlayerActor.pos.y - 0.5;
             gBall.pos.z = gPlayerActor.pos.z;
             gBall.flags |= 0x19;
-            playerSetState(0x14);
+            playerSetState(PLAYER_STATE_ON_BALL);
             pclBurst(&gPlayerActor.pos, 6, 0x13);
             pclBurst(&gBall.pos, 8, 0x15);
-        } else if (gPlayerActor.stats->state == 0x14 && gPlayer.stateFrames == 10) {
+        } else if (gPlayerActor.stats->state == PLAYER_STATE_ON_BALL && gPlayer.stateFrames == 10) {
             powerUpStart(-1, -1);
             gBall.col->spheres[0].unk1C = 15.0f;
         }

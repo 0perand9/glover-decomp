@@ -149,7 +149,7 @@ s32 timeTrialStart(MenuInput *input, State *state) {
     screenFadeUpdate();
     memFill(gFramebuffer0, 0, 0x25800);
     memFill(gFramebuffer1, 0, 0x25800);
-    cheatStart(0xF);
+    cheatStart(GAME_MODE_TIME_TRIAL);
     return 1;
 }
 
@@ -291,7 +291,7 @@ static s32 logoScreens(MenuInput *input, State *state) {
     s32 i;
 
     if (sLogoTick == 0) {
-        texBankLoad(0);
+        texBankLoad(TEX_BANK_TITLE);
         gViewFar = 30000;
     }
     if (sLogoTick == 1) {
@@ -395,7 +395,7 @@ void killTitle(void) {
     gGameState[0].fadeTarget = 300;
     screenFadeUpdate();
     fgObjsFree();
-    gGameState[0].mode = 4;
+    gGameState[0].mode = GAME_MODE_LEVEL;
     gMenuState = MENU_TITLE;
     gMenuNextState = MENU_TITLE;
     gMenuStep = MENU_STEPS;
@@ -731,7 +731,7 @@ void doMenu(void) {
         gGameState[0].fadeTarget = 300;
         if (gMenuState != MENU_LOGOS) {
             if (gMenuKeepBanks == 0) {
-                texBankLoad(0);
+                texBankLoad(TEX_BANK_TITLE);
                 objBankLoad(70);
             }
             gMenuKeepBanks = 0;

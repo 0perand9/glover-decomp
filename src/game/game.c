@@ -700,7 +700,7 @@ void loadLevel(s32 level) {
     stopDrawing("loadlevel");
     gStatMtxBuilt = 0;
     D_801E7468 = 0;
-    gPlayerStats[1] = 0;
+    gPlayerStats[PSTAT_GARIBS] = 0;
     D_8029F5D0 = 0;
     D_8029F968 = 0;
     gGameState[0].level = level;
@@ -716,11 +716,11 @@ void loadLevel(s32 level) {
     debugPrint(sprintf(gDebugBuf, "Loading Level: %s\n-----------------------------------------------\n", gLevels[level].name));
     gNmeCount = 0;
     nmeClearTypeCounts();
-    texBankLoad(2);
+    texBankLoad(TEX_BANK_GENERIC);
     gShowPadSprites = 0;
     if (gDemoMode == 2) {
         gShowPadSprites = 1;
-        texBankLoad(0x12);
+        texBankLoad(TEX_BANK_RCDEMO);
         screenObjInit(&gPadSprites[0], "padnobut1.bmp", 0x2E, 0xB6, 0, 1);
         screenObjInit(&gPadSprites[1], "padnobut2.bmp", 0x5E, 0xB6, 0, 1);
         screenObjInit(&gPadSprites[2], "a_button.bmp", 0x5C, 0xAB, 0, 1);
@@ -747,7 +747,7 @@ void loadLevel(s32 level) {
         if (gGameState[0].level == LEVEL_WAYROOM) {
             texBankLoad(sWorlds[0].texBank);
         } else if (gGameState[0].level == LEVEL_PRESENT) {
-            texBankLoad(0xC);
+            texBankLoad(TEX_BANK_PRESENT);
         } else {
             texBankLoad(sWorlds[gGameState[0].world].texBank);
         }
@@ -759,20 +759,20 @@ void loadLevel(s32 level) {
         if (gGameState[0].level == LEVEL_OUTRO) {
             cueTableSet(D_801EF894);
         }
-        texBankLoad(0xB);
+        texBankLoad(TEX_BANK_CAMEO);
     }
     if (gGameState[0].level == LEVEL_CARNIVAL_BONUS) {
         if (gCheatsOn & CHEAT_BIT(CHEAT_SECRET_CHEAT)) {
             sSecretBankToggle = 1 - sSecretBankToggle;
             texBankLoad(sSecretBankToggle + 0x10);
         } else {
-            texBankLoad(0xF);
+            texBankLoad(TEX_BANK_CKBONUS);
         }
     }
     if (level != LEVEL_FLYTHRU) {
         objBankLoad(1);
     } else {
-        texBankLoad(0xD);
+        texBankLoad(TEX_BANK_FLYTHRU);
         objBankLoad(0x45);
     }
     objBankLoad(gLevels[gGameState[0].level].objBank);
@@ -849,13 +849,13 @@ void titleScn(void) {
         }
         sTitleText[0] = textPrint(0xA0, 0x8C, 0xFF, 0xFF, 0xFF,
                                       (sTitleCursor == 0) ? 0xFF : 100,
-                                      1.0f, 1.0f, 0, gMsgMenu[0][gGameState[0].language], 1);
+                                      1.0f, 1.0f, 0, gMsgMenu[MSG_MENU_START][gGameState[0].language], 1);
         sTitleText[1] = textPrint(0xA0, 0xAA, 0xFF, 0xFF, 0xFF,
                                       (sTitleCursor != 1) ? 150 : 0xFF,
-                                      1.0f, 1.0f, 0, gMsgMenu[1][gGameState[0].language], 1);
+                                      1.0f, 1.0f, 0, gMsgMenu[MSG_MENU_PRACTICE][gGameState[0].language], 1);
         sTitleText[2] = textPrint(0xA0, 0xC8, 0xFF, 0xFF, 0xFF,
                                       (sTitleCursor == 2) ? 0xFF : 150,
-                                      1.0f, 1.0f, 0, gMsgMenu[2][gGameState[0].language], 1);
+                                      1.0f, 1.0f, 0, gMsgMenu[MSG_MENU_OPTIONS][gGameState[0].language], 1);
     }
     gScreenTick = gScreenTick + 1;
     if (sTitleRepeat == 0) {
@@ -1065,7 +1065,7 @@ void timeTrial(void) {
             }
         }
         sTimeTrialText[11][0] = textPrint(0xA0, (line << 1) * spacing, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,
-                                          gMsgDifficulty[2][gGameState[0].language], 1);
+                                          gMsgDifficulty[MSG_DIFF_TIME_TRIAL][gGameState[0].language], 1);
         sTimeTrialRepeat = 0;
         sTimeTrialShown = 999;
         sTimeTrialCount = 0;
@@ -1078,12 +1078,12 @@ void timeTrial(void) {
             }
         }
         textSetFont(1);
-        sTimeTrialText[12][0] = textPrint((s16)(0x104 - textWidth(gMsgSlot[10][gGameState[0].language], 1.0f, 1.0f) / 2),
+        sTimeTrialText[12][0] = textPrint((s16)(0x104 - textWidth(gMsgSlot[MSG_SLOT_BACK][gGameState[0].language], 1.0f, 1.0f) / 2),
                                           0xCA, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,
-                                          gMsgSlot[10][gGameState[0].language], 0);
+                                          gMsgSlot[MSG_SLOT_BACK][gGameState[0].language], 0);
         if (sTimeTrialCount != 0) {
             sTimeTrialText[13][0] = textPrint(0x28, 0xCA, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,
-                                              gMsgSlot[13][gGameState[0].language], 0);
+                                              gMsgSlot[MSG_SLOT_RESET][gGameState[0].language], 0);
         }
         textSetFont(0);
         startDrawing("timetrial");
@@ -1111,10 +1111,10 @@ void timeTrial(void) {
                 if (sTimeTrialPrompt != 0) {
                     sTimeTrialText[line - 1][0] = textPrint(0x28, (s16)(line * spacing + 0x2A), 0xFF, 0xFF, 0xFF,
                                                             (u8)(gScreenTick * 40), 1.0f, 1.3f, 1,
-                                                            gMsgSlot[13][gGameState[0].language], 0);
+                                                            gMsgSlot[MSG_SLOT_RESET][gGameState[0].language], 0);
                     sTimeTrialText[line - 1][1] = textPrint(0xAA, (s16)(line * spacing + 0x2A), 0xFF, 0xFF, 0xFF,
                                                             (u8)(gScreenTick * 40), 1.0f, 1.3f, 1,
-                                                            gMsgSlot[10][gGameState[0].language], 0);
+                                                            gMsgSlot[MSG_SLOT_BACK][gGameState[0].language], 0);
                 } else {
                     sTimeTrialText[line - 1][0] = textPrint(0x28, (s16)(line * spacing + 0x2A), 0xFF, 0xFF, col,
                                                             (u8)(gScreenTick * 40), 1.0f, 1.3f, 1, D_802846F8, 0);
@@ -1140,15 +1140,15 @@ void timeTrial(void) {
         switch (gGameState[0].language) {
         case LANG_ENGLISH:
             fade = sineWave(5.0f, gScreenTick, 0) * 95.0f + 160.0f;
-            textPrint(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 1.0f, 1.0f, 1, gMsgMenu[11][gGameState[0].language], 1);
+            textPrint(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 1.0f, 1.0f, 1, gMsgMenu[MSG_MENU_NO_LEVELS][gGameState[0].language], 1);
             break;
         case LANG_FRENCH:
             fade = sineWave(5.0f, gScreenTick, 0) * 95.0f + 160.0f;
-            textPrint(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 0.8f, 0.8f, 1, gMsgMenu[11][gGameState[0].language], 1);
+            textPrint(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 0.8f, 0.8f, 1, gMsgMenu[MSG_MENU_NO_LEVELS][gGameState[0].language], 1);
             break;
         case LANG_GERMAN:
             fade = sineWave(5.0f, gScreenTick, 0) * 95.0f + 160.0f;
-            textPrint(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 0.8f, 0.8f, 1, gMsgMenu[11][gGameState[0].language], 1);
+            textPrint(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 0.8f, 0.8f, 1, gMsgMenu[MSG_MENU_NO_LEVELS][gGameState[0].language], 1);
             break;
         }
     }
@@ -1230,7 +1230,7 @@ void timeTrial(void) {
             stNewLevel(sTimeTrialLevels[sTimeTrialCursor]);
         } else {
             gGameState[0].mode = GAME_MODE_MENU;
-            gMenuState = 1;
+            gMenuState = MENU_TITLE;
             gMenuStep = 0;
         }
     }
@@ -1258,10 +1258,10 @@ void gameInitNew(void) {
     gGameState[0].exitFlags = 0;
     gPlayer.idleFrames = 0;
     memZero(gPlayerStats, 100);
-    gSaveSlots[gSaveSlotIndex].unk10 = gPlayerStats[2] =
+    gSaveSlots[gSaveSlotIndex].unk10 = gPlayerStats[PSTAT_LIVES] =
         gDifficulties[gSaveSlots[gSaveSlotIndex].unk11].lives;
-    gPlayerStats[3] = 3;
-    gPlayerStats[22] = 15;
+    gPlayerStats[PSTAT_HEALTH] = 3;
+    gPlayerStats[PSTAT_POTION] = 15;
     gCamera.follow = &gPlayerActor.pos;
     gCamera.wantDist = 180.0f;
 }
@@ -1289,12 +1289,12 @@ void gameInitFromSlot(void) {
     gSavedBallLevel = -1;
     gPlayer.idleFrames = 0;
     memZero(gPlayerStats, 100);
-    gPlayerStats[2] = (gSaveSlots[gSaveSlotIndex].unk10 < 3)
+    gPlayerStats[PSTAT_LIVES] = (gSaveSlots[gSaveSlotIndex].unk10 < 3)
                         ? 3
                         : gSaveSlots[gSaveSlotIndex].unk10;
-    gPlayerStats[3] = 3;
-    gPlayerStats[22] = 15;
-    gPlayerStats[0] = gSaveSlots[gSaveSlotIndex].unk0C;
+    gPlayerStats[PSTAT_HEALTH] = 3;
+    gPlayerStats[PSTAT_POTION] = 15;
+    gPlayerStats[PSTAT_SCORE] = gSaveSlots[gSaveSlotIndex].unk0C;
     gCamera.follow = &gPlayerActor.pos;
     gCamera.wantDist = 180.0f;
     gInitials[0] = gSaveSlots[gSaveSlotIndex].unk00;
@@ -1306,7 +1306,7 @@ void gameInitFromSlot(void) {
  * and open-coded in stNewLevel. */
 __inline void func_8011FD64(void) {
     gPlayer.idleFrames = 0;
-    gPlayerStats[22] = 15;
+    gPlayerStats[PSTAT_POTION] = 15;
 }
 
 /* The subsystem init run: every list of a level emptied. `__inline`, not
@@ -1634,9 +1634,9 @@ void eolScn(void) {
         gViewFar = 1000;
         D_802978E8.unk00.x = 5000.0f;
         if (gGameState[0].world < WORLD_PREHIST) {
-            texBankLoad(1);
+            texBankLoad(TEX_BANK_LEVELEND);
         } else {
-            texBankLoad(0xE);
+            texBankLoad(TEX_BANK_LEVELEND2);
         }
         objBankLoad(0x46);
         screenFadeIn();
@@ -1790,14 +1790,14 @@ void eolScn(void) {
         }
     }
     if (sEolTick > 150) {
-        if (gPlayerStats[1] != 0) {
+        if (gPlayerStats[PSTAT_GARIBS] != 0) {
             if (sEolTick & 1) {
-                gPlayerStats[1]--;
+                gPlayerStats[PSTAT_GARIBS]--;
                 sfxPlay(0x8C, 100, 0x80, 0x80);
                 scoreAdd(10);
             }
         }
-        if (gPlayerStats[1] == 0 && sEolHoldTimer == -1) {
+        if (gPlayerStats[PSTAT_GARIBS] == 0 && sEolHoldTimer == -1) {
             sEolHoldTimer = 60;
         }
     }
@@ -1821,15 +1821,15 @@ void eolScn(void) {
             g = 0xFF;
             r = 0xFF;
         }
-        sprintf(D_802846F8, "%4d/%d", gPlayerStats[1], D_80299394[0]);
+        sprintf(D_802846F8, "%4d/%d", gPlayerStats[PSTAT_GARIBS], D_80299394[0]);
         textPrint((s16)gEolSlides[5].x, (s16)gEolSlides[5].y, r, g, b, 0xFF, 1.0f, 1.0f, 1, D_802846F8, 1);
-        sprintf(D_802846F8, "%6d", gPlayerStats[0]);
+        sprintf(D_802846F8, "%6d", gPlayerStats[PSTAT_SCORE]);
         textPrint((s16)gEolSlides[6].x, (s16)gEolSlides[6].y, 0xFF, 0xFF, 0xFF, D_801F9548.a, 1.0f,
                       1.0f, 1, D_802846F8, 1);
     }
     if (sEolPrevBest >= (s32)sLevelTime && (gGameState[0].exitFlags & 2) && (sEolTick & 1)) {
         wobble = (s32)(sineWave(15.0f, sEolTick, 0) * 20.0f);
-        debrisBurst(gEolSlides[1].x + wobble, gEolSlides[1].y + randInt(11) - 5.0f, randInt(3) + 3, 6);
+        debrisBurst(gEolSlides[1].x + wobble, gEolSlides[1].y + randInt(11) - 5.0f, randInt(3) + 3, DEBRIS_SPARK_DRIFT);
     }
     sEolTick++;
     if ((sEolHoldOff == 0 && gPads[gPadPort].pressed[0] != 0) || sEolHoldTimer == 0) {
@@ -1847,7 +1847,7 @@ void eolScn(void) {
         sEolTick = 0;
         fgObjsFree();
         freeScn();
-        scoreAdd(gPlayerStats[1] * 10);
+        scoreAdd(gPlayerStats[PSTAT_GARIBS] * 10);
         stNewLevel(gGameState[0].level);
     }
 }
@@ -1924,9 +1924,9 @@ void eowScn(void) {
         gFog.g = 0;
         D_802978E8.unk00.x = 5000.0f;
         if (gGameState[0].prevWorld < WORLD_PREHIST) {
-            texBankLoad(1);
+            texBankLoad(TEX_BANK_LEVELEND);
         } else {
-            texBankLoad(0xE);
+            texBankLoad(TEX_BANK_LEVELEND2);
         }
         objBankLoad(0x46);
         sEowBackdrop = jalloc(0x70, 1, "Backdrop");
@@ -1958,7 +1958,7 @@ void eowScn(void) {
     pauseMenuUpdate();
     if (sEowTick >= 0x47 && (sEowTick & 1)) {
         t = (s32)(sineWave(5.0f, sEowTick, 0) * 40.0f);
-        debrisBurst(t + 160.0f, randInt(11) + 0x41, randInt(3) + 3, 6);
+        debrisBurst(t + 160.0f, randInt(11) + 0x41, randInt(3) + 3, DEBRIS_SPARK_DRIFT);
     }
     debrisUpdateAll();
     if (sEowTick < 20) {
@@ -1967,9 +1967,9 @@ void eowScn(void) {
         sEowHeadingBounces = 0;
     }
     textPrint((s16)(sEowWellX[gGameState[0].language] - sEowHeadingX), 0x46, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1,
-                  gMsgLevelDone[0][gGameState[0].language], 1);
+                  gMsgLevelDone[MSG_DONE_WELL][gGameState[0].language], 1);
     textPrint((s16)(sEowDoneX[gGameState[0].language] + sEowHeadingX), 0x46, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1,
-                  gMsgLevelDone[3][gGameState[0].language], 1);
+                  gMsgLevelDone[MSG_DONE_DONE][gGameState[0].language], 1);
     k = textWidth(gMsgTimeUp[gGameState[0].prevWorld][gGameState[0].language], 1.0f, 1.0f);
     x = 160.0 - (f32)k / 2.0;
     for (i = 0; i < sEowLetterCount; i++) {
@@ -1978,14 +1978,14 @@ void eowScn(void) {
         x += textWidth(&sEowLetters[i * 2], 1.0f, 1.0f) - 3;
     }
     textPrint((s16)(160.0f - sEowLetterY[19]), 0xB4, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1,
-                  gMsgLevelDone[1][gGameState[0].language], 1);
+                  gMsgLevelDone[MSG_DONE_COMPLETE][gGameState[0].language], 1);
     if (bonusLevelOpen() != 0) {
         textPrint((s16)(sEowLetterY[15] + 160.0f), 0xD2, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1,
-                      gMsgLevelDone[2][gGameState[0].language], 1);
+                      gMsgLevelDone[MSG_DONE_BONUS_OPEN][gGameState[0].language], 1);
     } else {
         textSetFont(1);
         textPrint((s16)(sEowLetterY[15] + 160.0f), 0xD2, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1,
-                      gMsgLevelDone[4][gGameState[0].language], 1);
+                      gMsgLevelDone[MSG_DONE_MISSED_GARIBS][gGameState[0].language], 1);
         textSetFont(0);
     }
     gFgObjs[2]->pos.y = sEowWaveY * 1.7 + 87.0;
@@ -2141,7 +2141,7 @@ static void outroSummary(void) {
     if (++D_801E7468 == 2) {
         sOutroSummarySlide = 320.0f;
         saveRecordSlot(0);
-        hiScoreInsert(gPlayerStats[0]);
+        hiScoreInsert(gPlayerStats[PSTAT_SCORE]);
     }
     if ((D_801E7468 >= 20 && sOutroSummaryHoldOff == 0 && gPads[gPadPort].pressed[0] != 0) ||
         D_801E7468 == 200) {
@@ -2162,11 +2162,11 @@ static void outroSummary(void) {
         }
         if (D_801E7468 == 26) {
             for (i = 0; i < 10; i++) {
-                debrisBurst(8 + i * 32 + randInt(8), 30, 4, 6);
+                debrisBurst(8 + i * 32 + randInt(8), 30, 4, DEBRIS_SPARK_DRIFT);
             }
         }
         textPrint(160, 30, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1,
-                      gMsgLevelEnd[0][gGameState[0].language], 1);
+                      gMsgLevelEnd[MSG_END_CONGRATULATIONS][gGameState[0].language], 1);
     }
     for (i = 0; i < 6; i++) {
         mask = 1 << (i * 5 + 4);
@@ -2176,7 +2176,7 @@ static void outroSummary(void) {
     }
     if (n != 0) {
         lang = &gGameState[0].language;
-        sprintf(buf, "%s %d", gMsgLevelEnd[1][*lang], n);
+        sprintf(buf, "%s %d", gMsgLevelEnd[MSG_END_YOU_MISSED][*lang], n);
         scale = 0.9f;
         if (*lang == LANG_ENGLISH) {
             scale = 1.0f;
@@ -2184,7 +2184,7 @@ static void outroSummary(void) {
         textPrint((s16)(sOutroSummarySlide + 160.0f), 85, 0xFF, 0xFF, 0xFF, 0xFF,
                       scale, scale, 1, buf, 1);
         textPrint((s16)(160.0f - sOutroSummarySlide), 120, 0xFF, 0xFF, 0xFF, 0xFF,
-                      scale, scale, 1, gMsgLevelEnd[2][*lang], 1);
+                      scale, scale, 1, gMsgLevelEnd[MSG_END_BONUS_LEVELS][*lang], 1);
     }
     if (screenFadeIsOut() != 0) {
         sOutroSummaryHoldOff = 0;
@@ -2259,7 +2259,7 @@ void levelTransition(void) {
             if (gGameState[0].exitObj != NULL) {
                 vecXZCombine(&gBall.pos, &gBall.pos, 0.8f, &((Plat *)gGameState[0].exitObj)->act.pos, 0.2f);
                 gBall.pos.y = ((Plat *)gGameState[0].exitObj)->act.pos.y + 6.0f + gBall.radius;
-                gPlayerActor.stats->state = 3;
+                gPlayerActor.stats->state = PLAYER_STATE_BALL;
             }
             if (--gWarpTimer == 40) {
                 sfxPlayAt(0x14E, &gPlayerActor.pos, 100, 0x9B);
@@ -2507,7 +2507,7 @@ void levelTransition(void) {
         }
         if (gGameState[0].level >= LEVEL_FLYTHRU && gGameState[0].level <= LEVEL_FLYTHRU2) {
             gGameState[0].mode = GAME_MODE_MENU;
-            gMenuState = 1;
+            gMenuState = MENU_TITLE;
             gMenuKeepBanks = 0;
             gPauseBlocked = 0;
         }
@@ -2522,7 +2522,7 @@ void levelTransition(void) {
                 sLevelTime < gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].score) {
                 gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].score = sLevelTime;
                 gGameState[0].mode = GAME_MODE_MENU;
-                gMenuState = 5;
+                gMenuState = MENU_NAME;
                 gMenuStep = 0;
                 gModeFrames = 0;
                 gScreenTick = 0;
@@ -2593,8 +2593,8 @@ void levelExitObjUpdate(Plat *o) {
             playerLockInput(500);
             gBall.vel.x = gBall.vel.y = gBall.vel.z = 0.0f;
             if (gWarpTimer == 0 && (gGameState[0].exitFlags & 1) == 0) {
-                if (gPlayerActor.stats->state != 3) {
-                    playerSetState(3);
+                if (gPlayerActor.stats->state != PLAYER_STATE_BALL) {
+                    playerSetState(PLAYER_STATE_BALL);
                     gBallState.unk160 = 0;
                 }
                 gCamera.mode = 1;
@@ -2649,7 +2649,7 @@ void levelExitObjUpdate(Plat *o) {
              o->unk18 == EXIT_PORTAL_FEAR || o->unk18 == EXIT_PORTAL_SPACE) &&
             (gGameState[0].exitFlags & 1) == 0 && D_801EFCFC != 2 &&
             vec3Dist(&gBall.pos, &o->act.pos) < o->act.radius) {
-            pclSpawn(0xF, &gBall.pos, &gVec3Zero, 0, 0);
+            pclSpawn(PCL_POPB, &gBall.pos, &gVec3Zero, 0, 0);
             pclBurst(&gBall.pos, 5, 0x13);
             gBall.pos.x = 0.0f;
             gBall.pos.y = -5000.0f;
@@ -2782,7 +2782,7 @@ void gameOverUpdate(void) {
         sGameOverSpeed = 0.0f;
         sGameOverY[0] = -32.0f;
         sGameOverY[1] = 288.0f;
-        hiScoreInsert(gPlayerStats[0]);
+        hiScoreInsert(gPlayerStats[PSTAT_SCORE]);
     }
     speed = sGameOverSpeed + 1.5;
     sGameOverY[0] = sGameOverY[0] + speed;
@@ -3233,7 +3233,7 @@ void pauseMenuUpdate(void) {
         alpha = sPauseAlpha;
     }
     textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (sPauseCursor == 0) ? 1.0f : 0.8f,
-                  (sPauseCursor == 0) ? 1.0f : 0.8f, 1, gMsgPauseMenu[0][gGameState[0].language], 1);
+                  (sPauseCursor == 0) ? 1.0f : 0.8f, 1, gMsgPauseMenu[MSG_PAUSE_CONTINUE][gGameState[0].language], 1);
     y += 20;
     if (sPauseLineOn[0] != 0) {
         if (sPauseLines[sPauseCursor] == 1 && !(D_80201004 & 4)) {
@@ -3243,7 +3243,7 @@ void pauseMenuUpdate(void) {
         }
         row = (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_TIME_TRIAL) ? 4 : 1;
         if (sPauseCheckpointCount >= 2 && row == 1) {
-            sprintf(buf, "%s %d/%d", gMsgPauseMenu[1][gGameState[0].language], sPauseCheckpoint + 1, sPauseCheckpointCount);
+            sprintf(buf, "%s %d/%d", gMsgPauseMenu[MSG_PAUSE_CHECKPOINT][gGameState[0].language], sPauseCheckpoint + 1, sPauseCheckpointCount);
         } else {
             sprintf(buf, "%s", gMsgPauseMenu[row][gGameState[0].language]);
         }
@@ -3259,12 +3259,12 @@ void pauseMenuUpdate(void) {
         }
         if (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_TIME_TRIAL) {
             textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (sPauseLines[sPauseCursor] == 2) ? 1.0f : 0.8f,
-                          (sPauseLines[sPauseCursor] == 2) ? 1.0f : 0.8f, 1, gMsgDifficulty[2][gGameState[0].language],
+                          (sPauseLines[sPauseCursor] == 2) ? 1.0f : 0.8f, 1, gMsgDifficulty[MSG_DIFF_TIME_TRIAL][gGameState[0].language],
                           1);
         } else {
             textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (sPauseLines[sPauseCursor] == 2) ? 1.0f : 0.8f,
                           (sPauseLines[sPauseCursor] == 2) ? 1.0f : 0.8f, 1,
-                          gMsgPauseMenu[2][gGameState[0].language], 1);
+                          gMsgPauseMenu[MSG_PAUSE_CASTLE][gGameState[0].language], 1);
         }
         y += 20;
     }
@@ -3274,7 +3274,7 @@ void pauseMenuUpdate(void) {
         alpha = sPauseAlpha;
     }
     textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (sPauseLines[sPauseCursor] == 3) ? 1.0f : 0.8f,
-                  (sPauseLines[sPauseCursor] == 3) ? 1.0f : 0.8f, 1, gMsgPauseMenu[3][gGameState[0].language], 1);
+                  (sPauseLines[sPauseCursor] == 3) ? 1.0f : 0.8f, 1, gMsgPauseMenu[MSG_PAUSE_QUIT][gGameState[0].language], 1);
     if (gPads[gPadPort].pressed[3] != 0 && sPauseTick > 12 && sPauseTick < 1000) {
         sPauseTick = 1000;
         sPausePrompt = 0;
@@ -3299,11 +3299,11 @@ void pauseMenuUpdate(void) {
                 if (sPausePrompt != 0) {
                     if (sPausePrompt == 1) {
                         sPauseTick = 1000;
-                        gPlayerStats[2] = gDifficulties[gSaveSlots[gSaveSlotIndex].unk11].lives;
-                        gPlayerStats[3] = 3;
+                        gPlayerStats[PSTAT_LIVES] = gDifficulties[gSaveSlots[gSaveSlotIndex].unk11].lives;
+                        gPlayerStats[PSTAT_HEALTH] = 3;
                         levelExitRequest(EXIT_RESTART, 1, 0);
                         gGaribTotal = 0;
-                        gPlayerStats[0] = 0;
+                        gPlayerStats[PSTAT_SCORE] = 0;
                         sPausePrompt = 0;
                     } else {
                         sPausePrompt = 0;
@@ -3315,8 +3315,8 @@ void pauseMenuUpdate(void) {
                         }
                     }
                 } else {
-                    sPausePromptL = debrisSpawn(120, y - 40, 0.0f, 0.0f, 4, 1);
-                    sPausePromptR = debrisSpawn(200, y - 40, 0.0f, 0.0f, 5, 1);
+                    sPausePromptL = debrisSpawn(120, y - 40, 0.0f, 0.0f, DEBRIS_YES, 1);
+                    sPausePromptR = debrisSpawn(200, y - 40, 0.0f, 0.0f, DEBRIS_NO, 1);
                     sPausePrompt = 1;
                 }
             } else {
@@ -3334,7 +3334,7 @@ void pauseMenuUpdate(void) {
                 if (sPausePrompt == 1) {
                     sPauseTick = 1000;
                     levelExitRequest(EXIT_TO_HUB, 1, 0);
-                    gPlayerStats[3] = 3;
+                    gPlayerStats[PSTAT_HEALTH] = 3;
                     sPausePrompt = 0;
                 } else {
                     sPausePrompt = 0;
@@ -3346,8 +3346,8 @@ void pauseMenuUpdate(void) {
                     }
                 }
             } else {
-                sPausePromptL = debrisSpawn(120, y - 20, 0.0f, 0.0f, 4, 1);
-                sPausePromptR = debrisSpawn(200, y - 20, 0.0f, 0.0f, 5, 1);
+                sPausePromptL = debrisSpawn(120, y - 20, 0.0f, 0.0f, DEBRIS_YES, 1);
+                sPausePromptR = debrisSpawn(200, y - 20, 0.0f, 0.0f, DEBRIS_NO, 1);
                 sPausePrompt = 1;
             }
             break;
@@ -3373,8 +3373,8 @@ void pauseMenuUpdate(void) {
                     }
                 }
             } else {
-                sPausePromptL = debrisSpawn(100, y, 0.0f, 0.0f, 4, 1);
-                sPausePromptR = debrisSpawn(220, y, 0.0f, 0.0f, 5, 1);
+                sPausePromptL = debrisSpawn(100, y, 0.0f, 0.0f, DEBRIS_YES, 1);
+                sPausePromptR = debrisSpawn(220, y, 0.0f, 0.0f, DEBRIS_NO, 1);
                 sPausePrompt = 1;
             }
             break;
@@ -3496,14 +3496,14 @@ static s32 levelEndSave(void) {
     }
     if (gGameState[0].exitFlags & 2) {
         gSaveSlots[gSaveSlotIndex].unk04 |= 1 << gLevels[gGameState[0].prevLevel].progressIndex;
-        if (gPlayerStats[1] >= D_80299394[1] && D_80299394[1] > 0) {
+        if (gPlayerStats[PSTAT_GARIBS] >= D_80299394[1] && D_80299394[1] > 0) {
             gSaveSlots[gSaveSlotIndex].unk08 |= 1 << gLevels[gGameState[0].prevLevel].progressIndex;
             ret = 1;
         }
     }
     D_80299394[0] = D_80299394[1];
     D_80299394[1] = 0;
-    gSaveSlots[gSaveSlotIndex].unk0C = gPlayerStats[0] + gPlayerStats[1] * 10;
+    gSaveSlots[gSaveSlotIndex].unk0C = gPlayerStats[PSTAT_SCORE] + gPlayerStats[PSTAT_GARIBS] * 10;
     saveRecordSlot(ret);
     saveStoreTimes();
     saveStoreScores();
@@ -3540,7 +3540,7 @@ void func_801282BC(void) {
         gFog.b = 0xC8;
         gFog.enable = 1;
         gViewFar = 0x9C4;
-        texBankLoad(0);
+        texBankLoad(TEX_BANK_TITLE);
         drainSceneList();
         screenFadeIn();
         textSetFont(1);
@@ -3600,8 +3600,8 @@ void selLang(void) {
         sLangTick = 0;
         gGameState[0].language = LANG_ENGLISH;
         stopDrawing("sellang");
-        texBankLoad(0);
-        texBankLoad(2);
+        texBankLoad(TEX_BANK_TITLE);
+        texBankLoad(TEX_BANK_GENERIC);
         debrisInit();
         screenFadeIn();
         objBankLoad(0x46);
@@ -3755,7 +3755,7 @@ void levelExitRequest(s32 reason, s32 freeze, s32 counts) {
             gWorldFrozen = 1;
         }
         if (reason == EXIT_QUIT) {
-            hiScoreInsert(gPlayerStats[0]);
+            hiScoreInsert(gPlayerStats[PSTAT_SCORE]);
         }
     }
 }
@@ -3861,7 +3861,7 @@ static void outroUpdate(void) {
             vec.y -= 14.0f;
             vec.x += randInt(9) - 4;
             vec.z += randInt(9) - 4;
-            pclSpawn(0, &vec, &gVec3Zero, 0, 0);
+            pclSpawn(PCL_SMOKE, &vec, &gVec3Zero, 0, 0);
         }
     }
     if (t >= sOutroThrowFrame && t < sOutroThrowFrame + 1) {
@@ -3884,7 +3884,7 @@ static void outroUpdate(void) {
     if (sOutroFireball != NULL) {
         VSUB(&turn.xyz, &gCamColSphs[0].unk00, &D_801F846C);
         if (VEC_LEN(&turn.xyz) < sOutroFireballSpeed) {
-            pclSpawn(0xF, &sOutroFireball->act.pos, &gVec3Zero, 0, 0);
+            pclSpawn(PCL_POPB, &sOutroFireball->act.pos, &gVec3Zero, 0, 0);
             pclBurst(&sOutroFireball->act.pos, 5, 0x13);
             bulletFree(sOutroFireball);
             sOutroFireball = NULL;
@@ -3911,7 +3911,7 @@ static void outroUpdate(void) {
                 vec.y = 0.2f;
                 vec.z = (randInt(9) - 4) / 7.0f;
             }
-            pcl = pclSpawn(1, &gCamColSphs[1].unk00, &vec, 0, 0);
+            pcl = pclSpawn(PCL_SMK, &gCamColSphs[1].unk00, &vec, 0, 0);
             if (pcl != NULL) {
                 pcl->act.pos.y += sOutroSmokeRise;
                 pcl->spr.pos.y += sOutroSmokeRise;
@@ -3934,7 +3934,7 @@ static void outroUpdate(void) {
                 vec.x = gCamColSphs[i].unk00.x + randInt(19) - 9.0f;
                 vec.y = gCamColSphs[i].unk00.y + randInt(19) - 9.0f;
                 vec.z = gCamColSphs[i].unk00.z + randInt(19) - 9.0f;
-                pclSpawn(10, &vec, &gVec3Zero, 0, 0);
+                pclSpawn(PCL_FARDUS, &vec, &gVec3Zero, 0, 0);
             }
         }
     }
@@ -4378,7 +4378,7 @@ static void introUpdate(void) {
             pos.x = gCamColSphs[i].unk00.x + randInt(19) - 9.0f;
             pos.y = gCamColSphs[i].unk00.y + randInt(19) - 9.0f;
             pos.z = gCamColSphs[i].unk00.z + randInt(19) - 9.0f;
-            pcl = pclSpawn(10, &pos, &gVec3Zero, 0, 0);
+            pcl = pclSpawn(PCL_FARDUS, &pos, &gVec3Zero, 0, 0);
             if (pcl != NULL) {
                 if (a->anim->frame > 373.0f && a->anim->frame < 424.0f) {
                     pcl->act.vel.y = 8.0f;
