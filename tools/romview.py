@@ -551,8 +551,8 @@ class Builder:
     def build(self, f, code):
         """(our words, log) for the candidate, or raise BuildError"""
         cmds = self.commands(f['tu'])
-        stem = os.path.basename(f['tu'])[:-2]              # code_80165340
-        src_rel = f['tu']                                   # src/code_80165340.c
+        stem = os.path.basename(f['tu'])[:-2]              # player.c
+        src_rel = f['tu']                                   # src/game/player.c
         build_pfx = 'build/' + f['tu'][:-2] + '.'           # build/src/code_80165340.
         td = tempfile.mkdtemp(prefix='romview-')
         log = []

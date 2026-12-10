@@ -1,9 +1,9 @@
 # The enemies subsystem
 
-Four files: code_80191120.c (the roster: creation, instancing, per-frame
-update, death, effects), code_80197360.c (the program interpreter and the
-first per-type routines), code_8019A990.c (the rest of the per-type
-routines), code_801A8E30.c (bullets). Every name below is in
+Four files: nme.c (the roster: creation, instancing, per-frame
+update, death, effects), nmeai.c (the program interpreter and the
+first per-type routines), nmetype.c (the rest of the per-type
+routines), bullet.c (bullets). Every name below is in
 notes/names/enemies.tsv with its evidence. Prefixes: `nme` (the ROM's own
 word: "NMEInitInstruction", "NMEADDNORMAL", "NME_FACEPLAYER") and `bullet`
 (jalloc(0x184, 1, "Bullet")).
@@ -29,7 +29,7 @@ reads; enemies was given it as its heaviest reader).
 
 ## Life cycle
 
-1. Level load (code_80182090's parser): `nmeClearTypeCounts`; for each enemy
+1. Level load (landload.c's parser): `nmeClearTypeCounts`; for each enemy
    `nmeCreate(type, x, y, z, arg4, heading)` takes `gNmes[gNmeCount++]`,
    creates the actor from `gNmeModelNames[type]`, `nmeUniqueModel` (a second
    enemy of a type gets its own copy of the model, "UniqObjC"/"UniqAct"/
@@ -53,7 +53,7 @@ reads; enemies was given it as its heaviest reader).
 3. Death: `nmeKill` (opcode 24, effect 1 running out, nmeHit, other files):
    points (`gNmeTypes[type].points`), a garib into `gNmeGaribGroup`, the ball
    released, `actor.unk22 = 2`, the type's death effects (some fire a bullet).
-4. Reset: code_80179810 calls `nmePlace` with the stored `home`/`heading`.
+4. Reset: platform.c calls `nmePlace` with the stored `home`/`heading`.
 
 ## The program
 
@@ -129,7 +129,7 @@ sprite kinds ("" names). Their routines are `bullet<Model>End` /
   (nmeCheckBlocked's step limits: sign of the comparison not settled);
   Bullet.unk15E/unk163; BulletKind.unk94/unkA8/unkAC (go into physics'
   ActBeh); NmeType is complete.
-- code_8019A990's .data/.bss (D_801F01B0.., D_8029F110..): tuning values and
+- nmetype.c's .data/.bss (D_801F01B0.., D_8029F110..): tuning values and
   state of single routines (cannon, robes, robot, spank, babyspk, evilglove,
   evilrobot, hubchicken), to be named with those routines' reading.
 - The offset aliases in linker_scripts/hardcoded_syms.txt (D_801EFDE8,

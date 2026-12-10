@@ -10,7 +10,7 @@ own compile differently as soon as a function touches the object twice (the
 member's address is formed off a shared register, its load does not move
 across a store into the same object, a hoisted address is shared). A function
 written against the free-standing spelling can therefore be a few
-instructions away from the ROM for no other reason. code_8019A990.c closed
+instructions away from the ROM for no other reason. nmetype.c closed
 five long-standing near-misses on exactly this and nothing else.
 
 For every such address the list gives the file, the declaration, the object it
@@ -44,6 +44,8 @@ import proto as P
 import retype as R
 
 ROOT = I.ROOT
+sys.path.insert(0, os.path.join(ROOT, "tools", "refactor"))
+import files as GF  # noqa: E402  (the game's files: tools/refactor/files.tsv)
 
 
 def functions_using(path, sym):
@@ -147,7 +149,7 @@ def main():
                 where = "%s%s%s" % (cname, idx, "" if rel == 0 else " +%d" % rel)
             uses = functions_using(f, d.name)
             un = sorted(asm_refs.get("D_%08X" % a, ()))
-            nm = ["%s (%s%s)" % (fn, fn_file[fn].replace("src/code_", "").replace(".c", ""), ", near-miss" if fn in nearmiss else "") for fn in un]
+            nm = ["%s (%s%s)" % (fn, GF.short(fn_file[fn]), ", near-miss" if fn in nearmiss else "") for fn in un]
             state = "near-miss" if un else "C"
             rows.append(dict(file=f, sym=d.name, decl=I.spell(d.t, d.name), where=where, shared=shared, cfile=cfile,
                              uses=uses, nm=nm, pragmas=len(pragmas), state=state, held=f in P.FROZEN))
@@ -190,7 +192,7 @@ def main():
                 fns = "UNMATCHED: " + ", ".join(r["nm"]) + ("; matched: " + fns if fns else "")
             out.append("| %s%s | `%s` | `%s` | %s | %s |" % (
                 r["file"].replace("src/", ""), " (held: WAITS)" if r["held"] else "", r["decl"], r["where"],
-                "structs.h / variables.h" if r["shared"] else r["cfile"].replace("src/", ""), fns or "-"))
+                "a module header" if r["shared"] else r["cfile"].replace("src/", ""), fns or "-"))
         out.append("")
     # names kept linkable only by a line in hardcoded_syms.txt that derives them
     # from the object that contains them (D_X = D_OBJECT + offset;)

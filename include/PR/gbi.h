@@ -29,11 +29,11 @@ typedef struct Gfx {
 } Gfx;
 
 /* One RSP vertex: position, flag, texture coordinates, colour (G_VTX loads
- * them, 0x10 bytes each). code_8014F400.c, code_80150110.c and
- * code_80188F90.c fill them member by member; a Footprint carries four.
+ * them, 0x10 bytes each). texbank.c, objbank.c and
+ * light.c fill them member by member; a Footprint carries four.
  *
  * The union's alignment member is the SDK's and is not decoration:
- * code_801B7B40.c copies vertices whole, and each copy is four word moves,
+ * worldobj.c copies vertices whole, and each copy is four word moves,
  * which move_by_pieces only emits for an object aligned to 4 or more -- the
  * members alone are 2-aligned and would be copied as eight halfwords. */
 typedef struct Vtx_t {
@@ -50,8 +50,8 @@ typedef union Vtx {
 
 /* The lighting records the RSP reads (G_MOVEMEM): a directional light and
  * the ambient one, each a colour and its copy, the light with a direction.
- * code_80188F90.c builds the frame's lights in them.
- * The SDK's long long alignment: code_80188F90.c had spelled the unions with
+ * light.c builds the frame's lights in them.
+ * The SDK's long long alignment: light.c had spelled the unions with
  * s32 fillers (4-aligned), and every object is byte-identical either way
  * (measured, all 182); the objects of these types the ROM has are 8-aligned
  * anyway (0x80297C38, 0x802991A0, 0x802988C0). */

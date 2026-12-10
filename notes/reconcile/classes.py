@@ -34,6 +34,7 @@ style comparison inside the group says which.
 Same shell as inventory.py.
 """
 import collections
+import glob
 import os
 import re
 import sys
@@ -42,6 +43,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import inventory as I
 
 ROOT = I.ROOT
+sys.path.insert(0, os.path.join(ROOT, "tools", "refactor"))
+import files as GF  # noqa: E402  (the game's files: tools/refactor/files.tsv)
 
 
 def base_rec(t):
@@ -99,14 +102,16 @@ def build(tus, syms):
                 g.find(key(tu, r))
     # a tag include/structs.h declares and leaves incomplete: every definition
     # that completes it is that object by construction
-    shared_tags = set(re.findall(r"^struct (\w+);", open(os.path.join(ROOT, "include", "structs.h")).read(), re.M))
+    shared_tags = set()
+    for hp in glob.glob(os.path.join(ROOT, "include", "*.h")):
+        shared_tags |= set(re.findall(r"^(?:typedef )?struct (\w+)\b", open(hp).read(), re.M))
     by_tag = collections.defaultdict(list)
     for k, r in recs.items():
         if r.tag in shared_tags:
             by_tag[r.tag].append(k)
     for tag, items in by_tag.items():
         for k in items[1:]:
-            g.union(items[0], k, "struct %s (structs.h)" % tag)
+            g.union(items[0], k, "struct %s (include/)" % tag)
     # address
     by_addr = collections.defaultdict(list)
     for tu in tus:
@@ -269,12 +274,12 @@ def emit(members, recs, tag, size):
 
 
 def short(path):
-    return path.replace("src/code_", "").replace(".c", "")
+    return GF.short(path)
 
 
 def main():
-    files = sorted(f for f in os.listdir(os.path.join(ROOT, "src")) if re.match(r"code_[0-9A-F]{8}\.c$", f))
-    tus = [I.load("src/" + f) for f in files]
+    files = sorted(GF.game_files())
+    tus = [I.load(f) for f in files]
     syms = I.symbol_table()
     g, recs = build(tus, syms)
     classes = collections.defaultdict(list)

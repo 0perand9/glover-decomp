@@ -8,17 +8,17 @@ notes/CALL_TREE.md.
 
 | file | what |
 |---|---|
-| code_80139D70 | boot, idleproc, mainproc, gameLoop, controllerThread, graphicsThread, levelUpdate; the graphics state (gfx*) and the frame's tasks |
-| code_8017F25C | the scheduler: the SDK sample scheduler's shape with three threads |
-| code_801802E0 | the profiler (prof*) |
-| code_8013FBC0 | Jalloc and the ROM loader (DMAGetSize, DMAMemory) |
-| code_8012C2B0 | LZSS ("FLA2" files) |
-| code_80139C40 | CRC-32 |
-| code_80132940 | EEPROM save: a command queue (save*) run by controllerThread (eep*) |
-| code_80147000 | maths, the matrix stack, screenObjInit/Add |
-| code_8010C920 | SN's PC file-server client: PCinit..PClseek over the sn* PI helpers, and the debugger's command loop |
-| code_801D41D0, code_801DDE20 | gAcosTable, gAtanTable |
-| code_801E5840 | gSnMemMap, the memory map snMemTransfer walks |
+| main.c | boot, idleproc, mainproc, gameLoop, controllerThread, graphicsThread, levelUpdate; the graphics state (gfx*) and the frame's tasks |
+| sched.c | the scheduler: the SDK sample scheduler's shape with three threads |
+| prof.c | the profiler (prof*) |
+| jalloc.c | Jalloc and the ROM loader (DMAGetSize, DMAMemory) |
+| lzss.c | LZSS ("FLA2" files) |
+| crc.c | CRC-32 |
+| savegame.c | EEPROM save: a command queue (save*) run by controllerThread (eep*) |
+| maths.c | maths, the matrix stack, screenObjInit/Add |
+| libsn.c | SN's PC file-server client: PCinit..PClseek over the sn* PI helpers, and the debugger's command loop |
+| acostab.c, atantab.c | gAcosTable, gAtanTable |
+| memmap.c | gSnMemMap, the memory map snMemTransfer walks |
 
 ## Main records
 
@@ -31,7 +31,7 @@ notes/CALL_TREE.md.
   three OSThreads kept as byte arrays (an OSThread member would raise the
   struct's alignment); clientList; curGfxTask/curAudioTask/waitingGfxTask;
   screenBlack.
-- **GfxTask** (code_80139D70's local type): the SDK's OSScTask with the
+- **GfxTask** (main.c's local type): the SDK's OSScTask with the
   OSTask flattened (type, taskFlags, ucodeBoot ... yieldDataSize). 2 frames x
   10 tasks (gGfxTaskRecords, pointers gGfxTaskPtrs, the current frame's ten
   in gGfxTasks). flags 0x40 = swap the framebuffer after this task.
@@ -52,7 +52,7 @@ gameLoop: controllerThread and graphicsThread, the save loaded (gSaveSigned)
 or defaulted, then per scheduler message (gGameMesgQ): textQueueReap, and on
 a retrace (SchedMsg.code 9) the mode's handler (CALL_TREE.md's mode table).
 gWorldFrozen (set by levelExitRequest's freeze argument) makes levelUpdate
-skip the objects; gPaused (a button in code_80133E60) stops the mode's frame
+skip the objects; gPaused (a button in input.c) stops the mode's frame
 counter while the pause menu runs.
 
 ## Per frame
@@ -76,7 +76,7 @@ counter while the pause menu runs.
   gGfxFreeze (the screenshot) skips the frame altogether.
 - The render-state flags gfxSetRenderMode reads: gRenderXlu (XLU render
   modes), gRenderTexEdge (TEX_EDGE), gRenderAAMode (0 AA, 1 reduced AA, 2
-  none), gRenderZBuffer; code_801425D0 (render) sets them per model node.
+  none), gRenderZBuffer; draw.c (render) sets them per model node.
 
 ## Left unnamed (evidence short)
 
@@ -93,9 +93,9 @@ undefined_syms_auto.txt address).
 
 ## Requests to other owners
 
-- render: gfxSetupViewOrigin's callers (func_8014308C and code_8014A5C0's
+- render: gfxSetupViewOrigin's callers (func_8014308C and screen.c's
   2D passes) and what sets gRenderXlu/gRenderTexEdge per node in
-  code_801425D0 would confirm the render-flag names.
+  draw.c would confirm the render-flag names.
 - frontend: ObjB is the record screenObjInit/screenObjAdd fill (image by
   crcString, position, scale 0x400, depth, alpha, Sprite attr); if ObjB is
   renamed, those two may want its prefix. D_80092030/D_800B7830 are the two

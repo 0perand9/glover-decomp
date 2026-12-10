@@ -48,13 +48,17 @@ import proto as P
 import retype as R
 
 ROOT = I.ROOT
-HDR = "include/structs.h"
+sys.path.insert(0, os.path.join(ROOT, "tools", "refactor"))
+import files as GF  # noqa: E402  (the game's files: tools/refactor/files.tsv)
+# The header a merged definition is written to. There is no catch-all header
+# any more: name the owner's (tools/refactor/types.tsv), UNIFY_HEADER=include/X.h.
+HDR = os.environ.get("UNIFY_HEADER")
 LOG = os.path.join(ROOT, "notes", "reconcile", "UNIFY_LOG.md")
 PY = sys.executable
 
 
 def game_files():
-    return sorted("src/" + f for f in os.listdir(os.path.join(ROOT, "src")) if re.match(r"code_[0-9A-F]{8}\.c$", f))
+    return sorted(GF.game_files())
 
 
 def sh(cmd, **kw):
@@ -275,7 +279,7 @@ def merged_text(name, defs):
 
 
 def R_short(path):
-    return path.replace("src/code_", "").replace(".c", "")
+    return GF.short(path)
 
 
 def def_text(path, name):
@@ -287,13 +291,15 @@ def def_text(path, name):
 
 
 def add_to_header(name, text, files, base):
+    if not HDR:
+        raise SystemExit("unify: say which module header gets %s: UNIFY_HEADER=include/X.h (tools/refactor/types.tsv)" % name)
     p = os.path.join(ROOT, HDR)
     src = open(p).read()
     end = src.rindex("#endif")
     who = ", ".join(R_short(f) for f in files)
     note = ("/* %s: one definition for %d files (%s). %s */" % (
         name, len(files), who,
-        ("The text is src/code_%s.c's." % R_short(base)) if base else
+        ("The text is %s's." % GF.resolve(base)) if base else
         "Merged by notes/reconcile/unify.py from the members each file's code reaches; each member names the first file that does."))
     open(p, "w").write(src[:end] + note + "\n" + text + "\n\n" + src[end:])
 
@@ -371,7 +377,7 @@ def attempt(c, log):
     rc, out = sh(["git", "commit", "-q", "-m", "%s: one definition of %s (%d files: %s)\n\n%s%s\nEvery game object links to the same bytes (objcheck)." % (
         ("include/" + c["header"]) if c.get("header") else "structs.h", name, len(files), ", ".join(R_short(f) for f in files),
         ("The files each had their own copy of the type include/%s defines; they include it now." % c["header"]) if c.get("header") else
-        ("The text is src/code_%s.c's; the others adopt it by offset (retype.py fit)." % R_short(c["base"])) if c["base"] else
+        ("The text is %s's; the others adopt it by offset (retype.py fit)." % GF.resolve(c["base"])) if c["base"] else
         "No one file's definition served the others; this one is merged from the members each file's code reaches.",
         ("\nIt was also called %s (same struct tag)." % ", ".join(other)) if other else "")])
     if rc != 0:

@@ -60,7 +60,7 @@ func_801CF530 = osContStartReadData;
 func_801CF5B8 = osContGetReadData;
 func_801D0480 = osCreatePiManager;
 /* osPiStartDma, now src/libultra/io/pidma.c. Three of the game's own files
- * (code_801326F0.c, code_8014F400.c, code_80150110.c) call it under its
+ * (audioinit.c, texbank.c, objbank.c) call it under its
  * address-derived name with their own looser prototypes. Same routine, second
  * name -- not a second definition. */
 func_801D1C50 = osPiStartDma;
@@ -82,7 +82,7 @@ func_801C5580 = guMtxCatF;
 func_801C5710 = guMtxCatL;
 func_801C59C0 = guPerspective;
 /* func_801C5B90 = guRotateF, now src/libultra/gu/rotate.c. The one game
- * caller keeps splat's old spelling: src/code_801425D0.c:373 declares
+ * caller keeps splat's old spelling: src/game/draw.c:373 declares
  * "extern void func_801C5B90(f32 *m, f32 a, f32 x, f32 y, f32 z)" -- an Mtx*
  * where the landed prototype is f32[4][4], so the rename is that file's
  * business, not this carve's (see the block comment above). */
@@ -93,21 +93,21 @@ func_801C6000 = sinf;
 func_801C61A0 = guTranslateF;
 func_801C61F4 = guTranslate;
 /* func_801C6270 = guSprite2DInit, now src/libultra/gu/usprite.c. Its one game
- * caller, backdropDraw in src/code_8014A5C0.c, keeps splat's old spelling and
+ * caller, backdropDraw in src/game/screen.c, keeps splat's old spelling and
  * its own Prim view of the uSprite, for the reason in the block comment
  * above. */
 func_801C6270 = guSprite2DInit;
 
 /* The os/initialize.c globals keep their splat placeholder spellings for the
  * game's own callers, exactly as the func_ aliases below: D_801F43D0 is
- * osClockRate (code_80132940.c and code_8017F25C.c reach it by the D_ name),
+ * osClockRate (savegame.c and sched.c reach it by the D_ name),
  * D_801F43DC is __osShutdown. Written as the names, not as numbers, so they
  * follow the definitions if the data moves; each line goes when the game
  * file spells the name. */
 D_801F43D0 = osClockRate;
 D_801F43DC = __osShutdown;
 
-/* io/vitbl.c's osViModeTable, as code_8017F25C.c spells it: D_801F4790 is the
+/* io/vitbl.c's osViModeTable, as sched.c spells it: D_801F4790 is the
  * table and D_801F47B8 is its first record's field array (+0x28), which that
  * file indexes by record with a 0x50-byte stride of its own. Offsets from the
  * definition, not numbers; each line goes when the game file spells the
@@ -115,7 +115,7 @@ D_801F43DC = __osShutdown;
 D_801F4790 = osViModeTable;
 D_801F47B8 = osViModeTable + 0x28;
 
-/* The f64 0.7 in rcsid run 46 (code_801AE510's pool), at 0x8010BAAC, 4 mod 8.
+/* The f64 0.7 in rcsid run 46 (ball.c's pool), at 0x8010BAAC, 4 mod 8.
  * Its bytes are carried by the existing D_8010BAA8 (.double) and D_8010BAB0
  * data pragmas; this names the double's own head so ballShrink can reach it
  * as "D_8010BAAC"/"D_8010BAAC + 0x4" (the ROM's "D_8010BAA8 + 0x4"/"D_8010BAB0"
@@ -123,11 +123,11 @@ D_801F47B8 = osViModeTable + 0x28;
 D_8010BAAC = 0x8010BAAC;
 
 /* The u8 behind D_801EEBC8, a global of its own (camSwing in
- * src/code_80162BE0.c writes it by absolute address); the ROM only ever
+ * src/game/camera.c writes it by absolute address); the ROM only ever
  * reaches it as "D_801EEBC8 + 0x1", so splat gave it no name. */
 D_801EEBC9 = 0x801EEBC9;
 
-/* The u8 behind gFootprintAlpha (code_801A6820.c reads it by name,
+/* The u8 behind gFootprintAlpha (shadow.c reads it by name,
  * footprintStep): src/sn/linker_debris.s places the two bytes at 0x801F0278
  * under the one label, so the second gets its name here, as an offset. */
 gFootprintGrey = gFootprintAlpha + 0x1;
@@ -135,32 +135,32 @@ gFootprintGrey = gFootprintAlpha + 0x1;
 /* NOT A CODE LABEL. asm/main_seam_80132934.s is twelve bytes of SN object
  * debris between two objects (04000577 48050000 00001300), and spimdisasm
  * reads its first word as `bltz $zero, .L80133F14` -- a "branch" 0x15E0 bytes
- * forward into padInit (src/code_80133E60.c). While that function was
+ * forward into padInit (src/game/input.c). While that function was
  * assembly its .s defined the label; now that it is C nothing does, and the
  * seam's PC-relative word still has to assemble to 0x04000577. This gives the
  * name the address it had. It can go when the seam is carried as data. */
 .L80133F14 = 0x80133F14;
 
-/* MEMBERS OF gPads: NONE LEFT HERE. src/code_80133E60.c defines the
+/* MEMBERS OF gPads: NONE LEFT HERE. src/game/input.c defines the
  * array (Pad gPads[5], its .bss). Twenty-five names inside it that
  * three C files declared as globals of their own were kept linkable by lines
  * of the form `NAME = gPads + offset;` in this place. Every one of those
- * files spells the members now (src/code_8011C7F0.c, src/code_8019A990.c,
- * src/code_80180A80.c), so the lines are gone. If a name inside a C-defined
+ * files spells the members now (src/game/game.c, src/game/nmetype.c,
+ * src/game/debug.c), so the lines are gone. If a name inside a C-defined
  * object ever has to be kept for a while again, that form is the one to use:
  * an offset from the object, not a number, so it moves with the definition
  * (measured: notes/STITCH_FREE.md, the shift test). */
 
 /* The pause menu's four u8 at 0x801E7664..7 (pauseMenuUpdate) were named here
- * as numbers until src/code_8011C7F0.c defined them: they are four scalars
+ * as numbers until src/game/game.c defined them: they are four scalars
  * there now, and symbol_addrs.txt marks the odd ones defined. */
 
 /* Second names for two ROM file bounds (cart-domain addresses), used by
- * audioInit (src/code_801326F0.c). The audio files [0xB04D58A0,
+ * audioInit (src/game/audioinit.c). The audio files [0xB04D58A0,
  * 0xB04DA9A0), [0xB04DA9A0, 0xB04E3EE0) and the one from 0xB04E3EE0 lie back
  * to back, so "end of the first" and "start of the second" share an address,
  * as a makerom spec's _xxxSegmentRomEnd and _yyySegmentRomStart do; splat's
- * D_B04DA9A0 / D_B04E3EE0 stay the second file's bounds, as code_801779C0.c
+ * D_B04DA9A0 / D_B04E3EE0 stay the second file's bounds, as sound.c
  * uses them. The ROM shows two symbols: in a branch-free function cse merges
  * every repeated SYMBOL_REF under -G0, yet 0xB04DA9A0 and 0xB04E3EE0 are each
  * rebuilt with a fresh lui/addiu for the call after the one that used them
@@ -173,85 +173,85 @@ _B04E3EE0SegmentRomStart = D_B04E3EE0;
 
 /* Names for the inside of gNmeTypes (the enemy-type records) and of
  * gNmeModelNames, the enemy model-name table, both of which
- * src/code_80191120.c defines (its .data): src/code_8011AB30.c declares
- * elements 28..30 as an array of its own and src/code_8011C7F0.c element 31
+ * src/game/nme.c defines (its .data): src/game/levplat.c declares
+ * elements 28..30 as an array of its own and src/game/game.c element 31
  * as a scalar. Offsets from the definition, not numbers, so they move with
  * it; each line is a debt of the file named and goes when that file spells
  * the element. */
-D_801EFDE8 = gNmeTypes + 0x004; /* code_8018E660.c, code_801AE510.c, code_801BB710.c: &gNmeTypes[0].scale, as Vec3f[] */
-D_801EFE48 = gNmeTypes + 0x064; /* code_801A8E30.c: gNmeTypes[8].scale */
-D_801F00A0 = gNmeTypes + 0x2BC; /* code_80165340.c, code_80191120.c: gNmeTypes[58].scale */
-D_801F0118 = gNmeModelNames + 0x70; /* code_8011AB30.c: [28] "bugle.ndo" */
-D_801F0124 = gNmeModelNames + 0x7C; /* code_8011C7F0.c: [31] "hubchicken1.ndo" */
+D_801EFDE8 = gNmeTypes + 0x004; /* puzzle.c, ball.c, cheat.c: &gNmeTypes[0].scale, as Vec3f[] */
+D_801EFE48 = gNmeTypes + 0x064; /* bullet.c: gNmeTypes[8].scale */
+D_801F00A0 = gNmeTypes + 0x2BC; /* player.c, nme.c: gNmeTypes[58].scale */
+D_801F0118 = gNmeModelNames + 0x70; /* levplat.c: [28] "bugle.ndo" */
+D_801F0124 = gNmeModelNames + 0x7C; /* game.c: [31] "hubchicken1.ndo" */
 
-/* A name for the inside of gCheats, the cheat-code table src/code_801BB710.c
- * defines (its .data): src/code_8019A990.c declares record 0's button sequence
+/* A name for the inside of gCheats, the cheat-code table src/game/cheat.c
+ * defines (its .data): src/game/nmetype.c declares record 0's button sequence
  * (+0x20) as an array of its own. An offset, not a number; a debt of that file,
  * gone when it spells the member. */
-D_801F21DC = gCheats + 0x20; /* code_8019A990.c: gCheats[0].unk20 */
+D_801F21DC = gCheats + 0x20; /* nmetype.c: gCheats[0].unk20 */
 
-/* Names for records of gPclTex, the particle textures src/code_801B6370.c
+/* Names for records of gPclTex, the particle textures src/game/particle.c
  * defines (its .data), that three files declare as arrays of their own:
- * code_80112830.c record 27, code_8011C7F0.c record 12 and records 28.. (as
- * [][0x10]), code_80117020.c record 33. Offsets, not numbers; each is a debt of the file
+ * title.c record 27, game.c record 12 and records 28.. (as
+ * [][0x10]), options.c record 33. Offsets, not numbers; each is a debt of the file
  * named, gone when it spells the element. */
-D_801F1BE4 = gPclTex + 0x0C0; /* code_8011C7F0.c: &gPclTex[12] */
-D_801F1CD4 = gPclTex + 0x1B0; /* code_80112830.c: &gPclTex[27] */
-D_801F1CE4 = gPclTex + 0x1C0; /* code_8011C7F0.c: &gPclTex[28] */
-D_801F1D34 = gPclTex + 0x210; /* code_80117020.c: &gPclTex[33] */
+D_801F1BE4 = gPclTex + 0x0C0; /* game.c: &gPclTex[12] */
+D_801F1CD4 = gPclTex + 0x1B0; /* title.c: &gPclTex[27] */
+D_801F1CE4 = gPclTex + 0x1C0; /* game.c: &gPclTex[28] */
+D_801F1D34 = gPclTex + 0x210; /* options.c: &gPclTex[33] */
 
-/* Names for members of the two tables src/code_801A8E30.c defines (its .data),
+/* Names for members of the two tables src/game/bullet.c defines (its .data),
  * the bullets' sprite descriptions D_801F0280[11] and the kinds
  * gBulletKinds[30] (0xC0 each). Offsets, not numbers; each is a debt of the file
- * named, gone when it spells the member. The four in code_801A8E30.c itself
+ * named, gone when it spells the member. The four in bullet.c itself
  * are FREE-STANDING names its matched functions read. */
-D_801F02C0 = D_801F0280 + 0x40;   /* code_80191120.c: &D_801F0280[4] */
-D_801F0320 = D_801F0280 + 0xA0;   /* code_8012C5E0.c: &D_801F0280[10] */
-D_801F0DA0 = gBulletKinds + 0xA70;  /* code_8019A990.c: gBulletKinds[13].unkB0 */
-D_801F0F0C = gBulletKinds + 0xBDC;  /* code_801A8E30.c: gBulletKinds[15].unk9C */
-D_801F1760 = gBulletKinds + 0x1430; /* code_801A8E30.c: gBulletKinds[26].unkB0 */
-D_801F18CE = gBulletKinds + 0x159E; /* code_801A8E30.c: gBulletKinds[28].unk9E */
-D_801F1998 = gBulletKinds + 0x1668; /* code_801A8E30.c: gBulletKinds[29].unkA8 */
+D_801F02C0 = D_801F0280 + 0x40;   /* nme.c: &D_801F0280[4] */
+D_801F0320 = D_801F0280 + 0xA0;   /* levelcode.c: &D_801F0280[10] */
+D_801F0DA0 = gBulletKinds + 0xA70;  /* nmetype.c: gBulletKinds[13].unkB0 */
+D_801F0F0C = gBulletKinds + 0xBDC;  /* bullet.c: gBulletKinds[15].unk9C */
+D_801F1760 = gBulletKinds + 0x1430; /* bullet.c: gBulletKinds[26].unkB0 */
+D_801F18CE = gBulletKinds + 0x159E; /* bullet.c: gBulletKinds[28].unk9E */
+D_801F1998 = gBulletKinds + 0x1668; /* bullet.c: gBulletKinds[29].unkA8 */
 
-/* Names for elements of src/code_80162BE0.c's zoom tables (its .data), which
- * code_80139D70.c and code_80133E60.c declare as globals of their own.
+/* Names for elements of src/game/camera.c's zoom tables (its .data), which
+ * main.c and input.c declare as globals of their own.
  * Offsets, not numbers; each is a debt of the file named. */
-D_801EEB80 = gCamZoomScale + 0x4; /* code_80139D70.c: gCamZoomScale[1] */
-D_801EEB84 = gCamZoomScale + 0x8; /* code_80133E60.c, code_80139D70.c: gCamZoomScale[2] */
-D_801EEB98 = gCamZoomScaleBase + 0x4; /* code_80139D70.c: gCamZoomScaleBase[1] */
-D_801EEB9C = gCamZoomScaleBase + 0x8; /* code_80139D70.c: gCamZoomScaleBase[2] */
+D_801EEB80 = gCamZoomScale + 0x4; /* main.c: gCamZoomScale[1] */
+D_801EEB84 = gCamZoomScale + 0x8; /* input.c, main.c: gCamZoomScale[2] */
+D_801EEB98 = gCamZoomScaleBase + 0x4; /* main.c: gCamZoomScaleBase[1] */
+D_801EEB9C = gCamZoomScaleBase + 0x8; /* main.c: gCamZoomScaleBase[2] */
 
-/* src/code_80165340.c reads the last element of its own squash table
+/* src/game/player.c reads the last element of its own squash table
  * D_801EEC14[11] (its .data) by a name of its own. An offset; a debt of that
  * file. */
-D_801EEC3C = D_801EEC14 + 0x28; /* code_80165340.c: D_801EEC14[10] */
+D_801EEC3C = D_801EEC14 + 0x28; /* player.c: D_801EEC14[10] */
 
-/* Names for parts of code_801AE510.c's .bss (the ball's state) that files
+/* Names for parts of ball.c's .bss (the ball's state) that files
  * declare as globals of their own. Offsets, not numbers; each is a debt of
  * the file named. */
-D_8029F458 = gBallTextures + 0x18; /* code_8011C7F0.c: gBallTextures[6] */
-D_8029FA14 = gBall + 0x9C; /* code_801AE510.c: gBall.unk9C (a Quat) */
-gBallKind = gBallState + 0x1F; /* code_801AE510.c: gBallState.unk1F, its documented FREE-STANDING EXCEPTION */
+D_8029F458 = gBallTextures + 0x18; /* game.c: gBallTextures[6] */
+D_8029FA14 = gBall + 0x9C; /* ball.c: gBall.unk9C (a Quat) */
+gBallKind = gBallState + 0x1F; /* ball.c: gBallState.unk1F, its documented FREE-STANDING EXCEPTION */
 
-/* The garib list's count, src/code_80182090.c's free-standing name for
- * gGaribGpList.count (code_8018B310.c's .bss). An offset. */
+/* The garib list's count, src/game/landload.c's free-standing name for
+ * gGaribGpList.count (collect.c's .bss). An offset. */
 gGaribGpCount = gGaribGpList + 0xD8;
-/* code_8012C5E0.c names the wind list's sentinel member at +0x34 as a
- * pointer of its own (code_8018A9D0.c's .bss). An offset. */
+/* levelcode.c names the wind list's sentinel member at +0x34 as a
+ * pointer of its own (wind.c's .bss). An offset. */
 D_80299244 = gWindList + 0x34;
 
 /* Names for members of the enemies, gNmes[30] (Nme, 0x300 each),
- * which src/code_80191120.c defines (its .bss), declared by other files as
+ * which src/game/nme.c defines (its .bss), declared by other files as
  * globals of their own. Offsets, not numbers; each is a debt of the file
  * named, gone when it spells the element and member. */
-D_802997BC = gNmes + 0x0D4; /* code_8014A5C0.c: &gNmes[0] + 0xD4 */
-D_80299960 = gNmes + 0x278; /* code_8011C7F0.c: gNmes[0] + 0x278 */
-D_8029999C = gNmes + 0x2B4; /* code_801425D0.c: gNmes[0] + 0x2B4 */
-D_802999E8 = gNmes + 0x300; /* code_8011AB30.c: &gNmes[1] */
-D_80299A40 = gNmes + 0x358; /* code_8011AB30.c: gNmes[1] + 0x58 */
+D_802997BC = gNmes + 0x0D4; /* screen.c: &gNmes[0] + 0xD4 */
+D_80299960 = gNmes + 0x278; /* game.c: gNmes[0] + 0x278 */
+D_8029999C = gNmes + 0x2B4; /* draw.c: gNmes[0] + 0x2B4 */
+D_802999E8 = gNmes + 0x300; /* levplat.c: &gNmes[1] */
+D_80299A40 = gNmes + 0x358; /* levplat.c: gNmes[1] + 0x58 */
 
 /* Names for records and members of gActBeh, the actor behaviours
- * (ActBeh[59], 0x50 each) src/code_8015C350.c defines (its .data), that other
+ * (ActBeh[59], 0x50 each) src/game/actor.c defines (its .data), that other
  * files declare as globals of their own. Offsets, not numbers; each is a debt
  * of the file that declares it. */
 gActBehFlags = gActBeh + 0x044;  /* [0].unk44 as an array of 0x50-byte views */
@@ -264,50 +264,50 @@ D_801EE8E4 = gActBeh + 0xFF4;  /* [51].unk04 as a Vec3f */
 D_801EEB10 = gActBeh + 0x1220; /* [58] */
 D_801EEB58 = gActBeh + 0x1268; /* [58].unk48 */
 
-/* D_8028F7DC: code_8010E0D0.c's and code_8011C7F0.c's view of the table
- * code_8014F400.c defines at 0x8028F7D8 (its .bss), four bytes in: their
+/* D_8028F7DC: menu.c's and game.c's view of the table
+ * texbank.c defines at 0x8028F7D8 (its .bss), four bytes in: their
  * Unk8028F7DC's unk00 is the table's unk04. An offset; their debt. */
 D_8028F7DC = gTexBanks + 0x4;
 
-/* The platform list's sentinel, gPlatList + 4 (code_80179810.c's .bss),
- * which code_80165340.c names as a global of its own
+/* The platform list's sentinel, gPlatList + 4 (platform.c's .bss),
+ * which player.c names as a global of its own
  * (notes/reconcile/BLOCKERS.md). An offset; that file's debt. */
 D_802904D4 = gPlatList + 0x4;
 
 /* Names for members of the camera's and the player's records, which
- * src/code_80162BE0.c and src/code_80165340.c define (their .bss), declared
+ * src/game/camera.c and src/game/player.c define (their .bss), declared
  * by other files as globals of their own. Offsets, not numbers; each is a
  * debt of the file named. D_80290300 is the Blk view of the player actor
- * from +0x28 (include/variables.h; code_801A8E30.c, code_801AE510.c). */
-D_8028F914 = gCamEye + 0x34;  /* code_801425D0.c: the eye actor's unk34 */
+ * from +0x28 (include/player.h; bullet.c, ball.c). */
+D_8028F914 = gCamEye + 0x34;  /* draw.c: the eye actor's unk34 */
 D_80290300 = gPlayerActor + 0x28;  /* the player actor from +0x28, as Blk */
-D_80290374 = gPlayerActor + 0x9C;  /* code_801425D0.c: the player actor's unk9C */
+D_80290374 = gPlayerActor + 0x9C;  /* draw.c: the player actor's unk9C */
 
 /* cc1 clears the tail of an initialised automatic array with a call it emits
  * as "memset" (nameScrUpdate's `char buf[20] = "M";`, jal at 0x80119CA4).
- * The ROM's call there goes to memFill, src/code_8012C2B0.c's
+ * The ROM's call there goes to memFill, src/game/lzss.c's
  * (dst, c, n) fill routine: the same routine under the name the compiler
  * chose, as for sqrtf above -- a second name, not a second definition. */
 memset = memFill;
 
-/* A MEMBER OF gSaveSlots (src/code_80132940.c defines it: SaveSlot[7]).
- * src/code_80180A80.c declares 0x801EAA48, the slot's unk04, as an array of
+/* A MEMBER OF gSaveSlots (src/game/savegame.c defines it: SaveSlot[7]).
+ * src/game/debug.c declares 0x801EAA48, the slot's unk04, as an array of
  * its own (`Rec D_801EAA48[]`, stride 0x1C). An offset from the object, not a
  * number, so it moves with the definition. The line is that file's debt and
  * goes when it spells gSaveSlots[i].unk04. */
 D_801EAA48 = gSaveSlots + 0x4;
-/* The same for src/code_80182090.c's `u8 D_801EAA55[]`, read as
+/* The same for src/game/landload.c's `u8 D_801EAA55[]`, read as
  * D_801EAA55[slot * 0x1C]: the slot's unk11. */
 D_801EAA55 = gSaveSlots + 0x11;
 
-/* A BYTE OF gDrawAlpha (src/code_801425D0.c defines it: an s16, which
- * code_80139D70 reads with lhu). code_8014F400 and code_80150110 read its low
- * byte as `u8 D_801EC879` (include/variables.h). An offset from the
+/* A BYTE OF gDrawAlpha (src/game/draw.c defines it: an s16, which
+ * main.c reads with lhu). texbank.c and objbank.c read its low
+ * byte as `u8 D_801EC879` (include/objbank.h). An offset from the
  * definition; it goes when those files read the halfword. */
 D_801EC879 = gDrawAlpha + 1;
 
-/* A BYTE OF gFog (src/code_8014A5C0.c defines it: a Fog), its enable.
- * code_8014A5C0 reads it as `u8 D_801ED403` (include/variables.h): spelled
+/* A BYTE OF gFog (src/game/screen.c defines it: a Fog), its enable.
+ * screen.c reads it as `u8 D_801ED403` (include/game.h): spelled
  * as the member, its -O2 cc1 keeps &gFog.enable in $s0 across
  * sprDrawList's calls, where the ROM loads the symbol each time (measured).
  * as the member, its -O2 cc1 keeps &gFog.enable in $s0 across
@@ -315,8 +315,8 @@ D_801EC879 = gDrawAlpha + 1;
  * An offset from the definition. */
 D_801ED403 = gFog + 3;
 
-/* A BYTE OF gMenuFadeAlpha (src/code_8010E0D0.c defines it: an s32, the fade
- * alpha, counted down from 0xFF). code_80114740 reads its low byte with lbu
+/* A BYTE OF gMenuFadeAlpha (src/game/menu.c defines it: an s32, the fade
+ * alpha, counted down from 0xFF). records.c reads its low byte with lbu
  * as `u8 D_801F652B`. An offset from the definition; it goes when that file
  * reads the word. */
 D_801F652B = gMenuFadeAlpha + 3;
@@ -334,23 +334,23 @@ osRomBase = 0x80000308;    /* the cartridge's PI base address */
 
 /* The RAM below the code, 0x80000400-0x80100000. No object is linked there:
  * the game lays its big buffers out in it by address. */
-D_80000430 = 0x80000430;   /* code_80139D70.c: the RDP depth (Z) image */
+D_80000430 = 0x80000430;   /* main.c: the RDP depth (Z) image */
 D_430 = 0x430;             /* the same buffer as a physical address
-                            * (code_80139D70.c's colour-image setup for it).
+                            * (main.c's colour-image setup for it).
                             * A number, not "D_80000430 & 0x1FFFFFFF": objcheck
                             * reads only numbers and names here. */
-gGfxFifo = 0x80025C60;   /* code_80139D70.c: Gfx buffers, one per frame */
-gAudioHeap = 0x8002DC90;   /* code_801326F0.c: the audio heap */
-gAudioBankData = 0x80077070;   /* code_801326F0.c: an audio bank buffer */
+gGfxFifo = 0x80025C60;   /* main.c: Gfx buffers, one per frame */
+gAudioHeap = 0x8002DC90;   /* audioinit.c: the audio heap */
+gAudioBankData = 0x80077070;   /* audioinit.c: an audio bank buffer */
 D_80092030 = 0x80092030;   /* the two framebuffers, 320x240 16-bit, */
 D_800B7830 = 0x800B7830;   /*   0x25800 bytes each, back to back */
-gFontTexBank = 0x800DD030; /* code_8014F400.c: the font texture bank, right
+gFontTexBank = 0x800DD030; /* texbank.c: the font texture bank, right
                             * behind the second framebuffer */
 
 /* The heap above .bss. jallocInit(&D_802B0D10, 0x80400000 - &D_802B0D10)
  * hands everything from the end of .bss to the top of the 4 MiB RAM to the
  * allocator, so the name is the layout's end of .bss, not a number: it
- * follows .bss if .bss changes size. func_8013F2E4 (code_80139D70.c) clears
+ * follows .bss if .bss changes size. func_8013F2E4 (main.c) clears
  * the megabyte from 0x30 bytes above it. */
 D_802B0D10 = main_BSS_END;
 D_802B0D40 = main_BSS_END + 0x30;

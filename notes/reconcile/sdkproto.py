@@ -72,7 +72,9 @@ def keep(f, name, decls):
     canon = open(h).read().split("\n")[i]
     path = os.path.join(ROOT, f)
     lines = open(path).read().split("\n")
-    inc = next(k for k, l in enumerate(lines) if l.startswith('#include "variables.h"'))
+    # behind the include block (the one with types.h; a file's own header
+    # placed below its .bss block counts as part of it)
+    inc = max(k for k, l in enumerate(lines) if l.startswith('#include "'))
     block = ["", "/* PROTOTYPE EXCEPTION: %s is defined in the SDK as" % name,
              " * `%s` (%s)." % (canon.split(";")[0].strip(), os.path.relpath(h, ROOT)),
              " * Measured twice, the second time from a clean object: with that prototype",

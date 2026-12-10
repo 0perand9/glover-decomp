@@ -39,7 +39,7 @@
  *    reverb.c call osVirtualToPhysical. So load.c spells the conversion as a
  *    macro; K0_TO_PHYS is the SDK's name for it.
  *
- *  * The object at 0x801CB2D0, carved as src/copy.c and still named
+ *  * The object at 0x801CB2D0, carved as src/libaudio/copy.c and still named
  *    func_801CB2D0, is libaudio's alCopy: alLoadParam calls it with
  *    (&loop->state, f->lstate, 0x20) to seed the ucode's loop state block.
  *    That is the only call to it from this library.

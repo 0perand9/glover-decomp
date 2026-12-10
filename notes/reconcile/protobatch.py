@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Many prototypes into include/functions.h in one measured step.
+Many prototypes into their module headers in one measured step.
 
     protobatch.py [--skip NAME,NAME] NAME [NAME ...]
 

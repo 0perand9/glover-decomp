@@ -1,14 +1,14 @@
 # Physics: the actor layer, collision and the ball
 
-Phase-2 notes for src/code_8015C350.c (the actor layer), src/code_80155B90.c
-(collision) and src/code_801AE510.c (the ball). Every name below is in
+Phase-2 notes for src/game/actor.c (the actor layer), src/game/collide.c
+(collision) and src/game/ball.c (the ball). Every name below is in
 notes/names/physics.tsv with its evidence; this note says how the pieces fit.
 
 ## The records
 
 | record | where | what |
 |---|---|---|
-| `Actor` (0xE4) | include/structs.h | every moving thing: Glover (D_802902D8), the ball (gBall), the eye (D_8028F8E0), enemies (Unk300.actor), platforms (Plat.act), bullets, particles (Pcl.act) |
+| `Actor` (0xE4) | include/actor.h | every moving thing: Glover (D_802902D8), the ball (gBall), the eye (D_8028F8E0), enemies (Unk300.actor), platforms (Plat.act), bullets, particles (Pcl.act) |
 | `ActorList` | D_8026A148, gPlaneActorList (0x8026A058), D_80269F70 | a sentinel Actor plus a count; three lists through three link pairs |
 | `ActBeh` (0x50) | gActBeh[59] (0x801ED8F0), or jalloc "ActBeh%d" | an actor's physical tuning: mass, speeds, damping, bounce, turn rate, squash, default flags, sphere radius |
 | `ActStats` (0x34) | jalloc "Act_Stats" | health/damage, the enemy index, the state and previous state, the armed warp, the squash pulse |
@@ -26,7 +26,7 @@ notes/names/physics.tsv with its evidence; this note says how the pieces fit.
     +1C statMtx               jalloc(0x40, "statMtx"): the actor's fixed-point matrix
     +20 kind      s16         1 Glover, 2 the ball, 4 carried; an enemy's ActBeh index
     +22 unk22     s8          0/1/2/10; 2 makes actorUpdate unlink it (not named: 10 is the player's)
-    +23 unk23     u8          a period in frames (code_801B4010.c), a platform byte
+    +23 unk23     u8          a period in frames (water.c), a platform byte
     +24 timer     s16         a countdown its owner steps (life of bullets and particles)
     +26 alpha     s16         opacity, 0 = not drawn, 100 the usual
     +28 flags     u32         see below
@@ -66,14 +66,14 @@ Flag bits as physics reads them (Actor.flags; ActBeh.flags is the default):
 
     +00 n      the unit normal (Vec3f in every definition)
     +0C d      the plane constant (n.p + d = 0)
-    +10 v      the corners: Vec3f[3] in three files; f32[21] in code_80155B90.c and
-               code_801B4010.c, where the unit edge directions [9..17] and the edge
-               lengths [18..20] follow (code_80165340.c's view: +0x58 edgeLen[3];
+    +10 v      the corners: Vec3f[3] in three files; f32[21] in collide.c and
+               water.c, where the unit edge directions [9..17] and the edge
+               lengths [18..20] follow (player.c's view: +0x58 edgeLen[3];
                -1.0f marks an edge polyDropSharedEdges dropped, polyEdgeDist skips it)
     +64 e1u, e2u, e1v, e2v   corners 1 and 2 minus corner 0 along axisU / axisV
                (the point-in-triangle test of actorCollidePoly and polyFloorDist)
     +74 surf   the surface material (gSurfTypes index; 5 and 0xC throw effects, 6 and
-               9 hurt; code_80182090.c sets it from the level file)
+               9 hurt; landload.c sets it from the level file)
     +75 axisU, +76 axisV     the projection axes (the normal's largest component dropped)
 
 Ruling 2026-12-10: the twelve definitions (Plane, Poly, Floor, PolyInfo and
@@ -82,13 +82,13 @@ offset has the same name in all of them (applied; unaccessed bytes are
 `padNN`). The member rows are scoped by the tag `ObjPlane`; the definitions
 themselves were edited by hand, because rename.py's definition step looks for
 `} ObjPlane;` (its `!! DEFINITION` message for ObjPlane is expected).
-code_80155B90.c's three f32 normal components became `Vec3f n`
+collide.c's three f32 normal components became `Vec3f n`
 (`n.x/n.y/n.z`; objcheck: the same bytes).
 
 ## Life cycle
 
-- **Level load**: the loaders (code_80182090.c, code_8011C7F0.c) allocate
-  each actor's blocks (code_801425D0.c, func_80142700), "Obj_Planes" for a
+- **Level load**: the loaders (landload.c, game.c) allocate
+  each actor's blocks (draw.c, func_80142700), "Obj_Planes" for a
   scenery object's triangles and fill them with polysFromMesh (polyInit
   per triangle, polyDropSharedEdges over all); actorLink puts it on the lists.
   ballInit (from func_8011C8F4) sets the ball up.
@@ -146,7 +146,7 @@ holder/holdSphere/holdOffset, released by ballRelease.
 - Actor.unk22, unk23, unk4C; ActBeh.unk2C; ActStats.unk08..unk0B, unk30;
   SurfType.unk18; BallState.unk18..unk1D, unk020 (an actor that circles the
   ball: likely the carried power-up, not shown), unk104/108, unk10C, unk160.
-- D_801F1A90/94 (a scale offset the hit marks use; code_80133E60.c sets the
+- D_801F1A90/94 (a scale offset the hit marks use; input.c sets the
   second), D_801F1A98, D_801EEB64, D_801EEB68, D_8028F89C, D_80269F70 (in
   hardcoded_syms.txt, no owner listed).
 
@@ -173,7 +173,7 @@ holder/holdSphere/holdOffset, released by ballRelease.
 ## Tool notes
 
 - func_80160830 is `actorCapGroundSpeed`: the player's table took
-  `actorCapSpeedXZ` for func_80139ACC (code_80133E60.c), a different function.
+  `actorCapSpeedXZ` for func_80139ACC (input.c), a different function.
 - A macro whose parameter shares a member's new name captures it: IMPACT's
   parameter `n` had to become `k` once ObjPlane's normal was `n`.
 - rename.py's definition rewriter also renames a member-shaped word in a
@@ -182,8 +182,8 @@ holder/holdSphere/holdOffset, released by ballRelease.
 retype.py (and so rename.py member rows) misses accesses in declaration
 initialisers (`Plat *p = a->unkD8->...`) and some inside macro arguments
 (`VSUB(&a->unk58, ...)`). They fail to compile, so objcheck finds them; the
-physics batches fixed 35 such lines by hand (code_801AE510.c,
-code_80155B90.c, code_80133900.c, code_80191120.c, code_8019A990.c,
-code_801A8E30.c, code_80150110.c). After a merge, re-running the table
+physics batches fixed 35 such lines by hand (ball.c,
+collide.c, anim.c, nme.c, nmetype.c,
+bullet.c, objbank.c). After a merge, re-running the table
 will meet them again in any file that still spells the old names: compile,
 and rename the reported lines.

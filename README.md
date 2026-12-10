@@ -62,8 +62,8 @@ shrunk since), from the linker map:
 
 | bytes | what | is it decompilation work? |
 |---|---|---|
-| 152,264 | data blobs under `asm/data/`: the game's initialised `.data` (about 135 KB) and the `.rodata` not yet owned by a C file, chiefly the 14.7 KB localised string table | **yes** -- these are C variable definitions in the original. `src/code_80133E60.c` shows the recipe (`notes/STITCH_FREE.md`) |
-| 18,480 | IDO-compiled audio code, three objects carved out of what was counted as microcode (`src/code_801BF800.c`, `code_801C2C10.c`, `code_801C3710.c`, all `GLOBAL_ASM`) | **yes**, but needs IDO in the build -- `notes/FUNCTION_REGIONS.md` |
+| 152,264 | data blobs under `asm/data/`: the game's initialised `.data` (about 135 KB) and the `.rodata` not yet owned by a C file, chiefly the 14.7 KB localised string table | **yes** -- these are C variable definitions in the original. `src/game/input.c` shows the recipe (`notes/STITCH_FREE.md`) |
+| 18,480 | IDO-compiled audio code, three objects carved out of what was counted as microcode (`src/audio/sequencer.c`, `audiomgr.c`, `synth.c`, all `GLOBAL_ASM`) | **yes**, but needs IDO in the build -- `notes/FUNCTION_REGIONS.md` |
 | 12,736 | RSP microcode: rspboot, F3DEX 1.21 (fifo), Sprite2D, aspMain text, built from armips source in `src/rsp/` (`notes/MICROCODE.md`); their 4,800 bytes of DMEM data likewise | no -- assembly in the original |
 | 2,160 | SN's hand-written exception code, built from readable source in `src/sn/exception.s` (`notes/FUNCTION_REGIONS.md`, section 6) | no -- assembly in the original |
 | 4,448 | libultra's hand-written `.s` objects | no -- assembly in the original |
@@ -183,7 +183,7 @@ standing decisions so far:
   sits directly behind the head in .bss and a function's code needs it to be a
   member, as shown by the scheduling against a store the object may alias
   (`SeqList`, `func_8012ACE4`, 2026-12-01). The record is declared once in
-  `include/structs.h` and every user is respelled to it, each byte-neutral.
+  `include/cameo.h` and every user is respelled to it, each byte-neutral.
 - **A test that is dead as compiled** is admissible when it is the missing arm
   of an enumeration whose other arms are in the ROM, and the ROM shows the
   control flow that the arm produces (`func_801BB8D4`'s fourth button,
@@ -219,8 +219,8 @@ whoever revisits them:
 | `goto done` out of two nested list walks | `func_80157708` | **RULED 2026-12-09** (HANDOFF.md, owner rulings):  the control flow itself; the goto-free form (a flag) is excluded |
 | two left/right pointer pairs declared as arrays of two (`D_8028FBB0`, `D_802902D0`) | `func_8018C700`, `func_8018D39C` | **RULED 2026-12-09** (HANDOFF.md, owner rulings):  an aggregate is required; no larger struct is shown |
 | three adjacent floats declared as one array (`D_801F1AD8[3]`) | `func_801AEE04` | **RULED 2026-12-09** (HANDOFF.md, owner rulings):  an aggregate is required; its extent is not shown (a struct over the whole run is also exact) |
-| the run 15/16 seam: six functions carved as ONE object, `src/code_80133900.c`, which is **not proved** (see its `glover.yaml` comment) | `func_80133900` .. `func_80133E24` | not taken (out of scope) |
-| `src/code_80147000.c` built `-O3` | `Makefile` | not taken (out of scope) |
+| the run 15/16 seam: six functions carved as ONE object, `src/game/anim.c`, which is **not proved** (see its `glover.yaml` comment) | `func_80133900` .. `func_80133E24` | not taken (out of scope) |
+| `src/game/maths.c` built `-O3` | `Makefile` | not taken (out of scope) |
 | three assembler rules in `tools/fixup_asm.py`, each with its ROM count in its comment: the second nop behind an emptied `bc1fl` slot (9 of 9 sites), the nop behind a multiply hoisted out of a `j` (10 of 10), a label kept in front of the HI/LO hazard nop (2 sites, both in the function it lands -- the thin one) | `func_801170DC`, `func_801B1B4C`, `func_80112F80`, `func_80157708`, `func_80160EFC`, `func_801AEE04`, `func_8014B8F8` | not taken (out of scope) |
 
 An uninitialised read added to *steer* code generation, rather than one the ROM
@@ -230,7 +230,34 @@ performs, is still rejected.
 
 The whole cartridge is one file, `linker_scripts/rom.ld`: every segment and
 every object's sections in ROM order, with the original linker's rules
-written out and commented. It is the link, kept by hand (not generated).
+written out and commented. It is the link, kept by hand (not generated), and
+**the authority for it**: `glover.yaml` is splat's input for the development
+disassembly (`asm/`) and has to describe the same objects in the same order.
+`make verify` runs `make layout-check`, so a drift between the two fails the
+build.
+
+### The source tree
+
+```
+src/game/      the game's own code (cc1 and SN's assembler), one file per
+               original object: actor.c, camera.c, platform.c, ... and the
+               text-less data objects (messages.c, acostab.c, ...)
+src/audio/     the three audio objects that were compiled by IDO
+src/sn/        SN Systems: libsn.c (the PC file-server client), exception.s,
+               linker_debris.s
+src/libultra/ src/libaudio/ src/sp/ src/libgcc/    the SDK and compiler runtime
+src/rsp/       the RSP microcode (armips)
+include/       common.h, types.h, one header per game module (actor.h, ...),
+               assets.h; include/README.md has the rules
+```
+
+The game's file names are ours: the ROM names no game source file (only the
+SDK objects that assert name theirs). Until 2026-12-10 every game file was
+`src/code_XXXXXXXX.c`, after its first address; older notes use those names,
+and `notes/FILES.md` is the key. `tools/refactor/files.tsv` is the one table
+of names (old name, new path, subsystem, why); renaming a file again is one
+row there and `python tools/refactor/apply_renames.py build`, then `text`
+over the documents.
 
 | ROM range             | VRAM                      | Contents                            |
 |-----------------------|---------------------------|-------------------------------------|
@@ -332,7 +359,7 @@ set per object **by measurement**, not derived from the compiler's:
                         still leaves empty in places (after bc1t/bc1f, at some
                         jr $ra): as -O2 would fill them and change the length.
     -O3    -O1      1   game (below).
-    -O2    -O2    118   117 SDK and src/copy.c. Delay slots are left for the
+    -O2    -O2    118   117 SDK and src/libaudio/copy.c. Delay slots are left for the
                         assembler to fill, so branches must be swapped.
 
 An earlier revision of this section gave `cc1 -O2 -> as -O2` as the rule. It is
@@ -340,7 +367,7 @@ the rule for the SDK objects and for one game file; for the rest of the game it
 was measured wrong function by function, and the `Makefile` comment at each
 per-file line says what was measured.
 
-One object, `src/code_80147000.c`, is built `-O3` (in this compiler: `-O2` plus
+One object, `src/game/maths.c`, is built `-O3` (in this compiler: `-O2` plus
 `-finline-functions`), on the ROM's own showing: every small function defined
 earlier in the file is expanded at each use, and the only calls the object makes
 into itself go to functions defined after their caller or over the size limit.
@@ -383,8 +410,9 @@ make objcheck        # rebuild C objects, compare each with a verified baseline
 make symcheck REF=x  # every symbol of a trusted build's ELF x at the same address
                      #   (.bss included, which verify cannot see)
 make split           # disassemble baserom.z64 -> asm/ (development only)
-make layout-check    # after a glover.yaml change and a split: does
-                     #   linker_scripts/rom.ld list the objects in the same order
+make layout-check    # does linker_scripts/rom.ld list the objects in the order
+                     #   glover.yaml does (re-splits if the yaml changed); also
+                     #   run by make verify
 make progress        # how much is decompiled to C
 make assets-views    # PNG/OBJ/WAV views of assets_dump/rom_files (index.html)
 make assets-verify   # prove the dump packs back to the ROM's asset region
@@ -478,8 +506,10 @@ preserved work and is not.
 ### Shared declarations
 
 The game's files were matched one at a time, each with its own private copies of
-structs, externs and prototypes. These are being reconciled into
-`include/structs.h`, `include/functions.h` and `include/variables.h` without
+structs, externs and prototypes. These are being reconciled into the module
+headers (`include/<module>.h`, one per game file that others use; until
+2026-12-10 three files, `structs.h`, `functions.h` and `variables.h`, split by
+`tools/refactor/split_headers.py`; `include/README.md` has the rules) without
 moving a byte: `make objcheck` compares every rebuilt C object against
 `notes/reconcile/objcheck.baseline`, and the tools in `notes/reconcile/` undo
 their own change when any object differs. Where the ROM does not decide a type,
@@ -508,9 +538,9 @@ rcsid run 15, which no instruction references.
 
 What has been done shows the way:
 
-- `src/code_80133E60.c` defines all 34 globals it owns, and a shift test shows
+- `src/game/input.c` defines all 34 globals it owns, and a shift test shows
   all 667 references follow when its `.data`/`.bss` move.
-- `src/code_80182090.c` and `src/code_80191120.c` define their model-name
+- `src/game/landload.c` and `src/game/nme.c` define their model-name
   tables (`D_801EFD08[15]`, `D_801F00A8[59]`), which is what let their strings
   and `$Revision` pairs come out of C.
 - Wherever a game object owns its rodata run, the unreferenced `$Revision`
@@ -570,7 +600,7 @@ An unaligned declared boundary cannot be an object start, so it is definitely
 wrong. **There are none left** — the last two were resolved by the optimisation
 level and reference-closure oracles respectively.
 
-**One declared object is knowingly unproved.** `src/code_80133900.c` holds six
+**One declared object is knowingly unproved.** `src/game/anim.c` holds six
 animation functions at `0x80133900`–`0x80133E60`. Rodata runs 15 and 16 meet
 somewhere in that range, and nothing found so far says where: both candidate
 seams (`0x80133B90`, `0x80133BD0`) are FLUSH and every other oracle is silent,

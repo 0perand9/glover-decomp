@@ -2,7 +2,7 @@
 
     "FLA2"  u32 unpacked size, LITTLE-endian  stream...
 
-Decoder: func_8012C3BC (src/code_8012C2B0.c). One flag byte per eight items,
+Decoder: func_8012C3BC (src/game/lzss.c). One flag byte per eight items,
 MSB first, a set bit meaning a back-reference; a reference is two bytes
 DDDDLLLL DDDDDDDD, distance 1..0xFFF into a 4 KB ring that starts zeroed,
 length (L + 2). A reference whose first byte is zero ends the stream.

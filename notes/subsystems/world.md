@@ -2,10 +2,10 @@
 
 Phase 2 of the naming pass (notes/NAMING.md). Names and their evidence are in
 notes/names/world.tsv; this note says how the pieces fit together. Files:
-code_80182090 (level script loader), code_80179810 (platforms),
-code_8011AB30 (per-level platform code), code_8018A9D0 (wind, fans),
-code_8018B310 (garibs, pickups, power-ups, score), code_8018E380 (spikes),
-code_8018E660 (puzzles), code_801B7B40 (hints, vents, buzzers, shake, blast,
+landload.c (level script loader), platform.c (platforms),
+levplat.c (per-level platform code), wind.c (wind, fans),
+collect.c (garibs, pickups, power-ups, score), spike.c (spikes),
+puzzle.c (puzzles), worldobj.c (hints, vents, buzzers, shake, blast,
 trails, weather).
 
 ## Shape
@@ -16,7 +16,7 @@ global list head that is a whole sentinel record plus a count (`gPlatList`,
 `gGaribGpList`, `gCollectList`, `gWindList`, `gSpikeList`, `gPuzzleList`,
 `gTipList`, `gVentList`, `gBuzzerList`, `gBlurList`), each with its own
 `xxxListInit` / `xxxAdd` (some also `Remove`, `FindNext` by id). The list
-inits run from flow's level setup (code_8011C7F0) before the loader; the
+inits run from flow's level setup (game.c) before the loader; the
 per-frame updates run from levelUpdate; freeing is flow's.
 
 ## Life cycle of a level
@@ -118,7 +118,7 @@ stands on it, position against its `conf` bounds). Actions drive platforms
 (speed, stop flags, flags, velocity), the camera, variables, fog, score,
 enemies, vents/buzzers, winds, garib release and pickups.
 
-## Other records (code_801B7B40 and neighbours)
+## Other records (worldobj.c and neighbours)
 
 - `Tip` ("tip"): hint-givers; `tipsUpdate` opens one when the player is near
   with the button down, `tipPanelUpdate` prints the hint's `TipLine`s.
@@ -135,7 +135,7 @@ enemies, vents/buzzers, winds, garib release and pickups.
 
 ## Open / for other owners
 
-- The loader's local views `Vent` and `Buzzer` (code_80182090.c) are the
+- The loader's local views `Vent` and `Buzzer` (landload.c) are the
   shared VentNode/BuzzerNode; the local names hold the ROM's words and a
   rename would rewrite the allocation strings (rename.py substitutes inside
   string literals), so the shared types got `...Node`. Replacing the local
@@ -152,7 +152,7 @@ enemies, vents/buzzers, winds, garib release and pickups.
   PlatCat, Stop and CamAction as "core, unused in game code" (owners.py sees
   them only through members). They are platform/puzzle blocks; this table
   named members of PlatPath, Stop, PlatDest, PlatPush, PlatConf.
-- Not named: the per-level functions of code_8011AB30 other than atBonus
+- Not named: the per-level functions of levplat.c other than atBonus
   (func_8011AB30 level 0x13, func_8011BBD0 0x1D, func_8011BB3C 0x22,
   func_8011C36C 0x27, helpers func_8011BCB8/func_8011BD60) and that file's
   tuning data; func_80182EB4/func_80182F0C (set every plane's +0x74 byte,

@@ -622,7 +622,7 @@ Writing the pointer in two statements,
 leaves the pseudo `set` twice inside the loop, so it is neither loop-invariant
 nor a giv, and the ROM's `addiu $rB,$rObj,<off>` / `sll $rT,$i,2` /
 `addu $rB,$rB,$rT` falls out instead. Measured on `func_8019149C`
-(`src/code_80191120.c`): `&n->unk2C[i]` 22/43, a pointer temp holding
+(`src/game/nme.c`): `&n->unk2C[i]` 22/43, a pointer temp holding
 `&n->unk2C[i]` 22/43, `n->unk2C + i` 22/43 (this one hoists the invariant and
 still reduces), the two-statement form 43/43. `func_80191120` and
 `func_8019655C` in the same object need it too.
@@ -1066,7 +1066,7 @@ Consequence, and it is ordinary source rather than a codegen device:
 `x = c ? a : b;` and `x = b; if (c) x = a;` are the same arithmetic and NOT
 interchangeable. On func_8011AB30 the ternary is what makes both stores come
 out as `4($s0)` / `0x10($s0)`; the `if` form gives the symbolic macro for both.
-func_8011FB8C in src/code_8011C7F0.c is the worked example and said so without
+func_8011FB8C in src/game/game.c is the worked example and said so without
 knowing why: "the ?: for D_80290188[2] has to precede the [3] store: written
 the other way round the store is emitted ahead of the branch and in symbolic
 form."
@@ -1108,7 +1108,7 @@ unsafe: three separate extern scalars give three `lui/sw %lo` macros under
 both, while three members of one struct share a base under 0004 only. So "this
 function is two words short under 0004" can be a statement about your own
 declarations. What settles it is all five byte-exact functions of
-src/code_8011AB30.c at once -- 42/42, 32/32, 37/37, 58/58, 237/237 under
+src/game/levplat.c at once -- 42/42, 32/32, 37/37, 58/58, 237/237 under
 sn0001, and 40, 31, 34, 62, 221 insns under sn0004: five functions broken in
 BOTH directions by up to sixteen words, which no declaration choice produces.
 
@@ -1125,7 +1125,7 @@ you need evidence about the object instead.
 And the reference count is not a free lever: the two references must be in the
 *same* extended basic block to share the pseudo. Putting an `if`/`else` join
 between them splits the EBB and produces the bare-scalar word count *from a
-member declaration* — which is how `code_8014A5C0`'s boundary was settled
+member declaration* — which is how `screen.c`'s boundary was settled
 structurally rather than by exhaustion, since the ROM's four words are adjacent
 with no label between them and so cannot be two EBBs.
 
@@ -1648,7 +1648,7 @@ the unconditionally-executed part of the body.
 arg slot. The same argument in the other arm of the `if` emitted
 `move $a2,$zero` -- a separate, unhoisted `const_double` that folds. That
 asymmetry is a prototype signal, not a scheduling accident; here it was
-confirmed by the already-matching definition in `src/code_80182090.c`, which
+confirmed by the already-matching definition in `src/game/landload.c`, which
 declares the third parameter `f32`. A stale local prototype in a candidate file
 is worth re-checking against the TU that defines the callee.
 
@@ -1803,7 +1803,7 @@ SOURCE from the one the candidate assumed. The mechanisms, with the site whose
 comment has the measurement:
 
 - **Inline expansion: a body of an earlier function repeated inside a later one
-  is a plain call in the source.** `src/code_80147000.c` is built `-O3`
+  is a plain call in the source.** `src/game/maths.c` is built `-O3`
   (`-finline-functions`): every small function defined earlier in the file is
   expanded at each use, and the object's only real `jal`s into itself go to
   functions defined after their caller or over the size limit. Four near-misses
@@ -1857,7 +1857,7 @@ comment has the measurement:
   So whether a constant is hoisted depends on what was moved ahead of it, not
   only on the loop's size; an invariant moved and then deleted by flow still
   cost its 3 (`func_801A7B8C`, `func_8014308C`, `func_801ACDFC`).
-- **Rodata ownership first.** `func_8015739C` and the four of `code_80147000`
+- **Rodata ownership first.** `func_8015739C` and the four of `maths.c`
   could not match while their object's literals came from a pragma's `.s`;
   with the run owned, plain literals at the use sites gave the ROM's pool.
 - **The assembler layer was three nops and a label.** `func_8014B8F8`'s two

@@ -1,10 +1,10 @@
 # The front end (frontend subsystem)
 
-Files: code_8010E0D0 (state machine, fades, foreground objects, logos,
-teardown), code_80112830 (title), code_80110520 (save slots), code_80117020
-(options), code_80114740 (records, credits), code_80118B70 (name entry,
-difficulty), code_8014A5C0 (screen sprites, world sprites, backdrops, screen
-fade, HUD, screen debris), code_80145680 (text printer), code_801EAB30 (every
+Files: menu.c (state machine, fades, foreground objects, logos,
+teardown), title.c (title), slotsel.c (save slots), options.c
+(options), records.c (records, credits), namescr.c (name entry,
+difficulty), screen.c (screen sprites, world sprites, backdrops, screen
+fade, HUD, screen debris), text.c (text printer), messages.c (every
 message the game draws). Names and their evidence: notes/names/frontend.tsv
 (core.tsv has the text printer's functions).
 
@@ -71,16 +71,16 @@ every way out (practice, demo, continue, new game, cheatStart).
   `gFgSwingDelay`; `fgSwingLeave` sends them out, fading. Screens also slide
   their text by `gFgSwingAmp`. `gBannerSpin` spins the banner under a
   cursor move; the banners sway by `gMenuTimer` while `gBannerSwayOff` is 0.
-- **Text** by `textPrint` with the strings of code_801EAB30, column
+- **Text** by `textPrint` with the strings of messages.c, column
   `gGameState.unk56` (English, French, German).
 
 ### Settings the front end owns
 
 `gMusicVolume` (D_801E65C4) and `gSfxVolume` (D_801E65C0), 0..160, the
-options' two sliders (note and horn); code_8011C7F0 scales them to 0x7FFF
+options' two sliders (note and horn); game.c scales them to 0x7FFF
 for func_801C066C(2/1, ..) and keeps them in the save slot (unk1A/unk18).
 
-## code_8014A5C0: what is drawn in 2D
+## screen.c: what is drawn in 2D
 
 - **ScreenSpr** (was ObjB): a picture drawn through an SDK Sprite, tiled into
   "bit-%d" Bitmaps (`screenSprBuild`, `screenSprTile`), linked by depth into
@@ -89,7 +89,7 @@ for func_801C066C(2/1, ..) and keeps them in the save slot (unk1A/unk18).
   `screenSprDrawOver` after.
 - **Spr**: a world-space billboard (position, scales, RGBA, an animation
   from a WidgetDesc: `sprAnimStart`/`sprAnimStep`), in `gSprs`;
-  code_801425D0 draws them (`sprDrawList`/`sprDrawListFrom`: distance cull,
+  draw.c draws them (`sprDrawList`/`sprDrawListFrom`: distance cull,
   projection, fog fade, `sprDrawRect`).
 - **Backdrops** (ObjC, allocated "Backdrop"; flow owns the type): scrolling
   or parented background layers, placed per frame (`backdropPlaceAll`) and
@@ -106,7 +106,7 @@ for func_801C066C(2/1, ..) and keeps them in the save slot (unk1A/unk18).
   snow, "yes"/"no" (`debrisInit` loads the six pictures), spawned singly
   (`debrisSpawn`) or in a ring (`debrisBurst`), aged by `debrisUpdate`.
 
-## code_80145680: text
+## text.c: text
 
 Two fonts: 0 `gFontBig` ("bigfinal.bmp", upper case) and 1 `gFontHelp`
 ("helpfnt3.bmp"), each a character map in glyph order, a Bitmap per glyph
@@ -130,8 +130,8 @@ the drawn ones.
 
 - flow: D_801F9208 -> gMenuCursor (the menu cursor ScreenSpr, "glob01.bmp");
   func_8012BCA8 "setpresent" and func_8012BEE0 "setflythru" (by their
-  labels); ObjC -> Backdrop (allocated "Backdrop" by code_8010E0D0 and
-  code_80182090) and D_8028F350 -> gBackdrops; func_8012A738 sets the fade
+  labels); ObjC -> Backdrop (allocated "Backdrop" by menu.c and
+  landload.c) and D_8028F350 -> gBackdrops; func_8012A738 sets the fade
   actor's colour; GameState.unk0C/unk0E (fade level/target), unk5C/unk5E,
   unk56 (the language column every message table is indexed by);
   D_801E747C (the front end's tick, 0 = set up); D_801ED400 (gFog),

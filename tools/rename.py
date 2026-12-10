@@ -17,7 +17,7 @@ again. Format, one row per line, tab-separated, `#` starts a comment line:
     kind    old             new             scope           evidence
     func    func_8013FCDC   jalloc          -               "Jalloc" in its own messages; allocates ...
     var     D_8025D690      gJalloc         -               ...
-    static  func_80139D70   dbgPrint        src/code_X.c    (file-scope function or variable)
+    static  func_80139D70   dbgPrint        src/game/x.c    (file-scope function or variable)
     type    GameCtx         Sched           -               ...
     member  unk668          clientList      Sched           (scope: the struct type's name)
 
@@ -75,6 +75,8 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools", "refactor"))
+import files as GF  # noqa: E402  (the game's files: tools/refactor/files.tsv)
 SYMS = os.path.join(ROOT, "linker_scripts", "symbol_addrs.txt")
 HARD = os.path.join(ROOT, "linker_scripts", "hardcoded_syms.txt")
 AUTO = [os.path.join(ROOT, "linker_scripts", f) for f in ("undefined_syms_auto.txt", "undefined_funcs_auto.txt")]
@@ -147,6 +149,10 @@ def read_tables(paths):
             kind, old, new, scope, ev = (x.strip() for x in f[:5])
             if kind not in KINDS:
                 sys.exit("%s:%d: unknown kind %r" % (p, i, kind))
+            if kind == "static" and scope and GF.resolve(scope):
+                # a file renamed since the row was written (files.tsv): the
+                # scope follows it, so an old branch's table still applies
+                scope = GF.resolve(scope)
             rows.append(Row(p, i, kind, old, new, scope if scope not in ("", "-") else None, ev))
     return rows
 
@@ -542,11 +548,11 @@ def apply_members(rows, all_rows):
     by_type = {}
     for r in rows:
         by_type.setdefault(r.scope, {})[r.old] = r.new
-    files = sorted(os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "src", "code_*.c")))
+    files = sorted(GF.game_files())
 
     def uses(f, typ):
         t = open(os.path.join(ROOT, f)).read()
-        return re.search(r"\b%s\b" % re.escape(typ), t) or re.search(r'#include\s+"structs.h"', t)
+        return re.search(r"\b%s\b" % re.escape(typ), t) or re.search(r'#include\s+"types.h"', t)
 
     not_parsed = {}
     for typ, mapping in by_type.items():
@@ -568,9 +574,10 @@ def apply_members(rows, all_rows):
                 print("  %s: %d member access(es) of %s" % (f, k, typ))
             n += k
         # Accesses the parser did not place (it misses some): through a global
-        # that include/variables.h declares with this type, by name.
-        gl = re.findall(r"^extern\s+%s\s+\**\s*(\w+)" % re.escape(typ),
-                        open(os.path.join(ROOT, "include", "variables.h")).read(), re.M)
+        # that a module header declares with this type, by name.
+        gl = []
+        for hp in glob.glob(os.path.join(ROOT, "include", "*.h")):
+            gl += re.findall(r"^extern\s+%s\s+\**\s*(\w+)" % re.escape(typ), open(hp).read(), re.M)
         for g in gl:
             for f in files:
                 path = os.path.join(ROOT, f)

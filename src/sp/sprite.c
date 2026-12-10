@@ -157,7 +157,7 @@ void spScissor(s32 xmin, s32 xmax, s32 ymin, s32 ymax) {
  * merge files the function under "not found" and emits it LAST: measured, it
  * then sat at .text+0xF6C instead of +0x48, everything from spInit on moved
  * down by 0x12A8, and verify failed at 0x801CC118 plus six jal sites in
- * code_80145680/code_8014A5C0. Same tokens on one line: drawbitmap lands at
+ * text.c/screen.c. Same tokens on one line: drawbitmap lands at
  * 0x801CC118 starting 27BDFF88 (addiu $sp,-0x78), spInit/spDraw/spFinish keep
  * their current addresses, and .text stays 0x2214 bytes (2181 words). No
  * alignment pad is involved -- cc1 emits `.align 2` for every function and
@@ -229,8 +229,8 @@ void spScissor(s32 xmin, s32 xmax, s32 ymin, s32 ymax) {
  * Neither shape occurs in any other landed --sdk TU (scan over all 114
  * build/src/{libultra,libgcc,libaudio,sp} raw.s/fixed.s: post-pass is a
  * byte no-op on every one), so the rule changes nothing already matched.
- * It DOES fire in four game-code objects (code_8011C7F0, code_8014A5C0,
- * code_80180A80, code_80155B90), which already match without it -- the game
+ * It DOES fire in four game-code objects (game.c, screen.c,
+ * debug.c, collide.c), which already match without it -- the game
  * was assembled by a different assembler -- and libgcc's prebuilt
  * __udivmoddi4 has a divu at a branch target with no nop (0x801D3C64). Hence:
  * gate it per TU (opt-in flag on sprite.c only), not on plain --sdk.

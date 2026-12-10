@@ -127,7 +127,7 @@ def reads_reg(line, reg):
 # assembler had latitude here. The rule makes fixup do LESS, deferring to gas.
 #
 # The offset is SIGNED. The group took `sym+off` only until func_80123514
-# (code_8011C7F0): for
+# (game.c): for
 #     D_801E7390[D_801E7530[0].unk03].unk02[D_801E7530[0].unk11 - 16]
 # cc1 folds the constant part of the index into the symbol and writes
 #     lbu  $3,D_801E7390-14($2)
@@ -140,7 +140,7 @@ def reads_reg(line, reg):
 # captured text is not parsed: `sym-14` is re-emitted whole inside %hi() and
 # %lo(), which gas takes as it takes `sym+14`. One other line of the shape is
 # in the tree's 168 .raw.s, `lw $2,D_801F6128-4($2)` in func_8010F520
-# (code_8010E0D0); its destination is its base, so the rule leaves it alone
+# (menu.c); its destination is its base, so the rule leaves it alone
 # with either group. Measured with this change ALONE (func_80123514 still
 # assembly), from an empty build/: 0 of 168 .raw.s, 0 of 168 .fixed.s and
 # 0 of 382 objects differ; make verify OK byte-for-byte.
@@ -945,7 +945,7 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
     # func_801B9974 links byte-exact with it and is one word short without.
     #
     # Pass 0b (inside the hoist): an INTEGER likely branch's slot is emptied
-    # the same way.  cc1 hands us (func_80175EC0, src/code_80165340.c)
+    # the same way.  cc1 hands us (func_80175EC0, src/game/player.c)
     #
     #         li.s    $f0,2.1e1
     #         .set    noreorder
@@ -997,7 +997,7 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
     # likely branches in the game's .text none has a multiply in its slot and
     # eleven have a nop there with a multiply directly in front (the count
     # above); these are the two of the eleven this shape covers.  CORRECT at
-    # both: func_801A77D8 (src/code_801A6820.c) links byte-exact with it and
+    # both: func_801A77D8 (src/game/shadow.c) links byte-exact with it and
     # is two words short without (185 for 187, cc1's bc1tl with mul.s in the
     # slot).  SAFE: with it in, `rm -rf build && make verify` gives 168 of 168
     # .raw.s, .fixed.s and C objects identical to the verified build before it.
@@ -1027,7 +1027,7 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
         i = 0
         # Only a branch inside cc1's ".set noreorder" bracket HAS a filled
         # slot.  In reorder mode the line after a branch is just the next
-        # instruction (gas pads the slot itself), e.g. code_80155B90's
+        # instruction (gas pads the slot itself), e.g. collide.c's
         # "bc1f $L42 / mul.s" -- a multiply there is not in a slot and must
         # not be touched.
         noreorder = False
@@ -1528,7 +1528,7 @@ def fixup(src, dst, sdk=False, pad_rodata16=False, pad_data16=False,
             # lui/lwc1 behind it and the mfhi/mflo at least two back, and pads
             # nothing.  Writing EVERY entry of an object behind its load gives
             # the same object as doing it only here (measured on
-            # code_80197360: 64 entries, objects identical); it is done only
+            # nmeai.c: 64 entries, objects identical); it is done only
             # where needed so that no other .fixed.s changes.
             #
             # The look-back is over cc1's lines, before the div macros are

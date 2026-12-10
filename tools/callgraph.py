@@ -52,6 +52,8 @@ import struct
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools", "refactor"))
+import files as GF  # noqa: E402  (a file by any of its names)
 ELF = os.path.join(ROOT, "build", "glover.elf")
 MAP = os.path.join(ROOT, "build", "glover.map")
 OUT = os.path.join(ROOT, "build", "callgraph.json")
@@ -127,7 +129,7 @@ def read_map(path):
 
 
 def short(obj):
-    """build/src/code_X.c.o -> src/code_X.c; asm objects keep their path."""
+    """The object's source path (build/ and .o already stripped by ranges())."""
     return obj
 
 
@@ -593,7 +595,7 @@ def cmd_refs(g, s):
 
 
 def cmd_file(g, s):
-    key = s if s.startswith(("src/", "asm/")) else "src/" + s
+    key = s if s.startswith(("src/", "asm/")) else (GF.resolve(s) or "src/" + s)
     key = re.sub(r"\.o$", "", key)
     fs = sorted(a for a, f in g.F.items() if f["obj"] == key)
     if not fs:

@@ -8,7 +8,7 @@ The splitter cuts functions at internal jump targets, so one real function often
 spans several .s files. List the extra ones after a colon and their pragmas are
 removed along with the main one:
 
-    tools/integrate.py code_8014F400 /tmp/batch2 func_8014F400:func_8014F4A4,func_8014F4FC
+    tools/integrate.py texbank.c /tmp/batch2 func_8014F400:func_8014F4A4,func_8014F4FC
 
 Each batch file is self-contained: includes, typedefs, externs, macros and one
 function. This merges the function body into src/<cluster>.c and carries over

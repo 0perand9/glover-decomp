@@ -554,11 +554,11 @@ extern Acmd *alAdpcmPull(void *filter, s16 *outp, s32 outCount,
 extern Acmd *alRaw16Pull(void *filter, s16 *outp, s32 outCount,
                          s32 sampleOffset, Acmd *p);
 
-/* The object carved as src/copy.c is libaudio's alCopy: alLoadParam is its
+/* The object carved as src/libaudio/copy.c is libaudio's alCopy: alLoadParam is its
  * only caller in this library, at 0x801C8FB4, with (src, dst, 0x20) -- which
- * is what confirms src/copy.c's existing argument order, and 0x20 is
+ * is what confirms src/libaudio/copy.c's existing argument order, and 0x20 is
  * sizeof(ADPCM_STATE). Left under its splat name because that is the name
- * src/copy.c defines; renaming both is a separate change. */
+ * src/libaudio/copy.c defines; renaming both is a separate change. */
 extern void alCopy(void *src, void *dst, s32 n);
 
 /* resample.c */
