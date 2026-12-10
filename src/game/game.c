@@ -2927,7 +2927,7 @@ static void caveUpdate(void) {
                 if (gGameState[0].caveStep == 0) {
                     gGameState[0].caveStep = 1;
                     gBall.flags &= ~0x19;
-                    gBall.col->unk188 = 0;
+                    gBall.col->onGround = 0;
                     gBall.col->planes[0] = 0;
                     if (gBall.owner == &gPlayerActor) {
                         playerSetState(9);
@@ -3102,9 +3102,9 @@ void pauseMenuUpdate(void) {
              gGameState[0].level != LEVEL_PREHIST_BOSS && gGameState[0].level != LEVEL_FEAR_BOSS && gGameState[0].cameoActive == 0 &&
              gGameState[0].level != LEVEL_ATLANTIS_BONUS && gGameState[0].level != LEVEL_CARNIVAL_BONUS && gGameState[0].level != LEVEL_PIRATES_BONUS &&
              gGameState[0].level != LEVEL_PREHIST_BONUS && gGameState[0].level != LEVEL_FEAR_BONUS && gGameState[0].level != LEVEL_SPACE_BONUS &&
-             (gPlayerActor.col->unk188 != 0 || gBall.owner == &gPlayerActor) &&
+             (gPlayerActor.col->onGround != 0 || gBall.owner == &gPlayerActor) &&
              gPlayer.deathTimer == 0 && gBallState.lostTimer == 0 &&
-             (D_801EFCFC != 0 || gBall.col->unk188 != 0 ||
+             (D_801EFCFC != 0 || gBall.col->onGround != 0 ||
               ((gBall.flags & 0x200000) && gBall.stats->unk09 != 0)))) {
             sPauseLineOn[0] = 1;
             sPauseLines[sPauseLineCount++] = 1;

@@ -604,3 +604,6 @@ Follow-up round, group A (notes/names/audio.tsv, render.tsv): D_801EF494 ->
 gIntroCues, D_801EF894 -> gOutroCues (sound.c; no header declares them yet:
 game.c's local u8[] view stands), D_801EC860 -> gFgObjCount (draw.c;
 include/draw.h follows). Applied across every user by rename.py.
+ActCol members (render.tsv, follow-up round, physics' proposals): points, sphereIdx,
+contactFrames, isFloor, onGround, wasOnGround, contactFlags, sphereCount;
+include/draw.h follows.

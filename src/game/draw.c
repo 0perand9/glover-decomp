@@ -254,11 +254,11 @@ void actorAllocParts(Actor *actor, s32 flags) {
     if (flags & 2) {
         sprintf(buf, "ActCol%d", gActColCount++);
         actor->col = jalloc(0x18C, 1, buf);
-        actor->col->unk18B = 1;
+        actor->col->sphereCount = 1;
         actor->col->spheres[0].flags = 0x20;
         for (i = 0; i < 4; i++) {
             actor->col->planes[i] = 0;
-            actor->col->unk044[i] = 0;
+            actor->col->contactFrames[i] = 0;
         }
     }
     if (flags & 4) {

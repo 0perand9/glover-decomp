@@ -494,9 +494,9 @@ void playerControls(void) {
     }
     if (gPlayerActor.stats->state != 0x28 && (gPlayer.unk4E4 == NULL || gPlayer.unk4E4->n.y > 0.0f) &&
         gGameState[0].level != LEVEL_SPACE_BOSS_2 &&
-        (gPlayerActor.col->unk188 || gPlayerActor.stats->state == PLAYER_STATE_EDGE_HANG || gPlayerActor.stats->state == PLAYER_STATE_LEDGE_GRAB ||
+        (gPlayerActor.col->onGround || gPlayerActor.stats->state == PLAYER_STATE_EDGE_HANG || gPlayerActor.stats->state == PLAYER_STATE_LEDGE_GRAB ||
          (gBall.owner == &gPlayerActor &&
-          (gBall.col->unk188 || ((gBall.flags & 0x200000) && gBall.stats->unk09)))) &&
+          (gBall.col->onGround || ((gBall.flags & 0x200000) && gBall.stats->unk09)))) &&
         (gControlMode == CONTROL_MODE_NORMAL || gControlMode == CONTROL_MODE_BALL_CAM)) {
         if (gPads[gPadPort].pressed[PAD_CUP]) {
             lookViewEnter();
@@ -633,7 +633,7 @@ void playerControls(void) {
         } else if (((gPlayerActor.stats->state != 0xB && gPlayerActor.stats->state != 5) ||
                     (gPads[gPadPort].stickMag2 > sStickTurnMin && gPads[gPadPort].stickMag > sStickTurnMin)) &&
                    gPlayerActor.stats->state != 0x29 && gPlayerActor.stats->state != PLAYER_STATE_HURT &&
-                   (gPlayerActor.stats->state != 0x26 || gPlayerActor.col->unk188) && gPlayerActor.stats->state != PLAYER_STATE_CROUCH &&
+                   (gPlayerActor.stats->state != 0x26 || gPlayerActor.col->onGround) && gPlayerActor.stats->state != PLAYER_STATE_CROUCH &&
                    gPlayerActor.stats->state != PLAYER_STATE_EDGE_HANG && gPlayerActor.stats->state != PLAYER_STATE_LEDGE_GRAB && gPlayerActor.stats->state != PLAYER_STATE_SKID &&
                    gPlayerActor.stats->state != PLAYER_STATE_SLIDE && gPlayerActor.stats->state != 0x2C &&
                    (gPlayerActor.stats->state != PLAYER_STATE_CAST || gPlayerStats[PSTAT_CAST] != 0xF)) {
@@ -703,7 +703,7 @@ void playerControls(void) {
             }
         } else {
             if (gPlayerActor.stats->state == PLAYER_STATE_RIDE) {
-                if (gPlayer.ridden->col->unk188 == 0) {
+                if (gPlayer.ridden->col->onGround == 0) {
                     if (gPlayer.ridden->shadow->groundDist == -1.0f ||
                         gPlayer.ridden->shadow->groundDist >= gPlayer.ridden->radius + 8.0f) {
                         vec.x *= sRidePushScale;

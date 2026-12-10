@@ -134,7 +134,7 @@ static void camReset(void) {
     gCamera.unk1B4 = 1;
     gCamera.unk1B8 = 0;
     gCamera.mode = 0;
-    gCamEye.col->unk18B = 1;
+    gCamEye.col->sphereCount = 1;
     gCamEye.damping = 4.0f / 15.0f;
     gCamEye.beh->bounce = -1.0f;
     gCamEye.beh->spinDamping = 0.8f;
@@ -279,7 +279,7 @@ void camUpdate(void) {
     if (gCamera.mode == 0 && gCamera.shotTimer == 0 && gCamera.wallStop == 0) {
         if (gCamera.unk168 != 0 && gPlayerStats[8] == 0) {
             if (who->col->planes[0] != NULL && who->shadow->ground != NULL) {
-                if (who->col->unk044[0] >= 2) {
+                if (who->col->contactFrames[0] >= 2) {
                     p = who->shadow->ground;
                     sp40.x = sp40.z = 0.0f;
                     sp40.y = 1.0f;
@@ -297,7 +297,7 @@ void camUpdate(void) {
                         gCamSlopeRise = MAX(gCamSlopeRise, -6.0f);
                     }
                 }
-            } else if (who->col->unk044[0] >= 2) {
+            } else if (who->col->contactFrames[0] >= 2) {
                 gCamSlopeRise = 0.0f;
             }
         } else {

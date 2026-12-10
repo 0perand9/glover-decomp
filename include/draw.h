@@ -232,16 +232,16 @@ struct ActSkel {
  * in a mode the struct's alignment allows. */
 struct ActCol {
     /* 0x000 */ struct ObjPlane *planes[4];
-    /* 0x010 */ Vec3f  unk010[4];
-    /* 0x040 */ u8     unk040[4];
-    /* 0x044 */ s32    unk044[4];
-    /* 0x054 */ u8     unk054[4];
+    /* 0x010 */ Vec3f  points[4];
+    /* 0x040 */ u8     sphereIdx[4];
+    /* 0x044 */ s32    contactFrames[4];
+    /* 0x054 */ u8     isFloor[4];
     /* 0x058 */ Hit    spheres[8];
     /* 0x178 */ Plat  *plats[4];
-    /* 0x188 */ u8     unk188;
-    /* 0x189 */ u8     unk189;
-    /* 0x18A */ u8     unk18A;
-    /* 0x18B */ u8     unk18B;
+    /* 0x188 */ u8     onGround;
+    /* 0x189 */ u8     wasOnGround;
+    /* 0x18A */ u8     contactFlags;
+    /* 0x18B */ u8     sphereCount;
 }; /* 0x18C */
 
 void actorAllocParts(Actor *actor, s32 flags);

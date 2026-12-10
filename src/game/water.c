@@ -170,7 +170,7 @@ void waterActorUpdate(Water *w, Actor *a, s32 addCurrent) {
             return;
         }
         if (a->col != NULL) {
-            if (a->col->unk188 == 0 || a->col->planes[0] == NULL) {
+            if (a->col->onGround == 0 || a->col->planes[0] == NULL) {
                 if (w->level - 2.0f < prevBottom && bottom <= w->level - 2.0f) {
                     waterRipples(a->pos.x, w->level, a->pos.z, (s32)(a->radius / 8.0f + 1.0f), 2, NULL, gTexAiRipple, 0x400);
                     if (a == &gBall) {

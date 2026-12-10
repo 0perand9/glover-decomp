@@ -449,7 +449,7 @@ static void carnivalBossUpdate(void) {
     if (nmeAnimPassed(228.0f, &o->actor)) {
         sfxPlayAt(0xDB, &o->actor.pos, 0x64, 0x80);
     }
-    if (gBall.col->unk189 == 0 && gBall.col->plats[2] != NULL && gBall.col->plats[2]->id == 10) {
+    if (gBall.col->wasOnGround == 0 && gBall.col->plats[2] != NULL && gBall.col->plats[2]->id == 10) {
         p = platFindNext(&gPlatList.sentinel, 10);
         push.y = 0.0f;
         vecXZCopy(&dir, &gBall.pos);
@@ -544,7 +544,7 @@ static void carnivalBossUpdate(void) {
             case 2:
                 objFind(&gBossWeapon.model, crcString("boxingg.ndo"), 0, 0);
                 animReset(&gBossWeapon);
-                gBossWeapon.col->unk18B = 2;
+                gBossWeapon.col->sphereCount = 2;
                 mdlFindNode(gBossWeapon.model->root, crcString("bglvh"))->hit = &gBossWeapon.col->spheres[1].unk00;
                 gBossWeapon.col->spheres[1].flags = 0x14;
                 gBossWeapon.col->spheres[1].unk1C = gBossWeapon.col->spheres[1].unk18 = 20.0f;
@@ -566,7 +566,7 @@ static void carnivalBossUpdate(void) {
                 gBossWeapon.scale.x = gBossWeapon.scale.y = gBossWeapon.scale.z = 0.0001f;
                 gBossWeapon.pos.y = 500.0f;
                 gBossWeapon.col->spheres[0].unk18 = 90.0f;
-                gBossWeapon.col->unk18B = 1;
+                gBossWeapon.col->sphereCount = 1;
                 gBossWeapon.beh->sphereRadius = 90.0f;
                 gBossWeapon.damping = 1.0f;
                 gBossWeapon.beh->damping = 1.0f;
@@ -649,9 +649,9 @@ static void carnivalBossUpdate(void) {
         }
     }
     if (o->actor.stats->health == 3) {
-        if (gBossWeapon.col->unk188 != 0) {
+        if (gBossWeapon.col->onGround != 0) {
             gBossWeapon.beh->spinDamping = 0.0f;
-            if (gBossWeapon.col->unk189 == 0) {
+            if (gBossWeapon.col->wasOnGround == 0) {
                 sfxPlayAt(0xBF, &gBossWeapon.pos, 0x64, 0x80);
             }
         } else {
@@ -803,7 +803,7 @@ static void fearBossUpdate(void) {
     gCamera.unk14C = 1;
     gCamera.unk150 = atan2Table(gPlayerActor.pos.x, gPlayerActor.pos.z);
     gCamera.unk154 = 0.7f;
-    if (p != NULL && gPlayerActor.col->unk189 == 0 && gPlayerActor.stats->state == PLAYER_STATE_POUND_LAND && gPlayer.stateFrames == 1 && p->path->reached < 4 && p->id > 0) {
+    if (p != NULL && gPlayerActor.col->wasOnGround == 0 && gPlayerActor.stats->state == PLAYER_STATE_POUND_LAND && gPlayer.stateFrames == 1 && p->path->reached < 4 && p->id > 0) {
         if (p->id < 5) {
             p->path->wait = 1;
             p->path->dir = 1;
@@ -1001,12 +1001,12 @@ static void fearBossUpdate(void) {
     if (a->anim->seg == 1 && nmeAnimPassed(229.0f, a) != 0) {
         quakeStartAt(&a->pos, 0xF, 2000.0f, 1000.0f, 1, 3);
         sfxPlayAt(0x36, &a->pos, 0x78, 0x80);
-        if (gPlayerActor.col->unk188 != 0) {
+        if (gPlayerActor.col->onGround != 0) {
             gPlayerActor.vel.y = 10.0f;
             gPlayerActor.vel.x = randInt(8) - 4;
             gPlayerActor.vel.z = randInt(8) - 4;
         }
-        if (gBall.col->unk188 != 0) {
+        if (gBall.col->onGround != 0) {
             gBall.vel.y = 10.0f;
             gBall.vel.x = randInt(8) - 4;
             gBall.vel.z = randInt(8) - 4;

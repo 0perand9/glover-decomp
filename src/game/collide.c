@@ -161,7 +161,7 @@ void actorConfineToSphere(Actor *actor, Vec3f *centre, f32 radius) {
     dir.z *= inv;
     if (radius - actor->radius < dist) {
         if (actor->pos.y < centre->y) {
-            actor->col->unk188 = 1;
+            actor->col->onGround = 1;
         }
         vec3AccScaled(&actor->pos, &dir, dist + actor->radius - radius);
         dot = actor->vel.x * dir.x + actor->vel.y * dir.y + actor->vel.z * dir.z;
@@ -230,7 +230,7 @@ void actorCollideActors(Actor *actor) {
             if (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z > (actor->radius + other->radius) * (actor->radius + other->radius)) {
                 continue;
             }
-            for (i = 0; i < actor->col->unk18B; i++) {
+            for (i = 0; i < actor->col->sphereCount; i++) {
                 if (other == &gBall && (actor->col->spheres[i].flags & 2)) {
                     continue;
                 }
@@ -239,7 +239,7 @@ void actorCollideActors(Actor *actor) {
                 }
                 posA = gSpherePos[i];
                 offsetA = gSphereOffset[i];
-                for (j = 0; j < other->col->unk18B; j++) {
+                for (j = 0; j < other->col->sphereCount; j++) {
                     soft = 0;
                     if (actor == &gBall && (other->col->spheres[j].flags & 2)) {
                         continue;
@@ -285,8 +285,8 @@ void actorCollideActors(Actor *actor) {
                             dist = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
                         }
                         other->stats->health -= actor->stats->damage;
-                        actor->col->unk18A |= 8;
-                        other->col->unk18A |= 8;
+                        actor->col->contactFlags |= 8;
+                        other->col->contactFlags |= 8;
                         if (actor->flags & ACTOR_FLAG_ONE_HIT) {
                             actor->timer = 1;
                         }
@@ -332,7 +332,7 @@ void actorCollideActors(Actor *actor) {
                                 (other->stats == NULL || other->stats->enemyIndex == -1 ||
                                  (!(gNmes[other->stats->enemyIndex].ai.flags & 0x400) &&
                                   gNmes[other->stats->enemyIndex].ai.effectTime[0] == 0))) {
-                                if ((other->flags & ACTOR_FLAG_CRUSHES) && gPlayerActor.col->unk188 != 0 &&
+                                if ((other->flags & ACTOR_FLAG_CRUSHES) && gPlayerActor.col->onGround != 0 &&
                                     other->vel.y < -gGravity) {
                                     playerDamage(3, -1);
                                 } else {
@@ -344,7 +344,7 @@ void actorCollideActors(Actor *actor) {
                                 (actor->stats == NULL || actor->stats->enemyIndex == -1 ||
                                  (!(gNmes[actor->stats->enemyIndex].ai.flags & 0x400) &&
                                   gNmes[actor->stats->enemyIndex].ai.effectTime[0] == 0))) {
-                                if ((actor->flags & ACTOR_FLAG_CRUSHES) && gPlayerActor.col->unk188 != 0 &&
+                                if ((actor->flags & ACTOR_FLAG_CRUSHES) && gPlayerActor.col->onGround != 0 &&
                                     actor->vel.y < -gGravity) {
                                     playerDamage(3, -1);
                                 } else {
@@ -507,10 +507,10 @@ void actorCollideActors(Actor *actor) {
                             other->vel.x = impulse.x + other->vel.x;
                             other->vel.y = impulse.y + other->vel.y;
                             other->vel.z = impulse.z + other->vel.z;
-                            if (actor->col->unk188 != 0 && actor->vel.y < 0.0f) {
+                            if (actor->col->onGround != 0 && actor->vel.y < 0.0f) {
                                 actor->vel.y *= 0.25;
                             }
-                            if (other->col->unk188 != 0 && other->vel.y < 0.0f) {
+                            if (other->col->onGround != 0 && other->vel.y < 0.0f) {
                                 other->vel.y *= 0.25;
                             }
                             if (!(actor->flags & ACTOR_FLAG_ONE_HIT) && !(other->flags & ACTOR_FLAG_ONE_HIT)) {
@@ -861,7 +861,7 @@ done:
         skip = 0;
         if (sEntryEdgePoly != NULL) {
             skip = 1;
-            if ((gContactCount == 0 || actor->col->unk188 == 0) && actor->vel.y < -3.75 &&
+            if ((gContactCount == 0 || actor->col->onGround == 0) && actor->vel.y < -3.75 &&
                 (gContactCount == 0 || (gContactCount == 1 && actor->col->planes[0] == sEntryEdgePoly))) {
                 for (i = 0; i <= sSweepSteps; i++) {
                     vec3Combine(&v, &actor->pos, i / sSweepSteps, &actor->prevPos, 1.0 - i / sSweepSteps);
@@ -903,7 +903,7 @@ done:
                     }
                 }
             }
-            if ((gContactCount == 0 || actor->col->unk188 == 0) && actor->vel.y < -3.75) {
+            if ((gContactCount == 0 || actor->col->onGround == 0) && actor->vel.y < -3.75) {
                 actor->prevPos = actor->pos;
             }
             VADD(&away, &away, &gSphereOffset[sEdgeSphere]);
@@ -920,7 +920,7 @@ done:
                 actor->vel.z *= actor->speed * actor->beh->bounce;
             } else {
                 VSUB(&actor->vel, &actor->pos, &actor->prevPos);
-                if ((gContactCount == 0 || actor->col->unk188 == 0) && entryVelY < -3.75) {
+                if ((gContactCount == 0 || actor->col->onGround == 0) && entryVelY < -3.75) {
                     vec3Normalize(&actor->vel);
                     actor->vel.x *= actor->speed * actor->beh->bounce;
                     actor->vel.y *= actor->speed * actor->beh->bounce;
@@ -936,20 +936,20 @@ done:
     }
     if (gContactCount == 0) {
         if (sPrevContacts[0] != NULL) {
-            actor->col->unk044[0] = 0;
+            actor->col->contactFrames[0] = 0;
         } else {
-            actor->col->unk044[0]++;
+            actor->col->contactFrames[0]++;
         }
     }
     for (i = 0; i < gContactCount; i++) {
         for (j = 0; j < 4; j++) {
             if (actor->col->planes[i] == sPrevContacts[j] && actor->col->planes[i] != NULL) {
-                actor->col->unk044[i]++;
+                actor->col->contactFrames[i]++;
                 break;
             }
         }
         if (j == 4) {
-            actor->col->unk044[i] = 0;
+            actor->col->contactFrames[i] = 0;
         }
     }
     if (gContactCount < 2) {
@@ -957,11 +957,11 @@ done:
     }
     skip = 1;
     for (i = 0; i < gContactCount; i++) {
-        len = (&gSpherePos[actor->col->unk040[i]])->x * actor->col->planes[i]->n.x +
-              (&gSpherePos[actor->col->unk040[i]])->y * actor->col->planes[i]->n.y +
-              (&gSpherePos[actor->col->unk040[i]])->z * actor->col->planes[i]->n.z + actor->col->planes[i]->d;
-        if (len < actor->col->spheres[actor->col->unk040[i]].unk18 - 0.1) {
-            len = actor->col->spheres[actor->col->unk040[i]].unk18 - len - 0.1 + 1.0;
+        len = (&gSpherePos[actor->col->sphereIdx[i]])->x * actor->col->planes[i]->n.x +
+              (&gSpherePos[actor->col->sphereIdx[i]])->y * actor->col->planes[i]->n.y +
+              (&gSpherePos[actor->col->sphereIdx[i]])->z * actor->col->planes[i]->n.z + actor->col->planes[i]->d;
+        if (len < actor->col->spheres[actor->col->sphereIdx[i]].unk18 - 0.1) {
+            len = actor->col->spheres[actor->col->sphereIdx[i]].unk18 - len - 0.1 + 1.0;
             skip = 0;
             break;
         }
@@ -1084,7 +1084,7 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
         return 0;
     }
     normal = (Vec3f *)poly;
-    for (i = actor->col->unk18B - 1; i >= 0; i--) {
+    for (i = actor->col->sphereCount - 1; i >= 0; i--) {
         if (actor->col->spheres[i].flags & 4) {
             continue;
         }
@@ -1136,9 +1136,9 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
                 continue;
             }
             if (normal->y > 0.2 && actor->vel.y < 0.0f) {
-                actor->col->unk18A |= 2;
+                actor->col->contactFlags |= 2;
             } else {
-                actor->col->unk18A |= 4;
+                actor->col->contactFlags |= 4;
             }
             sEdgeHit = hit;
             sEdgeDist = dist;
@@ -1175,11 +1175,11 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
                 }
             }
             actor->col->planes[gContactCount] = poly;
-            actor->col->unk18A |= 1;
-            actor->col->unk010[gContactCount] = proj;
-            actor->col->unk040[gContactCount] = i;
+            actor->col->contactFlags |= 1;
+            actor->col->points[gContactCount] = proj;
+            actor->col->sphereIdx[gContactCount] = i;
             if (normal->y > 0.0f) {
-                actor->col->unk054[gContactCount] = 1;
+                actor->col->isFloor[gContactCount] = 1;
             }
             gContactCount++;
             if (gContactCount == 4) {
@@ -1213,7 +1213,7 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
                     if (sPrevContacts[0] != NULL) {
                         for (axis = 0; axis < 4; axis++) {
                             if (sPrevContacts[axis] == poly) {
-                                if (actor->col->unk044[axis] > 0) {
+                                if (actor->col->contactFrames[axis] > 0) {
                                     bounced = 0;
                                 }
                             }
@@ -1222,7 +1222,7 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
                     dir = actor->vel;
                     vec3Normalize(&dir);
                     fa = dir.x * normal->x + dir.y * normal->y + dir.z * normal->z;
-                    if (fa > -0.3 || (fa > -0.8 && (actor->beh->bounce <= 0.0f || actor->col->unk188 != 0))) {
+                    if (fa > -0.3 || (fa > -0.8 && (actor->beh->bounce <= 0.0f || actor->col->onGround != 0))) {
                         bounced = 0;
                     }
                 }
@@ -1259,7 +1259,7 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
                         bounceVel.x *= actor->speed * gSurfTypes[poly->surf].bounce;
                         bounceVel.y *= actor->speed * gSurfTypes[poly->surf].bounce;
                         bounceVel.z *= actor->speed * gSurfTypes[poly->surf].bounce;
-                        actor->col->unk054[gContactCount - 1] = 0;
+                        actor->col->isFloor[gContactCount - 1] = 0;
                         vec3AccScaled(&gBounceSum, &refl[sBounceCount], gSurfTypes[poly->surf].bounce);
                         sBounceCount++;
                         sImpactCount++;
@@ -1750,7 +1750,7 @@ void actorPlaceSpheres(Actor *actor) {
 
     pos = gSpherePos;
     offset = gSphereOffset;
-    for (i = 0; i < actor->col->unk18B; i++) {
+    for (i = 0; i < actor->col->sphereCount; i++) {
         if (actor->col->spheres[i].flags & 0x20) {
             pos[i] = actor->pos;
             offset[i].x = offset[i].y = offset[i].z = 0.0f;

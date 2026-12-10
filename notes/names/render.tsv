@@ -335,3 +335,11 @@ func	func_80188FB4	lightsBInit	-	lightsInit's body over gLightsB: points the sen
 func	func_80189098	lightBAdd	-	lightAdd's body over gLightsB, without the cap of seven
 func	func_80153588	meshDrawColour2	-	meshDraw's body over the mesh's second colour set (+0x18), with a pipe sync after each vertex load and at the end; mdlDrawNode calls it for nodes with MdlNode flag 1 (MDL_FLAG_COLOUR2)
 var	D_801EC860	gFgObjCount	-	the number of gFgObjs: fgObjCreate (menu.c) allocates gFgObjs[it] ("FGObj") and increments it; draw.c, game.c and levelcode.c loop over gFgObjs up to it
+member	unk010	points	ActCol	collide.c stores each contact's projected point here, beside planes[] (actor->col->unk010[gContactCount] = proj); actor.c measures from it
+member	unk040	sphereIdx	ActCol	collide.c stores the index of the sphere that made each contact (= i over spheres[]); collide.c / actor.c index gSpherePos / spheres[] with it
+member	unk044	contactFrames	ActCol	collide.c counts it up while a contact slot stays filled and zeroes it otherwise; camera.c tests [0] >= 2
+member	unk054	isFloor	ActCol	collide.c sets it to 1 for a contact whose normal has y > 0; actor.c treats such contacts as floors
+member	unk188	onGround	ActCol	actorUpdate (actor.c) sets it 0/1 each frame from the contacts; ball.c, player.c test it
+member	unk189	wasOnGround	ActCol	actorUpdate copies onGround into it before recomputing (actor->col->unk189 = actor->col->unk188)
+member	unk18A	contactFlags	ActCol	the frame's contact bits: collide.c ORs 1 (a plane), 2 / 4 (an edge), 8 (another actor); actorUpdate clears it
+member	unk18B	sphereCount	ActCol	the number of spheres[] in use: every loop over spheres[] stops at it; ball.c sets it 1 or 4
