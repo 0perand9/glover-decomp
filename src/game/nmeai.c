@@ -1613,7 +1613,7 @@ void nmeUpdateWilly(Nme *o) {
             pos.x = o->actor.pos.x + randInt(5) - 2.0f;
             pos.y = o->actor.pos.y - o->actor.radius + 3.0f;
             pos.z = o->actor.pos.z + randInt(5) - 2.0f;
-            pclSpawn(0, &pos, &D_801ED3C4, 0, 0);
+            pclSpawn(0, &pos, &gVec3Zero, 0, 0);
         }
         o->actor.damping = 0.96f;
     } else {

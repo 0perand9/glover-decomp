@@ -47,10 +47,10 @@ extern void screenSprLink(ScreenSpr *node);
  * position and subject (owner ruling of 2026-12-09, fourth set). */
 /* Unreferenced. */
 static s32 D_801ED3C0 = 0x1E6D3457;
-Vec3f D_801ED3C4 = { 0.0f, 0.0f, 0.0f };
-Quat D_801ED3D0 = { { 0.0f, 0.0f, 0.0f }, 1.0f };
+Vec3f gVec3Zero = { 0.0f, 0.0f, 0.0f };
+Quat gQuatIdentity = { { 0.0f, 0.0f, 0.0f }, 1.0f };
 /* The +Y axis; quatFromYawAndNormal sets the angle. */
-Quat D_801ED3E0 = { { 0.0f, 1.0f, 0.0f }, 0.0f };
+Quat gUpAxisAngle = { { 0.0f, 1.0f, 0.0f }, 0.0f };
 /* The random-number state. randInt steps it; randReset resets it
  * to this boot seed. */
 static u32 sRandSeed = 0x6151F;
@@ -975,7 +975,7 @@ void quatFromUp(Quat *q, Vec3f *dir) {
 }
 
 /* The orientation of an actor standing on a surface with normal n: its yaw
- * about +Y (taken from the global axis-angle D_801ED3E0, whose angle is set
+ * about +Y (taken from the global axis-angle gUpAxisAngle, whose angle is set
  * here from a->unk78.y) followed by the tilt that takes +Y onto n. The tilt
  * axis is the horizontal perpendicular of n, normalised, and its angle
  * acos(n->y); a normal pointing straight down has no such axis, so that
@@ -989,20 +989,20 @@ void quatFromYawAndNormal(Actor *a, Quat *out, Vec3f *n) {
     Vec3f v;
 
     if (n->y == -1.0f) {
-        D_801ED3E0.w = angleWrap(6.283185308 - a->rot.y);
+        gUpAxisAngle.w = angleWrap(6.283185308 - a->rot.y);
         ax.w = 3.1415927f;
         ax.xyz.x = 1.0f;
         ax.xyz.y = 0.0f;
         ax.xyz.z = 0.0f;
     } else {
-        D_801ED3E0.w = a->rot.y;
+        gUpAxisAngle.w = a->rot.y;
         vecXZCopy(&v, n);
         v.y = 0.0f;
         vecXZNormalize(&v);
         vecXZPerp(&ax.xyz, &v);
         ax.w = acosTable(n->y);
     }
-    axisAngleToQuat(out, &D_801ED3E0);
+    axisAngleToQuat(out, &gUpAxisAngle);
     axisAngleToQuat(&r, &ax);
     quatMul(out, &r, out);
 }

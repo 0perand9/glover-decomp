@@ -23,7 +23,7 @@ void gfxInitState(void);
 void gfxCloseTask(s32 sprite, s32 flags);
 
 extern f32 gViewFarSq;
-extern u8 D_801EC7A4;
+extern u8 gStatMtxBuilt;
 extern u8 gDrawRequest;
 extern u8 gDrawActive;
 extern u8 D_801EC7A7;

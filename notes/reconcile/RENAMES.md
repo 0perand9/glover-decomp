@@ -572,3 +572,8 @@ the graphics state and frame tasks of code_80139D70 (gfx*, gView*, gRender*,
 gGfxTask*, the local `Task` -> `GfxTask` with the SDK's OSScTask member names),
 the scheduler record's members (`Sched`/`GameCtx`, OSSched's roles) and its
 globals; include/variables.h and include/functions.h follow the tables.
+
+Refactor step 2, core (notes/names/core.tsv, "Refactor step 2"): the globals
+made static take the s prefix (chained rows); gFramebuffer0/1, gDepthBuffer
+(hardcoded_syms.txt); maths.h's gVec3Zero, gQuatIdentity, gUpAxisAngle;
+main.h's gStatMtxBuilt; gfxDrawScene. Applied across every user by rename.py.

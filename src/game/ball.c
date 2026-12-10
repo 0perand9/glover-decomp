@@ -1020,10 +1020,10 @@ void actorSquash(Actor *a, Vec3f *dir, f32 speed, f32 max) {
 }
 
 void ballRelease(s16 arg0) {
-    gBall.vel = D_801ED3C4;
+    gBall.vel = gVec3Zero;
     gBallState.state = 0;
     gBallState.holder = 0;
-    gBallState.holdOffset = D_801ED3C4;
+    gBallState.holdOffset = gVec3Zero;
     gBallState.ownerTimer = arg0;
     gBall.flags = gBall.flags | gBall.beh->flags;
 }
@@ -1380,7 +1380,7 @@ void ballCarry(void) {
             playerScaleSize(&gBallHoldTarget, gBallHoldHeight + (gBall.col->spheres[0].unk18 - gPlayerSizeScale * 9.0 / 0.05) * 0.85);
         } else if (gBallHoldOffset != gBallHoldTarget) {
             gBallHoldOffset += CLAMP((gBallHoldTarget - gBallHoldOffset) / 2.0f, -gBallHoldStep, gBallHoldStep);
-            gBall.spin.xyz = D_801ED3E0.xyz;
+            gBall.spin.xyz = gUpAxisAngle.xyz;
             t = ABS(gBall.spin.w);
             if (t <= 0.01) {
                 sfxPlayAt(0xA8, &gBall.pos, 100, 0x80);
@@ -1441,8 +1441,8 @@ void func_801B2A1C(void) {
     Quat sp10;
     Quat sp20;
 
-    D_801ED3E0.w = D_80290300.unk054 - gPlayer.unk520.y;
-    axisAngleToQuat(&sp20, &D_801ED3E0);
+    gUpAxisAngle.w = D_80290300.unk054 - gPlayer.unk520.y;
+    axisAngleToQuat(&sp20, &gUpAxisAngle);
     quatMul(&D_8029FA14, &sp20, &D_8029FA14);
     sp10.xyz.z = -sinf(D_80290300.unk054);
     sp10.xyz.x = cosf(D_80290300.unk054);
@@ -1631,7 +1631,7 @@ void actorRoll(Actor *a, f32 dx, f32 dz) {
             axisAngleToQuat(&qa, &a->spin);
             quatSlerp(&qa, &qb, m, &q);
             if (len == 0.0f && q.w >= 0.999) {
-                q = D_801ED3D0;
+                q = gQuatIdentity;
             }
             quatToAxisAngle(&a->spin, &q);
         } else {
@@ -1918,7 +1918,7 @@ void ballEndGrowth(void) {
      * stores the fourth separately: an axis and an angle (axisAngleToQuat
      * takes them as such). This is one of the sites that gave Quat its
      * Vec3f first member (include/maths.h). */
-    gBall.spin.xyz = D_801ED3E0.xyz;
+    gBall.spin.xyz = gUpAxisAngle.xyz;
     gBallState.unk160 = -20;
     gBall.spin.w = 2.0f;
     pclBurst(&gBall.pos, 5, 0x13);

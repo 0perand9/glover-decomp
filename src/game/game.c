@@ -596,7 +596,7 @@ static __inline void drainSceneList(void) {
  * function's pool). Written out there the bytes are the same, so the ROM
  * does not decide between the call and the copy. */
 __inline void func_8011C870(void) {
-    D_802978E8.unk00 = D_801ED3C4;
+    D_802978E8.unk00 = gVec3Zero;
     D_801EC7EA = 2;
     D_802978E8.unk00.y = -700.0f;
     D_802978E8.unk0C.x = 50.0f;
@@ -709,7 +709,7 @@ void levelQuit(void) {
     freeLevel2(1);
 }
 
-/* What loadLevel resets and loads. D_801EC7A4, gMusicVolumeNow, gCamZoom,
+/* What loadLevel resets and loads. gStatMtxBuilt, gMusicVolumeNow, gCamZoom,
  * gShowPadSprites, gPadSprites, D_802AA720/798/828 and gViewFarSq are declared as
  * the files that own or share them do (main.c, menu.c,
  * camera.c, screen.c, worldobj.c, water.c). The
@@ -1090,7 +1090,7 @@ void freeLevel2(s32 arg0) {
 void loadLevel(s32 level) {
     gWorldFrozen = 0;
     stopDrawing("loadlevel");
-    D_801EC7A4 = 0;
+    gStatMtxBuilt = 0;
     D_801E7468 = 0;
     gPlayerStats[1] = 0;
     D_8029F5D0 = 0;
@@ -1222,7 +1222,7 @@ void titleScn(void) {
         gTitleCursor = 0;
         gTitleRepeat = 0;
         initLevelSystems();
-        gCamera.follow = &D_801ED3C4;
+        gCamera.follow = &gVec3Zero;
         loadLevel(7);
         gFog.enable = 0;
         screenFadeIn();
@@ -3433,7 +3433,7 @@ void levelExitObjUpdate(Plat *o) {
              o->unk18 == 10 || o->unk18 == 11) &&
             (gGameState[0].exitFlags & 1) == 0 && D_801EFCFC != 2 &&
             vec3Dist(&gBall.pos, &o->act.pos) < o->act.radius) {
-            pclSpawn(0xF, &gBall.pos, &D_801ED3C4, 0, 0);
+            pclSpawn(0xF, &gBall.pos, &gVec3Zero, 0, 0);
             pclBurst(&gBall.pos, 5, 0x13);
             gBall.pos.x = 0.0f;
             gBall.pos.y = -5000.0f;
@@ -3543,7 +3543,7 @@ void menuCameraUpdate(void) {
     gMenuCamLook.y = sinf(gMenuCamAngle) * 400.0f + 400.0f;
     gMenuCamAngle += 0.005;
     camFixedShot(sMenuCamEye.x, sMenuCamEye.y, sMenuCamEye.z, &gMenuCamLook,
-                  &D_801ED3C4, 5, 0);
+                  &gVec3Zero, 5, 0);
 }
 
 /* Both constants are bare doubles: the ROM has cvt.d.s / mul.d / cvt.s.d and
@@ -3555,7 +3555,7 @@ void menuCameraOrbitUpdate(void) {
     vec3RotateY(&sMenuOrbitEye, &gMenuOrbitEyeBase, gMenuOrbitAngle);
     vec3RotateY(&gMenuOrbitLook, &gMenuOrbitLookBase, gMenuOrbitAngle);
     gMenuOrbitAngle = gMenuOrbitAngle + 0.005;
-    camFixedShot(sMenuOrbitEye.x, sMenuOrbitEye.y, sMenuOrbitEye.z, &gMenuOrbitLook, &D_801ED3C4, 5, 0);
+    camFixedShot(sMenuOrbitEye.x, sMenuOrbitEye.y, sMenuOrbitEye.z, &gMenuOrbitLook, &gVec3Zero, 5, 0);
 }
 
 /* The end-of-level flyby. Two spellings are forced and both are about cse
@@ -3597,7 +3597,7 @@ void gameOverUpdate(void) {
             gPlayerActor.alpha = 0;
             node = bulletNew(15);
             node->act.pos = gPlayerActor.pos;
-            node->act.orient = D_801ED3D0;
+            node->act.orient = gQuatIdentity;
             node->act.timer = D_801F1A6C;
             bulletLink(node);
         } else if (gGameOverTick < 40) {
@@ -3804,7 +3804,7 @@ void caveUpdate(void) {
                         sp28.z = 0.0f;
                         vec3RotateY(&sp28, &sp28, platFind(10)->spin->angle.y);
                         if (D_801F842C.handle == 0) {
-                            sfxSlotStart(&D_801F842C, 0x3C, 100, &D_801ED3C4, 0x80);
+                            sfxSlotStart(&D_801F842C, 0x3C, 100, &gVec3Zero, 0x80);
                         } else {
                             D_801F842C.level = 100;
                         }
@@ -4467,7 +4467,7 @@ void func_801282BC(void) {
         D_80201004 = 0;
         gModeFrames = 0;
         initLevelSystems();
-        gCamera.follow = &D_801ED3C4;
+        gCamera.follow = &gVec3Zero;
         loadLevel(1);
         gFog.enable = 0;
         screenFadeIn();
@@ -4859,7 +4859,7 @@ void outroUpdate(void) {
             sp18.y -= 14.0f;
             sp18.x += randInt(9) - 4;
             sp18.z += randInt(9) - 4;
-            pclSpawn(0, &sp18, &D_801ED3C4, 0, 0);
+            pclSpawn(0, &sp18, &gVec3Zero, 0, 0);
         }
     }
     if (t >= gOutroThrowFrame && t < gOutroThrowFrame + 1) {
@@ -4882,7 +4882,7 @@ void outroUpdate(void) {
     if (gOutroFireball != NULL) {
         VSUB(&sp28.xyz, &D_801E76B0[0].unk00, &D_801F846C);
         if (VEC_LEN(&sp28.xyz) < gOutroFireballSpeed) {
-            pclSpawn(0xF, &gOutroFireball->act.pos, &D_801ED3C4, 0, 0);
+            pclSpawn(0xF, &gOutroFireball->act.pos, &gVec3Zero, 0, 0);
             pclBurst(&gOutroFireball->act.pos, 5, 0x13);
             bulletFree(gOutroFireball);
             gOutroFireball = NULL;
@@ -4932,7 +4932,7 @@ void outroUpdate(void) {
                 sp18.x = D_801E76B0[i].unk00.x + randInt(19) - 9.0f;
                 sp18.y = D_801E76B0[i].unk00.y + randInt(19) - 9.0f;
                 sp18.z = D_801E76B0[i].unk00.z + randInt(19) - 9.0f;
-                pclSpawn(10, &sp18, &D_801ED3C4, 0, 0);
+                pclSpawn(10, &sp18, &gVec3Zero, 0, 0);
             }
         }
     }
@@ -5416,7 +5416,7 @@ void introUpdate(void) {
             sp30.x = D_801E76B0[i].unk00.x + randInt(19) - 9.0f;
             sp30.y = D_801E76B0[i].unk00.y + randInt(19) - 9.0f;
             sp30.z = D_801E76B0[i].unk00.z + randInt(19) - 9.0f;
-            pcl = pclSpawn(10, &sp30, &D_801ED3C4, 0, 0);
+            pcl = pclSpawn(10, &sp30, &gVec3Zero, 0, 0);
             if (pcl != NULL) {
                 if (a->anim->frame > 373.0f && a->anim->frame < 424.0f) {
                     pcl->act.vel.y = 8.0f;

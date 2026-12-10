@@ -92,20 +92,20 @@ static u16 sPadButtonMasks[PAD_BUTTONS] = {
 s16 *gDemoRecord = NULL;
 /* The recorded port's buttons as a bit mask, this frame's and the last. */
 static u16 sDemoButtonMask[2] = { 0xFFFF, 0xFFFF };
-static u16 D_801EC770 = 0;
+static u16 sDemoSameFrames = 0;
 static s16 sDemoNextFrame = 0;
 static s16 sDemoEndTimer = 0;
-static f32 D_801EC778 = 0.4f;
-static f32 D_801EC77C = 0.3f;
-static f32 D_801EC780 = 200.0f;
+static f32 sSlidePushScale = 0.4f;
+static f32 sRidePushScale = 0.3f;
+static f32 sStickTurnDivisor = 200.0f;
 static f32 sLookEyeStep = 16.0f;
 static f32 sLookAtDistance = 100.0f;
 static s32 D_801EC78C = 0;
 /* Unreferenced; 0.007f between two of this file's floats. */
 static f32 D_801EC790 = 0.007f;
 static f32 sLookExitPitch = 6.0f;
-static f32 D_801EC798 = 1.0f;
-static f32 D_801EC79C = 5.0f;
+static f32 sPoundPushScale = 1.0f;
+static f32 sStickTurnMin = 5.0f;
 extern u8 gPaused;
 extern f32 D_801EEB84;
 extern u8 gTipOpen;         /* as src/game/worldobj.c */
@@ -295,7 +295,7 @@ void padRead(s32 pad) {
         gPads[pad].stickAngle = angleWrap(gPads[pad].stickAngle);
     }
     if (gModeFrames < 10) {
-        D_801EC770 = 0;
+        sDemoSameFrames = 0;
     }
     if (gDemoMode == 1 && sDemoRecordPort == gPadPort && gModeFrames >= 10) {
         if (gModeFrames == gPadRecordFrame) {
@@ -316,9 +316,9 @@ void padRead(s32 pad) {
                 *gDemoCursor = gContPads[pad].button;
                 gDemoCursor++;
             }
-            D_801EC770 = 0;
+            sDemoSameFrames = 0;
         } else {
-            D_801EC770++;
+            sDemoSameFrames++;
         }
     }
 }
@@ -640,9 +640,9 @@ void playerControls(void) {
             gPads[gPadPort].stickAngle = angleWrap(gPads[gPadPort].stickAngle);
         }
         if (D_801EC78C == 1 && (gPlayerActor.stats->state == 5 || gPlayerActor.stats->state == 0xB)) {
-            gPlayerActor.targetRot.y = angleWrap(gPads[gPadPort].stickX / D_801EC780 + gPlayerActor.targetRot.y);
+            gPlayerActor.targetRot.y = angleWrap(gPads[gPadPort].stickX / sStickTurnDivisor + gPlayerActor.targetRot.y);
         } else if (((gPlayerActor.stats->state != 0xB && gPlayerActor.stats->state != 5) ||
-                    (gPads[gPadPort].stickMag2 > D_801EC79C && gPads[gPadPort].stickMag > D_801EC79C)) &&
+                    (gPads[gPadPort].stickMag2 > sStickTurnMin && gPads[gPadPort].stickMag > sStickTurnMin)) &&
                    gPlayerActor.stats->state != 0x29 && gPlayerActor.stats->state != PLAYER_STATE_HURT &&
                    (gPlayerActor.stats->state != 0x26 || gPlayerActor.col->unk188) && gPlayerActor.stats->state != PLAYER_STATE_CROUCH &&
                    gPlayerActor.stats->state != PLAYER_STATE_EDGE_HANG && gPlayerActor.stats->state != PLAYER_STATE_LEDGE_GRAB && gPlayerActor.stats->state != PLAYER_STATE_SKID &&
@@ -671,8 +671,8 @@ void playerControls(void) {
             vec.x *= 0.8;
             vec.z *= 0.8;
         } else if (gPlayerActor.stats->state == PLAYER_STATE_POUND) {
-            vec.x *= D_801EC798;
-            vec.z *= D_801EC798;
+            vec.x *= sPoundPushScale;
+            vec.z *= sPoundPushScale;
         } else if (gPlayerActor.stats->state == PLAYER_STATE_SLIDE) {
             if ((gPlayer.unk530 != 0 || gPlayer.unk570 != 0) && gPlayerActor.col->planes[0] != NULL) {
                 vecXZCopy(&vec2, &gPlayerActor.col->planes[0]->n);
@@ -682,15 +682,15 @@ void playerControls(void) {
             vecXZNormalize(&vec2);
             dist = vec.x * vec2.x + vec.z * vec2.z;
             if (dist > 0.0f) {
-                vec.x *= D_801EC778;
-                vec.z *= D_801EC778;
-                vec2.x *= D_801EC778;
-                vec2.z *= D_801EC778;
+                vec.x *= sSlidePushScale;
+                vec.z *= sSlidePushScale;
+                vec2.x *= sSlidePushScale;
+                vec2.z *= sSlidePushScale;
             } else {
-                vec.x *= 1.0f - (1.0f - D_801EC778) / 2.0f;
-                vec.z *= 1.0f - (1.0f - D_801EC778) / 2.0f;
-                vec2.x *= 1.0f - (1.0f - D_801EC778) / 2.0f;
-                vec2.z *= 1.0f - (1.0f - D_801EC778) / 2.0f;
+                vec.x *= 1.0f - (1.0f - sSlidePushScale) / 2.0f;
+                vec.z *= 1.0f - (1.0f - sSlidePushScale) / 2.0f;
+                vec2.x *= 1.0f - (1.0f - sSlidePushScale) / 2.0f;
+                vec2.z *= 1.0f - (1.0f - sSlidePushScale) / 2.0f;
             }
             vec2.x *= dist;
             vec2.z *= dist;
@@ -717,9 +717,9 @@ void playerControls(void) {
                 if (gPlayer.ridden->col->unk188 == 0) {
                     if (gPlayer.ridden->shadow->groundDist == -1.0f ||
                         gPlayer.ridden->shadow->groundDist >= gPlayer.ridden->radius + 8.0f) {
-                        vec.x *= D_801EC77C;
-                        vec.y *= D_801EC77C;
-                        vec.z *= D_801EC77C;
+                        vec.x *= sRidePushScale;
+                        vec.y *= sRidePushScale;
+                        vec.z *= sRidePushScale;
                         actorAccelForward(gPlayer.ridden, VEC_LEN_XZ(&vec), gPlayer.ridden->beh->moveSpeed);
                     }
                 }

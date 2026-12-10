@@ -448,3 +448,15 @@ static	gShadingMode	sShadingMode	src/game/main.c	made static: only main.c uses i
 static	gControllerBusy	sControllerBusy	src/game/main.c	made static: only main.c uses it (notes/matching/main.md)
 static	gViewFovStep	sViewFovStep	src/game/main.c	made static: only main.c uses it (notes/matching/main.md)
 static	gRandSeed	sRandSeed	src/game/maths.c	made static: only maths.c uses it (notes/matching/maths.md)
+# Remaining address names in the core files (refactor step 2)
+var	D_801ED3C4	gVec3Zero	-	maths.c's .data { 0, 0, 0 }; never written; nineteen files copy it to clear a vector (debugControls: act->vel = D_801ED3C4)
+var	D_801ED3D0	gQuatIdentity	-	maths.c's .data { { 0, 0, 0 }, 1 }: the identity quaternion; actor.c copies it into a fresh orientation
+var	D_801ED3E0	gUpAxisAngle	-	maths.c's .data { { 0, 1, 0 }, 0 }: the +Y axis in axis-angle form; actor.c and quatFromYawAndNormal set .w and hand it to axisAngleToQuat
+var	D_801EC7A4	gStatMtxBuilt	-	graphicsThread calls buildStatMtx once when it is 0 and sets it; loadLevel (game.c) clears it
+func	func_8013C9BC	gfxDrawScene	-	graphicsThread's 3D pass between the backdrops and the HUD: empties the light buffer (gLightBufCount) under the "NEAR" timer, then drawScene, then clears gUpdatedSinceDraw
+static	D_801EC770	sDemoSameFrames	src/game/input.c	padRead: cleared when the recorded button mask changes (and before frame 10), incremented on each recorded frame it does not
+static	D_801EC778	sSlidePushScale	src/game/input.c	playerControls: scales the push in PLAYER_STATE_SLIDE (along the slope; half of the loss across it)
+static	D_801EC77C	sRidePushScale	src/game/input.c	playerControls: scales the push handed to the ridden actor (actorAccelForward) while it is off the ground
+static	D_801EC780	sStickTurnDivisor	src/game/input.c	playerControls: stickX / it is added to the heading in states 5 and 0xB when D_801EC78C is 1
+static	D_801EC798	sPoundPushScale	src/game/input.c	playerControls: scales the push in PLAYER_STATE_POUND
+static	D_801EC79C	sStickTurnMin	src/game/input.c	playerControls: in states 5 and 0xB the stick sets the heading only when stickMag and stickMag2 exceed it

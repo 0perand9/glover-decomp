@@ -337,7 +337,7 @@ void actorLoadModel(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5) {
         actor->pos.y = y;
         actor->pos.z = z;
         actor->scale.x = actor->scale.y = actor->scale.z = 1.0f;
-        actor->orient = D_801ED3D0;
+        actor->orient = gQuatIdentity;
     }
 }
 
@@ -439,7 +439,7 @@ void loadCommonModels(void) {
             p->pos.y = 0.0f;
             p->pos.z = 0.0f;
             p->scale.x = p->scale.y = p->scale.z = 1.0f;
-            p->orient = D_801ED3D0;
+            p->orient = gQuatIdentity;
         }
         p->scale.x = p->scale.y = p->scale.z = 0.5f;
         nmeUniqueModel(p, 0x26);
@@ -452,7 +452,7 @@ void loadCommonModels(void) {
                 p->pos.y = 0.0f;
                 p->pos.z = 0.0f;
                 p->scale.x = p->scale.y = p->scale.z = 1.0f;
-                p->orient = D_801ED3D0;
+                p->orient = gQuatIdentity;
             }
         } else {
             loadModel(p, "goodglov.ndo");
@@ -462,7 +462,7 @@ void loadCommonModels(void) {
                 p->pos.y = 0.0f;
                 p->pos.z = 0.0f;
                 p->scale.x = p->scale.y = p->scale.z = 1.0f;
-                p->orient = D_801ED3D0;
+                p->orient = gQuatIdentity;
             }
         }
         p->scale.x = p->scale.y = p->scale.z = 0.05f;
@@ -479,7 +479,7 @@ void loadCommonModels(void) {
         p->pos.y = 0.0f;
         p->pos.z = 0.0f;
         p->scale.x = p->scale.y = p->scale.z = 1.0f;
-        p->orient = D_801ED3D0;
+        p->orient = gQuatIdentity;
     }
     actorLink(p);                              /* 0x80142D04 jal, a0=s0 in slot */
     /* 0x80142D2C lwc1 $f0,0.05 (pool 607C) ; 0x80142D3C/44/4C swc1 to
@@ -528,7 +528,7 @@ void loadCommonModels(void) {
              * `extern const f32` (MEM) or a local assigned before the calls
              * cannot reproduce that position+order (old 412/403 candidates). */
             p->scale.x = p->scale.y = p->scale.z = 1.0f;
-            p->orient = D_801ED3D0;
+            p->orient = gQuatIdentity;
         }
         /* 0x80142F20-28 swc1 $f20 (1/45 = 0x3CB60B61, pool 6078); hoisted the
          * same way, lands at 0x80142D24 right after the 1.0. */
@@ -546,7 +546,7 @@ void loadCommonModels(void) {
             p->pos.y = 0.0f;
             p->pos.z = 0.0f;
             p->scale.x = p->scale.y = p->scale.z = 1.0f;
-            p->orient = D_801ED3D0;
+            p->orient = gQuatIdentity;
         }
         p->scale.x = p->scale.y = p->scale.z = 0.05f;
     }

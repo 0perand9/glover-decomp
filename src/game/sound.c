@@ -895,7 +895,7 @@ void ambSndAdd(s32 arg0, s32 arg1, s32 arg2) {
         arg1 = 0xFF;
     }
     n->slot.handle = sndStartSound(arg0, arg1, arg2, 0, -1);
-    n->slot.pos = &D_801ED3C4;
+    n->slot.pos = &gVec3Zero;
     n->slot.baseLevel = arg1;
     n->slot.vol = arg1;
     n->slot.sound = arg0;
@@ -961,7 +961,7 @@ void ambSndStopAll(void) {
         if (n->slot.handle != 0) {
             sfxSlotStop(&n->slot);
         }
-        n->slot.pos = &D_801ED3C4;
+        n->slot.pos = &gVec3Zero;
     }
 }
 
@@ -970,7 +970,7 @@ void ambSndStopAll(void) {
 /* Per-frame update of the registry.  While gWorldFrozen is set or the game is
  * paused (gGameState[0].exitFlags bit 0) it only re-applies the master level
  * gSfxVolumeNow.  Otherwise each node is either a fixed sound (position
- * &D_801ED3C4), re-levelled -- sound 0xDF also has its pitch and level
+ * &gVec3Zero), re-levelled -- sound 0xDF also has its pitch and level
  * swept by two slow oscillators -- or a positional one, which follows its
  * object, is updated by sfxSlotUpdate and runs its repeat timer: a periodic
  * sound (period) is faded out and restarted, a one-shot (delay) is fired and
@@ -997,7 +997,7 @@ void ambSndUpdate(void) {
     }
     for (n = gAmbSnds.sentinel.prev; n != &gAmbSnds.sentinel; n = next) {
         next = n->prev;
-        if (n->slot.pos == &D_801ED3C4) {
+        if (n->slot.pos == &gVec3Zero) {
             if (n->slot.sound == 0xDF) {
                 f = sineWave(50.0f, gModeFrames, 0) * 30.0f + 128.0f;
                 sndSetPitch(n->slot.handle, (f - 128.0f) / 10.0);

@@ -708,7 +708,7 @@ Pool *waterFind(s32 id);
  *        Unparenthesised in the first test, `a == pl` is two simple operands
  *        and fold makes the OR unconditional (606).
  *    (2) the bullet loop. It rebuilds all four of its constants every pass
- *        (360000.0f at 0x801A7EA0, -1.0f at 0x801A7F1C, &D_801ED3E0 at
+ *        (360000.0f at 0x801A7EA0, -1.0f at 0x801A7F1C, &gUpAxisAngle at
  *        0x801A7F44, the list's head at 0x801A7F70). loop.c moves a constant
  *        out of a loop that calls while 61 - 3 * (already moved) >= the
  *        loop's instruction count, and this loop has 59 without the
@@ -793,7 +793,7 @@ void shadowsDraw(void) {
             }
             if (b->act.shadow->groundDist != -1.0f) {
                 shadowDraw(&b->act.pos, &b->act.shadow->ground->n, b->act.shadow->size, b->act.shadow->groundDist,
-                              b->act.shadow->alpha, (Vtx *)&b->act.shadow->quad, &D_801ED3E0.xyz);
+                              b->act.shadow->alpha, (Vtx *)&b->act.shadow->quad, &gUpAxisAngle.xyz);
             }
         }
     }
@@ -818,11 +818,11 @@ void shadowsDraw(void) {
                                   gPlayerActor.shadow->alpha, (Vtx *)&a->shadow->quad, &gPlayer.unk4E4->n);
                 } else if (a->shadow->sphere == 0) {
                     shadowDraw(&a->pos, &a->shadow->ground->n, a->shadow->size, a->shadow->groundDist, a->shadow->alpha,
-                                  (Vtx *)&a->shadow->quad, &D_801ED3E0.xyz);
+                                  (Vtx *)&a->shadow->quad, &gUpAxisAngle.xyz);
                 } else {
                     shadowDraw(&a->col->spheres[a->shadow->sphere - 1].unk0C, &a->shadow->ground->n,
                                   a->shadow->size, a->shadow->groundDist, a->shadow->alpha, (Vtx *)&a->shadow->quad,
-                                  &D_801ED3E0.xyz);
+                                  &gUpAxisAngle.xyz);
                 }
             }
         }
@@ -831,14 +831,14 @@ void shadowsDraw(void) {
         e = waterFind(0x9F);
         shadowDraw(&gPlayerActor.pos, &gPlayerActor.shadow->ground->n, gPlayerActor.shadow->size,
                       gPlayerActor.pos.y - e->unk08->pos.y, gPlayerActor.shadow->alpha,
-                      (Vtx *)&gPlayerActor.shadow->quad, &D_801ED3E0.xyz);
+                      (Vtx *)&gPlayerActor.shadow->quad, &gUpAxisAngle.xyz);
         if (gModeFrames > 0) {
             up.x = up.z = 0.0f;
             up.y = 1.0f;
             for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
                 if (p->act.pos.y > e->unk08->pos.y) {
                     shadowDraw(&p->act.pos, &p->act.shadow->ground->n, 30.0f, p->act.pos.y - e->unk08->pos.y, 200,
-                                  (Vtx *)&p->act.shadow->quad, &D_801ED3E0.xyz);
+                                  (Vtx *)&p->act.shadow->quad, &gUpAxisAngle.xyz);
                 }
             }
         }
@@ -858,7 +858,7 @@ void shadowsDraw(void) {
                         n->unk5D = 0xFF;
                     }
                     shadowDraw(&n->spr.pos, &n->plane->n, n->size * n->spr.pic->width * 0.25, n->height, n->unk5C,
-                                  (Vtx *)&gShadQuad, &D_801ED3E0.xyz);
+                                  (Vtx *)&gShadQuad, &gUpAxisAngle.xyz);
                 }
             }
         }
@@ -866,11 +866,11 @@ void shadowsDraw(void) {
     if (gPlayer.unk518 != NULL) {
         if (gPlayer.unk518->act.shadow->groundDist != -1.0f) {
             shadowDraw(&gPlayer.unk518->act.pos, &gPlayer.unk518->act.shadow->ground->n, gBall.radius * 0.85,
-                          gPlayer.unk518->act.shadow->groundDist, 0xFF, (Vtx *)&gShadQuad, &D_801ED3E0.xyz);
+                          gPlayer.unk518->act.shadow->groundDist, 0xFF, (Vtx *)&gShadQuad, &gUpAxisAngle.xyz);
         }
     }
     for (t = gTipList.sentinel.prev; t != &gTipList.sentinel; t = t->prev) {
-        shadowDraw(&t->pos, &t->plane->n, 10.0f, t->height, t->unk2C, (Vtx *)&gShadQuad, &D_801ED3E0.xyz);
+        shadowDraw(&t->pos, &t->plane->n, 10.0f, t->height, t->unk2C, (Vtx *)&gShadQuad, &gUpAxisAngle.xyz);
     }
 }
 

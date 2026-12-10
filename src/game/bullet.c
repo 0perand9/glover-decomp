@@ -769,10 +769,10 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
                 b->age = -1;
             }
             vecXZNormalize(&d);
-            D_801ED3E0.w = angleWrap(atan2Table(d.x, d.z));
-            axisAngleToQuat(&b->act.orient, &D_801ED3E0);
-            D_801ED3E0.w = angleWrap(D_801ED3E0.w + 3.141592654);
-            vec3RotateY(&b->act.vel, &b->act.vel, D_801ED3E0.w);
+            gUpAxisAngle.w = angleWrap(atan2Table(d.x, d.z));
+            axisAngleToQuat(&b->act.orient, &gUpAxisAngle);
+            gUpAxisAngle.w = angleWrap(gUpAxisAngle.w + 3.141592654);
+            vec3RotateY(&b->act.vel, &b->act.vel, gUpAxisAngle.w);
             b->act.radius = D_801F1760;
             b->act.spin.xyz.x = d.x;
             b->act.spin.xyz.y = 0.0f;
@@ -801,8 +801,8 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
             b->act.scale.z *= D_801F1A4C;
             vecXZSub(&d, &b->act.pos, &gPlayerActor.pos);
             vecXZNormalize(&d);
-            D_801ED3E0.w = angleWrap(atan2Table(d.x, d.z));
-            axisAngleToQuat(&b->act.orient, &D_801ED3E0);
+            gUpAxisAngle.w = angleWrap(atan2Table(d.x, d.z));
+            axisAngleToQuat(&b->act.orient, &gUpAxisAngle);
             b->act.beh->spinDamping = 1.0f;
             b->act.spin.xyz.x = d.x;
             b->act.spin.xyz.y = 0.0f;
@@ -815,7 +815,7 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
             b->act.scale.y = D_801EFE48.unk00;
             b->act.scale.z = D_801EFE48.unk00;
             actorRandomSpinAxis(&b->act);
-            b->act.orient = D_801ED3D0;
+            b->act.orient = gQuatIdentity;
             b->act.spin.w = 2.0f;
             b->act.beh->spinDamping = gActBeh[0].spinDamping;
             break;
@@ -848,8 +848,8 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
             b->age = randInt(8) * 3;
             vecXZSub(&d, &b->act.pos, &gPlayerActor.pos);
             vecXZNormalize(&d);
-            D_801ED3E0.w = angleWrap(atan2Table(d.x, d.z) + 1.570796327);
-            axisAngleToQuat(&b->act.orient, &D_801ED3E0);
+            gUpAxisAngle.w = angleWrap(atan2Table(d.x, d.z) + 1.570796327);
+            axisAngleToQuat(&b->act.orient, &gUpAxisAngle);
         case 0xF:
             actorAllocParts(&b->act, 4);
             animReset(&b->act);
@@ -896,8 +896,8 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
             b->act.scale.x *= 0.3;
             b->act.scale.y *= 0.3;
             b->act.scale.z *= 0.3;
-            b->act.orient = D_801ED3D0;
-            actorSquash(&b->act, &D_801ED3E0.xyz, 0.1f, b->act.beh->squashMax);
+            b->act.orient = gQuatIdentity;
+            actorSquash(&b->act, &gUpAxisAngle.xyz, 0.1f, b->act.beh->squashMax);
             b->act.col->spheres[0].unk18 = b->act.col->spheres[0].unk1C / 8.0f;
             b->act.beh->sphereRate = 0.5f;
             b->act.shadow->alpha = 0;
@@ -920,7 +920,7 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
             b->act.scale.x *= 0.3;
             b->act.scale.y *= 0.3;
             b->act.scale.z *= 0.3;
-            b->act.orient = D_801ED3D0;
+            b->act.orient = gQuatIdentity;
             d.x = randInt(5) + 1;
             d.y = randInt(11) - 5;
             d.z = randInt(11) - 5;
@@ -939,7 +939,7 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
         case 0x17:
             b->act.beh->bounce = 0.0f;
             b->act.beh->slopeLimit = 0.99f;
-            b->act.orient = D_801ED3D0;
+            b->act.orient = gQuatIdentity;
             b->act.scale.x = 0.43f;
             b->act.scale.y = 0.43f;
             b->act.scale.z = 0.43f;
@@ -953,18 +953,18 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
             }
             b->act.beh->bounce = -1.0f;
             b->act.beh->slopeLimit = 0.99f;
-            b->act.orient = D_801ED3D0;
+            b->act.orient = gQuatIdentity;
             b->act.scale.x = 0.43f;
             b->act.scale.y = 0.43f;
             b->act.scale.z = 0.43f;
             b->act.shadow->size = 14.0f;
             break;
         case 0x14:
-            b->act.orient = D_801ED3D0;
+            b->act.orient = gQuatIdentity;
             b->act.shadow->size = 20.0f;
             break;
         case 0x15:
-            b->act.orient = D_801ED3D0;
+            b->act.orient = gQuatIdentity;
             b->act.scale.x = 0.05f;
             b->act.scale.y = 0.05f;
             b->act.scale.z = 0.05f;
@@ -1174,7 +1174,7 @@ void func_801AACD4(Actor *b) {
 }
 
 void func_801AAD50(Actor *b) {
-    Pcl *p = pclSpawn(0xB, &b->prevPos, &D_801ED3C4, 0, 0);
+    Pcl *p = pclSpawn(0xB, &b->prevPos, &gVec3Zero, 0, 0);
 
     if (p != NULL) {
         p->spr.anim.desc.mode = 2;
@@ -1238,8 +1238,8 @@ void bulletStingEnd(Actor *b) {
      * their low 16 bits are zero. */
     blastAt(&b->pos, D_801F1A50, D_801F1A54, (Nme *) b->owner, 25.0f, 0.2f);
     quakeStartAt(&b->pos, 0xE, 500.0f, 250.0f, 1, 3);
-    pclSpawn(0xE, &b->pos, &D_801ED3C4, 0, 0);
-    pclSpawn(0xF, &b->pos, &D_801ED3C4, 0, 0);
+    pclSpawn(0xE, &b->pos, &gVec3Zero, 0, 0);
+    pclSpawn(0xF, &b->pos, &gVec3Zero, 0, 0);
 }
 
 s32 bulletMissileUpdate(Bullet *o) {
@@ -1397,15 +1397,15 @@ s32 bulletGball22Update(Bullet *self) {
                         scoreAdd(500);
                         p->state = 0;
                         sprUnlink(&p->spr);
-                        pclSpawn(5, &p->spr.pos, &D_801ED3C4, 0, 0);
-                        pclSpawn(0x1B, &p->spr.pos, &D_801ED3C4, 0, 0);
+                        pclSpawn(5, &p->spr.pos, &gVec3Zero, 0, 0);
+                        pclSpawn(0x1B, &p->spr.pos, &gVec3Zero, 0, 0);
                     } else {
                         garibCollected(&p->spr.pos, 0x80, 0x8C);
                         scoreAdd(10);
                         p->state = 0;
                         sprUnlink(&p->spr);
-                        pclSpawn(5, &p->spr.pos, &D_801ED3C4, 0, 0);
-                        pclSpawn(0x17, &p->spr.pos, &D_801ED3C4, 0, 0);
+                        pclSpawn(5, &p->spr.pos, &gVec3Zero, 0, 0);
+                        pclSpawn(0x17, &p->spr.pos, &gVec3Zero, 0, 0);
                     }
                 }
             }
@@ -1491,8 +1491,8 @@ s32 bulletSpiderbombUpdate(Bullet *b) {
     if (b->act.anim->speed == 0.0f) {
         vecXZSub(&dir, &b->act.pos, &gPlayerActor.pos);
         vecXZNormalize(&dir);
-        D_801ED3E0.w = angleWrap(atan2Table(dir.x, dir.z) + 1.570796327);
-        axisAngleToQuat(&b->act.orient, &D_801ED3E0);
+        gUpAxisAngle.w = angleWrap(atan2Table(dir.x, dir.z) + 1.570796327);
+        axisAngleToQuat(&b->act.orient, &gUpAxisAngle);
         if (-D_801F18CE < b->age) {
             animPlay(&b->act, 0, 1, 0, 0.0f);
             sfxSlotStart(&b->sfx, 0x2B, 0x14, &b->act.pos, 0xF0);
@@ -1765,7 +1765,7 @@ s32 bulletBubble2Update(Bullet *b) {
                 gPlayerActor.vel.y = b->act.vel.y;
             }
             if (gPlayerActor.stats->state == 0x13 && gPlayer.stateFrames == 1) {
-                actorSquash(&b->act, &D_801ED3E0.xyz, 3.0f, b->act.beh->squashMax);
+                actorSquash(&b->act, &gUpAxisAngle.xyz, 3.0f, b->act.beh->squashMax);
                 b->act.stats->squashFrame = b->act.beh->squashFreq * -3.141592654 / 10.0;
                 b->act.alpha = 200;
                 b->act.flags |= 0x1000000;
@@ -1939,7 +1939,7 @@ void bulletUpdateAll(void) {
                     gBulletKinds[b->kind].onEnd(&b->act);
                 }
                 if (gBulletKinds[b->kind].endPtcl != 0x18) {
-                    pclSpawn(gBulletKinds[b->kind].endPtcl, &b->act.pos, &D_801ED3C4, 0, 0);
+                    pclSpawn(gBulletKinds[b->kind].endPtcl, &b->act.pos, &gVec3Zero, 0, 0);
                 }
                 bulletFree(b);
                 continue;
@@ -1992,7 +1992,7 @@ void bulletUpdateAll(void) {
         }
         b->age++;
         if (gBulletKinds[b->kind].trailPtcl != 0x18) {
-            o = pclSpawn(gBulletKinds[b->kind].trailPtcl, &b->act.prevPos, &D_801ED3C4, 0, 0);
+            o = pclSpawn(gBulletKinds[b->kind].trailPtcl, &b->act.prevPos, &gVec3Zero, 0, 0);
             if (o != NULL) {
                 o->spr.r = D_801F19C0[b->effect + 1].r2;
                 o->spr.g = D_801F19C0[b->effect + 1].g2;
@@ -2415,7 +2415,7 @@ void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3) {
 void bulletFlash(Vec3f *pos) {
     Pcl *p;
 
-    p = pclSpawn(9, pos, &D_801ED3C4, 0, 0);
+    p = pclSpawn(9, pos, &gVec3Zero, 0, 0);
     if (p != NULL) {
         p->spr.r = 0;
         p->spr.g = 0xA0;
@@ -2430,7 +2430,7 @@ void bulletFlash(Vec3f *pos) {
         p->spr.anim.desc.life = 6;
         p->spr.anim.desc.scaleStart = p->spr.anim.desc.scaleStart * 4;
     }
-    p = pclSpawn(0xB, pos, &D_801ED3C4, (s32)&p->spr, 0);
+    p = pclSpawn(0xB, pos, &gVec3Zero, (s32)&p->spr, 0);
     if (p != NULL) {
         p->spr.scaleX = p->spr.scaleX * 4;
         p->spr.scaleY = p->spr.scaleY * 4;

@@ -661,7 +661,7 @@ void waterUpdate(void) {
             VSUB(&dir, &pos, &gCamEye.pos);
             vec3Normalize(&dir);
             vec3AccScaled(&pos, &dir, D_801F1B08);
-            p = pclSpawn(D_801F1B04, &pos, &D_801ED3C4, 0, 0);
+            p = pclSpawn(D_801F1B04, &pos, &gVec3Zero, 0, 0);
             if (p != NULL) {
                 p->spr.anim.desc.frameDelay = 0;
             }
@@ -1008,7 +1008,7 @@ s32 waterTestActor(Actor *a, Water *n, s32 arg2) {
         }
         waterActorUpdate(n, a, !(a->flags & 0x10000000));
         if (arg2 && a->pos.y - a->radius < n->level && n->level <= a->pos.y + a->radius) {
-            waterWake(&a->pos, &a->vel, a->col->plats[0], n->level, sqrtf(a->vel.x * a->vel.x + a->vel.z * a->vel.z), &D_801ED3E0);
+            waterWake(&a->pos, &a->vel, a->col->plats[0], n->level, sqrtf(a->vel.x * a->vel.x + a->vel.z * a->vel.z), &gUpAxisAngle);
             ret = 1;
         }
     }
@@ -1023,7 +1023,7 @@ s32 waterTestActor(Actor *a, Water *n, s32 arg2) {
  * "Footprint" particle at pos + vel, lifted to the surface height y, sized by
  * the actor's horizontal speed clamped to 1.5..2.0, and fainter (0x32 against
  * 0x5A) when the actor is nearly still. Called only by waterTestActor, which
- * passes D_801ED3E0 for q; arg2 is not used.
+ * passes gUpAxisAngle for q; arg2 is not used.
  *
  * What the ROM decided:
  *  - the clamp is assigned back to the parameter. A parameter that arrives on

@@ -73,7 +73,7 @@
 /* .data, in the ROM's order (notes/code_80139D70_DATA.md). gViewFarSq is
  * this object's by position only. */
 f32 gViewFarSq = 40000.0f;
-u8 D_801EC7A4 = 0;
+u8 gStatMtxBuilt = 0;
 u8 gDrawRequest = 1;
 u8 gDrawActive = 0;
 u8 D_801EC7A7 = 0;
@@ -270,7 +270,7 @@ static void idleproc(void *arg0);
 static void createMesgQueues(void);
 static void gfxTaskSetMicrocode(s32 task, s32 sprite);
 static void gfxSetClipRatio(void);
-static void func_8013C9BC(void);
+static void gfxDrawScene(void);
 static void gfxRspInit(void);
 static void gfxRdpInit(void);
 static void gfxClearFramebuffer(void);
@@ -768,7 +768,7 @@ static void gfxSetClipRatio(void) {
 
 /* The world pass: the light buffer emptied (under the NEAR timer), then
  * drawScene. */
-static void func_8013C9BC(void) {
+static void gfxDrawScene(void) {
     profStart(PROF_NEAR, "NEAR");
     gLightBufCount = 0;
     profStop(PROF_NEAR);
@@ -1231,8 +1231,8 @@ static void graphicsThread(s32 arg0) {
                 goto swap;
             }
             profStop(PROF_GRAPHICS);
-            if (D_801EC7A4 == 0) {
-                D_801EC7A4 = 1;
+            if (gStatMtxBuilt == 0) {
+                gStatMtxBuilt = 1;
                 buildStatMtx();
             }
             profStart(PROF_GRAPHICS, "GRAPHICS");
@@ -1250,7 +1250,7 @@ static void graphicsThread(s32 arg0) {
                 if (gWorldFrozen == 0 && gModeFrames >= 3) {
                     meshAnimateAll();
                 }
-                func_8013C9BC();
+                gfxDrawScene();
             }
             profStart(PROF_GRAPHICS, "GRAPHICS");
             hudDraw();

@@ -469,11 +469,11 @@ void landLoad(s32 arg0) {
             plat->act.flags = 0x10004;
             plat->act.kind = 0x3B;
             actorLink(&plat->act);
-            plat->act.orient = D_801ED3D0;
+            plat->act.orient = gQuatIdentity;
             plat->act.damping = 1.0f;
         } else if (op == 0x5D) {
             plat = jalloc(0x180, 1, "Platform");
-            plat->act.orient = D_801ED3D0;
+            plat->act.orient = gQuatIdentity;
             platAdd(plat);
             plat->act.kind = 0x3B;
             plat->flags |= 0x80;
@@ -674,7 +674,7 @@ inline void landActorSetup(Actor *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5
         actor->pos.y = y;
         actor->pos.z = z;
         actor->scale.x = actor->scale.y = actor->scale.z = 1.0f;
-        actor->orient = D_801ED3D0;
+        actor->orient = gQuatIdentity;
         if (!(actor->flags & 4)) {
             if (actor->model->root->mesh->count == 0) {
                 actor->flags |= 4;
@@ -1642,7 +1642,7 @@ s32 landOpPlatRow(s16 arg0, u8 **pp) {
             plat->act.planes = jalloc(plat->act.model->root->mesh->count * 0x78, 1, "Plat_Plane");
             plat->act.flags = 4;
             actorLink(&plat->act);
-            plat->act.orient = D_801ED3D0;
+            plat->act.orient = gQuatIdentity;
             plat->act.damping = 1.0f;
             platAddPathPoint(plat, sp58 + i * sp64, sp5C + i * sp68, sp60 + i * sp6C, 0);
             if (plat->spin == NULL) {
@@ -1714,7 +1714,7 @@ s32 landOpPlatRow(s16 arg0, u8 **pp) {
             plat->act.planes = jalloc(plat->act.model->root->mesh->count * 0x78, 1, "Plat_Plane");
             plat->act.flags = 4;
             actorLink(&plat->act);
-            plat->act.orient = D_801ED3D0;
+            plat->act.orient = gQuatIdentity;
             plat->act.damping = 1.0f;
             platAddPathPoint(plat, sp58 + i * sp64, sp5C + i * sp68, sp60 + i * sp6C, 0);
             platAddPathPoint(plat, sp58 + i * sp64 + sp70, sp5C + i * sp68 + sp74,
@@ -1766,7 +1766,7 @@ s32 landOpPlatRow(s16 arg0, u8 **pp) {
         plat->act.planes = jalloc(plat->act.model->root->mesh->count * 0x78, 1, "Plat_Plane");
         plat->act.flags = 4;
         actorLink(&plat->act);
-        plat->act.orient = D_801ED3D0;
+        plat->act.orient = gQuatIdentity;
         plat->act.damping = 1.0f;
         plat->orbit = jalloc(0x4C, 1, "Plat_Orbit");
         plat->orbit->speed = sp18[0];

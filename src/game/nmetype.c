@@ -370,7 +370,7 @@ void nmeUpdateSwish(Nme *o) {
 
     if (o->actor.anim->seg == 14) {
         if (o->actor.anim->frame >= 104.0f) {
-            vecXZCopy(&o->actor.vel, &D_801ED3C4);
+            vecXZCopy(&o->actor.vel, &gVec3Zero);
         }
     }
 
@@ -522,8 +522,8 @@ void nmeUpdateCannon(Nme *o) {
         if (o->ai.instr.op != 9) {
             o->actor.flags &= ~0x08000000;
             if (speed < D_801F01B4) {
-                D_801ED3E0.w = atan2Table(gPlayerActor.pos.x - o->actor.pos.x, gPlayerActor.pos.z - o->actor.pos.z);
-                axisAngleToQuat(&sp10, &D_801ED3E0);
+                gUpAxisAngle.w = atan2Table(gPlayerActor.pos.x - o->actor.pos.x, gPlayerActor.pos.z - o->actor.pos.z);
+                axisAngleToQuat(&sp10, &gUpAxisAngle);
                 quatTurnTowardLong(&o->actor.orient, &sp10, 0.8f, &o->actor.orient);
                 if (randInt(0x46) == 0) {
                     nmeSetSpinY(o, D_801F01B0);
@@ -968,7 +968,7 @@ void nmeUpdateRobes(Nme *o) {
         }
     }
     if (gModeFrames % D_801F01BA == 0) {
-        p = pclSpawn(0xC, &o->actor.pos, &D_801ED3C4, 0, 0);
+        p = pclSpawn(0xC, &o->actor.pos, &gVec3Zero, 0, 0);
         if (p != NULL) {
             p->spr.r = 0xB4;
             p->spr.g = 0xFF;
@@ -1094,7 +1094,7 @@ void nmeUpdateRobes(Nme *o) {
                         sp18.x += (randInt(11) - 5) * 3;
                         sp18.y += (randInt(11) - 5) * 3;
                         sp18.z += (randInt(11) - 5) * 3;
-                        p = pclSpawn(0xB, &sp18, &D_801ED3C4, 0, 0);
+                        p = pclSpawn(0xB, &sp18, &gVec3Zero, 0, 0);
                         if (p != NULL) {
                             s32 k = i % 3 + 3;
                             p->spr.scaleX *= k;
@@ -1199,7 +1199,7 @@ void nmeUpdateRaptor(Nme *o) {
             sp18.x = o->actor.pos.x + (f32)randInt(5) - 2.0f;
             sp18.y = o->actor.pos.y - o->actor.radius + 3.0f;
             sp18.z = o->actor.pos.z + (f32)randInt(5) - 2.0f;
-            pclSpawn(0, &sp18, &D_801ED3C4, 0, 0);
+            pclSpawn(0, &sp18, &gVec3Zero, 0, 0);
         }
         o->actor.damping = 0.96f;
     } else {
@@ -1751,7 +1751,7 @@ void nmeUpdateJoff(Nme *o) {
         vec3RotateY(&sp18, &sp18, o->actor.rot.y);
         vecXZAddTo(&sp18, &o->actor.pos);
         sp18.y = o->actor.pos.y;
-        waterWake(&sp18, &o->actor.vel, 0, -7.5f, 5.0f, &D_801ED3E0);
+        waterWake(&sp18, &o->actor.vel, 0, -7.5f, 5.0f, &gUpAxisAngle);
         if ((o->actor.rotVel[1] != 0.0f && gModeFrames % 3 == 0) || gModeFrames % 10 == 0) {
             sp28.x = randInt(5) - 2;
             sp28.y = randInt(9) + 4;
@@ -2255,7 +2255,7 @@ extern Texture *gTexBlastRing;
  *  - n / 2 is a signed divide (srl 31 / addu / sra 1).
  *  - footprintInit returns a value (beqz $v0 at 0x801A0340);
  *    src/game/water.c declares it void and ignores it.
- *  - D_801ED3E0 is a Quat (an axis and an angle) of which the axis is copied
+ *  - gUpAxisAngle is a Quat (an axis and an angle) of which the axis is copied
  *    as an aggregate, three words (0x801A03F4); src/game/water.c's
  *    waterWake takes the same three through its `Quat *` the same way. */
 void nmeSpawnRing(Vec3f *pos, s32 n, f32 a, f32 b) {
@@ -2273,7 +2273,7 @@ void nmeSpawnRing(Vec3f *pos, s32 n, f32 a, f32 b) {
         p->size = 0.0f;
         p->alphaTo = 0;
         p->alphaStep = p->alpha / (f32)n;
-        p->normal = D_801ED3E0.xyz;
+        p->normal = gUpAxisAngle.xyz;
         p->sizeRate = b;
         footprintLink(p);
     }
@@ -2840,7 +2840,7 @@ void nmeUpdateBabySpk(Nme *o) {
                     gNmes[i].ai.program = gNmes[i].ai.normal;
                     nmeSetStep(&gNmes[i], 4, 1);
                 }
-                nmeGrab(o, &D_801ED3C4, 2, 0x20080);
+                nmeGrab(o, &gVec3Zero, 2, 0x20080);
             }
         }
         actorAccelForward(&o->actor, o->actor.beh->accel, o->actor.beh->moveSpeed);
@@ -3191,7 +3191,7 @@ void nmeUpdateEvilGlove(Nme *o) {
                     gPlayerActor.alpha = 100;
                 }
             } else if (-5000.0f < o->actor.pos.y) {
-                func_801A5EDC(o, &D_801ED3C4);
+                func_801A5EDC(o, &gVec3Zero);
             }
         }
     }
@@ -3219,7 +3219,7 @@ void nmeUpdateEvilGlove(Nme *o) {
             if (gGameState[0].level == 0x12) {
                 actorLoadModel(&D_801FA840, "bomb.ndo", 0.0f, 300.0f, 0.0f, 0);
                 pclBurst(&D_8029F120->pos, 5, 0x13);
-                pclSpawn(0xF, &D_8029F120->pos, &D_801ED3C4, 0, 0);
+                pclSpawn(0xF, &D_8029F120->pos, &gVec3Zero, 0, 0);
                 actorFree(D_8029F120);
                 D_801FA840.flags |= 4;
                 D_801FA840.flags &= ~1;
@@ -3246,7 +3246,7 @@ void nmeUpdateEvilGlove(Nme *o) {
         sp28.y = randInt(0x19) - 12;
         sp28.z = randInt(0x19) - 12;
         VADD(&sp28, &sp28, &o->actor.pos);
-        pclSpawn(6, &sp28, &D_801ED3C4, 0, 0);
+        pclSpawn(6, &sp28, &gVec3Zero, 0, 0);
     } else {
         D_8029F110 = 0;
     }
@@ -3258,10 +3258,10 @@ void nmeUpdateEvilGlove(Nme *o) {
         o->actor.flags &= ~0x100;
         if (gModeFrames >= D_801F01F8) {
             if (gModeFrames == D_801F01F8) {
-                sfxPlayAt(0x1B, &D_801ED3C4, 0x64, 0x78);
-                sfxPlayAt(0x68, &D_801ED3C4, 0x64, 0x78);
+                sfxPlayAt(0x1B, &gVec3Zero, 0x64, 0x78);
+                sfxPlayAt(0x68, &gVec3Zero, 0x64, 0x78);
                 pclBurst(&o->actor.pos, 5, 0x13);
-                pclSpawn(0xF, &o->actor.pos, &D_801ED3C4, 0, 0);
+                pclSpawn(0xF, &o->actor.pos, &gVec3Zero, 0, 0);
                 for (i = 0; i < 10; i++) {
                     sp28.x = randInt(0xB) - 5;
                     sp28.z = randInt(0xB) - 5;
@@ -3288,7 +3288,7 @@ void nmeUpdateEvilGlove(Nme *o) {
             o->actor.rot.z = D_801FA840.rot.z;
             if (o->actor.pos.y > o->actor.prevPos.y) {
                 if (D_8029F118 == 0) {
-                    sfxPlayAt(0x68, &D_801ED3C4, MIN(MAX(0x32, 0xDC - gModeFrames), 0x64), randInt(0x1F) + 0x69);
+                    sfxPlayAt(0x68, &gVec3Zero, MIN(MAX(0x32, 0xDC - gModeFrames), 0x64), randInt(0x1F) + 0x69);
                     D_8029F118 = 1;
                 }
             } else {

@@ -194,7 +194,7 @@ static void debugControls(void) {
                 gBall.pos.y += gBall.radius + sDebugWarpPlat->halfExt.y;
             }
             act->prevPos = act->pos;
-            act->vel = D_801ED3C4;
+            act->vel = gVec3Zero;
             act->vel.y -= gGravity;
             if (!(sDebugWarpPlat->flags & 4)) {
                 /* Chained, as the ROM requires: notes/matching/debug.md. */
@@ -214,7 +214,7 @@ static void debugControls(void) {
             gPlayerActor.pos.y += gPlayerActor.radius + sDebugWarpPlat->halfExt.y;
         }
         act->prevPos = act->pos;
-        act->vel = D_801ED3C4;
+        act->vel = gVec3Zero;
         act->vel.y -= gGravity;
         if (!(sDebugWarpPlat->flags & 4)) {
             act->col->plats[0] = act->col->plats[1] = sDebugWarpPlat;

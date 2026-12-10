@@ -111,11 +111,11 @@ struct Box {
  *
  * THE VECTOR PART IS A Vec3f OF ITS OWN (it was four floats x, y, z, w until
  * notes/reconcile/RENAMES.md). What the ROM shows: the first three words are
- * moved as one aggregate (ballEndGrowth copies D_801ED3E0's into an actor's
+ * moved as one aggregate (ballEndGrowth copies gUpAxisAngle's into an actor's
  * unkAC, three lw/sw, and stores w separately; nmeSpawnRing copies them into
  * a Footprint), and the vector part alone is handed to functions and macros that
  * take a Vec3f (vec3Normalize normalises an actor's unkAC axis in two files;
- * actorSquash is given D_801ED3E0's; outroUpdate runs VSUB, VEC_LEN,
+ * actorSquash is given gUpAxisAngle's; outroUpdate runs VSUB, VEC_LEN,
  * VSCALE and VADD over a local one and then sets its w). On four floats that
  * took six casts in five files, a Quat * passed where a Vec3f * was wanted
  * in a sixth, and a private { Vec3f xyz; f32 w; } in ball.c. With
@@ -201,13 +201,13 @@ void vec3RotateQuat(Vec3f *dst, Vec3f *src, Quat *q);
  * that starts at rest, and copied whole. Its members are floats:
  * func_8011C870 copies it into D_802978E8's leading vector and then writes
  * that vector's .y with swc1. Seventeen files. */
-extern Vec3f D_801ED3C4;
+extern Vec3f gVec3Zero;
 
-extern Quat D_801ED3D0;
+extern Quat gQuatIdentity;
 
 /* An axis and an angle: its vector part is copied whole and passed on its own
  * (see Quat in include/maths.h). Five files. */
-extern Quat D_801ED3E0;
+extern Quat gUpAxisAngle;
 
 /* The matrix stack (see MtxStack above), and the shared debug-print buffer
  * screen.c / debug.c also declare as u8 gDebugBuf[]. (maths.c) */

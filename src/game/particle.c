@@ -302,7 +302,7 @@ void pclInit(void) {
         gPcls[n].act.beh->slopeLimit = 0.1f;
         gPcls[n].act.beh->damping = gPcls[n].act.damping;
         gPcls[n].act.beh->squashMax = 0.0f;
-        gPcls[n].act.orient = D_801ED3D0;
+        gPcls[n].act.orient = gQuatIdentity;
         gPcls[n].act.scale.x = 1.0f;
         gPcls[n].act.scale.y = 1.0f;
         gPcls[n].act.scale.z = 1.0f;
@@ -402,7 +402,7 @@ __inline void pclRetire(Pcl *p) {
     if (gPclKinds[p->kind].next != 0x18) {
         p->inUse = 0;
         sprUnlink(&p->spr);
-        pclSpawn(gPclKinds[p->kind].next, &p->act.pos, &D_801ED3C4, 0, (s32)p);
+        pclSpawn(gPclKinds[p->kind].next, &p->act.pos, &gVec3Zero, 0, (s32)p);
     } else {
         sprUnlink(&p->spr);
         actorUnlink(&p->act);
@@ -437,7 +437,7 @@ void pclUpdateAll(void) {
     for (i = 0; i < 120; i++) {
         if (gPcls[i].inUse) {
             if (gPcls[i].kind == 0xD) {
-                q = pclSpawn(0x16, &gPcls[i].act.pos, &D_801ED3C4, 0, 0);
+                q = pclSpawn(0x16, &gPcls[i].act.pos, &gVec3Zero, 0, 0);
                 if (q != NULL) {
                     q->spr.r = gPcls[i].spr.r;
                     q->spr.g = gPcls[i].spr.g;
@@ -484,10 +484,10 @@ void pclUpdateAll(void) {
                     if (gPcls[i].act.timer == 0) {
                         if (gPcls[i].kind == 4) {
                             if (gPcls[i].act.flags & 0x2000) {
-                                pclSpawn(0, &gPcls[i].act.pos, &D_801ED3C4, 0, 0);
+                                pclSpawn(0, &gPcls[i].act.pos, &gVec3Zero, 0, 0);
                             } else {
                                 pclRing(&gPcls[i].act.pos, 3, 5.0f);
-                                q = pclSpawn(0, &gPcls[i].act.pos, &D_801ED3C4, 0, 0);
+                                q = pclSpawn(0, &gPcls[i].act.pos, &gVec3Zero, 0, 0);
                                 if (q != NULL) {
                                     q->spr.scaleX *= 2;
                                     q->spr.scaleY *= 2;
@@ -519,7 +519,7 @@ void pclRingScaled(Vec3f *pos, s32 n, f32 y, f32 scale) {
      * literal.  Landed by owner ruling 2026-12-01. */
     r = 4.0f;
     for (i = 0; i < n; i++) {
-        v = D_801ED3C4;
+        v = gVec3Zero;
         v.x = r * scale;
         vec3RotateY(&v, &v, ang);
         v.y = y;
@@ -552,7 +552,7 @@ void pclRing(Vec3f *pos, s32 n, f32 y) {
      * literal.  Landed by owner ruling 2026-12-01. */
     r = 4.0f;
     for (i = 0; i < n; i++) {
-        v = D_801ED3C4;
+        v = gVec3Zero;
         v.x = r;
         vec3RotateY(&v, &v, ang);
         v.y = y;
@@ -579,7 +579,7 @@ void pclRingRandom(Vec3f *pos, s32 n, f32 y) {
      * literal.  Landed by owner ruling 2026-12-01. */
     r = 4.0f;
     for (i = 0; i < n; i++) {
-        v = D_801ED3C4;
+        v = gVec3Zero;
         v.x = r + randInt(3);
         vec3RotateY(&v, &v, ang);
         v.y = y + randInt(9);
@@ -607,7 +607,7 @@ void func_801B760C(Vec3f *pos) {
     d.y += pos->y;
     d.z += pos->z;
     for (i = 0; i < 6; i++) {
-        v = D_801ED3C4;
+        v = gVec3Zero;
         v.x = 6.0f;
         v.y = 3.0f;
         vec3RotateY(&v, &v, i);
@@ -630,7 +630,7 @@ void pclBurst(Vec3f *pos, s32 n, s16 kind) {
      * literal.  Landed by owner ruling 2026-12-01. */
     r = 4.0f;
     for (i = 0; i < n; i++) {
-        v = D_801ED3C4;
+        v = gVec3Zero;
         v.x = r;
         vec3RotateY(&v, &v, ang);
         v.y = (randInt(10) / 40.0f + 1.0f) * 10.0f;

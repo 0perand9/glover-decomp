@@ -794,7 +794,7 @@ void ventUpdate(VentNode *n) {
                 }
             } else if (n->bulletKind == 0x18) {
                 sfxPlayAt(0x1B, &b->act.pos, 0x64, 0x64);
-                pclSpawn(0xF, &b->act.pos, &D_801ED3C4, 0, 0);
+                pclSpawn(0xF, &b->act.pos, &gVec3Zero, 0, 0);
                 for (i = 0; i < 5; i++) {
                     dir.x = b->act.vel.x / 2.0f + randInt(7) - 3.0f;
                     dir.y = b->act.vel.y / 2.0f + randInt(7) - 3.0f;

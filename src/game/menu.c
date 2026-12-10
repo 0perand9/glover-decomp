@@ -885,7 +885,7 @@ void doMenu(void) {
         D_801E58B0 = 0;
         gFrameInterval = 2;
         initLevelSystems();
-        gCamera.follow = &D_801ED3C4;
+        gCamera.follow = &gVec3Zero;
         gFog.enable = 0;
         gFog.r = 0;
         gFog.g = 0;
