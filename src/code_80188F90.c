@@ -47,7 +47,7 @@ s32 D_801EFD50 = 0;
 extern Vtx *D_80269F3C;
 
 
-extern Gfx *D_80202240;
+extern Gfx *gDisplayListHead;
 extern Fog D_801ED400;
 
 
@@ -101,7 +101,7 @@ void func_80188FD8(LightNode *n) {
 
 /* Declared inline, and genuinely inlined into func_8018978C below: that call
  * site has this whole body open-coded, down to spilling the parameter to its
- * own stack slot for func_80141720. A non-static "__inline" still emits the
+ * own stack slot for jfree. A non-static "__inline" still emits the
  * out-of-line copy the rest of the game calls. */
 __inline void func_80189040(LightNode *n) {
     if (n->next != NULL) {
@@ -110,7 +110,7 @@ __inline void func_80189040(LightNode *n) {
         D_802991A0.list.count = D_802991A0.list.count - 1;
         n->next = NULL;
     }
-    func_80141720(&n);
+    jfree(&n);
 }
 
 void func_80189098(LightNode *n) {
@@ -220,7 +220,7 @@ void func_80189224(Actor *arg0) {
         return;
     }
     if (arg0->unk28 & 0x10000) {
-        { Gfx *g = D_80202240; g->w0 = 0xBC000002; g->w1 = (D_802991A0.list.count - D_802991A0.list.unk5A + 1) * 32 - 0x80000000; D_80202240 = g + 1; }
+        { Gfx *g = gDisplayListHead; g->w0 = 0xBC000002; g->w1 = (D_802991A0.list.count - D_802991A0.list.unk5A + 1) * 32 - 0x80000000; gDisplayListHead = g + 1; }
         for (n = D_802991A0.list.sentinel.next; n != &D_802991A0.list.sentinel; n = n->next) {
             if (n->unk09 != 2) {
                 idx = D_801EFD50;
@@ -245,7 +245,7 @@ void func_80189224(Actor *arg0) {
                 l->l.dir[0] = dx;
                 l->l.dir[1] = dy;
                 l->l.dir[2] = dz;
-                { Gfx *g2 = D_80202240++; g2->w0 = 0x03000010 | (((0x86 + (num - 1) * 2) & 0xFF) << 16); g2->w1 = (u32)&D_80297C38[D_801EFD50][D_801EC7F4]; }
+                { Gfx *g2 = gDisplayListHead++; g2->w0 = 0x03000010 | (((0x86 + (num - 1) * 2) & 0xFF) << 16); g2->w1 = (u32)&D_80297C38[D_801EFD50][D_801EC7F4]; }
                 num++;
                 D_801EFD50 = D_801EFD50 + 1;
                 if (D_801EFD50 >= 100) {
@@ -254,7 +254,7 @@ void func_80189224(Actor *arg0) {
             }
         }
     } else {
-        { Gfx *g = D_80202240; g->w0 = 0xBC000002; g->w1 = (D_802991A0.list.count + 1) * 32 - 0x80000000; D_80202240 = g + 1; }
+        { Gfx *g = gDisplayListHead; g->w0 = 0xBC000002; g->w1 = (D_802991A0.list.count + 1) * 32 - 0x80000000; gDisplayListHead = g + 1; }
         for (n = D_802991A0.list.sentinel.next; n != &D_802991A0.list.sentinel; n = n->next) {
             idx = D_801EFD50;
             sub = D_801EC7F4;
@@ -278,7 +278,7 @@ void func_80189224(Actor *arg0) {
             l->l.dir[0] = dx;
             l->l.dir[1] = dy;
             l->l.dir[2] = dz;
-            { Gfx *g2 = D_80202240++; g2->w0 = 0x03000010 | (((0x86 + (num - 1) * 2) & 0xFF) << 16); g2->w1 = (u32)&D_80297C38[D_801EFD50][D_801EC7F4]; }
+            { Gfx *g2 = gDisplayListHead++; g2->w0 = 0x03000010 | (((0x86 + (num - 1) * 2) & 0xFF) << 16); g2->w1 = (u32)&D_80297C38[D_801EFD50][D_801EC7F4]; }
             num++;
             D_801EFD50 = D_801EFD50 + 1;
             if (D_801EFD50 >= 100) {
@@ -286,7 +286,7 @@ void func_80189224(Actor *arg0) {
             }
         }
     }
-    { Gfx *g = D_80202240; g->w0 = 0x03000010 | (((0x84 + num * 2) & 0xFF) << 16); g->w1 = (u32)&D_802991A0; D_80202240 = g + 1; }
+    { Gfx *g = gDisplayListHead; g->w0 = 0x03000010 | (((0x84 + num * 2) & 0xFF) << 16); g->w1 = (u32)&D_802991A0; gDisplayListHead = g + 1; }
     D_80297C30 = arg0->unk28;
 }
 
@@ -345,18 +345,18 @@ void func_80189908(LightNode *n) {
     n->uv[0] += n->unk18;
     n->uv[1] += n->unk1C;
     for (i = 0; i < 2; i++) {
-        d = func_801494CC(n->duv[i], n->uv[i]);
+        d = angleDiff(n->duv[i], n->uv[i]);
         if (0.0f < d) {
             n->uv[i] += (d < n->unk54) ? d : n->unk54;
         } else {
             n->uv[i] += (d < -n->unk54) ? -n->unk54 : d;
         }
-        n->uv[i] = func_801496C8(n->uv[i]);
+        n->uv[i] = angleWrap(n->uv[i]);
     }
     v.x = v.y = 0.0f;
     v.z = 127.0f;
-    func_8014915C(&v, &v, n->uv[0], 0);
-    func_801490AC(&v, &v, n->uv[1]);
+    vec3RotateAxis(&v, &v, n->uv[0], 0);
+    vec3RotateY(&v, &v, n->uv[1]);
     n->unk0C.x = v.x;
     n->unk0C.y = v.y;
     n->unk0C.z = v.z;
@@ -370,7 +370,7 @@ void func_80189A58(LightNode *n) {
     d.x = n->tgt.x - n->cur.x;
     d.y = n->tgt.y - n->cur.y;
     d.z = n->tgt.z - n->cur.z;
-    func_80149568(&d);
+    vec3Normalize(&d);
     d.x = d.x * n->rate;
     d.y = d.y * n->rate;
     d.z = d.z * n->rate;
@@ -396,7 +396,7 @@ void func_80189B50(Lights *g, s32 id, f32 u, f32 v, f32 w) {
             n->duv[0] = u;
             n->duv[1] = v;
             n->unk54 = w;
-            func_80139D70(sprintf(D_8025D578, "new light direction %f %f\n", u, v));
+            debugPrint(sprintf(gDebugBuf, "new light direction %f %f\n", u, v));
             return;
         }
     }
@@ -411,10 +411,10 @@ void func_80189BE8(Lights *g, s32 id, f32 du, f32 dv) {
             n->uv[0] += du;
             n->duv[1] += dv;
             n->uv[1] += dv;
-            n->duv[0] = func_801496C8(n->duv[0]);
-            n->uv[0] = func_801496C8(n->uv[0]);
-            n->duv[1] = func_801496C8(n->duv[1]);
-            n->uv[1] = func_801496C8(n->uv[1]);
+            n->duv[0] = angleWrap(n->duv[0]);
+            n->uv[0] = angleWrap(n->uv[0]);
+            n->duv[1] = angleWrap(n->duv[1]);
+            n->uv[1] = angleWrap(n->uv[1]);
             return;
         }
     }
@@ -431,13 +431,13 @@ void func_80189C9C(void) {
     for (i = 0; i < 50; i++) {
         if (D_802989D0[i].unk1C != 0) {
             if (started == 0) {
-                { Gfx *g = D_80202240; g->w0 = 0xB6000000; g->w1 = 0x00020000; D_80202240 = g + 1; }
+                { Gfx *g = gDisplayListHead; g->w0 = 0xB6000000; g->w1 = 0x00020000; gDisplayListHead = g + 1; }
                 if (D_801ED400.enable != 0) {
-                    { Gfx *g = D_80202240++; g->w0 = 0xB900031D; g->w1 = 0xC8104B50; }
-                    { Gfx *g = D_80202240++; g->w0 = 0xFC1197FF; g->w1 = 0xFFFFFE38; }
+                    { Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0xC8104B50; }
+                    { Gfx *g = gDisplayListHead++; g->w0 = 0xFC1197FF; g->w1 = 0xFFFFFE38; }
                 } else {
-                    { Gfx *g = D_80202240++; g->w0 = 0xB900031D; g->w1 = 0x00504B50; }
-                    { Gfx *g = D_80202240++; g->w0 = 0xFC119623; g->w1 = 0xFF2FFFFF; }
+                    { Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0x00504B50; }
+                    { Gfx *g = gDisplayListHead++; g->w0 = 0xFC119623; g->w1 = 0xFF2FFFFF; }
                 }
                 func_80154300(D_802988BC);
                 started = 1;
@@ -465,11 +465,11 @@ void func_80189C9C(void) {
  *                       func_801B889C in src/code_801B7B40.c, which loads
  *                       the argument with lh, so s16. arg6 is stored to
  *                       unk1C the same way and nothing decides its sign;
- *                       u16 is kept), func_80149398(&mid, pos, 0.5f,
+ *                       u16 is kept), vec3Combine(&mid, pos, 0.5f,
  *                       dir, 0.5f); the two 0.5f are one pool entry
  *                       (D_80109540) -- identical f32 literals in one function
  *                       share a constant-pool slot.
- *   80189EF8..80189F04  func_80148EBC(&mid, &D_8028F914)
+ *   80189EF8..80189F04  vec3DistSq(&mid, &D_8028F914)
  *   80189F08..80189F2C  (f32)(D_801EC7DA * D_801EC7DA), c.lt.s, early return
  *   80189F30..80189F58  free-slot scan, unk1C (+0x1C) == 0, stride 0x28
  *   80189F5C            i == 50 -> return
@@ -485,7 +485,7 @@ void func_80189C9C(void) {
  * Two spellings are forced by the ROM and are not free choices:
  *
  *  1. The guard is written call-first:
- *         if (func_80148EBC(...) > (f32)(D_801EC7DA * D_801EC7DA))
+ *         if (vec3DistSq(...) > (f32)(D_801EC7DA * D_801EC7DA))
  *     With the int->float conversion spelled first its cvt.s.w result is live
  *     across the call, takes callee-saved $f20, pushes arg8/arg9 up to
  *     $f22/$f24, adds a second swc1/lwc1 save pair and grows the frame by 8.
@@ -532,8 +532,8 @@ void func_80189E78(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u
     Req *tbl;
     s32 i;
 
-    func_80149398(&mid, pos, 0.5f, dir, 0.5f);
-    if (func_80148EBC(&mid, &D_8028F8E0.unk34) > (f32)(D_801EC7DA * D_801EC7DA)) {
+    vec3Combine(&mid, pos, 0.5f, dir, 0.5f);
+    if (vec3DistSq(&mid, &D_8028F8E0.unk34) > (f32)(D_801EC7DA * D_801EC7DA)) {
         return;
     }
     for (i = 0; i < 50; i++) {
@@ -573,10 +573,10 @@ void func_80189E78(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u
  *   8018A200..8018A238  sqrtf (inline sqrt.s, NaN path calls func_801C4030)
  *   8018A23C..8018A270  step = |delta| * 1.4 * scale (double D_80109548)
  *   8018A274..8018A598  loop 2: jitter, flags & 4 / & 8 / else, nine
- *                       func_80147000 calls (2147483648.0f = the (u32) cast's
+ *                       randInt calls (2147483648.0f = the (u32) cast's
  *                       fix-up constant), i == 1 || i == n-1 halving by 0.5
  *   8018A59C..8018A85C  loop 3: the Vtx pairs; first vertex 8018A5E8..8018A690,
- *                       width table 8018A694..8018A754, func_801490AC at
+ *                       width table 8018A694..8018A754, vec3RotateY at
  *                       8018A778, second vertex 8018A780..8018A850
  *   8018A860..8018A8B4  gSPVertex (0x04000000 | ...), D_80269F3C += i * 2
  *   8018A8B8..end       loop 4: two G_TRI2 words per segment
@@ -639,7 +639,7 @@ void func_8018A050(Vec3f *pos, Vec3f *dir, u8 r, u8 g, u8 b, s16 n, s16 flags, f
     Vec3f *q;
     Vec3f *dst;
 
-    { Gfx *gp = D_80202240++; gp->w0 = 0xFA000000; gp->w1 = (r << 24) | (g << 16) | (b << 8) | 0xFF; }
+    { Gfx *gp = gDisplayListHead++; gp->w0 = 0xFA000000; gp->w1 = (r << 24) | (g << 16) | (b << 8) | 0xFF; }
     step = 1.0f / n;
     D_80298928[0] = *pos;
     D_80298928[n] = *dir;
@@ -659,17 +659,17 @@ void func_8018A050(Vec3f *pos, Vec3f *dir, u8 r, u8 g, u8 b, s16 n, s16 flags, f
     step = sqrtf(sp10.x * sp10.x + sp10.y * sp10.y + sp10.z * sp10.z) * 1.4 * scale;
     for (i = 1; i < n; i++) {
         if (flags & 4) {
-            sp10.x = func_80147000((u32)step) - step / 2.0f;
-            sp10.y = func_80147000((u32)step) - step / 2.0f;
-            sp10.z = func_80147000((u32)step) - step / 2.0f;
+            sp10.x = randInt((u32)step) - step / 2.0f;
+            sp10.y = randInt((u32)step) - step / 2.0f;
+            sp10.z = randInt((u32)step) - step / 2.0f;
         } else if (flags & 8) {
-            sp10.x = -func_80147000((u32)step);
-            sp10.y = -func_80147000((u32)step);
-            sp10.z = -func_80147000((u32)step);
+            sp10.x = -randInt((u32)step);
+            sp10.y = -randInt((u32)step);
+            sp10.z = -randInt((u32)step);
         } else {
-            sp10.x = func_80147000((u32)step);
-            sp10.y = func_80147000((u32)step);
-            sp10.z = func_80147000((u32)step);
+            sp10.x = randInt((u32)step);
+            sp10.y = randInt((u32)step);
+            sp10.z = randInt((u32)step);
         }
         if (i == 1 || i == n - 1) {
             sp10.x = sp10.x * 0.5;
@@ -706,7 +706,7 @@ void func_8018A050(Vec3f *pos, Vec3f *dir, u8 r, u8 g, u8 b, s16 n, s16 flags, f
         sp10.x = sp10.x * width;
         sp10.y = 0.0f;
         sp10.z = 0.0f;
-        func_801490AC(&sp10, &sp10, D_8028F8E0.unk78.y);
+        vec3RotateY(&sp10, &sp10, D_8028F8E0.unk78.y);
         p = &D_80298928[i];
         sp10.x = sp10.x + p->x;
         sp10.y = sp10.y + p->y;
@@ -722,12 +722,12 @@ void func_8018A050(Vec3f *pos, Vec3f *dir, u8 r, u8 g, u8 b, s16 n, s16 flags, f
         D_80269F3C[i * 2 + 1].v.cn[2] = 0xFF;
         D_80269F3C[i * 2 + 1].v.cn[3] = 0xFF;
     }
-    { Gfx *gp = D_80202240++;
+    { Gfx *gp = gDisplayListHead++;
       gp->w0 = 0x04000000 | ((((i * 2) << 10) | (16 * (i * 2) - 1)) & 0xFFFF);
       gp->w1 = (u32)D_80269F3C; }
     D_80269F3C += i * 2;
     for (i = 0; i < n; i++) {
-        { Gfx *gp = D_80202240++;
+        { Gfx *gp = gDisplayListHead++;
           gp->w0 = ((((i * 2) * 2) & 0xFF) << 16)
                  | ((((i * 2 + 2) * 2) & 0xFF) << 8)
                  | (((i * 2 + 1) * 2) & 0xFF)
@@ -735,7 +735,7 @@ void func_8018A050(Vec3f *pos, Vec3f *dir, u8 r, u8 g, u8 b, s16 n, s16 flags, f
           gp->w1 = ((((i * 2 + 2) * 2) & 0xFF) << 16)
                  | ((((i * 2 + 3) * 2) & 0xFF) << 8)
                  | (((i * 2 + 1) * 2) & 0xFF); }
-        { Gfx *gp = D_80202240++;
+        { Gfx *gp = gDisplayListHead++;
           gp->w0 = ((((i * 2) * 2) & 0xFF) << 16)
                  | ((((i * 2 + 1) * 2) & 0xFF) << 8)
                  | (((i * 2 + 2) * 2) & 0xFF)

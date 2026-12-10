@@ -65,7 +65,7 @@ void func_8018B650(void);
 void func_8018BFA4(void);
 void func_8018D39C(s32 arg0);
 void func_8018E260(s32 points);
-s32  func_80139CA0(u8 *name);
+s32  crcString(u8 *name);
 
 extern u8 *D_801EFD08[];
 /* The particle textures (src/code_801B6370.c), as far as this file's sprite
@@ -124,7 +124,7 @@ void func_8017797C(void);
 void func_801B3BB8(s32 arg0);
 void func_801B760C(Vec3f *v);
 
-/* src/code_8011C7F0.c's layouts. D_801EAA44[D_801EAB24] is the current save
+/* src/code_8011C7F0.c's layouts. gSaveSlots[gSaveSlotIndex] is the current save
  * slot, unk11 its difficulty; D_801E7500[] is indexed by difficulty and unk02
  * is the score per extra life. */
 
@@ -168,7 +168,7 @@ __inline void func_8018B310(Collect *n) {
 
 /* Unlinks, destroys the payload and frees the node. Non-static __inline:
  * func_8018BFA4 has an open-coded copy of the body (0x8018C0DC..0x8018C120).
- * func_80141720 takes the
+ * jfree takes the
  * ADDRESS of the caller's pointer -- which is why the parameter is spilled to
  * 0x18($sp) in the branch's delay slot at 0x8018B368 -- and is the same
  * free-and-clear helper code_80188F90 calls the same way. */
@@ -178,7 +178,7 @@ __inline void func_8018B358(Collect *n) {
         n->prev->next = n->next;
         n->next->prev = n->prev;
         func_801627AC(&n->act);
-        func_80141720(&n);
+        jfree(&n);
     }
 }
 
@@ -391,7 +391,7 @@ void func_8018B650(void) {
                 if (s->unk0D >= 2) {
                     s->unk0D--;
                 }
-                s->unkA8 = func_80148EBC(&s->unk18.unk0C, &D_8028F8E0.unk34);
+                s->unkA8 = vec3DistSq(&s->unk18.unk0C, &D_8028F8E0.unk34);
                 r = D_801EFDA4[s->unk0E];
                 if (n->unkD0 == 0 && s->unk0D != -1) {
                     vel = (s->unk08 - D_801ED680 > -15.0) ? s->unk08 - D_801ED680 : -15.0;
@@ -422,9 +422,9 @@ void func_8018B650(void) {
                 s->unk18.unk1A = s->unk18.unk18 = s->unk10 * 64.0f;
                 if (s->unk0E == 2) {
                     v.x = 0.0f;
-                    v.y = func_80149724(5.0f, 0.0f, D_802004E0) * 5.0f;
+                    v.y = sineWave(5.0f, 0.0f, D_802004E0) * 5.0f;
                     v.z = 10.0f;
-                    func_801490AC(&v, &v, (f32)D_802004E0 / 3.0);
+                    vec3RotateY(&v, &v, (f32)D_802004E0 / 3.0);
                     v.x += s->unk18.unk0C.x;
                     v.y += s->unk18.unk0C.y;
                     v.z += s->unk18.unk0C.z;
@@ -435,8 +435,8 @@ void func_8018B650(void) {
                 }
             }
         }
-        if (func_80148E48(&n->unkC0, &D_802902D8.unk34) > n->unkCC &&
-            func_80148E48(&n->unkC0, &D_8029F978.unk34) > n->unkCC) {
+        if (vec3Dist(&n->unkC0, &D_802902D8.unk34) > n->unkCC &&
+            vec3Dist(&n->unkC0, &D_8029F978.unk34) > n->unkCC) {
             continue;
         }
         for (s = n->list.sentinel.next; s != &n->list.sentinel; s = s->next) {
@@ -563,7 +563,7 @@ void func_8018B650(void) {
  *
  * What the ROM fixes that is not obvious:
  *  - func_8018B358 is open-coded at 0x8018C0DC..0x8018C120, its parameter
- *    spilled to 0x28($sp) for func_80141720 as in the out-of-line copy, so it
+ *    spilled to 0x28($sp) for jfree as in the out-of-line copy, so it
  *    is `__inline` (not static) above, like func_8018B310.
  *  - `f` is one float scratch for all three size computations and the
  *    brightness step. It is a single pseudo, so it gets the one register free
@@ -590,7 +590,7 @@ void func_8018B650(void) {
  *    through the register (335/366); with the pointer set inside the if the
  *    set stays in the loop (328/366).
  *  - the three position components are stored to `v` although nothing reads
- *    them back (0x8018C3AC, C4, DC): the body of func_80148EBC, written out. */
+ *    them back (0x8018C3AC, C4, DC): the body of vec3DistSq, written out. */
 void func_8018BFA4(void) {
     Collect *n;
     Collect *next;
@@ -602,7 +602,7 @@ void func_8018BFA4(void) {
 
     for (n = D_80299290.sentinel.prev; n != &D_80299290.sentinel; n = next) {
         next = n->prev;
-        n->act.unk78.y = func_801496C8(n->act.unk78.y - 0.2);
+        n->act.unk78.y = angleWrap(n->act.unk78.y - 0.2);
         func_8015C350(&n->act.unk9C, &n->act.unk78.x);
         if (n->unk10 > 0) {
             n->act.unkCC->unk0D = 0;
@@ -654,9 +654,9 @@ void func_8018BFA4(void) {
             n->act.unk26 -= f;
             if (n->unkFC > 0) {
                 v.x = 0.0f;
-                v.y = func_80149724(5.0f, 0.0f, D_802004E0) * 5.0f + func_80147000(5) - 2.0f;
+                v.y = sineWave(5.0f, 0.0f, D_802004E0) * 5.0f + randInt(5) - 2.0f;
                 v.z = 14.0f;
-                func_801490AC(&v, &v, (f32)D_802004E0 / 3.0);
+                vec3RotateY(&v, &v, (f32)D_802004E0 / 3.0);
                 v.x += n->act.unk34.x;
                 v.y += n->act.unk34.y;
                 v.z += n->act.unk34.z;
@@ -682,7 +682,7 @@ void func_8018BFA4(void) {
                 D_80290188[23] = n->unk0C;
                 D_80290188[24] = n->unk0C;
                 if (D_8028FBD8.unk546 != 0 || D_802902D8.unkD4->unk04 == 0x21 || D_8029F978.unk2C == &D_802902D8 ||
-                    D_801E7530[0].unk01 == 0x29 || n->unk0C == 1 || n->unk0C == 2 || n->unk0C == 0) {
+                    gGameState[0].level == 0x29 || n->unk0C == 1 || n->unk0C == 2 || n->unk0C == 0) {
                     func_8018C700(n->unk0C, n->unk0E);
                 } else {
                     func_80167604(0x20);
@@ -716,7 +716,7 @@ void func_8018C55C(void) {
  * form gives C4, C0, BC. */
 __inline void func_8018C584(Actor *a, s32 idx, f32 scale) {
     if (a->unkC8 == NULL) {
-        func_80151FD0(&a->unkC8, func_80139CA0(D_801EFD08[idx]), D_801EFD08[idx], 1);
+        func_80151FD0(&a->unkC8, crcString(D_801EFD08[idx]), D_801EFD08[idx], 1);
         func_80142700(a, 0);
         a->unk28 = 0x10004;
         a->unk20 = idx + 1000;
@@ -725,9 +725,9 @@ __inline void func_8018C584(Actor *a, s32 idx, f32 scale) {
         a->unkBC.y = scale;
         a->unkBC.z = scale;
         if (a == &D_8028FBD8.unk1F8 && D_8029F468.unk020.unkC8 != NULL) {
-            a->unk78.y = func_801496C8(D_8029F468.unk020.unk78.y + 3.141592654);
+            a->unk78.y = angleWrap(D_8029F468.unk020.unk78.y + 3.141592654);
         } else if (a == &D_8029F468.unk020 && D_8028FBD8.unk1F8.unkC8 != NULL) {
-            a->unk78.y = func_801496C8(D_8028FBD8.unk1F8.unk78.y + 3.141592654);
+            a->unk78.y = angleWrap(D_8028FBD8.unk1F8.unk78.y + 3.141592654);
         }
         func_8015C840(a);
     }
@@ -864,7 +864,7 @@ void func_8018C700(s32 arg0, s32 arg1) {
         D_8029F978.unkD8->unk058[0].unk1C = D_8029F978.unkD0->unk48;
         D_8029F978.unkCC->unk0D = 0xFF;
         func_801B3BB8(arg0 - 6);
-        if (D_801E7530[0].unk01 == 0x1C) {
+        if (gGameState[0].level == 0x1C) {
             D_8029F978.unk70 = 1.0f;
         } else {
             D_8029F978.unk70 = D_8029F978.unkD0->unk18;
@@ -1124,12 +1124,12 @@ Collect *func_8018DD54(s16 type, Vec3f *pos, s16 arg2, s16 arg3) {
     Collect *n;
     void *plat;
 
-    n = func_8013FCDC(0x100, 1, "Collect");
+    n = jalloc(0x100, 1, "Collect");
     n->unk0C = type;
     n->act.unk34 = *pos;
     n->unk12 = arg2;
     n->unk0E = arg3;
-    func_80151FD0(&n->act.unkC8, func_80139CA0(D_801EFD08[n->unk0C]), NULL, 1);
+    func_80151FD0(&n->act.unkC8, crcString(D_801EFD08[n->unk0C]), NULL, 1);
     func_80142700(&n->act, 0xC);
     func_80133998(&n->act, 0, 1, 0, 0.0f);
     n->unkF8 = 0.4f;
@@ -1168,14 +1168,14 @@ void func_8018DFAC(Vec3f *pos, s16 arg1, s16 arg2) {
         D_80290188[3]++;
         D_80284DC0[2].unk00 = 0x800;
     }
-    if (D_80290188[1] % D_801E7500[D_801EAA44[D_801EAB24].unk11].unk01 == 0) {
+    if (D_80290188[1] % D_801E7500[gSaveSlots[gSaveSlotIndex].unk11].unk01 == 0) {
         func_8018DF4C();
     }
     D_80284DC0[0].unk00 = 0x800;
     if (D_80290188[1] == D_80299398) {
         func_8018E260(5000);
         func_80178134(0x110, &D_802902D8.unk34, 100, 0x80);
-        if (D_8028FBD8.unk546 == 0 && D_801E7530[0].unk01 != 0x13
+        if (D_8028FBD8.unk546 == 0 && gGameState[0].level != 0x13
             && D_802902D8.unkD4->unk04 != 0x14 && D_802902D8.unkD4->unk04 != 0x21
             && func_8015C4C8() == 0 && D_802902D8.unk2C == NULL) {
             func_80133998(&D_802902D8, 0xD, 0, 0, 0.0f);
@@ -1196,7 +1196,7 @@ void func_8018E260(s32 points) {
     s32 interval;
     s32 score;
 
-    interval = D_801E7500[D_801EAA44[D_801EAB24].unk11].unk02;
+    interval = D_801E7500[gSaveSlots[gSaveSlotIndex].unk11].unk02;
     score = D_80290188[0] + points;
     if (score / interval > D_80290188[0] / interval) {
         func_8018DF4C();

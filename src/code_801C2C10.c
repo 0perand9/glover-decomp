@@ -150,8 +150,8 @@ extern u32 osVirtualToPhysical(void *);
 extern s32 osEPiStartDma(void *, AMIoMesg *, s32);
 extern void func_801C3710(ALGlobals *, ALSynConfig *);
 
-extern OSMesgQueue *func_8017F660(void *);
-extern void func_8017F9A4(void *, void *, OSMesgQueue *);
+extern OSMesgQueue *schedGetAudioTaskQ(void *);
+extern void schedAddClient(void *, void *, OSMesgQueue *);
 
 void func_801C3040(void *arg);
 s32 func_801C3198(AudioInfo *info, AudioInfo *lastInfo);
@@ -233,7 +233,7 @@ void func_801C3040(void *arg) {
     AMDoneMsg *msg;
     u8 client[8];
 
-    func_8017F9A4(D_802AD350, client, &D_802AB090.audioFrameMsgQ);
+    schedAddClient(D_802AD350, client, &D_802AB090.audioFrameMsgQ);
     while (!done) {
         osRecvMesg(&D_802AB090.audioFrameMsgQ, (OSMesg *)&msg, OS_MESG_BLOCK);
         osRecvMesg(&D_802AB090.audioFrameMsgQ, NULL, OS_MESG_NOBLOCK);
@@ -293,7 +293,7 @@ s32 func_801C3198(AudioInfo *info, AudioInfo *lastInfo) {
     t->list.output_buff_size = NULL;
     t->list.yield_data_ptr = NULL;
     t->list.yield_data_size = 0;
-    osSendMesg(func_8017F660(D_802AD350), t, OS_MESG_BLOCK);
+    osSendMesg(schedGetAudioTaskQ(D_802AD350), t, OS_MESG_BLOCK);
     D_801F4178 ^= 1;
     return TRUE;
 }

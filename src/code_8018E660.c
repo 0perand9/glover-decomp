@@ -50,7 +50,7 @@ s32 D_802994AC;
 PuzzleList D_802994B0;
 s32 D_80299508[100];
 
-/* The shapes behind Condition.unk0C: a box (kinds 26, 28, 30; func_80148F10
+/* The shapes behind Condition.unk0C: a box (kinds 26, 28, 30; boxContains
  * takes it), the same record read as a centre and a radius at +0x18 (27,
  * 29, 31), and an upright cylinder (32). */
 typedef struct CondSphere {
@@ -129,7 +129,7 @@ NodeJ *func_801B5458(s32 id);
 void func_801919F4(Unk300 *o, s32 type);
 Wind *func_8018B2D4(Wind *n, s32 id);
 void func_8018B4C4(s16 id, f32 height);
-f32 func_80147460(f32 y, f32 x);
+f32 atan2Table(f32 y, f32 x);
 
 void func_8018E9AC(Action *a);
 s32 func_8018FE98(CondList *l);
@@ -218,7 +218,7 @@ void func_8018E6F8(void) {
 #ident "$Revision: 1.49 $"
 
 Puzzle *func_8018E738(void) {
-    Puzzle *n = func_8013FCDC(0x50, 1, "Puzzle");
+    Puzzle *n = jalloc(0x50, 1, "Puzzle");
 
     func_8018E7A4(n);
     n->unk08.count = 0;
@@ -283,7 +283,7 @@ void func_8018E914(ActionList *l) {
     for (n = (Action *)l->sentinel.next; n != (Action *)&l->sentinel; n = (Action *)n->links.next) {
         if (n->unk08 == -1) {
             if (n->unk20 & 0x200) {
-                n->unk08 = n->unk0A + func_80147000(6) * 5;
+                n->unk08 = n->unk0A + randInt(6) * 5;
             } else {
                 n->unk08 = n->unk0A;
             }
@@ -305,7 +305,7 @@ void func_8018E914(ActionList *l) {
  *    copied at 0x8018F788. One variable cannot be in both (measured:
  *    1317/1339, the 22 words being the $s0 uses).
  *  - `r` and `q` likewise: the sound's pointer is in $s0 and in the slot at
- *    0x48($sp), whose address goes to func_80141720 (0x8018EE00); the loop
+ *    0x48($sp), whose address goes to jfree (0x8018EE00); the loop
  *    is tested on $s0 after that call has cleared the slot.
  *  - kind 0 with a negative id: a->unk10 is loaded once (0x8018EA30),
  *    stored to the speed and added to the height, so the stored value is
@@ -403,7 +403,7 @@ void func_8018E9AC(Action *a) {
         } else if (a->unk14.w[1] < 0) {
             if (a->unk10 != 0.0f) {
                 p = func_8017DBA0(a->unk10);
-                func_801499A0(&v, &a->unk24->unk00, &p->act.unk9C);
+                vec3RotateQuat(&v, &a->unk24->unk00, &p->act.unk9C);
                 v.x += p->act.unk34.x;
                 v.y += p->act.unk34.y;
                 v.z += p->act.unk34.z;
@@ -421,7 +421,7 @@ void func_8018E9AC(Action *a) {
                         func_80178704(&q->slot);
                     }
                     func_801779C0(q);
-                    func_80141720((void **)&q);
+                    jfree((void **)&q);
                 }
             } while (r != NULL);
         }
@@ -516,7 +516,7 @@ void func_8018E9AC(Action *a) {
                     D_801EFDE4[D_802996E8[i].actor.unk20].scale;
                 func_8015C840(&D_802996E8[i].actor);
                 func_801B7764(&D_802996E8[i].actor.unk34, 6, 0x13);
-                if (D_801E7530[0].unk01 == 15) {
+                if (gGameState[0].level == 15) {
                     func_8014D61C(0xFF, 0, 0, 0xF5, -0x1E);
                 }
             }
@@ -551,10 +551,10 @@ void func_8018E9AC(Action *a) {
             d.x = D_802902D8.unk34.x - v.x;
             d.y = D_802902D8.unk34.y - v.y;
             d.z = D_802902D8.unk34.z - v.z;
-            func_80149568(&d);
+            vec3Normalize(&d);
             d.x *= a->unk24->unk00.z;
             d.z *= a->unk24->unk00.z;
-            func_80149428(&v, &v, &d);
+            vecXZSub(&v, &v, &d);
         } else {
             v.x = a->unk24->unk00.x;
             v.z = a->unk24->unk00.y;
@@ -562,10 +562,10 @@ void func_8018E9AC(Action *a) {
             d.x = D_802902D8.unk34.x - v.x;
             d.y = D_802902D8.unk34.y - v.y;
             d.z = D_802902D8.unk34.z - v.z;
-            func_80149568(&d);
+            vec3Normalize(&d);
             d.x *= D_8028F9C8.unk15C;
             d.z *= D_8028F9C8.unk15C;
-            func_80149374(&v, &D_802902D8.unk34, &d);
+            vecXZAdd(&v, &D_802902D8.unk34, &d);
         }
         v.y += D_8028F9C8.unk160;
         D_8028F9C8.unk134 = v;
@@ -575,7 +575,7 @@ void func_8018E9AC(Action *a) {
             v.x = D_8028F9C8.unk100->x - D_8028F8E0.unk34.x;
             v.y = D_8028F9C8.unk100->y - D_8028F8E0.unk34.y;
             v.z = D_8028F9C8.unk100->z - D_8028F8E0.unk34.z;
-            D_8028F9C8.unk158 = func_801496C8(func_80147460(v.x, v.z));
+            D_8028F9C8.unk158 = angleWrap(atan2Table(v.x, v.z));
             D_8028F9C8.unk14C = 0;
         }
         D_8028F9C8.unk1AC = 1;
@@ -920,26 +920,26 @@ s32 func_8018FF50(Condition *c) {
     case 25:
         return 1;
     case 26:
-        return func_80148F10(c->unk0C, &D_802902D8.unk34);
+        return boxContains(c->unk0C, &D_802902D8.unk34);
     case 32:
         v.x = ((CondCyl *)c->unk0C)->x;
         v.z = ((CondCyl *)c->unk0C)->z;
-        if (func_80148DB0(&v, &D_802902D8.unk34) < ((CondCyl *)c->unk0C)->radius &&
+        if (vecXZDist(&v, &D_802902D8.unk34) < ((CondCyl *)c->unk0C)->radius &&
                 D_802902D8.unk34.y <= ((CondCyl *)c->unk0C)->top &&
             ((CondCyl *)c->unk0C)->bottom <= D_802902D8.unk34.y) {
             return 1;
         }
         return 0;
     case 27:
-        return func_80148EBC(&D_802902D8.unk34, c->unk0C) < ((CondSphere *)c->unk0C)->radius * ((CondSphere *)c->unk0C)->radius;
+        return vec3DistSq(&D_802902D8.unk34, c->unk0C) < ((CondSphere *)c->unk0C)->radius * ((CondSphere *)c->unk0C)->radius;
     case 28:
-        return func_80148F10(c->unk0C, &D_8029F978.unk34);
+        return boxContains(c->unk0C, &D_8029F978.unk34);
     case 29:
-        return func_80148EBC(&D_8029F978.unk34, c->unk0C) < ((CondSphere *)c->unk0C)->radius * ((CondSphere *)c->unk0C)->radius;
+        return vec3DistSq(&D_8029F978.unk34, c->unk0C) < ((CondSphere *)c->unk0C)->radius * ((CondSphere *)c->unk0C)->radius;
     case 30:
-        return func_80148F10(c->unk0C, &D_8028F8E0.unk34);
+        return boxContains(c->unk0C, &D_8028F8E0.unk34);
     case 31:
-        return func_80148EBC(&D_8028F8E0.unk34, c->unk0C) < ((CondSphere *)c->unk0C)->radius * ((CondSphere *)c->unk0C)->radius;
+        return vec3DistSq(&D_8028F8E0.unk34, c->unk0C) < ((CondSphere *)c->unk0C)->radius * ((CondSphere *)c->unk0C)->radius;
     default:
         break;
     }

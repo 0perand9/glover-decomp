@@ -165,7 +165,7 @@ extern u8      D_801EC7E4;
 extern u8      D_80263AC0[];
 extern u8     *D_80269F3C;
 extern Fog     D_801ED400;
-extern Gfx    *D_80202240;
+extern Gfx    *gDisplayListHead;
 extern s32     D_80289310;
 extern Elem    D_8029999C[];
 extern Vec3fG  D_80263AB0;
@@ -175,25 +175,25 @@ extern u8      D_80290374[];
 extern Vec3fG  D_80269EC0[];
 extern Actor  *D_80269F38;
 
-extern s32  func_80139CA0(u8 *name);
-extern void func_801804A0(s32, u8 *);
-extern void func_80180534(s32);
+extern s32  crcString(u8 *name);
+extern void profStart(s32, u8 *);
+extern void profStop(s32);
 extern void func_801B3D60(void);
 extern void func_801A7AC4(u8);
 extern void func_801A7B8C(void);
 extern void func_801A6C24(void);
 extern void func_801C61A0(f32 *m, f32 x, f32 y, f32 z);
 extern void func_801C5F20(f32 *m, f32 x, f32 y, f32 z);
-extern void func_801484F0(Quat *q, f32 *m);
+extern void quatToMtx(Quat *q, f32 *m);
 extern void func_801C5580(f32 *d, f32 *a, f32 *b);
 /* Variadic, as every other TU declares it: func_80142A10 calls it with two
  * arguments. Checked: the cc1 -O2 -G0 output for the rest of this file is
  * byte-identical under this prototype, so func_80142700 is unaffected. */
 extern s32  sprintf(void *buf, void *fmt, ...);
 extern void func_80191284(Actor *actor, s32 arg1);
-extern void func_80147704(MdlKey *a, MdlKey *b, f32 t, Quat *out);
+extern void quatSlerp(MdlKey *a, MdlKey *b, f32 t, Quat *out);
 extern void func_801C5B90(f32 *m, f32 a, f32 x, f32 y, f32 z);
-extern void func_80148654(f32 *m, u8 *name);
+extern void mtxToQuat(f32 *m, u8 *name);
 extern int  abs(int x);
 
 /* Forward declarations for functions defined in this file,
@@ -262,12 +262,12 @@ void func_80142700(Actor *actor, s32 flags) {
     actor->unkBC.x = actor->unkBC.y = actor->unkBC.z = 1.0f;
     if (flags & 1) {
         sprintf(buf, "ActBeh%d", D_801EC814++);
-        actor->unkD0 = func_8013FCDC(0x50, 1, buf);
+        actor->unkD0 = jalloc(0x50, 1, buf);
         actor->unkD0->unk2C = 2.5f;
     }
     if (flags & 2) {
         sprintf(buf, "ActCol%d", D_801EC810++);
-        actor->unkD8 = func_8013FCDC(0x18C, 1, buf);
+        actor->unkD8 = jalloc(0x18C, 1, buf);
         actor->unkD8->unk18B = 1;
         actor->unkD8->unk058[0].flags = 0x20;
         for (i = 0; i < 4; i++) {
@@ -277,18 +277,18 @@ void func_80142700(Actor *actor, s32 flags) {
     }
     if (flags & 4) {
         if (actor->unkC8 != 0 && actor->unkC8->unk18 != 0) {
-            actor->unkDC = func_8013FCDC(0x50, 1, "Act_Anim");
+            actor->unkDC = jalloc(0x50, 1, "Act_Anim");
             func_80133900(actor);
         }
     }
     if (flags & 8) {
-        actor->unkCC = func_8013FCDC(0x58, 1, "Act_Shad");
+        actor->unkCC = jalloc(0x58, 1, "Act_Shad");
         actor->unkCC->unk10 = D_801F0238;
         actor->unkCC->unk0C = actor->unkCC->unk0D = 0xFF;
         actor->unkCC->unk0E = 0xA;
     }
     if (flags & 0x10) {
-        actor->unkD4 = func_8013FCDC(0x34, 1, "Act_Stats");
+        actor->unkD4 = jalloc(0x34, 1, "Act_Stats");
         actor->unkD4->unk02 = -1;
         actor->unkD4->unk18.i = 0;
         actor->unkD4->unk10 = 1.0f;
@@ -302,7 +302,7 @@ void func_80142700(Actor *actor, s32 flags) {
  * unkBC/unkC0/unkC4 is required: it emits the stores in C4, C0, BC order off
  * one register, which three separate statements do not. */
 void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5) {
-    func_80151FD0(&actor->unkC8, func_80139CA0(name), name, 1);
+    func_80151FD0(&actor->unkC8, crcString(name), name, 1);
     if (actor->unkC8 != NULL) {
         func_80142700(actor, arg5);
         actor->unk34.x = x;
@@ -349,7 +349,7 @@ void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5) {
  * at the end of the long call-free-for-sched basic block that starts at
  * .L80142D04 (calls do not end a basic block for gcc 2.7's scheduler).  With
  * no dependencies at all, sched1 lifts them over the eight sprintf/
- * func_80139CA0/func_80151FD0 calls to the top of the block, and their high
+ * crcString/func_80151FD0 calls to the top of the block, and their high
  * LUIDs order them AFTER the a0/a1 setup of the first sprintf (insns 349/351)
  * and BEFORE the 0.05f for the D_8029F978 stores (insn 336).  sched1 output is
  * therefore  a0, a1, 1.0, 1/45, 0.05, i=0, &D_80297940, swc1 x3, jal  and
@@ -388,7 +388,7 @@ void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5) {
 static __inline void loadModel(Actor *a, u8 *name) {
     s32 handle;
 
-    handle = func_80139CA0(name);
+    handle = crcString(name);
     func_80151FD0(&a->unkC8, handle, name, 1);
 }
 
@@ -402,7 +402,7 @@ void func_80142A10(void) {
     p = &D_802902D8;
     p->unk00 = 0;
     p->unk28 |= 4;
-    type = D_801E7530[0].unk01;
+    type = gGameState[0].level;
     if (type == 0x28) {
         loadModel(p, "robot.ndo");
         if (p->unkC8 != NULL) {
@@ -462,25 +462,25 @@ void func_80142A10(void) {
     p->unkBC.x = p->unkBC.y = p->unkBC.z = 0.05f;
 
     sprintf(buf, "crystalball.ndo");
-    handle = func_80139CA0(buf);
+    handle = crcString(buf);
     func_80151FD0(&D_8029F5CC, handle, buf, 0);
     sprintf(buf, "ballbit.ndo");
-    handle = func_80139CA0(buf);
+    handle = crcString(buf);
     func_80151FD0(&D_8029FA60, handle, buf, 0);
     sprintf(buf, "snowbit.ndo");
-    handle = func_80139CA0(buf);
+    handle = crcString(buf);
     func_80151FD0(&D_8029F460, handle, buf, 0);
     sprintf(buf, "boulderbit.ndo");
-    handle = func_80139CA0(buf);
+    handle = crcString(buf);
     func_80151FD0(&D_8029F43C, handle, buf, 0);
     sprintf(buf, "frag.ndo");
-    handle = func_80139CA0(buf);
+    handle = crcString(buf);
     func_80151FD0(&D_8029F970, handle, buf, 0);
     sprintf(buf, "explosion.ndo");
-    handle = func_80139CA0(buf);
+    handle = crcString(buf);
     func_80151FD0(&D_8029F0F0, handle, buf, 0);
     sprintf(buf, "nmefrog.ndo");
-    handle = func_80139CA0(buf);
+    handle = crcString(buf);
     func_80151FD0(&D_802996E4, handle, buf, 0);
 
     for (i = 0; i < 3; i++) {
@@ -525,7 +525,7 @@ void func_80142A10(void) {
 
     for (i = 0; i < 30; i++) {
         if (D_801F0330[i].count == 0) {
-            handle = func_80139CA0(D_801F0330[i].unk00);
+            handle = crcString(D_801F0330[i].unk00);
             func_80151FD0(&D_801F0330[i].unk10, handle, D_801F0330[i].unk00, 0);
         }
     }
@@ -536,7 +536,7 @@ void func_80142A10(void) {
  * the member at +0x504, which the disassembly labels D_80284D74. */
 
 
-extern void func_80149940(void);
+extern void mtxStackCopyTop(void);
 extern void guMtxF2L(f32 mf[4][4], void *m);
 
 /* Gives every actor of kind 0x3C in the D_8026A148 list a baked matrix:
@@ -590,24 +590,24 @@ void func_8014308C(void) {
     for (p = l->sentinel.unk00; p != &D_8026A148.sentinel; p = p->unk00) {
         if (p->unk20 == 0x3C) {
             if (p->unkC8 != NULL) {
-                func_80141720((void **)&p->unk1C);
+                jfree((void **)&p->unk1C);
             }
-            p->unk1C = (s32)func_8013FCDC(0x40, 1, "statMtx");
+            p->unk1C = (s32)jalloc(0x40, 1, "statMtx");
         } else {
             p->unk1C = 0;
             continue;
         }
         func_801C61A0(m2, p->unk34.x, p->unk34.y, p->unk34.z);
-        func_80149834(m2);
-        func_801484F0(&p->unk9C, m0);
-        func_80149834(m0);
+        mtxStackPush(m2);
+        quatToMtx(&p->unk9C, m0);
+        mtxStackPush(m0);
         func_801C5F20(m1, p->unkBC.x, p->unkBC.y, p->unkBC.z);
-        func_80149834(m1);
-        func_80149940();
-        guMtxF2L(D_80284870.cur.m, (void *)p->unk1C);
-        func_801498CC();
-        func_801498CC();
-        func_801498CC();
+        mtxStackPush(m1);
+        mtxStackCopyTop();
+        guMtxF2L(gMtxStack.cur.m, (void *)p->unk1C);
+        mtxStackPop();
+        mtxStackPop();
+        mtxStackPop();
     }
 }
 
@@ -640,7 +640,7 @@ void func_801431AC(void) {
     s32 i;
     s32 d;
 
-    func_801804A0(3, "NEAR");
+    profStart(3, "NEAR");
     if (D_8029F468.unk161 != 0) {
         func_801B3D60();
     }
@@ -649,25 +649,25 @@ void func_801431AC(void) {
     D_80269F70.sentinel.unk10 = &D_80269F70.sentinel;
     l2 = &D_8026A148;
     for (p = l2->sentinel.unk00; p != &D_8026A148.sentinel; p = p->unk00) {
-        p->unk18 = func_80148EBC(&p->unk34, D_8028F914);
+        p->unk18 = vec3DistSq(&p->unk34, D_8028F914);
         func_8015C7C4(p);
     }
-    func_80180534(3);
+    profStop(3);
     D_801EC86C = 0;
     D_801EC7E6 = 1;
     D_801EC866 = 0;
     D_80269F3C = D_80263AC0 + D_801EC7F4 * 12800;
-    func_801804A0(3, "NEAR");
+    profStart(3, "NEAR");
     D_801EC7EB = D_801EC7D1;
     func_8013CEEC();
     func_8013A874();
     func_8013A284();
     func_8013A1F4();
     if (D_801ED400.enable != 0) {
-        g = D_80202240++;
+        g = gDisplayListHead++;
         g->w0 = 0xF8000000;
         g->w1 = ((u32)D_801ED400.r << 24) | ((u32)D_801ED400.g << 16) | ((u32)D_801ED400.b << 8) | 0xFF;
-        g2 = D_80202240++;
+        g2 = gDisplayListHead++;
         g2->w0 = 0xBC000008;
         d = D_801ED400.max - D_801ED400.min;
         g2->w1 = ((128000 / d) << 16) | (((500 - D_801ED400.min) * 256 / d) & 0xFFFF);
@@ -697,7 +697,7 @@ void func_801431AC(void) {
     if (D_80289310 != 0) {
         sp = func_8014BB90();
         D_801EC7EB = D_801EC7D1;
-        g3 = D_80202240++;
+        g3 = gDisplayListHead++;
         g3->w0 = 0xE7000000;
         g3->w1 = 0;
         func_8013CEEC();
@@ -724,7 +724,7 @@ void func_801431AC(void) {
     if (D_80289310 != 0) {
         func_8014BE1C(sp);
     }
-    if (D_801E7530[0].unk00 >= 4 && D_801E7530[0].unk00 <= 5) {
+    if (gGameState[0].mode >= 4 && gGameState[0].mode <= 5) {
         func_801A8794();
         D_801EC7E4 = 1;
         for (q = D_80269F70.sentinel.unk10; q != &D_80269F70.sentinel; q = q->unk10) {
@@ -755,12 +755,12 @@ void func_801431AC(void) {
         }
         func_801437E4(D_80269F40[i]);
     }
-    func_8013D624(0, 0);
-    func_80180534(3);
-    g = D_80202240++;
+    gfxCloseTask(0, 0);
+    profStop(3);
+    g = gDisplayListHead++;
     g->w0 = 0xE7000000;
     g->w1 = 0;
-    g = D_80202240++;
+    g = gDisplayListHead++;
     g->w0 = 0xBA001402;
     g->w1 = 0;
 }
@@ -816,20 +816,20 @@ void func_801437E4(Actor *a) {
     D_801EC870 = 0;
     if (D_801EC87C == 1 || D_8026A144 == 0) {
         func_801C61A0(m2, a->unk34.x, a->unk34.y, a->unk34.z);
-        func_80149834(m2);
+        mtxStackPush(m2);
         p = a->unkD4;
         if (p != NULL && p->unk18.f != 0.0f) {
             func_801C5F20(m1, p->unk10, p->unk14, p->unk10);
-            func_801484F0(&a->unkD4->unk20, m0);
+            quatToMtx(&a->unkD4->unk20, m0);
             func_801C5580(m1, m0, m1);
-            func_80149834(m1);
+            mtxStackPush(m1);
             q = a->unkD4->unk20;
             q.w = -q.w;
-            func_801484F0(&q, m2);
-            func_80149834(m2);
+            quatToMtx(&q, m2);
+            mtxStackPush(m2);
         }
-        func_801484F0(&a->unk9C, m0);
-        func_80149834(m0);
+        quatToMtx(&a->unk9C, m0);
+        mtxStackPush(m0);
         D_80263AB0.unk00 = a->unkBC.x;
         D_80263AB0.unk04 = a->unkBC.y;
         D_80263AB0.unk08 = a->unkBC.z;
@@ -846,20 +846,20 @@ void func_801437E4(Actor *a) {
         func_80143AFC(a->unkC8->unk0C, val, 0, 0);
     }
     if (D_801EC87C == 1 || D_8026A144 == 0) {
-        func_801498CC();
-        func_801498CC();
+        mtxStackPop();
+        mtxStackPop();
         if (a->unkD4 != NULL && a->unkD4->unk18.f != 0.0f) {
-            func_801498CC();
-            func_801498CC();
+            mtxStackPop();
+            mtxStackPop();
         }
     }
 }
 
 /* The matrix stack's current matrix: `cur` of the MtxStack that
- * src/code_80147000.c declares at D_80284870. */
+ * src/code_80147000.c declares at gMtxStack. */
 extern MtxF    D_80284D74;
 
-extern void func_80149940(void);
+extern void mtxStackCopyTop(void);
 extern void func_80153588(MdlNode *m);
 extern void func_801528E0(MdlNode *m);
 extern void guMtxXFMF(f32 mf[4][4], f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *oz);
@@ -883,8 +883,8 @@ extern void guMtxXFMF(f32 mf[4][4], f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *
  *   arms of the if/else that fills the matrix, not once after it. The ROM has
  *   one copy (0x801445F8) because jump2's cross-jumping merged two identical
  *   block tails, and what gives it away is that every display-list command
- *   after it loads D_80202240 afresh (0x80144668, 0x801446B4, 0x801446D0,
- *   0x8014470C, 0x80144728). Written once, the load-and-bump of D_80202240
+ *   after it loads gDisplayListHead afresh (0x80144668, 0x801446B4, 0x801446D0,
+ *   0x8014470C, 0x80144728). Written once, the load-and-bump of gDisplayListHead
  *   shares a cse block with those five sites, cse replaces all five loads
  *   with the register (as it does for consecutive commands everywhere else,
  *   func_801431AC above included), and the function is 14 instructions short.
@@ -1065,15 +1065,15 @@ void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d) {
                 i1 = i0;
                 frac = 1.0f;
             }
-            func_80147704(&m->rot[i1], &m->rot[i0], frac, &q);
-            func_801484F0(&q, m0);
+            quatSlerp(&m->rot[i1], &m->rot[i0], frac, &q);
+            quatToMtx(&q, m0);
             if (m->unk3C != NULL && m->unk3C->unk21 != 0) {
-                func_801488C0(&func_8017DBA0(m->unk3C->unk21)->act.unk9C, &D_80269F38->unk9C, &q);
+                quatMul(&func_8017DBA0(m->unk3C->unk21)->act.unk9C, &D_80269F38->unk9C, &q);
             }
         } else {
-            func_801484F0((Quat *)m->rot, m0);
+            quatToMtx((Quat *)m->rot, m0);
             if (m->unk3C != NULL && m->unk3C->unk21 != 0) {
-                func_801488C0(&func_8017DBA0(m->unk3C->unk21)->act.unk9C, &D_80269F38->unk9C, (Quat *)m->rot);
+                quatMul(&func_8017DBA0(m->unk3C->unk21)->act.unk9C, &D_80269F38->unk9C, (Quat *)m->rot);
             }
         }
 
@@ -1084,9 +1084,9 @@ void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d) {
         m0[13] = m2[13];
         m0[14] = m2[14];
         m0[15] = m2[15];
-        func_80149834(m0);
+        mtxStackPush(m0);
         func_801C5F20(m1, sx * D_80263AB0.unk00, sy * D_80263AB0.unk04, sz * D_80263AB0.unk08);
-        func_80149834(m1);
+        mtxStackPush(m1);
     }
 
     D_801EC8E4 = 0;
@@ -1130,19 +1130,19 @@ void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d) {
             func_8013A874();
         }
     } else {
-        Gfx *g = D_80202240++;
+        Gfx *g = gDisplayListHead++;
         g->w0 = 0xFA000000;
         g->w1 = m->unk0D | 0xFFFFFF00;
     }
 
     if (D_801EC87C == 1 || D_8026A144 == 0) {
-        func_80149940();
+        mtxStackCopyTop();
         guMtxF2L(D_80284D74.m, (Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C);
         if (D_801EC87C == 1 && D_80263ABC != 0) {
             guMtxF2L(D_80284D74.m, (Mtx *)D_80263ABC);
         }
         {
-            Gfx *g = D_80202240++;
+            Gfx *g = gDisplayListHead++;
             g->w0 = 0x01040040;
             g->w1 = (u32)((Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C++) - 0x80000000;
         }
@@ -1150,7 +1150,7 @@ void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d) {
     } else {
         ((Mtx *)(D_8025D0C0 + 0x80))[D_801EC86C] = *(Mtx *)D_80263ABC;
         {
-            Gfx *g = D_80202240++;
+            Gfx *g = gDisplayListHead++;
             g->w0 = 0x01040040;
             g->w1 = (u32)((Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C++) - 0x80000000;
         }
@@ -1158,28 +1158,28 @@ void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d) {
     }
 
     if (m->unk18 != NULL) {
-        Gfx *g = D_80202240++;
+        Gfx *g = gDisplayListHead++;
         g->w0 = 0x06000000;
         g->w1 = (u32)m->unk18;
     } else if (m->unk14->count != 0) {
         if (m->flags.h.h32 & 1) {
             if ((m->flags.h.h32 & 8) == 0) {
-                Gfx *g = D_80202240++;
+                Gfx *g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 0x00020000;
             } else {
-                Gfx *g = D_80202240++;
+                Gfx *g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 0x00020000;
             }
             func_80153588(m);
         } else {
             if ((m->flags.h.h32 & 8) == 0) {
-                Gfx *g = D_80202240++;
+                Gfx *g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 0x00020000;
             } else {
-                Gfx *g = D_80202240++;
+                Gfx *g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 0x00020000;
             }
@@ -1218,13 +1218,13 @@ void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d) {
     }
 
     {
-        Gfx *g = D_80202240++;
+        Gfx *g = gDisplayListHead++;
         g->w0 = 0xBD000000;
         g->w1 = 0;
     }
     D_801EC870--;
     if (D_801EC87C == 1 || D_8026A144 == 0) {
-        func_801498CC();
+        mtxStackPop();
         if (m->unk34 != NULL) {
             D_801EC868++;
             D_80269EC0[D_801EC868].unk00 = sx;
@@ -1233,7 +1233,7 @@ void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d) {
             func_80143AFC(m->unk34, t, c, d);
             D_801EC868--;
         }
-        func_801498CC();
+        mtxStackPop();
         if (m->unk38 != NULL) {
             func_80143AFC(m->unk38, t, c, d);
         }
@@ -1374,9 +1374,9 @@ void func_80144F0C(MdlNode *m) {
         for (i = 0; i < m->unk14->count; i++) {
             for (j = 0; j < 3; j++) {
                 v = &m->unk14->verts[m->unk14->tris[i].v[j]];
-                d = (s32)(func_80149724(20.0f, (f32)(s16)(v->x + v->y + v->z), D_802004E0) * 8.0f);
+                d = (s32)(sineWave(20.0f, (f32)(s16)(v->x + v->y + v->z), D_802004E0) * 8.0f);
                 wave->u += d;
-                d = (s32)(func_80149724(20.0f, (f32)((s16)(v->x + v->y + v->z) / 2), D_802004E0) * 8.0f);
+                d = (s32)(sineWave(20.0f, (f32)((s16)(v->x + v->y + v->z) / 2), D_802004E0) * 8.0f);
                 wave->v += d;
                 wave++;
             }
@@ -1385,8 +1385,8 @@ void func_80144F0C(MdlNode *m) {
         for (i = 0; i < m->unk14->count; i++) {
             for (j = 0; j < 3; j++) {
                 v = &m->unk14->verts[m->unk14->tris[i].v[j]];
-                wave->u = (u32)((f32)base->u + func_80149724(20.0f, (v->x + v->z) / D_801EC8E8, D_802004E0) * 300.0f);
-                wave->v = (u32)((f32)base->v + func_80149724(25.0f, (v->x + v->z) / D_801EC8EC + 37.699111848, D_802004E0) * 300.0f);
+                wave->u = (u32)((f32)base->u + sineWave(20.0f, (v->x + v->z) / D_801EC8E8, D_802004E0) * 300.0f);
+                wave->v = (u32)((f32)base->v + sineWave(25.0f, (v->x + v->z) / D_801EC8EC + 37.699111848, D_802004E0) * 300.0f);
                 wave++;
                 base++;
             }
@@ -1412,8 +1412,8 @@ s32 func_80145258(Actor *a) {
 /* Samples an animation's position and rotation tracks at `t + dt`, wrapping
  * back to `lo` once the clock passes `lo`..`hi`. Each track is searched for
  * the first key past the clock; the pair around it is interpolated (linearly
- * for position, through func_80147704 for the quaternion) and the result is
- * composed into the matrix func_80148654 publishes. A track with fewer than
+ * for position, through quatSlerp for the quaternion) and the result is
+ * composed into the matrix mtxToQuat publishes. A track with fewer than
  * two keys just uses its first key. */
 void func_80145298(Anim *o, f32 t, s16 lo, s16 hi, f32 dt) {
     Quat q;
@@ -1482,15 +1482,15 @@ void func_80145298(Anim *o, f32 t, s16 lo, s16 hi, f32 dt) {
             i1 = i0;
             frac = 1.0f;
         }
-        func_80147704(&o->rot[i1], &o->rot[i0], frac, &q);
-        func_801484F0(&q, m0);
+        quatSlerp(&o->rot[i1], &o->rot[i0], frac, &q);
+        quatToMtx(&q, m0);
     } else {
-        func_801484F0((Quat *)o->rot, m0);
+        quatToMtx((Quat *)o->rot, m0);
     }
 
     func_801C61A0(m2, (f32)(px * 0.1), (f32)(py * 0.1), (f32)(pz * 0.1));
     func_801C5B90(m1, 180.0f, 0.0f, 1.0f, 0.0f);
     func_801C5580(m0, m1, m0);
     func_801C5580(m1, m0, m0);
-    func_80148654(m0, D_80290374);
+    mtxToQuat(m0, D_80290374);
 }

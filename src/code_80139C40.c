@@ -4,12 +4,12 @@
 #include "variables.h"
 #include "string.h"
 
-extern u32 D_801FB2A0[256];
+extern u32 gCrcTable[256];
 
 /* A THREE-FUNCTION OBJECT THAT EMITS NO rcsid PAIR:
  * vram [0x80139C40, 0x80139D70), 304 bytes, -O2.
  *
- * func_80139C40 loads the CRC-32 polynomial 0x04C11DB7 (lui 0x04C1 / ori
+ * crcInit loads the CRC-32 polynomial 0x04C11DB7 (lui 0x04C1 / ori
  * 0x1DB7 at 0x80139C48) and a base of 0x80000000, so it is a checksum
  * routine over RAM.
  *
@@ -31,13 +31,13 @@ extern u32 D_801FB2A0[256];
  *     function. This object has none.
  *
  *  3. UPPER SEAM, PAD. Two zero words at 0x80139D68 and 0x80139D6C, after
- *     func_80139D14's jr $ra at 0x80139D64. Two words, so one delay slot
+ *     crcBuffer's jr $ra at 0x80139D64. Two words, so one delay slot
  *     cannot account for them. check_boundaries.py already reports
  *     code_80139D70 as "PAD, 2 zero word(s) before it -- proof".
  *
  *  4. UPPER SEAM, OPTIMISATION LEVEL. code_80139D70's object above is -O0:
  *     26 `addu $fp,$sp,$zero`, the first at 0x80139D78, which is
- *     func_80139D70's third instruction.
+ *     debugPrint's third instruction.
  *
  * So this object is -O2 sandwiched between two -O0 objects, with a fill proof
  * at each end. And it is stampless: scanned over all 304 bytes, not one
@@ -64,7 +64,7 @@ extern u32 D_801FB2A0[256];
  */
 
 
-void func_80139C40(void) {
+void crcInit(void) {
     s32 i;
     s32 j;
     u32 c;
@@ -78,11 +78,11 @@ void func_80139C40(void) {
                 c <<= 1;
             }
         }
-        D_801FB2A0[i] = c;
+        gCrcTable[i] = c;
     }
 }
 
-s32 func_80139CA0(u8 *name) {
+s32 crcString(u8 *name) {
     s32 i;
     s32 len;
     u32 crc;
@@ -90,18 +90,18 @@ s32 func_80139CA0(u8 *name) {
     len = strlen(name);
     crc = 0;
     for (i = 0; i < len; i++) {
-        crc = (crc << 8) ^ D_801FB2A0[(crc >> 24) ^ *name++];
+        crc = (crc << 8) ^ gCrcTable[(crc >> 24) ^ *name++];
     }
     return crc;
 }
 
-s32 func_80139D14(u8 *data, s32 len) {
+s32 crcBuffer(u8 *data, s32 len) {
     s32 i;
     u32 crc;
 
     crc = 0;
     for (i = 0; i < len; i++) {
-        crc = (crc << 8) ^ D_801FB2A0[(crc >> 24) ^ *data++];
+        crc = (crc << 8) ^ gCrcTable[(crc >> 24) ^ *data++];
     }
     return crc;
 }

@@ -106,7 +106,7 @@ typedef struct ObjPlane {
 } Plane;
 
 /* The 0x5AC-byte object at 0x8028FBD8, as src/code_80165340.c establishes it
- * (base and size from func_801758D0's func_8013FBC0 call; see that file).
+ * (base and size from func_801758D0's memZero call; see that file).
  * This is that file's declaration with three members named out of its
  * padding, each at the width this object reads it:
  *   +0x01C  s16     lh at 0x801367B8      (there: u8 unk1C[2])
@@ -239,7 +239,7 @@ OSContStatus D_801FAA08[4];   /* what osContInit fills: one per port */
  * it lies between two of this object's variables. */
 s32 D_801FAA18;
 f32 D_801FAA1C;
-/* The second queue's messages: osCreateMesgQueue(D_801FB268, D_801FAA20, 8). */
+/* The second queue's messages: osCreateMesgQueue(gSiMesgQ, D_801FAA20, 8). */
 OSMesg D_801FAA20[8];
 /* UNKNOWN: 0x50 bytes that no instruction in the ROM references and no data
  * word points at, between the eight messages above and the pads below.
@@ -256,7 +256,7 @@ s16 *D_801FB260;              /* the demo cursor; see D_801EC768 */
 OSMesg D_801FB264[1];
 /* The queue the controller read and the EEPROM calls wait on (osRecvMesg in
  * src/code_80139D70.c, src/code_80132940.c): an OSMesgQueue, as above. */
-OSMesgQueue D_801FB268;
+OSMesgQueue gSiMesgQ;
 OSContPad D_801FB280[4];      /* what osContGetReadData fills */
 extern Camera D_8028F9C8;
 /* The word 4 bytes past the last member src/code_80162BE0.c's Camera names
@@ -280,7 +280,7 @@ f32 cosf(f32);
  * &D_802902D8 / &D_8029F978 and a contact plane. */
 void func_801B33A0(Actor *o, Plane **best, s32 *bestIdx);
 /* Still assembly. */
-f32 func_80147460(f32 y, f32 x);
+f32 atan2Table(f32 y, f32 x);
 
 void func_80139ACC(Actor *a, f32 arg1, f32 arg2);
 
@@ -310,9 +310,9 @@ s32 func_80133E60(void) {
     osCreateMesgQueue(&D_801FA9F0, D_801FB264, 1);
     osSetEventMesg(5, &D_801FA9F0, (void *)1);
     osContInit(&D_801FA9F0, &pattern, D_801FAA08);
-    osCreateMesgQueue(&D_801FB268, D_801FAA20, 8);
-    osSetEventMesg(5, &D_801FB268, NULL);
-    func_80132DFC(10000);
+    osCreateMesgQueue(&gSiMesgQ, D_801FAA20, 8);
+    osSetEventMesg(5, &gSiMesgQ, NULL);
+    eepDelay(10000);
     for (i = 3; i >= 0; i--) {
         for (j = 0; j < 14; j++) {
             D_801FAA90[i].unk0E0[j] = 999999;
@@ -367,7 +367,7 @@ s32 func_80133E60(void) {
  *    store narrows the load.
  *  - $s0 IS THE INDEX OF `unk004 = sqrtf(...)`. The ROM forms pad * 0x190
  *    before the call and keeps it in $s0 across it (0x8013510C, used at
- *    0x801351E0), where the next statement, `unk008 = func_80147460(...)`,
+ *    0x801351E0), where the next statement, `unk008 = atan2Table(...)`,
  *    forms its index after the call. sqrtf is a built-in to this cc1, and
  *    for a built-in the left side is expanded first; for an ordinary call
  *    the call comes first (measured on a two-line probe). No local is
@@ -393,9 +393,9 @@ void func_8013407C(s32 pad) {
 
     D_801FAA90[pad].unk18C = D_801FAA90[pad].unk188;
     D_801FAA90[pad].unk188 = D_801FAA90[pad].unk004;
-    if (D_801E7530[0].unk00 != 5 && D_801F20F0 == 0 && D_801EC7D3 == 0 && D_8028FBD8.unk1C != 0 && pad == D_80202218 &&
-        (D_801E7530[0].unk12 != 0 || (D_801E7530[0].unk01 != 0x2C && D_801E7530[0].unk01 != 0x2D &&
-                                      D_801E7530[0].unk01 != 0x13 && D_801E7530[0].unk01 != 0x28))) {
+    if (gGameState[0].mode != 5 && D_801F20F0 == 0 && D_801EC7D3 == 0 && D_8028FBD8.unk1C != 0 && pad == D_80202218 &&
+        (gGameState[0].unk12 != 0 || (gGameState[0].level != 0x2C && gGameState[0].level != 0x2D &&
+                                      gGameState[0].level != 0x13 && gGameState[0].level != 0x28))) {
         D_801FAA90[pad].stickX = 0;
         D_801FAA90[pad].stickY = 0;
         D_801FAA90[pad].unk004 = 0.0f;
@@ -484,8 +484,8 @@ void func_8013407C(s32 pad) {
     }
     D_801FAA90[pad].unk004 = sqrtf(D_801FAA90[pad].stickX * D_801FAA90[pad].stickX + D_801FAA90[pad].stickY * D_801FAA90[pad].stickY);
     if (D_801FAA90[pad].unk004 > 0.0f) {
-        D_801FAA90[pad].unk008 = func_80147460(D_801FAA90[pad].stickX, D_801FAA90[pad].stickY);
-        D_801FAA90[pad].unk008 = func_801496C8(D_801FAA90[pad].unk008);
+        D_801FAA90[pad].unk008 = atan2Table(D_801FAA90[pad].stickX, D_801FAA90[pad].stickY);
+        D_801FAA90[pad].unk008 = angleWrap(D_801FAA90[pad].unk008);
     }
     if (D_802004E0 < 10) {
         D_801EC770 = 0;
@@ -517,14 +517,14 @@ void func_8013407C(s32 pad) {
 }
 
 /* The per-frame controller update for one port. Outside a demo
- * (func_80124FF8() == 0) that is func_8013407C. During one, the port is fed
+ * (gameModeHasWorld() == 0) that is func_8013407C. During one, the port is fed
  * from the record instead: the cursor is set to the record's start while the
  * frame counter is below 9; each time the counter reaches the frame of the
  * next pair, that pair's buttons become current and the frame after it is
  * read; a frame of -1 ends the demo 0x14 frames later, and so does a press of
  * button 0, 1 or 3 on the real controller (only with D_801EC749 set, outside
  * level 0x27 and with no fade running). Ending it frees the record and calls
- * func_80128DF8. The current buttons are then written over the port's
+ * levelExitRequest. The current buttons are then written over the port's
  * read-back and run through the same button loop as func_8013407C, with the
  * stick held at zero, so the stick comes from buttons 6..9 alone.
  *
@@ -545,7 +545,7 @@ void func_8013407C(s32 pad) {
 void func_80135568(s32 pad) {
     s32 i;
 
-    if (!func_80124FF8()) {
+    if (!gameModeHasWorld()) {
         func_8013407C(pad);
         return;
     }
@@ -561,11 +561,11 @@ void func_80135568(s32 pad) {
         return;
     }
     D_801FA9E8 = D_802004E0;
-    if (D_801EC749 && D_801E7530[0].unk01 != 0x27 && D_801E7530[0].unk0C == 0 && D_801E7530[0].unk5C == 0 &&
+    if (D_801EC749 && gGameState[0].level != 0x27 && gGameState[0].unk0C == 0 && gGameState[0].unk5C == 0 &&
         ((D_801FB280[D_80202218].button & D_801EC74C[0]) || (D_801FB280[D_80202218].button & D_801EC74C[1]) ||
          (D_801FB280[D_80202218].button & D_801EC74C[3]))) {
-        func_80128DF8(0xF, 1, 0);
-        func_80141720((void **)&D_801EC768);
+        levelExitRequest(0xF, 1, 0);
+        jfree((void **)&D_801EC768);
         D_801FB260 = NULL;
         D_801EC7F0 = 0;
         D_801EC772 = -1;
@@ -583,12 +583,12 @@ void func_80135568(s32 pad) {
     if (D_801EC774 != 0) {
         D_801EC774--;
         if (D_801EC774 == 0) {
-            if (D_801E7530[0].unk01 == 0x27) {
-                func_80128DF8(2, 1, 0);
+            if (gGameState[0].level == 0x27) {
+                levelExitRequest(2, 1, 0);
             } else {
-                func_80128DF8(0xF, 1, 0);
+                levelExitRequest(0xF, 1, 0);
             }
-            func_80141720((void **)&D_801EC768);
+            jfree((void **)&D_801EC768);
             D_801FB260 = NULL;
             D_801EC7F0 = 0;
             D_801FA9E4 = 0;
@@ -640,8 +640,8 @@ void func_80135568(s32 pad) {
     }
     D_801FAA90[pad].unk004 = sqrtf(D_801FAA90[pad].stickX * D_801FAA90[pad].stickX + D_801FAA90[pad].stickY * D_801FAA90[pad].stickY);
     if (D_801FAA90[pad].unk004 > 0.0f) {
-        D_801FAA90[pad].unk008 = func_80147460(D_801FAA90[pad].stickX, D_801FAA90[pad].stickY);
-        D_801FAA90[pad].unk008 = func_801496C8(D_801FAA90[pad].unk008);
+        D_801FAA90[pad].unk008 = atan2Table(D_801FAA90[pad].stickX, D_801FAA90[pad].stickY);
+        D_801FAA90[pad].unk008 = angleWrap(D_801FAA90[pad].unk008);
     }
 }
 
@@ -681,8 +681,8 @@ void func_801364D0(void) {
 
     sp10.z = D_801EC788 * MIN(MAX(0.5, D_801EEB84), 1.0);
     sp10.x = sp10.y = 0.0f;
-    func_8014915C(&sp10, &sp10, -D_8028F8E0.unk78.x, 0);
-    func_801490AC(&sp10, &sp10, D_8028F8E0.unk78.y);
+    vec3RotateAxis(&sp10, &sp10, -D_8028F8E0.unk78.x, 0);
+    vec3RotateY(&sp10, &sp10, D_8028F8E0.unk78.y);
     D_8028F9C8.unk004.unk34.x = D_8028F8E0.unk34.x + sp10.x;
     D_8028F9C8.unk004.unk34.y = D_8028F8E0.unk34.y + sp10.y;
     D_8028F9C8.unk004.unk34.z = D_8028F8E0.unk34.z + sp10.z;
@@ -745,7 +745,7 @@ void func_801364D0(void) {
  *  - sp18's initialiser is a dead store and is the ROM's: `sw $zero,
  *    0x18($fp)` is the function's first instruction (0x80136718) and all
  *    three later uses assign it first.
- *  - `sp20 = func_801494CC(...)` at 0x801370CC is also dead: the next
+ *  - `sp20 = angleDiff(...)` at 0x801370CC is also dead: the next
  *    statement but one overwrites sp20 with the pitch, and nothing reads it
  *    between. The call and its store are in the ROM.
  *  - $f20 AND $f22 ARE THE TWO `sp18 * 2.0f`. cc1 turns x * 2.0f into x + x
@@ -773,7 +773,7 @@ void func_801364D0(void) {
  *    for the same reason: unkCC is loaded first, the sum second, and the
  *    compare is c.le.s sum, unk00. `unk30 + 8.0f <= unkCC->unk00` loads them
  *    in the other order (10 instructions differ, measured).
- *  - A plane is handed to func_80149318, func_801628F4 and func_80148D0C as
+ *  - A plane is handed to vecXZCopy, func_801628F4 and vec3AccScaled as
  *    its normal, `&p->unk00`; at offset 0 that is the pointer itself, so the
  *    ROM does not show whether the source took the member's address or cast.
  *  - The states are tested one `==` or `!=` at a time, re-reading
@@ -806,7 +806,7 @@ void func_801366E8(void) {
     s32 sp50;
     f32 sp54;
 
-    if (D_801FAA90[D_80202218].unk036[3] && D_801EC7D3 == 0 && D_801E7530[0].unk0C == 0 && D_801E7470 == 0 && D_801EC748 == 0) {
+    if (D_801FAA90[D_80202218].unk036[3] && D_801EC7D3 == 0 && gGameState[0].unk0C == 0 && D_801E7470 == 0 && D_801EC748 == 0) {
         func_801793DC(0xB3, 0x78, 0x80, 0x80);
         D_801EC7D3 = 1;
     }
@@ -814,7 +814,7 @@ void func_801366E8(void) {
         return;
     }
     if (D_802902D8.unkD4->unk04 != 0x28 && (D_8028FBD8.unk4E4 == NULL || D_8028FBD8.unk4E4->unk00.y > 0.0f) &&
-        D_801E7530[0].unk01 != 0x28 &&
+        gGameState[0].level != 0x28 &&
         (D_802902D8.unkD8->unk188 || D_802902D8.unkD4->unk04 == 0x18 || D_802902D8.unkD4->unk04 == 0x19 ||
          (D_8029F978.unk2C == &D_802902D8 &&
           (D_8029F978.unkD8->unk188 || ((D_8029F978.unk28 & 0x200000) && D_8029F978.unkD4->unk09)))) &&
@@ -858,8 +858,8 @@ void func_801366E8(void) {
         sp38.z = -20.0f;
         sp38.x = 0.0f;
         sp38.y = 15.0f;
-        func_8014915C(&sp28, &sp38, -D_8028F8E0.unk78.x, 0);
-        func_801490AC(&sp38, &sp28, D_8028F8E0.unk78.y);
+        vec3RotateAxis(&sp28, &sp38, -D_8028F8E0.unk78.x, 0);
+        vec3RotateY(&sp38, &sp28, D_8028F8E0.unk78.y);
         sp38.x += D_802902D8.unk34.x;
         sp38.y += D_802902D8.unk34.y;
         sp38.z += D_802902D8.unk34.z;
@@ -876,10 +876,10 @@ void func_801366E8(void) {
                     D_8028FB98 = 0;
                 }
             } else {
-                sp20 = func_801494CC(D_8028F8E0.unk84.y, D_802902D8.unk78.y);
+                sp20 = angleDiff(D_8028F8E0.unk84.y, D_802902D8.unk78.y);
                 D_8028F8E0.unk84.y -= D_801FAA90[D_80202218].stickX / 800.0f;
                 sp20 = D_8028F8E0.unk84.x;
-                D_8028F8E0.unk84.x = func_801496C8(D_8028F8E0.unk84.x - D_801FAA90[D_80202218].stickY / 800.0f);
+                D_8028F8E0.unk84.x = angleWrap(D_8028F8E0.unk84.x - D_801FAA90[D_80202218].stickY / 800.0f);
                 if (D_8028F8E0.unk84.x > 0.6 && D_8028F8E0.unk84.x < 4.962388981) {
                     if (sp20 <= 3.141592654 / 1.1) {
                         D_8028F8E0.unk84.x = 0.6f;
@@ -891,8 +891,8 @@ void func_801366E8(void) {
                     sp38.z = -20.0f;
                     sp38.x = 0.0f;
                     sp38.y = 15.0f;
-                    func_8014915C(&sp28, &sp38, -D_8028F8E0.unk84.x, 0);
-                    func_801490AC(&sp38, &sp28, D_8028F8E0.unk84.y);
+                    vec3RotateAxis(&sp28, &sp38, -D_8028F8E0.unk84.x, 0);
+                    vec3RotateY(&sp38, &sp28, D_8028F8E0.unk84.y);
                     sp38.x += D_802902D8.unk34.x;
                     sp38.y += D_802902D8.unk34.y;
                     sp38.z += D_802902D8.unk34.z;
@@ -925,8 +925,8 @@ void func_801366E8(void) {
         sp38.z = -20.0f;
         sp38.x = 0.0f;
         sp38.y = 15.0f;
-        func_8014915C(&sp28, &sp38, -D_8028F8E0.unk78.x, 0);
-        func_801490AC(&sp38, &sp28, D_8028F8E0.unk78.y);
+        vec3RotateAxis(&sp28, &sp38, -D_8028F8E0.unk78.x, 0);
+        vec3RotateY(&sp38, &sp28, D_8028F8E0.unk78.y);
         sp38.x += D_802902D8.unk34.x;
         sp38.y += D_802902D8.unk34.y;
         sp38.z += D_802902D8.unk34.z;
@@ -935,7 +935,7 @@ void func_801366E8(void) {
         sp28.z = sp38.z - D_8028F8E0.unk34.z;
         sp24 = VEC_LEN(&sp28);
         if (sp24 > D_801EC784) {
-            func_80148D0C(&D_8028F8E0.unk34, &sp28, D_801EC784 / sp24);
+            vec3AccScaled(&D_8028F8E0.unk34, &sp28, D_801EC784 / sp24);
         } else {
             D_8028F8E0.unk34 = sp38;
         }
@@ -946,11 +946,11 @@ void func_801366E8(void) {
     if (D_801FAA90[D_80202218].unk004 >= 5.0f) {
         if (D_8028FBD8.unk4E4 != NULL && D_8028FBD8.unk4E4->unk00.y == -1.0f) {
             D_801FAA90[D_80202218].stickX = -D_801FAA90[D_80202218].stickX;
-            D_801FAA90[D_80202218].unk008 = func_80147460(D_801FAA90[D_80202218].stickX, D_801FAA90[D_80202218].stickY);
-            D_801FAA90[D_80202218].unk008 = func_801496C8(D_801FAA90[D_80202218].unk008);
+            D_801FAA90[D_80202218].unk008 = atan2Table(D_801FAA90[D_80202218].stickX, D_801FAA90[D_80202218].stickY);
+            D_801FAA90[D_80202218].unk008 = angleWrap(D_801FAA90[D_80202218].unk008);
         }
         if (D_801EC78C == 1 && (D_802902D8.unkD4->unk04 == 5 || D_802902D8.unkD4->unk04 == 0xB)) {
-            D_802902D8.unk84.y = func_801496C8(D_801FAA90[D_80202218].stickX / D_801EC780 + D_802902D8.unk84.y);
+            D_802902D8.unk84.y = angleWrap(D_801FAA90[D_80202218].stickX / D_801EC780 + D_802902D8.unk84.y);
         } else if (((D_802902D8.unkD4->unk04 != 0xB && D_802902D8.unkD4->unk04 != 5) ||
                     (D_801FAA90[D_80202218].unk18C > D_801EC79C && D_801FAA90[D_80202218].unk004 > D_801EC79C)) &&
                    D_802902D8.unkD4->unk04 != 0x29 && D_802902D8.unkD4->unk04 != 0x1C &&
@@ -958,7 +958,7 @@ void func_801366E8(void) {
                    D_802902D8.unkD4->unk04 != 0x18 && D_802902D8.unkD4->unk04 != 0x19 && D_802902D8.unkD4->unk04 != 7 &&
                    D_802902D8.unkD4->unk04 != 0x23 && D_802902D8.unkD4->unk04 != 0x2C &&
                    (D_802902D8.unkD4->unk04 != 0x20 || D_80290188[23] != 0xF)) {
-            D_802902D8.unk84.y = func_801496C8(-D_801FAA90[D_80202218].unk008 + D_8028F8E0.unk78.y);
+            D_802902D8.unk84.y = angleWrap(-D_801FAA90[D_80202218].unk008 + D_8028F8E0.unk78.y);
         }
         if (D_802902D8.unkD4->unk04 == 5 || D_802902D8.unkD4->unk04 == 0xB) {
             D_802902D8.unkD0->unk28 = D_801FAA90[D_80202218].unk004 / 80.0f * 0.6;
@@ -975,8 +975,8 @@ void func_801366E8(void) {
         sp28.x = 0.0f;
         sp28.y = 0.0f;
         sp28.z = D_802902D8.unkD0->unk04 * 10.0f / D_802902D8.unkD0->unk00 * D_801FAA90[D_80202218].unk004 / 180.0f;
-        sp18 = func_801496C8(D_8028F8E0.unk78.y - D_801FAA90[D_80202218].unk008);
-        func_801490AC(&sp28, &sp28, sp18);
+        sp18 = angleWrap(D_8028F8E0.unk78.y - D_801FAA90[D_80202218].unk008);
+        vec3RotateY(&sp28, &sp28, sp18);
         if (D_802902D8.unkD4->unk04 == 0x1F) {
             sp28.x *= 0.8;
             sp28.z *= 0.8;
@@ -985,11 +985,11 @@ void func_801366E8(void) {
             sp28.z *= D_801EC798;
         } else if (D_802902D8.unkD4->unk04 == 0x23) {
             if ((D_8028FBD8.unk530 != 0 || D_8028FBD8.unk570 != 0) && D_802902D8.unkD8->unk000[0] != NULL) {
-                func_80149318(&sp38, &D_802902D8.unkD8->unk000[0]->unk00);
+                vecXZCopy(&sp38, &D_802902D8.unkD8->unk000[0]->unk00);
             } else {
-                func_80149318(&sp38, &D_802902D8.unk58);
+                vecXZCopy(&sp38, &D_802902D8.unk58);
             }
-            func_80149604(&sp38);
+            vecXZNormalize(&sp38);
             sp24 = sp28.x * sp38.x + sp28.z * sp38.z;
             if (sp24 > 0.0f) {
                 sp28.x *= D_801EC778;
@@ -1004,7 +1004,7 @@ void func_801366E8(void) {
             }
             sp38.x *= sp24;
             sp38.z *= sp24;
-            func_80149350(&sp28, &sp38);
+            vecXZSubFrom(&sp28, &sp38);
         }
         if (D_802902D8.unkD4->unk04 == 0x21) {
             sp28.x *= D_8028FBD8.unk50C / D_801ED680;
@@ -1062,13 +1062,13 @@ void func_801366E8(void) {
                         func_801628F4(&D_802902D8, &sp48->unk00,
                                       ((sp28.x * sp48->unk00.x + sp28.z * sp48->unk00.z) / (sp18 * 3.0f) + 1.0f) * sp18,
                                       D_802902D8.unkD0->unk0C,
-                                      func_801496C8(-D_801FAA90[D_80202218].unk008 + D_8028F8E0.unk78.y), 0);
+                                      angleWrap(-D_801FAA90[D_80202218].unk008 + D_8028F8E0.unk78.y), 0);
                     } else {
                         func_801628F4(&D_802902D8, &sp48->unk00,
                                       ((sp28.x * sp48->unk00.x + sp28.z * sp48->unk00.z) / (sp18 * 2.0f) + 1.0f) * sp18,
                                       D_802902D8.unkD0->unk0C,
-                                      func_801496C8(-D_801FAA90[D_80202218].unk008 + D_8028F8E0.unk78.y), 0);
-                        func_80148D0C(&D_802902D8.unk58, &sp48->unk00, -D_801ED680);
+                                      angleWrap(-D_801FAA90[D_80202218].unk008 + D_8028F8E0.unk78.y), 0);
+                        vec3AccScaled(&D_802902D8.unk58, &sp48->unk00, -D_801ED680);
                     }
                 }
                 D_8028FBD8.unk4A8.x = D_802902D8.unk58.x - sp38.x;
@@ -1128,7 +1128,7 @@ void func_801366E8(void) {
                         func_801628F4(&D_8029F978, &sp48->unk00,
                                       ((sp28.x * sp48->unk00.x + sp28.z * sp48->unk00.z) / (sp18 * 2.0f) + 1.0f) * sp18,
                                       D_8029F978.unkD0->unk0C * 10.0f, D_802902D8.unk84.y, 0);
-                        func_80148D0C(&D_8029F978.unk58, &sp48->unk00, -D_801ED680);
+                        vec3AccScaled(&D_8029F978.unk58, &sp48->unk00, -D_801ED680);
                     }
                     D_8028FBD8.unk4A8.x = D_8029F978.unk58.x - sp38.x;
                     D_8028FBD8.unk4A8.y = D_8029F978.unk58.y - sp38.y;
@@ -1162,9 +1162,9 @@ void func_801366E8(void) {
                  (cosf(D_8028F8E0.unk78.y) * D_801FAA90[D_80202218].stickY / 180.0f - cosf(D_8028F8E0.unk78.y + 1.570796327) * D_801FAA90[D_80202218].stickX / 180.0f);
         sp28.x *= 0.32;
         sp28.z *= 0.32;
-        func_801492D4(&sp28);
+        vec3Negate(&sp28);
         sp20 = VEC_LEN_XZ(&D_8029F978.unk58);
-        if (D_801EAA44[D_801EAB24].unk11 == 0) {
+        if (gSaveSlots[gSaveSlotIndex].unk11 == 0) {
             D_8029F978.unk58.x -= sp28.x;
             D_8029F978.unk58.y -= sp28.y;
             D_8029F978.unk58.z -= sp28.z;

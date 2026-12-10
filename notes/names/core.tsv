@@ -1,0 +1,202 @@
+# Phase 1 names: the core (notes/NAMING.md, notes/CALL_TREE.md).
+# kind	old	new	scope	evidence
+# Applied by tools/rename.py; objcheck maps each new name back to the old one.
+#
+# --- boot, threads, main loop (src/code_80139D70.c) ---
+func	func_80139D70	debugPrint	-	empty body; every caller passes it sprintf(D_8025D578, msg)'s result: the print hook, compiled out
+func	func_80139D94	debugCrash	-	prints "\n\nCRASHED %s!!!..." with its argument; called with "JALLOC", "POP MATRIX", "GFX LIST" after the failure is reported
+func	func_80139DE8	boot	-	asm/entry.s jumps here after clearing .bss; osInitialize, then creates and starts the idle thread (id 1): the SDK sample programs' boot()
+func	func_80139ED4	idleproc	-	thread 1's entry (osCreateThread in boot): starts the PI manager, creates thread 3 (mainproc), drops itself to priority 0 and spins: the SDK samples' idle thread
+func	func_8013EB18	mainproc	-	thread 3's entry (osCreateThread in idleproc): creates the scheduler, gives Jalloc its heap, builds the gfx task records, runs every subsystem's init, then enters gameLoop and never returns
+func	func_80139F80	createMesgQueues	-	four osCreateMesgQueue calls, one message each, and nothing else; called once from mainproc
+func	func_8013D990	gameLoop	-	called last from mainproc, never returns: creates the controller and graphics threads, loads or defaults the save, then per retrace message (9) dispatches on gGameState.unk00 (the game mode)
+func	func_8013DF34	controllerThread	-	thread 6's entry (osCreateThread in gameLoop): per retrace reads the controllers between profStart(2, "CONTROL") and profStop(2), then runs one EEPROM command from the save queue
+func	func_8013E1B0	graphicsThread	-	thread 4's entry (osCreateThread in gameLoop): per retrace builds the frame's display lists between profStart(1, "GRAPHICS")/profStop(1) and sends them (gfxSendTasks)
+func	func_8013F358	levelUpdate	-	called by gameLoop in modes 4 and 5 (in a level) once a frame; profiles itself as timer 0 "Main"; updates the world's objects in turn
+func	func_8013E90C	measureRetrace	-	waits out twelve retrace messages, then times one with osGetCount; stores the ticks and the frame time (PAL or NTSC factor)
+func	func_8013A018	gfxTaskSetMicrocode	-	fills a gfx task record's boot microcode (rspboot) and F3DEX_fifo text/data, or gspSprite2D when its second argument is set
+func	func_8013D624	gfxCloseTask	-	ends the open display list (gDPFullSync, gSPEndDisplayList), stores its length, reports "Overran the graphics list" past 0x4E20 bytes, sets up the task and moves to the next task record
+func	func_8013D8AC	gfxSendTasks	-	writes back the frame's display lists (osWritebackDCache) and osSendMesg's each built task to the scheduler's gfx task queue
+var	D_8025D578	gDebugBuf	-	the buffer every sprintf(D_8025D578, ...) for debugPrint formats into
+var	D_801FB6A0	gIdleThread	-	the OSThread boot creates for idleproc
+var	D_801FFC98	gMainThread	-	the OSThread idleproc creates for mainproc (also its stack top)
+var	D_80202060	gControllerThread	-	the OSThread gameLoop creates for controllerThread
+var	D_8025CF00	gGraphicsThread	-	the OSThread gameLoop creates for graphicsThread
+var	D_80202240	gDisplayListHead	-	the Gfx cursor: every display-list command in the game is written through D_80202240++
+var	D_80201008	gDmaMesgQ	-	the queue every osPiStartDma in the game completes to (createMesgQueues makes it); DMAGetSize/DMAMemory wait on it
+var	D_8025D558	gDmaIoMesg	-	the OSIoMesg every game osPiStartDma passes as its first argument
+var	D_801E7530	gGameState	-	the game-state record (structs.h Unk801E7530): unk00 is the mode gameLoop dispatches on, unk01 the level
+#
+# --- scheduler (src/code_8017F25C.c): the SDK sample scheduler's shape, three threads ---
+func	func_8017F25C	schedCreate	-	mainproc calls it with the scheduler record: six message queues, the VI manager and mode, retrace/RSP/RDP/pre-NMI events, three threads (schedEventThread, schedAudioThread, schedGfxThread)
+func	func_8017F200	schedSetRetraceCount	-	osViSetEvent(the event queue, 0x29A, n): the same call schedCreate makes with its retrace count
+func	func_8017F660	schedGetAudioTaskQ	-	returns the record's +0x04 queue, the one schedAudioThread receives tasks from; the audio manager (code_801C2C10.c) sends its tasks there
+func	func_8017F698	schedGetGfxTaskQ	-	returns the record's +0x3C queue, the one schedGfxThread receives tasks from; mainproc keeps it as gGfxTaskQ
+func	func_8017F6D0	schedEventThread	-	thread 0x13 (schedCreate): on retrace (0x29A) broadcasts the frame and audio messages to the clients every N retraces; on pre-NMI (0x29D) fades out and stops the game's threads
+func	func_8017F9A4	schedAddClient	-	interrupts masked, the client's queue stored and the client pushed on the record's list (the SDK's osScAddClient)
+func	func_8017FA1C	schedRemoveClient	-	interrupts masked, the client unlinked from the record's list (the SDK's osScRemoveClient)
+func	func_8017FAF4	schedBroadcast	-	osSendMesg(client->msgQ, msg, NOBLOCK) to every client on the list
+func	func_8017FB70	schedAudioThread	-	thread 0x12 (schedCreate): takes an audio task, yields a running gfx task, runs the audio task between profStart(7, "MUSIC")/profStop(7), resumes the gfx task
+func	func_8017FD8C	schedGfxThread	-	thread 0x11 (schedCreate): takes a gfx task, waits for its framebuffer to be free, runs it timed as "RSP"/"RDP" (profiler 8/9), swaps the framebuffer when flagged
+func	func_8017FF5C	schedWaitFramebuffer	-	while the task's framebuffer is the current or the next one, waits on a retrace as a temporary client
+func	func_80180024	schedTimerLoop	-	the retrace broadcasting of schedEventThread driven by an osSetTimer of 19667 us instead of the VI; nothing calls it
+var	D_801FFE60	gSched	-	the scheduler record mainproc hands to schedCreate and every schedAddClient
+var	D_80201020	gGfxTaskQ	-	mainproc stores schedGetGfxTaskQ(&gSched) here; gfxSendTasks sends to it
+#
+# --- profiler (src/code_801802E0.c) ---
+func	func_801802E0	profInit	-	clears the ten live timers; mainproc's first call
+func	func_80180370	profNewFrame	-	once a frame (controllerThread): copies the stopped timers to the drawn set and restarts the live set
+func	func_801804A0	profStart	-	(timer, name): osGetCount into the timer's next sample and the name copied in ("CONTROL", "GRAPHICS", "Main", "MUSIC", "RSP", "RDP", "NEAR")
+func	func_80180534	profStop	-	(timer): osGetCount, the elapsed ticks added to the sample
+func	func_80180644	profDraw	-	draws the last frame's timers as fill-mode bars while the debug flag D_801EFCA0 is set
+var	D_80296C60	gProfLast	-	the profiler's last complete frame, which profDraw draws
+var	D_802972A0	gProfCur	-	the profiler's live timers, the frame being measured
+#
+# --- Jalloc and the ROM loader (src/code_8013FBC0.c) ---
+func	func_8013FBC0	memZero	-	(ptr, n): zero n bytes; jallocStatic/jallocDynamic clear a block with it, ten files call it
+func	func_8013FC38	jallocInit	-	gives the allocator its heap (base, size rounded to 16) and prints "Jalloc initialised"
+func	func_8013FCDC	jalloc	-	(size, clear, name): the allocator, "Jalloc" in its own messages; rounds to 16 and takes a static or dynamic block; every caller tags the block ("Garib", "Footprint", ...)
+func	func_8013FDF8	jallocStatic	-	a static block: carved from the top of the heap down, table entries from 0 up
+func	func_80140528	jallocDynamic	-	a dynamic block: carved from the base up, table entries from 0x4FF down
+func	func_80140C1C	jfreeStatic	-	frees *p if it is a static block, coalescing free neighbours; 0 if it is not one
+func	func_801411DC	jfreeDynamic	-	the same for the dynamic end
+func	func_80141720	jfree	-	frees *p and clears it: the dynamic end first, then the static end
+func	func_8014178C	jallocReset	-	empties the block table
+func	func_80141874	jallocDump	-	prints "\nJalloc block list...", every block and the totals
+func	func_801420E0	jallocCheck	-	the heap check ("memory crobbed" / "memory clodged on frame %d"); nothing calls it
+func	func_80141C2C	DMAGetSize	-	prints "DMAGetSize:%d\n" with what it returns: the loaded size of a ROM file (unpacked size when it opens with "FLA2")
+func	func_80141DD8	DMAMemory	-	prints "DMAMemory:%d\n" after loading a ROM file to memory, decompressing a "FLA2" file through a "tempdecomp" block
+var	D_8025D690	gJalloc	-	the allocator's record (Jalloc: block table, base, size, counts)
+#
+# --- LZSS (src/code_8012C2B0.c) ---
+func	func_8012C2B0	memFill	-	(dst, c, n): dst[i] = c for n bytes; lzssDecode clears its window with it, seven files call it
+func	func_8012C32C	lzssPutByte	-	one output byte: to the output cursor and into the 0x1000-byte window
+func	func_8012C3BC	lzssDecode	-	(src, dst): flag byte per eight items, a literal or a 12-bit offset / 4-bit length pair; returns the bytes written; DMAMemory unpacks "FLA2" files with it
+var	D_801E76C0	gLzssOut	-	lzssDecode's output cursor
+var	D_801E76C4	gLzssOutCount	-	lzssDecode's output count, its return value
+var	D_801F9690	gLzssWindow	-	lzssDecode's 0x1000-byte sliding window
+var	D_801FA690	gLzssWindowPos	-	the window's write position, masked to 0xFFF
+#
+# --- CRC-32 (src/code_80139C40.c) ---
+func	func_80139C40	crcInit	-	builds the 256-entry table for the CRC-32 polynomial 0x04C11DB7; mainproc calls it
+func	func_80139CA0	crcString	-	CRC of a NUL-terminated string; seventeen files key names with it (crcString("backgr.bmp"))
+func	func_80139D14	crcBuffer	-	CRC of len bytes; the save layer checksums its blocks with it
+var	D_801FB2A0	gCrcTable	-	the table crcInit fills
+#
+# --- EEPROM save layer (src/code_80132940.c) ---
+func	func_80132940	saveQueuePush	-	appends a command byte to the save command queue
+func	func_80132990	saveQueuePop	-	drops the front command (controllerThread, after running it)
+func	func_80132A30	saveProbe	-	osEepromProbe into the presence flag, then queues command 8 (check the signature) and waits
+func	func_80132A9C	saveQueueClear	-	empties the queue
+func	func_80132B08	saveLoadScores	-	queues command 2 (eepReadScores) and waits for the queue to drain
+func	func_80132B5C	saveStoreScores	-	queues command 1 (eepWriteScores) and waits
+func	func_80132BB0	saveLoadTimes	-	queues command 5 (eepReadTimes) and waits
+func	func_80132C04	saveStoreTimes	-	queues command 4 (eepWriteTimes) and waits
+func	func_80132C58	saveLoadSlots	-	queues command 7 (eepReadSlots) and waits
+func	func_80132CAC	saveStoreSlots	-	queues command 6 (eepWriteSlots) and waits
+func	func_80132D00	saveStoreSignature	-	queues command 9 (eepWriteSignature) and waits
+func	func_80132D54	saveLoadChecksums	-	queues command 10 (eepReadChecksums) and waits
+func	func_80132DA8	saveStoreChecksums	-	queues command 11 (eepWriteChecksums) and waits
+func	func_80132DFC	eepDelay	-	spins 20000 microseconds of osGetTime; every EEPROM transfer is followed by it
+func	func_80132FF4	eepWriteScores	-	command 1: osEepromLongWrite block 1, the 0x30-byte high-score table
+func	func_8013305C	eepReadScores	-	command 2: osEepromLongRead block 1, the high-score table
+func	func_801330C4	eepWriteTimes	-	command 4: osEepromLongWrite block 7, the 0xC0-byte best times
+func	func_8013312C	eepReadTimes	-	command 5: osEepromLongRead block 7
+func	func_80133194	eepWriteSlots	-	command 6: osEepromLongWrite block 0x1F, the six 0x1C-byte save slots
+func	func_801331FC	eepReadSlots	-	command 7: osEepromLongRead block 0x1F
+func	func_80133264	eepCheckSignature	-	command 8: compares EEPROM block 0 with "GVR8" and sets the signed flag
+func	func_80133350	eepWriteSignature	-	command 9: writes "GVR8" to block 0
+func	func_801333D0	eepWriteChecksums	-	command 11: recomputes the eight checksums (crcBuffer) and writes them to block 0x34
+func	func_801334F0	eepReadChecksums	-	command 10: reads the checksum block
+func	func_801335A8	saveRecordSlot	-	copies the initials, progress and clock into the slot in play, then saveStoreSlots and saveStoreChecksums
+func	func_801336E8	saveRepair	-	every block whose crcBuffer differs from its stored checksum is restored from its default copy
+var	D_801EA9E0	gEepromPresent	-	osEepromProbe's result; every transfer is guarded by it
+var	D_801EA9E4	gHiScores	-	the 0x30-byte high-score table (six HiScore, "STE" 500000 ...) in EEPROM block 1
+var	D_801EAA14	gHiScoresDefault	-	the table's default copy, which saveRepair restores
+var	D_801EAA44	gSaveSlots	-	the six save slots (and a seventh for unsaved play) in EEPROM block 0x1F
+var	D_801EAB08	gSaveSlotDefault	-	the default slot saveRepair restores a bad slot from
+var	D_801EAB24	gSaveSlotIndex	-	which slot is in play
+var	D_801EAB28	gSaveQueueCount	-	commands pending in the save queue
+var	D_801EAB29	gSaveSigned	-	set by eepCheckSignature when the EEPROM carries "GVR8"; gameLoop loads the save when it is set
+var	D_801EAB2C	gSaveSignature	-	points at "GVR8"
+var	D_801FA9B0	gSaveQueue	-	the save command queue, six deep
+var	D_801FA9B8	gSaveChecksums	-	the eight block checksums, EEPROM block 0x34
+var	D_801FB268	gSiMesgQ	-	the serial-interface queue every osEeprom*/osContStartReadData call takes
+#
+# --- maths (src/code_80147000.c) ---
+func	func_80147000	randInt	-	steps the 32-bit state and returns it modulo n (0 for n == 0)
+func	func_8014707C	randReset	-	stores the generator's boot seed 0x6151F
+func	func_80147094	vec3Cross	-	dst = a x b
+func	func_801470F8	vecXZPerp	-	dst = (src.z, 0, -src.x)
+func	func_80147114	acosTable	-	acos by the u16 table at 0x801D41D0; reports "ACOS" when |x| > 1.000001
+func	func_80147260	acosTableLerp	-	acosTable with interpolation between neighbouring entries ("ACOSBETTER")
+func	func_801473BC	atanTableInit	-	reads the two header words of the atan table at 0x801DDE20
+func	func_801473F8	atanTable	-	atan of x >= 0 by that table
+func	func_80147460	atan2Table	-	(y, x): the angle in (-pi, pi] by quadrant and atanTable; 0 at the origin
+func	func_80147704	quatSlerp	-	res = slerp(from, to, t)
+func	func_80147B10	quatTurnToward	-	from toward to by at most max (slerp); returns 1 when it arrives
+func	func_80148000	quatTurnTowardLong	-	quatTurnToward measuring the long way round
+func	func_801484F0	quatToMtx	-	quaternion to rotation matrix
+func	func_80148654	mtxToQuat	-	rotation matrix to quaternion
+func	func_801488C0	quatMul	-	dst = a * b
+func	func_801489F0	quatToAxisAngle	-	w = 2 acos(q.w), xyz the normalised axis
+func	func_80148C3C	axisAngleToQuat	-	(axis, angle) to (axis sin(a/2), cos(a/2))
+func	func_80148CC8	vec3AddScaled	-	dst = a + b * s
+func	func_80148D0C	vec3AccScaled	-	a += b * s
+func	func_80148D50	vecXZAccScaled	-	a.xz += b.xz * s
+func	func_80148D80	vecXZAddScaled	-	dst.xz = a.xz + b.xz * s
+func	func_80148DB0	vecXZDist	-	ground-plane distance
+func	func_80148E0C	vecXZDistSq	-	ground-plane distance squared
+func	func_80148E48	vec3Dist	-	distance
+func	func_80148EBC	vec3DistSq	-	distance squared
+func	func_80148F10	boxContains	-	point inside an axis-aligned box (pos, size), inclusive
+func	func_80148FA8	boxContainsRaised	-	boxContains with the top raised by extra
+func	func_80149044	boxContainsXZ	-	boxContains ignoring y
+func	func_801490AC	vec3RotateY	-	rotate about Y by -angle
+func	func_8014915C	vec3RotateAxis	-	rotate about coordinate axis 0/1/2
+func	func_801492D4	vec3Negate	-	v = -v
+func	func_801492FC	vecXZNegate	-	v.xz = -v.xz
+func	func_80149318	vecXZCopy	-	dst.xz = src.xz
+func	func_8014932C	vecXZAddTo	-	a.xz += b.xz
+func	func_80149350	vecXZSubFrom	-	a.xz -= b.xz
+func	func_80149374	vecXZAdd	-	dst.xz = a.xz + b.xz
+func	func_80149398	vec3Combine	-	dst = a * sa + b * sb
+func	func_801493EC	vecXZCombine	-	dst.xz = a.xz * sa + b.xz * sb
+func	func_80149428	vecXZSub	-	dst.xz = a.xz - b.xz
+func	func_8014944C	angleDist	-	unsigned angular distance between two angles, folded to [0, pi]
+func	func_801494CC	angleDiff	-	signed a - b wrapped into (-pi, pi]
+func	func_80149568	vec3Normalize	-	normalise in place, zero vector left alone
+func	func_80149604	vecXZNormalize	-	normalise x and z in place
+func	func_80149688	snapToZero	-	*p = 0 when |*p| < 0.0001
+func	func_801496C8	angleWrap	-	wrap once into [0, 2pi)
+func	func_80149724	sineWave	-	sinf((t + offset) / period)
+func	func_80149750	mtxStackInit	-	empties the matrix stack and loads the identity
+func	func_801497D4	mtxStackLoad	-	stack[top] = *m
+func	func_80149834	mtxStackPush	-	++top, stack[top] = m * stack[top - 1] (guMtxCatF)
+func	func_801498CC	mtxStackPop	-	--top; "MatrixStack underflow" / "POP MATRIX" when empty
+func	func_80149940	mtxStackCopyTop	-	cur = stack[top]
+func	func_801499A0	vec3RotateQuat	-	rotate by a quaternion (quatToAxisAngle, then vec3RotateAxisAngle)
+func	func_801499EC	vec3RotateAxisAngle	-	rotate about a unit axis by an angle (axis in xyz, angle in w)
+func	func_80149C4C	quatFromUp	-	the rotation taking +Y onto the unit vector dir
+var	D_801ED3F0	gRandSeed	-	randInt's state; randReset stores 0x6151F
+var	D_80284870	gMtxStack	-	the matrix stack (MtxStack): mtxStackInit/Load/Push/Pop/CopyTop
+#
+# --- text printer (src/code_80145680.c) ---
+func	func_80145680	textSetFont	-	selects which of the two fonts the current-font pointer refers to
+func	func_801456DC	textLoadFonts	-	loads the two fonts and relocates their glyph tables
+func	func_801458E8	textQueueInit	-	the text queue's circular list head points at itself, count 0
+func	func_80145928	textWidth	-	rendered width of a string, scaled, with letter spacing
+func	func_80145AA0	textCharWidth	-	width of one character of a string, scaled
+func	func_80145B98	textQueueAdd	-	links an entry at the head of the text queue, re-centred on its width when asked
+func	func_80145CEC	textQueueRemove	-	unlinks an entry, drops the count and frees it (jfree)
+func	func_80145D88	textQueueReap	-	removes the entries already drawn; gameLoop calls it per message
+func	func_80145E30	textQueueClear	-	unlinks every entry
+func	func_80145EAC	textQueueDraw	-	draws every queued entry (graphicsThread)
+func	func_80146008	textLayout	-	lays a string out into the glyph sprite, cols x rows
+func	func_801462E0	textFindChar	-	first c in a string, or NULL at the terminator
+func	func_80146380	textReset	-	the renderer's defaults: white, no offset, size 0x28
+func	func_8014666C	textEmit	-	the display list for one string, if the buffer has room
+func	func_801468EC	textCopyUpper	-	copy a string, folding lower case to upper
+func	func_801469E4	textPrint	-	allocates a "Text" entry (jalloc), fills position, colour, scale, state and the string, and queues it; returns it
+func	func_80146B98	textEncodeSmall	-	maps a string in place into the small font's encoding (digits, space, '0')
+func	func_80146CC8	textEncodeLarge	-	maps a string in place into the large font's encoding

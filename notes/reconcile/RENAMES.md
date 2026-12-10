@@ -488,3 +488,15 @@ and `Bitmap` come from `PR/sp.h` through it.
 | `AMConfig` (code_801BF800.c, code_801C2C10.c, identical) | `AMConfig` in include/audiomgr.h (the SDK sample's header name; these IDO objects do not include structs.h) |
 | `Obj`, `UnkD8` (code_80155B90.c: func_80155B90's and func_8015C1D4's actor and its collision block) | `Actor`, `ActCol`; `unkD8->unk58[i]` -> `unkD8->unk058[i]`, `func_801499A0(.., &..unk58[i], obj->unk9C)` -> `(.., &..unk058[i].unk00, &obj->unk9C)` as line 300 spells it; `func_8015C1D4((Obj *)a)` -> `func_8015C1D4(a)` |
 | `Obj` (code_8017F25C.c: `{ pad[0x11C]; OSMesgQueue unk11C; }`) | `Sched` (func_8017FF5C's caller passes the Sched; it hands it to the client functions) |
+
+## 2026-12-10: names (feat/names-core)
+
+Renames of shared declarations from here on are made by tools/rename.py from
+the tables in notes/names/*.tsv, which carry each name's evidence; this log
+does not repeat them row by row. notes/reconcile/objcheck.py reads a renamed
+symbol back under the name the table renamed it from, so the baseline did not
+change. Applied: notes/names/core.tsv (181 functions and globals of the core:
+boot/threads/game loop, scheduler, profiler, Jalloc and the ROM loader, LZSS,
+CRC-32, EEPROM save, maths, text printer) and notes/names/core_modes.tsv (the
+game-mode handlers, stopDrawing/startDrawing, `Unk801E7530` -> `GameState`,
+`D_801E7530` -> `gGameState`, `GameState.unk00/unk01` -> `.mode/.level`).

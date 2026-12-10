@@ -738,27 +738,27 @@ __libm_qnan_f = 0x8010C270;
 // the target of a function pointer, and each is preceded by a `j` and its
 // delay slot, never by `jr $ra`.
 //
-// code_8012C2B0: merges 0x8012C318 into func_8012C2B0, and 0x8012C420,
-// 0x8012C428, 0x8012C5A8, 0x8012C5B0, 0x8012C5C0 into func_8012C3BC.
-func_8012C2B0 = 0x8012C2B0; // type:func size:0x7C
-func_8012C3BC = 0x8012C3BC; // type:func size:0x224
+// code_8012C2B0: merges 0x8012C318 into memFill, and 0x8012C420,
+// 0x8012C428, 0x8012C5A8, 0x8012C5B0, 0x8012C5C0 into lzssDecode.
+memFill = 0x8012C2B0; // type:func size:0x7C
+lzssDecode = 0x8012C3BC; // type:func size:0x224
 // code_80132940: fifteen epilogue blocks, twelve of them the tail of an
 // identically shaped setter.
-func_80132990 = 0x80132990; // type:func size:0xA0
-func_80132A30 = 0x80132A30; // type:func size:0x6C
-func_80132A9C = 0x80132A9C; // type:func size:0x6C
-func_80132B08 = 0x80132B08; // type:func size:0x54
-func_80132B5C = 0x80132B5C; // type:func size:0x54
-func_80132BB0 = 0x80132BB0; // type:func size:0x54
-func_80132C04 = 0x80132C04; // type:func size:0x54
-func_80132C58 = 0x80132C58; // type:func size:0x54
-func_80132CAC = 0x80132CAC; // type:func size:0x54
-func_80132D00 = 0x80132D00; // type:func size:0x54
-func_80132D54 = 0x80132D54; // type:func size:0x54
-func_80132DA8 = 0x80132DA8; // type:func size:0x54
-func_80132DFC = 0x80132DFC; // type:func size:0x1F8
-func_801333D0 = 0x801333D0; // type:func size:0x120
-func_801336E8 = 0x801336E8; // type:func size:0x218
+saveQueuePop = 0x80132990; // type:func size:0xA0
+saveProbe = 0x80132A30; // type:func size:0x6C
+saveQueueClear = 0x80132A9C; // type:func size:0x6C
+saveLoadScores = 0x80132B08; // type:func size:0x54
+saveStoreScores = 0x80132B5C; // type:func size:0x54
+saveLoadTimes = 0x80132BB0; // type:func size:0x54
+saveStoreTimes = 0x80132C04; // type:func size:0x54
+saveLoadSlots = 0x80132C58; // type:func size:0x54
+saveStoreSlots = 0x80132CAC; // type:func size:0x54
+saveStoreSignature = 0x80132D00; // type:func size:0x54
+saveLoadChecksums = 0x80132D54; // type:func size:0x54
+saveStoreChecksums = 0x80132DA8; // type:func size:0x54
+eepDelay = 0x80132DFC; // type:func size:0x1F8
+eepWriteChecksums = 0x801333D0; // type:func size:0x120
+saveRepair = 0x801336E8; // type:func size:0x218
 
 // src/code_8018B310.c -- two functions at the head of the object that
 // spimdisasm could not find on its own. The 4 bytes of linker fill at
@@ -794,7 +794,7 @@ func_8018B358 = 0x8018B358; // type:func size:0x60
 // Thirteen frames, thirteen functions, one each, and not one frame setup
 // inside any of the 27 fragments.
 //
-// func_801420E0 is the one that needs saying out loud: it is the target of NO
+// jallocCheck is the one that needs saying out loud: it is the target of NO
 // jal and of no function pointer, so the "not called" heuristic alone would
 // have condemned it as a fragment. It is a real function. 0x801420C8 is a
 // complete epilogue (addu $sp,$fp,0 / lw $ra / lw $fp / addiu $sp / jr $ra /
@@ -804,22 +804,22 @@ func_8018B358 = 0x8018B358; // type:func size:0x60
 //
 // One merge has a different cause worth recording: 0x80141A7C is preceded not
 // by `j` + slot but by `j` + slot + one extra zero word, because
-// func_80141874 dispatches a switch through `jr $reg` at 0x80141A70. So this
+// jallocDump dispatches a switch through `jr $reg` at 0x80141A70. So this
 // object contains a jump table, which is why its rodata run must not be cut
 // at the rcsid pair without checking below it first.
-func_8013FBC0 = 0x8013FBC0; // type:func size:0x78
-func_8013FC38 = 0x8013FC38; // type:func size:0xA4
-func_8013FCDC = 0x8013FCDC; // type:func size:0x11C
-func_8013FDF8 = 0x8013FDF8; // type:func size:0x730
-func_80140528 = 0x80140528; // type:func size:0x6F4
-func_80140C1C = 0x80140C1C; // type:func size:0x5C0
-func_801411DC = 0x801411DC; // type:func size:0x544
-func_80141720 = 0x80141720; // type:func size:0x6C
-func_8014178C = 0x8014178C; // type:func size:0xE8
-func_80141874 = 0x80141874; // type:func size:0x3B8
-func_80141C2C = 0x80141C2C; // type:func size:0x1AC
-func_80141DD8 = 0x80141DD8; // type:func size:0x308
-func_801420E0 = 0x801420E0; // type:func size:0x4E8
+memZero = 0x8013FBC0; // type:func size:0x78
+jallocInit = 0x8013FC38; // type:func size:0xA4
+jalloc = 0x8013FCDC; // type:func size:0x11C
+jallocStatic = 0x8013FDF8; // type:func size:0x730
+jallocDynamic = 0x80140528; // type:func size:0x6F4
+jfreeStatic = 0x80140C1C; // type:func size:0x5C0
+jfreeDynamic = 0x801411DC; // type:func size:0x544
+jfree = 0x80141720; // type:func size:0x6C
+jallocReset = 0x8014178C; // type:func size:0xE8
+jallocDump = 0x80141874; // type:func size:0x3B8
+DMAGetSize = 0x80141C2C; // type:func size:0x1AC
+DMAMemory = 0x80141DD8; // type:func size:0x308
+jallocCheck = 0x801420E0; // type:func size:0x4E8
 
 // src/code_80133E60.c (run 17's object, the -O0 middle of the old main2z) --
 // the -O0 loop-epilogue mis-split again: spimdisasm emits 22 labels over NINE
@@ -907,7 +907,7 @@ D_8010B664 = 0x8010B664; // type:f32 size:0x4
 // not alignment -- both tables are 8-aligned.
 
 // src/code_8011C7F0.c -- the (0.0, 600.0, 900.0) vector at 0x801E7630 that
-// func_8012519C hands to func_801490AC. splat emits no label here because
+// func_8012519C hands to vec3RotateY. splat emits no label here because
 // nothing relocates against the base: the ROM materialises %lo(D_801E7634),
 // the vector.y member, and derives the base as $s0 - 4. Declaring it lets the
 // source name the object it plainly is, and %lo(D_801E7630 + 4) assembles
@@ -923,7 +923,7 @@ D_801E7630 = 0x801E7630; // size:0xC
 // half of the first plus the high half of 0.01, and D_80101788 =
 // "47AE147B 4030AAAA" is the low half of 0.01 plus the high half of
 // 16.666666666666668. That misattribution puts the four bytes at 0x8010178C
-// -- which belong to func_80128DF8 -- inside func_8012860C.s, so the two
+// -- which belong to levelExitRequest -- inside selLang.s, so the two
 // cannot both emit them. Typing the halves as f32 words stops spimdisasm
 // forming a double and stops it writing the .align 3, which is the remedy
 // MATCHING_GUIDE prescribes for a 4 mod 8 block.
@@ -934,7 +934,7 @@ D_8010178C = 0x8010178C; // type:f32 size:4
 
 // src/code_8011C7F0.c -- the key-repeat timer byte at 0x801E7599, beside the
 // menu index at 0x801E7598. The ROM reaches it as %lo(D_801E7598 + 1), so
-// splat never made a label, but the two are independent state: func_8011DF60
+// splat never made a label, but the two are independent state: titleScn
 // tests the index for equality and counts the timer down. %lo(D_801E7599) and
 // %lo(D_801E7598 + 1) assemble identically, so naming it moves no byte.
 D_801E7599 = 0x801E7599; // defined:True
@@ -950,7 +950,7 @@ D_80297918 = 0x80297918;
 // code_8011AB30 owns ROM 0x1C30..0x1DC0 of .rodata (run 8). Two string
 // literals in that block are left behind by spimdisasm's migration -- 
 // "atbonus" because func_8011BDE0 references it twice (once for
-// func_80155A44, once for func_80155AE4), "Plat" because a function gets at
+// stopDrawing, once for startDrawing), "Plat" because a function gets at
 // most one migrated string. Naming the owner puts both back inside
 // func_8011BDE0's own chunk, where the ROM has them, instead of after it.
 D_80100D40 = 0x80100D40; // function_owner:func_8011BDE0
@@ -985,24 +985,24 @@ D_80100D58 = 0x80100D58; // type:u32 size:0x8 function_owner:func_8011BDE0
 // All thirteen functions are now C and emit these strings themselves, so the
 // entries are inert; they are kept so that a function turned back into a
 // pragma still carries its literals.
-D_80105D84 = 0x80105D84; // function_owner:func_8013FC38
-D_80105D98 = 0x80105D98; // function_owner:func_8013FCDC
-D_80105DA8 = 0x80105DA8; // function_owner:func_8013FDF8
-D_80105DC8 = 0x80105DC8; // function_owner:func_8013FDF8
-D_80105DEC = 0x80105DEC; // function_owner:func_8013FDF8
-D_80105E14 = 0x80105E14; // function_owner:func_8013FDF8
-D_80105E1C = 0x80105E1C; // function_owner:func_80141874
-D_80105E34 = 0x80105E34; // function_owner:func_80141874
-D_80105E50 = 0x80105E50; // function_owner:func_80141874
-D_80105E5C = 0x80105E5C; // function_owner:func_80141874
-D_80105E90 = 0x80105E90; // function_owner:func_80141874
-D_80105E94 = 0x80105E94; // function_owner:func_80141874
-D_80105EB8 = 0x80105EB8; // function_owner:func_80141C2C
-D_80105ED0 = 0x80105ED0; // function_owner:func_80141C2C
-D_80105EE0 = 0x80105EE0; // function_owner:func_80141DD8
-D_80105EEC = 0x80105EEC; // function_owner:func_80141DD8
-D_80105EFC = 0x80105EFC; // function_owner:func_801420E0
-D_80105F20 = 0x80105F20; // function_owner:func_801420E0
+D_80105D84 = 0x80105D84; // function_owner:jallocInit
+D_80105D98 = 0x80105D98; // function_owner:jalloc
+D_80105DA8 = 0x80105DA8; // function_owner:jallocStatic
+D_80105DC8 = 0x80105DC8; // function_owner:jallocStatic
+D_80105DEC = 0x80105DEC; // function_owner:jallocStatic
+D_80105E14 = 0x80105E14; // function_owner:jallocStatic
+D_80105E1C = 0x80105E1C; // function_owner:jallocDump
+D_80105E34 = 0x80105E34; // function_owner:jallocDump
+D_80105E50 = 0x80105E50; // function_owner:jallocDump
+D_80105E5C = 0x80105E5C; // function_owner:jallocDump
+D_80105E90 = 0x80105E90; // function_owner:jallocDump
+D_80105E94 = 0x80105E94; // function_owner:jallocDump
+D_80105EB8 = 0x80105EB8; // function_owner:DMAGetSize
+D_80105ED0 = 0x80105ED0; // function_owner:DMAGetSize
+D_80105EE0 = 0x80105EE0; // function_owner:DMAMemory
+D_80105EEC = 0x80105EEC; // function_owner:DMAMemory
+D_80105EFC = 0x80105EFC; // function_owner:jallocCheck
+D_80105F20 = 0x80105F20; // function_owner:jallocCheck
 
 // code_8010E0D0 owns rcsid run 2, ROM 0x10A0..0x1220 (vram 0x801000A0..
 // 0x80100220). Every literal in the run but the ones below migrates into the
@@ -1015,14 +1015,14 @@ D_80105F20 = 0x80105F20; // function_owner:func_801420E0
 // emits the one copy in the chunk of the FIRST function that uses it, and the
 // owner named here is the first referencing function in text order every
 // time: "fade1.bmp"/"fade2.bmp" are named by func_8010E2F4, func_8010E400 and
-// func_8010E560, "Backdrop" by func_8010E86C and func_8010FC84; "licence.bmp"
+// func_8010E560, "Backdrop" by func_8010E86C and doMenu; "licence.bmp"
 // and "domenu" have one referencing function each.
 //
 // The assembler-pooled double at 4 mod 8: func_801100B8's 4294967296.0 (the
 // unsigned-to-double fix-up constant) sits at 0x801001EC, directly behind
-// func_8010FC84's last float, 1.0f at 0x801001E8. spimdisasm cuts doubles at
+// doMenu's last float, 1.0f at 0x801001E8. spimdisasm cuts doubles at
 // 8-aligned addresses, so it reads 0x801001E8 as one f64 and puts
-// func_801100B8's first four bytes in func_8010FC84's chunk. Typing the two
+// func_801100B8's first four bytes in doMenu's chunk. Typing the two
 // words as f32 puts the cut where the function boundary is.
 //
 // All 22 of those functions are C now and emit these literals themselves, so
@@ -1032,8 +1032,8 @@ D_801000D0 = 0x801000D0; // type:asciz size:0xC function_owner:func_8010E2F4
 D_801000DC = 0x801000DC; // type:asciz size:0xC function_owner:func_8010E2F4
 D_80100130 = 0x80100130; // type:asciz size:0xC function_owner:func_8010E86C
 D_80100144 = 0x80100144; // type:asciz size:0xC function_owner:func_8010E86C
-D_801001D0 = 0x801001D0; // type:asciz size:0x8 function_owner:func_8010FC84
-D_801001E8 = 0x801001E8; // type:f32 size:0x4 function_owner:func_8010FC84
+D_801001D0 = 0x801001D0; // type:asciz size:0x8 function_owner:doMenu
+D_801001E8 = 0x801001E8; // type:f32 size:0x4 function_owner:doMenu
 D_801001EC = 0x801001EC; // type:f32 size:0x4 function_owner:func_801100B8
 
 // code_80114740 owns rcsid run 5 (ROM 0x1624..0x1838) and code_80118B70 run 7
@@ -1565,12 +1565,12 @@ D_801EC772 = 0x801EC772; // defined:True
 
 // src/code_80132940.c's .data (notes/code_80132940_DATA.md), for the same
 // reason as the three above: without these, undefined_syms_auto.txt pins
-// D_801EAB29 (a variable the file defines) and eight odd addresses inside the
+// gSaveSigned (a variable the file defines) and eight odd addresses inside the
 // high-score table, the slots and the default slot to numbers.
-D_801EA9E4 = 0x801EA9E4; // size:0x30
-D_801EAA44 = 0x801EAA44; // size:0xC4
-D_801EAB08 = 0x801EAB08; // size:0x1C
-D_801EAB29 = 0x801EAB29; // defined:True
+gHiScores = 0x801EA9E4; // size:0x30
+gSaveSlots = 0x801EAA44; // size:0xC4
+gSaveSlotDefault = 0x801EAB08; // size:0x1C
+gSaveSigned = 0x801EAB29; // defined:True
 // src/code_8012C5E0.c's .data, the same reason: eight of its variables sit at
 // addresses that are not a multiple of four (the eighth, D_801E76FB, is
 // further down with its type).
@@ -1628,7 +1628,7 @@ D_801E6714 = 0x801E6714; // size:0x4
 // assembly it needed eight: an owner for the shared "ACOSBETTER" string and
 // f32 typing where the period assembler had pooled a double 4 mod 8 behind a
 // float -- 0x80106210, 0x80106228/2C, 0x80106308. They have to come back if
-// any of func_80147260, func_80147704, func_801489F0 is returned to a
+// any of acosTableLerp, quatSlerp, quatToAxisAngle is returned to a
 // pragma.)
 
 // func_80112F80's six ObjB (0x74 each) directly ahead of D_801F6C88. The ROM
@@ -1744,7 +1744,7 @@ D_801E6910 = 0x801E6910; // size:0xA80
 D_801E7390 = 0x801E7390; // size:0xA8
 D_801E743C = 0x801E743C; // size:0x24
 D_801E7500 = 0x801E7500; // size:0xC
-D_801E7530 = 0x801E7530; // size:0x60
+gGameState = 0x801E7530; // size:0x60
 D_801E75B8 = 0x801E75B8; // size:0xC
 D_801E76A0 = 0x801E76A0; // size:0x3
 // src/code_80118B70.c and src/code_8011AB30.c's .data: the same reason.
@@ -1832,3 +1832,21 @@ D_801ED40C = 0x801ED40C; // size:0x20
 // (D_801F652B, which hardcoded_syms.txt names as an offset) is not written as
 // a number.
 D_801F6528 = 0x801F6528; // size:0x4
+// Names given by tools/rename.py (notes/names/*.tsv) to symbols the
+// generated assembly still refers to.
+debugPrint = 0x80139D70; // type:func defined:True
+boot = 0x80139DE8; // type:func defined:True
+gDebugBuf = 0x8025D578; // defined:True
+gIdleThread = 0x801FB6A0; // defined:True
+gMainThread = 0x801FFC98; // defined:True
+gControllerThread = 0x80202060; // defined:True
+gGraphicsThread = 0x8025CF00; // defined:True
+gDisplayListHead = 0x80202240; // defined:True
+gDmaMesgQ = 0x80201008; // defined:True
+gDmaIoMesg = 0x8025D558; // defined:True
+gSched = 0x801FFE60; // defined:True
+gGfxTaskQ = 0x80201020; // defined:True
+gJalloc = 0x8025D690; // defined:True
+gCrcTable = 0x801FB2A0; // defined:True
+gRandSeed = 0x801ED3F0; // defined:True
+gMtxStack = 0x80284870; // defined:True

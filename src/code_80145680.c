@@ -19,49 +19,49 @@ typedef struct FontInfo {
 } FontInfo;
 /* The text is drawn as one sprite of the N64 SDK's sprite library
  * (<PR/sp.h>, through structs.h), D_801ED34C, whose bitmap array
- * func_80146008 fills with the font's glyphs.
+ * textLayout fills with the font's glyphs.
  *
  * The glyph tables are that library's Bitmap arrays too: each font's glyph
- * pointer is one (D_801ECAA4, D_801ECE04), whose buf func_801456DC relocates
+ * pointer is one (D_801ECAA4, D_801ECE04), whose buf textLoadFonts relocates
  * glyph by glyph. They were GlyphEntry views based at +8 (D_801ECAAC,
  * D_801ECE0C) until the data was defined; the code is byte-identical as
  * Bitmap members. */
 extern FontInfo *D_802846F4;
 
 
-extern Gfx *D_80202240;
+extern Gfx *gDisplayListHead;
 
 extern Src *D_802846F0;
 extern s32 D_80106114;
 extern s32 D_80106124;
-extern s32 func_80139CA0(s32 *arg0);
+extern s32 crcString(s32 *arg0);
 
 
 
 extern u8  D_80284F58[];
 extern u8  D_80289458[];
 extern u32 D_8028DA38;
-extern void func_80146008(Sprite *ctx, u8 *text, FontInfo *info, s32 a, s32 b);
+extern void textLayout(Sprite *ctx, u8 *text, FontInfo *info, s32 a, s32 b);
 extern TextEntry *D_802847F8;
 extern s32 D_8010614C;
 extern f32 D_80106134;
 extern f32 D_80106138;
-void func_8014666C(Gfx **gfxp, u8 *text, FontInfo *info);
+void textEmit(Gfx **gfxp, u8 *text, FontInfo *info);
 
 /* Forward declarations for functions defined later in this file. Without these,
  * a call creates an implicit int-returning declaration that then conflicts with
  * the real definition -- and cc1 2.7.2.3 segfaults on that rather than
  * reporting it cleanly.
  */
-void func_80146380(Gfx **arg0);
+void textReset(Gfx **arg0);
 void func_801464BC(s32 arg0, s32 arg1);
 void func_801464FC(s32 arg0, s32 arg1);
 void func_80146468(Gfx **arg0);
 void func_80146594(u8 arg0, u8 arg1, u8 arg2, u8 arg3);
 void func_8014653C(f64 arg0, f64 arg1);
 void func_80146604(s32 arg0);
-u8 *func_801462E0(u8 *str, u8 c);
-void func_80145CEC(TextEntry *node);
+u8 *textFindChar(u8 *str, u8 c);
+void textQueueRemove(TextEntry *node);
 
 
 /* Declared here rather than from <string.h>, and deliberately without
@@ -247,14 +247,14 @@ Bitmap D_801ECE04[82] = {
 FontInfo D_801ED324 = { D_801EC908, D_801ECAA4, 0, NULL, { -3 } };
 FontInfo D_801ED338 = { D_801EC940, D_801ECE04, 0, NULL, { -1 } };
 
-/* The sprite every string is laid out into (func_80146008) and drawn as.
+/* The sprite every string is laid out into (textLayout) and drawn as.
  * Its bitmap array and display-list buffer are .bss arrays sized by
  * nbitmaps and ndisplist. */
 extern Bitmap D_8026A230[960];
 extern Gfx D_8026DE30[11544];
 Sprite D_801ED34C = {
     0, 0,                   /* x, y */
-    0, 0,                   /* width, height: func_80146008 sets them */
+    0, 0,                   /* width, height: textLayout sets them */
     1.0f, 1.0f,             /* scalex, scaley */
     0, 0,                   /* expx, expy */
     SP_TRANSPARENT, 0,      /* attr, zdepth */
@@ -285,7 +285,7 @@ s32 D_801ED3B8 = 10;
 f32 D_801ED3BC = 1.0f;
 
 /* Select which of two tables the global pointer refers to. */
-void func_80145680(u8 arg0) {
+void textSetFont(u8 arg0) {
     if (arg0 == 0) {
         D_802846F4 = &D_801ED324;
     } else {
@@ -297,15 +297,15 @@ void func_80145680(u8 arg0) {
  * per-glyph offsets by the loaded asset's base. Ends by selecting the first
  * font as current.
  */
-void func_801456DC(void) {
+void textLoadFonts(void) {
     s32 n;
     s32 i;
 
     D_80201004 = 0;
     D_802004E0 = 0;
     func_8014F510(10);
-    func_8014FCF8(&D_801EC900, func_80139CA0(&D_80106114), 0);
-    func_8014FCF8(&D_802846F0, func_80139CA0(&D_80106124), 0);
+    func_8014FCF8(&D_801EC900, crcString(&D_80106114), 0);
+    func_8014FCF8(&D_802846F0, crcString(&D_80106124), 0);
     D_801ED324.unkC = D_801EC900;
     D_801ED338.unkC = D_802846F0;
 
@@ -334,7 +334,7 @@ void func_801456DC(void) {
  * computes it once and reuses $v0. The order (0x4804 assigned first) fixes
  * which way round the chain is written.
  */
-void func_801458E8(void) {
+void textQueueInit(void) {
     D_80284800 = D_80284804 = &D_80284800;
     D_80284864 = 0;
 }
@@ -346,7 +346,7 @@ void func_801458E8(void) {
  * allocate the multiply result to $a3 where the ROM reuses $v0 -- 92/94, and no
  * amount of rewriting the C moves it.
  */
-s16 func_80145928(u8 *str, f32 scale, f32 arg2) {
+s16 textWidth(u8 *str, f32 scale, f32 arg2) {
     s16 len;
     s16 i;
     f32 total;
@@ -355,7 +355,7 @@ s16 func_80145928(u8 *str, f32 scale, f32 arg2) {
     total = 0.0f;
     len = strlen(str);
     for (i = 0; i < len; i++) {
-        glyph = func_801462E0(D_802846F4->chars, str[i]);
+        glyph = textFindChar(D_802846F4->chars, str[i]);
         if (glyph == NULL) {
             glyph = D_802846F4->chars;
         }
@@ -376,11 +376,11 @@ s16 func_80145928(u8 *str, f32 scale, f32 arg2) {
  * separate statements -- the ROM stores the intermediate back to the local
  * between them.
  */
-s16 func_80145AA0(u8 *str, s16 index, f32 scale, s32 arg3) {
+s16 textCharWidth(u8 *str, s16 index, f32 scale, s32 arg3) {
     f32 t;
     u8 *g;
 
-    g = func_801462E0(D_802846F4->chars, str[index]);
+    g = textFindChar(D_802846F4->chars, str[index]);
     if (g == NULL) {
         g = D_802846F4->chars;
     }
@@ -396,14 +396,14 @@ s16 func_80145AA0(u8 *str, s16 index, f32 scale, s32 arg3) {
  * D_801EC904 is raised around the list surgery and lowered afterwards, so it
  * reads as a "list is being modified" guard.
  */
-void func_80145B98(TextEntry *entry, s32 centered) {
+void textQueueAdd(TextEntry *entry, s32 centered) {
     TextEntry *head;
     f32 w;
 
     w = 0.0f;
     entry->unk60 = (s32)D_802846F4;
     if (centered != 0) {
-        w = (f32)func_80145928(entry->text, entry->scaleX, entry->scaleY);
+        w = (f32)textWidth(entry->text, entry->scaleX, entry->scaleY);
         entry->x = (s32)((f32)entry->x - w / D_80106134);
         entry->y = (s32)((f32)entry->y - entry->scaleY * D_80106138);
     }
@@ -423,13 +423,13 @@ void func_80145B98(TextEntry *entry, s32 centered) {
  * "D_80284864 = D_80284864 - 1". At -O0 the post-decrement form materialises the
  * result and then moves it into place, which is the extra addu the ROM has.
  */
-void func_80145CEC(TextEntry *node) {
+void textQueueRemove(TextEntry *node) {
     if (node != NULL && node->next != NULL) {
         node->prev->next = node->next;
         node->next->prev = node->prev;
         D_80284864--;
         node->next = NULL;
-        func_80141720(&node);
+        jfree(&node);
     }
 }
 
@@ -438,10 +438,10 @@ void func_80145CEC(TextEntry *node) {
  *
  * Matching notes:
  *   - The guard is an early return, not an if wrapping the whole body.
- *   - next must be latched before the unlink, since func_80145CEC hands the
+ *   - next must be latched before the unlink, since textQueueRemove hands the
  *     entry back to the allocator.
  */
-void func_80145D88(void) {
+void textQueueReap(void) {
     TextEntry *p;
     TextEntry *next;
 
@@ -451,7 +451,7 @@ void func_80145D88(void) {
     for (p = (TextEntry *)D_80284800; p != (TextEntry *)&D_80284800; p = next) {
         next = p->next;
         if (p->state == 2) {
-            func_80145CEC(p);
+            textQueueRemove(p);
         }
     }
 }
@@ -463,13 +463,13 @@ void func_80145D88(void) {
  * init hoisted above it compiles one instruction shorter -- the ROM has a nop
  * after the prologue that only the for-loop form produces.
  */
-void func_80145E30(void) {
+void textQueueClear(void) {
     TextEntry *p;
     TextEntry *next;
 
     for (p = (TextEntry *)D_80284800; p != (TextEntry *)&D_80284800; p = next) {
         next = p->next;
-        func_80145CEC(p);
+        textQueueRemove(p);
     }
 }
 
@@ -477,35 +477,35 @@ void func_80145E30(void) {
 /* Draw every queued entry, then flush. Entries in state 2 are already drawn
  * and skipped; an entry in state 1 is promoted to 2 after being drawn once.
  */
-void func_80145EAC(void) {
+void textQueueDraw(void) {
     TextEntry *p;
 
-    func_80146380(&D_80202240);
+    textReset(&gDisplayListHead);
     for (p = (TextEntry *)D_80284800; p != (TextEntry *)&D_80284800; p = p->next) {
         if (p->state != 2) {
             func_801464FC(p->x - 1, p->y - 1);
             func_80146594(p->r, p->g, p->b, p->a);
             func_8014653C(p->scaleX, p->scaleY);
-            func_8014666C(&D_80202240, p->text, (FontInfo *)p->unk60);
+            textEmit(&gDisplayListHead, p->text, (FontInfo *)p->unk60);
             if (p->state == 1) {
                 p->state = 2;
             }
         }
     }
-    func_80146468(&D_80202240);
+    func_80146468(&gDisplayListHead);
 }
 
 
 /* Lay out a string into the glyph buffer, cols x rows.
  *
  * Matching notes:
- *   - The two size fields use "* 16", not "<< 4"; see func_8014666C.
+ *   - The two size fields use "* 16", not "<< 4"; see textEmit.
  *   - The three counters are advanced in the for clause as a comma expression.
  *     Written as statements at the end of the body they come out in source
  *     order (outIdx, srcIdx, col); the ROM advances col first, which is what
  *     the for-increment produces.
  */
-void func_80146008(Sprite *ctx, u8 *text, FontInfo *font, s32 cols, s32 rows) {
+void textLayout(Sprite *ctx, u8 *text, FontInfo *font, s32 cols, s32 rows) {
     s32 outIdx;
     s32 srcIdx;
     s32 col;
@@ -531,7 +531,7 @@ void func_80146008(Sprite *ctx, u8 *text, FontInfo *font, s32 cols, s32 rows) {
                 buf[outIdx].buf = NULL;
                 srcIdx--;
             } else {
-                g = func_801462E0(font->chars, text[srcIdx]);
+                g = textFindChar(font->chars, text[srcIdx]);
                 if (g != NULL) {
                     buf[outIdx] = font->glyphs[g - font->chars];
                 }
@@ -560,7 +560,7 @@ void func_80146008(Sprite *ctx, u8 *text, FontInfo *font, s32 cols, s32 rows) {
  *   - The tail must not use an explicit else. With one, both arms jump to a
  *     shared epilogue and the instruction order changes.
  */
-u8 *func_801462E0(u8 *str, u8 c) {
+u8 *textFindChar(u8 *str, u8 c) {
     while (*str != 0 && *str != c) {
         str++;
     }
@@ -573,7 +573,7 @@ u8 *func_801462E0(u8 *str, u8 c) {
 /* Reset the text renderer to its default state: white, no offset, size 0x28,
  * and the two default f64 pairs from the constant pool.
  */
-void func_80146380(Gfx **arg0) {
+void textReset(Gfx **arg0) {
     Gfx *sp10;
 
     sp10 = *arg0;
@@ -645,7 +645,7 @@ void func_80146604(s32 arg0) {
  * the global load to a halfword (lhu sym+2); for the multiply form it keeps the
  * full lw the ROM has. Same arithmetic, different codegen.
  */
-void func_8014666C(Gfx **gfxp, u8 *text, FontInfo *info) {
+void textEmit(Gfx **gfxp, u8 *text, FontInfo *info) {
     Sprite *ctx;
     Gfx *gfx;
     Gfx *tmp;
@@ -662,7 +662,7 @@ void func_8014666C(Gfx **gfxp, u8 *text, FontInfo *info) {
     ctx->LUT = (void *)info->unkC->unk20;
     ctx->width = D_801ED39C * 8 + 8;
     ctx->height = D_801ED3A0 * 16 + 8;
-    func_80146008(ctx, text, info, D_801ED39C, D_801ED3A0);
+    textLayout(ctx, text, info, D_801ED39C, D_801ED3A0);
     ctx->expx = info->u10.h.unk12;
     ctx->rsp_dl_next = (Gfx *)D_8028DA38;
     spMove(ctx, D_801ED394, D_801ED398);
@@ -677,7 +677,7 @@ void func_8014666C(Gfx **gfxp, u8 *text, FontInfo *info) {
 }
 
 /* Copy a string, folding lower case to upper case, and terminate it. */
-void func_801468EC(u8 *dst, u8 *src) {
+void textCopyUpper(u8 *dst, u8 *src) {
     s32 i = 0;
 
     while (src[i] != 0) {
@@ -695,9 +695,9 @@ void func_801468EC(u8 *dst, u8 *src) {
 /* Allocate a text entry, populate it from the caller's parameters, copy the
  * string into it, and queue it for drawing. Returns the new entry.
  */
-TextEntry *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy,
+TextEntry *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy,
                      u8 state, u8 *text, u8 centered) {
-    D_802847F8 = func_8013FCDC(100, 0, &D_8010614C);
+    D_802847F8 = jalloc(100, 0, &D_8010614C);
     D_802847F8->x = x;
     D_802847F8->y = y;
     D_802847F8->r = r;
@@ -707,8 +707,8 @@ TextEntry *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy,
     D_802847F8->scaleX = sx * D_801ED3BC;
     D_802847F8->scaleY = sy * D_801ED3BC;
     D_802847F8->state = state & 0xFF;
-    func_801468EC(D_802847F8->text, text);
-    func_80145B98(D_802847F8, centered);
+    textCopyUpper(D_802847F8->text, text);
+    textQueueAdd(D_802847F8, centered);
     return D_802847F8;
 }
 
@@ -722,7 +722,7 @@ TextEntry *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy,
  *   - The digit shift is written "+ 0x90", not "- 0x70". They are the same
  *     value for a u8, but the ROM encodes the positive immediate.
  */
-void func_80146B98(u8 *str) {
+void textEncodeSmall(u8 *str) {
     u8 i;
     u8 len;
 
@@ -749,7 +749,7 @@ void func_80146B98(u8 *str) {
  * ("str[i] >= 0x41 && str[i] <= 0x5A"). The negated form a decompiler produces
  * ("< 0x41 || > 0x5A") inverts the branch sense and shortens the first jump.
  */
-void func_80146CC8(u8 *str) {
+void textEncodeLarge(u8 *str) {
     u8 i;
     u8 len;
 

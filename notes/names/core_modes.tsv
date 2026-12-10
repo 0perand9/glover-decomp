@@ -1,0 +1,30 @@
+# Phase 1 names, part 2: the game-mode state machine (gameLoop's dispatch,
+# notes/CALL_TREE.md "The game-state machine").
+# kind	old	new	scope	evidence
+#
+# Several of these functions name themselves: each hands a label to
+# stopDrawing/startDrawing, whose messages are "Stop Drawing Requested from
+# '%s'" / "Start Drawing Requested from '%s'", i.e. the label is the
+# requester's. The label is camelCased at its visible word boundaries.
+func	func_80155A44	stopDrawing	-	prints "Stop Drawing Requested from '%s'" with its argument, clears the draw flag and waits for the graphics thread to see it
+func	func_80155AE4	startDrawing	-	prints "Start Drawing Requested from '%s'" with its argument, sets the draw flag and waits for the graphics thread to see it
+func	func_8010FC84	doMenu	-	gameLoop's handler for mode 1 (the front end); labels itself "domenu" to stopDrawing/startDrawing; runs the menu state table (func_8010F9C0)
+func	func_8010EBE8	killTitle	-	labels itself "killtitle" to stopDrawing; the front end's teardown (code_8010E0D0.c's header)
+func	func_8011CAF8	freeScn	-	labels itself "freescn" to stopDrawing
+func	func_8011CD50	freeLevel2	-	labels itself "freelevel2" to stopDrawing; prints "\n\nLevel Cleared\n"
+func	func_8011D88C	loadLevel	-	labels itself "loadlevel" to stopDrawing; prints "Loading Level: %s"
+func	func_8011DF60	titleScn	-	labels itself "titlescn" to stopDrawing/startDrawing
+func	func_8011E51C	levelSelect	-	gameLoop's handler for mode 2; labels itself "levelselect"; draws "SELECT LEVEL"
+func	func_8011EAB8	timeTrial	-	gameLoop's handler for mode 15; labels itself "timetrial"
+func	func_8011FF40	stNewLevel	-	labels itself "stnewlevel" to stopDrawing; called (with gGameState's level) for modes 8 and 10, and ends by setting mode 4 or 5
+func	func_80120D18	eolScn	-	gameLoop's handler for mode 7; labels itself "eolscn" (the end-of-level screen: "endlev2.bmp", "eolcl01.bmp")
+func	func_80121FF4	eowScn	-	gameLoop's handler for mode 9; labels itself "eowscn"
+func	func_80122D90	errorScn	-	gameLoop's handler for mode 13; labels itself "errorscn"; draws "PRESS A TO CONTINUE"; the loaders set mode 13 with "LEVEL UNPLAYABLE - ..."
+func	func_8012860C	selLang	-	gameLoop's handler for mode 14; labels itself "sellang"; loads "flaguk.ndo", "flagfr.ndo", "flagge.ndo"
+func	func_80124FF8	gameModeHasWorld	-	0 in modes 1, 2, 3, 7, 11 and 13, 1 otherwise; levelUpdate and graphicsThread test it before touching the world
+func	func_80123514	levelTransition	-	gameLoop calls it in modes 4 and 5 only (it returns otherwise): runs the exit countdowns, then once the fade is done switches on gGameState.unk11 to choose the next mode and level
+func	func_80128DF8	levelExitRequest	-	(reason, freeze, flag): unless an exit is already pending sets gGameState.unk54 bit 0 and unk11 = reason; levelTransition acts on it; six files call it
+func	func_80122F9C	screenFadeUpdate	-	steps gGameState.unk0C toward unk0E (and unk5C toward unk5E) and writes the clamped value as the fade's alpha; graphicsThread calls it each frame
+type	Unk801E7530	GameState	-	the game-state record gGameState; structs.h's comment already calls unk00 the game mode and unk01 the level
+member	unk00	mode	GameState	gameLoop and every handler above switch on it (structs.h: "game mode")
+member	unk01	level	GameState	stNewLevel(gGameState.unk01), "IMP:level:%d" (structs.h: "level")

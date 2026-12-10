@@ -56,7 +56,7 @@
  * any lower.
  *
  * WHAT WAS TRIED AND DID NOT SETTLE IT.  D_8029928C is referenced by both
- * candidates and by func_8011CD50 outside; D_80299250 by func_801B4030 and
+ * candidates and by freeLevel2 outside; D_80299250 by func_801B4030 and
  * three functions higher in code_801B4010, but also by func_801AC2F4 and
  * func_801ACDFC in code_801A8E30 and by two functions outside main1f.  Those
  * are .bss globals, so crossing an object seam proves nothing about it --
@@ -325,14 +325,14 @@ void func_801B4030(NodeJ *n) {
  *    converted back (trunc.w.s / cvt.s.w at 0x801B439C);
  *  - func_801B33A0 (src/code_801AE510.c: the plane of the four in unkD8 with
  *    the largest second float) hands back a pointer that goes straight to
- *    func_80148D0C as a vector: the planes open with their normal;
+ *    vec3AccScaled as a vector: the planes open with their normal;
  *  - the offset `a->unk30 / a->unkD0->unk2C` is written out in both
  *    subtractions; through a temporary the two results swap registers
  *    (525/535);
  *  - `up` is three stores (x and z as `sw $zero`); the chain
  *    `up.x = up.z = 0.0f` builds the zero in an FP register (536 words).
  *    x, z, y and x, y, z are the same bytes;
- *  - func_80147000 is called once, with the integer 10.
+ *  - randInt is called once, with the integer 10.
  */
 void func_801B4078(NodeJ *n, Actor *a, s32 arg2) {
     Vec3f up;
@@ -365,7 +365,7 @@ void func_801B4078(NodeJ *n, Actor *a, s32 arg2) {
             }
         }
         if (a->unkD4 != NULL && a->unkD4->unk09 == 3 && a == &D_802902D8 && D_802004E0 % 10 == 0) {
-            if (func_80147000(10) < 5) {
+            if (randInt(10) < 5) {
                 up.x = 0.0f;
                 up.z = 0.0f;
                 up.y = 1.0f;
@@ -398,7 +398,7 @@ void func_801B4078(NodeJ *n, Actor *a, s32 arg2) {
                 }
             } else if (a->unk58.y < 0.0f && a->unk34.y < n->unk30) {
                 func_801B33A0(a, &plane, &idx);
-                func_80148D0C(&a->unk58, plane, -D_801ED680 / 2.0f);
+                vec3AccScaled(&a->unk58, plane, -D_801ED680 / 2.0f);
             }
         }
         if (n->unk30 <= hi) {
@@ -627,10 +627,10 @@ void func_801B4D90(void) {
              * at 0x801B4EA0, 0x801B4ED4, 0x801B4EE4) inside a loop that has
              * calls in it; direct members give 0/4/8 off one register
              * hoisted out of the loop (330 words). */
-            pos = *(Vec3f *)&a->unkE0[func_80147000(a->unkC8->unk0C->unk14->count)].unk10[func_80147000(3) * 3];
+            pos = *(Vec3f *)&a->unkE0[randInt(a->unkC8->unk0C->unk14->count)].unk10[randInt(3) * 3];
             VSUB(&dir, &pos, &D_8028F8E0.unk34);
-            func_80149568(&dir);
-            func_80148D0C(&pos, &dir, D_801F1B08);
+            vec3Normalize(&dir);
+            vec3AccScaled(&pos, &dir, D_801F1B08);
             p = func_801B66D4(D_801F1B04, &pos, &D_801ED3C4, 0, 0);
             if (p != NULL) {
                 p->unkE8.unk24.desc.unk04 = 0;
@@ -669,7 +669,7 @@ void func_801B4D90(void) {
             if (e->unkE5 == 0 || e->unkE5 == 0x15) {
                 continue;
             }
-            if (func_80148F10(&n->box, &e->act.unk34)) {
+            if (boxContains(&n->box, &e->act.unk34)) {
                 if (e->unkE5 == 0xD) {
                     if ((e->act.unk28 & 0x200080) == 0x200080 && n->unk30 <= e->act.unk34.y + e->act.unk30 && e->act.unk40.y + e->act.unk30 < n->unk30) {
                         e->act.unk24 = 1;
@@ -730,7 +730,7 @@ void func_801B52BC(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Src *ar
     pos.y = y;
     pos.z = z;
     for (i = 1; i <= count; i++) {
-        p = func_8013FCDC(0x90, 1, "Footprint");
+        p = jalloc(0x90, 1, "Footprint");
         p->unk0C = 0;
         if (dir == NULL) {
             vel.x = vel.z = 0.0f;
@@ -822,14 +822,14 @@ void func_801B5490(void) {
     was = D_801F1B14;
     D_801F1B14 = 0;
     for (n = D_80299250.sentinel.prev; n != &D_80299250.sentinel; n = n->prev) {
-        if (func_80148F10(&n->box, &D_8028F8E0.unk34) && D_8028F8E0.unk34.y - 0.0f < n->unk30) {
+        if (boxContains(&n->box, &D_8028F8E0.unk34) && D_8028F8E0.unk34.y - 0.0f < n->unk30) {
             D_801F1B14 = 1;
         }
     }
     if (D_801F1B14) {
-        r = (D_801E7530[0].unk01 == 0x18) ? 0x15 : 0x2B;
-        g = (D_801E7530[0].unk01 == 0x18) ? 0x68 : 0xD0;
-        b = (D_801E7530[0].unk01 == 0x18) ? 0x4C : 0x99;
+        r = (gGameState[0].level == 0x18) ? 0x15 : 0x2B;
+        g = (gGameState[0].level == 0x18) ? 0x68 : 0xD0;
+        b = (gGameState[0].level == 0x18) ? 0x4C : 0x99;
         dist = D_801F1B10;
         alpha = 0;
     } else {
@@ -837,7 +837,7 @@ void func_801B5490(void) {
         g = D_8028D7E0.g;
         b = D_8028D7E0.b;
         dist = D_8028D7E0.min;
-        alpha = (D_801E7530[0].unk01 == 6) ? D_801ED40C[6][3] : 0xFF;
+        alpha = (gGameState[0].level == 6) ? D_801ED40C[6][3] : 0xFF;
     }
     d = D_801ED400.r - r;
     if (ABS(d) > 1.0f) {
@@ -873,7 +873,7 @@ void func_801B5490(void) {
             D_801EC7E0 = 0x46;
         }
         if (D_802902D8.unkD4->unk09 == 3) {
-            switch (func_80147000(100)) {
+            switch (randInt(100)) {
             case 1:
                 func_80178134(0x115, &D_8028F8E0.unk34, 0x3C, 0x80);
                 break;
@@ -897,16 +897,16 @@ void func_801B5490(void) {
         if (!was) {
             D_8029FA70 = -D_802004E0;
         }
-        func_8014915C(&D_801EC7BC, &D_801EC7B0, func_80149724(20.0f, D_802004E0, D_8029FA70) / 10.0f, 2);
+        vec3RotateAxis(&D_801EC7BC, &D_801EC7B0, sineWave(20.0f, D_802004E0, D_8029FA70) / 10.0f, 2);
         for (p = D_802991A0.list.sentinel.next; p != &D_802991A0.list.sentinel; p = p->next) {
-            p->duv[0] = func_801496C8(p->duv[1] + 0.05);
-            p->duv[1] = func_801496C8(p->duv[1] + 0.1);
+            p->duv[0] = angleWrap(p->duv[1] + 0.05);
+            p->duv[1] = angleWrap(p->duv[1] + 0.1);
         }
     } else {
         func_801C0E3C(D_80290420.handle, 0);
         func_801C0C70(D_80290420.handle, 0x50);
         if (!(D_80297BEC & 0x400)) {
-            if (D_801E7530[0].unk01 < 0x2E) {
+            if (gGameState[0].level < 0x2E) {
                 D_801EC7E0 = 0x2D;
             } else {
                 D_801EC7E0 = 0x23;
@@ -915,8 +915,8 @@ void func_801B5490(void) {
         r = D_802988B8;
         g = D_802988B9;
         b = D_802988BA;
-        func_80149398(&D_801EC7BC, &D_801EC7BC, 0.49f, &D_801EC7B0, 0.51f);
-        func_80149568(&D_801EC7BC);
+        vec3Combine(&D_801EC7BC, &D_801EC7BC, 0.49f, &D_801EC7B0, 0.51f);
+        vec3Normalize(&D_801EC7BC);
         for (p = D_802991A0.list.sentinel.next; p != &D_802991A0.list.sentinel; p = p->next) {
             p->duv[0] = p->unk4C[0];
             p->duv[1] = p->unk4C[1];
@@ -965,7 +965,7 @@ void func_801B5490(void) {
 s32 func_801B5F74(Actor *a, NodeJ *n, s32 arg2) {
     s32 ret = 0;
 
-    if (func_80148FA8(&n->box, &a->unk34, a->unk30)) {
+    if (boxContainsRaised(&n->box, &a->unk34, a->unk30)) {
         if (a == &D_802902D8 && D_802902D8.unkD4->unk04 == 3) {
             return 0;
         }
@@ -1023,15 +1023,15 @@ void func_801B614C(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q
     if (D_802004E0 % 3 != 0) {
         return;
     }
-    if (func_80148EBC(pos, &D_8028F8E0.unk34) > D_801EC7A0 + D_801EC7A0) {
+    if (vec3DistSq(pos, &D_8028F8E0.unk34) > D_801EC7A0 + D_801EC7A0) {
         return;
     }
     if (speed < 0.5) {
         slow = 1;
     }
-    p = func_8013FCDC(0x90, 1, "Footprint");
+    p = jalloc(0x90, 1, "Footprint");
     p->unk0C = 0;
-    func_80149374(&pt, pos, vel);
+    vecXZAdd(&pt, pos, vel);
     pt.y = y;
     dir = *(Vec3f *)q;
     speed = MIN(MAX(speed, 1.5), 2.0);

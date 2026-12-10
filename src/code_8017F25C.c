@@ -39,9 +39,9 @@ typedef struct GameCtx {
     /* 0x678 */ s32 unk678;
 } GameCtx;
 
-/* A scheduler client, the SDK's OSScClient: func_8017F9A4 is osScAddClient
+/* A scheduler client, the SDK's OSScClient: schedAddClient is osScAddClient
  * (mask interrupts, store the client's queue, push it on the list) and
- * func_8017FA1C osScRemoveClient. */
+ * schedRemoveClient osScRemoveClient. */
 typedef struct OSScClient {
     /* 0x00 */ struct OSScClient *next;
     /* 0x04 */ OSMesgQueue *msgQ;
@@ -101,7 +101,7 @@ typedef struct Obj_80180024 {
     QueueNode *unk668;
 } Obj_80180024;
 
-extern Obj_80180024 D_801FFE60;
+extern Obj_80180024 gSched;
 
 extern f32 D_80108984;
 /* THIS OBJECT'S UNINITIALISED GLOBALS (part): its .bss from 0x80292C10 to
@@ -111,7 +111,7 @@ extern f32 D_80108984;
  *  - D_80292C10, a byte, is also the top of the third thread's stack, which
  *    lies below it; that stack's base, and so its size, is not shown, and it
  *    is not defined here.
- *  - D_80292C18 is the 0x14-byte mode record func_80180024 copies in and
+ *  - D_80292C18 is the 0x14-byte mode record schedTimerLoop copies in and
  *    out; 8 bytes or more, so on 8 behind the byte.
  *  - D_80292C30 and D_80294C30 are the second and first threads' stacks,
  *    0x2000 bytes each: each thread is given the end of its own, which is the
@@ -141,12 +141,12 @@ extern void memcpy(void *dst, void *src, s32 len);
 u8 D_801EFC90 = 0;
 u8 D_801EFC91 = 2;
 u8 D_801EFC92 = 2;
-/* Handed to func_8017FAF4 as its record. Four bytes by extent. */
+/* Handed to schedBroadcast as its record. Four bytes by extent. */
 u8 D_801EFC94[4] = { 0, 9, 0, 11 };
 /* Two pairs of frame counters, the second pair for the other mode. */
 s16 D_801EFC98[2] = { 0, 0 };
 s16 D_801EFC9C[2] = { 0, 0 };
-extern u8  D_801FFC98[];
+extern u8  gMainThread[];
 extern u8  D_80200168[];
 extern f32 D_80108988;
 extern void func_801C0B70(void *arg0, s32 arg1);
@@ -156,8 +156,8 @@ extern void osSpTaskYield(void);
 extern s32  osSpTaskYielded(OSTask *tp);
 extern void osSpTaskLoad(OSTask *tp);
 extern void osSpTaskStartGo(OSTask *tp);
-extern void func_801804A0(s32 id, char *name);
-extern void func_80180534(s32 id);
+extern void profStart(s32 id, char *name);
+extern void profStop(s32 id);
 extern char D_8010898C[];
 extern char D_80108994[];
 extern char D_80108998[];
@@ -167,31 +167,31 @@ extern char D_80108998[];
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
-void func_8017F200(GameCtx *ctx, u8 arg1);
-void func_8017F25C(GameCtx *ctx, u8 arg1, u8 arg2);
-void *func_8017F660(void *arg0);
-void func_8017F6D0(void *arg0);
-void func_8017F9A4(Sched *arg0, OSScClient *arg1, OSMesgQueue *arg2);
-void func_8017FA1C(Sched *arg0, OSScClient *arg1);
-void func_8017FAF4(Sched *arg0, void *arg1);
-void func_8017FB70(Sched *sc);
-void func_8017FD8C(Sched *sc);
-void func_8017FF5C(Sched *arg0, Fb *arg1);
-void func_80180024(Obj_80180024 *arg0);
+void schedSetRetraceCount(GameCtx *ctx, u8 arg1);
+void schedCreate(GameCtx *ctx, u8 arg1, u8 arg2);
+void *schedGetAudioTaskQ(void *arg0);
+void schedEventThread(void *arg0);
+void schedAddClient(Sched *arg0, OSScClient *arg1, OSMesgQueue *arg2);
+void schedRemoveClient(Sched *arg0, OSScClient *arg1);
+void schedBroadcast(Sched *arg0, void *arg1);
+void schedAudioThread(Sched *sc);
+void schedGfxThread(Sched *sc);
+void schedWaitFramebuffer(Sched *arg0, Fb *arg1);
+void schedTimerLoop(Obj_80180024 *arg0);
 
 /* This object's head was corrected from 0x8017F25C (12 mod 16, which no
- * object start in this ROM is) down to 0x8017F200, so func_8017F200 is this
+ * object start in this ROM is) down to 0x8017F200, so schedSetRetraceCount is this
  * object's FIRST function.  The mechanism is the optimisation level:
- * func_8017F200 builds an -O0 frame pointer (`addu $fp,$sp,$zero`) and the
+ * schedSetRetraceCount builds an -O0 frame pointer (`addu $fp,$sp,$zero`) and the
  * function ending at 0x8017F1F8 below it does not, holding $s0-$s3 and
  * $f20/$f21 across calls instead.  0x03A0F021 occurs 12 times in this object
  * and not once in 0x8015C350-0x8017F200.  See glover.yaml and
  * notes/MAIN1D_CARVE.md. */
-void func_8017F200(GameCtx *ctx, u8 arg1) {
+void schedSetRetraceCount(GameCtx *ctx, u8 arg1) {
     osViSetEvent(ctx->unk074, 0x29A, arg1);
 }
 
-void func_8017F25C(GameCtx *ctx, u8 arg1, u8 arg2) {
+void schedCreate(GameCtx *ctx, u8 arg1, u8 arg2) {
     ModeInfo sp20;
     s16 sp38;
     s16 sp3A;
@@ -234,25 +234,25 @@ void func_8017F25C(GameCtx *ctx, u8 arg1, u8 arg2) {
     osSetEventMesg(9, ctx->unk0E4, 0x29C);
     osSetEventMesg(0xE, ctx->unk074, 0x29D);
 
-    osCreateThread(ctx->unk158, 0x13, func_8017F6D0, ctx, D_80294C30 + 0x2000 / sizeof(u64), 0x78);
+    osCreateThread(ctx->unk158, 0x13, schedEventThread, ctx, D_80294C30 + 0x2000 / sizeof(u64), 0x78);
     osStartThread(ctx->unk158);
-    osCreateThread(ctx->unk308, 0x12, func_8017FB70, ctx, D_80292C30 + 0x2000 / sizeof(u64), 0x6E);
+    osCreateThread(ctx->unk308, 0x12, schedAudioThread, ctx, D_80292C30 + 0x2000 / sizeof(u64), 0x6E);
     osStartThread(ctx->unk308);
-    osCreateThread(ctx->unk4B8, 0x11, func_8017FD8C, ctx, &D_80292C10, 0x64);
+    osCreateThread(ctx->unk4B8, 0x11, schedGfxThread, ctx, &D_80292C10, 0x64);
     osStartThread(ctx->unk4B8);
 }
 
-void *func_8017F660(void *arg0) {
+void *schedGetAudioTaskQ(void *arg0) {
     return (void *)((u8 *)arg0 + 4);
 }
 
 
-void *func_8017F698(void *arg0) {
+void *schedGetGfxTaskQ(void *arg0) {
     return (void *)((u8 *)arg0 + 0x3C);
 }
 
 
-void func_8017F6D0(void *arg0) {
+void schedEventThread(void *arg0) {
     s32 msg = 0;
 
     while (1) {
@@ -264,24 +264,24 @@ void func_8017F6D0(void *arg0) {
             if (D_801EFC98[0] >= D_801EFC91 && D_801EC7C8 == 0) {
                 D_801EFC91 = D_801EFC92;
                 D_801EFC98[0] = 0;
-                func_8017FAF4(arg0, D_801EFC94);
+                schedBroadcast(arg0, D_801EFC94);
             } else if (D_801EC7C8 != 0 && D_801EFC98[0] >= D_801EFC91) {
                 D_801EFC98[0] = D_801EFC91 - 1;
             }
             if (D_801EFC98[1] >= 3) {
                 D_801EFC98[1] = 0;
-                func_8017FAF4(arg0, arg0);
+                schedBroadcast(arg0, arg0);
             }
             if (D_801EFC90 != 0) {
                 D_801EFC90--;
                 if (D_801EFC90 < 8) {
                     D_8028D7E8.unk26 = 0xFF;
-                    D_801E7530[0].unk0C = 0x12C;
+                    gGameState[0].unk0C = 0x12C;
                 }
                 if (D_801EFC90 == 0) {
-                    osStopThread(D_801FFC98);
-                    osStopThread(D_8025CF00);
-                    osStopThread(D_80202060);
+                    osStopThread(gMainThread);
+                    osStopThread(gGraphicsThread);
+                    osStopThread(gControllerThread);
                     osStopThread(D_80200168);
                     if (D_80000300 == 0) {
                         memcpy(&D_801F47B8[D_80292C10], D_80292C18, 0x14);
@@ -291,7 +291,7 @@ void func_8017F6D0(void *arg0) {
             }
             break;
         case 0x29D:
-            func_8017FAF4(arg0, (u8 *)arg0 + 2);
+            schedBroadcast(arg0, (u8 *)arg0 + 2);
             func_801C0B70(D_80290420.handle, 0x14);
             D_801EFC90 = 0x14;
             func_8014D4D0();
@@ -304,7 +304,7 @@ void func_8017F6D0(void *arg0) {
 
 
 
-void func_8017F9A4(Sched *arg0, OSScClient *arg1, OSMesgQueue *arg2) {
+void schedAddClient(Sched *arg0, OSScClient *arg1, OSMesgQueue *arg2) {
     s32 mask;
 
     mask = osSetIntMask(1);
@@ -314,7 +314,7 @@ void func_8017F9A4(Sched *arg0, OSScClient *arg1, OSMesgQueue *arg2) {
     osSetIntMask(mask);
 }
 
-void func_8017FA1C(Sched *arg0, OSScClient *arg1) {
+void schedRemoveClient(Sched *arg0, OSScClient *arg1) {
     OSScClient *cur;
     OSScClient *prev;
     s32 mask;
@@ -338,7 +338,7 @@ void func_8017FA1C(Sched *arg0, OSScClient *arg1) {
 }
 
 
-void func_8017FAF4(Sched *arg0, void *arg1) {
+void schedBroadcast(Sched *arg0, void *arg1) {
     OSScClient *cur;
 
     cur = arg0->clientList;
@@ -349,7 +349,7 @@ void func_8017FAF4(Sched *arg0, void *arg1) {
 }
 
 
-void func_8017FB70(Sched *sc) {
+void schedAudioThread(Sched *sc) {
     OSMesg  sp10 = NULL;
     SCTask *sp14 = NULL;
     SCTask *sp18 = NULL;
@@ -369,13 +369,13 @@ void func_8017FB70(Sched *sc) {
                 sp1C = 2;
             }
         }
-        func_801804A0(7, D_8010898C);
+        profStart(7, D_8010898C);
         sc->unk670 = sp14;
         osSpTaskLoad(&sp14->list);
         osSpTaskStartGo(&sp14->list);
         osRecvMesg(&sc->unk0AC, &sp10, 1);
         sc->unk670 = NULL;
-        func_80180534(7);
+        profStop(7);
         if (sc->unk674 != NULL) {
             osSendMesg(&sc->unk11C, (OSMesg)&sp10, 1);
         }
@@ -392,13 +392,13 @@ void func_8017FB70(Sched *sc) {
 
 
 
-void func_8017FD8C(Sched *sc) {
+void schedGfxThread(Sched *sc) {
     OSMesg  sp10 = NULL;
     SCTask *sp14;
 
     while (1) {
         osRecvMesg(&sc->unk03C, (OSMesg *)&sp14, 1);
-        func_8017FF5C(sc, sp14);
+        schedWaitFramebuffer(sc, sp14);
         if (sc->unk670 != NULL) {
             sc->unk674 = sp14;
             osRecvMesg(&sc->unk11C, &sp10, 1);
@@ -407,13 +407,13 @@ void func_8017FD8C(Sched *sc) {
         sc->unk66C = sp14;
         osSpTaskLoad(&sp14->list);
         osSpTaskStartGo(&sp14->list);
-        func_801804A0(8, D_80108994);
-        func_801804A0(9, D_80108998);
+        profStart(8, D_80108994);
+        profStart(9, D_80108998);
         osRecvMesg(&sc->unk0AC, &sp10, 1);
         sc->unk66C = NULL;
-        func_80180534(8);
+        profStop(8);
         osRecvMesg(&sc->unk0E4, &sp10, 1);
-        func_80180534(9);
+        profStop(9);
         if (sc->unk678 != 0) {
             osViBlack(0);
             sc->unk678 = 0;
@@ -428,7 +428,7 @@ void func_8017FD8C(Sched *sc) {
 
 
 
-void func_8017FF5C(Sched *arg0, Fb *arg1) {
+void schedWaitFramebuffer(Sched *arg0, Fb *arg1) {
     s32 msg;
     QueueNode node;
     void *fb;
@@ -436,14 +436,14 @@ void func_8017FF5C(Sched *arg0, Fb *arg1) {
     msg = 0;
     fb = arg1->unk0C;
     while (osViGetCurrentFramebuffer() == fb || osViGetNextFramebuffer() == fb) {
-        func_8017F9A4(arg0, &node, &arg0->unk11C);
+        schedAddClient(arg0, &node, &arg0->unk11C);
         osRecvMesg(&arg0->unk11C, &msg, 1);
-        func_8017FA1C(arg0, &node);
+        schedRemoveClient(arg0, &node);
     }
 }
 
 
-void func_80180024(Obj_80180024 *arg0) {
+void schedTimerLoop(Obj_80180024 *arg0) {
     OSMesgQueue mq;
     OSMesg msgbuf[8];
     QueueNode node;
@@ -454,7 +454,7 @@ void func_80180024(Obj_80180024 *arg0) {
     msg = 0;
     self = arg0;
     osCreateMesgQueue(&mq, msgbuf, 8);
-    func_8017F9A4(&D_801FFE60, &node, &mq);
+    schedAddClient(&gSched, &node, &mq);
     osSetTimer(&timer, 0, (D_801F43D0 * 19667) / 1000000, &mq, (OSMesg)10);
     while (1) {
         osRecvMesg(&mq, (OSMesg *)&msg, 1);
@@ -464,13 +464,13 @@ void func_80180024(Obj_80180024 *arg0) {
             if (D_801EFC9C[0] >= D_801EFC91 && D_801EC7C8 == 0) {
                 D_801EFC91 = D_801EFC92;
                 D_801EFC9C[0] = 0;
-                func_8017FAF4(self, D_801EFC94);
+                schedBroadcast(self, D_801EFC94);
             } else if (D_801EC7C8 != 0 && D_801EFC9C[0] >= D_801EFC91) {
                 D_801EFC9C[0] = D_801EFC91 - 1;
             }
             if (D_801EFC9C[1] >= 3) {
                 D_801EFC9C[1] = 0;
-                func_8017FAF4(self, self);
+                schedBroadcast(self, self);
             }
         }
     }

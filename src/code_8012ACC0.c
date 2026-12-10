@@ -83,7 +83,7 @@ f32 func_8015B524(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol
 void func_8018C700(s16 arg0, s32 arg1);
 void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
 void func_8014A50C(struct ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
+void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 
 void func_8012AE8C(Seq *seq);
 void func_8012B048(Seq *seq, SeqStep *step);
@@ -111,7 +111,7 @@ void func_8012AD30(s32 arg0) {
     Seq *seq;
     s32 i;
 
-    if (D_801E7530[0].unk01 == 0 && (D_801E7530[0].unk02 == 8 || D_801E7530[0].unk02 == 9)) {
+    if (gGameState[0].level == 0 && (gGameState[0].unk02 == 8 || gGameState[0].unk02 == 9)) {
         return;
     }
     if (D_801EC740 == 0) {
@@ -142,9 +142,9 @@ void func_8012AE00(void) {
         }
     }
     if (n != 0) {
-        D_801E7530[0].unk12 = 1;
+        gGameState[0].unk12 = 1;
     } else {
-        D_801E7530[0].unk12 = 0;
+        gGameState[0].unk12 = 0;
     }
 }
 
@@ -161,7 +161,7 @@ void func_8012AE8C(Seq *seq) {
             func_8012B048(seq, seq->unk10[i]);
             if (seq->unk10[i]->unk08 == 0) {
                 n++;
-            } else if (D_801E7530[0].unk01 != 0x28) {
+            } else if (gGameState[0].level != 0x28) {
                 for (j = 0; j < seq->unk0C; j++) {
                     k = seq->unk10[j]->unk06;
                     if ((k < -1 && k == -seq->unk08) || (k >= 0 && seq->unk10[k]->unk08 != 0)) {
@@ -231,7 +231,7 @@ void func_8012B048(Seq *seq, SeqStep *step) {
 
     switch (step->unk00) {
     case 6:
-        D_802AAFD8.unk0F = step->unk0C.s.unk00 + func_80147000(step->unk0C.s.unk02);
+        D_802AAFD8.unk0F = step->unk0C.s.unk00 + randInt(step->unk0C.s.unk02);
         func_801793DC(0xF8, 200, 0x80, 0x80);
         break;
     case 0:
@@ -311,9 +311,9 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             func_801B66D4(0xF, &step->unk0C.v, &D_801ED3C4, 0, 0);
             func_801B7764(&step->unk0C.v, 5, 0x13);
             for (i = 0; i < 10; i++) {
-                d.x = func_80147000(11) - 5;
-                d.z = func_80147000(11) - 5;
-                d.y = func_80147000(6) + 3;
+                d.x = randInt(11) - 5;
+                d.z = randInt(11) - 5;
+                d.y = randInt(6) + 3;
                 p = func_801B66D4(0x10, &step->unk0C.v, &d, 0, 0);
                 if (p != NULL) {
                     p->act.unk24 = 5;
@@ -324,7 +324,7 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             break;
         case -6:
             D_801E7620 = 1;
-            D_801E7530[0].unk58 = NULL;
+            gGameState[0].unk58 = NULL;
             return;
         case -5:
             D_802996E8[(s32)step->unk0C.f - 1].actor.unk28 &= ~0x11;
@@ -382,12 +382,12 @@ void func_8012B048(Seq *seq, SeqStep *step) {
                 }
             }
         } else {
-            func_80148D0C(pos, &d, step->unk18 / dist);
+            vec3AccScaled(pos, &d, step->unk18 / dist);
         }
         if (step->unk0A == -2) {
-            func_80149318(&D_8028F9C8.unk004.unk34, &D_801F9618);
+            vecXZCopy(&D_8028F9C8.unk004.unk34, &D_801F9618);
             D_8028F9C8.unk004.unk34.y = D_8028F9C8.unk0EC = D_8028F9C8.unk100->y + D_8028F9C8.unk0E8;
-            if (D_801E7530[0].unk01 == 0x28) {
+            if (gGameState[0].level == 0x28) {
                 D_8028F9C8.unk004.unk34 = D_801F9618;
             }
         }
@@ -459,16 +459,16 @@ void func_8012B048(Seq *seq, SeqStep *step) {
 }
 
 s32 func_8012BCA8(void) {
-    func_80155A44("setpresent");
-    func_80145680(0);
-    D_801E7530[0].unk54 = 0;
+    stopDrawing("setpresent");
+    textSetFont(0);
+    gGameState[0].unk54 = 0;
     D_80201004 = 0;
     D_802004E0 = 0;
     func_8011FD80();
-    D_801EAB24 = 6;
+    gSaveSlotIndex = 6;
     func_8011F9F4();
     D_801EC7F0 = 2;
-    func_8011FF40(0x2B);
+    stNewLevel(0x2B);
     func_80177A14(0x3B);
     func_8014D548();
     D_801EC748 = 1;
@@ -494,7 +494,7 @@ void func_8012BD44(void) {
         }
     }
     if (D_802004E0 == 199) {
-        func_80149318(&D_802902D8.unk34, &D_8028F8E0.unk34);
+        vecXZCopy(&D_802902D8.unk34, &D_8028F8E0.unk34);
     } else if (D_802004E0 == 100) {
         func_8018C700(7, -1);
         D_8029F978.unkD8->unk058[0].unk1C = 15.0f;
@@ -502,24 +502,24 @@ void func_8012BD44(void) {
 }
 
 void func_8012BEE0(void) {
-    func_80155A44("setflythru");
-    func_80145680(0);
-    D_801E7530[0].unk54 = 0;
+    stopDrawing("setflythru");
+    textSetFont(0);
+    gGameState[0].unk54 = 0;
     D_80201004 = 0;
     D_802004E0 = 0;
     func_8011FD80();
     D_801EE8E4.x *= 2.0f;
     D_801EE8E4.z *= 2.0f;
-    D_801EAB24 = 6;
-    func_8011FF40(0x2C);
+    gSaveSlotIndex = 6;
+    stNewLevel(0x2C);
     func_8014A50C(&D_801F92F8, "glover.bmp", 0xA5, 0x28, 2, 0);
     if (D_801EC749 == 1) {
-        D_801ED62C = func_801469E4(0xA0, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, D_801EAB30[D_801E7530[0].unk56], 1);
+        D_801ED62C = textPrint(0xA0, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, D_801EAB30[gGameState[0].unk56], 1);
     } else {
-        D_801ED62C = func_801469E4(0xA0, 0x96, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, D_801EAB3C[0], 1);
+        D_801ED62C = textPrint(0xA0, 0x96, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, D_801EAB3C[0], 1);
         if (D_80000300 == 0) {
-            D_801ED630 = func_801469E4(0xA0, 0xB4, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, D_801EAB3C[1], 1);
-            D_801ED634 = func_801469E4(0xA0, 0xD2, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, D_801EAB3C[2], 1);
+            D_801ED630 = textPrint(0xA0, 0xB4, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, D_801EAB3C[1], 1);
+            D_801ED634 = textPrint(0xA0, 0xD2, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, D_801EAB3C[2], 1);
         }
     }
     func_8014D548();
@@ -535,11 +535,11 @@ void func_8012C124(void) {
         D_802996E8[0].actor.unk58.y -= 0.2;
     }
     if (D_801EC749 != 0) {
-        if ((func_801399EC(D_80202218) != 0 && D_801E7530[0].unk5C == 0 && D_801E7530[0].unk0C == 0) || D_802004E0 == 0x929) {
+        if ((func_801399EC(D_80202218) != 0 && gGameState[0].unk5C == 0 && gGameState[0].unk0C == 0) || D_802004E0 == 0x929) {
             func_801793DC(0x3B, 100, 0x80, 0xBE);
             D_801EE8E4.x /= 2.0f;
             D_801EE8E4.z /= 2.0f;
-            func_80128DF8(0xF, 1, 1);
+            levelExitRequest(0xF, 1, 1);
         }
     }
 }

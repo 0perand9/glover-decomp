@@ -39,7 +39,7 @@ void func_8010E6AC(void);
 void func_8010EEF8(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz, f32 sx, f32 sy, f32 sz, s32 alpha);
 void func_8010F94C(void);
 void func_8010F9C0(MenuInput *arg0);
-void func_8010FC84(void);
+void doMenu(void);
 
 /* src/code_8011AB30.c */
 void func_8011AB30(void);
@@ -53,68 +53,68 @@ void func_8011C36C(void);
 /* src/code_8011C7F0.c */
 void func_8011C810(void);
 void func_8011CCF0(void);
-void func_8011D88C(s32 level);
-void func_8011E51C(void);
-void func_8011EAB8(void);
+void loadLevel(s32 level);
+void levelSelect(void);
+void timeTrial(void);
 void func_8011F9F4(void);
 void func_8011FB8C(void);
 void func_8011FD80(void);
 /* Takes the level index as an ordinary int: the two callers below both load
  * the byte with a sign-extending `lb` and pass it with no mask, so the
  * parameter cannot be narrower than the sign-extended value. (code_8011C7F0.c) */
-void func_8011FF40(s32 level);
+void stNewLevel(s32 level);
 void func_80120A90(void);
-void func_80120D18(void);
+void eolScn(void);
 void func_80121FCC(void);
-void func_80121FF4(void);
+void eowScn(void);
 void func_80122D68(void);
-void func_80122D90(void);
-void func_80122F9C(void);
-void func_80123514(void);
+void errorScn(void);
+void screenFadeUpdate(void);
+void levelTransition(void);
 void func_801246AC(Plat *o);
-s32 func_80124FF8(void);
+s32 gameModeHasWorld(void);
 void func_80125040(void);
 void func_80125294(void);
 void func_8012643C(void);
-void func_8012860C(void);
-void func_80128DF8(s32 arg0, s32 arg1, s32 arg2);
+void selLang(void);
+void levelExitRequest(s32 arg0, s32 arg1, s32 arg2);
 s32 func_80128F0C(void);
 void func_8012A738(u8 r, u8 g, u8 b);
 
 /* src/code_8012C2B0.c */
-void func_8012C2B0(u8 *dst, u8 c, s32 n);
-s32 func_8012C3BC(u8 *src, u8 *dst);
+void memFill(u8 *dst, u8 c, s32 n);
+s32 lzssDecode(u8 *src, u8 *dst);
 
 /* src/code_8012C5E0.c */
 void func_8012C5E0(void);
 void func_80132648(void);
 
 /* src/code_80132940.c */
-void func_80132990(void);
-void func_80132A30(void);
-void func_80132A9C(void);
-void func_80132B08(void);
-void func_80132B5C(void);
-void func_80132BB0(void);
-void func_80132C04(void);
-void func_80132C58(void);
-void func_80132CAC(void);
-void func_80132D00(void);
-void func_80132D54(void);
-void func_80132DA8(void);
-void func_80132DFC(s16 arg0);
-void func_80132FF4(void);
-void func_8013305C(void);
-void func_801330C4(void);
-void func_8013312C(void);
-void func_80133194(void);
-void func_801331FC(void);
-void func_80133264(void);
-void func_80133350(void);
-void func_801333D0(void);
-void func_801334F0(void);
-void func_801335A8(u8 arg0);
-void func_801336E8(void);
+void saveQueuePop(void);
+void saveProbe(void);
+void saveQueueClear(void);
+void saveLoadScores(void);
+void saveStoreScores(void);
+void saveLoadTimes(void);
+void saveStoreTimes(void);
+void saveLoadSlots(void);
+void saveStoreSlots(void);
+void saveStoreSignature(void);
+void saveLoadChecksums(void);
+void saveStoreChecksums(void);
+void eepDelay(s16 arg0);
+void eepWriteScores(void);
+void eepReadScores(void);
+void eepWriteTimes(void);
+void eepReadTimes(void);
+void eepWriteSlots(void);
+void eepReadSlots(void);
+void eepCheckSignature(void);
+void eepWriteSignature(void);
+void eepWriteChecksums(void);
+void eepReadChecksums(void);
+void saveRecordSlot(u8 arg0);
+void saveRepair(void);
 
 /* src/code_80133900.c */
 void func_80133900(Actor *actor);
@@ -136,23 +136,23 @@ s32 func_8013990C(u8 pad);
 s32 func_801399EC(u8 pad);
 
 /* src/code_80139D70.c */
-void func_80139D70(s32 arg0);
-void func_80139D94(s32 arg0);
+void debugPrint(s32 arg0);
+void debugCrash(s32 arg0);
 void func_8013A1F4(void);
 void func_8013A284(void);
 void func_8013A6B0(void);
 void func_8013A874(void);
 void func_8013CEEC(void);
-void func_8013D624(s32 arg0, s32 arg1);
+void gfxCloseTask(s32 arg0, s32 arg1);
 
 /* src/code_8013FBC0.c */
-void func_8013FBC0(u8 *ptr, s32 n);
-void func_8013FC38(u8 *base, u32 size);
-void *func_8013FCDC(s32 size, s32 clear, char *name);
-void func_80141720(void * *p);
-void func_80141874(void);
-s32 func_80141C2C(u8 *start, u8 *end);
-void func_80141DD8(u8 *dst, u8 *start, u8 *end);
+void memZero(u8 *ptr, s32 n);
+void jallocInit(u8 *base, u32 size);
+void *jalloc(s32 size, s32 clear, char *name);
+void jfree(void * *p);
+void jallocDump(void);
+s32 DMAGetSize(u8 *start, u8 *end);
+void DMAMemory(u8 *dst, u8 *start, u8 *end);
 
 /* src/code_801425D0.c */
 void func_80142700(Actor *actor, s32 flags);
@@ -163,54 +163,54 @@ void func_801437E4(Actor *a);
 void func_80144AF8(Actor *a, f32 sx, f32 sz);
 
 /* src/code_80145680.c */
-void func_80145680(u8 arg0);
-void func_801456DC(void);
-void func_801458E8(void);
-s16 func_80145928(u8 *str, f32 scale, f32 arg2);
-void func_80145D88(void);
-void func_80145E30(void);
-void func_80145EAC(void);
+void textSetFont(u8 arg0);
+void textLoadFonts(void);
+void textQueueInit(void);
+s16 textWidth(u8 *str, f32 scale, f32 arg2);
+void textQueueReap(void);
+void textQueueClear(void);
+void textQueueDraw(void);
 
 /* src/code_80147000.c */
-s32 func_80147000(s32 n);
-void func_8014707C(void);
-void func_80147094(Vec3f *dst, Vec3f *a, Vec3f *b);
-void func_801470F8(Vec3f *dst, Vec3f *src);
-f32 func_80147114(f32 x);
-void func_801473BC(void);
-void func_801488C0(Quat *dst, Quat *a, Quat *b);
-void func_80148C3C(Quat *dst, Quat *src);
-void func_80148CC8(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s);
-void func_80148D0C(Vec3f *a, Vec3f *b, f32 s);
-void func_80148D50(Vec3f *a, Vec3f *b, f32 s);
-void func_80148D80(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s);
-f32 func_80148DB0(Vec3f *a, Vec3f *b);
-f32 func_80148E48(Vec3f *a, Vec3f *b);
-f32 func_80148EBC(Vec3f *a, Vec3f *b);
-s32 func_80148F10(Box *b, Vec3f *p);
-s32 func_80148FA8(Box *b, Vec3f *p, f32 extra);
-s32 func_80149044(Box *b, Vec3f *p);
-void func_801490AC(Vec3f *dst, Vec3f *src, f32 angle);
-void func_8014915C(Vec3f *dst, Vec3f *src, f32 angle, s8 axis);
-void func_801492D4(Vec3f *v);
-void func_801492FC(Vec3f *v);
-void func_80149318(Vec3f *dst, Vec3f *src);
-void func_8014932C(Vec3f *a, Vec3f *b);
-void func_80149350(Vec3f *a, Vec3f *b);
-void func_80149374(Vec3f *dst, Vec3f *a, Vec3f *b);
-void func_80149398(Vec3f *dst, Vec3f *a, f32 sa, Vec3f *b, f32 sb);
-void func_801493EC(Vec3f *dst, Vec3f *a, f32 sa, Vec3f *b, f32 sb);
-void func_80149428(Vec3f *dst, Vec3f *a, Vec3f *b);
-f32 func_8014944C(f32 a, f32 b);
-f32 func_801494CC(f32 a, f32 b);
-void func_80149568(Vec3f *v);
-void func_80149604(Vec3f *v);
-f32 func_801496C8(f32 a);
-f32 func_80149724(f32 period, f32 offset, s32 t);
-void func_80149750(void);
-void func_80149834(MtxF *m);
-void func_801498CC(void);
-void func_801499A0(Vec3f *dst, Vec3f *src, Quat *q);
+s32 randInt(s32 n);
+void randReset(void);
+void vec3Cross(Vec3f *dst, Vec3f *a, Vec3f *b);
+void vecXZPerp(Vec3f *dst, Vec3f *src);
+f32 acosTable(f32 x);
+void atanTableInit(void);
+void quatMul(Quat *dst, Quat *a, Quat *b);
+void axisAngleToQuat(Quat *dst, Quat *src);
+void vec3AddScaled(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s);
+void vec3AccScaled(Vec3f *a, Vec3f *b, f32 s);
+void vecXZAccScaled(Vec3f *a, Vec3f *b, f32 s);
+void vecXZAddScaled(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s);
+f32 vecXZDist(Vec3f *a, Vec3f *b);
+f32 vec3Dist(Vec3f *a, Vec3f *b);
+f32 vec3DistSq(Vec3f *a, Vec3f *b);
+s32 boxContains(Box *b, Vec3f *p);
+s32 boxContainsRaised(Box *b, Vec3f *p, f32 extra);
+s32 boxContainsXZ(Box *b, Vec3f *p);
+void vec3RotateY(Vec3f *dst, Vec3f *src, f32 angle);
+void vec3RotateAxis(Vec3f *dst, Vec3f *src, f32 angle, s8 axis);
+void vec3Negate(Vec3f *v);
+void vecXZNegate(Vec3f *v);
+void vecXZCopy(Vec3f *dst, Vec3f *src);
+void vecXZAddTo(Vec3f *a, Vec3f *b);
+void vecXZSubFrom(Vec3f *a, Vec3f *b);
+void vecXZAdd(Vec3f *dst, Vec3f *a, Vec3f *b);
+void vec3Combine(Vec3f *dst, Vec3f *a, f32 sa, Vec3f *b, f32 sb);
+void vecXZCombine(Vec3f *dst, Vec3f *a, f32 sa, Vec3f *b, f32 sb);
+void vecXZSub(Vec3f *dst, Vec3f *a, Vec3f *b);
+f32 angleDist(f32 a, f32 b);
+f32 angleDiff(f32 a, f32 b);
+void vec3Normalize(Vec3f *v);
+void vecXZNormalize(Vec3f *v);
+f32 angleWrap(f32 a);
+f32 sineWave(f32 period, f32 offset, s32 t);
+void mtxStackInit(void);
+void mtxStackPush(MtxF *m);
+void mtxStackPop(void);
+void vec3RotateQuat(Vec3f *dst, Vec3f *src, Quat *q);
 
 /* src/code_8014A5C0.c */
 void func_8014A9D8(void);
@@ -256,8 +256,8 @@ void func_80151FD0(ActSkel **out, s32 key, u8 *name, s32 verbose);
 void func_80152330(void * *out, s32 arg1);
 s32 func_80152498(s32 count);
 s32 func_801526C4(s32 count);
-void func_80155A44(s32 arg0);
-void func_80155AE4(s32 arg0);
+void stopDrawing(s32 arg0);
+void startDrawing(s32 arg0);
 
 /* src/code_80155B90.c */
 /* Defined in code_80155B90.c on a view of its own; what it is handed here is
@@ -345,10 +345,10 @@ Plat *func_8017DBD8(Plat *n, s32 id);
 void func_8017E49C(void);
 
 /* src/code_8017F25C.c */
-void *func_8017F698(void *arg0);
+void *schedGetGfxTaskQ(void *arg0);
 
 /* src/code_801802E0.c */
-void func_801802E0(void);
+void profInit(void);
 
 /* src/code_80180A80.c */
 void func_80180A80(void);

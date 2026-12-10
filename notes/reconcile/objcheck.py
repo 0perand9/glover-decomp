@@ -30,6 +30,14 @@ and a changed layout shows up as changed sizes.
 It takes over when a function is decompiled or a pragma changes: that is a
 real change to the object, so re-run `save` after the `make verify` that
 accepts it.
+
+Renamed symbols (tools/rename.py, notes/names/*.tsv) are read back under the
+name the table renamed them from, before anything else looks at them: the
+address of `jalloc` is that of func_8013FCDC, and an object that defines
+`jalloc` where the baseline's defined func_8013FCDC has the same symbols. So a
+rename batch is checked against the baseline it started from, and the
+baseline needs no re-save for it. A rename chain (a -> b, then b -> c) is
+followed to its start.
 """
 import glob
 import hashlib
@@ -52,6 +60,26 @@ def sha(b):
 
 
 _ADDR = None
+_CANON = None
+
+
+def canonical(name):
+    """The name a renamed symbol had before notes/names/*.tsv renamed it."""
+    global _CANON
+    if _CANON is None:
+        _CANON = {}
+        for f in sorted(glob.glob(os.path.join(ROOT, "notes", "names", "*.tsv"))):
+            for ln in open(f):
+                if not ln.strip() or ln.lstrip().startswith("#"):
+                    continue
+                c = [x.strip() for x in ln.rstrip("\n").split("\t")]
+                if len(c) >= 3 and c[0] in ("func", "var", "static"):
+                    _CANON[c[2]] = c[1]
+    seen = set()
+    while name in _CANON and name not in seen:
+        seen.add(name)
+        name = _CANON[name]
+    return name
 
 
 def address(name):
@@ -67,6 +95,7 @@ def address(name):
                 m = re.match(r"\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*0x([0-9A-Fa-f]+)\s*;", ln)
                 if m:
                     _ADDR.setdefault(m.group(1), int(m.group(2), 16))
+                    _ADDR.setdefault(canonical(m.group(1)), int(m.group(2), 16))
         # Last: the RSP microcode's SDK names (rspbootTextEnd, aspMainDataStart,
         # ...), which build/rsp/*.o define rather than a linker_scripts line
         # (Makefile). Their address is the one the link gave them, so this
@@ -179,7 +208,7 @@ def digest(path):
         for i in range(symtab["size"] // 16):
             name, value, size, info, other, shndx = struct.unpack_from(">IIIBBH", symtab["data"], i * 16)
             sec = {0: "UND", 0xFFF1: "ABS", 0xFFF2: "COMMON"}.get(shndx) or (secs[shndx]["sname"] if shndx < len(secs) else hex(shndx))
-            n = cstr(strtab, name)
+            n = canonical(cstr(strtab, name))
             if info & 0xF == 3:      # section symbol
                 n = sec
             syms.append(dict(name=n, value=value, size=size, info=info, other=other, sec=sec))

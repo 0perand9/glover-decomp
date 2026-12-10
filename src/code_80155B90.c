@@ -79,7 +79,7 @@ s32 D_801ED8E0 = 0;
  *
  * THE HEAD IS 0x80155B90, AND THREE INDEPENDENT MECHANISMS PROVE IT:
  *
- * 1. FILL. func_80155AE4's jr $ra is at 0x80155B78 and its delay slot at
+ * 1. FILL. startDrawing's jr $ra is at 0x80155B78 and its delay slot at
  *    0x80155B7C; the twelve bytes "14000000 03000000 0A000000" at 0x80155B84
  *    are the SN object record padding that object up to 0x80155B90. Non-zero,
  *    three words, above an already-spent delay slot -- so neither a delay
@@ -183,7 +183,7 @@ void func_8015BE58(Poly *arg0);
 void func_80158D44(Vec3f *arg0, Vec3f *arg1);
 f32 func_80158DC4(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3);
 
-extern void func_801484F0(Quat *q, f32 *m);
+extern void quatToMtx(Quat *q, f32 *m);
 void func_8015739C(s32 n, Poly *polys, s32 i);
 
 
@@ -217,12 +217,12 @@ void func_80155B90(Actor *obj, Vec3f *arg1, f32 arg2) {
         if (obj->unk34.y < arg1->y) {
             obj->unkD8->unk188 = 1;
         }
-        func_80148D0C(&obj->unk34, &d, dist + obj->unk30 - arg2);
+        vec3AccScaled(&obj->unk34, &d, dist + obj->unk30 - arg2);
         dot = obj->unk58.x * d.x + obj->unk58.y * d.y + obj->unk58.z * d.z;
         if (dot < 0.0f) {
-            func_80148D0C(&obj->unk58, &d, -dot);
+            vec3AccScaled(&obj->unk58, &d, -dot);
         }
-        func_80148D0C(&obj->unk58, &d, dist + obj->unk30 - arg2);
+        vec3AccScaled(&obj->unk58, &d, dist + obj->unk30 - arg2);
     }
 }
 
@@ -309,7 +309,7 @@ void func_80155D54(Actor *a) {
             ok = 1;
             if (o->unkD4 != NULL && o->unkD4->unk0C != NULL) {
                 if ((a == &D_802902D8 && o == &D_8029F978) || (a == &D_8029F978 && o == &D_802902D8)) {
-                    if (func_80148E48(&D_802902D8.unk34, &D_8029F978.unk34) <=
+                    if (vec3Dist(&D_802902D8.unk34, &D_8029F978.unk34) <=
                         D_802902D8.unk30 + D_8029F978.unkD8->unk058[0].unk18) {
                         D_8028FBD8.unk532 = 1;
                     }
@@ -359,7 +359,7 @@ void func_80155D54(Actor *a) {
                         v.x = v.y = v.z = 0.0f;
                         q = o->unk34;
                     } else {
-                        func_801499A0(&v, &o->unkD8->unk058[j].unk00, &o->unk9C);
+                        vec3RotateQuat(&v, &o->unkD8->unk058[j].unk00, &o->unk9C);
                         q.x = o->unk34.x + v.x;
                         q.y = o->unk34.y + v.y;
                         q.z = o->unk34.z + v.z;
@@ -372,7 +372,7 @@ void func_80155D54(Actor *a) {
                     dist = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
                     if (dist <= rsum) {
                         if (rsum / 2.0f <= a->unk74 + o->unk74) {
-                            func_80148CC8(&a->unk34, &a->unk40, &a->unk58, 0.5f);
+                            vec3AddScaled(&a->unk34, &a->unk40, &a->unk58, 0.5f);
                             pA.x = a->unk34.x + pB.x;
                             pA.y = a->unk34.y + pB.y;
                             pA.z = a->unk34.z + pB.z;
@@ -470,7 +470,7 @@ void func_80155D54(Actor *a) {
                         if (a->unk20 == 2) {
                             o->unk28 |= 0x4000000;
                             if (!soft) {
-                                if (D_801E7530[0].unk01 == 0x28 && o->unkD4->unk00 == 1) {
+                                if (gGameState[0].level == 0x28 && o->unkD4->unk00 == 1) {
                                     a->unk24 = 1;
                                     func_801AA8D4(a);
                                 }
@@ -502,7 +502,7 @@ void func_80155D54(Actor *a) {
                         } else if (o->unk20 == 2) {
                             a->unk28 |= 0x4000000;
                             if (!soft) {
-                                if (D_801E7530[0].unk01 == 0x28 && a->unkD4->unk00 == 1) {
+                                if (gGameState[0].level == 0x28 && a->unkD4->unk00 == 1) {
                                     o->unk24 = 1;
                                     func_801AA8D4(o);
                                 }
@@ -581,7 +581,7 @@ void func_80155D54(Actor *a) {
                             n2.x *= s;
                             n2.y *= s;
                             n2.z *= s;
-                            func_80148CC8(&r, &rv, &n2, -o->unkD0->unk00 / a->unkD0->unk00);
+                            vec3AddScaled(&r, &rv, &n2, -o->unkD0->unk00 / a->unkD0->unk00);
                             if (o->unk20 == 4) {
                                 r.x *= 2.0f;
                                 r.y *= 2.0f;
@@ -618,7 +618,7 @@ void func_80155D54(Actor *a) {
                                     } else {
                                         t -= 0.5;
                                     }
-                                    func_80148D0C(&a->unk34, &d, t);
+                                    vec3AccScaled(&a->unk34, &d, t);
                                 }
                                 if (o->unkD0->unk00 != 999999.0f) {
                                     t = (dist - rsum) * a->unkD0->unk00 / e;
@@ -627,7 +627,7 @@ void func_80155D54(Actor *a) {
                                     } else {
                                         t -= 0.5;
                                     }
-                                    func_80148D0C(&o->unk34, &d, t);
+                                    vec3AccScaled(&o->unk34, &d, t);
                                 }
                             }
                         }
@@ -658,7 +658,7 @@ f32 func_801570AC(MdlMesh *mesh, Vec3f *pos, Poly *polys, Vec3f *scale, Quat *ro
     f32 len;
     f32 max;
 
-    func_801484F0(rot, m);
+    quatToMtx(rot, m);
     max = 0.0f;
     for (i = 0; i < mesh->count; i++) {
         p = &polys[i];
@@ -683,8 +683,8 @@ f32 func_801570AC(MdlMesh *mesh, Vec3f *pos, Poly *polys, Vec3f *scale, Quat *ro
             sp20.x = *(p->unk10 + 6) - *(p->unk10 + 0);
             sp20.y = *(p->unk10 + 7) - *(p->unk10 + 1);
             sp20.z = *(p->unk10 + 8) - *(p->unk10 + 2);
-            func_80147094((Vec3f *)&p->unk00, &sp10, &sp20);
-            func_80149568((Vec3f *)&p->unk00);
+            vec3Cross((Vec3f *)&p->unk00, &sp10, &sp20);
+            vec3Normalize((Vec3f *)&p->unk00);
             for (j = 0; j < 3; j++) {
                 *(p->unk10 + j * 3) += pos->x;
                 *(p->unk10 + j * 3 + 1) += pos->y;
@@ -739,9 +739,9 @@ void func_8015739C(s32 n, Poly *polys, s32 i) {
     f32 d;
 
     p = &polys[i];
-    if (func_80148E48((Vec3f *)(p->unk10 + 0), (Vec3f *)(p->unk10 + 3)) < 0.001 ||
-        func_80148E48((Vec3f *)(p->unk10 + 0), (Vec3f *)(p->unk10 + 6)) < 0.001 ||
-        func_80148E48((Vec3f *)(p->unk10 + 6), (Vec3f *)(p->unk10 + 3)) < 0.001) {
+    if (vec3Dist((Vec3f *)(p->unk10 + 0), (Vec3f *)(p->unk10 + 3)) < 0.001 ||
+        vec3Dist((Vec3f *)(p->unk10 + 0), (Vec3f *)(p->unk10 + 6)) < 0.001 ||
+        vec3Dist((Vec3f *)(p->unk10 + 6), (Vec3f *)(p->unk10 + 3)) < 0.001) {
         *(p->unk10 + 18) = *(p->unk10 + 19) = *(p->unk10 + 20) = -1.0f;
         return;
     }
@@ -759,10 +759,10 @@ void func_8015739C(s32 n, Poly *polys, s32 i) {
         }
         for (k = 0; k < 3; k++) {
             for (l = 0; l < 3; l++) {
-                if (func_80148E48((Vec3f *)(p->unk10 + k * 3), (Vec3f *)(polys[j].unk10 + l * 3)) < 0.01) {
+                if (vec3Dist((Vec3f *)(p->unk10 + k * 3), (Vec3f *)(polys[j].unk10 + l * 3)) < 0.01) {
                     next = (k + 1) % 3;
                     for (m = 0; m < 3; m++) {
-                        if (func_80148E48((Vec3f *)(p->unk10 + next * 3), (Vec3f *)(polys[j].unk10 + m * 3)) < 0.01) {
+                        if (vec3Dist((Vec3f *)(p->unk10 + next * 3), (Vec3f *)(polys[j].unk10 + m * 3)) < 0.01) {
                             *(p->unk10 + k + 18) = -1.0f;
                             *(polys[j].unk10 + edge[l + m - 1] + 18) = -1.0f;
                         }
@@ -904,7 +904,7 @@ void func_80157708(Actor *a) {
         if (a == &D_8028F8E0 && (o->unk28 & 0x20000000)) {
             continue;
         }
-        if (func_80148EBC(&a->unk34, &o->unk34) > r) {
+        if (vec3DistSq(&a->unk34, &o->unk34) > r) {
             continue;
         }
         for (i = 0; i < o->unkC8->unk0C->unk14->count; i++) {
@@ -954,7 +954,7 @@ void func_80157708(Actor *a) {
         return;
     }
 done:
-    if (a->unk20 == 2 || D_801E7530[0].unk01 == 0x13) {
+    if (a->unk20 == 2 || gGameState[0].level == 0x13) {
         if (D_801ED8E0 != 0 || (a->unkD8->unk000[0] != NULL && D_8028F880[0] == NULL)) {
             vol = 0.0f;
             for (j = 0; j < D_801ED8D4; j++) {
@@ -964,26 +964,26 @@ done:
             }
             if (a == &D_8029F978) {
                 if (D_8029F468.unk15C != 0.0f) {
-                    func_80178134(0x88, &a->unk34, vol, func_80147000(0x38) + 100);
+                    func_80178134(0x88, &a->unk34, vol, randInt(0x38) + 100);
                 } else {
                     switch (D_8029F468.unk1F) {
                     case 0:
-                        func_80178134(0x83, &D_8029F978.unk34, vol, func_80147000(0x38) + 100);
+                        func_80178134(0x83, &D_8029F978.unk34, vol, randInt(0x38) + 100);
                         break;
                     case 1:
-                        func_80178134(0x84, &D_8029F978.unk34, vol, func_80147000(0x28) + 20);
+                        func_80178134(0x84, &D_8029F978.unk34, vol, randInt(0x28) + 20);
                         break;
                     case 2:
-                        func_80178134(0x85, &D_8029F978.unk34, vol, func_80147000(0x38) + 100);
+                        func_80178134(0x85, &D_8029F978.unk34, vol, randInt(0x38) + 100);
                         break;
                     case 3:
-                        func_80178134(0x86, &D_8029F978.unk34, vol, func_80147000(0x24) + 110);
+                        func_80178134(0x86, &D_8029F978.unk34, vol, randInt(0x24) + 110);
                         break;
                     case 4:
-                        func_80178134(0x87, &D_8029F978.unk34, vol, func_80147000(0x38) + 100);
+                        func_80178134(0x87, &D_8029F978.unk34, vol, randInt(0x38) + 100);
                         break;
                     case 6:
-                        func_80178134(0x89, &D_8029F978.unk34, vol, func_80147000(0x24) + 110);
+                        func_80178134(0x89, &D_8029F978.unk34, vol, randInt(0x24) + 110);
                         break;
                     }
                 }
@@ -1004,7 +1004,7 @@ done:
         if (a->unk28 & 1) {
             VSUB(&a->unk58, &a->unk34, &a->unk40);
         } else {
-            func_80149428(&a->unk58, &a->unk34, &a->unk40);
+            vecXZSub(&a->unk58, &a->unk34, &a->unk40);
         }
         if (D_801EEB60 != 0 && (a->unk28 & 1) && ABS(a->unk58.y) < 0.1) {
             a->unk58.y = a->unk58.y - D_801ED680 / 7.0f;
@@ -1015,7 +1015,7 @@ done:
             a->unk58.z *= D_8028F8C4 / len;
         }
         if (a->unkD4 != NULL && a->unkD4->unk08 != 0) {
-            func_80149568(&a->unk58);
+            vec3Normalize(&a->unk58);
             a->unk58.x *= a->unk74;
             a->unk58.y *= a->unk74;
             a->unk58.z *= a->unk74;
@@ -1035,7 +1035,7 @@ done:
             if ((D_801ED8D4 == 0 || a->unkD8->unk188 == 0) && a->unk58.y < -3.75 &&
                 (D_801ED8D4 == 0 || (D_801ED8D4 == 1 && a->unkD8->unk000[0] == D_8028F89C))) {
                 for (i = 0; i <= D_801ED688; i++) {
-                    func_80149398(&tmp, &a->unk34, i / D_801ED688, &a->unk40, 1.0 - i / D_801ED688);
+                    vec3Combine(&tmp, &a->unk34, i / D_801ED688, &a->unk40, 1.0 - i / D_801ED688);
                     VADD(&tmp, &tmp, &D_801ED68C[D_801ED8DC]);
                     if (func_80158DC4(&tmp, D_8028F89C, a->unkD8->unk058[D_801ED8DC].unk18, &hit) != 0.0f) {
                         skip = 0;
@@ -1069,8 +1069,8 @@ done:
                     VSCALE(&c, 1.0 / 3.0);
                     VSUB(&c, &c, &a->unk34);
                     if (VDOT(&mv2, &c) > 0.0f && VDOT(&a->unk58, &c) > 0.0f) {
-                        func_80139D70(sprintf(D_8025D578, "COLLISION PROB FOUND!!!!!!!!!!!!!!!!!!!!\n"));
-                        func_801492D4(&mv2);
+                        debugPrint(sprintf(gDebugBuf, "COLLISION PROB FOUND!!!!!!!!!!!!!!!!!!!!\n"));
+                        vec3Negate(&mv2);
                     }
                 }
             }
@@ -1078,21 +1078,21 @@ done:
                 a->unk40 = a->unk34;
             }
             VADD(&mv2, &mv2, &D_801ED68C[D_801ED8DC]);
-            func_80149568(&mv2);
-            func_80148CC8(&a->unk34, &D_8028F890, &mv2, a->unkD8->unk058[D_801ED8DC].unk18);
+            vec3Normalize(&mv2);
+            vec3AddScaled(&a->unk34, &D_8028F890, &mv2, a->unkD8->unk058[D_801ED8DC].unk18);
             VSUB(&a->unk34, &a->unk34, &D_801ED68C[D_801ED8DC]);
             if (D_8028F89C != NULL) {
                 a->unk58.x = tmp.x - D_8028F890.x;
                 a->unk58.y = tmp.y - D_8028F890.y;
                 a->unk58.z = tmp.z - D_8028F890.z;
-                func_80149568(&a->unk58);
+                vec3Normalize(&a->unk58);
                 a->unk58.x *= a->unk74 * a->unkD0->unk20;
                 a->unk58.y *= a->unk74 * a->unkD0->unk20;
                 a->unk58.z *= a->unk74 * a->unkD0->unk20;
             } else {
                 VSUB(&a->unk58, &a->unk34, &a->unk40);
                 if ((D_801ED8D4 == 0 || a->unkD8->unk188 == 0) && vy < -3.75) {
-                    func_80149568(&a->unk58);
+                    vec3Normalize(&a->unk58);
                     a->unk58.x *= a->unk74 * a->unkD0->unk20;
                     a->unk58.y *= a->unk74 * a->unkD0->unk20;
                     a->unk58.z *= a->unk74 * a->unkD0->unk20;
@@ -1146,9 +1146,9 @@ done:
         tmp.y += a->unkD8->unk000[i]->unk04;
         tmp.z += a->unkD8->unk000[i]->unk08;
     }
-    func_80149568(&tmp);
-    func_80148D0C(&a->unk34, &tmp, len);
-    func_80148D0C(&a->unk58, &tmp, len / 2.5);
+    vec3Normalize(&tmp);
+    vec3AccScaled(&a->unk34, &tmp, len);
+    vec3AccScaled(&a->unk58, &tmp, len / 2.5);
 }
 
 /* Reflects the unit vector arg0 in the plane whose normal is arg1.
@@ -1158,10 +1158,10 @@ done:
 __inline void func_80158D44(Vec3f *arg0, Vec3f *arg1) {
     f32 d;
 
-    func_80149568(arg0);
+    vec3Normalize(arg0);
     d = -(arg0->x * arg1->x + arg0->y * arg1->y + arg0->z * arg1->z);
-    func_80148D0C(arg0, arg1, d + d);
-    func_80149568(arg0);
+    vec3AccScaled(arg0, arg1, d + d);
+    vec3Normalize(arg0);
 }
 
 f32 func_80158DC4(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3) {
@@ -1180,7 +1180,7 @@ f32 func_80158DC4(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3) {
         if (t < 0.0f || t > *(arg1->unk10 + i + 18)) {
             continue;
         }
-        func_80148CC8(arg3, (Vec3f *)&arg1->unk10[i * 3], (Vec3f *)&arg1->unk10[i * 3 + 9], t);
+        vec3AddScaled(arg3, (Vec3f *)&arg1->unk10[i * 3], (Vec3f *)&arg1->unk10[i * 3 + 9], t);
         d.x = arg0->x - arg3->x;
         d.y = arg0->y - arg3->y;
         d.z = arg0->z - arg3->z;
@@ -1202,8 +1202,8 @@ void func_801B52BC(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Src *ar
 void func_801B3408(void);
 s32 func_8016225C(Actor *arg0, Plat *arg1);
 void func_8015CE38(Vec3f *arg0, Plat *arg1, Vec3f *arg2, s32 arg3);
-void func_801489F0(Quat *dst, Quat *src);
-f32 func_80147460(f32 y, f32 x);
+void quatToAxisAngle(Quat *dst, Quat *src);
+f32 atan2Table(f32 y, f32 x);
 
 /* A vector against a plane's normal. */
 #define PDOT(v, p) ((v)->x * (p)->unk00 + (v)->y * (p)->unk04 + (v)->z * (p)->unk08)
@@ -1358,7 +1358,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
             }
             axis = 0;
             while (d > 0.0f) {
-                func_80149398(&pos, &pos, 0.9f, &a->unk40, 0.1f);
+                vec3Combine(&pos, &pos, 0.9f, &a->unk40, 0.1f);
                 d = -(pos.x * n->x + pos.y * n->y + pos.z * n->z + p->unk0C);
                 if (++axis == 20) {
                     pos = a->unk40;
@@ -1370,7 +1370,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
         if (r < -d) {
             continue;
         }
-        func_80148CC8(&proj, &pos, n, d);
+        vec3AddScaled(&proj, &pos, n, d);
         u = (&proj.x)[p->unk75] - p->unk10[p->unk75];
         v = (&proj.x)[p->unk76] - p->unk10[p->unk76];
         t = -1.0f;
@@ -1401,9 +1401,9 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
             D_8028F89C = NULL;
             D_801ED8DC = i;
             if (plat != NULL && plat->unk38 != NULL && plat->unk38->unk50 == -3 && a->unk20 == 2) {
-                if (D_801E7530[0].unk01 == 0x13) {
+                if (gGameState[0].level == 0x13) {
                     func_80178134(0x6E, &a->unk34, 100, 0x80);
-                } else if (D_801E7530[0].unk01 == 0x28) {
+                } else if (gGameState[0].level == 0x28) {
                     func_801AA8D4(a);
                     a->unk24 = 1;
                 }
@@ -1446,7 +1446,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                 }
                 return res;
             }
-            func_80148CC8(&a->unk34, &proj, n, r);
+            vec3AddScaled(&a->unk34, &proj, n, r);
             VSUB(&a->unk34, &a->unk34, &D_801ED68C[i]);
             if (a->unk28 & 0x80) {
                 a->unk24 = 1;
@@ -1475,7 +1475,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                         }
                     }
                     spD8 = a->unk58;
-                    func_80149568(&spD8);
+                    vec3Normalize(&spD8);
                     fa = spD8.x * n->x + spD8.y * n->y + spD8.z * n->z;
                     if (fa > -0.3 || (fa > -0.8 && (a->unkD0->unk20 <= 0.0f || a->unkD8->unk188 != 0))) {
                         bounced = 0;
@@ -1503,7 +1503,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                             if (plat->unk74[k] != 0) {
                                 Vec3f *rv;
 
-                                func_80178134(0x12, &a->unk34, 100, func_80147000(0x32) + 100);
+                                func_80178134(0x12, &a->unk34, 100, randInt(0x32) + 100);
                                 rv = &refl[D_801ED8D8];
                                 (&rv->x)[k] *= plat->unk70;
                             }
@@ -1515,7 +1515,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                         sp118.y *= a->unk74 * D_801ED74C[p->unk74].unk04;
                         sp118.z *= a->unk74 * D_801ED74C[p->unk74].unk04;
                         a->unkD8->unk054[D_801ED8D4 - 1] = 0;
-                        func_80148D0C(&D_8028F8B0, &refl[D_801ED8D8], D_801ED74C[p->unk74].unk04);
+                        vec3AccScaled(&D_8028F8B0, &refl[D_801ED8D8], D_801ED74C[p->unk74].unk04);
                         D_801ED8D8++;
                         D_801ED8E0++;
                     } else {
@@ -1622,9 +1622,9 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
             plat->unk3C->unk00 = 1;
         }
         if (plat != NULL && plat->unk38 != NULL && plat->unk38->unk50 == -3 && a->unk20 == 2) {
-            if (D_801E7530[0].unk01 == 0x13) {
+            if (gGameState[0].level == 0x13) {
                 func_80178134(0x6E, &a->unk34, 100, 0x80);
-            } else if (D_801E7530[0].unk01 == 0x28) {
+            } else if (gGameState[0].level == 0x28) {
                 func_801AA8D4(a);
                 a->unk24 = 1;
             }
@@ -1700,17 +1700,17 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                 }
             }
             if (plat->unk14 & 0x10000) {
-                func_80149428(&sp108, &a->unk34, &plat->act.unk34);
+                vecXZSub(&sp108, &a->unk34, &plat->act.unk34);
                 fa = sqrtf(sp108.x * sp108.x + sp108.z * sp108.z);
                 if (fa != 0.0f) {
                     sp148.xyz.z = sp108.x / fa;
                     sp148.xyz.x = -sp108.z / fa;
                     sp148.xyz.y = 0.0f;
                     sp148.w = a->unkD0->unk00 * a->unk58.y * fa / plat->unk2C->unk70;
-                    func_80148C3C(&sp168, &sp148);
-                    func_80148C3C(&sp158, &plat->act.unkAC);
-                    func_801488C0(&sp148, &sp158, &sp168);
-                    func_801489F0(&plat->act.unkAC, &sp148);
+                    axisAngleToQuat(&sp168, &sp148);
+                    axisAngleToQuat(&sp158, &plat->act.unkAC);
+                    quatMul(&sp148, &sp158, &sp168);
+                    quatToAxisAngle(&plat->act.unkAC, &sp148);
                 }
             }
             if ((plat->unk14 & 0x10) && !(a->unk28 & 0x40000000)) {
@@ -1727,7 +1727,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                 if (!(fb >= 0.0f)) {
                     VSUB(&spD8, &proj, &plat->act.unk34);
                     if (plat->unk2C->unk38.y != 0.0f) {
-                        func_801490AC(&spD8, &spD8, -plat->unk2C->unk38.y);
+                        vec3RotateY(&spD8, &spD8, -plat->unk2C->unk38.y);
                     }
                     fc = sqrtf((&spD8.x)[others[0]] * (&spD8.x)[others[0]] +
                                (&spD8.x)[others[1]] * (&spD8.x)[others[1]]) * (-fb * fa);
@@ -1764,7 +1764,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
         VSUB(&hit, &proj, &plat->act.unk34);
         (&hit.x)[axis] = 0.0f;
         fc = sqrtf(hit.x * hit.x + hit.y * hit.y + hit.z * hit.z);
-        fa = func_80147460((&hit.x)[others[1]], (&hit.x)[others[0]]);
+        fa = atan2Table((&hit.x)[others[1]], (&hit.x)[others[0]]);
         if (axis == 1) {
             fa += spE8.y;
         } else {
@@ -1773,7 +1773,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
         (&spD8.x)[others[0]] = (&hit.x)[others[0]] - fc * cosf(fa);
         (&spD8.x)[others[1]] = (&hit.x)[others[1]] - fc * sinf(fa);
         (&spD8.x)[axis] = 0.0f;
-        func_80149568(&spD8);
+        vec3Normalize(&spD8);
         VSUB(&hit, &a->unk34, &proj);
         VADD(&hit, &hit, &D_801ED68C[i]);
         if ((&spE8.x)[axis] != 0.0f && (plat->unk14 & 0x10)) {
@@ -1796,8 +1796,8 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
         if (D_801ED8D8 != 0) {
             VADD(&sp118, &sp118, &spD8);
             VSUB(&D_8028F8B0, &D_8028F8B0, &refl[D_801ED8D8 - 1]);
-            func_80148D0C(&spD8, &refl[D_801ED8D8 - 1], a->unk74);
-            func_80149568(&spD8);
+            vec3AccScaled(&spD8, &refl[D_801ED8D8 - 1], a->unk74);
+            vec3Normalize(&spD8);
             VADD(&D_8028F8B0, &D_8028F8B0, &spD8);
         }
         a->unk74 = sqrtf(a->unk58.x * a->unk58.x + a->unk58.y * a->unk58.y + a->unk58.z * a->unk58.z);
@@ -1836,7 +1836,7 @@ f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
     }
 
     for (ent = D_8026A058.sentinel.unk08; ent != &D_8026A058.sentinel; ent = ent->unk08) {
-        func_80149428(&sp10, arg0, &ent->unk34);
+        vecXZSub(&sp10, arg0, &ent->unk34);
         if (sp10.x * sp10.x + sp10.z * sp10.z > ent->unk30 * ent->unk30) {
             continue;
         }
@@ -1859,7 +1859,7 @@ f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
         if (arg0->y - actor->act.unk34.y - actor->act.unk30 > best) {
             continue;
         }
-        func_80149428(&sp10, arg0, &actor->act.unk34);
+        vecXZSub(&sp10, arg0, &actor->act.unk34);
         if (sp10.x * sp10.x + sp10.z * sp10.z > actor->act.unk30 * actor->act.unk30) {
             continue;
         }
@@ -2015,7 +2015,7 @@ void func_8015C1D4(Actor *obj) {
             pB[i].y = pA[i].y - obj->unk34.y;
             pB[i].z = pA[i].z - obj->unk34.z;
         } else {
-            func_801499A0(&pB[i], &obj->unkD8->unk058[i].unk00, &obj->unk9C);
+            vec3RotateQuat(&pB[i], &obj->unkD8->unk058[i].unk00, &obj->unk9C);
             pA[i].x = pB[i].x + obj->unk34.x;
             pA[i].y = pB[i].y + obj->unk34.y;
             pA[i].z = pB[i].z + obj->unk34.z;

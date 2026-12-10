@@ -6,7 +6,7 @@
  * (n64decomp/libreultra, src/io/pirawread.c), which carries this exact
  * filename. Note the name really is osPiRawReadIo, with no __os prefix,
  * unlike its siblings in this directory -- this one is a public entry point,
- * and Glover's own code calls it (func_80139DE8 reads sixteen words from ROM
+ * and Glover's own code calls it (boot reads sixteen words from ROM
  * address 0xFFB000 through it).
  *
  * The #line records two facts read out of the ROM and invents nothing: the

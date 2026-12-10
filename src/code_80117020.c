@@ -75,7 +75,7 @@ void func_8012519C(void);
 void func_8012643C(void);
 s32  func_801100B8(MenuInput *input, State *state);
 void func_801C08E4(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
-void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
+void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 f32  sinf(f32 x);
 
 s32 func_80117020(MenuInput *arg0, State *arg1) {
@@ -143,9 +143,9 @@ s32 func_801170DC(MenuInput *arg0, State *arg1) {
     s32 i;
     s32 j;
 
-    func_80145680(1);
-    func_801469E4(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][D_801E7530[0].unk56], 1);
-    func_80145680(0);
+    textSetFont(1);
+    textPrint(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].unk56], 1);
+    textSetFont(0);
     if (D_801E6608 == 0) {
         D_80269F40[0]->unk78.x = D_801E6614[1];
         D_80269F40[0]->unk78.y = sinf(D_801E58A0 * 0.2) * 0.1 + 3.14;
@@ -217,16 +217,16 @@ s32 func_801170DC(MenuInput *arg0, State *arg1) {
         D_801F6DC0.unk23 = FADE(D_801F60A0[0], 0xFF);
     }
     if (arg1->cur == 2) {
-        func_801469E4(D_801F60A0[0] + 173.0f, 161, 0xFF, 0xFF, 0xFF, FADE(D_801F60A0[0], 255.0f) * PULSE(0.65) / 255.0f, 1.0f, 1.0f, 1, D_801EADEC[D_801E7530[0].unk56], 1);
+        textPrint(D_801F60A0[0] + 173.0f, 161, 0xFF, 0xFF, 0xFF, FADE(D_801F60A0[0], 255.0f) * PULSE(0.65) / 255.0f, 1.0f, 1.0f, 1, D_801EADEC[gGameState[0].unk56], 1);
     } else {
-        func_801469E4(D_801F60A0[0] + 173.0f, 161, 0xFF, 0xFF, 0xFF, FADE(D_801F60A0[0], 0xFF), 0.8f, 0.8f, 1, D_801EADEC[D_801E7530[0].unk56], 1);
+        textPrint(D_801F60A0[0] + 173.0f, 161, 0xFF, 0xFF, 0xFF, FADE(D_801F60A0[0], 0xFF), 0.8f, 0.8f, 1, D_801EADEC[gGameState[0].unk56], 1);
     }
     if (arg1->cur == 3) {
-        func_801469E4(175, D_801F60A0[1] + 193.0f, 0xFF, 0xFF, 0xFF, FADE(D_801F60A0[0], 255.0f) * PULSE(0.65) / 255.0f, 1.0f, 1.0f, 1, D_801EAD20[9][D_801E7530[0].unk56], 1);
+        textPrint(175, D_801F60A0[1] + 193.0f, 0xFF, 0xFF, 0xFF, FADE(D_801F60A0[0], 255.0f) * PULSE(0.65) / 255.0f, 1.0f, 1.0f, 1, D_801EAD20[9][gGameState[0].unk56], 1);
     } else {
-        func_801469E4(175, D_801F60A0[1] + 193.0f, 0xFF, 0xFF, 0xFF, FADE(D_801F60A0[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[9][D_801E7530[0].unk56], 1);
+        textPrint(175, D_801F60A0[1] + 193.0f, 0xFF, 0xFF, 0xFF, FADE(D_801F60A0[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[9][gGameState[0].unk56], 1);
     }
-    func_801469E4(160, 30, 0xFF, 0xFF, 0xFF, FADE(D_801F60A0[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[2][D_801E7530[0].unk56], 1);
+    textPrint(160, 30, 0xFF, 0xFF, 0xFF, FADE(D_801F60A0[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[2][gGameState[0].unk56], 1);
     func_8012519C();
     func_801100B8(arg0, arg1);
     if (arg0->code == 0 || arg0->code == 1) {
@@ -269,7 +269,7 @@ s32 func_80118590(MenuInput *arg0, State *arg1) {
     D_801E6614[1] = 0.0f;
     D_801E6614[2] = 0.0f;
     D_801E6614[3] = 0.0f;
-    func_80145680(0);
+    textSetFont(0);
     for (i = 0; i < 16; i++) {
         func_8014A50C(&D_801F6E38[i], "sliderbit.bmp", i * 6 + 155, 80, 0, 1);
         D_801F6E38[i].unk23 = 0xFF;

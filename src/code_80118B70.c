@@ -59,7 +59,7 @@ char D_801E66F4[] = "\202";
 char D_801E66F8[] = "\201";
 char D_801E66FC[] = "\200";
 /* The name bytes copied into a best-time record, read with lbu: three are
- * used, and func_801190BC's entry clears four (func_8012C2B0(.., 0, 4)). */
+ * used, and func_801190BC's entry clears four (memFill(.., 0, 4)). */
 u8 D_801E6700[4] = { 0, 0, 0, 0 };
 u32 D_801E6704 = 0;
 u32 D_801E6708 = 5;
@@ -89,7 +89,7 @@ u32 D_801F7D34;
 void func_8010E558(void);
 void func_8010E560(void);
 void func_8010F0B8(s32 n);
-void func_8010EBE8(void);
+void killTitle(void);
 void func_8010FB30(void);
 void func_8010FB80(s32 arg0);
 void func_8010F23C(s32 arg0);
@@ -97,7 +97,7 @@ void func_8010E400(void);
 void func_8010F1AC(s32 n);
 void func_8010F520(s32 n);
 s32  func_801100B8(MenuInput *input, State *state);
-void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
+void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 s32  func_801190BC(MenuInput *arg0, State *arg1);
 s32  func_801198D0(MenuInput *arg0, State *arg1);
 void func_8012643C(void);
@@ -113,15 +113,15 @@ s32  func_8010E0D8(MenuInput *arg0, State *arg1);
 s32 func_80118B70(MenuInput *arg0, State *arg1) {
     D_801E65B0 = 1;
     func_8010E560();
-    func_80145680(0);
+    textSetFont(0);
     D_801F7D34 = strlen(D_801E66C0) / D_801E6708;
     D_801E6704 = 0;
     D_801E6724 = 0;
     func_8010EEF8("titleboxb.ndo", 0.0f, -38.0f, 400.0f, 0.1f, 0.0f, 3.14f, 2.0f, 3.8f, 1.0f, 0xFF);
     func_8010EEF8("titleboxbf.ndo", 0.0f, -38.0f, 400.0f, 0.1f, 0.0f, 3.14f, 2.0f, 3.8f, 1.0f, 100);
     func_8010F0B8(2);
-    func_8012C2B0(D_801E6700, 0, 4);
-    func_80155AE4("initnamescr");
+    memFill(D_801E6700, 0, 4);
+    startDrawing("initnamescr");
     func_801198D0(arg0, arg1);
     return 1;
 }
@@ -135,7 +135,7 @@ s32 func_80118D54(MenuInput *arg0, State *arg1) {
 
     D_801E5898 = 0;
     func_8010E560();
-    func_80145680(0);
+    textSetFont(0);
     D_801E6614[0] = 0.0f;
     D_801E6614[1] = 0.0f;
     D_801E6614[2] = 0.0f;
@@ -178,18 +178,18 @@ s32 func_80118FA4(u8 *a, u8 *b, s32 n) {
 }
 
 /* Copies the three name bytes at D_801E6700 into D_801FA9A8 and into the
- * current save slot, then func_801335A8(0) and level 0x2E. __inline and not
+ * current save slot, then saveRecordSlot(0) and level 0x2E. __inline and not
  * static: the ROM has this body out of line here and again inside
  * func_8011A99C, and -O2 does not inline on its own. */
 __inline void func_80118FE4(void) {
-    func_8010EBE8();
-    func_80155A44("actstng");
+    killTitle();
+    stopDrawing("actstng");
     func_8011F9F4();
-    D_801EAA44[D_801EAB24].unk00 = D_801FA9A8[0] = D_801E6700[0];
-    D_801EAA44[D_801EAB24].unk01 = D_801FA9A8[1] = D_801E6700[1];
-    D_801EAA44[D_801EAB24].unk02 = D_801FA9A8[2] = D_801E6700[2];
-    func_801335A8(0);
-    func_8011FF40(0x2E);
+    gSaveSlots[gSaveSlotIndex].unk00 = D_801FA9A8[0] = D_801E6700[0];
+    gSaveSlots[gSaveSlotIndex].unk01 = D_801FA9A8[1] = D_801E6700[1];
+    gSaveSlots[gSaveSlotIndex].unk02 = D_801FA9A8[2] = D_801E6700[2];
+    saveRecordSlot(0);
+    stNewLevel(0x2E);
 }
 
 /* The two-choice screen func_80118D54 sets up, drawn and run every frame:
@@ -213,24 +213,24 @@ __inline void func_80118FE4(void) {
  * nothing; any value above 1 compiles to the same bytes, so the 2 is not
  * recovered, only that a label was there. */
 s32 func_801190BC(MenuInput *arg0, State *arg1) {
-    func_80145680(1);
-    func_801469E4(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][D_801E7530[0].unk56], 1);
-    func_801469E4(D_801F60A0[0] + 160.0f, 190, 0xFF, 0xFF, 0xFF, D_801E672C, 1.0f, 1.0f, 1, D_801EADF8[14][D_801E7530[0].unk56], 1);
+    textSetFont(1);
+    textPrint(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].unk56], 1);
+    textPrint(D_801F60A0[0] + 160.0f, 190, 0xFF, 0xFF, 0xFF, D_801E672C, 1.0f, 1.0f, 1, D_801EADF8[14][gGameState[0].unk56], 1);
     if (arg1->cur == 0) {
         D_801E672C = MIN(D_801E672C + 30, 255);
     } else {
         D_801E672C = MAX(D_801E672C - 30, 0);
     }
-    func_80145680(0);
-    func_801469E4(160, 30.0f - D_801F60A0[0], 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EADB0[4][D_801E7530[0].unk56], 1);
-    func_801469E4(D_801F60A0[1] + 160.0f, 100, 0xFF, 0xFF, 0xFF,
+    textSetFont(0);
+    textPrint(160, 30.0f - D_801F60A0[0], 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EADB0[4][gGameState[0].unk56], 1);
+    textPrint(D_801F60A0[1] + 160.0f, 100, 0xFF, 0xFF, 0xFF,
                   (arg1->cur == 0) ? sinf(D_801E58A0 * 0.65) * 90.0f + 128.0f + 38.0f : 0xFF,
                   (arg1->cur != 0) ? 0.8f : 1.0f, (arg1->cur != 0) ? 0.8f : 1.0f, 1,
-                  D_801EADB0[0][D_801E7530[0].unk56], 1);
-    func_801469E4(160.0f - D_801F60A0[0], 139, 0xFF, 0xFF, 0xFF,
+                  D_801EADB0[0][gGameState[0].unk56], 1);
+    textPrint(160.0f - D_801F60A0[0], 139, 0xFF, 0xFF, 0xFF,
                   (arg1->cur == 1) ? sinf(D_801E58A0 * 0.65) * 90.0f + 128.0f + 38.0f : 0xFF,
                   (arg1->cur != 1) ? 0.8f : 1.0f, (arg1->cur != 1) ? 0.8f : 1.0f, 1,
-                  D_801EADB0[1][D_801E7530[0].unk56], 1);
+                  D_801EADB0[1][gGameState[0].unk56], 1);
     if (D_801E64C8 != 0) {
         func_801100B8(arg0, arg1);
     }
@@ -260,14 +260,14 @@ s32 func_801190BC(MenuInput *arg0, State *arg1) {
         }
         switch (arg1->cur) {
         case 0:
-            func_8013FBC0(&D_801EAA44[D_801EAB24], 0x1C);
-            D_801EAA44[D_801EAB24].unk11 = 0;
+            memZero(&gSaveSlots[gSaveSlotIndex], 0x1C);
+            gSaveSlots[gSaveSlotIndex].unk11 = 0;
             D_801E6720 = 1;
             D_801E5894 = 1;
             break;
         case 1:
-            func_8013FBC0(&D_801EAA44[D_801EAB24], 0x1C);
-            D_801EAA44[D_801EAB24].unk11 = 1;
+            memZero(&gSaveSlots[gSaveSlotIndex], 0x1C);
+            gSaveSlots[gSaveSlotIndex].unk11 = 1;
             D_801E6720 = 1;
             D_801E5894 = 1;
             break;
@@ -294,7 +294,7 @@ s32 func_801190BC(MenuInput *arg0, State *arg1) {
  * What the ROM decided:
  *  - `buf` is a 20-byte array initialised from "M" inside the loop body: the
  *    ROM copies the literal's two bytes and clears the other 0x12 with
- *    memset (func_8012C2B0) on every pass, 0x80119C84..0x80119CA8.
+ *    memset (memFill) on every pass, 0x80119C84..0x80119CA8.
  *  - the '@' cell is `memcpy(buf, " ", strlen(" "))` like the other three:
  *    the ROM loads the byte out of the literal " " (lbu at 0x80119D70)
  *    where an assignment of ' ' would be an immediate.
@@ -319,12 +319,12 @@ s32 func_801198D0(MenuInput *arg0, State *arg1) {
     f32 scale;
 
     func_8010F520(2);
-    func_80145680(1);
+    textSetFont(1);
     n = 0;
-    if (D_801EAA44[D_801EAB24].unk11 != 2) {
-        func_801469E4(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][D_801E7530[0].unk56], 1);
+    if (gSaveSlots[gSaveSlotIndex].unk11 != 2) {
+        textPrint(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].unk56], 1);
     }
-    func_80145680(0);
+    textSetFont(0);
     func_8012643C();
     D_80269F40[0]->unk34.x = 0.0f;
     D_80269F40[1]->unk34.x = 0.0f;
@@ -373,9 +373,9 @@ s32 func_801198D0(MenuInput *arg0, State *arg1) {
                 scale *= 1.5;
             }
             if (i & 1) {
-                func_801469E4((D_801E670C + j * 20) - D_801F60A0[1], D_801E6710 + i * 20, 0xFF, 0xFF, 0xFF, 0xFF, scale, scale, 1, buf, 1);
+                textPrint((D_801E670C + j * 20) - D_801F60A0[1], D_801E6710 + i * 20, 0xFF, 0xFF, 0xFF, 0xFF, scale, scale, 1, buf, 1);
             } else {
-                func_801469E4((D_801E670C + j * 20) + D_801F60A0[1], D_801E6710 + i * 20, 0xFF, 0xFF, 0xFF, 0xFF, scale, scale, 1, buf, 1);
+                textPrint((D_801E670C + j * 20) + D_801F60A0[1], D_801E6710 + i * 20, 0xFF, 0xFF, 0xFF, 0xFF, scale, scale, 1, buf, 1);
             }
             if (n == D_801E6704) {
                 D_801F9208.unk0C -= (D_801F9208.unk0C - (D_801E670C + j * 20 - 10)) / 4.0f;
@@ -384,11 +384,11 @@ s32 func_801198D0(MenuInput *arg0, State *arg1) {
             n++;
         }
     }
-    func_801469E4(D_801E6714, D_801E6718 + D_801F60A0[0], 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801E6700, 0);
-    if (D_801EAA44[D_801EAB24].unk11 == 2) {
-        func_801469E4(160, 30.0f - D_801F60A0[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EAD20[10][D_801E7530[0].unk56], 1);
+    textPrint(D_801E6714, D_801E6718 + D_801F60A0[0], 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801E6700, 0);
+    if (gSaveSlots[gSaveSlotIndex].unk11 == 2) {
+        textPrint(160, 30.0f - D_801F60A0[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EAD20[10][gGameState[0].unk56], 1);
     } else {
-        func_801469E4(160, 30.0f - D_801F60A0[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EAD20[3][D_801E7530[0].unk56], 1);
+        textPrint(160, 30.0f - D_801F60A0[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EAD20[3][gGameState[0].unk56], 1);
     }
     if (abs(D_801FAA90[D_80202218].stickX) > 20 && D_801E671C == 0) {
         func_801793DC(0xD4, 100, 0x80, 0x80);
@@ -492,12 +492,12 @@ s32 func_8011A6EC(MenuInput *arg0, State *arg1) {
         return 0;
     }
     func_8010F94C();
-    if (D_801EAA44[D_801EAB24].unk11 == 2) {
-        D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].name[0] = D_801E6700[0];
-        D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].name[1] = D_801E6700[1];
-        D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].name[2] = D_801E6700[2];
-        func_80132C04();
-        func_80132DA8();
+    if (gSaveSlots[gSaveSlotIndex].unk11 == 2) {
+        D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].name[0] = D_801E6700[0];
+        D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].name[1] = D_801E6700[1];
+        D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].name[2] = D_801E6700[2];
+        saveStoreTimes();
+        saveStoreChecksums();
         func_8010E0D8(arg0, arg1);
     }
     return 1;
@@ -512,11 +512,11 @@ s32 func_8011A85C(void) {
     }
     D_801EC7A7 = 0;
     func_8012A738(0, 0, 0);
-    D_801E7530[0].unk0C = 300;
-    D_801E7530[0].unk0E = 300;
-    func_80122F9C();
-    func_8012C2B0(D_80092030, 0, 0x25800);
-    func_8012C2B0(D_800B7830, 0, 0x25800);
+    gGameState[0].unk0C = 300;
+    gGameState[0].unk0E = 300;
+    screenFadeUpdate();
+    memFill(D_80092030, 0, 0x25800);
+    memFill(D_800B7830, 0, 0x25800);
     func_8010FB30();
     return 1;
 }
@@ -528,11 +528,11 @@ s32 func_8011A900(void) {
         return 0;
     }
     func_8012A738(0, 0, 0);
-    D_801E7530[0].unk0C = 300;
-    D_801E7530[0].unk0E = 300;
-    func_80122F9C();
-    func_8012C2B0(D_80092030, 0, 0x25800);
-    func_8012C2B0(D_800B7830, 0, 0x25800);
+    gGameState[0].unk0C = 300;
+    gGameState[0].unk0E = 300;
+    screenFadeUpdate();
+    memFill(D_80092030, 0, 0x25800);
+    memFill(D_800B7830, 0, 0x25800);
     func_8010FB80(2);
     return 1;
 }
@@ -551,11 +551,11 @@ s32 func_8011A99C(MenuInput *arg0, State *arg1) {
     func_8010F94C();
     if (D_801E6720 != 0) {
         func_8012A738(0, 0, 0);
-        D_801E7530[0].unk0C = 300;
-        D_801E7530[0].unk0E = 300;
-        func_80122F9C();
-        func_8012C2B0(D_80092030, 0, 0x25800);
-        func_8012C2B0(D_800B7830, 0, 0x25800);
+        gGameState[0].unk0C = 300;
+        gGameState[0].unk0E = 300;
+        screenFadeUpdate();
+        memFill(D_80092030, 0, 0x25800);
+        memFill(D_800B7830, 0, 0x25800);
         func_80118FE4();
     }
     return 1;

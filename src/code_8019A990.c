@@ -110,9 +110,9 @@ extern NmeType D_801EFDE4[];
 
 
 /* arg1 is the object's own position, not a byte buffer: the ROM passes
- * &o->unk034, and func_80148EBC -- a Vec3f distance, per src/code_80188F90.c --
+ * &o->unk034, and vec3DistSq -- a Vec3f distance, per src/code_80188F90.c --
  * is called on that same address here. */
-extern f32  func_80147460(f32 y, f32 x);
+extern f32  atan2Table(f32 y, f32 x);
 
 /* func_8019DCE4's callees and data. */
 extern f32  sqrtf(f32 x);
@@ -251,7 +251,7 @@ extern Row44 D_801F21DC[];
 
 
 extern s32  sprintf(void *buf, void *fmt, ...);
-extern s32  func_80139CA0(u8 *name);
+extern s32  crcString(u8 *name);
 extern SpanList *func_80152220(void *arg0, s32 arg1);
 
 /*
@@ -306,30 +306,30 @@ void func_8019A990(Unk300 *o) {
     }
 
     if (o->actor.unkDC->unk02 == 3 || o->actor.unkDC->unk10[0] == 3) {
-        o->actor.unk84.y = func_801496C8(func_80147460(o->actor.unk58.x, o->actor.unk58.z));
+        o->actor.unk84.y = angleWrap(atan2Table(o->actor.unk58.x, o->actor.unk58.z));
 
         if (((o->actor.unkDC->unk4C >= 75.0f) & (o->actor.unkDC->unk4C <= 80.0f)) ||
             ((o->actor.unkDC->unk4C >= 82.0f) & (o->actor.unkDC->unk4C <= 85.0f)) ||
             ((o->actor.unkDC->unk4C >= 88.0f) & (o->actor.unkDC->unk4C <= 91.0f))) {
-            func_80149318(&sp18.pos, &o->actor.unk34);
-            func_80148D50(&sp18.pos, &o->actor.unk58, 0.9f);
+            vecXZCopy(&sp18.pos, &o->actor.unk34);
+            vecXZAccScaled(&sp18.pos, &o->actor.unk58, 0.9f);
 
-            sp18.pos.x += func_80147000(5) - 2;
-            sp18.pos.z += func_80147000(5) - 2;
+            sp18.pos.x += randInt(5) - 2;
+            sp18.pos.z += randInt(5) - 2;
             sp18.pos.y = o->actor.unk34.y - o->actor.unkD8->unk058[0].unk18 + 3.0f;
 
             sp18.vel = *&o->actor.unk58;
             sp18.vel.x = sp18.vel.x * 0.8;
             sp18.vel.z = sp18.vel.z * 0.8;
 
-            sp18.pos.x += func_80147000(5) - 2;
-            sp18.pos.z += func_80147000(5) - 2;
+            sp18.pos.x += randInt(5) - 2;
+            sp18.pos.z += randInt(5) - 2;
             sp18.pos.y += 4.0f;
 
             func_801B66D4(0, &sp18.pos, &o->actor.unk58, 0, 0);
         }
 
-        func_80149568(&o->actor.unk58);
+        vec3Normalize(&o->actor.unk58);
         o->actor.unk58.x = o->actor.unk58.x * sqrtf(o->actor.unk64.x * o->actor.unk64.x + o->actor.unk64.y * o->actor.unk64.y + o->actor.unk64.z * o->actor.unk64.z);
         o->actor.unk58.y = o->actor.unk58.y * sqrtf(o->actor.unk64.x * o->actor.unk64.x + o->actor.unk64.y * o->actor.unk64.y + o->actor.unk64.z * o->actor.unk64.z);
         o->actor.unk58.z = o->actor.unk58.z * sqrtf(o->actor.unk64.x * o->actor.unk64.x + o->actor.unk64.y * o->actor.unk64.y + o->actor.unk64.z * o->actor.unk64.z);
@@ -337,7 +337,7 @@ void func_8019A990(Unk300 *o) {
 
     if (o->actor.unkDC->unk02 == 14) {
         if (o->actor.unkDC->unk4C >= 104.0f) {
-            func_80149318(&o->actor.unk58, &D_801ED3C4);
+            vecXZCopy(&o->actor.unk58, &D_801ED3C4);
         }
     }
 
@@ -352,7 +352,7 @@ void func_8019A990(Unk300 *o) {
         func_80160E00(&o->actor, &D_802902D8, 1.2f) == 0 &&
         D_802902D8.unkD4->unk04 != 0x1C && D_802902D8.unkD4->unk04 != 9 &&
         D_8028FBD8.unk4F0 == NULL &&
-        func_80148E48(&D_802902D8.unk34, &o->actor.unk34) <=
+        vec3Dist(&D_802902D8.unk34, &o->actor.unk34) <=
             D_802902D8.unk30 + o->actor.unkD8->unk058[0].unk18 + 4.0f) {
         D_8028FBD8.unk16 = 4;
         D_802902D8.unk2C = &o->actor;
@@ -409,7 +409,7 @@ void func_8019B078(Unk300 *o) {
         } else if (o->ai.instr.unk00 == 2) {
             func_80133998(&o->actor, 5, 1, 0, 0.0f);
         } else if (o->ai.instr.unk00 == 4) {
-            if (func_80147000(10) < 5) {
+            if (randInt(10) < 5) {
                 func_80178134(0x25, &o->actor.unk34, 0x64, 0x80);
             }
         }
@@ -427,7 +427,7 @@ void func_8019B078(Unk300 *o) {
 
     if (o->actor.unkDC->unk02 == 0xC) {
         if (o->ai.unk178 == 1) {
-            if (func_80148EBC(&o->actor.unk34, &D_802902D8.unk34) < func_80148EBC(&o->actor.unk34, &D_8029F978.unk34)) {
+            if (vec3DistSq(&o->actor.unk34, &D_802902D8.unk34) < vec3DistSq(&o->actor.unk34, &D_8029F978.unk34)) {
                 o->ai.unk188 = 1;
             } else {
                 o->ai.unk188 = 2;
@@ -442,8 +442,8 @@ void func_8019B078(Unk300 *o) {
             sp18.y = o->actor.unk34.y - D_8029F978.unk34.y;
             sp18.z = o->actor.unk34.z - D_8029F978.unk34.z;
         }
-        o->actor.unk84.y = func_801496C8(func_80147460(sp18.x, sp18.z) + 3.141592654);
-        o->actor.unk84.x = func_801496C8(func_80147460(sp18.y, sqrtf(sp18.x * sp18.x + sp18.z * sp18.z)) - 0.4);
+        o->actor.unk84.y = angleWrap(atan2Table(sp18.x, sp18.z) + 3.141592654);
+        o->actor.unk84.x = angleWrap(atan2Table(sp18.y, sqrtf(sp18.x * sp18.x + sp18.z * sp18.z)) - 0.4);
         if (o->actor.unkDC->unk48[12].unk00 + 0x23 < o->actor.unkDC->unk4C) {
             if (o->unk2C8[1].handle == 0) {
                 func_801785E0(&o->unk2C8[1], 0x24, 0x50, &o->actor.unk34, 0x80);
@@ -463,7 +463,7 @@ void func_8019B078(Unk300 *o) {
 
 /* Still assembly in src/code_80147000.c.  From this call: two quaternions, a
  * weight passed in $a2 (0.8f as lui/ori) and a destination. */
-void func_80148000(Quat *a, Quat *b, f32 t, Quat *dst);
+void quatTurnTowardLong(Quat *a, Quat *b, f32 t, Quat *dst);
 
 /* The frame of an enemy that can be knocked spinning.  Upright (flag 0x20)
  * and slow, it turns towards the player and now and then (1 in 70) starts a
@@ -489,17 +489,17 @@ void func_8019B3DC(Unk300 *o) {
         if (o->ai.instr.unk00 != 9) {
             o->actor.unk28 &= ~0x08000000;
             if (speed < D_801F01B4) {
-                D_801ED3E0.w = func_80147460(D_802902D8.unk34.x - o->actor.unk34.x, D_802902D8.unk34.z - o->actor.unk34.z);
-                func_80148C3C(&sp10, &D_801ED3E0);
-                func_80148000(&o->actor.unk9C, &sp10, 0.8f, &o->actor.unk9C);
-                if (func_80147000(0x46) == 0) {
+                D_801ED3E0.w = atan2Table(D_802902D8.unk34.x - o->actor.unk34.x, D_802902D8.unk34.z - o->actor.unk34.z);
+                axisAngleToQuat(&sp10, &D_801ED3E0);
+                quatTurnTowardLong(&o->actor.unk9C, &sp10, 0.8f, &o->actor.unk9C);
+                if (randInt(0x46) == 0) {
                     func_8019B02C(o, D_801F01B0);
                 }
             }
         } else {
             o->actor.unk28 |= 0x08000000;
             if (o->ai.unk178 > 0x14) {
-                if (func_80147000(0x46) == 0) {
+                if (randInt(0x46) == 0) {
                     func_8019B02C(o, D_801F01B0);
                     o->ai.unk1D0[0] = 0x32;
                     o->actor.unk58.y += 9.0f;
@@ -530,7 +530,7 @@ void func_8019B658(Unk300 *o) {
     switch (o->actor.unkDC->unk02) {
     case 9:
     case 15:
-        if (func_80148EBC(&o->actor.unk34, &D_802902D8.unk34) <= 3600.0f) {
+        if (vec3DistSq(&o->actor.unk34, &D_802902D8.unk34) <= 3600.0f) {
             func_80133998(&o->actor, 5, 0, 0, 1.3f);
         }
         break;
@@ -538,7 +538,7 @@ void func_8019B658(Unk300 *o) {
         o->actor.unk58.x = o->actor.unk58.z = 0.0f;
         o->actor.unk84.y = o->actor.unk78.y;
         if (o->actor.unkDC->unk04 != 0) {
-            if (3700.0f < func_80148EBC(&o->actor.unk34, &D_802902D8.unk34)) {
+            if (3700.0f < vec3DistSq(&o->actor.unk34, &D_802902D8.unk34)) {
                 func_80133998(&o->actor, 6, 0, 0, 0.0f);
                 func_80133998(&o->actor, 15, 1, 1, 0.0f);
             }
@@ -609,8 +609,8 @@ void func_8019B968(Unk300 *o) {
     f32 d;
     f32 t;
 
-    if (func_80147000(500) < 5) {
-        func_80178134((s16)(func_80147000(3) + 0x5E), &o->actor.unk34, 0x64, 0x80);
+    if (randInt(500) < 5) {
+        func_80178134((s16)(randInt(3) + 0x5E), &o->actor.unk34, 0x64, 0x80);
     }
     if (D_802004E0 % 3 == 0) {
         sp18.x = o->actor.unkD8->unk058[2].unk00.x;
@@ -618,7 +618,7 @@ void func_8019B968(Unk300 *o) {
         sp18.z = o->actor.unkD8->unk058[2].unk00.z;
         sp28.x = sp28.z = 0.0f;
         sp28.y = 3.0f;
-        func_80148D0C(&sp28, &o->actor.unk58, 0.8f);
+        vec3AccScaled(&sp28, &o->actor.unk58, 0.8f);
         func_801B66D4(1, &sp18, &sp28, 0, 0);
     }
 
@@ -637,7 +637,7 @@ void func_8019B968(Unk300 *o) {
             sp18.x = 0.0f;
             sp18.y = 28.0f;
             sp18.z = -2.0f;
-            func_801490AC(&D_8029F978.unk58, &sp18, o->actor.unk78.y);
+            vec3RotateY(&D_8029F978.unk58, &sp18, o->actor.unk78.y);
             D_8029F978.unk28 |= 0x1000018;
             func_80133998(&o->actor, 0xB, 0, 0, 0.0f);
             func_80133998(&o->actor, 0xF, 1, 1, 0.0f);
@@ -663,7 +663,7 @@ void func_8019B968(Unk300 *o) {
         sp18.x = D_8029F978.unk34.x - o->actor.unk34.x;
         sp18.y = D_8029F978.unk34.y - o->actor.unk34.y;
         sp18.z = D_8029F978.unk34.z - o->actor.unk34.z;
-        o->actor.unk84.y = func_801496C8(func_80147460(sp18.x, sp18.z));
+        o->actor.unk84.y = angleWrap(atan2Table(sp18.x, sp18.z));
         func_80160228(&o->actor, 1);
         func_80160228(&o->actor, 1);
         sp18.x = D_8029F978.unk34.x - o->actor.unkD8->unk058[1].unk00.x;
@@ -682,10 +682,10 @@ void func_8019B968(Unk300 *o) {
                 func_80167604(9);
             }
             if (d <= 12.0f) {
-                func_80148D0C(&D_8029F978.unk34, &sp18, -d);
+                vec3AccScaled(&D_8029F978.unk34, &sp18, -d);
                 func_80197794(o, o->ai.unk170 + 1, 1);
             } else {
-                func_80148D0C(&D_8029F978.unk34, &sp18, -12.0f);
+                vec3AccScaled(&D_8029F978.unk34, &sp18, -12.0f);
             }
         }
     } else {
@@ -768,8 +768,8 @@ void func_8019C020(Unk300 *o) {
     }
 
     if (o->actor.unkDC->unk02 == 5) {
-        d1 = func_80148E48(&D_8029F978.unk34, &o->actor.unk34);
-        dist = func_80148E48(&D_802902D8.unk34, &o->actor.unk34);
+        d1 = vec3Dist(&D_8029F978.unk34, &o->actor.unk34);
+        dist = vec3Dist(&D_802902D8.unk34, &o->actor.unk34);
         m = (d1 < dist) ? d1 : dist;                     /* min into temp: keeps one c.le.s */
         if (m <= 160.0f) {
             func_80133998(&o->actor, 0xA, 0, 0, 0.0f);
@@ -825,11 +825,11 @@ void func_8019C020(Unk300 *o) {
             func_80133998(&o->actor, 6, 1, 0, 0.0f);
         }
     } else {
-        dist = func_80148DB0(&D_802902D8.unk34, &o->actor.unk34);
+        dist = vecXZDist(&D_802902D8.unk34, &o->actor.unk34);
         /* Bitwise & => branchless AND, single branch (see header note). */
         if ((D_8028FBD8.unk1E == 0) & (dist < 100.0f)) {
             if (o->ai.unk19E != 0) {
-                o->actor.unk58.y = o->actor.unk58.y - (func_80149724((f32)o->ai.unk19E, 0.0f, D_802004E0) * o->ai.unk1A0) * 0.5;
+                o->actor.unk58.y = o->actor.unk58.y - (sineWave((f32)o->ai.unk19E, 0.0f, D_802004E0) * o->ai.unk1A0) * 0.5;
             }
             sp18.y = D_802902D8.unk34.y + 15.0f;
             if (o->ai.normal[0]->unk28 & 8) {
@@ -844,7 +844,7 @@ void func_8019C020(Unk300 *o) {
             sp18.x = D_802902D8.unk34.x - o->actor.unk34.x;
             sp18.y = D_802902D8.unk34.y - o->actor.unk34.y;
             sp18.z = D_802902D8.unk34.z - o->actor.unk34.z;
-            o->actor.unk84.y = func_801496C8(func_80147460(sp18.x, sp18.z));
+            o->actor.unk84.y = angleWrap(atan2Table(sp18.x, sp18.z));
             if (dist < 65.0f) {
                 if (o->actor.unkDC->unk02 != 11 && o->actor.unkDC->unk02 != 12) {
                     func_80133998(&o->actor, 0xC, 0, 0, 0.0f);
@@ -919,10 +919,10 @@ void func_8019C52C(Unk300 *o) {
     f32 d;
     f32 dot;
 
-    o->actor.unk26 = func_80149724(8.0f, 0.0f, D_802004E0) * 40.0f + 80.0f;
+    o->actor.unk26 = sineWave(8.0f, 0.0f, D_802004E0) * 40.0f + 80.0f;
     found = 0;
     if (D_802004E0 == 0) {
-        if (D_801E7530[0].unk01 == 0x1E) {
+        if (gGameState[0].level == 0x1E) {
             D_801F01B8 = 0x28;
             D_801F01BA = 3;
             D_801F01BC = 0x3C;
@@ -940,7 +940,7 @@ void func_8019C52C(Unk300 *o) {
             p->unkE8.unk1D = 0xB4;
             p->unkE8.unk1E = 0xFF;
             p->unkE8.unk1F = 0x14;
-            p->unkE8.unk24.desc.unk06 = D_801F01BC + func_80149724(10.0f, 0.0f, D_802004E0) * D_801F01BE;
+            p->unkE8.unk24.desc.unk06 = D_801F01BC + sineWave(10.0f, 0.0f, D_802004E0) * D_801F01BE;
             p->unkE8.unk24.desc.unk08 *= 3;
             p->unkE8.unk24.desc.unk0A *= 3;
             p->unkE8.unk18 *= 3;
@@ -953,14 +953,14 @@ void func_8019C52C(Unk300 *o) {
     }
 
     if (o->ai.unk178 == 1 && o->ai.instr.unk00 == 4) {
-        if (func_80147000(10) < 5) {
+        if (randInt(10) < 5) {
             func_80178134(0x39, &o->actor.unk34, 0x64, 0x80);
         }
     }
 
     for (n = D_8029F210.sentinel.prev; n != &D_8029F210.sentinel; n = n->prev) {
         if (n->unk164 == &o->actor) {
-            d = func_80148E48(&n->act.unk34, &o->actor.unk34);
+            d = vec3Dist(&n->act.unk34, &o->actor.unk34);
             if (d <= 250.0f) {
                 found = 1;
                 mode = 2;
@@ -1005,21 +1005,21 @@ void func_8019C52C(Unk300 *o) {
                 }
                 if (mode == 2) {
                     VSUB(&sp18, &n->act.unk34, &o->actor.unk34);
-                    o->actor.unk84.y = func_801496C8(func_80147460(sp18.x, sp18.z));
+                    o->actor.unk84.y = angleWrap(atan2Table(sp18.x, sp18.z));
                     o->actor.unkD0->unk28 *= 6.0f;
                     func_80160228(&o->actor, 1);
                     o->actor.unkD0->unk28 /= 6.0f;
                     break;
                 }
                 VSUB(&sp18, &D_802902D8.unk34, &o->actor.unk34);
-                o->actor.unk84.y = func_801496C8(func_80147460(sp18.x, sp18.z));
+                o->actor.unk84.y = angleWrap(atan2Table(sp18.x, sp18.z));
                 o->actor.unkD0->unk28 *= 6.0f;
                 func_80160228(&o->actor, 1);
                 o->actor.unkD0->unk28 /= 6.0f;
                 if (mode != 0) {
                     break;
                 }
-                func_801493EC(&n->act.unk34, &n->act.unk34, 0.5f, &o->actor.unk34, 0.5f);
+                vecXZCombine(&n->act.unk34, &n->act.unk34, 0.5f, &o->actor.unk34, 0.5f);
                 n->act.unk34.y = n->act.unk34.y + MIN(MAX(-6.0f, (o->actor.unk34.y + 15.0f - n->act.unk34.y) / 2.0f), 6.0f);
                 if (func_80160E00(&o->actor, &D_802902D8, 0.3f)) {
                     o->actor.unkDC->unk0C = o->actor.unkDC->unk48[4].unk04;
@@ -1053,14 +1053,14 @@ void func_8019C52C(Unk300 *o) {
                 sp18.x = 0.0f;
                 sp18.y = 45.0f;
                 sp18.z = -47.0f;
-                func_801490AC(&sp18, &sp18, o->actor.unk78.y);
+                vec3RotateY(&sp18, &sp18, o->actor.unk78.y);
                 VSUB(&sp28, &o->actor.unk34, &sp18);
-                if (func_80148E48(&sp28, &D_8029F978.unk34) <= D_8029F978.unk30 + D_8029F978.unk30) {
+                if (vec3Dist(&sp28, &D_8029F978.unk34) <= D_8029F978.unk30 + D_8029F978.unk30) {
                     for (i = 0; i < 10; i++) {
                         sp18 = D_8029F978.unk34;
-                        sp18.x += (func_80147000(11) - 5) * 3;
-                        sp18.y += (func_80147000(11) - 5) * 3;
-                        sp18.z += (func_80147000(11) - 5) * 3;
+                        sp18.x += (randInt(11) - 5) * 3;
+                        sp18.y += (randInt(11) - 5) * 3;
+                        sp18.z += (randInt(11) - 5) * 3;
                         p = func_801B66D4(0xB, &sp18, &D_801ED3C4, 0, 0);
                         if (p != NULL) {
                             s32 k = i % 3 + 3;
@@ -1072,9 +1072,9 @@ void func_8019C52C(Unk300 *o) {
                     }
                     func_80178134(0x39, &o->actor.unk34, 0x64, 0x80);
                     func_80178134(0x3B, &o->actor.unk34, 0x64, 0x80);
-                    if (D_801E7530[0].unk01 == 0x22) {
+                    if (gGameState[0].level == 0x22) {
                         func_801AEC14();
-                    } else if (func_80147000(100) < 0x32) {
+                    } else if (randInt(100) < 0x32) {
                         func_8018C700(0xC, -1);
                         func_8014D61C(0, 0xC8, 0, 0xF0, -0x1E);
                     } else {
@@ -1085,10 +1085,10 @@ void func_8019C52C(Unk300 *o) {
             }
         }
         if (o->actor.unkDC->unk4C <= 186.0f) {
-            func_80149428(&sp18, &o->actor.unk34, &D_8029F978.unk34);
-            func_80149604(&sp18);
+            vecXZSub(&sp18, &o->actor.unk34, &D_8029F978.unk34);
+            vecXZNormalize(&sp18);
             VEC_SCALE_XZ(&sp18, 47.0f);
-            func_8014932C(&sp18, &D_8029F978.unk34);
+            vecXZAddTo(&sp18, &D_8029F978.unk34);
             sp18.y = D_8029F978.unk34.y + 45.0f;
             VSUB(&sp28, &o->actor.unk34, &sp18);
             d = sqrtf(sp28.x * sp28.x + sp28.y * sp28.y + sp28.z * sp28.z);
@@ -1099,14 +1099,14 @@ void func_8019C52C(Unk300 *o) {
                 o->actor.unk34 = sp18;
             }
             VSUB(&sp18, &D_8029F978.unk34, &o->actor.unk34);
-            o->actor.unk84.y = func_801496C8(func_80147460(sp18.x, sp18.z));
+            o->actor.unk84.y = angleWrap(atan2Table(sp18.x, sp18.z));
         }
     } else if (o->actor.unkDC->unk02 == 1) {
         if (o->ai.unk178 == 1) {
             func_80178134(0x3A, &o->actor.unk34, 0x64, 0x80);
         }
         VSUB(&sp18, &D_802902D8.unk34, &o->actor.unk34);
-        o->actor.unk84.y = func_801496C8(func_80147460(sp18.x, sp18.z));
+        o->actor.unk84.y = angleWrap(atan2Table(sp18.x, sp18.z));
         if (o->ai.unk178 == 0x18) {
             func_801A9054(&o->actor, 7, 0);
             func_80178134(0x3B, &o->actor.unk34, 0x64, 0x80);
@@ -1123,7 +1123,7 @@ void func_8019C52C(Unk300 *o) {
  * copies unkD0->unk18 into unk070; ==5 gates a func_801B9974 on a start range.
  *
  * FP compares are spelled field-first ("start > K") per the func_8019BF64
- * idiom.  The 2.0f is one load into $f20, reused across both func_80147000
+ * idiom.  The 2.0f is one load into $f20, reused across both randInt
  * calls. */
 void func_8019D294(Unk300 *o) {
     Vec3f sp18;
@@ -1163,9 +1163,9 @@ void func_8019D294(Unk300 *o) {
 
     if (o->actor.unkDC->unk02 == 0xC) {
         if (o->actor.unkDC->unk4C > 48.0f) {
-            sp18.x = o->actor.unk34.x + (f32)func_80147000(5) - 2.0f;
+            sp18.x = o->actor.unk34.x + (f32)randInt(5) - 2.0f;
             sp18.y = o->actor.unk34.y - o->actor.unk30 + 3.0f;
-            sp18.z = o->actor.unk34.z + (f32)func_80147000(5) - 2.0f;
+            sp18.z = o->actor.unk34.z + (f32)randInt(5) - 2.0f;
             func_801B66D4(0, &sp18, &D_801ED3C4, 0, 0);
         }
         o->actor.unk70 = 0.96f;
@@ -1239,7 +1239,7 @@ void func_8019D58C(Unk300 *o) {
         if (d <= 4.0f) {
             there = 1;
         } else {
-            func_80148D0C(&o->actor.unk34, &sp28, 4.0f / d);
+            vec3AccScaled(&o->actor.unk34, &sp28, 4.0f / d);
             sp28.x = sp18.x - o->actor.unk34.x;
             sp28.y = sp18.y - o->actor.unk34.y;
             sp28.z = sp18.z - o->actor.unk34.z;
@@ -1263,7 +1263,7 @@ void func_8019D58C(Unk300 *o) {
         if (o->ai.instr.unk00 != 0x17 && o->ai.instr.unk00 != 9 && o->actor.unkDC->unk02 != 0xA &&
             o->actor.unkDC->unk02 != 8 && o->ai.unk188 == 0 &&
             func_80160E00(&o->actor, &D_802902D8, 0.6f) != 0 &&
-            func_80148DB0(&o->actor.unk34, &D_802902D8.unk34) <= 150.0f) {
+            vecXZDist(&o->actor.unk34, &D_802902D8.unk34) <= 150.0f) {
             func_80178134(0x15, &o->actor.unk34, 0x64, 0x80);
             func_801A9054(&o->actor, 9, 0);
             o->ai.unk188 = 0x32;
@@ -1274,7 +1274,7 @@ void func_8019D58C(Unk300 *o) {
 
     if (o->ai.instr.unk00 == 3 && D_8029F978.unk2C == &o->actor) {
         o->actor.unk84.y =
-            func_801496C8(func_80147460(o->actor.unk58.x, o->actor.unk58.z) + 3.141592654);
+            angleWrap(atan2Table(o->actor.unk58.x, o->actor.unk58.z) + 3.141592654);
     }
 
     if ((o->ai.unk198 & 8) || (D_8029F468.unk10C & 8) || D_8029F978.unkCC->unk00 == -1.0f ||
@@ -1303,7 +1303,7 @@ void func_8019D58C(Unk300 *o) {
  * 16, so 0x10 and 0x20 with a 16-byte argument area below).
  *
  * sp20.y is deliberately never written -- the ROM writes only 0x20 and 0x28 of
- * that slot.  Nothing here READS it; func_80149428 receives the address, so
+ * that slot.  Nothing here READS it; vecXZSub receives the address, so
  * this reproduces the original's behaviour rather than relying on an
  * uninitialised value. */
 void func_8019DB7C(Unk300 *o) {
@@ -1322,11 +1322,11 @@ void func_8019DB7C(Unk300 *o) {
             o->actor.unk58.z = o->actor.unk58.z * 0.6;
         }
         if (o->ai.unk164 == 0) {
-            if (func_80149044(&o->ai.unk1AC.pos, &o->actor.unk34) == 0) {
+            if (boxContainsXZ(&o->ai.unk1AC.pos, &o->actor.unk34) == 0) {
                 sp20.x = o->ai.unk1AC.pos.x + o->ai.unk1AC.size.x / 2.0f;
                 sp20.z = o->ai.unk1AC.pos.z + o->ai.unk1AC.size.z / 2.0f;
-                func_80149428(&sp10, &sp20, &o->actor.unk34);
-                o->actor.unk84.y = func_801496C8(func_80147460(sp10.x, sp10.z));
+                vecXZSub(&sp10, &sp20, &o->actor.unk34);
+                o->actor.unk84.y = angleWrap(atan2Table(sp10.x, sp10.z));
                 func_80197794(o, 1, 0);
                 o->ai.unk164 = 0x50;
             }
@@ -1340,9 +1340,9 @@ void func_8019DB7C(Unk300 *o) {
  *    >= 2" decrement: cc1 keeps $v1 (the loaded timer) live and hoists the
  *    else's "< 2" slti into both branch delay slots, which is why the ROM
  *    shows "slti $v0,$v1,0x2" twice with no separate reload.  "o->unk26C =
- *    0x14;" is a statement before the func_80148D0C call -- reorg drops its
+ *    0x14;" is a statement before the vec3AccScaled call -- reorg drops its
  *    "sw $v0" (v0 still holding 0x14) into the jal's delay slot.
- * 2. The acquire block: a distance test func_80148E48(&pos,&target) <= K, with
+ * 2. The acquire block: a distance test vec3Dist(&pos,&target) <= K, with
  *    the result-first operand order the ROM's "c.le.s $f0,$f2" demands.
  * 3. The unkDC->unk02 == 0xC facing block: subtract the global target Vec3f
  *    D_8029030C component-wise into a scratch Vec3f, then two atan2/asin-style
@@ -1352,7 +1352,7 @@ void func_8019DB7C(Unk300 *o) {
  * 4. The unkDC->unk02 == 3 && unk25C == 1 block.
  *
  * (Vec3f *)&o->unk058 is this object's own three scalar f32s 0x58/0x5C/0x60
- * (used as scalars in sibling func_8019B658) handed to func_80148D0C as a
+ * (used as scalars in sibling func_8019B658) handed to vec3AccScaled as a
  * Vec3f*. */
 void func_8019DCE4(Unk300 *o) {
     Vec3f sp10;
@@ -1360,7 +1360,7 @@ void func_8019DCE4(Unk300 *o) {
     if (o->ai.unk188 == 1 && o->ai.unk194 == 0) {
         if (o->actor.unk28 & 0x4000000) {
             o->ai.unk188 = 0x14;
-            func_80148D0C(&D_8029F978.unk58, &o->actor.unk58, 3.0f);
+            vec3AccScaled(&D_8029F978.unk58, &o->actor.unk58, 3.0f);
         }
         if (o->ai.unk164 == 0) {
             o->ai.unk164 = 0x64;
@@ -1372,7 +1372,7 @@ void func_8019DCE4(Unk300 *o) {
     }
 
     if (o->ai.unk174 == 0 && o->ai.unk164 == 0) {
-        if (func_80148E48(&o->actor.unk34, &D_8029F978.unk34) <= 130.0f) {
+        if (vec3Dist(&o->actor.unk34, &D_8029F978.unk34) <= 130.0f) {
             o->ai.unk164 = 0x96;
             o->ai.unk188 = 1;
         }
@@ -1382,8 +1382,8 @@ void func_8019DCE4(Unk300 *o) {
         sp10.x = o->actor.unk34.x - D_802902D8.unk34.x;
         sp10.y = o->actor.unk34.y - D_802902D8.unk34.y;
         sp10.z = o->actor.unk34.z - D_802902D8.unk34.z;
-        o->actor.unk84.y = func_801496C8(func_80147460(sp10.x, sp10.z));
-        o->actor.unk84.x = func_801496C8(func_80147460(-sp10.y, sqrtf(sp10.x * sp10.x + sp10.z * sp10.z)));
+        o->actor.unk84.y = angleWrap(atan2Table(sp10.x, sp10.z));
+        o->actor.unk84.x = angleWrap(atan2Table(-sp10.y, sqrtf(sp10.x * sp10.x + sp10.z * sp10.z)));
         o->actor.unk84.z = 0.0f;
         func_80160228(&o->actor, 1);
         func_80160228(&o->actor, 0);
@@ -1450,12 +1450,12 @@ void func_8019DEE8(Unk300 *o) {
             func_80178134(0x27, &o->actor.unk34, 0x64, 0x80);
         }
         if (D_802004E0 & 1) {
-            func_80149318(&sp18, &o->actor.unk34);
-            sp18.x = sp18.x + (func_80147000(11) - 5);
-            sp18.z = sp18.z + (func_80147000(11) - 5);
+            vecXZCopy(&sp18, &o->actor.unk34);
+            sp18.x = sp18.x + (randInt(11) - 5);
+            sp18.z = sp18.z + (randInt(11) - 5);
             sp18.y = o->actor.unk34.y + 25.0f;
-            sp28.x = func_80147000(5) - 2;
-            sp28.z = func_80147000(5) - 2;
+            sp28.x = randInt(5) - 2;
+            sp28.z = randInt(5) - 2;
             sp28.y = 4.0f;
             func_801B66D4(0x12, &sp18, &sp28, 0, 0);
         }
@@ -1534,7 +1534,7 @@ void func_8019E248(Unk300 *o) {
     }
     if (in->unk00 == 2) {
         if (c->unk178 == 1) {
-            d = func_801494CC(p->actor.unk84.y, p->actor.unk78.y) - 1.570796327;
+            d = angleDiff(p->actor.unk84.y, p->actor.unk78.y) - 1.570796327;
             if (ABS(d) < 0.4) {
                 func_80133998(&p->actor, 0xA, 0, 0, 0.0f);
             }
@@ -1610,8 +1610,8 @@ void func_8019E538(Unk300 *o) {
     }
 
     if (o->actor.unkDC->unk02 == 5) {
-        if (func_80148E48(&D_802902D8.unk34, &o->actor.unk34) <= 100.0f ||
-            func_80148E48(&D_8029F978.unk34, &o->actor.unk34) <= 100.0f) {
+        if (vec3Dist(&D_802902D8.unk34, &o->actor.unk34) <= 100.0f ||
+            vec3Dist(&D_8029F978.unk34, &o->actor.unk34) <= 100.0f) {
             o->ai.unk196 = 1;
         }
     } else if (o->actor.unkDC->unk02 == 15) {
@@ -1659,7 +1659,7 @@ void func_8019E538(Unk300 *o) {
  *    argument.  Read twice from the record it is reloaded (one word long);
  *    with the loop counter reused it takes $s2, with `hp` 540/564.
  *  - The two stores written ahead of calls (unkD4->unk30 before
- *    func_80178134, the flags before func_80149428) are in those calls'
+ *    func_80178134, the flags before vecXZSub) are in those calls'
  *    delay slots.
  *  - The thrown thing's three sizes are one chained assignment (stores
  *    0x38, 0x74, 0x70 off one loaded pointer).
@@ -1715,18 +1715,18 @@ void func_8019E7E8(Unk300 *o) {
     if (o->actor.unkD4->unk09 != 0) {
         sp18.x = 0.0f;
         sp18.z = -55.0f;
-        func_801490AC(&sp18, &sp18, o->actor.unk78.y);
-        func_8014932C(&sp18, &o->actor.unk34);
+        vec3RotateY(&sp18, &sp18, o->actor.unk78.y);
+        vecXZAddTo(&sp18, &o->actor.unk34);
         sp18.y = o->actor.unk34.y;
         func_801B614C(&sp18, &o->actor.unk58, 0, -7.5f, 5.0f, &D_801ED3E0);
         if ((o->actor.unk90[1] != 0.0f && D_802004E0 % 3 == 0) || D_802004E0 % 10 == 0) {
-            sp28.x = func_80147000(5) - 2;
-            sp28.y = func_80147000(9) + 4;
-            sp28.z = func_80147000(5) - 2;
+            sp28.x = randInt(5) - 2;
+            sp28.y = randInt(9) + 4;
+            sp28.z = randInt(5) - 2;
             sp18.y = sp18.y - 15.0f;
             pcl = func_801B66D4(3, &sp18, &sp28, 0, 0);
             if (pcl != 0) {
-                if (func_80147000(0xA) < 5) {
+                if (randInt(0xA) < 5) {
                     pcl->unkE8.unk21 |= 2;
                 }
             }
@@ -1768,13 +1768,13 @@ void func_8019E7E8(Unk300 *o) {
         func_80178134(0xD, &o->actor.unk34, 0xFF, 0x80);
         func_801A02A0(&o->actor.unk34, 0x15, -o->actor.unk30 / 1.1, -0.7f);
         func_801B9974(&o->actor.unk34, 5, 5000.0f, 2500.0f, 1, 3);
-        angle = (f32)func_80147000(6);
+        angle = (f32)randInt(6);
         for (i = 0; i < 5; i++) {
             sp18.x = 25.0f;
             sp18.z = 0.0f;
-            func_801490AC(&sp18, &sp18, angle);
+            vec3RotateY(&sp18, &sp18, angle);
             sp18.y = -20.0f;
-            func_80149318(&sp28, &sp18);
+            vecXZCopy(&sp28, &sp18);
             sp28.x *= 0.2;
             sp28.z *= 0.2;
             sp28.y = 0.0f;
@@ -1802,11 +1802,11 @@ void func_8019E7E8(Unk300 *o) {
         hp = (s8)--o->actor.unkD4->unk00;
         if (hp == 2) {
             o->actor.unk28 &= ~0x19;
-            func_80149428(&sp18, &D_8029F978.unk34, &o->actor.unk34);
-            func_80149604(&sp18);
-            func_80148D50(&D_8029F978.unk34, &sp18, 2.0f);
-            func_80148D50(&D_8029F978.unk58, &sp18, 2.0f);
-            func_80148D50(&o->actor.unk58, &sp18, -15.0f);
+            vecXZSub(&sp18, &D_8029F978.unk34, &o->actor.unk34);
+            vecXZNormalize(&sp18);
+            vecXZAccScaled(&D_8029F978.unk34, &sp18, 2.0f);
+            vecXZAccScaled(&D_8029F978.unk58, &sp18, 2.0f);
+            vecXZAccScaled(&o->actor.unk58, &sp18, -15.0f);
             o->actor.unk28 &= ~1;
             o->actor.unkD0->unk18 = 1.0f;
             o->actor.unk70 = 1.0f;
@@ -1836,7 +1836,7 @@ void func_8019E7E8(Unk300 *o) {
     n = o->ai.unk188;
     if (n == 2) {
         f32 len;
-        o->actor.unk84.y = o->actor.unk78.y = func_801496C8(o->actor.unk78.y + 0.45);
+        o->actor.unk84.y = o->actor.unk78.y = angleWrap(o->actor.unk78.y + 0.45);
         o->actor.unk58.y = 0.0f;
         len = sqrtf(o->actor.unk34.x * o->actor.unk34.x + o->actor.unk34.z * o->actor.unk34.z);
         if (470.0f < len) {
@@ -1873,7 +1873,7 @@ extern f32 D_8028FBCC;
  *    flags are written: the first member of D_802902D8 the block names is
  *    the one cse keeps in a register (la 0x80290330 at 0x8019F5D8, the
  *    others absolute).  With unk70 first every access is absolute (582).
- *  - The heading is assigned in each of the four arms, func_801496C8
+ *  - The heading is assigned in each of the four arms, angleWrap
  *    included; cross-jumping leaves one call (0x8019F7D0) and each arm
  *    computes straight into $f12.  With the angle in a local and one call
  *    behind the arms the two additions are merged as well (588 words).
@@ -1891,10 +1891,10 @@ void func_8019F0B8(Unk300 *o) {
     sp20.x = D_802902D8.unk34.x - sp10.x;
     sp20.y = D_802902D8.unk34.y - sp10.y;
     sp20.z = D_802902D8.unk34.z - sp10.z;
-    func_80149568(&sp20);
+    vec3Normalize(&sp20);
     sp20.x = sp20.x * D_8028F9C8.unk15C;
     sp20.z = sp20.z * D_8028F9C8.unk15C;
-    func_80149374(&sp10, &D_802902D8.unk34, &sp20);
+    vecXZAdd(&sp10, &D_802902D8.unk34, &sp20);
     sp10.y = sp10.y + 70.0f;
     if (sqrtf(sp10.x * sp10.x + sp10.z * sp10.z) < 500.0f) {
         D_8028F9C8.unk130 = 1;
@@ -1974,29 +1974,29 @@ void func_8019F0B8(Unk300 *o) {
     } else {
         if (o->ai.unk174 == 0) {
             if (o->actor.unkD8->unk188 != 0 && o->actor.unkDC->unk02 == 15 && D_8029F468.unk1E != 2) {
-                if (func_80148E48(&o->actor.unk34, &D_802902D8.unk34) < 100.0f &&
+                if (vec3Dist(&o->actor.unk34, &D_802902D8.unk34) < 100.0f &&
                     func_80160E00(&o->actor, &D_802902D8, 1.0f)) {
                     sp10.x = D_802902D8.unk34.x - o->actor.unk34.x;
                     sp10.y = D_802902D8.unk34.y - o->actor.unk34.y;
                     sp10.z = D_802902D8.unk34.z - o->actor.unk34.z;
-                    o->actor.unk84.y = func_801496C8(func_80147460(sp10.x, sp10.z));
+                    o->actor.unk84.y = angleWrap(atan2Table(sp10.x, sp10.z));
                 } else {
                     sp10.x = D_8029F978.unk34.x - o->actor.unk34.x;
                     sp10.y = D_8029F978.unk34.y - o->actor.unk34.y;
                     sp10.z = D_8029F978.unk34.z - o->actor.unk34.z;
-                    dist = func_80148DB0(&D_8029F978.unk34, &o->actor.unk34);
+                    dist = vecXZDist(&D_8029F978.unk34, &o->actor.unk34);
                     if (200.0f < dist) {
-                        o->actor.unk84.y = func_801496C8(func_80147460(sp10.x, sp10.z) + 4.712388981);
+                        o->actor.unk84.y = angleWrap(atan2Table(sp10.x, sp10.z) + 4.712388981);
                     } else if (dist < 100.0f) {
-                        o->actor.unk84.y = func_801496C8(func_80147460(sp10.x, sp10.z) + 1.570796327);
+                        o->actor.unk84.y = angleWrap(atan2Table(sp10.x, sp10.z) + 1.570796327);
                     } else {
-                        o->actor.unk84.y = func_801496C8(func_80147460(sp10.x, sp10.z));
+                        o->actor.unk84.y = angleWrap(atan2Table(sp10.x, sp10.z));
                     }
                 }
                 sp10.z = o->actor.unkD0->unk04;
                 sp10.x = 0.0f;
-                func_801490AC(&sp10, &sp10, o->actor.unk78.y + 1.570796327);
-                func_8014932C(&o->actor.unk58, &sp10);
+                vec3RotateY(&sp10, &sp10, o->actor.unk78.y + 1.570796327);
+                vecXZAddTo(&o->actor.unk58, &sp10);
             }
         } else {
             o->actor.unk58.x = o->actor.unk58.x * 0.7;
@@ -2008,7 +2008,7 @@ void func_8019F0B8(Unk300 *o) {
                 sp10.x = o->actor.unk34.x - D_8029F978.unk34.x;
                 sp10.y = o->actor.unk34.y - D_8029F978.unk34.y;
                 sp10.z = o->actor.unk34.z - D_8029F978.unk34.z;
-                o->actor.unk78.x = func_801496C8(func_80147460(sp10.y, sqrtf(sp10.x * sp10.x + sp10.z * sp10.z)) - 0.12);
+                o->actor.unk78.x = angleWrap(atan2Table(sp10.y, sqrtf(sp10.x * sp10.x + sp10.z * sp10.z)) - 0.12);
                 func_8015C350(&o->actor.unk9C, &o->actor.unk78.x);
             }
             if (358.0f <= o->actor.unkDC->unk4C) {
@@ -2063,7 +2063,7 @@ void func_8019F9F4(Unk300 *o) {
     }
 
     if (450.0f < sqrtf(o->actor.unk34.x * o->actor.unk34.x + o->actor.unk34.z * o->actor.unk34.z)) {
-        func_80149604(&o->actor.unk34);
+        vecXZNormalize(&o->actor.unk34);
         o->actor.unk34.x = o->actor.unk34.x * 450.0f;
         o->actor.unk34.z = o->actor.unk34.z * 450.0f;
     }
@@ -2075,7 +2075,7 @@ void func_8019F9F4(Unk300 *o) {
     }
 
     if (o->actor.unkDC->unk04 == 0xD) {
-        if (D_801F19B8 != 0 && (D_801F19B8 >= 3 || func_80147000(0xA) < 7)) {
+        if (D_801F19B8 != 0 && (D_801F19B8 >= 3 || randInt(0xA) < 7)) {
             if (D_801F19BC < 5) {
                 func_801A9054(&o->actor, 0xC, 0);
             }
@@ -2138,8 +2138,8 @@ void func_8019F9F4(Unk300 *o) {
         }
         sp18.x = 0.0f;
         sp18.z = 70.0f;
-        func_801490AC(&sp18, &sp18, (f32)o->ai.unk174 / 15.0f);
-        func_8014932C(&sp18, &D_802902D8.unk34);
+        vec3RotateY(&sp18, &sp18, (f32)o->ai.unk174 / 15.0f);
+        vecXZAddTo(&sp18, &D_802902D8.unk34);
         func_801936CC(o, &sp18, 0.0f, 0x2001);
         o->actor.unk58.y = o->actor.unk58.y + 0.05;
         if (D_802902D8.unk34.y + 250.0f <= o->actor.unk34.y) {
@@ -2186,20 +2186,20 @@ void func_801A0064(Ptcl *p) {
 
     if (p->unk2F > 0x14) {
         if (D_802902D8.unkD8->unk188 != 0 && !(D_8028FBD8.unk55C & 1) && D_80290188[21] == 0 && D_8028FBD8.unk1E == 0) {
-            func_80149428(&sp10, &D_802902D8.unk34, &p->unk14);
+            vecXZSub(&sp10, &D_802902D8.unk34, &p->unk14);
             d = sqrtf(sp10.x * sp10.x + sp10.z * sp10.z);
             if (d < p->unk38 * 10.0f && p->unk38 * 7.5 < d) {
                 func_801743A8(2, 1);
-                func_80148D50(&D_802902D8.unk58, &sp10, 8.0f / d);
+                vecXZAccScaled(&D_802902D8.unk58, &sp10, 8.0f / d);
                 D_802902D8.unk28 |= 0x2000;
                 D_802902D8.unk58.y = 6.0f;
             }
         }
         if (D_8029F978.unkD8->unk188 != 0) {
-            func_80149428(&sp10, &D_8029F978.unk34, &p->unk14);
+            vecXZSub(&sp10, &D_8029F978.unk34, &p->unk14);
             d = sqrtf(sp10.x * sp10.x + sp10.z * sp10.z);
             if (d < p->unk38 * 10.0f && p->unk38 * 7.0f < d) {
-                func_80148D50(&D_8029F978.unk58, &sp10, 6.0f / d);
+                vecXZAccScaled(&D_8029F978.unk58, &sp10, 6.0f / d);
                 D_8029F978.unk58.y = 6.0f;
             }
         }
@@ -2212,7 +2212,7 @@ extern Src *D_80297910;
  * `b`.  On level 13 it is kept at least 0.5 up.
  *
  * What the ROM decided:
- *  - The level is the member D_801E7530[0].unk01: its load stays behind the
+ *  - The level is the member gGameState[0].level: its load stays behind the
  *    store of unk14.y (swc1 0x18 / lui / lb at 0x801A0350), which leaves the
  *    `li 0x96` for the branch's slot and the unk2F store to be annulled into
  *    the bc1fl.  A bare `s8` global floats above the store (99/105 aligned).
@@ -2228,10 +2228,10 @@ extern Src *D_80297910;
 void func_801A02A0(Vec3f *pos, s32 n, f32 a, f32 b) {
     Ptcl *p;
 
-    p = func_8013FCDC(sizeof(Ptcl), 1, "Footprnt");
+    p = jalloc(sizeof(Ptcl), 1, "Footprnt");
     if (func_801A6844(p, pos, NULL, n / 2 + 1, n, D_80297910, 6, 0x800) != 0) {
         p->unk14.y = p->unk14.y + a;
-        if (D_801E7530[0].unk01 == 0xD) {
+        if (gGameState[0].level == 0xD) {
             if (p->unk14.y < 0.5) {
                 p->unk14.y = 0.5f;
             }
@@ -2289,7 +2289,7 @@ void func_801A02A0(Vec3f *pos, s32 n, f32 a, f32 b) {
  *    (1092/1093); as a conditional expression the node pointer is loaded
  *    into $v0 (1090).
  *  - sp18's three stores at 0x801A116C are x, y, z in the source, then `t`.
- *  - D_801E7530[0].unk58 takes object 3 (see the member in structs.h). */
+ *  - gGameState[0].unk58 takes object 3 (see the member in structs.h). */
 void func_801A0444(Unk300 *o) {
     Vec3f sp18;
     Plat *pl;
@@ -2312,21 +2312,21 @@ void func_801A0444(Unk300 *o) {
             func_8017DBA0(2)->act.unk58.x = func_8017DBA0(2)->act.unk58.y = func_8017DBA0(2)->act.unk58.z = 0.0f;
             func_8017DBA0(3)->act.unk58.x = func_8017DBA0(3)->act.unk58.y = func_8017DBA0(3)->act.unk58.z = 0.0f;
             o->actor.unk58.x = o->actor.unk58.y = o->actor.unk58.z = 0.0f;
-            func_80149568(&sp18);
+            vec3Normalize(&sp18);
             if (d < 5.0f || D_801E7460 != 0) {
                 if (D_801E7460 == 0) {
                     D_801E7460 = 10000;
-                    func_80178134((s16)(func_80147000(4) + 0x10D), &D_802902D8.unk34, 0x64, 0x80);
-                    D_801E7530[0].unk58 = pl;
+                    func_80178134((s16)(randInt(4) + 0x10D), &D_802902D8.unk34, 0x64, 0x80);
+                    gGameState[0].unk58 = pl;
                     func_80173CE8(10000);
                     D_8028FBD8.unk00 = 10000;
                     func_80167604(0x2B);
-                    D_802902D8.unk84.y = func_801496C8(D_8028F8E0.unk78.y + 3.141592654);
-                    D_801E7530[0].unk11 = 2;
+                    D_802902D8.unk84.y = angleWrap(D_8028F8E0.unk78.y + 3.141592654);
+                    gGameState[0].unk11 = 2;
                     D_8029F978.unk28 &= ~0x18;
                 }
             } else {
-                func_80148D0C(&D_8029F978.unk34, &sp18, 5.0f);
+                vec3AccScaled(&D_8029F978.unk34, &sp18, 5.0f);
             }
             return;
         }
@@ -2349,10 +2349,10 @@ void func_801A0444(Unk300 *o) {
 
     pl = func_8017DBA0(1);
     VSUB(&sp18, &o->actor.unkD8->unk058[1].unk00, &o->actor.unk34);
-    func_801490AC(&sp18, &sp18, -o->actor.unk78.y);
+    vec3RotateY(&sp18, &sp18, -o->actor.unk78.y);
     sp18.x += o->actor.unkBC.x * 170.0f / D_801EFDE4[38].scale;
     sp18.z += o->actor.unkBC.x * -50.0f / D_801EFDE4[38].scale;
-    func_801490AC(&sp18, &sp18, o->actor.unk78.y);
+    vec3RotateY(&sp18, &sp18, o->actor.unk78.y);
     VADD(&pl->act.unk34, &o->actor.unk34, &sp18);
     pl->unk2C->unk38 = o->actor.unk78;
     VSUB(&pl->act.unk58, &pl->act.unk34, &pl->act.unk40);
@@ -2369,10 +2369,10 @@ void func_801A0444(Unk300 *o) {
 
     pl = func_8017DBA0(2);
     VSUB(&sp18, &o->actor.unkD8->unk058[2].unk00, &o->actor.unk34);
-    func_801490AC(&sp18, &sp18, -o->actor.unk78.y);
+    vec3RotateY(&sp18, &sp18, -o->actor.unk78.y);
     sp18.x -= o->actor.unkBC.x * 170.0f / D_801EFDE4[38].scale;
     sp18.z -= o->actor.unkBC.x * -50.0f / D_801EFDE4[38].scale;
-    func_801490AC(&sp18, &sp18, o->actor.unk78.y);
+    vec3RotateY(&sp18, &sp18, o->actor.unk78.y);
     VADD(&pl->act.unk34, &o->actor.unk34, &sp18);
     pl->unk2C->unk38 = o->actor.unk78;
     VSUB(&pl->act.unk58, &pl->act.unk34, &pl->act.unk40);
@@ -2429,7 +2429,7 @@ void func_801A0444(Unk300 *o) {
         }
     }
 
-    if (200.0f < func_80148DB0(&o->actor.unk34, &D_802902D8.unk34)) {
+    if (200.0f < vecXZDist(&o->actor.unk34, &D_802902D8.unk34)) {
         if (D_8029F210.count == 0) {
             func_80165140(&o->actor.unk34);
         } else {
@@ -2442,11 +2442,11 @@ void func_801A0444(Unk300 *o) {
 
     pl = func_8017DBA0(3);
     VSUB(&sp18, &o->actor.unkD8->unk058[2].unk00, &o->actor.unk34);
-    func_801490AC(&sp18, &sp18, -o->actor.unk78.y);
+    vec3RotateY(&sp18, &sp18, -o->actor.unk78.y);
     pl->act.unk26 = 0;
     sp18.x -= 310.0f;
     sp18.y -= 180.0f;
-    func_801490AC(&sp18, &sp18, o->actor.unk78.y);
+    vec3RotateY(&sp18, &sp18, o->actor.unk78.y);
     VADD(&pl->act.unk34, &o->actor.unk34, &sp18);
 
     if (o->ai.unk170 == 0) {
@@ -2477,7 +2477,7 @@ void func_801A0444(Unk300 *o) {
         sp18.x = 0.0f;
         sp18.y = 0.0f;
         sp18.z = D_801F01C4;
-        func_801490AC(&sp18, &sp18, o->ai.unk18C * o->actor.unkD0->unk0C / D_801F01C4);
+        vec3RotateY(&sp18, &sp18, o->ai.unk18C * o->actor.unkD0->unk0C / D_801F01C4);
         sp18.z += 1600.0f;
         o->ai.unk18C += 1.0f;
         if (o->actor.unkDC->unk02 == 15) {
@@ -2514,7 +2514,7 @@ void func_801A0444(Unk300 *o) {
         sp18.x = 0.0f;
         sp18.y = 0.0f;
         sp18.z = -D_801F01C4;
-        func_801490AC(&sp18, &sp18, o->actor.unk78.y);
+        vec3RotateY(&sp18, &sp18, o->actor.unk78.y);
         VADD(&sp18, &sp18, &o->actor.unk34);
         func_801936CC(o, &sp18, 0.0f, 0x1002);
         o->actor.unk58.x += o->actor.unk58.x;
@@ -2551,13 +2551,13 @@ void func_801A0444(Unk300 *o) {
  *  - The two flag clears at 0x801A1768 and the two sets at 0x801A1C04 are two
  *    statements each (two `and`s, two `or`s with their own masks).
  *  - Three chained zeroings of the velocity (stores 0x60, 0x5C, 0x58).
- *  - The heading of the charge is stored ahead of func_80148D50, in its
+ *  - The heading of the charge is stored ahead of vecXZAccScaled, in its
  *    delay slot; the angle is a variable ($f20 across three calls).
  *  - The animation is read again at each test of the second chain; a local
  *    holding it is byte-identical.  The registers that keep 1, 6 and 9
  *    across calls ($s3, $s2, $s0) are cse's: a value just compared equal to
  *    a constant stands in for it later (sw $s3,0x26C at 0x801A1E90).
- *  - sp18.y is not written before func_80148DB0 (a distance in x and z)
+ *  - sp18.y is not written before vecXZDist (a distance in x and z)
  *    reads the vector in the last arm; the ROM stores 0x18 and 0x20 only. */
 void func_801A1558(Unk300 *o) {
     Vec3f sp18;
@@ -2577,8 +2577,8 @@ void func_801A1558(Unk300 *o) {
         o->actor.unkD4->unk30 = o->actor.unkD4->unk30 - 1;
     }
     if (D_802004E0 % 50 == 0) {
-        if (func_80147000(20) < 5) {
-            func_80178134((s16)(func_80147000(2) + 0x73), &o->actor.unk34, 0x64, 0x80);
+        if (randInt(20) < 5) {
+            func_80178134((s16)(randInt(2) + 0x73), &o->actor.unk34, 0x64, 0x80);
         }
     }
     o->actor.unk28 &= ~0x1000000;
@@ -2654,13 +2654,13 @@ void func_801A1558(Unk300 *o) {
         } else if (o->actor.unkDC->unk02 == 0xC) {
             o->actor.unk28 |= 0x1000000;
             o->actor.unk28 |= 0x180000;
-            func_80149428(&sp18, &D_802902D8.unk34, &o->actor.unkD8->unk058[1].unk00);
-            d = func_801496C8(func_80147460(sp18.x, sp18.z));
-            if (func_8014944C(o->actor.unk78.y, d) < 1.570796327) {
-                func_80149604(&sp18);
+            vecXZSub(&sp18, &D_802902D8.unk34, &o->actor.unkD8->unk058[1].unk00);
+            d = angleWrap(atan2Table(sp18.x, sp18.z));
+            if (angleDist(o->actor.unk78.y, d) < 1.570796327) {
+                vecXZNormalize(&sp18);
                 o->actor.unk84.y = d;
-                func_80148D50(&o->actor.unk58, &sp18, 2.0f);
-                func_80149568(&o->actor.unk58);
+                vecXZAccScaled(&o->actor.unk58, &sp18, 2.0f);
+                vec3Normalize(&o->actor.unk58);
                 o->actor.unk58.x = o->actor.unk58.x * (o->actor.unk74 + o->actor.unkD0->unk04 * 1.1);
                 o->actor.unk58.y = o->actor.unk58.y * (o->actor.unk74 + o->actor.unkD0->unk04 * 1.1);
                 o->actor.unk58.z = o->actor.unk58.z * (o->actor.unk74 + o->actor.unkD0->unk04 * 1.1);
@@ -2719,7 +2719,7 @@ void func_801A1558(Unk300 *o) {
                 }
             } else {
                 o->actor.unk58.x = o->actor.unk58.y = o->actor.unk58.z = 0.0f;
-                func_80148D0C(&o->actor.unk34, &sp18, D_801F01D0 / d);
+                vec3AccScaled(&o->actor.unk34, &sp18, D_801F01D0 / d);
             }
         } else if (o->actor.unkDC->unk02 == 9) {
             if (func_801A2944(32.0f, o)) {
@@ -2732,7 +2732,7 @@ void func_801A1558(Unk300 *o) {
             sp18.x = 0.0f;
             sp18.z = 140.0f;
             if (D_802902D8.unk34.z < o->ai.unk17C.z - 10.0f ||
-                (o->ai.unk178 > 30 && -100.0f < o->actor.unk34.z && o->ai.unk170 != 6 && 180.0f < func_80148DB0(&sp18, &o->actor.unk34))) {
+                (o->ai.unk178 > 30 && -100.0f < o->actor.unk34.z && o->ai.unk170 != 6 && 180.0f < vecXZDist(&sp18, &o->actor.unk34))) {
                 o->actor.unkDC->unk08 = 0;
                 func_80133B9C(&o->actor);
                 func_80133998(&o->actor, 0xD, 0, 1, 0.0f);
@@ -2781,8 +2781,8 @@ void func_801A21B8(Unk300 *o) {
         }
     }
     if (D_802004E0 % 50 == 0) {
-        if (func_80147000(20) < 5) {
-            func_80178134((s16)(func_80147000(2) + 0x4E), &o->actor.unk34, 0x64, 0x80);
+        if (randInt(20) < 5) {
+            func_80178134((s16)(randInt(2) + 0x4E), &o->actor.unk34, 0x64, 0x80);
         }
     }
     if (o->ai.unk174 != 0 && o->ai.instr.unk00 == 7 && o->ai.unk196 == -1 && o->actor.unkDC->unk08 != 0) {
@@ -2821,7 +2821,7 @@ void func_801A21B8(Unk300 *o) {
             func_80197794(o, 1, 1);
         } else {
             if ((f32)o->ai.unk178 >= D_801F01EC) {
-                if (func_80147000(5) == 0) {
+                if (randInt(5) == 0) {
                     o->actor.unkDC->unk08 = 0;
                     func_80133B9C(&o->actor);
                     o->ai.unk194 = 0x50;
@@ -2891,8 +2891,8 @@ void func_801A21B8(Unk300 *o) {
     if (o->actor.unkDC->unk02 == 6) {
         sp18.x = 0.0f;
         sp18.z = -12.0f;
-        func_801490AC(&sp18, &sp18, o->actor.unk78.y);
-        func_8014932C(&sp18, &o->actor.unk34);
+        vec3RotateY(&sp18, &sp18, o->actor.unk78.y);
+        vecXZAddTo(&sp18, &o->actor.unk34);
         sp18.y = o->actor.unk34.y + 5.0f;
         func_801971A8(&sp18);
         if (o->ai.unk18C != 0.0f) {
@@ -3003,10 +3003,10 @@ void func_801A5EDC(Unk300 *o, Vec3f *vel);
  *    li 15 at 0x801A379C) and the product behind it one multiply.
  *    MAX(15, expr) stays a conditional and the multiply is distributed over
  *    its arms (1500 words).
- *  - ABS() of the whole product: three calls of func_80149724
+ *  - ABS() of the whole product: three calls of sineWave
  *    (0x801A377C, 0x801A37E0, 0x801A3838).
  *  - `sp28.x = sp28.z = 0.0f` chained ahead of the bob's second
- *    func_80149724: the zero is in $f20 and serves D_801FA840.unk78.y behind
+ *    sineWave: the zero is in $f20 and serves D_801FA840.unk78.y behind
  *    the call (0x801A38D0, 0x801A3910).  As two statements each is a
  *    `sw $zero` (1429).  The store to unk78.y follows the one to unk78.z in
  *    the source (1448 the other way round).
@@ -3045,14 +3045,14 @@ void func_801A29F0(Unk300 *o) {
         D_8029F118 = 1;
         D_8029F11C = 0;
         D_8029F114 = 0;
-        if (D_801E7530[0].unk01 == 0x12) {
+        if (gGameState[0].level == 0x12) {
             for (D_8029F120 = D_8026A148.sentinel.unk00; D_8029F120 != &D_8026A148.sentinel; D_8029F120 = D_8029F120->unk00) {
                 if (D_8029F120->unk20 == 0x3F) {
                     break;
                 }
             }
         }
-        if (D_801E7530[0].unk01 == 0x26) {
+        if (gGameState[0].level == 0x26) {
             o->ai.unk19E = 5;
             o->ai.unk1A0 = 0.2f;
             func_8018C584(&D_8028FBD8.unk3C0, 0, 0.2f);
@@ -3064,15 +3064,15 @@ void func_801A29F0(Unk300 *o) {
             D_8028FBD8.unk3C0.unkBC.z = 0.15f;
             D_8028FBD8.unk50C = D_801ED680;
         }
-        if (D_801E7530[0].unk01 == 0x28) {
+        if (gGameState[0].level == 0x28) {
             D_8029F13C = 0;
             o->actor.unk78.x = o->actor.unk84.x = 1.5707964f;
             func_801785E0(&o->unk2C8[0], 0x156, 0x28, &o->actor.unk34, 0x50);
-        } else if (D_801E7530[0].unk01 == 0x27) {
+        } else if (gGameState[0].level == 0x27) {
             func_801785E0(&o->unk2C8[1], 0x156, 0x28, &o->actor.unk34, 0x50);
         }
     }
-    if (D_801E7530[0].unk01 == 0x27) {
+    if (gGameState[0].level == 0x27) {
         sp28.x = 0.0f;
         sp28.y = -7.0f;
         sp28.z = 0.0f;
@@ -3082,7 +3082,7 @@ void func_801A29F0(Unk300 *o) {
             func_80133998(&o->actor, 4, 0, 0, 1.5f);
         }
     }
-    if (D_801E7530[0].unk01 == 0x28) {
+    if (gGameState[0].level == 0x28) {
         D_8029F124[D_801F0208] = o->actor.unk34;
         D_8028F9C8.unk1B4 = 0;
         D_801F0208 = 1 - D_801F0208;
@@ -3096,7 +3096,7 @@ void func_801A29F0(Unk300 *o) {
             D_801EFC80[0] = 2;
             D_801EFC80[1] = 0;
             D_801EFC80[2] = 1;
-            o->actor.unk78.x = func_801496C8(o->actor.unk78.x - D_801F0204 - 1.570796327);
+            o->actor.unk78.x = angleWrap(o->actor.unk78.x - D_801F0204 - 1.570796327);
             yaw = o->actor.unk78.y;
             o->actor.unk58.x = o->actor.unk58.y = o->actor.unk58.z = 0.0f;
             o->actor.unk78.y = 0.0f;
@@ -3104,8 +3104,8 @@ void func_801A29F0(Unk300 *o) {
             o->actor.unk28 &= ~0x4000;
             func_80160610(&o->actor, 15.0f, 15.0f);
             o->actor.unk28 |= 0x4000;
-            o->actor.unk78.x = func_801496C8(o->actor.unk78.x + 1.570796327);
-            o->actor.unk84.y = o->actor.unk78.y = func_801496C8(yaw + D_801F0204 * 2.0f);
+            o->actor.unk78.x = angleWrap(o->actor.unk78.x + 1.570796327);
+            o->actor.unk84.y = o->actor.unk78.y = angleWrap(yaw + D_801F0204 * 2.0f);
             func_8015C350(&o->actor.unk9C, &o->actor.unk78.x);
             D_801EFC80[0] = 1;
             D_801EFC80[1] = 2;
@@ -3115,7 +3115,7 @@ void func_801A29F0(Unk300 *o) {
         } else {
             o->actor.unk28 &= ~0x4000;
         }
-        if (D_801E7530[0].unk12 != 0) {
+        if (gGameState[0].unk12 != 0) {
             if (D_801F9628.head.next->unk10[9]->unk02 != 0 && 270.0f < o->actor.unk34.y && D_8029F13C == 0) {
                 func_80178704(&o->unk2C8[0]);
                 D_8029F13C = 0x4E;
@@ -3130,9 +3130,9 @@ void func_801A29F0(Unk300 *o) {
                     }
                 } else {
                     if (D_8029F13C < 11 || D_8029F13C > 40 || (D_8029F13C > 20 && D_8029F13C <= 30)) {
-                        D_802996E8[0].actor.unk34.x += func_80147000(0x15) - 10;
-                        D_802996E8[0].actor.unk34.y += func_80147000(0x15) - 10;
-                        D_802996E8[0].actor.unk34.z += func_80147000(0x15) - 10;
+                        D_802996E8[0].actor.unk34.x += randInt(0x15) - 10;
+                        D_802996E8[0].actor.unk34.y += randInt(0x15) - 10;
+                        D_802996E8[0].actor.unk34.z += randInt(0x15) - 10;
                     }
                     if (D_8029F13C == 0x32 || D_8029F13C == 0x1E) {
                         func_80178134(0x152, &D_802996E8[0].actor.unk34, 0xC8, 0x50);
@@ -3150,7 +3150,7 @@ void func_801A29F0(Unk300 *o) {
                     func_801A41B4(&o->actor.unk34, &sp28, 6, 3.0f, 2.0f);
                 } else {
                     func_80162B60(&o->actor);
-                    func_80148C3C(&o->actor.unk9C, &o->actor.unkAC);
+                    axisAngleToQuat(&o->actor.unk9C, &o->actor.unkAC);
                     func_80162B60(&o->actor);
                     o->actor.unkAC.w = 1.2f;
                     o->actor.unk34 = D_802996E8[0].actor.unk34;
@@ -3183,7 +3183,7 @@ void func_801A29F0(Unk300 *o) {
         if (o->actor.unkDC->unk04 == 7) {
             func_8014D61C(0xFF, 0, 0, 0x12C, 0);
             func_80195D50(o);
-            if (D_801E7530[0].unk01 == 0x12) {
+            if (gGameState[0].level == 0x12) {
                 func_80142928(&D_801FA840, "bomb.ndo", 0.0f, 300.0f, 0.0f, 0);
                 func_801B7764(&D_8029F120->unk34, 5, 0x13);
                 func_801B66D4(0xF, &D_8029F120->unk34, &D_801ED3C4, 0, 0);
@@ -3202,23 +3202,23 @@ void func_801A29F0(Unk300 *o) {
                 D_801FA840.unkD0->unk20 = 0.5f;
                 D_801FA840.unk70 = 0.9f;
                 D_801FA840.unk34.y = -5000.0f;
-            } else if (D_801E7530[0].unk01 == 0x26) {
+            } else if (gGameState[0].level == 0x26) {
                 func_80178704(&o->unk2C8[1]);
                 D_8028FBD8.unk3C0.unkC8 = NULL;
                 func_8015CB44(&D_8028FBD8.unk3C0);
             }
             return;
         }
-        sp28.x = func_80147000(0x19) - 12;
-        sp28.y = func_80147000(0x19) - 12;
-        sp28.z = func_80147000(0x19) - 12;
+        sp28.x = randInt(0x19) - 12;
+        sp28.y = randInt(0x19) - 12;
+        sp28.z = randInt(0x19) - 12;
         VADD(&sp28, &sp28, &o->actor.unk34);
         func_801B66D4(6, &sp28, &D_801ED3C4, 0, 0);
     } else {
         D_8029F110 = 0;
     }
 
-    if (D_801E7530[0].unk01 == 0x12) {
+    if (gGameState[0].level == 0x12) {
         D_8029F120->unkDC->unk0C = 0.87f;
         D_801FA840.unk34.y = 39.0f;
         D_801FA840.unk28 = 4;
@@ -3230,9 +3230,9 @@ void func_801A29F0(Unk300 *o) {
                 func_801B7764(&o->actor.unk34, 5, 0x13);
                 func_801B66D4(0xF, &o->actor.unk34, &D_801ED3C4, 0, 0);
                 for (i = 0; i < 10; i++) {
-                    sp28.x = func_80147000(0xB) - 5;
-                    sp28.z = func_80147000(0xB) - 5;
-                    sp28.y = func_80147000(6) + 3;
+                    sp28.x = randInt(0xB) - 5;
+                    sp28.z = randInt(0xB) - 5;
+                    sp28.y = randInt(6) + 3;
                     p = func_801B66D4(0x10, &o->actor.unk34, &sp28, 0, 0);
                     if (p != NULL) {
                         p->act.unk24 = 5;
@@ -3244,18 +3244,18 @@ void func_801A29F0(Unk300 *o) {
             o->actor.unkBC.y = o->actor.unkBC.z = o->actor.unkBC.x = D_801EFDE4[42].scale * 0.1 + o->actor.unkBC.x * 0.9;
             D_801FA840.unkBC.y = o->actor.unkBC.x * 0.05 / D_801EFDE4[42].scale;
             D_801FA840.unkBC.x = D_801FA840.unkBC.y * 0.6;
-            D_801FA840.unkBC.z = ABS(func_80149724(6.0f, D_802004E0, -D_801F01F8) * MAX(D_801F01F8 + 0x82 - D_802004E0, 15) * D_801F01F4) + 0.035;
+            D_801FA840.unkBC.z = ABS(sineWave(6.0f, D_802004E0, -D_801F01F8) * MAX(D_801F01F8 + 0x82 - D_802004E0, 15) * D_801F01F4) + 0.035;
             sp28.x = sp28.z = 0.0f;
             sp28.y = D_801F01F0 * D_801FA840.unkBC.z;
-            D_801FA840.unk78.z = func_80149724(8.0f, D_802004E0, -D_801F01F8) * 0.3;
+            D_801FA840.unk78.z = sineWave(8.0f, D_802004E0, -D_801F01F8) * 0.3;
             D_801FA840.unk78.y = 0.0f;
-            func_8014915C(&sp28, &sp28, D_801FA840.unk78.z, 2);
-            func_80149318(&o->actor.unk34, &sp28);
+            vec3RotateAxis(&sp28, &sp28, D_801FA840.unk78.z, 2);
+            vecXZCopy(&o->actor.unk34, &sp28);
             o->actor.unk34.y = sp28.y + D_801FA840.unk34.y;
             o->actor.unk78.z = D_801FA840.unk78.z;
             if (o->actor.unk34.y > o->actor.unk40.y) {
                 if (D_8029F118 == 0) {
-                    func_80178134(0x68, &D_801ED3C4, MIN(MAX(0x32, 0xDC - D_802004E0), 0x64), func_80147000(0x1F) + 0x69);
+                    func_80178134(0x68, &D_801ED3C4, MIN(MAX(0x32, 0xDC - D_802004E0), 0x64), randInt(0x1F) + 0x69);
                     D_8029F118 = 1;
                 }
             } else {
@@ -3274,9 +3274,9 @@ void func_801A29F0(Unk300 *o) {
         e = func_801AA5BC(6);
         e->act.unk34 = o->actor.unk34;
         e->act.unk34.z -= 8.0f;
-        e->act.unk58.x = func_80147000(9) - 4;
-        e->act.unk58.y = func_80147000(5) - 2;
-        e->act.unk58.z = -8 - func_80147000(3);
+        e->act.unk58.x = randInt(9) - 4;
+        e->act.unk58.y = randInt(5) - 2;
+        e->act.unk58.z = -8 - randInt(3);
         func_801A96A8(e, 0, 0);
         e->sub[0].unk24.desc.unk08 *= 3;
         e->sub[1].unk24.desc.unk08 *= 3;
@@ -3286,7 +3286,7 @@ void func_801A29F0(Unk300 *o) {
         if (D_8029F11C++ > 10) {
             func_8017DBA0(1)->act.unkBC.y -= 11.0 / 70.0;
         }
-    } else if (D_801E7530[0].unk01 == 0x1C) {
+    } else if (gGameState[0].level == 0x1C) {
         if (o->unk2C8[1].handle != 0) {
             pl = func_8017DBA0(1);
             if (pl != NULL) {
@@ -3300,7 +3300,7 @@ void func_801A29F0(Unk300 *o) {
     }
 
     if (o->actor.unkDC->unk02 == 0) {
-        switch (D_801E7530[0].unk01) {
+        switch (gGameState[0].level) {
         case 0xE:
         case 0x12:
         case 0x17:
@@ -3312,7 +3312,7 @@ void func_801A29F0(Unk300 *o) {
                 e = func_801A9054(&o->actor, 2, 1);
                 e->act.unk28 &= ~0x10;
                 e->unk162 = e->unk163 = 2;
-                switch (D_801E7530[0].unk01) {
+                switch (gGameState[0].level) {
                 case 0x17:
                     e->act.unk28 &= ~8;
                     if (D_802996E8[1].ai.unk1D0[2] > 0x32) {
@@ -3339,7 +3339,7 @@ void func_801A29F0(Unk300 *o) {
                 if (o->unk2C8[0].handle == 0) {
                     func_801785E0(&o->unk2C8[0], 0x3E, 0x64, &o->actor.unk34, 0x80);
                 }
-                if (D_801E7530[0].unk01 == 0xD) {
+                if (gGameState[0].level == 0xD) {
                     sp28.x = sp28.z = 0.0f;
                     if (500.0f < D_802996E8[0].actor.unk34.y) {
                         sp28.y = 36.0f;
@@ -3351,33 +3351,33 @@ void func_801A29F0(Unk300 *o) {
                     if (D_802004E0 % 3 == 0) {
                         func_801B7764(&sp28, 5, 0x13);
                     }
-                } else if (D_801E7530[0].unk01 == 0x21) {
+                } else if (gGameState[0].level == 0x21) {
                     sp28.x = sp28.z = 0.0f;
                     sp28.y = 400.0f;
                 }
                 sp38.x = 8.0f;
                 sp38.y = 10.0f;
                 sp38.z = 10.0f;
-                func_801490AC(&sp38, &sp38, o->actor.unk78.y);
+                vec3RotateY(&sp38, &sp38, o->actor.unk78.y);
                 sp48.x = -8.0f;
                 sp48.y = 10.0f;
                 sp48.z = 10.0f;
-                func_801490AC(&sp48, &sp48, o->actor.unk78.y);
+                vec3RotateY(&sp48, &sp48, o->actor.unk78.y);
                 VADD(&sp38, &sp38, &o->actor.unk34);
                 VADD(&sp48, &sp48, &o->actor.unk34);
-                if (func_80147000(10) < 4) {
+                if (randInt(10) < 4) {
                     func_80189E78(&sp38, &sp28, 0, 0, 0, 10, 1, 6, 1.0f, 1.0f);
                     func_80189E78(&sp48, &sp28, 0, 0, 0, 10, 1, 6, 1.0f, 1.0f);
                     if (D_802004E0 & 1) {
                         func_8012A738(0xFF, 0xFF, 0xFF);
-                        D_801E7530[0].unk0C = 0xEB;
+                        gGameState[0].unk0C = 0xEB;
                     }
                 } else {
                     func_80189E78(&sp38, &sp28, 0xFF, 0xFF, 0xFF, 10, 1, 6, 1.0f, 1.0f);
                     func_80189E78(&sp48, &sp28, 0xFF, 0xFF, 0xFF, 10, 1, 6, 1.0f, 1.0f);
                     if (D_802004E0 & 1) {
                         func_8012A738(0, 0, 0);
-                        D_801E7530[0].unk0C = 0xEB;
+                        gGameState[0].unk0C = 0xEB;
                     }
                 }
             } else if (o->unk2C8[0].handle != 0) {
@@ -3418,9 +3418,9 @@ void func_801A41B4(Vec3f *arg0, Vec3f *arg1, s16 arg2, f32 arg3, f32 arg4) {
     Bullet *e = func_801AA5BC(arg2);
 
     e->act.unk34 = *arg0;
-    e->act.unk34.x = e->act.unk34.x + (f32)(func_80147000(0x15) - 0xA);
-    e->act.unk34.z = e->act.unk34.z + (f32)(func_80147000(0x15) - 0xA);
-    e->act.unk34.y = e->act.unk34.y + (f32)(func_80147000(0x15) - 0xA);
+    e->act.unk34.x = e->act.unk34.x + (f32)(randInt(0x15) - 0xA);
+    e->act.unk34.z = e->act.unk34.z + (f32)(randInt(0x15) - 0xA);
+    e->act.unk34.y = e->act.unk34.y + (f32)(randInt(0x15) - 0xA);
     e->act.unk58 = *arg1;
     func_801A96A8(e, 0, 0);
     e->sub[0].unk24.desc.unk08 = e->sub[0].unk24.desc.unk08 * arg3;
@@ -3436,7 +3436,7 @@ void func_801A41B4(Vec3f *arg0, Vec3f *arg1, s16 arg2, f32 arg3, f32 arg4) {
 
 void func_801A446C(Unk300 *o) {
     if (D_802004E0 % 20 == o->actor.unkD4->unk02) {
-        if (func_80147000(100) < 20) {
+        if (randInt(100) < 20) {
             func_80178134(0xEB, &o->actor.unk34, 0x3C, 0x80);
         }
     }
@@ -3466,13 +3466,13 @@ typedef struct CycleNode {
  * objects off spinning, with ten sparks.  Damaged parts smoke.  With the
  * body's third hit unkD4->unk00 is 0: it sinks, smoking and bursting, and
  * dies below three quarters of its unk30.
- * Alive it bobs (func_80149724), leaves two coloured particles every other
+ * Alive it bobs (sineWave), leaves two coloured particles every other
  * frame, rises to 2000 and comes down to 350 on the timer unk188, turns to
  * the player, and in animations 5 and 6 picks its next attack (10 both
  * arms, 0 and 1 one each, 11 and 12 the body's); animations 11, 12, 10, 0
  * and 1 fire func_801A9054's effects at a clip frame each.
  *
- * func_80147000 is passed a FLOAT at 0x801A486C, 0x801A48F8 and 0x801A4984,
+ * randInt is passed a FLOAT at 0x801A486C, 0x801A48F8 and 0x801A4984,
  * converted UNSIGNED (c.le.s against 2147483648.0f round each trunc.w.s):
  * the (u32) casts.
  *
@@ -3498,7 +3498,7 @@ typedef struct CycleNode {
  *    stored (andi at 0x801A4FBC); decremented in a statement of its own the
  *    counter and the byte are read again (1661 words).  The body's at
  *    0x801A4678 is byte-identical either way and written the same.
- *  - `u8 c` for the colour: andi 0xFF behind func_80147000(5) (0x801A5404);
+ *  - `u8 c` for the colour: andi 0xFF behind randInt(5) (0x801A5404);
  *    an s32 has none (1655 words).
  *  - MAX(0x14, unk04 - 2) with the constant first and MIN(unk04 + 2, 0xA0)
  *    with it second: li / slti / bnez / move at 0x801A55AC against
@@ -3560,40 +3560,40 @@ void func_801A44F8(Unk300 *o) {
         e = func_801AA5BC(0x11);
         VCOPY(&e->act.unk34, &o->actor.unkD8->unk058[3].unk00);
         e->act.unk34.y += 90.0f;
-        e->act.unk58.x = o->actor.unk58.x + (func_80147000(4) - 2) * 2;
-        e->act.unk58.z = o->actor.unk58.z + (func_80147000(4) - 4);
+        e->act.unk58.x = o->actor.unk58.x + (randInt(4) - 2) * 2;
+        e->act.unk58.z = o->actor.unk58.z + (randInt(4) - 4);
         e->act.unk58.y = o->actor.unk58.y + 12.0f;
         func_801A96A8(e, 0, 0);
-        e->sub[0].unk18 = e->sub[0].unk1A = e->sub[0].unk24.desc.unk08 = e->sub[0].unk24.desc.unk0A = (func_80147000(0x38) + 0x9C) * 3;
+        e->sub[0].unk18 = e->sub[0].unk1A = e->sub[0].unk24.desc.unk08 = e->sub[0].unk24.desc.unk0A = (randInt(0x38) + 0x9C) * 3;
         func_801A8E54(e);
-        if (D_802004E0 % 8 == 0 && func_80147000(10) < 6) {
-            func_80178134(0x6A, &o->actor.unk34, 0x96, func_80147000(0x3C) + 0x50);
-            sp30.x = o->actor.unk30 / 3.0f + func_80147000((u32)(o->actor.unk30 / 2.0f));
-            if (func_80147000(2)) {
+        if (D_802004E0 % 8 == 0 && randInt(10) < 6) {
+            func_80178134(0x6A, &o->actor.unk34, 0x96, randInt(0x3C) + 0x50);
+            sp30.x = o->actor.unk30 / 3.0f + randInt((u32)(o->actor.unk30 / 2.0f));
+            if (randInt(2)) {
                 sp30.x = -sp30.x;
             }
-            sp30.y = o->actor.unk30 / 3.0f + func_80147000((u32)(o->actor.unk30 / 2.0f));
-            if (func_80147000(2)) {
+            sp30.y = o->actor.unk30 / 3.0f + randInt((u32)(o->actor.unk30 / 2.0f));
+            if (randInt(2)) {
                 sp30.y = -sp30.y;
             }
-            sp30.z = o->actor.unk30 / 3.0f + func_80147000((u32)(o->actor.unk30 / 2.0f));
-            if (func_80147000(2)) {
+            sp30.z = o->actor.unk30 / 3.0f + randInt((u32)(o->actor.unk30 / 2.0f));
+            if (randInt(2)) {
                 sp30.z = -sp30.z;
             }
             VADD(&sp40, &o->actor.unk34, &sp30);
             for (j = 0; j < 6; j++) {
-                sp30.x = func_80147000(0x15) - 10;
-                sp30.y = func_80147000(0x15) - 10;
-                sp30.z = func_80147000(0x15) - 10;
+                sp30.x = randInt(0x15) - 10;
+                sp30.y = randInt(0x15) - 10;
+                sp30.z = randInt(0x15) - 10;
                 e = func_801AA5BC(4);
                 e->act.unk34 = sp40;
                 e->act.unk58 = sp30;
                 func_801A96A8(e, 0, 0);
                 func_801A8E54(e);
-                e->sub[0].unk24.desc.unk08 = func_80147000(0x100) + 0x138;
-                e->sub[0].unk24.desc.unk0A = func_80147000(0x38) + 0x164;
-                e->sub[1].unk24.desc.unk08 = func_80147000(0x100) + 0x138;
-                e->sub[1].unk24.desc.unk0A = func_80147000(0x38) + 0x164;
+                e->sub[0].unk24.desc.unk08 = randInt(0x100) + 0x138;
+                e->sub[0].unk24.desc.unk0A = randInt(0x38) + 0x164;
+                e->sub[1].unk24.desc.unk08 = randInt(0x100) + 0x138;
+                e->sub[1].unk24.desc.unk0A = randInt(0x38) + 0x164;
                 e->act.unk28 &= ~0x20000;
             }
         }
@@ -3603,10 +3603,10 @@ void func_801A44F8(Unk300 *o) {
         o->actor.unk58.z *= 0.6;
         o->ai.unk194 = 5;
         if (o->unk2C8[0].handle != 0) {
-            if (func_80147000(0x28) < 4) {
+            if (randInt(0x28) < 4) {
                 func_80178704(&o->unk2C8[0]);
             }
-        } else if (func_80147000(0x28) < 4) {
+        } else if (randInt(0x28) < 4) {
             func_801785E0(&o->unk2C8[0], 0x153, 0xA0, &o->actor.unk34, 0x50);
         }
         if (o->actor.unk34.y <= o->actor.unk30 * 3.0f / 4.0f) {
@@ -3619,21 +3619,21 @@ void func_801A44F8(Unk300 *o) {
             D_8029F144[i]--;
         }
         if (D_8029F140[i] != 0 && D_8029F140[i] < 3) {
-            if (D_8029F140[i] == 1 || func_80147000(0x14) < 7) {
+            if (D_8029F140[i] == 1 || randInt(0x14) < 7) {
                 e = func_801AA5BC(0x11);
                 VCOPY(&e->act.unk34, &o->actor.unkD8->unk058[i + 1].unk00);
                 e->act.unk34.y += 90.0f;
-                e->act.unk58.x = o->actor.unk58.x + (func_80147000(4) - 2) * 2;
-                e->act.unk58.z = o->actor.unk58.z + (func_80147000(4) - 4);
+                e->act.unk58.x = o->actor.unk58.x + (randInt(4) - 2) * 2;
+                e->act.unk58.z = o->actor.unk58.z + (randInt(4) - 4);
                 e->act.unk58.y = o->actor.unk58.y + 12.0f;
                 func_801A96A8(e, 0, 0);
-                e->sub[0].unk18 = e->sub[0].unk1A = e->sub[0].unk24.desc.unk08 = e->sub[0].unk24.desc.unk0A = (func_80147000(0x38) + 0x9C) * 3;
+                e->sub[0].unk18 = e->sub[0].unk1A = e->sub[0].unk24.desc.unk08 = e->sub[0].unk24.desc.unk0A = (randInt(0x38) + 0x9C) * 3;
                 func_801A8E54(e);
             }
         }
     }
     if (o->ai.unk19E != 0) {
-        o->actor.unk58.y += func_80149724(o->ai.unk19E, 0.0f, D_8029F14C);
+        o->actor.unk58.y += sineWave(o->ai.unk19E, 0.0f, D_8029F14C);
     }
     if (o->ai.unk170 == 1) {
         if (o->ai.unk19E == 0) {
@@ -3660,10 +3660,10 @@ void func_801A44F8(Unk300 *o) {
                 D_8029F144[D_8029F148] = 0x14;
                 if (D_8029F148 == 0) {
                     o->actor.unk90[1] = 0.3f;
-                    o->actor.unk78.y = func_801496C8(o->actor.unk78.y + 0.35);
+                    o->actor.unk78.y = angleWrap(o->actor.unk78.y + 0.35);
                 } else {
                     o->actor.unk90[1] = -0.3f;
-                    o->actor.unk78.y = func_801496C8(o->actor.unk78.y - 0.35);
+                    o->actor.unk78.y = angleWrap(o->actor.unk78.y - 0.35);
                 }
                 if (--D_8029F140[D_8029F148] == 0) {
                     if ((o->actor.unkDC->unk02 == 5 || o->actor.unkDC->unk02 == 6) && o->actor.unkDC->unk08 == 0) {
@@ -3672,15 +3672,15 @@ void func_801A44F8(Unk300 *o) {
                     for (i = 0; i < 10; i++) {
                         e = func_801AA5BC(4);
                         e->act.unk34 = pl1->act.unk34;
-                        e->act.unk58.x = (pl1->act.unk34.x - o->actor.unk34.x) / 8.0f + func_80147000(0x1F) - 15.0f;
-                        e->act.unk58.y = func_80147000(0x1F) - 15;
-                        e->act.unk58.z = func_80147000(0x1F) - 15;
+                        e->act.unk58.x = (pl1->act.unk34.x - o->actor.unk34.x) / 8.0f + randInt(0x1F) - 15.0f;
+                        e->act.unk58.y = randInt(0x1F) - 15;
+                        e->act.unk58.z = randInt(0x1F) - 15;
                         func_801A96A8(e, 0, 0);
                         func_801A8E54(e);
-                        e->sub[0].unk24.desc.unk08 = func_80147000(0x100) + 0x138;
-                        e->sub[0].unk24.desc.unk0A = func_80147000(0x38) + 0x164;
-                        e->sub[1].unk24.desc.unk08 = func_80147000(0x100) + 0x138;
-                        e->sub[1].unk24.desc.unk0A = func_80147000(0x38) + 0x164;
+                        e->sub[0].unk24.desc.unk08 = randInt(0x100) + 0x138;
+                        e->sub[0].unk24.desc.unk0A = randInt(0x38) + 0x164;
+                        e->sub[1].unk24.desc.unk08 = randInt(0x100) + 0x138;
+                        e->sub[1].unk24.desc.unk0A = randInt(0x38) + 0x164;
                         e->act.unk28 &= ~0x20000;
                     }
                     func_80178134(0x6A, &pl1->act.unk34, 0x64, 0x80);
@@ -3711,7 +3711,7 @@ void func_801A44F8(Unk300 *o) {
         sp30.x = 80.0f;
         sp30.y = -100.0f;
         sp30.z = 0.0f;
-        func_801490AC(&sp30, &sp30, D_801F0224);
+        vec3RotateY(&sp30, &sp30, D_801F0224);
         sp40.x = 0.0f;
         sp40.y = -20.0f;
         sp40.z = 0.0f;
@@ -3720,7 +3720,7 @@ void func_801A44F8(Unk300 *o) {
         D_801F0224 += 0.4;
         p = func_801B66D4(0x15, &sp30, &sp40, 0, 0);
         if (p != NULL) {
-            c = func_80147000(5);
+            c = randInt(5);
             p->unkE8.unk1D = D_801F020C[c][0];
             p->unkE8.unk1E = D_801F020C[c][1];
             p->unkE8.unk1F = D_801F020C[c][2];
@@ -3732,11 +3732,11 @@ void func_801A44F8(Unk300 *o) {
         sp30.x = -80.0f;
         sp30.y = -100.0f;
         sp30.z = 0.0f;
-        func_801490AC(&sp30, &sp30, D_801F0224);
+        vec3RotateY(&sp30, &sp30, D_801F0224);
         VADD(&sp30, &sp30, &o->actor.unk34);
         p = func_801B66D4(0x15, &sp30, &sp40, 0, 0);
         if (p != NULL) {
-            c = func_80147000(5);
+            c = randInt(5);
             p->unkE8.unk1D = D_801F020C[c][0];
             p->unkE8.unk1E = D_801F020C[c][1];
             p->unkE8.unk1F = D_801F020C[c][2];
@@ -3780,34 +3780,34 @@ void func_801A44F8(Unk300 *o) {
     }
     if (o->ai.unk194 != 0) {
         VSUB(&sp30, &D_802902D8.unk34, &o->actor.unk34);
-        o->actor.unk84.y = func_801496C8(func_80147460(sp30.x, sp30.z));
+        o->actor.unk84.y = angleWrap(atan2Table(sp30.x, sp30.z));
     }
-    if (D_801E7530[0].unk12 != 0) {
+    if (gGameState[0].unk12 != 0) {
         return;
     }
     switch (o->actor.unkDC->unk02) {
     case 5:
     case 6:
         if (o->actor.unkDC->unk08 == 1) {
-            if ((o->actor.unkD4->unk00 == 1 && (D_802004E0 & 1) == 0) || o->actor.unkDC->unk0C == 0.0f || (D_802004E0 % 20 == 0 && func_80147000(0x32) < 0x28)) {
+            if ((o->actor.unkD4->unk00 == 1 && (D_802004E0 & 1) == 0) || o->actor.unkDC->unk0C == 0.0f || (D_802004E0 % 20 == 0 && randInt(0x32) < 0x28)) {
                 o->actor.unkDC->unk08 = 0;
-                if (o->actor.unkD4->unk00 == 1 || func_80147000(10) < 5) {
+                if (o->actor.unkD4->unk00 == 1 || randInt(10) < 5) {
                     o->ai.unk1A5 = 0;
                     if (o->actor.unkD4->unk00 == 1 && o->ai.unk18C == 0.0f) {
                         func_80133998(&o->actor, 0xB, 0, 0.0f < o->actor.unkDC->unk0C, 0.0f);
-                        func_80133998(&o->actor, func_80147000(2) + 5, 1, 1, 0.0f);
+                        func_80133998(&o->actor, randInt(2) + 5, 1, 1, 0.0f);
                     } else {
                         if (o->ai.unk18C != 0.0f) {
                             o->ai.unk18C -= 1.0f;
                         }
                         func_80133998(&o->actor, 0xC, 0, 0.0f < o->actor.unkDC->unk0C, 0.0f);
-                        if (o->actor.unkD4->unk00 >= 2 && func_80147000(10) < 6) {
-                            func_80133998(&o->actor, func_80147000(2) + 5, 1, 1, 0.0f);
+                        if (o->actor.unkD4->unk00 >= 2 && randInt(10) < 6) {
+                            func_80133998(&o->actor, randInt(2) + 5, 1, 1, 0.0f);
                         }
                     }
-                } else if (func_80147000(10) < 5 && D_8029F140[0] != 0 && D_8029F140[1] != 0) {
+                } else if (randInt(10) < 5 && D_8029F140[0] != 0 && D_8029F140[1] != 0) {
                     func_80133998(&o->actor, 0xA, 0, 0.0f < o->actor.unkDC->unk0C, 0.0f);
-                    func_80133998(&o->actor, func_80147000(2) + 5, 1, 1, 0.0f);
+                    func_80133998(&o->actor, randInt(2) + 5, 1, 1, 0.0f);
                 } else {
                     if (D_8029F140[0] != 0) {
                         func_80133998(&o->actor, 0, 0, 0.0f < o->actor.unkDC->unk0C, 0.0f);
@@ -3815,7 +3815,7 @@ void func_801A44F8(Unk300 *o) {
                     if (D_8029F140[1] != 0) {
                         func_80133998(&o->actor, 1, 0, 0.0f < o->actor.unkDC->unk0C || D_8029F140[0] != 0, 0.0f);
                     }
-                    func_80133998(&o->actor, func_80147000(2) + 5, 1, 1, 0.0f);
+                    func_80133998(&o->actor, randInt(2) + 5, 1, 1, 0.0f);
                 }
             }
         }
@@ -3910,14 +3910,14 @@ void func_801A5EDC(Unk300 *o, Vec3f *vel) {
     sp18.x = D_801F01FC;
     sp18.y = D_801F0200;
     sp18.z = 4.0f;
-    func_801499A0(&sp18, &sp18, &o->actor.unk9C);
+    vec3RotateQuat(&sp18, &sp18, &o->actor.unk9C);
     sp18.x += o->actor.unk34.x;
     sp18.y += o->actor.unk34.y;
     sp18.z += o->actor.unk34.z;
     p = func_801B66D4(0xC, &sp18, vel, 0, 0);
     if (p != NULL) {
         p->act.unk28 &= ~0x800000;
-        r = func_80147000(0x6E) - 0x37;
+        r = randInt(0x6E) - 0x37;
         p->unkE8.unk18 = p->unkE8.unk18 + r;
         p->unkE8.unk1A = p->unkE8.unk1A + r;
         p->unkE8.unk24.desc.unk08 = p->unkE8.unk24.desc.unk08 + r;
@@ -3925,14 +3925,14 @@ void func_801A5EDC(Unk300 *o, Vec3f *vel) {
     sp18.x = -D_801F01FC;
     sp18.y = D_801F0200;
     sp18.z = 4.0f;
-    func_801499A0(&sp18, &sp18, &o->actor.unk9C);
+    vec3RotateQuat(&sp18, &sp18, &o->actor.unk9C);
     sp18.x += o->actor.unk34.x;
     sp18.y += o->actor.unk34.y;
     sp18.z += o->actor.unk34.z;
     p = func_801B66D4(0xC, &sp18, vel, 0, 0);
     if (p != NULL) {
         p->act.unk28 &= ~0x800000;
-        r = func_80147000(0x6E) - 0x37;
+        r = randInt(0x6E) - 0x37;
         p->unkE8.unk18 = p->unkE8.unk18 + r;
         p->unkE8.unk1A = p->unkE8.unk1A + r;
         p->unkE8.unk24.desc.unk08 = p->unkE8.unk24.desc.unk08 + r;
@@ -3942,13 +3942,13 @@ void func_801A5EDC(Unk300 *o, Vec3f *vel) {
 /*
  * func_801A6170 - FULL MATCH (413/413 words, modulo relocs), last function of
  * the object.  Span/launch state machine: allocates the span list on entry
- * (sprintf of the level name -> func_80139CA0 -> func_80152220), decays and
+ * (sprintf of the level name -> crcString -> func_80152220), decays and
  * grows span elements through the SpanList/SpanElem views, and on completion
  * hands the stage's PairAC pair to func_801785E0.
  *
  * The matching decisions worth documenting:
  *
- *  - The level is read as the member D_801E7530[0].unk01, not as a scalar
+ *  - The level is read as the member gGameState[0].level, not as a scalar
  *    global: the selector load must stay pinned AFTER the o->unk26C = 1
  *    store, exactly as the ROM's sw-then-lb, and only a MEM_IN_STRUCT_P load
  *    is (a bare `s8` floats up into the load-delay slot: lb, sw, sltiu).
@@ -3974,7 +3974,7 @@ void func_801A6170(Unk300 *o) {
         D_8029F160 = 0;
         o->ai.unk188 = 0;
         sprintf(sp18, "HubChick%d", func_801A67E4() + 1);
-        D_8029F15C = func_80152220(o->actor.unkC8->unk0C, func_80139CA0(sp18));
+        D_8029F15C = func_80152220(o->actor.unkC8->unk0C, crcString(sp18));
     }
 
     x = func_801A67E4();
@@ -3988,7 +3988,7 @@ void func_801A6170(Unk300 *o) {
 
     if (o->ai.unk188 == 0) {
         if (D_802004E0 % 20 == o->actor.unkD4->unk02) {
-            if (func_80147000(100) < 5) {
+            if (randInt(100) < 5) {
                 func_80178134((s16)(x + 0x6B), &o->actor.unk34, 0x3C, 0x80);
                 D_8029F160 = D_801F0228[x];
                 p = D_8029F15C;
@@ -4001,9 +4001,9 @@ void func_801A6170(Unk300 *o) {
 
     if (o->ai.unk188 == 0) {
         if (D_801FAA90[D_80202218].unk036[1] != 0) {
-            if (func_80148EBC(&D_802902D8.unk34, &o->actor.unkD8->unk058[0].unk00) < 6400.0f) {
+            if (vec3DistSq(&D_802902D8.unk34, &o->actor.unkD8->unk058[0].unk00) < 6400.0f) {
                 o->ai.unk188 = 1;
-                switch (D_801E7530[0].unk01) {
+                switch (gGameState[0].level) {
                 case 0: o->ai.unk18C = 7.0f; break;
                 case 1: o->ai.unk18C = 10.0f; break;
                 case 2: o->ai.unk18C = 11.0f; break;
@@ -4013,7 +4013,7 @@ void func_801A6170(Unk300 *o) {
                 case 6: o->ai.unk18C = 5.0f; break;
                 case 7:
                     do {
-                        o->ai.unk18C = (f32) func_80147000(0x1A);
+                        o->ai.unk18C = (f32) randInt(0x1A);
                     } while (o->ai.unk18C == 7.0f ||
                              o->ai.unk18C == 10.0f ||
                              o->ai.unk18C == 11.0f ||
@@ -4062,11 +4062,11 @@ void func_801A6170(Unk300 *o) {
 }
 
 s32 func_801A67E4(void) {
-    if (D_801E7530[0].unk01 >= 0) {
-        if (D_801E7530[0].unk01 < 3) {
+    if (gGameState[0].level >= 0) {
+        if (gGameState[0].level < 3) {
             return 2;
         }
-        if (D_801E7530[0].unk01 < 5) {
+        if (gGameState[0].level < 5) {
             return 1;
         }
     }

@@ -61,9 +61,9 @@ extern s32    sprintf(void *buf, void *fmt, ...);
 s32 func_80198310(Unk300 *o, Instr *in);
 void func_801B70F8(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
 void func_801B10B8(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
-f32 func_80147460(f32 y, f32 x);
-void func_80147B10(Quat *a, Quat *b, f32 c, Quat *d);
-void func_801499EC(Vec3f *dst, Vec3f *src, Quat *q);
+f32 atan2Table(f32 y, f32 x);
+void quatTurnToward(Quat *a, Quat *b, f32 c, Quat *d);
+void vec3RotateAxisAngle(Vec3f *dst, Vec3f *src, Quat *q);
 void func_801B2B58(Actor *a, f32 b, f32 c);
 f32 sqrtf(f32 x);
 
@@ -134,7 +134,7 @@ void func_80197360(void *stream, Instr **dest) {
 
     func_801831FC(&op, stream, 2);
     func_801831FC(&arg, stream, 2);
-    *dest = func_8013FCDC(0x48, 1, "Instruct");
+    *dest = jalloc(0x48, 1, "Instruct");
     (*dest)->unk02 = arg;
     (*dest)->unk00 = op;
     if (op == 0 || op == 0x16 || op == 1 || op == 2 || op == 9 || op == 0xD) {
@@ -175,7 +175,7 @@ void func_80197360(void *stream, Instr **dest) {
         func_801831FC(&(*dest)->unk28, stream, 4);
         func_801831FC(&(*dest)->unk2C, stream, 2);
     } else {
-        func_80139D70(sprintf(D_8025D578, "NMEInitInstruction:error, unrecognised instruction %s\n", name));
+        debugPrint(sprintf(gDebugBuf, "NMEInitInstruction:error, unrecognised instruction %s\n", name));
     }
 }
 
@@ -195,8 +195,8 @@ void func_801975A8(void *stream) {
     NmeAi *slot = &D_802996E8[D_801F0198 - 1].ai;
     func_80197360(stream, &slot->normal[slot->numNormal]);
     if (++slot->numNormal >= 0x1F) {
-        func_80139D70(sprintf(D_8025D578, "Error: too many instructions\n"));
-        func_80139D94((s32)"NMEADDNORMAL");
+        debugPrint(sprintf(gDebugBuf, "Error: too many instructions\n"));
+        debugCrash((s32)"NMEADDNORMAL");
     }
 }
 
@@ -206,8 +206,8 @@ void func_8019764C(void *stream) {
     NmeAi *slot = &D_802996E8[D_801F0198 - 1].ai;
     func_80197360(stream, &slot->conditional[slot->numConditional]);
     if (++slot->numConditional >= 0xB) {
-        func_80139D70(sprintf(D_8025D578, "Error: too many instructions\n"));
-        func_80139D94((s32)"NMEADDCONDITIONAL");
+        debugPrint(sprintf(gDebugBuf, "Error: too many instructions\n"));
+        debugCrash((s32)"NMEADDCONDITIONAL");
     }
 }
 
@@ -216,8 +216,8 @@ void func_801976F0(void *stream) {
     NmeAi *slot = &D_802996E8[D_801F0198 - 1].ai;
     func_80197360(stream, &slot->attack[slot->numAttack]);
     if (++slot->numAttack >= 0x1F) {
-        func_80139D70(sprintf(D_8025D578, "Error: too many instructions\n"));
-        func_80139D94((s32)"NMEADDATTACK");
+        debugPrint(sprintf(gDebugBuf, "Error: too many instructions\n"));
+        debugCrash((s32)"NMEADDATTACK");
     }
 }
 
@@ -336,23 +336,23 @@ void func_8019787C(Unk300 *o) {
         o->ai.unk174++;
     }
     if (o->ai.unk19E != 0) {
-        o->actor.unk58.y += func_80149724(o->ai.unk19E, 0.0f, D_802004E0) * o->ai.unk1A0;
+        o->actor.unk58.y += sineWave(o->ai.unk19E, 0.0f, D_802004E0) * o->ai.unk1A0;
     }
     if (o->ai.instr.unk28 & 0x100000) {
         d.x = D_802902D8.unk34.x - o->actor.unk34.x;
         d.y = D_802902D8.unk34.y - o->actor.unk34.y;
         d.z = D_802902D8.unk34.z - o->actor.unk34.z;
-        o->actor.unk84.y = func_801496C8(func_80147460(d.x, d.z));
+        o->actor.unk84.y = angleWrap(atan2Table(d.x, d.z));
     }
     if (o->ai.instr.unk28 & 0x200000) {
         d.x = D_8029F978.unk34.x - o->actor.unk34.x;
         d.y = D_8029F978.unk34.y - o->actor.unk34.y;
         d.z = D_8029F978.unk34.z - o->actor.unk34.z;
-        o->actor.unk84.y = func_801496C8(func_80147460(d.x, d.z));
+        o->actor.unk84.y = angleWrap(atan2Table(d.x, d.z));
     }
     if (o->ai.instr.unk28 & 0x400000) {
-        if (func_80148EBC(&D_802902D8.unk34, &o->actor.unk34) <
-            func_80148EBC(&D_8029F978.unk34, &o->actor.unk34)) {
+        if (vec3DistSq(&D_802902D8.unk34, &o->actor.unk34) <
+            vec3DistSq(&D_8029F978.unk34, &o->actor.unk34)) {
             d.x = D_802902D8.unk34.x - o->actor.unk34.x;
             d.y = D_802902D8.unk34.y - o->actor.unk34.y;
             d.z = D_802902D8.unk34.z - o->actor.unk34.z;
@@ -361,11 +361,11 @@ void func_8019787C(Unk300 *o) {
             d.y = D_8029F978.unk34.y - o->actor.unk34.y;
             d.z = D_8029F978.unk34.z - o->actor.unk34.z;
         }
-        o->actor.unk84.y = func_801496C8(func_80147460(d.x, d.z));
+        o->actor.unk84.y = angleWrap(atan2Table(d.x, d.z));
     }
     switch (in->unk00) {
     case 22:
-        func_80148CC8(&d, &o->actor.unk34, &in->unk04.v, 10.0f);
+        vec3AddScaled(&d, &o->actor.unk34, &in->unk04.v, 10.0f);
         if (func_80193B14(o, &d) == 1 || (in->unk28 & 0x1000)) {
             func_80193298(o, &d, 0.0f, in->unk28);
         }
@@ -485,7 +485,7 @@ void func_8019787C(Unk300 *o) {
                 if (D_8029F978.unk2C == &o->actor) {
                     func_801B1344(5);
                 }
-                func_801490AC(&d, &in->unk04.v, o->actor.unk78.y);
+                vec3RotateY(&d, &in->unk04.v, o->actor.unk78.y);
                 d.x *= 0.5;
                 d.z *= 0.5;
                 D_8029F978.unk58 = d;
@@ -494,7 +494,7 @@ void func_8019787C(Unk300 *o) {
                 if (D_802902D8.unk2C == &o->actor) {
                     func_80173F6C(5);
                 }
-                func_801490AC(&d, &in->unk04.v, o->actor.unk78.y);
+                vec3RotateY(&d, &in->unk04.v, o->actor.unk78.y);
                 D_802902D8.unk58 = d;
                 D_802902D8.unk28 |= 0x1002000;
                 D_802902D8.unk84.x = 1.570796327f;
@@ -627,7 +627,7 @@ void func_801982F0(Unk300 *o) {
  * target named by flags 0x40 / 0x80 / 0x100 (player, ball, the nearer) is
  * outside the enemy's box; and flag 0x10000 once the animation is two steps
  * past the first frame of its clip.  Then the condition itself, unk2C: the
- * distance (cases 0, 2, 4) or the second distance of func_80148DB0 (1, 3, 5)
+ * distance (cases 0, 2, 4) or the second distance of vecXZDist (1, 3, 5)
  * to the ball, the player or the nearer of the two inside [unk30, unk3C); a
  * line-of-sight style test (6, 7, 8); a frame-count period (8 falling into
  * 9, 10); and so on.
@@ -675,21 +675,21 @@ s32 func_80198310(Unk300 *o, Instr *in) {
     if (in->unk00 == 0xF && o->ai.unk164 > 0) {
         return 0;
     }
-    dBall = func_80148E48(&D_8029F978.unk34, &a->unk34);
-    dPlayer = func_80148E48(&D_802902D8.unk34, &a->unk34);
+    dBall = vec3Dist(&D_8029F978.unk34, &a->unk34);
+    dPlayer = vec3Dist(&D_802902D8.unk34, &a->unk34);
     near = (dBall < dPlayer) ? &D_8029F978 : &D_802902D8;
     dNear = MIN(dBall, dPlayer);
-    hBall = func_80148DB0(&D_8029F978.unk34, &a->unk34);
-    hPlayer = func_80148DB0(&D_802902D8.unk34, &a->unk34);
+    hBall = vecXZDist(&D_8029F978.unk34, &a->unk34);
+    hPlayer = vecXZDist(&D_802902D8.unk34, &a->unk34);
     hNear = MIN(hBall, hPlayer);
     if (in->unk00 == 9 && o->ai.unk1AC.size.x > 0.0f) {
-        if ((in->unk28 & 0x40) && !func_80148F10(&o->ai.unk1AC, &D_802902D8.unk34)) {
+        if ((in->unk28 & 0x40) && !boxContains(&o->ai.unk1AC, &D_802902D8.unk34)) {
             return 0;
         }
-        if ((in->unk28 & 0x80) && !func_80148F10(&o->ai.unk1AC, &D_8029F978.unk34)) {
+        if ((in->unk28 & 0x80) && !boxContains(&o->ai.unk1AC, &D_8029F978.unk34)) {
             return 0;
         }
-        if ((in->unk28 & 0x100) && !func_80148F10(&o->ai.unk1AC, &near->unk34)) {
+        if ((in->unk28 & 0x100) && !boxContains(&o->ai.unk1AC, &near->unk34)) {
             return 0;
         }
     }
@@ -788,18 +788,18 @@ s32 func_80198310(Unk300 *o, Instr *in) {
         }
         break;
     case 19:
-        if (!func_80148F10(&o->ai.unk1AC, &o->actor.unk34)) {
+        if (!boxContains(&o->ai.unk1AC, &o->actor.unk34)) {
             return 1;
         }
         break;
     case 22:
-        t = func_80147000(1000);
+        t = randInt(1000);
         if (t <= in->unk30) {
             return 1;
         }
         break;
     default:
-        func_80139D94((s32)"NMECONDITIONSMET");
+        debugCrash((s32)"NMECONDITIONSMET");
     case 21:
         break;
     }
@@ -1182,14 +1182,14 @@ void func_80199500(Unk300 *o) {
         pos.y -= o->actor.unkD8->unk058[1].unk18 - 2.0f;
         func_801B70F8(&pos, 6, 0.0f, 0.5f);
         vel.x = 5.0f;
-        vel.y = func_80147000(5) + 10;
+        vel.y = randInt(5) + 10;
         vel.z = 0.0f;
-        func_801490AC(&vel, &vel, func_80147000(6));
+        vec3RotateY(&vel, &vel, randInt(6));
         func_801B66D4(2, &pos, &vel, 0, 0);
         vel.x = 5.0f;
-        vel.y = func_80147000(5) + 10;
+        vel.y = randInt(5) + 10;
         vel.z = 0.0f;
-        func_801490AC(&vel, &vel, func_80147000(6));
+        vec3RotateY(&vel, &vel, randInt(6));
         func_801B66D4(2, &pos, &vel, 0, 0);
         func_801B9974(&o->actor.unk34, 6, 800.0f, 600.0f, 1, 0xA);
         func_80178134(0x32, &o->actor.unk34, 0x64, 0x80);
@@ -1256,7 +1256,7 @@ void func_8019993C(Unk300 *o) {
             func_801B70F8(&o->actor.unk34, 4, 0.0f, 2.0f);
         }
         dir = o->actor.unk58;
-        func_80149568(&dir);
+        vec3Normalize(&dir);
         d = o->actor.unk58.y * 0.1;
         func_801B10B8(&o->actor, &dir, (d > 0.0) ? d : -d, o->actor.unkD0->unk30);
     }
@@ -1292,7 +1292,7 @@ void func_80199A9C(Unk300 *o) {
     Quat axis;
     f32 t;
 
-    if ((D_802004E0 & 0x3F) == 0x3F && func_80147000(0x14) < 5) {
+    if ((D_802004E0 & 0x3F) == 0x3F && randInt(0x14) < 5) {
         func_80178134(0x19, &o->actor.unk34, 0x64, 0x80);
     }
     if (D_8029F978.unk2C == &o->actor && D_8029F468.unk1F == 1) {
@@ -1315,22 +1315,22 @@ void func_80199A9C(Unk300 *o) {
             d.x = D_8029F978.unk34.x - o->actor.unk34.x;
             d.y = D_8029F978.unk34.y - o->actor.unk34.y;
             d.z = D_8029F978.unk34.z - o->actor.unk34.z;
-            o->actor.unk78.y = func_801496C8(func_80147460(d.x, d.z));
+            o->actor.unk78.y = angleWrap(atan2Table(d.x, d.z));
             o->actor.unk78.x =
-                func_801496C8(-func_80147460(d.y, sqrtf(d.x * d.x + d.z * d.z)) - 0.3);
+                angleWrap(-atan2Table(d.y, sqrtf(d.x * d.x + d.z * d.z)) - 0.3);
             o->actor.unk78.z = 0.0f;
             func_8015C350(&q, &o->actor.unk78.x);
             if (o->ai.instr.unk00 == 7) {
                 o->actor.unk58.x *= 0.6;
                 o->actor.unk58.y *= 0.6;
                 o->actor.unk58.z *= 0.6;
-                func_80149568(&d);
+                vec3Normalize(&d);
                 t = (f32)o->ai.unk178 * 2.0 / 19.0 + 1.0;
                 t = MIN(3.0f, t);
                 func_801B10B8(&D_8029F978, &d, -t, 1.0f - t / 6.0f);
-                func_80147B10(&o->actor.unk9C, &q, 0.3f, &o->actor.unk9C);
+                quatTurnToward(&o->actor.unk9C, &q, 0.3f, &o->actor.unk9C);
             } else {
-                func_80147B10(&o->actor.unk9C, &q, 0.1f, &o->actor.unk9C);
+                quatTurnToward(&o->actor.unk9C, &q, 0.1f, &o->actor.unk9C);
             }
             o->actor.unkAC.w = 0.0f;
         } else if (o->ai.unk170 == 4) {
@@ -1339,13 +1339,13 @@ void func_80199A9C(Unk300 *o) {
                 d.x = 0.0f;
                 d.y = 0.0f;
                 d.z = 1.0f;
-                func_801499A0(&d, &d, &o->actor.unk9C);
+                vec3RotateQuat(&d, &d, &o->actor.unk9C);
                 axis.xyz.x = 0.0f;
                 axis.xyz.y = 1.0f;
                 axis.xyz.z = 0.0f;
-                axis.w = func_80147460(d.x, d.z);
-                func_80148C3C(&q, &axis);
-                func_80147B10(&o->actor.unk9C, &q, 0.5f, &o->actor.unk9C);
+                axis.w = atan2Table(d.x, d.z);
+                axisAngleToQuat(&q, &axis);
+                quatTurnToward(&o->actor.unk9C, &q, 0.5f, &o->actor.unk9C);
             }
         }
     } else {
@@ -1355,17 +1355,17 @@ void func_80199A9C(Unk300 *o) {
                 func_80178704(&o->unk2C8[0]);
             }
         }
-        d.x = func_80147000(0x15) - 10;
-        d.y = func_80147000(0x15) - 10;
-        d.z = func_80147000(0x15) - 10;
-        func_80149568(&d);
+        d.x = randInt(0x15) - 10;
+        d.y = randInt(0x15) - 10;
+        d.z = randInt(0x15) - 10;
+        vec3Normalize(&d);
         d.x *= 0.05;
         d.y *= 0.05;
         d.z *= 0.05;
         o->actor.unkAC.xyz.x += d.x;
         o->actor.unkAC.xyz.y += d.y;
         o->actor.unkAC.xyz.z += d.z;
-        func_80149568(&o->actor.unkAC.xyz);
+        vec3Normalize(&o->actor.unkAC.xyz);
         o->actor.unkAC.w = 0.035f;
         if (D_8029F978.unk2C == &o->actor) {
             if (sqrtf(D_8029F978.unk58.x * D_8029F978.unk58.x +
@@ -1373,7 +1373,7 @@ void func_80199A9C(Unk300 *o) {
                 d.x = 0.0f;
                 d.y = o->actor.unk30;
                 d.z = 0.0f;
-                func_801499EC(&d, &d, &o->actor.unkAC);
+                vec3RotateAxisAngle(&d, &d, &o->actor.unkAC);
                 func_801B2B58(&D_8029F978, d.x, d.z);
             }
         }
@@ -1401,7 +1401,7 @@ void func_8019A018(Unk300 *o) {
 
     o->actor.unkD8->unk058[1].flags |= 8;
     if (o->actor.unkDC->unk02 == 0xF && D_802004E0 % 3 == 0) {
-        func_80178134(func_80147000(2) == 0 ? 9 : 8, &o->actor.unk34, 0x46, 0x80);
+        func_80178134(randInt(2) == 0 ? 9 : 8, &o->actor.unk34, 0x46, 0x80);
     }
     if (c->instr.unk00 == 7 && c->instr.unk04.i == 0) {
         if (o->actor.unkDC->unk4C > 10.0f && o->actor.unkDC->unk4C < 30.0f) {
@@ -1417,14 +1417,14 @@ void func_8019A018(Unk300 *o) {
             pos.y -= o->actor.unkD8->unk058[1].unk18;
             func_801B70F8(&pos, 4, 2.0f, 2.0f);
             vel.x = 5.0f;
-            vel.y = func_80147000(5) + 10;
+            vel.y = randInt(5) + 10;
             vel.z = 0.0f;
-            func_801490AC(&vel, &vel, func_80147000(6));
+            vec3RotateY(&vel, &vel, randInt(6));
             func_801B66D4(2, &pos, &vel, 0, 0);
             vel.x = 5.0f;
-            vel.y = func_80147000(5) + 10;
+            vel.y = randInt(5) + 10;
             vel.z = 0.0f;
-            func_801490AC(&vel, &vel, func_80147000(6));
+            vec3RotateY(&vel, &vel, randInt(6));
             func_801B66D4(2, &pos, &vel, 0, 0);
         }
     }
@@ -1499,7 +1499,7 @@ void func_8019A2C8(Actor *a) {
  * while the hop counter ai.unk188 lasts and then gives way to clip 10; clip 10
  * launches the hop (clip 7, 8 units a frame upwards, a sound, a steer); and
  * clip 7 ends on landing with clip 8, clip 5 queued behind it, three more
- * hops on the counter and the heading advanced by 1.2 through func_801496C8.
+ * hops on the counter and the heading advanced by 1.2 through angleWrap.
  * The case blocks are in the ROM's order, 5, 10, 7. */
 void func_8019A47C(Unk300 *o) {
     if (o->actor.unkDC->unk02 == 5 && func_801A2944(35.0f, &o->actor)) {
@@ -1530,7 +1530,7 @@ void func_8019A47C(Unk300 *o) {
                 func_80133998(&o->actor, 8, 0, 0, 0.0f);
                 func_80133998(&o->actor, 5, 0, 1, 0.0f);
                 o->ai.unk188 = 3;
-                o->actor.unk84.y = func_801496C8(o->actor.unk84.y + 1.2);
+                o->actor.unk84.y = angleWrap(o->actor.unk84.y + 1.2);
             }
             break;
         }
@@ -1586,9 +1586,9 @@ void func_8019A668(Unk300 *o) {
     }
     if (o->actor.unkDC->unk02 == 0xC) {
         if (o->actor.unkDC->unk4C > 48.0f) {
-            pos.x = o->actor.unk34.x + func_80147000(5) - 2.0f;
+            pos.x = o->actor.unk34.x + randInt(5) - 2.0f;
             pos.y = o->actor.unk34.y - o->actor.unk30 + 3.0f;
-            pos.z = o->actor.unk34.z + func_80147000(5) - 2.0f;
+            pos.z = o->actor.unk34.z + randInt(5) - 2.0f;
             func_801B66D4(0, &pos, &D_801ED3C4, 0, 0);
         }
         o->actor.unk70 = 0.96f;
