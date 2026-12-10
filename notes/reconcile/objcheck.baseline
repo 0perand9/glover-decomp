@@ -756,7 +756,7 @@
 ".rodata": "1 2 1b4 16 c9e8f769f7ea3bd9",
 ".text": "1 6 5e48 16 4fea9048d6fbb3c0"
 },
-"symbols": "68 5426e6400c677671"
+"symbols": "39 88a044c44fd30553"
 },
 "build/src/game/maths.c.o": {
 "functions": {

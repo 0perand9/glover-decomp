@@ -32,7 +32,6 @@ extern s32 gGfxTasksPending;
  * are dynamic. Both are s32 in the files that own them. (jalloc.c) */
 extern s32 gGfxFrameCount;
 
-extern u8 gGfxTaskCount;
 extern u8 gWorldFrozen;
 extern u8 gPaused;
 extern u8 gDrawStopped;
