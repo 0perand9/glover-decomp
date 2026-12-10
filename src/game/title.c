@@ -326,11 +326,11 @@ s32 titleUpdate(MenuInput *input, State *state) {
         gSaveSlotIndex = 6;
         gMenuCallOnLeave = 0;
         gMenuExitFade = 1;
-        gGameState[0].exitFlags |= 1;
+        gGameState[0].exitFlags |= EXIT_FLAG_PENDING;
         menuFadeClose();
         return 1;
     }
-    if (gPads[4].pressed[2] != 0) {
+    if (gPads[4].pressed[PAD_Z] != 0) {
         gDemoMode++;
         if (gDemoMode >= 3) {
             gDemoMode = 0;
@@ -363,7 +363,7 @@ s32 titleUpdate(MenuInput *input, State *state) {
         }
         if (gMenuNextState == MENU_LEVELSEL || gMenuNextState == MENU_TIMETRIAL) {
             gMenuExitFade = 1;
-            gGameState[0].exitFlags |= 1;
+            gGameState[0].exitFlags |= EXIT_FLAG_PENDING;
         }
         gMenuExitFade = 0;
         if (state->cur == 2) {
@@ -391,26 +391,26 @@ s32 titleDemoStart(MenuInput *input, State *state) {
     stopDrawing("dkr");
     gMenuExitFade = 1;
     gSaveSlotIndex = 6;
-    gSaveSlots[gSaveSlotIndex].unk11 = 1;
-    cheatThrow(0x16, 0);
+    gSaveSlots[gSaveSlotIndex].unk11 = DIFFICULTY_NORMAL;
+    cheatThrow(CHEAT_ALL_CHEATS_OFF, 0);
     gCheatTextTick = 1;
     gameInitNew();
     gDemoMode = 2;
     switch (sDemoIndex) {
     case 0:
-        stNewLevel(10);
+        stNewLevel(LEVEL_ATLANTIS_1);
         break;
     case 1:
-        stNewLevel(16);
+        stNewLevel(LEVEL_CARNIVAL_2);
         break;
     case 2:
-        stNewLevel(20);
+        stNewLevel(LEVEL_PIRATES_1);
         break;
     case 3:
-        stNewLevel(25);
+        stNewLevel(LEVEL_PREHIST_1);
         break;
     case 4:
-        stNewLevel(30);
+        stNewLevel(LEVEL_FEAR_1);
         break;
     case 5:
         gDemoMode = 0;
