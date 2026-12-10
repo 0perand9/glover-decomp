@@ -9,7 +9,7 @@
  * MEMBER OR GLOBAL OF ITS OWN. An address inside an object is declared as that
  * object's member, never as a symbol of its own: under this compiler the two
  * compile differently as soon as a function touches the object twice (see
- * "The vector-access mechanism" in notes/func_8016A058/HANDOFF.md), so the
+ * "The vector-access mechanism" in notes/playerStateUpdate/HANDOFF.md), so the
  * spelling is a claim the ROM can test. Where a file is byte-exact only with
  * the free-standing spelling, it keeps its own declaration, marked
  * FREE-STANDING EXCEPTION with the measurement, and
@@ -23,7 +23,7 @@
  * .bss in the order it FIRST DECLARES them, headers included: cc1 writes the
  * .comm lines at the end of the file in first-declaration order and the link
  * keeps it (notes/STITCH_FREE.md, "What a header may and may not do";
- * measured there with D_801FAA90 and gSiMesgQ). So an `extern` here for one
+ * measured there with gPads and gSiMesgQ). So an `extern` here for one
  * such global, seen before the file's own definitions, moves that variable
  * to the front of the file's block and the ROM no longer matches. Therefore:
  *
@@ -43,7 +43,7 @@
  * so.
  *
  *   defining file         state  since
- *   src/code_80133E60.c   all    its fourteen, D_801FA9E0 .. D_801FB280, are
+ *   src/code_80133E60.c   all    its fourteen, gPadRecordFrame .. gContPads, are
  *                                one run below, in the order the file
  *                                defines them. (It was at "none" while two
  *                                of them had SDK types no game file could
@@ -52,7 +52,7 @@
  *   src/code_80150110.c   all    its one, D_8028F828.
  *   src/code_801779C0.c   all    its six, D_802903C0 .. D_80290428.
  *   src/code_80162BE0.c   all    its three, D_8028F8E0 .. D_8028FB98.
- *   src/code_80165340.c   all    its sixteen, D_8028FBA0 .. D_802902D8.
+ *   src/code_80165340.c   all    its sixteen, D_8028FBA0 .. gPlayerActor.
  *   src/code_80179810.c   all    its two, D_80290430 and D_802904D0.
  *   src/code_80180A80.c   all    its eleven, D_802978E8 .. D_80297BF0.
  *   src/code_80188F90.c   all    its ten, D_80297C30 .. D_802991A0.
@@ -205,10 +205,10 @@ extern char *D_801EAD20[][3];
 extern char *D_801EADB0[][3];
 extern char *D_801EADF8[][3];
 extern Unk801EAF00 D_801EAF00[];
-extern s32 D_801EC740;
+extern s32 gControlMode;
 extern u8 D_801EC748;
-extern u8 D_801EC749;
-extern s16 *D_801EC768;
+extern u8 gPad0Present;
+extern s16 *gDemoRecord;
 extern f32 D_801EC7A0;
 extern u8 D_801EC7A4;
 extern u8 D_801EC7A5;
@@ -278,7 +278,7 @@ extern s16 D_801EEB78;
 extern f32 D_801EEB84;
 extern u8 D_801EEBAC;
 extern f32 D_801EEC14[];
-extern f32 D_801EEC40;
+extern f32 gPlayerSizeScale;
 extern f32 D_801EF444;
 extern f32 D_801EF474;
 extern s32 D_801EF480;
@@ -429,24 +429,24 @@ extern u8 gSaveQueue[];
 extern s32 gSaveChecksums[];
 
 /* THE .bss OF src/code_80133E60.c, WHOLE AND IN ORDER (the rule at the top of
- * this file): fourteen lines, D_801FA9E0 to D_801FB280. Do not remove one,
+ * this file): fourteen lines, gPadRecordFrame to gContPads. Do not remove one,
  * reorder them, or declare one of them earlier in any header; the file's own
  * definitions carry the evidence for each type. */
-extern s32 D_801FA9E0;
+extern s32 gPadRecordFrame;
 
-extern u16 D_801FA9E4;
-extern s32 D_801FA9E8;
-extern OSMesgQueue D_801FA9F0;
-extern OSContStatus D_801FAA08[4];
+extern u16 gDemoButtons;
+extern s32 gDemoReadFrame;
+extern OSMesgQueue gContMesgQ;
+extern OSContStatus gContStatus[4];
 extern s32 D_801FAA18;
-extern f32 D_801FAA1C;
-extern OSMesg D_801FAA20[8];
+extern f32 gLookSavedYaw;
+extern OSMesg gSiMesgBuf[8];
 extern u8 D_801FAA40[0x50];
-extern Pad190 D_801FAA90[5];
-extern s16 *D_801FB260;
-extern OSMesg D_801FB264[1];
+extern Pad gPads[5];
+extern s16 *gDemoCursor;
+extern OSMesg gContMesgBuf[1];
 extern OSMesgQueue gSiMesgQ;
-extern OSContPad D_801FB280[4];
+extern OSContPad gContPads[4];
 
 /* end of the .bss of src/code_80133E60.c */
 extern s32 D_802004E0;
@@ -512,10 +512,10 @@ extern ObjBank D_8028F828[5];
 
 /* An actor record; code_801779C0.c, the sound layer, uses it as the
  * listener. That it is an actor: 0x8028F8E0 is handed to
- * func_8015D020 next to D_802902D8 and D_8029F978 (code_80139D70.c), so it
+ * func_8015D020 next to gPlayerActor and D_8029F978 (code_80139D70.c), so it
  * is the same kind of object, and code_801779C0.c reads its position at
  * +0x34, a heading at +0x7C and the byte at +9 of what +0xD4 points to,
- * exactly as it does for D_802902D8. It ends at 0x8028F9C4; what follows
+ * exactly as it does for gPlayerActor. It ends at 0x8028F9C4; what follows
  * (the camera object) is not declared here yet. */
 extern Actor D_8028F8E0;
 
@@ -541,7 +541,7 @@ extern s32 D_8028FB98;
  * power-up recolours him.
  * AN ARRAY OF TWO AND NOT TWO POINTERS, by the ROM (func_8018C700, case 3):
  * the load of [0] at 0x8018C8EC stands BEHIND the store to
- * D_802902D8.unk28 (0x8018C8E8, through a register). A pointer variable of
+ * gPlayerActor.unk28 (0x8018C8E8, through a register). A pointer variable of
  * its own is a scalar at a fixed address, which sched1 moves above a store
  * to a structure member; an array element is not, and stays. Measured: two
  * scalars 801/807 in the best of the 24 orders of that case's four
@@ -551,12 +551,12 @@ extern s32 D_8028FB98;
  * member of an aggregate, by codegen two scalars cannot give.  What it does
  * not show is the aggregate's extent, that it is exactly the pair: that is
  * read from func_80150110 (left and right of one material) and from
- * D_8028FBB8[2], the two skin textures these words come from.
+ * gGloveTex[2], the two skin textures these words come from.
  * LARGER STRUCT? Checked 2026-12-09 (notes/BLANKET_REVISIT.md), for this
  * pair and D_802902D0: none shown. Every instruction in the ROM that touches
  * either pair addresses it by its own symbol (%hi/%lo of the pair, [1] as
  * +4); nothing reaches it off a neighbour's base or a neighbour off its base.
- * The neighbours (D_8028FBB8[2] here, the Actor D_802902D8 behind D_802902D0)
+ * The neighbours (gGloveTex[2] here, the Actor gPlayerActor behind D_802902D0)
  * are aggregates already, so their codegen could not tell a larger record
  * from separate globals either. The other materials' words that
  * func_80150168 records (D_8029F438/D_8029F96C for "gball", D_8029F45C/
@@ -568,33 +568,33 @@ extern s32 D_8028FB98;
 extern Quat D_8028FBA0;
 extern s32 *D_8028FBB0[2];
 /* Glover's two skin textures (code_8018B310.c binds into them). */
-extern Src *D_8028FBB8[2];
+extern Src *gGloveTex[2];
 extern Vec3f D_8028FBC0;
 
 extern f32 D_8028FBCC;
 extern s32 D_8028FBD0;
 
 /* The 0x5AC-byte object at 0x8028FBD8, whose base and extent
- * src/code_80165340.c derives (func_801758D0 zeroes exactly that); see Unk5AC
+ * src/code_80165340.c derives (playerInit zeroes exactly that); see Player
  * in include/structs.h. */
-extern Unk5AC D_8028FBD8;
+extern Player gPlayer;
 
 /* The 100 bytes behind it, [0x80290188, 0x802901EC).  func_8011F9F4 and
  * func_8011FB8C (matched, src/code_8011C7F0.c) zero exactly that with
- * memZero(D_80290188, 100), and func_8011FB8C stores 0x802901E0 as
- * "sw 0x58($s0)" off &D_80290188 (0x8011FCE0).  Every access anywhere is a
+ * memZero(gPlayerStats, 100), and func_8011FB8C stores 0x802901E0 as
+ * "sw 0x58($s0)" off &gPlayerStats (0x8011FCE0).  Every access anywhere is a
  * word, or a byte of one narrowed by a byte store (src/code_80132940.c), so
  * twenty-five s32; an array, as that file declares it -- a struct of words
  * would assemble identically.  [18] is shown to be an element here too: its
- * load keeps its place after case 30's D_801FAA90[i].unk0E8 store in
- * func_8016A058 (a varying in-struct store may alias an in-struct load, not a
+ * load keeps its place after case 30's gPads[i].unk0E8 store in
+ * playerStateUpdate (a varying in-struct store may alias an in-struct load, not a
  * scalar), landing in $v1 just ahead of the test, so case 6's tail
  * cross-jumps to 0x8016D88C.  [5..19] are fifteen counters walked as one run
  * (src/code_8014A5C0.c, src/code_801A8E30.c, src/code_801AE510.c). */
-extern s32 D_80290188[25];
+extern s32 gPlayerStats[25];
 extern Vec3f D_802901F0;
 extern s32 D_802901FC;
-extern Vec3f D_80290200;
+extern Vec3f gPlayerEdgePoint;
 extern Bullet *D_8029020C;
 extern Vec3f D_80290210[8];
 extern Vec3f D_80290270[8];
@@ -612,7 +612,7 @@ extern Vec3f D_80290270[8];
  * never meet, while at offset 4 the address is a sum, is folded, and they
  * do. The asymmetry between the two elements is that rule and nothing else
  * produces it. No larger struct is shown (see D_8028FBB0 above): in
- * particular nothing addresses D_802902D8, the actor directly behind, from
+ * particular nothing addresses gPlayerActor, the actor directly behind, from
  * this pair's base. */
 extern s32 *D_802902D0[2];
 
@@ -624,7 +624,7 @@ extern s32 *D_802902D0[2];
  * only relate two addresses that share a symbol base, so these are one
  * object and it starts at or below 0x802902D8. That it starts AT 0x802902D8
  * is from its being passed where an actor is expected. */
-extern Actor D_802902D8;
+extern Actor gPlayerActor;
 
 /* code_801779C0.c's .bss, in its order: the sound list (code_801B7B40.c and
  * code_8011C7F0.c walk its sentinel), the music data, an unreferenced word,

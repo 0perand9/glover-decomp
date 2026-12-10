@@ -399,7 +399,7 @@ void func_80142A10(void) {
     s32 handle;
     s8 type;
 
-    p = &D_802902D8;
+    p = &gPlayerActor;
     p->unk00 = 0;
     p->unk28 |= 4;
     type = gGameState[0].level;

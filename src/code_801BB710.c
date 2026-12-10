@@ -204,8 +204,8 @@ s32 func_801BB710(void) {
             func_801C0B70(D_801F2190, 0);
         }
     }
-    if (D_801FAA90[D_80202218].unk036[10] || D_801FAA90[D_80202218].unk036[11] ||
-        D_801FAA90[D_80202218].unk036[12] || D_801FAA90[D_80202218].unk036[13]) {
+    if (gPads[D_80202218].pressed[10] || gPads[D_80202218].pressed[11] ||
+        gPads[D_80202218].pressed[12] || gPads[D_80202218].pressed[13]) {
         D_801F2198[D_801F21A1++] = func_801BB8D4();
         D_801F2190 = func_801793DC(D_801F21AC[D_801F2198[D_801F21A1 - 1]].unkAC, 100, 0x80,
                                    D_801F21AC[D_801F2198[D_801F21A1 - 1]].unkAE);
@@ -216,7 +216,7 @@ s32 func_801BB710(void) {
             return 1;
         }
     }
-    if (D_801F21A1 == 8 || D_801FAA90[D_80202218].unk036[2]) {
+    if (D_801F21A1 == 8 || gPads[D_80202218].pressed[2]) {
         D_801F21A1 = 0;
         memFill(D_801F2198, 0xFF, 8);
     }
@@ -234,16 +234,16 @@ s32 func_801BB710(void) {
  * Without the fourth test jump.c folds the third into a store-flag sltu
  * (23 insns, 18/25). Landed by owner ruling 2026-12-01. */
 s32 func_801BB8D4(void) {
-    if (D_801FAA90[D_80202218].unk036[10]) {
+    if (gPads[D_80202218].pressed[10]) {
         return 2;
     }
-    if (D_801FAA90[D_80202218].unk036[11]) {
+    if (gPads[D_80202218].pressed[11]) {
         return 3;
     }
-    if (D_801FAA90[D_80202218].unk036[12]) {
+    if (gPads[D_80202218].pressed[12]) {
         return 1;
     }
-    if (D_801FAA90[D_80202218].unk036[13]) {
+    if (gPads[D_80202218].pressed[13]) {
         return 0;
     }
     return 0;
@@ -310,7 +310,7 @@ void func_801BB9AC(u8 id, u8 show) {
         if (on) {
             D_801EFCFC = 0;
             D_8029F978.unk28 = D_801ED934[D_8029F468.unk1F].unk00;
-            D_8029F978.unk34 = D_802902D8.unk34;
+            D_8029F978.unk34 = gPlayerActor.unk34;
         } else {
             func_8011BD60();
         }
@@ -401,7 +401,7 @@ void func_801BB9AC(u8 id, u8 show) {
         }
         break;
     case 14:
-        if (D_80290188[6] != 0) {
+        if (gPlayerStats[6] != 0) {
             on = 0;
             func_8018D39C(1);
         } else {
@@ -410,7 +410,7 @@ void func_801BB9AC(u8 id, u8 show) {
         }
         break;
     case 15:
-        if (D_80290188[7] != 0) {
+        if (gPlayerStats[7] != 0) {
             on = 0;
             func_8018D39C(2);
         } else {
@@ -419,7 +419,7 @@ void func_801BB9AC(u8 id, u8 show) {
         }
         break;
     case 16:
-        if (D_80290188[9] != 0) {
+        if (gPlayerStats[9] != 0) {
             on = 0;
             func_8018D39C(4);
         } else {
@@ -428,16 +428,16 @@ void func_801BB9AC(u8 id, u8 show) {
         }
         break;
     case 17:
-        if (D_80290188[10] != 0) {
+        if (gPlayerStats[10] != 0) {
             on = 0;
-            D_80290188[10] = 1;
+            gPlayerStats[10] = 1;
         } else {
             on = 1;
             func_8018C700(5, 1000);
         }
         break;
     case 18:
-        if (D_80290188[18] != 0) {
+        if (gPlayerStats[18] != 0) {
             on = 0;
             func_8018D39C(0xD);
         } else {
@@ -446,7 +446,7 @@ void func_801BB9AC(u8 id, u8 show) {
         }
         break;
     case 19:
-        if (D_80290188[19] != 0) {
+        if (gPlayerStats[19] != 0) {
             on = 0;
             func_8018D39C(0xE);
         } else {
@@ -455,13 +455,13 @@ void func_801BB9AC(u8 id, u8 show) {
         }
         break;
     case 20:
-        if (D_8028FBD8.unk540[2] >= 0x33) {
+        if (gPlayer.unk540[2] >= 0x33) {
             on = 0;
-            D_8028FBD8.unk540[2] = 0x32;
+            gPlayer.unk540[2] = 0x32;
         } else {
             on = 1;
             func_801ADFC8(2);
-            D_8028FBD8.unk540[2] = 1000;
+            gPlayer.unk540[2] = 1000;
         }
         break;
     case 22:
@@ -566,13 +566,13 @@ s32 func_801BC5E4(s32 arg0) {
         }
         break;
     case 5:
-        if (D_8029F468.unk04 != NULL || D_8028FBD8.unk4F0 != NULL || gGameState[0].level == 8 || D_801EFCFC != 0) {
+        if (D_8029F468.unk04 != NULL || gPlayer.unk4F0 != NULL || gGameState[0].level == 8 || D_801EFCFC != 0) {
             return 0;
         }
         break;
     case 18:
     case 19:
-        if (D_801EFCFC != 0 || D_801EC740 == 2) {
+        if (D_801EFCFC != 0 || gControlMode == 2) {
             return 0;
         }
         break;

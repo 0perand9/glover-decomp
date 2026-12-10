@@ -113,7 +113,7 @@ extern Jalloc gJalloc;
  * code_80150110.c declare both the same way). */
 
 /* The controller read-back and the active controller's index, for
- * jallocCheck's wait-for-A. D_801FB280 is the array code_80139D70.c hands
+ * jallocCheck's wait-for-A. gContPads is the array code_80139D70.c hands
  * to osContGetReadData, so this is the SDK's OSContPad (include/PR/os_cont.h);
  * this object shows the 6-byte stride (index * 6, spelled ((i << 1) + i) << 1)
  * and the lhu at +0, nothing more. */
@@ -691,7 +691,7 @@ void jallocCheck(void) {
             debugPrint(sprintf(gDebugBuf, "Uh-oh - memory crobbed on frame %d\n", D_802004E0));
             func_801C066C(1, 0x55F0);
             func_801793DC(0xF8, 0x64, 0x80, 0x80);
-            while (!(D_801FB280[D_80202218].button & 0x8000)) {
+            while (!(gContPads[D_80202218].button & 0x8000)) {
             }
         }
     }
@@ -699,7 +699,7 @@ void jallocCheck(void) {
         debugPrint(sprintf(gDebugBuf, "Uh-oh - memory clodged on frame %d\n", D_802004E0));
         func_801C066C(1, 0x55F0);
         func_801793DC(0xF8, 0x64, 0x80, 0x80);
-        while (!(D_801FB280[D_80202218].button & 0x8000)) {
+        while (!(gContPads[D_80202218].button & 0x8000)) {
         }
     }
     total = 0;
@@ -711,7 +711,7 @@ void jallocCheck(void) {
             debugPrint(sprintf(gDebugBuf, "Uh-oh - memory crobbed on frame %d\n", D_802004E0));
             func_801C066C(1, 0x55F0);
             func_801793DC(0xF8, 0x64, 0x80, 0x80);
-            while (!(D_801FB280[D_80202218].button & 0x8000)) {
+            while (!(gContPads[D_80202218].button & 0x8000)) {
             }
         }
     }
@@ -719,7 +719,7 @@ void jallocCheck(void) {
         debugPrint(sprintf(gDebugBuf, "Uh-oh - memory clodged on frame %d\n", D_802004E0));
         func_801C066C(1, 0x55F0);
         func_801793DC(0xF8, 0x64, 0x80, 0x80);
-        while (!(D_801FB280[D_80202218].button & 0x8000)) {
+        while (!(gContPads[D_80202218].button & 0x8000)) {
         }
     }
 }

@@ -48,7 +48,7 @@
 /* The sub-objects Unk300's pointer block reaches, same partial recovery as
  * src/code_8019A990.c's.  They are the actor record's (include/structs.h
  * declares the tags and says which hangs where), so each is defined under
- * its tag and the two actors D_802902D8 and D_8029F978 reach the same types.
+ * its tag and the two actors gPlayerActor and D_8029F978 reach the same types.
  * ActBeh is 0x50 bytes: func_80195CD4 below sets
  * unkD0 = &D_801ED8F0[i] and the ROM's index math is i*5*16. */
 
@@ -107,7 +107,7 @@ extern void func_8018B3FC(GaribGp *g);
 void func_80195224(s32 idx);
 extern void func_8015D020(Unk300 *o);
 void func_801966D8(Unk300 *o);
-/* The 25 words behind D_8028FBD8 (src/code_8011C7F0.c zeroes exactly
+/* The 25 words behind gPlayer (src/code_8011C7F0.c zeroes exactly
  * that). */
 extern void func_801ADDC4(Unk300 *o, s32 arg1, s32 arg2);
 
@@ -1505,7 +1505,7 @@ void func_80193D60(Unk300 *o) {
  * written four times, and the message is its own witness.  It is kept as
  * the ROM has it under the owner's standing decision that an unassigned
  * read the ROM itself performs is recovered source (as `pick` in
- * func_8016A058 and `sp50` in func_801648E0).
+ * playerStateUpdate and `sp50` in func_801648E0).
  *
  * What makes it the ROM's and not a spelling: on the error path the register
  * that holds `target` is read and no instruction on that path writes it.
@@ -1524,18 +1524,18 @@ void func_80193D60(Unk300 *o) {
  * and 0x80194054.  Assignments built, against 113:
  *   `Vec3f *target = NULL;`                         114 built, 111 LCS
  *   `target = NULL;` after the message              114 built, 112 LCS
- *   `target = &D_802902D8.unk34;` after the message 114 built, 108 LCS
+ *   `target = &gPlayerActor.unk34;` after the message 114 built, 108 LCS
  *   `return 0;` after the message                   114 built, 103 LCS */
 s32 func_80193FC8(Unk300 *o, s32 flags) {
     Vec3f *target;
 
     if (flags & 0x40) {
-        target = &D_802902D8.unk34;
+        target = &gPlayerActor.unk34;
     } else if (flags & 0x80) {
         target = &D_8029F978.unk34;
     } else if (flags & 0x100) {
-        if (vec3DistSq(&D_802902D8.unk34, &o->actor.unk34) < vec3DistSq(&D_8029F978.unk34, &o->actor.unk34)) {
-            target = &D_802902D8.unk34;
+        if (vec3DistSq(&gPlayerActor.unk34, &o->actor.unk34) < vec3DistSq(&D_8029F978.unk34, &o->actor.unk34)) {
+            target = &gPlayerActor.unk34;
         } else {
             target = &D_8029F978.unk34;
         }
@@ -1573,7 +1573,7 @@ s32 func_80193FC8(Unk300 *o, s32 flags) {
  * built, against 114:
  *   `Vec3f *target = NULL;`                         115 built
  *   `target = NULL;` after the message              113 built, 111 LCS
- *   `target = &D_802902D8.unk34;` after the message 127 built, 107 LCS
+ *   `target = &gPlayerActor.unk34;` after the message 127 built, 107 LCS
  *   `return 0;` after the message                   115 built, 112 LCS */
 s32 func_8019418C(Unk300 *o) {
     s32 r;
@@ -1582,27 +1582,27 @@ s32 func_8019418C(Unk300 *o) {
     Vec3f v;
 
     if (in->unk28 & 0x40) {
-        if (D_8028FBD8.unk1E != 0) {
+        if (gPlayer.unk1E != 0) {
             return 0;
         }
-        if (D_802902D8.unkD4->unk04 == 0x1C) {
+        if (gPlayerActor.unkD4->unk04 == 0x1C) {
             return 0;
         }
-        target = &D_802902D8.unk34;
+        target = &gPlayerActor.unk34;
     } else if (in->unk28 & 0x80) {
         if (D_8029F468.unk1E == 2) {
             return 0;
         }
         target = &D_8029F978.unk34;
     } else if (in->unk28 & 0x100) {
-        if (vec3DistSq(&D_802902D8.unk34, &o->actor.unk34) < vec3DistSq(&D_8029F978.unk34, &o->actor.unk34)) {
-            if (D_8028FBD8.unk1E != 0) {
+        if (vec3DistSq(&gPlayerActor.unk34, &o->actor.unk34) < vec3DistSq(&D_8029F978.unk34, &o->actor.unk34)) {
+            if (gPlayer.unk1E != 0) {
                 return 0;
             }
-            if (D_802902D8.unkD4->unk04 == 0x1C) {
+            if (gPlayerActor.unkD4->unk04 == 0x1C) {
                 return 0;
             }
-            target = &D_802902D8.unk34;
+            target = &gPlayerActor.unk34;
         } else {
             if (D_8029F468.unk1E == 2) {
                 return 0;
@@ -1642,7 +1642,7 @@ s32 func_8019418C(Unk300 *o) {
  *   `Vec3f *target = NULL;`                         126 built
  *   `target = NULL;` after the message              125 built, 124 in place:
  *                                the store fills the delay slot the ROM has empty
- *   `target = &D_802902D8.unk34;` after the message 125 built, 109 in place
+ *   `target = &gPlayerActor.unk34;` after the message 125 built, 109 in place
  *   `return 0;` after the message                   125 built, 97 in place */
 s32 func_80194354(Unk300 *o) {
     Instr *in = &o->ai.instr;
@@ -1650,12 +1650,12 @@ s32 func_80194354(Unk300 *o) {
     Vec3f v;
 
     if (in->unk28 & 0x40) {
-        target = &D_802902D8.unk34;
+        target = &gPlayerActor.unk34;
     } else if (in->unk28 & 0x80) {
         target = &D_8029F978.unk34;
     } else if (in->unk28 & 0x100) {
-        if (vec3DistSq(&D_802902D8.unk34, &o->actor.unk34) < vec3DistSq(&D_8029F978.unk34, &o->actor.unk34)) {
-            target = &D_802902D8.unk34;
+        if (vec3DistSq(&gPlayerActor.unk34, &o->actor.unk34) < vec3DistSq(&D_8029F978.unk34, &o->actor.unk34)) {
+            target = &gPlayerActor.unk34;
         } else {
             target = &D_8029F978.unk34;
         }
@@ -1703,7 +1703,7 @@ s32 func_80194354(Unk300 *o) {
  *   `Vec3f *target = NULL;`                         132 built
  *   `target = NULL;` after the message              131 built, 130 in place:
  *                                the store fills the delay slot the ROM has empty
- *   `target = &D_802902D8.unk34;` after the message 131 built, 115 in place
+ *   `target = &gPlayerActor.unk34;` after the message 131 built, 115 in place
  *   `return;` after the message                     131 built, 103 in place */
 void func_80194548(Unk300 *o) {
     Instr *in = &o->ai.instr;
@@ -1712,12 +1712,12 @@ void func_80194548(Unk300 *o) {
     Vec3f v;
 
     if (in->unk28 & 0x40) {
-        target = &D_802902D8.unk34;
+        target = &gPlayerActor.unk34;
     } else if (in->unk28 & 0x80) {
         target = &D_8029F978.unk34;
     } else if (in->unk28 & 0x100) {
-        if (vec3DistSq(&D_802902D8.unk34, &o->actor.unk34) < vec3DistSq(&D_8029F978.unk34, &o->actor.unk34)) {
-            target = &D_802902D8.unk34;
+        if (vec3DistSq(&gPlayerActor.unk34, &o->actor.unk34) < vec3DistSq(&D_8029F978.unk34, &o->actor.unk34)) {
+            target = &gPlayerActor.unk34;
         } else {
             target = &D_8029F978.unk34;
         }
@@ -1792,7 +1792,7 @@ void func_80194754(Unk300 *o) {
     }
     if (o->ai.instr.unk28 & 0x800000) {
         if (o->ai.instr.unk28 & 0x40) {
-            d = vecXZDist(&o->actor.unk34, &D_802902D8.unk34);
+            d = vecXZDist(&o->actor.unk34, &gPlayerActor.unk34);
         } else if (o->ai.instr.unk28 & 0x80) {
             d = vecXZDist(&o->actor.unk34, &D_8029F978.unk34);
         }
@@ -1949,36 +1949,36 @@ void func_80194CC8(Unk300 *o) {
  * `pos`; arg2 is recorded with it when flag 0x20000 is set, -1 otherwise.
  * First whatever is held already is let go: the player drops the ball if he
  * has it (with a 0.1 nudge along x, and out of state 0x21 through
- * func_80167604(9)), and an enemy holding either drops it (func_801963AC /
- * func_801964B0).  Nothing happens while D_801EC740 is 2.
+ * playerSetState(9)), and an enemy holding either drops it (func_801963AC /
+ * func_801964B0).  Nothing happens while gControlMode is 2.
  *
  * Every global here is a member of the object that owns it (the two actor
  * records, the 0x5AC-byte object at 0x8028FBD8, the one at 0x8029F468, the
  * one at 0x8028F9C8); the ROM's `la` + `0(reg)` pairs are the members
- * touched twice in a block, and `&D_802902D8.unk58` comes off
- * `&D_802902D8.unk34` as +0x24.
+ * touched twice in a block, and `&gPlayerActor.unk58` comes off
+ * `&gPlayerActor.unk34` as +0x24.
  *
  * In the drop, the flag clear is written ahead of the nudge: the ROM emits
  * the nudge's loads and the flag's in one run either way, but with the
  * nudge first the `unk2C = NULL` store sinks below them (162/174).
- * D_8028FBD8.unk23 is cleared twice on the ball path; that is the ROM's
+ * gPlayer.unk23 is cleared twice on the ball path; that is the ROM's
  * (0x80194E64 and 0x80194EE0). */
 void func_80194D30(Unk300 *o, Vec3f *pos, s32 arg2, s32 flags) {
-    if (D_801EC740 == 2) {
+    if (gControlMode == 2) {
         return;
     }
     if (D_8028F9C8.unk100 == &D_8029F978.unk34) {
-        D_8028F9C8.unk100 = &D_802902D8.unk34;
-        D_8028F9C8.unk108 = &D_802902D8.unk58;
+        D_8028F9C8.unk100 = &gPlayerActor.unk34;
+        D_8028F9C8.unk108 = &gPlayerActor.unk58;
     }
     if (D_8029F978.unk2C != NULL) {
-        if (D_8029F978.unk2C == &D_802902D8) {
+        if (D_8029F978.unk2C == &gPlayerActor) {
             D_8029F978.unk2C = NULL;
-            D_802902D8.unk28 &= ~0x40;
+            gPlayerActor.unk28 &= ~0x40;
             D_8029F978.unk34.x = D_8029F978.unk34.x + 0.1;
-            if (D_802902D8.unkD4->unk04 != 0x21) {
-                func_80167604(9);
-                D_8028FBD8.unk00 = 10;
+            if (gPlayerActor.unkD4->unk04 != 0x21) {
+                playerSetState(9);
+                gPlayer.unk00 = 10;
             }
         } else {
             func_801963AC();
@@ -1988,7 +1988,7 @@ void func_80194D30(Unk300 *o, Vec3f *pos, s32 arg2, s32 flags) {
         if (D_8029F468.unk04 != NULL) {
             func_801963AC();
         }
-        D_8028FBD8.unk23 = 0;
+        gPlayer.unk23 = 0;
         D_8029F978.unk2C = (Actor *)o;
         D_8029F468.unk1E = 1;
         D_8029F468.unk04 = o;
@@ -1999,25 +1999,25 @@ void func_80194D30(Unk300 *o, Vec3f *pos, s32 arg2, s32 flags) {
             D_8029F468.unk14 = -1;
         }
         D_8029F468.unk16 = 0;
-        D_8028FBD8.unk23 = 0;
+        gPlayer.unk23 = 0;
         D_8029F978.unk28 &= ~1;
         D_8029F468.unk110 = o->actor.unk78;
     } else if (flags & 0x40) {
-        if (D_8028FBD8.unk4F0 != NULL) {
+        if (gPlayer.unk4F0 != NULL) {
             func_801964B0();
         }
-        D_8028FBD8.unk16 = 3;
-        D_802902D8.unk2C = (Actor *)o;
-        D_8028FBD8.unk502 = 0;
-        D_8028FBD8.unk23 = 0;
-        D_8028FBD8.unk4F0 = (Actor *)o;
+        gPlayer.unk16 = 3;
+        gPlayerActor.unk2C = (Actor *)o;
+        gPlayer.unk502 = 0;
+        gPlayer.unk23 = 0;
+        gPlayer.unk4F0 = (Actor *)o;
         if (flags & 0x20000) {
-            D_8028FBD8.unk500 = arg2;
+            gPlayer.unk500 = arg2;
         } else {
-            D_8028FBD8.unk500 = -1;
+            gPlayer.unk500 = -1;
         }
-        D_8028FBD8.unk4F4 = *pos;
-        D_802902D8.unk28 &= ~1;
+        gPlayer.unk4F4 = *pos;
+        gPlayerActor.unk28 &= ~1;
     }
 }
 
@@ -2113,7 +2113,7 @@ void func_80195224(s32 idx) {
         if ((D_802996E8[idx].ai.unk198 & 0x200) && (D_802996E8[idx].actor.unk28 & 0x4000000)) {
             if (D_8029F468.unk1F == 1) {
                 if (D_8029F978.unk74 > 5.0f) {
-                    if (D_8029F978.unk2C == NULL || (D_8028FBD8.unk23 != 0 && D_80290188[21] == 0)) {
+                    if (D_8029F978.unk2C == NULL || (gPlayer.unk23 != 0 && gPlayerStats[21] == 0)) {
                         func_80196610(&D_802996E8[idx]);
                     }
                 }
@@ -2145,18 +2145,18 @@ void func_80195224(s32 idx) {
                 func_80178704(&D_802996E8[idx].unk2C8[1]);
             }
         }
-        if (D_802996E8[idx].actor.unk20 == 0x1D && D_802902D8.unkD4->unk04 != 0x2A && !func_8015C4C8() &&
-            D_802902D8.unkD4->unk04 != 0x24 && D_802902D8.unkD4->unk04 != 9 &&
-            D_802902D8.unkD4->unk04 != 0x1C && D_802902D8.unkD4->unk04 != 0x12 && D_8028FBD8.unk546 == 0) {
-            d = vecXZDist(&D_802902D8.unk34, &D_802996E8[idx].actor.unk34);
-            dy = D_802902D8.unk34.y - D_802996E8[idx].actor.unk34.y;
+        if (D_802996E8[idx].actor.unk20 == 0x1D && gPlayerActor.unkD4->unk04 != 0x2A && !func_8015C4C8() &&
+            gPlayerActor.unkD4->unk04 != 0x24 && gPlayerActor.unkD4->unk04 != 9 &&
+            gPlayerActor.unkD4->unk04 != 0x1C && gPlayerActor.unkD4->unk04 != 0x12 && gPlayer.unk546 == 0) {
+            d = vecXZDist(&gPlayerActor.unk34, &D_802996E8[idx].actor.unk34);
+            dy = gPlayerActor.unk34.y - D_802996E8[idx].actor.unk34.y;
             if (dy > 0.0f) {
                 if (dy < 40.0f) {
                     if (d < 20.0f) {
-                        D_802902D8.unk2C = (Actor *)&D_802996E8[idx];
-                        D_8028FBD8.unk502 = 0;
-                        D_8028FBD8.unk23 = 0;
-                        func_80167604(0x24);
+                        gPlayerActor.unk2C = (Actor *)&D_802996E8[idx];
+                        gPlayer.unk502 = 0;
+                        gPlayer.unk23 = 0;
+                        playerSetState(0x24);
                         func_80133998(&D_802996E8[idx].actor, 5, 1, 0, 0.0f);
                         D_802996E8[idx].ai.unk1D0[0] = 0;
                     }
@@ -2255,7 +2255,7 @@ void func_80195794(Unk300 *o) {
             if (D_8029F468.unk04 == o) {
                 func_801963AC();
             }
-            if (D_8028FBD8.unk4F0 == (Actor *)o) {
+            if (gPlayer.unk4F0 == (Actor *)o) {
                 func_801964B0();
             }
             if (gGameState[0].level == 0x17) {
@@ -2474,14 +2474,14 @@ void func_801963AC(void) {
 
 
 void func_801964B0(void) {
-    Unk300 *o = &D_802996E8[D_8028FBD8.unk4F0->unkD4->unk02];
+    Unk300 *o = &D_802996E8[gPlayer.unk4F0->unkD4->unk02];
 
     if (o->ai.unk174 != 0) {
         func_801982F0(o);
         func_80197794(o, o->ai.unk170, 0);
     }
-    if (D_802902D8.unkD4->unk04 == 0x24 || D_802902D8.unkD4->unk04 == 0x28) {
-        func_801764A8();
+    if (gPlayerActor.unkD4->unk04 == 0x24 || gPlayerActor.unkD4->unk04 == 0x28) {
+        playerLetGoRide();
     } else {
         func_80173F6C(1);
     }
@@ -2528,7 +2528,7 @@ f32 func_8019655C(Unk300 *o) {
 }
 
 /* An enemy's reaction to an event four callers raise (func_8012EFD0,
- * func_80155D54, func_80176E9C and this file's func_80195224, all still
+ * func_80155D54, playerFootprintUpdate and this file's func_80195224, all still
  * assembly), by type: types 0x1E and 0x29 only raise bit 3 of unk198, 0x13
  * does so when unkD8->unk188 is set, 0x1B when it is the record the actor
  * D_8029F978 points at through unk2C; everything else with unkD8->unk188 set

@@ -272,9 +272,9 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
     }
     if (arg1->cur == 0 || D_801E65A0 != 0) {
         if (D_801E65B0 != 0 && D_801E65A4 == 0 && D_801E64C8 != 0) {
-            if (abs(D_801FAA90[D_80202218].stickX) > 20) {
+            if (abs(gPads[D_80202218].stickX) > 20) {
                 if (D_801E65B8 == 0) {
-                    if (D_801FAA90[D_80202218].stickX > 0) {
+                    if (gPads[D_80202218].stickX > 0) {
                         if (gSaveSlotIndex < 5) {
                             gSaveSlotIndex++;
                             func_801793DC(0xD4, 100, 0x80, 0x80);
@@ -414,7 +414,7 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
             }
         }
     }
-    if (D_801FAA90[D_80202218].unk036[1] != 0) {
+    if (gPads[D_80202218].pressed[1] != 0) {
         if (D_801E65A0 != 0) {
             gSaveSlotIndex = D_801F6864;
         } else if (D_801E65A8 != 0) {

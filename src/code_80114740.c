@@ -448,8 +448,8 @@ s32 func_80115CE4(MenuInput *arg0, State *arg1) {
     D_80269F40[1]->unkBC.y = D_801E6638 * 3.5;
     D_80269F40[1]->unkBC.x = D_801E6638 * 1.6;
     if (D_801E5898 != 0 && D_801E6640 == 0) {
-        if (abs(D_801FAA90[D_80202218].stickX) > 20) {
-            if (D_801FAA90[D_80202218].stickX > 0) {
+        if (abs(gPads[D_80202218].stickX) > 20) {
+            if (gPads[D_80202218].stickX > 0) {
                 if (D_801E6644 < 5) {
                     D_801F9208.unk0C = 210.0f;
                     D_801E6630 = 600.0f;

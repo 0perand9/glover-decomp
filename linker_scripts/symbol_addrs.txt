@@ -836,15 +836,15 @@ jallocCheck = 0x801420E0; // type:func size:0x4E8
 // starts below, and none inside any fragment. Zero of them anywhere in
 // [0x80133900, 0x80133E60) below, which is what makes the seam a proof rather
 // than the FLUSH bet MAIN_CARVE had to leave it as.
-func_80133E60 = 0x80133E60; // type:func size:0x21C
-func_8013407C = 0x8013407C; // type:func size:0x14EC
-func_80135568 = 0x80135568; // type:func size:0xEA4
-func_8013640C = 0x8013640C; // type:func size:0xC4
-func_801364D0 = 0x801364D0; // type:func size:0x218
-func_801366E8 = 0x801366E8; // type:func size:0x3224
-func_8013990C = 0x8013990C; // type:func size:0xE0
-func_801399EC = 0x801399EC; // type:func size:0xE0
-func_80139ACC = 0x80139ACC; // type:func size:0x168
+padInit = 0x80133E60; // type:func size:0x21C
+padRead = 0x8013407C; // type:func size:0x14EC
+padReadDemo = 0x80135568; // type:func size:0xEA4
+lookViewEnter = 0x8013640C; // type:func size:0xC4
+lookViewExit = 0x801364D0; // type:func size:0x218
+playerControls = 0x801366E8; // type:func size:0x3224
+padABStartHeld = 0x8013990C; // type:func size:0xE0
+padABStartPressed = 0x801399EC; // type:func size:0xE0
+actorCapSpeedXZ = 0x80139ACC; // type:func size:0x168
 
 // main1f rodata runs 45 and 46 (ROM 0xC200..0xCAC0), now owned by
 // src/code_801A8E30.c and src/code_801AE510.c as ".rodata" subsegments.
@@ -970,10 +970,10 @@ D_80100D58 = 0x80100D58; // type:u32 size:0x8 function_owner:func_8011BDE0
 // jump tables and constants, so the run needs no entry here: the nineteen it
 // had (function_owner for each string, and an f32 cut wherever a pooled
 // double at 4 mod 8 straddled two functions' pools) named owners that were
-// assembly and are gone with the last of them, func_80167604. A function of
+// assembly and are gone with the last of them, playerSetState. A function of
 // this object turned back into a pragma needs its literals' owners named
 // again; the list is in the history of this file (commit that removed it) and
-// the reasons are in notes/func_8016A058/LINKING.md.
+// the reasons are in notes/playerStateUpdate/LINKING.md.
 // The run's last eight bytes (0x80108568, zero) are not a literal: they come
 // from the object's trailing .align (--pad-rodata16 in the Makefile).
 
@@ -1468,8 +1468,8 @@ func_801B48D4 = 0x801B48D4; // type:func size:0x8
 // The period assembler pooled this object's li.d constants with no alignment,
 // and two function-to-function boundaries fall at 4 mod 8, in the middle of
 // what spimdisasm cuts as one 8-aligned "double":
-//   0x80105968  func_8013640C's 5.0f            | func_801364D0's 0.5
-//   0x80105B88  func_801366E8's last 0.32 (low) | func_80139ACC's 0.9
+//   0x80105968  lookViewEnter's 5.0f            | lookViewExit's 0.5
+//   0x80105B88  playerControls's last 0.32 (low) | actorCapSpeedXZ's 0.9
 // While those four functions were assembly each word was declared as its own
 // f32 with a function_owner, which put the cut on the function boundary (the
 // carve, 9727f65). All four are C now and write their constants as literals,
@@ -1540,17 +1540,17 @@ D_801018D8 = 0x801018D8; // type:f32 size:4
 // link. They are here to shape what splat's DISASSEMBLY writes, and the shift
 // test in that note is what shows none of these names is tied to a number.
 //
-// D_801FAA90's size makes a function still in assembly refer to a member of
-// the pad array as `D_801FAA90 + 0x36` and not as a symbol of its own
+// gPads's size makes a function still in assembly refer to a member of
+// the pad array as `gPads + 0x36` and not as a symbol of its own
 // (D_801FAAC6), which nothing would define now that the array is one C
 // object: 122 references from functions in twelve objects, 21 names. Without
 // it the link stops on those names. It can go when those functions are C.
-D_801FAA90 = 0x801FAA90; // size:0x7D0
+gPads = 0x801FAA90; // size:0x7D0
 // The other three keep four PINS out of undefined_syms_auto.txt. splat
 // disassembles every function from the ROM whether or not it is C, and a
 // reference to an address inside .data that is not a multiple of four is to
 // it a symbol nobody defines (its scan of a `.data` range only makes symbols
-// on word boundaries), so it writes `D_801EC749 = 0x801EC749;` into the file
+// on word boundaries), so it writes `gPad0Present = 0x801EC749;` into the file
 // the link reads -- which silently overrides the C definition with the
 // number. That is how two of this object's variables stayed pinned after
 // they were defined (twelve references that did not move in the shift test).
@@ -1559,9 +1559,9 @@ D_801FAA90 = 0x801FAA90; // size:0x7D0
 // object names them) into offsets. These do NOT go away when other files
 // become C: they are needed for as long as undefined_syms_auto.txt is
 // generated and linked.
-D_801EC749 = 0x801EC749; // defined:True
-D_801EC74C = 0x801EC74C; // size:0x1C
-D_801EC772 = 0x801EC772; // defined:True
+gPad0Present = 0x801EC749; // defined:True
+gPadButtonMasks = 0x801EC74C; // size:0x1C
+gDemoNextFrame = 0x801EC772; // defined:True
 
 // src/code_80132940.c's .data (notes/code_80132940_DATA.md), for the same
 // reason as the three above: without these, undefined_syms_auto.txt pins
@@ -1725,7 +1725,7 @@ D_801EF46E = 0x801EF46E; // defined:True
 D_801EF46F = 0x801EF46F; // defined:True
 D_801EF471 = 0x801EF471; // defined:True
 D_801EEC14 = 0x801EEC14; // size:0x2C
-D_801EEC44 = 0x801EEC44; // size:0x7E9
+gPlayerStateTable = 0x801EEC44; // size:0x7E9
 
 // src/code_8011C7F0.c's .data (notes/code_8011C7F0_DATA.md). Its variables at
 // addresses that are not a multiple of four are marked defined, and its
