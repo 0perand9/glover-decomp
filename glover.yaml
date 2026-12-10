@@ -72,7 +72,7 @@ segments:
     # original linker applied is put back as an explicit rule instead:
     # tools/link_fill.py writes ". = ALIGN(16);" in front of every input
     # statement of .main's .rodata/.text/.data and places the linker's debris
-    # from src/sn/linker_debris.s (notes/LINKER_FILL.md). The rule cannot be
+    # from src/linker_debris.s (notes/LINKER_FILL.md). The rule cannot be
     # SUBALIGN(16): that would also force each debris piece, which starts
     # where the object in front of it ends, onto the line, and splat applies
     # the same SUBALIGN to .main_bss, whose statics are 8/4/2-aligned
@@ -84,7 +84,7 @@ segments:
     # comments below that name a filler, pad or seam blob (main_rdata*,
     # main_data_r*, main_seam_*, main1*, main2*, pad_*) describe where those
     # bytes used to be cut; they are now the ALIGN's zeros or a piece of
-    # src/sn/linker_debris.s named for its address.
+    # src/linker_debris.s named for its address.
     subalign: 1
     # Emit each object's .bss input statement as "<obj>(.bss COMMON .scommon)"
     # instead of "<obj>(.bss)". A global tentative definition (`OSPiHandle
@@ -98,7 +98,7 @@ segments:
     # work; see notes/IO_REST_NOTES.md.
     bss_contains_common: True
     subsegments:
-      # src/sn/libsn.c's .rodata, ROM 0x1040..0x1064 (vram
+      # lib/libsn/src/libsn.c's .rodata, ROM 0x1040..0x1064 (vram
       # 0x80100040..0x80100064): func_8010D170's switch table and nothing
       # else -- nine words, cases 0x10..0x18. The object emits no
       # "$Revision:" pair (SN's library code includes no game header); the
@@ -106,7 +106,7 @@ segments:
       # at the head of .rdata, AHEAD of any jump table, so it cannot be this
       # object's. The twelve zero bytes behind the table pad to 16 and stay
       # in main_rdata.
-      - [0x1040, .rodata, src/sn/libsn]
+      - [0x1040, .rodata, lib/libsn/src/libsn]
       # Run 1, ROM 0x1070..0x1094: a bare "$Revision:" pair, src/game/memmap.c's
       # by the inference that file states; twelve zero bytes behind it up to
       # run 2.
@@ -1031,11 +1031,11 @@ segments:
       # 16-aligned and the language changes there, so it is the seam; whether
       # the lower part is one object or several cannot be told (no fill inside
       # it, every seam FLUSH) and it is carved as one.
-      - [0xD920, c, src/sn/libsn]
+      - [0xD920, c, lib/libsn/src/libsn]
       # [0x8010D860, 0x8010E0D0): SN's exception handler and debugger entry,
-      # hand-written, built from src/sn/exception.s (cpp + GNU as; the
+      # hand-written, built from lib/libsn/src/exception.s (cpp + GNU as; the
       # Makefile's SN rule). One object: no fill or record inside it.
-      - [0xE860, o, sn/exception]
+      - [0xE860, o, lib/libsn/src/exception.s]
       # RUN 2'S OBJECT: [0x8010E0D0, 0x80110518), 24 functions, 5192 bytes.
       #
       # notes/MAIN_CARVE.md investigated this region and DECLINED it, naming
@@ -3062,7 +3062,7 @@ segments:
       # 0x801F3E00, 0x2C0 bytes up to sequencer.c's table. The 0x7C0 zero
       # bytes 0x801F3640..0x801F3E00 between the second and third are not
       # shown to belong to either (notes/LINKER_FILL.md): they are the
-      # piece .unowned.801F3640 in src/sn/linker_debris.s.
+      # piece .unowned.801F3640 in src/linker_debris.s.
       - { start: 0xF3640, type: o, name: rsp/gspF3DEX_fifo, section: .data }
       - { start: 0xF3E40, type: o, name: rsp/gspSprite2D, section: .data }
       - { start: 0xF4E00, type: o, name: rsp/aspMain, section: .data }

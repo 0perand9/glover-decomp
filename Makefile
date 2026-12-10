@@ -23,7 +23,7 @@ MAP       := build/$(BASENAME).map
 # out (notes/LINKER_FILL.md). It is also the list of what is linked: ld opens
 # each file it names, and O_FILES below is read from it.
 LDSCRIPT  := linker_scripts/rom.ld
-LINKER_DEBRIS   := src/sn/linker_debris.s
+LINKER_DEBRIS   := src/linker_debris.s
 # The .bss ranges the C does not define yet, one section per range, placed by
 # the layout like the debris and checked the same way.
 UNOWNED_BSS     := src/bss_unowned.s
@@ -68,7 +68,7 @@ CPPFLAGS ?= -nostdinc
 # of any library it uses) for its objects. A quoted include also resolves
 # beside the source (-I$(dir $<) in the rule), which is where a library's
 # private headers are.
-INCLUDES := -Iinclude -I.
+INCLUDES := -Iinclude -I. -Ilib/libsn/include
 
 # -mabi=32 -march=vr4300: the N64's CPU. -no-pad-sections keeps the assembler
 # from inserting alignment padding we did not ask for, which would break matching.
@@ -269,11 +269,6 @@ LDFLAGS := -T $(LDSCRIPT) $(foreach f,$(SYM_SCRIPTS),-T $(f)) \
 # <name>TextStart/TextEnd and <name>DataStart/DataEnd, which the OSTask setups
 # in the C reference.
 ARMIPS     ?= armips
-# SN's hand-written exception code, src/sn/exception.s (at 0x8010D860), and
-# the SN linker's debris between objects, src/sn/linker_debris.s, one section
-# per piece, which the layout places behind the object each follows. Built to
-# build/sn/ and not build/src/ on purpose: tools/progress.py counts anything
-# under build/src/ as C.
 C_FILES   := $(shell find -L src lib -name '*.c' 2>/dev/null)
 # What is linked is what the layout names, in the layout's order (ld opens the
 # files as it meets them, so no object goes on the command line), plus the
@@ -321,16 +316,17 @@ build/rsp/%.o: build/rsp/%.text.bin build/rsp/%.data.bin
 	    '.globl $*DataStart' '$*DataStart:' '.incbin "build/rsp/$*.data.bin"' \
 	    '.globl $*DataEnd' '$*DataEnd:'; fi; } | $(AS) $(ASFLAGS) -o $@ -
 
-# SN's hand-written assembly: cpp for the register and offset names (GNU as
-# has no COP0 register names), then GNU as like any other .s.
-build/sn/%.o: src/sn/%.s
+# The hand-written assembly, which is source like the C: the ROM's own (the
+# cartridge header, crt0 src/entry.s, the SN linker's debris
+# src/linker_debris.s, the unowned .bss src/bss_unowned.s) and the libraries'
+# (libultra's assembly objects, SN's exception code). cpp for named constants
+# and register names (GNU as has no COP0 register names), then GNU as at -O0
+# like asm/: every instruction, each nop included, is the file's own. A
+# library's files get that library's INCLUDES.
+build/lib/%.s.o: lib/%.s
 	@mkdir -p $(dir $@)
-	$(CPP) -P -undef -x assembler-with-cpp $< | $(AS) $(ASFLAGS) $(ASMACROS) -o $@ -
+	$(CPP) -P -undef -x assembler-with-cpp $(INCLUDES) -I$(dir $<) $< | $(AS) $(ASFLAGS) $(ASMACROS) -o $@ -
 
-# The rest of the hand-written assembly, which is source like the C: the
-# cartridge header, crt0 (src/entry.s) and libultra's assembly objects. cpp
-# for named constants, then GNU as at -O0 like asm/: every instruction,
-# each nop included, is the file's own.
 build/src/%.s.o: src/%.s
 	@mkdir -p $(dir $@)
 	$(CPP) -P -undef -x assembler-with-cpp -Iinclude -I$(dir $<) $< | $(AS) $(ASFLAGS) $(ASMACROS) -o $@ -
@@ -450,7 +446,7 @@ define ARCHIVE
 @$(foreach o,$^,cp $(o) $(@:.a=.members)/$(call member,$(o)) &&) true
 $(AR) rcsD $@ $(foreach o,$^,$(@:.a=.members)/$(call member,$(o)))
 endef
-LIBS := libgcc
+LIBS := libsn libgcc
 include $(foreach l,$(LIBS),lib/$(l)/Makefile)
 .PHONY: libs $(LIBS)
 libs: $(LIB_ARCHIVES)
@@ -501,11 +497,6 @@ build/src/game/collide.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as input.c.
 build/src/game/collide.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/collide.c.o: COMM_IN_ORDER := 1
-# SN's PC file-server client, [0x8010C920, 0x8010D860) -- the compiled half
-# of what was asm/main.s (notes/FUNCTION_REGIONS.md). -O2, measured: no
-# `addu $fp,$sp,$zero` in the range, s-registers held across calls.
-build/src/sn/libsn.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/sn/libsn.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # Run 2's object, [0x8010E0D0, 0x80110518) -- the lowest C object in the ROM,
 # above SN's hand-written host-comms and exception plumbing. -O2, measured:
 # no `addu $fp,$sp,$zero` anywhere in the range.

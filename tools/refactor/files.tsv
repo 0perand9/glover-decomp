@@ -1,5 +1,5 @@
 # old	new	subsystem	evidence for the name (strings the ROM prints, main records and functions; notes/subsystems/*.md)
-code_8010C920	src/sn/libsn.c	core	SN Systems' PC file-server/debugger client (file comment); SN's library code, not the game's: next to src/sn/exception.s. Original file name unknown.
+code_8010C920	lib/libsn/src/libsn.c	core	SN Systems' PC file-server/debugger client (file comment); SN's library code, not the game's: next to src/sn/exception.s. Original file name unknown.
 code_8010E0D0	src/game/menu.c	frontend	doMenu, the front-end state table D_801E58BC; "domenu"
 code_80110520	src/game/slotsel.c	frontend	slotSelInit/slotSelUpdate/slotSelDone; "slotseldone", "saveslot.bmp"
 code_80112830	src/game/title.c	frontend	titleEnter/titleUpdate/titleExit; "inittitlewait", "titleboxb.ndo"

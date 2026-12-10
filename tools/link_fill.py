@@ -16,7 +16,7 @@ The layout, linker_scripts/rom.ld, does what the linker did:
     loaded part (.rodata, .text, .data; not .main_bss). Where an object ends
     off the line, that is the zero fill. Where it ends on the line it is a
     no-op.
-  * The bytes no alignment can make come from src/sn/linker_debris.s, one
+  * The bytes no alignment can make come from src/linker_debris.s, one
     section per piece, named for its vram address (.debris.<ADDR>,
     .unowned.<ADDR>, .objdata.<ADDR>). Each piece is placed directly behind
     the input statement of the object it follows, so the fill behind it (if
@@ -37,7 +37,7 @@ import argparse
 import re
 import sys
 
-FILL_DEFAULT = ["src/sn/linker_debris.s"]
+FILL_DEFAULT = ["src/linker_debris.s"]
 PIECE_RE = re.compile(r"^\s*\.section\s+(\.[a-z_]+\.[0-9A-F]{8})\b", re.M)
 
 

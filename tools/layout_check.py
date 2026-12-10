@@ -42,7 +42,7 @@ def splat_name(path):
 
 
 def layout_name(path, sec):
-    if path == "build/sn/linker_debris.o":
+    if path == "build/src/linker_debris.s.o":
         return None
     if path == "build/src/bss_unowned.s.o":
         return "<unowned .bss>"

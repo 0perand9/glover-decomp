@@ -3029,7 +3029,7 @@
 },
 "symbols": "1 01e6194cfef23053"
 },
-"build/src/sn/libsn.c.o": {
+"build/lib/libsn/src/libsn.c.o": {
 "functions": {
 "func_8010C920": "bb973be451ac8b2f",
 "func_8010C958": "2907fb031f58a0c7",
