@@ -1,0 +1,146 @@
+# Building
+
+How to build the ROM from a clean checkout, which tools do what, how the
+layout is kept, and how the build proves itself. The authoritative
+instructions are the project README's "Building", "Compiler" and
+"Workflow" sections ([`../README.md`](../README.md)). This page summarises
+them and explains why things are as they are.
+
+## From a clean checkout
+
+You need:
+
+- **Your own dump** of Glover (USA), `baserom.z64`, sha1
+  `270be17b3c8da9b88a7b99c2a545b0bce16837f4` (8,388,608 bytes), in the top
+  directory. It is never committed.
+- **Nix** for the shell ([`../shell.nix`](../shell.nix): MIPS binutils, make,
+  Python 3, a host C compiler, armips) and **Wine**.
+- **The two period compilers**, which are not in the repository:
+  SN Systems GCC 2.7.2 build 0001 as `tools/sn272/` (the wrapper
+  `cc1-sn0001` runs `cc1n64.exe` under Wine) and IDO 7.1 as `tools/ido/`.
+- For `make verify`'s layout check and for `make split`: **splat**,
+  importable by the Makefile's Python (it uses `../.venv/bin/python` when that
+  exists, otherwise `python3`).
+
+Then:
+
+```sh
+nix-shell
+make            # first run: extracts the assets and the IPL3 from baserom.z64
+make verify     # "OK  build matches baserom byte-for-byte", plus the layout check
+```
+
+A clean build takes about 25 seconds. The output is `build/glover.z64`.
+
+## What is extracted from your ROM, and why
+
+Two things in the cartridge are copyrighted data rather than source. The
+first `make` extracts each of them from your ROM **once**, into a gitignored
+directory, and never overwrites them afterwards:
+
+| what | ROM range | to | why it is not source |
+|---|---|---|---|
+| the asset files | 0x0F6680..0x800000 | `assets_dump/rom_files/` | textures, models, levels, audio: the game's content, not its code ([assets.md](assets.md)) |
+| the IPL3 boot code | 0x000040..0x001000 | `boot_dump/ipl3_6102.bin` | Nintendo's CIC-6102 boot code, not the game's |
+
+Everything else is built from tracked source: the C, the hand-written
+assembly (`src/header.s`, `src/entry.s`, libultra's `.s` objects, SN's
+exception code, the RSP microcode, the linker debris) and the layout.
+
+`make split` (splat) writes a disassembly to `asm/`. That is a development
+aid for the decompilation tools only, and the build does not read it.
+
+## The toolchains
+
+| tool | builds | why this one |
+|---|---|---|
+| **SN Systems GCC 2.7.2.SN32.3.7 build 0001** (`cc1n64.exe`, 19 Feb 1997), under Wine | every game C file and the SDK libraries | measured: it is the only compiler that matches (24 of 24 test functions; stock GCC 2.7.2 and KMC's build get 23, build 0006 is worse). Glover came from a UK studio, and SN was the European toolchain |
+| **IDO 7.1** (`-O2 -mips2 -G 0`) | `src/audio/sequencer.c`, `audiomgr.c`, `synth.c` | those three objects were compiled with SGI's compiler in the original ([`../notes/IDO_AUDIO.md`](../notes/IDO_AUDIO.md)) |
+| **armips** | `src/rsp/*.s`: rspboot, F3DEX 1.21 fifo, Sprite2D, aspMain | RSP microcode is assembly in the original ([`../notes/MICROCODE.md`](../notes/MICROCODE.md)) |
+| **GNU as / ld** (MIPS binutils) | assembling cc1's output and the `.s` files; the link | |
+| **Python** | `tools/fixup_asm.py`, `tools/asm_processor.py`, the asset packer, the checks | |
+
+**The C pipeline** for a game file (the `build/%.c.o` rule in
+[`../Makefile`](../Makefile)): `asm_processor.py strip` (cuts out any
+`GLOBAL_ASM` pragma), the C preprocessor, `cc1`, then
+`tools/fixup_asm.py`, which rewrites GNU `as` input so that it produces what
+the period assembler did. For example, GCC's `move` must become `addu`, not
+`or`, and the hazard nops must match. Each rewrite is justified by a ROM-wide
+count in its comment. Then `asm_processor.py merge` and `as`.
+
+**Optimisation levels are per file**, set by measurement. The game's files
+are `-O0` (9), `-O2` (39) or `-O3` (only [maths.c](../src/game/maths.c)),
+always with the assembler at `-O1`. Most SDK objects are `-O2` with the
+assembler at `-O2`, and four are at `-O1`. The table is in the README. A wrong level fails silently: it
+changes a function's length and shifts the ROM. The Makefile's comment at
+each per-file line says what was measured. Editing the Makefile does not
+rebuild existing objects, so **run a clean build before trusting a green
+result**.
+
+**Wine trap:** `cc1n64.exe` takes its temp directory only from `TMPDIR`,
+which Wine does not pass through, and at any `-O` above 0 it then fails
+silently, writing no code. The `cc1-sn0001` wrapper sets `TMPDIR` in the
+Wine registry.
+
+## The layout: rom.ld
+
+[`../linker_scripts/rom.ld`](../linker_scripts/rom.ld) is **the link**: the
+whole cartridge in ROM order, kept by hand. It holds the header, the IPL3,
+crt0, the main segment's `.rodata`, `.text`, `.data` and `.bss` object by
+object, and then the assets, with the original linker's rules written out
+and commented at the top. It is also the input list: the Makefile builds
+exactly the objects it names.
+
+| ROM range | address | contents |
+|---|---|---|
+| 0x000000..0x000040 | | cartridge header ([`../src/header.s`](../src/header.s); CRCs filled after the link) |
+| 0x000040..0x001000 | 0xA4000040 | IPL3 (extracted) |
+| 0x001000..0x001040 | 0x80100000 | crt0 ([`../src/entry.s`](../src/entry.s)) |
+| 0x001040..0x0F6680 | 0x80100040 | the main segment: `.rodata`, `.text`, `.data` |
+| | 0x801F5680..0x802B0D10 | `.bss` (zeroed by crt0) |
+| 0x0F6680..0x800000 | | the assets (`build/assets.o`, packed from `assets_dump/`) |
+
+Other files in `linker_scripts/`: `hardcoded_syms.txt` (the symbols no object
+defines, each commented: the boot area, low RAM the game lays out by address,
+offsets into the heap, and second names) and `symbol_addrs.txt` (names and
+extents for splat). [`../glover.yaml`](../glover.yaml) is splat's input and
+must describe the same objects in the same order.
+
+The gaps the original linker left between objects (16-byte alignment, and
+fragments of its own memory) are made by an alignment rule and by
+[`../src/sn/linker_debris.s`](../src/sn/linker_debris.s)
+([`../notes/LINKER_FILL.md`](../notes/LINKER_FILL.md)).
+`src/bss_unowned.s` holds the `.bss` variables no C file defines yet.
+
+The asset region must start at 0x0F6680, and the link stops otherwise, so
+code that grows the main segment hits that limit. Inside the region, files
+may grow freely: the packer moves the files behind them and the code is
+relinked against the packer's symbols (`build/assets_syms.ld`).
+
+## The checks
+
+| command | what it proves |
+|---|---|
+| `make verify` | `build/glover.z64` is byte-identical to `baserom.z64`. `tools/verify.py` attributes any difference to the object and section that produced it. It also runs the layout check and prints progress |
+| `make verify-quick` | the hash only |
+| `make objcheck` | every C object, rebuilt, matches a verified baseline digest, naming the function that changed (`notes/reconcile/objcheck.py`). For header and declaration changes, which must not move a byte |
+| `make symcheck REF=old.elf` | every symbol of a trusted build is at the same address, `.bss` included, which `verify` cannot see |
+| `make layout-check` | `rom.ld` lists the objects in the order `glover.yaml` does |
+| `make progress` | how much of the code segment is C |
+| `make assets-verify` | the asset dump packs back to exactly the ROM's region |
+| `link_fill.py --check` | after every link: each piece of linker debris and unowned `.bss` landed at the address in its name |
+
+**Modifying the game.** A changed ROM will fail `make verify` by design.
+Edit assets as described in [assets.md](assets.md). For code changes, keep
+in mind that the main segment cannot grow past the asset region's start
+without moving it. That is a limitation of this layout, which reproduces
+the original exactly. It is not a limit of the hardware.
+
+## Open questions
+
+- Whether the game's other files were built `-O2` with `inline` keywords or
+  `-O3` without them is not settled. Both give the same bytes everywhere
+  except maths.c, which needs `-O3` ([`../README.md`](../README.md),
+  "Optimisation levels are per file").
+- The original names of the game's source files are unknown. The names in
+  `src/game/` are the project's ([`../notes/FILES.md`](../notes/FILES.md)).
