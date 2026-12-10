@@ -94,14 +94,13 @@ struct CreditLine {
     /* 0x04 */ u8 *heading;
 };
 
-/* The tables of src/game/messages.c, in its order. Not here: gMsgTipSays
- * (worldobj.c reads it as u8 *; it keeps its own declaration until it agrees
- * with the definition). */
+/* The tables of src/game/messages.c, in its order. */
 extern char *gMsgPressStart[LANG_COUNT];
 extern char *gMsgNoController[LANG_COUNT];
 extern char *gMsgPause[LANG_COUNT];
 extern char *gMsgGame[LANG_COUNT];
 extern char *gMsgOver[LANG_COUNT];
+extern char *gMsgTipSays[LANG_COUNT];
 extern char *gMsgLevelEnd[][LANG_COUNT];
 extern char *gMsgTimeUp[][LANG_COUNT];
 extern char *gMsgLevelNames[][LANG_COUNT];

@@ -50,9 +50,6 @@
 
 extern Vec3f gViewUp;
 
-/* messages.c's; goes when include/messages.h declares it. */
-extern char *gMsgTipSays[];
-
 extern Gfx *gDisplayListHead;
 
 /* This object's .data, in the ROM's order. Set while a hint is being read;
