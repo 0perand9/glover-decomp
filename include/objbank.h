@@ -2,12 +2,13 @@
 #define OBJBANK_H
 
 /*
- * src/game/objbank.c (render): objBankLoad ("ObjBank", "Loaded object bank
- * %s"), objFind, objReloc, loadLandscape ("LandData"),
- * stopDrawing/startDrawing
+ * src/game/objbank.c (render): object banks ("ObjBank"), objFind, the level
+ * and record loaders, stopDrawing/startDrawing.
  */
 
 #include "types.h"
+
+#define OBJ_BANK_SLOTS 5 /* object banks loaded at once (gObjBanks) */
 
 /* Unk80150EA4Obj: one definition for 4 files (8010E0D0, 8011C7F0, 8014F400, 80150110). The text is src/game/objbank.c's. */
 typedef struct {
@@ -106,17 +107,15 @@ struct ObjBank {
     /* 0x0C */ ObjBankEntry *entries; /* the table at the start of the allocation */
 };
 
-s32 objReloc(s32 arg0, s32 arg1);
-void objBankLoad(s32 arg0);
+void objBankLoad(s32 bank);
 void objFind(ActSkel **out, s32 key, u8 *name, s32 verbose);
-void objFindNode(void * *out, s32 arg1);
 s32 loadLandscape(s32 count);
 s32 loadRecord(s32 count);
-void stopDrawing(s32 arg0);
-void startDrawing(s32 arg0);
+void stopDrawing(s32 requester);
+void startDrawing(s32 requester);
 
 extern u8 D_801EC879;
 extern s32 gOftcCount;
-extern ObjBank gObjBanks[5];
+extern ObjBank gObjBanks[OBJ_BANK_SLOTS];
 
 #endif /* OBJBANK_H */

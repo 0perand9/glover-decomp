@@ -128,7 +128,7 @@ typedef struct { u16 u, v; } Uv;
  * vertices, the triangles, a colour per vertex, a texture coordinate per
  * triangle corner and a saved copy of them (objbank.c copies count * 12
  * bytes from one to the other; draw.c animates the first from the
- * second, its `wave` and `base`), a second colour set (func_80153588 draws
+ * second, its `wave` and `base`), a second colour set (meshDrawColour2 draws
  * with it where meshDraw uses +0x0C) and a picture per triangle (+0x20:
  * objbank.c binds each with texFind, game.c stores
  * pictures into it).

@@ -1052,7 +1052,7 @@
 ".rodata": "1 2 60b 16 89c745346860b044",
 ".text": "1 6 5a74 16 990c7a2f884d9973"
 },
-"symbols": "17 72be40b1cc8bbbc8"
+"symbols": "12 28f42c1900a21102"
 },
 "build/src/game/options.c.o": {
 "functions": {

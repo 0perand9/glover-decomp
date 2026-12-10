@@ -888,7 +888,7 @@ void actorDraw(Actor *a) {
 extern MtxF    D_80284D74;
 
 extern void mtxStackCopyTop(void);
-extern void func_80153588(MdlNode *m);
+extern void meshDrawColour2(MdlNode *m);
 extern void meshDraw(MdlNode *m);
 extern void guMtxXFMF(f32 mf[4][4], f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *oz);
 
@@ -1200,7 +1200,7 @@ void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
                 g->w0 = 0xB6000000;
                 g->w1 = 0x00020000;
             }
-            func_80153588(m);
+            meshDrawColour2(m);
         } else {
             if ((m->flags.h.h32 & 8) == 0) {
                 Gfx *g = gDisplayListHead++;
