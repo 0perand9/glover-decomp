@@ -168,10 +168,18 @@ enemies, vents/buzzers, winds, garib release and pickups.
   PlatCat, Stop and CamAction as "core, unused in game code" (owners.py sees
   them only through members). They are platform/puzzle blocks; this table
   named members of PlatPath, Stop, PlatDest, PlatPush, PlatConf.
-- Not named: the per-level functions of levplat.c other than atBonus
-  (func_8011AB30 level 0x13, func_8011BBD0 0x1D, func_8011BB3C 0x22,
-  func_8011C36C 0x27, helpers func_8011BCB8/func_8011BD60) and that file's
-  tuning data; func_80182EB4/func_80182F0C (set every plane's +0x74 byte,
-  meaning unknown); D_801EFCF8/D_801EFCFC (ball checkpoint state, mostly
-  flow's use); PlatMvSpn, PlatCat, PlatStr, Weather members; Plat+0x18,
-  +0x5C, +0x68, +0x70, +0x74.
+- Refactor step 2 (2026-12-10, feat/clean-world): file-local functions and
+  data are `static`; PLAT_FLAG_* / PLAT_STOP_* (platform.h), enum LandOp
+  (landload.c), enum CondKind / ActionKind and ACTION_FLAG_* (puzzle.h),
+  enum GaribState / GaribKind / PowerUpKind (collect.h); matching notes in
+  notes/matching/<file>.md. The names that would reach other owners' files
+  are REQUESTED rows at the end of notes/names/world.tsv, with their
+  evidence: levplat.c's functions (carnivalBonusUpdate 0x13,
+  prehistBonusUpdate 0x1D, fearBonusUpdate 0x22, spBtweenUpdate 0x27, from
+  game.c's level table; ballCamModeEnter/Exit), gCarnivalShots/Hits,
+  gLastGaribTotal (D_80299394), Plat +0x18 exitKind, +0x5C carry, +0x68 pull,
+  +0x70 bounce, +0x74 bounceAxes, PlatCat's members, PlatMvSpn's vel/standId/
+  velBias, Weather's timer/flash/alphas/velocities.
+- Still not named: D_801EFCF8/D_801EFCFC (ball checkpoint state, mostly
+  flow's use); PlatCat.unk16 (only stored); Plat flag 8; opcodes 0x80, 0x81,
+  0xB3, 0xB4, 0xBA; action kinds 27, 29, 30, 31, 32, 38.

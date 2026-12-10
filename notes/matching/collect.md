@@ -382,4 +382,4 @@ expand_expr sets MEM_IN_STRUCT_P on an ARRAY_REF, which defeats the
 true_dependence exemption and lets sched1 pull the store above the two `lh`
 loads. Different symbols at different addresses, so this is not a
 contradiction -- the same per-TU divergence the file already records for
-gInitials. (game.c) */
+gInitials. (game.c)
