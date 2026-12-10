@@ -91,7 +91,7 @@ s16 gComboPitchStep = 8;
 extern Spr D_80289320;
 int abs(int x);
 void powerUpStart(s32 kind, s32 time);
-void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
+void pclBurst(Vec3f *pos, s32 n, s16 kind);
 
 extern Texture *gGloveTex[2];      /* Glover's two skin textures; `void *` in src/game/player.c */
 

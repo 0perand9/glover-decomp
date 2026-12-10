@@ -337,7 +337,7 @@ static f32 D_801F1A84 = 0.75f;
 
 extern f32 D_801F1998;
 
-void pclBurst(Vec3f *arg0, s32 arg1, s32 arg2);
+void pclBurst(Vec3f *pos, s32 n, s16 kind);
 void powerUpStart(s32 kind, s32 time);
 f32 sqrtf(f32 x);
 

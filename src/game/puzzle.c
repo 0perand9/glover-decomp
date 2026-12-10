@@ -91,7 +91,7 @@ static void actionsStart(ActionList *l);
 void ambSndUnlink(AmbSnd *n);
 void ambSndAddAt(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7, s16 arg8,
                    f32 arg9);
-void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
+void pclBurst(Vec3f *pos, s32 n, s16 kind);
 f32 atan2Table(f32 y, f32 x);
 
 static void actionDo(Action *a);
