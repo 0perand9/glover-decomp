@@ -480,7 +480,7 @@
 ".rodata": "1 2 1d0 16 30190fa95f0eece7",
 ".text": "1 6 1610 16 65ce45cee53ed5b1"
 },
-"symbols": "22 660aec69ebe8e2a9"
+"symbols": "14 0aae6bf1f538d851"
 },
 "build/src/game/draw.c.o": {
 "functions": {
