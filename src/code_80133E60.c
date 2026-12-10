@@ -224,7 +224,7 @@ extern u8 D_801F20F0;         /* as src/code_801B7B40.c */
  * are each used by one function only, in function order, which is also where
  * `static` locals of func_8013407C and func_80135568 would land: a CHOICE.
  *
- * The frame func_8013407C last ran in (compared with D_802004E0). */
+ * The frame func_8013407C last ran in (compared with gModeFrames). */
 s32 D_801FA9E0;
 u16 D_801FA9E4;               /* sh at 0x801357AC; copied to OSContPad.button at 0x801358E4 */
 s32 D_801FA9E8;               /* the frame func_80135568 last ran in */
@@ -379,7 +379,7 @@ s32 func_80133E60(void) {
  *    stored through it first (0x801354C4), then the cursor is reloaded and
  *    advanced. `*D_801FB260++ = x` advances first (1333 instructions for
  *    1339, measured).
- *  - `if (D_802004E0 == D_801FA9E0) return;` is a statement and not a fourth
+ *  - `if (gModeFrames == D_801FA9E0) return;` is a statement and not a fourth
  *    term of the condition above it: the ROM has bne over a jump
  *    (0x8013537C), where a last `&&` term is one branch.
  *  - The loop of the idle arm tests `i != 3` and repeats the two statements
@@ -487,14 +487,14 @@ void func_8013407C(s32 pad) {
         D_801FAA90[pad].unk008 = atan2Table(D_801FAA90[pad].stickX, D_801FAA90[pad].stickY);
         D_801FAA90[pad].unk008 = angleWrap(D_801FAA90[pad].unk008);
     }
-    if (D_802004E0 < 10) {
+    if (gModeFrames < 10) {
         D_801EC770 = 0;
     }
-    if (D_801EC7F0 == 1 && D_801EC744 == D_80202218 && D_802004E0 >= 10) {
-        if (D_802004E0 == D_801FA9E0) {
+    if (D_801EC7F0 == 1 && D_801EC744 == D_80202218 && gModeFrames >= 10) {
+        if (gModeFrames == D_801FA9E0) {
             return;
         }
-        D_801FA9E0 = D_802004E0;
+        D_801FA9E0 = gModeFrames;
         D_801EC76C[1] = D_801EC76C[0];
         D_801EC76C[0] = 0;
         for (i = 0; i < 14; i++) {
@@ -504,7 +504,7 @@ void func_8013407C(s32 pad) {
         }
         if (D_801EC76C[1] != D_801EC76C[0]) {
             if (D_801EC768 != NULL) {
-                *D_801FB260 = D_802004E0;
+                *D_801FB260 = gModeFrames;
                 D_801FB260++;
                 *D_801FB260 = D_801FB280[pad].button;
                 D_801FB260++;
@@ -549,7 +549,7 @@ void func_80135568(s32 pad) {
         func_8013407C(pad);
         return;
     }
-    if (D_802004E0 < 9) {
+    if (gModeFrames < 9) {
         if (D_801EC768 != NULL) {
             D_801FB260 = D_801EC768;
             D_801EC772 = *D_801FB260;
@@ -557,10 +557,10 @@ void func_80135568(s32 pad) {
         }
         return;
     }
-    if (D_802004E0 == D_801FA9E8) {
+    if (gModeFrames == D_801FA9E8) {
         return;
     }
-    D_801FA9E8 = D_802004E0;
+    D_801FA9E8 = gModeFrames;
     if (D_801EC749 && gGameState[0].level != 0x27 && gGameState[0].unk0C == 0 && gGameState[0].unk5C == 0 &&
         ((D_801FB280[D_80202218].button & D_801EC74C[0]) || (D_801FB280[D_80202218].button & D_801EC74C[1]) ||
          (D_801FB280[D_80202218].button & D_801EC74C[3]))) {
@@ -571,7 +571,7 @@ void func_80135568(s32 pad) {
         D_801EC772 = -1;
         D_801FA9E4 = 0;
     }
-    if (D_801EC772 == D_802004E0) {
+    if (D_801EC772 == gModeFrames) {
         D_801FA9E4 = *D_801FB260;
         D_801FB260++;
         D_801EC772 = *D_801FB260;

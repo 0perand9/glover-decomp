@@ -537,13 +537,13 @@ void func_8014AD0C(void) {
 
     if (gGameState[0].mode == 4 && gGameState[0].level == 0x2C) {
         if (D_801ED62C != NULL) {
-            D_801ED62C->a = (sineWave(2.0f, D_802004E0 / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
+            D_801ED62C->a = (sineWave(2.0f, gModeFrames / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
         }
         if (D_801ED630 != NULL) {
-            D_801ED630->a = (sineWave(2.0f, (D_802004E0 + 5) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
+            D_801ED630->a = (sineWave(2.0f, (gModeFrames + 5) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
         }
         if (D_801ED634 != NULL) {
-            D_801ED634->a = (sineWave(2.0f, (D_802004E0 + 10) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
+            D_801ED634->a = (sineWave(2.0f, (gModeFrames + 10) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
         }
     }
 }
@@ -1648,11 +1648,11 @@ s32 func_8014D60C(void) {
  * emits. This function's own bytes do not prove either width (an `sb` stores
  * the low half either way).
  *
- * arg0..arg2 are not u8, which is what they were declared until func_801ABD38
+ * arg0..arg2 are not u8, which is what they were declared until bulletBombUpdate
  * (code_801A8E30.c): the `andi 0xFF` on each here is the conversion to
  * func_8012A738's u8 parameters, and this function is 20/20 with u8, s16 or
  * s32.  Every other caller in matched code passes constants and is identical
- * under all three.  func_801ABD38 passes variables and the ROM sign-extends
+ * under all three.  bulletBombUpdate passes variables and the ROM sign-extends
  * them (sll/sra 16 at 0x801ABEC8..D4) where a u8 parameter is masked: with
  * u8 it is 365 words for 367.  CHOICE between s16 and s32, which give the
  * same bytes there too: s16, as the two parameters behind them. */
@@ -1749,7 +1749,7 @@ void func_8014D66C(void) {
     u8 g;
     u8 b;
 
-    if (D_802004E0 <= 0) {
+    if (gModeFrames <= 0) {
         return;
     }
     textSetFont(0);
@@ -1939,7 +1939,7 @@ void func_8014D66C(void) {
              * first, then r. The reversed chain costs a row at each of the
              * two sites (1083 / 1084). */
             D_80284DC0[0].unk14->r = D_80284DC0[0].unk14->g =
-                sineWave(3.0f, (f32)D_802004E0, 0) * 64.0f + 127.0f + 64.0f;
+                sineWave(3.0f, (f32)gModeFrames, 0) * 64.0f + 127.0f + 64.0f;
         } else {
             D_80284DC0[0].unk14->b = 0;
             D_80284DC0[0].unk14->r = D_80284DC0[0].unk14->g = 0xFF;

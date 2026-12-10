@@ -519,7 +519,7 @@ void killTitle(void) {
     D_801E747C = 0;
     D_801E6608 = 0x1F;
     D_8028F9C8.unk12C = 0;
-    D_802004E0 = 0;
+    gModeFrames = 0;
     jallocDump();
     func_8014A9D8();
     func_8014ABEC();
@@ -824,7 +824,7 @@ s32 func_8010FC10(s32 *arg0) {
         D_801E58A4 = 0xD;
         D_801E58B4 = prev;
         v = 0;
-        if (D_802004E0 >= 0xB) {
+        if (gModeFrames >= 0xB) {
             if (prev != 0xA) {
                 if (prev != 6) {
                     D_801E58B0 = 0x14;

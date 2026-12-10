@@ -176,7 +176,7 @@ void *jalloc(s32 size, s32 clear, char *name) {
     if (size % 16) {
         size += 0x10 - (size % 16);
     }
-    if (D_802004E0 != 0 && D_801EC7CC >= 2) {
+    if (gModeFrames != 0 && D_801EC7CC >= 2) {
         ret = jallocDynamic(size, clear, name);
     } else {
         ret = jallocStatic(size, clear, name);
@@ -688,7 +688,7 @@ void jallocCheck(void) {
             total += j->blocks[i].size;
         }
         if (i != 0 && j->blocks[i].addr + j->blocks[i].size != j->blocks[i - 1].addr) {
-            debugPrint(sprintf(gDebugBuf, "Uh-oh - memory crobbed on frame %d\n", D_802004E0));
+            debugPrint(sprintf(gDebugBuf, "Uh-oh - memory crobbed on frame %d\n", gModeFrames));
             func_801C066C(1, 0x55F0);
             func_801793DC(0xF8, 0x64, 0x80, 0x80);
             while (!(D_801FB280[D_80202218].button & 0x8000)) {
@@ -696,7 +696,7 @@ void jallocCheck(void) {
         }
     }
     if (total != j->staticBytes) {
-        debugPrint(sprintf(gDebugBuf, "Uh-oh - memory clodged on frame %d\n", D_802004E0));
+        debugPrint(sprintf(gDebugBuf, "Uh-oh - memory clodged on frame %d\n", gModeFrames));
         func_801C066C(1, 0x55F0);
         func_801793DC(0xF8, 0x64, 0x80, 0x80);
         while (!(D_801FB280[D_80202218].button & 0x8000)) {
@@ -708,7 +708,7 @@ void jallocCheck(void) {
             total += j->blocks[i].size;
         }
         if (i < 0x4FF && j->blocks[i + 1].addr + j->blocks[i + 1].size != j->blocks[i].addr) {
-            debugPrint(sprintf(gDebugBuf, "Uh-oh - memory crobbed on frame %d\n", D_802004E0));
+            debugPrint(sprintf(gDebugBuf, "Uh-oh - memory crobbed on frame %d\n", gModeFrames));
             func_801C066C(1, 0x55F0);
             func_801793DC(0xF8, 0x64, 0x80, 0x80);
             while (!(D_801FB280[D_80202218].button & 0x8000)) {
@@ -716,7 +716,7 @@ void jallocCheck(void) {
         }
     }
     if (total != j->dynamicBytes) {
-        debugPrint(sprintf(gDebugBuf, "Uh-oh - memory clodged on frame %d\n", D_802004E0));
+        debugPrint(sprintf(gDebugBuf, "Uh-oh - memory clodged on frame %d\n", gModeFrames));
         func_801C066C(1, 0x55F0);
         func_801793DC(0xF8, 0x64, 0x80, 0x80);
         while (!(D_801FB280[D_80202218].button & 0x8000)) {

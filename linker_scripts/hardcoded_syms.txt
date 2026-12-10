@@ -189,18 +189,18 @@ D_801EEBC9 = 0x801EEBC9;
 _B04D58A0SegmentRomEnd = 0xB04DA9A0;
 _B04E3EE0SegmentRomStart = 0xB04E3EE0;
 
-/* Names for the inside of D_801EFDE4 (the enemy-type records) and of
- * D_801F00A8, the enemy model-name table, both of which
+/* Names for the inside of gNmeTypes (the enemy-type records) and of
+ * gNmeModelNames, the enemy model-name table, both of which
  * src/code_80191120.c defines (its .data): src/code_8011AB30.c declares
  * elements 28..30 as an array of its own and src/code_8011C7F0.c element 31
  * as a scalar. Offsets from the definition, not numbers, so they move with
  * it; each line is a debt of the file named and goes when that file spells
  * the element. */
-D_801EFDE8 = D_801EFDE4 + 0x004; /* code_8018E660.c, code_801AE510.c, code_801BB710.c: &D_801EFDE4[0].scale, as Vec3f[] */
-D_801EFE48 = D_801EFDE4 + 0x064; /* code_801A8E30.c: D_801EFDE4[8].scale */
-D_801F00A0 = D_801EFDE4 + 0x2BC; /* code_80165340.c, code_80191120.c: D_801EFDE4[58].scale */
-D_801F0118 = D_801F00A8 + 0x70; /* code_8011AB30.c: [28] "bugle.ndo" */
-D_801F0124 = D_801F00A8 + 0x7C; /* code_8011C7F0.c: [31] "hubchicken1.ndo" */
+D_801EFDE8 = gNmeTypes + 0x004; /* code_8018E660.c, code_801AE510.c, code_801BB710.c: &gNmeTypes[0].scale, as Vec3f[] */
+D_801EFE48 = gNmeTypes + 0x064; /* code_801A8E30.c: gNmeTypes[8].scale */
+D_801F00A0 = gNmeTypes + 0x2BC; /* code_80165340.c, code_80191120.c: gNmeTypes[58].scale */
+D_801F0118 = gNmeModelNames + 0x70; /* code_8011AB30.c: [28] "bugle.ndo" */
+D_801F0124 = gNmeModelNames + 0x7C; /* code_8011C7F0.c: [31] "hubchicken1.ndo" */
 
 /* A name for the inside of D_801F21BC, the cheat-code table src/code_801BB710.c
  * defines (its .data): src/code_8019A990.c declares record 0's button sequence
@@ -220,16 +220,16 @@ D_801F1D34 = D_801F1B24 + 0x210; /* code_80117020.c: &D_801F1B24[33] */
 
 /* Names for members of the two tables src/code_801A8E30.c defines (its .data),
  * the bullets' sprite descriptions D_801F0280[11] and the kinds
- * D_801F0330[30] (0xC0 each). Offsets, not numbers; each is a debt of the file
+ * gBulletKinds[30] (0xC0 each). Offsets, not numbers; each is a debt of the file
  * named, gone when it spells the member. The four in code_801A8E30.c itself
  * are FREE-STANDING names its matched functions read. */
 D_801F02C0 = D_801F0280 + 0x40;   /* code_80191120.c: &D_801F0280[4] */
 D_801F0320 = D_801F0280 + 0xA0;   /* code_8012C5E0.c: &D_801F0280[10] */
-D_801F0DA0 = D_801F0330 + 0xA70;  /* code_8019A990.c: D_801F0330[13].unkB0 */
-D_801F0F0C = D_801F0330 + 0xBDC;  /* code_801A8E30.c: D_801F0330[15].unk9C */
-D_801F1760 = D_801F0330 + 0x1430; /* code_801A8E30.c: D_801F0330[26].unkB0 */
-D_801F18CE = D_801F0330 + 0x159E; /* code_801A8E30.c: D_801F0330[28].unk9E */
-D_801F1998 = D_801F0330 + 0x1668; /* code_801A8E30.c: D_801F0330[29].unkA8 */
+D_801F0DA0 = gBulletKinds + 0xA70;  /* code_8019A990.c: gBulletKinds[13].unkB0 */
+D_801F0F0C = gBulletKinds + 0xBDC;  /* code_801A8E30.c: gBulletKinds[15].unk9C */
+D_801F1760 = gBulletKinds + 0x1430; /* code_801A8E30.c: gBulletKinds[26].unkB0 */
+D_801F18CE = gBulletKinds + 0x159E; /* code_801A8E30.c: gBulletKinds[28].unk9E */
+D_801F1998 = gBulletKinds + 0x1668; /* code_801A8E30.c: gBulletKinds[29].unkA8 */
 
 /* Names for elements of src/code_80162BE0.c's zoom tables (its .data), which
  * code_80139D70.c and code_80133E60.c declare as globals of their own.
@@ -258,15 +258,15 @@ D_80299478 = D_802993A0 + 0xD8;
  * pointer of its own (code_8018A9D0.c's .bss). An offset. */
 D_80299244 = D_80299210 + 0x34;
 
-/* Names for members of the enemies, D_802996E8[30] (Unk300, 0x300 each),
+/* Names for members of the enemies, gNmes[30] (Unk300, 0x300 each),
  * which src/code_80191120.c defines (its .bss), declared by other files as
  * globals of their own. Offsets, not numbers; each is a debt of the file
  * named, gone when it spells the element and member. */
-D_802997BC = D_802996E8 + 0x0D4; /* code_8014A5C0.c: &D_802996E8[0] + 0xD4 */
-D_80299960 = D_802996E8 + 0x278; /* code_8011C7F0.c: D_802996E8[0] + 0x278 */
-D_8029999C = D_802996E8 + 0x2B4; /* code_801425D0.c: D_802996E8[0] + 0x2B4 */
-D_802999E8 = D_802996E8 + 0x300; /* code_8011AB30.c: &D_802996E8[1] */
-D_80299A40 = D_802996E8 + 0x358; /* code_8011AB30.c: D_802996E8[1] + 0x58 */
+D_802997BC = gNmes + 0x0D4; /* code_8014A5C0.c: &gNmes[0] + 0xD4 */
+D_80299960 = gNmes + 0x278; /* code_8011C7F0.c: gNmes[0] + 0x278 */
+D_8029999C = gNmes + 0x2B4; /* code_801425D0.c: gNmes[0] + 0x2B4 */
+D_802999E8 = gNmes + 0x300; /* code_8011AB30.c: &gNmes[1] */
+D_80299A40 = gNmes + 0x358; /* code_8011AB30.c: gNmes[1] + 0x58 */
 
 /* Names for records and members of D_801ED8F0, the actor behaviours
  * (ActBeh[59], 0x50 each) src/code_8015C350.c defines (its .data), that other

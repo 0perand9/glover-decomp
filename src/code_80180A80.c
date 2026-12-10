@@ -339,7 +339,7 @@ void func_80180B78(void) {
         if (D_801FAA90[D_80202218].unk036[4] != 0) {
             if (func_8015C4C8() == 0) {
                 if (D_8029F978.unk2C != (Plat *)&D_802902D8) {
-                    func_801963AC();
+                    nmeReleaseBall();
                     /* Every access here goes through one pointer to the
                      * free camera, including the two 12-byte copies. Same
                      * mechanism as the eye/target block above: with all

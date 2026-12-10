@@ -328,7 +328,7 @@ void func_801A76CC(Ptcl *p);
  * retires it; steps the alpha unk2F towards unk30 by unk8A; sizes it --
  * func_801A76CC for one on a platform with a rest block, otherwise towards
  * unk3C by the fraction unk34, or (unk34 not positive) by a clamped step;
- * and hands a flat blast ring that is not the player's to func_801A0064
+ * and hands a flat blast ring that is not the player's to nmeRingPush
  * (not in level 0x28).
  * `last` is initialised where it is declared: the ROM clears it ahead of the
  * fog test (the `beqz`'s delay slot at 0x801A6C88), not at the loop. */
@@ -388,7 +388,7 @@ void func_801A6C24(void) {
             p->unk38 -= MIN(MAX(-p->unk34, (p->unk3C - p->unk38) / 2.0f), p->unk34);
         }
         if (gGameState[0].level != 0x28 && p->unk08 == D_80297910 && p != D_8028FBD8.unk558 && p->unk20.y == 1.0f) {
-            func_801A0064(p);
+            nmeRingPush(p);
         }
     }
 }
@@ -425,7 +425,7 @@ void func_801A6FD0(Ptcl *p) {
         pos.x += p->unk0C->act.unk34.x;
         pos.y += p->unk0C->act.unk34.y;
         pos.z += p->unk0C->act.unk34.z;
-        if (p->unk0C->unk6E < D_802004E0) {
+        if (p->unk0C->unk6E < gModeFrames) {
             func_8017D7B8(p->unk0C);
         }
         dir = p->unk10;
@@ -753,7 +753,7 @@ void func_801A7B8C(void) {
         _g->w0 = 0xF2000000;
         _g->w1 = 0 | (((D_80297908->unk0C - 1) << 2) & 0xFFF) << 12 | (((D_80297908->unk0E - 1) << 2) & 0xFFF);
     }
-    for (b = D_8029F210.sentinel.prev; b != &D_8029F210.sentinel; b = b->prev) {
+    for (b = gBullets.sentinel.prev; b != &gBullets.sentinel; b = b->prev) {
         pl = &D_802902D8;
         if ((b->act.unk28 & 0x100) && b->act.unk18 < 360000.0f) {
             if (b->act.unkCC->unk0C > b->act.unkCC->unk0D) {
@@ -802,7 +802,7 @@ void func_801A7B8C(void) {
         func_801A77D8(&D_802902D8.unk34, &D_802902D8.unkCC->unk04->n, D_802902D8.unkCC->unk08,
                       D_802902D8.unk34.y - e->unk08->unk34.y, D_802902D8.unkCC->unk0C,
                       (Vtx *)&D_802902D8.unkCC->unk10, &D_801ED3E0.xyz);
-        if (D_802004E0 > 0) {
+        if (gModeFrames > 0) {
             up.x = up.z = 0.0f;
             up.y = 1.0f;
             for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
@@ -858,7 +858,7 @@ void func_801A8528(void) {
     if (gGameState[0].level >= 0x2E) {
         return;
     }
-    for (b = D_8029F210.sentinel.prev; b != &D_8029F210.sentinel; b = b->prev) {
+    for (b = gBullets.sentinel.prev; b != &gBullets.sentinel; b = b->prev) {
         if ((b->act.unk28 & 0x100) && b->act.unk18 < 360000.0f) {
             b->act.unkCC->unk00 = func_8015B524(&b->act.unk34, &b->act.unkCC->unk04, &plat, NULL);
         }

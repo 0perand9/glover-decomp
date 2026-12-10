@@ -58,7 +58,7 @@
  * WHAT WAS TRIED AND DID NOT SETTLE IT.  D_8029928C is referenced by both
  * candidates and by freeLevel2 outside; D_80299250 by func_801B4030 and
  * three functions higher in code_801B4010, but also by func_801AC2F4 and
- * func_801ACDFC in code_801A8E30 and by two functions outside main1f.  Those
+ * bulletUpdateAll in code_801A8E30 and by two functions outside main1f.  Those
  * are .bss globals, so crossing an object seam proves nothing about it --
  * unlike a rodata literal.  The member-vs-scalar codegen oracle that settled
  * code_8014A5C0 cannot speak here either: func_801B4030 reaches D_80299250
@@ -364,7 +364,7 @@ void func_801B4078(NodeJ *n, Actor *a, s32 arg2) {
                 a->unkD4->unk09 = 2;
             }
         }
-        if (a->unkD4 != NULL && a->unkD4->unk09 == 3 && a == &D_802902D8 && D_802004E0 % 10 == 0) {
+        if (a->unkD4 != NULL && a->unkD4->unk09 == 3 && a == &D_802902D8 && gModeFrames % 10 == 0) {
             if (randInt(10) < 5) {
                 up.x = 0.0f;
                 up.z = 0.0f;
@@ -559,9 +559,9 @@ void func_801B4BBC(void) {
     }
     for (o = D_802904D0.sentinel.unk00; o != &D_802904D0.sentinel; o = o->unk00) {
         if ((o->unk14 & 0x200) && o->unk68 == 0.0f) {
-            if (D_802004E0 < 12 || o->act.unkC8->unk0C->unk00 < D_802004E0) {
+            if (gModeFrames < 12 || o->act.unkC8->unk0C->unk00 < gModeFrames) {
                 func_80144AF8(&o->act, -o->unk5C.z, -o->unk5C.x);
-                o->act.unkC8->unk0C->unk00 = D_802004E0;
+                o->act.unkC8->unk0C->unk00 = gModeFrames;
             }
         }
     }
@@ -617,11 +617,11 @@ void func_801B4D90(void) {
 
     func_801BB1DC();
     func_801B5490();
-    if (D_802004E0 == 0) {
+    if (gModeFrames == 0) {
         return;
     }
     for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
-        if (a->unkE0 != NULL && a->unk23 != 0 && D_802004E0 % a->unk23 == 0) {
+        if (a->unkE0 != NULL && a->unk23 != 0 && gModeFrames % a->unk23 == 0) {
             /* VSUB (include/structs.h): every operand an address. The three
              * loads of the eye's position are absolute in the ROM (lui/lwc1
              * at 0x801B4EA0, 0x801B4ED4, 0x801B4EE4) inside a loop that has
@@ -895,9 +895,9 @@ void func_801B5490(void) {
         g = 0xB2;
         b = 0x7B;
         if (!was) {
-            D_8029FA70 = -D_802004E0;
+            D_8029FA70 = -gModeFrames;
         }
-        vec3RotateAxis(&D_801EC7BC, &D_801EC7B0, sineWave(20.0f, D_802004E0, D_8029FA70) / 10.0f, 2);
+        vec3RotateAxis(&D_801EC7BC, &D_801EC7B0, sineWave(20.0f, gModeFrames, D_8029FA70) / 10.0f, 2);
         for (p = D_802991A0.list.sentinel.next; p != &D_802991A0.list.sentinel; p = p->next) {
             p->duv[0] = angleWrap(p->duv[1] + 0.05);
             p->duv[1] = angleWrap(p->duv[1] + 0.1);
@@ -1020,7 +1020,7 @@ void func_801B614C(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q
     Ptcl *p;
     s8 slow = 0;
 
-    if (D_802004E0 % 3 != 0) {
+    if (gModeFrames % 3 != 0) {
         return;
     }
     if (vec3DistSq(pos, &D_8028F8E0.unk34) > D_801EC7A0 + D_801EC7A0) {

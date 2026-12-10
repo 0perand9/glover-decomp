@@ -980,10 +980,10 @@ void func_80178E98(void) {
         next = n->prev;
         if (n->slot.unk14 == &D_801ED3C4) {
             if (n->slot.unk12 == 0xDF) {
-                f = sineWave(50.0f, D_802004E0, 0) * 30.0f + 128.0f;
+                f = sineWave(50.0f, gModeFrames, 0) * 30.0f + 128.0f;
                 func_801C0D40(n->slot.handle, (f - 128.0f) / 10.0);
                 func_801C0DAC(n->slot.handle, f);
-                f = (sineWave(60.0f, D_802004E0, 0) + 1.0f) / 4.0f + 0.5;
+                f = (sineWave(60.0f, gModeFrames, 0) + 1.0f) / 4.0f + 0.5;
                 f = f * (f32)n->slot.unk0C;
                 v = f;
                 func_801C0C70(n->slot.handle, v);
@@ -1067,7 +1067,7 @@ void func_80179468(Cue *arg0) {
     D_801EF490 = arg0;
 }
 
-/* Whether the music clock D_802004E0 has reached position (arg0, arg1).  The
+/* Whether the music clock gModeFrames has reached position (arg0, arg1).  The
  * built-in table D_801EF494 counts in whole units offset by 4; any other
  * table counts 20 to the unit plus 0.8 per sub-unit.
  *
@@ -1076,7 +1076,7 @@ void func_80179468(Cue *arg0) {
  * words:
  *   - the result is `return 1` / `return 0`, not the value of the
  *     comparison: the ROM branches and loads 0 or 1 where an `==` used as a
- *     value would be xor/sltiu, and it loads D_802004E0 once in each arm
+ *     value would be xor/sltiu, and it loads gModeFrames once in each arm
  *     with the two compares cross-jumped into one tail;
  *   - the tick count is assigned back to arg0.  A parameter that is never
  *     assigned is substituted into an inlined body as the caller's own
@@ -1093,14 +1093,14 @@ __inline s32 func_80179480(s16 arg0, s16 arg1) {
     f32 f;
 
     if (D_801EF490 == D_801EF494) {
-        if (D_802004E0 == arg0 + 4) {
+        if (gModeFrames == arg0 + 4) {
             return 1;
         }
     } else {
         arg0 = arg0 * 20;
         f = (f32)arg1 * 0.8;
         arg0 = arg0 + f;
-        if (D_802004E0 == arg0) {
+        if (gModeFrames == arg0) {
             return 1;
         }
     }

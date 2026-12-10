@@ -223,7 +223,7 @@ void func_8014B03C(void);
 void func_8014B360(void);
 /* The third argument is UNSIGNED, on two callers' evidence: func_801B66D4
  * loads it from an s16 member with `lhu $a2,0xE6($s0)` (0x801B6948) and
- * func_801A96A8 with `lhu` at 0x801AA464; for an s16 parameter both loads
+ * bulletSetup with `lhu` at 0x801AA464; for an s16 parameter both loads
  * are `lh`. Every other caller passes a literal 0. The definition only
  * stores it (sh), so its own code is the same either way. */
 void func_8014B7F0(Spr *self, WidgetDesc *desc, u16 arg2);
@@ -395,91 +395,91 @@ void func_8018E6F8(void);
 Puzzle *func_8018E738(void);
 
 /* src/code_80191120.c */
-void func_80191260(void);
-void func_80191548(Unk300 *o, s32 idx);
-void func_80191640(s32 arg0, f32 x, f32 y, f32 z, s32 arg4, f32 arg5);
-void func_80191794(Unk300 *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6);
-void func_8019321C(Unk300 *o);
-s32 func_80193298(Unk300 *o, Vec3f *pos, f32 dist, s32 flags);
+void nmeClearTypeCounts(void);
+void nmeFreeModel(Nme *o, s32 idx);
+void nmeCreate(s32 arg0, f32 x, f32 y, f32 z, s32 arg4, f32 arg5);
+void nmePlace(Nme *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6);
+void nmeStartAttack(Nme *o);
+s32 nmeMoveTo(Nme *o, Vec3f *pos, f32 dist, s32 flags);
 /* Both as src/code_80191120.c defines them: one frame of moving towards
  * `v`, returning whether the enemy has arrived inside `f`. (code_8019A990.c) */
-s32 func_801936CC(Unk300 *o, Vec3f *pos, f32 dist, s32 flags);
-void func_80193988(Unk300 *o);
-s32 func_80193B14(Unk300 *o, Vec3f *pos);
-void func_80193D60(Unk300 *o);
-s32 func_80193FC8(Unk300 *o, s32 flags);
-s32 func_8019418C(Unk300 *o);
-s32 func_80194354(Unk300 *o);
-void func_80194548(Unk300 *o);
-void func_80194754(Unk300 *o);
-s32 func_801948C8(Unk300 *o);
-void func_80194CC8(Unk300 *o);
-void func_80194D30(Unk300 *o, Vec3f *pos, s32 arg2, s32 flags);
-void func_80194FE8(void);
-void func_80195D50(Unk300 *o);
-void func_801963AC(void);
-void func_801964B0(void);
-void func_80196610(Unk300 *o);
-void func_801971A8(Vec3f *pos);
+s32 nmeMoveToXZ(Nme *o, Vec3f *pos, f32 dist, s32 flags);
+void func_80193988(Nme *o);
+s32 nmeTurnToward(Nme *o, Vec3f *pos);
+void nmeWander(Nme *o);
+s32 nmeFacePlayer(Nme *o, s32 flags);
+s32 nmeFollowPlayer(Nme *o);
+s32 nmeFleePlayer(Nme *o);
+void nmeCharge(Nme *o);
+void nmeJump(Nme *o);
+s32 nmeOrbit(Nme *o);
+void func_80194CC8(Nme *o);
+void nmeGrab(Nme *o, Vec3f *pos, s32 arg2, s32 flags);
+void nmeUpdateAll(void);
+void nmeKill(Nme *o);
+void nmeReleaseBall(void);
+void nmeReleaseGlover(void);
+void nmeHit(Nme *o);
+void nmeSpinParticles(Vec3f *pos);
 
 /* src/code_80197360.c */
-void func_801975A8(void *stream);
-void func_8019764C(void *stream);
-void func_801976F0(void *stream);
-/* The FIFTH argument is an f32, and func_8019B658 proves it: the ROM passes a
+void nmeAddNormal(void *stream);
+void nmeAddConditional(void *stream);
+void nmeAddAttack(void *stream);
+/* The FIFTH argument is an f32, and nmeUpdateMalcom proves it: the ROM passes a
  * pooled float constant there (lwc1 of the 1.3f at 0x8010A8D0 / swc1 0x10($sp)).  Callers
  * that pass zero show `sw $zero,0x10($sp)` instead, which is not evidence of
  * an integer parameter -- gcc 2.7's movsf stores a CONST_DOUBLE 0.0 straight
  * to memory with `sw $0`.  src/code_80182090.c, src/code_80191120.c and
  * src/code_8014A5C0.c all declare arg4 as s32 and match because all of their
  * call sites pass 0; they should adopt f32. (code_8019A990.c) */
-void func_80197794(Unk300 *o, s16 i, s32 arg2);
-void func_8019787C(Unk300 *o);
-void func_801982F0(Unk300 *o);
-void func_80198C20(Unk300 *o);
-void func_8019A47C(Unk300 *o);
+void nmeSetStep(Nme *o, s16 i, s32 arg2);
+void nmeExecInstruction(Nme *o);
+void nmeEndAttack(Nme *o);
+void nmeRunAi(Nme *o);
+void nmeUpdateNmefrog(Nme *o);
 
 /* src/code_8019A990.c */
-void func_8019A990(Unk300 *o);
-void func_8019B078(Unk300 *o);
-void func_8019B3DC(Unk300 *o);
-void func_8019B658(Unk300 *o);
-void func_8019B7AC(Unk300 *o);
-void func_8019B968(Unk300 *o);
-void func_8019BF64(Unk300 *o);
-void func_8019C020(Unk300 *o);
-void func_8019C52C(Unk300 *o);
-void func_8019D294(Unk300 *o);
-void func_8019D58C(Unk300 *o);
-void func_8019DB7C(Unk300 *o);
-void func_8019DCE4(Unk300 *o);
-void func_8019DEE8(Unk300 *o);
-void func_8019E248(Unk300 *o);
-void func_8019E538(Unk300 *o);
-void func_8019E7E8(Unk300 *o);
-void func_8019F0B8(Unk300 *o);
-void func_8019F9F4(Unk300 *o);
+void nmeUpdateSwish(Nme *o);
+void nmeUpdateCrumpet(Nme *o);
+void nmeUpdateCannon(Nme *o);
+void nmeUpdateMalcom(Nme *o);
+void nmeUpdateSamtex(Nme *o);
+void nmeUpdateSucker(Nme *o);
+void nmeUpdateChopstik(Nme *o);
+void nmeUpdateOpec(Nme *o);
+void nmeUpdateRobes(Nme *o);
+void nmeUpdateRaptor(Nme *o);
+void nmeUpdateChuck(Nme *o);
+void nmeUpdateFrog(Nme *o);
+void nmeUpdateBovva(Nme *o);
+void nmeUpdateTracey(Nme *o);
+void nmeUpdateCymon(Nme *o);
+void nmeUpdateFumble(Nme *o);
+void nmeUpdateJoff(Nme *o);
+void nmeUpdateCancer(Nme *o);
+void nmeUpdateKirk(Nme *o);
 /* Defined lower in this file.  A prototype in scope is load-bearing: it takes
  * two trailing f32s, so default promotions would change the call. (code_8019A990.c) */
-void func_801A02A0(Vec3f *pos, s32 n, f32 a, f32 b);
-void func_801A0444(Unk300 *o);
-void func_801A1558(Unk300 *o);
-void func_801A21B8(Unk300 *o);
+void nmeSpawnRing(Vec3f *pos, s32 n, f32 a, f32 b);
+void nmeUpdateRobot(Nme *o);
+void nmeUpdateSpank(Nme *o);
+void nmeUpdateBabySpk(Nme *o);
 /* Forward declaration for a function defined LOWER in this file than its
  * first caller.  It is load-bearing, not tidiness: without a prototype in
  * scope cc1 applies the default argument promotions, so the f32 goes out as a
  * double (cvt.d.s $f12,$f12) and the pointer lands in $a2 instead of $a1.
  * try_match cannot see this, because in a standalone candidate the callee is
  * an extern with a prototype -- it took a linked `make verify` to find. (code_8019A990.c) */
-s32 func_801A2944(f32 x, Unk300 *o);
-void func_801A297C(Unk300 *o);
-void func_801A29F0(Unk300 *o);
-void func_801A40F4(Unk300 *o);
-void func_801A41B4(Vec3f *arg0, Vec3f *arg1, s16 arg2, f32 arg3, f32 arg4);
-void func_801A446C(Unk300 *o);
-void func_801A44F8(Unk300 *o);
-void func_801A6170(Unk300 *o);
-s32 func_801A67E4(void);
+s32 nmeAnimPassed(f32 x, Nme *o);
+void nmeUpdateReggie(Nme *o);
+void nmeUpdateEvilGlove(Nme *o);
+void nmeUpdateKloset(Nme *o);
+void bulletSpawnScaled(Vec3f *arg0, Vec3f *arg1, s16 arg2, f32 arg3, f32 arg4);
+void nmeUpdateBat(Nme *o);
+void nmeUpdateEvilRobot(Nme *o);
+void nmeUpdateHubChicken(Nme *o);
+s32 nmeHubChickIndex(void);
 
 /* src/code_801A6820.c */
 void func_801A6820(void);
@@ -488,18 +488,18 @@ void func_801A69F8(Ptcl *p);
 void func_801A8794(void);
 
 /* src/code_801A8E30.c */
-void func_801A8E30(void);
-void func_801A8E54(Bullet *n);
-void func_801A8EF8(Bullet *n);
-/* Six files declared it: void *, Actor * or Unk300 * first, s32 for the other two, and one as returning void. The definition homes both s16 as halfwords (sh 0x26($sp), sh 0x2E($sp)). */
-Bullet *func_801A9054(Actor *src, s16 kind, s16 arg2);
-/* Six files declared (Bullet *, s32, s32); every call from another file passes 0, 0. The second is the actor that fired it (func_801A9054 passes its own), the third an s16 only case 0xE reads. */
-void func_801A96A8(Bullet *b, Actor *src, s16 arg2);
+void bulletListInit(void);
+void bulletLink(Bullet *n);
+void bulletFree(Bullet *n);
+/* Six files declared it: void *, Actor * or Nme * first, s32 for the other two, and one as returning void. The definition homes both s16 as halfwords (sh 0x26($sp), sh 0x2E($sp)). */
+Bullet *bulletFire(Actor *src, s16 kind, s16 arg2);
+/* Six files declared (Bullet *, s32, s32); every call from another file passes 0, 0. The second is the actor that fired it (bulletFire passes its own), the third an s16 only case 0xE reads. */
+void bulletSetup(Bullet *b, Actor *src, s16 arg2);
 /* s16: it sign-extends its argument itself before indexing the 0xC0-byte kind records (sll 16 / sra 16 at 0x801AA5C0). Seven files declared the parameter s32; every call passes a constant, and they build the same either way. */
-Bullet *func_801AA5BC(s16 kind);
-void func_801AE0CC(Unk300 *o, s16 arg1);
+Bullet *bulletNew(s16 kind);
+void nmeEffectEnd(Nme *o, s16 arg1);
 void func_801AE204(s16 arg0);
-void func_801AE244(void);
+void bulletFreeHoming(void);
 void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3);
 
 /* src/code_801AE510.c */
@@ -532,7 +532,7 @@ void func_801B91D0(void);
 void func_801B9894(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s32 flags);
 void func_801B9974(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags);
 void func_801B9C44(void);
-void func_801BA0E0(Vec3f *pos, f32 hitRange, f32 pushRange, Unk300 *skip, f32 arg4, f32 force);
+void func_801BA0E0(Vec3f *pos, f32 hitRange, f32 pushRange, Nme *skip, f32 arg4, f32 force);
 void func_801BAF6C(void);
 void func_801BB0A4(void);
 void func_801BB128(void);

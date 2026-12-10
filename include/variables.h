@@ -60,7 +60,7 @@
  *   src/code_8018B310.c   all    its four, D_80299290 .. D_802993A0.
  *   src/code_8018E380.c   all    its one, D_80299488.
  *   src/code_8018E660.c   all    its four, D_802994A0 .. D_80299508.
- *   src/code_80191120.c   all    its three, D_802996A8 .. D_802996E8.
+ *   src/code_80191120.c   all    its three, gNmeTypeCounts .. gNmes.
  *   src/code_801AE510.c   all    its sixteen, D_8029F430 .. D_8029FA60.
  *   src/code_801B4010.c   all    its one, D_8029FA70.
  *   src/code_801B6370.c   all    its two, D_8029FA80 and D_802A2000.
@@ -138,7 +138,7 @@ extern s16 D_801EC878;
 
 /* func_80142A10's globals. The model handles are ActSkel * because that is what
  * func_80151FD0 loads into (Actor.unkC8 is the same type). (code_801425D0.c) */
-extern Kind D_801F0330[];
+extern BulletKind gBulletKinds[];
 
 /* The HUD meters of src/code_8014A5C0.c; [3] is the lives readout. (code_8018B310.c) */
 extern Meter D_80284DC0[];
@@ -219,7 +219,7 @@ extern Vec3f D_801EC7B0;
 extern s32 D_801EC7C8;
 
 /* jalloc's switch between the two ends of the table: allocations made
- * once the frame counter D_802004E0 is running, with D_801EC7CC at 2 or more,
+ * once the frame counter gModeFrames is running, with D_801EC7CC at 2 or more,
  * are dynamic. Both are s32 in the files that own them. (code_8013FBC0.c) */
 extern s32 D_801EC7CC;
 
@@ -300,8 +300,8 @@ extern WidgetDesc D_801EFD64[];
 extern s32 D_801EFDC0;
 extern Vec3f D_801EFDE8[];
 extern f32 D_801F00A0;
-extern u8 *D_801F00A8[];
-extern s32 D_801F0198;
+extern u8 *gNmeModelNames[];
+extern s32 gNmeCount;
 extern ShadQuad D_801F0238;
 extern s16 D_801F19B0;
 extern s32 D_801F19B8;
@@ -313,7 +313,7 @@ extern s16 D_801F1A98[];
 extern u8 D_801F20F0;
 
 /* The model the "big ball" switch gives the ball, an index into the names
- * D_801F00A8 and the scales D_801EFDE8. (code_801BB710.c) */
+ * gNmeModelNames and the scales D_801EFDE8. (code_801BB710.c) */
 extern u8 D_801F21A0;
 
 extern u8 D_801F21A1;
@@ -449,7 +449,7 @@ extern OSMesgQueue gSiMesgQ;
 extern OSContPad D_801FB280[4];
 
 /* end of the .bss of src/code_80133E60.c */
-extern s32 D_802004E0;
+extern s32 gModeFrames;
 
 extern s32 D_80201004;
 
@@ -528,7 +528,7 @@ extern Actor D_8028F8E0;
  *
  * The object at 0x8028F9C8 (src/code_80165340.c derives its start and calls
  * it Camera; src/code_8011AB30.c bases the same storage at 0x8028FA00).  The
- * two pointers func_80194D30 retargets are what it follows: a position and a
+ * two pointers nmeGrab retargets are what it follows: a position and a
  * velocity. (code_80191120.c) */
 extern Camera D_8028F9C8;
 /* code_80162BE0.c's last word; code_80133E60.c reads it. */
@@ -719,17 +719,17 @@ extern s32 D_80299508[100];
 
 /* code_80191120.c's .bss, in its order: one byte per enemy model, the
  * model of the current enemy, the enemies. */
-extern u8 D_802996A8[59];
-extern struct ActSkel *D_802996E4;
+extern u8 gNmeTypeCounts[59];
+extern struct ActSkel *gNmeFrogModel;
 
-/* The enemies (Unk300, include/structs.h). THE ARRAY IS HERE, at 0x802996E8: a word in .data points at
+/* The enemies (Nme, include/structs.h). THE ARRAY IS HERE, at 0x802996E8: a word in .data points at
  * it (0x801F0194), and ten files index it from this base. The ROM also has
  * the address 0x802993E8, one record lower, at three places in two matched
  * files and in func_8012B048 (still assembly): that is this array indexed
  * [n - 1] with the -1 folded into the symbol (written so, the three places
  * are byte-identical), not an object; 0x802993E8 lies inside the list at
  * 0x802993A0. */
-extern Unk300 D_802996E8[];
+extern Nme gNmes[];
 
 extern struct ActSkel *D_8029F0F0;
 
@@ -742,7 +742,7 @@ extern PtclList D_8029F170;
  * where as a non-struct scalar its load floats above the three stores into
  * cam->unk0B4 and reorg then takes the third into the `beqz` delay slot,
  * where the ROM has a nop. Five files. */
-extern BulletList D_8029F210;
+extern BulletList gBullets;
 
 /* The ball's hold height, now and where it is heading (code_801AE510.c). */
 extern f32 D_8029F430;
@@ -771,7 +771,7 @@ extern struct ActSkel *D_8029F970;
  * is not 0x8029F9A0, which that file once took for the base: 0x8029F9A0,
  * 0x8029F9D0 and 0x8029FA48 are one object (func_801B1344 only falls into
  * place with 0x8029FA48 a member of the object its 12-byte copy writes
- * into). 0x8029F978 is also what func_801AE244 compares a pointer against
+ * into). 0x8029F978 is also what bulletFreeHoming compares a pointer against
  * and what func_801B3EF4 passes to func_801B362C. */
 extern Actor D_8029F978;
 
