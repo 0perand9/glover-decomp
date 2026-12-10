@@ -106,9 +106,6 @@ static f32 D_801EC790 = 0.007f;
 static f32 sLookExitPitch = 6.0f;
 static f32 sPoundPushScale = 1.0f;
 static f32 sStickTurnMin = 5.0f;
-extern u8 gPaused;
-extern f32 D_801EEB84;
-extern u8 gTipOpen;         /* as src/game/worldobj.c */
 /* .bss, in the ROM's order, which is the order input.h declares them in;
  * why none is static: notes/matching/input.md.
  * The frame padRead last ran in. */
@@ -134,12 +131,6 @@ OSMesg gContMesgBuf[1];
 /* The queue the controller read and the EEPROM calls wait on. */
 OSMesgQueue gSiMesgQ;
 OSContPad gContPads[4];      /* what osContGetReadData fills */
-extern Camera gCamera;
-/* Set to leave the look-around view. */
-extern s32 D_8028FB98;
-extern f32 D_8028FBCC;
-extern Actor gPlayerActor;
-extern Actor gBall;
 
 int abs(int x);
 f32 sqrtf(f32);

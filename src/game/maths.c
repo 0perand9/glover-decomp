@@ -39,8 +39,6 @@ extern f32 cosf(f32);
 extern void guMtxCatF(f32 m[4][4], f32 n[4][4], f32 res[4][4]);
 
 extern s32 sprintf(void *buf, void *fmt, ...);
-extern void screenSprBuild(ScreenSpr *arg0);
-extern void screenSprLink(ScreenSpr *node);
 
 /* .data, in the ROM's order (notes/code_80147000_DATA.md): the zero vector,
  * the identity quaternions and the random-number state. This object's by

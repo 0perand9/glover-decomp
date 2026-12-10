@@ -182,7 +182,8 @@ extern Actor gCamEye;
  * two pointers nmeGrab retargets are what it follows: a position and a
  * velocity. (nme.c) */
 extern Camera gCamera;
-/* camera.c's last word; input.c reads it. */
+/* camera.c's last word; input.c reads it: set to leave the look-around
+ * view. */
 extern s32 D_8028FB98;
 
 #endif /* CAMERA_H */
