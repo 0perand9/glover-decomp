@@ -128,7 +128,7 @@ void saveQueuePop(void) {
 void saveProbe(void) {
     sEepromPresent = osEepromProbe(&gSiMesgQ);
     saveQueuePush(SAVE_CMD_CHECK_SIGNATURE);
-    while (gSaveQueue[0] != 0) {
+    while (gSaveQueue[0] != SAVE_CMD_NONE) {
     }
 }
 
@@ -145,55 +145,55 @@ void saveQueueClear(void) {
 /* One request per command, each blocking until the queue drains. */
 void saveLoadScores(void) {
     saveQueuePush(SAVE_CMD_READ_SCORES);
-    while (gSaveQueue[0] != 0) {
+    while (gSaveQueue[0] != SAVE_CMD_NONE) {
     }
 }
 
 void saveStoreScores(void) {
     saveQueuePush(SAVE_CMD_WRITE_SCORES);
-    while (gSaveQueue[0] != 0) {
+    while (gSaveQueue[0] != SAVE_CMD_NONE) {
     }
 }
 
 void saveLoadTimes(void) {
     saveQueuePush(SAVE_CMD_READ_TIMES);
-    while (gSaveQueue[0] != 0) {
+    while (gSaveQueue[0] != SAVE_CMD_NONE) {
     }
 }
 
 void saveStoreTimes(void) {
     saveQueuePush(SAVE_CMD_WRITE_TIMES);
-    while (gSaveQueue[0] != 0) {
+    while (gSaveQueue[0] != SAVE_CMD_NONE) {
     }
 }
 
 void saveLoadSlots(void) {
     saveQueuePush(SAVE_CMD_READ_SLOTS);
-    while (gSaveQueue[0] != 0) {
+    while (gSaveQueue[0] != SAVE_CMD_NONE) {
     }
 }
 
 void saveStoreSlots(void) {
     saveQueuePush(SAVE_CMD_WRITE_SLOTS);
-    while (gSaveQueue[0] != 0) {
+    while (gSaveQueue[0] != SAVE_CMD_NONE) {
     }
 }
 
 void saveStoreSignature(void) {
     saveQueuePush(SAVE_CMD_WRITE_SIGNATURE);
-    while (gSaveQueue[0] != 0) {
+    while (gSaveQueue[0] != SAVE_CMD_NONE) {
     }
 }
 
 void saveLoadChecksums(void) {
     saveQueuePush(SAVE_CMD_READ_CHECKSUMS);
-    while (gSaveQueue[0] != 0) {
+    while (gSaveQueue[0] != SAVE_CMD_NONE) {
     }
 }
 
 void saveStoreChecksums(void) {
     saveQueuePush(SAVE_CMD_WRITE_CHECKSUMS);
-    while (gSaveQueue[0] != 0) {
+    while (gSaveQueue[0] != SAVE_CMD_NONE) {
     }
 }
 
