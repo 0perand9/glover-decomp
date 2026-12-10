@@ -54,9 +54,9 @@ shrunk since), from the linker map:
 | 2,160 | SN's hand-written exception code, built from readable source in `src/sn/exception.s` (`notes/FUNCTION_REGIONS.md`, section 6) | no -- assembly in the original |
 | 4,448 | libultra's hand-written `.s` objects | no -- assembly in the original |
 | 1,228 | linker fill and seam records | no |
-| 536 | `func_80191284` | yes |
+| 536 | `func_80191284` (landed 2026-12-10, now C) | yes |
 
-So the functions are done bar one; the data is the job that is left.
+So the game's GCC functions are done (`func_80191284`, the last, landed on 2026-12-10); the data is the job that is left.
 
 The 7.4 MB asset region — textures, audio, level data — is **not** decompilation
 work. It links verbatim in any matching decomp, so the percentages above are

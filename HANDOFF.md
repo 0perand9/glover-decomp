@@ -251,7 +251,7 @@ authority. Two rules govern what may land:
 ```
 ROM      sha1 270be17b3c8da9b88a7b99c2a545b0bce16837f4   IDENTICAL
 coverage 80.52% of the code segment is built from C (809,368 of 1,005,228 B)
-pragmas  1 GLOBAL_ASM pragma: func_80191284 (src/code_80191120.c). No data pragmas.
+pragmas  0 in the game's GCC code: func_80191284 landed 2026-12-10. No data pragmas.
 TUs      171 source files, 170 with no assembly in them
 bounds   147 pad-proved, 42 flush bets, 0 unaligned (tools/check_boundaries.py)
 ```
@@ -266,7 +266,7 @@ pragmas to this. What is NOT C yet, from the linker map:
 | 6,064 | SN's host-comms and exception code (`asm/main.s`). Assembly in the original. (2026-12-09: 3,904 of it was C, `code_8010C920.c`; the 2,160 that is assembly is now `src/sn/exception.s`.) |
 | 4,448 | libultra's hand-written `.s` objects. Assembly in the original. |
 | 1,012 | linker fill and seam records. |
-| 536 | `func_80191284`. |
+| 536 | `func_80191284`. (Landed 2026-12-10: now C.) |
 
 The tree is split between **Glover's own code** and **prebuilt N64 SDK library
 objects**, which were not the same job:
@@ -278,14 +278,14 @@ objects**, which were not the same job:
 
 ### The game's own code
 
-One function is left: **`func_80191284`** (`src/code_80191120.c`), which builds
-132 words for the ROM's 134 after four rounds.
-`notes/nearmiss/func_80191284_124of134_LCS.c` has every measurement. What is
-known: `-O3` with a plain call builds the same 132 words as `-O2` with
-`__inline`; the ROM's `addiu $t0,$a2,0x40` shows cse never rewrote the block
-move's end pointer, so the mesh copy was not in the same cse block as what
-precedes it. Read "Closed questions" below before believing that it cannot be
-done: every function that had such a verdict has since landed.
+**`func_80191284` landed 2026-12-10** (134/134, `src/code_80191120.c`), the
+last of the game's GCC functions. Five rounds had assumed func_80191120 copies
+into a `dst` local; the original reused its parameter (`src = node; node =
+alloc; *node = *src; ... return node;`), which is byte-identical out of line and,
+inlined, takes the parameter's pseudo out of cse's equivalence class at the
+allocation. `notes/nearmiss/func_80191284_124of134_LCS.c` has the dump trace at
+its head and the five rounds below it. Another entry for "Closed questions":
+the compiler analysis was right and the assumed source was wrong.
 
 ### The SDK libraries — complete
 
@@ -535,7 +535,7 @@ The method generalises to `main1d` and `main1f` and is written up in
    `src/code_80191120.c` define their model-name tables; `notes/STITCH_FREE.md`
    has the recipe and its four limits. This is now the bulk of what stands
    between the tree and "all source".
-2. **`func_80191284`**, the last function (above).
+2. ~~**`func_80191284`**, the last function~~ -- landed 2026-12-10 (above).
 3. **Revisit what was landed on the blanket instruction.** README.md, "Landed on
    a blanket instruction", lists thirteen items that were byte-exact and held
    for the owner, and were merged on "its okay if some results are weird. those

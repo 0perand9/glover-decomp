@@ -84,13 +84,6 @@ u8 D_802996A8[59];
 struct ActSkel *D_802996E4;
 Unk300 D_802996E8[30];
 
-/* "UniqAct" and "UniqSpr", func_80191120's two allocation tags.  They are
- * externs only while func_80191284, which open-codes func_80191120 and so
- * names them too, is still assembly: its migrated .s carries the two strings
- * (function_owner entries in linker_scripts/symbol_addrs.txt). */
-extern char D_80109D04[];
-extern char D_80109D0C[];
-
 extern f32   sqrtf(f32 x);
 
 
@@ -123,9 +116,6 @@ extern void func_801ADDC4(Unk300 *o, s32 arg1, s32 arg2);
  * forced.  src/code_8014A5C0.c and src/code_8019A990.c declare it s16 and
  * match only because their call sites pass constants. */
 extern f32  func_80147460(f32 y, f32 x);
-
-/* Still assembly in this file. */
-extern void func_80191284(Unk300 *o, s32 idx);
 
 void func_801919F4(Unk300 *o, s32 type);
 extern MdlNode *func_80152220(MdlNode *arg0, s32 arg1);
@@ -290,31 +280,46 @@ f32 D_801F01A0 = 2.0f;
  * "pp = &dst->unk2C; pp += i;" two-assignment idiom for the same reason -- see
  * that function's note.  The 0x40-byte "*dst = *src" comes out as a four-word
  * copy loop rather than straight-line code, which is cc1's movstrsi above its
- * unrolling threshold. */
-MdlNode *func_80191120(MdlNode *src) {
-    MdlNode *dst;
+ * unrolling threshold.
+ *
+ * `__inline` without `static`: func_80191284 below has this body open-coded,
+ * as func_80195794 has func_80191548's.
+ *
+ * The parameter is reused for the copy: `src = node; node = alloc;`.  Out of
+ * line that is byte-identical to a separate `dst` local, and it is what
+ * func_80191284 requires.  There the ROM carries the node through three
+ * registers after the allocation (`move $v1,$s2` / `move $s3,$v1` /
+ * `move $a2,$s3`, then `addiu $t0,$a2,0x40`), and every spelling with a
+ * separate `dst` builds 132 words for its 134: cse folds the inlined argument
+ * copies into one register and forms the copy loop's end pointer from it.
+ * Reassigning the parameter takes it out of cse's equivalence class at the
+ * allocation, so the chain survives.  releaseMeshNode below has the same
+ * habit, a second pointer assigned from the parameter.  notes/nearmiss/
+ * func_80191284_124of134_LCS.c has the five rounds of spellings that did not. */
+__inline MdlNode *func_80191120(MdlNode *node) {
+    MdlNode *src = node;
     MdlSpr **pp;
     MdlSpr *q;
     s32 i;
 
-    dst = func_8013FCDC(sizeof(MdlNode), 1, D_80109D04);
-    *dst = *src;
+    node = func_8013FCDC(sizeof(MdlNode), 1, "UniqAct");
+    *node = *src;
     if (src->nSub != 0) {
         for (i = 0; i < src->nSub; i++) {
-            pp = &dst->sub;
+            pp = &node->sub;
             pp += i;
-            q = func_8013FCDC(sizeof(MdlSpr), 1, D_80109D0C);
+            q = func_8013FCDC(sizeof(MdlSpr), 1, "UniqSpr");
             *q = **pp;
             *pp = q;
         }
     }
-    if (dst->unk34 != NULL) {
-        dst->unk34 = func_80191120(dst->unk34);
+    if (node->unk34 != NULL) {
+        node->unk34 = func_80191120(node->unk34);
     }
-    if (dst->unk38 != NULL) {
-        dst->unk38 = func_80191120(dst->unk38);
+    if (node->unk38 != NULL) {
+        node->unk38 = func_80191120(node->unk38);
     }
-    return dst;
+    return node;
 }
 
 /* The do/while with the decrement inside the subscript is required: it is what
@@ -330,7 +335,21 @@ void func_80191260(void) {
     } while (i >= 0);
 }
 
-#pragma GLOBAL_ASM("asm/nonmatchings/code_80191120/func_80191284.s")
+/* Called when an enemy of a type already on the level is spawned
+ * (D_802996A8[idx] counts instances per type): the new enemy gets a private
+ * copy of the model record and of its node tree. */
+void func_80191284(Unk300 *o, s32 idx) {
+    ActSkel *old;
+
+    if (D_802996A8[idx] != 0) {
+        old = o->actor.unkC8;
+        o->actor.unkC8 = func_8013FCDC(sizeof(ActSkel), 1, "UniqObjC");
+        *o->actor.unkC8 = *old;
+        o->actor.unkC8->unk0C = func_80191120(o->actor.unkC8->unk0C);
+        func_80139D70(sprintf(D_8025D578, "Found duplicate enemy %s\n", D_801F00A8[idx]));
+    }
+    D_802996A8[idx]++;
+}
 
 /* Three things here are forced by the ROM rather than chosen.
  *

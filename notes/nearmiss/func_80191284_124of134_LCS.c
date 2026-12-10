@@ -1,4 +1,31 @@
-/* func_80191284 (src/code_80191120.c) -- NOT LANDED.  132 instructions built
+/* func_80191284 (src/code_80191120.c) -- LANDED 134/134 (2026-12-10).
+ *
+ * RESOLUTION.  The source was func_80191120 reusing its parameter for the
+ * copy: `MdlNode *src = node; node = func_8013FCDC(...); *node = *src; ...
+ * return node;`, with func_80191284 the plain call below.  Out of line that
+ * is byte-identical to the `dst` local all five rounds assumed.  Inlined,
+ * the parameter's pseudo is SET again by the allocation, and that, not a
+ * block boundary, is what keeps the chain.  From the -da dumps of the
+ * landed build (pseudo numbers from that build):
+ *     .rtl   84 = mem[unkC8+12]   the inline's argument copy
+ *            85 = 84              the parameter `node` (user variable)
+ *            87 = 85              `src = node`
+ *            call; 85 = $v0       `node = func_8013FCDC(...)`
+ *            90 = 87; 91 = 90+64  the block move's source and end
+ *     .cse   cse swaps the first two (85 = mem; 84 = 85).  `85 = $v0`
+ *            takes 85 out of the equivalence class (delete_reg_equiv), so
+ *            the class's first falls back to 84; `90 = 87` becomes
+ *            `90 = 84`, 84's last use; 90 outlives it and is made first,
+ *            so `91 = 90 + 64` is left alone.  cse2 the same.
+ *     .lreg  optimize_reg_copy_1 on `87 = 84` rewrites `90 = 84` to
+ *            `90 = 87`: 85 = $s2, 84 = $v1, 87 = $s3, 90 = $a2.
+ * That is the fifth round's `R1 = X; R2 = R1; A = R1; final = A + 64`
+ * exactly, with R1 = 84 and R2 = 87; it needed a value leaving the class,
+ * not a label.  (A), the order of the mesh load and the constant loads
+ * ahead of the allocation, came right with it and was not analysed further.
+ * Everything below is the record of the rounds that assumed the `dst` local.
+ *
+ * NOT LANDED (historical).  132 instructions built
  * against the ROM's 134; 124/134 on an opcode+register LCS (rcmp.py LCS=1),
  * 20/134 positionally because of the two missing words.  Never linked.
  *
