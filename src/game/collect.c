@@ -82,9 +82,9 @@ static f32 gGaribRestHeight[4] = { 10.0f, 13.0f, 13.0f, 0.0f };
 /* The combo timer and the combo count (garibsUpdate). */
 static s16 gComboTimer = 0;
 static s16 gComboCount = 0;
-/* The combo's pitch step. Defined in assembly: it is this object's last
- * .data and ends off a word boundary (notes/matching/collect.md). */
-extern s16 gComboPitchStep;
+/* The combo's pitch step: this object's last .data, ending off a word
+ * boundary (notes/matching/collect.md). */
+s16 gComboPitchStep = 8;
 /* The HUD's garib counter sprite (screen.c's ScreenSpr): garibsUpdate
  * bursts debris from its position. */
 extern Spr D_80289320;

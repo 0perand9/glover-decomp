@@ -154,6 +154,9 @@ static u8 sEvilRobotColours[5][3] = {
 static s32 D_801F021C = 360;
 static s32 D_801F0220 = 0;
 static f32 sEvilRobotExhaustAngle = 0.0f;
+/* The hub chickens' frame counts (sHubChickTimer is loaded from them): this
+ * object's last .data, ending off a word boundary. */
+s16 D_801F0228[3] = { 1, 5, 15 };
 
 /* Callees of the enemy routines further down, as the files that define them
  * have them. */
@@ -200,7 +203,6 @@ static s32 sEvilRobotLastShot;      /* the frame it last fired on */
 static s32 D_8029F158;
 static SpanList *sHubChickNode;
 static s32 sHubChickTimer;
-extern s16   D_801F0228[];
 /* The controller state, one record a port (defined in src/game/input.c;
  * the header leaves it to each file, see include/nmetype.h on the .bss rule). */
 extern Pad gPads[];

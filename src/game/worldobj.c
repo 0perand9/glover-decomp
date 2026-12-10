@@ -93,9 +93,9 @@ static Gfx gBlurRenderDl[10] = {
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-/* Which of the three drop sizes comes next. Defined in assembly: a byte
- * off a word boundary in front of nobody's bytes (notes/matching/worldobj.md). */
-extern u8 gWeatherDropSize;
+/* Which of the three drop sizes comes next: this object's last .data, a
+ * byte off a word boundary (notes/matching/worldobj.md). */
+u8 gWeatherDropSize = 0;
 
 /* This object's .bss, in the order include/worldobj.h declares it. */
 s16 gTipHint;
