@@ -684,7 +684,6 @@ SECTIONS
         . = ALIGN(16); build/src/game/actor.c.o(.data);
                        build/sn/linker_debris.o(.debris.801EEB6C);
         . = ALIGN(16); build/src/game/camera.c.o(.data);
-                       build/sn/linker_debris.o(.objdata.801EEBC8);
                        build/sn/linker_debris.o(.debris.801EEBCA);
         . = ALIGN(16); build/src/game/player.c.o(.data);
                        build/sn/linker_debris.o(.debris.801EF47C);
@@ -698,13 +697,11 @@ SECTIONS
         . = ALIGN(16); build/src/game/prof.c.o(.data);
         . = ALIGN(16); build/src/game/debug.c.o(.data);
         . = ALIGN(16); build/src/game/landload.c.o(.data);
-                       build/sn/linker_debris.o(.objdata.801EFD44);
                        build/sn/linker_debris.o(.debris.801EFD46);
         . = ALIGN(16); build/src/game/light.c.o(.data);
                        build/sn/linker_debris.o(.debris.801EFD54);
         . = ALIGN(16); build/src/game/wind.c.o(.data);
         . = ALIGN(16); build/src/game/collect.c.o(.data);
-                       build/sn/linker_debris.o(.objdata.801EFDB8);
                        build/sn/linker_debris.o(.debris.801EFDBA);
         . = ALIGN(16); build/src/game/spike.c.o(.data);
                        build/sn/linker_debris.o(.debris.801EFDC4);
@@ -713,10 +710,8 @@ SECTIONS
                        build/sn/linker_debris.o(.debris.801F01A4);
         . = ALIGN(16); build/src/game/nmeai.c.o(.data);
         . = ALIGN(16); build/src/game/nmetype.c.o(.data);
-                       build/sn/linker_debris.o(.objdata.801F0228);
                        build/sn/linker_debris.o(.debris.801F022E);
         . = ALIGN(16); build/src/game/shadow.c.o(.data);
-                       build/sn/linker_debris.o(.objdata.801F0278);
                        build/sn/linker_debris.o(.debris.801F027A);
         . = ALIGN(16); build/src/game/bullet.c.o(.data);
                        build/sn/linker_debris.o(.unowned.801F1A88);
@@ -728,7 +723,6 @@ SECTIONS
         . = ALIGN(16); build/src/game/particle.c.o(.data);
                        build/sn/linker_debris.o(.debris.801F20E4);
         . = ALIGN(16); build/src/game/worldobj.c.o(.data);
-                       build/sn/linker_debris.o(.objdata.801F2180);
                        build/sn/linker_debris.o(.debris.801F2181);
         . = ALIGN(16); build/src/game/cheat.c.o(.data);
                        build/sn/linker_debris.o(.debris.801F263C);
