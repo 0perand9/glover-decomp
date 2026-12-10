@@ -345,7 +345,7 @@ s32 titleUpdate(MenuInput *input, State *state) {
         gMenuCursor.x -= (gMenuCursor.x - (f32)gMenuCursorX) / 3.0f;
         gMenuCursor.y -= (gMenuCursor.y - (f32)gMenuCursorY) / 3.0f;
     }
-    if (state->cur == 0 && !(gCheatsOn & 0x800000)) {
+    if (state->cur == 0 && !(gCheatsOn & CHEAT_BIT(CHEAT_LEVEL_SELECT))) {
         state->cur = 1;
     }
     if (input->code == MENU_INPUT_DOWN || input->code == MENU_INPUT_UP) {
