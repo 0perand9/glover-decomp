@@ -302,7 +302,7 @@ D_80290300 = D_802902D8 + 0x28;  /* the player actor from +0x28, as Blk */
 D_80290374 = D_802902D8 + 0x9C;  /* code_801425D0.c: the player actor's unk9C */
 
 /* cc1 clears the tail of an initialised automatic array with a call it emits
- * as "memset" (func_801198D0's `char buf[20] = "M";`, jal at 0x80119CA4).
+ * as "memset" (nameScrUpdate's `char buf[20] = "M";`, jal at 0x80119CA4).
  * The ROM's call there goes to memFill, src/code_8012C2B0.c's
  * (dst, c, n) fill routine: the same routine under the name the compiler
  * chose, as for sqrtf above -- a second name, not a second definition. */
@@ -331,8 +331,8 @@ D_801EC879 = D_801EC878 + 1;
  * An offset from the definition. */
 D_801ED403 = D_801ED400 + 3;
 
-/* A BYTE OF D_801F6528 (src/code_8010E0D0.c defines it: an s32, the fade
+/* A BYTE OF gMenuFadeAlpha (src/code_8010E0D0.c defines it: an s32, the fade
  * alpha, counted down from 0xFF). code_80114740 reads its low byte with lbu
  * as `u8 D_801F652B`. An offset from the definition; it goes when that file
  * reads the word. */
-D_801F652B = D_801F6528 + 3;
+D_801F652B = gMenuFadeAlpha + 3;

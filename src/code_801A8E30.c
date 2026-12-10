@@ -2084,8 +2084,8 @@ void func_801AD764(Bullet *b, Actor *t) {
                     p->unk20.z = -1.0f;
                     vec3RotateQuat(&p->unk20, &p->unk20, &D_802902D8.unk9C);
                     func_801A69F8(p);
-                    if (D_80269F40[0] != NULL) {
-                        D_80269F40[0]->unk26 = 200;
+                    if (gFgObjs[0] != NULL) {
+                        gFgObjs[0]->unk26 = 200;
                     }
                     return;
                 } else {

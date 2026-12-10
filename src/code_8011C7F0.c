@@ -852,7 +852,7 @@ void freeLevel2(s32 arg0) {
     func_8011FF08(&D_802AA828);
     func_8011FF08(&D_802AA8A0);
     func_8011FF08(&D_801F92F8);
-    func_8010F94C();
+    fgObjsFree();
     for (i = 0; i < 5; i++) {
         for (j = 0; j < D_8028F828[i].unk08; j++) {
             func_80162694(D_8028F828[i].unk0C[j].unk04->unk0C);
@@ -1443,7 +1443,7 @@ void levelSelect(void) {
     if (D_801FAA90[D_80202218].unk036[2] != 0) {            /* 0x8011E900 */
         func_80177A14(D_801E6910[D_801E75A0].unk35);    /* 0x8011E92C */
     }
-    func_8010E6AC();
+    menuFadeUpdate();
     D_801E75A0 = D_801F7DC8 - 1 > (D_801E75A0 > 0 ? D_801E75A0 : 0)
                      ? (D_801E75A0 > 0 ? D_801E75A0 : 0)
                      : D_801F7DC8 - 1;                  /* point 2: 0x8011E93C..E988 */
@@ -1661,7 +1661,7 @@ void timeTrial(void) {
             D_801E75B4 = 3;
         }
     }
-    func_8010E6AC();
+    menuFadeUpdate();
     D_801E75AC = D_801F7F74 - 1 > (D_801E75AC > 0 ? D_801E75AC : 0)
                      ? (D_801E75AC > 0 ? D_801E75AC : 0)
                      : D_801F7F74 - 1;
@@ -1720,8 +1720,8 @@ void timeTrial(void) {
             stNewLevel(D_801F7EB4[D_801E75AC]);
         } else {
             gGameState[0].mode = 1;
-            D_801E58B4 = 1;
-            D_801E58A8 = 0;
+            gMenuState = 1;
+            gMenuStep = 0;
         }
     }
 }
@@ -1757,8 +1757,8 @@ void func_8011F9F4(void) {
     D_801EFD00 = -1;
     D_80299398 = 0;
     D_801EFCD8.x = D_801EFCD8.y = D_801EFCD8.z = 0.0f;
-    gSaveSlots[gSaveSlotIndex].unk18 = D_801E65C0;
-    gSaveSlots[gSaveSlotIndex].unk1A = D_801E65C4;
+    gSaveSlots[gSaveSlotIndex].unk18 = gSfxVolume;
+    gSaveSlots[gSaveSlotIndex].unk1A = gMusicVolume;
     for (i = 6, p = &gGameState[0].unk05[6]; i >= 0; i--) {
         *p-- = 0;
     }
@@ -1809,8 +1809,8 @@ void func_8011FB8C(void) {
     s32 i;
 
     D_80299398 = 0;
-    D_801E65C0 = gSaveSlots[gSaveSlotIndex].unk18;
-    D_801E65C4 = gSaveSlots[gSaveSlotIndex].unk1A;
+    gSfxVolume = gSaveSlots[gSaveSlotIndex].unk18;
+    gMusicVolume = gSaveSlots[gSaveSlotIndex].unk1A;
     for (i = 1; i < 7; i++) {
         if ((gSaveSlots[gSaveSlotIndex].unk04 >> ((i - 1) * 5 + 3)) & 1) {
             gGameState[0].unk05[i] = 1;
@@ -2280,14 +2280,14 @@ void eolScn(void) {
             D_801F90D0[i].unk0C = 0;
             D_801F90D0[i].unk1A = 1;
         }
-        func_8010EEF8("titleboxb.ndo", -110.0f, 150.0f, 500.0f, 0.0f, 1.5f, 0.0f, 1.4f, 1.4f, 1.4f, 0xFF);
-        func_8010EEF8("titleboxbf.ndo", -110.0f, 150.0f, 500.0f, 0.0f, 1.5f, 0.0f, 1.4f, 1.4f, 1.4f, 0x80);
-        func_8010EEF8("titleboxb.ndo", 100.0f, 20.0f, 500.0f, 0.0f, -1.64f, 0.0f, 1.4f, 1.4f, 1.4f, 0xFF);
-        func_8010EEF8("titleboxbf.ndo", 100.0f, 20.0f, 500.0f, 0.0f, -1.64f, 0.0f, 1.4f, 1.4f, 1.4f, 0x80);
-        func_8010EEF8("titleboxb.ndo", -120.0f, -60.0f, 500.0f, 0.0f, 1.5f, 0.0f, 1.4f, 1.4f, 1.4f, 0xFF);
-        func_8010EEF8("titleboxbf.ndo", -120.0f, -60.0f, 500.0f, 0.0f, 1.5f, 0.0f, 1.4f, 1.4f, 1.4f, 0x80);
-        func_8010EEF8("titleboxb.ndo", 0.0f, -160.0f, 500.0f, 0.0f, 0.0f, 0.0f, 2.0f, 1.4f, 1.4f, 0xFF);
-        func_8010EEF8("titleboxbf.ndo", 0.0f, -160.0f, 500.0f, 0.0f, 0.0f, 0.0f, 2.0f, 1.4f, 1.4f, 0x80);
+        fgObjCreate("titleboxb.ndo", -110.0f, 150.0f, 500.0f, 0.0f, 1.5f, 0.0f, 1.4f, 1.4f, 1.4f, 0xFF);
+        fgObjCreate("titleboxbf.ndo", -110.0f, 150.0f, 500.0f, 0.0f, 1.5f, 0.0f, 1.4f, 1.4f, 1.4f, 0x80);
+        fgObjCreate("titleboxb.ndo", 100.0f, 20.0f, 500.0f, 0.0f, -1.64f, 0.0f, 1.4f, 1.4f, 1.4f, 0xFF);
+        fgObjCreate("titleboxbf.ndo", 100.0f, 20.0f, 500.0f, 0.0f, -1.64f, 0.0f, 1.4f, 1.4f, 1.4f, 0x80);
+        fgObjCreate("titleboxb.ndo", -120.0f, -60.0f, 500.0f, 0.0f, 1.5f, 0.0f, 1.4f, 1.4f, 1.4f, 0xFF);
+        fgObjCreate("titleboxbf.ndo", -120.0f, -60.0f, 500.0f, 0.0f, 1.5f, 0.0f, 1.4f, 1.4f, 1.4f, 0x80);
+        fgObjCreate("titleboxb.ndo", 0.0f, -160.0f, 500.0f, 0.0f, 0.0f, 0.0f, 2.0f, 1.4f, 1.4f, 0xFF);
+        fgObjCreate("titleboxbf.ndo", 0.0f, -160.0f, 500.0f, 0.0f, 0.0f, 0.0f, 2.0f, 1.4f, 1.4f, 0x80);
         D_801F90D0[0].unk00 = D_801E75B8[0] - 200;
         D_801F90D0[0].unk04 = 52.0f;
         D_801F90D0[0].unk10 = D_801E75B8[0];
@@ -2378,26 +2378,26 @@ void eolScn(void) {
                     s->unk14->unk10 = s->unk04;
                 } else {
                     d = (s->unk00 - s->unk10) / 100.0f;
-                    D_80269F40[i]->unk78.y = D_80269F40[i - 1]->unk78.y = d = MIN(MAX(-1.64, d), 1.5);
+                    gFgObjs[i]->unk78.y = gFgObjs[i - 1]->unk78.y = d = MIN(MAX(-1.64, d), 1.5);
                 }
             }
         }
     }
     for (i = 0; i < 8; i++) {
-        if (D_80269F40[i]->unk78.y <= -1.63 || D_80269F40[i]->unk78.y >= 1.49) {
-            D_80269F40[i]->unk26 = 0;
+        if (gFgObjs[i]->unk78.y <= -1.63 || gFgObjs[i]->unk78.y >= 1.49) {
+            gFgObjs[i]->unk26 = 0;
         } else {
-            D_80269F40[i]->unk26 = 0xFF - (i % 2) * 0x7F;
+            gFgObjs[i]->unk26 = 0xFF - (i % 2) * 0x7F;
         }
-        D_80269F40[i]->unk78.z = sineWave(15.0f, D_801E746C, (i / 2) * 60) / 9.0f;
+        gFgObjs[i]->unk78.z = sineWave(15.0f, D_801E746C, (i / 2) * 60) / 9.0f;
     }
     for (j = 0; j < D_801EC860; j++) {
-        func_8015C350(&D_80269F40[j]->unk9C, &D_80269F40[j]->unk78.x);
+        func_8015C350(&gFgObjs[j]->unk9C, &gFgObjs[j]->unk78.x);
     }
     s = &D_801F90D0[6];
-    D_80269F40[6]->unkBC.x = D_80269F40[7]->unkBC.x = (f32)(MIN(s->unk14->unk23 * 2, 0xFF) * 2) / 255.0;
-    D_80269F40[6]->unkBC.y = D_80269F40[7]->unkBC.y = (f32)(MIN(s->unk14->unk23 * 2, 0xFF) * 1.4) / 255.0;
-    D_80269F40[6]->unkBC.z = D_80269F40[7]->unkBC.z = (f32)(MIN(s->unk14->unk23 * 2, 0xFF) * 1.4) / 255.0;
+    gFgObjs[6]->unkBC.x = gFgObjs[7]->unkBC.x = (f32)(MIN(s->unk14->unk23 * 2, 0xFF) * 2) / 255.0;
+    gFgObjs[6]->unkBC.y = gFgObjs[7]->unkBC.y = (f32)(MIN(s->unk14->unk23 * 2, 0xFF) * 1.4) / 255.0;
+    gFgObjs[6]->unkBC.z = gFgObjs[7]->unkBC.z = (f32)(MIN(s->unk14->unk23 * 2, 0xFF) * 1.4) / 255.0;
     if (s->unk18 != 0) {
         s->unk18--;
         if (s->unk18 == 0) {
@@ -2467,7 +2467,7 @@ void eolScn(void) {
         func_8014AAB8(&D_801F92F8);
         func_8014AAB8(&D_801F9280);
         D_801E746C = 0;
-        func_8010F94C();
+        fgObjsFree();
         freeScn();
         func_8018E260(D_80290188[1] * 10);
         stNewLevel(gGameState[0].level);
@@ -2480,7 +2480,7 @@ void func_80121FCC(void) {
 
 
 /* The foreground actors and the backdrop node, as src/code_8010E0D0.c
- * declares them (func_8010EEF8 there appends to D_80269F40 and counts in
+ * declares them (fgObjCreate there appends to gFgObjs and counts in
  * D_801EC860). D_801F9370 is three 0x74-byte sprites: the ROM hands
  * base + i * 0x74 to func_8014AAB8 (0x80128C88..0x80128CA4). */
 extern ObjB   D_801F9370[];
@@ -2613,13 +2613,13 @@ void eowScn(void) {
         D_801F83D8->unk6C = D_801F83D8->unk6D = D_801F83D8->unk6E = D_801F83D8->unk6F = 0xFF;
         D_801F83D8->unk58 = 0x400;
         D_801F83D8->unk5A = 0x400;
-        func_8010EEF8("titleboxb.ndo", 1000.0f, -50.0f, 500.0f, 0.0f, 0.0f, 0.0f, 2.0f, 2.3f, 1.4f, 0xFF);
-        func_8010EEF8("titleboxbf.ndo", 1000.0f, -50.0f, 500.0f, 0.0f, 0.0f, 0.0f, 2.0f, 2.3f, 1.4f, 0x80);
-        func_8010EEF8("newwave.ndo", 0.0f, 87.0f, 500.0f, 0.0f, 0.0f, 0.0f, 1.4f, 1.4f, 1.4f, 0xFF);
-        func_80142700(D_80269F40[2], 4);
-        func_80133998(D_80269F40[2], 0, 1, 1, 0.8f);
-        D_80269F40[2]->unkBC.x = 2.0f;
-        D_80269F40[2]->unkBC.y = 1.5f;
+        fgObjCreate("titleboxb.ndo", 1000.0f, -50.0f, 500.0f, 0.0f, 0.0f, 0.0f, 2.0f, 2.3f, 1.4f, 0xFF);
+        fgObjCreate("titleboxbf.ndo", 1000.0f, -50.0f, 500.0f, 0.0f, 0.0f, 0.0f, 2.0f, 2.3f, 1.4f, 0x80);
+        fgObjCreate("newwave.ndo", 0.0f, 87.0f, 500.0f, 0.0f, 0.0f, 0.0f, 1.4f, 1.4f, 1.4f, 0xFF);
+        func_80142700(gFgObjs[2], 4);
+        func_80133998(gFgObjs[2], 0, 1, 1, 0.8f);
+        gFgObjs[2]->unkBC.x = 2.0f;
+        gFgObjs[2]->unkBC.y = 1.5f;
         D_801EC7DA = 10000;
         func_801890EC(&D_801F91B0, 0xFF, 0x82, 0xFF, 0xFF, 0x82, 0xFF, 4.0f, 1.0f, 0.0f);
         D_801F91B0.next = NULL;
@@ -2666,8 +2666,8 @@ void eowScn(void) {
                       D_801EAC2C[4][gGameState[0].unk56], 1);
         textSetFont(0);
     }
-    D_80269F40[2]->unk34.y = D_801E7604 * 1.7 + 87.0;
-    D_80269F40[2]->unk78.x = D_801E7604 * 6.28 / 200.0;
+    gFgObjs[2]->unk34.y = D_801E7604 * 1.7 + 87.0;
+    gFgObjs[2]->unk78.x = D_801E7604 * 6.28 / 200.0;
     for (i = 0; i < 100; i++) {
         D_801F7F88[i] += D_801F8118[i];
         D_801F8118[i] -= 1.3;
@@ -2704,7 +2704,7 @@ void eowScn(void) {
         }
     }
     for (j = 0; j < D_801EC860; j++) {
-        func_8015C350(&D_80269F40[j]->unk9C, &D_80269F40[j]->unk78.x);
+        func_8015C350(&gFgObjs[j]->unk9C, &gFgObjs[j]->unk78.x);
     }
     if (D_801E75F4 == 0 && D_801E7474 > 500) {
         D_801E75F4 = 200;
@@ -2718,7 +2718,7 @@ void eowScn(void) {
     }
     if (func_8014D5E0() != 0) {
         D_801EFC92 = 3;
-        func_8010F94C();
+        fgObjsFree();
         freeScn();
         stNewLevel(gGameState[0].level);
         D_801E7474 = 0;
@@ -3147,7 +3147,7 @@ void levelTransition(void) {
             gGameState[0].unk04 = gGameState[0].unk03;
             gGameState[0].unk03 = 0;
             func_8012801C();
-            if (D_801E589C != 0) {
+            if (gPracticeMode != 0) {
                 gGameState[0].mode = 1;
             }
             break;
@@ -3232,7 +3232,7 @@ void levelTransition(void) {
         }
         if (gGameState[0].level >= 0x2C && gGameState[0].level <= 0x2D) {
             gGameState[0].mode = 1;
-            D_801E58B4 = 1;
+            gMenuState = 1;
             D_801E58B8 = 0;
             D_801EC748 = 0;
         }
@@ -3247,8 +3247,8 @@ void levelTransition(void) {
                 D_801F94CC < D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].score) {
                 D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].score = D_801F94CC;
                 gGameState[0].mode = 1;
-                D_801E58B4 = 5;
-                D_801E58A8 = 0;
+                gMenuState = 5;
+                gMenuStep = 0;
                 D_802004E0 = 0;
                 D_801E747C = 0;
                 func_80177A14(0x19);
@@ -3540,7 +3540,7 @@ void func_80125294(void) {
 
     if (gGameState[0].level == 40) {
         if (D_801E7470 == 1) {
-            func_8010F94C();
+            fgObjsFree();
             D_801EC7D2 = 0;
             func_8012AD30(2);
             D_802902D8.unk26 = 100;
@@ -3956,8 +3956,8 @@ void func_8012643C(void) {
         func_801C066C(2, D_801E7658);
         func_8012A850();
     } else {
-        t1 = D_801E65C0 * 0x7FFF / 160;
-        t2 = D_801E65C4 * 0x7FFF / 160;
+        t1 = gSfxVolume * 0x7FFF / 160;
+        t2 = gMusicVolume * 0x7FFF / 160;
         D_801E765A += (t1 - D_801E765A) * 0.1;
         D_801E7658 += (t2 - D_801E7658) * 0.1;
         func_801C066C(2, D_801E7658);
@@ -3994,7 +3994,7 @@ void func_8012643C(void) {
         } else {
             D_801F8458[0] = 0;
         }
-        if (D_801E589C == 0 && (gGameState[0].level < 0 || gGameState[0].level >= 8)) {
+        if (gPracticeMode == 0 && (gGameState[0].level < 0 || gGameState[0].level >= 8)) {
             D_801F8458[1] = 1;
             D_801F845C[D_801F8460++] = 2;
         } else {
@@ -4412,7 +4412,7 @@ s32 func_8012801C(void) {
  * `mode = 6` genuinely appears twice. Both stores are in the ROM -- one in
  * the first branch's delay slot at 0x801282DC and one at 0x801284E0 -- and
  * the first is dead on every path but cannot be deleted because `mode`'s
- * address escapes to func_8010F9C0.
+ * address escapes to menuRunState.
  *
  * D_801FAA90[D_80202218] is written out at each use rather than cached in a
  * local: that is what re-loads D_80202218 and re-computes the 400x index
@@ -4472,7 +4472,7 @@ void func_801282BC(void) {
         } else {
             D_801E766A = D_801E766A - 1;
         }
-        func_8010F9C0(&mode);
+        menuRunState(&mode);
     }
 }
 
@@ -4494,7 +4494,7 @@ void func_801282BC(void) {
  *    taken arm (0x80128B38, 0x80128B98), loads x once ahead of the compare
  *    and has the add/sub in both arms. Cross-jumping merges the four
  *    statements into the two tails at 0x80128B14 and 0x80128B94.
- *  - `a` is a local: with D_80269F40[i]->unk78.z written out at each use the
+ *  - `a` is a local: with gFgObjs[i]->unk78.z written out at each use the
  *    function is 466 words for 458 (the pointer is reloaded behind each call).
  *  - the quaternion loop has a counter of its own (`j`, $s0 at 0x80128BD0);
  *    reusing `i` puts it in $s2 (451/458).
@@ -4522,23 +4522,23 @@ void selLang(void) {
         func_8014E760();
         func_8014D548();
         func_80150EA4(0x46);
-        func_8010EEF8("flaguk.ndo", 400.0f, -200.0f, 1000.0f, 0.0f, 3.141592654f, 0.0f, 1.6f, 1.6f, 1.6f, 0xFF);
-        func_8010EEF8("flagfr.ndo", 100.0f, -200.0f, 1000.0f, 0.0f, 3.141592654f, 0.0f, 1.6f, 1.6f, 1.6f, 0xFF);
-        func_8010EEF8("flagge.ndo", -200.0f, -200.0f, 1000.0f, 0.0f, 3.141592654f, 0.0f, 1.6f, 1.6f, 1.6f, 0xFF);
+        fgObjCreate("flaguk.ndo", 400.0f, -200.0f, 1000.0f, 0.0f, 3.141592654f, 0.0f, 1.6f, 1.6f, 1.6f, 0xFF);
+        fgObjCreate("flagfr.ndo", 100.0f, -200.0f, 1000.0f, 0.0f, 3.141592654f, 0.0f, 1.6f, 1.6f, 1.6f, 0xFF);
+        fgObjCreate("flagge.ndo", -200.0f, -200.0f, 1000.0f, 0.0f, 3.141592654f, 0.0f, 1.6f, 1.6f, 1.6f, 0xFF);
         for (i = 0; i < 3; i++) {
-            func_80142700(D_80269F40[i], 4);
-            D_80269F40[i]->unkBC.x = 1.6f;
-            D_80269F40[i]->unkBC.y = 1.6f;
-            D_80269F40[i]->unkBC.z = 1.6f;
-            func_80133998(D_80269F40[i], 0, 1, 0, 0);
-            D_80269F40[i]->unkDC->unk4C = i * 10;
+            func_80142700(gFgObjs[i], 4);
+            gFgObjs[i]->unkBC.x = 1.6f;
+            gFgObjs[i]->unkBC.y = 1.6f;
+            gFgObjs[i]->unkBC.z = 1.6f;
+            func_80133998(gFgObjs[i], 0, 1, 0, 0);
+            gFgObjs[i]->unkDC->unk4C = i * 10;
         }
-        D_801F6098 = jalloc(0x70, 1, "Backdrop");
-        D_801F6098->unk6C = D_801F6098->unk6D = D_801F6098->unk6E = D_801F6098->unk6F = 0xFF;
-        func_8014AA20(D_801F6098);
-        func_8014FCF8(&D_801F6098->unk48, crcString("backgr.bmp"), 1);
-        D_801F6098->unk58 = 0x400;
-        D_801F6098->unk5A = 0x400;
+        gMenuBackdrop = jalloc(0x70, 1, "Backdrop");
+        gMenuBackdrop->unk6C = gMenuBackdrop->unk6D = gMenuBackdrop->unk6E = gMenuBackdrop->unk6F = 0xFF;
+        func_8014AA20(gMenuBackdrop);
+        func_8014FCF8(&gMenuBackdrop->unk48, crcString("backgr.bmp"), 1);
+        gMenuBackdrop->unk58 = 0x400;
+        gMenuBackdrop->unk5A = 0x400;
         D_801ED400.r = 0;
         D_801ED400.g = 0;
         D_801ED400.b = 0;
@@ -4577,11 +4577,11 @@ void selLang(void) {
     }
     for (i = 0; i < 3; i++) {
         if (i == gGameState[0].unk56) {
-            D_80269F40[i]->unk26 = 100;
-            D_80269F40[i]->unk78.z = sineWave(D_801E766C, D_802004E0, 0) / D_801E7670;
+            gFgObjs[i]->unk26 = 100;
+            gFgObjs[i]->unk78.z = sineWave(D_801E766C, D_802004E0, 0) / D_801E7670;
         } else {
-            D_80269F40[i]->unk26 = 50;
-            a = D_80269F40[i];
+            gFgObjs[i]->unk26 = 50;
+            a = gFgObjs[i];
             if (angleDist(a->unk78.z, 0.0f) <= 0.01) {
                 a->unk78.z = 0.0f;
             } else if (a->unk78.z < 0.0f) {
@@ -4600,7 +4600,7 @@ void selLang(void) {
         }
     }
     for (j = 0; j < D_801EC860; j++) {
-        func_8015C350(&D_80269F40[j]->unk9C, &D_80269F40[j]->unk78.x);
+        func_8015C350(&gFgObjs[j]->unk9C, &gFgObjs[j]->unk78.x);
     }
     D_802004E0++;
     D_80201004++;
@@ -4614,9 +4614,9 @@ void selLang(void) {
         for (i = 0; i < 3; i++) {
             func_8014AAB8(&D_801F9370[i]);
         }
-        func_8010F94C();
+        fgObjsFree();
         freeScn();
-        jfree(&D_801F6098);
+        jfree(&gMenuBackdrop);
         gGameState[0].mode = 1;
         D_80201004 = 0;
         D_802004E0 = 0;

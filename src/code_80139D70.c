@@ -1059,7 +1059,7 @@ void gameLoop(s32 arg0) {
                     if (D_801E7470 != 0) {
                         func_80125294();
                     }
-                    D_801E58A8 = 0;
+                    gMenuStep = 0;
                     break;
                 case 7:
                     eolScn();

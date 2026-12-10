@@ -1,0 +1,188 @@
+# Phase 2 names: the frontend subsystem (code_8010E0D0, code_80110520,
+# code_80112830, code_80114740, code_80117020, code_80118B70, code_80145680,
+# code_8014A5C0, code_801EAB30). notes/subsystems/frontend.md has the screens
+# and their flow.
+# kind	old	new	scope	evidence
+#
+# ---- the front end's state machine (code_8010E0D0.c) ----------------------
+# The table D_801E58BC holds 13 States; each State's seven slots are run in
+# turn by func_8010F9C0, a handler returning non-zero advancing to the next.
+# Each screen below is named from the text it draws (code_801EAB30.c's
+# tables) and the state its menu items lead to.
+var	D_801E58BC	gMenuStates	-	the 13-entry State table func_8010F9C0 indexes with D_801E58B4 and calls funcs[D_801E58A8] of; each entry is one front-end screen
+var	D_801E58B4	gMenuState	-	func_8010F9C0 picks the State with it (D_801E58BC[D_801E58B4]); func_8010FC10 moves it to D_801E58A4 once the seven slots are run; doMenu builds the backdrop for every value but 0 (the logos)
+var	D_801E58A8	gMenuStep	-	func_8010F9C0 calls D_801E58BC[..].funcs[D_801E58A8] and func_8010FC10 steps it, wrapping at 7 (the number of handler slots in a State)
+var	D_801E58A4	gMenuNextState	-	func_801100B8 stores the chosen item's unk10 (the state it leads to; 13 = stay) and 1 on back; func_8010FC10 copies it into D_801E58B4 when the current state's slots run out, and re-arms it with 13
+var	D_801F613C	gMenuItemCount	-	func_8010F9C0 stores the current State's count in it each tick; func_801100B8 bounds the cursor's downward move with it
+var	D_801E58A0	gMenuTimer	-	f32 incremented by 1 every func_8010F9C0 tick; every screen's pulse and sway is sinf(D_801E58A0 * k)
+func	func_8010F9C0	menuRunState	-	one tick of the State table: picks D_801E58BC[D_801E58B4], skips empty slots, calls funcs[D_801E58A8](input, state) and advances on non-zero; doMenu calls it once per tick
+func	func_8010FC10	menuNextStep	-	increments the slot index it is given; past slot 6 it switches D_801E58B4 to the queued next state (D_801E58A4) and re-arms the queue with 13
+func	func_801100B8	menuNavigate	-	the generic menu handler every screen calls: eases the cursor sprite towards items[cur], then on input code 0/1 moves cur down/up over the items (with the 0xD4 click), 4 selects (queues items[cur].unk10, sound 0xD8), 5 backs out to state 1 (sound 0xD9)
+var	D_801E6590	gMenuStickDelay	-	doMenu: set to 6 when the stick passes 40 and counted down each tick; the stick is read only while it is 0
+var	D_801E5898	gMenuReady	-	cleared by func_8010F23C, set by func_8010F520 once the last swinging object has settled (stage >= 3); doMenu turns A/B into input codes 4/5 only while it is set
+var	D_801E65B0	gMenuActive	-	every screen's init sets it to 1 and every exit path clears it; the save-slot screen runs func_801100B8 and reads the stick only while it is set
+var	D_801E589C	gPracticeMode	-	set to 1 by the practice entry (func_8010E174, "practice"), cleared by the title screen; code_8011C7F0 returns to game mode 1 (the front end) at the end of a level while it is set
+#
+# The cursor sprite (D_801F9208 is flow's: code_8011C7F0.c defines it).
+var	D_801F63FC	gMenuCursorX	-	func_801100B8: the current item's x (plus D_801E6598) as an integer, which the cursor sprite's x eases a third of the way towards each tick
+var	D_801F6400	gMenuCursorY	-	func_801100B8: the current item's y, which the cursor sprite's y eases towards
+var	D_801E6598	gMenuCursorXOff	-	added to the item's x in func_801100B8; the save-slot screen sets it to 40 while its yes/no prompt is up
+var	D_801E5890	gMenuCursorScale	-	func_801100B8 steps the cursor sprite's two scales by 120 towards it; set to 300 when an item is chosen and back to 1024 once the scale is under 350
+#
+# The two fade sprites ("fade1.bmp", "fade2.bmp") that slide across the
+# screen between states.
+func	func_8010E2F4	menuFadeLoad	-	loads "fade1.bmp" and "fade2.bmp" into D_801F6440[0..1], parks them off screen left and right, sets D_801E64CC
+func	func_8010E2B4	menuFadeFree	-	frees the two fade sprites (func_8011FF08 on D_801F6440[0], [1]) and clears D_801E64CC
+func	func_8010E400	menuFadeClose	-	puts the fade sprites at -220 / 520 and starts them moving together (direction +1, speed 1.2), alpha D_801F6528 to 0xFF; every screen calls it when an item is chosen
+func	func_8010E560	menuFadeOpen	-	puts the fade sprites at 178 / 122 and starts them moving apart (direction -1, speed 1.5); every screen's init calls it
+func	func_8010E6AC	menuFadeUpdate	-	moves the fade sprites by the speed (x1.16 a tick) in the direction until they are apart or meet, setting D_801E64C8 when the move is done; doMenu calls it every tick
+var	D_801F6440	gMenuFadeSprites	-	the two ObjB func_8010E2F4 loads with "fade1.bmp" and "fade2.bmp"
+var	D_801E64CC	gMenuFadeLoaded	-	set by func_8010E2F4 and cleared by func_8010E2B4; func_8010E400/func_8010E560 load the sprites only while it is 0
+var	D_801E64C0	gMenuFadeDir	-	+1 from func_8010E400 (closing), -1 from func_8010E560 (opening); func_8010E6AC moves the sprites by speed * D_801E64C0
+var	D_801E64C4	gMenuFadeSpeed	-	1.2 / 1.5 from func_8010E400 / func_8010E560; func_8010E6AC multiplies it by 1.16 every step
+var	D_801E64C8	gMenuFadeDone	-	func_8010E6AC sets it, then clears it while the sprites are still moving; every screen's exit handler waits for it (returns 0 until it is set)
+var	D_801F6528	gMenuFadeAlpha	-	set to 0xFF by func_8010E400 and stepped down by 10 a tick by func_8010E6AC while the fade closes; the credits draw their text with its low byte (D_801F652B)
+var	D_801E5894	gMenuExitFade	-	func_8010E6AC stops the fade sprites at y 120 (over the screen) instead of 520 while it is set, and fades the music (D_801E7658 into func_801C066C(2, ..)); set by the choices that leave the front end (practice, demo, a new game, continue)
+#
+# The boot logos (state 0) and the menu scene.
+func	func_8010E86C	logoScreens	-	state 0's first handler, one call a tick: builds a "Backdrop" with "n64.bmp" (or "licence.bmp" when D_80000300 is set) that fades in; a press after tick 125 swaps in "licence.bmp", a second after 250 frees it and returns 1
+var	D_801E64D4	gLogoTick	-	func_8010E86C's tick counter: 1 builds the backdrop, 2..69 fade it in, 125 and 250 the press windows
+var	D_801E64D8	gLogoScreen	-	func_8010E86C: 0 while "n64.bmp" is up, 1 once "licence.bmp" replaced it
+var	D_801F6098	gMenuBackdrop	-	the ObjC func_8010E86C and doMenu allocate as "Backdrop" ("n64.bmp"/"licence.bmp", "backgr.bmp"); killTitle frees it
+var	D_801F6040	gMenuLight	-	the LightNode doMenu sets up (func_801890EC, func_80188FD8) on the menu's first tick
+func	func_8010EB14	highlightPulse	-	colours D_801F6310 green and D_801F6388 cyan with alpha D_801E64B8 and its complement, D_801E64B8 chasing a random target D_801E64BC (randInt(0xFF)) by -6/+5 a tick
+var	D_801E64B8	gHighlightAlpha	-	func_8010EB14: the first highlight sprite's alpha (the second gets ~it), stepped towards D_801E64BC
+var	D_801E64BC	gHighlightTarget	-	func_8010EB14: the random alpha D_801E64B8 chases, redrawn by randInt(0xFF) once reached
+var	D_801F6310	gHighlightA	-	the ObjB func_8010EB14 colours (0, 0xFF, 0, alpha)
+var	D_801F6388	gHighlightB	-	the ObjB func_8010EB14 colours (0, 0xFF, 0xE6, ~alpha)
+#
+# The "FGObj" foreground objects: the banners and models each screen swings
+# in from off screen and out again.
+func	func_8010EEF8	fgObjCreate	-	allocates jalloc(0xE4, 1, "FGObj") into D_80269F40[D_801EC860++] and loads model `name` there with position, rotation, scale and alpha
+func	func_8010F94C	fgObjsFree	-	func_801625F0 and jfree on every D_80269F40[i] below D_801EC860, then D_801EC860 = 0
+var	D_80269F40	gFgObjs	-	the array func_8010EEF8 fills with its "FGObj" allocations (D_801EC860 counts them); every screen poses them
+func	func_8010F0B8	fgSwingInit	-	records the first n objects' rest x, y and rotation and sets the four swing slots to amplitude 300, speed 4, stage 1; every screen's init calls it before the objects swing in
+func	func_8010F1AC	fgSwingLeaveInit	-	records the objects' rest position and rotation and sets each speed to 3; every screen calls it with func_8010E400 when leaving
+func	func_8010F23C	fgSwingLeave	-	each object displaced from rest by its amplitude along its D_801E650C direction, the amplitude growing by a speed that grows 0.8 a tick (to 500), alpha falling as it grows; the exit handlers run it until the fade is done
+func	func_8010F520	fgSwingArrive	-	each object's amplitude shrinks (speed +0.8 a tick) and bounces back off 0 with D_801E64E8, its stage advancing each bounce; at stage 3 it is put at rest and D_801E5898 set; every screen's update runs it
+var	D_801F60A0	gFgSwingAmp	-	func_8010F0B8 sets [0..3] to 300; func_8010F23C grows and func_8010F520 shrinks them; the screens slide their text by the same values
+var	D_801F6430	gFgSwingSpeed	-	func_8010F0B8 sets [0..3] to 4, func_8010F1AC to 3; added to D_801F60A0 each tick and itself stepped by 0.8
+var	D_801F6128	gFgSwingStage	-	func_8010F0B8 sets [0..3] to 1; func_8010F520 counts each bounce and treats >= 3 as settled. [4] (0x801F6138) is a separate word the screens set (1, 2) to choose how the FADE alpha is computed
+var	D_801E650C	gFgSwingDir	-	per object 0/1 plus/minus y, 2/3 minus/plus x (func_8010F23C/func_8010F520's switch); every screen's init writes it
+var	D_801E652C	gFgRestX	-	func_8010F0B8/func_8010F1AC record unk34.x of each object here; the swing displaces from it
+var	D_801E654C	gFgRestY	-	as D_801E652C, unk34.y
+var	D_801E656C	gFgRestRot	-	as D_801E652C, unk78.y; the swing writes it plus amplitude / D_801E658C into unk78.x
+var	D_801E658C	gFgSwingRotDiv	-	10.0: func_8010F23C/func_8010F520 add amplitude / D_801E658C to the rest rotation
+var	D_801E64FC	gFgSwingDelay	-	{0, 8, 16, 24}: func_8010F520 moves object i only once D_801E64F8 has passed [i]
+var	D_801E64E8	gFgSwingBounce	-	{0.35, 0.3, 0.25, 0.2}: func_8010F520 reverses object i's speed scaled by [i] at each bounce
+var	D_801E64F8	gFgSwingTick	-	func_8010F520's tick counter, cleared by func_8010F0B8, compared with D_801E64FC
+var	D_801E6614	gBannerSpin	-	set to 6.28 for the item the cursor moves onto and decayed x0.9 a tick; the title, save-slot, options and difficulty screens put it in their banners' unk78.x
+var	D_801E6608	gBannerSwayOff	-	the screens animate their banners' rotation by sinf(D_801E58A0 * k) only while it is 0; set to 31 on entering a state, cleared by func_80112F58 / func_80118580
+#
+# Leaving the front end.
+func	func_8010FB30	actContGame	-	labels itself "actcontgame" to stopDrawing; killTitle, then stNewLevel(gGameState.level): the continue-game path (state 8)
+func	func_8010FB80	cheatStart	-	labels itself "cheatstart" to stopDrawing; killTitle, then game mode arg0 and loadLevel(1): reached for level select (mode 2) and time trial (mode 15)
+func	func_8010E174	practiceStart	-	state 11's handler (the title's "PRACTICE" item): labels itself "practice" to stopDrawing, clears save slot 6 and starts level 9
+func	func_8010E0D8	timeTrialStart	-	state 12's handler (the title's "TIME TRIAL" item): once the fade is done, func_8010FB80(0xF), game mode 15 being timeTrial
+func	func_8011A85C	contGameStart	-	state 8's handler (the save slots' "CONTINUE"): once the fade is done, clears both framebuffers and calls func_8010FB30 ("actcontgame")
+func	func_8011A900	levelSelectStart	-	state 9's handler (the title's hidden item 0): once the fade is done, func_8010FB80(2), game mode 2 being levelSelect
+#
+# State 1: the title menu (code_80112830.c), "START", "PRACTICE", "OPTIONS",
+# "TIME TRIAL" (D_801EAD20[0..2], D_801EADB0[2]).
+func	func_80112830	titleEnter	-	state 1's slot 0: loads the menu cursor sprite ("glob01.bmp") if it is not loaded, sets font 0
+func	func_801128C8	initTitleWait	-	state 1's slot 1; labels itself "inittitlewait" to startDrawing; builds the four "newwave.ndo" banners ("TitA1") and the "newglove.ndo" glove
+func	func_80112F58	titleStartSway	-	state 1's slot 2: one func_80112F80 tick, then D_801E6608 = 0 (the banners start swaying)
+func	func_80112F80	titleUpdate	-	state 1's slot 3, every tick: draws "START", "PRACTICE", "OPTIONS", "TIME TRIAL", sways the banners, counts the idle timeout into state 7, runs func_801100B8
+func	func_80112E18	titleExit	-	state 1's slot 6: runs func_80112F80 and the swing-out until the fade is done, then frees the objects and calls the chosen item's callback
+func	func_801145A4	titleDemoStart	-	state 7's handler, entered when the title's idle timer runs out: sets the demo state D_801EC7F0 to 2 (playback) and starts the next of levels 10, 16, 20, 25, 30 or the fly-through (func_8012BEE0), in rotation
+var	D_801E6628	gTitleIdleTimer	-	func_80112F80: reset to 600 by any input, decremented each tick; at 0 the next state is 7 (func_801145A4, the demo)
+var	D_801E662C	gDemoIndex	-	func_801145A4 switches on it (levels 10, 16, 20, 25, 30, the fly-through) and steps it modulo 6
+var	D_801E660C	gTitleBannerXOff	-	-40: func_801128C8 adds it to the four title banners' x
+var	D_801E65C8	gTitleItemBrightTarget	-	func_80112F80: 0xFF for the selected entry, 0xB4 otherwise; D_801E65D8[i] steps by 2 towards it
+var	D_801E65D8	gTitleItemBright	-	func_80112F80: steps towards D_801E65C8[i]; the selected entry's alpha is scaled by it
+var	D_801E6624	gTitleTextR	-	func_80112F80 passes it as the red of every title entry's textPrint
+var	D_801E6625	gTitleTextG	-	as D_801E6624, green
+var	D_801E6626	gTitleTextB	-	as D_801E6624, blue
+#
+# State 2: the save slots (code_80110520.c).
+func	func_80112338	slotSelInit	-	state 2's slot 0: three "newwave.ndo" banners and the six "saveslot.bmp" sprites, then one func_80110598 tick
+func	func_80110598	slotSelUpdate	-	state 2's slot 3, every tick: draws the six slots (names or "EMPTY") and "CONTINUE", "NEW GAME", "COPY SLOT"/"PASTE SLOT"/"CANCEL" or the erase prompt ("ARE YOU SURE?", "THIS WILL ERASE YOUR SLOT!"), with the slot's "%i%% COMPLETE" and "SCORE: %i - %i LIVES"
+func	func_801126C4	slotSelDone	-	state 2's slot 6; labels itself "slotseldone" to stopDrawing; frees the six slot sprites and calls the chosen item's callback
+func	func_80110520	slotSelCopyToggle	-	the "COPY SLOT" item's callback (D_801E58BC[2].items[3]): the first press remembers the slot under the cursor as the source, the second asks to overwrite if the cursor moved
+func	func_80112808	saveSlotIsEmpty	-	gSaveSlots[slot].unk00 == 0xD; func_80110598 draws "EMPTY" for such a slot instead of its name
+var	D_801F65A8	gSlotSprites	-	the six ObjB func_80112338 loads with "saveslot.bmp"
+var	D_801E65A0	gSlotCopying	-	toggled by func_80110520; while set func_80110598 shows "PASTE SLOT"/"CANCEL" and moves the cursor over the slots
+var	D_801F6864	gSlotCopySrc	-	func_80110520 stores gSaveSlotIndex in it on the first press; func_80110598 pastes gSaveSlots[D_801F6864] over the current slot
+var	D_801E65A4	gSlotPrompt	-	func_80110598 draws "ARE YOU SURE?" / "THIS WILL ERASE YOUR SLOT!" and "YES"/"NO" while it is non-zero (1 overwrite, 2 erase, 3 confirmed)
+var	D_801E65A8	gSlotPicking	-	func_80110598: set when one of the three buttons was chosen and the cursor moves over the slots; the slot's completion and score are shown while it is set
+var	D_801F6860	gSlotAction	-	func_80110598: the button chosen before picking a slot (1 CONTINUE, 2 NEW GAME, 3 COPY SLOT)
+var	D_801E65B4	gSlotRowY	-	35: func_80110598 and func_80112338 place the slot sprites, names and buttons relative to it
+var	D_801E65B8	gSlotStickDelay	-	func_80110598: set to 8 when the stick moves the slot cursor, counted down; the stick is read only at 0
+#
+# State 3: the options (code_80117020.c): two volume sliders, "CREDITS",
+# "HI SCORES".
+func	func_80118590	optionsInit	-	state 3's slot 1: the two rows of sixteen "sliderbit.bmp", four "newwave.ndo" banners, the "newglove.ndo" glove, "horn0001.bmp" and "note0001.bmp"
+func	func_80118580	optionsStartSway	-	state 3's slot 2: D_801E6608 = 0 (the banners start swaying)
+func	func_801170DC	optionsUpdate	-	state 3's slot 3, every tick: the stick moves the selected slider, draws "CREDITS", "HI SCORES" and the "OPTIONS" heading, runs func_801100B8
+func	func_80117020	optionsExit	-	state 3's slot 6: runs func_801170DC and the swing-out until the fade is done, then frees the sliders, horn and note
+var	D_801E65C4	gMusicVolume	-	0..160, the slider beside "note0001.bmp" (D_801F6E38); code_8011C7F0 scales it by 0x7FFF / 160 into D_801E7658, which goes to func_801C066C(2, ..), and saves it in the save slot's unk1A
+var	D_801E65C0	gSfxVolume	-	0..160, the slider beside "horn0001.bmp" (D_801F7578), the one that plays a sound (func_801C08E4(0x83, ..)) as it moves; code_8011C7F0 scales it into D_801E765A for func_801C066C(1, ..) and saves it in the slot's unk18
+var	D_801F6E38	gMusicSlider	-	the sixteen "sliderbit.bmp" ObjB at y 80, dimmed past D_801E65C4
+var	D_801F7578	gSfxSlider	-	the sixteen "sliderbit.bmp" ObjB at y 110, dimmed past D_801E65C0
+var	D_801F6DC0	gOptionsNote	-	the ObjB func_80118590 loads with "note0001.bmp", pulsing while slider 0 is selected
+var	D_801F7CB8	gOptionsHorn	-	the ObjB func_80118590 loads with "horn0001.bmp", pulsing while slider 1 is selected
+var	D_801E66B4	gSfxClickDelay	-	func_801170DC: 5 frames between the clicks the sound-effects slider plays while it moves
+#
+# State 4: the records (code_80114740.c): "HI SCORES" and each world's
+# "BEST TIMES".
+func	func_801151C8	recordsInit	-	state 4's slot 0: the "titleboxb.ndo"/"titleboxbf.ndo" boxes and the "arrow.bmp"/"arrowrev.bmp" sprites, page -1
+func	func_80115CE4	recordsUpdate	-	state 4's slot 1, every tick: "HI SCORES" (gHiScores, "%lu") on page -1 or a world's "BEST TIMES" (func_8011541C) on 0..5; the stick turns the page
+func	func_80115144	recordsExit	-	state 4's slot 3: runs func_80115CE4 and the swing-out until the fade is done, then frees the arrows and objects
+func	func_8011541C	recordsDrawTimes	-	draws one world's title and five rows of stage label, name ("%3s") and "%i:%02i" time from the D_801E6790 best-time records first..first+4
+var	D_801F6CC8	gRecordsArrows	-	the two ObjB func_801151C8 loads with "arrow.bmp" and "arrowrev.bmp"
+var	D_801E6644	gRecordsPage	-	func_80115CE4: -1 the high scores, 0..5 a world's best times
+var	D_801E6648	gRecordsNextPage	-	func_80115CE4: the page the stick asked for; it becomes D_801E6644 once the old page has dropped away
+var	D_801E6640	gRecordsConfirmReset	-	func_80115CE4: while set, input 4 copies the defaults over the page shown (gHiScoresDefault, D_801E6850) and 4 or 5 clears it
+var	D_801E6698	gRecordsSlide	-	func_80115CE4/func_8011541C: the rows' sideways offset, bouncing to 0 and dropping past 250 on a page turn
+var	D_801E669C	gRecordsSlideSpeed	-	func_80115CE4: added to D_801E6698 each tick, reversed (x0.2) at each bounce
+var	D_801E6694	gRecordsBounces	-	func_80115CE4: counts D_801E6698's bounces; after two the slide stops
+var	D_801E66A0	gRecordsStickDelay	-	func_80115CE4: 40 ticks between page turns
+var	D_801E6638	gRecordsBoxScale	-	func_80115CE4: eases towards D_801E663C and scales the two boxes
+var	D_801E663C	gRecordsBoxScaleTarget	-	func_80115CE4: 1.2 on a page turn, back to 1.0 once D_801E6638 passes 1.14
+#
+# State 6: the credits (code_80114740.c), and the paged credits the
+# end-of-game code draws.
+func	func_80114C5C	creditsInit	-	state 6's slot 0 (the options' "CREDITS" item): resets the scroll, opens the fade
+func	func_80114CC0	creditsUpdate	-	state 6's slot 1, every tick: scrolls the D_801EAF00 credit records up the screen and returns to the title after the last
+func	func_80114F64	creditsExit	-	state 6's slot 2: keeps scrolling until the fade is done
+func	func_80114740	creditsPageInit	-	resets func_80114784's record indices and offsets; code_8012C5E0 calls it
+func	func_80114784	creditsPageDraw	-	draws the D_801EAF00 credits one heading and name at a time, sliding and fading each in and out; code_8012C5E0 calls it
+func	func_80116F4C	creditsEncode	-	textEncodeLarge on both strings of every D_801EAF00 record up to the "   " terminator
+var	D_801E6680	gCreditsScroll	-	func_80114CC0/func_80114F64: incremented each tick; record i is drawn at y = i * D_801E668C - D_801E6680 + 260
+var	D_801E668C	gCreditsLineGap	-	20: the y distance between credit records (func_80114CC0)
+#
+# State 5: the name entry; state 10: the difficulty (code_80118B70.c).
+func	func_80118B70	initNameScr	-	state 5's slot 0; labels itself "initnamescr" to startDrawing; sizes the character grid, the two "titleboxb" boxes, clears the name
+func	func_801198D0	nameScrUpdate	-	state 5's slot 1, every tick: "ENTER YOUR NAME" (or "NEW BEST TIME!") over the D_801E66C0 character grid; the stick moves the cursor, a button appends, deletes or ends
+func	func_8011A6EC	nameScrExit	-	state 5's slot 2: once the fade is done, writes the name into the level's best-time record in time-trial slots and saves
+func	func_80118D54	difficultyInit	-	state 10's slot 2: two "newwave.ndo" banners, then one func_801190BC tick
+func	func_801190BC	difficultyUpdate	-	state 10's slot 3, every tick: "SELECT DIFFICULTY", "EASY", "NORMAL", "BONUS LEVELS CLOSED" under EASY; choosing clears the save slot and sets its unk11 to the choice
+func	func_8011A99C	difficultyExit	-	state 10's slot 4: once the fade is done and a choice was made, clears the framebuffers and starts the new game (func_80118FE4)
+func	func_80118FE4	actStNg	-	labels itself "actstng" to stopDrawing: killTitle, copies the entered name into the save slot and D_801FA9A8, saveRecordSlot(0), stNewLevel(0x2E)
+func	func_80118FA4	strNotEqualN	-	1 at the first of n bytes where a and b differ, 0 if they agree to a terminator or for n bytes
+var	D_801E66C0	gNameChars	-	"ABCDEFGHIJKLMNOPQRSTUVWXYZ!?:-1234567890'.,*@ @$@\243": the grid func_801198D0 draws and picks from ('@' cells skipped, '$' rub out, 0xA3 end)
+var	D_801E66F4	gNameGlyphRubOut	-	"\202": func_801198D0 draws it for the grid's '$' (rub-out) cell
+var	D_801E66F8	gNameGlyphSpace	-	"\201": func_801198D0 draws it for the grid's ' ' cell
+var	D_801E66FC	gNameGlyphEnd	-	"\200": func_801198D0 draws it for the grid's 0xA3 (end) cell
+var	D_801E6700	gNameBuf	-	the name being entered (three characters and a terminator), drawn by func_801198D0 and copied into the save slot / best-time record
+var	D_801E6704	gNameCursor	-	func_801198D0: the index into D_801E66C0 under the cursor
+var	D_801E6708	gNameRows	-	5: func_801198D0 draws the grid as D_801E6708 rows; func_80118B70 divides the alphabet's length by it into D_801F7D34
+var	D_801F7D34	gNameCols	-	func_80118B70: strlen(D_801E66C0) / D_801E6708, the grid's columns
+var	D_801E670C	gNameGridX	-	70: the grid's left x in func_801198D0
+var	D_801E6710	gNameGridY	-	80: the grid's top y in func_801198D0
+var	D_801E6714	gNameTextX	-	140: where func_801198D0 draws the name so far
+var	D_801E6718	gNameTextY	-	180: as D_801E6714, y
+var	D_801E671C	gNameStickDelay	-	func_801198D0: seven ticks between cursor moves
+var	D_801E6724	gNameDone	-	func_801198D0: set when the end cell is taken; no further cell is taken while it is set
+var	D_801E6720	gDifficultyChosen	-	func_801190BC sets it when EASY or NORMAL is chosen; func_8011A99C starts the game only then
+var	D_801E672C	gDifficultyNoteAlpha	-	func_801190BC: the alpha of "BONUS LEVELS CLOSED", rising by 30 while EASY is selected and falling otherwise

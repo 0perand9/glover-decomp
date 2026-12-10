@@ -110,26 +110,26 @@ extern u8 D_80106E2C[];
 extern u8 D_80106E4C[];
 extern u8 D_80106E54[];
 extern u8 D_80106E78[];
-extern s32 D_801E5894;
-extern s32 D_801E5898;
-extern s32 D_801E589C;
-extern f32 D_801E58A0;
-extern s32 D_801E58A4;
-extern s32 D_801E58A8;
-extern s32 D_801E58B4;
+extern s32 gMenuExitFade;
+extern s32 gMenuReady;
+extern s32 gPracticeMode;
+extern f32 gMenuTimer;
+extern s32 gMenuNextState;
+extern s32 gMenuStep;
+extern s32 gMenuState;
 extern s32 D_801E58B8;
-extern s32 D_801E64C0;
-extern s32 D_801E64C8;
+extern s32 gMenuFadeDir;
+extern s32 gMenuFadeDone;
 
 /* The four swing slots' kinds, src/code_8010E0D0.c's array. (code_80110520.c) */
-extern s32 D_801E650C[];
+extern s32 gFgSwingDir[];
 
-extern f32 D_801E6598;
-extern s32 D_801E65B0;
-extern s32 D_801E65C0;
-extern s32 D_801E65C4;
-extern s32 D_801E6608;
-extern f32 D_801E6614[4];
+extern f32 gMenuCursorXOff;
+extern s32 gMenuActive;
+extern s32 gSfxVolume;
+extern s32 gMusicVolume;
+extern s32 gBannerSwayOff;
+extern f32 gBannerSpin[4];
 
 /* The alpha last sent to the RDP. s16 by the ROM: as u16 func_80143AFC
  * (code_801425D0.c) changes; code_80139D70.c, which had u16, is identical
@@ -150,7 +150,7 @@ extern ListC D_8028F350;
 extern ListJ D_80299250;
 /* The default best times, D_801E6790's backup: six-byte records at alignment
  * 2, the layout four files call LevelBest (code_8011C7F0.c's comment has it).
- * A complete type and not `u8[]`, because code decides it: func_80115CE4
+ * A complete type and not `u8[]`, because code decides it: recordsUpdate
  * (code_80114740.c, -O2) copies five records at a time with inline
  * lwl/lwr words and an `lh`/`sh` tail (0x80116B08..0x80116B7C), which cc1
  * emits for memcpy only when BOTH declarations are known to be 2-aligned; a
@@ -184,7 +184,7 @@ extern s16 D_801E76DC;
 
 /* The default high-score table, gHiScores's backup: six 8-byte records,
  * code_8011C7F0.c's HiScore. Typed for the same reason as D_801E6850 above:
- * func_80115CE4 copies the 0x30 bytes with a word-aligned loop
+ * recordsUpdate copies the 0x30 bytes with a word-aligned loop
  * (0x80116AC0..0x80116AEC) and no run-time alignment test. */
 extern HiScore gHiScoresDefault[];
 
@@ -325,29 +325,29 @@ extern u64 D_801F43D0;
 
 /* The .bss of src/code_8010E0D0.c, all of it, in address order: that file
  * defines it above its #include of this header (the .bss rule). */
-extern LightNode D_801F6040;
-extern ObjC *D_801F6098;
-extern f32 D_801F60A0[4];
+extern LightNode gMenuLight;
+extern ObjC *gMenuBackdrop;
+extern f32 gFgSwingAmp[4];
 extern u8 D_801F60B0[0x78];
 /* [0..3] are the swing stages. [4] is the word splat labels D_801F6138, and
- * it has to be reached through this array: func_8010F520 loads it as
- * 0x10($s2) off the register holding &D_801F6128[0], which only an address
+ * it has to be reached through this array: fgSwingArrive loads it as
+ * 0x10($s2) off the register holding &gFgSwingStage[0], which only an address
  * expressed against the same symbol can become -- as a separate
  * `extern s32 D_801F6138` that function is 270 words against 267. Whether the
  * original was a longer array or a struct of {s32[4]; s32} the codegen does
  * not say (both spellings are byte-identical). Nothing shows the word after
- * it, D_801F613C, to belong to the same object, so that one stays a scalar. (code_8010E0D0.c) */
-extern s32 D_801F6128[5];
-extern s32 D_801F613C;
+ * it, gMenuItemCount, to belong to the same object, so that one stays a scalar. (code_8010E0D0.c) */
+extern s32 gFgSwingStage[5];
+extern s32 gMenuItemCount;
 extern u8 D_801F6140[0x1D0];
-extern ObjB D_801F6310;
-extern ObjB D_801F6388;
-extern s32 D_801F63FC;
-extern s32 D_801F6400;
+extern ObjB gHighlightA;
+extern ObjB gHighlightB;
+extern s32 gMenuCursorX;
+extern s32 gMenuCursorY;
 extern u8 D_801F6408[0x28];
-extern f32 D_801F6430[4];
-extern ObjB D_801F6440[2];
-extern s32 D_801F6528;
+extern f32 gFgSwingSpeed[4];
+extern ObjB gMenuFadeSprites[2];
+extern s32 gMenuFadeAlpha;
 
 /* The .bss of src/code_80112830.c, in address order (the .bss rule). */
 extern ObjB D_801F69D0[6];
@@ -370,7 +370,7 @@ extern f32 D_801F6CB8;
 extern f32 D_801F6CBC;
 extern s32 D_801F6CC0;
 extern s32 D_801F6CC4;
-extern ObjB D_801F6CC8[2];
+extern ObjB gRecordsArrows[2];
 extern s32 D_801F6DB0;
 
 /* The seven globals of src/code_8011AB30.c's .bss, in order. That file
@@ -475,7 +475,7 @@ extern Vec3f D_8025D678;
 
 /* A table of actor pointers: func_801431AC walks it after the three lists
  * below (five files). */
-extern Actor *D_80269F40[];
+extern Actor *gFgObjs[];
 
 /* The three lists of actors (ActorList in include/structs.h has the evidence
  * that each is one object with its count): chained through unk10/unk14,

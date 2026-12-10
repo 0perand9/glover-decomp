@@ -2372,7 +2372,7 @@ void func_80195D50(Unk300 *o) {
     switch (o->actor.unk20) {
     case 0x27:
         func_80177A14(gGameState[0].unk03 * 4 + 0x20 + randInt(2));
-        func_8010F94C();
+        fgObjsFree();
         n = func_801AA5BC(0xF);
         n->act.unk34 = o->actor.unk34;
         n->act.unk9C = D_801ED3D0;

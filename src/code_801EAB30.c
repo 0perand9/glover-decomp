@@ -91,7 +91,7 @@ char *D_801EAB78[3][3] = {
  * new initialiser's strings start. */
 char *D_801EAB9C[3] = { "TIME UP", "TEMPS ECOULE", "ZEIT ABGELAUFEN" };
 /* The six world names, then the five stage names of a world -- code_80114740:
- * func_80115CE4 rows 0..5, func_8011541C rows 6..10 (it once had the stage
+ * recordsUpdate rows 0..5, recordsDrawTimes rows 6..10 (it once had the stage
  * names as a D_801EABF0 of their own; their strings lie below the world
  * names', so they are rows of this initialiser). */
 char *D_801EABA8[11][3] = {
@@ -170,7 +170,7 @@ char *D_801EAD20[12][3] = {
     { "NO LEVELS COMPLETE", "PAS DE NIVEAU TERMINE", "KEINE LEVEL ABGESCHLOSSEN" },
 };
 
-/* The difficulty screen -- code_80118B70 (func_801190BC: rows 0, 1, 4),
+/* The difficulty screen -- code_80118B70 (difficultyUpdate: rows 0, 1, 4),
  * code_80112830 and code_8011C7F0 (row 2, "TIME TRIAL"). Rows 1, 2 and 4
  * were D_801EADBC, D_801EADC8 and D_801EADE0. */
 char *D_801EADB0[5][3] = {
@@ -181,12 +181,12 @@ char *D_801EADB0[5][3] = {
     { "SELECT DIFFICULTY", "CHOIX DIFFICULTE", "SCHWIERIGKEITSGRAD" },
 };
 
-/* "CREDITS" -- code_80117020 (func_801170DC). */
+/* "CREDITS" -- code_80117020 (optionsUpdate). */
 char *D_801EADEC[3] = { "CREDITS", "CREDITS", "ABSPANN" };
 /* The save-slot screen's messages and the shared ones behind them --
- * code_80110520 (func_80110598, rows 0..12), row 10 "BACK" in five files,
+ * code_80110520 (slotSelUpdate, rows 0..12), row 10 "BACK" in five files,
  * rows 13 and 14 in code_8011C7F0 (timeTrial) and code_80118B70
- * (func_801190BC). Row 10 was D_801EAE70 and row 14 D_801EAEA0.
+ * (difficultyUpdate). Row 10 was D_801EAE70 and row 14 D_801EAEA0.
  * timeTrial's notes measured the extent from the other side: 0x801EAE94
  * belongs to this array, 0x801EAEAC (the next table) does not. */
 char *D_801EADF8[15][3] = {
@@ -221,8 +221,8 @@ char *D_801EAEAC[6][3] = {
 /* "GO!" -- code_8012C5E0. */
 char *D_801EAEF4[3] = { "GO!", "PARTEZ!", "LOS!" };
 /* The credits, two strings to a record: a heading or "" in unk00, a name or
- * "" in unk04 -- code_80114740 (func_80114784, func_80114CC0, func_80114F64,
- * func_80116F4C) and code_8012C5E0 (func_801320E8). The scrolling list ends
+ * "" in unk04 -- code_80114740 (creditsPageDraw, creditsUpdate, creditsExit,
+ * creditsEncode) and code_8012C5E0 (func_801320E8). The scrolling list ends
  * at the record whose second string is "   " (0x801EB4F0); the seven records
  * behind it ("THE END" among them) and the closing {0, 0} are read by
  * nothing that indexes from here, but the strings show they belong to this

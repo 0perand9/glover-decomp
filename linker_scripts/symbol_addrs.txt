@@ -1014,41 +1014,41 @@ D_80105F20 = 0x80105F20; // function_owner:jallocCheck
 // the owner is named. cc1 merges identical string constants within a file and
 // emits the one copy in the chunk of the FIRST function that uses it, and the
 // owner named here is the first referencing function in text order every
-// time: "fade1.bmp"/"fade2.bmp" are named by func_8010E2F4, func_8010E400 and
-// func_8010E560, "Backdrop" by func_8010E86C and doMenu; "licence.bmp"
+// time: "fade1.bmp"/"fade2.bmp" are named by menuFadeLoad, menuFadeClose and
+// menuFadeOpen, "Backdrop" by logoScreens and doMenu; "licence.bmp"
 // and "domenu" have one referencing function each.
 //
-// The assembler-pooled double at 4 mod 8: func_801100B8's 4294967296.0 (the
+// The assembler-pooled double at 4 mod 8: menuNavigate's 4294967296.0 (the
 // unsigned-to-double fix-up constant) sits at 0x801001EC, directly behind
 // doMenu's last float, 1.0f at 0x801001E8. spimdisasm cuts doubles at
 // 8-aligned addresses, so it reads 0x801001E8 as one f64 and puts
-// func_801100B8's first four bytes in doMenu's chunk. Typing the two
+// menuNavigate's first four bytes in doMenu's chunk. Typing the two
 // words as f32 puts the cut where the function boundary is.
 //
 // All 22 of those functions are C now and emit these literals themselves, so
 // the entries are inert; they are what makes the run split correctly again if
 // one of the functions ever goes back to a GLOBAL_ASM pragma.
-D_801000D0 = 0x801000D0; // type:asciz size:0xC function_owner:func_8010E2F4
-D_801000DC = 0x801000DC; // type:asciz size:0xC function_owner:func_8010E2F4
-D_80100130 = 0x80100130; // type:asciz size:0xC function_owner:func_8010E86C
-D_80100144 = 0x80100144; // type:asciz size:0xC function_owner:func_8010E86C
+D_801000D0 = 0x801000D0; // type:asciz size:0xC function_owner:menuFadeLoad
+D_801000DC = 0x801000DC; // type:asciz size:0xC function_owner:menuFadeLoad
+D_80100130 = 0x80100130; // type:asciz size:0xC function_owner:logoScreens
+D_80100144 = 0x80100144; // type:asciz size:0xC function_owner:logoScreens
 D_801001D0 = 0x801001D0; // type:asciz size:0x8 function_owner:doMenu
 D_801001E8 = 0x801001E8; // type:f32 size:0x4 function_owner:doMenu
-D_801001EC = 0x801001EC; // type:f32 size:0x4 function_owner:func_801100B8
+D_801001EC = 0x801001EC; // type:f32 size:0x4 function_owner:menuNavigate
 
 // code_80114740 owns rcsid run 5 (ROM 0x1624..0x1838) and code_80118B70 run 7
 // (ROM 0x1A94..0x1C24). With `compiler: IDO` spimdisasm does not migrate
 // these strings on their references alone, so the owner is named; each lies
 // in its owner's chunk between the pools of the functions on either side.
-// "%6s" and "%3s" are func_8011541C's, five references each. "actstng" is
-// named by func_80118FE4 and func_8011A99C; cc1 emits one copy, with the
+// "%6s" and "%3s" are recordsDrawTimes's, five references each. "actstng" is
+// named by actStNg and difficultyExit; cc1 emits one copy, with the
 // first function to use it. 0x80100BA0 and 0x80100BA4 are "M" and " ",
-// which func_801198D0 reads a byte of.
-D_801006F0 = 0x801006F0; // type:asciz size:0x4 function_owner:func_8011541C
-D_801006F4 = 0x801006F4; // type:asciz size:0x4 function_owner:func_8011541C
-D_80100AF4 = 0x80100AF4; // type:asciz size:0x8 function_owner:func_80118FE4
-D_80100BA0 = 0x80100BA0; // type:asciz size:0x4 function_owner:func_801198D0
-D_80100BA4 = 0x80100BA4; // type:asciz size:0x4 function_owner:func_801198D0
+// which nameScrUpdate reads a byte of.
+D_801006F0 = 0x801006F0; // type:asciz size:0x4 function_owner:recordsDrawTimes
+D_801006F4 = 0x801006F4; // type:asciz size:0x4 function_owner:recordsDrawTimes
+D_80100AF4 = 0x80100AF4; // type:asciz size:0x8 function_owner:actStNg
+D_80100BA0 = 0x80100BA0; // type:asciz size:0x4 function_owner:nameScrUpdate
+D_80100BA4 = 0x80100BA4; // type:asciz size:0x4 function_owner:nameScrUpdate
 //
 // Every 8-byte constant in runs 3, 4, 5 and 7 is typed as an f32 pair. Some
 // of the pools are the period assembler's, with doubles at 4 mod 8
@@ -1620,7 +1620,7 @@ D_80106FC4 = 0x80106FC4; // type:f32 size:0x4
 // 0x801E6714 is a word of the name entry screen's block (0x801E6704..0x801E6724,
 // all words). The ROM reaches it only through its low half, `lh` of
 // 0x801E6716 for an s16 argument (0x80119F50), so splat names that half.
-D_801E6714 = 0x801E6714; // size:0x4
+gNameTextX = 0x801E6714; // size:0x4
 
 // code_80147000 owns rcsid run 22, ROM 0x7160..0x7434 (vram 0x80106160..
 // 0x80106434). All 57 of its functions are C and write their constants as
@@ -1631,7 +1631,7 @@ D_801E6714 = 0x801E6714; // size:0x4
 // any of acosTableLerp, quatSlerp, quatToAxisAngle is returned to a
 // pragma.)
 
-// func_80112F80's six ObjB (0x74 each) directly ahead of D_801F6C88. The ROM
+// titleUpdate's six ObjB (0x74 each) directly ahead of D_801F6C88. The ROM
 // only ever addresses their unk0C (0x801F69DC, stepped by 0x74), so splat
 // names that address and not the array's; the C names the array.
 D_801F69D0 = 0x801F69D0; // size:0x2B8
@@ -1748,16 +1748,16 @@ gGameState = 0x801E7530; // size:0x60
 D_801E75B8 = 0x801E75B8; // size:0xC
 D_801E76A0 = 0x801E76A0; // size:0x3
 // src/code_80118B70.c and src/code_8011AB30.c's .data: the same reason.
-// 0x801E66FF is D_801E6700[-1] as func_801198D0 forms it (a C relocation
-// against D_801E6700); D_801E66FC's slot is its two bytes and cc1's pad.
-D_801E66FC = 0x801E66FC; // size:0x4
-D_801E6700 = 0x801E6700; // size:0x4
-D_801E672C = 0x801E672C; // size:0x4
+// 0x801E66FF is gNameBuf[-1] as nameScrUpdate forms it (a C relocation
+// against gNameBuf); gNameGlyphEnd's slot is its two bytes and cc1's pad.
+gNameGlyphEnd = 0x801E66FC; // size:0x4
+gNameBuf = 0x801E6700; // size:0x4
+gDifficultyNoteAlpha = 0x801E672C; // size:0x4
 D_801E6752 = 0x801E6752; // defined:True
 // src/code_80112830.c's .data: three u8 the generated script set to numbers.
-D_801E6625 = 0x801E6625; // defined:True
-D_801E6626 = 0x801E6626; // defined:True
-D_801E662C = 0x801E662C; // defined:True
+gTitleTextG = 0x801E6625; // defined:True
+gTitleTextB = 0x801E6626; // defined:True
+gDemoIndex = 0x801E662C; // defined:True
 // The two text-less tables at the bottom of .data (src/code_801D41D0.c,
 // src/code_801DDE20.c): their sizes, so that splat writes their interiors
 // (D_801DDE22, D_801D8FF0) as offsets and not as numbers.
@@ -1828,10 +1828,10 @@ D_801ED393 = 0x801ED393; // defined:True
 D_801ED65A = 0x801ED65A; // defined:True
 D_801ED400 = 0x801ED400; // size:0x8
 D_801ED40C = 0x801ED40C; // size:0x20
-// src/code_8010E0D0.c's .bss: D_801F6528 given its size so that its low byte
+// src/code_8010E0D0.c's .bss: gMenuFadeAlpha given its size so that its low byte
 // (D_801F652B, which hardcoded_syms.txt names as an offset) is not written as
 // a number.
-D_801F6528 = 0x801F6528; // size:0x4
+gMenuFadeAlpha = 0x801F6528; // size:0x4
 // Names given by tools/rename.py (notes/names/*.tsv) to symbols the
 // generated assembly still refers to.
 debugPrint = 0x80139D70; // type:func defined:True
@@ -1850,3 +1850,4 @@ gJalloc = 0x8025D690; // defined:True
 gCrcTable = 0x801FB2A0; // defined:True
 gRandSeed = 0x801ED3F0; // defined:True
 gMtxStack = 0x80284870; // defined:True
+gFgObjs = 0x80269F40; // defined:True

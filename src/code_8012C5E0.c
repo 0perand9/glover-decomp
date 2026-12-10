@@ -216,8 +216,8 @@ void func_801B760C(Vec3f *v);
 f32 atan2Table(f32 y, f32 x);
 void func_801BC43C(void);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
-void func_80114784(void);
-void func_80114740(void);
+void creditsPageDraw(void);
+void creditsPageInit(void);
 f32 func_8015B524(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol *col);
 NodeJ *func_801B5458(s32 id);
 void func_80130620(Plat *o, s32 stop);
@@ -1613,21 +1613,21 @@ void func_80131424(void) {
                 func_8017DBA0(i)->act.unk28 |= 0x4000;
             }
         }
-        func_8010EEF8("panelback.ndo", 0.0f, 0.0f, 300.0f, 0.0f, 3.1415927f, 0.0f, 1.0f, 1.0f, 1.0f, 0);
+        fgObjCreate("panelback.ndo", 0.0f, 0.0f, 300.0f, 0.0f, 3.1415927f, 0.0f, 1.0f, 1.0f, 1.0f, 0);
     }
     if (D_802004E0 == 300) {
         D_802902D8.unk26 = 0;
     }
-    if (D_80269F40[1] != NULL && D_801FA73C == 0) {
-        D_80269F40[1]->unk34.z = MIN((D_802902D8.unk34.z - D_8028F8E0.unk34.z) * D_801E7748, 300.0f);
-        if (D_80269F40[1]->unk34.z >= 299.0f) {
+    if (gFgObjs[1] != NULL && D_801FA73C == 0) {
+        gFgObjs[1]->unk34.z = MIN((D_802902D8.unk34.z - D_8028F8E0.unk34.z) * D_801E7748, 300.0f);
+        if (gFgObjs[1]->unk34.z >= 299.0f) {
             D_801FA73C = 1;
         }
     }
     D_802902D8.unkDC->unk0C = 0.0f;
     D_802902D8.unkDC->unk4C = 0.0f;
     for (i = 0; i < D_801EC860; i++) {
-        func_8015C350(&D_80269F40[i]->unk9C, &D_80269F40[i]->unk78.x);
+        func_8015C350(&gFgObjs[i]->unk9C, &gFgObjs[i]->unk78.x);
     }
     D_802902D8.unk58.x = D_802902D8.unk58.y = D_802902D8.unk58.z = 0.0f;
     D_802902D8.unk34 = D_8028FBD8.unk508->act.unk34;
@@ -1678,10 +1678,10 @@ void func_80131424(void) {
             D_801FA750 = 0;
             D_801FA738 = D_801E7744;
         }
-        if (D_80269F40[0] != NULL) {
+        if (gFgObjs[0] != NULL) {
             if (D_801FA750 != 0) {
-                D_80269F40[0]->unk26 = D_80269F40[0]->unk26 + MIN(MAX(-20, (100 - D_80269F40[0]->unk26) / 4), 20);
-                col = (s8 *)D_80269F40[0]->unkC8->unk0C->unk14->unk18;
+                gFgObjs[0]->unk26 = gFgObjs[0]->unk26 + MIN(MAX(-20, (100 - gFgObjs[0]->unk26) / 4), 20);
+                col = (s8 *)gFgObjs[0]->unkC8->unk0C->unk14->unk18;
                 col[0] = sineWave(5.0f, D_802004E0, 0) * 63.0f + 192.0f;
                 col[1] = 0;
                 col[2] = 0;
@@ -1710,7 +1710,7 @@ void func_80131424(void) {
                 col[1] = sineWave(5.0f, D_802004E0, 80) * 63.0f + 192.0f;
                 col[2] = 192.0f - sineWave(6.0f, D_802004E0, 60) * 63.0f;
             } else {
-                D_80269F40[0]->unk26 = D_80269F40[0]->unk26 * 5 / 6;
+                gFgObjs[0]->unk26 = gFgObjs[0]->unk26 * 5 / 6;
             }
         }
         if (D_801FA750 == 0 && D_801F19B8 < 8 && D_801FA6FC == 0 && D_801FAA90[D_80202218].unk036[0] != 0) {
@@ -1806,7 +1806,7 @@ void func_801320E8(void) {
         levelExitRequest(0xF, 1, 1);
     }
     if (D_802004E0 > 20) {
-        func_80114784();
+        creditsPageDraw();
     }
 }
 
@@ -1832,7 +1832,7 @@ void func_80132648(void) {
     D_801EE8E4.x *= 2.0f;
     D_801EE8E4.z *= 2.0f;
     stNewLevel(0x2D);
-    func_80114740();
+    creditsPageInit();
     func_8014D548();
     D_801EC748 = 1;
 }

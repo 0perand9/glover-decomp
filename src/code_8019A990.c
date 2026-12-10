@@ -3637,7 +3637,7 @@ void func_801A44F8(Unk300 *o) {
     }
     if (o->ai.unk170 == 1) {
         if (o->ai.unk19E == 0) {
-            func_8010EEF8("panel.ndo", 0.0f, 0.0f, -300.0f, 0.0f, 3.1415927f, 0.0f, 1.0f, 1.0f, 1.0f, 0xFF);
+            fgObjCreate("panel.ndo", 0.0f, 0.0f, -300.0f, 0.0f, 3.1415927f, 0.0f, 1.0f, 1.0f, 1.0f, 0xFF);
             o->ai.unk19E = 8;
             D_8029F14C = 0;
             D_8029F150 = 0;

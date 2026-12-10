@@ -749,11 +749,11 @@ void func_801431AC(void) {
     D_801EC866 = 1;
     func_8013A874();
     for (i = 0; i < D_801EC860; i++) {
-        D_80269F40[i]->unk18 = 0;
-        if ((D_80269F40[i]->unkC8->unk0C->flags.h.h32 & 8) == 0) {
-            func_80189224(D_80269F40[i]);
+        gFgObjs[i]->unk18 = 0;
+        if ((gFgObjs[i]->unkC8->unk0C->flags.h.h32 & 8) == 0) {
+            func_80189224(gFgObjs[i]);
         }
-        func_801437E4(D_80269F40[i]);
+        func_801437E4(gFgObjs[i]);
     }
     gfxCloseTask(0, 0);
     profStop(3);
