@@ -9,15 +9,19 @@ baserom.z64   sha1 270be17b3c8da9b88a7b99c2a545b0bce16837f4   8,388,608 bytes
 
 ## Status
 
-**80.85% of the code segment is C**, byte-for-byte identical to the original ROM
-(as of 2026-12-09). Functions still in assembly: `func_80191284` and 109 IDO-compiled audio functions found on 2026-12-09
-in what had been counted as RSP microcode (`notes/FUNCTION_REGIONS.md`).
+**96.50% of the code segment is C**, byte-for-byte identical to the original ROM
+(`make progress`, 2026-12-09). **98.90%** of what can be C is: 24,400 B of
+the rest was assembly in the original too, and is built here from source
+that will never be C (the RSP microcode, libultra's `.s` objects, SN's
+exception code; the rule is in `tools/progress.py`'s docstring).
 
 ```
-built from C            812,716 B   80.85%
-built from assembly     192,512 B   19.15%
-code segment total    1,005,228 B
-                                    (+ 7,383,373 B of raw assets, excluded below)
+built from C                     970,008 B   96.50%
+built from assembly               35,172 B    3.50%
+  of which original assembly      24,400 B
+code segment total             1,005,180 B
+C, excluding original assembly   970,008 of 980,780 B   98.90%
+                                    (+ 7,383,421 B of raw assets, excluded below)
 ```
 
 | | game | SDK libraries | total |
@@ -39,7 +43,8 @@ figures above, and wrote C for twelve functions that had no source file at all
 (the frame profiler, six animation functions, `__udivmoddi4`, `__umoddi3`).
 Every SDK and compiler-runtime object is now complete.
 
-What the 19.48% is, measured from the linker map:
+What the assembly was at 19.48% (an earlier measurement; the data rows have
+shrunk since), from the linker map:
 
 | bytes | what | is it decompilation work? |
 |---|---|---|
