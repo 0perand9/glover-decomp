@@ -129,7 +129,7 @@ enum ExitReason {
     EXIT_RESTART = 24           /* the pause menu's restart (time trial) */
 };
 
-/* A save slot's unk11, gDifficulties' index (D_801EADB0's strings). */
+/* A save slot's unk11, gDifficulties' index (gMsgDifficulty's strings). */
 enum DifficultyLevel {
     DIFFICULTY_EASY,
     DIFFICULTY_NORMAL,

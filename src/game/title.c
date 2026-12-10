@@ -13,6 +13,7 @@
 #include "types.h"
 #include "actor.h"
 #include "anim.h"
+#include "cameo.h"
 #include "camera.h"
 #include "cheat.h"
 #include "debug.h"
@@ -29,6 +30,7 @@
 #include "messages.h"
 #include "objbank.h"
 #include "platform.h"
+#include "prof.h"
 #include "records.h"
 #include "savegame.h"
 #include "screen.h"
@@ -58,9 +60,7 @@ static u8       sDemoIndex;
 extern u8       D_801F1CD4[0x10];
 extern ScreenSpr     gMenuCursor;
 
-void setFlythru(void);
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-void cheatThrow(s32 arg0, s32 arg1);
 
 void titleEnter(void) {
     textSetFont(TEXT_FONT_BIG);
@@ -206,9 +206,6 @@ static u8 sTitleTextB = 0xFF;
 static s32 sTitleIdleTimer = 600;
 static u8 sDemoIndex = 0;
 
-void menuCameraOrbitUpdate(void);
-void profDraw(void);
-void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 f32  sinf(f32 x);
 
 #define ABS(x) ((x) > 0 ? (x) : -(x))
@@ -272,29 +269,29 @@ s32 titleUpdate(MenuInput *input, State *state) {
         }
         if (state->cur != i + 1) {
             if (i == 0) {
-                textPrint(gFgSwingAmp[1] + 199.0f, i * 35 + 53, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, TEXT_STATE_NEW, D_801EAD20[i][gGameState[0].language], TEXT_ALIGN_CENTER);
+                textPrint(gFgSwingAmp[1] + 199.0f, i * 35 + 53, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, TEXT_STATE_NEW, gMsgMenu[i][gGameState[0].language], TEXT_ALIGN_CENTER);
             }
             if (i == 1) {
-                textPrint(199.0f - gFgSwingAmp[0], i * 35 + 63, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, TEXT_STATE_NEW, D_801EAD20[i][gGameState[0].language], TEXT_ALIGN_CENTER);
+                textPrint(199.0f - gFgSwingAmp[0], i * 35 + 63, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, TEXT_STATE_NEW, gMsgMenu[i][gGameState[0].language], TEXT_ALIGN_CENTER);
             }
             if (i == 2) {
-                textPrint(gFgSwingAmp[2] + 199.0f, i * 35 + 73, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, TEXT_STATE_NEW, D_801EAD20[i][gGameState[0].language], TEXT_ALIGN_CENTER);
+                textPrint(gFgSwingAmp[2] + 199.0f, i * 35 + 73, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, TEXT_STATE_NEW, gMsgMenu[i][gGameState[0].language], TEXT_ALIGN_CENTER);
             }
             if (i == 3) {
-                textPrint(gFgSwingAmp[2] + 199.0f, i * 35 + 83, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, TEXT_STATE_NEW, D_801EADB0[MSG_DIFF_TIME_TRIAL][gGameState[0].language], TEXT_ALIGN_CENTER);
+                textPrint(gFgSwingAmp[2] + 199.0f, i * 35 + 83, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, TEXT_STATE_NEW, gMsgDifficulty[MSG_DIFF_TIME_TRIAL][gGameState[0].language], TEXT_ALIGN_CENTER);
             }
         } else {
             if (i == 0) {
-                textPrint(gFgSwingAmp[1] + 199.0f, i * 35 + 53, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) * (sTitleItemBright[i] / 255) / 255.0f, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAD20[i][gGameState[0].language], TEXT_ALIGN_CENTER);
+                textPrint(gFgSwingAmp[1] + 199.0f, i * 35 + 53, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) * (sTitleItemBright[i] / 255) / 255.0f, 1.0f, 1.0f, TEXT_STATE_NEW, gMsgMenu[i][gGameState[0].language], TEXT_ALIGN_CENTER);
             }
             if (i == 1) {
-                textPrint(199.0f - gFgSwingAmp[0], i * 35 + 63, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) * (sTitleItemBright[i] / 255) / 255.0f, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAD20[i][gGameState[0].language], TEXT_ALIGN_CENTER);
+                textPrint(199.0f - gFgSwingAmp[0], i * 35 + 63, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) * (sTitleItemBright[i] / 255) / 255.0f, 1.0f, 1.0f, TEXT_STATE_NEW, gMsgMenu[i][gGameState[0].language], TEXT_ALIGN_CENTER);
             }
             if (i == 2) {
-                textPrint(gFgSwingAmp[2] + 199.0f, i * 35 + 73, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) * (sTitleItemBright[i] / 255) / 255.0f, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAD20[i][gGameState[0].language], TEXT_ALIGN_CENTER);
+                textPrint(gFgSwingAmp[2] + 199.0f, i * 35 + 73, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) * (sTitleItemBright[i] / 255) / 255.0f, 1.0f, 1.0f, TEXT_STATE_NEW, gMsgMenu[i][gGameState[0].language], TEXT_ALIGN_CENTER);
             }
             if (i == 3) {
-                textPrint(gFgSwingAmp[2] + 199.0f, i * 35 + 83, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) * (sTitleItemBright[i] / 255) / 255.0f, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EADB0[MSG_DIFF_TIME_TRIAL][gGameState[0].language], TEXT_ALIGN_CENTER);
+                textPrint(gFgSwingAmp[2] + 199.0f, i * 35 + 83, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) * (sTitleItemBright[i] / 255) / 255.0f, 1.0f, 1.0f, TEXT_STATE_NEW, gMsgDifficulty[MSG_DIFF_TIME_TRIAL][gGameState[0].language], TEXT_ALIGN_CENTER);
             }
         }
         if (gBannerSwayOff == 0) {

@@ -354,6 +354,10 @@ extern ListB gScreenSprs;
 extern Fog gFog;
 extern u8 gShowPadSprites;
 extern u8 D_801ED40C[8][4];
+/* The three lines setFlythru prints (cameo.c); screen.c pulses their alpha. */
+extern TextEntry *D_801ED62C;
+extern TextEntry *D_801ED630;
+extern TextEntry *D_801ED634;
 
 /* The list of sprites (SprList, include/screen.h). Four files. */
 extern SprList gSprs;

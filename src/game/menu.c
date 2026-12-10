@@ -27,7 +27,9 @@
 #include "types.h"
 #include "actor.h"
 #include "anim.h"
+#include "cameo.h"
 #include "camera.h"
+#include "crc.h"
 #include "draw.h"
 #include "input.h"
 #include "jalloc.h"
@@ -40,6 +42,7 @@
 #include "nmetype.h"
 #include "objbank.h"
 #include "options.h"
+#include "particle.h"
 #include "platform.h"
 #include "records.h"
 #include "savegame.h"
@@ -122,13 +125,8 @@ extern u8     gFramebuffer0[];
 extern u8     gFramebuffer1[];
 
 int  abs(int x);
-void screenSprFree(ScreenSpr *node);
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-s32  crcString(char *name);
 void modelFreeDeform(void *arg0);
-void lightSet(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
-void lightAdd(LightNode *n);
-void pclInit(void);
 static s32 menuNextStep(s32 *step);
 
 /* The "$Revision" pair every source file emits; it must precede all rodata. */
@@ -152,7 +150,7 @@ s32 timeTrialStart(MenuInput *input, State *state) {
     screenFadeUpdate();
     memFill(gFramebuffer0, 0, 0x25800);
     memFill(gFramebuffer1, 0, 0x25800);
-    cheatStart(0xF);
+    cheatStart(GAME_MODE_TIME_TRIAL);
     return 1;
 }
 
@@ -294,7 +292,7 @@ static s32 logoScreens(MenuInput *input, State *state) {
     s32 i;
 
     if (sLogoTick == 0) {
-        texBankLoad(0);
+        texBankLoad(TEX_BANK_TITLE);
         gViewFar = 30000;
     }
     if (sLogoTick == 1) {
@@ -398,7 +396,7 @@ void killTitle(void) {
     gGameState[0].fadeTarget = 300;
     screenFadeUpdate();
     fgObjsFree();
-    gGameState[0].mode = 4;
+    gGameState[0].mode = GAME_MODE_LEVEL;
     gMenuState = MENU_TITLE;
     gMenuNextState = MENU_TITLE;
     gMenuStep = MENU_STEPS;
@@ -733,11 +731,11 @@ void doMenu(void) {
         gGameState[0].fade = 0xFF;
         gGameState[0].fadeTarget = 300;
         if (gMenuState != MENU_LOGOS) {
-            if (D_801E58B8 == 0) {
-                texBankLoad(0);
+            if (gMenuKeepBanks == 0) {
+                texBankLoad(TEX_BANK_TITLE);
                 objBankLoad(70);
             }
-            D_801E58B8 = 0;
+            gMenuKeepBanks = 0;
             pclInit();
             musicPlay(60);
             freeBackdrops();
@@ -894,10 +892,8 @@ s32 menuNavigate(MenuInput *input, State *state) {
 /* The object's .data, 0x801E5890..0x801E659C, in the ROM's order
  * (notes/code_8010E0D0_DATA.md). Every slot of the state table is a
  * MenuHandler; titleEnter (title, slot 0) takes and returns nothing and is
- * not cast (the ROM cannot show a cast), and cameo.c's setPresent (logos,
- * slot 1) is declared without a prototype (owner ruling 2026-12-01).
+ * not cast (the ROM cannot show a cast).
  * Pieces nothing references are marked UNKNOWN where they stand. */
-s32 setPresent();
 
 static f32 sMenuCursorScale = 1.0f;
 s32 gMenuExitFade = 1;
@@ -910,7 +906,7 @@ s32 gMenuStep = 0;
 static f32 D_801E58AC = 0.3f;
 static s32 D_801E58B0 = 0;
 s32 gMenuState = MENU_LOGOS;
-s32 D_801E58B8 = 1;
+s32 gMenuKeepBanks = 1;
 
 /* The front end's thirteen screens (State, include/menu.h): the handlers
  * the dispatcher calls by slot, the cursor, the item count and the items.

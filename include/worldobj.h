@@ -73,7 +73,7 @@ struct BuzzerNode {
 
 /* One line of a hint's text and what follows it (0 another line, 1 a new
  * page, 2 the end). The hints are three tables of these, one per language,
- * defined in messages.c (D_801EB538, D_801EBB30, D_801EC130);
+ * defined in messages.c (gTipsEnglish, gTipsFrench, gTipsGerman);
  * tipListInit (worldobj.c) picks one into gTipLines.
  * Both files called it Cue, which is sound.c's name for a different
  * record (a music cue, 0x10 bytes); this one is named after the hint-giver

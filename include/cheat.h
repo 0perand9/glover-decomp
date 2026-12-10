@@ -71,6 +71,8 @@ struct CheatNote {
     /* 0x02 */ s16 pan;
 };
 
+u8 cheatEnterUpdate(void);
+void cheatThrow(u8 id, u8 show);
 void cheatNameScroll(void);
 void cheatCodeDraw(void);
 

@@ -25,6 +25,7 @@
 #include "cheat.h"
 #include "collect.h"
 #include "collide.h"
+#include "crc.h"
 #include "debug.h"
 #include "draw.h"
 #include "game.h"
@@ -45,6 +46,7 @@
 #include "player.h"
 #include "records.h"
 #include "screen.h"
+#include "sequencer.h"
 #include "shadow.h"
 #include "sound.h"
 #include "texbank.h"
@@ -139,26 +141,20 @@ extern BallKind gActBehFlags[];
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-void sndStop(s32 arg0, s32 arg1);
 static s32 cheatButtonDigit(void);
 static s8 cheatMatch(void);
-void cheatThrow(u8 id, u8 show);
 static s32 cheatAllowed(s32 id);
-s32  crcString(u8 *name);
 void modelAllocSprites(void *arg0);
 void modelUnlinkSprites(void *arg0, s32 arg1);
 void powerUpStart(s16 arg0, s32 arg1);
-void powerUpEnd(s32 arg0);
 void gloverAddEffectTime(s16 arg0);
 int  sprintf(char *dst, const char *fmt, ...);
-TextEntry *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
-void textQueueRemove(TextEntry *entry);
 
 /* The pause menu's per-tick call: on a C button, adds its digit to the code
  * and plays its note; throws the cheat once the code matches one. Returns 1
  * when a cheat was thrown. After eight digits, or button 2, the code starts
  * over. */
-s32 cheatEnterUpdate(void) {
+u8 cheatEnterUpdate(void) {
     s8 id;
 
     if (sCheatNoteFrames != 0) {
@@ -470,7 +466,7 @@ void cheatNameScroll(void) {
     textPrint(0x70, 200 - gCheatTextTick * 2, 0xFF, 0xFF, 0xFF, MIN(0x1FE - gCheatTextTick * sCheatFadeRate, 255), 1.0f, 1.0f, 1,
                   sCheatCodeShown, 0);
     if ((gModeFrames & 1) && gCheatTextTick >= 3) {
-        debrisBurst(randInt(60) + 130, 200 - gCheatTextTick * 2, 2, 0);
+        debrisBurst(randInt(60) + 130, 200 - gCheatTextTick * 2, 2, DEBRIS_SPARK);
     }
 }
 

@@ -605,3 +605,9 @@ PlatCat members, the rest of Weather's; include/platform.h and worldobj.h
 follow the table.
 Follow-up round, enemies (enemies.tsv, last block): func_801AE204 -> gloverEffectEnd, func_801AE2E8 -> pclSpawnShort; include/bullet.h follows.
 Follow-up round, player (player.tsv, last block): func_80173F6C -> playerRelease, Player.unk502 -> releaseTimer; include/player.h follows. (rename.py check on player.tsv alone reports six chain rows 'found nowhere' -- their static rows are in core.tsv; apply core.tsv with it.)
+
+Follow-up round, frontend (notes/names/frontend.tsv, "follow-up round"):
+D_801E58B8 -> gMenuKeepBanks, D_801F6CB0 -> gCreditsLine, and messages.c's
+tables (gMsgPressStart .. gMsgGo, gBuildTag, gCreditsList, gTipsEnglish/
+French/German). Applied across every user by rename.py (worldobj.c's
+included); include/menu.h, records.h, messages.h, game.h, worldobj.h follow.
