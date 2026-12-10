@@ -292,7 +292,7 @@ static void levelSetup(s32 level) {
             p = platFind(i);
             p->act.alpha = 0;
             p->act.pos.y = -5000.0f;
-            p->flags &= 0xFFFDFFFF;
+            p->flags &= ~PLAT_FLAG_STATIC;
         }
     }
     if (gGameState[0].level != LEVEL_SPACE_BOSS_2) {
