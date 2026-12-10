@@ -6,6 +6,8 @@ build/
 # every yaml change a huge diff.
 asm/
 assets/
+# splat's own linker script, from before it moved to build/splat/ (the link
+# is linker_scripts/rom.ld). A tree split earlier still has one.
 linker_scripts/glover.ld
 linker_scripts/undefined_syms_auto.txt
 linker_scripts/undefined_funcs_auto.txt

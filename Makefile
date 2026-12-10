@@ -15,10 +15,11 @@ BASEROM   := baserom.z64
 TARGET    := build/$(BASENAME).z64
 ELF       := build/$(BASENAME).elf
 MAP       := build/$(BASENAME).map
-LDSCRIPT  := linker_scripts/$(BASENAME).ld
-# What the link reads: splat's script with the original linker's gap rule
-# applied (tools/link_fill.py; notes/LINKER_FILL.md).
-LDSCRIPT_FILLED := build/$(BASENAME).ld
+# The layout of the whole cartridge, hand-maintained: every segment and every
+# object's sections in ROM order, with the original linker's gap rule written
+# out (notes/LINKER_FILL.md). It is also the list of what is linked: ld opens
+# each file it names, and O_FILES below is read from it.
+LDSCRIPT  := linker_scripts/rom.ld
 LINKER_DEBRIS   := src/sn/linker_debris.s
 BASEROM_SHA1 := 270be17b3c8da9b88a7b99c2a545b0bce16837f4
 
@@ -219,45 +220,28 @@ ASSETS_O       := build/assets.o
 # objects whose commons happen to be declared smallest-alignment-first. See
 # notes/IO_REST_NOTES.md for io/leodiskinit.c, the one carved object where the
 # two orders disagree.
-LDFLAGS := -T $(LDSCRIPT_FILLED) $(foreach f,$(AUTO_SYMS),-T $(f)) \
+LDFLAGS := -T $(LDSCRIPT) $(foreach f,$(AUTO_SYMS),-T $(f)) \
            -G 0 --sort-common=ascending \
            --no-check-sections --accept-unknown-input-arch \
            -Map $(MAP)
 
-# NOTE: the splat-generated linker script refers to objects as <path>.s.o and
-# <path>.bin.o (extension kept, .o appended), so the rules below must match that
-# naming exactly or the linker will silently drop the input into /DISCARD/.
-# -L follows symlinks: a git worktree symlinks asm/ and assets/ back to the
-# primary checkout (they are generated, so untracked), and plain find would
-# silently descend into nothing and link a ROM with no assembly in it.
-#
 # RSP microcode (notes/MICROCODE.md). Each src/rsp/<name>.s is armips source
 # for one microcode, which writes its IMEM text and DMEM data as two raw
-# images; a two-section wrapper turns them into build/rsp/<name>.o, the
-# object glover.yaml's `o` segments place (text at 0x8011C720 / 0x801BC710
-# up, data at 0x801F2640 up). The wrapper defines the SDK's names for the
-# extents, <name>TextStart/TextEnd and <name>DataStart/DataEnd, which the
-# OSTask setups in the C reference.
+# images; a two-section wrapper turns them into build/rsp/<name>.o, whose
+# .text and .data the layout places (text at 0x8011C720 / 0x801BC710 up, data
+# at 0x801F2640 up). The wrapper defines the SDK's names for the extents,
+# <name>TextStart/TextEnd and <name>DataStart/DataEnd, which the OSTask setups
+# in the C reference.
 ARMIPS     ?= armips
-RSP_UCODES := rspboot gspF3DEX_fifo gspSprite2D aspMain
-RSP_O_FILES := $(foreach n,$(RSP_UCODES),build/rsp/$(n).o)
-# SN's hand-written exception code, src/sn/exception.s, placed by
-# glover.yaml's `o` segment at 0x8010D860, and the SN linker's debris between
-# objects, src/sn/linker_debris.s, placed piece by piece by tools/link_fill.py.
-# Kept out of build/src/ on purpose: tools/progress.py counts anything under
-# build/src/ as C.
-SN_O_FILES := build/sn/exception.o build/sn/linker_debris.o
+# SN's hand-written exception code, src/sn/exception.s (at 0x8010D860), and
+# the SN linker's debris between objects, src/sn/linker_debris.s, one section
+# per piece, which the layout places behind the object each follows. Built to
+# build/sn/ and not build/src/ on purpose: tools/progress.py counts anything
+# under build/src/ as C.
 C_FILES   := $(shell find -L src -name '*.c' 2>/dev/null)
-S_FILES   := $(shell find -L asm -name '*.s' -not -path 'asm/nonmatchings/*' 2>/dev/null)
-# assets/assets.bin is what splat wrote for the asset region before it became
-# an `o` segment; a tree split before that still has it, and it is not linked.
-BIN_FILES := $(filter-out assets/assets.bin,$(shell find -L assets -name '*.bin' 2>/dev/null))
-O_FILES   := $(foreach f,$(S_FILES),build/$(f).o) \
-             $(foreach f,$(C_FILES),build/$(f).o) \
-             $(foreach f,$(BIN_FILES),build/$(f).o) \
-             $(RSP_O_FILES) \
-             $(SN_O_FILES) \
-             $(ASSETS_O)
+# What is linked is what the layout names, in the layout's order (ld opens the
+# files as it meets them, so no object goes on the command line).
+O_FILES   := $(shell grep -oE 'build/[^ ()]+\.o' $(LDSCRIPT) | awk '!seen[$$0]++')
 
 .PHONY: all split verify progress clean distclean check-tools objcheck \
         assets-extract assets-pack assets-verify assets-views
@@ -1263,17 +1247,12 @@ build/%.bin.o: %.bin
 	$(OBJCOPY) -I binary -O elf32-big -B mips $< $@
 
 # --- link + extract ----------------------------------------------------------
-# The gap rule: ". = ALIGN(16);" in front of every input statement of the
-# main segment's loaded sections, and each piece of $(LINKER_DEBRIS) behind
-# the object it follows. --check then fails the link if a piece landed
-# anywhere but the address in its name.
-$(LDSCRIPT_FILLED): $(LDSCRIPT) glover.yaml $(LINKER_DEBRIS) tools/link_fill.py
+# The layout writes the gap rule out and places each piece of
+# $(LINKER_DEBRIS) behind the object it follows; --check then fails the link
+# if a piece is missing or landed anywhere but the address in its name.
+$(ELF): $(O_FILES) $(LDSCRIPT) $(AUTO_SYMS) tools/link_fill.py
 	@mkdir -p $(dir $@)
-	$(PYTHON) tools/link_fill.py $(LDSCRIPT) $@ --yaml glover.yaml --fill $(LINKER_DEBRIS)
-
-$(ELF): $(O_FILES) $(LDSCRIPT_FILLED) $(AUTO_SYMS)
-	@mkdir -p $(dir $@)
-	$(LD) $(LDFLAGS) -o $@ $(O_FILES)
+	$(LD) $(LDFLAGS) -o $@
 	$(PYTHON) tools/link_fill.py --check $(MAP) --fill $(LINKER_DEBRIS) || { rm -f $@; exit 1; }
 
 # The asset region begins inside the megabyte (ROM 0x1000-0x101000) the
