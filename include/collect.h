@@ -170,14 +170,9 @@ extern WidgetDesc gGaribSprites[];
  * garibs. */
 extern CollectList gCollectList;
 extern s32 D_80299394[];
-/* A BARE SCALAR here, not D_80299394[1], even though the two are adjacent
- * words and levelEndSave needs the aggregate for its own neighbour. Spelling
- * this store as an array element costs gameInitFromSlot 14 words (104/118):
- * expand_expr sets MEM_IN_STRUCT_P on an ARRAY_REF, which defeats the
- * true_dependence exemption and lets sched1 pull the store above the two `lh`
- * loads. Different symbols at different addresses, so this is not a
- * contradiction -- the same per-TU divergence the file already records for
- * gInitials. (game.c) */
+/* A scalar here, though game.c reads it as D_80299394[1]: as an array
+ * element game.c's gameInitFromSlot comes out longer
+ * (notes/matching/collect.md). */
 extern s32 gGaribTotal;
 extern GaribList gGaribGpList;
 

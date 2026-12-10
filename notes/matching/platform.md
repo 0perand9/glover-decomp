@@ -360,3 +360,95 @@ WHY THIS SPELLING:
 - v = (d, d, d) is copied into the player's scale as an aggregate and
   scaled there, where the last block assigns 0.05f to the three members
   directly: the ROM has the stack copy in one and not in the other.
+
+## include/platform.h: struct Plat
+
+A platform: the level's moving, standing-on things. 0x180 bytes, and the
+name and the size are the ROM's: it is allocated as
+jalloc(0x180, 1, "Platform") (0x80182684, 0x80182808) and
+jalloc(0x180, 1, "Plat") (0x8011C0DC). A node of the list at
+0x802904D0 (PlatList below), what an actor's ActCol names in unk178[] as
+the things it stands on, and what Player.unk4B8/unk4CC/unk4D0/unk508
+point to.
+
+Thirteen files had a view of it (as `Obj` in six, `Plat` in six, `NodeS`
+in one, and three more per-function views in landload.c); platform.c had the
+whole record and the evidence that AN ACTOR SITS AT +0x80: platDestroy
+hands &plat->act to actorFree, which destroys an actor; the Quat
+eulerToQuat and quatToMtx are given is that actor's unk9C; the
+triangles are its unkE0 ("Plat_Plane", stored at +0x160: 0x801827A8); and
+the sound slot at +0x164 starts on the byte the actor ends. So what some
+files called a platform's unkB4 is act.unk34, and so on down the record.
+
+THE BLOCKS THAT HANG OFF IT are named as the ROM names them: each tag
+below is the allocation name landOpPlatAttach and its neighbours pass to
+jalloc, without the underscore, with the size they ask for and the
+store of the result. The blocks themselves are still defined per file
+(under these tags), each file with the members it reaches.
+
+THE LINKS. platAdd inserts a node n as n[0] = &sentinel,
+n[4] = sentinel[4], sentinel[4][0] = n, sentinel[4] = n (0x80179EF0..
+0x80179F10), so +4 runs newest to oldest from the sentinel and +0 oldest
+to newest; most walks in matched code go through +0. Three files called
++0 `prev` and +4 `next`, three called +0 `next`, three `unk00`: the ROM
+names neither, so they are unk00 and unk04 here, as the Actor's links are.
+(The other names are by offset except where one name had most of the tree's
+uses: `act` and `id`.)
+
+## include/platform.h: struct PlatMvSpn
+
+What hangs off Plat+0x34, "Plat_MvSpn" (0x40 bytes): three couplings to
+other objects, each a factor and the id of the objects driven. This
+object's turn times unk10 scales a velocity (unk00 plus the driven object's
+own unk34) given to the objects with id unk14; its turn times unk18 becomes
+the PlatSpin speed of the objects with id unk1C; and its movement along
+unk28 times unk20 the PlatSpin speed of those with id unk24.
+platform.c's Gear (whose description that is), landload.c's Rec40 (the loader, which indexes the two vectors
+as f32[3]; `(&v.x)[i]` here, byte-identical) and player.c's
+ObjGear. +0x0C is an array: player.c tests its address against
+NULL (0x80174918) and reads [0] as an id; the loader memcpy's two bytes to
+it. CHOICE of its length: two, all the room there is before the f32 at
++0x10 (player.c had four, running over it).
+
+## include/platform.h: struct PlatSpin
+
+What hangs off Plat+0x2C, "Plat_Spin" to its allocator (0x98 bytes,
+jalloc in thirteen places in landload.c's loader): the
+platform's own rotation state. A speed, per-axis "this axis turns" flags,
+the angles this frame and last and the turn applied to each, either a
+number of equal stops round the circle (unk0C of them, unk0D the next) or
+an arc to swing through (unk14 either side of unk30), a countdown that
+holds it at a stop (unk0E, reloaded from unk0A), and its sounds.
+platTurn adds the rest: per-axis "seek the angle in unk5C" flags
+(unk68) with an acceleration (unk1C) and a speed limit (unk2C), a spring
+back to zero (unk18), limits either side of unk30 (unk28, or fractions of
+unk24, chosen by the bits of unk10) and a damping factor (unk6C).
+(platform.c's description.)
+Twelve views in twelve files (Spin, Orbit98, View, PlatView, ObjSpin,
+PlatSpin, two bare completions of the tag). What decided them:
+ - +0x38..+0x5C are Vec3f: platform.c copies unk38 into unk44 whole;
+   the files that had f32[3] index them, `(&v.x)[i]` here;
+ - +0x04 is a union: landload.c copies it as one word, the others
+   index its bytes;
+ - +0x90 is a word: the loader stores an s16 into it with `sw`;
+   platform.c passes it to sfxPlayAt's s16 parameter, which cc1
+   narrows to `lh 0x92`, as Stop's +0x10;
+ - +0x20 is an s32 counter (platform.c increments it and compares
+   it, collide.c clears it);
+ - the loader's +0x78..+0x86 are the SfxSlot's members, stores only; its
+   other u16 views (+0x0A, +0x94, +0x96) are stores of what the other
+   files read signed.
+CHOICE of names: the typedef after the allocation and the tag, as
+PlatCrumb; `sfx` as there.
+
+## include/platform.h: platFind's s32 parameter
+
+The parameter is s32 here, and that is forced rather than chosen.
+src/game/landload.c declares this callee `platFind(s16)`, but
+levelSetup passes an ordinary int loop counter with a bare
+`addu $a0,$s0,$zero` and no truncation -- the s16 spelling makes cc1 insert
+`sll 16 / sra 16` and the function comes out one instruction long (129/129
+with s32, 51/129 with s16). The sibling is not contradicted: both of its
+call sites pass a value loaded out of s16 storage, which emits the same
+`lh` into $a0 whichever width the prototype has, so its own bytes do not
+prove s16. (game.c)

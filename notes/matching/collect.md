@@ -372,3 +372,14 @@ Extra life: lives up, flash the lives meter, two jingles. Non-static
 __inline: scoreAdd open-codes it (with the lives address as a plain
 %hi/%lo rather than the base register used here), and playerStateUpdate calls
 this copy.
+
+## include/collect.h: gGaribTotal is a scalar
+
+A BARE SCALAR here, not D_80299394[1], even though the two are adjacent
+words and levelEndSave needs the aggregate for its own neighbour. Spelling
+this store as an array element costs gameInitFromSlot 14 words (104/118):
+expand_expr sets MEM_IN_STRUCT_P on an ARRAY_REF, which defeats the
+true_dependence exemption and lets sched1 pull the store above the two `lh`
+loads. Different symbols at different addresses, so this is not a
+contradiction -- the same per-TU divergence the file already records for
+gInitials. (game.c) */
