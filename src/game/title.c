@@ -59,6 +59,18 @@ static s32      sTitleBannerXOff;
 static u8       sDemoIndex;
 extern u8       D_801F1CD4[0x10];
 
+/* State.cur on the title screen: the rows of sMenuStates[MENU_TITLE]
+ * (menu.c), by the screen each leads to and the label titleUpdate prints
+ * for it (gMsgMenu's START, PRACTICE, OPTIONS; TIME TRIAL). Row 0 is
+ * reachable only with CHEAT_LEVEL_SELECT on. */
+enum TitleRow {
+    TITLE_ROW_LEVEL_SELECT, /* MENU_LEVELSEL */
+    TITLE_ROW_START,        /* MENU_SLOTS */
+    TITLE_ROW_PRACTICE,     /* MENU_PRACTICE */
+    TITLE_ROW_OPTIONS,      /* MENU_OPTIONS */
+    TITLE_ROW_TIME_TRIAL    /* MENU_TIMETRIAL */
+};
+
 void titleEnter(void) {
     textSetFont(TEXT_FONT_BIG);
     gDemoMode = 0;
@@ -79,7 +91,7 @@ void titleEnter(void) {
 s32 initTitleWait(MenuInput *input, State *state) {
     menuFadeOpen();
     gMenuActive = 1;
-    state->cur = 1;
+    state->cur = TITLE_ROW_START;
     gFgSwingStage[4] = 1;
     gFgSwingDir[0] = 1;
     gFgSwingDir[1] = 2;
@@ -345,8 +357,8 @@ s32 titleUpdate(MenuInput *input, State *state) {
         gMenuCursor.x -= (gMenuCursor.x - (f32)gMenuCursorX) / 3.0f;
         gMenuCursor.y -= (gMenuCursor.y - (f32)gMenuCursorY) / 3.0f;
     }
-    if (state->cur == 0 && !(gCheatsOn & CHEAT_BIT(CHEAT_LEVEL_SELECT))) {
-        state->cur = 1;
+    if (state->cur == TITLE_ROW_LEVEL_SELECT && !(gCheatsOn & CHEAT_BIT(CHEAT_LEVEL_SELECT))) {
+        state->cur = TITLE_ROW_START;
     }
     if (input->code == MENU_INPUT_DOWN || input->code == MENU_INPUT_UP) {
         if (state->cur > 0) {
@@ -366,7 +378,7 @@ s32 titleUpdate(MenuInput *input, State *state) {
             gGameState[0].exitFlags |= EXIT_FLAG_PENDING;
         }
         gMenuExitFade = 0;
-        if (state->cur == 2) {
+        if (state->cur == TITLE_ROW_PRACTICE) {
             gMenuExitFade = 1;
         }
         menuFadeClose();
