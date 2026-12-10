@@ -17,12 +17,12 @@
 #define LZSS_WINDOW_MASK (LZSS_WINDOW_SIZE - 1)
 
 /* The output cursor and the count of bytes written; lzssDecode sets both. */
-static u8 *gLzssOut = 0;
-static s32 gLzssOutCount = 0;
+static u8 *sLzssOut = 0;
+static s32 sLzssOutCount = 0;
 
 /* The sliding window and its write index. */
-static u8 gLzssWindow[LZSS_WINDOW_SIZE];
-static s16 gLzssWindowPos;
+static u8 sLzssWindow[LZSS_WINDOW_SIZE];
+static s16 sLzssWindowPos;
 
 void memFill(u8 *dst, u8 c, s32 n) {
     s32 i;
@@ -34,10 +34,10 @@ void memFill(u8 *dst, u8 c, s32 n) {
 
 /* Emit one byte: to the output, and into the window. */
 static void lzssPutByte(u8 byte) {
-    *gLzssOut++ = byte;
-    gLzssOutCount++;
-    gLzssWindow[gLzssWindowPos] = byte;
-    gLzssWindowPos = (gLzssWindowPos + 1) & LZSS_WINDOW_MASK;
+    *sLzssOut++ = byte;
+    sLzssOutCount++;
+    sLzssWindow[sLzssWindowPos] = byte;
+    sLzssWindowPos = (sLzssWindowPos + 1) & LZSS_WINDOW_MASK;
 }
 
 /* One flag byte per eight items, a set bit meaning a back-reference: a 4-bit
@@ -50,23 +50,23 @@ s32 lzssDecode(u8 *src, u8 *dst) {
     s16 off = 0;
     s16 i = 0;
 
-    gLzssOut = dst;
-    gLzssOutCount = 0;
-    gLzssWindowPos = 0;
-    memFill(gLzssWindow, 0, LZSS_WINDOW_SIZE);
+    sLzssOut = dst;
+    sLzssOutCount = 0;
+    sLzssWindowPos = 0;
+    memFill(sLzssWindow, 0, LZSS_WINDOW_SIZE);
 
     while (1) {
         flags = *src++;
         for (i = 0; i != 8; i++) {
             if (flags & 0x80) {
                 if ((len = *src++) == 0) {
-                    return gLzssOutCount;
+                    return sLzssOutCount;
                 } else {
                     off = LZSS_WINDOW_SIZE - ((len & 0xF0) * 16 + *src++);
                     len = len & 0xF;
                     len = len + 2;
                     while (len != 0) {
-                        lzssPutByte(gLzssWindow[(gLzssWindowPos + off) & LZSS_WINDOW_MASK]);
+                        lzssPutByte(sLzssWindow[(sLzssWindowPos + off) & LZSS_WINDOW_MASK]);
                         len--;
                     }
                 }
@@ -76,5 +76,5 @@ s32 lzssDecode(u8 *src, u8 *dst) {
             flags = flags + flags;
         }
     }
-    return gLzssOutCount;
+    return sLzssOutCount;
 }

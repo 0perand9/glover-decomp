@@ -173,7 +173,7 @@ extern Obj_80180024 gSched;
 static u8 D_80292C10;
 u8  D_80292C18[0x14];
 u64 gSchedAudioStack[SCHED_STACK_SIZE / sizeof(u64)];
-static u64 gSchedEventStack[SCHED_STACK_SIZE / sizeof(u64)];
+static u64 sSchedEventStack[SCHED_STACK_SIZE / sizeof(u64)];
 extern ModeEntry D_801F4790[];
 extern ModeEntry D_801F47B8[];
 extern void osViSetMode(void *arg0);
@@ -183,15 +183,15 @@ extern void memcpy(void *dst, void *src, s32 len);
 /* .data, in the ROM's order: the pre-NMI countdown (0x14 when armed), the
  * current frame interval and the interval it is reset to (seven other files
  * set gFrameInterval to 2 or 3). */
-static u8 gPreNmiCountdown = 0;
-static u8 gFrameIntervalCur = 2;
+static u8 sPreNmiCountdown = 0;
+static u8 sFrameIntervalCur = 2;
 u8 gFrameInterval = 2;
 /* The frame message schedBroadcast hands the clients (SchedMsg, code 9). */
-static u8 gSchedFrameMsg[4] = { 0, 9, 0, 11 };
+static u8 sSchedFrameMsg[4] = { 0, 9, 0, 11 };
 /* Retrace and timer counters: [0] towards the next frame message, [1]
  * towards the next retrace message. */
-static s16 gSchedRetraceCount[2] = { 0, 0 };
-static s16 gSchedTimerCount[2] = { 0, 0 };
+static s16 sSchedRetraceCount[2] = { 0, 0 };
+static s16 sSchedTimerCount[2] = { 0, 0 };
 extern u8  gMainThread[];
 extern u8  D_80200168[];
 extern void sndStop(void *arg0, s32 arg1);
@@ -262,7 +262,7 @@ void schedCreate(GameCtx *ctx, u8 viMode, u8 retraceCount) {
     osSetEventMesg(OS_EVENT_DP, ctx->dpDoneQ, RDP_DONE_MSG);
     osSetEventMesg(OS_EVENT_PRENMI, ctx->eventQ, PRE_NMI_MSG);
 
-    osCreateThread(ctx->eventThread, 0x13, schedEventThread, ctx, gSchedEventStack + SCHED_STACK_SIZE / sizeof(u64), 0x78);
+    osCreateThread(ctx->eventThread, 0x13, schedEventThread, ctx, sSchedEventStack + SCHED_STACK_SIZE / sizeof(u64), 0x78);
     osStartThread(ctx->eventThread);
     osCreateThread(ctx->audioThread, 0x12, schedAudioThread, ctx, gSchedAudioStack + SCHED_STACK_SIZE / sizeof(u64), 0x6E);
     osStartThread(ctx->audioThread);
@@ -287,26 +287,26 @@ static void schedEventThread(void *sc) {
         osRecvMesg((u8 *)sc + 0x74, &msg, 1);
         switch (msg) {
         case VIDEO_MSG:
-            gSchedRetraceCount[0]++;
-            gSchedRetraceCount[1]++;
-            if (gSchedRetraceCount[0] >= gFrameIntervalCur && gGfxTasksPending == 0) {
-                gFrameIntervalCur = gFrameInterval;
-                gSchedRetraceCount[0] = 0;
-                schedBroadcast(sc, gSchedFrameMsg);
-            } else if (gGfxTasksPending != 0 && gSchedRetraceCount[0] >= gFrameIntervalCur) {
-                gSchedRetraceCount[0] = gFrameIntervalCur - 1;
+            sSchedRetraceCount[0]++;
+            sSchedRetraceCount[1]++;
+            if (sSchedRetraceCount[0] >= sFrameIntervalCur && gGfxTasksPending == 0) {
+                sFrameIntervalCur = gFrameInterval;
+                sSchedRetraceCount[0] = 0;
+                schedBroadcast(sc, sSchedFrameMsg);
+            } else if (gGfxTasksPending != 0 && sSchedRetraceCount[0] >= sFrameIntervalCur) {
+                sSchedRetraceCount[0] = sFrameIntervalCur - 1;
             }
-            if (gSchedRetraceCount[1] >= 3) {
-                gSchedRetraceCount[1] = 0;
+            if (sSchedRetraceCount[1] >= 3) {
+                sSchedRetraceCount[1] = 0;
                 schedBroadcast(sc, sc);
             }
-            if (gPreNmiCountdown != 0) {
-                gPreNmiCountdown--;
-                if (gPreNmiCountdown < 8) {
+            if (sPreNmiCountdown != 0) {
+                sPreNmiCountdown--;
+                if (sPreNmiCountdown < 8) {
                     gFadePlane.alpha = 0xFF;
                     gGameState[0].fade = 0x12C;
                 }
-                if (gPreNmiCountdown == 0) {
+                if (sPreNmiCountdown == 0) {
                     osStopThread(gMainThread);
                     osStopThread(gGraphicsThread);
                     osStopThread(gControllerThread);
@@ -321,7 +321,7 @@ static void schedEventThread(void *sc) {
         case PRE_NMI_MSG:
             schedBroadcast(sc, (u8 *)sc + 2);
             sndStop(gMusic.handle, 0x14);
-            gPreNmiCountdown = PRENMI_COUNTDOWN;
+            sPreNmiCountdown = PRENMI_COUNTDOWN;
             screenFadeOut();
             break;
         }
@@ -480,17 +480,17 @@ static void schedTimerLoop(Obj_80180024 *sc) {
     while (1) {
         osRecvMesg(&mq, (OSMesg *)&msg, 1);
         if (msg == SCHED_TIMER_MSG) {
-            gSchedTimerCount[0]++;
-            gSchedTimerCount[1]++;
-            if (gSchedTimerCount[0] >= gFrameIntervalCur && gGfxTasksPending == 0) {
-                gFrameIntervalCur = gFrameInterval;
-                gSchedTimerCount[0] = 0;
-                schedBroadcast(self, gSchedFrameMsg);
-            } else if (gGfxTasksPending != 0 && gSchedTimerCount[0] >= gFrameIntervalCur) {
-                gSchedTimerCount[0] = gFrameIntervalCur - 1;
+            sSchedTimerCount[0]++;
+            sSchedTimerCount[1]++;
+            if (sSchedTimerCount[0] >= sFrameIntervalCur && gGfxTasksPending == 0) {
+                sFrameIntervalCur = gFrameInterval;
+                sSchedTimerCount[0] = 0;
+                schedBroadcast(self, sSchedFrameMsg);
+            } else if (gGfxTasksPending != 0 && sSchedTimerCount[0] >= sFrameIntervalCur) {
+                sSchedTimerCount[0] = sFrameIntervalCur - 1;
             }
-            if (gSchedTimerCount[1] >= 3) {
-                gSchedTimerCount[1] = 0;
+            if (sSchedTimerCount[1] >= 3) {
+                sSchedTimerCount[1] = 0;
                 schedBroadcast(self, self);
             }
         }

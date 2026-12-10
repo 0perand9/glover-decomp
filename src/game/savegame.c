@@ -58,12 +58,12 @@
 /* .data, in the ROM's order (notes/code_80132940_DATA.md). */
 
 /* osEepromProbe's result: every EEPROM access is guarded by it. */
-static s16 gEepromPresent = 0;
+static s16 sEepromPresent = 0;
 
 /* The saved blocks, their backups, and their checksums:
- *   gHiScores   SAVE_SCORES_SIZE, gSaveChecksums[6], backup gHiScoresDefault
- *   gBestTimes  SAVE_TIMES_SIZE,  gSaveChecksums[7], backup gBestTimesDefault
- *   gSaveSlots  SAVE_SLOTS_SIZE,  gSaveChecksums[0..5], default gSaveSlotDefault */
+ *   gHiScores   SAVE_SCORES_SIZE, sSaveChecksums[6], backup gHiScoresDefault
+ *   gBestTimes  SAVE_TIMES_SIZE,  sSaveChecksums[7], backup gBestTimesDefault
+ *   gSaveSlots  SAVE_SLOTS_SIZE,  sSaveChecksums[0..5], default sSaveSlotDefault */
 extern u8 gBestTimes[];
 
 HiScore gHiScores[6] = {
@@ -80,7 +80,7 @@ SaveSlot gSaveSlots[7] = {
     { 13, 0, 0, { 0 }, 0, 0, 0, 0, 1 }, { 13, 0, 0, { 0 }, 0, 0, 0, 0, 1 },
     { 13, 0, 0, { 0 }, 0, 0, 0, 0, 1 },
 };
-static SaveSlot gSaveSlotDefault = { 13, 0, 0, { 0 }, 0, 0, 0, 0, 1 };
+static SaveSlot sSaveSlotDefault = { 13, 0, 0, { 0 }, 0, 0, 0, 0, 1 };
 
 /* Which slot is in play. */
 s16 gSaveSlotIndex = 0;
@@ -88,7 +88,7 @@ s16 gSaveSlotIndex = 0;
 static s16 D_801EAB26 = 0;
 
 /* The number of commands queued in gSaveQueue. */
-static u8 gSaveQueueCount = 0;
+static u8 sSaveQueueCount = 0;
 /* Set by eepCheckSignature when the EEPROM's four-byte signature matches. */
 u8 gSaveSigned = 0;
 
@@ -102,7 +102,7 @@ u8 gInitials[3];
 u8 gSaveQueue[8];
 /* The eight checksums, one EEPROM transfer: [0..5] the slots, [6] the high
  * scores, [7] the best times. */
-static s32 gSaveChecksums[8];
+static s32 sSaveChecksums[8];
 
 extern s32 sprintf(char *s, const char *fmt, ...);
 extern void *memcpy(void *dst, const void *src, u32 n);
@@ -111,7 +111,7 @@ static void saveQueuePush(s16 cmd);
 
 /* Push one command byte onto the queue. */
 static void saveQueuePush(s16 cmd) {
-    gSaveQueue[gSaveQueueCount++] = cmd;
+    gSaveQueue[sSaveQueueCount++] = cmd;
 }
 
 /* Pop the front command, shuffling the rest down. */
@@ -122,11 +122,11 @@ void saveQueuePop(void) {
         gSaveQueue[i] = gSaveQueue[i + 1];
     }
     gSaveQueue[i] = 0;
-    gSaveQueueCount--;
+    sSaveQueueCount--;
 }
 
 void saveProbe(void) {
-    gEepromPresent = osEepromProbe(&gSiMesgQ);
+    sEepromPresent = osEepromProbe(&gSiMesgQ);
     saveQueuePush(SAVE_CMD_CHECK_SIGNATURE);
     while (gSaveQueue[0] != 0) {
     }
@@ -136,7 +136,7 @@ void saveProbe(void) {
 void saveQueueClear(void) {
     u8 i;
 
-    gSaveQueueCount = 0;
+    sSaveQueueCount = 0;
     for (i = 0; i < SAVE_QUEUE_DEPTH; i++) {
         gSaveQueue[i] = 0;
     }
@@ -213,7 +213,7 @@ void eepDelay(s16 arg0) {
 void eepWriteScores(void) {
     s16 ret;
 
-    if (gEepromPresent != 0) {
+    if (sEepromPresent != 0) {
         ret = osEepromLongWrite(&gSiMesgQ, EEP_BLOCK_SCORES, (u8 *)gHiScores, SAVE_SCORES_SIZE);
     }
     eepDelay(0x2710);
@@ -222,7 +222,7 @@ void eepWriteScores(void) {
 void eepReadScores(void) {
     s16 ret;
 
-    if (gEepromPresent != 0) {
+    if (sEepromPresent != 0) {
         ret = osEepromLongRead(&gSiMesgQ, EEP_BLOCK_SCORES, (u8 *)gHiScores, SAVE_SCORES_SIZE);
     }
     eepDelay(0x2710);
@@ -231,7 +231,7 @@ void eepReadScores(void) {
 void eepWriteTimes(void) {
     s16 ret;
 
-    if (gEepromPresent != 0) {
+    if (sEepromPresent != 0) {
         ret = osEepromLongWrite(&gSiMesgQ, EEP_BLOCK_TIMES, gBestTimes, SAVE_TIMES_SIZE);
         eepDelay(0x2710);
     }
@@ -240,7 +240,7 @@ void eepWriteTimes(void) {
 void eepReadTimes(void) {
     s16 ret;
 
-    if (gEepromPresent != 0) {
+    if (sEepromPresent != 0) {
         ret = osEepromLongRead(&gSiMesgQ, EEP_BLOCK_TIMES, gBestTimes, SAVE_TIMES_SIZE);
         eepDelay(0x2710);
     }
@@ -249,7 +249,7 @@ void eepReadTimes(void) {
 void eepWriteSlots(void) {
     s16 ret;
 
-    if (gEepromPresent != 0) {
+    if (sEepromPresent != 0) {
         ret = osEepromLongWrite(&gSiMesgQ, EEP_BLOCK_SLOTS, (u8 *)gSaveSlots, SAVE_SLOTS_SIZE);
         eepDelay(0x2710);
     }
@@ -258,7 +258,7 @@ void eepWriteSlots(void) {
 void eepReadSlots(void) {
     s16 ret;
 
-    if (gEepromPresent != 0) {
+    if (sEepromPresent != 0) {
         ret = osEepromLongRead(&gSiMesgQ, EEP_BLOCK_SLOTS, (u8 *)gSaveSlots, SAVE_SLOTS_SIZE);
         eepDelay(0x2710);
     }
@@ -270,7 +270,7 @@ void eepCheckSignature(void) {
     u8 buf[8];
     s16 ret;
 
-    if (gEepromPresent != 0) {
+    if (sEepromPresent != 0) {
         ret = osEepromLongRead(&gSiMesgQ, EEP_BLOCK_SIGNATURE, buf, 8);
         eepDelay(0x2710);
         if (buf[0] == gSaveSignature[0] && buf[1] == gSaveSignature[1] &&
@@ -288,7 +288,7 @@ void eepWriteSignature(void) {
     u8 buf[8];
 
     sprintf(buf, gSaveSignature);
-    if (gEepromPresent != 0) {
+    if (sEepromPresent != 0) {
         ret = osEepromLongWrite(&gSiMesgQ, EEP_BLOCK_SIGNATURE, buf, 8);
         eepDelay(0x2710);
     }
@@ -299,13 +299,13 @@ void eepWriteChecksums(void) {
     s16 ret;
     s32 i;
 
-    gSaveChecksums[6] = crcBuffer((u8 *)gHiScores, SAVE_SCORES_SIZE);
-    gSaveChecksums[7] = crcBuffer(gBestTimes, SAVE_TIMES_SIZE);
+    sSaveChecksums[6] = crcBuffer((u8 *)gHiScores, SAVE_SCORES_SIZE);
+    sSaveChecksums[7] = crcBuffer(gBestTimes, SAVE_TIMES_SIZE);
     for (i = 0; i < SAVE_SLOTS; i++) {
-        gSaveChecksums[i] = crcBuffer((u8 *)&gSaveSlots[i], 0x1C);
+        sSaveChecksums[i] = crcBuffer((u8 *)&gSaveSlots[i], 0x1C);
     }
-    if (gEepromPresent != 0) {
-        ret = osEepromLongWrite(&gSiMesgQ, EEP_BLOCK_CHECKSUMS, (u8 *)gSaveChecksums, SAVE_CHECKSUMS_SIZE);
+    if (sEepromPresent != 0) {
+        ret = osEepromLongWrite(&gSiMesgQ, EEP_BLOCK_CHECKSUMS, (u8 *)sSaveChecksums, SAVE_CHECKSUMS_SIZE);
         eepDelay(0x2710);
     }
 }
@@ -313,8 +313,8 @@ void eepWriteChecksums(void) {
 void eepReadChecksums(void) {
     s16 ret;
 
-    if (gEepromPresent != 0) {
-        ret = osEepromLongRead(&gSiMesgQ, EEP_BLOCK_CHECKSUMS, (u8 *)gSaveChecksums, SAVE_CHECKSUMS_SIZE);
+    if (sEepromPresent != 0) {
+        ret = osEepromLongRead(&gSiMesgQ, EEP_BLOCK_CHECKSUMS, (u8 *)sSaveChecksums, SAVE_CHECKSUMS_SIZE);
         eepDelay(0x2710);
     }
 }
@@ -347,16 +347,16 @@ void saveRepair(void) {
 
     for (i = 0; i < SAVE_SLOTS; i++) {
         sum = crcBuffer((u8 *)&gSaveSlots[i], 0x1C);
-        if (sum != gSaveChecksums[i]) {
-            memcpy(&gSaveSlots[i], &gSaveSlotDefault, 0x1C);
+        if (sum != sSaveChecksums[i]) {
+            memcpy(&gSaveSlots[i], &sSaveSlotDefault, 0x1C);
         }
     }
     sum = crcBuffer((u8 *)gHiScores, SAVE_SCORES_SIZE);
-    if (sum != gSaveChecksums[6]) {
+    if (sum != sSaveChecksums[6]) {
         memcpy(gHiScores, gHiScoresDefault, SAVE_SCORES_SIZE);
     }
     sum = crcBuffer(gBestTimes, SAVE_TIMES_SIZE);
-    if (sum != gSaveChecksums[7]) {
+    if (sum != sSaveChecksums[7]) {
         memcpy(&gBestTimes[0x1E * 0], &gBestTimesDefault[5 * 0], 0x1E);
         memcpy(&gBestTimes[0x1E * 1], &gBestTimesDefault[5 * 1], 0x1E);
         memcpy(&gBestTimes[0x1E * 2], &gBestTimesDefault[5 * 2], 0x1E);

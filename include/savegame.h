@@ -99,7 +99,7 @@ extern u8 gSaveSigned;
 extern u64 D_801F43D0;
 
 /* THE .bss OF src/game/savegame.c, ITS GLOBALS WHOLE AND IN ORDER
- * (include/README.md): gInitials, gSaveQueue. gSaveChecksums is static. */
+ * (include/README.md): gInitials, gSaveQueue. sSaveChecksums is static. */
 extern u8 gInitials[];
 
 extern u8 gSaveQueue[];

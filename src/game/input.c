@@ -79,11 +79,11 @@ typedef struct ObjPlane {
  * The view mode: 0 is the look-around view, 1 and 2 the ordinary ones. */
 s32 gControlMode = CONTROL_MODE_NORMAL;
 /* The port whose buttons are recorded. Nothing writes it. */
-static s32 gDemoRecordPort = 0;
+static s32 sDemoRecordPort = 0;
 u8 gPauseBlocked = 0;
 u8 gPad0Present = 0;
 /* One mask per button, in the order of Pad's arrays (PAD_A ..). */
-static u16 gPadButtonMasks[PAD_BUTTONS] = {
+static u16 sPadButtonMasks[PAD_BUTTONS] = {
     A_BUTTON, B_BUTTON, Z_TRIG, START_BUTTON, L_TRIG, R_TRIG, L_JPAD,
     R_JPAD, U_JPAD, D_JPAD, L_CBUTTONS, R_CBUTTONS, U_CBUTTONS, D_CBUTTONS,
 };
@@ -91,19 +91,19 @@ static u16 gPadButtonMasks[PAD_BUTTONS] = {
  * by a frame of -1. Why s16: notes/matching/input.md. */
 s16 *gDemoRecord = NULL;
 /* The recorded port's buttons as a bit mask, this frame's and the last. */
-static u16 gDemoButtonMask[2] = { 0xFFFF, 0xFFFF };
+static u16 sDemoButtonMask[2] = { 0xFFFF, 0xFFFF };
 static u16 D_801EC770 = 0;
-static s16 gDemoNextFrame = 0;
-static s16 gDemoEndTimer = 0;
+static s16 sDemoNextFrame = 0;
+static s16 sDemoEndTimer = 0;
 static f32 D_801EC778 = 0.4f;
 static f32 D_801EC77C = 0.3f;
 static f32 D_801EC780 = 200.0f;
-static f32 gLookEyeStep = 16.0f;
-static f32 gLookAtDistance = 100.0f;
+static f32 sLookEyeStep = 16.0f;
+static f32 sLookAtDistance = 100.0f;
 static s32 D_801EC78C = 0;
 /* Unreferenced; 0.007f between two of this file's floats. */
 static f32 D_801EC790 = 0.007f;
-static f32 gLookExitPitch = 6.0f;
+static f32 sLookExitPitch = 6.0f;
 static f32 D_801EC798 = 1.0f;
 static f32 D_801EC79C = 5.0f;
 extern u8 gPaused;
@@ -213,7 +213,7 @@ void padRead(s32 pad) {
             } else {
                 gPads[pad].downPrev[i] = gPads[pad].down[i];
                 gPads[pad].down[i] = gPads[pad].pressed[i] = 0;
-                if (gContPads[pad].button & gPadButtonMasks[i]) {
+                if (gContPads[pad].button & sPadButtonMasks[i]) {
                     if (gPads[pad].ignore[i] == 0) {
                         gPads[pad].down[i] = 1;
                     }
@@ -255,7 +255,7 @@ void padRead(s32 pad) {
     for (i = 0; i < PAD_BUTTONS; i++) {
         gPads[pad].downPrev[i] = gPads[pad].down[i];
         gPads[pad].down[i] = gPads[pad].pressed[i] = 0;
-        if (gContPads[pad].button & gPadButtonMasks[i]) {
+        if (gContPads[pad].button & sPadButtonMasks[i]) {
             if (gPads[pad].ignore[i] == 0) {
                 gPads[pad].down[i] = 1;
             }
@@ -297,19 +297,19 @@ void padRead(s32 pad) {
     if (gModeFrames < 10) {
         D_801EC770 = 0;
     }
-    if (gDemoMode == 1 && gDemoRecordPort == gPadPort && gModeFrames >= 10) {
+    if (gDemoMode == 1 && sDemoRecordPort == gPadPort && gModeFrames >= 10) {
         if (gModeFrames == gPadRecordFrame) {
             return;
         }
         gPadRecordFrame = gModeFrames;
-        gDemoButtonMask[1] = gDemoButtonMask[0];
-        gDemoButtonMask[0] = 0;
+        sDemoButtonMask[1] = sDemoButtonMask[0];
+        sDemoButtonMask[0] = 0;
         for (i = 0; i < PAD_BUTTONS; i++) {
-            if (gPads[gDemoRecordPort].down[i] || gPads[pad].pressed[i]) {
-                gDemoButtonMask[0] |= 1 << i;
+            if (gPads[sDemoRecordPort].down[i] || gPads[pad].pressed[i]) {
+                sDemoButtonMask[0] |= 1 << i;
             }
         }
-        if (gDemoButtonMask[1] != gDemoButtonMask[0]) {
+        if (sDemoButtonMask[1] != sDemoButtonMask[0]) {
             if (gDemoRecord != NULL) {
                 *gDemoCursor = gModeFrames;
                 gDemoCursor++;
@@ -338,7 +338,7 @@ void padReadDemo(s32 pad) {
     if (gModeFrames < 9) {
         if (gDemoRecord != NULL) {
             gDemoCursor = gDemoRecord;
-            gDemoNextFrame = *gDemoCursor;
+            sDemoNextFrame = *gDemoCursor;
             gDemoCursor++;
         }
         return;
@@ -348,27 +348,27 @@ void padReadDemo(s32 pad) {
     }
     gDemoReadFrame = gModeFrames;
     if (gPad0Present && gGameState[0].level != 0x27 && gGameState[0].fade == 0 && gGameState[0].starFade == 0 &&
-        ((gContPads[gPadPort].button & gPadButtonMasks[PAD_A]) || (gContPads[gPadPort].button & gPadButtonMasks[PAD_B]) ||
-         (gContPads[gPadPort].button & gPadButtonMasks[PAD_START]))) {
+        ((gContPads[gPadPort].button & sPadButtonMasks[PAD_A]) || (gContPads[gPadPort].button & sPadButtonMasks[PAD_B]) ||
+         (gContPads[gPadPort].button & sPadButtonMasks[PAD_START]))) {
         levelExitRequest(0xF, 1, 0);
         jfree((void **)&gDemoRecord);
         gDemoCursor = NULL;
         gDemoMode = 0;
-        gDemoNextFrame = -1;
+        sDemoNextFrame = -1;
         gDemoButtons = 0;
     }
-    if (gDemoNextFrame == gModeFrames) {
+    if (sDemoNextFrame == gModeFrames) {
         gDemoButtons = *gDemoCursor;
         gDemoCursor++;
-        gDemoNextFrame = *gDemoCursor;
+        sDemoNextFrame = *gDemoCursor;
         gDemoCursor++;
-        if (gDemoNextFrame == -1) {
-            gDemoEndTimer = 0x14;
+        if (sDemoNextFrame == -1) {
+            sDemoEndTimer = 0x14;
         }
     }
-    if (gDemoEndTimer != 0) {
-        gDemoEndTimer--;
-        if (gDemoEndTimer == 0) {
+    if (sDemoEndTimer != 0) {
+        sDemoEndTimer--;
+        if (sDemoEndTimer == 0) {
             if (gGameState[0].level == 0x27) {
                 levelExitRequest(2, 1, 0);
             } else {
@@ -390,7 +390,7 @@ void padReadDemo(s32 pad) {
     for (i = 0; i < PAD_BUTTONS; i++) {
         gPads[pad].downPrev[i] = gPads[pad].down[i];
         gPads[pad].down[i] = gPads[pad].pressed[i] = 0;
-        if (gContPads[pad].button & gPadButtonMasks[i]) {
+        if (gContPads[pad].button & sPadButtonMasks[i]) {
             if (gPads[pad].ignore[i] == 0) {
                 gPads[pad].down[i] = 1;
             }
@@ -449,12 +449,12 @@ static void lookViewEnter(void) {
 }
 
 /* Leaves the look-around view (and is camReset's reset): the look-at point
- * goes gLookAtDistance in front of the eye, scaled by the zoom clamped to
+ * goes sLookAtDistance in front of the eye, scaled by the zoom clamped to
  * [0.5, 1]; the view mode goes back to 1 and the eye gets its radius of 40. */
 void lookViewExit(void) {
     Vec3f dir;
 
-    dir.z = gLookAtDistance * MIN(MAX(0.5, D_801EEB84), 1.0);
+    dir.z = sLookAtDistance * MIN(MAX(0.5, D_801EEB84), 1.0);
     dir.x = dir.y = 0.0f;
     vec3RotateAxis(&dir, &dir, -gCamEye.rot.x, 0);
     vec3RotateY(&dir, &dir, gCamEye.rot.y);
@@ -559,7 +559,7 @@ void playerControls(void) {
         dist = VEC_LEN(&vec);
         if (gCamEye.beh->steer[1] == 2) {
             if (D_8028FB98 != 0) {
-                gCamEye.targetRot.x = gLookExitPitch;
+                gCamEye.targetRot.x = sLookExitPitch;
                 gCamEye.targetRot.y = gLookSavedYaw;
                 if (ABS(gCamEye.rot.x - gCamEye.targetRot.x) < 0.1 && ABS(gCamEye.rot.y - gCamEye.targetRot.y) < 0.1) {
                     lookViewExit();
@@ -624,8 +624,8 @@ void playerControls(void) {
         vec.y = vec2.y - gCamEye.pos.y;
         vec.z = vec2.z - gCamEye.pos.z;
         dist = VEC_LEN(&vec);
-        if (dist > gLookEyeStep) {
-            vec3AccScaled(&gCamEye.pos, &vec, gLookEyeStep / dist);
+        if (dist > sLookEyeStep) {
+            vec3AccScaled(&gCamEye.pos, &vec, sLookEyeStep / dist);
         } else {
             gCamEye.pos = vec2;
         }

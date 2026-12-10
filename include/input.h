@@ -21,7 +21,7 @@
  * this record (src/game/player.c the fullest). The offsets agree with
  * theirs; the SPELLING does not, because this object, which fills the record
  * in, shows what they could not: the per-button members are arrays of
- * fourteen, one element per entry of the mask table gPadButtonMasks.
+ * fourteen, one element per entry of the mask table sPadButtonMasks.
  *
  * Each array is shown by a site that forms its base in a register and adds a
  * variable index (padRead; padReadDemo has the same loop):
@@ -78,7 +78,7 @@ struct Pad {
 }; /* 0x190 */
 
 /* The index of a button in Pad's per-button arrays: the order of the masks in
- * gPadButtonMasks (CONT_A, CONT_B, Z, START, L, R, the d-pad left, right, up,
+ * sPadButtonMasks (CONT_A, CONT_B, Z, START, L, R, the d-pad left, right, up,
  * down, the C buttons left, right, up, down). */
 #define PAD_A        0
 #define PAD_B        1

@@ -74,9 +74,9 @@ extern u16 gFramebuffer0[];
 static u8 D_801EFCB0[4] = { 0, 0, 0, 1 };
 /* The platform the debug warp is on, the bias texBlur adds to each averaged
  * byte, and the number of the next screenshot ("c:\n64%04d.bmp"). */
-static Plat *gDebugWarpPlat = NULL;
-static s32 gBlurBias = 2;
-static s32 gScreenShotCount = 0;
+static Plat *sDebugWarpPlat = NULL;
+static s32 sBlurBias = 2;
+static s32 sScreenShotCount = 0;
 
 extern Rec D_801EAA48[];
 extern Slot gActBehFlags[];
@@ -147,7 +147,7 @@ static void debugControls(void) {
             if (!(p->flags & 0x80)) {
                 count++;
             }
-            if (p == gDebugWarpPlat) {
+            if (p == sDebugWarpPlat) {
                 found = 1;
             }
         }
@@ -159,65 +159,65 @@ static void debugControls(void) {
         oldPos = gPlayerActor.pos;
         if (gPads[4].pressed[PAD_CRIGHT]) {
             if (found) {
-                for (p = gPlatList.sentinel.unk00; p != gDebugWarpPlat; p = p->unk00) {
+                for (p = gPlatList.sentinel.unk00; p != sDebugWarpPlat; p = p->unk00) {
                     ;
                 }
             }
             while (p == &gPlatList.sentinel || (p->flags & 0x80) ||
-                   (p == gDebugWarpPlat && count >= 2)) {
+                   (p == sDebugWarpPlat && count >= 2)) {
                 p = p->unk00;
             }
         } else if (gPads[4].pressed[PAD_CLEFT]) {
             if (found) {
-                for (p = gPlatList.sentinel.unk00; p != gDebugWarpPlat; p = p->unk04) {
+                for (p = gPlatList.sentinel.unk00; p != sDebugWarpPlat; p = p->unk04) {
                     ;
                 }
             }
             while (p == &gPlatList.sentinel || (p->flags & 0x80) ||
-                   (p == gDebugWarpPlat && count >= 2)) {
+                   (p == sDebugWarpPlat && count >= 2)) {
                 p = p->unk04;
             }
         }
-        gDebugWarpPlat = p;
+        sDebugWarpPlat = p;
         mode = gPlayerActor.stats->state;
         if (mode == PLAYER_STATE_BALL || mode == 14) {
             act = &gBall;
-            gBall.pos = gDebugWarpPlat->act.pos;
-            if (gDebugWarpPlat->str != NULL) {
-                if (1.0f < gDebugWarpPlat->str->a.y) {
-                    t = gDebugWarpPlat->str->a.y;
+            gBall.pos = sDebugWarpPlat->act.pos;
+            if (sDebugWarpPlat->str != NULL) {
+                if (1.0f < sDebugWarpPlat->str->a.y) {
+                    t = sDebugWarpPlat->str->a.y;
                 } else {
                     t = 1.0f;
                 }
-                act->pos.y += act->radius + gDebugWarpPlat->halfExt.y * gDebugWarpPlat->act.scale.y / t;
+                act->pos.y += act->radius + sDebugWarpPlat->halfExt.y * sDebugWarpPlat->act.scale.y / t;
             } else {
-                gBall.pos.y += gBall.radius + gDebugWarpPlat->halfExt.y;
+                gBall.pos.y += gBall.radius + sDebugWarpPlat->halfExt.y;
             }
             act->prevPos = act->pos;
             act->vel = D_801ED3C4;
             act->vel.y -= gGravity;
-            if (!(gDebugWarpPlat->flags & 4)) {
+            if (!(sDebugWarpPlat->flags & 4)) {
                 /* Chained, as the ROM requires: notes/matching/debug.md. */
-                act->col->plats[0] = act->col->plats[1] = gDebugWarpPlat;
+                act->col->plats[0] = act->col->plats[1] = sDebugWarpPlat;
             }
         }
         act = &gPlayerActor;
-        gPlayerActor.pos = gDebugWarpPlat->act.pos;
-        if (gDebugWarpPlat->str != NULL) {
-            if (1.0f < gDebugWarpPlat->str->a.y) {
-                t = gDebugWarpPlat->str->a.y;
+        gPlayerActor.pos = sDebugWarpPlat->act.pos;
+        if (sDebugWarpPlat->str != NULL) {
+            if (1.0f < sDebugWarpPlat->str->a.y) {
+                t = sDebugWarpPlat->str->a.y;
             } else {
                 t = 1.0f;
             }
-            act->pos.y += act->radius + gDebugWarpPlat->halfExt.y * gDebugWarpPlat->act.scale.y / t;
+            act->pos.y += act->radius + sDebugWarpPlat->halfExt.y * sDebugWarpPlat->act.scale.y / t;
         } else {
-            gPlayerActor.pos.y += gPlayerActor.radius + gDebugWarpPlat->halfExt.y;
+            gPlayerActor.pos.y += gPlayerActor.radius + sDebugWarpPlat->halfExt.y;
         }
         act->prevPos = act->pos;
         act->vel = D_801ED3C4;
         act->vel.y -= gGravity;
-        if (!(gDebugWarpPlat->flags & 4)) {
-            act->col->plats[0] = act->col->plats[1] = gDebugWarpPlat;
+        if (!(sDebugWarpPlat->flags & 4)) {
+            act->col->plats[0] = act->col->plats[1] = sDebugWarpPlat;
         }
         /* Save the previous eye/target (the Vec3f behind each), then move both by
          * the player's warp. Spelled as element [1]: notes/matching/debug.md. */
@@ -389,7 +389,7 @@ void texBlur(u8 *buf, u32 count, u32 stride) {
             buf[k] = ((u32)(buf[(k + 1) % size] + buf[(k + last) % size] +
                             buf[(k + stride) % size] +
                             buf[(k - stride + size) % size]) >> 2) +
-                     gBlurBias;
+                     sBlurBias;
         }
     }
 }
@@ -424,7 +424,7 @@ static void takeScreenShot(void) {
     gGfxFreeze = 1;
     debugPrint(sprintf(gDebugBuf, "==================\n"));
     debugPrint(sprintf(gDebugBuf, "Taking screen shot\n"));
-    sprintf(name, "c:\\n64%04d.bmp", gScreenShotCount++);
+    sprintf(name, "c:\\n64%04d.bmp", sScreenShotCount++);
     fd = PCopen(name, 0);
     if (fd == -1) {
         startDrawing("scsho");

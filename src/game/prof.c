@@ -26,8 +26,8 @@ typedef struct ProfTimer {
     /* 0x9F */ u8   count;       /* samples taken this frame */
 } ProfTimer;
 
-static ProfTimer gProfLast[PROF_TIMERS]; /* the last complete frame, which is drawn */
-static ProfTimer gProfCur[PROF_TIMERS];  /* the frame being measured */
+static ProfTimer sProfLast[PROF_TIMERS]; /* the last complete frame, which is drawn */
+static ProfTimer sProfCur[PROF_TIMERS];  /* the frame being measured */
 extern u32 gFrameStartCount;           /* osGetCount() at the top of the frame */
 extern u32 gRetraceTicks;           /* ticks the last frame took */
 extern Gfx *gDisplayListHead;
@@ -80,14 +80,14 @@ void profInit(void) {
     s32 j;
 
     for (i = 0; i < PROF_TIMERS; i++) {
-        gProfCur[i].running = 0;
+        sProfCur[i].running = 0;
         for (j = 0; j < PROF_SAMPLES; j++) {
-            gProfCur[i].start[j] = 0;
-            gProfCur[i].end[j] = 0;
-            gProfCur[i].total[j] = 0;
+            sProfCur[i].start[j] = 0;
+            sProfCur[i].end[j] = 0;
+            sProfCur[i].total[j] = 0;
         }
-        gProfCur[i].name[0] = 0;
-        gProfCur[i].count = 0;
+        sProfCur[i].name[0] = 0;
+        sProfCur[i].count = 0;
     }
 }
 
@@ -101,21 +101,21 @@ void profNewFrame(void) {
 
     busy = 0;
     for (i = 0; i < PROF_TIMERS; i++) {
-        if (gProfCur[i].running == 0) {
-            gProfLast[i] = gProfCur[i];
+        if (sProfCur[i].running == 0) {
+            sProfLast[i] = sProfCur[i];
         } else {
             busy = 1;
         }
     }
     if (busy != 1) {
         for (i = 0; i < PROF_TIMERS; i++) {
-            gProfCur[i].count = 0;
-            gProfCur[i].name[0] = 0;
-            gProfCur[i].frame = gFrameStartCount;
+            sProfCur[i].count = 0;
+            sProfCur[i].name[0] = 0;
+            sProfCur[i].frame = gFrameStartCount;
             for (j = 0; j < PROF_SAMPLES; j++) {
-                gProfCur[i].start[j] = 0;
-                gProfCur[i].end[j] = 0;
-                gProfCur[i].total[j] = 0;
+                sProfCur[i].start[j] = 0;
+                sProfCur[i].end[j] = 0;
+                sProfCur[i].total[j] = 0;
             }
         }
     }
@@ -125,11 +125,11 @@ void profNewFrame(void) {
 void profStart(s32 idx, char *name) {
     s32 n;
 
-    n = gProfCur[idx].count;
+    n = sProfCur[idx].count;
     if (n < PROF_SAMPLES) {
-        gProfCur[idx].start[n] = osGetCount();
-        gProfCur[idx].running = 1;
-        sprintf(gProfCur[idx].name, name);
+        sProfCur[idx].start[n] = osGetCount();
+        sProfCur[idx].running = 1;
+        sprintf(sProfCur[idx].name, name);
     }
 }
 
@@ -140,17 +140,17 @@ void profStop(s32 idx) {
     u32 max = 0xFFFFFFFF;
     s32 n;
 
-    n = gProfCur[idx].count;
+    n = sProfCur[idx].count;
     if (n < PROF_SAMPLES) {
-        gProfCur[idx].end[n] = osGetCount();
-        if (gProfCur[idx].start[n] < gProfCur[idx].end[n]) {
-            gProfCur[idx].total[n] += gProfCur[idx].end[n] - gProfCur[idx].start[n];
+        sProfCur[idx].end[n] = osGetCount();
+        if (sProfCur[idx].start[n] < sProfCur[idx].end[n]) {
+            sProfCur[idx].total[n] += sProfCur[idx].end[n] - sProfCur[idx].start[n];
         } else {
-            gProfCur[idx].total[n] += (max - gProfCur[idx].start[n]) + gProfCur[idx].end[n];
+            sProfCur[idx].total[n] += (max - sProfCur[idx].start[n]) + sProfCur[idx].end[n];
         }
-        gProfCur[idx].running = 0;
+        sProfCur[idx].running = 0;
         if (n < PROF_SAMPLES) {
-            gProfCur[idx].count++;
+            sProfCur[idx].count++;
         }
     }
 }
@@ -186,8 +186,8 @@ void profDraw(void) {
         y = 30;
         y2 = 35;
         for (i = 0; i < PROF_TIMERS; i++) {
-            for (j = 0; j < gProfLast[i].count; j++) {
-                if (gProfLast[i].start[j] != 0) {
+            for (j = 0; j < sProfLast[i].count; j++) {
+                if (sProfLast[i].start[j] != 0) {
                     gDPPipeSync(gDisplayListHead++);
                     switch (j & 3) {
                     case 0:
@@ -203,10 +203,10 @@ void profDraw(void) {
                         gDPSetFillColor(gDisplayListHead++, 0xF783F783);
                         break;
                     }
-                    len = gProfLast[i].total[j] / 20000;
-                    off = ((gProfLast[i].start[j] > gProfLast[i].frame)
-                               ? gProfLast[i].start[j] - gProfLast[i].frame
-                               : (max - gProfLast[i].frame) + gProfLast[i].start[j]) / 20000;
+                    len = sProfLast[i].total[j] / 20000;
+                    off = ((sProfLast[i].start[j] > sProfLast[i].frame)
+                               ? sProfLast[i].start[j] - sProfLast[i].frame
+                               : (max - sProfLast[i].frame) + sProfLast[i].start[j]) / 20000;
                     len += 100;
                     if (gProfDisplay != 0) {
                         gDPFillRectangle(gDisplayListHead++, x + off, y, len + off, y2);
