@@ -15,7 +15,10 @@
  * Consequently the sprite library's command emission is still spelled as the
  * literal pairs of words read off the ROM rather than as g* macro calls. Each
  * one is annotated with the command byte it carries. Recovering the macro
- * spelling means recovering gbi.h first; that is its own job.
+ * spelling means recovering gbi.h first; that is its own job. What is here
+ * besides the shapes: the command bytes and the geometry-mode bits, constants
+ * the microcode itself defines (src/rsp/), which the game's display lists
+ * spell by name.
  */
 
 #include "common.h"
@@ -27,6 +30,74 @@ typedef struct Gfx {
     /* 0x00 */ u32 w0;
     /* 0x04 */ u32 w1;
 } Gfx;
+
+/* The command byte of each command (w0 bits 24..31), as the F3DEX
+ * microcode (gspF3DEX_fifo, src/rsp/) and the RDP read them. The game's hand-
+ * built display lists put them in w0 as `G_X << 24`; the operands below the
+ * byte stay the literal words read off the ROM. Spelled as the SDK's gbi.h
+ * spells them, so that src/sp/sprite.c's and worldobj.c's own copies of a few
+ * are identical redefinitions (G_RDPHALF_1/2 are left to sprite.c, which
+ * writes them in the Fast3D numbering). */
+#define G_SPNOOP            0x00
+#define G_MTX               0x01
+#define G_MOVEMEM           0x03
+#define G_VTX               0x04
+#define G_DL                0x06
+#define G_TRI2              0xB1
+#define G_MODIFYVTX         0xb2
+#define G_QUAD              0xb5
+#define G_CLEARGEOMETRYMODE 0xb6
+#define G_SETGEOMETRYMODE   0xb7
+#define G_ENDDL             0xb8
+#define G_SETOTHERMODE_L    0xb9
+#define G_SETOTHERMODE_H    0xba
+#define G_TEXTURE           0xbb
+#define G_MOVEWORD          0xbc
+#define G_POPMTX            0xbd
+#define G_CULLDL            0xbe
+#define G_TRI1              0xbf
+#define G_NOOP              0xc0
+#define G_TEXRECT           0xe4
+#define G_TEXRECTFLIP       0xe5
+#define G_RDPLOADSYNC       0xe6
+#define G_RDPPIPESYNC       0xe7
+#define G_RDPTILESYNC       0xe8
+#define G_RDPFULLSYNC       0xe9
+#define G_SETKEYGB          0xea
+#define G_SETKEYR           0xeb
+#define G_SETCONVERT        0xec
+#define G_SETSCISSOR        0xed
+#define G_SETPRIMDEPTH      0xee
+#define G_RDPSETOTHERMODE   0xef
+#define G_LOADTLUT          0xf0
+#define G_SETTILESIZE       0xf2
+#define G_LOADBLOCK         0xf3
+#define G_LOADTILE          0xf4
+#define G_SETTILE           0xf5
+#define G_FILLRECT          0xf6
+#define G_SETFILLCOLOR      0xf7
+#define G_SETFOGCOLOR       0xf8
+#define G_SETBLENDCOLOR     0xf9
+#define G_SETPRIMCOLOR      0xfa
+#define G_SETENVCOLOR       0xfb
+#define G_SETCOMBINE        0xfc
+#define G_SETTIMG           0xfd
+#define G_SETZIMG           0xfe
+#define G_SETCIMG           0xff
+
+/* G_SETGEOMETRYMODE / G_CLEARGEOMETRYMODE's word (F3DEX). */
+#define G_ZBUFFER            0x00000001
+#define G_SHADE              0x00000004
+#define G_SHADING_SMOOTH     0x00000200
+#define G_CULL_FRONT         0x00001000
+#define G_CULL_BACK          0x00002000
+#define G_CULL_BOTH          0x00003000
+#define G_FOG                0x00010000
+#define G_LIGHTING           0x00020000
+#define G_TEXTURE_GEN        0x00040000
+#define G_TEXTURE_GEN_LINEAR 0x00080000
+#define G_LOD                0x00100000
+#define G_CLIPPING           0x00800000
 
 /* One RSP vertex: position, flag, texture coordinates, colour (G_VTX loads
  * them, 0x10 bytes each). texbank.c, objbank.c and
