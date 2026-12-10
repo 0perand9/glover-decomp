@@ -323,7 +323,9 @@ main glover project. do for all projects like this so it builds more like
 real software." Done, every commit byte-identical (verify with layout-check,
 objcheck under re-keyed paths, symcheck 0 moved/0 missing, var.py check,
 demotest). **Read `notes/LIBRARIES.md`**: the evidence for the grouping, the
-layout, how the link names members, and three things for the owner.
+layout, how the link names members, and the owner's rulings on what the first
+pass left (all done: memmap.c is libsn's, parameters.s defines the boot
+globals, the five #line switch-backs and the old comment paths follow).
 
 - **`lib/<name>/`** per library: `Makefile` (its sources in ROM order, its
   include path, its per-object flags, its archive), `src/` (sources and
