@@ -511,11 +511,11 @@ void landLoad(s32 level) {
             plat->act.flags = 0x10004;
             plat->act.kind = 0x3B;
             actorLink(&plat->act);
-            plat->act.orient = D_801ED3D0;
+            plat->act.orient = gQuatIdentity;
             plat->act.damping = 1.0f;
         } else if (op == LAND_OP_NULL_PLATFORM) {
             plat = jalloc(0x180, 1, "Platform");
-            plat->act.orient = D_801ED3D0;
+            plat->act.orient = gQuatIdentity;
             platAdd(plat);
             plat->act.kind = 0x3B;
             plat->flags |= PLAT_FLAG_NO_MODEL;
@@ -711,7 +711,7 @@ inline void landActorSetup(Actor *actor, s32 modelKey, f32 x, f32 y, f32 z, s32 
         actor->pos.y = y;
         actor->pos.z = z;
         actor->scale.x = actor->scale.y = actor->scale.z = 1.0f;
-        actor->orient = D_801ED3D0;
+        actor->orient = gQuatIdentity;
         if (!(actor->flags & 4)) {
             if (actor->model->root->mesh->count == 0) {
                 actor->flags |= 4;
@@ -1550,7 +1550,7 @@ static s32 landOpPlatRow(s16 op, u8 **pp) {
             plat->act.planes = jalloc(plat->act.model->root->mesh->count * 0x78, 1, "Plat_Plane");
             plat->act.flags = 4;
             actorLink(&plat->act);
-            plat->act.orient = D_801ED3D0;
+            plat->act.orient = gQuatIdentity;
             plat->act.damping = 1.0f;
             platAddPathPoint(plat, x0 + i * dx, y0 + i * dy, z0 + i * dz, 0);
             if (plat->spin == NULL) {
@@ -1622,7 +1622,7 @@ static s32 landOpPlatRow(s16 op, u8 **pp) {
             plat->act.planes = jalloc(plat->act.model->root->mesh->count * 0x78, 1, "Plat_Plane");
             plat->act.flags = 4;
             actorLink(&plat->act);
-            plat->act.orient = D_801ED3D0;
+            plat->act.orient = gQuatIdentity;
             plat->act.damping = 1.0f;
             platAddPathPoint(plat, x0 + i * dx, y0 + i * dy, z0 + i * dz, 0);
             platAddPathPoint(plat, x0 + i * dx + ox, y0 + i * dy + oy,
@@ -1674,7 +1674,7 @@ static s32 landOpPlatRow(s16 op, u8 **pp) {
         plat->act.planes = jalloc(plat->act.model->root->mesh->count * 0x78, 1, "Plat_Plane");
         plat->act.flags = 4;
         actorLink(&plat->act);
-        plat->act.orient = D_801ED3D0;
+        plat->act.orient = gQuatIdentity;
         plat->act.damping = 1.0f;
         plat->orbit = jalloc(0x4C, 1, "Plat_Orbit");
         plat->orbit->speed = params[0];

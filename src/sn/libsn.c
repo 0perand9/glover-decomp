@@ -1,55 +1,53 @@
+/*
+ * libsn.c: SN Systems' PC file-server client and debugger stub, SN's library
+ * code linked into the game (the hand-written half is src/sn/exception.s).
+ *
+ * Everything talks to the SN development board through PI space: snPiWrite /
+ * snPiRead move a word once the PI is idle, the next group moves bytes and
+ * blocks on top of those, and snHostCommand posts a command and three
+ * arguments to the mailbox and spins until the host answers. The seven PC*
+ * wrappers are SN's file server (the game's demo recorder, debug.c, uses
+ * PCopen/PCwrite/PCclose). snInit installs the exception vectors and
+ * snCommandLoop is the debugger's command loop sn_exception_handler enters;
+ * snMemTransfer serves its memory reads and writes through gSnMemMap
+ * (src/game/memmap.c).
+ *
+ * Entry points: PCinit .. PClseek, snInit, snCommandLoop (from exception.s).
+ * The object's extent and evidence: notes/matching/libsn.md.
+ */
 #include "common.h"
 #include "types.h"
 #include "libsn.h"
 #include "memmap.h"
 
-/* SN SYSTEMS' PC FILE-SERVER CLIENT: vram [0x8010C920, 0x8010D860), 3904
- * bytes, 24 functions, -O2. The compiled half of what used to be asm/main.s;
- * the hand-written half is src/sn/exception.s.
- *
- * This was carried as "SN's host-comms and exception code, assembly in the
- * original". That holds only for [0x8010D860, 0x8010E0D0). Counted over whole
- * words (notes/FUNCTION_REGIONS.md has the script):
- *
- *                              [0x8010C920,   [0x8010D860,
- *                               0x8010D860)    0x8010E0D0)
- *   mfc0/mtc0/eret                   0             51
- *   cache                            0              2
- *   ld/sd                            0            121
- *   $k0/$k1 as an operand            0            153
- *   addiu $sp,$sp,-N prologue       20              0
- *   addu rd,rs,$zero (cc1 move)    164              0
- *
- * and every function below has cc1's shape: $s registers saved in the
- * prologue interleaved with argument copies, the first call's delay slot
- * filled by a save, returns through `jr $ra`. 0x8010D860 is 16-aligned and is
- * where the language changes, so it is the upper seam. Nothing inside the
- * range is fill and every function end is flush, so whether this is one
- * object or several cannot be told; it is carved as one.
- *
- * What it is. Everything talks to the SN development board through PI space:
- * snPiWrite/snPiRead write/read a word after polling PI_STATUS
- * (0xA4600010) for idle, the next group moves bytes and blocks between RAM
- * and the board on top of those, and snHostCommand posts a four-word command
- * to the mailbox at 0xB1FFFFE0..0xB1FFFFEC and spins until the host answers.
- * The seven wrappers above it issue commands 0x101..0x707, which are SN's
- * PCinit, PCopen(name, mode), PCcreat(name, attr), PCclose(fd),
- * PCread(fd, buf, len), PCwrite(fd, buf, len), PClseek(fd, offset, mode);
- * the game's demo recorder calls PCopen/PCwrite/PCclose
- * (PCopen/PCwrite/PCclose, src/game/debug.c).
- * snInit installs the hand-written vectors (sn_install_vectors,
- * src/sn/exception.s) and snCommandLoop is the debugger's command loop that
- * sn_exception_handler there enters.
- *
- * All 24 functions are C and byte-exact. The object's .rodata is
- * snCommandLoop's switch table, jtbl_80100040, the first nine words of
- * .rodata (ROM 0x1040..0x1064, its subsegment in glover.yaml); it has no
- * "$Revision:" pair. It has no .data or .bss of its own: gSnDelayCount..
- * D_801F59B2 and D_801F5808, which it uses, are at the head of .bss, below
- * everything any game object defines, and are not claimed here.
- */
-
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
+
+/* PI_STATUS, through KSEG1; its low two bits are the DMA and I/O busy flags. */
+#define SN_PI_STATUS    0xA4600010
+#define SN_PI_BUSY      3
+
+/* The board's mailbox and buffers in PI space. */
+#define SN_HOST_ANSWER  0xB1FFFFDC /* the host's answer to a command */
+#define SN_HOST_CMD     0xB1FFFFE0 /* a PC* command; zero once the host took it */
+#define SN_HOST_ARG0    0xB1FFFFE4
+#define SN_HOST_ARG1    0xB1FFFFE8
+#define SN_HOST_ARG2    0xB1FFFFEC
+#define SN_DBG_CMD      0xB1FFFFF0 /* a debugger command from the host */
+#define SN_DBG_ADDR     0xB1FFFFF4 /* snMemTransfer's address */
+#define SN_DBG_LEN      0xB1FFFFF8 /* and length */
+#define SN_DBG_ACK      0xB1FFFFFC
+#define SN_DBG_BUF      0xB1FE0000 /* snMemTransfer's data, and the state report */
+#define SN_FILE_BUF     0xB1FF0000 /* file names and file data */
+#define SN_FILE_CHUNK   0x8000     /* the most PCread/PCwrite move at once */
+
+/* The file server's commands. */
+#define PC_CMD_INIT     0x101
+#define PC_CMD_OPEN     0x202
+#define PC_CMD_CREAT    0x303
+#define PC_CMD_CLOSE    0x404
+#define PC_CMD_READ     0x505
+#define PC_CMD_WRITE    0x606
+#define PC_CMD_LSEEK    0x707
 
 extern u32 sn_get_sr(void);
 extern void sn_set_sr(u32 sr);
@@ -76,13 +74,13 @@ void snIntRestore(s32 ie) {
 }
 
 void snPiWrite(u32 addr, u32 value) {
-    while (*(volatile u32 *)0xA4600010 & 3) {
+    while (*(volatile u32 *)SN_PI_STATUS & SN_PI_BUSY) {
     }
     *(u32 *)addr = value;
 }
 
 u32 snPiRead(u32 addr) {
-    while (*(volatile u32 *)0xA4600010 & 3) {
+    while (*(volatile u32 *)SN_PI_STATUS & SN_PI_BUSY) {
     }
     return *(u32 *)addr;
 }
@@ -192,8 +190,7 @@ void snPiFill(u32 dst, u8 c, u32 n) {
         snPiWriteByte(dst++, c);
         n--;
     }
-    /* The fill word is built after the n >= 4 test and held in $s2. Built
-     * inside a plain while, loop.c hoists only part of it (6/53). */
+    /* The fill word is built behind the test: notes/matching/libsn.md. */
     if (n >= 4) {
         w = (c << 24) | (c << 16) | (c << 8) | c;
         do {
@@ -215,9 +212,9 @@ void snPiCopy(u32 dst, u32 src, u32 n) {
 }
 
 void snMemTransfer(s32 mode) {
-    u32 buf = 0xB1FE0000;
-    u32 addr = snPiRead(0xB1FFFFF4);
-    u32 len = snPiRead(0xB1FFFFF8);
+    u32 buf = SN_DBG_BUF;
+    u32 addr = snPiRead(SN_DBG_ADDR);
+    u32 len = snPiRead(SN_DBG_LEN);
     u32 n;
     u32 flags;
     s32 i;
@@ -228,26 +225,25 @@ void snMemTransfer(s32 mode) {
     while (len != 0) {
         for (i = 0; gSnMemMap[i].end < addr; i++) {
         }
-        /* `end - addr + 1` is 103/108: fold reassociates it into an add of 1
-         * after the subtract, where the ROM subtracts addr - 1. */
+        /* Not `end - addr + 1`: notes/matching/libsn.md. */
         n = gSnMemMap[i].end + 1 - addr;
         if (len < n) {
             n = len;
         }
         flags = gSnMemMap[i].flags;
         if (!(flags & mode)) {
-            if (mode == 1) {
+            if (mode == MEMMAP_READ) {
                 snPiFill(buf, 0, n);
             }
-        } else if (flags & 4) {
-            if (mode == 1) {
+        } else if (flags & MEMMAP_PI) {
+            if (mode == MEMMAP_READ) {
                 snPiCopy(buf, addr, n);
             } else {
                 snPiCopy(addr, buf, n);
             }
-        } else if (mode == 1) {
+        } else if (mode == MEMMAP_READ) {
             snPiWriteBlock(buf, (u8 *)addr, n);
-        } else if (flags & 8) {
+        } else if (flags & MEMMAP_WORD) {
             snPiReadBlockPoke(buf, addr, n);
         } else {
             snPiReadBlock(buf, (u8 *)addr, n);
@@ -262,44 +258,41 @@ void snInit(void) {
     s32 ie = snIntDisable();
 
     sn_install_vectors();
-    snPiWrite(0xB1FFFFF0, 0);
-    snPiWrite(0xB1FFFFFC, 0);
+    snPiWrite(SN_DBG_CMD, 0);
+    snPiWrite(SN_DBG_ACK, 0);
     D_801F59B0 = 1;
     D_801F59B2 = 0xFF;
     snIntRestore(ie);
 }
 
-/* The debugger's command loop, which sn_exception_handler
- * (src/sn/exception.s) enters: wait for the host to post a command in the mailbox word at
- * 0xB1FFFFF0, acknowledge it with 0x101 at 0xB1FFFFFC, wait for the host to
- * take the acknowledgement, and act on it. 2 means the host has gone away.
- * Commands 0x10..0x18. 0x10 is acknowledged and does nothing: the ROM's
- * switch table is nine words based at 0x10 (jtbl_80100040, owned here now),
- * and its first entry is the end of the switch, where a `break` goes; with
- * no 0x10 label cc1 builds eight words based at 0x11. 0x11 leaves the loop once the debugger is running
+/* The debugger's command loop, which sn_exception_handler (src/sn/exception.s)
+ * enters: wait for the host to post a command at SN_DBG_CMD, acknowledge it
+ * with 0x101, wait for the host to take the acknowledgement, and act on it.
+ * 2 means the host has gone away. 0x10 does nothing (the label is the ROM's:
+ * notes/matching/libsn.md); 0x11 leaves the loop once the debugger is running
  * (D_801F59B2 nonzero); 0x12 stops it and masks the interrupt again; 0x13,
- * 0x14 and 0x15 set its state; 0x16 reports that state at 0xB1FE0000; 0x17
- * and 0x18 call snMemTransfer with 2 and 1. */
+ * 0x14 and 0x15 set its state; 0x16 reports that state at SN_DBG_BUF; 0x17
+ * and 0x18 serve a memory write and read. */
 void snCommandLoop(void) {
     s32 cmd;
     s32 stay;
 
     do {
         stay = 1;
-        while ((cmd = snPiRead(0xB1FFFFF0)) == 0) {
+        while ((cmd = snPiRead(SN_DBG_CMD)) == 0) {
             snDelay(1000);
         }
         if (cmd == 2) {
-            snPiWrite(0xB1FFFFFC, 0);
+            snPiWrite(SN_DBG_ACK, 0);
             snDelay(1000);
             continue;
         }
-        snPiWrite(0xB1FFFFFC, 0x101);
-        while (snPiRead(0xB1FFFFF0) == cmd) {
+        snPiWrite(SN_DBG_ACK, 0x101);
+        while (snPiRead(SN_DBG_CMD) == cmd) {
             snDelay(500);
         }
-        if (snPiRead(0xB1FFFFF0) == 2) {
-            snPiWrite(0xB1FFFFFC, 0);
+        if (snPiRead(SN_DBG_CMD) == 2) {
+            snPiWrite(SN_DBG_ACK, 0);
             continue;
         }
         switch (cmd) {
@@ -325,38 +318,37 @@ void snCommandLoop(void) {
             D_801F59B2 = 0;
             break;
         case 0x16:
-            snPiWrite(0xB1FE0000, (D_801F59B2 << 24) | (D_801F59B0 << 16));
+            snPiWrite(SN_DBG_BUF, (D_801F59B2 << 24) | (D_801F59B0 << 16));
             break;
         case 0x17:
-            snMemTransfer(2);
+            snMemTransfer(MEMMAP_WRITE);
             break;
         case 0x18:
-            snMemTransfer(1);
+            snMemTransfer(MEMMAP_READ);
             break;
         }
-        snPiWrite(0xB1FFFFFC, 0);
-        while (snPiRead(0xB1FFFFF0) == 1) {
+        snPiWrite(SN_DBG_ACK, 0);
+        while (snPiRead(SN_DBG_CMD) == 1) {
             snDelay(500);
         }
     } while (stay || D_801F59B2 == 0);
 }
 
 s32 snHostCommand(s32 cmd, s32 arg0, s32 arg1, s32 arg2) {
-    snPiWrite(0xB1FFFFE4, arg0);
-    snPiWrite(0xB1FFFFE8, arg1);
-    snPiWrite(0xB1FFFFEC, arg2);
-    snPiWrite(0xB1FFFFE0, cmd);
+    snPiWrite(SN_HOST_ARG0, arg0);
+    snPiWrite(SN_HOST_ARG1, arg1);
+    snPiWrite(SN_HOST_ARG2, arg2);
+    snPiWrite(SN_HOST_CMD, cmd);
     do {
         snDelay(1000);
-        if (snPiRead(0xB1FFFFF0) != 0) {
-            snPiWrite(0xB1FFFFE0, 0);
-            /* `break 1` at 0x8010D420: a debugger trap, which C has no
-             * spelling for. The original had inline assembly here too. */
+        if (snPiRead(SN_DBG_CMD) != 0) {
+            snPiWrite(SN_HOST_CMD, 0);
+            /* A debugger trap C cannot spell (owner ruling of 2026-12-09). */
             __asm__("break 1");
-            snPiWrite(0xB1FFFFE0, cmd);
+            snPiWrite(SN_HOST_CMD, cmd);
         }
-    } while (snPiRead(0xB1FFFFE0) != 0);
-    return snPiRead(0xB1FFFFDC);
+    } while (snPiRead(SN_HOST_CMD) != 0);
+    return snPiRead(SN_HOST_ANSWER);
 }
 
 s32 snStrSize(char *s) {
@@ -369,7 +361,7 @@ s32 snStrSize(char *s) {
 
 s32 PCinit(void) {
     s32 ie = snIntDisable();
-    s32 ret = snHostCommand(0x101, 0, 0, 0);
+    s32 ret = snHostCommand(PC_CMD_INIT, 0, 0, 0);
 
     snIntRestore(ie);
     return ret;
@@ -380,8 +372,8 @@ s32 PCopen(char *name, s32 mode) {
     s32 len = snStrSize(name);
     s32 ret;
 
-    snPiWriteBlock(0xB1FF0000, (u8 *)name, len);
-    ret = snHostCommand(0x202, len, mode, 0);
+    snPiWriteBlock(SN_FILE_BUF, (u8 *)name, len);
+    ret = snHostCommand(PC_CMD_OPEN, len, mode, 0);
     if (ret & 0x8000) {
         ret |= 0xFFFF0000;
     }
@@ -394,8 +386,8 @@ s32 PCcreat(char *name, s32 attr) {
     s32 len = snStrSize(name);
     s32 ret;
 
-    snPiWriteBlock(0xB1FF0000, (u8 *)name, len);
-    ret = snHostCommand(0x303, len, attr, 0);
+    snPiWriteBlock(SN_FILE_BUF, (u8 *)name, len);
+    ret = snHostCommand(PC_CMD_CREAT, len, attr, 0);
     if (ret & 0x8000) {
         ret |= 0xFFFF0000;
     }
@@ -405,7 +397,7 @@ s32 PCcreat(char *name, s32 attr) {
 
 s32 PCclose(s32 fd) {
     s32 ie = snIntDisable();
-    s32 ret = snHostCommand(0x404, fd, 0, 0);
+    s32 ret = snHostCommand(PC_CMD_CLOSE, fd, 0, 0);
 
     if (ret & 0x8000) {
         ret |= 0xFFFF0000;
@@ -414,20 +406,19 @@ s32 PCclose(s32 fd) {
     return ret;
 }
 
-/* A zero-length reply returns without restoring the interrupt state: the ROM
- * branches straight to the epilogue at 0x8010D6F8, past the call at
- * 0x8010D6F0. PCwrite does the same at 0x8010D7A0. */
+/* A zero-length reply returns without restoring the interrupt state, as the
+ * ROM does; PCwrite does the same. */
 s32 PCread(s32 fd, u8 *buf, u32 len) {
     s32 ie = snIntDisable();
     s32 total = 0;
     u32 n;
 
     while (len != 0) {
-        n = snHostCommand(0x505, fd, MIN(len, 0x8000), 0);
+        n = snHostCommand(PC_CMD_READ, fd, MIN(len, SN_FILE_CHUNK), 0);
         if (n == 0) {
             return total;
         }
-        snPiReadBlock(0xB1FF0000, buf, n);
+        snPiReadBlock(SN_FILE_BUF, buf, n);
         buf += n;
         len -= n;
         total += n;
@@ -443,9 +434,9 @@ s32 PCwrite(s32 fd, u8 *buf, u32 len) {
     u32 n;
 
     while (len != 0) {
-        chunk = MIN(len, 0x8000);
-        snPiWriteBlock(0xB1FF0000, buf, chunk);
-        n = snHostCommand(0x606, fd, chunk, 0);
+        chunk = MIN(len, SN_FILE_CHUNK);
+        snPiWriteBlock(SN_FILE_BUF, buf, chunk);
+        n = snHostCommand(PC_CMD_WRITE, fd, chunk, 0);
         if (n == 0) {
             return total;
         }
@@ -459,7 +450,7 @@ s32 PCwrite(s32 fd, u8 *buf, u32 len) {
 
 s32 PClseek(s32 fd, s32 offset, s32 whence) {
     s32 ie = snIntDisable();
-    s32 ret = snHostCommand(0x707, fd, offset, whence);
+    s32 ret = snHostCommand(PC_CMD_LSEEK, fd, offset, whence);
 
     snIntRestore(ie);
     return ret;

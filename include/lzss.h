@@ -2,7 +2,7 @@
 #define LZSS_H
 
 /*
- * src/game/lzss.c (core): lzssDecode, lzssPutByte
+ * src/game/lzss.c (core): lzssDecode, memFill
  */
 
 #include "types.h"

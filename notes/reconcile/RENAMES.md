@@ -589,3 +589,7 @@ slotsel.c's file-local address names; D_801EABA8 -> gMsgLevelNames,
 D_801EADEC -> gMsgCredits (the two message tables only frontend files
 read). include/menu.h, title.h and
 records.h follow the table.
+Refactor step 2, core (notes/names/core.tsv, "Refactor step 2"): the globals
+made static take the s prefix (chained rows); gFramebuffer0/1, gDepthBuffer
+(hardcoded_syms.txt); maths.h's gVec3Zero, gQuatIdentity, gUpAxisAngle;
+main.h's gStatMtxBuilt; gfxDrawScene. Applied across every user by rename.py.

@@ -2,7 +2,7 @@
 #define MENU_H
 
 /*
- * src/game/menu.c (frontend): doMenu, the front-end state table D_801E58BC;
+ * src/game/menu.c (frontend): doMenu, the front-end state table gMenuStates;
  * "domenu"
  */
 

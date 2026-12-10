@@ -21,7 +21,7 @@
  * this record (src/game/player.c the fullest). The offsets agree with
  * theirs; the SPELLING does not, because this object, which fills the record
  * in, shows what they could not: the per-button members are arrays of
- * fourteen, one element per entry of the mask table gPadButtonMasks.
+ * fourteen, one element per entry of the mask table sPadButtonMasks.
  *
  * Each array is shown by a site that forms its base in a register and adds a
  * variable index (padRead; padReadDemo has the same loop):
@@ -78,7 +78,7 @@ struct Pad {
 }; /* 0x190 */
 
 /* The index of a button in Pad's per-button arrays: the order of the masks in
- * gPadButtonMasks (CONT_A, CONT_B, Z, START, L, R, the d-pad left, right, up,
+ * sPadButtonMasks (CONT_A, CONT_B, Z, START, L, R, the d-pad left, right, up,
  * down, the C buttons left, right, up, down). */
 #define PAD_A        0
 #define PAD_B        1
@@ -95,6 +95,29 @@ struct Pad {
 #define PAD_CUP      12
 #define PAD_CDOWN    13
 #define PAD_BUTTONS  14
+
+/* The SDK's button masks (os_cont.h), for OSContPad.button. */
+#define A_BUTTON     0x8000
+#define B_BUTTON     0x4000
+#define Z_TRIG       0x2000
+#define START_BUTTON 0x1000
+#define U_JPAD       0x0800
+#define D_JPAD       0x0400
+#define L_JPAD       0x0200
+#define R_JPAD       0x0100
+#define L_TRIG       0x0020
+#define R_TRIG       0x0010
+#define U_CBUTTONS   0x0008
+#define D_CBUTTONS   0x0004
+#define L_CBUTTONS   0x0002
+#define R_CBUTTONS   0x0001
+
+/* gControlMode: the view the controls work in. lookViewEnter sets LOOK and
+ * lookViewExit puts NORMAL back; playerControls moves the player only in
+ * NORMAL and BALL_CAM (2, the ball camera: player.c's reading). */
+#define CONTROL_MODE_LOOK     0
+#define CONTROL_MODE_NORMAL   1
+#define CONTROL_MODE_BALL_CAM 2
 
 s32 padInit(void);
 void padRead(s32 pad);

@@ -401,3 +401,62 @@ func	func_8010D39C	snHostCommand	-	posts a command and three arguments to the ma
 func	func_8010D470	snStrSize	-	the length of a string counting its terminator; PCopen/PCcreat send that many bytes
 var	D_801E5840	gSnMemMap	-	the memory map (MemRegion: end, flags) snMemTransfer walks; defined in src/game/memmap.c
 var	D_801F5680	gSnDelayCount	-	snDelay's counter (volatile)
+
+# ===== Refactor step 2 (clean-core) =====
+member	unk08	vStart	ModeInfo	schedCreate builds it as (0x3C << 16) + 0x258 into a copy of an OSViMode's first OSViFieldRegs (D_801F47B8 = D_801F4790 + 0x28), the VI vStart register; notes/matching/sched.md
+var	D_80092030	gFramebuffer0	-	the first of the two 320x240 16-bit framebuffers (0x25800 bytes): mainproc stores its address in gFramebuffers[0]; takeScreenShot reads it as the picture
+var	D_800B7830	gFramebuffer1	-	the second framebuffer, directly behind the first (0x80092030 + 0x25800): mainproc stores its address in gFramebuffers[1]
+var	D_80000430	gDepthBuffer	-	the RDP depth image: gfxRdpInit points the RDP at it with G_SETZIMG (0xFE000000); hardcoded_syms.txt places it below the code
+# Globals made static in refactor step 2 take the s prefix (NAMING.md); the evidence is the earlier row's.
+static	gLzssOut	sLzssOut	src/game/lzss.c	made static: only lzss.c uses it (notes/matching/lzss.md)
+static	gLzssOutCount	sLzssOutCount	src/game/lzss.c	made static: only lzss.c uses it (notes/matching/lzss.md)
+static	gLzssWindow	sLzssWindow	src/game/lzss.c	made static: only lzss.c uses it (notes/matching/lzss.md)
+static	gLzssWindowPos	sLzssWindowPos	src/game/lzss.c	made static: only lzss.c uses it (notes/matching/lzss.md)
+static	gProfLast	sProfLast	src/game/prof.c	made static: only prof.c uses it (notes/matching/prof.md)
+static	gProfCur	sProfCur	src/game/prof.c	made static: only prof.c uses it (notes/matching/prof.md)
+static	gEepromPresent	sEepromPresent	src/game/savegame.c	made static: only savegame.c uses it (notes/matching/savegame.md)
+static	gSaveSlotDefault	sSaveSlotDefault	src/game/savegame.c	made static: only savegame.c uses it (notes/matching/savegame.md)
+static	gSaveQueueCount	sSaveQueueCount	src/game/savegame.c	made static: only savegame.c uses it (notes/matching/savegame.md)
+static	gSaveChecksums	sSaveChecksums	src/game/savegame.c	made static: only savegame.c uses it (notes/matching/savegame.md)
+static	gDebugWarpPlat	sDebugWarpPlat	src/game/debug.c	made static: only debug.c uses it (notes/matching/debug.md)
+static	gBlurBias	sBlurBias	src/game/debug.c	made static: only debug.c uses it (notes/matching/debug.md)
+static	gScreenShotCount	sScreenShotCount	src/game/debug.c	made static: only debug.c uses it (notes/matching/debug.md)
+static	gPreNmiCountdown	sPreNmiCountdown	src/game/sched.c	made static: only sched.c uses it (notes/matching/sched.md)
+static	gFrameIntervalCur	sFrameIntervalCur	src/game/sched.c	made static: only sched.c uses it (notes/matching/sched.md)
+static	gSchedFrameMsg	sSchedFrameMsg	src/game/sched.c	made static: only sched.c uses it (notes/matching/sched.md)
+static	gSchedRetraceCount	sSchedRetraceCount	src/game/sched.c	made static: only sched.c uses it (notes/matching/sched.md)
+static	gSchedTimerCount	sSchedTimerCount	src/game/sched.c	made static: only sched.c uses it (notes/matching/sched.md)
+static	gSchedEventStack	sSchedEventStack	src/game/sched.c	made static: only sched.c uses it (notes/matching/sched.md)
+static	gDemoRecordPort	sDemoRecordPort	src/game/input.c	made static: only input.c uses it (notes/matching/input.md)
+static	gPadButtonMasks	sPadButtonMasks	src/game/input.c	made static: only input.c uses it (notes/matching/input.md)
+static	gDemoButtonMask	sDemoButtonMask	src/game/input.c	made static: only input.c uses it (notes/matching/input.md)
+static	gDemoNextFrame	sDemoNextFrame	src/game/input.c	made static: only input.c uses it (notes/matching/input.md)
+static	gDemoEndTimer	sDemoEndTimer	src/game/input.c	made static: only input.c uses it (notes/matching/input.md)
+static	gLookEyeStep	sLookEyeStep	src/game/input.c	made static: only input.c uses it (notes/matching/input.md)
+static	gLookAtDistance	sLookAtDistance	src/game/input.c	made static: only input.c uses it (notes/matching/input.md)
+static	gLookExitPitch	sLookExitPitch	src/game/input.c	made static: only input.c uses it (notes/matching/input.md)
+static	gIdleThreadPri	sIdleThreadPri	src/game/main.c	made static: only main.c uses it (notes/matching/main.md)
+static	gMainThreadPri	sMainThreadPri	src/game/main.c	made static: only main.c uses it (notes/matching/main.md)
+static	gGraphicsThreadPri	sGraphicsThreadPri	src/game/main.c	made static: only main.c uses it (notes/matching/main.md)
+static	gControllerThreadPri	sControllerThreadPri	src/game/main.c	made static: only main.c uses it (notes/matching/main.md)
+static	gGfxTaskCount	sGfxTaskCount	src/game/main.c	made static: only main.c uses it (notes/matching/main.md)
+static	gGfxFifoLen	sGfxFifoLen	src/game/main.c	made static: only main.c uses it (notes/matching/main.md)
+static	gRenderAAMode	sRenderAAMode	src/game/main.c	made static: only main.c uses it (notes/matching/main.md)
+static	gClipRatio	sClipRatio	src/game/main.c	made static: only main.c uses it (notes/matching/main.md)
+static	gTextureMode	sTextureMode	src/game/main.c	made static: only main.c uses it (notes/matching/main.md)
+static	gShadingMode	sShadingMode	src/game/main.c	made static: only main.c uses it (notes/matching/main.md)
+static	gControllerBusy	sControllerBusy	src/game/main.c	made static: only main.c uses it (notes/matching/main.md)
+static	gViewFovStep	sViewFovStep	src/game/main.c	made static: only main.c uses it (notes/matching/main.md)
+static	gRandSeed	sRandSeed	src/game/maths.c	made static: only maths.c uses it (notes/matching/maths.md)
+# Remaining address names in the core files (refactor step 2)
+var	D_801ED3C4	gVec3Zero	-	maths.c's .data { 0, 0, 0 }; never written; nineteen files copy it to clear a vector (debugControls: act->vel = D_801ED3C4)
+var	D_801ED3D0	gQuatIdentity	-	maths.c's .data { { 0, 0, 0 }, 1 }: the identity quaternion; actor.c copies it into a fresh orientation
+var	D_801ED3E0	gUpAxisAngle	-	maths.c's .data { { 0, 1, 0 }, 0 }: the +Y axis in axis-angle form; actor.c and quatFromYawAndNormal set .w and hand it to axisAngleToQuat
+var	D_801EC7A4	gStatMtxBuilt	-	graphicsThread calls buildStatMtx once when it is 0 and sets it; loadLevel (game.c) clears it
+func	func_8013C9BC	gfxDrawScene	-	graphicsThread's 3D pass between the backdrops and the HUD: empties the light buffer (gLightBufCount) under the "NEAR" timer, then drawScene, then clears gUpdatedSinceDraw
+static	D_801EC770	sDemoSameFrames	src/game/input.c	padRead: cleared when the recorded button mask changes (and before frame 10), incremented on each recorded frame it does not
+static	D_801EC778	sSlidePushScale	src/game/input.c	playerControls: scales the push in PLAYER_STATE_SLIDE (along the slope; half of the loss across it)
+static	D_801EC77C	sRidePushScale	src/game/input.c	playerControls: scales the push handed to the ridden actor (actorAccelForward) while it is off the ground
+static	D_801EC780	sStickTurnDivisor	src/game/input.c	playerControls: stickX / it is added to the heading in states 5 and 0xB when D_801EC78C is 1
+static	D_801EC798	sPoundPushScale	src/game/input.c	playerControls: scales the push in PLAYER_STATE_POUND
+static	D_801EC79C	sStickTurnMin	src/game/input.c	playerControls: in states 5 and 0xB the stick sets the heading only when stickMag and stickMag2 exceed it

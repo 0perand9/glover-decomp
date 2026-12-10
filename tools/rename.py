@@ -52,6 +52,12 @@ What each kind touches:
   comment. Whether a row is pending is decided on the code alone: an old
   name left in a comment does not count.
 
+Rename chains: a row a -> b and a later row b -> c (a global named in one
+phase, made static and renamed in another) are one chain. A tree that still
+spells a goes straight to c; b -> c is applied once a is gone; a -> b counts
+as applied when c is present. objcheck.py and symcheck.py follow the same
+chains.
+
 Refused, before anything is written: a new name that is not an identifier, a
 C keyword, or already in use anywhere in src/, include/, linker_scripts/ or the
 linked ELF (an SDK name, another symbol); two rows with the same old or the
@@ -154,7 +160,48 @@ def read_tables(paths):
                 # scope follows it, so an old branch's table still applies
                 scope = GF.resolve(scope)
             rows.append(Row(p, i, kind, old, new, scope if scope not in ("", "-") else None, ev))
+    return link_chains(rows)
+
+
+def link_chains(rows):
+    """A rename chain: a row a -> b and a later row b -> c (a var named in one
+    phase, made static and renamed in another). Each row gets `final`, the name
+    its chain ends at, and `pred`, the rows whose new name is its old one.
+    Member rows chain within their struct only."""
+    by_old = {}
+    for r in rows:
+        by_old.setdefault((r.kind == "member" and r.scope, r.old), r)
+    for r in rows:
+        r.pred = []
+    for r in rows:
+        s = by_old.get((r.kind == "member" and r.scope, r.new))
+        r.succ = s if s is not r else None
+        if r.succ is not None:
+            r.succ.pred.append(r)
+    for r in rows:
+        seen, cur = {id(r)}, r
+        while cur.succ is not None and id(cur.succ) not in seen:
+            seen.add(id(cur.succ))
+            cur = cur.succ
+        r.final, r.final_row = cur.new, cur
     return rows
+
+
+def effective(r):
+    """The row as it is applied: straight to the end of its chain."""
+    if r.final == r.new:
+        return r
+    e = Row(r.path, r.lineno, r.kind, r.old, r.final, r.scope, r.evidence)
+    if r.kind == "var" and r.final_row.kind == "static":
+        # a global the chain made static: its name lives in that one file now
+        e.kind, e.scope = "static", r.final_row.scope
+    e.final, e.final_row, e.pred, e.succ = r.final, r.final_row, r.pred, None
+    names, cur = [r.old], r
+    while cur is not None and cur.new not in names:
+        names.append(cur.new)
+        cur = cur.succ
+    e.chain_names = names
+    return e
 
 
 def source_files():
@@ -297,18 +344,37 @@ def sub_words(pat, fn, p, t):
 
 
 def classify(rows, texts):
-    """-> {row: 'pending'|'applied'|'absent'}"""
+    """-> {row: 'pending'|'applied'|'absent'}. In a chain (a -> b, b -> c) a
+    row is applied when its own new name or the chain's last is present, or
+    when an earlier row of the chain is pending (applying it goes straight to
+    the last name)."""
     state = {}
+
+    def present(name, kind, scope):
+        files = [p for p in texts if kind != "static" or os.path.relpath(p, ROOT) == scope]
+        return any(word(name).search(code_text(p, texts[p])) for p in files)
+
     for r in rows:
         if r.kind == "member":
             state[r] = "pending"          # decided by retype at apply time
             continue
-        scope_files = [p for p in texts if r.kind != "static" or os.path.relpath(p, ROOT) == r.scope]
         # Comments do not count: an old name left in a comment (here, in an SDK
         # header, in linker_scripts/*.txt) does not make a row pending.
-        has_old = any(word(r.old).search(code_text(p, texts[p])) for p in scope_files)
-        has_new = any(word(r.new).search(code_text(p, texts[p])) for p in scope_files)
-        state[r] = "pending" if has_old else ("applied" if has_new else "absent")
+        if present(r.old, r.kind, r.scope):
+            state[r] = "pending"
+        elif present(r.new, r.kind, r.scope) or (
+                r.final != r.new and present(r.final, r.final_row.kind, r.final_row.scope)):
+            state[r] = "applied"
+        else:
+            state[r] = "absent"
+    # a middle row whose old name an earlier, pending row is about to produce
+    changed = True
+    while changed:
+        changed = False
+        for r in rows:
+            if state[r] == "absent" and any(state[p] in ("pending", "applied") for p in getattr(r, "pred", [])):
+                state[r] = "applied"
+                changed = True
     return state
 
 
@@ -336,6 +402,7 @@ def validate(rows, texts, state, merge=False):
         if state[r] == "absent":
             problems.append("%s: %s is found nowhere%s" % (r.where(), r.old, "" if r.kind != "static" else " in " + r.scope))
         if state[r] == "pending":
+            r = effective(r)
             # the new name must be free: in the sources, the linker scripts, the ELF.
             # With --merge a row half applied (a merged file still spells the
             # old name) may meet its own new name; nothing else may.
@@ -434,8 +501,13 @@ def linker_additions(rows, texts, need_asm=True):
     merge conflict at the end of symbol_addrs.txt resolved to one side drops
     the other side's lines, and the old name then comes back in the asm (or
     the new one is left undefined) until the line is added again."""
+    def names(r):
+        # every name of a chain (a -> b -> c): any of them may be the one the
+        # tree, the asm or symbol_addrs.txt spells at the moment
+        return getattr(r, "chain_names", [r.old, r.new])
+
     cand = [r for r in rows if r.kind in ("func", "var", "static") and ADDR.match(r.old)
-            and not sym_line(r.old, texts[SYMS]) and not sym_line(r.new, texts[SYMS])
+            and not any(sym_line(n, texts[SYMS]) for n in names(r))
             # hardcoded_syms.txt defines it (an alias such as gGaribGpCount =
             # gGaribGpList + 0xD8): a second line would be a duplicate
             and not sym_line(r.new, texts[HARD])]
@@ -445,7 +517,7 @@ def linker_additions(rows, texts, need_asm=True):
     for f in AUTO:
         if os.path.exists(f):
             auto += open(f).read()
-    used = asm_mentions([r.old for r in cand] + [r.new for r in cand])
+    used = asm_mentions(sorted({n for r in cand for n in names(r)}))
     if used is None:
         if need_asm:
             sys.exit("rename.py: no asm/ to check which symbols the assembly uses; run make split first")
@@ -455,11 +527,11 @@ def linker_additions(rows, texts, need_asm=True):
     for r in cand:
         addr = ADDR.match(r.old).group(1)
         func = " // type:func" if r.old.startswith("func_") else ""
-        if sym_line(r.old, auto) or sym_line(r.new, auto):
+        if any(sym_line(n, auto) for n in names(r)):
             out.append("%s = 0x%s;%s" % (r.new, addr, func))
-        elif r.old in used or r.new in used:
+        elif any(n in used for n in names(r)):
             out.append("%s = 0x%s;%s // defined:True" % (r.new, addr, func))
-        elif not defined_in_src(r.old, texts) and not defined_in_src(r.new, texts):
+        elif not any(defined_in_src(n, texts) for n in names(r)):
             # Referenced only from C and defined nowhere: an address outside
             # every segment (a framebuffer, a fixed RDRAM buffer) that the old
             # name reached through undefined_*_auto.txt. Without a line the
@@ -469,6 +541,33 @@ def linker_additions(rows, texts, need_asm=True):
 
 
 DEF_RE = r"typedef\s+(?:struct|union)\b[^;{]*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}\s*%s\s*;"
+# The module headers define a record as `struct Tag { ... };` and give its
+# typedef in include/types.h (`typedef struct Tag Name;`, Tag usually Name).
+TAG_DEF_RE = r"(?m)^[ \t]*(?:struct|union)\s+%s\s*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}\s*;"
+# A file's own view of a record, scoped by its tag: `typedef struct Tag {...} Name;`.
+TYPEDEF_TAG_RE = r"typedef\s+(?:struct|union)\s+%s\s*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}\s*\w+\s*;"
+_TAGS = None
+
+
+def record_tag(typ):
+    """The struct tag include/types.h gives the typedef name `typ` (or typ)."""
+    global _TAGS
+    if _TAGS is None:
+        _TAGS = {}
+        try:
+            for mo in re.finditer(r"^typedef\s+(?:struct|union)\s+(\w+)\s+(\w+)\s*;",
+                                  open(os.path.join(ROOT, "include", "types.h")).read(), re.M):
+                _TAGS[mo.group(2)] = mo.group(1)
+        except OSError:
+            pass
+    return _TAGS.get(typ, typ)
+
+
+def find_def(text, typ):
+    """The definition of record `typ` in text: `typedef struct {...} typ;` or
+    `struct Tag {...};` (a match object), or None."""
+    return (re.search(DEF_RE % re.escape(typ), text) or re.search(TAG_DEF_RE % re.escape(record_tag(typ)), text)
+            or re.search(TYPEDEF_TAG_RE % re.escape(typ), text))
 
 
 def member_decl(name):
@@ -509,19 +608,23 @@ def sub_top_level(body, pat, new):
 
 def member_state(r, texts):
     """applied / pending / absent for a member row, from its own struct's
-    definition (not from any struct that has a member of that name)."""
+    definition (not from any struct that has a member of that name). A record
+    several files define for themselves (ObjPlane) is pending if any of them
+    still has the old member, applied if any has the new one."""
+    seen_new = False
     for p, t in texts.items():
         if not p.endswith((".c", ".h")):
             continue
-        span = re.search(DEF_RE % re.escape(r.scope), code_text(p, t))
-        if span:
-            body = span.group(0)
-            if top_level(body, member_decl(r.old)):
-                return "pending"
-            if top_level(body, member_decl(r.new)):
-                return "applied"
-            return "absent"
-    return "absent"
+        ct = code_text(p, t)
+        for pat in (DEF_RE % re.escape(r.scope), TAG_DEF_RE % re.escape(record_tag(r.scope)),
+                    TYPEDEF_TAG_RE % re.escape(r.scope)):
+            for span in re.finditer(pat, ct):
+                body = span.group(0)
+                if top_level(body, member_decl(r.old)):
+                    return "pending"
+                if top_level(body, member_decl(r.new)):
+                    seen_new = True
+    return "applied" if seen_new else "absent"
 
 
 def apply_members(rows, all_rows):
@@ -591,28 +694,37 @@ def apply_members(rows, all_rows):
                         n += k
                 if u != t:
                     open(path, "w").write(u)
-        # the definition: whichever header or file defines `} typ;` with the member
-        found = False
+        # the definition(s): the header's `struct Tag {...};`, a `typedef struct
+        # {...} typ;`, or, for a record files define for themselves
+        # (ObjPlane), each file's own `typedef struct Tag {...} Name;`
+        found, has = False, set()
         for p in source_files():
             t = open(p).read()
-            span = re.search(DEF_RE % re.escape(typ), t)
-            if not span:
+            spans = []
+            for pat in (DEF_RE % re.escape(typ), TAG_DEF_RE % re.escape(record_tag(typ)),
+                        TYPEDEF_TAG_RE % re.escape(typ)):
+                spans += [m.span() for m in re.finditer(pat, code_text(p, t))]
+            if not spans:
                 continue
             found = True
-            body = span.group(0)
-            new = body
-            for o, nn in mapping.items():
-                new = sub_top_level(new, member_decl(o), nn)
-            for o, nn in mapping.items():
-                if not top_level(new, member_decl(nn)):
-                    loud.append("DEFINITION: %s.%s -> %s: no member declarator %s or %s in %s" % (
-                        typ, o, nn, o, nn, os.path.relpath(p, ROOT)))
-            if new != body:
-                open(p, "w").write(t[:span.start()] + new + t[span.end():])
+            u = t
+            for s, e in sorted(set(spans), reverse=True):
+                body = u[s:e]
+                new = body
+                for o, nn in mapping.items():
+                    new = sub_top_level(new, member_decl(o), nn)
+                for o, nn in mapping.items():
+                    if top_level(new, member_decl(nn)):
+                        has.add(o)
+                u = u[:s] + new + u[e:]
+            if u != t:
+                open(p, "w").write(u)
                 print("  definition of %s in %s" % (typ, os.path.relpath(p, ROOT)))
-            break
+        for o, nn in mapping.items():
+            if found and o not in has:
+                loud.append("DEFINITION: %s.%s -> %s: no definition of %s has a member %s or %s" % (typ, o, nn, typ, o, nn))
         if not found:
-            loud.append("DEFINITION: no `typedef struct/union {...} %s;` found; its members were not renamed there" % typ)
+            loud.append("DEFINITION: no `typedef struct/union {...} %s;` or `struct %s {...};` found; its members were not renamed there" % (typ, record_tag(typ)))
 
     # Verification: parse every file that may use the types again and report
     # what still spells an old name, and every access the parser could not type.
@@ -646,9 +758,9 @@ def main(argv):
     state = classify(rows, texts)
     if cmd == "status":
         missing = set(ln.split()[0] for ln in linker_additions(
-            [r for r in rows if state[r] in ("applied", "pending")], texts, need_asm=False))
+            [effective(r) for r in rows if state[r] in ("applied", "pending")], texts, need_asm=False))
         for r in rows:
-            if r.new in missing:
+            if r.final in missing:
                 print("%-8s %-7s %-24s -> %-28s %s" % ("noline", r.kind, r.old, r.new,
                                                        "(symbol_addrs.txt needs a line: apply adds it)"))
                 continue
@@ -665,8 +777,8 @@ def main(argv):
         report_comments(rows, False)
         print("rename.py: %d row(s) to apply, %d already applied" % (len(todo), len(done)))
         return
-    adds = linker_additions(todo + done, texts)
-    changed = apply_words(todo, texts)
+    adds = linker_additions([effective(r) for r in todo + done], texts)
+    changed = apply_words([effective(r) for r in todo], texts)
     for p, t in changed.items():
         open(p, "w").write(t)
     if adds:

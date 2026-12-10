@@ -252,7 +252,7 @@ void func_8011AB30(void) {
     vec3Combine(&gCamEye.pos, &gCamEye.pos, sCarnivalEyeLag, &sCarnivalEye,
                   1.0f - sCarnivalEyeLag);
     camFixedShot(gCamEye.pos.x, gCamEye.pos.y, gCamEye.pos.z, &sCarnivalLookAt,
-                  &D_801ED3C4, 0xA, 0);
+                  &gVec3Zero, 0xA, 0);
     if (gWorldFrozen != 0) {
         return;
     }
@@ -309,7 +309,7 @@ void func_8011AB30(void) {
             }
             sfxPlayAt(0x1B, &bullet->act.pos, 0x50,
                           (s16)(randInt(0x18) + 0x74));
-            pclSpawn(0xF, &bullet->act.pos, &D_801ED3C4, 0, 0);
+            pclSpawn(0xF, &bullet->act.pos, &gVec3Zero, 0, 0);
             speed = randInt(0x3E) / 10;
             for (i = 0; i < 5; i++) {
                 sCarnivalVec.x = sCarnivalVec.z = 0.0f;
@@ -379,7 +379,7 @@ void func_8011BB3C(void) {
         if (gCamera.mode == 0) {
             if (gCamera.shotTimer == 0) {
                 camFixedShot(gCamEye.pos.x, gCamEye.pos.y, gCamEye.pos.z,
-                              &gCamera.lookAt.pos, &D_801ED3C4, 0x3C, 0);
+                              &gCamera.lookAt.pos, &gVec3Zero, 0x3C, 0);
             }
         }
     }
@@ -393,7 +393,7 @@ void func_8011BBD0(void) {
         if (gCamera.mode == 0) {
             if (gCamera.shotTimer == 0) {
                 camFixedShot(gCamEye.pos.x, gCamEye.pos.y, gCamEye.pos.z,
-                              &gCamera.lookAt.pos, &D_801ED3C4, 0x3C, 0);
+                              &gCamera.lookAt.pos, &gVec3Zero, 0x3C, 0);
             }
         }
     }
@@ -517,7 +517,7 @@ void atBonus(void) {
                         platAddPathPoint(n, 0.0f, 0.0f, 0.0f, -0x64);
                         platAddPathPoint(n, 0.0f, -30.0f, 0.0f, 0x41);
                         platPlace(p, &pos, 0.0f);
-                        platPlace(n, &D_801ED3C4, 0.0f);
+                        platPlace(n, &gVec3Zero, 0.0f);
                         n->id = 0;
                         n->path->accel = 0.015f;
                         n->maxSpeed = 3.0f;

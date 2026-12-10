@@ -1947,3 +1947,6 @@ gSnDelayCount = 0x801F5680; // defined:True
 gAudioHeap = 0x8002DC90;
 gAudioBankData = 0x80077070;
 firstTime = 0x801F4184;
+gFramebuffer0 = 0x80092030;
+gFramebuffer1 = 0x800B7830;
+gDepthBuffer = 0x80000430;

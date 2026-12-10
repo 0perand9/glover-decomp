@@ -747,10 +747,10 @@ void actorSquash(Actor *actor, Vec3f *dir, f32 speed, f32 max) {
 /* An enemy lets the ball go: no velocity, no holder, its owner kept for
  * ownerFrames, the ball's default flags back. */
 void ballRelease(s16 ownerFrames) {
-    gBall.vel = D_801ED3C4;
+    gBall.vel = gVec3Zero;
     gBallState.state = BALL_STATE_FREE;
     gBallState.holder = 0;
-    gBallState.holdOffset = D_801ED3C4;
+    gBallState.holdOffset = gVec3Zero;
     gBallState.ownerTimer = ownerFrames;
     gBall.flags = gBall.flags | gBall.beh->flags;
 }
@@ -1041,7 +1041,7 @@ void ballCarry(void) {
             playerScaleSize(&gBallHoldTarget, sBallHoldHeight + (gBall.col->spheres[0].unk18 - gPlayerSizeScale * 9.0 / 0.05) * 0.85);
         } else if (gBallHoldOffset != gBallHoldTarget) {
             gBallHoldOffset += CLAMP((gBallHoldTarget - gBallHoldOffset) / 2.0f, -sBallHoldStep, sBallHoldStep);
-            gBall.spin.xyz = D_801ED3E0.xyz;
+            gBall.spin.xyz = gUpAxisAngle.xyz;
             t = ABS(gBall.spin.w);
             if (t <= 0.01) {
                 sfxPlayAt(0xA8, &gBall.pos, 100, 0x80);
@@ -1097,8 +1097,8 @@ void ballTurnWithPlayer(void) {
     Quat pitchAxis;
     Quat turn;
 
-    D_801ED3E0.w = D_80290300.unk054 - gPlayer.unk520.y;
-    axisAngleToQuat(&turn, &D_801ED3E0);
+    gUpAxisAngle.w = D_80290300.unk054 - gPlayer.unk520.y;
+    axisAngleToQuat(&turn, &gUpAxisAngle);
     quatMul(&D_8029FA14, &turn, &D_8029FA14);
     pitchAxis.xyz.z = -sinf(D_80290300.unk054);
     pitchAxis.xyz.x = cosf(D_80290300.unk054);
@@ -1219,7 +1219,7 @@ void actorRoll(Actor *actor, f32 dx, f32 dz) {
             axisAngleToQuat(&from, &actor->spin);
             quatSlerp(&from, &to, slow, &spin);
             if (len == 0.0f && spin.w >= 0.999) {
-                spin = D_801ED3D0;
+                spin = gQuatIdentity;
             }
             quatToAxisAngle(&actor->spin, &spin);
         } else {
@@ -1468,7 +1468,7 @@ void ballEndGrowth(void) {
      * stores the fourth separately: an axis and an angle (axisAngleToQuat
      * takes them as such). This is one of the sites that gave Quat its
      * Vec3f first member (include/maths.h). */
-    gBall.spin.xyz = D_801ED3E0.xyz;
+    gBall.spin.xyz = gUpAxisAngle.xyz;
     gBallState.unk160 = -20;
     gBall.spin.w = 2.0f;
     pclBurst(&gBall.pos, 5, 0x13);

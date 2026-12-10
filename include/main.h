@@ -16,10 +16,14 @@ void gfxSetupView(void);
 void gfxSetupViewOrigin(void);
 void gfxSetRenderMode(void);
 void gfxInitState(void);
-void gfxCloseTask(s32 arg0, s32 arg1);
+/* gfxCloseTask's flags: the last task of a frame swaps to its framebuffer
+ * (the scheduler's SC_SWAPBUFFER). */
+#define GFX_SWAPBUFFER 0x40
+
+void gfxCloseTask(s32 sprite, s32 flags);
 
 extern f32 gViewFarSq;
-extern u8 D_801EC7A4;
+extern u8 gStatMtxBuilt;
 extern u8 gDrawRequest;
 extern u8 gDrawActive;
 extern u8 D_801EC7A7;
@@ -32,7 +36,6 @@ extern s32 gGfxTasksPending;
  * are dynamic. Both are s32 in the files that own them. (jalloc.c) */
 extern s32 gGfxFrameCount;
 
-extern u8 gGfxTaskCount;
 extern u8 gWorldFrozen;
 extern u8 gPaused;
 extern u8 gDrawStopped;

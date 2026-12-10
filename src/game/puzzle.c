@@ -404,10 +404,10 @@ static void actionDo(Action *a) {
         if (gCamera.shotTimer == 0 && gPlayerActor.stats->warp == NULL && gControlMode != 0 &&
             gPlayer.unk508->rest->countdown == 0) {
             if (gModeFrames == gPuzzleCamFrame) {
-                camFixedShot(gPuzzleCamPos.x, gPuzzleCamPos.y, gPuzzleCamPos.z, &a->args.vec, &D_801ED3C4, a->value,
+                camFixedShot(gPuzzleCamPos.x, gPuzzleCamPos.y, gPuzzleCamPos.z, &a->args.vec, &gVec3Zero, a->value,
                               a->flags);
             } else {
-                camFixedShot(gCamEye.pos.x, gCamEye.pos.y, gCamEye.pos.z, &a->args.vec, &D_801ED3C4,
+                camFixedShot(gCamEye.pos.x, gCamEye.pos.y, gCamEye.pos.z, &a->args.vec, &gVec3Zero,
                               a->value, a->flags);
             }
             gCamZoomLocked = 1;
@@ -597,7 +597,7 @@ static void actionDo(Action *a) {
                     if (a->value != 0.0f || (a->flags & ACTION_FLAG_NOW)) {
                         p->orbit->speed = a->value;
                         if (p->orbit->speed == 0.0f) {
-                            p->act.vel = D_801ED3C4;
+                            p->act.vel = gVec3Zero;
                         }
                     }
                     break;

@@ -8,6 +8,22 @@
  * ambiguous in the map, objcheck and callgraph output
  */
 
+/* The save queue's commands: each names the eep* transfer controllerThread
+ * runs for it. */
+enum SaveCmd {
+    SAVE_CMD_NONE = 0,
+    SAVE_CMD_WRITE_SCORES = 1,
+    SAVE_CMD_READ_SCORES = 2,
+    SAVE_CMD_WRITE_TIMES = 4,
+    SAVE_CMD_READ_TIMES = 5,
+    SAVE_CMD_WRITE_SLOTS = 6,
+    SAVE_CMD_READ_SLOTS = 7,
+    SAVE_CMD_CHECK_SIGNATURE = 8,
+    SAVE_CMD_WRITE_SIGNATURE = 9,
+    SAVE_CMD_READ_CHECKSUMS = 10,
+    SAVE_CMD_WRITE_CHECKSUMS = 11
+};
+
 #include "types.h"
 
 /* SaveSlot: one definition for 12 files (8010E0D0, 80110520, 80112830, 80118B70, 8011C7F0, 8012C5E0, 80132940, 80133E60, 80165340, 80182090, 8018B310, 801AE510). The text is src/game/game.c's. */
@@ -61,7 +77,7 @@ void saveRecordSlot(u8 arg0);
 void saveRepair(void);
 
 /* The default high-score table, gHiScores's backup: six 8-byte records,
- * game.c's HiScore. Typed for the same reason as gBestTimesDefault above:
+ * game.c's HiScore. Typed for the same reason as gBestTimesDefault (game.h):
  * recordsUpdate copies the 0x30 bytes with a word-aligned loop
  * (0x80116AC0..0x80116AEC) and no run-time alignment test. */
 extern HiScore gHiScoresDefault[];
@@ -82,11 +98,10 @@ extern u8 gSaveSigned;
 /* osClockRate: a u64, divided into cycles * 1000000 to get microseconds. (savegame.c) */
 extern u64 D_801F43D0;
 
-/* THE .bss OF src/game/savegame.c, WHOLE AND IN ORDER (the rule at the top
- * of this file): three lines, gInitials to gSaveChecksums. */
+/* THE .bss OF src/game/savegame.c, ITS GLOBALS WHOLE AND IN ORDER
+ * (include/README.md): gInitials, gSaveQueue. sSaveChecksums is static. */
 extern u8 gInitials[];
 
 extern u8 gSaveQueue[];
-extern s32 gSaveChecksums[];
 
 #endif /* SAVEGAME_H */

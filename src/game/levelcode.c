@@ -454,7 +454,7 @@ static void carnivalBossUpdate(void) {
         gBossWeapon.beh->bounce = 0.5f;
         gBossWeapon.damping = 0.9f;
         gBossWeapon.rot.x = 1.5707964f;
-        sfxSlotStart(&o->sfx[0], 0x20, 0x64, &D_801ED3C4, 0x64);
+        sfxSlotStart(&o->sfx[0], 0x20, 0x64, &gVec3Zero, 0x64);
     }
     actorUpdate(&gBossWeapon);
     if (nmeAnimPassed(228.0f, &o->actor)) {
@@ -529,7 +529,7 @@ static void carnivalBossUpdate(void) {
             }
         }
         if (gBall.col->plats[2]->id == 6 && sCarnivalFinalSpin != 0 && o->actor.stats->health == 1) {
-            gBossWeapon.orient = D_801ED3D0;
+            gBossWeapon.orient = gQuatIdentity;
             sCarnivalWeightFollow = 1;
             p = platFindNext(&gPlatList.sentinel, 0x14);
             p->path->wait = 0x32;
@@ -694,8 +694,8 @@ static void carnivalBossUpdate(void) {
             screenFadeSet(0xFA, 0x78, 0x50, 0x104, -30);
         }
         if (sCarnivalBlastTimer == 0) {
-            pclSpawn(0xE, &gBossWeapon.pos, &D_801ED3C4, 0, 0);
-            pclSpawn(0xF, &gBossWeapon.pos, &D_801ED3C4, 0, 0);
+            pclSpawn(0xE, &gBossWeapon.pos, &gVec3Zero, 0, 0);
+            pclSpawn(0xF, &gBossWeapon.pos, &gVec3Zero, 0, 0);
             pclRingScaled(&gBossWeapon.pos, 6, 0.0f, 8.0f);
             pclRingScaled(&gBossWeapon.pos, 6, 8.0f, 2.0f);
             quakeStartAt(&gBossWeapon.pos, 6, 1500.0f, 700.0f, 1, 2);
@@ -1331,7 +1331,7 @@ static void prehistBossUpdate(void) {
     }
     if (o->actor.stats->health == 0 && o->actor.anim->ended == 0) {
         if (o->sfx[0].handle == 0 && o->actor.anim->frame < 207.0f) {
-            sfxSlotStart(&o->sfx[0], 0x24, 0x46, &D_801ED3C4, 0x46);
+            sfxSlotStart(&o->sfx[0], 0x24, 0x46, &gVec3Zero, 0x46);
         }
         c = bulletNew(4);
         c->act.pos = o->actor.col->spheres[3].unk00;
@@ -1459,7 +1459,7 @@ static void spaceBoss2Update(void) {
         if (gQuake.timer < 3) {
             vec3Combine(&sSpaceLook, gCamera.follow, sSpaceLookLag, &sSpaceLook, 1.0f - sSpaceLookLag);
             sSpaceLookAt = sSpaceLook;
-            camFixedShot(gCamEye.pos.x, gCamEye.pos.y, gCamEye.pos.z, &sSpaceLookAt, &D_801ED3C4, 10, 0);
+            camFixedShot(gCamEye.pos.x, gCamEye.pos.y, gCamEye.pos.z, &sSpaceLookAt, &gVec3Zero, 10, 0);
             camFaceLookAt();
         }
         if (gPads[gPadPort].down[2] != 0) {

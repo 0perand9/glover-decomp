@@ -51,8 +51,8 @@ s32 gMenuCallOnLeave;
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-extern u8       D_80092030[];
-extern u8       D_800B7830[];
+extern u8       gFramebuffer0[];
+extern u8       gFramebuffer1[];
 static s32      sTitleBannerXOff;
 static u8       sDemoIndex;
 extern u8       D_801F1CD4[0x10];
@@ -161,8 +161,8 @@ s32 titleExit(MenuInput *input, State *state) {
         if (gMenuNextState != MENU_RECORDS) {
             if (gMenuNextState != MENU_SLOTS) {
                 stopDrawing("donttitleweair");
-                memFill(D_80092030, 0, 0x25800);
-                memFill(D_800B7830, 0, 0x25800);
+                memFill(gFramebuffer0, 0, 0x25800);
+                memFill(gFramebuffer1, 0, 0x25800);
             }
         }
     }
@@ -390,8 +390,8 @@ s32 titleUpdate(MenuInput *input, State *state) {
  * levels or the fly-through (sDemoIndex). */
 s32 titleDemoStart(MenuInput *input, State *state) {
     stopDrawing("dkr");
-    memFill(D_80092030, 0, 0x25800);
-    memFill(D_800B7830, 0, 0x25800);
+    memFill(gFramebuffer0, 0, 0x25800);
+    memFill(gFramebuffer1, 0, 0x25800);
     killTitle();
     gTextScale = 1.0f;
     stopDrawing("dkr");

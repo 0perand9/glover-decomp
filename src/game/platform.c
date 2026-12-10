@@ -511,7 +511,7 @@ static void platPathUpdate(Plat *o, Vec3f *target) {
                     } else {
                         o->act.pos = *target;
                     }
-                    o->act.vel = D_801ED3C4;
+                    o->act.vel = gVec3Zero;
                     o->act.speed = 0.0f;
                 }
                 o->path->wait = o->path->stops[o->path->target]->wait;
@@ -642,7 +642,7 @@ static void platFollowParent(Plat *o, Vec3f *target) {
  * act.unk28 the per-frame turn held as an axis and angle in act.unkAC is
  * applied to the orientation and its angle decays by the Spin's unk6C; with
  * flag 0x10000 the orientation is eased back towards the identity (snapped
- * to D_801ED3D0 once w passes 0.99995).  Then, for each axis the Spin turns
+ * to gQuatIdentity once w passes 0.99995).  Then, for each axis the Spin turns
  * about, the stop logic: with unk0C stops round the circle the object halts
  * when it comes within one step of the next one (from below or from above,
  * by the sign of the speed), and with an arc it reverses at either end.  A
@@ -668,7 +668,7 @@ static void platSpinUpdate(Plat *o) {
     if (o->flags & PLAT_FLAG_SELF_RIGHTING) {
         quatToAxisAngle(&axisAngle, &o->act.orient);
         if (o->act.orient.w > 0.99995) {
-            o->act.orient = D_801ED3D0;
+            o->act.orient = gQuatIdentity;
             o->act.spin.w = 0.0f;
         } else {
             if (axisAngle.w > o->spin->limit) {
@@ -836,7 +836,7 @@ static void platOrbitUpdate(Plat *o) {
         if (o->orbit->numStops != 0) {
             if (angleDist(a, o->orbit->nextStop * 6.283185308 / o->orbit->numStops) < ABS(o->orbit->speed)) {
                 o->orbit->wait = o->orbit->pause;
-                o->act.vel = D_801ED3C4;
+                o->act.vel = gVec3Zero;
                 o->orbit->nextStop = (o->orbit->nextStop + 1) % o->orbit->numStops;
                 if ((o->orbitStop & PLAT_STOP_AT_NEXT) || (o->orbit->nextStop == 1 && (o->orbitStop & PLAT_STOP_AT_FIRST))) {
                     o->orbit->speed = 0.0f;
@@ -846,7 +846,7 @@ static void platOrbitUpdate(Plat *o) {
             if (angleDist(a, o->orbit->flip) < ABS(o->orbit->speed) || angleDist(6.283185308 - o->orbit->flip, a) < ABS(o->orbit->speed)) {
                 o->orbit->wait = o->orbit->pause;
                 o->orbit->speed = -o->orbit->speed;
-                o->act.vel = D_801ED3C4;
+                o->act.vel = gVec3Zero;
                 if ((o->orbitStop & PLAT_STOP_AT_NEXT) || (o->orbit->nextStop == 1 && (o->orbitStop & PLAT_STOP_AT_FIRST))) {
                     o->orbit->speed = 0.0f;
                 }
@@ -1487,7 +1487,7 @@ static void platChainsUpdate(void) {
             break;
         }
         for (id = gPlatChains[i].first; id <= gPlatChains[i].last; id++) {
-            pull[id - gPlatChains[i].first] = D_801ED3C4;
+            pull[id - gPlatChains[i].first] = gVec3Zero;
         }
         for (id = gPlatChains[i].first; id <= gPlatChains[i].last; id++) {
             a = platFind(id);
@@ -1763,7 +1763,7 @@ void platRestSequence(void) {
                 gBall.pos = gPlayer.unk508->act.pos;
                 gBall.pos.y += 100.0f;
                 gBall.pos.x += 100.0f;
-                gBall.vel = D_801ED3C4;
+                gBall.vel = gVec3Zero;
                 gBall.spin.w = 0.0f;
             }
         }
@@ -1778,7 +1778,7 @@ void platRestSequence(void) {
         }
         gPlayerActor.scale.x = gPlayerActor.scale.y = gPlayerActor.scale.z = 0.0f;
         gPlayerActor.pos.y = gPlayer.unk508->act.pos.y - gPlayerSizeScale * 12.0 / 0.05;
-        gPlayerActor.vel = D_801ED3C4;
+        gPlayerActor.vel = gVec3Zero;
     }
     if (--rest->countdown == 0) {
         if (gGameState[0].cameoActive == 0) {

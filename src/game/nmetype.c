@@ -285,7 +285,7 @@ void nmeUpdateSwish(Nme *o) {
 
     if (o->actor.anim->seg == 14) {
         if (o->actor.anim->frame >= 104.0f) {
-            vecXZCopy(&o->actor.vel, &D_801ED3C4);
+            vecXZCopy(&o->actor.vel, &gVec3Zero);
         }
     }
 
@@ -426,8 +426,8 @@ void nmeUpdateCannon(Nme *o) {
         if (o->ai.instr.op != NME_OP_FOLLOW_PLAYER) {
             o->actor.flags &= ~0x08000000;
             if (speed < D_801F01B4) {
-                D_801ED3E0.w = atan2Table(gPlayerActor.pos.x - o->actor.pos.x, gPlayerActor.pos.z - o->actor.pos.z);
-                axisAngleToQuat(&upright, &D_801ED3E0);
+                gUpAxisAngle.w = atan2Table(gPlayerActor.pos.x - o->actor.pos.x, gPlayerActor.pos.z - o->actor.pos.z);
+                axisAngleToQuat(&upright, &gUpAxisAngle);
                 quatTurnTowardLong(&o->actor.orient, &upright, 0.8f, &o->actor.orient);
                 if (randInt(0x46) == 0) {
                     nmeSetSpinY(o, sCannonSpinRate);
@@ -775,7 +775,7 @@ void nmeUpdateRobes(Nme *o) {
         }
     }
     if (gModeFrames % sRobesPclPeriod == 0) {
-        p = pclSpawn(0xC, &o->actor.pos, &D_801ED3C4, 0, 0);
+        p = pclSpawn(0xC, &o->actor.pos, &gVec3Zero, 0, 0);
         if (p != NULL) {
             p->spr.r = 0xB4;
             p->spr.g = 0xFF;
@@ -901,7 +901,7 @@ void nmeUpdateRobes(Nme *o) {
                         v.x += (randInt(11) - 5) * 3;
                         v.y += (randInt(11) - 5) * 3;
                         v.z += (randInt(11) - 5) * 3;
-                        p = pclSpawn(0xB, &v, &D_801ED3C4, 0, 0);
+                        p = pclSpawn(0xB, &v, &gVec3Zero, 0, 0);
                         if (p != NULL) {
                             s32 k = i % 3 + 3;
                             p->spr.scaleX *= k;
@@ -998,7 +998,7 @@ void nmeUpdateRaptor(Nme *o) {
             pos.x = o->actor.pos.x + (f32)randInt(5) - 2.0f;
             pos.y = o->actor.pos.y - o->actor.radius + 3.0f;
             pos.z = o->actor.pos.z + (f32)randInt(5) - 2.0f;
-            pclSpawn(0, &pos, &D_801ED3C4, 0, 0);
+            pclSpawn(0, &pos, &gVec3Zero, 0, 0);
         }
         o->actor.damping = 0.96f;
     } else {
@@ -1460,7 +1460,7 @@ void nmeUpdateJoff(Nme *o) {
         vec3RotateY(&pos, &pos, o->actor.rot.y);
         vecXZAddTo(&pos, &o->actor.pos);
         pos.y = o->actor.pos.y;
-        waterWake(&pos, &o->actor.vel, 0, -7.5f, 5.0f, &D_801ED3E0);
+        waterWake(&pos, &o->actor.vel, 0, -7.5f, 5.0f, &gUpAxisAngle);
         if ((o->actor.rotVel[1] != 0.0f && gModeFrames % 3 == 0) || gModeFrames % 10 == 0) {
             vel.x = randInt(5) - 2;
             vel.y = randInt(9) + 4;
@@ -1933,7 +1933,7 @@ void nmeSpawnRing(Vec3f *pos, s32 n, f32 a, f32 b) {
         p->size = 0.0f;
         p->alphaTo = 0;
         p->alphaStep = p->alpha / (f32)n;
-        p->normal = D_801ED3E0.xyz;
+        p->normal = gUpAxisAngle.xyz;
         p->sizeRate = b;
         footprintLink(p);
     }
@@ -2438,7 +2438,7 @@ void nmeUpdateBabySpk(Nme *o) {
                     gNmes[i].ai.program = gNmes[i].ai.normal;
                     nmeSetStep(&gNmes[i], 4, 1);
                 }
-                nmeGrab(o, &D_801ED3C4, 2, 0x20080);
+                nmeGrab(o, &gVec3Zero, 2, 0x20080);
             }
         }
         actorAccelForward(&o->actor, o->actor.beh->accel, o->actor.beh->moveSpeed);
@@ -2734,7 +2734,7 @@ void nmeUpdateEvilGlove(Nme *o) {
                     gPlayerActor.alpha = 100;
                 }
             } else if (-5000.0f < o->actor.pos.y) {
-                nmeTrailParticles(o, &D_801ED3C4);
+                nmeTrailParticles(o, &gVec3Zero);
             }
         }
     }
@@ -2762,7 +2762,7 @@ void nmeUpdateEvilGlove(Nme *o) {
             if (gGameState[0].level == 0x12) {
                 actorLoadModel(&gBossWeapon, "bomb.ndo", 0.0f, 300.0f, 0.0f, 0);
                 pclBurst(&sEvilGloveProp->pos, 5, 0x13);
-                pclSpawn(0xF, &sEvilGloveProp->pos, &D_801ED3C4, 0, 0);
+                pclSpawn(0xF, &sEvilGloveProp->pos, &gVec3Zero, 0, 0);
                 actorFree(sEvilGloveProp);
                 gBossWeapon.flags |= 4;
                 gBossWeapon.flags &= ~1;
@@ -2789,7 +2789,7 @@ void nmeUpdateEvilGlove(Nme *o) {
         v.y = randInt(0x19) - 12;
         v.z = randInt(0x19) - 12;
         VADD(&v, &v, &o->actor.pos);
-        pclSpawn(6, &v, &D_801ED3C4, 0, 0);
+        pclSpawn(6, &v, &gVec3Zero, 0, 0);
     } else {
         sEvilGloveDyingSfx = 0;
     }
@@ -2801,10 +2801,10 @@ void nmeUpdateEvilGlove(Nme *o) {
         o->actor.flags &= ~0x100;
         if (gModeFrames >= D_801F01F8) {
             if (gModeFrames == D_801F01F8) {
-                sfxPlayAt(0x1B, &D_801ED3C4, 0x64, 0x78);
-                sfxPlayAt(0x68, &D_801ED3C4, 0x64, 0x78);
+                sfxPlayAt(0x1B, &gVec3Zero, 0x64, 0x78);
+                sfxPlayAt(0x68, &gVec3Zero, 0x64, 0x78);
                 pclBurst(&o->actor.pos, 5, 0x13);
-                pclSpawn(0xF, &o->actor.pos, &D_801ED3C4, 0, 0);
+                pclSpawn(0xF, &o->actor.pos, &gVec3Zero, 0, 0);
                 for (i = 0; i < 10; i++) {
                     v.x = randInt(0xB) - 5;
                     v.z = randInt(0xB) - 5;
@@ -2831,7 +2831,7 @@ void nmeUpdateEvilGlove(Nme *o) {
             o->actor.rot.z = gBossWeapon.rot.z;
             if (o->actor.pos.y > o->actor.prevPos.y) {
                 if (D_8029F118 == 0) {
-                    sfxPlayAt(0x68, &D_801ED3C4, MIN(MAX(0x32, 0xDC - gModeFrames), 0x64), randInt(0x1F) + 0x69);
+                    sfxPlayAt(0x68, &gVec3Zero, MIN(MAX(0x32, 0xDC - gModeFrames), 0x64), randInt(0x1F) + 0x69);
                     D_8029F118 = 1;
                 }
             } else {
@@ -3015,7 +3015,7 @@ void nmeUpdateBat(Nme *o) {
 }
 
 /* One of the colour-cycling records gPalAnimTex[] lists (src/game/texbank.c's
- * Obj_8014FE88, which steps them); unk08 is its speed.  The shared array is
+ * TexPalAnim, which steps them); unk08 is its speed.  The shared array is
  * s32[20], hence the cast in nmeUpdateEvilRobot. */
 typedef struct CycleNode {
     /* 0x00 */ u8  pad00[0x8];

@@ -44,8 +44,8 @@
 
 extern Level     gLevels[];
 extern LevelBest gBestTimes[];
-extern u8  D_80092030[];
-extern u8  D_800B7830[];
+extern u8  gFramebuffer0[];
+extern u8  gFramebuffer1[];
 extern ScreenSpr gMenuCursor;
 /* THIS OBJECT'S DATA, defined here (notes/code_80118B70_DATA.md).
  *
@@ -453,8 +453,8 @@ s32 contGameStart(MenuInput *input, State *state) {
     gGameState[0].fade = 300;
     gGameState[0].fadeTarget = 300;
     screenFadeUpdate();
-    memFill(D_80092030, 0, 0x25800);
-    memFill(D_800B7830, 0, 0x25800);
+    memFill(gFramebuffer0, 0, 0x25800);
+    memFill(gFramebuffer1, 0, 0x25800);
     actContGame();
     return 1;
 }
@@ -469,8 +469,8 @@ s32 levelSelectStart(MenuInput *input, State *state) {
     gGameState[0].fade = 300;
     gGameState[0].fadeTarget = 300;
     screenFadeUpdate();
-    memFill(D_80092030, 0, 0x25800);
-    memFill(D_800B7830, 0, 0x25800);
+    memFill(gFramebuffer0, 0, 0x25800);
+    memFill(gFramebuffer1, 0, 0x25800);
     cheatStart(2);
     return 1;
 }
@@ -492,8 +492,8 @@ s32 difficultyExit(MenuInput *input, State *state) {
         gGameState[0].fade = 300;
         gGameState[0].fadeTarget = 300;
         screenFadeUpdate();
-        memFill(D_80092030, 0, 0x25800);
-        memFill(D_800B7830, 0, 0x25800);
+        memFill(gFramebuffer0, 0, 0x25800);
+        memFill(gFramebuffer1, 0, 0x25800);
         actStNg();
     }
     return 1;

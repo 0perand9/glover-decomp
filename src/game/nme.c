@@ -1838,7 +1838,7 @@ void nmeKill(Nme *o) {
         return;
     }
     if (o->actor.kind >= NME_DIBBER) {
-        pclSpawn(5, &o->actor.pos, &D_801ED3C4, 0, 0);
+        pclSpawn(5, &o->actor.pos, &gVec3Zero, 0, 0);
     }
     pclBurst(&o->actor.pos, 5, 0x13);
     switch (o->actor.kind) {
@@ -1847,7 +1847,7 @@ void nmeKill(Nme *o) {
         fgObjsFree();
         bomb = bulletNew(BULLET_BOMB);
         bomb->act.pos = o->actor.pos;
-        bomb->act.orient = D_801ED3D0;
+        bomb->act.orient = gQuatIdentity;
         bomb->act.timer = D_801F1A6C;
         bulletLink(bomb);
         break;
@@ -1895,8 +1895,8 @@ void nmeKill(Nme *o) {
                 pc->act.damping = 1.0f;
             }
         }
-        pclSpawn(0xE, &o->actor.pos, &D_801ED3C4, 0, 0);
-        pclSpawn(0xF, &o->actor.pos, &D_801ED3C4, 0, 0);
+        pclSpawn(0xE, &o->actor.pos, &gVec3Zero, 0, 0);
+        pclSpawn(0xF, &o->actor.pos, &gVec3Zero, 0, 0);
         break;
     case NME_MALLET:
     case NME_LIONFISH:
@@ -2128,7 +2128,7 @@ void nmeSpinParticles(Vec3f *pos) {
     v.x += pos->x;
     v.y += pos->y;
     v.z += pos->z;
-    pclSpawn(0x13, &v, &D_801ED3C4, 0, 0);
+    pclSpawn(0x13, &v, &gVec3Zero, 0, 0);
     v.x = 0.0f;
     v.z = -15.0f;
     v.y = -sineWave(sNmeSpinPeriod, gModeFrames, 0) * 5.0f;
@@ -2136,5 +2136,5 @@ void nmeSpinParticles(Vec3f *pos) {
     v.x += pos->x;
     v.y += pos->y;
     v.z += pos->z;
-    pclSpawn(0x13, &v, &D_801ED3C4, 0, 0);
+    pclSpawn(0x13, &v, &gVec3Zero, 0, 0);
 }

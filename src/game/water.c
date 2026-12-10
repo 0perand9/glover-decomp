@@ -359,7 +359,7 @@ void waterUpdate(void) {
             VSUB(&dir, &pos, &gCamEye.pos);
             vec3Normalize(&dir);
             vec3AccScaled(&pos, &dir, sPlaneDripPush);
-            drip = pclSpawn(sPlaneDripKind, &pos, &D_801ED3C4, 0, 0);
+            drip = pclSpawn(sPlaneDripKind, &pos, &gVec3Zero, 0, 0);
             if (drip != NULL) {
                 drip->spr.anim.desc.frameDelay = 0;
             }
@@ -638,7 +638,7 @@ s32 waterTestActor(Actor *a, Water *w, s32 wake) {
         }
         waterActorUpdate(w, a, !(a->flags & 0x10000000));
         if (wake && a->pos.y - a->radius < w->level && w->level <= a->pos.y + a->radius) {
-            waterWake(&a->pos, &a->vel, a->col->plats[0], w->level, sqrtf(a->vel.x * a->vel.x + a->vel.z * a->vel.z), &D_801ED3E0);
+            waterWake(&a->pos, &a->vel, a->col->plats[0], w->level, sqrtf(a->vel.x * a->vel.x + a->vel.z * a->vel.z), &gUpAxisAngle);
             ret = 1;
         }
     }

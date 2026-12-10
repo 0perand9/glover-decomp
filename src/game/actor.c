@@ -312,7 +312,7 @@ __inline void eulerToQuat(Quat *q, f32 *angles) {
     Quat turn;
     s32 i;
 
-    *q = D_801ED3D0;
+    *q = gQuatIdentity;
     for (i = 0; i < 3; i++) {
         if (angles[gEulerOrder[i]] != 0.0f) {
             switch (gEulerOrder[i]) {
@@ -373,7 +373,7 @@ void modelAllocSprites(MdlNode *node) {
         for (i = 0; i < node->nSub; i++) {
             spr = (Spr *)jalloc(0x38, 1, "Obj_Sprite");
             spr->pic = node->sub[i].unk00;
-            spr->pos = D_801ED3C4;
+            spr->pos = gVec3Zero;
             if ((node->sub[i].unk16 & 8) == 0) {
                 node->sub[i].unk16 |= 8;
                 if (spr->pic->width == 0x10) {
@@ -757,7 +757,7 @@ void actorUpdate(Actor *actor) {
                         actor->col->planes[0]->n.y &&
                     actor->col->unk054[0] == 1) {
                     if (len < lim) {
-                        VSUB(&actor->vel, &D_801ED3C4, &actor->col->planes[0]->n);
+                        VSUB(&actor->vel, &gVec3Zero, &actor->col->planes[0]->n);
                         VSCALE(&actor->vel, gGravity);
                     } else {
                         VSCALE(&actor->vel, 0.95);
@@ -963,7 +963,7 @@ static s32 actorCollideAndFall(Actor *actor) {
         }
         if (actor == &gPlayerActor && (gPlayerActor.flags & ACTOR_FLAG_HIT_WORLD) && gPlayer.unk4E4 != NULL) {
             if (gPads[gPadPort].stickMag == 0.0f && gPlayerActor.col->planes[0] != NULL) {
-                vec3AddScaled(&actor->vel, &D_801ED3C4, (Vec3f *)gPlayer.unk4E4, -gGravity);
+                vec3AddScaled(&actor->vel, &gVec3Zero, (Vec3f *)gPlayer.unk4E4, -gGravity);
                 return ret;
             }
             vec3AccScaled(&gPlayerActor.vel, (Vec3f *)gPlayer.unk4E4, -gGravity);
@@ -1110,7 +1110,7 @@ static s32 actorWarpUpdate(Actor *actor) {
             pos.y += jitter;
             jitter = randInt(31) - 15;
             pos.z += jitter;
-            pclSpawn(5, &pos, &D_801ED3C4, 0, 0);
+            pclSpawn(5, &pos, &gVec3Zero, 0, 0);
         }
         if (actor->stats->warpTimer == 0) {
             trig = actor->stats->warp;
@@ -1355,8 +1355,8 @@ void platCarry(Vec3f *pos, Vec3f *carryPos, Vec3f *vel, Vec3f *rot, Vec3f *targe
             if (plat->spin->angle.y != plat->spin->prevAngle.y) {
                 vec3RotateY(vel, vel, plat->spin->angle.y - plat->spin->prevAngle.y);
                 if (flags & 0x4000) {
-                    D_801ED3E0.w = plat->spin->angle.y - plat->spin->prevAngle.y;
-                    axisAngleToQuat(&turn, &D_801ED3E0);
+                    gUpAxisAngle.w = plat->spin->angle.y - plat->spin->prevAngle.y;
+                    axisAngleToQuat(&turn, &gUpAxisAngle);
                     quatMul(orient, &turn, orient);
                 } else if (steerY != 0) {
                     rot->y += plat->spin->angle.y - plat->spin->prevAngle.y;
@@ -1653,8 +1653,8 @@ void physicsLateUpdate(void) {
                 gBall.flags &= ~(ACTOR_FLAG_HIT_ACTORS | ACTOR_FLAG_HIT_WORLD);
             }
         } else {
-            D_801ED3E0.w = gBallState.holder->actor.rot.y - gBallState.holderRot.y;
-            axisAngleToQuat(&turn, &D_801ED3E0);
+            gUpAxisAngle.w = gBallState.holder->actor.rot.y - gBallState.holderRot.y;
+            axisAngleToQuat(&turn, &gUpAxisAngle);
             quatMul(&gBall.orient, &turn, &gBall.orient);
         }
     }
@@ -1932,7 +1932,7 @@ void actorFree(Actor *actor) {
     jfree(&actor);
 }
 
-/* Accelerate the actor along the direction D_801ED3E0 (its angle set here)
+/* Accelerate the actor along the direction gUpAxisAngle (its angle set here)
  * tilted so that up is the surface normal. A normal pointing straight down
  * has no cross product to tilt about: a half turn about x instead, with the
  * angle mirrored. Assignment order: notes/matching/actor.md. */
@@ -1942,24 +1942,24 @@ void actorAccelOnSurface(Actor *actor, Vec3f *normal, f32 accel, f32 maxSpeed, f
     Quat tiltAxis;
 
     if (normal->y == -1.0f) {
-        D_801ED3E0.w = angleWrap(6.283185308 - angle);
+        gUpAxisAngle.w = angleWrap(6.283185308 - angle);
         tiltAxis.w = 3.1415927f;
         tiltAxis.xyz.x = 1.0f;
         tiltAxis.xyz.y = 0.0f;
         tiltAxis.xyz.z = 0.0f;
     } else {
-        D_801ED3E0.w = angle;
+        gUpAxisAngle.w = angle;
         vecXZPerp((Vec3f *)&tiltAxis, normal);
         vecXZNormalize((Vec3f *)&tiltAxis);
         tiltAxis.w = acosTable(normal->y);
     }
-    axisAngleToQuat(&dir, &D_801ED3E0);
+    axisAngleToQuat(&dir, &gUpAxisAngle);
     axisAngleToQuat(&tilt, &tiltAxis);
     quatMul(&dir, &tilt, &dir);
     actorAccelQuat(actor, accel, maxSpeed, &dir, cap3D);
 }
 
-/* The same with the caller's own orientation in place of D_801ED3E0. */
+/* The same with the caller's own orientation in place of gUpAxisAngle. */
 static void actorAccelOnSurfaceQuat(Actor *actor, Vec3f *normal, f32 accel, f32 maxSpeed, Quat *orient, s32 cap3D) {
     Quat dir;
     Quat tilt;

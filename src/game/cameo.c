@@ -248,7 +248,7 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
             gCameoSavedCamFollow = gCamera.follow;
             gCameoSavedCamFollowVel = gCamera.lead;
             gCamera.follow = &step->arg.v;
-            gCamera.lead = &D_801ED3C4;
+            gCamera.lead = &gVec3Zero;
             break;
         case 0:
             gCamera.follow = &gPlayerActor.pos;
@@ -296,7 +296,7 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
         switch (step->target) {
         case -7:
             pos = &gNmes[1].actor.pos;
-            pclSpawn(0xF, &step->arg.v, &D_801ED3C4, 0, 0);
+            pclSpawn(0xF, &step->arg.v, &gVec3Zero, 0, 0);
             pclBurst(&step->arg.v, 5, 0x13);
             for (i = 0; i < 10; i++) {
                 d.x = randInt(11) - 5;
@@ -332,7 +332,7 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
             gCamera.unk1B4 = 0;
             if (step->frame == 1) {
                 gCameoCamPos = *gCamera.follow;
-                gCamera.lead = &D_801ED3C4;
+                gCamera.lead = &gVec3Zero;
                 gCamera.follow = &gCameoCamPos;
             }
             pos = &gCameoCamPos;
@@ -397,7 +397,7 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
         case -2:
             if (step->frame == 1) {
                 gCameoCamPos = *gCamera.follow;
-                gCamera.lead = &D_801ED3C4;
+                gCamera.lead = &gVec3Zero;
                 gCamera.follow = &gCameoCamPos;
             }
             pos = &gCameoCamPos;

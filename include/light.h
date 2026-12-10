@@ -60,7 +60,7 @@ struct LightNode {
  * &list is a usable node) and the count. The count is a member: gcc 2.7's
  * alias rule (MEM_IN_STRUCT_P) lets a non-struct scalar load move above
  * stores made through a struct pointer, which reorders the "n->id = count"
- * load in lightAdd and func_80189098; as a member it stays where the ROM
+ * load in lightAdd and lightBAdd; as a member it stays where the ROM
  * has it. */
 struct LightList {
     /* 0x00 */ LightNode sentinel;

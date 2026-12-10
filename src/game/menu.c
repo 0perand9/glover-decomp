@@ -118,8 +118,8 @@ extern Unk801F1B24 gPclTex[];
 static s16    sMenuStickDelay;
 /* The cursor sprite's target scale (menuNavigate). */
 static f32    sMenuCursorScale;
-extern u8     D_80092030[];
-extern u8     D_800B7830[];
+extern u8     gFramebuffer0[];
+extern u8     gFramebuffer1[];
 
 int  abs(int x);
 void screenSprFree(ScreenSpr *node);
@@ -150,8 +150,8 @@ s32 timeTrialStart(MenuInput *input, State *state) {
     gGameState[0].fade = 300;
     gGameState[0].fadeTarget = 300;
     screenFadeUpdate();
-    memFill(D_80092030, 0, 0x25800);
-    memFill(D_800B7830, 0, 0x25800);
+    memFill(gFramebuffer0, 0, 0x25800);
+    memFill(gFramebuffer1, 0, 0x25800);
     cheatStart(0xF);
     return 1;
 }
@@ -169,8 +169,8 @@ static s32 practiceStart(MenuInput *input, State *state) {
     gGameState[0].fadeTarget = 300;
     screenFadeUpdate();
     stopDrawing("practice");
-    memFill(D_80092030, 0, 0x25800);
-    memFill(D_800B7830, 0, 0x25800);
+    memFill(gFramebuffer0, 0, 0x25800);
+    memFill(gFramebuffer1, 0, 0x25800);
     killTitle();
     gSaveSlotIndex = 6;
     memZero(&gSaveSlots[gSaveSlotIndex], 0x1C);
@@ -717,13 +717,13 @@ void doMenu(void) {
         D_801E58B0 = 0;
         gFrameInterval = 2;
         initLevelSystems();
-        gCamera.follow = &D_801ED3C4;
+        gCamera.follow = &gVec3Zero;
         gFog.enable = 0;
         gFog.r = 0;
         gFog.g = 0;
         gFog.b = 0;
-        memFill(D_80092030, 0, 0x25800);
-        memFill(D_800B7830, 0, 0x25800);
+        memFill(gFramebuffer0, 0, 0x25800);
+        memFill(gFramebuffer1, 0, 0x25800);
         screenFadeIn();
         lightSet(&sMenuLight, 0xFF, 0xC8, 0xFF, 0xFF, 0xC8, 0xFF, 4.0f, 1.0f, 0.0f);
         sMenuLight.next = NULL;
