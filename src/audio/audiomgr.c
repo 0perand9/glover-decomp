@@ -2,6 +2,8 @@
 #include "libaudio/synthInternals.h"
 #include "PR/os_message.h"
 #include "audiomgr.h"
+#include "sequencer.h"
+#include "synth.h"
 
 /* IDO-COMPILED AUDIO OBJECT 2 of 3: vram [0x801C2C10, 0x801C3710), 7
  * functions in [0x801C2C10, 0x801C3708) and then IDO's padding of .text to
@@ -135,7 +137,6 @@ u32 gAudioNextDma = 0;
 u32 gAudioCurAcmdList = 0;
 s32 gAudioMgrStarted = FALSE;
 AudioInfo *gAudioLastInfo = NULL;
-extern s32 gSndFlags;
 extern u64 aspMainTextStart[];
 extern u64 aspMainDataStart[];
 extern u64 rspbootTextStart[];
@@ -148,7 +149,6 @@ extern u32 osAiGetLength(void);
 extern s32 osAiSetNextBuffer(void *, u32);
 extern u32 osVirtualToPhysical(void *);
 extern s32 osEPiStartDma(void *, AMIoMesg *, s32);
-extern void synInit(ALGlobals *, ALSynConfig *);
 
 extern OSMesgQueue *schedGetAudioTaskQ(void *);
 extern void schedAddClient(void *, void *, OSMesgQueue *);

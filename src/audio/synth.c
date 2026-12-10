@@ -1,5 +1,6 @@
 #include "common.h"
 #include "libaudio/synthInternals.h"
+#include "synth.h"
 
 /* IDO-COMPILED AUDIO OBJECT 3 of 3: vram [0x801C3710, 0x801C4030), 9
  * functions in [0x801C3710, 0x801C4024), then IDO's padding of .text to 16
