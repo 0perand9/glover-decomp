@@ -161,33 +161,33 @@ extern Unk801F1B24 gPclTex[];
 extern WidgetDesc gPclSprites[];
 
 /* The kinds' per-frame and on-hit routines, defined below. */
-void bulletBoltEnd(Actor *b);
-void bulletGball25End(Actor *b);
+static void bulletBoltEnd(Actor *b);
+static void bulletGball25End(Actor *b);
 void bulletMissileEnd(Actor *b);
-void bulletCannonEnd(Actor *b);
-void bulletPre1toothEnd(Actor *b);
-void func_801AAB3C(Actor *b);
-void bulletKlospieEnd(Actor *b);
-void bulletBoulderEnd(Actor *b);
-void bulletFireballEnd(Actor *b);
-void bulletSnowballEnd(Actor *b);
-void func_801AACD4(Actor *b);
-void func_801AAD50(Actor *b);
-void bulletSpiderbombEnd(Actor *b);
-void bulletStingEnd(Actor *b);
-s32 bulletMissileUpdate(Bullet *o);
-s32 bulletBoltUpdate(void);
-s32 bulletBoulderUpdate(Bullet *o);
-s32 bulletFireballUpdate(Bullet *o);
-s32 bulletGball25Update(Bullet *self);
-s32 bulletGball22Update(Bullet *self);
-s32 bulletSnowballUpdate(Bullet *o);
-s32 bulletSpiderbombUpdate(Bullet *b);
-s32 bulletBombUpdate(Bullet *b);
-s32 func_801AC2F4(Bullet *o);
-s32 bulletBubble1Update(Bullet *b);
-s32 bulletBubble2Update(Bullet *b);
-s32 bulletStingUpdate(Bullet *b);
+static void bulletCannonEnd(Actor *b);
+static void bulletPre1toothEnd(Actor *b);
+static void func_801AAB3C(Actor *b);
+static void bulletKlospieEnd(Actor *b);
+static void bulletBoulderEnd(Actor *b);
+static void bulletFireballEnd(Actor *b);
+static void bulletSnowballEnd(Actor *b);
+static void func_801AACD4(Actor *b);
+static void func_801AAD50(Actor *b);
+static void bulletSpiderbombEnd(Actor *b);
+static void bulletStingEnd(Actor *b);
+static s32 bulletMissileUpdate(Bullet *o);
+static s32 bulletBoltUpdate(void);
+static s32 bulletBoulderUpdate(Bullet *o);
+static s32 bulletFireballUpdate(Bullet *o);
+static s32 bulletGball25Update(Bullet *self);
+static s32 bulletGball22Update(Bullet *self);
+static s32 bulletSnowballUpdate(Bullet *o);
+static s32 bulletSpiderbombUpdate(Bullet *b);
+static s32 bulletBombUpdate(Bullet *b);
+static s32 func_801AC2F4(Bullet *o);
+static s32 bulletBubble1Update(Bullet *b);
+static s32 bulletBubble2Update(Bullet *b);
+static s32 bulletStingUpdate(Bullet *b);
 
 /* THIS OBJECT'S UNINITIALISED GLOBAL: its .bss, the bullet list at
  * [0x8029F210, 0x8029F398) (notes/DATA_HIGH_EXTENTS.md; include/bullet.h
@@ -385,7 +385,7 @@ BulletKind gBulletKinds[30] = {
  * (bulletHit, gloverAddEffectTime). include/bullet.h declares D_801F19B0. */
 s16 D_801F19B0 = 10;
 s16 D_801F19B2 = 4;
-s32 gEffectTime = 600;
+static s32 gEffectTime = 600;
 /* include/bullet.h declares both. */
 s32 D_801F19B8 = 0;
 s32 D_801F19BC = 0;
@@ -414,27 +414,27 @@ Rgb D_801F19C0[17] = {
 };
 /* UNKNOWN. Four zero bytes nothing in the ROM references. Defined as bytes
  * because D_801F1A4C's address depends on them; the type is not known. */
-u8 D_801F1A48[4] = { 0, 0, 0, 0 };
+static u8 D_801F1A48[4] = { 0, 0, 0, 0 };
 /* Tuning words, each read by one function: bulletSetup (1A4C),
  * bulletStingEnd (1A50, 1A54), bulletSpiderbombUpdate (1A58..1A60), bulletBombUpdate
  * (1A64..1A74; src/game/game.c and src/game/nme.c read 1A6C too,
  * and include/bullet.h declares it), func_801AC2F4 (1A78), bulletBubble1Update
  * (1A7C), bulletBubble2Update (1A80, 1A84). */
-f32 D_801F1A4C = 6.0f;
-f32 D_801F1A50 = 50.0f;
-f32 D_801F1A54 = 100.0f;
-f32 D_801F1A58 = 4.0f;
-f32 D_801F1A5C = 10.0f;
-f32 D_801F1A60 = 2.0f;
-f32 D_801F1A64 = 2000.0f;
-f32 D_801F1A68 = 40.0f;
+static f32 D_801F1A4C = 6.0f;
+static f32 D_801F1A50 = 50.0f;
+static f32 D_801F1A54 = 100.0f;
+static f32 D_801F1A58 = 4.0f;
+static f32 D_801F1A5C = 10.0f;
+static f32 D_801F1A60 = 2.0f;
+static f32 D_801F1A64 = 2000.0f;
+static f32 D_801F1A68 = 40.0f;
 f32 D_801F1A6C = 100.0f;
-f32 D_801F1A70 = 100.0f;
-f32 D_801F1A74 = 30.0f;
-f32 D_801F1A78 = 0.0f;
-f32 D_801F1A7C = 0.2777778f;
-f32 D_801F1A80 = 0.08f;
-f32 D_801F1A84 = 0.75f;
+static f32 D_801F1A70 = 100.0f;
+static f32 D_801F1A74 = 30.0f;
+static f32 D_801F1A78 = 0.0f;
+static f32 D_801F1A7C = 0.2777778f;
+static f32 D_801F1A80 = 0.08f;
+static f32 D_801F1A84 = 0.75f;
 
 extern f32 D_801F1998;
 
@@ -458,8 +458,8 @@ void pclRingScaled(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
 void actorSquash(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
 
 void bulletMissileEnd(Actor *b);
-void bulletFindTarget(Bullet *b, Vec3f *pos);
-void bulletHit(Bullet *b, Actor *t);
+static void bulletFindTarget(Bullet *b, Vec3f *pos);
+static void bulletHit(Bullet *b, Actor *t);
 /* Still assembly (actor.c); main.c hands it the three
  * actors. */
 void actorUpdate(Actor *a);
@@ -1051,7 +1051,7 @@ Bullet *bulletNew(s16 kind) {
  * And the members are stored x, z, y: the 40.0f store is the one reorg pulls
  * into the jal's delay slot, which it can only do if that store is the last
  * instruction of the block, so y was assigned last in the source. */
-void bulletBoltEnd(Actor *b) {
+static void bulletBoltEnd(Actor *b) {
     Vec3f sp28;
     s32 i;
     s32 a;
@@ -1073,7 +1073,7 @@ void bulletBoltEnd(Actor *b) {
     }
 }
 
-void bulletGball25End(Actor *b) {
+static void bulletGball25End(Actor *b) {
     pclRingScaled(&b->pos, 3, 0, 5.0f);
 }
 
@@ -1104,7 +1104,7 @@ void bulletMissileEnd(Actor *b) {
     }
 }
 
-void bulletCannonEnd(Actor *b) {
+static void bulletCannonEnd(Actor *b) {
     Vec3f *pos = &b->pos;
 
     sfxPlayAt(0x6A, pos, 100, 128);
@@ -1114,30 +1114,30 @@ void bulletCannonEnd(Actor *b) {
     }
 }
 
-void bulletPre1toothEnd(Actor *b) {
+static void bulletPre1toothEnd(Actor *b) {
     actorThrowPieces(b, D_8029F970, 5, 1.0f);
 }
 
-void func_801AAB3C(Actor *b) {
+static void func_801AAB3C(Actor *b) {
     Vec3f *pos = &b->pos;
 
     sfxPlayAt(22, pos, 100, 128);
     sfxPlayAt(31, pos, 50, 128);
 }
 
-void bulletKlospieEnd(Actor *b) {
+static void bulletKlospieEnd(Actor *b) {
     Vec3f *pos = &b->pos;
 
     pclBurst(pos, 5, 19);
     sfxPlayAt(31, pos, 100, 128);
 }
 
-void bulletBoulderEnd(Actor *b) {
+static void bulletBoulderEnd(Actor *b) {
     actorThrowPieces(b, D_8029F43C, 10, 1.8f);
 }
 
 /* Character-identical to bulletBoulderEnd; they really are two functions. */
-void bulletFireballEnd(Actor *b) {
+static void bulletFireballEnd(Actor *b) {
     actorThrowPieces(b, D_8029F43C, 10, 1.8f);
 }
 
@@ -1147,7 +1147,7 @@ void bulletFireballEnd(Actor *b) {
  * long, because combine only declines the fold when a single pseudo has more
  * than one use -- and three references to three different members are three
  * pseudos with one use each. */
-void bulletSnowballEnd(Actor *b) {
+static void bulletSnowballEnd(Actor *b) {
     Blk *blk;
 
     if (gPlayer.ridden == b) {
@@ -1162,7 +1162,7 @@ void bulletSnowballEnd(Actor *b) {
     sfxPlayAt(0x88, &b->pos, 0xFF, 0x28);
 }
 
-void func_801AACD4(Actor *b) {
+static void func_801AACD4(Actor *b) {
     if (randInt(10) < 5) {
         if (gGameState[0].level == 13) {
             if (randInt(10) < 5) {
@@ -1173,7 +1173,7 @@ void func_801AACD4(Actor *b) {
     }
 }
 
-void func_801AAD50(Actor *b) {
+static void func_801AAD50(Actor *b) {
     Pcl *p = pclSpawn(0xB, &b->prevPos, &D_801ED3C4, 0, 0);
 
     if (p != NULL) {
@@ -1187,7 +1187,7 @@ void func_801AAD50(Actor *b) {
     }
 }
 
-void bulletSpiderbombEnd(Actor *b) {
+static void bulletSpiderbombEnd(Actor *b) {
     bulletMissileEnd(b);
 }
 
@@ -1206,7 +1206,7 @@ void bulletSpiderbombEnd(Actor *b) {
  * at the front of the pool, matching the original layout [double][4.0][10.0].
  * That same reordering is what lets the compiler rotate the loop and emit the
  * `bnel` branch-likely back-edge the original uses. */
-void bulletStingEnd(Actor *b) {
+static void bulletStingEnd(Actor *b) {
     Vec3f sp18;
     s32 i;
     Pcl *o;
@@ -1242,7 +1242,7 @@ void bulletStingEnd(Actor *b) {
     pclSpawn(0xF, &b->pos, &D_801ED3C4, 0, 0);
 }
 
-s32 bulletMissileUpdate(Bullet *o) {
+static s32 bulletMissileUpdate(Bullet *o) {
     f32 len;
 
     if (o->target == NULL) {
@@ -1258,7 +1258,7 @@ s32 bulletMissileUpdate(Bullet *o) {
     return 0;
 }
 
-s32 bulletBoltUpdate(void) {
+static s32 bulletBoltUpdate(void) {
     return 0;
 }
 
@@ -1270,7 +1270,7 @@ s32 bulletBoltUpdate(void) {
  * spellings were measured and the ternaries that reach the same three
  * instructions are indistinguishable from it, while `(v < 0) ? 0 : v` gives a
  * branch and two stores and `if (v <= 0)` gives slt/subu/and. */
-s32 bulletBoulderUpdate(Bullet *o) {
+static s32 bulletBoulderUpdate(Bullet *o) {
     if (o->act.col->unk188 != 0) {
         s32 hot = o->sfx.level + 40;
 
@@ -1312,7 +1312,7 @@ s32 bulletBoulderUpdate(Bullet *o) {
  * takes it for that branch's delay slot) and so keeps the tests' temporaries
  * out of $v0. Written `return o->act.unkD8->unk189 == 0;` behind two early
  * returns the 0 is loaded once per early return: same length, 102/108. */
-s32 bulletFireballUpdate(Bullet *o) {
+static s32 bulletFireballUpdate(Bullet *o) {
     if (!(gModeFrames & 1)) {
         Bullet *n = bulletNew(6);
 
@@ -1354,7 +1354,7 @@ s32 bulletFireballUpdate(Bullet *o) {
  * insn to LAUNCH_PRIORITY and plants it immediately before its consumer -- so
  * it comes out AFTER the two call-argument addiu instead of before them, and
  * three words rotate. Same instructions, same registers, 66/69. */
-s32 bulletGball25Update(Bullet *self) {
+static s32 bulletGball25Update(Bullet *self) {
     Bullet *n;
 
     for (n = gBullets.sentinel.prev; n != &gBullets.sentinel;
@@ -1380,7 +1380,7 @@ s32 bulletGball25Update(Bullet *self) {
     return 0;
 }
 
-s32 bulletGball22Update(Bullet *self) {
+static s32 bulletGball22Update(Bullet *self) {
     GaribGp *g;
     Garib *p;
 
@@ -1414,7 +1414,7 @@ s32 bulletGball22Update(Bullet *self) {
     return 0;
 }
 
-s32 bulletSnowballUpdate(Bullet *o) {
+static s32 bulletSnowballUpdate(Bullet *o) {
     if (o->act.col->unk188 != 0) {
         s32 hot = o->sfx.level + 40;
 
@@ -1479,7 +1479,7 @@ s32 bulletSnowballUpdate(Bullet *o) {
     return 0;
 }
 
-s32 bulletSpiderbombUpdate(Bullet *b) {
+static s32 bulletSpiderbombUpdate(Bullet *b) {
     Vec3f dir;
     f32 speed;
     Bullet *o;
@@ -1577,7 +1577,7 @@ extern s16 D_801F0F0C;
  *  - unk0C's clamp is `x < 0.6 ? 0.6 : x` in double: the compare is against
  *    the double 0.6 and fold pushes the float conversion into the arms, which
  *    is where the single 0.6f at 0x8010B458 comes from. */
-s32 bulletBombUpdate(Bullet *b) {
+static s32 bulletBombUpdate(Bullet *b) {
     Vec3f d1;
     Vec3f d2;
     f32 dist1;
@@ -1654,7 +1654,7 @@ s32 bulletBombUpdate(Bullet *b) {
     return 0;
 }
 
-s32 func_801AC2F4(Bullet *o) {
+static s32 func_801AC2F4(Bullet *o) {
     Water *p;
 
     if (gGameState[0].level == 13) {
@@ -1670,7 +1670,7 @@ s32 func_801AC2F4(Bullet *o) {
     return 0;
 }
 
-s32 bulletBubble1Update(Bullet *b) {
+static s32 bulletBubble1Update(Bullet *b) {
     f32 bob;
     f32 s;
 
@@ -1709,7 +1709,7 @@ s32 bulletBubble1Update(Bullet *b) {
  *
  * The radius test is `b > his`: the ROM loads the bullet's first
  * (0x801AC74C) and compares the other way round. */
-s32 bulletBubble2Update(Bullet *b) {
+static s32 bulletBubble2Update(Bullet *b) {
     Vec3f d;
     f32 bob;
     f32 s;
@@ -1813,7 +1813,7 @@ s32 bulletBubble2Update(Bullet *b) {
 /* vel's initializer is the twelve bytes at 0x8010B4EC: cc1 puts it in this
  * function's .rdata chunk, ahead of its float pool, and copies it with three
  * lw/sw. While the function was assembly they needed a standalone pragma. */
-s32 bulletStingUpdate(Bullet *b) {
+static s32 bulletStingUpdate(Bullet *b) {
     Vec3f vel = { 0.0f, 4.0f, 0.0f };
     Vec3f pos;
 
@@ -2093,7 +2093,7 @@ void bulletUpdateAll(void) {
  * gEffectTime is an s32 (gloverAddEffectTime reads it with lw); passing it to
  * nmeAddEffectTime's s16 parameter is what narrows the load to `lh` of its low
  * half, 0x801F19B6.  nmeAddEffectTime sign-extends that argument itself. */
-void bulletHit(Bullet *b, Actor *t) {
+static void bulletHit(Bullet *b, Actor *t) {
     Footprint *p;
 
     if (t == &gPlayerActor) {
@@ -2173,7 +2173,7 @@ void bulletHit(Bullet *b, Actor *t) {
  * POSITION, not an actor: the nearest enemy's is turned into &actor->unk34
  * (`addiu 0x34` on the stored pointer at 0x801ADCDC) and a group element's
  * &spr.unk0C is stored as is (0x801ADD44). */
-void bulletFindTarget(Bullet *b, Vec3f *pos) {
+static void bulletFindTarget(Bullet *b, Vec3f *pos) {
     f32 best;
     f32 d;
     s32 i;

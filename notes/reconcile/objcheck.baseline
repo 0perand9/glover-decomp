@@ -336,7 +336,7 @@
 ".rodata": "1 2 368 16 af7a9eeed4c772b6",
 ".text": "1 6 56d8 16 c42049128ba19e96"
 },
-"symbols": "68 be9801ad20e5a25b"
+"symbols": "24 b60b153049589e4e"
 },
 "build/src/game/cameo.c.o": {
 "functions": {
