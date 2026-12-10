@@ -1582,7 +1582,7 @@ s32 func_8019418C(Unk300 *o) {
     Vec3f v;
 
     if (in->unk28 & 0x40) {
-        if (gPlayer.unk1E != 0) {
+        if (gPlayer.deathTimer != 0) {
             return 0;
         }
         if (gPlayerActor.unkD4->unk04 == 0x1C) {
@@ -1596,7 +1596,7 @@ s32 func_8019418C(Unk300 *o) {
         target = &D_8029F978.unk34;
     } else if (in->unk28 & 0x100) {
         if (vec3DistSq(&gPlayerActor.unk34, &o->actor.unk34) < vec3DistSq(&D_8029F978.unk34, &o->actor.unk34)) {
-            if (gPlayer.unk1E != 0) {
+            if (gPlayer.deathTimer != 0) {
                 return 0;
             }
             if (gPlayerActor.unkD4->unk04 == 0x1C) {
@@ -1978,7 +1978,7 @@ void func_80194D30(Unk300 *o, Vec3f *pos, s32 arg2, s32 flags) {
             D_8029F978.unk34.x = D_8029F978.unk34.x + 0.1;
             if (gPlayerActor.unkD4->unk04 != 0x21) {
                 playerSetState(9);
-                gPlayer.unk00 = 10;
+                gPlayer.stateLock = 10;
             }
         } else {
             func_801963AC();
@@ -2003,20 +2003,20 @@ void func_80194D30(Unk300 *o, Vec3f *pos, s32 arg2, s32 flags) {
         D_8029F978.unk28 &= ~1;
         D_8029F468.unk110 = o->actor.unk78;
     } else if (flags & 0x40) {
-        if (gPlayer.unk4F0 != NULL) {
+        if (gPlayer.ridden != NULL) {
             func_801964B0();
         }
         gPlayer.unk16 = 3;
         gPlayerActor.unk2C = (Actor *)o;
         gPlayer.unk502 = 0;
         gPlayer.unk23 = 0;
-        gPlayer.unk4F0 = (Actor *)o;
+        gPlayer.ridden = (Actor *)o;
         if (flags & 0x20000) {
-            gPlayer.unk500 = arg2;
+            gPlayer.rideSphere = arg2;
         } else {
-            gPlayer.unk500 = -1;
+            gPlayer.rideSphere = -1;
         }
-        gPlayer.unk4F4 = *pos;
+        gPlayer.rideOffset = *pos;
         gPlayerActor.unk28 &= ~1;
     }
 }
@@ -2147,7 +2147,7 @@ void func_80195224(s32 idx) {
         }
         if (D_802996E8[idx].actor.unk20 == 0x1D && gPlayerActor.unkD4->unk04 != 0x2A && !func_8015C4C8() &&
             gPlayerActor.unkD4->unk04 != 0x24 && gPlayerActor.unkD4->unk04 != 9 &&
-            gPlayerActor.unkD4->unk04 != 0x1C && gPlayerActor.unkD4->unk04 != 0x12 && gPlayer.unk546 == 0) {
+            gPlayerActor.unkD4->unk04 != 0x1C && gPlayerActor.unkD4->unk04 != 0x12 && gPlayer.otherGlove == 0) {
             d = vecXZDist(&gPlayerActor.unk34, &D_802996E8[idx].actor.unk34);
             dy = gPlayerActor.unk34.y - D_802996E8[idx].actor.unk34.y;
             if (dy > 0.0f) {
@@ -2255,7 +2255,7 @@ void func_80195794(Unk300 *o) {
             if (D_8029F468.unk04 == o) {
                 func_801963AC();
             }
-            if (gPlayer.unk4F0 == (Actor *)o) {
+            if (gPlayer.ridden == (Actor *)o) {
                 func_801964B0();
             }
             if (gGameState[0].level == 0x17) {
@@ -2474,7 +2474,7 @@ void func_801963AC(void) {
 
 
 void func_801964B0(void) {
-    Unk300 *o = &D_802996E8[gPlayer.unk4F0->unkD4->unk02];
+    Unk300 *o = &D_802996E8[gPlayer.ridden->unkD4->unk02];
 
     if (o->ai.unk174 != 0) {
         func_801982F0(o);

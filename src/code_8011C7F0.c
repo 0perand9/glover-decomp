@@ -786,15 +786,15 @@ void freeLevel2(s32 arg0) {
     Spr *oa;
     Spr *oanext;
 
-    gPlayer.unk1C = 0;
+    gPlayer.inputLock = 0;
     D_801ED408 = 0;
     D_801E765A = 0;
     D_801E7658 = 0;
     func_801C066C(2, 0);
     func_801C066C(1, 0);
     for (i = 0; i < 2; i++) {
-        if (gPlayer.unk574[i].handle != 0) {
-            func_80178704(&gPlayer.unk574[i]);
+        if (gPlayer.sfx[i].handle != 0) {
+            func_80178704(&gPlayer.sfx[i]);
         }
         if (D_8029F468.unk124[i].handle != 0) {
             func_80178704(&D_8029F468.unk124[i]);
@@ -818,7 +818,7 @@ void freeLevel2(s32 arg0) {
     jfree(&D_801E76B0);
     D_8028F814 = 0;
     D_8028F9C8.unk12C = 0;
-    if (gPlayer.unk546 != 0) {
+    if (gPlayer.otherGlove != 0) {
         playerRestoreGlove();
     }
     if (D_801EC7F4 != 0) {
@@ -828,7 +828,7 @@ void freeLevel2(s32 arg0) {
     }
     func_8018DD18();
     func_80178E04();
-    gPlayer.unk1C = 0;
+    gPlayer.inputLock = 0;
     gGameState[0].unk12 = 0;
     D_801E747C = 0;
     D_802004E0 = 0;
@@ -986,7 +986,7 @@ void freeLevel2(s32 arg0) {
     func_801627AC(&gPlayerActor);
     func_801627AC(&D_8029F978);
     func_801627AC(&gPlayer.unk030);
-    func_801627AC(&gPlayer.unk114);
+    func_801627AC(&gPlayer.probe);
     for (act = D_8026A148.sentinel.unk00; act != &D_8026A148.sentinel; act = actnext) {
         actnext = act->unk00;
         func_80191548(act, act->unk20);
@@ -1767,7 +1767,7 @@ void func_8011F9F4(void) {
     gGameState[0].unk04 = 0;
     gGameState[0].unk03 = 0;
     gGameState[0].unk54 = 0;
-    gPlayer.unk20 = 0;
+    gPlayer.idleFrames = 0;
     memZero(gPlayerStats, 100);
     gSaveSlots[gSaveSlotIndex].unk10 = gPlayerStats[2] =
         D_801E7500[gSaveSlots[gSaveSlotIndex].unk11].unk00;
@@ -1823,7 +1823,7 @@ void func_8011FB8C(void) {
     gGameState[0].level = gSaveSlots[gSaveSlotIndex].unk13;
     gGameState[0].unk54 = 0;
     D_801EFD00 = -1;
-    gPlayer.unk20 = 0;
+    gPlayer.idleFrames = 0;
     memZero(gPlayerStats, 100);
     gPlayerStats[2] = (gSaveSlots[gSaveSlotIndex].unk10 < 3)
                         ? 3
@@ -1843,7 +1843,7 @@ void func_8011FB8C(void) {
  * stNewLevel (0x8012022C..0x80120238); written out there the bytes are the
  * same. */
 __inline void func_8011FD64(void) {
-    gPlayer.unk20 = 0;
+    gPlayer.idleFrames = 0;
     gPlayerStats[22] = 15;
 }
 
@@ -3375,7 +3375,7 @@ void func_801246AC(Plat *o) {
                     func_8018D39C(4);
                     gGameState[0].unk58 = o;
                     playerLockInput(10000);
-                    gPlayer.unk00 = 10000;
+                    gPlayer.stateLock = 10000;
                     playerSetState(0x2B);
                     gPlayerActor.unk84.y = angleWrap(D_8028F8E0.unk78.y + 3.141592654);
                     D_8029F978.unk28 &= ~0x18;
@@ -3809,7 +3809,7 @@ void func_80125794(void) {
                             func_80133998(&gPlayerActor, 0x17, 0, 0, 0);
                             gPlayerActor.unk84.y = angleWrap(D_8028F8E0.unk78.y - 1.570796327);
                             gPlayerActor.unkD4->unk04 = 0x29;
-                            gPlayer.unk00 = 0x3FF;
+                            gPlayer.stateLock = 0x3FF;
                             playerLockInput(20);
                             D_8029F978.unk34 = sp28;
                             func_80178134(0x61, &D_8029F978.unk34, 100, 0x80);
@@ -3833,7 +3833,7 @@ void func_80125794(void) {
                             D_801EFCFC = 2;
                             D_801F8428++;
                             func_801570AC(p->act.unkC8->unk0C->unk14, &p->act.unk34, p->act.unkE0, &p->act.unkBC, &p->act.unk9C, 1);
-                            gPlayer.unk1C = 1;
+                            gPlayer.inputLock = 1;
                         }
                     }
                 }
@@ -3986,7 +3986,7 @@ void func_8012643C(void) {
              gGameState[0].level != 14 && gGameState[0].level != 19 && gGameState[0].level != 24 &&
              gGameState[0].level != 29 && gGameState[0].level != 34 && gGameState[0].level != 41 &&
              (gPlayerActor.unkD8->unk188 != 0 || D_8029F978.unk2C == &gPlayerActor) &&
-             gPlayer.unk1E == 0 && D_8029F468.unk00 == 0 &&
+             gPlayer.deathTimer == 0 && D_8029F468.unk00 == 0 &&
              (D_801EFCFC != 0 || D_8029F978.unkD8->unk188 != 0 ||
               ((D_8029F978.unk28 & 0x200000) && D_8029F978.unkD4->unk09 != 0)))) {
             D_801F8458[0] = 1;
@@ -5493,7 +5493,7 @@ void func_8012A850(void) {
         RESCALE_SFX(m->sfx);
     }
     for (i = 0; i < 2; i++) {
-        RESCALE_SFX(gPlayer.unk574[i]);
+        RESCALE_SFX(gPlayer.sfx[i]);
         RESCALE_SFX(D_8029F468.unk124[i]);
     }
 }

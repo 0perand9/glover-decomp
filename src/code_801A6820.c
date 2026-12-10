@@ -294,8 +294,8 @@ inline void func_801A6AEC(Ptcl *p) {
         D_8029F170.count--;
         p->prev = NULL;
     }
-    if (p == gPlayer.unk558) {
-        gPlayer.unk558 = NULL;
+    if (p == gPlayer.footprint) {
+        gPlayer.footprint = NULL;
     }
     jfree(&p);
 }
@@ -387,7 +387,7 @@ void func_801A6C24(void) {
         } else {
             p->unk38 -= MIN(MAX(-p->unk34, (p->unk3C - p->unk38) / 2.0f), p->unk34);
         }
-        if (gGameState[0].level != 0x28 && p->unk08 == D_80297910 && p != gPlayer.unk558 && p->unk20.y == 1.0f) {
+        if (gGameState[0].level != 0x28 && p->unk08 == D_80297910 && p != gPlayer.footprint && p->unk20.y == 1.0f) {
             func_801A0064(p);
         }
     }

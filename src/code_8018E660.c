@@ -1017,7 +1017,7 @@ s32 func_8018FF50(Condition *c) {
                 if ((c->unk0A == 0 && gPlayerActor.unkD8->unk178[1] == p && gPlayerActor.unkD8->unk178[0] != p) ||
                     (gPlayerActor.unkD8->unk178[0] == p && gPlayerActor.unkD8->unk178[1] != p &&
                      (c->unk0A == 1 ||
-                         (c->unk0A == 2 && gPlayer.unk12 < 3 && gPlayerActor.unkD4->unk04 == 0x13)))) {
+                         (c->unk0A == 2 && gPlayer.stateFrames < 3 && gPlayerActor.unkD4->unk04 == 0x13)))) {
                     return 1;
                 }
                 return 0;

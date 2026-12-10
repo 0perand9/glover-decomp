@@ -717,9 +717,28 @@ typedef struct Pad {
     /* 0x0E0 */ s32 sincePressed[14];   /* frames since it last went down */
     /* 0x118 */ s32 present;       /* a controller is plugged in. sw 0x80134008 */
     /* 0x11C */ u8  pad11C[0x6C];
-    /* 0x188 */ f32 stickMag1;       /* unk004 a frame ago. lwc1 0x801340D4; swc1 0x80134130 */
+    /* 0x188 */ f32 stickMag1;       /* stickMag a frame ago. lwc1 0x801340D4; swc1 0x80134130 */
     /* 0x18C */ f32 stickMag2;       /* and two frames ago. swc1 0x801340E0; lwc1 0x801379F0 */
 } Pad; /* 0x190 */
+
+/* The index of a button in Pad's per-button arrays: the order of the masks in
+ * gPadButtonMasks (CONT_A, CONT_B, Z, START, L, R, the d-pad left, right, up,
+ * down, the C buttons left, right, up, down). */
+#define PAD_A        0
+#define PAD_B        1
+#define PAD_Z        2
+#define PAD_START    3
+#define PAD_L        4
+#define PAD_R        5
+#define PAD_DLEFT    6
+#define PAD_DRIGHT   7
+#define PAD_DUP      8
+#define PAD_DDOWN    9
+#define PAD_CLEFT    10
+#define PAD_CRIGHT   11
+#define PAD_CUP      12
+#define PAD_CDOWN    13
+#define PAD_BUTTONS  14
 
 /* ---- sound -------------------------------------------------------------- */
 
@@ -1750,25 +1769,25 @@ typedef struct Meter {
  * D_8028FBF4 in src/code_8011AB30.c, D_8029014C in two); those files touch
  * them once per block, where the two spellings assemble identically. */
 typedef struct Player {
-    /* 0x000 */ s16    unk00;
+    /* 0x000 */ s16    stateLock;
     /* 0x002 */ s16    unk02;
     /* 0x004 */ s16    unk04;      /* the head's decrement: la $a0 + lh/sh 0($a0),
                                     * where a plain scalar folds both */
     /* 0x006 */ u8     unk06[2];
     /* 0x008 */ void  *unk08;
     /* 0x00C */ s32    unk0C;
-    /* 0x010 */ s16    unk10;
-    /* 0x012 */ s16    unk12;
-    /* 0x014 */ s8     unk14;      /* la + lb 0x0($s1), 0x8016CD18 */
-    /* 0x015 */ s8     unk15;      /* signed: lb at 0x80165D28 (playerCanEnterState, `== 2`); its one
+    /* 0x010 */ s16    lastState;
+    /* 0x012 */ s16    stateFrames;
+    /* 0x014 */ s8     gait;      /* la + lb 0x0($s1), 0x8016CD18 */
+    /* 0x015 */ s8     gaitPrev;      /* signed: lb at 0x80165D28 (playerCanEnterState, `== 2`); its one
                                     * store copies the s8 unk14 (playerUpdate) */
     /* 0x016 */ s16    unk16;
-    /* 0x018 */ s32    unk18;
-    /* 0x01C */ s16    unk1C;      /* 80133E60 (lh at 0x801367B8), 80179810, 8011C7F0; playerLockInput:
+    /* 0x018 */ s32    contactPrev;
+    /* 0x01C */ s16    inputLock;      /* 80133E60 (lh at 0x801367B8), 80179810, 8011C7F0; playerLockInput:
                                     * la + lh/sh 0($a1), 0x80173D00. 8011AB30 had it as a global
                                     * of its own, D_8028FBF4 */
-    /* 0x01E */ s16    unk1E;
-    /* 0x020 */ s16    unk20;      /* case 0 opens by putting &it in $s1
+    /* 0x01E */ s16    deathTimer;
+    /* 0x020 */ s16    idleFrames;      /* case 0 opens by putting &it in $s1
                                     * (0x8016ACBC) and works off that base */
     /* 0x022 */ u8     unk22;      /* case 39: la + lbu/sb 0($s2) */
     /* 0x023 */ u8     unk23;      /* lbu/sb 0($a1) across 0x8016A7D0..0x8016A820 */
@@ -1776,11 +1795,11 @@ typedef struct Player {
                                     * 0x80167CD0..0x80167D18 (`slti 4`, then `addiu 1`),
                                     * `sh $zero` at 0x80168A64 */
     /* 0x026 */ s16    unk26;
-    /* 0x028 */ s16    unk28;      /* 80179810; lh at 0x80166210, 0x80171B18, sh at 0x8017218C */
+    /* 0x028 */ s16    fallFrames;      /* 80179810; lh at 0x80166210, 0x80171B18, sh at 0x8017218C */
     /* 0x02A */ u8     pad02A[2];
-    /* 0x02C */ s32    unk2C;
+    /* 0x02C */ s32    airJumpUsed;
     /* 0x030 */ Actor  unk030;
-    /* 0x114 */ Actor  unk114;
+    /* 0x114 */ Actor  probe;
     /* 0x1F8 */ Actor  unk1F8;     /* three more actor records: func_80174D4C works on each by */
     /* 0x2DC */ Actor  unk2DC;     /* its members (their unkC8, unk78, unk9C, unkBC ...) off one */
     /* 0x3C0 */ Actor  unk3C0;     /* base register each */
@@ -1790,7 +1809,7 @@ typedef struct Player {
                                     * 0x80167138..0x80167150, the old value sign-extended and
                                     * compared (`slti 3`); `sh $zero` at 0x801671D0 */
     /* 0x4B6 */ u8     unk4B6[2];
-    /* 0x4B8 */ struct Plat *unk4B8; /* the catapult at work (playerCatapultUpdate) */
+    /* 0x4B8 */ struct Plat *catapult; /* the catapult at work (playerCatapultUpdate) */
     /* 0x4BC */ void  *unk4BC;     /* loaded twice for args 9/10 of func_8015F910
                                     * (0x8016D124..30): a member is reloaded
                                     * after the outgoing-argument store, a
@@ -1814,10 +1833,10 @@ typedef struct Player {
                                     * stayed the same */
     /* 0x4EC */ s32    unk4EC;     /* 80165340 (playerUpdate): lw at 0x80172C84 (compared with 6),
                                     * lw / addiu 1 / sw at 0x80173314 */
-    /* 0x4F0 */ Actor *unk4F0;     /* case 40 reloads it at 0x8016FBCC, 0x8016FD50,
+    /* 0x4F0 */ Actor *ridden;     /* case 40 reloads it at 0x8016FBCC, 0x8016FD50,
                                     * 0x8016FEA0, ... after each pointer store */
-    /* 0x4F4 */ Vec3f   unk4F4;
-    /* 0x500 */ s16    unk500;
+    /* 0x4F4 */ Vec3f   rideOffset;
+    /* 0x500 */ s16    rideSphere;
     /* 0x502 */ s16    unk502;     /* 80191120, 8019A990, 80165340 (func_80173F6C); sh at 0x8012BAE4,
                                     * 0x8017401C, 0x80194F5C */
     /* 0x504 */ s16    unk504;     /* head: la $s0 + lh/sh 0($s0), 0x8016A708 */
@@ -1833,7 +1852,7 @@ typedef struct Player {
     /* 0x520 */ Vec3f  unk520;     /* 80139D70 (levelUpdate) copies the player actor's unk78
                                     * into it whole; 801AE510 (func_801B2A1C) reads .x and .y.
                                     * Both files had it as a global of their own, D_802900F8 */
-    /* 0x52C */ s32    unk52C;     /* 80165340 (playerUpdate): lw at 0x80172F68 (`slti 3`),
+    /* 0x52C */ s32    contactFrames;     /* 80165340 (playerUpdate): lw at 0x80172F68 (`slti 3`),
                                     * lw / addiu 1 / sw at 0x80173284, `sw $zero` at 0x801732A0 */
     /* 0x530 */ s16    unk530;
     /* 0x532 */ s16    unk532;     /* 80165340 (playerCanEnterState): lh at 0x80165A58, tested for zero.
@@ -1851,24 +1870,54 @@ typedef struct Player {
                                     * sh at 0x8017691C) and code_8011AB30.c as a global of its
                                     * own; a constant index gives the same instructions. Not
                                     * four: both loops stop at 3, and unk546 is its own member */
-    /* 0x546 */ s16    unk546;     /* 8011AB30, 801A8E30, 8011C7F0 */
-    /* 0x548 */ Vec3f  unk548;     /* playerMakeFootprint copies a particle's position here, three
+    /* 0x546 */ s16    otherGlove;     /* 8011AB30, 801A8E30, 8011C7F0 */
+    /* 0x548 */ Vec3f  footprintPos;     /* playerMakeFootprint copies a particle's position here, three
                                     * words off &unk548 (0x80176E04..20) */
-    /* 0x554 */ s16    unk554;     /* playerMakeFootprint: sh at 0x80176E6C */
+    /* 0x554 */ s16    footprintFrames;     /* playerMakeFootprint: sh at 0x80176E6C */
     /* 0x556 */ s16    unk556;
-    /* 0x558 */ Ptcl  *unk558;     /* playerMakeFootprint: sw at 0x80176E00; lw at 0x80176EE8,
+    /* 0x558 */ Ptcl  *footprint;     /* playerMakeFootprint: sw at 0x80176E00; lw at 0x80176EE8,
                                     * 0x8017A030. 80179810 compares it with the nodes of the
                                     * list at 0x8029F170 as it walks them */
     /* 0x55C */ s32    unk55C;
     /* 0x560 */ s32    unk560;     /* 80165340 (playerUpdate): lw / addiu -1 / sw 0($v1) at
                                     * 0x80171E54..0x80171E60 */
     /* 0x564 */ s32    unk564;
-    /* 0x568 */ Spr   *unk568[2]; /* the two sprites of the thought bubble (playerThoughtBubble) */
+    /* 0x568 */ Spr   *thought[2]; /* the two sprites of the thought bubble (playerThoughtBubble) */
     /* 0x570 */ s16    unk570;     /* 80133E60 (lh at 0x80137F4C); playerCheckSlide: sh at 0x80175870 */
     /* 0x572 */ s16    unk572;     /* 80165340 (playerUpdate): sh at 0x80171DA8; lh / sh 0($a0) at
                                     * 0x80171DBC..0x80171DCC */
-    /* 0x574 */ SfxSlot unk574[2];
+    /* 0x574 */ SfxSlot sfx[2];
 } Player;                                  /* 0x5AC */
+
+/* The player's states: gPlayerActor.unkD4->unk04, set by playerSetState,
+ * run by playerStateUpdate, chained by gPlayerStateTable and
+ * playerCanEnterState (notes/subsystems/player.md has the evidence for each).
+ * Only the states whose bodies show what they are have a name; the others
+ * stay numbers. */
+#define PLAYER_STATE_IDLE        0x00 /* stick still, on the ground, slow; idle animations past 400 frames */
+#define PLAYER_STATE_WALK        0x01 /* stick > 5 on the ground; gait and footsteps by speed */
+#define PLAYER_STATE_AIR         0x02 /* entered (playerSetState) it is the jump, A on the ground; stored directly it is the fall */
+#define PLAYER_STATE_BALL        0x03 /* the ball is the player's (ball.unk2C), the stick pushes the ball */
+#define PLAYER_STATE_SKID        0x07 /* the stick reversed at speed, or a slippery surface; dust */
+#define PLAYER_STATE_CROUCH      0x08 /* Z held on the ground: contact size 4 */
+#define PLAYER_STATE_CROUCH_END  0x0A /* Z let go: size 13 again */
+#define PLAYER_STATE_LAND        0x11 /* touching ground after the air states */
+#define PLAYER_STATE_POUND       0x12 /* Z in the air: held still, then falling at -14 */
+#define PLAYER_STATE_POUND_LAND  0x13 /* its landing: dust, sound, the footprint blast */
+#define PLAYER_STATE_ON_BALL     0x14 /* L with the ball: standing on it (contact forced), the stick rolls it */
+#define PLAYER_STATE_CRAWL       0x15 /* the stick while crouched */
+#define PLAYER_STATE_EDGE_CLIMB  0x17 /* back up from EDGE_HANG */
+#define PLAYER_STATE_EDGE_HANG   0x18 /* walked slowly over an edge with a drop of 30 beyond: turned round and held at the edge */
+#define PLAYER_STATE_LEDGE_GRAB  0x19 /* in the air, the probe 18 ahead finds a floor within 12: held at its edge */
+#define PLAYER_STATE_LEDGE_CLIMB 0x1A /* up from LEDGE_GRAB, 16 above the probe */
+#define PLAYER_STATE_LEDGE_DROP  0x1B /* Z, or the stick one way, from EDGE_HANG / LEDGE_GRAB: pushed off */
+#define PLAYER_STATE_HURT        0x1C /* playerDamage and playerDie */
+#define PLAYER_STATE_PUSH        0x1D /* walking into a wall for more than three frames */
+#define PLAYER_STATE_CAST        0x20 /* R with a potion (gPlayerStats[22]): the potion's projectiles and lights */
+#define PLAYER_STATE_TAKE_BALL   0x22 /* B with the ball within 40 (playerCanTakeBall): moved onto it, then BALL */
+#define PLAYER_STATE_SLIDE       0x23 /* landed on a slope steeper than its surface allows (playerCheckSlide) */
+#define PLAYER_STATE_RIDE        0x24 /* on the back of gPlayerActor.unk2C (playerRideUpdate); Z lets go */
+#define PLAYER_STATE_LOCATE      0x2A /* B held with no ball to take: the thought bubble points to the ball (or the nearest garib) */
 
 /* The object at 0x8029F468.  Three results put it together:
  *

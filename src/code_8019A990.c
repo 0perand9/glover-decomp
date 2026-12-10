@@ -190,7 +190,7 @@ extern void func_801B7984(Vec3f *p, f32 a);
  * declarations, which cite where src/code_80165340.c derives each base and
  * extent). ---- */
 
-/* gPlayer.unk4F0 is the enemy the player is riding, if any. */
+/* gPlayer.ridden is the enemy the player is riding, if any. */
 
 /* The camera object (include/structs.h); unk100 and unk108 are the position
  * and the velocity it follows. */
@@ -341,7 +341,7 @@ void func_8019A990(Unk300 *o) {
         }
     }
 
-    if (o->actor.unkDC->unk02 == 9 || gPlayer.unk4F0 == &o->actor) {
+    if (o->actor.unkDC->unk02 == 9 || gPlayer.ridden == &o->actor) {
         o->actor.unk28 |= 0x01000000;
     } else {
         o->actor.unk28 &= ~0x01000000;
@@ -351,15 +351,15 @@ void func_8019A990(Unk300 *o) {
         func_80160E00(&gPlayerActor, &o->actor, 1.2f) != 0 &&
         func_80160E00(&o->actor, &gPlayerActor, 1.2f) == 0 &&
         gPlayerActor.unkD4->unk04 != 0x1C && gPlayerActor.unkD4->unk04 != 9 &&
-        gPlayer.unk4F0 == NULL &&
+        gPlayer.ridden == NULL &&
         vec3Dist(&gPlayerActor.unk34, &o->actor.unk34) <=
             gPlayerActor.unk30 + o->actor.unkD8->unk058[0].unk18 + 4.0f) {
         gPlayer.unk16 = 4;
         gPlayerActor.unk2C = &o->actor;
         gPlayer.unk502 = 0;
         gPlayer.unk23 = 0;
-        gPlayer.unk4F0 = &o->actor;
-        gPlayer.unk500 = 2;
+        gPlayer.ridden = &o->actor;
+        gPlayer.rideSphere = 2;
         func_80133998(&o->actor, 0xF, 1, 0, o->actor.unkDC->unk48[15].unk04 * D_801EF444);
         o->ai.unk194 = 0x7530;
         o->ai.unk164 = 0x7530;
@@ -737,7 +737,7 @@ void func_8019BF64(Unk300 *o) {
  *    o->ai.unk194 (`sh 0x278($s1)`), since the ROM does not share a base
  *    there.  src/code_80197360.c's func_80197794 has the same pair.
  *
- *  - `(gPlayer.unk1E == 0) & (dist < K)` uses BITWISE & on purpose: the ROM ANDs
+ *  - `(gPlayer.deathTimer == 0) & (dist < K)` uses BITWISE & on purpose: the ROM ANDs
  *    the two comparison results and takes a SINGLE branch (branchless AND via
  *    `and $v0,$v0,$v1`). `&&` would short-circuit into two branches and add two
  *    instructions. Operand order (FBF6 test first) matches the ROM's `and`
@@ -827,7 +827,7 @@ void func_8019C020(Unk300 *o) {
     } else {
         dist = vecXZDist(&gPlayerActor.unk34, &o->actor.unk34);
         /* Bitwise & => branchless AND, single branch (see header note). */
-        if ((gPlayer.unk1E == 0) & (dist < 100.0f)) {
+        if ((gPlayer.deathTimer == 0) & (dist < 100.0f)) {
             if (o->ai.unk19E != 0) {
                 o->actor.unk58.y = o->actor.unk58.y - (sineWave((f32)o->ai.unk19E, 0.0f, D_802004E0) * o->ai.unk1A0) * 0.5;
             }
@@ -1796,7 +1796,7 @@ void func_8019E7E8(Unk300 *o) {
     }
 
     if ((o->actor.unk28 & 0x4000000) && o->ai.unk194 == 0 && D_8029F978.unkD8->unk188 == 0 &&
-        gPlayer.unk1E == 0 && (D_8029F978.unk2C == NULL || gPlayer.unk23 != 0)) {
+        gPlayer.deathTimer == 0 && (D_8029F978.unk2C == NULL || gPlayer.unk23 != 0)) {
         o->actor.unkD4->unk30 = 0x14;
         func_80178134(0x75, &o->actor.unk34, 0x64, 0x46);
         hp = (s8)--o->actor.unkD4->unk00;
@@ -2185,7 +2185,7 @@ void func_801A0064(Ptcl *p) {
     f32 d;
 
     if (p->unk2F > 0x14) {
-        if (gPlayerActor.unkD8->unk188 != 0 && !(gPlayer.unk55C & 1) && gPlayerStats[21] == 0 && gPlayer.unk1E == 0) {
+        if (gPlayerActor.unkD8->unk188 != 0 && !(gPlayer.unk55C & 1) && gPlayerStats[21] == 0 && gPlayer.deathTimer == 0) {
             vecXZSub(&sp10, &gPlayerActor.unk34, &p->unk14);
             d = sqrtf(sp10.x * sp10.x + sp10.z * sp10.z);
             if (d < p->unk38 * 10.0f && p->unk38 * 7.5 < d) {
@@ -2319,7 +2319,7 @@ void func_801A0444(Unk300 *o) {
                     func_80178134((s16)(randInt(4) + 0x10D), &gPlayerActor.unk34, 0x64, 0x80);
                     gGameState[0].unk58 = pl;
                     playerLockInput(10000);
-                    gPlayer.unk00 = 10000;
+                    gPlayer.stateLock = 10000;
                     playerSetState(0x2B);
                     gPlayerActor.unk84.y = angleWrap(D_8028F8E0.unk78.y + 3.141592654);
                     gGameState[0].unk11 = 2;
@@ -2340,7 +2340,7 @@ void func_801A0444(Unk300 *o) {
             func_8017DBA0(3)->act.unk58.x = func_8017DBA0(3)->act.unk58.y = func_8017DBA0(3)->act.unk58.z = 0.0f;
             o->actor.unk58.x = o->actor.unk58.y = o->actor.unk58.z = 0.0f;
             playerLockInput(900);
-            gPlayer.unk00 = 900;
+            gPlayer.stateLock = 900;
         }
     }
 
@@ -2416,7 +2416,7 @@ void func_801A0444(Unk300 *o) {
             }
         }
     }
-    if (gPlayer.unk1E != 0) {
+    if (gPlayer.deathTimer != 0) {
         gPlayerActor.unk34.y = MAX(5.0f, gPlayerActor.unk34.y);
         gPlayerActor.unk58.x = gPlayerActor.unk58.y = gPlayerActor.unk58.z = 0.0f;
         gPlayerActor.unk28 &= ~0x11;

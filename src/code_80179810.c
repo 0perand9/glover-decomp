@@ -273,7 +273,7 @@ __inline void func_80179F1C(Plat *n) {
 }
 
 /* Destroy an object: stop its four sounds, detach or delete what hangs off
- * it in the registry at 0x8029F170 (the one node gPlayer.unk558 names is
+ * it in the registry at 0x8029F170 (the one node gPlayer.footprint names is
  * kept, moved to where it is in the world), clear every actor's
  * standing-on pointers that name it, destroy its actor, and with arg1 set
  * destroy the objects attached to it first.  Then unlink it and free its
@@ -312,7 +312,7 @@ void func_80179F5C(Plat *o, s32 arg1) {
     for (p = D_8029F170.sentinel.prev; p != &D_8029F170.sentinel; p = next) {
         next = p->prev;
         if (p->unk0C == o) {
-            if (p == gPlayer.unk558) {
+            if (p == gPlayer.footprint) {
                 vec3RotateQuat(&p->unk14, &p->unk14, &p->unk0C->act.unk9C);
                 p->unk14.x += p->unk0C->act.unk34.x;
                 p->unk14.y += p->unk0C->act.unk34.y;
@@ -1822,8 +1822,8 @@ void func_8017E49C(void) {
         }
         D_80297BEC &= ~0x20;
         func_8011BD60();
-        if (gPlayer.unk574[0].handle != 0) {
-            func_80178704(&gPlayer.unk574[0]);
+        if (gPlayer.sfx[0].handle != 0) {
+            func_80178704(&gPlayer.sfx[0]);
         }
         playerSetState(0);
         gPlayerActor.unkD8->unk058[0].unk18 = gPlayerActor.unkD8->unk058[0].unk1C = 13.0f;
@@ -1836,7 +1836,7 @@ void func_8017E49C(void) {
         }
         D_8029F468.unk10C = 0;
         D_8029F468.unk00 = 0;
-        gPlayer.unk1E = 0;
+        gPlayer.deathTimer = 0;
         gPlayerActor.unk2C = NULL;
         if (gGameState[0].level != 0x1C && gGameState[0].level != 0x21 && gGameState[0].level != 0x26 && gGameState[0].level != 0x28 && gGameState[0].level != 0xD && gGameState[0].level != 0x17 && gGameState[0].level != 0x12) {
             for (i = 0; i < D_801F0198; i++) {
@@ -1886,9 +1886,9 @@ void func_8017E49C(void) {
             D_8029F978.unk30 = 0.0f;
             D_8029F978.unk34 = gPlayer.unk508->act.unk34;
             D_8029F978.unk34.y += 100.0f;
-            gPlayer.unk1C = 0x4B;
+            gPlayer.inputLock = 0x4B;
         } else {
-            gPlayer.unk1C = 0x2D;
+            gPlayer.inputLock = 0x2D;
         }
         gPlayerActor.unk34 = gPlayer.unk508->act.unk34;
         gPlayerActor.unk34.y -= gPlayerSizeScale * 12.0 / 0.05;
@@ -1908,7 +1908,7 @@ void func_8017E49C(void) {
             func_80162FF8();
         }
         D_8029F468.unk18 = 0;
-        gPlayer.unk28 = 0;
+        gPlayer.fallFrames = 0;
         playerInit(0);
     } else if (gGameState[0].level == 0x28) {
         return;
@@ -1982,7 +1982,7 @@ void func_8017E49C(void) {
             }
         }
     } else {
-        gPlayer.unk00 = 2;
+        gPlayer.stateLock = 2;
         if (D_801EFCF8 != 0) {
             D_8029F978.unkD8->unk058[0].unk18 = D_8029F978.unkD8->unk058[0].unk1C = 0.0f;
             D_8029F978.unk34 = gPlayer.unk508->act.unk34;

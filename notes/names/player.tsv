@@ -85,3 +85,28 @@ func	func_80176E9C	playerFootprintUpdate	-	while gPlayer.unk554 counts down, thr
 func	func_80177390	playerThoughtBubble	-	(re)makes the two sprites of gPlayer.unk568: "thought.bmp" ("Spr") and the widget arg0 above it; state 42's entry
 func	func_8017753C	playerFootsteps	-	plays the step sounds 0x94/0x95 (a splash in water) at animation frames 27/69/85 and 58/76/90 (func_80133E24); called by the walking states
 func	func_8017797C	playerToIdle	-	playerSetState(0), then state 2 if the player is touching nothing
+#
+# --- batch 2: the Player record's members (include/structs.h) ---
+member	unk00	stateLock	Player	playerUpdate walks gPlayerStateTable only while it is 0; it counts down, or with 1000+n waits for animation n to finish, or at 2000 waits for the player to touch ground (playerUpdate's tail); states set it on entry
+member	unk10	lastState	Player	playerUpdate stores the state (gPlayerActor.unkD4->unk04) into it at the end of each frame; state 2's entry tests it for 0x14
+member	unk12	stateFrames	Player	zeroed by playerSetState, ++ at the end of every playerUpdate: the frames spent in the present state; most state bodies and tests time themselves by it
+member	unk14	gait	Player	the walk body (states 1/29) sets it from the speed: -1 still, 0 slow, 1 middle, 2 fast, and starts animation 0x18/0xC/0x3A when it changes; state 20 uses -1/3
+member	unk15	gaitPrev	Player	playerUpdate copies gait into it each frame; playerCanEnterState's skid test reads it (== 2)
+member	unk18	contactPrev	Player	playerUpdate stores gPlayerActor.unkD8->unk188 (the contact count) into it each frame, after comparing for contactFrames
+member	unk1C	inputLock	Player	playerLockInput raises it, playerUpdate counts it down; while set padRead reads the port as idle and playerControls returns
+member	unk1E	deathTimer	Player	playerDie sets 0x50; playerUpdate counts it down, holding the player (early return), and calls playerLoseLife when it reaches 0; playerDamage does nothing while it runs
+member	unk20	idleFrames	Player	playerUpdate: ++ while the player touches ground with no stick and no A/B/Z/L/R, else 0; state 0 plays its idle animations past 400 and state 3 goes to 0x2B at 400
+member	unk28	fallFrames	Player	playerUpdate: ++ while falling faster than -14.25 (-10.5 with flag 0x8000) with no contact, else 0; past 0xF the fall sound and state 2, past 8/0x10 playerDamage on landing
+member	unk2C	airJumpUsed	Player	state 2's body makes the second jump only while it is 0 and then sets it; cleared when the player touches ground, set on a long fall
+member	unk114	probe	Player	the actor playerCanEnterState (case 25) and playerSetState (case 9) move ahead of the player and collide (func_8015C1D4, func_80157708) to find a ledge or a wall; playerInit gives it radius 10
+member	unk4B8	catapult	Player	the platform whose catapult is working the player: playerCatapultUpdate sets it on "catapult activated" and clears it when the arm is back
+member	unk4F0	ridden	Player	the actor the player rides: state 36's entry sets it from gPlayerActor.unk2C, states 36 and 40 position the player on it, playerLetGoRide restarts its enemy program and clears it
+member	unk4F4	rideOffset	Player	state 40 rotates the player's offset on the ridden actor into it; code_8015C350 adds it, rotated, to the ridden actor's position
+member	unk500	rideSphere	Player	the index of the ridden actor's collision sphere (unkD8->unk058[]) whose centre state 40 and code_8015C350 put the player at
+member	unk546	otherGlove	Player	func_80176758 sets it when it rebuilds the player as the other glove (model D_802996E4, behaviour D_801EEB10, state 0x25); playerRestoreGlove clears it; playerDamage then costs the glove instead of health
+member	unk548	footprintPos	Player	playerMakeFootprint copies the footprint particle's position here; playerFootprintUpdate centres the blast on it
+member	unk554	footprintFrames	Player	playerMakeFootprint sets it to the footprint's size n; playerFootprintUpdate counts it down and acts while it is > 0
+member	unk558	footprint	Player	the "Footprnt" particle playerMakeFootprint allocates
+member	unk568	thought	Player	the two sprites of the thought bubble (playerThoughtBubble); playerUpdate frees them outside state 42
+member	unk574	sfx	Player	two SfxSlots: [0] the fall sound 0xA0 (playerUpdate, playerDie), [1] the loops of power-up 10 and state 33 (playerStateUpdate)
+member	unk52C	contactFrames	Player	playerUpdate: ++ while the contact count equals contactPrev, else 0; the slide check in state 2 needs >= 3

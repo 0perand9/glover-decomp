@@ -279,17 +279,17 @@ void func_8011AB30(void) {
                 ? speed
                 : angleDist(cam->unk2C->unk44.x, cam->unk2C->unk38.x);
     if (speed != 0.0f) {
-        if (gPlayer.unk574[0].handle == 0) {
-            func_801785E0(gPlayer.unk574, D_801E6752, 0, &gPlayerActor.unk34, 0x80);
+        if (gPlayer.sfx[0].handle == 0) {
+            func_801785E0(gPlayer.sfx, D_801E6752, 0, &gPlayerActor.unk34, 0x80);
         }
-        gPlayer.unk574[0].unk04 = (speed * D_801E674C < 100.0f)
+        gPlayer.sfx[0].unk04 = (speed * D_801E674C < 100.0f)
                                   ? (s32)(speed * D_801E674C)
                                   : 100;
-        gPlayer.unk574[0].unk10 = (s32)(speed * 1000.0f + 128.0f);
-    } else if (gPlayer.unk574[0].handle != 0) {
-        gPlayer.unk574[0].unk04 = gPlayer.unk574[0].unk04 - 5;
-        if (gPlayer.unk574[0].unk04 <= 0) {
-            func_80178704(gPlayer.unk574);
+        gPlayer.sfx[0].unk10 = (s32)(speed * 1000.0f + 128.0f);
+    } else if (gPlayer.sfx[0].handle != 0) {
+        gPlayer.sfx[0].unk04 = gPlayer.sfx[0].unk04 - 5;
+        if (gPlayer.sfx[0].unk04 <= 0) {
+            func_80178704(gPlayer.sfx);
         }
     }
     if (cam->unk2C->unk38.x != cam->unk2C->unk44.x ||
@@ -497,7 +497,7 @@ void func_8011BCB8(void) {
     gPlayerActor.unk26 = 0;
     gPlayerActor.unkBC.x = gPlayerActor.unkBC.y = gPlayerActor.unkBC.z = 0.0f;
     if (gControlMode == 1) {
-        if (gPlayer.unk1C == 0) {
+        if (gPlayer.inputLock == 0) {
             D_8028F9C8.unk100 = &D_8029F978.unk34;
             D_8028F9C8.unk108 = &D_8029F978.unk58;
             gControlMode = 2;
@@ -579,7 +579,7 @@ void func_8011BDE0(void) {
         gPlayerActor.unk34.z < (f32)D_801E6774) {
         levelExitRequest(5, 0, 0);
     }
-    if (gPlayer.unk546 != 0) {
+    if (gPlayer.otherGlove != 0) {
         gPlayer.unk540[2] = gPlayer.unk540[2] + 1;
     }
     D_8028F9C8.unk1B4 = 0;

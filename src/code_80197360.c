@@ -669,7 +669,7 @@ s32 func_80198310(Unk300 *o, Instr *in) {
     if (in->unk00 == 0xA && D_8029F468.unk04 == o && (in->unk28 & 0x80)) {
         return 0;
     }
-    if (in->unk00 == 0xA && gPlayer.unk4F0 == &o->actor && (in->unk28 & 0x40)) {
+    if (in->unk00 == 0xA && gPlayer.ridden == &o->actor && (in->unk28 & 0x40)) {
         return 0;
     }
     if (in->unk00 == 0xF && o->ai.unk164 > 0) {
@@ -701,12 +701,12 @@ s32 func_80198310(Unk300 *o, Instr *in) {
     }
     switch (in->unk2C) {
     case 2:
-        if (gPlayer.unk4F0 == NULL && gPlayer.unk1E == 0 && in->unk30 <= dPlayer && dPlayer < in->unk3C) {
+        if (gPlayer.ridden == NULL && gPlayer.deathTimer == 0 && in->unk30 <= dPlayer && dPlayer < in->unk3C) {
             return 1;
         }
         break;
     case 3:
-        if (gPlayer.unk4F0 == NULL && gPlayer.unk1E == 0 && in->unk30 <= hPlayer && hPlayer < in->unk3C) {
+        if (gPlayer.ridden == NULL && gPlayer.deathTimer == 0 && in->unk30 <= hPlayer && hPlayer < in->unk3C) {
             return 1;
         }
         break;
@@ -721,7 +721,7 @@ s32 func_80198310(Unk300 *o, Instr *in) {
         }
         break;
     case 4:
-        if ((near == &gPlayerActor && gPlayer.unk4F0 != &o->actor && gPlayer.unk1E == 0) ||
+        if ((near == &gPlayerActor && gPlayer.ridden != &o->actor && gPlayer.deathTimer == 0) ||
             (near == &D_8029F978 && D_8029F468.unk04 != o && D_8029F468.unk00 == 0)) {
             if (in->unk30 <= dNear && dNear < in->unk3C) {
                 return 1;
@@ -729,7 +729,7 @@ s32 func_80198310(Unk300 *o, Instr *in) {
         }
         break;
     case 5:
-        if ((near == &gPlayerActor && gPlayer.unk4F0 != &o->actor && gPlayer.unk1E == 0) ||
+        if ((near == &gPlayerActor && gPlayer.ridden != &o->actor && gPlayer.deathTimer == 0) ||
             (near == &D_8029F978 && D_8029F468.unk04 != o && D_8029F468.unk00 == 0)) {
             if (in->unk30 <= hNear && hNear < in->unk3C) {
                 return 1;

@@ -681,7 +681,7 @@ void func_8018BFA4(void) {
                 func_80178134(0x93, &n->act.unk34, 100, 0x80);
                 gPlayerStats[23] = n->unk0C;
                 gPlayerStats[24] = n->unk0C;
-                if (gPlayer.unk546 != 0 || gPlayerActor.unkD4->unk04 == 0x21 || D_8029F978.unk2C == &gPlayerActor ||
+                if (gPlayer.otherGlove != 0 || gPlayerActor.unkD4->unk04 == 0x21 || D_8029F978.unk2C == &gPlayerActor ||
                     gGameState[0].level == 0x29 || n->unk0C == 1 || n->unk0C == 2 || n->unk0C == 0) {
                     func_8018C700(n->unk0C, n->unk0E);
                 } else {
@@ -809,7 +809,7 @@ void func_8018C700(s32 arg0, s32 arg1) {
     case 4:
         gPlayer.unk510 = 1;
         gPlayer.unk514 = 0;
-        gPlayer.unk00 = 10;
+        gPlayer.stateLock = 10;
         gPlayerActor.unkD0->unk00 = 18.0f;
         playerScaleSize(&gPlayerActor.unkD8->unk058[0].unk1C, 13.0f);
         gPlayerActor.unkD8->unk058[0].unk18 = gPlayerActor.unkD8->unk058[0].unk1C;
@@ -1007,7 +1007,7 @@ void func_8018D39C(s32 arg0) {
         case 4:
             gPlayer.unk510 = 1;
             gPlayer.unk514 = 1;
-            gPlayer.unk00 = 10;
+            gPlayer.stateLock = 10;
             gPlayerActor.unkD0->unk00 = 10.0f;
             gPlayerActor.unkD0->unk04 = 5.0f;
             playerScaleSize(&gPlayerActor.unkD8->unk058[0].unk1C, 13.0f);
@@ -1027,7 +1027,7 @@ void func_8018D39C(s32 arg0) {
             func_801B760C(&gPlayerActor.unk34);
             break;
         case 6:
-            if (gPlayer.unk1E == 0) {
+            if (gPlayer.deathTimer == 0) {
                 if (D_8029F978.unk2C == &gPlayerActor) {
                     playerSetState(3);
                 } else {
@@ -1086,7 +1086,7 @@ void func_8018D39C(s32 arg0) {
             D_8029F468.unk020.unkC8 = NULL;
             D_80297BEC &= ~0x80000;
             func_8015CB44(&D_8029F468.unk020);
-            if (D_8029F978.unk30 <= 0.1 && gPlayer.unk1E == 0) {
+            if (D_8029F978.unk30 <= 0.1 && gPlayer.deathTimer == 0) {
                 func_8018D39C(8);
                 func_8018D39C(7);
                 func_8018D39C(10);
@@ -1175,13 +1175,13 @@ void func_8018DFAC(Vec3f *pos, s16 arg1, s16 arg2) {
     if (gPlayerStats[1] == D_80299398) {
         func_8018E260(5000);
         func_80178134(0x110, &gPlayerActor.unk34, 100, 0x80);
-        if (gPlayer.unk546 == 0 && gGameState[0].level != 0x13
+        if (gPlayer.otherGlove == 0 && gGameState[0].level != 0x13
             && gPlayerActor.unkD4->unk04 != 0x14 && gPlayerActor.unkD4->unk04 != 0x21
             && func_8015C4C8() == 0 && gPlayerActor.unk2C == NULL) {
             func_80133998(&gPlayerActor, 0xD, 0, 0, 0.0f);
             gPlayerActor.unk84.y = D_8028F8E0.unk78.y;
             gPlayerActor.unkD4->unk04 = 0x29;
-            gPlayer.unk00 = 0x3F5;
+            gPlayer.stateLock = 0x3F5;
             playerLockInput(0x14);
             gPlayerActor.unk58.x *= 0.5;
             gPlayerActor.unk58.y *= 0.5;

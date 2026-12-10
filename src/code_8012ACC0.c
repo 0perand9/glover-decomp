@@ -237,7 +237,7 @@ void func_8012B048(Seq *seq, SeqStep *step) {
     case 0:
         if (step->unk0A == 0) {
             actor = &gPlayerActor;
-            gPlayer.unk00 = 2;
+            gPlayer.stateLock = 2;
         } else {
             actor = &D_802996E8[step->unk0A - 1].actor;
         }
@@ -479,7 +479,7 @@ s32 func_8012BCA8(void) {
 void func_8012BD44(void) {
     D_8028F9C8.unk1B4 = 0;
     if (gPlayerActor.unkD4 != NULL) {
-        if (gPlayerActor.unkD4->unk04 == 0x13 && gPlayer.unk12 == 8) {
+        if (gPlayerActor.unkD4->unk04 == 0x13 && gPlayer.stateFrames == 8) {
             D_801EFCFC = 0;
             D_8029F978.unk34.x = gPlayerActor.unk34.x;
             D_8029F978.unk34.y = gPlayerActor.unk34.y - 0.5;
@@ -488,7 +488,7 @@ void func_8012BD44(void) {
             playerSetState(0x14);
             func_801B7764(&gPlayerActor.unk34, 6, 0x13);
             func_801B7764(&D_8029F978.unk34, 8, 0x15);
-        } else if (gPlayerActor.unkD4->unk04 == 0x14 && gPlayer.unk12 == 10) {
+        } else if (gPlayerActor.unkD4->unk04 == 0x14 && gPlayer.stateFrames == 10) {
             func_8018C700(-1, -1);
             D_8029F978.unkD8->unk058[0].unk1C = 15.0f;
         }

@@ -566,7 +566,7 @@ s32 func_801BC5E4(s32 arg0) {
         }
         break;
     case 5:
-        if (D_8029F468.unk04 != NULL || gPlayer.unk4F0 != NULL || gGameState[0].level == 8 || D_801EFCFC != 0) {
+        if (D_8029F468.unk04 != NULL || gPlayer.ridden != NULL || gGameState[0].level == 8 || D_801EFCFC != 0) {
             return 0;
         }
         break;

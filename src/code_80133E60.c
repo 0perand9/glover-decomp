@@ -336,7 +336,7 @@ s32 padInit(void) {
  * fourteen buttons whether it is down, was down, went down, and for how
  * long. The length two frames back is kept in unk188 / unk18C first.
  *
- * While gPlayer.unk1C is set for the port in play (and the game is not in
+ * While gPlayer.inputLock is set for the port in play (and the game is not in
  * mode 5, nothing in D_801F20F0 or D_801EC7D3, and either unk12 of the game
  * state is set or the level is not 0x2C, 0x2D, 0x13 or 0x28) the port reads
  * as idle: stick zeroed, every button up, and only button 3 still followed.
@@ -393,7 +393,7 @@ void padRead(s32 pad) {
 
     gPads[pad].stickMag2 = gPads[pad].stickMag1;
     gPads[pad].stickMag1 = gPads[pad].stickMag;
-    if (gGameState[0].mode != 5 && D_801F20F0 == 0 && D_801EC7D3 == 0 && gPlayer.unk1C != 0 && pad == D_80202218 &&
+    if (gGameState[0].mode != 5 && D_801F20F0 == 0 && D_801EC7D3 == 0 && gPlayer.inputLock != 0 && pad == D_80202218 &&
         (gGameState[0].unk12 != 0 || (gGameState[0].level != 0x2C && gGameState[0].level != 0x2D &&
                                       gGameState[0].level != 0x13 && gGameState[0].level != 0x28))) {
         gPads[pad].stickX = 0;
@@ -471,14 +471,14 @@ void padRead(s32 pad) {
         }
     }
     if (pad == D_80202218 && gPads[pad].stickX == 0 && gPads[pad].stickY == 0) {
-        if (gPads[pad].down[8]) {
+        if (gPads[pad].down[PAD_DUP]) {
             gPads[pad].stickY = 0x4F;
-        } else if (gPads[pad].down[9]) {
+        } else if (gPads[pad].down[PAD_DDOWN]) {
             gPads[pad].stickY = -0x4F;
         }
-        if (gPads[pad].down[6]) {
+        if (gPads[pad].down[PAD_DLEFT]) {
             gPads[pad].stickX = -0x4F;
-        } else if (gPads[pad].down[7]) {
+        } else if (gPads[pad].down[PAD_DRIGHT]) {
             gPads[pad].stickX = 0x4F;
         }
     }
@@ -562,8 +562,8 @@ void padReadDemo(s32 pad) {
     }
     gDemoReadFrame = D_802004E0;
     if (gPad0Present && gGameState[0].level != 0x27 && gGameState[0].unk0C == 0 && gGameState[0].unk5C == 0 &&
-        ((gContPads[D_80202218].button & gPadButtonMasks[0]) || (gContPads[D_80202218].button & gPadButtonMasks[1]) ||
-         (gContPads[D_80202218].button & gPadButtonMasks[3]))) {
+        ((gContPads[D_80202218].button & gPadButtonMasks[PAD_A]) || (gContPads[D_80202218].button & gPadButtonMasks[PAD_B]) ||
+         (gContPads[D_80202218].button & gPadButtonMasks[PAD_START]))) {
         levelExitRequest(0xF, 1, 0);
         jfree((void **)&gDemoRecord);
         gDemoCursor = NULL;
@@ -627,14 +627,14 @@ void padReadDemo(s32 pad) {
         }
     }
     if (gPads[pad].stickX == 0 && gPads[pad].stickY == 0) {
-        if (gPads[pad].down[8]) {
+        if (gPads[pad].down[PAD_DUP]) {
             gPads[pad].stickY = 0x4F;
-        } else if (gPads[pad].down[9]) {
+        } else if (gPads[pad].down[PAD_DDOWN]) {
             gPads[pad].stickY = -0x4F;
         }
-        if (gPads[pad].down[6]) {
+        if (gPads[pad].down[PAD_DLEFT]) {
             gPads[pad].stickX = -0x4F;
-        } else if (gPads[pad].down[7]) {
+        } else if (gPads[pad].down[PAD_DRIGHT]) {
             gPads[pad].stickX = 0x4F;
         }
     }
@@ -653,8 +653,8 @@ void padReadDemo(s32 pad) {
  * The two radius members are one chained assignment: 0x74 is stored first,
  * 0x70 second, from one load of the constant. */
 void lookViewEnter(void) {
-    if (gPlayerActor.unkD4->unk04 == 1) {
-        playerSetState(0);
+    if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_WALK) {
+        playerSetState(PLAYER_STATE_IDLE);
     }
     gControlMode = 0;
     D_8028FB98 = 0;
@@ -704,7 +704,7 @@ void lookViewExit(void) {
  *
  *  1. Button 3 pressed with nothing else going on asks for the pause
  *     (func_801793DC, D_801EC7D3).
- *  2. Nothing more while gPlayer.unk1C is set.
+ *  2. Nothing more while gPlayer.inputLock is set.
  *  3. In the ordinary view (gControlMode 1 or 2), standing on something that
  *     allows it, button 12 enters the look-around view (lookViewEnter).
  *     Once the eye has arrived there (its unkD0->unk24[1] is 2), buttons 13,
@@ -779,7 +779,7 @@ void lookViewExit(void) {
  *  - The states are tested one `==` or `!=` at a time, re-reading
  *    unkD4->unk04 each time; there is no jump table and no `switch` (a
  *    switch reads its operand once).
- *  - `if (gPlayer.unk1C != 0) return;` is a return and not a wrapped
+ *  - `if (gPlayer.inputLock != 0) return;` is a return and not a wrapped
  *    body: the ROM has a beqz (0x801367BC) over an unconditional jump to
  *    the epilogue (0x801367C4), where a wrapped body tests once. So is the exit at
  *    0x801384FC, which is followed by the dead jump over its else part
@@ -806,50 +806,50 @@ void playerControls(void) {
     s32 sp50;
     f32 sp54;
 
-    if (gPads[D_80202218].pressed[3] && D_801EC7D3 == 0 && gGameState[0].unk0C == 0 && D_801E7470 == 0 && D_801EC748 == 0) {
+    if (gPads[D_80202218].pressed[PAD_START] && D_801EC7D3 == 0 && gGameState[0].unk0C == 0 && D_801E7470 == 0 && D_801EC748 == 0) {
         func_801793DC(0xB3, 0x78, 0x80, 0x80);
         D_801EC7D3 = 1;
     }
-    if (gPlayer.unk1C != 0) {
+    if (gPlayer.inputLock != 0) {
         return;
     }
     if (gPlayerActor.unkD4->unk04 != 0x28 && (gPlayer.unk4E4 == NULL || gPlayer.unk4E4->unk00.y > 0.0f) &&
         gGameState[0].level != 0x28 &&
-        (gPlayerActor.unkD8->unk188 || gPlayerActor.unkD4->unk04 == 0x18 || gPlayerActor.unkD4->unk04 == 0x19 ||
+        (gPlayerActor.unkD8->unk188 || gPlayerActor.unkD4->unk04 == PLAYER_STATE_EDGE_HANG || gPlayerActor.unkD4->unk04 == PLAYER_STATE_LEDGE_GRAB ||
          (D_8029F978.unk2C == &gPlayerActor &&
           (D_8029F978.unkD8->unk188 || ((D_8029F978.unk28 & 0x200000) && D_8029F978.unkD4->unk09)))) &&
         (gControlMode == 1 || gControlMode == 2)) {
-        if (gPads[D_80202218].pressed[12]) {
+        if (gPads[D_80202218].pressed[PAD_CUP]) {
             lookViewEnter();
         }
     } else if (D_8028F8E0.unkD0->unk24[1] == 2) {
-        if (gPads[D_80202218].pressed[13] || gPads[D_80202218].pressed[12] || gPads[D_80202218].pressed[0] ||
-            gPads[D_80202218].pressed[1] || gPads[D_80202218].pressed[2]) {
+        if (gPads[D_80202218].pressed[PAD_CDOWN] || gPads[D_80202218].pressed[PAD_CUP] || gPads[D_80202218].pressed[PAD_A] ||
+            gPads[D_80202218].pressed[PAD_B] || gPads[D_80202218].pressed[PAD_Z]) {
             D_8028FB98 = 1;
             D_8028F8E0.unkD0->unk28 = 0.5f;
-            if (gPads[D_80202218].pressed[13]) {
-                gPads[D_80202218].ignore[13] = 1;
-                gPads[D_80202218].down[13] = 0;
-                gPads[D_80202218].pressed[13] = 0;
-                gPads[D_80202218].sincePressed[13] = 999999;
+            if (gPads[D_80202218].pressed[PAD_CDOWN]) {
+                gPads[D_80202218].ignore[PAD_CDOWN] = 1;
+                gPads[D_80202218].down[PAD_CDOWN] = 0;
+                gPads[D_80202218].pressed[PAD_CDOWN] = 0;
+                gPads[D_80202218].sincePressed[PAD_CDOWN] = 999999;
             }
-            if (gPads[D_80202218].pressed[0]) {
-                gPads[D_80202218].ignore[0] = 1;
-                gPads[D_80202218].down[0] = 0;
-                gPads[D_80202218].pressed[0] = 0;
-                gPads[D_80202218].sincePressed[0] = 999999;
+            if (gPads[D_80202218].pressed[PAD_A]) {
+                gPads[D_80202218].ignore[PAD_A] = 1;
+                gPads[D_80202218].down[PAD_A] = 0;
+                gPads[D_80202218].pressed[PAD_A] = 0;
+                gPads[D_80202218].sincePressed[PAD_A] = 999999;
             }
-            if (gPads[D_80202218].pressed[1]) {
-                gPads[D_80202218].ignore[1] = 1;
-                gPads[D_80202218].down[1] = 0;
-                gPads[D_80202218].pressed[1] = 0;
-                gPads[D_80202218].sincePressed[1] = 999999;
+            if (gPads[D_80202218].pressed[PAD_B]) {
+                gPads[D_80202218].ignore[PAD_B] = 1;
+                gPads[D_80202218].down[PAD_B] = 0;
+                gPads[D_80202218].pressed[PAD_B] = 0;
+                gPads[D_80202218].sincePressed[PAD_B] = 999999;
             }
-            if (gPads[D_80202218].pressed[2]) {
-                gPads[D_80202218].ignore[2] = 1;
-                gPads[D_80202218].down[2] = 0;
-                gPads[D_80202218].pressed[2] = 0;
-                gPads[D_80202218].sincePressed[2] = 999999;
+            if (gPads[D_80202218].pressed[PAD_Z]) {
+                gPads[D_80202218].ignore[PAD_Z] = 1;
+                gPads[D_80202218].down[PAD_Z] = 0;
+                gPads[D_80202218].pressed[PAD_Z] = 0;
+                gPads[D_80202218].sincePressed[PAD_Z] = 999999;
             }
         }
     }
@@ -953,11 +953,11 @@ void playerControls(void) {
             gPlayerActor.unk84.y = angleWrap(gPads[D_80202218].stickX / D_801EC780 + gPlayerActor.unk84.y);
         } else if (((gPlayerActor.unkD4->unk04 != 0xB && gPlayerActor.unkD4->unk04 != 5) ||
                     (gPads[D_80202218].stickMag2 > D_801EC79C && gPads[D_80202218].stickMag > D_801EC79C)) &&
-                   gPlayerActor.unkD4->unk04 != 0x29 && gPlayerActor.unkD4->unk04 != 0x1C &&
-                   (gPlayerActor.unkD4->unk04 != 0x26 || gPlayerActor.unkD8->unk188) && gPlayerActor.unkD4->unk04 != 8 &&
-                   gPlayerActor.unkD4->unk04 != 0x18 && gPlayerActor.unkD4->unk04 != 0x19 && gPlayerActor.unkD4->unk04 != 7 &&
-                   gPlayerActor.unkD4->unk04 != 0x23 && gPlayerActor.unkD4->unk04 != 0x2C &&
-                   (gPlayerActor.unkD4->unk04 != 0x20 || gPlayerStats[23] != 0xF)) {
+                   gPlayerActor.unkD4->unk04 != 0x29 && gPlayerActor.unkD4->unk04 != PLAYER_STATE_HURT &&
+                   (gPlayerActor.unkD4->unk04 != 0x26 || gPlayerActor.unkD8->unk188) && gPlayerActor.unkD4->unk04 != PLAYER_STATE_CROUCH &&
+                   gPlayerActor.unkD4->unk04 != PLAYER_STATE_EDGE_HANG && gPlayerActor.unkD4->unk04 != PLAYER_STATE_LEDGE_GRAB && gPlayerActor.unkD4->unk04 != PLAYER_STATE_SKID &&
+                   gPlayerActor.unkD4->unk04 != PLAYER_STATE_SLIDE && gPlayerActor.unkD4->unk04 != 0x2C &&
+                   (gPlayerActor.unkD4->unk04 != PLAYER_STATE_CAST || gPlayerStats[23] != 0xF)) {
             gPlayerActor.unk84.y = angleWrap(-gPads[D_80202218].stickAngle + D_8028F8E0.unk78.y);
         }
         if (gPlayerActor.unkD4->unk04 == 5 || gPlayerActor.unkD4->unk04 == 0xB) {
@@ -969,9 +969,9 @@ void playerControls(void) {
             gPlayerActor.unk84.y = gPlayerActor.unk78.y;
         }
     }
-    if (gPlayerActor.unkD4->unk04 == 0x1F || gPlayerActor.unkD4->unk04 == 0x21 || gPlayerActor.unkD4->unk04 == 1 ||
-        gPlayerActor.unkD4->unk04 == 2 || gPlayerActor.unkD4->unk04 == 0x1D || gPlayerActor.unkD4->unk04 == 0x23 ||
-        gPlayerActor.unkD4->unk04 == 0x15 || gPlayerActor.unkD4->unk04 == 0x24 || gPlayerActor.unkD4->unk04 == 0x12) {
+    if (gPlayerActor.unkD4->unk04 == 0x1F || gPlayerActor.unkD4->unk04 == 0x21 || gPlayerActor.unkD4->unk04 == PLAYER_STATE_WALK ||
+        gPlayerActor.unkD4->unk04 == PLAYER_STATE_AIR || gPlayerActor.unkD4->unk04 == PLAYER_STATE_PUSH || gPlayerActor.unkD4->unk04 == PLAYER_STATE_SLIDE ||
+        gPlayerActor.unkD4->unk04 == PLAYER_STATE_CRAWL || gPlayerActor.unkD4->unk04 == PLAYER_STATE_RIDE || gPlayerActor.unkD4->unk04 == PLAYER_STATE_POUND) {
         sp28.x = 0.0f;
         sp28.y = 0.0f;
         sp28.z = gPlayerActor.unkD0->unk04 * 10.0f / gPlayerActor.unkD0->unk00 * gPads[D_80202218].stickMag / 180.0f;
@@ -980,10 +980,10 @@ void playerControls(void) {
         if (gPlayerActor.unkD4->unk04 == 0x1F) {
             sp28.x *= 0.8;
             sp28.z *= 0.8;
-        } else if (gPlayerActor.unkD4->unk04 == 0x12) {
+        } else if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_POUND) {
             sp28.x *= D_801EC798;
             sp28.z *= D_801EC798;
-        } else if (gPlayerActor.unkD4->unk04 == 0x23) {
+        } else if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_SLIDE) {
             if ((gPlayer.unk530 != 0 || gPlayer.unk570 != 0) && gPlayerActor.unkD8->unk000[0] != NULL) {
                 vecXZCopy(&sp38, &gPlayerActor.unkD8->unk000[0]->unk00);
             } else {
@@ -1023,14 +1023,14 @@ void playerControls(void) {
                 sp1C = gPlayerActor.unkD0->unk0C * D_801ED74C[gPlayerActor.unkD8->unk000[0]->unk74].unk00;
             }
         } else {
-            if (gPlayerActor.unkD4->unk04 == 0x24) {
-                if (gPlayer.unk4F0->unkD8->unk188 == 0) {
-                    if (gPlayer.unk4F0->unkCC->unk00 == -1.0f ||
-                        gPlayer.unk4F0->unkCC->unk00 >= gPlayer.unk4F0->unk30 + 8.0f) {
+            if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_RIDE) {
+                if (gPlayer.ridden->unkD8->unk188 == 0) {
+                    if (gPlayer.ridden->unkCC->unk00 == -1.0f ||
+                        gPlayer.ridden->unkCC->unk00 >= gPlayer.ridden->unk30 + 8.0f) {
                         sp28.x *= D_801EC77C;
                         sp28.y *= D_801EC77C;
                         sp28.z *= D_801EC77C;
-                        func_8016049C(gPlayer.unk4F0, VEC_LEN_XZ(&sp28), gPlayer.unk4F0->unkD0->unk0C);
+                        func_8016049C(gPlayer.ridden, VEC_LEN_XZ(&sp28), gPlayer.ridden->unkD0->unk0C);
                     }
                 }
                 return;
@@ -1086,10 +1086,10 @@ void playerControls(void) {
         if (VEC_LEN_XZ(&sp28) != 0.0f) {
             gPlayerActor.unk70 = D_8028FBCC;
         }
-        if (gPlayerActor.unkD4->unk04 != 0x23 && sp20 != 0.0f) {
+        if (gPlayerActor.unkD4->unk04 != PLAYER_STATE_SLIDE && sp20 != 0.0f) {
             actorCapSpeedXZ(&gPlayerActor, sp1C, sp20);
         }
-    } else if (gPlayerActor.unkD4->unk04 == 3 || gPlayerActor.unkD4->unk04 == 0xE) {
+    } else if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_BALL || gPlayerActor.unkD4->unk04 == 0xE) {
         sp28.y = 0.0f;
         sp28.x = gPlayerActor.unkD0->unk04 / 0.5 * D_8029F978.unkD0->unk04 * 10.0 / D_8029F978.unkD0->unk00 *
                  (sinf(D_8028F8E0.unk78.y) * gPads[D_80202218].stickY / 120.0f - sinf(D_8028F8E0.unk78.y + 1.570796327) * gPads[D_80202218].stickX / 120.0f);
@@ -1113,7 +1113,7 @@ void playerControls(void) {
         } else {
             sp1C = D_8029F978.unkD0->unk0C;
         }
-        if (gPlayerActor.unkD4->unk04 == 3 && D_8029F978.unkD8->unk000[0] != NULL) {
+        if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_BALL && D_8029F978.unkD8->unk000[0] != NULL) {
             sp18 = VEC_LEN_XZ(&sp28);
             if (sp18 != 0.0f) {
                 func_801B33A0(&D_8029F978, &sp48, &sp4C);
@@ -1154,7 +1154,7 @@ void playerControls(void) {
         if (sp20 != 0.0f) {
             actorCapSpeedXZ(&D_8029F978, sp1C, sp20);
         }
-    } else if (gPlayerActor.unkD4->unk04 == 0x14) {
+    } else if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_ON_BALL) {
         sp28.y = 0.0f;
         sp28.x = gPlayerActor.unkD0->unk04 / 0.5 * D_8029F978.unkD0->unk04 * 10.0 / D_8029F978.unkD0->unk00 *
                  (sinf(D_8028F8E0.unk78.y) * gPads[D_80202218].stickY / 180.0f - sinf(D_8028F8E0.unk78.y + 1.570796327) * gPads[D_80202218].stickX / 180.0f);
@@ -1197,7 +1197,7 @@ void playerControls(void) {
  * The parameter is a u8: it is copied to a byte slot of the function's own,
  * 0x0($fp), and read back with lbu. */
 s32 padABStartHeld(u8 pad) {
-    if (gPads[pad].down[0] || gPads[pad].down[1] || gPads[pad].down[3]) {
+    if (gPads[pad].down[PAD_A] || gPads[pad].down[PAD_B] || gPads[pad].down[PAD_START]) {
         return 1;
     } else {
         return 0;
@@ -1205,7 +1205,7 @@ s32 padABStartHeld(u8 pad) {
 }
 
 s32 padABStartPressed(u8 pad) {
-    if (gPads[pad].pressed[0] || gPads[pad].pressed[1] || gPads[pad].pressed[3]) {
+    if (gPads[pad].pressed[PAD_A] || gPads[pad].pressed[PAD_B] || gPads[pad].pressed[PAD_START]) {
         return 1;
     } else {
         return 0;

@@ -747,7 +747,7 @@ void func_8015D020(Actor *arg0) {
     if (arg0->unkD4 != NULL && arg0->unkD4->unk0C != NULL && arg0->unk20 != 4 && func_8015F098(arg0)) {
         return;
     }
-    if (arg0 == &gPlayerActor && gPlayer.unk4B8 != NULL && gPlayer.unk4B8->unk50->unk1A > 0) {
+    if (arg0 == &gPlayerActor && gPlayer.catapult != NULL && gPlayer.catapult->unk50->unk1A > 0) {
         if (gPlayerActor.unkD4->unk04 == 3) {
             D_8029F978.unk58.x = D_8029F978.unk58.y = D_8029F978.unk58.z = 0.0f;
         } else {
@@ -816,7 +816,7 @@ void func_8015D020(Actor *arg0) {
                 }
             }
             if (arg0 == &gPlayerActor) {
-                if (((gPlayerActor.unkD4->unk04 != 0x23) & (gPlayerActor.unkD4->unk04 != 7)) && gPlayer.unk546 == 0 &&
+                if (((gPlayerActor.unkD4->unk04 != 0x23) & (gPlayerActor.unkD4->unk04 != 7)) && gPlayer.otherGlove == 0 &&
                     (gPlayerActor.unkD8->unk000[0] == NULL ||
                      D_801ED74C[gPlayerActor.unkD8->unk000[0]->unk74].unk00 <= 1.0f)) {
                     gPlayerActor.unk70 *= 0.99;
@@ -841,7 +841,7 @@ void func_8015D020(Actor *arg0) {
                 0.0f) {
             vecXZAccScaled(&arg0->unk58, &gPlayerActor.unkD8->unk000[0]->unk00, -D_801ED680);
         }
-        if (gPlayerActor.unkD4->unk04 != 0x1C && gPlayer.unk12 >= 3 && gPlayerActor.unkD4->unk0B == 0) {
+        if (gPlayerActor.unkD4->unk04 != 0x1C && gPlayer.stateFrames >= 3 && gPlayerActor.unkD4->unk0B == 0) {
             gPlayer.unk4CC = gPlayerActor.unkD8->unk178[0];
             if (gPlayerActor.unkD8->unk178[0] != NULL) {
                 VSUB(&gPlayer.unk4C0, &gPlayerActor.unk34, &gPlayerActor.unkD8->unk178[0]->act.unk34);
@@ -907,7 +907,7 @@ s32 func_8015E0A0(Actor *arg0) {
         }
         if (arg0->unk28 & 0x20) {
             if (arg0->unk20 == 2) {
-                if (gPlayer.unk4B8 == NULL) {
+                if (gPlayer.catapult == NULL) {
                     if ((gPlayerActor.unkD4->unk04 != 0xB) & (gPlayerActor.unkD4->unk04 != 0x14)) {
                         if (arg0->unkD8->unk000[0] != NULL) {
                             func_801B2B58(arg0, 0.0f, 0.0f);
@@ -921,11 +921,11 @@ s32 func_8015E0A0(Actor *arg0) {
             }
         }
         if (arg0 == &gPlayerActor) {
-            if (gPlayer.unk4B8 != NULL && gPlayer.unk4B8->unk50->unk1A > 0) {
+            if (gPlayer.catapult != NULL && gPlayer.catapult->unk50->unk1A > 0) {
                 if (gPlayerActor.unkD4->unk04 == 3) {
-                    D_8029F978.unkD8->unk178[0] = gPlayerActor.unkD8->unk178[0] = gPlayer.unk4B8;
+                    D_8029F978.unkD8->unk178[0] = gPlayerActor.unkD8->unk178[0] = gPlayer.catapult;
                 } else {
-                    gPlayerActor.unkD8->unk178[0] = gPlayer.unk4B8;
+                    gPlayerActor.unkD8->unk178[0] = gPlayer.catapult;
                 }
             }
             if (gPlayer.unk4BC != NULL) {
@@ -1717,9 +1717,9 @@ void func_80160EFC(void) {
     sp10.z = 18.0f;
     sp10.y = D_801EEB68;
     vec3RotateY(&sp10, &sp10, gPlayerActor.unk78.y);
-    VADD(&gPlayer.unk114.unk34, &gPlayerActor.unk34, &sp10);
+    VADD(&gPlayer.probe.unk34, &gPlayerActor.unk34, &sp10);
     if (gPlayerActor.unkD4->unk04 == 0x19) {
-        if (gPlayer.unk12 < 0xC) {
+        if (gPlayer.stateFrames < 0xC) {
             for (i = 0; i < 4; i++) {
                 gPlayer.unk4D4[i] = gPlayerActor.unkD8->unk000[i];
             }
@@ -1787,27 +1787,27 @@ void func_80160EFC(void) {
     if (gPlayer.unk16 == 3 || gPlayer.unk16 == 4) {
         if (gPlayer.unk16 == 3) {
             playerLockInput(2);
-            gPlayer.unk00 = 2;
-            gPlayerActor.unk84.y = gPlayer.unk4F0->unk78.y;
+            gPlayer.stateLock = 2;
+            gPlayerActor.unk84.y = gPlayer.ridden->unk78.y;
         }
-        if (gPlayer.unk500 == -1) {
-            if (gPlayer.unk4F0->unk28 & 0x4000) {
-                vec3RotateQuat(&sp20, &gPlayer.unk4F4, &gPlayer.unk4F0->unk9C);
+        if (gPlayer.rideSphere == -1) {
+            if (gPlayer.ridden->unk28 & 0x4000) {
+                vec3RotateQuat(&sp20, &gPlayer.rideOffset, &gPlayer.ridden->unk9C);
             } else {
-                vec3RotateY(&sp20, &gPlayer.unk4F4, gPlayer.unk4F0->unk78.y);
+                vec3RotateY(&sp20, &gPlayer.rideOffset, gPlayer.ridden->unk78.y);
             }
-            VADD(&sp10, &gPlayer.unk4F0->unk34, &sp20);
+            VADD(&sp10, &gPlayer.ridden->unk34, &sp20);
             VSUB(&sp20, &gPlayerActor.unk34, &sp10);
             if (gPlayer.unk16 != 4) {
                 VSCALE(&sp20, 0.5);
             }
             VSUB(&gPlayerActor.unk34, &gPlayerActor.unk34, &sp20);
         } else {
-            VCOPY(&gPlayerActor.unk34, &gPlayer.unk4F0->unkD8->unk058[gPlayer.unk500].unk00);
-            vec3RotateQuat(&sp10, &gPlayer.unk4F4, &gPlayer.unk4F0->unk9C);
+            VCOPY(&gPlayerActor.unk34, &gPlayer.ridden->unkD8->unk058[gPlayer.rideSphere].unk00);
+            vec3RotateQuat(&sp10, &gPlayer.rideOffset, &gPlayer.ridden->unk9C);
             VADD(&gPlayerActor.unk34, &gPlayerActor.unk34, &sp10);
         }
-        gPlayerActor.unk58 = gPlayer.unk4F0->unk58;
+        gPlayerActor.unk58 = gPlayer.ridden->unk58;
     }
     if (((gPlayerActor.unkD4->unk04 == 3) | (gPlayerActor.unkD4->unk04 == 0xC)) || gPlayerActor.unkD4->unk04 == 0xF) {
         func_801B182C();

@@ -973,7 +973,7 @@ void func_8012EFD0(void) {
     D_8028F9C8.unk14C = 1;
     D_8028F9C8.unk150 = atan2Table(gPlayerActor.unk34.x, gPlayerActor.unk34.z);
     D_8028F9C8.unk154 = 0.7f;
-    if (p != NULL && gPlayerActor.unkD8->unk189 == 0 && gPlayerActor.unkD4->unk04 == 0x13 && gPlayer.unk12 == 1 && p->unk38->unk57 < 4 && p->id > 0) {
+    if (p != NULL && gPlayerActor.unkD8->unk189 == 0 && gPlayerActor.unkD4->unk04 == 0x13 && gPlayer.stateFrames == 1 && p->unk38->unk57 < 4 && p->id > 0) {
         if (p->id < 5) {
             p->unk38->unk50 = 1;
             p->unk38->unk54 = 1;
@@ -1435,11 +1435,11 @@ void func_801308A4(void) {
         o->actor.unkD4->unk30--;
     }
     if (o->actor.unkD4->unk00 != 0) {
-        if (gPlayerActor.unk34.z < 55.0f && o->ai.unk174 == 0 && gPlayer.unk1E == 0 && o->ai.unk164 == 0) {
+        if (gPlayerActor.unk34.z < 55.0f && o->ai.unk174 == 0 && gPlayer.deathTimer == 0 && o->ai.unk164 == 0) {
             func_8019321C(o);
             func_80197794(o, 0, 0);
         }
-        if (o->ai.unk174 != 0 && (gPlayer.unk1E != 0 || gPlayerStats[21] != 0)) {
+        if (o->ai.unk174 != 0 && (gPlayer.deathTimer != 0 || gPlayerStats[21] != 0)) {
             func_801982F0(o);
             o->ai.unk164 = 400;
             func_80197794(o, o->ai.unk170, 0);

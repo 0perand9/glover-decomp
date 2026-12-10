@@ -1116,7 +1116,7 @@ void func_801AAC00(Actor *b) {
 void func_801AAC30(Actor *b) {
     Blk *blk;
 
-    if (gPlayer.unk4F0 == b) {
+    if (gPlayer.ridden == b) {
         func_80173F6C(1);
         blk = &D_80290300;
         D_8028F9C8.unk100 = &blk->unk00C;
@@ -1396,7 +1396,7 @@ s32 func_801AB58C(Bullet *o) {
         }
         o->sfx.unk04 = cool;
     }
-    if (gPlayer.unk4F0 != &o->act && (o->act.unk28 & 0x4000000)) {
+    if (gPlayer.ridden != &o->act && (o->act.unk28 & 0x4000000)) {
         if (D_8029F978.unk2C == &gPlayerActor && randInt(100) < 50) {
             o->act.unk28 |= 0x40000000;
             func_801B13CC();
@@ -1412,21 +1412,21 @@ s32 func_801AB58C(Bullet *o) {
             return 1;
         }
     }
-    if (gPlayer.unk4F0 == NULL && (o->act.unk28 & 0x40000000)) {
-        gPlayer.unk4F4.x = 0.0f;
-        gPlayer.unk4F4.y = 0.0f;
-        gPlayer.unk4F4.z = 13.0f;
+    if (gPlayer.ridden == NULL && (o->act.unk28 & 0x40000000)) {
+        gPlayer.rideOffset.x = 0.0f;
+        gPlayer.rideOffset.y = 0.0f;
+        gPlayer.rideOffset.z = 13.0f;
         gPlayerActor.unk2C = &o->act;
         gPlayer.unk16 = 3;
         gPlayer.unk502 = 0;
         gPlayer.unk23 = 0;
-        gPlayer.unk500 = -1;
-        gPlayer.unk4F0 = &o->act;
+        gPlayer.rideSphere = -1;
+        gPlayer.ridden = &o->act;
         func_80133998(&gPlayerActor, 0x2C, 0, 0, 0);
         D_8028F9C8.unk100 = &o->act.unk34;
         D_8028F9C8.unk108 = &o->act.unk58;
     }
-    if (gPlayer.unk4F0 == &o->act) {
+    if (gPlayer.ridden == &o->act) {
         gPlayerActor.unkD4->unk04 = 0x29;
         gPlayerActor.unkDC->unk02 = 0x2C;
         gPlayerActor.unkDC->unk08 = 0;
@@ -1592,7 +1592,7 @@ s32 func_801ABD38(Bullet *b) {
         d2.y = D_8029F978.unk34.y - b->act.unk34.y;
         d2.z = D_8029F978.unk34.z - b->act.unk34.z;
         dist2 = sqrtf(d2.x * d2.x + d2.z * d2.z);
-        if (gPlayer.unk1E == 0 && dist1 <= b->act.unkBC.x * D_801F1A68) {
+        if (gPlayer.deathTimer == 0 && dist1 <= b->act.unkBC.x * D_801F1A68) {
             if (D_801F1A74 <= b->act.unk26) {
                 playerDie(0);
             }
@@ -1666,7 +1666,7 @@ s32 func_801AC398(Bullet *b) {
  *    takes him -- sets the bit, mixes the two velocities (vecXZCombine),
  *    pushes him out to its own surface (func_80155B90) and, once he rests on
  *    something, hands him its own rise.  In his state 0x13 with
- *    gPlayer.unk12 == 1 he knocks it down instead and costs it one of its
+ *    gPlayer.stateFrames == 1 he knocks it down instead and costs it one of its
  *    unkD4->unk00; at none it is marked (unk24 = 1).
  *  - the two merely touching: they are drawn together, the sphere at 1.5
  *    along the line to him plus his velocity, he stopped dead on that line
@@ -1730,7 +1730,7 @@ s32 func_801AC518(Bullet *b) {
                 gPlayerActor.unk58.z *= 0.6;
                 gPlayerActor.unk58.y = b->act.unk58.y;
             }
-            if (gPlayerActor.unkD4->unk04 == 0x13 && gPlayer.unk12 == 1) {
+            if (gPlayerActor.unkD4->unk04 == 0x13 && gPlayer.stateFrames == 1) {
                 func_801B10B8(&b->act, &D_801ED3E0.xyz, 3.0f, b->act.unkD0->unk30);
                 b->act.unkD4->unk1C = b->act.unkD0->unk3C * -3.141592654 / 10.0;
                 b->act.unk26 = 200;
@@ -2339,7 +2339,7 @@ void func_801AE0CC(Unk300 *o, s16 arg1) {
  * excluded because the sign extension would steal a delay slot. */
 void func_801AE204(s16 arg0) {
     if (arg0 == 2) {
-        if (gPlayer.unk546 != 0) {
+        if (gPlayer.otherGlove != 0) {
             playerRestoreGlove();
         }
     }

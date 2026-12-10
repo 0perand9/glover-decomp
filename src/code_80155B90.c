@@ -450,7 +450,7 @@ void func_80155D54(Actor *a) {
                                 return;
                             }
                             if (gPlayerActor.unkD4->unk04 != 0x12 &&
-                                !(gPlayerActor.unkD4->unk06 == 0x12 && gPlayer.unk12 < 6)) {
+                                !(gPlayerActor.unkD4->unk06 == 0x12 && gPlayer.stateFrames < 6)) {
                                 if (a == &gPlayerActor && (o->unk28 & 0x20000) &&
                                     (o->unkD4 == NULL || o->unkD4->unk02 == -1 ||
                                      (!(D_802996E8[o->unkD4->unk02].ai.unk198 & 0x400) &&
@@ -890,7 +890,7 @@ void func_80157708(Actor *a) {
         D_8028F880[j] = a->unkD8->unk000[j];
         a->unkD8->unk000[j] = NULL;
     }
-    if (a == &D_8028F8E0 || a == &gPlayer.unk114) {
+    if (a == &D_8028F8E0 || a == &gPlayer.probe) {
         D_801ED684 = 1;
     } else {
         D_801ED684 = 0;

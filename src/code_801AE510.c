@@ -847,11 +847,11 @@ void func_801AEE04(void) {
         }
     }
     if (D_8029F468.unk1E == 2) {
-        if (gPlayer.unk1E == 0 && gControlMode != 2) {
+        if (gPlayer.deathTimer == 0 && gControlMode != 2) {
             if (gPlayerActor.unkD4->unk04 != 0x2A) {
                 playerSetState(0x2A);
             } else {
-                func_8014B7F0(gPlayer.unk568[1], &D_801EFD64[1], 0);
+                func_8014B7F0(gPlayer.thought[1], &D_801EFD64[1], 0);
                 gPlayer.unk564 = 0;
             }
         }
@@ -911,10 +911,10 @@ void func_801B0DDC(void) {
             D_8029F978.unk28 &= ~8;
             D_8029F978.unk58.y += 0.5;
             func_80178134(0x8B, &D_8029F978.unk34, 100, 128);
-            func_801785E0(gPlayer.unk574, 0x114, 100, &gPlayerActor.unk34, 0x8C);
+            func_801785E0(gPlayer.sfx, 0x114, 100, &gPlayerActor.unk34, 0x8C);
             func_801B101C(60);
             gPlayer.unk564 = 0;
-            if (gPlayer.unk1E == 0 && gControlMode != 2) {
+            if (gPlayer.deathTimer == 0 && gControlMode != 2) {
                 playerSetState(0x2A);
             }
             gPlayerActor.unk58.x *= 0.4;
@@ -939,7 +939,7 @@ __inline void func_801B101C(s32 arg0) {
     gPlayer.unk504 = arg0;
     D_8029F468.unk00 = arg0;
     if (func_8015C4C8() == 1) {
-        gPlayer.unk00 = 10;
+        gPlayer.stateLock = 10;
         playerSetState(9);
         D_80290300.flags = D_80290300.flags & ~0x40;
     }
@@ -947,7 +947,7 @@ __inline void func_801B101C(s32 arg0) {
     if (D_8029F468.unk04 != 0) {
         func_801963AC();
     }
-    if (gPlayer.unk4F0 != NULL) {
+    if (gPlayer.ridden != NULL) {
         func_801964B0();
     }
 }
@@ -1089,7 +1089,7 @@ s32 func_801B1580(void) {
     if (gPlayerStats[19] != 0) {
         return 0;
     }
-    if (gPlayer.unk12 < 2) {
+    if (gPlayer.stateFrames < 2) {
         return 0;
     }
     if (D_8029F978.unkD4->unk0C != NULL) {
@@ -1152,7 +1152,7 @@ void func_801B182C(void) {
     hit = 0;
     v = func_801B1B4C(&a, &b);
     gPlayerActor.unk58.y = 0.0f;
-    if ((D_80290300.flags & 0x2000) || gPlayer.unk4B8 != NULL) {
+    if ((D_80290300.flags & 0x2000) || gPlayer.catapult != NULL) {
         gPlayerActor.unk34 = a;
         return;
     }
@@ -1719,7 +1719,7 @@ void func_801B3408(void) {
     D_8029F978.unkD8->unk188 = 0;
     D_8029F468.unk1E = 2;
     D_8029F468.unk160 = 0;
-    func_801785E0(gPlayer.unk574, 0x114, 100, &gPlayerActor.unk34, 0x8C);
+    func_801785E0(gPlayer.sfx, 0x114, 100, &gPlayerActor.unk34, 0x8C);
 }
 
 /* Throws n particles out of the actor in a ring: each one starts at the

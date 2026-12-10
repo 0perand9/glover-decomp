@@ -1020,7 +1020,7 @@ void func_801BA0E0(Vec3f *pos, f32 hitRange, f32 pushRange, Unk300 *skip, f32 ar
     }
     hit = func_801BA030(&gPlayerActor, pos, hitRange, &d, &dist);
     if (dist < pushRange) {
-        if ((gPlayerActor.unkD4->unk04 == 8 || gPlayerActor.unkD4->unk04 == 0x15) == 0 && gPlayer.unk1E == 0) {
+        if ((gPlayerActor.unkD4->unk04 == 8 || gPlayerActor.unkD4->unk04 == 0x15) == 0 && gPlayer.deathTimer == 0) {
             playerSetState(2);
         }
         v = &gPlayerActor.unk58;

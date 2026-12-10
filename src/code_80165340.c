@@ -424,14 +424,14 @@ s32 playerCanEnterState(s32 state) {
 
     VSUB(&v, &gPlayerActor.unk34, &gPlayerActor.unk40);
     switch (state) {
-    case 0:
+    case PLAYER_STATE_IDLE:
         if (gPlayerActor.unkD4->unk04 == 0x29 && gPlayerActor.unk2C != NULL) {
             break;
         }
-        if (gPlayerActor.unkD4->unk04 == 0x13 && func_801B1580() != 0) {
+        if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_POUND_LAND && func_801B1580() != 0) {
             break;
         }
-        if (gPlayerActor.unkD4->unk04 == 0x20) {
+        if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_CAST) {
             return 1;
         }
         if (gPads[D_80202218].stickMag == 0.0f) {
@@ -444,10 +444,10 @@ s32 playerCanEnterState(s32 state) {
                     return 1;
                 }
             }
-            if (gPlayerActor.unkD4->unk04 == 0x1D || gPlayerActor.unkD4->unk04 == 0x13) {
+            if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_PUSH || gPlayerActor.unkD4->unk04 == PLAYER_STATE_POUND_LAND) {
                 return 1;
             }
-            if (gPlayerActor.unkD4->unk04 == 0x23 &&
+            if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_SLIDE &&
                 (gPlayerActor.unkD8->unk188 != 0 || (gPlayerActor.unk28 & 0x1000))) {
                 if (VEC_LEN_XZ(&v) < 1.5) {
                     return 1;
@@ -461,14 +461,14 @@ s32 playerCanEnterState(s32 state) {
                     if (gPlayerActor.unkD4->unk04 != 9) {
                         return 1;
                     }
-                    if (gPlayerActor.unkD4->unk06 != 0x14 && gPlayerActor.unkD4->unk06 != 0x24) {
+                    if (gPlayerActor.unkD4->unk06 != PLAYER_STATE_ON_BALL && gPlayerActor.unkD4->unk06 != PLAYER_STATE_RIDE) {
                         return 1;
                     }
                 }
             }
         }
         break;
-    case 1:
+    case PLAYER_STATE_WALK:
         if (gPads[D_80202218].stickMag > 5.0f) {
             if (gControlMode != 1) {
                 break;
@@ -479,10 +479,10 @@ s32 playerCanEnterState(s32 state) {
             if (gPlayerActor.unkD4->unk04 == 0x29 && gPlayerActor.unk2C != NULL) {
                 break;
             }
-            if (gPlayerActor.unkD4->unk04 == 0x23 && gPlayerActor.unkD8->unk188 != 0 && gPlayerActor.unk74 < 0.25) {
+            if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_SLIDE && gPlayerActor.unkD8->unk188 != 0 && gPlayerActor.unk74 < 0.25) {
                 return 1;
             }
-            if (gPlayerActor.unkD4->unk04 != 0x1D) {
+            if (gPlayerActor.unkD4->unk04 != PLAYER_STATE_PUSH) {
                 return 1;
             }
             v = gPlayer.unk4A8;
@@ -497,33 +497,33 @@ s32 playerCanEnterState(s32 state) {
             return 1;
         }
         break;
-    case 2:
-        if (gPlayerActor.unkD4->unk04 == 0x12 && func_801B1580() != 0) {
+    case PLAYER_STATE_AIR:
+        if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_POUND && func_801B1580() != 0) {
             return 1;
         }
-        if (gPads[D_80202218].down[0] != 0) {
+        if (gPads[D_80202218].down[PAD_A] != 0) {
             if (gControlMode != 1) {
                 break;
             }
-            if (gPlayerActor.unkD8->unk188 == 0 && gPlayerActor.unkD4->unk04 != 0x14) {
+            if (gPlayerActor.unkD8->unk188 == 0 && gPlayerActor.unkD4->unk04 != PLAYER_STATE_ON_BALL) {
                 break;
             }
             if (gPlayerActor.unk28 & 0x8000) {
                 break;
             }
-            if (gPlayerActor.unkD4->unk04 != 0x12) {
+            if (gPlayerActor.unkD4->unk04 != PLAYER_STATE_POUND) {
                 return 1;
             }
         }
         break;
-    case 3:
+    case PLAYER_STATE_BALL:
         if (D_801EFCFC != 0) {
             break;
         }
         if (D_8029F468.unk00 != 0) {
             break;
         }
-        if (gPlayerActor.unkD4->unk04 == 0x13 && playerCanEnterState(0x14) != 0) {
+        if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_POUND_LAND && playerCanEnterState(PLAYER_STATE_ON_BALL) != 0) {
             break;
         }
         if (gPlayerActor.unk28 & 0x8000) {
@@ -554,10 +554,10 @@ s32 playerCanEnterState(s32 state) {
         }
         break;
     case 11:
-        if (gPads[D_80202218].down[1] == 0) {
+        if (gPads[D_80202218].down[PAD_B] == 0) {
             break;
         }
-        if (gPads[D_80202218].stateFrames[1] < 5) {
+        if (gPads[D_80202218].stateFrames[PAD_B] < 5) {
             break;
         }
         if (gControlMode != 1) {
@@ -568,7 +568,7 @@ s32 playerCanEnterState(s32 state) {
         }
         break;
     case 12:
-        if (gPads[D_80202218].pressed[2] != 0 && gControlMode == 1) {
+        if (gPads[D_80202218].pressed[PAD_Z] != 0 && gControlMode == 1) {
             return 1;
         }
         break;
@@ -576,15 +576,15 @@ s32 playerCanEnterState(s32 state) {
         if (gPlayerActor.unkD4->unk06 == 0x1F) {
             break;
         }
-        if (gPads[D_80202218].down[1] == 0 && gControlMode == 1) {
+        if (gPads[D_80202218].down[PAD_B] == 0 && gControlMode == 1) {
             return 1;
         }
         break;
-    case 7:
+    case PLAYER_STATE_SKID:
         if (gPlayerActor.unk28 & 0x8000) {
             break;
         }
-        if (gPlayerActor.unkD4->unk04 == 0) {
+        if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_IDLE) {
             if (gPads[D_80202218].stickMag < 5.0f) {
                 if (gControlMode != 1) {
                     break;
@@ -602,7 +602,7 @@ s32 playerCanEnterState(s32 state) {
             break;
         }
         if (gPads[D_80202218].stickMag < 5.0f && gControlMode == 1 &&
-            ((gPlayer.unk15 == 2 && gPlayer.unk12 > 10) ||
+            ((gPlayer.gaitPrev == 2 && gPlayer.stateFrames > 10) ||
              (gPlayerActor.unkD8->unk000[0] != NULL &&
               D_801ED74C[gPlayerActor.unkD8->unk000[0]->unk74].unk00 > 1.0f && VEC_LEN_XZ(&gPlayerActor.unk58) > 1.5))) {
             if (gPlayerActor.unkD8->unk188 != 0) {
@@ -614,10 +614,10 @@ s32 playerCanEnterState(s32 state) {
             if (gControlMode != 1) {
                 break;
             }
-            if (gPlayerActor.unkD4->unk04 != 1) {
+            if (gPlayerActor.unkD4->unk04 != PLAYER_STATE_WALK) {
                 break;
             }
-            if (gPlayer.unk12 < 3) {
+            if (gPlayer.stateFrames < 3) {
                 break;
             }
             if (angleDist(gPads[D_80202218].stickAngle3, gPads[D_80202218].stickAngle) > 2.5) {
@@ -627,50 +627,50 @@ s32 playerCanEnterState(s32 state) {
             }
         }
         break;
-    case 21:
+    case PLAYER_STATE_CRAWL:
         if (gPads[D_80202218].stickMag != 0.0f) {
             if (gControlMode != 1) {
                 break;
             }
-            if (gPlayer.unk12 >= 5) {
+            if (gPlayer.stateFrames >= 5) {
                 return 1;
             }
         }
         break;
-    case 8:
-        if (gPlayerActor.unkD8->unk188 != 0 && gPads[D_80202218].down[2] != 0 && gControlMode == 1 &&
-            !(gPlayerActor.unk28 & 0x8000) && gPads[D_80202218].stateFrames[2] == 4 && gPlayerActor.unkD4->unk04 != 0x15) {
+    case PLAYER_STATE_CROUCH:
+        if (gPlayerActor.unkD8->unk188 != 0 && gPads[D_80202218].down[PAD_Z] != 0 && gControlMode == 1 &&
+            !(gPlayerActor.unk28 & 0x8000) && gPads[D_80202218].stateFrames[PAD_Z] == 4 && gPlayerActor.unkD4->unk04 != PLAYER_STATE_CRAWL) {
             return 1;
         }
-        if (gPlayerActor.unkD4->unk04 == 0x15 && gPads[D_80202218].stickMag == 0.0f && gControlMode == 1) {
+        if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_CRAWL && gPads[D_80202218].stickMag == 0.0f && gControlMode == 1) {
             return 1;
         }
         break;
-    case 10:
-        if (gPads[D_80202218].down[2] == 0 && gControlMode == 1 && gPlayer.unk1C == 0) {
+    case PLAYER_STATE_CROUCH_END:
+        if (gPads[D_80202218].down[PAD_Z] == 0 && gControlMode == 1 && gPlayer.inputLock == 0) {
             return 1;
         }
-        if (gPlayerActor.unkD8->unk188 == 0 && gPlayerActor.unkD4->unk04 == 8) {
+        if (gPlayerActor.unkD8->unk188 == 0 && gPlayerActor.unkD4->unk04 == PLAYER_STATE_CROUCH) {
             return 1;
         }
         break;
     case 5:
-        if (gPads[D_80202218].down[0] != 0) {
+        if (gPads[D_80202218].down[PAD_A] != 0) {
             if (gControlMode != 1) {
                 break;
             }
-            if (gPads[D_80202218].stateFrames[0] >= 3) {
+            if (gPads[D_80202218].stateFrames[PAD_A] >= 3) {
                 return 1;
             }
         }
         break;
     case 6:
-        if (gPads[D_80202218].down[0] == 0 && gControlMode == 1) {
+        if (gPads[D_80202218].down[PAD_A] == 0 && gControlMode == 1) {
             return 1;
         }
         break;
     case 9:
-        if (gPads[D_80202218].pressed[2] != 0) {
+        if (gPads[D_80202218].pressed[PAD_Z] != 0) {
             if (gControlMode != 1) {
                 break;
             }
@@ -682,19 +682,19 @@ s32 playerCanEnterState(s32 state) {
         }
         break;
     case 13:
-        if (gPlayer.unk28 >= 3) {
+        if (gPlayer.fallFrames >= 3) {
             return 1;
         }
         break;
     case 14:
-        if ((gControlMode == 2 && gPads[D_80202218].down[0] == 0 && gPads[D_80202218].sincePressed[0] < 6) ||
-            (gPads[D_80202218].down[1] == 0 && gControlMode != 0 && gPads[D_80202218].sincePressed[1] < 6)) {
+        if ((gControlMode == 2 && gPads[D_80202218].down[PAD_A] == 0 && gPads[D_80202218].sincePressed[PAD_A] < 6) ||
+            (gPads[D_80202218].down[PAD_B] == 0 && gControlMode != 0 && gPads[D_80202218].sincePressed[PAD_B] < 6)) {
             gPlayer.unk08 = 1;
             return 1;
         }
         break;
     case 15:
-        if (gPlayerActor.unkD4->unk04 == 0xE && gPlayer.unk12 < 2) {
+        if (gPlayerActor.unkD4->unk04 == 0xE && gPlayer.stateFrames < 2) {
             break;
         }
         f = gPlayerActor.unk34.y - D_8029F978.unk34.y;
@@ -711,7 +711,7 @@ s32 playerCanEnterState(s32 state) {
         }
         break;
     case 16:
-        if (gPads[D_80202218].down[0] != 0) {
+        if (gPads[D_80202218].down[PAD_A] != 0) {
             if (gControlMode != 1) {
                 break;
             }
@@ -720,18 +720,18 @@ s32 playerCanEnterState(s32 state) {
             }
         }
         break;
-    case 17:
+    case PLAYER_STATE_LAND:
         if (gPlayerActor.unkD8->unk188 == 1 || (gPlayerActor.unk28 & 0x1000)) {
-            if (gPlayer.unk12 < 2) {
+            if (gPlayer.stateFrames < 2) {
                 break;
             }
-            if (gPlayer.unk4B8 == NULL) {
+            if (gPlayer.catapult == NULL) {
                 return 1;
             }
         }
         break;
-    case 18:
-        if (gPads[D_80202218].pressed[2] != 0) {
+    case PLAYER_STATE_POUND:
+        if (gPads[D_80202218].pressed[PAD_Z] != 0) {
             if (gControlMode != 1) {
                 break;
             }
@@ -740,7 +740,7 @@ s32 playerCanEnterState(s32 state) {
             }
         }
         break;
-    case 19:
+    case PLAYER_STATE_POUND_LAND:
         if (gPlayerActor.unkD8->unk188 == 1 || (gPlayerActor.unk28 & 0x1000)) {
             return 1;
         }
@@ -748,7 +748,7 @@ s32 playerCanEnterState(s32 state) {
             return 1;
         }
         break;
-    case 20:
+    case PLAYER_STATE_ON_BALL:
         if (func_801B1580() != 0) {
             return 1;
         }
@@ -757,19 +757,19 @@ s32 playerCanEnterState(s32 state) {
         if (gPlayerActor.unkD8->unk188 == 0) {
             break;
         }
-        if (gPads[D_80202218].down[2] != 0) {
+        if (gPads[D_80202218].down[PAD_Z] != 0) {
             break;
         }
         if (gControlMode != 1) {
             break;
         }
-        if (gPads[D_80202218].sincePressed[2] > 0 && gPads[D_80202218].sincePressed[2] < 6) {
+        if (gPads[D_80202218].sincePressed[PAD_Z] > 0 && gPads[D_80202218].sincePressed[PAD_Z] < 6) {
             if (!(gPlayerActor.unk28 & 0x8000)) {
                 return 1;
             }
         }
         break;
-    case 24:
+    case PLAYER_STATE_EDGE_HANG:
         if (gPlayerActor.unkD8->unk188 == 0) {
             break;
         }
@@ -780,7 +780,7 @@ s32 playerCanEnterState(s32 state) {
             break;
         }
         if (gPlayerActor.unk74 > 0.0f) {
-            if ((gPlayerActor.unk74 < 3.0 && gPads[D_80202218].stickMag < 50.0f) || gPlayerActor.unkD4->unk04 == 7) {
+            if ((gPlayerActor.unk74 < 3.0 && gPads[D_80202218].stickMag < 50.0f) || gPlayerActor.unkD4->unk04 == PLAYER_STATE_SKID) {
                 if (gControlMode != 1) {
                     break;
                 }
@@ -801,7 +801,7 @@ s32 playerCanEnterState(s32 state) {
             }
         }
         break;
-    case 25:
+    case PLAYER_STATE_LEDGE_GRAB:
         if (gPlayerActor.unkD8->unk188 != 0 && !(gPlayerActor.unkD8->unk18A & 2)) {
             break;
         }
@@ -809,34 +809,34 @@ s32 playerCanEnterState(s32 state) {
             break;
         }
         if (gPlayerActor.unkCC->unk00 > 45.0f || gPlayerActor.unkCC->unk00 < 0.0f) {
-            d = func_8015B524(&gPlayer.unk114.unk34, &pl, &plat, NULL);
+            d = func_8015B524(&gPlayer.probe.unk34, &pl, &plat, NULL);
             if (pl != NULL && !(plat != NULL && (plat->unk14 & 0x200)) && pl->unk00.y > 0.92 &&
                 (d < 12.0 && d > 0.0f)) {
                 f = gPlayerActor.unk78.y;
                 gPlayer.unk4A4 = d;
-                if (playerFindEdge(&gPlayer.unk114, pl) == 0) {
+                if (playerFindEdge(&gPlayer.probe, pl) == 0) {
                     break;
                 }
                 off.x = 0.0f;
                 off.z = 18.0f;
                 off.y = D_801EEB68;
                 vec3RotateY(&off, &off, f);
-                VADD(&gPlayer.unk114.unk34, &gPlayerActor.unk34, &off);
-                pos = gPlayer.unk114.unk34;
-                gPlayer.unk114.unk40 = gPlayerActor.unk34;
-                func_8015C1D4(&gPlayer.unk114);
+                VADD(&gPlayer.probe.unk34, &gPlayerActor.unk34, &off);
+                pos = gPlayer.probe.unk34;
+                gPlayer.probe.unk40 = gPlayerActor.unk34;
+                func_8015C1D4(&gPlayer.probe);
                 D_8028FBD0 = D_801ED8D4;
                 for (i = 0; i < 8; i++) {
                     D_80290270[i] = D_801ED68C[i];
                     D_80290210[i] = D_801ED6EC[i];
                 }
-                func_80157708(&gPlayer.unk114);
+                func_80157708(&gPlayer.probe);
                 D_801ED684 = 0;
                 for (i = 0; i < 8; i++) {
                     D_801ED68C[i] = D_80290270[i];
                     D_801ED6EC[i] = D_80290210[i];
                 }
-                gPlayer.unk114.unk34 = pos;
+                gPlayer.probe.unk34 = pos;
                 D_801ED8D4 = D_8028FBD0;
                 /* UNINITIALISED READ, the ROM's own: `dir` is written only when
                  * the probe's first plane is there.  With unk000[0] NULL and a
@@ -847,16 +847,16 @@ s32 playerCanEnterState(s32 state) {
                  * words for 2214; inside the plane test but not under
                  * `i == 0` it is 2216. */
                 for (i = 0; i < 4; i++) {
-                    if (gPlayer.unk114.unkD8->unk000[i] != NULL) {
+                    if (gPlayer.probe.unkD8->unk000[i] != NULL) {
                         if (i == 0) {
                             dir = off;
                             vecXZNormalize(&dir);
-                            dir.x = dir.x * gPlayer.unk114.unkD8->unk058[0].unk18;
-                            dir.z = dir.z * gPlayer.unk114.unkD8->unk058[0].unk18;
+                            dir.x = dir.x * gPlayer.probe.unkD8->unk058[0].unk18;
+                            dir.z = dir.z * gPlayer.probe.unkD8->unk058[0].unk18;
                         }
-                        pl = gPlayer.unk114.unkD8->unk000[i];
-                        vecXZAdd(&off, &gPlayer.unk114.unk34, &dir);
-                        off.y = gPlayer.unk114.unk34.y;
+                        pl = gPlayer.probe.unkD8->unk000[i];
+                        vecXZAdd(&off, &gPlayer.probe.unk34, &dir);
+                        off.y = gPlayer.probe.unk34.y;
                         if (PLANE_SIDE(pl, &off) * PLANE_SIDE(pl, &gPlayerActor.unk34) < 0.0f) {
                             gPlayerActor.unk78.y = gPlayerActor.unk84.y = f;
                             return 0;
@@ -869,8 +869,8 @@ s32 playerCanEnterState(s32 state) {
             gPlayer.unk4A4 = -1.0f;
         }
         break;
-    case 26:
-        if (gPads[D_80202218].pressed[0] != 0 && gControlMode == 1) {
+    case PLAYER_STATE_LEDGE_CLIMB:
+        if (gPads[D_80202218].pressed[PAD_A] != 0 && gControlMode == 1) {
             return 1;
         }
         if (gPads[D_80202218].stickMag != 0.0f) {
@@ -884,15 +884,15 @@ s32 playerCanEnterState(s32 state) {
             }
         }
         break;
-    case 23:
-        if (gPads[D_80202218].pressed[0] != 0 && gControlMode == 1) {
+    case PLAYER_STATE_EDGE_CLIMB:
+        if (gPads[D_80202218].pressed[PAD_A] != 0 && gControlMode == 1) {
             return 1;
         }
         if (gPads[D_80202218].stickMag != 0.0f) {
             if (gControlMode != 1) {
                 break;
             }
-            if (gPlayerActor.unkD4->unk04 != 0x18) {
+            if (gPlayerActor.unkD4->unk04 != PLAYER_STATE_EDGE_HANG) {
                 break;
             }
             if (angleDist(gPlayerActor.unk78.y,
@@ -901,15 +901,15 @@ s32 playerCanEnterState(s32 state) {
             }
         }
         break;
-    case 27:
-        if (gPads[D_80202218].pressed[2] != 0) {
+    case PLAYER_STATE_LEDGE_DROP:
+        if (gPads[D_80202218].pressed[PAD_Z] != 0) {
             return 1;
         }
         if (gPads[D_80202218].stickMag != 0.0f) {
             if (gControlMode != 1) {
                 break;
             }
-            if (gPlayerActor.unkD4->unk04 == 0x18) {
+            if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_EDGE_HANG) {
                 if (angleDist(gPlayerActor.unk78.y,
                                   angleWrap(-gPads[D_80202218].stickAngle + D_8028F8E0.unk78.y)) < 1.570796327) {
                     return 1;
@@ -923,7 +923,7 @@ s32 playerCanEnterState(s32 state) {
             }
         }
         break;
-    case 29:
+    case PLAYER_STATE_PUSH:
         if (gPads[D_80202218].stickMag != 0.0f) {
             if (gControlMode != 1) {
                 break;
@@ -954,13 +954,13 @@ s32 playerCanEnterState(s32 state) {
         }
         break;
     case 30:
-        if (gPads[D_80202218].down[0] != 0) {
+        if (gPads[D_80202218].down[PAD_A] != 0) {
             break;
         }
         if (gControlMode != 1) {
             break;
         }
-        if (gPads[D_80202218].sincePressed[0] < 4) {
+        if (gPads[D_80202218].sincePressed[PAD_A] < 4) {
             return 1;
         }
         break;
@@ -969,11 +969,11 @@ s32 playerCanEnterState(s32 state) {
             return 1;
         }
         break;
-    case 32:
+    case PLAYER_STATE_CAST:
         if (gPlayer.unk04 != 0) {
             break;
         }
-        if (gPads[D_80202218].down[5] != 0) {
+        if (gPads[D_80202218].down[PAD_R] != 0) {
             if (gControlMode != 1) {
                 break;
             }
@@ -984,9 +984,9 @@ s32 playerCanEnterState(s32 state) {
             return 1;
         }
         break;
-    case 34:
-        if (gPads[D_80202218].pressed[1] != 0 ||
-            (gPads[D_80202218].down[1] != 0 && gPlayerActor.unkD4->unk04 == 0x2A && gPlayer.unk564 == 0)) {
+    case PLAYER_STATE_TAKE_BALL:
+        if (gPads[D_80202218].pressed[PAD_B] != 0 ||
+            (gPads[D_80202218].down[PAD_B] != 0 && gPlayerActor.unkD4->unk04 == PLAYER_STATE_LOCATE && gPlayer.unk564 == 0)) {
             if (gControlMode != 1) {
                 break;
             }
@@ -1010,7 +1010,7 @@ s32 playerCanEnterState(s32 state) {
         }
         break;
     case 38:
-        if (gPads[D_80202218].down[0] != 0) {
+        if (gPads[D_80202218].down[PAD_A] != 0) {
             if (gControlMode != 1) {
                 break;
             }
@@ -1026,7 +1026,7 @@ s32 playerCanEnterState(s32 state) {
         if (gControlMode != 1) {
             break;
         }
-        if (gPads[D_80202218].down[1] == 0) {
+        if (gPads[D_80202218].down[PAD_B] == 0) {
             break;
         }
         if (gPlayerActor.unkD8->unk188 == 0) {
@@ -1036,10 +1036,10 @@ s32 playerCanEnterState(s32 state) {
             return 1;
         }
         break;
-    case 42:
+    case PLAYER_STATE_LOCATE:
         if (D_801EFCFC != 2 || gGameState[0].level == 0x2A || gGameState[0].level == 8 ||
             (gGameState[0].level >= 0 && gGameState[0].level <= 6)) {
-            if (gPads[D_80202218].down[1] == 0) {
+            if (gPads[D_80202218].down[PAD_B] == 0) {
                 break;
             }
             if (playerCanTakeBall() != 0) {
@@ -1052,7 +1052,7 @@ s32 playerCanEnterState(s32 state) {
         }
         break;
     case 44:
-        if (gPads[D_80202218].down[2] != 0) {
+        if (gPads[D_80202218].down[PAD_Z] != 0) {
             return 1;
         }
         break;
@@ -1135,7 +1135,7 @@ void playerSetState(s32 state) {
     Vec3f v;
     Plane *pl;
     s32 i;
-    s32 prev = gPlayer.unk12;
+    s32 prev = gPlayer.stateFrames;
     s32 found;
     f32 rad;
     f32 kick;
@@ -1150,7 +1150,7 @@ void playerSetState(s32 state) {
         D_8028F9C8.unk100 = &gPlayerActor.unk34;
         D_8028F9C8.unk108 = &gPlayerActor.unk58;
     }
-    if (gPlayer.unk00 != 0 && gGameState[0].unk12 != 0) {
+    if (gPlayer.stateLock != 0 && gGameState[0].unk12 != 0) {
         return;
     }
     if (state == 0x1C && func_8015C4C8() != 0) {
@@ -1159,19 +1159,19 @@ void playerSetState(s32 state) {
     gPlayerActor.unkD4->unk06 = gPlayerActor.unkD4->unk04;
     gPlayerActor.unkD4->unk04 = state;
     D_8029F978.unkD0->unk0C = 13.0f;
-    gPlayer.unk12 = 0;
+    gPlayer.stateFrames = 0;
     gPlayer.unk0C = 0;
-    gPlayer.unk114.unk28 &= ~0x10;
+    gPlayer.probe.unk28 &= ~0x10;
     func_8015C924(&gPlayerActor);
     if (state != 0x19 && state != 0x1A) {
         gPlayer.unk4D0 = NULL;
     }
     switch (state) {
-    case 0:
+    case PLAYER_STATE_IDLE:
         if (gPlayerActor.unkDC->unk02 == 0x3D) {
             gPlayerActor.unkDC->unk0C = 0.666f;
             func_80133998(&gPlayerActor, 0x2A, 1, 1, 0.0f);
-        } else if (gPlayerActor.unkD4->unk06 == 0x1D) {
+        } else if (gPlayerActor.unkD4->unk06 == PLAYER_STATE_PUSH) {
             func_80133998(&gPlayerActor, 0x34, 0, 0, 0.0f);
             func_80133998(&gPlayerActor, 0x2A, 1, 1, 0.0f);
         } else if (gPlayerActor.unkDC->unk10[0] != 0x2A) {
@@ -1184,45 +1184,45 @@ void playerSetState(s32 state) {
         }
         playerScaleSize(&gPlayerActor.unkD8->unk058[0].unk1C, 13.0f);
         break;
-    case 1:
-        if (gPlayer.unk20 > 400) {
+    case PLAYER_STATE_WALK:
+        if (gPlayer.idleFrames > 400) {
             func_80133998(&gPlayerActor, 7, 0, 0, 1.0f);
             func_80133998(&gPlayerActor, 0x18, 1, 1, 0.0f);
-            gPlayer.unk14 = 0;
+            gPlayer.gait = 0;
         } else {
-            if (gPlayerActor.unkD4->unk06 == 0x1D) {
+            if (gPlayerActor.unkD4->unk06 == PLAYER_STATE_PUSH) {
                 func_80133998(&gPlayerActor, 0x34, 0, 0, 0.0f);
                 gPlayerActor.unkDC->unk0C *= 2.0f;
                 func_80133998(&gPlayerActor, 0x18, 1, 1, 0.0f);
             } else {
                 func_80133998(&gPlayerActor, 0x18, 1, 0, 0.0f);
             }
-            gPlayer.unk14 = -1;
+            gPlayer.gait = -1;
         }
         playerScaleSize(&gPlayerActor.unkD8->unk058[0].unk1C, 13.0f);
         break;
-    case 7:
+    case PLAYER_STATE_SKID:
         gPlayerActor.unk70 = 0.85f;
         playerLockInput(8);
-        gPlayer.unk00 = 8;
+        gPlayer.stateLock = 8;
         func_80133998(&gPlayerActor, 0x3D, 0, 0, 0.0f);
         playerScaleSize(&gPlayerActor.unkD8->unk058[0].unk1C, 13.0f);
         gPlayerActor.unk84.y = gPlayerActor.unk78.y;
         func_80178134(0x96, &gPlayerActor.unk34, 0x32, 0x80);
         break;
-    case 2:
+    case PLAYER_STATE_AIR:
         gPlayerActor.unkD0->unk0C = 7.0f;
-        if (gPlayerActor.unkD4->unk06 == 0x14) {
+        if (gPlayerActor.unkD4->unk06 == PLAYER_STATE_ON_BALL) {
             gPlayer.unk04 = 5;
             if (D_8029F978.unkD4->unk09 != 0) {
                 D_8029F978.unk58.y = -5.0f;
             }
             func_801B13CC();
         }
-        gPlayer.unk2C = 0;
+        gPlayer.airJumpUsed = 0;
         func_80133B9C(&gPlayerActor);
         func_80133998(&gPlayerActor, 0x2C, 0, 0, 0.0f);
-        if (D_8029F978.unkD0->unk30 != 0.0f && gPlayerActor.unkD4->unk06 == 0x12 && gPlayerActor.unkD8->unk188 == 0) {
+        if (D_8029F978.unkD0->unk30 != 0.0f && gPlayerActor.unkD4->unk06 == PLAYER_STATE_POUND && gPlayerActor.unkD8->unk188 == 0) {
             func_801B10B8(&D_8029F978, &D_801ED3E0.xyz, 10.0f, D_8029F978.unkD0->unk30);
             gPlayerActor.unk58.y = gPlayerSizeScale * 15.0 / 0.05;
             func_80178134(0x13, &D_8029F978.unk34, 0x64, 0x80);
@@ -1231,9 +1231,9 @@ void playerSetState(s32 state) {
         }
         playerScaleSize(&gPlayerActor.unkD8->unk058[0].unk1C, 13.0f);
         func_80178134(randInt(2) + 0xF9, &gPlayerActor.unk34, 0x6E, 0x82);
-        gPlayer.unk00 = 1;
+        gPlayer.stateLock = 1;
         gPlayerActor.unk70 = D_8028FBCC;
-        if (gPlayer.unk10 == 0x14 && D_8029F978.unkD0->unk30 != 0.0f) {
+        if (gPlayer.lastState == PLAYER_STATE_ON_BALL && D_8029F978.unkD0->unk30 != 0.0f) {
             gPlayerActor.unk58.x = gPlayerActor.unk58.z = 0.0f;
             gPlayerActor.unk58.y += (f32)gPlayer.unk22 * 1.2;
             if (gPlayer.unk22 < 3) {
@@ -1248,7 +1248,7 @@ void playerSetState(s32 state) {
             }
         }
         break;
-    case 3:
+    case PLAYER_STATE_BALL:
         D_801EFCF8 = 1;
         if (gPlayerActor.unkD4->unk06 != 0xC && gPlayerActor.unkD4->unk06 != 0xF) {
             /* Actor +0x64 is copied whole (three lw/sw, 0x80167D5C..0x80167D74):
@@ -1259,10 +1259,10 @@ void playerSetState(s32 state) {
                 VSCALE(&D_8029F978.unk58, 0.35);
             }
             gPlayerActor.unk58 = D_8029F978.unk58;
-            if (gPlayerActor.unkD4->unk06 != 0x22) {
+            if (gPlayerActor.unkD4->unk06 != PLAYER_STATE_TAKE_BALL) {
                 func_80133998(&gPlayerActor, 0x36, 0, 0, 0.0f);
             }
-            gPlayer.unk00 = 4;
+            gPlayer.stateLock = 4;
             D_8029F978.unk2C = &gPlayerActor;
             /* Stored again below with nothing reading it between: the ROM has
              * both, `sb $zero` at 0x80167E74 and 0x80167EB4 (2707 words
@@ -1287,7 +1287,7 @@ void playerSetState(s32 state) {
     case 6:
         func_80133998(&gPlayerActor, 0x47, 0, 0, 1.0f);
         D_8029F978.unk78 = gPlayerActor.unk78;
-        gPlayer.unk00 = 3;
+        gPlayer.stateLock = 3;
         gPlayer.unk02 = 1;
         gPlayer.unk04 = 10;
         playerScaleSize(&gPlayerActor.unkD8->unk058[0].unk1C, 13.0f);
@@ -1298,36 +1298,36 @@ void playerSetState(s32 state) {
     case 9:
         gPlayerActor.unk70 = 0.8f;
         func_80133998(&gPlayerActor, 0x35, 0, 0, 0.6f);
-        gPlayer.unk00 = 5;
-        gPlayer.unk114.unk34 = gPlayerActor.unk34;
-        gPlayer.unk114.unk40 = gPlayerActor.unk34;
-        rad = gPlayer.unk114.unkD8->unk058[0].unk18;
-        gPlayer.unk114.unk30 = gPlayer.unk114.unkD8->unk058[0].unk1C =
-            gPlayer.unk114.unkD8->unk058[0].unk18 = 26.0f;
-        func_8015C1D4(&gPlayer.unk114);
+        gPlayer.stateLock = 5;
+        gPlayer.probe.unk34 = gPlayerActor.unk34;
+        gPlayer.probe.unk40 = gPlayerActor.unk34;
+        rad = gPlayer.probe.unkD8->unk058[0].unk18;
+        gPlayer.probe.unk30 = gPlayer.probe.unkD8->unk058[0].unk1C =
+            gPlayer.probe.unkD8->unk058[0].unk18 = 26.0f;
+        func_8015C1D4(&gPlayer.probe);
         D_8028FBD0 = D_801ED8D4;
         for (i = 0; i < 8; i++) {
             D_80290270[i] = D_801ED68C[i];
             D_80290210[i] = D_801ED6EC[i];
         }
-        func_80157708(&gPlayer.unk114);
+        func_80157708(&gPlayer.probe);
         D_801ED684 = 0;
         for (i = 0; i < 8; i++) {
             D_801ED68C[i] = D_80290270[i];
             D_801ED6EC[i] = D_80290210[i];
         }
-        gPlayer.unk114.unk34 = gPlayerActor.unk34;
+        gPlayer.probe.unk34 = gPlayerActor.unk34;
         D_801ED8D4 = D_8028FBD0;
-        gPlayer.unk114.unk30 = gPlayer.unk114.unkD8->unk058[0].unk1C =
-            gPlayer.unk114.unkD8->unk058[0].unk18 = rad;
+        gPlayer.probe.unk30 = gPlayer.probe.unkD8->unk058[0].unk1C =
+            gPlayer.probe.unkD8->unk058[0].unk18 = rad;
         found = 0;
         for (i = 0; i < 4; i++) {
-            if (gPlayer.unk114.unkD8->unk000[i] != NULL && gPlayer.unk114.unkD8->unk000[i]->unk00.y < 0.7) {
+            if (gPlayer.probe.unkD8->unk000[i] != NULL && gPlayer.probe.unkD8->unk000[i]->unk00.y < 0.7) {
                 v.x = 0.0f;
                 v.y = 0.0f;
                 v.z = 1.0f;
                 vec3RotateY(&v, &v, gPlayerActor.unk78.y);
-                if (VDOT(&v, &gPlayer.unk114.unkD8->unk000[i]->unk00) > 0.2) {
+                if (VDOT(&v, &gPlayer.probe.unkD8->unk000[i]->unk00) > 0.2) {
                     found = 1;
                     break;
                 }
@@ -1342,35 +1342,35 @@ void playerSetState(s32 state) {
         func_801B13CC();
         gPlayer.unk04 = 10;
         break;
-    case 8:
-        if (gPlayerActor.unkD4->unk06 != 0x15) {
+    case PLAYER_STATE_CROUCH:
+        if (gPlayerActor.unkD4->unk06 != PLAYER_STATE_CRAWL) {
             func_80133998(&gPlayerActor, 0x24, 0, 0, 0.0f);
             playerScaleSize(&gPlayerActor.unkD8->unk058[0].unk1C, 4.0f);
             gPlayerActor.unkD8->unk058[0].unk18 = gPlayerActor.unkD8->unk058[0].unk1C;
-            gPlayer.unk00 = 0x40C;
+            gPlayer.stateLock = 0x40C;
             playerLockInput(8);
             gPlayerActor.unkD0->unk0C = 17.0f;
         } else {
             gPlayerActor.unkDC->unk08 = 0;
         }
         break;
-    case 21:
+    case PLAYER_STATE_CRAWL:
         func_80133998(&gPlayerActor, 0x23, 1, 0, 0.0f);
         gPlayerActor.unkD0->unk18 = gPlayerActor.unk70 = D_801EF438;
         break;
-    case 10:
+    case PLAYER_STATE_CROUCH_END:
         /* The ROM tests the condition in the positive, `and` of the two
          * compares and `beqz` to the block (0x801684B8..0x801684E4).  Negated
          * and without the else, in either spelling, it is `or` of the two
          * negations and a word more (2710).  A flag local, a goto, a
          * conditional expression and `(a && b) == 0 || c` are the same bytes
          * as this. */
-        if (gPlayerActor.unkD4->unk06 == 8 && prev < 4 && gPlayerActor.unkDC->unk02 != 0x23) {
+        if (gPlayerActor.unkD4->unk06 == PLAYER_STATE_CROUCH && prev < 4 && gPlayerActor.unkDC->unk02 != 0x23) {
         } else {
             func_80133998(&gPlayerActor, 0x25, 0, 0, 0.0f);
             func_80133998(&gPlayerActor, 0x2A, 1, 1, 0.0f);
             gPlayerActor.unk58.y += 4.0f;
-            gPlayer.unk00 = 6;
+            gPlayer.stateLock = 6;
             playerScaleSize(&gPlayerActor.unkD8->unk058[0].unk18, 1.0f);
             playerScaleSize(&gPlayerActor.unkD8->unk058[0].unk1C, 13.0f);
         }
@@ -1381,11 +1381,11 @@ void playerSetState(s32 state) {
     case 12:
         gPlayerActor.unk78.x = gPlayerActor.unk84.x = 0.0f;
         func_80133998(&gPlayerActor, 0x4B, 0, 0, 0.0f);
-        gPlayer.unk00 = 5;
+        gPlayer.stateLock = 5;
         gPlayerActor.unkD8->unk058[0].unk1C = D_8029F978.unkD8->unk058[0].unk1C + 0.05;
         break;
     case 11:
-        if (gPlayerActor.unkD4->unk06 == 3) {
+        if (gPlayerActor.unkD4->unk06 == PLAYER_STATE_BALL) {
             func_80133998(&gPlayerActor, 0x44, 0, 0, 0.7f);
         } else {
             func_80133998(&gPlayerActor, 0x44, 0, 1, 2.0f);
@@ -1397,11 +1397,11 @@ void playerSetState(s32 state) {
             gPlayerActor.unk28 &= ~1;
         }
         gPlayer.unk08 = 0;
-        gPlayer.unk00 = 4;
+        gPlayer.stateLock = 4;
         playerScaleSize(&gPlayerActor.unkD8->unk058[0].unk1C, 19.0f);
         break;
     case 4:
-        gPlayer.unk00 = 10;
+        gPlayer.stateLock = 10;
         gPlayer.unk02 = 1;
         gPlayerActor.unkCC->unk0D = 0xFF;
         gPlayerActor.unkCC->unk0E = 0x1E;
@@ -1413,7 +1413,7 @@ void playerSetState(s32 state) {
         break;
     case 15:
         func_80133998(&gPlayerActor, 0x1C, 0, 0, 0.7f);
-        gPlayer.unk00 = 0x404;
+        gPlayer.stateLock = 0x404;
         gPlayerActor.unkD8->unk058[0].unk1C = D_8029F978.unkD8->unk058[0].unk1C + 0.05;
         break;
     case 14:
@@ -1439,7 +1439,7 @@ void playerSetState(s32 state) {
         func_80133998(&gPlayerActor, 0x47, 0, 0, 1.0f);
         D_8029F978.unk78 = gPlayerActor.unk78;
         D_8029F978.unk34 = gPlayerActor.unk34;
-        gPlayer.unk00 = 9;
+        gPlayer.stateLock = 9;
         gPlayer.unk02 = 1;
         gPlayer.unk08 = 0;
         gPlayer.unk04 = 10;
@@ -1447,44 +1447,44 @@ void playerSetState(s32 state) {
         gPlayerActor.unkCC->unk0D = 0xFF;
         gPlayerActor.unkCC->unk0E = 0x1E;
         break;
-    case 17:
+    case PLAYER_STATE_LAND:
         /* Two calls, as the ROM has them (0x80168A10, 0x80168A20). */
         if (func_80176C3C() != 0 || (func_80176C3C() != 0 && gPlayerActor.unk64.y < -12.0)) {
-            playerSetState(2);
+            playerSetState(PLAYER_STATE_AIR);
             break;
         }
         gPlayer.unk24 = 0;
-        gPads[D_80202218].sincePressed[2] = 100;
+        gPads[D_80202218].sincePressed[PAD_Z] = 100;
         if (gPlayerActor.unkD4->unk06 == 9) {
             func_80178134(0x9A, &gPlayerActor.unk34, 0x5A, 0x80);
         }
         func_80133998(&gPlayerActor, 0x2D, 0, 0, 0.8f);
         func_80133998(&gPlayerActor, 0x2A, 1, 1, 0.0f);
-        if (gPads[D_80202218].down[0] == 0) {
+        if (gPads[D_80202218].down[PAD_A] == 0) {
             if (gPads[D_80202218].stickMag == 0.0f) {
                 gPlayerActor.unk58.x *= 0.7;
                 gPlayerActor.unk58.z *= 0.7;
             }
-            gPlayer.unk00 = 3;
+            gPlayer.stateLock = 3;
         }
         if (gPlayerActor.unkD8->unk188 != 0) {
             func_801A87CC(4);
             func_801A87CC(-4);
         }
         break;
-    case 18:
+    case PLAYER_STATE_POUND:
         func_80178134(0xA8, &gPlayerActor.unk34, 0x64, 0x80);
         func_80133998(&gPlayerActor, 0x3E, 0, 0, 2.0f);
-        gPlayer.unk00 = 4;
+        gPlayer.stateLock = 4;
         playerScaleSize(&gPlayerActor.unkD8->unk058[0].unk1C, 16.0f);
         break;
-    case 19:
+    case PLAYER_STATE_POUND_LAND:
         if (gPlayerActor.unkD8->unk188 != 0) {
             func_801A87CC(0);
         }
         v = gPlayerActor.unk34;
         v.y -= 10.0f;
-        gPlayer.unk00 = 3;
+        gPlayer.stateLock = 3;
         if (gPlayer.unk55C & 1) {
             gPlayerActor.unk58.y = 0.0f;
             break;
@@ -1494,27 +1494,27 @@ void playerSetState(s32 state) {
             func_801B7344(&v, 8, 4.0f);
             playerMakeFootprint();
             if (func_80176C3C() != 0) {
-                playerSetState(2);
+                playerSetState(PLAYER_STATE_AIR);
             }
         }
         break;
-    case 20:
+    case PLAYER_STATE_ON_BALL:
         kick = ABS(gPlayerActor.unk58.y / 25.0f);
         if (D_8029F978.unkD0->unk30 != 0.0f) {
             func_80178134(0x13, &D_8029F978.unk34,
                           (-gPlayerActor.unk64.y * 2.0f < 50.0f) ? 100 : -gPlayerActor.unk64.y * 2.0f + 50.0f, 0x80);
             func_801B10B8(&D_8029F978, &D_801ED3E0.xyz, kick, D_8029F978.unkD0->unk30);
         }
-        if (gPlayerActor.unkD4->unk06 != 0x13) {
+        if (gPlayerActor.unkD4->unk06 != PLAYER_STATE_POUND_LAND) {
             func_80133998(&gPlayerActor, 0x2D, 0, 0, 0.0f);
             func_80133998(&gPlayerActor, 0x2A, 1, 1, 0.0f);
         }
         D_8029F978.unk2C = &gPlayerActor;
         D_8029F468.unk16 = 0;
         gPlayer.unk23 = 0;
-        gPlayer.unk14 = -1;
-        if (gPlayerActor.unkD4->unk06 != 2) {
-            gPlayer.unk00 = 0xF;
+        gPlayer.gait = -1;
+        if (gPlayerActor.unkD4->unk06 != PLAYER_STATE_AIR) {
+            gPlayer.stateLock = 0xF;
         }
         gPlayerActor.unkCC->unk0D = 0;
         gPlayerActor.unkCC->unk0E = 0x1E;
@@ -1525,58 +1525,58 @@ void playerSetState(s32 state) {
         break;
     case 22:
         func_80133998(&gPlayerActor, 0x1D, 0, 0, 0.8f);
-        gPlayer.unk00 = 0x405;
+        gPlayer.stateLock = 0x405;
         playerScaleSize(&gPlayerActor.unkD8->unk058[0].unk1C, 17.0f);
         gPlayerActor.unk58.x = gPlayerActor.unk58.y = gPlayerActor.unk58.z = 0.0f;
         break;
-    case 24:
+    case PLAYER_STATE_EDGE_HANG:
         playerScaleSize(&gPlayerActor.unkD8->unk058[0].unk1C, 2.0f);
         gPlayerActor.unkD8->unk058[0].unk18 = gPlayerActor.unkD8->unk058[0].unk1C;
         gPlayerActor.unk58 = D_801ED3C4;
-        gPlayer.unk00 = 0x14;
+        gPlayer.stateLock = 0x14;
         func_80133998(&gPlayerActor, 0x3C, 0, 0, 0.0f);
         func_80133998(&gPlayerActor, 0x12, 0, 1, 0.0f);
         gPlayerActor.unkCC->unk0D = 0;
         gPlayerActor.unkCC->unk0E = 0x1E;
         break;
-    case 25:
+    case PLAYER_STATE_LEDGE_GRAB:
         func_80178134(randInt(4) + 0x101, &gPlayerActor.unk34, 0x64, 0x80);
         playerScaleSize(&gPlayerActor.unkD8->unk058[0].unk1C, 2.0f);
         gPlayerActor.unkD8->unk058[0].unk18 = gPlayerActor.unkD8->unk058[0].unk1C;
-        gPlayer.unk114.unk28 |= 0x10;
+        gPlayer.probe.unk28 |= 0x10;
         func_80133998(&gPlayerActor, 0x1F, 0, 0, 0.0f);
         func_80133998(&gPlayerActor, 0x21, 1, 1, 0.0f);
-        gPlayer.unk114.unk78.y = gPlayerActor.unk84.y;
+        gPlayer.probe.unk78.y = gPlayerActor.unk84.y;
         gPlayerActor.unk58 = D_801ED3C4;
-        gPlayer.unk00 = 0x14;
+        gPlayer.stateLock = 0x14;
         vecXZCombine(&gPlayerEdgePoint, &gPlayerEdgePoint, 0.8f, &gPlayerActor.unk34, 0.2f);
         break;
-    case 26:
+    case PLAYER_STATE_LEDGE_CLIMB:
         func_80178134(randInt(4) + 0x101, &gPlayerActor.unk34, 0x64, 0x80);
         func_80133998(&gPlayerActor, 0x22, 0, 0, 0.0f);
         func_80133998(&gPlayerActor, 0x2A, 1, 1, 0.0f);
         playerScaleSize(&gPlayerActor.unkD8->unk058[0].unk1C, 13.0f);
-        gPlayerEdgePoint = gPlayer.unk114.unk34;
+        gPlayerEdgePoint = gPlayer.probe.unk34;
         gPlayerEdgePoint.y += 16.0f;
-        gPlayer.unk00 = 10;
+        gPlayer.stateLock = 10;
         break;
-    case 23:
+    case PLAYER_STATE_EDGE_CLIMB:
         func_80178134(0x98, &gPlayerActor.unk34, 0x78, 0x80);
         func_80133998(&gPlayerActor, 0x13, 0, 0, 0.0f);
         gPlayerActor.unkCC->unk0D = 0xFF;
         gPlayerActor.unkCC->unk0E = 0x1E;
         playerScaleSize(&gPlayerActor.unkD8->unk058[0].unk1C, 13.0f);
         gPlayerActor.unkD8->unk058[0].unk18 = gPlayerActor.unkD8->unk058[0].unk1C;
-        gPlayer.unk00 = 0x14;
+        gPlayer.stateLock = 0x14;
         gPlayerActor.unk28 |= 1;
         playerLockInput(0x14);
         break;
-    case 27:
+    case PLAYER_STATE_LEDGE_DROP:
         gPlayerActor.unkCC->unk0D = 0xFF;
         gPlayerActor.unkCC->unk0E = 0x1E;
         gPlayer.unk4D0 = NULL;
         gPlayer.unk4BC = NULL;
-        if (gPlayerActor.unkD4->unk06 == 0x18) {
+        if (gPlayerActor.unkD4->unk06 == PLAYER_STATE_EDGE_HANG) {
             func_8016049C(&gPlayerActor, 4.0f, gPlayerActor.unkD0->unk08);
             func_80133998(&gPlayerActor, 0x11, 0, 0, 0.0f);
         } else {
@@ -1584,23 +1584,23 @@ void playerSetState(s32 state) {
             func_80133998(&gPlayerActor, 0x20, 0, 0, 0.0f);
         }
         break;
-    case 28:
+    case PLAYER_STATE_HURT:
         if (D_8029F978.unk2C == &gPlayerActor) {
             func_801B13CC();
         }
-        gPlayer.unk00 = 0x7D3;
+        gPlayer.stateLock = 0x7D3;
         func_80133998(&gPlayerActor, 0x29, 0, 0, 0.5f);
         gPlayerActor.unkCC->unk0D = 0xFF;
         gPlayerActor.unkCC->unk0E = 0x1E;
         break;
-    case 29:
+    case PLAYER_STATE_PUSH:
         func_80178134(randInt(4) + 0x101, &gPlayerActor.unk34, 0x64, 0x80);
         func_80133998(&gPlayerActor, 0x2B, 0, 0, 0.0f);
         func_80133998(&gPlayerActor, 0x33, 1, 1, 0.0f);
-        gPlayer.unk00 = 0x40C;
+        gPlayer.stateLock = 0x40C;
         break;
     case 30:
-        gPlayer.unk00 = 0x416;
+        gPlayer.stateLock = 0x416;
         D_8028F9C8.unk100 = &gPlayerActor.unk34;
         D_8028F9C8.unk108 = &gPlayerActor.unk58;
         D_8029F978.unk58 = gPlayerActor.unk58;
@@ -1616,7 +1616,7 @@ void playerSetState(s32 state) {
         D_8029F468.unk16 = 0;
         gPlayer.unk23 = 0;
         break;
-    case 32:
+    case PLAYER_STATE_CAST:
         switch (gPlayerStats[23]) {
         case -1:
         case 7:
@@ -1646,13 +1646,13 @@ void playerSetState(s32 state) {
             }
             if (D_80299398 > gPlayerStats[1]) {
                 gPlayer.unk564 = 1;
-                playerSetState(0x2A);
+                playerSetState(PLAYER_STATE_LOCATE);
                 return;
             }
             func_80133998(&gPlayerActor, 0xD, 0, 0, 0.0f);
             gPlayerActor.unk84.y = D_8028F8E0.unk78.y;
             gPlayerActor.unkD4->unk04 = 0x29;
-            gPlayer.unk00 = 0x3F5;
+            gPlayer.stateLock = 0x3F5;
             playerLockInput(0x14);
             VSCALE(&gPlayerActor.unk58, 0.5);
             return;
@@ -1663,7 +1663,7 @@ void playerSetState(s32 state) {
             rate = 4.0f;
             break;
         }
-        gPlayer.unk00 = gPlayerActor.unkDC->unk02 + 1000;
+        gPlayer.stateLock = gPlayerActor.unkDC->unk02 + 1000;
         l = jalloc(0x58, 1, "Light");
         func_801890EC(l, 0xFF, 0x32, 0x32, 0xFF, 0x50, 0x50, 0.0f, 0.0f, rate);
         l->unk0A = count;
@@ -1684,9 +1684,9 @@ void playerSetState(s32 state) {
         gPlayerActor.unk78.x = gPlayerActor.unk84.x = 3.141592654f;
         gPlayerActor.unk34.y -= 9.0f;
         func_8015C350(&gPlayerActor.unk9C, &gPlayerActor.unk78.x);
-        func_801785E0(&gPlayer.unk574[1], 0x138, 0x28, &gPlayerActor.unk34, 0x14);
+        func_801785E0(&gPlayer.sfx[1], 0x138, 0x28, &gPlayerActor.unk34, 0x14);
         break;
-    case 34:
+    case PLAYER_STATE_TAKE_BALL:
         func_80133998(&gPlayerActor, 8, 0, 0, 2.0f);
         func_80178134(0xA7, &gPlayerActor.unk34, 0x64, 0xA0);
         D_8028FBC0 = gPlayerActor.unk34;
@@ -1702,18 +1702,18 @@ void playerSetState(s32 state) {
         }
         VSUB(&v, &D_8029F978.unk34, &gPlayerActor.unk34);
         gPlayerActor.unk84.y = angleWrap(atan2Table(v.x, v.z));
-        gPads[D_80202218].ignore[1] = 1;
+        gPads[D_80202218].ignore[PAD_B] = 1;
         gPlayer.unk4BC = gPlayerActor.unkD8->unk178[0];
         break;
-    case 35:
-        if (gPlayer.unk1E == 0 && !(gPlayerActor.unk28 & 0x2000) && gPlayer.unk530 == 0) {
+    case PLAYER_STATE_SLIDE:
+        if (gPlayer.deathTimer == 0 && !(gPlayerActor.unk28 & 0x2000) && gPlayer.unk530 == 0) {
             func_80133998(&gPlayerActor, 0x3D, 0, 0, 0.0f);
         }
-        gPlayer.unk00 = 10;
+        gPlayer.stateLock = 10;
         break;
-    case 36:
+    case PLAYER_STATE_RIDE:
         func_80133998(&gPlayerActor, 0xF, 1, 0, 0.7719f);
-        gPlayer.unk4F0 = gPlayerActor.unk2C;
+        gPlayer.ridden = gPlayerActor.unk2C;
         gPlayerActor.unk84.y = gPlayerActor.unk2C->unk84.y;
         D_8028F9C8.unk100 = &gPlayerActor.unk2C->unk34;
         gPlayerActor.unk28 &= ~0x100;
@@ -1741,7 +1741,7 @@ void playerSetState(s32 state) {
         gPlayerActor.unk58.y = D_801EEBFC;
         func_80178134(0x68, &gPlayerActor.unk34, 0x64, 0x76);
         func_8016049C(&gPlayerActor, D_801EEBF8, gPlayerActor.unkD0->unk0C);
-        gPlayer.unk00 = 5;
+        gPlayer.stateLock = 5;
         if (gPlayerActor.unkD8->unk178[0] != NULL) {
             vecXZAddTo(&gPlayerActor.unk58, &gPlayerActor.unkD8->unk178[0]->act.unk58);
         }
@@ -1749,8 +1749,8 @@ void playerSetState(s32 state) {
     case 40:
         func_80133998(&gPlayerActor, 9, 0, 0, 0.0f);
         break;
-    case 42:
-        if (gPlayer.unk4F0 != NULL) {
+    case PLAYER_STATE_LOCATE:
+        if (gPlayer.ridden != NULL) {
             func_801964B0();
         }
         func_80133998(&gPlayerActor, 0x30, 0, 0, 0.0f);
@@ -1785,7 +1785,7 @@ void playerSetState(s32 state) {
             func_80133998(&gPlayerActor, 0x10, 0, 0, 0.0f);
             func_80133998(&gPlayerActor, 0xE, 1, 1, 0.0f);
         }
-        gPlayer.unk20 = 0;
+        gPlayer.idleFrames = 0;
         break;
     case 44:
         func_80178134(8, &gPlayerActor.unk34, 0x64, 0x3C);
@@ -1819,7 +1819,7 @@ void playerSetState(s32 state) {
  *
  * SHAPE
  *   head    0x8016A058..0x8016A874.  Runs before every state: the "Blur"
- *           trail object in gPlayerBlur, the sound slot gPlayer.unk574[1], the
+ *           trail object in gPlayerBlur, the sound slot gPlayer.sfx[1], the
  *           flag bits, and the countdowns in gPlayer.
  *   switch  on gPlayerActor.unk0D4->unk04, states 0..44 through the 45-word
  *           jump table at 0x80107BA8.  39 bodies: 29 shares case 1's and 16
@@ -2045,25 +2045,25 @@ void playerStateUpdate(void) {
             func_801BA700(gPlayerBlur, &sp28, &sp38);
         }
         if (gPlayerActor.unkDC->unk02 == 0x3A || gPlayerActor.unkDC->unk02 == 1) {
-            gPlayer.unk574[1].unk04 = 0x64;
-            if (gPlayer.unk574[1].handle == 0) {
-                func_801785E0(&gPlayer.unk574[1], 0x81, 0x64, &gPlayerActor.unk34, 0xB4);
+            gPlayer.sfx[1].unk04 = 0x64;
+            if (gPlayer.sfx[1].handle == 0) {
+                func_801785E0(&gPlayer.sfx[1], 0x81, 0x64, &gPlayerActor.unk34, 0xB4);
             } else if (D_802004E0 % 10 == 0) {
                 /* Four evaluations of the jittered value, tested <0xA0, <0xC8,
                  * <0xA0 (0x8016A278..0x8016A2F0): the macro clamp, as in case
                  * 33's writes to this slot.  All four reads are 0xC($s0) off the
                  * block's unk04 anchor; $s1 = $s0+0xC is the store address,
                  * made before the right-hand side is expanded. */
-                gPlayer.unk574[1].unk10 =
-                    MIN(MAX(0xA0, gPlayer.unk574[1].unk10 + randInt(0xD) - 6), 0xC8);
+                gPlayer.sfx[1].unk10 =
+                    MIN(MAX(0xA0, gPlayer.sfx[1].unk10 + randInt(0xD) - 6), 0xC8);
             }
         } else {
             /* 0x8016A2F4: the ROM forms &slot into $a0, reads the handle as
              * 0($a0) and folds the unk04 accesses that follow. */
-            if (gPlayer.unk574[1].handle != 0) {
-                gPlayer.unk574[1].unk04 = gPlayer.unk574[1].unk04 - 0xA;
-                if (gPlayer.unk574[1].unk04 <= 0) {
-                    func_80178704(&gPlayer.unk574[1]);
+            if (gPlayer.sfx[1].handle != 0) {
+                gPlayer.sfx[1].unk04 = gPlayer.sfx[1].unk04 - 0xA;
+                if (gPlayer.sfx[1].unk04 <= 0) {
+                    func_80178704(&gPlayer.sfx[1]);
                 }
             }
         }
@@ -2082,7 +2082,7 @@ void playerStateUpdate(void) {
     }
     if ((gPlayerActor.unkD4->unk04 == 0x29 && D_801E7460 == 0) ||
         ((gPlayerActor.unkD4->unk04 == 0xB ||
-          (gPlayerActor.unkD4->unk04 == 0x2A && gPlayerActor.unkDC->unk02 != 0x32)) &&
+          (gPlayerActor.unkD4->unk04 == PLAYER_STATE_LOCATE && gPlayerActor.unkDC->unk02 != 0x32)) &&
          gPlayerActor.unkD8->unk188 == 0)) {
         gPlayerActor.unk28 = gPlayerActor.unk28 & ~1;
     } else {
@@ -2102,7 +2102,7 @@ void playerStateUpdate(void) {
     } else {
         gPlayerActor.unk28 = gPlayerActor.unk28 & ~0x40;
     }
-    if (gPlayerActor.unkD4->unk04 == 0x12) {
+    if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_POUND) {
         gPlayerActor.unk28 = gPlayerActor.unk28 | 0x200;
     } else {
         gPlayerActor.unk28 = gPlayerActor.unk28 & ~0x200;
@@ -2113,7 +2113,7 @@ void playerStateUpdate(void) {
     if (gPlayer.unk04 > 0) {
         gPlayer.unk04 = gPlayer.unk04 - 1;
     }
-    if (gPlayerActor.unkD4->unk04 == 3 || gPlayerActor.unkD4->unk04 == 5 ||
+    if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_BALL || gPlayerActor.unkD4->unk04 == 5 ||
         gPlayerActor.unkD4->unk04 == 0xE) {
         gPlayerActor.unk28 = gPlayerActor.unk28 & ~0x18;
         gPlayerActor.unkD8->unk178[0] = D_8029F978.unkD8->unk178[0];
@@ -2121,10 +2121,10 @@ void playerStateUpdate(void) {
         gPlayerActor.unkD8->unk178[2] = D_8029F978.unkD8->unk178[2];
         gPlayerActor.unkD8->unk178[3] = D_8029F978.unkD8->unk178[3];
         gPlayerActor.unkD8->unk188 = D_8029F978.unkD8->unk188;
-    } else if (gPlayer.unk1E == 0 && gPlayerActor.unkD4->unk04 != 0x29) {
+    } else if (gPlayer.deathTimer == 0 && gPlayerActor.unkD4->unk04 != 0x29) {
         gPlayerActor.unk28 = gPlayerActor.unk28 | 0x18;
     }
-    if (gPlayerActor.unkD4->unk04 == 3) {
+    if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_BALL) {
         if ((gPlayerActor.unk28 & 0x2000) == 0) {
             D_8029F978.unk28 = D_8029F978.unk28 & ~0x1000000;
         }
@@ -2136,12 +2136,12 @@ void playerStateUpdate(void) {
         gPlayer.unk504 = gPlayer.unk504 - 1;
     }
     if (func_8015C4C8() == 0 && gPlayerActor.unkD4->unk04 != 0x21 &&
-        gPads[D_80202218].down[1] != 0) {
+        gPads[D_80202218].down[PAD_B] != 0) {
         gPlayer.unk504 = gPlayer.unk504 + 1;
     }
     if (gPlayerActor.unkD8->unk188 == 1 && gPlayerActor.unkD4->unk04 != 0x27) {
         gPlayer.unk22 = 0;
-        gPlayer.unk2C = 0;
+        gPlayer.airJumpUsed = 0;
     }
     /* One store, no goto: hoisting the `unk23 != 0` test into both arms lets
      * the final else be the single `= 0`, which is what the ROM has (it folds
@@ -2161,25 +2161,25 @@ void playerStateUpdate(void) {
     }
 
     switch (gPlayerActor.unkD4->unk04) {
-    case 3:    /* 0x8016A874 */
+    case PLAYER_STATE_BALL:    /* 0x8016A874 */
         if ((D_8029F978.unkD4->unk09 != 0 && (D_8029F978.unk28 & 0x200000) != 0) &&
             D_8029F978.unkCC->unk00 > D_8029F978.unkD8->unk058[0].unk18 + 11.0) {
             func_801B13CC();
-            playerSetState(0x14);
+            playerSetState(PLAYER_STATE_ON_BALL);
             break;
         }
-        if (gPads[D_80202218].pressed[4] != 0) {
+        if (gPads[D_80202218].pressed[PAD_L] != 0) {
             if (gControlMode == 1) {
-                playerSetState(0x14);
+                playerSetState(PLAYER_STATE_ON_BALL);
                 break;
             }
-        } else if (gControlMode == 1 && gPlayer.unk20 == 400) {
+        } else if (gControlMode == 1 && gPlayer.idleFrames == 400) {
             playerSetState(0x2B);
             break;
         }
         if ((D_80297BEC & 0x80) == 0 && gControlMode == 1 && D_8029F468.unk104 == 0 &&
             D_8029F468.unk15C <= 0.9 &&
-            gPads[D_80202218].down[5] != 0 && D_8029F468.unk160 == 0) {
+            gPads[D_80202218].down[PAD_R] != 0 && D_8029F468.unk160 == 0) {
             D_8029F468.unk160 = 0x1E;
             func_80177910();
             playerSetState(0x2B);
@@ -2190,7 +2190,7 @@ void playerStateUpdate(void) {
         }
         D_8029F978.unkD0->unk0C = func_801B150C();
         gPlayerActor.unkD8->unk058[0].unk1C = D_8029F978.unkD8->unk058[0].unk1C + 0.05;
-        if (D_8029F468.unk160 != 0 || gPlayer.unk12 < 11 || gPlayerStats[19] != 0) { break; }
+        if (D_8029F468.unk160 != 0 || gPlayer.stateFrames < 11 || gPlayerStats[19] != 0) { break; }
         if (gPlayer.unk508 != NULL && gPlayer.unk508->unk54->unk02 != 0) { break; }
         td = D_8029F978.unkD8->unk058[0].unk18 - 9.0;
         h = td;
@@ -2205,8 +2205,8 @@ void playerStateUpdate(void) {
             if (vecXZDist(&gPlayerActor.unk34, &D_8029F978.unk34) > h + 13.0 &&
                 gPlayerStats[10] == 0) {
                 gPlayerActor.unk58 = D_8029F978.unk58;
-                playerSetState(7);
-                gPlayer.unk00 = 10;
+                playerSetState(PLAYER_STATE_SKID);
+                gPlayer.stateLock = 10;
                 func_801B13CC();
             }
         }
@@ -2219,8 +2219,8 @@ void playerStateUpdate(void) {
             gPlayerActor.unk58.y = D_8029F978.unk58.y;
         }
         break;
-    case 0:    /* 0x8016ACBC */
-        if (gPlayer.unk20 < 0x191 || gControlMode != 1) { break; }
+    case PLAYER_STATE_IDLE:    /* 0x8016ACBC */
+        if (gPlayer.idleFrames < 0x191 || gControlMode != 1) { break; }
         if (gPlayerActor.unkDC->unk02 == 0x2A) {
             if (randInt(0x32) < 0x19 || gPlayerStats[8] != 0) {
                 func_80133998(&gPlayerActor, 6, 0, 0, 1.0f);
@@ -2231,13 +2231,13 @@ void playerStateUpdate(void) {
                 func_80133998(&gPlayerActor, 0xB, 0, 1, (-0.66f));
                 func_80133998(&gPlayerActor, 0x2A, 1, 1, 0.0f);
                 gPlayerActor.unk84.y = angleWrap((f32)(D_8028F8E0.unk78.y + 3.141592654));
-                gPlayer.unk20 = 0;
+                gPlayer.idleFrames = 0;
             }
         } else {
-            if (600.0 < (f64)gPlayer.unk20) {
+            if (600.0 < (f64)gPlayer.idleFrames) {
                 func_80133998(&gPlayerActor, 7, 0, 0, 0.0f);
                 func_80133998(&gPlayerActor, 0x2A, 1, 1, 0.0f);
-                gPlayer.unk20 = 0;
+                gPlayer.idleFrames = 0;
             }
             if (gPlayerActor.unkDC->unk02 == 0x1A &&
                 func_801A2944(328.0f, &gPlayerActor) != 0) {
@@ -2251,26 +2251,26 @@ void playerStateUpdate(void) {
         if (randInt(10) > 4) { break; }
         func_80133998(&gPlayerActor, 0x1A, 0, 1, 0.0f);
         break;
-    case 21:    /* 0x8016AF64 */
+    case PLAYER_STATE_CRAWL:    /* 0x8016AF64 */
         if (func_801A2944((f32)D_801EEBF4, &gPlayerActor) != 0) {
             func_80178134(D_801EEBF2, &gPlayerActor.unk34, 0x50,
                           (s16)(randInt(0x38) + 0x64));
         }
         break;
-    case 1:
-    case 29:    /* 0x8016AFB8 */
-        if (gPlayerActor.unkD4->unk06 == 7 && gPlayer.unk12 < 3) {
+    case PLAYER_STATE_WALK:
+    case PLAYER_STATE_PUSH:    /* 0x8016AFB8 */
+        if (gPlayerActor.unkD4->unk06 == PLAYER_STATE_SKID && gPlayer.stateFrames < 3) {
             gPlayerActor.unk78.y = gPlayerActor.unk84.y;
         }
         /* Two separate tests, not one || chain: 0x8016B008 branches to .L8016B024
          * (skipping the unk04 check) while 0x8016B01C returns, and the
          * D_8028FBEC read sits BETWEEN them at 0x8016B028. */
         if (gPlayerActor.unkDC->unk10[0] != -1) {
-            if (gPlayerActor.unkD4->unk04 == 1) {
+            if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_WALK) {
                 break;
             }
         }
-        prev = gPlayer.unk14;
+        prev = gPlayer.gait;
         if (gPlayerActor.unkDC->unk02 == 0x50 || gPlayerActor.unkDC->unk02 == 0x34) {
             break;
         }
@@ -2293,7 +2293,7 @@ void playerStateUpdate(void) {
         }
         fv = sqrtf(sq);
         if (gPlayerStats[10] != 0) { fv = (f32)(fv * 1.5); }
-        /* One if / else-if chain, every arm storing gPlayer.unk14 itself.
+        /* One if / else-if chain, every arm storing gPlayer.gait itself.
          * The three arms that end with the store share one `sb $v0` at
          * 0x8016B2EC (cross-jumping), each with its `li $v0` in a delay slot
          * (0x8016B18C, 0x8016B2DC); the other two store first and jump past
@@ -2304,11 +2304,11 @@ void playerStateUpdate(void) {
          * shared store with no jump. */
         if ((gPlayer.unk55C & 1) != 0) {
             fv = 1.0f;
-            gPlayer.unk14 = 2;
+            gPlayer.gait = 2;
         } else if (fv == 0.0f) {
-            gPlayer.unk14 = -1;
+            gPlayer.gait = -1;
         } else if (fv < 1.6 || (gPlayerActor.unk28 & 0x8000) != 0) {
-            gPlayer.unk14 = 0;
+            gPlayer.gait = 0;
             gPlayer.unk26 = gPlayer.unk26 + 1;
             /* 0x8016B1F0..0x8016B230: the product is formed into $f6 and
              * 0x8016B218 does cvt.d.s on THAT before comparing; bc1tl with
@@ -2318,7 +2318,7 @@ void playerStateUpdate(void) {
         /* 0x8016B248: `c.lt.d; bc1f skip` then `lbu unk09; beq 3, skip`: the
          * positive form, falling into this arm. */
         } else if (fv < 3.5 && gPlayerActor.unkD4->unk09 != 3) {
-            gPlayer.unk14 = 1;
+            gPlayer.gait = 1;
             /* 0x8016B2B8 increments the counter BEFORE the c.lt.d, so the
              * increment precedes the test. */
             gPlayer.unk26 = gPlayer.unk26 + 1;
@@ -2329,9 +2329,9 @@ void playerStateUpdate(void) {
         } else {
             gPlayer.unk26 = 0;
             fv = 1.0f;
-            gPlayer.unk14 = 2;
+            gPlayer.gait = 2;
         }
-        if (gPlayerActor.unkD4->unk04 == 0x1D) {
+        if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_PUSH) {
             pick = -1;
             /* the running minimum is the function-wide float too (ROM $f22) */
             fv = 2.0f;
@@ -2379,8 +2379,8 @@ void playerStateUpdate(void) {
                 }
             }
         } else {
-            if (prev != gPlayer.unk14 && gPlayerActor.unkDC->unk10[0] == -1) {
-                switch (gPlayer.unk14) {
+            if (prev != gPlayer.gait && gPlayerActor.unkDC->unk10[0] == -1) {
+                switch (gPlayer.gait) {
                 case 0:
                     func_80133998(&gPlayerActor, 0x18, 1, 0, 0.0f);
                     break;
@@ -2397,10 +2397,10 @@ void playerStateUpdate(void) {
         }
         playerFootsteps();
         break;
-    case 28:    /* 0x8016B5AC */
-        if (gPlayerActor.unkDC->unk04 == 0x2A) { gPlayerActor.unkD4->unk04 = 2; }
+    case PLAYER_STATE_HURT:    /* 0x8016B5AC */
+        if (gPlayerActor.unkDC->unk04 == 0x2A) { gPlayerActor.unkD4->unk04 = PLAYER_STATE_AIR; }
         break;
-    case 8:    /* 0x8016B5CC */
+    case PLAYER_STATE_CROUCH:    /* 0x8016B5CC */
         gPlayerActor.unk58.x = gPlayerActor.unk58.x * 0.8;
         gPlayerActor.unk58.y = gPlayerActor.unk58.y * 0.8;
         gPlayerActor.unk58.z = gPlayerActor.unk58.z * 0.8;
@@ -2429,16 +2429,16 @@ void playerStateUpdate(void) {
             gPlayerActor.unk58.x = gPlayerActor.unk58.x * 1.1;
             gPlayerActor.unk58.z = gPlayerActor.unk58.z * 1.1;
         }
-        if (gPlayerActor.unkD4->unk06 == 0x14 && 9.0 < D_8029F978.unk30) {
+        if (gPlayerActor.unkD4->unk06 == PLAYER_STATE_ON_BALL && 9.0 < D_8029F978.unk30) {
             gPlayerActor.unk58.x = gPlayerActor.unk58.x * 1.1;
             gPlayerActor.unk58.z = gPlayerActor.unk58.z * 1.1;
         }
         if ((gPlayerActor.unk28 & 0x1000) == 0) {
             if (gPlayerActor.unkD4->unk09 == 0) { break; }
         }
-        if (gPlayer.unk00 != 0) { break; }
+        if (gPlayer.stateLock != 0) { break; }
         /* .L8016B8E8 -- case 28 cross-jumps into this store */
-        gPlayerActor.unkD4->unk04 = 2;
+        gPlayerActor.unkD4->unk04 = PLAYER_STATE_AIR;
         break;
     case 6:
     case 16:    /* 0x8016B8FC */
@@ -2454,7 +2454,7 @@ void playerStateUpdate(void) {
             func_801754C0(&D_8029F978);
             func_80178134(0xAB, &gPlayerActor.unk34, 0x64, 0x80);
             func_801B13CC();
-            gPlayer.unk00 = 7;
+            gPlayer.stateLock = 7;
             func_801B2B58(&D_8029F978, D_8029F978.unk58.x, D_8029F978.unk58.z);
             D_8029F468.unk1D = 1;
             if (gPlayerStats[18] != 0) { D_8029F468.unk1A = 1; }
@@ -2463,15 +2463,15 @@ void playerStateUpdate(void) {
         }
         break;
     case 5:    /* 0x8016B9D4 */
-        if (gPads[D_80202218].down[2] != 0 && gControlMode == 1) {
-            gPads[D_80202218].ignore[0] = 1;
-            playerSetState(3);
+        if (gPads[D_80202218].down[PAD_Z] != 0 && gControlMode == 1) {
+            gPads[D_80202218].ignore[PAD_A] = 1;
+            playerSetState(PLAYER_STATE_BALL);
             func_80133998(&gPlayerActor, 0x48, 0, 0, (-1.0f));
             break;
         }
         func_801B1E48();
         gPlayerActor.unk58 = D_801ED3C4;
-        if (gPlayer.unk12 < 0x15) { break; }
+        if (gPlayer.stateFrames < 0x15) { break; }
         if (gPlayer.unk518 != NULL) { break; }
         if (gPlayer.unk51C != 0) { break; }
         func_80175560();
@@ -2482,8 +2482,8 @@ void playerStateUpdate(void) {
         gPlayerActor.unk58.x = gPlayerActor.unk58.x * 0.5;
         gPlayerActor.unk58.y = gPlayerActor.unk58.y * 0.5;
         gPlayerActor.unk58.z = gPlayerActor.unk58.z * 0.5;
-        if (gPlayerActor.unkD4->unk06 == 0x1F && gPlayer.unk12 > 3) {
-            playerSetState(3);
+        if (gPlayerActor.unkD4->unk06 == 0x1F && gPlayer.stateFrames > 3) {
+            playerSetState(PLAYER_STATE_BALL);
             func_80133998(&gPlayerActor, 0x44, 0, 0, (-1.0f));
             break;
         }
@@ -2502,13 +2502,13 @@ void playerStateUpdate(void) {
             }
         }
         gPlayerActor.unk58.y = 0.0f;
-        if (gPads[D_80202218].down[2] != 0 && gControlMode == 1) {
-            gPads[D_80202218].ignore[1] = 1;
-            playerSetState(3);
+        if (gPads[D_80202218].down[PAD_Z] != 0 && gControlMode == 1) {
+            gPads[D_80202218].ignore[PAD_B] = 1;
+            playerSetState(PLAYER_STATE_BALL);
             func_80133998(&gPlayerActor, 0x44, 0, 0, (-1.0f));
             break;
         }
-        if (gPlayer.unk12 > 0x14 && gPlayer.unk518 == NULL && gPlayer.unk51C == 0) {
+        if (gPlayer.stateFrames > 0x14 && gPlayer.unk518 == NULL && gPlayer.unk51C == 0) {
             func_80175560();
             if (gPlayer.unk518 != NULL) { func_8017541C(&gPlayer.unk518->act); }
         }
@@ -2519,7 +2519,7 @@ void playerStateUpdate(void) {
         if (gPlayer.unk02 != 0) { break; }
         func_80133998(&gPlayerActor, 0x43, 0, 0, 0.5f);
         func_80133998(&gPlayerActor, 0x2A, 1, 1, 0.0f);
-        gPlayer.unk00 = 0xC;
+        gPlayer.stateLock = 0xC;
         func_8017541C(&D_8029F978);
         func_801B2B58(&D_8029F978, D_8029F978.unk58.x, D_8029F978.unk58.z);
         gPlayerActor.unk58.y = (f32)(gPlayerActor.unk58.y + D_801ED680 * 0.7 * 10.0);
@@ -2534,22 +2534,22 @@ void playerStateUpdate(void) {
          * case 30 makes under the same test: cross-jumping merges the two. */
         if (gPlayerStats[18] != 0) { D_8029F468.unk1A = 1; }
         break;
-    case 7:    /* 0x8016BE90 */
+    case PLAYER_STATE_SKID:    /* 0x8016BE90 */
         gPlayerActor.unk70 = 0.85f;
         sp28 = gPlayerActor.unk34;
         sp28.y = sp28.y - 1.0e1f;
-        if ((gPlayer.unk55C & 1) == 0 && gPlayer.unk12 < 4) {
+        if ((gPlayer.unk55C & 1) == 0 && gPlayer.stateFrames < 4) {
             func_801B7344(&sp28, 2, 0);
         }
         /* 0x8016BF0C is `bnez $v0 -> 0x8016CAA4`, case 20's `jal playerSetState`
          * with 3 in the delay slot, not the tail: this arm makes the call too. */
-        if (playerCanEnterState(3) != 0) { playerSetState(3); break; }
-        if (playerCanEnterState(2) != 0) { playerSetState(2); break; }
+        if (playerCanEnterState(PLAYER_STATE_BALL) != 0) { playerSetState(PLAYER_STATE_BALL); break; }
+        if (playerCanEnterState(PLAYER_STATE_AIR) != 0) { playerSetState(PLAYER_STATE_AIR); break; }
         /* 0x8016BF44 is `beq $v1,$v0 -> 0x8016D434`, case 17's jal, not the tail:
          * this arm calls playerToIdle.  With the call here jump2's cross-jumping
          * keeps case 17's copy and cases 31 and 42 lose theirs, as in the ROM. */
         if (gPlayerActor.unkDC->unk04 == 0x3E) { playerToIdle(); break; }
-        if (playerCanEnterState(0x18) != 0) { playerSetState(0x18); }
+        if (playerCanEnterState(PLAYER_STATE_EDGE_HANG) != 0) { playerSetState(PLAYER_STATE_EDGE_HANG); }
         break;
     case 14:    /* 0x8016BF6C */
         if (D_8029F978.unkD4->unk09 != 0 && (D_8029F978.unk28 & 0x200000) != 0) {
@@ -2557,7 +2557,7 @@ void playerStateUpdate(void) {
                 D_8029F978.unk58.x = D_8029F978.unk58.x * 0.4;
                 D_8029F978.unk58.y = D_8029F978.unk58.y * 0.4;
                 D_8029F978.unk58.z = D_8029F978.unk58.z * 0.4;
-                playerSetState(0x14);
+                playerSetState(PLAYER_STATE_ON_BALL);
             }
         }
         if (14.0 < gPlayerActor.unk34.y - D_8029F978.unk34.y) {
@@ -2568,9 +2568,9 @@ void playerStateUpdate(void) {
         if (((gControlMode == 2 && gPlayer.unk08 != 0) ||
              /* unk01B / unk01A: ROM 0x8016C120 lbu +0x1B, 0x8016C158
               * lbu +0x1A */
-             (gPlayer.unk08 != 0 && gPads[D_80202218].down[1] == 0 &&
+             (gPlayer.unk08 != 0 && gPads[D_80202218].down[PAD_B] == 0 &&
               gControlMode != 0)) &&
-            gPads[D_80202218].down[0] == 0) {
+            gPads[D_80202218].down[PAD_A] == 0) {
             if (fv < D_8029F978.unkD8->unk058[0].unk18 + gPlayerSizeScale * 7.0 / 0.05) {
                 if (D_8029F978.unk58.y < gPlayerSizeScale / 0.05) {
                     if (gControlMode != 2) {
@@ -2593,7 +2593,7 @@ void playerStateUpdate(void) {
                     }
                     gPlayer.unk08 = 0;
                     D_8029F978.unk64.y = D_8029F978.unk58.y;
-                    if (gPlayer.unk10 == 0xE) {
+                    if (gPlayer.lastState == 0xE) {
                         if (3.0e1f < D_8029F978.unkCC->unk00) {
                             func_80133998(&gPlayerActor, 0x1B, 0, 0, 1.2f);
                         } else {
@@ -2605,8 +2605,8 @@ void playerStateUpdate(void) {
         }
         /* unk036 / unk037 (ROM 0x8016C380 +0x36, 0x8016C394 +0x37), not
          * unk03A / unk03B. */
-        if ((gPads[D_80202218].pressed[0] != 0 ||
-             gPads[D_80202218].pressed[1] != 0) && gControlMode != 0) {
+        if ((gPads[D_80202218].pressed[PAD_A] != 0 ||
+             gPads[D_80202218].pressed[PAD_B] != 0) && gControlMode != 0) {
             /* 0x8016C3BC stores unk08 BETWEEN `lw unk0DC` and `lw 0x4($v0)`:
              * sched keeps a pointer load behind a store only when the store is
              * to a struct member (true_dependence); past a fixed scalar it moves
@@ -2617,24 +2617,24 @@ void playerStateUpdate(void) {
             }
         }
         break;
-    case 18:    /* 0x8016C3EC */
-        if (gPlayer.unk12 < 3) { gPlayerActor.unk58.y = 0.0f; }
+    case PLAYER_STATE_POUND:    /* 0x8016C3EC */
+        if (gPlayer.stateFrames < 3) { gPlayerActor.unk58.y = 0.0f; }
         else                { gPlayerActor.unk58.y = (-14.0f); }
         if ((gPlayerActor.unk28 & 0x2000) == 0) {
             gPlayerActor.unk58.x = gPlayerActor.unk58.x / 2.0f;
             gPlayerActor.unk58.z = gPlayerActor.unk58.z / 2.0f;
         }
         break;
-    case 19:    /* 0x8016C46C */
-        if (gPlayer.unk12 == 3) {
+    case PLAYER_STATE_POUND_LAND:    /* 0x8016C46C */
+        if (gPlayer.stateFrames == 3) {
             func_80133998(&gPlayerActor, 0x3F, 0, 0, 1.0f);
             func_80133998(&gPlayerActor, 0x2A, 1, 1, 0.0f);
-            gPlayer.unk00 = 6;
+            gPlayer.stateLock = 6;
         }
         if (func_801B1580() != 0) { playerScaleSize(&gPlayerActor.unkD8->unk058[0].unk1C, 11.0f); }
         else                      { playerScaleSize(&gPlayerActor.unkD8->unk058[0].unk1C, 13.0f); }
         break;
-    case 2:    /* 0x8016C508 */
+    case PLAYER_STATE_AIR:    /* 0x8016C508 */
         if (D_8029F978.unk2C == NULL && gPlayerActor.unk58.y < 0.0f) {
             rb = D_8029F978.unkD8->unk058[0].unk18;
             /* `<`, not `>`: 0x8016C578 is `c.lt.s diff,limit; bc1f out`, so the
@@ -2643,7 +2643,7 @@ void playerStateUpdate(void) {
             if (gPlayerActor.unk34.y - D_8029F978.unk34.y <
                     rb + gPlayerActor.unkD8->unk058[0].unk18 * 3.0f &&
                 rb + gPlayerActor.unkD8->unk058[0].unk18 < gPlayerActor.unk34.y - D_8029F978.unk34.y &&
-                gPlayerActor.unkD4->unk06 != 0x14) {
+                gPlayerActor.unkD4->unk06 != PLAYER_STATE_ON_BALL) {
                 if (vecXZDist(&gPlayerActor.unk34, &D_8029F978.unk34) <
                     D_8029F978.unkD8->unk058[0].unk18 + 1.0e1f) {
                     vecXZSub(&sp28, &gPlayerActor.unk34, &D_8029F978.unk34);
@@ -2655,22 +2655,22 @@ void playerStateUpdate(void) {
                 }
             }
         }
-        if (gPlayer.unk12 > 1 && D_8029F978.unk2C == &gPlayerActor) { D_8029F978.unk2C = NULL; }
-        if (gPlayer.unk12 >= 1 && gPlayer.unk12 <= 4 && gPlayerActor.unkD4->unk06 != 0x12 &&
+        if (gPlayer.stateFrames > 1 && D_8029F978.unk2C == &gPlayerActor) { D_8029F978.unk2C = NULL; }
+        if (gPlayer.stateFrames >= 1 && gPlayer.stateFrames <= 4 && gPlayerActor.unkD4->unk06 != PLAYER_STATE_POUND &&
             /* unk01A: ROM 0x8016C6C0 `lbu $v0,-0x5556($at)` is
              * gPads + 0x1A */
-            gPads[D_80202218].down[0] != 0 && gControlMode == 1) {
+            gPads[D_80202218].down[PAD_A] != 0 && gControlMode == 1) {
             gPlayerActor.unk58.y =
                 (f32)(gPlayerActor.unk58.y + gPlayerSizeScale * 1.2 / 0.05);
         }
-        if (gPads[D_80202218].pressed[0] != 0 &&
-            gPlayerActor.unkD8->unk188 == 0 && gPlayer.unk12 > 1) {
+        if (gPads[D_80202218].pressed[PAD_A] != 0 &&
+            gPlayerActor.unkD8->unk188 == 0 && gPlayer.stateFrames > 1) {
             /* The ROM keeps gControlMode in $s1 from here (0x8016C780) to the
              * store at the end of the block (0x8016C8B0 `sw $s1`).  Reading
              * the global again at the store reloads it after the calls and
              * is two instructions longer (measured). */
             ec = gControlMode;
-            if (ec == 1 && gPlayer.unk2C == 0 && (-13.0f) <= gPlayerActor.unk58.y) {
+            if (ec == 1 && gPlayer.airJumpUsed == 0 && (-13.0f) <= gPlayerActor.unk58.y) {
                 func_80178134((s16)(randInt(4) + 0xFB), &gPlayerActor.unk34,
                               100, 0x80);
                 func_80133998(&gPlayerActor, 0x42, 0, 0, 1.4f);
@@ -2688,12 +2688,12 @@ void playerStateUpdate(void) {
                 gPlayerActor.unk58.x = gPlayerActor.unk58.z = 0.0f;
                 func_8016049C(&gPlayerActor, -w, gPlayerActor.unkD0->unk08);
                 gPlayerActor.unk58.y = (f32)(gPlayerSizeScale * 8.0 / 0.05);
-                gPlayer.unk2C = ec;
+                gPlayer.airJumpUsed = ec;
             }
         }
         break;
-    case 20:    /* 0x8016C8C0 */
-        /* the saved gPlayer.unk14 is case 1's `prev`: the ROM holds both in $s0 */
+    case PLAYER_STATE_ON_BALL:    /* 0x8016C8C0 */
+        /* the saved gPlayer.gait is case 1's `prev`: the ROM holds both in $s0 */
         if (func_801A2944(934.1f, &gPlayerActor) != 0 ||
             func_801A2944(942.0f, &gPlayerActor) != 0 ||
             func_801A2944(9.5e2f, &gPlayerActor) != 0 ||
@@ -2716,24 +2716,24 @@ void playerStateUpdate(void) {
         D_8029F978.unkD0->unk0C = gPlayerActor.unkD0->unk0C;
         /* 0x8016CAA4 -- case 7 cross-jumps into this call */
         if (((D_8029F978.unk28 & 0x200000) == 0 || D_8029F978.unkD4->unk09 == 0) &&
-            gPads[D_80202218].pressed[4] != 0 && gControlMode == 1) {
-            playerSetState(3);
+            gPads[D_80202218].pressed[PAD_L] != 0 && gControlMode == 1) {
+            playerSetState(PLAYER_STATE_BALL);
             break;
         }
-        if (gPads[D_80202218].down[2] != 0 && gControlMode == 1) {
+        if (gPads[D_80202218].down[PAD_Z] != 0 && gControlMode == 1) {
             playerLetGo();
             break;
         }
-        if (gPads[D_80202218].down[0] == 0 && gControlMode == 1) {
+        if (gPads[D_80202218].down[PAD_A] == 0 && gControlMode == 1) {
             gPlayer.unk22 = 0;
         }
-        if (gPlayer.unk00 == 0 &&
+        if (gPlayer.stateLock == 0 &&
             ((D_8029F978.unk28 & 0x200000) == 0 || D_8029F978.unkD4->unk09 == 0) &&
-            gPlayer.unk12 > 1 &&
+            gPlayer.stateFrames > 1 &&
             (gPlayerActor.unk34.y - D_8029F978.unk34.y >
                  D_8029F978.unk30 + gPlayerActor.unkD8->unk058[0].unk18 + 1.0f ||
              D_801ED680 * 3.0f < D_8029F978.unk58.y)) {
-            playerSetState(1);
+            playerSetState(PLAYER_STATE_WALK);
             func_801B13CC();
             D_8029F978.unk2C = NULL;
             gPlayerActor.unk58.y = D_8029F978.unk58.y;
@@ -2746,16 +2746,16 @@ void playerStateUpdate(void) {
         }
         gPlayerActor.unkD8->unk188 = 1;
         fv = vecXZDist(&D_8029F978.unk34, &D_8029F978.unk40);
-        prev = gPlayer.unk14;
+        prev = gPlayer.gait;
         if (fv < 0.1) {
             if (prev != -1) {
                 func_80133998(&gPlayerActor, 2, 0, 0, 0.0f);
                 func_80133998(&gPlayerActor, 0x2A, 1, 1, 0.0f);
             }
-            gPlayer.unk14 = -1;
+            gPlayer.gait = -1;
             break;
         }
-        gPlayer.unk14 = 3;
+        gPlayer.gait = 3;
         /* ODDITY: single-use flag (accepted for now by the owner's ruling of
          * 2026-11-26).  0x8016CD74 is `xori $v0,$s0,3; beqz $v0`.  mips.c
          * gen_int_relational emits the XOR only when the comparison's VALUE is
@@ -2764,9 +2764,9 @@ void playerStateUpdate(void) {
          * `!(prev == 3)`, `3 != prev`, `prev - 3`, `prev ^ 3`,
          * `(s8)prev != 3`, `(prev != 3) != 0`, `(prev != 3) == 1`,
          * `(prev == 3) == 0`, `!!(prev != 3)`, `(prev != 3) & 1`,
-         * `prev != 3 ? 1 : 0`, `prev != gPlayer.unk14`.  Byte-identical to
+         * `prev != 3 ? 1 : 0`, `prev != gPlayer.gait`.  Byte-identical to
          * this: the flag computed before the store, and
-         * `(prev == 3) != (gPlayer.unk14 == 3)`.  The ROM requires a value;
+         * `(prev == 3) != (gPlayer.gait == 3)`.  The ROM requires a value;
          * which of those three spellings it was is not decided. */
         chg = prev != 3;
         if (chg) {
@@ -2791,20 +2791,20 @@ void playerStateUpdate(void) {
         func_80133B90(&gPlayerActor, fv);
         break;
     case 22:    /* 0x8016CED0 */
-        if (gPlayer.unk12 == 3) {
+        if (gPlayer.stateFrames == 3) {
             D_801EF460 = 3.5f;
             playerScaleSize(&gPlayerActor.unkD8->unk058[0].unk1C, 6.5f);
         }
-        if (gPlayer.unk12 >= 4 && gPlayer.unk12 <= 0x15) {
+        if (gPlayer.stateFrames >= 4 && gPlayer.stateFrames <= 0x15) {
             gPlayerActor.unkD0->unk08 = 14.0f;
             func_8016049C(&gPlayerActor, D_801EF460, gPlayerActor.unkD0->unk08);
             D_801EF460 = (f32)(D_801EF460 * 0.95);
             gPlayerActor.unkD0->unk08 = 35.0f;
         }
-        if (gPlayer.unk12 == 0x16) {
+        if (gPlayer.stateFrames == 0x16) {
             playerScaleSize(&gPlayerActor.unkD8->unk058[0].unk1C, 13.0f);
         }
-        if (gPlayer.unk12 == 4) {
+        if (gPlayer.stateFrames == 4) {
             gPlayerActor.unk58.y = (f32)(gPlayerActor.unk58.y + 6.0);
             func_80178134((s16)(randInt(2) + 0xFF), &gPlayerActor.unk34,
                           100, 0x8A);
@@ -2813,31 +2813,31 @@ void playerStateUpdate(void) {
             gPlayerActor.unk78.y = gPlayerActor.unk84.y = gPlayerActor.unk78.y;
         }
         break;
-    case 23:    /* 0x8016D054 */
-        if (gPlayer.unk12 == 0xA) {
+    case PLAYER_STATE_EDGE_CLIMB:    /* 0x8016D054 */
+        if (gPlayer.stateFrames == 0xA) {
             gPlayerActor.unk84.y = angleWrap(gPlayerActor.unk78.y + 3.141592654);
         }
         /* -0.2f on the fall-through arm (0x8016D0B0 `lui $a1,0xBE4C`), +0.2f on
          * the else (0x8016D0C8, 0x3E4C) */
-        if (gPlayer.unk12 < 0xB) { func_8016049C(&gPlayerActor, -0.2f, gPlayerActor.unkD0->unk08); }
+        if (gPlayer.stateFrames < 0xB) { func_8016049C(&gPlayerActor, -0.2f, gPlayerActor.unkD0->unk08); }
         else                  { func_8016049C(&gPlayerActor, 0.2f, gPlayerActor.unkD0->unk08); }
         if (gPlayerActor.unkDC->unk04 != 0) { playerToIdle(); }
         break;
-    case 24:    /* 0x8016D0EC */
+    case PLAYER_STATE_EDGE_HANG:    /* 0x8016D0EC */
         gPlayerActor.unk58 = D_801ED3C4;
         sp28.x = sp28.y = sp28.z = 0.0f;
         func_8015F910(&gPlayerEdgePoint, &sp28, &D_801ED3C4, 0, 0, 0, 0, 0x20,
                       gPlayer.unk4BC, gPlayer.unk4BC);
         vecXZCombine(&gPlayerActor.unk34, &gPlayerActor.unk34, 0.5f,
                       &gPlayerEdgePoint, 0.5f);
-        if (gPlayer.unk12 > 0x14 && gPlayerActor.unkDC->unk04 == 0x13 &&
+        if (gPlayer.stateFrames > 0x14 && gPlayerActor.unkDC->unk04 == 0x13 &&
             randInt(200) < 10) {
             func_80133998(&gPlayerActor, 0x12, 0, 0, 0.0f);
         }
-        if (gPlayer.unk4D4[0]->unk00.y <= 0.92) { playerSetState(0x1B); }
+        if (gPlayer.unk4D4[0]->unk00.y <= 0.92) { playerSetState(PLAYER_STATE_LEDGE_DROP); }
         gPlayerActor.unkD8->unk188 = 1;
         break;
-    case 26:    /* 0x8016D224 */
+    case PLAYER_STATE_LEDGE_CLIMB:    /* 0x8016D224 */
         if (func_801A2944(825.0f, &gPlayerActor) != 0) {
             func_80178134(0x9A, &gPlayerActor.unk34, 0x5A, 0x80);
         }
@@ -2850,13 +2850,13 @@ void playerStateUpdate(void) {
         vec3AccScaled(&gPlayerActor.unk34, &sp28, 0.4f);
         if (gPlayerActor.unkDC->unk04 == 0x23) { playerToIdle(); }
         break;
-    case 25:    /* 0x8016D318 */
+    case PLAYER_STATE_LEDGE_GRAB:    /* 0x8016D318 */
         sp28.x = sp28.y = sp28.z = 0.0f;
         func_8015F910(&gPlayerEdgePoint, &sp28, &D_801ED3C4, 0, 0, 0, 0, 0x20,
                       gPlayer.unk4D0, gPlayer.unk4D0);
-        gPlayer.unk114.unk34.y = gPlayer.unk114.unk34.y - gPlayer.unk4A4;
+        gPlayer.probe.unk34.y = gPlayer.probe.unk34.y - gPlayer.unk4A4;
         gPlayerActor.unk58.y = 0.0f;
-        if (gPlayer.unk12 < 0xB) {
+        if (gPlayer.stateFrames < 0xB) {
             vecXZSub(&sp28, &gPlayerEdgePoint, &gPlayerActor.unk34);
             sp28.x = sp28.x * D_801EF43C;
             sp28.z = sp28.z * D_801EF43C;
@@ -2864,13 +2864,13 @@ void playerStateUpdate(void) {
             vec3AccScaled(&gPlayerActor.unk34, &sp28, 0.4f);
         }
         break;
-    case 17:    /* 0x8016D420 */
+    case PLAYER_STATE_LAND:    /* 0x8016D420 */
         if (gPlayerActor.unkDC->unk04 != 0) {
             playerToIdle();
         }
         break;
-    case 27:    /* 0x8016D444 */
-        if (gPlayer.unk12 > 3) {
+    case PLAYER_STATE_LEDGE_DROP:    /* 0x8016D444 */
+        if (gPlayer.stateFrames > 3) {
             /* One compound assignment with the macro clamp.  0x8016D474 copies
              * the compared unk070 ($f2) into the += operand ($f6), the three arms
              * add into a fresh $f0 and one store at 0x8016D528 goes through the
@@ -2882,14 +2882,14 @@ void playerStateUpdate(void) {
                      gPlayerActor.unkD8->unk058[0].unk18) / 4.0f),
                     gPlayerActor.unkD0->unk4C);
             }
-            if (gPlayerActor.unkD4->unk06 == 0x18 && gPlayer.unk12 < 6) {
+            if (gPlayerActor.unkD4->unk06 == PLAYER_STATE_EDGE_HANG && gPlayer.stateFrames < 6) {
                 func_8016049C(&gPlayerActor, 1.0f, gPlayerActor.unkD0->unk08);
             }
         }
-        if (gPlayer.unk12 == 3) {
+        if (gPlayer.stateFrames == 3) {
             playerScaleSize(&gPlayerActor.unkD8->unk058[0].unk1C, 13.0f);
             gPlayerActor.unk28 = gPlayerActor.unk28 | 1;
-            if (gPlayerActor.unkD4->unk06 == 0x18) {
+            if (gPlayerActor.unkD4->unk06 == PLAYER_STATE_EDGE_HANG) {
                 func_8016049C(&gPlayerActor, 4.0f, gPlayerActor.unkD0->unk08);
             } else {
                 func_8016049C(&gPlayerActor, -4.0f, gPlayerActor.unkD0->unk08);
@@ -2897,7 +2897,7 @@ void playerStateUpdate(void) {
         }
         break;
     case 30:    /* 0x8016D604 */
-        if (gPlayer.unk12 < 5) {
+        if (gPlayer.stateFrames < 5) {
             /* The += comes FIRST: ROM 0x8016D654 `la $a0,D_8029F9B0` + lwc1/swc1
              * 0($a0), with unk058.* and flags absolute.  cse1 anchors a symbol at
              * the first member address it sees in the block, so unk034.y has to
@@ -2911,7 +2911,7 @@ void playerStateUpdate(void) {
             gPlayerActor.unk58.z = gPlayerActor.unk58.z * 0.9;
             break;
         }
-        if (gPlayer.unk12 == 5) {
+        if (gPlayer.stateFrames == 5) {
             D_8029F978.unk28 = D_8029F978.unk28 | 1;
             func_80178134(0xA8, &gPlayerActor.unk34, 100, 0x80);
             D_8029F978.unk84.y = gPlayerActor.unk78.y;
@@ -2927,8 +2927,8 @@ void playerStateUpdate(void) {
                           D_8029F978.unkD0->unk08);
             func_801B2B58(&D_8029F978, D_8029F978.unk58.x, D_8029F978.unk58.z);
             gPlayerActor.unk58 = D_801ED3C4;
-            gPads[D_80202218].down[2] = 0;
-            gPads[D_80202218].sincePressed[2] = 1000;
+            gPads[D_80202218].down[PAD_Z] = 0;
+            gPads[D_80202218].sincePressed[PAD_Z] = 1000;
             gPlayer.unk504 = 10;
             if (gPlayerStats[18] != 0) {
                 D_8029F468.unk1A = 1;
@@ -2936,7 +2936,7 @@ void playerStateUpdate(void) {
             break;
         }
         /* 0x8016D8A4 */
-        if (playerCanEnterState(1) != 0) { playerSetState(1); }
+        if (playerCanEnterState(PLAYER_STATE_WALK) != 0) { playerSetState(PLAYER_STATE_WALK); }
         break;
     case 31:    /* 0x8016D8C4 */
         if (gPlayerStats[19] != 0 || (gPlayerStats[18] != 0 && D_8029F468.unk1A > 0x31)) {
@@ -2961,7 +2961,7 @@ void playerStateUpdate(void) {
                 D_8029F978.unk58.x = D_8029F978.unk58.x * 0.0f;
                 D_8029F978.unk58.y = D_8029F978.unk58.y * 0.0f;
                 D_8029F978.unk58.z = D_8029F978.unk58.z * 0.0f;
-                gPlayer.unk12 = 0;
+                gPlayer.stateFrames = 0;
                 break;
             }
         }
@@ -3039,26 +3039,26 @@ void playerStateUpdate(void) {
             }
         }
         break;
-    case 32:    /* 0x8016DD44 */
+    case PLAYER_STATE_CAST:    /* 0x8016DD44 */
         if (gPlayerStats[23] != 0xF) {
             gPlayerActor.unk58.x = gPlayerActor.unk58.x * 0.6;
             gPlayerActor.unk58.y = gPlayerActor.unk58.y * 0.6;
             gPlayerActor.unk58.z = gPlayerActor.unk58.z * 0.6;
         }
-        if (gPlayerActor.unkD4->unk06 == 2 && gPlayer.unk12 < 0x1E) {
+        if (gPlayerActor.unkD4->unk06 == PLAYER_STATE_AIR && gPlayer.stateFrames < 0x1E) {
             gPlayerActor.unk58.y = 0.0f;
         }
         switch (gPlayerStats[23]) {
         case -1:
         case 7: case 8: case 9: case 10:
         case 11: case 12: case 13: case 14:
-            if (gPlayer.unk12 != 8) { break; }
+            if (gPlayer.stateFrames != 8) { break; }
             func_80178134(0xB0, &gPlayerActor.unk34, 0x64, 0x80);
             func_801A9054(&gPlayerActor, 0, 1);
             gPlayerActor.unk84.y = gPlayerActor.unk78.y;
             break;
         case 0: case 1: case 2:
-            if (gPlayer.unk12 != 0xA) { break; }
+            if (gPlayer.stateFrames != 0xA) { break; }
             func_80178134(0xB0, &gPlayerActor.unk34, 0x64, 0x80);
             func_801A9054(&gPlayerActor, 2, 1);
             gPlayerActor.unk84.y = gPlayerActor.unk78.y;
@@ -3081,10 +3081,10 @@ void playerStateUpdate(void) {
          * target (expr.c safe_from_p) -> one store per statement, after the join.
          * With unkE4 copied into a local first the MEM is the target and each arm
          * stores for itself (measured). */
-        gPlayer.unk574[1].unk04 = MIN(gPlayer.unk50C * 60.0f + 60.0f, 220.0f);
-        gPlayer.unk574[1].unk10 = MIN(MAX(10.0f, gPlayer.unk50C * 200.0f - 50.0f), 200.0f);
+        gPlayer.sfx[1].unk04 = MIN(gPlayer.unk50C * 60.0f + 60.0f, 220.0f);
+        gPlayer.sfx[1].unk10 = MIN(MAX(10.0f, gPlayer.unk50C * 200.0f - 50.0f), 200.0f);
         gPlayer.unk50C = gPlayer.unk50C * 0.95;
-        if (gPads[D_80202218].down[0] != 0 && gControlMode == 1) {
+        if (gPads[D_80202218].down[PAD_A] != 0 && gControlMode == 1) {
             dv = gPlayer.unk50C + D_801ED680 * 0.06;
             if (D_801ED680 * 1.001 < dv) { dv = D_801ED680 * 1.001; }
             gPlayer.unk50C = dv;
@@ -3093,7 +3093,7 @@ void playerStateUpdate(void) {
         if (g < D_801ED680 * 0.25) { g = D_801ED680 * 0.25; }
         gPlayer.unk50C = g;
         if (gControlMode == 1) {
-            if (gPads[D_80202218].down[1] != 0) {
+            if (gPads[D_80202218].down[PAD_B] != 0) {
                 gb = gPads[D_80202218].stickMag / 300.0f;
                 gPlayerActor.unk84.x =
                     angleWrap(gb < 0.6 ? gb + 3.141592654 : 3.7415926f);
@@ -3110,7 +3110,7 @@ void playerStateUpdate(void) {
                      * the ROM pool word at 0x80108018 is 0x4075DCA7 (pi+0.7 rounded in f32). */
                     angleWrap(gc < 0.7 ? gc + 3.141592654 : 3.84159255f);
                 gPlayerActor.unk28 = gPlayerActor.unk28 | 1;
-                if (gPads[D_80202218].downPrev[1] == 0) {
+                if (gPads[D_80202218].downPrev[PAD_B] == 0) {
                     g = angleWrap(gPlayerActor.unk78.x - 3.141592654);
                     gPlayerActor.unk58.y = gPlayerActor.unk58.y +
                         gPlayer.unk50C * (1.0 - g / 1.8);
@@ -3177,7 +3177,7 @@ void playerStateUpdate(void) {
                 vec3Combine(&D_8029F978.unk34, &D_8029F978.unk34, blendb, &sp38,
                               1.0f - blendb);
             }
-            if (gPads[D_80202218].down[2] != 0 &&
+            if (gPads[D_80202218].down[PAD_Z] != 0 &&
                 D_8029F978.unkD8->unk18A == 0) {
                 D_8029F468.unk16 = 6;
                 D_8028F9C8.unk100 = &gPlayerActor.unk34;
@@ -3194,7 +3194,7 @@ void playerStateUpdate(void) {
             gPlayerActor.unk58.y = hi;
         }
         break;
-    case 34:    /* 0x8016E790 */
+    case PLAYER_STATE_TAKE_BALL:    /* 0x8016E790 */
         for (i = 0; i < 4; i++) {
             /* The two positions go to VDOT as addresses.  ROM 0x8016E794..A8
              * hoists &D_8029F978.unk34 ($s0) and &gPlayerActor.unk34 ($a0, with
@@ -3214,7 +3214,7 @@ void playerStateUpdate(void) {
                 }
             }
         }
-        if (gPlayerActor.unkD4->unk04 != 0x22) { break; }
+        if (gPlayerActor.unkD4->unk04 != PLAYER_STATE_TAKE_BALL) { break; }
         func_80160228(&gPlayerActor, 1);
         gPlayerActor.unkD8->unk058[0].unk1C = (f32)(D_8029F978.unkD8->unk058[0].unk1C + 0.05);
         func_8015F910(&gPlayerEdgePoint, &sp28, &D_801ED3C4, 0, 0, 0, 0, 0x20,
@@ -3223,7 +3223,7 @@ void playerStateUpdate(void) {
             D_8029F978.unk34 = gPlayerEdgePoint;
             D_8029F978.unk34.y = (f32)(D_8029F978.unk34.y +
                 (D_8029F978.unk30 - gPlayerActor.unkBC.x * 13.0 / 0.05));
-            playerSetState(3);
+            playerSetState(PLAYER_STATE_BALL);
             break;
         }
         sp28.x = D_802901F0.x - gPlayerEdgePoint.x;
@@ -3239,17 +3239,17 @@ void playerStateUpdate(void) {
             }
             vecXZCopy(&D_8029F978.unk34, &gPlayerActor.unk34);
         } else {
-            vec3AccScaled(&gPlayerActor.unk34, &sp28, (f32)(0.4 / gPlayer.unk12));
+            vec3AccScaled(&gPlayerActor.unk34, &sp28, (f32)(0.4 / gPlayer.stateFrames));
         }
         D_8028FBC0.y = gPlayerActor.unk34.y;
         break;
-    case 35:    /* 0x8016EAFC */
-        if (playerCanEnterState(0x19) != 0) {
-            playerSetState(0x19);
+    case PLAYER_STATE_SLIDE:    /* 0x8016EAFC */
+        if (playerCanEnterState(PLAYER_STATE_LEDGE_GRAB) != 0) {
+            playerSetState(PLAYER_STATE_LEDGE_GRAB);
             break;
         }
         if (gPlayer.unk530 == 1) { break; }
-        if (gPlayer.unk12 == 4) { func_80133B90(&gPlayerActor, 0); }
+        if (gPlayer.stateFrames == 4) { func_80133B90(&gPlayerActor, 0); }
         /* The ROM's constant is the f64 at 0x80108094 (3FB999999999999A = 0.1);
          * splat labels 0x80108090 as a .double and 0x80108098 as a .float, so the
          * real literal straddles that boundary -- same class of rodata mis-split
@@ -3298,17 +3298,17 @@ void playerStateUpdate(void) {
             }
         }
         break;
-    case 36:    /* 0x8016EDD0 */
+    case PLAYER_STATE_RIDE:    /* 0x8016EDD0 */
         gPlayerActor.unk2C->unk84 = gPlayerActor.unk84;
         func_80160228(gPlayerActor.unk2C, 1);
         D_802996E8[gPlayerActor.unk2C->unkD4->unk02].ai.unk194 = 10;
-        if (gPads[D_80202218].down[0] == 0 && gControlMode == 1) {
+        if (gPads[D_80202218].down[PAD_A] == 0 && gControlMode == 1) {
             gPlayer.unk22 = 0;
         }
         playerRideUpdate();
-        if (gPads[D_80202218].down[0] != 0 && gControlMode == 1 &&
+        if (gPads[D_80202218].down[PAD_A] != 0 && gControlMode == 1 &&
             gPlayerActor.unk2C->unkD8->unk188 != 0 && gPlayer.unk02 == 0 &&
-            gPlayer.unk12 > 5) {
+            gPlayer.stateFrames > 5) {
             if (gPlayer.unk22 == 0) {
                 func_80133998(gPlayerActor.unk2C, 10, 0, 0, 0.0f);
                 func_80133998(gPlayerActor.unk2C, 7, 0, 1, 0.0f);
@@ -3334,26 +3334,26 @@ void playerStateUpdate(void) {
         }
         /* the same statement ends case 40; jump2 cross-jumps the two copies and
          * keeps case 40's (0x80170238), so no goto is needed */
-        if (gPads[D_80202218].pressed[2] != 0 && gControlMode == 1) {
+        if (gPads[D_80202218].pressed[PAD_Z] != 0 && gControlMode == 1) {
             playerLetGoRide();
         }
         break;
     case 44:    /* 0x8016F02C */
-        if ((f32)gPlayer.unk12 <= D_801EEC04) {
-            D_8029F398[gPlayer.unk12].x = D_8029020C->act.unk34.x - gPlayerActor.unk34.x;
-            D_8029F398[gPlayer.unk12].y = D_8029020C->act.unk34.y - gPlayerActor.unk34.y;
-            D_8029F398[gPlayer.unk12].z = D_8029020C->act.unk34.z - gPlayerActor.unk34.z;
+        if ((f32)gPlayer.stateFrames <= D_801EEC04) {
+            D_8029F398[gPlayer.stateFrames].x = D_8029020C->act.unk34.x - gPlayerActor.unk34.x;
+            D_8029F398[gPlayer.stateFrames].y = D_8029020C->act.unk34.y - gPlayerActor.unk34.y;
+            D_8029F398[gPlayer.stateFrames].z = D_8029020C->act.unk34.z - gPlayerActor.unk34.z;
             /* Element unk12 + 1 through its address: indexed in place,
              * `D_8029F398[unk12 + 1].x`, this block is three instructions
              * longer (measured). */
-            (&D_8029F398[gPlayer.unk12 + 1])->x = D_8029020C->act.unk34.x - gPlayerActor.unk34.x;
-            (&D_8029F398[gPlayer.unk12 + 1])->y = D_8029020C->act.unk34.y - gPlayerActor.unk34.y;
-            (&D_8029F398[gPlayer.unk12 + 1])->z = D_8029020C->act.unk34.z - gPlayerActor.unk34.z;
-            pick = gPlayer.unk12;
+            (&D_8029F398[gPlayer.stateFrames + 1])->x = D_8029020C->act.unk34.x - gPlayerActor.unk34.x;
+            (&D_8029F398[gPlayer.stateFrames + 1])->y = D_8029020C->act.unk34.y - gPlayerActor.unk34.y;
+            (&D_8029F398[gPlayer.stateFrames + 1])->z = D_8029020C->act.unk34.z - gPlayerActor.unk34.z;
+            pick = gPlayer.stateFrames;
         } else if (D_8029020C != NULL) {
             D_8029020C->unk164 = 0;
             D_8029020C->act.unk58.x = D_8029020C->act.unk58.y = D_8029020C->act.unk58.z = 0.0f;
-            pick = (s32)((D_801EEC04 + D_801EEC04) - (f32)gPlayer.unk12 + 1.0f);
+            pick = (s32)((D_801EEC04 + D_801EEC04) - (f32)gPlayer.stateFrames + 1.0f);
             if (pick >= 0) {
                 /* The element through its address again.  0x8016F1BC: `la $v1`
                  * sits between the first shift and the rest of pick*12, and the
@@ -3435,14 +3435,14 @@ void playerStateUpdate(void) {
                         D_802996E8[i].actor.unk22 = 10;
                         D_802996E8[i].ai.unk198 = D_802996E8[i].ai.unk198 | 0x400;
                         D_8029020C->unk164 = 0;
-                        if (D_801EEC04 >= (f32)gPlayer.unk12) {
-                            D_801EEC04 = (f32)gPlayer.unk12;
+                        if (D_801EEC04 >= (f32)gPlayer.stateFrames) {
+                            D_801EEC04 = (f32)gPlayer.stateFrames;
                         }
                         D_802901FC = 1;
                     }
                 }
                 if ((D_802996E8[i].ai.unk198 & 0x400) != 0) {
-                    ta = (f32)gPlayer.unk12 / (D_801EEC04 + D_801EEC04);
+                    ta = (f32)gPlayer.stateFrames / (D_801EEC04 + D_801EEC04);
                     vec3Combine(&D_802996E8[i].actor.unk34, &D_8029020C->act.unk34, ta,
                                   &D_802996E8[i].actor.unk34, 1.0f - ta);
                 }
@@ -3455,14 +3455,14 @@ void playerStateUpdate(void) {
                         if (vec3DistSq(&in->unk18.unk0C, &D_8029020C->act.unk34) <
                             256.0f) {
                             in->unk0F = 10;
-                            if (D_801EEC04 >= (f32)gPlayer.unk12) {
-                                D_801EEC04 = (f32)gPlayer.unk12;
+                            if (D_801EEC04 >= (f32)gPlayer.stateFrames) {
+                                D_801EEC04 = (f32)gPlayer.stateFrames;
                             }
                             D_802901FC = 1;
                         }
                     }
                     if (in->unk0F == 10) {
-                        tb = (f32)gPlayer.unk12 / (D_801EEC04 + D_801EEC04);
+                        tb = (f32)gPlayer.stateFrames / (D_801EEC04 + D_801EEC04);
                         vec3Combine(&in->unk18.unk0C, &D_8029020C->act.unk34, tb, &in->unk18.unk0C,
                                       1.0f - tb);
                         on->unkC0.x = on->unkC0.y = on->unkC0.z = 0.0f;
@@ -3486,11 +3486,11 @@ void playerStateUpdate(void) {
                 D_8029020C->act.unkD8->unk18A != 0) {
                 D_8029020C->unk164 = 0;
                 D_8029020C->act.unk58.x = D_8029020C->act.unk58.y = D_8029020C->act.unk58.z = 0.0f;
-                if (D_801EEC04 >= (f32)gPlayer.unk12) { D_801EEC04 = (f32)gPlayer.unk12; }
+                if (D_801EEC04 >= (f32)gPlayer.stateFrames) { D_801EEC04 = (f32)gPlayer.stateFrames; }
                 D_802901FC = 1;
             }
         }
-        if (D_801EEC04 + D_801EEC04 + 1.0f <= (f32)gPlayer.unk12) {
+        if (D_801EEC04 + D_801EEC04 + 1.0f <= (f32)gPlayer.stateFrames) {
             for (i = 0; i < D_801F0198; i++) {
                 if ((D_802996E8[i].ai.unk198 & 0x400) != 0) {
                     func_80195D50(&D_802996E8[i]);
@@ -3502,7 +3502,7 @@ void playerStateUpdate(void) {
                 }
             }
         }
-        if (D_801EEC04 + D_801EEC04 + 2.0f <= (f32)gPlayer.unk12) {
+        if (D_801EEC04 + D_801EEC04 + 2.0f <= (f32)gPlayer.stateFrames) {
             ac = D_8029020C;
             D_8029020C = NULL;
             ac->act.unk24 = 1;
@@ -3560,56 +3560,56 @@ void playerStateUpdate(void) {
          * register (as one `cx` it conflicted with $v0..$a3 across both uses and
          * went to $t0).  Written in place at both, as case 41 writes the same
          * record; a local at either site alone is byte-identical. */
-        func_80145298(gPlayer.unk4F0->unkC8->unk0C->unk34,
-                      gPlayer.unk4F0->unkDC->unk4C,
-                      gPlayer.unk4F0->unkDC->unk48[gPlayer.unk4F0->unkDC->unk02].unk00,
-                      gPlayer.unk4F0->unkDC->unk48[gPlayer.unk4F0->unkDC->unk02].unk02,
-                      gPlayer.unk4F0->unkDC->unk0C);
+        func_80145298(gPlayer.ridden->unkC8->unk0C->unk34,
+                      gPlayer.ridden->unkDC->unk4C,
+                      gPlayer.ridden->unkDC->unk48[gPlayer.ridden->unkDC->unk02].unk00,
+                      gPlayer.ridden->unkDC->unk48[gPlayer.ridden->unkDC->unk02].unk02,
+                      gPlayer.ridden->unkDC->unk0C);
         sp28.x = 0.0f;
         sp28.y = 9.0f;
-        sp28.z = sqrtf(gPlayer.unk4F0->unk58.x * gPlayer.unk4F0->unk58.x +
-                       gPlayer.unk4F0->unk58.z * gPlayer.unk4F0->unk58.z) - 8.0f;
+        sp28.z = sqrtf(gPlayer.ridden->unk58.x * gPlayer.ridden->unk58.x +
+                       gPlayer.ridden->unk58.z * gPlayer.ridden->unk58.z) - 8.0f;
         quatToAxisAngle(&q48, &gPlayerActor.unk9C);
-        vec3RotateAxisAngle(&gPlayer.unk4F4, &sp28, &q48);
+        vec3RotateAxisAngle(&gPlayer.rideOffset, &sp28, &q48);
         /* 0x8016FCAC..0x8016FCE4: the index is loaded first, scaled, the ActCol
          * pointer added to it, and three words copied from +0x58 off the sum.
          * That is the element reached through its address, as case 44 reaches
-         * D_8029F398's; `unk058[gPlayer.unk500].unk00` adds the other way round and
+         * D_8029F398's; `unk058[gPlayer.rideSphere].unk00` adds the other way round and
          * ten instructions differ (measured). */
-        gPlayerActor.unk34 = (&gPlayer.unk4F0->unkD8->unk058[gPlayer.unk500])->unk00;
-        vec3RotateQuat(&sp28, &gPlayer.unk4F4, &gPlayer.unk4F0->unk9C);
+        gPlayerActor.unk34 = (&gPlayer.ridden->unkD8->unk058[gPlayer.rideSphere])->unk00;
+        vec3RotateQuat(&sp28, &gPlayer.rideOffset, &gPlayer.ridden->unk9C);
         gPlayerActor.unk34.x = gPlayerActor.unk34.x + sp28.x;
         gPlayerActor.unk34.y = gPlayerActor.unk34.y + sp28.y;
         gPlayerActor.unk34.z = gPlayerActor.unk34.z + sp28.z;
-        gPlayer.unk4F0->unk84.y = gPlayerActor.unk84.y;
-        gPlayerActor.unk84.y = gPlayerActor.unk78.y = gPlayer.unk4F0->unk78.y;
+        gPlayer.ridden->unk84.y = gPlayerActor.unk84.y;
+        gPlayerActor.unk84.y = gPlayerActor.unk78.y = gPlayer.ridden->unk78.y;
         /* The macro clamp, with the lower bound added on the right: written
          * `D_801EF448 + MIN(..)` the add.s at 0x8016FE3C and 0x8016FE64 come
          * out with their operands exchanged (measured). */
         m = MIN(MAX(gPads[D_80202218].stickMag / 24.0f, 0.0f),
                    D_801EF44C - D_801EF448) + D_801EF448;
         D_801EF444 = m;
-        if (gPlayer.unk4F0->unkDC->unk02 == 0xF) {
+        if (gPlayer.ridden->unkDC->unk02 == 0xF) {
             /* 0x8016FEB0..0x8016FEFC: the flag is the ENT's unk28, not the Actor's,
              * and it is cleared around the call and set again after it. */
-            gPlayer.unk4F0->unkDC->unk0C =
-                (f32)(gPlayer.unk4F0->unkDC->unk48[0xF].unk04 * m);
-            gPlayer.unk4F0->unk28 = gPlayer.unk4F0->unk28 & ~0x1000000;
-            func_8016049C(gPlayer.unk4F0, gPlayer.unk4F0->unkD0->unk04,
-                          (f32)(gPlayer.unk4F0->unkD0->unk0C * m));
-            gPlayer.unk4F0->unk28 = gPlayer.unk4F0->unk28 | 0x1000000;
+            gPlayer.ridden->unkDC->unk0C =
+                (f32)(gPlayer.ridden->unkDC->unk48[0xF].unk04 * m);
+            gPlayer.ridden->unk28 = gPlayer.ridden->unk28 & ~0x1000000;
+            func_8016049C(gPlayer.ridden, gPlayer.ridden->unkD0->unk04,
+                          (f32)(gPlayer.ridden->unkD0->unk0C * m));
+            gPlayer.ridden->unk28 = gPlayer.ridden->unk28 | 0x1000000;
         } else {
             gPlayerActor.unk28 &= ~8;
-            if (131.0f <= gPlayer.unk4F0->unkDC->unk4C &&
-                gPlayer.unk4F0->unkDC->unk4C <= 172.0f) {
-                sp28.x = gPlayer.unk4F0->unkD8->unk058[1].unk00.x - gPlayer.unk4F0->unk34.x;
-                sp28.y = gPlayer.unk4F0->unkD8->unk058[1].unk00.y - gPlayer.unk4F0->unk34.y;
-                sp28.z = gPlayer.unk4F0->unkD8->unk058[1].unk00.z - gPlayer.unk4F0->unk34.z;
+            if (131.0f <= gPlayer.ridden->unkDC->unk4C &&
+                gPlayer.ridden->unkDC->unk4C <= 172.0f) {
+                sp28.x = gPlayer.ridden->unkD8->unk058[1].unk00.x - gPlayer.ridden->unk34.x;
+                sp28.y = gPlayer.ridden->unkD8->unk058[1].unk00.y - gPlayer.ridden->unk34.y;
+                sp28.z = gPlayer.ridden->unkD8->unk058[1].unk00.z - gPlayer.ridden->unk34.z;
                 vec3Normalize(&sp28);
-                vec3AddScaled(&sp38, &gPlayer.unk4F0->unk34, &sp28, 13.0f);
-                vec3AddScaled(&sp28, &gPlayer.unk4F0->unkD8->unk058[1].unk00, &sp28, 13.0f);
-                if (gPlayer.unk4F0->unkDC->unk4C <
-                    gPlayer.unk4F0->unkDC->unk48[gPlayer.unk4F0->unkDC->unk02].unk04 + 131.0f) {
+                vec3AddScaled(&sp38, &gPlayer.ridden->unk34, &sp28, 13.0f);
+                vec3AddScaled(&sp28, &gPlayer.ridden->unkD8->unk058[1].unk00, &sp28, 13.0f);
+                if (gPlayer.ridden->unkDC->unk4C <
+                    gPlayer.ridden->unkDC->unk48[gPlayer.ridden->unkDC->unk02].unk04 + 131.0f) {
                     if (D_801EEBD4 != NULL) {
                         if (D_801EEBD4->prev != NULL) {
                             func_801BB064(D_801EEBD4);
@@ -3624,11 +3624,11 @@ void playerStateUpdate(void) {
             }
             for (i = 0; i < D_801F0198; i++) {
                 if (D_802996E8[i].actor.unk22 == 1 &&
-                    &D_802996E8[i].actor != gPlayer.unk4F0) {
+                    &D_802996E8[i].actor != gPlayer.ridden) {
                     if (vec3Dist(&D_802996E8[i].actor.unk34,
-                                      &gPlayer.unk4F0->unkD8->unk058[1].unk00) <=
+                                      &gPlayer.ridden->unkD8->unk058[1].unk00) <=
                         D_802996E8[i].actor.unk30 +
-                            gPlayer.unk4F0->unkD8->unk058[1].unk18 + 5.0f) {
+                            gPlayer.ridden->unkD8->unk058[1].unk18 + 5.0f) {
                         func_80195D50(&D_802996E8[i]);
                     }
                 }
@@ -3638,14 +3638,14 @@ void playerStateUpdate(void) {
         axisAngleToQuat(&q48, &D_801ED3E0);
         quatMul(&gPlayerActor.unk9C, &q48, &gPlayerActor.unk9C);
         /* unk036 (ROM 0x801701C0 lbu +0x36), not unk03A. */
-        if (gPads[D_80202218].pressed[0] != 0 &&
-            gPlayer.unk4F0->unkD8->unk188 != 0) {
-            func_80133998(gPlayer.unk4F0, 0, 0, 0, 0.0f);
-            func_80133998(gPlayer.unk4F0, 0xF, 1, 1,
-                          gPlayer.unk4F0->unkDC->unk48[0xF].unk04 *
+        if (gPads[D_80202218].pressed[PAD_A] != 0 &&
+            gPlayer.ridden->unkD8->unk188 != 0) {
+            func_80133998(gPlayer.ridden, 0, 0, 0, 0.0f);
+            func_80133998(gPlayer.ridden, 0xF, 1, 1,
+                          gPlayer.ridden->unkDC->unk48[0xF].unk04 *
                               D_801EF444);
         }
-        if (gPads[D_80202218].pressed[2] != 0 && gControlMode == 1) {
+        if (gPads[D_80202218].pressed[PAD_Z] != 0 && gControlMode == 1) {
             playerLetGoRide();
         }
         break;
@@ -3661,11 +3661,11 @@ void playerStateUpdate(void) {
                     (gPlayerActor.unkDC->unk48[gPlayerActor.unkDC->unk02].unk02 -
                      gPlayerActor.unkDC->unk48[gPlayerActor.unkDC->unk02].unk00) * 0.6) {
                 func_80133998(&gPlayerActor, 0x2A, 1, 1, 0.0f);
-                gPlayerActor.unkD4->unk04 = 0;
+                gPlayerActor.unkD4->unk04 = PLAYER_STATE_IDLE;
             }
         }
         break;
-    case 42:    /* 0x8017035C */
+    case PLAYER_STATE_LOCATE:    /* 0x8017035C */
         /* sp28 = the platform's position - the player's, by VSUB with both as
          * addresses: in the object loop the ROM hoists the ADDRESS of the
          * player's .x ($a3, `lwc1 0($a3)`) and the VALUES of .y/.z ($f4/$f6),
@@ -3677,14 +3677,14 @@ void playerStateUpdate(void) {
         sp28.z = 0.0f;
         vec3RotateY(&sp28, &sp28, D_8028F8E0.unk78.y);
         for (i = 0; i < 2; i++) {
-            if (gPlayer.unk568[i] != NULL) {
-                vecXZAdd(&gPlayer.unk568[i]->unk0C, &gPlayerActor.unk34, &sp28);
-                gPlayer.unk568[i]->unk0C.y = gPlayerActor.unk34.y + 20.0f;
+            if (gPlayer.thought[i] != NULL) {
+                vecXZAdd(&gPlayer.thought[i]->unk0C, &gPlayerActor.unk34, &sp28);
+                gPlayer.thought[i]->unk0C.y = gPlayerActor.unk34.y + 20.0f;
             }
         }
         if (gPlayerActor.unkDC->unk02 >= 0x30 && gPlayerActor.unkDC->unk02 <= 0x31) {
             for (i = 0; i < 2; i++) {
-                pp = gPlayer.unk568[i];
+                pp = gPlayer.thought[i];
                 if (pp != NULL) {
                     /* 0x80170418..28: `lh unk18` after the multiply has
                      * started, `addiu -0x30` on it, then the subtraction.  The
@@ -3716,22 +3716,22 @@ void playerStateUpdate(void) {
                  * (0x8017049C).  With the chain the other way round
                  * (unk18 = unk1A = ..) two instructions differ (measured). */
                 v = 1.0f;
-                gPlayer.unk568[1]->unk1A = gPlayer.unk568[1]->unk18 =
-                    MAX(0.0f, (f32)gPlayer.unk568[1]->unk18 +
+                gPlayer.thought[1]->unk1A = gPlayer.thought[1]->unk18 =
+                    MAX(0.0f, (f32)gPlayer.thought[1]->unk18 +
                               sineWave(v, (f32)D_802004E0, 0) * 16.0f);
             }
             if (func_801A2944(776.0f, &gPlayerActor) != 0) {
                 func_80178134((s16)(0xB2 - gPlayer.unk564), &gPlayerActor.unk34, 100, 0x80);
             }
-            if (gPlayerActor.unkD4->unk06 == 2 || gPlayerActor.unkD4->unk06 == 0x20) {
+            if (gPlayerActor.unkD4->unk06 == PLAYER_STATE_AIR || gPlayerActor.unkD4->unk06 == PLAYER_STATE_CAST) {
                 gPlayerActor.unk58.y = (f32)(gPlayerActor.unk58.y * 0.5);
             }
             /* 0x801705BC..0x8017064C: .L80170650 is reached two ways -- either the
              * first conjunction holds, or (at .L8017060C) gPlayer.unk564 == 1 with
              * Pad.unk01A[5] == 0. The second arm was missing entirely. */
-            if ((gPlayer.unk564 == 0 && gPads[D_80202218].down[1] == 0 &&
+            if ((gPlayer.unk564 == 0 && gPads[D_80202218].down[PAD_B] == 0 &&
                  D_8029F468.unk1E != 2) ||
-                (gPlayer.unk564 == 1 && gPads[D_80202218].down[5] == 0)) {
+                (gPlayer.unk564 == 1 && gPads[D_80202218].down[PAD_R] == 0)) {
                 if (gPlayerActor.unkDC->unk02 == 0x31) {
                     gPlayerActor.unkDC->unk08 = 0;
                     func_80133998(&gPlayerActor, 0x32, 0, 1, 1.0f);
@@ -3776,7 +3776,7 @@ void playerStateUpdate(void) {
                 sp28.y = D_8029F978.unk34.y - gPlayerActor.unk34.y;
                 sp28.z = D_8029F978.unk34.z - gPlayerActor.unk34.z;
                 if ((D_80297BEC & 0x80) == 0 &&
-                    gPads[D_80202218].pressed[5] != 0 &&
+                    gPads[D_80202218].pressed[PAD_R] != 0 &&
                     D_8029F468.unk15C <= 0.9 &&
                     (D_8029F468.unk04 == NULL ||
                      D_8029F468.unk04->actor.unk20 == 0x1C ||
@@ -3787,7 +3787,7 @@ void playerStateUpdate(void) {
                     gPlayerStats[23] = D_801F1A98[D_8029F468.unk1F];
                     gPlayerStats[24] = D_801F1A98[D_8029F468.unk1F];
                     gPlayer.unk556 = -1;
-                    playerSetState(0x20);
+                    playerSetState(PLAYER_STATE_CAST);
                     break;
                 }
             } else {
@@ -3845,14 +3845,14 @@ void playerStateUpdate(void) {
                         if (ob->unk18 == 8 &&
                             (gGameState[0].unk05[2] != 0 ||
                              (gGameState[0].unk05[3] == 0 &&
-                              gPlayer.unk12 % 0x3C > 0x1D))) {
+                              gPlayer.stateFrames % 0x3C > 0x1D))) {
                             VSUB(&sp28, &ob->act.unk34, &gPlayerActor.unk34);
                             break;
                         }
                         if (ob->unk18 == 7 &&
                             (gGameState[0].unk05[3] != 0 ||
                              (gGameState[0].unk05[2] == 0 &&
-                              gPlayer.unk12 % 0x3C < 0x1E))) {
+                              gPlayer.stateFrames % 0x3C < 0x1E))) {
                             VSUB(&sp28, &ob->act.unk34, &gPlayerActor.unk34);
                             break;
                         }
@@ -3860,14 +3860,14 @@ void playerStateUpdate(void) {
                         if (ob->unk18 == 10 &&
                             (gGameState[0].unk05[4] != 0 ||
                              (gGameState[0].unk05[5] == 0 &&
-                              gPlayer.unk12 % 0x3C > 0x1D))) {
+                              gPlayer.stateFrames % 0x3C > 0x1D))) {
                             VSUB(&sp28, &ob->act.unk34, &gPlayerActor.unk34);
                             break;
                         }
                         if (ob->unk18 == 9 &&
                             (gGameState[0].unk05[5] != 0 ||
                              (gGameState[0].unk05[4] == 0 &&
-                              gPlayer.unk12 % 0x3C < 0x1E))) {
+                              gPlayer.stateFrames % 0x3C < 0x1E))) {
                             VSUB(&sp28, &ob->act.unk34, &gPlayerActor.unk34);
                             break;
                         }
@@ -3878,8 +3878,8 @@ void playerStateUpdate(void) {
             }
             w = sqrtf(sp28.x * sp28.x + sp28.z * sp28.z);
             if (gPlayerActor.unkDC->unk02 == 0x31) {
-                if ((gPlayer.unk564 == 1 && gPads[D_80202218].down[5] != 0) ||
-                    ((gPads[D_80202218].down[1] != 0 || D_8029F468.unk1E == 2) &&
+                if ((gPlayer.unk564 == 1 && gPads[D_80202218].down[PAD_R] != 0) ||
+                    ((gPads[D_80202218].down[PAD_B] != 0 || D_8029F468.unk1E == 2) &&
                      gPlayer.unk564 == 0)) {
                     vq = 3.0e2f / sqrtf(sp28.x * sp28.x + sp28.y * sp28.y +
                                            sp28.z * sp28.z);
@@ -3923,7 +3923,7 @@ void playerStateUpdate(void) {
              * and $v1 in the first loop above -- one pseudo cannot be in two hard
              * registers, so these are not that loop's variables. */
             for (i = 0; i < 2; i++) {
-                pq = gPlayer.unk568[i];
+                pq = gPlayer.thought[i];
                 if (pq != NULL) {
                     svb = (s16)((u16)pq->unk24.desc.unk0A >> 1);
                     pq->unk24.desc.unk0A = svb;
@@ -3943,17 +3943,17 @@ void playerStateUpdate(void) {
         break;
     case 43:    /* 0x801710D4 */
         if ((D_801E7460 == 0 && gPlayerActor.unkDC->unk02 == 0x40 &&
-             D_8029F468.unk160 > -0x10 && gPads[D_80202218].pressed[5] != 0) ||
-            (D_8029F468.unk160 == 0 && gPads[D_80202218].down[5] != 0)) {
+             D_8029F468.unk160 > -0x10 && gPads[D_80202218].pressed[PAD_R] != 0) ||
+            (D_8029F468.unk160 == 0 && gPads[D_80202218].down[PAD_R] != 0)) {
             func_801B3CA8();
-            gPlayer.unk12 = 0;
+            gPlayer.stateFrames = 0;
         }
         if (gPlayerActor.unkDC->unk08 != 0 &&
             (gPlayerActor.unkDC->unk02 == 0x40 || gPlayerActor.unkDC->unk02 == 0xE)) {
-            if (gPlayer.unk12 >= 0x3F ||
+            if (gPlayer.stateFrames >= 0x3F ||
                 !((gPads[D_80202218].stickMag == 0.0f ||
-                   gPads[D_80202218].down[5] != 0 || D_8029F468.unk160 < -0x11) &&
-                  (D_801E7460 == 0 || gPlayer.unk12 < 0x1A))) {
+                   gPads[D_80202218].down[PAD_R] != 0 || D_8029F468.unk160 < -0x11) &&
+                  (D_801E7460 == 0 || gPlayer.stateFrames < 0x1A))) {
                 gPlayerActor.unkDC->unk08 = 0;
                 if (D_801E7460 != 0) {
                     func_80133998(&gPlayerActor, 3, 0, 1, 1.2f);
@@ -3972,8 +3972,8 @@ void playerStateUpdate(void) {
         }
         if (gPlayerActor.unkDC->unk04 == 0x42 ||
             (gPlayerActor.unkDC->unk04 == 0x11 && gPlayerActor.unkDC->unk02 != 0xE)) {
-            gPlayerActor.unkD4->unk04 = 3;
-            gPlayer.unk12 = 0;
+            gPlayerActor.unkD4->unk04 = PLAYER_STATE_BALL;
+            gPlayer.stateFrames = 0;
         }
         if (func_801A2944(1289.0f, &gPlayerActor) != 0) {
             func_80178134(0x94, &gPlayerActor.unk34, 0x78,
@@ -3985,11 +3985,11 @@ void playerStateUpdate(void) {
         }
         if (gPlayerActor.unkDC->unk02 == 0x41 &&
             5.0f < gPads[D_80202218].stickMag) {
-            gPlayerActor.unkD4->unk04 = 3;
-            gPlayer.unk12 = 0;
+            gPlayerActor.unkD4->unk04 = PLAYER_STATE_BALL;
+            gPlayer.stateFrames = 0;
         }
         break;
-    case 10:   /* straight to the tail */
+    case PLAYER_STATE_CROUCH_END:   /* straight to the tail */
     case 12:   /* straight to the tail */
     case 13:   /* straight to the tail */
     case 15:   /* straight to the tail */
@@ -4031,21 +4031,21 @@ void playerStateUpdate(void) {
             D_8029F978.unkD8->unk18A != 8 && D_8029F978.unk64.y < -14.25) {
             D_8029F468.unk00 = 0x1E;
             D_8029F468.unk1E = 2;
-            func_801785E0(gPlayer.unk574, 0x114, 0x64, &gPlayerActor.unk34, 0x8C);
+            func_801785E0(gPlayer.sfx, 0x114, 0x64, &gPlayerActor.unk34, 0x8C);
         }
         if (D_8029F468.unk18 >= 0x29) {
             D_8029F468.unk00 = 0x1E;
             D_8029F468.unk1E = 2;
-            func_801785E0(gPlayer.unk574, 0x114, 0x64, &gPlayerActor.unk34, 0x8C);
+            func_801785E0(gPlayer.sfx, 0x114, 0x64, &gPlayerActor.unk34, 0x8C);
         }
     }
-    if (gPlayerActor.unkD8->unk188 == 1 && gPlayer.unk18 == 0 &&
-        func_8015C4C8() == 0 && gPlayer.unk546 == 0) {
+    if (gPlayerActor.unkD8->unk188 == 1 && gPlayer.contactPrev == 0 &&
+        func_8015C4C8() == 0 && gPlayer.otherGlove == 0) {
         if (gPlayerActor.unk64.y < -7.0) {
             if (gPlayerActor.unk58.y == -15.0) {
                 func_80133998(&gPlayerActor, 0x50, 0, 0, 0.0f);
                 func_80133998(&gPlayerActor, 0x2A, 1, 1, 0.0f);
-                gPlayer.unk00 = 0x438;
+                gPlayer.stateLock = 0x438;
             }
             sp28 = gPlayerActor.unk34;
             sp28.y = sp28.y - 1.0e1f;
@@ -4074,7 +4074,7 @@ void playerStateUpdate(void) {
  * which it calls in the middle.
  *
  *   before  the turn while running (state 1) and the lean decay; the fall
- *           damage tests (gPlayer.unk28 counts frames of falling); the
+ *           damage tests (gPlayer.fallFrames counts frames of falling); the
  *           two looping sounds; mass and flag 0x10000000 by level and
  *           state; a dozen countdowns in gPlayer; the squash-and-stretch
  *           table D_801EEC14[]; the invulnerable blink (unk1E, gPlayerStats[21]);
@@ -4157,7 +4157,7 @@ void playerUpdate(void) {
     s32 ang;
 
     playerFootprintUpdate();
-    if (gPlayerActor.unkD4->unk04 == 1 && gPlayerActor.unk74 > 2.5) {
+    if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_WALK && gPlayerActor.unk74 > 2.5) {
         f = angleDiff(gPlayerActor.unk84.y, gPlayerActor.unk78.y) * D_801EEBE8;
         if (ABS(f) > 0.08) {
             gPlayerActor.unk84.z = angleWrap(f);
@@ -4176,44 +4176,44 @@ void playerUpdate(void) {
     }
     if (((gPlayerActor.unk28 & 0x8000) && gPlayerActor.unk64.y < -10.5) || gPlayerActor.unk64.y < -14.25) {
         if (gPlayerActor.unkD8->unk18A != 0 && gPlayerActor.unkD8->unk18A != 8) {
-            if (gPlayer.unk28 > 0x10) {
+            if (gPlayer.fallFrames > 0x10) {
                 if (func_80176C3C() == 0) {
                     playerDamage(2, -1);
                 }
-            } else if (gPlayer.unk28 > 8) {
+            } else if (gPlayer.fallFrames > 8) {
                 if (func_80176C3C() == 0) {
                     playerDamage(2, 1);
                 }
             }
         }
     }
-    if (gPlayer.unk28 > 0x10) {
+    if (gPlayer.fallFrames > 0x10) {
         if (gPlayerActor.unkCC->unk00 == -1.0f ||
             (gPlayerActor.unk2C != NULL && gPlayerActor.unk2C->unkCC->unk00 == -1.0f)) {
             playerDie(2);
         }
     }
     for (i = 0; i < 2; i++) {
-        if (gPlayer.unk574[i].handle != 0) {
-            func_80178760(&gPlayer.unk574[i]);
+        if (gPlayer.sfx[i].handle != 0) {
+            func_80178760(&gPlayer.sfx[i]);
             if (i == 0) {
-                if (gPlayer.unk574[0].unk12 == 0xA0) {
-                    if (gPlayer.unk1E == 0) {
+                if (gPlayer.sfx[0].unk12 == 0xA0) {
+                    if (gPlayer.deathTimer == 0) {
                         if (gPlayerActor.unkD4->unk09 != 0 || gPlayerActor.unkD8->unk188 != 0) {
-                            func_80178704(&gPlayer.unk574[0]);
+                            func_80178704(&gPlayer.sfx[0]);
                         }
                     }
-                } else if (gPlayer.unk574[0].unk04 != 0) {
-                    gPlayer.unk574[0].unk04--;
+                } else if (gPlayer.sfx[0].unk04 != 0) {
+                    gPlayer.sfx[0].unk04--;
                 } else {
-                    func_80178704(&gPlayer.unk574[0]);
+                    func_80178704(&gPlayer.sfx[0]);
                 }
             } else if (gPlayerActor.unkD4->unk04 != 0x21 && gPlayerStats[10] == 0) {
-                func_80178704(&gPlayer.unk574[1]);
+                func_80178704(&gPlayer.sfx[1]);
             }
         }
     }
-    if (gGameState[0].level == 0x28 || gPlayerActor.unkD4->unk04 == 0x18 || gPlayerActor.unkD4->unk04 == 0x19) {
+    if (gGameState[0].level == 0x28 || gPlayerActor.unkD4->unk04 == PLAYER_STATE_EDGE_HANG || gPlayerActor.unkD4->unk04 == PLAYER_STATE_LEDGE_GRAB) {
         gPlayerActor.unkD0->unk00 = 999999.0f;
         gPlayerActor.unk28 |= 0x10000000;
     } else {
@@ -4230,11 +4230,11 @@ void playerUpdate(void) {
     } else if (gPlayer.unk572 != 0) {
         gPlayer.unk572--;
     }
-    if (gPlayerActor.unkD4->unk04 != 0x2A || gPlayer.unk1E != 0) {
+    if (gPlayerActor.unkD4->unk04 != PLAYER_STATE_LOCATE || gPlayer.deathTimer != 0) {
         for (i = 0; i < 2; i++) {
-            if (gPlayer.unk568[i] != NULL) {
-                func_8014ACB4(gPlayer.unk568[i]);
-                jfree((void **)&gPlayer.unk568[i]);
+            if (gPlayer.thought[i] != NULL) {
+                func_8014ACB4(gPlayer.thought[i]);
+                jfree((void **)&gPlayer.thought[i]);
             }
         }
     }
@@ -4254,8 +4254,8 @@ void playerUpdate(void) {
             }
         }
     }
-    if (gPlayerActor.unkD8->unk188 == 0 && !(gPlayerActor.unk28 & 0x2000) && gPlayerActor.unkD4->unk04 != 0x23 &&
-        gPlayer.unk546 == 0) {
+    if (gPlayerActor.unkD8->unk188 == 0 && !(gPlayerActor.unk28 & 0x2000) && gPlayerActor.unkD4->unk04 != PLAYER_STATE_SLIDE &&
+        gPlayer.otherGlove == 0) {
         if (VEC_LEN(&gPlayer.unk4A8) == 0.0f) {
             VEC_SCALE_XZ(&gPlayerActor.unk58, 0.7);
         }
@@ -4281,17 +4281,17 @@ void playerUpdate(void) {
         gPlayerActor.unkD8->unk058[0].unk18 = gPlayerActor.unkD8->unk058[0].unk1C;
         gPlayerActor.unkCC->unk08 = gPlayerActor.unkD8->unk058[0].unk18 * 0.6;
     }
-    if (gPlayer.unk1E != 0) {
+    if (gPlayer.deathTimer != 0) {
         if (((gPlayerActor.unkD8->unk18A & 1) || (gPlayerActor.unkD8->unk18A & 2)) && gPlayerActor.unkDC->unk02 == 5) {
             func_80133998(&gPlayerActor, 0x26, 0, 0, 0.0f);
         }
         gPlayerStats[21] = 1;
-        gPlayer.unk28 = 0;
-        if (--gPlayer.unk1E == 0) {
+        gPlayer.fallFrames = 0;
+        if (--gPlayer.deathTimer == 0) {
             playerLoseLife();
         }
         func_80174D4C();
-        if (gPlayerActor.unkD8->unk000[0] != NULL && gPlayer.unk1E < 0x46) {
+        if (gPlayerActor.unkD8->unk000[0] != NULL && gPlayer.deathTimer < 0x46) {
             func_801B33A0(&gPlayerActor, &sp48, &i);
             gPlayerActor.unk28 |= 0x4000;
             func_8014A040(&gPlayerActor, &sp18, sp48);
@@ -4308,8 +4308,8 @@ void playerUpdate(void) {
             }
         }
     }
-    if (gPlayer.unk1C != 0) {
-        gPlayer.unk1C--;
+    if (gPlayer.inputLock != 0) {
+        gPlayer.inputLock--;
     }
     if (func_8015C4C8() != 0) {
         a = &D_8029F978;
@@ -4318,29 +4318,29 @@ void playerUpdate(void) {
     } else {
         a = &gPlayerActor;
     }
-    if ((gPlayerActor.unkD4->unk04 != 0x23 || gPlayerActor.unkCC->unk00 == -1.0f) && gPlayerActor.unkD4->unk04 != 0x21 &&
+    if ((gPlayerActor.unkD4->unk04 != PLAYER_STATE_SLIDE || gPlayerActor.unkCC->unk00 == -1.0f) && gPlayerActor.unkD4->unk04 != 0x21 &&
         a->unkD8->unk188 == 0 &&
         (((gPlayerActor.unk28 & 0x8000) && a->unk58.y < -10.5) || a->unk58.y < -14.25)) {
-        gPlayer.unk28++;
-        if (a == &gPlayerActor && gPlayer.unk28 > 0xF) {
-            if (gPlayer.unk574[0].handle == 0) {
-                func_801785E0(&gPlayer.unk574[0], 0xA0, 0x64, &a->unk34, 0x80);
+        gPlayer.fallFrames++;
+        if (a == &gPlayerActor && gPlayer.fallFrames > 0xF) {
+            if (gPlayer.sfx[0].handle == 0) {
+                func_801785E0(&gPlayer.sfx[0], 0xA0, 0x64, &a->unk34, 0x80);
             }
-            if (gPlayer.unk546 == 0) {
+            if (gPlayer.otherGlove == 0) {
                 func_80133998(a, 5, 1, 0, 0.0f);
-                gPlayer.unk2C = 1;
-                gPlayerActor.unkD4->unk04 = 2;
-                gPlayer.unk14 = -1;
+                gPlayer.airJumpUsed = 1;
+                gPlayerActor.unkD4->unk04 = PLAYER_STATE_AIR;
+                gPlayer.gait = -1;
             }
             if (D_8028F9C8.unk1C8 == 0) {
                 D_8028F9C8.unk1C8 = 1;
             }
         }
-    } else if (gPlayer.unk1E == 0) {
-        gPlayer.unk28 = 0;
+    } else if (gPlayer.deathTimer == 0) {
+        gPlayer.fallFrames = 0;
         D_8028F9C8.unk1C8 = 0;
     }
-    if (gPlayer.unk1E != 0) {
+    if (gPlayer.deathTimer != 0) {
         return;
     }
     for (i = 0; i < 3; i++) {
@@ -4353,7 +4353,7 @@ void playerUpdate(void) {
     if (gPlayer.unk540[2] != 0) {
         func_80176758();
     }
-    if (gPlayerActor.unkD4->unk04 != 0x22 && gPlayerActor.unkD4->unk04 != 0x18 && gPlayerActor.unkD4->unk04 != 0x17) {
+    if (gPlayerActor.unkD4->unk04 != PLAYER_STATE_TAKE_BALL && gPlayerActor.unkD4->unk04 != PLAYER_STATE_EDGE_HANG && gPlayerActor.unkD4->unk04 != PLAYER_STATE_EDGE_CLIMB) {
         gPlayer.unk4BC = NULL;
     }
     playerCatapultUpdate();
@@ -4377,28 +4377,28 @@ void playerUpdate(void) {
             D_8029F978.unk34 = gPlayerActor.unk34;
         }
     }
-    if (gPlayer.unk00 >= 1000 && gPlayer.unk00 < 2000) {
-        if (gPlayerActor.unkDC->unk02 != gPlayer.unk00 - 1000 || gPlayerActor.unkDC->unk04 != 0) {
-            gPlayer.unk00 = 0;
+    if (gPlayer.stateLock >= 1000 && gPlayer.stateLock < 2000) {
+        if (gPlayerActor.unkDC->unk02 != gPlayer.stateLock - 1000 || gPlayerActor.unkDC->unk04 != 0) {
+            gPlayer.stateLock = 0;
         }
-    } else if (gPlayer.unk00 > 2000) {
-        gPlayer.unk00--;
-    } else if (gPlayer.unk00 == 2000) {
+    } else if (gPlayer.stateLock > 2000) {
+        gPlayer.stateLock--;
+    } else if (gPlayer.stateLock == 2000) {
         if (gPlayerActor.unkD8->unk188 == 1 || (gPlayerActor.unk28 & 0x1000)) {
-            gPlayer.unk00 = 0;
+            gPlayer.stateLock = 0;
         }
-    } else if (gPlayer.unk00 != 0) {
-        gPlayer.unk00--;
+    } else if (gPlayer.stateLock != 0) {
+        gPlayer.stateLock--;
     }
-    if (gPlayerActor.unkD4->unk04 == 8 || gPlayerActor.unkD4->unk04 == 0x15 || gPlayerActor.unkD4->unk04 == 0x28 ||
-        gPlayerActor.unkD4->unk04 == 0x29 || gPlayerActor.unkD4->unk04 == 3 || gPlayerActor.unkD4->unk04 == 5 ||
-        (gPlayerActor.unk28 & 0x8000) || gPlayerActor.unkD4->unk04 == 0x2A) {
+    if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_CROUCH || gPlayerActor.unkD4->unk04 == PLAYER_STATE_CRAWL || gPlayerActor.unkD4->unk04 == 0x28 ||
+        gPlayerActor.unkD4->unk04 == 0x29 || gPlayerActor.unkD4->unk04 == PLAYER_STATE_BALL || gPlayerActor.unkD4->unk04 == 5 ||
+        (gPlayerActor.unk28 & 0x8000) || gPlayerActor.unkD4->unk04 == PLAYER_STATE_LOCATE) {
         gPlayerActor.unk28 |= 0x4000;
         func_80160228(&gPlayerActor, 1);
     } else {
         gPlayerActor.unk28 &= ~0x4000;
     }
-    if (gPlayerActor.unkD4->unk04 == 8 || gPlayerActor.unkD4->unk04 == 0x15 || gPlayerActor.unkD4->unk04 == 3 ||
+    if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_CROUCH || gPlayerActor.unkD4->unk04 == PLAYER_STATE_CRAWL || gPlayerActor.unkD4->unk04 == PLAYER_STATE_BALL ||
         gPlayerActor.unkD4->unk04 == 5 || (gPlayerActor.unk2C == NULL && gPlayerActor.unkD4->unk04 == 0x29)) {
         if (gPlayerActor.unkD8->unk178[0] != NULL && gPlayerActor.unkD8->unk178[0]->unk2C != NULL) {
             gPlayerActor.unk78.y = angleWrap(gPlayerActor.unk78.y + gPlayerActor.unkD8->unk178[0]->unk2C->unk38.y -
@@ -4406,7 +4406,7 @@ void playerUpdate(void) {
             gPlayerActor.unk84.y = angleWrap(gPlayerActor.unk84.y + gPlayerActor.unkD8->unk178[0]->unk2C->unk38.y -
                                                gPlayerActor.unkD8->unk178[0]->unk2C->unk44.y);
         }
-        if (gPlayerActor.unkD4->unk04 == 8 || gPlayerActor.unkD4->unk04 == 0x15) {
+        if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_CROUCH || gPlayerActor.unkD4->unk04 == PLAYER_STATE_CRAWL) {
             func_801B33A0(&gPlayerActor, &sp48, &i);
             k = gPlayerActor.unkD8->unk044[i];
         } else {
@@ -4439,9 +4439,9 @@ void playerUpdate(void) {
         }
         quatTurnTowardLong(&gPlayerActor.unk9C, &D_801EEBD8, gPlayerActor.unkD0->unk28 * 1.5, &gPlayerActor.unk9C);
     } else {
-        if (gPlayerActor.unkD4->unk04 != 0x1D && gPlayerActor.unkD4->unk04 != 0x21 && gPlayerActor.unkD4->unk04 != 0xB &&
+        if (gPlayerActor.unkD4->unk04 != PLAYER_STATE_PUSH && gPlayerActor.unkD4->unk04 != 0x21 && gPlayerActor.unkD4->unk04 != 0xB &&
             gPlayerActor.unkD4->unk04 != 0x1F &&
-            ((!(gPlayerActor.unk28 & 0x2000) && gPlayer.unk4B8 == NULL) || gPlayerActor.unkD4->unk04 == 3)) {
+            ((!(gPlayerActor.unk28 & 0x2000) && gPlayer.catapult == NULL) || gPlayerActor.unkD4->unk04 == PLAYER_STATE_BALL)) {
             if (gPlayerStats[10] != 0 && gPlayerActor.unkDC->unk02 == 0x3A) {
                 gPlayerActor.unk84.x = 5.5f;
             } else {
@@ -4450,7 +4450,7 @@ void playerUpdate(void) {
         }
         D_801EEBD8 = gPlayerActor.unk9C;
     }
-    if ((gPlayerActor.unk28 & 0x8000) && (gPlayerActor.unkD4->unk04 != 0x2A || gPlayerActor.unkDC->unk02 == 0x32)) {
+    if ((gPlayerActor.unk28 & 0x8000) && (gPlayerActor.unkD4->unk04 != PLAYER_STATE_LOCATE || gPlayerActor.unkDC->unk02 == 0x32)) {
         best = 200000.0f;
         func_80160228(&gPlayerActor, 1);
         prev = gPlayer.unk4E4;
@@ -4479,13 +4479,13 @@ void playerUpdate(void) {
             axisAngleToQuat(&sp18, &D_801ED3E0);
         }
         quatSlerp(&gPlayerActor.unk9C, &sp18, MIN(gPlayer.unk4E8 * 0.16, 1.0), &gPlayerActor.unk9C);
-        if (gPads[D_80202218].pressed[2] != 0) {
+        if (gPads[D_80202218].pressed[PAD_Z] != 0) {
             func_8018D39C(3);
-            gPads[D_80202218].sincePressed[2] = 6;
-            gPads[D_80202218].ignore[2] = 1;
+            gPads[D_80202218].sincePressed[PAD_Z] = 6;
+            gPads[D_80202218].ignore[PAD_Z] = 1;
         }
-    } else if (gPlayerActor.unkD4->unk04 != 0x21 && gPlayer.unk546 == 0 && gPlayerActor.unkD4->unk09 == 0 &&
-               func_8015C4C8() == 0 && playerCanEnterState(3) == 0 &&
+    } else if (gPlayerActor.unkD4->unk04 != 0x21 && gPlayer.otherGlove == 0 && gPlayerActor.unkD4->unk09 == 0 &&
+               func_8015C4C8() == 0 && playerCanEnterState(PLAYER_STATE_BALL) == 0 &&
                (D_8029F978.unk2C != &gPlayerActor || gPlayer.unk23 != 0) && gPlayerActor.unkD8->unk000[0] != NULL) {
         if (gPlayerActor.unkCC->unk04 != NULL && gPlayerActor.unkCC->unk04->unk00.y > 0.0f) {
             found = 0;
@@ -4502,7 +4502,7 @@ void playerUpdate(void) {
                 playerCheckSlide(sp48);
             }
         }
-        if (gPlayerActor.unkD4->unk04 == 2 && gPlayerActor.unkD8->unk188 == 0 && gPlayer.unk52C >= 3) {
+        if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_AIR && gPlayerActor.unkD8->unk188 == 0 && gPlayer.contactFrames >= 3) {
             for (i = 0; i < 4; i++) {
                 sp48 = gPlayerActor.unkD8->unk000[i];
                 if (sp48 != NULL && sp48->unk00.y > 0.0f && VDOT(&gPlayerActor.unk58, &sp48->unk00) < 0.0f) {
@@ -4522,7 +4522,7 @@ void playerUpdate(void) {
         ang = ang / step * step;
         gPlayerActor.unk84.y = angleWrap((f32)ang / 1000.0);
     }
-    if (gPlayer.unk00 == 0) {
+    if (gPlayer.stateLock == 0) {
         for (j = 0; j < 0x2D; j++) {
             if (gPlayerStateTable[gPlayerActor.unkD4->unk04][j] != 0 && playerCanEnterState(j) != 0 && D_801E7460 == 0) {
                 playerSetState(j);
@@ -4531,23 +4531,23 @@ void playerUpdate(void) {
         }
     }
     if (gPlayerActor.unkD8->unk188 != 0 && gPads[D_80202218].stickMag == 0.0f &&
-        gPads[D_80202218].down[1] == 0 && gPads[D_80202218].down[0] == 0 &&
-        gPads[D_80202218].down[2] == 0 && gPads[D_80202218].down[5] == 0 &&
-        gPads[D_80202218].down[4] == 0 && gGameState[0].unk12 == 0) {
-        gPlayer.unk20++;
+        gPads[D_80202218].down[PAD_B] == 0 && gPads[D_80202218].down[PAD_A] == 0 &&
+        gPads[D_80202218].down[PAD_Z] == 0 && gPads[D_80202218].down[PAD_R] == 0 &&
+        gPads[D_80202218].down[PAD_L] == 0 && gGameState[0].unk12 == 0) {
+        gPlayer.idleFrames++;
     } else {
-        gPlayer.unk20 = 0;
+        gPlayer.idleFrames = 0;
     }
-    gPlayer.unk15 = gPlayer.unk14;
-    gPlayer.unk10 = gPlayerActor.unkD4->unk04;
-    if (gPlayer.unk18 == gPlayerActor.unkD8->unk188) {
-        gPlayer.unk52C++;
+    gPlayer.gaitPrev = gPlayer.gait;
+    gPlayer.lastState = gPlayerActor.unkD4->unk04;
+    if (gPlayer.contactPrev == gPlayerActor.unkD8->unk188) {
+        gPlayer.contactFrames++;
     } else {
-        gPlayer.unk52C = 0;
+        gPlayer.contactFrames = 0;
     }
-    gPlayer.unk18 = gPlayerActor.unkD8->unk188;
+    gPlayer.contactPrev = gPlayerActor.unkD8->unk188;
     D_8029F468.unk1C = D_8029F978.unkD8->unk188;
-    gPlayer.unk12++;
+    gPlayer.stateFrames++;
     if (gPlayerActor.unk28 & 0x8000) {
         if (gPlayerActor.unkD8->unk000[0] != NULL) {
             gPlayer.unk4EC = 0;
@@ -4575,13 +4575,13 @@ void playerUpdate(void) {
     if (gPlayerStats[8] != 0) {
         gPlayerActor.unkD0->unk0C = gPlayerActor.unkD0->unk0C / 3.0f;
     }
-    if (gPlayerActor.unkD4->unk04 == 0x23) {
+    if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_SLIDE) {
         gPlayerActor.unkD0->unk0C = gPlayerActor.unkD0->unk0C * 3.0f;
     }
     if (gPlayer.unk55C & 1) {
         gPlayerActor.unkD0->unk04 = gPlayerActor.unkD0->unk04 * 2.5;
     }
-    if (gPlayerActor.unkD4->unk04 == 0x15) {
+    if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_CRAWL) {
         if (gPlayerActor.unkDC->unk4C >= 270.0f && gPlayerActor.unkDC->unk4C <= 280.0f) {
             gPlayerActor.unkD0->unk0C = 1.0f;
         } else {
@@ -4595,7 +4595,7 @@ void playerUpdate(void) {
  *  - a player (or, in state 3, the ball) that has been thrown (flag 0x2000)
  *    lands: the flag comes off when it touches something, and until then it
  *    is kept clear of the ground logic (flag 0x10);
- *  - the catapult at work, gPlayer.unk4B8: for unk18 frames the thing is
+ *  - the catapult at work, gPlayer.catapult: for unk18 frames the thing is
  *    drawn 0.2 of the way to the arm's cup each frame and held still; then
  *    the arm swings (its Spin's unk50.x) for unk1A frames, and at the end of
  *    that the thing is thrown with push unk0C and upward speed unk10; a
@@ -4631,10 +4631,10 @@ void playerCatapultUpdate(void) {
     Plat *o;
 
     if (gPlayerActor.unk28 & 0x2000) {
-        if ((gPlayerActor.unkD8->unk188 != 0 && gPlayerActor.unkD4->unk04 != 3) ||
-            (gPlayerActor.unkD4->unk04 == 3 && D_8029F978.unkD8->unk188 != 0)) {
+        if ((gPlayerActor.unkD8->unk188 != 0 && gPlayerActor.unkD4->unk04 != PLAYER_STATE_BALL) ||
+            (gPlayerActor.unkD4->unk04 == PLAYER_STATE_BALL && D_8029F978.unkD8->unk188 != 0)) {
             gPlayerActor.unk28 &= ~0x01002000;
-            if (gPlayerActor.unkD4->unk04 == 3) {
+            if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_BALL) {
                 D_8029F978.unk28 &= ~0x01000000;
             }
         } else {
@@ -4643,8 +4643,8 @@ void playerCatapultUpdate(void) {
             playerLockInput(2);
         }
     }
-    if (gPlayer.unk4B8 != NULL) {
-        o = gPlayer.unk4B8;
+    if (gPlayer.catapult != NULL) {
+        o = gPlayer.catapult;
         gPlayerActor.unk70 = D_8028FBCC;
         if (o->unk50->unk18 > 0) {
             sp18 = o->unk50->unk00;
@@ -4652,20 +4652,20 @@ void playerCatapultUpdate(void) {
                 vec3RotateY(&sp18, &sp18, o->unk2C->unk38.y);
             }
             VADD(&sp18, &o->act.unk34, &sp18);
-            if (gPlayerActor.unkD4->unk04 == 3) {
+            if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_BALL) {
                 vecXZCombine(&D_8029F978.unk34, &D_8029F978.unk34, 0.8f, &sp18, 0.2f);
             } else {
                 vecXZCombine(&gPlayerActor.unk34, &gPlayerActor.unk34, 0.8f, &sp18, 0.2f);
             }
             o->unk50->unk18--;
             if (o->unk50->unk18 == 0 && gPlayerActor.unkD8->unk178[0] == o && o->unk50->unk1A == 0) {
-                if (gPlayerActor.unkD4->unk04 != 3) {
+                if (gPlayerActor.unkD4->unk04 != PLAYER_STATE_BALL) {
                     gPlayerActor.unk84.x = 1.5707964f;
                 }
                 gPlayerActor.unkD8->unk178[0]->unk2C->unk50.x = -o->unk50->unk1C;
                 o->unk50->unk1A = o->unk50->unk20;
             }
-            if (gPlayerActor.unkD4->unk04 == 3) {
+            if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_BALL) {
                 vecXZCopy(&D_8029F978.unk58, &D_801ED3C4);
                 func_801B182C();
             } else {
@@ -4677,15 +4677,15 @@ void playerCatapultUpdate(void) {
                 o->unk2C->unk50.x = -o->unk2C->unk50.x / 4.0f;
                 o->unk50->unk1A = -1;
                 gPlayerActor.unk28 = (gPlayerActor.unk28 | 0x2000) & ~0x10;
-                if (gPlayerActor.unkD4->unk04 == 3) {
+                if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_BALL) {
                     D_8029F978.unk58 = D_801ED3C4;
                     func_80160B6C(&gPlayerActor, &D_8029F978, o->unk50->unk0C, 100000.0f);
                     D_8029F978.unk58.y = o->unk50->unk10;
                     D_8029F978.unk28 |= 0x01000000;
                 } else {
                     gPlayerActor.unk58 = D_801ED3C4;
-                    playerSetState(2);
-                    func_8016049C(&gPlayerActor, gPlayer.unk4B8->unk50->unk0C, 100000.0f);
+                    playerSetState(PLAYER_STATE_AIR);
+                    func_8016049C(&gPlayerActor, gPlayer.catapult->unk50->unk0C, 100000.0f);
                     gPlayerActor.unk58.y = o->unk50->unk10;
                     gPlayerActor.unk70 = D_8028FBCC;
                     gPlayerActor.unk28 |= 0x01000000;
@@ -4693,7 +4693,7 @@ void playerCatapultUpdate(void) {
             }
         } else if (o->unk50->unk1A != 0) {
             if (--o->unk50->unk1A == (1 - o->unk50->unk20) * 4) {
-                gPlayer.unk4B8 = NULL;
+                gPlayer.catapult = NULL;
                 o->unk2C->unk50.x = 0.0f;
                 o->unk2C->unk38.x = 0.0f;
                 o->unk50->unk1A = 0;
@@ -4708,9 +4708,9 @@ void playerCatapultUpdate(void) {
             vec3RotateY(&sp18, &sp18, gPlayerActor.unkD8->unk178[0]->unk2C->unk38.y);
         }
         VADD(&sp18, &gPlayerActor.unkD8->unk178[0]->act.unk34, &sp18);
-        if ((gPlayerActor.unkD4->unk04 == 3 && vec3DistSq(&D_8029F978.unkD8->unk010[0], &sp18) < 100.0f) ||
-            (gPlayerActor.unkD4->unk04 != 3 && vec3Dist(&gPlayerActor.unkD8->unk010[0], &sp18) < 10.0f)) {
-            if (gPlayerActor.unkD4->unk04 == 3) {
+        if ((gPlayerActor.unkD4->unk04 == PLAYER_STATE_BALL && vec3DistSq(&D_8029F978.unkD8->unk010[0], &sp18) < 100.0f) ||
+            (gPlayerActor.unkD4->unk04 != PLAYER_STATE_BALL && vec3Dist(&gPlayerActor.unkD8->unk010[0], &sp18) < 10.0f)) {
+            if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_BALL) {
                 vecXZCopy(&D_8029F978.unk58, &D_801ED3C4);
                 func_801B1E48();
                 D_8029F978.unkAC.w = 0.0f;
@@ -4719,17 +4719,17 @@ void playerCatapultUpdate(void) {
                 vecXZCopy(&gPlayerActor.unk58, &D_801ED3C4);
             }
             debugPrint(sprintf(gDebugBuf, "catapult activated\n"));
-            gPlayer.unk4B8 = gPlayerActor.unkD8->unk178[0];
-            gPlayer.unk4B8->unk50->unk18 = 10;
-            gPlayer.unk4B8->unk50->unk16 = 0;
-            gPlayer.unk00 = gPlayer.unk4B8->unk50->unk20 + 0xB;
-            playerLockInput(gPlayer.unk00);
+            gPlayer.catapult = gPlayerActor.unkD8->unk178[0];
+            gPlayer.catapult->unk50->unk18 = 10;
+            gPlayer.catapult->unk50->unk16 = 0;
+            gPlayer.stateLock = gPlayer.catapult->unk50->unk20 + 0xB;
+            playerLockInput(gPlayer.stateLock);
             gPlayerActor.unk84.y = angleWrap(gPlayerActor.unkD8->unk178[0]->unk2C->unk38.y + 3.141592654);
         }
     }
 }
 
-/* Raises gPlayer.unk1C to at least arg0, in game modes 4 and 5 only.
+/* Raises gPlayer.inputLock to at least arg0, in game modes 4 and 5 only.
  * The parameter is s16: the compare narrows it (sll/sra 16) and the store
  * writes the register as it came.  unk1C is a member: the ROM forms its
  * address once and reads and writes 0($a1); as a global of its own both
@@ -4738,8 +4738,8 @@ void playerCatapultUpdate(void) {
  * Non-static __inline: func_80173F6C has a copy with 0x14 substituted. */
 __inline void playerLockInput(s16 arg0) {
     if (gGameState[0].mode == 4 || gGameState[0].mode == 5) {
-        if (gPlayer.unk1C < arg0) {
-            gPlayer.unk1C = arg0;
+        if (gPlayer.inputLock < arg0) {
+            gPlayer.inputLock = arg0;
         }
     }
 }
@@ -4800,9 +4800,9 @@ s32 playerFindEdge(Actor *a, Plane *pl) {
 void func_80173F6C(s16 arg0) {
     gPlayerActor.unk58 = D_801ED3C4;
     gPlayer.unk16 = 0;
-    gPlayer.unk4F0 = NULL;
-    gPlayer.unk4F4 = D_801ED3C4;
-    playerSetState(2);
+    gPlayer.ridden = NULL;
+    gPlayer.rideOffset = D_801ED3C4;
+    playerSetState(PLAYER_STATE_AIR);
     playerLockInput(0x14);
     gPlayer.unk502 = arg0;
     if (D_8028F9C8.unk12C == 0) {
@@ -4814,7 +4814,7 @@ void func_80173F6C(s16 arg0) {
 /* The player is hurt (arg0 says how: 2 knocked back, 3 burnt, anything else
  * plain).  Holding is cancelled, state 0x1C, the fifteen counters from
  * gPlayerStats[5] capped at 0x28; then, unless already invulnerable
- * (gPlayer.unk1E), level 0x28 goes to the continue screen and every other
+ * (gPlayer.deathTimer), level 0x28 goes to the continue screen and every other
  * level gets the hurt animation and sound for arg0 and 0x50 frames of
  * invulnerability.
  * arg0 is s16 (sll/sra 16 at 0x80174188; src/code_801B7B40.c declares it
@@ -4827,44 +4827,44 @@ void playerDie(s16 arg0) {
 
     gPlayerStats[3] = 0;
     func_8018D39C(6);
-    if (gPlayer.unk4F0 != NULL) {
+    if (gPlayer.ridden != NULL) {
         func_801964B0();
     }
     if (gControlMode == 0) {
         lookViewExit();
     }
     gPlayerActor.unk28 = (gPlayerActor.unk28 & ~8) | 0x11;
-    gPlayerActor.unkD4->unk04 = 0x1C;
+    gPlayerActor.unkD4->unk04 = PLAYER_STATE_HURT;
     for (i = 0; i < 15; i++) {
         if (gPlayerStats[5 + i] > 0x28) {
             gPlayerStats[5 + i] = 0x28;
         }
     }
-    if (gPlayer.unk1E == 0) {
+    if (gPlayer.deathTimer == 0) {
         if (gGameState[0].level == 0x28) {
             playerLoseLife();
         } else {
-            playerSetState(0x1C);
+            playerSetState(PLAYER_STATE_HURT);
             playerScaleSize(&gPlayerActor.unkD8->unk058[0].unk1C, 13.0f);
             playerLockInput(0x3C);
             switch (arg0) {
             case 2:
                 if (gPlayerActor.unkD8->unk18A != 0) {
-                    if (gPlayer.unk574[0].handle != 0) {
-                        func_80178704(&gPlayer.unk574[0]);
+                    if (gPlayer.sfx[0].handle != 0) {
+                        func_80178704(&gPlayer.sfx[0]);
                     }
                     func_80178134(randInt(3) + 0x111, &gPlayerActor.unk34, 0x64, 0x80);
-                    if (gPlayer.unk546 == 0) {
+                    if (gPlayer.otherGlove == 0) {
                         func_80133998(&gPlayerActor, 0x26, 0, 0, 0.5f);
                     }
                 } else {
-                    if (gPlayer.unk574[0].handle == 0) {
-                        func_801785E0(&gPlayer.unk574[0], 0xA0, 0x64, &gPlayerActor.unk34, 0x80);
+                    if (gPlayer.sfx[0].handle == 0) {
+                        func_801785E0(&gPlayer.sfx[0], 0xA0, 0x64, &gPlayerActor.unk34, 0x80);
                     }
                     func_80133998(&gPlayerActor, 5, 1, 0, 0.0f);
-                    gPlayerActor.unkD4->unk04 = 2;
-                    gPlayer.unk2C = 1;
-                    gPlayer.unk14 = -1;
+                    gPlayerActor.unkD4->unk04 = PLAYER_STATE_AIR;
+                    gPlayer.airJumpUsed = 1;
+                    gPlayer.gait = -1;
                     if (D_8028F9C8.unk1C8 == 0) {
                         D_8028F9C8.unk1C8 = 1;
                     }
@@ -4880,18 +4880,18 @@ void playerDie(s16 arg0) {
                 func_80133998(&gPlayerActor, 0x28, 0, 0, 0.6f);
                 break;
             }
-            gPlayer.unk1E = 0x50;
+            gPlayer.deathTimer = 0x50;
             if (D_8029F468.unk00 != 0) {
                 D_8029F468.unk00 = 0x51;
             }
-            gPlayer.unk00 = 0x50;
+            gPlayer.stateLock = 0x50;
         }
     }
 }
 
 /* The player takes arg1 points of damage (1 if 0 is passed; a negative
  * amount empties the meter) from a hit of kind arg0.  Nothing happens while
- * paused (gControlMode == 2), invulnerable (gPlayer.unk1E) or still in the
+ * paused (gControlMode == 2), invulnerable (gPlayer.deathTimer) or still in the
  * last hit's pause (gPlayerStats[21]).  The other glove is lost in place of
  * health.  Whatever is held is let go; with nothing left it is
  * playerDie(arg0); otherwise a sound, 0x3C frames of pause, state 0x1C,
@@ -4922,7 +4922,7 @@ void playerDamage(s32 arg0, s16 arg1) {
     if (gControlMode == 2) {
         return;
     }
-    if (gPlayer.unk1E != 0) {
+    if (gPlayer.deathTimer != 0) {
         return;
     }
     if (gPlayerStats[21] != 0) {
@@ -4931,10 +4931,10 @@ void playerDamage(s32 arg0, s16 arg1) {
     if (arg1 == 0) {
         dmg = 1;
     }
-    if (gPlayer.unk546 != 0) {
+    if (gPlayer.otherGlove != 0) {
         playerRestoreGlove();
         playerDie(arg0);
-        gPlayer.unk1E = 1;
+        gPlayer.deathTimer = 1;
         D_8029F468.unk00 = 0;
         return;
     }
@@ -4953,10 +4953,10 @@ void playerDamage(s32 arg0, s16 arg1) {
         gPlayerActor.unk58 = D_801ED3C4;
         gPlayerActor.unk28 |= 0x18;
     }
-    if (gPlayerActor.unkD4->unk04 == 0x24 || gPlayerActor.unkD4->unk04 == 0x28) {
+    if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_RIDE || gPlayerActor.unkD4->unk04 == 0x28) {
         playerLetGoRide();
     }
-    if (gPlayerActor.unkD4->unk04 == 0x14) {
+    if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_ON_BALL) {
         playerLetGo();
     }
     if (gPlayerStats[3] <= 0) {
@@ -4973,7 +4973,7 @@ void playerDamage(s32 arg0, s16 arg1) {
         return;
     }
     gPlayerStats[21] = 0x3C;
-    playerSetState(0x1C);
+    playerSetState(PLAYER_STATE_HURT);
     gPlayerActor.unk58.y = 9.0f;
     switch (arg0) {
     case 1:
@@ -5061,7 +5061,7 @@ void func_801748D0(void) {
                     q->act.unk58.z += q->unk34->unk34.z;
                 }
             }
-        } else if (gPlayerActor.unkD4->unk04 == 0x12) {
+        } else if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_POUND) {
             if (gPlayerActor.unkD8->unk178[0]->unk38->unk50 == -1) {
                 gPlayerActor.unkD8->unk178[0]->unk78 |= 2;
                 gPlayerActor.unkD8->unk178[0]->unk78 &= ~0x800;
@@ -5339,7 +5339,7 @@ void func_80175560(void) {
 
 /* The player has come down on plane `pl`: on a surface kind that allows it
  * (unk10 >= 1) and a slope flatter than 1 - 0.25 / unk18, either state 0x23
- * is confirmed (gPlayer.unk00 = 1) or it is entered, with unk570 and
+ * is confirmed (gPlayer.stateLock = 1) or it is entered, with unk570 and
  * unk530 recording how steep the plane is.
  * sp10 (position minus the position before, 0x801757A0..0x801757CC) is
  * computed and stored and nothing reads it; the three stores are the ROM's.
@@ -5354,8 +5354,8 @@ void playerCheckSlide(Plane *pl) {
     }
     VSUB(&sp10, &gPlayerActor.unk34, &gPlayerActor.unk40);
     if (pl->unk00.y <= (f32)(1.0 - 0.25 / D_801ED74C[pl->unk74].unk18)) {
-        if (gPlayerActor.unkD4->unk04 == 0x23) {
-            gPlayer.unk00 = 1;
+        if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_SLIDE) {
+            gPlayer.stateLock = 1;
         } else {
             if (pl->unk00.y <= D_801EF474 / D_801ED74C[pl->unk74].unk18) {
                 gPlayer.unk570 = 0;
@@ -5367,7 +5367,7 @@ void playerCheckSlide(Plane *pl) {
             } else {
                 gPlayer.unk530 = 1;
             }
-            playerSetState(0x23);
+            playerSetState(PLAYER_STATE_SLIDE);
         }
     }
 }
@@ -5432,18 +5432,18 @@ void playerInit(s32 arg0) {
     gPlayerActor.unk22 = 1;
     gPlayerActor.unkD0->unk00 = 10.0f;
     if (arg0 != 0) {
-        gPlayer.unk568[0] = NULL;
-        gPlayer.unk568[1] = NULL;
-        gPlayerActor.unkD4->unk04 = 0;
-        gPlayerActor.unkD4->unk06 = 0;
+        gPlayer.thought[0] = NULL;
+        gPlayer.thought[1] = NULL;
+        gPlayerActor.unkD4->unk04 = PLAYER_STATE_IDLE;
+        gPlayerActor.unkD4->unk06 = PLAYER_STATE_IDLE;
         memZero((u8 *)&gPlayer, 0x5AC);
         gPlayer.unk16 = 0;
         memZero((u8 *)&gPlayer.unk030, 0xE4);
         func_80142700(&gPlayer.unk030, 1);
-        memZero((u8 *)&gPlayer.unk114, 0xE4);
-        func_80142700(&gPlayer.unk114, 3);
-        gPlayer.unk114.unkD8->unk058[0].unk1C = gPlayer.unk114.unkD8->unk058[0].unk18 = 10.0f;
-        gPlayer.unk114.unk30 = 10.0f;
+        memZero((u8 *)&gPlayer.probe, 0xE4);
+        func_80142700(&gPlayer.probe, 3);
+        gPlayer.probe.unkD8->unk058[0].unk1C = gPlayer.probe.unkD8->unk058[0].unk18 = 10.0f;
+        gPlayer.probe.unk30 = 10.0f;
         if (gGameState[0].level == 0x28) {
             playerSetState(0x29);
             *gPlayerActor.unkD0 = D_801EE4D0;
@@ -5477,7 +5477,7 @@ void playerInit(s32 arg0) {
  * model animation at its clock (unkDC->unk4C + unk0C) -- the height from the
  * y of the position and scale tracks, the lean from the rotation track --
  * and takes the actor's velocity.  For the first five frames
- * (gPlayer.unk12) it goes half the way.
+ * (gPlayer.stateFrames) it goes half the way.
  * What the ROM decided:
  *  - the three tracks are searched as func_80145298 (src/code_801425D0.c)
  *    searches its two, in that function's idiom: `d = b - a;
@@ -5625,7 +5625,7 @@ void playerRideUpdate(void) {
     vec3RotateY(&sp10, &sp10, gPlayerActor.unk78.y);
     VADD(&sp10, &sp10, &gPlayerActor.unk2C->unk34);
     VSUB(&sp20, &sp10, &gPlayerActor.unk34);
-    if (gPlayer.unk12 < 5) {
+    if (gPlayer.stateFrames < 5) {
         VSCALE(&sp20, 0.5);
     } else {
         VSCALE(&sp20, 1.0f);
@@ -5634,7 +5634,7 @@ void playerRideUpdate(void) {
     gPlayerActor.unk58 = gPlayerActor.unk2C->unk58;
 }
 
-/* The player lets go of the enemy it holds (gPlayer.unk4F0, a record of
+/* The player lets go of the enemy it holds (gPlayer.ridden, a record of
  * D_802996E8[] found by its unkD4->unk02): the enemy's program is restarted
  * at instruction 7 (kind 0x1D) or 1, its two counters set, its animation
  * rewound for kinds 0x10 and 0x1D; then the same release as playerLetGo,
@@ -5644,30 +5644,30 @@ void playerRideUpdate(void) {
  * out, not a call of playerLetGo: that function lies above this one, and
  * here &unk58.y stays in $s0 for the store behind the call. */
 void playerLetGoRide(void) {
-    if (D_802996E8[gPlayer.unk4F0->unkD4->unk02].actor.unk20 == 0x1D) {
-        func_80197794(&D_802996E8[gPlayer.unk4F0->unkD4->unk02], 7, 0);
+    if (D_802996E8[gPlayer.ridden->unkD4->unk02].actor.unk20 == 0x1D) {
+        func_80197794(&D_802996E8[gPlayer.ridden->unkD4->unk02], 7, 0);
     } else {
-        func_80197794(&D_802996E8[gPlayer.unk4F0->unkD4->unk02], 1, 0);
+        func_80197794(&D_802996E8[gPlayer.ridden->unkD4->unk02], 1, 0);
     }
-    D_802996E8[gPlayer.unk4F0->unkD4->unk02].ai.unk194 = 0;
-    D_802996E8[gPlayer.unk4F0->unkD4->unk02].ai.unk164 = 0x32;
-    if (gPlayer.unk4F0->unk20 == 0x10) {
-        if (gPlayer.unk4F0->unkDC->unk02 == 0xF) {
-            gPlayer.unk4F0->unkDC->unk0C = gPlayer.unk4F0->unkDC->unk48[15].unk04;
+    D_802996E8[gPlayer.ridden->unkD4->unk02].ai.unk194 = 0;
+    D_802996E8[gPlayer.ridden->unkD4->unk02].ai.unk164 = 0x32;
+    if (gPlayer.ridden->unk20 == 0x10) {
+        if (gPlayer.ridden->unkDC->unk02 == 0xF) {
+            gPlayer.ridden->unkDC->unk0C = gPlayer.ridden->unkDC->unk48[15].unk04;
         } else {
-            gPlayer.unk4F0->unkDC->unk30[0] = gPlayer.unk4F0->unkDC->unk48[15].unk04;
+            gPlayer.ridden->unkDC->unk30[0] = gPlayer.ridden->unkDC->unk48[15].unk04;
         }
-    } else if (gPlayer.unk4F0->unk20 == 0x1D) {
-        func_80133998(gPlayer.unk4F0, 5, 1, 0, 0.0f);
+    } else if (gPlayer.ridden->unk20 == 0x1D) {
+        func_80133998(gPlayer.ridden, 5, 1, 0, 0.0f);
     }
     gPlayer.unk23 = 5;
-    gPlayer.unk4F0 = NULL;
+    gPlayer.ridden = NULL;
     gPlayer.unk16 = 0;
-    playerSetState(2);
+    playerSetState(PLAYER_STATE_AIR);
     gPlayerActor.unkD4->unk04 = 9;
     gPlayerActor.unk58.y = gPlayerActor.unk58.y * 0.5;
     func_8016049C(&gPlayerActor, -10.0f, gPlayerActor.unkD0->unk08);
-    gPads[D_80202218].pressed[2] = 0;
+    gPads[D_80202218].pressed[PAD_Z] = 0;
     D_8028F9C8.unk100 = &gPlayerActor.unk34;
     D_8028F9C8.unk108 = &gPlayerActor.unk58;
     gPlayerActor.unk58.y = 5.0f;
@@ -5677,14 +5677,14 @@ void playerLetGoRide(void) {
 /* The player lets go: hands to state 2, state 9, half the vertical speed and
  * a push of -10, and the pad's third "pressed" flag cleared. */
 void playerLetGo(void) {
-    playerSetState(2);
+    playerSetState(PLAYER_STATE_AIR);
     gPlayerActor.unkD4->unk04 = 9;
     gPlayerActor.unk58.y = gPlayerActor.unk58.y * 0.5;
     func_8016049C(&gPlayerActor, -10.0f, gPlayerActor.unkD0->unk08);
-    gPads[D_80202218].pressed[2] = 0;
+    gPads[D_80202218].pressed[PAD_Z] = 0;
 }
 
-/* The player's size, once a frame while it changes shape (gPlayer.unk546
+/* The player's size, once a frame while it changes shape (gPlayer.otherGlove
  * says which glove it is, unk540[2] counts the frames).  Out of the other glove:
  * the scale is halved until it is under 0.001 and playerRestoreGlove puts the
  * plain glove back, or eased up to D_801F00A0.  Into it: eased up to 0.05
@@ -5699,7 +5699,7 @@ void playerLetGo(void) {
  * z stores are shared, 0x801768F8), and unk058[0].unk1C is stored ahead of
  * unk18. */
 void func_80176758(void) {
-    if (gPlayer.unk546 != 0) {
+    if (gPlayer.otherGlove != 0) {
         if (gPlayer.unk540[2] < 0x32) {
             VSCALE(&gPlayerActor.unkBC, 0.5);
             if (gPlayerActor.unkBC.x <= 0.001) {
@@ -5726,7 +5726,7 @@ void func_80176758(void) {
             VSCALE(&gPlayerActor.unkBC, 0.5);
             if (gPlayerActor.unkBC.x <= 0.001) {
                 func_8015CB44(&gPlayerActor);
-                gPlayer.unk546 = 1;
+                gPlayer.otherGlove = 1;
                 gPlayerActor.unkC8 = D_802996E4;
                 func_8014D61C(0, 0xC8, 0, 0xFA, -0x1E);
                 *gPlayerActor.unkD0 = D_801EEB10;
@@ -5740,10 +5740,10 @@ void func_80176758(void) {
                 gPlayerActor.unk78.z = gPlayerActor.unk84.z = 0.0f;
                 gPlayerActor.unk78.x = gPlayerActor.unk84.x = 0.0f;
                 gPlayerActor.unkD4->unk18.f = 0.0f;
-                gPlayer.unk00 = 0;
+                gPlayer.stateLock = 0;
                 playerSetState(0x25);
                 gPlayerActor.unkCC->unk08 = 8.0f;
-                gPlayer.unk00 = 0;
+                gPlayer.stateLock = 0;
             }
         }
     }
@@ -5763,7 +5763,7 @@ void playerRestoreGlove(void) {
     func_8015CB44(&gPlayerActor);
     func_80191548(&gPlayerActor, 0x3A);
     func_80151FD0(&gPlayerActor.unkC8, crcString("goodglov.ndo"), "goodglov.ndo", 1);
-    gPlayer.unk546 = 0;
+    gPlayer.otherGlove = 0;
     playerInit(0);
     func_80133900(&gPlayerActor);
     func_8015C840(&gPlayerActor);
@@ -5825,14 +5825,14 @@ void playerMakeFootprint(void) {
         p->unk2D = 0xFF;
         p->unk2E = 0xFF;
         func_801A69F8(p);
-        gPlayer.unk558 = p;
-        gPlayer.unk548 = p->unk14;
-        gPlayer.unk554 = n;
+        gPlayer.footprint = p;
+        gPlayer.footprintPos = p->unk14;
+        gPlayer.footprintFrames = n;
         func_801B9974(&gPlayerActor.unk34, 0xA, n * 100, n * 25, 1, 0xE);
     }
 }
 
-/* The ground marker's blast, each frame while gPlayer.unk554 counts down:
+/* The ground marker's blast, each frame while gPlayer.footprintFrames counts down:
  * centred on the marker's kept position (carried along with the platform it
  * was made on, unk558->unk0C), with radii unk38 and unk3C times D_801EF478.
  * A ball lying within 10 of the centre's height and inside the inner radius
@@ -5860,17 +5860,17 @@ void playerFootprintUpdate(void) {
     f32 r1;
     s32 i;
 
-    if (gPlayer.unk554 > 0 && gPlayer.unk558 != NULL) {
-        if (gPlayer.unk558->unk0C != NULL) {
-            sp10.x = gPlayer.unk548.x + gPlayer.unk558->unk0C->act.unk34.x;
-            sp10.y = gPlayer.unk548.y + gPlayer.unk558->unk0C->act.unk34.y;
-            sp10.z = gPlayer.unk548.z + gPlayer.unk558->unk0C->act.unk34.z;
+    if (gPlayer.footprintFrames > 0 && gPlayer.footprint != NULL) {
+        if (gPlayer.footprint->unk0C != NULL) {
+            sp10.x = gPlayer.footprintPos.x + gPlayer.footprint->unk0C->act.unk34.x;
+            sp10.y = gPlayer.footprintPos.y + gPlayer.footprint->unk0C->act.unk34.y;
+            sp10.z = gPlayer.footprintPos.z + gPlayer.footprint->unk0C->act.unk34.z;
         } else {
-            sp10 = gPlayer.unk548;
+            sp10 = gPlayer.footprintPos;
         }
-        r2 = gPlayer.unk558->unk3C * D_801EF478;
-        r1 = gPlayer.unk558->unk38 * D_801EF478;
-        gPlayer.unk554--;
+        r2 = gPlayer.footprint->unk3C * D_801EF478;
+        r1 = gPlayer.footprint->unk38 * D_801EF478;
+        gPlayer.footprintFrames--;
         if (D_8029F978.unkD8->unk188 != 0 && D_8029F978.unkD8->unk000[0] != NULL && D_8029F978.unkD8->unk054[0] != 0) {
             if (ABS(D_8029F978.unk34.y - sp10.y - D_8029F978.unkCC->unk00) <= 10.0f) {
                 if (vecXZDist(&D_8029F978.unk34, &sp10) <= r1) {
@@ -5930,7 +5930,7 @@ s32 playerCanTakeBall(void) {
     return 0;
 }
 
-/* (Re)makes the two sprites of the thought bubble, gPlayer.unk568[]: [0]
+/* (Re)makes the two sprites of the thought bubble, gPlayer.thought[]: [0]
  * is "thought.bmp", centred on its own size; [1] is the widget described by
  * `arg0`, offset (-14, -21).  Both white, opaque, zero-sized; [0] goes to
  * the head of the sprite list and [1] behind it.
@@ -5944,32 +5944,32 @@ void playerThoughtBubble(void *arg0) {
     s32 i;
 
     for (i = 0; i < 2; i++) {
-        if (gPlayer.unk568[i] != NULL) {
-            func_8014ACB4(gPlayer.unk568[i]);
-            jfree((void **)&gPlayer.unk568[i]);
+        if (gPlayer.thought[i] != NULL) {
+            func_8014ACB4(gPlayer.thought[i]);
+            jfree((void **)&gPlayer.thought[i]);
         }
-        gPlayer.unk568[i] = jalloc(0x38, 1, "Spr");
+        gPlayer.thought[i] = jalloc(0x38, 1, "Spr");
         if (i == 1) {
-            func_8014B7F0(gPlayer.unk568[i], arg0, 0);
-            gPlayer.unk568[i]->unk22 = -0xE;
-            gPlayer.unk568[i]->unk23 = -0x15;
+            func_8014B7F0(gPlayer.thought[i], arg0, 0);
+            gPlayer.thought[i]->unk22 = -0xE;
+            gPlayer.thought[i]->unk23 = -0x15;
         } else {
-            func_8014FCF8((void **)&gPlayer.unk568[i]->unk08, crcString("thought.bmp"), 1);
-            gPlayer.unk568[i]->unk22 = -gPlayer.unk568[i]->unk08->unk0C / 2;
-            gPlayer.unk568[i]->unk23 = -gPlayer.unk568[i]->unk08->unk0E / 2;
+            func_8014FCF8((void **)&gPlayer.thought[i]->unk08, crcString("thought.bmp"), 1);
+            gPlayer.thought[i]->unk22 = -gPlayer.thought[i]->unk08->unk0C / 2;
+            gPlayer.thought[i]->unk23 = -gPlayer.thought[i]->unk08->unk0E / 2;
         }
-        gPlayer.unk568[i]->unk20 = 0xFF;
-        gPlayer.unk568[i]->unk21 = 1;
-        gPlayer.unk568[i]->unk1D = 0xFF;
-        gPlayer.unk568[i]->unk1E = 0xFF;
-        gPlayer.unk568[i]->unk1F = 0xFF;
-        gPlayer.unk568[i]->unk18 = 0;
-        gPlayer.unk568[i]->unk1A = 0;
-        gPlayer.unk568[i]->unk24.desc.unk08 = 0;
-        gPlayer.unk568[i]->unk24.desc.unk0A = 0;
+        gPlayer.thought[i]->unk20 = 0xFF;
+        gPlayer.thought[i]->unk21 = 1;
+        gPlayer.thought[i]->unk1D = 0xFF;
+        gPlayer.thought[i]->unk1E = 0xFF;
+        gPlayer.thought[i]->unk1F = 0xFF;
+        gPlayer.thought[i]->unk18 = 0;
+        gPlayer.thought[i]->unk1A = 0;
+        gPlayer.thought[i]->unk24.desc.unk08 = 0;
+        gPlayer.thought[i]->unk24.desc.unk0A = 0;
     }
-    func_8014AC1C(gPlayer.unk568[0], NULL);
-    func_8014AC1C(gPlayer.unk568[1], gPlayer.unk568[0]);
+    func_8014AC1C(gPlayer.thought[0], NULL);
+    func_8014AC1C(gPlayer.thought[1], gPlayer.thought[0]);
 }
 
 /* The player's footsteps, by animation frame.  Left foot at frames 27, 69
@@ -6043,8 +6043,8 @@ void func_80177910(void) {
 /* Hands to state 0 and, unless the player is in contact with something
  * (unkD8->unk188), state 2. */
 void playerToIdle(void) {
-    playerSetState(0);
+    playerSetState(PLAYER_STATE_IDLE);
     if (gPlayerActor.unkD8->unk188 == 0) {
-        gPlayerActor.unkD4->unk04 = 2;
+        gPlayerActor.unkD4->unk04 = PLAYER_STATE_AIR;
     }
 }
