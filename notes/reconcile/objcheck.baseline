@@ -425,7 +425,7 @@
 ".rodata": "1 2 1d0 16 c2919d3e1a0e55fc",
 ".text": "1 6 306c 16 e749a0cd5a765ae3"
 },
-"symbols": "30 d070e3c230dc4edd"
+"symbols": "23 a0350028618da388"
 },
 "build/src/game/collide.c.o": {
 "functions": {
@@ -635,7 +635,7 @@
 ".rodata": "1 2 950 16 1ff25b103a5f5bdc",
 ".text": "1 6 6ef8 16 922ac99e74e9da89"
 },
-"symbols": "40 9590a1d85f73f887"
+"symbols": "12 0f8569196367adf7"
 },
 "build/src/game/levelcode.c.o": {
 "functions": {
@@ -677,7 +677,7 @@
 ".rodata": "1 2 190 16 d464235559ccfac7",
 ".text": "1 6 1bf0 16 606c21b29708bde7"
 },
-"symbols": "38 35c7d609dff65ebf"
+"symbols": "9 5f66de5025d6e7b9"
 },
 "build/src/game/light.c.o": {
 "functions": {
@@ -1122,7 +1122,7 @@
 ".rodata": "1 2 1e0 16 4c3ee4af49ac93ad",
 ".text": "1 6 59f0 16 487412c1ea47a0b8"
 },
-"symbols": "27 5731fce59d0f7459"
+"symbols": "14 467fa4f9699c4b2a"
 },
 "build/src/game/player.c.o": {
 "functions": {
@@ -1210,7 +1210,7 @@
 ".rodata": "1 2 240 16 f1dc4982b6b96a18",
 ".text": "1 6 2ab4 16 65ea50141ffc80b4"
 },
-"symbols": "19 7a210e0ec0ced2d0"
+"symbols": "11 a2cc0af3bc15c1b1"
 },
 "build/src/game/records.c.o": {
 "functions": {
@@ -1585,7 +1585,7 @@
 ".rodata": "1 2 190 16 18f2ebf55eb36adc",
 ".text": "1 6 3bc4 16 9b19337a1b194583"
 },
-"symbols": "60 3a945e351f6bd2bf"
+"symbols": "44 7166955a20638704"
 },
 "build/src/libaudio/auxbus.c.o": {
 "functions": {

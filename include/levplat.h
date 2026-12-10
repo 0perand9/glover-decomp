@@ -17,16 +17,9 @@ void func_8011BD60(void);
 void atBonus(void);
 void func_8011C36C(void);
 
-/* The seven globals of src/game/levplat.c's .bss, in order. That file
- * defines its .bss above its #include of this header (two of the block are
- * static), so this list cannot reorder it. */
-extern Vec3f D_801F7D40;
-extern Vec3f D_801F7D58;
-extern s32 D_801F7D70;
-extern s32 D_801F7D74;
-extern f32 D_801F7D78;
-extern s32 D_801F7D7C;
-extern s32 D_801F7D80;
+/* The two globals of src/game/levplat.c's .bss (levelcode.c reads them), in
+ * order. The rest of the block is static; that file defines it above its
+ * #include of this header, so this list cannot reorder it. */
 extern s32 D_801F7D84;
 extern s32 D_801F7D88;
 

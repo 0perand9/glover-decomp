@@ -26,6 +26,7 @@ struct SpikeList {
     /* 0x04 */ Spike sentinel;
 };
 
+void spikesUpdate(void);
 void spikeListInit(void);
 void spikeAdd(Spike *n);
 

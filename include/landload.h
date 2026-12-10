@@ -27,13 +27,10 @@ struct PlatTele {
     /* 0x14 */ Plat *target;
 };
 
-void landLoad(s32 arg0);
-void func_80182EB4(Plat *actor, u8 arg1);
-void func_80182F0C(Actor *actor, u8 arg1);
-void platAddPathPoint(Plat *plat, f32 x, f32 y, f32 z, s32 arg4);
-void platPlace(Plat *actor, Vec3f *pos, f32 arg2);
+void landLoad(s32 level);
+void platAddPathPoint(Plat *plat, f32 x, f32 y, f32 z, s32 wait);
+void platPlace(Plat *plat, Vec3f *pos, f32 lift);
 void landRead(void *dst, u8 **pp, s32 n);
-void landActorSetup(Actor *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5);
 
 extern Vec3f gBallStart;
 extern Vec3f gSavedBallPos;

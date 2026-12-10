@@ -120,18 +120,18 @@ struct Tip {
 
 /* Weather: one definition for 2 files (8012ACC0, 801B7B40). The text is src/game/worldobj.c's. */
 struct Weather {
-    /* 0x00 */ s16 unk00;
-    /* 0x02 */ s16 unk02;
+    /* 0x00 */ s16 rate;
+    /* 0x02 */ s16 perBatch;
     /* 0x04 */ s16 unk04;
-    /* 0x06 */ s16 unk06;
-    /* 0x08 */ s32 unk08;
+    /* 0x06 */ s16 kind;
+    /* 0x08 */ s32 accum;
     /* 0x0C */ u8 unk0C;
     /* 0x0D */ u8 unk0D;
     /* 0x0E */ u8 unk0E;
     /* 0x0F */ u8 unk0F;
     /* 0x10 */ s8 unk10;
     /* 0x11 */ s8 unk11;
-    /* 0x12 */ u8 unk12;
+    /* 0x12 */ u8 life;
 };
 
 /* VentList: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/game/worldobj.c's. */
@@ -196,20 +196,29 @@ struct BlurList {
 };
 
 void tipListInit(void);
+void tipAdd(Tip *n);
 void tipsUpdate(void);
 void buzzerListInit(void);
 void buzzersUpdate(void);
 void ventListInit(void);
 void ventsUpdate(void);
-void quakeStart(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s32 flags);
-void quakeStartAt(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags);
+VentNode *ventFindNext(VentNode *n, s32 id);
+AmbSnd *ambSndFindNext(AmbSnd *n, s32 id);
+BuzzerNode *buzzerFindNext(BuzzerNode *n, s32 id);
+void quakeStart(s16 frames, s16 ampEnd, s16 ampStart, s16 cycles, s32 flags);
+void quakeStartAt(Vec3f *pos, s16 frames, f32 near, f32 far, s16 cycles, s32 flags);
 void quakeUpdate(void);
-void blastAt(Vec3f *pos, f32 hitRange, f32 pushRange, Nme *skip, f32 arg4, f32 force);
+void blastAt(Vec3f *pos, f32 hitRange, f32 pushRange, Nme *skip, f32 maxSpeed, f32 force);
+/* ventAdd, ventUpdate and buzzerAdd (called by landload.c only) and blurAdd,
+ * blurStart and blurAddSeg (landload.c, platform.c, player.c) are not
+ * declared here: their callers declare them with their own views of the
+ * records (landload.c's Vent and Buzzer, the 0x580-byte Blur, void *). */
 void blurListInit(void);
+void blurRemove(BlurTrail *n);
 void blursDraw(void);
 void blursUpdate(void);
 void weatherUpdate(void);
-void weatherSet(s16 arg0, s16 arg1, s16 arg2, u8 arg3, u8 arg4, u8 arg5, s8 arg6, s8 arg7, u8 arg8, s16 arg9);
+void weatherSet(s16 kind, s16 rate, s16 perBatch, u8 alphaLarge, u8 alphaMedium, u8 alphaSmall, s8 velX, s8 velY, u8 life, s16 timer);
 void colourPuffSpawn(Vec3f *pos, Vec3f *vel, f32 scale);
 
 extern u8 gTipOpen;

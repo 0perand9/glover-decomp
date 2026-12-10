@@ -38,7 +38,23 @@ per-frame updates run from levelUpdate; freeing is flow's.
    modify "the last object". The script's warnings name its keywords:
    POINTS, PARENTTAG, TELEPORT, ORBITPAUSE/ORBITFLIP, SPINPAUSE/SPINFLIP,
    LOOKATHAND/LOOKATBALL/LOOKATPOINT/GOFORWARDS, AND/OR/NUMTIMES/ANY,
-   CONDITION, ACTION, PUZZLE.
+   CONDITION, ACTION, PUZZLE. landload.c's `enum LandOp` names the opcodes.
+   Op 0xA9 is the level's gravity (read into gGravity), not a fade distance.
+
+   **Op 0x02 (the ball's start) skips its position sometimes, and that is
+   harmless in the shipped scripts** (checked 2026-12-10). It reads a kind,
+   then the 12-byte position only if gSavedBallLevel is not this level and
+   (kind != 2 or the save slot's unk12 == unk13). The skip does happen:
+   gSavedBallLevel is set to the hub levels, the cave (8) and the wayroom
+   (0x2A) when the ball is left there, and every one of those scripts has op
+   0x02 (HUB2..7, CAVE, WAYROOM with kind 2). Walking all 48 scripts in
+   assets_dump/rom_files/landscapes/ with the operand sizes landload.c and
+   NMEInitInstruction read (normal paths) reaches LAND_OP_END in every one,
+   and in all 22 uses of op 0x02 none of the six halfwords of the position is
+   an opcode any handler knows (the (0, -5000, 0) of the hubs is 0000 0000
+   C59C 4000 0000 0000). An unknown opcode reads nothing, so the walk is back
+   in step at the next real opcode. A script with a position whose words
+   happen to be an opcode would break; none does.
 3. After the script: actors get their collision planes ("Obj_Planes"), a
    platform with no moving block gets flag 0x20000 (static), pickups, garibs
    and tips get their ground height and plane (func_8015B524), each garib
@@ -152,10 +168,18 @@ enemies, vents/buzzers, winds, garib release and pickups.
   PlatCat, Stop and CamAction as "core, unused in game code" (owners.py sees
   them only through members). They are platform/puzzle blocks; this table
   named members of PlatPath, Stop, PlatDest, PlatPush, PlatConf.
-- Not named: the per-level functions of levplat.c other than atBonus
-  (func_8011AB30 level 0x13, func_8011BBD0 0x1D, func_8011BB3C 0x22,
-  func_8011C36C 0x27, helpers func_8011BCB8/func_8011BD60) and that file's
-  tuning data; func_80182EB4/func_80182F0C (set every plane's +0x74 byte,
-  meaning unknown); D_801EFCF8/D_801EFCFC (ball checkpoint state, mostly
-  flow's use); PlatMvSpn, PlatCat, PlatStr, Weather members; Plat+0x18,
-  +0x5C, +0x68, +0x70, +0x74.
+- Refactor step 2 (2026-12-10, feat/clean-world): file-local functions and
+  data are `static`; PLAT_FLAG_* / PLAT_STOP_* (platform.h), enum LandOp
+  (landload.c), enum CondKind / ActionKind and ACTION_FLAG_* (puzzle.h),
+  enum GaribState / GaribKind / PowerUpKind (collect.h); matching notes in
+  notes/matching/<file>.md. The names that would reach other owners' files
+  are REQUESTED rows at the end of notes/names/world.tsv, with their
+  evidence: levplat.c's functions (carnivalBonusUpdate 0x13,
+  prehistBonusUpdate 0x1D, fearBonusUpdate 0x22, spBtweenUpdate 0x27, from
+  game.c's level table; ballCamModeEnter/Exit), gCarnivalShots/Hits,
+  gLastGaribTotal (D_80299394), Plat +0x18 exitKind, +0x5C carry, +0x68 pull,
+  +0x70 bounce, +0x74 bounceAxes, PlatCat's members, PlatMvSpn's vel/standId/
+  velBias, Weather's timer/flash/alphas/velocities.
+- Still not named: D_801EFCF8/D_801EFCFC (ball checkpoint state, mostly
+  flow's use); PlatCat.unk16 (only stored); Plat flag 8; opcodes 0x80, 0x81,
+  0xB3, 0xB4, 0xBA; action kinds 27, 29, 30, 31, 32, 38.

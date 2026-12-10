@@ -68,6 +68,112 @@ struct Action {
     /* 0x24 */ CamAction *cam;
 }; /* 0x28 */
 
+/* Condition.kind: what conditionTest tests. 0..17 and 22..23 are about every
+ * platform with the id Condition.subject (all must pass); the rest name
+ * their own subject. "ON" is standing on it (ActCol.plats[0]), "TOUCHES"
+ * touching it (plats[2]); a "_CHANGE" kind is the frame that changes, on
+ * or off by Condition.value. The volume kinds (COND_ALWAYS..
+ * COND_PLAYER_IN_CYLINDER) carry a "CamCond" shape. */
+enum CondKind {
+    COND_PATH_STOPPED_AT     = 0,  /* the path's last stop is `value` and the platform is still */
+    COND_SPIN_STOPPED_AT     = 1,  /* the spin stopped at stop `value` (-1: stopped anywhere) */
+    COND_ORBIT_WAITING_AT    = 2,
+    COND_PATH_ARRIVES        = 3,  /* the frame the path reaches stop `value` (-1: about to reach one) */
+    COND_SPIN_ARRIVES        = 4,
+    COND_ORBIT_ARRIVES       = 5,
+    COND_PLAYER_ON           = 6,
+    COND_PLAYER_ON_CHANGE    = 7,  /* value 2: on, by a pound landing */
+    COND_BALL_ON             = 8,
+    COND_BALL_ON_CHANGE      = 9,
+    COND_NME_ON              = 10,
+    COND_NME_ON_CHANGE       = 11,
+    COND_PLAYER_TOUCHES      = 12,
+    COND_PLAYER_TOUCH_CHANGE = 13,
+    COND_BALL_TOUCHES        = 14,
+    COND_BALL_TOUCH_CHANGE   = 15,
+    COND_NME_TOUCHES         = 16,
+    COND_NME_TOUCH_CHANGE    = 17,
+    COND_VAR_EQ              = 18, /* gPuzzleVars[subject] against value (subject >= 100: against gPuzzleVars[value]) */
+    COND_VAR_NE              = 19,
+    COND_VAR_GT              = 20,
+    COND_VAR_LT              = 21,
+    COND_AT_BOUND            = 22, /* the platform sits on bound `value` of its Plat_Conf */
+    COND_REACHES_BOUND       = 23, /* ... and did not last frame */
+    COND_NMES_DEAD           = 24, /* the enemies of group `subject` all dead (value 1) or not */
+    COND_ALWAYS              = 25,
+    COND_PLAYER_IN_BOX       = 26,
+    COND_PLAYER_IN_SPHERE    = 27,
+    COND_BALL_IN_BOX         = 28,
+    COND_BALL_IN_SPHERE      = 29,
+    COND_CAMERA_IN_BOX       = 30,
+    COND_CAMERA_IN_SPHERE    = 31,
+    COND_PLAYER_IN_CYLINDER  = 32,
+    COND_NEVER               = 33,
+    COND_COLLECTIBLE         = 34, /* value 0/1: a pickup tagged `subject` there or not; 2/3: a live garib of group `subject` */
+    COND_POWERUP             = 35  /* power-up `subject` running (value 1) or not */
+};
+
+/* CondList.needed: 0 (the script's AND) needs every condition, n (OR is 1,
+ * ANY gives n) needs n of them. */
+#define COND_NEEDED_ALL 0
+#define COND_NEEDED_ONE 1
+
+/* Action.kind: what actionDo does. The platform kinds act on every platform
+ * with the id Action.target. 27, 29, 30, 31, 32 (camera) and 38 stay
+ * numbers. */
+enum ActionKind {
+    ACTION_PATH_SPEED      = 0,  /* Plat.maxSpeed (a negative target lifts platform -target instead) */
+    ACTION_SPIN_SPEED      = 1,
+    ACTION_ORBIT_SPEED     = 2,
+    ACTION_PATH_GOTO       = 3,  /* make for stop `value` */
+    ACTION_SPIN_GOTO       = 4,
+    ACTION_SPIN_PAUSE      = 5,
+    ACTION_SPIN_AXIS       = 6,
+    ACTION_SWITCH          = 7,  /* on or off: vents, buzzers, and per the flags a fan, teleport, catapult, harm */
+    ACTION_CARRY           = 8,  /* Plat.unk5C, PLAT_FLAG_CARRIES */
+    ACTION_SHOW            = 9,  /* show, or hide (destroy, with a Plat_Dest) */
+    ACTION_FALLS           = 10, /* actor flag 1 */
+    ACTION_VAR_SET         = 11,
+    ACTION_VAR_ADD         = 12,
+    ACTION_VAR_SUB         = 13,
+    ACTION_PICKUP          = 14, /* collectNew */
+    ACTION_NME_APPEAR      = 15,
+    ACTION_VELOCITY        = 16,
+    ACTION_CAM_SHOT_PLAT   = 17, /* camFixedShot at the platform */
+    ACTION_CAM_SHOT        = 18,
+    ACTION_CAM_MARK        = 19, /* remember a position for a shot this frame */
+    ACTION_CAM_DIST        = 20,
+    ACTION_CAM_HEIGHT      = 21,
+    ACTION_NME_STEP        = 22,
+    ACTION_WIND            = 23,
+    ACTION_GARIB_RELEASE   = 24,
+    ACTION_CAM_BASE_HEIGHT = 25,
+    ACTION_CAM_WANT_DIST   = 26,
+    ACTION_CAM_GLIDE       = 28,
+    ACTION_WATER_LEVEL     = 33,
+    ACTION_QUAKE           = 34,
+    ACTION_GRAVITY         = 35,
+    ACTION_CAMEO           = 36,
+    ACTION_PATH_DIR        = 37,
+    ACTION_SOUND           = 39,
+    ACTION_BACKDROP        = 40,
+    ACTION_FOG             = 41,
+    ACTION_SCORE           = 42
+};
+
+/* Action.flags. */
+#define ACTION_FLAG_STOP_AT_FIRST 0x001 /* the speed kinds: PLAT_STOP_AT_FIRST */
+#define ACTION_FLAG_STOP_AT_NEXT  0x002 /* ... PLAT_STOP_AT_NEXT */
+#define ACTION_FLAG_NOW           0x004 /* the speed kinds: a waiting platform goes at once */
+#define ACTION_FLAG_FAN           0x008 /* ACTION_SWITCH: the platform's fan */
+#define ACTION_FLAG_TELEPORT      0x010 /* ... its teleport */
+#define ACTION_FLAG_CATAPULT      0x020 /* ... its catapult */
+#define ACTION_FLAG_HARMFUL       0x040 /* ... PLAT_FLAG_HARMFUL */
+#define ACTION_FLAG_VALUE_IS_VAR  0x080 /* the variable kinds: the value names a variable */
+#define ACTION_FLAG_VENTS         0x100 /* ACTION_SWITCH: the vents with the target id */
+#define ACTION_FLAG_RANDOM_DELAY  0x200 /* actionsStart adds 0..25 frames to the delay */
+#define ACTION_FLAG_BUZZERS       0x400 /* ACTION_SWITCH: the buzzers with the target id */
+
 struct CondList {
     /* 0x00 */ DLink sentinel;
     /* 0x08 */ u8    unk08[8];
@@ -104,6 +210,9 @@ void condListAdd(DLink *n, CondList *l);
 void actionListAdd(DLink *n, ActionList *l);
 void puzzleListInit(void);
 Puzzle *puzzleNew(void);
+void puzzlesUpdate(void);
+s32 actionHasCamAction(s16 a);
+s32 condHasCamCond(s16 a);
 
 /* puzzle.c's .bss, in its order: a position, a word, the puzzles and
  * a hundred words. */

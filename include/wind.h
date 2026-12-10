@@ -51,6 +51,10 @@ struct PlatFan {
 }; /* 0x20 */
 
 void windListInit(void);
+void windAdd(Wind *n);
+void platFanUpdate(Plat *o);
+void windUpdate(void);
+Wind *windFindNext(Wind *n, s32 id);
 
 /* The wind list (wind.c defines it). */
 extern WindList gWindList;

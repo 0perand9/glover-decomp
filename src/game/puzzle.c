@@ -1,38 +1,16 @@
 /*
- * puzzle.c -- vram 0x8018E660-0x80191120, 15 functions, 10944 bytes.
+ * puzzle.c: the level script's puzzles. A Puzzle ("Puzzle") holds a list of
+ * Conditions and a list of Actions; when its conditions hold (all, or
+ * `needed` of them) and it has repeats left, each action's delay is loaded,
+ * and an action is carried out when its delay runs out. Conditions test
+ * platforms, script variables (gPuzzleVars), enemies, volumes, pickups and
+ * power-ups; actions drive platforms, the camera, variables, fog, score,
+ * enemies, vents, buzzers, winds, garibs and pickups.
  *
- * Object 4 of the fourteen carved out of the main1f blob, which was the
- * single largest uncarved region in the ROM (235 KB, 23% of the code budget).
- * The carve is derived in full in notes/MAIN1F_CARVE.md; the short form:
- *
- * RODATA.  This object owns rcsid run 40, ROM 0xA810..0xAA50
- * (vram 0x80109810..0x80109A50).  notes/TU_MAP.md's stamp oracle says a
- * file's literals begin at its "$Revision:" pair + 0x24, and
- * 0x80109834 is referenced by puzzleNew -- the first
- * rodata-referencing function of this text range.  Reference closure over the
- * fourteen runs is exact in BOTH directions: across all 437 labels in main1f
- * not one function references two runs, and the runs' function ranges are
- * strictly monotonic and non-overlapping.
- *
- * LOWER SEAM 0x8018E660.  FILL -- "@QAEAAV1" at 0x8018E658.
- *
- * UPPER SEAM 0x80191120.  FILL -- "ackfail@stdi" at 0x80191114, 12 bytes.
- *
- * WHY FOURTEEN.  Fourteen rcsid runs sit between light.c's (run 36) and
- * the first library rodata, and there are exactly fourteen object starts in
- * 0x8018A9D0-0x801BC710 -- twelve fill-proved, two forced by the runs.
- * Nothing is left over on either side.  A fifteenth game object hiding in
- * here would have to emit no stamp, and no stampless game object has ever
- * been demonstrated in this ROM.
- *
- * -O2, verified for the whole subsegment and not inferred from a neighbour:
- * there is not one "addu $fp, $sp, $zero" anywhere in main1f, so no function
- * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
- * uses.
- *
- * Every function is decompiled.  The point of the carve was that it could
- * be: a function in an uncarved blob cannot be worked at all, because its
- * object's rodata ownership and its neighbours are unknown.
+ * Records: Puzzle, CondList, Condition, ActionList, Action, CamAction
+ * (include/puzzle.h; the kinds are enum CondKind and enum ActionKind).
+ * Entry points: puzzleListInit, puzzleNew, condListAdd, actionListAdd (the
+ * loader), puzzlesUpdate (each frame).
  */
 
 #include "common.h"
@@ -72,19 +50,15 @@
 #include "wind.h"
 #include "worldobj.h"
 
-/* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x802994A0,
- * 0x80299698), in the order include/puzzle.h declares them (address
- * order; COMM_IN_ORDER keeps it). Every gap is the global ladder's: the
- * PuzzleList (0x54) ends at 0x80299504 and the array of a hundred words,
- * 8 bytes or more, goes on 8 (notes/DATA_HIGH_EXTENTS.md). */
+/* The camera position ACTION_CAM_MARK remembers and its frame, the puzzles,
+ * and the script's hundred variables (include/puzzle.h). */
 Vec3f gPuzzleCamPos;
 s32 gPuzzleCamFrame;
 PuzzleList gPuzzleList;
 s32 gPuzzleVars[100];
 
-/* The shapes behind Condition.unk0C: a box (kinds 26, 28, 30; boxContains
- * takes it), the same record read as a centre and a radius at +0x18 (27,
- * 29, 31), and an upright cylinder (32). */
+/* The volumes behind Condition.volume: a box (the _IN_BOX kinds), the same
+ * record read as a centre and a radius (_IN_SPHERE), an upright cylinder. */
 typedef struct CondSphere {
     /* 0x00 */ Box box;
     /* 0x18 */ f32 radius;
@@ -98,27 +72,10 @@ typedef struct CondCyl {
     /* 0x10 */ f32 bottom;
 } CondCyl;
 
-/* What conditionTest reads of a platform's parts (include/platform.h has the
- * tags; the layouts are src/game/platform.c's). */
-
-/* The pickup and garib registries of src/game/collect.c (its ListB and
- * ListC), as far as conditionTest walks them and actionDo sets up the
- * pickup collectNew hands back. */
 f32 sqrtf(f32 x);
 
-/* A Vec3f read as three floats by index. THE ROM NEEDS THE ARRAY, and
- * conditionTest is where it shows: for `[i - 3]` on an array that is a
- * struct member, expand_expr adds the member's address FIRST
- * (`addu $v1,$s0,$v0` at 0x80190D5C, 0x80190DA4, 0x80190EE8, 0x80190F80),
- * because the index term (i * 4 - 12) is a sum and not a bare product when
- * it meets the base; through a pointer, as in `(&v.x)[i - 3]`, the C front
- * end has already moved the constant onto the pointer, the product stands
- * alone and goes first. Measured on that function: five pointer spellings
- * and a cast to `f32 (*)[3]` all give 1071/1077, an array member 1077.
- * So the original declared these three floats as an array, alone or beside
- * x/y/z. include/maths.h's Vec3f cannot say that (it is a plain struct
- * and the tree assigns it whole), so the array view is taken here; the note
- * at Actor.unk78 there lists this as open. */
+/* A Vec3f read as three floats by index, as an array member: the ROM
+ * needs the array form (notes/matching/puzzle.md). */
 typedef union Vec3fA {
     Vec3f xyz;
     f32   v[3];
@@ -127,45 +84,27 @@ typedef union Vec3fA {
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 
-
-void puzzleAdd(Puzzle *n);
-void actionsStep(ActionList *l);
-void actionsStart(ActionList *l);
-/* What actionDo reaches, each as far as it reads it. The registries
- * are the owning files' (the list types and their names are theirs:
- * src/game/worldobj.c's VentList and BuzzerList, src/game/sound.c's AmbSndList,
- * src/game/wind.c's List, src/game/game.c's ListC), cut down to the
- * members used here and padded to the owners' sizes. */
+static void puzzleAdd(Puzzle *n);
+static void actionsStep(ActionList *l);
+static void actionsStart(ActionList *l);
 struct StatsTrig;
-
-
-
 
 extern Fog gFog;
 extern NmeType gNmeTypes[];
-/* Where the camera was last sent by action 19, and the frame it was. */
 
-s32 actionHasCamAction(s16 a);
 Plat *platFind(s32 id);
-VentNode *ventFindNext(VentNode *n, s32 id);
-BuzzerNode *buzzerFindNext(BuzzerNode *n, s32 id);
-AmbSnd *ambSndFindNext(AmbSnd *n, s32 id);
 void ambSndUnlink(AmbSnd *n);
 void ambSndAddAt(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7, s16 arg8,
                    f32 arg9);
-void scoreAdd(s32 points);
-Collect *collectNew(s16 type, Vec3f *pos, s16 arg2, s16 arg3);
 void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
 void cameoStart(s32 arg0);
 Water *waterFind(s32 id);
 void nmeLoadType(Nme *o, s32 type);
-Wind *windFindNext(Wind *n, s32 id);
-void garibGpRelease(s16 id, f32 height);
 f32 atan2Table(f32 y, f32 x);
 
-void actionDo(Action *a);
-s32 condListTest(CondList *l);
-s32 conditionTest(Condition *c);
+static void actionDo(Action *a);
+static s32 condListTest(CondList *l);
+static s32 conditionTest(Condition *c);
 
 /* Inserts at the head of the caller's list. */
 void condListAdd(DLink *n, CondList *l) {
@@ -190,35 +129,21 @@ void actionListAdd(DLink *n, ActionList *l) {
     }
 }
 
-void condListInit(CondList *l) {
+static void condListInit(CondList *l) {
     l->count = 0;
     l->sentinel.prev = &l->sentinel;
     l->sentinel.next = &l->sentinel;
     l->repeats = -1;
 }
 
-void actionListInit(ActionList *l) {
+static void actionListInit(ActionList *l) {
     l->count = 0;
     l->sentinel.prev = &l->sentinel;
     l->sentinel.next = &l->sentinel;
 }
 
-/* Two things the ROM forces here, both established by exclusion rather than
- * chosen for score:
- *
- *  - the clearing loop must be a do/while with the index decremented INSIDE
- *    the subscript. The ROM carries two induction variables, the counter in
- *    $v1 and a pointer in $v0 stepping down by 4 in the branch's delay slot.
- *    "for (i = 99; i >= 0; i--) a[i] = 0;", the same as a while loop, the same
- *    with a separate pointer, and "do a[i] = 0; while (--i >= 0);" all give
- *    the indexed form "lui $at / addu $at,$at,$v0 / sw $zero,0($at)" with no
- *    giv at all: 2/9 each on the equivalent nmeClearTypeCounts.
- *  - the sentinel initialisation must be the chained assignment. The store to
- *    the member at offset 0 is addressed off the count's base (-0x50($v0))
- *    while the store to offset 4 is a separate lui/%lo macro, which gas at -O1
- *    will not split and so cannot move into the jr's delay slot -- hence the
- *    empty slot. Every plain two-statement order folds the second store into
- *    -0x4C($v0) and then into the slot. Same mechanism as garibGpListInit. */
+/* Clears the variables and the registry. The do/while and the chained
+ * assignment are the ROM's (notes/matching/puzzle.md). */
 void puzzleListInit(void) {
     s32 i = 99;
 
@@ -229,23 +154,9 @@ void puzzleListInit(void) {
     gPuzzleList.sentinel.next = gPuzzleList.sentinel.prev = &gPuzzleList.sentinel;
 }
 
-/* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 40, ROM 0xA810..0xAA50,
- * declared as a ".rodata, puzzle.c" subsegment in glover.yaml.  So a
- * function here writes its floating constants as ORDINARY C LITERALS and
- * fixup_asm appends them to that function's pool in first-use order with no
- * alignment, which is what the period assembler did; never as an extern,
- * which would make the constant a MEM instead of a CONST_DOUBLE and move it
- * to a different callee-saved FP register.  notes/MAIN1F_CARVE.md, "Carving
- * the rodata runs", has the mechanism.
- *
- * The two `#ident` lines below are the unreferenced 0x24-byte "$Revision:"
- * pair at the head of the run, the one every source file in this ROM emits.
- * cc1 puts them at the head of .rdata, unlabelled and unaligned
- * (src/game/input.c has the measurement, notes/STITCH_FREE.md the recipe),
- * so they have to stay ahead of everything in this file that emits rodata.
- * Until this was done the pair was a GLOBAL_ASM pragma for D_80109810.
- * Inside an owned block the order of the units in this .c is the order of
- * the bytes. */
+/* The "$Revision:" pair every game object puts at the head of its .rodata
+ * run (rcsid run 40); it has to stay ahead of anything here that emits
+ * rodata. The floating constants are plain literals, pooled per function. */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
@@ -264,7 +175,7 @@ Puzzle *puzzleNew(void) {
 }
 
 /* Inserts at the head of the file-scope registry puzzleListInit initialises. */
-void puzzleAdd(Puzzle *n) {
+static void puzzleAdd(Puzzle *n) {
     if (n->next == NULL) {
         gPuzzleList.count++;
         n->prev = &gPuzzleList.sentinel;
@@ -289,7 +200,7 @@ void puzzlesUpdate(void) {
     }
 }
 
-void actionsStep(ActionList *l) {
+static void actionsStep(ActionList *l) {
     Action *n;
     s32 done = 0;
 
@@ -308,13 +219,13 @@ void actionsStep(ActionList *l) {
     }
 }
 
-void actionsStart(ActionList *l) {
+static void actionsStart(ActionList *l) {
     Action *n;
 
     l->running = 1;
     for (n = (Action *)l->sentinel.next; n != (Action *)&l->sentinel; n = (Action *)n->links.next) {
         if (n->timer == -1) {
-            if (n->flags & 0x200) {
+            if (n->flags & ACTION_FLAG_RANDOM_DELAY) {
                 n->timer = n->delay + randInt(6) * 5;
             } else {
                 n->timer = n->delay;
@@ -323,42 +234,13 @@ void actionsStart(ActionList *l) {
     }
 }
 
-/* Carries out one action of a puzzle: a->unk0C is what to do, a->unk0E what
- * to do it to (a platform id, a variable, a group), a->unk10 the value and
- * a->unk20 flag bits; the camera kinds (actionHasCamAction) carry a CamAction
- * instead. Kinds 11..42 other than 16, 17, 30 and 37 are things of their
- * own; everything else is done to every platform with that id.
- *
- * What the ROM fixes, each read off it and not chosen for score:
- *  - the cases stand in the order of their code (0x8018EBEC on for the
- *    outer switch, 0x8018F850 on for the inner), which is not numeric.
- *  - `it` and `p` are two variables: the platform is in $s3 for the walk
- *    and the three unk78/unk7A/unk7C arms and in $s0 for the inner switch,
- *    copied at 0x8018F788. One variable cannot be in both (measured:
- *    1317/1339, the 22 words being the $s0 uses).
- *  - `r` and `q` likewise: the sound's pointer is in $s0 and in the slot at
- *    0x48($sp), whose address goes to jfree (0x8018EE00); the loop
- *    is tested on $s0 after that call has cleared the slot.
- *  - kind 0 with a negative id: a->unk10 is loaded once (0x8018EA30),
- *    stored to the speed and added to the height, so the stored value is
- *    what is added -- the chained assignment. As two statements the value
- *    is loaded again behind the first store (1340 or 1341 words built).
- *  - statement orders, where a load cannot have crossed a store:
- *    case 41 reads unk14.w[4] ahead of the fog copy (0x8018EC3C) and stores
- *    it behind (0x8018EC6C) -- sched can sink the store to a third global
- *    past a copy between two others, but cannot lift a load through `a`
- *    over it; case 14 reads unk10 ahead of the three scale stores
- *    (0x8018EEAC); case 29 negates ahead of clearing unk1B4 (0x8018F680);
- *    case 32 fills v as x, z, y (the second read of a->unk24, 0x8018F49C,
- *    is behind the store of v.x and ahead of that of v.y; of the ninety
- *    orders of the six statements only x, z, y for v is exact).
- *  - the registry walks are do/while with the test inside (bottom `bnez`
- *    at 0x8018EAEC and 0x8018EBB4), case 23's is a while (no bottom test,
- *    0x8018F3EC), and case 1's three-element loop is a plain for (a
- *    do/while puts the shift in the branch's delay slot instead of the
- *    annulled increment, 0x8018FA64).
- * The object builds the same 1339 words at -O3. */
-void actionDo(Action *a) {
+/* Carries out one action: Action.kind is what to do, target what to do it
+ * to (a platform id, a variable, a group), value the amount, flags its
+ * ACTION_FLAG_* bits; the camera kinds carry a CamAction. Kinds with no case
+ * of their own act on every platform with the target id.
+ * Matching notes (case order, the two platform variables, store orders):
+ * notes/matching/puzzle.md. */
+static void actionDo(Action *a) {
     Vec3f v;
     Vec3f d;
     AmbSnd *q;
@@ -377,13 +259,13 @@ void actionDo(Action *a) {
         }
         gCamera.unk1A0 = 0;
     }
-    if (a->kind == 0 && a->target < 0) {
+    if (a->kind == ACTION_PATH_SPEED && a->target < 0) {
         p = platFind(-a->target);
         p->act.pos.y += p->act.vel.y = a->value;
         return;
     }
-    if (a->kind == 7) {
-        if (a->flags & 0x100) {
+    if (a->kind == ACTION_SWITCH) {
+        if (a->flags & ACTION_FLAG_VENTS) {
             n = &gVentList.sentinel;
             do {
                 n = ventFindNext(n, a->target);
@@ -395,7 +277,7 @@ void actionDo(Action *a) {
                 }
             } while (n != NULL);
         }
-        if (a->flags & 0x400) {
+        if (a->flags & ACTION_FLAG_BUZZERS) {
             o = &gBuzzerList.sentinel;
             do {
                 o = buzzerFindNext(o, a->target);
@@ -413,10 +295,10 @@ void actionDo(Action *a) {
         }
     }
     switch (a->kind) {
-    case 42:
+    case ACTION_SCORE:
         scoreAdd(a->value);
         break;
-    case 41:
+    case ACTION_FOG:
         gFog.r = a->args.w[0];
         gFog.g = a->args.w[1];
         gFog.b = a->args.w[2];
@@ -424,11 +306,11 @@ void actionDo(Action *a) {
         gViewFar = a->args.w[4];
         D_8028D7E0 = gFog;
         break;
-    case 40:
+    case ACTION_BACKDROP:
         texFind((void **)&gBackdrops.sentinel.next->tex, *(s32 *)a->cam, 1);
         gBackdrops.sentinel.next->tex->height--;
         break;
-    case 39:
+    case ACTION_SOUND:
         if (a->args.w[1] > 0) {
             ambSndAddAt(a->args.w[0], a->args.w[1], &a->cam->unk00, a->args.w[2], a->args.w[3], a->args.w[4],
                           a->args.w[5], a->value, a->target, 0.0f);
@@ -462,63 +344,63 @@ void actionDo(Action *a) {
         D_801EFCFC = 0;
         gBall.flags |= 0x19;
         break;
-    case 20:
+    case ACTION_CAM_DIST:
         gCamDist = a->value;
         if (gCameos.count != 0 && gCameos.head.next->frame != 0) {
             gCamera.dist = a->value;
         }
         break;
-    case 21:
+    case ACTION_CAM_HEIGHT:
         gCamHeight = a->value;
         break;
-    case 14:
+    case ACTION_PICKUP:
         g = collectNew(a->target, &a->args.vec, 0, a->flags);
         g->tag = a->value;
         g->act.scale.x = g->act.scale.y = g->act.scale.z = 0.0f;
         pclBurst(&g->act.pos, 6, 0x13);
         screenFadeSet(0, 0, 0xFF, 0xF5, -0x1E);
         break;
-    case 36:
+    case ACTION_CAMEO:
         cameoStart(a->target);
         break;
-    case 35:
+    case ACTION_GRAVITY:
         gGravity = a->value;
         break;
-    case 34:
+    case ACTION_QUAKE:
         quakeStart(a->args.w[0], a->args.w[1], a->args.w[2], a->args.w[3], 3);
         break;
-    case 33:
+    case ACTION_WATER_LEVEL:
         waterFind(a->target)->levelTo = a->value;
         break;
-    case 11:
-        if (a->flags & 0x80) {
+    case ACTION_VAR_SET:
+        if (a->flags & ACTION_FLAG_VALUE_IS_VAR) {
             gPuzzleVars[a->target] = gPuzzleVars[(s32)a->value];
         } else {
             gPuzzleVars[a->target] = a->value;
         }
         break;
-    case 12:
-        if (a->flags & 0x80) {
+    case ACTION_VAR_ADD:
+        if (a->flags & ACTION_FLAG_VALUE_IS_VAR) {
             gPuzzleVars[a->target] += gPuzzleVars[(s32)a->value];
         } else {
             gPuzzleVars[a->target] += a->value;
         }
         break;
-    case 13:
-        if (a->flags & 0x80) {
+    case ACTION_VAR_SUB:
+        if (a->flags & ACTION_FLAG_VALUE_IS_VAR) {
             gPuzzleVars[a->target] -= gPuzzleVars[(s32)a->value];
         } else {
             gPuzzleVars[a->target] -= a->value;
         }
         break;
-    case 19:
+    case ACTION_CAM_MARK:
         if (gPlayerActor.stats->warp == NULL && gControlMode != 0 && gPlayer.unk508->rest->countdown == 0) {
             gPuzzleCamPos = a->args.vec;
             gCamZoomLocked = 1;
             gPuzzleCamFrame = gModeFrames;
         }
         break;
-    case 18:
+    case ACTION_CAM_SHOT:
         if (gCamera.shotTimer == 0 && gPlayerActor.stats->warp == NULL && gControlMode != 0 &&
             gPlayer.unk508->rest->countdown == 0) {
             if (gModeFrames == gPuzzleCamFrame) {
@@ -531,14 +413,14 @@ void actionDo(Action *a) {
             gCamZoomLocked = 1;
         }
         break;
-    case 22:
+    case ACTION_NME_STEP:
         for (i = 0; i < gNmeCount; i++) {
             if (gNmes[i].ai.unk19C == a->target) {
                 nmeSetStep(&gNmes[i], a->value, 1);
             }
         }
         break;
-    case 15:
+    case ACTION_NME_APPEAR:
         for (i = 0; i < gNmeCount; i++) {
             if (gNmes[i].ai.unk19C == a->target && gNmes[i].actor.unk22 == 0) {
                 gNmes[i].actor.unk22 = 1;
@@ -554,22 +436,22 @@ void actionDo(Action *a) {
             }
         }
         break;
-    case 23:
+    case ACTION_WIND:
         b = &gWindList.sentinel;
         while ((b = windFindNext(b, a->target)) != NULL) {
             b->on = a->value;
         }
         break;
-    case 24:
+    case ACTION_GARIB_RELEASE:
         if (a->flags >= 0) {
             garibGpRelease(a->target, a->value);
             a->flags--;
         }
         break;
-    case 25:
+    case ACTION_CAM_BASE_HEIGHT:
         gCamera.baseHeight = a->cam->unk00.x;
         break;
-    case 26:
+    case ACTION_CAM_WANT_DIST:
         gCamZoomLocked = 1;
         gCamera.wantDist = a->cam->unk00.x;
         break;
@@ -622,7 +504,7 @@ void actionDo(Action *a) {
         gCamera.unk14C = 1;
         gCamera.unk150 = a->cam->unk00.x;
         break;
-    case 28:
+    case ACTION_CAM_GLIDE:
         gCamera.mode = 1;
         gCamera.glideTo = a->cam->unk00;
         gCamZoomLocked = 1;
@@ -637,46 +519,46 @@ void actionDo(Action *a) {
             it = platFindNext(it, a->target);
             if (it != NULL) {
                 p = it;
-                if (a->kind == 0 || a->kind == 3) {
+                if (a->kind == ACTION_PATH_SPEED || a->kind == ACTION_PATH_GOTO) {
                     it->pathStop = 0;
-                    if (a->flags & 2) {
-                        it->pathStop = 2;
-                    } else if (a->flags & 1) {
-                        it->pathStop = 1;
+                    if (a->flags & ACTION_FLAG_STOP_AT_NEXT) {
+                        it->pathStop = PLAT_STOP_AT_NEXT;
+                    } else if (a->flags & ACTION_FLAG_STOP_AT_FIRST) {
+                        it->pathStop = PLAT_STOP_AT_FIRST;
                     }
-                } else if (a->kind == 2) {
+                } else if (a->kind == ACTION_ORBIT_SPEED) {
                     it->orbitStop = 0;
-                    if (a->flags & 2) {
-                        it->orbitStop = 2;
-                    } else if (a->flags & 1) {
-                        it->orbitStop = 1;
+                    if (a->flags & ACTION_FLAG_STOP_AT_NEXT) {
+                        it->orbitStop = PLAT_STOP_AT_NEXT;
+                    } else if (a->flags & ACTION_FLAG_STOP_AT_FIRST) {
+                        it->orbitStop = PLAT_STOP_AT_FIRST;
                     }
-                } else if (a->kind == 1 || a->kind == 4) {
+                } else if (a->kind == ACTION_SPIN_SPEED || a->kind == ACTION_SPIN_GOTO) {
                     it->spinStop = 0;
-                    if (a->flags & 2) {
-                        it->spinStop = 2;
-                    } else if (a->flags & 1) {
-                        it->spinStop = 1;
+                    if (a->flags & ACTION_FLAG_STOP_AT_NEXT) {
+                        it->spinStop = PLAT_STOP_AT_NEXT;
+                    } else if (a->flags & ACTION_FLAG_STOP_AT_FIRST) {
+                        it->spinStop = PLAT_STOP_AT_FIRST;
                     }
                 }
                 switch (a->kind) {
-                case 8:
+                case ACTION_CARRY:
                     p->unk5C = a->args.vec;
                     if (sqrtf(p->unk5C.x * p->unk5C.x + p->unk5C.y * p->unk5C.y + p->unk5C.z * p->unk5C.z) != 0.0f) {
-                        p->flags |= 0x200;
+                        p->flags |= PLAT_FLAG_CARRIES;
                     } else {
-                        p->flags &= ~0x200;
+                        p->flags &= ~PLAT_FLAG_CARRIES;
                     }
                     break;
-                case 16:
+                case ACTION_VELOCITY:
                     p->act.vel = a->args.vec;
                     break;
-                case 37:
+                case ACTION_PATH_DIR:
                     p->path->dir = a->value;
                     break;
-                case 0:
-                    if (a->value != 0.0f || (a->flags & 4)) {
-                        if ((a->flags & 4) && a->value != 0.0f && p->path->wait != 0) {
+                case ACTION_PATH_SPEED:
+                    if (a->value != 0.0f || (a->flags & ACTION_FLAG_NOW)) {
+                        if ((a->flags & ACTION_FLAG_NOW) && a->value != 0.0f && p->path->wait != 0) {
                             p->path->wait = 1;
                         }
                         if (a->value != -1.0f) {
@@ -690,10 +572,10 @@ void actionDo(Action *a) {
                         }
                     }
                     break;
-                case 1:
-                    if (a->value != 0.0f || (a->flags & 4)) {
+                case ACTION_SPIN_SPEED:
+                    if (a->value != 0.0f || (a->flags & ACTION_FLAG_NOW)) {
                         p->spin->speed = a->value;
-                        if (a->flags & 4) {
+                        if (a->flags & ACTION_FLAG_NOW) {
                             if (a->value != 0.0f && p->spin->wait != 0) {
                                 p->spin->wait = 1;
                             }
@@ -705,33 +587,33 @@ void actionDo(Action *a) {
                         }
                     }
                     break;
-                case 5:
+                case ACTION_SPIN_PAUSE:
                     p->spin->pause = a->value;
                     if (a->value == 0.0f) {
                         p->spin->wait = a->value;
                     }
                     break;
-                case 2:
-                    if (a->value != 0.0f || (a->flags & 4)) {
+                case ACTION_ORBIT_SPEED:
+                    if (a->value != 0.0f || (a->flags & ACTION_FLAG_NOW)) {
                         p->orbit->speed = a->value;
                         if (p->orbit->speed == 0.0f) {
                             p->act.vel = D_801ED3C4;
                         }
                     }
                     break;
-                case 3:
+                case ACTION_PATH_GOTO:
                     p->path->target = (p->path->numPoints + (s32)a->value - 1) % p->path->numPoints;
                     p->path->wait = 1;
                     break;
-                case 6:
+                case ACTION_SPIN_AXIS:
                     p->spin->axes.b[0] = p->spin->axes.b[1] = p->spin->axes.b[2] = 0;
                     p->spin->axes.b[(s32)a->value] = 1;
                     break;
-                case 4:
+                case ACTION_SPIN_GOTO:
                     p->spin->nextStop = a->value;
                     break;
-                case 7:
-                    if (a->flags & 8) {
+                case ACTION_SWITCH:
+                    if (a->flags & ACTION_FLAG_FAN) {
                         if (a->value == 2.0f) {
                             p->fan->on = 1 - p->fan->on;
                         } else {
@@ -741,44 +623,44 @@ void actionDo(Action *a) {
                             p->act.flags |= 0x400;
                         }
                     }
-                    if (a->flags & 0x10) {
+                    if (a->flags & ACTION_FLAG_TELEPORT) {
                         p->tele->on = a->value;
                     }
-                    if (a->flags & 0x20) {
+                    if (a->flags & ACTION_FLAG_CATAPULT) {
                         p->cat->unk14 = a->value;
                     }
-                    if (a->flags & 0x40) {
+                    if (a->flags & ACTION_FLAG_HARMFUL) {
                         if (a->value != 0.0f) {
-                            p->flags |= 0x4000;
+                            p->flags |= PLAT_FLAG_HARMFUL;
                         } else {
-                            p->flags &= ~0x4000;
+                            p->flags &= ~PLAT_FLAG_HARMFUL;
                         }
                     }
                     break;
-                case 9:
+                case ACTION_SHOW:
                     if (a->value != 0.0f) {
                         p->act.alpha = 100;
-                        p->flags &= ~4;
+                        p->flags &= ~PLAT_FLAG_INTANGIBLE;
                     } else {
                         if (p->sfx.handle != 0) {
                             sfxSlotStop(&p->sfx);
                         }
                         if (p->dest != NULL) {
-                            p->flags |= 2;
+                            p->flags |= PLAT_FLAG_DESTROY;
                         } else {
                             p->act.alpha = 0;
-                            p->flags |= 4;
+                            p->flags |= PLAT_FLAG_INTANGIBLE;
                         }
                     }
                     break;
-                case 10:
+                case ACTION_FALLS:
                     if (a->value != 0.0f) {
                         p->act.flags |= 1;
                     } else {
                         p->act.flags &= ~1;
                     }
                     break;
-                case 17:
+                case ACTION_CAM_SHOT_PLAT:
                     if (gCamera.shotTimer == 0) {
                         if (a->args.vec.x == 0.0f && a->args.vec.y == 0.0f && a->args.vec.z == 0.0f) {
                             camFixedShot(gCamEye.pos.x, gCamEye.pos.y, gCamEye.pos.z, &p->act.pos,
@@ -796,11 +678,11 @@ void actionDo(Action *a) {
     }
 }
 
-s32 condListTest(CondList *l) {
+static s32 condListTest(CondList *l) {
     DLink *n;
     s32 i;
 
-    if (l->needed == 0) {
+    if (l->needed == COND_NEEDED_ALL) {
         for (n = l->sentinel.next; n != &l->sentinel; n = n->next) {
             if (!conditionTest((Condition *)n)) {
                 return 0;
@@ -820,47 +702,12 @@ s32 condListTest(CondList *l) {
     return 0;
 }
 
-/* Evaluates one condition. Kinds 18..35 are about the world: a script
- * variable against a value or against another variable (18..21; an id of
- * 100 or more means gPuzzleVars[id - 100] against gPuzzleVars[value]), the
- * enemies of a group all dead or not (24), the player, the ball or the
- * camera inside a box or a sphere (26..31), the player inside a cylinder
- * (32), a pickup or a live garib of a group present or not (34), a power-up
- * running or not (35). Every other kind is about the platforms with the id
- * unk09, all of which have to pass: where a platform is on its path (0, 3),
- * how far a spinner or an orbiter has turned (1, 2, 4, 5), who stands on it
- * or touches it (6..17: the player, the ball, any enemy; each alone or
- * "this and not that"), and where it sits against its limits (22, 23).
- *
- * What the ROM fixes that is not obvious:
- *  - `it` AND `p` are two variables. The ROM keeps the platform in $a2 for
- *    the call and the loop test and copies it to $s0 for the cases
- *    (0x801904BC, 0x801904D4, 0x80190FF0). With one variable there is one
- *    register (1076 instructions for 1077, in a do loop or a while loop).
- *    `while ((it = ...) != NULL) { p = it; ... }` is 1065/1077; testing
- *    `it == NULL` and returning at the top is byte-identical to this.
- *  - WHICH tests are joined with || and which are statements of their own is
- *    read off the ROM. A `return 0` reached by a jump shares the function's
- *    one `v0 = 0; j ret` block (0x80190430), and jump.c cannot merge the
- *    jumps to that block with each other afterwards, because the block's
- *    label did not exist when it listed the jumps: the ROM has such a tail as
- *    `b.. cont / move v0,zero / j ret / nop` per case (0x80190614,
- *    0x801906F4, 0x80190754, 0x801907B8, 0x80190E58...). A `return 0`
- *    falling out of its own `if` is an original jump, and identical ones are
- *    merged: cases 0, 1 and 22 share theirs (0x80190DB0). The same rule
- *    separates `if (a || b) return 1; return 0;` in cases 6..9 and 12..15,
- *    which the ROM keeps apart case by case, from nested ifs with a return
- *    in each arm, which jump.c merges across the cases (measured on a
- *    four-case reduction and on the first candidate here, 997 instructions
- *    for the ROM's 1077).
- *  - case 34 runs on into case 18 when its value is not 0..3: the inner
- *    switch's default is a jump to 0x80190158.
- *  - cases 22 and 23 index the positions through VEC_AT (see there). In
- *    case 22 the operand order of each of the four `!=` is the ROM's: all
- *    sixteen combinations were built and only this one is exact (c.eq.s
- *    comes out with the operands swapped for the two `[i]` tests and in
- *    source order for the two `[i - 3]` ones, 0x80190D84, 0x80190DB0). */
-s32 conditionTest(Condition *c) {
+/* Evaluates one condition (enum CondKind). The world kinds return at once;
+ * every other kind is about the platforms with the id Condition.subject, all
+ * of which have to pass. Matching notes (the two platform variables, which
+ * tests are joined, COND_COLLECTIBLE running on into COND_VAR_EQ):
+ * notes/matching/puzzle.md. */
+static s32 conditionTest(Condition *c) {
     Vec3f v;
     Plat *p;
     Plat *it;
@@ -870,12 +717,12 @@ s32 conditionTest(Condition *c) {
     s32 i;
 
     switch (c->kind) {
-    case 35:
+    case COND_POWERUP:
         if (c->value != 0) {
             return gPlayerStats[5 + c->subject] > 0;
         }
         return gPlayerStats[5 + c->subject] == 0;
-    case 34:
+    case COND_COLLECTIBLE:
         switch (c->value) {
         case 0:
             for (n = gCollectList.sentinel.prev; n != &gCollectList.sentinel; n = n->prev) {
@@ -895,7 +742,7 @@ s32 conditionTest(Condition *c) {
             for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
                 if (g->id == c->subject) {
                     for (s = g->list.sentinel.next; s != &g->list.sentinel; s = s->next) {
-                        if (s->state != 0) {
+                        if (s->state != GARIB_HIDDEN) {
                             return 1;
                         }
                     }
@@ -906,7 +753,7 @@ s32 conditionTest(Condition *c) {
             for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
                 if (g->id == c->subject) {
                     for (s = g->list.sentinel.next; s != &g->list.sentinel; s = s->next) {
-                        if (s->state != 0) {
+                        if (s->state != GARIB_HIDDEN) {
                             return 0;
                         }
                     }
@@ -914,27 +761,27 @@ s32 conditionTest(Condition *c) {
             }
             return 1;
         }
-    case 18:
+    case COND_VAR_EQ:
         if (c->subject >= 100) {
             return gPuzzleVars[c->subject - 100] == gPuzzleVars[c->value];
         }
         return gPuzzleVars[c->subject] == c->value;
-    case 19:
+    case COND_VAR_NE:
         if (c->subject >= 100) {
             return gPuzzleVars[c->subject - 100] != gPuzzleVars[c->value];
         }
         return gPuzzleVars[c->subject] != c->value;
-    case 20:
+    case COND_VAR_GT:
         if (c->subject >= 100) {
             return gPuzzleVars[c->subject - 100] > gPuzzleVars[c->value];
         }
         return gPuzzleVars[c->subject] > c->value;
-    case 21:
+    case COND_VAR_LT:
         if (c->subject >= 100) {
             return gPuzzleVars[c->subject - 100] < gPuzzleVars[c->value];
         }
         return gPuzzleVars[c->subject] < c->value;
-    case 24:
+    case COND_NMES_DEAD:
         if (c->value != 0) {
             for (i = 0; i < gNmeCount; i++) {
                 if (gNmes[i].ai.unk19C == c->subject && gNmes[i].actor.unk22 != 0) {
@@ -949,11 +796,11 @@ s32 conditionTest(Condition *c) {
             }
         }
         return 0;
-    case 25:
+    case COND_ALWAYS:
         return 1;
-    case 26:
+    case COND_PLAYER_IN_BOX:
         return boxContains(c->volume, &gPlayerActor.pos);
-    case 32:
+    case COND_PLAYER_IN_CYLINDER:
         v.x = ((CondCyl *)c->volume)->x;
         v.z = ((CondCyl *)c->volume)->z;
         if (vecXZDist(&v, &gPlayerActor.pos) < ((CondCyl *)c->volume)->radius &&
@@ -962,15 +809,15 @@ s32 conditionTest(Condition *c) {
             return 1;
         }
         return 0;
-    case 27:
+    case COND_PLAYER_IN_SPHERE:
         return vec3DistSq(&gPlayerActor.pos, c->volume) < ((CondSphere *)c->volume)->radius * ((CondSphere *)c->volume)->radius;
-    case 28:
+    case COND_BALL_IN_BOX:
         return boxContains(c->volume, &gBall.pos);
-    case 29:
+    case COND_BALL_IN_SPHERE:
         return vec3DistSq(&gBall.pos, c->volume) < ((CondSphere *)c->volume)->radius * ((CondSphere *)c->volume)->radius;
-    case 30:
+    case COND_CAMERA_IN_BOX:
         return boxContains(c->volume, &gCamEye.pos);
-    case 31:
+    case COND_CAMERA_IN_SPHERE:
         return vec3DistSq(&gCamEye.pos, c->volume) < ((CondSphere *)c->volume)->radius * ((CondSphere *)c->volume)->radius;
     default:
         break;
@@ -981,7 +828,7 @@ s32 conditionTest(Condition *c) {
         if (it != NULL) {
             p = it;
             switch (c->kind) {
-            case 0:
+            case COND_PATH_STOPPED_AT:
                 if (p->path->reached != c->value) {
                     return 0;
                 }
@@ -989,7 +836,7 @@ s32 conditionTest(Condition *c) {
                     return 0;
                 }
                 break;
-            case 3:
+            case COND_PATH_ARRIVES:
                 if (c->value == -1) {
                     if (p->act.speed == 0.0f) {
                         return 0;
@@ -1007,7 +854,7 @@ s32 conditionTest(Condition *c) {
                     return 0;
                 }
                 break;
-            case 1:
+            case COND_SPIN_STOPPED_AT:
                 if (c->value == -1) {
                     if (p->spin->speed != 0.0f) {
                         return 0;
@@ -1021,31 +868,31 @@ s32 conditionTest(Condition *c) {
                     }
                 }
                 break;
-            case 4:
+            case COND_SPIN_ARRIVES:
                 if (((p->spin->nextStop + p->spin->numStops - 1) % p->spin->numStops != c->value) ||
                     p->spin->wait != p->spin->pause) {
                     return 0;
                 }
                 break;
-            case 2:
+            case COND_ORBIT_WAITING_AT:
                 if (((p->orbit->nextStop + p->orbit->numStops - 1) % p->orbit->numStops != c->value) ||
                     p->orbit->wait == 0) {
                     return 0;
                 }
                 break;
-            case 5:
+            case COND_ORBIT_ARRIVES:
                 if (((p->orbit->nextStop + p->orbit->numStops - 1) % p->orbit->numStops != c->value) ||
                     p->orbit->wait != p->orbit->pause) {
                     return 0;
                 }
                 break;
-            case 6:
+            case COND_PLAYER_ON:
                 if ((gPlayerActor.col->plats[0] == p && c->value != 0) ||
                     (gPlayerActor.col->plats[0] != p && c->value == 0)) {
                     return 1;
                 }
                 return 0;
-            case 7:
+            case COND_PLAYER_ON_CHANGE:
                 if ((c->value == 0 && gPlayerActor.col->plats[1] == p && gPlayerActor.col->plats[0] != p) ||
                     (gPlayerActor.col->plats[0] == p && gPlayerActor.col->plats[1] != p &&
                      (c->value == 1 ||
@@ -1053,19 +900,19 @@ s32 conditionTest(Condition *c) {
                     return 1;
                 }
                 return 0;
-            case 8:
+            case COND_BALL_ON:
                 if ((gBall.col->plats[0] == p && c->value != 0) ||
                     (gBall.col->plats[0] != p && c->value == 0)) {
                     return 1;
                 }
                 return 0;
-            case 9:
+            case COND_BALL_ON_CHANGE:
                 if ((c->value != 0 && gBall.col->plats[0] == p && gBall.col->plats[1] != p) ||
                     (c->value == 0 && gBall.col->plats[1] == p && gBall.col->plats[0] != p)) {
                     return 1;
                 }
                 return 0;
-            case 10:
+            case COND_NME_ON:
                 if (c->value != 0) {
                     for (i = 0; i < gNmeCount; i++) {
                         if (gNmes[i].actor.col->plats[0] == p) {
@@ -1083,7 +930,7 @@ s32 conditionTest(Condition *c) {
                     return 0;
                 }
                 break;
-            case 11:
+            case COND_NME_ON_CHANGE:
                 if (c->value != 0) {
                     for (i = 0; i < gNmeCount; i++) {
                         if (gNmes[i].actor.col->plats[0] == p &&
@@ -1100,31 +947,31 @@ s32 conditionTest(Condition *c) {
                     }
                 }
                 return 0;
-            case 12:
+            case COND_PLAYER_TOUCHES:
                 if ((gPlayerActor.col->plats[2] == p && c->value != 0) ||
                     (gPlayerActor.col->plats[2] != p && c->value == 0)) {
                     return 1;
                 }
                 return 0;
-            case 13:
+            case COND_PLAYER_TOUCH_CHANGE:
                 if ((c->value != 0 && gPlayerActor.col->plats[2] == p && gPlayerActor.col->plats[3] != p) ||
                     (c->value == 0 && gPlayerActor.col->plats[3] == p && gPlayerActor.col->plats[2] != p)) {
                     return 1;
                 }
                 return 0;
-            case 14:
+            case COND_BALL_TOUCHES:
                 if ((gBall.col->plats[2] == p && c->value != 0) ||
                     (gBall.col->plats[2] != p && c->value == 0)) {
                     return 1;
                 }
                 return 0;
-            case 15:
+            case COND_BALL_TOUCH_CHANGE:
                 if ((c->value != 0 && gBall.col->plats[2] == p && gBall.col->plats[3] != p) ||
                     (c->value == 0 && gBall.col->plats[3] == p && gBall.col->plats[2] != p)) {
                     return 1;
                 }
                 return 0;
-            case 16:
+            case COND_NME_TOUCHES:
                 if (c->value != 0) {
                     for (i = 0; i < gNmeCount; i++) {
                         if (gNmes[i].actor.col->plats[2] == p) {
@@ -1142,7 +989,7 @@ s32 conditionTest(Condition *c) {
                     return 0;
                 }
                 break;
-            case 17:
+            case COND_NME_TOUCH_CHANGE:
                 if (c->value != 0) {
                     for (i = 0; i < gNmeCount; i++) {
                         if (gNmes[i].actor.col->plats[2] == p &&
@@ -1159,7 +1006,7 @@ s32 conditionTest(Condition *c) {
                     }
                 }
                 return 0;
-            case 22:
+            case COND_AT_BOUND:
                 if (c->value < 3) {
                     if (p->parent != NULL) {
                         if (VEC_AT(p->act.pos, c->value) - VEC_AT(p->parent->act.pos, c->value) !=
@@ -1185,7 +1032,7 @@ s32 conditionTest(Condition *c) {
                     }
                 }
                 break;
-            case 23:
+            case COND_REACHES_BOUND:
                 if (c->value < 3) {
                     if (p->parent != NULL) {
                         if (ABS(VEC_AT(p->act.pos, c->value) - VEC_AT(p->parent->act.pos, c->value) -
@@ -1218,7 +1065,7 @@ s32 conditionTest(Condition *c) {
                     }
                 }
                 break;
-            case 33:
+            case COND_NEVER:
                 return 0;
             }
         }
@@ -1229,8 +1076,8 @@ s32 conditionTest(Condition *c) {
 s32 actionHasCamAction(s16 a) {
     s32 r = 0;
 
-    if (a == 25 || a == 26 || a == 27 || a == 28 || a == 29 || a == 30 ||
-        a == 31 || a == 32 || a == 41 || a == 39 || a == 40) {
+    if (a == ACTION_CAM_BASE_HEIGHT || a == ACTION_CAM_WANT_DIST || a == 27 || a == ACTION_CAM_GLIDE || a == 29 || a == 30 ||
+        a == 31 || a == 32 || a == ACTION_FOG || a == ACTION_SOUND || a == ACTION_BACKDROP) {
         r = 1;
     }
     return r;
@@ -1239,8 +1086,8 @@ s32 actionHasCamAction(s16 a) {
 s32 condHasCamCond(s16 a) {
     s32 r = 0;
 
-    if (a == 25 || a == 26 || a == 27 || a == 28 || a == 29 || a == 30 ||
-        a == 31 || a == 32) {
+    if (a == COND_ALWAYS || a == COND_PLAYER_IN_BOX || a == COND_PLAYER_IN_SPHERE || a == COND_BALL_IN_BOX || a == COND_BALL_IN_SPHERE || a == COND_CAMERA_IN_BOX ||
+        a == COND_CAMERA_IN_SPHERE || a == COND_PLAYER_IN_CYLINDER) {
         r = 1;
     }
     return r;

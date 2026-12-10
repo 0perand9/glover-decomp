@@ -40,6 +40,21 @@ struct Garib {
     /* 0xAC */ u8    padAC[4];
 }; /* 0xB0 */
 
+/* Garib.state. A garib above 1 counts down to 1 (the loader gives a
+ * group's garibs its own start value, GaribGp.unkD1). */
+enum GaribState {
+    GARIB_LANDED = -1, /* come to rest after its group fell; still collected */
+    GARIB_HIDDEN = 0,  /* collected, or in a group not yet released: not drawn */
+    GARIB_LIVE   = 1   /* drawn and collected on touch; falls while its group is loose */
+};
+
+/* Garib.kind (gGaribSprites[kind], gGaribRestHeight[kind]). */
+enum GaribKind {
+    GARIB_KIND_PLAIN   = 0, /* the combo garib: 10..500 points */
+    GARIB_KIND_HEALING = 1, /* 500 points and one health (PSTAT_HEALTH) */
+    GARIB_KIND_LIFE    = 2  /* also an extra life; not counted in gGaribTotal */
+};
+
 /* A group of garibs: jalloc(0xD8, 1, "GaribGp%d") in the level
  * loader, (0xD8, 1, "GaribGroup") for the one an enemy leaves behind
  * (nme.c's nmeKill). Its garibs, a list whose sentinel is a
@@ -72,6 +87,29 @@ struct GaribGp {
 struct GaribList {
     /* 0x00 */ GaribGp sentinel;
     /* 0xD8 */ s32      count;
+};
+
+/* A pickup's kind (Collect.kind) and the power-up it gives: powerUpStart
+ * and powerUpEnd, the timers gPlayerStats[5 + kind]. Each is named after the
+ * model the pickup shows (gPowerUpModels[kind], landload.c); 11 and 12 have
+ * none and stay numbers. 0..2 are carried and cast (PSTAT_POTION), 3..6
+ * change Glover, 7..12 the ball's kind (kind - 6), 13 and 14 put a model on
+ * the ball. */
+enum PowerUpKind {
+    POWERUP_RBLADES  = 0,
+    POWERUP_DEATH    = 1,
+    POWERUP_FROG     = 2,  /* "frogspell.ndo" */
+    POWERUP_STICKY   = 3,
+    POWERUP_HERCULES = 4,
+    POWERUP_FAST     = 5,
+    POWERUP_BLADES   = 6,
+    POWERUP_BOWLING  = 7,
+    POWERUP_POWER    = 8,
+    POWERUP_BEARING  = 9,
+    POWERUP_BEACH    = 10,
+    POWERUP_BOOMER   = 13,
+    POWERUP_VANISH   = 14,
+    POWERUP_NONE     = 15  /* PSTAT_POTION with nothing carried */
 };
 
 /* A pickup, "Collect" to its allocator (jalloc(0x100, 1, "Collect"),
@@ -107,8 +145,19 @@ void collectListInit(void);
 void garibGpListInit(void);
 void garibRingInit(GaribRing *l);
 void garibGpAddGarib(GaribGp *o, Garib *n);
+void garibGpAdd(GaribGp *n);
+void garibGpRemove(GaribGp *n);
+void garibGpRelease(s16 id, f32 height);
 void collectiblesUpdate(void);
+void powerUpLoadModel(Actor *a, s32 idx, f32 scale);
+void powerUpEnd(s32 kind);
 void powerUpEndAll(void);
+Collect *collectNew(s16 kind, Vec3f *pos, s16 respawn, s16 time);
+void gainLife(void);
+void garibCollected(Vec3f *pos, s16 pitch, s16 sound);
+void scoreAdd(s32 points);
+/* powerUpStart(s32, s32) is not declared here: its six callers in other
+ * files declare it (s16, s32) for themselves. */
 
 /* The HUD meters of src/game/screen.c; [3] is the lives readout. (collect.c) */
 extern Meter gHudMeters[];
@@ -121,14 +170,9 @@ extern WidgetDesc gGaribSprites[];
  * garibs. */
 extern CollectList gCollectList;
 extern s32 D_80299394[];
-/* A BARE SCALAR here, not D_80299394[1], even though the two are adjacent
- * words and levelEndSave needs the aggregate for its own neighbour. Spelling
- * this store as an array element costs gameInitFromSlot 14 words (104/118):
- * expand_expr sets MEM_IN_STRUCT_P on an ARRAY_REF, which defeats the
- * true_dependence exemption and lets sched1 pull the store above the two `lh`
- * loads. Different symbols at different addresses, so this is not a
- * contradiction -- the same per-TU divergence the file already records for
- * gInitials. (game.c) */
+/* A scalar here, though game.c reads it as D_80299394[1]: as an array
+ * element game.c's gameInitFromSlot comes out longer
+ * (notes/matching/collect.md). */
 extern s32 gGaribTotal;
 extern GaribList gGaribGpList;
 
