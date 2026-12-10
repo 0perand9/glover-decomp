@@ -663,8 +663,8 @@ D_801EFCA0:
  * 0), which the .c declares extern. It can be defined there now (a gap piece
  * may start on any byte); until then it is placed here. */
 .section .objdata.801EFD44, "a"
-.globl D_801EFD44
-D_801EFD44:
+.globl gLandLastOp
+gLandLastOp:
     .byte 0x00, 0x00
 
 /* 0x801EFD46, 10 bytes, behind code_80182090 .data, before code_80188F90
@@ -685,8 +685,8 @@ D_801EFD44:
  * 8), which the .c declares extern. It can be defined there now (a gap piece
  * may start on any byte); until then it is placed here. */
 .section .objdata.801EFDB8, "a"
-.globl D_801EFDB8
-D_801EFDB8:
+.globl gComboPitchStep
+gComboPitchStep:
     .byte 0x00, 0x08
 
 /* 0x801EFDBA, 6 bytes, behind code_8018B310 .data, before code_8018E380
@@ -770,8 +770,8 @@ gFootprintAlpha:
  * 0), which the .c declares extern. It can be defined there now (a gap piece
  * may start on any byte); until then it is placed here. */
 .section .objdata.801F2180, "a"
-.globl D_801F2180
-D_801F2180:
+.globl gWeatherDropSize
+gWeatherDropSize:
     .byte 0x00
 
 /* 0x801F2181, 15 bytes, behind code_801B7B40 .data, before code_801BB710

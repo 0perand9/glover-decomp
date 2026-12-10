@@ -218,7 +218,7 @@ s32 camPushOffWalls(void);
  * ASSIGNMENT IT WAS IS NOT RECOVERED. The initialiser is the plainest
  * statement that gives the ROM's bytes, not a recovered one: a dead load
  * (`Plane *p = gPlayerActor.shadow->unk04;`) and `p = NULL;` as the function's
- * first statement give the same bytes. Same class as func_801BA84C's
+ * first statement give the same bytes. Same class as blurDraw's
  * `i += nv;`.
  *
  * What the ROM decided (notes/code_80162BE0/README.md has the method):

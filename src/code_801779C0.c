@@ -905,7 +905,7 @@ void func_80178B6C(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4,
     D_802903C0.count++;
     if (arg7 != 0) {
         n->unk24 = *arg2;
-        n->unk3C = func_8017DBA0(arg7);
+        n->unk3C = platFind(arg7);
     } else {
         n->unk30 = *arg2;
         n->unk3C = NULL;

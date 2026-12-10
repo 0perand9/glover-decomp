@@ -146,12 +146,12 @@ void debugControls(void) {
     if (*(u32 *)&gPads[4].pressed[10] & 0xFFFF0000) {
         count = 0;
         found = 0;
-        for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
+        for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
             /* Written as a branch; cc1 if-converts it to andi/sltu/addu.
              * "count += (p->unk14 & 0x80) == 0" cannot reach that: see
              * do_store_flag in gcc-2.7.2.3 expr.c, which rewrites any
              * (x & pow2) == 0 used as a value into ((x >> n) ^ 1) & 1. */
-            if (!(p->unk14 & 0x80)) {
+            if (!(p->flags & 0x80)) {
                 count++;
             }
             if (p == gDebugWarpPlat) {
@@ -166,21 +166,21 @@ void debugControls(void) {
         sp10 = gPlayerActor.pos;
         if (gPads[4].pressed[11]) {
             if (found) {
-                for (p = D_802904D0.sentinel.unk00; p != gDebugWarpPlat; p = p->unk00) {
+                for (p = gPlatList.sentinel.unk00; p != gDebugWarpPlat; p = p->unk00) {
                     ;
                 }
             }
-            while (p == &D_802904D0.sentinel || (p->unk14 & 0x80) ||
+            while (p == &gPlatList.sentinel || (p->flags & 0x80) ||
                    (p == gDebugWarpPlat && count >= 2)) {
                 p = p->unk00;
             }
         } else if (gPads[4].pressed[10]) {
             if (found) {
-                for (p = D_802904D0.sentinel.unk00; p != gDebugWarpPlat; p = p->unk04) {
+                for (p = gPlatList.sentinel.unk00; p != gDebugWarpPlat; p = p->unk04) {
                     ;
                 }
             }
-            while (p == &D_802904D0.sentinel || (p->unk14 & 0x80) ||
+            while (p == &gPlatList.sentinel || (p->flags & 0x80) ||
                    (p == gDebugWarpPlat && count >= 2)) {
                 p = p->unk04;
             }
@@ -190,20 +190,20 @@ void debugControls(void) {
         if (mode == 3 || mode == 14) {
             cam = &gBall;
             gBall.pos = gDebugWarpPlat->act.pos;
-            if (gDebugWarpPlat->unk30 != NULL) {
-                if (1.0f < gDebugWarpPlat->unk30->a.y) {
-                    t = gDebugWarpPlat->unk30->a.y;
+            if (gDebugWarpPlat->str != NULL) {
+                if (1.0f < gDebugWarpPlat->str->a.y) {
+                    t = gDebugWarpPlat->str->a.y;
                 } else {
                     t = 1.0f;
                 }
-                cam->pos.y += cam->radius + gDebugWarpPlat->unk08.y * gDebugWarpPlat->act.scale.y / t;
+                cam->pos.y += cam->radius + gDebugWarpPlat->halfExt.y * gDebugWarpPlat->act.scale.y / t;
             } else {
-                gBall.pos.y += gBall.radius + gDebugWarpPlat->unk08.y;
+                gBall.pos.y += gBall.radius + gDebugWarpPlat->halfExt.y;
             }
             cam->prevPos = cam->pos;
             cam->vel = D_801ED3C4;
             cam->vel.y -= gGravity;
-            if (!(gDebugWarpPlat->unk14 & 4)) {
+            if (!(gDebugWarpPlat->flags & 4)) {
                 /* Chained: the first store goes through a pointer, which
                  * wipes cse's memory table, so two statements reload
                  * cam->unkD8. */
@@ -212,20 +212,20 @@ void debugControls(void) {
         }
         cam = &gPlayerActor;
         gPlayerActor.pos = gDebugWarpPlat->act.pos;
-        if (gDebugWarpPlat->unk30 != NULL) {
-            if (1.0f < gDebugWarpPlat->unk30->a.y) {
-                t = gDebugWarpPlat->unk30->a.y;
+        if (gDebugWarpPlat->str != NULL) {
+            if (1.0f < gDebugWarpPlat->str->a.y) {
+                t = gDebugWarpPlat->str->a.y;
             } else {
                 t = 1.0f;
             }
-            cam->pos.y += cam->radius + gDebugWarpPlat->unk08.y * gDebugWarpPlat->act.scale.y / t;
+            cam->pos.y += cam->radius + gDebugWarpPlat->halfExt.y * gDebugWarpPlat->act.scale.y / t;
         } else {
-            gPlayerActor.pos.y += gPlayerActor.radius + gDebugWarpPlat->unk08.y;
+            gPlayerActor.pos.y += gPlayerActor.radius + gDebugWarpPlat->halfExt.y;
         }
         cam->prevPos = cam->pos;
         cam->vel = D_801ED3C4;
         cam->vel.y -= gGravity;
-        if (!(gDebugWarpPlat->unk14 & 4)) {
+        if (!(gDebugWarpPlat->flags & 4)) {
             cam->col->plats[0] = cam->col->plats[1] = gDebugWarpPlat;
         }
         /* Save the previous eye/target, then apply the delta the level moved

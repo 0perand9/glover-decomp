@@ -559,3 +559,10 @@ declarations in include/functions.h, include/variables.h, include/structs.h
 and linker_scripts/hardcoded_syms.txt follow the table. Member accesses
 retype.py could not place (declaration initialisers, macro arguments; 35
 lines) were renamed by hand; notes/subsystems/physics.md, "Tool notes".
+
+## 2026-12-10: names (feat/names-world)
+
+notes/names/world.tsv: the world subsystem's functions and globals (level
+script loader `land*`, platforms `plat*`, garibs/pickups/power-ups, wind,
+spikes, puzzles, hints, vents, buzzers, shake, trails, weather), then its
+types and members, each row with its evidence.

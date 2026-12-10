@@ -176,7 +176,7 @@ type	Src	Texture	-	what texFind returns from a texture bank ("Whoops, texture '%
 type	Unk8028F7D8	TexBank	-	one of the five records texBankLoad fills from a jalloc(.., "TexBank") (its table, the allocation, the texture count) and texFind searches
 type	Ptcl	Footprint	-	allocated as jalloc(0x90, 1, "Footprint") by platShadowsCreate, footprintStep, waterRipples and waterWake (0x90 is sizeof): the allocator's tag
 type	PtclList	FootprintList	-	the list of Footprint records at 0x8029F170: a Footprint sentinel and the count
-type	NodeJ	WaterBody	-	a body of water: jalloc(sizeof(Water), 1, "Water") in code_80182090.c, whose local view is called Water (the name the ROM gives; WaterBody because that file's local typedef already takes Water)
+type	NodeJ	Water	-	(was WaterBody; renamed to the ROM tag by notes/names/world.tsv batch 6 once code_80182090.c dropped its local Water) a body of water: jalloc(sizeof(Water), 1, "Water") in code_80182090.c, whose local view is called Water (the name the ROM gives; WaterBody because that file's local typedef already takes Water)
 type	Req	Ribbon	-	one of the 50 requests ribbonQueue fills and ribbonDraw draws as a jittered two-vertex-wide strip between two points
 #
 # --- members ---
@@ -250,10 +250,10 @@ member	unk48	vtx	Footprint	the four vertices footprintDraw fills and hands to gS
 member	unk88	texExtent	Footprint	footprintDraw: the vertices' texture coordinates s and t at the far corner
 member	unk8A	alphaStep	Footprint	how far footprintsDraw moves alpha a frame
 member	unk8B	freeDelay	Footprint	footprintRetire sets it to 5, footprintReap frees the record when it counts down to 0
-member	unk08	actor	WaterBody	waterUpdate moves this actor with the level
-member	unk24	current	WaterBody	waterActorUpdate adds it to an actor's velocity inside the box
-member	unk30	level	WaterBody	the surface height every test compares with (waterActorUpdate, waterTestActor, underwaterUpdate)
-member	unk34	levelTo	WaterBody	the level waterUpdate eases toward
+member	unk08	actor	Water	waterUpdate moves this actor with the level
+member	unk24	current	Water	waterActorUpdate adds it to an actor's velocity inside the box
+member	unk30	level	Water	the surface height every test compares with (waterActorUpdate, waterTestActor, underwaterUpdate)
+member	unk34	levelTo	Water	the level waterUpdate eases toward
 member	unk18	r	Ribbon	ribbonDraw's prim colour, red
 member	unk19	g	Ribbon	green
 member	unk1A	b	Ribbon	blue

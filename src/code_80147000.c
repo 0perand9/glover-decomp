@@ -242,7 +242,7 @@ void quatToAxisAngle(Quat *dst, Quat *src);
  *       code_80188F90.c  func_8018A050, nine calls
  *       code_80179810.c  three calls
  *     signed (a bare `trunc.w.s`):
- *       code_801B7B40.c  func_801B9C44, one call
+ *       code_801B7B40.c  quakeUpdate, one call
  *       code_80191120.c  three calls and their inlined copies
  *   Two files each way. Whichever type the parameter has, the files on the
  *   other side carry an explicit cast: with `s32 n` the first two write

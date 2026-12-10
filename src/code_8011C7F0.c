@@ -294,10 +294,10 @@ extern Texture   gFadeTex[];
 
 extern Camera gCamera;
 
-/* NodeO/ListO and NodeN/ListN are src/code_801B7B40.c's layouts with the
+/* BuzzerNode/BuzzerList and VentNode/VentList are src/code_801B7B40.c's layouts with the
  * padding past what that file needed spelled out: its
- * `ListO { NodeO sentinel; u8 unk2C[0x54]; s32 count; }` is the same 0x84
- * bytes as a 0x80 NodeO followed by the count, and likewise ListN. These two
+ * `BuzzerList { BuzzerNode sentinel; u8 unk2C[0x54]; s32 count; }` is the same 0x84
+ * bytes as a 0x80 BuzzerNode followed by the count, and likewise VentList. These two
  * and the list of bullets (BulletList, include/structs.h) are walked through
  * sentinel.prev, which is src/code_801B7B40.c's own idiom. */
 
@@ -583,13 +583,13 @@ void levelSetup(s32 level) {
     actorUpdateRadius(&gPlayerActor);
     actorUpdateRadius(&gBall);
     D_801EC7DA = 1000;
-    func_80182090(level);
+    landLoad(level);
     if (level == 8) {
         for (i = gSaveSlots[gSaveSlotIndex].unk13 + 1; i < 8; i++) {
-            p = func_8017DBA0(i);
+            p = platFind(i);
             p->act.alpha = 0;
             p->act.pos.y = -5000.0f;
-            p->unk14 &= 0xFFFDFFFF;
+            p->flags &= 0xFFFDFFFF;
         }
     }
     if (gGameState[0].level != 0x28) {
@@ -691,8 +691,8 @@ void func_80179468(void *table);
 void levelSetup(s32 level);
 
 /* The lists freeLevel2 empties. Each is declared with the node type of
- * the file that owns it (ListB, ListC, BulletList, ListN, ListO, ListP,
- * ListQ, FootprintList, WindList, CollectList, ListJ, GaribList, SpikeList,
+ * the file that owns it (ListB, ListC, BulletList, VentList, BuzzerList, TipList,
+ * BlurList, FootprintList, WindList, CollectList, ListJ, GaribList, SpikeList,
  * PuzzleList, Lights, Plat). */
 
 /* What D_801E76B0 points to: 0x24-byte records opening with two vectors
@@ -751,12 +751,12 @@ void freeLevel2(s32 arg0) {
     Footprint *cnext;
     NodeP *r;
     NodeP *rnext;
-    NodeQ *q;
-    NodeQ *qnext;
+    BlurTrail *q;
+    BlurTrail *qnext;
     Tip *p;
     Tip *pnext;
-    NodeO *o;
-    NodeO *onext;
+    BuzzerNode *o;
+    BuzzerNode *onext;
     Seq *k;
     Seq *knext;
     ScreenSpr *ob;
@@ -765,8 +765,8 @@ void freeLevel2(s32 arg0) {
     Spike *k2next;
     Collect *c3;
     Collect *c3next;
-    WaterBody *j4;
-    WaterBody *j4next;
+    Water *j4;
+    Water *j4next;
     Garib *e;
     Garib *enext;
     GaribGp *g;
@@ -775,8 +775,8 @@ void freeLevel2(s32 arg0) {
     Wind *fnext;
     LightNode *l5;
     LightNode *l5next;
-    NodeN *n;
-    NodeN *nnext;
+    VentNode *n;
+    VentNode *nnext;
     Actor *act;
     Actor *actnext;
     Bullet *m;
@@ -826,7 +826,7 @@ void freeLevel2(s32 arg0) {
     } else {
         D_8028DA38 = &D_80289398;
     }
-    func_8018DD18();
+    powerUpEndAll();
     func_80178E04();
     gPlayer.inputLock = 0;
     gGameState[0].cameoActive = 0;
@@ -886,17 +886,17 @@ void freeLevel2(s32 arg0) {
     for (i = 0; i < 120; i++) {
         actorFreeBlocks(&gPcls[i].act, -1);
     }
-    for (h = D_802994B0.sentinel.next; h != &D_802994B0.sentinel; h = hnext) {
-        a = (Action *)h->unk20.sentinel.next;
+    for (h = gPuzzleList.sentinel.next; h != &gPuzzleList.sentinel; h = hnext) {
+        a = (Action *)h->actions.sentinel.next;
         hnext = h->next;
-        for (; a != (Action *)&h->unk20.sentinel; a = anext) {
+        for (; a != (Action *)&h->actions.sentinel; a = anext) {
             anext = (Action *)a->links.next;
-            jfree(&a->unk24);
+            jfree(&a->cam);
             jfree(&a);
         }
-        for (b = (Condition *)h->unk08.sentinel.next; b != (Condition *)&h->unk08.sentinel; b = bnext) {
+        for (b = (Condition *)h->conds.sentinel.next; b != (Condition *)&h->conds.sentinel; b = bnext) {
             bnext = (Condition *)b->links.next;
-            jfree(&b->unk0C);
+            jfree(&b->volume);
             jfree(&b);
         }
         jfree(&h);
@@ -912,15 +912,15 @@ void freeLevel2(s32 arg0) {
         }
         jfree(&r);
     }
-    for (q = D_802AA9E0.sentinel.prev; q != &D_802AA9E0.sentinel; q = qnext) {
+    for (q = gBlurList.sentinel.prev; q != &gBlurList.sentinel; q = qnext) {
         qnext = q->prev;
         jfree(&q);
     }
-    for (p = D_802AA918.sentinel.prev; p != &D_802AA918.sentinel; p = pnext) {
+    for (p = gTipList.sentinel.prev; p != &gTipList.sentinel; p = pnext) {
         pnext = p->prev;
         jfree(&p);
     }
-    for (o = D_802AA7A0.sentinel.prev; o != &D_802AA7A0.sentinel; o = onext) {
+    for (o = gBuzzerList.sentinel.prev; o != &gBuzzerList.sentinel; o = onext) {
         if (o->sfx.handle != 0) {
             func_80178704(&o->sfx);
         }
@@ -941,11 +941,11 @@ void freeLevel2(s32 arg0) {
         jfree(&ob);
     }
     screenSprListInit();
-    for (k2 = D_80299488.sentinel.prev; k2 != &D_80299488.sentinel; k2 = k2next) {
+    for (k2 = gSpikeList.sentinel.prev; k2 != &gSpikeList.sentinel; k2 = k2next) {
         k2next = k2->prev;
         jfree(&k2);
     }
-    for (c3 = D_80299290.sentinel.prev; c3 != &D_80299290.sentinel; c3 = c3next) {
+    for (c3 = gCollectList.sentinel.prev; c3 != &gCollectList.sentinel; c3 = c3next) {
         c3next = c3->prev;
         jfree(&c3);
     }
@@ -954,7 +954,7 @@ void freeLevel2(s32 arg0) {
         jfree(&j4);
     }
     gWaters.count = 0;
-    for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = gnext) {
+    for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = gnext) {
         e = g->list.sentinel.next;
         gnext = g->next;
         for (; e != &g->list.sentinel; e = enext) {
@@ -963,7 +963,7 @@ void freeLevel2(s32 arg0) {
         }
         jfree(&g);
     }
-    for (f = D_80299210.sentinel.prev; f != &D_80299210.sentinel; f = fnext) {
+    for (f = gWindList.sentinel.prev; f != &gWindList.sentinel; f = fnext) {
         fnext = f->prev;
         jfree(&f);
     }
@@ -974,7 +974,7 @@ void freeLevel2(s32 arg0) {
     if (arg0 != 0) {
         drainSceneList();
     }
-    for (n = D_802AAF60.sentinel.prev; n != &D_802AAF60.sentinel; n = nnext) {
+    for (n = gVentList.sentinel.prev; n != &gVentList.sentinel; n = nnext) {
         if (n->sfx.handle != 0) {
             func_80178704(&n->sfx);
         }
@@ -996,9 +996,9 @@ void freeLevel2(s32 arg0) {
         mnext = m->prev;
         bulletFree(m);
     }
-    for (plat = D_802904D0.sentinel.unk00; plat != &D_802904D0.sentinel; plat = platnext) {
+    for (plat = gPlatList.sentinel.unk00; plat != &gPlatList.sentinel; plat = platnext) {
         platnext = plat->unk00;
-        func_80179F5C(plat, 0);
+        platDestroy(plat, 0);
     }
     for (oa = gSprs.sentinel.next; oa != &gSprs.sentinel; oa = oanext) {
         oanext = oa->next;
@@ -1086,8 +1086,8 @@ void loadLevel(s32 level) {
     texFind(&gTexAiRipple, crcString("ai_ripple.bmp"), 1);
     texFind(&gTexBlastRing, crcString("blastring.bmp"), 1);
     texFind(&gTexAiWake, crcString("ai_wake.bmp"), 1);
-    texFind(&D_802AA798[0], crcString("mrtip.bmp"), 1);
-    texFind(&D_802AA798[1], crcString("mrtip2.bmp"), 1);
+    texFind(&gTipSprites[0], crcString("mrtip.bmp"), 1);
+    texFind(&gTipSprites[1], crcString("mrtip2.bmp"), 1);
     texFind(&gTexGlovePrint, crcString("gloveprnt.bmp"), 1);
     func_8014A460(&D_802AA720, "mrtip.bmp", 0, 0, 0, 1);
     func_8014A460(&D_802AA828, "tippane.bmp", 0, 0, 0, 1);
@@ -1467,7 +1467,7 @@ void levelSelect(void) {
         freeLevel2(1);
         gameInitNew();
         stopDrawing("levelselec");                    /* sic */
-        D_801EFD00 = -1;                                /* 0x8011EA68 */
+        gSavedBallLevel = -1;                                /* 0x8011EA68 */
         stNewLevel(gLevelSelectCursor);                      /* 0x8011EA6C */
     }
 }
@@ -1716,7 +1716,7 @@ void timeTrial(void) {
             gameInitNew();
             stopDrawing("timetrial");
             gGameState[0].mode = 4;
-            D_801EFD00 = -1;
+            gSavedBallLevel = -1;
             stNewLevel(sTimeTrialLevels[gTimeTrialCursor]);
         } else {
             gGameState[0].mode = 1;
@@ -1754,9 +1754,9 @@ void gameInitNew(void) {
     s32 i;
     s8 *p;
 
-    D_801EFD00 = -1;
-    D_80299398 = 0;
-    D_801EFCD8.x = D_801EFCD8.y = D_801EFCD8.z = 0.0f;
+    gSavedBallLevel = -1;
+    gGaribTotal = 0;
+    gSavedBallPos.x = gSavedBallPos.y = gSavedBallPos.z = 0.0f;
     gSaveSlots[gSaveSlotIndex].unk18 = gSfxVolume;
     gSaveSlots[gSaveSlotIndex].unk1A = gMusicVolume;
     for (i = 6, p = &gGameState[0].worldDone[6]; i >= 0; i--) {
@@ -1808,7 +1808,7 @@ void gameInitNew(void) {
 void gameInitFromSlot(void) {
     s32 i;
 
-    D_80299398 = 0;
+    gGaribTotal = 0;
     gSfxVolume = gSaveSlots[gSaveSlotIndex].unk18;
     gMusicVolume = gSaveSlots[gSaveSlotIndex].unk1A;
     for (i = 1; i < 7; i++) {
@@ -1822,7 +1822,7 @@ void gameInitFromSlot(void) {
     gGameState[0].world = 0;
     gGameState[0].level = gSaveSlots[gSaveSlotIndex].unk13;
     gGameState[0].exitFlags = 0;
-    D_801EFD00 = -1;
+    gSavedBallLevel = -1;
     gPlayer.idleFrames = 0;
     memZero(gPlayerStats, 100);
     gPlayerStats[2] = (gSaveSlots[gSaveSlotIndex].unk10 < 3)
@@ -1865,18 +1865,18 @@ __inline void initLevelSystems(void) {
     actorListsInit();
     bulletListInit();
     waterListInit();
-    func_8018A9D0();
-    func_80179EAC();
-    func_801B9140();
-    func_80179EAC();
-    func_8018E6F8();
-    func_8018E5F0();
-    func_8018B3D8();
+    windListInit();
+    platListInit();
+    ventListInit();
+    platListInit();
+    puzzleListInit();
+    spikeListInit();
+    garibGpListInit();
     cameoListInit();
-    func_8018B3B8();
-    func_801BAF6C();
-    func_801B87C4();
-    func_801B7B40();
+    collectListInit();
+    blurListInit();
+    buzzerListInit();
+    tipListInit();
     func_801779F0();
     backdropListInit();
 }
@@ -1890,18 +1890,18 @@ void initLevelSystemsKeepBackdrops(void) {
     actorListsInit();
     bulletListInit();
     waterListInit();
-    func_8018A9D0();
-    func_80179EAC();
-    func_801B9140();
-    func_80179EAC();
-    func_8018E6F8();
-    func_8018E5F0();
-    func_8018B3D8();
+    windListInit();
+    platListInit();
+    ventListInit();
+    platListInit();
+    puzzleListInit();
+    spikeListInit();
+    garibGpListInit();
     cameoListInit();
-    func_8018B3B8();
-    func_801BAF6C();
-    func_801B87C4();
-    func_801B7B40();
+    collectListInit();
+    blurListInit();
+    buzzerListInit();
+    tipListInit();
     func_801779F0();
 }
 
@@ -1968,9 +1968,9 @@ void stNewLevel(s32 level) {
         D_801E7464 = 0;
     }
     if (level == 0x22) {
-        D_801EFDC0 = 0xF;
+        gSpikeReach = 0xF;
     } else {
-        D_801EFDC0 = 0x14;
+        gSpikeReach = 0x14;
     }
     gPalAnimTexCount = 0;
     gWarpTimer = 0;
@@ -1999,17 +1999,17 @@ void stNewLevel(s32 level) {
             if ((gCheatsOn & 0x2000000) ||
                 ((gSaveSlots[gSaveSlotIndex].unk04 >> ((gGameState[0].world - 1) * 5 + i - 1)) & 1) ||
                 ((gSaveSlots[gSaveSlotIndex].unk04 >> ((gGameState[0].world - 1) * 5 + i)) & 1)) {
-                func_8017DBA0(i)->act.pos.y = -5000.0f;
+                platFind(i)->act.pos.y = -5000.0f;
             }
         }
         if (bonusLevelOpen() != 0) {
-            func_8017DBA0(4)->act.pos.y = -5000.0f;
+            platFind(4)->act.pos.y = -5000.0f;
         }
     }
     gGameState[0].fade = 300;
     gGameState[0].exitFlags &= ~3;
     debrisInit();
-    D_802AAFD8.unk04 = 0;
+    gWeather.unk04 = 0;
     func_8014A460(&D_8028F5A0, "health01.bmp", 0x28, 0xD2, 1, 0);
     func_8014A460(&D_8028F618, "health02.bmp", 0x28, 0xD2, 1, 0);
     D_801EF484 = (gGameState[0].level == 0x18 || gGameState[0].level == 8 || gGameState[0].level == 0x1D ||
@@ -2076,12 +2076,12 @@ void stNewLevel(s32 level) {
     func_8014A460(&D_80289320, "acard0001.bmp", 0x23, 0x1B, 5, 0);
     D_80289320.frames = D_801F1BE4;
     for (i = 0; i < 9; i++) {
-        D_80284DC0[i].target = 0x400;
-        D_80284DC0[i].alphaTarget = 0xFF;
+        gHudMeters[i].target = 0x400;
+        gHudMeters[i].alphaTarget = 0xFF;
     }
-    D_80284DC0[1].text = textPrint(0xB4, 0x12, 0xFF, 0xFF, 0xFF, D_80284DC0[1].alpha, 1.0f, 1.0f, 0, "", 0);
-    D_80284DC0[3].text = textPrint(0xDC, 0xC7, 0xFF, 0xFF, 0xFF, D_80284DC0[3].alpha, 1.0f, 1.0f, 0, "", 0);
-    D_80284DC0[0].text = textPrint(0x36, 0x12, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, "", 0);
+    gHudMeters[1].text = textPrint(0xB4, 0x12, 0xFF, 0xFF, 0xFF, gHudMeters[1].alpha, 1.0f, 1.0f, 0, "", 0);
+    gHudMeters[3].text = textPrint(0xDC, 0xC7, 0xFF, 0xFF, 0xFF, gHudMeters[3].alpha, 1.0f, 1.0f, 0, "", 0);
+    gHudMeters[0].text = textPrint(0x36, 0x12, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, "", 0);
     gPlayerStats[4] = 0;
     if (gGameState[0].mode != 0xD) {
         if (gGameState[0].level < 0x2E) {
@@ -2095,10 +2095,10 @@ void stNewLevel(s32 level) {
         }
     }
     if (gGameState[0].level == 0x19 || gGameState[0].level == 0x1C) {
-        func_801BB554(3, 0x40, 1, 0xDC, 0x96, 0x50, 0, -8, 0x64, -1);
+        weatherSet(3, 0x40, 1, 0xDC, 0x96, 0x50, 0, -8, 0x64, -1);
     }
     if (gGameState[0].level == 0x1E || gGameState[0].level == 0x20) {
-        func_801BB554(2, 0x40, 5, 0x78, 0x50, 0x3C, -8, -0x1E, 7, -1);
+        weatherSet(2, 0x40, 5, 0x78, 0x50, 0x3C, -8, -0x1E, 7, -1);
         func_80178A58(0xF6, 0x46, 0x80);
     }
     gSaveSlots[gSaveSlotIndex].unk14 |= 1 << gLevels[level].progressIndex;
@@ -2137,7 +2137,7 @@ void fadeCreate(void) {
     gFadePlane.rot.z = 1.57f;
     gFadePlane.model->root->flags.h.h32 |= 2;
     gFadePlane.alpha = 0x80;
-    gFadePlane.model->root->mesh->unk20[0] = gFadeTex;
+    gFadePlane.model->root->mesh->textures[0] = gFadeTex;
     eulerToQuat(&gFadePlane.orient, &gFadePlane.rot.x);
 
     actorLoadModel(&gFadeStar, "fadestar.ndo", 0.0f, 0.0f, 400.0f, 0);
@@ -2153,7 +2153,7 @@ void fadeCreate(void) {
     gFadeStar.model->root->flags.h.h32 |= 2;
     gFadeStar.alpha = 0x80;
     for (i = 0; i < gFadeStar.model->root->mesh->count; i++) {
-        gFadeStar.model->root->mesh->unk20[i] = gFadeTex;
+        gFadeStar.model->root->mesh->textures[i] = gFadeTex;
     }
     eulerToQuat(&gFadeStar.orient, &gFadeStar.rot.x);
 }
@@ -2182,7 +2182,7 @@ extern s16    gEolHoldTimer;
 extern s32    gEolAllGaribs;
 extern s32    gEolPrevBest;
 void func_8014A50C(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-void func_8018E260(s32 arg0);
+void scoreAdd(s32 arg0);
 void backdropLink(Backdrop *node);
 s32  levelEndSave(void);
 
@@ -2416,7 +2416,7 @@ void eolScn(void) {
             if (gEolTick & 1) {
                 gPlayerStats[1]--;
                 func_801793DC(0x8C, 100, 0x80, 0x80);
-                func_8018E260(10);
+                scoreAdd(10);
             }
         }
         if (gPlayerStats[1] == 0 && gEolHoldTimer == -1) {
@@ -2469,7 +2469,7 @@ void eolScn(void) {
         gEolTick = 0;
         fgObjsFree();
         freeScn();
-        func_8018E260(gPlayerStats[1] * 10);
+        scoreAdd(gPlayerStats[1] * 10);
         stNewLevel(gGameState[0].level);
     }
 }
@@ -2933,7 +2933,7 @@ s32  bonusLevelOpen(void);
  *    each arm (one `sb` behind the join, `li $v0,7` in the branch's slot);
  *    as `unk01 = c ? 7 : slot.unk13` the address is formed ahead of the test
  *    and stored in both arms.
- *  - in cases 6..12 the position is copied BEFORE `D_801EFD00 = unk02`; the
+ *  - in cases 6..12 the position is copied BEFORE `gSavedBallLevel = unk02`; the
  *    other way round cross-jumping merges all six cases (1010 words).
  *  - cases 6..11 are six written-out copies differing in one constant.
  *  - the switch's arms are in the order 22, 21, 16..19 (falling into) 20,
@@ -3040,7 +3040,7 @@ void levelTransition(void) {
         case 17:
         case 18:
         case 19:
-            D_801EFD00 = -1;
+            gSavedBallLevel = -1;
         case 20:
             gGameState[0].prevLevel = gGameState[0].level;
             gGameState[0].level = gWorlds[gGameState[0].world].levels[gGameState[0].exitReason - 16];
@@ -3064,7 +3064,7 @@ void levelTransition(void) {
             }
             break;
         case 1:
-            D_801EFD00 = -1;
+            gSavedBallLevel = -1;
             gGameState[0].mode = 7;
             gGameState[0].prevLevel = gGameState[0].level;
             gGameState[0].level++;
@@ -3073,7 +3073,7 @@ void levelTransition(void) {
             if (gGameState[0].level == 0x26) {
                 D_801EC7F0 = 2;
             }
-            D_801EFD00 = -1;
+            gSavedBallLevel = -1;
             gGameState[0].mode = 8;
             gGameState[0].prevLevel = gGameState[0].level;
             gGameState[0].level++;
@@ -3083,7 +3083,7 @@ void levelTransition(void) {
                 gSaveSlots[gSaveSlotIndex].unk12++;
             }
             gGameState[0].worldDone[gGameState[0].world] = 1;
-            D_801EFD00 = -1;
+            gSavedBallLevel = -1;
             gGameState[0].prevLevel = gGameState[0].level;
             gGameState[0].prevWorld = gGameState[0].world;
             if (bonusLevelOpen() != 0) {
@@ -3099,13 +3099,13 @@ void levelTransition(void) {
             gGameState[0].mode = 9;
             break;
         case 4:
-            D_801EFD00 = -1;
+            gSavedBallLevel = -1;
             gGameState[0].mode = 7;
             gGameState[0].prevLevel = gGameState[0].level;
             gGameState[0].level = gWorlds[gGameState[0].world].levels[4];
             break;
         case 5:
-            D_801EFD00 = -1;
+            gSavedBallLevel = -1;
             gGameState[0].mode = 7;
             gGameState[0].prevLevel = gGameState[0].level;
             gGameState[0].level = 0x2A;
@@ -3119,25 +3119,25 @@ void levelTransition(void) {
                 gSaveSlots[gSaveSlotIndex].unk12 = 1;
             }
             if (gBall.owner != &gPlayerActor && D_801EFCFC == 0) {
-                D_801EFCD8 = gBall.pos;
-                D_801EFD00 = gGameState[0].prevLevel;
+                gSavedBallPos = gBall.pos;
+                gSavedBallLevel = gGameState[0].prevLevel;
             } else {
-                D_801EFD00 = -1;
+                gSavedBallLevel = -1;
             }
             break;
         case 13:
             if (gGameState[0].level == 0x2A) {
                 if (gBall.owner != &gPlayerActor) {
                     if (D_801EFCFC == 0) {
-                        D_801EFD00 = 0x2A;
-                        D_801EFCD8 = gBall.pos;
+                        gSavedBallLevel = 0x2A;
+                        gSavedBallPos = gBall.pos;
                     }
                 } else if (D_801EFCFC == 0) {
-                    D_801EFD00 = -1;
+                    gSavedBallLevel = -1;
                 }
             }
             gGameState[0].mode = 8;
-            D_80299398 = 0;
+            gGaribTotal = 0;
             gGameState[0].prevLevel = gGameState[0].level;
             if (gCheatsOn & 0x1000000) {
                 gGameState[0].level = 7;
@@ -3158,10 +3158,10 @@ void levelTransition(void) {
             gGameState[0].level = 0x2A;
             gGameState[0].world = 1;
             if (gBall.owner != &gPlayerActor && D_801EFCFC == 0) {
-                D_801EFCD8 = gBall.pos;
-                D_801EFD00 = gGameState[0].prevLevel;
-            } else if (D_801EFD00 != 0x2A) {
-                D_801EFD00 = -1;
+                gSavedBallPos = gBall.pos;
+                gSavedBallLevel = gGameState[0].prevLevel;
+            } else if (gSavedBallLevel != 0x2A) {
+                gSavedBallLevel = -1;
             }
             break;
         case 7:
@@ -3171,10 +3171,10 @@ void levelTransition(void) {
             gGameState[0].level = 0x2A;
             gGameState[0].world = 2;
             if (gBall.owner != &gPlayerActor && D_801EFCFC == 0) {
-                D_801EFCD8 = gBall.pos;
-                D_801EFD00 = gGameState[0].prevLevel;
-            } else if (D_801EFD00 != 0x2A) {
-                D_801EFD00 = -1;
+                gSavedBallPos = gBall.pos;
+                gSavedBallLevel = gGameState[0].prevLevel;
+            } else if (gSavedBallLevel != 0x2A) {
+                gSavedBallLevel = -1;
             }
             break;
         case 8:
@@ -3184,10 +3184,10 @@ void levelTransition(void) {
             gGameState[0].level = 0x2A;
             gGameState[0].world = 3;
             if (gBall.owner != &gPlayerActor && D_801EFCFC == 0) {
-                D_801EFCD8 = gBall.pos;
-                D_801EFD00 = gGameState[0].prevLevel;
-            } else if (D_801EFD00 != 0x2A) {
-                D_801EFD00 = -1;
+                gSavedBallPos = gBall.pos;
+                gSavedBallLevel = gGameState[0].prevLevel;
+            } else if (gSavedBallLevel != 0x2A) {
+                gSavedBallLevel = -1;
             }
             break;
         case 9:
@@ -3197,10 +3197,10 @@ void levelTransition(void) {
             gGameState[0].level = 0x2A;
             gGameState[0].world = 4;
             if (gBall.owner != &gPlayerActor && D_801EFCFC == 0) {
-                D_801EFCD8 = gBall.pos;
-                D_801EFD00 = gGameState[0].prevLevel;
-            } else if (D_801EFD00 != 0x2A) {
-                D_801EFD00 = -1;
+                gSavedBallPos = gBall.pos;
+                gSavedBallLevel = gGameState[0].prevLevel;
+            } else if (gSavedBallLevel != 0x2A) {
+                gSavedBallLevel = -1;
             }
             break;
         case 10:
@@ -3210,10 +3210,10 @@ void levelTransition(void) {
             gGameState[0].level = 0x2A;
             gGameState[0].world = 5;
             if (gBall.owner != &gPlayerActor && D_801EFCFC == 0) {
-                D_801EFCD8 = gBall.pos;
-                D_801EFD00 = gGameState[0].prevLevel;
-            } else if (D_801EFD00 != 0x2A) {
-                D_801EFD00 = -1;
+                gSavedBallPos = gBall.pos;
+                gSavedBallLevel = gGameState[0].prevLevel;
+            } else if (gSavedBallLevel != 0x2A) {
+                gSavedBallLevel = -1;
             }
             break;
         case 11:
@@ -3223,10 +3223,10 @@ void levelTransition(void) {
             gGameState[0].level = 0x2A;
             gGameState[0].world = 6;
             if (gBall.owner != &gPlayerActor && D_801EFCFC == 0) {
-                D_801EFCD8 = gBall.pos;
-                D_801EFD00 = gGameState[0].prevLevel;
-            } else if (D_801EFD00 != 0x2A) {
-                D_801EFD00 = -1;
+                gSavedBallPos = gBall.pos;
+                gSavedBallLevel = gGameState[0].prevLevel;
+            } else if (gSavedBallLevel != 0x2A) {
+                gSavedBallLevel = -1;
             }
             break;
         }
@@ -3262,7 +3262,7 @@ void levelTransition(void) {
 }
 
 
-void func_8018D39C(s32 arg0);
+void powerUpEnd(s32 arg0);
 void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
 
 /* A level exit, called every frame for a moving object whose unk18 (its
@@ -3277,7 +3277,7 @@ void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
  * player.
  *
  * What the ROM decided:
- *  - D_801EFD00's value is an if/else with a store in each arm (bne with
+ *  - gSavedBallLevel's value is an if/else with a store in each arm (bne with
  *    `addiu $v0,$a0,0x24` in the slot, then `li $v0,8`, 0x80124EE4). As a
  *    conditional expression, either way round, the two constants swap and
  *    the value is in $v1 (540/544).
@@ -3310,11 +3310,11 @@ void levelExitObjUpdate(Plat *o) {
             gExitSparkAngle += gExitSparkStep;
             vecXZAddScaled(&sp28, &o->act.pos, &sp18, 9.0f);
             sp28.y = o->act.pos.y + 4.0f;
-            func_801BB5C4(&sp28, &sp18, 1.0f);
+            colourPuffSpawn(&sp28, &sp18, 1.0f);
             vecXZNegate(&sp18);
             vecXZAddScaled(&sp28, &o->act.pos, &sp18, 9.0f);
             sp28.y = o->act.pos.y + 4.0f;
-            func_801BB5C4(&sp28, &sp18, 1.0f);
+            colourPuffSpawn(&sp28, &sp18, 1.0f);
         }
     }
     if (D_801EFCFC == 0 && gGameState[0].world == 0 && gGameState[0].level != 8 && gGameState[0].level != 9 &&
@@ -3342,7 +3342,7 @@ void levelExitObjUpdate(Plat *o) {
                 gCamera.mode = 1;
                 gCamera.glideTo = gCamEye.pos;
                 gWarpTimer = 60;
-                o->unk38->unk50 = 30;
+                o->path->wait = 30;
                 func_80178134(randInt(4) + 0x10D, &gPlayerActor.pos, 100, 0x80);
                 func_80178134(0x14E, &gPlayerActor.pos, 100, 0x82);
                 gGameState[0].exitObj = o;
@@ -3372,7 +3372,7 @@ void levelExitObjUpdate(Plat *o) {
                 if (gGameState[0].level != 9 || func_8015C4C8() != 0 || gBall.owner == &gPlayerActor) {
                     func_80178134(randInt(4) + 0x10D, &gPlayerActor.pos, 100, 0x80);
                     gExitWalkTimer = 10000;
-                    func_8018D39C(4);
+                    powerUpEnd(4);
                     gGameState[0].exitObj = o;
                     playerLockInput(10000);
                     gPlayer.stateLock = 10000;
@@ -3398,9 +3398,9 @@ void levelExitObjUpdate(Plat *o) {
             gBall.pos.z = 0.0f;
             D_801EFCFC = 2;
             if (o->unk18 == 0xC) {
-                D_801EFD00 = 8;
+                gSavedBallLevel = 8;
             } else {
-                D_801EFD00 = o->unk18 + 0x24;
+                gSavedBallLevel = o->unk18 + 0x24;
             }
         }
     }
@@ -3636,7 +3636,7 @@ extern s32     gCavePlatsUp;
 extern s32     D_801EFCF8;
 extern f32     gCaveBallSpeed;
 f32  polysFromMesh(MdlMesh *arg0, Vec3f *arg1, struct ObjPlane *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
-void func_8018C700(s16 arg0, s32 arg1);
+void powerUpStart(s16 arg0, s32 arg1);
 
 /* The cave (level 8, "CAVE"), one call a frame. With all seven crystals in (slot unk13 == 7)
  * the platforms rise in turn, drift to (0, 70, 925) and on past z = 1200,
@@ -3658,7 +3658,7 @@ void func_8018C700(s16 arg0, s32 arg1);
  *    0x8012591C), into an s16.
  *  - `gCavePlatsUp = ...unk13` is written ahead of the two clears beside it
  *    (the lbu at 0x80125AF8 precedes both stores), and the pulse loop has no
- *    local for func_8017DBA0's result (its copy to $s1 at 0x80125B54 follows
+ *    local for platFind's result (its copy to $s1 at 0x80125B54 follows
  *    the next call's argument loads); with the other order and a local, 4
  *    words differ.
  *  - `unk78.y = unk84.y = pi` is a chain (0x80290360 stored first).
@@ -3699,18 +3699,18 @@ void caveUpdate(void) {
         for (i = 1; i < 8; i++) {
             n = (D_801E7468 - (i - 1) * 10 < 0) ? 0 : D_801E7468 - (i - 1) * 10;
             if (n != 0) {
-                p = func_8017DBA0(i);
+                p = platFind(i);
                 if (p->act.pos.y < 30.0f) {
                     p->act.pos.y += 1.0f;
                 } else if (p->act.pos.z > 1200.0f) {
-                    p->unk1C = 0.0f;
+                    p->maxSpeed = 0.0f;
                     p->act.vel.x = p->act.vel.y = p->act.vel.z = 0.0f;
                     if (i == 7) {
                         levelExitRequest(0x16, 1, 1);
                         return;
                     }
                 } else if (p->act.pos.z < 925.0f) {
-                    p->unk1C = 20.0f;
+                    p->maxSpeed = 20.0f;
                     sp38.x = 0.0f;
                     sp38.y = 70.0f;
                     sp38.z = 925.0f;
@@ -3738,7 +3738,7 @@ void caveUpdate(void) {
         gGameState[0].caveStep = 0;
     }
     for (i = 0; i < gCavePlatsUp; i++) {
-        func_8017DBA0(i + 1)->act.alpha = sineWave(5.0f, i * 10, gModeFrames) * 30.0f + 110.0f;
+        platFind(i + 1)->act.alpha = sineWave(5.0f, i * 10, gModeFrames) * 30.0f + 110.0f;
     }
     if (gSaveSlots[gSaveSlotIndex].unk13 < gSaveSlots[gSaveSlotIndex].unk12) {
         if (gBall.pos.z < 500.0f || gModeFrames >= 0x47) {
@@ -3760,7 +3760,7 @@ void caveUpdate(void) {
                         sp28.x = 25.0f;
                         sp28.y = 0.0f;
                         sp28.z = 0.0f;
-                        vec3RotateY(&sp28, &sp28, func_8017DBA0(10)->unk2C->unk38.y);
+                        vec3RotateY(&sp28, &sp28, platFind(10)->spin->angle.y);
                         if (D_801F842C.handle == 0) {
                             func_801785E0(&D_801F842C, 0x3C, 100, &D_801ED3C4, 0x80);
                         } else {
@@ -3772,9 +3772,9 @@ void caveUpdate(void) {
                         r = MIN(MAX(r, 0), 255);
                         g = MIN(MAX(g, 0), 255);
                         b = MIN(MAX(b, 0), 255);
-                        sp38.x = sp28.x + func_8017DBA0(10)->act.pos.x;
-                        sp38.y = sp28.y + func_8017DBA0(10)->act.pos.y;
-                        sp38.z = sp28.z + func_8017DBA0(10)->act.pos.z;
+                        sp38.x = sp28.x + platFind(10)->act.pos.x;
+                        sp38.y = sp28.y + platFind(10)->act.pos.y;
+                        sp38.z = sp28.z + platFind(10)->act.pos.z;
                         ribbonQueue(&sp38, &gBall.pos, r, g, b, 8, 1, 6, 0.5f, 1.0f);
                         r = randInt(0xA0) + 0x28;
                         g = randInt(0x78) + 0xC3;
@@ -3782,9 +3782,9 @@ void caveUpdate(void) {
                         r = MIN(MAX(r, 0), 255);
                         g = MIN(MAX(g, 0), 255);
                         b = MIN(MAX(b, 0), 255);
-                        sp38.x = func_8017DBA0(10)->act.pos.x - sp28.x;
-                        sp38.y = func_8017DBA0(10)->act.pos.y - sp28.y;
-                        sp38.z = func_8017DBA0(10)->act.pos.z - sp28.z;
+                        sp38.x = platFind(10)->act.pos.x - sp28.x;
+                        sp38.y = platFind(10)->act.pos.y - sp28.y;
+                        sp38.z = platFind(10)->act.pos.z - sp28.z;
                         ribbonQueue(&sp38, &gBall.pos, r, g, b, 8, 1, 6, 0.5f, 1.0f);
                     } else if (D_801F842C.handle != 0) {
                         D_801F842C.unk04 -= 5;
@@ -3792,7 +3792,7 @@ void caveUpdate(void) {
                             func_80178704(&D_801F842C);
                         }
                     }
-                    vecXZCopy(&sp28, &func_8017DBA0(gSaveSlots[gSaveSlotIndex].unk12)->act.pos);
+                    vecXZCopy(&sp28, &platFind(gSaveSlots[gSaveSlotIndex].unk12)->act.pos);
                     if (gGameState[0].caveStep == 1) {
                         sp28.y = 50.0f;
                     } else {
@@ -3813,7 +3813,7 @@ void caveUpdate(void) {
                             playerLockInput(20);
                             gBall.pos = sp28;
                             func_80178134(0x61, &gBall.pos, 100, 0x80);
-                            func_8018C700(0xC, 2);
+                            powerUpStart(0xC, 2);
                             screenFadeSet(0, 0xC8, 0, 0x118, -30);
                             gBall.flags &= ~0x19;
                         } else {
@@ -3827,9 +3827,9 @@ void caveUpdate(void) {
                             gBall.pos.y = -5000.0f;
                             gBall.pos.z = 300.0f;
                             gBall.owner = NULL;
-                            p = func_8017DBA0(gSaveSlots[gSaveSlotIndex].unk13);
+                            p = platFind(gSaveSlots[gSaveSlotIndex].unk13);
                             p->act.pos.y = -30.0f;
-                            D_801EFCCC = gBall.pos;
+                            gBallStart = gBall.pos;
                             D_801EFCFC = 2;
                             gCavePlatsUp++;
                             polysFromMesh(p->act.model->root->mesh, &p->act.pos, p->act.planes, &p->act.scale, &p->act.orient, 1);
@@ -3948,7 +3948,7 @@ void pauseMenuUpdate(void) {
     u8 alpha;
 
     if (D_801EC7D2 != 0 || (gGameState[0].exitFlags & 1)) {
-        if (gTimeUpTimer == 0 && D_801F20F0 == 0 && gGameOverTick == 0 &&
+        if (gTimeUpTimer == 0 && gTipOpen == 0 && gGameOverTick == 0 &&
             (gSaveSlots[gSaveSlotIndex].unk11 != 2 || gClock != 0)) {
             gMusicVolumeNow *= 0.9;
         }
@@ -4028,8 +4028,8 @@ void pauseMenuUpdate(void) {
         gPauseAlpha = 0;
         gPauseCheckpointCount = 0;
         D_801E7660 = 0.5f;
-        for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
-            if (p->unk54 != NULL && (p->unk54->unk14 == 0 || (gCheatsOn & 4))) {
+        for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
+            if (p->rest != NULL && (p->rest->armed == 0 || (gCheatsOn & 4))) {
                 if (gPlayer.unk508 == p) {
                     gPauseCheckpoint = gPauseCheckpointCount;
                 }
@@ -4056,10 +4056,10 @@ void pauseMenuUpdate(void) {
                 func_801793DC(0xB4, 100, 0x80, 0x80);
                 gPauseCheckpoint = (gPauseCheckpoint + 1) % gPauseCheckpointCount;
                 gPauseRepeat = 5;
-                p = &D_802904D0.sentinel;
+                p = &gPlatList.sentinel;
                 for (i = 0; i < gPauseCheckpoint + 1; i++) {
-                    for (p = p->unk00; p != &D_802904D0.sentinel; p = p->unk00) {
-                        if (p->unk54 != NULL && (p->unk54->unk14 == 0 || (gCheatsOn & 4))) {
+                    for (p = p->unk00; p != &gPlatList.sentinel; p = p->unk00) {
+                        if (p->rest != NULL && (p->rest->armed == 0 || (gCheatsOn & 4))) {
                             break;
                         }
                     }
@@ -4070,10 +4070,10 @@ void pauseMenuUpdate(void) {
                 func_801793DC(0xB4, 100, 0x80, 0x80);
                 gPauseCheckpoint = (gPauseCheckpoint + gPauseCheckpointCount - 1) % gPauseCheckpointCount;
                 gPauseRepeat = 5;
-                p = &D_802904D0.sentinel;
+                p = &gPlatList.sentinel;
                 for (i = 0; i < gPauseCheckpoint + 1; i++) {
-                    for (p = p->unk00; p != &D_802904D0.sentinel; p = p->unk00) {
-                        if (p->unk54 != NULL && (p->unk54->unk14 == 0 || (gCheatsOn & 4))) {
+                    for (p = p->unk00; p != &gPlatList.sentinel; p = p->unk00) {
+                        if (p->rest != NULL && (p->rest->armed == 0 || (gCheatsOn & 4))) {
                             break;
                         }
                     }
@@ -4185,7 +4185,7 @@ void pauseMenuUpdate(void) {
                         gPlayerStats[2] = gDifficulties[gSaveSlots[gSaveSlotIndex].unk11].lives;
                         gPlayerStats[3] = 3;
                         levelExitRequest(0x18, 1, 0);
-                        D_80299398 = 0;
+                        gGaribTotal = 0;
                         gPlayerStats[0] = 0;
                         gPausePrompt = 0;
                     } else {
@@ -4204,10 +4204,10 @@ void pauseMenuUpdate(void) {
                 }
             } else {
                 gPlayer.unk508 = gPauseCheckpointPlat;
-                gPlayer.unk508->unk54->unk02 = 0x41;
-                if (gPauseCheckpointPlat->unk54->unk14 != 0) {
-                    gPauseCheckpointPlat->unk54->unk04 = gPauseCheckpointPlat->act.pos;
-                    gPauseCheckpointPlat->unk54->unk04.z += 100.0f;
+                gPlayer.unk508->rest->countdown = 0x41;
+                if (gPauseCheckpointPlat->rest->armed != 0) {
+                    gPauseCheckpointPlat->rest->camPos = gPauseCheckpointPlat->act.pos;
+                    gPauseCheckpointPlat->rest->camPos.z += 100.0f;
                 }
                 gPauseTick = 1000;
             }
@@ -5392,7 +5392,7 @@ void fadeSetRgb(u8 r, u8 g, u8 b) {
     u8 *p;
     s32 i;
 
-    p = (u8 *)gFadePlane.model->root->mesh->unk18;
+    p = (u8 *)gFadePlane.model->root->mesh->colours2;
     for (i = 0; i < 4; i++) {
         p[0] = r;
         p[1] = g;
@@ -5464,26 +5464,26 @@ void hiScoreInsert(s32 score) {
  * annulled slot -- 165/235. Reusing `i` puts it back and closes the
  * function. */
 void sfxApplyVolume(void) {
-    NodeO *o;
-    NodeN *n;
+    BuzzerNode *o;
+    VentNode *n;
     Bullet *m;
     Plat *plat;
     s32 i;
     s32 j;
 
-    for (o = D_802AA7A0.sentinel.prev; o != &D_802AA7A0.sentinel; o = o->prev) {
+    for (o = gBuzzerList.sentinel.prev; o != &gBuzzerList.sentinel; o = o->prev) {
         RESCALE_SFX(o->sfx);
     }
-    for (plat = D_802904D0.sentinel.unk00; plat != &D_802904D0.sentinel; plat = plat->unk00) {
-        RESCALE_SFX(plat->unk164);
-        if (plat->unk2C != NULL) {
-            RESCALE_SFX(plat->unk2C->sfx);
+    for (plat = gPlatList.sentinel.unk00; plat != &gPlatList.sentinel; plat = plat->unk00) {
+        RESCALE_SFX(plat->sfx);
+        if (plat->spin != NULL) {
+            RESCALE_SFX(plat->spin->sfx);
         }
-        if (plat->unk28 != NULL) {
-            RESCALE_SFX(plat->unk28->sfx);
+        if (plat->orbit != NULL) {
+            RESCALE_SFX(plat->orbit->sfx);
         }
-        if (plat->unk3C != NULL) {
-            RESCALE_SFX(plat->unk3C->sfx);
+        if (plat->crumb != NULL) {
+            RESCALE_SFX(plat->crumb->sfx);
         }
     }
     for (i = 0; i < gNmeCount; i++) {
@@ -5491,7 +5491,7 @@ void sfxApplyVolume(void) {
             RESCALE_SFX(gNmes[i].sfx[j]);
         }
     }
-    for (n = D_802AAF60.sentinel.prev; n != &D_802AAF60.sentinel; n = n->prev) {
+    for (n = gVentList.sentinel.prev; n != &gVentList.sentinel; n = n->prev) {
         RESCALE_SFX(n->sfx);
     }
     for (m = gBullets.sentinel.prev; m != &gBullets.sentinel; m = m->prev) {

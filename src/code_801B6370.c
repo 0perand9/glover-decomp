@@ -589,7 +589,7 @@ void func_801B760C(Vec3f *pos) {
         v.x = 6.0f;
         v.y = 3.0f;
         vec3RotateY(&v, &v, i);
-        func_801BB5C4(&d, &v, 4.0f);
+        colourPuffSpawn(&d, &v, 4.0f);
     }
 }
 

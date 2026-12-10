@@ -642,7 +642,7 @@ void actorCollideActors(Actor *a) {
 
 /* Mesh triangles into polys: scale, rotate by rot's matrix, and return the
  * largest corner distance. With arg5 set, also take each normal, move it to pos
- * and finish it, as code_80179810.c's func_8017D558 does for a platform. */
+ * and finish it, as code_80179810.c's platBuildPlanes does for a platform. */
 f32 polysFromMesh(MdlMesh *mesh, Vec3f *pos, Poly *polys, Vec3f *scale, Quat *rot, s32 arg5) {
     Vec3f sp10;
     Vec3f sp20;
@@ -918,8 +918,8 @@ void actorCollideWorld(Actor *a) {
             }
         }
     }
-    for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
-        if (p->unk14 & 0x84) {
+    for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
+        if (p->flags & 0x84) {
             continue;
         }
         if (a == &gCamEye && (p->act.flags & 0x20000000)) {
@@ -932,8 +932,8 @@ void actorCollideWorld(Actor *a) {
             (a->radius + p->act.radius) * (a->radius + p->act.radius)) {
             continue;
         }
-        if (p->unk6E < gModeFrames) {
-            func_8017D7B8(p);
+        if (p->planesFrame < gModeFrames) {
+            platUpdatePlanes(p);
         }
         for (i = 0; i < p->act.model->root->mesh->count; i++) {
             res = actorCollidePoly(a, &p->act.planes[i], p);
@@ -1398,7 +1398,7 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
             gEdgePoly = p;
             D_8028F89C = NULL;
             gEdgeSphere = i;
-            if (plat != NULL && plat->unk38 != NULL && plat->unk38->unk50 == -3 && a->kind == 2) {
+            if (plat != NULL && plat->path != NULL && plat->path->wait == -3 && a->kind == 2) {
                 if (gGameState[0].level == 0x13) {
                     func_80178134(0x6E, &a->pos, 100, 0x80);
                 } else if (gGameState[0].level == 0x28) {
@@ -1408,8 +1408,8 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
                 if (a != &gBall) {
                     a->kind = 4;
                 }
-                plat->unk38->unk50 = 1;
-                plat->unk78 = 2;
+                plat->path->wait = 1;
+                plat->pathStop = 2;
             }
             if (a->flags & 0x80) {
                 a->timer = 1;
@@ -1494,7 +1494,7 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
                                       a->beh->squashMax);
                     }
                     if (plat != NULL) {
-                        if (plat->unk14 & 0x200) {
+                        if (plat->flags & 0x200) {
                             platVelocityAt(&gPlatPush, plat, &a->pos, 0);
                         }
                         for (k = 0; k < 3; k++) {
@@ -1581,24 +1581,24 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
         if (plat == NULL) {
             continue;
         }
-        if ((plat->unk14 & 0x100) && (a->flags & 0x200)) {
+        if ((plat->flags & 0x100) && (a->flags & 0x200)) {
             if (a->speed > 1.0f || (a->kind == 0x10 && i != 0)) {
-                plat->unk14 |= 2;
+                plat->flags |= 2;
             }
         }
-        if ((plat->unk14 & 0x40000) && a == &gBall && gBallState.kind == 1 && a->speed > 6.0f) {
+        if ((plat->flags & 0x40000) && a == &gBall && gBallState.kind == 1 && a->speed > 6.0f) {
             if (a->owner == NULL || (a->owner == &gPlayerActor && gPlayer.unk23 != 0)) {
-                plat->unk14 |= 2;
+                plat->flags |= 2;
             }
         }
         if ((a->flags & 0x400) && (plat->act.flags & 0x400)) {
             a->col->plats[0] = plat;
         }
         a->col->plats[2] = plat;
-        if (plat->unk14 & 8) {
+        if (plat->flags & 8) {
             a->stats->unk0B = 1;
         }
-        if (plat->unk14 & 0x4000) {
+        if (plat->flags & 0x4000) {
             if (a == &gPlayerActor) {
                 playerDamage(1, 1);
                 res |= 1;
@@ -1615,11 +1615,11 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
             res |= 1;
             break;
         }
-        if (plat->unk3C != NULL && plat->unk3C->unk02 > 0 && plat->unk3C->unk00 == 0 &&
+        if (plat->crumb != NULL && plat->crumb->breakAt > 0 && plat->crumb->timer == 0 &&
             !(a->flags & 0x40000000)) {
-            plat->unk3C->unk00 = 1;
+            plat->crumb->timer = 1;
         }
-        if (plat != NULL && plat->unk38 != NULL && plat->unk38->unk50 == -3 && a->kind == 2) {
+        if (plat != NULL && plat->path != NULL && plat->path->wait == -3 && a->kind == 2) {
             if (gGameState[0].level == 0x13) {
                 func_80178134(0x6E, &a->pos, 100, 0x80);
             } else if (gGameState[0].level == 0x28) {
@@ -1629,15 +1629,15 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
             if (a != &gBall) {
                 a->kind = 4;
             }
-            plat->unk38->unk50 = 1;
-            plat->unk78 = 2;
+            plat->path->wait = 1;
+            plat->pathStop = 2;
         }
-        if (plat->unk2C != NULL) {
-            spE8 = plat->unk2C->unk50;
+        if (plat->spin != NULL) {
+            spE8 = plat->spin->turn;
             axis = 0;
             m = 0;
             for (j = 0; j < 3; j++) {
-                if (plat->unk2C->unk04.b[j] == 0) {
+                if (plat->spin->axes.b[j] == 0) {
                     others[m++] = j;
                 } else {
                     axis = j;
@@ -1645,7 +1645,7 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
             }
         }
         if (a->beh->mass != 0.0f) {
-            if (plat->unk40 == NULL || plat->unk40->unk04 == 0.0f || (a->flags & 0x40000000) ||
+            if (plat->push == NULL || plat->push->unk04 == 0.0f || (a->flags & 0x40000000) ||
                 (a == &gPlayerActor &&
                  (gPlayerActor.stats->state == 3 || gPlayerActor.stats->state == 5 || gPlayerActor.stats->state == 0xB))) {
             } else {
@@ -1668,9 +1668,9 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
                         }
                     }
                 }
-                spF8.x *= a->beh->mass / plat->unk40->unk04;
-                spF8.y *= a->beh->mass / plat->unk40->unk04;
-                spF8.z *= a->beh->mass / plat->unk40->unk04;
+                spF8.x *= a->beh->mass / plat->push->unk04;
+                spF8.y *= a->beh->mass / plat->push->unk04;
+                spF8.z *= a->beh->mass / plat->push->unk04;
                 if (!onTop) {
                     fb = -(n->x * spF8.x + n->y * spF8.y + n->z * spF8.z) - 0.2;
                 } else {
@@ -1682,36 +1682,36 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
                     sp50.y *= -fb;
                     sp50.z *= -fb;
                     for (j = 0; j < 3; j++) {
-                        if (plat->unk40->unk00[j] == 0) {
+                        if (plat->push->axes[j] == 0) {
                             (&sp50.x)[j] = 0.0f;
                         }
                     }
                     VADD(&plat->act.vel, &plat->act.vel, &sp50);
                     plat->act.speed = sqrtf(plat->act.vel.x * plat->act.vel.x + plat->act.vel.y * plat->act.vel.y +
                                             plat->act.vel.z * plat->act.vel.z);
-                    if (plat->unk1C < plat->act.speed) {
-                        plat->act.vel.x *= plat->unk1C / plat->act.speed;
-                        plat->act.vel.y *= plat->unk1C / plat->act.speed;
-                        plat->act.vel.z *= plat->unk1C / plat->act.speed;
-                        plat->act.speed = plat->unk1C;
+                    if (plat->maxSpeed < plat->act.speed) {
+                        plat->act.vel.x *= plat->maxSpeed / plat->act.speed;
+                        plat->act.vel.y *= plat->maxSpeed / plat->act.speed;
+                        plat->act.vel.z *= plat->maxSpeed / plat->act.speed;
+                        plat->act.speed = plat->maxSpeed;
                     }
                 }
             }
-            if (plat->unk14 & 0x10000) {
+            if (plat->flags & 0x10000) {
                 vecXZSub(&sp108, &a->pos, &plat->act.pos);
                 fa = sqrtf(sp108.x * sp108.x + sp108.z * sp108.z);
                 if (fa != 0.0f) {
                     sp148.xyz.z = sp108.x / fa;
                     sp148.xyz.x = -sp108.z / fa;
                     sp148.xyz.y = 0.0f;
-                    sp148.w = a->beh->mass * a->vel.y * fa / plat->unk2C->unk70;
+                    sp148.w = a->beh->mass * a->vel.y * fa / plat->spin->unk70;
                     axisAngleToQuat(&sp168, &sp148);
                     axisAngleToQuat(&sp158, &plat->act.spin);
                     quatMul(&sp148, &sp158, &sp168);
                     quatToAxisAngle(&plat->act.spin, &sp148);
                 }
             }
-            if ((plat->unk14 & 0x10) && !(a->flags & 0x40000000)) {
+            if ((plat->flags & 0x10) && !(a->flags & 0x40000000)) {
                 VSUB(&sp50, &a->vel, &plat->act.vel);
                 if (a->flags & 1) {
                     sp50.y -= gGravity;
@@ -1724,27 +1724,27 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
                 fb = (&sp50.x)[others[0]] * (&p->n.x)[others[0]] + (&sp50.x)[others[1]] * (&p->n.x)[others[1]];
                 if (!(fb >= 0.0f)) {
                     VSUB(&spD8, &proj, &plat->act.pos);
-                    if (plat->unk2C->unk38.y != 0.0f) {
-                        vec3RotateY(&spD8, &spD8, -plat->unk2C->unk38.y);
+                    if (plat->spin->angle.y != 0.0f) {
+                        vec3RotateY(&spD8, &spD8, -plat->spin->angle.y);
                     }
                     fc = sqrtf((&spD8.x)[others[0]] * (&spD8.x)[others[0]] +
                                (&spD8.x)[others[1]] * (&spD8.x)[others[1]]) * (-fb * fa);
                     fb = (&sp50.x)[others[0]] * (&spD8.x)[others[1]] - (&sp50.x)[others[1]] * (&spD8.x)[others[0]];
                     if (!(ABS(fb) < 0.25)) {
                         fc *= fb;
-                        plat->unk2C->unk20 = 0;
+                        plat->spin->unk20 = 0;
                         fc *= a->beh->mass;
-                        fc /= plat->unk2C->unk70 * 100000.0f;
+                        fc /= plat->spin->unk70 * 100000.0f;
                         if (axis == 1) {
-                            plat->unk2C->unk50.y += fc;
+                            plat->spin->turn.y += fc;
                         } else {
-                            (&plat->unk2C->unk50.x)[axis] -= fc;
+                            (&plat->spin->turn.x)[axis] -= fc;
                         }
                     }
                 }
             }
         }
-        if (plat->unk2C == NULL || (plat->unk14 & 0x10000)) {
+        if (plat->spin == NULL || (plat->flags & 0x10000)) {
             continue;
         }
         if (!(others[0] < 3 && others[1] < 3)) {
@@ -1774,11 +1774,11 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
         vec3Normalize(&spD8);
         VSUB(&hit, &a->pos, &proj);
         VADD(&hit, &hit, &gSphereOffset[i]);
-        if ((&spE8.x)[axis] != 0.0f && (plat->unk14 & 0x10)) {
+        if ((&spE8.x)[axis] != 0.0f && (plat->flags & 0x10)) {
             for (j = 0; a->col->planes[j] != NULL; j++) {
                 if (p != a->col->planes[j]) {
                     if (VDOT(&spD8, (Vec3f *)a->col->planes[j]) < -0.5) {
-                        (&plat->unk2C->unk50.x)[axis] = -(&plat->unk2C->unk50.x)[axis] * a->beh->bounce;
+                        (&plat->spin->turn.x)[axis] = -(&plat->spin->turn.x)[axis] * a->beh->bounce;
                     }
                 }
             }
@@ -1850,8 +1850,8 @@ f32 findFloor(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
         }
     }
 
-    for (actor = D_802904D0.sentinel.unk00; actor != &D_802904D0.sentinel; actor = actor->unk00) {
-        if (actor->unk14 & 0x84) {
+    for (actor = gPlatList.sentinel.unk00; actor != &gPlatList.sentinel; actor = actor->unk00) {
+        if (actor->flags & 0x84) {
             continue;
         }
         if (arg0->y - actor->act.pos.y - actor->act.radius > best) {
@@ -1861,8 +1861,8 @@ f32 findFloor(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
         if (sp10.x * sp10.x + sp10.z * sp10.z > actor->act.radius * actor->act.radius) {
             continue;
         }
-        if (actor->unk6E < gModeFrames) {
-            func_8017D7B8(actor);
+        if (actor->planesFrame < gModeFrames) {
+            platUpdatePlanes(actor);
         }
         for (i = 0; i < actor->act.model->root->mesh->count; i++) {
             dist = polyFloorDist(arg0, &actor->act.planes[i], (f32 *)&sp20, best);

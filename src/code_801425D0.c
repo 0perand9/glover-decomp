@@ -742,7 +742,7 @@ void drawScene(void) {
         shadowsDraw();
         footprintsDraw();
         ribbonsDraw();
-        func_801BB0A4();
+        blursDraw();
         D_801EC7EC = 0;
     }
     func_8013A6B0();
@@ -1068,12 +1068,12 @@ void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
             quatSlerp(&m->rot[i1], &m->rot[i0], frac, &q);
             quatToMtx(&q, m0);
             if (m->hit != NULL && m->hit->unk21 != 0) {
-                quatMul(&func_8017DBA0(m->hit->unk21)->act.orient, &gDrawActor->orient, &q);
+                quatMul(&platFind(m->hit->unk21)->act.orient, &gDrawActor->orient, &q);
             }
         } else {
             quatToMtx((Quat *)m->rot, m0);
             if (m->hit != NULL && m->hit->unk21 != 0) {
-                quatMul(&func_8017DBA0(m->hit->unk21)->act.orient, &gDrawActor->orient, (Quat *)m->rot);
+                quatMul(&platFind(m->hit->unk21)->act.orient, &gDrawActor->orient, (Quat *)m->rot);
             }
         }
 
@@ -1212,7 +1212,7 @@ void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
         m->hit->unk0C = m->hit->unk00;
         m->hit->unk00 = pos;
         if (m->hit->unk20 != 0) {
-            plat = func_8017DBA0(m->hit->unk20);
+            plat = platFind(m->hit->unk20);
             plat->act.pos = pos;
         }
     }
@@ -1271,7 +1271,7 @@ void meshScrollUv(Actor *a, f32 sx, f32 sz) {
     u16 e;
 
     mdl = a->model->root;
-    w = mdl->mesh->unk10;
+    w = mdl->mesh->uvs;
     if (w == NULL) {
         return;
     }
@@ -1368,8 +1368,8 @@ void meshWaveUv(MdlNode *m) {
     s32 d;
     Vec3f *v;
 
-    wave = m->mesh->unk10;
-    base = m->mesh->unk14;
+    wave = m->mesh->uvs;
+    base = m->mesh->uvsSaved;
     if (D_801EC8F0 == 0) {
         for (i = 0; i < m->mesh->count; i++) {
             for (j = 0; j < 3; j++) {

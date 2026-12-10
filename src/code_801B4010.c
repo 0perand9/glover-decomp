@@ -47,9 +47,9 @@
  * init and the insert of one doubly-linked registry: waterListInit zeroes the
  * count at D_8029928C and points both gWaters and D_80299254 at the
  * sentinel, waterAdd increments that count and links a node in.  The
- * same init/insert pair opens object 1 of this very carve -- func_8018A9D0
+ * same init/insert pair opens object 1 of this very carve -- windListInit
  * (init of D_8029924C, setting D_80299244 and D_80299248) followed
- * immediately by func_8018A9F8 (insert) -- at the head of the object, and
+ * immediately by windAdd (insert) -- at the head of the object, and
  * that object's head is record-proved by "@streamb".  Below the window,
  * ballShrink is called only from 0x801AECB4, 0x801AED4C, 0x801AFB30 and
  * 0x801AFB68, every one of them inside code_801AE510, so the cut cannot go
@@ -142,7 +142,7 @@ extern Vec3f D_801EC7BC;
 f32 sqrtf(f32 x);
 void meshWaveUv(MdlNode *m);
 void actorTopPlane(Actor *a, Vec3f **best, s32 *bestIdx);
-void waterActorUpdate(WaterBody *n, Actor *a, s32 arg2);
+void waterActorUpdate(Water *n, Actor *a, s32 arg2);
 void waterSplash(f32 y, Actor *a, Vec3f *dir, s16 flag);
 void waterRipples(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Texture *arg6, s16 arg7);
 void underwaterUpdate(void);
@@ -161,7 +161,7 @@ void waterListInit(void) {
  * lower seam sits between -- see the bet note at the top of the file; it is
  * the pair (init, insert) being one registry's that makes 0x801B4010 rather
  * than 0x801B4030 the object start. */
-void waterAdd(WaterBody *n) {
+void waterAdd(Water *n) {
     if (n->prev == NULL) {
         gWaters.count++;
         n->next = &gWaters.sentinel;
@@ -199,7 +199,7 @@ void waterAdd(WaterBody *n) {
 #ident "$Revision: 1.49 $"
 
 /* What a surface does to an actor inside its box (waterTestActor calls it every
- * frame, waterUpdate for the kind-0xD records, func_8017D0FC in
+ * frame, waterUpdate for the kind-0xD records, platWaterUpdate in
  * src/code_80179810.c): classifies it (stats unk09 = 1 above, 2 afloat, 3
  * under, 4 for an actor with flag 0x200000), adds the current, damps it,
  * splashes, lifts a floater and, on the way out, bleeds off the vertical
@@ -308,7 +308,7 @@ void waterAdd(WaterBody *n) {
  * instruction, a register or a frame slot behind that the ROM could show.
  * So the ROM demonstrates a difference in kind between the two tests and
  * cannot identify the construct -- the same situation as `i += nv;` in
- * func_801BA84C, without that statement's resemblance to a neighbour.
+ * blurDraw, without that statement's resemblance to a neighbour.
  *
  * WHAT ELSE THE ROM DECIDED (both bodies)
  *
@@ -335,7 +335,7 @@ void waterAdd(WaterBody *n) {
  *    x, z, y and x, y, z are the same bytes;
  *  - randInt is called once, with the integer 10.
  */
-void waterActorUpdate(WaterBody *n, Actor *a, s32 arg2) {
+void waterActorUpdate(Water *n, Actor *a, s32 arg2) {
     Vec3f up;
     Vec3f *plane;
     s32 idx;
@@ -558,8 +558,8 @@ void meshAnimateAll(void) {
             meshWaveUv(a->model->root);
         }
     }
-    for (o = D_802904D0.sentinel.unk00; o != &D_802904D0.sentinel; o = o->unk00) {
-        if ((o->unk14 & 0x200) && o->unk68 == 0.0f) {
+    for (o = gPlatList.sentinel.unk00; o != &gPlatList.sentinel; o = o->unk00) {
+        if ((o->flags & 0x200) && o->unk68 == 0.0f) {
             if (gModeFrames < 12 || o->act.model->root->unk00 < gModeFrames) {
                 meshScrollUv(&o->act, -o->unk5C.z, -o->unk5C.x);
                 o->act.model->root->unk00 = gModeFrames;
@@ -569,7 +569,7 @@ void meshAnimateAll(void) {
 }
 
 /* The per-frame pass over the water (src/code_80139D70.c calls it): runs the
- * emitter (func_801BB1DC) and underwaterUpdate, then
+ * emitter (weatherUpdate) and underwaterUpdate, then
  *  - every actor of the list at 0x8026A148 with planes and a period unk23
  *    throws, every unk23 frames, one particle from a random corner of a
  *    random plane, pushed out from the eye at 0x8028F8E0 by D_801F1B08;
@@ -610,13 +610,13 @@ void waterUpdate(void) {
     Vec3f pos;
     Vec3f dir;
     Actor *a;
-    WaterBody *n;
+    Water *n;
     Pcl *e;
     Pcl *p;
     f32 d;
     s32 i;
 
-    func_801BB1DC();
+    weatherUpdate();
     underwaterUpdate();
     if (gModeFrames == 0) {
         return;
@@ -714,7 +714,7 @@ void waterUpdate(void) {
  *  - `buf` is never used. The frame is 0xE8 and has 0x68 bytes nothing
  *    touches between `vel` (sp+0x20) and `pos` (sp+0x98); an aggregate local
  *    gets its slot when it is declared, used or not, in declaration order
- *    (actorInRange and func_801B9C44 are the precedents). Its size is
+ *    (actorInRange and quakeUpdate are the precedents). Its size is
  *    recoverable only as 0x61..0x68 and what it was is not. waterWake
  *    has the same 0x68 bytes, behind its two vectors;
  *  - `vel.x = vel.z = 0.0f`: the chain stores z first and from one register
@@ -756,9 +756,9 @@ void waterRipples(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Texture 
  * "beql" -- 4/14. With s32 the slot carries the zeroed return value, which on
  * the fall-through path would clobber the sentinel address the next
  * instruction copies into $a1, so reorg must annul and the beql appears.
- * Same mechanism as func_8018B2D4 in src/code_8018A9D0.c. */
-WaterBody *waterFind(s32 id) {
-    WaterBody *p;
+ * Same mechanism as windFindNext in src/code_8018A9D0.c. */
+Water *waterFind(s32 id) {
+    Water *p;
 
     for (p = gWaters.sentinel.prev; p != &gWaters.sentinel; p = p->prev) {
         if (p->id == id) {
@@ -803,14 +803,14 @@ WaterBody *waterFind(s32 id) {
  *    arm; as a conditional expression the value is in $v1 and the test is
  *    the other way round (693/697);
  *  - `v` is never used: the frame is 0x58 and the code accounts for 0x48.
- *    An aggregate local of 9 to 16 bytes, as in func_801B9C44
+ *    An aggregate local of 9 to 16 bytes, as in quakeUpdate
  *    (src/code_801B7B40.c); what it was is not recoverable;
  *  - the jump table sits in the middle of this function's pool, at
  *    0x8010BC28, behind the literals used ahead of the switch: the order of
  *    use, as the guide says for cc1's `.rdata`. */
 void underwaterUpdate(void) {
     Vec3f v;
-    WaterBody *n;
+    Water *n;
     LightNode *p;
     s32 was;
     s32 r;
@@ -946,7 +946,7 @@ void underwaterUpdate(void) {
 
 /* One actor against one node of the registry: a box with a level surface at
  * height unk30 inside it (the callers walk gWaters with every actor that
- * can get wet -- func_801AC2F4 in src/code_801A8E30.c, func_8017D0FC in
+ * can get wet -- func_801AC2F4 in src/code_801A8E30.c, platWaterUpdate in
  * src/code_80179810.c). Inside the box the actor gets waterActorUpdate every
  * frame, waterSplash on the frame its top or bottom edge crosses the
  * surface, and, if the caller asks (arg2), waterWake while it straddles
@@ -963,7 +963,7 @@ void underwaterUpdate(void) {
  *    merges the two calls into the one the ROM has;
  *  - the early return is `return 0`, not `return ret`: the ROM zeroes $v0 in
  *    the delay slot at 0x801B5FD8 instead of copying $s1. */
-s32 waterTestActor(Actor *a, WaterBody *n, s32 arg2) {
+s32 waterTestActor(Actor *a, Water *n, s32 arg2) {
     s32 ret = 0;
 
     if (boxContainsRaised(&n->box, &a->pos, a->radius)) {

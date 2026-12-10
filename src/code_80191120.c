@@ -102,8 +102,8 @@ void nmeChangeType(Nme *o, s32 idx);
 f32 nmeHitTop(Nme *o);
 extern f32  findFloor(Vec3f *pos, void **arg1, void **arg2, ActCol *col);
 
-extern void func_8018E260(s32 arg0);
-extern void func_8018B3FC(GaribGp *g);
+extern void scoreAdd(s32 arg0);
+extern void garibGpAdd(GaribGp *g);
 void nmeUpdate(s32 idx);
 extern void actorUpdate(Nme *o);
 void nmeShrinkRibbons(Nme *o);
@@ -161,7 +161,7 @@ f32 D_801EFDE0 = 0.7f;
  * `lui $at` / `lw $v0,%lo(gNmeTypes)($at)` pairs at 0x80191B3C and
  * 0x80191B5C), its scale (nmePlace and nmeUpdateFrogged read
  * the float at 0x801EFDE8 the same way) and a word nmeKill hands to
- * func_8018E260 when one dies (0x801EFDEC).  Three addresses one stride
+ * scoreAdd when one dies (0x801EFDEC).  Three addresses one stride
  * apart, so one table of three-member records.
  * Fifty-nine, one per model name of gNmeModelNames below (the names are in the
  * comments): 59 * 12 bytes from 0x801EFDE4 end exactly at 0x801F00A8.
@@ -2314,7 +2314,7 @@ void nmeKill(Nme *o) {
     Pcl *pc;
     Bullet *n;
 
-    func_8018E260(gNmeTypes[o->actor.kind].points);
+    scoreAdd(gNmeTypes[o->actor.kind].points);
     o->ai.flags &= ~0x400;
     if (o->sfx[0].handle != 0) {
         func_80178704(&o->sfx[0]);
@@ -2326,34 +2326,34 @@ void nmeKill(Nme *o) {
         o->ai.flags |= 0x80;
         if (gNmeGaribGroup == NULL) {
             gNmeGaribGroup = jalloc(sizeof(GaribGp), 1, "GaribGroup");
-            func_8018B3FC(gNmeGaribGroup);
-            func_8018B47C(&gNmeGaribGroup->list);
+            garibGpAdd(gNmeGaribGroup);
+            garibRingInit(&gNmeGaribGroup->list);
             gNmeGaribGroup->unkD1 = 1;
-            gNmeGaribGroup->unkC0 = o->actor.pos;
-            gNmeGaribGroup->unkCC = 30000.0f;
+            gNmeGaribGroup->centre = o->actor.pos;
+            gNmeGaribGroup->radius = 30000.0f;
         }
-        gNmeGaribGroup->unkD0 = 0;
+        gNmeGaribGroup->held = 0;
         g = jalloc(sizeof(Garib), 1, "Garib");
-        func_8018B48C(gNmeGaribGroup, g);
-        vecXZCopy(&g->unk18.pos, &o->actor.pos);
-        g->unk18.pos.y = o->actor.pos.y + 3.0f;
+        garibGpAddGarib(gNmeGaribGroup, g);
+        vecXZCopy(&g->spr.pos, &o->actor.pos);
+        g->spr.pos.y = o->actor.pos.y + 3.0f;
         g->unk0F = 0;
-        g->unk50 = findFloor(&g->unk18.pos, &g->unk54, &sp28, NULL);
-        g->unk0D = 0xC;
-        g->unk14 = g->unk10 = 1.0f;
+        g->height = findFloor(&g->spr.pos, &g->plane, &sp28, NULL);
+        g->state = 0xC;
+        g->sizeTarget = g->size = 1.0f;
         if (gCheatsOn & 0x2000) {
-            sprAnimStart(&g->unk18, &D_801EFD64[3], 0);
+            sprAnimStart(&g->spr, &gGaribSprites[3], 0);
         } else {
-            sprAnimStart(&g->unk18, &D_801EFD64[g->unk0E], 0);
+            sprAnimStart(&g->spr, &gGaribSprites[g->kind], 0);
         }
-        g->unk18.flags = 0x20;
-        g->unk18.r = 0xFF;
-        g->unk18.g = 0xFF;
-        g->unk18.b = 0xFF;
-        g->unk18.offsetX = -g->unk18.pic->width / 2;
-        g->unk18.offsetY = -g->unk18.pic->height / 2;
-        sprLink(&g->unk18, NULL);
-        g->unk08 = 12.0f;
+        g->spr.flags = 0x20;
+        g->spr.r = 0xFF;
+        g->spr.g = 0xFF;
+        g->spr.b = 0xFF;
+        g->spr.offsetX = -g->spr.pic->width / 2;
+        g->spr.offsetY = -g->spr.pic->height / 2;
+        sprLink(&g->spr, NULL);
+        g->fallSpeed = 12.0f;
     }
     if (gBall.owner == (Actor *)o) {
         ballRelease(5);

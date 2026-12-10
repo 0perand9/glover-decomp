@@ -8,7 +8,7 @@
  * RODATA.  This object owns rcsid run 40, ROM 0xA810..0xAA50
  * (vram 0x80109810..0x80109A50).  notes/TU_MAP.md's stamp oracle says a
  * file's literals begin at its "$Revision:" pair + 0x24, and
- * 0x80109834 is referenced by func_8018E738 -- the first
+ * 0x80109834 is referenced by puzzleNew -- the first
  * rodata-referencing function of this text range.  Reference closure over the
  * fourteen runs is exact in BOTH directions: across all 437 labels in main1f
  * not one function references two runs, and the runs' function ranges are
@@ -45,10 +45,10 @@
  * order; COMM_IN_ORDER keeps it). Every gap is the global ladder's: the
  * PuzzleList (0x54) ends at 0x80299504 and the array of a hundred words,
  * 8 bytes or more, goes on 8 (notes/DATA_HIGH_EXTENTS.md). */
-Vec3f D_802994A0;
-s32 D_802994AC;
-PuzzleList D_802994B0;
-s32 D_80299508[100];
+Vec3f gPuzzleCamPos;
+s32 gPuzzleCamFrame;
+PuzzleList gPuzzleList;
+s32 gPuzzleVars[100];
 
 /* The shapes behind Condition.unk0C: a box (kinds 26, 28, 30; boxContains
  * takes it), the same record read as a centre and a radius at +0x18 (27,
@@ -66,16 +66,16 @@ typedef struct CondCyl {
     /* 0x10 */ f32 bottom;
 } CondCyl;
 
-/* What func_8018FF50 reads of a platform's parts (include/structs.h has the
+/* What conditionTest reads of a platform's parts (include/structs.h has the
  * tags; the layouts are src/code_80179810.c's). */
 
 /* The pickup and garib registries of src/code_8018B310.c (its ListB and
- * ListC), as far as func_8018FF50 walks them and func_8018E9AC sets up the
- * pickup func_8018DD54 hands back. */
+ * ListC), as far as conditionTest walks them and actionDo sets up the
+ * pickup collectNew hands back. */
 f32 sqrtf(f32 x);
 
 /* A Vec3f read as three floats by index. THE ROM NEEDS THE ARRAY, and
- * func_8018FF50 is where it shows: for `[i - 3]` on an array that is a
+ * conditionTest is where it shows: for `[i - 3]` on an array that is a
  * struct member, expand_expr adds the member's address FIRST
  * (`addu $v1,$s0,$v0` at 0x80190D5C, 0x80190DA4, 0x80190EE8, 0x80190F80),
  * because the index term (i * 4 - 12) is a sum and not a bare product when
@@ -96,12 +96,12 @@ typedef union Vec3fA {
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 
 
-void func_8018E7A4(Puzzle *n);
-void func_8018E888(ActionList *l);
-void func_8018E914(ActionList *l);
-/* What func_8018E9AC reaches, each as far as it reads it. The registries
+void puzzleAdd(Puzzle *n);
+void actionsStep(ActionList *l);
+void actionsStart(ActionList *l);
+/* What actionDo reaches, each as far as it reads it. The registries
  * are the owning files' (the list types and their names are theirs:
- * src/code_801B7B40.c's ListN and ListO, src/code_801779C0.c's ListR,
+ * src/code_801B7B40.c's VentList and BuzzerList, src/code_801779C0.c's ListR,
  * src/code_8018A9D0.c's List, src/code_8011C7F0.c's ListC), cut down to the
  * members used here and padded to the owners' sizes. */
 struct StatsTrig;
@@ -113,30 +113,30 @@ extern Fog gFog;
 extern NmeType gNmeTypes[];
 /* Where the camera was last sent by action 19, and the frame it was. */
 
-s32 func_80191024(s16 a);
-Plat *func_8017DBA0(s32 id);
-NodeN *func_801B97EC(NodeN *n, s32 id);
-NodeO *func_801B985C(NodeO *n, s32 id);
-NodeP *func_801B9824(NodeP *n, s32 id);
+s32 actionHasCamAction(s16 a);
+Plat *platFind(s32 id);
+VentNode *ventFindNext(VentNode *n, s32 id);
+BuzzerNode *buzzerFindNext(BuzzerNode *n, s32 id);
+NodeP *ambSndFindNext(NodeP *n, s32 id);
 void func_801779C0(NodeP *n);
 void func_80178B6C(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7, s16 arg8,
                    f32 arg9);
-void func_8018E260(s32 points);
-Collect *func_8018DD54(s16 type, Vec3f *pos, s16 arg2, s16 arg3);
+void scoreAdd(s32 points);
+Collect *collectNew(s16 type, Vec3f *pos, s16 arg2, s16 arg3);
 void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
 void cameoStart(s32 arg0);
-WaterBody *waterFind(s32 id);
+Water *waterFind(s32 id);
 void nmeLoadType(Nme *o, s32 type);
-Wind *func_8018B2D4(Wind *n, s32 id);
-void func_8018B4C4(s16 id, f32 height);
+Wind *windFindNext(Wind *n, s32 id);
+void garibGpRelease(s16 id, f32 height);
 f32 atan2Table(f32 y, f32 x);
 
-void func_8018E9AC(Action *a);
-s32 func_8018FE98(CondList *l);
-s32 func_8018FF50(Condition *c);
+void actionDo(Action *a);
+s32 condListTest(CondList *l);
+s32 conditionTest(Condition *c);
 
 /* Inserts at the head of the caller's list. */
-void func_8018E660(DLink *n, CondList *l) {
+void condListAdd(DLink *n, CondList *l) {
     if (n->next == NULL) {
         l->count++;
         n->prev = &l->sentinel;
@@ -146,9 +146,9 @@ void func_8018E660(DLink *n, CondList *l) {
     }
 }
 
-/* The mirror of func_8018E660: appends at the tail, and on a list whose count
+/* The mirror of condListAdd: appends at the tail, and on a list whose count
  * is at +0x28 rather than +0x10. */
-void func_8018E698(DLink *n, ActionList *l) {
+void actionListAdd(DLink *n, ActionList *l) {
     if (n->next == NULL) {
         l->count++;
         n->next = &l->sentinel;
@@ -158,14 +158,14 @@ void func_8018E698(DLink *n, ActionList *l) {
     }
 }
 
-void func_8018E6D0(CondList *l) {
+void condListInit(CondList *l) {
     l->count = 0;
     l->sentinel.prev = &l->sentinel;
     l->sentinel.next = &l->sentinel;
-    l->unk16 = -1;
+    l->repeats = -1;
 }
 
-void func_8018E6E8(ActionList *l) {
+void actionListInit(ActionList *l) {
     l->count = 0;
     l->sentinel.prev = &l->sentinel;
     l->sentinel.next = &l->sentinel;
@@ -186,15 +186,15 @@ void func_8018E6E8(ActionList *l) {
  *    while the store to offset 4 is a separate lui/%lo macro, which gas at -O1
  *    will not split and so cannot move into the jr's delay slot -- hence the
  *    empty slot. Every plain two-statement order folds the second store into
- *    -0x4C($v0) and then into the slot. Same mechanism as func_8018B3D8. */
-void func_8018E6F8(void) {
+ *    -0x4C($v0) and then into the slot. Same mechanism as garibGpListInit. */
+void puzzleListInit(void) {
     s32 i = 99;
 
     do {
-        D_80299508[i--] = 0;
+        gPuzzleVars[i--] = 0;
     } while (i >= 0);
-    D_802994B0.count = 0;
-    D_802994B0.sentinel.next = D_802994B0.sentinel.prev = &D_802994B0.sentinel;
+    gPuzzleList.count = 0;
+    gPuzzleList.sentinel.next = gPuzzleList.sentinel.prev = &gPuzzleList.sentinel;
 }
 
 /* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 40, ROM 0xA810..0xAA50,
@@ -217,75 +217,75 @@ void func_8018E6F8(void) {
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-Puzzle *func_8018E738(void) {
+Puzzle *puzzleNew(void) {
     Puzzle *n = jalloc(0x50, 1, "Puzzle");
 
-    func_8018E7A4(n);
-    n->unk08.count = 0;
-    n->unk08.sentinel.prev = &n->unk08.sentinel;
-    n->unk08.sentinel.next = &n->unk08.sentinel;
-    n->unk08.unk16 = -1;
-    n->unk20.count = 0;
-    n->unk20.sentinel.prev = &n->unk20.sentinel;
-    n->unk20.sentinel.next = &n->unk20.sentinel;
+    puzzleAdd(n);
+    n->conds.count = 0;
+    n->conds.sentinel.prev = &n->conds.sentinel;
+    n->conds.sentinel.next = &n->conds.sentinel;
+    n->conds.repeats = -1;
+    n->actions.count = 0;
+    n->actions.sentinel.prev = &n->actions.sentinel;
+    n->actions.sentinel.next = &n->actions.sentinel;
     return n;
 }
 
-/* Inserts at the head of the file-scope registry func_8018E6F8 initialises. */
-void func_8018E7A4(Puzzle *n) {
+/* Inserts at the head of the file-scope registry puzzleListInit initialises. */
+void puzzleAdd(Puzzle *n) {
     if (n->next == NULL) {
-        D_802994B0.count++;
-        n->prev = &D_802994B0.sentinel;
-        n->next = D_802994B0.sentinel.next;
-        D_802994B0.sentinel.next->prev = n;
-        D_802994B0.sentinel.next = n;
+        gPuzzleList.count++;
+        n->prev = &gPuzzleList.sentinel;
+        n->next = gPuzzleList.sentinel.next;
+        gPuzzleList.sentinel.next->prev = n;
+        gPuzzleList.sentinel.next = n;
     }
 }
 
-void func_8018E7F4(void) {
+void puzzlesUpdate(void) {
     Puzzle *n;
 
     gCamZoomLocked = 0;
-    for (n = D_802994B0.sentinel.next; n != &D_802994B0.sentinel; n = n->next) {
-        if (n->unk08.unk16 != 0 && func_8018FE98(&n->unk08)) {
-            n->unk08.unk16--;
-            func_8018E914(&n->unk20);
+    for (n = gPuzzleList.sentinel.next; n != &gPuzzleList.sentinel; n = n->next) {
+        if (n->conds.repeats != 0 && condListTest(&n->conds)) {
+            n->conds.repeats--;
+            actionsStart(&n->actions);
         }
-        if (n->unk20.unk2C) {
-            func_8018E888(&n->unk20);
+        if (n->actions.running) {
+            actionsStep(&n->actions);
         }
     }
 }
 
-void func_8018E888(ActionList *l) {
+void actionsStep(ActionList *l) {
     Action *n;
     s32 done = 0;
 
     for (n = (Action *)l->sentinel.next; n != (Action *)&l->sentinel; n = (Action *)n->links.next) {
-        if (n->unk08 != -1) {
-            if (n->unk08 == 0) {
-                func_8018E9AC(n);
+        if (n->timer != -1) {
+            if (n->timer == 0) {
+                actionDo(n);
             }
-            n->unk08--;
+            n->timer--;
         } else {
             done++;
         }
     }
     if (done == l->count) {
-        l->unk2C = 0;
+        l->running = 0;
     }
 }
 
-void func_8018E914(ActionList *l) {
+void actionsStart(ActionList *l) {
     Action *n;
 
-    l->unk2C = 1;
+    l->running = 1;
     for (n = (Action *)l->sentinel.next; n != (Action *)&l->sentinel; n = (Action *)n->links.next) {
-        if (n->unk08 == -1) {
-            if (n->unk20 & 0x200) {
-                n->unk08 = n->unk0A + randInt(6) * 5;
+        if (n->timer == -1) {
+            if (n->flags & 0x200) {
+                n->timer = n->delay + randInt(6) * 5;
             } else {
-                n->unk08 = n->unk0A;
+                n->timer = n->delay;
             }
         }
     }
@@ -293,7 +293,7 @@ void func_8018E914(ActionList *l) {
 
 /* Carries out one action of a puzzle: a->unk0C is what to do, a->unk0E what
  * to do it to (a platform id, a variable, a group), a->unk10 the value and
- * a->unk20 flag bits; the camera kinds (func_80191024) carry a CamAction
+ * a->unk20 flag bits; the camera kinds (actionHasCamAction) carry a CamAction
  * instead. Kinds 11..42 other than 16, 17, 30 and 37 are things of their
  * own; everything else is done to every platform with that id.
  *
@@ -326,95 +326,95 @@ void func_8018E914(ActionList *l) {
  *    do/while puts the shift in the branch's delay slot instead of the
  *    annulled increment, 0x8018FA64).
  * The object builds the same 1339 words at -O3. */
-void func_8018E9AC(Action *a) {
+void actionDo(Action *a) {
     Vec3f v;
     Vec3f d;
     NodeP *q;
     Plat *it;
     Plat *p;
-    NodeN *n;
-    NodeO *o;
+    VentNode *n;
+    BuzzerNode *o;
     NodeP *r;
     Wind *b;
     Collect *g;
     s32 i;
 
-    if (func_80191024(a->unk0C)) {
+    if (actionHasCamAction(a->kind)) {
         if (gCamera.turnTimer != 0) {
             return;
         }
         gCamera.unk1A0 = 0;
     }
-    if (a->unk0C == 0 && a->unk0E < 0) {
-        p = func_8017DBA0(-a->unk0E);
-        p->act.pos.y += p->act.vel.y = a->unk10;
+    if (a->kind == 0 && a->target < 0) {
+        p = platFind(-a->target);
+        p->act.pos.y += p->act.vel.y = a->value;
         return;
     }
-    if (a->unk0C == 7) {
-        if (a->unk20 & 0x100) {
-            n = &D_802AAF60.sentinel;
+    if (a->kind == 7) {
+        if (a->flags & 0x100) {
+            n = &gVentList.sentinel;
             do {
-                n = func_801B97EC(n, a->unk0E);
+                n = ventFindNext(n, a->target);
                 if (n != NULL) {
-                    n->unk0D = a->unk10;
-                    if (n->unk0D == 0 && n->sfx.handle != 0) {
+                    n->on = a->value;
+                    if (n->on == 0 && n->sfx.handle != 0) {
                         func_80178704(&n->sfx);
                     }
                 }
             } while (n != NULL);
         }
-        if (a->unk20 & 0x400) {
-            o = &D_802AA7A0.sentinel;
+        if (a->flags & 0x400) {
+            o = &gBuzzerList.sentinel;
             do {
-                o = func_801B985C(o, a->unk0E);
+                o = buzzerFindNext(o, a->target);
                 if (o != NULL) {
-                    o->unk30 = a->unk10;
-                    if (o->unk30 == 0) {
+                    o->on = a->value;
+                    if (o->on == 0) {
                         if (o->sfx.handle != 0) {
                             func_80178704(&o->sfx);
                         }
-                    } else if (o->unk31 != 0) {
-                        func_801785E0(&o->sfx, 60, 100, &o->unk74, 0x80);
+                    } else if (o->lit != 0) {
+                        func_801785E0(&o->sfx, 60, 100, &o->mid, 0x80);
                     }
                 }
             } while (o != NULL);
         }
     }
-    switch (a->unk0C) {
+    switch (a->kind) {
     case 42:
-        func_8018E260(a->unk10);
+        scoreAdd(a->value);
         break;
     case 41:
-        gFog.r = a->unk14.w[0];
-        gFog.g = a->unk14.w[1];
-        gFog.b = a->unk14.w[2];
-        gFog.min = a->unk14.w[3];
-        D_801EC7DA = a->unk14.w[4];
+        gFog.r = a->args.w[0];
+        gFog.g = a->args.w[1];
+        gFog.b = a->args.w[2];
+        gFog.min = a->args.w[3];
+        D_801EC7DA = a->args.w[4];
         D_8028D7E0 = gFog;
         break;
     case 40:
-        texFind((void **)&gBackdrops.sentinel.next->tex, *(s32 *)a->unk24, 1);
+        texFind((void **)&gBackdrops.sentinel.next->tex, *(s32 *)a->cam, 1);
         gBackdrops.sentinel.next->tex->height--;
         break;
     case 39:
-        if (a->unk14.w[1] > 0) {
-            func_80178B6C(a->unk14.w[0], a->unk14.w[1], &a->unk24->unk00, a->unk14.w[2], a->unk14.w[3], a->unk14.w[4],
-                          a->unk14.w[5], a->unk10, a->unk0E, 0.0f);
-        } else if (a->unk14.w[1] < 0) {
-            if (a->unk10 != 0.0f) {
-                p = func_8017DBA0(a->unk10);
-                vec3RotateQuat(&v, &a->unk24->unk00, &p->act.orient);
+        if (a->args.w[1] > 0) {
+            func_80178B6C(a->args.w[0], a->args.w[1], &a->cam->unk00, a->args.w[2], a->args.w[3], a->args.w[4],
+                          a->args.w[5], a->value, a->target, 0.0f);
+        } else if (a->args.w[1] < 0) {
+            if (a->value != 0.0f) {
+                p = platFind(a->value);
+                vec3RotateQuat(&v, &a->cam->unk00, &p->act.orient);
                 v.x += p->act.pos.x;
                 v.y += p->act.pos.y;
                 v.z += p->act.pos.z;
-                func_80178134(a->unk14.w[0], &v, -a->unk14.w[1], a->unk14.w[2]);
+                func_80178134(a->args.w[0], &v, -a->args.w[1], a->args.w[2]);
             } else {
-                func_80178134(a->unk14.w[0], &a->unk24->unk00, -a->unk14.w[1], a->unk14.w[2]);
+                func_80178134(a->args.w[0], &a->cam->unk00, -a->args.w[1], a->args.w[2]);
             }
         } else {
             r = &D_802903C0.sentinel;
             do {
-                r = func_801B9824(r, a->unk0E);
+                r = ambSndFindNext(r, a->target);
                 q = r;
                 if (q != NULL) {
                     if (q->slot.handle != 0) {
@@ -431,87 +431,87 @@ void func_8018E9AC(Action *a) {
         gBall.flags |= 0x19;
         break;
     case 20:
-        gCamDist = a->unk10;
+        gCamDist = a->value;
         if (gCameos.count != 0 && gCameos.head.next->frame != 0) {
-            gCamera.dist = a->unk10;
+            gCamera.dist = a->value;
         }
         break;
     case 21:
-        gCamHeight = a->unk10;
+        gCamHeight = a->value;
         break;
     case 14:
-        g = func_8018DD54(a->unk0E, &a->unk14.vec, 0, a->unk20);
-        g->unkFE = a->unk10;
+        g = collectNew(a->target, &a->args.vec, 0, a->flags);
+        g->tag = a->value;
         g->act.scale.x = g->act.scale.y = g->act.scale.z = 0.0f;
         pclBurst(&g->act.pos, 6, 0x13);
         screenFadeSet(0, 0, 0xFF, 0xF5, -0x1E);
         break;
     case 36:
-        cameoStart(a->unk0E);
+        cameoStart(a->target);
         break;
     case 35:
-        gGravity = a->unk10;
+        gGravity = a->value;
         break;
     case 34:
-        func_801B9894(a->unk14.w[0], a->unk14.w[1], a->unk14.w[2], a->unk14.w[3], 3);
+        quakeStart(a->args.w[0], a->args.w[1], a->args.w[2], a->args.w[3], 3);
         break;
     case 33:
-        waterFind(a->unk0E)->levelTo = a->unk10;
+        waterFind(a->target)->levelTo = a->value;
         break;
     case 11:
-        if (a->unk20 & 0x80) {
-            D_80299508[a->unk0E] = D_80299508[(s32)a->unk10];
+        if (a->flags & 0x80) {
+            gPuzzleVars[a->target] = gPuzzleVars[(s32)a->value];
         } else {
-            D_80299508[a->unk0E] = a->unk10;
+            gPuzzleVars[a->target] = a->value;
         }
         break;
     case 12:
-        if (a->unk20 & 0x80) {
-            D_80299508[a->unk0E] += D_80299508[(s32)a->unk10];
+        if (a->flags & 0x80) {
+            gPuzzleVars[a->target] += gPuzzleVars[(s32)a->value];
         } else {
-            D_80299508[a->unk0E] += a->unk10;
+            gPuzzleVars[a->target] += a->value;
         }
         break;
     case 13:
-        if (a->unk20 & 0x80) {
-            D_80299508[a->unk0E] -= D_80299508[(s32)a->unk10];
+        if (a->flags & 0x80) {
+            gPuzzleVars[a->target] -= gPuzzleVars[(s32)a->value];
         } else {
-            D_80299508[a->unk0E] -= a->unk10;
+            gPuzzleVars[a->target] -= a->value;
         }
         break;
     case 19:
-        if (gPlayerActor.stats->warp == NULL && gControlMode != 0 && gPlayer.unk508->unk54->unk02 == 0) {
-            D_802994A0 = a->unk14.vec;
+        if (gPlayerActor.stats->warp == NULL && gControlMode != 0 && gPlayer.unk508->rest->countdown == 0) {
+            gPuzzleCamPos = a->args.vec;
             gCamZoomLocked = 1;
-            D_802994AC = gModeFrames;
+            gPuzzleCamFrame = gModeFrames;
         }
         break;
     case 18:
         if (gCamera.shotTimer == 0 && gPlayerActor.stats->warp == NULL && gControlMode != 0 &&
-            gPlayer.unk508->unk54->unk02 == 0) {
-            if (gModeFrames == D_802994AC) {
-                camFixedShot(D_802994A0.x, D_802994A0.y, D_802994A0.z, &a->unk14.vec, &D_801ED3C4, a->unk10,
-                              a->unk20);
+            gPlayer.unk508->rest->countdown == 0) {
+            if (gModeFrames == gPuzzleCamFrame) {
+                camFixedShot(gPuzzleCamPos.x, gPuzzleCamPos.y, gPuzzleCamPos.z, &a->args.vec, &D_801ED3C4, a->value,
+                              a->flags);
             } else {
-                camFixedShot(gCamEye.pos.x, gCamEye.pos.y, gCamEye.pos.z, &a->unk14.vec, &D_801ED3C4,
-                              a->unk10, a->unk20);
+                camFixedShot(gCamEye.pos.x, gCamEye.pos.y, gCamEye.pos.z, &a->args.vec, &D_801ED3C4,
+                              a->value, a->flags);
             }
             gCamZoomLocked = 1;
         }
         break;
     case 22:
         for (i = 0; i < gNmeCount; i++) {
-            if (gNmes[i].ai.unk19C == a->unk0E) {
-                nmeSetStep(&gNmes[i], a->unk10, 1);
+            if (gNmes[i].ai.unk19C == a->target) {
+                nmeSetStep(&gNmes[i], a->value, 1);
             }
         }
         break;
     case 15:
         for (i = 0; i < gNmeCount; i++) {
-            if (gNmes[i].ai.unk19C == a->unk0E && gNmes[i].actor.unk22 == 0) {
+            if (gNmes[i].ai.unk19C == a->target && gNmes[i].actor.unk22 == 0) {
                 gNmes[i].actor.unk22 = 1;
                 nmeLoadType(&gNmes[i], gNmes[i].actor.kind);
-                gNmes[i].actor.pos = a->unk14.vec;
+                gNmes[i].actor.pos = a->args.vec;
                 gNmes[i].actor.scale.x = gNmes[i].actor.scale.y = gNmes[i].actor.scale.z =
                     gNmeTypes[gNmes[i].actor.kind].scale;
                 actorLink(&gNmes[i].actor);
@@ -523,41 +523,41 @@ void func_8018E9AC(Action *a) {
         }
         break;
     case 23:
-        b = &D_80299210.sentinel;
-        while ((b = func_8018B2D4(b, a->unk0E)) != NULL) {
-            b->unk24 = a->unk10;
+        b = &gWindList.sentinel;
+        while ((b = windFindNext(b, a->target)) != NULL) {
+            b->on = a->value;
         }
         break;
     case 24:
-        if (a->unk20 >= 0) {
-            func_8018B4C4(a->unk0E, a->unk10);
-            a->unk20--;
+        if (a->flags >= 0) {
+            garibGpRelease(a->target, a->value);
+            a->flags--;
         }
         break;
     case 25:
-        gCamera.baseHeight = a->unk24->unk00.x;
+        gCamera.baseHeight = a->cam->unk00.x;
         break;
     case 26:
         gCamZoomLocked = 1;
-        gCamera.wantDist = a->unk24->unk00.x;
+        gCamera.wantDist = a->cam->unk00.x;
         break;
     case 32:
         gCamera.mode = 1;
         gCamZoomLocked = 1;
-        if (a->unk24->unk00.z != 0.0f) {
-            v.x = a->unk24->unk00.x;
-            v.z = a->unk24->unk00.y;
+        if (a->cam->unk00.z != 0.0f) {
+            v.x = a->cam->unk00.x;
+            v.z = a->cam->unk00.y;
             v.y = gPlayerActor.pos.y;
             d.x = gPlayerActor.pos.x - v.x;
             d.y = gPlayerActor.pos.y - v.y;
             d.z = gPlayerActor.pos.z - v.z;
             vec3Normalize(&d);
-            d.x *= a->unk24->unk00.z;
-            d.z *= a->unk24->unk00.z;
+            d.x *= a->cam->unk00.z;
+            d.z *= a->cam->unk00.z;
             vecXZSub(&v, &v, &d);
         } else {
-            v.x = a->unk24->unk00.x;
-            v.z = a->unk24->unk00.y;
+            v.x = a->cam->unk00.x;
+            v.z = a->cam->unk00.y;
             v.y = gPlayerActor.pos.y;
             d.x = gPlayerActor.pos.x - v.x;
             d.y = gPlayerActor.pos.y - v.y;
@@ -581,166 +581,166 @@ void func_8018E9AC(Action *a) {
         gCamera.unk1AC = 1;
         break;
     case 29:
-        if (a->unk24->unk0C < 0.0f) {
-            gCamera.unk154 = -a->unk24->unk0C;
+        if (a->cam->unk0C < 0.0f) {
+            gCamera.unk154 = -a->cam->unk0C;
             gCamera.unk1B4 = 0;
         } else {
-            gCamera.unk154 = a->unk24->unk0C;
+            gCamera.unk154 = a->cam->unk0C;
         }
         gCamera.unk14C = 1;
-        gCamera.unk150 = a->unk24->unk00.x;
+        gCamera.unk150 = a->cam->unk00.x;
         break;
     case 28:
         gCamera.mode = 1;
-        gCamera.glideTo = a->unk24->unk00;
+        gCamera.glideTo = a->cam->unk00;
         gCamZoomLocked = 1;
         break;
     case 31:
         gCamera.unk168 = 0;
-        gCamera.glideTo = a->unk24->unk00;
+        gCamera.glideTo = a->cam->unk00;
         break;
     default:
-        it = &D_802904D0.sentinel;
+        it = &gPlatList.sentinel;
         do {
-            it = func_8017DBD8(it, a->unk0E);
+            it = platFindNext(it, a->target);
             if (it != NULL) {
                 p = it;
-                if (a->unk0C == 0 || a->unk0C == 3) {
-                    it->unk78 = 0;
-                    if (a->unk20 & 2) {
-                        it->unk78 = 2;
-                    } else if (a->unk20 & 1) {
-                        it->unk78 = 1;
+                if (a->kind == 0 || a->kind == 3) {
+                    it->pathStop = 0;
+                    if (a->flags & 2) {
+                        it->pathStop = 2;
+                    } else if (a->flags & 1) {
+                        it->pathStop = 1;
                     }
-                } else if (a->unk0C == 2) {
-                    it->unk7C = 0;
-                    if (a->unk20 & 2) {
-                        it->unk7C = 2;
-                    } else if (a->unk20 & 1) {
-                        it->unk7C = 1;
+                } else if (a->kind == 2) {
+                    it->orbitStop = 0;
+                    if (a->flags & 2) {
+                        it->orbitStop = 2;
+                    } else if (a->flags & 1) {
+                        it->orbitStop = 1;
                     }
-                } else if (a->unk0C == 1 || a->unk0C == 4) {
-                    it->unk7A = 0;
-                    if (a->unk20 & 2) {
-                        it->unk7A = 2;
-                    } else if (a->unk20 & 1) {
-                        it->unk7A = 1;
+                } else if (a->kind == 1 || a->kind == 4) {
+                    it->spinStop = 0;
+                    if (a->flags & 2) {
+                        it->spinStop = 2;
+                    } else if (a->flags & 1) {
+                        it->spinStop = 1;
                     }
                 }
-                switch (a->unk0C) {
+                switch (a->kind) {
                 case 8:
-                    p->unk5C = a->unk14.vec;
+                    p->unk5C = a->args.vec;
                     if (sqrtf(p->unk5C.x * p->unk5C.x + p->unk5C.y * p->unk5C.y + p->unk5C.z * p->unk5C.z) != 0.0f) {
-                        p->unk14 |= 0x200;
+                        p->flags |= 0x200;
                     } else {
-                        p->unk14 &= ~0x200;
+                        p->flags &= ~0x200;
                     }
                     break;
                 case 16:
-                    p->act.vel = a->unk14.vec;
+                    p->act.vel = a->args.vec;
                     break;
                 case 37:
-                    p->unk38->unk54 = a->unk10;
+                    p->path->dir = a->value;
                     break;
                 case 0:
-                    if (a->unk10 != 0.0f || (a->unk20 & 4)) {
-                        if ((a->unk20 & 4) && a->unk10 != 0.0f && p->unk38->unk50 != 0) {
-                            p->unk38->unk50 = 1;
+                    if (a->value != 0.0f || (a->flags & 4)) {
+                        if ((a->flags & 4) && a->value != 0.0f && p->path->wait != 0) {
+                            p->path->wait = 1;
                         }
-                        if (a->unk10 != -1.0f) {
-                            p->unk1C = a->unk10;
+                        if (a->value != -1.0f) {
+                            p->maxSpeed = a->value;
                         }
-                        if ((a->unk20 & 4) && p->act.speed > p->unk1C) {
-                            p->act.vel.x *= p->unk1C / p->act.speed;
-                            p->act.vel.y *= p->unk1C / p->act.speed;
-                            p->act.vel.z *= p->unk1C / p->act.speed;
-                            p->act.speed = p->unk1C;
+                        if ((a->flags & 4) && p->act.speed > p->maxSpeed) {
+                            p->act.vel.x *= p->maxSpeed / p->act.speed;
+                            p->act.vel.y *= p->maxSpeed / p->act.speed;
+                            p->act.vel.z *= p->maxSpeed / p->act.speed;
+                            p->act.speed = p->maxSpeed;
                         }
                     }
                     break;
                 case 1:
-                    if (a->unk10 != 0.0f || (a->unk20 & 4)) {
-                        p->unk2C->unk00 = a->unk10;
-                        if (a->unk20 & 4) {
-                            if (a->unk10 != 0.0f && p->unk2C->unk0E != 0) {
-                                p->unk2C->unk0E = 1;
+                    if (a->value != 0.0f || (a->flags & 4)) {
+                        p->spin->speed = a->value;
+                        if (a->flags & 4) {
+                            if (a->value != 0.0f && p->spin->wait != 0) {
+                                p->spin->wait = 1;
                             }
                             for (i = 0; i < 3; i++) {
-                                if (p->unk2C->unk04.b[i] != 0) {
-                                    (&p->unk2C->unk50.x)[i] = a->unk10;
+                                if (p->spin->axes.b[i] != 0) {
+                                    (&p->spin->turn.x)[i] = a->value;
                                 }
                             }
                         }
                     }
                     break;
                 case 5:
-                    p->unk2C->unk0A = a->unk10;
-                    if (a->unk10 == 0.0f) {
-                        p->unk2C->unk0E = a->unk10;
+                    p->spin->pause = a->value;
+                    if (a->value == 0.0f) {
+                        p->spin->wait = a->value;
                     }
                     break;
                 case 2:
-                    if (a->unk10 != 0.0f || (a->unk20 & 4)) {
-                        p->unk28->unk00 = a->unk10;
-                        if (p->unk28->unk00 == 0.0f) {
+                    if (a->value != 0.0f || (a->flags & 4)) {
+                        p->orbit->speed = a->value;
+                        if (p->orbit->speed == 0.0f) {
                             p->act.vel = D_801ED3C4;
                         }
                     }
                     break;
                 case 3:
-                    p->unk38->unk56 = (p->unk38->numPoints + (s32)a->unk10 - 1) % p->unk38->numPoints;
-                    p->unk38->unk50 = 1;
+                    p->path->target = (p->path->numPoints + (s32)a->value - 1) % p->path->numPoints;
+                    p->path->wait = 1;
                     break;
                 case 6:
-                    p->unk2C->unk04.b[0] = p->unk2C->unk04.b[1] = p->unk2C->unk04.b[2] = 0;
-                    p->unk2C->unk04.b[(s32)a->unk10] = 1;
+                    p->spin->axes.b[0] = p->spin->axes.b[1] = p->spin->axes.b[2] = 0;
+                    p->spin->axes.b[(s32)a->value] = 1;
                     break;
                 case 4:
-                    p->unk2C->unk0D = a->unk10;
+                    p->spin->nextStop = a->value;
                     break;
                 case 7:
-                    if (a->unk20 & 8) {
-                        if (a->unk10 == 2.0f) {
-                            p->unk48->unk0C = 1 - p->unk48->unk0C;
+                    if (a->flags & 8) {
+                        if (a->value == 2.0f) {
+                            p->fan->on = 1 - p->fan->on;
                         } else {
-                            p->unk48->unk0C = a->unk10;
+                            p->fan->on = a->value;
                         }
-                        if (p->unk48->unk0C != 0 && p->unk48->unk10 < 0.0f) {
+                        if (p->fan->on != 0 && p->fan->strength < 0.0f) {
                             p->act.flags |= 0x400;
                         }
                     }
-                    if (a->unk20 & 0x10) {
-                        p->unk4C->unk0E = a->unk10;
+                    if (a->flags & 0x10) {
+                        p->tele->on = a->value;
                     }
-                    if (a->unk20 & 0x20) {
-                        p->unk50->unk14 = a->unk10;
+                    if (a->flags & 0x20) {
+                        p->cat->unk14 = a->value;
                     }
-                    if (a->unk20 & 0x40) {
-                        if (a->unk10 != 0.0f) {
-                            p->unk14 |= 0x4000;
+                    if (a->flags & 0x40) {
+                        if (a->value != 0.0f) {
+                            p->flags |= 0x4000;
                         } else {
-                            p->unk14 &= ~0x4000;
+                            p->flags &= ~0x4000;
                         }
                     }
                     break;
                 case 9:
-                    if (a->unk10 != 0.0f) {
+                    if (a->value != 0.0f) {
                         p->act.alpha = 100;
-                        p->unk14 &= ~4;
+                        p->flags &= ~4;
                     } else {
-                        if (p->unk164.handle != 0) {
-                            func_80178704(&p->unk164);
+                        if (p->sfx.handle != 0) {
+                            func_80178704(&p->sfx);
                         }
-                        if (p->unk24 != NULL) {
-                            p->unk14 |= 2;
+                        if (p->dest != NULL) {
+                            p->flags |= 2;
                         } else {
                             p->act.alpha = 0;
-                            p->unk14 |= 4;
+                            p->flags |= 4;
                         }
                     }
                     break;
                 case 10:
-                    if (a->unk10 != 0.0f) {
+                    if (a->value != 0.0f) {
                         p->act.flags |= 1;
                     } else {
                         p->act.flags &= ~1;
@@ -748,12 +748,12 @@ void func_8018E9AC(Action *a) {
                     break;
                 case 17:
                     if (gCamera.shotTimer == 0) {
-                        if (a->unk14.vec.x == 0.0f && a->unk14.vec.y == 0.0f && a->unk14.vec.z == 0.0f) {
+                        if (a->args.vec.x == 0.0f && a->args.vec.y == 0.0f && a->args.vec.z == 0.0f) {
                             camFixedShot(gCamEye.pos.x, gCamEye.pos.y, gCamEye.pos.z, &p->act.pos,
-                                          &p->act.vel, a->unk10, a->unk20);
+                                          &p->act.vel, a->value, a->flags);
                         } else {
-                            camFixedShot(a->unk14.vec.x, a->unk14.vec.y, a->unk14.vec.z, &p->act.pos,
-                                          &p->act.vel, a->unk10, a->unk20);
+                            camFixedShot(a->args.vec.x, a->args.vec.y, a->args.vec.z, &p->act.pos,
+                                          &p->act.vel, a->value, a->flags);
                         }
                     }
                     break;
@@ -764,13 +764,13 @@ void func_8018E9AC(Action *a) {
     }
 }
 
-s32 func_8018FE98(CondList *l) {
+s32 condListTest(CondList *l) {
     DLink *n;
     s32 i;
 
-    if (l->unk14 == 0) {
+    if (l->needed == 0) {
         for (n = l->sentinel.next; n != &l->sentinel; n = n->next) {
-            if (!func_8018FF50((Condition *)n)) {
+            if (!conditionTest((Condition *)n)) {
                 return 0;
             }
         }
@@ -778,9 +778,9 @@ s32 func_8018FE98(CondList *l) {
     }
     i = 0;
     for (n = l->sentinel.next; n != &l->sentinel; n = n->next) {
-        if (func_8018FF50((Condition *)n) == 1) {
+        if (conditionTest((Condition *)n) == 1) {
             i++;
-            if (i == l->unk14) {
+            if (i == l->needed) {
                 return 1;
             }
         }
@@ -790,7 +790,7 @@ s32 func_8018FE98(CondList *l) {
 
 /* Evaluates one condition. Kinds 18..35 are about the world: a script
  * variable against a value or against another variable (18..21; an id of
- * 100 or more means D_80299508[id - 100] against D_80299508[value]), the
+ * 100 or more means gPuzzleVars[id - 100] against gPuzzleVars[value]), the
  * enemies of a group all dead or not (24), the player, the ball or the
  * camera inside a box or a sphere (26..31), the player inside a cylinder
  * (32), a pickup or a live garib of a group present or not (34), a power-up
@@ -828,7 +828,7 @@ s32 func_8018FE98(CondList *l) {
  *    sixteen combinations were built and only this one is exact (c.eq.s
  *    comes out with the operands swapped for the two `[i]` tests and in
  *    source order for the two `[i - 3]` ones, 0x80190D84, 0x80190DB0). */
-s32 func_8018FF50(Condition *c) {
+s32 conditionTest(Condition *c) {
     Vec3f v;
     Plat *p;
     Plat *it;
@@ -837,33 +837,33 @@ s32 func_8018FF50(Condition *c) {
     Garib *s;
     s32 i;
 
-    switch (c->unk08) {
+    switch (c->kind) {
     case 35:
-        if (c->unk0A != 0) {
-            return gPlayerStats[5 + c->unk09] > 0;
+        if (c->value != 0) {
+            return gPlayerStats[5 + c->subject] > 0;
         }
-        return gPlayerStats[5 + c->unk09] == 0;
+        return gPlayerStats[5 + c->subject] == 0;
     case 34:
-        switch (c->unk0A) {
+        switch (c->value) {
         case 0:
-            for (n = D_80299290.sentinel.prev; n != &D_80299290.sentinel; n = n->prev) {
-                if (n->unkFE == c->unk09) {
+            for (n = gCollectList.sentinel.prev; n != &gCollectList.sentinel; n = n->prev) {
+                if (n->tag == c->subject) {
                     return 1;
                 }
             }
             return 0;
         case 1:
-            for (n = D_80299290.sentinel.prev; n != &D_80299290.sentinel; n = n->prev) {
-                if (n->unkFE == c->unk09) {
+            for (n = gCollectList.sentinel.prev; n != &gCollectList.sentinel; n = n->prev) {
+                if (n->tag == c->subject) {
                     return 0;
                 }
             }
             return 1;
         case 2:
-            for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
-                if (g->unkD2 == c->unk09) {
+            for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
+                if (g->id == c->subject) {
                     for (s = g->list.sentinel.next; s != &g->list.sentinel; s = s->next) {
-                        if (s->unk0D != 0) {
+                        if (s->state != 0) {
                             return 1;
                         }
                     }
@@ -871,10 +871,10 @@ s32 func_8018FF50(Condition *c) {
             }
             return 0;
         case 3:
-            for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
-                if (g->unkD2 == c->unk09) {
+            for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
+                if (g->id == c->subject) {
                     for (s = g->list.sentinel.next; s != &g->list.sentinel; s = s->next) {
-                        if (s->unk0D != 0) {
+                        if (s->state != 0) {
                             return 0;
                         }
                     }
@@ -883,36 +883,36 @@ s32 func_8018FF50(Condition *c) {
             return 1;
         }
     case 18:
-        if (c->unk09 >= 100) {
-            return D_80299508[c->unk09 - 100] == D_80299508[c->unk0A];
+        if (c->subject >= 100) {
+            return gPuzzleVars[c->subject - 100] == gPuzzleVars[c->value];
         }
-        return D_80299508[c->unk09] == c->unk0A;
+        return gPuzzleVars[c->subject] == c->value;
     case 19:
-        if (c->unk09 >= 100) {
-            return D_80299508[c->unk09 - 100] != D_80299508[c->unk0A];
+        if (c->subject >= 100) {
+            return gPuzzleVars[c->subject - 100] != gPuzzleVars[c->value];
         }
-        return D_80299508[c->unk09] != c->unk0A;
+        return gPuzzleVars[c->subject] != c->value;
     case 20:
-        if (c->unk09 >= 100) {
-            return D_80299508[c->unk09 - 100] > D_80299508[c->unk0A];
+        if (c->subject >= 100) {
+            return gPuzzleVars[c->subject - 100] > gPuzzleVars[c->value];
         }
-        return D_80299508[c->unk09] > c->unk0A;
+        return gPuzzleVars[c->subject] > c->value;
     case 21:
-        if (c->unk09 >= 100) {
-            return D_80299508[c->unk09 - 100] < D_80299508[c->unk0A];
+        if (c->subject >= 100) {
+            return gPuzzleVars[c->subject - 100] < gPuzzleVars[c->value];
         }
-        return D_80299508[c->unk09] < c->unk0A;
+        return gPuzzleVars[c->subject] < c->value;
     case 24:
-        if (c->unk0A != 0) {
+        if (c->value != 0) {
             for (i = 0; i < gNmeCount; i++) {
-                if (gNmes[i].ai.unk19C == c->unk09 && gNmes[i].actor.unk22 != 0) {
+                if (gNmes[i].ai.unk19C == c->subject && gNmes[i].actor.unk22 != 0) {
                     return 0;
                 }
             }
             return 1;
         }
         for (i = 0; i < gNmeCount; i++) {
-            if (gNmes[i].ai.unk19C == c->unk09 && gNmes[i].actor.unk22 != 0) {
+            if (gNmes[i].ai.unk19C == c->subject && gNmes[i].actor.unk22 != 0) {
                 return 1;
             }
         }
@@ -920,37 +920,37 @@ s32 func_8018FF50(Condition *c) {
     case 25:
         return 1;
     case 26:
-        return boxContains(c->unk0C, &gPlayerActor.pos);
+        return boxContains(c->volume, &gPlayerActor.pos);
     case 32:
-        v.x = ((CondCyl *)c->unk0C)->x;
-        v.z = ((CondCyl *)c->unk0C)->z;
-        if (vecXZDist(&v, &gPlayerActor.pos) < ((CondCyl *)c->unk0C)->radius &&
-                gPlayerActor.pos.y <= ((CondCyl *)c->unk0C)->top &&
-            ((CondCyl *)c->unk0C)->bottom <= gPlayerActor.pos.y) {
+        v.x = ((CondCyl *)c->volume)->x;
+        v.z = ((CondCyl *)c->volume)->z;
+        if (vecXZDist(&v, &gPlayerActor.pos) < ((CondCyl *)c->volume)->radius &&
+                gPlayerActor.pos.y <= ((CondCyl *)c->volume)->top &&
+            ((CondCyl *)c->volume)->bottom <= gPlayerActor.pos.y) {
             return 1;
         }
         return 0;
     case 27:
-        return vec3DistSq(&gPlayerActor.pos, c->unk0C) < ((CondSphere *)c->unk0C)->radius * ((CondSphere *)c->unk0C)->radius;
+        return vec3DistSq(&gPlayerActor.pos, c->volume) < ((CondSphere *)c->volume)->radius * ((CondSphere *)c->volume)->radius;
     case 28:
-        return boxContains(c->unk0C, &gBall.pos);
+        return boxContains(c->volume, &gBall.pos);
     case 29:
-        return vec3DistSq(&gBall.pos, c->unk0C) < ((CondSphere *)c->unk0C)->radius * ((CondSphere *)c->unk0C)->radius;
+        return vec3DistSq(&gBall.pos, c->volume) < ((CondSphere *)c->volume)->radius * ((CondSphere *)c->volume)->radius;
     case 30:
-        return boxContains(c->unk0C, &gCamEye.pos);
+        return boxContains(c->volume, &gCamEye.pos);
     case 31:
-        return vec3DistSq(&gCamEye.pos, c->unk0C) < ((CondSphere *)c->unk0C)->radius * ((CondSphere *)c->unk0C)->radius;
+        return vec3DistSq(&gCamEye.pos, c->volume) < ((CondSphere *)c->volume)->radius * ((CondSphere *)c->volume)->radius;
     default:
         break;
     }
-    it = &D_802904D0.sentinel;
+    it = &gPlatList.sentinel;
     do {
-        it = func_8017DBD8(it, c->unk09);
+        it = platFindNext(it, c->subject);
         if (it != NULL) {
             p = it;
-            switch (c->unk08) {
+            switch (c->kind) {
             case 0:
-                if (p->unk38->unk57 != c->unk0A) {
+                if (p->path->reached != c->value) {
                     return 0;
                 }
                 if (p->act.speed != 0.0f) {
@@ -958,83 +958,83 @@ s32 func_8018FF50(Condition *c) {
                 }
                 break;
             case 3:
-                if (c->unk0A == -1) {
+                if (c->value == -1) {
                     if (p->act.speed == 0.0f) {
                         return 0;
                     }
-                    v.x = p->act.pos.x - p->unk38->stops[p->unk38->unk57]->pos.x;
-                    v.y = p->act.pos.y - p->unk38->stops[p->unk38->unk57]->pos.y;
-                    v.z = p->act.pos.z - p->unk38->stops[p->unk38->unk57]->pos.z;
+                    v.x = p->act.pos.x - p->path->stops[p->path->reached]->pos.x;
+                    v.y = p->act.pos.y - p->path->stops[p->path->reached]->pos.y;
+                    v.z = p->act.pos.z - p->path->stops[p->path->reached]->pos.z;
                     if (p->act.speed <= sqrtf(v.x * v.x + v.y * v.y + v.z * v.z)) {
                         return 1;
                     }
                     return 0;
                 }
-                if (p->unk38->unk57 != c->unk0A ||
-                    p->unk38->unk50 != p->unk38->stops[p->unk38->unk57]->unk0C) {
+                if (p->path->reached != c->value ||
+                    p->path->wait != p->path->stops[p->path->reached]->wait) {
                     return 0;
                 }
                 break;
             case 1:
-                if (c->unk0A == -1) {
-                    if (p->unk2C->unk00 != 0.0f) {
+                if (c->value == -1) {
+                    if (p->spin->speed != 0.0f) {
                         return 0;
                     }
                 } else {
-                    if (((p->unk2C->unk0D + p->unk2C->unk0C - 1) % p->unk2C->unk0C != c->unk0A)) {
+                    if (((p->spin->nextStop + p->spin->numStops - 1) % p->spin->numStops != c->value)) {
                         return 0;
                     }
-                    if (p->unk2C->unk00 != 0.0f) {
+                    if (p->spin->speed != 0.0f) {
                         return 0;
                     }
                 }
                 break;
             case 4:
-                if (((p->unk2C->unk0D + p->unk2C->unk0C - 1) % p->unk2C->unk0C != c->unk0A) ||
-                    p->unk2C->unk0E != p->unk2C->unk0A) {
+                if (((p->spin->nextStop + p->spin->numStops - 1) % p->spin->numStops != c->value) ||
+                    p->spin->wait != p->spin->pause) {
                     return 0;
                 }
                 break;
             case 2:
-                if (((p->unk28->unk0D + p->unk28->unk0C - 1) % p->unk28->unk0C != c->unk0A) ||
-                    p->unk28->unk0A == 0) {
+                if (((p->orbit->nextStop + p->orbit->numStops - 1) % p->orbit->numStops != c->value) ||
+                    p->orbit->wait == 0) {
                     return 0;
                 }
                 break;
             case 5:
-                if (((p->unk28->unk0D + p->unk28->unk0C - 1) % p->unk28->unk0C != c->unk0A) ||
-                    p->unk28->unk0A != p->unk28->unk08) {
+                if (((p->orbit->nextStop + p->orbit->numStops - 1) % p->orbit->numStops != c->value) ||
+                    p->orbit->wait != p->orbit->pause) {
                     return 0;
                 }
                 break;
             case 6:
-                if ((gPlayerActor.col->plats[0] == p && c->unk0A != 0) ||
-                    (gPlayerActor.col->plats[0] != p && c->unk0A == 0)) {
+                if ((gPlayerActor.col->plats[0] == p && c->value != 0) ||
+                    (gPlayerActor.col->plats[0] != p && c->value == 0)) {
                     return 1;
                 }
                 return 0;
             case 7:
-                if ((c->unk0A == 0 && gPlayerActor.col->plats[1] == p && gPlayerActor.col->plats[0] != p) ||
+                if ((c->value == 0 && gPlayerActor.col->plats[1] == p && gPlayerActor.col->plats[0] != p) ||
                     (gPlayerActor.col->plats[0] == p && gPlayerActor.col->plats[1] != p &&
-                     (c->unk0A == 1 ||
-                         (c->unk0A == 2 && gPlayer.stateFrames < 3 && gPlayerActor.stats->state == 0x13)))) {
+                     (c->value == 1 ||
+                         (c->value == 2 && gPlayer.stateFrames < 3 && gPlayerActor.stats->state == 0x13)))) {
                     return 1;
                 }
                 return 0;
             case 8:
-                if ((gBall.col->plats[0] == p && c->unk0A != 0) ||
-                    (gBall.col->plats[0] != p && c->unk0A == 0)) {
+                if ((gBall.col->plats[0] == p && c->value != 0) ||
+                    (gBall.col->plats[0] != p && c->value == 0)) {
                     return 1;
                 }
                 return 0;
             case 9:
-                if ((c->unk0A != 0 && gBall.col->plats[0] == p && gBall.col->plats[1] != p) ||
-                    (c->unk0A == 0 && gBall.col->plats[1] == p && gBall.col->plats[0] != p)) {
+                if ((c->value != 0 && gBall.col->plats[0] == p && gBall.col->plats[1] != p) ||
+                    (c->value == 0 && gBall.col->plats[1] == p && gBall.col->plats[0] != p)) {
                     return 1;
                 }
                 return 0;
             case 10:
-                if (c->unk0A != 0) {
+                if (c->value != 0) {
                     for (i = 0; i < gNmeCount; i++) {
                         if (gNmes[i].actor.col->plats[0] == p) {
                             return 1;
@@ -1052,7 +1052,7 @@ s32 func_8018FF50(Condition *c) {
                 }
                 break;
             case 11:
-                if (c->unk0A != 0) {
+                if (c->value != 0) {
                     for (i = 0; i < gNmeCount; i++) {
                         if (gNmes[i].actor.col->plats[0] == p &&
                                 gNmes[i].actor.col->plats[1] != p) {
@@ -1069,31 +1069,31 @@ s32 func_8018FF50(Condition *c) {
                 }
                 return 0;
             case 12:
-                if ((gPlayerActor.col->plats[2] == p && c->unk0A != 0) ||
-                    (gPlayerActor.col->plats[2] != p && c->unk0A == 0)) {
+                if ((gPlayerActor.col->plats[2] == p && c->value != 0) ||
+                    (gPlayerActor.col->plats[2] != p && c->value == 0)) {
                     return 1;
                 }
                 return 0;
             case 13:
-                if ((c->unk0A != 0 && gPlayerActor.col->plats[2] == p && gPlayerActor.col->plats[3] != p) ||
-                    (c->unk0A == 0 && gPlayerActor.col->plats[3] == p && gPlayerActor.col->plats[2] != p)) {
+                if ((c->value != 0 && gPlayerActor.col->plats[2] == p && gPlayerActor.col->plats[3] != p) ||
+                    (c->value == 0 && gPlayerActor.col->plats[3] == p && gPlayerActor.col->plats[2] != p)) {
                     return 1;
                 }
                 return 0;
             case 14:
-                if ((gBall.col->plats[2] == p && c->unk0A != 0) ||
-                    (gBall.col->plats[2] != p && c->unk0A == 0)) {
+                if ((gBall.col->plats[2] == p && c->value != 0) ||
+                    (gBall.col->plats[2] != p && c->value == 0)) {
                     return 1;
                 }
                 return 0;
             case 15:
-                if ((c->unk0A != 0 && gBall.col->plats[2] == p && gBall.col->plats[3] != p) ||
-                    (c->unk0A == 0 && gBall.col->plats[3] == p && gBall.col->plats[2] != p)) {
+                if ((c->value != 0 && gBall.col->plats[2] == p && gBall.col->plats[3] != p) ||
+                    (c->value == 0 && gBall.col->plats[3] == p && gBall.col->plats[2] != p)) {
                     return 1;
                 }
                 return 0;
             case 16:
-                if (c->unk0A != 0) {
+                if (c->value != 0) {
                     for (i = 0; i < gNmeCount; i++) {
                         if (gNmes[i].actor.col->plats[2] == p) {
                             return 1;
@@ -1111,7 +1111,7 @@ s32 func_8018FF50(Condition *c) {
                 }
                 break;
             case 17:
-                if (c->unk0A != 0) {
+                if (c->value != 0) {
                     for (i = 0; i < gNmeCount; i++) {
                         if (gNmes[i].actor.col->plats[2] == p &&
                                 gNmes[i].actor.col->plats[3] != p) {
@@ -1128,59 +1128,59 @@ s32 func_8018FF50(Condition *c) {
                 }
                 return 0;
             case 22:
-                if (c->unk0A < 3) {
-                    if (p->unk20 != NULL) {
-                        if (VEC_AT(p->act.pos, c->unk0A) - VEC_AT(p->unk20->act.pos, c->unk0A) !=
-                                p->unk44->unk00[c->unk0A]) {
+                if (c->value < 3) {
+                    if (p->parent != NULL) {
+                        if (VEC_AT(p->act.pos, c->value) - VEC_AT(p->parent->act.pos, c->value) !=
+                                p->conf->bounds[c->value]) {
                             return 0;
                         }
                     } else {
-                        if (VEC_AT(p->act.pos, c->unk0A) != p->unk44->unk00[c->unk0A]) {
+                        if (VEC_AT(p->act.pos, c->value) != p->conf->bounds[c->value]) {
                             return 0;
                         }
                     }
                 } else {
-                    if (p->unk20 != NULL) {
-                        if (VEC_AT(p->act.pos, c->unk0A - 3) - VEC_AT(p->unk20->act.pos, c->unk0A - 3) !=
-                                p->unk44->unk00[c->unk0A - 3] + p->unk44->unk00[c->unk0A]) {
+                    if (p->parent != NULL) {
+                        if (VEC_AT(p->act.pos, c->value - 3) - VEC_AT(p->parent->act.pos, c->value - 3) !=
+                                p->conf->bounds[c->value - 3] + p->conf->bounds[c->value]) {
                             return 0;
                         }
                     } else {
-                        if (VEC_AT(p->act.pos, c->unk0A - 3) != p->unk44->unk00[c->unk0A - 3] +
-                                p->unk44->unk00[c->unk0A]) {
+                        if (VEC_AT(p->act.pos, c->value - 3) != p->conf->bounds[c->value - 3] +
+                                p->conf->bounds[c->value]) {
                             return 0;
                         }
                     }
                 }
                 break;
             case 23:
-                if (c->unk0A < 3) {
-                    if (p->unk20 != NULL) {
-                        if (ABS(VEC_AT(p->act.pos, c->unk0A) - VEC_AT(p->unk20->act.pos, c->unk0A) -
-                                p->unk44->unk00[c->unk0A]) > 0.0001 ||
-                            ABS(VEC_AT(p->act.unk4C, c->unk0A) - VEC_AT(p->unk20->act.unk4C, c->unk0A) -
-                                p->unk44->unk00[c->unk0A]) <= 0.0001) {
+                if (c->value < 3) {
+                    if (p->parent != NULL) {
+                        if (ABS(VEC_AT(p->act.pos, c->value) - VEC_AT(p->parent->act.pos, c->value) -
+                                p->conf->bounds[c->value]) > 0.0001 ||
+                            ABS(VEC_AT(p->act.unk4C, c->value) - VEC_AT(p->parent->act.unk4C, c->value) -
+                                p->conf->bounds[c->value]) <= 0.0001) {
                             return 0;
                         }
                     } else {
-                        if (ABS(VEC_AT(p->act.pos, c->unk0A) - p->unk44->unk00[c->unk0A]) > 0.0001 ||
-                            ABS(VEC_AT(p->act.prevPos, c->unk0A) - p->unk44->unk00[c->unk0A]) <= 0.0001) {
+                        if (ABS(VEC_AT(p->act.pos, c->value) - p->conf->bounds[c->value]) > 0.0001 ||
+                            ABS(VEC_AT(p->act.prevPos, c->value) - p->conf->bounds[c->value]) <= 0.0001) {
                             return 0;
                         }
                     }
                 } else {
-                    if (p->unk20 != NULL) {
-                        if (ABS(VEC_AT(p->act.pos, c->unk0A - 3) - VEC_AT(p->unk20->act.pos, c->unk0A -
-                                3) - p->unk44->unk00[c->unk0A - 3] - p->unk44->unk00[c->unk0A]) > 0.0001 ||
-                            ABS(VEC_AT(p->act.unk4C, c->unk0A - 3) - VEC_AT(p->unk20->act.unk4C, c->unk0A -
-                                3) - p->unk44->unk00[c->unk0A - 3] - p->unk44->unk00[c->unk0A]) <= 0.0001) {
+                    if (p->parent != NULL) {
+                        if (ABS(VEC_AT(p->act.pos, c->value - 3) - VEC_AT(p->parent->act.pos, c->value -
+                                3) - p->conf->bounds[c->value - 3] - p->conf->bounds[c->value]) > 0.0001 ||
+                            ABS(VEC_AT(p->act.unk4C, c->value - 3) - VEC_AT(p->parent->act.unk4C, c->value -
+                                3) - p->conf->bounds[c->value - 3] - p->conf->bounds[c->value]) <= 0.0001) {
                             return 0;
                         }
                     } else {
-                        if (ABS(VEC_AT(p->act.pos, c->unk0A - 3) - p->unk44->unk00[c->unk0A - 3] -
-                                p->unk44->unk00[c->unk0A]) > 0.0001 ||
-                            ABS(VEC_AT(p->act.prevPos, c->unk0A - 3) - p->unk44->unk00[c->unk0A - 3] -
-                                p->unk44->unk00[c->unk0A]) <= 0.0001) {
+                        if (ABS(VEC_AT(p->act.pos, c->value - 3) - p->conf->bounds[c->value - 3] -
+                                p->conf->bounds[c->value]) > 0.0001 ||
+                            ABS(VEC_AT(p->act.prevPos, c->value - 3) - p->conf->bounds[c->value - 3] -
+                                p->conf->bounds[c->value]) <= 0.0001) {
                             return 0;
                         }
                     }
@@ -1194,7 +1194,7 @@ s32 func_8018FF50(Condition *c) {
     return 1;
 }
 
-s32 func_80191024(s16 a) {
+s32 actionHasCamAction(s16 a) {
     s32 r = 0;
 
     if (a == 25 || a == 26 || a == 27 || a == 28 || a == 29 || a == 30 ||
@@ -1204,7 +1204,7 @@ s32 func_80191024(s16 a) {
     return r;
 }
 
-s32 func_801910AC(s16 a) {
+s32 condHasCamCond(s16 a) {
     s32 r = 0;
 
     if (a == 25 || a == 26 || a == 27 || a == 28 || a == 29 || a == 30 ||

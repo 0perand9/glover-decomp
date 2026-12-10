@@ -86,7 +86,7 @@ Vec3f D_801FA930;
  * Plat, 0x180 bytes there; it carries an actor at +0x80). */
 
 
-/* A body of water (src/code_801B4010.c's WaterBody): the height of its surface
+/* A body of water (src/code_801B4010.c's Water): the height of its surface
  * is at +0x30. */
 
 /* What D_80299244 points to: this file reads the float at +4 and stores
@@ -211,7 +211,7 @@ void wayroomUpdate(void);
 void spaceBoss2Update(void);
 void flythru2Update(void);
 void func_8014A50C(void *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-void func_8018D39C(s32 arg0);
+void powerUpEnd(s32 arg0);
 void func_801B760C(Vec3f *v);
 f32 atan2Table(f32 y, f32 x);
 void cheatCodeDraw(void);
@@ -219,7 +219,7 @@ void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, 
 void creditsPageDraw(void);
 void creditsPageInit(void);
 f32 findFloor(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol *col);
-WaterBody *waterFind(s32 id);
+Water *waterFind(s32 id);
 void platGoToStop(Plat *o, s32 stop);
 void platIdGoToStop(s16 id, s16 stop);
 
@@ -294,7 +294,7 @@ void levelCodeUpdate(void) {
             spaceBoss2Update();
             break;
         case 0xE:
-            func_8011BDE0();
+            atBonus();
             break;
         case 0x13:
             func_8011AB30();
@@ -437,10 +437,10 @@ void piratesBossUpdate(void) {
         VEC_SCALE_XZ(&gBall.pos, 1100.0f);
     }
     if (gNmes[0].actor.unk22 != 1) {
-        o = func_8017DBA0(1);
+        o = platFind(1);
         if (gNmes[0].ai.unk188++ < 60) {
             vec3Normalize((Vec3f *)&D_801E76E0);
-            o->unk2C->unk28 = 3.1415927f;
+            o->spin->limit = 3.1415927f;
             o->act.flags |= 0x4000;
             axisAngleToQuat(&o->act.spin, &D_801E76E0);
         } else {
@@ -589,10 +589,10 @@ void carnivalBossUpdate(void) {
         func_80178134(0xDB, &o->actor.pos, 0x64, 0x80);
     }
     if (gBall.col->unk189 == 0 && gBall.col->plats[2] != NULL && gBall.col->plats[2]->id == 10) {
-        p = func_8017DBD8(&D_802904D0.sentinel, 10);
+        p = platFindNext(&gPlatList.sentinel, 10);
         sp28.y = 0.0f;
         vecXZCopy(&sp18, &gBall.pos);
-        vec3RotateY(&sp18, &sp18, p->unk2C->unk50.y);
+        vec3RotateY(&sp18, &sp18, p->spin->turn.y);
         vecXZSub(&sp28, &sp18, &gBall.pos);
         VEC_SCALE_XZ(&sp28, VEC_LEN_XZ(&gBall.pos) / 300.0f);
         velAddPush(&gBall.vel, &sp28);
@@ -639,36 +639,36 @@ void carnivalBossUpdate(void) {
     }
     if (gBall.col->plats[2] != NULL && (func_8015C4C8() == 0 || gPlayerActor.stats->state == 0x10) && VEC_LEN_XZ(&gBall.vel) > 3.0f) {
         if (gBall.col->plats[2]->id == 1 && o->actor.stats->health >= 2) {
-            p = func_8017DBD8(&D_802904D0.sentinel, 4);
-            if (p->unk38->unk50 == -0x65) {
-                p->unk38->unk50 = 1;
+            p = platFindNext(&gPlatList.sentinel, 4);
+            if (p->path->wait == -0x65) {
+                p->path->wait = 1;
                 hit = 1;
-                func_8017DBD8(&D_802904D0.sentinel, 1)->unk38->unk50 = 1;
-                func_8017DBD8(&D_802904D0.sentinel, 2)->unk38->unk50 = 1;
+                platFindNext(&gPlatList.sentinel, 1)->path->wait = 1;
+                platFindNext(&gPlatList.sentinel, 2)->path->wait = 1;
             }
         }
         if (gBall.col->plats[2]->id == 2 && o->actor.stats->health >= 2) {
-            p = func_8017DBD8(&D_802904D0.sentinel, 3);
-            if (p->unk38->unk50 == -0x65) {
-                p->unk38->unk50 = 1;
+            p = platFindNext(&gPlatList.sentinel, 3);
+            if (p->path->wait == -0x65) {
+                p->path->wait = 1;
                 hit = 1;
-                func_8017DBD8(&D_802904D0.sentinel, 1)->unk38->unk50 = 1;
-                func_8017DBD8(&D_802904D0.sentinel, 2)->unk38->unk50 = 1;
+                platFindNext(&gPlatList.sentinel, 1)->path->wait = 1;
+                platFindNext(&gPlatList.sentinel, 2)->path->wait = 1;
             }
         }
         if (gBall.col->plats[2]->id == 6 && D_801E76F3 != 0 && o->actor.stats->health == 1) {
             D_801FA840.orient = D_801ED3D0;
             D_801E76F2 = 1;
-            p = func_8017DBD8(&D_802904D0.sentinel, 0x14);
-            p->unk38->unk50 = 0x32;
+            p = platFindNext(&gPlatList.sentinel, 0x14);
+            p->path->wait = 0x32;
             sp18.y = 0.0f;
             vecXZCopy(&sp18, &a->pos);
             vec3Normalize(&sp18);
             vec3RotateY(&sp18, &sp18, 3.1415927f);
             VEC_SCALE_XZ(&sp18, 100.0f);
-            vecXZCopy(&p->unk38->stops[0]->pos, &sp18);
-            vecXZCopy(&p->unk38->stops[1]->pos, &sp18);
-            vecXZCopy(&p->unk38->stops[2]->pos, &sp18);
+            vecXZCopy(&p->path->stops[0]->pos, &sp18);
+            vecXZCopy(&p->path->stops[1]->pos, &sp18);
+            vecXZCopy(&p->path->stops[2]->pos, &sp18);
             hit = 1;
             func_80178134(0x5D, &gBall.pos, 0x96, 0x80);
         }
@@ -728,26 +728,26 @@ void carnivalBossUpdate(void) {
             o->actor.stats->unk30 = 0x14;
             carnivalBossSetSpeed(a, o->actor.stats->health);
             func_80178134(0x21, &a->pos, 0xA0, 0x80);
-            func_8017DBD8(&D_802904D0.sentinel, 1)->unk38->stops[0]->pos.y -= 1000.0f;
-            func_8017DBD8(&D_802904D0.sentinel, 2)->unk38->stops[0]->pos.y -= 1000.0f;
+            platFindNext(&gPlatList.sentinel, 1)->path->stops[0]->pos.y -= 1000.0f;
+            platFindNext(&gPlatList.sentinel, 2)->path->stops[0]->pos.y -= 1000.0f;
         }
     }
     if (o->actor.stats->health == 1) {
         if (D_801E76F3 != 0) {
-            p = func_8017DBD8(&D_802904D0.sentinel, 6);
+            p = platFindNext(&gPlatList.sentinel, 6);
             if (gModeFrames & 8) {
                 p->act.pos.y = 151.0f;
             } else {
                 p->act.pos.y = 800.0f;
             }
-            p = func_8017DBD8(p, 6);
+            p = platFindNext(p, 6);
             if (gModeFrames & 8) {
                 p->act.pos.y = 800.0f;
             } else {
                 p->act.pos.y = 151.0f;
             }
         }
-        p = func_8017DBD8(&D_802904D0.sentinel, 5);
+        p = platFindNext(&gPlatList.sentinel, 5);
         if (D_801E76F2 != 0) {
             vecXZCopy(&D_801FA840.pos, &a->pos);
             p->act.pos = D_801FA840.pos;
@@ -759,7 +759,7 @@ void carnivalBossUpdate(void) {
                 sp18.y = 50.0f;
                 pclRingScaled(&sp18, 6, 0.0f, 8.0f);
                 pclRingScaled(&sp18, 4, 0.0f, 10.0f);
-                func_801B9974(&sp18, 8, 2000.0f, 800.0f, 1, 2);
+                quakeStartAt(&sp18, 8, 2000.0f, 800.0f, 1, 2);
                 a->pos.y = -200.0f;
                 o->actor.stats->health = 0;
                 if (a->unk22 != 2) {
@@ -767,10 +767,10 @@ void carnivalBossUpdate(void) {
                 }
                 nmeKill(o);
                 func_80177A14(gGameState[0].world * 4 + 0x20 + randInt(2));
-                func_8017DBD8(&D_802904D0.sentinel, 10)->unk2C->unk6C = 0.97f;
-                func_8017DBA0(5)->unk14 &= ~4;
+                platFindNext(&gPlatList.sentinel, 10)->spin->damping = 0.97f;
+                platFind(5)->flags &= ~4;
             } else {
-                func_8017DBA0(5)->unk14 |= 4;
+                platFind(5)->flags |= 4;
             }
             if (D_801FA840.vel.y < -5.0f) {
                 D_801FA840.pos.y -= D_801FA840.vel.y;
@@ -781,7 +781,7 @@ void carnivalBossUpdate(void) {
                 D_801FA840.pos.y = 70.0f;
             }
         } else {
-            func_8017DBA0(5)->unk14 |= 4;
+            platFind(5)->flags |= 4;
         }
         if (D_801FA840.beh->sphereRadius == 90.0f && D_801FA840.vel.y == -15.0) {
             D_801FA840.pos.y -= 3.0f;
@@ -826,7 +826,7 @@ void carnivalBossUpdate(void) {
             pclSpawn(0xF, &D_801FA840.pos, &D_801ED3C4, 0, 0);
             pclRingScaled(&D_801FA840.pos, 6, 0.0f, 8.0f);
             pclRingScaled(&D_801FA840.pos, 6, 8.0f, 2.0f);
-            func_801B9974(&D_801FA840.pos, 6, 1500.0f, 700.0f, 1, 2);
+            quakeStartAt(&D_801FA840.pos, 6, 1500.0f, 700.0f, 1, 2);
             D_801FA840.pos.y = -200.0f;
             if (vecXZDist(&a->pos, &D_801FA840.pos) < 100.0f) {
                 animPlay(a, 4, 0, 0, 0.0f);
@@ -848,18 +848,18 @@ void carnivalBossUpdate(void) {
             func_80178134(0x22, &a->pos, 0x96, 0x80);
         }
     }
-    p = func_8017DBD8(&D_802904D0.sentinel, 10);
-    o->sfx[0].unk10 = p->unk2C->unk50.y * 1000.0f;
-    o->sfx[0].unk04 = MIN(p->unk2C->unk50.y * 2.0f, 1.0f) * 1000.0f;
+    p = platFindNext(&gPlatList.sentinel, 10);
+    o->sfx[0].unk10 = p->spin->turn.y * 1000.0f;
+    o->sfx[0].unk04 = MIN(p->spin->turn.y * 2.0f, 1.0f) * 1000.0f;
     if (a->anim->seg == 1 && a->anim->frame >= 94.0f && a->anim->frame < 102.0f) {
-        p = func_8017DBD8(&D_802904D0.sentinel, 10);
+        p = platFindNext(&gPlatList.sentinel, 10);
         if (o->actor.stats->health == 1) {
-            p->unk2C->unk50.y += 0.004;
+            p->spin->turn.y += 0.004;
             D_801E76F3 = 1;
-            p->unk2C->unk6C = 1.0f;
+            p->spin->damping = 1.0f;
         } else {
-            p->unk2C->unk50.y += 0.008;
-            p->unk2C->unk6C = 0.99f;
+            p->spin->turn.y += 0.008;
+            p->spin->damping = 0.99f;
         }
     }
     if (a->unk22 == 1 && ai->instr.op == 7 && ai->stepTime == 1 && ai->instr.unk1C.i == 5) {
@@ -902,7 +902,7 @@ void carnivalBossUpdate(void) {
  *    `< 5` and `< 9`: written as two range tests each arm is one
  *    addiu/sltiu.
  *  - the two arms are written out in full (the ROM has both, merged by
- *    cross-jumping from the func_8017DBD8 call on, 0x8012F36C).
+ *    cross-jumping from the platFindNext call on, 0x8012F36C).
  *  - `if (unk178 >= 10) unk0C = 0x7D; else unk0C = 0xCD;` and not ?: (the
  *    ROM stores in the join and reloads through a second register).
  *  - `d` is one float for the two nearest-object searches, the 35.0f and
@@ -973,28 +973,28 @@ void fearBossUpdate(void) {
     gCamera.unk14C = 1;
     gCamera.unk150 = atan2Table(gPlayerActor.pos.x, gPlayerActor.pos.z);
     gCamera.unk154 = 0.7f;
-    if (p != NULL && gPlayerActor.col->unk189 == 0 && gPlayerActor.stats->state == 0x13 && gPlayer.stateFrames == 1 && p->unk38->unk57 < 4 && p->id > 0) {
+    if (p != NULL && gPlayerActor.col->unk189 == 0 && gPlayerActor.stats->state == 0x13 && gPlayer.stateFrames == 1 && p->path->reached < 4 && p->id > 0) {
         if (p->id < 5) {
-            p->unk38->unk50 = 1;
-            p->unk38->unk54 = 1;
+            p->path->wait = 1;
+            p->path->dir = 1;
             D_801FA6A8 = p->act.pos;
             D_801FA6A8.y = -365.0f;
-            p = func_8017DBD8(&D_802904D0.sentinel, p->id + 4);
-            p->unk38->unk54 = -1;
-            p->unk38->unk50 = 1;
+            p = platFindNext(&gPlatList.sentinel, p->id + 4);
+            p->path->dir = -1;
+            p->path->wait = 1;
             D_801FA6B4 = p->act.pos;
             D_801FA6B4.y = -365.0f;
             ribbonQueue(&D_801FA6B4, &D_801FA6A8, 0xCD, 0xCD, 0xFF, 10, 5, 6, 1.0f, 2.0f);
             func_80178134(0x3E, &a->pos, 0x82, 0x80);
             D_801E7708 = 5;
         } else if (p->id < 9) {
-            p->unk38->unk50 = 1;
-            p->unk38->unk54 = 1;
+            p->path->wait = 1;
+            p->path->dir = 1;
             D_801FA6A8 = p->act.pos;
             D_801FA6A8.y = -365.0f;
-            p = func_8017DBD8(&D_802904D0.sentinel, p->id - 4);
-            p->unk38->unk54 = -1;
-            p->unk38->unk50 = 1;
+            p = platFindNext(&gPlatList.sentinel, p->id - 4);
+            p->path->dir = -1;
+            p->path->wait = 1;
             D_801FA6B4 = p->act.pos;
             D_801FA6B4.y = -365.0f;
             ribbonQueue(&D_801FA6B4, &D_801FA6A8, 0xCD, 0xCD, 0xFF, 10, 5, 6, 1.0f, 2.0f);
@@ -1027,7 +1027,7 @@ void fearBossUpdate(void) {
             D_801E7700 = func_80178134(0x3E, &a->pos, 0x82, 0x80);
         }
         best = 10000.0f;
-        for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
+        for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
             if (p->id >= 1 && p->id <= 8) {
                 d = vecXZDist(&gPlayerActor.pos, &p->act.pos);
                 if (d < best) {
@@ -1075,7 +1075,7 @@ void fearBossUpdate(void) {
         if (gNmes[0].ai.instr.op == 9 && gNmes[0].ai.attackTime == 0) {
             gNmes[0].ai.instr.op = 1;
             best = 10000.0f;
-            for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
+            for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
                 if (p->id >= 1 && p->id <= 8) {
                     d = vecXZDist(&gPlayerActor.pos, &p->act.pos);
                     if (d < best) {
@@ -1095,8 +1095,8 @@ void fearBossUpdate(void) {
         D_801E76F8--;
         if (D_801E76F8 == 0) {
             for (i = 1; i < 9; i++) {
-                D_801FA6A4 = func_8017DBD8(&D_802904D0.sentinel, i);
-                D_801FA6A4->unk14 &= ~0x4000;
+                D_801FA6A4 = platFindNext(&gPlatList.sentinel, i);
+                D_801FA6A4->flags &= ~0x4000;
                 D_801FA758.pos.x = 0.0f;
                 D_801FA758.pos.y = -900.0f;
                 D_801FA758.pos.z = 0.0f;
@@ -1104,7 +1104,7 @@ void fearBossUpdate(void) {
             func_80178704(&o->sfx[0]);
         }
     }
-    if (gPlayer.unk4D0 != NULL && (gPlayer.unk4D0->unk14 & 0x4000)) {
+    if (gPlayer.unk4D0 != NULL && (gPlayer.unk4D0->flags & 0x4000)) {
         playerDamage(1, 1);
     }
     if (gNmes[0].ai.instr.op == 4 && gNmes[0].ai.stepTime == 1) {
@@ -1119,7 +1119,7 @@ void fearBossUpdate(void) {
             D_801FA758.pos = D_801FA6A4->act.pos;
             D_801FA758.orient = D_801FA6A4->act.orient;
             D_801E76F8 = 0x140;
-            D_801FA6A4->unk14 |= 0x4000;
+            D_801FA6A4->flags |= 0x4000;
         }
     }
     if (a->anim->seg == 4 || a->anim->seg == 9 || a->anim->seg == 12 || a->anim->seg == 0) {
@@ -1169,7 +1169,7 @@ void fearBossUpdate(void) {
         a->col->spheres[3].unk1C = 17.0f;
     }
     if (a->anim->seg == 1 && nmeAnimPassed(229.0f, a) != 0) {
-        func_801B9974(&a->pos, 0xF, 2000.0f, 1000.0f, 1, 3);
+        quakeStartAt(&a->pos, 0xF, 2000.0f, 1000.0f, 1, 3);
         func_80178134(0x36, &a->pos, 0x78, 0x80);
         if (gPlayerActor.col->unk188 != 0) {
             gPlayerActor.vel.y = 10.0f;
@@ -1182,7 +1182,7 @@ void fearBossUpdate(void) {
             gBall.vel.z = randInt(8) - 4;
         }
     }
-    if (func_8017DBD8(&D_802904D0.sentinel, 0x14)->unk38->unk57 == 1) {
+    if (platFindNext(&gPlatList.sentinel, 0x14)->path->reached == 1) {
         if (D_801E76FD == 0) {
             gNmes[0].ai.pause = 15000;
             animPlay(&gNmes[0].actor, 0xA, 0, 0, 0.0f);
@@ -1192,9 +1192,9 @@ void fearBossUpdate(void) {
         }
         if (D_801E76FD > 30) {
             for (i = 1; i < 9; i++) {
-                p = func_8017DBD8(&D_802904D0.sentinel, i);
+                p = platFindNext(&gPlatList.sentinel, i);
                 sp28 = p->act.pos;
-                sp28.y += p->unk08.y;
+                sp28.y += p->halfExt.y;
                 k = randInt(12);
                 if (k != 0) {
                     r = randInt(35) - 36;
@@ -1230,7 +1230,7 @@ void fearBossUpdate(void) {
             gNmes[0].actor.col->spheres[2].flags |= 8;
             gNmes[0].actor.col->spheres[3].flags |= 8;
             func_80178134(0x43, &gPlayerActor.pos, 0xC8, 0x80);
-            func_8017DBD8(&D_802904D0.sentinel, 0x1E)->unk38->unk50 = 1;
+            platFindNext(&gPlatList.sentinel, 0x1E)->path->wait = 1;
         }
         if (D_801E76FD == 10) {
             func_80177A14(gGameState[0].world * 4 + 0x20 + randInt(2));
@@ -1243,8 +1243,8 @@ void fearBossUpdate(void) {
         }
         func_80178704(&o->sfx[0]);
     }
-    p = func_8017DBD8(&D_802904D0.sentinel, 0x15);
-    if (p->unk38->unk57 == 1 && p->unk38->unk50 == 2) {
+    p = platFindNext(&gPlatList.sentinel, 0x15);
+    if (p->path->reached == 1 && p->path->wait == 2) {
         platIdGoToStop(1, 0);
         platIdGoToStop(2, 1);
         platIdGoToStop(3, 2);
@@ -1255,7 +1255,7 @@ void fearBossUpdate(void) {
         platIdGoToStop(8, 1);
     }
     for (i = 1; i < 9; i++) {
-        p = func_8017DBD8(&D_802904D0.sentinel, i);
+        p = platFindNext(&gPlatList.sentinel, i);
         if (p->act.speed != 0.0f && (gModeFrames & 3) == 0 && randInt(10) < 5) {
             vecXZCopy(&sp28, &p->act.pos);
             sp28.y = -390.0f;
@@ -1281,9 +1281,9 @@ void fearBossUpdate(void) {
 
 /* Send the first object with this id (src/code_80179810.c's search, started
  * from the list's sentinel) towards a stop of its path. No NULL check: the
- * ROM hands func_8017DBD8's result straight on. */
+ * ROM hands platFindNext's result straight on. */
 void platIdGoToStop(s16 id, s16 stop) {
-    platGoToStop(func_8017DBD8(&D_802904D0.sentinel, id), stop);
+    platGoToStop(platFindNext(&gPlatList.sentinel, id), stop);
 }
 
 /* Make an object's PlatPath head for stop `stop`: start its countdown, and aim one
@@ -1296,14 +1296,14 @@ void platIdGoToStop(s16 id, s16 stop) {
  * extended in place and the raw value copied to $a2 first: 24 instructions
  * for the ROM's 23. */
 void platGoToStop(Plat *o, s32 stop) {
-    if (o->unk38->unk57 != (s16)stop) {
-        o->unk38->unk50 = 1;
-        if (o->unk38->unk57 < (s16)stop) {
-            o->unk38->unk56 = stop - 1;
-            o->unk38->unk54 = 1;
+    if (o->path->reached != (s16)stop) {
+        o->path->wait = 1;
+        if (o->path->reached < (s16)stop) {
+            o->path->target = stop - 1;
+            o->path->dir = 1;
         } else {
-            o->unk38->unk56 = stop + 1;
-            o->unk38->unk54 = -1;
+            o->path->target = stop + 1;
+            o->path->dir = -1;
         }
     }
 }
@@ -1316,7 +1316,7 @@ void piratesBonusUpdate(void) {
     void *sp10;
 
     if (gModeFrames == 0) {
-        for (o = D_802904D0.sentinel.unk00; o != &D_802904D0.sentinel; o = o->unk00) {
+        for (o = gPlatList.sentinel.unk00; o != &gPlatList.sentinel; o = o->unk00) {
             actorAllocParts(&o->act, 8);
             o->act.shadow->groundDist = findFloor(&o->act.pos, &o->act.shadow->ground, &sp10, NULL);
         }
@@ -1330,7 +1330,7 @@ void piratesBonusUpdate(void) {
  * positions of objects 11 + i and 21 + i.
  *
  * The exchange is written out in both arms: cross-jumping merges them from
- * the second func_8017DBA0 call on (0x80130818), with only the two id
+ * the second platFind call on (0x80130818), with only the two id
  * computations left apart. */
 void wayroomUpdate(void) {
     s16 i;
@@ -1342,16 +1342,16 @@ void wayroomUpdate(void) {
         for (i = 0; i < 5; i++) {
             if (i == 3) {
                 if ((gSaveSlots[gSaveSlotIndex].unk04 >> ((gGameState[0].world - 1) * 5 + 3)) & 1) {
-                    a = func_8017DBA0(0xE);
-                    b = func_8017DBA0(0x18);
+                    a = platFind(0xE);
+                    b = platFind(0x18);
                     tmp = a->act.pos;
                     a->act.pos = b->act.pos;
                     b->act.pos = tmp;
                 }
             } else {
                 if ((gSaveSlots[gSaveSlotIndex].unk08 >> ((gGameState[0].world - 1) * 5 + i)) & 1) {
-                    a = func_8017DBA0(i + 0xB);
-                    b = func_8017DBA0(i + 0x15);
+                    a = platFind(i + 0xB);
+                    b = platFind(i + 0x15);
                     tmp = a->act.pos;
                     a->act.pos = b->act.pos;
                     b->act.pos = tmp;
@@ -1463,7 +1463,7 @@ void prehistBossUpdate(void) {
             }
             func_80178134(0xC6, &gBall.pos, 0x64, 0x80);
             actorThrowPieces(&gBall, D_8029F460, 8, 5.0f);
-            func_8018D39C(0xB);
+            powerUpEnd(0xB);
             gBall.pos = gPlayerActor.pos;
             gBall.pos.y += 100.0f;
             gBall.vel.x = gBall.vel.y = gBall.vel.z = 0.0f;
@@ -1539,10 +1539,10 @@ void prehistBossUpdate(void) {
             func_80178134(0x6A, &o->actor.pos, 0x82, 0x80);
             func_80177A14(gGameState[0].world * 4 + 0x20 + randInt(2));
             screenFadeSet(0xC8, 0x32, 0x32, 0xC8, -0x1E);
-            p = func_8017DBD8(&D_802904D0.sentinel, 0x14);
-            p->unk38->stops[0]->pos.x = 0.0f;
+            p = platFindNext(&gPlatList.sentinel, 0x14);
+            p->path->stops[0]->pos.x = 0.0f;
             p->act.pos.x = 0.0f;
-            p->unk38->unk50 = 5;
+            p->path->wait = 5;
             for (i = 0; i < 20; i++) {
                 c = bulletNew(4);
                 c->act.pos = o->actor.col->spheres[3].unk00;
@@ -1610,7 +1610,7 @@ void spaceBoss2Update(void) {
         D_801FA738 = 0;
         for (i = 1; i < 6; i++) {
             if (i != 3) {
-                func_8017DBA0(i)->act.flags |= 0x4000;
+                platFind(i)->act.flags |= 0x4000;
             }
         }
         fgObjCreate("panelback.ndo", 0.0f, 0.0f, 300.0f, 0.0f, 3.1415927f, 0.0f, 1.0f, 1.0f, 1.0f, 0);
@@ -1631,8 +1631,8 @@ void spaceBoss2Update(void) {
     }
     gPlayerActor.vel.x = gPlayerActor.vel.y = gPlayerActor.vel.z = 0.0f;
     gPlayerActor.pos = gPlayer.unk508->act.pos;
-    func_8017DBA0(4)->act.orient = func_8017DBA0(1)->act.orient;
-    func_8017DBA0(5)->act.orient = func_8017DBA0(2)->act.orient;
+    platFind(4)->act.orient = platFind(1)->act.orient;
+    platFind(5)->act.orient = platFind(2)->act.orient;
     if (gGameState[0].cameoActive == 0 && gModeFrames > 10) {
         if (D_801FA700.next == NULL) {
             sprAnimStart(&D_801FA700, &D_801F0320, 0);
@@ -1665,7 +1665,7 @@ void spaceBoss2Update(void) {
         vec3Combine(&gCamEye.pos, &gCamEye.pos, D_801E772C, &D_801FA6D8, 1.0f - D_801E772C);
         VADD(&D_801FA6C0, &D_801FA6C0, &gCamEye.pos);
         D_801FA700.pos = D_801FA6C0;
-        if (D_802AA708.unk00 < 3) {
+        if (gQuake.timer < 3) {
             vec3Combine(&D_801FA6C0, gCamera.follow, D_801E7730, &D_801FA6C0, 1.0f - D_801E7730);
             D_801FA6E4 = D_801FA6C0;
             camFixedShot(gCamEye.pos.x, gCamEye.pos.y, gCamEye.pos.z, &D_801FA6E4, &D_801ED3C4, 10, 0);
@@ -1681,7 +1681,7 @@ void spaceBoss2Update(void) {
         if (gFgObjs[0] != NULL) {
             if (D_801FA750 != 0) {
                 gFgObjs[0]->alpha = gFgObjs[0]->alpha + MIN(MAX(-20, (100 - gFgObjs[0]->alpha) / 4), 20);
-                col = (s8 *)gFgObjs[0]->model->root->mesh->unk18;
+                col = (s8 *)gFgObjs[0]->model->root->mesh->colours2;
                 col[0] = sineWave(5.0f, gModeFrames, 0) * 63.0f + 192.0f;
                 col[1] = 0;
                 col[2] = 0;

@@ -80,7 +80,7 @@ f32 cosf(f32 x);
 f32 sqrtf(f32 x);
 f32 findFloor(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol *col);
 
-void func_8018C700(s16 arg0, s32 arg1);
+void powerUpStart(s16 arg0, s32 arg1);
 void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
 void func_8014A50C(struct ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
@@ -231,7 +231,7 @@ void cameoRunInst(Seq *seq, CameoInst *step) {
 
     switch (step->op) {
     case 6:
-        D_802AAFD8.unk0F = step->arg.s.unk00 + randInt(step->arg.s.unk02);
+        gWeather.unk0F = step->arg.s.unk00 + randInt(step->arg.s.unk02);
         func_801793DC(0xF8, 200, 0x80, 0x80);
         break;
     case 0:
@@ -489,14 +489,14 @@ void presentUpdate(void) {
             pclBurst(&gPlayerActor.pos, 6, 0x13);
             pclBurst(&gBall.pos, 8, 0x15);
         } else if (gPlayerActor.stats->state == 0x14 && gPlayer.stateFrames == 10) {
-            func_8018C700(-1, -1);
+            powerUpStart(-1, -1);
             gBall.col->spheres[0].unk1C = 15.0f;
         }
     }
     if (gModeFrames == 199) {
         vecXZCopy(&gPlayerActor.pos, &gCamEye.pos);
     } else if (gModeFrames == 100) {
-        func_8018C700(7, -1);
+        powerUpStart(7, -1);
         gBall.col->spheres[0].unk1C = 15.0f;
     }
 }

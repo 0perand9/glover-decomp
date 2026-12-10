@@ -189,8 +189,8 @@ s32  cheatAllowed(s32 arg0);
 s32  crcString(u8 *name);
 void modelAllocSprites(void *arg0);
 void modelUnlinkSprites(void *arg0, s32 arg1);
-void func_8018C700(s16 arg0, s32 arg1);
-void func_8018D39C(s32 arg0);
+void powerUpStart(s16 arg0, s32 arg1);
+void powerUpEnd(s32 arg0);
 void gloverAddEffectTime(s16 arg0);
 int  sprintf(char *dst, const char *fmt, ...);
 TextEntry *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
@@ -301,9 +301,9 @@ void cheatThrow(u8 id, u8 show) {
     switch (id) {
     case 4: /* POWERBALL */
         if (on) {
-            func_8018C700(8, -1);
+            powerUpStart(8, -1);
         } else {
-            func_8018D39C(8);
+            powerUpEnd(8);
         }
         break;
     case 5: /* CONTROL BALL */
@@ -338,8 +338,8 @@ void cheatThrow(u8 id, u8 show) {
                 gCheatEnemyBall = 8;
                 break;
             }
-            func_8018D39C(0xC);
-            func_8018D39C(0xB);
+            powerUpEnd(0xC);
+            powerUpEnd(0xB);
             objFind(&gBall.model, crcString(gNmeModelNames[gCheatEnemyBall]), gNmeModelNames[gCheatEnemyBall], 1);
             modelAllocSprites(gBall.model->root);
             gBall.scale.x = gBall.scale.y = gBall.scale.z =
@@ -388,13 +388,13 @@ void cheatThrow(u8 id, u8 show) {
         vec3RotateAxis(&D_801EC7B0, &D_801EC7B0, 0.7853982f, 2);
         break;
     case 13: /* MAD GARIBS */
-        for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
+        for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
             for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
-                if (n->unk0E == 0) {
+                if (n->kind == 0) {
                     if (on) {
-                        sprAnimStart(&n->unk18, &D_801EFD64[3], 0);
+                        sprAnimStart(&n->spr, &gGaribSprites[3], 0);
                     } else {
-                        sprAnimStart(&n->unk18, &D_801EFD64[0], 0);
+                        sprAnimStart(&n->spr, &gGaribSprites[0], 0);
                     }
                 }
             }
@@ -403,28 +403,28 @@ void cheatThrow(u8 id, u8 show) {
     case 14: /* DEATH SPELL */
         if (gPlayerStats[6] != 0) {
             on = 0;
-            func_8018D39C(1);
+            powerUpEnd(1);
         } else {
             on = 1;
-            func_8018C700(1, 1000);
+            powerUpStart(1, 1000);
         }
         break;
     case 15: /* FROG SPELL */
         if (gPlayerStats[7] != 0) {
             on = 0;
-            func_8018D39C(2);
+            powerUpEnd(2);
         } else {
             on = 1;
-            func_8018C700(2, 1000);
+            powerUpStart(2, 1000);
         }
         break;
     case 16: /* HERCULES */
         if (gPlayerStats[9] != 0) {
             on = 0;
-            func_8018D39C(4);
+            powerUpEnd(4);
         } else {
             on = 1;
-            func_8018C700(4, 1000);
+            powerUpStart(4, 1000);
         }
         break;
     case 17: /* SPEEDUP */
@@ -433,25 +433,25 @@ void cheatThrow(u8 id, u8 show) {
             gPlayerStats[10] = 1;
         } else {
             on = 1;
-            func_8018C700(5, 1000);
+            powerUpStart(5, 1000);
         }
         break;
     case 18: /* BOOMERANG BALL */
         if (gPlayerStats[18] != 0) {
             on = 0;
-            func_8018D39C(0xD);
+            powerUpEnd(0xD);
         } else {
             on = 1;
-            func_8018C700(0xD, 1000);
+            powerUpStart(0xD, 1000);
         }
         break;
     case 19: /* VANISH BALL */
         if (gPlayerStats[19] != 0) {
             on = 0;
-            func_8018D39C(0xE);
+            powerUpEnd(0xE);
         } else {
             on = 1;
-            func_8018C700(0xE, 1000);
+            powerUpStart(0xE, 1000);
         }
         break;
     case 20: /* FROGGY */

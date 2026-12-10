@@ -123,10 +123,10 @@ extern void profDraw(void);
 
 extern void cheatNameScroll(void);
 extern f32  func_801C4030(f32);
-extern void func_8018E380(void);
+extern void spikesUpdate(void);
 extern void pclUpdateAll(void);
-extern void func_8018E7F4(void);
-extern void func_8018AE5C(void);
+extern void puzzlesUpdate(void);
+extern void windUpdate(void);
 extern void footprintReap(void);
 extern void actorUpdate(void *);
 extern void bulletUpdateAll(void);
@@ -1426,20 +1426,20 @@ void levelUpdate(void) {
     }
     if (gameModeHasWorld() != 0) {
         if (D_801EC7D2 == 0) {
-            func_8017E49C();
+            platRestSequence();
         }
         gCamera.unk1A0 = 1;
         if (D_801EC7D2 == 0) {
-            func_8018C55C();
+            collectiblesUpdate();
             waterUpdate();
-            func_8018E380();
+            spikesUpdate();
             pclUpdateAll();
-            func_8018E7F4();
-            func_8018AE5C();
-            func_80179810();
-            func_801B8824();
+            puzzlesUpdate();
+            windUpdate();
+            platsUpdate();
+            buzzersUpdate();
         }
-        func_801B7C0C();
+        tipsUpdate();
         profStop(0);
     }
     if (D_801EC7D2 == 0) {
@@ -1493,10 +1493,10 @@ void levelUpdate(void) {
         shadowsProbe();
         lightsUpdate();
         if (gCamera.shotTimer == 0 || (gCamera.unk1CC & 2) == 0) {
-            func_801B91D0();
+            ventsUpdate();
         }
-        func_801B9C44();
-        func_801BB128();
+        quakeUpdate();
+        blursUpdate();
     }
     levelCodeUpdate();
     if (gCameos.count != 0 && D_801EC7D2 == 0) {

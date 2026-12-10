@@ -46,7 +46,7 @@
 
 /* As src/code_8010E0D0.c and src/code_8011C7F0.c declare it. */
 
-/* The nested list at D_802993A0, as src/code_80182090.c walks it (`GaribGp`,
+/* The nested list at gGaribGpList, as src/code_80182090.c walks it (`GaribGp`,
  * `Garib`): an outer list whose nodes carry an inner list, sentinel at +8. */
 
 /* What hangs off Plat+0x54 ("Plat_Rest"), as src/code_80182090.c and
@@ -380,7 +380,7 @@ void footprintsDraw(void) {
         } else if (p->alpha > p->alphaTo) {
             p->alpha -= p->alphaStep;
         }
-        if (p->plat != NULL && p->plat->unk54 != NULL) {
+        if (p->plat != NULL && p->plat->rest != NULL) {
             platShadowSize(p);
         } else if (p->sizeRate > 0.0f) {
             p->size += (p->sizeTo - p->size) * p->sizeRate;
@@ -420,13 +420,13 @@ void footprintDraw(Footprint *p) {
     D_801F0232 = p->tex->fmt;
     gDPSetPrimColor(gDisplayListHead++, 0, 0, p->r, p->g, p->b, p->alpha);
     dir = &p->normal;
-    if (p->plat != NULL && p->plat->unk54 == NULL) {
+    if (p->plat != NULL && p->plat->rest == NULL) {
         vec3RotateQuat(&pos, &p->pos, &p->plat->act.orient);
         pos.x += p->plat->act.pos.x;
         pos.y += p->plat->act.pos.y;
         pos.z += p->plat->act.pos.z;
-        if (p->plat->unk6E < gModeFrames) {
-            func_8017D7B8(p->plat);
+        if (p->plat->planesFrame < gModeFrames) {
+            platUpdatePlanes(p->plat);
         }
         dir = p->normalRef;
     } else {
@@ -517,8 +517,8 @@ void platShadowsCreate(void) {
     Plat *p;
     Footprint *q;
 
-    for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
-        if (p->unk54 != NULL) {
+    for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
+        if (p->rest != NULL) {
             pos = p->act.pos;
             pos.y -= findFloor(&pos, &poly, &plat, NULL) - 1.5;
             q = jalloc(0x90, 1, "Footprint");
@@ -549,13 +549,13 @@ void platShadowSize(Footprint *p) {
     f32 h;
     f32 s;
 
-    if (p->plat->unk54->unk17) {
+    if (p->plat->rest->unk17) {
         h = findFloor(&p->plat->act.pos, &poly, &plat, NULL);
         p->pos = p->plat->act.pos;
         p->pos.y -= h - 1.5;
         p->normal = poly->n;
     } else {
-        h = p->plat->unk54->unk10;
+        h = p->plat->rest->unk10;
     }
     s = MAX(0.5, (150.0f - h) * 3.0f / 150.0f);
     p->size = p->plat->act.scale.x * s;
@@ -625,7 +625,7 @@ void func_801A7AC4(u8 alpha) {
     gDPSetPrimColor(gDisplayListHead++, 0, 0, 0xFF, 0xFF, 0xFF, alpha);
 }
 
-/* A water surface, src/code_801B4010.c's WaterBody as far as this file reads it:
+/* A water surface, src/code_801B4010.c's Water as far as this file reads it:
  * the actor it moves with. waterFind finds one by id. */
 typedef struct Pool {
     /* 0x00 */ struct Pool *prev;
@@ -638,7 +638,7 @@ Pool *waterFind(s32 id);
  * load) and draws a shadow quad with shadowDraw under every bullet, every
  * actor, the player's water-level shadow and the platforms above the water
  * in level 0x18, every blob node, the actor at gPlayer.unk518 and every
- * record of D_802AA918. A shadow's opacity (unk0C) moves towards its target
+ * record of gTipList. A shadow's opacity (unk0C) moves towards its target
  * (unk0D) by unk0E a frame, the nodes' by 10; actors of kinds 3..0x3A and
  * the nodes lose their shadow beyond 570 units (324900 is 570 squared) and
  * nothing further than 600 is drawn, the player and the ball excepted. The
@@ -805,7 +805,7 @@ void shadowsDraw(void) {
         if (gModeFrames > 0) {
             up.x = up.z = 0.0f;
             up.y = 1.0f;
-            for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
+            for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
                 if (p->act.pos.y > e->unk08->pos.y) {
                     shadowDraw(&p->act.pos, &p->act.shadow->ground->n, 30.0f, p->act.pos.y - e->unk08->pos.y, 200,
                                   (Vtx *)&p->act.shadow->quad, &D_801ED3E0.xyz);
@@ -813,21 +813,21 @@ void shadowsDraw(void) {
             }
         }
     }
-    for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
+    for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
         for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
-            if (!(n->unkA8 > 360000.0f)) {
+            if (!(n->camDistSq > 360000.0f)) {
                 if (n->unk5C > n->unk5D) {
                     n->unk5C = MAX(n->unk5D, n->unk5C - 10);
                 } else if (n->unk5C < n->unk5D) {
                     n->unk5C = (n->unk5C + 10 < n->unk5D) ? (u8)(n->unk5C + 10) : n->unk5D;
                 }
-                if (n->unk0D != 0 && n->unk50 != -1.0f) {
-                    if (n->unkA8 > 324900.0f) {
+                if (n->state != 0 && n->height != -1.0f) {
+                    if (n->camDistSq > 324900.0f) {
                         n->unk5D = 0;
                     } else {
                         n->unk5D = 0xFF;
                     }
-                    shadowDraw(&n->unk18.pos, &n->unk54->n, n->unk10 * n->unk18.pic->width * 0.25, n->unk50, n->unk5C,
+                    shadowDraw(&n->spr.pos, &n->plane->n, n->size * n->spr.pic->width * 0.25, n->height, n->unk5C,
                                   (Vtx *)&gShadQuad, &D_801ED3E0.xyz);
                 }
             }
@@ -839,8 +839,8 @@ void shadowsDraw(void) {
                           gPlayer.unk518->act.shadow->groundDist, 0xFF, (Vtx *)&gShadQuad, &D_801ED3E0.xyz);
         }
     }
-    for (t = D_802AA918.sentinel.prev; t != &D_802AA918.sentinel; t = t->prev) {
-        shadowDraw(&t->unk08, &t->unk24->n, 10.0f, t->unk20, t->unk2C, (Vtx *)&gShadQuad, &D_801ED3E0.xyz);
+    for (t = gTipList.sentinel.prev; t != &gTipList.sentinel; t = t->prev) {
+        shadowDraw(&t->pos, &t->plane->n, 10.0f, t->height, t->unk2C, (Vtx *)&gShadQuad, &D_801ED3E0.xyz);
     }
 }
 
@@ -874,10 +874,10 @@ void shadowsProbe(void) {
             }
         }
     }
-    for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
+    for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
         for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
-            if (!(n->unkA8 > 360000.0f) && n->unk0D != 0 && n->unk0F == 1) {
-                n->unk50 = findFloor(&n->unk18.pos, &n->unk54, &plat, NULL);
+            if (!(n->camDistSq > 360000.0f) && n->state != 0 && n->unk0F == 1) {
+                n->height = findFloor(&n->spr.pos, &n->plane, &plat, NULL);
             }
         }
     }

@@ -132,48 +132,48 @@ void NMEInitInstruction(void *stream, Instr **dest) {
     s16 op;
     s16 arg;
 
-    func_801831FC(&op, stream, 2);
-    func_801831FC(&arg, stream, 2);
+    landRead(&op, stream, 2);
+    landRead(&arg, stream, 2);
     *dest = jalloc(0x48, 1, "Instruct");
     (*dest)->duration = arg;
     (*dest)->op = op;
     if (op == 0 || op == 0x16 || op == 1 || op == 2 || op == 9 || op == 0xD) {
-        func_801831FC(&(*dest)->unk04, stream, 0xC);
-        func_801831FC(&(*dest)->unk1C, stream, 4);
-        func_801831FC(&(*dest)->condMin, stream, 4);
-        func_801831FC(&(*dest)->condMax, stream, 4);
-        func_801831FC(&(*dest)->flags, stream, 4);
-        func_801831FC(&(*dest)->cond, stream, 2);
+        landRead(&(*dest)->unk04, stream, 0xC);
+        landRead(&(*dest)->unk1C, stream, 4);
+        landRead(&(*dest)->condMin, stream, 4);
+        landRead(&(*dest)->condMax, stream, 4);
+        landRead(&(*dest)->flags, stream, 4);
+        landRead(&(*dest)->cond, stream, 2);
     } else if (op == 3) {
-        func_801831FC(&(*dest)->unk04, stream, 0xC);
-        func_801831FC(&(*dest)->unk04.box.size, stream, 0xC);
-        func_801831FC(&(*dest)->unk1C, stream, 4);
-        func_801831FC(&(*dest)->condMin, stream, 4);
-        func_801831FC(&(*dest)->condMax, stream, 4);
-        func_801831FC(&(*dest)->flags, stream, 4);
-        func_801831FC(&(*dest)->cond, stream, 2);
+        landRead(&(*dest)->unk04, stream, 0xC);
+        landRead(&(*dest)->unk04.box.size, stream, 0xC);
+        landRead(&(*dest)->unk1C, stream, 4);
+        landRead(&(*dest)->condMin, stream, 4);
+        landRead(&(*dest)->condMax, stream, 4);
+        landRead(&(*dest)->flags, stream, 4);
+        landRead(&(*dest)->cond, stream, 2);
     } else if (op == 4 || op == 5 || op == 6 || op == 7 || op == 0xC || op == 0xF || op == 0xE ||
                op == 0x10 || op == 0x12 || op == 0x13 || op == 0x14 || op == 0x15 || op == 0x18) {
-        func_801831FC(&(*dest)->unk04, stream, 4);
-        func_801831FC(&(*dest)->unk1C, stream, 4);
-        func_801831FC(&(*dest)->condMin, stream, 4);
-        func_801831FC(&(*dest)->condMax, stream, 4);
-        func_801831FC(&(*dest)->flags, stream, 4);
-        func_801831FC(&(*dest)->cond, stream, 2);
+        landRead(&(*dest)->unk04, stream, 4);
+        landRead(&(*dest)->unk1C, stream, 4);
+        landRead(&(*dest)->condMin, stream, 4);
+        landRead(&(*dest)->condMax, stream, 4);
+        landRead(&(*dest)->flags, stream, 4);
+        landRead(&(*dest)->cond, stream, 2);
     } else if (op == 8 || op == 0x11) {
-        func_801831FC(&(*dest)->unk04, stream, 4);
-        func_801831FC(&(*dest)->unk1C, stream, 4);
-        func_801831FC(&(*dest)->condMin, stream, 4);
-        func_801831FC(&(*dest)->condMax, stream, 4);
-        func_801831FC(&(*dest)->flags, stream, 4);
-        func_801831FC(&(*dest)->cond, stream, 2);
+        landRead(&(*dest)->unk04, stream, 4);
+        landRead(&(*dest)->unk1C, stream, 4);
+        landRead(&(*dest)->condMin, stream, 4);
+        landRead(&(*dest)->condMax, stream, 4);
+        landRead(&(*dest)->flags, stream, 4);
+        landRead(&(*dest)->cond, stream, 2);
     } else if (op == 0xA || op == 0xB || op == 0x17) {
-        func_801831FC(&(*dest)->unk04, stream, 0xC);
-        func_801831FC(&(*dest)->unk1C, stream, 4);
-        func_801831FC(&(*dest)->condMin, stream, 4);
-        func_801831FC(&(*dest)->condMax, stream, 4);
-        func_801831FC(&(*dest)->flags, stream, 4);
-        func_801831FC(&(*dest)->cond, stream, 2);
+        landRead(&(*dest)->unk04, stream, 0xC);
+        landRead(&(*dest)->unk1C, stream, 4);
+        landRead(&(*dest)->condMin, stream, 4);
+        landRead(&(*dest)->condMax, stream, 4);
+        landRead(&(*dest)->flags, stream, 4);
+        landRead(&(*dest)->cond, stream, 2);
     } else {
         debugPrint(sprintf(gDebugBuf, "NMEInitInstruction:error, unrecognised instruction %s\n", name));
     }
@@ -1053,7 +1053,7 @@ void nmeUpdateYoofow(Nme *o) {
 /* A walking enemy, driven by its animation.  Clip 15 (once its unk08 is
  * clear) and clip 6 steer it, the second at twice the turn rate; clip 10
  * halves the horizontal velocity; clip 5 copies unk78[1] to unk84.y.  Touching
- * ground raises dust, a tremor (func_801B9974) and a thud.  Footsteps: clip 15
+ * ground raises dust, a tremor (quakeStartAt) and a thud.  Footsteps: clip 15
  * at frames 42 and 60, clip 5 at 25 and 35.
  *
  * `a` is a variable of its own: the ROM copies $s1 to $s0 at the top of the
@@ -1078,7 +1078,7 @@ void nmeUpdateMike(Nme *o) {
     }
     if (o->actor.col->unk188 == 1 && o->actor.col->unk189 == 0) {
         pclRingScaled(&o->actor.pos, 3, 0.0f, 2.0f);
-        func_801B9974(&o->actor.pos, 6, 2000.0f, 500.0f, 1, 2);
+        quakeStartAt(&o->actor.pos, 6, 2000.0f, 500.0f, 1, 2);
         func_80178134(0x36, &o->actor.pos, 0x64, 0x80);
     }
     if (o->actor.anim->seg == 0xF) {
@@ -1191,7 +1191,7 @@ void nmeUpdateThrice(Nme *o) {
         vel.z = 0.0f;
         vec3RotateY(&vel, &vel, randInt(6));
         pclSpawn(2, &pos, &vel, 0, 0);
-        func_801B9974(&o->actor.pos, 6, 800.0f, 600.0f, 1, 0xA);
+        quakeStartAt(&o->actor.pos, 6, 800.0f, 600.0f, 1, 0xA);
         func_80178134(0x32, &o->actor.pos, 0x64, 0x80);
         nmeSpawnRing(&pos, 0xA, 0.0f, 0.2f);
     }
@@ -1596,7 +1596,7 @@ void nmeUpdateWilly(Nme *o) {
         o->actor.damping = o->actor.beh->damping;
     }
     if (o->actor.anim->seg == 5 && o->actor.anim->frame > 83.0f && o->actor.anim->frame < 90.0f &&
-        D_802AA708.unk00 == 0) {
-        func_801B9974(&gPlayerActor.pos, 0x32, 700.0f, 350.0f, 1, 2);
+        gQuake.timer == 0) {
+        quakeStartAt(&gPlayerActor.pos, 0x32, 700.0f, 350.0f, 1, 2);
     }
 }

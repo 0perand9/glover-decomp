@@ -1828,7 +1828,7 @@ void hudDrawStatus(void) {
     /* Every readout halves the distance to its target, and the second pair
      * doubles as the alpha of the entry's queued text. */
     for (i = 0; i < 9; i++) {
-        m = &D_80284DC0[i];
+        m = &gHudMeters[i];
         if (m->target != m->value) {
             m->value = m->value + (m->target - m->value) / 2;
         }
@@ -1840,25 +1840,25 @@ void hudDrawStatus(void) {
         }
     }
 
-    sprintf(D_80284DC0[1].text->text, "%8d", gPlayerStats[0]);
+    sprintf(gHudMeters[1].text->text, "%8d", gPlayerStats[0]);
 
     /* Three lives pips, filled or empty, drawn from the same two templates. */
     for (i = 0; i < 3; i++) {
         o = (i < gPlayerStats[3]) ? &D_8028F5A0 : &D_8028F618;
-        o->scaleX = o->scaleY = D_80284DC0[2].value;
-        o->a = D_80284DC0[2].alpha;
+        o->scaleX = o->scaleY = gHudMeters[2].value;
+        o->a = gHudMeters[2].alpha;
         o->x = (f32)(i * 0x10 + 0x20);
         screenSprDraw(o);
     }
 
     D_8028F708.y = 210.0f;
-    D_8028F708.scaleX = D_8028F708.scaleY = D_80284DC0[3].value;
-    D_8028F708.a = D_80284DC0[3].alpha;
+    D_8028F708.scaleX = D_8028F708.scaleY = gHudMeters[3].value;
+    D_8028F708.a = gHudMeters[3].alpha;
     D_8028F708.x = 280.0f;
     screenSprDraw(&D_8028F708);
 
     for (i = 0; i < 4; i++) {
-        D_80284DC0[3].text->text[i] = 0;
+        gHudMeters[3].text->text[i] = 0;
     }
     /* The lives count, clamped at zero, then a '*' appended by hand.
      *
@@ -1884,9 +1884,9 @@ void hudDrawStatus(void) {
      * code_80145680.c's builtin-conflicting `s32 strlen(u8 *)`, or with a
      * plain func_801D20F8 extern, the base is fetched after the jal into $v1
      * and the function drops to 1072/1068. */
-    sprintf(D_80284DC0[3].text->text, "%2d", gPlayerStats[2] < 0 ? 0 : gPlayerStats[2]);
-    D_80284DC0[3].text->text[strlen(D_80284DC0[3].text->text)] = '*';
-    D_80284DC0[3].text->text[strlen(D_80284DC0[3].text->text) + 1] = 0;
+    sprintf(gHudMeters[3].text->text, "%2d", gPlayerStats[2] < 0 ? 0 : gPlayerStats[2]);
+    gHudMeters[3].text->text[strlen(gHudMeters[3].text->text)] = '*';
+    gHudMeters[3].text->text[strlen(gHudMeters[3].text->text) + 1] = 0;
 
     if (gGameState[0].level == 13 || gGameState[0].level == 18 || gGameState[0].level == 23 ||
         gGameState[0].level == 40 || gGameState[0].level == 28) {
@@ -1926,25 +1926,25 @@ void hudDrawStatus(void) {
         return;
     }
 
-    if (D_80299398 != 0) {
-        D_80289320.a = D_80284DC0[0].alpha;
-        D_80289320.scaleX = D_80289320.scaleY = D_80284DC0[0].value;
+    if (gGaribTotal != 0) {
+        D_80289320.a = gHudMeters[0].alpha;
+        D_80289320.scaleX = D_80289320.scaleY = gHudMeters[0].value;
         screenSprDraw(&D_80289320);
-        if (gPlayerStats[1] >= D_80299398 && D_80299398 > 0) {
+        if (gPlayerStats[1] >= gGaribTotal && gGaribTotal > 0) {
             /* All collected: pulse the label. The 2147483648.0f in the pool is
              * gcc's float-to-unsigned bias for the u8 store, not a constant the
              * author wrote. */
-            D_80284DC0[0].text->b = 0x80;
+            gHudMeters[0].text->b = 0x80;
             /* Both colour chains are written r = g = value: the ROM stores g
              * first, then r. The reversed chain costs a row at each of the
              * two sites (1083 / 1084). */
-            D_80284DC0[0].text->r = D_80284DC0[0].text->g =
+            gHudMeters[0].text->r = gHudMeters[0].text->g =
                 sineWave(3.0f, (f32)gModeFrames, 0) * 64.0f + 127.0f + 64.0f;
         } else {
-            D_80284DC0[0].text->b = 0;
-            D_80284DC0[0].text->r = D_80284DC0[0].text->g = 0xFF;
+            gHudMeters[0].text->b = 0;
+            gHudMeters[0].text->r = gHudMeters[0].text->g = 0xFF;
         }
-        sprintf(D_80284DC0[0].text->text, "%d/%d", gPlayerStats[1], D_80299398);
+        sprintf(gHudMeters[0].text->text, "%d/%d", gPlayerStats[1], gGaribTotal);
     }
 
     gDPPipeSync(gDisplayListHead++);
@@ -2245,9 +2245,9 @@ void debrisUpdate(ScreenDebris *p) {
             if ((f32)p->scaleTarget > D_801ED668 || p->scaleTarget < 100) {
                 p->scale = p->scaleTarget = D_801ED668;
             }
-            n = D_802AAFD8.unk0E >> 1;
+            n = gWeather.unk0E >> 1;
             p->alpha = p->alphaTarget = (f32)n + (f32)((255 - n) * p->scale) / D_801ED668;
-            p->velY = D_802AAFD8.unk11 * 0.25 + (f32)(D_802AAFD8.unk11 * p->scale) / D_801ED668;
+            p->velY = gWeather.unk11 * 0.25 + (f32)(gWeather.unk11 * p->scale) / D_801ED668;
         }
     }
 

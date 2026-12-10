@@ -53,13 +53,13 @@
  *   src/code_801779C0.c   all    its six, D_802903C0 .. D_80290428.
  *   src/code_80162BE0.c   all    its three, gCamEye .. D_8028FB98.
  *   src/code_80165340.c   all    its sixteen, D_8028FBA0 .. gPlayerActor.
- *   src/code_80179810.c   all    its two, D_80290430 and D_802904D0.
+ *   src/code_80179810.c   all    its two, gPlatChains and gPlatList.
  *   src/code_80180A80.c   all    its eleven, D_802978E8 .. gTexAiRipple.
  *   src/code_80188F90.c   all    its ten, D_80297C30 .. gLights.
- *   src/code_8018A9D0.c   all    its one, D_80299210.
- *   src/code_8018B310.c   all    its four, D_80299290 .. D_802993A0.
- *   src/code_8018E380.c   all    its one, D_80299488.
- *   src/code_8018E660.c   all    its four, D_802994A0 .. D_80299508.
+ *   src/code_8018A9D0.c   all    its one, gWindList.
+ *   src/code_8018B310.c   all    its four, gCollectList .. gGaribGpList.
+ *   src/code_8018E380.c   all    its one, gSpikeList.
+ *   src/code_8018E660.c   all    its four, gPuzzleCamPos .. gPuzzleVars.
  *   src/code_80191120.c   all    its three, gNmeTypeCounts .. gNmes.
  *   src/code_801AE510.c   all    its sixteen, gBallHoldOffset .. D_8029FA60.
  *   src/code_801B4010.c   all    its one, gUnderwaterPhase.
@@ -79,7 +79,7 @@
  *   src/code_8012C2B0.c   none   its two are used by no other file.
  *   src/code_801326F0.c   none   its one has a type only that file has.
  *
- *   src/code_801B7B40.c   all    its fourteen, D_802AA700 .. D_802AAFD8, one
+ *   src/code_801B7B40.c   all    its fourteen, gTipHint .. gWeather, one
  *                                run in address order (the extent is in
  *                                notes/DATA_HIGH_EXTENTS.md).
  */
@@ -119,7 +119,7 @@ extern s16 gDrawAlpha;
 extern BulletKind gBulletKinds[];
 
 /* The HUD meters of src/code_8014A5C0.c; [3] is the lives readout. (code_8018B310.c) */
-extern Meter D_80284DC0[];
+extern Meter gHudMeters[];
 
 extern ListB gScreenSprs;
 extern ListC gBackdrops;
@@ -261,21 +261,21 @@ extern f32 D_801EF444;
 extern f32 D_801EF474;
 extern s32 D_801EF480;
 extern s32 D_801EF484;
-extern s8 D_801EFC80[];
+extern s8 gEulerOrder[];
 extern u8 D_801EFC92;
 extern u8 D_801EFCA0;
-extern Vec3f D_801EFCCC;
-extern Vec3f D_801EFCD8;
+extern Vec3f gBallStart;
+extern Vec3f gSavedBallPos;
 extern s32 D_801EFCF8;
 extern s32 D_801EFCFC;
-extern s32 D_801EFD00;
+extern s32 gSavedBallLevel;
 extern s32 gLightBufCount;
 
 /* What the game's stock sprites animate from: sprAnimStart is given an
  * element (three files; one had declared them as pictures). */
-extern WidgetDesc D_801EFD64[];
+extern WidgetDesc gGaribSprites[];
 
-extern s32 D_801EFDC0;
+extern s32 gSpikeReach;
 extern Vec3f D_801EFDE8[];
 extern f32 D_801F00A0;
 extern u8 *gNmeModelNames[];
@@ -288,7 +288,7 @@ extern Rgb D_801F19C0[];
 extern f32 D_801F1A6C;
 extern f32 D_801F1A94;
 extern s16 D_801F1A98[];
-extern u8 D_801F20F0;
+extern u8 gTipOpen;
 
 /* The model the "big ball" switch gives the ball, an index into the names
  * gNmeModelNames and the scales D_801EFDE8. (code_801BB710.c) */
@@ -502,7 +502,7 @@ extern Actor gCamEye;
 /* The object at 0x8028F9C8 that src/code_80165340.c derives (its `Camera`,
  * `Aud` at +0x38 in src/code_8011AB30.c): a float, an actor record at +4,
  * two pointers to the position and velocity it follows, and the members
- * func_8017E49C sets besides. (code_80179810.c)
+ * platRestSequence sets besides. (code_80179810.c)
  *
  * The object at 0x8028F9C8 (src/code_80165340.c derives its start and calls
  * it Camera; src/code_8011AB30.c bases the same storage at 0x8028FA00).  The
@@ -517,7 +517,7 @@ extern s32 D_8028FB98;
  * material kind (this pair for one, D_802902D0 below for the other), and
  * src/code_8018B310.c writes the skin texture's words through them when a
  * power-up recolours him.
- * AN ARRAY OF TWO AND NOT TWO POINTERS, by the ROM (func_8018C700, case 3):
+ * AN ARRAY OF TWO AND NOT TWO POINTERS, by the ROM (powerUpStart, case 3):
  * the load of [0] at 0x8018C8EC stands BEHIND the store to
  * gPlayerActor.unk28 (0x8018C8E8, through a register). A pointer variable of
  * its own is a scalar at a fixed address, which sched1 moves above a store
@@ -579,7 +579,7 @@ extern Vec3f D_80290270[8];
 
 /* The second pair of shin palette words (see D_8028FBB0 above).
  * AN ARRAY OF TWO AND NOT TWO POINTERS, by the ROM, at two sites
- * (func_8018D39C 0x8018D698..0x8018D6DC, func_8018C700 0x8018C914..0x8018C958):
+ * (powerUpEnd 0x8018D698..0x8018D6DC, powerUpStart 0x8018C914..0x8018C958):
  * `if (p[0] != NULL) *p[0] = v; if (p[1] != NULL) *p[1] = v;` loads [0]
  * TWICE, once for the test and once for the store, and [1] once. For a
  * pointer variable of its own both loads are the same (mem (symbol_ref)) and
@@ -618,11 +618,11 @@ extern Song D_80290420;
 extern s32 D_80290428;
 
 /* code_80179810.c's .bss: the rope table and the list of platforms. */
-extern Chain D_80290430[10];
+extern Chain gPlatChains[10];
 /* The list of platforms: see PlatList in include/structs.h for why the count
  * and the sentinel are one object. Two held files still name the sentinel
  * as a symbol of its own, D_802904D4 (notes/reconcile/BLOCKERS.md). */
-extern PlatList D_802904D0;
+extern PlatList gPlatList;
 
 /* code_80180A80.c's .bss, in its order: the title camera, the pictures, a
  * picture record, a picture, three actors, the cheat switches, a picture. */
@@ -668,11 +668,11 @@ extern Ribbon gRibbons[50];
 extern Lights gLights;
 
 /* The wind list (code_8018A9D0.c defines it). */
-extern WindList D_80299210;
+extern WindList gWindList;
 
 /* code_8018B310.c's .bss, in its order: the collectibles, two words, the
  * garibs. */
-extern CollectList D_80299290;
+extern CollectList gCollectList;
 extern s32 D_80299394[];
 /* A BARE SCALAR here, not D_80299394[1], even though the two are adjacent
  * words and levelEndSave needs the aggregate for its own neighbour. Spelling
@@ -682,18 +682,18 @@ extern s32 D_80299394[];
  * loads. Different symbols at different addresses, so this is not a
  * contradiction -- the same per-TU divergence the file already records for
  * D_801FA9A8. (code_8011C7F0.c) */
-extern s32 D_80299398;
-extern GaribList D_802993A0;
+extern s32 gGaribTotal;
+extern GaribList gGaribGpList;
 
 /* The spikes (code_8018E380.c defines it). */
-extern SpikeList D_80299488;
+extern SpikeList gSpikeList;
 
 /* code_8018E660.c's .bss, in its order: a position, a word, the puzzles and
  * a hundred words. */
-extern Vec3f D_802994A0;
-extern s32 D_802994AC;
-extern PuzzleList D_802994B0;
-extern s32 D_80299508[100];
+extern Vec3f gPuzzleCamPos;
+extern s32 gPuzzleCamFrame;
+extern PuzzleList gPuzzleList;
+extern s32 gPuzzleVars[100];
 
 /* code_80191120.c's .bss, in its order: one byte per enemy model, the
  * model of the current enemy, the enemies. */
@@ -771,34 +771,34 @@ extern Pcl gPcls[120];
  *
  * The screen-shake state at 0x802AA708 (src/code_801B7B40.c's Quake);
  * unk00 is non-zero while one is running. (code_8019A990.c) */
-extern s16 D_802AA700;
+extern s16 gTipHint;
 
-extern Quake D_802AA708;
+extern Quake gQuake;
 
 /* The hint panel: D_802AA720, D_802AA828 and D_802AA8A0. */
 extern ScreenSpr D_802AA720;
 
-extern s32 D_802AA794;
+extern s32 gBuzzerPhase;
 
 /* The two pictures of the hint-giver (mrtip.bmp, mrtip2.bmp; loadLevel
  * binds them), which code_801B7B40.c and code_80182090.c set as its sprite's
  * frame. */
-extern Texture *D_802AA798[2];
+extern Texture *gTipSprites[2];
 
-extern ListO D_802AA7A0;
+extern BuzzerList gBuzzerList;
 extern ScreenSpr D_802AA828;
 extern ScreenSpr D_802AA8A0;
-extern ListP D_802AA918;
-/* Four bytes nothing references, between the ListP and the hint table
+extern TipList gTipList;
+/* Four bytes nothing references, between the TipList and the hint table
  * (code_801B7B40.c defines them as an unknown; see its note). */
 extern u8 D_802AA9D4[4];
 
-/* The hint table in use, one of the three by language (func_801B7B40). */
-extern TipLine *D_802AA9D8;
+/* The hint table in use, one of the three by language (tipListInit). */
+extern TipLine *gTipLines;
 
-extern ListQ D_802AA9E0;
-extern ListN D_802AAF60;
-extern Weather D_802AAFD8;
+extern BlurList gBlurList;
+extern VentList gVentList;
+extern Weather gWeather;
 extern u8 gCheatCodeGlyphs[];
 extern s32 gCheatNoteFrames;
 extern u8 gCheatCodeShown[];

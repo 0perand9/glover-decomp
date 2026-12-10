@@ -272,7 +272,7 @@ extern f32   sqrtf(f32 arg0);
 extern f32   sinf(f32 arg0);
 extern f32   cosf(f32 arg0);
 extern f32   atan2Table(f32 y, f32 x);
-extern void  func_8018D39C(s32 arg0);
+extern void  powerUpEnd(s32 arg0);
 extern s32   sprintf(void *buf, void *fmt, ...);
 extern void  actorCollideActors(Actor *arg0);
 extern void  actorCollideWorld(Actor *arg0);
@@ -310,7 +310,7 @@ void actorAccelOnSurfaceQuat(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, Quat 
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-/* Euler angles to a quaternion, one axis at a time in D_801EFC80's order.
+/* Euler angles to a quaternion, one axis at a time in gEulerOrder's order.
  * `__inline` without `static`: out of line here and open-coded at the end of
  * actorUpdate. */
 __inline void eulerToQuat(Quat *arg0, f32 *arg1) {
@@ -320,8 +320,8 @@ __inline void eulerToQuat(Quat *arg0, f32 *arg1) {
 
     *arg0 = D_801ED3D0;
     for (i = 0; i < 3; i++) {
-        if (arg1[D_801EFC80[i]] != 0.0f) {
-            switch (D_801EFC80[i]) {
+        if (arg1[gEulerOrder[i]] != 0.0f) {
+            switch (gEulerOrder[i]) {
             case 0:
                 sp10.xyz.x = 1.0f;
                 sp10.xyz.y = 0.0f;
@@ -338,7 +338,7 @@ __inline void eulerToQuat(Quat *arg0, f32 *arg1) {
                 sp10.xyz.z = 1.0f;
                 break;
             }
-            sp10.w = arg1[D_801EFC80[i]];
+            sp10.w = arg1[gEulerOrder[i]];
             axisAngleToQuat(&sp20, &sp10);
             quatMul(arg0, arg0, &sp20);
         }
@@ -606,7 +606,7 @@ void platVelocityAt(Vec3f *arg0, Plat *arg1, Vec3f *arg2, s32 arg3) {
     f32 len;
 
     if (arg1->unk68 == 0.0f) {
-        if (arg1->unk2C != 0) {
+        if (arg1->spin != 0) {
             vec3RotateQuat(&v, &arg1->unk5C, &arg1->act.orient);
         } else {
             v = arg1->unk5C;
@@ -747,7 +747,7 @@ void actorUpdate(Actor *arg0) {
     if (arg0->stats != NULL && arg0->stats->warp != NULL && arg0->kind != 4 && actorWarpUpdate(arg0)) {
         return;
     }
-    if (arg0 == &gPlayerActor && gPlayer.catapult != NULL && gPlayer.catapult->unk50->unk1A > 0) {
+    if (arg0 == &gPlayerActor && gPlayer.catapult != NULL && gPlayer.catapult->cat->unk1A > 0) {
         if (gPlayerActor.stats->state == 3) {
             gBall.vel.x = gBall.vel.y = gBall.vel.z = 0.0f;
         } else {
@@ -921,7 +921,7 @@ s32 actorCollideAndFall(Actor *arg0) {
             }
         }
         if (arg0 == &gPlayerActor) {
-            if (gPlayer.catapult != NULL && gPlayer.catapult->unk50->unk1A > 0) {
+            if (gPlayer.catapult != NULL && gPlayer.catapult->cat->unk1A > 0) {
                 if (gPlayerActor.stats->state == 3) {
                     gBall.col->plats[0] = gPlayerActor.col->plats[0] = gPlayer.catapult;
                 } else {
@@ -1196,13 +1196,13 @@ s32 actorWarpUpdate(Actor *arg0) {
                 arg0->stats->warp = 0;
             }
             if (t->plat != 0) {
-                if (t->plat->unk2C != 0) {
-                    if (t->plat->unk2C->unk38.y != 0.0f) {
-                        vec3RotateY(&sp18, &t->pos, t->plat->unk2C->unk38.y);
-                    } else if (t->plat->unk2C->unk38.x != 0.0f) {
-                        vec3RotateAxis(&sp18, &t->pos, t->plat->unk2C->unk38.x, 0);
-                    } else if (t->plat->unk2C->unk38.z != 0.0f) {
-                        vec3RotateAxis(&sp18, &t->pos, t->plat->unk2C->unk38.z, 2);
+                if (t->plat->spin != 0) {
+                    if (t->plat->spin->angle.y != 0.0f) {
+                        vec3RotateY(&sp18, &t->pos, t->plat->spin->angle.y);
+                    } else if (t->plat->spin->angle.x != 0.0f) {
+                        vec3RotateAxis(&sp18, &t->pos, t->plat->spin->angle.x, 0);
+                    } else if (t->plat->spin->angle.z != 0.0f) {
+                        vec3RotateAxis(&sp18, &t->pos, t->plat->spin->angle.z, 2);
                     }
                     arg0->pos.x = sp18.x + t->plat->act.pos.x;
                     arg0->pos.y = sp18.y + t->plat->act.pos.y;
@@ -1214,11 +1214,11 @@ s32 actorWarpUpdate(Actor *arg0) {
                 }
                 if (t->flags & 0x20) {
                     arg0->col->plats[1] = arg0->col->plats[0] = t->plat;
-                    if (t->plat->unk30 != 0) {
+                    if (t->plat->str != 0) {
                         arg0->pos.y = t->plat->act.pos.y +
-                                        t->plat->unk08.y * t->plat->act.scale.y / t->plat->unk30->a.y;
+                                        t->plat->halfExt.y * t->plat->act.scale.y / t->plat->str->a.y;
                     } else {
-                        arg0->pos.y = t->plat->act.pos.y + t->plat->unk08.y;
+                        arg0->pos.y = t->plat->act.pos.y + t->plat->halfExt.y;
                     }
                 }
             } else if (t->flags & 0x40) {
@@ -1261,7 +1261,7 @@ s32 actorWarpUpdate(Actor *arg0) {
             arg0->prevPos = arg0->pos;
             func_80178134(0x13E, &arg0->pos, 100, 0x80);
             if (arg0 == &gPlayerActor) {
-                func_8018D39C(3);
+                powerUpEnd(3);
             }
             return 0;
         }
@@ -1336,12 +1336,12 @@ void platCarry(Vec3f *arg0, Vec3f *arg1, Vec3f *arg2, Vec3f *arg3, Vec3f *arg4, 
     s32 axis;
     s32 i;
 
-    if (arg8 != 0 && (arg8->unk14 & 0x200)) {
-        if (arg8->unk2C != 0) {
+    if (arg8 != 0 && (arg8->flags & 0x200)) {
+        if (arg8->spin != 0) {
             sp30.x = arg0->x - arg8->act.pos.x;
             sp30.y = arg0->y - arg8->act.pos.y;
             sp30.z = arg0->z - arg8->act.pos.z;
-            vec3RotateY(&sp30, &sp30, arg8->unk2C->unk38.y - arg8->unk2C->unk44.y);
+            vec3RotateY(&sp30, &sp30, arg8->spin->angle.y - arg8->spin->prevAngle.y);
             arg1->x = sp30.x + arg8->act.pos.x;
             arg1->y = sp30.y + arg8->act.pos.y;
             arg1->z = sp30.z + arg8->act.pos.z;
@@ -1356,7 +1356,7 @@ void platCarry(Vec3f *arg0, Vec3f *arg1, Vec3f *arg2, Vec3f *arg3, Vec3f *arg4, 
             velRemovePush(&arg2->x, &sp40.x);
         }
     }
-    if (arg9 != 0 && arg8 != arg9 && (arg9->unk14 & 0x200)) {
+    if (arg9 != 0 && arg8 != arg9 && (arg9->flags & 0x200)) {
         platVelocityAt(&sp40, arg9, arg0, 1);
         velAddPush(&arg2->x, &sp40.x);
     }
@@ -1374,7 +1374,7 @@ void platCarry(Vec3f *arg0, Vec3f *arg1, Vec3f *arg2, Vec3f *arg3, Vec3f *arg4, 
         arg0->x -= pl->act.prevPos.x;
         arg0->y -= pl->act.prevPos.y;
         arg0->z -= pl->act.prevPos.z;
-        for (up = pl->unk20; up != 0; up = up->unk20) {
+        for (up = pl->parent; up != 0; up = up->parent) {
             arg0->x += up->act.pos.x;
             arg0->y += up->act.pos.y;
             arg0->z += up->act.pos.z;
@@ -1382,77 +1382,77 @@ void platCarry(Vec3f *arg0, Vec3f *arg1, Vec3f *arg2, Vec3f *arg3, Vec3f *arg4, 
             arg0->y -= up->act.prevPos.y;
             arg0->z -= up->act.prevPos.z;
         }
-        if (pl->unk50 != 0 || (pl->unk14 & 0xA000)) {
-            if (pl->unk2C->unk38.y != pl->unk2C->unk44.y) {
-                vec3RotateY(arg2, arg2, pl->unk2C->unk38.y - pl->unk2C->unk44.y);
+        if (pl->cat != 0 || (pl->flags & 0xA000)) {
+            if (pl->spin->angle.y != pl->spin->prevAngle.y) {
+                vec3RotateY(arg2, arg2, pl->spin->angle.y - pl->spin->prevAngle.y);
                 if (!(arg7 & 0x20)) {
-                    arg3->y += pl->unk2C->unk38.y - pl->unk2C->unk44.y;
-                    arg4->y += pl->unk2C->unk38.y - pl->unk2C->unk44.y;
+                    arg3->y += pl->spin->angle.y - pl->spin->prevAngle.y;
+                    arg4->y += pl->spin->angle.y - pl->spin->prevAngle.y;
                 }
                 sp10[0] = arg0->x - pl->act.pos.x;
                 sp10[1] = arg0->z - pl->act.pos.z;
                 len = sqrtf(sp10[0] * sp10[0] + sp10[1] * sp10[1]);
                 ang = angleWrap(atan2Table(sp10[1], sp10[0]) -
-                                    (pl->unk2C->unk38.y - pl->unk2C->unk44.y));
+                                    (pl->spin->angle.y - pl->spin->prevAngle.y));
                 sp10[0] = len * cosf(ang);
                 sp10[1] = len * sinf(ang);
                 arg0->x = sp10[0] + pl->act.pos.x;
                 arg0->z = sp10[1] + pl->act.pos.z;
             }
-            if (pl->unk2C->unk38.x != pl->unk2C->unk44.x) {
+            if (pl->spin->angle.x != pl->spin->prevAngle.x) {
                 sp30.x = arg0->x - pl->act.pos.x;
                 sp30.y = arg0->y - pl->act.pos.y;
                 sp30.z = arg0->z - pl->act.pos.z;
-                vec3RotateAxis(&sp30, &sp30, -pl->unk2C->unk38.y, 1);
+                vec3RotateAxis(&sp30, &sp30, -pl->spin->angle.y, 1);
                 sp10[0] = sp30.y;
                 sp10[1] = sp30.z;
                 len = sqrtf(sp10[0] * sp10[0] + sp10[1] * sp10[1]);
                 ang = angleWrap(atan2Table(sp10[1], sp10[0]) +
-                                    (pl->unk2C->unk38.x - pl->unk2C->unk44.x));
+                                    (pl->spin->angle.x - pl->spin->prevAngle.x));
                 sp10[0] = len * cosf(ang);
                 sp10[1] = len * sinf(ang);
                 sp30.y = sp10[0];
                 sp30.z = sp10[1];
-                vec3RotateAxis(&sp30, &sp30, pl->unk2C->unk38.y, 1);
+                vec3RotateAxis(&sp30, &sp30, pl->spin->angle.y, 1);
                 arg0->x = pl->act.pos.x + sp30.x;
                 arg0->y = pl->act.pos.y + sp30.y;
                 arg0->z = pl->act.pos.z + sp30.z;
             }
-            if (pl->unk2C->unk38.z != pl->unk2C->unk44.z) {
+            if (pl->spin->angle.z != pl->spin->prevAngle.z) {
                 sp30.x = arg0->x - pl->act.pos.x;
                 sp30.y = arg0->y - pl->act.pos.y;
                 sp30.z = arg0->z - pl->act.pos.z;
-                vec3RotateAxis(&sp30, &sp30, -pl->unk2C->unk38.y, 1);
+                vec3RotateAxis(&sp30, &sp30, -pl->spin->angle.y, 1);
                 sp10[0] = sp30.x;
                 sp10[1] = sp30.y;
                 len = sqrtf(sp10[0] * sp10[0] + sp10[1] * sp10[1]);
                 ang = angleWrap(atan2Table(sp10[1], sp10[0]) +
-                                    (pl->unk2C->unk38.z - pl->unk2C->unk44.z));
+                                    (pl->spin->angle.z - pl->spin->prevAngle.z));
                 sp10[0] = len * cosf(ang);
                 sp10[1] = len * sinf(ang);
                 sp30.x = sp10[0];
                 sp30.y = sp10[1];
-                vec3RotateAxis(&sp30, &sp30, pl->unk2C->unk38.y, 1);
+                vec3RotateAxis(&sp30, &sp30, pl->spin->angle.y, 1);
                 arg0->x = pl->act.pos.x + sp30.x;
                 arg0->y = pl->act.pos.y + sp30.y;
                 arg0->z = pl->act.pos.z + sp30.z;
             }
-        } else if (pl->unk2C != 0) {
-            if (pl->unk2C->unk38.y != pl->unk2C->unk44.y) {
-                vec3RotateY(arg2, arg2, pl->unk2C->unk38.y - pl->unk2C->unk44.y);
+        } else if (pl->spin != 0) {
+            if (pl->spin->angle.y != pl->spin->prevAngle.y) {
+                vec3RotateY(arg2, arg2, pl->spin->angle.y - pl->spin->prevAngle.y);
                 if (arg7 & 0x4000) {
-                    D_801ED3E0.w = pl->unk2C->unk38.y - pl->unk2C->unk44.y;
+                    D_801ED3E0.w = pl->spin->angle.y - pl->spin->prevAngle.y;
                     axisAngleToQuat(&sp20, &D_801ED3E0);
                     quatMul(arg5, &sp20, arg5);
                 } else if (arg6 != 0) {
-                    arg3->y += pl->unk2C->unk38.y - pl->unk2C->unk44.y;
-                    arg4->y += pl->unk2C->unk38.y - pl->unk2C->unk44.y;
+                    arg3->y += pl->spin->angle.y - pl->spin->prevAngle.y;
+                    arg4->y += pl->spin->angle.y - pl->spin->prevAngle.y;
                 }
             }
             axis = 10;
             n = 0;
             for (i = 0; i < 3; i++) {
-                if ((&pl->unk2C->unk38.x)[i] == (&pl->unk2C->unk44.x)[i]) {
+                if ((&pl->spin->angle.x)[i] == (&pl->spin->prevAngle.x)[i]) {
                     sp10[n++] = (&arg0->x)[i] - (&pl->act.pos.x)[i];
                 } else {
                     axis = i;
@@ -1462,7 +1462,7 @@ void platCarry(Vec3f *arg0, Vec3f *arg1, Vec3f *arg2, Vec3f *arg3, Vec3f *arg4, 
                 sp30.x = arg0->x - pl->act.pos.x;
                 sp30.y = arg0->y - pl->act.pos.y;
                 sp30.z = arg0->z - pl->act.pos.z;
-                vec3RotateAxis(&sp30, &sp30, (&pl->unk2C->unk38.x)[axis] - (&pl->unk2C->unk44.x)[axis], axis);
+                vec3RotateAxis(&sp30, &sp30, (&pl->spin->angle.x)[axis] - (&pl->spin->prevAngle.x)[axis], axis);
                 arg0->x = pl->act.pos.x + sp30.x;
                 arg0->y = pl->act.pos.y + sp30.y;
                 arg0->z = pl->act.pos.z + sp30.z;
@@ -2029,7 +2029,7 @@ void modelFreeDeform(MdlNode *arg0) {
     if (arg0->next != 0) {
         modelFreeDeform(arg0->next);
     }
-    jfree(&arg0->mesh->unk14);
+    jfree(&arg0->mesh->uvsSaved);
 }
 
 /* Free every sprite of a model tree, logging each.  `__inline` without

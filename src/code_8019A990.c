@@ -567,8 +567,8 @@ void nmeUpdateSamtex(Nme *o) {
     }
     if (o->actor.unk22 != 2 && o->actor.anim->seg == 0xC && o->actor.anim->ended != 0) {
         screenFadeSet(0xFF, 0xC8, 0x32, 0xFF, -0x14);
-        func_801BA0E0(&o->actor.pos, 60.0f, 180.0f, o, 30.0f, 0.5f);
-        func_801B9974(&o->actor.pos, 0xE, 2500.0f, 1250.0f, 1, 3);
+        blastAt(&o->actor.pos, 60.0f, 180.0f, o, 30.0f, 0.5f);
+        quakeStartAt(&o->actor.pos, 0xE, 2500.0f, 1250.0f, 1, 3);
         func_80178134(0x6A, &o->actor.pos, 0xFF, 0x80);
         nmeKill(o);
     }
@@ -577,7 +577,7 @@ void nmeUpdateSamtex(Nme *o) {
 void actorSquash(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3);
 /* A guess from the one call at 0x8019BBF8 (two integers); its body is still
  * assembly. */
-void func_8018C700(s32 arg0, s32 arg1);
+void powerUpStart(s32 arg0, s32 arg1);
 
 /* The frame of an enemy that sucks the ball in and spits it out.  It puffs
  * smoke from its third sphere every third frame.  Holding the ball
@@ -649,7 +649,7 @@ void nmeUpdateSucker(Nme *o) {
     if (gBallState.holder == o) {
         if (gBallState.kind != 6) {
             func_80178134(0x61, &o->actor.pos, 0x64, 0x80);
-            func_8018C700(0xC, -1);
+            powerUpStart(0xC, -1);
             gBall.flags &= ~0x18;
         }
         gPlayerStats[17] = -1;
@@ -1075,7 +1075,7 @@ void nmeUpdateRobes(Nme *o) {
                     if (gGameState[0].level == 0x22) {
                         ballHit();
                     } else if (randInt(100) < 0x32) {
-                        func_8018C700(0xC, -1);
+                        powerUpStart(0xC, -1);
                         screenFadeSet(0, 0xC8, 0, 0xF0, -0x1E);
                     } else {
                         func_801AEB0C(500);
@@ -1120,7 +1120,7 @@ void nmeUpdateRobes(Nme *o) {
  * case 9 uses "||" short-circuit pairs, cases 15/5/0xC a single test.  Then
  * three independent re-reads of unkDC->unk02: ==9 toggles flag bit 0x1000000;
  * ==0xC spawns a jittered Vec3f via pclSpawn and sets unk070 to 0.96, else
- * copies unkD0->unk18 into unk070; ==5 gates a func_801B9974 on a start range.
+ * copies unkD0->unk18 into unk070; ==5 gates a quakeStartAt on a start range.
  *
  * FP compares are spelled field-first ("start > K") per the nmeUpdateChopstik
  * idiom.  The 2.0f is one load into $f20, reused across both randInt
@@ -1175,8 +1175,8 @@ void nmeUpdateRaptor(Nme *o) {
 
     if (o->actor.anim->seg == 5) {
         if (o->actor.anim->frame > 83.0f && o->actor.anim->frame < 90.0f) {
-            if (D_802AA708.unk00 == 0) {
-                func_801B9974(&o->actor.pos, 0x32, 700.0f, 350.0f, 1, 2);
+            if (gQuake.timer == 0) {
+                quakeStartAt(&o->actor.pos, 0x32, 700.0f, 350.0f, 1, 2);
             }
         }
     }
@@ -1407,7 +1407,7 @@ void nmeUpdateBovva(Nme *o) {
  * sp18/sp28 field order is x, z, y: the .y assignment is last in source for
  * both (writing x,y,z scores 177/216).  flags
  * gets |= 0x80080000 in the unkE4 branch, &= ~0x80000 in its else.  The shared
- * literal 2 (unk25C == 2 and func_801B9974's last arg) stays in one register. */
+ * literal 2 (unk25C == 2 and quakeStartAt's last arg) stays in one register. */
 void nmeUpdateTracey(Nme *o) {
     Vec3f sp18;
     Vec3f sp28;
@@ -1467,7 +1467,7 @@ void nmeUpdateTracey(Nme *o) {
         o->actor.flags |= 0x80080000;
         if (o->actor.col->unk188 != 0 && o->actor.col->unk189 == 0) {
             func_80178134(0x2A, &o->actor.pos, 0xC8, 0x80);
-            func_801B9974(&o->actor.pos, 6, 2000.0f, 1000.0f, 1, 2);
+            quakeStartAt(&o->actor.pos, 6, 2000.0f, 1000.0f, 1, 2);
             pclRing5(&o->actor.pos, -20.0f);
             nmeSpawnRing(&o->actor.pos, 0x14, -28.5f, 0.3f);
         }
@@ -1655,7 +1655,7 @@ void nmeUpdateFumble(Nme *o) {
  * What the ROM decided:
  *  - `step` is a local initialised at its declaration (see there).
  *  - `n`, the state read for the last block, is a variable of its own: the
- *    ROM keeps it in $s0 across func_80178134 for func_801B9894's last
+ *    ROM keeps it in $s0 across func_80178134 for quakeStart's last
  *    argument.  Read twice from the record it is reloaded (one word long);
  *    with the loop counter reused it takes $s2, with `hp` 540/564.
  *  - The two stores written ahead of calls (unkD4->unk30 before
@@ -1767,7 +1767,7 @@ void nmeUpdateJoff(Nme *o) {
     if (o->actor.anim->seg == 8 && o->actor.col->unk188 != 0 && o->actor.col->unk189 == 0) {
         func_80178134(0xD, &o->actor.pos, 0xFF, 0x80);
         nmeSpawnRing(&o->actor.pos, 0x15, -o->actor.radius / 1.1, -0.7f);
-        func_801B9974(&o->actor.pos, 5, 5000.0f, 2500.0f, 1, 3);
+        quakeStartAt(&o->actor.pos, 5, 5000.0f, 2500.0f, 1, 3);
         angle = (f32)randInt(6);
         for (i = 0; i < 5; i++) {
             sp18.x = 25.0f;
@@ -1841,7 +1841,7 @@ void nmeUpdateJoff(Nme *o) {
         len = sqrtf(o->actor.pos.x * o->actor.pos.x + o->actor.pos.z * o->actor.pos.z);
         if (470.0f < len) {
             func_80178134(0xD, &o->actor.pos, 0xFF, 0x80);
-            func_801B9894(6, 1000, 500, 1, n);
+            quakeStart(6, 1000, 500, 1, n);
             o->actor.beh->damping = 0.9f;
             o->actor.beh->turnSpeed = 0.07f;
             nmeKill(o);
@@ -2113,7 +2113,7 @@ void nmeUpdateKirk(Nme *o) {
                 func_80178134(0xD, &o->actor.pos, 0xFF, 0x80);
                 animPlay(&o->actor, 4, 0, 0, 0.0f);
                 nmeSpawnRing(&o->actor.pos, 0x1E, -o->actor.radius / 1.1, -0.7f);
-                func_801B9974(&o->actor.pos, 5, 5000.0f, 2500.0f, 1, 3);
+                quakeStartAt(&o->actor.pos, 5, 5000.0f, 2500.0f, 1, 3);
                 o->ai.cooldown = 0x7D0;
                 o->ai.attackTime = 0;
                 o->ai.flags |= 1;
@@ -2264,7 +2264,7 @@ void nmeSpawnRing(Vec3f *pos, s32 n, f32 a, f32 b) {
  * (playerDie, ballDestroy).
  *
  * What the ROM decided:
- *  - func_8017DBA0 is called again for every member it is asked for: three
+ *  - platFind is called again for every member it is asked for: three
  *    calls for one chained zeroing of a velocity (0x801A057C..0x801A05B0),
  *    two for one comparison.  Only the three long blocks keep the result
  *    (`pl`, $s3).
@@ -2276,7 +2276,7 @@ void nmeSpawnRing(Vec3f *pos, s32 n, f32 a, f32 b) {
  *    object where an address-taking macro is required.
  *  - VSUB / VADD / VEC_LEN, the header's, at the other eleven vector sites:
  *    written out as members all of them are byte-identical (CHOICE).
- *  - `landed = 1` is written behind func_801B9974: the call's fifth argument
+ *  - `landed = 1` is written behind quakeStartAt: the call's fifth argument
  *    is its own `li $v0,1` (0x801A0A3C).  Ahead of the call the argument is
  *    the variable's register.
  *  - The player's height is MAX(5.0f, y) and the hand's blend
@@ -2303,14 +2303,14 @@ void nmeUpdateRobot(Nme *o) {
     if (gModeFrames == 0) {
         D_801F01CC = 0;
     }
-    if (D_801F01CC != 0 || (gBall.owner == &gPlayerActor && func_8017DBA0(2)->act.pos.y < func_8017DBA0(2)->unk08.y + 10.0f)) {
-        pl = func_8017DBA0(3);
+    if (D_801F01CC != 0 || (gBall.owner == &gPlayerActor && platFind(2)->act.pos.y < platFind(2)->halfExt.y + 10.0f)) {
+        pl = platFind(3);
         VSUB(&sp18, &pl->act.pos, &gBall.pos);
         d = VEC_LEN(&sp18);
         if (D_801F01CC != 0) {
-            func_8017DBA0(1)->act.vel.x = func_8017DBA0(1)->act.vel.y = func_8017DBA0(1)->act.vel.z = 0.0f;
-            func_8017DBA0(2)->act.vel.x = func_8017DBA0(2)->act.vel.y = func_8017DBA0(2)->act.vel.z = 0.0f;
-            func_8017DBA0(3)->act.vel.x = func_8017DBA0(3)->act.vel.y = func_8017DBA0(3)->act.vel.z = 0.0f;
+            platFind(1)->act.vel.x = platFind(1)->act.vel.y = platFind(1)->act.vel.z = 0.0f;
+            platFind(2)->act.vel.x = platFind(2)->act.vel.y = platFind(2)->act.vel.z = 0.0f;
+            platFind(3)->act.vel.x = platFind(3)->act.vel.y = platFind(3)->act.vel.z = 0.0f;
             o->actor.vel.x = o->actor.vel.y = o->actor.vel.z = 0.0f;
             vec3Normalize(&sp18);
             if (d < 5.0f || gExitWalkTimer != 0) {
@@ -2335,9 +2335,9 @@ void nmeUpdateRobot(Nme *o) {
             o->ai.cooldown = o->ai.pause = 0x7530;
             o->ai.unk188 = 1000;
             o->actor.anim->speed = 0.0f;
-            func_8017DBA0(1)->act.vel.x = func_8017DBA0(1)->act.vel.y = func_8017DBA0(1)->act.vel.z = 0.0f;
-            func_8017DBA0(2)->act.vel.x = func_8017DBA0(2)->act.vel.y = func_8017DBA0(2)->act.vel.z = 0.0f;
-            func_8017DBA0(3)->act.vel.x = func_8017DBA0(3)->act.vel.y = func_8017DBA0(3)->act.vel.z = 0.0f;
+            platFind(1)->act.vel.x = platFind(1)->act.vel.y = platFind(1)->act.vel.z = 0.0f;
+            platFind(2)->act.vel.x = platFind(2)->act.vel.y = platFind(2)->act.vel.z = 0.0f;
+            platFind(3)->act.vel.x = platFind(3)->act.vel.y = platFind(3)->act.vel.z = 0.0f;
             o->actor.vel.x = o->actor.vel.y = o->actor.vel.z = 0.0f;
             playerLockInput(900);
             gPlayer.stateLock = 900;
@@ -2347,41 +2347,41 @@ void nmeUpdateRobot(Nme *o) {
     o->sfx[0].unk04 = MAX(70.0, o->actor.scale.x * 100.0 / gNmeTypes[38].scale);
     o->sfx[0].unk10 = (gNmeTypes[38].scale - o->actor.scale.x) * 200.0 + 128.0;
 
-    pl = func_8017DBA0(1);
+    pl = platFind(1);
     VSUB(&sp18, &o->actor.col->spheres[1].unk00, &o->actor.pos);
     vec3RotateY(&sp18, &sp18, -o->actor.rot.y);
     sp18.x += o->actor.scale.x * 170.0f / gNmeTypes[38].scale;
     sp18.z += o->actor.scale.x * -50.0f / gNmeTypes[38].scale;
     vec3RotateY(&sp18, &sp18, o->actor.rot.y);
     VADD(&pl->act.pos, &o->actor.pos, &sp18);
-    pl->unk2C->unk38 = o->actor.rot;
+    pl->spin->angle = o->actor.rot;
     VSUB(&pl->act.vel, &pl->act.pos, &pl->act.prevPos);
     if (gModeFrames > 10 && o->actor.anim->speed != 0.0f) {
-        if (pl->act.pos.y - pl->unk08.y <= 0.0f && 0.0f < pl->act.prevPos.y - pl->unk08.y) {
+        if (pl->act.pos.y - pl->halfExt.y <= 0.0f && 0.0f < pl->act.prevPos.y - pl->halfExt.y) {
             func_80178134(0x62, &pl->act.pos, 0xFF, 0x80);
-            func_801B9974(&pl->act.pos, 0xA, 1000.0f, 500.0f, 1, 0xE);
+            quakeStartAt(&pl->act.pos, 0xA, 1000.0f, 500.0f, 1, 0xE);
             landed = 1;
-        } else if (0.0f <= pl->act.pos.y - pl->unk08.y && pl->act.prevPos.y - pl->unk08.y < 0.0f) {
+        } else if (0.0f <= pl->act.pos.y - pl->halfExt.y && pl->act.prevPos.y - pl->halfExt.y < 0.0f) {
             func_80178134(0x79, &pl->act.pos, 0xFF, 0x3C);
         }
     }
     pl->act.scale = o->actor.scale;
 
-    pl = func_8017DBA0(2);
+    pl = platFind(2);
     VSUB(&sp18, &o->actor.col->spheres[2].unk00, &o->actor.pos);
     vec3RotateY(&sp18, &sp18, -o->actor.rot.y);
     sp18.x -= o->actor.scale.x * 170.0f / gNmeTypes[38].scale;
     sp18.z -= o->actor.scale.x * -50.0f / gNmeTypes[38].scale;
     vec3RotateY(&sp18, &sp18, o->actor.rot.y);
     VADD(&pl->act.pos, &o->actor.pos, &sp18);
-    pl->unk2C->unk38 = o->actor.rot;
+    pl->spin->angle = o->actor.rot;
     VSUB(&pl->act.vel, &pl->act.pos, &pl->act.prevPos);
     if (gModeFrames > 10 && o->actor.anim->speed != 0.0f) {
-        if (pl->act.pos.y - pl->unk08.y <= 0.0f && 0.0f < pl->act.prevPos.y - pl->unk08.y) {
+        if (pl->act.pos.y - pl->halfExt.y <= 0.0f && 0.0f < pl->act.prevPos.y - pl->halfExt.y) {
             func_80178134(0x62, &pl->act.pos, 0xFF, 0x80);
-            func_801B9974(&pl->act.pos, 0xA, 1000.0f, 500.0f, 1, 0xE);
+            quakeStartAt(&pl->act.pos, 0xA, 1000.0f, 500.0f, 1, 0xE);
             landed = 1;
-        } else if (0.0f <= pl->act.pos.y - pl->unk08.y && pl->act.prevPos.y - pl->unk08.y < 0.0f) {
+        } else if (0.0f <= pl->act.pos.y - pl->halfExt.y && pl->act.prevPos.y - pl->halfExt.y < 0.0f) {
             func_80178134(0x79, &pl->act.pos, 0xFF, 0x3C);
         }
     }
@@ -2440,7 +2440,7 @@ void nmeUpdateRobot(Nme *o) {
         gCamHeight = 0;
     }
 
-    pl = func_8017DBA0(3);
+    pl = platFind(3);
     VSUB(&sp18, &o->actor.col->spheres[2].unk00, &o->actor.pos);
     vec3RotateY(&sp18, &sp18, -o->actor.rot.y);
     pl->act.alpha = 0;
@@ -2630,7 +2630,7 @@ void nmeUpdateSpank(Nme *o) {
             }
             if (nmeAnimPassed(116.0f, o)) {
                 func_80178134(0x52, &o->actor.pos, 0xFF, 0x80);
-                func_801B9974(&o->actor.pos, 0xA, 2000.0f, 1000.0f, 1, 2);
+                quakeStartAt(&o->actor.pos, 0xA, 2000.0f, 1000.0f, 1, 2);
                 pclRing5(&o->actor.pos, -25.0f);
             }
             if (o->actor.col->unk188 != 0 && (o->actor.flags & 0x10)) {
@@ -2669,7 +2669,7 @@ void nmeUpdateSpank(Nme *o) {
             }
             if (185.0f <= o->actor.anim->frame && o->actor.anim->frame < o->actor.anim->speed + 185.0f) {
                 func_80178134(0x52, &o->actor.pos, 0xFF, 0x80);
-                func_801B9974(&o->actor.pos, 0xA, 2000.0f, 1000.0f, 1, 2);
+                quakeStartAt(&o->actor.pos, 0xA, 2000.0f, 1000.0f, 1, 2);
                 pclRing5(&o->actor.pos, -25.0f);
             }
         } else if (o->actor.anim->seg == 6) {
@@ -2970,7 +2970,7 @@ void nmeUpdateReggie(Nme *o) {
 extern f32 gGravity;
 /* Assembly in src/code_8018B310.c; from the call at 0x801A2AE4, whose third
  * argument is the 0.2f also stored into the enemy (mfc1 $a2). */
-void func_8018C584(Actor *a, s32 kind, f32 scale);
+void powerUpLoadModel(Actor *a, s32 kind, f32 scale);
 /* Defined lower in this file; both take or return what default promotions
  * would change. */
 void func_801A5EDC(Nme *o, Vec3f *vel);
@@ -2981,7 +2981,7 @@ void func_801A5EDC(Nme *o, Vec3f *vel);
  *    frame 0 and dropped when the boss dies;
  *  - level 0x27 trails two particles a frame (func_801A5EDC);
  *  - level 0x28 flies: it banks through actorAccelFacing with the axis table
- *    D_801EFC80 turned for the call, keeps its last two positions for the
+ *    gEulerOrder turned for the call, keeps its last two positions for the
  *    smoke it leaves (bulletSpawnScaled), and when the tenth entry of the list
  *    at 0x801F9628 comes up and it is above 270 runs a 0x4E-frame countdown
  *    that shakes enemy 0 in three bursts and sounds 0x94/0x95, 0x152 and
@@ -3020,7 +3020,7 @@ void func_801A5EDC(Nme *o, Vec3f *vel);
  *    (0x801A3D00, 0x801A3D58, 0x801A3D68) and the outer's 0xE.. ahead of
  *    0xD/0x21.
  *  - `D_8029F11C++ > 10` in the test (1455 with the increment a statement of
- *    its own); func_8017DBA0(1) once per use, as in nmeUpdateRobot, with a
+ *    its own); platFind(1) once per use, as in nmeUpdateRobot, with a
  *    local where the result is both tested and passed on (1442 with two
  *    calls).
  *  - Three scale stores to the bomb, not a chain (1456).
@@ -3055,7 +3055,7 @@ void nmeUpdateEvilGlove(Nme *o) {
         if (gGameState[0].level == 0x26) {
             o->ai.bobPeriod = 5;
             o->ai.bobAmp = 0.2f;
-            func_8018C584(&gPlayer.unk3C0, 0, 0.2f);
+            powerUpLoadModel(&gPlayer.unk3C0, 0, 0.2f);
             gPlayer.unk3C0.pos.x = gPlayer.unk3C0.pos.y = gPlayer.unk3C0.pos.z = 0.0f;
             func_801785E0(&o->sfx[1], 0x138, 0x3C, &gPlayer.unk3C0.pos, 0xCD);
             gPlayer.unk3C0.owner = &o->actor;
@@ -3093,9 +3093,9 @@ void nmeUpdateEvilGlove(Nme *o) {
             D_8029F118 = 1;
         }
         if (D_8029F118 == 0) {
-            D_801EFC80[0] = 2;
-            D_801EFC80[1] = 0;
-            D_801EFC80[2] = 1;
+            gEulerOrder[0] = 2;
+            gEulerOrder[1] = 0;
+            gEulerOrder[2] = 1;
             o->actor.rot.x = angleWrap(o->actor.rot.x - D_801F0204 - 1.570796327);
             yaw = o->actor.rot.y;
             o->actor.vel.x = o->actor.vel.y = o->actor.vel.z = 0.0f;
@@ -3107,9 +3107,9 @@ void nmeUpdateEvilGlove(Nme *o) {
             o->actor.rot.x = angleWrap(o->actor.rot.x + 1.570796327);
             o->actor.targetRot.y = o->actor.rot.y = angleWrap(yaw + D_801F0204 * 2.0f);
             eulerToQuat(&o->actor.orient, &o->actor.rot.x);
-            D_801EFC80[0] = 1;
-            D_801EFC80[1] = 2;
-            D_801EFC80[2] = 0;
+            gEulerOrder[0] = 1;
+            gEulerOrder[1] = 2;
+            gEulerOrder[2] = 0;
         } else if (gNmes[0].actor.stats->health == 0) {
             o->actor.flags |= 0x4000;
         } else {
@@ -3284,13 +3284,13 @@ void nmeUpdateEvilGlove(Nme *o) {
         e->sub[1].anim.desc.scaleEnd *= 3;
         bulletLink(e);
         if (D_8029F11C++ > 10) {
-            func_8017DBA0(1)->act.scale.y -= 11.0 / 70.0;
+            platFind(1)->act.scale.y -= 11.0 / 70.0;
         }
     } else if (gGameState[0].level == 0x1C) {
         if (o->sfx[1].handle != 0) {
-            pl = func_8017DBA0(1);
+            pl = platFind(1);
             if (pl != NULL) {
-                func_80179F5C(pl, 0);
+                platDestroy(pl, 0);
             }
             o->sfx[1].unk04 -= 5;
             if (o->sfx[1].unk04 <= 0) {
@@ -3649,14 +3649,14 @@ void nmeUpdateEvilRobot(Nme *o) {
     }
     for (D_8029F148 = 0; D_8029F148 < 2; D_8029F148++) {
         if (D_8029F144[D_8029F148] != 0) {
-            func_8017DBA0(D_8029F148 + 1)->unk38->unk50 = -3;
-            func_8017DBA0(D_8029F148 + 4)->unk38->unk50 = -3;
+            platFind(D_8029F148 + 1)->path->wait = -3;
+            platFind(D_8029F148 + 4)->path->wait = -3;
         } else {
-            pl1 = func_8017DBA0(D_8029F148 + 1);
-            pl2 = func_8017DBA0(D_8029F148 + 4);
-            if (pl1->unk38->unk50 > 0 || pl2->unk38->unk50 > 0) {
-                pl1->unk38->unk50 = -3;
-                pl2->unk38->unk50 = -3;
+            pl1 = platFind(D_8029F148 + 1);
+            pl2 = platFind(D_8029F148 + 4);
+            if (pl1->path->wait > 0 || pl2->path->wait > 0) {
+                pl1->path->wait = -3;
+                pl2->path->wait = -3;
                 D_8029F144[D_8029F148] = 0x14;
                 if (D_8029F148 == 0) {
                     o->actor.rotVel[1] = 0.3f;
@@ -3691,13 +3691,13 @@ void nmeUpdateEvilRobot(Nme *o) {
                     pl1->act.vel.y += 10.0f;
                     actorRandomSpinAxis(&pl1->act);
                     pl1->act.spin.w = 0.4f;
-                    pl1->unk2C->unk6C = 1.0f;
+                    pl1->spin->damping = 1.0f;
                     VSUB(&pl2->act.vel, &pl2->act.pos, &o->actor.pos);
                     VSCALE(&pl2->act.vel, 0.18);
                     pl2->act.vel.y += 6.0f;
                     actorRandomSpinAxis(&pl2->act);
                     pl2->act.spin.w = 0.4f;
-                    pl2->unk2C->unk6C = 1.0f;
+                    pl2->spin->damping = 1.0f;
                     o->actor.stats->unk30 = 0x14;
                     o->actor.stats->health--;
                     func_80178134(0x63, &pl1->act.pos, 0xB4, 0xC8);
@@ -4028,7 +4028,7 @@ void nmeUpdateHubChicken(Nme *o) {
                 gPads[gPadPort].ignore[1] = 1;
                 gPads[gPadPort].sincePressed[1] = 0xF423F;
                 gPlayerStats[3] = 3;
-                D_80284DC0[2].value = 0x800;
+                gHudMeters[2].value = 0x800;
             }
         }
     }

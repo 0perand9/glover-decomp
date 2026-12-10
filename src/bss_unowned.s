@@ -348,7 +348,7 @@ dlabel D_80284DB4
     .space 0x2
 dlabel D_80284DB6
     .space 0xA
-dlabel D_80284DC0
+dlabel gHudMeters
     .space 0x4
 dlabel D_80284DC4
     .space 0x4

@@ -231,7 +231,7 @@ typedef struct ActShad {
     /* 0x04 */ struct ObjPlane *ground; /* 80191120: nmePlace passes its ADDRESS as findFloor's
                                      * second argument, the `plane **` that function returns the
                                      * surface it found through (so no load or store of it here) */
-    /* 0x08 */ f32  size;          /* 80179810 (swc1 $f0,0x8($v0) at 0x8017F1C4, func_8017E49C),
+    /* 0x08 */ f32  size;          /* 80179810 (swc1 $f0,0x8($v0) at 0x8017F1C4, platRestSequence),
                                      * 80191120 (lwc1/swc1 0x8($v0) at 0x8019675C/6C, nmeShrinkRibbons) */
     /* 0x0C */ u8   alpha;          /* 801425D0 */
     /* 0x0D */ u8   alphaTo;          /* 801425D0, 801AE510 */
@@ -357,7 +357,7 @@ typedef struct AnimSeg {
 } AnimSeg; /* 0x0C */
 
 /* +0xE0: the actor's collision planes, an array. The ROM names it too:
- * func_80182F64 (code_80182090.c) allocates `numPolys * 0x78` bytes for it
+ * platAddPathPoint (code_80182090.c) allocates `numPolys * 0x78` bytes for it
  * under the tag "Obj_Planes", so one element is 0x78 bytes. Declared by tag
  * like the six above, and for the same reason.
  *
@@ -464,7 +464,7 @@ typedef struct Actor {
     /* 0x30 */ f32   radius;            /* bounding radius (actorUpdateRadius). nine files */
     /* 0x34 */ Vec3f pos;               /* fourteen files */
     /* 0x40 */ Vec3f prevPos;           /* pos before actorMove's step. 8015C350, 80165340, 80180A80, 8019A990 */
-    /* 0x4C */ Vec3f unk4C;             /* 80179810: func_8017AE0C copies pos here whole (lw/sw x3, 0x8017AE34);
+    /* 0x4C */ Vec3f unk4C;             /* 80179810: platFollowParent copies pos here whole (lw/sw x3, 0x8017AE34);
                                          * platCarry's second argument */
     /* 0x58 */ Vec3f vel;               /* nine files */
     /* 0x64 */ Vec3f prevVel;           /* vel at the top of actorUpdate. A Vec3f: playerSetState copies it
@@ -785,7 +785,7 @@ typedef struct SfxSlot {
  *
  * Thirteen files had a view of it (as `Obj` in six, `Plat` in six, `NodeS`
  * in one, and three more per-function views in code_80182090.c); code_80179810.c had the
- * whole record and the evidence that AN ACTOR SITS AT +0x80: func_80179F5C
+ * whole record and the evidence that AN ACTOR SITS AT +0x80: platDestroy
  * hands &plat->act to actorFree, which destroys an actor; the Quat
  * eulerToQuat and quatToMtx are given is that actor's unk9C; the
  * triangles are its unkE0 ("Plat_Plane", stored at +0x160: 0x801827A8); and
@@ -793,12 +793,12 @@ typedef struct SfxSlot {
  * files called a platform's unkB4 is act.unk34, and so on down the record.
  *
  * THE BLOCKS THAT HANG OFF IT are named as the ROM names them: each tag
- * below is the allocation name func_80186420 and its neighbours pass to
+ * below is the allocation name landOpPlatAttach and its neighbours pass to
  * jalloc, without the underscore, with the size they ask for and the
  * store of the result. The blocks themselves are still defined per file
  * (under these tags), each file with the members it reaches.
  *
- * THE LINKS. func_80179ECC inserts a node n as n[0] = &sentinel,
+ * THE LINKS. platAdd inserts a node n as n[0] = &sentinel,
  * n[4] = sentinel[4], sentinel[4][0] = n, sentinel[4] = n (0x80179EF0..
  * 0x80179F10), so +4 runs newest to oldest from the sentinel and +0 oldest
  * to newest; most walks in matched code go through +0. Three files called
@@ -825,63 +825,63 @@ struct Blur;            /* +0x58  the motion-blur trail, "Blur" to its allocator
 
 typedef struct Plat {
     /* 0x000 */ struct Plat *unk00;  /* the links: see above. lw at 0x80179ECC, sw at 0x80179EF0 */
-    /* 0x004 */ struct Plat *unk04;  /* sw at 0x80179EFC; lw at 0x80179F28 (func_80179F1C) */
-    /* 0x008 */ Vec3f unk08;         /* 80179810, 8012C5E0, 8019A990; read a float at a time (lwc1
+    /* 0x004 */ struct Plat *unk04;  /* sw at 0x80179EFC; lw at 0x80179F28 (platUnlink) */
+    /* 0x008 */ Vec3f halfExt;         /* 80179810, 8012C5E0, 8019A990; read a float at a time (lwc1
                                       * at 0x80179A14); no whole copy found. 80182090 and
                                       * 80180A80 had an f32 at +0xC, its y */
-    /* 0x014 */ u32   unk14;         /* flag bits. CHOICE of sign (EXCEPTIONS.md): u32 in six
+    /* 0x014 */ u32   flags;         /* flag bits. CHOICE of sign (EXCEPTIONS.md): u32 in six
                                       * files, s32 in four; only masked. lw at 0x80179888;
                                       * playerCanEnterState tests 0x200 at 0x801666B8 */
     /* 0x018 */ s32   unk18;         /* 80179810 (lw at 0x8017D060), 80182090, 80165340, 8011C7F0 */
-    /* 0x01C */ f32   unk1C;         /* lwc1 at 0x8017AC90; swc1 at 0x8011C0C8 */
-    /* 0x020 */ struct Plat *unk20;  /* another platform (four files). sw at 0x8017A094, lw at
+    /* 0x01C */ f32   maxSpeed;         /* lwc1 at 0x8017AC90; swc1 at 0x8011C0C8 */
+    /* 0x020 */ struct Plat *parent;  /* another platform (four files). sw at 0x8017A094, lw at
                                       * 0x8015FC2C */
-    /* 0x024 */ struct PlatDest  *unk24;  /* lw at 0x80179898 */
-    /* 0x028 */ struct PlatOrbit *unk28;  /* lw at 0x80179BB4, 0x8012A954 */
-    /* 0x02C */ struct PlatSpin  *unk2C;  /* lw at 0x80179E28, 0x8015CE78 */
-    /* 0x030 */ struct PlatStr   *unk30;  /* lw at 0x8017A38C. `drv` in 80179810; an s32 in 80182090's
+    /* 0x024 */ struct PlatDest  *dest;  /* lw at 0x80179898 */
+    /* 0x028 */ struct PlatOrbit *orbit;  /* lw at 0x80179BB4, 0x8012A954 */
+    /* 0x02C */ struct PlatSpin  *spin;  /* lw at 0x80179E28, 0x8015CE78 */
+    /* 0x030 */ struct PlatStr   *str;  /* lw at 0x8017A38C. `drv` in 80179810; an s32 in 80182090's
                                            * main view of the record */
-    /* 0x034 */ struct PlatMvSpn *unk34;  /* lw at 0x8017AD50, 0x80174910 */
-    /* 0x038 */ struct PlatPath  *unk38;  /* lw at 0x8017A700, 0x8012DE58 */
-    /* 0x03C */ struct PlatCrumb *unk3C;  /* lw at 0x80179D84 */
-    /* 0x040 */ struct PlatPush  *unk40;  /* lw at 0x8017CFB0, 0x8011C2D8 */
-    /* 0x044 */ struct PlatConf  *unk44;  /* lw at 0x8017C074 */
-    /* 0x048 */ struct PlatFan   *unk48;  /* lw at 0x80186CD8 */
-    /* 0x04C */ struct PlatTele  *unk4C;  /* sw at 0x8017AED8 */
-    /* 0x050 */ struct PlatCat   *unk50;  /* lw at 0x80186A90; an s32 in 8015C350 (lw at 0x8015FCA4),
+    /* 0x034 */ struct PlatMvSpn *mvSpn;  /* lw at 0x8017AD50, 0x80174910 */
+    /* 0x038 */ struct PlatPath  *path;  /* lw at 0x8017A700, 0x8012DE58 */
+    /* 0x03C */ struct PlatCrumb *crumb;  /* lw at 0x80179D84 */
+    /* 0x040 */ struct PlatPush  *push;  /* lw at 0x8017CFB0, 0x8011C2D8 */
+    /* 0x044 */ struct PlatConf  *conf;  /* lw at 0x8017C074 */
+    /* 0x048 */ struct PlatFan   *fan;  /* lw at 0x80186CD8 */
+    /* 0x04C */ struct PlatTele  *tele;  /* sw at 0x8017AED8 */
+    /* 0x050 */ struct PlatCat   *cat;  /* lw at 0x80186A90; an s32 in 8015C350 (lw at 0x8015FCA4),
                                            * which only tests it */
-    /* 0x054 */ struct PlatRest  *unk54;  /* lw at 0x8017A558, 0x8016A35C. 80165340 typed the pointee
+    /* 0x054 */ struct PlatRest  *rest;  /* lw at 0x8017A558, 0x8016A35C. 80165340 typed the pointee
                                            * ActAnim from an s16 at +2 of it; it is this block */
-    /* 0x058 */ struct Blur      *unk58;  /* lw at 0x8017C648, 0x80188404 */
+    /* 0x058 */ struct Blur      *blur;  /* lw at 0x8017C648, 0x80188404 */
     /* 0x05C */ Vec3f unk5C;         /* A Vec3f: platVelocityAt copies it whole (lw at 0x8015CE98,
                                       * 9C, A0). 80182090 had f32[3] and only takes its address;
                                       * 801B4010 reads x and z (lwc1 at 0x801B4D30, 0x801B4D2C) */
     /* 0x068 */ f32   unk68;         /* 8015C350 (lwc1 at 0x8015CE5C), 801B4010, 80182090 */
-    /* 0x06C */ s16   id;            /* the number a platform is found by (func_8017DBA0 and
-                                      * func_8017DBD8 compare it: lh at 0x8017DBB8, 0x8017DBF0).
+    /* 0x06C */ s16   id;            /* the number a platform is found by (platFind and
+                                      * platFindNext compare it: lh at 0x8017DBB8, 0x8017DBF0).
                                       * CHOICE of name: `id` in 80179810 and 8012C5E0, which
                                       * have nearly every use; unk06C in 8011AB30 */
-    /* 0x06E */ u16   unk6E;         /* lhu at 0x8017D040, 0x8015B778 */
+    /* 0x06E */ u16   planesFrame;         /* lhu at 0x8017D040, 0x8015B778 */
     /* 0x070 */ f32   unk70;         /* swc1 at 0x80187D84; lwc1 at 0x80176C50 */
     /* 0x074 */ u8    unk74[3];      /* one byte per axis: actorCollidePoly (80155B90) indexes it with
                                       * a variable, base first (addu $v0,$s5,$s0 at 0x80159E3C);
                                       * 80182090 stores [0], [1], [2] (sb at 0x80182EDC,
                                       * 0x80187264, 0x80187278) */
     /* 0x077 */ u8    pad77;
-    /* 0x078 */ u16   unk78;         /* lhu at 0x8017AAF8, 0x80174A18 */
-    /* 0x07A */ u16   unk7A;         /* lhu at 0x8017B480 */
-    /* 0x07C */ u16   unk7C;         /* lhu at 0x8017BC00 */
+    /* 0x078 */ u16   pathStop;         /* lhu at 0x8017AAF8, 0x80174A18 */
+    /* 0x07A */ u16   spinStop;         /* lhu at 0x8017B480 */
+    /* 0x07C */ u16   orbitStop;         /* lhu at 0x8017BC00 */
     /* 0x07E */ u8    pad7E[2];
     /* 0x080 */ Actor act;           /* see above. CHOICE of name: `act` in four of the five files
                                       * that had it as an Actor */
-    /* 0x164 */ SfxSlot unk164;      /* lw at 0x80179F78, 0x8012A8D8 */
+    /* 0x164 */ SfxSlot sfx;      /* lw at 0x80179F78, 0x8012A8D8 */
 } Plat; /* 0x180 */
 
 /* The list of platforms at 0x802904D0: the number linked, then a sentinel.
  *
- * THAT THE COUNT AND THE SENTINEL ARE ONE OBJECT is the ROM's: func_80179EAC
+ * THAT THE COUNT AND THE SENTINEL ARE ONE OBJECT is the ROM's: platListInit
  * forms the sentinel's address from the count's with one `addiu $v1,$v0,4`
- * (0x80179EB4), and func_80179ECC the same way (0x80179EEC); cse can only
+ * (0x80179EB4), and platAdd the same way (0x80179EEC); cse can only
  * relate two addresses that share a symbol.
  *
  * What the ROM does NOT show is that the sentinel is a whole platform. Only
@@ -903,11 +903,11 @@ typedef struct PlatList {
  * it to func_80178134's s16 parameter, narrowed to `lh 0xA`, as Stop's +0x10.
  * The loader's u16 halves are stores. */
 typedef struct PlatDest {
-    /* 0x00 */ s32   unk00;
-    /* 0x04 */ struct ActSkel *unk04;
+    /* 0x00 */ s32   pieces;
+    /* 0x04 */ struct ActSkel *model;
     /* 0x08 */ s32   unk08;
     /* 0x0C */ s16   unk0C;
-    /* 0x0E */ s16   unk0E;
+    /* 0x0E */ s16   burstSfx;
 } PlatDest; /* 0x10 */
 
 /* What hangs off Plat+0x28, "Plat_Orbit" (0x4C bytes): a platform swinging
@@ -920,29 +920,29 @@ typedef struct PlatDest {
  * either side of unk14), the centre, the present angle, and the sounds.
  * +0x44 is a word, as PlatDest's +0x08 (code_80179810.c reads `lh 0x46`). */
 typedef struct PlatOrbit {
-    /* 0x00 */ f32   unk00;
-    /* 0x04 */ s8    unk04[3];
+    /* 0x00 */ f32   speed;
+    /* 0x04 */ s8    axes[3];
     /* 0x07 */ u8    pad07;
-    /* 0x08 */ s16   unk08;
-    /* 0x0A */ s16   unk0A;
-    /* 0x0C */ u8    unk0C;
-    /* 0x0D */ u8    unk0D;
+    /* 0x08 */ s16   pause;
+    /* 0x0A */ s16   wait;
+    /* 0x0C */ u8    numStops;
+    /* 0x0D */ u8    nextStop;
     /* 0x0E */ u8    pad0E[2];
-    /* 0x10 */ f32   unk10;
-    /* 0x14 */ f32   unk14;
-    /* 0x18 */ Vec3f unk18;
-    /* 0x24 */ f32   unk24;
+    /* 0x10 */ f32   flip;
+    /* 0x14 */ f32   startAngle;
+    /* 0x18 */ Vec3f centre;
+    /* 0x24 */ f32   angle;
     /* 0x28 */ SfxSlot sfx;
     /* 0x44 */ s32   unk44;
     /* 0x48 */ s16   unk48;
-    /* 0x4A */ s16   unk4A;
+    /* 0x4A */ s16   stopSfx;
 } PlatOrbit; /* 0x4C */
 
 /* What hangs off Plat+0x30, "Plat_Str" (0x28 bytes): two vectors and two
  * counters (code_80179810.c's Drv, whose names these are): two corner
  * vectors, a frame count and a signed phase counter. The corners are Vec3f
- * because func_8017D21C copies Plat+0x13C into the first as one aggregate;
- * func_8017A38C walks all three with an index. The loader
+ * because platSetupPlanes copies Plat+0x13C into the first as one aggregate;
+ * platStrUpdate walks all three with an index. The loader
  * (code_80182090.c's Unk30) memcpy's into +0x0C, +0x18, +0x1C and sets
  * +0x1A; code_8015C350.c and code_80180A80.c read the float at +0x04. */
 typedef struct PlatStr {
@@ -988,20 +988,20 @@ typedef struct PlatMvSpn {
  * loader (code_80182090.c's Push) only sets them. code_8011AB30.c (its
  * Node) uses the float only. */
 typedef struct PlatPush {
-    /* 0x00 */ s8  unk00[3];
+    /* 0x00 */ s8  axes[3];
     /* 0x03 */ u8  pad03;
     /* 0x04 */ f32 unk04;
 } PlatPush; /* 0x08 */
 
 /* What hangs off Plat+0x44, "Plat_Conf" (0x18 bytes): a box a platform is
- * confined to, three lower bounds and three extents, which func_8017BDD0
+ * confined to, three lower bounds and three extents, which platMove
  * (code_80179810.c) walks an axis at a time. One array:
  * code_8018E660.c indexes all six with one variable (`[c->unk0A]` up to 5 and
  * `[c->unk0A - 3]`); code_80179810.c and the loader had two f32[3] and read
  * the extents as `[3 + i]` here, byte-identical. Nothing shows it to be a
  * Box (RENAMES.md). */
 typedef struct PlatConf {
-    /* 0x00 */ f32 unk00[6];
+    /* 0x00 */ f32 bounds[6];
 } PlatConf; /* 0x18 */
 
 /* What hangs off Plat+0x50, "Plat_Cat" (0x24 bytes): a catapult's arm.
@@ -1039,7 +1039,7 @@ typedef union Axes4 {
  * number of equal stops round the circle (unk0C of them, unk0D the next) or
  * an arc to swing through (unk14 either side of unk30), a countdown that
  * holds it at a stop (unk0E, reloaded from unk0A), and its sounds.
- * func_8017C17C adds the rest: per-axis "seek the angle in unk5C" flags
+ * platTurn adds the rest: per-axis "seek the angle in unk5C" flags
  * (unk68) with an acceleration (unk1C) and a speed limit (unk2C), a spring
  * back to zero (unk18), limits either side of unk30 (unk28, or fractions of
  * unk24, chosen by the bits of unk10) and a damping factor (unk6C).
@@ -1061,38 +1061,38 @@ typedef union Axes4 {
  * CHOICE of names: the typedef after the allocation and the tag, as
  * PlatCrumb; `sfx` as there. */
 typedef struct PlatSpin {
-    /* 0x00 */ f32   unk00;
-    /* 0x04 */ Axes4 unk04;
-    /* 0x08 */ u8    unk08;          /* a byte: func_8017C17C tests it >= 2 and divides pi by
+    /* 0x00 */ f32   speed;
+    /* 0x04 */ Axes4 axes;
+    /* 0x08 */ u8    snaps;          /* a byte: platTurn tests it >= 2 and divides pi by
                                       * it (lbu); the loader memcpy's two bytes to its address */
     /* 0x09 */ u8    pad09;
-    /* 0x0A */ s16   unk0A;
-    /* 0x0C */ u8    unk0C;
-    /* 0x0D */ u8    unk0D;
-    /* 0x0E */ s16   unk0E;
+    /* 0x0A */ s16   pause;
+    /* 0x0C */ u8    numStops;
+    /* 0x0D */ u8    nextStop;
+    /* 0x0E */ s16   wait;
     /* 0x10 */ u16   unk10;
     /* 0x12 */ u8    pad12[2];
-    /* 0x14 */ f32   unk14;
-    /* 0x18 */ f32   unk18;
-    /* 0x1C */ f32   unk1C;
+    /* 0x14 */ f32   flip;
+    /* 0x18 */ f32   spring;
+    /* 0x1C */ f32   accel;
     /* 0x20 */ s32   unk20;
     /* 0x24 */ f32   unk24;
-    /* 0x28 */ f32   unk28;
-    /* 0x2C */ f32   unk2C;
+    /* 0x28 */ f32   limit;
+    /* 0x2C */ f32   maxTurn;
     /* 0x30 */ f32   unk30;
-    /* 0x34 */ f32   unk34;
-    /* 0x38 */ Vec3f unk38;
-    /* 0x44 */ Vec3f unk44;
-    /* 0x50 */ Vec3f unk50;
-    /* 0x5C */ Vec3f unk5C;
-    /* 0x68 */ s8    unk68[3];
+    /* 0x34 */ f32   bank;
+    /* 0x38 */ Vec3f angle;
+    /* 0x44 */ Vec3f prevAngle;
+    /* 0x50 */ Vec3f turn;
+    /* 0x5C */ Vec3f goal;
+    /* 0x68 */ s8    seek[3];
     /* 0x6B */ u8    pad6B;
-    /* 0x6C */ f32   unk6C;          /* its damping; nmeUpdateEvilRobot sets 1.0f (swc1 at 0x801A51F4) */
+    /* 0x6C */ f32   damping;          /* its damping; nmeUpdateEvilRobot sets 1.0f (swc1 at 0x801A51F4) */
     /* 0x70 */ f32   unk70;
     /* 0x74 */ SfxSlot sfx;
     /* 0x90 */ s32   unk90;
     /* 0x94 */ s16   unk94;
-    /* 0x96 */ s16   unk96;
+    /* 0x96 */ s16   stopSfx;
 } PlatSpin; /* 0x98 */
 
 /* What hangs off Plat+0x3C, "Plat_Crumb" to its allocator (0x34 bytes,
@@ -1104,14 +1104,14 @@ typedef struct PlatSpin {
  * are s16 as code_80179810.c compares them; the loader's u16 stores are the
  * same `sh`.
  * CHOICE of names: the typedef after the allocation and the tag, as
- * PlatFan; `sfx` as code_8011C7F0.c and NodeO. */
+ * PlatFan; `sfx` as code_8011C7F0.c and BuzzerNode. */
 typedef struct PlatCrumb {
-    /* 0x00 */ s16   unk00;
-    /* 0x02 */ s16   unk02;
-    /* 0x04 */ s16   unk04;
+    /* 0x00 */ s16   timer;
+    /* 0x02 */ s16   breakAt;
+    /* 0x04 */ s16   fallAt;
     /* 0x06 */ u8    pad06[2];
-    /* 0x08 */ f32   unk08;
-    /* 0x0C */ Vec3f unk0C;
+    /* 0x08 */ f32   weight;
+    /* 0x0C */ Vec3f home;
     /* 0x18 */ SfxSlot sfx;
 } PlatCrumb; /* 0x34 */
 
@@ -1414,7 +1414,7 @@ typedef struct WidgetSub {
     /* 0x06 */ u8    pad06[2];
 } WidgetSub; /* 0x08 */
 
-/* What a sprite animates from, 0x10 bytes: the elements of D_801EFD64[] (the
+/* What a sprite animates from, 0x10 bytes: the elements of gGaribSprites[] (the
  * stride is `sll 4` in code_80182090.c's indexed arm), and what
  * sprAnimStart copies WHOLE into a sprite at +0x24 (`self->unk24 = *desc`).
  * unk08 and unk0A are unsigned: code_801B7B40.c and code_8011C7F0.c convert
@@ -1721,7 +1721,7 @@ typedef struct TextEntry {
 /* One animated HUD readout (hudDrawStatus, code_8014A5C0.c): a displayed
  * value (unk00) that eases halfway toward its target (unk04) every frame, a
  * second such pair (unk08/unk0C) that doubles as the alpha of the queued
- * text entry it drives (unk14). D_80284DC0 is nine of them; [3].unk14 is the
+ * text entry it drives (unk14). gHudMeters is nine of them; [3].unk14 is the
  * lives text, which is why 0x80284DC0 + 3*0x18 + 0x14 = 0x80284E1C shows up
  * as the hoisted slot address in that function. Four files, identical. */
 typedef struct Meter {
@@ -1775,8 +1775,8 @@ typedef struct Meter {
  * It began with only the members playerStateUpdate touches; other functions and
  * files have named more since, each with its instruction.  Between +0x1F8
  * and +0x4A4 the ROM takes addresses at 0xE4 spacing (0x8028FDD0,
- * 0x8028FEB4, 0x8028FF98, each related to its own +0xC8 in func_8018C700 or
- * func_8018D39C): three more actor records, five in all from +0x30, which
+ * 0x8028FEB4, 0x8028FF98, each related to its own +0xC8 in powerUpStart or
+ * powerUpEnd): three more actor records, five in all from +0x30, which
  * playerCompanionsUpdate confirms.  Other matched files still declare several of these addresses
  * as their own externs (gPlayer as an s16 in src/code_801AE510.c,
  * D_8028FBF4 in src/code_8011AB30.c, D_8029014C in two); those files touch
@@ -1875,7 +1875,7 @@ typedef struct Player {
                                     * variable index over it with the bound `slti 3`
                                     * (playerUpdate: base formed at 0x80172474, index scaled
                                     * `sll 1` and added at 0x80172480/84, slti at 0x801724C0;
-                                    * func_8017E49C: 0x8017E808, slti at 0x8017E82C), and
+                                    * platRestSequence: 0x8017E808, slti at 0x8017E82C), and
                                     * gloverAddEffectTime (801A8E30, which had it as a u16 global of its own,
                                     * D_80290118) indexes it by its argument (0x801ADFD8..E8).
                                     * The third element is +0x544, which code_80165340.c had
@@ -1944,7 +1944,7 @@ typedef struct Player {
  *   - 0x8029F46C..0x8029F487 is one object by src/code_801AE510.c's result
  *     (its `Party`): ballRelease's stores to +0x1A, +0x00, a 12-byte copy
  *     at +0x04 and +0x12 keep their order only as members of one object.
- *   - 0x8029F487 on is the same symbol by address arithmetic.  func_8018C700
+ *   - 0x8029F487 on is the same symbol by address arithmetic.  powerUpStart
  *     forms 0x8029F488 as "addiu $s3,$s2,0x1" and 0x8029F550 as
  *     "addiu $a0,$s2,0xC9" off &gBallKind (0x8018CF70, 0x8018CF90);
  *     ballHit forms 0x8029F5A8 as "addiu $a0,$s1,0x121" off
@@ -1968,7 +1968,7 @@ typedef struct Player {
  * the alternative is an aggregate of one s32.  The end is likewise the last
  * related address rounded up, 0x8029F5CC, not a size the ROM states.
  *
- * +0x20..+0x103 is an actor record (unk020): func_8018C584 (code_8018B310.c)
+ * +0x20..+0x103 is an actor record (unk020): powerUpLoadModel (code_8018B310.c)
  * tests its unkC8 (0x8029F550) and writes its unk78.y (0x8029F504) exactly as
  * it does the player's second actor gPlayer.unk1F8, and ballUpdate
  * takes an actor's member offsets off it (+0x34, +0x78, +0x7C, +0x9C from
@@ -2032,7 +2032,7 @@ typedef struct BallState {
  *    !MEM_IN_STRUCT_P).
  *  - playerStateUpdate (code_80165340.c): the ROM holds &gGameState[0].unk01 in
  *    $t1 and reads +2, +6, +7, +8 and +9 off it.
- *  - func_801B7C0C (code_801B7B40.c) reads unk01 and unk56 off one hoisted
+ *  - tipsUpdate (code_801B7B40.c) reads unk01 and unk56 off one hoisted
  *    register.
  *
  * THE ALIGNMENT IS 4, and that is load-bearing: hudDraw
@@ -2083,7 +2083,7 @@ typedef struct GameState {
     /* 0x58 */ void *exitObj;       /* 8011C7F0: levelExitObjUpdate stores the object it was called for,
                                      * `sw $s2,%lo(gGameState + 0x58)` at 0x80124A94 and 0x80124D54.
                                      * 8019A990: `sw $s3,%lo(D_801E7588)($at)` at 0x801A0684
-                                     * (func_801A0444), the object func_8017DBA0(3) returned */
+                                     * (func_801A0444), the object platFind(3) returned */
     /* 0x5C */ s16 starFade;        /* the fade star's z (func_8014B360). 8014A5C0 */
     /* 0x5E */ s16 starFadeTarget;  /* what `starFade` steps toward. 8014A5C0 */
 } GameState; /* 0x60 */
@@ -2198,12 +2198,12 @@ typedef struct Fog {
 
 /* Quake: one definition for 5 files (8012C5E0, 80165340, 80197360, 8019A990, 801B7B40). The text is src/code_801B7B40.c's. */
 typedef struct Quake {
-    /* 0x00 */ s32 unk00;
+    /* 0x00 */ s32 timer;
     /* 0x04 */ s16 unk04;
     /* 0x06 */ s16 unk06;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ f32 unk0C;
-    /* 0x10 */ s32 unk10;
+    /* 0x08 */ s32 phase;
+    /* 0x0C */ f32 rate;
+    /* 0x10 */ s32 flags;
 } Quake;
 
 /* SurfType: one definition for 5 files (80133E60, 80155B90, 8015C350, 80165340, 801AE510). The text is src/code_8015C350.c's. */
@@ -2223,10 +2223,10 @@ typedef struct LevelBest {
     /* 0x02 */ char name[4];
 } LevelBest; /* 0x06 */
 
-/* WaterBody: one definition for 4 files (8012C5E0, 8018E660, 801A8E30, 801B4010). The text is src/code_801B4010.c's. */
-typedef struct WaterBody {
-    /* 0x00 */ struct WaterBody *prev;
-    /* 0x04 */ struct WaterBody *next;
+/* Water: one definition for 4 files (8012C5E0, 8018E660, 801A8E30, 801B4010). The text is src/code_801B4010.c's. */
+typedef struct Water {
+    /* 0x00 */ struct Water *prev;
+    /* 0x04 */ struct Water *next;
     /* 0x08 */ Actor *actor;    /* moved with the surface (waterUpdate) */
     /* 0x0C */ Box box;         /* waterTestActor hands it to boxContainsRaised */
     /* 0x24 */ Vec3f current;     /* its current, added to what floats in it */
@@ -2234,28 +2234,28 @@ typedef struct WaterBody {
     /* 0x34 */ f32 levelTo;       /* the height it is moving to */
     /* 0x38 */ s16 id;
     /* 0x3A */ s16 unk3A;
-} WaterBody;
+} Water;
 
 /* Stop: one point of a platform's path ("Path_Point", 0x18 bytes, allocated by
  * code_80182090.c's loader, which called it PathPoint). Five files; the text
  * is src/code_80179810.c's.
- * +0x10 is a word: func_801884A4 (code_80182090.c) stores an s16 into it
- * with `sw`; func_8017A6B8 (code_80179810.c) passes it to func_80178134's
+ * +0x10 is a word: landOpPlatPath (code_80182090.c) stores an s16 into it
+ * with `sw`; platPathUpdate (code_80179810.c) passes it to func_80178134's
  * s16 parameter, which cc1 narrows to `lh` of the low half (+0x12, at
  * 0x8017AA20). Both
  * objects are byte-identical so; the s16 at +0x12 they had before cannot
  * give the loader's store. */
 typedef struct Stop {
     /* 0x00 */ Vec3f pos;
-    /* 0x0C */ s16   unk0C;
+    /* 0x0C */ s16   wait;
     /* 0x0E */ u8    pad0E[2];
     /* 0x10 */ s32   unk10;
     /* 0x14 */ s16   unk14;
-    /* 0x16 */ s16   unk16;
+    /* 0x16 */ s16   arriveSfx;
 } Stop;
 
 /* What hangs off Plat+0x38, "Plat_Path" to its allocator (0x5C bytes,
- * func_80182F64 in code_80182090.c): up to twenty stops, a countdown, the
+ * platAddPathPoint in code_80182090.c): up to twenty stops, a countdown, the
  * direction of travel, how many stops there are, the stop being made for and
  * the one last reached, and the speed (the loader sets it: swc1 at
  * 0x80185F7C).
@@ -2268,14 +2268,14 @@ typedef struct Stop {
  * loader's, which counts them up to 20 (`unk55` in four files). */
 typedef struct PlatPath {
     /* 0x00 */ Stop *stops[20];
-    /* 0x50 */ s16   unk50;          /* the countdown; nmeUpdateEvilRobot: lh at 0x801A4EF4, sh at
+    /* 0x50 */ s16   wait;          /* the countdown; nmeUpdateEvilRobot: lh at 0x801A4EF4, sh at
                                       * 0x801A4EC4; levelExitObjUpdate sets it (0x80124A58) */
     /* 0x52 */ u8    pad52[2];
-    /* 0x54 */ s8    unk54;
+    /* 0x54 */ s8    dir;
     /* 0x55 */ u8    numPoints;
-    /* 0x56 */ u8    unk56;
-    /* 0x57 */ u8    unk57;
-    /* 0x58 */ f32   unk58;
+    /* 0x56 */ u8    target;
+    /* 0x57 */ u8    reached;
+    /* 0x58 */ f32   accel;
 } PlatPath; /* 0x5C */
 
 /* Unk80150EA4Obj: one definition for 4 files (8010E0D0, 8011C7F0, 8014F400, 80150110). The text is src/code_80150110.c's. */
@@ -2308,53 +2308,53 @@ typedef struct NmeType {
     /* 0x08 */ s32 points;
 } NmeType;
 
-/* NodeN: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
-typedef struct NodeN {
-    /* 0x00 */ struct NodeN *prev;
-    /* 0x04 */ struct NodeN *next;
-    /* 0x08 */ s16 unk08;
+/* VentNode: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
+typedef struct VentNode {
+    /* 0x00 */ struct VentNode *prev;
+    /* 0x04 */ struct VentNode *next;
+    /* 0x08 */ s16 type;
     /* 0x0A */ s16 id;
-    /* 0x0C */ u8 unk0C;
-    /* 0x0D */ u8 unk0D;
-    /* 0x0E */ u8 unk0E;
-    /* 0x0F */ u8 unk0F;
-    /* 0x10 */ u16 unk10[6];
-    /* 0x1C */ u16 unk1C[6];
-    /* 0x28 */ s16 unk28;
-    /* 0x2A */ s16 unk2A;
-    /* 0x2C */ Vec3f unk2C;
-    /* 0x38 */ Vec3f unk38;
-    /* 0x44 */ Plat *unk44;
+    /* 0x0C */ u8 bulletKind;
+    /* 0x0D */ u8 on;
+    /* 0x0E */ u8 firing;
+    /* 0x0F */ u8 numSpans;
+    /* 0x10 */ u16 offTimes[6];
+    /* 0x1C */ u16 onTimes[6];
+    /* 0x28 */ s16 timer;
+    /* 0x2A */ s16 span;
+    /* 0x2C */ Vec3f dir;
+    /* 0x38 */ Vec3f pos;
+    /* 0x44 */ Plat *plat;
     /* 0x48 */ SfxSlot sfx;
-    /* 0x64 */ Vec3f unk64;
-} NodeN; /* 0x70 */
+    /* 0x64 */ Vec3f sfxPos;
+} VentNode; /* 0x70 */
 
-/* NodeO: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
-typedef struct NodeO {
-    /* 0x00 */ struct NodeO *prev;
-    /* 0x04 */ struct NodeO *next;
-    /* 0x08 */ Vec3f unk08;
-    /* 0x14 */ Vec3f unk14;
-    /* 0x20 */ Plat *unk20;
-    /* 0x24 */ Plat *unk24;
-    /* 0x28 */ s16 unk28;
+/* BuzzerNode: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
+typedef struct BuzzerNode {
+    /* 0x00 */ struct BuzzerNode *prev;
+    /* 0x04 */ struct BuzzerNode *next;
+    /* 0x08 */ Vec3f p0;
+    /* 0x14 */ Vec3f p1;
+    /* 0x20 */ Plat *plat0;
+    /* 0x24 */ Plat *plat1;
+    /* 0x28 */ s16 flags;
     /* 0x2A */ s16 id;
-    /* 0x2C */ u8 unk2C;
-    /* 0x2D */ u8 unk2D;
-    /* 0x2E */ u8 unk2E;
-    /* 0x2F */ u8 unk2F;
-    /* 0x30 */ u8 unk30;
-    /* 0x31 */ u8 unk31;
-    /* 0x32 */ s16 unk32;
-    /* 0x34 */ u16 unk34[6];
-    /* 0x40 */ u16 unk40[6];
-    /* 0x4C */ s16 unk4C;
-    /* 0x4E */ s16 unk4E;
+    /* 0x2C */ u8 r;
+    /* 0x2D */ u8 g;
+    /* 0x2E */ u8 b;
+    /* 0x2F */ u8 jitter;
+    /* 0x30 */ u8 on;
+    /* 0x31 */ u8 lit;
+    /* 0x32 */ s16 numSpans;
+    /* 0x34 */ u16 offTimes[6];
+    /* 0x40 */ u16 onTimes[6];
+    /* 0x4C */ s16 timer;
+    /* 0x4E */ s16 span;
     /* 0x50 */ f32 unk50;
     /* 0x54 */ f32 unk54;
     /* 0x58 */ SfxSlot sfx;
-    /* 0x74 */ Vec3f unk74;
-} NodeO; /* 0x80 */
+    /* 0x74 */ Vec3f mid;
+} BuzzerNode; /* 0x80 */
 
 /* NodeP: one definition for 3 files (801779C0, 8018E660, 801B7B40). The text is src/code_801779C0.c's. */
 typedef struct NodeP {
@@ -2375,17 +2375,17 @@ typedef struct NodeP {
 /* One line of a hint's text and what follows it (0 another line, 1 a new
  * page, 2 the end). The hints are three tables of these, one per language,
  * defined in code_801EAB30.c (D_801EB538, D_801EBB30, D_801EC130);
- * func_801B7B40 (code_801B7B40.c) picks one into D_802AA9D8.
+ * tipListInit (code_801B7B40.c) picks one into gTipLines.
  * Both files called it Cue, which is code_801779C0.c's name for a different
  * record (a music cue, 0x10 bytes); this one is named after the hint-giver
  * it is read for. */
 typedef struct TipLine {
-    /* 0x00 */ u8 *unk00;
-    /* 0x04 */ s32 unk04;            /* lw at 0x801B821C (func_801B80A4) */
+    /* 0x00 */ u8 *text;
+    /* 0x04 */ s32 end;            /* lw at 0x801B821C (tipPanelUpdate) */
 } TipLine; /* 0x08 */
 
 /* A hint-giver, "tip" to its allocator (jalloc(sizeof(Tip), 1, "tip")
- * in code_80182090.c), a node of the registry at 0x802AA918 (ListP): a
+ * in code_80182090.c), a node of the registry at 0x802AA918 (TipList): a
  * position, the plane under it and its height above that plane
  * (code_80182090.c fills both from findFloor, whose out-parameter +0x24
  * is; code_801A6820.c draws its shadow from them), and the sprite it is
@@ -2397,24 +2397,24 @@ typedef struct TipLine {
  * unk18, unk1A, unk20).
  * It is not a NodeP, which the carve of code_801B7B40.c had borrowed for it:
  * +0x4A is not an id here.
- * CHOICE of link names: code_801B7B40.c's and code_801A6820.c's, as NodeO's;
+ * CHOICE of link names: code_801B7B40.c's and code_801A6820.c's, as BuzzerNode's;
  * the other two called +0 `next`. */
 typedef struct Tip {
     /* 0x00 */ struct Tip *prev;
     /* 0x04 */ struct Tip *next;
-    /* 0x08 */ Vec3f unk08;
-    /* 0x14 */ u8    unk14;
-    /* 0x15 */ u8    unk15;
-    /* 0x16 */ s16   unk16;
-    /* 0x18 */ s16   unk18;
+    /* 0x08 */ Vec3f pos;
+    /* 0x14 */ u8    state;
+    /* 0x15 */ u8    heard;
+    /* 0x16 */ s16   timer;
+    /* 0x18 */ s16   hint;
     /* 0x1A */ u8    pad1A[6];
-    /* 0x20 */ f32   unk20;
-    /* 0x24 */ struct ObjPlane *unk24;
+    /* 0x20 */ f32   height;
+    /* 0x24 */ struct ObjPlane *plane;
     /* 0x28 */ u8    pad28[4];
     /* 0x2C */ u8    unk2C;          /* the shadow's opacity: lbu at 0x801A84D8 */
     /* 0x2D */ u8    unk2D;
     /* 0x2E */ u8    pad2E[0x4A];
-    /* 0x78 */ Spr   unk78;
+    /* 0x78 */ Spr   spr;
     /* 0xB0 */ s16   unkB0;
     /* 0xB2 */ u8    padB2[6];
 } Tip; /* 0xB8 */
@@ -2497,7 +2497,7 @@ typedef struct Prim {
  * code_8018E660.c had +0x48 as their `Asset`, which agrees with Texture on
  * everything they reach through it (+0x0E, u16; the picture texFind
  * binds). The loader (code_80182090.c) had s16 at +0x5C and +0x5E: it only
- * hands their addresses to func_801831FC, a two-byte reader; code_8014A5C0.c
+ * hands their addresses to landRead, a two-byte reader; code_8014A5C0.c
  * reads +0x5D and +0x5F as bytes. */
 typedef struct Backdrop {
     /* 0x00 */ struct Backdrop *next;
@@ -2613,7 +2613,7 @@ typedef struct Unk8028F7DC {
  * byte-identical). A struct and not a flat s16 array: in code_801425D0.c's
  * deform loop the outer giv advances by 6 bytes, and the struct is what
  * orders the two halves of the element address as the ROM has them; and in
- * code_80179810.c's func_8017D558 an array-of-arrays row expands the row-base
+ * code_80179810.c's platBuildPlanes an array-of-arrays row expands the row-base
  * load ahead of the column shift where the ROM has the shift first (147/152
  * with `s16 (*)[3]`). */
 typedef struct Tri {
@@ -2643,15 +2643,15 @@ typedef struct { u16 u, v; } Uv;
  * a time through a u8 or s8 pointer, stepping 4. */
 typedef struct MdlMesh {
     /* 0x00 */ s16    count;
-    /* 0x02 */ s16    unk02;
+    /* 0x02 */ s16    numVerts;
     /* 0x04 */ Vec3f *verts;
     /* 0x08 */ Tri   *tris;
     /* 0x0C */ RGBA  *unk0C;
-    /* 0x10 */ Uv    *unk10;
-    /* 0x14 */ Uv    *unk14;
-    /* 0x18 */ RGBA  *unk18;
+    /* 0x10 */ Uv    *uvs;
+    /* 0x14 */ Uv    *uvsSaved;
+    /* 0x18 */ RGBA  *colours2;
     /* 0x1C */ u8     pad1C[4];
-    /* 0x20 */ Texture  **unk20;
+    /* 0x20 */ Texture  **textures;
 } MdlMesh; /* 0x24 shown */
 
 /* A node of a model's tree, 0x40 bytes (code_80191120.c allocates and
@@ -2689,7 +2689,7 @@ typedef struct MdlNode {
     /* 0x34 */ struct MdlNode *child;  /* first child */
     /* 0x38 */ struct MdlNode *next;  /* next sibling */
     /* 0x3C */ struct Hit *hit;      /* a point that rides the node; unk20/unk21 platform
-                                        * numbers func_8017DBA0 looks up */
+                                        * numbers platFind looks up */
 } MdlNode; /* 0x40 */
 
 /* An actor's model (Actor.model): its node tree at +0x0C and its own
@@ -2717,7 +2717,7 @@ typedef struct ActSkel {
  * +0x7C, +0x94, +0x9E: unk058[0].unk18/.unk1C/.flags,
  * unk058[1].unk00/.unk18/.flags).
  * Allocated per actor as "ActCol%d" (code_8019A990.c's note). +0x178 are the
- * objects the actor stands on or touches: func_80179F5C clears whichever of
+ * objects the actor stands on or touches: platDestroy clears whichever of
  * them names a dying platform. shadowsProbe indexes the spheres 1-based
  * (0x34 + i * 0x24 off the record); bulletFire indexes them with a
  * variable (0x801A9354).
@@ -2757,14 +2757,14 @@ typedef struct Ribbon {
 
 /* Chain: code_80179810.c's, and code_80182090.c's rope records (it was
  * that file's PlatRec, the same four members). Ten runs of objects with consecutive ids whose rotations are coupled
- * (func_8017DC10); a zero stiffness ends the table.  The table stops on the
- * byte D_802904D0 starts.  code_80182090.c fills one per rope
+ * (platChainsUpdate); a zero stiffness ends the table.  The table stops on the
+ * byte gPlatList starts.  code_80182090.c fills one per rope
  * (opcode 0x8D: the ids of its first and last plank, the float the script
  * gives it) and clears ten. */
 typedef struct Chain {
     /* 0x00 */ s32 first;
     /* 0x04 */ s32 last;
-    /* 0x08 */ f32 unk08;
+    /* 0x08 */ f32 stiffness;
     /* 0x0C */ s32 unk0C;
 } Chain; /* 0x10 */
 
@@ -2893,21 +2893,21 @@ typedef struct Blk {
     /* 0x0B0 */ u8 *unk0B0;
 } Blk;
 
-/* ListN: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
-typedef struct ListN {
-    /* 0x00 */ NodeN sentinel;
+/* VentList: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
+typedef struct VentList {
+    /* 0x00 */ VentNode sentinel;
     /* 0x70 */ s32 count;
-} ListN;
+} VentList;
 
-/* ListO: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
-typedef struct ListO {
-    /* 0x00 */ NodeO sentinel;
+/* BuzzerList: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
+typedef struct BuzzerList {
+    /* 0x00 */ BuzzerNode sentinel;
     /* 0x80 */ s32 count;
-} ListO;
+} BuzzerList;
 
 /* ListJ: one definition for 2 files (801A8E30, 801B4010). The text is src/code_801B4010.c's. */
 typedef struct ListJ {
-    /* 0x00 */ WaterBody sentinel;
+    /* 0x00 */ Water sentinel;
     /* 0x3C */ s32 count;
 } ListJ;
 
@@ -2924,25 +2924,25 @@ typedef struct ListR {
  * squared distance from the camera (+0xA8, swc1 at 0x8018B744).
  * Ten views in nine files: Garib (three), Node2 (two), NodeCSub, INode,
  * GrpNode, CNode, SubG. The inner list's functions are code_8018B310.c's
- * (func_8018B3FC, func_8018B47C, func_8018B48C). */
+ * (garibGpAdd, garibRingInit, garibGpAddGarib). */
 typedef struct Garib {
     /* 0x00 */ struct Garib *prev;
     /* 0x04 */ struct Garib *next;
-    /* 0x08 */ f32   unk08;          /* fall speed: lwc1/swc1 0x8 throughout func_8018B650 */
+    /* 0x08 */ f32   fallSpeed;          /* fall speed: lwc1/swc1 0x8 throughout garibsUpdate */
     /* 0x0C */ u8    unk0C;
-    /* 0x0D */ s8    unk0D;          /* stored from u8, re-read with lb */
-    /* 0x0E */ u8    unk0E;          /* lbu at 0x801BBEC0 */
+    /* 0x0D */ s8    state;          /* stored from u8, re-read with lb */
+    /* 0x0E */ u8    kind;          /* lbu at 0x801BBEC0 */
     /* 0x0F */ u8    unk0F;
-    /* 0x10 */ f32   unk10;
-    /* 0x14 */ f32   unk14;
-    /* 0x18 */ Spr   unk18;          /* passed to sprAnimStart/AC1C */
-    /* 0x50 */ f32   unk50;
-    /* 0x54 */ struct ObjPlane *unk54;
+    /* 0x10 */ f32   size;
+    /* 0x14 */ f32   sizeTarget;
+    /* 0x18 */ Spr   spr;          /* passed to sprAnimStart/AC1C */
+    /* 0x50 */ f32   height;
+    /* 0x54 */ struct ObjPlane *plane;
     /* 0x58 */ u8    pad58[4];
     /* 0x5C */ u8    unk5C;
     /* 0x5D */ u8    unk5D;
     /* 0x5E */ u8    pad5E[0x4A];
-    /* 0xA8 */ f32   unkA8;
+    /* 0xA8 */ f32   camDistSq;
     /* 0xAC */ u8    padAC[4];
 } Garib; /* 0xB0 */
 
@@ -2954,7 +2954,7 @@ typedef struct Garib {
  * 0x802993A0 (GaribList). Nine views in eight files: GaribGp (two), Group
  * (three), ONode, NodeC, NodeG, CGroup, GaribGroup; code_8018B310.c's list
  * functions had the inner list as a type of its own (Owner, ListD, NodeD:
- * func_8018B48C needs &o->list in a register before its test), which is
+ * garibGpAddGarib needs &o->list in a register before its test), which is
  * GaribRing; the others spelled it flat (unk08, unk0C, unkB8). */
 typedef struct GaribRing {
     /* 0x00 */ Garib sentinel;       /* .prev the last garib, .next the first */
@@ -2966,11 +2966,11 @@ typedef struct GaribGp {
     /* 0x04 */ struct GaribGp *next;
     /* 0x08 */ GaribRing list;
     /* 0xBC */ u8    padBC[4];
-    /* 0xC0 */ Vec3f unkC0;          /* centre */
-    /* 0xCC */ f32   unkCC;          /* radius */
-    /* 0xD0 */ u8    unkD0;
+    /* 0xC0 */ Vec3f centre;          /* centre */
+    /* 0xCC */ f32   radius;          /* radius */
+    /* 0xD0 */ u8    held;
     /* 0xD1 */ u8    unkD1;
-    /* 0xD2 */ s16   unkD2;
+    /* 0xD2 */ s16   id;
     /* 0xD4 */ u8    padD4[4];
 } GaribGp; /* 0xD8 */
 
@@ -2992,17 +2992,17 @@ typedef struct GaribList {
 typedef struct Collect {
     /* 0x000 */ struct Collect *prev;
     /* 0x004 */ struct Collect *next;
-    /* 0x008 */ f32 unk08;
-    /* 0x00C */ u8  unk0C;          /* index into D_801EFD08 */
-    /* 0x00D */ u8  unk0D;
-    /* 0x00E */ s16 unk0E;
-    /* 0x010 */ s16 unk10;          /* collect/respawn timer, func_8018BFA4 */
-    /* 0x012 */ s16 unk12;
+    /* 0x008 */ f32 radiusSq;
+    /* 0x00C */ u8  kind;          /* index into gPowerUpModels */
+    /* 0x00D */ u8  active;
+    /* 0x00E */ s16 time;
+    /* 0x010 */ s16 timer;          /* collect/respawn timer, collectsUpdate */
+    /* 0x012 */ s16 respawn;
     /* 0x014 */ Actor act;          /* actorFree is its destructor */
-    /* 0x0F8 */ f32 unkF8;
+    /* 0x0F8 */ f32 size;
     /* 0x0FC */ s16 unkFC;
-    /* 0x0FE */ s16 unkFE;          /* code_8018E660.c */
-} Collect; /* 0x100: the jalloc size, func_8018DD54 */
+    /* 0x0FE */ s16 tag;          /* code_8018E660.c */
+} Collect; /* 0x100: the jalloc size, collectNew */
 
 typedef struct CollectList {
     /* 0x000 */ Collect sentinel;
@@ -3017,11 +3017,11 @@ typedef struct CollectList {
 typedef struct Spike {
     /* 0x00 */ struct Spike *prev;
     /* 0x04 */ struct Spike *next;
-    /* 0x08 */ Plat *unk08;
+    /* 0x08 */ Plat *plat;
 } Spike; /* 0xC */
 
 /* The spikes' registry. The count comes FIRST, ahead of the sentinel, which
- * is why func_8018E5F0 reaches the sentinel with "+4" where the other
+ * is why spikeListInit reaches the sentinel with "+4" where the other
  * registries use a negative offset off the count's own address. */
 typedef struct SpikeList {
     /* 0x00 */ s32   count;
@@ -3044,14 +3044,14 @@ typedef struct DLink {
  * test, what it is about (a platform id, a variable, a group, a power-up),
  * the value expected, and for the volume kinds a shape at +0x0C ("CamCond",
  * 0x24; code_80182090.c completes the tag, code_8018E660.c reads it as a box
- * or a cylinder). func_8018FF50 evaluates one. Views: Cond (code_80182090.c,
+ * or a cylinder). conditionTest evaluates one. Views: Cond (code_80182090.c,
  * code_8018E660.c), SubB (code_8011C7F0.c). */
 typedef struct Condition {
     /* 0x00 */ DLink links;
-    /* 0x08 */ u8    unk08;
-    /* 0x09 */ u8    unk09;
-    /* 0x0A */ s16   unk0A;
-    /* 0x0C */ struct CamCond *unk0C;
+    /* 0x08 */ u8    kind;
+    /* 0x09 */ u8    subject;
+    /* 0x0A */ s16   value;
+    /* 0x0C */ struct CamCond *volume;
 } Condition; /* 0x10 */
 
 /* What an action carries, "CamAction" (0x18): a position or a single value
@@ -3066,54 +3066,54 @@ typedef struct CamAction {
 
 /* One action of a puzzle, "Action" (0x28): a countdown at +0x08, reloaded
  * from +0x0A (plus a random 0..5 step when flag 0x200 is set) and fired
- * through func_8018E9AC when it reaches zero; -1 is idle. The twelve bytes at
- * +0x14 are read both ways by func_8018E9AC -- as up to six halfwords (lh at
+ * through actionDo when it reaches zero; -1 is idle. The twelve bytes at
+ * +0x14 are read both ways by actionDo -- as up to six halfwords (lh at
  * 0x8018ECB0..0x8018ECD4, lhu at 0x8018EC08) and as a vector (copied whole at
  * 0x8018F114, lwc1 at 0x8018FDC4) -- and the loader fills them either way by
  * kind, so they are a union. Views: NodeG (code_8018E660.c, the text),
  * Action (code_80182090.c), SubA (code_8011C7F0.c). */
 typedef struct Action {
     /* 0x00 */ DLink links;
-    /* 0x08 */ s16   unk08;
-    /* 0x0A */ s16   unk0A;
-    /* 0x0C */ s16   unk0C;
-    /* 0x0E */ s16   unk0E;
-    /* 0x10 */ f32   unk10;
+    /* 0x08 */ s16   timer;
+    /* 0x0A */ s16   delay;
+    /* 0x0C */ s16   kind;
+    /* 0x0E */ s16   target;
+    /* 0x10 */ f32   value;
     /* 0x14 */ union {
         Vec3f vec;
         s16   w[6];
-    } unk14;
-    /* 0x20 */ s32   unk20;
-    /* 0x24 */ CamAction *unk24;
+    } args;
+    /* 0x20 */ s32   flags;
+    /* 0x24 */ CamAction *cam;
 } Action; /* 0x28 */
 
 typedef struct CondList {
     /* 0x00 */ DLink sentinel;
     /* 0x08 */ u8    unk08[8];
     /* 0x10 */ s32   count;
-    /* 0x14 */ s16   unk14;
-    /* 0x16 */ s16   unk16;
+    /* 0x14 */ s16   needed;
+    /* 0x16 */ s16   repeats;
 } CondList; /* 0x18 */
 
 typedef struct ActionList {
     /* 0x00 */ DLink sentinel;
     /* 0x08 */ u8    unk08[0x20];
     /* 0x28 */ s32   count;
-    /* 0x2C */ s32   unk2C;
+    /* 0x2C */ s32   running;
 } ActionList; /* 0x30 */
 
-/* A puzzle, "Puzzle" (0x50, func_8018E738): its conditions and its actions.
+/* A puzzle, "Puzzle" (0x50, puzzleNew): its conditions and its actions.
  * Views: NodeH (code_8018E660.c, code_8011C7F0.c), Puzzle
  * (code_80182090.c). */
 typedef struct Puzzle {
     /* 0x00 */ struct Puzzle *prev;
     /* 0x04 */ struct Puzzle *next;
-    /* 0x08 */ CondList   unk08;
-    /* 0x20 */ ActionList unk20;
+    /* 0x08 */ CondList   conds;
+    /* 0x20 */ ActionList actions;
 } Puzzle; /* 0x50 */
 
 /* The puzzles' registry at 0x802994B0, count behind the sentinel (and the
- * 100-entry table func_8018E6F8 clears alongside it). */
+ * 100-entry table puzzleListInit clears alongside it). */
 typedef struct PuzzleList {
     /* 0x00 */ Puzzle sentinel;
     /* 0x50 */ s32    count;
@@ -3175,18 +3175,18 @@ typedef struct Lights {
  * 0x80299210 (WindList). The links are at +0x34/+0x38 rather than at the
  * head, which is why the list's sentinel has to be the whole record: the
  * list code dereferences (Wind *)&list, 0x34 bytes below the head pointer
- * (the "-0x3C" in func_8018A9D0 and func_8018A9F8). Four views: code_8018A9D0.c's
+ * (the "-0x3C" in windListInit and windAdd). Four views: code_8018A9D0.c's
  * Node (the text), code_8018E660.c's Node, code_80182090.c's Wind (the
  * loader; it only takes members' addresses, so its f32 at +0x24 and +0x30
  * do not decide them: code_8018A9D0.c compares +0x24 with 1 as an integer),
  * code_8011C7F0.c's NodeF (which walks +0x34; `prev` here). */
 typedef struct Wind {
-    /* 0x00 */ f32   unk00[3];
-    /* 0x0C */ f32   unk0C[3];
+    /* 0x00 */ f32   corner[3];
+    /* 0x0C */ f32   size[3];
     /* 0x18 */ Vec3f dir;
-    /* 0x24 */ s32   unk24;
-    /* 0x28 */ f32   unk28;
-    /* 0x2C */ f32   unk2C;
+    /* 0x24 */ s32   on;
+    /* 0x28 */ f32   strength;
+    /* 0x2C */ f32   falloff;
     /* 0x30 */ s32   id;
     /* 0x34 */ struct Wind *prev;
     /* 0x38 */ struct Wind *next;
@@ -3202,13 +3202,13 @@ typedef struct WindList {
 } WindList;
 
 /* The hint-givers' registry, 0x802AA918 (code_801B7B40.c). The count is a
- * member: func_801B7BD0 is byte-exact only so (the measurement is there). */
-typedef struct ListP {
+ * member: tipAdd is byte-exact only so (the measurement is there). */
+typedef struct TipList {
     /* 0x00 */ Tip sentinel;
     /* 0xB8 */ s32 count;
-} ListP;
+} TipList;
 
-/* One cross-section of a motion-blur trail (NodeQ): its two ends and their
+/* One cross-section of a motion-blur trail (BlurTrail): its two ends and their
  * two alphas. code_801B7B40.c called it Seg, a name five other files use for
  * records of their own. */
 typedef struct BlurSeg {
@@ -3219,9 +3219,9 @@ typedef struct BlurSeg {
 } BlurSeg; /* 0x1C */
 
 /* The motion-blur trail, "Blur" to its allocator, and a node of the list at
- * 0x802AA9E0 (ListQ): a ring of fifteen cross-sections and two buffers of the
+ * 0x802AA9E0 (BlurList): a ring of fifteen cross-sections and two buffers of the
  * thirty vertices they are drawn from. The two buffers are one [2][30] array:
- * func_801BA84C picks one with unk570 * 0x1E0, and func_801BA5BC fills both
+ * blurDraw picks one with unk570 * 0x1E0, and blurClear fills both
  * the same way spelled either way. The first vertex array sits at 0x1B0, four
  * bytes past the end of the cross-sections, by the Vtx union's alignment.
  * code_801B7B40.c draws them; code_80165340.c allocates two for the player
@@ -3229,9 +3229,9 @@ typedef struct BlurSeg {
  * NOT RECONCILED with Blur below: code_80182090.c allocates a platform's as
  * 0x580 bytes and writes an f32 at 0x578, while the list head's count is at
  * +0x578 (0x802AAF58), so the node type stops where the head's does. */
-typedef struct NodeQ {
-    /* 0x000 */ struct NodeQ *prev;
-    /* 0x004 */ struct NodeQ *next;
+typedef struct BlurTrail {
+    /* 0x000 */ struct BlurTrail *prev;
+    /* 0x004 */ struct BlurTrail *next;
     /* 0x008 */ BlurSeg unk008[15];
     /* 0x1B0 */ Vtx unk1B0[2][30];
     /* 0x570 */ u8 unk570;
@@ -3242,13 +3242,13 @@ typedef struct NodeQ {
     /* 0x575 */ u8 unk575;
     /* 0x576 */ u8 unk576;
     /* 0x577 */ u8 unk577;
-} NodeQ; /* 0x578 */
+} BlurTrail; /* 0x578 */
 
 /* The trails' registry, 0x802AA9E0 (code_801B7B40.c). */
-typedef struct ListQ {
-    /* 0x000 */ NodeQ sentinel;
+typedef struct BlurList {
+    /* 0x000 */ BlurTrail sentinel;
     /* 0x578 */ s32 count;
-} ListQ;
+} BlurList;
 
 /* Level: one definition for 3 files (80118B70, 8011C7F0, 8012C5E0). Merged by notes/reconcile/unify.py from the members each file's code reaches; each member names the first file that does. */
 typedef struct Level {
@@ -3263,10 +3263,10 @@ typedef struct Level {
 
 /* PlatFan: one definition for 3 files (8018A9D0, 80182090, 8018E660). The text is src/code_8018A9D0.c's. */
 typedef struct PlatFan {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ s16   unk0C;
+    /* 0x00 */ Vec3f dir;
+    /* 0x0C */ s16   on;
     /* 0x0E */ u8    pad0E[2];
-    /* 0x10 */ f32   unk10;
+    /* 0x10 */ f32   strength;
     /* 0x14 */ f32   unk14;
     /* 0x18 */ f32   unk18;
     /* 0x1C */ f32   unk1C;
@@ -3276,23 +3276,23 @@ typedef struct PlatFan {
 typedef struct PlatTele {
     /* 0x00 */ f32   unk00[3];
     /* 0x0C */ s16   unk0C;
-    /* 0x0E */ s16   unk0E;
+    /* 0x0E */ s16   on;
     /* 0x10 */ u16   unk10;
     /* 0x12 */ u16   unk12;
-    /* 0x14 */ Plat *unk14;
+    /* 0x14 */ Plat *target;
 } Tele;
 
 /* ObjRest: one definition for 7 files (80165340, 8011C7F0, 80179810, 80182090, 8018E660, 801A6820, 801AE510). Merged by notes/reconcile/unify.py from the members each file's code reaches; each member names the first file that does. */
 typedef struct PlatRest {
     /* 0x00 */ u8 pad00[0x2];
-    /* 0x02 */ s16 unk02; /* 80165340 */
-    /* 0x04 */ Vec3f unk04; /* 8011C7F0 */
+    /* 0x02 */ s16 countdown; /* 80165340 */
+    /* 0x04 */ Vec3f camPos; /* 8011C7F0 */
     /* 0x10 */ f32 unk10; /* 801A6820 */
-    /* 0x14 */ s16 unk14; /* 8011C7F0 */
+    /* 0x14 */ s16 armed; /* 8011C7F0 */
     /* 0x16 */ u8 pad16[0x1];
     /* 0x17 */ u8 unk17; /* 80182090 */
-    /* 0x18 */ f32 unk18; /* 80179810 */
-    /* 0x1C */ f32 unk1C; /* 80179810 */
+    /* 0x18 */ f32 sizeTarget; /* 80179810 */
+    /* 0x1C */ f32 facing; /* 80179810 */
 } ObjRest; /* 0x20 */
 
 /* MenuItem: one definition for 6 files (8010E0D0, 80110520, 80112830, 80114740, 80117020, 80118B70). The text is src/code_80112830.c's. */
