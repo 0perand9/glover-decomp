@@ -62,9 +62,6 @@ typedef struct ObjPlane {
 } Poly;
 
 
-extern Fog gFog;
-/* The colour table (screen.c), RGBA per entry. */
-extern u8 D_801ED40C[][4];
 
 /* This object's .data, in the ROM's order: the cap on what floats' upward
  * step, the particle kind waterUpdate throws off actors' planes and the push

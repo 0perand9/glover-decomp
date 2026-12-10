@@ -38,6 +38,7 @@
 #include "particle.h"
 #include "platform.h"
 #include "player.h"
+#include "prof.h"
 #include "records.h"
 #include "screen.h"
 #include "shadow.h"
@@ -167,7 +168,6 @@ extern u8      gMicrocodeDefault;
 extern u8      D_801EC7E4;
 extern u8      gVtxBufs[];
 extern u8     *gVtxHead;
-extern Fog     gFog;
 extern Gfx    *gDisplayListHead;
 extern s32     D_80289310;
 extern Elem    D_8029999C[];
@@ -178,9 +178,6 @@ extern u8      D_80290374[];
 extern Vec3fG  gMdlScale[];
 extern Actor  *gDrawActor;
 
-extern void profStart(s32, u8 *);
-extern void profStop(s32);
-extern void ballPlaceHitMarks(void);
 extern void func_801C61A0(f32 *m, f32 x, f32 y, f32 z);
 extern void func_801C5F20(f32 *m, f32 x, f32 y, f32 z);
 extern void quatToMtx(Quat *q, f32 *m);

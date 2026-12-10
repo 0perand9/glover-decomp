@@ -61,11 +61,6 @@ struct ObjPlane {
     /* 0x74 */ u8    surf;          /* the surface kind */
 }; /* 0x78 */
 
-/* Three of the pictures src/game/game.c binds: "newshadow.bmp",
- * "blastring.bmp" and "gloveprnt.bmp". A record's unk08 is one of them. */
-extern Texture *gTexShadow;
-extern Texture *gTexBlastRing;
-extern Texture *gTexGlovePrint;
 /* A footprint's opacity on the surfaces that take a full one, and the grey
  * it is drawn in there: this object's, but not defined here
  * (notes/matching/shadow.md). */
@@ -76,7 +71,6 @@ FootprintList gFootprints;
 extern u8 gFootprintGrey;
 
 extern Gfx *gDisplayListHead;
-extern Fog  gFog;
 
 f32 findFloor(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *col);
 

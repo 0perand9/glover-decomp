@@ -5,6 +5,7 @@
 #include "ball.h"
 #include "bullet.h"
 #include "camera.h"
+#include "cheat.h"
 #include "collide.h"
 #include "debug.h"
 #include "draw.h"
@@ -84,10 +85,7 @@ extern char D_802846F8[];
 extern Ent gLevels[];
 
 extern u32 strlen(const char *s);
-extern void colourPuffRing(Vec3f *v);
-extern void ballHit(void);
 
-extern void cheatCodeDraw(void);
 extern s32 sprintf(void *buf, void *fmt, ...);
 
 static void debugControls(void);

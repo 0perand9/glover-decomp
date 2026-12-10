@@ -54,7 +54,6 @@ extern Vtx *gVtxHead;
 
 
 extern Gfx *gDisplayListHead;
-extern Fog gFog;
 
 
 extern s32 sprintf(void *buf, void *fmt, ...);
