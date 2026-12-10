@@ -345,7 +345,7 @@ void cheatThrow(u8 id, u8 show) {
         }
         break;
     case CHEAT_DEATH_SPELL:
-        if (gPlayerStats[6] != 0) {
+        if (gPlayerStats[PSTAT_POWERUP(POWERUP_DEATH)] != 0) {
             on = 0;
             powerUpEnd(POWERUP_DEATH);
         } else {
@@ -354,7 +354,7 @@ void cheatThrow(u8 id, u8 show) {
         }
         break;
     case CHEAT_FROG_SPELL:
-        if (gPlayerStats[7] != 0) {
+        if (gPlayerStats[PSTAT_POWERUP(POWERUP_FROG)] != 0) {
             on = 0;
             powerUpEnd(POWERUP_FROG);
         } else {
@@ -363,7 +363,7 @@ void cheatThrow(u8 id, u8 show) {
         }
         break;
     case CHEAT_HERCULES:
-        if (gPlayerStats[9] != 0) {
+        if (gPlayerStats[PSTAT_POWERUP(POWERUP_HERCULES)] != 0) {
             on = 0;
             powerUpEnd(POWERUP_HERCULES);
         } else {
@@ -372,16 +372,16 @@ void cheatThrow(u8 id, u8 show) {
         }
         break;
     case CHEAT_SPEEDUP:
-        if (gPlayerStats[10] != 0) {
+        if (gPlayerStats[PSTAT_POWERUP(POWERUP_FAST)] != 0) {
             on = 0;
-            gPlayerStats[10] = 1;
+            gPlayerStats[PSTAT_POWERUP(POWERUP_FAST)] = 1;
         } else {
             on = 1;
             powerUpStart(POWERUP_FAST, 1000);
         }
         break;
     case CHEAT_BOOMERANG_BALL:
-        if (gPlayerStats[18] != 0) {
+        if (gPlayerStats[PSTAT_POWERUP(POWERUP_BOOMER)] != 0) {
             on = 0;
             powerUpEnd(POWERUP_BOOMER);
         } else {
@@ -390,7 +390,7 @@ void cheatThrow(u8 id, u8 show) {
         }
         break;
     case CHEAT_VANISH_BALL:
-        if (gPlayerStats[19] != 0) {
+        if (gPlayerStats[PSTAT_POWERUP(POWERUP_VANISH)] != 0) {
             on = 0;
             powerUpEnd(POWERUP_VANISH);
         } else {
