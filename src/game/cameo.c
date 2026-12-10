@@ -21,6 +21,7 @@
 #include "anim.h"
 #include "ball.h"
 #include "bullet.h"
+#include "collect.h"
 #include "cameo.h"
 #include "camera.h"
 #include "collide.h"
@@ -111,7 +112,7 @@ void cameoStart(s32 index) {
     if (gGameState[0].level == LEVEL_HUB_1 && (gGameState[0].prevLevel == LEVEL_CAVE || gGameState[0].prevLevel == LEVEL_ASSAULT_COURSE)) {
         return;
     }
-    if (gControlMode == 0) {
+    if (gControlMode == CONTROL_MODE_LOOK) {
         lookViewExit();
     }
     seq = gCameos.head.next;
@@ -211,7 +212,7 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
         sfxPlay(0xF8, 200, 0x80, 0x80);
         break;
     case CAMEO_OP_ANIMATE:
-        if (step->target == 0) {
+        if (step->target == CAMEO_TARGET_PLAYER) {
             actor = &gPlayerActor;
             gPlayer.stateLock = 2;
         } else {
@@ -232,13 +233,13 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
     case CAMEO_OP_CAMERA:
         gCamera.unk1B4 = 0;
         switch (step->target) {
-        case -1:
+        case CAMEO_TARGET_SELF:
             gCameoSavedCamFollow = gCamera.follow;
             gCameoSavedCamFollowVel = gCamera.lead;
             gCamera.follow = &step->arg.v;
             gCamera.lead = &gVec3Zero;
             break;
-        case 0:
+        case CAMEO_TARGET_PLAYER:
             gCamera.follow = &gPlayerActor.pos;
             gCamera.lead = &gPlayerActor.vel;
             break;
@@ -252,7 +253,7 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
         }
         break;
     case CAMEO_OP_TURN:
-        if (step->target == -1) {
+        if (step->target == CAMEO_TARGET_SELF) {
             d.x = sinf(gCamEye.rot.y - 1.570796327) * step->arg.f;
             d.y = 0.0f;
             d.z = cosf(gCamEye.rot.y - 1.570796327) * step->arg.f;
@@ -260,7 +261,7 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
             gCamEye.vel.y += d.y;
             gCamEye.vel.z += d.z;
         } else {
-            if (step->target == 0) {
+            if (step->target == CAMEO_TARGET_PLAYER) {
                 actor = &gPlayerActor;
             } else {
                 actor = &gNmes[step->target - 1].actor;
@@ -285,7 +286,7 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
         case -7:
             pos = &gNmes[1].actor.pos;
             pclSpawn(PCL_POPB, &step->arg.v, &gVec3Zero, 0, 0);
-            pclBurst(&step->arg.v, 5, 0x13);
+            pclBurst(&step->arg.v, 5, PCL_STAR);
             for (i = 0; i < 10; i++) {
                 d.x = randInt(11) - 5;
                 d.z = randInt(11) - 5;
@@ -303,7 +304,7 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
             gGameState[0].exitObj = NULL;
             return;
         case -5:
-            gNmes[(s32)step->arg.f - 1].actor.flags &= ~0x11;
+            gNmes[(s32)step->arg.f - 1].actor.flags &= ~(ACTOR_FLAG_GRAVITY | ACTOR_FLAG_HIT_WORLD);
             gPlayer.unk3C0.owner = &gNmes[(s32)step->arg.f - 1].actor;
             gNmes[(s32)step->arg.f - 1].actor.anim->frame = 184.0f;
             gNmes[(s32)step->arg.f - 1].actor.anim->speed = 0.0f;
@@ -311,12 +312,12 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
             pos = &gPlayer.unk3C0.pos;
             break;
         case -4:
-            gNmes[(s32)step->arg.f - 1].actor.flags |= 0x11;
+            gNmes[(s32)step->arg.f - 1].actor.flags |= ACTOR_FLAG_GRAVITY | ACTOR_FLAG_HIT_WORLD;
             gPlayer.unk3C0.owner = &gPlayerActor;
             pos = &gPlayer.unk3C0.pos;
-            pclBurst(pos, 5, 0x13);
+            pclBurst(pos, 5, PCL_STAR);
             break;
-        case -2:
+        case CAMEO_TARGET_CAMERA:
             gCamera.unk1B4 = 0;
             if (step->frame == 1) {
                 gCameoCamPos = *gCamera.follow;
@@ -325,11 +326,11 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
             }
             pos = &gCameoCamPos;
             break;
-        case -1:
+        case CAMEO_TARGET_SELF:
             pos = &gCamEye.pos;
             gCamera.unk1A4 = 2;
             break;
-        case 0:
+        case CAMEO_TARGET_PLAYER:
             pos = &gPlayerActor.pos;
             break;
         default:
@@ -353,14 +354,14 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
             }
             if (step->length == -1) {
                 step->done = 1;
-                if (step->target == -1) {
+                if (step->target == CAMEO_TARGET_SELF) {
                     gCamera.unk1A4 = 1;
                 }
             }
         } else {
             vec3AccScaled(pos, &d, step->speed / dist);
         }
-        if (step->target == -2) {
+        if (step->target == CAMEO_TARGET_CAMERA) {
             vecXZCopy(&gCamera.lookAt.pos, &gCameoCamPos);
             gCamera.lookAt.pos.y = gCamera.unk0EC = gCamera.follow->y + gCamera.unk0E8;
             if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
@@ -382,7 +383,7 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
             actor = &gNmes[step->arg.s.unk00 - 1].actor;
         }
         switch (step->target) {
-        case -2:
+        case CAMEO_TARGET_CAMERA:
             if (step->frame == 1) {
                 gCameoCamPos = *gCamera.follow;
                 gCamera.lead = &gVec3Zero;
@@ -390,11 +391,11 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
             }
             pos = &gCameoCamPos;
             break;
-        case -1:
+        case CAMEO_TARGET_SELF:
             pos = &gCamEye.pos;
             gCamera.unk1A4 = 2;
             break;
-        case 0:
+        case CAMEO_TARGET_PLAYER:
             pos = &gPlayerActor.pos;
             gPlayerActor.owner = actor;
             gPlayer.releaseTimer = 0;
@@ -410,14 +411,14 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
     if (step->frame == step->length || (step->length < -1 && seq->insts[-step->length]->done != 0)) {
         step->done = 1;
         if (step->op == CAMEO_OP_CAMERA) {
-            if (step->target == -1) {
+            if (step->target == CAMEO_TARGET_SELF) {
                 gCamera.follow = gCameoSavedCamFollow;
                 gCamera.lead = gCameoSavedCamFollowVel;
             }
             gCamera.unk1B4 = 1;
-        } else if (step->op == CAMEO_OP_MOVE && step->target == -1) {
+        } else if (step->op == CAMEO_OP_MOVE && step->target == CAMEO_TARGET_SELF) {
             gCamera.unk1A4 = 1;
-        } else if (step->op == CAMEO_OP_MOVE && step->target == -2) {
+        } else if (step->op == CAMEO_OP_MOVE && step->target == CAMEO_TARGET_CAMERA) {
             gCamera.unk1B4 = 1;
         } else if (step->op == CAMEO_OP_ATTACH) {
         } else if (step->op == CAMEO_OP_FLAG_ENEMY) {
@@ -466,10 +467,10 @@ void presentUpdate(void) {
             gBall.pos.x = gPlayerActor.pos.x;
             gBall.pos.y = gPlayerActor.pos.y - 0.5;
             gBall.pos.z = gPlayerActor.pos.z;
-            gBall.flags |= 0x19;
+            gBall.flags |= ACTOR_FLAG_GRAVITY | ACTOR_FLAG_HIT_ACTORS | ACTOR_FLAG_HIT_WORLD;
             playerSetState(PLAYER_STATE_ON_BALL);
-            pclBurst(&gPlayerActor.pos, 6, 0x13);
-            pclBurst(&gBall.pos, 8, 0x15);
+            pclBurst(&gPlayerActor.pos, 6, PCL_STAR);
+            pclBurst(&gBall.pos, 8, PCL_PUFF);
         } else if (gPlayerActor.stats->state == PLAYER_STATE_ON_BALL && gPlayer.stateFrames == 10) {
             powerUpStart(-1, -1);
             gBall.col->spheres[0].unk1C = 15.0f;
@@ -478,7 +479,7 @@ void presentUpdate(void) {
     if (gModeFrames == 199) {
         vecXZCopy(&gPlayerActor.pos, &gCamEye.pos);
     } else if (gModeFrames == 100) {
-        powerUpStart(7, -1);
+        powerUpStart(POWERUP_BOWLING, -1);
         gBall.col->spheres[0].unk1C = 15.0f;
     }
 }
