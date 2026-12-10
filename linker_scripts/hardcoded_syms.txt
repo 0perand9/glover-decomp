@@ -8,24 +8,6 @@
  * "%lo(D_80106138 + 0x4)" assemble to identical bytes.
  */
 
-/* Two f64 constants in the main data blob, used by textReset. */
-D_8010613C = 0x8010613C;
-D_80106144 = 0x80106144;
-
-/* Interior float constants referenced by levelUpdate; splat names only
- * the base of each rodata run, so these addresses have no symbol. */
-D_80105D34 = 0x80105D34;
-D_80105D3C = 0x80105D3C;
-
-/* Three f64 constants in measureRetrace's pool. They sit at 4-aligned (not
- * 8-aligned) addresses, which is why the ROM loads each as a pair of lwc1
- * rather than one ldc1; splat only labelled the 8-aligned neighbours, so the
- * doubles themselves are reachable only as "D_80105CF0 + 0x4" and friends.
- * Values: 4294967296.0 (2^32), 50.0, 60.0. */
-D_80105CF4 = 0x80105CF4;
-D_80105CFC = 0x80105CFC;
-D_80105D04 = 0x80105D04;
-
 /* Sentinel node heading the third of the three intrusive lists that
  * func_8015C758 self-links. Unlike its two siblings (D_8026A058, D_8026A148)
  * splat never saw a reference to its base address, only to interior fields. */
