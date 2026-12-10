@@ -73,7 +73,6 @@ typedef struct ObjPlane {
 #define STICK_MAX       0x4F /* a stick axis is clamped to +-STICK_MAX */
 #define STICK_DEAD_ZONE 5
 #define OS_EVENT_SI     5    /* the SDK's event number (os.h) */
-#define CONT_NO_RESPONSE_ERROR 0x8 /* OSContStatus.errno (os_cont.h) */
 
 /* .data, in the ROM's order (notes/matching/input.md).
  * The view mode: 0 is the look-around view, 1 and 2 the ordinary ones. */

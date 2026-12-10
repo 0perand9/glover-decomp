@@ -32,6 +32,28 @@ typedef struct {
     /* 0x4 */ u8  errno;
 } OSContPad;
 
+/* The button masks, for OSContPad.button (src/game/input.c's sPadButtonMasks
+ * holds fourteen of them). */
+#define A_BUTTON     0x8000
+#define B_BUTTON     0x4000
+#define Z_TRIG       0x2000
+#define START_BUTTON 0x1000
+#define U_JPAD       0x0800
+#define D_JPAD       0x0400
+#define L_JPAD       0x0200
+#define R_JPAD       0x0100
+#define L_TRIG       0x0020
+#define R_TRIG       0x0010
+#define U_CBUTTONS   0x0008
+#define D_CBUTTONS   0x0004
+#define L_CBUTTONS   0x0002
+#define R_CBUTTONS   0x0001
+
+/* OSContStatus.errno and the EEPROM calls' result: no device answered
+ * ("addiu $v0, $zero, 0x8" at 0x801CFCF0 and 0x801D00BC; input.c tests it
+ * against each port's status). src/libultra/io/controller.h repeats it. */
+#define CONT_NO_RESPONSE_ERROR 0x8
+
 
 /* The functions. Each prototype is its definition's own first line (the file
  * is named), on one line; the game's files and the library both see it. A
