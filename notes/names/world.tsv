@@ -495,3 +495,4 @@ member	unk12	life	Weather	each drop's life is this plus 0 or 1
 #member	unk0F	flash	Weather	weatherUpdate: a lightning strike's countdown, the screen flashed every other frame; cameo.c sets it
 #member	unk10	velX	Weather	debrisSpawn's x velocity for each drop
 #member	unk11	velY	Weather	debrisSpawn's y velocity for each drop
+#var	D_80299394	gLastGaribTotal	-	only game.c uses it: levelEndSave copies the level's garib total (the next word, gGaribTotal, which it reads as [1]) into [0] and clears the total; the end screen prints [0] as "%4d/%d" beside gPlayerStats[1]

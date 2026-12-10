@@ -38,7 +38,23 @@ per-frame updates run from levelUpdate; freeing is flow's.
    modify "the last object". The script's warnings name its keywords:
    POINTS, PARENTTAG, TELEPORT, ORBITPAUSE/ORBITFLIP, SPINPAUSE/SPINFLIP,
    LOOKATHAND/LOOKATBALL/LOOKATPOINT/GOFORWARDS, AND/OR/NUMTIMES/ANY,
-   CONDITION, ACTION, PUZZLE.
+   CONDITION, ACTION, PUZZLE. landload.c's `enum LandOp` names the opcodes.
+   Op 0xA9 is the level's gravity (read into gGravity), not a fade distance.
+
+   **Op 0x02 (the ball's start) skips its position sometimes, and that is
+   harmless in the shipped scripts** (checked 2026-12-10). It reads a kind,
+   then the 12-byte position only if gSavedBallLevel is not this level and
+   (kind != 2 or the save slot's unk12 == unk13). The skip does happen:
+   gSavedBallLevel is set to the hub levels, the cave (8) and the wayroom
+   (0x2A) when the ball is left there, and every one of those scripts has op
+   0x02 (HUB2..7, CAVE, WAYROOM with kind 2). Walking all 48 scripts in
+   assets_dump/rom_files/landscapes/ with the operand sizes landload.c and
+   NMEInitInstruction read (normal paths) reaches LAND_OP_END in every one,
+   and in all 22 uses of op 0x02 none of the six halfwords of the position is
+   an opcode any handler knows (the (0, -5000, 0) of the hubs is 0000 0000
+   C59C 4000 0000 0000). An unknown opcode reads nothing, so the walk is back
+   in step at the next real opcode. A script with a position whose words
+   happen to be an opcode would break; none does.
 3. After the script: actors get their collision planes ("Obj_Planes"), a
    platform with no moving block gets flag 0x20000 (static), pickups, garibs
    and tips get their ground height and plane (func_8015B524), each garib

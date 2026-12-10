@@ -914,7 +914,7 @@ extern void backdropLink(Backdrop *node);
 extern void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
 
 /* The opcode handler for level scenery: ambient sounds (0xBD, 0xBE), the
- * fade distance (0xA9), a hint-giver (0xBB), lights (0x97, 0x98), the
+ * gravity (0xA9, read straight into gGravity), a hint-giver (0xBB), lights (0x97, 0x98), the
  * player's, ball's and camera's starts (1, 2, 3), fog (0xA5), camera
  * collision spheres (0xBF), background and land actors (0x91, 0x92, 0xBC)
  * with their orientation (0x93) and scale (0x94), wind (0x8C), water (0xA0)
@@ -1051,6 +1051,15 @@ static s32 landOpScenery(s16 arg0, u8 **pp) {
         gPlayerActor.pos = gPlayerStart;
         return 1;
     }
+    /* The ball's position is read only when it is used: with the ball's
+     * checkpoint saved in this level, or a kind-2 start in a slot where
+     * unk12 != unk13, its twelve bytes stay in the stream and are read as
+     * six opcodes. That happens (the hubs, the cave and the wayroom all have
+     * this opcode and are where gSavedBallLevel points), and it is harmless
+     * in the shipped scripts: in all 22 uses of the opcode in the 48 scripts
+     * none of the six halfwords is an opcode a handler knows, and an
+     * unknown opcode reads no operands, so the walk is back in step at the
+     * next real opcode (notes/subsystems/world.md). */
     if (arg0 == LAND_OP_BALL_START) {
         landRead(sp28, pp, 2);
         if (gSavedBallLevel != gGameState[0].level) {
