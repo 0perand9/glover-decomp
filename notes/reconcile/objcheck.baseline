@@ -449,7 +449,7 @@
 ".rodata": "1 2 314 16 3ac07feb44bd1ec0",
 ".text": "1 6 67bc 16 525ce97ef0db8374"
 },
-"symbols": "32 1fc17aa87654920a"
+"symbols": "17 f462eb3a9cd04de3"
 },
 "build/src/game/crc.c.o": {
 "functions": {

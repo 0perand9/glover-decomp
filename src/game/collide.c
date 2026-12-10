@@ -40,10 +40,12 @@
  * this object references most of it and its last four words alone. The
  * three bytes at 0x801ED685 are cc1's `.align 2`.
  *
- * include/collide.h declares the first five. */
+ * include/collide.h declares gGravity, gCollideRecordOnly, gSphereOffset,
+ * gSpherePos and gSurfTypes; src/game/player.c declares gContactCount
+ * itself. The other three are this file's alone and static. */
 f32 gGravity = 1.2f;
 u8 gCollideRecordOnly = 0;
-f32 gSweepSteps = 10.0f;
+static f32 gSweepSteps = 10.0f;
 /* Two tables of eight vectors (0x60 bytes each, the distance to the next).
  * src/game/collect.c reaches [3] of the second at 0x801ED710. */
 Vec3f gSphereOffset[8] = {
@@ -90,9 +92,9 @@ SurfType gSurfTypes[14] = {
  * sphere that hit an edge, gImpactCount touched in all. src/game/player.c
  * reads the first as an s32. */
 u32 gContactCount = 0;
-u32 gBounceCount = 0;
-u32 gEdgeSphere = 0;
-s32 gImpactCount = 0;
+static u32 gBounceCount = 0;
+static u32 gEdgeSphere = 0;
+static s32 gImpactCount = 0;
 
 /* RUN 26'S OBJECT, WHOLE: vram [0x80155B90, 0x8015C34C), 13 functions.
  *
@@ -202,11 +204,11 @@ extern f32 sqrtf(f32);
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
 f32 findFloor(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3);
-f32 polyFloorDist(Vec3f *arg0, Poly *arg1, f32 *arg2, f32 arg3);
+static f32 polyFloorDist(Vec3f *arg0, Poly *arg1, f32 *arg2, f32 arg3);
 void polyInit(Poly *arg0);
 void polyUpdate(Poly *arg0);
 void vec3Reflect(Vec3f *arg0, Vec3f *arg1);
-f32 polyEdgeDist(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3);
+static f32 polyEdgeDist(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3);
 
 extern void quatToMtx(Quat *q, f32 *m);
 void polyDropSharedEdges(s32 n, Poly *polys, s32 i);
@@ -808,20 +810,23 @@ void polyDropSharedEdges(s32 n, Poly *polys, s32 i) {
  * gEntrySpeedXZ), the sum of the bounces (gBounceSum) and the platforms' push
  * (gPlatPush).  gCollideRecordOnly is set for the camera's two actors, which only
  * record. */
-/* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x8028F880,
+/* THIS OBJECT'S UNINITIALISED VARIABLES: its .bss, vram [0x8028F880,
  * 0x8028F8D4), defined here in address order (their first declarations;
- * COMM_IN_ORDER keeps it; the header declares none). Every gap is the
- * global ladder's (notes/DATA_HIGH_EXTENTS.md). */
-Poly *gPrevContacts[4];
-Vec3f gEdgeHit;
-Poly *D_8028F89C;
-Vec3f gEntryPos;
+ * COMM_IN_ORDER keeps it; no header declares them). Every gap is the
+ * global ladder's (notes/DATA_HIGH_EXTENTS.md). All are this file's alone
+ * and static except gBounceSum: a static's alignment is the largest power of
+ * two dividing its size, at most 4 (notes/BSS_ALIGNMENT.md), which would put
+ * it at 0x8028F8AC; it is at 0x8028F8B0, on the global ladder's 8. */
+static Poly *gPrevContacts[4];
+static Vec3f gEdgeHit;
+static Poly *D_8028F89C;
+static Vec3f gEntryPos;
 Vec3f gBounceSum;
-Poly *gEdgePoly;
-f32 gEdgeDist;
-f32 gEntrySpeedXZ;
-Vec3f gPlatPush;
-s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat);
+static Poly *gEdgePoly;
+static f32 gEdgeDist;
+static f32 gEntrySpeedXZ;
+static Vec3f gPlatPush;
+static s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat);
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define IMPACT(a, k) \
@@ -1189,7 +1194,7 @@ __inline void vec3Reflect(Vec3f *arg0, Vec3f *arg1) {
     vec3Normalize(arg0);
 }
 
-f32 polyEdgeDist(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3) {
+static f32 polyEdgeDist(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3) {
     Vec3f d;
     f32 t;
     f32 dist;
@@ -1321,7 +1326,7 @@ f32 atan2Table(f32 y, f32 x);
  *  - bounced is cleared and res set in that order at the top, and in the
  *    spin axis loop the zero test comes first (the ROM's `bnel` takes the
  *    non-zero arm). */
-s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
+static s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
     Vec3f pos;
     Vec3f proj;
     Vec3f hit;
@@ -1908,7 +1913,7 @@ f32 findFloor(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
     return dist;
 }
 
-f32 polyFloorDist(Vec3f *arg0, Poly *arg1, f32 *arg2, f32 arg3) {
+static f32 polyFloorDist(Vec3f *arg0, Poly *arg1, f32 *arg2, f32 arg3) {
     f32 t;
     f32 u;
     f32 v;
