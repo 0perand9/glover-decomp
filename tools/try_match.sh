@@ -27,15 +27,20 @@ AS_OPT=${AS_OPT:--O1}
 # li.s inline as lui(/ori)/mtc1 instead of pooling the value. -march=mips2 -G 0
 # reproduces all three, provided fixup_asm leaves s.d and li.s alone (--sdk).
 # The Makefile sets the same pair per TU; src/sprite.c is built this way.
+# Headers as the build gives them (notes/LIBRARIES.md): libultra's public
+# include/ for an SDK object, the game's include/ and the libraries' public
+# ones otherwise; and the file's own directory for its private headers.
 if [ "${SDK:-0}" = 1 ]; then
     FIXUP_FLAGS=--sdk
     AS_ARCH="-march=mips2 -G 0"
+    INCS="-Ilib/libultra/include"
 else
     FIXUP_FLAGS=
     AS_ARCH=-march=vr4300
+    INCS="-Iinclude -Ilib/libultra/include -Ilib/libsn/include -Ilib/audiodrv/include"
 fi
 T=$(mktemp -d)
-cpp -nostdinc -Iinclude -I. "$CFILE" -o "$T/x.i" || exit 1
+cpp -nostdinc $INCS -I"$(dirname "$CFILE")" "$CFILE" -o "$T/x.i" || exit 1
 $CC1 "$T/x.i" -o "$T/x.s" $FLAGS -quiet || exit 1
 ${PYTHON:-python3} tools/fixup_asm.py $FIXUP_FLAGS "$T/x.s" "$T/y.s"
 mips-unknown-linux-gnu-as -EB $AS_ARCH -mabi=32 -no-pad-sections "$AS_OPT" -o "$T/y.o" "$T/y.s" || exit 1

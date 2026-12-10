@@ -45,7 +45,7 @@ What each kind touches:
   into the assembly and the link still resolves. A change to symbol_addrs.txt
   means the batch must be verified from a clean split.
 - static: the same, inside the one file named as the scope.
-- type: whole-word occurrences in src/ and include/ (typedef names and tags).
+- type: whole-word occurrences in src/, lib/ and include/ (typedef names and tags).
 - member: type-aware, through notes/reconcile/retype.py: only `.old` / `->old`
   whose left side has the struct type named as the scope, in every game file
   that uses it, and the member's declaration in that type's definition. Needs
@@ -69,7 +69,7 @@ as applied when c is present. objcheck.py and symcheck.py follow the same
 chains.
 
 Refused, before anything is written: a new name that is not an identifier, a
-C keyword, or already in use anywhere in src/, include/, linker_scripts/ or the
+C keyword, or already in use anywhere in src/, lib/, include/, linker_scripts/ or the
 linked ELF (an SDK name, another symbol); two rows with the same old or the
 same new name; renaming a function that still has a GLOBAL_ASM pragma (its .s
 file is named after it); an old name found nowhere (unless the new one is, in
@@ -104,8 +104,9 @@ while main""".split())
 ADDR = re.compile(r"^(?:func|D)_([0-9A-F]{8})$")
 # The SDK's and SN's sources: a rename may change their code (a game alias they
 # declare), never their comments.
-SDK_DIRS = ("include/PR/", "include/assert.h", "include/stdarg.h", "include/stddef.h", "include/stdlib.h",
-            "include/string.h", "src/libultra/", "src/libaudio/", "src/sp/", "src/libgcc/", "src/rsp/", "src/sn/")
+# (notes/LIBRARIES.md: libultra with its libaudio and sprite objects and its
+# public headers, libgcc, the microcode, libsn; not the IDO audio driver.)
+SDK_DIRS = ("lib/libultra/", "lib/libgcc/", "lib/ucode/", "lib/libsn/")
 APPEND_HEAD = "// Names given by tools/rename.py (notes/names/*.tsv) to symbols the\n" \
               "// generated assembly still refers to.\n"
 
@@ -254,7 +255,8 @@ def effective(r):
 
 def source_files():
     out = []
-    for pat in ("src/**/*.c", "src/**/*.h", "src/**/*.s", "src/**/*.inc", "include/**/*.h"):
+    for pat in ("src/**/*.c", "src/**/*.h", "src/**/*.s", "src/**/*.inc", "include/**/*.h",
+                "lib/**/*.c", "lib/**/*.h", "lib/**/*.s", "lib/**/*.inc"):
         out += glob.glob(os.path.join(ROOT, pat), recursive=True)
     return sorted(set(out))
 

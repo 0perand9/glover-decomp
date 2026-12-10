@@ -15,13 +15,20 @@ sequence of objects. Not compared: the gap rule and the linker debris, which
 splat does not know, and the .bss ranges no C defines yet (splat's
 main_bss*.bss.s fillers, the layout's src/bss_unowned.s pieces), which are
 compared only as "a range here". splat's names for the objects that are
-source now are mapped to their source paths (asm/entry.s, asm/libultra/*.s
-and their asm/data/ halves). Exit status 1 on any difference.
+source now are mapped to their objects (glover.yaml names each segment by
+its source's repository path, so asm/src/entry.s is src/entry.s, and
+asm/data/<path>.data.s is the .data of <path>.s), and the layout's archive
+members (build/lib/libgcc.a:udivdi3.o) to the objects they were built from
+(tools/components.py). Exit status 1 on any difference.
 """
 import argparse
 import difflib
+import os
 import re
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import components  # noqa: E402
 
 INPUT = re.compile(r"(build/\S+?\.o)\((\.[\w.]+)[^)]*\);")
 MARK = re.compile(r"^\s*main_(RODATA|TEXT|DATA|BSS)_START\s*=\s*\.\s*;")
@@ -29,19 +36,17 @@ MARK = re.compile(r"^\s*main_(RODATA|TEXT|DATA|BSS)_START\s*=\s*\.\s*;")
 
 def splat_name(path):
     path = re.sub(r"^build/asm/data/(main_bss\w*)\.bss\.s\.o$", "<unowned .bss>", path)
-    path = re.sub(r"^build/asm/data/libultra/(\w+)/(\w+)\.(?:data|rodata)\.s\.o$",
-                  r"build/src/libultra/\1/\2.s.o", path)
-    path = re.sub(r"^build/asm/libultra/", "build/src/libultra/", path)
-    path = path.replace("build/asm/entry.s.o", "build/src/entry.s.o")
+    path = re.sub(r"^build/asm/data/(\S+)\.(?:data|rodata)\.s\.o$", r"build/\1.s.o", path)
+    path = re.sub(r"^build/asm/(\S+)\.s\.o$", r"build/\1.s.o", path)
     return path
 
 
 def layout_name(path, sec):
-    if path == "build/sn/linker_debris.o":
+    if path == "build/src/linker_debris.s.o":
         return None
     if path == "build/src/bss_unowned.s.o":
         return "<unowned .bss>"
-    return path
+    return components.object_path(path)
 
 
 def parts(path, rename):

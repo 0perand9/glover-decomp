@@ -23,7 +23,7 @@ MAP       := build/$(BASENAME).map
 # out (notes/LINKER_FILL.md). It is also the list of what is linked: ld opens
 # each file it names, and O_FILES below is read from it.
 LDSCRIPT  := linker_scripts/rom.ld
-LINKER_DEBRIS   := src/sn/linker_debris.s
+LINKER_DEBRIS   := src/linker_debris.s
 # The .bss ranges the C does not define yet, one section per range, placed by
 # the layout like the debris and checked the same way.
 UNOWNED_BSS     := src/bss_unowned.s
@@ -36,6 +36,7 @@ LD      := $(CROSS)ld
 OBJCOPY := $(CROSS)objcopy
 OBJDUMP := $(CROSS)objdump
 NM      := $(CROSS)nm
+AR      := $(CROSS)ar
 
 # The build needs only the standard library (the nix shell's python3 will
 # do); the development tools want the venv beside the checkout (splat etc.).
@@ -61,7 +62,14 @@ CC1FLAGS ?= -O2 -quiet
 # comment, because in the real pipeline cpp strips those first. Preprocessing is
 # purely textual so a modern cpp is fine here; it cannot affect codegen.
 CPP      ?= cpp
-CPPFLAGS ?= -nostdinc -Iinclude -I.
+CPPFLAGS ?= -nostdinc
+# Where an object's headers come from. The game's: its own include/ and the
+# libraries' public include/ directories, nothing private of theirs. Each
+# library's Makefile sets its own for its objects (its public include/, the
+# public include/ of any library it uses). A quoted include also resolves
+# beside the source (-I$(dir $<) in the rule), which is where a library's
+# private headers are.
+INCLUDES := -Iinclude -Ilib/libultra/include -Ilib/libsn/include -Ilib/audiodrv/include
 
 # -mabi=32 -march=vr4300: the N64's CPU. -no-pad-sections keeps the assembler
 # from inserting alignment padding we did not ask for, which would break matching.
@@ -98,6 +106,11 @@ CPPFLAGS ?= -nostdinc -Iinclude -I.
 #     every integer multiply two instructions too long.
 ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
 ASFLAGS := -EB -march=vr4300 -mabi=32 -no-pad-sections -O0 -Iinclude -I.
+# The assembler's macros (glabel, endlabel, ...): tools/asm/macro.inc, part
+# of the toolchain rather than of any component. Every hand-written .s
+# includes it, and tools/asm_processor.py puts `.include "macro.inc"` at the
+# top of every C object's assembly, so every gas run below has the directory.
+ASMACROS := -Itools/asm
 # Extra flags for tools/fixup_asm.py, set per TU. Empty for the game's own
 # code; "--sdk" for the SDK library objects, whose assembler differs.
 FIXUPFLAGS :=
@@ -249,23 +262,13 @@ LDFLAGS := -T $(LDSCRIPT) $(foreach f,$(SYM_SCRIPTS),-T $(f)) \
            --no-check-sections --accept-unknown-input-arch \
            -Map $(MAP)
 
-# RSP microcode (notes/MICROCODE.md). Each src/rsp/<name>.s is armips source
-# for one microcode, which writes its IMEM text and DMEM data as two raw
-# images; a two-section wrapper turns them into build/rsp/<name>.o, whose
-# .text and .data the layout places (text at 0x8011C720 / 0x801BC710 up, data
-# at 0x801F2640 up). The wrapper defines the SDK's names for the extents,
-# <name>TextStart/TextEnd and <name>DataStart/DataEnd, which the OSTask setups
-# in the C reference.
-ARMIPS     ?= armips
-# SN's hand-written exception code, src/sn/exception.s (at 0x8010D860), and
-# the SN linker's debris between objects, src/sn/linker_debris.s, one section
-# per piece, which the layout places behind the object each follows. Built to
-# build/sn/ and not build/src/ on purpose: tools/progress.py counts anything
-# under build/src/ as C.
-C_FILES   := $(shell find -L src -name '*.c' 2>/dev/null)
+C_FILES   := $(shell find -L src lib -name '*.c' 2>/dev/null)
 # What is linked is what the layout names, in the layout's order (ld opens the
-# files as it meets them, so no object goes on the command line).
-O_FILES   := $(shell grep -oE 'build/[^ ()]+\.o' $(LDSCRIPT) | awk '!seen[$$0]++')
+# files as it meets them, so no object goes on the command line), plus the
+# libraries' archives, whose members the layout names as archive:member and
+# ld loads by reference (see "the libraries" below). The pattern stops at a
+# ':' so a member statement is not taken for a file.
+O_FILES   := $(shell grep -oE 'build/[^ ():]+\.o' $(LDSCRIPT) | awk '!seen[$$0]++')
 
 .PHONY: all split verify progress clean distclean check-tools objcheck symcheck layout-check \
         assets-extract assets-pack assets-verify assets-views
@@ -290,36 +293,30 @@ $(SPLAT_LD): glover.yaml | $(BASEROM) $(ASSET_MANIFEST)
 # assembles one of its files on request, to compare against.
 build/%.s.o: %.s
 	@mkdir -p $(dir $@)
-	$(AS) $(ASFLAGS) -o $@ $<
+	$(AS) $(ASFLAGS) $(ASMACROS) -o $@ $<
 
-# RSP microcode: armips writes the text and data images (the source opens
-# TEXT_BIN and DATA_BIN; rspboot has no data and writes an empty one).
-build/rsp/%.text.bin build/rsp/%.data.bin: src/rsp/%.s
-	@mkdir -p build/rsp
-	$(ARMIPS) -strequ TEXT_BIN build/rsp/$*.text.bin \
-	          -strequ DATA_BIN build/rsp/$*.data.bin $<
-
-build/rsp/%.o: build/rsp/%.text.bin build/rsp/%.data.bin
-	{ printf '%s\n' '.section .text' '.globl $*TextStart' '$*TextStart:' \
-	    '.incbin "build/rsp/$*.text.bin"' '.globl $*TextEnd' '$*TextEnd:'; \
-	  if [ -s build/rsp/$*.data.bin ]; then printf '%s\n' '.section .data' \
-	    '.globl $*DataStart' '$*DataStart:' '.incbin "build/rsp/$*.data.bin"' \
-	    '.globl $*DataEnd' '$*DataEnd:'; fi; } | $(AS) $(ASFLAGS) -o $@ -
-
-# SN's hand-written assembly: cpp for the register and offset names (GNU as
-# has no COP0 register names), then GNU as like any other .s.
-build/sn/%.o: src/sn/%.s
+# The hand-written assembly, which is source like the C: the ROM's own (the
+# cartridge header, crt0 src/entry.s, the SN linker's debris
+# src/linker_debris.s, the unowned .bss src/bss_unowned.s) and the libraries'
+# (libultra's assembly objects, SN's exception code). cpp for named constants
+# and register names (GNU as has no COP0 register names), then GNU as at -O0
+# like asm/: every instruction, each nop included, is the file's own. A
+# library's files get that library's INCLUDES.
+build/lib/%.s.o: lib/%.s
 	@mkdir -p $(dir $@)
-	$(CPP) -P -undef -x assembler-with-cpp $< | $(AS) $(ASFLAGS) -o $@ -
+	$(CPP) -P -undef -x assembler-with-cpp $(INCLUDES) -I$(dir $<) $< | $(AS) $(ASFLAGS) $(ASMACROS) -o $@ -
 
-# The rest of the hand-written assembly, which is source like the C: the
-# cartridge header, crt0 (src/entry.s) and libultra's assembly objects. cpp
-# for named constants, then GNU as at -O0 like asm/: every instruction,
-# each nop included, is the file's own.
 build/src/%.s.o: src/%.s
 	@mkdir -p $(dir $@)
-	$(CPP) -P -undef -x assembler-with-cpp -Iinclude -I$(dir $<) $< | $(AS) $(ASFLAGS) -o $@ -
+	$(CPP) -P -undef -x assembler-with-cpp -Iinclude -I$(dir $<) $< | $(AS) $(ASFLAGS) $(ASMACROS) -o $@ -
 
+# Where asm_processor writes the stripped copy cpp reads: build/<source>.stripped.c.
+# Five SDK sources name their own stripped copy in a #line that switches the
+# file name back after an assert's `#line N "env.c"` (cc1 writes it into the
+# assembler's file slot 1, which must not change name), and they name it at
+# the path it had before the libraries moved; lib/libultra/Makefile points
+# those five at that path. notes/LIBRARIES.md, "for the owner".
+STRIPPED = build/$*.stripped.c
 # C -> .s via the period cc1, then the move fixup, then assemble.
 # GCC 2.7 emits "move $d,$s"; the period assembler expanded that to addu while
 # GNU as expands it to or (0x00001821 vs 0x00001825). Without this rewrite every
@@ -330,7 +327,8 @@ build/src/%.s.o: src/%.s
 # on bytes the current tool would not produce.
 build/%.c.o: %.c tools/fixup_asm.py tools/asm_processor.py
 	@mkdir -p $(dir $@)
-	$(PYTHON) tools/asm_processor.py strip $< build/$*.stripped.c
+	@mkdir -p $(dir $(STRIPPED))
+	$(PYTHON) tools/asm_processor.py strip $< $(STRIPPED)
 	# -I$(dir $<) so a quoted include resolves against the ORIGINAL source
 	# directory. asm_processor strips into build/, so without it a library
 	# object's own private header (siint.h, piint.h -- the SDK keeps them
@@ -340,64 +338,13 @@ build/%.c.o: %.c tools/fixup_asm.py tools/asm_processor.py
 	# included, which the -include below reads back. Without it a header is
 	# not a prerequisite of anything: editing one rebuilt no object, and
 	# `make verify` then passed on objects compiled from the old header.
-	$(CPP) $(CPPFLAGS) -I$(dir $<) -MMD -MP -MT $@ -MF build/$*.d build/$*.stripped.c -o build/$*.i
+	$(CPP) $(CPPFLAGS) $(INCLUDES) -I$(dir $<) -MMD -MP -MT $@ -MF build/$*.d $(STRIPPED) -o build/$*.i
 	$(CC1) build/$*.i -o build/$*.raw.s $(CC1FLAGS)
 	$(PYTHON) tools/fixup_asm.py $(FIXUPFLAGS) build/$*.raw.s build/$*.fixed.s
 	$(if $(COMM_IN_ORDER),$(COMM_IN_ORDER_CMD))
 	$(if $(SDK_COMM_IN_ORDER),$(SDK_COMM_IN_ORDER_CMD))
 	$(PYTHON) tools/asm_processor.py merge $< build/$*.fixed.s build/$*.s
-	$(AS) $(ASFLAGS_C) -o $@ build/$*.s
-
-# --- IDO -----------------------------------------------------------------------
-# Three objects were not compiled by the game's cc1 but by SGI's IDO: the audio
-# sequencer, audio manager and synth/FX setup at [0x801BF800, 0x801C4030)
-# (owner's ruling of 2026-12-09; notes/FUNCTION_REGIONS.md for how the ROM
-# shows it, notes/IDO_AUDIO.md for everything below). IDO for these three only.
-#
-# Version and flags, measured against the ROM on leaf functions of
-# sequencer.c (notes/IDO_AUDIO.md has the table):
-#   * 7.1, not 5.3. func_801BF824 is 14/14 words under 7.1 with either of two
-#     spellings and 4-5/15 under 5.3 with the same sources: 5.3 allocates the
-#     masked byte to a fresh temporary and comes out a word longer.
-#   * -O2. -O1 does not schedule (func_801BF824 0/19, func_801BF85C 2/10);
-#     -O3 and -g3 both come out a word longer (func_801BF800 1/10 for 9).
-#   * -mips2. -mips1 puts a load-delay nop behind every load whose result is
-#     used next (func_801BF85C 5/10, func_801BFF40 4/9); the ROM has none.
-#   * -G 0: every global is lui-addressed, as in the rest of the ROM.
-#   * -Wab,-r4300_mul (as1's VR4300 multiply workaround) and -Xcpluscomm (//
-#     comments) are the usual N64 IDO settings. Neither changed a byte of any
-#     test compiled, integer, float and 64-bit multiplies included.
-#
-# IDO assembles its own output (cfe -> uopt -> ugen -> as1), and as1 is what
-# schedules and fills delay slots, so the compiler is run all the way to an
-# object; `cc -S` + GNU as would lose as1's scheduling. A GLOBAL_ASM pragma
-# is therefore handled by the standard asm-processor (tools/asm-processor,
-# vendored, public domain), not by tools/asm_processor.py: it compiles a
-# placeholder of the right size and overwrites it with the function's .s
-# assembled by GNU as. No fixup_asm.py pass: that tool rewrites cc1's output
-# for the game's assembler, and IDO's as1 already wrote the final bytes.
-#
-# IDO's .text is a multiple of 16 bytes. The 8-, 8- and 12-byte zero runs
-# that close the three objects are that padding, so they belong to the
-# objects (glover.yaml has no pad_ segments between them).
-IDO_CC      := tools/ido/cc
-IDO_CFLAGS  := -c -non_shared -G 0 -Xcpluscomm -Wab,-r4300_mul -mips2 -O2 -Iinclude -Isrc -I.
-IDO_ASFLAGS := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -Iinclude -I.
-IDO_TUS := \
-  src/audio/sequencer.c \
-  src/audio/audiomgr.c \
-  src/audio/synth.c
-IDO_O_FILES := $(foreach f,$(IDO_TUS),build/$(f).o)
-
-$(IDO_O_FILES): build/%.c.o: %.c tools/asm-processor/build.py tools/asm-processor/asm_processor.py tools/asm-processor/prelude.inc
-	@mkdir -p $(dir $@)
-	$(PYTHON) tools/asm-processor/build.py --asm-prelude tools/asm-processor/prelude.inc \
-	  $(IDO_CC) -- $(AS) $(IDO_ASFLAGS) -- $(IDO_CFLAGS) -o $@ $<
-	@# Header dependencies, from IDO's preprocessor (cc -M) on the real
-	@# source; asm-processor writes its own .asmproc.d for the .s files.
-	@$(IDO_CC) -M -Iinclude -I. -I$(dir $<) $< 2>/dev/null \
-	  | sed 's|^[^:]*:|$@:|' > build/$*.d || rm -f build/$*.d
--include $(foreach f,$(IDO_O_FILES),$(f:.o=.asmproc.d))
+	$(AS) $(ASFLAGS_C) $(ASMACROS) -o $@ build/$*.s
 
 # Header dependencies, one generated file per C object (see -MMD above). The
 # stripped source is the preprocessor's main file, so every .d also names
@@ -405,6 +352,40 @@ $(IDO_O_FILES): build/%.c.o: %.c tools/asm-processor/build.py tools/asm-processo
 # missing (it is rewritten by the recipe above every time the object builds).
 build/%.stripped.c: ;
 -include $(foreach f,$(C_FILES),build/$(f:.c=.d))
+
+# --- the libraries -------------------------------------------------------------
+# Each library is its own component (notes/LIBRARIES.md): lib/<name>/ holds
+# its sources (src/), its public headers (include/) and its build file,
+# lib/<name>/Makefile, which lists the sources, sets their flags and builds
+# the archive. They are included here, so the tree is one make graph and a
+# header edit rebuilds exactly the objects and archives it reaches; each also
+# builds alone (`make -C lib/<name>`, or `make <name>` here). Included in link
+# order: each adds its archive to LIB_ARCHIVES, which goes to ld in that
+# order after the scripts (an archive only supplies what something before it
+# needs, so a library comes after the ones that call it).
+#
+# ARCHIVE is the recipe for an archive of $^. Each object is stored under the
+# SDK's member name, its source's stem plus .o (build/lib/libultra/src/io/
+# vimgr.c.o -> vimgr.o), copied into <archive>.members/ under that name
+# because ar stores the file's own name. Members go in in prerequisite order
+# (each library lists its sources in the ROM's order), deterministically
+# (D). Two objects with one member name would make the layout's
+# archive:member statement ambiguous, so that fails.
+GLOVER_TOP   := 1
+LIB_ARCHIVES :=
+member = $(patsubst %.c.o,%.o,$(patsubst %.s.o,%.o,$(notdir $(1))))
+define ARCHIVE
+@mkdir -p $(dir $@)
+@dup="$$(printf '%s\n' $(foreach o,$^,$(call member,$(o))) | sort | uniq -d)"; \
+  if [ -n "$$dup" ]; then echo "$@: more than one object would be member $$dup"; exit 1; fi
+@rm -rf $@ $(@:.a=.members) && mkdir -p $(@:.a=.members)
+@$(foreach o,$^,cp $(o) $(@:.a=.members)/$(call member,$(o)) &&) true
+$(AR) rcsD $@ $(foreach o,$^,$(@:.a=.members)/$(call member,$(o)))
+endef
+LIBS := audiodrv libsn libultra libgcc ucode
+include $(foreach l,$(LIBS),lib/$(l)/Makefile)
+.PHONY: libs $(LIBS)
+libs: $(LIB_ARCHIVES)
 
 # --- per-file compiler flags -------------------------------------------------
 # The game code (roughly vram 0x8013C920-0x8015C920) was built unoptimised:
@@ -452,11 +433,6 @@ build/src/game/collide.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as input.c.
 build/src/game/collide.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/collide.c.o: COMM_IN_ORDER := 1
-# SN's PC file-server client, [0x8010C920, 0x8010D860) -- the compiled half
-# of what was asm/main.s (notes/FUNCTION_REGIONS.md). -O2, measured: no
-# `addu $fp,$sp,$zero` in the range, s-registers held across calls.
-build/src/sn/libsn.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/sn/libsn.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # Run 2's object, [0x8010E0D0, 0x80110518) -- the lowest C object in the ROM,
 # above SN's hand-written host-comms and exception plumbing. -O2, measured:
 # no `addu $fp,$sp,$zero` anywhere in the range.
@@ -727,9 +703,6 @@ build/src/game/cheat.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # input.c above (the reasons are there).
 build/src/game/cheat.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/cheat.c.o: COMM_IN_ORDER := 1
-# The three IDO-compiled audio objects at [0x801BF800, 0x801C4030), carved out
-# of what was counted as RSP microcode (notes/FUNCTION_REGIONS.md). These are
-# built by IDO 7.1, not by cc1: see the IDO_TUS rule below.
 # HUD / sprite-and-bank cluster. -O2: loop-invariant constants are hoisted into
 # $a1-$t0 above the loop, induction variables are strength-reduced (+0x90 per
 # iteration instead of a multiply), every delay slot is filled, and no function
@@ -882,413 +855,14 @@ build/src/game/levelcode.c.o: COMM_IN_ORDER := 1
 build/src/game/draw.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # It defines its own .data (notes/code_801425D0_DATA.md): -G 0 for gas.
 build/src/game/draw.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
-# The N64 SDK sprite library's sprite.c, vram 0x801CC0D0-0x801CE2E4. Named by
-# the "sprite.c" __FILE__ string its assert passes to func_801CA030.
-# -O2, verified for this object and not inferred from a neighbour: neither of
-# the two big functions builds an $fp frame (func_801CC118 stores $fp at
-# 0x70($sp) and func_801CD578 at 0x78($sp) as ordinary callee-saved
-# registers, and neither ever copies $sp into it), incoming arguments are
-# copied straight into $t5/$t8 instead of being spilled, $s0-$s7 and
-# $f20-$f24 hold values across the calls, the scissor bounds are hoisted out
-# of the tile loop, and the delay slot of the jal to the assert handler
-# carries a real store. Assembler stays at -O1, as for every other -O2 file
-# here, so gas neither fills nor swaps delay slots of its own accord.
-build/src/sp/sprite.c.o: CC1FLAGS  := -O2 -G0 -quiet
-# The assembler for this object is NOT the one the game's own code went
-# through. Measured over the ROM's .text, a coprocessor move followed by an
-# instruction that uses its destination is separated by a nop 170 times out of
-# 174 above vram 0x801BF918 and never once (0/1118) below 0x801BB6A0 -- the
-# libraries were assembled for an ISA without cop interlocks and the game code
-# for the vr4300, which has them. "-march=mips2" makes GNU as insert exactly
-# those nops. It also assembles "s.d"/"l.d" as real sdc1/ldc1, which this
-# object's prologue has and the game's code does not, and with "-G 0" it
-# expands "li.s" inline as lui(/ori)/mtc1 instead of pooling the value, which
-# is why this object's .rodata run holds only the two assert strings.
-# fixup_asm's own s.d and li.s rewrites must be disabled for the same reason;
-# see --sdk there.
-build/src/sp/sprite.c.o: ASFLAGS_C := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
-# sprite.c now carries its own .rodata: spDraw's pooled "EX\0" + "sprite.c\0"
-# (13 bytes). --pad-rodata16 supplies the three trailing pad bytes to close the
-# 16-byte subsegment at 0x8010C660, the same machinery devmgr/sirawdma use.
-# --hilo-pad too: the SDK assembler's MIPS-I HI/LO hazard padding (nop at a $L label
-# directly above a mult/div; nop window ahead of a noreorder block after mflo) -- rule 9
-build/src/sp/sprite.c.o: FIXUPFLAGS := --sdk --pad-rodata16 --hilo-pad
-# The sprite library's one-function objects below sprite.c, vram
-# 0x801CC010-0x801CC0CC. Same library, so the same compiler level and the same
-# assembler regime as sprite.c above: -O2 -G0, -march=mips2 -G 0 with gas at
-# -O2, and fixup_asm --sdk --hilo-pad. --pad-rodata16 is left off because none
-# of them emits any .rodata. What actually bites is --sdk in spscale.c, whose
-# 1.0f is an inline lui/mtc1 and whose two FP compare/branch sites carry the
-# SDK assembler's hazard nops; none of the three multiplies or divides, so
-# --hilo-pad has nothing to act on and is set only to keep the library's
-# objects on one configuration.
-SDK_SP_TUS := \
-  src/sp/color.c \
-  src/sp/clearattribute.c \
-  src/sp/spscale.c
-
-$(foreach f,$(SDK_SP_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
-$(foreach f,$(SDK_SP_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
-$(foreach f,$(SDK_SP_TUS),build/$(f).o): FIXUPFLAGS := --sdk --hilo-pad
-# The SI/SP/PI raw-access accessors. Each is one function, which is the whole
-# object, and each is the assert() caller that names its own file. -O2 (no $fp
-# frame, arguments held in $s0-$s3 across the calls, delay slots carrying real
-# work) and the assembler at -O2 to match, which is what splits the store
-# macros so their second half can fill a branch's delay slot.
-# -G0 is load-bearing here and not merely conventional: the assert pair is a
-# 3-byte string ("EX") and a ~12-byte one, both under the default 8-byte
-# small-data threshold, so without it cc1 puts them in .sdata behind
-# gp-relative addressing while the ROM addresses them with lui/addiu out of
-# .rodata.
-build/src/libultra/io/sprawdma.c.o:   CC1FLAGS  := -O2 -G0 -quiet
-build/src/libultra/io/sprawdma.c.o:   ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
-build/src/libultra/io/sirawread.c.o:  CC1FLAGS  := -O2 -G0 -quiet
-build/src/libultra/io/sirawread.c.o:  ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
-build/src/libultra/io/sirawwrite.c.o: CC1FLAGS  := -O2 -G0 -quiet
-build/src/libultra/io/sirawwrite.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
-build/src/libultra/io/pirawread.c.o:  CC1FLAGS  := -O2 -G0 -quiet
-build/src/libultra/io/pirawread.c.o:  ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
-# devmgr.c: -G0 for the same reason; --pad-rodata16 because its .rodata run is
-# the seven-entry jump table (28 bytes) and the fourth byte of the pad to the
-# next object's 16-aligned run is inside the range it now owns (0x8010C70C).
-build/src/libultra/io/devmgr.c.o:     CC1FLAGS  := -O2 -G0 -quiet
-build/src/libultra/io/devmgr.c.o:     ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
-build/src/libultra/io/devmgr.c.o:     FIXUPFLAGS := --pad-rodata16
-build/src/libultra/io/sirawdma.c.o:   CC1FLAGS  := -O2 -G0 -quiet
-build/src/libultra/io/sirawdma.c.o:   ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
-
-# The AI, SP and VI objects of the SDK's io library, plus os/getthreadpri.c and
-# os/virtualtophysical.c. All -O2, and all assembled the way the rest of the SDK
-# library objects are (-march=mips2 -G 0 plus fixup_asm --sdk), because these
-# objects went through the SDK's assembler and not the game's: see the note on
-# src/libsprite/sprite.c above for the measurement that distinguishes the two.
-# None of these particular functions contains a coprocessor move, an s.d or an
-# li.s, so the three behaviours --sdk selects happen not to bite here -- the
-# flags are set this way because that is the configuration each function was
-# scored under, not because a difference was observed.
-SDK_IO_TUS := \
-  src/libultra/io/aigetlen.c \
-  src/libultra/io/aisetfreq.c \
-  src/libultra/io/aisetnextbuf.c \
-  src/libultra/io/ai.c \
-  src/libultra/io/sptask.c \
-  src/libultra/io/sp.c \
-  src/libultra/io/spsetstat.c \
-  src/libultra/io/spsetpc.c \
-  src/libultra/io/sptaskyield.c \
-  src/libultra/io/spgetstat.c \
-  src/libultra/io/vigetcurrframebuf.c \
-  src/libultra/io/vi.c \
-  src/libultra/io/vigetnextframebuf.c \
-  src/libultra/io/vimgr.c \
-  src/libultra/io/vitbl.c \
-  src/libultra/io/vimodentsclan1.c \
-  src/libultra/io/vimodepallan1.c \
-  src/libultra/io/vimodempallan1.c \
-  src/libultra/io/vigetcurrcontext.c \
-  src/libultra/io/visetevent.c \
-  src/libultra/io/visetmode.c \
-  src/libultra/io/visetspecial.c \
-  src/libultra/io/visetyscale.c \
-  src/libultra/io/viswapbuf.c \
-  src/libultra/io/viswapcontext.c \
-  src/libultra/io/viblack.c \
-  src/libultra/io/si.c \
-  src/libultra/io/contreaddata.c \
-  src/libultra/io/controller.c \
-  src/libultra/io/pirawdma.c \
-  src/libultra/io/pimgr.c \
-  src/libultra/io/epidma.c src/libultra/io/pidma.c \
-  src/libultra/io/pigetcmdq.c \
-  src/libultra/io/cartrominit.c \
-  src/libultra/io/leodiskinit.c \
-  src/libultra/io/leointerrupt.c \
-  src/libultra/io/driverominit.c \
-  src/libultra/io/siacs.c \
-  src/libultra/io/piacs.c \
-  src/libultra/io/epirawdma.c \
-  src/libultra/io/epirawwrite.c \
-  src/libultra/io/epirawread.c \
-  src/libultra/io/conteepprobe.c \
-  src/libultra/io/conteepwrite.c \
-  src/libultra/io/conteepread.c \
-  src/libultra/io/conteeplongwrite.c \
-  src/libultra/io/conteeplongread.c \
-  src/libultra/os/getthreadpri.c \
-  src/libultra/os/virtualtophysical.c
-
-# The SDK's libc, vram 0x801D1D00-0x801D3B60. Same assembler configuration as
-# the rest of the library region (-march=mips2 -G 0 plus fixup_asm --sdk) and
-# -O2, both measured per object rather than inherited: every loop here is
-# rotated with its test at the bottom and its delay slots filled, none of the
-# functions builds an $fp frame, and _Printf/_Putfld/_Ldtob hold their state in
-# $s0-$s7 across calls. -G0 matters for xprintf.c and xldtob.c, whose string
-# literals (" +-#0", "hlL", "NaN", "Inf", "0") are all under the default 8-byte
-# small-data threshold and would otherwise go to .sdata behind $gp where the
-# ROM addresses them with lui/addiu out of .rodata.
-SDK_LIBC_TUS := \
-  src/libultra/libc/string.c \
-  src/libultra/libc/sprintf.c \
-  src/libultra/libc/ldiv.c \
-  src/libultra/libc/xprintf.c \
-  src/libultra/libc/xlitob.c \
-  src/libultra/libc/xldtob.c
-
-$(foreach f,$(SDK_LIBC_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
-$(foreach f,$(SDK_LIBC_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
-$(foreach f,$(SDK_LIBC_TUS),build/$(f).o): FIXUPFLAGS := --sdk
-
-# xlitob.c owns .data (its two digit strings) and its run ends eleven bytes
-# short of the next object's 16-byte boundary. Those bytes can only come from a
-# trailing alignment directive in this object's own .data, because an
-# alignment directive is content and survives the output section's SUBALIGN(1)
-# where a section attribute does not -- the same reason io/aisetnextbuf.c needs
-# it. xprintf.c is now in the same book for the same reason (spaces/zeroes at
-# 0x801F5600, 72 content bytes padded to the boundary at 0x801F5650), and
-# xldtob.c gained it at its 2026-10-30 landing with --no-pool-doubles.
-build/src/libultra/libc/xlitob.c.o: FIXUPFLAGS := --sdk --pad-data16
-build/src/libultra/libc/xprintf.c.o: FIXUPFLAGS := --sdk --pad-data16
-
-# libgcc's __udivdi3, vram 0x801D3B40-0x801D3B60. Its own rule and not part of
-# SDK_LIBC_TUS because the assembler level differs and that difference is
-# measured, not assumed: the ROM's epilogue is "lw $ra / addiu $sp / jr $ra /
-# nop", with the stack adjustment left ahead of the jump and the delay slot
-# empty. as -O2 fills that slot and makes the function seven instructions
-# instead of eight; at -O1 it is byte-exact. Consistent with a prebuilt
-# libgcc.a assembled separately from the SDK's libraries.
-build/src/libgcc/udivdi3.c.o: CC1FLAGS   := -O2 -G0 -quiet
-build/src/libgcc/udivdi3.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
-build/src/libgcc/udivdi3.c.o: FIXUPFLAGS := --sdk
-# __divdi3 is still GLOBAL_ASM, so only the assembler settings matter here;
-# they are kept identical to __udivdi3's so the two agree when it is written.
-build/src/libgcc/divdi3.c.o: CC1FLAGS   := -O2 -G0 -quiet
-build/src/libgcc/divdi3.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
-build/src/libgcc/divdi3.c.o: FIXUPFLAGS := --sdk
-# __udivmoddi4 and __umoddi3: the same libgcc.a, the same settings. Measured on
-# both: __umoddi3's epilogue has the empty slot -O1 leaves, and __udivmoddi4
-# is 399/399 at -O1.
-build/src/libgcc/udivmoddi4.c.o: CC1FLAGS   := -O2 -G0 -quiet
-build/src/libgcc/udivmoddi4.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
-build/src/libgcc/udivmoddi4.c.o: FIXUPFLAGS := --sdk
-build/src/libgcc/umoddi3.c.o: CC1FLAGS   := -O2 -G0 -quiet
-build/src/libgcc/umoddi3.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
-build/src/libgcc/umoddi3.c.o: FIXUPFLAGS := --sdk
-
-$(foreach f,$(SDK_IO_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
-$(foreach f,$(SDK_IO_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
-$(foreach f,$(SDK_IO_TUS),build/$(f).o): FIXUPFLAGS := --sdk
-# The four N64 SDK libaudio objects: env.c, reverb.c, save.c and synthesizer.c.
-# Same regime as libsprite/sprite.c above, and for the same reasons -- these
-# objects went through the SDK's own assembler, not the one the game's code
-# used. -march=mips2 restores the coprocessor-hazard nops, assembles l.d/s.d as
-# real ldc1/sdc1, and with -G 0 expands li.s inline instead of pooling it;
-# fixup_asm's matching rewrites are disabled by --sdk. -G0 on cc1 keeps the
-# short assert strings ("EX") out of .sdata, where the ROM addresses them out
-# of .rodata with lui/addiu.
-# --no-construct-floats is load-bearing and specific to these four objects. cc1
-# emits every f64 constant as a "li.d", and GNU as normally builds one inline
-# from two mtc1s whenever the low word is zero -- which is true of 0.5, so the
-# 0.5 in _timeToSamples came out as lui/mtc1/mtc1 where the ROM has a pooled
-# ldc1. The flag makes as put every li.d in the literal pool, which is what the
-# period assembler did. It does not affect li.s: fixup_asm --sdk has already
-# expanded those inline, so as never sees one.
-build/src/libaudio/env.c.o:         CC1FLAGS   := -O2 -G0 -quiet
-build/src/libaudio/env.c.o:         ASFLAGS_C  := -EB -march=mips2 -G 0 --no-construct-floats -mabi=32 -no-pad-sections -O2 -Iinclude -I.
-build/src/libaudio/env.c.o:         FIXUPFLAGS := --sdk
-build/src/libaudio/reverb.c.o:      CC1FLAGS   := -O2 -G0 -quiet
-build/src/libaudio/reverb.c.o:      ASFLAGS_C  := -EB -march=mips2 -G 0 --no-construct-floats -mabi=32 -no-pad-sections -O2 -Iinclude -I.
-build/src/libaudio/reverb.c.o:      FIXUPFLAGS := --sdk
-build/src/libaudio/save.c.o:        CC1FLAGS   := -O2 -G0 -quiet
-build/src/libaudio/save.c.o:        ASFLAGS_C  := -EB -march=mips2 -G 0 --no-construct-floats -mabi=32 -no-pad-sections -O2 -Iinclude -I.
-build/src/libaudio/save.c.o:        FIXUPFLAGS := --sdk
-build/src/libaudio/synthesizer.c.o: CC1FLAGS   := -O2 -G0 -quiet
-build/src/libaudio/synthesizer.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 --no-construct-floats -mabi=32 -no-pad-sections -O2 -Iinclude -I.
-# --pad-rodata16: cc1's pool is 0x32 bytes and the original object's run is
-# 0x40, fourteen zero bytes of padding to the 16-byte line (was a GLOBAL_ASM
-# blob in the .c).
-build/src/libaudio/synthesizer.c.o: FIXUPFLAGS := --sdk --pad-rodata16
-# The rest of libaudio, carved out of 0x801C7EB0-0x801CBF70. Identical regime
-# to the four above; listed as a variable because there are a dozen of them.
-SDK_LIBAUDIO_TUS := \
-	src/libaudio/auxbus.c \
-	src/libaudio/drvrnew.c \
-	src/libaudio/filter.c \
-	src/libaudio/heapalloc.c \
-	src/libaudio/heapinit.c \
-	src/libaudio/load.c \
-	src/libaudio/mainbus.c \
-	src/libaudio/resample.c \
-	src/libaudio/sl.c \
-	src/libaudio/synaddplayer.c \
-	src/libaudio/synallocvoice.c \
-	src/libaudio/synallocfx.c \
-	src/libaudio/synsetfxmix.c \
-	src/libaudio/synsetpan.c \
-	src/libaudio/synsetpitch.c \
-	src/libaudio/synsetvol.c \
-	src/libaudio/synstartvoice.c \
-	src/libaudio/synstopvoice.c
-$(foreach f,$(SDK_LIBAUDIO_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
-$(foreach f,$(SDK_LIBAUDIO_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 --no-construct-floats -mabi=32 -no-pad-sections -O2 -Iinclude -I.
-$(foreach f,$(SDK_LIBAUDIO_TUS),build/$(f).o): FIXUPFLAGS := --sdk
-# drvrnew.c owns a .rodata run (two per-function pools and alFxNew's jump
-# table) that ends eight bytes short of env.c's 16-byte line; the trailing
-# .align 4 supplies them. Must follow the SDK_LIBAUDIO_TUS line it overrides.
-build/src/libaudio/drvrnew.c.o: FIXUPFLAGS := --sdk --pad-rodata16
-# The assert handler at 0x801CA030, which every asserting SDK object calls. It
-# is two words and holds no constants, so it needs the --sdk assembler regime
-# but not --no-construct-floats.
-build/src/libultra/debug/assert.c.o: CC1FLAGS   := -O2 -G0 -quiet
-build/src/libultra/debug/assert.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
-build/src/libultra/debug/assert.c.o: FIXUPFLAGS := --sdk
-# The os/ kernel layer, vram 0x801C62B0-0x801C7D8C. Same build as the io
-# objects above and for the same reason: these went through the SDK's
-# assembler, so -march=mips2 -G 0 plus fixup_asm --sdk. Most of the os block is
-# hand-written assembly in the SDK and is carved as asm subsegments instead;
-# only the genuinely compiled objects appear here.
-SDK_OS_TUS := \
-  src/libultra/os/createmesgqueue.c \
-  src/libultra/os/gettime.c \
-  src/libultra/os/thread.c \
-  src/libultra/os/resetglobalintmask.c \
-  src/libultra/os/setglobalintmask.c \
-  src/libultra/os/yieldthread.c \
-  src/libultra/os/seteventmesg.c \
-  src/libultra/os/settimer.c \
-  src/libultra/os/stopthread.c \
-  src/libultra/os/destroythread.c \
-  src/libultra/os/setthreadpri.c \
-  src/libultra/os/sendmesg.c \
-  src/libultra/os/recvmesg.c \
-  src/libultra/os/createthread.c \
-  src/libultra/os/timerintr.c \
-  src/libultra/os/jammesg.c \
-  src/libultra/os/startthread.c \
-  src/libultra/os/initialize.c \
-  src/libultra/os/kdebugserver.c
-
-$(foreach f,$(SDK_IO_TUS) $(SDK_OS_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
-$(foreach f,$(SDK_IO_TUS) $(SDK_OS_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections -O2 -Iinclude -I.
-$(foreach f,$(SDK_IO_TUS) $(SDK_OS_TUS),build/$(f).o): FIXUPFLAGS := --sdk
-
-# Two objects have to emit the padding the ORIGINAL linker put between their
-# section and the next one. Splat's script carries SUBALIGN(1) on the output
-# section, which overrides the 16-byte alignment our objects still declare, so
-# the only way to get those bytes is to make them content: fixup_asm appends a
-# trailing ".align 4", and gas lays the fill into the section where SUBALIGN
-# cannot touch it. See the note on the flags in tools/fixup_asm.py.
-#
-#   aisetnextbuf.c  .data is one byte (its static) and the run to io/vi.c's
-#                   data at 0x801F4700 is sixteen.
-#   sirawdma.c      .rodata is the fifteen bytes of its assert pair and the run
-#                   to pirawread.c's pool at 0x8010C6E0 is sixteen.
-build/src/libultra/io/aisetnextbuf.c.o: FIXUPFLAGS := --sdk --pad-data16
-build/src/libultra/io/sirawdma.c.o:     FIXUPFLAGS := --pad-rodata16
-#   sprawdma.c      .rodata is the fifteen bytes of its assert pair; it used to
-#                   carry viswapcontext.c's constant as a blob just to get the
-#                   sixteenth byte out of spimdisasm's .align.
-#   viswapcontext.c .rodata is the 8-byte 2^32 its u32-to-float conversion
-#                   pools, and the run to sirawread.c's pool is sixteen.
-build/src/libultra/io/sprawdma.c.o:      FIXUPFLAGS := --pad-rodata16
-# xldtob.c: fixup's inline .rdata pool is WRONG for this TU. fixup writes the
-# pool mid-stream (.rdata/.align/.word/.text) and GNU as emits a hazard nop
-# across the section switch -- in _Ldtob, li.d $f22,1e8 follows two
-# mtc1 $0,$f24/$f25 and gains a nop the ROM does not have. So this TU takes
-# the ASSEMBLER's pooling route instead. The choice was genuinely open here
-# (_Ldunscale is byte-exact and has no FP constants) and is settled by
-# measurement. See MATCHING_GUIDE: the claim that the two routes leave .text
-# identical was wrong.
-build/src/libultra/libc/xldtob.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-rodata16
-build/src/libultra/libc/xldtob.c.o: ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections --no-construct-floats -O2 -Iinclude -I.
-build/src/libultra/io/viswapcontext.c.o: FIXUPFLAGS := --sdk --pad-rodata16
-# The SDK objects whose .data was cut out of the blobs on feat/data-sdk
-# (notes/SDK_DATA.md). Each object's .data ends short of the 16-byte line where
-# the next object's starts, and the zero bytes between are the original
-# linker's alignment, emitted from the object as aisetnextbuf.c's are.
-SDK_DATA16_TUS := \
-  src/libultra/os/initialize.c \
-  src/libultra/os/thread.c \
-  src/libultra/os/timerintr.c \
-  src/libaudio/reverb.c \
-  src/libaudio/sl.c \
-  src/libultra/io/vimgr.c \
-  src/libultra/io/siacs.c \
-  src/libultra/io/controller.c \
-  src/libultra/io/pimgr.c \
-  src/libultra/io/piacs.c \
-  src/libultra/io/vi.c
-$(foreach f,$(SDK_DATA16_TUS),build/$(f).o): FIXUPFLAGS := --sdk --pad-data16
-# Objects whose commons are allocated in line order (see SDK_COMM_IN_ORDER).
-build/src/libultra/os/timerintr.c.o: SDK_COMM_IN_ORDER := 1
-build/src/libultra/io/controller.c.o: SDK_COMM_IN_ORDER := 1
-build/src/libultra/io/leodiskinit.c.o: SDK_COMM_IN_ORDER := 1
-# The same for .rodata: each pool ends short of the next object's 16-byte line
-# and the zeros between are the object's trailing .align, not a blob.
-build/src/libultra/io/aisetfreq.c.o: FIXUPFLAGS := --sdk --pad-rodata16
-build/src/libaudio/resample.c.o: FIXUPFLAGS := --sdk --pad-rodata16
-build/src/sp/sprite.c.o: FIXUPFLAGS := --sdk --pad-rodata16 --pad-data16 --hilo-pad
-# The gu (graphics utility) objects, vram 0x801C4030-0x801C61A0. Same build as
-# the io objects above and for the same reason, but here the three behaviours
-# --sdk selects are all load-bearing rather than incidental, because this is
-# matrix and trig code:
-#   * real ldc1/sdc1 -- every one of these objects loads a double or spills an
-#     $f20+ register, and the swc1/lwc1 pair the non-SDK path writes would
-#     double the instruction count of every constant load;
-#   * li.s expanded inline as lui/mtc1 -- which is why guMtxIdentF's 1.0 and
-#     guMtxF2L's 65536.0 are in the instruction stream and not in .rodata;
-#   * li.d pooled into .rodata rather than built inline -- which is where
-#     cosf.c's and sinf.c's two copies of 0.5 and all eight of
-#     perspective.c's doubles come from. That is the --no-construct-floats
-#     below, not a fixup_asm rewrite: GNU as materialises any double whose low
-#     word is zero from two mtc1s, and 0.5, 2.0 and 131072.0 are all of that
-#     shape. All three objects come out byte-identical in .text AND .rodata
-#     with the flag and wrong without it.
-# Two hazard rules the SDK's assembler applies and GNU as does not were also
-# measured here and are documented in fixup_asm.py: the FP compare/branch nop
-# is doubled when the branch's delay slot is filled (25 of 25 sites above
-# 0x801C4030, against 19 of 19 single where it is empty, and always single in
-# the game's own code), and both the coprocessor-move and the multiply hazards
-# reach across a filled delay slot.
-SDK_GU_TUS := \
-  src/libultra/gu/cosf.c \
-  src/libultra/gu/lookat.c \
-  src/libultra/gu/lookathil.c \
-  src/libultra/gu/sinf.c \
-  src/libultra/gu/mtxutil.c \
-  src/libultra/gu/mtxcatf.c \
-  src/libultra/gu/mtxcatl.c \
-  src/libultra/gu/perspective.c \
-  src/libultra/gu/normalize.c \
-  src/libultra/gu/scale.c \
-  src/libultra/gu/translate.c \
-  src/libultra/gu/usprite.c \
-  src/libultra/gu/rotate.c
-
-$(foreach f,$(SDK_GU_TUS),build/$(f).o): CC1FLAGS   := -O2 -G0 -quiet
-$(foreach f,$(SDK_GU_TUS),build/$(f).o): ASFLAGS_C  := -EB -march=mips2 -G 0 -mabi=32 -no-pad-sections --no-construct-floats -O2 -Iinclude -I.
-$(foreach f,$(SDK_GU_TUS),build/$(f).o): FIXUPFLAGS := --sdk --no-pool-doubles
-# rotate.c: the group's flags plus --pad-data16 -- its single static f32
-# pi/180 sits at 0x801F43A0 and the original linker padded its section to the
-# 16-byte boundary at 0x801F43B0 (same mechanism aisetnextbuf.c proved). This
-# line must come AFTER the group assignment: target-specific variables take the
-# later definition, and the group's bare --sdk --no-pool-doubles would otherwise
-# win and shed the 12 pad bytes, shifting everything above main_data's split by
-# 0xC -- which is exactly how the first landing attempt failed.
-build/src/libultra/gu/rotate.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-data16
-# lookathil.c: its five doubles end eight bytes short of perspective.c's run on
-# the 16-byte line, and the zeros between are its trailing .align.
-build/src/libultra/gu/lookathil.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-rodata16
-build/src/libultra/gu/cosf.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-rodata16
-build/src/libultra/gu/sinf.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-rodata16
-
 # --- link + extract ----------------------------------------------------------
 # The layout writes the gap rule out and places each piece of
 # $(LINKER_DEBRIS) and of $(UNOWNED_BSS) behind the object it follows;
 # --check then fails the link if a piece is missing or landed anywhere but the
 # address in its name.
-$(ELF): $(O_FILES) $(LDSCRIPT) $(SYM_SCRIPTS) tools/link_fill.py
+$(ELF): $(O_FILES) $(LIB_ARCHIVES) $(LDSCRIPT) $(SYM_SCRIPTS) tools/link_fill.py
 	@mkdir -p $(dir $@)
-	$(LD) $(LDFLAGS) -o $@
+	$(LD) $(LDFLAGS) -o $@ $(LIB_ARCHIVES)
 	$(PYTHON) tools/link_fill.py --check $(MAP) --fill $(LINKER_DEBRIS) --fill $(UNOWNED_BSS) \
 	  || { rm -f $@; exit 1; }
 

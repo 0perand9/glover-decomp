@@ -526,6 +526,18 @@ def load(path):
 # --------------------------------------------------------------------------
 # owners
 
+# Where headers live (notes/LIBRARIES.md): the game's include/, the public
+# include/ of libultra, libsn and the audio driver, and the audio driver's
+# private headers beside its sources. libultra's private headers are not
+# owners, as before the libraries moved.
+HEADER_DIRS = ("include/", "lib/libultra/include/", "lib/libsn/include/",
+               "lib/audiodrv/include/", "lib/audiodrv/src/")
+
+
+def is_header(path):
+    return path.startswith(HEADER_DIRS) and path.endswith(".h")
+
+
 def header_owner(tus):
     """slot base -> owning header (or file) path."""
     glob_hdr, fn_file, rec_org = {}, {}, {}
@@ -533,7 +545,7 @@ def header_owner(tus):
         for d in tu.decls:
             org = d.origin.split(":")[0]
             if d.kind == "obj" and d.scope is None:
-                if org.startswith("include/"):
+                if is_header(org):
                     glob_hdr[d.name] = org
                 elif d.storage == "static":
                     glob_hdr.setdefault(d.name, org + " (static)")
@@ -544,17 +556,20 @@ def header_owner(tus):
         for r in tu.recs:
             for nm in r.names + ([r.tag] if r.tag else []):
                 o = r.origin.split(":")[0]
-                if nm not in rec_org or o.startswith("include/"):
+                if nm not in rec_org or is_header(o):
                     rec_org[nm] = o
     return glob_hdr, fn_file, rec_org
 
 
 def module_header(path):
     stem = os.path.splitext(os.path.basename(path))[0]
-    if path.startswith("include/"):
+    if is_header(path):
         return path
-    h = "include/%s.h" % stem
-    return h if os.path.exists(os.path.join(ROOT, h)) else path
+    for d in HEADER_DIRS:
+        h = "%s%s.h" % (d, stem)
+        if os.path.exists(os.path.join(ROOT, h)):
+            return h
+    return path
 
 
 def owner_of(slot, owners):
@@ -656,7 +671,7 @@ def fmt(v):
 
 def run(args):
     files = sorted(INV.GF.game_files())
-    files = [f for f in files if f.startswith(("src/game/", "src/audio/", "src/sn/"))]
+    files = [f for f in files if f.startswith(("src/game/", "lib/audiodrv/", "lib/libsn/"))]
     tus = []
     for f in files:
         tus.append(load(f))
@@ -668,7 +683,8 @@ def run(args):
                 v = tu.enums[name]
                 break
         CONSTS[name] = Const(name, v, fam, org)
-    hdrs = sorted(glob.glob(os.path.join(ROOT, "include", "*.h")) + glob.glob(os.path.join(ROOT, "include", "PR", "*.h")))
+    hdrs = sorted(glob.glob(os.path.join(ROOT, "include", "*.h")) + glob.glob(os.path.join(ROOT, "lib", "libultra", "include", "PR", "*.h")) +
+                  glob.glob(os.path.join(ROOT, "lib", "audiodrv", "include", "*.h")) + glob.glob(os.path.join(ROOT, "lib", "libsn", "include", "*.h")))
     scan_defines(hdrs + [os.path.join(ROOT, f) for f in files], CONSTS, set(MagicTU.enum_family))
     # second pass: the macro check needs CONSTS
     tus = [load(f) for f in files]

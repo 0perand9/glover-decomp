@@ -3,7 +3,9 @@
 
     apply_renames.py build      git mv every file not at its new path yet, and
                                 rewrite the build's references to it: the
-                                paths in Makefile and linker_scripts/rom.ld,
+                                paths in Makefile, lib/*/Makefile and
+                                linker_scripts/rom.ld (a library object's
+                                archive member name there too),
                                 the segment names in glover.yaml, the keys of
                                 notes/reconcile/objcheck.baseline (values kept:
                                 `make objcheck` then proves every moved object
@@ -17,6 +19,7 @@ Works from any old/new pair, so a later rename is one row in files.tsv and one
 run of `build` then `text` (an old name that is no longer current is mapped to
 the current one).
 """
+import glob
 import json
 import os
 import re
@@ -25,6 +28,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import files as GF  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import components  # noqa: E402
 
 ROOT = GF.ROOT
 
@@ -44,8 +49,9 @@ def pairs():
 
 
 def seg(path):
-    """src/game/crc.c -> game/crc (a glover.yaml segment name)."""
-    return re.sub(r"^src/", "", path)[:-2]
+    """src/game/crc.c -> src/game/crc (a glover.yaml segment name: the
+    repository path without the extension, src_path being the root)."""
+    return path[:-2]
 
 
 def rewrite(path, fn):
@@ -72,8 +78,19 @@ def cmd_build():
         for old, new in ps:
             t = path_re[old].sub(lambda m: m.group(1) + new, t)
         return t
-    for f in ("Makefile", "linker_scripts/rom.ld"):
+    lib_makefiles = sorted(os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "lib", "*", "Makefile")))
+    for f in ["Makefile", "linker_scripts/rom.ld"] + lib_makefiles:
         rewrite(f, paths)
+
+    # a library object is an archive member in the layout, named by its stem
+    # (tools/components.py): build/lib/libultra_d.a:old.o -> :new.o
+    def members(t):
+        for old, new in ps:
+            a, b = components.layout_spec("build/%s.o" % old), components.layout_spec("build/%s.o" % new)
+            if a != "build/%s.o" % old:
+                t = re.sub(re.escape(a) + r"(?=\()", b, t)
+        return t
+    rewrite("linker_scripts/rom.ld", members)
 
     # glover.yaml: segment names only, never in a comment
     def yaml(t):
@@ -89,13 +106,6 @@ def cmd_build():
             out.append(code + hash_ + com)
         return "\n".join(out)
     rewrite("glover.yaml", yaml)
-
-    # IDO: "libaudio/synthInternals.h" resolved against src/ while the three
-    # files sat there; from src/audio/ it needs src/ on the search path
-    def ido(t):
-        return re.sub(r"^(IDO_CFLAGS\s*:=.*?-Iinclude)( -I\.)$", r"\1 -Isrc\2", t, flags=re.M) \
-            if "-Isrc" not in t.split("IDO_CFLAGS", 1)[1].split("\n", 1)[0] else t
-    rewrite("Makefile", ido)
 
     # the objcheck baseline: keys follow the objects, digests stay
     bp = os.path.join(ROOT, "notes", "reconcile", "objcheck.baseline")

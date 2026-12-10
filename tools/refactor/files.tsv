@@ -1,5 +1,5 @@
 # old	new	subsystem	evidence for the name (strings the ROM prints, main records and functions; notes/subsystems/*.md)
-code_8010C920	src/sn/libsn.c	core	SN Systems' PC file-server/debugger client (file comment); SN's library code, not the game's: next to src/sn/exception.s. Original file name unknown.
+code_8010C920	lib/libsn/src/libsn.c	core	SN Systems' PC file-server/debugger client (file comment); SN's library code, not the game's: next to src/sn/exception.s. Original file name unknown.
 code_8010E0D0	src/game/menu.c	frontend	doMenu, the front-end state table D_801E58BC; "domenu"
 code_80110520	src/game/slotsel.c	frontend	slotSelInit/slotSelUpdate/slotSelDone; "slotseldone", "saveslot.bmp"
 code_80112830	src/game/title.c	frontend	titleEnter/titleUpdate/titleExit; "inittitlewait", "titleboxb.ndo"
@@ -49,12 +49,12 @@ code_801B4010	src/game/water.c	render	waterAdd/waterUpdate/waterSplash ("Water")
 code_801B6370	src/game/particle.c	render	pclInit ("SFL_Tex"), pclSpawn, pclUpdateAll, pclRing*, pclBurst
 code_801B7B40	src/game/worldobj.c	world	the smaller world objects: tips (tipsUpdate), vents, buzzers ("Buzzer"), blur trails ("Blur"), quake, blast, weather
 code_801BB710	src/game/cheat.c	flow	cheatEnterUpdate/cheatMatch/cheatCodeDraw ("LOCATE GARIBS")
-code_801BF800	src/audio/sequencer.c	audio	IDO-compiled music sequencer (43 event handlers, songs and effects)
-code_801C2C10	src/audio/audiomgr.c	audio	IDO-compiled audio manager, the SDK sample audiomgr's shape (include/audiomgr.h already names it)
-code_801C3710	src/audio/synth.c	audio	IDO-compiled copy of alInit/alSynNew/alSynAllocFX/alFxNew
+code_801BF800	lib/audiodrv/src/sequencer.c	audio	IDO-compiled music sequencer (43 event handlers, songs and effects)
+code_801C2C10	lib/audiodrv/src/audiomgr.c	audio	IDO-compiled audio manager, the SDK sample audiomgr's shape (include/audiomgr.h already names it)
+code_801C3710	lib/audiodrv/src/synth.c	audio	IDO-compiled copy of alInit/alSynNew/alSynAllocFX/alFxNew
 code_801D41D0	src/game/acostab.c	core	text-less: the arc-cosine table maths.c reads
 code_801DDE20	src/game/atantab.c	core	text-less: the arc-tangent table maths.c reads
 code_801E5840	src/game/memmap.c	core	text-less: the host-access memory map libsn.c reads, and run 1's $Revision pair (inferred)
 code_801E7760	src/game/sfxdata.c	audio	text-less: the sound effects' byte streams and the two tables audioinit.c hands the library
 code_801EAB30	src/game/messages.c	frontend	text-less: every message the game draws (run 15) and the tables pointing at them
-copy	src/libaudio/copy.c	sdk	libaudio's copy.c (alCopy): byte-identical shape to the SDK's alCopy, placed between heapalloc.c and synthesizer.c in the library's run
+copy	lib/libultra/src/libaudio/copy.c	sdk	libaudio's copy.c (alCopy): byte-identical shape to the SDK's alCopy, placed between heapalloc.c and synthesizer.c in the library's run

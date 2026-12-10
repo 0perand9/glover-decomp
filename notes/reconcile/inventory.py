@@ -50,9 +50,11 @@ from pycparser import CParser, c_ast
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools", "refactor"))
 import files as GF  # noqa: E402  (the game's files: tools/refactor/files.tsv)
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import components  # noqa: E402
 OUT = os.path.join(ROOT, "notes", "reconcile")
 
-SDK_DIRS = ("src/libultra/", "src/libaudio/", "src/sp/", "src/libgcc/")
+SDK_DIRS = ("lib/libultra/", "lib/libgcc/")
 PRAGMA = re.compile(r'^\s*#pragma\s+GLOBAL_ASM\s*\(\s*"([^"]+)"\s*\)\s*$')
 
 
@@ -900,10 +902,9 @@ def preprocess(path):
             else:
                 lines.append(ln)
     src = '# 1 "%s"\n' % path + "".join(lines)
-    # the IDO objects (src/audio/) include "libaudio/synthInternals.h": the
-    # Makefile's IDO_CFLAGS add -Isrc
-    extra = ["-Isrc"] if path.startswith("src/audio/") else []
-    p = subprocess.run(["cpp", "-nostdinc", "-Iinclude", "-I.", "-I" + os.path.dirname(path)] + extra + ["-"],
+    # the include path the build uses for the file's component
+    # (tools/components.py, notes/LIBRARIES.md)
+    p = subprocess.run(["cpp", "-nostdinc"] + components.include_flags(path) + ["-I" + os.path.dirname(path), "-"],
                        input=src, capture_output=True, text=True, cwd=ROOT)
     if p.returncode != 0:
         raise RuntimeError("cpp failed on %s:\n%s" % (path, p.stderr))

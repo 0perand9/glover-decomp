@@ -369,9 +369,9 @@ def undo(touched):
 
 
 def cmd_try(name, decl, note, msg_extra, land, header=None):
-    dirty = P.sh("git status --porcelain -- src include").stdout.strip()
+    dirty = P.sh("git status --porcelain -- src lib include").stdout.strip()
     if dirty:
-        raise SystemExit("tree has uncommitted changes in src/ or include/:\n" + dirty)
+        raise SystemExit("tree has uncommitted changes in src/, lib/ or include/:\n" + dirty)
     decl, desc, touched = apply(name, decl, note, header)
     rc, log = P.make("objcheck")
     if rc != 0:

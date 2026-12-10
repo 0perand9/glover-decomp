@@ -100,8 +100,10 @@ def compute():
             o = rg[i][2]
             if subsystem_of(o):
                 return False
-            return o.startswith(("src/libultra", "src/libaudio", "src/sp/", "src/libgcc", "src/rsp", "rsp/",
-                                 "asm/libultra", "asm/data/libultra", "sn/", "src/sn"))
+            # the libraries (notes/LIBRARIES.md) but the IDO audio driver,
+            # and SN's linker debris
+            return o.startswith(("lib/libultra/", "lib/libgcc/", "lib/ucode/", "lib/libsn/",
+                                 "src/linker_debris"))
         return False
     def kind(k):
         a = int(k, 16)

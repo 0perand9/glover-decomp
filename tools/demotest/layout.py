@@ -5,11 +5,11 @@ follows renames and moves.
 Classes, each hashed separately at every sample:
 
   behaviour (a difference fails the test)
-    game    .data/.bss of the game: src/code_*.c, src/copy.c, the unowned
+    game    .data/.bss of the game: src/game/*.c, the unowned
             .bss and the variables placed as linker debris
     heap    Jalloc's heap, [gJalloc.base, gJalloc.base + gJalloc.size)
   volatile (reported, never a failure on its own)
-    os      .data/.bss of the SDK, libaudio, libgcc, SN and the RSP objects
+    os      .data/.bss of libultra (libaudio, sprite), libgcc, libsn, the microcode
     timing  game symbols that hold clock readings or thread contexts: the
             profiler, the controller thread's start count, every OSThread
             on libultra's active queue, the unnamed thread stacks (found by
@@ -41,6 +41,10 @@ import glob
 import os
 import re
 import struct
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import components  # noqa: E402
 
 RAM_BASE = 0x80000000
 RAM_SIZE = 0x800000
@@ -86,7 +90,11 @@ VOLATILE = [
     ("audio", r"gAudioMgr", None),          # the audio manager thread's record
 ]
 
-OS_OBJ = re.compile(r"(^|/)(libultra|libaudio|libgcc|sp|sn|rsp)/")
+# Matched against object paths (an archive member is read back to the object
+# it was built from, tools/components.py): libultra with its libaudio and
+# sprite objects, libgcc, libsn, the microcode. Not the IDO audio driver,
+# which AUDIO_ANCHORS classes.
+OS_OBJ = re.compile(r"(^|/)(libultra|libaudio|libgcc|libsn|ucode|sp)/")
 # The audio thread's side of the game: the objects that define these (the
 # sound player and its message queue, the audio manager and the synthesizer
 # globals, the effects) are 'audio', whatever the files are called. The audio
@@ -178,7 +186,7 @@ def read_map(path):
             continue
         if not g:
             continue
-        kind, start, size, obj = _kind(g[0]), int(g[1], 16), int(g[2], 16), g[3]
+        kind, start, size, obj = _kind(g[0]), int(g[1], 16), int(g[2], 16), components.object_path(g[3])
         if kind is None or size == 0 or not (RAM_BASE <= start < RAM_BASE + RAM_SIZE):
             continue
         out.append((start, size, kind, obj))
@@ -351,10 +359,10 @@ class Layout:
         for s, e in self.static:
             paint(s, e, "static")
         for s, e, o in self.writable:
-            # linker_debris.o's writable pieces are game variables waiting for
+            # linker_debris.s's writable pieces are game variables waiting for
             # their .c (.objdata) or unowned game data, not SN's: as "game",
             # a piece moving into its object's .data changes no class.
-            paint(s, e, "game" if o.endswith("linker_debris.o") else
+            paint(s, e, "game" if os.path.basename(o).startswith("linker_debris.") else
                   "os" if OS_OBJ.search(o) else "audio" if o in self.audio_objs else "game")
         if heap:
             paint(heap[0], heap[1], "heap")

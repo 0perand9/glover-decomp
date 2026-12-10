@@ -1,5 +1,5 @@
 {
-"build/src/audio/audiomgr.c.o": {
+"build/lib/audiodrv/src/audiomgr.c.o": {
 "functions": {
 "func_801C2C10": "ed5b5f8479613733",
 "func_801C3040": "8d313644b0189668",
@@ -19,7 +19,7 @@
 },
 "symbols": "29 92df4af8b8b11d74"
 },
-"build/src/audio/sequencer.c.o": {
+"build/lib/audiodrv/src/sequencer.c.o": {
 "functions": {
 "func_801BF800": "b1cfef2396f7274a",
 "func_801BF824": "f0bbaf5e54c3860d",
@@ -126,7 +126,7 @@
 },
 "symbols": "116 4f1475c357ea9fab"
 },
-"build/src/audio/synth.c.o": {
+"build/lib/audiodrv/src/synth.c.o": {
 "functions": {
 "func_801C3710": "913586b74ce11625",
 "func_801C3758": "007c50f4055549d0",
@@ -1587,7 +1587,7 @@
 },
 "symbols": "45 13864724f14bc58d"
 },
-"build/src/libaudio/auxbus.c.o": {
+"build/lib/libultra/src/libaudio/auxbus.c.o": {
 "functions": {
 "alAuxBusParam": "32609c182998bfcb",
 "alAuxBusPull": "c7b0e707066321e7"
@@ -1599,7 +1599,7 @@
 },
 "symbols": "2 d3597bf517d2b214"
 },
-"build/src/libaudio/copy.c.o": {
+"build/lib/libultra/src/libaudio/copy.c.o": {
 "functions": {
 "func_801CB2D0": "d9a57cd625202a33"
 },
@@ -1610,7 +1610,7 @@
 },
 "symbols": "1 6c669147a3e5286c"
 },
-"build/src/libaudio/drvrnew.c.o": {
+"build/lib/libultra/src/libaudio/drvrnew.c.o": {
 "functions": {
 "_init_lpfilter": "87ff13c80af6f2d3",
 "alAuxBusNew": "aca05ad8c3b41ca1",
@@ -1629,7 +1629,7 @@
 },
 "symbols": "14 ed0ed407cbe2dc81"
 },
-"build/src/libaudio/env.c.o": {
+"build/lib/libultra/src/libaudio/env.c.o": {
 "functions": {
 "_frexpf": "fb740cd7cfe55abc",
 "_getRate": "02afdc2ef25447bb",
@@ -1647,7 +1647,7 @@
 },
 "symbols": "6 1e6c1bcaba85f925"
 },
-"build/src/libaudio/filter.c.o": {
+"build/lib/libultra/src/libaudio/filter.c.o": {
 "functions": {
 "alFilterNew": "93f5322f4627c4dc"
 },
@@ -1658,7 +1658,7 @@
 },
 "symbols": "1 e196fd7daa72114d"
 },
-"build/src/libaudio/heapalloc.c.o": {
+"build/lib/libultra/src/libaudio/heapalloc.c.o": {
 "functions": {
 "alHeapDBAlloc": "a64ffc25da8065fe"
 },
@@ -1669,7 +1669,7 @@
 },
 "symbols": "1 60ac3a3f5eb45b01"
 },
-"build/src/libaudio/heapinit.c.o": {
+"build/lib/libultra/src/libaudio/heapinit.c.o": {
 "functions": {
 "alHeapInit": "e06f8c9d11a8a251"
 },
@@ -1680,7 +1680,7 @@
 },
 "symbols": "1 aa0d165fb841bafd"
 },
-"build/src/libaudio/load.c.o": {
+"build/lib/libultra/src/libaudio/load.c.o": {
 "functions": {
 "_decodeChunk": "6293391bd97cd92a",
 "alAdpcmPull": "515f278fc83c1311",
@@ -1694,7 +1694,7 @@
 },
 "symbols": "3 063a568cc8a35b86"
 },
-"build/src/libaudio/mainbus.c.o": {
+"build/lib/libultra/src/libaudio/mainbus.c.o": {
 "functions": {
 "alMainBusParam": "32609c182998bfcb",
 "alMainBusPull": "4058139f3ae4c5f7"
@@ -1706,7 +1706,7 @@
 },
 "symbols": "2 5dd1c47119c1a2c3"
 },
-"build/src/libaudio/resample.c.o": {
+"build/lib/libultra/src/libaudio/resample.c.o": {
 "functions": {
 "alResampleParam": "9bb1834bda26d962",
 "alResamplePull": "5b0c4212fc7e9956"
@@ -1719,7 +1719,7 @@
 },
 "symbols": "2 3af9bfd5b40cedb4"
 },
-"build/src/libaudio/reverb.c.o": {
+"build/lib/libultra/src/libaudio/reverb.c.o": {
 "functions": {
 "_doModFunc": "7da9718fe5716f60",
 "_filterBuffer": "0472b3f0da12b8ff",
@@ -1738,7 +1738,7 @@
 },
 "symbols": "8 a43f0339915b4aba"
 },
-"build/src/libaudio/save.c.o": {
+"build/lib/libultra/src/libaudio/save.c.o": {
 "functions": {
 "alSaveParam": "e09a4aa9a0935504",
 "alSavePull": "87c9ac70e5242116"
@@ -1751,7 +1751,7 @@
 },
 "symbols": "2 b6b3f7ef0847b390"
 },
-"build/src/libaudio/sl.c.o": {
+"build/lib/libultra/src/libaudio/sl.c.o": {
 "functions": {
 "alClose": "72ad9d4af24f6061",
 "alInit": "39f0423a90fdb25a",
@@ -1765,7 +1765,7 @@
 },
 "symbols": "5 2ebd4f059eb520fa"
 },
-"build/src/libaudio/synaddplayer.c.o": {
+"build/lib/libultra/src/libaudio/synaddplayer.c.o": {
 "functions": {
 "alSynAddPlayer": "34c5ba05376f6332"
 },
@@ -1776,7 +1776,7 @@
 },
 "symbols": "1 d458437d9bc4e305"
 },
-"build/src/libaudio/synallocfx.c.o": {
+"build/lib/libultra/src/libaudio/synallocfx.c.o": {
 "functions": {
 "alSynAllocFX": "88dc093588e933fc"
 },
@@ -1787,7 +1787,7 @@
 },
 "symbols": "1 259ea7808d3a5819"
 },
-"build/src/libaudio/synallocvoice.c.o": {
+"build/lib/libultra/src/libaudio/synallocvoice.c.o": {
 "functions": {
 "_allocatePVoice": "df99138bc631dbe1",
 "alSynAllocVoice": "48b9acdc0dadb1c1"
@@ -1799,7 +1799,7 @@
 },
 "symbols": "2 5eae8acfd4a64b04"
 },
-"build/src/libaudio/synsetfxmix.c.o": {
+"build/lib/libultra/src/libaudio/synsetfxmix.c.o": {
 "functions": {
 "alSynSetFXMix": "5d9c3d92ec2d48c2"
 },
@@ -1810,7 +1810,7 @@
 },
 "symbols": "1 e68b55031de6f971"
 },
-"build/src/libaudio/synsetpan.c.o": {
+"build/lib/libultra/src/libaudio/synsetpan.c.o": {
 "functions": {
 "alSynSetPan": "36dbd958aaefcd60"
 },
@@ -1821,7 +1821,7 @@
 },
 "symbols": "1 f2ddc54c272df541"
 },
-"build/src/libaudio/synsetpitch.c.o": {
+"build/lib/libultra/src/libaudio/synsetpitch.c.o": {
 "functions": {
 "alSynSetPitch": "7193c716cb52f1a1"
 },
@@ -1832,7 +1832,7 @@
 },
 "symbols": "1 6ed9c63f48f5e901"
 },
-"build/src/libaudio/synsetvol.c.o": {
+"build/lib/libultra/src/libaudio/synsetvol.c.o": {
 "functions": {
 "alSynSetVol": "3f2d094da66a892d"
 },
@@ -1843,7 +1843,7 @@
 },
 "symbols": "1 041394f9b5c652e4"
 },
-"build/src/libaudio/synstartvoice.c.o": {
+"build/lib/libultra/src/libaudio/synstartvoice.c.o": {
 "functions": {
 "alSynStartVoice": "b31c2cb8c89dc441"
 },
@@ -1854,7 +1854,7 @@
 },
 "symbols": "1 9199668e9312ff13"
 },
-"build/src/libaudio/synstopvoice.c.o": {
+"build/lib/libultra/src/libaudio/synstopvoice.c.o": {
 "functions": {
 "alSynStopVoice": "51295c1b2ca9820d"
 },
@@ -1865,7 +1865,7 @@
 },
 "symbols": "1 008cc0ff1234c9a7"
 },
-"build/src/libaudio/synthesizer.c.o": {
+"build/lib/libultra/src/libaudio/synthesizer.c.o": {
 "functions": {
 "__allocParam": "d4436d5ca4abe8fd",
 "__freeParam": "7228a2fb20cee116",
@@ -1886,7 +1886,7 @@
 },
 "symbols": "9 b8ccef58694e180a"
 },
-"build/src/libgcc/divdi3.c.o": {
+"build/lib/libgcc/src/divdi3.c.o": {
 "functions": {
 "__divdi3": "631872e191d7bace"
 },
@@ -1897,7 +1897,7 @@
 },
 "symbols": "1 1a6bbc38d8b88235"
 },
-"build/src/libgcc/udivdi3.c.o": {
+"build/lib/libgcc/src/udivdi3.c.o": {
 "functions": {
 "__udivdi3": "2babbd48161b175d"
 },
@@ -1908,7 +1908,7 @@
 },
 "symbols": "1 b5b305679ae19981"
 },
-"build/src/libgcc/udivmoddi4.c.o": {
+"build/lib/libgcc/src/udivmoddi4.c.o": {
 "functions": {
 "__udivmoddi4": "b337bb152bfbe6c8"
 },
@@ -1920,7 +1920,7 @@
 },
 "symbols": "1 0fbc39fb40176314"
 },
-"build/src/libgcc/umoddi3.c.o": {
+"build/lib/libgcc/src/umoddi3.c.o": {
 "functions": {
 "__umoddi3": "0ae5da8b85e80dc8"
 },
@@ -1931,7 +1931,7 @@
 },
 "symbols": "1 36f0cd0052c16ee9"
 },
-"build/src/libultra/debug/assert.c.o": {
+"build/lib/libultra/src/debug/assert.c.o": {
 "functions": {
 "__assert": "fcaee431e1f242ad"
 },
@@ -1942,7 +1942,7 @@
 },
 "symbols": "1 aeebfaf8b05f6c05"
 },
-"build/src/libultra/gu/cosf.c.o": {
+"build/lib/libultra/src/gu/cosf.c.o": {
 "functions": {
 "cosf": "f0f158b1a528b243"
 },
@@ -1954,7 +1954,7 @@
 },
 "symbols": "1 e657925e51a5cc53"
 },
-"build/src/libultra/gu/lookat.c.o": {
+"build/lib/libultra/src/gu/lookat.c.o": {
 "functions": {
 "guLookAt": "111f35476d0d0673",
 "guLookAtF": "193c7ded5021ef4a"
@@ -1967,7 +1967,7 @@
 },
 "symbols": "2 9751d65a783bc483"
 },
-"build/src/libultra/gu/lookathil.c.o": {
+"build/lib/libultra/src/gu/lookathil.c.o": {
 "functions": {
 "guLookAtHilite": "99544efa53a3de05",
 "guLookAtHiliteF": "73f0d7872c2e7d2c"
@@ -1980,7 +1980,7 @@
 },
 "symbols": "2 950be1861577cc7d"
 },
-"build/src/libultra/gu/mtxcatf.c.o": {
+"build/lib/libultra/src/gu/mtxcatf.c.o": {
 "functions": {
 "guMtxCatF": "48338abe8de69fe5",
 "guMtxXFMF": "6c25a53a8f0562f3"
@@ -1992,7 +1992,7 @@
 },
 "symbols": "2 2780d929c6ecb544"
 },
-"build/src/libultra/gu/mtxcatl.c.o": {
+"build/lib/libultra/src/gu/mtxcatl.c.o": {
 "functions": {
 "guMtxCatL": "38c8df7f1e721f51",
 "guMtxXFML": "614b87e5d35f6b5b"
@@ -2004,7 +2004,7 @@
 },
 "symbols": "2 1e59b3d54f749169"
 },
-"build/src/libultra/gu/mtxutil.c.o": {
+"build/lib/libultra/src/gu/mtxutil.c.o": {
 "functions": {
 "guMtxF2L": "e913ddaaabe5ddfe",
 "guMtxIdent": "d56e7988be98dfee",
@@ -2018,7 +2018,7 @@
 },
 "symbols": "4 03d0ff84a9bd5d37"
 },
-"build/src/libultra/gu/normalize.c.o": {
+"build/lib/libultra/src/gu/normalize.c.o": {
 "functions": {
 "guNormalize": "13e882de4c669484"
 },
@@ -2029,7 +2029,7 @@
 },
 "symbols": "1 52e95cebde7ce204"
 },
-"build/src/libultra/gu/perspective.c.o": {
+"build/lib/libultra/src/gu/perspective.c.o": {
 "functions": {
 "guPerspective": "ffb9460844ade2b2",
 "guPerspectiveF": "2bc8ab1f519ceba5"
@@ -2042,7 +2042,7 @@
 },
 "symbols": "2 f47afab21c2f0828"
 },
-"build/src/libultra/gu/rotate.c.o": {
+"build/lib/libultra/src/gu/rotate.c.o": {
 "functions": {
 "guRotate": "2730c8fdd5d20195",
 "guRotateF": "75f9f4faec83422e"
@@ -2054,7 +2054,7 @@
 },
 "symbols": "2 ac7690ec2499af96"
 },
-"build/src/libultra/gu/scale.c.o": {
+"build/lib/libultra/src/gu/scale.c.o": {
 "functions": {
 "guScale": "6a9d73b611650513",
 "guScaleF": "4ab5fdfdbc208891"
@@ -2066,7 +2066,7 @@
 },
 "symbols": "2 ec6f477e688c4679"
 },
-"build/src/libultra/gu/sinf.c.o": {
+"build/lib/libultra/src/gu/sinf.c.o": {
 "functions": {
 "sinf": "9c15ff94d0f9f713"
 },
@@ -2078,7 +2078,7 @@
 },
 "symbols": "1 4b0d664b92003e15"
 },
-"build/src/libultra/gu/translate.c.o": {
+"build/lib/libultra/src/gu/translate.c.o": {
 "functions": {
 "guTranslate": "b4a10d8d50524428",
 "guTranslateF": "f5d855ff5d49d28a"
@@ -2090,7 +2090,7 @@
 },
 "symbols": "2 5d6465e1cad809ef"
 },
-"build/src/libultra/gu/usprite.c.o": {
+"build/lib/libultra/src/gu/usprite.c.o": {
 "functions": {
 "guSprite2DInit": "4be092cc8ea58901"
 },
@@ -2101,7 +2101,7 @@
 },
 "symbols": "1 2d9c73b92cb56c0c"
 },
-"build/src/libultra/io/ai.c.o": {
+"build/lib/libultra/src/io/ai.c.o": {
 "functions": {
 "__osAiDeviceBusy": "beb7cbda7e7dfd45"
 },
@@ -2112,7 +2112,7 @@
 },
 "symbols": "1 baee70e47d078b79"
 },
-"build/src/libultra/io/aigetlen.c.o": {
+"build/lib/libultra/src/io/aigetlen.c.o": {
 "functions": {
 "osAiGetLength": "f54ca06d4323cdec"
 },
@@ -2123,7 +2123,7 @@
 },
 "symbols": "1 65fc97d5ce46dbec"
 },
-"build/src/libultra/io/aisetfreq.c.o": {
+"build/lib/libultra/src/io/aisetfreq.c.o": {
 "functions": {
 "osAiSetFrequency": "828d4f1a152b185e"
 },
@@ -2135,7 +2135,7 @@
 },
 "symbols": "1 d9708531cc9203ac"
 },
-"build/src/libultra/io/aisetnextbuf.c.o": {
+"build/lib/libultra/src/io/aisetnextbuf.c.o": {
 "functions": {
 "osAiSetNextBuffer": "7597acff3b0c9b50"
 },
@@ -2146,7 +2146,7 @@
 },
 "symbols": "1 d5671ba49fa9ed56"
 },
-"build/src/libultra/io/cartrominit.c.o": {
+"build/lib/libultra/src/io/cartrominit.c.o": {
 "functions": {
 "osCartRomInit": "fa4467d809a628f6"
 },
@@ -2157,7 +2157,7 @@
 },
 "symbols": "2 ce3935a3fc9b0d36"
 },
-"build/src/libultra/io/conteeplongread.c.o": {
+"build/lib/libultra/src/io/conteeplongread.c.o": {
 "functions": {
 "osEepromLongRead": "25ebfa7adc59649f"
 },
@@ -2168,7 +2168,7 @@
 },
 "symbols": "1 02be0d7a88d5c27b"
 },
-"build/src/libultra/io/conteeplongwrite.c.o": {
+"build/lib/libultra/src/io/conteeplongwrite.c.o": {
 "functions": {
 "osEepromLongWrite": "b29328a62aab7ea7"
 },
@@ -2179,7 +2179,7 @@
 },
 "symbols": "1 504c03b66171b714"
 },
-"build/src/libultra/io/conteepprobe.c.o": {
+"build/lib/libultra/src/io/conteepprobe.c.o": {
 "functions": {
 "osEepromProbe": "08db437571b884a7"
 },
@@ -2190,7 +2190,7 @@
 },
 "symbols": "1 b6e98395ccf8c0a3"
 },
-"build/src/libultra/io/conteepread.c.o": {
+"build/lib/libultra/src/io/conteepread.c.o": {
 "functions": {
 "__osPackEepReadData": "824a2de464c3cff3",
 "osEepromRead": "c9be96a1d22d3b54"
@@ -2202,7 +2202,7 @@
 },
 "symbols": "2 0e63ff0044f5e669"
 },
-"build/src/libultra/io/conteepwrite.c.o": {
+"build/lib/libultra/src/io/conteepwrite.c.o": {
 "functions": {
 "__osEepStatus": "5389a3464345e1b6",
 "__osPackEepWriteData": "3809a020a6145089",
@@ -2215,7 +2215,7 @@
 },
 "symbols": "2 1ca6f8104935babd"
 },
-"build/src/libultra/io/contreaddata.c.o": {
+"build/lib/libultra/src/io/contreaddata.c.o": {
 "functions": {
 "__osPackReadData": "847773a767039ed6",
 "osContGetReadData": "bf5cb7b9a8ac4f63",
@@ -2228,7 +2228,7 @@
 },
 "symbols": "2 9f0ae1d0d570be2a"
 },
-"build/src/libultra/io/controller.c.o": {
+"build/lib/libultra/src/io/controller.c.o": {
 "functions": {
 "__osContGetInitData": "1ee68694fb9e266a",
 "__osPackRequestData": "1c5c7d91291f6ee3",
@@ -2241,7 +2241,7 @@
 },
 "symbols": "10 94b1576889d13b53"
 },
-"build/src/libultra/io/devmgr.c.o": {
+"build/lib/libultra/src/io/devmgr.c.o": {
 "functions": {
 "__osDevMgrMain": "91968c9a909338c4"
 },
@@ -2253,7 +2253,7 @@
 },
 "symbols": "1 26b8b34c344766b4"
 },
-"build/src/libultra/io/driverominit.c.o": {
+"build/lib/libultra/src/io/driverominit.c.o": {
 "functions": {
 "osDriveRomInit": "dd3f00bc24fd4bd2"
 },
@@ -2264,7 +2264,7 @@
 },
 "symbols": "2 92e5388b3c611aae"
 },
-"build/src/libultra/io/epidma.c.o": {
+"build/lib/libultra/src/io/epidma.c.o": {
 "functions": {
 "osEPiStartDma": "154e865b2e4d59a1"
 },
@@ -2275,7 +2275,7 @@
 },
 "symbols": "1 9df8b9df541b6fd7"
 },
-"build/src/libultra/io/epirawdma.c.o": {
+"build/lib/libultra/src/io/epirawdma.c.o": {
 "functions": {
 "__osEPiRawStartDma": "eacbf4e539b3d0f3"
 },
@@ -2286,7 +2286,7 @@
 },
 "symbols": "1 5fa63a781f62a20c"
 },
-"build/src/libultra/io/epirawread.c.o": {
+"build/lib/libultra/src/io/epirawread.c.o": {
 "functions": {
 "__osEPiRawReadIo": "2f453f883f226106"
 },
@@ -2298,7 +2298,7 @@
 },
 "symbols": "1 43c5602332e8d92d"
 },
-"build/src/libultra/io/epirawwrite.c.o": {
+"build/lib/libultra/src/io/epirawwrite.c.o": {
 "functions": {
 "__osEPiRawWriteIo": "8ca7730b28aab4e9"
 },
@@ -2309,7 +2309,7 @@
 },
 "symbols": "1 44480f6bf933b8ba"
 },
-"build/src/libultra/io/leodiskinit.c.o": {
+"build/lib/libultra/src/io/leodiskinit.c.o": {
 "functions": {
 "osLeoDiskInit": "241ef4b99e6446a6"
 },
@@ -2320,7 +2320,7 @@
 },
 "symbols": "3 6b3e9a63d188157b"
 },
-"build/src/libultra/io/leointerrupt.c.o": {
+"build/lib/libultra/src/io/leointerrupt.c.o": {
 "functions": {
 "__osLeoAbnormalResume": "2c2d2fb55d123df5",
 "__osLeoInterrupt": "bb532298f7b64bbc",
@@ -2333,7 +2333,7 @@
 },
 "symbols": "2 ff1ae02f255845c0"
 },
-"build/src/libultra/io/piacs.c.o": {
+"build/lib/libultra/src/io/piacs.c.o": {
 "functions": {
 "__osPiCreateAccessQueue": "8c9d006eeb06ffee",
 "__osPiGetAccess": "d3e1aebd9cc9a627",
@@ -2346,7 +2346,7 @@
 },
 "symbols": "6 07aa12a815327ca5"
 },
-"build/src/libultra/io/pidma.c.o": {
+"build/lib/libultra/src/io/pidma.c.o": {
 "functions": {
 "osPiStartDma": "4b73fd8204db52db"
 },
@@ -2357,7 +2357,7 @@
 },
 "symbols": "1 0444e4dd58fc91f6"
 },
-"build/src/libultra/io/pigetcmdq.c.o": {
+"build/lib/libultra/src/io/pigetcmdq.c.o": {
 "functions": {
 "osPiGetCmdQueue": "c227d932ad450593"
 },
@@ -2368,7 +2368,7 @@
 },
 "symbols": "1 a21d87bc561bf660"
 },
-"build/src/libultra/io/pimgr.c.o": {
+"build/lib/libultra/src/io/pimgr.c.o": {
 "functions": {
 "osCreatePiManager": "cc0dacd2bbbcd8ce"
 },
@@ -2379,7 +2379,7 @@
 },
 "symbols": "4 120579ad129afbf3"
 },
-"build/src/libultra/io/pirawdma.c.o": {
+"build/lib/libultra/src/io/pirawdma.c.o": {
 "functions": {
 "__osPiRawStartDma": "9b862aa8053ef516"
 },
@@ -2390,7 +2390,7 @@
 },
 "symbols": "1 70b1d9d423d96403"
 },
-"build/src/libultra/io/pirawread.c.o": {
+"build/lib/libultra/src/io/pirawread.c.o": {
 "functions": {
 "osPiRawReadIo": "bc5b94da5e7ceb60"
 },
@@ -2402,7 +2402,7 @@
 },
 "symbols": "1 44ba2043a549411f"
 },
-"build/src/libultra/io/si.c.o": {
+"build/lib/libultra/src/io/si.c.o": {
 "functions": {
 "__osSiDeviceBusy": "89470958e7b2301d"
 },
@@ -2413,7 +2413,7 @@
 },
 "symbols": "1 c93995d62dd8bf7f"
 },
-"build/src/libultra/io/siacs.c.o": {
+"build/lib/libultra/src/io/siacs.c.o": {
 "functions": {
 "__osSiCreateAccessQueue": "8c9d006eeb06ffee",
 "__osSiGetAccess": "d3e1aebd9cc9a627",
@@ -2426,7 +2426,7 @@
 },
 "symbols": "5 8718c6177954477c"
 },
-"build/src/libultra/io/sirawdma.c.o": {
+"build/lib/libultra/src/io/sirawdma.c.o": {
 "functions": {
 "__osSiRawStartDma": "301c253e5a7d605b"
 },
@@ -2438,7 +2438,7 @@
 },
 "symbols": "1 4d2427b85597005a"
 },
-"build/src/libultra/io/sirawread.c.o": {
+"build/lib/libultra/src/io/sirawread.c.o": {
 "functions": {
 "__osSiRawReadIo": "aa6d51ba73e49ce5"
 },
@@ -2450,7 +2450,7 @@
 },
 "symbols": "1 50f186d753115a2e"
 },
-"build/src/libultra/io/sirawwrite.c.o": {
+"build/lib/libultra/src/io/sirawwrite.c.o": {
 "functions": {
 "__osSiRawWriteIo": "0d37a86174b8c04f"
 },
@@ -2462,7 +2462,7 @@
 },
 "symbols": "1 634949bf87efb1ec"
 },
-"build/src/libultra/io/sp.c.o": {
+"build/lib/libultra/src/io/sp.c.o": {
 "functions": {
 "__osSpDeviceBusy": "60464960338321f0"
 },
@@ -2473,7 +2473,7 @@
 },
 "symbols": "1 cbb2e155021bd631"
 },
-"build/src/libultra/io/spgetstat.c.o": {
+"build/lib/libultra/src/io/spgetstat.c.o": {
 "functions": {
 "__osSpGetStatus": "66364de7f66afdad"
 },
@@ -2484,7 +2484,7 @@
 },
 "symbols": "1 dd0398e8dc30cf42"
 },
-"build/src/libultra/io/sprawdma.c.o": {
+"build/lib/libultra/src/io/sprawdma.c.o": {
 "functions": {
 "__osSpRawStartDma": "f0286b9d7d153374"
 },
@@ -2496,7 +2496,7 @@
 },
 "symbols": "1 50da3624556161b2"
 },
-"build/src/libultra/io/spsetpc.c.o": {
+"build/lib/libultra/src/io/spsetpc.c.o": {
 "functions": {
 "__osSpSetPc": "5ab869964f2cb606"
 },
@@ -2507,7 +2507,7 @@
 },
 "symbols": "1 f475777a96f67930"
 },
-"build/src/libultra/io/spsetstat.c.o": {
+"build/lib/libultra/src/io/spsetstat.c.o": {
 "functions": {
 "__osSpSetStatus": "22acff3f22ad2d29"
 },
@@ -2518,7 +2518,7 @@
 },
 "symbols": "1 b5921cb1bf803248"
 },
-"build/src/libultra/io/sptask.c.o": {
+"build/lib/libultra/src/io/sptask.c.o": {
 "functions": {
 "osSpTaskLoad": "ce5a0790c6d3cd8e",
 "osSpTaskStartGo": "d87a7717cb1ccb26"
@@ -2530,7 +2530,7 @@
 },
 "symbols": "2 50d005cc29811077"
 },
-"build/src/libultra/io/sptaskyield.c.o": {
+"build/lib/libultra/src/io/sptaskyield.c.o": {
 "functions": {
 "osSpTaskYield": "fcbf1d3cc687e7cd"
 },
@@ -2541,7 +2541,7 @@
 },
 "symbols": "1 2195c46922bbeb2c"
 },
-"build/src/libultra/io/sptaskyielded.c.o": {
+"build/lib/libultra/src/io/sptaskyielded.c.o": {
 "functions": {
 "osSpTaskYielded": "250a520152a06480"
 },
@@ -2552,7 +2552,7 @@
 },
 "symbols": "1 2f238e283295cb53"
 },
-"build/src/libultra/io/vi.c.o": {
+"build/lib/libultra/src/io/vi.c.o": {
 "functions": {
 "__osViInit": "18828a767ca4f230"
 },
@@ -2563,7 +2563,7 @@
 },
 "symbols": "3 674ba4de57e992ff"
 },
-"build/src/libultra/io/viblack.c.o": {
+"build/lib/libultra/src/io/viblack.c.o": {
 "functions": {
 "osViBlack": "8b895c8a189b1502"
 },
@@ -2574,7 +2574,7 @@
 },
 "symbols": "1 361666c284a4d167"
 },
-"build/src/libultra/io/vigetcurrcontext.c.o": {
+"build/lib/libultra/src/io/vigetcurrcontext.c.o": {
 "functions": {
 "__osViGetCurrentContext": "931af450c4535475"
 },
@@ -2585,7 +2585,7 @@
 },
 "symbols": "1 862c2bf7bcef7728"
 },
-"build/src/libultra/io/vigetcurrframebuf.c.o": {
+"build/lib/libultra/src/io/vigetcurrframebuf.c.o": {
 "functions": {
 "osViGetCurrentFramebuffer": "0c527d07688fc7cf"
 },
@@ -2596,7 +2596,7 @@
 },
 "symbols": "1 8c2b4daaead570ff"
 },
-"build/src/libultra/io/vigetnextframebuf.c.o": {
+"build/lib/libultra/src/io/vigetnextframebuf.c.o": {
 "functions": {
 "osViGetNextFramebuffer": "9590b600c3bfcac7"
 },
@@ -2607,7 +2607,7 @@
 },
 "symbols": "1 db8c07cfa6f7d523"
 },
-"build/src/libultra/io/vimgr.c.o": {
+"build/lib/libultra/src/io/vimgr.c.o": {
 "functions": {
 "osCreateViManager": "d86f457e840e5d16",
 "viMgrMain": "dc7c2bb207ec1829"
@@ -2619,7 +2619,7 @@
 },
 "symbols": "1 ca15a97b41983add"
 },
-"build/src/libultra/io/vimodempallan1.c.o": {
+"build/lib/libultra/src/io/vimodempallan1.c.o": {
 "functions": {},
 "sections": {
 ".bss": "8 3 0 16 da39a3ee5e6b4b0d",
@@ -2628,7 +2628,7 @@
 },
 "symbols": "1 78480dafd4e63197"
 },
-"build/src/libultra/io/vimodentsclan1.c.o": {
+"build/lib/libultra/src/io/vimodentsclan1.c.o": {
 "functions": {},
 "sections": {
 ".bss": "8 3 0 16 da39a3ee5e6b4b0d",
@@ -2637,7 +2637,7 @@
 },
 "symbols": "1 b86db07257ffae47"
 },
-"build/src/libultra/io/vimodepallan1.c.o": {
+"build/lib/libultra/src/io/vimodepallan1.c.o": {
 "functions": {},
 "sections": {
 ".bss": "8 3 0 16 da39a3ee5e6b4b0d",
@@ -2646,7 +2646,7 @@
 },
 "symbols": "1 61ff8bdfaa67c550"
 },
-"build/src/libultra/io/visetevent.c.o": {
+"build/lib/libultra/src/io/visetevent.c.o": {
 "functions": {
 "osViSetEvent": "ea1d689f250df9c7"
 },
@@ -2657,7 +2657,7 @@
 },
 "symbols": "1 24c0fd65518b5eb1"
 },
-"build/src/libultra/io/visetmode.c.o": {
+"build/lib/libultra/src/io/visetmode.c.o": {
 "functions": {
 "osViSetMode": "4466dd61f55101a9"
 },
@@ -2668,7 +2668,7 @@
 },
 "symbols": "1 1ea1ecc7114d2165"
 },
-"build/src/libultra/io/visetspecial.c.o": {
+"build/lib/libultra/src/io/visetspecial.c.o": {
 "functions": {
 "osViSetSpecialFeatures": "9bb3bbdecbdc4c88"
 },
@@ -2679,7 +2679,7 @@
 },
 "symbols": "1 19c33389966604e3"
 },
-"build/src/libultra/io/visetyscale.c.o": {
+"build/lib/libultra/src/io/visetyscale.c.o": {
 "functions": {
 "osViSetYScale": "b5156e7491c54e18"
 },
@@ -2690,7 +2690,7 @@
 },
 "symbols": "1 da0e78d8abc25259"
 },
-"build/src/libultra/io/viswapbuf.c.o": {
+"build/lib/libultra/src/io/viswapbuf.c.o": {
 "functions": {
 "osViSwapBuffer": "3275f5e532c63e6f"
 },
@@ -2701,7 +2701,7 @@
 },
 "symbols": "1 6eb1297de1a5e0f7"
 },
-"build/src/libultra/io/viswapcontext.c.o": {
+"build/lib/libultra/src/io/viswapcontext.c.o": {
 "functions": {
 "__osViSwapContext": "9739d0a25988dff8"
 },
@@ -2713,7 +2713,7 @@
 },
 "symbols": "1 f26a2fbcbd13cc86"
 },
-"build/src/libultra/io/vitbl.c.o": {
+"build/lib/libultra/src/io/vitbl.c.o": {
 "functions": {},
 "sections": {
 ".bss": "8 3 0 16 da39a3ee5e6b4b0d",
@@ -2722,7 +2722,7 @@
 },
 "symbols": "1 e9af7b8a8cd040e4"
 },
-"build/src/libultra/libc/ldiv.c.o": {
+"build/lib/libultra/src/libc/ldiv.c.o": {
 "functions": {
 "ldiv": "2f6bf63c2ebcd511",
 "lldiv": "1f528fafca212165"
@@ -2734,7 +2734,7 @@
 },
 "symbols": "2 d33f8efd306b02a6"
 },
-"build/src/libultra/libc/sprintf.c.o": {
+"build/lib/libultra/src/libc/sprintf.c.o": {
 "functions": {
 "_Sprintf_out": "380f46dde2f42059",
 "sprintf": "af505b2bbdea753c"
@@ -2746,7 +2746,7 @@
 },
 "symbols": "1 a650d2bc9cf6e90c"
 },
-"build/src/libultra/libc/string.c.o": {
+"build/lib/libultra/src/libc/string.c.o": {
 "functions": {
 "memcpy": "ba2334a0a5e47b63",
 "strchr": "86462602f72ce779",
@@ -2759,7 +2759,7 @@
 },
 "symbols": "3 f2c76505cf20df52"
 },
-"build/src/libultra/libc/xldtob.c.o": {
+"build/lib/libultra/src/libc/xldtob.c.o": {
 "functions": {
 "_Genld": "dd543d5ed11f4b5c",
 "_Ldtob": "3d8ca72c9276595c",
@@ -2773,7 +2773,7 @@
 },
 "symbols": "3 58d843d21f2a8f35"
 },
-"build/src/libultra/libc/xlitob.c.o": {
+"build/lib/libultra/src/libc/xlitob.c.o": {
 "functions": {
 "_Litob": "d7f44a47378095d7"
 },
@@ -2784,7 +2784,7 @@
 },
 "symbols": "1 0b54f517101676fd"
 },
-"build/src/libultra/libc/xprintf.c.o": {
+"build/lib/libultra/src/libc/xprintf.c.o": {
 "functions": {
 "_Printf": "2fd90c5c36145a5a",
 "_Putfld": "1f85d6ecfdd37616"
@@ -2797,7 +2797,7 @@
 },
 "symbols": "2 3c80d471a1819c5a"
 },
-"build/src/libultra/os/createmesgqueue.c.o": {
+"build/lib/libultra/src/os/createmesgqueue.c.o": {
 "functions": {
 "osCreateMesgQueue": "c9bd67c63c3961e6"
 },
@@ -2808,7 +2808,7 @@
 },
 "symbols": "1 b1eb5d6492044312"
 },
-"build/src/libultra/os/createthread.c.o": {
+"build/lib/libultra/src/os/createthread.c.o": {
 "functions": {
 "osCreateThread": "881898f308ecc329"
 },
@@ -2819,7 +2819,7 @@
 },
 "symbols": "1 f46494760b0b1982"
 },
-"build/src/libultra/os/destroythread.c.o": {
+"build/lib/libultra/src/os/destroythread.c.o": {
 "functions": {
 "osDestroyThread": "cc0c68b39be07cd6"
 },
@@ -2830,7 +2830,7 @@
 },
 "symbols": "1 e0d8685e2fe45077"
 },
-"build/src/libultra/os/getthreadpri.c.o": {
+"build/lib/libultra/src/os/getthreadpri.c.o": {
 "functions": {
 "osGetThreadPri": "b118ba5b915aa890"
 },
@@ -2841,7 +2841,7 @@
 },
 "symbols": "1 b42093ca4ac4d01e"
 },
-"build/src/libultra/os/gettime.c.o": {
+"build/lib/libultra/src/os/gettime.c.o": {
 "functions": {
 "osGetTime": "60175965b507b029"
 },
@@ -2852,7 +2852,7 @@
 },
 "symbols": "1 23aaba8832656da8"
 },
-"build/src/libultra/os/initialize.c.o": {
+"build/lib/libultra/src/os/initialize.c.o": {
 "functions": {
 "osInitialize": "002b983cc79e76e0"
 },
@@ -2863,7 +2863,7 @@
 },
 "symbols": "6 d1de0a8f6aba351a"
 },
-"build/src/libultra/os/jammesg.c.o": {
+"build/lib/libultra/src/os/jammesg.c.o": {
 "functions": {
 "osJamMesg": "897032e51fcc34b7"
 },
@@ -2874,7 +2874,7 @@
 },
 "symbols": "1 cca4ef1ddceb8478"
 },
-"build/src/libultra/os/kdebugserver.c.o": {
+"build/lib/libultra/src/os/kdebugserver.c.o": {
 "functions": {},
 "sections": {
 ".bss": "8 3 0 16 da39a3ee5e6b4b0d",
@@ -2883,7 +2883,7 @@
 },
 "symbols": "1 ab9fe311bf5350e9"
 },
-"build/src/libultra/os/recvmesg.c.o": {
+"build/lib/libultra/src/os/recvmesg.c.o": {
 "functions": {
 "osRecvMesg": "e171eed41f0c9524"
 },
@@ -2894,7 +2894,7 @@
 },
 "symbols": "1 55c81639cf6c6816"
 },
-"build/src/libultra/os/resetglobalintmask.c.o": {
+"build/lib/libultra/src/os/resetglobalintmask.c.o": {
 "functions": {
 "__osResetGlobalIntMask": "f4c6bf78ad6888cb"
 },
@@ -2905,7 +2905,7 @@
 },
 "symbols": "1 8f6a72b178c10d3b"
 },
-"build/src/libultra/os/sendmesg.c.o": {
+"build/lib/libultra/src/os/sendmesg.c.o": {
 "functions": {
 "osSendMesg": "b799cd2a32d7f31e"
 },
@@ -2916,7 +2916,7 @@
 },
 "symbols": "1 9c23ff531b904d21"
 },
-"build/src/libultra/os/seteventmesg.c.o": {
+"build/lib/libultra/src/os/seteventmesg.c.o": {
 "functions": {
 "osSetEventMesg": "9b9c121ff5cf75f5"
 },
@@ -2927,7 +2927,7 @@
 },
 "symbols": "2 7f621e1b622988a8"
 },
-"build/src/libultra/os/setglobalintmask.c.o": {
+"build/lib/libultra/src/os/setglobalintmask.c.o": {
 "functions": {
 "__osSetGlobalIntMask": "082d6c81fba89658"
 },
@@ -2938,7 +2938,7 @@
 },
 "symbols": "1 f9ba85f9c8d68de3"
 },
-"build/src/libultra/os/setthreadpri.c.o": {
+"build/lib/libultra/src/os/setthreadpri.c.o": {
 "functions": {
 "osSetThreadPri": "b6211dfb65474ace"
 },
@@ -2949,7 +2949,7 @@
 },
 "symbols": "1 a3036d1a34a408aa"
 },
-"build/src/libultra/os/settimer.c.o": {
+"build/lib/libultra/src/os/settimer.c.o": {
 "functions": {
 "osSetTimer": "027ba2074443e2d8"
 },
@@ -2960,7 +2960,7 @@
 },
 "symbols": "1 340cc6d5985514a4"
 },
-"build/src/libultra/os/startthread.c.o": {
+"build/lib/libultra/src/os/startthread.c.o": {
 "functions": {
 "osStartThread": "56af726c6058c588"
 },
@@ -2971,7 +2971,7 @@
 },
 "symbols": "1 0eeb85ff0cdc3ce8"
 },
-"build/src/libultra/os/stopthread.c.o": {
+"build/lib/libultra/src/os/stopthread.c.o": {
 "functions": {
 "osStopThread": "a98cd858089ae386"
 },
@@ -2982,7 +2982,7 @@
 },
 "symbols": "1 81ae9e9455a0f657"
 },
-"build/src/libultra/os/thread.c.o": {
+"build/lib/libultra/src/os/thread.c.o": {
 "functions": {
 "__osDequeueThread": "e9aaa1dfcd6c4b6c"
 },
@@ -2993,7 +2993,7 @@
 },
 "symbols": "6 ca5b682d3ff59bf7"
 },
-"build/src/libultra/os/timerintr.c.o": {
+"build/lib/libultra/src/os/timerintr.c.o": {
 "functions": {
 "__osInsertTimer": "449dee598f1277a2",
 "__osSetTimerIntr": "dbf1a85c62799c4e",
@@ -3007,7 +3007,7 @@
 },
 "symbols": "10 d91606a2533e7cf2"
 },
-"build/src/libultra/os/virtualtophysical.c.o": {
+"build/lib/libultra/src/os/virtualtophysical.c.o": {
 "functions": {
 "osVirtualToPhysical": "f4fdcbe662c0827c"
 },
@@ -3018,7 +3018,7 @@
 },
 "symbols": "1 a2fee66e7dbd5f9c"
 },
-"build/src/libultra/os/yieldthread.c.o": {
+"build/lib/libultra/src/os/yieldthread.c.o": {
 "functions": {
 "osYieldThread": "e3cdf4c2422702ab"
 },
@@ -3029,7 +3029,7 @@
 },
 "symbols": "1 01e6194cfef23053"
 },
-"build/src/sn/libsn.c.o": {
+"build/lib/libsn/src/libsn.c.o": {
 "functions": {
 "func_8010C920": "bb973be451ac8b2f",
 "func_8010C958": "2907fb031f58a0c7",
@@ -3065,7 +3065,7 @@
 },
 "symbols": "25 1e622c8bdd94d3f5"
 },
-"build/src/sp/clearattribute.c.o": {
+"build/lib/libultra/src/sp/clearattribute.c.o": {
 "functions": {
 "spClearAttribute": "9cfe3914ffc58f3a"
 },
@@ -3076,7 +3076,7 @@
 },
 "symbols": "1 ad0b0f47eec6548d"
 },
-"build/src/sp/color.c.o": {
+"build/lib/libultra/src/sp/color.c.o": {
 "functions": {
 "spColor": "121b22fe1fb1d41a"
 },
@@ -3087,7 +3087,7 @@
 },
 "symbols": "1 5cb737b802a38fc4"
 },
-"build/src/sp/sprite.c.o": {
+"build/lib/libultra/src/sp/sprite.c.o": {
 "functions": {
 "drawbitmap": "b42f311e6c128a54",
 "spDraw": "640eef830bc866a5",
@@ -3106,7 +3106,7 @@
 },
 "symbols": "7 d7195734d23d9698"
 },
-"build/src/sp/spscale.c.o": {
+"build/lib/libultra/src/sp/spscale.c.o": {
 "functions": {
 "spScale": "50f0e8015d2efa13"
 },

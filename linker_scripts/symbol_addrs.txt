@@ -1794,7 +1794,7 @@ D_801EC866 = 0x801EC866; // defined:True
 gDrawActorAlpha = 0x801EC87A; // defined:True
 gDrawAlpha = 0x801EC878; // size:0x2
 // The RSP microcode (notes/MICROCODE.md): the SDK's names for where each
-// image starts, defined by build/rsp/<name>.o (Makefile). Only the starts are
+// image starts, defined by build/lib/ucode/<name>.o (Makefile). Only the starts are
 // listed: each end is the next object's start (0x8011C7F0 is func_8011C7F0,
 // 0x801BF800 is sndOpEnd), and one address cannot carry two names here.
 rspbootTextStart = 0x8011C720; // type:u64 size:0xD0 defined:True
@@ -1804,13 +1804,13 @@ aspMainTextStart = 0x801BE9E0; // type:u64 size:0xE20 defined:True
 gspF3DEX_fifoDataStart = 0x801F2640; // type:u64 size:0x800 defined:True
 gspSprite2DDataStart = 0x801F2E40; // type:u64 size:0x800 defined:True
 aspMainDataStart = 0x801F3E00; // type:u64 size:0x2C0 defined:True
-// src/sn/exception.s: SN's debugger register save area (the C in
+// lib/libsn/src/exception.s: SN's debugger register save area (the C in
 // libsn.c reads it too) and the top of the debugger's stack. Both
 // in main_bss; listed so the .bss blob keeps a label for them now that no
 // disassembled code references them.
 D_801F5690 = 0x801F5690;
 D_801F6010 = 0x801F6010;
-// Three routines of src/sn/exception.s that libsn.c calls. The
+// Three routines of lib/libsn/src/exception.s that libsn.c calls. The
 // object defines them; listed so splat names the C's calls to them rather
 // than emitting func_ assignments for the addresses.
 sn_install_vectors = 0x8010D8D0; // type:func defined:True

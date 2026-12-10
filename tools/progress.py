@@ -26,14 +26,16 @@ orig, "original assembly": an object is in it if it was a hand-written
 assembly object in the original and this tree builds it from assembly
 source. By linker-map object path, exactly these (ORIG_ASM_PREFIXES):
 
-  build/rsp/              the RSP microcode: rspboot, gspF3DEX_fifo,
+  build/lib/ucode/        the RSP microcode: rspboot, gspF3DEX_fifo,
                           gspSprite2D, aspMain, text and DMEM data
-                          (src/rsp/*.s, armips; notes/MICROCODE.md).
-  build/sn/exception.o    SN's exception handler and debugger entry
-                          (src/sn/exception.s; notes/FUNCTION_REGIONS.md 6).
-  build/src/**.s.o        assembly source under src/ (src/**/*.s, built by
-                          the Makefile's build/src/%.s.o rule):
-                            libultra's .s objects (src/libultra/: sqrtf,
+                          (lib/ucode/src/*.s, armips; notes/MICROCODE.md).
+  build/{src,lib}/**.s.o  assembly source (src/**/*.s and lib/*/src/**/*.s,
+                          built by the Makefile's build/src/%.s.o and
+                          build/lib/%.s.o rules), except the linker debris:
+                            SN's exception handler and debugger entry
+                            (lib/libsn/src/exception.s, in libsn.a;
+                            notes/FUNCTION_REGIONS.md 6).
+                            libultra's .s objects (lib/libultra/src/: sqrtf,
                             bcopy, bzero, exceptasm, interrupt, getsr, setsr,
                             the cache and TLB leaves, parameters, libm_vals)
                             with their .data and .rodata. Each is a .s in
@@ -54,7 +56,7 @@ between objects and no object contains (notes/LINKER_FILL.md). Exactly:
                           front of every input statement; the map lists each
                           gap as a *fill* line inside the .main output
                           section (its .bss is NOLOAD and not counted).
-  .debris.* sections      of build/sn/linker_debris.o: the non-zero contents
+  .debris.* sections      of build/src/linker_debris.s.o: the non-zero contents
                           of those gaps, fragments of the linker's memory.
   .unowned.* sections     of the same object: the documented unowned items
                           placed the same way (the 1,984-byte zero run at
@@ -62,7 +64,7 @@ between objects and no object contains (notes/LINKER_FILL.md). Exactly:
                           category because they are not work either: no
                           evidence assigns them to any object.
 
-Not in either: the .objdata.* sections of build/sn/linker_debris.o (object
+Not in either: the .objdata.* sections of build/src/linker_debris.s.o (object
 variables whose .c files still declare them extern -- that is work), the
 data blobs that C will own, and GLOBAL_ASM
 pragmas.
@@ -70,6 +72,9 @@ pragmas.
 import os
 import re
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import components  # noqa: E402
 
 CODE_SEG_START = 0x1000
 CODE_SEG_END = 0xF6680  # end of the main linked segment (start of assets)
@@ -94,13 +99,12 @@ def extracted_files():
 
 # Objects that were assembly in the original (docstring: the rule).
 ORIG_ASM_PREFIXES = (
-    "build/rsp/",
-    "build/sn/exception.o",
-    # and every build/src/**.s.o (from_map)
+    "build/lib/ucode/",
+    # and every build/{src,lib}/**.s.o but the debris (from_map)
 )
 
 # Linker output (docstring: the rule).
-LINKER_FILL_OBJ = "build/sn/linker_debris.o"
+LINKER_FILL_OBJ = "build/src/linker_debris.s.o"
 LINKER_OUTPUT_SECTIONS = (".debris.", ".unowned.")
 GAP_SECTIONS = (".debris.", ".unowned.", ".objdata.")
 MAIN_SECTION = ".main"
@@ -138,7 +142,7 @@ def global_asm_bytes(map_path="build/glover.map"):
     size_re = re.compile(r'^\s*nonmatching\s+(\S+?),\s*(0x[0-9A-Fa-f]+|\d+)\s*$', re.M)
     map_sizes = map_symbol_sizes(map_path)
     per_obj = {}
-    for c in glob.glob("src/**/*.c", recursive=True):
+    for c in glob.glob("src/**/*.c", recursive=True) + glob.glob("lib/**/*.c", recursive=True):
         total = 0
         try:
             text = open(c, errors="replace").read()
@@ -190,12 +194,16 @@ def from_map(path):
         # every byte, so keep only real input objects.
         if not (obj.endswith(".o") or "/" in obj):
             continue
+        # An archive member, build/lib/libgcc.a(udivdi3.o): the object it
+        # was built from (tools/components.py), so it is counted as its
+        # source is.
+        obj = components.object_path(obj)
         key = (obj, sec, addr)
         if key in seen:
             continue
         seen.add(key)
-        if obj.endswith(".s.o") and obj.startswith("build/src/"):
-            k = "asm"       # assembly source under src/: never C
+        if obj.endswith(".s.o") and obj.startswith(("build/src/", "build/lib/")):
+            k = "asm"       # assembly source: never C
         elif "/src/" in obj or obj.endswith(".c.o"):
             k = "C"
         elif obj == ASSETS_OBJ:
@@ -205,8 +213,9 @@ def from_map(path):
         else:
             k = "asm"
         buckets[k] += size
-        if k == "asm" and (obj.startswith(ORIG_ASM_PREFIXES) or
-                           (obj.startswith("build/src/") and obj.endswith(".s.o"))):
+        if k == "asm" and obj != LINKER_FILL_OBJ and (
+                obj.startswith(ORIG_ASM_PREFIXES) or
+                (obj.startswith(("build/src/", "build/lib/")) and obj.endswith(".s.o"))):
             buckets["orig"] += size
         if obj == LINKER_FILL_OBJ and sec.startswith(LINKER_OUTPUT_SECTIONS):
             buckets["linker"] += size
@@ -312,7 +321,7 @@ def main():
               f"\n                                               objects, SN's exception code,"
               f"\n                                               crt0, the cartridge header")
         print(f"    linker output (fill and debris)  {linker:>7,} B  {fill:,} B of 16-byte alignment zeros,"
-              f"\n                                               {linker - fill:,} B of src/sn/linker_debris.s"
+              f"\n                                               {linker - fill:,} B of src/linker_debris.s"
               f"\n                                               (debris and the unowned items)")
         print(f"    everything else                  {other:>7,} B  still work: variables placed"
               f"\n                                               as .objdata pieces")

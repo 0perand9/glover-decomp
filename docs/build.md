@@ -47,6 +47,42 @@ Everything else is built from tracked source: the C, the hand-written
 assembly (`src/header.s`, `src/entry.s`, libultra's `.s` objects, SN's
 exception code, the RSP microcode, the linker debris) and the layout.
 
+## The libraries, and how the game links them
+
+Glover was a game linked against prebuilt libraries, and the tree builds it
+that way ([`../notes/LIBRARIES.md`](../notes/LIBRARIES.md)). Each library is
+its own component under `lib/`, with its sources (`src/`), its public
+headers (`include/`) and its own build file, and produces what the original
+link took:
+
+| component | output | what |
+|---|---|---|
+| [`lib/libultra/`](../lib/libultra/) | `build/lib/libultra_d.a` | the SDK library, debug variant, with its audio (`src/libaudio/`) and sprite (`src/sp/`) objects as members, as in the SDK |
+| [`lib/libgcc/`](../lib/libgcc/) | `build/lib/libgcc.a` | the compiler's 64-bit division routines |
+| [`lib/libsn/`](../lib/libsn/) | `build/lib/libsn.a` | SN Systems' PC file server and debugger stub |
+| [`lib/audiodrv/`](../lib/audiodrv/) | `build/lib/libaudiodrv.a` | the IDO-built audio driver (sequencer, audio manager, synth setup) |
+| [`lib/ucode/`](../lib/ucode/) | `build/lib/ucode/*.o` | the RSP microcode, as linkable objects like the SDK's |
+
+The game (`src/game/`) compiles against `include/` and the libraries' public
+`include/` directories only. The ROM is the top level: the cartridge header,
+the IPL3, crt0, the game's objects, the archives, the linker debris, the
+unowned `.bss` and the asset pack, laid out by `rom.ld`.
+
+```sh
+make -C lib/libultra    # one library on its own: build/lib/libultra_d.a
+make libultra           # the same from the top (libgcc, libsn, audiodrv, ucode alike)
+make libs               # every archive
+```
+
+Each `lib/<name>/Makefile` lists its sources in the ROM's order, sets their
+flags (cc1 levels, `fixup_asm.py --sdk` options, `SDK_COMM_IN_ORDER`, the
+IDO flags, armips) and builds its archive. The top-level Makefile includes
+them all, so the tree is one make graph (a header edit rebuilds exactly the
+objects and archives it reaches); run on its own, a library's Makefile
+hands the goal to the top level. An archive stores each object under the
+SDK's member name, its source's stem plus `.o` (`vimgr.o`), and the build
+fails if two objects of one archive would share a member name.
+
 `make split` (splat) writes a disassembly to `asm/`. That is a development
 aid for the decompilation tools only, and the build does not read it.
 
@@ -55,8 +91,8 @@ aid for the decompilation tools only, and the build does not read it.
 | tool | builds | why this one |
 |---|---|---|
 | **SN Systems GCC 2.7.2.SN32.3.7 build 0001** (`cc1n64.exe`, 19 Feb 1997), under Wine | every game C file and the SDK libraries | measured: it is the only compiler that matches (24 of 24 test functions; stock GCC 2.7.2 and KMC's build get 23, build 0006 is worse). Glover came from a UK studio, and SN was the European toolchain |
-| **IDO 7.1** (`-O2 -mips2 -G 0`) | `src/audio/sequencer.c`, `audiomgr.c`, `synth.c` | those three objects were compiled with SGI's compiler in the original ([`../notes/IDO_AUDIO.md`](../notes/IDO_AUDIO.md)) |
-| **armips** | `src/rsp/*.s`: rspboot, F3DEX 1.21 fifo, Sprite2D, aspMain | RSP microcode is assembly in the original ([`../notes/MICROCODE.md`](../notes/MICROCODE.md)) |
+| **IDO 7.1** (`-O2 -mips2 -G 0`) | `lib/audiodrv/src/sequencer.c`, `audiomgr.c`, `synth.c` | those three objects were compiled with SGI's compiler in the original ([`../notes/IDO_AUDIO.md`](../notes/IDO_AUDIO.md)) |
+| **armips** | `lib/ucode/src/*.s`: rspboot, F3DEX 1.21 fifo, Sprite2D, aspMain | RSP microcode is assembly in the original ([`../notes/MICROCODE.md`](../notes/MICROCODE.md)) |
 | **GNU as / ld** (MIPS binutils) | assembling cc1's output and the `.s` files; the link | |
 | **Python** | `tools/fixup_asm.py`, `tools/asm_processor.py`, the asset packer, the checks | |
 
@@ -89,7 +125,16 @@ whole cartridge in ROM order, kept by hand. It holds the header, the IPL3,
 crt0, the main segment's `.rodata`, `.text`, `.data` and `.bss` object by
 object, and then the assets, with the original linker's rules written out
 and commented at the top. It is also the input list: the Makefile builds
-exactly the objects it names.
+exactly the object files it names, and the archives. A library's objects are
+named as archive members, in the same order and with the same gap rule:
+
+    . = ALIGN(16); build/lib/libultra_d.a:vimgr.o(.text);
+
+The archives go to ld after the scripts (`libaudiodrv.a libsn.a
+libultra_d.a libgcc.a`, each after the ones that call it), and ld loads a
+member because something references it, as in any link against a library.
+One object is named as a file instead, `parameters.s.o`: here it defines no
+symbol, so nothing would pull it from the archive (notes/LIBRARIES.md).
 
 | ROM range | address | contents |
 |---|---|---|
@@ -108,7 +153,7 @@ must describe the same objects in the same order.
 
 The gaps the original linker left between objects (16-byte alignment, and
 fragments of its own memory) are made by an alignment rule and by
-[`../src/sn/linker_debris.s`](../src/sn/linker_debris.s)
+[`../src/linker_debris.s`](../src/linker_debris.s)
 ([`../notes/LINKER_FILL.md`](../notes/LINKER_FILL.md)).
 `src/bss_unowned.s` holds the `.bss` variables no C file defines yet.
 
