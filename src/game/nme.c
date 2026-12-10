@@ -1214,7 +1214,7 @@ s32 nmeFollowPlayer(Nme *o) {
     Vec3f *target;
     Vec3f v;
 
-    if (in->flags & 0x40) {
+    if (in->flags & INSTR_FLAG_AT_GLOVER) {
         if (gPlayer.deathTimer != 0) {
             return 0;
         }
@@ -1222,12 +1222,12 @@ s32 nmeFollowPlayer(Nme *o) {
             return 0;
         }
         target = &gPlayerActor.pos;
-    } else if (in->flags & 0x80) {
+    } else if (in->flags & INSTR_FLAG_AT_BALL) {
         if (gBallState.state == BALL_STATE_DESTROYED) {
             return 0;
         }
         target = &gBall.pos;
-    } else if (in->flags & 0x100) {
+    } else if (in->flags & INSTR_FLAG_AT_NEARER) {
         if (vec3DistSq(&gPlayerActor.pos, &o->actor.pos) < vec3DistSq(&gBall.pos, &o->actor.pos)) {
             if (gPlayer.deathTimer != 0) {
                 return 0;
@@ -1268,11 +1268,11 @@ s32 nmeFleePlayer(Nme *o) {
     Vec3f *target;
     Vec3f v;
 
-    if (in->flags & 0x40) {
+    if (in->flags & INSTR_FLAG_AT_GLOVER) {
         target = &gPlayerActor.pos;
-    } else if (in->flags & 0x80) {
+    } else if (in->flags & INSTR_FLAG_AT_BALL) {
         target = &gBall.pos;
-    } else if (in->flags & 0x100) {
+    } else if (in->flags & INSTR_FLAG_AT_NEARER) {
         if (vec3DistSq(&gPlayerActor.pos, &o->actor.pos) < vec3DistSq(&gBall.pos, &o->actor.pos)) {
             target = &gPlayerActor.pos;
         } else {
@@ -1310,11 +1310,11 @@ void nmeCharge(Nme *o) {
     Vec3f *target;
     Vec3f v;
 
-    if (in->flags & 0x40) {
+    if (in->flags & INSTR_FLAG_AT_GLOVER) {
         target = &gPlayerActor.pos;
-    } else if (in->flags & 0x80) {
+    } else if (in->flags & INSTR_FLAG_AT_BALL) {
         target = &gBall.pos;
-    } else if (in->flags & 0x100) {
+    } else if (in->flags & INSTR_FLAG_AT_NEARER) {
         if (vec3DistSq(&gPlayerActor.pos, &o->actor.pos) < vec3DistSq(&gBall.pos, &o->actor.pos)) {
             target = &gPlayerActor.pos;
         } else {
@@ -1371,9 +1371,9 @@ void nmeJump(Nme *o) {
         }
     }
     if (o->ai.instr.flags & 0x800000) {
-        if (o->ai.instr.flags & 0x40) {
+        if (o->ai.instr.flags & INSTR_FLAG_AT_GLOVER) {
             dist = vecXZDist(&o->actor.pos, &gPlayerActor.pos);
-        } else if (o->ai.instr.flags & 0x80) {
+        } else if (o->ai.instr.flags & INSTR_FLAG_AT_BALL) {
             dist = vecXZDist(&o->actor.pos, &gBall.pos);
         }
         if (dist < 15.0f) {
@@ -1620,7 +1620,7 @@ static void nmeUpdate(s32 idx) {
         }
         actorUpdate(&gNmes[idx].actor);
         if ((gNmes[idx].ai.flags & NME_FLAG_BALL_HITS) && (gNmes[idx].actor.flags & ACTOR_FLAG_TOUCHED_BALL)) {
-            if (gBallState.kind == 1) {
+            if (gBallState.kind == BALL_KIND_BOWLING) {
                 if (gBall.speed > 5.0f) {
                     if (gBall.owner == NULL || (gPlayer.unk23 != 0 && gPlayerStats[PSTAT_HURT_FRAMES] == 0)) {
                         nmeHit(&gNmes[idx]);

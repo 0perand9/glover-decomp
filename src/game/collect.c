@@ -311,7 +311,7 @@ static void garibsUpdate(void) {
                     dBall = best;
                     who = 2;
                     mult = 1;
-                    if (gBallState.kind == 6) {
+                    if (gBallState.kind == BALL_KIND_CBALL) {
                         mult = 2;
                     }
                 }
@@ -564,13 +564,13 @@ void powerUpStart(s32 kind, s32 time) {
     s32 i;
 
     if (kind == POWERUP_SNOW && gBallState.growth == 0.0f) {
-        ballTextureMixKind(5);
-        *D_8029F438 = gBallTextures[5]->pixels;
-        *D_8029F96C = gBallTextures[5]->palette;
-        *D_8029F45C = gBallTextures[5]->pixels;
-        *D_8029FA5C = gBallTextures[5]->palette;
-        *D_8029F968 = gBallTextures[5]->pixels;
-        *D_8029F5D0 = gBallTextures[5]->palette;
+        ballTextureMixKind(BALL_KIND_SNOW);
+        *D_8029F438 = gBallTextures[BALL_KIND_SNOW]->pixels;
+        *D_8029F96C = gBallTextures[BALL_KIND_SNOW]->palette;
+        *D_8029F45C = gBallTextures[BALL_KIND_SNOW]->pixels;
+        *D_8029FA5C = gBallTextures[BALL_KIND_SNOW]->palette;
+        *D_8029F968 = gBallTextures[BALL_KIND_SNOW]->pixels;
+        *D_8029F5D0 = gBallTextures[BALL_KIND_SNOW]->palette;
         gBallState.growth = 1.0f;
         gBall.beh = &gActBeh[5];
         for (i = 0; i < 4; i++) {
@@ -838,15 +838,15 @@ void powerUpEnd(s32 kind) {
         case POWERUP_SNOW:
         case POWERUP_CBALL:
             if (gBallState.unk104 == 0) {
-                ballTextureMixKind(0);
-                *D_8029F438 = gBallTextures[0]->pixels;
-                *D_8029F96C = gBallTextures[0]->palette;
-                *D_8029F45C = gBallTextures[6]->pixels;
-                *D_8029FA5C = gBallTextures[6]->palette;
-                *D_8029F968 = gBallTextures[0]->pixels;
-                *D_8029F5D0 = gBallTextures[0]->palette;
+                ballTextureMixKind(BALL_KIND_NORMAL);
+                *D_8029F438 = gBallTextures[BALL_KIND_NORMAL]->pixels;
+                *D_8029F96C = gBallTextures[BALL_KIND_NORMAL]->palette;
+                *D_8029F45C = gBallTextures[BALL_KIND_CBALL]->pixels;
+                *D_8029FA5C = gBallTextures[BALL_KIND_CBALL]->palette;
+                *D_8029F968 = gBallTextures[BALL_KIND_NORMAL]->pixels;
+                *D_8029F5D0 = gBallTextures[BALL_KIND_NORMAL]->palette;
             }
-            ballSetKind(0);
+            ballSetKind(BALL_KIND_NORMAL);
             gBall.flags &= ~gBall.beh->flags;
             gBall.beh = &gActBeh[0];
             gBall.flags |= gBall.beh->flags;
@@ -918,7 +918,7 @@ Collect *collectNew(s16 kind, Vec3f *pos, s16 respawn, s16 time) {
     n->act.scale.y = n->size;
     n->act.scale.z = n->size;
     n->unkFC = 0x65;
-    n->act.kind = 0x3D;
+    n->act.kind = ACTOR_KIND_COLLECT;
     n->act.orient = gQuatIdentity;
     n->radiusSq = 400.0f;
     n->active = 1;

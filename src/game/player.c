@@ -2285,7 +2285,7 @@ static void playerStateUpdate(void) {
             gPlayerActor.vel.y * (gPlayerActor.beh->mass / 1.0e1f);
         func_801B13CC();
         sfxPlayAt(0xA7, &gPlayerActor.pos, 100, 0x80);
-        if (gBallState.kind == 1) {
+        if (gBallState.kind == BALL_KIND_BOWLING) {
             sfxPlayAt(0x104, &gPlayerActor.pos, 100, 0x80);
         }
         /* 0x8016BE80..88: `beqz -> tail; li $v0,1; j 0x8016D894`, the store
@@ -3385,8 +3385,8 @@ static void playerStateUpdate(void) {
                     gPads[gPadPort].pressed[PAD_R] != 0 &&
                     gBallState.growth <= 0.9 &&
                     (gBallState.holder == NULL ||
-                     gBallState.holder->actor.kind == 0x1C ||
-                     gBallState.holder->actor.kind == 0x1E)) {
+                     gBallState.holder->actor.kind == NME_BUGLE ||
+                     gBallState.holder->actor.kind == NME_CHUCK)) {
                     /* 0x801709B0..D0: lh / sw [23] / lh again / sh unk556 /
                      * sw [24].  The table is read twice; one chained
                      * assignment reads it once and is shorter (measured). */
@@ -4374,7 +4374,7 @@ void playerDie(s16 kind) {
                     }
                 }
                 break;
-            case 3:
+            case PLAYER_HIT_CRUSH:
                 sfxPlayAt(randInt(3) + 0x111, &gPlayerActor.pos, 0x64, 0x80);
                 animPlay(&gPlayerActor, 0x14, 0, 0, 0.0f);
                 gPlayerActor.flags &= ~0x100;
@@ -4847,7 +4847,7 @@ void playerInit(s32 reset) {
     char name[16];
 
     D_801EEBD8 = gQuatIdentity;
-    gPlayerActor.kind = 1;
+    gPlayerActor.kind = ACTOR_KIND_GLOVER;
     sPlayerBlur = NULL;
     sRideBlur = NULL;
     sprintf(name, "white.bmp");
@@ -5058,20 +5058,20 @@ static void playerRideUpdate(void) {
  * the camera back on the player, an upward speed of 5 and flag 0x100.
  * Matching notes: notes/matching/player.md, playerLetGoRide. */
 void playerLetGoRide(void) {
-    if (gNmes[gPlayer.ridden->stats->enemyIndex].actor.kind == 0x1D) {
+    if (gNmes[gPlayer.ridden->stats->enemyIndex].actor.kind == NME_DENNIS) {
         nmeSetStep(&gNmes[gPlayer.ridden->stats->enemyIndex], 7, 0);
     } else {
         nmeSetStep(&gNmes[gPlayer.ridden->stats->enemyIndex], 1, 0);
     }
     gNmes[gPlayer.ridden->stats->enemyIndex].ai.pause = 0;
     gNmes[gPlayer.ridden->stats->enemyIndex].ai.cooldown = 0x32;
-    if (gPlayer.ridden->kind == 0x10) {
+    if (gPlayer.ridden->kind == NME_SWISH) {
         if (gPlayer.ridden->anim->seg == 0xF) {
             gPlayer.ridden->anim->speed = gPlayer.ridden->anim->segs[15].speed;
         } else {
             gPlayer.ridden->anim->qSpeed[0] = gPlayer.ridden->anim->segs[15].speed;
         }
-    } else if (gPlayer.ridden->kind == 0x1D) {
+    } else if (gPlayer.ridden->kind == NME_DENNIS) {
         animPlay(gPlayer.ridden, 5, 1, 0, 0.0f);
     }
     gPlayer.unk23 = 5;
@@ -5168,7 +5168,7 @@ void playerRestoreGlove(void) {
 
     gCheatsOn &= ~CHEAT_BIT(CHEAT_FROGGY);
     actorUnlink(&gPlayerActor);
-    nmeFreeModel(&gPlayerActor, 0x3A);
+    nmeFreeModel(&gPlayerActor, NME_NMEFROG);
     objFind(&gPlayerActor.model, crcString("goodglov.ndo"), "goodglov.ndo", 1);
     gPlayer.otherGlove = 0;
     playerInit(0);

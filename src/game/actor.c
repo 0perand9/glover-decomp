@@ -625,7 +625,7 @@ void actorUpdate(Actor *actor) {
         actorUnlink(actor);
         if (actor->stats != NULL && actor->stats->enemyIndex != -1 &&
             gNmes[actor->stats->enemyIndex].ai.effectTime[NME_EFFECT_FROG] != 0) {
-            nmeFreeModel((Nme *)actor, 0x3A);
+            nmeFreeModel((Nme *)actor, NME_NMEFROG);
             objFind(&actor->model, crcString(gNmeModelNames[gNmes[actor->stats->enemyIndex].actor.kind]),
                           gNmeModelNames[gNmes[actor->stats->enemyIndex].actor.kind], 1);
             gNmes[actor->stats->enemyIndex].ai.flags &= ~NME_FLAG_FROG;
@@ -1601,7 +1601,7 @@ void physicsLateUpdate(void) {
     if (gBallState.state == BALL_STATE_HELD) {
         gBallState.unk18 = 0;
         if (gBallState.holdSphere == -1) {
-            if (gBallState.holder->actor.kind == 0x1E) {
+            if (gBallState.holder->actor.kind == NME_CHUCK) {
                 vecXZCopy(&gBallState.holder->actor.pos, &gBall.pos);
                 vecXZCopy(&gBall.vel, &gBallState.holder->actor.vel);
                 gBallState.holder->actor.vel.y = gBall.vel.y;
@@ -1621,7 +1621,7 @@ void physicsLateUpdate(void) {
             VADD(&gBall.pos, &gBall.pos, &v);
             VADD(&gBall.pos, &gBall.pos, &gBallState.holder->actor.vel);
         }
-        if (gBallState.holder->actor.kind == 0x1C) {
+        if (gBallState.holder->actor.kind == NME_BUGLE) {
             vec3Normalize(&w);
             actorSquash(&gBall, &w, -3.0f, 0.5f);
             if (vec3Dist(&gBall.pos, &gBallState.holder->actor.pos) <

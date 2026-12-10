@@ -333,7 +333,7 @@ void actorCollideActors(Actor *actor) {
                                   gNmes[other->stats->enemyIndex].ai.effectTime[NME_EFFECT_STUN] == 0))) {
                                 if ((other->flags & ACTOR_FLAG_CRUSHES) && gPlayerActor.col->onGround != 0 &&
                                     other->vel.y < -gGravity) {
-                                    playerDamage(3, -1);
+                                    playerDamage(PLAYER_HIT_CRUSH, -1);
                                 } else {
                                     playerDamage(0, -1);
                                 }
@@ -345,7 +345,7 @@ void actorCollideActors(Actor *actor) {
                                   gNmes[actor->stats->enemyIndex].ai.effectTime[NME_EFFECT_STUN] == 0))) {
                                 if ((actor->flags & ACTOR_FLAG_CRUSHES) && gPlayerActor.col->onGround != 0 &&
                                     actor->vel.y < -gGravity) {
-                                    playerDamage(3, -1);
+                                    playerDamage(PLAYER_HIT_CRUSH, -1);
                                 } else {
                                     playerDamage(0, -1);
                                 }
@@ -395,7 +395,7 @@ void actorCollideActors(Actor *actor) {
                                                 playerSetState(9);
                                             }
                                         }
-                                        if (other->kind == 8 && other->speed > 6.0f) {
+                                        if (other->kind == NME_CANNON && other->speed > 6.0f) {
                                             gNmes[other->stats->enemyIndex].ai.effectTime[NME_EFFECT_STUN] = 50;
                                         }
                                     }
@@ -427,7 +427,7 @@ void actorCollideActors(Actor *actor) {
                                                 playerSetState(9);
                                             }
                                         }
-                                        if (actor->kind == 8 && actor->speed > 6.0f) {
+                                        if (actor->kind == NME_CANNON && actor->speed > 6.0f) {
                                             gNmes[actor->stats->enemyIndex].ai.effectTime[NME_EFFECT_STUN] = 50;
                                         }
                                     }
@@ -440,7 +440,7 @@ void actorCollideActors(Actor *actor) {
                             actor->flags |= ACTOR_FLAG_TOUCHED_PLAYER;
                         }
                         if (push) {
-                            if (other->kind == 0x1D && (actor == &gBall || actor == &gPlayerActor)) {
+                            if (other->kind == NME_DENNIS && (actor == &gBall || actor == &gPlayerActor)) {
                                 if (other->vel.y < -gGravity * 1.5) {
                                     actor->vel.x = actor->vel.y = actor->vel.z = 0.0f;
                                     actor->vel.x = actor->pos.x - other->pos.x;
@@ -795,22 +795,22 @@ done:
                     sfxPlayAt(0x88, &actor->pos, volume, randInt(0x38) + 100);
                 } else {
                     switch (gBallState.kind) {
-                    case 0:
+                    case BALL_KIND_NORMAL:
                         sfxPlayAt(0x83, &gBall.pos, volume, randInt(0x38) + 100);
                         break;
-                    case 1:
+                    case BALL_KIND_BOWLING:
                         sfxPlayAt(0x84, &gBall.pos, volume, randInt(0x28) + 20);
                         break;
-                    case 2:
+                    case BALL_KIND_POWER:
                         sfxPlayAt(0x85, &gBall.pos, volume, randInt(0x38) + 100);
                         break;
-                    case 3:
+                    case BALL_KIND_BEARING:
                         sfxPlayAt(0x86, &gBall.pos, volume, randInt(0x24) + 110);
                         break;
-                    case 4:
+                    case BALL_KIND_BEACH:
                         sfxPlayAt(0x87, &gBall.pos, volume, randInt(0x38) + 100);
                         break;
-                    case 6:
+                    case BALL_KIND_CBALL:
                         sfxPlayAt(0x89, &gBall.pos, volume, randInt(0x24) + 110);
                         break;
                     }
@@ -1277,7 +1277,7 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
                 }
             }
         }
-        if (actor == &gBall && gBallState.kind == 6 && gPlayerActor.anim->seg != 0x41 && gWarpTimer == 0) {
+        if (actor == &gBall && gBallState.kind == BALL_KIND_CBALL && gPlayerActor.anim->seg != 0x41 && gWarpTimer == 0) {
             VSUB(&moved, &gBall.pos, &gBall.prevPos);
             fa = ABS(PDOT(&moved, poly));
             fa = MAX(fa, ABS(PDOT(&gBall.vel, poly)));
@@ -1320,11 +1320,11 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
             continue;
         }
         if ((plat->flags & PLAT_FLAG_BREAKABLE) && (actor->flags & 0x200)) {
-            if (actor->speed > 1.0f || (actor->kind == 0x10 && i != 0)) {
+            if (actor->speed > 1.0f || (actor->kind == NME_SWISH && i != 0)) {
                 plat->flags |= PLAT_FLAG_DESTROY;
             }
         }
-        if ((plat->flags & PLAT_FLAG_BOWLING_BREAKS) && actor == &gBall && gBallState.kind == 1 && actor->speed > 6.0f) {
+        if ((plat->flags & PLAT_FLAG_BOWLING_BREAKS) && actor == &gBall && gBallState.kind == BALL_KIND_BOWLING && actor->speed > 6.0f) {
             if (actor->owner == NULL || (actor->owner == &gPlayerActor && gPlayer.unk23 != 0)) {
                 plat->flags |= PLAT_FLAG_DESTROY;
             }

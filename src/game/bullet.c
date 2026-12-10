@@ -628,7 +628,7 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
             actorRandomSpinAxis(&b->act);
             b->act.spin.w = 2.0f;
             axisAngleToQuat(&b->act.orient, &b->act.spin);
-            b->act.kind = 2;
+            b->act.kind = ACTOR_KIND_BALL;
             b->act.spin.w = 1.0f;
             *b->act.beh = gActBeh[0];
             if (b->kind == BULLET_GBALL) {
@@ -815,7 +815,7 @@ Bullet *bulletNew(s16 kind) {
     b->kind = kind;
     b->act.timer = k->life;
     b->act.beh->mass = k->unk94;
-    b->act.kind = 4;
+    b->act.kind = ACTOR_KIND_PROJECTILE;
     b->act.flags = k->flags;
     b->homing = k->homing;
     b->act.beh->maxSpeed = k->unkA8;
@@ -1172,7 +1172,7 @@ static s32 bulletSnowballUpdate(Bullet *o) {
             func_801B13CC();
         } else {
             if (gBallState.growth == 0.0f && !(gCheatsOn & CHEAT_BIT(CHEAT_ENEMY_BALL)) &&
-                gBallState.kind != 6) {
+                gBallState.kind != BALL_KIND_CBALL) {
                 powerUpStart(POWERUP_SNOW, 1);
             }
             gBall.col->spheres[0].unk1C = (gBall.col->spheres[0].unk1C + 3.0f < 18.0f)

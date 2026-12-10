@@ -57,7 +57,7 @@ f32 gBallHoldOffset;
 f32 gBallHoldTarget;
 s32 *D_8029F438;
 struct ActSkel *D_8029F43C;
-Texture *gBallTextures[7];
+Texture *gBallTextures[BALL_KIND_COUNT];
 s32 *D_8029F45C;
 struct ActSkel *D_8029F460;
 BallState gBallState;
@@ -200,19 +200,19 @@ void ballInit(void) {
         axisAngleToQuat(&gBallHitMarks[i].spin, &q);
     }
     sprintf(name, "newball2.bmp");
-    texFind((void **)&gBallTextures[0], crcString(name), 1);
+    texFind((void **)&gBallTextures[BALL_KIND_NORMAL], crcString(name), 1);
     sprintf(name, "bowling.bmp");
-    texFind((void **)&gBallTextures[1], crcString(name), 1);
+    texFind((void **)&gBallTextures[BALL_KIND_BOWLING], crcString(name), 1);
     sprintf(name, "power.bmp");
-    texFind((void **)&gBallTextures[2], crcString(name), 1);
+    texFind((void **)&gBallTextures[BALL_KIND_POWER], crcString(name), 1);
     sprintf(name, "beach.bmp");
-    texFind((void **)&gBallTextures[4], crcString(name), 1);
+    texFind((void **)&gBallTextures[BALL_KIND_BEACH], crcString(name), 1);
     sprintf(name, "bearing.bmp");
-    texFind((void **)&gBallTextures[3], crcString(name), 1);
+    texFind((void **)&gBallTextures[BALL_KIND_BEARING], crcString(name), 1);
     sprintf(name, "snow2.bmp");
-    texFind((void **)&gBallTextures[5], crcString(name), 1);
+    texFind((void **)&gBallTextures[BALL_KIND_SNOW], crcString(name), 1);
     sprintf(name, "cball.bmp");
-    texFind((void **)&gBallTextures[6], crcString(name), 1);
+    texFind((void **)&gBallTextures[BALL_KIND_CBALL], crcString(name), 1);
     gBall.beh = gActBeh;
     gBall.damping = gBall.beh->damping;
     gBall.kind = ACTOR_KIND_BALL;
@@ -279,8 +279,8 @@ void ballHit(void) {
         if (gBallState.growth != 0.0f
             && gBall.col->spheres[0].unk18 > gActBehRadius[gBallState.kind].sphereRadius + 0.7) {
             ballShrink(1.0f, 3.0f, 1.5f);
-        } else if (gBallState.kind != 1 && gBallState.kind != 3) {
-            if (gBallState.hits == gBallState.maxHits || gBallState.kind == 6) {
+        } else if (gBallState.kind != BALL_KIND_BOWLING && gBallState.kind != BALL_KIND_BEARING) {
+            if (gBallState.hits == gBallState.maxHits || gBallState.kind == BALL_KIND_CBALL) {
                 ballDestroy();
             } else {
                 if (gBallState.growth != 0.0f) {
@@ -431,7 +431,7 @@ void ballUpdate(void) {
             return;
         }
     }
-    if (sLookBlendFrames < gBallState.lookFrames && !(gCheatsOn & CHEAT_BIT(CHEAT_ENEMY_BALL)) && gBallState.unk160 == 0 && gBallState.kind != 6 &&
+    if (sLookBlendFrames < gBallState.lookFrames && !(gCheatsOn & CHEAT_BIT(CHEAT_ENEMY_BALL)) && gBallState.unk160 == 0 && gBallState.kind != BALL_KIND_CBALL &&
         gBall.col->planes[0] != NULL &&
         (gBall.col->planes[0]->surf == SURF_SNOW || gBall.col->planes[0]->surf == SURF_SNOW_SLIPPERY) &&
         sqrtf(gBall.vel.x * gBall.vel.x + gBall.vel.z * gBall.vel.z) > 3.0f) {
@@ -445,7 +445,7 @@ void ballUpdate(void) {
     if (gBallState.growth != 0.0f) {
         gBallState.growth =
             MAX(0.01, (gBall.col->spheres[0].unk18 - gActBehRadius[gBallState.kind].sphereRadius) / sGrowthScale);
-        ballBlendPalette(5, gBallState.kind, gBallState.growth);
+        ballBlendPalette(BALL_KIND_SNOW, gBallState.kind, gBallState.growth);
         gBall.beh->mass = (gBall.col->spheres[0].unk18 - 9.0) * 10.0 / 18.0 + 10.0;
         gBall.beh->accel = 4.5 / gBall.col->spheres[0].unk18;
         if (gGameState[0].level != LEVEL_PREHIST_BOSS || (gPlayerActor.pos.z < -42.0f && gBall.pos.z < -42.0f)) {
@@ -486,7 +486,7 @@ void ballUpdate(void) {
             gBall.owner = NULL;
         }
     }
-    if (gBallState.kind == 6 && gBallState.lostTimer == 0) {
+    if (gBallState.kind == BALL_KIND_CBALL && gBallState.lostTimer == 0) {
         gBall.alpha = sineWave(5.0f, 0.0f, gModeFrames) * 30.0f + 110.0f;
         gBall.shadow->alpha = gBall.shadow->alphaTo = (f32)gBall.alpha * 1.8;
         if (gBallState.lostTimer == 0 && gModeFrames % 3 == 0) {
@@ -658,7 +658,7 @@ void ballDestroy(void) {
             }
             powerUpEnd(POWERUP_SNOW);
         }
-        if (gBallState.kind == 6 || gBallState.kind == 1 || gBallState.kind == 3) {
+        if (gBallState.kind == BALL_KIND_CBALL || gBallState.kind == BALL_KIND_BOWLING || gBallState.kind == BALL_KIND_BEARING) {
             ballShatter();
         } else {
             gBallState.state = BALL_STATE_DESTROYED;
@@ -710,7 +710,7 @@ void actorSquash(Actor *actor, Vec3f *dir, f32 speed, f32 max) {
     if (speed >= 0.0f) {
         speed *= actor->beh->squashScale;
         if (actor->stats->squash.f == 0.0f || actor->stats->squashFrame >= 4) {
-            if (gBall.owner == actor && actor->kind == 0x1C && gBallState.kind != 1) {
+            if (gBall.owner == actor && actor->kind == NME_BUGLE && gBallState.kind != BALL_KIND_BOWLING) {
                 gBall.vel.x += speed * dir->x * 8.0f;
                 gBall.vel.y += MAX(2.0f, ABS(speed * dir->y * 8.0f));
                 gBall.vel.z += speed * dir->z * 8.0f;
@@ -771,16 +771,16 @@ void func_801B13CC(void) {
  * (notes/matching/ball.md). */
 f32 ballBounceMoveSpeed(void) {
     switch (gBallKind) {
-    case 1:
-    case 3:
+    case BALL_KIND_BOWLING:
+    case BALL_KIND_BEARING:
         return 7.0f;
-    case 4:
+    case BALL_KIND_BEACH:
         return 6.0f;
-    case 6:
+    case BALL_KIND_CBALL:
         return 5.0f;
-    case 0:
-    case 2:
-    case 5:
+    case BALL_KIND_NORMAL:
+    case BALL_KIND_POWER:
+    case BALL_KIND_SNOW:
         return 8.0f;
     }
     return 0.0f;
@@ -793,14 +793,14 @@ f32 ballPushSpeed(void) {
         return 14.0f;
     }
     switch (gBallState.kind) {
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-    case 4:
-    case 5:
+    case BALL_KIND_NORMAL:
+    case BALL_KIND_BOWLING:
+    case BALL_KIND_POWER:
+    case BALL_KIND_BEARING:
+    case BALL_KIND_BEACH:
+    case BALL_KIND_SNOW:
         return 7.0f;
-    case 6:
+    case BALL_KIND_CBALL:
         return 8.4f;
     }
     return 0.0f;
@@ -918,7 +918,7 @@ void playerEaseToPushSpot(void) {
     gPlayerActor.pos.y += step.y;
     gPlayerActor.pos.z += step.z;
     if (gPlayerActor.stats->state == PLAYER_STATE_BALL && gBall.col->onGround == 0
-        && gPlayerActor.pos.y < gBall.pos.y && gBallState.kind != 4) {
+        && gPlayerActor.pos.y < gBall.pos.y && gBallState.kind != BALL_KIND_BEACH) {
         gPlayerActor.pos.y = gBall.pos.y;
     }
 }
@@ -1305,15 +1305,15 @@ void ballShatter(void) {
     gBall.alpha = 0;
     gBall.scale.x = gBall.scale.y = gBall.scale.z = 0.0f;
     switch (gBallState.kind) {
-    case 6:
+    case BALL_KIND_CBALL:
         sfxPlayAt(0x8A, &gBall.pos, 100, 128);
         actorThrowPieces(&gBall, D_8029FA60, 10, 1.0f);
         break;
-    case 1:
+    case BALL_KIND_BOWLING:
         sfxPlayAt(0x13A, &gBall.pos, 100, 128);
         actorThrowPieces(&gBall, D_8029FA60, 10, 1.2f);
         break;
-    case 3:
+    case BALL_KIND_BEARING:
         sfxPlayAt(0x8A, &gBall.pos, 100, 150);
         actorThrowPieces(&gBall, D_8029FA60, 8, 0.8f);
         break;
@@ -1363,7 +1363,7 @@ void actorThrowPieces(Actor *actor, struct ActSkel *model, s32 n, f32 speed) {
             pcl->act.scale.x *= (randInt(6) + 6) / 35.0f * speed;
             pcl->act.scale.y *= (randInt(6) + 6) / 35.0f * speed;
             pcl->act.scale.z *= (randInt(6) + 6) / 35.0f * speed;
-            if (actor == &gBall && gBallState.kind != 6) {
+            if (actor == &gBall && gBallState.kind != BALL_KIND_CBALL) {
                 pcl->act.alpha = 0xFF;
             } else {
                 pcl->act.alpha = 100;
@@ -1430,7 +1430,7 @@ void ballSetKind(s32 kind) {
     s32 i;
     s32 old;
 
-    if ((kind == 6 && gBallKind != kind) || (gBallKind == 6 && kind != 6)) {
+    if ((kind == BALL_KIND_CBALL && gBallKind != kind) || (gBallKind == BALL_KIND_CBALL && kind != BALL_KIND_CBALL)) {
         struct ActSkel *model = D_8029F5CC;
 
         D_8029F5CC = gBall.model;

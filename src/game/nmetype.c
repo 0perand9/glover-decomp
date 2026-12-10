@@ -538,12 +538,12 @@ void nmeUpdateSucker(Nme *o) {
     }
 
     if (gBallState.holder == o) {
-        if (gBallState.kind != 6) {
+        if (gBallState.kind != BALL_KIND_CBALL) {
             sfxPlayAt(0x61, &o->actor.pos, 0x64, 0x80);
             powerUpStart(POWERUP_CBALL, -1);
             gBall.flags &= ~(ACTOR_FLAG_HIT_ACTORS | ACTOR_FLAG_HIT_WORLD);
         }
-        gPlayerStats[17] = -1;
+        gPlayerStats[PSTAT_POWERUP(POWERUP_CBALL)] = -1;
     }
 
     if (o->actor.anim->seg == 0xC) {
@@ -860,7 +860,7 @@ void nmeUpdateRobes(Nme *o) {
         }
     } else if (o->ai.instr.op == NME_OP_PLAY_ANIM && o->ai.instr.unk1C.i == 0) {
         VSCALE(&o->actor.vel, 0.5);
-        if (gBallState.hitGrace == 0 && gBallState.kind != 6 && gBallState.unk104 == 0) {
+        if (gBallState.hitGrace == 0 && gBallState.kind != BALL_KIND_CBALL && gBallState.unk104 == 0) {
             if (181.0f <= o->actor.anim->frame && o->actor.anim->frame <= 186.0f) {
                 v.x = 0.0f;
                 v.y = 45.0f;
@@ -1004,7 +1004,7 @@ void nmeUpdateChuck(Nme *o) {
             sfxSlotStart(&o->sfx[0], 0x17, 0x64, &o->actor.pos, 0x80);
         }
         o->actor.flags |= ACTOR_FLAG_NO_SPEED_CAP;
-        if (gBallState.kind == 1) {
+        if (gBallState.kind == BALL_KIND_BOWLING) {
             o->actor.vel.x = o->actor.vel.x * 0.8;
             o->actor.vel.z = o->actor.vel.z * 0.8;
         }
@@ -1018,7 +1018,7 @@ void nmeUpdateChuck(Nme *o) {
         o->actor.flags &= ~ACTOR_FLAG_NO_SPEED_CAP;
     }
 
-    if (o->actor.anim->seg == 7 && (o->ai.instr.flags & 0x80)) {
+    if (o->actor.anim->seg == 7 && (o->ai.instr.flags & INSTR_FLAG_AT_BALL)) {
         if (playerHoldsBall() == 0) {
             gBall.vel.x = gBall.vel.x * 0.7;
             gBall.vel.z = gBall.vel.z * 0.7;
@@ -1635,7 +1635,7 @@ void nmeUpdateCancer(Nme *o) {
             return;
         }
         if ((o->ai.flags & NME_FLAG_HIT) ||
-            ((o->actor.flags & ACTOR_FLAG_TOUCHED_BALL) && gBallState.kind == 1 && gBall.speed > 7.0f)) {
+            ((o->actor.flags & ACTOR_FLAG_TOUCHED_BALL) && gBallState.kind == BALL_KIND_BOWLING && gBall.speed > 7.0f)) {
             nmeKill(o);
             gCamHeight = 300;
             nmeSetStep(&gNmes[2], 0, 1);
@@ -1648,7 +1648,7 @@ void nmeUpdateCancer(Nme *o) {
 
     o->actor.rot.x = 0.0f;
     if ((o->ai.flags & NME_FLAG_HIT) ||
-        ((o->actor.flags & ACTOR_FLAG_TOUCHED_BALL) && gBallState.kind == 1 && gBall.speed > 7.0f)) {
+        ((o->actor.flags & ACTOR_FLAG_TOUCHED_BALL) && gBallState.kind == BALL_KIND_BOWLING && gBall.speed > 7.0f)) {
         if ((gPlayer.unk55C & 1) || o->actor.anim->seg != 15) {
             playerSetState(PLAYER_STATE_POUND_LAND);
         } else {
@@ -2038,7 +2038,7 @@ void nmeUpdateRobot(Nme *o) {
     if (gPlayerActor.col->onGround != 0 && gPlayerActor.col->plats[2] != NULL && gPlayerActor.col->plats[2]->act.vel.y < 0.0f) {
         for (i = 0; i < 4; i++) {
             if (gPlayerActor.col->planes[i] != NULL && gPlayerActor.col->planes[i]->n.y < 0.0f) {
-                playerDie(3);
+                playerDie(PLAYER_HIT_CRUSH);
                 gPlayerActor.flags &= ~(ACTOR_FLAG_GRAVITY | ACTOR_FLAG_HIT_WORLD);
                 for (j = 0; j < 4; j++) {
                     gPlayerActor.col->planes[j] = NULL;
@@ -2585,7 +2585,7 @@ void nmeUpdateEvilGlove(Nme *o) {
         sEvilGloveAnim4Sfx = 0;
         if (gGameState[0].level == LEVEL_CARNIVAL_BOSS) {
             for (sEvilGloveProp = gActors.sentinel.next; sEvilGloveProp != &gActors.sentinel; sEvilGloveProp = sEvilGloveProp->next) {
-                if (sEvilGloveProp->kind == 0x3F) {
+                if (sEvilGloveProp->kind == ACTOR_KIND_BKG_ANIM) {
                     break;
                 }
             }
