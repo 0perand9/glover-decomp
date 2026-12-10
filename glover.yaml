@@ -553,8 +553,11 @@ segments:
       # pooled constant and none of them can be built from C until the object
       # owns the run.
       - [0x9780, .rodata, code_80179810]
-      # Run 32 (code_8017F25C), still verbatim.
-      - [0x9960, rodata, main_rdata2c_r32]
+      # Run 32 -- src/code_8017F25C.c (ROM 0x9960..0x99A0): its "$Revision:"
+      # pair (two `#ident` lines), two floats and three strings in the order
+      # its functions first use them, and four zero bytes of the section's
+      # trailing .align (--pad-rodata16 in the Makefile).
+      - [0x9960, .rodata, code_8017F25C]
       # Run 33 -- src/code_801802E0.c (ROM 0x99A0..0x99D0, vram
       # 0x801089A0..0x801089D0): the "$Revision:" pair and nothing else, the
       # twelve zero bytes behind it being the pad up to run 34's pair. No

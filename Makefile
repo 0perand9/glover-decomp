@@ -532,6 +532,10 @@ build/src/code_8017F25C.c.o: CC1FLAGS  := -O0 -G0 -quiet
 # Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
 build/src/code_8017F25C.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_8017F25C.c.o: COMM_IN_ORDER := 1
+# Its .rodata run is ROM 0x9960..0x99A0 and its last literal ("RDP") ends at
+# 0x999C; the four zero bytes up to code_801802E0's pair belong to no symbol,
+# so the section's own trailing .align emits them (as for code_801779C0).
+build/src/code_8017F25C.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/code_80180A80.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # Defines its own .data and .bss: `-G 0` for gas and COMM_IN_ORDER, as
 # code_80133E60.
