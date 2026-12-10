@@ -127,7 +127,7 @@ func	func_801B985C	buzzerFindNext	-	walks the "Buzzer" registry from the given n
 func	func_801B9894	quakeStart	-	arms the screen shake record (0x802AA708): duration, strengths, rate, phase and flags; run by quakeUpdate
 func	func_801B9974	quakeStartAt	-	arms the shake (quakeStart in line) with length and strength falling off with distance from the camera's target
 func	func_801B9C44	quakeUpdate	-	called by levelUpdate: counts the shake down, rolling and jolting the camera (flag 2/8) and kicking the player and the ball (flag 1)
-func	func_801BA030	actorInRange	-	stores the offset and distance from pos to the actor; true when within range
+func	func_801BA030	actorWithin	-	stores the offset and distance from pos to the actor; true when within range
 func	func_801BA0E0	blastAt	-	a blast at pos: tells every live enemy within range (func_80195D50), throws the player and the ball away from it and hurts them within hitRange
 func	func_801BA5BC	blurClear	-	clears a "Blur" trail: every cross-section's alpha 0, every vertex the template
 func	func_801BA644	blurStart	-	starts a "Blur" trail at its first cross-section with its two alphas and fade rates
@@ -404,3 +404,9 @@ member	unk14	uvsSaved	MdlMesh	the copy of uvs code_80150110.c allocates and fill
 member	unk18	colours2	MdlMesh	a second RGBA set: func_80153588 draws with it where func_801528E0 uses +0x0C; code_801425D0.c hands it to the RSP (render's request)
 member	unk20	textures	MdlMesh	a picture per triangle: code_80150110.c binds each with func_8014FCF8 and switches on change while drawing (render's request)
 var	D_80284DC0	gHudMeters	-	the HUD's nine meters (frontend's code_8014A5C0.c walks them); garibsUpdate/garibCollected/gainLife flash [0] score, [2] and [3] lives by setting .unk00 = 0x800
+#
+# --- batch 6: after the merge of main ---
+# landOpScenery now uses render's shared water record (its local `Water` view
+# had the same layout and is gone, objcheck identical), and its local `Cameo`
+# view is flow's Seq. The water record takes the ROM's tag.
+# applied as render.tsv's NodeJ row (a WaterBody -> Water row here would leave that row matching nothing): jalloc(sizeof(..), 1, "Water") in landOpScenery (script op 0xA0), linked by waterAdd; render named it WaterBody only because code_80182090.c had a local `Water`, now gone (render's request, driver's ruling)

@@ -1,3 +1,9 @@
+/* The head of this object's .rodata run (run 32): the unreferenced
+ * "$Revision:" pair every source file in this ROM emits, as the two `#ident`
+ * lines it came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * everything in this file that emits rodata. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 #include "common.h"
 #include "structs.h"
 #include "functions.h"
@@ -103,7 +109,6 @@ typedef struct Obj_80180024 {
 
 extern Obj_80180024 gSched;
 
-extern f32 D_80108984;
 /* THIS OBJECT'S UNINITIALISED GLOBALS (part): its .bss from 0x80292C10 to
  * 0x80296C30, in the order they are defined here (first declarations;
  * COMM_IN_ORDER keeps it; include/variables.h declares none of them).
@@ -148,7 +153,6 @@ s16 D_801EFC98[2] = { 0, 0 };
 s16 D_801EFC9C[2] = { 0, 0 };
 extern u8  gMainThread[];
 extern u8  D_80200168[];
-extern f32 D_80108988;
 extern void func_801C0B70(void *arg0, s32 arg1);
 extern s32 osSetIntMask(s32 arg0);
 extern void osWritebackDCacheAll(void);
@@ -158,9 +162,6 @@ extern void osSpTaskLoad(OSTask *tp);
 extern void osSpTaskStartGo(OSTask *tp);
 extern void profStart(s32 id, char *name);
 extern void profStop(s32 id);
-extern char D_8010898C[];
-extern char D_80108994[];
-extern char D_80108998[];
 
 
 
@@ -199,7 +200,7 @@ void schedCreate(GameCtx *ctx, u8 arg1, u8 arg2) {
 
     sp38 = 0x3C;
     sp3A = 0x258;
-    sp3C = D_80108984;
+    sp3C = 0.88f;
 
     ctx->unk66C = 0;
     ctx->unk670 = 0;
@@ -275,8 +276,8 @@ void schedEventThread(void *arg0) {
             if (D_801EFC90 != 0) {
                 D_801EFC90--;
                 if (D_801EFC90 < 8) {
-                    D_8028D7E8.unk26 = 0xFF;
-                    gGameState[0].unk0C = 0x12C;
+                    gFadePlane.alpha = 0xFF;
+                    gGameState[0].fade = 0x12C;
                 }
                 if (D_801EFC90 == 0) {
                     osStopThread(gMainThread);
@@ -285,7 +286,7 @@ void schedEventThread(void *arg0) {
                     osStopThread(D_80200168);
                     if (D_80000300 == 0) {
                         memcpy(&D_801F47B8[D_80292C10], D_80292C18, 0x14);
-                        osViSetYScale(D_80108988);
+                        osViSetYScale(1.0f);
                     }
                 }
             }
@@ -294,7 +295,7 @@ void schedEventThread(void *arg0) {
             schedBroadcast(arg0, (u8 *)arg0 + 2);
             func_801C0B70(D_80290420.handle, 0x14);
             D_801EFC90 = 0x14;
-            func_8014D4D0();
+            screenFadeOut();
             break;
         }
     }
@@ -369,7 +370,7 @@ void schedAudioThread(Sched *sc) {
                 sp1C = 2;
             }
         }
-        profStart(7, D_8010898C);
+        profStart(7, "MUSIC");
         sc->unk670 = sp14;
         osSpTaskLoad(&sp14->list);
         osSpTaskStartGo(&sp14->list);
@@ -407,8 +408,8 @@ void schedGfxThread(Sched *sc) {
         sc->unk66C = sp14;
         osSpTaskLoad(&sp14->list);
         osSpTaskStartGo(&sp14->list);
-        profStart(8, D_80108994);
-        profStart(9, D_80108998);
+        profStart(8, "RSP");
+        profStart(9, "RDP");
         osRecvMesg(&sc->unk0AC, &sp10, 1);
         sc->unk66C = NULL;
         profStop(8);

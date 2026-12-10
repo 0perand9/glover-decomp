@@ -47,7 +47,7 @@
 SpikeList gSpikeList;
 
 
-void func_801B0DDC(void);
+void ballDestroy(void);
 f32 sqrtf(f32 x);
 
 /* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 39, ROM 0xA7D0..0xA810,
@@ -81,24 +81,24 @@ void spikesUpdate(void) {
     Vec3f pos;
 
     for (n = gSpikeList.sentinel.prev; n != &gSpikeList.sentinel; n = n->prev) {
-        pos = n->plat->act.unk34;
-        for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
-            if (a == &D_802902D8) {
-                if (VEC_LEN_XZ(&D_802902D8.unk58) > 1.6
-                    || D_802902D8.unkD8->unk188 == 0) {
-                    if (vec3Dist(&a->unk34, &pos) < D_802902D8.unkD8->unk058[0].unk18 + 1.0 + gSpikeReach) {
-                        func_801743A8(0, 1);
+        pos = n->plat->act.pos;
+        for (a = gActors.sentinel.next; a != &gActors.sentinel; a = a->next) {
+            if (a == &gPlayerActor) {
+                if (VEC_LEN_XZ(&gPlayerActor.vel) > 1.6
+                    || gPlayerActor.col->unk188 == 0) {
+                    if (vec3Dist(&a->pos, &pos) < gPlayerActor.col->spheres[0].unk18 + 1.0 + gSpikeReach) {
+                        playerDamage(0, 1);
                     }
                 }
-            } else if (a == &D_8029F978) {
-                if (D_8029F468.unk1E != 2) {
-                    if (vec3Dist(&a->unk34, &pos) < D_8029F978.unk30 + 1.0 + gSpikeReach) {
-                        func_801B0DDC();
+            } else if (a == &gBall) {
+                if (gBallState.state != 2) {
+                    if (vec3Dist(&a->pos, &pos) < gBall.radius + 1.0 + gSpikeReach) {
+                        ballDestroy();
                     }
                 }
-            } else if (a->unk20 == 0x1C) {
-                if (vec3Dist(&a->unk34, &pos) < a->unkD8->unk058[0].unk18 + 4.0 + gSpikeReach) {
-                    func_80195D50(&D_802996E8[a->unkD4->unk02]);
+            } else if (a->kind == 0x1C) {
+                if (vec3Dist(&a->pos, &pos) < a->col->spheres[0].unk18 + 4.0 + gSpikeReach) {
+                    nmeKill(&gNmes[a->stats->enemyIndex]);
                 }
             }
         }

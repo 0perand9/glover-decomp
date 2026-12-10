@@ -25,8 +25,8 @@
 
 /* not defined in C */
 /* as src/code_8014A5C0.c (code_8011C7F0.c) */
-/* Still assembly (code_801B6370.c). Read off the body: $a0 is compared as a signed word (slti 0x17 at 0x801B67E0); $a1 and $a2 are copied whole, three words each, to +0x34 and +0x58 of the record (0x801B6894, 0x801B67C8); $a3 and the word at 0x38($sp) are kept whole; the result is an element of D_802A2000[] (index * 0x120) or 0. Twelve files declared it, with five return types. */
-Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
+/* Still assembly (code_801B6370.c). Read off the body: $a0 is compared as a signed word (slti 0x17 at 0x801B67E0); $a1 and $a2 are copied whole, three words each, to +0x34 and +0x58 of the record (0x801B6894, 0x801B67C8); $a3 and the word at 0x38($sp) are kept whole; the result is an element of gPcls[] (index * 0x120) or 0. Twelve files declared it, with five return types. */
+Pcl *pclSpawn(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 
 /* src/code_8010C920.c */
 s32 func_8010D4DC(char *name, s32 mode);
@@ -34,11 +34,11 @@ s32 func_8010D5FC(s32 fd);
 s32 func_8010D728(s32 fd, u8 *buf, u32 len);
 
 /* src/code_8010E0D0.c */
-void func_8010E6AC(void);
+void menuFadeUpdate(void);
 /* As src/code_8010E0D0.c defines it. (code_8019A990.c) */
-void func_8010EEF8(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz, f32 sx, f32 sy, f32 sz, s32 alpha);
-void func_8010F94C(void);
-void func_8010F9C0(MenuInput *arg0);
+void fgObjCreate(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz, f32 sx, f32 sy, f32 sz, s32 alpha);
+void fgObjsFree(void);
+void menuRunState(MenuInput *arg0);
 void doMenu(void);
 
 /* src/code_8011AB30.c */
@@ -51,19 +51,19 @@ void atBonus(void);
 void func_8011C36C(void);
 
 /* src/code_8011C7F0.c */
-void func_8011C810(void);
-void func_8011CCF0(void);
+void freeBackdrops(void);
+void levelQuit(void);
 void loadLevel(s32 level);
 void levelSelect(void);
 void timeTrial(void);
-void func_8011F9F4(void);
-void func_8011FB8C(void);
-void func_8011FD80(void);
+void gameInitNew(void);
+void gameInitFromSlot(void);
+void initLevelSystems(void);
 /* Takes the level index as an ordinary int: the two callers below both load
  * the byte with a sign-extending `lb` and pass it with no mask, so the
  * parameter cannot be narrower than the sign-extended value. (code_8011C7F0.c) */
 void stNewLevel(s32 level);
-void func_80120A90(void);
+void fadeCreate(void);
 void eolScn(void);
 void func_80121FCC(void);
 void eowScn(void);
@@ -71,23 +71,23 @@ void func_80122D68(void);
 void errorScn(void);
 void screenFadeUpdate(void);
 void levelTransition(void);
-void func_801246AC(Plat *o);
+void levelExitObjUpdate(Plat *o);
 s32 gameModeHasWorld(void);
-void func_80125040(void);
-void func_80125294(void);
-void func_8012643C(void);
+void menuCameraUpdate(void);
+void gameOverUpdate(void);
+void pauseMenuUpdate(void);
 void selLang(void);
 void levelExitRequest(s32 arg0, s32 arg1, s32 arg2);
-s32 func_80128F0C(void);
-void func_8012A738(u8 r, u8 g, u8 b);
+s32 levelIsBonus(void);
+void fadeSetRgb(u8 r, u8 g, u8 b);
 
 /* src/code_8012C2B0.c */
 void memFill(u8 *dst, u8 c, s32 n);
 s32 lzssDecode(u8 *src, u8 *dst);
 
 /* src/code_8012C5E0.c */
-void func_8012C5E0(void);
-void func_80132648(void);
+void levelCodeUpdate(void);
+void setFlythr2(void);
 
 /* src/code_80132940.c */
 void saveQueuePop(void);
@@ -117,23 +117,23 @@ void saveRecordSlot(u8 arg0);
 void saveRepair(void);
 
 /* src/code_80133900.c */
-void func_80133900(Actor *actor);
+void animReset(Actor *actor);
 /* An actor: unkDC is loaded off it (lw 0xDC, 0x801339B4). loop and queue are u8: the body masks both (andi 0xFF at 0x801339CC and 0x80133A2C). speed is f32: lwc1 0x38($sp) at 0x801339B8. Eight files declared it, six with s32 for the two bytes and one with s32 for the float; every caller is byte-identical with this. */
-void func_80133998(Actor *actor, s32 seg, u8 loop, u8 queue, f32 speed);
-void func_80133B90(Actor *actor, f32 speed);
+void animPlay(Actor *actor, s32 seg, u8 loop, u8 queue, f32 speed);
+void animSetSpeed(Actor *actor, f32 speed);
 /* An actor (lw 0xDC off it at 0x80133B9C). Two files declared the parameter as the 0x300-byte record that opens with one. */
-void func_80133B9C(Actor *actor);
-void func_80133BD0(Actor *actor);
-s32 func_80133E24(Actor *actor, f32 frame);
+void animClearQueue(Actor *actor);
+void animStep(Actor *actor);
+s32 animAtFrame(Actor *actor, f32 frame);
 
 /* src/code_80133E60.c */
-s32 func_80133E60(void);
-void func_8013407C(s32 pad);
-void func_80135568(s32 pad);
-void func_801364D0(void);
-void func_801366E8(void);
-s32 func_8013990C(u8 pad);
-s32 func_801399EC(u8 pad);
+s32 padInit(void);
+void padRead(s32 pad);
+void padReadDemo(s32 pad);
+void lookViewExit(void);
+void playerControls(void);
+s32 padABStartHeld(u8 pad);
+s32 padABStartPressed(u8 pad);
 
 /* src/code_80139D70.c */
 void debugPrint(s32 arg0);
@@ -155,12 +155,12 @@ s32 DMAGetSize(u8 *start, u8 *end);
 void DMAMemory(u8 *dst, u8 *start, u8 *end);
 
 /* src/code_801425D0.c */
-void func_80142700(Actor *actor, s32 flags);
-void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
-void func_80142A10(void);
-void func_801431AC(void);
-void func_801437E4(Actor *a);
-void func_80144AF8(Actor *a, f32 sx, f32 sz);
+void actorAllocParts(Actor *actor, s32 flags);
+void actorLoadModel(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
+void loadCommonModels(void);
+void drawScene(void);
+void actorDraw(Actor *a);
+void meshScrollUv(Actor *a, f32 sx, f32 sz);
 
 /* src/code_80145680.c */
 void textSetFont(u8 arg0);
@@ -213,102 +213,102 @@ void mtxStackPop(void);
 void vec3RotateQuat(Vec3f *dst, Vec3f *src, Quat *q);
 
 /* src/code_8014A5C0.c */
-void func_8014A9D8(void);
-void func_8014A9FC(void);
-void func_8014ABEC(void);
-void func_8014AC1C(Spr *node, Spr *after);
-void func_8014ACB4(Spr *node);
-void func_8014AD0C(void);
-void func_8014B03C(void);
-void func_8014B360(void);
-/* The third argument is UNSIGNED, on two callers' evidence: func_801B66D4
+void screenSprListInit(void);
+void backdropListInit(void);
+void sprListInit(void);
+void sprLink(Spr *node, Spr *after);
+void sprUnlink(Spr *node);
+void hudDraw(void);
+void screenSprDrawOver(void);
+void backdropDrawAll(void);
+/* The third argument is UNSIGNED, on two callers' evidence: pclSpawn
  * loads it from an s16 member with `lhu $a2,0xE6($s0)` (0x801B6948) and
- * func_801A96A8 with `lhu` at 0x801AA464; for an s16 parameter both loads
+ * bulletSetup with `lhu` at 0x801AA464; for an s16 parameter both loads
  * are `lh`. Every other caller passes a literal 0. The definition only
  * stores it (sh), so its own code is the same either way. */
-void func_8014B7F0(Spr *self, WidgetDesc *desc, u16 arg2);
-Spr *func_8014BB90(void);
-void func_8014BE1C(Spr *arg0);
-void func_8014CF98(void);
-void func_8014D3AC(void);
-void func_8014D4D0(void);
-void func_8014D548(void);
-s32 func_8014D5E0(void);
-void func_8014D61C(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4);
-void func_8014E760(void);
-void func_8014E8B4(s32 arg0, s32 arg1, s32 count, s32 arg3);
+void sprAnimStart(Spr *self, WidgetDesc *desc, u16 arg2);
+Spr *sprDrawList(void);
+void sprDrawListFrom(Spr *arg0);
+void backdropPlaceAll(void);
+void screenFadeDraw(void);
+void screenFadeOut(void);
+void screenFadeIn(void);
+s32 screenFadeIsOut(void);
+void screenFadeSet(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4);
+void debrisInit(void);
+void debrisBurst(s32 arg0, s32 arg1, s32 count, s32 arg3);
 /* Returns the slot it claimed, or NULL when all 40 are busy. (code_8014A5C0.c) */
-SprSlot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
-void func_8014ED2C(void);
-void func_8014ED9C(SprSlot *p);
-void func_8014F38C(void);
+ScreenDebris *debrisSpawn(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
+void debrisUpdateAll(void);
+void debrisUpdate(ScreenDebris *p);
+void debrisFree(void);
 
 /* src/code_8014F400.c */
-void func_8014F400(void);
-void func_8014F510(s32 arg0);
-void func_8014FCF8(void * *out, s32 key, s32 verbose);
-void func_8014FE88(void);
+void texBanksInit(void);
+void texBankLoad(s32 arg0);
+void texFind(void * *out, s32 key, s32 verbose);
+void texAnimatePalettes(void);
 
 /* src/code_80150110.c */
-s32 func_80150110(s32 arg0, s32 arg1);
-void func_80150EA4(s32 arg0);
-void func_80151FD0(ActSkel **out, s32 key, u8 *name, s32 verbose);
-void func_80152330(void * *out, s32 arg1);
-s32 func_80152498(s32 count);
-s32 func_801526C4(s32 count);
+s32 objReloc(s32 arg0, s32 arg1);
+void objBankLoad(s32 arg0);
+void objFind(ActSkel **out, s32 key, u8 *name, s32 verbose);
+void objFindNode(void * *out, s32 arg1);
+s32 loadLandscape(s32 count);
+s32 loadRecord(s32 count);
 void stopDrawing(s32 arg0);
 void startDrawing(s32 arg0);
 
 /* src/code_80155B90.c */
 /* Defined in code_80155B90.c on a view of its own; what it is handed here is
  * Glover's actor. (code_801A8E30.c) */
-void func_80155B90(Actor *obj, Vec3f *arg1, f32 arg2);
-void func_8015C1D4(Actor *obj);
+void actorConfineToSphere(Actor *obj, Vec3f *arg1, f32 arg2);
+void actorPlaceSpheres(Actor *obj);
 
 /* src/code_8015C350.c */
-void func_8015C350(Quat *arg0, f32 *arg1);
+void eulerToQuat(Quat *arg0, f32 *arg1);
 s32 func_8015C4C8(void);
-void func_8015C758(void);
-void func_8015C7C4(Actor *arg0);
-void func_8015C840(Actor *arg0);
-void func_8015C924(Actor *arg0);
-void func_8015CB44(Actor *arg0);
-void func_8015CC70(f32 *arg0, f32 *arg1);
-void func_80160228(Actor *arg0, s32 arg1);
-void func_8016049C(Actor *arg0, f32 arg1, f32 arg2);
-void func_80160610(Actor *arg0, f32 arg1, f32 arg2);
-void func_80160728(Actor *arg0, f32 arg1);
-void func_80160830(Actor *arg0, f32 arg1);
-void func_80160920(Actor *arg0, f32 arg1, f32 arg2, Quat *arg3, s32 arg4);
-void func_80160B6C(Actor *arg0, Actor *arg1, f32 arg2, f32 arg3);
-s32 func_80160E00(Actor *arg0, Actor *arg1, f32 arg2);
-s32 func_80160E80(Actor *arg0, Vec3f *arg1, f32 arg2);
-void func_801625F0(Actor *arg0, s32 arg1);
-void func_801627AC(Actor *arg0);
-void func_801628F4(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5);
-void func_80162B60(Actor *arg0);
+void actorListsInit(void);
+void actorSortInsert(Actor *arg0);
+void actorLink(Actor *arg0);
+void actorUpdateRadius(Actor *arg0);
+void actorUnlink(Actor *arg0);
+void velAddPush(f32 *arg0, f32 *arg1);
+void actorSteerAngle(Actor *arg0, s32 arg1);
+void actorAccelForward(Actor *arg0, f32 arg1, f32 arg2);
+void actorAccelFacing(Actor *arg0, f32 arg1, f32 arg2);
+void actorCapSpeed(Actor *arg0, f32 arg1);
+void actorCapGroundSpeed(Actor *arg0, f32 arg1);
+void actorAccelQuat(Actor *arg0, f32 arg1, f32 arg2, Quat *arg3, s32 arg4);
+void actorPushAlongHeading(Actor *arg0, Actor *arg1, f32 arg2, f32 arg3);
+s32 actorFacesActor(Actor *arg0, Actor *arg1, f32 arg2);
+s32 actorFacesPoint(Actor *arg0, Vec3f *arg1, f32 arg2);
+void actorFreeBlocks(Actor *arg0, s32 arg1);
+void actorFree(Actor *arg0);
+void actorAccelOnSurface(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5);
+void actorRandomSpinAxis(Actor *arg0);
 
 /* src/code_80162BE0.c */
-void func_80162BE0(void);
+void camInit(void);
 /* Seven arguments, and the first three really are f32 reaching $a0-$a2 by
  * `lw`: plain o32 passes only the first two FP arguments in $f12/$f14. The
  * other call site, func_8011AB30, pins the tail (&D_801ED3C4, 0xA, 0). (code_8011C7F0.c) */
-void func_80162EAC(f32 arg0, f32 arg1, f32 arg2, Vec3f *arg3, Vec3f *arg4, s32 arg5, s32 arg6);
-void func_801648E0(void);
-void func_80165140(Vec3f *arg0);
-void func_80165230(void);
+void camFixedShot(f32 arg0, f32 arg1, f32 arg2, Vec3f *arg3, Vec3f *arg4, s32 arg5, s32 arg6);
+void camSwing(void);
+void camGlideFrom(Vec3f *arg0);
+void camFaceLookAt(void);
 
 /* src/code_80165340.c */
-void func_80167604(s32 state);
-void func_80171924(void);
-void func_80173CE8(s16 arg0);
+void playerSetState(s32 state);
+void playerUpdate(void);
+void playerLockInput(s16 arg0);
 void func_80173F6C(s16 arg0);
-void func_80174058(s16 arg0);
-void func_801743A8(s32 arg0, s16 arg1);
-void func_80175388(f32 *a, f32 b);
-void func_801758D0(s32 arg0);
-void func_801764A8(void);
-void func_80176AFC(void);
+void playerDie(s16 arg0);
+void playerDamage(s32 arg0, s16 arg1);
+void playerScaleSize(f32 *a, f32 b);
+void playerInit(s32 arg0);
+void playerLetGoRide(void);
+void playerRestoreGlove(void);
 
 /* src/code_801779C0.c */
 void func_801779F0(void);
@@ -333,7 +333,7 @@ void platSetupPlanes(Plat *o, f32 arg1);
 void platUpdatePlanes(Plat *o);
 /* The parameter is s32 here, and that is forced rather than chosen.
  * src/code_80182090.c declares this callee `platFind(s16)`, but
- * func_8011C8F4 passes an ordinary int loop counter with a bare
+ * levelSetup passes an ordinary int loop counter with a bare
  * `addu $a0,$s0,$zero` and no truncation -- the s16 spelling makes cc1 insert
  * `sll 16 / sra 16` and the function comes out one instruction long (129/129
  * with s32, 51/129 with s16). The sibling is not contradicted: both of its
@@ -352,7 +352,7 @@ void profInit(void);
 
 /* src/code_80180A80.c */
 void func_80180A80(void);
-void func_80181A40(u8 *buf, u32 count, u32 stride);
+void texBlur(u8 *buf, u32 count, u32 stride);
 
 /* src/code_80182090.c */
 void landLoad(s32 arg0);
@@ -364,14 +364,14 @@ void landRead(void *dst, u8 **pp, s32 n);
 void landActorSetup(Actor *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5);
 
 /* src/code_80188F90.c */
-void func_80188F90(void);
+void lightsInit(void);
 void func_80188FB4(void);
-void func_801891E4(Lights *t, u8 r, u8 g, u8 b);
-void func_80189224(Actor *arg0);
-void func_8018978C(void);
-void func_80189BE8(Lights *g, s32 id, f32 du, f32 dv);
-void func_80189C9C(void);
-void func_80189E78(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6, s16 arg7, f32 arg8, f32 arg9);
+void lightsSetAmbient(Lights *t, u8 r, u8 g, u8 b);
+void lightsEmit(Actor *arg0);
+void lightsUpdate(void);
+void lightTurnBy(Lights *g, s32 id, f32 du, f32 dv);
+void ribbonsDraw(void);
+void ribbonQueue(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6, s16 arg7, f32 arg8, f32 arg9);
 
 /* src/code_8018A9D0.c */
 void windListInit(void);
@@ -395,132 +395,132 @@ void puzzleListInit(void);
 Puzzle *puzzleNew(void);
 
 /* src/code_80191120.c */
-void func_80191260(void);
-void func_80191548(Unk300 *o, s32 idx);
-void func_80191640(s32 arg0, f32 x, f32 y, f32 z, s32 arg4, f32 arg5);
-void func_80191794(Unk300 *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6);
-void func_8019321C(Unk300 *o);
-s32 func_80193298(Unk300 *o, Vec3f *pos, f32 dist, s32 flags);
+void nmeClearTypeCounts(void);
+void nmeFreeModel(Nme *o, s32 idx);
+void nmeCreate(s32 arg0, f32 x, f32 y, f32 z, s32 arg4, f32 arg5);
+void nmePlace(Nme *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6);
+void nmeStartAttack(Nme *o);
+s32 nmeMoveTo(Nme *o, Vec3f *pos, f32 dist, s32 flags);
 /* Both as src/code_80191120.c defines them: one frame of moving towards
  * `v`, returning whether the enemy has arrived inside `f`. (code_8019A990.c) */
-s32 func_801936CC(Unk300 *o, Vec3f *pos, f32 dist, s32 flags);
-void func_80193988(Unk300 *o);
-s32 func_80193B14(Unk300 *o, Vec3f *pos);
-void func_80193D60(Unk300 *o);
-s32 func_80193FC8(Unk300 *o, s32 flags);
-s32 func_8019418C(Unk300 *o);
-s32 func_80194354(Unk300 *o);
-void func_80194548(Unk300 *o);
-void func_80194754(Unk300 *o);
-s32 func_801948C8(Unk300 *o);
-void func_80194CC8(Unk300 *o);
-void func_80194D30(Unk300 *o, Vec3f *pos, s32 arg2, s32 flags);
-void func_80194FE8(void);
-void func_80195D50(Unk300 *o);
-void func_801963AC(void);
-void func_801964B0(void);
-void func_80196610(Unk300 *o);
-void func_801971A8(Vec3f *pos);
+s32 nmeMoveToXZ(Nme *o, Vec3f *pos, f32 dist, s32 flags);
+void func_80193988(Nme *o);
+s32 nmeTurnToward(Nme *o, Vec3f *pos);
+void nmeWander(Nme *o);
+s32 nmeFacePlayer(Nme *o, s32 flags);
+s32 nmeFollowPlayer(Nme *o);
+s32 nmeFleePlayer(Nme *o);
+void nmeCharge(Nme *o);
+void nmeJump(Nme *o);
+s32 nmeOrbit(Nme *o);
+void func_80194CC8(Nme *o);
+void nmeGrab(Nme *o, Vec3f *pos, s32 arg2, s32 flags);
+void nmeUpdateAll(void);
+void nmeKill(Nme *o);
+void nmeReleaseBall(void);
+void nmeReleaseGlover(void);
+void nmeHit(Nme *o);
+void nmeSpinParticles(Vec3f *pos);
 
 /* src/code_80197360.c */
-void func_801975A8(void *stream);
-void func_8019764C(void *stream);
-void func_801976F0(void *stream);
-/* The FIFTH argument is an f32, and func_8019B658 proves it: the ROM passes a
+void nmeAddNormal(void *stream);
+void nmeAddConditional(void *stream);
+void nmeAddAttack(void *stream);
+/* The FIFTH argument is an f32, and nmeUpdateMalcom proves it: the ROM passes a
  * pooled float constant there (lwc1 of the 1.3f at 0x8010A8D0 / swc1 0x10($sp)).  Callers
  * that pass zero show `sw $zero,0x10($sp)` instead, which is not evidence of
  * an integer parameter -- gcc 2.7's movsf stores a CONST_DOUBLE 0.0 straight
  * to memory with `sw $0`.  src/code_80182090.c, src/code_80191120.c and
  * src/code_8014A5C0.c all declare arg4 as s32 and match because all of their
  * call sites pass 0; they should adopt f32. (code_8019A990.c) */
-void func_80197794(Unk300 *o, s16 i, s32 arg2);
-void func_8019787C(Unk300 *o);
-void func_801982F0(Unk300 *o);
-void func_80198C20(Unk300 *o);
-void func_8019A47C(Unk300 *o);
+void nmeSetStep(Nme *o, s16 i, s32 arg2);
+void nmeExecInstruction(Nme *o);
+void nmeEndAttack(Nme *o);
+void nmeRunAi(Nme *o);
+void nmeUpdateNmefrog(Nme *o);
 
 /* src/code_8019A990.c */
-void func_8019A990(Unk300 *o);
-void func_8019B078(Unk300 *o);
-void func_8019B3DC(Unk300 *o);
-void func_8019B658(Unk300 *o);
-void func_8019B7AC(Unk300 *o);
-void func_8019B968(Unk300 *o);
-void func_8019BF64(Unk300 *o);
-void func_8019C020(Unk300 *o);
-void func_8019C52C(Unk300 *o);
-void func_8019D294(Unk300 *o);
-void func_8019D58C(Unk300 *o);
-void func_8019DB7C(Unk300 *o);
-void func_8019DCE4(Unk300 *o);
-void func_8019DEE8(Unk300 *o);
-void func_8019E248(Unk300 *o);
-void func_8019E538(Unk300 *o);
-void func_8019E7E8(Unk300 *o);
-void func_8019F0B8(Unk300 *o);
-void func_8019F9F4(Unk300 *o);
+void nmeUpdateSwish(Nme *o);
+void nmeUpdateCrumpet(Nme *o);
+void nmeUpdateCannon(Nme *o);
+void nmeUpdateMalcom(Nme *o);
+void nmeUpdateSamtex(Nme *o);
+void nmeUpdateSucker(Nme *o);
+void nmeUpdateChopstik(Nme *o);
+void nmeUpdateOpec(Nme *o);
+void nmeUpdateRobes(Nme *o);
+void nmeUpdateRaptor(Nme *o);
+void nmeUpdateChuck(Nme *o);
+void nmeUpdateFrog(Nme *o);
+void nmeUpdateBovva(Nme *o);
+void nmeUpdateTracey(Nme *o);
+void nmeUpdateCymon(Nme *o);
+void nmeUpdateFumble(Nme *o);
+void nmeUpdateJoff(Nme *o);
+void nmeUpdateCancer(Nme *o);
+void nmeUpdateKirk(Nme *o);
 /* Defined lower in this file.  A prototype in scope is load-bearing: it takes
  * two trailing f32s, so default promotions would change the call. (code_8019A990.c) */
-void func_801A02A0(Vec3f *pos, s32 n, f32 a, f32 b);
-void func_801A0444(Unk300 *o);
-void func_801A1558(Unk300 *o);
-void func_801A21B8(Unk300 *o);
+void nmeSpawnRing(Vec3f *pos, s32 n, f32 a, f32 b);
+void nmeUpdateRobot(Nme *o);
+void nmeUpdateSpank(Nme *o);
+void nmeUpdateBabySpk(Nme *o);
 /* Forward declaration for a function defined LOWER in this file than its
  * first caller.  It is load-bearing, not tidiness: without a prototype in
  * scope cc1 applies the default argument promotions, so the f32 goes out as a
  * double (cvt.d.s $f12,$f12) and the pointer lands in $a2 instead of $a1.
  * try_match cannot see this, because in a standalone candidate the callee is
  * an extern with a prototype -- it took a linked `make verify` to find. (code_8019A990.c) */
-s32 func_801A2944(f32 x, Unk300 *o);
-void func_801A297C(Unk300 *o);
-void func_801A29F0(Unk300 *o);
-void func_801A40F4(Unk300 *o);
-void func_801A41B4(Vec3f *arg0, Vec3f *arg1, s16 arg2, f32 arg3, f32 arg4);
-void func_801A446C(Unk300 *o);
-void func_801A44F8(Unk300 *o);
-void func_801A6170(Unk300 *o);
-s32 func_801A67E4(void);
+s32 nmeAnimPassed(f32 x, Nme *o);
+void nmeUpdateReggie(Nme *o);
+void nmeUpdateEvilGlove(Nme *o);
+void nmeUpdateKloset(Nme *o);
+void bulletSpawnScaled(Vec3f *arg0, Vec3f *arg1, s16 arg2, f32 arg3, f32 arg4);
+void nmeUpdateBat(Nme *o);
+void nmeUpdateEvilRobot(Nme *o);
+void nmeUpdateHubChicken(Nme *o);
+s32 nmeHubChickIndex(void);
 
 /* src/code_801A6820.c */
-void func_801A6820(void);
-s32 func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, Src *arg5, s32 arg6, s32 arg7);
-void func_801A69F8(Ptcl *p);
+void footprintListInit(void);
+s32 footprintInit(Footprint *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, Texture *arg5, s32 arg6, s32 arg7);
+void footprintLink(Footprint *p);
 void func_801A8794(void);
 
 /* src/code_801A8E30.c */
-void func_801A8E30(void);
-void func_801A8E54(Bullet *n);
-void func_801A8EF8(Bullet *n);
-/* Six files declared it: void *, Actor * or Unk300 * first, s32 for the other two, and one as returning void. The definition homes both s16 as halfwords (sh 0x26($sp), sh 0x2E($sp)). */
-Bullet *func_801A9054(Actor *src, s16 kind, s16 arg2);
-/* Six files declared (Bullet *, s32, s32); every call from another file passes 0, 0. The second is the actor that fired it (func_801A9054 passes its own), the third an s16 only case 0xE reads. */
-void func_801A96A8(Bullet *b, Actor *src, s16 arg2);
+void bulletListInit(void);
+void bulletLink(Bullet *n);
+void bulletFree(Bullet *n);
+/* Six files declared it: void *, Actor * or Nme * first, s32 for the other two, and one as returning void. The definition homes both s16 as halfwords (sh 0x26($sp), sh 0x2E($sp)). */
+Bullet *bulletFire(Actor *src, s16 kind, s16 arg2);
+/* Six files declared (Bullet *, s32, s32); every call from another file passes 0, 0. The second is the actor that fired it (bulletFire passes its own), the third an s16 only case 0xE reads. */
+void bulletSetup(Bullet *b, Actor *src, s16 arg2);
 /* s16: it sign-extends its argument itself before indexing the 0xC0-byte kind records (sll 16 / sra 16 at 0x801AA5C0). Seven files declared the parameter s32; every call passes a constant, and they build the same either way. */
-Bullet *func_801AA5BC(s16 kind);
-void func_801AE0CC(Unk300 *o, s16 arg1);
+Bullet *bulletNew(s16 kind);
+void nmeEffectEnd(Nme *o, s16 arg1);
 void func_801AE204(s16 arg0);
-void func_801AE244(void);
+void bulletFreeHoming(void);
 void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3);
 
 /* src/code_801AE510.c */
 void func_801AEB0C(void *arg0);
-void func_801B101C(s32 arg0);
-void func_801B1344(s16 arg0);
+void ballSetLost(s32 arg0);
+void ballRelease(s16 arg0);
 void func_801B13CC(void);
 f32 func_801B1498(void);
 f32 func_801B150C(void);
 void func_801B1E48(void);
 void func_801B2A1C(void);
-void func_801B362C(Actor *a, struct ActSkel *model, s32 n, f32 speed);
+void actorThrowPieces(Actor *a, struct ActSkel *model, s32 n, f32 speed);
 void func_801B392C(s32 arg0);
-void func_801B39DC(s32 arg0, s32 arg1, f32 arg2);
-void func_801B3CA8(void);
+void ballBlendPalette(s32 arg0, s32 arg1, f32 arg2);
+void ballEndGrowth(void);
 
 /* src/code_801B4010.c */
-void func_801B4010(void);
-void func_801B4BBC(void);
-void func_801B4D90(void);
-void func_801B614C(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q);
+void waterListInit(void);
+void meshAnimateAll(void);
+void waterUpdate(void);
+void waterWake(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q);
 
 /* src/code_801B7B40.c */
 void tipListInit(void);
@@ -532,7 +532,7 @@ void ventsUpdate(void);
 void quakeStart(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s32 flags);
 void quakeStartAt(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags);
 void quakeUpdate(void);
-void blastAt(Vec3f *pos, f32 hitRange, f32 pushRange, Unk300 *skip, f32 arg4, f32 force);
+void blastAt(Vec3f *pos, f32 hitRange, f32 pushRange, Nme *skip, f32 arg4, f32 force);
 void blurListInit(void);
 void blursDraw(void);
 void blursUpdate(void);
