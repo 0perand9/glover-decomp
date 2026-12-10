@@ -154,7 +154,7 @@ extern f32 gMenuTimer;
 extern s32 gMenuNextState;
 extern s32 gMenuStep;
 extern s32 gMenuState;
-extern s32 gMenuKeepBanks;
+extern s32 D_801E58B8;
 extern s32 gMenuFadeDir;
 extern s32 gMenuFadeDone;
 

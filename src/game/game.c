@@ -3275,7 +3275,7 @@ void levelTransition(void) {
         if (gGameState[0].level >= 0x2C && gGameState[0].level <= 0x2D) {
             gGameState[0].mode = 1;
             gMenuState = 1;
-            gMenuKeepBanks = 0;
+            D_801E58B8 = 0;
             gPauseBlocked = 0;
         }
         if (gGameState[0].level == 0x2B) {

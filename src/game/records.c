@@ -51,7 +51,7 @@ static s16 sCreditsHeading;
 static s32 sRecordsLeaving;
 static s32 sHiScoresTitleTarget;
 static s32 sBestTimesTitleTarget;
-s32 gCreditsLine;
+s32 D_801F6CB0;
 static f32 sCreditsSlideX;
 static f32 sCreditsRiseY;
 static f32 D_801F6CBC;
@@ -124,7 +124,7 @@ void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 
 void creditsPageInit(void) {
-    gCreditsLine = 1;
+    D_801F6CB0 = 1;
     sCreditsPageRest = 0;
     sCreditsHeading = 0;
     sCreditsSlideX = -300.0f;
@@ -135,7 +135,7 @@ void creditsPageInit(void) {
 
 /* Draws the story text one page at a time: record sCreditsHeading's second string
  * slides across the middle of the screen (x offset sCreditsSlideX) while record
- * gCreditsLine's first string rises underneath it (y offset sCreditsRiseY), each
+ * D_801F6CB0's first string rises underneath it (y offset sCreditsRiseY), each
  * fading with its distance from rest. sCreditsPageRest counts the frames a page
  * has been at rest; after 50 both lines move on, and once the line is 500
  * off screen the next record is taken.
@@ -150,13 +150,13 @@ void creditsPageDraw(void) {
 
     if (sCreditsSlideX > 500.0f) {
         sCreditsPageRest = 0;
-        gCreditsLine++;
+        D_801F6CB0++;
         sCreditsSlideX = -300.0f;
         sCreditsRiseY = 300.0f;
-        if (D_801EAF00[gCreditsLine].name[0] == 0) {
-            sCreditsHeading = gCreditsLine;
-            if (D_801EAF00[gCreditsLine].heading[0] != 0) {
-                gCreditsLine++;
+        if (D_801EAF00[D_801F6CB0].name[0] == 0) {
+            sCreditsHeading = D_801F6CB0;
+            if (D_801EAF00[D_801F6CB0].heading[0] != 0) {
+                D_801F6CB0++;
             }
         }
     }
@@ -176,12 +176,12 @@ void creditsPageDraw(void) {
     alpha = (255.0f - ABS(sCreditsSlideX) < 0) ? 0 : 255.0f - ABS(sCreditsSlideX);
     alpha2 = (255.0f - ABS(sCreditsSlideX * 2) < 0) ? 0 : 255.0f - ABS(sCreditsSlideX * 2);
     textSetFont(TEXT_FONT_HELP);
-    if ((sCreditsHeading == gCreditsLine - 1 && sCreditsPageRest < 51) || (D_801EAF00[gCreditsLine + 1].name[0] == 0 && sCreditsPageRest > 50)) {
+    if ((sCreditsHeading == D_801F6CB0 - 1 && sCreditsPageRest < 51) || (D_801EAF00[D_801F6CB0 + 1].name[0] == 0 && sCreditsPageRest > 50)) {
         textPrint((s32)sCreditsSlideX + 160, 180, 0xFF, 0xFF, 0, alpha, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAF00[sCreditsHeading].heading, TEXT_ALIGN_CENTER);
     } else {
         textPrint(160, 180, 0xFF, 0xFF, 0, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAF00[sCreditsHeading].heading, TEXT_ALIGN_CENTER);
     }
-    textPrint(160, (s32)sCreditsRiseY / 3 + 200, 0xFF, 0xFF, 0xFF, alpha2, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAF00[gCreditsLine].name, TEXT_ALIGN_CENTER);
+    textPrint(160, (s32)sCreditsRiseY / 3 + 200, 0xFF, 0xFF, 0xFF, alpha2, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAF00[D_801F6CB0].name, TEXT_ALIGN_CENTER);
     textSetFont(TEXT_FONT_BIG);
 }
 

@@ -94,9 +94,30 @@ struct CreditLine {
     /* 0x04 */ u8 *heading;
 };
 
+/* The tables of src/game/messages.c, in its order. Not here: D_801EAB6C
+ * (worldobj.c reads it as u8 *) and D_801EAB9C (game.c reads it as rows
+ * of a [][3] table, levelcode.c as one row); each keeps its own
+ * declaration until those files agree with the definition. */
+extern char *D_801EAB30[LANG_COUNT];
+extern char *D_801EAB3C[LANG_COUNT];
+extern char *D_801EAB48[LANG_COUNT];
+extern char *D_801EAB54[LANG_COUNT];
+extern char *D_801EAB60[LANG_COUNT];
+extern char *D_801EAB78[][LANG_COUNT];
+extern char *D_801EABA8[][LANG_COUNT];
+extern char *D_801EAC2C[][LANG_COUNT];
+extern char *D_801EAC68[][LANG_COUNT];
+extern char *D_801EACE0;
+extern char *D_801EACE4[][LANG_COUNT];
 extern char *D_801EAD20[][LANG_COUNT];
 extern char *D_801EADB0[][LANG_COUNT];
+extern char *D_801EADEC[LANG_COUNT];
 extern char *D_801EADF8[][LANG_COUNT];
+extern char *D_801EAEAC[][LANG_COUNT];
+extern char *D_801EAEF4[LANG_COUNT];
 extern CreditLine D_801EAF00[];
+extern TipLine D_801EB538[];
+extern TipLine D_801EBB30[];
+extern TipLine D_801EC130[];
 
 #endif /* MESSAGES_H */

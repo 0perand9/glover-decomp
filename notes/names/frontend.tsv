@@ -477,7 +477,6 @@ static	gTextScaleY	sTextScaleY	src/game/text.c	made static on the 2026-12-10 ref
 static	gTextLen	sTextLen	src/game/text.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
 static	func_8010E0D0	menuItemNop	src/game/menu.c	empty body (jr $ra); the onLeave of four gMenuStates items: the save-slot screen's slot row (next 13, stay) and the options screen's two sliders (13) and CREDITS row (6); titleExit and slotSelDone call a non-NULL onLeave and return 0
 func	func_8010E558	menuFadeWait	-	empty body (jr $ra); called by every screen's exit handler (titleExit, slotSelDone, optionsExit, recordsExit, creditsExit, nameScrExit) and by timeTrialStart/practiceStart/contGameStart/levelSelectStart in the arm taken while gMenuFadeDone is 0, then return 0
-var	D_801E58B8	gMenuKeepBanks	-	initially 1; doMenu's setup loads texture bank 0 and object bank 70 only while it is 0, then clears it; game.c clears it when levels 0x2C/0x2D return to the front end
 static	D_801E65AC	sSlotBackedOut	src/game/slotsel.c	slotSelUpdate sets it to 1 when B leaves the screen (input 5, no prompt), slotSelInit clears it; slotSelDone calls the current item's onLeave only while it is 0, and clears it otherwise
 var	D_801F6C88	gMenuCallOnLeave	-	titleExit calls the current item's onLeave only while it is non-zero; titleUpdate sets it every tick, the idle timeout into the demo clears it, slotSelDone sets it before calling onLeave
 static	D_801E6630	sRightArrowScale	src/game/records.c	the target gRecordsArrows[0] ("arrow.bmp", x 205)'s scaleY eases to by a third a tick; 1024 each tick, 600 while the stick pushes right
@@ -491,7 +490,6 @@ static	D_801F6CC4	sRightArrowAlphaTarget	src/game/records.c	0 on the last page (
 static	D_801F6CA4	sRecordsLeaving	src/game/records.c	set by recordsUpdate when B leaves the screen, cleared by recordsInit; the page changes only while it is 0
 static	D_801F6C9C	sCreditsPageRest	src/game/records.c	creditsPageDraw: ticks the current page has been at rest; past 50 both lines move on; creditsPageInit clears it
 static	D_801F6CA0	sCreditsHeading	src/game/records.c	creditsPageDraw draws D_801EAF00[it].heading; set to the line index when a record with an empty name starts a new heading
-var	D_801F6CB0	gCreditsLine	-	creditsPageDraw draws D_801EAF00[it].name and advances it a record at a time; creditsPageInit sets 1; levelcode.c ends the sequence when D_801EAF00[it].name starts with ' '
 static	D_801F6CB4	sCreditsSlideX	src/game/records.c	creditsPageDraw: the x offset the heading slides by (from -300, out past 500), easing a third a tick
 static	D_801F6CB8	sCreditsRiseY	src/game/records.c	creditsPageDraw: the y offset (from 300) the name line rises by, a third of it on screen
 static	D_801F6DB0	sRecordsTicks	src/game/records.c	cleared by recordsInit, incremented by every recordsUpdate; nothing reads it
