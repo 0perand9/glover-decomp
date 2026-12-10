@@ -1285,11 +1285,10 @@ D_8010A82C = 0x8010A82C; // type:u32 size:0x4 force_not_migration:True
 // Strings: with `compiler: IDO` a string is not migrated on a reference
 // alone, so each one's owner is named. Every string below has exactly one
 // referencing function while that function is assembly. "UniqAct" and
-// "UniqSpr" (0x80109D04, 0x80109D0C) are func_80191120's by first use and
-// func_80191284 open-codes that function; they are given to func_80191284
-// only for as long as it is the one still in assembly.
-D_80109D04 = 0x80109D04; // type:asciz size:0x8 function_owner:func_80191284
-D_80109D0C = 0x80109D0C; // type:asciz size:0x8 function_owner:func_80191284
+// "UniqSpr" (0x80109D04, 0x80109D0C) are func_80191120's by first use;
+// func_80191284 inlines that function and names them too.
+D_80109D04 = 0x80109D04; // type:asciz size:0x8 function_owner:func_80191120
+D_80109D0C = 0x80109D0C; // type:asciz size:0x8 function_owner:func_80191120
 D_80109D14 = 0x80109D14; // function_owner:func_80191284
 D_80109D20 = 0x80109D20; // function_owner:func_80191284
 D_80109D40 = 0x80109D40; // function_owner:func_801919F4
