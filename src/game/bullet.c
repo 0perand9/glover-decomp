@@ -1752,7 +1752,7 @@ static void bulletHit(Bullet *b, Actor *t) {
                 b->act.timer = 1;
                 quakeStart(10, 50, 25, 1, 2);
             } else if (b->kind == BULLET_BOLT) {
-                if (D_801FA750 != 0) {
+                if (gSpaceShield != 0) {
                     sfxPlayAt(0x58, &b->act.pos, 70, 250);
                     vec3Negate(&b->act.vel);
                     b->target = NULL;

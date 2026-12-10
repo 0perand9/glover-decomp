@@ -763,7 +763,7 @@ s32 landOpCameo(s16 arg0, u8 **pp) {
 
 /* What landOpScenery builds or fills in, each as far as it does. */
 
-/* src/game/game.c's Joint, what D_801E76B0 points to and a mesh node's
+/* src/game/game.c's Joint, what gCamColSphs points to and a mesh node's
  * unk3C: a camera collision sphere. */
 
 
@@ -771,8 +771,8 @@ s32 landOpCameo(s16 arg0, u8 **pp) {
 
 extern Fog    gFog;
 extern u8     D_801ED40C[][4];
-extern Hit  D_801F95C8;
-extern Hit  D_801F95F0;
+extern Hit  gCamColSphEye;
+extern Hit  gCamColSphLook;
 
 extern void ambSndAddAt(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7,
                           s16 arg8, f32 arg9);
@@ -965,17 +965,17 @@ s32 landOpScenery(s16 arg0, u8 **pp) {
         landRead(&sp54, pp, 4);
         mesh = mdlFindNode(gLandActor->model->root, sp54);
         if (sp28[0] == 0) {
-            D_801E76B0 = jalloc(10 * sizeof(Hit), 1, "CamColSph");
+            gCamColSphs = jalloc(10 * sizeof(Hit), 1, "CamColSph");
             gCamColSphCount = 0;
-            mesh->hit = &D_801F95C8;
-            D_801F95C8.unk00.x = D_801F95C8.unk00.y = D_801F95C8.unk00.z = 0.0f;
+            mesh->hit = &gCamColSphEye;
+            gCamColSphEye.unk00.x = gCamColSphEye.unk00.y = gCamColSphEye.unk00.z = 0.0f;
         } else if (sp28[0] == 1) {
-            mesh->hit = &D_801F95F0;
+            mesh->hit = &gCamColSphLook;
             mesh->hit->unk00.x = 0.0f;
             mesh->hit->unk00.y = 0.0f;
             mesh->hit->unk00.z = 100.0f;
         } else {
-            mesh->hit = &D_801E76B0[gCamColSphCount++];
+            mesh->hit = &gCamColSphs[gCamColSphCount++];
             mesh->hit->unk00.x = 0.0f;
             mesh->hit->unk00.y = 0.0f;
             mesh->hit->unk00.z = 0.0f;

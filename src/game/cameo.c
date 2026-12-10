@@ -1,26 +1,19 @@
 /*
- * vram 0x8012ACC0-0x8012C2B0 (0x15F0 bytes, 10 functions), -O2.
+ * cameo.c -- cameos: the scripted sequences a level file declares.
  *
- * Carved out of the `main` blob (vram 0x8010C920-0x80139D70, 185 KB), which
- * had no translation unit at all. Method and oracles:
- * notes/MAIN_CARVE.md.
+ * The level parser (landload.c) links each "Cameo" record into gCameos
+ * (cameoLink); cameoStart arms one, and every frame cameoUpdateAll runs the
+ * armed ones: cameoUpdate starts the instructions ("CameoInst") whose
+ * trigger is met and cameoRunInst carries each out by its opcode (CameoOp).
+ * Also here: the two attract levels' starts and frames, setPresent /
+ * presentUpdate (LEVEL_PRESENT) and setFlythru / flythruUpdate
+ * (LEVEL_FLYTHRU).
  *
- * rodata run 10: 0x80101890-0x80101998, owned (glover.yaml,
- * `[0x2890, .rodata, cameo.c]`). First literal 0x801018B8 (= pair +
- * 0x28: the jump table is 8-aligned behind a zero word), last one
- * referenced from this text range 0x80101994. Nothing outside
- * 0x8012ACC0-0x8012C2B0 references into the run, and no function in this
- * object references outside it. The eight bytes from 0x80101998 to the next
- * object's pair are not this object's; they stay in main_rdata1b.
+ * Records: CameoList gCameos (Seq nodes, CameoInst steps).
+ * Entry points: cameoListInit, cameoLink, cameoStart, cameoUpdateAll,
+ * setPresent, setFlythru, presentUpdate, flythruUpdate.
  *
- * LOWER boundary 0x8012ACC0 -- FILL, the "INK 4.20" banner described as game.c's upper seam.
- *
- * UPPER boundary 0x8012C2B0 -- FILL. jr $ra at 0x8012C2A0, delay slot 0x8012C2A4, then two words at
- * 0x8012C2A8 -- 0x01000000 0x03002E74, the second of which is not an
- * instruction and ends in ".t", a section-name fragment.
- * Corroborated by optimisation level: the object above is -O0 (see
- * lzss.c) and this one is -O2, and a different optimisation
- * level cannot be the same object.
+ * How it was carved and matched: notes/matching/cameo.md.
  */
 #include "common.h"
 #include "types.h"
@@ -56,9 +49,7 @@
 #include "wind.h"
 #include "worldobj.h"
 
-/* The head of this object's .rodata run: the unreferenced 0x24-byte
- * "$Revision:" pair, written as the two `#ident` lines it came from (see
- * src/game/game.c and notes/STITCH_FREE.md). */
+/* The head of this object's .rodata run (notes/STITCH_FREE.md). */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
@@ -71,37 +62,25 @@ extern void *D_801ED62C;
 extern void *D_801ED630;
 extern void *D_801ED634;
 
-/* The weather emitter's state, src/game/worldobj.c's record. */
+/* This object's .data: one word, used by game.c and landload.c, not here.
+ * Ownership is by position only (owner ruling 2026-12-09, second set;
+ * notes/matching/cameo.md). */
+Hit *gCamColSphs = 0;
 
-/* THIS OBJECT'S DATA, defined here (notes/code_8012ACC0_DATA.md).
- *
- * .data, vram 0x801E76B0, one word between two runs of linker debris
- * ("AEXW4eve" below, "@@Z?_Clocpt" above), so the whole of an object's
- * .data; this object is the only one with text between game.c and
- * lzss.c. Its code does not use it: game.c and landload.c
- * do (the joints of the model being followed). Declared in include/cameo.h.
- * OWNERSHIP IS BY POSITION ONLY: nothing in this object references the word,
- * and it is this object's only because no other object can sit between those
- * two debris runs (accepted by owner ruling, 2026-12-09, second set). */
-Hit *D_801E76B0 = 0;
-
-/* .bss, vram 0x801F95C0..0x801F968C, in the order include/cameo.h
- * declares it (the .bss rule): the camera's two followed pointers as case 1
- * found them; two joints main.c and landload.c use; a position of
- * the file's own for the camera to follow; and the sequence list six files
- * use. All six are globals on the ladder (notes/BSS_ALIGNMENT.md): the
- * second joint, the position and the list each sit on 8 behind an end at 4
- * mod 8. */
+/* This object's .bss, in the order include/cameo.h declares it (the .bss
+ * rule): the camera's followed pointers as a camera step found them, the
+ * two camera spheres main.c and landload.c use, the position a camera step
+ * moves, and the cameo list. */
 Vec3f *gCameoSavedCamFollow;
 Vec3f *gCameoSavedCamFollowVel;
-Hit D_801F95C8;
-Hit D_801F95F0;
+Hit gCamColSphEye;
+Hit gCamColSphLook;
 Vec3f gCameoCamPos;
 CameoList gCameos;
 
 #define ABS(x) ((x) > 0 ? (x) : -(x))
-/* A vector copied through two addresses (src/game/nmetype.c's macro; see
- * cameoRunInst's case 4 for the site that needs it). */
+/* A vector copied through two addresses (cameoRunInst's attach step needs
+ * it: notes/matching/cameo.md). */
 #define VCOPY(d, s) { *(d) = *(s); }
 
 f32 sinf(f32 x);
@@ -114,18 +93,16 @@ void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
 void screenObjAdd(struct ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 
-void cameoUpdate(Seq *seq);
-void cameoRunInst(Seq *seq, CameoInst *step);
+static void cameoUpdate(Seq *seq);
+static void cameoRunInst(Seq *seq, CameoInst *step);
 
 void cameoListInit(void) {
     gCameos.head.next = gCameos.head.prev = &gCameos.head;
     gCameos.count = 0;
 }
 
-/* The count is a member of the list's record (CameoList, include/cameo.h):
- * the ROM keeps its lw/addiu/sw behind the `seq->next->prev = seq` store,
- * which sched1 hoists above that store for a scalar of its own (12/19).
- * Landed by owner ruling 2026-12-01. */
+/* Links a parsed cameo onto the list. The count is a member of the list's
+ * record (owner ruling 2026-12-01, notes/matching/cameo.md). */
 void cameoLink(Seq *seq) {
     if (seq->next == NULL) {
         seq->next = &gCameos.head;
@@ -136,18 +113,21 @@ void cameoLink(Seq *seq) {
     }
 }
 
-void cameoStart(s32 arg0) {
+/* Arms the list's cameo number `index` and resets its steps, starting those
+ * whose trigger is -1. Not on the hub when coming back from the cave or the
+ * assault course. */
+void cameoStart(s32 index) {
     Seq *seq;
     s32 i;
 
-    if (gGameState[0].level == 0 && (gGameState[0].prevLevel == 8 || gGameState[0].prevLevel == 9)) {
+    if (gGameState[0].level == LEVEL_HUB_1 && (gGameState[0].prevLevel == LEVEL_CAVE || gGameState[0].prevLevel == LEVEL_ASSAULT_COURSE)) {
         return;
     }
     if (gControlMode == 0) {
         lookViewExit();
     }
     seq = gCameos.head.next;
-    for (i = 0; i < arg0; i++) {
+    for (i = 0; i < index; i++) {
         seq = seq->next;
     }
     seq->frame = 1;
@@ -159,56 +139,61 @@ void cameoStart(s32 arg0) {
     }
 }
 
+/* Each frame: runs every armed cameo; gGameState[0].cameoActive says whether
+ * any is running. */
 void cameoUpdateAll(void) {
     Seq *seq;
-    s32 n;
+    s32 running;
 
-    n = 0;
+    running = 0;
     for (seq = gCameos.head.next; seq != &gCameos.head; seq = seq->next) {
         if (seq->frame != 0) {
             cameoUpdate(seq);
-            n++;
+            running++;
         }
     }
-    if (n != 0) {
+    if (running != 0) {
         gGameState[0].cameoActive = 1;
     } else {
         gGameState[0].cameoActive = 0;
     }
 }
 
-void cameoUpdate(Seq *seq) {
+/* One frame of a cameo: runs its started steps; a step that finishes starts
+ * the steps it triggers (another step done, or the cameo's frame as -frame);
+ * the cameo stops when nothing ran. */
+static void cameoUpdate(Seq *seq) {
     s32 i;
     s32 j;
-    s32 k;
-    s32 n;
+    s32 trigger;
+    s32 running;
 
-    n = 0;
+    running = 0;
     for (i = 0; i < seq->count; i++) {
         seq->insts[i]->done = 0;
         if (seq->insts[i]->frame != 0) {
             cameoRunInst(seq, seq->insts[i]);
             if (seq->insts[i]->done == 0) {
-                n++;
-            } else if (gGameState[0].level != 0x28) {
+                running++;
+            } else if (gGameState[0].level != LEVEL_SPACE_BOSS_2) {
                 for (j = 0; j < seq->count; j++) {
-                    k = seq->insts[j]->trigger;
-                    if ((k < -1 && k == -seq->frame) || (k >= 0 && seq->insts[k]->done != 0)) {
+                    trigger = seq->insts[j]->trigger;
+                    if ((trigger < -1 && trigger == -seq->frame) || (trigger >= 0 && seq->insts[trigger]->done != 0)) {
                         seq->insts[j]->frame = 1;
-                        n++;
+                        running++;
                     }
                 }
             }
         }
     }
     for (j = 0; j < seq->count; j++) {
-        k = seq->insts[j]->trigger;
-        if ((k < -1 && k == -seq->frame) || (k >= 0 && seq->insts[k]->done != 0)) {
+        trigger = seq->insts[j]->trigger;
+        if ((trigger < -1 && trigger == -seq->frame) || (trigger >= 0 && seq->insts[trigger]->done != 0)) {
             seq->insts[j]->frame = 1;
-            n++;
+            running++;
         }
     }
-    if (n == 0) {
+    if (running == 0) {
         seq->frame = 0;
     } else {
         seq->frame++;
@@ -216,54 +201,28 @@ void cameoUpdate(Seq *seq) {
     }
 }
 
-/* Runs one armed step of a sequence (a cutscene script), by its opcode:
- *   0  play an animation on an actor (0 is gPlayerActor, n the enemy n - 1);
- *   1  point the camera at an actor, or (-1) at the step's own position;
- *   2  move something towards the step's position at unk18 a frame: an
- *      enemy, gPlayerActor (0), the eye (-1), the camera's target (-2), or
- *      one of the set pieces -4..-7;
- *   3  turn an actor, or (-1) push the eye along its own heading;
- *   4  put something at one of an actor's collision spheres and tie it to
- *      that actor;
- *   5  set an enemy's flag 0x100 for the step's duration;
- *   6  lightning: the weather record's flash count, and a sound.
- * Then the bookkeeping every step shares: a step is done (unk08) when its
- * frame count unk02 reaches its length unk04, or when unk04 is below -1 and
- * names a step that is done; unk04 == -1 leaves that to the opcode.
- *
- * What the ROM decided:
- *  - the blocks are in the ROM in the order 6, 0, 1, 3, 5, 2, 4, and case
- *    2's inner ones -7, -6, -5, -4, -2, -1, 0, default: cc1 lays switch
- *    blocks out in source order.
- *  - case 4's copy takes the sphere's ADDRESS (VCOPY): the ROM adds the base
- *    to the scaled index, index first (addu $v0,$v0,$a0 at 0x8012BB3C);
- *    assigned as a member, `*pos = ...->unk58[n].unk00`, the base comes
- *    first and the sum lands in the base's register (783/792).
- *    playerStateUpdate (player.c) has the same access, written the same
- *    way.
- *  - the tail's `== 4` arm is empty in the ROM too: 0x8012BC18 compares the
- *    opcode with 4 and leaves, and only then with 5.
- *  - `step->unk02++` is the then-arm and the reset the else-arm: the ROM
- *    branches on unk04 == 0 with the reset in an annulled slot (beql at
- *    0x8012BC5C), which reorg takes from the arm the branch jumps to.
- *  - the two ABS tests are doubles (0.1 and 0.05 are unsuffixed), and the
- *    ROM pools 0.05 once per arm of each: the comparison distributed over
- *    ABS's two arms. */
-void cameoRunInst(Seq *seq, CameoInst *step) {
+/* Runs one started step of a cameo, by its opcode (CameoOp). `target` says
+ * who it acts on: 0 the player, n enemy n - 1; -1 the step's own position
+ * (CAMERA) or the eye (MOVE, TURN); -2 the camera's target; -4..-7 the set
+ * pieces of MOVE (-6 starts the warp). Then the bookkeeping every step
+ * shares: a step is done when its frame reaches its length, or when its
+ * length is below -1 and names a step that is done; a length of -1 leaves
+ * that to the opcode. What the ROM decided: notes/matching/cameo.md. */
+static void cameoRunInst(Seq *seq, CameoInst *step) {
     Vec3f d;
-    void *plat;
+    void *floorObj;
     Actor *actor;
     Vec3f *pos;
-    Pcl *p;
+    Pcl *pcl;
     s32 i;
     f32 dist;
 
     switch (step->op) {
-    case 6:
+    case CAMEO_OP_LIGHTNING:
         gWeather.unk0F = step->arg.s.unk00 + randInt(step->arg.s.unk02);
         sfxPlay(0xF8, 200, 0x80, 0x80);
         break;
-    case 0:
+    case CAMEO_OP_ANIMATE:
         if (step->target == 0) {
             actor = &gPlayerActor;
             gPlayer.stateLock = 2;
@@ -282,7 +241,7 @@ void cameoRunInst(Seq *seq, CameoInst *step) {
             }
         }
         break;
-    case 1:
+    case CAMEO_OP_CAMERA:
         gCamera.unk1B4 = 0;
         switch (step->target) {
         case -1:
@@ -304,7 +263,7 @@ void cameoRunInst(Seq *seq, CameoInst *step) {
             break;
         }
         break;
-    case 3:
+    case CAMEO_OP_TURN:
         if (step->target == -1) {
             d.x = sinf(gCamEye.rot.y - 1.570796327) * step->arg.f;
             d.y = 0.0f;
@@ -330,10 +289,10 @@ void cameoRunInst(Seq *seq, CameoInst *step) {
             }
         }
         break;
-    case 5:
+    case CAMEO_OP_FLAG_ENEMY:
         gNmes[step->target - 1].ai.flags |= 0x100;
         break;
-    case 2:
+    case CAMEO_OP_MOVE:
         switch (step->target) {
         case -7:
             pos = &gNmes[1].actor.pos;
@@ -343,11 +302,11 @@ void cameoRunInst(Seq *seq, CameoInst *step) {
                 d.x = randInt(11) - 5;
                 d.z = randInt(11) - 5;
                 d.y = randInt(6) + 3;
-                p = pclSpawn(0x10, &step->arg.v, &d, 0, 0);
-                if (p != NULL) {
-                    p->act.timer = 5;
-                    p->act.beh->damping = 0.6f;
-                    p->act.damping = 0.6f;
+                pcl = pclSpawn(0x10, &step->arg.v, &d, 0, 0);
+                if (pcl != NULL) {
+                    pcl->act.timer = 5;
+                    pcl->act.beh->damping = 0.6f;
+                    pcl->act.damping = 0.6f;
                 }
             }
             break;
@@ -416,7 +375,7 @@ void cameoRunInst(Seq *seq, CameoInst *step) {
         if (step->target == -2) {
             vecXZCopy(&gCamera.lookAt.pos, &gCameoCamPos);
             gCamera.lookAt.pos.y = gCamera.unk0EC = gCamera.follow->y + gCamera.unk0E8;
-            if (gGameState[0].level == 0x28) {
+            if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
                 gCamera.lookAt.pos = gCameoCamPos;
             }
         }
@@ -424,11 +383,11 @@ void cameoRunInst(Seq *seq, CameoInst *step) {
         if (step->target > 0) {
             actor = &gNmes[step->target - 1].actor;
             if (actor->flags & 0x100) {
-                actor->shadow->groundDist = findFloor(&actor->pos, &actor->shadow->ground, &plat, actor->col);
+                actor->shadow->groundDist = findFloor(&actor->pos, &actor->shadow->ground, &floorObj, actor->col);
             }
         }
         break;
-    case 4:
+    case CAMEO_OP_ATTACH:
         if (step->arg.s.unk00 == 0) {
             actor = &gPlayerActor;
         } else {
@@ -462,18 +421,18 @@ void cameoRunInst(Seq *seq, CameoInst *step) {
     }
     if (step->frame == step->length || (step->length < -1 && seq->insts[-step->length]->done != 0)) {
         step->done = 1;
-        if (step->op == 1) {
+        if (step->op == CAMEO_OP_CAMERA) {
             if (step->target == -1) {
                 gCamera.follow = gCameoSavedCamFollow;
                 gCamera.lead = gCameoSavedCamFollowVel;
             }
             gCamera.unk1B4 = 1;
-        } else if (step->op == 2 && step->target == -1) {
+        } else if (step->op == CAMEO_OP_MOVE && step->target == -1) {
             gCamera.unk1A4 = 1;
-        } else if (step->op == 2 && step->target == -2) {
+        } else if (step->op == CAMEO_OP_MOVE && step->target == -2) {
             gCamera.unk1B4 = 1;
-        } else if (step->op == 4) {
-        } else if (step->op == 5) {
+        } else if (step->op == CAMEO_OP_ATTACH) {
+        } else if (step->op == CAMEO_OP_FLAG_ENEMY) {
             gNmes[step->target - 1].ai.flags &= ~0x100;
         }
     }
@@ -487,6 +446,8 @@ void cameoRunInst(Seq *seq, CameoInst *step) {
     }
 }
 
+/* A front-end state: starts LEVEL_PRESENT in the scratch save slot 6, as a
+ * demo playback ("setpresent"). */
 s32 setPresent(void) {
     stopDrawing("setpresent");
     textSetFont(0);
@@ -497,7 +458,7 @@ s32 setPresent(void) {
     gSaveSlotIndex = 6;
     gameInitNew();
     gDemoMode = 2;
-    stNewLevel(0x2B);
+    stNewLevel(LEVEL_PRESENT);
     musicPlay(0x3B);
     screenFadeIn();
     gPauseBlocked = 1;
@@ -505,6 +466,9 @@ s32 setPresent(void) {
     return 1;
 }
 
+/* LEVEL_PRESENT's frame (levelCodeUpdate): in the player's states 0x13 and
+ * 0x14 the ball appears at the player and is powered up; frame 100 starts
+ * power-up 7, frame 199 moves the player under the eye. */
 void presentUpdate(void) {
     gCamera.unk1B4 = 0;
     if (gPlayerActor.stats != NULL) {
@@ -530,6 +494,8 @@ void presentUpdate(void) {
     }
 }
 
+/* Starts LEVEL_FLYTHRU, the attract fly-through, with the title bitmap and
+ * "PRESS START" (or the no-controller message) ("setflythru"). */
 void setFlythru(void) {
     stopDrawing("setflythru");
     textSetFont(0);
@@ -540,7 +506,7 @@ void setFlythru(void) {
     D_801EE8E4.x *= 2.0f;
     D_801EE8E4.z *= 2.0f;
     gSaveSlotIndex = 6;
-    stNewLevel(0x2C);
+    stNewLevel(LEVEL_FLYTHRU);
     screenObjAdd(&D_801F92F8, "glover.bmp", 0xA5, 0x28, 2, 0);
     if (gPad0Present == 1) {
         D_801ED62C = textPrint(0xA0, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, D_801EAB30[gGameState[0].language], 1);
@@ -555,6 +521,9 @@ void setFlythru(void) {
     gPauseBlocked = 1;
 }
 
+/* LEVEL_FLYTHRU's frame (levelCodeUpdate): holds enemy 0 between 20 and 40
+ * above its floor, and leaves to the front end on a press or at frame
+ * 0x929. */
 void flythruUpdate(void) {
     gCamera.follow = &gNmes[0].actor.pos;
     if (gNmes[0].actor.shadow->groundDist < 20.0f && gNmes[0].actor.shadow->groundDist != -1.0f) {
@@ -568,7 +537,7 @@ void flythruUpdate(void) {
             sfxPlay(0x3B, 100, 0x80, 0xBE);
             D_801EE8E4.x /= 2.0f;
             D_801EE8E4.z /= 2.0f;
-            levelExitRequest(0xF, 1, 1);
+            levelExitRequest(EXIT_QUIT, 1, 1);
         }
     }
 }

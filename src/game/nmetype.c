@@ -2603,7 +2603,7 @@ static void nmeTrailParticles(Nme *o, Vec3f *vel);
  *  - level 0x28 flies, leaves smoke from its last two positions
  *    (bulletSpawnScaled), and when the tenth cameo entry comes up above 270
  *    runs a 0x4E-frame countdown that shakes enemy 0;
- *  - level 0x12 has a bomb (D_801FA840) that goes off on frame
+ *  - level 0x12 has a bomb (gBossWeapon) that goes off on frame
  *    D_801F01F8, after which the boss grows to its type's scale and bobs.
  * Common to all: the sounds of animations 4, 6 and 2, death in animation 6,
  * and what it fires in animation 0 (notes/matching/nmetype.md). */
@@ -2760,24 +2760,24 @@ void nmeUpdateEvilGlove(Nme *o) {
             screenFadeSet(0xFF, 0, 0, 0x12C, 0);
             nmeKill(o);
             if (gGameState[0].level == 0x12) {
-                actorLoadModel(&D_801FA840, "bomb.ndo", 0.0f, 300.0f, 0.0f, 0);
+                actorLoadModel(&gBossWeapon, "bomb.ndo", 0.0f, 300.0f, 0.0f, 0);
                 pclBurst(&sEvilGloveProp->pos, 5, 0x13);
                 pclSpawn(0xF, &sEvilGloveProp->pos, &D_801ED3C4, 0, 0);
                 actorFree(sEvilGloveProp);
-                D_801FA840.flags |= 4;
-                D_801FA840.flags &= ~1;
-                D_801FA840.scale.x = 0.05f;
-                D_801FA840.scale.y = 0.05f;
-                D_801FA840.scale.z = 0.05f;
-                actorLink(&D_801FA840);
-                D_801FA840.beh->sphereRadius = 20.0f;
-                D_801FA840.beh->damping = 0.9f;
-                D_801FA840.beh->maxSpeed = 28.0f;
-                D_801FA840.beh->moveSpeed = 28.0f;
-                D_801FA840.col->spheres[0].unk18 = 20.0f;
-                D_801FA840.beh->bounce = 0.5f;
-                D_801FA840.damping = 0.9f;
-                D_801FA840.pos.y = -5000.0f;
+                gBossWeapon.flags |= 4;
+                gBossWeapon.flags &= ~1;
+                gBossWeapon.scale.x = 0.05f;
+                gBossWeapon.scale.y = 0.05f;
+                gBossWeapon.scale.z = 0.05f;
+                actorLink(&gBossWeapon);
+                gBossWeapon.beh->sphereRadius = 20.0f;
+                gBossWeapon.beh->damping = 0.9f;
+                gBossWeapon.beh->maxSpeed = 28.0f;
+                gBossWeapon.beh->moveSpeed = 28.0f;
+                gBossWeapon.col->spheres[0].unk18 = 20.0f;
+                gBossWeapon.beh->bounce = 0.5f;
+                gBossWeapon.damping = 0.9f;
+                gBossWeapon.pos.y = -5000.0f;
             } else if (gGameState[0].level == 0x26) {
                 sfxSlotStop(&o->sfx[1]);
                 gPlayer.unk3C0.model = NULL;
@@ -2796,8 +2796,8 @@ void nmeUpdateEvilGlove(Nme *o) {
 
     if (gGameState[0].level == 0x12) {
         sEvilGloveProp->anim->speed = 0.87f;
-        D_801FA840.pos.y = 39.0f;
-        D_801FA840.flags = 4;
+        gBossWeapon.pos.y = 39.0f;
+        gBossWeapon.flags = 4;
         o->actor.flags &= ~0x100;
         if (gModeFrames >= D_801F01F8) {
             if (gModeFrames == D_801F01F8) {
@@ -2818,17 +2818,17 @@ void nmeUpdateEvilGlove(Nme *o) {
                 }
             }
             o->actor.scale.y = o->actor.scale.z = o->actor.scale.x = gNmeTypes[42].scale * 0.1 + o->actor.scale.x * 0.9;
-            D_801FA840.scale.y = o->actor.scale.x * 0.05 / gNmeTypes[42].scale;
-            D_801FA840.scale.x = D_801FA840.scale.y * 0.6;
-            D_801FA840.scale.z = ABS(sineWave(6.0f, gModeFrames, -D_801F01F8) * MAX(D_801F01F8 + 0x82 - gModeFrames, 15) * D_801F01F4) + 0.035;
+            gBossWeapon.scale.y = o->actor.scale.x * 0.05 / gNmeTypes[42].scale;
+            gBossWeapon.scale.x = gBossWeapon.scale.y * 0.6;
+            gBossWeapon.scale.z = ABS(sineWave(6.0f, gModeFrames, -D_801F01F8) * MAX(D_801F01F8 + 0x82 - gModeFrames, 15) * D_801F01F4) + 0.035;
             v.x = v.z = 0.0f;
-            v.y = D_801F01F0 * D_801FA840.scale.z;
-            D_801FA840.rot.z = sineWave(8.0f, gModeFrames, -D_801F01F8) * 0.3;
-            D_801FA840.rot.y = 0.0f;
-            vec3RotateAxis(&v, &v, D_801FA840.rot.z, 2);
+            v.y = D_801F01F0 * gBossWeapon.scale.z;
+            gBossWeapon.rot.z = sineWave(8.0f, gModeFrames, -D_801F01F8) * 0.3;
+            gBossWeapon.rot.y = 0.0f;
+            vec3RotateAxis(&v, &v, gBossWeapon.rot.z, 2);
             vecXZCopy(&o->actor.pos, &v);
-            o->actor.pos.y = v.y + D_801FA840.pos.y;
-            o->actor.rot.z = D_801FA840.rot.z;
+            o->actor.pos.y = v.y + gBossWeapon.pos.y;
+            o->actor.rot.z = gBossWeapon.rot.z;
             if (o->actor.pos.y > o->actor.prevPos.y) {
                 if (D_8029F118 == 0) {
                     sfxPlayAt(0x68, &D_801ED3C4, MIN(MAX(0x32, 0xDC - gModeFrames), 0x64), randInt(0x1F) + 0x69);
@@ -2839,7 +2839,7 @@ void nmeUpdateEvilGlove(Nme *o) {
             }
         } else {
             o->actor.scale.x = o->actor.scale.y = o->actor.scale.z = 0.0f;
-            D_801FA840.scale.z = 0.0f;
+            gBossWeapon.scale.z = 0.0f;
         }
     }
 

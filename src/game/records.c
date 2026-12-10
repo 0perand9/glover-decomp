@@ -134,7 +134,7 @@ void func_8010E558(void);
 void menuFadeOpen(void);
 void fgSwingInit(s32 n);
 void fgSwingLeave(s32 n);
-void func_8011FF08(ScreenSpr *node);
+void screenSprFree(ScreenSpr *node);
 s32  recordsUpdate(MenuInput *arg0, State *arg1);
 void fgSwingLeaveInit(s32 n);
 void fgSwingArrive(s32 n);
@@ -276,8 +276,8 @@ s32 recordsExit(MenuInput *arg0, State *arg1) {
     s32 ret;
 
     if (gMenuFadeDone != 0) {
-        func_8011FF08(&gRecordsArrows[0]);
-        func_8011FF08(&gRecordsArrows[1]);
+        screenSprFree(&gRecordsArrows[0]);
+        screenSprFree(&gRecordsArrows[1]);
         fgObjsFree();
         ret = 1;
     } else {

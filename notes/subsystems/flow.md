@@ -14,7 +14,7 @@ phase 1's (notes/names/core_modes.tsv, notes/CALL_TREE.md).
 |---|---|
 | `GameState gGameState` | mode, level, prevLevel, world (0 hub, 1..6), prevWorld, worldDone[7] (boss beaten), fade/fadeTarget (the fade plane's alpha), starFade/starFadeTarget (the fade star), exitReason, exitFlags (bit 0 exit pending, bit 1 it counts), cameoActive, errorText, caveStep, language (0 English, 1 French, 2 German), exitObj. unk10 is stored by func_8014D61C and read by nothing matched. |
 | `Level gLevels[48]` | name ("HUB 1" .. "OUTRO"), objBank, progressIndex (the save slot's bit and the best-time index), sfxRange, song, timeLimit (-1 none) |
-| `World gWorlds[7]` (local to game.c) | objBank, texBank, levels[5] (stages [0..2], boss [3], bonus [4]), backdrop bitmap |
+| `World sWorlds[7]` (static in game.c) | objBank, texBank, levels[5] (stages [0..2], boss [3], bonus [4]), backdrop bitmap |
 | `Difficulty gDifficulties[3]` | lives, garibsPerLife, scorePerLife, by the save slot's difficulty (unk11: 0 EASY, 1 NORMAL, 2 TIME TRIAL, the strings of messages.c's D_801EADB0) |
 | `LevelBest gBestTimes[32]`, `gBestTimesDefault` | best time and initials by progressIndex |
 | `Backdrop` (was ObjC) | the "Backdrop" records of the list gBackdrops: tex, depth (sort key), alpha |
@@ -97,8 +97,12 @@ Entered in the pause menu (pauseMenuUpdate calls cheatEnterUpdate from tick
 playing a note (gCheatNotes). Eight digits; cheatMatch looks the code up in
 gCheats; cheatThrow (gated by cheatAllowed) flips bit n of gCheatsOn for a
 switch and prints "%s ON!"/"%s OFF!", or prints the name of a one-shot.
-Digits: C-up/C-down/C-left/C-right as Pad190.unk036[10..13] -> 2, 3, 1, 0
-(cheatButtonDigit; drawn as glyphs 0xAA..0xAD).
+Digits: Pad.pressed[10..13] are C-left, C-right, C-up and C-down (input.c's
+gPadButtonMasks: 0x0002, 0x0001, 0x0008, 0x0004), and cheatButtonDigit maps
+them to 2, 3, 1, 0: C-down 0, C-up 1, C-left 2, C-right 3 (CHEAT_DIGIT_* in
+include/cheat.h). Drawn as glyphs 0xAA..0xAD for digits 2, 3, 1, 0
+(cheatCodeDraw). (Corrected 2026-12-10: this line had the buttons in the
+wrong order; docs/frontend.md follows the code.)
 
 | n | name | code | what the code shows |
 |---|---|---|---|
@@ -143,19 +147,23 @@ takeScreenShot writes "c:\n64%04d.bmp"; texBlur animates "restart.bmp".
 
 ## Left unnamed, and why
 
-- func_8011C7F0 (a one-line wrapper of freeBackdrops), func_8011C870,
-  func_8011FD64 (resets of a few counters), func_80121FCC / func_80122D68
-  (gameLoop's mode 8 and 10 handlers: identical one-liners), func_801282BC
+- func_8011C7F0 (a one-line wrapper of freeBackdrops, no caller),
+  func_8011C870, func_8011FD64 (resets of a few counters), func_801282BC
   (a doMenu-like driver labelled "u3dtg", no caller found), func_80180A80
   (levelUpdate's companion: debug keys, pause menu, cheat code, listener),
   func_80181DC8 (a colour curve), func_80181FC4/func_80182018 (model-node
-  flag), func_8011FF08 (frees an ObjB: waits on frontend's name for ObjB).
+  flag). Named in refactor step 2: nextLevelStart / wayroomStart (gameLoop's
+  mode 8 and 10 handlers: identical one-liners), screenSprFree (was
+  func_8011FF08).
 - `Cam D_802978E8`: written by flow, debug keys and one enemy; nothing
   matched reads it.
 - `Seq`: the ROM tag is "Cameo", but landload.c (world) has a local
   `Cameo` type for the same record, so the name is taken. Request below.
-- GameState.unk10, most screen
-  sprites (ObjB globals), D_801E76B0 (joints), the boss levels' state.
+- GameState.unk10 (stored by screen.c only), most screen sprites
+  (D_801F92F8, D_801F9280, D_801F9370, D_801F9548), the UNKNOWN fillers.
+  Named in refactor step 2: gCamColSphs / gCamColSphEye / gCamColSphLook
+  (was D_801E76B0, the "CamColSph" records), the boss levels' state
+  (sCarnival*, sFear*, sSpace*, gSpaceShield, gBossWeapon, sBossProp).
 
 ## Requests and rulings
 
@@ -183,3 +191,14 @@ takeScreenShot writes "c:\n64%04d.bmp"; texBlur animates "restart.bmp".
   (D_801E65C0/C4), so the values pauseMenuUpdate eases toward them are
   gSfxVolumeNow (D_801E765A, was gSfxVolume here) and gMusicVolumeNow
   (D_801E7658: channel 2 is the music by frontend's evidence).
+
+## Refactor step 2 (2026-12-10)
+
+The four files read as production code: include/game.h has the enums
+(GameMode, LevelId, WorldId, ExitReason, DifficultyLevel, Language),
+include/cheat.h CheatId / CHEAT_BIT / CheatDigit and the Cheat record,
+include/cameo.h CameoOp. Everything only one file uses is static where the
+bytes allow (notes/matching/<file>.md says what could not be). Game modes 3
+and 11 are tested by gameModeHasWorld and set by no store in the C (menu.c's
+cheatStart takes 15 or 2 from its callers). The matching notes that stood in
+the sources are in notes/matching/{game,levelcode,cameo,cheat}.md.

@@ -357,7 +357,7 @@
 ".rodata": "1 2 108 16 52af6bb87bd0d871",
 ".text": "1 6 15e8 16 f4952ba1e758371b"
 },
-"symbols": "17 6fef207f609692e0"
+"symbols": "15 0fcec22ee5663ae7"
 },
 "build/src/game/camera.c.o": {
 "functions": {
@@ -394,7 +394,7 @@
 ".rodata": "1 2 124 16 4269f4edda933089",
 ".text": "1 6 ffc 16 7ffcee8bf6912fa9"
 },
-"symbols": "21 3654bf5ac27e90eb"
+"symbols": "12 fbf11481742d1036"
 },
 "build/src/game/collect.c.o": {
 "functions": {
@@ -562,7 +562,7 @@
 ".rodata": "1 2 ad0 16 d4fdf52665fb3678",
 ".text": "1 6 e4c8 16 94d018c46cd950a3"
 },
-"symbols": "189 402f5cf43cb65e96"
+"symbols": "61 e29d4ce00ac352fc"
 },
 "build/src/game/input.c.o": {
 "functions": {
@@ -659,7 +659,7 @@
 ".rodata": "1 2 593 16 e64fb39445cc1557",
 ".text": "1 6 6104 16 c25c47b82983b358"
 },
-"symbols": "62 30974607b0330ee1"
+"symbols": "9 ad4a2bc8296ff0f0"
 },
 "build/src/game/levplat.c.o": {
 "functions": {

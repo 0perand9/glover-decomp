@@ -2,8 +2,11 @@
 #define GAME_H
 
 /*
- * src/game/game.c (flow): gameInitNew/gameInitFromSlot, loadLevel
- * ("loadlevel"), freeScn, eolScn/eowScn/errorScn, levelSelect, timeTrial
+ * src/game/game.c (flow): the game state, the level table, level start and
+ * exit (stNewLevel, levelExitRequest, levelTransition), the screens between
+ * levels (eolScn, eowScn, errorScn, levelSelect, timeTrial, selLang) and the
+ * pause menu; the game's enums (modes, levels, worlds, exit reasons,
+ * difficulties, languages).
  */
 
 #include "types.h"
@@ -12,51 +15,140 @@
 #include "records.h"
 #include "screen.h"
 
+/* gGameState[0].mode: what gameLoop runs each frame (notes/CALL_TREE.md).
+ * Modes 3 and 11 are tested by gameModeHasWorld and set by nothing: every
+ * store to the member in the C writes one of the values below (menu.c's
+ * cheatStart takes its mode from its two callers, 15 and 2). */
+enum GameMode {
+    GAME_MODE_MENU = 1,          /* doMenu: the front end */
+    GAME_MODE_LEVEL_SELECT = 2,  /* levelSelect */
+    GAME_MODE_LEVEL = 4,         /* a level is being played */
+    GAME_MODE_CUTSCENE = 5,      /* the levels from LEVEL_INTRO up; a button exits (EXIT_SKIP_INTRO) */
+    GAME_MODE_END_OF_LEVEL = 7,  /* eolScn */
+    GAME_MODE_NEXT_LEVEL = 8,    /* stNewLevel(gGameState[0].level) */
+    GAME_MODE_END_OF_WORLD = 9,  /* eowScn */
+    GAME_MODE_TO_WAYROOM = 10,   /* as 8, after a hub portal (EXIT_PORTAL_*) */
+    GAME_MODE_ERROR = 13,        /* errorScn */
+    GAME_MODE_LANGUAGE = 14,     /* selLang */
+    GAME_MODE_TIME_TRIAL = 15    /* timeTrial */
+};
+
+/* The 48 records of gLevels, by the names they carry. */
+enum LevelId {
+    LEVEL_HUB_1,
+    LEVEL_HUB_2,
+    LEVEL_HUB_3,
+    LEVEL_HUB_4,
+    LEVEL_HUB_5,
+    LEVEL_HUB_6,
+    LEVEL_HUB_7,
+    LEVEL_HUB_8,
+    LEVEL_CAVE,
+    LEVEL_ASSAULT_COURSE,
+    LEVEL_ATLANTIS_1,           /* 10 */
+    LEVEL_ATLANTIS_2,
+    LEVEL_ATLANTIS_3,
+    LEVEL_ATLANTIS_BOSS,
+    LEVEL_ATLANTIS_BONUS,
+    LEVEL_CARNIVAL_1,           /* 15 */
+    LEVEL_CARNIVAL_2,
+    LEVEL_CARNIVAL_3,
+    LEVEL_CARNIVAL_BOSS,
+    LEVEL_CARNIVAL_BONUS,
+    LEVEL_PIRATES_1,            /* 20 */
+    LEVEL_PIRATES_2,
+    LEVEL_PIRATES_3,
+    LEVEL_PIRATES_BOSS,
+    LEVEL_PIRATES_BONUS,
+    LEVEL_PREHIST_1,            /* 25 */
+    LEVEL_PREHIST_2,
+    LEVEL_PREHIST_3,
+    LEVEL_PREHIST_BOSS,
+    LEVEL_PREHIST_BONUS,
+    LEVEL_FEAR_1,               /* 30 */
+    LEVEL_FEAR_2,
+    LEVEL_FEAR_3,
+    LEVEL_FEAR_BOSS,
+    LEVEL_FEAR_BONUS,
+    LEVEL_SPACE_1,              /* 35 */
+    LEVEL_SPACE_2,
+    LEVEL_SPACE_3,
+    LEVEL_SPACE_BOSS_1,
+    LEVEL_SPBTWEEN,
+    LEVEL_SPACE_BOSS_2,         /* 40 */
+    LEVEL_SPACE_BONUS,
+    LEVEL_WAYROOM,              /* 0x2A */
+    LEVEL_PRESENT,
+    LEVEL_FLYTHRU,
+    LEVEL_FLYTHRU2,
+    LEVEL_INTRO,                /* 0x2E */
+    LEVEL_OUTRO,
+    LEVEL_COUNT
+};
+
+/* gGameState[0].world (levelGetWorld; the index of game.c's world table).
+ * levelGetWorld also answers 7 for LEVEL_INTRO and LEVEL_OUTRO. */
+enum WorldId {
+    WORLD_HUB,
+    WORLD_ATLANTIS,
+    WORLD_CARNIVAL,
+    WORLD_PIRATES,
+    WORLD_PREHIST,
+    WORLD_FEAR,
+    WORLD_SPACE
+};
+
+/* gGameState[0].exitReason: levelExitRequest's first argument, what
+ * levelTransition does next (notes/subsystems/flow.md has the table). An
+ * exit object's kind (Plat.unk18) is the reason it requests. */
+enum ExitReason {
+    EXIT_LEVEL_DONE = 1,        /* the score screen, then the next level */
+    EXIT_NEXT_LEVEL = 2,        /* the next level */
+    EXIT_WORLD_DONE = 3,        /* the warp: the world's boss is beaten */
+    EXIT_DONE_TO_BONUS = 4,     /* the score screen, then the world's bonus level */
+    EXIT_TIME_UP = 5,           /* the clock ran out: the score screen, then the wayroom */
+    EXIT_PORTAL_ATLANTIS = 6,   /* 6..11: a hub portal, to that world's wayroom */
+    EXIT_PORTAL_CARNIVAL = 7,
+    EXIT_PORTAL_PIRATES = 8,
+    EXIT_PORTAL_PREHIST = 9,
+    EXIT_PORTAL_FEAR = 10,
+    EXIT_PORTAL_SPACE = 11,
+    EXIT_TO_CAVE = 12,
+    EXIT_TO_HUB = 13,           /* the pause menu's "return to castle" */
+    EXIT_SKIP_INTRO = 14,       /* mode 5's button: from LEVEL_INTRO to LEVEL_HUB_1 */
+    EXIT_QUIT = 15,             /* to the front end */
+    EXIT_TO_STAGE_1 = 16,       /* 16..20: the world's level [reason - 16] */
+    EXIT_TO_STAGE_2 = 17,
+    EXIT_TO_STAGE_3 = 18,
+    EXIT_TO_BOSS = 19,
+    EXIT_TO_BONUS = 20,
+    EXIT_TO_ASSAULT_COURSE = 21,
+    EXIT_TO_OUTRO = 22,         /* caveUpdate: all seven crystals placed */
+    EXIT_TIME_TRIAL_UP = 23,    /* the time trial's clock ran out */
+    EXIT_RESTART = 24           /* the pause menu's restart (time trial) */
+};
+
+/* A save slot's unk11, gDifficulties' index (D_801EADB0's strings). */
+enum DifficultyLevel {
+    DIFFICULTY_EASY,
+    DIFFICULTY_NORMAL,
+    DIFFICULTY_TIME_TRIAL
+};
+
+/* gGameState[0].language (selLang). */
+enum Language {
+    LANGUAGE_ENGLISH,
+    LANGUAGE_FRENCH,
+    LANGUAGE_GERMAN
+};
+
 /* ---- the game-state record at 0x801E7530 ------------------------------ */
 
-/* 0x60 bytes of global game state, declared as an array because five files
- * write it `gGameState[0].member`; nothing matched indexes past element 0, so
- * the element count and whether it was an array at all are NOT established.
- * The name is the address: nothing in the ROM names it.
- *
- * Five files had this struct (as `Sub`, and `Sub7530` in player.c);
- * eight more reach its bytes as globals of their own (gGameState as a scalar,
- * D_801E7531, D_801E753C/3E, D_801E7541/42, D_801E7584/86/8C).
- *
- * THAT THESE ARE MEMBERS OF ONE OBJECT is shown three times over:
- *  - levelEndSave (game.c) reloads the level byte and redoes the
- *    index arithmetic after every store into gBestTimes[]; a bare `s8`
- *    survives those stores and is cse'd (167/168 and the wrong addressing),
- *    a member is not (sched.c's true_dependence exempts only loads that are
- *    !MEM_IN_STRUCT_P).
- *  - playerStateUpdate (player.c): the ROM holds &gGameState[0].unk01 in
- *    $t1 and reads +2, +6, +7, +8 and +9 off it.
- *  - tipsUpdate (worldobj.c) reads unk01 and unk56 off one hoisted
- *    register.
- *
- * THE ALIGNMENT IS 4, and that is load-bearing: hudDraw
- * (screen.c) tests `unk00 == 4 && unk01 == 0x2C`, fold_truthop merges
- * the two into one adjacent-field compare and get_best_mode widens the access
- * to the struct's alignment. At alignment 2 that is an `lhu` against 0x42C;
- * at 4 it is the ROM's `lw` + `and 0xFFFF0000` against 0x042C0000. The s32
- * padding is what gives it; no member the code reaches is 4 bytes wide.
- *
- * worldDone (unk05) starts at 0x801E7535, not 0x801E7534: gameInitFromSlot reduces it to a
- * giv starting at 0x801E7536 with the counter at 1 and the bound `slti 0x7`.
- * It is s8 because playerStateUpdate reads elements 2..5 with `lb`;
- * game.c, which only stores to it, had it u8.
- * fade/fadeTarget (unk0C/unk0E) and starFade/starFadeTarget (unk5C/unk5E) are two (current, target) pairs that step
- * toward each other (screenFadeIsIn tests the first pair for zero by reading
- * both halfwords as one word, the same alignment-4 widening as above); two
- * files declared each pair as a struct of its own
- * (`Fade D_801E753C`, `Fade D_801E758C`). Whether the original had a
- * two-member type inside this record is not something the ROM shows; they
- * are plain members here, which is the smaller claim. That each pair is two
- * members of something, and not a lone s16, IS shown: screenFadeUpdate
- * (game.c) materialises 0x801E753C once and reaches +0 three times
- * and +2 twice through the register, which a bare scalar cannot produce
- * (18/67). That function is byte-identical with the pair as fade/fadeTarget of
- * this record. */
+/* The game's state: the mode, the level and world (and the ones the last
+ * exit left), the fades, the exit pending, the language. Declared as an
+ * array of one because five files write gGameState[0].member; the members
+ * are members of one object and the alignment of 4 is load-bearing
+ * (notes/matching/game.md, "GameState"). */
 struct GameState {
     /* 0x00 */ s8  mode;            /* game mode (gameLoop's dispatch). 8010E0D0, 8011C7F0, 8014A5C0 */
     /* 0x01 */ s8  level;           /* index into gLevels. all five */
@@ -119,15 +211,17 @@ void initLevelSystems(void);
 void stNewLevel(s32 level);
 void fadeCreate(void);
 void eolScn(void);
-void func_80121FCC(void);
+void nextLevelStart(void);
 void eowScn(void);
-void func_80122D68(void);
+void wayroomStart(void);
 void errorScn(void);
 void screenFadeUpdate(void);
 void levelTransition(void);
 void levelExitObjUpdate(Plat *o);
 s32 gameModeHasWorld(void);
 void menuCameraUpdate(void);
+void menuCameraOrbitUpdate(void);
+void screenSprFree(ScreenSpr *node);
 void gameOverUpdate(void);
 void pauseMenuUpdate(void);
 void selLang(void);
@@ -137,17 +231,9 @@ void fadeSetRgb(u8 r, u8 g, u8 b);
 
 extern s32 D_80000300;
 extern ListC gBackdrops;
-/* The default best times, gBestTimes's backup: six-byte records at alignment
- * 2, the layout four files call LevelBest (game.c's comment has it).
- * A complete type and not `u8[]`, because code decides it: recordsUpdate
- * (records.c, -O2) copies five records at a time with inline
- * lwl/lwr words and an `lh`/`sh` tail (0x80116B08..0x80116B7C), which cc1
- * emits for memcpy only when BOTH declarations are known to be 2-aligned; a
- * cast does not carry alignment into memcpy and an incomplete tag fixes the
- * declaration's at 1 (both measured: lb/sb tails). LevelBest is in
- * include/records.h now; game.c defines the table. The two -O0
- * objects that pass it to memcpy as bytes (savegame.c,
- * main.c) emit calls either way. */
+/* The default best times, gBestTimes's backup: complete LevelBest records,
+ * because records.c's memcpy of them needs the alignment (notes/matching/
+ * game.md, "gBestTimesDefault"). */
 extern LevelBest gBestTimesDefault[];
 
 extern s16 gExitWalkTimer;

@@ -1,49 +1,18 @@
 /*
- * cheat.c -- vram 0x801BB710-0x801BC710, 7 functions, 4096 bytes.
+ * cheat.c -- the cheat codes.
  *
- * Object 14 of the fourteen carved out of the main1f blob, which was the
- * single largest uncarved region in the ROM (235 KB, 23% of the code budget).
- * The carve is derived in full in notes/MAIN1F_CARVE.md; the short form:
+ * The pause menu passes the four C buttons to cheatEnterUpdate, which collects
+ * an eight-digit code, plays a note per digit and looks the code up in gCheats
+ * (cheatMatch). cheatThrow applies a cheat: a switch flips its bit in
+ * gCheatsOn, a one-shot acts once; then the cheat's name goes up, and
+ * cheatNameScroll scrolls it away while the entered code fades upward.
+ * cheatCodeDraw draws the entered code as C-button arrows.
  *
- * RODATA.  This object owns rcsid run 50, ROM 0xCF40..0xD064
- * (vram 0x8010BF40..0x8010C064).  notes/TU_MAP.md's stamp oracle says a
- * file's literals begin at its "$Revision:" pair + 0x24, and
- * 0x8010BF64 is referenced by cheatThrow -- the first
- * rodata-referencing function of this text range.  Reference closure over the
- * fourteen runs is exact in BOTH directions: across all 437 labels in main1f
- * not one function references two runs, and the runs' function ranges are
- * strictly monotonic and non-overlapping.
+ * Records: Cheat gCheats[CHEAT_COUNT] (name, code, oneShot), CheatNote
+ * gCheatNotes[4]. Entry points: cheatEnterUpdate, cheatThrow,
+ * cheatNameScroll, cheatCodeDraw.
  *
- * LOWER SEAM 0x801BB710.  FILL -- 12 bytes at 0x801BB704.
- *
- * UPPER SEAM 0x801BC710.  PAD -- one zero word at 0x801BC70C, and above it RSP microcode rather
-  than CPU code (COP2 0x4Axxxxxx opcodes, the RSP's own branch
-  encodings, and "functions" that never execute a jr $ra). So this is the
-  last game object in main1f; 0x801BC710-0x801C4030 is carved as the asm
-  subsegment main1f2 and is not decompilation work.
- *
- * WHY FOURTEEN.  Fourteen rcsid runs sit between light.c's (run 36) and
- * the first library rodata, and there are exactly fourteen object starts in
- * 0x8018A9D0-0x801BC710 -- twelve fill-proved, two forced by the runs.
- * Nothing is left over on either side.  A fifteenth game object hiding in
- * here would have to emit no stamp, and no stampless game object has ever
- * been demonstrated in this ROM.
- *
- * -O2, verified for the whole subsegment and not inferred from a neighbour:
- * there is not one "addu $fp, $sp, $zero" anywhere in main1f, so no function
- * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
- * uses.
- *
- * This is the cheat-code object, and all seven functions are C: the buttons
- * are read and the entered code matched against the table (cheatEnterUpdate,
- * cheatButtonDigit, cheatMatch), the matched cheat is thrown
- * (cheatThrow, gated by cheatAllowed) and its name scrolled across the
- * screen (cheatNameScroll).  There is no GLOBAL_ASM left in this file.
- *
- * The .rodata half is owned (glover.yaml, `[0xCF40, .rodata, cheat.c]`),
- * cut at the pair and ending at 0x8010C064, the end of cheatAllowed's jump
- * table jtbl_8010C018 -- the last literal anything here references.  The
- * twelve bytes above it stay in main_rdata2c2f with the library data.
+ * How it was carved and matched: notes/matching/cheat.md.
  */
 
 #include "common.h"
@@ -83,39 +52,16 @@
 #include "wind.h"
 #include "string.h"
 
-/* The cheat-code table at 0x801F21BC: 26 records of 44 bytes
- * (src/game/levelcode.c's Unk801F21BC, which names the first two members).
- * cheatThrow is what shows the third: it tests the word at +0x28 against
- * 0 and 1 (lw at 0x801BBA0C, 0x801BC140) and hands the record's address to
- * sprintf's %s (0x801BC1A4).
- * This file used to declare the same bytes a second time as
- * `Row44 D_801F21DC[]`, an array of its own starting at the sequence of
- * record 0; cheatMatch compiles to the same bytes off the member. */
-typedef struct Cheat {
-    /* 0x00 */ char name[0x20];    /* its name, shown as "<name> ON!" / "<name> OFF!" */
-    /* 0x20 */ u8   code[8];       /* the button sequence cheatMatch compares
-                                     * gCheatCode against */
-    /* 0x28 */ s32  oneShot;          /* 0: a switch, kept as bit n of gCheatsOn. 1: a
-                                     * message only, shown as it stands */
-} Cheat; /* 0x2C */
-
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
-/* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801F2190,
- * 0x801F263C), 0x4AC bytes, DEFINED here in the ROM's order (glover.yaml
- * carves the range out of the old main_data_r18c; the extent's evidence is in
- * notes/DATA_HIGH_EXTENTS.md, the rules in notes/STITCH_FREE.md). cc1 writes
- * an initialised global into .data where its definition stands, so the order
- * of these lines IS the layout. A variable holding zero is here, and not in
- * .bss, because the source gave it an explicit `= 0`.
- *
- * gCheatNoteHandle is the playing note's sound handle and gCheatNoteFrames (.bss,
- * below) the frames until it is stopped. */
-s32 gCheatNoteHandle = 0;
+/* This object's .data, in the ROM's order (the order of the definitions is
+ * the layout). sCheatNoteHandle is the playing note's sound handle and
+ * sCheatNoteFrames (.bss, below) the frames until it is stopped. */
+static s32 sCheatNoteHandle = 0;
 /* How fast the scrolled code fades: alpha 0x1FE - frames * this
  * (cheatNameScroll). */
-s32 gCheatFadeRate = 12;
+static s32 sCheatFadeRate = 12;
 /* The code entered so far, one button (cheatButtonDigit's 0..3) per byte, 0xFF
  * where none has been entered yet; gCheatCodeLen is how many. pauseMenuUpdate
  * (src/game/game.c) puts it back to all 0xFF the same way. */
@@ -126,17 +72,14 @@ u8 gCheatCodeLen = 0;
  * it has been scrolling. */
 TextEntry *gCheatText = NULL;
 s32 gCheatTextTick = 1;
-/* The note each button of a code plays, indexed by cheatButtonDigit's 0..3
- * (src/game/nmetype.c's view).  unkAE goes to sfxPlay as a u8, which
- * is why the ROM reads only its low byte (lbu at +3). */
+/* The note each button of a code plays, indexed by cheatButtonDigit's 0..3. */
 CheatNote gCheatNotes[4] = {
     { 0x49, 0x80 }, { 0x6F, 0x80 }, { 0x6E, 0x80 }, { 0x6D, 0x80 },
 };
-/* The codes. 26 records: 0x801F21BC + 26 * 0x2C is 0x801F2634, where the
- * next word begins. src/game/nmetype.c reaches record 0's sequence as a
- * symbol of its own, D_801F21DC, which linker_scripts/hardcoded_syms.txt
- * gives as an offset from this array. */
-Cheat gCheats[26] = {
+/* The codes. src/game/nmetype.c reaches record 0's code as a symbol of its
+ * own, D_801F21DC, which linker_scripts/hardcoded_syms.txt gives as an offset
+ * from this array. */
+Cheat gCheats[CHEAT_COUNT] = {
     { "LOCATE GARIBS", { 2, 1, 3, 0, 2, 1, 2, 2 }, 0 },
     { "CALL BALL", { 1, 2, 2, 1, 3, 2, 0, 1 }, 0 },
     { "CHECKPOINTS", { 0, 0, 3, 2, 1, 1, 0, 2 }, 0 },
@@ -164,41 +107,27 @@ Cheat gCheats[26] = {
     { "OPEN PORTALS", { 1, 3, 3, 0, 2, 0, 1, 3 }, 0 },
     { "OPEN LEVELS", { 0, 0, 2, 1, 1, 1, 3, 0 }, 0 },
 };
-/* UNKNOWN. Four bytes nothing in the ROM references, 00 0A 00 8E; read as
- * halfwords they are 10 and 142, which says nothing certain. Defined as
- * bytes because gCheatTextHold's address depends on them; the type is not
- * known. */
-u8 D_801F2634[4] = { 0x00, 0x0A, 0x00, 0x8E };
-/* The frames the scrolled name holds before it leaves (cheatNameScroll). The
- * word behind it, 0x00004810 at 0x801F263C, is not claimed: it sits in front
- * of the microcode's data at the 16-byte boundary 0x801F2640 and reads as
- * the linker's unzeroed fill (0x801F218C, in front of this block, holds
- * 0x00004010). */
-s32 gCheatTextHold = 20;
+/* UNKNOWN: four bytes nothing references, kept for the address behind them. */
+static u8 D_801F2634[4] = { 0x00, 0x0A, 0x00, 0x8E };
+/* The frames the scrolled name holds before it leaves (cheatNameScroll). */
+static s32 sCheatTextHold = 20;
 
-/* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x802AAFF0,
- * 0x802AB009), in the order include/cheat.h first declares them (which
- * is address order; the Makefile's COMM_IN_ORDER keeps that order).
- * gCheatCodeGlyphs is the entered code as glyphs (0xAA..0xAD the four C-button
- * arrows) with its terminator at [8] (cheatCodeDraw writes [0..8]), and
- * gCheatCodeShown the copy cheatNameScroll scrolls: memcpy'd eight bytes from
- * gCheatCodeGlyphs and drawn as a string, so its [8] is the zero the array never
- * has written into it.
- * THE SIZES ARE MINIMA. 9 for gCheatCodeGlyphs is what the code writes and any of
- * 9..12 puts gCheatNoteFrames where it is. Nothing past gCheatCodeShown[8] is
- * referenced up to the audio objects' .bss at 0x802AB010, so the ROM says
- * only that the buffer is 9 to 16 bytes; the rest stays in the filler. */
+/* This object's .bss, in first-declaration order (the .bss rule): the
+ * entered code as glyphs (0xAA..0xAD, the C-left, C-right, C-up and C-down
+ * arrows) and its
+ * terminator, the note's countdown, and the copy cheatNameScroll draws.
+ * The array sizes are minima (notes/matching/cheat.md). */
 u8  gCheatCodeGlyphs[9];
-s32 gCheatNoteFrames;
-u8  gCheatCodeShown[9];
+static s32 sCheatNoteFrames;
+static u8  sCheatCodeShown[9];
 
 /* What cheatThrow reaches of the things its switches act on. */
 
 /* The ball kinds, 0x50 bytes each (src/game/ball.c's `Rank`, one word
  * further in): the actor flags a ball of that kind carries and its radius. */
 typedef struct BallKind {
-    /* 0x00 */ u32 unk00;           /* lw at 0x801BBAD8, into the ball's unk28 */
-    /* 0x04 */ f32 unk04;           /* lwc1 at 0x801BBC48, 0x801BBE18 */
+    /* 0x00 */ u32 flags;           /* into the ball's actor flags */
+    /* 0x04 */ f32 radius;          /* its collision sphere's radius */
     /* 0x08 */ u8  pad08[0x48];
 } BallKind; /* 0x50 */
 
@@ -206,17 +135,15 @@ extern BallKind gActBehFlags[];
 /* gCheatsOn, the switches that are on (bit n for record n), is u32 for
  * this file's sake; include/debug.h has the evidence. */
 
-/* The head of this object's .rodata run: the unreferenced 0x24-byte
- * "$Revision:" pair, written as the two `#ident` lines it came from (see
- * src/game/game.c and notes/STITCH_FREE.md). */
+/* The head of this object's .rodata run (notes/STITCH_FREE.md). */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
 void sndStop(s32 arg0, s32 arg1);
-s32  cheatButtonDigit(void);
-s8   cheatMatch(void);
+static s32 cheatButtonDigit(void);
+static s8 cheatMatch(void);
 void cheatThrow(u8 id, u8 show);
-s32  cheatAllowed(s32 arg0);
+static s32 cheatAllowed(s32 id);
 s32  crcString(u8 *name);
 void modelAllocSprites(void *arg0);
 void modelUnlinkSprites(void *arg0, s32 arg1);
@@ -227,23 +154,27 @@ int  sprintf(char *dst, const char *fmt, ...);
 TextEntry *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 void textQueueRemove(TextEntry *entry);
 
+/* The pause menu's per-tick call: on a C button, adds its digit to the code
+ * and plays its note; throws the cheat once the code matches one. Returns 1
+ * when a cheat was thrown. After eight digits, or button 2, the code starts
+ * over. */
 s32 cheatEnterUpdate(void) {
-    s8 code;
+    s8 id;
 
-    if (gCheatNoteFrames != 0) {
-        if (--gCheatNoteFrames == 0) {
-            sndStop(gCheatNoteHandle, 0);
+    if (sCheatNoteFrames != 0) {
+        if (--sCheatNoteFrames == 0) {
+            sndStop(sCheatNoteHandle, 0);
         }
     }
     if (gPads[gPadPort].pressed[10] || gPads[gPadPort].pressed[11] ||
         gPads[gPadPort].pressed[12] || gPads[gPadPort].pressed[13]) {
         gCheatCode[gCheatCodeLen++] = cheatButtonDigit();
-        gCheatNoteHandle = sfxPlay(gCheatNotes[gCheatCode[gCheatCodeLen - 1]].sfx, 100, 0x80,
+        sCheatNoteHandle = sfxPlay(gCheatNotes[gCheatCode[gCheatCodeLen - 1]].sfx, 100, 0x80,
                                    gCheatNotes[gCheatCode[gCheatCodeLen - 1]].pan);
-        gCheatNoteFrames = 12;
-        code = cheatMatch();
-        if (code != -1) {
-            cheatThrow(code, 1);
+        sCheatNoteFrames = 12;
+        id = cheatMatch();
+        if (id != -1) {
+            cheatThrow(id, 1);
             return 1;
         }
     }
@@ -254,46 +185,40 @@ s32 cheatEnterUpdate(void) {
     return 0;
 }
 
-/* Which of the four C buttons went down, as the 0..3 digit cheatEnterUpdate
- * stores (it calls this only when one of unk036[10..13] is set).
- *
- * The [13] test is dead as compiled: both outcomes return 0, so jump.c drops
- * its branch and its load (the ROM never reads +0x43 here, though
- * cheatEnterUpdate does). It is the fourth arm of the four-button mapping.
- * What the ROM shows is that `return 0` is reached from two places: its tail
- * is `bnez / li $v0,1` then `move $v0,$zero` (0x801BB924..0x801BB92C).
- * Without the fourth test jump.c folds the third into a store-flag sltu
- * (23 insns, 18/25). Landed by owner ruling 2026-12-01. */
-s32 cheatButtonDigit(void) {
+/* Which of the four C buttons went down, as the digit 0..3 a code holds.
+ * The fourth test is dead as compiled; the ROM needs it (owner ruling
+ * 2026-12-01, notes/matching/cheat.md). */
+static s32 cheatButtonDigit(void) {
     if (gPads[gPadPort].pressed[10]) {
-        return 2;
+        return CHEAT_DIGIT_C_LEFT;
     }
     if (gPads[gPadPort].pressed[11]) {
-        return 3;
+        return CHEAT_DIGIT_C_RIGHT;
     }
     if (gPads[gPadPort].pressed[12]) {
-        return 1;
+        return CHEAT_DIGIT_C_UP;
     }
     if (gPads[gPadPort].pressed[13]) {
-        return 0;
+        return CHEAT_DIGIT_C_DOWN;
     }
     return 0;
 }
 
-s8 cheatMatch(void) {
-    s32 i;
+/* The cheat whose code is the one entered, or -1. */
+static s8 cheatMatch(void) {
+    s32 id;
     s32 j;
-    u8 n;
+    u8 same;
 
-    for (i = 0; i < 26; i++) {
-        n = 0;
+    for (id = 0; id < CHEAT_COUNT; id++) {
+        same = 0;
         for (j = 0; j < 8; j++) {
-            if (gCheatCode[j] == gCheats[i].code[j]) {
-                n++;
+            if (gCheatCode[j] == gCheats[id].code[j]) {
+                same++;
             }
         }
-        if (n == 8) {
-            return i;
+        if (same == 8) {
+            return id;
         }
     }
     return -1;
@@ -301,19 +226,15 @@ s8 cheatMatch(void) {
 
 /* Throws cheat `id`, and with `show` says so on screen.
  * A record with oneShot == 0 is a switch: its bit in gCheatsOn is flipped and
- * `on` says which way. Then what the cheat does, by number; the ones from 14
- * to 20 are not switches but grants (a power-up for 1000 frames, or taken
- * away if it is running), and set `on` themselves. 22 throws every switch
- * that is on back off and puts gravity's direction back.
- * `on` is a u8 at function scope: the ROM keeps it in $s4 and masks it at
- * every test (`andi $v0,$s4,0xFF`), which is a QImode variable set on more
- * than one path. The two trail loops count up; loop.c turns them into the
- * ROM's walk down from 0x2AC (`bgez`), and written as a count down from 3
- * the counter survives beside the pointer. */
+ * `on` says which way. Then what the cheat does; DEATH SPELL to FROGGY are
+ * not switches but grants (a power-up for 1000 frames, or taken away if it
+ * is running) and set `on` themselves. ALL CHEATS OFF! throws every switch
+ * that is on back off and puts the camera's up vector back. (`on` is a u8:
+ * notes/matching/cheat.md.) */
 void cheatThrow(u8 id, u8 show) {
     char buf[64];
-    GaribGp *g;
-    Garib *n;
+    GaribGp *group;
+    Garib *garib;
     s32 i;
     u8 on = 0;
 
@@ -321,51 +242,51 @@ void cheatThrow(u8 id, u8 show) {
         return;
     }
     if (gCheats[id].oneShot == 0) {
-        if (gCheatsOn & (1 << id)) {
-            gCheatsOn &= ~(1 << id);
+        if (gCheatsOn & CHEAT_BIT(id)) {
+            gCheatsOn &= ~CHEAT_BIT(id);
         } else {
-            gCheatsOn |= 1 << id;
+            gCheatsOn |= CHEAT_BIT(id);
             on = 1;
         }
     }
     gCheatTextTick = 0;
     switch (id) {
-    case 4: /* POWERBALL */
+    case CHEAT_POWERBALL:
         if (on) {
             powerUpStart(8, -1);
         } else {
             powerUpEnd(8);
         }
         break;
-    case 5: /* CONTROL BALL */
+    case CHEAT_CONTROL_BALL:
         if (on) {
             D_801EFCFC = 0;
-            gBall.flags = gActBehFlags[gBallState.kind].unk00;
+            gBall.flags = gActBehFlags[gBallState.kind].flags;
             gBall.pos = gPlayerActor.pos;
         } else {
             func_8011BD60();
         }
         break;
-    case 7: /* ENEMY BALL */
+    case CHEAT_ENEMY_BALL:
         if (on) {
             switch (gGameState[0].world) {
-            case 1:
+            case WORLD_ATLANTIS:
                 gCheatEnemyBall = 0xA;
                 break;
-            case 2:
+            case WORLD_CARNIVAL:
                 gCheatEnemyBall = 0x1C;
                 break;
-            case 4:
+            case WORLD_PREHIST:
                 gCheatEnemyBall = 7;
                 break;
-            case 5:
+            case WORLD_FEAR:
                 gCheatEnemyBall = 0x2B;
                 break;
-            case 6:
+            case WORLD_SPACE:
                 gCheatEnemyBall = 0x19;
                 break;
-            case 0:
-            case 3:
+            case WORLD_HUB:
+            case WORLD_PIRATES:
                 gCheatEnemyBall = 8;
                 break;
             }
@@ -374,8 +295,8 @@ void cheatThrow(u8 id, u8 show) {
             objFind(&gBall.model, crcString(gNmeModelNames[gCheatEnemyBall]), gNmeModelNames[gCheatEnemyBall], 1);
             modelAllocSprites(gBall.model->root);
             gBall.scale.x = gBall.scale.y = gBall.scale.z =
-                gBall.col->spheres[0].unk18 * D_801EFDE8[gCheatEnemyBall].x / gActBehFlags[gCheatEnemyBall].unk04;
-            gBall.col->spheres[0].unk1C = gActBehFlags[gCheatEnemyBall].unk04;
+                gBall.col->spheres[0].unk18 * D_801EFDE8[gCheatEnemyBall].x / gActBehFlags[gCheatEnemyBall].radius;
+            gBall.col->spheres[0].unk1C = gActBehFlags[gCheatEnemyBall].radius;
             for (i = 0; i < 4; i++) {
                 gBallHitMarks[i].alpha = 0;
             }
@@ -383,55 +304,55 @@ void cheatThrow(u8 id, u8 show) {
             modelUnlinkSprites(gBall.model->root, 1);
             objFind(&gBall.model, crcString("gball.ndo"), "gball.ndo", 1);
             gBall.scale.x = gBall.scale.y = gBall.scale.z = gBall.col->spheres[0].unk18 * 0.05 / 9.0;
-            gBall.col->spheres[0].unk1C = gActBehFlags[gBallState.kind].unk04;
+            gBall.col->spheres[0].unk1C = gActBehFlags[gBallState.kind].radius;
             for (i = 0; i < 4; i++) {
                 gBallHitMarks[i].alpha = 100;
             }
         }
         break;
-    case 8: /* LOW GRAVITY */
+    case CHEAT_LOW_GRAVITY:
         if (on) {
             gGravity /= 2.0f;
         } else {
             gGravity *= 2.0f;
         }
         break;
-    case 9: /* BIG BALL */
-        if (!(gCheatsOn & 0x80)) {
+    case CHEAT_BIG_BALL:
+        if (!(gCheatsOn & CHEAT_BIT(CHEAT_ENEMY_BALL))) {
             if (on) {
                 gBall.col->spheres[0].unk1C = 20.0f;
             } else {
-                gBall.col->spheres[0].unk1C = gActBehFlags[gBallState.kind].unk04;
+                gBall.col->spheres[0].unk1C = gActBehFlags[gBallState.kind].radius;
             }
         }
         break;
-    case 10: /* FISH EYE */
+    case CHEAT_FISH_EYE:
         if (on) {
             gViewFovTarget = 0x78;
         } else {
             gViewFovTarget = 0x2D;
         }
         break;
-    case 11: /* CAMERA ROTATE R */
+    case CHEAT_CAMERA_ROTATE_R:
         vec3RotateAxis(&gViewUpRest, &gViewUpRest, -0.7853982f, 2);
         break;
-    case 12: /* CAMERA ROTATE L */
+    case CHEAT_CAMERA_ROTATE_L:
         vec3RotateAxis(&gViewUpRest, &gViewUpRest, 0.7853982f, 2);
         break;
-    case 13: /* MAD GARIBS */
-        for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
-            for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
-                if (n->kind == 0) {
+    case CHEAT_MAD_GARIBS:
+        for (group = gGaribGpList.sentinel.next; group != &gGaribGpList.sentinel; group = group->next) {
+            for (garib = group->list.sentinel.next; garib != &group->list.sentinel; garib = garib->next) {
+                if (garib->kind == 0) {
                     if (on) {
-                        sprAnimStart(&n->spr, &gGaribSprites[3], 0);
+                        sprAnimStart(&garib->spr, &gGaribSprites[3], 0);
                     } else {
-                        sprAnimStart(&n->spr, &gGaribSprites[0], 0);
+                        sprAnimStart(&garib->spr, &gGaribSprites[0], 0);
                     }
                 }
             }
         }
         break;
-    case 14: /* DEATH SPELL */
+    case CHEAT_DEATH_SPELL:
         if (gPlayerStats[6] != 0) {
             on = 0;
             powerUpEnd(1);
@@ -440,7 +361,7 @@ void cheatThrow(u8 id, u8 show) {
             powerUpStart(1, 1000);
         }
         break;
-    case 15: /* FROG SPELL */
+    case CHEAT_FROG_SPELL:
         if (gPlayerStats[7] != 0) {
             on = 0;
             powerUpEnd(2);
@@ -449,7 +370,7 @@ void cheatThrow(u8 id, u8 show) {
             powerUpStart(2, 1000);
         }
         break;
-    case 16: /* HERCULES */
+    case CHEAT_HERCULES:
         if (gPlayerStats[9] != 0) {
             on = 0;
             powerUpEnd(4);
@@ -458,7 +379,7 @@ void cheatThrow(u8 id, u8 show) {
             powerUpStart(4, 1000);
         }
         break;
-    case 17: /* SPEEDUP */
+    case CHEAT_SPEEDUP:
         if (gPlayerStats[10] != 0) {
             on = 0;
             gPlayerStats[10] = 1;
@@ -467,7 +388,7 @@ void cheatThrow(u8 id, u8 show) {
             powerUpStart(5, 1000);
         }
         break;
-    case 18: /* BOOMERANG BALL */
+    case CHEAT_BOOMERANG_BALL:
         if (gPlayerStats[18] != 0) {
             on = 0;
             powerUpEnd(0xD);
@@ -476,7 +397,7 @@ void cheatThrow(u8 id, u8 show) {
             powerUpStart(0xD, 1000);
         }
         break;
-    case 19: /* VANISH BALL */
+    case CHEAT_VANISH_BALL:
         if (gPlayerStats[19] != 0) {
             on = 0;
             powerUpEnd(0xE);
@@ -485,7 +406,7 @@ void cheatThrow(u8 id, u8 show) {
             powerUpStart(0xE, 1000);
         }
         break;
-    case 20: /* FROGGY */
+    case CHEAT_FROGGY:
         if (gPlayer.unk540[2] >= 0x33) {
             on = 0;
             gPlayer.unk540[2] = 0x32;
@@ -495,9 +416,9 @@ void cheatThrow(u8 id, u8 show) {
             gPlayer.unk540[2] = 1000;
         }
         break;
-    case 22: /* ALL CHEATS OFF! */
-        for (i = 0; i < 26; i++) {
-            if ((gCheatsOn & (1 << i)) && gCheats[i].oneShot == 0) {
+    case CHEAT_ALL_CHEATS_OFF:
+        for (i = 0; i < CHEAT_COUNT; i++) {
+            if ((gCheatsOn & CHEAT_BIT(i)) && gCheats[i].oneShot == 0) {
                 cheatThrow(i, 0);
             }
         }
@@ -526,16 +447,19 @@ void cheatThrow(u8 id, u8 show) {
     }
 }
 
+/* Each frame while the thrown cheat's name is up: it slides to the middle,
+ * holds sCheatTextHold frames and leaves to the left; the code entered drifts
+ * up and fades, throwing sparks. */
 void cheatNameScroll(void) {
-    s32 x;
+    s32 centre;
 
     textSetFont(0);
-    x = gCheatText->x + textWidth(gCheatText->text, gCheatText->scaleX, gCheatText->scaleY) / 2;
-    if (x > 160) {
-        gCheatText->x -= MIN(MAX(1, (x - 160) / 2), 50);
+    centre = gCheatText->x + textWidth(gCheatText->text, gCheatText->scaleX, gCheatText->scaleY) / 2;
+    if (centre > 160) {
+        gCheatText->x -= MIN(MAX(1, (centre - 160) / 2), 50);
     } else {
-        if (gCheatTextTick++ > gCheatTextHold) {
-            gCheatText->x -= (gCheatTextTick - gCheatTextHold) * 3;
+        if (gCheatTextTick++ > sCheatTextHold) {
+            gCheatText->x -= (gCheatTextTick - sCheatTextHold) * 3;
         }
         if (gCheatText->x < -480) {
             textQueueRemove(gCheatText);
@@ -543,29 +467,33 @@ void cheatNameScroll(void) {
         }
     }
     textSetFont(1);
-    textPrint(0x70, 200 - gCheatTextTick * 2, 0xFF, 0xFF, 0xFF, MIN(0x1FE - gCheatTextTick * gCheatFadeRate, 255), 1.0f, 1.0f, 1,
-                  gCheatCodeShown, 0);
+    textPrint(0x70, 200 - gCheatTextTick * 2, 0xFF, 0xFF, 0xFF, MIN(0x1FE - gCheatTextTick * sCheatFadeRate, 255), 1.0f, 1.0f, 1,
+                  sCheatCodeShown, 0);
     if ((gModeFrames & 1) && gCheatTextTick >= 3) {
         debrisBurst(randInt(60) + 130, 200 - gCheatTextTick * 2, 2, 0);
     }
 }
 
+/* Turns the entered code into C-button glyphs, drawn while the level is
+ * frozen (the pause menu); on LEVEL_FLYTHRU2 only the glyphs are made
+ * (flythru2Update draws them). Once the thrown cheat's name is up the code
+ * is copied for cheatNameScroll and cleared. */
 void cheatCodeDraw(void) {
     s32 i = 0;
 
-    if (gWorldFrozen != 0 || gGameState[0].level == 45) {
+    if (gWorldFrozen != 0 || gGameState[0].level == LEVEL_FLYTHRU2) {
         for (; i < 8; i++) {
             switch (gCheatCode[i]) {
-            case 2:
+            case CHEAT_DIGIT_C_LEFT:
                 gCheatCodeGlyphs[i] = 0xAA;
                 break;
-            case 3:
+            case CHEAT_DIGIT_C_RIGHT:
                 gCheatCodeGlyphs[i] = 0xAB;
                 break;
-            case 1:
+            case CHEAT_DIGIT_C_UP:
                 gCheatCodeGlyphs[i] = 0xAC;
                 break;
-            case 0:
+            case CHEAT_DIGIT_C_DOWN:
                 gCheatCodeGlyphs[i] = 0xAD;
                 break;
             default:
@@ -574,7 +502,7 @@ void cheatCodeDraw(void) {
             }
         }
         gCheatCodeGlyphs[i] = '\0';
-        if (gGameState[0].level == 45) {
+        if (gGameState[0].level == LEVEL_FLYTHRU2) {
             return;
         }
     }
@@ -584,33 +512,36 @@ void cheatCodeDraw(void) {
     }
     if (gCheatTextTick == 0 && gCheatCodeLen != 0) {
         gCheatCodeLen = 0;
-        memcpy(gCheatCodeShown, gCheatCodeGlyphs, 8);
+        memcpy(sCheatCodeShown, gCheatCodeGlyphs, 8);
         memFill(gCheatCode, 0xFF, 8);
     }
 }
 
-s32 cheatAllowed(s32 arg0) {
-    switch (arg0) {
-    case 1: /* CALL BALL */
-        if (gGameState[0].level == 8) {
+/* Whether cheat `id` may be thrown now. */
+static s32 cheatAllowed(s32 id) {
+    switch (id) {
+    case CHEAT_CALL_BALL:
+        if (gGameState[0].level == LEVEL_CAVE) {
             return 0;
         }
         break;
-    case 5: /* CONTROL BALL */
-        if (gBallState.holder != NULL || gPlayer.ridden != NULL || gGameState[0].level == 8 || D_801EFCFC != 0) {
+    case CHEAT_CONTROL_BALL:
+        if (gBallState.holder != NULL || gPlayer.ridden != NULL || gGameState[0].level == LEVEL_CAVE || D_801EFCFC != 0) {
             return 0;
         }
         break;
-    case 18: /* BOOMERANG BALL */
-    case 19: /* VANISH BALL */
+    case CHEAT_BOOMERANG_BALL:
+    case CHEAT_VANISH_BALL:
         if (D_801EFCFC != 0 || gControlMode == 2) {
             return 0;
         }
         break;
-    case 14: /* DEATH SPELL */
-    case 15: /* FROG SPELL */
-        if (gGameState[0].level == 13 || gGameState[0].level == 18 || gGameState[0].level == 23 || gGameState[0].level == 28 || gGameState[0].level == 33 || gGameState[0].level == 38 ||
-            gGameState[0].level == 40) {
+    case CHEAT_DEATH_SPELL:
+    case CHEAT_FROG_SPELL:
+        if (gGameState[0].level == LEVEL_ATLANTIS_BOSS || gGameState[0].level == LEVEL_CARNIVAL_BOSS ||
+            gGameState[0].level == LEVEL_PIRATES_BOSS || gGameState[0].level == LEVEL_PREHIST_BOSS ||
+            gGameState[0].level == LEVEL_FEAR_BOSS || gGameState[0].level == LEVEL_SPACE_BOSS_1 ||
+            gGameState[0].level == LEVEL_SPACE_BOSS_2) {
             return 0;
         }
         break;

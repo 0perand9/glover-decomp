@@ -105,7 +105,7 @@ void menuCameraOrbitUpdate(void);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void fgSwingLeave(s32 n);
-void func_8011FF08(ScreenSpr *node);
+void screenSprFree(ScreenSpr *node);
 s32  slotSelUpdate(MenuInput *arg0, State *arg1);
 
 /* Starts or ends a slot copy: the first press remembers the slot under the
@@ -625,12 +625,12 @@ s32 slotSelDone(MenuInput *arg0, State *arg1) {
         D_801EC7A7 = 1;
     }
     stopDrawing("slotseldone");
-    func_8011FF08(&gSlotSprites[0]);
-    func_8011FF08(&gSlotSprites[1]);
-    func_8011FF08(&gSlotSprites[2]);
-    func_8011FF08(&gSlotSprites[3]);
-    func_8011FF08(&gSlotSprites[4]);
-    func_8011FF08(&gSlotSprites[5]);
+    screenSprFree(&gSlotSprites[0]);
+    screenSprFree(&gSlotSprites[1]);
+    screenSprFree(&gSlotSprites[2]);
+    screenSprFree(&gSlotSprites[3]);
+    screenSprFree(&gSlotSprites[4]);
+    screenSprFree(&gSlotSprites[5]);
     gSlotPrompt = 0;
     fgObjsFree();
     if (D_801E65AC == 0) {
