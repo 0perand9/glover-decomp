@@ -320,3 +320,7 @@ member	unk04	verts	Unk80151EC0	the vertices (MdlMesh.verts)
 member	unk000	planes	ActCol	the up to four planes the actor touches: camPushOffWalls and camSwing sum their normals, footprintStep reads the surface kind of [0]
 member	unk058	spheres	ActCol	the actor's eight collision spheres (Hit): shadowsProbe probes under [sphere - 1], camReset sets [0]'s radii
 member	unk178	plats	ActCol	the platforms the actor is on or against: footprintStep makes its footprint ride [0]
+#
+# --- refactor step 2 (2026-12-10) ---
+type	Obj_8014FE88	TexPalAnim	-	texAnimatePalettes' view of a Texture: the palette range palFirst..palLast it rotates by palSpeed
+type	Node_8014F510	TexRecord	-	texBankLoad's local view of a Texture record: it points pixels at the record's end (+0x24) and relocates palette

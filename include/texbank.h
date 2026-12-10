@@ -2,42 +2,60 @@
 #define TEXBANK_H
 
 /*
- * src/game/texbank.c (render): texBanksInit, texBankLoad ("TexBank",
- * "Loaded texture bank %s"), texFind
+ * src/game/texbank.c (render): texture banks ("TexBank"), texFind and the
+ * animated palettes. Where each member was found: notes/matching/texbank.md.
  */
 
 #include "types.h"
 
+#define TEX_BANK_SLOTS   5    /* banks loaded at once (gTexBanks) */
+#define PAL_ANIM_MAX     20   /* textures with an animated palette (gPalAnimTex) */
+#define PAL_PHASE_STEP   0x40 /* palette phase per one-entry rotation */
+#define TEX_FLAG_PAL_ANIM 4   /* TexPalAnim.flags: the palette is rotated */
+
+/* texBankLoad's bank numbers: the names it prints. */
+enum TexBankId {
+    TEX_BANK_TITLE,       /* 0 */
+    TEX_BANK_LEVELEND,    /* 1 */
+    TEX_BANK_GENERIC,     /* 2 */
+    TEX_BANK_ATLANTIS,    /* 3 */
+    TEX_BANK_CARNIVAL,    /* 4 */
+    TEX_BANK_OOTW,        /* 5 */
+    TEX_BANK_PIRATES,     /* 6 */
+    TEX_BANK_PREHISTORIC, /* 7 */
+    TEX_BANK_FORTRESS,    /* 8 */
+    TEX_BANK_HUB,         /* 9 */
+    TEX_BANK_FONT,        /* 10: into gFontTexBank, always slot 0 */
+    TEX_BANK_CAMEO,       /* 11 */
+    TEX_BANK_PRESENT,     /* 12 */
+    TEX_BANK_FLYTHRU,     /* 13 */
+    TEX_BANK_LEVELEND2,   /* 14: also prints "LEVELEND_TEX_BANK" */
+    TEX_BANK_CKBONUS,     /* 15 */
+    TEX_BANK_CKCHEAT1,    /* 16 */
+    TEX_BANK_CKCHEAT2,    /* 17 */
+    TEX_BANK_RCDEMO       /* 18 */
+};
+
 /* ---- sprites ---------------------------------------------------------------- */
 
-/* The picture a sprite draws: what crcString(name) finds and
- * texFind binds. Width and height at +0xC and +0xE (screenSprBuild:
- * lhu at 0x8014A5DC, 0x8014A630; playerThoughtBubble halves them to centre a
- * sprite). The extent is the last member shown.
- * A texture of a texture bank ("TexBank", src/game/texbank.c); texLoad
- * (src/game/objbank.c) loads one into TMEM. Before notes/names/render.tsv
- * four of the seven files that had a view shared one name (Img in two,
- * PropSrc in one). */
+/* A texture of a texture bank: what crcString(name) finds and texFind
+ * binds; texLoad (src/game/objbank.c) loads one into TMEM. The extent is
+ * the last member shown. */
 struct Texture {
-    /* 0x00 */ s32 id;            /* its key in the bank: texFind (texbank.c)
-                                      * compares it with the one asked for */
+    /* 0x00 */ s32 id;          /* its key in the bank (crcString of the file name) */
     /* 0x04 */ u8  pad04[8];
-    /* 0x0C */ u16 width;            /* lhu at 0x8014A5DC, 0x8011CA74 */
-    /* 0x0E */ u16 height;            /* lhu at 0x8014A630, 0x8011CA78 */
-    /* 0x10 */ u16 masks;            /* unsigned: texLoad (objbank.c) zero-extends
-                                      * both into its G_SETTILE words (andi 0xffff) */
+    /* 0x0C */ u16 width;
+    /* 0x0E */ u16 height;
+    /* 0x10 */ u16 masks;
     /* 0x12 */ u16 maskt;
-    /* 0x14 */ s32 size;            /* its size in the bank: texFind steps to the next
-                                      * record by it */
-    /* 0x18 */ s16 fmt;            /* signed: backdropDraw passes it to a callee with no
-                                      * prototype, so the member's own sign picks `lh`
-                                      * (0x8014B4E0); lh at 0x801214D4 */
-    /* 0x1A */ s16 siz;            /* lh at 0x8014B4EC, 0x801214C8 */
-    /* 0x1C */ s32 pixels;            /* lw at 0x8014A8E4. `void *` in 8011C7F0, which hands it on */
-    /* 0x20 */ s32 palette;            /* lw at 0x8014B504, 0x801AEB90 */
+    /* 0x14 */ s32 size;        /* its size in the bank: the stride to the next record */
+    /* 0x18 */ s16 fmt;         /* G_IM_FMT_* */
+    /* 0x1A */ s16 siz;         /* G_IM_SIZ_* */
+    /* 0x1C */ s32 pixels;
+    /* 0x20 */ s32 palette;
 }; /* 0x24 shown */
 
-/* Obj_8014FE88: one definition for 2 files (8014F400, 80150110). The text is src/game/texbank.c's. */
+/* A Texture as texAnimatePalettes sees it (texbank.c, objbank.c). */
 typedef struct {
     /* 0x00 */ s32  id;
     /* 0x04 */ u8   palFirst;
@@ -47,31 +65,29 @@ typedef struct {
     /* 0x0A */ s16  palPhase;
     /* 0x0C */ u8   unkC[0x14];
     /* 0x20 */ u16 *palette;
-} Obj_8014FE88;
+} TexPalAnim;
 
-/* TexBank: one definition for 2 files (8014F400, 80150110). The text is src/game/texbank.c's. */
+/* A bank slot: the allocation (0 = free), the record count, the first record. */
 typedef struct {
-    /* 0x0 */ u8 *first;   /* texFind uses this member as a pointer */
+    /* 0x0 */ u8 *first;
     /* 0x4 */ s32 data;
     /* 0x8 */ s32 count;
 } TexBank;
 
-/* Unk8028F7DC: one definition for 2 files (8010E0D0, 8011C7F0). The text is src/game/menu.c's. */
+/* menu.c's and game.c's view of gTexBanks from +4 (D_8028F7DC, hardcoded_syms.txt). */
 struct Unk8028F7DC {
     /* 0x00 */ void *unk00;
     /* 0x04 */ u8    pad04[8];
 }; /* 0xC */
 
-void texBanksInit(void);
-void texBankLoad(s32 arg0);
-void texFind(void * *out, s32 key, s32 verbose);
+void texBankLoad(s32 bank);
+void texFind(void **out, s32 key, s32 verbose);
 void texAnimatePalettes(void);
 
-/* texbank.c's .bss, with an unreferenced word between the two
- * tables (see its definitions). */
-extern s32 gPalAnimTex[20];
+/* texbank.c's .bss, with an unreferenced word between the two tables. */
+extern s32 gPalAnimTex[PAL_ANIM_MAX];
 extern u8 D_8028F7D0[4];
-extern TexBank gTexBanks[5];
+extern TexBank gTexBanks[TEX_BANK_SLOTS];
 extern Unk8028F7DC D_8028F7DC[];
 extern s32 gPalAnimTexCount;
 
