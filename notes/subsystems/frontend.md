@@ -11,14 +11,14 @@ message the game draws). Names and their evidence: notes/names/frontend.tsv
 ## How the front end runs
 
 gameLoop calls `doMenu` in game mode 1. Its first tick (gameLoop's frame
-counter D_801E747C at 0) sets the scene up: the menu light (`gMenuLight`),
+counter D_801E747C at 0) sets the scene up: the menu light (`sMenuLight`),
 fog, and for every state but 0 the "backgr.bmp" `gMenuBackdrop`; then every
 tick it turns the pad into a `MenuInput` code -- 0/1 stick down/up (6-tick
-repeat, `gMenuStickDelay`), 4 A or Start, 5 B (not in state 1), 6 nothing;
+repeat, `sMenuStickDelay`), 4 A or Start, 5 B (not in state 1), 6 nothing;
 A/B count only once the screen's objects have settled (`gMenuReady`) -- and
 runs `menuRunState` and `menuFadeUpdate`.
 
-`gMenuStates` is 13 `State`s. A State has seven handler slots, a cursor, an
+`sMenuStates` is 13 `State`s. A State has seven handler slots, a cursor, an
 item count and up to ten `MenuItem`s ({kind, x, y, onLeave, next}).
 `menuRunState` calls `funcs[gMenuStep](input, state)`, skipping empty slots;
 a handler returning non-zero advances `gMenuStep` (`menuNextStep`), and past
@@ -44,7 +44,7 @@ screen and calls the chosen item's `onLeave`. Choosing an item calls
 | 4 | records: "HI SCORES" and each world's "BEST TIMES" | 0 `recordsInit`, 1 `recordsUpdate`, 3 `recordsExit` | -> 3 |
 | 5 | name entry: "ENTER YOUR NAME" (or "NEW BEST TIME!") | 0 `initNameScr` ("initnamescr"), 1 `nameScrUpdate`, 2 `nameScrExit` | end cell -> 10; back -> 2 |
 | 6 | credits (scrolling `CreditLine`s) | 0 `creditsInit`, 1 `creditsUpdate`, 2 `creditsExit` | -> 1 at the end, back -> 3 |
-| 7 | demo | 3 `titleDemoStart` ("dkr") | levels 10, 16, 20, 25, 30 or the fly-through, in turn (`gDemoIndex`) |
+| 7 | demo | 3 `titleDemoStart` ("dkr") | levels 10, 16, 20, 25, 30 or the fly-through, in turn (`sDemoIndex`) |
 | 8 | continue | 3 `contGameStart` -> `actContGame` ("actcontgame") | |
 | 9 | level select | 3 `levelSelectStart` -> `cheatStart(2)` ("cheatstart") | |
 | 10 | difficulty: "SELECT DIFFICULTY", "EASY", "NORMAL" | 2 `difficultyInit`, 3 `difficultyUpdate`, 4 `difficultyExit` -> `actStNg` ("actstng": name into the slot, level 0x2E) | |
@@ -58,7 +58,7 @@ every way out (practice, demo, continue, new game, cheatStart).
 
 ### Pieces every screen shares
 
-- **The fade** (`gMenuFadeSprites`, "fade1.bmp"/"fade2.bmp"): two sprites
+- **The fade** (`sMenuFadeSprites`, "fade1.bmp"/"fade2.bmp"): two sprites
   that slide together (`menuFadeClose`, direction +1) or apart
   (`menuFadeOpen`, -1), 16% faster each tick, until `gMenuFadeDone`. With
   `gMenuExitFade` set they stop over the screen and the music fades (the
@@ -68,7 +68,7 @@ every way out (practice, demo, continue, new game, cheatStart).
   ("newglove.ndo"), the boxes ("titleboxb.ndo"). `fgSwingInit` puts each
   300 off its rest position along its `gFgSwingDir`; `fgSwingArrive` brings
   them in with three bounces (`gFgSwingStage`), staggered by
-  `gFgSwingDelay`; `fgSwingLeave` sends them out, fading. Screens also slide
+  `sFgSwingDelay`; `fgSwingLeave` sends them out, fading. Screens also slide
   their text by `gFgSwingAmp`. `gBannerSpin` spins the banner under a
   cursor move; the banners sway by `gMenuTimer` while `gBannerSwayOff` is 0.
 - **Text** by `textPrint` with the strings of messages.c, column
@@ -108,7 +108,7 @@ for func_801C066C(2/1, ..) and keeps them in the save slot (unk1A/unk18).
 
 ## text.c: text
 
-Two fonts: 0 `gFontBig` ("bigfinal.bmp", upper case) and 1 `gFontHelp`
+Two fonts: 0 `sFontBig` ("bigfinal.bmp", upper case) and 1 `sFontHelp`
 ("helpfnt3.bmp"), each a character map in glyph order, a Bitmap per glyph
 and the offsets textLoadFonts relocates. `textPrint` queues a `TextEntry`
 (scaled by `gTextScale`) in `gTextQueue`; graphicsThread's `textQueueDraw`
@@ -118,13 +118,23 @@ the drawn ones.
 
 ## Left unnamed, and why
 
-- func_8010E0D0, func_8010E558: empty `void f(void) {}` (an item callback
-  that does nothing, and the call every exit handler makes while waiting).
-- D_801E58B0 (written, never read), D_801E65AC, D_801F6C88, D_801F69D0
-  (six ScreenSpr only stepped), D_801E6630/D_801E6634 and the other records
-  screen easing targets, the HUD settings D_801ED640..D_801ED668.
-- ScreenSpr has no unknown members left; Spr.unk1C, SprList.unk3C and
-  Meter.unk10 are not understood.
+- menuItemNop and menuFadeWait (were func_8010E0D0 / func_8010E558) are the
+  empty stubs, named for where they are used (refactor step 2).
+- D_801E58B0 (written, never read), D_801F69D0 (six ScreenSpr only
+  stepped), title.c's D_801E65E8/D_801E65F8 (eased, never used), records.c's
+  D_801F6CBC and D_801E6690 (computed, never read), the HUD settings
+  D_801ED640..D_801ED668, and the words nothing references (marked UNKNOWN
+  at their definitions).
+- D_801E58B8 and D_801F6CB0 have names ready (gMenuKeepBanks: doMenu loads
+  the banks only while it is 0; gCreditsLine: the credits record index) but
+  each needs a one-line edit in another owner's file (game.c, levelcode.c).
+- Spr.unk1C (cleared by sprLink, propagated by sprUnlink, read nowhere
+  else) and Meter.unk10 are not understood. SprList.unk3C is now
+  lateModeSet (sprDraw sets it at the first SPR_FLAG_LATE sprite).
+- The step's enums are in include/menu.h (MenuScreen, MenuInputCode,
+  MenuItemKind, MenuFadeDir), text.h (TextFont, TextAlign, TextState),
+  screen.h (SprAnimMode, SPR_FLAG_*, DebrisKind, DEBRIS_*) and messages.h
+  (Language and the fixed rows).
 
 ## Requests to other owners
 

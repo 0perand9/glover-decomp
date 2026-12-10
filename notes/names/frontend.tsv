@@ -495,3 +495,4 @@ static	D_801F6CB8	sCreditsRiseY	src/game/records.c	creditsPageDraw: the y offset
 static	D_801F6DB0	sRecordsTicks	src/game/records.c	cleared by recordsInit, incremented by every recordsUpdate; nothing reads it
 var	D_801EABA8	gMsgLevelNames	-	messages.c: the six world names then the five stage names ("ATLANTIS" .. "OUT OF THIS WORLD", "LEVEL 1" .. "BONUS"), three languages to a row; recordsUpdate and recordsDrawTimes read them
 var	D_801EADEC	gMsgCredits	-	messages.c: { "CREDITS", "CREDITS", "ABSPANN" }; optionsUpdate draws it as the CREDITS row
+member	unk3C	lateModeSet	SprList	sprDrawList clears it; sprDraw sets it when it reaches the first sprite flagged SPR_FLAG_LATE and emits that pass's render mode once (renamed by hand: retype.py does not read struct Tag definitions)

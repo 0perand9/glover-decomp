@@ -140,7 +140,7 @@ struct Spr {
 struct SprList {
     /* 0x00 */ Spr  sentinel;
     /* 0x38 */ s32  count;
-    /* 0x3C */ s32  unk3C;           /* 8014A5C0: sw at 0x8014B23C, lw at 0x8014B31C */
+    /* 0x3C */ s32  lateModeSet;     /* sprDraw switched the render mode for the first SPR_FLAG_LATE sprite */
     /* 0x40 */ Texture *lastPic;           /* named by 8014A5C0, NO INSTRUCTION FOUND by the search */
 }; /* 0x44 */
 

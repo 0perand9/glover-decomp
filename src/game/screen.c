@@ -830,7 +830,7 @@ Spr *sprDrawList(void) {
     }
     func_801C5710(gGfxFrame + 0x4080, gGfxFrame, mtxF);
     func_801C5398(D_8028DC88, mtxF);
-    gSprs.unk3C = 0;
+    gSprs.lateModeSet = 0;
     if (D_801ED403 != 0) {
         { Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0xC4113078; }
         { Gfx *g = gDisplayListHead++; g->w0 = 0xFC1197FF; g->w1 = 0xFFFFFE38; }
@@ -968,8 +968,8 @@ static void sprDraw(Spr *spr) {
         return;
     }
 
-    if (gSprs.unk3C == 0 && (spr->flags & SPR_FLAG_LATE)) {
-        gSprs.unk3C = 1;
+    if (gSprs.lateModeSet == 0 && (spr->flags & SPR_FLAG_LATE)) {
+        gSprs.lateModeSet = 1;
         if (D_801ED403 != 0) {
             Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0xC4104B50;
         } else {
