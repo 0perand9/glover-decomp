@@ -29,6 +29,7 @@ extern u8 gDrawActive;
 extern u8 D_801EC7A7;
 extern u8 gGfxFreeze;
 extern Vec3f gViewUpRest;
+extern Vec3f gViewUp;
 extern s32 gGfxTasksPending;
 
 /* jalloc's switch between the two ends of the table: allocations made
@@ -39,6 +40,7 @@ extern s32 gGfxFrameCount;
 extern u8 gWorldFrozen;
 extern u8 gPaused;
 extern u8 gDrawStopped;
+extern u8 D_801EC7D9;
 extern s16 gViewFar;
 extern s16 gViewNear;
 extern s16 gViewFov;
@@ -46,6 +48,7 @@ extern s16 gViewFovTarget;
 extern u8 gRenderTexEdge;
 extern u8 gRenderXlu;
 extern u8 gRenderZBuffer;
+extern u8 D_801EC7EA;
 extern u8 gMicrocode;
 extern u8 D_801EC7EC;
 extern s32 gDemoMode;

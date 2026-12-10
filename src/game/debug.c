@@ -90,7 +90,6 @@ extern s32 sprintf(void *buf, void *fmt, ...);
 
 static void debugControls(void);
 static void takeScreenShot(void);
-void func_80181DC8(u8 *red, u8 *green, u8 *blue);
 static void func_80181FC4(MdlNode *node);
 static void func_80182018(Actor *actor);
 

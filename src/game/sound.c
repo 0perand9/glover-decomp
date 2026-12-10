@@ -545,7 +545,6 @@ void musicPlay(u8 song) {
 
 
 f32  sqrtf(f32 x);
-f32  atan2Table(f32 y, f32 x);
 
 /* Starts sound `sound` at `pos`, at a volume that falls off linearly from
  * `vol` to nothing at gSfxRange units from the camera and panned by the

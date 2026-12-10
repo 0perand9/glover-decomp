@@ -93,7 +93,6 @@ extern u8     D_801EEBC9;
 f32  sqrtf(f32);
 f32  sinf(f32);
 f32  cosf(f32);
-f32  atan2Table(f32 y, f32 x);
 /* collide.c's, spelled for this file's use (notes/matching/camera.md). */
 f32  findFloor(Vec3f *arg0, void **arg1, void **arg2, struct ActCol *arg3);
 static void camReset(void);

@@ -137,8 +137,6 @@ f32 sqrtf(f32);
 f32 sinf(f32);
 f32 cosf(f32);
 void actorTopPlane(Actor *o, Plane **best, s32 *bestIdx);
-/* Still assembly. */
-f32 atan2Table(f32 y, f32 x);
 
 static void actorCapSpeedXZ(Actor *a, f32 maxSpeed, f32 prevSpeed);
 

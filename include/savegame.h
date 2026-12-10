@@ -76,6 +76,9 @@ void eepReadChecksums(void);
 void saveRecordSlot(u8 arg0);
 void saveRepair(void);
 
+/* The high-score table, six HiScore records (saved to the EEPROM). */
+extern HiScore gHiScores[6];
+
 /* The default high-score table, gHiScores's backup: six 8-byte records,
  * game.c's HiScore. Typed for the same reason as gBestTimesDefault (game.h):
  * recordsUpdate copies the 0x30 bytes with a word-aligned loop

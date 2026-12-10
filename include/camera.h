@@ -152,6 +152,7 @@ void camInit(void);
  * `lw`: plain o32 passes only the first two FP arguments in $f12/$f14. The
  * other call site, func_8011AB30, pins the tail (&gVec3Zero, 0xA, 0). (game.c) */
 void camFixedShot(f32 arg0, f32 arg1, f32 arg2, Vec3f *arg3, Vec3f *arg4, s32 arg5, s32 arg6);
+void camUpdate(void);
 void camSwing(void);
 void camGlideFrom(Vec3f *arg0);
 void camFaceLookAt(void);

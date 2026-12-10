@@ -77,7 +77,6 @@ static s32 gEyeUnderwater = 0;
 
 /* This object's .bss: underwaterUpdate's sway phase. */
 static s32 gUnderwaterPhase;
-extern Vec3f gViewUp;
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))

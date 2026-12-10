@@ -13,6 +13,7 @@
 
 void func_80180A80(void);
 void texBlur(u8 *buf, u32 count, u32 stride);
+void func_80181DC8(u8 *red, u8 *green, u8 *blue);
 
 /* debug.c's .bss, in its order: the title camera, the pictures, a
  * picture record, a picture, three actors, the cheat switches, a picture. */

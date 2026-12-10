@@ -166,7 +166,6 @@ extern f32  D_80201000;
 extern OSMesgQueue gGameMesgQ;
 extern OSMesg gGameMesgBuf[8];
 extern u8 gGameClient[];
-extern u8 gHiScores[];
 extern u8 gBestTimes[];
 /* Not <string.h>'s: a conflicting prototype keeps the call out of line
  * (notes/matching/main.md). */
@@ -180,7 +179,6 @@ extern s32  *D_8028DA38;
 extern f32  func_801C4030(f32);
 extern void actorUpdate(void *);
 extern void bulletUpdateAll(void);
-extern void camUpdate(void);
 extern s32 gCheatText;
 extern f32 D_8028D8A4;
 extern f32 D_8028D8A8;
