@@ -25,6 +25,7 @@
 #include "ball.h"
 #include "bullet.h"
 #include "camera.h"
+#include "cheat.h"
 #include "collect.h"
 #include "collide.h"
 #include "debug.h"
@@ -1192,7 +1193,7 @@ static s32 bulletSnowballUpdate(Bullet *o) {
             o->act.flags |= 0x40000000;
             func_801B13CC();
         } else {
-            if (gBallState.growth == 0.0f && !(gCheatsOn & 0x80) &&
+            if (gBallState.growth == 0.0f && !(gCheatsOn & CHEAT_BIT(CHEAT_ENEMY_BALL)) &&
                 gBallState.kind != 6) {
                 powerUpStart(0xB, 1);
             }

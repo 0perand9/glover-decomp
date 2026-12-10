@@ -330,7 +330,7 @@ void ballUpdate(void) {
     if (sHitMarkScale != gHitMarkScaleTarget) {
         sHitMarkScale += (gHitMarkScaleTarget - sHitMarkScale) / 4.0f;
     }
-    if (gCheatsOn & 0x10) {
+    if (gCheatsOn & CHEAT_BIT(CHEAT_POWERBALL)) {
         D_801F1AA4 = 8;
     } else {
         D_801F1AA4 = -1;
@@ -437,7 +437,7 @@ void ballUpdate(void) {
             return;
         }
     }
-    if (sLookBlendFrames < gBallState.lookFrames && !(gCheatsOn & 0x80) && gBallState.unk160 == 0 && gBallState.kind != 6 &&
+    if (sLookBlendFrames < gBallState.lookFrames && !(gCheatsOn & CHEAT_BIT(CHEAT_ENEMY_BALL)) && gBallState.unk160 == 0 && gBallState.kind != 6 &&
         gBall.col->planes[0] != NULL &&
         (gBall.col->planes[0]->surf == SURF_SNOW || gBall.col->planes[0]->surf == SURF_SNOW_SLIPPERY) &&
         sqrtf(gBall.vel.x * gBall.vel.x + gBall.vel.z * gBall.vel.z) > 3.0f) {
@@ -568,14 +568,14 @@ void ballUpdate(void) {
         }
     }
     if (gBall.stats->warp == NULL) {
-        if (gCheatsOn & 0x80) {
+        if (gCheatsOn & CHEAT_BIT(CHEAT_ENEMY_BALL)) {
             gBall.scale.x = gBall.scale.y = gBall.scale.z =
                 gBall.col->spheres[0].unk18 * D_801EFDE8[gCheatEnemyBall].x / gActBehRadius[gCheatEnemyBall].sphereRadius;
             if (gPlayer.unk508->rest->countdown <= 0) {
                 gBall.col->spheres[0].unk1C = gActBehRadius[gCheatEnemyBall].sphereRadius;
             }
         } else {
-            if ((gCheatsOn & 0x200) && gPlayer.unk508->rest->countdown <= 0 && gPlayerStats[19] == 0) {
+            if ((gCheatsOn & CHEAT_BIT(CHEAT_BIG_BALL)) && gPlayer.unk508->rest->countdown <= 0 && gPlayerStats[19] == 0) {
                 gBall.col->spheres[0].unk1C = 20.0f;
             }
             gBall.scale.x = gBall.scale.y = gBall.scale.z = gBall.col->spheres[0].unk18 * 0.05 / 9.0;

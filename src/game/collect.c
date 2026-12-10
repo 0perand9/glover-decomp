@@ -21,6 +21,7 @@
 #include "ball.h"
 #include "bullet.h"
 #include "camera.h"
+#include "cheat.h"
 #include "collect.h"
 #include "collide.h"
 #include "debug.h"
@@ -652,7 +653,7 @@ void powerUpStart(s32 kind, s32 time) {
         if (gBallState.growth != 0.0f) {
             actorThrowPieces(&gBall, D_8029F460, 8, 1.0f);
         }
-        gCheatsOn &= ~0x80;
+        gCheatsOn &= ~CHEAT_BIT(CHEAT_ENEMY_BALL);
     case POWERUP_BOWLING:
     case POWERUP_POWER:
     case POWERUP_BEARING:
@@ -768,13 +769,13 @@ void powerUpEnd(s32 kind) {
         switch (kind) {
         case POWERUP_DEATH:
             gPlayerStats[PSTAT_POTION] = POWERUP_NONE;
-            gCheatsOn &= ~0x4000;
+            gCheatsOn &= ~CHEAT_BIT(CHEAT_DEATH_SPELL);
             gPlayer.unk1F8.model = NULL;
             actorUnlink(&gPlayer.unk1F8);
             break;
         case POWERUP_FROG:
             gPlayerStats[PSTAT_POTION] = POWERUP_NONE;
-            gCheatsOn &= ~0x8000;
+            gCheatsOn &= ~CHEAT_BIT(CHEAT_FROG_SPELL);
             gPlayer.unk1F8.model = NULL;
             actorUnlink(&gPlayer.unk1F8);
             break;
@@ -803,12 +804,12 @@ void powerUpEnd(s32 kind) {
             gPlayerActor.beh->moveSpeed = 7.0f;
             gPlayerActor.damping = 0.6f;
             D_8028FBCC = 0.6f;
-            gCheatsOn &= ~0x10000;
+            gCheatsOn &= ~CHEAT_BIT(CHEAT_HERCULES);
             colourPuffRing(&gPlayerActor.pos);
             break;
         case POWERUP_FAST:
             gPlayerActor.beh->moveSpeed = 7.0f;
-            gCheatsOn &= ~0x20000;
+            gCheatsOn &= ~CHEAT_BIT(CHEAT_SPEEDUP);
             gPlayerActor.beh->accel = 5.0f;
             gPlayer.unk2DC.model = NULL;
             actorUnlink(&gPlayer.unk2DC);
@@ -865,14 +866,14 @@ void powerUpEnd(s32 kind) {
             break;
         case POWERUP_BOOMER:
             gBallState.unk020.model = NULL;
-            gCheatsOn &= ~0x40000;
+            gCheatsOn &= ~CHEAT_BIT(CHEAT_BOOMERANG_BALL);
             actorUnlink(&gBallState.unk020);
             gBallState.unk1A = 0;
             gBall.flags |= 1;
             break;
         case POWERUP_VANISH:
             gBallState.unk020.model = NULL;
-            gCheatsOn &= ~0x80000;
+            gCheatsOn &= ~CHEAT_BIT(CHEAT_VANISH_BALL);
             actorUnlink(&gBallState.unk020);
             if (gBall.radius <= 0.1 && gPlayer.deathTimer == 0) {
                 powerUpEnd(POWERUP_POWER);

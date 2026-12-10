@@ -23,6 +23,7 @@
 #include "bullet.h"
 #include "cameo.h"
 #include "camera.h"
+#include "cheat.h"
 #include "collect.h"
 #include "collide.h"
 #include "debug.h"
@@ -1317,7 +1318,7 @@ static s32 landOpGarib(s16 op, u8 **pp) {
         g->state = gLandGaribGp->unkD1;
         g->sizeTarget = g->size = 1.0f;
         if (g->kind == GARIB_KIND_PLAIN) {
-            if (gCheatsOn & 0x2000) {
+            if (gCheatsOn & CHEAT_BIT(CHEAT_MAD_GARIBS)) {
                 sprAnimStart(&g->spr, &gGaribSprites[3], 0);
             } else {
                 sprAnimStart(&g->spr, &gGaribSprites[0], 0);

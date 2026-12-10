@@ -20,6 +20,7 @@
 #include "ball.h"
 #include "bullet.h"
 #include "camera.h"
+#include "cheat.h"
 #include "collect.h"
 #include "collide.h"
 #include "debug.h"
@@ -1606,7 +1607,7 @@ void platRestSequence(void) {
         if (gGameState[0].world != 0 && gGameState[0].level != LEVEL_WAYROOM) {
             gPlayerStats[PSTAT_HURT_FRAMES] = 0x46;
         }
-        gCheatsOn &= ~0x20;
+        gCheatsOn &= ~CHEAT_BIT(CHEAT_CONTROL_BALL);
         ballCamModeExit();
         if (gPlayer.sfx[0].handle != 0) {
             sfxSlotStop(&gPlayer.sfx[0]);

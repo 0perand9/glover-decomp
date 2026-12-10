@@ -22,6 +22,7 @@
 #include "ball.h"
 #include "bullet.h"
 #include "camera.h"
+#include "cheat.h"
 #include "collect.h"
 #include "collide.h"
 #include "debug.h"
@@ -1813,7 +1814,7 @@ void nmeKill(Nme *o) {
         g->height = findFloor(&g->spr.pos, &g->plane, &plat, NULL);
         g->state = 0xC;
         g->sizeTarget = g->size = 1.0f;
-        if (gCheatsOn & 0x2000) {
+        if (gCheatsOn & CHEAT_BIT(CHEAT_MAD_GARIBS)) {
             sprAnimStart(&g->spr, &gGaribSprites[3], 0);
         } else {
             sprAnimStart(&g->spr, &gGaribSprites[g->kind], 0);

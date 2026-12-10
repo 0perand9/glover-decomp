@@ -31,6 +31,7 @@
 #include "ball.h"
 #include "bullet.h"
 #include "camera.h"
+#include "cheat.h"
 #include "collect.h"
 #include "collide.h"
 #include "debug.h"
@@ -918,7 +919,7 @@ static s32 playerCanEnterState(s32 state) {
             if (gControlMode != CONTROL_MODE_NORMAL) {
                 break;
             }
-            if (gPlayerStats[PSTAT_POTION] == 0xF && !(gCheatsOn & 1) && D_801E7464 == 0) {
+            if (gPlayerStats[PSTAT_POTION] == 0xF && !(gCheatsOn & CHEAT_BIT(CHEAT_LOCATE_GARIBS)) && D_801E7464 == 0) {
                 break;
             }
             gPlayerStats[24] = gPlayerStats[PSTAT_CAST] = gPlayerStats[PSTAT_POTION];
@@ -1525,7 +1526,7 @@ void playerSetState(s32 state) {
             rate = 8.0f;
             break;
         case 15:
-            if (!(gCheatsOn & 1) && D_801E7464 == 0) {
+            if (!(gCheatsOn & CHEAT_BIT(CHEAT_LOCATE_GARIBS)) && D_801E7464 == 0) {
                 return;
             }
             if (gGaribTotal > gPlayerStats[PSTAT_GARIBS]) {
@@ -1647,7 +1648,7 @@ void playerSetState(s32 state) {
                 playerThoughtBubble(&gGaribSprites[2]);
             }
         } else {
-            if (gCheatsOn & 0x2000) {
+            if (gCheatsOn & CHEAT_BIT(CHEAT_MAD_GARIBS)) {
                 playerThoughtBubble(&gGaribSprites[3]);
             } else {
                 playerThoughtBubble(&gGaribSprites[0]);
@@ -1960,7 +1961,7 @@ static void playerStateUpdate(void) {
             playerSetState(0x2B);
             break;
         }
-        if ((gCheatsOn & 0x80) == 0 && gControlMode == CONTROL_MODE_NORMAL && gBallState.unk104 == 0 &&
+        if ((gCheatsOn & CHEAT_BIT(CHEAT_ENEMY_BALL)) == 0 && gControlMode == CONTROL_MODE_NORMAL && gBallState.unk104 == 0 &&
             gBallState.growth <= 0.9 &&
             gPads[gPadPort].down[PAD_R] != 0 && gBallState.unk160 == 0) {
             gBallState.unk160 = 0x1E;
@@ -3398,7 +3399,7 @@ static void playerStateUpdate(void) {
                 vec.x = gBall.pos.x - gPlayerActor.pos.x;
                 vec.y = gBall.pos.y - gPlayerActor.pos.y;
                 vec.z = gBall.pos.z - gPlayerActor.pos.z;
-                if ((gCheatsOn & 0x80) == 0 &&
+                if ((gCheatsOn & CHEAT_BIT(CHEAT_ENEMY_BALL)) == 0 &&
                     gPads[gPadPort].pressed[PAD_R] != 0 &&
                     gBallState.growth <= 0.9 &&
                     (gBallState.holder == NULL ||
@@ -4448,7 +4449,7 @@ void playerDamage(s32 kind, s16 amount) {
     playerScaleSize(&gPlayerActor.col->spheres[0].unk1C, push);
     gPlayerActor.damping = D_8028FBCC;
     if (dmg >= 0) {
-        if (!(gCheatsOn & 0x40)) {
+        if (!(gCheatsOn & CHEAT_BIT(CHEAT_INFINITE_ENERGY))) {
             gPlayerStats[PSTAT_HEALTH] -= dmg;
         }
     } else {
@@ -4512,7 +4513,7 @@ void playerDamage(s32 kind, s16 amount) {
 /* The end of a death: playerUpdate calls it when gPlayer.deathTimer runs out
  * (playerDie at once on level 0x28).  If levelIsBonus() says so the health
  * is refilled and the level left with exit reason 5; otherwise a life is
- * taken (the HUD call, then the decrement, unless gCheatsOn & 8), at -1
+ * taken (the HUD call, then the decrement, unless gCheatsOn & CHEAT_BIT(CHEAT_INFINITE_LIVES)), at -1
  * lives gGameOverTick and gWorldFrozen are set, and the health is refilled.
  * Off level 0x28 a zero unk508->unk54->unk02 is set to 0x41.
  * Matching notes: notes/matching/player.md, playerLoseLife. */
@@ -4522,7 +4523,7 @@ void playerLoseLife(void) {
         levelExitRequest(5, 1, 0);
         return;
     }
-    if (!(gCheatsOn & 8)) {
+    if (!(gCheatsOn & CHEAT_BIT(CHEAT_INFINITE_LIVES))) {
         debrisSpawn(D_8028F714, D_8028F718, -4.0f, 12.0f, 1, 1);
         gPlayerStats[PSTAT_LIVES]--;
         if (gPlayerStats[PSTAT_LIVES] == -1) {
@@ -5183,7 +5184,7 @@ static void playerGloveChangeUpdate(void) {
 void playerRestoreGlove(void) {
     s32 i;
 
-    gCheatsOn &= ~0x100000;
+    gCheatsOn &= ~CHEAT_BIT(CHEAT_FROGGY);
     actorUnlink(&gPlayerActor);
     nmeFreeModel(&gPlayerActor, 0x3A);
     objFind(&gPlayerActor.model, crcString("goodglov.ndo"), "goodglov.ndo", 1);
