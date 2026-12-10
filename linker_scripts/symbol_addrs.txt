@@ -1847,3 +1847,4 @@ gCrcTable = 0x801FB2A0; // defined:True
 gRandSeed = 0x801ED3F0; // defined:True
 gMtxStack = 0x80284870; // defined:True
 gModeFrames = 0x802004E0; // defined:True
+playerToIdle = 0x8017797C; // type:func

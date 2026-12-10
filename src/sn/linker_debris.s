@@ -329,7 +329,7 @@
 /* 0x80139C34, 10 bytes, behind code_80133E60 .text, before code_80139C40
  * .text. Text "0..idata$4": ".idata$4", a PE/COFF import-table section name;
  * ".idata", the PE/COFF import-table section; MSVC C++ name mangling. Behind
- * func_80139ACC's jr $ra and delay slot (0x80139C2C/30). */
+ * actorCapSpeedXZ's jr $ra and delay slot (0x80139C2C/30). */
 .section .debris.80139C34, "a"
     .byte 0x30, 0xC0, 0x2E, 0x69, 0x64, 0x61, 0x74, 0x61
     .byte 0x24, 0x34
@@ -386,7 +386,7 @@
     .byte 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x30, 0x20
 
 /* 0x801779BC, 3 bytes, behind code_80165340 .text, before code_801779C0
- * .text. Binary: 00 00 03 ("\0\0."). Behind func_8017797C's jr $ra
+ * .text. Binary: 00 00 03 ("\0\0."). Behind playerToIdle's jr $ra
  * (0x801779B4) and its delay slot; cc1's nop is always zero, so a non-zero
  * word here is fill. */
 .section .debris.801779BC, "a"
