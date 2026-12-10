@@ -30,6 +30,7 @@
 #include "main.h"
 #include "maths.h"
 #include "menu.h"
+#include "messages.h"
 #include "nme.h"
 #include "nmeai.h"
 #include "nmetype.h"
@@ -49,12 +50,8 @@
 
 extern Vec3f gViewUp;
 
-/* The hint tables, one per language (messages.c). */
-extern TipLine gTipsEnglish[];
-extern TipLine gTipsFrench[];
-extern TipLine gTipsGerman[];
-
-extern u8 *gMsgTipSays[];
+/* messages.c's; goes when include/messages.h declares it. */
+extern char *gMsgTipSays[];
 
 extern Gfx *gDisplayListHead;
 
@@ -96,9 +93,9 @@ static Gfx gBlurRenderDl[10] = {
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-/* Which of the three drop sizes comes next. Defined in assembly: a byte
- * off a word boundary in front of nobody's bytes (notes/matching/worldobj.md). */
-extern u8 gWeatherDropSize;
+/* Which of the three drop sizes comes next: this object's last .data, a
+ * byte off a word boundary (notes/matching/worldobj.md). */
+u8 gWeatherDropSize = 0;
 
 /* This object's .bss, in the order include/worldobj.h declares it. */
 s16 gTipHint;
@@ -123,10 +120,7 @@ Weather gWeather;
 #define LEN(v) sqrtf((v).x * (v).x + (v).y * (v).y + (v).z * (v).z)
 
 f32 sqrtf(f32);
-void screenSprUnlink(ScreenSpr *node);
-void screenSprLink(ScreenSpr *node);
 f32 atan2Table(f32 y, f32 x);
-void ballDestroy(void);
 static void tipPanelUpdate(Tip *p);
 
 static void buzzerUpdate(BuzzerNode *n);
@@ -204,7 +198,7 @@ void tipsUpdate(void) {
                     pos.x += randInt(7) - 3;
                     pos.y -= 5.0f;
                     pos.z += randInt(7) - 3;
-                    pclSpawn(7, &pos, &dir, 0, 0);
+                    pclSpawn(PCL_NEWISP, &pos, &dir, 0, 0);
                 }
                 if (randInt(0x14) == 1) {
                     p->spr.pic = gTipSprites[1];
@@ -222,8 +216,8 @@ void tipsUpdate(void) {
                 p->unk2D = 0x8C;
             }
             if ((vec3Dist(&gPlayerActor.pos, &p->pos) < 20.0f && gPads[gPadPort].pressed[1] != 0)
-                || (gGameState[0].level == 0 && p->hint == 0 && gModeFrames == 0x14A && gGameState[0].cameoActive != 0)
-                || (gGameState[0].level == 9 && p->hint == 0 && gModeFrames == 0x43)) {
+                || (gGameState[0].level == LEVEL_HUB_1 && p->hint == 0 && gModeFrames == 0x14A && gGameState[0].cameoActive != 0)
+                || (gGameState[0].level == LEVEL_ASSAULT_COURSE && p->hint == 0 && gModeFrames == 0x43)) {
                 sfxPlayAt(0x3B, &p->pos, 0x64, 0xBE);
                 p->state = 1;
                 p->heard = 1;
@@ -604,7 +598,7 @@ void ventUpdate(VentNode *n) {
                 pos.x += randInt(10) - 5;
                 pos.y += randInt(10) - 5;
                 pos.z += randInt(10) - 5;
-                pclSpawn(0x14, &pos, &dir, 0, 0);
+                pclSpawn(PCL_BUBBLE, &pos, &dir, 0, 0);
             }
         } else {
             b = bulletNew(n->bulletKind);
@@ -627,7 +621,7 @@ void ventUpdate(VentNode *n) {
                 b->act.vel.z += (randInt(11) - 5) / 20.0f;
             }
             bulletSetup(b, 0, 0);
-            if (n->bulletKind == 4 && gGameState[0].level == 0xF) {
+            if (n->bulletKind == 4 && gGameState[0].level == LEVEL_CARNIVAL_1) {
                 for (i = 0; i < 2; i++) {
                     b->sub[i].scaleX *= 2;
                     b->sub[i].scaleY *= 2;
@@ -636,12 +630,12 @@ void ventUpdate(VentNode *n) {
                 }
             } else if (n->bulletKind == 0x18) {
                 sfxPlayAt(0x1B, &b->act.pos, 0x64, 0x64);
-                pclSpawn(0xF, &b->act.pos, &gVec3Zero, 0, 0);
+                pclSpawn(PCL_POPB, &b->act.pos, &gVec3Zero, 0, 0);
                 for (i = 0; i < 5; i++) {
                     dir.x = b->act.vel.x / 2.0f + randInt(7) - 3.0f;
                     dir.y = b->act.vel.y / 2.0f + randInt(7) - 3.0f;
                     dir.z = b->act.vel.z / 2.0f + randInt(7) - 3.0f;
-                    p = pclSpawn(0x10, &b->act.pos, &dir, 0, 0);
+                    p = pclSpawn(PCL_P, &b->act.pos, &dir, 0, 0);
                     if (p != NULL) {
                         p->act.timer = 5;
                         p->act.beh->damping = 0.6f;
@@ -654,7 +648,7 @@ void ventUpdate(VentNode *n) {
             b->unk163 = 0xF;
             b->effect = 0xF;
         }
-    } else if (n->sfx.handle != 0 && gGameState[0].level != 0xF) {
+    } else if (n->sfx.handle != 0 && gGameState[0].level != LEVEL_CARNIVAL_1) {
         n->sfx.level -= 5;
         if (n->sfx.level <= 0) {
             sfxSlotStop(&n->sfx);
@@ -734,7 +728,7 @@ void quakeStartAt(Vec3f *pos, s16 frames, f32 near, f32 far, s16 cycles, s32 fla
         return;
     }
     d = vec3Dist(gCamera.follow, pos);
-    if (!(d < near) && gGameState[0].level != 0x26) {
+    if (!(d < near) && gGameState[0].level != LEVEL_SPACE_BOSS_1) {
         return;
     }
     lo = near - d;
@@ -743,7 +737,7 @@ void quakeStartAt(Vec3f *pos, s16 frames, f32 near, f32 far, s16 cycles, s32 fla
     hi = far - d;
     hi *= 0.2;
     hi = MIN(hi, 1000.0f);
-    if (gGameState[0].level == 0x26) {
+    if (gGameState[0].level == LEVEL_SPACE_BOSS_1) {
         lo *= 5.0f;
         hi *= 5.0f;
         lo = MIN(MAX(lo, 50.0f), 800.0f);
@@ -844,8 +838,8 @@ void blastAt(Vec3f *pos, f32 hitRange, f32 pushRange, Nme *skip, f32 maxSpeed, f
     }
     hit = actorWithin(&gPlayerActor, pos, hitRange, &d, &dist);
     if (dist < pushRange) {
-        if ((gPlayerActor.stats->state == 8 || gPlayerActor.stats->state == 0x15) == 0 && gPlayer.deathTimer == 0) {
-            playerSetState(2);
+        if ((gPlayerActor.stats->state == PLAYER_STATE_CROUCH || gPlayerActor.stats->state == PLAYER_STATE_CRAWL) == 0 && gPlayer.deathTimer == 0) {
+            playerSetState(PLAYER_STATE_AIR);
         }
         v = &gPlayerActor.vel;
         v->x = v->y = v->z = 0.0f;
@@ -858,7 +852,7 @@ void blastAt(Vec3f *pos, f32 hitRange, f32 pushRange, Nme *skip, f32 maxSpeed, f
         if (gBall.owner == &gPlayerActor) {
             func_801B13CC();
         }
-        if ((gPlayerActor.stats->state == 8 || gPlayerActor.stats->state == 0x15) == 0) {
+        if ((gPlayerActor.stats->state == PLAYER_STATE_CROUCH || gPlayerActor.stats->state == PLAYER_STATE_CRAWL) == 0) {
             gPlayerActor.flags |= 0x1002000;
             gPlayerActor.targetRot.x = 1.5707964f;
             gPlayerActor.targetRot.y = angleWrap(atan2Table(gPlayerActor.vel.x, gPlayerActor.vel.z));
@@ -866,7 +860,7 @@ void blastAt(Vec3f *pos, f32 hitRange, f32 pushRange, Nme *skip, f32 maxSpeed, f
         }
     }
     if (hit) {
-        if (gPlayerActor.stats->state == 8 || gPlayerActor.stats->state == 0x15) {
+        if (gPlayerActor.stats->state == PLAYER_STATE_CROUCH || gPlayerActor.stats->state == PLAYER_STATE_CRAWL) {
             playerDamage(0, 1);
         } else {
             playerDie(0);
@@ -1125,47 +1119,47 @@ void weatherUpdate(void) {
     ScreenDebris *s;
     s16 i;
 
-    if ((gModeFrames & 1) && gWeather.unk0F != 0) {
-        gWeather.unk0F--;
+    if ((gModeFrames & 1) && gWeather.flash != 0) {
+        gWeather.flash--;
         if (randInt(10) & 1) {
             screenFadeSet(0xDC, 0xDC, 0xFF, 0xE6, -0x1E);
         } else {
             screenFadeSet(0, 0, 0, 0xE6, -0x1E);
         }
     }
-    if (gWeather.unk04 == 0) {
+    if (gWeather.timer == 0) {
         return;
     }
-    if (gWeather.unk04 > 0) {
-        gWeather.unk04--;
+    if (gWeather.timer > 0) {
+        gWeather.timer--;
     }
-    if (gWeather.kind == 2 && gWeather.unk0F == 0) {
+    if (gWeather.kind == 2 && gWeather.flash == 0) {
         if (randInt(2000) < 5) {
-            gWeather.unk0F = randInt(5) + 5;
+            gWeather.flash = randInt(5) + 5;
             sfxPlay(0xF8, randInt(0x28) + 0x50, 0x80, randInt(0x38) + 0x64);
         }
     }
     gWeather.accum += gWeather.rate;
     while (gWeather.accum > 0x40) {
         for (i = 0; i < gWeather.perBatch; i++) {
-            s = debrisSpawn(randInt(0x15E), 0, gWeather.unk10, gWeather.unk11, gWeather.kind, 0);
+            s = debrisSpawn(randInt(0x15E), 0, gWeather.velX, gWeather.velY, gWeather.kind, 0);
             if (s == NULL) {
                 gWeather.accum %= 0x40;
                 return;
             }
             if (gWeatherDropSize == 0) {
                 s->scale = s->scaleTarget = 0x400;
-                s->alpha = s->alphaTarget = gWeather.unk0C;
+                s->alpha = s->alphaTarget = gWeather.alphaLarge;
             }
             if (gWeatherDropSize == 1) {
                 s->scale = s->scaleTarget = 0x300;
-                s->alpha = s->alphaTarget = gWeather.unk0D;
+                s->alpha = s->alphaTarget = gWeather.alphaMedium;
                 s->velX *= 0.75;
                 s->velY *= 0.75;
             }
             if (gWeatherDropSize == 2) {
                 s->scale = s->scaleTarget = 0x200;
-                s->alpha = s->alphaTarget = gWeather.unk0E;
+                s->alpha = s->alphaTarget = gWeather.alphaSmall;
                 s->velX *= 0.5;
                 s->velY *= 0.5;
             }
@@ -1185,20 +1179,20 @@ void weatherSet(s16 kind, s16 rate, s16 perBatch, u8 alphaLarge, u8 alphaMedium,
     gWeather.kind = kind;
     gWeather.rate = rate;
     gWeather.perBatch = perBatch;
-    gWeather.unk0C = alphaLarge;
-    gWeather.unk0D = alphaMedium;
-    gWeather.unk0E = alphaSmall;
-    gWeather.unk10 = velX;
-    gWeather.unk11 = velY;
+    gWeather.alphaLarge = alphaLarge;
+    gWeather.alphaMedium = alphaMedium;
+    gWeather.alphaSmall = alphaSmall;
+    gWeather.velX = velX;
+    gWeather.velY = velY;
     gWeather.life = life;
-    gWeather.unk04 = timer;
+    gWeather.timer = timer;
 }
 
 /* Spawns a type-0x15 particle in one of five colours and scales its two
  * sizes. The pair of 2147483648.0f the pool ends on are cc1's own, one per
  * float-to-u16 conversion. */
 void colourPuffSpawn(Vec3f *pos, Vec3f *vel, f32 scale) {
-    Pcl *p = pclSpawn(0x15, pos, vel, 0, 0);
+    Pcl *p = pclSpawn(PCL_PUFF, pos, vel, 0, 0);
 
     if (p != NULL) {
         u8 i = randInt(5);

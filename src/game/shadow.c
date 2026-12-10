@@ -786,7 +786,7 @@ void footprintStep(s16 side) {
     s16 alpha;
     f32 size;
 
-    if (gPlayerActor.stats->unk09 == 1 || gPlayerActor.stats->unk09 == 2) {
+    if (gPlayerActor.stats->waterState == 1 || gPlayerActor.stats->waterState == 2) {
         at.x = side;
         at.y = 0.0f;
         at.z = 0.0f;
@@ -806,7 +806,7 @@ void footprintStep(s16 side) {
                 pcl->spr.flags |= 2;
             }
         }
-    } else if (gPlayerActor.stats->unk09 == 0) {
+    } else if (gPlayerActor.stats->waterState == 0) {
         if (gPlayer.unk572 == 0) {
             if (gPlayerActor.col->planes[0] == NULL) {
                 return;

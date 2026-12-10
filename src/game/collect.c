@@ -21,8 +21,10 @@
 #include "ball.h"
 #include "bullet.h"
 #include "camera.h"
+#include "cheat.h"
 #include "collect.h"
 #include "collide.h"
+#include "crc.h"
 #include "debug.h"
 #include "draw.h"
 #include "game.h"
@@ -49,16 +51,15 @@
 #include "wind.h"
 
 /* The pickups, the finished level's garib total (only game.c uses it: it
- * reads gGaribTotal as D_80299394[1] and copies it into [0] at the level's
+ * reads gGaribTotal as gLastGaribTotal[1] and copies it into [0] at the level's
  * end), the level's garib count and the garib groups (include/collect.h). */
 CollectList gCollectList;
-s32 D_80299394[1];
+s32 gLastGaribTotal[1];
 s32 gGaribTotal;
 GaribList gGaribGpList;
 
 static void garibsUpdate(void);
 static void collectsUpdate(void);
-s32  crcString(u8 *name);
 
 extern u8 *gPowerUpModels[];
 /* The particle textures (src/game/particle.c), as far as this file's sprite
@@ -71,10 +72,10 @@ static s16 D_801EFD62 = 145;
 /* The garib kinds' sprites (enum GaribKind), each one of the particle
  * textures (include/screen.h declares it). */
 WidgetDesc gGaribSprites[4] = {
-    { (WidgetSub *)&gPclTex[12], 0, 4, 150, 150, 64, 64, 0, 0 },
-    { (WidgetSub *)&gPclTex[35], 0, 0, 255, 255, 64, 64, 0, 0 },
-    { (WidgetSub *)&gPclTex[19], 0, 4, 255, 255, 64, 64, 0, 0 },
-    { (WidgetSub *)&gPclTex[36], 32, 4, 150, 150, 64, 64, 0, 0 },
+    { (WidgetSub *)&gPclTex[12], 0, SPR_ANIM_RANDOM_LOOP, 150, 150, 64, 64, 0, 0 },
+    { (WidgetSub *)&gPclTex[35], 0, SPR_ANIM_OFF, 255, 255, 64, 64, 0, 0 },
+    { (WidgetSub *)&gPclTex[19], 0, SPR_ANIM_RANDOM_LOOP, 255, 255, 64, 64, 0, 0 },
+    { (WidgetSub *)&gPclTex[36], 32, SPR_ANIM_RANDOM_LOOP, 150, 150, 64, 64, 0, 0 },
 };
 /* The rest height of each kind (garibsUpdate). Four, one per kind: the
  * fourth is 0.0. */
@@ -82,21 +83,15 @@ static f32 gGaribRestHeight[4] = { 10.0f, 13.0f, 13.0f, 0.0f };
 /* The combo timer and the combo count (garibsUpdate). */
 static s16 gComboTimer = 0;
 static s16 gComboCount = 0;
-/* The combo's pitch step. Defined in assembly: it is this object's last
- * .data and ends off a word boundary (notes/matching/collect.md). */
-extern s16 gComboPitchStep;
+/* The combo's pitch step: this object's last .data, ending off a word
+ * boundary (notes/matching/collect.md). */
+s16 gComboPitchStep = 8;
 /* The HUD's garib counter sprite (screen.c's ScreenSpr): garibsUpdate
  * bursts debris from its position. */
 extern Spr D_80289320;
 int abs(int x);
-void debrisBurst(s32 arg0, s32 arg1, s32 count, s32 arg3);
 void powerUpStart(s32 kind, s32 time);
-void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
-
-extern Texture *gGloveTex[2];      /* Glover's two skin textures; `void *` in src/game/player.c */
-void playerToIdle(void);
-void ballSetKind(s32 arg0);
-void colourPuffRing(Vec3f *v);
+void pclBurst(Vec3f *pos, s32 n, s16 kind);
 
 /* Three registries, each a circular list whose sentinel is a whole node in
  * the list record, with the count behind it. */
@@ -322,7 +317,7 @@ static void garibsUpdate(void) {
                         mult = 2;
                     }
                 }
-                if (gPlayerActor.stats->state != 3) {
+                if (gPlayerActor.stats->state != PLAYER_STATE_BALL) {
                     vecSub(&v, &gPlayerActor.pos, &s->spr.pos);
                     dPlayer = v.x * v.x + v.y * v.y + v.z * v.z;
                     rPlayer = gPlayerActor.radius;
@@ -336,7 +331,7 @@ static void garibsUpdate(void) {
                 if (best < (r + 15.0) * (r + 15.0)) {
                     s->state = GARIB_HIDDEN;
                     sprUnlink(&s->spr);
-                    pclSpawn(5, &s->spr.pos, &gVec3Zero, 0, 0);
+                    pclSpawn(PCL_BSTAR, &s->spr.pos, &gVec3Zero, 0, 0);
                     if (who == 1) {
                         if (gComboCount < 5) {
                             gComboCount++;
@@ -352,42 +347,42 @@ static void garibsUpdate(void) {
                             gPlayerStats[PSTAT_HEALTH]++;
                             gHudMeters[2].value = 0x800;
                         }
-                        p = pclSpawn(0x1B, &s->spr.pos, &gVec3Zero, 0, 0);
+                        p = pclSpawn(PCL_SCORE + 4, &s->spr.pos, &gVec3Zero, 0, 0);
                         scoreAdd(mult * 500);
                         gHudMeters[0].value = 0x800;
-                        debrisBurst(D_80289320.pos.x, D_80289320.pos.y, 6, 0);
+                        debrisBurst(D_80289320.pos.x, D_80289320.pos.y, 6, DEBRIS_SPARK);
                         if (s->kind == GARIB_KIND_LIFE) {
                             gainLife();
                         } else {
                             garibCollected(&s->spr.pos, 0x80, 0x8C);
                         }
                     } else {
-                        debrisBurst(D_80289320.pos.x, D_80289320.pos.y, 6, 0);
+                        debrisBurst(D_80289320.pos.x, D_80289320.pos.y, 6, DEBRIS_SPARK);
                         pitch = (gComboCount - 1) * gComboPitchStep + 0x80;
                         switch (gComboCount) {
                         case 1:
-                            p = pclSpawn(0x17, &s->spr.pos, &gVec3Zero, 0, 0);
+                            p = pclSpawn(PCL_SCORE, &s->spr.pos, &gVec3Zero, 0, 0);
                             scoreAdd(mult * 10);
                             break;
                         case 2:
-                            p = pclSpawn(0x18, &s->spr.pos, &gVec3Zero, 0, 0);
+                            p = pclSpawn(PCL_SCORE + 1, &s->spr.pos, &gVec3Zero, 0, 0);
                             scoreAdd(mult * 20);
                             break;
                         case 3:
-                            p = pclSpawn(0x19, &s->spr.pos, &gVec3Zero, 0, 0);
+                            p = pclSpawn(PCL_SCORE + 2, &s->spr.pos, &gVec3Zero, 0, 0);
                             scoreAdd(mult * 50);
                             break;
                         case 4:
-                            p = pclSpawn(0x1A, &s->spr.pos, &gVec3Zero, 0, 0);
+                            p = pclSpawn(PCL_SCORE + 3, &s->spr.pos, &gVec3Zero, 0, 0);
                             scoreAdd(mult * 100);
                             break;
                         default:
                             if (best == dPlayer) {
                                 pitch -= gComboPitchStep;
-                                p = pclSpawn(0x1A, &s->spr.pos, &gVec3Zero, 0, 0);
+                                p = pclSpawn(PCL_SCORE + 3, &s->spr.pos, &gVec3Zero, 0, 0);
                                 scoreAdd(mult * 100);
                             } else {
-                                p = pclSpawn(0x1B, &s->spr.pos, &gVec3Zero, 0, 0);
+                                p = pclSpawn(PCL_SCORE + 4, &s->spr.pos, &gVec3Zero, 0, 0);
                                 scoreAdd(mult * 500);
                             }
                             break;
@@ -402,7 +397,7 @@ static void garibsUpdate(void) {
                         p->act.pos.y += 6.0f;
                     }
                     if (mult == 2) {
-                        p = pclSpawn(0x1C, &s->spr.pos, &gVec3Zero, 0, 0);
+                        p = pclSpawn(PCL_SCORE + 5, &s->spr.pos, &gVec3Zero, 0, 0);
                         if (p != NULL) {
                             p->act.pos.y -= 2.0f;
                         }
@@ -509,10 +504,10 @@ static void collectsUpdate(void) {
                 gPlayerStats[PSTAT_CAST] = n->kind;
                 gPlayerStats[24] = n->kind;
                 if (gPlayer.otherGlove != 0 || gPlayerActor.stats->state == 0x21 || gBall.owner == &gPlayerActor ||
-                    gGameState[0].level == 0x29 || n->kind == POWERUP_DEATH || n->kind == POWERUP_FROG || n->kind == POWERUP_RBLADES) {
+                    gGameState[0].level == LEVEL_SPACE_BONUS || n->kind == POWERUP_DEATH || n->kind == POWERUP_FROG || n->kind == POWERUP_RBLADES) {
                     powerUpStart(n->kind, n->time);
                 } else {
-                    playerSetState(0x20);
+                    playerSetState(PLAYER_STATE_CAST);
                     gPlayer.unk556 = n->time;
                 }
             }
@@ -604,7 +599,7 @@ void powerUpStart(s32 kind, s32 time) {
         break;
     case POWERUP_STICKY:
         gPlayer.unk4E8 = 0;
-        gPlayerActor.flags |= 0xC000;
+        gPlayerActor.flags |= ACTOR_FLAG_SPIN | ACTOR_FLAG_CAP_3D;
         *D_8028FBB0[0] = gGloveTex[1]->pixels;
         *D_8028FBB0[1] = gGloveTex[1]->pixels;
         if (D_802902D0[0] != NULL) {
@@ -652,7 +647,7 @@ void powerUpStart(s32 kind, s32 time) {
         if (gBallState.growth != 0.0f) {
             actorThrowPieces(&gBall, D_8029F460, 8, 1.0f);
         }
-        gCheatsOn &= ~0x80;
+        gCheatsOn &= ~CHEAT_BIT(CHEAT_ENEMY_BALL);
     case POWERUP_BOWLING:
     case POWERUP_POWER:
     case POWERUP_BEARING:
@@ -674,7 +669,7 @@ void powerUpStart(s32 kind, s32 time) {
         gBall.col->spheres[0].unk1C = gBall.beh->sphereRadius;
         gBall.shadow->alphaTo = 0xFF;
         ballSetKind(kind - 6);
-        if (gGameState[0].level == 0x1C) {
+        if (gGameState[0].level == LEVEL_PREHIST_BOSS) {
             gBall.damping = 1.0f;
         } else {
             gBall.damping = gBall.beh->damping;
@@ -768,13 +763,13 @@ void powerUpEnd(s32 kind) {
         switch (kind) {
         case POWERUP_DEATH:
             gPlayerStats[PSTAT_POTION] = POWERUP_NONE;
-            gCheatsOn &= ~0x4000;
+            gCheatsOn &= ~CHEAT_BIT(CHEAT_DEATH_SPELL);
             gPlayer.unk1F8.model = NULL;
             actorUnlink(&gPlayer.unk1F8);
             break;
         case POWERUP_FROG:
             gPlayerStats[PSTAT_POTION] = POWERUP_NONE;
-            gCheatsOn &= ~0x8000;
+            gCheatsOn &= ~CHEAT_BIT(CHEAT_FROG_SPELL);
             gPlayer.unk1F8.model = NULL;
             actorUnlink(&gPlayer.unk1F8);
             break;
@@ -787,7 +782,7 @@ void powerUpEnd(s32 kind) {
             if (D_802902D0[1] != NULL) {
                 *D_802902D0[1] = gGloveTex[0]->palette;
             }
-            gPlayerActor.flags &= ~0xC000;
+            gPlayerActor.flags &= ~(ACTOR_FLAG_SPIN | ACTOR_FLAG_CAP_3D);
             gPlayer.unk4E4 = 0;
             gPlayerActor.targetRot.z = gPlayerActor.rot.z = 0.0f;
             colourPuffRing(&gPlayerActor.pos);
@@ -803,12 +798,12 @@ void powerUpEnd(s32 kind) {
             gPlayerActor.beh->moveSpeed = 7.0f;
             gPlayerActor.damping = 0.6f;
             D_8028FBCC = 0.6f;
-            gCheatsOn &= ~0x10000;
+            gCheatsOn &= ~CHEAT_BIT(CHEAT_HERCULES);
             colourPuffRing(&gPlayerActor.pos);
             break;
         case POWERUP_FAST:
             gPlayerActor.beh->moveSpeed = 7.0f;
-            gCheatsOn &= ~0x20000;
+            gCheatsOn &= ~CHEAT_BIT(CHEAT_SPEEDUP);
             gPlayerActor.beh->accel = 5.0f;
             gPlayer.unk2DC.model = NULL;
             actorUnlink(&gPlayer.unk2DC);
@@ -817,7 +812,7 @@ void powerUpEnd(s32 kind) {
         case POWERUP_BLADES:
             if (gPlayer.deathTimer == 0) {
                 if (gBall.owner == &gPlayerActor) {
-                    playerSetState(3);
+                    playerSetState(PLAYER_STATE_BALL);
                 } else {
                     playerToIdle();
                 }
@@ -825,8 +820,8 @@ void powerUpEnd(s32 kind) {
             gPlayerActor.beh->accel = gPlayerActor.beh->accel / 0.2;
             gPlayer.unk3C0.model = NULL;
             actorUnlink(&gPlayer.unk3C0);
-            gPlayerActor.flags |= 1;
-            gBall.flags |= 1;
+            gPlayerActor.flags |= ACTOR_FLAG_GRAVITY;
+            gBall.flags |= ACTOR_FLAG_GRAVITY;
             gPlayerActor.col->spheres[0].flags |= 0x20;
             col = gPlayerActor.col;
             col->spheres[0].unk00.y = 0.0f;
@@ -865,14 +860,14 @@ void powerUpEnd(s32 kind) {
             break;
         case POWERUP_BOOMER:
             gBallState.unk020.model = NULL;
-            gCheatsOn &= ~0x40000;
+            gCheatsOn &= ~CHEAT_BIT(CHEAT_BOOMERANG_BALL);
             actorUnlink(&gBallState.unk020);
             gBallState.unk1A = 0;
-            gBall.flags |= 1;
+            gBall.flags |= ACTOR_FLAG_GRAVITY;
             break;
         case POWERUP_VANISH:
             gBallState.unk020.model = NULL;
-            gCheatsOn &= ~0x80000;
+            gCheatsOn &= ~CHEAT_BIT(CHEAT_VANISH_BALL);
             actorUnlink(&gBallState.unk020);
             if (gBall.radius <= 0.1 && gPlayer.deathTimer == 0) {
                 powerUpEnd(POWERUP_POWER);
@@ -892,7 +887,7 @@ void powerUpEnd(s32 kind) {
                     gBall.pos = gPlayerActor.pos;
                     gBall.prevPos = gPlayerActor.pos;
                     gBall.carryPos = gPlayerActor.pos;
-                    playerSetState(3);
+                    playerSetState(PLAYER_STATE_BALL);
                 }
             }
             break;
@@ -950,19 +945,19 @@ __inline void gainLife(void) {
 
 void garibCollected(Vec3f *pos, s16 pitch, s16 sound) {
     sfxPlayAt(sound, pos, 100, pitch);
-    if (++gPlayerStats[1] % 10 == 0 && gPlayerStats[PSTAT_HEALTH] < 3) {
+    if (++gPlayerStats[PSTAT_GARIBS] % 10 == 0 && gPlayerStats[PSTAT_HEALTH] < 3) {
         gPlayerStats[PSTAT_HEALTH]++;
         gHudMeters[2].value = 0x800;
     }
-    if (gPlayerStats[1] % gDifficulties[gSaveSlots[gSaveSlotIndex].unk11].garibsPerLife == 0) {
+    if (gPlayerStats[PSTAT_GARIBS] % gDifficulties[gSaveSlots[gSaveSlotIndex].unk11].garibsPerLife == 0) {
         gainLife();
     }
     gHudMeters[0].value = 0x800;
-    if (gPlayerStats[1] == gGaribTotal) {
+    if (gPlayerStats[PSTAT_GARIBS] == gGaribTotal) {
         scoreAdd(5000);
         sfxPlayAt(0x110, &gPlayerActor.pos, 100, 0x80);
-        if (gPlayer.otherGlove == 0 && gGameState[0].level != 0x13
-            && gPlayerActor.stats->state != 0x14 && gPlayerActor.stats->state != 0x21
+        if (gPlayer.otherGlove == 0 && gGameState[0].level != LEVEL_CARNIVAL_BONUS
+            && gPlayerActor.stats->state != PLAYER_STATE_ON_BALL && gPlayerActor.stats->state != 0x21
             && playerHoldsBall() == 0 && gPlayerActor.owner == NULL) {
             animPlay(&gPlayerActor, 0xD, 0, 0, 0.0f);
             gPlayerActor.targetRot.y = gCamEye.rot.y;
@@ -983,9 +978,9 @@ void scoreAdd(s32 points) {
     s32 score;
 
     interval = gDifficulties[gSaveSlots[gSaveSlotIndex].unk11].scorePerLife;
-    score = gPlayerStats[0] + points;
-    if (score / interval > gPlayerStats[0] / interval) {
+    score = gPlayerStats[PSTAT_SCORE] + points;
+    if (score / interval > gPlayerStats[PSTAT_SCORE] / interval) {
         gainLife();
     }
-    gPlayerStats[0] = score;
+    gPlayerStats[PSTAT_SCORE] = score;
 }

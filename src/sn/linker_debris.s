@@ -648,15 +648,6 @@ gProfDisplay:
     .byte 0x72, 0x61, 0x69, 0x74, 0x73, 0x40, 0x44, 0x40
     .byte 0x40, 0x40, 0x40, 0x4D, 0x41, 0x45, 0x50
 
-/* 0x801EFD44, 2 bytes, behind landload.c .data, before light.c
- * .data. OBJECT DATA, not debris: landload.c's s16 at 0x801EFD44 (value
- * 0), which the .c declares extern. It can be defined there now (a gap piece
- * may start on any byte); until then it is placed here. */
-.section .objdata.801EFD44, "a"
-.globl gLandLastOp
-gLandLastOp:
-    .byte 0x00, 0x00
-
 /* 0x801EFD46, 10 bytes, behind landload.c .data, before light.c
  * .data. Text "uf@?$basic": a std::basic_* template name; MSVC C++ name
  * mangling. */
@@ -669,15 +660,6 @@ gLandLastOp:
 .section .debris.801EFD54, "a"
     .byte 0x65, 0x61, 0x6D, 0x62, 0x75, 0x66, 0x40, 0x44
     .byte 0x55, 0x3F, 0x24, 0x63
-
-/* 0x801EFDB8, 2 bytes, behind collect.c .data, before spike.c
- * .data. OBJECT DATA, not debris: collect.c's s16 at 0x801EFDB8 (value
- * 8), which the .c declares extern. It can be defined there now (a gap piece
- * may start on any byte); until then it is placed here. */
-.section .objdata.801EFDB8, "a"
-.globl gComboPitchStep
-gComboPitchStep:
-    .byte 0x00, 0x08
 
 /* 0x801EFDBA, 6 bytes, behind collect.c .data, before spike.c
  * .data. Text "@Z\0?se": MSVC C++ name mangling. */
@@ -696,15 +678,6 @@ gComboPitchStep:
 .section .debris.801F01A4, "a"
     .byte 0x58, 0x5A, 0x00, 0x3F, 0x75, 0x66, 0x6C, 0x6F
     .byte 0x77, 0x40, 0x3F, 0x24
-
-/* 0x801F0228, 6 bytes, behind nmetype.c .data, before shadow.c
- * .data. OBJECT DATA, not debris: nmetype.c's s16[3] at 0x801F0228 = {1,
- * 5, 15}, which the .c declares extern. It can be defined there now (a gap
- * piece may start on any byte); until then it is placed here. */
-.section .objdata.801F0228, "a"
-.globl D_801F0228
-D_801F0228:
-    .byte 0x00, 0x01, 0x00, 0x05, 0x00, 0x0F
 
 /* 0x801F022E, 2 bytes, behind nmetype.c .data, before shadow.c
  * .data. Text "ar". */
@@ -744,15 +717,6 @@ D_801F0228:
 .section .debris.801F20E4, "a"
     .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
     .byte 0x00, 0x00, 0x40, 0x10
-
-/* 0x801F2180, 1 byte, behind worldobj.c .data, before cheat.c
- * .data. OBJECT DATA, not debris: worldobj.c's u8 at 0x801F2180 (value
- * 0), which the .c declares extern. It can be defined there now (a gap piece
- * may start on any byte); until then it is placed here. */
-.section .objdata.801F2180, "a"
-.globl gWeatherDropSize
-gWeatherDropSize:
-    .byte 0x00
 
 /* 0x801F2181, 15 bytes, behind worldobj.c .data, before cheat.c
  * .data. Binary: 00 00 00 00 00 00 00 00 00 00 00 00 00 40 10

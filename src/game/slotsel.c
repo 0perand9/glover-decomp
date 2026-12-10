@@ -52,7 +52,6 @@ static s32 sSlotStickDelay = 8;
 static ScreenSpr sSlotSprites[6];
 static s32 sSlotAction;
 static s16 sSlotCopySrc;
-extern ScreenSpr     gMenuCursor;
 
 int  abs(int x);
 s32  sprintf(char *s, const char *fmt, ...);

@@ -80,9 +80,11 @@ THIS OBJECT'S .bss, vram 0x801F7D90..0x801F95BC, defined here at the top of
 the file (notes/code_8011C7F0_DATA.md). The block is one list in the order
 the file FIRST DECLARES its variables, and eight of them are `static`,
 which a header cannot declare ahead of the definition; so it stands above
-every other declaration of them, include/game.h included (include/game.h's second
-way out of its .bss rule; the header declares none of this file's .bss).
-The Slide type stands with it because gEolSlides needs it here.
+every other declaration of them, include/game.h included. Since the
+follow-up round (2026-12-10) include/game.h declares all twelve globals of
+the block, in definition order (var.py bss), below it.
+The Slide type gEolSlides needs here is in include/screen.h (driver's
+ruling, 2026-12-10: a header game.c includes above the block).
 
 WHICH ARE static, and why: notes/BSS_ALIGNMENT.md. A global of eight bytes
 or more lands on 8; a static on the largest power of two dividing its size,

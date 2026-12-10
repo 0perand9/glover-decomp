@@ -229,7 +229,6 @@ static f32 D_801ED65C = 2000000.0f;
 static f32 D_801ED660 = -3000.0f;
 static f32 D_801ED664 = -3.0f;
 static f32 D_801ED668 = 1200.0f;
-extern ScreenSpr  gPadSprites[];
 extern ScreenSpr  D_80289320;
 extern ScreenSpr  D_8028DA40[];
 extern ScreenSpr  D_8028F3D0[];
@@ -2030,9 +2029,9 @@ void debrisUpdate(ScreenDebris *p) {
             if ((f32)p->scaleTarget > D_801ED668 || p->scaleTarget < 100) {
                 p->scale = p->scaleTarget = D_801ED668;
             }
-            n = gWeather.unk0E >> 1;
+            n = gWeather.alphaSmall >> 1;
             p->alpha = p->alphaTarget = (f32)n + (f32)((255 - n) * p->scale) / D_801ED668;
-            p->velY = gWeather.unk11 * 0.25 + (f32)(gWeather.unk11 * p->scale) / D_801ED668;
+            p->velY = gWeather.velY * 0.25 + (f32)(gWeather.velY * p->scale) / D_801ED668;
         }
     }
 

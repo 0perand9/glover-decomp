@@ -252,6 +252,24 @@ struct Meter {
     /* 0x14 */ TextEntry *text;
 }; /* 0x18 */
 
+/* One line of the end-of-level summary (game.c's gEolSlides, seven of
+ * them): it waits `delay` ticks, then slides towards targetX (the first
+ * six start 200 off it, from the right when fromRight), carrying the ScreenSpr
+ * drawn on it (spr; NULL for a text-only line). A 2D screen element eased
+ * into place, as Meter is the HUD's, so it stands here with the screen's
+ * records. */
+struct Slide {
+    /* 0x00 */ f32   x;
+    /* 0x04 */ f32   y;
+    /* 0x08 */ f32   speed;
+    /* 0x0C */ s32   unk0C;
+    /* 0x10 */ f32   targetX;
+    /* 0x14 */ ScreenSpr *spr;
+    /* 0x18 */ s16   delay;
+    /* 0x1A */ s16   moving;
+    /* 0x1C */ s32   fromRight;
+}; /* 0x20 */
+
 /* The 0x18-byte record func_801C6270 (still assembly) fills in, two of
  * which an Backdrop holds at +0x18 and +0x30. Its 0x14-byte payload is written
  * by that callee (sw 0x0, sw 0x4, sh 0x8/0xA/0xC, sb 0xE/0xF, sh

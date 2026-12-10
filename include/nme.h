@@ -117,6 +117,9 @@ void nmeKill(Nme *o);
 void nmeReleaseBall(void);
 void nmeReleaseGlover(void);
 void nmeHit(Nme *o);
+void nmeLoadType(Nme *o, s32 type);
+void nmeChangeType(Nme *o, s32 type);
+void nmeUniqueModel(Actor *actor, s32 type);
 void nmeSpinParticles(Vec3f *pos);
 
 /* gNmeTypes[0].scale seen as a Vec3f array (an offset in
@@ -124,6 +127,8 @@ void nmeSpinParticles(Vec3f *pos);
 extern Vec3f D_801EFDE8[];
 extern u8 *gNmeModelNames[];   /* the model file per type; the type IS the index */
 extern s32 gNmeCount;          /* gNmes in use */
+extern NmeType gNmeTypes[];    /* the constants per type */
+extern GaribGp *gNmeGaribGroup;
 
 /* nme.c's .bss, all of it in its order (the .bss rule, include/README.md):
  * live enemies per type, the frog model, the enemies. */

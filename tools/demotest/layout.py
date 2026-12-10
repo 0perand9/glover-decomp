@@ -60,8 +60,11 @@ TRACKED = [
     ("sRandSeed", 4, 0), ("gPlayer", 0x5AC, 0), ("gPlayerActor", 0xE4, 0), ("gPlayerStats", 25 * 4, 4),
     ("gBall", 0xE4, 0), ("gCamera", 0x1D0, 0), ("gCamEye", 0xE4, 0), ("gNmes", 30 * 0x300, 0x300),
     ("gBullets", None, 0), ("gPcls", 120 * 0x120, 0x120), ("gActors", None, 0), ("gPlatList", None, 0),
-    ("gCollectList", None, 0), ("gSprs", None, 0), ("gScreenSprs", None, 0), ("gJalloc", 0x6418, 0x14),
+    ("gCollectList", 0x108, 0), ("gSprs", None, 0), ("gScreenSprs", None, 0), ("gJalloc", 0x6418, 0x14),
 ]
+# gCollectList's 0x108: the CollectList (0x104) and gLastGaribTotal[0] after
+# it, the extent the references were recorded with while that word was still
+# address-named (a None size skips D_ names).
 
 # Symbols put in a volatile class by name (a regular expression on the whole
 # name), with a size where the next symbol is not the end of the record.
@@ -83,10 +86,7 @@ VOLATILE = [
     ("audio", r"gAudioMgr", None),          # the audio manager thread's record
 ]
 
-# src/sn/linker_debris.s is not SN's: its data pieces are the game's variables
-# placed as linker debris (.objdata) and the unowned items, so they are game
-# (and stay game when a variable moves into its .c).
-OS_OBJ = re.compile(r"(^|/)(libultra|libaudio|libgcc|sp|sn|rsp)/(?!linker_debris\.)")
+OS_OBJ = re.compile(r"(^|/)(libultra|libaudio|libgcc|sp|sn|rsp)/")
 # The audio thread's side of the game: the objects that define these (the
 # sound player and its message queue, the audio manager and the synthesizer
 # globals, the effects) are 'audio', whatever the files are called. The audio
@@ -351,7 +351,11 @@ class Layout:
         for s, e in self.static:
             paint(s, e, "static")
         for s, e, o in self.writable:
-            paint(s, e, "os" if OS_OBJ.search(o) else "audio" if o in self.audio_objs else "game")
+            # linker_debris.o's writable pieces are game variables waiting for
+            # their .c (.objdata) or unowned game data, not SN's: as "game",
+            # a piece moving into its object's .data changes no class.
+            paint(s, e, "game" if o.endswith("linker_debris.o") else
+                  "os" if OS_OBJ.search(o) else "audio" if o in self.audio_objs else "game")
         if heap:
             paint(heap[0], heap[1], "heap")
         for s, e, cls in self._volatile_pieces():

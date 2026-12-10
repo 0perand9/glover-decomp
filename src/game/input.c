@@ -495,7 +495,7 @@ void playerControls(void) {
         gGameState[0].level != LEVEL_SPACE_BOSS_2 &&
         (gPlayerActor.col->onGround || gPlayerActor.stats->state == PLAYER_STATE_EDGE_HANG || gPlayerActor.stats->state == PLAYER_STATE_LEDGE_GRAB ||
          (gBall.owner == &gPlayerActor &&
-          (gBall.col->onGround || ((gBall.flags & 0x200000) && gBall.stats->unk09)))) &&
+          (gBall.col->onGround || ((gBall.flags & 0x200000) && gBall.stats->waterState)))) &&
         (gControlMode == CONTROL_MODE_NORMAL || gControlMode == CONTROL_MODE_BALL_CAM)) {
         if (gPads[gPadPort].pressed[PAD_CUP]) {
             lookViewEnter();

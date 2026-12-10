@@ -87,19 +87,11 @@ typedef union Vec3fA {
 static void puzzleAdd(Puzzle *n);
 static void actionsStep(ActionList *l);
 static void actionsStart(ActionList *l);
-struct StatsTrig;
 
-extern Fog gFog;
-extern NmeType gNmeTypes[];
-
-Plat *platFind(s32 id);
 void ambSndUnlink(AmbSnd *n);
 void ambSndAddAt(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7, s16 arg8,
                    f32 arg9);
-void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
-void cameoStart(s32 arg0);
-Water *waterFind(s32 id);
-void nmeLoadType(Nme *o, s32 type);
+void pclBurst(Vec3f *pos, s32 n, s16 kind);
 f32 atan2Table(f32 y, f32 x);
 
 static void actionDo(Action *a);
@@ -342,7 +334,7 @@ static void actionDo(Action *a) {
         break;
     case 38:
         D_801EFCFC = 0;
-        gBall.flags |= 0x19;
+        gBall.flags |= ACTOR_FLAG_GRAVITY | ACTOR_FLAG_HIT_ACTORS | ACTOR_FLAG_HIT_WORLD;
         break;
     case ACTION_CAM_DIST:
         gCamDist = a->value;
@@ -394,14 +386,14 @@ static void actionDo(Action *a) {
         }
         break;
     case ACTION_CAM_MARK:
-        if (gPlayerActor.stats->warp == NULL && gControlMode != 0 && gPlayer.unk508->rest->countdown == 0) {
+        if (gPlayerActor.stats->warp == NULL && gControlMode != CONTROL_MODE_LOOK && gPlayer.unk508->rest->countdown == 0) {
             gPuzzleCamPos = a->args.vec;
             gCamZoomLocked = 1;
             gPuzzleCamFrame = gModeFrames;
         }
         break;
     case ACTION_CAM_SHOT:
-        if (gCamera.shotTimer == 0 && gPlayerActor.stats->warp == NULL && gControlMode != 0 &&
+        if (gCamera.shotTimer == 0 && gPlayerActor.stats->warp == NULL && gControlMode != CONTROL_MODE_LOOK &&
             gPlayer.unk508->rest->countdown == 0) {
             if (gModeFrames == gPuzzleCamFrame) {
                 camFixedShot(gPuzzleCamPos.x, gPuzzleCamPos.y, gPuzzleCamPos.z, &a->args.vec, &gVec3Zero, a->value,
@@ -430,7 +422,7 @@ static void actionDo(Action *a) {
                     gNmeTypes[gNmes[i].actor.kind].scale;
                 actorLink(&gNmes[i].actor);
                 pclBurst(&gNmes[i].actor.pos, 6, 0x13);
-                if (gGameState[0].level == 15) {
+                if (gGameState[0].level == LEVEL_CARNIVAL_1) {
                     screenFadeSet(0xFF, 0, 0, 0xF5, -0x1E);
                 }
             }
@@ -543,8 +535,8 @@ static void actionDo(Action *a) {
                 }
                 switch (a->kind) {
                 case ACTION_CARRY:
-                    p->unk5C = a->args.vec;
-                    if (sqrtf(p->unk5C.x * p->unk5C.x + p->unk5C.y * p->unk5C.y + p->unk5C.z * p->unk5C.z) != 0.0f) {
+                    p->carry = a->args.vec;
+                    if (sqrtf(p->carry.x * p->carry.x + p->carry.y * p->carry.y + p->carry.z * p->carry.z) != 0.0f) {
                         p->flags |= PLAT_FLAG_CARRIES;
                     } else {
                         p->flags &= ~PLAT_FLAG_CARRIES;
@@ -624,10 +616,10 @@ static void actionDo(Action *a) {
                         }
                     }
                     if (a->flags & ACTION_FLAG_TELEPORT) {
-                        p->tele->on = a->value;
+                        p->tele->live = a->value;
                     }
                     if (a->flags & ACTION_FLAG_CATAPULT) {
-                        p->cat->unk14 = a->value;
+                        p->cat->on = a->value;
                     }
                     if (a->flags & ACTION_FLAG_HARMFUL) {
                         if (a->value != 0.0f) {
@@ -655,9 +647,9 @@ static void actionDo(Action *a) {
                     break;
                 case ACTION_FALLS:
                     if (a->value != 0.0f) {
-                        p->act.flags |= 1;
+                        p->act.flags |= ACTOR_FLAG_GRAVITY;
                     } else {
-                        p->act.flags &= ~1;
+                        p->act.flags &= ~ACTOR_FLAG_GRAVITY;
                     }
                     break;
                 case ACTION_CAM_SHOT_PLAT:
@@ -896,7 +888,7 @@ static s32 conditionTest(Condition *c) {
                 if ((c->value == 0 && gPlayerActor.col->plats[1] == p && gPlayerActor.col->plats[0] != p) ||
                     (gPlayerActor.col->plats[0] == p && gPlayerActor.col->plats[1] != p &&
                      (c->value == 1 ||
-                         (c->value == 2 && gPlayer.stateFrames < 3 && gPlayerActor.stats->state == 0x13)))) {
+                         (c->value == 2 && gPlayer.stateFrames < 3 && gPlayerActor.stats->state == PLAYER_STATE_POUND_LAND)))) {
                     return 1;
                 }
                 return 0;

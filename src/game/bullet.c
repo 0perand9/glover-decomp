@@ -25,6 +25,7 @@
 #include "ball.h"
 #include "bullet.h"
 #include "camera.h"
+#include "cheat.h"
 #include "collect.h"
 #include "collide.h"
 #include "debug.h"
@@ -45,6 +46,7 @@
 #include "player.h"
 #include "records.h"
 #include "screen.h"
+#include "sequencer.h"
 #include "shadow.h"
 #include "sound.h"
 #include "texbank.h"
@@ -71,7 +73,6 @@ extern WidgetDesc gPclSprites[];
 /* The kinds' per-frame and on-hit routines, defined below. */
 static void bulletBoltEnd(Actor *b);
 static void bulletGball25End(Actor *b);
-void bulletMissileEnd(Actor *b);
 static void bulletCannonEnd(Actor *b);
 static void bulletPre1toothEnd(Actor *b);
 static void bulletSoundEnd(Actor *b);
@@ -107,17 +108,17 @@ BulletList gBullets;
  * names a particle texture. nme.c and levelcode.c reach [4] and [10] through
  * offsets in linker_scripts/hardcoded_syms.txt. */
 WidgetDesc gBulletSprites[11] = {
-    { (WidgetSub *)&gPclTex[7], 0, 4, 255, 255, 56, 16, 0, 0 },
-    { (WidgetSub *)&gPclTex[8], 0, 3, 255, 160, 192, 192, 1, 0 },
-    { (WidgetSub *)&gPclTex[11], 0, 3, 255, 200, 160, 160, 1, 0 },
-    { (WidgetSub *)&gPclTex[1], 16, 2, 200, 32, 128, 128, 1, 0 },
-    { (WidgetSub *)&gPclTex[16], 0, 4, 255, 255, 48, 48, 0, 0 },
-    { (WidgetSub *)&gPclTex[17], 0, 5, 160, 160, 16, 48, 1, 0 },
-    { (WidgetSub *)&gPclTex[1], 64, 2, 190, 100, 128, 128, 1, 0 },
-    { (WidgetSub *)&gPclTex[20], 0, 5, 140, 20, 25, 120, 1, 0 },
-    { (WidgetSub *)&gPclTex[21], 32, 2, 200, 30, 40, 80, 1, 0 },
-    { (WidgetSub *)&gPclTex[25], 0, 0, 255, 255, 64, 64, 0, 0 },
-    { (WidgetSub *)&gPclTex[32], 0, 1, 160, 160, 32, 32, 1, 0 },
+    { (WidgetSub *)&gPclTex[7], 0, SPR_ANIM_RANDOM_LOOP, 255, 255, 56, 16, 0, 0 },
+    { (WidgetSub *)&gPclTex[8], 0, SPR_ANIM_PINGPONG, 255, 160, 192, 192, 1, 0 },
+    { (WidgetSub *)&gPclTex[11], 0, SPR_ANIM_PINGPONG, 255, 200, 160, 160, 1, 0 },
+    { (WidgetSub *)&gPclTex[1], 16, SPR_ANIM_ONCE, 200, 32, 128, 128, 1, 0 },
+    { (WidgetSub *)&gPclTex[16], 0, SPR_ANIM_RANDOM_LOOP, 255, 255, 48, 48, 0, 0 },
+    { (WidgetSub *)&gPclTex[17], 0, SPR_ANIM_STILL, 160, 160, 16, 48, 1, 0 },
+    { (WidgetSub *)&gPclTex[1], 64, SPR_ANIM_ONCE, 190, 100, 128, 128, 1, 0 },
+    { (WidgetSub *)&gPclTex[20], 0, SPR_ANIM_STILL, 140, 20, 25, 120, 1, 0 },
+    { (WidgetSub *)&gPclTex[21], 32, SPR_ANIM_ONCE, 200, 30, 40, 80, 1, 0 },
+    { (WidgetSub *)&gPclTex[25], 0, SPR_ANIM_OFF, 255, 255, 64, 64, 0, 0 },
+    { (WidgetSub *)&gPclTex[32], 0, SPR_ANIM_LOOP, 160, 160, 32, 32, 1, 0 },
 };
 /* The thirty bullet kinds (BulletKind). Four members are reached elsewhere in
  * this file and in nmetype.c through offsets in hardcoded_syms.txt;
@@ -280,7 +281,11 @@ BulletKind gBulletKinds[30] = {
 s16 D_801F19B0 = 10;
 s16 D_801F19B2 = 4;
 static s32 sEffectTime = 600;
-/* include/bullet.h declares both. */
+/* Live bullets of two kind pairs (bulletLink counts them up, bulletFree
+ * down): BULLET_BUBBLE2 and BULLET_GBALL2, then BULLET_BUBBLE1 and
+ * BULLET_SPIDERBOMB. nmetype.c and levelcode.c cap their firing by them.
+ * Unnamed: nothing shows what the pairing stands for. include/bullet.h
+ * declares both. */
 s32 D_801F19B8 = 0;
 s32 D_801F19BC = 0;
 /* The palette, two colours an entry; a player's bullet is tinted by entry
@@ -332,42 +337,26 @@ static f32 D_801F1A84 = 0.75f;
 
 extern f32 D_801F1998;
 
-void pclRing(Vec3f *arg0, s32 arg1, f32 arg2);
-void pclRingRandom(Vec3f *arg0, s32 arg1, f32 arg2);
-void pclBurst(Vec3f *arg0, s32 arg1, s32 arg2);
-s32 waterTestActor(Actor *arg0, Water *arg1, s32 arg2);
-void powerUpEnd(s32 arg0);
-void powerUpStart(s16 arg0, s32 arg1);
-void scoreAdd(s32 arg0);
-void gainLife(void);
-void garibCollected(Vec3f *pos, s16 arg1, s16 arg2);
+void pclBurst(Vec3f *pos, s32 n, s16 kind);
+void powerUpStart(s32 kind, s32 time);
 f32 sqrtf(f32 x);
 
-/* arg3 is an f32, and o32 puts the fourth argument in $a3 as a word, which is
- * why the ROM materialises the constant with lui (plus ori when the low half
- * is non-zero) instead of loading it from a pool. Getting the prototype lost
- * makes cc1 pass a double instead: two swc1 to the stack and a pooled
- * constant, 0/11. */
-void pclRingScaled(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
-void actorSquash(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
+/* pclRingScaled (particle.h): its arg3 is an f32, and o32 puts the fourth
+ * argument in $a3 as a word, which is why the ROM materialises the constant
+ * with lui (plus ori when the low half is non-zero) instead of loading it
+ * from a pool. Without the prototype cc1 passes a double instead: two swc1 to
+ * the stack and a pooled constant, 0/11. */
 
-void bulletMissileEnd(Actor *b);
 static void bulletFindTarget(Bullet *b, Vec3f *pos);
 static void bulletHit(Bullet *b, Actor *t);
 /* Still assembly (actor.c); main.c hands it the three
  * actors. */
 void actorUpdate(Actor *a);
-void nmeAddEffectTime(Actor *t, s16 effect, s16 delta);
-void gloverAddEffectTime(s16 effect);
-void ballDestroy(void);
-void ballHit(void);
 extern s16 D_801F18CE;
 f32 atan2Table(f32 y, f32 x);
-void sndSetPitch(s32 arg0, f32 arg1);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
-extern Texture *gTexBlastRing;
 
 /* Same forced chained assignment as footprintListInit; see the note there. */
 void bulletListInit(void) {
@@ -469,9 +458,9 @@ Bullet *bulletFire(Actor *src, s16 kind, s16 flash) {
         b = bulletNew(kind);
         b->act.owner = src;
         if (src == &gPlayerActor) {
-            b->effect = gPlayerStats[23];
+            b->effect = gPlayerStats[PSTAT_CAST];
             b->unk163 = gPlayerStats[24];
-            gPlayerStats[23] = 0xF;
+            gPlayerStats[PSTAT_CAST] = 0xF;
             b->unk15E = gPlayer.unk556;
         } else {
             b->effect = 0xF;
@@ -498,7 +487,7 @@ Bullet *bulletFire(Actor *src, s16 kind, s16 flash) {
             b->act.pos.y += off.y;
             b->act.pos.z += off.z;
         } else {
-            if (src == &gPlayerActor && gPlayerActor.stats->state == 0x2A) {
+            if (src == &gPlayerActor && gPlayerActor.stats->state == PLAYER_STATE_LOCATE) {
                 off.x = 0.0f;
                 off.y = 2.0f;
                 off.z = 8.0f;
@@ -945,7 +934,7 @@ static void bulletSnowballEnd(Actor *b) {
     Blk *blk;
 
     if (gPlayer.ridden == b) {
-        func_80173F6C(1);
+        playerRelease(1);
         blk = &D_80290300;
         gCamera.follow = &blk->unk00C;
         gCamera.lead = blk->unk030;
@@ -958,7 +947,7 @@ static void bulletSnowballEnd(Actor *b) {
 
 static void bulletRingEnd(Actor *b) {
     if (randInt(10) < 5) {
-        if (gGameState[0].level == 13) {
+        if (gGameState[0].level == LEVEL_ATLANTIS_BOSS) {
             if (randInt(10) < 5) {
                 sfxPlayAt(2, &b->pos, 0x50, 0x96);
             }
@@ -968,10 +957,10 @@ static void bulletRingEnd(Actor *b) {
 }
 
 static void bulletPuffEnd(Actor *b) {
-    Pcl *p = pclSpawn(0xB, &b->prevPos, &gVec3Zero, 0, 0);
+    Pcl *p = pclSpawn(PCL_FARDUS4, &b->prevPos, &gVec3Zero, 0, 0);
 
     if (p != NULL) {
-        p->spr.anim.desc.mode = 2;
+        p->spr.anim.desc.mode = SPR_ANIM_ONCE;
         p->spr.scaleX = p->spr.scaleX * 3;
         p->spr.scaleY = p->spr.scaleY * 3;
         p->act.timer = 0;
@@ -1002,7 +991,7 @@ static void bulletStingEnd(Actor *b) {
         vel.y = 10.0f;
         vel.z = 0.0f;
         vec3RotateY(&vel, &vel, t);
-        o = pclSpawn(2, &b->pos, &vel, 0, 0);
+        o = pclSpawn(PCL_PLAT, &b->pos, &vel, 0, 0);
         if (o != NULL) {
             /* 0xFF and 0x64 recur every iteration past a call, so the compiler
              * hoists them into callee-saved $s3/$s1 as loop invariants. */
@@ -1019,8 +1008,8 @@ static void bulletStingEnd(Actor *b) {
      * their low 16 bits are zero. */
     blastAt(&b->pos, D_801F1A50, D_801F1A54, (Nme *) b->owner, 25.0f, 0.2f);
     quakeStartAt(&b->pos, 0xE, 500.0f, 250.0f, 1, 3);
-    pclSpawn(0xE, &b->pos, &gVec3Zero, 0, 0);
-    pclSpawn(0xF, &b->pos, &gVec3Zero, 0, 0);
+    pclSpawn(PCL_POPA, &b->pos, &gVec3Zero, 0, 0);
+    pclSpawn(PCL_POPB, &b->pos, &gVec3Zero, 0, 0);
 }
 
 static s32 bulletMissileUpdate(Bullet *o) {
@@ -1150,15 +1139,15 @@ static s32 bulletGball22Update(Bullet *self) {
                         scoreAdd(500);
                         p->state = 0;
                         sprUnlink(&p->spr);
-                        pclSpawn(5, &p->spr.pos, &gVec3Zero, 0, 0);
-                        pclSpawn(0x1B, &p->spr.pos, &gVec3Zero, 0, 0);
+                        pclSpawn(PCL_BSTAR, &p->spr.pos, &gVec3Zero, 0, 0);
+                        pclSpawn(PCL_SCORE + 4, &p->spr.pos, &gVec3Zero, 0, 0);
                     } else {
                         garibCollected(&p->spr.pos, 0x80, 0x8C);
                         scoreAdd(10);
                         p->state = 0;
                         sprUnlink(&p->spr);
-                        pclSpawn(5, &p->spr.pos, &gVec3Zero, 0, 0);
-                        pclSpawn(0x17, &p->spr.pos, &gVec3Zero, 0, 0);
+                        pclSpawn(PCL_BSTAR, &p->spr.pos, &gVec3Zero, 0, 0);
+                        pclSpawn(PCL_SCORE, &p->spr.pos, &gVec3Zero, 0, 0);
                     }
                 }
             }
@@ -1188,7 +1177,7 @@ static s32 bulletSnowballUpdate(Bullet *o) {
             o->act.flags |= 0x40000000;
             func_801B13CC();
         } else {
-            if (gBallState.growth == 0.0f && !(gCheatsOn & 0x80) &&
+            if (gBallState.growth == 0.0f && !(gCheatsOn & CHEAT_BIT(CHEAT_ENEMY_BALL)) &&
                 gBallState.kind != 6) {
                 powerUpStart(0xB, 1);
             }
@@ -1205,7 +1194,7 @@ static s32 bulletSnowballUpdate(Bullet *o) {
         gPlayer.rideOffset.z = 13.0f;
         gPlayerActor.owner = &o->act;
         gPlayer.unk16 = 3;
-        gPlayer.unk502 = 0;
+        gPlayer.releaseTimer = 0;
         gPlayer.unk23 = 0;
         gPlayer.rideSphere = -1;
         gPlayer.ridden = &o->act;
@@ -1315,7 +1304,7 @@ static s32 bulletBombUpdate(Bullet *b) {
             }
             screenFadeSet(r, g, bl, b->act.timer / D_801F1A6C * 255.0f, -30);
         }
-        if (gGameState[0].level == 40) {
+        if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
             b->act.scale.x += D_801F1A64 * 2 / (D_801F1A6C * D_801F1A70 - b->act.timer);
             b->act.timer--;
         } else {
@@ -1326,7 +1315,7 @@ static s32 bulletBombUpdate(Bullet *b) {
         b->act.alpha = b->act.timer / D_801F1A6C * 100.0f;
         b->act.rot.y = angleWrap(b->act.rot.y + 0.2);
         eulerToQuat(&b->act.orient, &b->act.rot.x);
-        if (gGameState[0].level != 40) {
+        if (gGameState[0].level != LEVEL_SPACE_BOSS_2) {
         d1.x = gPlayerActor.pos.x - b->act.pos.x;
         d1.y = gPlayerActor.pos.y - b->act.pos.y;
         d1.z = gPlayerActor.pos.z - b->act.pos.z;
@@ -1366,7 +1355,7 @@ static s32 bulletBombUpdate(Bullet *b) {
 static s32 bulletWaterUpdate(Bullet *o) {
     Water *p;
 
-    if (gGameState[0].level == 13) {
+    if (gGameState[0].level == LEVEL_ATLANTIS_BOSS) {
         if (o->act.pos.y < sWaterKillY) {
             o->act.timer = 1;
         }
@@ -1460,7 +1449,7 @@ static s32 bulletBubble2Update(Bullet *b) {
                 gPlayerActor.vel.z *= 0.6;
                 gPlayerActor.vel.y = b->act.vel.y;
             }
-            if (gPlayerActor.stats->state == 0x13 && gPlayer.stateFrames == 1) {
+            if (gPlayerActor.stats->state == PLAYER_STATE_POUND_LAND && gPlayer.stateFrames == 1) {
                 actorSquash(&b->act, &gUpAxisAngle.xyz, 3.0f, b->act.beh->squashMax);
                 b->act.stats->squashFrame = b->act.beh->squashFreq * -3.141592654 / 10.0;
                 b->act.alpha = 200;
@@ -1478,7 +1467,7 @@ static s32 bulletBubble2Update(Bullet *b) {
                 b->act.vel.y += bob;
             }
         } else if (dist < b->act.radius + gPlayerActor.radius) {
-            if (gPlayerActor.stats->state == 0x12 || gPlayerActor.stats->state == 0x13) {
+            if (gPlayerActor.stats->state == PLAYER_STATE_POUND || gPlayerActor.stats->state == PLAYER_STATE_POUND_LAND) {
                 gPlayer.unk55C |= 1;
             }
             if (gBall.owner == &gPlayerActor && gPlayer.unk23 == 0) {
@@ -1495,7 +1484,7 @@ static s32 bulletBubble2Update(Bullet *b) {
             b->act.vel.y = d.y + gPlayerActor.vel.y;
             b->act.vel.z = d.z + gPlayerActor.vel.z;
             vec3Negate(&d);
-            if (gPlayerActor.stats->state == 0x12) {
+            if (gPlayerActor.stats->state == PLAYER_STATE_POUND) {
                 gPlayerActor.vel = d;
             } else {
                 vecXZAccScaled(&gPlayerActor.vel, &d, 0.2f);
@@ -1536,13 +1525,13 @@ static s32 bulletStingUpdate(Bullet *b) {
         pos.x += b->act.pos.x;
         pos.y += b->act.pos.y;
         pos.z += b->act.pos.z;
-        pclSpawn(1, &pos, &vel, 0, 0);
+        pclSpawn(PCL_SMK, &pos, &vel, 0, 0);
     } else {
         vel = b->act.vel;
         vel.x = vel.x * 0.7;
         vel.y = vel.y * 0.7;
         vel.z = vel.z * 0.7;
-        pclSpawn(1, &b->act.pos, &vel, 0, 0);
+        pclSpawn(PCL_SMK, &b->act.pos, &vel, 0, 0);
     }
     return 0;
 }
@@ -1580,7 +1569,7 @@ void bulletUpdateAll(void) {
             }
         }
         if (b->act.flags & 0x200000) {
-            b->act.stats->unk09 = 0;
+            b->act.stats->waterState = 0;
             for (p = gWaters.sentinel.prev; p != &gWaters.sentinel; p = p->prev) {
                 if (boxContains(&p->box, &b->act.pos) != 0) {
                     waterTestActor(&b->act, p, 1);
@@ -1614,7 +1603,7 @@ void bulletUpdateAll(void) {
             bulletHit(b, b->act.owner);
             continue;
         }
-        if (gGameState[0].level != 40 && !(b->act.flags & 8)) {
+        if (gGameState[0].level != LEVEL_SPACE_BOSS_2 && !(b->act.flags & 8)) {
             if (b->act.flags & 0x20000) {
                 if (vec3DistSq(&gPlayerActor.pos, &b->act.pos) <=
                     (gPlayerActor.radius + b->act.radius) * (gPlayerActor.radius + b->act.radius)) {
@@ -1668,7 +1657,7 @@ void bulletUpdateAll(void) {
             d.z = 0.0f;
             d.y = 0.0f;
             vec3RotateY(&d, &d, randInt(7));
-            func_801AE2E8(10, &b->act.prevPos, &d, b->unk163);
+            pclSpawnShort(PCL_FARDUS, &b->act.prevPos, &d, b->unk163);
         }
         if (b->target == NULL) {
             continue;
@@ -1887,7 +1876,7 @@ void nmeAddEffectTime(Actor *t, s16 effect, s16 delta) {
         gNmes[t->stats->enemyIndex].ai.effectTime[effect] += delta;
         switch (effect) {
         case NME_EFFECT_FROG:
-            if (gGameState[0].level == 0x17) {
+            if (gGameState[0].level == LEVEL_PIRATES_BOSS) {
                 if (t->kind == NME_SPANK) {
                     t->col->spheres[7].unk1C = t->beh->sphereRadius;
                     gNmes[t->stats->enemyIndex].ai.effectTime[effect] = 0;
@@ -1976,7 +1965,7 @@ void nmeEffectEnd(Nme *o, s16 effect) {
 /* The parameter really is s16 here -- the ROM sign-extends it with sll/sra
  * before the compare. Contrast waterFind, where an s16 parameter is
  * excluded because the sign extension would steal a delay slot. */
-void func_801AE204(s16 effect) {
+void gloverEffectEnd(s16 effect) {
     if (effect == 2) {
         if (gPlayer.otherGlove != 0) {
             playerRestoreGlove();
@@ -1993,7 +1982,7 @@ void bulletFreeHoming(void) {
     for (n = gBullets.sentinel.prev; n != &gBullets.sentinel; n = next) {
         next = n->prev;
         if (n->target == &gPlayerActor || n->target == &gBall ||
-            gGameState[0].level == 0x1C) {
+            gGameState[0].level == LEVEL_PREHIST_BOSS) {
             bulletFree(n);
         }
     }
@@ -2001,7 +1990,7 @@ void bulletFreeHoming(void) {
 
 /* A particle of kind `kind` with a short life, sunk by 5. arg3 is not read,
  * but all four callers load it (notes/matching/bullet.md). */
-void func_801AE2E8(s16 kind, Vec3f *pos, Vec3f *vel, s32 arg3) {
+void pclSpawnShort(s16 kind, Vec3f *pos, Vec3f *vel, s32 arg3) {
     Pcl *p = pclSpawn(kind, pos, vel, 0, 0);
 
     if (p != NULL) {
@@ -2015,7 +2004,7 @@ void func_801AE2E8(s16 kind, Vec3f *pos, Vec3f *vel, s32 arg3) {
 void bulletFlash(Vec3f *pos) {
     Pcl *p;
 
-    p = pclSpawn(9, pos, &gVec3Zero, 0, 0);
+    p = pclSpawn(PCL_SFAIR, pos, &gVec3Zero, 0, 0);
     if (p != NULL) {
         p->spr.r = 0;
         p->spr.g = 0xA0;
@@ -2023,19 +2012,19 @@ void bulletFlash(Vec3f *pos) {
         p->spr.scaleX = p->spr.scaleX * 4;
         p->spr.scaleY = p->spr.scaleY * 4;
         p->spr.anim.desc.scaleEnd = p->spr.anim.desc.scaleEnd * 0.5;
-        p->spr.anim.desc.mode = 5;
+        p->spr.anim.desc.mode = SPR_ANIM_STILL;
         p->act.timer = 12;
         p->life = 12;
         p->spr.anim.life = 6;
         p->spr.anim.desc.life = 6;
         p->spr.anim.desc.scaleStart = p->spr.anim.desc.scaleStart * 4;
     }
-    p = pclSpawn(0xB, pos, &gVec3Zero, (s32)&p->spr, 0);
+    p = pclSpawn(PCL_FARDUS4, pos, &gVec3Zero, (s32)&p->spr, 0);
     if (p != NULL) {
         p->spr.scaleX = p->spr.scaleX * 4;
         p->spr.scaleY = p->spr.scaleY * 4;
         p->spr.anim.desc.scaleEnd = p->spr.anim.desc.scaleEnd * 0.5;
-        p->spr.anim.desc.mode = 5;
+        p->spr.anim.desc.mode = SPR_ANIM_STILL;
         p->act.timer = 12;
         p->life = 12;
         p->spr.anim.life = 6;

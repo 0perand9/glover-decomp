@@ -23,8 +23,10 @@
 #include "bullet.h"
 #include "cameo.h"
 #include "camera.h"
+#include "cheat.h"
 #include "collect.h"
 #include "collide.h"
+#include "crc.h"
 #include "debug.h"
 #include "draw.h"
 #include "game.h"
@@ -94,13 +96,13 @@ enum LandOp {
     LAND_OP_DEST             = 0x65, /* "Plat_Dest" */
     LAND_OP_PATH_REVERSES    = 0x66,
     LAND_OP_CRUMB            = 0x67, /* "Plat_Crumb" */
-    LAND_OP_CARRY            = 0x68, /* Plat.unk5C, PLAT_FLAG_CARRIES */
+    LAND_OP_CARRY            = 0x68, /* Plat.carry, PLAT_FLAG_CARRIES */
     LAND_OP_CATAPULT         = 0x69, /* "Plat_Cat" */
     LAND_OP_SURFACE          = 0x6A, /* every collision plane's surface kind */
     LAND_OP_POINT            = 0x6B, /* a "Path_Point" (POINTS) */
     LAND_OP_MAX_SPEED        = 0x6C,
     LAND_OP_PATH_ACCEL       = 0x6D,
-    LAND_OP_BOUNCE           = 0x6E, /* Plat.unk74 (bounce axes) and unk70 (bounce factor) */
+    LAND_OP_BOUNCE           = 0x6E, /* Plat.bounceAxes and bounce (the factor) */
     LAND_OP_ID               = 0x6F,
     LAND_OP_SPRING           = 0x70, /* a spin with a spring back to rest, and a "Blur" */
     LAND_OP_PARENTTAG        = 0x71,
@@ -145,7 +147,7 @@ enum LandOp {
     LAND_OP_NME_CONDITIONAL  = 0x9B, /* nmeAddConditional */
     LAND_OP_NME_ATTACK       = 0x9C, /* nmeAddAttack */
     LAND_OP_FALLS            = 0x9D, /* actor flag 1: platMove drops it under gravity */
-    LAND_OP_CARRY_PULL       = 0x9E, /* Plat.unk5C and unk68 (the pull) */
+    LAND_OP_CARRY_PULL       = 0x9E, /* Plat.carry and pull */
     LAND_OP_SELF_RIGHTING    = 0x9F,
     LAND_OP_WATER            = 0xA0, /* "Water" and its "Wtr_Actor" */
     LAND_OP_NME_BOUNDS       = 0xA1,
@@ -155,7 +157,7 @@ enum LandOp {
     LAND_OP_FOG              = 0xA5,
     LAND_OP_POSITION         = 0xA6,
     LAND_OP_START_STOP       = 0xA7,
-    LAND_OP_EXIT             = 0xA8, /* Plat.unk18, the exit kind */
+    LAND_OP_EXIT             = 0xA8, /* Plat.exitKind */
     LAND_OP_GRAVITY          = 0xA9,
     LAND_OP_CAMEO            = 0xAA, /* "Cameo" */
     LAND_OP_CAMEO_INST       = 0xAB, /* "CameoInst" */
@@ -185,8 +187,6 @@ enum LandOp {
  * at +0x74 (collide.c's ObjPlane, `surf`). */
 typedef struct ObjPlane { Vec3f n; f32 d; u8 pad10[0x64]; u8 surf; u8 pad75[3]; } PolyInfo;
 
-struct PlatTele;
-
 /* The level's "Buzzer" (0x80 bytes) as the loader fills it: worldobj.c's
  * BuzzerNode, in this file's own view (its halfwords' signedness differs). */
 typedef struct Buzzer {
@@ -213,8 +213,6 @@ typedef struct Buzzer {
     /* 0x58 */ u8    unk58[0x1C];
     /* 0x74 */ Vec3f unk74;
 } Buzzer;
-
-extern void cameoLink(Seq *c);
 
 extern f32 func_801C4040(f32 a);
 extern f32 func_801C6000(f32 a);
@@ -257,8 +255,8 @@ u8 gLandModelName[8];
 static s16 gCamColSphCount;
 static s16 gLandChainCount;
 /* The opcode that made the last object (a platform, a land or background
- * actor, a vent), for the opcodes that modify "the last object". An s16 off
- * a word boundary, so it is defined in src/sn/linker_debris.s. */
+ * actor, a vent), for the opcodes that modify "the last object". Defined
+ * below, the last of this object's .data. */
 extern s16 gLandLastOp;
 
 extern s32 sprintf(void *buf, void *fmt, ...);
@@ -276,21 +274,10 @@ static s32 landOpPlatPath(s16 op, u8 **ppArg, Plat *platArg);
 static s32 landOpPlatProps(s16 op, u8 **pp, Plat *plat);
 static void actorSetSurface(Actor *actor, u8 surf);
 
-typedef struct Unk12 {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ u8  pad04[0x8];
-} Unk12;
-
-extern s32    gNmeGaribGroup;
-extern Unk12  gNmeTypes[];
-
-extern void  pclInit(void);
 /* Declared here without const/size_t: with the standard prototype this cc1
  * expands strlen/memcpy in line, and the ROM calls libc's copies. */
 extern s32   strlen(u8 *s);
 extern void  ventAdd(Vent *vent);
-extern s32   crcString(char *name);
-extern f32   polysFromMesh(MdlMesh *arg0, Vec3f *arg1, PolyInfo *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
 extern f32 findFloor(void *arg0, void *arg1, void *arg2, void *arg3);
 
 static s32 landOpScenery(s16 op, u8 **pp);
@@ -340,6 +327,7 @@ u8 *gPowerUpModels[15] = {
     "bearing.ndo", "beach.ndo", "",
     "", "boomer.ndo", "vanish.ndo"
 };
+s16 gLandLastOp = 0;
 
 void landLoad(s32 level) {
     s16 shorts[2];
@@ -421,7 +409,7 @@ void landLoad(s32 level) {
     op = *(u16 *)p;
     while (op != LAND_OP_END) {
         p += 2;
-        if (gGameState[0].mode == 0xD) {
+        if (gGameState[0].mode == GAME_MODE_ERROR) {
             break;
         }
         if (!landOpScenery(op, &p) && !landOpCameo(op, &p) && !landOpPuzzle(op, &p) &&
@@ -530,13 +518,13 @@ void landLoad(s32 level) {
             landRead(&heading, &p, 4);
             nmeCreate(nmeType, x, y, z, shorts[0], heading);
             gNmes[gNmeCount - 1].ai.bounds.size.x = -1.0f;
-            if (gNmeTypes[nmeType].unk00 & 0x40) {
+            if (gNmeTypes[nmeType].aiFlags & NME_FLAG_HAS_GARIB) {
                 gGaribTotal = gGaribTotal + 1;
             }
         } else if (op == LAND_OP_NME_BOUNDS) {
             landRead(&gNmes[gNmeCount - 1].ai.bounds, &p, 0x18);
         } else if (op == 0xBA) {
-            gNmes[gNmeCount - 1].ai.flags |= 4;
+            gNmes[gNmeCount - 1].ai.flags |= NME_FLAG_NO_BLOCK_CHECK;
         } else if (op == LAND_OP_NME_START) {
             nmeSetStep(&gNmes[gNmeCount - 1], 0, 0);
         } else if (op == LAND_OP_NME_NORMAL) {
@@ -551,7 +539,7 @@ void landLoad(s32 level) {
     }
 
     jfree(&script);
-    if (gGameState[0].mode == 0xD) {
+    if (gGameState[0].mode == GAME_MODE_ERROR) {
         return;
     }
 
@@ -563,7 +551,7 @@ void landLoad(s32 level) {
                 actor->planes = jalloc(numPolys * 0x78, 1, "Obj_Planes");
                 actor->radius = polysFromMesh(actor->model->root->mesh, &actor->pos,
                                              actor->planes, &actor->scale, &actor->orient,
-                                             actor->kind == 0x3C && (actor->flags & 4) == 0);
+                                             actor->kind == 0x3C && (actor->flags & ACTOR_FLAG_NO_PLANES) == 0);
                 if (actor->kind == 0x3C) {
                     /* unk24 is an s16 and actorSetSurface's parameter a u8: the
                      * narrowing at the call is the ROM's `lbu 0x25` (0x80182B7C,
@@ -712,9 +700,9 @@ inline void landActorSetup(Actor *actor, s32 modelKey, f32 x, f32 y, f32 z, s32 
         actor->pos.z = z;
         actor->scale.x = actor->scale.y = actor->scale.z = 1.0f;
         actor->orient = gQuatIdentity;
-        if (!(actor->flags & 4)) {
+        if (!(actor->flags & ACTOR_FLAG_NO_PLANES)) {
             if (actor->model->root->mesh->count == 0) {
-                actor->flags |= 4;
+                actor->flags |= ACTOR_FLAG_NO_PLANES;
             }
         }
     }
@@ -797,18 +785,9 @@ static s32 landOpCameo(s16 op, u8 **pp) {
     return 1;
 }
 
-extern Fog    gFog;
-extern u8     D_801ED40C[][4];
-extern Hit  gCamColSphEye;
-extern Hit  gCamColSphLook;
-
 extern void ambSndAddAt(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7,
                           s16 arg8, f32 arg9);
-extern void lightSet(LightNode *l, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
-extern void lightAdd(LightNode *l);
 extern MdlNode *mdlFindNode(MdlNode *arg0, s32 arg1);
-extern void waterAdd(Water *w);
-extern void backdropLink(Backdrop *node);
 extern void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
 
 /* The opcode handler for level scenery: ambient sounds (0xBD, 0xBE), the
@@ -836,7 +815,7 @@ static s32 landOpScenery(s16 op, u8 **pp) {
 
     if (op == LAND_OP_AMBSND) {
         landRead(shorts, pp, 6);
-        if (gGameState[0].mode != 0xF) {
+        if (gGameState[0].mode != GAME_MODE_TIME_TRIAL) {
             ambSndAdd(shorts[0], shorts[1], shorts[2]);
         }
         return 1;
@@ -845,7 +824,7 @@ static s32 landOpScenery(s16 op, u8 **pp) {
         landRead(shorts, pp, 0x10);
         landRead(&vec, pp, 0xC);
         landRead(&x, pp, 4);
-        if (gGameState[0].mode != 0xF) {
+        if (gGameState[0].mode != GAME_MODE_TIME_TRIAL) {
             ambSndAddAt(shorts[0], shorts[1], &vec, shorts[2], shorts[3], shorts[4], shorts[5], shorts[6], shorts[7], x);
         }
         return 1;
@@ -929,7 +908,7 @@ static s32 landOpScenery(s16 op, u8 **pp) {
                 gBall.owner = NULL;
             }
         }
-        if (gGameState[0].level == 0x2A && D_801EFCFC == 0) {
+        if (gGameState[0].level == LEVEL_WAYROOM && D_801EFCFC == 0) {
             D_801EFCF8 = 1;
         }
         return 1;
@@ -994,7 +973,7 @@ static s32 landOpScenery(s16 op, u8 **pp) {
         if (op == LAND_OP_BKG_ACTOR_ANIM) {
             act->kind = 0x3F;
             landActorSetup(act, word, x, y, z, 4);
-            if (gGameState[0].level < 0x2E && gGameState[0].level != 0x12) {
+            if (gGameState[0].level < LEVEL_INTRO && gGameState[0].level != LEVEL_CARNIVAL_BOSS) {
                 animPlay(act, 0, 1, 0, 1.0f);
             } else {
                 animPlay(act, 0, 0, 0, 1.0f);
@@ -1075,7 +1054,7 @@ static s32 landOpScenery(s16 op, u8 **pp) {
         landRead(&bd->unk62, pp, 2);
         landRead(&bd->unk64, pp, 2);
         landRead(shorts, pp, 2);
-        if (gGameState[0].level >= 0 && gGameState[0].level < 8) {
+        if (gGameState[0].level >= 0 && gGameState[0].level < LEVEL_CAVE) {
             bd->unk6C = D_801ED40C[gGameState[0].level][0];
             bd->unk6D = D_801ED40C[gGameState[0].level][1];
             bd->unk6E = D_801ED40C[gGameState[0].level][2];
@@ -1324,7 +1303,7 @@ static s32 landOpGarib(s16 op, u8 **pp) {
         g->state = gLandGaribGp->unkD1;
         g->sizeTarget = g->size = 1.0f;
         if (g->kind == GARIB_KIND_PLAIN) {
-            if (gCheatsOn & 0x2000) {
+            if (gCheatsOn & CHEAT_BIT(CHEAT_MAD_GARIBS)) {
                 sprAnimStart(&g->spr, &gGaribSprites[3], 0);
             } else {
                 sprAnimStart(&g->spr, &gGaribSprites[0], 0);
@@ -1421,9 +1400,9 @@ static s32 landOpPlatMvSpn(s16 op, u8 **pp, Plat *plat) {
         if (plat->mvSpn == NULL) {
             plat->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
         }
-        memcpy(&plat->mvSpn->unk0C, *pp, 2);
+        memcpy(&plat->mvSpn->standId, *pp, 2);
         *pp += 2;
-        memcpy(&plat->mvSpn->unk00.x, *pp, 0xC);
+        memcpy(&plat->mvSpn->vel.x, *pp, 0xC);
         *pp += 0xC;
         return 1;
     }
@@ -1431,7 +1410,7 @@ static s32 landOpPlatMvSpn(s16 op, u8 **pp, Plat *plat) {
         if (plat->mvSpn == NULL) {
             plat->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
         }
-        memcpy(&plat->mvSpn->unk34.x, *pp, 0xC);
+        memcpy(&plat->mvSpn->velBias.x, *pp, 0xC);
         *pp += 0xC;
         return 1;
     }
@@ -1548,7 +1527,7 @@ static s32 landOpPlatRow(s16 op, u8 **pp) {
             actorAllocParts(&plat->act, 0);
             objFind(&plat->act.model, modelKey, gLandModelName, 1);
             plat->act.planes = jalloc(plat->act.model->root->mesh->count * 0x78, 1, "Plat_Plane");
-            plat->act.flags = 4;
+            plat->act.flags = ACTOR_FLAG_NO_PLANES;
             actorLink(&plat->act);
             plat->act.orient = gQuatIdentity;
             plat->act.damping = 1.0f;
@@ -1620,7 +1599,7 @@ static s32 landOpPlatRow(s16 op, u8 **pp) {
             actorAllocParts(&plat->act, 0);
             objFind(&plat->act.model, modelKey, gLandModelName, 1);
             plat->act.planes = jalloc(plat->act.model->root->mesh->count * 0x78, 1, "Plat_Plane");
-            plat->act.flags = 4;
+            plat->act.flags = ACTOR_FLAG_NO_PLANES;
             actorLink(&plat->act);
             plat->act.orient = gQuatIdentity;
             plat->act.damping = 1.0f;
@@ -1672,7 +1651,7 @@ static s32 landOpPlatRow(s16 op, u8 **pp) {
         actorAllocParts(&plat->act, 0);
         objFind(&plat->act.model, modelKey, gLandModelName, 1);
         plat->act.planes = jalloc(plat->act.model->root->mesh->count * 0x78, 1, "Plat_Plane");
-        plat->act.flags = 4;
+        plat->act.flags = ACTOR_FLAG_NO_PLANES;
         actorLink(&plat->act);
         plat->act.orient = gQuatIdentity;
         plat->act.damping = 1.0f;
@@ -1825,9 +1804,9 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
     }
     if (op == LAND_OP_CAMERA_PASSES) {
         if (gLandLastOp == LAND_OP_LAND_ACTOR) {
-            gLandActor->flags |= 0x20000000;
+            gLandActor->flags |= ACTOR_FLAG_CAMERA_PASSES;
         } else if (gLandLastOp == LAND_OP_PLATFORM) {
-            plat->act.flags |= 0x20000000;
+            plat->act.flags |= ACTOR_FLAG_CAMERA_PASSES;
         }
         return 1;
     }
@@ -1836,7 +1815,7 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
         *pp += 2;
         memcpy(&shorts[1], *pp, 2);
         *pp += 2;
-        plat->unk18 = shorts[0];
+        plat->exitKind = shorts[0];
         if (shorts[1] == 0) {
             plat->act.alpha = 0;
             plat->flags |= PLAT_FLAG_INTANGIBLE;
@@ -1854,30 +1833,30 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
             memZero(plat->spin, 0x98);
         }
         plat->spin->damping = 1.0f;
-        memcpy(&plat->cat->unk20, *pp, 2);
+        memcpy(&plat->cat->launchDelay, *pp, 2);
         *pp += 2;
         memcpy(plat->cat, *pp, 0xC);
         *pp += 0xC;
-        memcpy(&plat->cat->unk0C, *pp, 4);
+        memcpy(&plat->cat->throwSpeed, *pp, 4);
         *pp += 4;
-        memcpy(&plat->cat->unk10, *pp, 4);
+        memcpy(&plat->cat->throwLift, *pp, 4);
         *pp += 4;
-        memcpy(&plat->cat->unk1C, *pp, 4);
+        memcpy(&plat->cat->swing, *pp, 4);
         *pp += 4;
-        plat->cat->unk14 = 1;
+        plat->cat->on = 1;
         return 1;
     }
     if (op == LAND_OP_CARRY) {
         plat->flags |= PLAT_FLAG_CARRIES;
-        memcpy(&plat->unk5C, *pp, 0xC);
+        memcpy(&plat->carry, *pp, 0xC);
         *pp += 0xC;
         return 1;
     }
     if (op == LAND_OP_CARRY_PULL) {
         plat->flags |= PLAT_FLAG_CARRIES;
-        memcpy(&plat->unk5C, *pp, 0xC);
+        memcpy(&plat->carry, *pp, 0xC);
         *pp += 0xC;
-        memcpy(&plat->unk68, *pp, 4);
+        memcpy(&plat->pull, *pp, 4);
         *pp += 4;
         return 1;
     }
@@ -1888,16 +1867,16 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
         if (target != NULL || shorts[1] == 0) {
             tele = jalloc(0x18, 1, "Plat_Tele");
             if (shorts[1] != 0) {
-                tele->target = target;
+                tele->plat = target;
             }
-            memcpy(&tele->unk10, *pp, 2);
+            memcpy(&tele->shrinkFrames, *pp, 2);
             *pp += 2;
-            memcpy(&tele->unk12, *pp, 2);
+            memcpy(&tele->growFrames, *pp, 2);
             *pp += 2;
             memcpy(tele, *pp, 0xC);
             *pp += 0xC;
-            tele->on = 1;
-            tele->unk0C = shorts[0];
+            tele->live = 1;
+            tele->flags = shorts[0];
             plat->tele = tele;
         } else {
             debugPrint(sprintf(gDebugBuf,
@@ -1953,7 +1932,7 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
             plat->rest->sizeTarget = 1.0f;
         }
         if (++gLandRestCount == 1) {
-            if ((u8)gGameState[0].level < 8) {
+            if ((u8)gGameState[0].level < LEVEL_CAVE) {
                 idx = gGameState[0].prevWorld - 1;
                 switch (idx) {
                 case 0:
@@ -2001,7 +1980,7 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
              * four insns form a dependence chain and sched1 cannot reorder them. */
             gPlayer.unk508 = plat;
             plat->rest->camPos.x = 0.0f;
-            if (gGameState[0].level == 0x29) {
+            if (gGameState[0].level == LEVEL_SPACE_BONUS) {
                 plat->rest->camPos.y = 0.0f;
             } else {
                 plat->rest->camPos.y = 195.0f;
@@ -2041,15 +2020,15 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
         memcpy(shorts, *pp, 2);
         *pp += 2;
         if (shorts[0] & 1) {
-            plat->unk74[0] = 1;
+            plat->bounceAxes[0] = 1;
         }
         if (shorts[0] & 2) {
-            plat->unk74[1] = 1;
+            plat->bounceAxes[1] = 1;
         }
         if (shorts[0] & 4) {
-            plat->unk74[2] = 1;
+            plat->bounceAxes[2] = 1;
         }
-        memcpy(&plat->unk70, *pp, 4);
+        memcpy(&plat->bounce, *pp, 4);
         *pp += 4;
         return 1;
     }
@@ -2218,7 +2197,7 @@ static s32 landOpPlatSpin(s16 op, u8 **pp, Plat *plat) {
         *pp += 4;
         memcpy(&plat->spin->limit, *pp, 4);
         *pp += 4;
-        plat->act.flags |= 0x4000;
+        plat->act.flags |= ACTOR_FLAG_SPIN;
         plat->flags |= PLAT_FLAG_SELF_RIGHTING;
         return 1;
     }
@@ -2637,7 +2616,7 @@ static s32 landOpPlatProps(s16 op, u8 **pp, Plat *plat) {
         return 1;
     }
     if (op == LAND_OP_FALLS) {
-        plat->act.flags |= 1;
+        plat->act.flags |= ACTOR_FLAG_GRAVITY;
         return 1;
     }
     if (op == LAND_OP_PATH_REVERSES) {

@@ -260,7 +260,7 @@ void cheatThrow(u8 id, u8 show) {
             gBall.flags = gActBehFlags[gBallState.kind].flags;
             gBall.pos = gPlayerActor.pos;
         } else {
-            func_8011BD60();
+            ballCamModeExit();
         }
         break;
     case CHEAT_ENEMY_BALL:

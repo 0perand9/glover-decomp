@@ -58,7 +58,6 @@ extern u8       gFramebuffer1[];
 static s32      sTitleBannerXOff;
 static u8       sDemoIndex;
 extern u8       D_801F1CD4[0x10];
-extern ScreenSpr     gMenuCursor;
 
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 

@@ -271,3 +271,7 @@ static	func_801AAD50	bulletPuffEnd	src/game/bullet.c	the onEnd of kinds 2 and 8 
 static	func_801AC2F4	bulletWaterUpdate	src/game/bullet.c	the onUpdate of sprite kind 13: ends the bullet (returns 1) when it touches any water of gWaters (waterTestActor); in level 13 also sets its life to 1 below sWaterKillY
 static	D_801F1A78	sWaterKillY	src/game/bullet.c	bulletWaterUpdate: in level 13 a bullet below this height has its life set to 1
 var	D_801F0280	gBulletSprites	-	the bullets' sprite descriptions: the kinds' KindSpr.desc point into it (gBulletKinds' initialiser), nme.c and levelcode.c reach [4] and [10] through offsets in hardcoded_syms.txt
+#
+# --- follow-up round (2026-12-10): requested by player and physics ---
+func	func_801AE204	gloverEffectEnd	-	Glover's counterpart of nmeEffectEnd: player.c counts gPlayer.unk540[effect] (the timers gloverAddEffectTime adds to) down and calls it when one reaches 0, platform.c's reset for each running one; effect 2 restores the other glove (playerRestoreGlove)
+func	func_801AE2E8	pclSpawnShort	-	pclSpawn(kind, pos, vel) and, if one came, life 0xF on both the sprite animation and its description, actor flag 1, 5 lower; bullet trails (bulletUpdateAll) and player.c's and ball.c's companions call it with kind 6

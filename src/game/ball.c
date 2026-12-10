@@ -23,6 +23,7 @@
 #include "cheat.h"
 #include "collect.h"
 #include "collide.h"
+#include "crc.h"
 #include "debug.h"
 #include "draw.h"
 #include "game.h"
@@ -70,8 +71,6 @@ struct ActSkel *D_8029F970;
 Actor gBall;
 s32 *D_8029FA5C;
 struct ActSkel *D_8029FA60;
-
-struct ActCol;
 
 /* The surface an actor stands on, as src/game/input.c has it: a material
  * byte at +0x74 indexing gSurfTypes. */
@@ -144,12 +143,10 @@ static f32 sBallHoldStep = 6.0f;
 static s32 ballPushSpot(Vec3f *target, Vec3f *ahead);
 f32 sinf(f32 x);
 f32 cosf(f32 x);
-void powerUpStart(s16 arg0, s32 arg1);
-void pclBurst(Vec3f *arg0, s32 arg1, s32 arg2);
-void powerUpEnd(s32 arg0);
+void powerUpStart(s32 kind, s32 time);
+void pclBurst(Vec3f *pos, s32 n, s16 kind);
 static void ballShrink(f32 pieceSpeed, f32 targetStep, f32 radiusStep);
 int sprintf(char *dst, const char *fmt, ...);
-s32 crcString(char *name);
 void quatToAxisAngle(Quat *dst, Quat *src);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
@@ -252,7 +249,7 @@ void ballInit(void) {
     actorUpdateRadius(&gBall);
     gBall.alpha = 100;
     gBall.vel.x = gBall.vel.y = gBall.vel.z = 0.0f;
-    if (gGameState[0].level >= 0x2E) {
+    if (gGameState[0].level >= LEVEL_INTRO) {
         gBall.flags = 0;
     }
     gBall.owner = NULL;
@@ -303,7 +300,6 @@ void ballHit(void) {
     }
 }
 
-void playerLoseLife(void);
 f32 sqrtf(f32 x);
 
 #define CLAMP(x, lo, hi) MIN(MAX(lo, x), hi)
@@ -330,7 +326,7 @@ void ballUpdate(void) {
     if (sHitMarkScale != gHitMarkScaleTarget) {
         sHitMarkScale += (gHitMarkScaleTarget - sHitMarkScale) / 4.0f;
     }
-    if (gCheatsOn & 0x10) {
+    if (gCheatsOn & CHEAT_BIT(CHEAT_POWERBALL)) {
         D_801F1AA4 = 8;
     } else {
         D_801F1AA4 = -1;
@@ -350,7 +346,7 @@ void ballUpdate(void) {
             v.y += (f32)(randInt(0x65) - 0x32) / 50.0;
             v.z += (f32)(randInt(0x65) - 0x32) / 50.0;
             vec3AddScaled(&w, &gBallHitMarks[mark].pos, &v, gBall.radius / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z));
-            pcl = pclSpawn(0x10, &w, &v, 0, 0);
+            pcl = pclSpawn(PCL_P, &w, &v, 0, 0);
             if (pcl != NULL) {
                 pcl->spr.a = pcl->spr.anim.desc.alphaStart = gBallState.hitGrace * 3 + 0x3C;
                 pcl->spr.anim.desc.alphaEnd = 0;
@@ -401,7 +397,7 @@ void ballUpdate(void) {
             w.x = 0.0f;
             w.y = 5.0f;
             w.z = 0.0f;
-            pcl = pclSpawn(0x15, &v, &w, 0, 0);
+            pcl = pclSpawn(PCL_PUFF, &v, &w, 0, 0);
             if (pcl != NULL) {
                 pcl->spr.anim.life = 0x14;
                 pcl->spr.anim.desc.life = 0x14;
@@ -420,7 +416,7 @@ void ballUpdate(void) {
             gBallState.unk160++;
         }
     }
-    if (gGameState[0].level == 0x1C) {
+    if (gGameState[0].level == LEVEL_PREHIST_BOSS) {
         sGrowStep = 0.2f;
     } else {
         sGrowStep = 0.05f;
@@ -437,7 +433,7 @@ void ballUpdate(void) {
             return;
         }
     }
-    if (sLookBlendFrames < gBallState.lookFrames && !(gCheatsOn & 0x80) && gBallState.unk160 == 0 && gBallState.kind != 6 &&
+    if (sLookBlendFrames < gBallState.lookFrames && !(gCheatsOn & CHEAT_BIT(CHEAT_ENEMY_BALL)) && gBallState.unk160 == 0 && gBallState.kind != 6 &&
         gBall.col->planes[0] != NULL &&
         (gBall.col->planes[0]->surf == SURF_SNOW || gBall.col->planes[0]->surf == SURF_SNOW_SLIPPERY) &&
         sqrtf(gBall.vel.x * gBall.vel.x + gBall.vel.z * gBall.vel.z) > 3.0f) {
@@ -445,7 +441,7 @@ void ballUpdate(void) {
             powerUpStart(0xB, 1);
         } else {
             gBall.col->spheres[0].unk1C =
-                MIN(gBall.col->spheres[0].unk1C + sGrowStep, (gGameState[0].level == 0x1C) ? 40.0f : 18.0f);
+                MIN(gBall.col->spheres[0].unk1C + sGrowStep, (gGameState[0].level == LEVEL_PREHIST_BOSS) ? 40.0f : 18.0f);
         }
     }
     if (gBallState.growth != 0.0f) {
@@ -454,7 +450,7 @@ void ballUpdate(void) {
         ballBlendPalette(5, gBallState.kind, gBallState.growth);
         gBall.beh->mass = (gBall.col->spheres[0].unk18 - 9.0) * 10.0 / 18.0 + 10.0;
         gBall.beh->accel = 4.5 / gBall.col->spheres[0].unk18;
-        if (gGameState[0].level != 0x1C || (gPlayerActor.pos.z < -42.0f && gBall.pos.z < -42.0f)) {
+        if (gGameState[0].level != LEVEL_PREHIST_BOSS || (gPlayerActor.pos.z < -42.0f && gBall.pos.z < -42.0f)) {
             if ((gBallState.unk10C & 8) ||
                 (gBall.col->planes[0] != NULL &&
                  sqrtf(gBall.prevVel.x * gBall.prevVel.x + gBall.prevVel.y * gBall.prevVel.y +
@@ -501,7 +497,7 @@ void ballUpdate(void) {
             v.z = gBall.pos.z + randInt(0xF) - 7.0f;
             vecXZCopy(&w, &gBall.vel);
             w.y = gBall.vel.y + gGravity;
-            pclSpawn(10, &v, &w, 0, 0);
+            pclSpawn(PCL_FARDUS, &v, &w, 0, 0);
         }
     }
     if (gBallState.unk104 != 0) {
@@ -564,18 +560,18 @@ void ballUpdate(void) {
         if (D_8028F1FC[gBallState.unk020.kind] >= 0x10 && !(gModeFrames & 1)) {
             v.x = v.z = 0.0f;
             v.y = 5.0f;
-            func_801AE2E8(6, &gBallState.unk020.pos, &v, gBallState.unk020.kind - 1000);
+            pclSpawnShort(PCL_GLOW, &gBallState.unk020.pos, &v, gBallState.unk020.kind - 1000);
         }
     }
     if (gBall.stats->warp == NULL) {
-        if (gCheatsOn & 0x80) {
+        if (gCheatsOn & CHEAT_BIT(CHEAT_ENEMY_BALL)) {
             gBall.scale.x = gBall.scale.y = gBall.scale.z =
                 gBall.col->spheres[0].unk18 * D_801EFDE8[gCheatEnemyBall].x / gActBehRadius[gCheatEnemyBall].sphereRadius;
             if (gPlayer.unk508->rest->countdown <= 0) {
                 gBall.col->spheres[0].unk1C = gActBehRadius[gCheatEnemyBall].sphereRadius;
             }
         } else {
-            if ((gCheatsOn & 0x200) && gPlayer.unk508->rest->countdown <= 0 && gPlayerStats[19] == 0) {
+            if ((gCheatsOn & CHEAT_BIT(CHEAT_BIG_BALL)) && gPlayer.unk508->rest->countdown <= 0 && gPlayerStats[PSTAT_POWERUP(POWERUP_VANISH)] == 0) {
                 gBall.col->spheres[0].unk1C = 20.0f;
             }
             gBall.scale.x = gBall.scale.y = gBall.scale.z = gBall.col->spheres[0].unk18 * 0.05 / 9.0;
@@ -610,7 +606,7 @@ void ballUpdate(void) {
         }
     }
     if (gBallState.state == BALL_STATE_DESTROYED) {
-        if (gPlayer.deathTimer == 0 && gControlMode != 2) {
+        if (gPlayer.deathTimer == 0 && gControlMode != CONTROL_MODE_BALL_CAM) {
             if (gPlayerActor.stats->state != PLAYER_STATE_LOCATE) {
                 playerSetState(PLAYER_STATE_LOCATE);
             } else {
@@ -624,7 +620,7 @@ void ballUpdate(void) {
         }
         gBall.flags &= ~(ACTOR_FLAG_GRAVITY | ACTOR_FLAG_HIT_ACTORS);
         if (gBall.beh->squashMax != 0.0f) {
-            pcl = pclSpawn(0x10, &gBall.pos, &gBall.vel, 0, 0);
+            pcl = pclSpawn(PCL_P, &gBall.pos, &gBall.vel, 0, 0);
             if (pcl != NULL) {
                 pcl->spr.anim.desc.alphaEnd = 0;
                 vec3Negate(&pcl->act.vel);
@@ -674,7 +670,7 @@ void ballDestroy(void) {
             sfxSlotStart(gPlayer.sfx, 0x114, 100, &gPlayerActor.pos, 0x8C);
             ballSetLost(60);
             gPlayer.unk564 = 0;
-            if (gPlayer.deathTimer == 0 && gControlMode != 2) {
+            if (gPlayer.deathTimer == 0 && gControlMode != CONTROL_MODE_BALL_CAM) {
                 playerSetState(PLAYER_STATE_LOCATE);
             }
             gPlayerActor.vel.x *= 0.4;
@@ -792,7 +788,7 @@ f32 ballPushSpeed(void) {
 }
 
 f32 func_801B150C(void) {
-    if (gPlayerStats[10] != 0) {
+    if (gPlayerStats[PSTAT_POWERUP(POWERUP_FAST)] != 0) {
         return 14.0f;
     }
     switch (gBallState.kind) {
@@ -811,7 +807,7 @@ f32 func_801B150C(void) {
 
 /* 1 when Glover stands on the ball: after a run of vetoes, within 0.8 of
  * the ball's radius across, and above it by less than the two radii + 5 (3
- * more when the ball's stats unk09 is set). */
+ * more when the ball's stats waterState is set). */
 s32 ballPlayerOnTop(void) {
     f32 reach;
     f32 dy;
@@ -828,7 +824,7 @@ s32 ballPlayerOnTop(void) {
     if (gBall.pos.y + gBall.col->spheres[0].unk18 + gPlayerActor.vel.y > gPlayerActor.pos.y) {
         return 0;
     }
-    if (gPlayerStats[19] != 0) {
+    if (gPlayerStats[PSTAT_POWERUP(POWERUP_VANISH)] != 0) {
         return 0;
     }
     if (gPlayer.stateFrames < 2) {
@@ -846,7 +842,7 @@ s32 ballPlayerOnTop(void) {
     if (gPlayerActor.vel.y > 0.0f && gPlayerActor.stats->state != PLAYER_STATE_POUND_LAND && gPlayer.unk532 == 0) {
         return 0;
     }
-    if (gBall.col->onGround == 0 && gBall.stats->unk09 == 0) {
+    if (gBall.col->onGround == 0 && gBall.stats->waterState == 0) {
         return 0;
     }
     if (!(vecXZDist(&gPlayerActor.pos, &gBall.pos) < gBall.col->spheres[0].unk18 * 0.8)) {
@@ -858,7 +854,7 @@ s32 ballPlayerOnTop(void) {
     }
     reach = gPlayerActor.radius + gBall.col->spheres[0].unk18 + 5.0;
     dy = gPlayerActor.pos.y - gBall.pos.y;
-    if (gBall.stats->unk09 != 0) {
+    if (gBall.stats->waterState != 0) {
         reach += 3.0;
     }
     if (ABS(dy) < reach) {
@@ -942,7 +938,7 @@ static s32 ballPushSpot(Vec3f *target, Vec3f *ahead) {
     off.x = 0.0f;
     off.y = 0.0f;
     off.z = MAX(-5.0, gBall.col->spheres[0].unk18 - 9.0) / (0.05 * 0.05) * gPlayerSizeScale * MIN(0.05, gPlayerActor.scale.x);
-    if (gPlayerStats[9] != 0) {
+    if (gPlayerStats[PSTAT_POWERUP(POWERUP_HERCULES)] != 0) {
         if (gBall.col->spheres[0].unk18 < 9.0) {
             off.y = 9.0 - gBall.col->spheres[0].unk18;
         }
@@ -986,7 +982,7 @@ void ballCarry(void) {
 
     moved = 0;
     v.x = 0.0f;
-    if (gPlayerStats[9] != 0) {
+    if (gPlayerStats[PSTAT_POWERUP(POWERUP_HERCULES)] != 0) {
         sBallHoldHeight = 14.5f;
     } else {
         sBallHoldHeight = 16.5f;
@@ -1070,7 +1066,7 @@ void ballCarry(void) {
         v.z = 0.0f;
     } else {
         v.z = gBall.col->spheres[0].unk18 - gPlayerSizeScale * 9.0 / 0.05;
-        if (gPlayerStats[9] != 0) {
+        if (gPlayerStats[PSTAT_POWERUP(POWERUP_HERCULES)] != 0) {
             v.z -= 2.0f;
         }
         vec3RotateAxis(&v, &v, 1.0f - gPlayerActor.rot.x, 0);
@@ -1182,16 +1178,16 @@ void actorRoll(Actor *actor, f32 dx, f32 dz) {
                 move.y = 0.0f;
                 move.z = dz;
             }
-            if (plat != NULL && (plat->flags & 0x200) && plat->unk68 == 0.0f) {
+            if (plat != NULL && (plat->flags & 0x200) && plat->pull == 0.0f) {
                 if (plat->spin != NULL) {
-                    vec3RotateQuat(&platMove, &plat->unk5C, &plat->act.orient);
+                    vec3RotateQuat(&platMove, &plat->carry, &plat->act.orient);
                     move.x -= platMove.x;
                     move.y -= platMove.y;
                     move.z -= platMove.z;
                 } else {
-                    move.x -= plat->unk5C.x;
-                    move.y -= plat->unk5C.y;
-                    move.z -= plat->unk5C.z;
+                    move.x -= plat->carry.x;
+                    move.y -= plat->carry.y;
+                    move.z -= plat->carry.z;
                 }
             }
             k = move.x * plane->n.x + move.y * plane->n.y + move.z * plane->n.z;
@@ -1256,16 +1252,16 @@ void actorRollWithPlatform(Actor *actor) {
         actorRoll(actor, 0.0f, 0.0f);
         return;
     }
-    if (plat != NULL && (plat->flags & 0x200) && plat->unk68 == 0.0f) {
+    if (plat != NULL && (plat->flags & 0x200) && plat->pull == 0.0f) {
         if (plat->spin != NULL) {
             ang = -plat->spin->angle.y;
-            vx = -plat->unk5C.x;
-            vz = -plat->unk5C.z;
+            vx = -plat->carry.x;
+            vz = -plat->carry.z;
             x = cosf(ang) * vx - sinf(ang) * vz;
             z = cosf(ang) * vz + sinf(ang) * vx;
         } else {
-            x = -plat->unk5C.x;
-            z = -plat->unk5C.z;
+            x = -plat->carry.x;
+            z = -plat->carry.z;
         }
         x -= actor->prevPos.x - actor->pos.x;
         z -= actor->prevPos.z - actor->pos.z;
@@ -1359,7 +1355,7 @@ void actorThrowPieces(Actor *actor, struct ActSkel *model, s32 n, f32 speed) {
         dir.z *= 0.7;
         vec3RotateY(&dir, &dir, ang + (randInt(11) - 5) / 20.0f);
         ang += step;
-        pcl = pclSpawn(4, &pos, &dir, 0, 0);
+        pcl = pclSpawn(PCL_BURSTER, &pos, &dir, 0, 0);
         if (pcl != NULL) {
             pcl->act.model = model;
             pcl->act.timer = pcl->life -= 4;

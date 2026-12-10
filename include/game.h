@@ -101,7 +101,7 @@ enum WorldId {
 
 /* gGameState[0].exitReason: levelExitRequest's first argument, what
  * levelTransition does next (notes/subsystems/flow.md has the table). An
- * exit object's kind (Plat.unk18) is the reason it requests. */
+ * exit object's kind (Plat.exitKind) is the reason it requests. */
 enum ExitReason {
     EXIT_LEVEL_DONE = 1,        /* the score screen, then the next level */
     EXIT_NEXT_LEVEL = 2,        /* the next level */
@@ -228,6 +228,18 @@ s32 levelIsBonus(void);
 void fadeSetRgb(u8 r, u8 g, u8 b);
 
 extern s32 D_80000300;
+extern s32 D_801F83DC;
+extern u8 D_801F8461;
+extern u8 D_801F8462;
+extern u8 D_801F8463;
+extern u8 D_801F8490[0x740];
+extern ScreenSpr gPadSprites[11];
+extern Slide gEolSlides[7];
+extern ScreenSpr gMenuCursor;
+extern ScreenSpr D_801F9280;
+extern ScreenSpr D_801F92F8;
+extern ScreenSpr D_801F9370[3];
+extern ScreenSpr D_801F9548;
 extern ListC gBackdrops;
 /* The default best times, gBestTimes's backup: complete LevelBest records,
  * because records.c's memcpy of them needs the alignment (notes/matching/

@@ -22,8 +22,10 @@
 #include "ball.h"
 #include "bullet.h"
 #include "camera.h"
+#include "cheat.h"
 #include "collect.h"
 #include "collide.h"
+#include "crc.h"
 #include "debug.h"
 #include "draw.h"
 #include "game.h"
@@ -65,25 +67,18 @@ Nme gNmes[30];
 extern f32   sqrtf(f32 x);
 
 extern s32  sprintf(void *buf, void *fmt, ...);
-extern void pclRingScaled(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 static void nmeUpdateFrogged(Nme *o);
-extern s32  crcString(u8 *name);
-extern void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
+extern void pclBurst(Vec3f *pos, s32 n, s16 kind);
 extern f32  D_801EEB58;
-void nmeChangeType(Nme *o, s32 type);
 static f32 nmeHitTop(Nme *o);
 extern f32  findFloor(Vec3f *pos, void **arg1, void **arg2, ActCol *col);
 
-extern void scoreAdd(s32 arg0);
-extern void garibGpAdd(GaribGp *g);
 static void nmeUpdate(s32 idx);
 extern void actorUpdate(Nme *o);
 static void nmeShrinkRibbons(Nme *o);
-extern void nmeAddEffectTime(Nme *o, s32 arg1, s32 arg2);
 
 extern f32  atan2Table(f32 y, f32 x);
 
-void nmeLoadType(Nme *o, s32 type);
 extern MdlNode *mdlFindNode(MdlNode *arg0, s32 arg1);
 extern WidgetDesc D_801F02C0;
 
@@ -258,15 +253,16 @@ void nmeClearTypeCounts(void) {
 
 /* Called when an enemy of a type already on the level is spawned
  * (gNmeTypeCounts[idx] counts instances per type): the new enemy gets a private
- * copy of the model record and of its node tree. */
-void nmeUniqueModel(Nme *o, s32 type) {
+ * copy of the model record and of its node tree. It takes the Actor: draw.c
+ * and player.c hand it ones that are not enemies. */
+void nmeUniqueModel(Actor *actor, s32 type) {
     ActSkel *old;
 
     if (gNmeTypeCounts[type] != 0) {
-        old = o->actor.model;
-        o->actor.model = jalloc(sizeof(ActSkel), 1, "UniqObjC");
-        *o->actor.model = *old;
-        o->actor.model->root = nmeCopyMdlNode(o->actor.model->root);
+        old = actor->model;
+        actor->model = jalloc(sizeof(ActSkel), 1, "UniqObjC");
+        *actor->model = *old;
+        actor->model->root = nmeCopyMdlNode(actor->model->root);
         debugPrint(sprintf(gDebugBuf, "Found duplicate enemy %s\n", gNmeModelNames[type]));
     }
     gNmeTypeCounts[type]++;
@@ -328,7 +324,7 @@ void nmeCreate(s32 type, f32 x, f32 y, f32 z, s32 arg4, f32 heading) {
     eulerToQuat(&o->actor.orient, &o->actor.rot.x);
     o->actor.kind = type;
     o->actor.stats->enemyIndex = gNmeCount++;
-    nmeUniqueModel(o, type);
+    nmeUniqueModel(&o->actor, type);
     o->ai.numNormal = 0;
     o->ai.numConditional = 0;
     o->ai.numAttack = 0;
@@ -1226,7 +1222,7 @@ s32 nmeFollowPlayer(Nme *o) {
         if (gPlayer.deathTimer != 0) {
             return 0;
         }
-        if (gPlayerActor.stats->state == 0x1C) {
+        if (gPlayerActor.stats->state == PLAYER_STATE_HURT) {
             return 0;
         }
         target = &gPlayerActor.pos;
@@ -1240,7 +1236,7 @@ s32 nmeFollowPlayer(Nme *o) {
             if (gPlayer.deathTimer != 0) {
                 return 0;
             }
-            if (gPlayerActor.stats->state == 0x1C) {
+            if (gPlayerActor.stats->state == PLAYER_STATE_HURT) {
                 return 0;
             }
             target = &gPlayerActor.pos;
@@ -1512,7 +1508,7 @@ void nmeTypeAction(Nme *o) {
  * at offset `pos`, on hit sphere `sphere` when flag 0x20000 is set; whatever
  * held them lets go first. Nothing while gControlMode is 2. */
 void nmeGrab(Nme *o, Vec3f *pos, s32 sphere, s32 flags) {
-    if (gControlMode == 2) {
+    if (gControlMode == CONTROL_MODE_BALL_CAM) {
         return;
     }
     if (gCamera.follow == &gBall.pos) {
@@ -1556,7 +1552,7 @@ void nmeGrab(Nme *o, Vec3f *pos, s32 sphere, s32 flags) {
         }
         gPlayer.unk16 = 3;
         gPlayerActor.owner = (Actor *)o;
-        gPlayer.unk502 = 0;
+        gPlayer.releaseTimer = 0;
         gPlayer.unk23 = 0;
         gPlayer.ridden = (Actor *)o;
         if (flags & 0x20000) {
@@ -1630,7 +1626,7 @@ static void nmeUpdate(s32 idx) {
         if ((gNmes[idx].ai.flags & NME_FLAG_BALL_HITS) && (gNmes[idx].actor.flags & 0x4000000)) {
             if (gBallState.kind == 1) {
                 if (gBall.speed > 5.0f) {
-                    if (gBall.owner == NULL || (gPlayer.unk23 != 0 && gPlayerStats[21] == 0)) {
+                    if (gBall.owner == NULL || (gPlayer.unk23 != 0 && gPlayerStats[PSTAT_HURT_FRAMES] == 0)) {
                         nmeHit(&gNmes[idx]);
                     }
                 }
@@ -1662,18 +1658,18 @@ static void nmeUpdate(s32 idx) {
                 sfxSlotStop(&gNmes[idx].sfx[1]);
             }
         }
-        if (gNmes[idx].actor.kind == NME_DENNIS && gPlayerActor.stats->state != 0x2A && !playerHoldsBall() &&
-            gPlayerActor.stats->state != 0x24 && gPlayerActor.stats->state != 9 &&
-            gPlayerActor.stats->state != 0x1C && gPlayerActor.stats->state != 0x12 && gPlayer.otherGlove == 0) {
+        if (gNmes[idx].actor.kind == NME_DENNIS && gPlayerActor.stats->state != PLAYER_STATE_LOCATE && !playerHoldsBall() &&
+            gPlayerActor.stats->state != PLAYER_STATE_RIDE && gPlayerActor.stats->state != 9 &&
+            gPlayerActor.stats->state != PLAYER_STATE_HURT && gPlayerActor.stats->state != PLAYER_STATE_POUND && gPlayer.otherGlove == 0) {
             distXZ = vecXZDist(&gPlayerActor.pos, &gNmes[idx].actor.pos);
             dy = gPlayerActor.pos.y - gNmes[idx].actor.pos.y;
             if (dy > 0.0f) {
                 if (dy < 40.0f) {
                     if (distXZ < 20.0f) {
                         gPlayerActor.owner = (Actor *)&gNmes[idx];
-                        gPlayer.unk502 = 0;
+                        gPlayer.releaseTimer = 0;
                         gPlayer.unk23 = 0;
-                        playerSetState(0x24);
+                        playerSetState(PLAYER_STATE_RIDE);
                         animPlay(&gNmes[idx].actor, 5, 1, 0, 0.0f);
                         gNmes[idx].ai.effectTime[NME_EFFECT_STUN] = 0;
                     }
@@ -1732,7 +1728,7 @@ static void nmeUpdateFrogged(Nme *o) {
             actorUnlink(&o->actor);
             nmeFreeModel(o, o->actor.kind);
             o->actor.model = gNmeFrogModel;
-            if (gGameState[0].level != 0x17) {
+            if (gGameState[0].level != LEVEL_PIRATES_BOSS) {
                 screenFadeSet(0, 0xC8, 0, 0xFA, -0x1E);
             }
             flags = o->ai.flags;
@@ -1751,7 +1747,7 @@ static void nmeUpdateFrogged(Nme *o) {
             if (gPlayer.ridden == (Actor *)o) {
                 nmeReleaseGlover();
             }
-            if (gGameState[0].level == 0x17) {
+            if (gGameState[0].level == LEVEL_PIRATES_BOSS) {
                 o->ai.unk188 = o->actor.stats->enemyIndex;
             } else {
                 o->ai.unk188 = 0;
@@ -1767,7 +1763,7 @@ static void nmeUpdateFrogged(Nme *o) {
  * from naming unkBC leftmost. */
 void nmeChangeType(Nme *o, s32 type) {
     o->actor.beh = &gActBeh[type];
-    nmeUniqueModel(o, type);
+    nmeUniqueModel(&o->actor, type);
     animReset(&o->actor);
     actorLink(&o->actor);
     o->actor.scale.x = o->actor.scale.y = o->actor.scale.z = 0.0f;
@@ -1813,7 +1809,7 @@ void nmeKill(Nme *o) {
         g->height = findFloor(&g->spr.pos, &g->plane, &plat, NULL);
         g->state = 0xC;
         g->sizeTarget = g->size = 1.0f;
-        if (gCheatsOn & 0x2000) {
+        if (gCheatsOn & CHEAT_BIT(CHEAT_MAD_GARIBS)) {
             sprAnimStart(&g->spr, &gGaribSprites[3], 0);
         } else {
             sprAnimStart(&g->spr, &gGaribSprites[g->kind], 0);
@@ -1838,7 +1834,7 @@ void nmeKill(Nme *o) {
         return;
     }
     if (o->actor.kind >= NME_DIBBER) {
-        pclSpawn(5, &o->actor.pos, &gVec3Zero, 0, 0);
+        pclSpawn(PCL_BSTAR, &o->actor.pos, &gVec3Zero, 0, 0);
     }
     pclBurst(&o->actor.pos, 5, 0x13);
     switch (o->actor.kind) {
@@ -1876,7 +1872,7 @@ void nmeKill(Nme *o) {
             v.x = randInt(0x15) - 10;
             v.z = randInt(0x15) - 10;
             v.y = randInt(10) + 5;
-            pc = pclSpawn(2, &o->actor.pos, &v, 0, 0);
+            pc = pclSpawn(PCL_PLAT, &o->actor.pos, &v, 0, 0);
             if (o->actor.kind == NME_SAMTEX && pc != NULL) {
                 pc->spr.scaleX *= 2;
                 pc->spr.scaleY *= 2;
@@ -1895,8 +1891,8 @@ void nmeKill(Nme *o) {
                 pc->act.damping = 1.0f;
             }
         }
-        pclSpawn(0xE, &o->actor.pos, &gVec3Zero, 0, 0);
-        pclSpawn(0xF, &o->actor.pos, &gVec3Zero, 0, 0);
+        pclSpawn(PCL_POPA, &o->actor.pos, &gVec3Zero, 0, 0);
+        pclSpawn(PCL_POPB, &o->actor.pos, &gVec3Zero, 0, 0);
         break;
     case NME_MALLET:
     case NME_LIONFISH:
@@ -1939,10 +1935,10 @@ void nmeReleaseGlover(void) {
         nmeEndAttack(o);
         nmeSetStep(o, o->ai.step, 0);
     }
-    if (gPlayerActor.stats->state == 0x24 || gPlayerActor.stats->state == 0x28) {
+    if (gPlayerActor.stats->state == PLAYER_STATE_RIDE || gPlayerActor.stats->state == 0x28) {
         playerLetGoRide();
     } else {
-        func_80173F6C(1);
+        playerRelease(1);
     }
 }
 
@@ -1986,7 +1982,7 @@ void nmeHit(Nme *o) {
             o->ai.flags |= NME_FLAG_HIT;
         } else {
             o->ai.effectTime[NME_EFFECT_STUN] = 0;
-            nmeAddEffectTime(o, NME_EFFECT_STUN, 100);
+            nmeAddEffectTime(&o->actor, NME_EFFECT_STUN, 100);
         }
         break;
     case NME_FUMBLE:
@@ -2007,7 +2003,7 @@ void nmeHit(Nme *o) {
                 nmeKill(o);
             } else {
                 o->ai.effectTime[NME_EFFECT_STUN] = 0;
-                nmeAddEffectTime(o, NME_EFFECT_STUN, 100);
+                nmeAddEffectTime(&o->actor, NME_EFFECT_STUN, 100);
             }
         }
         break;
@@ -2128,7 +2124,7 @@ void nmeSpinParticles(Vec3f *pos) {
     v.x += pos->x;
     v.y += pos->y;
     v.z += pos->z;
-    pclSpawn(0x13, &v, &gVec3Zero, 0, 0);
+    pclSpawn(PCL_STAR, &v, &gVec3Zero, 0, 0);
     v.x = 0.0f;
     v.z = -15.0f;
     v.y = -sineWave(sNmeSpinPeriod, gModeFrames, 0) * 5.0f;
@@ -2136,5 +2132,5 @@ void nmeSpinParticles(Vec3f *pos) {
     v.x += pos->x;
     v.y += pos->y;
     v.z += pos->z;
-    pclSpawn(0x13, &v, &gVec3Zero, 0, 0);
+    pclSpawn(PCL_STAR, &v, &gVec3Zero, 0, 0);
 }
