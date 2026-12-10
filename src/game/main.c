@@ -166,7 +166,7 @@ extern f32  D_80201000;
 extern OSMesgQueue gGameMesgQ;
 extern OSMesg gGameMesgBuf[8];
 extern u8 gGameClient[];
-extern u8 gBestTimes[];
+extern LevelBest gBestTimes[];
 /* Not <string.h>'s: a conflicting prototype keeps the call out of line
  * (notes/matching/main.md). */
 extern void memcpy(u8 *dst, u8 *src, s32 len);
@@ -179,7 +179,7 @@ extern s32  *D_8028DA38;
 extern f32  func_801C4030(f32);
 extern void actorUpdate(void *);
 extern void bulletUpdateAll(void);
-extern s32 gCheatText;
+extern TextEntry *gCheatText;
 extern f32 D_8028D8A4;
 extern f32 D_8028D8A8;
 extern f32 D_8028D8AC;
@@ -987,13 +987,13 @@ static void gameLoop(s32 arg) {
         saveLoadChecksums();
         saveRepair();
     } else {
-        memcpy(gHiScores, gHiScoresDefault, 0x30);
-        memcpy(gBestTimes, gBestTimesDefault, 0x1E);
-        memcpy(gBestTimes + 0x1E * 1, (u8 *)gBestTimesDefault + 0x1E * 1, 0x1E);
-        memcpy(gBestTimes + 0x1E * 2, (u8 *)gBestTimesDefault + 0x1E * 2, 0x1E);
-        memcpy(gBestTimes + 0x1E * 3, (u8 *)gBestTimesDefault + 0x1E * 3, 0x1E);
-        memcpy(gBestTimes + 0x1E * 4, (u8 *)gBestTimesDefault + 0x1E * 4, 0x1E);
-        memcpy(gBestTimes + 0x1E * 5, (u8 *)gBestTimesDefault + 0x1E * 5, 0x1E);
+        memcpy((u8 *)gHiScores, (u8 *)gHiScoresDefault, 0x30);
+        memcpy((u8 *)gBestTimes, (u8 *)gBestTimesDefault, 0x1E);
+        memcpy((u8 *)gBestTimes + 0x1E * 1, (u8 *)gBestTimesDefault + 0x1E * 1, 0x1E);
+        memcpy((u8 *)gBestTimes + 0x1E * 2, (u8 *)gBestTimesDefault + 0x1E * 2, 0x1E);
+        memcpy((u8 *)gBestTimes + 0x1E * 3, (u8 *)gBestTimesDefault + 0x1E * 3, 0x1E);
+        memcpy((u8 *)gBestTimes + 0x1E * 4, (u8 *)gBestTimesDefault + 0x1E * 4, 0x1E);
+        memcpy((u8 *)gBestTimes + 0x1E * 5, (u8 *)gBestTimesDefault + 0x1E * 5, 0x1E);
         saveStoreScores();
         saveStoreTimes();
         saveStoreSlots();
@@ -1400,7 +1400,7 @@ static void levelUpdate(void) {
     f32 zoom;
 
     ambSndUpdate();
-    if (gCheatText != 0) {
+    if (gCheatText != NULL) {
         cheatNameScroll();
     }
     profStart(PROF_MAIN, "Main");

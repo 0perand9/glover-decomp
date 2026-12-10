@@ -64,7 +64,7 @@ static s16 sEepromPresent = 0;
  *   gHiScores   SAVE_SCORES_SIZE, sSaveChecksums[6], backup gHiScoresDefault
  *   gBestTimes  SAVE_TIMES_SIZE,  sSaveChecksums[7], backup gBestTimesDefault
  *   gSaveSlots  SAVE_SLOTS_SIZE,  sSaveChecksums[0..5], default sSaveSlotDefault */
-extern u8 gBestTimes[];
+extern LevelBest gBestTimes[];
 
 HiScore gHiScores[6] = {
     { 500000, "STE" }, { 400000, "WUK" }, { 300000, "JIM" },
@@ -232,7 +232,7 @@ void eepWriteTimes(void) {
     s16 ret;
 
     if (sEepromPresent != 0) {
-        ret = osEepromLongWrite(&gSiMesgQ, EEP_BLOCK_TIMES, gBestTimes, SAVE_TIMES_SIZE);
+        ret = osEepromLongWrite(&gSiMesgQ, EEP_BLOCK_TIMES, (u8 *)gBestTimes, SAVE_TIMES_SIZE);
         eepDelay(0x2710);
     }
 }
@@ -241,7 +241,7 @@ void eepReadTimes(void) {
     s16 ret;
 
     if (sEepromPresent != 0) {
-        ret = osEepromLongRead(&gSiMesgQ, EEP_BLOCK_TIMES, gBestTimes, SAVE_TIMES_SIZE);
+        ret = osEepromLongRead(&gSiMesgQ, EEP_BLOCK_TIMES, (u8 *)gBestTimes, SAVE_TIMES_SIZE);
         eepDelay(0x2710);
     }
 }
@@ -300,7 +300,7 @@ void eepWriteChecksums(void) {
     s32 i;
 
     sSaveChecksums[6] = crcBuffer((u8 *)gHiScores, SAVE_SCORES_SIZE);
-    sSaveChecksums[7] = crcBuffer(gBestTimes, SAVE_TIMES_SIZE);
+    sSaveChecksums[7] = crcBuffer((u8 *)gBestTimes, SAVE_TIMES_SIZE);
     for (i = 0; i < SAVE_SLOTS; i++) {
         sSaveChecksums[i] = crcBuffer((u8 *)&gSaveSlots[i], 0x1C);
     }
@@ -355,13 +355,13 @@ void saveRepair(void) {
     if (sum != sSaveChecksums[6]) {
         memcpy(gHiScores, gHiScoresDefault, SAVE_SCORES_SIZE);
     }
-    sum = crcBuffer(gBestTimes, SAVE_TIMES_SIZE);
+    sum = crcBuffer((u8 *)gBestTimes, SAVE_TIMES_SIZE);
     if (sum != sSaveChecksums[7]) {
-        memcpy(&gBestTimes[0x1E * 0], &gBestTimesDefault[5 * 0], 0x1E);
-        memcpy(&gBestTimes[0x1E * 1], &gBestTimesDefault[5 * 1], 0x1E);
-        memcpy(&gBestTimes[0x1E * 2], &gBestTimesDefault[5 * 2], 0x1E);
-        memcpy(&gBestTimes[0x1E * 3], &gBestTimesDefault[5 * 3], 0x1E);
-        memcpy(&gBestTimes[0x1E * 4], &gBestTimesDefault[5 * 4], 0x1E);
-        memcpy(&gBestTimes[0x1E * 5], &gBestTimesDefault[5 * 5], 0x1E);
+        memcpy(&gBestTimes[5 * 0], &gBestTimesDefault[5 * 0], 0x1E);
+        memcpy(&gBestTimes[5 * 1], &gBestTimesDefault[5 * 1], 0x1E);
+        memcpy(&gBestTimes[5 * 2], &gBestTimesDefault[5 * 2], 0x1E);
+        memcpy(&gBestTimes[5 * 3], &gBestTimesDefault[5 * 3], 0x1E);
+        memcpy(&gBestTimes[5 * 4], &gBestTimesDefault[5 * 4], 0x1E);
+        memcpy(&gBestTimes[5 * 5], &gBestTimesDefault[5 * 5], 0x1E);
     }
 }

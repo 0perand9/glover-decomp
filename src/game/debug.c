@@ -57,10 +57,6 @@ typedef struct Rec {
     /* 0x08 */ u8 pad08[0x14];
 } Rec;
 
-typedef struct Ent {
-    /* 0x00 */ u8 pad00[0x38];
-} Ent;
-
 typedef struct Slot {
     /* 0x00 */ s32 unk00;
     /* 0x04 */ u8 pad04[0x4C];
@@ -82,7 +78,7 @@ static s32 sScreenShotCount = 0;
 extern Rec D_801EAA48[];
 extern Slot gActBehFlags[];
 extern char D_802846F8[];
-extern Ent gLevels[];
+extern Level gLevels[];
 
 extern u32 strlen(const char *s);
 
@@ -332,7 +328,7 @@ static void debugControls(void) {
                 *gDemoCursor = -1;
                 gDemoCursor++;
                 sprintf(D_802846F8, "c:\\n64\\oddballs\\incbins\\records\\%s.moo",
-                        &gLevels[gGameState[0].level]);
+                        gLevels[gGameState[0].level].name);
                 for (i = 0; i < strlen(D_802846F8); i++) {
                     if (D_802846F8[i] == ' ') {
                         D_802846F8[i] = '_';
