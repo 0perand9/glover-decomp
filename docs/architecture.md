@@ -259,27 +259,32 @@ reason:
 
 | reason | raised by | next |
 |---|---|---|
-| 1 | a level exit of kind 1 | mode 7 (end-of-level screen), level + 1 |
-| 2 | a level exit of kind 2 | mode 8, level + 1 (level 0x26 also turns on demo playback) |
-| 3 | the warp at a world's end | the world is marked done. The slot's crystal count goes up the first time. Mode 9 (end of world), then the wayroom if the bonus level is open, otherwise the hub |
-| 4 | | mode 7, the world's bonus level |
-| 5 | the clock ran out, or game over | mode 7, the wayroom |
-| 6..11 | the hub's portals | mode 10, the wayroom of world 1..6 |
-| 12 | | mode 8, the CAVE |
+| 1 | a level exit object (the usual end of a stage) | mode 7 (end-of-level screen), level + 1 |
+| 2 | a level exit object; the end of level 0x27's demo | mode 8, level + 1 (level 0x26 also turns on demo playback) |
+| 3 | the warp at a world's end (`gWarpTimer` in `levelTransition`) | the world is marked done. The slot's crystal count goes up the first time. Mode 9 (end of world), then the wayroom if the bonus level is open, otherwise the hub |
+| 4 | a level exit object | mode 7, the world's bonus level |
+| 5 | the clock ran out ([levelcode.c](../src/game/levelcode.c)), per-level code in [levplat.c](../src/game/levplat.c), a life lost on a bonus level | mode 7, the wayroom |
+| 6..11 | level exit objects in the hub (its portals) | mode 10, the wayroom of world 1..6 |
+| 12 | a level exit object | mode 8, the CAVE (the ball's position is remembered) |
 | 13 | pause menu "RETURN TO CASTLE" | mode 8, the slot's hub level (`levelEndSave` saves the run) |
 | 14 | mode 5's skip button | from the INTRO to HUB 1 |
-| 15 | pause menu "QUIT GAME", the fly-throughs | mode 1 (front end) |
-| 16..20 | | mode 8, world level `reason - 16` |
-| 21 | | mode 8, ASSAULT COURSE |
+| 15 | pause menu "QUIT GAME", A/B/Start during demo playback, the end of a demo, a cameo, the fly-throughs | mode 1 (front end) |
+| 16..20 | level exit objects | mode 8, world level `reason - 16` |
+| 21 | a level exit object | mode 8, ASSAULT COURSE |
 | 22 | `caveUpdate`, all seven crystals placed | mode 8, OUTRO |
-| 23 | time trial: the clock ran out | |
+| 23 | the clock ran out in time-trial difficulty | |
 | 24 | pause menu "RESTART" (time trial) | mode 8, the same level |
 
-The reason table comes from [`../notes/subsystems/flow.md`](../notes/subsystems/flow.md),
-checked against `levelTransition`. What raises reasons 4, 12 and 16..21 in
-play is not listed there. They come from level exit objects
-(`levelExitObjUpdate`, driven by a platform's exit kind set by script opcode
-0xA8) and from the per-level code.
+The table comes from `levelTransition` and the callers of `levelExitRequest`
+(listed in [`../notes/subsystems/flow.md`](../notes/subsystems/flow.md)).
+A level exit object is a platform whose exit reason was set by script opcode
+0xA8 (`Plat.unk18`), and `levelExitObjUpdate` ([game.c](../src/game/game.c))
+runs it. Depending on the reason and the level, it waits for Glover or the
+ball to come inside its radius. For most kinds Glover must also have the
+ball. Exit 1 first plays a walk-off (state 0x2B, `gExitWalkTimer`). Exit 3
+is the world's end goal, which starts the warp once the ball rests on it. In the hub, while the slot has earned a crystal it has not yet placed in the
+cave (`SaveSlot.unk12 != unk13`), the portals to worlds not yet finished do
+nothing.
 
 ```mermaid
 stateDiagram-v2
