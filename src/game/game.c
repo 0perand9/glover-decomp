@@ -2518,8 +2518,6 @@ void levelTransition(void) {
 }
 
 
-void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
-
 /* A level exit, called every frame for a moving object whose unk18 (its
  * kind, the ExitReason it requests) is non-zero. In GAME_MODE_LEVEL only: on
  * odd frames kinds 1 and 3 (and anything on LEVEL_ASSAULT_COURSE) throw two

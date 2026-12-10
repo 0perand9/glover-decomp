@@ -68,7 +68,6 @@ extern f32   sqrtf(f32 x);
 
 extern s32  sprintf(void *buf, void *fmt, ...);
 static void nmeUpdateFrogged(Nme *o);
-extern void pclBurst(Vec3f *pos, s32 n, s16 kind);
 extern f32  D_801EEB58;
 static f32 nmeHitTop(Nme *o);
 extern f32  findFloor(Vec3f *pos, void **arg1, void **arg2, ActCol *col);
