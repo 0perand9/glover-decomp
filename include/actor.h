@@ -318,29 +318,29 @@ struct ActorList {
     /* 0xE4 */ s32   count;
 }; /* 0xE8 */
 
-void eulerToQuat(Quat *arg0, f32 *arg1);
+void eulerToQuat(Quat *q, f32 *angles);
 s32 func_8015C4C8(void);
 void actorListsInit(void);
-void actorSortInsert(Actor *arg0);
-void actorLink(Actor *arg0);
-void actorUpdateRadius(Actor *arg0);
-void actorUnlink(Actor *arg0);
-void velAddPush(f32 *arg0, f32 *arg1);
-void platVelocityAt(Vec3f *arg0, Plat *arg1, Vec3f *arg2, s32 arg3);
-void actorSteerAngle(Actor *arg0, s32 arg1);
-void actorAccelForward(Actor *arg0, f32 arg1, f32 arg2);
-void actorAccelFacing(Actor *arg0, f32 arg1, f32 arg2);
-void actorCapSpeed(Actor *arg0, f32 arg1);
-void actorCapGroundSpeed(Actor *arg0, f32 arg1);
-void actorAccelQuat(Actor *arg0, f32 arg1, f32 arg2, Quat *arg3, s32 arg4);
-void actorPushAlongHeading(Actor *arg0, Actor *arg1, f32 arg2, f32 arg3);
-s32 actorFacesActor(Actor *arg0, Actor *arg1, f32 arg2);
-s32 actorFacesPoint(Actor *arg0, Vec3f *arg1, f32 arg2);
+void actorSortInsert(Actor *actor);
+void actorLink(Actor *actor);
+void actorUpdateRadius(Actor *actor);
+void actorUnlink(Actor *actor);
+void velAddPush(f32 *vel, f32 *push);
+void platVelocityAt(Vec3f *out, Plat *plat, Vec3f *at, s32 store);
+void actorSteerAngle(Actor *actor, s32 axis);
+void actorAccelForward(Actor *actor, f32 accel, f32 maxSpeed);
+void actorAccelFacing(Actor *actor, f32 accel, f32 maxSpeed);
+void actorCapSpeed(Actor *actor, f32 maxSpeed);
+void actorCapGroundSpeed(Actor *actor, f32 maxSpeed);
+void actorAccelQuat(Actor *actor, f32 accel, f32 maxSpeed, Quat *orient, s32 cap3D);
+void actorPushAlongHeading(Actor *pusher, Actor *actor, f32 accel, f32 maxSpeed);
+s32 actorFacesActor(Actor *actor, Actor *other, f32 maxAngle);
+s32 actorFacesPoint(Actor *actor, Vec3f *point, f32 maxAngle);
 void physicsLateUpdate(void);
-void actorFreeBlocks(Actor *arg0, s32 arg1);
-void actorFree(Actor *arg0);
-void actorAccelOnSurface(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5);
-void actorRandomSpinAxis(Actor *arg0);
+void actorFreeBlocks(Actor *actor, s32 blocks);
+void actorFree(Actor *actor);
+void actorAccelOnSurface(Actor *actor, Vec3f *normal, f32 accel, f32 maxSpeed, f32 angle, s32 cap3D);
+void actorRandomSpinAxis(Actor *actor);
 
 /* The ball's ActBeh (src/game/nme.c points other actors at elements of
  * the same array). (ball.c) */

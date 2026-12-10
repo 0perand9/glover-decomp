@@ -1215,7 +1215,7 @@ void waterSplash(f32 y, Actor *a, Vec3f *dir, s16 flag);
 void waterRipples(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Texture *arg6, s16 arg7);
 /* Defined in actor.c, which takes the platform through a view of its own
  * (`Surf`), so no header declares it. */
-s32 actorTouchWarp(Actor *arg0, Plat *arg1);
+s32 actorTouchWarp(Actor *actor, Plat *plat);
 void quatToAxisAngle(Quat *dst, Quat *src);
 f32 atan2Table(f32 y, f32 x);
 
