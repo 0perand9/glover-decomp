@@ -137,6 +137,16 @@ extern s16 D_801EC878;
  * func_80151FD0 loads into (Actor.unkC8 is the same type). (code_801425D0.c) */
 extern Kind D_801F0330[];
 
+extern LightNode D_801F6040;
+extern ObjC *D_801F6098;
+extern u8 D_801F60B0[0x78];
+extern s32 D_801F613C;
+extern u8 D_801F6140[0x1D0];
+extern ObjB D_801F6310;
+extern ObjB D_801F6388;
+extern u8 D_801F6408[0x28];
+extern f32 D_801F6430[4];
+extern ObjB D_801F6440[2];
 extern ObjB D_801F69D0[6];
 extern s32 D_801F6C90;
 extern s32 D_801F6C94;
