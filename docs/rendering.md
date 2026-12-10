@@ -109,7 +109,9 @@ scope:
 `actorDraw` → `animStep` → `mdlDrawNode`, which recurses over children and
 siblings, pushes each node's matrix (key-framed scale, position and rotation)
 and draws its display list or its mesh (`meshDraw`, `texLoad`).
-`actorInRange` culls by distance (`D_801EC7DA` is the draw distance).
+`actorInRange` skips actors farther from the eye than `gViewFar` plus their
+radius. `gViewFar` is the draw distance, set by the landscape script's fog
+opcode (0xA5).
 `meshAnimateAll` ([water.c](../src/game/water.c)) runs before the scene and
 scrolls or waves the UVs of meshes flagged 0x20 (`meshWaveUv`,
 `meshScrollUv`).
@@ -222,8 +224,7 @@ commands (`G_SPRITE2D_BASE`, `G_SPRITE2D_SCALEFLIP`, `G_SPRITE2D_DRAW`).
   state), `func_801A8794`, `func_801B760C`, `func_80188FB4`/`func_80189098`
   (a second light registry nothing else uses), and `func_801425D0` (relocates
   a staged node; never called).
-- The front end's overlay list (`D_80269F40`, `D_801EC860`) and several
-  render flags (`D_801EC866`, `D_801EC7E4`, `D_801EC7EC`) are unnamed.
+- The count of front-end objects (`D_801EC860`) and several render flags (`D_801EC866`, `D_801EC7E4`, `D_801EC7EC`) are unnamed.
 - `MdlNode.unk00` is both the key `mdlFindNode` compares and the frame
   `meshAnimateAll` stamps.
 - The texture record's palette-animation members are not split out of the

@@ -7,6 +7,10 @@ baserom.z64   sha1 270be17b3c8da9b88a7b99c2a545b0bce16837f4   8,388,608 bytes
               cart NGVE   entry 0x80100000   libultra 1444
 ```
 
+**To understand how the game works** (architecture, actors, the player, levels,
+enemies, rendering, audio, menus, the save format, assets, the build), read
+[`docs/`](docs/README.md). This README is about the decompilation itself.
+
 ## Status
 
 **97.17% of the code segment is C**, byte-for-byte identical to the original ROM
