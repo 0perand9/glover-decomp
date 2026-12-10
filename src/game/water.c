@@ -42,6 +42,7 @@
 #include "player.h"
 #include "records.h"
 #include "screen.h"
+#include "sequencer.h"
 #include "shadow.h"
 #include "sound.h"
 #include "texbank.h"
@@ -85,8 +86,6 @@ extern Vec3f gViewUp;
 f32 sqrtf(f32 x);
 void actorTopPlane(Actor *a, Vec3f **best, s32 *bestIdx);
 static void underwaterUpdate(void);
-void sndSetVolume(s32 arg0, s32 arg1);
-void sndSetFxMix(s32 arg0, s32 arg1);
 
 void waterListInit(void) {
     gWaters.count = 0;

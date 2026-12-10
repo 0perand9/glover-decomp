@@ -35,6 +35,7 @@
 #include "platform.h"
 #include "records.h"
 #include "screen.h"
+#include "sequencer.h"
 #include "sound.h"
 #include "texbank.h"
 #include "text.h"
@@ -65,7 +66,6 @@ typedef struct {
 
 extern Jalloc gJalloc;
 
-extern void sndSetMasterVolume(s32 arg0, s32 arg1);
 extern s32 sprintf(char *s, const char *fmt, ...);
 extern u32 strlen(const char *s);
 extern void *memcpy(void *dst, const void *src, u32 n);

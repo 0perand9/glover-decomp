@@ -9,7 +9,14 @@ fact: it says the caller saw another declaration, or none.
 
 ## Prototypes
 
-None.
+- `sndInit` in `src/game/audioinit.c`: not a codegen exception but an owner
+  ruling (2026-12-10, follow-up round): audioinit.c describes the sequencer's
+  configuration as its own `AudioConfig` and keeps
+  `extern s32 sndInit(AudioConfig *config);`; include/sequencer.h's
+  `sndInit(struct SndConfig *c)` is guarded by `LOCAL_PROTOTYPE_sndInit`.
+  Unifying the two views would need a cast, which the ruling rejects.
+
+Before that, none.
 
 `func_801AE2E8` was the one: `func_80174D4C` (code_80165340.c) passes it four
 arguments, and its definition in code_801A8E30.c had three parameters, so the

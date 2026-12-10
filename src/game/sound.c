@@ -34,6 +34,7 @@
 #include "platform.h"
 #include "records.h"
 #include "screen.h"
+#include "sequencer.h"
 #include "sound.h"
 #include "texbank.h"
 #include "text.h"
@@ -230,12 +231,6 @@ Cue D_801EF894[62] = {
 };
 
 
-/* The sequencer (src/audio/sequencer.c), as this file calls it. */
-s32  sndStartSound(s32 id, s32 vol, s32 pan, s32 any, s32 prio);
-void sndStop(s32 handle, s32 fade);
-void sndSetPitch(s32 handle, f32 pitch);
-void sndSetTempo(s32 handle, s32 tempo);
-
 /* __inline: ambSndUpdate's copy is what shows it (notes/matching/sound.md). */
 __inline void ambSndUnlink(AmbSnd *n) {
     n->next->prev = n->prev;
@@ -270,10 +265,6 @@ extern u8 D_B07717E0[], D_B0771A60[], D_B0771D60[], D_B0772040[];
 extern u8 D_B0775580[], D_B0777420[];
 
 s32  sprintf(void *buf, void *fmt, ...);
-s32  sndIsPlaying(s32 handle);
-void sndSetVolume(s32 handle, s32 vol);
-void sndSetFxMix(s32 handle, s32 mix);
-s32  sndPlaySongBank(void *bank, void *song);
 
 /* Changes the music to song `song` (1..60; 0 just stops it): fades and
  * stops the current one, waits for the player to let go of it, reads the new
@@ -676,8 +667,6 @@ __inline void sfxSlotStop(SfxSlot *s) {
     s->level = 0;
     s->handle = 0;
 }
-
-void sndSetPan(s32 handle, s32 pan);
 
 /* Per-frame update of a positional slot: recomputes the fall-off and the
  * pan from where the camera now is, starts the sound if it has come into
