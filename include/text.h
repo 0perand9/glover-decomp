@@ -9,6 +9,26 @@
 #include "types.h"
 #include "PR/sp.h"
 
+/* textSetFont's two fonts: "bigfinal.bmp" (capitals) and "helpfnt3.bmp". */
+enum TextFont {
+    TEXT_FONT_BIG,
+    TEXT_FONT_HELP
+};
+
+/* textPrint's last argument: left at x, or centred on it (and raised by
+ * twelve times the y scale). */
+enum TextAlign {
+    TEXT_ALIGN_LEFT,
+    TEXT_ALIGN_CENTER
+};
+
+/* TextEntry.state: textQueueDraw draws a NEW entry once and marks it DRAWN;
+ * textQueueReap frees the DRAWN ones. */
+enum TextState {
+    TEXT_STATE_NEW = 1,
+    TEXT_STATE_DRAWN = 2
+};
+
 /* A queued line of text (text.c): what textPrint queues and
  * returns, a node of the circular list headed at gTextQueue (the first two
  * members are the links), the text, a position, two scales, a colour, a

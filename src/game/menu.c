@@ -189,7 +189,7 @@ s32 gMenuFadeAlpha;
  * the sprites are loaded. */
 static f32    sMenuFadeSpeed;
 static s32    sMenuFadeLoaded;
-static State  sMenuStates[13];
+static State  sMenuStates[MENU_COUNT];
 static u32    sHighlightAlpha;
 static u32    sHighlightTarget;
 static s32    D_801E58B0;
@@ -292,8 +292,8 @@ static s32 practiceStart(MenuInput *arg0, State *arg1) {
     gSaveSlots[gSaveSlotIndex].unk11 = 1;
     gameInitNew();
     stNewLevel(9);
-    gMenuState = 1;
-    gMenuNextState = 0xD;
+    gMenuState = MENU_TITLE;
+    gMenuNextState = MENU_NONE;
     gMenuStep = 0;
     gScreenTick = 0;
     gBannerSwayOff = 0x1F;
@@ -329,7 +329,7 @@ __inline void menuFadeLoad(void) {
         sMenuFadeSprites[1].r = sMenuFadeSprites[1].g = sMenuFadeSprites[1].b = 0;
     sMenuFadeSprites[0].belowText = 0;
     sMenuFadeSprites[1].belowText = 0;
-    gMenuFadeDir = 0;
+    gMenuFadeDir = MENU_FADE_STILL;
     sMenuFadeLoaded = 1;
 }
 
@@ -340,7 +340,7 @@ void menuFadeClose(void) {
     }
     sMenuFadeSprites[0].x = -220.0f;
     sMenuFadeSprites[1].x = 520.0f;
-    gMenuFadeDir = 1;
+    gMenuFadeDir = MENU_FADE_CLOSE;
     sMenuFadeSpeed = 1.2f;
     gMenuFadeAlpha = 0xFF;
 }
@@ -356,7 +356,7 @@ void menuFadeOpen(void) {
     }
     sMenuFadeSprites[0].x = 178.0f;
     sMenuFadeSprites[1].x = 122.0f;
-    gMenuFadeDir = -1;
+    gMenuFadeDir = MENU_FADE_OPEN;
     sMenuFadeSpeed = 1.5f;
 }
 
@@ -381,7 +381,7 @@ void menuFadeUpdate(void) {
             sMenuFadeSprites[1].y = 120.0f;
         }
         gMenuFadeDone = 1;
-        if (gMenuFadeDir == -1) {
+        if (gMenuFadeDir == MENU_FADE_OPEN) {
             if (sMenuFadeSprites[0].x > -250.0f) {
                 gMenuFadeDone = 0;
             }
@@ -540,9 +540,9 @@ void killTitle(void) {
     screenFadeUpdate();
     fgObjsFree();
     gGameState[0].mode = 4;
-    gMenuState = 1;
-    gMenuNextState = 1;
-    gMenuStep = 7;
+    gMenuState = MENU_TITLE;
+    gMenuNextState = MENU_TITLE;
+    gMenuStep = MENU_STEPS;
     gScreenTick = 0;
     gBannerSwayOff = 0x1F;
     gCamera.shotTimer = 0;
@@ -802,7 +802,7 @@ void fgObjsFree(void) {
 void menuRunState(MenuInput *arg0) {
     sMenuItemCount = sMenuStates[gMenuState].count;
     gFgSwingStage[4] = 0;
-    if (gMenuStep >= 7) {
+    if (gMenuStep >= MENU_STEPS) {
         gMenuStep = 0;
     }
     while (sMenuStates[gMenuState].funcs[gMenuStep] == NULL) {
@@ -831,8 +831,8 @@ void cheatStart(s32 arg0) {
     stopDrawing("cheatstart");
     gGameState[0].mode = arg0;
     loadLevel(1);
-    gMenuState = 1;
-    gMenuNextState = 0xD;
+    gMenuState = MENU_TITLE;
+    gMenuNextState = MENU_NONE;
     gMenuStep = 0;
     gScreenTick = 0;
     gBannerSwayOff = 0x1F;
@@ -849,14 +849,14 @@ static s32 menuNextStep(s32 *arg0) {
 
     v = *arg0;
     v++;
-    if (v >= 7) {
+    if (v >= MENU_STEPS) {
         prev = gMenuNextState;
-        gMenuNextState = 0xD;
+        gMenuNextState = MENU_NONE;
         gMenuState = prev;
         v = 0;
         if (gModeFrames >= 0xB) {
-            if (prev != 0xA) {
-                if (prev != 6) {
+            if (prev != MENU_DIFFICULTY) {
+                if (prev != MENU_CREDITS) {
                     D_801E58B0 = 0x14;
                 }
             }
@@ -882,7 +882,7 @@ static s32 menuNextStep(s32 *arg0) {
  *    arms it shares an address register with the `enable = 0` above, which
  *    costs $s1 and a larger frame. */
 void doMenu(void) {
-    MenuInput input = { 6 };
+    MenuInput input = { MENU_INPUT_NONE };
 
     if (gScreenTick == 0) {
         stopDrawing("domenu");
@@ -904,7 +904,7 @@ void doMenu(void) {
         fadeSetRgb(0, 0, 0);
         gGameState[0].fade = 0xFF;
         gGameState[0].fadeTarget = 300;
-        if (gMenuState != 0) {
+        if (gMenuState != MENU_LOGOS) {
             if (gMenuKeepBanks == 0) {
                 texBankLoad(0);
                 objBankLoad(70);
@@ -931,20 +931,20 @@ void doMenu(void) {
         gViewFar = 2500;
         gGameState[0].fade = 0;
         gGameState[0].fadeTarget = 0;
-        textSetFont(1);
+        textSetFont(TEXT_FONT_HELP);
         startDrawing("domenu");
     }
-    input.code = 6;
+    input.code = MENU_INPUT_NONE;
     gScreenTick++;
     if (gMenuReady != 0) {
         if (gPads[gPadPort].pressed[0] != 0 || gPads[gPadPort].pressed[3] != 0) {
-            input.code = 4;
+            input.code = MENU_INPUT_SELECT;
         }
     }
     if (gMenuReady != 0) {
         if (gPads[gPadPort].pressed[1] != 0) {
-            if (gMenuState != 1) {
-                input.code = 5;
+            if (gMenuState != MENU_TITLE) {
+                input.code = MENU_INPUT_BACK;
             }
         }
     }
@@ -954,9 +954,9 @@ void doMenu(void) {
                 sMenuStickDelay = 6;
             }
             if (gPads[gPadPort].stickY > 40) {
-                input.code = 1;
+                input.code = MENU_INPUT_UP;
             } else if (gPads[gPadPort].stickY < -40) {
-                input.code = 0;
+                input.code = MENU_INPUT_DOWN;
             }
         }
     } else {
@@ -999,19 +999,19 @@ s32 menuNavigate(MenuInput *input, State *state) {
         gMenuCursor.scaleY = 0x400;
     }
     switch (input->code) {
-    case 0:
+    case MENU_INPUT_DOWN:
         if ((u32)state->cur < sMenuItemCount - 1) {
             sfxPlay(0xD4, 100, 0x80, 0x80);
         }
         state->cur++;
-        while (state->items[state->cur].kind == 3) {
+        while (state->items[state->cur].kind == MENU_ITEM_SKIP) {
             state->cur++;
         }
-        if (state->items[state->cur].kind == 4) {
+        if (state->items[state->cur].kind == MENU_ITEM_END) {
             state->cur--;
         }
         break;
-    case 1:
+    case MENU_INPUT_UP:
         if ((u32)state->cur > gFgSwingStage[4]) {
             sfxPlay(0xD4, 100, 0x80, 0x80);
         }
@@ -1019,37 +1019,37 @@ s32 menuNavigate(MenuInput *input, State *state) {
             state->cur = 1;
         }
         state->cur--;
-        while (state->items[state->cur].kind == 3) {
+        while (state->items[state->cur].kind == MENU_ITEM_SKIP) {
             state->cur--;
         }
         break;
-    case 2:
-        if (state->items[state->cur + 1].kind > 0) {
-            if (state->items[state->cur + 1].kind < 4) {
+    case MENU_INPUT_NEXT:
+        if (state->items[state->cur + 1].kind > MENU_ITEM_PLAIN) {
+            if (state->items[state->cur + 1].kind < MENU_ITEM_END) {
                 state->cur++;
-                if (state->items[state->cur].kind == 4) {
+                if (state->items[state->cur].kind == MENU_ITEM_END) {
                     state->cur = 0;
                 }
             }
         }
         return 1;
-    case 3:
+    case MENU_INPUT_PREV:
         if (state->cur == 0) {
-            if (state->items[state->count - 1].kind > 0) {
-                if (state->items[state->count - 1].kind < 4) {
+            if (state->items[state->count - 1].kind > MENU_ITEM_PLAIN) {
+                if (state->items[state->count - 1].kind < MENU_ITEM_END) {
                     state->cur = state->count;
                 }
             }
         } else {
-            if (state->items[state->cur - 1].kind > 0) {
-                if (state->items[state->cur - 1].kind < 4) {
+            if (state->items[state->cur - 1].kind > MENU_ITEM_PLAIN) {
+                if (state->items[state->cur - 1].kind < MENU_ITEM_END) {
                     state->cur--;
                 }
             }
         }
         return 1;
-    case 4:
-        if (state->items[state->cur].next != 0xD) {
+    case MENU_INPUT_SELECT:
+        if (state->items[state->cur].next != MENU_NONE) {
             gMenuNextState = state->items[state->cur].next;
             gBannerSwayOff = 0x1F;
         }
@@ -1058,11 +1058,11 @@ s32 menuNavigate(MenuInput *input, State *state) {
         gMenuCursor.scaleY = 700;
         sMenuCursorScale = 300.0f;
         return 1;
-    case 5:
-        gMenuNextState = 1;
+    case MENU_INPUT_BACK:
+        gMenuNextState = MENU_TITLE;
         sfxPlay(0xD9, 100, 0x80, 0x80);
         return 1;
-    case 6:
+    case MENU_INPUT_NONE:
         break;
     }
     return 0;
@@ -1089,114 +1089,114 @@ s32 gMenuExitFade = 1;
 s32 gMenuReady = 0;
 s32 gPracticeMode = 0;
 f32 gMenuTimer = 0.0f;
-s32 gMenuNextState = 13;
+s32 gMenuNextState = MENU_NONE;
 s32 gMenuStep = 0;
 /* UNKNOWN: a word nothing references; its bytes are 0.3f. */
 static f32 D_801E58AC = 0.3f;
 static s32 D_801E58B0 = 0;
-s32 gMenuState = 0;
+s32 gMenuState = MENU_LOGOS;
 s32 gMenuKeepBanks = 1;
 
 /* The front end's thirteen screens (State, include/menu.h): the handlers
  * the dispatcher calls by slot, the cursor, the item count and the items.
  * 36 words of it were raw code addresses in the ROM's data; they are the
  * functions named here. */
-static State sMenuStates[13] = {
+static State sMenuStates[MENU_COUNT] = {
     { { logoScreens, setPresent, 0, 0, 0, 0, 0 },
       0, 1,
       {
-          { 0, 100, 100, 0, 1 },
-          { 4, 0, 0, 0, 0 },
+          { MENU_ITEM_PLAIN, 100, 100, 0, MENU_TITLE },
+          { MENU_ITEM_END, 0, 0, 0, 0 },
       } },
     { { titleEnter, initTitleWait, titleStartSway, titleUpdate, 0, 0, titleExit },
       0, 5,
       {
-          { 0, 50, 230, 0, 9 },
-          { 0, 145, 48, 0, 2 },
-          { 0, 120, 93, 0, 11 },
-          { 0, 122, 135, 0, 3 },
-          { 0, 110, 180, 0, 12 },
-          { 4, 0, 0, 0, 0 },
+          { MENU_ITEM_PLAIN, 50, 230, 0, MENU_LEVELSEL },
+          { MENU_ITEM_PLAIN, 145, 48, 0, MENU_SLOTS },
+          { MENU_ITEM_PLAIN, 120, 93, 0, MENU_PRACTICE },
+          { MENU_ITEM_PLAIN, 122, 135, 0, MENU_OPTIONS },
+          { MENU_ITEM_PLAIN, 110, 180, 0, MENU_TIMETRIAL },
+          { MENU_ITEM_END, 0, 0, 0, 0 },
       } },
     { { slotSelInit, 0, 0, slotSelUpdate, 0, 0, slotSelDone },
       0, 4,
       {
-          { 0, 95, 60, menuItemNop, 13 },
-          { 0, 80, 120, 0, 8 },
-          { 0, 80, 149, 0, 5 },
-          { 0, 78, 184, slotSelCopyToggle, 13 },
-          { 4, 0, 0, 0, 0 },
+          { MENU_ITEM_PLAIN, 95, 60, menuItemNop, MENU_NONE },
+          { MENU_ITEM_PLAIN, 80, 120, 0, MENU_CONTINUE },
+          { MENU_ITEM_PLAIN, 80, 149, 0, MENU_NAME },
+          { MENU_ITEM_PLAIN, 78, 184, slotSelCopyToggle, MENU_NONE },
+          { MENU_ITEM_END, 0, 0, 0, 0 },
       } },
     { { 0, optionsInit, optionsStartSway, optionsUpdate, 0, 0, optionsExit },
       0, 4,
       {
-          { 0, 116, 70, menuItemNop, 13 },
-          { 0, 116, 103, menuItemNop, 13 },
-          { 0, 116, 157, menuItemNop, 6 },
-          { 0, 107, 185, 0, 4 },
-          { 4, 0, 0, 0, 0 },
+          { MENU_ITEM_PLAIN, 116, 70, menuItemNop, MENU_NONE },
+          { MENU_ITEM_PLAIN, 116, 103, menuItemNop, MENU_NONE },
+          { MENU_ITEM_PLAIN, 116, 157, menuItemNop, MENU_CREDITS },
+          { MENU_ITEM_PLAIN, 107, 185, 0, MENU_RECORDS },
+          { MENU_ITEM_END, 0, 0, 0, 0 },
       } },
     { { recordsInit, recordsUpdate, 0, recordsExit, 0, 0, 0 },
       0, 1,
       {
-          { 0, 160, 200, 0, 3 },
-          { 4, 0, 0, 0, 0 },
+          { MENU_ITEM_PLAIN, 160, 200, 0, MENU_OPTIONS },
+          { MENU_ITEM_END, 0, 0, 0, 0 },
       } },
     { { initNameScr, nameScrUpdate, nameScrExit, 0, 0, 0, 0 },
       0, 2,
       {
-          { 0, 100, 100, 0, 8 },
-          { 0, 100, 130, 0, 8 },
-          { 4, 0, 0, 0, 0 },
+          { MENU_ITEM_PLAIN, 100, 100, 0, MENU_CONTINUE },
+          { MENU_ITEM_PLAIN, 100, 130, 0, MENU_CONTINUE },
+          { MENU_ITEM_END, 0, 0, 0, 0 },
       } },
     { { creditsInit, creditsUpdate, creditsExit, 0, 0, 0, 0 },
       0, 1,
       {
-          { 0, 100, 300, 0, 1 },
-          { 4, 0, 0, 0, 0 },
+          { MENU_ITEM_PLAIN, 100, 300, 0, MENU_TITLE },
+          { MENU_ITEM_END, 0, 0, 0, 0 },
       } },
     { { 0, 0, 0, titleDemoStart, 0, 0, 0 },
       0, 1,
       {
-          { 0, 100, 100, 0, 1 },
-          { 4, 0, 0, 0, 0 },
+          { MENU_ITEM_PLAIN, 100, 100, 0, MENU_TITLE },
+          { MENU_ITEM_END, 0, 0, 0, 0 },
       } },
     { { 0, 0, 0, contGameStart, 0, 0, 0 },
       0, 1,
       {
-          { 0, 100, 300, 0, 1 },
-          { 4, 0, 0, 0, 0 },
+          { MENU_ITEM_PLAIN, 100, 300, 0, MENU_TITLE },
+          { MENU_ITEM_END, 0, 0, 0, 0 },
       } },
     { { 0, 0, 0, levelSelectStart, 0, 0, 0 },
       0, 1,
       {
-          { 0, 100, 300, 0, 1 },
-          { 4, 0, 0, 0, 0 },
+          { MENU_ITEM_PLAIN, 100, 300, 0, MENU_TITLE },
+          { MENU_ITEM_END, 0, 0, 0, 0 },
       } },
     { { 0, 0, difficultyInit, difficultyUpdate, difficultyExit, 0, 0 },
       0, 2,
       {
-          { 0, 75, 93, 0, 1 },
-          { 0, 57, 132, 0, 1 },
-          { 4, 0, 0, 0, 0 },
+          { MENU_ITEM_PLAIN, 75, 93, 0, MENU_TITLE },
+          { MENU_ITEM_PLAIN, 57, 132, 0, MENU_TITLE },
+          { MENU_ITEM_END, 0, 0, 0, 0 },
       } },
     { { 0, 0, 0, practiceStart, 0, 0, 0 },
       0, 1,
       {
-          { 0, 100, 300, 0, 1 },
-          { 4, 0, 0, 0, 0 },
+          { MENU_ITEM_PLAIN, 100, 300, 0, MENU_TITLE },
+          { MENU_ITEM_END, 0, 0, 0, 0 },
       } },
     { { 0, 0, 0, timeTrialStart, 0, 0, 0 },
       0, 1,
       {
-          { 0, 100, 300, 0, 1 },
-          { 4, 0, 0, 0, 0 },
+          { MENU_ITEM_PLAIN, 100, 300, 0, MENU_TITLE },
+          { MENU_ITEM_END, 0, 0, 0, 0 },
       } },
 };
 
 static u32 sHighlightAlpha = 0;
 static u32 sHighlightTarget = 0xFF;
-s32 gMenuFadeDir = 0;
+s32 gMenuFadeDir = MENU_FADE_STILL;
 static f32 sMenuFadeSpeed = 1.0f;
 s32 gMenuFadeDone = 1;
 static s32 sMenuFadeLoaded = 0;

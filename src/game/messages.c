@@ -76,22 +76,22 @@
  * where one ends. The consumers are named at each. */
 
 /* "PRESS START" -- cameo.c (setFlythru). */
-char *D_801EAB30[3] = { "PRESS START", "APPUIE SUR START", "DR\334CKE START" };
+char *D_801EAB30[LANG_COUNT] = { "PRESS START", "APPUIE SUR START", "DR\334CKE START" };
 /* The three lines of the no-controller message; setFlythru draws all
  * three, so this one is read [0], [1], [2] rather than by language. */
-char *D_801EAB3C[3] = { "CONTROLLER IS NOT CONNECTED", "MANETTE DECONNECTEE", "KEIN CONTROLLER" };
+char *D_801EAB3C[LANG_COUNT] = { "CONTROLLER IS NOT CONNECTED", "MANETTE DECONNECTEE", "KEIN CONTROLLER" };
 /* "PAUSE" -- game.c (pauseMenuUpdate). */
-char *D_801EAB48[3] = { "PAUSE", "PAUSE", "PAUSE" };
+char *D_801EAB48[LANG_COUNT] = { "PAUSE", "PAUSE", "PAUSE" };
 /* "GAME" and "OVER", two tables -- game.c (gameOverUpdate). */
-char *D_801EAB54[3] = { "GAME", "GAME", "SPIEL" };
-char *D_801EAB60[3] = { "OVER", "OVER", "ENDE" };
+char *D_801EAB54[LANG_COUNT] = { "GAME", "GAME", "SPIEL" };
+char *D_801EAB60[LANG_COUNT] = { "OVER", "OVER", "ENDE" };
 /* "MR TIP SAYS:" -- worldobj.c (tipPanelUpdate). */
-char *D_801EAB6C[3] = { "MR TIP SAYS:", "ASTUCE:", "DR. TIP SAGT:" };
+char *D_801EAB6C[LANG_COUNT] = { "MR TIP SAYS:", "ASTUCE:", "DR. TIP SAGT:" };
 /* The end-of-level messages -- game.c (outroSummary): [0], and
  * [1], [2] as the two lines of the missed-bonus-levels note. One table: the
  * strings of rows 1 and 2 lie BELOW row 0's in .rodata, which a second
  * definition would have put above them. */
-char *D_801EAB78[3][3] = {
+char *D_801EAB78[3][LANG_COUNT] = {
     { "CONGRATULATIONS!", "FELICITATIONS!", "GL\334CKWUNSCH!" },
     { "BUT YOU MISSED", "MAIS TU AS MANQUE", "DOCH ES GIBT NOCH" },
     { "BONUS LEVELS", "NIVEAUX BONUS", "BONUS LEVELS ZU SEHEN" },
@@ -102,12 +102,12 @@ char *D_801EAB78[3][3] = {
  * past its end into D_801EABA8. It is a table of its own all the same: the next
  * table's first string lies ABOVE this one's in .rodata, which is where a
  * new initialiser's strings start. */
-char *D_801EAB9C[3] = { "TIME UP", "TEMPS ECOULE", "ZEIT ABGELAUFEN" };
+char *D_801EAB9C[LANG_COUNT] = { "TIME UP", "TEMPS ECOULE", "ZEIT ABGELAUFEN" };
 /* The six world names, then the five stage names of a world -- records.c:
  * recordsUpdate rows 0..5, recordsDrawTimes rows 6..10 (it once had the stage
  * names as a D_801EABF0 of their own; their strings lie below the world
  * names', so they are rows of this initialiser). */
-char *D_801EABA8[11][3] = {
+char *D_801EABA8[11][LANG_COUNT] = {
     { "ATLANTIS", "ATLANTIS", "ATLANTIS" },
     { "CARNIVAL", "CARNAVAL", "KARNEVAL" },
     { "PIRATES", "PIRATES", "PIRATEN" },
@@ -126,7 +126,7 @@ char *D_801EABA8[11][3] = {
  * Rows 1 and 3 were D_801EAC38 and D_801EAC50. Spelled as rows of one
  * table, eowScn no longer needs the unused eight-byte local that
  * padded its frame (see the function). */
-char *D_801EAC2C[5][3] = {
+char *D_801EAC2C[5][LANG_COUNT] = {
     { "WELL", "BIEN", "GUT" },
     { "COMPLETE", "ACHEVE", "ABGESCHLOSSEN" },
     { "BONUS LEVEL OPEN!", "NIVEAU BONUS OUVERT!", "BONUS-LEVEL OFFEN!" },
@@ -139,7 +139,7 @@ char *D_801EAC2C[5][3] = {
  * seventh are three more rows: [10][3] with seven initialised is the
  * reading made; nothing references the zeros, so the ROM cannot separate it
  * from a seven-row table followed by an unused zeroed definition. */
-char *D_801EAC68[10][3] = {
+char *D_801EAC68[10][LANG_COUNT] = {
     { "THE CASTLE", "LE MANOIR", "DAS SCHLOSS" },
     { "THE WIZARD", "LE MAGICIEN", "DER ZAUBERER" },
     { "THE ACCIDENT", "L'ACCIDENT", "DER UNFALL" },
@@ -152,7 +152,7 @@ char *D_801EAC68[10][3] = {
 /* The build tag the debug screen prints -- game.c (titleScn). */
 char *D_801EACE0 = "V25 08AUG98";
 /* The pause menu -- game.c (pauseMenuUpdate). */
-char *D_801EACE4[5][3] = {
+char *D_801EACE4[5][LANG_COUNT] = {
     { "CONTINUE", "CONTINUER", "WEITER" },
     { "CHECKPOINT", "REGENERATEUR", "CHECKPUNKT" },
     { "RETURN TO CASTLE", "RETOUR AU MANOIR", "ZUR\334CK ZUM SCHLOSS" },
@@ -168,7 +168,7 @@ char *D_801EACE4[5][3] = {
  * in .rodata; the rows were separate names (D_801EAD38, D_801EAD44,
  * D_801EAD5C, D_801EAD80, D_801EAD8C, D_801EAD98, D_801EADA4) until this
  * file existed. */
-char *D_801EAD20[12][3] = {
+char *D_801EAD20[12][LANG_COUNT] = {
     { "START", "JOUER", "START" },
     { "PRACTICE", "ESSAI", "TRAINING" },
     { "OPTIONS", "OPTIONS", "OPTIONEN" },
@@ -186,7 +186,7 @@ char *D_801EAD20[12][3] = {
 /* The difficulty screen -- namescr.c (difficultyUpdate: rows 0, 1, 4),
  * title.c and game.c (row 2, "TIME TRIAL"). Rows 1, 2 and 4
  * were D_801EADBC, D_801EADC8 and D_801EADE0. */
-char *D_801EADB0[5][3] = {
+char *D_801EADB0[5][LANG_COUNT] = {
     { "EASY", "FACILE", "EINFACH" },
     { "NORMAL", "NORMAL", "NORMAL" },
     { "TIME TRIAL", "CHRONO", "ZEITSPIEL" },
@@ -195,14 +195,14 @@ char *D_801EADB0[5][3] = {
 };
 
 /* "CREDITS" -- options.c (optionsUpdate). */
-char *D_801EADEC[3] = { "CREDITS", "CREDITS", "ABSPANN" };
+char *D_801EADEC[LANG_COUNT] = { "CREDITS", "CREDITS", "ABSPANN" };
 /* The save-slot screen's messages and the shared ones behind them --
  * slotsel.c (slotSelUpdate, rows 0..12), row 10 "BACK" in five files,
  * rows 13 and 14 in game.c (timeTrial) and namescr.c
  * (difficultyUpdate). Row 10 was D_801EAE70 and row 14 D_801EAEA0.
  * timeTrial's notes measured the extent from the other side: 0x801EAE94
  * belongs to this array, 0x801EAEAC (the next table) does not. */
-char *D_801EADF8[15][3] = {
+char *D_801EADF8[15][LANG_COUNT] = {
     { "CONTINUE", "CONTINUER", "FORTSETZEN" },
     { "NEW GAME", "NOUVEAU", "NEUES SPIEL" },
     { "COPY SLOT", "COPIER", "KOPIEREN" },
@@ -222,7 +222,7 @@ char *D_801EADF8[15][3] = {
 
 /* The world names again, abbreviated where the line is short --
  * game.c (timeTrial, row (level - 10) / 5). */
-char *D_801EAEAC[6][3] = {
+char *D_801EAEAC[6][LANG_COUNT] = {
     { "ATLANTIS", "ATLANTIS", "ATLANTIS" },
     { "CARNIVAL", "CARNAVAL", "KARNEVAL" },
     { "PIRATES", "PIRATES", "PIRATEN" },
@@ -232,7 +232,7 @@ char *D_801EAEAC[6][3] = {
 };
 
 /* "GO!" -- levelcode.c. */
-char *D_801EAEF4[3] = { "GO!", "PARTEZ!", "LOS!" };
+char *D_801EAEF4[LANG_COUNT] = { "GO!", "PARTEZ!", "LOS!" };
 /* The credits, two strings to a record: a heading or "" in unk00, a name or
  * "" in unk04 -- records.c (creditsPageDraw, creditsUpdate, creditsExit,
  * creditsEncode) and levelcode.c (flythru2Update). The scrolling list ends

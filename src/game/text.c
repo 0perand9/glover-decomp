@@ -304,7 +304,7 @@ f32 gTextScale = 1.0f;
 
 /* Select which of two tables the global pointer refers to. */
 void textSetFont(u8 arg0) {
-    if (arg0 == 0) {
+    if (arg0 == TEXT_FONT_BIG) {
         gTextFont = &sFontBig;
     } else {
         gTextFont = &sFontHelp;
@@ -468,7 +468,7 @@ void textQueueReap(void) {
     }
     for (p = (TextEntry *)gTextQueue; p != (TextEntry *)&gTextQueue; p = next) {
         next = p->next;
-        if (p->state == 2) {
+        if (p->state == TEXT_STATE_DRAWN) {
             textQueueRemove(p);
         }
     }
@@ -500,13 +500,13 @@ void textQueueDraw(void) {
 
     textReset(&gDisplayListHead);
     for (p = (TextEntry *)gTextQueue; p != (TextEntry *)&gTextQueue; p = p->next) {
-        if (p->state != 2) {
+        if (p->state != TEXT_STATE_DRAWN) {
             textSetPos(p->x - 1, p->y - 1);
             textSetColor(p->r, p->g, p->b, p->a);
             textSetScale(p->scaleX, p->scaleY);
             textEmit(&gDisplayListHead, p->text, (FontInfo *)p->font);
-            if (p->state == 1) {
-                p->state = 2;
+            if (p->state == TEXT_STATE_NEW) {
+                p->state = TEXT_STATE_DRAWN;
             }
         }
     }

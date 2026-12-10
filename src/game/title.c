@@ -83,7 +83,7 @@ void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void cheatThrow(s32 arg0, s32 arg1);
 
 void titleEnter(void) {
-    textSetFont(0);
+    textSetFont(TEXT_FONT_BIG);
     gDemoMode = 0;
     sprListInit();
     if (gMenuCursor.tiles == NULL) {
@@ -168,7 +168,7 @@ s32 initTitleWait(MenuInput *arg0, State *arg1) {
 s32 titleExit(MenuInput *arg0, State *arg1) {
     if (gMenuFadeDone == 0) {
         fgSwingLeave(4);
-        if (gMenuNextState == 9 || gMenuNextState == 12) {
+        if (gMenuNextState == MENU_LEVELSEL || gMenuNextState == MENU_TIMETRIAL) {
             gMenuExitFade = 1;
         }
         menuFadeWait();
@@ -177,9 +177,9 @@ s32 titleExit(MenuInput *arg0, State *arg1) {
     }
     /* Nested, not one && chain: fold would merge the 3 and 4 tests into a
      * range check, and the ROM compares 3, 4 and 2 one at a time. */
-    if (gMenuNextState != 3) {
-        if (gMenuNextState != 4) {
-            if (gMenuNextState != 2) {
+    if (gMenuNextState != MENU_OPTIONS) {
+        if (gMenuNextState != MENU_RECORDS) {
+            if (gMenuNextState != MENU_SLOTS) {
                 stopDrawing("donttitleweair");
                 memFill(D_80092030, 0, 0x25800);
                 memFill(D_800B7830, 0, 0x25800);
@@ -300,7 +300,7 @@ s32 titleUpdate(MenuInput *arg0, State *arg1) {
 
     gPracticeMode = 0;
     pauseMenuUpdate();
-    if (arg0->code != 6) {
+    if (arg0->code != MENU_INPUT_NONE) {
         sTitleIdleTimer = 600;
     }
     for (i = 0; i < 6; i++) {
@@ -342,29 +342,29 @@ s32 titleUpdate(MenuInput *arg0, State *arg1) {
         }
         if (arg1->cur != i + 1) {
             if (i == 0) {
-                textPrint(gFgSwingAmp[1] + 199.0f, i * 35 + 53, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[i][gGameState[0].language], 1);
+                textPrint(gFgSwingAmp[1] + 199.0f, i * 35 + 53, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, TEXT_STATE_NEW, D_801EAD20[i][gGameState[0].language], TEXT_ALIGN_CENTER);
             }
             if (i == 1) {
-                textPrint(199.0f - gFgSwingAmp[0], i * 35 + 63, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[i][gGameState[0].language], 1);
+                textPrint(199.0f - gFgSwingAmp[0], i * 35 + 63, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, TEXT_STATE_NEW, D_801EAD20[i][gGameState[0].language], TEXT_ALIGN_CENTER);
             }
             if (i == 2) {
-                textPrint(gFgSwingAmp[2] + 199.0f, i * 35 + 73, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[i][gGameState[0].language], 1);
+                textPrint(gFgSwingAmp[2] + 199.0f, i * 35 + 73, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, TEXT_STATE_NEW, D_801EAD20[i][gGameState[0].language], TEXT_ALIGN_CENTER);
             }
             if (i == 3) {
-                textPrint(gFgSwingAmp[2] + 199.0f, i * 35 + 83, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, 1, D_801EADB0[2][gGameState[0].language], 1);
+                textPrint(gFgSwingAmp[2] + 199.0f, i * 35 + 83, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, TEXT_STATE_NEW, D_801EADB0[MSG_DIFF_TIME_TRIAL][gGameState[0].language], TEXT_ALIGN_CENTER);
             }
         } else {
             if (i == 0) {
-                textPrint(gFgSwingAmp[1] + 199.0f, i * 35 + 53, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) * (sTitleItemBright[i] / 255) / 255.0f, 1.0f, 1.0f, 1, D_801EAD20[i][gGameState[0].language], 1);
+                textPrint(gFgSwingAmp[1] + 199.0f, i * 35 + 53, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) * (sTitleItemBright[i] / 255) / 255.0f, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAD20[i][gGameState[0].language], TEXT_ALIGN_CENTER);
             }
             if (i == 1) {
-                textPrint(199.0f - gFgSwingAmp[0], i * 35 + 63, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) * (sTitleItemBright[i] / 255) / 255.0f, 1.0f, 1.0f, 1, D_801EAD20[i][gGameState[0].language], 1);
+                textPrint(199.0f - gFgSwingAmp[0], i * 35 + 63, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) * (sTitleItemBright[i] / 255) / 255.0f, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAD20[i][gGameState[0].language], TEXT_ALIGN_CENTER);
             }
             if (i == 2) {
-                textPrint(gFgSwingAmp[2] + 199.0f, i * 35 + 73, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) * (sTitleItemBright[i] / 255) / 255.0f, 1.0f, 1.0f, 1, D_801EAD20[i][gGameState[0].language], 1);
+                textPrint(gFgSwingAmp[2] + 199.0f, i * 35 + 73, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) * (sTitleItemBright[i] / 255) / 255.0f, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAD20[i][gGameState[0].language], TEXT_ALIGN_CENTER);
             }
             if (i == 3) {
-                textPrint(gFgSwingAmp[2] + 199.0f, i * 35 + 83, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) * (sTitleItemBright[i] / 255) / 255.0f, 1.0f, 1.0f, 1, D_801EADB0[2][gGameState[0].language], 1);
+                textPrint(gFgSwingAmp[2] + 199.0f, i * 35 + 83, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) * (sTitleItemBright[i] / 255) / 255.0f, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EADB0[MSG_DIFF_TIME_TRIAL][gGameState[0].language], TEXT_ALIGN_CENTER);
             }
         }
         if (gBannerSwayOff == 0) {
@@ -396,7 +396,7 @@ s32 titleUpdate(MenuInput *arg0, State *arg1) {
     }
     sTitleIdleTimer--;
     if (sTitleIdleTimer == 0) {
-        gMenuNextState = 7;
+        gMenuNextState = MENU_DEMO;
         gBannerSwayOff = 31;
         sTitleIdleTimer = 600;
         gSaveSlotIndex = 6;
@@ -424,7 +424,7 @@ s32 titleUpdate(MenuInput *arg0, State *arg1) {
     if (arg1->cur == 0 && !(gCheatsOn & 0x800000)) {
         arg1->cur = 1;
     }
-    if (arg0->code == 0 || arg0->code == 1) {
+    if (arg0->code == MENU_INPUT_DOWN || arg0->code == MENU_INPUT_UP) {
         if (arg1->cur > 0) {
             gBannerSpin[arg1->cur - 1] = 6.28f;
         }
@@ -433,11 +433,11 @@ s32 titleUpdate(MenuInput *arg0, State *arg1) {
     gBannerSpin[1] *= 0.9;
     gBannerSpin[2] *= 0.9;
     gBannerSpin[3] *= 0.9;
-    if (arg0->code == 4 || arg0->code == 5) {
-        if (gMenuFadeDir == 1 && gMenuFadeDone == 0) {
+    if (arg0->code == MENU_INPUT_SELECT || arg0->code == MENU_INPUT_BACK) {
+        if (gMenuFadeDir == MENU_FADE_CLOSE && gMenuFadeDone == 0) {
             return 0;
         }
-        if (gMenuNextState == 9 || gMenuNextState == 12) {
+        if (gMenuNextState == MENU_LEVELSEL || gMenuNextState == MENU_TIMETRIAL) {
             gMenuExitFade = 1;
             gGameState[0].exitFlags |= 1;
         }

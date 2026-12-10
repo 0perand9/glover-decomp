@@ -9,6 +9,59 @@
 #include "types.h"
 #include "screen.h"
 
+/* The front end's screens: the index of gMenuStates (src/game/menu.c), the
+ * value of gMenuState and gMenuNextState; MENU_NONE queues nothing. */
+enum MenuScreen {
+    MENU_LOGOS,       /* the N64 and licence logos */
+    MENU_TITLE,       /* START, PRACTICE, OPTIONS, TIME TRIAL */
+    MENU_SLOTS,       /* the six save slots */
+    MENU_OPTIONS,     /* music and sound-effect volume, CREDITS, HI SCORES */
+    MENU_RECORDS,     /* the high scores and best times */
+    MENU_NAME,        /* name entry */
+    MENU_CREDITS,
+    MENU_DEMO,        /* the attract demo, after 600 idle ticks on the title */
+    MENU_CONTINUE,    /* into the saved game */
+    MENU_LEVELSEL,    /* the level select cheat */
+    MENU_DIFFICULTY,
+    MENU_PRACTICE,
+    MENU_TIMETRIAL,
+    MENU_COUNT,
+    MENU_NONE = MENU_COUNT
+};
+
+/* A State's handler slots, run in turn, and its most items. */
+#define MENU_STEPS      7
+#define MENU_MAX_ITEMS  10
+
+/* MenuInput.code: what doMenu made of the pad this tick (NEXT and PREV
+ * are menuNavigate's; no caller passes them). */
+enum MenuInputCode {
+    MENU_INPUT_DOWN,
+    MENU_INPUT_UP,
+    MENU_INPUT_NEXT,
+    MENU_INPUT_PREV,
+    MENU_INPUT_SELECT,  /* A or Start */
+    MENU_INPUT_BACK,    /* B */
+    MENU_INPUT_NONE
+};
+
+/* MenuItem.kind, as menuNavigate reads it: 1..3 can be stepped to by
+ * NEXT/PREV, SKIP is passed over by DOWN/UP, END closes the list. Every
+ * item in gMenuStates is PLAIN. */
+enum MenuItemKind {
+    MENU_ITEM_PLAIN = 0,
+    MENU_ITEM_SKIP = 3,
+    MENU_ITEM_END = 4
+};
+
+/* gMenuFadeDir: the fade sprites sliding apart (opening the screen),
+ * standing, or sliding together (closing it). */
+enum MenuFadeDir {
+    MENU_FADE_OPEN = -1,
+    MENU_FADE_STILL = 0,
+    MENU_FADE_CLOSE = 1
+};
+
 /* What a front-end state handler is handed as its first argument (State's
  * funcs[], src/game/menu.c): the tick's input code -- 0/1 stick down/up,
  * 2/3 next/previous, 4 select, 5 back, 6 nothing -- as the first member of a
@@ -66,13 +119,13 @@ typedef s32 (*MenuHandler)(MenuInput *input, State *state);
 
 /* State: one definition for 6 files (8010E0D0, 80110520, 80112830, 80114740, 80117020, 80118B70). The text is src/game/menu.c's. */
 struct State {
-    /* 0x00 */ MenuHandler funcs[7];
+    /* 0x00 */ MenuHandler funcs[MENU_STEPS];
     /* 0x1C */ s32 cur;              /* signed in the four screens (bgtz/blez/slti at 0x80111114,
                                       * 0x80111138, 0x80111B4C, 0x80111D4C and more), unsigned in
                                       * menuNavigate's two bound tests (sltu at 0x8011027C,
                                       * 0x80110328), which cast: EXCEPTIONS.md */
     /* 0x20 */ s32 count;
-    /* 0x24 */ MenuItem items[10];
+    /* 0x24 */ MenuItem items[MENU_MAX_ITEMS];
 }; /* 0xEC */
 
 s32 timeTrialStart(MenuInput *arg0, State *arg1);

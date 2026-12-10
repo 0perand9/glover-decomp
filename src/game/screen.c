@@ -487,7 +487,7 @@ __inline void screenSprLink(ScreenSpr *node) {
 void sprListInit(void) {
     gSprs.sentinel.next = gSprs.sentinel.prev = &gSprs.sentinel;
     gSprs.count = 0;
-    gSprs.sentinel.flags = 1;
+    gSprs.sentinel.flags = SPR_FLAG_LATE;
 }
 
 void sprLink(Spr *node, Spr *after) {
@@ -497,7 +497,7 @@ void sprLink(Spr *node, Spr *after) {
     if (after == NULL) {
         after = &gSprs.sentinel;
         while (after != gSprs.sentinel.prev) {
-            if (!(node->flags & 1) && (after->next->flags & 1)) {
+            if (!(node->flags & SPR_FLAG_LATE) && (after->next->flags & SPR_FLAG_LATE)) {
                 break;
             }
             after = after->next;
@@ -513,7 +513,7 @@ void sprLink(Spr *node, Spr *after) {
 
 void sprUnlink(Spr *node) {
     if (node->next != NULL) {
-        node->anim.desc.mode = 0;
+        node->anim.desc.mode = SPR_ANIM_OFF;
         node->prev->next = node->next;
         node->next->prev = node->prev;
         if (node->unk1C == 0) {
@@ -804,19 +804,19 @@ void sprAnimStart(Spr *self, WidgetDesc *desc, u16 arg2) {
     self->flags = self->anim.desc.flags;
     self->anim.delay = 0;
     self->a = self->anim.desc.alphaStart;
-    if (self->anim.desc.mode == 6) {
+    if (self->anim.desc.mode == SPR_ANIM_REVERSE_ONCE) {
         self->anim.frame = self->anim.desc.frames->count - 1;
         self->scaleX = self->scaleY = self->anim.desc.scaleEnd;
-        self->flags |= 0x10;
+        self->flags |= SPR_FLAG_REVERSE;
     } else {
         self->anim.frame = 0;
         self->scaleX = self->scaleY = self->anim.desc.scaleStart;
-        self->flags &= 0xEF;
+        self->flags &= ~SPR_FLAG_REVERSE;
     }
     self->anim.life = self->anim.desc.life = arg2;
-    if (self->anim.desc.mode == 4) {
+    if (self->anim.desc.mode == SPR_ANIM_RANDOM_LOOP) {
         self->anim.frame = randInt(self->anim.desc.frames->count);
-        self->anim.desc.mode = 1;
+        self->anim.desc.mode = SPR_ANIM_LOOP;
     }
     self->pic = desc->frames->frames[self->anim.frame];
 }
@@ -879,26 +879,26 @@ static void sprAnimStep(Spr *self) {
         self->anim.life--;
         if (self->anim.life == 0) {
             self->pic = 0;
-            self->anim.desc.mode = 0;
+            self->anim.desc.mode = SPR_ANIM_OFF;
             return;
         }
     }
-    if (a->desc.mode == 7) {
+    if (a->desc.mode == SPR_ANIM_FROZEN) {
         return;
     }
     step8(self, a, a->desc.alphaEnd, a->desc.alphaStart);
     step16(self, a, a->desc.scaleEnd, a->desc.scaleStart);
-    if (a->desc.mode == 5) {
+    if (a->desc.mode == SPR_ANIM_STILL) {
         return;
     }
     if (a->frame >= a->desc.frames->count) {
-        if (a->desc.mode == 1) {
+        if (a->desc.mode == SPR_ANIM_LOOP) {
             a->frame = 0;
-        } else if (a->desc.mode == 2) {
+        } else if (a->desc.mode == SPR_ANIM_ONCE) {
             self->pic = 0;
             return;
         }
-    } else if (a->desc.mode == 6) {
+    } else if (a->desc.mode == SPR_ANIM_REVERSE_ONCE) {
         if (a->frame == 0) {
             self->pic = 0;
             return;
@@ -909,18 +909,18 @@ static void sprAnimStep(Spr *self) {
         a->delay -= 0x20;
         return;
     }
-    if (self->flags & 0x10) {
+    if (self->flags & SPR_FLAG_REVERSE) {
         a->frame--;
     } else {
         a->frame++;
     }
     a->delay += a->desc.frameDelay;
-    if (a->desc.mode == 3) {
+    if (a->desc.mode == SPR_ANIM_PINGPONG) {
         if (a->frame >= a->desc.frames->count) {
-            self->flags |= 0x10;
+            self->flags |= SPR_FLAG_REVERSE;
             a->frame--;
         } else if (a->frame == 0) {
-            self->flags &= 0xEF;
+            self->flags &= ~SPR_FLAG_REVERSE;
         }
     }
 }
@@ -953,15 +953,15 @@ Spr *sprDrawList(void) {
     }
     if (gWorldFrozen != 0) {
         p = gSprs.sentinel.next;
-        while (p != &gSprs.sentinel && (p->flags & 1) == 0) {
+        while (p != &gSprs.sentinel && (p->flags & SPR_FLAG_LATE) == 0) {
             sprDraw(p);
             p = p->next;
         }
     } else {
         p = gSprs.sentinel.next;
-        while (p != &gSprs.sentinel && (p->flags & 1) == 0) {
+        while (p != &gSprs.sentinel && (p->flags & SPR_FLAG_LATE) == 0) {
             sprDraw(p);
-            if (p->anim.desc.mode != 0) {
+            if (p->anim.desc.mode != SPR_ANIM_OFF) {
                 sprAnimStep(p);
             }
             p = p->next;
@@ -999,7 +999,7 @@ void sprDrawListFrom(Spr *arg0) {
     } else {
         while (p != &gSprs.sentinel) {
             sprDraw(p);
-            if (p->anim.desc.mode != 0) {
+            if (p->anim.desc.mode != SPR_ANIM_OFF) {
                 sprAnimStep(p);
             }
             p = p->next;
@@ -1089,7 +1089,7 @@ static void sprDraw(Spr *arg0) {
         return;
     }
 
-    if (gSprs.unk3C == 0 && (arg0->flags & 1)) {
+    if (gSprs.unk3C == 0 && (arg0->flags & SPR_FLAG_LATE)) {
         gSprs.unk3C = 1;
         if (D_801ED403 != 0) {
             Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0xC4104B50;
@@ -1200,11 +1200,11 @@ static void sprDrawRect(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32
     }
 
     dsdx = arg5;
-    if (w->flags & 2) {
+    if (w->flags & SPR_FLAG_FLIP_X) {
         dsdx = -dsdx;
     }
     dtdy = arg6;
-    if (w->flags & 4) {
+    if (w->flags & SPR_FLAG_FLIP_Y) {
         dtdy = -dtdy;
     }
 
@@ -1453,12 +1453,12 @@ static void sprDrawRect(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32
     lry /= arg6;
     lry += y;
 
-    if (w->flags & 2) {
+    if (w->flags & SPR_FLAG_FLIP_X) {
         uls = w->pic->width * 32 - xoff - 32;
     } else {
         uls = xoff;
     }
-    if (w->flags & 4) {
+    if (w->flags & SPR_FLAG_FLIP_Y) {
         ult = w->pic->height * 32 - yoff - 32;
     } else {
         ult = yoff;
@@ -1781,7 +1781,7 @@ static void hudDrawStatus(void) {
     if (gModeFrames <= 0) {
         return;
     }
-    textSetFont(0);
+    textSetFont(TEXT_FONT_BIG);
 
     if (gShowPadSprites != 0) {
         /* Inventory screen: ease the cursor toward the selected cell, snapping
@@ -2168,26 +2168,26 @@ ScreenDebris *debrisSpawn(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force)
     }
     p = &gDebris[i];
     p->scaleX = p->scaleY = 0x400;
-    if (kind == 0 || kind == 6) {
+    if (kind == DEBRIS_SPARK || kind == DEBRIS_SPARK_DRIFT) {
         p->scale = 0x400;
         p->scaleTarget = 0x2000;
         p->alpha = 0xFF;
         p->fadeDelay = 0xF;
         p->life = 0x14;
         p->alphaTarget = 0;
-        p->flags = 5;
-        if (kind == 0) { p->flags |= 2; } else { p->flags |= 0x10; }
+        p->flags = DEBRIS_DRAG | DEBRIS_PULSE;
+        if (kind == DEBRIS_SPARK) { p->flags |= DEBRIS_GRAVITY; } else { p->flags |= DEBRIS_DRAG_Y; }
         p->pic = gDebrisSparkPic;
-    } else if (kind == 1) {
+    } else if (kind == DEBRIS_LIVES) {
         p->fadeDelay = 0xF;
-        p->flags = 7;
+        p->flags = DEBRIS_DRAG | DEBRIS_GRAVITY | DEBRIS_PULSE;
         p->scale = 0x400;
         p->scaleTarget = 0xBB8;
         p->alpha = 0xFF;
         p->alphaTarget = 0;
         p->life = 0x3C;
         p->pic = gDebrisLivesPic;
-    } else if (kind == 2) {
+    } else if (kind == DEBRIS_RAIN) {
         p->fadeDelay = 0xF;
         p->flags = 0;
         p->scale = 0x400;
@@ -2196,7 +2196,7 @@ ScreenDebris *debrisSpawn(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force)
         p->alphaTarget = 0x64;
         p->life = 0x3C;
         p->pic = gDebrisRainPic;
-    } else if (kind == 3) {
+    } else if (kind == DEBRIS_SNOW) {
         p->fadeDelay = 0xF;
         p->flags = 0;
         p->scale = 0x400;
@@ -2205,16 +2205,16 @@ ScreenDebris *debrisSpawn(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force)
         p->alphaTarget = 0x64;
         p->life = 0x3C;
         p->pic = gDebrisSnowPic;
-    } else if (kind == 4 || kind == 5) {
+    } else if (kind == DEBRIS_YES || kind == DEBRIS_NO) {
         p->fadeDelay = 0;
-        p->flags = 8;
+        p->flags = DEBRIS_KEEP;
         p->scale = 0x400;
         p->scaleTarget = 0x400;
         p->alpha = 0xFF;
         p->alphaTarget = 0xFF;
         p->life = 2;
         p->pic = gDebrisYesPic;
-        if (kind == 5) {
+        if (kind == DEBRIS_NO) {
             p->pic = gDebrisNoPic;
         }
     } else {
@@ -2320,7 +2320,7 @@ void debrisUpdate(ScreenDebris *p) {
 
     p->a = p->alpha;
     p->scaleX = p->scaleY = p->scale;
-    if (!(p->flags & 8)) {
+    if (!(p->flags & DEBRIS_KEEP)) {
         p->life = p->life - 1;
     }
 
@@ -2333,16 +2333,16 @@ void debrisUpdate(ScreenDebris *p) {
 
     p->x = p->x + p->velX;
     p->y = p->y - p->velY;
-    if (p->flags & 1) {
+    if (p->flags & DEBRIS_DRAG) {
         p->velX = p->velX * 0.9;
-        if (p->velY > 0.0f || (p->flags & 0x10)) {
+        if (p->velY > 0.0f || (p->flags & DEBRIS_DRAG_Y)) {
             p->velY = p->velY * 0.9;
         }
     }
-    if (p->flags & 2) {
+    if (p->flags & DEBRIS_GRAVITY) {
         p->velY = p->velY - 0.5;
     }
-    if (p->flags & 4) {
+    if (p->flags & DEBRIS_PULSE) {
         t = (f32)p->phase;
         ang = t / 2.0f;
         base = (f32)p->scaleX;

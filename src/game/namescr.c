@@ -116,7 +116,7 @@ s32  abs(s32 x);
 s32 initNameScr(MenuInput *arg0, State *arg1) {
     gMenuActive = 1;
     menuFadeOpen();
-    textSetFont(0);
+    textSetFont(TEXT_FONT_BIG);
     sNameCols = strlen(sNameChars) / sNameRows;
     sNameCursor = 0;
     sNameDone = 0;
@@ -138,7 +138,7 @@ s32 difficultyInit(MenuInput *arg0, State *arg1) {
 
     gMenuReady = 0;
     menuFadeOpen();
-    textSetFont(0);
+    textSetFont(TEXT_FONT_BIG);
     gBannerSpin[0] = 0.0f;
     gBannerSpin[1] = 0.0f;
     gBannerSpin[2] = 0.0f;
@@ -159,7 +159,7 @@ s32 difficultyInit(MenuInput *arg0, State *arg1) {
     gFgSwingDir[1] = 3;
     gFgSwingDir[2] = 0;
     gFgSwingDir[3] = 2;
-    arg0->code = 6;
+    arg0->code = MENU_INPUT_NONE;
     difficultyUpdate(arg0, arg1);
     return 1;
 }
@@ -216,24 +216,24 @@ __inline void actStNg(void) {
  * nothing; any value above 1 compiles to the same bytes, so the 2 is not
  * recovered, only that a label was there. */
 s32 difficultyUpdate(MenuInput *arg0, State *arg1) {
-    textSetFont(1);
-    textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].language], 1);
-    textPrint(gFgSwingAmp[0] + 160.0f, 190, 0xFF, 0xFF, 0xFF, sDifficultyNoteAlpha, 1.0f, 1.0f, 1, D_801EADF8[14][gGameState[0].language], 1);
+    textSetFont(TEXT_FONT_HELP);
+    textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EADF8[MSG_SLOT_BACK][gGameState[0].language], TEXT_ALIGN_CENTER);
+    textPrint(gFgSwingAmp[0] + 160.0f, 190, 0xFF, 0xFF, 0xFF, sDifficultyNoteAlpha, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EADF8[MSG_SLOT_BONUS_CLOSED][gGameState[0].language], TEXT_ALIGN_CENTER);
     if (arg1->cur == 0) {
         sDifficultyNoteAlpha = MIN(sDifficultyNoteAlpha + 30, 255);
     } else {
         sDifficultyNoteAlpha = MAX(sDifficultyNoteAlpha - 30, 0);
     }
-    textSetFont(0);
-    textPrint(160, 30.0f - gFgSwingAmp[0], 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EADB0[4][gGameState[0].language], 1);
+    textSetFont(TEXT_FONT_BIG);
+    textPrint(160, 30.0f - gFgSwingAmp[0], 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, D_801EADB0[MSG_DIFF_SELECT][gGameState[0].language], TEXT_ALIGN_CENTER);
     textPrint(gFgSwingAmp[1] + 160.0f, 100, 0xFF, 0xFF, 0xFF,
                   (arg1->cur == 0) ? sinf(gMenuTimer * 0.65) * 90.0f + 128.0f + 38.0f : 0xFF,
-                  (arg1->cur != 0) ? 0.8f : 1.0f, (arg1->cur != 0) ? 0.8f : 1.0f, 1,
-                  D_801EADB0[0][gGameState[0].language], 1);
+                  (arg1->cur != 0) ? 0.8f : 1.0f, (arg1->cur != 0) ? 0.8f : 1.0f, TEXT_STATE_NEW,
+                  D_801EADB0[MSG_DIFF_EASY][gGameState[0].language], TEXT_ALIGN_CENTER);
     textPrint(160.0f - gFgSwingAmp[0], 139, 0xFF, 0xFF, 0xFF,
                   (arg1->cur == 1) ? sinf(gMenuTimer * 0.65) * 90.0f + 128.0f + 38.0f : 0xFF,
-                  (arg1->cur != 1) ? 0.8f : 1.0f, (arg1->cur != 1) ? 0.8f : 1.0f, 1,
-                  D_801EADB0[1][gGameState[0].language], 1);
+                  (arg1->cur != 1) ? 0.8f : 1.0f, (arg1->cur != 1) ? 0.8f : 1.0f, TEXT_STATE_NEW,
+                  D_801EADB0[MSG_DIFF_NORMAL][gGameState[0].language], TEXT_ALIGN_CENTER);
     if (gMenuFadeDone != 0) {
         menuNavigate(arg0, arg1);
     }
@@ -243,22 +243,22 @@ s32 difficultyUpdate(MenuInput *arg0, State *arg1) {
     gFgObjs[1]->rot.x = gBannerSpin[0];
     gFgObjs[1]->rot.y = sinf(gMenuTimer * 0.3) * 0.1 + 3.14;
     gFgObjs[1]->rot.z = sinf(gMenuTimer * 0.15) * 0.1;
-    if (arg0->code == 0 || arg0->code == 1) {
+    if (arg0->code == MENU_INPUT_DOWN || arg0->code == MENU_INPUT_UP) {
         gBannerSpin[arg1->cur] = 6.28f;
     }
     gBannerSpin[0] *= 0.9;
     gBannerSpin[1] *= 0.9;
     gBannerSpin[2] *= 0.9;
     gBannerSpin[3] *= 0.9;
-    if (arg0->code == 5) {
-        gMenuNextState = 5;
+    if (arg0->code == MENU_INPUT_BACK) {
+        gMenuNextState = MENU_NAME;
         sDifficultyChosen = 0;
         menuFadeClose();
         fgSwingLeaveInit(2);
         return 1;
     }
-    if (arg0->code == 4) {
-        if (gMenuFadeDir == 1 && gMenuFadeDone == 0) {
+    if (arg0->code == MENU_INPUT_SELECT) {
+        if (gMenuFadeDir == MENU_FADE_CLOSE && gMenuFadeDone == 0) {
             return 0;
         }
         switch (arg1->cur) {
@@ -322,12 +322,12 @@ s32 nameScrUpdate(MenuInput *arg0, State *arg1) {
     f32 scale;
 
     fgSwingArrive(2);
-    textSetFont(1);
+    textSetFont(TEXT_FONT_HELP);
     n = 0;
     if (gSaveSlots[gSaveSlotIndex].unk11 != 2) {
-        textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].language], 1);
+        textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EADF8[MSG_SLOT_BACK][gGameState[0].language], TEXT_ALIGN_CENTER);
     }
-    textSetFont(0);
+    textSetFont(TEXT_FONT_BIG);
     pauseMenuUpdate();
     gFgObjs[0]->pos.x = 0.0f;
     gFgObjs[1]->pos.x = 0.0f;
@@ -376,9 +376,9 @@ s32 nameScrUpdate(MenuInput *arg0, State *arg1) {
                 scale *= 1.5;
             }
             if (i & 1) {
-                textPrint((sNameGridX + j * 20) - gFgSwingAmp[1], sNameGridY + i * 20, 0xFF, 0xFF, 0xFF, 0xFF, scale, scale, 1, buf, 1);
+                textPrint((sNameGridX + j * 20) - gFgSwingAmp[1], sNameGridY + i * 20, 0xFF, 0xFF, 0xFF, 0xFF, scale, scale, TEXT_STATE_NEW, buf, TEXT_ALIGN_CENTER);
             } else {
-                textPrint((sNameGridX + j * 20) + gFgSwingAmp[1], sNameGridY + i * 20, 0xFF, 0xFF, 0xFF, 0xFF, scale, scale, 1, buf, 1);
+                textPrint((sNameGridX + j * 20) + gFgSwingAmp[1], sNameGridY + i * 20, 0xFF, 0xFF, 0xFF, 0xFF, scale, scale, TEXT_STATE_NEW, buf, TEXT_ALIGN_CENTER);
             }
             if (n == sNameCursor) {
                 gMenuCursor.x -= (gMenuCursor.x - (sNameGridX + j * 20 - 10)) / 4.0f;
@@ -387,11 +387,11 @@ s32 nameScrUpdate(MenuInput *arg0, State *arg1) {
             n++;
         }
     }
-    textPrint(sNameTextX, sNameTextY + gFgSwingAmp[0], 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, sNameBuf, 0);
+    textPrint(sNameTextX, sNameTextY + gFgSwingAmp[0], 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, sNameBuf, TEXT_ALIGN_LEFT);
     if (gSaveSlots[gSaveSlotIndex].unk11 == 2) {
-        textPrint(160, 30.0f - gFgSwingAmp[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EAD20[10][gGameState[0].language], 1);
+        textPrint(160, 30.0f - gFgSwingAmp[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, D_801EAD20[MSG_MENU_NEW_BEST_TIME][gGameState[0].language], TEXT_ALIGN_CENTER);
     } else {
-        textPrint(160, 30.0f - gFgSwingAmp[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EAD20[3][gGameState[0].language], 1);
+        textPrint(160, 30.0f - gFgSwingAmp[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, D_801EAD20[MSG_MENU_ENTER_NAME][gGameState[0].language], TEXT_ALIGN_CENTER);
     }
     if (abs(gPads[gPadPort].stickX) > 20 && sNameStickDelay == 0) {
         sfxPlay(0xD4, 100, 0x80, 0x80);
@@ -439,7 +439,7 @@ s32 nameScrUpdate(MenuInput *arg0, State *arg1) {
         }
         sNameStickDelay = 7;
     }
-    if ((gMenuFadeDone != 0 || gMenuFadeDir != 1) && gMenuReady != 0) {
+    if ((gMenuFadeDone != 0 || gMenuFadeDir != MENU_FADE_CLOSE) && gMenuReady != 0) {
         if (gPads[gPadPort].pressed[2] != 0 && strlen(sNameBuf) != 0) {
             sNameBuf[strlen(sNameBuf) - 1] = 0;
             sfxPlay(0xD9, 100, 0x80, 0x80);
@@ -453,7 +453,7 @@ s32 nameScrUpdate(MenuInput *arg0, State *arg1) {
             }
         } else if (sNameChars[sNameCursor] == 0xA3) {
             menuFadeClose();
-            gMenuNextState = 10;
+            gMenuNextState = MENU_DIFFICULTY;
             fgSwingLeaveInit(2);
             sNameDone = 1;
             return 1;
@@ -472,10 +472,10 @@ s32 nameScrUpdate(MenuInput *arg0, State *arg1) {
     if (sNameStickDelay != 0) {
         sNameStickDelay--;
     }
-    if (arg0->code == 5) {
-        if (gMenuNextState != 2) {
+    if (arg0->code == MENU_INPUT_BACK) {
+        if (gMenuNextState != MENU_SLOTS) {
             sfxPlay(0xD9, 100, 0x80, 0x80);
-            gMenuNextState = 2;
+            gMenuNextState = MENU_SLOTS;
             menuFadeClose();
             fgSwingLeaveInit(2);
             return 1;

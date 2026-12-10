@@ -175,21 +175,21 @@ void creditsPageDraw(void) {
     }
     alpha = (255.0f - ABS(sCreditsSlideX) < 0) ? 0 : 255.0f - ABS(sCreditsSlideX);
     alpha2 = (255.0f - ABS(sCreditsSlideX * 2) < 0) ? 0 : 255.0f - ABS(sCreditsSlideX * 2);
-    textSetFont(1);
+    textSetFont(TEXT_FONT_HELP);
     if ((sCreditsHeading == gCreditsLine - 1 && sCreditsPageRest < 51) || (D_801EAF00[gCreditsLine + 1].name[0] == 0 && sCreditsPageRest > 50)) {
-        textPrint((s32)sCreditsSlideX + 160, 180, 0xFF, 0xFF, 0, alpha, 1.0f, 1.0f, 1, D_801EAF00[sCreditsHeading].heading, 1);
+        textPrint((s32)sCreditsSlideX + 160, 180, 0xFF, 0xFF, 0, alpha, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAF00[sCreditsHeading].heading, TEXT_ALIGN_CENTER);
     } else {
-        textPrint(160, 180, 0xFF, 0xFF, 0, 0xFF, 1.0f, 1.0f, 1, D_801EAF00[sCreditsHeading].heading, 1);
+        textPrint(160, 180, 0xFF, 0xFF, 0, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAF00[sCreditsHeading].heading, TEXT_ALIGN_CENTER);
     }
-    textPrint(160, (s32)sCreditsRiseY / 3 + 200, 0xFF, 0xFF, 0xFF, alpha2, 1.0f, 1.0f, 1, D_801EAF00[gCreditsLine].name, 1);
-    textSetFont(0);
+    textPrint(160, (s32)sCreditsRiseY / 3 + 200, 0xFF, 0xFF, 0xFF, alpha2, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAF00[gCreditsLine].name, TEXT_ALIGN_CENTER);
+    textSetFont(TEXT_FONT_BIG);
 }
 
 s32 creditsInit(MenuInput *arg0, State *arg1) {
     sCreditsScroll = 0;
     gFrameInterval = 3;
     gTextScale = 1.0f;
-    textSetFont(1);
+    textSetFont(TEXT_FONT_HELP);
     gMenuReady = 1;
     menuFadeOpen();
     gMenuFadeAlpha = 0xFF;
@@ -205,20 +205,20 @@ s32 creditsUpdate(MenuInput *arg0, State *arg1) {
     for (i = 0; D_801EAF00[i].heading[0] != ' ' || D_801EAF00[i].heading[1] != ' ' || D_801EAF00[i].heading[2] != ' '; i++) {
         y = i * sCreditsLineGap - sCreditsScroll + 260;
         if (y > -20 && y < 260) {
-            textPrint(0x37, y, 0xFF, 0xFF, 0xFF, D_801F652B, 1.0f, 1.0f, 1, D_801EAF00[i].name, 0);
-            textPrint(0x24, y, 0xFF, 0x9B, 0x9B, D_801F652B, 1.0f, 1.0f, 1, D_801EAF00[i].heading, 0);
+            textPrint(0x37, y, 0xFF, 0xFF, 0xFF, D_801F652B, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAF00[i].name, TEXT_ALIGN_LEFT);
+            textPrint(0x24, y, 0xFF, 0x9B, 0x9B, D_801F652B, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAF00[i].heading, TEXT_ALIGN_LEFT);
         } else if (y < -19 && i > 0 && D_801EAF00[i + 1].heading[0] == ' ' && D_801EAF00[i + 1].heading[1] == ' ' && D_801EAF00[i + 1].heading[2] == ' ') {
-            gMenuNextState = 1;
+            gMenuNextState = MENU_TITLE;
             menuFadeClose();
             return 1;
         }
     }
     menuCameraOrbitUpdate();
     menuNavigate(arg0, arg1);
-    if (arg0->code == 4 || arg0->code == 5) {
-        if (gMenuFadeDir != 1 || gMenuFadeDone != 0) {
+    if (arg0->code == MENU_INPUT_SELECT || arg0->code == MENU_INPUT_BACK) {
+        if (gMenuFadeDir != MENU_FADE_CLOSE || gMenuFadeDone != 0) {
             menuFadeClose();
-            gMenuNextState = 3;
+            gMenuNextState = MENU_OPTIONS;
             return 1;
         }
     }
@@ -237,8 +237,8 @@ s32 creditsExit(MenuInput *arg0, State *arg1) {
         for (i = 0; D_801EAF00[i].heading[0] != ' ' || D_801EAF00[i].heading[1] != ' ' || D_801EAF00[i].heading[2] != ' '; i++) {
             y = i * sCreditsLineGap - sCreditsScroll + 260;
             if (y > -20 && y < 260) {
-                textPrint(0x37, y, 0xFF, 0xFF, 0xFF, D_801F652B, 1.0f, 1.0f, 1, D_801EAF00[i].name, 0);
-                textPrint(0x24, y, 0xFF, 0x9B, 0x9B, D_801F652B, 1.0f, 1.0f, 1, D_801EAF00[i].heading, 0);
+                textPrint(0x37, y, 0xFF, 0xFF, 0xFF, D_801F652B, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAF00[i].name, TEXT_ALIGN_LEFT);
+                textPrint(0x24, y, 0xFF, 0x9B, 0x9B, D_801F652B, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAF00[i].heading, TEXT_ALIGN_LEFT);
             }
         }
         return 0;
@@ -305,38 +305,38 @@ s32 recordsInit(MenuInput *arg0, State *arg1) {
 static void recordsDrawTimes(char *title, s32 first) {
     char buf[56];
 
-    textPrint(40.0f - sRecordsSlide, 60, 0xFF, 0xFF, 0x80, 0xFF, 0.7f, 0.7f, 1, title, 0);
-    textSetFont(1);
-    sprintf(buf, "%6s", D_801EABA8[6][gGameState[0].language]);
-    textPrint(sRecordsSlide + 55.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    textPrint(40.0f - sRecordsSlide, 60, 0xFF, 0xFF, 0x80, 0xFF, 0.7f, 0.7f, TEXT_STATE_NEW, title, TEXT_ALIGN_LEFT);
+    textSetFont(TEXT_FONT_HELP);
+    sprintf(buf, "%6s", D_801EABA8[MSG_STAGE_1][gGameState[0].language]);
+    textPrint(sRecordsSlide + 55.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
     sprintf(buf, "%3s", gBestTimes[first].name);
-    textPrint(sRecordsSlide + 170.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    textPrint(sRecordsSlide + 170.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
     sprintf(buf, "%i:%02i", (s16)(gBestTimes[first].score / 60), (s16)(gBestTimes[first].score % 60));
-    textPrint(sRecordsSlide + 235.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%6s", D_801EABA8[7][gGameState[0].language]);
-    textPrint(55.0f - sRecordsSlide, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    textPrint(sRecordsSlide + 235.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
+    sprintf(buf, "%6s", D_801EABA8[MSG_STAGE_2][gGameState[0].language]);
+    textPrint(55.0f - sRecordsSlide, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
     sprintf(buf, "%3s", gBestTimes[first + 1].name);
-    textPrint(170.0f - sRecordsSlide, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    textPrint(170.0f - sRecordsSlide, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
     sprintf(buf, "%i:%02i", (s16)(gBestTimes[first + 1].score / 60), (s16)(gBestTimes[first + 1].score % 60));
-    textPrint(235.0f - sRecordsSlide, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%6s", D_801EABA8[8][gGameState[0].language]);
-    textPrint(sRecordsSlide + 55.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    textPrint(235.0f - sRecordsSlide, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
+    sprintf(buf, "%6s", D_801EABA8[MSG_STAGE_3][gGameState[0].language]);
+    textPrint(sRecordsSlide + 55.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
     sprintf(buf, "%3s", gBestTimes[first + 2].name);
-    textPrint(sRecordsSlide + 170.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    textPrint(sRecordsSlide + 170.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
     sprintf(buf, "%i:%02i", (s16)(gBestTimes[first + 2].score / 60), (s16)(gBestTimes[first + 2].score % 60));
-    textPrint(sRecordsSlide + 235.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%6s", D_801EABA8[9][gGameState[0].language]);
-    textPrint(55.0f - sRecordsSlide, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    textPrint(sRecordsSlide + 235.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
+    sprintf(buf, "%6s", D_801EABA8[MSG_STAGE_BOSS][gGameState[0].language]);
+    textPrint(55.0f - sRecordsSlide, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
     sprintf(buf, "%3s", gBestTimes[first + 3].name);
-    textPrint(170.0f - sRecordsSlide, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    textPrint(170.0f - sRecordsSlide, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
     sprintf(buf, "%i:%02i", (s16)(gBestTimes[first + 3].score / 60), (s16)(gBestTimes[first + 3].score % 60));
-    textPrint(235.0f - sRecordsSlide, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%6s", D_801EABA8[10][gGameState[0].language]);
-    textPrint(sRecordsSlide + 55.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    textPrint(235.0f - sRecordsSlide, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
+    sprintf(buf, "%6s", D_801EABA8[MSG_STAGE_BONUS][gGameState[0].language]);
+    textPrint(sRecordsSlide + 55.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
     sprintf(buf, "%3s", gBestTimes[first + 4].name);
-    textPrint(sRecordsSlide + 170.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    textPrint(sRecordsSlide + 170.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
     sprintf(buf, "%i:%02i", (s16)(gBestTimes[first + 4].score / 60), (s16)(gBestTimes[first + 4].score % 60));
-    textPrint(sRecordsSlide + 235.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    textPrint(sRecordsSlide + 235.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_LEFT);
 }
 
 /* The records screen, drawn and run every frame: the heading, the two boxes
@@ -364,8 +364,8 @@ static void recordsDrawTimes(char *title, s32 first) {
  *  - `sRecordsSlideSpeed = -(sRecordsSlideSpeed * 0.2)` is ahead of `sRecordsBounces += 1.0f`:
  *    the ROM converts the old speed to double before it loads the bounce
  *    count (0x80116424, 0x8011642C).
- *  - the leave test is `if (gMenuFadeDir == 1 && gMenuFadeDone == 0) return 0;`
- *    inside `arg0->code == 5`, as difficultyUpdate has it: written as one
+ *  - the leave test is `if (gMenuFadeDir == MENU_FADE_CLOSE && gMenuFadeDone == 0) return 0;`
+ *    inside `arg0->code == MENU_INPUT_BACK`, as difficultyUpdate has it: written as one
  *    condition around the body, cse carries the compared 1 across the two
  *    calls in a saved register and stores it to sRecordsLeaving; the ROM loads a
  *    fresh one (0x80116EE4).
@@ -380,9 +380,9 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1) {
     s32 i;
     s32 j;
 
-    textSetFont(1);
-    textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].language], 1);
-    textSetFont(0);
+    textSetFont(TEXT_FONT_HELP);
+    textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EADF8[MSG_SLOT_BACK][gGameState[0].language], TEXT_ALIGN_CENTER);
+    textSetFont(TEXT_FONT_BIG);
     sRecordsArrows[0].scaleX = 0x400;
     sRecordsArrows[0].scaleY = 0x400;
     sRecordsArrows[1].scaleX = 0x400;
@@ -510,7 +510,7 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1) {
     for (i = 0; i < D_801EC860; i++) {
         eulerToQuat(&gFgObjs[i]->orient, &gFgObjs[i]->rot.x);
     }
-    textSetFont(0);
+    textSetFont(TEXT_FONT_BIG);
     if (sRecordsPage == -1) {
         sHiScoresTitleTarget = 0xFF;
         sBestTimesTitleTarget = 0;
@@ -520,41 +520,41 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1) {
     }
     sHiScoresTitleAlpha -= (sHiScoresTitleAlpha - sHiScoresTitleTarget) / 5;
     sBestTimesTitleAlpha -= (sBestTimesTitleAlpha - sBestTimesTitleTarget) / 5;
-    textPrint(160, 30.0f - gFgSwingAmp[0] / 4.0f, 0xFF, 0xFF, 0xFF, sHiScoresTitleAlpha, 1.0f, 1.0f, 1, D_801EAD20[9][gGameState[0].language], 1);
-    textPrint(160, 30.0f - gFgSwingAmp[0] / 4.0f, 0xFF, 0xFF, 0xFF, sBestTimesTitleAlpha, 1.0f, 1.0f, 1, D_801EAD20[8][gGameState[0].language], 1);
+    textPrint(160, 30.0f - gFgSwingAmp[0] / 4.0f, 0xFF, 0xFF, 0xFF, sHiScoresTitleAlpha, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAD20[MSG_MENU_HI_SCORES][gGameState[0].language], TEXT_ALIGN_CENTER);
+    textPrint(160, 30.0f - gFgSwingAmp[0] / 4.0f, 0xFF, 0xFF, 0xFF, sBestTimesTitleAlpha, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAD20[MSG_MENU_BEST_TIMES][gGameState[0].language], TEXT_ALIGN_CENTER);
     switch (sRecordsPage) {
     case -1:
-        textSetFont(1);
+        textSetFont(TEXT_FONT_HELP);
         for (j = 0; j < 6; j++) {
             gHiScores[j].name[3] = 0;
-            textPrint(120.0f - sRecordsSlide, j * 20 + 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, gHiScores[j].name, 1);
+            textPrint(120.0f - sRecordsSlide, j * 20 + 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, gHiScores[j].name, TEXT_ALIGN_CENTER);
             sprintf(buf, "%lu", gHiScores[j].score);
-            textPrint(sRecordsSlide + 200.0f, j * 20 + 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 1);
+            textPrint(sRecordsSlide + 200.0f, j * 20 + 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_CENTER);
         }
         break;
     case 0:
-        recordsDrawTimes(D_801EABA8[0][gGameState[0].language], 0);
+        recordsDrawTimes(D_801EABA8[MSG_WORLD_ATLANTIS][gGameState[0].language], 0);
         break;
     case 1:
-        recordsDrawTimes(D_801EABA8[1][gGameState[0].language], 5);
+        recordsDrawTimes(D_801EABA8[MSG_WORLD_CARNIVAL][gGameState[0].language], 5);
         break;
     case 2:
-        recordsDrawTimes(D_801EABA8[2][gGameState[0].language], 10);
+        recordsDrawTimes(D_801EABA8[MSG_WORLD_PIRATES][gGameState[0].language], 10);
         break;
     case 3:
-        recordsDrawTimes(D_801EABA8[3][gGameState[0].language], 15);
+        recordsDrawTimes(D_801EABA8[MSG_WORLD_PREHISTORIC][gGameState[0].language], 15);
         break;
     case 4:
-        recordsDrawTimes(D_801EABA8[4][gGameState[0].language], 20);
+        recordsDrawTimes(D_801EABA8[MSG_WORLD_FEAR][gGameState[0].language], 20);
         break;
     case 5:
-        recordsDrawTimes(D_801EABA8[5][gGameState[0].language], 25);
+        recordsDrawTimes(D_801EABA8[MSG_WORLD_SPACE][gGameState[0].language], 25);
         break;
     }
     menuNavigate(arg0, arg1);
     if (sRecordsConfirmReset != 0) {
         gMenuCursor.x = 560.0f;
-        if (arg0->code == 4) {
+        if (arg0->code == MENU_INPUT_SELECT) {
             switch (sRecordsPage) {
             case -1:
                 memcpy(gHiScores, gHiScoresDefault, 6 * sizeof(HiScore));
@@ -578,16 +578,16 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1) {
                 memcpy(&gBestTimes[25], &gBestTimesDefault[25], 5 * sizeof(LevelBest));
                 break;
             }
-            arg0->code = 6;
+            arg0->code = MENU_INPUT_NONE;
             sRecordsConfirmReset = 0;
         }
-        if (arg0->code == 5) {
+        if (arg0->code == MENU_INPUT_BACK) {
             sRecordsConfirmReset = 0;
-            arg0->code = 6;
+            arg0->code = MENU_INPUT_NONE;
         }
     }
-    if (arg0->code == 5) {
-        if (gMenuFadeDir == 1 && gMenuFadeDone == 0) {
+    if (arg0->code == MENU_INPUT_BACK) {
+        if (gMenuFadeDir == MENU_FADE_CLOSE && gMenuFadeDone == 0) {
             return 0;
         }
         menuFadeClose();
@@ -596,7 +596,7 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1) {
         sRecordsSlideSpeed = 53.0f;
         fgSwingLeaveInit(2);
         sRecordsLeaving = 1;
-        gMenuNextState = 3;
+        gMenuNextState = MENU_OPTIONS;
         return 1;
     }
     return 0;

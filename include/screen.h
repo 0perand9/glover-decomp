@@ -11,6 +11,44 @@
 #include "PR/sp.h"
 #include "maths.h"
 
+/* WidgetDesc.mode: how sprAnimStep runs a Spr's frames. */
+enum SprAnimMode {
+    SPR_ANIM_OFF,            /* not animated; sprUnlink and a run-out life set it */
+    SPR_ANIM_LOOP,
+    SPR_ANIM_ONCE,           /* the picture goes when the frames run out */
+    SPR_ANIM_PINGPONG,       /* forwards, then backwards (SPR_FLAG_REVERSE) */
+    SPR_ANIM_RANDOM_LOOP,    /* sprAnimStart picks the first frame and makes it LOOP */
+    SPR_ANIM_STILL,          /* alpha and scale move, the frame does not */
+    SPR_ANIM_REVERSE_ONCE,   /* from the last frame down; the picture goes at frame 0 */
+    SPR_ANIM_FROZEN          /* nothing moves */
+};
+
+/* Spr.flags (sprAnimStart copies WidgetDesc.flags in). */
+#define SPR_FLAG_LATE     0x01  /* sprLink puts it behind every unflagged sprite;
+                                 * sprDrawList stops at it, sprDrawListFrom draws it,
+                                 * and the first one drawn changes the render mode */
+#define SPR_FLAG_FLIP_X   0x02  /* sprDrawRect: texture s runs backwards */
+#define SPR_FLAG_FLIP_Y   0x04  /* sprDrawRect: texture t runs backwards */
+#define SPR_FLAG_REVERSE  0x10  /* sprAnimStep steps the frame down */
+
+/* debrisSpawn's kinds. */
+enum DebrisKind {
+    DEBRIS_SPARK,        /* "sparkle", falling */
+    DEBRIS_LIVES,
+    DEBRIS_RAIN,
+    DEBRIS_SNOW,
+    DEBRIS_YES,
+    DEBRIS_NO,
+    DEBRIS_SPARK_DRIFT   /* "sparkle", slowing in y instead of falling */
+};
+
+/* ScreenDebris.flags, as debrisUpdate reads them. */
+#define DEBRIS_DRAG      0x01  /* x speed * 0.9 a tick, y too while rising */
+#define DEBRIS_GRAVITY   0x02  /* y speed - 0.5 a tick */
+#define DEBRIS_PULSE     0x04  /* scaleX swings with |sin(phase / 2)| */
+#define DEBRIS_KEEP      0x08  /* life is not counted down */
+#define DEBRIS_DRAG_Y    0x10  /* y speed * 0.9 falling too */
+
 /* A list of frames: unk00[0 .. unk04-1] are pictures. Pointers to Texture because
  * screenSprDraw stores a frame straight into a sprite's unk08 and reads
  * ->unk1C through it. */
