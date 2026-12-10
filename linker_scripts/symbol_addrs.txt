@@ -1620,7 +1620,7 @@ D_80106FC4 = 0x80106FC4; // type:f32 size:0x4
 // 0x801E6714 is a word of the name entry screen's block (0x801E6704..0x801E6724,
 // all words). The ROM reaches it only through its low half, `lh` of
 // 0x801E6716 for an s16 argument (0x80119F50), so splat names that half.
-gNameTextX = 0x801E6714; // size:0x4
+sNameTextX = 0x801E6714; // size:0x4
 
 // maths.c owns rcsid run 22, ROM 0x7160..0x7434 (vram 0x80106160..
 // 0x80106434). All 57 of its functions are C and write their constants as
@@ -1631,7 +1631,7 @@ gNameTextX = 0x801E6714; // size:0x4
 // any of acosTableLerp, quatSlerp, quatToAxisAngle is returned to a
 // pragma.)
 
-// titleUpdate's six ScreenSpr (0x74 each) directly ahead of D_801F6C88. The ROM
+// titleUpdate's six ScreenSpr (0x74 each) directly ahead of gMenuCallOnLeave. The ROM
 // only ever addresses their unk0C (0x801F69DC, stepped by 0x74), so splat
 // names that address and not the array's; the C names the array.
 D_801F69D0 = 0x801F69D0; // size:0x2B8
@@ -1748,16 +1748,16 @@ gGameState = 0x801E7530; // size:0x60
 gEolSlideX = 0x801E75B8; // size:0xC
 gIntroSmokeRgb = 0x801E76A0; // size:0x3
 // src/game/namescr.c and src/game/levplat.c's .data: the same reason.
-// 0x801E66FF is gNameBuf[-1] as nameScrUpdate forms it (a C relocation
-// against gNameBuf); gNameGlyphEnd's slot is its two bytes and cc1's pad.
-gNameGlyphEnd = 0x801E66FC; // size:0x4
-gNameBuf = 0x801E6700; // size:0x4
-gDifficultyNoteAlpha = 0x801E672C; // size:0x4
+// 0x801E66FF is sNameBuf[-1] as nameScrUpdate forms it (a C relocation
+// against sNameBuf); sNameGlyphEnd's slot is its two bytes and cc1's pad.
+sNameGlyphEnd = 0x801E66FC; // size:0x4
+sNameBuf = 0x801E6700; // size:0x4
+sDifficultyNoteAlpha = 0x801E672C; // size:0x4
 D_801E6752 = 0x801E6752; // defined:True
 // src/game/title.c's .data: three u8 the generated script set to numbers.
-gTitleTextG = 0x801E6625; // defined:True
-gTitleTextB = 0x801E6626; // defined:True
-gDemoIndex = 0x801E662C; // defined:True
+sTitleTextG = 0x801E6625; // defined:True
+sTitleTextB = 0x801E6626; // defined:True
+sDemoIndex = 0x801E662C; // defined:True
 // The two text-less tables at the bottom of .data (src/game/acostab.c,
 // src/game/atantab.c): their sizes, so that splat writes their interiors
 // (D_801DDE22, D_801D8FF0) as offsets and not as numbers.
@@ -1818,9 +1818,9 @@ sn_get_sr = 0x8010D9B4; // type:func defined:True
 sn_set_sr = 0x8010D9C0; // type:func defined:True
 // src/game/text.c's .data: three odd-address bytes, which splat would
 // otherwise number in undefined_syms_auto.txt over the definitions.
-gTextG = 0x801ED391; // defined:True
-gTextB = 0x801ED392; // defined:True
-gTextA = 0x801ED393; // defined:True
+sTextG = 0x801ED391; // defined:True
+sTextB = 0x801ED392; // defined:True
+sTextA = 0x801ED393; // defined:True
 // src/game/screen.c's .data: an s16 at 2 mod 4, and the Fog and the
 // colour table given their sizes so that the bytes inside them (D_801ED403,
 // which hardcoded_syms.txt names as an offset, and the members other objects

@@ -15,15 +15,15 @@
  * record, not as a bare `s32 *`.
  *
  * The ROM shows it at one site, slotSelUpdate (src/game/slotsel.c) at
- * 0x80111CF8: `arg0->code = 6; gSlotPicking = 0; arg1->cur = gSlotAction;`
- * reads gSlotAction AHEAD of the store through arg0. sched1 lifts a fixed
+ * 0x80111CF8: `arg0->code = 6; sSlotPicking = 0; arg1->cur = sSlotAction;`
+ * reads sSlotAction AHEAD of the store through arg0. sched1 lifts a fixed
  * scalar's load over a varying store only when that store is a member store
  * (true_dependence's MEM_IN_STRUCT_P exemption). Through `s32 *arg0` the
  * .sched dump has the load depending on the store, and all six orders of the
  * three statements leave it behind (1893 of 1896 words at best); through the
  * member the dependence is gone and the source order above is exact. The one
  * other spelling that reaches the ROM's order is the forbidden one, reading
- * gSlotAction into a single-use local first.
+ * sSlotAction into a single-use local first.
  * Nothing contradicts it: with the record every handler of the five screen
  * objects, menuNavigate and the two callers that own the word
  * (doMenu's `input`, func_801282BC's `mode`) are byte-identical
@@ -77,7 +77,7 @@ struct State {
 
 s32 timeTrialStart(MenuInput *arg0, State *arg1);
 void menuFadeClose(void);
-void func_8010E558(void);
+void menuFadeWait(void);
 void menuFadeOpen(void);
 void menuFadeUpdate(void);
 void killTitle(void);
@@ -101,7 +101,7 @@ extern f32 gMenuTimer;
 extern s32 gMenuNextState;
 extern s32 gMenuStep;
 extern s32 gMenuState;
-extern s32 D_801E58B8;
+extern s32 gMenuKeepBanks;
 extern s32 gMenuFadeDir;
 extern s32 gMenuFadeDone;
 
@@ -122,7 +122,7 @@ extern f32 gFgSwingAmp[4];
  * `extern s32 D_801F6138` that function is 270 words against 267. Whether the
  * original was a longer array or a struct of {s32[4]; s32} the codegen does
  * not say (both spellings are byte-identical). Nothing shows the word after
- * it, gMenuItemCount, to belong to the same object, so that one stays a scalar. (menu.c) */
+ * it, sMenuItemCount, to belong to the same object, so that one stays a scalar. (menu.c) */
 extern s32 gFgSwingStage[5];
 extern ScreenSpr gHighlightB;
 extern s32 gMenuCursorX;

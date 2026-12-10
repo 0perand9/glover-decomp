@@ -36,30 +36,30 @@
  * (0x801F6408) sit on 8 behind objects that end at 4 mod 8, so they are
  * global. */
 /* The menu's light. */
-static LightNode gMenuLight;
+static LightNode sMenuLight;
 /* The backdrop node the logo screens draw (game.c loads it too). */
 Backdrop *gMenuBackdrop;
 f32 gFgSwingAmp[4];
 /* UNKNOWN: 0x78 bytes nothing references. */
 static u8 D_801F60B0[0x78];
 s32 gFgSwingStage[5];
-static s32 gMenuItemCount;
+static s32 sMenuItemCount;
 /* UNKNOWN: 0x1D0 bytes nothing references (four ScreenSpr's size). */
 static u8 D_801F6140[0x1D0];
 /* Two highlight sprites whose colour (unk20..unk23) highlightPulse pulses.
  * The instruction stream addresses only those bytes; that they are ScreenSpr is
  * read off the spacing (0x78: 0x74 on the global ladder, and the second ends
  * at gMenuCursorX) and the member. */
-static ScreenSpr gHighlightA;
+static ScreenSpr sHighlightA;
 ScreenSpr gHighlightB;
 s32 gMenuCursorX;
 s32 gMenuCursorY;
 /* UNKNOWN: 0x28 bytes nothing references; the four in front are the
  * ladder's padding. */
 u8 D_801F6408[0x28];
-static f32 gFgSwingSpeed[4];
+static f32 sFgSwingSpeed[4];
 /* The two fade sprites, "fade1.bmp" and "fade2.bmp". */
-static ScreenSpr gMenuFadeSprites[2];
+static ScreenSpr sMenuFadeSprites[2];
 s32 gMenuFadeAlpha;
 
 #include "game.h"
@@ -143,7 +143,7 @@ s32 gMenuFadeAlpha;
  * By fill class the seam is FLUSH, and that is deliberately not what is
  * relied on.
  *
- * func_8010E0D0 AND func_8010E558 ARE C BECAUSE splat MADE THEM C, not
+ * menuItemNop AND menuFadeWait ARE C BECAUSE splat MADE THEM C, not
  * because anything was reverse-engineered: each is `jr $ra` + nop, an
  * eight-byte empty stub, and spimdisasm recognises that shape and emits
  * `void f(void) {}`. Neither had a label before this carve -- both are the
@@ -187,38 +187,38 @@ s32 gMenuFadeAlpha;
 
 /* The fade's direction (-1, 0, +1) and speed, its "busy" flag, and whether
  * the sprites are loaded. */
-static f32    gMenuFadeSpeed;
-static s32    gMenuFadeLoaded;
-static State  gMenuStates[13];
-static u32    gHighlightAlpha;
-static u32    gHighlightTarget;
+static f32    sMenuFadeSpeed;
+static s32    sMenuFadeLoaded;
+static State  sMenuStates[13];
+static u32    sHighlightAlpha;
+static u32    sHighlightTarget;
 static s32    D_801E58B0;
 /* Per-actor rest x, rest y and a rest rotation term, eight slots each (the
  * three arrays are 0x20 apart), and the swing amplitudes and speeds. The
  * rotation term is read from unk78[1] and written back, displaced, to
  * unk78[0]: +0x7C and +0x78 in the ROM. */
-static f32    gFgRestX[8];
-static f32    gFgRestY[8];
-static f32    gFgRestRot[8];
+static f32    sFgRestX[8];
+static f32    sFgRestY[8];
+static f32    sFgRestRot[8];
 /* Per-slot kind, start tick and bounce factor (initialised data), and the
  * divisor that turns an amplitude into the rotation term. */
-static s32    gFgSwingDelay[4];
-static f32    gFgSwingBounce[4];
-static f32    gFgSwingRotDiv;
-static s32    gFgSwingTick;
+static s32    sFgSwingDelay[4];
+static f32    sFgSwingBounce[4];
+static f32    sFgSwingRotDiv;
+static s32    sFgSwingTick;
 /* The logo screens' tick counter (unsigned: every test on it is sltiu) and
  * which screen is up. */
-static u32    gLogoTick;
-static s16    gLogoScreen;
+static u32    sLogoTick;
+static s16    sLogoScreen;
 /* The menu cursor sprite. */
 extern ScreenSpr   gMenuCursor;
 /* osTvType. */
 extern Unk801F1B24 gPclTex[];
 /* The stick's repeat delay. */
-static s16    gMenuStickDelay;
+static s16    sMenuStickDelay;
 /* The cursor's target scale and x offset, and the integer position it is
  * easing towards (also written by titleUpdate in the next object). */
-static f32    gMenuCursorScale;
+static f32    sMenuCursorScale;
 extern u8     D_80092030[];
 extern u8     D_800B7830[];
 
@@ -243,7 +243,7 @@ static s32 menuNextStep(s32 *arg0);
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-static void func_8010E0D0(void) {
+static void menuItemNop(void) {
 }
 
 /* Leaves the fade screen once gMenuFadeDone is set: black background, both fades
@@ -257,7 +257,7 @@ static void func_8010E0D0(void) {
  * target first. */
 s32 timeTrialStart(MenuInput *arg0, State *arg1) {
     if (gMenuFadeDone == 0) {
-        func_8010E558();
+        menuFadeWait();
         return 0;
     }
     fadeSetRgb(0, 0, 0);
@@ -275,7 +275,7 @@ s32 timeTrialStart(MenuInput *arg0, State *arg1) {
  * reference to the 6 just stored; the second, across the call, reloads it. */
 static s32 practiceStart(MenuInput *arg0, State *arg1) {
     if (gMenuFadeDone == 0) {
-        func_8010E558();
+        menuFadeWait();
         return 0;
     }
     gPracticeMode = 1;
@@ -303,9 +303,9 @@ static s32 practiceStart(MenuInput *arg0, State *arg1) {
 /* Drops both fade sprites' tiles. __inline and not static for the same
  * reason as menuFadeLoad below: killTitle contains an open-coded copy. */
 __inline void menuFadeFree(void) {
-    func_8011FF08(&gMenuFadeSprites[0]);
-    func_8011FF08(&gMenuFadeSprites[1]);
-    gMenuFadeLoaded = 0;
+    func_8011FF08(&sMenuFadeSprites[0]);
+    func_8011FF08(&sMenuFadeSprites[1]);
+    sMenuFadeLoaded = 0;
 }
 
 /* Loads the two fade sprites and parks them off screen, left and right.
@@ -319,45 +319,45 @@ __inline void menuFadeFree(void) {
  * [0] b, g, r (two chains in [0], [1] order store [0] first; the harness
  * cannot see that, the link can). */
 __inline void menuFadeLoad(void) {
-    screenObjAdd(&gMenuFadeSprites[0], "fade1.bmp", 0xA0, 0x78, 0, 1);
-    screenObjAdd(&gMenuFadeSprites[1], "fade2.bmp", 0xA0, 0x78, 0, 1);
-    gMenuFadeSprites[0].x = -250.0f;
-    gMenuFadeSprites[1].x = 550.0f;
-    gMenuFadeSprites[0].scaleY = gMenuFadeSprites[1].scaleY = 0x2454;
-    gMenuFadeSprites[0].scaleX = gMenuFadeSprites[1].scaleX = 0x32C8;
-    gMenuFadeSprites[0].r = gMenuFadeSprites[0].g = gMenuFadeSprites[0].b =
-        gMenuFadeSprites[1].r = gMenuFadeSprites[1].g = gMenuFadeSprites[1].b = 0;
-    gMenuFadeSprites[0].belowText = 0;
-    gMenuFadeSprites[1].belowText = 0;
+    screenObjAdd(&sMenuFadeSprites[0], "fade1.bmp", 0xA0, 0x78, 0, 1);
+    screenObjAdd(&sMenuFadeSprites[1], "fade2.bmp", 0xA0, 0x78, 0, 1);
+    sMenuFadeSprites[0].x = -250.0f;
+    sMenuFadeSprites[1].x = 550.0f;
+    sMenuFadeSprites[0].scaleY = sMenuFadeSprites[1].scaleY = 0x2454;
+    sMenuFadeSprites[0].scaleX = sMenuFadeSprites[1].scaleX = 0x32C8;
+    sMenuFadeSprites[0].r = sMenuFadeSprites[0].g = sMenuFadeSprites[0].b =
+        sMenuFadeSprites[1].r = sMenuFadeSprites[1].g = sMenuFadeSprites[1].b = 0;
+    sMenuFadeSprites[0].belowText = 0;
+    sMenuFadeSprites[1].belowText = 0;
     gMenuFadeDir = 0;
-    gMenuFadeLoaded = 1;
+    sMenuFadeLoaded = 1;
 }
 
 /* Starts the fade sprites closing in: direction +1, speed 1.2, opaque. */
 void menuFadeClose(void) {
-    if (gMenuFadeLoaded == 0) {
+    if (sMenuFadeLoaded == 0) {
         menuFadeLoad();
     }
-    gMenuFadeSprites[0].x = -220.0f;
-    gMenuFadeSprites[1].x = 520.0f;
+    sMenuFadeSprites[0].x = -220.0f;
+    sMenuFadeSprites[1].x = 520.0f;
     gMenuFadeDir = 1;
-    gMenuFadeSpeed = 1.2f;
+    sMenuFadeSpeed = 1.2f;
     gMenuFadeAlpha = 0xFF;
 }
 
-void func_8010E558(void) {
+void menuFadeWait(void) {
 }
 
 /* Starts the fade sprites opening out from the centre: direction -1, speed
  * 1.5. */
 void menuFadeOpen(void) {
-    if (gMenuFadeLoaded == 0) {
+    if (sMenuFadeLoaded == 0) {
         menuFadeLoad();
     }
-    gMenuFadeSprites[0].x = 178.0f;
-    gMenuFadeSprites[1].x = 122.0f;
+    sMenuFadeSprites[0].x = 178.0f;
+    sMenuFadeSprites[1].x = 122.0f;
     gMenuFadeDir = -1;
-    gMenuFadeSpeed = 1.5f;
+    sMenuFadeSpeed = 1.5f;
 }
 
 /* Moves the fade sprites: both at y 520 (120 once gMenuExitFade is set), x
@@ -372,17 +372,17 @@ void menuFadeOpen(void) {
  * load-520 / bnez / load-120 and keeps the flag in a register (108 words).
  * 1.16 is a double. */
 void menuFadeUpdate(void) {
-    if (gMenuFadeLoaded != 0) {
+    if (sMenuFadeLoaded != 0) {
         if (gMenuExitFade == 0) {
-            gMenuFadeSprites[0].y = 520.0f;
-            gMenuFadeSprites[1].y = 520.0f;
+            sMenuFadeSprites[0].y = 520.0f;
+            sMenuFadeSprites[1].y = 520.0f;
         } else {
-            gMenuFadeSprites[0].y = 120.0f;
-            gMenuFadeSprites[1].y = 120.0f;
+            sMenuFadeSprites[0].y = 120.0f;
+            sMenuFadeSprites[1].y = 120.0f;
         }
         gMenuFadeDone = 1;
         if (gMenuFadeDir == -1) {
-            if (gMenuFadeSprites[0].x > -250.0f) {
+            if (sMenuFadeSprites[0].x > -250.0f) {
                 gMenuFadeDone = 0;
             }
         } else {
@@ -395,7 +395,7 @@ void menuFadeUpdate(void) {
                 }
                 sndSetMasterVolume(2, gMusicVolumeNow);
             }
-            if (gMenuFadeSprites[0].x < 160.0f) {
+            if (sMenuFadeSprites[0].x < 160.0f) {
                 if (gMenuFadeAlpha > 0) {
                     gMenuFadeAlpha -= 10;
                 }
@@ -406,9 +406,9 @@ void menuFadeUpdate(void) {
             }
         }
         if (gMenuFadeDone == 0) {
-            gMenuFadeSprites[0].x += gMenuFadeSpeed * gMenuFadeDir;
-            gMenuFadeSprites[1].x -= gMenuFadeSpeed * gMenuFadeDir;
-            gMenuFadeSpeed *= 1.16;
+            sMenuFadeSprites[0].x += sMenuFadeSpeed * gMenuFadeDir;
+            sMenuFadeSprites[1].x -= sMenuFadeSpeed * gMenuFadeDir;
+            sMenuFadeSpeed *= 1.16;
         }
     }
 }
@@ -433,11 +433,11 @@ void menuFadeUpdate(void) {
 static s32 logoScreens(MenuInput *arg0, State *arg1) {
     s32 i;
 
-    if (gLogoTick == 0) {
+    if (sLogoTick == 0) {
         texBankLoad(0);
         gViewFar = 30000;
     }
-    if (gLogoTick == 1) {
+    if (sLogoTick == 1) {
         gMenuBackdrop = jalloc(0x70, 1, "Backdrop");
         gMenuBackdrop->unk6C = gMenuBackdrop->unk6D = gMenuBackdrop->unk6E = 0xFF;
         gMenuBackdrop->alpha = 0;
@@ -451,8 +451,8 @@ static s32 logoScreens(MenuInput *arg0, State *arg1) {
         gFog.g = 0;
         gFog.b = 0;
     }
-    if (gLogoTick >= 2) {
-        if (gLogoTick < 70) {
+    if (sLogoTick >= 2) {
+        if (sLogoTick < 70) {
             if (gMenuBackdrop->alpha < 0xFF) {
                 if (gMenuBackdrop->alpha + 10 < 0x100) {
                     gMenuBackdrop->alpha += 10;
@@ -462,19 +462,19 @@ static s32 logoScreens(MenuInput *arg0, State *arg1) {
             }
         }
     }
-    gLogoTick++;
-    if (gLogoTick == 125 || gLogoTick == 250) {
+    sLogoTick++;
+    if (sLogoTick == 125 || sLogoTick == 250) {
         screenFadeOut();
     }
-    if (gLogoTick > 125 && screenFadeIsOut() != 0 && gLogoScreen == 0) {
+    if (sLogoTick > 125 && screenFadeIsOut() != 0 && sLogoScreen == 0) {
         if (D_80000300 != 0) {
             goto done;
         }
-        gLogoScreen = 1;
+        sLogoScreen = 1;
         texFind(&gMenuBackdrop->tex, crcString("licence.bmp"), 1);
         screenFadeIn();
     }
-    if (gLogoTick > 250 && screenFadeIsOut() != 0 && gLogoScreen == 1) {
+    if (sLogoTick > 250 && screenFadeIsOut() != 0 && sLogoScreen == 1) {
 done:
         for (i = 0; i < 5; i++) {
             jfree(&D_8028F7DC[i].unk00);
@@ -488,27 +488,27 @@ done:
     return 0;
 }
 
-/* Pulses the two highlight colours: gHighlightAlpha is the alpha, chasing the
- * random target gHighlightTarget by -6 / +5 a tick; a new target is drawn once it
+/* Pulses the two highlight colours: sHighlightAlpha is the alpha, chasing the
+ * random target sHighlightTarget by -6 / +5 a tick; a new target is drawn once it
  * is within 6. Both are unsigned (sltu), and each test re-reads the alpha the
  * previous one may have stored. */
 static s32 highlightPulse(void) {
-    gHighlightA.r = 0;
-    gHighlightA.g = 0xFF;
-    gHighlightA.b = 0;
-    gHighlightA.a = gHighlightAlpha;
+    sHighlightA.r = 0;
+    sHighlightA.g = 0xFF;
+    sHighlightA.b = 0;
+    sHighlightA.a = sHighlightAlpha;
     gHighlightB.r = 0;
     gHighlightB.g = 0xFF;
     gHighlightB.b = 0xE6;
-    gHighlightB.a = ~gHighlightAlpha;
-    if (gHighlightTarget < gHighlightAlpha) {
-        gHighlightAlpha -= 6;
+    gHighlightB.a = ~sHighlightAlpha;
+    if (sHighlightTarget < sHighlightAlpha) {
+        sHighlightAlpha -= 6;
     }
-    if (gHighlightAlpha < gHighlightTarget) {
-        gHighlightAlpha += 5;
+    if (sHighlightAlpha < sHighlightTarget) {
+        sHighlightAlpha += 5;
     }
-    if (abs(gHighlightAlpha - gHighlightTarget) < 6) {
-        gHighlightTarget = randInt(0xFF);
+    if (abs(sHighlightAlpha - sHighlightTarget) < 6) {
+        sHighlightTarget = randInt(0xFF);
     }
     return 0;
 }
@@ -621,23 +621,23 @@ void fgSwingInit(s32 n) {
     s32 i;
 
     for (i = 0; i < n; i++) {
-        gFgRestX[i] = gFgObjs[i]->pos.x;
-        gFgRestY[i] = gFgObjs[i]->pos.y;
-        gFgRestRot[i] = gFgObjs[i]->rot.y;
+        sFgRestX[i] = gFgObjs[i]->pos.x;
+        sFgRestY[i] = gFgObjs[i]->pos.y;
+        sFgRestRot[i] = gFgObjs[i]->rot.y;
     }
     gFgSwingAmp[0] = 300.0f;
     gFgSwingAmp[1] = 300.0f;
     gFgSwingAmp[2] = 300.0f;
     gFgSwingAmp[3] = 300.0f;
-    gFgSwingSpeed[0] = 4.0f;
-    gFgSwingSpeed[1] = 4.0f;
-    gFgSwingSpeed[2] = 4.0f;
-    gFgSwingSpeed[3] = 4.0f;
+    sFgSwingSpeed[0] = 4.0f;
+    sFgSwingSpeed[1] = 4.0f;
+    sFgSwingSpeed[2] = 4.0f;
+    sFgSwingSpeed[3] = 4.0f;
     gFgSwingStage[0] = 1;
     gFgSwingStage[1] = 1;
     gFgSwingStage[2] = 1;
     gFgSwingStage[3] = 1;
-    gFgSwingTick = 0;
+    sFgSwingTick = 0;
 }
 
 /* As fgSwingInit's loop, with every actor's swing speed reset to 3. */
@@ -645,10 +645,10 @@ void fgSwingLeaveInit(s32 n) {
     s32 i;
 
     for (i = 0; i < n; i++) {
-        gFgRestX[i] = gFgObjs[i]->pos.x;
-        gFgRestY[i] = gFgObjs[i]->pos.y;
-        gFgRestRot[i] = gFgObjs[i]->rot.y;
-        gFgSwingSpeed[i] = 3.0f;
+        sFgRestX[i] = gFgObjs[i]->pos.x;
+        sFgRestY[i] = gFgObjs[i]->pos.y;
+        sFgRestRot[i] = gFgObjs[i]->rot.y;
+        sFgSwingSpeed[i] = 3.0f;
     }
 }
 
@@ -677,25 +677,25 @@ void fgSwingLeave(s32 n) {
             : 0xFF;
         switch (gFgSwingDir[i]) {
         case 0:
-            gFgObjs[i]->pos.y = gFgRestY[i] + gFgSwingAmp[i];
-            gFgObjs[i]->rot.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
+            gFgObjs[i]->pos.y = sFgRestY[i] + gFgSwingAmp[i];
+            gFgObjs[i]->rot.x = sFgRestRot[i] + gFgSwingAmp[i] / sFgSwingRotDiv;
             break;
         case 1:
-            gFgObjs[i]->pos.y = gFgRestY[i] - gFgSwingAmp[i];
-            gFgObjs[i]->rot.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
+            gFgObjs[i]->pos.y = sFgRestY[i] - gFgSwingAmp[i];
+            gFgObjs[i]->rot.x = sFgRestRot[i] + gFgSwingAmp[i] / sFgSwingRotDiv;
             break;
         case 2:
-            gFgObjs[i]->pos.x = gFgRestX[i] - gFgSwingAmp[i] * 1.6;
-            gFgObjs[i]->rot.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
+            gFgObjs[i]->pos.x = sFgRestX[i] - gFgSwingAmp[i] * 1.6;
+            gFgObjs[i]->rot.x = sFgRestRot[i] + gFgSwingAmp[i] / sFgSwingRotDiv;
             break;
         case 3:
-            gFgObjs[i]->pos.x = gFgRestX[i] + gFgSwingAmp[i] * 1.6;
-            gFgObjs[i]->rot.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
+            gFgObjs[i]->pos.x = sFgRestX[i] + gFgSwingAmp[i] * 1.6;
+            gFgObjs[i]->rot.x = sFgRestRot[i] + gFgSwingAmp[i] / sFgSwingRotDiv;
             break;
         }
         if (gFgSwingAmp[i] < 500.0f) {
-            gFgSwingAmp[i] += gFgSwingSpeed[i];
-            gFgSwingSpeed[i] += 0.8;
+            gFgSwingAmp[i] += sFgSwingSpeed[i];
+            sFgSwingSpeed[i] += 0.8;
         }
     }
     for (i = 0; i < D_801EC860; i++) {
@@ -705,14 +705,14 @@ void fgSwingLeave(s32 n) {
 
 /* The same objects swinging in to rest, from the amplitude fgSwingInit
  * set (every screen's update runs it): as fgSwingLeave (at 1.2 times the
- * amplitude), but each slot waits for its own start tick (gFgSwingDelay against
- * the gFgSwingTick counter), shrinks its amplitude, and on reaching 1 reverses
- * its speed scaled by gFgSwingBounce and moves to the next stage -- a bounce. At
+ * amplitude), but each slot waits for its own start tick (sFgSwingDelay against
+ * the sFgSwingTick counter), shrinks its amplitude, and on reaching 1 reverses
+ * its speed scaled by sFgSwingBounce and moves to the next stage -- a bounce. At
  * stage 3 the actor is put back at rest; the `j` loop that does it indexes
  * with `i`, as the ROM does (its five pointers are copies of the outer
  * loop's and none of them advances). gMenuReady reports the last slot done.
  *
- * `gFgSwingTick > gFgSwingDelay[i]` is spelled in the ROM's load order; the other
+ * `sFgSwingTick > sFgSwingDelay[i]` is spelled in the ROM's load order; the other
  * way round the two loads swap. */
 void fgSwingArrive(s32 n) {
     s32 i;
@@ -732,44 +732,44 @@ void fgSwingArrive(s32 n) {
                 : 0xFF;
             switch (gFgSwingDir[i]) {
             case 0:
-                gFgObjs[i]->pos.y = gFgRestY[i] + gFgSwingAmp[i];
-                gFgObjs[i]->rot.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
+                gFgObjs[i]->pos.y = sFgRestY[i] + gFgSwingAmp[i];
+                gFgObjs[i]->rot.x = sFgRestRot[i] + gFgSwingAmp[i] / sFgSwingRotDiv;
                 break;
             case 1:
-                gFgObjs[i]->pos.y = gFgRestY[i] - gFgSwingAmp[i];
-                gFgObjs[i]->rot.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
+                gFgObjs[i]->pos.y = sFgRestY[i] - gFgSwingAmp[i];
+                gFgObjs[i]->rot.x = sFgRestRot[i] + gFgSwingAmp[i] / sFgSwingRotDiv;
                 break;
             case 2:
-                gFgObjs[i]->pos.x = gFgRestX[i] - gFgSwingAmp[i] * 1.2;
-                gFgObjs[i]->rot.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
+                gFgObjs[i]->pos.x = sFgRestX[i] - gFgSwingAmp[i] * 1.2;
+                gFgObjs[i]->rot.x = sFgRestRot[i] + gFgSwingAmp[i] / sFgSwingRotDiv;
                 break;
             case 3:
-                gFgObjs[i]->pos.x = gFgRestX[i] + gFgSwingAmp[i] * 1.2;
-                gFgObjs[i]->rot.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
+                gFgObjs[i]->pos.x = sFgRestX[i] + gFgSwingAmp[i] * 1.2;
+                gFgObjs[i]->rot.x = sFgRestRot[i] + gFgSwingAmp[i] / sFgSwingRotDiv;
                 break;
             }
-            if (gFgSwingTick > gFgSwingDelay[i]) {
-                gFgSwingAmp[i] -= gFgSwingSpeed[i];
+            if (sFgSwingTick > sFgSwingDelay[i]) {
+                gFgSwingAmp[i] -= sFgSwingSpeed[i];
                 if (gFgSwingAmp[i] < 0.0f) {
                     gFgSwingAmp[i] = 0.0f;
                 }
-                gFgSwingSpeed[i] += 0.8;
+                sFgSwingSpeed[i] += 0.8;
                 if (gFgSwingAmp[i] < 1.0f) {
-                    gFgSwingSpeed[i] *= -gFgSwingBounce[i];
+                    sFgSwingSpeed[i] *= -sFgSwingBounce[i];
                     gFgSwingStage[i]++;
                 }
                 if (gFgSwingStage[i] >= 3) {
                     for (j = 0; j < n; j++) {
-                        gFgObjs[i]->pos.x = gFgRestX[i];
-                        gFgObjs[i]->pos.y = gFgRestY[i];
-                        gFgObjs[i]->rot.x = gFgRestRot[i];
+                        gFgObjs[i]->pos.x = sFgRestX[i];
+                        gFgObjs[i]->pos.y = sFgRestY[i];
+                        gFgObjs[i]->rot.x = sFgRestRot[i];
                         gFgSwingAmp[i] = 0.0f;
                     }
                 }
             }
         }
     }
-    gFgSwingTick++;
+    sFgSwingTick++;
     for (i = 0; i < D_801EC860; i++) {
         eulerToQuat(&gFgObjs[i]->orient, &gFgObjs[i]->rot.x);
     }
@@ -800,15 +800,15 @@ void fgObjsFree(void) {
  * MEM_IN_STRUCT_P; not confirmed in a dump. fgSwingArrive rules the scalar
  * declaration out.) */
 void menuRunState(MenuInput *arg0) {
-    gMenuItemCount = gMenuStates[gMenuState].count;
+    sMenuItemCount = sMenuStates[gMenuState].count;
     gFgSwingStage[4] = 0;
     if (gMenuStep >= 7) {
         gMenuStep = 0;
     }
-    while (gMenuStates[gMenuState].funcs[gMenuStep] == NULL) {
+    while (sMenuStates[gMenuState].funcs[gMenuStep] == NULL) {
         menuNextStep(&gMenuStep);
     }
-    if (gMenuStates[gMenuState].funcs[gMenuStep](arg0, &gMenuStates[gMenuState]) != 0) {
+    if (sMenuStates[gMenuState].funcs[gMenuStep](arg0, &sMenuStates[gMenuState]) != 0) {
         menuNextStep(&gMenuStep);
     }
     gMenuTimer += 1.0f;
@@ -897,19 +897,19 @@ void doMenu(void) {
         memFill(D_80092030, 0, 0x25800);
         memFill(D_800B7830, 0, 0x25800);
         screenFadeIn();
-        lightSet(&gMenuLight, 0xFF, 0xC8, 0xFF, 0xFF, 0xC8, 0xFF, 4.0f, 1.0f, 0.0f);
-        gMenuLight.next = NULL;
-        lightAdd(&gMenuLight);
+        lightSet(&sMenuLight, 0xFF, 0xC8, 0xFF, 0xFF, 0xC8, 0xFF, 4.0f, 1.0f, 0.0f);
+        sMenuLight.next = NULL;
+        lightAdd(&sMenuLight);
         lightsSetAmbient(&gLights, 100, 80, 80);
         fadeSetRgb(0, 0, 0);
         gGameState[0].fade = 0xFF;
         gGameState[0].fadeTarget = 300;
         if (gMenuState != 0) {
-            if (D_801E58B8 == 0) {
+            if (gMenuKeepBanks == 0) {
                 texBankLoad(0);
                 objBankLoad(70);
             }
-            D_801E58B8 = 0;
+            gMenuKeepBanks = 0;
             pclInit();
             musicPlay(60);
             freeBackdrops();
@@ -948,10 +948,10 @@ void doMenu(void) {
             }
         }
     }
-    if (gMenuStickDelay == 0) {
+    if (sMenuStickDelay == 0) {
         if (gPads[gPadPort].stickY != 0) {
             if (abs(gPads[gPadPort].stickY) > 40) {
-                gMenuStickDelay = 6;
+                sMenuStickDelay = 6;
             }
             if (gPads[gPadPort].stickY > 40) {
                 input.code = 1;
@@ -960,7 +960,7 @@ void doMenu(void) {
             }
         }
     } else {
-        gMenuStickDelay--;
+        sMenuStickDelay--;
     }
     menuCameraUpdate();
     menuRunState(&input);
@@ -968,7 +968,7 @@ void doMenu(void) {
 }
 
 /* The menu handler: eases the cursor sprite a third of the way to the current
- * item each tick, steps its scale towards gMenuCursorScale by 120, and then acts on
+ * item each tick, steps its scale towards sMenuCursorScale by 120, and then acts on
  * the input code -- 0/1 move down/up over the kind-3 items, 2/3 step to the
  * next/previous item if it is selectable, 4 select, 5 back.
  *
@@ -983,16 +983,16 @@ s32 menuNavigate(MenuInput *input, State *state) {
     gMenuCursorY = state->items[state->cur].y;
     gMenuCursor.x -= (gMenuCursor.x - (f32)gMenuCursorX) / 3.0f;
     gMenuCursor.y -= (gMenuCursor.y - (f32)gMenuCursorY) / 3.0f;
-    if ((f32)gMenuCursor.scaleX < gMenuCursorScale) {
+    if ((f32)gMenuCursor.scaleX < sMenuCursorScale) {
         gMenuCursor.scaleX += 120;
         gMenuCursor.scaleY += 120;
     }
-    if ((f32)gMenuCursor.scaleX > gMenuCursorScale) {
+    if ((f32)gMenuCursor.scaleX > sMenuCursorScale) {
         gMenuCursor.scaleX -= 120;
         gMenuCursor.scaleY -= 120;
     }
     if (gMenuCursor.scaleX < 350) {
-        gMenuCursorScale = 1024.0f;
+        sMenuCursorScale = 1024.0f;
     }
     if (gMenuCursor.scaleX > 909) {
         gMenuCursor.scaleX = 0x400;
@@ -1000,7 +1000,7 @@ s32 menuNavigate(MenuInput *input, State *state) {
     }
     switch (input->code) {
     case 0:
-        if ((u32)state->cur < gMenuItemCount - 1) {
+        if ((u32)state->cur < sMenuItemCount - 1) {
             sfxPlay(0xD4, 100, 0x80, 0x80);
         }
         state->cur++;
@@ -1056,7 +1056,7 @@ s32 menuNavigate(MenuInput *input, State *state) {
         sfxPlay(0xD8, 100, 0x80, 0x80);
         gMenuCursor.scaleX = 700;
         gMenuCursor.scaleY = 700;
-        gMenuCursorScale = 300.0f;
+        sMenuCursorScale = 300.0f;
         return 1;
     case 5:
         gMenuNextState = 1;
@@ -1084,7 +1084,7 @@ s32 menuNavigate(MenuInput *input, State *state) {
  * Pieces nothing references are marked UNKNOWN where they stand. */
 s32 setPresent();
 
-static f32 gMenuCursorScale = 1.0f;
+static f32 sMenuCursorScale = 1.0f;
 s32 gMenuExitFade = 1;
 s32 gMenuReady = 0;
 s32 gPracticeMode = 0;
@@ -1095,13 +1095,13 @@ s32 gMenuStep = 0;
 static f32 D_801E58AC = 0.3f;
 static s32 D_801E58B0 = 0;
 s32 gMenuState = 0;
-s32 D_801E58B8 = 1;
+s32 gMenuKeepBanks = 1;
 
 /* The front end's thirteen screens (State, include/menu.h): the handlers
  * the dispatcher calls by slot, the cursor, the item count and the items.
  * 36 words of it were raw code addresses in the ROM's data; they are the
  * functions named here. */
-static State gMenuStates[13] = {
+static State sMenuStates[13] = {
     { { logoScreens, setPresent, 0, 0, 0, 0, 0 },
       0, 1,
       {
@@ -1121,7 +1121,7 @@ static State gMenuStates[13] = {
     { { slotSelInit, 0, 0, slotSelUpdate, 0, 0, slotSelDone },
       0, 4,
       {
-          { 0, 95, 60, func_8010E0D0, 13 },
+          { 0, 95, 60, menuItemNop, 13 },
           { 0, 80, 120, 0, 8 },
           { 0, 80, 149, 0, 5 },
           { 0, 78, 184, slotSelCopyToggle, 13 },
@@ -1130,9 +1130,9 @@ static State gMenuStates[13] = {
     { { 0, optionsInit, optionsStartSway, optionsUpdate, 0, 0, optionsExit },
       0, 4,
       {
-          { 0, 116, 70, func_8010E0D0, 13 },
-          { 0, 116, 103, func_8010E0D0, 13 },
-          { 0, 116, 157, func_8010E0D0, 6 },
+          { 0, 116, 70, menuItemNop, 13 },
+          { 0, 116, 103, menuItemNop, 13 },
+          { 0, 116, 157, menuItemNop, 6 },
           { 0, 107, 185, 0, 4 },
           { 4, 0, 0, 0, 0 },
       } },
@@ -1194,27 +1194,27 @@ static State gMenuStates[13] = {
       } },
 };
 
-static u32 gHighlightAlpha = 0;
-static u32 gHighlightTarget = 0xFF;
+static u32 sHighlightAlpha = 0;
+static u32 sHighlightTarget = 0xFF;
 s32 gMenuFadeDir = 0;
-static f32 gMenuFadeSpeed = 1.0f;
+static f32 sMenuFadeSpeed = 1.0f;
 s32 gMenuFadeDone = 1;
-static s32 gMenuFadeLoaded = 0;
+static s32 sMenuFadeLoaded = 0;
 /* UNKNOWN: a word nothing references; its bytes are 0.5f. */
 static f32 D_801E64D0 = 0.5f;
-static u32 gLogoTick = 0;
-static s16 gLogoScreen = 0;
+static u32 sLogoTick = 0;
+static s16 sLogoScreen = 0;
 /* UNKNOWN: three words nothing references, each 1.0f by its bytes. */
 static f32 D_801E64DC[3] = { 1.0f, 1.0f, 1.0f };
-static f32 gFgSwingBounce[4] = { 0.35f, 0.3f, 0.25f, 0.2f };
-static s32 gFgSwingTick = 0;
-static s32 gFgSwingDelay[4] = { 0, 8, 16, 24 };
+static f32 sFgSwingBounce[4] = { 0.35f, 0.3f, 0.25f, 0.2f };
+static s32 sFgSwingTick = 0;
+static s32 sFgSwingDelay[4] = { 0, 8, 16, 24 };
 s32 gFgSwingDir[8] = { 1, 2, 0, 3, 0, 0, 0, 0 };
-static f32 gFgRestX[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
-static f32 gFgRestY[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
-static f32 gFgRestRot[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
-static f32 gFgSwingRotDiv = 10.0f;
-static s16 gMenuStickDelay = 0;
+static f32 sFgRestX[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+static f32 sFgRestY[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+static f32 sFgRestRot[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+static f32 sFgSwingRotDiv = 10.0f;
+static s16 sMenuStickDelay = 0;
 /* UNKNOWN: a word nothing references, between the s16 above and the float
  * below, which would otherwise sit at 0x801E6594. */
 static s32 D_801E6594 = 0;

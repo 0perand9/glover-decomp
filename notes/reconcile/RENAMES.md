@@ -572,3 +572,11 @@ the graphics state and frame tasks of code_80139D70 (gfx*, gView*, gRender*,
 gGfxTask*, the local `Task` -> `GfxTask` with the SDK's OSScTask member names),
 the scheduler record's members (`Sched`/`GameCtx`, OSSched's roles) and its
 globals; include/variables.h and include/functions.h follow the tables.
+
+Refactor step 2, frontend (notes/names/frontend.tsv from "refactor step 2"):
+the variables the step made static take the `s` prefix (98 rows, each
+scoped to its file); func_8010E0D0 -> menuItemNop, func_8010E558 ->
+menuFadeWait, D_801E58B8 -> gMenuKeepBanks, D_801F6C88 ->
+gMenuCallOnLeave, D_801F6CB0 -> gCreditsLine, and records.c's and
+slotsel.c's file-local address names. include/menu.h, title.h and
+records.h follow the table; game.c and levelcode.c each had one use.

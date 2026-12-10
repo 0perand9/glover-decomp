@@ -52,7 +52,7 @@
  * rule). */
 static ScreenSpr D_801F69D0[6];
 /* Written here and by slotsel.c. */
-s32 D_801F6C88;
+s32 gMenuCallOnLeave;
 
 #include "title.h"
 
@@ -73,8 +73,8 @@ s32 D_801F6C88;
 
 extern u8       D_80092030[];
 extern u8       D_800B7830[];
-static s32      gTitleBannerXOff;
-static u8       gDemoIndex;
+static s32      sTitleBannerXOff;
+static u8       sDemoIndex;
 extern u8       D_801F1CD4[0x10];
 extern ScreenSpr     gMenuCursor;
 
@@ -98,7 +98,7 @@ void titleEnter(void) {
 /* Sets up the title screen: four "newwave.ndo" banners built by hand (the
  * calls fgObjCreate makes, with a name of their own for the allocation and
  * no quaternion pass), the glove as the fifth foreground actor, and the four
- * swing slots. The banners are shifted sideways by gTitleBannerXOff. */
+ * swing slots. The banners are shifted sideways by sTitleBannerXOff. */
 s32 initTitleWait(MenuInput *arg0, State *arg1) {
     menuFadeOpen();
     gMenuActive = 1;
@@ -153,10 +153,10 @@ s32 initTitleWait(MenuInput *arg0, State *arg1) {
     animPlay(gFgObjs[4], 0, 0, 0, 1.0f);
     animPlay(gFgObjs[4], 3, 0, 1, 1.0f);
     animPlay(gFgObjs[4], 2, 1, 1, 1.0f);
-    gFgObjs[0]->pos.x += gTitleBannerXOff;
-    gFgObjs[1]->pos.x += gTitleBannerXOff;
-    gFgObjs[2]->pos.x += gTitleBannerXOff;
-    gFgObjs[3]->pos.x += gTitleBannerXOff;
+    gFgObjs[0]->pos.x += sTitleBannerXOff;
+    gFgObjs[1]->pos.x += sTitleBannerXOff;
+    gFgObjs[2]->pos.x += sTitleBannerXOff;
+    gFgObjs[3]->pos.x += sTitleBannerXOff;
     fgSwingInit(4);
     gMenuCursorXOff = 0.0f;
     titleUpdate(arg0, arg1);
@@ -171,7 +171,7 @@ s32 titleExit(MenuInput *arg0, State *arg1) {
         if (gMenuNextState == 9 || gMenuNextState == 12) {
             gMenuExitFade = 1;
         }
-        func_8010E558();
+        menuFadeWait();
         titleUpdate(arg0, arg1);
         return 0;
     }
@@ -188,7 +188,7 @@ s32 titleExit(MenuInput *arg0, State *arg1) {
     }
     fgObjsFree();
     gMenuActive = 1;
-    if (arg1->items[arg1->cur].onLeave != NULL && D_801F6C88 != 0) {
+    if (arg1->items[arg1->cur].onLeave != NULL && gMenuCallOnLeave != 0) {
         arg1->items[arg1->cur].onLeave();
         return 0;
     }
@@ -216,11 +216,11 @@ s32 titleStartSway(MenuInput *arg0, State *arg1) {
  * with pass 0c alone, 1413.
  *
  * What the ROM decided (each measured with the tool as it stands, LCS/1417):
- *  - the selected entry's brightness is `gTitleItemBright[i] / 255` in all four
+ *  - the selected entry's brightness is `sTitleItemBright[i] / 255` in all four
  *    arms, not `[0]`..`[3]`: 1374 against 1124. cse folds the index inside
- *    each `if (i == k)` (the ROM's absolute `lw %lo(gTitleItemBright + 4k)`), but
+ *    each `if (i == k)` (the ROM's absolute `lw %lo(sTitleItemBright + 4k)`), but
  *    the address pseudos they leave behind are loop.c movables: with them
- *    gTitleItemBright's address has savings 5 and life 5, which at the threshold
+ *    sTitleItemBright's address has savings 5 and life 5, which at the threshold
  *    it meets (61 less 3 for each of the four moved before it) is
  *    49 * 25 = 1225 against the loop's 1191 insns, so it is moved and the
  *    clamps get the walking pointer in $s5. With constant indices it has
@@ -240,15 +240,15 @@ s32 titleStartSway(MenuInput *arg0, State *arg1) {
  *    loaded last in all four. In the lit arms cse has lost `i` by then (its
  *    path is ten branches long) and the sum is the ROM's
  *    `addiu $a1,$t0,K` off the i * 35 induction variable.
- *  - the two clamps test `gTitleItemBrightTarget[i] < gTitleItemBright[i]` and `>` with the
+ *  - the two clamps test `sTitleItemBrightTarget[i] < sTitleItemBright[i]` and `>` with the
  *    target on the left: 1395 against 1382. The later of the two loads is
- *    the giv loop.c reduces first, and the ROM steps gTitleItemBright's pointer
- *    ahead of gTitleItemBrightTarget's (0x801140E8, 0x80114108).
+ *    the giv loop.c reduces first, and the ROM steps sTitleItemBright's pointer
+ *    ahead of sTitleItemBrightTarget's (0x801140E8, 0x80114108).
  *  - both clamps have an `else` that stores the target, so the second undoes
  *    the first's step: the ROM's own logic.
  *  - `arg1->cur > 0` is a signed test (blez at 0x801143A8), as
  *    optionsUpdate's and difficultyUpdate's are.
- *  - D_801F69D0 is six ScreenSpr directly ahead of D_801F6C88 (0x801F69D0 +
+ *  - D_801F69D0 is six ScreenSpr directly ahead of gMenuCallOnLeave (0x801F69D0 +
  *    6 * 0x74 = 0x801F6C88); the ROM walks their unk0C from 0x801F69DC in
  *    steps of 0x74. Nothing else in the ROM references them.
  *  - the cursor's easing in the `else` of `gMenuFadeDone != 0` is the head of
@@ -256,29 +256,29 @@ s32 titleStartSway(MenuInput *arg0, State *arg1) {
  *  - D_801E7584 is gGameState[0].exitFlags and D_801FB108 is
  *    gPads[4].pressed[2] (notes/reconcile/BLOCKERS.md). */
 /* THIS OBJECT'S .data, vram 0x801E65C0..0x801E662D (ROM 0xE75C0..0xE762D),
- * in the ROM's order: 16-aligned; it ends with the u8 gDemoIndex, and "amb"
+ * in the ROM's order: 16-aligned; it ends with the u8 sDemoIndex, and "amb"
  * debris follows from 0x801E662D. notes/code_80112830_DATA.md. gSfxVolume,
  * gMusicVolume, gBannerSwayOff and gBannerSpin are declared in include/title.h (other
  * files use them). */
 s32 gSfxVolume = 110;
 s32 gMusicVolume = 110;
-static s32 gTitleItemBrightTarget[4] = { 255, 127, 127, 127 };
-static s32 gTitleItemBright[4] = { 255, 127, 127, 127 };
+static s32 sTitleItemBrightTarget[4] = { 255, 127, 127, 127 };
+static s32 sTitleItemBright[4] = { 255, 127, 127, 127 };
 static f32 D_801E65E8[4] = { 0.2f, 0.01f, 0.01f, 0.01f };
 static f32 D_801E65F8[4] = { 0.2f, 0.01f, 0.01f, 0.01f };
 s32 gBannerSwayOff = 31;
-static s32 gTitleBannerXOff = -40;
+static s32 sTitleBannerXOff = -40;
 /* UNKNOWN: a word holding -110 that no symbol names; it is what
  * gBannerSpin[cur - 1] reads for cur 0 (0x801E6610, which slotSelUpdate and
  * titleUpdate form as gBannerSpin - 4), if that ever happens. s32 by its
  * value; not a recovered type. */
 static s32 D_801E6610 = -110;
 f32 gBannerSpin[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-static u8 gTitleTextR = 0xFF;
-static u8 gTitleTextG = 0xFF;
-static u8 gTitleTextB = 0xFF;
-static s32 gTitleIdleTimer = 600;
-static u8 gDemoIndex = 0;
+static u8 sTitleTextR = 0xFF;
+static u8 sTitleTextG = 0xFF;
+static u8 sTitleTextB = 0xFF;
+static s32 sTitleIdleTimer = 600;
+static u8 sDemoIndex = 0;
 
 void menuCameraOrbitUpdate(void);
 void profDraw(void);
@@ -301,7 +301,7 @@ s32 titleUpdate(MenuInput *arg0, State *arg1) {
     gPracticeMode = 0;
     pauseMenuUpdate();
     if (arg0->code != 6) {
-        gTitleIdleTimer = 600;
+        sTitleIdleTimer = 600;
     }
     for (i = 0; i < 6; i++) {
         if (D_801F69D0[i].x < 44.0f) {
@@ -310,10 +310,10 @@ s32 titleUpdate(MenuInput *arg0, State *arg1) {
     }
     for (i = 0; i < 4; i++) {
         if (arg1->cur == i + 1) {
-            gTitleItemBrightTarget[i] = 0xFF;
+            sTitleItemBrightTarget[i] = 0xFF;
             D_801E65E8[i] = 0.25f;
         } else {
-            gTitleItemBrightTarget[i] = 0xB4;
+            sTitleItemBrightTarget[i] = 0xB4;
             D_801E65E8[i] = 0.1f;
         }
         if (D_801E65E8[i] < D_801E65F8[i]) {
@@ -330,41 +330,41 @@ s32 titleUpdate(MenuInput *arg0, State *arg1) {
                 D_801E65F8[i] = D_801E65E8[i];
             }
         }
-        if (gTitleItemBrightTarget[i] < gTitleItemBright[i]) {
-            gTitleItemBright[i] -= 2;
+        if (sTitleItemBrightTarget[i] < sTitleItemBright[i]) {
+            sTitleItemBright[i] -= 2;
         } else {
-            gTitleItemBright[i] = gTitleItemBrightTarget[i];
+            sTitleItemBright[i] = sTitleItemBrightTarget[i];
         }
-        if (gTitleItemBrightTarget[i] > gTitleItemBright[i]) {
-            gTitleItemBright[i] += 2;
+        if (sTitleItemBrightTarget[i] > sTitleItemBright[i]) {
+            sTitleItemBright[i] += 2;
         } else {
-            gTitleItemBright[i] = gTitleItemBrightTarget[i];
+            sTitleItemBright[i] = sTitleItemBrightTarget[i];
         }
         if (arg1->cur != i + 1) {
             if (i == 0) {
-                textPrint(gFgSwingAmp[1] + 199.0f, i * 35 + 53, gTitleTextR, gTitleTextG, gTitleTextB, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[i][gGameState[0].language], 1);
+                textPrint(gFgSwingAmp[1] + 199.0f, i * 35 + 53, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[i][gGameState[0].language], 1);
             }
             if (i == 1) {
-                textPrint(199.0f - gFgSwingAmp[0], i * 35 + 63, gTitleTextR, gTitleTextG, gTitleTextB, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[i][gGameState[0].language], 1);
+                textPrint(199.0f - gFgSwingAmp[0], i * 35 + 63, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[i][gGameState[0].language], 1);
             }
             if (i == 2) {
-                textPrint(gFgSwingAmp[2] + 199.0f, i * 35 + 73, gTitleTextR, gTitleTextG, gTitleTextB, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[i][gGameState[0].language], 1);
+                textPrint(gFgSwingAmp[2] + 199.0f, i * 35 + 73, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[i][gGameState[0].language], 1);
             }
             if (i == 3) {
-                textPrint(gFgSwingAmp[2] + 199.0f, i * 35 + 83, gTitleTextR, gTitleTextG, gTitleTextB, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, 1, D_801EADB0[2][gGameState[0].language], 1);
+                textPrint(gFgSwingAmp[2] + 199.0f, i * 35 + 83, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, 1, D_801EADB0[2][gGameState[0].language], 1);
             }
         } else {
             if (i == 0) {
-                textPrint(gFgSwingAmp[1] + 199.0f, i * 35 + 53, gTitleTextR, gTitleTextG, gTitleTextB, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) * (gTitleItemBright[i] / 255) / 255.0f, 1.0f, 1.0f, 1, D_801EAD20[i][gGameState[0].language], 1);
+                textPrint(gFgSwingAmp[1] + 199.0f, i * 35 + 53, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) * (sTitleItemBright[i] / 255) / 255.0f, 1.0f, 1.0f, 1, D_801EAD20[i][gGameState[0].language], 1);
             }
             if (i == 1) {
-                textPrint(199.0f - gFgSwingAmp[0], i * 35 + 63, gTitleTextR, gTitleTextG, gTitleTextB, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) * (gTitleItemBright[i] / 255) / 255.0f, 1.0f, 1.0f, 1, D_801EAD20[i][gGameState[0].language], 1);
+                textPrint(199.0f - gFgSwingAmp[0], i * 35 + 63, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) * (sTitleItemBright[i] / 255) / 255.0f, 1.0f, 1.0f, 1, D_801EAD20[i][gGameState[0].language], 1);
             }
             if (i == 2) {
-                textPrint(gFgSwingAmp[2] + 199.0f, i * 35 + 73, gTitleTextR, gTitleTextG, gTitleTextB, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) * (gTitleItemBright[i] / 255) / 255.0f, 1.0f, 1.0f, 1, D_801EAD20[i][gGameState[0].language], 1);
+                textPrint(gFgSwingAmp[2] + 199.0f, i * 35 + 73, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) * (sTitleItemBright[i] / 255) / 255.0f, 1.0f, 1.0f, 1, D_801EAD20[i][gGameState[0].language], 1);
             }
             if (i == 3) {
-                textPrint(gFgSwingAmp[2] + 199.0f, i * 35 + 83, gTitleTextR, gTitleTextG, gTitleTextB, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) * (gTitleItemBright[i] / 255) / 255.0f, 1.0f, 1.0f, 1, D_801EADB0[2][gGameState[0].language], 1);
+                textPrint(gFgSwingAmp[2] + 199.0f, i * 35 + 83, sTitleTextR, sTitleTextG, sTitleTextB, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) * (sTitleItemBright[i] / 255) / 255.0f, 1.0f, 1.0f, 1, D_801EADB0[2][gGameState[0].language], 1);
             }
         }
         if (gBannerSwayOff == 0) {
@@ -385,7 +385,7 @@ s32 titleUpdate(MenuInput *arg0, State *arg1) {
             eulerToQuat(&gFgObjs[j]->orient, &gFgObjs[j]->rot.x);
         }
     }
-    D_801F6C88 = 1;
+    gMenuCallOnLeave = 1;
     menuCameraOrbitUpdate();
     if (randInt(200) == 15) {
         if (gFgObjs[4]->anim->seg == 2 && gFgObjs[4]->anim->loop != 0) {
@@ -394,13 +394,13 @@ s32 titleUpdate(MenuInput *arg0, State *arg1) {
             animPlay(gFgObjs[4], 2, 1, 1, 1.0f);
         }
     }
-    gTitleIdleTimer--;
-    if (gTitleIdleTimer == 0) {
+    sTitleIdleTimer--;
+    if (sTitleIdleTimer == 0) {
         gMenuNextState = 7;
         gBannerSwayOff = 31;
-        gTitleIdleTimer = 600;
+        sTitleIdleTimer = 600;
         gSaveSlotIndex = 6;
-        D_801F6C88 = 0;
+        gMenuCallOnLeave = 0;
         gMenuExitFade = 1;
         gGameState[0].exitFlags |= 1;
         menuFadeClose();
@@ -472,7 +472,7 @@ s32 titleDemoStart(MenuInput *arg0, State *arg1) {
     gCheatTextTick = 1;
     gameInitNew();
     gDemoMode = 2;
-    switch (gDemoIndex) {
+    switch (sDemoIndex) {
     case 0:
         stNewLevel(10);
         break;
@@ -493,6 +493,6 @@ s32 titleDemoStart(MenuInput *arg0, State *arg1) {
         setFlythru();
         break;
     }
-    gDemoIndex = (gDemoIndex + 1) % 6;
+    sDemoIndex = (sDemoIndex + 1) % 6;
     return 0;
 }

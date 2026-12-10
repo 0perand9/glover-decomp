@@ -68,18 +68,18 @@ extern char *D_801EADEC[];
  * referenced. The other two are UNKNOWN: s32 is the smallest declaration
  * that holds each place, not a recovered type. */
 static s32 D_801E66B0 = 0;
-static s32 gSfxClickDelay = 5;
+static s32 sSfxClickDelay = 5;
 static s32 D_801E66B8 = 3;
 
 /* .bss, vram 0x801F6DC0..0x801F7D2C: the screen's sprites, an ScreenSpr, two
  * arrays of sixteen and another ScreenSpr. gMusicSlider is global though
  * only this file uses it: it starts on 8 (0x801F6E38) behind the 0x74-byte
- * gOptionsNote, and a static is aligned at most on 4
+ * sOptionsNote, and a static is aligned at most on 4
  * (notes/BSS_ALIGNMENT.md). No header declares it. */
-static ScreenSpr gOptionsNote;
+static ScreenSpr sOptionsNote;
 ScreenSpr gMusicSlider[16];
-static ScreenSpr gSfxSlider[16];
-static ScreenSpr gOptionsHorn;
+static ScreenSpr sSfxSlider[16];
+static ScreenSpr sOptionsHorn;
 
 void func_8011FF08(ScreenSpr *node);
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
@@ -94,16 +94,16 @@ s32 optionsExit(MenuInput *arg0, State *arg1) {
     if (gMenuFadeDone == 0) {
         optionsUpdate(arg0, arg1);
         fgSwingLeave(4);
-        func_8010E558();
+        menuFadeWait();
         return 0;
     }
     fgObjsFree();
     for (i = 0; i < 16; i++) {
         func_8011FF08(&gMusicSlider[i]);
-        func_8011FF08(&gSfxSlider[i]);
+        func_8011FF08(&sSfxSlider[i]);
     }
-    func_8011FF08(&gOptionsNote);
-    func_8011FF08(&gOptionsHorn);
+    func_8011FF08(&sOptionsNote);
+    func_8011FF08(&sOptionsHorn);
     return 1;
 }
 
@@ -124,7 +124,7 @@ s32 optionsExit(MenuInput *arg0, State *arg1) {
  *    where the four bc1fl sites come from.
  *  - the sliders' loop has a counter of its own (`j`, in $a2: no call in the
  *    loop); the actor loop's is `i` ($s0).
- *  - `gOptionsNote.unk0C` is set before `gOptionsHorn.unk0C`: the ROM anchors
+ *  - `sOptionsNote.unk0C` is set before `sOptionsHorn.unk0C`: the ROM anchors
  *    gFgSwingAmp's addresses on [2], the first one the block meets
  *    (la at 0x80117528, [1] and [0] at -4 and -8 off it in the loop).
  *  - the stick's step is narrowed to s16 before it is added (sll/sra 16 at
@@ -177,17 +177,17 @@ s32 optionsUpdate(MenuInput *arg0, State *arg1) {
     case 1:
         gSfxVolume += (s16)(gPads[gPadPort].stickX / 30);
         if (gPads[gPadPort].stickX != 0) {
-            if (gSfxClickDelay == 0) {
+            if (sSfxClickDelay == 0) {
                 sndStartSound(0x83, 100, 0x80, 0, -1);
-                gSfxClickDelay = 5;
+                sSfxClickDelay = 5;
             } else {
-                gSfxClickDelay--;
+                sSfxClickDelay--;
             }
         }
         break;
     }
-    gOptionsNote.x = 2.0f * gFgSwingAmp[2] + 260.0f;
-    gOptionsHorn.x = 270.0f - gFgSwingAmp[1];
+    sOptionsNote.x = 2.0f * gFgSwingAmp[2] + 260.0f;
+    sOptionsHorn.x = 270.0f - gFgSwingAmp[1];
     if (gSfxVolume < 0) {
         gSfxVolume = 0;
     }
@@ -203,13 +203,13 @@ s32 optionsUpdate(MenuInput *arg0, State *arg1) {
     for (j = 0; j < 16; j++) {
         gMusicSlider[j].x = (j * 6 + 135) + gFgSwingAmp[2];
         gMusicSlider[j].a = FADE(gFgSwingAmp[0], 0xFF);
-        gSfxSlider[j].x = (j * 6 + 135) - 2.0f * gFgSwingAmp[1];
-        gSfxSlider[j].a = FADE(gFgSwingAmp[0], 0xFF);
+        sSfxSlider[j].x = (j * 6 + 135) - 2.0f * gFgSwingAmp[1];
+        sSfxSlider[j].a = FADE(gFgSwingAmp[0], 0xFF);
         if ((f32)(gMusicVolume - 5) / 10.0 < j) {
             gMusicSlider[j].a = FADE_HALF(gFgSwingAmp[0]);
         }
         if ((f32)(gSfxVolume - 5) / 10.0 < j) {
-            gSfxSlider[j].a = FADE_HALF(gFgSwingAmp[0]);
+            sSfxSlider[j].a = FADE_HALF(gFgSwingAmp[0]);
         }
     }
     pauseMenuUpdate();
@@ -217,14 +217,14 @@ s32 optionsUpdate(MenuInput *arg0, State *arg1) {
         eulerToQuat(&gFgObjs[i]->orient, &gFgObjs[i]->rot.x);
     }
     if (arg1->cur == 1) {
-        gOptionsHorn.a = FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) / 255.0f;
+        sOptionsHorn.a = FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) / 255.0f;
     } else {
-        gOptionsHorn.a = FADE(gFgSwingAmp[0], 0xFF);
+        sOptionsHorn.a = FADE(gFgSwingAmp[0], 0xFF);
     }
     if (arg1->cur == 0) {
-        gOptionsNote.a = FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) / 255.0f;
+        sOptionsNote.a = FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) / 255.0f;
     } else {
-        gOptionsNote.a = FADE(gFgSwingAmp[0], 0xFF);
+        sOptionsNote.a = FADE(gFgSwingAmp[0], 0xFF);
     }
     if (arg1->cur == 2) {
         textPrint(gFgSwingAmp[0] + 173.0f, 161, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) / 255.0f, 1.0f, 1.0f, 1, D_801EADEC[gGameState[0].language], 1);
@@ -291,15 +291,15 @@ s32 optionsInit(MenuInput *arg0, State *arg1) {
         if ((f32)(gMusicVolume - 5) / 10.0 < i) {
             gMusicSlider[i].a = 0x5A;
         }
-        screenObjAdd(&gSfxSlider[i], "sliderbit.bmp", i * 6 + 155, 110, 0, 1);
-        gSfxSlider[i].a = 0xFF;
-        gSfxSlider[i].r = 0x50;
-        gSfxSlider[i].g = 0xFF;
-        gSfxSlider[i].b = 0x50;
-        gSfxSlider[i].scaleX = 990;
-        gSfxSlider[i].scaleY = 1450 - (16 - i) * 60;
+        screenObjAdd(&sSfxSlider[i], "sliderbit.bmp", i * 6 + 155, 110, 0, 1);
+        sSfxSlider[i].a = 0xFF;
+        sSfxSlider[i].r = 0x50;
+        sSfxSlider[i].g = 0xFF;
+        sSfxSlider[i].b = 0x50;
+        sSfxSlider[i].scaleX = 990;
+        sSfxSlider[i].scaleY = 1450 - (16 - i) * 60;
         if ((f32)(gSfxVolume - 5) / 10.0 < i) {
-            gSfxSlider[i].a = 0x5A;
+            sSfxSlider[i].a = 0x5A;
         }
     }
     fgObjCreate("newwave.ndo", -25.0f, 18.0f, 500.0f, 0.1f, 0.0f, 3.14f, 1.2f, 0.7f, 1.0f, 0xFF);
@@ -322,12 +322,12 @@ s32 optionsInit(MenuInput *arg0, State *arg1) {
     actorAllocParts(gFgObjs[4], 4);
     animPlay(gFgObjs[4], 0, 0, 0, 1.0f);
     animPlay(gFgObjs[4], 2, 1, 1, 1.0f);
-    screenObjAdd(&gOptionsHorn, "horn0001.bmp", 270, 112, 0, 1);
-    gOptionsHorn.frames = &gPclTex[33];
-    gOptionsHorn.belowText = 0;
-    screenObjAdd(&gOptionsNote, "note0001.bmp", 260, 70, 0, 1);
-    gOptionsNote.frames = &gPclTex[34];
-    gOptionsNote.belowText = 0;
+    screenObjAdd(&sOptionsHorn, "horn0001.bmp", 270, 112, 0, 1);
+    sOptionsHorn.frames = &gPclTex[33];
+    sOptionsHorn.belowText = 0;
+    screenObjAdd(&sOptionsNote, "note0001.bmp", 260, 70, 0, 1);
+    sOptionsNote.frames = &gPclTex[34];
+    sOptionsNote.belowText = 0;
     fgSwingInit(4);
     gFgSwingDir[0] = 3;
     gFgSwingDir[1] = 0;

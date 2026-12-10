@@ -373,3 +373,125 @@ member	unk08	scaleStart	WidgetDesc	sprAnimStart sets the Spr's two scales to it 
 member	unk0A	scaleEnd	WidgetDesc	the scale sprAnimStep reaches as the life (or the frames) run out
 member	unk0C	flags	WidgetDesc	sprAnimStart copies it into the Spr's flags
 member	unk0E	life	WidgetDesc	sprAnimStart stores its third argument here and in the anim's life; sprAnimStep counts the life down from it and stops the sprite at 0 (0: no life, the frames drive the interpolation)
+#
+# ---- refactor step 2 (2026-12-10) -----------------------------------
+# Variables made static by the refactor take the `s` prefix of
+# notes/NAMING.md; names for the address names left in these files.
+static	gMenuLight	sMenuLight	src/game/menu.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gMenuItemCount	sMenuItemCount	src/game/menu.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gHighlightA	sHighlightA	src/game/menu.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gFgSwingSpeed	sFgSwingSpeed	src/game/menu.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gMenuFadeSprites	sMenuFadeSprites	src/game/menu.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gMenuFadeSpeed	sMenuFadeSpeed	src/game/menu.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gMenuFadeLoaded	sMenuFadeLoaded	src/game/menu.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gMenuStates	sMenuStates	src/game/menu.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gHighlightAlpha	sHighlightAlpha	src/game/menu.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gHighlightTarget	sHighlightTarget	src/game/menu.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gFgRestX	sFgRestX	src/game/menu.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gFgRestY	sFgRestY	src/game/menu.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gFgRestRot	sFgRestRot	src/game/menu.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gFgSwingDelay	sFgSwingDelay	src/game/menu.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gFgSwingBounce	sFgSwingBounce	src/game/menu.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gFgSwingRotDiv	sFgSwingRotDiv	src/game/menu.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gFgSwingTick	sFgSwingTick	src/game/menu.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gLogoTick	sLogoTick	src/game/menu.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gLogoScreen	sLogoScreen	src/game/menu.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gMenuStickDelay	sMenuStickDelay	src/game/menu.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gMenuCursorScale	sMenuCursorScale	src/game/menu.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gSlotCopying	sSlotCopying	src/game/slotsel.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gSlotPrompt	sSlotPrompt	src/game/slotsel.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gSlotPicking	sSlotPicking	src/game/slotsel.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gSlotRowY	sSlotRowY	src/game/slotsel.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gSlotStickDelay	sSlotStickDelay	src/game/slotsel.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gSlotSprites	sSlotSprites	src/game/slotsel.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gSlotAction	sSlotAction	src/game/slotsel.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gSlotCopySrc	sSlotCopySrc	src/game/slotsel.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gTitleItemBrightTarget	sTitleItemBrightTarget	src/game/title.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gTitleItemBright	sTitleItemBright	src/game/title.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gTitleBannerXOff	sTitleBannerXOff	src/game/title.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gTitleTextR	sTitleTextR	src/game/title.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gTitleTextG	sTitleTextG	src/game/title.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gTitleTextB	sTitleTextB	src/game/title.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gTitleIdleTimer	sTitleIdleTimer	src/game/title.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gDemoIndex	sDemoIndex	src/game/title.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gRecordsArrows	sRecordsArrows	src/game/records.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gRecordsBoxScale	sRecordsBoxScale	src/game/records.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gRecordsBoxScaleTarget	sRecordsBoxScaleTarget	src/game/records.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gRecordsConfirmReset	sRecordsConfirmReset	src/game/records.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gRecordsPage	sRecordsPage	src/game/records.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gRecordsNextPage	sRecordsNextPage	src/game/records.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gCreditsScroll	sCreditsScroll	src/game/records.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gCreditsLineGap	sCreditsLineGap	src/game/records.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gRecordsBounces	sRecordsBounces	src/game/records.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gRecordsSlide	sRecordsSlide	src/game/records.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gRecordsSlideSpeed	sRecordsSlideSpeed	src/game/records.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gRecordsStickDelay	sRecordsStickDelay	src/game/records.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gSfxClickDelay	sSfxClickDelay	src/game/options.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gOptionsNote	sOptionsNote	src/game/options.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gSfxSlider	sSfxSlider	src/game/options.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gOptionsHorn	sOptionsHorn	src/game/options.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gNameChars	sNameChars	src/game/namescr.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gNameGlyphRubOut	sNameGlyphRubOut	src/game/namescr.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gNameGlyphSpace	sNameGlyphSpace	src/game/namescr.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gNameGlyphEnd	sNameGlyphEnd	src/game/namescr.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gNameBuf	sNameBuf	src/game/namescr.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gNameCursor	sNameCursor	src/game/namescr.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gNameRows	sNameRows	src/game/namescr.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gNameGridX	sNameGridX	src/game/namescr.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gNameGridY	sNameGridY	src/game/namescr.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gNameTextX	sNameTextX	src/game/namescr.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gNameTextY	sNameTextY	src/game/namescr.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gNameStickDelay	sNameStickDelay	src/game/namescr.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gDifficultyChosen	sDifficultyChosen	src/game/namescr.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gNameDone	sNameDone	src/game/namescr.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gDifficultyNoteAlpha	sDifficultyNoteAlpha	src/game/namescr.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gNameCols	sNameCols	src/game/namescr.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gDlScreenSprMode	sDlScreenSprMode	src/game/screen.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gDlScreenSprGeom	sDlScreenSprGeom	src/game/screen.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gDlBackdropMode	sDlBackdropMode	src/game/screen.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gDlBackdropGeom	sDlBackdropGeom	src/game/screen.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gDlSprGeom	sDlSprGeom	src/game/screen.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gDlSprMode	sDlSprMode	src/game/screen.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gDlSpr2Cycle	sDlSpr2Cycle	src/game/screen.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gScreenSprBitCount	sScreenSprBitCount	src/game/screen.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gFontBigPic	sFontBigPic	src/game/text.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gTextQueueBusy	sTextQueueBusy	src/game/text.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gFontBigChars	sFontBigChars	src/game/text.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gFontHelpChars	sFontHelpChars	src/game/text.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gFontBigTexOffsets	sFontBigTexOffsets	src/game/text.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gFontHelpTexOffsets	sFontHelpTexOffsets	src/game/text.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gFontBigGlyphs	sFontBigGlyphs	src/game/text.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gFontHelpGlyphs	sFontHelpGlyphs	src/game/text.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gFontBig	sFontBig	src/game/text.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gFontHelp	sFontHelp	src/game/text.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gTextR	sTextR	src/game/text.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gTextG	sTextG	src/game/text.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gTextB	sTextB	src/game/text.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gTextA	sTextA	src/game/text.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gTextX	sTextX	src/game/text.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gTextY	sTextY	src/game/text.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gTextCols	sTextCols	src/game/text.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gTextRows	sTextRows	src/game/text.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gTextScaleX	sTextScaleX	src/game/text.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gTextScaleY	sTextScaleY	src/game/text.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	gTextLen	sTextLen	src/game/text.c	made static on the 2026-12-10 refactor (only this file uses it): `s` prefix, notes/NAMING.md
+static	func_8010E0D0	menuItemNop	src/game/menu.c	empty body (jr $ra); the onLeave of the four gMenuStates items whose next is 13 (stay): slot 0 of the save-slot screen and the options screen's two sliders and CREDITS row; a non-NULL onLeave is what makes the exit handlers call it and return 0
+func	func_8010E558	menuFadeWait	-	empty body (jr $ra); called by every screen's exit handler (titleExit, slotSelDone, optionsExit, recordsExit, creditsExit, nameScrExit) and by timeTrialStart/practiceStart/contGameStart/levelSelectStart in the arm taken while gMenuFadeDone is 0, then return 0
+var	D_801E58B8	gMenuKeepBanks	-	initially 1; doMenu's setup loads texture bank 0 and object bank 70 only while it is 0, then clears it; game.c clears it when levels 0x2C/0x2D return to the front end
+static	D_801E65AC	sSlotBackedOut	src/game/slotsel.c	slotSelUpdate sets it to 1 when B leaves the screen (input 5, no prompt), slotSelInit clears it; slotSelDone calls the current item's onLeave only while it is 0, and clears it otherwise
+var	D_801F6C88	gMenuCallOnLeave	-	titleExit calls the current item's onLeave only while it is non-zero; titleUpdate sets it every tick, the idle timeout into the demo clears it, slotSelDone sets it before calling onLeave
+static	D_801E6630	sRightArrowScale	src/game/records.c	the target gRecordsArrows[0] ("arrow.bmp", x 205)'s scaleY eases to by a third a tick; 1024 each tick, 600 while the stick pushes right
+static	D_801E6634	sLeftArrowScale	src/game/records.c	the target gRecordsArrows[1] ("arrowrev.bmp", x 125)'s scaleY eases to; 1024 each tick, 600 while the stick pushes left
+static	D_801F6C90	sHiScoresTitleAlpha	src/game/records.c	the alpha recordsUpdate draws D_801EAD20[9] ("HI SCORES") with, easing a fifth a tick to D_801F6CA8
+static	D_801F6C94	sBestTimesTitleAlpha	src/game/records.c	the alpha recordsUpdate draws D_801EAD20[8] ("BEST TIMES") with, easing a fifth a tick to D_801F6CAC
+static	D_801F6CA8	sHiScoresTitleTarget	src/game/records.c	0xFF on the high-score page (gRecordsPage -1), else 0; D_801F6C90 eases to it
+static	D_801F6CAC	sBestTimesTitleTarget	src/game/records.c	0xFF on a best-times page, 0 on the high-score page; D_801F6C94 eases to it
+static	D_801F6CC0	sLeftArrowAlphaTarget	src/game/records.c	0 on the first page (gRecordsPage -1) or while asking to reset, else 0xFF; gRecordsArrows[1].a eases to it by a sixth a tick
+static	D_801F6CC4	sRightArrowAlphaTarget	src/game/records.c	0 on the last page (gRecordsPage 5) or while asking to reset, else 0xFF; gRecordsArrows[0].a eases to it
+static	D_801F6CA4	sRecordsLeaving	src/game/records.c	set by recordsUpdate when B leaves the screen, cleared by recordsInit; the page changes only while it is 0
+static	D_801F6C9C	sCreditsPageRest	src/game/records.c	creditsPageDraw: ticks the current page has been at rest; past 50 both lines move on; creditsPageInit clears it
+static	D_801F6CA0	sCreditsHeading	src/game/records.c	creditsPageDraw draws D_801EAF00[it].heading; set to the line index when a record with an empty name starts a new heading
+var	D_801F6CB0	gCreditsLine	-	creditsPageDraw draws D_801EAF00[it].name and advances it a record at a time; creditsPageInit sets 1; levelcode.c ends the sequence when D_801EAF00[it].name starts with ' '
+static	D_801F6CB4	sCreditsSlideX	src/game/records.c	creditsPageDraw: the x offset the heading slides by (from -300, out past 500), easing a third a tick
+static	D_801F6CB8	sCreditsRiseY	src/game/records.c	creditsPageDraw: the y offset (from 300) the name line rises by, a third of it on screen
+static	D_801F6DB0	sRecordsTicks	src/game/records.c	cleared by recordsInit, incremented by every recordsUpdate; nothing reads it

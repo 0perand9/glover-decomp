@@ -8,7 +8,7 @@
 
 #include "types.h"
 
-/* The title screen's handlers, state 1 of src/game/menu.c's gMenuStates,
+/* The title screen's handlers, state 1 of src/game/menu.c's sMenuStates,
  * and the demo's (state 7). titleEnter takes and returns nothing: menu.c's
  * table holds it uncast (see there). */
 void titleEnter(void);
@@ -24,6 +24,6 @@ extern s32 gBannerSwayOff;
 extern f32 gBannerSpin[4];
 
 /* The .bss global of src/game/title.c (the .bss rule). */
-extern s32 D_801F6C88;
+extern s32 gMenuCallOnLeave;
 
 #endif /* TITLE_H */

@@ -77,33 +77,33 @@ extern ScreenSpr gMenuCursor;
  * is the 16-byte boundary and the two objects' references, which do not
  * overlap). The name-entry screen's alphabet, then the three glyphs it
  * draws for its end, rub-out and space keys. */
-static char gNameChars[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ!?:-1234567890'.,*@ @$@\243";
-static char gNameGlyphRubOut[] = "\202";
-static char gNameGlyphSpace[] = "\201";
-static char gNameGlyphEnd[] = "\200";
+static char sNameChars[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ!?:-1234567890'.,*@ @$@\243";
+static char sNameGlyphRubOut[] = "\202";
+static char sNameGlyphSpace[] = "\201";
+static char sNameGlyphEnd[] = "\200";
 /* The name bytes copied into a best-time record, read with lbu: three are
  * used, and difficultyUpdate's entry clears four (memFill(.., 0, 4)). */
-static u8 gNameBuf[4] = { 0, 0, 0, 0 };
-static u32 gNameCursor = 0;
-static u32 gNameRows = 5;
-static u32 gNameGridX = 70;
-static u32 gNameGridY = 80;
-static u32 gNameTextX = 140;
-static u32 gNameTextY = 180;
-static s32 gNameStickDelay = 0;
-static s32 gDifficultyChosen = 0;
-static s32 gNameDone = 0;
+static u8 sNameBuf[4] = { 0, 0, 0, 0 };
+static u32 sNameCursor = 0;
+static u32 sNameRows = 5;
+static u32 sNameGridX = 70;
+static u32 sNameGridY = 80;
+static u32 sNameTextX = 140;
+static u32 sNameTextY = 180;
+static s32 sNameStickDelay = 0;
+static s32 sDifficultyChosen = 0;
+static s32 sNameDone = 0;
 /* UNKNOWN: a word holding -30 that nothing references; s32 is the smallest
- * declaration that keeps gDifficultyNoteAlpha in place, not a recovered type. */
+ * declaration that keeps sDifficultyNoteAlpha in place, not a recovered type. */
 static s32 D_801E6728 = -30;
 /* The alpha of the difficulty screen's "BONUS LEVELS CLOSED" line
  * (difficultyUpdate). */
-static s32 gDifficultyNoteAlpha = 0;
+static s32 sDifficultyNoteAlpha = 0;
 
 /* .bss: vram 0x801F7D34, this one word. The four bytes in front of it, from
  * options.c's end at 0x801F7D2C's 16-byte boundary, are referenced by
  * nothing and are not claimed. */
-static u32 gNameCols;
+static u32 sNameCols;
 
 /* Menu text, one pointer per language. */
 
@@ -117,13 +117,13 @@ s32 initNameScr(MenuInput *arg0, State *arg1) {
     gMenuActive = 1;
     menuFadeOpen();
     textSetFont(0);
-    gNameCols = strlen(gNameChars) / gNameRows;
-    gNameCursor = 0;
-    gNameDone = 0;
+    sNameCols = strlen(sNameChars) / sNameRows;
+    sNameCursor = 0;
+    sNameDone = 0;
     fgObjCreate("titleboxb.ndo", 0.0f, -38.0f, 400.0f, 0.1f, 0.0f, 3.14f, 2.0f, 3.8f, 1.0f, 0xFF);
     fgObjCreate("titleboxbf.ndo", 0.0f, -38.0f, 400.0f, 0.1f, 0.0f, 3.14f, 2.0f, 3.8f, 1.0f, 100);
     fgSwingInit(2);
-    memFill(gNameBuf, 0, 4);
+    memFill(sNameBuf, 0, 4);
     startDrawing("initnamescr");
     nameScrUpdate(arg0, arg1);
     return 1;
@@ -152,7 +152,7 @@ s32 difficultyInit(MenuInput *arg0, State *arg1) {
     actorAllocParts(gFgObjs[1], 4);
     animPlay(gFgObjs[1], 0, 1, 1, 0.9f);
     gFgObjs[1]->model->root->flags.h.h32 |= 2;
-    gDifficultyChosen = 0;
+    sDifficultyChosen = 0;
     arg1->cur = 1;
     fgSwingInit(2);
     gFgSwingDir[0] = 1;
@@ -180,7 +180,7 @@ static s32 strNotEqualN(u8 *a, u8 *b, s32 n) {
     return 0;
 }
 
-/* Copies the three name bytes at gNameBuf into gInitials and into the
+/* Copies the three name bytes at sNameBuf into gInitials and into the
  * current save slot, then saveRecordSlot(0) and level 0x2E. __inline and not
  * static: the ROM has this body out of line here and again inside
  * difficultyExit, and -O2 does not inline on its own. */
@@ -188,15 +188,15 @@ __inline void actStNg(void) {
     killTitle();
     stopDrawing("actstng");
     gameInitNew();
-    gSaveSlots[gSaveSlotIndex].unk00 = gInitials[0] = gNameBuf[0];
-    gSaveSlots[gSaveSlotIndex].unk01 = gInitials[1] = gNameBuf[1];
-    gSaveSlots[gSaveSlotIndex].unk02 = gInitials[2] = gNameBuf[2];
+    gSaveSlots[gSaveSlotIndex].unk00 = gInitials[0] = sNameBuf[0];
+    gSaveSlots[gSaveSlotIndex].unk01 = gInitials[1] = sNameBuf[1];
+    gSaveSlots[gSaveSlotIndex].unk02 = gInitials[2] = sNameBuf[2];
     saveRecordSlot(0);
     stNewLevel(0x2E);
 }
 
 /* The two-choice screen difficultyInit sets up, drawn and run every frame:
- * the heading, a line whose alpha gDifficultyNoteAlpha rises while choice 0 is
+ * the heading, a line whose alpha sDifficultyNoteAlpha rises while choice 0 is
  * selected and falls otherwise, and the two choices, the selected one at
  * full size and pulsing; the two banners sway. Input 5 backs out; input 4
  * clears the current save slot and sets its unk11 to the choice.
@@ -218,11 +218,11 @@ __inline void actStNg(void) {
 s32 difficultyUpdate(MenuInput *arg0, State *arg1) {
     textSetFont(1);
     textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].language], 1);
-    textPrint(gFgSwingAmp[0] + 160.0f, 190, 0xFF, 0xFF, 0xFF, gDifficultyNoteAlpha, 1.0f, 1.0f, 1, D_801EADF8[14][gGameState[0].language], 1);
+    textPrint(gFgSwingAmp[0] + 160.0f, 190, 0xFF, 0xFF, 0xFF, sDifficultyNoteAlpha, 1.0f, 1.0f, 1, D_801EADF8[14][gGameState[0].language], 1);
     if (arg1->cur == 0) {
-        gDifficultyNoteAlpha = MIN(gDifficultyNoteAlpha + 30, 255);
+        sDifficultyNoteAlpha = MIN(sDifficultyNoteAlpha + 30, 255);
     } else {
-        gDifficultyNoteAlpha = MAX(gDifficultyNoteAlpha - 30, 0);
+        sDifficultyNoteAlpha = MAX(sDifficultyNoteAlpha - 30, 0);
     }
     textSetFont(0);
     textPrint(160, 30.0f - gFgSwingAmp[0], 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EADB0[4][gGameState[0].language], 1);
@@ -252,7 +252,7 @@ s32 difficultyUpdate(MenuInput *arg0, State *arg1) {
     gBannerSpin[3] *= 0.9;
     if (arg0->code == 5) {
         gMenuNextState = 5;
-        gDifficultyChosen = 0;
+        sDifficultyChosen = 0;
         menuFadeClose();
         fgSwingLeaveInit(2);
         return 1;
@@ -265,13 +265,13 @@ s32 difficultyUpdate(MenuInput *arg0, State *arg1) {
         case 0:
             memZero(&gSaveSlots[gSaveSlotIndex], 0x1C);
             gSaveSlots[gSaveSlotIndex].unk11 = 0;
-            gDifficultyChosen = 1;
+            sDifficultyChosen = 1;
             gMenuExitFade = 1;
             break;
         case 1:
             memZero(&gSaveSlots[gSaveSlotIndex], 0x1C);
             gSaveSlots[gSaveSlotIndex].unk11 = 1;
-            gDifficultyChosen = 1;
+            sDifficultyChosen = 1;
             gMenuExitFade = 1;
             break;
         case 2:
@@ -287,10 +287,10 @@ s32 difficultyUpdate(MenuInput *arg0, State *arg1) {
 
 /* The name entry screen, drawn and run every frame: the heading (unless the
  * save slot is in state 2), the two swaying boxes fading in, the grid of
- * gNameRows rows by gNameCols characters out of gNameChars with the one
+ * sNameRows rows by sNameCols characters out of sNameChars with the one
  * under the cursor half as large again, the name so far, and a prompt. The
- * stick moves the cursor (gNameCursor, skipping '@' cells, with a seven-frame
- * repeat delay in gNameStickDelay); one button deletes; the other takes the
+ * stick moves the cursor (sNameCursor, skipping '@' cells, with a seven-frame
+ * repeat delay in sNameStickDelay); one button deletes; the other takes the
  * cell: '$' deletes, 0xA3 ends, anything else is appended, and the third
  * character moves the cursor to the last cell.
  *
@@ -305,13 +305,13 @@ s32 difficultyUpdate(MenuInput *arg0, State *arg1) {
  *    its else-arm: the first arm's loop falls into it (j at 0x8011A1E8).
  *  - the append stores the terminator at strlen + 1, AFTER the character
  *    has made the string one longer (0x8011A618..0x8011A628): with two
- *    characters in, the third's terminator lands on gNameCursor's first
+ *    characters in, the third's terminator lands on sNameCursor's first
  *    byte, which the next statement rewrites.
  *  - the grid's cell positions go to float as UNSIGNED (cvt.d.w, a 2^32
  *    correction, cvt.s.d), and the row and column tests are sltu.
- *    gNameTextY is u32 by its own conversion at 0x80119F54. For the rest
+ *    sNameTextY is u32 by its own conversion at 0x80119F54. For the rest
  *    the ROM asks only that one side be unsigned -- the six words from
- *    gNameCursor or the loop counters; the globals are a CHOICE.
+ *    sNameCursor or the loop counters; the globals are a CHOICE.
  *  - abs() and not a written-out test: bltzl / negu in place
  *    (0x8011A0FC) is the built-in's single insn. */
 s32 nameScrUpdate(MenuInput *arg0, State *arg1) {
@@ -352,125 +352,125 @@ s32 nameScrUpdate(MenuInput *arg0, State *arg1) {
     for (k = 0; k < D_801EC860; k++) {
         eulerToQuat(&gFgObjs[k]->orient, &gFgObjs[k]->rot.x);
     }
-    for (i = 0; i < gNameRows; i++) {
-        for (j = 0; j < gNameCols; j++) {
+    for (i = 0; i < sNameRows; i++) {
+        for (j = 0; j < sNameCols; j++) {
             char buf[20] = "M";
 
-            buf[0] = gNameChars[n];
+            buf[0] = sNameChars[n];
             scale = 0.8f;
-            switch (gNameChars[n]) {
+            switch (sNameChars[n]) {
             case '$':
-                memcpy(buf, gNameGlyphRubOut, strlen(gNameGlyphRubOut));
+                memcpy(buf, sNameGlyphRubOut, strlen(sNameGlyphRubOut));
                 break;
             case 0xA3:
-                memcpy(buf, gNameGlyphEnd, strlen(gNameGlyphEnd));
+                memcpy(buf, sNameGlyphEnd, strlen(sNameGlyphEnd));
                 break;
             case ' ':
-                memcpy(buf, gNameGlyphSpace, strlen(gNameGlyphSpace));
+                memcpy(buf, sNameGlyphSpace, strlen(sNameGlyphSpace));
                 break;
             case '@':
                 memcpy(buf, " ", strlen(" "));
                 break;
             }
-            if (n == gNameCursor) {
+            if (n == sNameCursor) {
                 scale *= 1.5;
             }
             if (i & 1) {
-                textPrint((gNameGridX + j * 20) - gFgSwingAmp[1], gNameGridY + i * 20, 0xFF, 0xFF, 0xFF, 0xFF, scale, scale, 1, buf, 1);
+                textPrint((sNameGridX + j * 20) - gFgSwingAmp[1], sNameGridY + i * 20, 0xFF, 0xFF, 0xFF, 0xFF, scale, scale, 1, buf, 1);
             } else {
-                textPrint((gNameGridX + j * 20) + gFgSwingAmp[1], gNameGridY + i * 20, 0xFF, 0xFF, 0xFF, 0xFF, scale, scale, 1, buf, 1);
+                textPrint((sNameGridX + j * 20) + gFgSwingAmp[1], sNameGridY + i * 20, 0xFF, 0xFF, 0xFF, 0xFF, scale, scale, 1, buf, 1);
             }
-            if (n == gNameCursor) {
-                gMenuCursor.x -= (gMenuCursor.x - (gNameGridX + j * 20 - 10)) / 4.0f;
-                gMenuCursor.y -= (gMenuCursor.y - (gNameGridY + i * 20 - 10)) / 4.0f;
+            if (n == sNameCursor) {
+                gMenuCursor.x -= (gMenuCursor.x - (sNameGridX + j * 20 - 10)) / 4.0f;
+                gMenuCursor.y -= (gMenuCursor.y - (sNameGridY + i * 20 - 10)) / 4.0f;
             }
             n++;
         }
     }
-    textPrint(gNameTextX, gNameTextY + gFgSwingAmp[0], 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, gNameBuf, 0);
+    textPrint(sNameTextX, sNameTextY + gFgSwingAmp[0], 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, sNameBuf, 0);
     if (gSaveSlots[gSaveSlotIndex].unk11 == 2) {
         textPrint(160, 30.0f - gFgSwingAmp[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EAD20[10][gGameState[0].language], 1);
     } else {
         textPrint(160, 30.0f - gFgSwingAmp[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EAD20[3][gGameState[0].language], 1);
     }
-    if (abs(gPads[gPadPort].stickX) > 20 && gNameStickDelay == 0) {
+    if (abs(gPads[gPadPort].stickX) > 20 && sNameStickDelay == 0) {
         sfxPlay(0xD4, 100, 0x80, 0x80);
         if (gPads[gPadPort].stickX > 0) {
-            if (gNameCursor % gNameCols == gNameCols - 1) {
-                gNameCursor -= 9;
+            if (sNameCursor % sNameCols == sNameCols - 1) {
+                sNameCursor -= 9;
             } else {
-                gNameCursor++;
+                sNameCursor++;
             }
-            while (gNameChars[gNameCursor] == '@') {
-                gNameCursor++;
+            while (sNameChars[sNameCursor] == '@') {
+                sNameCursor++;
             }
         } else {
-            if (gNameCursor % gNameCols == 0) {
-                gNameCursor += 9;
+            if (sNameCursor % sNameCols == 0) {
+                sNameCursor += 9;
             } else {
-                gNameCursor--;
+                sNameCursor--;
             }
         }
-        while (gNameChars[gNameCursor] == '@') {
-            gNameCursor--;
+        while (sNameChars[sNameCursor] == '@') {
+            sNameCursor--;
         }
-        gNameStickDelay = 7;
+        sNameStickDelay = 7;
     }
-    if (abs(gPads[gPadPort].stickY) > 20 && gNameStickDelay == 0) {
+    if (abs(gPads[gPadPort].stickY) > 20 && sNameStickDelay == 0) {
         sfxPlay(0xD4, 100, 0x80, 0x80);
         if (gPads[gPadPort].stickY > 0) {
-            if (gNameCursor >= gNameCols) {
-                gNameCursor -= gNameCols;
+            if (sNameCursor >= sNameCols) {
+                sNameCursor -= sNameCols;
             } else {
-                gNameCursor += 40;
+                sNameCursor += 40;
             }
-            while (gNameChars[gNameCursor] == '@') {
-                gNameCursor -= gNameCols;
+            while (sNameChars[sNameCursor] == '@') {
+                sNameCursor -= sNameCols;
             }
         } else {
-            if (gNameCursor >= strlen(gNameChars) - gNameCols) {
-                gNameCursor -= 40;
+            if (sNameCursor >= strlen(sNameChars) - sNameCols) {
+                sNameCursor -= 40;
             } else {
-                gNameCursor += gNameCols;
+                sNameCursor += sNameCols;
             }
         }
-        while (gNameChars[gNameCursor] == '@') {
-            gNameCursor++;
+        while (sNameChars[sNameCursor] == '@') {
+            sNameCursor++;
         }
-        gNameStickDelay = 7;
+        sNameStickDelay = 7;
     }
     if ((gMenuFadeDone != 0 || gMenuFadeDir != 1) && gMenuReady != 0) {
-        if (gPads[gPadPort].pressed[2] != 0 && strlen(gNameBuf) != 0) {
-            gNameBuf[strlen(gNameBuf) - 1] = 0;
+        if (gPads[gPadPort].pressed[2] != 0 && strlen(sNameBuf) != 0) {
+            sNameBuf[strlen(sNameBuf) - 1] = 0;
             sfxPlay(0xD9, 100, 0x80, 0x80);
         }
     }
-    if (gMenuReady != 0 && gPads[gPadPort].pressed[0] != 0 && gNameDone == 0) {
+    if (gMenuReady != 0 && gPads[gPadPort].pressed[0] != 0 && sNameDone == 0) {
         sfxPlay(0xD8, 100, 0x80, 0x80);
-        if (gNameChars[gNameCursor] == '$') {
-            if (strlen(gNameBuf) != 0) {
-                gNameBuf[strlen(gNameBuf) - 1] = 0;
+        if (sNameChars[sNameCursor] == '$') {
+            if (strlen(sNameBuf) != 0) {
+                sNameBuf[strlen(sNameBuf) - 1] = 0;
             }
-        } else if (gNameChars[gNameCursor] == 0xA3) {
+        } else if (sNameChars[sNameCursor] == 0xA3) {
             menuFadeClose();
             gMenuNextState = 10;
             fgSwingLeaveInit(2);
-            gNameDone = 1;
+            sNameDone = 1;
             return 1;
         } else {
-            if (strlen(gNameBuf) < 3) {
-                gNameBuf[strlen(gNameBuf)] = gNameChars[gNameCursor];
-                gNameBuf[strlen(gNameBuf) + 1] = 0;
-                if (strlen(gNameBuf) == 3) {
-                    gNameCursor = strlen(gNameChars) - 1;
+            if (strlen(sNameBuf) < 3) {
+                sNameBuf[strlen(sNameBuf)] = sNameChars[sNameCursor];
+                sNameBuf[strlen(sNameBuf) + 1] = 0;
+                if (strlen(sNameBuf) == 3) {
+                    sNameCursor = strlen(sNameChars) - 1;
                 }
             } else {
-                gNameCursor = strlen(gNameChars) - 1;
+                sNameCursor = strlen(sNameChars) - 1;
             }
         }
     }
-    if (gNameStickDelay != 0) {
-        gNameStickDelay--;
+    if (sNameStickDelay != 0) {
+        sNameStickDelay--;
     }
     if (arg0->code == 5) {
         if (gMenuNextState != 2) {
@@ -491,14 +491,14 @@ s32 nameScrExit(MenuInput *arg0, State *arg1) {
     if (gMenuFadeDone == 0) {
         fgSwingLeave(2);
         nameScrUpdate(arg0, arg1);
-        func_8010E558();
+        menuFadeWait();
         return 0;
     }
     fgObjsFree();
     if (gSaveSlots[gSaveSlotIndex].unk11 == 2) {
-        gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].name[0] = gNameBuf[0];
-        gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].name[1] = gNameBuf[1];
-        gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].name[2] = gNameBuf[2];
+        gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].name[0] = sNameBuf[0];
+        gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].name[1] = sNameBuf[1];
+        gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].name[2] = sNameBuf[2];
         saveStoreTimes();
         saveStoreChecksums();
         timeTrialStart(arg0, arg1);
@@ -510,7 +510,7 @@ s32 nameScrExit(MenuInput *arg0, State *arg1) {
  * on through actContGame. */
 s32 contGameStart(MenuInput *arg0, State *arg1) {
     if (gMenuFadeDone == 0) {
-        func_8010E558();
+        menuFadeWait();
         return 0;
     }
     D_801EC7A7 = 0;
@@ -527,7 +527,7 @@ s32 contGameStart(MenuInput *arg0, State *arg1) {
 /* As timeTrialStart (menu.c), into game mode 2. */
 s32 levelSelectStart(MenuInput *arg0, State *arg1) {
     if (gMenuFadeDone == 0) {
-        func_8010E558();
+        menuFadeWait();
         return 0;
     }
     fadeSetRgb(0, 0, 0);
@@ -540,19 +540,19 @@ s32 levelSelectStart(MenuInput *arg0, State *arg1) {
     return 1;
 }
 
-/* With gMenuFadeDone set and gDifficultyChosen set, resets the fade and both frame
+/* With gMenuFadeDone set and sDifficultyChosen set, resets the fade and both frame
  * buffers as levelSelectStart does and then calls actStNg (inlined). */
 s32 difficultyExit(MenuInput *arg0, State *arg1) {
     if (gMenuFadeDone == 0) {
         difficultyUpdate(arg0, arg1);
         fgSwingLeave(2);
-        if (gDifficultyChosen != 0) {
+        if (sDifficultyChosen != 0) {
             gMenuExitFade = 1;
         }
         return 0;
     }
     fgObjsFree();
-    if (gDifficultyChosen != 0) {
+    if (sDifficultyChosen != 0) {
         fadeSetRgb(0, 0, 0);
         gGameState[0].fade = 300;
         gGameState[0].fadeTarget = 300;

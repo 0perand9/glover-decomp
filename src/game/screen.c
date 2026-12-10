@@ -138,8 +138,8 @@ static s32 D_801ED42C = 0;
 /* Render-state display lists. The words are written out, each with the
  * Fast3D macro it encodes beside it (include/PR/gbi.h has no gs* macros);
  * the two combine modes are not decoded. D_801ED608, the 1-cycle twin of
- * gDlSpr2Cycle, is referenced by nothing. */
-static Gfx gDlScreenSprMode[15] = {
+ * sDlSpr2Cycle, is referenced by nothing. */
+static Gfx sDlScreenSprMode[15] = {
     { 0xBA001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
     { 0xBA001701, 0x00000000 }, /* gsDPPipelineMode(G_PM_NPRIMITIVE) */
     { 0xBA001001, 0x00000000 }, /* gsDPSetTextureLOD(G_TL_TILE) */
@@ -156,12 +156,12 @@ static Gfx gDlScreenSprMode[15] = {
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-static Gfx gDlScreenSprGeom[3] = {
+static Gfx sDlScreenSprGeom[3] = {
     { 0xB6000000, 0x001F3000 }, /* gsSPClearGeometryMode(G_CULL_FRONT | G_CULL_BACK | G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD) */
     { 0xBB000000, 0x00000000 }, /* gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF) */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-static Gfx gDlBackdropMode[15] = {
+static Gfx sDlBackdropMode[15] = {
     { 0xBA001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
     { 0xBA001701, 0x00000000 }, /* gsDPPipelineMode(G_PM_NPRIMITIVE) */
     { 0xBA001001, 0x00000000 }, /* gsDPSetTextureLOD(G_TL_TILE) */
@@ -178,19 +178,19 @@ static Gfx gDlBackdropMode[15] = {
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-static Gfx gDlBackdropGeom[4] = {
+static Gfx sDlBackdropGeom[4] = {
     { 0xB6000000, 0x001F3204 }, /* gsSPClearGeometryMode(G_SHADE | G_SHADING_SMOOTH | G_CULL_FRONT | G_CULL_BACK | G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD) */
     { 0xBB000000, 0x00000000 }, /* gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF) */
     { 0xB7000000, 0x00000204 }, /* gsSPSetGeometryMode(G_SHADE | G_SHADING_SMOOTH) */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-static Gfx gDlSprGeom[4] = {
+static Gfx sDlSprGeom[4] = {
     { 0xB6000000, 0x001F3204 }, /* gsSPClearGeometryMode(G_SHADE | G_SHADING_SMOOTH | G_CULL_FRONT | G_CULL_BACK | G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD) */
     { 0xBB000000, 0x00000000 }, /* gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF) */
     { 0xB7000000, 0x00000204 }, /* gsSPSetGeometryMode(G_SHADE | G_SHADING_SMOOTH) */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-static Gfx gDlSprMode[14] = {
+static Gfx sDlSprMode[14] = {
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
     { 0xBA001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
     { 0xBA001701, 0x00000000 }, /* gsDPPipelineMode(G_PM_NPRIMITIVE) */
@@ -206,7 +206,7 @@ static Gfx gDlSprMode[14] = {
     { 0xB9000201, 0x00000004 }, /* gsDPSetDepthSource(G_ZS_PRIM) */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-static Gfx gDlSpr2Cycle[4] = {
+static Gfx sDlSpr2Cycle[4] = {
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
     { 0xBA001402, 0x00100000 }, /* gsDPSetCycleType(G_CYC_2CYCLE) */
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
@@ -219,7 +219,7 @@ static Gfx D_801ED608[4] = {
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
 
-static s32 gScreenSprBitCount = 0;
+static s32 sScreenSprBitCount = 0;
 TextEntry *D_801ED62C = NULL;
 TextEntry *D_801ED630 = NULL;
 TextEntry *D_801ED634 = NULL;
@@ -315,7 +315,7 @@ void screenSprBuild(ScreenSpr *arg0) {
     }
     n = ceildiv(p->width, dh) * ceildiv(p->height, dw);
 
-    sprintf(sp10, "bit-%d", gScreenSprBitCount++);
+    sprintf(sp10, "bit-%d", sScreenSprBitCount++);
     arg0->tiles = jalloc(n << 4, 1, sp10);
     arg0->b = 0xFF;
     arg0->g = 0xFF;
@@ -539,10 +539,10 @@ void hudDraw(void) {
     gfx->w1 = 0;
     gfx = gDisplayListHead++;
     gfx->w0 = 0x06000000;
-    gfx->w1 = (u32)gDlScreenSprGeom;
+    gfx->w1 = (u32)sDlScreenSprGeom;
     gfx = gDisplayListHead++;
     gfx->w0 = 0x06000000;
-    gfx->w1 = (u32)gDlScreenSprMode;
+    gfx->w1 = (u32)sDlScreenSprMode;
 
     if (gScreenSprs.count != 0 && D_801EC7D9 != 0) {
         p = gScreenSprs.sentinel.next;
@@ -586,10 +586,10 @@ void screenSprDrawOver(void) {
     gfx->w1 = 0;
     gfx = gDisplayListHead++;
     gfx->w0 = 0x06000000;
-    gfx->w1 = (u32)gDlScreenSprGeom;
+    gfx->w1 = (u32)sDlScreenSprGeom;
     gfx = gDisplayListHead++;
     gfx->w0 = 0x06000000;
-    gfx->w1 = (u32)gDlScreenSprMode;
+    gfx->w1 = (u32)sDlScreenSprMode;
 
     if (gScreenSprs.count != 0 && D_801EC7D9 != 0) {
         p = gScreenSprs.sentinel.next;
@@ -731,12 +731,12 @@ void backdropDrawAll(void) {
         {
             Gfx *g = gDisplayListHead++;
             g->w0 = 0x06000000;
-            g->w1 = (u32)gDlBackdropMode;
+            g->w1 = (u32)sDlBackdropMode;
         }
         {
             Gfx *g = gDisplayListHead++;
             g->w0 = 0x06000000;
-            g->w1 = (u32)gDlBackdropGeom;
+            g->w1 = (u32)sDlBackdropGeom;
         }
 
         for (n = gBackdrops.sentinel.next; n != &gBackdrops.sentinel; n = n->next) {
@@ -935,11 +935,11 @@ Spr *sprDrawList(void) {
     Spr *p;
 
     gSprs.lastPic = 0;
-    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)gDlSprGeom; }
-    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)gDlSprMode; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)sDlSprGeom; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)sDlSprMode; }
     D_8028DCC8 = 0x1F400 / (gFog.max - gFog.min);
     if (D_801ED403 != 0) {
-        Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)gDlSpr2Cycle;
+        Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)sDlSpr2Cycle;
     }
     func_801C5710(gGfxFrame + 0x4080, gGfxFrame, sp10);
     func_801C5398(D_8028DC88, sp10);
@@ -975,11 +975,11 @@ void sprDrawListFrom(Spr *arg0) {
     Spr *p;
 
     gSprs.lastPic = 0;
-    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)gDlSprGeom; }
-    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)gDlSprMode; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)sDlSprGeom; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)sDlSprMode; }
     D_8028DCC8 = 0x1F400 / (gFog.max - gFog.min);
     if (D_801ED403 != 0) {
-        Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)gDlSpr2Cycle;
+        Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)sDlSpr2Cycle;
     }
     func_801C5710(gGfxFrame + 0x4080, gGfxFrame, sp10);
     func_801C5398(D_8028DC88, sp10);
@@ -2061,8 +2061,8 @@ static void hudDrawStatus(void) {
     }
 
     gDPPipeSync(gDisplayListHead++);
-    gSPDisplayList(gDisplayListHead++, gDlScreenSprGeom);
-    gSPDisplayList(gDisplayListHead++, gDlScreenSprMode);
+    gSPDisplayList(gDisplayListHead++, sDlScreenSprGeom);
+    gSPDisplayList(gDisplayListHead++, sDlScreenSprMode);
 
     /* Second pass over the same bars, placing the sprite that caps each one. */
     for (i = 0, j = 0; i < 15; i++) {

@@ -18,7 +18,7 @@ struct LevelBest {
 void creditsPageInit(void);
 void creditsPageDraw(void);
 /* The credits' and the records screen's handlers, states 6 and 4 of
- * src/game/menu.c's gMenuStates. */
+ * src/game/menu.c's sMenuStates. */
 s32 creditsInit(MenuInput *arg0, State *arg1);
 s32 creditsUpdate(MenuInput *arg0, State *arg1);
 s32 creditsExit(MenuInput *arg0, State *arg1);
@@ -28,6 +28,6 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1);
 
 /* The .bss global of src/game/records.c (the .bss rule). */
 /* 8-byte records whose first word points to text. (levelcode.c) */
-extern s32 D_801F6CB0;
+extern s32 gCreditsLine;
 
 #endif /* RECORDS_H */

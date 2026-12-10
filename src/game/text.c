@@ -47,7 +47,7 @@ typedef struct FontInfo {
  * textLayout fills with the font's glyphs.
  *
  * The glyph tables are that library's Bitmap arrays too: each font's glyph
- * pointer is one (gFontBigGlyphs, gFontHelpGlyphs), whose buf textLoadFonts relocates
+ * pointer is one (sFontBigGlyphs, sFontHelpGlyphs), whose buf textLoadFonts relocates
  * glyph by glyph. They were GlyphEntry views based at +8 (D_801ECAAC,
  * D_801ECE0C) until the data was defined; the code is byte-identical as
  * Bitmap members. */
@@ -94,13 +94,13 @@ extern void *gTextQueue;
 extern void *gTextQueueTail;
 extern s32 gTextQueueCount;
 
-static Texture *gFontBigPic = NULL;
-static s16 gTextQueueBusy = 0;
+static Texture *sFontBigPic = NULL;
+static s16 sTextQueueBusy = 0;
 /* The two fonts' character maps, in glyph order. */
-static u8 gFontBigChars[] = " /!*-,.0123456789:'?ABCDEFGHIJKLMNOPQRSTUVWXYZ\x80\x81\x82\xe9\xea\xc4\xd6\xdc";
-static u8 gFontHelpChars[] = " !'*+,-.0123456789:;ABCDEFGHIJKLMNOPQRSTUVWXYZ\xc4\xb5\xb5\xdc\xd6%\xe9\xb5\xb5\xb5\xb5\xb5\xb5\xb5\xb5\xea\xb5\xb5\xb5\xb5\xa3\xa4\xa5\xa6\xb5\xb5\xb5\xb5\xa8\xa9?/\xaa\xab\xac\xad";
+static u8 sFontBigChars[] = " /!*-,.0123456789:'?ABCDEFGHIJKLMNOPQRSTUVWXYZ\x80\x81\x82\xe9\xea\xc4\xd6\xdc";
+static u8 sFontHelpChars[] = " !'*+,-.0123456789:;ABCDEFGHIJKLMNOPQRSTUVWXYZ\xc4\xb5\xb5\xdc\xd6%\xe9\xb5\xb5\xb5\xb5\xb5\xb5\xb5\xb5\xea\xb5\xb5\xb5\xb5\xa3\xa4\xa5\xa6\xb5\xb5\xb5\xb5\xa8\xa9?/\xaa\xab\xac\xad";
 /* Each glyph's texel offset within its font's texture. */
-static u16 gFontBigTexOffsets[54] = {
+static u16 sFontBigTexOffsets[54] = {
     0x0000, 0x0000, 0x0000, 0x0000, 0x0A80, 0x0A80, 0x0A80, 0x1500,
     0x1500, 0x1500, 0x1F80, 0x1F80, 0x1F80, 0x2A00, 0x2A00, 0x2A00,
     0x3480, 0x3480, 0x3480, 0x3480, 0x3F00, 0x3F00, 0x3F00, 0x4980,
@@ -109,7 +109,7 @@ static u16 gFontBigTexOffsets[54] = {
     0x7E00, 0x8880, 0x8880, 0x8880, 0x9300, 0x9300, 0x9300, 0x9D80,
     0x9D80, 0xA800, 0xA800, 0xB380, 0xB380, 0xB380,
 };
-static u16 gFontHelpTexOffsets[82] = {
+static u16 sFontHelpTexOffsets[82] = {
     0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0800, 0x0800,
     0x0800, 0x0800, 0x0800, 0x1000, 0x1000, 0x1000, 0x1000, 0x1000,
     0x1800, 0x1800, 0x1800, 0x1800, 0x1800, 0x2000, 0x2000, 0x2000,
@@ -122,7 +122,7 @@ static u16 gFontHelpTexOffsets[82] = {
     0x7200, 0x7200, 0x7A00, 0x7A00, 0x7A00, 0x7A00, 0x8200, 0x8200,
     0x8200, 0x8200,
 };
-static Bitmap gFontBigGlyphs[54] = {
+static Bitmap sFontBigGlyphs[54] = {
     { 17, 64, 0, 0, NULL, 1, 0 },
     { 12, 64, 6, 0, NULL, 21, 0 },
     { 11, 64, 27, 0, NULL, 21, 0 },
@@ -178,7 +178,7 @@ static Bitmap gFontBigGlyphs[54] = {
     { 20, 64, 22, 0, NULL, 21, 0 },
     { 17, 64, 44, 0, NULL, 21, 0 },
 };
-static Bitmap gFontHelpGlyphs[82] = {
+static Bitmap sFontHelpGlyphs[82] = {
     { 10, 64, 0, 0, NULL, 1, 0 },
     { 6, 64, 2, 0, NULL, 16, 0 },
     { 6, 64, 11, 0, NULL, 16, 0 },
@@ -262,8 +262,8 @@ static Bitmap gFontHelpGlyphs[82] = {
     { 13, 64, 27, 0, NULL, 16, 0 },
     { 13, 64, 40, 0, NULL, 16, 0 },
 };
-static FontInfo gFontBig = { gFontBigChars, gFontBigGlyphs, 0, NULL, { -3 } };
-static FontInfo gFontHelp = { gFontHelpChars, gFontHelpGlyphs, 0, NULL, { -1 } };
+static FontInfo sFontBig = { sFontBigChars, sFontBigGlyphs, 0, NULL, { -3 } };
+static FontInfo sFontHelp = { sFontHelpChars, sFontHelpGlyphs, 0, NULL, { -1 } };
 
 /* The sprite every string is laid out into (textLayout) and drawn as.
  * Its bitmap array and display-list buffer are .bss arrays sized by
@@ -289,25 +289,25 @@ Sprite gTextSprite = {
     NULL,                   /* rsp_dl_next */
     0, 0,                   /* frac_s, frac_t */
 };
-static u8 gTextR = 0xFF;
-static u8 gTextG = 0xFF;
-static u8 gTextB = 0xFF;
-static u8 gTextA = 0xFF;
-static s32 gTextX = 0;
-static s32 gTextY = 0;
-static s32 gTextCols = 0x28;
-static s32 gTextRows = 1;
-static f64 gTextScaleX = 1.0;
-static f64 gTextScaleY = 1.0;
-static s32 gTextLen = 10;
+static u8 sTextR = 0xFF;
+static u8 sTextG = 0xFF;
+static u8 sTextB = 0xFF;
+static u8 sTextA = 0xFF;
+static s32 sTextX = 0;
+static s32 sTextY = 0;
+static s32 sTextCols = 0x28;
+static s32 sTextRows = 1;
+static f64 sTextScaleX = 1.0;
+static f64 sTextScaleY = 1.0;
+static s32 sTextLen = 10;
 f32 gTextScale = 1.0f;
 
 /* Select which of two tables the global pointer refers to. */
 void textSetFont(u8 arg0) {
     if (arg0 == 0) {
-        gTextFont = &gFontBig;
+        gTextFont = &sFontBig;
     } else {
-        gTextFont = &gFontHelp;
+        gTextFont = &sFontHelp;
     }
 }
 
@@ -322,24 +322,24 @@ void textLoadFonts(void) {
     D_80201004 = 0;
     gModeFrames = 0;
     texBankLoad(10);
-    texFind(&gFontBigPic, crcString("bigfinal.bmp"), 0);
+    texFind(&sFontBigPic, crcString("bigfinal.bmp"), 0);
     texFind(&gFontHelpPic, crcString("helpfnt3.bmp"), 0);
-    gFontBig.unkC = gFontBigPic;
-    gFontHelp.unkC = gFontHelpPic;
+    sFontBig.unkC = sFontBigPic;
+    sFontHelp.unkC = gFontHelpPic;
 
-    n = strlen(gFontBigChars);
+    n = strlen(sFontBigChars);
     for (i = 0; i < n; i++) {
-        gFontBigGlyphs[i].buf = (void *)(gFontBigTexOffsets[i] + gFontBigPic->pixels);
+        sFontBigGlyphs[i].buf = (void *)(sFontBigTexOffsets[i] + sFontBigPic->pixels);
     }
-    gFontBig.unk08 = gFontBigPic->pixels;
+    sFontBig.unk08 = sFontBigPic->pixels;
 
-    n = strlen(gFontHelpChars);
+    n = strlen(sFontHelpChars);
     for (i = 0; i < n; i++) {
-        gFontHelpGlyphs[i].buf = (void *)(gFontHelpTexOffsets[i] + gFontHelpPic->pixels);
+        sFontHelpGlyphs[i].buf = (void *)(sFontHelpTexOffsets[i] + gFontHelpPic->pixels);
     }
-    gFontHelp.unk08 = gFontHelpPic->pixels;
+    sFontHelp.unk08 = gFontHelpPic->pixels;
 
-    gTextFont = &gFontBig;
+    gTextFont = &sFontBig;
 }
 
 
@@ -411,7 +411,7 @@ static s16 textCharWidth(u8 *str, s16 index, f32 scale, s32 arg3) {
 /* Queue an entry for drawing: record the current font, optionally re-centre it
  * on its own measured width, then link it in at the head of the list.
  *
- * gTextQueueBusy is raised around the list surgery and lowered afterwards, so it
+ * sTextQueueBusy is raised around the list surgery and lowered afterwards, so it
  * reads as a "list is being modified" guard.
  */
 static void textQueueAdd(TextEntry *entry, s32 centered) {
@@ -425,13 +425,13 @@ static void textQueueAdd(TextEntry *entry, s32 centered) {
         entry->x = (s32)((f32)entry->x - w / 2.0f);
         entry->y = (s32)((f32)entry->y - entry->scaleY * 12.0f);
     }
-    gTextQueueBusy = 1;
+    sTextQueueBusy = 1;
     head = (TextEntry *)gTextQueue;
     entry->prev = head;
     entry->next = head->next;
     head->next->prev = entry;
     head->next = entry;
-    gTextQueueBusy = 0;
+    sTextQueueBusy = 0;
     gTextQueueCount++;
 }
 
@@ -463,7 +463,7 @@ void textQueueReap(void) {
     TextEntry *p;
     TextEntry *next;
 
-    if (gTextQueueBusy != 0) {
+    if (sTextQueueBusy != 0) {
         return;
     }
     for (p = (TextEntry *)gTextQueue; p != (TextEntry *)&gTextQueue; p = next) {
@@ -598,16 +598,16 @@ static void textReset(Gfx **arg0) {
     spInit(&sp10);
     gTextSprite.rsp_dl_next = gTextSprite.rsp_dl;
     *arg0 = sp10;
-    gTextR = 0xFF;
-    gTextG = 0xFF;
-    gTextB = 0xFF;
-    gTextA = 0xFF;
-    gTextX = 0;
-    gTextY = 0;
-    gTextCols = 0x28;
-    gTextRows = 1;
-    gTextScaleX = 1.0;
-    gTextScaleY = 1.0;
+    sTextR = 0xFF;
+    sTextG = 0xFF;
+    sTextB = 0xFF;
+    sTextA = 0xFF;
+    sTextX = 0;
+    sTextY = 0;
+    sTextCols = 0x28;
+    sTextRows = 1;
+    sTextScaleX = 1.0;
+    sTextScaleY = 1.0;
 }
 
 /* Hand a copy of the pointer to the callee, then store it back one command
@@ -619,13 +619,13 @@ static void textFinish(Gfx **arg0) {
 }
 
 static void textSetGrid(s32 arg0, s32 arg1) {
-    gTextCols = arg0;
-    gTextRows = arg1;
+    sTextCols = arg0;
+    sTextRows = arg1;
 }
 
 static void textSetPos(s32 arg0, s32 arg1) {
-    gTextX = arg0;
-    gTextY = arg1;
+    sTextX = arg0;
+    sTextY = arg1;
 }
 
 /* Store two doubles into adjacent globals.
@@ -635,16 +635,16 @@ static void textSetPos(s32 arg0, s32 arg1) {
  * expansion into swc1/lwc1 word pairs, so tools/fixup_asm.py expands them.
  */
 static void textSetScale(f64 arg0, f64 arg1) {
-    gTextScaleX = arg0;
-    gTextScaleY = arg1;
+    sTextScaleX = arg0;
+    sTextScaleY = arg1;
 }
 
 /* Set four adjacent byte globals (looks like an RGBA quad). */
 static void textSetColor(u8 arg0, u8 arg1, u8 arg2, u8 arg3) {
-    gTextR = arg0;
-    gTextG = arg1;
-    gTextB = arg2;
-    gTextA = arg3;
+    sTextR = arg0;
+    sTextG = arg1;
+    sTextB = arg2;
+    sTextA = arg3;
 }
 
 /* Enable or disable the same resource depending on the flag. */
@@ -668,24 +668,24 @@ static void textEmit(Gfx **gfxp, u8 *text, FontInfo *info) {
     Gfx *gfx;
     Gfx *tmp;
 
-    gTextLen = strlen(text);
+    sTextLen = strlen(text);
     if (gFrameIndex != 0) {
-        if ((u32)D_80284F58 + (0xB4 - gTextLen) * 0x60 < D_8028DA38) return;
+        if ((u32)D_80284F58 + (0xB4 - sTextLen) * 0x60 < D_8028DA38) return;
     } else {
-        if ((u32)D_80289458 + (0xB4 - gTextLen) * 0x60 < D_8028DA38) return;
+        if ((u32)D_80289458 + (0xB4 - sTextLen) * 0x60 < D_8028DA38) return;
     }
 
     gfx = *gfxp;
     ctx = &gTextSprite;
     ctx->LUT = (void *)info->unkC->palette;
-    ctx->width = gTextCols * 8 + 8;
-    ctx->height = gTextRows * 16 + 8;
-    textLayout(ctx, text, info, gTextCols, gTextRows);
+    ctx->width = sTextCols * 8 + 8;
+    ctx->height = sTextRows * 16 + 8;
+    textLayout(ctx, text, info, sTextCols, sTextRows);
     ctx->expx = info->u10.h.unk12;
     ctx->rsp_dl_next = (Gfx *)D_8028DA38;
-    spMove(ctx, gTextX, gTextY);
-    spColor(ctx, gTextR, gTextG, gTextB, gTextA);
-    spScale(ctx, (f32)gTextScaleX, (f32)gTextScaleY);
+    spMove(ctx, sTextX, sTextY);
+    spColor(ctx, sTextR, sTextG, sTextB, sTextA);
+    spScale(ctx, (f32)sTextScaleX, (f32)sTextScaleY);
     tmp = gfx++;
     tmp->w0 = 0x06000000;
     tmp->w1 = (u32)spDraw(ctx);

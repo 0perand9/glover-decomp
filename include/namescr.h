@@ -8,7 +8,7 @@
 
 #include "types.h"
 
-/* Handlers of src/game/menu.c's gMenuStates: name entry (state 5), the
+/* Handlers of src/game/menu.c's sMenuStates: name entry (state 5), the
  * difficulty screen (10), continue (8) and level select (9). */
 s32 initNameScr(MenuInput *arg0, State *arg1);
 s32 difficultyInit(MenuInput *arg0, State *arg1);
