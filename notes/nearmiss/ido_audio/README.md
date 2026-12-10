@@ -6,7 +6,7 @@ function compiled alone; relocated words compared on opcode/upper half).
 
 | function | best | what differs |
 |---|---|---|
-| func_801C15B8 | 230/273 | the track step; everything to 0x238 is exact. From the transpose computation on, the same instructions with ugen's temporaries rotated (t4/t1 in the ROM where this builds t9/t6): ugen numbers temporaries round-robin, so the ROM spent a different number of them somewhere above with identical final code. The transpose test is a float compare against 0.0 in the ROM, which the WIP writes as `(f32)(x & 0x80) ? ...` (or, the same bytes, `(x & 0x80) != 0.0f ? ...`); an integer test costs six words (171/273, 267 words) and an if/else four more (151/273). Needs the owner's eye even if the rest is found |
+| func_801C15B8 | LANDED 273/273 | Landed 2026-12-10 (feat/fn-801C15B8). The rotated temporaries were source order, read off ugen's `cc -S` output: ugen hands out $t registers from a queue in allocation order, so the ROM's numbering at the transpose says the base-pitch store was generated before the transpose product, and the FX-mix block's says the mix value was computed (into one variable, $a2) before the call's other arguments. The float test of the transpose stays: the ROM's `cvt.s.w`/`c.eq.s` require a float-typed condition, and the function carries it with the measurements at the site. The WIP file is kept for its history only |
 
 
 
