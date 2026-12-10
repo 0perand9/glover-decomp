@@ -39,6 +39,10 @@ source. By linker-map object path, exactly these (ORIG_ASM_PREFIXES):
   build/asm/entry.s.o     the 64-byte crt0 at ROM 0x1000: zeroes .bss, sets
                           the stack, jumps to the game. Assembly in the
                           original as in every N64 build (owner, 2026-12-09).
+  build/src/header.s.o    the 64-byte cartridge header (src/header.s): not
+                          code, written by the SDK's ROM tool, source here.
+  build/src/**.s.o        any assembly source under src/ (crt0 and libultra's
+                          .s objects, once they moved out of asm/).
 
 linker, "linker output (fill and debris)": what the original linker put
 between objects and no object contains (notes/LINKER_FILL.md). Exactly:
@@ -58,7 +62,7 @@ between objects and no object contains (notes/LINKER_FILL.md). Exactly:
 
 Not in either: the .objdata.* sections of build/sn/linker_debris.o (object
 variables whose .c files still declare them extern -- that is work), the
-ROM header (asm/header.s), data blobs that C will own, and GLOBAL_ASM
+data blobs that C will own, and GLOBAL_ASM
 pragmas.
 """
 import os
@@ -91,6 +95,7 @@ ORIG_ASM_PREFIXES = (
     "build/asm/libultra/",
     "build/asm/data/libultra/",
     "build/asm/entry.s.o",
+    "build/src/header.s.o",
 )
 
 # Linker output (docstring: the rule).
@@ -188,7 +193,9 @@ def from_map(path):
         if key in seen:
             continue
         seen.add(key)
-        if "/src/" in obj or obj.endswith(".c.o"):
+        if obj.endswith(".s.o") and obj.startswith("build/src/"):
+            k = "asm"       # assembly source under src/: never C
+        elif "/src/" in obj or obj.endswith(".c.o"):
             k = "C"
         elif obj == ASSETS_OBJ:
             k = "assets"
@@ -197,7 +204,8 @@ def from_map(path):
         else:
             k = "asm"
         buckets[k] += size
-        if k == "asm" and obj.startswith(ORIG_ASM_PREFIXES):
+        if k == "asm" and (obj.startswith(ORIG_ASM_PREFIXES) or
+                           (obj.startswith("build/src/") and obj.endswith(".s.o"))):
             buckets["orig"] += size
         if obj == LINKER_FILL_OBJ and sec.startswith(LINKER_OUTPUT_SECTIONS):
             buckets["linker"] += size
@@ -300,12 +308,13 @@ def main():
         print(f"\n  the remaining {buckets['asm']:,} B of asm, by kind (the first two are not"
               f"\n  work and are what the second figure leaves out):")
         print(f"    original assembly                {orig:>7,} B  RSP microcode, libultra's .s"
-              f"\n                                               objects, SN's exception code")
+              f"\n                                               objects, SN's exception code,"
+              f"\n                                               crt0, the cartridge header")
         print(f"    linker output (fill and debris)  {linker:>7,} B  {fill:,} B of 16-byte alignment zeros,"
               f"\n                                               {linker - fill:,} B of src/sn/linker_debris.s"
               f"\n                                               (debris and the unowned items)")
-        print(f"    everything else                  {other:>7,} B  still work: the ROM header, and"
-              f"\n                                               variables placed as .objdata pieces")
+        print(f"    everything else                  {other:>7,} B  still work: variables placed"
+              f"\n                                               as .objdata pieces")
     if buckets["assets"]:
         n = extracted_files()
         built = f"built from {n} extracted files" if n else "built from extracted files"

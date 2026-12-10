@@ -278,6 +278,14 @@ build/sn/%.o: src/sn/%.s
 	@mkdir -p $(dir $@)
 	$(CPP) -P -undef -x assembler-with-cpp $< | $(AS) $(ASFLAGS) -o $@ -
 
+# The rest of the hand-written assembly, which is source like the C: the
+# cartridge header, crt0 (src/entry.s) and libultra's assembly objects. cpp
+# for named constants, then GNU as at -O0 like asm/: every instruction,
+# each nop included, is the file's own.
+build/src/%.s.o: src/%.s
+	@mkdir -p $(dir $@)
+	$(CPP) -P -undef -x assembler-with-cpp -Iinclude -I$(dir $<) $< | $(AS) $(ASFLAGS) -o $@ -
+
 # C -> .s via the period cc1, then the move fixup, then assemble.
 # GCC 2.7 emits "move $d,$s"; the period assembler expanded that to addu while
 # GNU as expands it to or (0x00001821 vs 0x00001825). Without this rewrite every

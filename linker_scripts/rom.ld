@@ -7,7 +7,7 @@
  * it does not name is discarded.
  *
  *   ROM       VRAM        size      segment
- *   000000    -              0x40   header     the cartridge header
+ *   000000    -              0x40   header     the cartridge header (src/header.s)
  *   000040    -             0xFC0   boot       IPL3, the CIC-6102 boot code
  *   001000    80100000       0x40   entry      crt0: clears .bss, sets the stack
  *   001040    80100040     0xC8E0   main       .rodata
@@ -53,14 +53,14 @@ SECTIONS
 {
     __romPos = 0;
 
-    /* ---- header: ROM 0x0, 64 bytes ---------------------------------- */
+    /* ---- header: ROM 0x0, 64 bytes; CRCs filled after the link ------ */
     header_ROM_START = __romPos;
     header_VRAM = ADDR(.header);
     .header : AT(header_ROM_START) SUBALIGN(16)
     {
         FILL(0x00000000);
         header_DATA_START = .;
-        build/asm/header.s.o(.data);
+        build/src/header.s.o(.data);
         header_DATA_END = .;
         header_DATA_SIZE = ABSOLUTE(header_DATA_END - header_DATA_START);
     }
