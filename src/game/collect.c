@@ -151,7 +151,7 @@ extern Texture *gGloveTex[2];      /* Glover's two skin textures; `void *` in sr
 /* the ball kinds' behaviour records */
 void playerToIdle(void);
 void ballSetKind(s32 arg0);
-void func_801B760C(Vec3f *v);
+void colourPuffRing(Vec3f *v);
 
 /* src/game/game.c's layouts. gSaveSlots[gSaveSlotIndex] is the current save
  * slot, unk11 its difficulty; gDifficulties[] is indexed by difficulty and unk02
@@ -779,7 +779,7 @@ __inline void powerUpLoadModel(Actor *a, s32 idx, f32 scale) {
  *    above, and its two turn-to-face arms store through `a`: here the arms'
  *    tails are cross-jumped into one call and one store (0x8018CC3C), which
  *    two different global lvalues do not allow (832 instructions for 807).
- *  - the pick-up effect `func_801B760C(pos); sfxPlayAt(0x92, pos, 100,
+ *  - the pick-up effect `colourPuffRing(pos); sfxPlayAt(0x92, pos, 100,
  *    200);` is written in each of cases 3..6; jump2 merges the four tails
  *    (0x8018CCE0).
  *  - `default` shares the block of kinds 0..2 and stands last: the block is
@@ -832,7 +832,7 @@ void powerUpStart(s32 arg0, s32 arg1) {
         if (D_802902D0[1] != NULL) {
             *D_802902D0[1] = gGloveTex[1]->palette;
         }
-        func_801B760C(&gPlayerActor.pos);
+        colourPuffRing(&gPlayerActor.pos);
         sfxPlayAt(0x92, &gPlayerActor.pos, 100, 200);
         break;
     case 4:
@@ -842,14 +842,14 @@ void powerUpStart(s32 arg0, s32 arg1) {
         gPlayerActor.beh->mass = 18.0f;
         playerScaleSize(&gPlayerActor.col->spheres[0].unk1C, 13.0f);
         gPlayerActor.col->spheres[0].unk18 = gPlayerActor.col->spheres[0].unk1C;
-        func_801B760C(&gPlayerActor.pos);
+        colourPuffRing(&gPlayerActor.pos);
         sfxPlayAt(0x92, &gPlayerActor.pos, 100, 200);
         break;
     case 5:
         gPlayerActor.beh->accel = 10.0f;
         gPlayerActor.beh->moveSpeed = 10.0f;
         powerUpLoadModel(&gPlayer.unk2DC, arg0, 0.2f);
-        func_801B760C(&gPlayerActor.pos);
+        colourPuffRing(&gPlayerActor.pos);
         sfxPlayAt(0x92, &gPlayerActor.pos, 100, 200);
         break;
     case 6:
@@ -864,7 +864,7 @@ void powerUpStart(s32 arg0, s32 arg1) {
         gPlayer.unk3C0.scale.x = 0.15f;
         gPlayer.unk3C0.scale.y = 0.05f;
         gPlayer.unk3C0.scale.z = 0.15f;
-        func_801B760C(&gPlayerActor.pos);
+        colourPuffRing(&gPlayerActor.pos);
         sfxPlayAt(0x92, &gPlayerActor.pos, 100, 200);
         break;
     case 12:
@@ -1031,7 +1031,7 @@ void powerUpEnd(s32 arg0) {
             gPlayerActor.flags &= ~0xC000;
             gPlayer.unk4E4 = 0;
             gPlayerActor.targetRot.z = gPlayerActor.rot.z = 0.0f;
-            func_801B760C(&gPlayerActor.pos);
+            colourPuffRing(&gPlayerActor.pos);
             break;
         case 4:
             gPlayer.unk510 = 1;
@@ -1045,7 +1045,7 @@ void powerUpEnd(s32 arg0) {
             gPlayerActor.damping = 0.6f;
             D_8028FBCC = 0.6f;
             gCheatsOn &= ~0x10000;
-            func_801B760C(&gPlayerActor.pos);
+            colourPuffRing(&gPlayerActor.pos);
             break;
         case 5:
             gPlayerActor.beh->moveSpeed = 7.0f;
@@ -1053,7 +1053,7 @@ void powerUpEnd(s32 arg0) {
             gPlayerActor.beh->accel = 5.0f;
             gPlayer.unk2DC.model = NULL;
             actorUnlink(&gPlayer.unk2DC);
-            func_801B760C(&gPlayerActor.pos);
+            colourPuffRing(&gPlayerActor.pos);
             break;
         case 6:
             if (gPlayer.deathTimer == 0) {
@@ -1075,7 +1075,7 @@ void powerUpEnd(s32 arg0) {
             eulerToQuat(&gPlayerActor.orient, &gPlayerActor.rot.x);
             sp10 = gPlayerActor.pos;
             sp10.y += 10.0f;
-            func_801B760C(&sp10);
+            colourPuffRing(&sp10);
             gPads[gPadPort].ignore[0] = 1;
             gPads[gPadPort].ignore[1] = 1;
             break;

@@ -742,7 +742,7 @@ void ballUpdate(void) {
                     gBall.vel.x = gBall.vel.y = gBall.vel.z = 0.0f;
                     gBall.pos = gPlayerActor.pos;
                     gBall.pos.y += 100.0f;
-                    func_801B760C(&gBall.pos);
+                    colourPuffRing(&gBall.pos);
                 }
             }
         }

@@ -246,7 +246,7 @@ void spaceBoss2Update(void);
 void flythru2Update(void);
 void screenObjAdd(void *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void powerUpEnd(s32 arg0);
-void func_801B760C(Vec3f *v);
+void colourPuffRing(Vec3f *v);
 f32 atan2Table(f32 y, f32 x);
 void cheatCodeDraw(void);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
@@ -1501,7 +1501,7 @@ void prehistBossUpdate(void) {
             gBall.pos = gPlayerActor.pos;
             gBall.pos.y += 100.0f;
             gBall.vel.x = gBall.vel.y = gBall.vel.z = 0.0f;
-            func_801B760C(&gBall.pos);
+            colourPuffRing(&gBall.pos);
         }
         if (gPlayerActor.pos.z > 400.0f && o->actor.anim->seg == 5) {
             VSUB(&sp30, &o->actor.pos, &gPlayerActor.pos);

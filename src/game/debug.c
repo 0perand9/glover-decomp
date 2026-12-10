@@ -104,7 +104,7 @@ extern char D_802846F8[];
 extern Ent gLevels[];
 
 extern u32 strlen(const char *s);
-extern void func_801B760C(Vec3f *v);
+extern void colourPuffRing(Vec3f *v);
 extern void ballHit(void);
 
 extern void cheatCodeDraw(void);
@@ -360,7 +360,7 @@ void debugControls(void) {
         musicPlay((gMusicSong + 1) % 61);
     }
     if (gPads[4].down[8]) {
-        func_801B760C(&gPlayerActor.pos);
+        colourPuffRing(&gPlayerActor.pos);
     }
     if (gPads[4].down[9]) {
         lightTurnBy(&gLights, 0, -0.2f, 0.0f);

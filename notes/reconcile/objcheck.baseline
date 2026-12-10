@@ -1088,7 +1088,7 @@
 ".rodata": "1 2 e8 16 ba98c0660464cff6",
 ".text": "1 6 17c4 16 b70ec82394fa263a"
 },
-"symbols": "16 d63c3911198e66d3"
+"symbols": "14 72c9e4916404c9ac"
 },
 "build/src/game/platform.c.o": {
 "functions": {
