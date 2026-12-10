@@ -178,6 +178,11 @@ s32 objReloc(s32 arg0, s32 arg1) {
 }
 
 
+/* Relocates a model's display list in place: each G_VTX address, and each
+ * G_SETTIMG operand, a texture key, replaced by the texture's pixels (ahead
+ * of a G_SETTILE) or its palette (ahead of a G_RDPTILESYNC, the TLUT load).
+ * For the models "gball", "cball", "GShinL", "GShinR" and the first
+ * "gbl_bt" the operand's address is kept in a global as well. */
 void dlRelocate(u8 *arg0, s32 arg1, Obj *arg2) {
     u8 *p;
     s32 t;
@@ -966,6 +971,9 @@ void meshDraw(MdlNode *arg0) {
 
 
 
+/* meshDraw with the mesh's second colour set (+0x18) and a pipe sync after
+ * each vertex load and at the end; mdlDrawNode uses it for nodes with flag 1.
+ * What the second set is (colours or normals) the code does not show. */
 void func_80153588(MdlNode *arg0) {
     s32 sp10;
     s32 sp14;
@@ -1093,6 +1101,9 @@ void func_80153588(MdlNode *arg0) {
 
 
 
+/* gDPLoadTextureBlock by the texture's pixel size, a 16-bit block load or an
+ * 8- or 4-bit one behind a gDPLoadTLUT of its palette; the tile mirrors in s
+ * and t while D_801EC7EC is set. */
 void texLoad(Texture *arg0) {
     Gfx *gfx;
 
