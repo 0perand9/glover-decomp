@@ -7,7 +7,15 @@ Apply a table of renames across the tree, byte-neutrally.
     rename.py apply --merge T.tsv    the same after a merge, where a row may be
                                      half applied (old and new name both present)
     rename.py status TABLE.tsv...    applied / pending / absent / noline, per row (a member
-                                     row by its own struct's definition)
+                                     row by its own struct's definition and its accesses)
+    rename.py apply --force-members  member rows are re-run even where they look applied
+
+A member row counts as applied (and apply skips it) when its struct's
+definition has the new name and no access the parser places on the struct
+still spells the old one; that check parses each game file once, where the
+rename itself parses per type and file (minutes against a quarter of an hour
+for every table). --force-members takes every member row as pending, as
+before.
 
 The tables live in notes/names/*.tsv so that a rename can be re-applied
 mechanically after a merge: rows already applied are skipped, rows whose old
@@ -144,6 +152,21 @@ class Row:
 
 
 def read_tables(paths):
+    rows = parse_tables(paths)
+    follow_types(rows)
+    # A chain may continue in another table (player.tsv's D_801EC744 ->
+    # gDemoRecordPort, core.tsv's gDemoRecordPort -> sDemoRecordPort): the
+    # other tables under notes/names/ link the chains too, so that a table
+    # given alone sees where its rows end. Only the tables given are applied.
+    given = {os.path.realpath(p) for p in paths}
+    others = parse_tables([p for p in sorted(glob.glob(os.path.join(ROOT, "notes", "names", "*.tsv")))
+                           if os.path.realpath(p) not in given])
+    follow_types(others)
+    link_chains(rows + others)
+    return rows
+
+
+def parse_tables(paths):
     rows = []
     for p in paths:
         for i, ln in enumerate(open(p), 1):
@@ -162,8 +185,7 @@ def read_tables(paths):
                 # scope follows it, so an old branch's table still applies
                 scope = GF.resolve(scope)
             rows.append(Row(p, i, kind, old, new, scope if scope not in ("", "-") else None, ev))
-    follow_types(rows)
-    return link_chains(rows)
+    return rows
 
 
 def follow_types(rows):
@@ -398,7 +420,7 @@ def classify(rows, texts):
     while changed:
         changed = False
         for r in rows:
-            if state[r] == "absent" and any(state[p] in ("pending", "applied") for p in getattr(r, "pred", [])):
+            if state[r] == "absent" and any(state.get(p) in ("pending", "applied") for p in getattr(r, "pred", [])):
                 state[r] = "applied"
                 changed = True
     return state
@@ -653,6 +675,100 @@ def member_state(r, texts):
     return "applied" if seen_new else "absent"
 
 
+def member_access_re(names):
+    return re.compile(r"(?<![0-9])(?:\.|->)\s*(%s)(?![A-Za-z0-9_])" % "|".join(re.escape(n) for n in sorted(names)))
+
+
+def classify_members(rows, all_rows, texts):
+    """-> {row: 'pending'|'applied'} for the member rows: applied when the
+    struct's definition has the new name and no access spells the old one (a
+    file the parser types it in, or `g.old` through a global of the type that a
+    module header declares); pending otherwise, a definition without either
+    name included (apply reports it). The accesses are found with one parse per
+    game file that spells `.old` / `->old` for a candidate at all, instead of
+    the full rename's parse per type and file."""
+    out, cand = {}, []
+    for r in rows:
+        if r.kind != "member":
+            continue
+        if member_state(r, texts) == "applied":
+            cand.append(r)
+        else:
+            out[r] = "pending"
+    if not cand:
+        return out
+    files = sorted(GF.game_files())
+    code = {f: code_text(os.path.join(ROOT, f), open(os.path.join(ROOT, f)).read()) for f in files}
+    spelled = {}
+    pat = member_access_re({r.old for r in cand})
+    for f in files:
+        olds = {mo.group(1) for mo in pat.finditer(code[f])}
+        if olds:
+            spelled[f] = olds
+    left = [r for r in cand if any(r.old in o for o in spelled.values())]
+    for r in cand:
+        out[r] = "applied"
+    if not left:
+        return out
+    # through a global a module header declares with the type (apply renames
+    # those by name)
+    for r in left:
+        gl = []
+        for hp in glob.glob(os.path.join(ROOT, "include", "*.h")):
+            gl += re.findall(r"^extern\s+%s\s+\**\s*(\w+)" % re.escape(r.scope), open(hp).read(), re.M)
+        for g in gl:
+            gp = re.compile(r"\b%s(?:\[[^\]]*\])?\s*(?:\.|->)\s*%s\b" % (re.escape(g), re.escape(r.old)))
+            if any(gp.search(code[f]) for f in spelled):
+                out[r] = "pending"
+    left = [r for r in left if out[r] == "applied"]
+    if not left:
+        return out
+    sys.path.insert(0, os.path.join(ROOT, "notes", "reconcile"))
+    try:
+        import inventory
+        import retype
+    except ImportError:
+        print("rename.py: no pycparser: %d member row(s) whose definition is renamed are taken as pending "
+              "(notes/reconcile/README.md has the shell)" % len(left))
+        for r in left:
+            out[r] = "pending"
+        return out
+    inventory.MEMBER_ALIASES.clear()
+    for r in all_rows:
+        if r.kind == "member":
+            inventory.MEMBER_ALIASES.setdefault(r.scope, {})[r.old] = r.new
+    by_type = {}
+    for r in left:
+        by_type.setdefault(r.scope, {})[r.old] = r
+    for f in files:
+        olds = spelled.get(f, set())
+        mine = {typ: {o: r for o, r in m.items() if o in olds and out[r] == "applied"} for typ, m in by_type.items()}
+        mine = {typ: m for typ, m in mine.items() if m}
+        if not mine:
+            continue
+        try:
+            tu = retype.load(f)
+        except BaseException as e:
+            if isinstance(e, KeyboardInterrupt):
+                raise
+            # not parsed: the full rename could not have placed these either;
+            # pending, so that apply reports the file
+            for m in mine.values():
+                for r in m.values():
+                    out[r] = "pending"
+            continue
+        recs = {}
+        for typ in mine:
+            rec = retype.find_rec(tu, typ)
+            if rec is not None:
+                recs[id(rec)] = typ
+        for rec, m, fl, line, col in tu.refs:
+            typ = recs.get(id(rec))
+            if typ is not None and fl == f and m in mine[typ]:
+                out[mine[typ][m]] = "pending"
+    return out
+
+
 def apply_members(rows, all_rows):
     """-> (accesses renamed, number of loud problems)"""
     rows = [r for r in rows if r.kind == "member"]
@@ -777,11 +893,14 @@ def apply_members(rows, all_rows):
 def main(argv):
     if len(argv) < 2 or argv[0] not in ("check", "apply", "status"):
         sys.exit(__doc__)
-    cmd, tables = argv[0], [a for a in argv[1:] if a != "--merge"]
+    cmd, tables = argv[0], [a for a in argv[1:] if a not in ("--merge", "--force-members")]
     merge = "--merge" in argv
+    force_members = "--force-members" in argv
     rows = read_tables(tables)
     texts = {p: open(p).read() for p in source_files() + [SYMS, HARD]}
     state = classify(rows, texts)
+    if not force_members and cmd in ("apply", "status"):
+        state.update(classify_members(rows, rows, texts))
     if cmd == "status":
         missing = set(ln.split()[0] for ln in linker_additions(
             [effective(r) for r in rows if state[r] in ("applied", "pending")], texts, need_asm=False))
@@ -790,7 +909,11 @@ def main(argv):
                 print("%-8s %-7s %-24s -> %-28s %s" % ("noline", r.kind, r.old, r.new,
                                                        "(symbol_addrs.txt needs a line: apply adds it)"))
                 continue
-            st = member_state(r, texts) if r.kind == "member" else state[r]
+            st = state[r]
+            if r.kind == "member":
+                st = member_state(r, texts)
+                if st == "applied" and state[r] == "pending":
+                    st = "pending"      # the definition is renamed, an access is not
             print("%-8s %-7s %-24s -> %-28s %s" % (st, r.kind, r.old, r.new, r.scope or ""))
         return
     problems = validate(rows, texts, state, merge)
@@ -801,7 +924,9 @@ def main(argv):
     done = [r for r in rows if state[r] == "applied"]
     if cmd == "check":
         report_comments(rows, False)
-        print("rename.py: %d row(s) to apply, %d already applied" % (len(todo), len(done)))
+        nmem = len([r for r in todo if r.kind == "member"])
+        print("rename.py: %d row(s) to apply, %d already applied, %d member row(s) not looked at (status or apply "
+              "decides them)" % (len(todo) - nmem, len(done), nmem))
         return
     adds = linker_additions([effective(r) for r in todo + done], texts)
     changed = apply_words([effective(r) for r in todo], texts)

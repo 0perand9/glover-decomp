@@ -136,6 +136,10 @@ calls, its functions share a prefix so that a call site reads its subsystem:
 4. Commit the table with the renames. After a merge conflict in a renamed
    file: take either side, then `rename.py apply --merge` every table, which
    re-applies whatever rows the merged text still spells the old way.
+   Member rows already applied (the definition has the new name and no
+   access spells the old one) are skipped; `--force-members` re-runs them all.
+   A chain may continue in another table: every table under notes/names/
+   links chains, so one table checks clean on its own.
 5. Members: `member` rows go through notes/reconcile/retype.py's type-aware
    renamer and need pycparser (notes/reconcile/README.md has the shell).
 6. Renaming a symbol in include/*.h is a change to a shared declaration: add
