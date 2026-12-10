@@ -827,7 +827,7 @@ void func_801A7B8C(void) {
                     } else {
                         n->unk5D = 0xFF;
                     }
-                    func_801A77D8(&n->unk18.unk0C, &n->unk54->n, n->unk10 * n->unk18.unk08->unk0C * 0.25, n->unk50, n->unk5C,
+                    func_801A77D8(&n->unk18.pos, &n->unk54->n, n->unk10 * n->unk18.pic->unk0C * 0.25, n->unk50, n->unk5C,
                                   (Vtx *)&D_801F0238, &D_801ED3E0.xyz);
                 }
             }
@@ -877,7 +877,7 @@ void func_801A8528(void) {
     for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
         for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
             if (!(n->unkA8 > 360000.0f) && n->unk0D != 0 && n->unk0F == 1) {
-                n->unk50 = func_8015B524(&n->unk18.unk0C, &n->unk54, &plat, NULL);
+                n->unk50 = func_8015B524(&n->unk18.pos, &n->unk54, &plat, NULL);
             }
         }
     }
@@ -924,10 +924,10 @@ void func_801A87CC(s16 arg0) {
         w.z = gPlayerActor.unk58.z / 1.5;
         q = func_801B66D4(3, &v, &w, 0, 0);
         if (q != NULL) {
-            q->unkE8.unk24.desc.unk08 *= 0.5;
-            q->unkE8.unk24.desc.unk0A *= 0.5;
+            q->unkE8.anim.desc.scaleStart *= 0.5;
+            q->unkE8.anim.desc.scaleEnd *= 0.5;
             if (randInt(10) < 5) {
-                q->unkE8.unk21 |= 2;
+                q->unkE8.flags |= 2;
             }
         }
     } else if (gPlayerActor.unkD4->unk09 == 0) {

@@ -222,7 +222,7 @@ void func_8018AE5C(void) {
                     p->act.unk58.z *= f;
                     p->act.unk24 = life;
                     if (randInt(2) == 0) {
-                        p->unkE8.unk21 |= 2;
+                        p->unkE8.flags |= 2;
                     }
                 }
             }

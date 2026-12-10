@@ -532,7 +532,7 @@ void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag) {
 /* Once a frame (src/code_80139D70.c calls it): every actor of the list at
  * 0x8026A148 standing on a type-12 plane has its unk26 eased toward 0x50 by
  * a factor of 2.5; every deforming mesh (MdlNode flag 0x20), in that list and in
- * the table D_80269F40, is advanced with func_80144F0C; and each registry
+ * the table gFgObjs, is advanced with func_80144F0C; and each registry
  * node with flag 0x200 and unk68 at rest pushes its own mesh back with
  * func_80144AF8, once per frame (the MdlNode's first word is the frame stamp).
  *
@@ -552,7 +552,7 @@ void func_801B4BBC(void) {
         }
     }
     for (i = 0; i < D_801EC860; i++) {
-        a = D_80269F40[i];
+        a = gFgObjs[i];
         if (a->unkC8->unk0C->flags.h.h32 & 0x20) {
             func_80144F0C(a->unkC8->unk0C);
         }
@@ -633,7 +633,7 @@ void func_801B4D90(void) {
             vec3AccScaled(&pos, &dir, D_801F1B08);
             p = func_801B66D4(D_801F1B04, &pos, &D_801ED3C4, 0, 0);
             if (p != NULL) {
-                p->unkE8.unk24.desc.unk04 = 0;
+                p->unkE8.anim.desc.frameDelay = 0;
             }
         }
         if (a->unkD4 != NULL) {

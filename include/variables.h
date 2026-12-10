@@ -88,26 +88,26 @@
 #include "structs.h"
 
 extern s32 D_80000300;
-extern s32 D_801E5894;
-extern s32 D_801E5898;
-extern s32 D_801E589C;
-extern f32 D_801E58A0;
-extern s32 D_801E58A4;
-extern s32 D_801E58A8;
-extern s32 D_801E58B4;
+extern s32 gMenuExitFade;
+extern s32 gMenuReady;
+extern s32 gPracticeMode;
+extern f32 gMenuTimer;
+extern s32 gMenuNextState;
+extern s32 gMenuStep;
+extern s32 gMenuState;
 extern s32 D_801E58B8;
-extern s32 D_801E64C0;
-extern s32 D_801E64C8;
+extern s32 gMenuFadeDir;
+extern s32 gMenuFadeDone;
 
 /* The four swing slots' kinds, src/code_8010E0D0.c's array. (code_80110520.c) */
-extern s32 D_801E650C[];
+extern s32 gFgSwingDir[];
 
-extern f32 D_801E6598;
-extern s32 D_801E65B0;
-extern s32 D_801E65C0;
-extern s32 D_801E65C4;
-extern s32 D_801E6608;
-extern f32 D_801E6614[4];
+extern f32 gMenuCursorXOff;
+extern s32 gMenuActive;
+extern s32 gSfxVolume;
+extern s32 gMusicVolume;
+extern s32 gBannerSwayOff;
+extern f32 gBannerSpin[4];
 
 /* The alpha last sent to the RDP. s16 by the ROM: as u16 func_80143AFC
  * (code_801425D0.c) changes; code_80139D70.c, which had u16, is identical
@@ -121,14 +121,14 @@ extern BulletKind gBulletKinds[];
 /* The HUD meters of src/code_8014A5C0.c; [3] is the lives readout. (code_8018B310.c) */
 extern Meter D_80284DC0[];
 
-extern ListB D_8028D9C0;
+extern ListB gScreenSprs;
 extern ListC D_8028F350;
 
 
 extern ListJ D_80299250;
 /* The default best times, D_801E6790's backup: six-byte records at alignment
  * 2, the layout four files call LevelBest (code_8011C7F0.c's comment has it).
- * A complete type and not `u8[]`, because code decides it: func_80115CE4
+ * A complete type and not `u8[]`, because code decides it: recordsUpdate
  * (code_80114740.c, -O2) copies five records at a time with inline
  * lwl/lwr words and an `lh`/`sh` tail (0x80116B08..0x80116B7C), which cc1
  * emits for memcpy only when BOTH declarations are known to be 2-aligned; a
@@ -162,7 +162,7 @@ extern s16 D_801E76DC;
 
 /* The default high-score table, gHiScores's backup: six 8-byte records,
  * code_8011C7F0.c's HiScore. Typed for the same reason as D_801E6850 above:
- * func_80115CE4 copies the 0x30 bytes with a word-aligned loop
+ * recordsUpdate copies the 0x30 bytes with a word-aligned loop
  * (0x80116AC0..0x80116AEC) and no run-time alignment test. */
 extern HiScore gHiScoresDefault[];
 
@@ -182,7 +182,7 @@ extern u8 gSaveSigned;
 extern char *D_801EAD20[][3];
 extern char *D_801EADB0[][3];
 extern char *D_801EADF8[][3];
-extern Unk801EAF00 D_801EAF00[];
+extern CreditLine D_801EAF00[];
 extern s32 gControlMode;
 extern u8 gPauseBlocked;
 extern u8 gPad0Present;
@@ -220,7 +220,7 @@ extern s32 D_801EC818;
 extern s32 D_801EC860;
 extern s32 D_801EC86C;
 extern u8 D_801EC879;
-extern f32 D_801ED3BC;
+extern f32 gTextScale;
 
 /* The zero vector (.data, all zeros): passed as the velocity of a particle
  * that starts at rest, and copied whole. Its members are floats:
@@ -271,7 +271,7 @@ extern s32 D_801EFCFC;
 extern s32 D_801EFD00;
 extern s32 D_801EFD50;
 
-/* What the game's stock sprites animate from: func_8014B7F0 is given an
+/* What the game's stock sprites animate from: sprAnimStart is given an
  * element (three files; one had declared them as pictures). */
 extern WidgetDesc D_801EFD64[];
 
@@ -303,32 +303,32 @@ extern u64 D_801F43D0;
 
 /* The .bss of src/code_8010E0D0.c, all of it, in address order: that file
  * defines it above its #include of this header (the .bss rule). */
-extern LightNode D_801F6040;
-extern ObjC *D_801F6098;
-extern f32 D_801F60A0[4];
+extern LightNode gMenuLight;
+extern ObjC *gMenuBackdrop;
+extern f32 gFgSwingAmp[4];
 extern u8 D_801F60B0[0x78];
 /* [0..3] are the swing stages. [4] is the word splat labels D_801F6138, and
- * it has to be reached through this array: func_8010F520 loads it as
- * 0x10($s2) off the register holding &D_801F6128[0], which only an address
+ * it has to be reached through this array: fgSwingArrive loads it as
+ * 0x10($s2) off the register holding &gFgSwingStage[0], which only an address
  * expressed against the same symbol can become -- as a separate
  * `extern s32 D_801F6138` that function is 270 words against 267. Whether the
  * original was a longer array or a struct of {s32[4]; s32} the codegen does
  * not say (both spellings are byte-identical). Nothing shows the word after
- * it, D_801F613C, to belong to the same object, so that one stays a scalar. (code_8010E0D0.c) */
-extern s32 D_801F6128[5];
-extern s32 D_801F613C;
+ * it, gMenuItemCount, to belong to the same object, so that one stays a scalar. (code_8010E0D0.c) */
+extern s32 gFgSwingStage[5];
+extern s32 gMenuItemCount;
 extern u8 D_801F6140[0x1D0];
-extern ObjB D_801F6310;
-extern ObjB D_801F6388;
-extern s32 D_801F63FC;
-extern s32 D_801F6400;
+extern ScreenSpr gHighlightA;
+extern ScreenSpr gHighlightB;
+extern s32 gMenuCursorX;
+extern s32 gMenuCursorY;
 extern u8 D_801F6408[0x28];
-extern f32 D_801F6430[4];
-extern ObjB D_801F6440[2];
-extern s32 D_801F6528;
+extern f32 gFgSwingSpeed[4];
+extern ScreenSpr gMenuFadeSprites[2];
+extern s32 gMenuFadeAlpha;
 
 /* The .bss of src/code_80112830.c, in address order (the .bss rule). */
-extern ObjB D_801F69D0[6];
+extern ScreenSpr D_801F69D0[6];
 extern s32 D_801F6C88;
 
 /* The .bss of src/code_80114740.c, all of it, in address order (the .bss
@@ -348,7 +348,7 @@ extern f32 D_801F6CB8;
 extern f32 D_801F6CBC;
 extern s32 D_801F6CC0;
 extern s32 D_801F6CC4;
-extern ObjB D_801F6CC8[2];
+extern ScreenSpr gRecordsArrows[2];
 extern s32 D_801F6DB0;
 
 /* The seven globals of src/code_8011AB30.c's .bss, in order. That file
@@ -453,7 +453,7 @@ extern Vec3f D_8025D678;
 
 /* A table of actor pointers: func_801431AC walks it after the three lists
  * below (five files). */
-extern Actor *D_80269F40[];
+extern Actor *gFgObjs[];
 
 /* The three lists of actors (ActorList in include/structs.h has the evidence
  * that each is one object with its count): chained through unk10/unk14,
@@ -472,7 +472,7 @@ extern MtxStack gMtxStack;
 extern s32 D_80284E98;
 
 /* The list of sprites (SprList, include/structs.h). Four files. */
-extern SprList D_802892D8;
+extern SprList gSprs;
 
 extern s32 D_80289398;
 extern Fog D_8028D7E0;
@@ -776,7 +776,7 @@ extern s16 D_802AA700;
 extern Quake D_802AA708;
 
 /* The hint panel: D_802AA720, D_802AA828 and D_802AA8A0. */
-extern ObjB D_802AA720;
+extern ScreenSpr D_802AA720;
 
 extern s32 D_802AA794;
 
@@ -786,8 +786,8 @@ extern s32 D_802AA794;
 extern Src *D_802AA798[2];
 
 extern ListO D_802AA7A0;
-extern ObjB D_802AA828;
-extern ObjB D_802AA8A0;
+extern ScreenSpr D_802AA828;
+extern ScreenSpr D_802AA8A0;
 extern ListP D_802AA918;
 /* Four bytes nothing references, between the ListP and the hint table
  * (code_801B7B40.c defines them as an unknown; see its note). */

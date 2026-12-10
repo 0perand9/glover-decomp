@@ -164,7 +164,7 @@ void func_80179810(void) {
         if (o->unk14 & 2) {
             if (o->unk24 != NULL) {
                 if (o->id == 0x74 && gGameState[0].level == 0x23) {
-                    func_8014D61C(0xDC, 0x64, 0x64, 0xFF, -0x1E);
+                    screenFadeSet(0xDC, 0x64, 0x64, 0xFF, -0x1E);
                     for (i = 0; i < 20; i++) {
                         c = bulletNew(4);
                         c->act.unk34 = o->act.unk34;
@@ -173,10 +173,10 @@ void func_80179810(void) {
                         c->act.unk58.z = randInt(0x28) - 0x14;
                         bulletSetup(c, 0, 0);
                         bulletLink(c);
-                        c->sub[0].unk24.desc.unk08 = randInt(0x100) + 0xD4;
-                        c->sub[0].unk24.desc.unk0A = randInt(0x38) + 0x100;
-                        c->sub[1].unk24.desc.unk08 = randInt(0x100) + 0xD4;
-                        c->sub[1].unk24.desc.unk0A = randInt(0x38) + 0x100;
+                        c->sub[0].anim.desc.scaleStart = randInt(0x100) + 0xD4;
+                        c->sub[0].anim.desc.scaleEnd = randInt(0x38) + 0x100;
+                        c->sub[1].anim.desc.scaleStart = randInt(0x100) + 0xD4;
+                        c->sub[1].anim.desc.scaleEnd = randInt(0x38) + 0x100;
                         func_801793DC(0x63, 0x64, 0x80, 0x80);
                     }
                 }

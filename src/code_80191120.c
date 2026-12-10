@@ -642,13 +642,13 @@ void nmeLoadType(Nme *o, s32 type) {
             p->actor.unkD8->unk058[0].unk00.y = -10.0f;
             o->ai.unk1C4 += 10.0f;
             n = func_80152220(p->actor.unkC8->unk0C, crcString("egg1"));
-            func_8014B7F0(n->sub->unk04, &D_801F02C0, 0);
+            sprAnimStart(n->sub->unk04, &D_801F02C0, 0);
             n = func_80152220(p->actor.unkC8->unk0C, crcString("egg2"));
-            func_8014B7F0(n->sub->unk04, &D_801F02C0, 0);
+            sprAnimStart(n->sub->unk04, &D_801F02C0, 0);
             n = func_80152220(p->actor.unkC8->unk0C, crcString("egg3"));
-            func_8014B7F0(n->sub->unk04, &D_801F02C0, 0);
+            sprAnimStart(n->sub->unk04, &D_801F02C0, 0);
             n = func_80152220(p->actor.unkC8->unk0C, crcString("egg4"));
-            func_8014B7F0(n->sub->unk04, &D_801F02C0, 0);
+            sprAnimStart(n->sub->unk04, &D_801F02C0, 0);
             break;
         case 21:
             p->actor.unkCC->unk08 = 10.0f;
@@ -2055,7 +2055,7 @@ void nmeUpdateAll(void) {
         } else if (gNmes[i].actor.unkC8->unk0C->nSub > 0) {
             for (j = 0; j < gNmes[i].actor.unkC8->unk0C->nSub; j++) {
                 if (gNmes[i].actor.unkC8->unk0C->sub[j].unk04 != NULL) {
-                    gNmes[i].actor.unkC8->unk0C->sub[j].unk04->unk0C = gNmes[i].actor.unk34;
+                    gNmes[i].actor.unkC8->unk0C->sub[j].unk04->pos = gNmes[i].actor.unk34;
                 }
             }
         }
@@ -2240,7 +2240,7 @@ void nmeUpdateFrogged(Nme *o) {
             nmeFreeModel(o, o->actor.unk20);
             o->actor.unkC8 = gNmeFrogModel;
             if (gGameState[0].level != 0x17) {
-                func_8014D61C(0, 0xC8, 0, 0xFA, -0x1E);
+                screenFadeSet(0, 0xC8, 0, 0xFA, -0x1E);
             }
             flags = o->ai.flags;
             nmeChangeType(o, 0x3A);
@@ -2335,24 +2335,24 @@ void nmeKill(Nme *o) {
         gNmeGaribGroup->unkD0 = 0;
         g = jalloc(sizeof(Garib), 1, "Garib");
         func_8018B48C(gNmeGaribGroup, g);
-        vecXZCopy(&g->unk18.unk0C, &o->actor.unk34);
-        g->unk18.unk0C.y = o->actor.unk34.y + 3.0f;
+        vecXZCopy(&g->unk18.pos, &o->actor.unk34);
+        g->unk18.pos.y = o->actor.unk34.y + 3.0f;
         g->unk0F = 0;
-        g->unk50 = func_8015B524(&g->unk18.unk0C, &g->unk54, &sp28, NULL);
+        g->unk50 = func_8015B524(&g->unk18.pos, &g->unk54, &sp28, NULL);
         g->unk0D = 0xC;
         g->unk14 = g->unk10 = 1.0f;
         if (D_80297BEC & 0x2000) {
-            func_8014B7F0(&g->unk18, &D_801EFD64[3], 0);
+            sprAnimStart(&g->unk18, &D_801EFD64[3], 0);
         } else {
-            func_8014B7F0(&g->unk18, &D_801EFD64[g->unk0E], 0);
+            sprAnimStart(&g->unk18, &D_801EFD64[g->unk0E], 0);
         }
-        g->unk18.unk21 = 0x20;
-        g->unk18.unk1D = 0xFF;
-        g->unk18.unk1E = 0xFF;
-        g->unk18.unk1F = 0xFF;
-        g->unk18.unk22 = -g->unk18.unk08->unk0C / 2;
-        g->unk18.unk23 = -g->unk18.unk08->unk0E / 2;
-        func_8014AC1C(&g->unk18, NULL);
+        g->unk18.flags = 0x20;
+        g->unk18.r = 0xFF;
+        g->unk18.g = 0xFF;
+        g->unk18.b = 0xFF;
+        g->unk18.offsetX = -g->unk18.pic->unk0C / 2;
+        g->unk18.offsetY = -g->unk18.pic->unk0E / 2;
+        sprLink(&g->unk18, NULL);
         g->unk08 = 12.0f;
     }
     if (D_8029F978.unk2C == (Actor *)o) {
@@ -2372,7 +2372,7 @@ void nmeKill(Nme *o) {
     switch (o->actor.unk20) {
     case 0x27:
         func_80177A14(gGameState[0].unk03 * 4 + 0x20 + randInt(2));
-        func_8010F94C();
+        fgObjsFree();
         n = bulletNew(0xF);
         n->act.unk34 = o->actor.unk34;
         n->act.unk9C = D_801ED3D0;
@@ -2406,19 +2406,19 @@ void nmeKill(Nme *o) {
             v.y = randInt(10) + 5;
             pc = func_801B66D4(2, &o->actor.unk34, &v, 0, 0);
             if (o->actor.unk20 == 9 && pc != NULL) {
-                pc->unkE8.unk18 *= 2;
-                pc->unkE8.unk1A *= 2;
-                pc->unkE8.unk24.desc.unk08 *= 2;
-                pc->unkE8.unk24.desc.unk0A *= 2;
+                pc->unkE8.scaleX *= 2;
+                pc->unkE8.scaleY *= 2;
+                pc->unkE8.anim.desc.scaleStart *= 2;
+                pc->unkE8.anim.desc.scaleEnd *= 2;
                 pc->act.unk58.x = pc->act.unk58.x * 1.6;
                 pc->act.unk58.z = pc->act.unk58.z * 1.6;
-                pc->unkE8.unk1D = 0xFF;
-                pc->unkE8.unk1E = 0;
-                pc->unkE8.unk1F = 0;
+                pc->unkE8.r = 0xFF;
+                pc->unkE8.g = 0;
+                pc->unkE8.b = 0;
                 pc->act.unk24 = 9;
                 pc->unkE6 = 9;
-                pc->unkE8.unk24.unk10 = 9;
-                pc->unkE8.unk24.desc.unk0E = 9;
+                pc->unkE8.anim.life = 9;
+                pc->unkE8.anim.desc.life = 9;
                 pc->act.unk28 &= ~1;
                 pc->act.unk70 = 1.0f;
             }

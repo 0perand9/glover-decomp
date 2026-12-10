@@ -695,7 +695,7 @@ void func_801431AC(void) {
         }
     }
     if (D_80289310 != 0) {
-        sp = func_8014BB90();
+        sp = sprDrawList();
         D_801EC7EB = D_801EC7D1;
         g3 = gDisplayListHead++;
         g3->w0 = 0xE7000000;
@@ -722,7 +722,7 @@ void func_801431AC(void) {
         }
     }
     if (D_80289310 != 0) {
-        func_8014BE1C(sp);
+        sprDrawListFrom(sp);
     }
     if (gGameState[0].mode >= 4 && gGameState[0].mode <= 5) {
         func_801A8794();
@@ -749,11 +749,11 @@ void func_801431AC(void) {
     D_801EC866 = 1;
     func_8013A874();
     for (i = 0; i < D_801EC860; i++) {
-        D_80269F40[i]->unk18 = 0;
-        if ((D_80269F40[i]->unkC8->unk0C->flags.h.h32 & 8) == 0) {
-            func_80189224(D_80269F40[i]);
+        gFgObjs[i]->unk18 = 0;
+        if ((gFgObjs[i]->unkC8->unk0C->flags.h.h32 & 8) == 0) {
+            func_80189224(gFgObjs[i]);
         }
-        func_801437E4(D_80269F40[i]);
+        func_801437E4(gFgObjs[i]);
     }
     gfxCloseTask(0, 0);
     profStop(3);
@@ -1191,18 +1191,18 @@ void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d) {
         for (k = 0; k < m->nSub; k++) {
             part = m->sub[k].unk04;
             if (part != NULL) {
-                part->unk18 = (s32)((f32)m->sub[k].unk0E * D_80263AB0.unk00 * sx);
-                m->sub[k].unk04->unk1A = (s32)((f32)m->sub[k].unk10 * D_80263AB0.unk04 * sy);
+                part->scaleX = (s32)((f32)m->sub[k].unk0E * D_80263AB0.unk00 * sx);
+                m->sub[k].unk04->scaleY = (s32)((f32)m->sub[k].unk10 * D_80263AB0.unk04 * sy);
                 sa = m->unk0D * D_80269F38->unk26 / 100;
-                m->sub[k].unk04->unk20 = (sa < 0x100) ? sa : 0xFF;
+                m->sub[k].unk04->a = (sa < 0x100) ? sa : 0xFF;
                 if (sa >= 0xFF) {
-                    m->sub[k].unk04->unk21 = m->sub[k].unk04->unk21 & 0xFE;
+                    m->sub[k].unk04->flags = m->sub[k].unk04->flags & 0xFE;
                 } else {
-                    m->sub[k].unk04->unk21 = m->sub[k].unk04->unk21 | 1;
+                    m->sub[k].unk04->flags = m->sub[k].unk04->flags | 1;
                 }
                 guMtxXFMF(D_80284D74.m, (f32)m->sub->unk08, (f32)m->sub->unk0A, (f32)m->sub->unk0C,
                           &pos.x, &pos.y, &pos.z);
-                part->unk0C = pos;
+                part->pos = pos;
             }
         }
     }

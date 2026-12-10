@@ -524,7 +524,7 @@ void bulletFree(Bullet *n) {
         n->prev->next = n->next;
         gBullets.count--;
         for (i = 0; i < gBulletKinds[n->kind].count; i++) {
-            func_8014ACB4(&n->sub[i]);
+            sprUnlink(&n->sub[i]);
         }
         func_80178704(&n->sfx);
         func_801625F0(&n->act, -1);
@@ -656,9 +656,9 @@ Bullet *bulletFire(Actor *src, s16 kind, s16 arg2) {
         bulletSetup(b, src, i);
         bulletFindTarget(b, &src->unk34);
         if (src == &gPlayerActor && b->unk163 != 0xF) {
-            b->sub[0].unk1D = D_801F19C0[b->unk163 + 1].r;
-            b->sub[0].unk1E = D_801F19C0[b->unk163 + 1].g;
-            b->sub[0].unk1F = D_801F19C0[b->unk163 + 1].b;
+            b->sub[0].r = D_801F19C0[b->unk163 + 1].r;
+            b->sub[0].g = D_801F19C0[b->unk163 + 1].g;
+            b->sub[0].b = D_801F19C0[b->unk163 + 1].b;
         }
         if (arg2 != 0 && i == first) {
             bulletFlash(&b->act.unk34);
@@ -757,10 +757,10 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
                 o->act.unk58.y += randInt(21) - 10;
                 bulletSetup(o, 0, 0);
                 bulletLink(o);
-                o->sub[0].unk24.desc.unk08 = randInt(0x100) + 0x138;
-                o->sub[0].unk24.desc.unk0A = randInt(0x38) + 0x164;
-                o->sub[1].unk24.desc.unk08 = randInt(0x100) + 0x138;
-                o->sub[1].unk24.desc.unk0A = randInt(0x38) + 0x164;
+                o->sub[0].anim.desc.scaleStart = randInt(0x100) + 0x138;
+                o->sub[0].anim.desc.scaleEnd = randInt(0x38) + 0x164;
+                o->sub[1].anim.desc.scaleStart = randInt(0x100) + 0x138;
+                o->sub[1].anim.desc.scaleEnd = randInt(0x38) + 0x164;
                 o->act.unk28 = o->act.unk28 & ~0x20000;
             }
             break;
@@ -946,17 +946,17 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
             b->act.unkD0->unk2C = 1.5f;
         }
         for (i = 0; i < gBulletKinds[b->kind].count; i++) {
-            func_8014B7F0(&b->sub[i], gBulletKinds[b->kind].spr[i].desc, b->act.unk24);
-            b->sub[i].unk22 = -b->sub[i].unk08->unk0C / 2;
-            b->sub[i].unk23 = -b->sub[i].unk08->unk0E / 2;
-            b->sub[i].unk0C = b->act.unk34;
-            b->sub[i].unk1D = gBulletKinds[b->kind].spr[i].r;
-            b->sub[i].unk1E = gBulletKinds[b->kind].spr[i].g;
-            b->sub[i].unk1F = gBulletKinds[b->kind].spr[i].b;
+            sprAnimStart(&b->sub[i], gBulletKinds[b->kind].spr[i].desc, b->act.unk24);
+            b->sub[i].offsetX = -b->sub[i].pic->unk0C / 2;
+            b->sub[i].offsetY = -b->sub[i].pic->unk0E / 2;
+            b->sub[i].pos = b->act.unk34;
+            b->sub[i].r = gBulletKinds[b->kind].spr[i].r;
+            b->sub[i].g = gBulletKinds[b->kind].spr[i].g;
+            b->sub[i].b = gBulletKinds[b->kind].spr[i].b;
             if (i == 0) {
-                func_8014AC1C(&b->sub[0], NULL);
+                sprLink(&b->sub[0], NULL);
             } else {
-                func_8014AC1C(&b->sub[i], &b->sub[i - 1]);
+                sprLink(&b->sub[i], &b->sub[i - 1]);
             }
         }
     }
@@ -1066,10 +1066,10 @@ void bulletMissileEnd(Actor *b) {
         o->act.unk58.z = randInt(7) - 3;
         bulletSetup(o, 0, 0);
         bulletLink(o);
-        o->sub[0].unk24.desc.unk08 = randInt(0x100) + 0xC4;
-        o->sub[0].unk24.desc.unk0A = randInt(0x38) + 0xDC;
-        o->sub[1].unk24.desc.unk08 = randInt(0x100) + 0xC4;
-        o->sub[1].unk24.desc.unk0A = randInt(0x38) + 0xDC;
+        o->sub[0].anim.desc.scaleStart = randInt(0x100) + 0xC4;
+        o->sub[0].anim.desc.scaleEnd = randInt(0x38) + 0xDC;
+        o->sub[1].anim.desc.scaleStart = randInt(0x100) + 0xC4;
+        o->sub[1].anim.desc.scaleEnd = randInt(0x38) + 0xDC;
         o->act.unk28 = o->act.unk28 & ~0x20000;
     }
 }
@@ -1147,13 +1147,13 @@ void func_801AAD50(Actor *b) {
     Pcl *p = func_801B66D4(0xB, &b->unk40, &D_801ED3C4, 0, 0);
 
     if (p != NULL) {
-        p->unkE8.unk24.desc.unk05 = 2;
-        p->unkE8.unk18 = p->unkE8.unk18 * 3;
-        p->unkE8.unk1A = p->unkE8.unk1A * 3;
+        p->unkE8.anim.desc.mode = 2;
+        p->unkE8.scaleX = p->unkE8.scaleX * 3;
+        p->unkE8.scaleY = p->unkE8.scaleY * 3;
         p->act.unk24 = 0;
         p->unkE6 = 0;
-        p->unkE8.unk24.desc.unk0A = p->unkE8.unk24.desc.unk0A * 3;
-        p->unkE8.unk24.desc.unk08 = p->unkE8.unk24.desc.unk08 * 3;
+        p->unkE8.anim.desc.scaleEnd = p->unkE8.anim.desc.scaleEnd * 3;
+        p->unkE8.anim.desc.scaleStart = p->unkE8.anim.desc.scaleStart * 3;
     }
 }
 
@@ -1195,12 +1195,12 @@ void bulletStingEnd(Actor *b) {
         if (o != NULL) {
             /* 0xFF and 0x64 recur every iteration past a call, so the compiler
              * hoists them into callee-saved $s3/$s1 as loop invariants. */
-            o->unkE8.unk1D = 0xFF;
-            o->unkE8.unk1E = 0x64;
-            o->unkE8.unk1F = 0;
+            o->unkE8.r = 0xFF;
+            o->unkE8.g = 0x64;
+            o->unkE8.b = 0;
         }
     }
-    func_8014D61C(0xFF, 0xC8, 0x32, 0xC8, -0x14);
+    screenFadeSet(0xFF, 0xC8, 0x32, 0xC8, -0x14);
     func_80178134(0x6A, &b->unk34, 0xFF, 0x80);
     /* D_801F1A50/54 are float globals passed in GPRs (mfc1) because arg0 is a
      * pointer: the O32 ABI then routes all later FP args through integer regs.
@@ -1292,8 +1292,8 @@ s32 bulletFireballUpdate(Bullet *o) {
         n->act.unk58.x = randInt(10) - 5.0f;
         n->act.unk58.y = -1.0f;
         n->act.unk58.z = 0.0f;
-        n->sub[0].unk24.desc.unk08 = n->sub[0].unk24.desc.unk08 * 7;
-        n->sub[1].unk24.desc.unk08 = n->sub[1].unk24.desc.unk08 * 7;
+        n->sub[0].anim.desc.scaleStart = n->sub[0].anim.desc.scaleStart * 7;
+        n->sub[1].anim.desc.scaleStart = n->sub[1].anim.desc.scaleStart * 7;
     }
     if (o->act.unkD8->unk188 != 0) {
         if (o->act.unkD8->unk189 == 0) {
@@ -1360,22 +1360,22 @@ s32 bulletGball22Update(Bullet *self) {
     for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
         for (p = g->list.sentinel.next; p != &g->list.sentinel; p = p->next) {
             if (p->unk0D != 0) {
-                if (vec3DistSq(&self->act.unk34, &p->unk18.unk0C) <
+                if (vec3DistSq(&self->act.unk34, &p->unk18.pos) <
                     (self->act.unk30 + 10.0f) * (self->act.unk30 + 10.0f)) {
                     if (p->unk0E == 2) {
                         func_8018DF4C();
                         func_8018E260(500);
                         p->unk0D = 0;
-                        func_8014ACB4(&p->unk18);
-                        func_801B66D4(5, &p->unk18.unk0C, &D_801ED3C4, 0, 0);
-                        func_801B66D4(0x1B, &p->unk18.unk0C, &D_801ED3C4, 0, 0);
+                        sprUnlink(&p->unk18);
+                        func_801B66D4(5, &p->unk18.pos, &D_801ED3C4, 0, 0);
+                        func_801B66D4(0x1B, &p->unk18.pos, &D_801ED3C4, 0, 0);
                     } else {
-                        func_8018DFAC(&p->unk18.unk0C, 0x80, 0x8C);
+                        func_8018DFAC(&p->unk18.pos, 0x80, 0x8C);
                         func_8018E260(10);
                         p->unk0D = 0;
-                        func_8014ACB4(&p->unk18);
-                        func_801B66D4(5, &p->unk18.unk0C, &D_801ED3C4, 0, 0);
-                        func_801B66D4(0x17, &p->unk18.unk0C, &D_801ED3C4, 0, 0);
+                        sprUnlink(&p->unk18);
+                        func_801B66D4(5, &p->unk18.pos, &D_801ED3C4, 0, 0);
+                        func_801B66D4(0x17, &p->unk18.pos, &D_801ED3C4, 0, 0);
                     }
                 }
             }
@@ -1483,9 +1483,9 @@ s32 bulletSpiderbombUpdate(Bullet *b) {
             o->act.unk58.z = b->act.unk58.z + (randInt(4) - 2);
             o->act.unk58.y = b->act.unk58.y + 7.0f;
             bulletSetup(o, 0, 0);
-            o->sub[0].unk18 = o->sub[0].unk1A = o->sub[0].unk24.desc.unk08 = o->sub[0].unk24.desc.unk0A =
+            o->sub[0].scaleX = o->sub[0].scaleY = o->sub[0].anim.desc.scaleStart = o->sub[0].anim.desc.scaleEnd =
                 randInt(0x38) + 0x9C;
-            o->sub[0].unk24.desc.unk04 = 0x20;
+            o->sub[0].anim.desc.frameDelay = 0x20;
             bulletLink(o);
         }
     }
@@ -1501,7 +1501,7 @@ extern s16 D_801F0F0C;
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
 /* RULING NEEDED: the red channel is a variable.  `r`, `g` and `bl` are the
- * colour func_8014D61C is called with, set as a triple in each arm of the
+ * colour screenFadeSet is called with, set as a triple in each arm of the
  * inner if; `r` is 0xFF in both.
  *
  * What the ROM shows: $a0 is loaded with 0xFF BEFORE the label the two arms
@@ -1530,7 +1530,7 @@ extern s16 D_801F0F0C;
  * triple in each arm is the spelling of the two that keeps r, g and bl alike.
  * Demonstrated, for a ruling (notes/BLANKET_REVISIT.md).
  *
- * func_8014D61C's first three parameters are s16 (code_8014A5C0.c): this is
+ * screenFadeSet's first three parameters are s16 (code_8014A5C0.c): this is
  * the one caller in the ROM that passes them variables, and it sign-extends
  * them where a u8 parameter would be masked with `andi 0xFF`.
  *
@@ -1574,7 +1574,7 @@ s32 bulletBombUpdate(Bullet *b) {
                 g = b->act.unk24 * 8 / (D_801F1A6C * 7.0f) * 255.0f;
                 bl = (b->act.unk24 - D_801F1A6C / 2.0f) * 16.0f / (D_801F1A6C * 7.0f) * 255.0f;
             }
-            func_8014D61C(r, g, bl, b->act.unk24 / D_801F1A6C * 255.0f, -30);
+            screenFadeSet(r, g, bl, b->act.unk24 / D_801F1A6C * 255.0f, -30);
         }
         if (gGameState[0].level == 40) {
             b->act.unkBC.x += D_801F1A64 * 2 / (D_801F1A6C * D_801F1A70 - b->act.unk24);
@@ -1915,7 +1915,7 @@ void bulletUpdateAll(void) {
                 continue;
             }
         }
-        if (b->act.unkC8 == NULL && b->sub[0].unk08 == NULL) {
+        if (b->act.unkC8 == NULL && b->sub[0].pic == NULL) {
             if (gBulletKinds[b->kind].onEnd != NULL) {
                 gBulletKinds[b->kind].onEnd(&b->act);
             }
@@ -1954,7 +1954,7 @@ void bulletUpdateAll(void) {
             }
         }
         for (i = 0; i < gBulletKinds[b->kind].count; i++) {
-            b->sub[i].unk0C = b->act.unk34;
+            b->sub[i].pos = b->act.unk34;
         }
         if (b->act.unk22 == 0) {
             bulletFree(b);
@@ -1964,14 +1964,14 @@ void bulletUpdateAll(void) {
         if (gBulletKinds[b->kind].trailPtcl != 0x18) {
             o = func_801B66D4(gBulletKinds[b->kind].trailPtcl, &b->act.unk40, &D_801ED3C4, 0, 0);
             if (o != NULL) {
-                o->unkE8.unk1D = D_801F19C0[b->effect + 1].r2;
-                o->unkE8.unk1E = D_801F19C0[b->effect + 1].g2;
-                o->unkE8.unk1F = D_801F19C0[b->effect + 1].b2;
+                o->unkE8.r = D_801F19C0[b->effect + 1].r2;
+                o->unkE8.g = D_801F19C0[b->effect + 1].g2;
+                o->unkE8.b = D_801F19C0[b->effect + 1].b2;
                 if (b->kind == 0x1A) {
-                    o->unkE8.unk18 = o->unkE8.unk18 * 5;
-                    o->unkE8.unk1A = o->unkE8.unk1A * 5;
-                    o->unkE8.unk24.desc.unk08 = o->unkE8.unk24.desc.unk08 * 5;
-                    o->unkE8.unk24.desc.unk0A = o->unkE8.unk24.desc.unk0A * 5;
+                    o->unkE8.scaleX = o->unkE8.scaleX * 5;
+                    o->unkE8.scaleY = o->unkE8.scaleY * 5;
+                    o->unkE8.anim.desc.scaleStart = o->unkE8.anim.desc.scaleStart * 5;
+                    o->unkE8.anim.desc.scaleEnd = o->unkE8.anim.desc.scaleEnd * 5;
                 }
             }
         }
@@ -2088,8 +2088,8 @@ void bulletHit(Bullet *b, Actor *t) {
                     p->unk20.z = -1.0f;
                     vec3RotateQuat(&p->unk20, &p->unk20, &gPlayerActor.unk9C);
                     func_801A69F8(p);
-                    if (D_80269F40[0] != NULL) {
-                        D_80269F40[0]->unk26 = 200;
+                    if (gFgObjs[0] != NULL) {
+                        gFgObjs[0]->unk26 = 200;
                     }
                     return;
                 } else {
@@ -2181,10 +2181,10 @@ void bulletFindTarget(Bullet *b, Vec3f *pos) {
             for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
                 for (p = g->list.sentinel.next; p != &g->list.sentinel; p = p->next) {
                     if (p->unk0D != 0) {
-                        d = vec3DistSq(&p->unk18.unk0C, &gPlayerActor.unk34);
+                        d = vec3DistSq(&p->unk18.pos, &gPlayerActor.unk34);
                         if (d < best) {
                             best = d;
-                            b->target = (Actor *)&p->unk18.unk0C;
+                            b->target = (Actor *)&p->unk18.pos;
                         }
                     }
                 }
@@ -2375,8 +2375,8 @@ void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3) {
     Pcl *p = func_801B66D4(arg0, arg1, arg2, 0, 0);
 
     if (p != NULL) {
-        p->unkE8.unk24.unk10 = 0xF;
-        p->unkE8.unk24.desc.unk0E = 0xF;
+        p->unkE8.anim.life = 0xF;
+        p->unkE8.anim.desc.life = 0xF;
         p->act.unk28 = p->act.unk28 | 1;
         p->act.unk34.y = p->act.unk34.y - 5.0f;
     }
@@ -2387,29 +2387,29 @@ void bulletFlash(Vec3f *pos) {
 
     p = func_801B66D4(9, pos, &D_801ED3C4, 0, 0);
     if (p != NULL) {
-        p->unkE8.unk1D = 0;
-        p->unkE8.unk1E = 0xA0;
-        p->unkE8.unk1F = 0xFF;
-        p->unkE8.unk18 = p->unkE8.unk18 * 4;
-        p->unkE8.unk1A = p->unkE8.unk1A * 4;
-        p->unkE8.unk24.desc.unk0A = p->unkE8.unk24.desc.unk0A * 0.5;
-        p->unkE8.unk24.desc.unk05 = 5;
+        p->unkE8.r = 0;
+        p->unkE8.g = 0xA0;
+        p->unkE8.b = 0xFF;
+        p->unkE8.scaleX = p->unkE8.scaleX * 4;
+        p->unkE8.scaleY = p->unkE8.scaleY * 4;
+        p->unkE8.anim.desc.scaleEnd = p->unkE8.anim.desc.scaleEnd * 0.5;
+        p->unkE8.anim.desc.mode = 5;
         p->act.unk24 = 12;
         p->unkE6 = 12;
-        p->unkE8.unk24.unk10 = 6;
-        p->unkE8.unk24.desc.unk0E = 6;
-        p->unkE8.unk24.desc.unk08 = p->unkE8.unk24.desc.unk08 * 4;
+        p->unkE8.anim.life = 6;
+        p->unkE8.anim.desc.life = 6;
+        p->unkE8.anim.desc.scaleStart = p->unkE8.anim.desc.scaleStart * 4;
     }
     p = func_801B66D4(0xB, pos, &D_801ED3C4, (s32)&p->unkE8, 0);
     if (p != NULL) {
-        p->unkE8.unk18 = p->unkE8.unk18 * 4;
-        p->unkE8.unk1A = p->unkE8.unk1A * 4;
-        p->unkE8.unk24.desc.unk0A = p->unkE8.unk24.desc.unk0A * 0.5;
-        p->unkE8.unk24.desc.unk05 = 5;
+        p->unkE8.scaleX = p->unkE8.scaleX * 4;
+        p->unkE8.scaleY = p->unkE8.scaleY * 4;
+        p->unkE8.anim.desc.scaleEnd = p->unkE8.anim.desc.scaleEnd * 0.5;
+        p->unkE8.anim.desc.mode = 5;
         p->act.unk24 = 12;
         p->unkE6 = 12;
-        p->unkE8.unk24.unk10 = 6;
-        p->unkE8.unk24.desc.unk0E = 6;
-        p->unkE8.unk24.desc.unk08 = p->unkE8.unk24.desc.unk08 * 4;
+        p->unkE8.anim.life = 6;
+        p->unkE8.anim.desc.life = 6;
+        p->unkE8.anim.desc.scaleStart = p->unkE8.anim.desc.scaleStart * 4;
     }
 }

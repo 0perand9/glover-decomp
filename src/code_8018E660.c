@@ -444,7 +444,7 @@ void func_8018E9AC(Action *a) {
         g->unkFE = a->unk10;
         g->act.unkBC.x = g->act.unkBC.y = g->act.unkBC.z = 0.0f;
         func_801B7764(&g->act.unk34, 6, 0x13);
-        func_8014D61C(0, 0, 0xFF, 0xF5, -0x1E);
+        screenFadeSet(0, 0, 0xFF, 0xF5, -0x1E);
         break;
     case 36:
         func_8012AD30(a->unk0E);
@@ -517,7 +517,7 @@ void func_8018E9AC(Action *a) {
                 func_8015C840(&gNmes[i].actor);
                 func_801B7764(&gNmes[i].actor.unk34, 6, 0x13);
                 if (gGameState[0].level == 15) {
-                    func_8014D61C(0xFF, 0, 0, 0xF5, -0x1E);
+                    screenFadeSet(0xFF, 0, 0, 0xF5, -0x1E);
                 }
             }
         }

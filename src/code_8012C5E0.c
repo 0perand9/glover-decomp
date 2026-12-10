@@ -216,8 +216,8 @@ void func_801B760C(Vec3f *v);
 f32 atan2Table(f32 y, f32 x);
 void func_801BC43C(void);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
-void func_80114784(void);
-void func_80114740(void);
+void creditsPageDraw(void);
+void creditsPageInit(void);
 f32 func_8015B524(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol *col);
 NodeJ *func_801B5458(s32 id);
 void func_80130620(Plat *o, s32 stop);
@@ -819,7 +819,7 @@ void func_8012D478(void) {
             D_801FA840.unk90[1] = 0.2f;
         }
         if (D_801E76F0 < 4) {
-            func_8014D61C(0xFA, 0x78, 0x50, 0x104, -30);
+            screenFadeSet(0xFA, 0x78, 0x50, 0x104, -30);
         }
         if (D_801E76F0 == 0) {
             func_801B66D4(0xE, &D_801FA840.unk34, &D_801ED3C4, 0, 0);
@@ -938,8 +938,8 @@ void func_8012EFD0(void) {
         D_801E76FD = 0;
         n = 0;
         func_8014FCF8(&sp48, crcString("frankhands.bmp"), 1);
-        for (w = D_802892D8.sentinel.next; w != &D_802892D8.sentinel; w = w->next) {
-            if (w->unk08 == sp48) {
+        for (w = gSprs.sentinel.next; w != &gSprs.sentinel; w = w->next) {
+            if (w->pic == sp48) {
                 D_801FA928[n] = w;
                 n++;
             }
@@ -1111,7 +1111,7 @@ void func_8012EFD0(void) {
         func_80178134(0x42, &a->unk34, 0x78, 0x80);
     }
     if (a->unkDC->unk02 == 0 && o->ai.effectTime[0] == 0) {
-        func_80189E78(&D_801FA928[0]->unk0C, &D_801FA928[1]->unk0C, 0x96, 0xB4, 0xFA, 8, 1, 2, 1.0f, 1.0f);
+        func_80189E78(&D_801FA928[0]->pos, &D_801FA928[1]->pos, 0x96, 0xB4, 0xFA, 8, 1, 2, 1.0f, 1.0f);
         if ((gModeFrames & 1) && D_801E76F8 == 0 && vecXZDist(&D_801FA6A4->act.unk34, &gNmes[0].actor.unk34) < 150.0f) {
             if (o->sfx[0].handle == 0) {
                 func_801785E0(&o->sfx[0], 0x3C, 0x64, &D_801FA6A4->act.unk34, 0x80);
@@ -1140,7 +1140,7 @@ void func_8012EFD0(void) {
             d = 35.0f;
             if (vecXZDist(&a->unk34, &gPlayerActor.unk34) < d) {
                 D_801E76FA++;
-                func_80189E78(&D_801FA928[randInt(10) % 2]->unk0C, &gPlayerActor.unk34, 0xB4, 0xB4, 0xFA, 6, 1, 6, 1.0f, 1.0f);
+                func_80189E78(&D_801FA928[randInt(10) % 2]->pos, &gPlayerActor.unk34, 0xB4, 0xB4, 0xFA, 6, 1, 6, 1.0f, 1.0f);
                 if (D_801E76FA == 8) {
                     playerDamage(0, 1);
                     D_801E76FA = 0;
@@ -1154,7 +1154,7 @@ void func_8012EFD0(void) {
             }
             if (vecXZDist(&a->unk34, &D_8029F978.unk34) < d) {
                 D_801E76FB++;
-                func_80189E78(&D_801FA928[randInt(10) % 2]->unk0C, &D_8029F978.unk34, 0xB4, 0xB4, 0xFA, 6, 1, 6, 1.0f, 1.0f);
+                func_80189E78(&D_801FA928[randInt(10) % 2]->pos, &D_8029F978.unk34, 0xB4, 0xB4, 0xFA, 6, 1, 6, 1.0f, 1.0f);
                 if (D_801E76FB == 8) {
                     func_801B0DDC();
                     D_801E76FB = 0;
@@ -1202,15 +1202,15 @@ void func_8012EFD0(void) {
                         func_80189E78(&sp28, &gNmes[0].actor.unkD8->unk058[1].unk00, 0x96, 0x96, r, 5, 1, 6, 1.4f, 2.0f);
                     }
                     if (k == 2) {
-                        func_80189E78(&sp28, &D_801FA928[0]->unk0C, 0x96, 0x96, r, 5, 1, 6, 1.4f, 2.0f);
+                        func_80189E78(&sp28, &D_801FA928[0]->pos, 0x96, 0x96, r, 5, 1, 6, 1.4f, 2.0f);
                     }
                     if (k == 3) {
-                        func_80189E78(&sp28, &D_801FA928[1]->unk0C, 2, 0x96, r, 5, 1, 6, 1.4f, 2.0f);
+                        func_80189E78(&sp28, &D_801FA928[1]->pos, 2, 0x96, r, 5, 1, 6, 1.4f, 2.0f);
                     }
                     if (gModeFrames & 1) {
-                        func_8014D61C(0x78, 0x78, 0xFF, 0xAA, -30);
+                        screenFadeSet(0x78, 0x78, 0xFF, 0xAA, -30);
                     } else {
-                        func_8014D61C(0, 0, 0, 0x78, -30);
+                        screenFadeSet(0, 0, 0, 0x78, -30);
                     }
                     if (randInt(100) == 1) {
                         func_80178134(0x3D, &sp28, 0x78, 0x80);
@@ -1236,10 +1236,10 @@ void func_8012EFD0(void) {
             func_80177A14(gGameState[0].unk03 * 4 + 0x20 + randInt(2));
         }
         if (D_801E76FD >= 25 && D_801E76FD <= 27) {
-            func_8014D61C(0, 0, 0, 0xFF, -30);
+            screenFadeSet(0, 0, 0, 0xFF, -30);
         }
         if (D_801E76FD >= 21 && D_801E76FD <= 24) {
-            func_8014D61C(0xB4, 0xB4, 0xFF, 0xFF, -30);
+            screenFadeSet(0xB4, 0xB4, 0xFF, 0xFF, -30);
         }
         func_80178704(&o->sfx[0]);
     }
@@ -1496,7 +1496,7 @@ void func_801308A4(void) {
                     c->act.unk58.y = 6.0f;
                     bulletSetup(c, 0, 0);
                     bulletLink(c);
-                    c->sub[0].unk18 = c->sub[0].unk1A = randInt(0x38) + 0x9C;
+                    c->sub[0].scaleX = c->sub[0].scaleY = randInt(0x38) + 0x9C;
                 }
             }
         }
@@ -1515,7 +1515,7 @@ void func_801308A4(void) {
             c->act.unk58.y = 6.0f;
             bulletSetup(c, 0, 0);
             bulletLink(c);
-            c->sub[0].unk18 = c->sub[0].unk1A = randInt(0x38) + 0x9C;
+            c->sub[0].scaleX = c->sub[0].scaleY = randInt(0x38) + 0x9C;
         }
     }
     if (o->actor.unkD4->unk00 == 0 && o->actor.unkDC->unk04 == 0) {
@@ -1531,14 +1531,14 @@ void func_801308A4(void) {
         c->act.unk58.y = randInt(6) + 4;
         bulletSetup(c, 0, 0);
         bulletLink(c);
-        c->sub[0].unk18 = c->sub[0].unk1A = randInt(0x38) + 0x100;
-        c->sub[0].unk24.desc.unk08 = randInt(0x38) + 0x100;
-        c->sub[0].unk24.desc.unk0A = randInt(0x38) + 0x100;
+        c->sub[0].scaleX = c->sub[0].scaleY = randInt(0x38) + 0x100;
+        c->sub[0].anim.desc.scaleStart = randInt(0x38) + 0x100;
+        c->sub[0].anim.desc.scaleEnd = randInt(0x38) + 0x100;
         if (func_80133E24(&o->actor, 207.0f) != 0) {
             func_80178704(&o->sfx[0]);
             func_80178134(0x6A, &o->actor.unk34, 0x82, 0x80);
             func_80177A14(gGameState[0].unk03 * 4 + 0x20 + randInt(2));
-            func_8014D61C(0xC8, 0x32, 0x32, 0xC8, -0x1E);
+            screenFadeSet(0xC8, 0x32, 0x32, 0xC8, -0x1E);
             p = func_8017DBD8(&D_802904D0.sentinel, 0x14);
             p->unk38->stops[0]->pos.x = 0.0f;
             p->act.unk34.x = 0.0f;
@@ -1551,10 +1551,10 @@ void func_801308A4(void) {
                 c->act.unk58.z = randInt(0x28) - 0x14;
                 bulletSetup(c, 0, 0);
                 bulletLink(c);
-                c->sub[0].unk24.desc.unk08 = randInt(0x100) + 0xD4;
-                c->sub[0].unk24.desc.unk0A = randInt(0x38) + 0x100;
-                c->sub[1].unk24.desc.unk08 = randInt(0x100) + 0xD4;
-                c->sub[1].unk24.desc.unk0A = randInt(0x38) + 0x100;
+                c->sub[0].anim.desc.scaleStart = randInt(0x100) + 0xD4;
+                c->sub[0].anim.desc.scaleEnd = randInt(0x38) + 0x100;
+                c->sub[1].anim.desc.scaleStart = randInt(0x100) + 0xD4;
+                c->sub[1].anim.desc.scaleEnd = randInt(0x38) + 0x100;
             }
         }
     }
@@ -1613,21 +1613,21 @@ void func_80131424(void) {
                 func_8017DBA0(i)->act.unk28 |= 0x4000;
             }
         }
-        func_8010EEF8("panelback.ndo", 0.0f, 0.0f, 300.0f, 0.0f, 3.1415927f, 0.0f, 1.0f, 1.0f, 1.0f, 0);
+        fgObjCreate("panelback.ndo", 0.0f, 0.0f, 300.0f, 0.0f, 3.1415927f, 0.0f, 1.0f, 1.0f, 1.0f, 0);
     }
     if (gModeFrames == 300) {
         gPlayerActor.unk26 = 0;
     }
-    if (D_80269F40[1] != NULL && D_801FA73C == 0) {
-        D_80269F40[1]->unk34.z = MIN((gPlayerActor.unk34.z - D_8028F8E0.unk34.z) * D_801E7748, 300.0f);
-        if (D_80269F40[1]->unk34.z >= 299.0f) {
+    if (gFgObjs[1] != NULL && D_801FA73C == 0) {
+        gFgObjs[1]->unk34.z = MIN((gPlayerActor.unk34.z - D_8028F8E0.unk34.z) * D_801E7748, 300.0f);
+        if (gFgObjs[1]->unk34.z >= 299.0f) {
             D_801FA73C = 1;
         }
     }
     gPlayerActor.unkDC->unk0C = 0.0f;
     gPlayerActor.unkDC->unk4C = 0.0f;
     for (i = 0; i < D_801EC860; i++) {
-        func_8015C350(&D_80269F40[i]->unk9C, &D_80269F40[i]->unk78.x);
+        func_8015C350(&gFgObjs[i]->unk9C, &gFgObjs[i]->unk78.x);
     }
     gPlayerActor.unk58.x = gPlayerActor.unk58.y = gPlayerActor.unk58.z = 0.0f;
     gPlayerActor.unk34 = gPlayer.unk508->act.unk34;
@@ -1635,17 +1635,17 @@ void func_80131424(void) {
     func_8017DBA0(5)->act.unk9C = func_8017DBA0(2)->act.unk9C;
     if (gGameState[0].unk12 == 0 && gModeFrames > 10) {
         if (D_801FA700.next == NULL) {
-            func_8014B7F0(&D_801FA700, &D_801F0320, 0);
-            D_801FA700.unk1D = 0xFF;
-            D_801FA700.unk1E = 0xFF;
-            D_801FA700.unk1F = 0xFF;
-            D_801FA700.unk20 = 0;
-            D_801FA700.unk22 = -D_801FA700.unk08->unk0C / 2;
+            sprAnimStart(&D_801FA700, &D_801F0320, 0);
+            D_801FA700.r = 0xFF;
+            D_801FA700.g = 0xFF;
+            D_801FA700.b = 0xFF;
+            D_801FA700.a = 0;
+            D_801FA700.offsetX = -D_801FA700.pic->unk0C / 2;
             D_801FA738 = D_801E7744;
-            D_801FA700.unk23 = -D_801FA700.unk08->unk0E / 2;
-            func_8014AC1C(&D_801FA700, NULL);
+            D_801FA700.offsetY = -D_801FA700.pic->unk0E / 2;
+            sprLink(&D_801FA700, NULL);
         }
-        D_801FA700.unk20 = D_801FA700.unk20 + MIN(MAX(-20.0, ((f32)D_801FA738 - (f32)D_801FA700.unk20) / 4.0), 20.0);
+        D_801FA700.a = D_801FA700.a + MIN(MAX(-20.0, ((f32)D_801FA738 - (f32)D_801FA700.a) / 4.0), 20.0);
         if (D_801FA6FC != 0) {
             D_801FA6FC--;
         }
@@ -1664,7 +1664,7 @@ void func_80131424(void) {
         VADD(&D_801FA6D8, &D_801FA6D8, &gPlayerActor.unk34);
         vec3Combine(&D_8028F8E0.unk34, &D_8028F8E0.unk34, D_801E772C, &D_801FA6D8, 1.0f - D_801E772C);
         VADD(&D_801FA6C0, &D_801FA6C0, &D_8028F8E0.unk34);
-        D_801FA700.unk0C = D_801FA6C0;
+        D_801FA700.pos = D_801FA6C0;
         if (D_802AA708.unk00 < 3) {
             vec3Combine(&D_801FA6C0, D_8028F9C8.unk100, D_801E7730, &D_801FA6C0, 1.0f - D_801E7730);
             D_801FA6E4 = D_801FA6C0;
@@ -1678,10 +1678,10 @@ void func_80131424(void) {
             D_801FA750 = 0;
             D_801FA738 = D_801E7744;
         }
-        if (D_80269F40[0] != NULL) {
+        if (gFgObjs[0] != NULL) {
             if (D_801FA750 != 0) {
-                D_80269F40[0]->unk26 = D_80269F40[0]->unk26 + MIN(MAX(-20, (100 - D_80269F40[0]->unk26) / 4), 20);
-                col = (s8 *)D_80269F40[0]->unkC8->unk0C->unk14->unk18;
+                gFgObjs[0]->unk26 = gFgObjs[0]->unk26 + MIN(MAX(-20, (100 - gFgObjs[0]->unk26) / 4), 20);
+                col = (s8 *)gFgObjs[0]->unkC8->unk0C->unk14->unk18;
                 col[0] = sineWave(5.0f, gModeFrames, 0) * 63.0f + 192.0f;
                 col[1] = 0;
                 col[2] = 0;
@@ -1710,7 +1710,7 @@ void func_80131424(void) {
                 col[1] = sineWave(5.0f, gModeFrames, 80) * 63.0f + 192.0f;
                 col[2] = 192.0f - sineWave(6.0f, gModeFrames, 60) * 63.0f;
             } else {
-                D_80269F40[0]->unk26 = D_80269F40[0]->unk26 * 5 / 6;
+                gFgObjs[0]->unk26 = gFgObjs[0]->unk26 * 5 / 6;
             }
         }
         if (D_801FA750 == 0 && D_801F19B8 < 8 && D_801FA6FC == 0 && gPads[D_80202218].pressed[0] != 0) {
@@ -1800,13 +1800,13 @@ void func_801320E8(void) {
     if (gNmes[0].actor.unkCC->unk00 > 40.0f) {
         gNmes[0].actor.unk58.y -= 0.2;
     }
-    if (*D_801EAF00[D_801F6CB0].unk00 == ' ' || (gPad0Present != 0 && !(gGameState[0].unk54 & 1) && gGameState[0].unk5C == 0 && gGameState[0].unk0C == 0 && (padABStartPressed(D_80202218) != 0 || (gContPads[D_80202218].button & 0x8000) || (gContPads[D_80202218].button & 0x4000)))) {
+    if (*D_801EAF00[D_801F6CB0].name == ' ' || (gPad0Present != 0 && !(gGameState[0].unk54 & 1) && gGameState[0].unk5C == 0 && gGameState[0].unk0C == 0 && (padABStartPressed(D_80202218) != 0 || (gContPads[D_80202218].button & 0x8000) || (gContPads[D_80202218].button & 0x4000)))) {
         D_801EE8E4.x /= 2.0f;
         D_801EE8E4.z /= 2.0f;
         levelExitRequest(0xF, 1, 1);
     }
     if (gModeFrames > 20) {
-        func_80114784();
+        creditsPageDraw();
     }
 }
 
@@ -1832,8 +1832,8 @@ void func_80132648(void) {
     D_801EE8E4.x *= 2.0f;
     D_801EE8E4.z *= 2.0f;
     stNewLevel(0x2D);
-    func_80114740();
-    func_8014D548();
+    creditsPageInit();
+    screenFadeIn();
     gPauseBlocked = 1;
 }
 

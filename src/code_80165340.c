@@ -1120,7 +1120,7 @@ s32 playerCanEnterState(s32 state) {
  *    locals here and all in $f20; one local for the three is the same
  *    bytes.
  *  - the record at D_8029020C has a sprite (`Spr`) at +0xEC: its address
- *    goes to func_8014ACB4 / func_8014AC1C and the four sizes are at +0x18,
+ *    goes to sprUnlink / sprLink and the four sizes are at +0x18,
  *    +0x1A, +0x2C, +0x2E of it (0x80169F94..0x80169FBC).  What
  *    playerStateUpdate wrote as unk0F8 is its position, unk0EC.unk0C.
  *  - D_801EFD64 is an array of four 0x10-byte sprite sources (case 42
@@ -1800,13 +1800,13 @@ void playerSetState(s32 state) {
         D_802901FC = 0;
         gPlayerActor.unk84.y = gPlayerActor.unk78.y;
         if (D_8029020C != NULL) {
-            D_8029020C->sub[0].unk21 = 0;
-            D_8029020C->sub[0].unk18 = D_801EEC12;
-            D_8029020C->sub[0].unk1A = D_801EEC12;
-            D_8029020C->sub[0].unk24.desc.unk08 = D_801EEC12;
-            D_8029020C->sub[0].unk24.desc.unk0A = D_801EEC12;
-            func_8014ACB4(&D_8029020C->sub[0]);
-            func_8014AC1C(&D_8029020C->sub[0], NULL);
+            D_8029020C->sub[0].flags = 0;
+            D_8029020C->sub[0].scaleX = D_801EEC12;
+            D_8029020C->sub[0].scaleY = D_801EEC12;
+            D_8029020C->sub[0].anim.desc.scaleStart = D_801EEC12;
+            D_8029020C->sub[0].anim.desc.scaleEnd = D_801EEC12;
+            sprUnlink(&D_8029020C->sub[0]);
+            sprLink(&D_8029020C->sub[0], NULL);
             VSUB(&D_8029F398[0], &D_8029020C->act.unk34, &gPlayerActor.unk34);
         }
         break;
@@ -3369,7 +3369,7 @@ void playerStateUpdate(void) {
                 D_8029020C->act.unk34.x = (&D_8029F398[pick])->x + gPlayerActor.unk34.x;
                 D_8029020C->act.unk34.y = (&D_8029F398[pick])->y + gPlayerActor.unk34.y;
                 D_8029020C->act.unk34.z = (&D_8029F398[pick])->z + gPlayerActor.unk34.z;
-                D_8029020C->sub[0].unk0C = D_8029020C->act.unk34;
+                D_8029020C->sub[0].pos = D_8029020C->act.unk34;
             }
         }
         /* ODDITY: `pick` IS READ UNASSIGNED on one path (accepted for now by the
@@ -3452,7 +3452,7 @@ void playerStateUpdate(void) {
                     /* 0x8016F544/550 go to the `== 10` test at 0x8016F5C8, so that
                      * test is not inside this one. */
                     if (D_802901FC == 0 && in->unk0D != 0 && in->unk0F != 10) {
-                        if (vec3DistSq(&in->unk18.unk0C, &D_8029020C->act.unk34) <
+                        if (vec3DistSq(&in->unk18.pos, &D_8029020C->act.unk34) <
                             256.0f) {
                             in->unk0F = 10;
                             if (D_801EEC04 >= (f32)gPlayer.stateFrames) {
@@ -3463,19 +3463,19 @@ void playerStateUpdate(void) {
                     }
                     if (in->unk0F == 10) {
                         tb = (f32)gPlayer.stateFrames / (D_801EEC04 + D_801EEC04);
-                        vec3Combine(&in->unk18.unk0C, &D_8029020C->act.unk34, tb, &in->unk18.unk0C,
+                        vec3Combine(&in->unk18.pos, &D_8029020C->act.unk34, tb, &in->unk18.pos,
                                       1.0f - tb);
                         on->unkC0.x = on->unkC0.y = on->unkC0.z = 0.0f;
                         for (q = on->list.sentinel.next; q != &on->list.sentinel; q = q->next) {
-                            on->unkC0.x = on->unkC0.x + q->unk18.unk0C.x;
-                            on->unkC0.y = on->unkC0.y + q->unk18.unk0C.y;
-                            on->unkC0.z = on->unkC0.z + q->unk18.unk0C.z;
+                            on->unkC0.x = on->unkC0.x + q->unk18.pos.x;
+                            on->unkC0.y = on->unkC0.y + q->unk18.pos.y;
+                            on->unkC0.z = on->unkC0.z + q->unk18.pos.z;
                         }
                         on->unkC0.x = on->unkC0.x * (1.0f / (f32)on->list.count);
                         on->unkC0.y = on->unkC0.y * (1.0f / (f32)on->list.count);
                         on->unkC0.z = on->unkC0.z * (1.0f / (f32)on->list.count);
                         for (q = on->list.sentinel.next; q != &on->list.sentinel; q = q->next) {
-                            tc = vec3Dist(&on->unkC0, &q->unk18.unk0C);
+                            tc = vec3Dist(&on->unkC0, &q->unk18.pos);
                             if (on->unkCC < tc) { on->unkCC = tc; }
                         }
                         on->unkCC = on->unkCC + 3.0e1f;
@@ -3678,8 +3678,8 @@ void playerStateUpdate(void) {
         vec3RotateY(&sp28, &sp28, D_8028F8E0.unk78.y);
         for (i = 0; i < 2; i++) {
             if (gPlayer.thought[i] != NULL) {
-                vecXZAdd(&gPlayer.thought[i]->unk0C, &gPlayerActor.unk34, &sp28);
-                gPlayer.thought[i]->unk0C.y = gPlayerActor.unk34.y + 20.0f;
+                vecXZAdd(&gPlayer.thought[i]->pos, &gPlayerActor.unk34, &sp28);
+                gPlayer.thought[i]->pos.y = gPlayerActor.unk34.y + 20.0f;
             }
         }
         if (gPlayerActor.unkDC->unk02 >= 0x30 && gPlayerActor.unkDC->unk02 <= 0x31) {
@@ -3695,12 +3695,12 @@ void playerStateUpdate(void) {
                      * not read again; what the original had here (a variable
                      * used in code that was since removed, an inline) the ROM
                      * does not say. */
-                    sva = pp->unk24.desc.unk0A +
-                         (s16)(((1 - i) * 0x28 - (dd = pp->unk18 - 0x30)) / 2);
-                    pp->unk24.desc.unk0A = sva;
-                    pp->unk24.desc.unk08 = sva;
-                    pp->unk1A = sva;
-                    pp->unk18 = sva;
+                    sva = pp->anim.desc.scaleEnd +
+                         (s16)(((1 - i) * 0x28 - (dd = pp->scaleX - 0x30)) / 2);
+                    pp->anim.desc.scaleEnd = sva;
+                    pp->anim.desc.scaleStart = sva;
+                    pp->scaleY = sva;
+                    pp->scaleX = sva;
                 }
             }
             if (gPlayer.unk564 == 0 && D_8029F468.unk00 != 0) {
@@ -3716,8 +3716,8 @@ void playerStateUpdate(void) {
                  * (0x8017049C).  With the chain the other way round
                  * (unk18 = unk1A = ..) two instructions differ (measured). */
                 v = 1.0f;
-                gPlayer.thought[1]->unk1A = gPlayer.thought[1]->unk18 =
-                    MAX(0.0f, (f32)gPlayer.thought[1]->unk18 +
+                gPlayer.thought[1]->scaleY = gPlayer.thought[1]->scaleX =
+                    MAX(0.0f, (f32)gPlayer.thought[1]->scaleX +
                               sineWave(v, (f32)gModeFrames, 0) * 16.0f);
             }
             if (nmeAnimPassed(776.0f, &gPlayerActor) != 0) {
@@ -3743,9 +3743,9 @@ void playerStateUpdate(void) {
                 for (on = D_802993A0.sentinel.next; on != &D_802993A0.sentinel; on = on->next) {
                     for (in = on->list.sentinel.next; in != &on->list.sentinel; in = in->next) {
                         if (in->unk0D != 0 && in->unk0E != 2) {
-                            v = vec3Dist(&in->unk18.unk0C, &gPlayerActor.unk34);
+                            v = vec3Dist(&in->unk18.pos, &gPlayerActor.unk34);
                             if (v < v2) {
-                                sp28 = in->unk18.unk0C;
+                                sp28 = in->unk18.pos;
                                 v2 = v;
                             }
                         }
@@ -3925,11 +3925,11 @@ void playerStateUpdate(void) {
             for (i = 0; i < 2; i++) {
                 pq = gPlayer.thought[i];
                 if (pq != NULL) {
-                    svb = (s16)((u16)pq->unk24.desc.unk0A >> 1);
-                    pq->unk24.desc.unk0A = svb;
-                    pq->unk24.desc.unk08 = svb;
-                    pq->unk1A = svb;
-                    pq->unk18 = svb;
+                    svb = (s16)((u16)pq->anim.desc.scaleEnd >> 1);
+                    pq->anim.desc.scaleEnd = svb;
+                    pq->anim.desc.scaleStart = svb;
+                    pq->scaleY = svb;
+                    pq->scaleX = svb;
                 }
             }
             D_801ED3E0.w = gPlayerActor.unk78.y;
@@ -4233,7 +4233,7 @@ void playerUpdate(void) {
     if (gPlayerActor.unkD4->unk04 != PLAYER_STATE_LOCATE || gPlayer.deathTimer != 0) {
         for (i = 0; i < 2; i++) {
             if (gPlayer.thought[i] != NULL) {
-                func_8014ACB4(gPlayer.thought[i]);
+                sprUnlink(gPlayer.thought[i]);
                 jfree((void **)&gPlayer.thought[i]);
             }
         }
@@ -5019,7 +5019,7 @@ void playerLoseLife(void) {
         return;
     }
     if (!(D_80297BEC & 8)) {
-        func_8014E9F4(D_8028F714, D_8028F718, -4.0f, 12.0f, 1, 1);
+        debrisSpawn(D_8028F714, D_8028F718, -4.0f, 12.0f, 1, 1);
         gPlayerStats[PSTAT_LIVES]--;
         if (gPlayerStats[PSTAT_LIVES] == -1) {
             D_801E7470 = 1;
@@ -5328,13 +5328,13 @@ void func_80175560(void) {
         gPlayer.unk518->act.unkD8->unk058[0].unk1C = D_8029F978.unkD8->unk058[0].unk1C;
         gPlayer.unk518->act.unk70 = D_8029F978.unk70;
         if (gPlayerActor.unkD4->unk04 == 0xB) {
-            gPlayer.unk518->unkE8.unk1D = D_801EF46C;
-            gPlayer.unk518->unkE8.unk1E = D_801EF46D;
-            gPlayer.unk518->unkE8.unk1F = D_801EF46E;
+            gPlayer.unk518->unkE8.r = D_801EF46C;
+            gPlayer.unk518->unkE8.g = D_801EF46D;
+            gPlayer.unk518->unkE8.b = D_801EF46E;
         } else {
-            gPlayer.unk518->unkE8.unk1D = D_801EF46F;
-            gPlayer.unk518->unkE8.unk1E = D_801EF470;
-            gPlayer.unk518->unkE8.unk1F = D_801EF471;
+            gPlayer.unk518->unkE8.r = D_801EF46F;
+            gPlayer.unk518->unkE8.g = D_801EF470;
+            gPlayer.unk518->unkE8.b = D_801EF471;
         }
     }
 }
@@ -5730,7 +5730,7 @@ void playerGloveChangeUpdate(void) {
                 func_8015CB44(&gPlayerActor);
                 gPlayer.otherGlove = 1;
                 gPlayerActor.unkC8 = gNmeFrogModel;
-                func_8014D61C(0, 0xC8, 0, 0xFA, -0x1E);
+                screenFadeSet(0, 0xC8, 0, 0xFA, -0x1E);
                 *gPlayerActor.unkD0 = D_801EEB10;
                 gPlayerActor.unk70 = D_8028FBCC;
                 gPlayerActor.unk28 = gPlayerActor.unkD0->unk44;
@@ -5947,31 +5947,31 @@ void playerThoughtBubble(void *arg0) {
 
     for (i = 0; i < 2; i++) {
         if (gPlayer.thought[i] != NULL) {
-            func_8014ACB4(gPlayer.thought[i]);
+            sprUnlink(gPlayer.thought[i]);
             jfree((void **)&gPlayer.thought[i]);
         }
         gPlayer.thought[i] = jalloc(0x38, 1, "Spr");
         if (i == 1) {
-            func_8014B7F0(gPlayer.thought[i], arg0, 0);
-            gPlayer.thought[i]->unk22 = -0xE;
-            gPlayer.thought[i]->unk23 = -0x15;
+            sprAnimStart(gPlayer.thought[i], arg0, 0);
+            gPlayer.thought[i]->offsetX = -0xE;
+            gPlayer.thought[i]->offsetY = -0x15;
         } else {
-            func_8014FCF8((void **)&gPlayer.thought[i]->unk08, crcString("thought.bmp"), 1);
-            gPlayer.thought[i]->unk22 = -gPlayer.thought[i]->unk08->unk0C / 2;
-            gPlayer.thought[i]->unk23 = -gPlayer.thought[i]->unk08->unk0E / 2;
+            func_8014FCF8((void **)&gPlayer.thought[i]->pic, crcString("thought.bmp"), 1);
+            gPlayer.thought[i]->offsetX = -gPlayer.thought[i]->pic->unk0C / 2;
+            gPlayer.thought[i]->offsetY = -gPlayer.thought[i]->pic->unk0E / 2;
         }
-        gPlayer.thought[i]->unk20 = 0xFF;
-        gPlayer.thought[i]->unk21 = 1;
-        gPlayer.thought[i]->unk1D = 0xFF;
-        gPlayer.thought[i]->unk1E = 0xFF;
-        gPlayer.thought[i]->unk1F = 0xFF;
-        gPlayer.thought[i]->unk18 = 0;
-        gPlayer.thought[i]->unk1A = 0;
-        gPlayer.thought[i]->unk24.desc.unk08 = 0;
-        gPlayer.thought[i]->unk24.desc.unk0A = 0;
+        gPlayer.thought[i]->a = 0xFF;
+        gPlayer.thought[i]->flags = 1;
+        gPlayer.thought[i]->r = 0xFF;
+        gPlayer.thought[i]->g = 0xFF;
+        gPlayer.thought[i]->b = 0xFF;
+        gPlayer.thought[i]->scaleX = 0;
+        gPlayer.thought[i]->scaleY = 0;
+        gPlayer.thought[i]->anim.desc.scaleStart = 0;
+        gPlayer.thought[i]->anim.desc.scaleEnd = 0;
     }
-    func_8014AC1C(gPlayer.thought[0], NULL);
-    func_8014AC1C(gPlayer.thought[1], gPlayer.thought[0]);
+    sprLink(gPlayer.thought[0], NULL);
+    sprLink(gPlayer.thought[1], gPlayer.thought[0]);
 }
 
 /* The player's footsteps, by animation frame.  Left foot at frames 27, 69
@@ -6023,16 +6023,16 @@ void func_80177888(Vec3f *a) {
 
     p = func_801B66D4(0x16, a, &D_801ED3C4, 0, 0);
     if (p != NULL) {
-        p->unkE8.unk1E = 0;
-        p->unkE8.unk1F = 0;
-        p->unkE8.unk21 = 0;
+        p->unkE8.g = 0;
+        p->unkE8.b = 0;
+        p->unkE8.flags = 0;
         p->act.unk24 = 1;
-        p->unkE8.unk18 = D_801EEC10;
-        p->unkE8.unk1A = D_801EEC10;
-        p->unkE8.unk24.desc.unk08 = D_801EEC10;
-        p->unkE8.unk24.desc.unk0A = D_801EEC10;
-        func_8014ACB4(&p->unkE8);
-        func_8014AC1C(&p->unkE8, NULL);
+        p->unkE8.scaleX = D_801EEC10;
+        p->unkE8.scaleY = D_801EEC10;
+        p->unkE8.anim.desc.scaleStart = D_801EEC10;
+        p->unkE8.anim.desc.scaleEnd = D_801EEC10;
+        sprUnlink(&p->unkE8);
+        sprLink(&p->unkE8, NULL);
     }
 }
 

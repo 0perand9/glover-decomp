@@ -295,7 +295,7 @@ void schedEventThread(void *arg0) {
             schedBroadcast(arg0, (u8 *)arg0 + 2);
             func_801C0B70(D_80290420.handle, 0x14);
             D_801EFC90 = 0x14;
-            func_8014D4D0();
+            screenFadeOut();
             break;
         }
     }

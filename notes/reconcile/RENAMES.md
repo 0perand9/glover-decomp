@@ -501,6 +501,19 @@ CRC-32, EEPROM save, maths, text printer) and notes/names/core_modes.tsv (the
 game-mode handlers, stopDrawing/startDrawing, `Unk801E7530` -> `GameState`,
 `D_801E7530` -> `gGameState`, `GameState.unk00/unk01` -> `.mode/.level`).
 
+## 2026-12-10: names (feat/names-frontend)
+
+notes/names/frontend.tsv: the front end's state machine, fades, foreground
+objects and screens (code_8010E0D0, code_80110520, code_80112830,
+code_80114740, code_80117020, code_80118B70); the globals renamed include
+the ones include/variables.h declares (`D_801E58BC` -> `gMenuStates`,
+`D_801E58B4` -> `gMenuState`, `D_801E65C0/C4` -> `gSfxVolume`/`gMusicVolume`,
+`D_80269F40` -> `gFgObjs`, ...). The table has the evidence.
+Batch 2: the types `ObjB` -> `ScreenSpr`, `SprSlot` -> `ScreenDebris`,
+`Unk801EAF00` -> `CreditLine`; code_8014A5C0's screen sprites, world
+sprites, backdrop lists, screen fade, HUD and debris; the text printer's
+state (`D_801ED34C` -> `gTextSprite`, `D_802846F4` -> `gTextFont`, ...).
+
 ## 2026-12-10: names (feat/names-player)
 
 Applied by tools/rename.py from notes/names/player.tsv (evidence per row
