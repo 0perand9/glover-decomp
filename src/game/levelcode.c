@@ -139,7 +139,6 @@ extern Level gLevels[];
 
 extern LevelBest gBestTimes[];
 
-extern ScreenSpr D_801F92F8;
 
 
 

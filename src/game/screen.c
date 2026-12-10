@@ -229,7 +229,6 @@ static f32 D_801ED65C = 2000000.0f;
 static f32 D_801ED660 = -3000.0f;
 static f32 D_801ED664 = -3.0f;
 static f32 D_801ED668 = 1200.0f;
-extern ScreenSpr  gPadSprites[];
 extern ScreenSpr  D_80289320;
 extern ScreenSpr  D_8028DA40[];
 extern ScreenSpr  D_8028F3D0[];

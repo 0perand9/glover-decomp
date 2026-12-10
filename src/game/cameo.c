@@ -54,7 +54,6 @@
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-extern struct ScreenSpr D_801F92F8;
 
 /* This object's .data: one word, used by game.c and landload.c, not here.
  * Ownership is by position only (owner ruling 2026-12-09, second set;

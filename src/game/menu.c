@@ -115,7 +115,6 @@ static s32    sFgSwingTick;
 static u32    sLogoTick;
 static s16    sLogoScreen;
 /* The menu cursor sprite. */
-extern ScreenSpr   gMenuCursor;
 extern Unk801F1B24 gPclTex[];
 /* The stick's repeat delay. */
 static s16    sMenuStickDelay;

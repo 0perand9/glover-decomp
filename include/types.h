@@ -62,6 +62,7 @@ typedef struct Bullet Bullet;
 typedef struct BulletList BulletList;
 typedef struct TextEntry TextEntry;
 typedef struct Meter Meter;
+typedef struct Slide Slide;
 typedef struct Player Player;
 typedef struct BallState BallState;
 typedef struct GameState GameState;
