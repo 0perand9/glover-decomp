@@ -1587,7 +1587,7 @@ void fadeCreate(void) {
 /* The end-of-level screen's sliding lines (eolScn): seven records, each
  * easing to a target x from one side after a delay, overshooting and
  * settling; a line carries a sprite or turns a pair of the title boxes.
- * gEolSlideX holds the six target x. */
+ * sEolSlideX holds the six target x. */
 
 extern Slide  gEolSlides[7];
 extern ScreenSpr   D_801F9280;
