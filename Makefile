@@ -175,8 +175,7 @@ AUTO_SYMS := build/undefined_syms_auto.ld \
 #
 #   baserom.z64 --extract--> $(ASSET_DUMP)/rom_files + manifest.json
 #               --pack-----> build/assets.bin + build/assets_syms.ld
-#               --objcopy--> build/assets.o, which glover.yaml's `o` segment
-#                            places
+#               --objcopy--> build/assets.o, which the layout places
 #
 # Extraction runs once, when the manifest is missing (a clean tree, or
 # `make split`), and never over an existing dump: rom_files/ is where edits
@@ -193,6 +192,19 @@ ASSET_TOOL_PY  := $(wildcard tools/gloverassets/gloverassets/*.py)
 ASSETS_BIN     := build/assets.bin
 ASSETS_SYMS    := build/assets_syms.ld
 ASSETS_O       := build/assets.o
+
+# --- the boot code ----------------------------------------------------------
+# ROM 0x40-0x1000 is IPL3, the boot code of the cartridge's CIC-6102 lockout
+# chip: Nintendo's code, shipped on every cartridge of that CIC, checked by
+# the PIF, not part of the game and not something this project can write as
+# source. Like the assets it is extracted from your ROM, once, into a
+# gitignored directory next to $(ASSET_DUMP)/, and linked from there; an
+# existing file is never overwritten (delete it to extract again). The
+# extraction checks it is the IPL3 this ROM has.
+IPL3_DUMP ?= boot_dump
+IPL3      := $(IPL3_DUMP)/ipl3_6102.bin
+IPL3_SHA1 := b2afae246e1dab746bfb28cb346e2911965eefa1
+IPL3_O    := build/ipl3.o
 
 # -G 0 matches the -G 0 every object is compiled and assembled with. ld's own
 # default is -G 8, and the MIPS backend uses that threshold to move any COMMON
@@ -1307,6 +1319,17 @@ $(ASSETS_BIN) $(ASSETS_SYMS) &: $(ASSET_MANIFEST) FORCE
 	  if cmp -s $$f.new $$f; then rm $$f.new; else mv $$f.new $$f; echo "packed $$f"; fi; done
 
 FORCE:
+
+$(IPL3): | $(BASEROM)
+	@mkdir -p $(dir $@)
+	dd if=$(BASEROM) of=$@.new bs=64 skip=1 count=63 status=none
+	@echo "$(IPL3_SHA1)  $@.new" | sha1sum -c --quiet - || \
+	  { echo "$(BASEROM) bytes 0x40-0x1000 are not the CIC-6102 IPL3 Glover (USA) has"; rm -f $@.new; exit 1; }
+	mv $@.new $@
+
+$(IPL3_O): $(IPL3)
+	@mkdir -p $(dir $@)
+	$(OBJCOPY) -I binary -O elf32-big -B mips $< $@
 
 $(ASSETS_O): $(ASSETS_BIN)
 	$(OBJCOPY) -I binary -O elf32-big -B mips $< $@

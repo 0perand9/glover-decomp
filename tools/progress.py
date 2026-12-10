@@ -5,7 +5,8 @@ Report decompilation progress.
 Classifies every byte of the ROM's code segment by its provenance:
   C        - built from src/*.c   (decompiled)
   asm      - built from asm/*.s   (disassembled, not yet decompiled)
-  raw      - built from assets/*.bin (not yet classified at all)
+  raw      - linked verbatim from a file extracted from the ROM: the IPL3
+             boot code (boot_dump/), which is not the game's
   assets   - the asset region, packed from assets_dump/rom_files (not code)
 
 Reads the linker .map when present; otherwise falls back to counting the
@@ -75,6 +76,8 @@ CODE_SEG_END = 0xF6680  # end of the main linked segment (start of assets)
 # The asset region, packed from the extracted files (Makefile, "the asset
 # region"). Counted on its own, never as code.
 ASSETS_OBJ = "build/assets.o"
+# The CIC-6102 boot code, extracted from the ROM (Makefile, "the boot code").
+IPL3_OBJ = "build/ipl3.o"
 ASSET_DUMP = os.environ.get("ASSET_DUMP", "assets_dump")
 
 
@@ -199,7 +202,7 @@ def from_map(path):
             k = "C"
         elif obj == ASSETS_OBJ:
             k = "assets"
-        elif "/assets/" in obj:
+        elif "/assets/" in obj or obj == IPL3_OBJ:
             k = "raw"
         else:
             k = "asm"
@@ -321,8 +324,8 @@ def main():
         print(f"\n  assets: {buckets['assets']:,} B, {built}\n"
               f"   ({ASSET_DUMP}/rom_files; not code, so not in the figures above)")
     if buckets["raw"]:
-        print(f"\n  (excluded: {buckets['raw']:,} B of raw blobs -- the boot code,\n"
-              f"   linked verbatim from assets/.\n"
+        print(f"\n  (excluded: {buckets['raw']:,} B of raw blobs -- the IPL3 boot code,\n"
+              f"   extracted from the ROM into boot_dump/ and linked verbatim.\n"
               f"   ROM total {total:,} B)")
     return 0
 

@@ -25,8 +25,11 @@ Information (listed with -v):
   new       a name only the new ELF has
 
 --ignore-missing takes a regular expression for object-defined names whose
-disappearance is expected (default: splat's "<name>.NON_MATCHING" markers,
-which only its generated assembly defines). Exit status 0 when nothing moved
+disappearance is expected. The default covers splat's "<name>.NON_MATCHING"
+markers, which only its generated assembly defines, and the
+_binary_<path>_start/_end names objcopy gives a wrapped binary, which are
+spelled after the file's path and change when it moves (boot.bin to the
+extracted IPL3). Exit status 0 when nothing moved
 and nothing is missing.
 """
 import argparse
@@ -55,7 +58,7 @@ def main():
     ap.add_argument("old")
     ap.add_argument("new")
     ap.add_argument("--nm", default="mips-unknown-linux-gnu-nm")
-    ap.add_argument("--ignore-missing", default=r"\.NON_MATCHING$")
+    ap.add_argument("--ignore-missing", default=r"\.NON_MATCHING$|^_binary_")
     ap.add_argument("-v", "--verbose", action="store_true",
                     help="also list dropped and new names")
     a = ap.parse_args()

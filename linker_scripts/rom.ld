@@ -8,7 +8,7 @@
  *
  *   ROM       VRAM        size      segment
  *   000000    -              0x40   header     the cartridge header (src/header.s)
- *   000040    -             0xFC0   boot       IPL3, the CIC-6102 boot code
+ *   000040    -             0xFC0   boot       IPL3, the CIC-6102 boot code (extracted)
  *   001000    80100000       0x40   entry      crt0: clears .bss, sets the stack
  *   001040    80100040     0xC8E0   main       .rodata
  *   00D920    8010C920    0xC78B0              .text
@@ -69,13 +69,15 @@ SECTIONS
     header_VRAM_END = .;
 
     /* ---- boot: ROM 0x40, IPL3 --------------------------------------- */
+    /* Nintendo's CIC-6102 boot code, not the game's and not source: it is
+     * extracted from your ROM into boot_dump/ (Makefile, "the boot code"). */
     boot_ROM_START = __romPos;
     boot_VRAM = ADDR(.boot);
     .boot : AT(boot_ROM_START) SUBALIGN(16)
     {
         FILL(0x00000000);
         boot_DATA_START = .;
-        build/assets/boot.bin.o(.data);
+        build/ipl3.o(.data);
         boot_DATA_END = .;
         boot_DATA_SIZE = ABSOLUTE(boot_DATA_END - boot_DATA_START);
     }
