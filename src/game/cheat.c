@@ -424,16 +424,16 @@ void cheatThrow(u8 id, u8 show) {
         if (gCheatText != NULL) {
             textQueueRemove(gCheatText);
         }
-        textSetFont(0);
+        textSetFont(TEXT_FONT_BIG);
         if (gCheats[id].oneShot == 1) {
-            gCheatText = textPrint(0x140, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, gCheats[id].name, 0);
+            gCheatText = textPrint(0x140, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, gCheats[id].name, TEXT_ALIGN_LEFT);
         } else {
             if (on) {
                 sprintf(buf, "%s ON!", gCheats[id].name);
             } else {
                 sprintf(buf, "%s OFF!", gCheats[id].name);
             }
-            gCheatText = textPrint(0x140, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, buf, 0);
+            gCheatText = textPrint(0x140, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, buf, TEXT_ALIGN_LEFT);
         }
         sfxPlay(0x8E, 0x64, 0x80, 0x80);
     }
@@ -445,7 +445,7 @@ void cheatThrow(u8 id, u8 show) {
 void cheatNameScroll(void) {
     s32 centre;
 
-    textSetFont(0);
+    textSetFont(TEXT_FONT_BIG);
     centre = gCheatText->x + textWidth(gCheatText->text, gCheatText->scaleX, gCheatText->scaleY) / 2;
     if (centre > 160) {
         gCheatText->x -= MIN(MAX(1, (centre - 160) / 2), 50);
@@ -458,9 +458,9 @@ void cheatNameScroll(void) {
             gCheatText = NULL;
         }
     }
-    textSetFont(1);
-    textPrint(0x70, 200 - gCheatTextTick * 2, 0xFF, 0xFF, 0xFF, MIN(0x1FE - gCheatTextTick * sCheatFadeRate, 255), 1.0f, 1.0f, 1,
-                  sCheatCodeShown, 0);
+    textSetFont(TEXT_FONT_HELP);
+    textPrint(0x70, 200 - gCheatTextTick * 2, 0xFF, 0xFF, 0xFF, MIN(0x1FE - gCheatTextTick * sCheatFadeRate, 255), 1.0f, 1.0f, TEXT_STATE_NEW,
+                  sCheatCodeShown, TEXT_ALIGN_LEFT);
     if ((gModeFrames & 1) && gCheatTextTick >= 3) {
         debrisBurst(randInt(60) + 130, 200 - gCheatTextTick * 2, 2, DEBRIS_SPARK);
     }
@@ -499,8 +499,8 @@ void cheatCodeDraw(void) {
         }
     }
     if (gWorldFrozen != 0) {
-        textSetFont(1);
-        textPrint(0x70, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, gCheatCodeGlyphs, 0);
+        textSetFont(TEXT_FONT_HELP);
+        textPrint(0x70, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, gCheatCodeGlyphs, TEXT_ALIGN_LEFT);
     }
     if (gCheatTextTick == 0 && gCheatCodeLen != 0) {
         gCheatCodeLen = 0;

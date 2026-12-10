@@ -439,7 +439,7 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
  * playback ("setpresent"). */
 s32 setPresent(MenuInput *input, State *state) {
     stopDrawing("setpresent");
-    textSetFont(0);
+    textSetFont(TEXT_FONT_BIG);
     gGameState[0].exitFlags = 0;
     D_80201004 = 0;
     gModeFrames = 0;
@@ -487,7 +487,7 @@ void presentUpdate(void) {
  * "PRESS START" (or the no-controller message) ("setflythru"). */
 void setFlythru(void) {
     stopDrawing("setflythru");
-    textSetFont(0);
+    textSetFont(TEXT_FONT_BIG);
     gGameState[0].exitFlags = 0;
     D_80201004 = 0;
     gModeFrames = 0;
@@ -498,12 +498,12 @@ void setFlythru(void) {
     stNewLevel(LEVEL_FLYTHRU);
     screenObjAdd(&D_801F92F8, "glover.bmp", 0xA5, 0x28, 2, 0);
     if (gPad0Present == 1) {
-        D_801ED62C = textPrint(0xA0, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, gMsgPressStart[gGameState[0].language], 1);
+        D_801ED62C = textPrint(0xA0, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, gMsgPressStart[gGameState[0].language], TEXT_ALIGN_CENTER);
     } else {
-        D_801ED62C = textPrint(0xA0, 0x96, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, gMsgNoController[0], 1);
+        D_801ED62C = textPrint(0xA0, 0x96, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, gMsgNoController[0], TEXT_ALIGN_CENTER);
         if (D_80000300 == 0) {
-            D_801ED630 = textPrint(0xA0, 0xB4, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, gMsgNoController[1], 1);
-            D_801ED634 = textPrint(0xA0, 0xD2, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, gMsgNoController[2], 1);
+            D_801ED630 = textPrint(0xA0, 0xB4, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, gMsgNoController[1], TEXT_ALIGN_CENTER);
+            D_801ED634 = textPrint(0xA0, 0xD2, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, gMsgNoController[2], TEXT_ALIGN_CENTER);
         }
     }
     screenFadeIn();

@@ -239,10 +239,10 @@ void levelCodeUpdate(void) {
             break;
         }
     }
-    textSetFont(0);
+    textSetFont(TEXT_FONT_BIG);
     if (gGameState[0].level == LEVEL_CARNIVAL_BONUS) {
         sprintf(buf, "%d/%d", gCarnivalHits, gCarnivalShots);
-        textPrint(0xA0, 0xD2, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1, buf, 1);
+        textPrint(0xA0, 0xD2, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, buf, TEXT_ALIGN_CENTER);
     }
     if (gModeFrames == 0) {
         gTimeUpTimer = 0;
@@ -292,19 +292,19 @@ void levelCodeUpdate(void) {
     if (sClockPulse != 0.0f) {
         if (gModeFrames >= gClockDelay * sClockFrames - 1) {
             if (gClockDelay != 0 && gClockDelay * sClockFrames + 15 >= gModeFrames) {
-                textPrint(0xA0, 0x6E, 0xFF, 0xFF, 0xFF, 255.0f - (11.0f - sClockPulse) * 25.0f, ((10.0f - sClockPulse) / 10.0f + 1.0f) * 2.0f, ((10.0f - sClockPulse) / 10.0f + 1.0f) * 2.0f, 1, gMsgGo[gGameState[0].language], 1);
+                textPrint(0xA0, 0x6E, 0xFF, 0xFF, 0xFF, 255.0f - (11.0f - sClockPulse) * 25.0f, ((10.0f - sClockPulse) / 10.0f + 1.0f) * 2.0f, ((10.0f - sClockPulse) / 10.0f + 1.0f) * 2.0f, TEXT_STATE_NEW, gMsgGo[gGameState[0].language], TEXT_ALIGN_CENTER);
             }
             sprintf(buf, "%d:%02d", (gClock + 1) / 60, (gClock + 1) % 60);
-            textPrint(0xA0, 50.0f - (10.0f - sClockPulse) * 4.0f, 0xFF, 0xFF, 0xFF, 255.0f - (11.0f - sClockPulse) * 25.0f, (10.0f - sClockPulse) / 10.0f + 0.8, (10.0f - sClockPulse) / 10.0f + 0.8, 1, buf, 1);
+            textPrint(0xA0, 50.0f - (10.0f - sClockPulse) * 4.0f, 0xFF, 0xFF, 0xFF, 255.0f - (11.0f - sClockPulse) * 25.0f, (10.0f - sClockPulse) / 10.0f + 0.8, (10.0f - sClockPulse) / 10.0f + 0.8, TEXT_STATE_NEW, buf, TEXT_ALIGN_CENTER);
         } else {
             sprintf(buf, "%d", gClock);
-            textPrint(0xA0, 0x6E, 0xFF, 0xFF, 0xFF, 255.0f - (11.0f - sClockPulse) * 25.0f, ((10.0f - sClockPulse) / 10.0f + 1.0f) * 2.0f, ((10.0f - sClockPulse) / 10.0f + 1.0f) * 2.0f, 1, buf, 1);
+            textPrint(0xA0, 0x6E, 0xFF, 0xFF, 0xFF, 255.0f - (11.0f - sClockPulse) * 25.0f, ((10.0f - sClockPulse) / 10.0f + 1.0f) * 2.0f, ((10.0f - sClockPulse) / 10.0f + 1.0f) * 2.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_CENTER);
         }
         sClockPulse -= 1.0f;
     }
     if (gModeFrames >= gClockDelay * sClockFrames) {
         sprintf(buf, "%d:%02d", (s16)(gClock / 60), (s16)(gClock % 60));
-        textPrint(0xA0, 0x32, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1, buf, 1);
+        textPrint(0xA0, 0x32, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, buf, TEXT_ALIGN_CENTER);
     } else {
         playerLockInput(2);
         if (gClock == 1) {
@@ -312,13 +312,13 @@ void levelCodeUpdate(void) {
         } else {
             sprintf(buf, "%d", gClock - 1);
         }
-        textPrint(0xA0, 0x6E, 0xFF, 0xFF, 0xFF, 0xFF, 2.0f, 2.0f, 1, buf, 1);
+        textPrint(0xA0, 0x6E, 0xFF, 0xFF, 0xFF, 0xFF, 2.0f, 2.0f, TEXT_STATE_NEW, buf, TEXT_ALIGN_CENTER);
     }
     if (gClock == 0 && gModeFrames >= gClockDelay * sClockFrames) {
         if (gMusicSong != gGameState[0].world * 4 + 0x1E) {
             musicPlay(gGameState[0].world * 4 + 0x1E);
         }
-        textPrint(0xA0, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, MIN((f32)(sTimeUpFrames + 1 - gTimeUpTimer) / 10.0, 1.0), MIN((f32)(sTimeUpFrames + 1 - gTimeUpTimer) / 10.0, 1.0), 1, gMsgTimeUp[0][gGameState[0].language], 1);
+        textPrint(0xA0, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, MIN((f32)(sTimeUpFrames + 1 - gTimeUpTimer) / 10.0, 1.0), MIN((f32)(sTimeUpFrames + 1 - gTimeUpTimer) / 10.0, 1.0), TEXT_STATE_NEW, gMsgTimeUp[0][gGameState[0].language], TEXT_ALIGN_CENTER);
     }
     if (gTimeUpTimer != 0) {
         gTimeUpTimer--;
@@ -1546,10 +1546,10 @@ static void flythru2Update(void) {
             }
             cheatCodeDraw();
             memFill(gCheatCode, 0xFF, 8);
-            textSetFont(1);
-            textPrint(sCheatShowSlide + 160.0f, 0x6E, 0xFF, 0xFF, 0xFF, sCheatShowAlpha, 1.0f, 1.0f, 1, gCheatCodeGlyphs, 1);
-            textSetFont(0);
-            textPrint(160.0f - sCheatShowSlide, 0x87, 0xFF, 0xFF, 0xFF, sCheatShowAlpha, 1.0f, 1.0f, 1, gCheats[sCheatShowIndex].name, 1);
+            textSetFont(TEXT_FONT_HELP);
+            textPrint(sCheatShowSlide + 160.0f, 0x6E, 0xFF, 0xFF, 0xFF, sCheatShowAlpha, 1.0f, 1.0f, TEXT_STATE_NEW, gCheatCodeGlyphs, TEXT_ALIGN_CENTER);
+            textSetFont(TEXT_FONT_BIG);
+            textPrint(160.0f - sCheatShowSlide, 0x87, 0xFF, 0xFF, 0xFF, sCheatShowAlpha, 1.0f, 1.0f, TEXT_STATE_NEW, gCheats[sCheatShowIndex].name, TEXT_ALIGN_CENTER);
         }
     }
     if (gNmes[0].actor.shadow->groundDist < 20.0f && gNmes[0].actor.shadow->groundDist != -1.0f) {
@@ -1574,7 +1574,7 @@ static void flythru2Update(void) {
  * credits. */
 void setFlythr2(void) {
     stopDrawing("setflythr2");
-    textSetFont(0);
+    textSetFont(TEXT_FONT_BIG);
     gGameState[0].exitFlags = 0;
     D_80201004 = 0;
     gModeFrames = 0;
