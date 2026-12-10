@@ -63,6 +63,22 @@ enum BallStateKind {
                                * confines it (actorConfineToSphere) */
 };
 
+/* BallState.kind (gBallKind): the ball's material. Each is named after the
+ * texture ballInit loads into gBallTextures[kind]; powerUpStart turns the
+ * ball into kind (power-up - 6) for POWERUP_BOWLING..POWERUP_CBALL, and
+ * actorCollideWorld plays one bounce sound per kind. */
+enum BallMaterial {
+    BALL_KIND_NORMAL  = 0, /* "newball2.bmp"; powerUpEnd returns the ball to it */
+    BALL_KIND_BOWLING = 1, /* "bowling.bmp"; breaks PLAT_FLAG_BOWLING_BREAKS platforms (collide.c) */
+    BALL_KIND_POWER   = 2, /* "power.bmp" */
+    BALL_KIND_BEARING = 3, /* "bearing.bmp" */
+    BALL_KIND_BEACH   = 4, /* "beach.bmp" */
+    BALL_KIND_SNOW    = 5, /* "snow2.bmp"; POWERUP_SNOW grows the ball with this look */
+    BALL_KIND_CBALL   = 6, /* "cball.bmp", with a model of its own (ballSetKind): the fragile
+                            * ball, broken by one hit (ballHit) */
+    BALL_KIND_COUNT   = 7  /* gBallTextures[] */
+};
+
 void ballInit(void);
 void func_801AEB0C(void *frames);
 void ballHit(void);

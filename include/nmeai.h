@@ -42,6 +42,48 @@ enum NmeOp {
     NME_OP_KILL              /* 24: nmeKill */
 };
 
+/* Instr.cond: when an instruction may run, nmeConditionsMet's switch (cases
+ * in the ROM's order there). Distances are within [condMin, condMax); "the
+ * nearer" is the nearer of Glover and the ball (docs/enemies.md). */
+enum NmeCond {
+    NME_COND_BALL_NEAR,         /*  0: the ball free (no holder, not lost), at a 3D distance in range */
+    NME_COND_BALL_NEAR_XZ,      /*  1: the same on the ground plane */
+    NME_COND_GLOVER_NEAR,       /*  2: Glover not riding, not dying, in range */
+    NME_COND_GLOVER_NEAR_XZ,    /*  3 */
+    NME_COND_NEARER_NEAR,       /*  4: the nearer of the two, not held by this enemy, in range */
+    NME_COND_NEARER_NEAR_XZ,    /*  5 */
+    NME_COND_FACES_BALL,        /*  6: actorFacesActor within condMin */
+    NME_COND_FACES_GLOVER,      /*  7 */
+    NME_COND_NOT_FACING_EVERY,  /*  8: not facing the nearer, then as 9 (falls into it) */
+    NME_COND_EVERY,             /*  9: every condMin frames (gModeFrames) */
+    NME_COND_PITCH_EVERY,       /* 10: rot.x within (condMin, condMax), every unk04 frames */
+    NME_COND_PLAYER_HAS_BALL,   /* 11: playerHoldsBall */
+    NME_COND_PLAYER_NO_BALL,    /* 12 */
+    NME_COND_HOLDS_BALL,        /* 13: this enemy is gBall.owner */
+    NME_COND_NOT_HOLDS_BALL,    /* 14 */
+    NME_COND_HOLDS_GLOVER,      /* 15: this enemy is gPlayerActor.owner */
+    NME_COND_NOT_HOLDS_GLOVER,  /* 16 */
+    NME_COND_BALL_AT_ZERO,      /* 17: the ball's distance is 0 */
+    NME_COND_GLOVER_AT_ZERO,    /* 18 */
+    NME_COND_OUT_OF_BOUNDS,     /* 19: outside NmeAi.bounds */
+    NME_COND_ALWAYS,            /* 20 */
+    NME_COND_NEVER,             /* 21 */
+    NME_COND_CHANCE             /* 22: randInt(1000) <= condMin */
+};
+
+/* Instr.flags: the bits whose readers show what they do (docs/enemies.md
+ * "AI programs"); the others stay numbers. */
+#define INSTR_FLAG_AT_GLOVER   0x00000040 /* "the player" of the handlers is Glover (nmeGrab, nmeFollowPlayer,
+                                           * nmeFacePlayer, nmeConditionsMet's refusals) */
+#define INSTR_FLAG_AT_BALL     0x00000080 /* ... the ball */
+#define INSTR_FLAG_AT_NEARER   0x00000100 /* ... the nearer of the two */
+#define INSTR_FLAG_IN_PLACE    0x00000800 /* a conditional runs its action once without switching program
+                                           * (nmeCheckConditionals) */
+#define INSTR_FLAG_REPEAT      0x00008000 /* the step repeats while its condition holds (nmeExecInstruction) */
+#define INSTR_FLAG_FACE_GLOVER 0x00100000 /* turned to face Glover before the opcode */
+#define INSTR_FLAG_FACE_BALL   0x00200000 /* ... the ball */
+#define INSTR_FLAG_FACE_NEARER 0x00400000 /* ... the nearer of the two */
+
 /* NmeAi.flags, the enemy's state bits; gNmeTypes[type].aiFlags is what they
  * start as. Each is named for what its readers and writers do with it. */
 #define NME_FLAG_KILLABLE       0x001   /* Glover's slam kills it (collide.c); set while it is down */
