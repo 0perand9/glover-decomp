@@ -157,10 +157,6 @@ Collect *collectNew(s16 kind, Vec3f *pos, s16 respawn, s16 time);
 void gainLife(void);
 void garibCollected(Vec3f *pos, s16 pitch, s16 sound);
 void scoreAdd(s32 points);
-/* powerUpStart(s32, s32) is not declared here yet: cameo.c, cheat.c and
- * game.c declare it (s16, s32) for themselves, which would conflict. Every
- * caller is byte-identical with the definition's (s32, s32) (measured with
- * all six respelled, 2026-12-10); ball.c, bullet.c and nmetype.c spell it so. */
 
 /* The HUD meters of src/game/screen.c; [3] is the lives readout. (collect.c) */
 extern Meter gHudMeters[];

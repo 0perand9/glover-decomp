@@ -491,8 +491,6 @@ void nmeUpdateSamtex(Nme *o) {
     }
 }
 
-void powerUpStart(s32 kind, s32 time);
-
 /* The frame of an enemy that sucks the ball in and spits it out. It puffs
  * smoke from its third sphere every third frame. Holding the ball
  * (gBallState.holder) it plays animation 9; at the end of animation 10 it

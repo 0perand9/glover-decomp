@@ -337,7 +337,6 @@ static f32 D_801F1A84 = 0.75f;
 
 extern f32 D_801F1998;
 
-void powerUpStart(s32 kind, s32 time);
 f32 sqrtf(f32 x);
 
 /* pclRingScaled (particle.h): its arg3 is an f32, and o32 puts the fourth

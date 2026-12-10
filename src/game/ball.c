@@ -143,7 +143,6 @@ static f32 sBallHoldStep = 6.0f;
 static s32 ballPushSpot(Vec3f *target, Vec3f *ahead);
 f32 sinf(f32 x);
 f32 cosf(f32 x);
-void powerUpStart(s32 kind, s32 time);
 static void ballShrink(f32 pieceSpeed, f32 targetStep, f32 radiusStep);
 int sprintf(char *dst, const char *fmt, ...);
 void quatToAxisAngle(Quat *dst, Quat *src);
