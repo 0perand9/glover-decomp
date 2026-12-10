@@ -15,14 +15,15 @@
  * LOWER boundary 0x8011AB30 -- FILL, the ".idata$5" tail described as code_80118B70.c's upper seam.
  *
  * UPPER boundary 0x8011C720 -- LANGUAGE, corroborated by FLUSH. 0x8011C720 is the start of the RSP boot
- * microcode, carved in glover.yaml as main_asmblob_8011C720: it programs
- * the RSP's coprocessor-0 registers (DMA_CACHE, DMA_DRAM,
- * DMA_READ_LENGTH, DMA_BUSY, SP_RESERVED), ends in `break 0`, and jumps to
- * IMEM addresses. cc1 cannot emit mtc0 or break, so that blob cannot be
- * part of this or any C object. Independently, func_8013A018 in the
- * already-matching code_80139D70.c stores &D_8011C720 into an OSTask with
- * &D_8011C7F0 - &D_8011C720 as its length, so both of the blob's ends are
- * named by matching C.
+ * microcode, the SDK's rspboot (src/rsp/rspboot.s, armips; glover.yaml's
+ * `o` segment rsp/rspboot): it programs the RSP's coprocessor-0 registers
+ * (SP_MEM_ADDR, SP_DRAM_ADDR, SP_RD_LEN, SP_DMA_BUSY, SP_SEMAPHORE), ends
+ * in `break 0`, and jumps to IMEM addresses. cc1 cannot emit mtc0 or
+ * break, so it cannot be part of this or any C object. Independently,
+ * func_8013A018 in the already-matching code_80139D70.c stores
+ * &rspbootTextStart into an OSTask with &rspbootTextEnd -
+ * &rspbootTextStart as its length, so both of its ends are named by
+ * matching C.
  * The last function of THIS object ends flush: jr $ra at 0x8011C718, delay
  * slot 0x8011C71C, no fill. Taken alone that would be a ~78%% bet; the
  * language argument is what makes it a proof.

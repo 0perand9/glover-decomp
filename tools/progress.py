@@ -9,6 +9,35 @@ Classifies every byte of the ROM's code segment by its provenance:
 
 Reads the linker .map when present; otherwise falls back to counting the
 sizes of the split output on disk.
+
+Two figures are printed (owner ruling of 2026-12-09, third set):
+
+  matching C coverage   C / (C + asm). The strict figure, computed exactly
+                        as it always has been.
+  excluding original    C / (C + asm - orig), where orig is the part of asm
+    assembly            that was assembly in the ORIGINAL build too, is now
+                        built from source here, and so will never become C.
+
+The rule for orig: an object is in it if it was a hand-written assembly
+object in the original and this tree builds it from assembly source. By
+linker-map object path, exactly these (ORIG_ASM_PREFIXES):
+
+  build/rsp/              the RSP microcode: rspboot, gspF3DEX_fifo,
+                          gspSprite2D, aspMain, text and DMEM data
+                          (src/rsp/*.s, armips; notes/MICROCODE.md).
+  build/sn/               SN's exception handler and debugger entry
+                          (src/sn/exception.s; notes/FUNCTION_REGIONS.md 6).
+  build/asm/libultra/     libultra's .s objects (sqrtf, bcopy, bzero,
+  build/asm/data/libultra/  exceptasm, interrupt, getsr, setsr, the cache
+                          and TLB leaves, parameters, ...) and the .data and
+                          .rodata of those objects (exceptasm, setintmask,
+                          libm_vals). Each is a .s in both SDK references,
+                          ultralib and libreultra (notes/FUNCTION_REGIONS.md 3).
+
+Not in it: linker fill and seam records (main_seam_*, pad_*), data blobs
+that C will own, and GLOBAL_ASM pragmas -- all of those are still work.
+One candidate is left out pending a ruling: asm/entry.s, the 64-byte crt0,
+which is assembly in the original too but was not in the ruling's list.
 """
 import os
 import re
@@ -16,6 +45,14 @@ import sys
 
 CODE_SEG_START = 0x1000
 CODE_SEG_END = 0xF6680  # end of the main linked segment (start of assets)
+
+# Objects that were assembly in the original (docstring: the rule).
+ORIG_ASM_PREFIXES = (
+    "build/rsp/",
+    "build/sn/",
+    "build/asm/libultra/",
+    "build/asm/data/libultra/",
+)
 
 
 def map_symbol_sizes(map_path):
@@ -84,7 +121,9 @@ def from_map(path):
     pat = re.compile(
         r"^\s*(\.[\w.\-$]+)\s*\n?\s*0x([0-9a-fA-F]+)\s+0x([0-9a-fA-F]+)\s+(\S+)", re.M
     )
-    buckets = {"C": 0, "asm": 0, "raw": 0}
+    # "orig" is a subset of "asm", not a fourth bucket: the strict figure
+    # does not change.
+    buckets = {"C": 0, "asm": 0, "raw": 0, "orig": 0}
     per_file = {}
     seen = set()  # a map can list the same input section more than once
     for m in pat.finditer(text):
@@ -111,6 +150,8 @@ def from_map(path):
         else:
             k = "asm"
         buckets[k] += size
+        if k == "asm" and obj.startswith(ORIG_ASM_PREFIXES):
+            buckets["orig"] += size
         per_file[obj] = per_file.get(obj, 0) + size
     if not any(buckets.values()):
         return None
@@ -124,7 +165,7 @@ def from_map(path):
 
 def from_disk():
     """Fallback: size split output directly."""
-    buckets = {"C": 0, "asm": 0, "raw": 0}
+    buckets = {"C": 0, "asm": 0, "raw": 0, "orig": 0}
 
     def walk(root, key, exts):
         n = 0
@@ -169,7 +210,7 @@ def main():
     # they link verbatim in any matching decomp. Progress is measured against
     # code only, which is what there is actually C to write for.
     code_total = buckets["C"] + buckets["asm"]
-    total = sum(buckets.values())
+    total = buckets["C"] + buckets["asm"] + buckets["raw"]
     if total == 0:
         print("nothing to measure yet - run 'make split' first")
         return 1
@@ -184,6 +225,12 @@ def main():
     print(f"  {'code total':<22} {'':40}  {'':6}  {code_total:>9,} B")
 
     print(f"\n  matching C coverage: {100 * buckets['C'] / code_total:.2f}% of code")
+    if buckets["orig"]:
+        rest = code_total - buckets["orig"]
+        print(f"  excluding original assembly: {100 * buckets['C'] / rest:.2f}% of {rest:,} B"
+              f"\n    ({buckets['orig']:,} B of the remaining asm was assembly in the original"
+              f"\n     and is kept as source: RSP microcode, libultra's .s objects, SN's"
+              f"\n     exception code)")
     if buckets["raw"]:
         print(f"\n  (excluded: {buckets['raw']:,} B of raw assets -- textures, audio and\n"
               f"   level data that link verbatim and are not decompilation work.\n"

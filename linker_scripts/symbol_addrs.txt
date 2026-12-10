@@ -1811,8 +1811,9 @@ aspMainDataStart = 0x801F3E00; // type:u64 size:0x2C0 defined:True
 // disassembled code references them.
 D_801F5690 = 0x801F5690;
 D_801F6010 = 0x801F6010;
-// The address names code_8010C920.c calls for three routines in
-// src/sn/exception.s, which defines them as aliases of its own names.
-func_8010D8D0 = 0x8010D8D0; // type:func defined:True
-func_8010D9B4 = 0x8010D9B4; // type:func defined:True
-func_8010D9C0 = 0x8010D9C0; // type:func defined:True
+// Three routines of src/sn/exception.s that code_8010C920.c calls. The
+// object defines them; listed so splat names the C's calls to them rather
+// than emitting func_ assignments for the addresses.
+sn_install_vectors = 0x8010D8D0; // type:func defined:True
+sn_get_sr = 0x8010D9B4; // type:func defined:True
+sn_set_sr = 0x8010D9C0; // type:func defined:True

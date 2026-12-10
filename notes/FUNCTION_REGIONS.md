@@ -200,7 +200,7 @@ range test admits code 0x409, one past the nine-entry table, and `break
 0x408`'s result in $v0 is overwritten by the common exit before the caller
 sees it.
 
-The three names code_8010C920.c calls (func_8010D8D0, func_8010D9B4,
-func_8010D9C0) stay defined, as aliases; renaming them in the C is left for a
-commit of its own. That file's header comment still says "asm/main.s".
+code_8010C920.c calls the three it uses by these names (owner ruling of
+2026-12-09, third set); the address names func_8010D8D0, func_8010D9B4 and
+func_8010D9C0 are gone.
 
