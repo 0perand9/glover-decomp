@@ -750,7 +750,7 @@ static void drawbitmap(Gfx **glp, Sprite *s, Bitmap *b,
  *
  * Named from the reset: 320x240 is the full screen, and no other function in
  * this object writes the scissor bounds except spScissor, which takes them
- * from its caller. Its own caller in the game, func_80145680.c's text
+ * from its caller. Its own caller in the game, textSetFont.c's text
  * renderer, calls it once ahead of a run of spDraw calls and spFinish once
  * after, which is the documented spInit/spDraw/spFinish sequence. */
 void spInit(Gfx **glistp) {

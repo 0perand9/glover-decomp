@@ -7,8 +7,8 @@
 /* The frame profiler: ten timers, each with up to ten start/stop samples per
  * frame, and an on-screen bar chart of the frame before. The main loop
  * (src/code_80139D70.c) resets it once a frame, brackets its phases with
- * func_801804A0 / func_80180534 ("CONTROL", "NEAR", ...) and draws it with
- * func_80180644 while the debug flag D_801EFCA0 is set.
+ * profStart / profStop ("CONTROL", "NEAR", ...) and draws it with
+ * profDraw while the debug flag D_801EFCA0 is set.
  *
  * THE OBJECT is vram 0x801802E0..0x80180A7C, all five functions. The lower
  * seam is FILL ("    729 " at 0x801802D8) and the upper one is the "_fin"
@@ -33,11 +33,11 @@ typedef struct ProfTimer {
  * 0x802978E0), defined here in address order (their first declarations;
  * COMM_IN_ORDER keeps it; the header declares neither): ten 0xA0-byte
  * timers each, flush (notes/DATA_HIGH_EXTENTS.md). */
-ProfTimer D_80296C60[10]; /* the last complete frame, which is drawn */
-ProfTimer D_802972A0[10]; /* the frame being measured */
+ProfTimer gProfLast[10]; /* the last complete frame, which is drawn */
+ProfTimer gProfCur[10]; /* the frame being measured */
 extern u32 D_80296C30;           /* osGetCount() at the top of the frame */
 extern u32 D_802586E8;           /* ticks the last frame took */
-extern Gfx *D_80202240;
+extern Gfx *gDisplayListHead;
 
 extern u32 osGetCount(void);
 extern s32 sprintf(void *buf, void *fmt, ...);
@@ -88,19 +88,19 @@ extern s32 sprintf(void *buf, void *fmt, ...);
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-void func_801802E0(void) {
+void profInit(void) {
     s32 i;
     s32 j;
 
     for (i = 0; i < 10; i++) {
-        D_802972A0[i].running = 0;
+        gProfCur[i].running = 0;
         for (j = 0; j < 10; j++) {
-            D_802972A0[i].start[j] = 0;
-            D_802972A0[i].end[j] = 0;
-            D_802972A0[i].total[j] = 0;
+            gProfCur[i].start[j] = 0;
+            gProfCur[i].end[j] = 0;
+            gProfCur[i].total[j] = 0;
         }
-        D_802972A0[i].name[0] = 0;
-        D_802972A0[i].count = 0;
+        gProfCur[i].name[0] = 0;
+        gProfCur[i].count = 0;
     }
 }
 
@@ -108,28 +108,28 @@ void func_801802E0(void) {
  * and unless one was still running the live set is cleared and stamped with
  * the frame's start time. The copy is the first arm of the if: the ROM
  * branches (bnel, 0x80180398) to `busy = 1` and falls through into the copy. */
-void func_80180370(void) {
+void profNewFrame(void) {
     s32 i;
     s32 j;
     u8 busy;
 
     busy = 0;
     for (i = 0; i < 10; i++) {
-        if (D_802972A0[i].running == 0) {
-            D_80296C60[i] = D_802972A0[i];
+        if (gProfCur[i].running == 0) {
+            gProfLast[i] = gProfCur[i];
         } else {
             busy = 1;
         }
     }
     if (busy != 1) {
         for (i = 0; i < 10; i++) {
-            D_802972A0[i].count = 0;
-            D_802972A0[i].name[0] = 0;
-            D_802972A0[i].frame = D_80296C30;
+            gProfCur[i].count = 0;
+            gProfCur[i].name[0] = 0;
+            gProfCur[i].frame = D_80296C30;
             for (j = 0; j < 10; j++) {
-                D_802972A0[i].start[j] = 0;
-                D_802972A0[i].end[j] = 0;
-                D_802972A0[i].total[j] = 0;
+                gProfCur[i].start[j] = 0;
+                gProfCur[i].end[j] = 0;
+                gProfCur[i].total[j] = 0;
             }
         }
     }
@@ -137,14 +137,14 @@ void func_80180370(void) {
 
 /* Starts timer `idx` under `name`. The sample index is an int copy of the u8
  * count: the ROM compares it signed (slti, 0x801804CC) and never masks it. */
-void func_801804A0(s32 idx, char *name) {
+void profStart(s32 idx, char *name) {
     s32 n;
 
-    n = D_802972A0[idx].count;
+    n = gProfCur[idx].count;
     if (n < 10) {
-        D_802972A0[idx].start[n] = osGetCount();
-        D_802972A0[idx].running = 1;
-        sprintf(D_802972A0[idx].name, name);
+        gProfCur[idx].start[n] = osGetCount();
+        gProfCur[idx].running = 1;
+        sprintf(gProfCur[idx].name, name);
     }
 }
 
@@ -154,21 +154,21 @@ void func_801804A0(s32 idx, char *name) {
  * one block, so cse folds 0xFFFFFFFF - x into the ROM's `nor` (0x801805D8).
  * A literal in its place does not give that: fold reassociates
  * (0xFFFFFFFF - start) + end into (end - 1) - start (66/68). */
-void func_80180534(s32 idx) {
+void profStop(s32 idx) {
     u32 max = 0xFFFFFFFF;
     s32 n;
 
-    n = D_802972A0[idx].count;
+    n = gProfCur[idx].count;
     if (n < 10) {
-        D_802972A0[idx].end[n] = osGetCount();
-        if (D_802972A0[idx].start[n] < D_802972A0[idx].end[n]) {
-            D_802972A0[idx].total[n] += D_802972A0[idx].end[n] - D_802972A0[idx].start[n];
+        gProfCur[idx].end[n] = osGetCount();
+        if (gProfCur[idx].start[n] < gProfCur[idx].end[n]) {
+            gProfCur[idx].total[n] += gProfCur[idx].end[n] - gProfCur[idx].start[n];
         } else {
-            D_802972A0[idx].total[n] += (max - D_802972A0[idx].start[n]) + D_802972A0[idx].end[n];
+            gProfCur[idx].total[n] += (max - gProfCur[idx].start[n]) + gProfCur[idx].end[n];
         }
-        D_802972A0[idx].running = 0;
+        gProfCur[idx].running = 0;
         if (n < 10) {
-            D_802972A0[idx].count++;
+            gProfCur[idx].count++;
         }
     }
 }
@@ -183,7 +183,7 @@ void func_80180534(s32 idx) {
  *  - `max` is initialised where it is declared. 0x80180654 loads -1 into $s3
  *    in the entry block, ahead of the test of D_801EFCA0, and the wrap arm at
  *    0x80180948 subtracts from that register; a literal there folds away (as
- *    in func_80180534 above) and no pass moves a load up across the test.
+ *    in profStop above) and no pass moves a load up across the test.
  *    The fill colour at 0x801807B8 is the literal and shares the register by
  *    cse.
  *  - `x`, `y` and `y2` are variables assigned after the scale lines, which
@@ -198,7 +198,7 @@ void func_80180534(s32 idx) {
  *  - the offset is one expression: written as an if/else into a temporary
  *    that is then divided it is 237/270 by LCS where the ?: is 265 (both
  *    measured with x and y still ahead of the scale lines). */
-void func_80180644(void) {
+void profDraw(void) {
     u32 max = 0xFFFFFFFF;
     s32 x;
     s32 y;
@@ -209,52 +209,52 @@ void func_80180644(void) {
     u32 off;
 
     if (D_801EFCA0 != 0) {
-        gDPPipeSync(D_80202240++);
-        gDPSetRenderMode(D_80202240++, 0x0F0A4000); /* G_RM_OPA_SURF, G_RM_OPA_SURF2 */
-        gDPPipeSync(D_80202240++);
-        gDPSetCycleType(D_80202240++, 0x00300000);  /* G_CYC_FILL */
-        gDPSetFillColor(D_80202240++, 0xFFFFFFFF);
-        gDPFillRectangle(D_80202240++, 100, 30, 101, 195);
-        gDPFillRectangle(D_80202240++, D_802586E8 / 10000 + 100, 30, D_802586E8 / 10000 + 101, 195);
-        gDPFillRectangle(D_80202240++, D_802586E8 / 20000 + 100, 30, D_802586E8 / 20000 + 101, 195);
-        gDPFillRectangle(D_80202240++, D_802586E8 + 100, 30, D_802586E8 + 101, 195);
+        gDPPipeSync(gDisplayListHead++);
+        gDPSetRenderMode(gDisplayListHead++, 0x0F0A4000); /* G_RM_OPA_SURF, G_RM_OPA_SURF2 */
+        gDPPipeSync(gDisplayListHead++);
+        gDPSetCycleType(gDisplayListHead++, 0x00300000);  /* G_CYC_FILL */
+        gDPSetFillColor(gDisplayListHead++, 0xFFFFFFFF);
+        gDPFillRectangle(gDisplayListHead++, 100, 30, 101, 195);
+        gDPFillRectangle(gDisplayListHead++, D_802586E8 / 10000 + 100, 30, D_802586E8 / 10000 + 101, 195);
+        gDPFillRectangle(gDisplayListHead++, D_802586E8 / 20000 + 100, 30, D_802586E8 / 20000 + 101, 195);
+        gDPFillRectangle(gDisplayListHead++, D_802586E8 + 100, 30, D_802586E8 + 101, 195);
         x = 100;
         y = 30;
         y2 = 35;
         for (i = 0; i < 10; i++) {
-            for (j = 0; j < D_80296C60[i].count; j++) {
-                if (D_80296C60[i].start[j] != 0) {
-                    gDPPipeSync(D_80202240++);
+            for (j = 0; j < gProfLast[i].count; j++) {
+                if (gProfLast[i].start[j] != 0) {
+                    gDPPipeSync(gDisplayListHead++);
                     switch (j & 3) {
                     case 0:
-                        gDPSetFillColor(D_80202240++, 0xF001F001);
+                        gDPSetFillColor(gDisplayListHead++, 0xF001F001);
                         break;
                     case 1:
-                        gDPSetFillColor(D_80202240++, 0x07810781);
+                        gDPSetFillColor(gDisplayListHead++, 0x07810781);
                         break;
                     case 2:
-                        gDPSetFillColor(D_80202240++, 0x003D003D);
+                        gDPSetFillColor(gDisplayListHead++, 0x003D003D);
                         break;
                     case 3:
-                        gDPSetFillColor(D_80202240++, 0xF783F783);
+                        gDPSetFillColor(gDisplayListHead++, 0xF783F783);
                         break;
                     }
-                    len = D_80296C60[i].total[j] / 20000;
-                    off = ((D_80296C60[i].start[j] > D_80296C60[i].frame)
-                               ? D_80296C60[i].start[j] - D_80296C60[i].frame
-                               : (max - D_80296C60[i].frame) + D_80296C60[i].start[j]) / 20000;
+                    len = gProfLast[i].total[j] / 20000;
+                    off = ((gProfLast[i].start[j] > gProfLast[i].frame)
+                               ? gProfLast[i].start[j] - gProfLast[i].frame
+                               : (max - gProfLast[i].frame) + gProfLast[i].start[j]) / 20000;
                     len += 100;
                     if (D_801EFCA0 != 0) {
-                        gDPFillRectangle(D_80202240++, x + off, y, len + off, y2);
+                        gDPFillRectangle(gDisplayListHead++, x + off, y, len + off, y2);
                     }
                 }
             }
             y += 16;
             y2 += 16;
         }
-        gDPPipeSync(D_80202240++);
-        gDPSetCycleType(D_80202240++, 0);           /* G_CYC_1CYCLE */
-        gDPPipeSync(D_80202240++);
-        gDPSetRenderMode(D_80202240++, 0x00552078); /* G_RM_AA_ZB_OPA_SURF, G_RM_AA_ZB_OPA_SURF2 */
+        gDPPipeSync(gDisplayListHead++);
+        gDPSetCycleType(gDisplayListHead++, 0);           /* G_CYC_1CYCLE */
+        gDPPipeSync(gDisplayListHead++);
+        gDPSetRenderMode(gDisplayListHead++, 0x00552078); /* G_RM_AA_ZB_OPA_SURF, G_RM_AA_ZB_OPA_SURF2 */
     }
 }

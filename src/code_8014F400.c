@@ -57,7 +57,7 @@ s32 D_8028F814;
  *    functions touch. Evaluated over every global referenced in
  *    [0x8014F400, 0x80155B90), the straddle count is 5 at 0x8014FE88 and
  *    3 at 0x80150110, and the three that remain are cross-file plumbing
- *    that straddles every candidate in the window: D_8025D578 (the shared
+ *    that straddles every candidate in the window: gDebugBuf (the shared
  *    error-message buffer TU_MAP already identifies as a genuine cross-file
  *    global), D_802846F8, and D_B02607C0, which is a cart-domain hardware
  *    address and not an object-owned global at all. 0x80150110 is the
@@ -217,7 +217,7 @@ extern Vtx *D_80269F3C;
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
-extern Gfx *D_80202240;
+extern Gfx *gDisplayListHead;
 
 
 
@@ -392,28 +392,28 @@ void func_8014F510(s32 arg0) {
         sprintf(D_802846F8, D_80106764);
         break;
     default:
-        func_80139D70(sprintf(D_8025D578, D_80106778));
-        func_80139D94(D_80106790);
+        debugPrint(sprintf(gDebugBuf, D_80106778));
+        debugCrash(D_80106790);
         break;
     }
     sp1C = sp18 - sp14;
     if (arg0 != 10) {
-        sp10 = (s32 *)func_8013FCDC(func_80141C2C(sp14, sp18), 0, D_801067A4);
+        sp10 = (s32 *)jalloc(DMAGetSize(sp14, sp18), 0, D_801067A4);
     } else {
         sp10 = D_800DD030;
     }
-    func_80141DD8((s32)sp10, sp14, sp18);
+    DMAMemory((s32)sp10, sp14, sp18);
     if (sp10 != 0) {
-        func_80139D70(sprintf(D_8025D578, D_801067AC, D_802846F8, sp1C));
+        debugPrint(sprintf(gDebugBuf, D_801067AC, D_802846F8, sp1C));
     } else {
-        func_80139D70(sprintf(D_8025D578, D_801067CC, D_802846F8));
+        debugPrint(sprintf(gDebugBuf, D_801067CC, D_802846F8));
         return;
     }
     if (arg0 != 10) {
         while (D_8028F7D8[++sp20].unk04 != 0) {
         }
         if (sp20 >= 5) {
-            func_80139D70(sprintf(D_8025D578, D_801067EC));
+            debugPrint(sprintf(gDebugBuf, D_801067EC));
             return;
         }
     }
@@ -461,8 +461,8 @@ void func_8014FCF8(void **out, s32 key, s32 verbose) {
     }
     *out = NULL;
     if (verbose != 0) {
-        func_80139D70(sprintf(
-            D_8025D578,
+        debugPrint(sprintf(
+            gDebugBuf,
             /* The bytes after the NUL are this file's rodata tail: the ROM has
              * them immediately after the string with no padding, so they must
              * belong to the same object. printf stops at the NUL. */

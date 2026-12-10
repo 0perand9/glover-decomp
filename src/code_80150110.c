@@ -119,7 +119,7 @@ extern Vtx *D_80269F3C;
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
-extern Gfx *D_80202240;
+extern Gfx *gDisplayListHead;
 
 extern u8 D_80106864[];
 
@@ -267,7 +267,7 @@ void func_8015092C(Obj *arg0, s32 arg1) {
             if (arg0->unk14->unk10 != 0) {
                 arg0->unk14->unk10 = func_80150110(arg0->unk14->unk10, arg1);
                 sprintf(buf, D_801068B4, D_801ED670++);
-                arg0->unk14->unk14 = func_8013FCDC(arg0->unk14->unk00 * 12, 1, buf);
+                arg0->unk14->unk14 = jalloc(arg0->unk14->unk00 * 12, 1, buf);
                 memcpy((void *) arg0->unk14->unk14, (void *) arg0->unk14->unk10, arg0->unk14->unk00 * 12);
             }
             if (arg0->unk14->unk1C != 0) {
@@ -620,20 +620,20 @@ void func_80150EA4(s32 arg0) {
         sprintf(D_802846F8, "TITLE_BANK");
         break;
     default:
-        func_80139D70(sprintf(D_8025D578, "ERROR: no object bank specified....
+        debugPrint(sprintf(gDebugBuf, "ERROR: no object bank specified....
 "));
         for (;;) {
         }
         break;
     }
     sp1C = sp18 - sp14;
-    sp10 = func_8013FCDC(func_80141C2C(sp14, sp18), 0, "ObjBank");
-    func_80141DD8(sp10, sp14, sp18);
+    sp10 = jalloc(DMAGetSize(sp14, sp18), 0, "ObjBank");
+    DMAMemory(sp10, sp14, sp18);
     if (sp10 != 0) {
-        func_80139D70(sprintf(D_8025D578, "Loaded object bank %s (size %d)
+        debugPrint(sprintf(gDebugBuf, "Loaded object bank %s (size %d)
 ", D_802846F8, sp1C));
     } else {
-        func_80139D70(sprintf(D_8025D578, "Unable to load object bank %s
+        debugPrint(sprintf(gDebugBuf, "Unable to load object bank %s
 ", D_802846F8));
         return;
     }
@@ -643,7 +643,7 @@ void func_80150EA4(s32 arg0) {
         }
     }
     if (i >= 5) {
-        func_80139D70(sprintf(D_8025D578, "ERROR:too many object banks
+        debugPrint(sprintf(gDebugBuf, "ERROR:too many object banks
 "));
         return;
     }
@@ -716,18 +716,18 @@ void func_80151FD0(ActSkel **out, s32 key, u8 *name, s32 verbose) {
     *out = NULL;
     if (name != 0) {
         if (verbose != 0) {
-            func_80139D70(sprintf(D_8025D578, D_80106D60, name));
-            sprintf(D_801E7530[0].unk14, D_80106D78, name);
+            debugPrint(sprintf(gDebugBuf, D_80106D60, name));
+            sprintf(gGameState[0].unk14, D_80106D78, name);
         }
     } else {
-        func_80139D70(sprintf(D_8025D578, D_80106D98, key));
+        debugPrint(sprintf(gDebugBuf, D_80106D98, key));
         if (verbose != 0) {
-            sprintf(D_801E7530[0].unk14, D_80106DB8);
+            sprintf(gGameState[0].unk14, D_80106DB8);
         }
     }
     if (verbose != 0) {
         func_80155A44(D_80106DDC);
-        D_801E7530[0].unk00 = 0xD;
+        gGameState[0].unk00 = 0xD;
     }
     return;
 }
@@ -776,7 +776,7 @@ void func_80152330(void **out, s32 arg1) {
         }
     }
     *out = NULL;
-    func_80139D70(sprintf(D_8025D578, D_80106D98, arg1));
+    debugPrint(sprintf(gDebugBuf, D_80106D98, arg1));
 }
 
 
@@ -790,22 +790,22 @@ s32 func_80152498(s32 count) {
     for (i = 0; i < count; i++) {
         osInvalDCache(&size, 4);
         osWritebackDCache(&size, 4);
-        func_801D1C50(D_8025D558, 0, 0, p, &size, 4, &D_80201008);
-        osRecvMesg(&D_80201008, 0, 1);
+        func_801D1C50(gDmaIoMesg, 0, 0, p, &size, 4, &gDmaMesgQ);
+        osRecvMesg(&gDmaMesgQ, 0, 1);
         p = p + size.v;
         if (p >= D_B04D5890) {
             func_80155A44(D_80106DE4);
-            D_801E7530[0].unk00 = 0xD;
-            sprintf(D_801E7530[0].unk14, D_80106DF4);
+            gGameState[0].unk00 = 0xD;
+            sprintf(gGameState[0].unk14, D_80106DF4);
             return 0;
         }
     }
     osInvalDCache(&size, 4);
     osWritebackDCache(&size, 4);
-    func_801D1C50(D_8025D558, 0, 0, p, &size, 4, &D_80201008);
-    osRecvMesg(&D_80201008, 0, 1);
-    ret = func_8013FCDC(func_80141C2C(p, p + size.v), 1, D_80106E14);
-    func_80141DD8(ret, p, p + size.v);
+    func_801D1C50(gDmaIoMesg, 0, 0, p, &size, 4, &gDmaMesgQ);
+    osRecvMesg(&gDmaMesgQ, 0, 1);
+    ret = jalloc(DMAGetSize(p, p + size.v), 1, D_80106E14);
+    DMAMemory(ret, p, p + size.v);
     return ret;
 }
 
@@ -821,23 +821,23 @@ s32 func_801526C4(s32 count) {
     for (i = 0; i < count; i++) {
         osInvalDCache(&size, 4);
         osWritebackDCache(&size, 4);
-        func_801D1C50(D_8025D558, 0, 0, p, &size, 4, &D_80201008);
-        osRecvMesg(&D_80201008, 0, 1);
+        func_801D1C50(gDmaIoMesg, 0, 0, p, &size, 4, &gDmaMesgQ);
+        osRecvMesg(&gDmaMesgQ, 0, 1);
         p = p + size.v;
         if (p >= D_B077DE20) {
             func_80155A44(D_80106E20);
-            D_801E7530[0].unk00 = 0xD;
-            sprintf(D_801E7530[0].unk14, D_80106E2C);
+            gGameState[0].unk00 = 0xD;
+            sprintf(gGameState[0].unk14, D_80106E2C);
             return 0;
         }
     }
     osInvalDCache(&size, 4);
     osWritebackDCache(&size, 4);
-    func_801D1C50(D_8025D558, 0, 0, p, &size, 4, &D_80201008);
-    osRecvMesg(&D_80201008, 0, 1);
+    func_801D1C50(gDmaIoMesg, 0, 0, p, &size, 4, &gDmaMesgQ);
+    osRecvMesg(&gDmaMesgQ, 0, 1);
     p = p + 4;
-    ret = func_8013FCDC(size.v, 1, D_80106E4C);
-    func_80141DD8(ret, p, p + size.v);
+    ret = jalloc(size.v, 1, D_80106E4C);
+    DMAMemory(ret, p, p + size.v);
     return ret;
 }
 
@@ -872,7 +872,7 @@ void func_801528E0(MdlNode *arg0) {
     sp40 = sp20->count % 10;
     sp48 = 0;
     sp50 = sp20->unk0C;
-    sp54 = D_80202240++;
+    sp54 = gDisplayListHead++;
     sp54->w0 = 0xE7000000;
     sp54->w1 = 0;
 
@@ -896,7 +896,7 @@ void func_801528E0(MdlNode *arg0) {
             D_80269F3C = D_80269F3C + 3;
             sp14++;
         }
-        sp54 = D_80202240++;
+        sp54 = gDisplayListHead++;
         sp54->w0 = GVTXW0(10);
         sp54->w1 = (u32)sp38;
         sp1C = 0;
@@ -906,12 +906,12 @@ void func_801528E0(MdlNode *arg0) {
             }
             if (sp48 != *(arg0->unk14->unk20 + (sp1C + sp18) - 10)) {
                 sp48 = *(arg0->unk14->unk20 + (sp1C + sp18) - 10);
-                sp54 = D_80202240++;
+                sp54 = gDisplayListHead++;
                 sp54->w0 = 0xE7000000;
                 sp54->w1 = 0;
                 func_80154300(sp48);
             }
-            sp54 = D_80202240++;
+            sp54 = gDisplayListHead++;
             sp54->w0 = 0xBF000000;
             sp54->w1 = TRI1(sp1C * 3 + 2, sp1C * 3, sp1C * 3 + 1);
             sp1C++;
@@ -937,7 +937,7 @@ void func_801528E0(MdlNode *arg0) {
 
     if (sp40 != 0) {
         sp18 = sp18 - sp40;
-        sp54 = D_80202240++;
+        sp54 = gDisplayListHead++;
         sp54->w0 = GVTXW0(sp40);
         sp54->w1 = (u32)sp38;
         sp44 = 0;
@@ -948,12 +948,12 @@ void func_801528E0(MdlNode *arg0) {
             }
             if (sp48 != arg0->unk14->unk20[sp18]) {
                 sp48 = arg0->unk14->unk20[sp18];
-                sp54 = D_80202240++;
+                sp54 = gDisplayListHead++;
                 sp54->w0 = 0xE7000000;
                 sp54->w1 = 0;
                 func_80154300(sp48);
             }
-            sp54 = D_80202240++;
+            sp54 = gDisplayListHead++;
             sp54->w0 = 0xBF000000;
             sp54->w1 = TRI1(sp44++, sp44++, sp44++);
             sp18++;
@@ -995,7 +995,7 @@ void func_80153588(MdlNode *arg0) {
     sp40 = sp20->count % 10;
     sp48 = 0;
     sp50 = sp20->unk18;
-    sp54 = D_80202240++;
+    sp54 = gDisplayListHead++;
     sp54->w0 = 0xE7000000;
     sp54->w1 = 0;
 
@@ -1018,10 +1018,10 @@ void func_80153588(MdlNode *arg0) {
             D_80269F3C = D_80269F3C + 3;
             sp14++;
         }
-        sp54 = D_80202240++;
+        sp54 = gDisplayListHead++;
         sp54->w0 = GVTXW0(10);
         sp54->w1 = (u32)sp38;
-        sp54 = D_80202240++;
+        sp54 = gDisplayListHead++;
         sp54->w0 = 0xE7000000;
         sp54->w1 = 0;
         sp1C = 0;
@@ -1031,12 +1031,12 @@ void func_80153588(MdlNode *arg0) {
             }
             if (sp48 != *(arg0->unk14->unk20 + (sp1C + sp18) - 10)) {
                 sp48 = *(arg0->unk14->unk20 + (sp1C + sp18) - 10);
-                sp54 = D_80202240++;
+                sp54 = gDisplayListHead++;
                 sp54->w0 = 0xE7000000;
                 sp54->w1 = 0;
                 func_80154300(sp48);
             }
-            sp54 = D_80202240++;
+            sp54 = gDisplayListHead++;
             sp54->w0 = 0xBF000000;
             sp54->w1 = TRI1(sp1C * 3 + 2, sp1C * 3, sp1C * 3 + 1);
             sp1C++;
@@ -1061,7 +1061,7 @@ void func_80153588(MdlNode *arg0) {
 
     if (sp40 != 0) {
         sp18 = sp18 - sp40;
-        sp54 = D_80202240++;
+        sp54 = gDisplayListHead++;
         sp54->w0 = GVTXW0(sp40);
         sp54->w1 = (u32)sp38;
         sp44 = 0;
@@ -1072,19 +1072,19 @@ void func_80153588(MdlNode *arg0) {
             }
             if (sp48 != arg0->unk14->unk20[sp18]) {
                 sp48 = arg0->unk14->unk20[sp18];
-                sp54 = D_80202240++;
+                sp54 = gDisplayListHead++;
                 sp54->w0 = 0xE7000000;
                 sp54->w1 = 0;
                 func_80154300(sp48);
             }
-            sp54 = D_80202240++;
+            sp54 = gDisplayListHead++;
             sp54->w0 = 0xBF000000;
             sp54->w1 = TRI1(sp44++, sp44++, sp44++);
             sp18++;
             sp10++;
         }
     }
-    sp54 = D_80202240++;
+    sp54 = gDisplayListHead++;
     sp54->w0 = 0xE7000000;
     sp54->w1 = 0;
 }
@@ -1102,187 +1102,187 @@ void func_80154300(Src *arg0) {
     switch (arg0->unk1A) {
 
     case 2:
-        gfx = D_80202240++;
+        gfx = gDisplayListHead++;
         gfx->w0 = 0xBA000E02;
         gfx->w1 = 0;
         if (D_801EC7EC != 0) {
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xFD100000;
             gfx->w1 = arg0->unk1C;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xF5100000;
             gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (1 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xE6000000;
             gfx->w1 = 0;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xF3000000;
             gfx->w1 = 0x07000000 | ((MIN(arg0->unk0C * arg0->unk0E - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->unk0C * 2 / 8) - 1) / MAX(1, arg0->unk0C * 2 / 8)) & 0xFFF);
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xE7000000;
             gfx->w1 = 0;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xF5000000 | ((arg0->unk18 & 7) << 21) | 0x00100000 | (((arg0->unk0C * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
             gfx->w1 = 0 | 0 | (1 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (1 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xF2000000;
             gfx->w1 = 0 | (((arg0->unk0C - 1) << 2) & 0xFFF) << 12 | (((arg0->unk0E - 1) << 2) & 0xFFF);
         } else {
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xFD100000;
             gfx->w1 = arg0->unk1C;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xF5100000;
             gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (0 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xE6000000;
             gfx->w1 = 0;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xF3000000;
             gfx->w1 = 0x07000000 | ((MIN(arg0->unk0C * arg0->unk0E - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->unk0C * 2 / 8) - 1) / MAX(1, arg0->unk0C * 2 / 8)) & 0xFFF);
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xE7000000;
             gfx->w1 = 0;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xF5000000 | ((arg0->unk18 & 7) << 21) | 0x00100000 | (((arg0->unk0C * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
             gfx->w1 = 0 | 0 | (0 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (0 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xF2000000;
             gfx->w1 = 0 | (((arg0->unk0C - 1) << 2) & 0xFFF) << 12 | (((arg0->unk0E - 1) << 2) & 0xFFF);
         }
         break;
     case 1:
-        gfx = D_80202240++;
+        gfx = gDisplayListHead++;
         gfx->w0 = 0xBA000E02;
         gfx->w1 = 0x8000;
-        gfx = D_80202240++;
+        gfx = gDisplayListHead++;
         gfx->w0 = 0xFD100000;
         gfx->w1 = arg0->unk20;
-        gfx = D_80202240++;
+        gfx = gDisplayListHead++;
         gfx->w0 = 0xE8000000;
         gfx->w1 = 0;
-        gfx = D_80202240++;
+        gfx = gDisplayListHead++;
         gfx->w0 = 0xF5000100;
         gfx->w1 = 0x07000000;
-        gfx = D_80202240++;
+        gfx = gDisplayListHead++;
         gfx->w0 = 0xE6000000;
         gfx->w1 = 0;
-        gfx = D_80202240++;
+        gfx = gDisplayListHead++;
         gfx->w0 = 0xF0000000;
         gfx->w1 = 0x073FC000;
-        gfx = D_80202240++;
+        gfx = gDisplayListHead++;
         gfx->w0 = 0xE7000000;
         gfx->w1 = 0;
         if (D_801EC7EC != 0) {
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xFD100000;
             gfx->w1 = arg0->unk1C;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xF5100000;
             gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (1 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xE6000000;
             gfx->w1 = 0;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xF3000000;
             gfx->w1 = 0x07000000 | ((MIN(((arg0->unk0C * arg0->unk0E + 1) >> 1) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->unk0C / 8) - 1) / MAX(1, arg0->unk0C / 8)) & 0xFFF);
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xE7000000;
             gfx->w1 = 0;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xF5000000 | ((arg0->unk18 & 7) << 21) | 0x00080000 | (((arg0->unk0C + 7) >> 3) & 0x1FF) << 9 | 0;
             gfx->w1 = 0 | 0 | (1 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (1 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xF2000000;
             gfx->w1 = 0 | (((arg0->unk0C - 1) << 2) & 0xFFF) << 12 | (((arg0->unk0E - 1) << 2) & 0xFFF);
         } else {
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xFD100000;
             gfx->w1 = arg0->unk1C;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xF5100000;
             gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (0 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xE6000000;
             gfx->w1 = 0;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xF3000000;
             gfx->w1 = 0x07000000 | ((MIN(((arg0->unk0C * arg0->unk0E + 1) >> 1) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->unk0C / 8) - 1) / MAX(1, arg0->unk0C / 8)) & 0xFFF);
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xE7000000;
             gfx->w1 = 0;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xF5000000 | ((arg0->unk18 & 7) << 21) | 0x00080000 | (((arg0->unk0C + 7) >> 3) & 0x1FF) << 9 | 0;
             gfx->w1 = 0 | 0 | (0 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (0 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xF2000000;
             gfx->w1 = 0 | (((arg0->unk0C - 1) << 2) & 0xFFF) << 12 | (((arg0->unk0E - 1) << 2) & 0xFFF);
         }
         break;
     case 0:
-        gfx = D_80202240++;
+        gfx = gDisplayListHead++;
         gfx->w0 = 0xBA000E02;
         gfx->w1 = 0x8000;
-        gfx = D_80202240++;
+        gfx = gDisplayListHead++;
         gfx->w0 = 0xFD100000;
         gfx->w1 = arg0->unk20;
-        gfx = D_80202240++;
+        gfx = gDisplayListHead++;
         gfx->w0 = 0xE8000000;
         gfx->w1 = 0;
-        gfx = D_80202240++;
+        gfx = gDisplayListHead++;
         gfx->w0 = 0xF5000100;
         gfx->w1 = 0x07000000;
-        gfx = D_80202240++;
+        gfx = gDisplayListHead++;
         gfx->w0 = 0xE6000000;
         gfx->w1 = 0;
-        gfx = D_80202240++;
+        gfx = gDisplayListHead++;
         gfx->w0 = 0xF0000000;
         gfx->w1 = 0x0703C000;
-        gfx = D_80202240++;
+        gfx = gDisplayListHead++;
         gfx->w0 = 0xE7000000;
         gfx->w1 = 0;
         if (D_801EC7EC != 0) {
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xFD100000;
             gfx->w1 = arg0->unk1C;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xF5100000;
             gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (1 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xE6000000;
             gfx->w1 = 0;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xF3000000;
             gfx->w1 = 0x07000000 | ((MIN(((arg0->unk0C * arg0->unk0E + 3) >> 2) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->unk0C / 16) - 1) / MAX(1, arg0->unk0C / 16)) & 0xFFF);
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xE7000000;
             gfx->w1 = 0;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xF5000000 | ((arg0->unk18 & 7) << 21) | 0x00000000 | (((arg0->unk0C / 2 + 7) >> 3) & 0x1FF) << 9 | 0;
             gfx->w1 = 0 | 0 | (1 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (1 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xF2000000;
             gfx->w1 = 0 | (((arg0->unk0C - 1) << 2) & 0xFFF) << 12 | (((arg0->unk0E - 1) << 2) & 0xFFF);
         } else {
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xFD100000;
             gfx->w1 = arg0->unk1C;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xF5100000;
             gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (0 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xE6000000;
             gfx->w1 = 0;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xF3000000;
             gfx->w1 = 0x07000000 | ((MIN(((arg0->unk0C * arg0->unk0E + 3) >> 2) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->unk0C / 16) - 1) / MAX(1, arg0->unk0C / 16)) & 0xFFF);
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xE7000000;
             gfx->w1 = 0;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xF5000000 | ((arg0->unk18 & 7) << 21) | 0x00000000 | (((arg0->unk0C / 2 + 7) >> 3) & 0x1FF) << 9 | 0;
             gfx->w1 = 0 | 0 | (0 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (0 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xF2000000;
             gfx->w1 = 0 | (((arg0->unk0C - 1) << 2) & 0xFFF) << 12 | (((arg0->unk0E - 1) << 2) & 0xFFF);
         }
@@ -1293,7 +1293,7 @@ void func_80154300(Src *arg0) {
 
 void func_80155A44(s32 arg0) {
     if (D_801EC7A5 == 1) {
-        func_80139D70(sprintf(D_8025D578, D_80106E54, arg0));
+        debugPrint(sprintf(gDebugBuf, D_80106E54, arg0));
     }
     D_801EC7A5 = 0;
     for (;;) {
@@ -1307,7 +1307,7 @@ void func_80155A44(s32 arg0) {
 
 void func_80155AE4(s32 arg0) {
     if (D_801EC7A5 == 0) {
-        func_80139D70(sprintf(D_8025D578, D_80106E78, arg0));
+        debugPrint(sprintf(gDebugBuf, D_80106E78, arg0));
     }
     D_801EC7A5 = 1;
     for (;;) {

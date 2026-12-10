@@ -83,7 +83,7 @@ extern u8 *D_801EAB6C[];
 /* D_802903C0 is code_801779C0.c's list of the same node type; this file
  * reaches its sentinel. */
 
-extern Gfx *D_80202240;
+extern Gfx *gDisplayListHead;
 
 /* The emitter state func_801BB554 fills in and func_801BB1DC runs every frame.
  * One object, not thirteen scalars: func_801BB1DC's spawn loop reads nine of
@@ -178,10 +178,10 @@ Weather D_802AAFD8;
 #define LEN(v) sqrtf((v).x * (v).x + (v).y * (v).y + (v).z * (v).z)
 
 f32 sqrtf(f32);
-void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, u8 *text, u8 centered);
+void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, u8 *text, u8 centered);
 void func_8014AAB8(ObjB *node);
 void func_8014AB20(ObjB *node);
-f32 func_80147460(f32 y, f32 x);
+f32 atan2Table(f32 y, f32 x);
 void func_801B0DDC(void);
 void func_801B80A4(Tip *p);
 
@@ -196,7 +196,7 @@ void func_801BA84C(NodeQ *n);
 void func_801B7B40(void) {
     D_802AA918.sentinel.prev = D_802AA918.sentinel.next = &D_802AA918.sentinel;
     D_802AA918.count = 0;
-    switch (D_801E7530[0].unk56) {
+    switch (gGameState[0].unk56) {
     case 0:
         D_802AA9D8 = D_801EB538;
         break;
@@ -281,42 +281,42 @@ void func_801B7C0C(void) {
         p->unkB0++;
         if (D_801EC7D2 == 0 && p->unk14 == 0) {
             if (p->unk15 == 0) {
-                bob = func_80149724(5.0f, D_802004E0, 0) * 10.0f;
+                bob = sineWave(5.0f, D_802004E0, 0) * 10.0f;
                 p->unk78.unk18 = bob + 48.0f;
                 p->unk78.unk1A = 48.0f - bob;
-                bob = func_80149724(2.0f, p->unkB0 / 3.0f, 0);
+                bob = sineWave(2.0f, p->unkB0 / 3.0f, 0);
                 dir.x = 1.0f;
                 dir.y = -0.5f;
                 dir.z = 0.0f;
-                func_801490AC(&dir, &dir, D_802004E0);
+                vec3RotateY(&dir, &dir, D_802004E0);
                 pos = p->unk08;
                 p->unk78.unk0C.y = p->unk08.y + bob * 4.0f + 10.0f;
                 pos.y += bob;
                 if (D_802004E0 & 1) {
                     pos = p->unk78.unk0C;
-                    pos.x += func_80147000(7) - 3;
+                    pos.x += randInt(7) - 3;
                     pos.y -= 5.0f;
-                    pos.z += func_80147000(7) - 3;
+                    pos.z += randInt(7) - 3;
                     func_801B66D4(7, &pos, &dir, 0, 0);
                 }
-                if (func_80147000(0x14) == 1) {
+                if (randInt(0x14) == 1) {
                     p->unk78.unk08 = D_802AA798[1];
                 } else {
                     p->unk78.unk08 = D_802AA798[0];
                 }
                 p->unk78.unk20 = 0xF0;
             } else {
-                bob = func_80149724(10.0f, D_802004E0, 0) * 10.0f;
+                bob = sineWave(10.0f, D_802004E0, 0) * 10.0f;
                 p->unk78.unk18 = bob + 48.0f;
                 p->unk78.unk1A = 48.0f - bob;
-                p->unk78.unk20 = (func_80149724(5.0f, p->unkB0 / 3.0f, 0) + 1.0f) * 30.0f + 60.0f;
+                p->unk78.unk20 = (sineWave(5.0f, p->unkB0 / 3.0f, 0) + 1.0f) * 30.0f + 60.0f;
                 p->unk78.unk08 = D_802AA798[1];
                 p->unk2C = 0x8C;
                 p->unk2D = 0x8C;
             }
-            if ((func_80148E48(&D_802902D8.unk34, &p->unk08) < 20.0f && D_801FAA90[D_80202218].unk036[1] != 0)
-                || (D_801E7530[0].unk01 == 0 && p->unk18 == 0 && D_802004E0 == 0x14A && D_801E7530[0].unk12 != 0)
-                || (D_801E7530[0].unk01 == 9 && p->unk18 == 0 && D_802004E0 == 0x43)) {
+            if ((vec3Dist(&D_802902D8.unk34, &p->unk08) < 20.0f && D_801FAA90[D_80202218].unk036[1] != 0)
+                || (gGameState[0].unk01 == 0 && p->unk18 == 0 && D_802004E0 == 0x14A && gGameState[0].unk12 != 0)
+                || (gGameState[0].unk01 == 9 && p->unk18 == 0 && D_802004E0 == 0x43)) {
                 func_80178134(0x3B, &p->unk08, 0x64, 0xBE);
                 p->unk14 = 1;
                 p->unk15 = 1;
@@ -358,7 +358,7 @@ void func_801B80A4(Tip *p) {
     s32 i = 0;
     s32 line;
 
-    func_80145680(1);
+    textSetFont(1);
     if (p->unk16 == 0) {
         D_801EC7D2 = 1;
         D_802AA720.unk0C = 80.0f;
@@ -452,16 +452,16 @@ void func_801B80A4(Tip *p) {
     }
     i = D_801F2104;
     line = 1;
-    func_801469E4(0xA0, 0x41, 0xAA, 0xAA, 0xFF, D_801F210C, D_801F2108, D_801F2108, 1, D_801EAB6C[D_801E7530[0].unk56], 1);
+    textPrint(0xA0, 0x41, 0xAA, 0xAA, 0xFF, D_801F210C, D_801F2108, D_801F2108, 1, D_801EAB6C[gGameState[0].unk56], 1);
     while (D_802AA9D8[i].unk04 == 0) {
-        func_801469E4(0xA0, line++ * 0xF + 0x46, 0xFF, 0xFF, 0xFF, D_801F210C, D_801F2108, D_801F2108, 1, D_802AA9D8[i].unk00, 1);
+        textPrint(0xA0, line++ * 0xF + 0x46, 0xFF, 0xFF, 0xFF, D_801F210C, D_801F2108, D_801F2108, 1, D_802AA9D8[i].unk00, 1);
         i++;
     }
-    func_801469E4(0xA0, line * 0xF + 0x46, 0xFF, 0xFF, 0xFF, D_801F210C, D_801F2108, D_801F2108, 1, D_802AA9D8[i].unk00, 1);
+    textPrint(0xA0, line * 0xF + 0x46, 0xFF, 0xFF, 0xFF, D_801F210C, D_801F2108, D_801F2108, 1, D_802AA9D8[i].unk00, 1);
     if (D_802004E0 & 8) {
-        func_801469E4(0xF5, 0xBE, 0xFF, 0xFF, 0xFF, D_801F210C, D_801F2108, D_801F2108, 1, "\xA3", 1);
+        textPrint(0xF5, 0xBE, 0xFF, 0xFF, 0xFF, D_801F210C, D_801F2108, D_801F2108, 1, "\xA3", 1);
     }
-    func_80145680(0);
+    textSetFont(0);
 }
 
 /* Chained, with `next` inner: see the note on func_801A6820 in
@@ -558,7 +558,7 @@ void func_801B889C(NodeO *n) {
     }
     if (n->unk31 != 0 && D_802004E0 != 0) {
         if (n->unk20 != NULL) {
-            func_801499A0(&a, &n->unk08, &n->unk20->act.unk9C);
+            vec3RotateQuat(&a, &n->unk08, &n->unk20->act.unk9C);
             a.x += n->unk20->act.unk34.x;
             a.y += n->unk20->act.unk34.y;
             a.z += n->unk20->act.unk34.z;
@@ -566,7 +566,7 @@ void func_801B889C(NodeO *n) {
             a = n->unk08;
         }
         if (n->unk24 != NULL) {
-            func_801499A0(&b, &n->unk14, &n->unk24->act.unk9C);
+            vec3RotateQuat(&b, &n->unk14, &n->unk24->act.unk9C);
             b.x += n->unk24->act.unk34.x;
             b.y += n->unk24->act.unk34.y;
             b.z += n->unk24->act.unk34.z;
@@ -578,12 +578,12 @@ void func_801B889C(NodeO *n) {
         d.z = a.z - b.z;
         count = MIN(MAX(LEN(d) / 10.0, 5.0), 13.0);
         for (i = 0; i < 2; i++) {
-            if ((n->unk28 & 0x10) && func_80147000(10) < 3) {
+            if ((n->unk28 & 0x10) && randInt(10) < 3) {
                 red = green = blue = 0xFF;
             } else if (n->unk2F != 0) {
-                red = n->unk2C + func_80147000(n->unk2F * 2 + 1) - n->unk2F;
-                green = n->unk2D + func_80147000(n->unk2F * 2 + 1) - n->unk2F;
-                blue = n->unk2E + func_80147000(n->unk2F * 2 + 1) - n->unk2F;
+                red = n->unk2C + randInt(n->unk2F * 2 + 1) - n->unk2F;
+                green = n->unk2D + randInt(n->unk2F * 2 + 1) - n->unk2F;
+                blue = n->unk2E + randInt(n->unk2F * 2 + 1) - n->unk2F;
                 red = clamp(red);
                 green = clamp(green);
                 blue = clamp(blue);
@@ -595,7 +595,7 @@ void func_801B889C(NodeO *n) {
             func_80189E78(&a, &b, red, green, blue, count, 1, n->unk28, n->unk50, n->unk54);
         }
         if ((D_802004E0 & 1) && (n->unk28 & 0x40)) {
-            D_801E7530[0].unk0C = 0xEB;
+            gGameState[0].unk0C = 0xEB;
             if (red == 0xFF && green == 0xFF && blue == 0xFF) {
                 func_8012A738(0, 0, 0);
             } else {
@@ -615,7 +615,7 @@ void func_801B889C(NodeO *n) {
         n->unk74.y *= 0.5;
         n->unk74.z *= 0.5;
         func_80178760(&n->sfx);
-        n->sfx.unk10 = func_80149724(30.0f, D_802004E0, D_802AA794) * 10.0f + 128.0f;
+        n->sfx.unk10 = sineWave(30.0f, D_802004E0, D_802AA794) * 10.0f + 128.0f;
     }
 }
 
@@ -647,7 +647,7 @@ s32 func_801B8F84(Actor *a, Vec3f *p0, Vec3f *p1) {
     if (t < 0.0f || len < t) {
         return 0;
     }
-    func_80148CC8(&q, p0, &d, t);
+    vec3AddScaled(&q, p0, &d, t);
     d.x = a->unk34.x - q.x;
     d.y = a->unk34.y - q.y;
     d.z = a->unk34.z - q.z;
@@ -728,20 +728,20 @@ void func_801B922C(NodeN *n) {
     }
     if (n->unk0E != 0 && D_802004E0 != 0) {
         if (n->unk08 == 8) {
-            if (func_80147000(10) < 5) {
+            if (randInt(10) < 5) {
                 dir = n->unk2C;
                 dir.y += 1.0f;
                 pos = n->unk38;
-                pos.x += func_80147000(10) - 5;
-                pos.y += func_80147000(10) - 5;
-                pos.z += func_80147000(10) - 5;
+                pos.x += randInt(10) - 5;
+                pos.y += randInt(10) - 5;
+                pos.z += randInt(10) - 5;
                 func_801B66D4(0x14, &pos, &dir, 0, 0);
             }
         } else {
             b = func_801AA5BC(n->unk0C);
             if (n->unk44 != NULL) {
-                func_801499A0(&b->act.unk58, &n->unk2C, &n->unk44->act.unk9C);
-                func_801499A0(&b->act.unk34, &n->unk38, &n->unk44->act.unk9C);
+                vec3RotateQuat(&b->act.unk58, &n->unk2C, &n->unk44->act.unk9C);
+                vec3RotateQuat(&b->act.unk34, &n->unk38, &n->unk44->act.unk9C);
                 b->act.unk58.x += n->unk44->act.unk58.x;
                 b->act.unk58.y += n->unk44->act.unk58.y;
                 b->act.unk58.z += n->unk44->act.unk58.z;
@@ -753,12 +753,12 @@ void func_801B922C(NodeN *n) {
                 b->act.unk58 = n->unk2C;
             }
             if (n->unk0C != 0x12) {
-                b->act.unk58.x += (func_80147000(11) - 5) / 20.0f;
-                b->act.unk58.y += (func_80147000(11) - 5) / 20.0f;
-                b->act.unk58.z += (func_80147000(11) - 5) / 20.0f;
+                b->act.unk58.x += (randInt(11) - 5) / 20.0f;
+                b->act.unk58.y += (randInt(11) - 5) / 20.0f;
+                b->act.unk58.z += (randInt(11) - 5) / 20.0f;
             }
             func_801A96A8(b, 0, 0);
-            if (n->unk0C == 4 && D_801E7530[0].unk01 == 0xF) {
+            if (n->unk0C == 4 && gGameState[0].unk01 == 0xF) {
                 for (i = 0; i < 2; i++) {
                     b->sub[i].unk18 *= 2;
                     b->sub[i].unk1A *= 2;
@@ -769,9 +769,9 @@ void func_801B922C(NodeN *n) {
                 func_80178134(0x1B, &b->act.unk34, 0x64, 0x64);
                 func_801B66D4(0xF, &b->act.unk34, &D_801ED3C4, 0, 0);
                 for (i = 0; i < 5; i++) {
-                    dir.x = b->act.unk58.x / 2.0f + func_80147000(7) - 3.0f;
-                    dir.y = b->act.unk58.y / 2.0f + func_80147000(7) - 3.0f;
-                    dir.z = b->act.unk58.z / 2.0f + func_80147000(7) - 3.0f;
+                    dir.x = b->act.unk58.x / 2.0f + randInt(7) - 3.0f;
+                    dir.y = b->act.unk58.y / 2.0f + randInt(7) - 3.0f;
+                    dir.z = b->act.unk58.z / 2.0f + randInt(7) - 3.0f;
                     p = func_801B66D4(0x10, &b->act.unk34, &dir, 0, 0);
                     if (p != NULL) {
                         p->act.unk24 = 5;
@@ -785,7 +785,7 @@ void func_801B922C(NodeN *n) {
             b->unk163 = 0xF;
             b->unk162 = 0xF;
         }
-    } else if (n->sfx.handle != 0 && D_801E7530[0].unk01 != 0xF) {
+    } else if (n->sfx.handle != 0 && gGameState[0].unk01 != 0xF) {
         n->sfx.unk04 -= 5;
         if (n->sfx.unk04 <= 0) {
             func_80178704(&n->sfx);
@@ -882,8 +882,8 @@ void func_801B9974(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags)
     if (D_801EC7F0 == 2) {
         return;
     }
-    d = func_80148E48(D_8028F9C8.unk100, pos);
-    if (!(d < near) && D_801E7530[0].unk01 != 0x26) {
+    d = vec3Dist(D_8028F9C8.unk100, pos);
+    if (!(d < near) && gGameState[0].unk01 != 0x26) {
         return;
     }
     lo = near - d;
@@ -892,7 +892,7 @@ void func_801B9974(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags)
     hi = far - d;
     hi *= 0.2;
     hi = MIN(hi, 1000.0f);
-    if (D_801E7530[0].unk01 == 0x26) {
+    if (gGameState[0].unk01 == 0x26) {
         lo *= 5.0f;
         hi *= 5.0f;
         lo = MIN(MAX(lo, 50.0f), 800.0f);
@@ -913,7 +913,7 @@ void func_801B9974(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags)
  *  - `v` is never used. The frame is 0x30 where the code accounts for 0x20,
  *    and an aggregate local is given its slot when it is declared, used or
  *    not; what it was, beyond 9 to 16 bytes, is not recoverable;
- *  - func_80147000 takes a SIGNED int in this object: `amp` reaches it through
+ *  - randInt takes a SIGNED int in this object: `amp` reaches it through
  *    a bare trunc.w.s, where the u32 of its definition in src/code_80147000.c
  *    makes cc1 expand the float-to-unsigned sequence (13 words longer);
  *  - a vector is indexed by a random axis through the address of its first
@@ -927,10 +927,10 @@ void func_801B9C44(void) {
 
     if (D_802AA708.unk00 > 0) {
         D_802AA708.unk00--;
-        t = (func_80149724(D_802AA708.unk0C, D_802AA708.unk08, D_802004E0) + 1.0) / 2.0;
+        t = (sineWave(D_802AA708.unk0C, D_802AA708.unk08, D_802004E0) + 1.0) / 2.0;
         amp = t * D_802AA708.unk04 + (1.0f - t) * D_802AA708.unk06;
         if (D_802AA708.unk10 & 2) {
-            func_8014915C(&D_801EC7BC, &D_801EC7B0, func_80149724(D_801F2118, D_802004E0, 0) * (D_801F211C * MIN(amp, 500.0f)) / 200.0f, 2);
+            vec3RotateAxis(&D_801EC7BC, &D_801EC7B0, sineWave(D_801F2118, D_802004E0, 0) * (D_801F211C * MIN(amp, 500.0f)) / 200.0f, 2);
             if (D_802AA708.unk10 & 8) {
                 if (D_802AA708.unk00 & 1) {
                     D_8028F8E0.unk34.y += amp / (D_801F2110 * 2.0f);
@@ -940,20 +940,20 @@ void func_801B9C44(void) {
                     D_8028F9C8.unk004.unk34.y -= amp / (D_801F2110 * 2.0f);
                 }
             } else {
-                if (func_80147000(10) < 5) {
-                    (&D_8028F8E0.unk58.x)[func_80147000(3)] += amp / (D_801F2110 * 2.0f);
+                if (randInt(10) < 5) {
+                    (&D_8028F8E0.unk58.x)[randInt(3)] += amp / (D_801F2110 * 2.0f);
                 } else {
-                    (&D_8028F8E0.unk58.x)[func_80147000(3)] -= amp / (D_801F2110 * 2.0f);
+                    (&D_8028F8E0.unk58.x)[randInt(3)] -= amp / (D_801F2110 * 2.0f);
                 }
-                if (func_80147000(10) < 5) {
-                    (&D_8028F9C8.unk004.unk34.x)[func_80147000(3)] += amp / (D_801F2110 * 4.0f);
+                if (randInt(10) < 5) {
+                    (&D_8028F9C8.unk004.unk34.x)[randInt(3)] += amp / (D_801F2110 * 4.0f);
                 } else {
-                    (&D_8028F9C8.unk004.unk34.x)[func_80147000(3)] -= amp / (D_801F2110 * 4.0f);
+                    (&D_8028F9C8.unk004.unk34.x)[randInt(3)] -= amp / (D_801F2110 * 4.0f);
                 }
             }
         }
-        amp = (func_80147000(amp) - amp / 2.0f) / D_801F2114;
-        axis = func_80147000(2);
+        amp = (randInt(amp) - amp / 2.0f) / D_801F2114;
+        axis = randInt(2);
         if (axis == 1) {
             axis = 2;
         }
@@ -1025,7 +1025,7 @@ void func_801BA0E0(Vec3f *pos, f32 hitRange, f32 pushRange, Unk300 *skip, f32 ar
         }
         v = &D_802902D8.unk58;
         v->x = v->y = v->z = 0.0f;
-        func_80148D0C(v, &d, (pushRange - dist) * force);
+        vec3AccScaled(v, &d, (pushRange - dist) * force);
         func_80160728(&D_802902D8, arg4);
         if (D_802902D8.unk58.y < 12.0f) {
             D_802902D8.unk58.y = MIN(D_802902D8.unk58.y + 8.0f, 12.0f);
@@ -1037,7 +1037,7 @@ void func_801BA0E0(Vec3f *pos, f32 hitRange, f32 pushRange, Unk300 *skip, f32 ar
         if ((D_802902D8.unkD4->unk04 == 8 || D_802902D8.unkD4->unk04 == 0x15) == 0) {
             D_802902D8.unk28 |= 0x1002000;
             D_802902D8.unk84.x = 1.5707964f;
-            D_802902D8.unk84.y = func_801496C8(func_80147460(D_802902D8.unk58.x, D_802902D8.unk58.z));
+            D_802902D8.unk84.y = angleWrap(atan2Table(D_802902D8.unk58.x, D_802902D8.unk58.z));
             D_802902D8.unkD8->unk188 = 0;
         }
     }
@@ -1050,7 +1050,7 @@ void func_801BA0E0(Vec3f *pos, f32 hitRange, f32 pushRange, Unk300 *skip, f32 ar
     }
     hit = func_801BA030(&D_8029F978, pos, hitRange, &d, &dist);
     if (dist < pushRange) {
-        func_80148D0C(&D_8029F978.unk58, &d, (pushRange - dist) * force);
+        vec3AccScaled(&D_8029F978.unk58, &d, (pushRange - dist) * force);
         func_80160728(&D_8029F978, arg4);
         if (D_8029F978.unk58.y < 12.0f) {
             D_8029F978.unk58.y = MIN(D_8029F978.unk58.y + 8.0f, 12.0f);
@@ -1237,19 +1237,19 @@ void func_801BA84C(NodeQ *n) {
     }
     for (;;) {
         if (nv > 30) {
-            gSPVertex(D_80202240++, &n->unk1B0[n->unk570][i], 30, 0);
+            gSPVertex(gDisplayListHead++, &n->unk1B0[n->unk570][i], 30, 0);
             for (k = 0; k < 27; k += 2) {
-                gSP2Triangles(D_80202240++, k, k + 2, k + 1, 0, k + 1, k + 2, k + 3, 0);
+                gSP2Triangles(gDisplayListHead++, k, k + 2, k + 1, 0, k + 1, k + 2, k + 3, 0);
             }
             i += 28;
             nv -= 28;
         } else {
             if (nv != 0) {
-                gSPVertex(D_80202240++, &n->unk1B0[n->unk570][i], nv, 0);
+                gSPVertex(gDisplayListHead++, &n->unk1B0[n->unk570][i], nv, 0);
                 i += nv;
                 count = ((nv - 4) / 2 + 1) * 2;
                 for (k = 0; k < count; k += 2) {
-                    gSP2Triangles(D_80202240++, k, k + 2, k + 1, 0, k + 1, k + 2, k + 3, 0);
+                    gSP2Triangles(gDisplayListHead++, k, k + 2, k + 1, 0, k + 1, k + 2, k + 3, 0);
                 }
             }
             break;
@@ -1294,7 +1294,7 @@ void func_801BB0A4(void) {
     NodeQ *p;
 
     if (D_802AA9E0.count != 0) {
-        Gfx *g = D_80202240++;
+        Gfx *g = gDisplayListHead++;
 
         g->w0 = 0x06000000;
         g->w1 = (u32)D_801F2130;
@@ -1340,7 +1340,7 @@ void func_801BB1DC(void) {
 
     if ((D_802004E0 & 1) && D_802AAFD8.unk0F != 0) {
         D_802AAFD8.unk0F--;
-        if (func_80147000(10) & 1) {
+        if (randInt(10) & 1) {
             func_8014D61C(0xDC, 0xDC, 0xFF, 0xE6, -0x1E);
         } else {
             func_8014D61C(0, 0, 0, 0xE6, -0x1E);
@@ -1353,15 +1353,15 @@ void func_801BB1DC(void) {
         D_802AAFD8.unk04--;
     }
     if (D_802AAFD8.unk06 == 2 && D_802AAFD8.unk0F == 0) {
-        if (func_80147000(2000) < 5) {
-            D_802AAFD8.unk0F = func_80147000(5) + 5;
-            func_801793DC(0xF8, func_80147000(0x28) + 0x50, 0x80, func_80147000(0x38) + 0x64);
+        if (randInt(2000) < 5) {
+            D_802AAFD8.unk0F = randInt(5) + 5;
+            func_801793DC(0xF8, randInt(0x28) + 0x50, 0x80, randInt(0x38) + 0x64);
         }
     }
     D_802AAFD8.unk08 += D_802AAFD8.unk00;
     while (D_802AAFD8.unk08 > 0x40) {
         for (i = 0; i < D_802AAFD8.unk02; i++) {
-            s = func_8014E9F4(func_80147000(0x15E), 0, D_802AAFD8.unk10, D_802AAFD8.unk11, D_802AAFD8.unk06, 0);
+            s = func_8014E9F4(randInt(0x15E), 0, D_802AAFD8.unk10, D_802AAFD8.unk11, D_802AAFD8.unk06, 0);
             if (s == NULL) {
                 D_802AAFD8.unk08 %= 0x40;
                 return;
@@ -1382,7 +1382,7 @@ void func_801BB1DC(void) {
                 s->unk74 *= 0.5;
                 s->unk78 *= 0.5;
             }
-            s->unk8A = (s8)D_802AAFD8.unk12 + func_80147000(2);
+            s->unk8A = (s8)D_802AAFD8.unk12 + randInt(2);
             D_801F2180++;
             if (D_801F2180 == 3) {
                 D_801F2180 = 0;
@@ -1414,7 +1414,7 @@ void func_801BB5C4(Vec3f *pos, Vec3f *vel, f32 scale) {
     Pcl *p = func_801B66D4(0x15, pos, vel, 0, 0);
 
     if (p != NULL) {
-        u8 i = func_80147000(5);
+        u8 i = randInt(5);
 
         p->unkE8.unk1D = D_801F20F4[i][0];
         p->unkE8.unk1E = D_801F20F4[i][1];

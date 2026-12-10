@@ -90,7 +90,7 @@ extern u8 D_B04D58A0[], D_B0607280[];
  * each is a second symbol. Landed by owner ruling 2026-12-01. */
 extern u8 _B04D58A0SegmentRomEnd[], _B04E3EE0SegmentRomStart[];
 extern u8 D_801EC7AB;
-extern u8 D_801FFE60[];
+extern u8 gSched[];
 extern u8 D_8002DC90[];
 /* The sound effects' stream table and per-effect values: src/code_801E7760.c,
  * the text-less object above this one in .data. */
@@ -111,12 +111,12 @@ extern void func_801C0EC0(void *bank, u8 *romAddr);
 
 void func_801326F0(void) {
     D_80290418.bank = D_80077070;
-    func_80141DD8(D_80290418.bank, D_B04D58A0, _B04D58A0SegmentRomEnd);
+    DMAMemory(D_80290418.bank, D_B04D58A0, _B04D58A0SegmentRomEnd);
     D_80290410 = (u8 *)D_80290418.bank - (D_B04D58A0 - _B04D58A0SegmentRomEnd);
-    func_80141DD8(D_80290410, D_B04DA9A0, D_B04E3EE0);
+    DMAMemory(D_80290410, D_B04DA9A0, D_B04E3EE0);
     D_801FA940.unk00 = 0;
     D_801FA940.unk04 = 24;
-    D_801FA940.unk08 = D_801FFE60;
+    D_801FA940.unk08 = gSched;
     D_801FA940.unk0C = D_801EC7AB;
     D_801FA940.heap = D_8002DC90;
     D_801FA940.heapSize = 300000;
@@ -147,8 +147,8 @@ void func_80132880(u32 devAddr, void *vAddr, s32 len) {
             chunk = len;
         }
         osInvalDCache(vAddr, chunk);
-        func_801D1C50(&mb, 0, 0, devAddr, vAddr, chunk, &D_80201008);
-        osRecvMesg(&D_80201008, &msg, 1);
+        func_801D1C50(&mb, 0, 0, devAddr, vAddr, chunk, &gDmaMesgQ);
+        osRecvMesg(&gDmaMesgQ, &msg, 1);
         devAddr += chunk;
         len -= chunk;
         vAddr = (u8 *)vAddr + chunk;

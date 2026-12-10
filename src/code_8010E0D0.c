@@ -87,7 +87,7 @@
  * target of no jal, so spimdisasm folded their two words into the end of the
  * function above. Declaring the segment at 0x8010E0D0 is what made the first
  * one a symbol, the same way the segment boundary alone recovered
- * func_80155B90 and func_80139C40.
+ * func_80155B90 and crcInit.
  *
  * OPT LEVEL: -O2, measured -- not one `addu $fp,$sp,$zero` in the range.
  * Assembler at -O1.
@@ -183,7 +183,7 @@ void func_8011FF08(ObjB *node);
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_801C066C(s32 arg0, s32 arg1);
 void func_8014AA20(ObjC *node);
-s32  func_80139CA0(char *name);
+s32  crcString(char *name);
 void func_80162694(void *arg0);
 void func_801890EC(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
 void func_80188FD8(LightNode *n);
@@ -221,17 +221,17 @@ s32 func_8010E0D8(MenuInput *arg0, State *arg1) {
         return 0;
     }
     func_8012A738(0, 0, 0);
-    D_801E7530[0].unk0C = 300;
-    D_801E7530[0].unk0E = 300;
+    gGameState[0].unk0C = 300;
+    gGameState[0].unk0E = 300;
     func_80122F9C();
-    func_8012C2B0(D_80092030, 0, 0x25800);
-    func_8012C2B0(D_800B7830, 0, 0x25800);
+    memFill(D_80092030, 0, 0x25800);
+    memFill(D_800B7830, 0, 0x25800);
     func_8010FB80(0xF);
     return 1;
 }
 
 /* As func_8010E0D8, into the practice level: slot 6 of the save table is
- * cleared and made current. cse folds the index of the first D_801EAA44
+ * cleared and made current. cse folds the index of the first gSaveSlots
  * reference to the 6 just stored; the second, across the call, reloads it. */
 s32 func_8010E174(MenuInput *arg0, State *arg1) {
     if (D_801E64C8 == 0) {
@@ -240,16 +240,16 @@ s32 func_8010E174(MenuInput *arg0, State *arg1) {
     }
     D_801E589C = 1;
     func_8012A738(0, 0, 0);
-    D_801E7530[0].unk0C = 300;
-    D_801E7530[0].unk0E = 300;
+    gGameState[0].unk0C = 300;
+    gGameState[0].unk0E = 300;
     func_80122F9C();
     func_80155A44("practice");
-    func_8012C2B0(D_80092030, 0, 0x25800);
-    func_8012C2B0(D_800B7830, 0, 0x25800);
+    memFill(D_80092030, 0, 0x25800);
+    memFill(D_800B7830, 0, 0x25800);
     func_8010EBE8();
-    D_801EAB24 = 6;
-    func_8013FBC0(&D_801EAA44[D_801EAB24], 0x1C);
-    D_801EAA44[D_801EAB24].unk11 = 1;
+    gSaveSlotIndex = 6;
+    memZero(&gSaveSlots[gSaveSlotIndex], 0x1C);
+    gSaveSlots[gSaveSlotIndex].unk11 = 1;
     func_8011F9F4();
     func_8011FF40(9);
     D_801E58B4 = 1;
@@ -398,13 +398,13 @@ s32 func_8010E86C(MenuInput *arg0, State *arg1) {
         D_801EC7DA = 30000;
     }
     if (D_801E64D4 == 1) {
-        D_801F6098 = func_8013FCDC(0x70, 1, "Backdrop");
+        D_801F6098 = jalloc(0x70, 1, "Backdrop");
         D_801F6098->unk6C = D_801F6098->unk6D = D_801F6098->unk6E = 0xFF;
         D_801F6098->unk6F = 0;
         D_801F6098->unk4C = 10;
         func_8014AA20(D_801F6098);
         func_8014FCF8(&D_801F6098->unk48,
-                      func_80139CA0((D_80000300 == 0) ? "n64.bmp" : "licence.bmp"), 1);
+                      crcString((D_80000300 == 0) ? "n64.bmp" : "licence.bmp"), 1);
         D_801F6098->unk58 = 0x400;
         D_801F6098->unk5A = 0x400;
         D_801ED400.r = 0;
@@ -431,16 +431,16 @@ s32 func_8010E86C(MenuInput *arg0, State *arg1) {
             goto done;
         }
         D_801E64D8 = 1;
-        func_8014FCF8(&D_801F6098->unk48, func_80139CA0("licence.bmp"), 1);
+        func_8014FCF8(&D_801F6098->unk48, crcString("licence.bmp"), 1);
         func_8014D548();
     }
     if (D_801E64D4 > 250 && func_8014D5E0() != 0 && D_801E64D8 == 1) {
 done:
         for (i = 0; i < 5; i++) {
-            func_80141720(&D_8028F7DC[i].unk00);
+            jfree(&D_8028F7DC[i].unk00);
         }
         for (i = 0; i < 38; i++) {
-            func_80141720(&D_801F1B24[i].unk00);
+            jfree(&D_801F1B24[i].unk00);
         }
         func_8011C810();
         return 1;
@@ -468,7 +468,7 @@ s32 func_8010EB14(void) {
         D_801E64B8 += 5;
     }
     if (abs(D_801E64B8 - D_801E64BC) < 6) {
-        D_801E64BC = func_80147000(0xFF);
+        D_801E64BC = randInt(0xFF);
     }
     return 0;
 }
@@ -477,7 +477,7 @@ s32 func_8010EB14(void) {
  * bank's allocations and both sprite lists, then hands the upper region back
  * to the heap. The second half is src/code_8011C7F0.c's func_8011CAF8 nearly
  * statement for statement and is spelled as that file spells it. The first
- * three calls after func_80145D88 are func_8010E2B4 open-coded: its two
+ * three calls after textQueueReap are func_8010E2B4 open-coded: its two
  * sprite addresses are separate `la`s here, $s0 and $s0 + 0x74 out of line. */
 void func_8010EBE8(void) {
     s32 i;
@@ -490,16 +490,16 @@ void func_8010EBE8(void) {
     D_801EFC92 = 3;
     D_801ED3BC = 1.0f;
     func_80155A44("killtitle");
-    func_80145D88();
+    textQueueReap();
     func_8010E2B4();
     func_8011FF08(&D_801F9208);
-    func_80141720(&D_801F6098);
+    jfree(&D_801F6098);
     func_8012A738(0, 0, 0);
-    D_801E7530[0].unk0C = 300;
-    D_801E7530[0].unk0E = 300;
+    gGameState[0].unk0C = 300;
+    gGameState[0].unk0E = 300;
     func_80122F9C();
     func_8010F94C();
-    D_801E7530[0].unk00 = 4;
+    gGameState[0].unk00 = 4;
     D_801E58B4 = 1;
     D_801E58A4 = 1;
     D_801E58A8 = 7;
@@ -507,7 +507,7 @@ void func_8010EBE8(void) {
     D_801E6608 = 0x1F;
     D_8028F9C8.unk12C = 0;
     D_802004E0 = 0;
-    func_80141874();
+    jallocDump();
     func_8014A9D8();
     func_8014ABEC();
     func_8015C758();
@@ -518,33 +518,33 @@ void func_8010EBE8(void) {
         for (j = 0; j < D_8028F828[i].unk08; j++) {
             func_80162694(D_8028F828[i].unk0C[j].unk04->unk0C);
         }
-        func_80141720(&D_8028F828[i].unk04);
+        jfree(&D_8028F828[i].unk04);
         D_8028F828[i].unk08 = 0;
     }
     for (i = 0; i < 5; i++) {
-        func_80141720(&D_8028F7DC[i].unk00);
+        jfree(&D_8028F7DC[i].unk00);
     }
     for (i = 0; i < 38; i++) {
-        func_80141720(&D_801F1B24[i].unk00);
+        jfree(&D_801F1B24[i].unk00);
     }
     for (b = D_8028D9C0.sentinel.next; b != &D_8028D9C0.sentinel; b = bnext) {
         bnext = b->next;
         func_8011FF08(b);
         b->next = NULL;
-        func_80141720(&b);
+        jfree(&b);
     }
     func_8014A9D8();
     for (a = D_802892D8.sentinel.next; a != &D_802892D8.sentinel; a = anext) {
         anext = a->next;
-        func_80141720(&a);
+        jfree(&a);
     }
     func_8011C810();
     func_8011FD80();
-    func_80141874();
-    func_801456DC();
+    jallocDump();
+    textLoadFonts();
     func_801627AC(&D_8028F8E0);
     func_801627AC(&D_8028F9C8.unk004);
-    func_8013FC38(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
+    jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
     func_80150EA4(0);
     func_80162BE0();
 }
@@ -557,7 +557,7 @@ void func_8010EEF8(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz,
                    f32 sx, f32 sy, f32 sz, s32 alpha) {
     s32 i;
 
-    D_80269F40[D_801EC860] = func_8013FCDC(0xE4, 1, "FGObj");
+    D_80269F40[D_801EC860] = jalloc(0xE4, 1, "FGObj");
     func_80142928(D_80269F40[D_801EC860], name, x, y, z, 0);
     D_80269F40[D_801EC860]->unkBC.x = sx;
     D_80269F40[D_801EC860]->unkBC.y = sy;
@@ -738,7 +738,7 @@ void func_8010F94C(void) {
 
     for (i = 0; i < D_801EC860; i++) {
         func_801625F0(D_80269F40[i], -1);
-        func_80141720(&D_80269F40[i]);
+        jfree(&D_80269F40[i]);
     }
     D_801EC860 = 0;
 }
@@ -777,7 +777,7 @@ void func_8010FB30(void) {
     func_8010EBE8();
     func_80155A44("actcontgame");
     func_8011FB8C();
-    func_8011FF40(D_801E7530[0].unk01);
+    func_8011FF40(gGameState[0].unk01);
 }
 
 /* Leaves the front end for game mode arg0. The profiling tag is named twice,
@@ -786,7 +786,7 @@ void func_8010FB80(s32 arg0) {
     func_80155A44("cheatstart");
     func_8010EBE8();
     func_80155A44("cheatstart");
-    D_801E7530[0].unk00 = arg0;
+    gGameState[0].unk00 = arg0;
     func_8011D88C(1);
     D_801E58B4 = 1;
     D_801E58A4 = 0xD;
@@ -851,16 +851,16 @@ void func_8010FC84(void) {
         D_801ED400.r = 0;
         D_801ED400.g = 0;
         D_801ED400.b = 0;
-        func_8012C2B0(D_80092030, 0, 0x25800);
-        func_8012C2B0(D_800B7830, 0, 0x25800);
+        memFill(D_80092030, 0, 0x25800);
+        memFill(D_800B7830, 0, 0x25800);
         func_8014D548();
         func_801890EC(&D_801F6040, 0xFF, 0xC8, 0xFF, 0xFF, 0xC8, 0xFF, 4.0f, 1.0f, 0.0f);
         D_801F6040.next = NULL;
         func_80188FD8(&D_801F6040);
         func_801891E4(&D_802991A0, 100, 80, 80);
         func_8012A738(0, 0, 0);
-        D_801E7530[0].unk0C = 0xFF;
-        D_801E7530[0].unk0E = 300;
+        gGameState[0].unk0C = 0xFF;
+        gGameState[0].unk0E = 300;
         if (D_801E58B4 != 0) {
             if (D_801E58B8 == 0) {
                 func_8014F510(0);
@@ -870,10 +870,10 @@ void func_8010FC84(void) {
             func_801B6370();
             func_80177A14(60);
             func_8011C810();
-            D_801F6098 = func_8013FCDC(0x70, 1, "Backdrop");
+            D_801F6098 = jalloc(0x70, 1, "Backdrop");
             D_801F6098->unk6C = D_801F6098->unk6D = D_801F6098->unk6E = D_801F6098->unk6F = 0xFF;
             func_8014AA20(D_801F6098);
-            func_8014FCF8(&D_801F6098->unk48, func_80139CA0("backgr.bmp"), 1);
+            func_8014FCF8(&D_801F6098->unk48, crcString("backgr.bmp"), 1);
             D_801F6098->unk58 = 0x400;
             D_801F6098->unk5A = 0x400;
             D_801ED400.r = 0;
@@ -886,9 +886,9 @@ void func_8010FC84(void) {
         D_801ED400.min = 990;
         D_801ED400.max = 1000;
         D_801EC7DA = 2500;
-        D_801E7530[0].unk0C = 0;
-        D_801E7530[0].unk0E = 0;
-        func_80145680(1);
+        gGameState[0].unk0C = 0;
+        gGameState[0].unk0E = 0;
+        textSetFont(1);
         func_80155AE4("domenu");
     }
     input.code = 6;

@@ -15,7 +15,7 @@
  * with text there (code_801326F0, code_80132940) to own them, so the link
  * had a third object with no .text (notes/code_80133E60_GLOBALS.md). Run 13
  * is code_801326F0's bare pair; run 14 is code_80132940's pair and "GVR8",
- * the string its D_801EAB2C points at; run 15 is this. The file name
+ * the string its gSaveSignature points at; run 15 is this. The file name
  * follows the code_XXXXXXXX convention with the only address the object
  * has of its own, the start of its .data; what the original file was called
  * the ROM does not say.
@@ -27,7 +27,7 @@
  * tables' codes), or zero. cc1 writes the strings of a file-scope
  * initialiser into the .rdata of the file that holds the initialiser, so
  * the tables and the strings are one file's. The .data begins on a 16-byte
- * boundary right behind code_80132940's last word (D_801EAB2C, its "GVR8"
+ * boundary right behind code_80132940's last word (gSaveSignature, its "GVR8"
  * pointer) and ends exactly where code_80133E60's begins.
  *
  * WHERE ONE TABLE ENDS AND THE NEXT BEGINS: THE ORDER OF THE STRINGS. cc1
@@ -58,7 +58,7 @@
 #ident "$Revision: 1.49 $"
 
 /* What follows is every message the game draws, three languages to a
- * message (English, French, German; D_801E7530[0].unk56 picks the column).
+ * message (English, French, German; gGameState[0].unk56 picks the column).
  * Each table below is one initialiser: see the header for how the ROM shows
  * where one ends. The consumers are named at each. */
 
@@ -85,7 +85,7 @@ char *D_801EAB78[3][3] = {
 };
 
 /* "TIME UP" -- code_8012C5E0, and code_8011C7F0's func_80121FF4, which
- * indexes it [D_801E7530[0].unk04][lang]: for a nonzero unk04 that reads
+ * indexes it [gGameState[0].unk04][lang]: for a nonzero unk04 that reads
  * past its end into D_801EABA8. It is a table of its own all the same: the next
  * table's first string lies ABOVE this one's in .rodata, which is where a
  * new initialiser's strings start. */

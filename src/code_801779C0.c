@@ -270,7 +270,7 @@ void func_801779F0(void) {
  *
  * D_80290420 is NOT two scalars.  The ROM forms `la $s0, 0x80290424` and
  * reads 0($s0) three times across two calls, and does the same for
- * 0x80290420 around func_80141DD8 -- the address-in-a-register shape cc1
+ * 0x80290420 around DMAMemory -- the address-in-a-register shape cc1
  * gives only to a member of an aggregate.  Measured: with `extern u8
  * *D_80290420; extern s32 D_80290424;` every one of those sites is a
  * symbolic `lw $a0, SYM`, $s0 is never used and the function is 408/456.
@@ -575,11 +575,11 @@ void func_80177A14(u8 arg0) {
         end = D_B077BBE0;
         break;
     default:
-        func_80139D70(sprintf(D_8025D578, "Error, so song specified\n"));
+        debugPrint(sprintf(gDebugBuf, "Error, so song specified\n"));
         return;
     }
     D_80290420.data = D_80290410 + (D_B04E3EE0 - D_B04DA9A0);
-    func_80141DD8((s32)D_80290420.data, start, end);
+    DMAMemory((s32)D_80290420.data, start, end);
     D_80290420.handle = func_801C0EE0(D_80290418.bank, D_80290420.data);
     while (!func_801C0C1C(D_80290420.handle)) {
     }
@@ -591,7 +591,7 @@ void func_80177A14(u8 arg0) {
 
 
 f32  sqrtf(f32 x);
-f32  func_80147460(f32 y, f32 x);
+f32  atan2Table(f32 y, f32 x);
 
 /* Starts sound arg0 at position arg1, at a volume that falls off linearly
  * to nothing at D_801EF480 units from the listener and panned by the bearing
@@ -629,7 +629,7 @@ s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3) {
     s32 h;
 
     vol = arg2;
-    d = func_80148EBC(&D_8028F8E0.unk34, arg1);
+    d = vec3DistSq(&D_8028F8E0.unk34, arg1);
     if ((f32)(D_801EF480 * D_801EF480) < d) {
         return 0;
     }
@@ -637,9 +637,9 @@ s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3) {
     t = (f32)D_801EF480 - d;
     t = t / (f32)D_801EF480;
     vol = vol * t;
-    func_80149428(&sp18, arg1, &D_8028F8E0.unk34);
-    d = func_801496C8(func_80147460(sp18.x, sp18.z));
-    t = func_8014944C(func_801496C8(D_8028F8E0.unk78.y + 1.570796327), d) * (255.0 / 3.141592654);
+    vecXZSub(&sp18, arg1, &D_8028F8E0.unk34);
+    d = angleWrap(atan2Table(sp18.x, sp18.z));
+    t = angleDist(angleWrap(D_8028F8E0.unk78.y + 1.570796327), d) * (255.0 / 3.141592654);
     if (arg0 != 0) {
         vol = vol * 1.8;
         if (vol > 255.0f) {
@@ -661,12 +661,12 @@ s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3) {
  * sound is at full volume, and the fall-off is over the distance beyond it
  * (not squared here, so no square root).
  *
- * The clamp calls func_80148E48 twice, once to test and once to keep, which
+ * The clamp calls vec3Dist twice, once to test and once to keep, which
  * is what a MAX() of the usual two-evaluation kind expands to.  `d` is a
  * local and NOT arg4 reassigned, although both live in $f20: the ROM keeps
  * the 0.0f and the fall-off in $f14, a register no local would get by
  * default, and the only route to it is global-alloc's preference
- * propagation -- `d` is copied to $f14 as func_8014944C's second argument,
+ * propagation -- `d` is copied to $f14 as angleDist's second argument,
  * and that preference passes to a pseudo whose set kills `d` without
  * conflicting with it.  The 0.0f copied into `d` and `t = max - d` both
  * qualify.  With arg4 as the distance the zero conflicts with it (arg4 is
@@ -679,10 +679,10 @@ s32 func_801783A8(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3, f32 arg4) {
     s32 h;
 
     vol = arg2;
-    if (func_80148E48(&D_8028F8E0.unk34, arg1) - arg4 < 0.0f) {
+    if (vec3Dist(&D_8028F8E0.unk34, arg1) - arg4 < 0.0f) {
         d = 0.0f;
     } else {
-        d = func_80148E48(&D_8028F8E0.unk34, arg1) - arg4;
+        d = vec3Dist(&D_8028F8E0.unk34, arg1) - arg4;
     }
     if ((f32)D_801EF480 < d) {
         return 0;
@@ -690,9 +690,9 @@ s32 func_801783A8(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3, f32 arg4) {
     t = (f32)D_801EF480 - d;
     t = t / (f32)D_801EF480;
     vol = vol * t;
-    func_80149428(&sp18, arg1, &D_8028F8E0.unk34);
-    d = func_801496C8(func_80147460(sp18.x, sp18.z));
-    t = func_8014944C(func_801496C8(D_8028F8E0.unk78.y + 1.570796327), d) * (255.0 / 3.141592654);
+    vecXZSub(&sp18, arg1, &D_8028F8E0.unk34);
+    d = angleWrap(atan2Table(sp18.x, sp18.z));
+    t = angleDist(angleWrap(D_8028F8E0.unk78.y + 1.570796327), d) * (255.0 / 3.141592654);
     if (arg0 != 0) {
         vol = vol * 1.8;
         if (vol > 255.0f) {
@@ -799,10 +799,10 @@ void func_80178760(SfxSlot *s) {
         return;
     }
     if (s->unk18 != 0.0f) {
-        if (func_80148E48(&D_8028F8E0.unk34, s->unk14) - s->unk18 < 0.0f) {
+        if (vec3Dist(&D_8028F8E0.unk34, s->unk14) - s->unk18 < 0.0f) {
             f = 0.0f;
         } else {
-            f = func_80148E48(&D_8028F8E0.unk34, s->unk14) - s->unk18;
+            f = vec3Dist(&D_8028F8E0.unk34, s->unk14) - s->unk18;
         }
         if ((f32)D_801EF480 < f) {
             if (s->handle != 0) {
@@ -813,7 +813,7 @@ void func_80178760(SfxSlot *s) {
             return;
         }
     } else {
-        f = func_80148EBC(&D_8028F8E0.unk34, s->unk14);
+        f = vec3DistSq(&D_8028F8E0.unk34, s->unk14);
         if ((f32)(D_801EF480 * D_801EF480) < f) {
             if (s->handle != 0) {
                 func_801C0B70(s->handle, 0);
@@ -827,9 +827,9 @@ void func_80178760(SfxSlot *s) {
     f = (f32)D_801EF480 - f;
     f = f / (f32)D_801EF480;
     s->vol = (f32)s->unk04 * f;
-    func_80149428(&sp18, s->unk14, &D_8028F8E0.unk34);
-    f = func_801496C8(func_80147460(sp18.x, sp18.z));
-    f = func_8014944C(func_801496C8(D_8028F8E0.unk78.y + 1.570796327), f) * (255.0 / 3.141592654);
+    vecXZSub(&sp18, s->unk14, &D_8028F8E0.unk34);
+    f = angleWrap(atan2Table(sp18.x, sp18.z));
+    f = angleDist(angleWrap(D_8028F8E0.unk78.y + 1.570796327), f) * (255.0 / 3.141592654);
     if (s->handle == 0) {
         s->handle = func_801C08E4(s->unk12, s->vol, f, 0, -1);
         if (D_801EF484 != 0 || D_8028F8E0.unkD4->unk09 != 0) {
@@ -864,7 +864,7 @@ void func_80178A48(s32 arg0) {
  * its low half. */
 void func_80178A58(s32 arg0, s32 arg1, s32 arg2) {
     NodeP *p = D_802903C0.sentinel.prev;
-    NodeP *n = func_8013FCDC(sizeof(NodeP), 1, "AmbSnd");
+    NodeP *n = jalloc(sizeof(NodeP), 1, "AmbSnd");
 
     n->next = p;
     n->prev = p->prev;
@@ -896,7 +896,7 @@ void func_80178A58(s32 arg0, s32 arg1, s32 arg2) {
 void func_80178B6C(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4,
                    s16 arg5, s16 arg6, s16 arg7, s16 arg8, f32 arg9) {
     NodeP *p = D_802903C0.sentinel.prev;
-    NodeP *n = func_8013FCDC(sizeof(NodeP), 1, "AmbSnd");
+    NodeP *n = jalloc(sizeof(NodeP), 1, "AmbSnd");
 
     n->next = p;
     n->prev = p->prev;
@@ -920,7 +920,7 @@ void func_80178B6C(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4,
         }
         n->unk44 = arg6;
     } else {
-        n->unk44 = arg4 + func_80147000(arg5);
+        n->unk44 = arg4 + randInt(arg5);
         n->slot.unk14 = &n->unk30;
     }
     n->slot.unk18 = arg9;
@@ -949,7 +949,7 @@ void func_80178E04(void) {
 
 
 /* Per-frame update of the registry.  While D_801EC7D2 is set or the game is
- * paused (D_801E7530[0].unk54 bit 0) it only re-applies the master level
+ * paused (gGameState[0].unk54 bit 0) it only re-applies the master level
  * D_801E765A.  Otherwise each node is either a fixed sound (position
  * &D_801ED3C4), re-levelled -- sound 0xDF also has its pitch and level
  * swept by two slow oscillators -- or a positional one, which follows its
@@ -968,7 +968,7 @@ void func_80178E98(void) {
     f32 f;
     s32 v;
 
-    if (D_801EC7D2 != 0 || (D_801E7530[0].unk54 & 1)) {
+    if (D_801EC7D2 != 0 || (gGameState[0].unk54 & 1)) {
         for (n = D_802903C0.sentinel.prev; n != &D_802903C0.sentinel; n = n->prev) {
             if (n->slot.handle != 0) {
                 func_801C0C70(n->slot.handle, n->slot.vol * D_801E765A / 0x8000);
@@ -980,10 +980,10 @@ void func_80178E98(void) {
         next = n->prev;
         if (n->slot.unk14 == &D_801ED3C4) {
             if (n->slot.unk12 == 0xDF) {
-                f = func_80149724(50.0f, D_802004E0, 0) * 30.0f + 128.0f;
+                f = sineWave(50.0f, D_802004E0, 0) * 30.0f + 128.0f;
                 func_801C0D40(n->slot.handle, (f - 128.0f) / 10.0);
                 func_801C0DAC(n->slot.handle, f);
-                f = (func_80149724(60.0f, D_802004E0, 0) + 1.0f) / 4.0f + 0.5;
+                f = (sineWave(60.0f, D_802004E0, 0) + 1.0f) / 4.0f + 0.5;
                 f = f * (f32)n->slot.unk0C;
                 v = f;
                 func_801C0C70(n->slot.handle, v);
@@ -993,7 +993,7 @@ void func_80178E98(void) {
             }
         } else {
             if (n->unk3C != NULL) {
-                func_801499A0(&n->unk30, &n->unk24, &n->unk3C->act.unk9C);
+                vec3RotateQuat(&n->unk30, &n->unk24, &n->unk3C->act.unk9C);
                 n->unk30.x += n->unk3C->act.unk34.x;
                 n->unk30.y += n->unk3C->act.unk34.y;
                 n->unk30.z += n->unk3C->act.unk34.z;
@@ -1017,10 +1017,10 @@ void func_80178E98(void) {
                     if (n->slot.unk04 <= 0) {
                         func_80178704(&n->slot);
                         if (n->unk40 != 0 || n->unk42 != 0) {
-                            n->unk44 = n->unk40 + func_80147000(n->unk42);
+                            n->unk44 = n->unk40 + randInt(n->unk42);
                         } else {
                             func_801779C0(n);
-                            func_80141720(&n);
+                            jfree(&n);
                         }
                     }
                 } else {
@@ -1038,7 +1038,7 @@ void func_80178E98(void) {
                     } else {
                         func_80178134(n->slot.unk12, &n->unk30, n->slot.unk04, n->slot.unk10);
                     }
-                    n->unk44 = n->unk40 + func_80147000(n->unk42);
+                    n->unk44 = n->unk40 + randInt(n->unk42);
                 }
             }
         }
@@ -1129,13 +1129,13 @@ void func_80179524(void) {
         return;
     }
     for (; e->unk00 >= 0; e++) {
-        if (e->unk04 != -1 || (D_801E7530[0].unk54 & 1)) {
-            if ((D_801E7530[0].unk54 & 1) || func_80179480(e->unk04, e->unk06)) {
+        if (e->unk04 != -1 || (gGameState[0].unk54 & 1)) {
+            if ((gGameState[0].unk54 & 1) || func_80179480(e->unk04, e->unk06)) {
                 func_801C0B70(e->handle, 0);
             }
         }
     }
-    if (D_801E7530[0].unk54 & 1) {
+    if (gGameState[0].unk54 & 1) {
         return;
     }
     for (e = D_801EF490; e->unk00 >= 0; e++) {

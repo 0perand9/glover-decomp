@@ -82,7 +82,7 @@ extern u8 D_801F0278;
 PtclList D_8029F170;
 extern u8 D_801F0279;
 
-extern Gfx *D_80202240;
+extern Gfx *gDisplayListHead;
 extern Fog  D_801ED400;
 
 f32 func_8015B524(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *col);
@@ -150,8 +150,8 @@ ShadQuad D_801F0238 = { {
 } };
 
 f32 sqrtf(f32 x);
-void func_80149C4C(Quat *q, Vec3f *dir);
-void func_801484F0(Quat *q, MtxF *m);
+void quatFromUp(Quat *q, Vec3f *dir);
+void quatToMtx(Quat *q, MtxF *m);
 void guTranslateF(f32 mf[4][4], f32 x, f32 y, f32 z);
 void guScaleF(f32 mf[4][4], f32 x, f32 y, f32 z);
 void guMtxCatF(f32 m[4][4], f32 n[4][4], f32 res[4][4]);
@@ -241,7 +241,7 @@ inline s32 func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, Sr
         q.xyz.x = -p->unk0C->act.unk9C.xyz.x;
         q.xyz.y = -p->unk0C->act.unk9C.xyz.y;
         q.xyz.z = -p->unk0C->act.unk9C.xyz.z;
-        func_801499A0(&p->unk14, &p->unk14, &q);
+        vec3RotateQuat(&p->unk14, &p->unk14, &q);
     }
     return 1;
 }
@@ -285,7 +285,7 @@ inline void func_801A69F8(Ptcl *p) {
 
 /* Unlinks a record and frees it. `inline`: func_801A6B5C carries a full copy
  * of this body, down to `p` being stored to a fresh stack slot (0x801A6BAC) so
- * that its address can go to func_80141720, and -O2 does not inline on its
+ * that its address can go to jfree, and -O2 does not inline on its
  * own. */
 inline void func_801A6AEC(Ptcl *p) {
     if (p->prev != NULL) {
@@ -297,7 +297,7 @@ inline void func_801A6AEC(Ptcl *p) {
     if (p == D_8028FBD8.unk558) {
         D_8028FBD8.unk558 = NULL;
     }
-    func_80141720(&p);
+    jfree(&p);
 }
 
 /* Counts down every record's +0x8B and frees the ones that reach zero. */
@@ -338,17 +338,17 @@ void func_801A6C24(void) {
     void *last = NULL;
 
     {
-        Gfx *_g = D_80202240++;
+        Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xB6000000;
         _g->w1 = 0x00020000;
     }
-    gDPPipeSync(D_80202240++);
+    gDPPipeSync(gDisplayListHead++);
     if (D_801ED400.enable) {
-        gDPSetRenderMode(D_80202240++, 0xC8104B50);
-        gDPSetCombine(D_80202240++, 0x1197FF, 0xFFFFFE38);
+        gDPSetRenderMode(gDisplayListHead++, 0xC8104B50);
+        gDPSetCombine(gDisplayListHead++, 0x1197FF, 0xFFFFFE38);
     } else {
-        gDPSetRenderMode(D_80202240++, 0x00504B50);
-        gDPSetCombine(D_80202240++, 0x119623, 0xFF2FFFFF);
+        gDPSetRenderMode(gDisplayListHead++, 0x00504B50);
+        gDPSetCombine(gDisplayListHead++, 0x119623, 0xFF2FFFFF);
     }
     for (p = D_8029F170.sentinel.prev; p != &D_8029F170.sentinel; p = p->prev) {
         if (p->unk08 != NULL && p->unk8B == 0 && p->unk2F != 0) {
@@ -387,7 +387,7 @@ void func_801A6C24(void) {
         } else {
             p->unk38 -= MIN(MAX(-p->unk34, (p->unk3C - p->unk38) / 2.0f), p->unk34);
         }
-        if (D_801E7530[0].unk01 != 0x28 && p->unk08 == D_80297910 && p != D_8028FBD8.unk558 && p->unk20.y == 1.0f) {
+        if (gGameState[0].unk01 != 0x28 && p->unk08 == D_80297910 && p != D_8028FBD8.unk558 && p->unk20.y == 1.0f) {
             func_801A0064(p);
         }
     }
@@ -418,10 +418,10 @@ void func_801A6FD0(Ptcl *p) {
     Vec3f *dir;
 
     D_801F0232 = p->unk08->unk18;
-    gDPSetPrimColor(D_80202240++, 0, 0, p->unk2C, p->unk2D, p->unk2E, p->unk2F);
+    gDPSetPrimColor(gDisplayListHead++, 0, 0, p->unk2C, p->unk2D, p->unk2E, p->unk2F);
     dir = &p->unk20;
     if (p->unk0C != NULL && p->unk0C->unk54 == NULL) {
-        func_801499A0(&pos, &p->unk14, &p->unk0C->act.unk9C);
+        vec3RotateQuat(&pos, &p->unk14, &p->unk0C->act.unk9C);
         pos.x += p->unk0C->act.unk34.x;
         pos.y += p->unk0C->act.unk34.y;
         pos.z += p->unk0C->act.unk34.z;
@@ -432,15 +432,15 @@ void func_801A6FD0(Ptcl *p) {
     } else {
         pos = p->unk14;
     }
-    func_80149C4C(&q, dir);
-    func_801484F0(&q, &rot);
+    quatFromUp(&q, dir);
+    quatToMtx(&q, &rot);
     guTranslateF(trans.m, pos.x, pos.y, pos.z);
     guScaleF(scale.m, p->unk38, 1.0f, p->unk38);
     guMtxCatF(rot.m, trans.m, m.m);
     guMtxCatF(scale.m, m.m, m.m);
     guMtxF2L(m.m, (Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C);
     {
-        Gfx *_g = D_80202240++;
+        Gfx *_g = gDisplayListHead++;
         _g->w0 = 0x01040040;
         _g->w1 = (u32)((Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C++) - 0x80000000;
     }
@@ -485,22 +485,22 @@ void func_801A6FD0(Ptcl *p) {
     p->unk48[3].cn[2] = 0xFF;
     p->unk48[3].cn[3] = p->unk2F;
     {
-        Gfx *_g = D_80202240++;
+        Gfx *_g = gDisplayListHead++;
         _g->w0 = 0x0400103F;
         _g->w1 = (u32)p->unk48;
     }
     {
-        Gfx *_g = D_80202240++;
+        Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xB1040002;
         _g->w1 = 0x00060004;
     }
     if (p->unk31 & 0x20) {
-        Gfx *_g = D_80202240++;
+        Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xB1000402;
         _g->w1 = 0x00040006;
     }
     {
-        Gfx *_g = D_80202240++;
+        Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xBD000000;
         _g->w1 = 0;
     }
@@ -521,7 +521,7 @@ void func_801A7360(void) {
         if (p->unk54 != NULL) {
             pos = p->act.unk34;
             pos.y -= func_8015B524(&pos, &poly, &plat, NULL) - 1.5;
-            q = func_8013FCDC(0x90, 1, "Footprint");
+            q = jalloc(0x90, 1, "Footprint");
             func_801A6844(q, &pos, &poly->n, 20.0f, -1.0f, D_80297908, 5, 0x400);
             q->unk0C = p;
             q->unk2F = q->unk30 = 200;
@@ -575,37 +575,37 @@ void func_801A77D8(Vec3f *pos, Vec3f *dir, f32 size, f32 dist, u16 alpha, Vtx *v
         return;
     }
     s = (MIN(size * sqrtf(size / dist), size) * 7.0f + size) / 8.0f;
-    gDPSetPrimColor(D_80202240++, 0, 0, 0, 0, 0, alpha);
+    gDPSetPrimColor(gDisplayListHead++, 0, 0, 0, 0, 0, alpha);
     if (vtx != (Vtx *)&D_801F0238) {
         for (i = 0; i < 4; i++) {
             vtx[i].v.cn[3] = alpha;
         }
     }
-    func_80149C4C(&q, dir);
-    func_801484F0(&q, &rot);
-    func_80148CC8(&p, pos, off, 1.5 - dist);
+    quatFromUp(&q, dir);
+    quatToMtx(&q, &rot);
+    vec3AddScaled(&p, pos, off, 1.5 - dist);
     guTranslateF(trans.m, p.x, p.y, p.z);
     guScaleF(scale.m, s, 1.0f, s);
     guMtxCatF(rot.m, trans.m, m.m);
     guMtxCatF(scale.m, m.m, m.m);
     guMtxF2L(m.m, (Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C);
     {
-        Gfx *_g = D_80202240++;
+        Gfx *_g = gDisplayListHead++;
         _g->w0 = 0x01040040;
         _g->w1 = (u32)((Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C++) - 0x80000000;
     }
     {
-        Gfx *_g = D_80202240++;
+        Gfx *_g = gDisplayListHead++;
         _g->w0 = 0x0400103F;
         _g->w1 = (u32)vtx;
     }
     {
-        Gfx *_g = D_80202240++;
+        Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xB1040002;
         _g->w1 = 0x00060004;
     }
     {
-        Gfx *_g = D_80202240++;
+        Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xBD000000;
         _g->w1 = 0;
     }
@@ -614,15 +614,15 @@ void func_801A77D8(Vec3f *pos, Vec3f *dir, f32 size, f32 dist, u16 alpha, Vtx *v
 /* No andi on `alpha`: the parameter is a u8, which the callers have already
  * narrowed (an s16 member reaches it as `lbu` of its low byte). */
 void func_801A7AC4(u8 alpha) {
-    gDPPipeSync(D_80202240++);
+    gDPPipeSync(gDisplayListHead++);
     if (D_801ED400.enable) {
-        gDPSetRenderMode(D_80202240++, 0xC8104B50);
-        gDPSetCombine(D_80202240++, 0x1317FF, 0xFFFE7E38);
+        gDPSetRenderMode(gDisplayListHead++, 0xC8104B50);
+        gDPSetCombine(gDisplayListHead++, 0x1317FF, 0xFFFE7E38);
     } else {
-        gDPSetRenderMode(D_80202240++, 0x00504B50);
-        gDPSetCombine(D_80202240++, 0x119623, 0xFF2FFFFF);
+        gDPSetRenderMode(gDisplayListHead++, 0x00504B50);
+        gDPSetCombine(gDisplayListHead++, 0x119623, 0xFF2FFFFF);
     }
-    gDPSetPrimColor(D_80202240++, 0, 0, 0xFF, 0xFF, 0xFF, alpha);
+    gDPSetPrimColor(gDisplayListHead++, 0, 0, 0xFF, 0xFF, 0xFF, alpha);
 }
 
 /* A water surface, src/code_801B4010.c's NodeJ as far as this file reads it:
@@ -704,52 +704,52 @@ void func_801A7B8C(void) {
     Actor *pl;
 
     if (D_801ED400.enable) {
-        gDPSetRenderMode(D_80202240++, 0xC8104B50);
-        gDPSetCombine(D_80202240++, 0x1197FF, 0xFFFFFE38);
+        gDPSetRenderMode(gDisplayListHead++, 0xC8104B50);
+        gDPSetCombine(gDisplayListHead++, 0x1197FF, 0xFFFFFE38);
     } else {
-        gDPSetRenderMode(D_80202240++, 0x00504B50);
-        gDPSetCombine(D_80202240++, 0x119623, 0xFF2FFFFF);
+        gDPSetRenderMode(gDisplayListHead++, 0x00504B50);
+        gDPSetCombine(gDisplayListHead++, 0x119623, 0xFF2FFFFF);
     }
     {
-        Gfx *_g = D_80202240++;
+        Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xBA000E02;
         _g->w1 = 0;
     }
     {
-        Gfx *_g = D_80202240++;
+        Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xFD700000;
         _g->w1 = D_80297908->unk1C;
     }
     {
-        Gfx *_g = D_80202240++;
+        Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xF5700000;
         _g->w1 = 0x07000000 | 0 | (2 << 18) | ((D_80297908->unk12 & 0xF) << 14) | 0 | (2 << 8) |
                  ((D_80297908->unk10 & 0xF) << 4) | 0;
     }
     {
-        Gfx *_g = D_80202240++;
+        Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xE6000000;
         _g->w1 = 0;
     }
     {
-        Gfx *_g = D_80202240++;
+        Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xF3000000;
         _g->w1 = 0x07000000 | ((MIN(D_80297908->unk0C * D_80297908->unk0E - 1, 0x7FF)) & 0xFFF) << 12 |
                  (((0x800 + MAX(1, D_80297908->unk0C * 2 / 8) - 1) / MAX(1, D_80297908->unk0C * 2 / 8)) & 0xFFF);
     }
     {
-        Gfx *_g = D_80202240++;
+        Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xE7000000;
         _g->w1 = 0;
     }
     {
-        Gfx *_g = D_80202240++;
+        Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xF5700000 | (((D_80297908->unk0C * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
         _g->w1 = 0 | 0 | (2 << 18) | ((D_80297908->unk12 & 0xF) << 14) | 0 | (2 << 8) |
                  ((D_80297908->unk10 & 0xF) << 4) | 0;
     }
     {
-        Gfx *_g = D_80202240++;
+        Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xF2000000;
         _g->w1 = 0 | (((D_80297908->unk0C - 1) << 2) & 0xFFF) << 12 | (((D_80297908->unk0E - 1) << 2) & 0xFFF);
     }
@@ -797,7 +797,7 @@ void func_801A7B8C(void) {
             }
         }
     }
-    if (D_801E7530[0].unk01 == 0x18) {
+    if (gGameState[0].unk01 == 0x18) {
         e = func_801B5458(0x9F);
         func_801A77D8(&D_802902D8.unk34, &D_802902D8.unkCC->unk04->n, D_802902D8.unkCC->unk08,
                       D_802902D8.unk34.y - e->unk08->unk34.y, D_802902D8.unkCC->unk0C,
@@ -855,7 +855,7 @@ void func_801A8528(void) {
     Garib *n;
     void *plat;
 
-    if (D_801E7530[0].unk01 >= 0x2E) {
+    if (gGameState[0].unk01 >= 0x2E) {
         return;
     }
     for (b = D_8029F210.sentinel.prev; b != &D_8029F210.sentinel; b = b->prev) {
@@ -914,7 +914,7 @@ void func_801A87CC(s16 arg0) {
         v.x = arg0;
         v.y = 0.0f;
         v.z = 0.0f;
-        func_801490AC(&v, &v, D_802902D8.unk78.y);
+        vec3RotateY(&v, &v, D_802902D8.unk78.y);
         v.x += D_802902D8.unk34.x;
         v.y += D_802902D8.unk34.y;
         v.z += D_802902D8.unk34.z;
@@ -926,7 +926,7 @@ void func_801A87CC(s16 arg0) {
         if (q != NULL) {
             q->unkE8.unk24.desc.unk08 *= 0.5;
             q->unkE8.unk24.desc.unk0A *= 0.5;
-            if (func_80147000(10) < 5) {
+            if (randInt(10) < 5) {
                 q->unkE8.unk21 |= 2;
             }
         }
@@ -945,12 +945,12 @@ void func_801A87CC(s16 arg0) {
         if (D_802902D8.unkD8->unk000[0] != NULL && D_802902D8.unkD8->unk000[0]->unk74 == 5) {
             return;
         }
-        f = func_8013FCDC(0x90, 1, "Footprint");
+        f = jalloc(0x90, 1, "Footprint");
         f->unk0C = D_802902D8.unkD8->unk178[0];
         v.x = arg0;
         v.y = -(D_802902D8.unk30 - 2.0f);
         v.z = 0.0f;
-        func_801490AC(&v, &v, D_802902D8.unk78.y);
+        vec3RotateY(&v, &v, D_802902D8.unk78.y);
         v.x = D_802902D8.unk34.x + v.x;
         v.y = D_802902D8.unk34.y + v.y;
         v.z = D_802902D8.unk34.z + v.z;

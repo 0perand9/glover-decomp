@@ -41,7 +41,7 @@
 
 /* The particle kinds, 0x14 bytes each, indexed by Pcl.unkE5 (func_801B66D4
  * stores its first argument there, clamped to 0x17). func_801B66D4 reads the
- * first five members: +0x00 into act.unk28, +0x04 plus a func_80147000 roll
+ * first five members: +0x00 into act.unk28, +0x04 plus a randInt roll
  * of +0x06 into unkE6, +0x08 into act.unk30, +0x0C into the scale. +0x10 is
  * the kind a dying particle is replaced by (func_801B6A78); 0x18 means none. */
 typedef struct PclKind {
@@ -78,7 +78,7 @@ typedef struct PclKind {
 /* One animated texture of the particle system: a base name, the number of
  * frames and the frames' pictures. 0x10 bytes, 38 of them at 0x801F1B24
  * (`slti $v0,$s5,0x26` at 0x801B6534). Two other files step over the table by
- * the same stride and hand &unk00 to func_80141720 (their Unk801F1B24 names
+ * the same stride and hand &unk00 to jfree (their Unk801F1B24 names
  * only that member). */
 typedef struct PclTex {
     /* 0x00 */ s32 *unk00;          /* the frames: sw at 0x801B6470; indexed at 0x801B6508 */
@@ -211,7 +211,7 @@ PclKind D_801F1F04[24] = {
 ActBeh D_8029FA80[120];
 Pcl D_802A2000[120];
 
-s32 func_80139CA0(char *name);
+s32 crcString(char *name);
 int sprintf(char *dst, const char *fmt, ...);
 
 /* Sets the particle system up. Counts the frames of every texture whose
@@ -241,7 +241,7 @@ void func_801B6370(void) {
             n = 0;
             while (more == 1) {
                 sprintf(name, "%s%02d.bmp", D_801F1B24[i].unk08, n + 1);
-                func_8014FCF8((void **)&pic, func_80139CA0(name), 0);
+                func_8014FCF8((void **)&pic, crcString(name), 0);
                 if (pic == 0) {
                     more = 0;
                 } else {
@@ -252,7 +252,7 @@ void func_801B6370(void) {
             total += n;
         }
     }
-    D_801F1B24[0].unk00 = func_8013FCDC(total * 4, 0, "SFL_Tex");
+    D_801F1B24[0].unk00 = jalloc(total * 4, 0, "SFL_Tex");
     for (i = 0; i < 0x26; i++) {
         if (i != 0) {
             D_801F1B24[i].unk00 = D_801F1B24[i - 1].unk00 + D_801F1B24[i - 1].unk04;
@@ -260,14 +260,14 @@ void func_801B6370(void) {
         if (D_801F1B24[i].unk04 != 0) {
             for (n = 0; n < D_801F1B24[i].unk04; n++) {
                 sprintf(name, "%s%02d.bmp", D_801F1B24[i].unk08, n + 1);
-                func_8014FCF8((void **)&pic, func_80139CA0(name), 1);
+                func_8014FCF8((void **)&pic, crcString(name), 1);
                 D_801F1B24[i].unk00[n] = pic;
             }
         }
     }
     for (n = 0; n < 120; n++) {
         D_802A2000[n].unkE4 = 0;
-        func_8013FBC0((u8 *)&D_802A2000[n].act, 0xE4);
+        memZero((u8 *)&D_802A2000[n].act, 0xE4);
         D_802A2000[n].act.unkD0 = &D_8029FA80[n];
         D_802A2000[n].act.unk20 = 3;
         D_802A2000[n].act.unk70 = 0.7f;
@@ -305,8 +305,8 @@ Pcl *func_801B66D4(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
     if (D_801F1B20 != 0) {
         return NULL;
     }
-    if (D_801E7530[0].unk01 != 0x28) {
-        if (func_80148EBC(&D_8028F8E0.unk34, pos) > 2250000.0f) {
+    if (gGameState[0].unk01 != 0x28) {
+        if (vec3DistSq(&D_8028F8E0.unk34, pos) > 2250000.0f) {
             return NULL;
         }
     }
@@ -344,7 +344,7 @@ Pcl *func_801B66D4(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
     p->act.unk34 = *pos;
     p->act.unk40 = *pos;
     p->act.unk22 = p->unkE4 = 1;
-    p->act.unk24 = p->unkE6 = D_801F1F04[p->unkE5].unk04 + func_80147000(D_801F1F04[p->unkE5].unk06);
+    p->act.unk24 = p->unkE6 = D_801F1F04[p->unkE5].unk04 + randInt(D_801F1F04[p->unkE5].unk06);
     if (D_801F1D84[p->unkE5].unk00 != NULL && D_801F1D84[p->unkE5].unk00->unk00 != NULL) {
         func_8014B7F0(&p->unkE8, &D_801F1D84[p->unkE5], p->unkE6);
         if (kind >= 0x17) {
@@ -444,13 +444,13 @@ void func_801B6B3C(void) {
                     func_8015D020(&D_802A2000[i].act);
                 }
                 if (D_802A2000[i].unkE5 == 0x14) {
-                    f = func_80149724(10.0f, D_802A2000[i].act.unk24 * 6, 0) * 7.0f;
+                    f = sineWave(10.0f, D_802A2000[i].act.unk24 * 6, 0) * 7.0f;
                     D_802A2000[i].unkE8.unk18 = f + 32.0f;
                     D_802A2000[i].unkE8.unk1A = 32.0f - f;
-                    if (func_80147000(3) == 1) {
+                    if (randInt(3) == 1) {
                         v.x = 0.7f;
                         v.z = 0.0f;
-                        func_801490AC(&v, &v, D_802004E0);
+                        vec3RotateY(&v, &v, D_802004E0);
                         D_802A2000[i].act.unk58.x *= 0.5;
                         D_802A2000[i].act.unk58.z *= 0.5;
                         D_802A2000[i].act.unk58.x += v.x;
@@ -491,7 +491,7 @@ void func_801B70F8(Vec3f *pos, s32 n, f32 y, f32 scale) {
     Pcl *p;
 
     step = 6.283185308 / n;
-    ang = func_80147000(6);
+    ang = randInt(6);
     /* A variable, not a literal in the loop: the ROM loads the 4.0f (D_8010BD44, before blez $s2 at 0x801B718C)
      * BEFORE the duplicated loop-entry test, where loop.c never hoists a
      * literal.  Landed by owner ruling 2026-12-01. */
@@ -499,9 +499,9 @@ void func_801B70F8(Vec3f *pos, s32 n, f32 y, f32 scale) {
     for (i = 0; i < n; i++) {
         v = D_801ED3C4;
         v.x = r * scale;
-        func_801490AC(&v, &v, ang);
+        vec3RotateY(&v, &v, ang);
         v.y = y;
-        ang = func_801496C8(ang + step);
+        ang = angleWrap(ang + step);
         p = func_801B66D4(0, pos, &v, 0, 0);
         if (p != NULL) {
             if (i & 1) {
@@ -524,7 +524,7 @@ void func_801B7344(Vec3f *pos, s32 n, f32 y) {
     Pcl *p;
 
     step = 6.283185308 / n;
-    ang = func_80147000(6);
+    ang = randInt(6);
     /* A variable, not a literal in the loop: the ROM loads the 4.0f (D_8010BD54, before blez $s2 at 0x801B73C0)
      * BEFORE the duplicated loop-entry test, where loop.c never hoists a
      * literal.  Landed by owner ruling 2026-12-01. */
@@ -532,9 +532,9 @@ void func_801B7344(Vec3f *pos, s32 n, f32 y) {
     for (i = 0; i < n; i++) {
         v = D_801ED3C4;
         v.x = r;
-        func_801490AC(&v, &v, ang);
+        vec3RotateY(&v, &v, ang);
         v.y = y;
-        ang = func_801496C8(ang + step);
+        ang = angleWrap(ang + step);
         p = func_801B66D4(0, pos, &v, 0, 0);
         if (p != NULL && (i & 1)) {
             p->unkE8.unk21 |= 4;
@@ -551,17 +551,17 @@ void func_801B7494(Vec3f *pos, s32 n, f32 y) {
     Pcl *p;
 
     step = 6.283185308 / n;
-    ang = func_80147000(6);
+    ang = randInt(6);
     /* A variable, not a literal in the loop: the ROM loads the 4.0f (D_8010BD60, before blez $s2 at 0x801B7510)
      * BEFORE the duplicated loop-entry test, where loop.c never hoists a
      * literal.  Landed by owner ruling 2026-12-01. */
     r = 4.0f;
     for (i = 0; i < n; i++) {
         v = D_801ED3C4;
-        v.x = r + func_80147000(3);
-        func_801490AC(&v, &v, ang);
-        v.y = y + func_80147000(9);
-        ang = func_801496C8(ang + step);
+        v.x = r + randInt(3);
+        vec3RotateY(&v, &v, ang);
+        v.y = y + randInt(9);
+        ang = angleWrap(ang + step);
         p = func_801B66D4(3, pos, &v, 0, 0);
         if ((i & 1) && p != NULL) {
             p->unkE8.unk21 |= 2;
@@ -577,7 +577,7 @@ void func_801B760C(Vec3f *pos) {
     d.x = D_8028F8E0.unk34.x - pos->x;
     d.y = D_8028F8E0.unk34.y - pos->y;
     d.z = D_8028F8E0.unk34.z - pos->z;
-    func_80149568(&d);
+    vec3Normalize(&d);
     d.x *= 5.0f;
     d.y *= 5.0f;
     d.z *= 5.0f;
@@ -588,7 +588,7 @@ void func_801B760C(Vec3f *pos) {
         v = D_801ED3C4;
         v.x = 6.0f;
         v.y = 3.0f;
-        func_801490AC(&v, &v, i);
+        vec3RotateY(&v, &v, i);
         func_801BB5C4(&d, &v, 4.0f);
     }
 }
@@ -602,7 +602,7 @@ void func_801B7764(Vec3f *pos, s32 n, s16 kind) {
     Pcl *p;
 
     step = 6.283185308 / n;
-    ang = (f32)func_80147000(0x3E) / 10.0;
+    ang = (f32)randInt(0x3E) / 10.0;
     /* A variable, not a literal in the loop: the ROM loads the 4.0f (D_8010BD80, before blez $s3 at 0x801B77FC)
      * BEFORE the duplicated loop-entry test, where loop.c never hoists a
      * literal.  Landed by owner ruling 2026-12-01. */
@@ -610,8 +610,8 @@ void func_801B7764(Vec3f *pos, s32 n, s16 kind) {
     for (i = 0; i < n; i++) {
         v = D_801ED3C4;
         v.x = r;
-        func_801490AC(&v, &v, ang);
-        v.y = (func_80147000(10) / 40.0f + 1.0f) * 10.0f;
+        vec3RotateY(&v, &v, ang);
+        v.y = (randInt(10) / 40.0f + 1.0f) * 10.0f;
         ang += step;
         p = func_801B66D4(kind, pos, &v, 0, 0);
         if (kind == 0x13 && p != NULL) {
@@ -638,13 +638,13 @@ void func_801B7984(Vec3f *pos, f32 y) {
     Pcl *p;
 
     step = 6.283185308 / 5;
-    ang = func_80147000(6);
+    ang = randInt(6);
     for (i = 0; i < 5; i++) {
         v.x = 16.0f;
         v.z = 0.0f;
-        func_801490AC(&v, &v, ang);
+        vec3RotateY(&v, &v, ang);
         v.y = y;
-        func_80149318(&dir, &v);
+        vecXZCopy(&dir, &v);
         dir.x *= 0.2;
         dir.y = 0.0f;
         dir.z *= 0.2;

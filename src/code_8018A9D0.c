@@ -73,7 +73,7 @@ void func_8018A9F8(Wind *n) {
         n->prev = D_80299210.sentinel.prev;
         D_80299210.sentinel.prev->next = n;
         D_80299210.sentinel.prev = n;
-        func_80149568(&n->dir);
+        vec3Normalize(&n->dir);
     }
 }
 
@@ -119,11 +119,11 @@ void func_8018AA60(Plat *o) {
     spin = o->unk2C;
     if (spin != NULL) {
         if ((ang = spin->unk38.y - spin->unk44.y) != 0.0f) {
-            func_801490AC(&fan->unk00, &fan->unk00, ang);
+            vec3RotateY(&fan->unk00, &fan->unk00, ang);
         } else if ((ang = spin->unk38.x - spin->unk44.x) != 0.0f) {
-            func_8014915C(&fan->unk00, &fan->unk00, ang, 0);
+            vec3RotateAxis(&fan->unk00, &fan->unk00, ang, 0);
         } else if ((ang = spin->unk38.z - spin->unk44.z) != 0.0f) {
-            func_8014915C(&fan->unk00, &fan->unk00, ang, 2);
+            vec3RotateAxis(&fan->unk00, &fan->unk00, ang, 2);
         }
     }
     if (fan->unk0C != 1) {
@@ -138,8 +138,8 @@ void func_8018AA60(Plat *o) {
             if (dot <= 0.0f) {
                 continue;
             }
-            func_80148CC8(&axis, &d, &fan->unk00, fan->unk1C);
-            func_80149568(&axis);
+            vec3AddScaled(&axis, &d, &fan->unk00, fan->unk1C);
+            vec3Normalize(&axis);
             lim = axis.x * fan->unk00.x + axis.y * fan->unk00.y + axis.z * fan->unk00.z;
             if (fan->unk14 < lim) {
                 distSq = d.x * d.x + d.y * d.y + d.z * d.z;
@@ -152,8 +152,8 @@ void func_8018AA60(Plat *o) {
                 mass = a->unkD0->unk00 > 0.1 ? a->unkD0->unk00 : 0.1f;
                 f *= 10.0f / mass;
                 if (ABS(f * (fan->unk18 + 1.0f)) > 0.01) {
-                    func_80149398(&push, &fan->unk00, 1.0f - fan->unk18, &d, fan->unk18 / dist);
-                    func_80148CC8(&a->unk58, &a->unk58, &push, f);
+                    vec3Combine(&push, &fan->unk00, 1.0f - fan->unk18, &d, fan->unk18 / dist);
+                    vec3AddScaled(&a->unk58, &a->unk58, &push, f);
                     vy = a->unk58.y;
                     if (vy > 15.0) {
                         vy = 15.0f;
@@ -198,11 +198,11 @@ void func_8018AE5C(void) {
         }
         if (D_802004E0 & 1) {
             for (i = 0; i < n->unk28; i++) {
-                f = n->unk28 * (func_80147000(10) / 4.0f + 12.0f);
+                f = n->unk28 * (randInt(10) / 4.0f + 12.0f);
                 life = 0;
                 for (j = 0; j < 3; j++) {
                     if ((&n->dir.x)[j] == 0.0f) {
-                        (&pos.x)[j] = func_80147000(n->unk0C[j]);
+                        (&pos.x)[j] = randInt(n->unk0C[j]);
                     } else {
                         if (life < n->unk0C[j] / f) {
                             life = n->unk0C[j] / f;
@@ -221,7 +221,7 @@ void func_8018AE5C(void) {
                     p->act.unk58.y *= f;
                     p->act.unk58.z *= f;
                     p->act.unk24 = life;
-                    if (func_80147000(2) == 0) {
+                    if (randInt(2) == 0) {
                         p->unkE8.unk21 |= 2;
                     }
                 }
@@ -246,7 +246,7 @@ void func_8018AE5C(void) {
                 }
             }
             if (out == 3) {
-                func_80148CC8(&act->unk58, &act->unk58, &n->dir, n->unk28 * 10.0f / mass);
+                vec3AddScaled(&act->unk58, &act->unk58, &n->dir, n->unk28 * 10.0f / mass);
                 act->unk28 |= 0x1000;
             } else if (out != 0) {
                 for (j = 0; j < 3; j++) {
@@ -262,7 +262,7 @@ void func_8018AE5C(void) {
                 if (f < n->unk2C) {
                     f = n->unk28 * (n->unk2C - f) * 10.0f / (n->unk2C * mass);
                     if (f > 0.01) {
-                        func_80148CC8(&act->unk58, &act->unk58, &n->dir, f);
+                        vec3AddScaled(&act->unk58, &act->unk58, &n->dir, f);
                         act->unk28 |= 0x1000;
                     }
                 }

@@ -23,7 +23,7 @@
  * .bss in the order it FIRST DECLARES them, headers included: cc1 writes the
  * .comm lines at the end of the file in first-declaration order and the link
  * keeps it (notes/STITCH_FREE.md, "What a header may and may not do";
- * measured there with D_801FAA90 and D_801FB268). So an `extern` here for one
+ * measured there with D_801FAA90 and gSiMesgQ). So an `extern` here for one
  * such global, seen before the file's own definitions, moves that variable
  * to the front of the file's block and the ROM no longer matches. Therefore:
  *
@@ -68,7 +68,7 @@
  *   src/code_8012C5E0.c   all    its twenty globals; it defines its .bss
  *                                above its #include of this header, because
  *                                three of the block are static.
- *   src/code_80132940.c   all    its three, D_801FA9A8 .. D_801FA9B8.
+ *   src/code_80132940.c   all    its three, D_801FA9A8 .. gSaveChecksums.
  *   src/code_8012ACC0.c   all    its six, D_801F95C0 .. D_801F9628.
  *   src/code_8011AB30.c   all    its nine globals; .bss defined above the
  *                                #include (two statics).
@@ -169,7 +169,7 @@ extern Difficulty D_801E7500[];
 
 /* The game-state record; see Unk801E7530 in structs.h for what is and is not
  * established about it. */
-extern Unk801E7530 D_801E7530[];
+extern Unk801E7530 gGameState[];
 
 
 extern s16 D_801E7620;
@@ -183,24 +183,24 @@ extern Hit *D_801E76B0;
 extern s16 D_801E76D4;
 extern s16 D_801E76DC;
 
-/* The default high-score table, D_801EA9E4's backup: six 8-byte records,
+/* The default high-score table, gHiScores's backup: six 8-byte records,
  * code_8011C7F0.c's HiScore. Typed for the same reason as D_801E6850 above:
  * func_80115CE4 copies the 0x30 bytes with a word-aligned loop
  * (0x80116AC0..0x80116AEC) and no run-time alignment test. */
-extern HiScore D_801EAA14[];
+extern HiScore gHiScoresDefault[];
 
 /* The 0x1C-byte save slot src/code_80132940.c recovered, with the members
  * src/code_8011C7F0.c added. (code_8010E0D0.c)
  *
  * A save slot, six of them at 0x801EAA44 (src/code_80132940.c recovered it;
  * the two words are src/code_8011C7F0.c's). (code_8012C5E0.c) */
-extern SaveSlot D_801EAA44[];
+extern SaveSlot gSaveSlots[];
 
 /* s16 in src/code_80132940.c, which indexes the same array with it. (code_8011C7F0.c) */
-extern s16 D_801EAB24;
+extern s16 gSaveSlotIndex;
 
-/* Set by func_80133264 when the EEPROM's four-byte signature matches. (code_80132940.c) */
-extern u8 D_801EAB29;
+/* Set by eepCheckSignature when the EEPROM's four-byte signature matches. (code_80132940.c) */
+extern u8 gSaveSigned;
 
 extern char *D_801EAD20[][3];
 extern char *D_801EADB0[][3];
@@ -219,7 +219,7 @@ extern u8 D_801EC7A8;
 extern Vec3f D_801EC7B0;
 extern s32 D_801EC7C8;
 
-/* func_8013FCDC's switch between the two ends of the table: allocations made
+/* jalloc's switch between the two ends of the table: allocations made
  * once the frame counter D_802004E0 is running, with D_801EC7CC at 2 or more,
  * are dynamic. Both are s32 in the files that own them. (code_8013FBC0.c) */
 extern s32 D_801EC7CC;
@@ -393,11 +393,11 @@ extern Spr *D_801FA928[2];
 extern Vec3f D_801FA930;
 
 /* THE .bss OF src/code_80132940.c, WHOLE AND IN ORDER (the rule at the top
- * of this file): three lines, D_801FA9A8 to D_801FA9B8. */
+ * of this file): three lines, D_801FA9A8 to gSaveChecksums. */
 extern u8 D_801FA9A8[];
 
-extern u8 D_801FA9B0[];
-extern s32 D_801FA9B8[];
+extern u8 gSaveQueue[];
+extern s32 gSaveChecksums[];
 
 /* THE .bss OF src/code_80133E60.c, WHOLE AND IN ORDER (the rule at the top of
  * this file): fourteen lines, D_801FA9E0 to D_801FB280. Do not remove one,
@@ -416,7 +416,7 @@ extern u8 D_801FAA40[0x50];
 extern Pad190 D_801FAA90[5];
 extern s16 *D_801FB260;
 extern OSMesg D_801FB264[1];
-extern OSMesgQueue D_801FB268;
+extern OSMesgQueue gSiMesgQ;
 extern OSContPad D_801FB280[4];
 
 /* end of the .bss of src/code_80133E60.c */
@@ -424,23 +424,23 @@ extern s32 D_802004E0;
 
 extern s32 D_80201004;
 
-/* The queue the game's PI reads wait on: osCreateMesgQueue(&D_80201008,
+/* The queue the game's PI reads wait on: osCreateMesgQueue(&gDmaMesgQ,
  * &D_802586EC, 1) in src/code_80139D70.c. Five files; four had it as bytes. */
-extern OSMesgQueue D_80201008;
+extern OSMesgQueue gDmaMesgQ;
 
-extern u8 D_80202060[];
+extern u8 gControllerThread[];
 
 /* u8 in src/code_80139D70.c. (code_8011C7F0.c) */
 extern u8 D_80202218;
 
-extern u8 D_8025CF00[];
+extern u8 gGraphicsThread[];
 extern u8 D_8025D0B0;
 extern u8 *D_8025D0C0;
-extern u8 D_8025D558[];
+extern u8 gDmaIoMesg[];
 
 /* The shared buffer every file formats its debug output into; the result
- * goes to func_80139D70 / func_80139D94 in code_80139D70.c. */
-extern u8 D_8025D578[];
+ * goes to debugPrint / debugCrash in code_80139D70.c. */
+extern u8 gDebugBuf[];
 
 extern Vec3f D_8025D678;
 
@@ -459,8 +459,8 @@ extern ActorList D_8026A058;
 extern ActorList D_8026A148;
 
 /* The matrix stack (see MtxStack above), and the shared debug-print buffer
- * code_8014A5C0.c / code_80180A80.c also declare as u8 D_8025D578[]. (code_80147000.c) */
-extern MtxStack D_80284870;
+ * code_8014A5C0.c / code_80180A80.c also declare as u8 gDebugBuf[]. (code_80147000.c) */
+extern MtxStack gMtxStack;
 
 extern s32 D_80284E98;
 
@@ -552,7 +552,7 @@ extern Unk5AC D_8028FBD8;
 
 /* The 100 bytes behind it, [0x80290188, 0x802901EC).  func_8011F9F4 and
  * func_8011FB8C (matched, src/code_8011C7F0.c) zero exactly that with
- * func_8013FBC0(D_80290188, 100), and func_8011FB8C stores 0x802901E0 as
+ * memZero(D_80290188, 100), and func_8011FB8C stores 0x802901E0 as
  * "sw 0x58($s0)" off &D_80290188 (0x8011FCE0).  Every access anywhere is a
  * word, or a byte of one narrowed by a byte store (src/code_80132940.c), so
  * twenty-five s32; an array, as that file declares it -- a struct of words

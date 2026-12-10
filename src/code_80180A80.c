@@ -116,8 +116,8 @@ void func_80180A80(void) {
         sp10.x = 0.0f;
         sp10.y = 0.0f;
         sp10.z = 100.0f;
-        func_8014915C(&sp10, &sp10, -D_8028F8E0.unk78.x, 0);
-        func_801490AC(&sp10, &sp10, D_8028F8E0.unk78.y);
+        vec3RotateAxis(&sp10, &sp10, -D_8028F8E0.unk78.x, 0);
+        vec3RotateY(&sp10, &sp10, D_8028F8E0.unk78.y);
         D_8028F9C8.unk004.unk34.x = D_8028F8E0.unk34.x + sp10.x;
         D_8028F9C8.unk004.unk34.y = D_8028F8E0.unk34.y + sp10.y;
         D_8028F9C8.unk004.unk34.z = D_8028F8E0.unk34.z + sp10.z;
@@ -271,7 +271,7 @@ void func_80180B78(void) {
         D_8028F9C8.unk004.unk34.z += D_802902D8.unk34.z;
     }
     if (D_801FAA90[4].unk036[4]) {
-        D_801EAA48[D_801EAB24].unk00 = D_801EAA48[D_801EAB24].unk04 = -1;
+        D_801EAA48[gSaveSlotIndex].unk00 = D_801EAA48[gSaveSlotIndex].unk04 = -1;
     }
     if (D_801FAA90[4].unk036[2]) {
         D_801EFCA0 = (D_801EFCA0 + 1) % 3;
@@ -387,7 +387,7 @@ void func_80180B78(void) {
                 *D_801FB260 = -1;
                 D_801FB260++;
                 sprintf(D_802846F8, "c:\\n64\\oddballs\\incbins\\records\\%s.moo",
-                        &D_801E6910[D_801E7530[0].unk01]);
+                        &D_801E6910[gGameState[0].unk01]);
                 for (i = 0; i < strlen(D_802846F8); i++) {
                     if (D_802846F8[i] == ' ') {
                         D_802846F8[i] = '_';
@@ -408,10 +408,10 @@ void func_80180B78(void) {
                 *(s32 *)D_801EC768 = i;
                 func_8010D728(D_801FAA18, D_801EC768, i);
                 func_8010D5FC(D_801FAA18);
-                func_80141720(&D_801EC768);
+                jfree(&D_801EC768);
                 D_801EC7F0 = 0;
             }
-            D_801E7530[0].unk00 = 1;
+            gGameState[0].unk00 = 1;
             D_8028F814 = 0;
             func_8011CCF0();
             return;
@@ -485,13 +485,13 @@ void func_80181B4C(void) {
 
     func_80155A44("scchot");
     D_801EC7A8 = 1;
-    func_80139D70(sprintf(D_8025D578, "==================\n"));
-    func_80139D70(sprintf(D_8025D578, "Taking screen shot\n"));
+    debugPrint(sprintf(gDebugBuf, "==================\n"));
+    debugPrint(sprintf(gDebugBuf, "Taking screen shot\n"));
     sprintf(name, "c:\\n64%04d.bmp", D_801EFCBC++);
     fd = func_8010D4DC(name, 0);
     if (fd == -1) {
         func_80155AE4("scsho");
-        func_80139D70(sprintf(D_8025D578, "FILEERROR:could not open file:\n"));
+        debugPrint(sprintf(gDebugBuf, "FILEERROR:could not open file:\n"));
         return;
     }
     func_8010D728(fd, hdr, 0x36);

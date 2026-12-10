@@ -8,7 +8,7 @@
  * within one unit -- 0xF56F (pi * 20000) at the head, 0x7AB7 (pi/2 * 20000)
  * at the middle, entry 10000 (0x801D8FF0) -- except the last, which is 6
  * where the formula gives 0. code_80147000's acos reads it
- * (func_80147114 and the functions that call it); nothing else does.
+ * (acosTable and the functions that call it); nothing else does.
  *
  * Why it is an object of its own and not code_80147000's: that object's
  * own .data is far above (0x801ED3E0..), in its place in the link order,

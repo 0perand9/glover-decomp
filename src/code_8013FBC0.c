@@ -8,19 +8,19 @@
  *
  * Shape: NOT a model loader, as this header used to say. It is the game's
  * heap allocator -- it calls itself "Jalloc" in its own messages -- plus the
- * two ROM readers that sit on top of it. func_8013FC38 gives it a heap,
- * func_8013FCDC allocates (static blocks from the top of the heap down via
- * func_8013FDF8, dynamic blocks from the base up via func_80140528),
- * func_80141720 frees, func_80141874 prints the block list, and
- * func_80141C2C / func_80141DD8 size and load a ROM file through the PI,
+ * two ROM readers that sit on top of it. jallocInit gives it a heap,
+ * jalloc allocates (static blocks from the top of the heap down via
+ * jallocStatic, dynamic blocks from the base up via jallocDynamic),
+ * jfree frees, jallocDump prints the block list, and
+ * DMAGetSize / DMAMemory size and load a ROM file through the PI,
  * decompressing it if it carries the "FLA2" magic. Other files had already
  * named three of these from their call sites: src/code_8014F400.c and
- * src/code_80155B90.c declare `func_8013FCDC(s32 size, s32 count, u8 *tag)`
+ * src/code_80155B90.c declare `jalloc(s32 size, s32 count, u8 *tag)`
  * returning a pointer, and src/code_8014F400.c declares
- * `func_80141C2C(void *start, void *end)` and
- * `func_80141DD8(s32, void *, void *)`. Two of those guesses do not survive
- * the bodies: func_8013FCDC's second argument is a clear flag (1 zeroes the
- * block), not a count, and func_80141DD8's first is the destination pointer.
+ * `DMAGetSize(void *start, void *end)` and
+ * `DMAMemory(s32, void *, void *)`. Two of those guesses do not survive
+ * the bodies: jalloc's second argument is a clear flag (1 zeroes the
+ * block), not a count, and DMAMemory's first is the destination pointer.
  * Neither changes a byte at a call site.
  *
  * THE RCSID PARTITION SAYS "ONE OBJECT" AND LEAVES NOTHING OVER. Every
@@ -55,13 +55,13 @@
  *
  * Two things in there are worth knowing before working the file:
  *
- *  - func_801420E0 is the target of no jal and of no function pointer
+ *  - jallocCheck is the target of no jal and of no function pointer
  *    anywhere in the ROM. It is still a real function -- 0x801420C8 is a
  *    complete epilogue and 0x801420E0 is a prologue with its own frame setup
  *    -- and it is the standing reminder that "not called" alone never
  *    identifies a fragment.
  *
- *  - THERE IS NO JUMP TABLE. This header used to say func_80141874
+ *  - THERE IS NO JUMP TABLE. This header used to say jallocDump
  *    dispatches a switch through `jr $reg` at 0x80141A70. That word is
  *    0x0805064E, `j 0x80141938`, the function's first loop branching back to
  *    its head; no function here contains a `jr` other than `jr $ra`.
@@ -71,8 +71,8 @@
  * message below is written as a literal and the functions must stay in text
  * order. Six are shared -- by two functions or by two call sites in one --
  * and cc1 emits a repeated literal once, at its first use: that is what puts
- * "Compressed file found" ahead of func_80141C2C and nowhere near
- * func_80141DD8, and why functions that share one have to land together.
+ * "Compressed file found" ahead of DMAGetSize and nowhere near
+ * DMAMemory, and why functions that share one have to land together.
  */
 
 
@@ -94,7 +94,7 @@ typedef struct {
  * by the heap's base and size and four counters. Static blocks fill the table
  * upwards from entry 0 and dynamic blocks downwards from entry 0x4FF, so
  * `lastStatic` starts at -1 and `firstDynamic` at 0x500. Every function here
- * reaches it through a local pointer initialised to &D_8025D690, which is why
+ * reaches it through a local pointer initialised to &gJalloc, which is why
  * the members appear in the ROM as plain 0x64xx($reg) displacements. */
 typedef struct {
     /* 0x0000 */ JallocBlock blocks[0x500];
@@ -106,14 +106,14 @@ typedef struct {
     /* 0x6414 */ s32 dynamicBytes;
 } Jalloc; /* 0x6418 */
 
-extern Jalloc D_8025D690;
+extern Jalloc gJalloc;
 
 /* The PI I/O message and the message queue its completion is posted to,
  * shared with every other file that reads the ROM (code_8014F400.c and
  * code_80150110.c declare both the same way). */
 
 /* The controller read-back and the active controller's index, for
- * func_801420E0's wait-for-A. D_801FB280 is the array code_80139D70.c hands
+ * jallocCheck's wait-for-A. D_801FB280 is the array code_80139D70.c hands
  * to osContGetReadData, so this is the SDK's OSContPad (include/PR/os_cont.h);
  * this object shows the 6-byte stride (index * 6, spelled ((i << 1) + i) << 1)
  * and the lhu at +0, nothing more. */
@@ -126,16 +126,16 @@ extern void osInvalDCache(void *vaddr, s32 nbytes);
 extern void osWritebackDCache(void *vaddr, s32 nbytes);
 extern s32 osPiStartDma(void *mb, s32 pri, s32 dir, u32 devAddr, void *vAddr, u32 nbytes, void *mq);
 
-void *func_8013FDF8(s32 size, s32 clear, char *name);
-void *func_80140528(s32 size, s32 clear, char *name);
-s32 func_80140C1C(void **p);
-s32 func_801411DC(void **p);
-void func_8014178C(void);
-void func_801420E0(void);
+void *jallocStatic(s32 size, s32 clear, char *name);
+void *jallocDynamic(s32 size, s32 clear, char *name);
+s32 jfreeStatic(void **p);
+s32 jfreeDynamic(void **p);
+void jallocReset(void);
+void jallocCheck(void);
 
 /* Zero n bytes. The copy of the pointer into a local is the ROM's: the store
  * goes through 0($fp), not through the spilled argument at 0x10($fp). */
-void func_8013FBC0(u8 *ptr, s32 n) {
+void memZero(u8 *ptr, s32 n) {
     u8 *p = ptr;
     s32 i;
 
@@ -148,16 +148,16 @@ void func_8013FBC0(u8 *ptr, s32 n) {
  * The rounding is written with %, on an unsigned size: "size & 0xF" builds
  * the same andi but is 33/41, with $v0 and $v1 exchanged through the test and
  * the subtraction. */
-void func_8013FC38(u8 *base, u32 size) {
-    Jalloc *j = &D_8025D690;
+void jallocInit(u8 *base, u32 size) {
+    Jalloc *j = &gJalloc;
 
     if (size % 16) {
         size -= size % 16;
     }
     j->base = base;
     j->size = size;
-    func_8014178C();
-    func_80139D70(sprintf(D_8025D578, "Jalloc initialised\n"));
+    jallocReset();
+    debugPrint(sprintf(gDebugBuf, "Jalloc initialised\n"));
 }
 
 /* Allocate `size` bytes, rounded up to a multiple of 16, tagged with `name`;
@@ -166,20 +166,20 @@ void func_8013FC38(u8 *base, u32 size) {
  * round-up is a compound assignment: "size = (size + 0x10) - (size % 16)" is
  * 58/71, because fold() reassociates (VAR + CON) - X into VAR - (X - CON),
  * while the ROM adds the 0x10 first and then subtracts the remainder. */
-void *func_8013FCDC(s32 size, s32 clear, char *name) {
+void *jalloc(s32 size, s32 clear, char *name) {
     void *ret;
 
     if (size == 0) {
-        func_80139D70(sprintf(D_8025D578, "ZERO MALLOC!!\n"));
+        debugPrint(sprintf(gDebugBuf, "ZERO MALLOC!!\n"));
         return NULL;
     }
     if (size % 16) {
         size += 0x10 - (size % 16);
     }
     if (D_802004E0 != 0 && D_801EC7CC >= 2) {
-        ret = func_80140528(size, clear, name);
+        ret = jallocDynamic(size, clear, name);
     } else {
-        ret = func_8013FDF8(size, clear, name);
+        ret = jallocStatic(size, clear, name);
     }
     return ret;
 }
@@ -227,11 +227,11 @@ void *func_8013FCDC(s32 size, s32 clear, char *name) {
  * signed (slt). The tag is copied without its terminator and terminated
  * only when it is shorter than ten characters; strlen is called three times
  * because the source calls it three times. */
-void *func_8013FDF8(s32 size, s32 clear, char *name) {
+void *jallocStatic(s32 size, s32 clear, char *name) {
     u32 k;
     u32 old;
     s32 i;
-    Jalloc *j = &D_8025D690;
+    Jalloc *j = &gJalloc;
     u8 *ret;
 
     if (j->lastStatic == -1) {
@@ -284,14 +284,14 @@ void *func_8013FDF8(s32 size, s32 clear, char *name) {
 
 fail:
     if (size == 0) {
-        func_80139D70(sprintf(D_8025D578, "Oops! trying to malloc 0 bytes\n"));
+        debugPrint(sprintf(gDebugBuf, "Oops! trying to malloc 0 bytes\n"));
     } else {
-        func_80139D70(sprintf(D_8025D578, "Cannot malloc %d - out of memory\n", size));
+        debugPrint(sprintf(gDebugBuf, "Cannot malloc %d - out of memory\n", size));
     }
-    func_80139D70(sprintf(D_8025D578, "Jalloc size: %d\nStatic: %d\nDynamic: %d\n", j->size, j->staticBytes,
+    debugPrint(sprintf(gDebugBuf, "Jalloc size: %d\nStatic: %d\nDynamic: %d\n", j->size, j->staticBytes,
                           j->dynamicBytes));
-    func_80139D94((s32)"JALLOC");
-    func_80141874();
+    debugCrash((s32)"JALLOC");
+    jallocDump();
     while (1) {
     }
     return NULL;
@@ -303,22 +303,22 @@ found:
         j->blocks[i].name[strlen(name)] = 0;
     }
     if (clear == 1) {
-        func_8013FBC0(ret, size);
+        memZero(ret, size);
     }
     return ret;
 }
 
-/* Allocate a dynamic block: func_8013FDF8 mirrored. Dynamic blocks are
+/* Allocate a dynamic block: jallocStatic mirrored. Dynamic blocks are
  * carved from the base of the heap upwards and take table entries downwards
  * from 0x4FF, so the first block is at the base itself, an appended block
  * starts where the lowest-numbered one ends, and a split leaves the
  * remainder in the entry below. The failure path prints one line less -- it
  * does not report the heap totals. Same five jumps, same reasoning. */
-void *func_80140528(s32 size, s32 clear, char *name) {
+void *jallocDynamic(s32 size, s32 clear, char *name) {
     u32 k;
     u32 old;
     s32 i;
-    Jalloc *j = &D_8025D690;
+    Jalloc *j = &gJalloc;
     u8 *ret;
 
     if (j->firstDynamic == 0x500) {
@@ -370,12 +370,12 @@ void *func_80140528(s32 size, s32 clear, char *name) {
 
 fail:
     if (size == 0) {
-        func_80139D70(sprintf(D_8025D578, "Oops! trying to malloc 0 bytes\n"));
+        debugPrint(sprintf(gDebugBuf, "Oops! trying to malloc 0 bytes\n"));
     } else {
-        func_80139D70(sprintf(D_8025D578, "Cannot malloc %d - out of memory\n", size));
+        debugPrint(sprintf(gDebugBuf, "Cannot malloc %d - out of memory\n", size));
     }
-    func_80139D94((s32)"JALLOC");
-    func_80141874();
+    debugCrash((s32)"JALLOC");
+    jallocDump();
     while (1) {
     }
     return NULL;
@@ -387,14 +387,14 @@ found:
         j->blocks[i].name[strlen(name)] = 0;
     }
     if (clear == 1) {
-        func_8013FBC0(ret, size);
+        memZero(ret, size);
     }
     return ret;
 }
 
 /* Free a static block: find *p in entries 0..lastStatic, clear the caller's
  * pointer, and release the entry. Returns 0 if the address is not a static
- * block, so func_80141720 can tell the two ends apart.
+ * block, so jfree can tell the two ends apart.
  *
  * The top entry is simply popped (and the free entry under it with it). Any
  * other entry is marked free and coalesced with a free neighbour on either
@@ -405,10 +405,10 @@ found:
  * Compound assignment and its long form ("x -= y", "x = x - y") compile to
  * the same bytes at -O0 -- both reload the pointer for the read and again
  * for the store -- so the ROM does not say which the source used. */
-s32 func_80140C1C(void **p) {
+s32 jfreeStatic(void **p) {
     s32 i;
     s32 k;
-    Jalloc *j = &D_8025D690;
+    Jalloc *j = &gJalloc;
 
     if (j->lastStatic == -1) {
         return 0;
@@ -455,16 +455,16 @@ s32 func_80140C1C(void **p) {
 }
 
 /* The same for the dynamic end, which grows downwards from entry 0x4FF:
- * every comparison and every shuffle is func_80140C1C's mirrored. Neither
- * merge here copies `addr` where func_80140C1C copies it in both, and that is
+ * every comparison and every shuffle is jfreeStatic's mirrored. Neither
+ * merge here copies `addr` where jfreeStatic copies it in both, and that is
  * consistent rather than an omission: static blocks are carved from the top
  * of the heap downwards, so the surviving entry there has to take its
  * neighbour's lower address, while dynamic blocks are carved from the base
  * upwards and the surviving entry already holds the lower one. */
-s32 func_801411DC(void **p) {
+s32 jfreeDynamic(void **p) {
     s32 i;
     s32 k;
-    Jalloc *j = &D_8025D690;
+    Jalloc *j = &gJalloc;
 
     if (j->firstDynamic == 0x500) {
         return 0;
@@ -510,22 +510,22 @@ s32 func_801411DC(void **p) {
 
 /* Free *p and clear it: try the dynamic end of the table first, then the
  * static end. Does nothing for a null pointer. */
-void func_80141720(void **p) {
+void jfree(void **p) {
     if (*p == NULL) {
         return;
     }
-    if (func_801411DC(p)) {
+    if (jfreeDynamic(p)) {
         return;
     }
-    func_80140C1C(p);
+    jfreeStatic(p);
 }
 
 /* Empty the block table. `i` is unsigned (sltiu) and is declared ahead of the
  * pointer: it has the lower stack slot, though the pointer's initialiser is
  * emitted first. */
-void func_8014178C(void) {
+void jallocReset(void) {
     u32 i;
-    Jalloc *j = &D_8025D690;
+    Jalloc *j = &gJalloc;
 
     for (i = 0; i < 0x500; i++) {
         j->blocks[i].used = 0;
@@ -546,15 +546,15 @@ void func_8014178C(void) {
  * The lone nop ahead of each loop's initialiser is the parser's: gcc 2.7's
  * `for` rule calls emit_nop(), which at -O0 emits one when the last insn is a
  * label, and each of these loops directly follows a jump target. */
-void func_80141874(void) {
+void jallocDump(void) {
     s32 used = 0;
     s32 empty = 0;
     u32 i;
-    Jalloc *j = &D_8025D690;
+    Jalloc *j = &gJalloc;
 
-    func_80139D70(sprintf(D_8025D578, "\nJalloc block list...\n"));
-    func_80139D70(sprintf(D_8025D578, "-------------------------\n"));
-    func_80139D70(sprintf(D_8025D578, "%d blocks:\n", j->lastStatic + 1));
+    debugPrint(sprintf(gDebugBuf, "\nJalloc block list...\n"));
+    debugPrint(sprintf(gDebugBuf, "-------------------------\n"));
+    debugPrint(sprintf(gDebugBuf, "%d blocks:\n", j->lastStatic + 1));
     if (j->lastStatic == -1) {
         return;
     }
@@ -564,7 +564,7 @@ void func_80141874(void) {
         } else {
             empty++;
         }
-        func_80139D70(sprintf(D_8025D578, "    block #%d (%s): at (&%x), size %d status %d\n", i, j->blocks[i].name,
+        debugPrint(sprintf(gDebugBuf, "    block #%d (%s): at (&%x), size %d status %d\n", i, j->blocks[i].name,
                               j->blocks[i].addr, j->blocks[i].size, j->blocks[i].used));
     }
     for (i = 0x4FF; i >= j->firstDynamic; i--) {
@@ -573,11 +573,11 @@ void func_80141874(void) {
         } else {
             empty++;
         }
-        func_80139D70(sprintf(D_8025D578, "    block #%d (%s): at (&%x), size %d status %d\n", i, j->blocks[i].name,
+        debugPrint(sprintf(gDebugBuf, "    block #%d (%s): at (&%x), size %d status %d\n", i, j->blocks[i].name,
                               j->blocks[i].addr, j->blocks[i].size, j->blocks[i].used));
     }
-    func_80139D70(sprintf(D_8025D578, "\n"));
-    func_80139D70(sprintf(D_8025D578, "%d blocks used; %d blocks empty\n", used, empty));
+    debugPrint(sprintf(gDebugBuf, "\n"));
+    debugPrint(sprintf(gDebugBuf, "%d blocks used; %d blocks empty\n", used, empty));
 }
 
 /* The size a ROM file [start, end) will occupy once loaded. Reads the first
@@ -590,16 +590,16 @@ void func_80141874(void) {
  * sw $v1,0x28($fp) -- the post-increment of a pointer to a 4-byte type --
  * and nothing in the function stores to 0x28($fp) before them or reads it
  * after. It is the remains of a cursor the author stopped using (the size
- * word is read as hdr[1], straight from 0x34($fp)), and func_80141DD8 carries
+ * word is read as hdr[1], straight from 0x34($fp)), and DMAMemory carries
  * the same four instructions. Without it the function is 103 instructions
  * for 107 and `v` moves down a slot; "+= 4" on an int or on a byte pointer
  * is 106, one move short of the post-increment.
  *
- * hdr sits at 0x30 here but at 0x38 in func_80141DD8, four bytes past the end
+ * hdr sits at 0x30 here but at 0x38 in DMAMemory, four bytes past the end
  * of that function's five scalars. cc1 puts the array on an 8-byte boundary
  * by itself, so there is no filler local there and none is needed.
  */
-s32 func_80141C2C(u8 *start, u8 *end) {
+s32 DMAGetSize(u8 *start, u8 *end) {
     s32 size = end - start;
     u32 out;
     u32 *p;
@@ -608,10 +608,10 @@ s32 func_80141C2C(u8 *start, u8 *end) {
 
     osInvalDCache(hdr, 8);
     osWritebackDCache(hdr, 8);
-    osPiStartDma(D_8025D558, 0, 0, (u32)start, hdr, 8, &D_80201008);
-    osRecvMesg(&D_80201008, NULL, 1);
+    osPiStartDma(gDmaIoMesg, 0, 0, (u32)start, hdr, 8, &gDmaMesgQ);
+    osRecvMesg(&gDmaMesgQ, NULL, 1);
     if (hdr[0] == 0x464C4132) {
-        func_80139D70(sprintf(D_8025D578, "Compressed file found"));
+        debugPrint(sprintf(gDebugBuf, "Compressed file found"));
         p++;
         v = hdr[1];
         out = (v >> 24) & 0xFF;
@@ -621,14 +621,14 @@ s32 func_80141C2C(u8 *start, u8 *end) {
     } else {
         out = size;
     }
-    func_80139D70(sprintf(D_8025D578, "DMAGetSize:%d\n", out));
+    debugPrint(sprintf(gDebugBuf, "DMAGetSize:%d\n", out));
     return out;
 }
 
 /* Load the ROM file [start, end) to dst. A compressed file is read whole
  * into a temporary block and unpacked from there, skipping the 8-byte header;
  * anything else is read straight in. */
-void func_80141DD8(u8 *dst, u8 *start, u8 *end) {
+void DMAMemory(u8 *dst, u8 *start, u8 *end) {
     s32 size = end - start;
     u32 out;
     u32 *p;
@@ -638,32 +638,32 @@ void func_80141DD8(u8 *dst, u8 *start, u8 *end) {
 
     osInvalDCache(hdr, 8);
     osWritebackDCache(hdr, 8);
-    osPiStartDma(D_8025D558, 0, 0, (u32)start, hdr, 8, &D_80201008);
-    osRecvMesg(&D_80201008, NULL, 1);
+    osPiStartDma(gDmaIoMesg, 0, 0, (u32)start, hdr, 8, &gDmaMesgQ);
+    osRecvMesg(&gDmaMesgQ, NULL, 1);
     if (hdr[0] == 0x464C4132) {
-        func_80139D70(sprintf(D_8025D578, "Compressed file found"));
+        debugPrint(sprintf(gDebugBuf, "Compressed file found"));
         p++;
         v = hdr[1];
         out = (v >> 24) & 0xFF;
         out += ((v >> 16) & 0xFF) << 8;
         out += ((v >> 8) & 0xFF) << 16;
         out += (v & 0xFF) << 24;
-        tmp = func_8013FCDC(size, 1, "tempdecomp");
+        tmp = jalloc(size, 1, "tempdecomp");
         osInvalDCache(tmp, size);
         osWritebackDCache(tmp, size);
-        osPiStartDma(D_8025D558, 0, 0, (u32)start, tmp, size, &D_80201008);
-        osRecvMesg(&D_80201008, NULL, 1);
+        osPiStartDma(gDmaIoMesg, 0, 0, (u32)start, tmp, size, &gDmaMesgQ);
+        osRecvMesg(&gDmaMesgQ, NULL, 1);
         osInvalDCache(dst, out);
         osWritebackDCache(dst, out);
-        func_8012C3BC(tmp + 8, dst);
-        func_80141720((void **)&tmp);
-        func_80139D70(sprintf(D_8025D578, "DMAMemory:%d\n", out));
+        lzssDecode(tmp + 8, dst);
+        jfree((void **)&tmp);
+        debugPrint(sprintf(gDebugBuf, "DMAMemory:%d\n", out));
     } else {
         osInvalDCache(dst, size);
         osWritebackDCache(dst, size);
-        osPiStartDma(D_8025D558, 0, 0, (u32)start, dst, size, &D_80201008);
-        osRecvMesg(&D_80201008, NULL, 1);
-        func_80139D70(sprintf(D_8025D578, "DMAMemory:%d\n", size));
+        osPiStartDma(gDmaIoMesg, 0, 0, (u32)start, dst, size, &gDmaMesgQ);
+        osRecvMesg(&gDmaMesgQ, NULL, 1);
+        debugPrint(sprintf(gDebugBuf, "DMAMemory:%d\n", size));
     }
 }
 
@@ -677,8 +677,8 @@ void func_80141DD8(u8 *dst, u8 *start, u8 *end) {
  *
  * The andi 0xFFFF that follows the andi 0x8000 in each wait loop needs no
  * cast: a plain "button & 0x8000" on the u16 member produces both. */
-void func_801420E0(void) {
-    Jalloc *j = &D_8025D690;
+void jallocCheck(void) {
+    Jalloc *j = &gJalloc;
     u32 i;
     s32 total;
 
@@ -688,7 +688,7 @@ void func_801420E0(void) {
             total += j->blocks[i].size;
         }
         if (i != 0 && j->blocks[i].addr + j->blocks[i].size != j->blocks[i - 1].addr) {
-            func_80139D70(sprintf(D_8025D578, "Uh-oh - memory crobbed on frame %d\n", D_802004E0));
+            debugPrint(sprintf(gDebugBuf, "Uh-oh - memory crobbed on frame %d\n", D_802004E0));
             func_801C066C(1, 0x55F0);
             func_801793DC(0xF8, 0x64, 0x80, 0x80);
             while (!(D_801FB280[D_80202218].button & 0x8000)) {
@@ -696,7 +696,7 @@ void func_801420E0(void) {
         }
     }
     if (total != j->staticBytes) {
-        func_80139D70(sprintf(D_8025D578, "Uh-oh - memory clodged on frame %d\n", D_802004E0));
+        debugPrint(sprintf(gDebugBuf, "Uh-oh - memory clodged on frame %d\n", D_802004E0));
         func_801C066C(1, 0x55F0);
         func_801793DC(0xF8, 0x64, 0x80, 0x80);
         while (!(D_801FB280[D_80202218].button & 0x8000)) {
@@ -708,7 +708,7 @@ void func_801420E0(void) {
             total += j->blocks[i].size;
         }
         if (i < 0x4FF && j->blocks[i + 1].addr + j->blocks[i + 1].size != j->blocks[i].addr) {
-            func_80139D70(sprintf(D_8025D578, "Uh-oh - memory crobbed on frame %d\n", D_802004E0));
+            debugPrint(sprintf(gDebugBuf, "Uh-oh - memory crobbed on frame %d\n", D_802004E0));
             func_801C066C(1, 0x55F0);
             func_801793DC(0xF8, 0x64, 0x80, 0x80);
             while (!(D_801FB280[D_80202218].button & 0x8000)) {
@@ -716,7 +716,7 @@ void func_801420E0(void) {
         }
     }
     if (total != j->dynamicBytes) {
-        func_80139D70(sprintf(D_8025D578, "Uh-oh - memory clodged on frame %d\n", D_802004E0));
+        debugPrint(sprintf(gDebugBuf, "Uh-oh - memory clodged on frame %d\n", D_802004E0));
         func_801C066C(1, 0x55F0);
         func_801793DC(0xF8, 0x64, 0x80, 0x80);
         while (!(D_801FB280[D_80202218].button & 0x8000)) {

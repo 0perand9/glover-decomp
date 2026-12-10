@@ -59,11 +59,11 @@ extern s32 D_80105BC4;
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern void func_801C61F4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 extern u8 D_802B0D40[];
-extern s32 D_801FB6A0;
+extern s32 gIdleThread;
 extern s32 osPiRawReadIo(u32 devAddr, u32 *data);
 extern u8 D_80000430[];
 
-/* Graphics task wrapper: ten per buffer, two buffers, built by func_8013EB18.
+/* Graphics task wrapper: ten per buffer, two buffers, built by mainproc.
  * Offsets confirmed against the disassembly. */
 typedef struct {
     /* 0x00 */ s32   unk00;  /* 0x04 */ s32   unk04;
@@ -101,7 +101,7 @@ extern f64  D_80105D04;
 extern OSMesgQueue D_8025D140;
 extern OSMesg D_80202220[8];
 extern u8 D_80202210[];
-extern u8 D_801EA9E4[];
+extern u8 gHiScores[];
 extern u8 D_801E6790[];
 /* Declared here rather than from <string.h>, and deliberately without
  * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
@@ -111,7 +111,7 @@ extern u8 D_801E6790[];
 extern void memcpy(u8 *dst, u8 *src, s32 len);
 extern s32 D_80296C30;
 extern s32  osGetCount(void);
-extern void func_80180370(void);
+extern void profNewFrame(void);
 extern void func_801CF530(s32 *arg0);
 extern void func_801CF5B8(s32 *arg0);
 
@@ -123,7 +123,7 @@ extern f64   D_80105CE0;
 extern f64   D_80105CE8;
 extern f32   D_80105CF0;
 extern void func_8014308C(void);
-extern void func_80180644(void);
+extern void profDraw(void);
 
 extern void func_801BC240(void);
 extern f32  func_801C4030(f32);
@@ -177,7 +177,7 @@ extern void func_801C5224(u8 *a, u8 *b, u8 *c, f32 d, f32 e, f32 f, f32 g, f32 h
                                     (((g) << 3) & 0x7C0) | \
                                     (((b) >> 2) & 0x3E) | ((a) & 0x1))
 
-extern Gfx *D_80202240;
+extern Gfx *gDisplayListHead;
 extern s16 D_80202270[8];
 extern u8 D_801ED400;
 extern u8 D_801ED401;
@@ -192,13 +192,13 @@ extern u32 D_8025D0C8[];
 typedef struct { u8 pad[0x2B230]; } BigThing;
 
 extern Task **D_80202244;
-extern Gfx  *D_80202240;
+extern Gfx  *gDisplayListHead;
 extern Gfx   D_80025C60[];
 
 extern void func_801D0480(s32 arg0, void *arg1, void *arg2, s32 arg3);
 extern u8 D_801FBC80;
 extern u8 D_801FBC50;
-extern u8 D_801FFC98;
+extern u8 gMainThread;
 extern OSMesg D_802586EC;
 extern OSMesgQueue D_80201C40;
 extern OSMesg D_80258EF8;
@@ -207,12 +207,12 @@ extern OSMesg D_802586F0;
 extern OSMesgQueue D_801FFE48;
 extern OSMesg D_8020226C;
 extern void osWritebackDCache(void *arg0, u32 arg1);
-extern void *D_80201020;
-extern void func_8017F25C(void *arg0, u8 arg1, u8 arg2);
-extern void func_8017F9A4(void *arg0, void *arg1, void *arg2);
-extern void func_80139C40(void);
+extern void *gGfxTaskQ;
+extern void schedCreate(void *arg0, u8 arg1, u8 arg2);
+extern void schedAddClient(void *arg0, void *arg1, void *arg2);
+extern void crcInit(void);
 extern void func_801326F0(void);
-extern u8    D_801FFE60[];
+extern u8    gSched[];
 extern u8    D_801ED400;
 extern u8    D_801ED401;
 extern u8    D_801ED402;
@@ -241,8 +241,8 @@ extern u8  gspSprite2DTextStart;
 extern u8  gspF3DEX_fifoTextStart;
 extern u8 D_430;
 
-extern void func_801804A0(s32 arg0, s32 *arg1);
-extern void func_80180534(s32 arg0);
+extern void profStart(s32 arg0, s32 *arg1);
+extern void profStop(s32 arg0);
 
 
 
@@ -257,34 +257,34 @@ extern void func_80180534(s32 arg0);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
-void func_80139DE8(void);
-void func_80139ED4(void *arg0);
-void func_80139F80(void);
-void func_8013A018(s32 arg0, s32 arg1);
+void boot(void);
+void idleproc(void *arg0);
+void createMesgQueues(void);
+void gfxTaskSetMicrocode(s32 arg0, s32 arg1);
 void func_8013C458(void);
 void func_8013C9BC(void);
 void func_8013CA1C(void);
 void func_8013CBBC(void);
 void func_8013D24C(void);
 void func_8013D4DC(void);
-void func_8013D8AC(void);
-void func_8013D990(s32 arg0);
-void func_8013DF34(s32 arg0);
-void func_8013E1B0(s32 arg0);
-void func_8013E90C(void);
-void func_8013EB18(void *arg0);
+void gfxSendTasks(void);
+void gameLoop(s32 arg0);
+void controllerThread(s32 arg0);
+void graphicsThread(s32 arg0);
+void measureRetrace(void);
+void mainproc(void *arg0);
 void func_8013F2E4(void);
-void func_8013F358(void);
+void levelUpdate(void);
 
 /* Stub: takes an argument and does nothing. */
-void func_80139D70(s32 arg0) {
+void debugPrint(s32 arg0) {
 }
 
-void func_80139D94(s32 arg0) {
-    func_80139D70(sprintf(&D_8025D578, &D_80105BC4, arg0));
+void debugCrash(s32 arg0) {
+    debugPrint(sprintf(&gDebugBuf, &D_80105BC4, arg0));
 }
 
-void func_80139DE8(void) {
+void boot(void) {
     u32 i;
     s32 *p;
     s32 sp20[16];
@@ -294,29 +294,29 @@ void func_80139DE8(void) {
     for (i = 0; i < 0x10; i++, p++) {
         osPiRawReadIo((u32)p, (u32 *)&sp20[i]);
     }
-    osCreateThread(&D_801FB6A0, 1, func_80139ED4, 0, &D_801FBC50, D_801EC7AA);
-    osStartThread(&D_801FB6A0);
+    osCreateThread(&gIdleThread, 1, idleproc, 0, &D_801FBC50, D_801EC7AA);
+    osStartThread(&gIdleThread);
 }
 
 
-void func_80139ED4(void *arg0) {
+void idleproc(void *arg0) {
     func_801D0480(0x96, &D_801FBC80, &D_801FBC50, 0xC);
-    osCreateThread(&D_801FFC98, 3, func_8013EB18, (void *)arg0, &D_801FFC98, D_801EC7AC);
-    osStartThread(&D_801FFC98);
+    osCreateThread(&gMainThread, 3, mainproc, (void *)arg0, &gMainThread, D_801EC7AC);
+    osStartThread(&gMainThread);
     osSetThreadPri(0, 0);
     for (;;) {
     }
 }
 
 
-void func_80139F80(void) {
-    osCreateMesgQueue(&D_80201008, &D_802586EC, 1);
+void createMesgQueues(void) {
+    osCreateMesgQueue(&gDmaMesgQ, &D_802586EC, 1);
     osCreateMesgQueue(&D_80201C40, &D_80258EF8, 1);
     osCreateMesgQueue(&D_80201C28, &D_802586F0, 1);
     osCreateMesgQueue(&D_801FFE48, &D_8020226C, 1);
 }
 
-void func_8013A018(s32 arg0, s32 arg1) {
+void gfxTaskSetMicrocode(s32 arg0, s32 arg1) {
     D_80202244[arg0]->unk18 = &rspbootTextStart;
     D_80202244[arg0]->unk1C = (s32)&rspbootTextEnd - (s32)&rspbootTextStart;
     switch (D_801EC7EB) {
@@ -331,7 +331,7 @@ void func_8013A018(s32 arg0, s32 arg1) {
         D_80202244[arg0]->unk20 = &gspSprite2DTextStart;
         D_80202244[arg0]->unk28 = &gspSprite2DDataStart;
     }
-    D_80202244[arg0 + 1]->unk40 = D_80202240;
+    D_80202244[arg0 + 1]->unk40 = gDisplayListHead;
 }
 
 
@@ -339,7 +339,7 @@ void func_8013A1F4(void) {
     Gfx *gfx;
 
     func_801C61F4(D_8025D0C0 + 0x40, 0, 0, 0);
-    gfx = D_80202240++;
+    gfx = gDisplayListHead++;
     gfx->w0 = 0x1020040;
     gfx->w1 = (u32)D_8025D0C0 + 0x80000040;
 }
@@ -349,7 +349,7 @@ void func_8013A284(void) {
 
     func_801C59C0(D_8025D0C0, &sp50, (f32)D_801EC7DE, 1.3333334f,
                   (f32)D_801EC7DC, (f32)D_801EC7DA, D_80105BE4);
-    func_801490AC(&D_80202260, &D_801EC7BC, D_8028F8E0.unk78.y);
+    vec3RotateY(&D_80202260, &D_801EC7BC, D_8028F8E0.unk78.y);
     if (D_801EC7E9 == 2) {
         func_801C5224(D_8025D0C0 + 0x4080, D_8025D0C0 + 0x2B200, D_8025D0C0 + 0x2B220,
                       D_80202248[D_801EC7F4].x,
@@ -370,31 +370,31 @@ void func_8013A284(void) {
                       D_802586F8[D_801EC7F4].z,
                       D_80202260, D_80202264, D_80202268);
     }
-    { Gfx *g = D_80202240++; g->w0 = 0x01030040; g->w1 = (u32)D_8025D0C0 + 0x80000000; }
-    { Gfx *g = D_80202240++; g->w0 = 0x01010040; g->w1 = (u32)D_8025D0C0 + 0x80004080; }
-    { Gfx *g = D_80202240++; g->w0 = 0xBC00000E; g->w1 = sp50; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0x01030040; g->w1 = (u32)D_8025D0C0 + 0x80000000; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0x01010040; g->w1 = (u32)D_8025D0C0 + 0x80004080; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0xBC00000E; g->w1 = sp50; }
 }
 
 void func_8013A6B0(void) {
     u16 perspNorm;
     Gfx *g;
 
-    g = D_80202240++;
+    g = gDisplayListHead++;
     g->w0 = 0xE7000000;
     g->w1 = 0;
 
     func_801C59C0(D_8025D0C0, &perspNorm, (f32)D_801EC7DE, 1.3333334f, (f32)D_801EC7DC, (f32)D_801EC7DA, D_80105BF0);
     func_801C4510((u8 *)D_8025D0C0 + 0x40C0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, D_80105BF4, 0.0f, D_80105BF8, 0.0f);
 
-    g = D_80202240++;
+    g = gDisplayListHead++;
     g->w0 = 0x01030040;
     g->w1 = (u32)D_8025D0C0 + 0x80000000;
 
-    g = D_80202240++;
+    g = gDisplayListHead++;
     g->w0 = 0x01010040;
     g->w1 = (u32)D_8025D0C0 + 0x800040C0;
 
-    g = D_80202240++;
+    g = gDisplayListHead++;
     g->w0 = 0xBC00000E;
     g->w1 = perspNorm;
 
@@ -404,315 +404,315 @@ void func_8013A6B0(void) {
 void func_8013A874(void) {
     Gfx *g;
 
-    g = D_80202240++;
+    g = gDisplayListHead++;
     g->w0 = 0xE7000000;
     g->w1 = 0;
-    g = D_80202240++;
+    g = gDisplayListHead++;
     g->w0 = 0xB7000000;
     g->w1 = 0x205;
     if (D_801ED403 == 1) {
-        g = D_80202240++;
+        g = gDisplayListHead++;
         g->w0 = 0xB7000000;
         g->w1 = 0x00010000;
-        g = D_80202240++;
+        g = gDisplayListHead++;
         g->w0 = 0xBA001402;
         g->w1 = 0x00100000;
         if (D_801EC7E3 != 0) {
             if (D_801EC7E2 != 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xFCFF97FF;
                 g->w1 = 0xFFFCFE38;
             } else {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xFC127FFF;
                 g->w1 = 0xFFFFF638;
             }
-            g = D_80202240++;
+            g = gDisplayListHead++;
             g->w0 = 0xFA000000;
             g->w1 = (s16)(D_801EC878 & 0xFF);
             if (D_801EC7E5 == 0 && D_801EC7E6 != 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C1849D8 : 0xC81049D8;
             } else if (D_801EC7E5 == 2 && D_801EC7E6 != 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C184A50 : 0xC8104A50;
             } else if (D_801EC7E5 == 0 && D_801EC7E6 == 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C1841C8 : 0xC81041C8;
             } else if (D_801EC7E5 == 1 && D_801EC7E6 != 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C192038 : 0xC8112038;
             } else if (D_801EC7E5 == 1 && D_801EC7E6 == 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C192008 : 0xC8112008;
             } else {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C184240 : 0xC8104240;
             }
         } else if (D_801EC7E2 != 0) {
-            g = D_80202240++;
+            g = gDisplayListHead++;
             g->w0 = 0xFC127FFF;
             g->w1 = 0xFFFFF238;
             if (D_801EC7E5 == 0 && D_801EC7E6 != 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C193078 : 0xC8113078;
             } else if (D_801EC7E5 == 2 && D_801EC7E6 != 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C193078 : 0xC8113078;
             } else if (D_801EC7E5 == 0 && D_801EC7E6 == 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C193048 : 0xC8113048;
             } else if (D_801EC7E5 == 1 && D_801EC7E6 != 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C193078 : 0xC8113078;
             } else if (D_801EC7E5 == 1 && D_801EC7E6 == 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C193048 : 0xC8113048;
             } else {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0F0A7008 : 0xCB027008;
             }
         } else {
-            g = D_80202240++;
+            g = gDisplayListHead++;
             g->w0 = 0xFC127FFF;
             g->w1 = 0xFFFFF638;
             if (D_801EC7E5 == 0 && D_801EC7E6 != 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C192078 : 0xC8112078;
             } else if (D_801EC7E5 == 2 && D_801EC7E6 != 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C192230 : 0xC8112230;
             } else if (D_801EC7E5 == 0 && D_801EC7E6 == 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C192048 : 0xC8112048;
             } else if (D_801EC7E5 == 1 && D_801EC7E6 != 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C192038 : 0xC8112038;
             } else if (D_801EC7E5 == 1 && D_801EC7E6 == 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C192008 : 0xC8112008;
             } else {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0F0A4000 : 0xCB024000;
             }
         }
     } else {
         if (D_801EC7E2 != 0) {
-            g = D_80202240++;
+            g = gDisplayListHead++;
             g->w0 = 0xFC127E24;
             g->w1 = 0xFF33F9FF;
         } else {
-            g = D_80202240++;
+            g = gDisplayListHead++;
             g->w0 = 0xFC127E24;
             g->w1 = 0xFFFFF7FB;
         }
-        g = D_80202240++;
+        g = gDisplayListHead++;
         g->w0 = 0xFA000000;
         g->w1 = (s16)(D_801EC878 & 0xFF);
         if (D_801EC7E3 != 0) {
             if (D_801EC7E5 == 0 && D_801EC7E6 != 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C1849D8 : 0x005049D8;
             } else if (D_801EC7E5 == 2 && D_801EC7E6 != 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C184A50 : 0x00504A50;
             } else if (D_801EC7E5 == 0 && D_801EC7E6 == 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C1841C8 : 0x005041C8;
             } else if (D_801EC7E5 == 1 && D_801EC7E6 != 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C192038 : 0x00552038;
             } else if (D_801EC7E5 == 1 && D_801EC7E6 == 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C192008 : 0x00552008;
             } else {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C184240 : 0x00504240;
             }
         } else if (D_801EC7E2 != 0) {
-            g = D_80202240++;
+            g = gDisplayListHead++;
             g->w0 = 0xFC127E24;
             g->w1 = 0xFF33F9FF;
             if (D_801EC7E5 == 0 && D_801EC7E6 != 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C193078 : 0x00553078;
             } else if (D_801EC7E5 == 2 && D_801EC7E6 != 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C193078 : 0x00553078;
             } else if (D_801EC7E5 == 0 && D_801EC7E6 == 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C193048 : 0x00553048;
             } else if (D_801EC7E5 == 1 && D_801EC7E6 != 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C193078 : 0x00553078;
             } else if (D_801EC7E5 == 1 && D_801EC7E6 == 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C193048 : 0x00553048;
             } else {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = 0x0F0A7008;
             }
         } else {
             if (D_801EC7E5 == 0 && D_801EC7E6 != 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C192078 : 0x00552078;
             } else if (D_801EC7E5 == 2 && D_801EC7E6 != 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C192230 : 0x00552230;
             } else if (D_801EC7E5 == 0 && D_801EC7E6 == 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C192048 : 0x00552048;
             } else if (D_801EC7E5 == 1 && D_801EC7E6 != 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C192038 : 0x00552038;
             } else if (D_801EC7E5 == 1 && D_801EC7E6 == 0) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (D_801EC7E8 == 2) ? 0x0C192008 : 0x00552008;
             } else {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = 0x0F0A4000;
             }
@@ -723,49 +723,49 @@ void func_8013A874(void) {
 void func_8013C458(void) {
     switch (D_801EC7E7) {
     case 1:
-        { Gfx *g = D_80202240++; g->w0 = 0xBC000404; g->w1 = 1; }
-        { Gfx *g = D_80202240++; g->w0 = 0xBC000C04; g->w1 = 1; }
-        { Gfx *g = D_80202240++; g->w0 = 0xBC001404; g->w1 = 0xFFFF; }
-        { Gfx *g = D_80202240++; g->w0 = 0xBC001C04; g->w1 = 0xFFFF; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xBC000404; g->w1 = 1; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xBC000C04; g->w1 = 1; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xBC001404; g->w1 = 0xFFFF; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xBC001C04; g->w1 = 0xFFFF; }
         break;
     case 2:
-        { Gfx *g = D_80202240++; g->w0 = 0xBC000404; g->w1 = 2; }
-        { Gfx *g = D_80202240++; g->w0 = 0xBC000C04; g->w1 = 2; }
-        { Gfx *g = D_80202240++; g->w0 = 0xBC001404; g->w1 = 0xFFFE; }
-        { Gfx *g = D_80202240++; g->w0 = 0xBC001C04; g->w1 = 0xFFFE; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xBC000404; g->w1 = 2; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xBC000C04; g->w1 = 2; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xBC001404; g->w1 = 0xFFFE; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xBC001C04; g->w1 = 0xFFFE; }
         break;
     case 3:
-        { Gfx *g = D_80202240++; g->w0 = 0xBC000404; g->w1 = 3; }
-        { Gfx *g = D_80202240++; g->w0 = 0xBC000C04; g->w1 = 3; }
-        { Gfx *g = D_80202240++; g->w0 = 0xBC001404; g->w1 = 0xFFFD; }
-        { Gfx *g = D_80202240++; g->w0 = 0xBC001C04; g->w1 = 0xFFFD; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xBC000404; g->w1 = 3; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xBC000C04; g->w1 = 3; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xBC001404; g->w1 = 0xFFFD; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xBC001C04; g->w1 = 0xFFFD; }
         break;
     case 4:
-        { Gfx *g = D_80202240++; g->w0 = 0xBC000404; g->w1 = 4; }
-        { Gfx *g = D_80202240++; g->w0 = 0xBC000C04; g->w1 = 4; }
-        { Gfx *g = D_80202240++; g->w0 = 0xBC001404; g->w1 = 0xFFFC; }
-        { Gfx *g = D_80202240++; g->w0 = 0xBC001C04; g->w1 = 0xFFFC; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xBC000404; g->w1 = 4; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xBC000C04; g->w1 = 4; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xBC001404; g->w1 = 0xFFFC; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xBC001C04; g->w1 = 0xFFFC; }
         break;
     case 5:
-        { Gfx *g = D_80202240++; g->w0 = 0xBC000404; g->w1 = 5; }
-        { Gfx *g = D_80202240++; g->w0 = 0xBC000C04; g->w1 = 5; }
-        { Gfx *g = D_80202240++; g->w0 = 0xBC001404; g->w1 = 0xFFFB; }
-        { Gfx *g = D_80202240++; g->w0 = 0xBC001C04; g->w1 = 0xFFFB; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xBC000404; g->w1 = 5; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xBC000C04; g->w1 = 5; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xBC001404; g->w1 = 0xFFFB; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xBC001C04; g->w1 = 0xFFFB; }
         break;
     case 6:
-        { Gfx *g = D_80202240++; g->w0 = 0xBC000404; g->w1 = 6; }
-        { Gfx *g = D_80202240++; g->w0 = 0xBC000C04; g->w1 = 6; }
-        { Gfx *g = D_80202240++; g->w0 = 0xBC001404; g->w1 = 0xFFFA; }
-        { Gfx *g = D_80202240++; g->w0 = 0xBC001C04; g->w1 = 0xFFFA; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xBC000404; g->w1 = 6; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xBC000C04; g->w1 = 6; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xBC001404; g->w1 = 0xFFFA; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xBC001C04; g->w1 = 0xFFFA; }
         break;
     }
 }
 
 /* Tear down profiling scope 3 and reset the pause state. */
 void func_8013C9BC(void) {
-    func_801804A0(3, "NEAR");
+    profStart(3, "NEAR");
     D_801EFD50 = 0;
-    func_80180534(3);
+    profStop(3);
     func_801431AC();
     D_8025D0B0 = 0;
 }
@@ -782,78 +782,78 @@ void func_8013CA1C(void) {
     D_80202270[6] = 0x1FF;
     D_80202270[7] = 0;
 
-    g = D_80202240++;
+    g = gDisplayListHead++;
     g->w0 = 0x03800010;
     g->w1 = (u32)D_80202270;
 
-    g = D_80202240++;
+    g = gDisplayListHead++;
     g->w0 = 0xB6000000;
     g->w1 = 0x001F3205;
 
-    g = D_80202240++;
+    g = gDisplayListHead++;
     g->w0 = 0xB7000000;
     g->w1 = 0x2000;
 
     if (D_801EC7E9 == 1) { 
-        g = D_80202240++;
+        g = gDisplayListHead++;
         g->w0 = 0xB7000000;
         g->w1 = 0x204;
     }
     if (D_801EC7E9 == 2) {
-        g = D_80202240++;
+        g = gDisplayListHead++;
         g->w0 = 0xB7000000;
         g->w1 = 0x20204;
     }
 }
 
 void func_8013CBBC(void) {
-    { Gfx *g = D_80202240++; g->w0 = 0xBA001701; g->w1 = 0; }
-    { Gfx *g = D_80202240++; g->w0 = 0xED000000; g->w1 = 0x005003C0; }
-    { Gfx *g = D_80202240++; g->w0 = 0xBA001001; g->w1 = 0; }
-    { Gfx *g = D_80202240++; g->w0 = 0xBA000E02; g->w1 = 0; }
-    { Gfx *g = D_80202240++; g->w0 = 0xBA001102; g->w1 = 0; }
-    { Gfx *g = D_80202240++; g->w0 = 0xBA001301; g->w1 = 0x00080000; }
-    { Gfx *g = D_80202240++; g->w0 = 0xBA000C02; g->w1 = 0x2000; }
-    { Gfx *g = D_80202240++; g->w0 = 0xBA000903; g->w1 = 0xC00; }
-    { Gfx *g = D_80202240++; g->w0 = 0xBA000801; g->w1 = 0; }
-    { Gfx *g = D_80202240++; g->w0 = 0xB9000002; g->w1 = 0; }
-    { Gfx *g = D_80202240++; g->w0 = 0xF9000000; g->w1 = 0xFFFFFF00; }
-    { Gfx *g = D_80202240++; g->w0 = 0xBA000602; g->w1 = 0; }
-    { Gfx *g = D_80202240++; g->w0 = 0xFE000000; g->w1 = (u32)D_80000430; }
-    { Gfx *g = D_80202240++; g->w0 = 0xFA000000; g->w1 = 0xFF; }
-    { Gfx *g = D_80202240++; g->w0 = 0xB9000201; g->w1 = 0; }
-    { Gfx *g = D_80202240++; g->w0 = 0xE7000000; g->w1 = 0; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0xBA001701; g->w1 = 0; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0xED000000; g->w1 = 0x005003C0; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0xBA001001; g->w1 = 0; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0xBA000E02; g->w1 = 0; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0xBA001102; g->w1 = 0; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0xBA001301; g->w1 = 0x00080000; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0xBA000C02; g->w1 = 0x2000; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0xBA000903; g->w1 = 0xC00; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0xBA000801; g->w1 = 0; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0xB9000002; g->w1 = 0; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0xF9000000; g->w1 = 0xFFFFFF00; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0xBA000602; g->w1 = 0; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0xFE000000; g->w1 = (u32)D_80000430; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0xFA000000; g->w1 = 0xFF; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0xB9000201; g->w1 = 0; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0xE7000000; g->w1 = 0; }
 }
 
 void func_8013CEEC(void) {
     func_8013CBBC();
     func_8013CA1C();
     if (D_801EC7E8 != 0) {
-        { Gfx *g = D_80202240++; g->w0 = 0xBA000C02; g->w1 = 0x2000; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xBA000C02; g->w1 = 0x2000; }
         if (D_801EC7E8 == 2) {
-            { Gfx *g = D_80202240++; g->w0 = 0xBB002801; g->w1 = 0xFFFFFFFF; }
-            { Gfx *g = D_80202240++; g->w0 = 0xBA001102; g->w1 = 0; }
-            { Gfx *g = D_80202240++; g->w0 = 0xBA001001; g->w1 = 0x10000; }
-            { Gfx *g = D_80202240++; g->w0 = 0xBA001701; g->w1 = 0x800000; }
+            { Gfx *g = gDisplayListHead++; g->w0 = 0xBB002801; g->w1 = 0xFFFFFFFF; }
+            { Gfx *g = gDisplayListHead++; g->w0 = 0xBA001102; g->w1 = 0; }
+            { Gfx *g = gDisplayListHead++; g->w0 = 0xBA001001; g->w1 = 0x10000; }
+            { Gfx *g = gDisplayListHead++; g->w0 = 0xBA001701; g->w1 = 0x800000; }
             if (D_801EC7E9 == 0) {
-                { Gfx *g = D_80202240++; g->w0 = 0xFC26A1FF; g->w1 = 0x1FFC923C; }
+                { Gfx *g = gDisplayListHead++; g->w0 = 0xFC26A1FF; g->w1 = 0x1FFC923C; }
             } else {
-                { Gfx *g = D_80202240++; g->w0 = 0xFC26A004; g->w1 = 0x1FFC93FC; }
+                { Gfx *g = gDisplayListHead++; g->w0 = 0xFC26A004; g->w1 = 0x1FFC93FC; }
             }
         } else {
-            { Gfx *g = D_80202240++; g->w0 = 0xBB000001; g->w1 = 0xFFFFFFFF; }
+            { Gfx *g = gDisplayListHead++; g->w0 = 0xBB000001; g->w1 = 0xFFFFFFFF; }
             if (D_801EC7E9 == 0) {
-                { Gfx *g = D_80202240++; g->w0 = 0xFCFFFFFF; g->w1 = 0xFFFCF87C; }
+                { Gfx *g = gDisplayListHead++; g->w0 = 0xFCFFFFFF; g->w1 = 0xFFFCF87C; }
             } else {
-                { Gfx *g = D_80202240++; g->w0 = 0xFC127E24; g->w1 = 0xFFFFF9FC; }
+                { Gfx *g = gDisplayListHead++; g->w0 = 0xFC127E24; g->w1 = 0xFFFFF9FC; }
             }
         }
     } else {
-        { Gfx *g = D_80202240++; g->w0 = 0xBB000000; g->w1 = 0; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xBB000000; g->w1 = 0; }
         if (D_801EC7E9 == 0) {
-            { Gfx *g = D_80202240++; g->w0 = 0xFCFFFFFF; g->w1 = 0xFFFDF6FB; }
+            { Gfx *g = gDisplayListHead++; g->w0 = 0xFCFFFFFF; g->w1 = 0xFFFDF6FB; }
         } else {
-            { Gfx *g = D_80202240++; g->w0 = 0xFCFFFFFF; g->w1 = 0xFFFE793C; }
+            { Gfx *g = gDisplayListHead++; g->w0 = 0xFCFFFFFF; g->w1 = 0xFFFE793C; }
         }
     }
 }
@@ -861,39 +861,39 @@ void func_8013CEEC(void) {
 void func_8013D24C(void) {
     Gfx *g;
 
-    g = D_80202240++;
+    g = gDisplayListHead++;
     g->w0 = 0xBA001402;
     g->w1 = 0x00300000;
 
-    g = D_80202240++;
+    g = gDisplayListHead++;
     g->w0 = 0xFF10013F;
     g->w1 = D_8025D0B8[D_801EC7F4] + 0x80000000;
 
     if (D_801EC7A6 != 0) {
-        g = D_80202240++;
+        g = gDisplayListHead++;
         g->w0 = 0xF7000000;
         g->w1 = (GPACK_RGBA5551(D_801ED400, D_801ED401, D_801ED402, 1) << 16) |
                 GPACK_RGBA5551(D_801ED400, D_801ED401, D_801ED402, 1);
     } else {
-        g = D_80202240++;
+        g = gDisplayListHead++;
         g->w0 = 0xF7000000;
         g->w1 = 0x00010001;
     }
 
-    g = D_80202240++;
+    g = gDisplayListHead++;
     g->w0 = 0xF64FC3BC;
     g->w1 = 0;
 
-    g = D_80202240++;
+    g = gDisplayListHead++;
     g->w0 = 0xE7000000;
     g->w1 = 0;
 
     if (D_801EC7E8 == 2) {
-        g = D_80202240++;
+        g = gDisplayListHead++;
         g->w0 = 0xBA001402;
         g->w1 = 0x00100000;
     } else {
-        g = D_80202240++;
+        g = gDisplayListHead++;
         g->w0 = 0xBA001402;
         g->w1 = 0;
     }
@@ -902,60 +902,60 @@ void func_8013D24C(void) {
 void func_8013D4DC(void) {
     Gfx *gfx;
 
-    gfx = D_80202240++;
+    gfx = gDisplayListHead++;
     gfx->w0 = 0xFF10013F;
     gfx->w1 = (u32)&D_430;
-    gfx = D_80202240++;
+    gfx = gDisplayListHead++;
     gfx->w0 = 0xE7000000;
     gfx->w1 = 0;
-    gfx = D_80202240++;
+    gfx = gDisplayListHead++;
     gfx->w0 = 0xBA001402;
     gfx->w1 = 0x00300000;
-    gfx = D_80202240++;
+    gfx = gDisplayListHead++;
     gfx->w0 = 0xF7000000;
     gfx->w1 = 0xFFFCFFFC;
-    gfx = D_80202240++;
+    gfx = gDisplayListHead++;
     gfx->w0 = 0xF64FC3BC;
     gfx->w1 = 0;
-    gfx = D_80202240++;
+    gfx = gDisplayListHead++;
     gfx->w0 = 0xE7000000;
     gfx->w1 = 0;
 }
 
-void func_8013D624(s32 arg0, s32 arg1) {
+void gfxCloseTask(s32 arg0, s32 arg1) {
     s32 unused;
     Gfx *g;
 
-    g = D_80202240++;
+    g = gDisplayListHead++;
     g->w0 = 0xE9000000;
     g->w1 = 0;
 
-    g = D_80202240++;
+    g = gDisplayListHead++;
     g->w0 = 0xB8000000;
     g->w1 = 0;
 
-    D_80202244[D_801EC7D0]->unk44 = (D_80202240 - (Gfx *)D_80202244[D_801EC7D0]->unk40) * sizeof(Gfx);
+    D_80202244[D_801EC7D0]->unk44 = (gDisplayListHead - (Gfx *)D_80202244[D_801EC7D0]->unk40) * sizeof(Gfx);
     D_8025D0C8[D_801EC7D0] = D_80202244[D_801EC7D0]->unk44;
 
     if (D_80202244[D_801EC7D0]->unk44 >= 0x4E20) {
-        func_80139D70(sprintf(D_8025D578, "Overran the graphics list......."));
+        debugPrint(sprintf(gDebugBuf, "Overran the graphics list......."));
         return;
-        func_80139D94((s32)"GFX LIST");
+        debugCrash((s32)"GFX LIST");
     }
 
-    func_8013A018(D_801EC7D0, arg0);
+    gfxTaskSetMicrocode(D_801EC7D0, arg0);
     D_80202244[D_801EC7D0]->unk08 = arg1;
     D_80202244[D_801EC7D0]->unk0C = D_8025D0B8[D_801EC7F4];
 
     if (arg1 == 0x40) {
-        unused = (D_80202240 - ((Gfx *)D_8025D0C0 + 0x820)) * sizeof(Gfx);
+        unused = (gDisplayListHead - ((Gfx *)D_8025D0C0 + 0x820)) * sizeof(Gfx);
         D_801EC7F4 ^= 1;
     }
 
     D_801EC7D0++;
 }
 
-void func_8013D8AC(void) {
+void gfxSendTasks(void) {
     s32 i;
 
     if (D_801EC7D0 == 1) {
@@ -964,72 +964,72 @@ void func_8013D8AC(void) {
     osWritebackDCache(D_8025D0C0, 0x2B230);
     i = 1;
     while (i < D_801EC7D0) {
-        osSendMesg(D_80201020, D_80202244[i], 1);
+        osSendMesg(gGfxTaskQ, D_80202244[i], 1);
         D_801EC7C8++;
         i++;
     }
 }
 
 
-void func_8013D990(s32 arg0) {
+void gameLoop(s32 arg0) {
     Msg *msg;
 
     msg = NULL;
     D_80202218 = func_80133E60();
     D_80202218 = func_80133E60();
-    func_80132A9C();
-    osCreateThread(D_80202060, 6, func_8013DF34, (void *)arg0, D_80202060, D_801EC7AE);
-    osStartThread(D_80202060);
-    func_80132A30();
+    saveQueueClear();
+    osCreateThread(gControllerThread, 6, controllerThread, (void *)arg0, gControllerThread, D_801EC7AE);
+    osStartThread(gControllerThread);
+    saveProbe();
     osCreateMesgQueue(&D_8025D140, D_80202220, 8);
-    func_8017F9A4(D_801FFE60, D_80202210, &D_8025D140);
-    osCreateThread(D_8025CF00, 4, func_8013E1B0, (void *)arg0, D_8025CF00, D_801EC7AD);
-    osStartThread(D_8025CF00);
+    schedAddClient(gSched, D_80202210, &D_8025D140);
+    osCreateThread(gGraphicsThread, 4, graphicsThread, (void *)arg0, gGraphicsThread, D_801EC7AD);
+    osStartThread(gGraphicsThread);
     D_801E747C = 0;
     D_80297BEC = 0;
 
-    if (D_801EAB29 != 0) {
-        func_80132B08();
-        func_80132BB0();
-        func_80132C58();
-        func_80132D54();
-        func_801336E8();
+    if (gSaveSigned != 0) {
+        saveLoadScores();
+        saveLoadTimes();
+        saveLoadSlots();
+        saveLoadChecksums();
+        saveRepair();
     } else {
-        memcpy(D_801EA9E4, D_801EAA14, 0x30);
+        memcpy(gHiScores, gHiScoresDefault, 0x30);
         memcpy(D_801E6790, D_801E6850, 0x1E);
         memcpy(D_801E6790 + 0x1E * 1, (u8 *)D_801E6850 + 0x1E * 1, 0x1E);
         memcpy(D_801E6790 + 0x1E * 2, (u8 *)D_801E6850 + 0x1E * 2, 0x1E);
         memcpy(D_801E6790 + 0x1E * 3, (u8 *)D_801E6850 + 0x1E * 3, 0x1E);
         memcpy(D_801E6790 + 0x1E * 4, (u8 *)D_801E6850 + 0x1E * 4, 0x1E);
         memcpy(D_801E6790 + 0x1E * 5, (u8 *)D_801E6850 + 0x1E * 5, 0x1E);
-        func_80132B5C();
-        func_80132C04();
-        func_80132CAC();
-        func_80132D00();
-        func_80132DA8();
+        saveStoreScores();
+        saveStoreTimes();
+        saveStoreSlots();
+        saveStoreSignature();
+        saveStoreChecksums();
         D_801FA9A8[0] = 0x42;
         D_801FA9A8[1] = 0x54;
         D_801FA9A8[2] = 0x41;
     }
 
-    D_801E7530[0].unk00 = 1;
+    gGameState[0].unk00 = 1;
 
     while (1) {
         osRecvMesg(&D_8025D140, &msg, 1);
-        func_80145D88();
+        textQueueReap();
 
         if (msg->unk00 == 9) {
-            if (D_801E7530[0].unk00 == 2) {
+            if (gGameState[0].unk00 == 2) {
                 func_8011E51C();
-            } else if (D_801E7530[0].unk00 == 1) {
+            } else if (gGameState[0].unk00 == 1) {
                 func_8010FC84();
-            } else if (D_801E7530[0].unk00 == 0xF) {
+            } else if (gGameState[0].unk00 == 0xF) {
                 func_8011EAB8();
             }
         }
 
         if (msg->unk00 == 9) {
-            switch (D_801E7530[0].unk00) {
+            switch (gGameState[0].unk00) {
                 case 2:
                 case 15:
                     break;
@@ -1040,7 +1040,7 @@ void func_8013D990(s32 arg0) {
                     D_80201004++;
                     break;
                 case 5:
-                    if (!(D_801E7530[0].unk54 & 1) && D_801E7530[0].unk01 != 0x2F) {
+                    if (!(gGameState[0].unk54 & 1) && gGameState[0].unk01 != 0x2F) {
                         if (func_8013990C(D_80202218) != 0 ||
                             (D_8026A148.sentinel.unk00->unkDC != NULL && D_8026A148.sentinel.unk00->unkDC->unk04 != 0)) {
                             func_80128DF8(0xE, 1, 1);
@@ -1051,7 +1051,7 @@ void func_8013D990(s32 arg0) {
                     if (D_802004E0 == 1) {
                         func_80155AE4("doPolu");
                     }
-                    func_8013F358();
+                    levelUpdate();
                     func_80180A80();
                     D_8025D0B0 = 1;
                     D_801EC818 = 1;
@@ -1092,7 +1092,7 @@ void func_8013D990(s32 arg0) {
 
 
 
-void func_8013DF34(s32 arg0) {
+void controllerThread(s32 arg0) {
     OSMesgQueue sp10;
     OSMesg sp28[8];
     u8 sp48[8];
@@ -1100,60 +1100,60 @@ void func_8013DF34(s32 arg0) {
     s32 sp54;
 
     osCreateMesgQueue(&sp10, sp28, 8);
-    func_8017F9A4(&D_801FFE60, sp48, &sp10);
+    schedAddClient(&gSched, sp48, &sp10);
 
     while (1) {
         if (D_801EC7F6 == 0) {
             osRecvMesg(&sp10, &sp50, 1);
             if (*sp50 == 9) {
                 D_80296C30 = osGetCount();
-                func_80180370();
-                func_801804A0(2, "CONTROL");
-                func_801CF530(&D_801FB268);
-                osRecvMesg(&D_801FB268, NULL, 1);
+                profNewFrame();
+                profStart(2, "CONTROL");
+                func_801CF530(&gSiMesgQ);
+                osRecvMesg(&gSiMesgQ, NULL, 1);
                 func_801CF5B8(&D_801FB280);
                 if (D_801EC7F0 == 2) {
                     func_80135568(D_80202218);
                 } else {
                     func_8013407C(D_80202218);
                 }
-                func_80180534(2);
-                if (D_801FA9B0[0] != 0) {
+                profStop(2);
+                if (gSaveQueue[0] != 0) {
                     sp54 = D_801EC7F6;
                     D_801EC7F6 = 1;
-                    switch (D_801FA9B0[0]) {
+                    switch (gSaveQueue[0]) {
                         case 1:
-                            func_80132FF4();
+                            eepWriteScores();
                             break;
                         case 2:
-                            func_8013305C();
+                            eepReadScores();
                             break;
                         case 4:
-                            func_801330C4();
+                            eepWriteTimes();
                             break;
                         case 5:
-                            func_8013312C();
+                            eepReadTimes();
                             break;
                         case 6:
-                            func_80133194();
+                            eepWriteSlots();
                             break;
                         case 7:
-                            func_801331FC();
+                            eepReadSlots();
                             break;
                         case 8:
-                            func_80133264();
+                            eepCheckSignature();
                             break;
                         case 9:
-                            func_80133350();
+                            eepWriteSignature();
                             break;
                         case 11:
-                            func_801333D0();
+                            eepWriteChecksums();
                             break;
                         case 10:
-                            func_801334F0();
+                            eepReadChecksums();
                             break;
                     }
-                    func_80132990();
+                    saveQueuePop();
                     D_801EC7F6 = sp54;
                 }
             }
@@ -1164,7 +1164,7 @@ void func_8013DF34(s32 arg0) {
 
 
 
-void func_8013E1B0(s32 arg0) {
+void graphicsThread(s32 arg0) {
     s32 sp10 = 0;
     s16 *sp14 = NULL;
     f32 sp18;
@@ -1182,7 +1182,7 @@ void func_8013E1B0(s32 arg0) {
                     D_801EC7A6 = 0;
                 }
             }
-            if (D_801E7530[0].unk01 >= 0x2E) {
+            if (gGameState[0].unk01 >= 0x2E) {
                 if (D_8026A148.sentinel.unk00->unkDC == NULL || D_8026A148.sentinel.unk00->unkDC->unk04 == 0) {
                     D_8028F8E0.unk34 = D_801F95C8.unk00;
                     D_8028F9C8.unk004.unk34 = D_801F95F0.unk00;
@@ -1193,16 +1193,16 @@ void func_8013E1B0(s32 arg0) {
             D_80202248[D_801EC7F4] = D_8028F8E0.unk34;
             D_802586F8[D_801EC7F4] = D_8028F9C8.unk004.unk34;
             func_80165230();
-            if (D_801E7530[0].unk00 != 1 && D_801E7530[0].unk00 != 2 && D_802004E0 >= 0xB && D_801E7530[0].unk01 >= 0x2E) {
-                if (D_801E7530[0].unk01 == 0x28) {
+            if (gGameState[0].unk00 != 1 && gGameState[0].unk00 != 2 && D_802004E0 >= 0xB && gGameState[0].unk01 >= 0x2E) {
+                if (gGameState[0].unk01 == 0x28) {
                     sp1C = D_80105CD8;
                 } else {
                     sp1C = D_80105CDC;
                 }
-                if (func_8014944C(D_8028F8E0.unk78.x, D_8028F9C8.unk1BC) > D_80105CE0 ||
-                    func_8014944C(D_8028F8E0.unk78.y, D_8028F9C8.unk1C0) > D_80105CE8 ||
-                    (func_80148EBC(&D_8028F8E0.unk34, &D_8028F8E0.unk40) > sp1C &&
-                     (sp18 = (func_80148EBC(&D_8028F9C8.unk004.unk34, &D_8028F9C8.unk004.unk40) > sp1C) ? D_80105CF0 : 0.0f) != 0.0f)) {
+                if (angleDist(D_8028F8E0.unk78.x, D_8028F9C8.unk1BC) > D_80105CE0 ||
+                    angleDist(D_8028F8E0.unk78.y, D_8028F9C8.unk1C0) > D_80105CE8 ||
+                    (vec3DistSq(&D_8028F8E0.unk34, &D_8028F8E0.unk40) > sp1C &&
+                     (sp18 = (vec3DistSq(&D_8028F9C8.unk004.unk34, &D_8028F9C8.unk004.unk40) > sp1C) ? D_80105CF0 : 0.0f) != 0.0f)) {
                     D_8028F8E0.unk40 = D_8028F8E0.unk34;
                     D_8028F9C8.unk004.unk40 = D_8028F9C8.unk004.unk34;
                     func_8013A284();
@@ -1217,54 +1217,54 @@ void func_8013E1B0(s32 arg0) {
                 D_8028DA38 = &D_80289398;
             }
             D_801EC7CC++;
-            func_801804A0(1, &D_80105CCC);
-            func_8013D8AC();
+            profStart(1, &D_80105CCC);
+            gfxSendTasks();
             D_8025D0C0 = (u8 *)&D_80202280[D_801EC7F4];
             D_80202244 = &D_8025D0F0[D_801EC7F4 * 10];
-            D_80202240 = (Gfx *)(D_8025D0C0 + 0x4100);
+            gDisplayListHead = (Gfx *)(D_8025D0C0 + 0x4100);
             D_801EC7D0 = 1;
-            D_80202244[D_801EC7D0]->unk40 = D_80202240;
+            D_80202244[D_801EC7D0]->unk40 = gDisplayListHead;
             func_8013CEEC();
             func_8013D4DC();
             func_8013D24C();
-            func_8013D624(0, 0);
+            gfxCloseTask(0, 0);
             if (D_801EC7A6 == 0 && D_801EC7A7 == 0) {
                 goto block_874;
             }
-    func_80180534(1);
+    profStop(1);
     if (D_801EC7A4 == 0) {
         D_801EC7A4 = 1;
         func_8014308C();
     }
-    func_801804A0(1, &D_80105CCC);
+    profStart(1, &D_80105CCC);
     func_8013A284();
-    if (D_801E7530[0].unk00 == 2 || D_801E7530[0].unk00 == 0xF || func_80124FF8() != 0) {
+    if (gGameState[0].unk00 == 2 || gGameState[0].unk00 == 0xF || func_80124FF8() != 0) {
         func_8014CF98();
     }
     func_8014B360();
-    func_8013D624(1, 0);
-    func_80180534(1);
+    gfxCloseTask(1, 0);
+    profStop(1);
     if (D_801EC7A7 != 0) {
         goto block_874;
     }
-    if (D_801E7530[0].unk00 != 0xD) {
+    if (gGameState[0].unk00 != 0xD) {
         if (D_801EC7D2 == 0 && D_802004E0 >= 3) {
             func_801B4BBC();
         }
         func_8013C9BC();
     }
-    func_801804A0(1, &D_80105CCC);
+    profStart(1, &D_80105CCC);
     func_8014AD0C();
-    func_80145EAC();
+    textQueueDraw();
     func_8014B03C();
     func_8014D3AC();
-    func_8013D624(0, 0);
+    gfxCloseTask(0, 0);
         block_874:
-            func_80180644();
-            func_8013D624(0, 0x40);
-            sp10 = D_80202240 - ((Gfx *)D_8025D0C0 + 0x820);
+            profDraw();
+            gfxCloseTask(0, 0x40);
+            sp10 = gDisplayListHead - ((Gfx *)D_8025D0C0 + 0x820);
             func_80122F9C();
-            func_80180534(1);
+            profStop(1);
             break;
         case 2:
             D_801EC7C8--;
@@ -1277,7 +1277,7 @@ void func_8013E1B0(s32 arg0) {
 
 
 
-void func_8013E90C(void) {
+void measureRetrace(void) {
     s32 start;
     s32 end;
     register f64 delta;
@@ -1318,33 +1318,33 @@ void func_8013E90C(void) {
     D_80201000 = (D_80000300 == 0) ? (delta * D_80105CFC) : (delta * D_80105D04);
 }
 
-void func_8013EB18(void *arg0) {
+void mainproc(void *arg0) {
     s32 i;
     s32 mode;
 
     mode = 1;
-    func_801802E0();
+    profInit();
     switch (D_80000300) {
     case 0:
         while (1) {
         }
         break;
     case 1:
-        func_8017F25C(&D_801FFE60, 2, mode);
+        schedCreate(&gSched, 2, mode);
         break;
     case 2:
-        func_8017F25C(&D_801FFE60, 0x1E, mode);
+        schedCreate(&gSched, 0x1E, mode);
         break;
     }
     D_801ED402 = 0;
     D_801ED401 = 0;
     D_801ED400 = 0;
     osCreateMesgQueue(&D_80258EE0, D_80200900, 8);
-    func_8017F9A4(&D_801FFE60, &D_802008F8, &D_80258EE0);
-    D_80201020 = func_8017F698(&D_801FFE60);
+    schedAddClient(&gSched, &D_802008F8, &D_80258EE0);
+    gGfxTaskQ = schedGetGfxTaskQ(&gSched);
     D_802586E0 = 2;
     osViSetSpecialFeatures(0x66);
-    func_8013FC38(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
+    jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
 
     D_80202244 = D_8025D0F0;
     i = 0;
@@ -1392,19 +1392,19 @@ void func_8013EB18(void *arg0) {
     D_80202244 = &D_8025D0F0[D_801EC7F4 * 10];
     D_8025D0B8[0] = (u32)&D_80092030;
     D_8025D0B8[1] = (u32)&D_800B7830;
-    func_80139F80();
-    func_8013E90C();
-    func_80139C40();
+    createMesgQueues();
+    measureRetrace();
+    crcInit();
     func_8011FD80();
-    func_801473BC();
-    func_80149750();
+    atanTableInit();
+    mtxStackInit();
     func_80162BE0();
-    func_801458E8();
-    func_801456DC();
+    textQueueInit();
+    textLoadFonts();
     func_801326F0();
     func_80155A44(&D_80105D0C);
     func_80150EA4(0);
-    func_8013D990((s32)arg0);
+    gameLoop((s32)arg0);
 }
 
 
@@ -1419,7 +1419,7 @@ void func_8013F2E4(void) {
 }
 
 
-void func_8013F358(void) {
+void levelUpdate(void) {
     Vec3f sp10;
     f32 sp20;
 
@@ -1427,7 +1427,7 @@ void func_8013F358(void) {
     if (D_801F21A4 != 0) {
         func_801BC240();
     }
-    func_801804A0(0, &D_80105D14);
+    profStart(0, &D_80105D14);
     if (D_801EC7D2 == 0) {
         D_801EC7DE = (f32)D_801EC7DE +
             (((-D_801EC7F8 * D_80105D1C > (f32)((D_801EC7E0 - D_801EC7DE) / 4))
@@ -1449,7 +1449,7 @@ void func_8013F358(void) {
         func_8014ED2C();
         func_8014FE88();
         func_80181A40((u8 *)D_80297900->unk1C, D_80297900->unk0C, D_80297900->unk0E);
-        if (D_801E7530[0].unk01 == 13) {
+        if (gGameState[0].unk01 == 13) {
             func_80181A40((u8 *)D_80297904->unk1C, D_80297904->unk0C, D_80297904->unk0E);
         }
     }
@@ -1469,18 +1469,18 @@ void func_8013F358(void) {
             func_801B8824();
         }
         func_801B7C0C();
-        func_80180534(0);
+        profStop(0);
     }
     if (D_801EC7D2 == 0) {
-        func_801804A0(0, &D_80105D14);
+        profStart(0, &D_80105D14);
         if (D_8028F9C8.unk12C == 0 || (D_8028F9C8.unk1CC & 4) == 0) {
             func_80194FE8();
         }
-        func_80180534(0);
+        profStop(0);
         func_801A6B5C();
     }
     if (func_80124FF8() != 0 && D_801EC7D2 == 0) {
-        func_801804A0(0, &D_80105D14);
+        profStart(0, &D_80105D14);
         D_8028FBD8.unk532 = 0;
         sp10 = D_8029F978.unk58;
         D_8025D678 = D_802902D8.unk34;
@@ -1500,11 +1500,11 @@ void func_8013F358(void) {
             func_801ACDFC();
         }
     }
-    func_80180534(0);
-    func_801804A0(0, &D_80105D14);
+    profStop(0);
+    profStart(0, &D_80105D14);
     if (D_801EC7D2 == 0) {
         if (func_80124FF8() != 0) {
-            if (D_801E7530[0].unk00 != 5) {
+            if (gGameState[0].unk00 != 5) {
                 func_801366E8();
                 func_80160EFC();
                 func_801AEE04();
@@ -1531,5 +1531,5 @@ void func_8013F358(void) {
     if (D_801F9628.count != 0 && D_801EC7D2 == 0) {
         func_8012AE00();
     }
-    func_80180534(0);
+    profStop(0);
 }

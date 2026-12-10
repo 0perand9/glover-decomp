@@ -119,7 +119,7 @@ extern s16 D_801EFD44;
 
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern void *memcpy(void *dst, void *src, s32 n);
-extern f32   func_80147460(f32 y, f32 x);
+extern f32   atan2Table(f32 y, f32 x);
 extern f32   sqrtf(f32);
 extern void  func_801BAF8C(Blur *blur);
 extern void func_801BA644(Blur *blur, Vec3f *arg1, Vec3f *arg2, u8 arg3, u8 arg4, u8 arg5, u8 arg6);
@@ -153,7 +153,7 @@ extern void  func_801B6370(void);
  * prototype that conflicts with the builtin is what keeps the call. */
 extern s32   strlen(u8 *s);
 extern void  func_801B9164(Vent *vent);
-extern s32   func_80139CA0(char *name);
+extern s32   crcString(char *name);
 extern f32   func_801570AC(MdlMesh *arg0, Vec3f *arg1, PolyInfo *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
 extern f32 func_8015B524(void *arg0, void *arg1, void *arg2, void *arg3);
 extern void  func_8018B44C(GaribGp *g);
@@ -332,7 +332,7 @@ void func_80182090(s32 arg0) {
 
     p = func_80152498(arg0);
     for (i = 0; i < 10; i++) {
-        func_8013FBC0(&D_80290430[i], 0x10);
+        memZero(&D_80290430[i], 0x10);
     }
     func_8018B3B8();
     func_801B6370();
@@ -341,7 +341,7 @@ void func_80182090(s32 arg0) {
     }
     sp3C = (PolyInfo *)p;
     p = p + 4;
-    func_80139D70(sprintf(D_8025D578, "\nParsing landscape file %s\n", p));
+    debugPrint(sprintf(gDebugBuf, "\nParsing landscape file %s\n", p));
     p += strlen(p) + 1;
 
     /* plat is only given a value by the platform opcodes (0x62/0x5D); the
@@ -352,7 +352,7 @@ void func_80182090(s32 arg0) {
     op = *(u16 *)p;
     while (op != 0x7D00) {
         p += 2;
-        if (D_801E7530[0].unk00 == 0xD) {
+        if (gGameState[0].unk00 == 0xD) {
             break;
         }
         if (!func_801835F4(op, &p) && !func_80183340(op, &p) && !func_80184814(op, &p) &&
@@ -362,7 +362,7 @@ void func_80182090(s32 arg0) {
             !func_80188A5C(op, &p, plat) && !func_801857D4(op, &p)) {
         if (op == 0xA2) {
             D_801EFD44 = 0xA2;
-            D_801EFCE8 = func_8013FCDC(0x70, 1, "Vent");
+            D_801EFCE8 = jalloc(0x70, 1, "Vent");
             func_801831FC(&D_801EFCE8->unk08, &p, 2);
             func_801831FC(&D_801EFCE8->unk0A, &p, 2);
             func_801831FC(sp18, &p, 2);
@@ -424,13 +424,13 @@ void func_80182090(s32 arg0) {
         } else if (op == 0x62) {
             D_801EFCF4 = 0.0f;
             D_801EFD44 = 0x62;
-            plat = func_8013FCDC(0x180, 1, "Platform");
+            plat = jalloc(0x180, 1, "Platform");
             func_80179ECC(plat);
             func_80142700(&plat->act, 0);
             func_801831FC(&sp24, &p, 4);
             func_801831FC(D_80297C18, &p, 8);
             func_80151FD0(&plat->act.unkC8, sp24, D_80297C18, 1);
-            if (sp24 == func_80139CA0("exitpost.ndo")) {
+            if (sp24 == crcString("exitpost.ndo")) {
                 plat->act.unk30 = 20.0f;
                 func_80142700(&plat->act, 4);
                 func_80133998(&plat->act, 0, 1, 0, 0);
@@ -438,14 +438,14 @@ void func_80182090(s32 arg0) {
                 plat->act.unkBC.y = 2.0f;
             }
             numPolys = plat->act.unkC8->unk0C->unk14->count;
-            plat->act.unkE0 = func_8013FCDC(numPolys * 0x78, 1, "Plat_Plane");
+            plat->act.unkE0 = jalloc(numPolys * 0x78, 1, "Plat_Plane");
             plat->act.unk28 = 0x10004;
             plat->act.unk20 = 0x3B;
             func_8015C840(&plat->act);
             plat->act.unk9C = D_801ED3D0;
             plat->act.unk70 = 1.0f;
         } else if (op == 0x5D) {
-            plat = func_8013FCDC(0x180, 1, "Platform");
+            plat = jalloc(0x180, 1, "Platform");
             plat->act.unk9C = D_801ED3D0;
             func_80179ECC(plat);
             plat->act.unk20 = 0x3B;
@@ -481,8 +481,8 @@ void func_80182090(s32 arg0) {
         op = *(u16 *)p;
     }
 
-    func_80141720(&sp3C);
-    if (D_801E7530[0].unk00 == 0xD) {
+    jfree(&sp3C);
+    if (gGameState[0].unk00 == 0xD) {
         return;
     }
 
@@ -491,7 +491,7 @@ void func_80182090(s32 arg0) {
         if (actor->unk20 == 0x3C || actor->unk20 == 0x3E) {
             numPolys = actor->unkC8->unk0C->unk14->count;
             if (numPolys > 0) {
-                actor->unkE0 = func_8013FCDC(numPolys * 0x78, 1, "Obj_Planes");
+                actor->unkE0 = jalloc(numPolys * 0x78, 1, "Obj_Planes");
                 actor->unk30 = func_801570AC(actor->unkC8->unk0C->unk14, &actor->unk34,
                                              actor->unkE0, &actor->unkBC, &actor->unk9C,
                                              actor->unk20 == 0x3C && (actor->unk28 & 4) == 0);
@@ -502,10 +502,10 @@ void func_80182090(s32 arg0) {
                      * once had a view of the actor with a u8 at +0x25 for it. */
                     func_80182F0C(actor, actor->unk24);
                 } else {
-                    func_80141720(&actor->unkE0);
+                    jfree(&actor->unkE0);
                 }
             } else {
-                func_80139D70(sprintf(D_8025D578, "WARNING - zero poly object %s\n\n",
+                debugPrint(sprintf(gDebugBuf, "WARNING - zero poly object %s\n\n",
                                             actor->unkC8->unk0C->name));
                 func_801627AC(actor);
             }
@@ -530,7 +530,7 @@ void func_80182090(s32 arg0) {
         nextG = g->next;
         if (g->list.count == 0) {
             func_8018B44C(g);
-            func_80141720((PolyInfo **)&g);
+            jfree((PolyInfo **)&g);
         } else {
             g->unkC0.x = g->unkC0.y = g->unkC0.z = 0.0f;
             for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
@@ -546,7 +546,7 @@ void func_80182090(s32 arg0) {
             g->unkC0.z = g->unkC0.z * (1.0f / g->list.count);
             maxDist = 1.0f;
             for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
-                f32 d = func_80148E48(&g->unkC0, &n->unk18.unk0C);
+                f32 d = vec3Dist(&g->unkC0, &n->unk18.unk0C);
                 if (maxDist < d) {
                     maxDist = d;
                 }
@@ -582,12 +582,12 @@ void func_80182F0C(Actor *actor, u8 arg1) {
 
 void func_80182F64(Plat *plat, f32 x, f32 y, f32 z, s32 arg4) {
     if (plat->unk38 == NULL) {
-        plat->unk38 = func_8013FCDC(0x5C, 1, "Plat_Path");
+        plat->unk38 = jalloc(0x5C, 1, "Plat_Path");
     }
     if (plat->unk38->numPoints < 20) {
         plat->unk38->unk54 = 1;
         if (plat->unk28 == 0) {
-            plat->unk38->stops[plat->unk38->numPoints] = func_8013FCDC(0x18, 1, "Path_Point");
+            plat->unk38->stops[plat->unk38->numPoints] = jalloc(0x18, 1, "Path_Point");
             if (arg4 == 0) {
                 plat->unk38->stops[plat->unk38->numPoints]->unk0C = 1;
             } else {
@@ -605,10 +605,10 @@ void func_80182F64(Plat *plat, f32 x, f32 y, f32 z, s32 arg4) {
                 }
             }
         } else {
-            func_80139D70(sprintf(D_8025D578, "WARNING!! Platform %d cannot follow path - it is an orbiter\n", D_802904D0.count));
+            debugPrint(sprintf(gDebugBuf, "WARNING!! Platform %d cannot follow path - it is an orbiter\n", D_802904D0.count));
         }
     } else {
-        func_80139D70(sprintf(D_8025D578, "WARNING!! Platform %d has too many POINTS!\n", D_802904D0.count));
+        debugPrint(sprintf(gDebugBuf, "WARNING!! Platform %d has too many POINTS!\n", D_802904D0.count));
     }
 }
 
@@ -664,14 +664,14 @@ s32 func_80183340(s16 arg0, u8 **pp) {
     Cameo *c;
 
     if (arg0 == 0xAA) {
-        D_801EFCEC = func_8013FCDC(0x60, 1, "Cameo");
+        D_801EFCEC = jalloc(0x60, 1, "Cameo");
         func_8012ACE4(D_801EFCEC);
         return 1;
     }
     if (arg0 != 0xAB) {
         return 0;
     }
-    inst = func_8013FCDC(0x1C, 1, "CameoInst");
+    inst = jalloc(0x1C, 1, "CameoInst");
     memcpy(inst, *pp, 2);
     *pp = *pp + 2;
     switch (*(s16 *)inst) {
@@ -838,7 +838,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
 
     if (arg0 == 0xBD) {
         func_801831FC(sp28, pp, 6);
-        if (D_801E7530[0].unk00 != 0xF) {
+        if (gGameState[0].unk00 != 0xF) {
             func_80178A58(sp28[0], sp28[1], sp28[2]);
         }
         return 1;
@@ -847,7 +847,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         func_801831FC(sp28, pp, 0x10);
         func_801831FC(&sp38, pp, 0xC);
         func_801831FC(&sp48, pp, 4);
-        if (D_801E7530[0].unk00 != 0xF) {
+        if (gGameState[0].unk00 != 0xF) {
             func_80178B6C(sp28[0], sp28[1], &sp38, sp28[2], sp28[3], sp28[4], sp28[5], sp28[6], sp28[7], sp48);
         }
         return 1;
@@ -861,19 +861,19 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         func_801831FC(&sp4C, pp, 4);
         func_801831FC(&sp50, pp, 4);
         func_801831FC(sp28, pp, 2);
-        tip = func_8013FCDC(sizeof(Tip), 1, "tip");
+        tip = jalloc(sizeof(Tip), 1, "tip");
         tip->unk14 = 0;
         tip->unk18 = sp28[0];
-        if (D_801EAA44[D_801EAB24].unk11 == 0 && tip->unk18 == 0xE) {
+        if (gSaveSlots[gSaveSlotIndex].unk11 == 0 && tip->unk18 == 0xE) {
             tip->unk18 = 0x20;
         }
         tip->unk08.x = sp48;
         tip->unk08.y = sp4C;
         tip->unk08.z = sp50;
-        tip->unkB0 = func_80147000(100);
+        tip->unkB0 = randInt(100);
         tip->unk78.unk21 |= 1;
         tip->unk2C = 0xFF;
-        if (D_801EAA44[D_801EAB24].unk11 != 0 || tip->unk18 != 0x1F) {
+        if (gSaveSlots[gSaveSlotIndex].unk11 != 0 || tip->unk18 != 0x1F) {
             func_801B7BD0(tip);
             tip->unk78.unk08 = D_802AA798[0];
             tip->unk78.unk0C = tip->unk08;
@@ -889,7 +889,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         func_801831FC(sp28, pp, 6);
         func_801831FC(&sp48, pp, 4);
         func_801831FC(&sp4C, pp, 4);
-        light = func_8013FCDC(sizeof(LightNode), 1, "Light");
+        light = jalloc(sizeof(LightNode), 1, "Light");
         func_801890EC(light, sp28[0], sp28[1], sp28[2], sp28[0], sp28[1], sp28[2], sp48, sp4C, 1.0f);
         func_80188FD8(light);
         light->unk0A = -1;
@@ -909,10 +909,10 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
     }
     if (arg0 == 2) {
         func_801831FC(sp28, pp, 2);
-        if (D_801EFD00 != D_801E7530[0].unk01) {
-            if (sp28[0] != 2 || D_801EAA44[D_801EAB24].unk12 == D_801EAA44[D_801EAB24].unk13) {
+        if (D_801EFD00 != gGameState[0].unk01) {
+            if (sp28[0] != 2 || gSaveSlots[gSaveSlotIndex].unk12 == gSaveSlots[gSaveSlotIndex].unk13) {
                 func_801831FC(&D_801EFCCC, pp, 0xC);
-                if (sp28[0] == 3 || (D_801EFD00 != -1 && D_801EFD00 != D_801E7530[0].unk01)) {
+                if (sp28[0] == 3 || (D_801EFD00 != -1 && D_801EFD00 != gGameState[0].unk01)) {
                     D_801EFCFC = 2;
                 } else {
                     D_801EFCFC = sp28[0];
@@ -922,7 +922,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
                 D_8029F978.unk2C = NULL;
             }
         }
-        if (D_801E7530[0].unk01 == 0x2A && D_801EFCFC == 0) {
+        if (gGameState[0].unk01 == 0x2A && D_801EFCFC == 0) {
             D_801EFCF8 = 1;
         }
         return 1;
@@ -949,7 +949,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         func_801831FC(&sp54, pp, 4);
         mesh = func_80152220(D_801EFCF0->unkC8->unk0C, sp54);
         if (sp28[0] == 0) {
-            D_801E76B0 = func_8013FCDC(10 * sizeof(Hit), 1, "CamColSph");
+            D_801E76B0 = jalloc(10 * sizeof(Hit), 1, "CamColSph");
             D_80297C20 = 0;
             mesh->unk3C = &D_801F95C8;
             D_801F95C8.unk00.x = D_801F95C8.unk00.y = D_801F95C8.unk00.z = 0.0f;
@@ -969,12 +969,12 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
     }
     if (arg0 == 0x91 || arg0 == 0x92 || arg0 == 0xBC) {
         if (arg0 == 0x91 || arg0 == 0xBC) {
-            act = func_8013FCDC(sizeof(Actor), 1, "Bkg_Actor");
+            act = jalloc(sizeof(Actor), 1, "Bkg_Actor");
             act->unk28 = 0x10004;
             D_801EFD44 = arg0;
             D_801EFCF0 = act;
         } else if (arg0 == 0x92) {
-            act = func_8013FCDC(sizeof(Actor), 1, "Land_Actor");
+            act = jalloc(sizeof(Actor), 1, "Land_Actor");
             act->unk28 = 0x10000;
             D_801EFD44 = 0x92;
             D_801EFCF0 = act;
@@ -987,7 +987,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         if (arg0 == 0xBC) {
             act->unk20 = 0x3F;
             func_80183240(act, sp58, sp48, sp4C, sp50, 4);
-            if (D_801E7530[0].unk01 < 0x2E && D_801E7530[0].unk01 != 0x12) {
+            if (gGameState[0].unk01 < 0x2E && gGameState[0].unk01 != 0x12) {
                 func_80133998(act, 0, 1, 0, 1.0f);
             } else {
                 func_80133998(act, 0, 0, 0, 1.0f);
@@ -1009,7 +1009,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         return 1;
     }
     if (arg0 == 0x8C) {
-        wind = func_8013FCDC(sizeof(Wind), 1, "Wind");
+        wind = jalloc(sizeof(Wind), 1, "Wind");
         func_801831FC(&wind->unk00, pp, 0xC);
         func_801831FC(&wind->unk0C, pp, 0xC);
         func_801831FC(&wind->dir, pp, 0xC);
@@ -1021,7 +1021,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         return 1;
     }
     if (arg0 == 0xA0) {
-        water = func_8013FCDC(sizeof(Water), 1, "Water");
+        water = jalloc(sizeof(Water), 1, "Water");
         func_801831FC(&water->box.pos, pp, 0xC);
         func_801831FC(&water->box.size, pp, 0xC);
         func_801831FC(&water->unk30, pp, 4);
@@ -1036,7 +1036,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         if (water->box.size.y < (water->unk30 + 25.0f) - water->box.pos.y) {
             water->box.size.y = (water->unk30 + 25.0f) - water->box.pos.y;
         }
-        act = func_8013FCDC(sizeof(Actor), 1, "Wtr_Actor");
+        act = jalloc(sizeof(Actor), 1, "Wtr_Actor");
         act->unk20 = 0x3E;
         act->unk28 |= 0x10004;
         func_801831FC(&sp58, pp, 4);
@@ -1051,7 +1051,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         return 1;
     }
     if (arg0 == 0x99) {
-        bd = func_8013FCDC(sizeof(ObjC), 1, "Backdrop");
+        bd = jalloc(sizeof(ObjC), 1, "Backdrop");
         func_8014AA20(bd);
         func_801831FC(&sp54, pp, 4);
         func_8014FCF8((void **)&bd->unk48, sp54, 1);
@@ -1068,10 +1068,10 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         func_801831FC(&bd->unk62, pp, 2);
         func_801831FC(&bd->unk64, pp, 2);
         func_801831FC(sp28, pp, 2);
-        if (D_801E7530[0].unk01 >= 0 && D_801E7530[0].unk01 < 8) {
-            bd->unk6C = D_801ED40C[D_801E7530[0].unk01][0];
-            bd->unk6D = D_801ED40C[D_801E7530[0].unk01][1];
-            bd->unk6E = D_801ED40C[D_801E7530[0].unk01][2];
+        if (gGameState[0].unk01 >= 0 && gGameState[0].unk01 < 8) {
+            bd->unk6C = D_801ED40C[gGameState[0].unk01][0];
+            bd->unk6D = D_801ED40C[gGameState[0].unk01][1];
+            bd->unk6E = D_801ED40C[gGameState[0].unk01][2];
             bd->unk6F = 0xFF;
         } else {
             bd->unk6C = 0xFF;
@@ -1116,7 +1116,7 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
         if (D_80297C00 != NULL) {
             D_80297C00->unk08.unk14 = 0;
         } else {
-            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have an AND without a PUZZLE\n"));
+            debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have an AND without a PUZZLE\n"));
         }
         return 1;
     }
@@ -1124,7 +1124,7 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
         if (D_80297C00 != NULL) {
             D_80297C00->unk08.unk14 = 1;
         } else {
-            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have an OR without a PUZZLE\n"));
+            debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have an OR without a PUZZLE\n"));
         }
         return 1;
     }
@@ -1133,7 +1133,7 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
             memcpy(&D_80297C00->unk08.unk16, *arg1, 2);
             *arg1 += 2;
         } else {
-            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have a NUMTIMES without a PUZZLE\n"));
+            debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have a NUMTIMES without a PUZZLE\n"));
         }
         return 1;
     }
@@ -1142,7 +1142,7 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
             memcpy(&D_80297C00->unk08.unk14, *arg1, 2);
             *arg1 += 2;
         } else {
-            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have an ANY without a PUZZLE\n"));
+            debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have an ANY without a PUZZLE\n"));
         }
         return 1;
     }
@@ -1152,12 +1152,12 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
             memcpy(hdr, *arg1, 2);
             *arg1 += 2;
             type = sp10[0];
-            D_80297C08 = func_8013FCDC(0x10, 1, "Condition");
+            D_80297C08 = jalloc(0x10, 1, "Condition");
             sub = type - 9;
             func_8018E660(&D_80297C08->links, &D_80297C00->unk08);
             D_80297C08->unk08 = sub;
             if (func_801910AC(sub)) {
-                D_80297C08->unk0C = func_8013FCDC(0x24, 1, "CamCond");
+                D_80297C08->unk0C = jalloc(0x24, 1, "CamCond");
                 switch (type) {
                 case 0x22:
                     memcpy(D_80297C08->unk0C->unk00, *arg1, 0xC);
@@ -1198,13 +1198,13 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
                 *arg1 += 2;
             }
         } else {
-            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have a CONDITION without a PUZZLE\n"));
+            debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have a CONDITION without a PUZZLE\n"));
         }
         return 1;
     }
     if (arg0 == 0x96) {
         if (D_80297C00 != NULL) {
-            D_80297C04 = func_8013FCDC(0x28, 1, "Action");
+            D_80297C04 = jalloc(0x28, 1, "Action");
             memcpy(sp10, *arg1, 2);
             *arg1 += 2;
             type = sp10[0];
@@ -1213,7 +1213,7 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
             D_80297C04->unk08 = -1;
             func_8018E698(&D_80297C04->links, &D_80297C00->unk20);
             if (func_80191024(sub)) {
-                D_80297C04->unk24 = func_8013FCDC(0x18, 1, "CamAction");
+                D_80297C04->unk24 = jalloc(0x18, 1, "CamAction");
                 switch (type) {
                 case 0x56:
                     memcpy(&D_80297C04->unk14, *arg1, 0xA);
@@ -1276,7 +1276,7 @@ s32 func_80184814(s16 arg0, u8 **arg1) {
                 *arg1 += 4;
             }
         } else {
-            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have an ACTION without a PUZZLE\n"));
+            debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have an ACTION without a PUZZLE\n"));
         }
         return 1;
     }
@@ -1346,7 +1346,7 @@ s32 func_80184FC0(s16 arg0, u8 **arg1) {
 
     if (arg0 == 0x85) {
         sprintf(sp28, "GaribGp%d", D_80299478);
-        D_80297C0C = func_8013FCDC(0xD8, 1, sp28);
+        D_80297C0C = jalloc(0xD8, 1, sp28);
         func_8018B3FC(D_80297C0C);
         func_8018B47C(&D_80297C0C->list);
         D_80297C0C->unkD0 = 1;
@@ -1358,7 +1358,7 @@ s32 func_80184FC0(s16 arg0, u8 **arg1) {
     if (arg0 == 0x86) {
         func_801831FC(&sp18, arg1, 0xC);
         func_801831FC(&sp10[0], arg1, 4);
-        g = func_8013FCDC(0xB0, 1, "Garib");
+        g = jalloc(0xB0, 1, "Garib");
         func_8018B48C(D_80297C0C, g);
         g->unk18.unk0C = sp18;
         g->unk0E = sp10[0];
@@ -1415,7 +1415,7 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
 
     if (arg0 == 0x58) {
         if (arg2->unk34 == NULL) {
-            arg2->unk34 = func_8013FCDC(0x40, 1, "Plat_MvSpn");
+            arg2->unk34 = jalloc(0x40, 1, "Plat_MvSpn");
         }
         memcpy(&arg2->unk34->unk14, *arg1, 2);
         *arg1 += 2;
@@ -1425,7 +1425,7 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0x59) {
         if (arg2->unk34 == NULL) {
-            arg2->unk34 = func_8013FCDC(0x40, 1, "Plat_MvSpn");
+            arg2->unk34 = jalloc(0x40, 1, "Plat_MvSpn");
         }
         memcpy(&arg2->unk34->unk24, *arg1, 2);
         *arg1 += 2;
@@ -1437,7 +1437,7 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0x5A) {
         if (arg2->unk34 == NULL) {
-            arg2->unk34 = func_8013FCDC(0x40, 1, "Plat_MvSpn");
+            arg2->unk34 = jalloc(0x40, 1, "Plat_MvSpn");
         }
         memcpy(&arg2->unk34->unk1C, *arg1, 2);
         *arg1 += 2;
@@ -1452,17 +1452,17 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
             if (arg2->unk38 == NULL || arg2->unk38->numPoints == 0) {
                 arg2->unk20 = func_8017DBA0(sp18[0]);
                 if (arg2->unk20 == NULL) {
-                    func_80139D70(sprintf(D_8025D578, "WARNING!! No such parent tag %d for platform %d\n", sp18[0], D_802904D0.count));
+                    debugPrint(sprintf(gDebugBuf, "WARNING!! No such parent tag %d for platform %d\n", sp18[0], D_802904D0.count));
                 }
             } else {
-                func_80139D70(sprintf(D_8025D578, "WARNING!! Platform %d has parenttag after first point\n", D_802904D0.count));
+                debugPrint(sprintf(gDebugBuf, "WARNING!! Platform %d has parenttag after first point\n", D_802904D0.count));
             }
         }
         return 1;
     }
     if (arg0 == 0x73) {
         if (arg2->unk34 == NULL) {
-            arg2->unk34 = func_8013FCDC(0x40, 1, "Plat_MvSpn");
+            arg2->unk34 = jalloc(0x40, 1, "Plat_MvSpn");
         }
         memcpy(&arg2->unk34->unk0C, *arg1, 2);
         *arg1 += 2;
@@ -1472,7 +1472,7 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0x74) {
         if (arg2->unk34 == NULL) {
-            arg2->unk34 = func_8013FCDC(0x40, 1, "Plat_MvSpn");
+            arg2->unk34 = jalloc(0x40, 1, "Plat_MvSpn");
         }
         memcpy(&arg2->unk34->unk34.x, *arg1, 0xC);
         *arg1 += 0xC;
@@ -1481,7 +1481,7 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
     if (arg0 == 0x7B) {
         arg2->unk14 |= 0x40;
         if (arg2->unk2C == NULL) {
-            arg2->unk2C = func_8013FCDC(0x98, 1, "Plat_Spin");
+            arg2->unk2C = jalloc(0x98, 1, "Plat_Spin");
         }
         parent = arg2->unk20;
         if (parent == NULL) {
@@ -1507,13 +1507,13 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
             return 1;
         }
         dist = sqrtf(sp10[0] * sp10[0] + sp10[1] * sp10[1]);
-        ang = func_80147460(sp10[1], sp10[0]);
+        ang = atan2Table(sp10[1], sp10[0]);
         if (k == 1) {
             ang -= parent->unk2C->unk38.y;
         } else {
             ang += (&parent->unk2C->unk38.x)[k];
         }
-        ang = func_801496C8(ang);
+        ang = angleWrap(ang);
         sp10[0] = dist * func_801C4040(ang);
         sp10[1] = dist * func_801C6000(ang);
         j = 0;
@@ -1618,22 +1618,22 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
         D_80290430[D_80297C22].unk08 = sp18[0];
         D_80290430[D_80297C22].last = D_80297C12 + sp40[0] - 1;
         for (i = 0; i < sp40[0]; i++) {
-            plat = func_8013FCDC(0x180, 1, "Rope_Plat");
+            plat = jalloc(0x180, 1, "Rope_Plat");
             func_80179ECC(plat);
             plat->act.unk20 = 0x3B;
             func_80142700(&plat->act, 0);
             func_80151FD0(&plat->act.unkC8, sp54, D_80297C18, 1);
-            plat->act.unkE0 = func_8013FCDC(plat->act.unkC8->unk0C->unk14->count * 0x78, 1, "Plat_Plane");
+            plat->act.unkE0 = jalloc(plat->act.unkC8->unk0C->unk14->count * 0x78, 1, "Plat_Plane");
             plat->act.unk28 = 4;
             func_8015C840(&plat->act);
             plat->act.unk9C = D_801ED3D0;
             plat->act.unk70 = 1.0f;
             func_80182F64(plat, sp58 + i * sp64, sp5C + i * sp68, sp60 + i * sp6C, 0);
             if (plat->unk2C == NULL) {
-                plat->unk2C = func_8013FCDC(0x98, 1, "Plat_Spin");
+                plat->unk2C = jalloc(0x98, 1, "Plat_Spin");
             } else {
-                func_80139D70(sprintf(D_8025D578, "Plat already has spin\n"));
-                func_8013FBC0(plat->unk2C, 0x98);
+                debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
+                memZero(plat->unk2C, 0x98);
             }
             plat->unk2C->unk10 |= 3;
             plat->unk2C->unk04.b[sp50] = 1;
@@ -1690,12 +1690,12 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
         *pp = *pp + 4;
 
         for (i = 0; i < sp40[0]; i++) {
-            plat = func_8013FCDC(0x180, 1, "Sine_Plat");
+            plat = jalloc(0x180, 1, "Sine_Plat");
             func_80179ECC(plat);
             plat->act.unk20 = 0x3B;
             func_80142700(&plat->act, 0);
             func_80151FD0(&plat->act.unkC8, sp54, D_80297C18, 1);
-            plat->act.unkE0 = func_8013FCDC(plat->act.unkC8->unk0C->unk14->count * 0x78, 1, "Plat_Plane");
+            plat->act.unkE0 = jalloc(plat->act.unkC8->unk0C->unk14->count * 0x78, 1, "Plat_Plane");
             plat->act.unk28 = 4;
             func_8015C840(&plat->act);
             plat->act.unk9C = D_801ED3D0;
@@ -1742,17 +1742,17 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
     *pp = *pp + 4;
 
     for (i = 0; i < sp40[0]; i++) {
-        plat = func_8013FCDC(0x180, 1, "Orbit_Plat");
+        plat = jalloc(0x180, 1, "Orbit_Plat");
         func_80179ECC(plat);
         plat->act.unk20 = 0x3B;
         func_80142700(&plat->act, 0);
         func_80151FD0(&plat->act.unkC8, sp54, D_80297C18, 1);
-        plat->act.unkE0 = func_8013FCDC(plat->act.unkC8->unk0C->unk14->count * 0x78, 1, "Plat_Plane");
+        plat->act.unkE0 = jalloc(plat->act.unkC8->unk0C->unk14->count * 0x78, 1, "Plat_Plane");
         plat->act.unk28 = 4;
         func_8015C840(&plat->act);
         plat->act.unk9C = D_801ED3D0;
         plat->act.unk70 = 1.0f;
-        plat->unk28 = func_8013FCDC(0x4C, 1, "Plat_Orbit");
+        plat->unk28 = jalloc(0x4C, 1, "Plat_Orbit");
         plat->unk28->unk00 = sp18[0];
         plat->unk28->unk18.x = sp58 + i * sp64;
         plat->unk28->unk18.y = sp5C + i * sp64;
@@ -1813,12 +1813,12 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
  *  - D_80297C10 is used as the plain s16 scalar it is (see its declaration:
  *    the ROM's ++ needs the variable itself as the lvalue, not a cast deref).
  *  - The level and the byte at 0x801E7534 are read as members of the
- *    game-state record, D_801E7530[0].unk01 / .unk04. The lb of the level
+ *    game-state record, gGameState[0].unk01 / .unk04. The lb of the level
  *    has to stay BELOW "sw $zero,4($v0)" (arg2->unk54->unk04.x = 0): sched.c's
  *    true_dependence exempts a plain fixed-address load from a varying
  *    struct store, so a bare `s8` scalar is hoisted over it; a member is
  *    MEM_IN_STRUCT_P and is not. This file used to get that from a byte
- *    array laid over the record (`s8 D_801E7530[]`, [1] and [4]); the real
+ *    array laid over the record (`s8 gGameState[]`, [1] and [4]); the real
  *    members give the same bytes. The "< 8" test is an UNSIGNED compare in
  *    the ROM (0x80186F34: lbu + sltiu 8), hence the (u8) cast; "== 0x29"
  *    needs the sign-extended lb (0x80187060), hence none.
@@ -1850,7 +1850,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
         return 1;
     }
     if (arg0 == 0xB5) {
-        D_801EFD04 = func_8013FCDC(0x80, 1, "Buzzer");
+        D_801EFD04 = jalloc(0x80, 1, "Buzzer");
         memcpy(&D_801EFD04->unk2A, *arg1, 2);
         *arg1 += 2;
         hdr = sp18;
@@ -1948,18 +1948,18 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
         if (sp18[1] == 0) {
             arg2->act.unk26 = 0;
             arg2->unk14 |= 4;
-            func_80141720(&arg2->act.unkE0);
+            jfree(&arg2->act.unkE0);
         }
         return 1;
     }
     if (arg0 == 0x69) {
-        arg2->unk50 = func_8013FCDC(0x24, 1, "Plat_Cat");
+        arg2->unk50 = jalloc(0x24, 1, "Plat_Cat");
         if (arg2->unk2C == NULL) {
-            arg2->unk2C = func_8013FCDC(0x98, 1, "Plat_Spin");
+            arg2->unk2C = jalloc(0x98, 1, "Plat_Spin");
             arg2->unk2C->unk04.b[0] = 1;
         } else {
-            func_80139D70(sprintf(D_8025D578, "Plat already has spin\n"));
-            func_8013FBC0(arg2->unk2C, 0x98);
+            debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
+            memZero(arg2->unk2C, 0x98);
         }
         arg2->unk2C->unk6C = 1.0f;
         memcpy(&arg2->unk50->unk20, *arg1, 2);
@@ -1994,7 +1994,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
         *arg1 += 4;
         tgt = func_8017DBA0(sp18[1]);
         if (tgt != NULL || sp18[1] == 0) {
-            tele = func_8013FCDC(0x18, 1, "Plat_Tele");
+            tele = jalloc(0x18, 1, "Plat_Tele");
             if (sp18[1] != 0) {
                 tele->unk14 = tgt;
             }
@@ -2008,14 +2008,14 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
             tele->unk0C = sp18[0];
             arg2->unk4C = tele;
         } else {
-            func_80139D70(sprintf(D_8025D578,
+            debugPrint(sprintf(gDebugBuf,
                 "WARNING!! Platform %d cannot TELEPORT - no such target tag %d\n",
                 D_802904D0.count, sp18[1]));
         }
         return 1;
     }
     if (arg0 == 0x8A) {
-        arg2->unk48 = func_8013FCDC(0x20, 1, "Plat_Fan");
+        arg2->unk48 = jalloc(0x20, 1, "Plat_Fan");
         memcpy(&arg2->unk48->unk0C, *arg1, 2);
         *arg1 += 2;
         memcpy(arg2->unk48, *arg1, 0xC);
@@ -2031,7 +2031,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
         return 1;
     }
     if (arg0 == 0x8B) {
-        arg2->unk48 = func_8013FCDC(0x20, 1, "Plat_Magnet");
+        arg2->unk48 = jalloc(0x20, 1, "Plat_Magnet");
         memcpy(&arg2->unk48->unk0C, *arg1, 2);
         *arg1 += 2;
         memcpy(arg2->unk48, *arg1, 0xC);
@@ -2050,55 +2050,55 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
         return 1;
     }
     if (arg0 == 0x63) {
-        arg2->unk54 = func_8013FCDC(0x20, 1, "Plat_Rest");
+        arg2->unk54 = jalloc(0x20, 1, "Plat_Rest");
         memcpy(sp18, *arg1, 2);
         *arg1 += 2;
         arg2->unk54->unk17 = sp18[0];
         memcpy(&arg2->unk54->unk1C, *arg1, 4);
         *arg1 += 4;
-        if (D_80297C10 == 0 || D_801EAA55[D_801EAB24 * 0x1C] != 2) {
+        if (D_80297C10 == 0 || D_801EAA55[gSaveSlotIndex * 0x1C] != 2) {
             arg2->unk54->unk14 = 1;
             arg2->unk54->unk18 = 1.0f;
         }
         if (++D_80297C10 == 1) {
-            if ((u8)D_801E7530[0].unk01 < 8) {
-                idx = D_801E7530[0].unk04 - 1;
+            if ((u8)gGameState[0].unk01 < 8) {
+                idx = gGameState[0].unk04 - 1;
                 switch (idx) {
                 case 0:
                     arg2->act.unk34.x = 0.0f;
                     arg2->act.unk34.y = 0.0f;
                     arg2->act.unk34.z = 1253.0f;
-                    arg2->unk54->unk1C = func_801496C8(3.141592741f);
+                    arg2->unk54->unk1C = angleWrap(3.141592741f);
                     break;
                 case 1:
                     arg2->act.unk34.x = -1086.0f;
                     arg2->act.unk34.y = 0.0f;
                     arg2->act.unk34.z = 630.0f;
-                    arg2->unk54->unk1C = func_801496C8(8.341592789f);
+                    arg2->unk54->unk1C = angleWrap(8.341592789f);
                     break;
                 case 2:
                     arg2->act.unk34.x = 1117.0f;
                     arg2->act.unk34.y = 0.0f;
                     arg2->act.unk34.z = 636.0f;
-                    arg2->unk54->unk1C = func_801496C8(4.271592617f);
+                    arg2->unk54->unk1C = angleWrap(4.271592617f);
                     break;
                 case 3:
                     arg2->act.unk34.x = -1092.0f;
                     arg2->act.unk34.y = 0.0f;
                     arg2->act.unk34.z = -623.0f;
-                    arg2->unk54->unk1C = func_801496C8(7.341592789f);
+                    arg2->unk54->unk1C = angleWrap(7.341592789f);
                     break;
                 case 4:
                     arg2->act.unk34.x = 1110.0f;
                     arg2->act.unk34.y = 0.0f;
                     arg2->act.unk34.z = -631.0f;
-                    arg2->unk54->unk1C = func_801496C8(5.231592655f);
+                    arg2->unk54->unk1C = angleWrap(5.231592655f);
                     break;
                 case 5:
                     arg2->act.unk34.x = -10.0f;
                     arg2->act.unk34.y = 0.0f;
                     arg2->act.unk34.z = -1250.0f;
-                    arg2->unk54->unk1C = func_801496C8(6.301592827f);
+                    arg2->unk54->unk1C = angleWrap(6.301592827f);
                     break;
                 }
             }
@@ -2109,13 +2109,13 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
              * four insns form a dependence chain and sched1 cannot reorder them. */
             D_8028FBD8.unk508 = arg2;
             arg2->unk54->unk04.x = 0.0f;
-            if (D_801E7530[0].unk01 == 0x29) {
+            if (gGameState[0].unk01 == 0x29) {
                 arg2->unk54->unk04.y = 0.0f;
             } else {
                 arg2->unk54->unk04.y = 195.0f;
             }
             arg2->unk54->unk04.z = 169.0f;
-            func_801490AC(&arg2->unk54->unk04.x, &arg2->unk54->unk04.x, arg2->unk54->unk1C);
+            vec3RotateY(&arg2->unk54->unk04.x, &arg2->unk54->unk04.x, arg2->unk54->unk1C);
             arg2->unk54->unk04.x += arg2->act.unk34.x;
             arg2->unk54->unk04.y += arg2->act.unk34.y;
             arg2->unk54->unk04.z += arg2->act.unk34.z;
@@ -2126,7 +2126,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
         return 1;
     }
     if (arg0 == 0x67) {
-        arg2->unk3C = func_8013FCDC(0x34, 1, "Plat_Crumb");
+        arg2->unk3C = jalloc(0x34, 1, "Plat_Crumb");
         memcpy(&arg2->unk3C->unk02, *arg1, 2);
         *arg1 += 2;
         memcpy(&arg2->unk3C->unk04, *arg1, 2);
@@ -2171,7 +2171,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
         return 1;
     }
     if (arg0 == 0x5B) {
-        arg2->unk40 = func_8013FCDC(8, 1, "Plat_Push");
+        arg2->unk40 = jalloc(8, 1, "Plat_Push");
         memcpy(sp18, *arg1, 2);
         *arg1 += 2;
         if (sp18[0] & 1) {
@@ -2192,7 +2192,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
         return 1;
     }
     if (arg0 == 0x72) {
-        arg2->unk44 = func_8013FCDC(0x18, 1, "Plat_Conf");
+        arg2->unk44 = jalloc(0x18, 1, "Plat_Conf");
         memcpy(arg2->unk44, *arg1, 0xC);
         *arg1 += 0xC;
         memcpy(&arg2->unk44->unk00[3], *arg1, 0xC);
@@ -2228,7 +2228,7 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
         return 1;
     }
     if (arg0 == 0x75) {
-        arg2->unk28 = func_8013FCDC(0x4C, 1, "Plat_Orbit");
+        arg2->unk28 = jalloc(0x4C, 1, "Plat_Orbit");
         memcpy(sp10, *arg1, 2);
         *arg1 += 2;
         arg2->unk28->unk04[(s16)sp10[0]] = 1;
@@ -2238,7 +2238,7 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
             memcpy(arg2->unk28, *arg1, 4);
             *arg1 += 4;
         } else {
-            func_80139D70(sprintf(D_8025D578, "WARNING!! Platform %d cannot orbit - more than one point specified\n", D_802904D0.count));
+            debugPrint(sprintf(gDebugBuf, "WARNING!! Platform %d cannot orbit - more than one point specified\n", D_802904D0.count));
         }
         j = 0;
         for (i = 0; i < 3; i++) {
@@ -2248,7 +2248,7 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
             }
         }
         sqrtf(sp20[0] * sp20[0] + sp20[1] * sp20[1]);
-        arg2->unk28->unk14 = arg2->unk28->unk24 = func_80147460(sp20[1], sp20[0]);
+        arg2->unk28->unk14 = arg2->unk28->unk24 = atan2Table(sp20[1], sp20[0]);
         return 1;
     }
     if (arg0 == 0x76) {
@@ -2262,7 +2262,7 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
             p->unk0D = (p->unk0C - 1 >= 2) ? 1 : (p->unk0C - 1);
 
         } else {
-            func_80139D70(sprintf(D_8025D578, "WARNING!! Platform %d cannot ORBITPAUSE - ORBITFLIP already specified\n", D_802904D0.count));
+            debugPrint(sprintf(gDebugBuf, "WARNING!! Platform %d cannot ORBITPAUSE - ORBITFLIP already specified\n", D_802904D0.count));
         }
         return 1;
     }
@@ -2273,7 +2273,7 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
             memcpy(&arg2->unk28->unk10, *arg1, 4);
             *arg1 += 4;
         } else {
-            func_80139D70(sprintf(D_8025D578, "WARNING!! Platform %d cannot ORBITFLIP - ORBITPAUSE already specified\n", D_802904D0.count));
+            debugPrint(sprintf(gDebugBuf, "WARNING!! Platform %d cannot ORBITFLIP - ORBITPAUSE already specified\n", D_802904D0.count));
         }
         return 1;
     }
@@ -2313,10 +2313,10 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0x9F) {
         if (arg2->unk2C == NULL) {
-            arg2->unk2C = func_8013FCDC(0x98, 1, "Plat_Spin");
+            arg2->unk2C = jalloc(0x98, 1, "Plat_Spin");
         } else {
-            func_80139D70(sprintf(D_8025D578, "Plat already has spin\n"));
-            func_8013FBC0(arg2->unk2C, 0x98);
+            debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
+            memZero(arg2->unk2C, 0x98);
         }
         memcpy(&arg2->unk2C->unk6C, *arg1, 4);
         *arg1 += 4;
@@ -2339,7 +2339,7 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
             p = arg2->unk2C;
             p->unk0D = (p->unk0C - 1 >= 2) ? 1 : (p->unk0C - 1);
         } else {
-            func_80139D70(sprintf(D_8025D578, "WARNING!! Platform %d cannot SPINPAUSE - SPINFLIP already specified\n", D_802904D0.count));
+            debugPrint(sprintf(gDebugBuf, "WARNING!! Platform %d cannot SPINPAUSE - SPINFLIP already specified\n", D_802904D0.count));
         }
         return 1;
     }
@@ -2350,7 +2350,7 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
             memcpy(&arg2->unk2C->unk14, *arg1, 4);
             *arg1 += 4;
         } else {
-            func_80139D70(sprintf(D_8025D578, "WARNING!! Platform %d cannot SPINFLIP - SPINPAUSE already specified\n", D_802904D0.count));
+            debugPrint(sprintf(gDebugBuf, "WARNING!! Platform %d cannot SPINFLIP - SPINPAUSE already specified\n", D_802904D0.count));
         }
         return 1;
     }
@@ -2361,10 +2361,10 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0x7F) {
         if (arg2->unk2C == NULL) {
-            arg2->unk2C = func_8013FCDC(0x98, 1, "Plat_Spin");
+            arg2->unk2C = jalloc(0x98, 1, "Plat_Spin");
         } else {
-            func_80139D70(sprintf(D_8025D578, "Plat already has spin\n"));
-            func_8013FBC0(arg2->unk2C, 0x98);
+            debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
+            memZero(arg2->unk2C, 0x98);
         }
         memcpy(sp48, *arg1, 2);
         *arg1 += 2;
@@ -2379,10 +2379,10 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0x80) {
         if (arg2->unk2C == NULL) {
-            arg2->unk2C = func_8013FCDC(0x98, 1, "Plat_Spin");
+            arg2->unk2C = jalloc(0x98, 1, "Plat_Spin");
         } else {
-            func_80139D70(sprintf(D_8025D578, "Plat already has spin\n"));
-            func_8013FBC0(arg2->unk2C, 0x98);
+            debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
+            memZero(arg2->unk2C, 0x98);
         }
         memcpy(sp48, *arg1, 2);
         *arg1 += 2;
@@ -2414,10 +2414,10 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0x81) {
         if (arg2->unk2C == NULL) {
-            arg2->unk2C = func_8013FCDC(0x98, 1, "Plat_Spin");
+            arg2->unk2C = jalloc(0x98, 1, "Plat_Spin");
         } else {
-            func_80139D70(sprintf(D_8025D578, "Plat already has spin\n"));
-            func_8013FBC0(arg2->unk2C, 0x98);
+            debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
+            memZero(arg2->unk2C, 0x98);
         }
         memcpy(sp48, *arg1, 2);
         *arg1 += 2;
@@ -2446,10 +2446,10 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
     if (arg0 == 0x60) {
         if (arg2 != NULL) {
             if (arg2->unk2C == NULL) {
-                arg2->unk2C = func_8013FCDC(0x98, 1, "Plat_Spin");
+                arg2->unk2C = jalloc(0x98, 1, "Plat_Spin");
             } else {
-                func_80139D70(sprintf(D_8025D578, "Plat already has spin\n"));
-                func_8013FBC0(arg2->unk2C, 0x98);
+                debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
+                memZero(arg2->unk2C, 0x98);
             }
             arg2->unk2C->unk04.b[1] = 1;
             memcpy(&arg2->unk2C->unk6C, *arg1, 4);
@@ -2459,17 +2459,17 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
             *arg1 += 4;
             arg2->unk2C->unk68[1] = 1;
         } else {
-            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have LOOKATHAND without PLATFORM\n"));
+            debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have LOOKATHAND without PLATFORM\n"));
         }
         return 1;
     }
     if (arg0 == 0x61) {
         if (arg2 != NULL) {
             if (arg2->unk2C == NULL) {
-                arg2->unk2C = func_8013FCDC(0x98, 1, "Plat_Spin");
+                arg2->unk2C = jalloc(0x98, 1, "Plat_Spin");
             } else {
-                func_80139D70(sprintf(D_8025D578, "Plat already has spin\n"));
-                func_8013FBC0(arg2->unk2C, 0x98);
+                debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
+                memZero(arg2->unk2C, 0x98);
             }
             arg2->unk2C->unk04.b[1] = 1;
             memcpy(&arg2->unk2C->unk6C, *arg1, 4);
@@ -2479,16 +2479,16 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
             *arg1 += 4;
             arg2->unk2C->unk68[1] = 1;
         } else {
-            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have LOOKATBALL without PLATFORM\n"));
+            debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have LOOKATBALL without PLATFORM\n"));
         }
         return 1;
     }
     if (arg0 == 0x70) {
         if (arg2->unk2C == NULL) {
-            arg2->unk2C = func_8013FCDC(0x98, 1, "Plat_Spin");
+            arg2->unk2C = jalloc(0x98, 1, "Plat_Spin");
         } else {
-            func_80139D70(sprintf(D_8025D578, "Plat already has spin\n"));
-            func_8013FBC0(arg2->unk2C, 0x98);
+            debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
+            memZero(arg2->unk2C, 0x98);
         }
         memcpy(sp48, *arg1, 2);
         *arg1 += 2;
@@ -2505,9 +2505,9 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
         *arg1 += 2;
         for (i = 0; i < (s16)sp48[1]; i++) {
             for (j = 0; j < 3; j++) {
-                (&arg2->unk2C->unk50.x)[j] -= func_801494CC((&arg2->unk2C->unk38.x)[j], 0.0f) / arg2->unk2C->unk18;
+                (&arg2->unk2C->unk50.x)[j] -= angleDiff((&arg2->unk2C->unk38.x)[j], 0.0f) / arg2->unk2C->unk18;
                 (&arg2->unk2C->unk38.x)[j] += (&arg2->unk2C->unk50.x)[j];
-                (&arg2->unk2C->unk38.x)[j] = func_801496C8((&arg2->unk2C->unk38.x)[j]);
+                (&arg2->unk2C->unk38.x)[j] = angleWrap((&arg2->unk2C->unk38.x)[j]);
                 t = (&arg2->unk2C->unk50.x)[j];
                 if (t > 0.0f) {
                 } else {
@@ -2521,7 +2521,7 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
         sp58.x = 0.0f;
         sp58.y = -arg2->unk08.y;
         sp58.z = 0.0f;
-        func_8014915C(&sp58, &sp58, arg2->unk2C->unk30, ((s8 *)sp48)[1]);
+        vec3RotateAxis(&sp58, &sp58, arg2->unk2C->unk30, ((s8 *)sp48)[1]);
         sp68 = sp58;
         sp68.x = sp68.x * 0.82;
         sp68.y = sp68.y * 0.82;
@@ -2533,7 +2533,7 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
         sp68.y += arg2->act.unk34.y;
         sp68.z += arg2->act.unk34.z;
         if (sp20[0] != 0.0f) {
-            arg2->unk58 = func_8013FCDC(0x580, 1, "Blur");
+            arg2->unk58 = jalloc(0x580, 1, "Blur");
             arg2->unk58->unk578 = sp20[0];
             func_801BAF8C(arg2->unk58);
             func_801BA644(arg2->unk58, &sp58, &sp68, 0xFF, 0, 0x14, 0x14);
@@ -2575,10 +2575,10 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor) {
     if (arg0 == 0x5E) {
         if (arg2 != NULL) {
             if (arg2->unk2C == NULL) {
-                arg2->unk2C = func_8013FCDC(0x98, 1, "Plat_Spin");
+                arg2->unk2C = jalloc(0x98, 1, "Plat_Spin");
             } else {
-                func_80139D70(sprintf(D_8025D578, "Plat already has spin\n"));
-                func_8013FBC0(arg2->unk2C, 0x98);
+                debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
+                memZero(arg2->unk2C, 0x98);
             }
             memcpy(&arg2->unk2C->unk6C, *arg1, 4);
             *arg1 += 4;
@@ -2588,20 +2588,20 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor) {
             arg2->unk2C->unk68[1] = 1;
             arg2->unk2C->unk04.b[1] = 1;
             arg2->unk2C->unk5C.y = arg2->unk2C->unk38.y =
-                func_801496C8(func_80147460(arg2->unk38->stops[0]->pos.x - arg2->unk38->stops[1]->pos.x,
+                angleWrap(atan2Table(arg2->unk38->stops[0]->pos.x - arg2->unk38->stops[1]->pos.x,
                                             arg2->unk38->stops[0]->pos.z - arg2->unk38->stops[1]->pos.z));
         } else {
-            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have LOOKATPOINT without PLATFORM\n"));
+            debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have LOOKATPOINT without PLATFORM\n"));
         }
         return 1;
     }
     if (arg0 == 0x5F) {
         if (arg2 != NULL) {
             if (arg2->unk2C == NULL) {
-                arg2->unk2C = func_8013FCDC(0x98, 1, "Plat_Spin");
+                arg2->unk2C = jalloc(0x98, 1, "Plat_Spin");
             } else {
-                func_80139D70(sprintf(D_8025D578, "Plat already has spin\n"));
-                func_8013FBC0(arg2->unk2C, 0x98);
+                debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
+                memZero(arg2->unk2C, 0x98);
             }
             memcpy(&arg2->unk2C->unk6C, *arg1, 4);
             *arg1 += 4;
@@ -2619,10 +2619,10 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor) {
             arg2->unk2C->unk68[0] = 1;
             arg2->unk2C->unk04.b[1] = 1;
             arg2->unk2C->unk5C.y = arg2->unk2C->unk38.y =
-                func_801496C8(func_80147460(arg2->unk38->stops[0]->pos.x - arg2->unk38->stops[1]->pos.x,
+                angleWrap(atan2Table(arg2->unk38->stops[0]->pos.x - arg2->unk38->stops[1]->pos.x,
                                             arg2->unk38->stops[0]->pos.z - arg2->unk38->stops[1]->pos.z));
         } else {
-            func_80139D70(sprintf(D_8025D578, "WARNING!! Cannot have GOFORWARDS without PLATFORM\n"));
+            debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have GOFORWARDS without PLATFORM\n"));
         }
         return 1;
     }
@@ -2666,7 +2666,7 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor) {
     }
     if (arg0 == 0x6D) {
         if (arg2->unk38 == NULL) {
-            arg2->unk38 = func_8013FCDC(0x5C, 1, "Plat_Path");
+            arg2->unk38 = jalloc(0x5C, 1, "Plat_Path");
         }
         memcpy(&arg2->unk38->unk58, *arg1, 4);
         *arg1 += 4;
@@ -2685,7 +2685,7 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
     if (arg0 == 0xC0) {
         if (arg2->act.unkC8 != NULL) {
             if (arg2->act.unkC8->unk18 != NULL) {
-                arg2->act.unkDC = func_8013FCDC(0x50, 1, "PlatAnim");
+                arg2->act.unkDC = jalloc(0x50, 1, "PlatAnim");
                 func_80133900(&arg2->act);
             }
         }
@@ -2711,11 +2711,11 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0x64) {
         arg2->unk14 |= 4;
-        func_80141720(&arg2->act.unkE0);
+        jfree(&arg2->act.unkE0);
         return 1;
     }
     if (arg0 == 0x65) {
-        arg2->unk24 = func_8013FCDC(0x10, 1, "Plat_Dest");
+        arg2->unk24 = jalloc(0x10, 1, "Plat_Dest");
         memcpy(sp18, *arg1, 2);
         *arg1 += 2;
         if (sp18[0] & 1) {
@@ -2775,11 +2775,11 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
         return 1;
     }
     if (arg0 == 0x82) {
-        p = func_8013FCDC(0xC, 1, "spike");
+        p = jalloc(0xC, 1, "spike");
         p->unk08 = arg2;
         arg2->unk14 |= 4;
         p->prev = NULL;
-        func_80141720(&arg2->act.unkE0);
+        jfree(&arg2->act.unkE0);
         func_8018E610(p);
     }
     if (arg0 == 0x79) {
@@ -2787,12 +2787,12 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
             memcpy(&arg2->act.unkBC, *arg1, 0xC);
             *arg1 += 0xC;
         } else {
-            func_80139D70(sprintf(D_8025D578, "WARNING!! Platform %d has scale after first point\n", D_802904D0.count));
+            debugPrint(sprintf(gDebugBuf, "WARNING!! Platform %d has scale after first point\n", D_802904D0.count));
         }
         return 1;
     }
     if (arg0 == 0x7A) {
-        arg2->unk30 = func_8013FCDC(0x28, 1, "Plat_Str");
+        arg2->unk30 = jalloc(0x28, 1, "Plat_Str");
         memcpy(&arg2->unk30->b, *arg1, 0xC);
         *arg1 += 0xC;
         memcpy(&arg2->unk30->count, *arg1, 2);

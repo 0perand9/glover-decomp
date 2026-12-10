@@ -40,7 +40,7 @@ typedef struct Boss {
 /* One colour of the bar palette at D_801F19C0, 8-byte stride. */
 
 extern SprSlot  D_8028DCD0[];
-extern Gfx  *D_80202240;
+extern Gfx  *gDisplayListHead;
 
 extern Sprite D_801ED34C;
 extern s32 D_801ED628;
@@ -90,7 +90,7 @@ extern Src *D_8028F3C8;
  * relocation the ROM uses here. */
 extern u8 D_8028DCF8[];
 
-extern s32  func_80139CA0(char *arg0);
+extern s32  crcString(char *arg0);
 extern s32  sprintf(void *buf, void *fmt, ...);
 extern void func_801C6270(Prim *dst, s32 arg1, s32 arg2, u16 arg3, u16 arg4, u16 arg5, s16 arg6, s16 arg7, s32 arg8, s32 arg9);
 extern void func_801C5710(u8 *arg0, u8 *arg1, f32 *arg2);
@@ -99,7 +99,7 @@ extern void func_801C5710(u8 *arg0, u8 *arg1, f32 *arg2);
 extern void func_801C5398(Mtx4 arg0, f32 *arg1);
 extern f32  sqrtf(f32 arg0);
 /* Returns the squared distance between the two points. */
-extern f32  func_80147460(f32 y, f32 x);
+extern f32  atan2Table(f32 y, f32 x);
 
 /* func_8014D66C's globals. None of these is referenced anywhere else in this
  * file. */
@@ -186,7 +186,7 @@ void func_8014A5C0(ObjB *arg0) {
     n = ceildiv(p->unk0C, dh) * ceildiv(p->unk0E, dw);
 
     sprintf(sp10, "bit-%d", D_801ED628++);
-    arg0->unk24 = func_8013FCDC(n << 4, 1, sp10);
+    arg0->unk24 = jalloc(n << 4, 1, sp10);
     arg0->unk22 = 0xFF;
     arg0->unk21 = 0xFF;
     arg0->unk20 = 0xFF;
@@ -322,7 +322,7 @@ void func_8014AA20(ObjC *node) {
  * probe_member_vs_scalar4.py. */
 __inline void func_8014AAB8(ObjB *node) {
     if (node->next != NULL) {
-        func_80141720(&node->unk24);
+        jfree(&node->unk24);
         node->prev->next = node->next;
         node->next->prev = node->prev;
         node->next = NULL;
@@ -340,7 +340,7 @@ __inline void func_8014AB20(ObjB *node) {
     p = D_8028D9C0.sentinel.next;
     while (p != &D_8028D9C0.sentinel) {
         if (p == NULL) {
-            func_80139D70(sprintf(D_8025D578, "oo la la\n"));
+            debugPrint(sprintf(gDebugBuf, "oo la la\n"));
         }
         if (p->unk14 < node->unk14) {
             break;
@@ -404,13 +404,13 @@ void func_8014AD0C(void) {
     Gfx *gfx;
     ObjB *p;
 
-    gfx = D_80202240++;
+    gfx = gDisplayListHead++;
     gfx->w0 = 0xE7000000;
     gfx->w1 = 0;
-    gfx = D_80202240++;
+    gfx = gDisplayListHead++;
     gfx->w0 = 0x06000000;
     gfx->w1 = (u32)D_801ED4A8;
-    gfx = D_80202240++;
+    gfx = gDisplayListHead++;
     gfx->w0 = 0x06000000;
     gfx->w1 = (u32)D_801ED430;
 
@@ -427,22 +427,22 @@ void func_8014AD0C(void) {
     /* The four-way test has to nest under the `== 4` rather than join it as a
      * fifth && term: left-associated && would fold the first two into the
      * bitwise form and lose the ROM's separate bne. */
-    if (D_801E7530[0].unk00 == 4) {
-        if (D_801E7530[0].unk01 != 0x2B && D_801E7530[0].unk01 != 0x27 &&
-            D_801E7530[0].unk01 != 0x2C && D_801E7530[0].unk01 != 0x2D) {
+    if (gGameState[0].unk00 == 4) {
+        if (gGameState[0].unk01 != 0x2B && gGameState[0].unk01 != 0x27 &&
+            gGameState[0].unk01 != 0x2C && gGameState[0].unk01 != 0x2D) {
             func_8014D66C();
         }
     }
 
-    if (D_801E7530[0].unk00 == 4 && D_801E7530[0].unk01 == 0x2C) {
+    if (gGameState[0].unk00 == 4 && gGameState[0].unk01 == 0x2C) {
         if (D_801ED62C != NULL) {
-            D_801ED62C->a = (func_80149724(2.0f, D_802004E0 / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
+            D_801ED62C->a = (sineWave(2.0f, D_802004E0 / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
         }
         if (D_801ED630 != NULL) {
-            D_801ED630->a = (func_80149724(2.0f, (D_802004E0 + 5) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
+            D_801ED630->a = (sineWave(2.0f, (D_802004E0 + 5) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
         }
         if (D_801ED634 != NULL) {
-            D_801ED634->a = (func_80149724(2.0f, (D_802004E0 + 10) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
+            D_801ED634->a = (sineWave(2.0f, (D_802004E0 + 10) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
         }
     }
 }
@@ -451,13 +451,13 @@ void func_8014B03C(void) {
     Gfx *gfx;
     ObjB *p;
 
-    gfx = D_80202240++;
+    gfx = gDisplayListHead++;
     gfx->w0 = 0xE7000000;
     gfx->w1 = 0;
-    gfx = D_80202240++;
+    gfx = gDisplayListHead++;
     gfx->w0 = 0x06000000;
     gfx->w1 = (u32)D_801ED4A8;
-    gfx = D_80202240++;
+    gfx = gDisplayListHead++;
     gfx->w0 = 0x06000000;
     gfx->w1 = (u32)D_801ED430;
 
@@ -481,7 +481,7 @@ void func_8014B03C(void) {
  * zero; step the node's animation (unk70 / unk16); then spInit, point the
  * sprite's display list at the cursor, spMove/spColor/spScale, emit a
  * G_DL (0x06) branch to the list spDraw returns, write the advanced cursor
- * back, spFinish, and leave D_80202240 at the last Gfx written.
+ * back, spFinish, and leave gDisplayListHead at the last Gfx written.
  *
  * WHY each spelling is the one that matches (148/148, measured with
  * try_match.sh -O2 -G0, AS_OPT=-O1, game assembler):
@@ -568,7 +568,7 @@ void func_8014B110(ObjB *obj) {
         }
     }
 
-    gfx = D_80202240;
+    gfx = gDisplayListHead;
     spInit(&gfx);
     sp->rsp_dl_next = D_8028D9C0.unk78;
     img = obj->unk08;
@@ -586,7 +586,7 @@ void func_8014B110(ObjB *obj) {
     g->w1 = (u32)spDraw(sp);
     D_8028D9C0.unk78 = sp->rsp_dl_next;
     spFinish(&gfx);
-    D_80202240 = gfx - 1;
+    gDisplayListHead = gfx - 1;
 }
 
 void func_8014B360(void) {
@@ -594,24 +594,24 @@ void func_8014B360(void) {
 
     if (D_8028F350.count != 0) {
         {
-            Gfx *g = D_80202240++;
+            Gfx *g = gDisplayListHead++;
             g->w0 = 0xE7000000;
             g->w1 = 0;
         }
         {
-            Gfx *g = D_80202240++;
+            Gfx *g = gDisplayListHead++;
             g->w0 = 0x06000000;
             g->w1 = (u32)D_801ED4C0;
         }
         {
-            Gfx *g = D_80202240++;
+            Gfx *g = gDisplayListHead++;
             g->w0 = 0x06000000;
             g->w1 = (u32)D_801ED538;
         }
 
         for (n = D_8028F350.sentinel.next; n != &D_8028F350.sentinel; n = n->next) {
             if (n->unk60 != 0 && n->unk48 != 0) {
-                Gfx *g = D_80202240++;
+                Gfx *g = gDisplayListHead++;
                 g->w0 = 0xFA000000;
                 g->w1 = (n->unk6C << 24) | (n->unk6D << 16) | (n->unk6E << 8) | n->unk6F;
                 func_8014B4A4(n);
@@ -620,7 +620,7 @@ void func_8014B360(void) {
     }
 
     {
-        Gfx *g = D_80202240++;
+        Gfx *g = gDisplayListHead++;
         g->w0 = 0xE7000000;
         g->w1 = 0;
     }
@@ -635,13 +635,13 @@ void func_8014B4A4(ObjC *n) {
     func_801C6270(&n->unk18, n->unk48->unk1C, n->unk48->unk20, n->unk48->unk0C,
                   n->unk48->unk0C, n->unk48->unk0E, n->unk48->unk18,
                   n->unk48->unk1A, 0, 0);
-    g = D_80202240++;
+    g = gDisplayListHead++;
     g->w0 = 0x09000018;
     g->w1 = (u32)&n->unk18 - 0x80000000;
-    g = D_80202240++;
+    g = gDisplayListHead++;
     g->w0 = 0xBE000000 | (n->unk5D << 8) | n->unk5F;
     g->w1 = ((0x100000 / n->unk58) << 16) | (u16)(0x100000 / n->unk5A);
-    g = D_80202240++;
+    g = gDisplayListHead++;
     g->w0 = 0xBD000000;
     g->w1 = ((u16)n->unk4C << 16) | (u16)n->unk50;
 
@@ -649,20 +649,20 @@ void func_8014B4A4(ObjC *n) {
         func_801C6270(&n->unk30, n->unk48->unk1C, n->unk48->unk20, n->unk48->unk0C,
                       n->unk48->unk0C, n->unk48->unk0E, n->unk48->unk18,
                       n->unk48->unk1A, 0, 0);
-        g = D_80202240++;
+        g = gDisplayListHead++;
         g->w0 = 0x09000018;
         g->w1 = (u32)&n->unk30 - 0x80000000;
-        g = D_80202240++;
+        g = gDisplayListHead++;
         g->w0 = 0xBE000000 | (n->unk5D << 8) | n->unk5F;
         g->w1 = ((0x100000 / n->unk58) << 16) | (u16)(0x100000 / n->unk5A);
         if (n->unk4C < 0) {
             if (n->unk4C + (n->unk48->unk0C * n->unk58 >> 8) < 0x500) {
-                g = D_80202240++;
+                g = gDisplayListHead++;
                 g->w0 = 0xBD000000;
                 g->w1 = ((n->unk4C + (n->unk48->unk0C * n->unk58 >> 8)) << 16) | (u16)n->unk50;
             }
         } else if (n->unk4C > 0) {
-            g = D_80202240++;
+            g = gDisplayListHead++;
             g->w0 = 0xBD000000;
             g->w1 = ((n->unk4C - (n->unk48->unk0C * n->unk58 >> 8)) << 16) | (u16)n->unk50;
         }
@@ -685,7 +685,7 @@ void func_8014B7F0(Spr *self, WidgetDesc *desc, u16 arg2) {
     }
     self->unk24.unk10 = self->unk24.desc.unk0E = arg2;
     if (self->unk24.desc.unk05 == 4) {
-        self->unk24.unk12 = func_80147000(self->unk24.desc.unk00->unk04);
+        self->unk24.unk12 = randInt(self->unk24.desc.unk00->unk04);
         self->unk24.desc.unk05 = 1;
     }
     self->unk08 = desc->unk00->unk00[self->unk24.unk12];
@@ -805,21 +805,21 @@ Spr *func_8014BB90(void) {
     Spr *p;
 
     D_802892D8.unk40 = 0;
-    { Gfx *g = D_80202240++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED558; }
-    { Gfx *g = D_80202240++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED578; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED558; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED578; }
     D_8028DCC8 = 0x1F400 / (D_801ED404[1] - D_801ED404[0]);
     if (D_801ED403 != 0) {
-        Gfx *g = D_80202240++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED5E8;
+        Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED5E8;
     }
     func_801C5710(D_8025D0C0 + 0x4080, D_8025D0C0, sp10);
     func_801C5398(D_8028DC88, sp10);
     D_802892D8.unk3C = 0;
     if (D_801ED403 != 0) {
-        { Gfx *g = D_80202240++; g->w0 = 0xB900031D; g->w1 = 0xC4113078; }
-        { Gfx *g = D_80202240++; g->w0 = 0xFC1197FF; g->w1 = 0xFFFFFE38; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0xC4113078; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xFC1197FF; g->w1 = 0xFFFFFE38; }
     } else {
-        { Gfx *g = D_80202240++; g->w0 = 0xB900031D; g->w1 = 0x00553078; }
-        { Gfx *g = D_80202240++; g->w0 = 0xFC119623; g->w1 = 0xFF2FFFFF; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0x00553078; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xFC119623; g->w1 = 0xFF2FFFFF; }
     }
     if (D_801EC7D2 != 0) {
         p = D_802892D8.sentinel.next;
@@ -845,20 +845,20 @@ void func_8014BE1C(Spr *arg0) {
     Spr *p;
 
     D_802892D8.unk40 = 0;
-    { Gfx *g = D_80202240++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED558; }
-    { Gfx *g = D_80202240++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED578; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED558; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED578; }
     D_8028DCC8 = 0x1F400 / (D_801ED404[1] - D_801ED404[0]);
     if (D_801ED403 != 0) {
-        Gfx *g = D_80202240++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED5E8;
+        Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED5E8;
     }
     func_801C5710(D_8025D0C0 + 0x4080, D_8025D0C0, sp10);
     func_801C5398(D_8028DC88, sp10);
     if (D_801ED403 != 0) {
-        { Gfx *g = D_80202240++; g->w0 = 0xB900031D; g->w1 = 0xC4113078; }
-        { Gfx *g = D_80202240++; g->w0 = 0xFC1197FF; g->w1 = 0xFFFFFE38; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0xC4113078; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xFC1197FF; g->w1 = 0xFFFFFE38; }
     } else {
-        { Gfx *g = D_80202240++; g->w0 = 0xB900031D; g->w1 = 0x00553078; }
-        { Gfx *g = D_80202240++; g->w0 = 0xFC119623; g->w1 = 0xFF2FFFFF; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0x00553078; }
+        { Gfx *g = gDisplayListHead++; g->w0 = 0xFC119623; g->w1 = 0xFF2FFFFF; }
     }
     p = arg0;
     if (D_801EC7D2 != 0) {
@@ -911,7 +911,7 @@ void func_8014C054(Spr *arg0) {
         return;
     }
 
-    d = func_80148EBC(&D_8028F8E0.unk34, &arg0->unk0C.x);
+    d = vec3DistSq(&D_8028F8E0.unk34, &arg0->unk0C.x);
     if (d > (f32)(D_801EC7DA * D_801EC7DA)) {
         return;
     }
@@ -962,18 +962,18 @@ void func_8014C054(Spr *arg0) {
     if (D_802892D8.unk3C == 0 && (arg0->unk21 & 1)) {
         D_802892D8.unk3C = 1;
         if (D_801ED403 != 0) {
-            Gfx *g = D_80202240++; g->w0 = 0xB900031D; g->w1 = 0xC4104B50;
+            Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0xC4104B50;
         } else {
-            Gfx *g = D_80202240++; g->w0 = 0xB900031D; g->w1 = 0x00504B50;
+            Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0x00504B50;
         }
     }
     if (D_801ED403 != 0) {
-        Gfx *g = D_80202240++;
+        Gfx *g = gDisplayListHead++;
         g->w0 = 0xF8000000;
         g->w1 = (D_801ED400.r << 24) | (D_801ED400.g << 16) | (D_801ED400.b << 8) | ((u32)a & 0xFF);
     }
     {
-        Gfx *g = D_80202240++;
+        Gfx *g = gDisplayListHead++;
         g->w0 = 0xFA000000;
         g->w1 = (arg0->unk1D << 24) | (arg0->unk1E << 16) | (arg0->unk1F << 8) | arg0->unk20;
     }
@@ -981,9 +981,9 @@ void func_8014C054(Spr *arg0) {
     tscale = sscale;
     sscale = (sscale << 8) / (arg0->unk18 * 33);
     tscale = (tscale << 8) / (arg0->unk1A * 33);
-    func_8014C6B0(&D_80202240, arg0, sx, sy, (s32)sz, sscale, tscale);
+    func_8014C6B0(&gDisplayListHead, arg0, sx, sy, (s32)sz, sscale, tscale);
     {
-        Gfx *g = D_80202240++;
+        Gfx *g = gDisplayListHead++;
         g->w0 = 0xE7000000;
         g->w1 = 0;
     }
@@ -1395,10 +1395,10 @@ void func_8014CF98(void) {
              * members `D_8028F8E0.unk34.x/.y/.z` give 0/4/8 off one register
              * and a function a word longer. */
             VSUB(&sp90, &D_8028F9C8.unk004.unk34, &D_8028F8E0.unk34);
-            func_80149568(&sp90);
+            vec3Normalize(&sp90);
             hw = (n->unk48->unk0C * n->unk58) >> 9;
             hh = (n->unk48->unk0E * n->unk5A) >> 9;
-            x = -(func_80147460(sp90.z, sp90.x) * n->unk62 * hw) / 3.141592654;
+            x = -(atan2Table(sp90.z, sp90.x) * n->unk62 * hw) / 3.141592654;
             n->unk68 = x + hw * n->unk62;
             while (x < -(hw << 1)) {
                 x = x + (hw << 1);
@@ -1408,7 +1408,7 @@ void func_8014CF98(void) {
             }
             spA0.x = 0.0f;
             spA0.z = 500.0f;
-            func_801490AC(&spA0, &spA0, D_8028F8E0.unk78.x);
+            vec3RotateY(&spA0, &spA0, D_8028F8E0.unk78.x);
             t = (spA0.x + n->unk66) / 2.0f + 136.0f;
             y = (t < (f32)(hh + D_801ED638)) ? t : (f32)(hh + D_801ED638);
         } else if (n->unk08 == NULL) {
@@ -1491,12 +1491,12 @@ void func_8014D3AC(void) {
         func_801437E4(&D_8028D7E8);
         if (D_801EC7DE >= 0x47) {
             t = 150.0f;
-            if (D_801E7530[0].unk5C < 0x97) {
-                t = D_801E7530[0].unk5C;
+            if (gGameState[0].unk5C < 0x97) {
+                t = gGameState[0].unk5C;
             }
             D_8028D8D8.unk34.z = t;
         } else {
-            D_8028D8D8.unk34.z = D_801E7530[0].unk5C;
+            D_8028D8D8.unk34.z = gGameState[0].unk5C;
         }
         func_801437E4(&D_8028D8D8);
         D_8028D8D8.unk78.z = D_8028D8D8.unk78.z + 0.12;
@@ -1508,37 +1508,37 @@ void func_8014D3AC(void) {
 
 void func_8014D4D0(void) {
     func_8012A738(0, 0, 0);
-    D_801E7530[0].unk0C = 0;
-    D_801E7530[0].unk0E = 300;
-    D_801E7530[0].unk5C = 0;
-    if (D_801E7530[0].unk00 == 4 || D_801E7530[0].unk00 == 1) {
-        D_801E7530[0].unk5E = 600;
+    gGameState[0].unk0C = 0;
+    gGameState[0].unk0E = 300;
+    gGameState[0].unk5C = 0;
+    if (gGameState[0].unk00 == 4 || gGameState[0].unk00 == 1) {
+        gGameState[0].unk5E = 600;
     } else {
-        D_801E7530[0].unk5E = 0;
+        gGameState[0].unk5E = 0;
     }
 }
 
 void func_8014D548(void) {
     func_8012A738(0, 0, 0);
-    D_801E7530[0].unk0C = 300;
-    D_801E7530[0].unk0E = 0;
-    D_801E7530[0].unk5E = 0;
-    if (D_801E7530[0].unk00 == 4 || D_801E7530[0].unk00 == 1 || D_801E7530[0].unk00 == 9 || D_801E7530[0].unk00 == 7) {
-        D_801E7530[0].unk5C = 600;
+    gGameState[0].unk0C = 300;
+    gGameState[0].unk0E = 0;
+    gGameState[0].unk5E = 0;
+    if (gGameState[0].unk00 == 4 || gGameState[0].unk00 == 1 || gGameState[0].unk00 == 9 || gGameState[0].unk00 == 7) {
+        gGameState[0].unk5C = 600;
     } else {
-        D_801E7530[0].unk5C = 0;
+        gGameState[0].unk5C = 0;
     }
 }
 
 s32 func_8014D5E0(void) {
-    if (D_801E7530[0].unk0C >= 0x114 && D_801E7530[0].unk0E >= 0x114) {
+    if (gGameState[0].unk0C >= 0x114 && gGameState[0].unk0E >= 0x114) {
         return 1;
     }
     return 0;
 }
 
 s32 func_8014D60C(void) {
-    return *(s32 *)&D_801E7530[0].unk0C == 0;
+    return *(s32 *)&gGameState[0].unk0C == 0;
 }
 
 /* arg4 is s16, not u16: the call sites in src/code_8011C7F0.c (func_801230A8)
@@ -1557,8 +1557,8 @@ s32 func_8014D60C(void) {
  * same bytes there too: s16, as the two parameters behind them. */
 void func_8014D61C(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4) {
     func_8012A738(arg0, arg1, arg2);
-    D_801E7530[0].unk0C = arg3;
-    D_801E7530[0].unk10 = arg4;
+    gGameState[0].unk0C = arg3;
+    gGameState[0].unk10 = arg4;
 }
 
 /* The display-list macros func_8014D66C uses. Each one declares its own
@@ -1651,7 +1651,7 @@ void func_8014D66C(void) {
     if (D_802004E0 <= 0) {
         return;
     }
-    func_80145680(0);
+    textSetFont(0);
 
     if (D_801ED408 != 0) {
         /* Inventory screen: ease the cursor toward the selected cell, snapping
@@ -1787,8 +1787,8 @@ void func_8014D66C(void) {
     D_80284DC0[3].unk14->text[strlen(D_80284DC0[3].unk14->text)] = '*';
     D_80284DC0[3].unk14->text[strlen(D_80284DC0[3].unk14->text) + 1] = 0;
 
-    if (D_801E7530[0].unk01 == 13 || D_801E7530[0].unk01 == 18 || D_801E7530[0].unk01 == 23 ||
-        D_801E7530[0].unk01 == 40 || D_801E7530[0].unk01 == 28) {
+    if (gGameState[0].unk01 == 13 || gGameState[0].unk01 == 18 || gGameState[0].unk01 == 23 ||
+        gGameState[0].unk01 == 40 || gGameState[0].unk01 == 28) {
         /* Boss levels: one panel per full boss-bar segment, then the partly
          * drained segment, forced white while the boss flashes.
          *
@@ -1838,7 +1838,7 @@ void func_8014D66C(void) {
              * first, then r. The reversed chain costs a row at each of the
              * two sites (1083 / 1084). */
             D_80284DC0[0].unk14->r = D_80284DC0[0].unk14->g =
-                func_80149724(3.0f, (f32)D_802004E0, 0) * 64.0f + 127.0f + 64.0f;
+                sineWave(3.0f, (f32)D_802004E0, 0) * 64.0f + 127.0f + 64.0f;
         } else {
             D_80284DC0[0].unk14->b = 0;
             D_80284DC0[0].unk14->r = D_80284DC0[0].unk14->g = 0xFF;
@@ -1846,10 +1846,10 @@ void func_8014D66C(void) {
         sprintf(D_80284DC0[0].unk14->text, "%d/%d", D_80290188[1], D_80299398);
     }
 
-    gDPPipeSync(D_80202240++);
-    gDPSetRenderMode(D_80202240++, 0x0F0A4000);
-    gDPPipeSync(D_80202240++);
-    gDPSetCycleType(D_80202240++, 0x00300000);
+    gDPPipeSync(gDisplayListHead++);
+    gDPSetRenderMode(gDisplayListHead++, 0x0F0A4000);
+    gDPPipeSync(gDisplayListHead++);
+    gDPSetCycleType(gDisplayListHead++, 0x00300000);
 
     /* Up to five bars in a two-column grid, each with a wobbling tip made of
      * one-pixel rectangles. The skip test is spelled positively -- three ors
@@ -1860,7 +1860,7 @@ void func_8014D66C(void) {
             continue;
         }
         if (D_8029F468.unk160 == 0 || i < 7 || i >= 13) {
-            gDPSetFillColor(D_80202240++,
+            gDPSetFillColor(gDisplayListHead++,
                             (GPACK_RGBA5551(D_801F19C0[i + 1].r, D_801F19C0[i + 1].g,
                                             D_801F19C0[i + 1].b, 1) << 16) |
                             GPACK_RGBA5551(D_801F19C0[i + 1].r, D_801F19C0[i + 1].g,
@@ -1878,7 +1878,7 @@ void func_8014D66C(void) {
              * w0 is stored first, then h is computed and clamped, then w1.
              * xs (the left-edge field) must be its own statement above the
              * clamp -- folding it into the w1 expression gives 1074. */
-            gfx = D_80202240++;
+            gfx = gDisplayListHead++;
             gfx->w0 = 0xF6000000 | (((x + 8) & 0x3FF) << 14) | ((y & 0x3FF) << 2);
             h = D_80290188[i + 5] / 18;
             xs = (x & 0x3FF) << 14;
@@ -1889,7 +1889,7 @@ void func_8014D66C(void) {
             if (D_80290188[i + 5] >= 10) {
                 for (k = 0; k < D_801ED64C; k++) {
                     if (k < D_801ED64C / 2) {
-                        xx = x + func_80147000(8) + sp10[j];
+                        xx = x + randInt(8) + sp10[j];
                         h = D_80290188[i + 5] / 18;
                         if (h > 0x38) {
                             h = 0x38;
@@ -1899,17 +1899,17 @@ void func_8014D66C(void) {
                          * it for both corners; spelling y - d inline at each
                          * operand gives 1059. */
                         yy = y - d;
-                        gDPFillRectangle(D_80202240++, xx, yy, xx + 1, yy + 1);
+                        gDPFillRectangle(gDisplayListHead++, xx, yy, xx + 1, yy + 1);
                     } else {
-                        xx = x + func_80147000(8) + sp10[j];
-                        if (func_80147000(2) == 1) {
+                        xx = x + randInt(8) + sp10[j];
+                        if (randInt(2) == 1) {
                             h = D_80290188[i + 5] / 18;
                             if (h > 0x38) {
                                 h = 0x38;
                             }
                             d = h + 3;
                             yy = y - d;
-                            gDPFillRectangle(D_80202240++, xx, yy, xx, yy);
+                            gDPFillRectangle(gDisplayListHead++, xx, yy, xx, yy);
                         } else {
                             h = D_80290188[i + 5] / 18;
                             if (h > 0x38) {
@@ -1917,12 +1917,12 @@ void func_8014D66C(void) {
                             }
                             d = h + 2;
                             yy = y - d;
-                            gDPFillRectangle(D_80202240++, xx, yy, xx + 1, yy + 1);
+                            gDPFillRectangle(gDisplayListHead++, xx, yy, xx + 1, yy + 1);
                         }
                     }
                 }
             }
-            gDPPipeSync(D_80202240++);
+            gDPPipeSync(gDisplayListHead++);
             j++;
             if (j == 5) {
                 break;
@@ -1930,9 +1930,9 @@ void func_8014D66C(void) {
         }
     }
 
-    gDPPipeSync(D_80202240++);
-    gSPDisplayList(D_80202240++, D_801ED4A8);
-    gSPDisplayList(D_80202240++, D_801ED430);
+    gDPPipeSync(gDisplayListHead++);
+    gSPDisplayList(gDisplayListHead++, D_801ED4A8);
+    gSPDisplayList(gDisplayListHead++, D_801ED430);
 
     /* Second pass over the same bars, placing the sprite that caps each one. */
     for (i = 0, j = 0; i < 15; i++) {
@@ -1975,17 +1975,17 @@ void func_8014E760(void) {
         p->unk00 = 0;
     }
 
-    func_8014FCF8(&D_8028D8CC, func_80139CA0("sspark1.bmp"), 0);
-    func_8014FCF8(&D_80289394, func_80139CA0("numlives01.bmp"), 0);
-    func_8014FCF8(&D_8028D7D8, func_80139CA0("raindrop.bmp"), 0);
-    func_8014FCF8(&D_8028D8D0, func_80139CA0("ai_snow.bmp"), 0);
-    func_8014FCF8(&D_8028D8D4, func_80139CA0("yes.bmp"), 0);
-    func_8014FCF8(&D_8028F3C8, func_80139CA0("no.bmp"), 0);
+    func_8014FCF8(&D_8028D8CC, crcString("sspark1.bmp"), 0);
+    func_8014FCF8(&D_80289394, crcString("numlives01.bmp"), 0);
+    func_8014FCF8(&D_8028D7D8, crcString("raindrop.bmp"), 0);
+    func_8014FCF8(&D_8028D8D0, crcString("ai_snow.bmp"), 0);
+    func_8014FCF8(&D_8028D8D4, crcString("yes.bmp"), 0);
+    func_8014FCF8(&D_8028F3C8, crcString("no.bmp"), 0);
 }
 
 /* Spreads `count` debris sprites evenly around a circle, one call to
  * func_8014E9F4 each. `v` is only ever read back through .x and .z, which is
- * why .y is never initialised -- func_801490AC copies it through untouched and
+ * why .y is never initialised -- vec3RotateY copies it through untouched and
  * nothing downstream looks at it.
  *
  * The three constants here are this object's own literals rather than externs,
@@ -1999,12 +1999,12 @@ void func_8014E8B4(s32 arg0, s32 arg1, s32 count, s32 arg3) {
     f32 ang;
 
     step = 6.28 / count;
-    ang = func_80147000(6);
+    ang = randInt(6);
     ang = ang / 3.0f;
     for (i = 0; i < count; i++) {
         v.z = 3.0f;
         v.x = 0.0f;
-        func_801490AC(&v, &v, ang);
+        vec3RotateY(&v, &v, ang);
         if (arg3 == 0) {
             v.z = v.z + 1.2;
         }
@@ -2088,7 +2088,7 @@ SprSlot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force) {
             p->unk08 = D_8028F3C8;
         }
     } else {
-        func_80139D94("SCREEN DEBRIS");
+        debugCrash("SCREEN DEBRIS");
     }
     func_8014A5C0((ObjB *)p);
     p->unk88 = 1;
@@ -2098,7 +2098,7 @@ SprSlot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force) {
     p->unk74 = arg2;
     p->unk78 = arg3;
     p->unk8C = 0;
-    p->unk8F = func_80147000(50);
+    p->unk8F = randInt(50);
     func_8014AB20((ObjB *)p);
     p->unk6C = 0;
     return p;
@@ -2132,17 +2132,17 @@ void func_8014ED9C(SprSlot *p) {
     if (p->unk08 == D_8028D8D0 || p->unk08 == D_8028D7D8) {
         v.x = 1.0f;
         v.z = 0.0f;
-        func_801490AC(&v, &v, D_8028F8E0.unk78.y);
+        vec3RotateY(&v, &v, D_8028F8E0.unk78.y);
         p->unk0C = p->unk0C - (v.x * D_8028F8E0.unk58.x + v.z * D_8028F8E0.unk58.z) * (f32)p->unk84 * (f32)p->unk84 / D_801ED65C;
-        p->unk0C = p->unk0C + func_801494CC(D_8028F9C8.unk1C0, D_8028F8E0.unk78.y) * (f32)p->unk84 * (f32)p->unk84 / D_801ED660;
+        p->unk0C = p->unk0C + angleDiff(D_8028F9C8.unk1C0, D_8028F8E0.unk78.y) * (f32)p->unk84 * (f32)p->unk84 / D_801ED660;
         if (p->unk0C > 360.0f) {
             p->unk0C = p->unk0C - 400.0f;
         } else if (p->unk0C < -40.0f) {
             p->unk0C = p->unk0C + 400.0f;
         }
         if (p->unk08 == D_8028D8D0) {
-            p->unk74 = func_80149724(10.0f, (f32)p->unk8A, 0) * (f32)p->unk84 / 256.0;
-            func_801490AC(&v, &v, 1.5707964f);
+            p->unk74 = sineWave(10.0f, (f32)p->unk8A, 0) * (f32)p->unk84 / 256.0;
+            vec3RotateY(&v, &v, 1.5707964f);
             t = v.x * D_8028F8E0.unk58.x + v.z * D_8028F8E0.unk58.z;
             p->unk84 = p->unk86 = (f32)p->unk86 + t * D_801ED664;
             if ((f32)p->unk86 > D_801ED668 || p->unk86 < 100) {
@@ -2242,8 +2242,8 @@ void func_8014F38C(void) {
     q = base - 4;
     p = base;
     while (i < 40) {
-        func_80141720(p + 0x34);
-        func_80141720(q);
+        jfree(p + 0x34);
+        jfree(q);
         q += 0x90;
         p += 0x90;
         i++;

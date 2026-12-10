@@ -183,7 +183,7 @@ f32  sqrtf(f32 x);
  * and a pointer to 8-byte entries. Reproduced at its offsets. */
 
 /* Two further arrays of records whose first member is the allocation
- * func_80141720 frees. The strides are the ROM's own giv increments, 0xC and
+ * jfree frees. The strides are the ROM's own giv increments, 0xC and
  * 0x10; nothing else about either record is reached from here. */
 
 extern Unk801F1B24 D_801F1B24[];
@@ -203,13 +203,13 @@ s32  func_801C0B00(s32 arg0);
 void func_8011CD50(s32 arg0);
 
 /* The 0x1C-byte save slot src/code_80132940.c recovered, six of them at
- * D_801EAA44. Every offset that file names is unchanged (unk00/01/02 at 0-2,
+ * gSaveSlots. Every offset that file names is unchanged (unk00/01/02 at 0-2,
  * unk0C, unk10) and the size is still 0x1C; this object reaches three more
  * members inside what that file left as padding, so pad03[9] is split into
  * one filler byte plus the words at +4 and +8, and pad11[11] into unk11 plus
  * ten. Widths from the opcodes: `lw` and a signed `srav` on +4 and +8, `lbu`
  * on +0x11. The member offsets themselves are NOT proved by the codegen --
- * the ROM reaches them as %lo(D_801EAA44 + k), which assembles identically
+ * the ROM reaches them as %lo(gSaveSlots + k), which assembles identically
  * whether the source said a member or a separate scalar. */
 
 /* s32 in src/code_80180A80.c and src/code_80139D70.c, both of which also
@@ -226,7 +226,7 @@ typedef struct World {
     /* 0x02 */ s8 unk02[5];         /* levels: [0] the first and [2] the last of the world's own;
                                      * func_80123514 picks [unk11 - 16] and [4] as the next level */
     /* 0x07 */ u8 pad07;
-    /* 0x08 */ char unk08[0x10];    /* a bitmap name: func_80121FF4 hands it to func_80139CA0 (0x80122238) */
+    /* 0x08 */ char unk08[0x10];    /* a bitmap name: func_80121FF4 hands it to crcString (0x80122238) */
 } World; /* 0x18 */
 
 extern World D_801E7390[];
@@ -311,7 +311,7 @@ extern u8  D_801E760E;
  * 0x10..0x28($sp), with the two floats at 0x18 and 0x1C. The RGBA quadruple
  * is args 2-5, which the two call sites show directly -- one passes
  * FF/FF/9B/FF and the other FF/FF/FF/FF. */
-void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
+void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 
 
 /* 4-byte difficulty records at 0x801E7500. From the DATA: main_data.data.s
@@ -406,7 +406,7 @@ extern char D_802846F8[];
  * immediates in $a0/$a1 (0x8011E8D0/E8D8) and no arguments. */
 void func_801C066C(s32 arg0, s32 arg1);
 
-void func_80145CEC(void *node);
+void textQueueRemove(void *node);
 /* Required by func_801230A8. func_8014D61C's fifth parameter is SIGNED:
  * -30 reaches it as `addiu $v0,$zero,-0x1E`, which a u16 declaration cannot
  * emit. src/code_8014A5C0.c carried it as u16 -- the callee's own bytes do
@@ -418,17 +418,17 @@ void func_8012A77C(s32 score);
 
 void func_801AE510(void);
 void func_801A7360(void);
-s32  func_80139CA0(char *name);
+s32  crcString(char *name);
 
 /* The six-entry high-score table. The layout comes from the DATA, not from
  * codegen: asm/data/main_data.data.s at 0x801EA9E4 holds six 8-byte records,
  * a descending score followed by three initials and a NUL at +4, and the
- * backup copy at D_801EAA14 is memcpy'd as 0x30 bytes in the already-matching
+ * backup copy at gHiScoresDefault is memcpy'd as 0x30 bytes in the already-matching
  * src/code_80139D70.c -- 6 * 8 = 0x30 exactly. src/code_80132940.c defines
- * it so; src/code_80139D70.c declares `extern u8 D_801EA9E4[]`, which is not
+ * it so; src/code_80139D70.c declares `extern u8 gHiScores[]`, which is not
  * a contradiction: it only hands it to memcpy as a byte blob. */
 
-extern HiScore D_801EA9E4[];
+extern HiScore gHiScores[];
 
 /* The entered initials, D_801FA9A8[3], are code_80132940.c's and declared in
  * include/variables.h. */
@@ -466,7 +466,7 @@ extern f32 D_801F94CC;
 /* Two adjacent word pairs, D_80290188[0..1] (include/variables.h) and these.
  * The AGGREGATE reference is proved and the shape is not: as bare
  * `extern s32` the same true_dependence clause lets sched1 hoist the second
- * word's load above the store into D_801EAA44[i].unk04 and func_8012801C
+ * word's load above the store into gSaveSlots[i].unk04 and func_8012801C
  * reads 167/168; with both as aggregates it is 168/168. %lo(sym+4) and
  * %lo(sym_plus_4) assemble identically, so array versus members cannot be
  * told apart -- the array reading is supported, not proved, by func_8011F9F4
@@ -524,7 +524,7 @@ void func_8011C810(void) {
 
     for (n = D_8028F350.sentinel.next; n != &D_8028F350.sentinel; n = next) {
         next = n->next;
-        func_80141720(&n);
+        jfree(&n);
     }
     func_8014A9FC();
 }
@@ -538,7 +538,7 @@ static __inline void drainSceneList(void) {
 
     for (n = D_8028F350.sentinel.next; n != &D_8028F350.sentinel; n = next) {
         next = n->next;
-        func_80141720(&n);
+        jfree(&n);
     }
     func_8014A9FC();
 }
@@ -560,7 +560,7 @@ __inline void func_8011C870(void) {
     D_802978E8.unk0C.x = 50.0f;
     D_802978E8.unk0C.y = 50.0f;
     D_802978E8.unk0C.z = 50.0f;
-    func_80141874();
+    jallocDump();
 }
 
 /* Per-level setup. The first function in this object to need the .rodata run:
@@ -579,30 +579,30 @@ void func_8011C8F4(s32 level) {
     func_801758D0(1);
     func_801AE510();
     func_80162BE0();
-    func_80139D70(sprintf(D_8025D578, "IMP:level:%d\n", level));
+    debugPrint(sprintf(gDebugBuf, "IMP:level:%d\n", level));
     func_8015C924(&D_802902D8);
     func_8015C924(&D_8029F978);
     D_801EC7DA = 1000;
     func_80182090(level);
     if (level == 8) {
-        for (i = D_801EAA44[D_801EAB24].unk13 + 1; i < 8; i++) {
+        for (i = gSaveSlots[gSaveSlotIndex].unk13 + 1; i < 8; i++) {
             p = func_8017DBA0(i);
             p->act.unk26 = 0;
             p->act.unk34.y = -5000.0f;
             p->unk14 &= 0xFFFDFFFF;
         }
     }
-    if (D_801E7530[0].unk01 != 0x28) {
+    if (gGameState[0].unk01 != 0x28) {
         func_80133998(&D_802902D8, 0x2A, 1, 0, 0);
     }
     func_80133998(&D_8029F978, 0x2A, 1, 0, 0);
     func_801A7360();
-    func_8014FCF8(&D_80297900, func_80139CA0("restart.bmp"), 0);
+    func_8014FCF8(&D_80297900, crcString("restart.bmp"), 0);
     for (i = 0; i < 50; i++) {
         func_80181A40((u8 *)D_80297900->unk1C, D_80297900->unk0C, D_80297900->unk0E);
     }
-    func_8014FCF8(&D_80297904, func_80139CA0("bubble.bmp"), 0);
-    func_8014FCF8(&D_802988BC, func_80139CA0("lightning.bmp"), 0);
+    func_8014FCF8(&D_80297904, crcString("bubble.bmp"), 0);
+    func_8014FCF8(&D_802988BC, crcString("lightning.bmp"), 0);
 }
 
 /* Level teardown: stop the scene's sounds, free every bank's allocations and
@@ -625,31 +625,31 @@ void func_8011CAF8(void) {
     while (func_801C0B00(3) != 0) {
     }
     func_80155A44("freescn");
-    func_80145E30();
+    textQueueClear();
     func_8014F38C();
     for (i = 0; i < 5; i++) {
         for (j = 0; j < D_8028F828[i].unk08; j++) {
             func_80162694(D_8028F828[i].unk0C[j].unk04->unk0C);
         }
-        func_80141720(&D_8028F828[i].unk04);
+        jfree(&D_8028F828[i].unk04);
         D_8028F828[i].unk08 = 0;
     }
     for (i = 0; i < 5; i++) {
-        func_80141720(&D_8028F7DC[i].unk00);
+        jfree(&D_8028F7DC[i].unk00);
     }
     for (i = 0; i < 38; i++) {
-        func_80141720(&D_801F1B24[i].unk00);
+        jfree(&D_801F1B24[i].unk00);
     }
     for (b = D_8028D9C0.sentinel.next; b != &D_8028D9C0.sentinel; b = bnext) {
         bnext = b->next;
-        func_80141720(&b);
+        jfree(&b);
     }
     func_8014A9D8();
     drainSceneList();
-    func_801456DC();
+    textLoadFonts();
     func_801627AC(&D_8028F8E0);
     func_801627AC(&D_8028F9C8.unk004);
-    func_8013FC38(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
+    jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
     func_80150EA4(0);
     func_80162BE0();
 }
@@ -660,7 +660,7 @@ void func_8011CAF8(void) {
  * order would emit r, g, b. */
 void func_8011CCF0(void) {
     D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
-    D_801E7530[0].unk0C = 300;
+    gGameState[0].unk0C = 300;
     func_801C0A2C(1, 1);
     while (func_801C0B00(1) != 0) {
     }
@@ -718,7 +718,7 @@ void func_8011FE48(void);
  * the heap hand-back, as func_8011CAF8 ends.
  *
  * What the ROM decided:
- *  - every list whose nodes are handed to func_80141720 by address has a
+ *  - every list whose nodes are handed to jfree by address has a
  *    variable of its own: the frame has one slot per list, 0x10..0x64, in the
  *    order the `&` first appear in the source (the two inner lists of
  *    0x802994B0 before the outer one, 0x802993A0's inner before its outer).
@@ -809,13 +809,13 @@ void func_8011CD50(s32 arg0) {
     D_801EC7BC.y = 1.0f;
     D_801EC7BC.z = 0.0f;
     for (i = 0; i < 4; i++) {
-        func_80141720(&D_8029F5D8[i].unkD4);
+        jfree(&D_8029F5D8[i].unkD4);
         D_8029F468.unk161 = 0;
     }
     func_8014F38C();
     D_801EC7E0 = 0x2D;
     D_801EC7DE = 0x2D;
-    func_80141720(&D_801E76B0);
+    jfree(&D_801E76B0);
     D_8028F814 = 0;
     D_8028F9C8.unk12C = 0;
     if (D_8028FBD8.unk546 != 0) {
@@ -829,12 +829,12 @@ void func_8011CD50(s32 arg0) {
     func_8018DD18();
     func_80178E04();
     D_8028FBD8.unk1C = 0;
-    D_801E7530[0].unk12 = 0;
+    gGameState[0].unk12 = 0;
     D_801E747C = 0;
     D_802004E0 = 0;
-    func_80139D70(sprintf(D_8025D578, "\n\nLevel Cleared\n"));
-    func_8013FBC0(D_8028F8E0.unkD8, 0x18C);
-    func_80145E30();
+    debugPrint(sprintf(gDebugBuf, "\n\nLevel Cleared\n"));
+    memZero(D_8028F8E0.unkD8, 0x18C);
+    textQueueClear();
     func_8011FF08(&D_80289320);
     func_8011FF08(&D_8028F5A0);
     func_8011FF08(&D_8028F618);
@@ -857,22 +857,22 @@ void func_8011CD50(s32 arg0) {
         for (j = 0; j < D_8028F828[i].unk08; j++) {
             func_80162694(D_8028F828[i].unk0C[j].unk04->unk0C);
         }
-        func_80141720(&D_8028F828[i].unk04);
+        jfree(&D_8028F828[i].unk04);
         D_8028F828[i].unk08 = 0;
     }
     if (arg0 != 0) {
         for (i = 0; i < 5; i++) {
-            func_80141720(&D_8028F7DC[i].unk00);
+            jfree(&D_8028F7DC[i].unk00);
         }
     }
     for (i = 0; i < 38; i++) {
-        func_80141720(&D_801F1B24[i].unk00);
+        jfree(&D_801F1B24[i].unk00);
     }
     for (i = 0; i < D_801F0198; i++) {
         for (j = 0; j < 30; j++) {
-            func_80141720(&D_802996E8[i].ai.normal[j]);
-            func_80141720(&D_802996E8[i].ai.conditional[j]);
-            func_80141720(&D_802996E8[i].ai.attack[j]);
+            jfree(&D_802996E8[i].ai.normal[j]);
+            jfree(&D_802996E8[i].ai.conditional[j]);
+            jfree(&D_802996E8[i].ai.attack[j]);
         }
         if (D_802996E8[i].unk2C8[0].handle != 0) {
             func_80178704(&D_802996E8[i].unk2C8[0]);
@@ -891,67 +891,67 @@ void func_8011CD50(s32 arg0) {
         hnext = h->next;
         for (; a != (Action *)&h->unk20.sentinel; a = anext) {
             anext = (Action *)a->links.next;
-            func_80141720(&a->unk24);
-            func_80141720(&a);
+            jfree(&a->unk24);
+            jfree(&a);
         }
         for (b = (Condition *)h->unk08.sentinel.next; b != (Condition *)&h->unk08.sentinel; b = bnext) {
             bnext = (Condition *)b->links.next;
-            func_80141720(&b->unk0C);
-            func_80141720(&b);
+            jfree(&b->unk0C);
+            jfree(&b);
         }
-        func_80141720(&h);
+        jfree(&h);
     }
     for (c = D_8029F170.sentinel.prev; c != &D_8029F170.sentinel; c = cnext) {
         cnext = c->prev;
-        func_80141720(&c);
+        jfree(&c);
     }
     for (r = D_802903C0.sentinel.prev; r != &D_802903C0.sentinel; r = rnext) {
         rnext = r->prev;
         if (r->slot.handle != 0) {
             func_80178704(&r->slot);
         }
-        func_80141720(&r);
+        jfree(&r);
     }
     for (q = D_802AA9E0.sentinel.prev; q != &D_802AA9E0.sentinel; q = qnext) {
         qnext = q->prev;
-        func_80141720(&q);
+        jfree(&q);
     }
     for (p = D_802AA918.sentinel.prev; p != &D_802AA918.sentinel; p = pnext) {
         pnext = p->prev;
-        func_80141720(&p);
+        jfree(&p);
     }
     for (o = D_802AA7A0.sentinel.prev; o != &D_802AA7A0.sentinel; o = onext) {
         if (o->sfx.handle != 0) {
             func_80178704(&o->sfx);
         }
         onext = o->prev;
-        func_80141720(&o);
+        jfree(&o);
     }
     for (k = D_801F9628.head.next; k != &D_801F9628.head; k = knext) {
         knext = k->next;
         for (i = 0; i < k->unk0C; i++) {
-            func_80141720(&k->unk10[i]);
+            jfree(&k->unk10[i]);
         }
-        func_80141720(&k);
+        jfree(&k);
     }
     for (ob = D_8028D9C0.sentinel.next; ob != &D_8028D9C0.sentinel; ob = obnext) {
         obnext = ob->next;
         func_8011FF08(ob);
         ob->next = NULL;
-        func_80141720(&ob);
+        jfree(&ob);
     }
     func_8014A9D8();
     for (k2 = D_80299488.sentinel.prev; k2 != &D_80299488.sentinel; k2 = k2next) {
         k2next = k2->prev;
-        func_80141720(&k2);
+        jfree(&k2);
     }
     for (c3 = D_80299290.sentinel.prev; c3 != &D_80299290.sentinel; c3 = c3next) {
         c3next = c3->prev;
-        func_80141720(&c3);
+        jfree(&c3);
     }
     for (j4 = D_80299250.sentinel.prev; j4 != &D_80299250.sentinel; j4 = j4next) {
         j4next = j4->prev;
-        func_80141720(&j4);
+        jfree(&j4);
     }
     D_80299250.count = 0;
     for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = gnext) {
@@ -959,17 +959,17 @@ void func_8011CD50(s32 arg0) {
         gnext = g->next;
         for (; e != &g->list.sentinel; e = enext) {
             enext = e->next;
-            func_80141720(&e);
+            jfree(&e);
         }
-        func_80141720(&g);
+        jfree(&g);
     }
     for (f = D_80299210.sentinel.prev; f != &D_80299210.sentinel; f = fnext) {
         fnext = f->prev;
-        func_80141720(&f);
+        jfree(&f);
     }
     for (l5 = D_802991A0.list.sentinel.next; l5 != &D_802991A0.list.sentinel; l5 = l5next) {
         l5next = l5->next;
-        func_80141720(&l5);
+        jfree(&l5);
     }
     if (arg0 != 0) {
         drainSceneList();
@@ -979,7 +979,7 @@ void func_8011CD50(s32 arg0) {
             func_80178704(&n->sfx);
         }
         nnext = n->prev;
-        func_80141720(&n);
+        jfree(&n);
     }
     func_801627AC(&D_8028F8E0);
     func_801627AC(&D_8028F9C8.unk004);
@@ -1002,12 +1002,12 @@ void func_8011CD50(s32 arg0) {
     }
     for (oa = D_802892D8.sentinel.next; oa != &D_802892D8.sentinel; oa = oanext) {
         oanext = oa->next;
-        func_80141720(&oa);
+        jfree(&oa);
     }
     func_8014ABEC();
-    func_80141874();
-    func_801456DC();
-    D_801E7530[0].unk54 &= ~1;
+    jallocDump();
+    textLoadFonts();
+    gGameState[0].unk54 &= ~1;
     func_80188F90();
     func_801A6820();
     D_801F0198 = 0;
@@ -1016,7 +1016,7 @@ void func_8011CD50(s32 arg0) {
     } else {
         func_8011FE48();
     }
-    func_8013FC38(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
+    jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
     func_80150EA4(0);
     func_80162BE0();
 }
@@ -1042,9 +1042,9 @@ void func_8011CD50(s32 arg0) {
  *    func_801A67E4()'s result, a digit in a file name.
  *  - 0x801FAB78 is D_801FAA90[port].unk0E0[2], "frames since the button last
  *    went down", set to 99999.
- * &D_801E7530[0].unk01 in $s3 from 0x8011D8D0 to 0x8011DD4C and again in $s0
+ * &gGameState[0].unk01 in $s3 from 0x8011D8D0 to 0x8011DD4C and again in $s0
  * from 0x8011DDF0 is cse sharing the member's address along each path; every
- * access is written D_801E7530[0].unk01. */
+ * access is written gGameState[0].unk01. */
 void func_8011D88C(s32 level) {
     D_801EC7D2 = 0;
     func_80155A44("loadlevel");
@@ -1053,7 +1053,7 @@ void func_8011D88C(s32 level) {
     D_80290188[1] = 0;
     D_8029F5D0 = 0;
     D_8029F968 = 0;
-    D_801E7530[0].unk01 = level;
+    gGameState[0].unk01 = level;
     D_80297BEC &= 0xFFEFF87F;
     D_801F0124[10] = func_801A67E4() + '1';
     D_801EFC92 = 3;
@@ -1062,7 +1062,7 @@ void func_8011D88C(s32 level) {
     D_801EEB78 = 1;
     func_801C066C(2, 0);
     func_801C066C(1, 0);
-    func_80139D70(sprintf(D_8025D578, "Loading Level: %s\n-----------------------------------------------\n", D_801E6910[level].name));
+    debugPrint(sprintf(gDebugBuf, "Loading Level: %s\n-----------------------------------------------\n", D_801E6910[level].name));
     D_801F0198 = 0;
     func_80191260();
     func_8014F510(2);
@@ -1082,35 +1082,35 @@ void func_8011D88C(s32 level) {
         func_8014A460(&D_801F8BD0[9], "stick.bmp", 0xA0, 0x96, 0, 1);
         func_8014A460(&D_801F8BD0[10], "r_button.bmp", 0x67, 0x8E, 0, 1);
     }
-    func_8014FCF8(&D_80297908, func_80139CA0("newshadow.bmp"), 1);
-    func_8014FCF8(&D_80297BF0, func_80139CA0("ai_ripple.bmp"), 1);
-    func_8014FCF8(&D_80297910, func_80139CA0("blastring.bmp"), 1);
-    func_8014FCF8(&D_8029790C, func_80139CA0("ai_wake.bmp"), 1);
-    func_8014FCF8(&D_802AA798[0], func_80139CA0("mrtip.bmp"), 1);
-    func_8014FCF8(&D_802AA798[1], func_80139CA0("mrtip2.bmp"), 1);
-    func_8014FCF8(&D_8029793C, func_80139CA0("gloveprnt.bmp"), 1);
+    func_8014FCF8(&D_80297908, crcString("newshadow.bmp"), 1);
+    func_8014FCF8(&D_80297BF0, crcString("ai_ripple.bmp"), 1);
+    func_8014FCF8(&D_80297910, crcString("blastring.bmp"), 1);
+    func_8014FCF8(&D_8029790C, crcString("ai_wake.bmp"), 1);
+    func_8014FCF8(&D_802AA798[0], crcString("mrtip.bmp"), 1);
+    func_8014FCF8(&D_802AA798[1], crcString("mrtip2.bmp"), 1);
+    func_8014FCF8(&D_8029793C, crcString("gloveprnt.bmp"), 1);
     func_8014A460(&D_802AA720, "mrtip.bmp", 0, 0, 0, 1);
     func_8014A460(&D_802AA828, "tippane.bmp", 0, 0, 0, 1);
-    D_801E7530[0].unk03 = func_80124F2C(D_801E7530[0].unk01);
-    if (D_801E7530[0].unk01 < 0x2E) {
-        if (D_801E7530[0].unk01 == 0x2A) {
+    gGameState[0].unk03 = func_80124F2C(gGameState[0].unk01);
+    if (gGameState[0].unk01 < 0x2E) {
+        if (gGameState[0].unk01 == 0x2A) {
             func_8014F510(D_801E7390[0].unk01);
-        } else if (D_801E7530[0].unk01 == 0x2B) {
+        } else if (gGameState[0].unk01 == 0x2B) {
             func_8014F510(0xC);
         } else {
-            func_8014F510(D_801E7390[D_801E7530[0].unk03].unk01);
+            func_8014F510(D_801E7390[gGameState[0].unk03].unk01);
         }
-        func_80150EA4(D_801E7390[D_801E7530[0].unk03].unk00);
+        func_80150EA4(D_801E7390[gGameState[0].unk03].unk00);
     } else {
-        if (D_801E7530[0].unk01 == 0x2E) {
+        if (gGameState[0].unk01 == 0x2E) {
             func_80179468(D_801EF494);
         }
-        if (D_801E7530[0].unk01 == 0x2F) {
+        if (gGameState[0].unk01 == 0x2F) {
             func_80179468(D_801EF894);
         }
         func_8014F510(0xB);
     }
-    if (D_801E7530[0].unk01 == 0x13) {
+    if (gGameState[0].unk01 == 0x13) {
         if (D_80297BEC & 0x200000) {
             D_801E7590 = 1 - D_801E7590;
             func_8014F510(D_801E7590 + 0x10);
@@ -1124,14 +1124,14 @@ void func_8011D88C(s32 level) {
         func_8014F510(0xD);
         func_80150EA4(0x45);
     }
-    func_80150EA4(D_801E6910[D_801E7530[0].unk01].unk28);
+    func_80150EA4(D_801E6910[gGameState[0].unk01].unk28);
     func_80142A10();
     func_8011C8F4(level);
     D_801EC7CC = 0;
-    if (D_801E7530[0].unk01 == 0x2A) {
-        func_80177A14(D_801E6910[D_801E7390[D_801E7530[0].unk03].unk02[0]].unk35);
-    } else if (D_801EC7F0 != 2 || D_801E7530[0].unk01 == 0x27) {
-        if (D_801E7530[0].unk00 == 0xF) {
+    if (gGameState[0].unk01 == 0x2A) {
+        func_80177A14(D_801E6910[D_801E7390[gGameState[0].unk03].unk02[0]].unk35);
+    } else if (D_801EC7F0 != 2 || gGameState[0].unk01 == 0x27) {
+        if (gGameState[0].unk00 == 0xF) {
             func_80177A14(0x19);
         } else {
             func_80177A14(D_801E6910[level].unk35);
@@ -1171,10 +1171,10 @@ void func_8011DF60(void) {
     s32 line = 1;
     s32 spacing = 25;
 
-    D_801E7530[0].unk00 = 1;
+    gGameState[0].unk00 = 1;
     if (D_801E747C == 0) {
-        func_80145680(0);
-        D_801E7530[0].unk54 = 0;
+        textSetFont(0);
+        gGameState[0].unk54 = 0;
         D_80201004 = 0;
         D_802004E0 = 0;
         D_801E7598 = 0;
@@ -1187,7 +1187,7 @@ void func_8011DF60(void) {
         for (i = 13; i >= 0; i--) {
             D_801F7D90[i] = 0;
         }
-        D_801F7D90[13] = func_801469E4(0xA0, line * spacing, 0xFF, 0xFF, 0xFF, 0xFF,
+        D_801F7D90[13] = textPrint(0xA0, line * spacing, 0xFF, 0xFF, 0xFF, 0xFF,
                                        0.8f, 0.8f, 0, D_801EACE0, 1);
         D_801E7594 = 999;
     }
@@ -1199,17 +1199,17 @@ void func_8011DF60(void) {
     if (D_801E7594 != D_801E7598) {
         D_801E7594 = D_801E7598;
         for (i = 0; i < 11; i++) {
-            func_80145CEC(D_801F7D90[i]);
+            textQueueRemove(D_801F7D90[i]);
         }
-        D_801F7D90[0] = func_801469E4(0xA0, 0x8C, 0xFF, 0xFF, 0xFF,
+        D_801F7D90[0] = textPrint(0xA0, 0x8C, 0xFF, 0xFF, 0xFF,
                                       (D_801E7598 == 0) ? 0xFF : 100,
-                                      1.0f, 1.0f, 0, D_801EAD20[0][D_801E7530[0].unk56], 1);
-        D_801F7D90[1] = func_801469E4(0xA0, 0xAA, 0xFF, 0xFF, 0xFF,
+                                      1.0f, 1.0f, 0, D_801EAD20[0][gGameState[0].unk56], 1);
+        D_801F7D90[1] = textPrint(0xA0, 0xAA, 0xFF, 0xFF, 0xFF,
                                       (D_801E7598 != 1) ? 150 : 0xFF,
-                                      1.0f, 1.0f, 0, D_801EAD20[1][D_801E7530[0].unk56], 1);
-        D_801F7D90[2] = func_801469E4(0xA0, 0xC8, 0xFF, 0xFF, 0xFF,
+                                      1.0f, 1.0f, 0, D_801EAD20[1][gGameState[0].unk56], 1);
+        D_801F7D90[2] = textPrint(0xA0, 0xC8, 0xFF, 0xFF, 0xFF,
                                       (D_801E7598 == 2) ? 0xFF : 150,
-                                      1.0f, 1.0f, 0, D_801EAD20[2][D_801E7530[0].unk56], 1);
+                                      1.0f, 1.0f, 0, D_801EAD20[2][gGameState[0].unk56], 1);
     }
     D_801E747C = D_801E747C + 1;
     if (D_801E7599 == 0) {
@@ -1242,7 +1242,7 @@ void func_8011DF60(void) {
         D_801E7599 = 0;
         D_801E747C = 0;
         for (i = 0; i < 14; i++) {
-            func_80145CEC(D_801F7D90[i]);
+            textQueueRemove(D_801F7D90[i]);
         }
         switch (D_801E7598) {
         case 0:
@@ -1250,21 +1250,21 @@ void func_8011DF60(void) {
             D_80201004 = 0;
             D_802004E0 = 0;
             D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
-            D_801E7530[0].unk0C = 300;
+            gGameState[0].unk0C = 300;
             func_801C0A2C(1, 1);
             while (func_801C0B00(1) != 0) {
             }
             func_8011CD50(1);
             func_8011FB8C();
             func_80155A44("titlescn");
-            func_8011FF40(D_801E7530[0].unk01);
+            func_8011FF40(gGameState[0].unk01);
             break;
         case 1:
             func_8011C810();
             D_80201004 = 0;
             D_802004E0 = 0;
             D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
-            D_801E7530[0].unk0C = 300;
+            gGameState[0].unk0C = 300;
             func_801C0A2C(1, 1);
             while (func_801C0B00(1) != 0) {
             }
@@ -1274,7 +1274,7 @@ void func_8011DF60(void) {
             func_8011FF40(0x2E);
             break;
         case 2:
-            D_801E7530[0].unk00 = 2;
+            gGameState[0].unk00 = 2;
             break;
         }
     }
@@ -1282,7 +1282,7 @@ void func_8011DF60(void) {
 
 /* The level-select screen (ROM 0x8011E51C..0x8011EAB4, 359 words; the debug
  * sibling of func_8011DF60's title menu above, and built the same way: one
- * text sprite per visible line via func_801469E4, handles kept in an s32
+ * text sprite per visible line via textPrint, handles kept in an s32
  * table, rebuilt only when the selection changes).
  *
  * What it does, per frame: force save slot 6 (clear it, mark unk11); on the
@@ -1369,9 +1369,9 @@ void func_8011DF60(void) {
  *    `alpha = D_801E747C * 40` 74/359 (u8) / 360 words (s32 with the cast);
  *    the plain literal 0xFF 365 words (no $fp: the 331/359 near-miss).
  *
- * Everything else is ordinary: the slot reset passes &D_801EAA44[6] with the
- * index already constant (la of D_801EAA44+0xA8 at 0x8011E520) but indexes
- * unk11 through a reloaded D_801EAB24 (lh at 0x8011E578, after the call);
+ * Everything else is ordinary: the slot reset passes &gSaveSlots[6] with the
+ * index already constant (la of gSaveSlots+0xA8 at 0x8011E520) but indexes
+ * unk11 through a reloaded gSaveSlotIndex (lh at 0x8011E578, after the call);
  * the stick tests are two independent `if`s inside the repeat-delay `else`
  * (0x8011E854..0x8011E8CC: the first decrements from the cursor value
  * already in $a0, the second reloads); D_801FAA90[..].unk036[2] is Pad190's
@@ -1386,16 +1386,16 @@ void func_8011E51C(void) {
     u8 col;
     s32 alpha;
 
-    D_801EAB24 = 6;                                     /* 0x8011E568 sh */
-    func_8013FBC0(&D_801EAA44[6], sizeof(SaveSlot));    /* 0x8011E56C, a1 = 0x1C */
-    D_801EAA44[D_801EAB24].unk11 = 1;                   /* 0x8011E578..E594 */
+    gSaveSlotIndex = 6;                                     /* 0x8011E568 sh */
+    memZero(&gSaveSlots[6], sizeof(SaveSlot));    /* 0x8011E56C, a1 = 0x1C */
+    gSaveSlots[gSaveSlotIndex].unk11 = 1;                   /* 0x8011E578..E594 */
     if (D_801E747C == 0) {                              /* 0x8011E5A4 */
         func_80155A44("levelselect");
         func_8014D548();
         for (i = 13; i >= 0; i--) {                     /* 0x8011E5CC, pointer walk down from [13] */
             D_801F7DCC[i] = 0;
         }
-        D_801F7DCC[11] = func_801469E4(0xA0, (line << 1) * spacing, 0xFF, 0xFF, 0xFF, 0xFF,
+        D_801F7DCC[11] = textPrint(0xA0, (line << 1) * spacing, 0xFF, 0xFF, 0xFF, 0xFF,
                                        1.0f, 1.0f, 0, "SELECT LEVEL", 1);   /* 0x8011E624 */
         func_80155AE4("levelseect");                    /* sic: the ROM's own string */
         D_801E75A4 = 999;                               /* forces the first list build */
@@ -1406,26 +1406,26 @@ void func_8011E51C(void) {
     D_801E747C = D_801E747C + 1;                        /* 0x8011E67C..E684 */
     if (D_801E75A4 != D_801E75A0) {                     /* 0x8011E688 */
         for (i = 0; i < 11; i++) {                      /* 0x8011E698 */
-            func_80145CEC(D_801F7DCC[i]);
+            textQueueRemove(D_801F7DCC[i]);
         }
     }
-    func_80145680(1);
+    textSetFont(1);
     for (i = D_801E75A0 - 3; i <= D_801E75A0 + 3; i++) {   /* 0x8011E6C4 / exit test 0x8011E800 */
         line++;
         if (i >= 0 && i < D_801F7DC8) {                 /* 0x8011E71C, 0x8011E730 */
             col = (i & 1) ? 0 : 0xFF;                   /* 0x8011E734..E73C */
             sprintf(D_802846F8, "%s", D_801E6910[i].name);  /* 0x8011E754 */
             if (i == D_801E75A0) {                      /* 0x8011E764, reloaded after sprintf */
-                D_801F7DCC[line - 1] = func_801469E4(0xA0, (s16)(line * spacing + 0x37), 0xFF, 0xFF, col,
+                D_801F7DCC[line - 1] = textPrint(0xA0, (s16)(line * spacing + 0x37), 0xFF, 0xFF, col,
                                                      (u8)(D_801E747C * 40), 1.4f, 1.4f, 1, D_802846F8, 1);
             } else if (D_801E75A4 != D_801E75A0) {      /* 0x8011E7C0 */
                 alpha = 0xFF;                           /* see point 4: hoisted into $fp */
-                D_801F7DCC[line - 1] = func_801469E4(0xA0, (s16)(line * spacing + 0x37), 0xFF, 0xFF, col,
+                D_801F7DCC[line - 1] = textPrint(0xA0, (s16)(line * spacing + 0x37), 0xFF, 0xFF, col,
                                                      alpha, 1.0f, 1.0f, 0, D_802846F8, 1);
             }                                           /* both calls cross-jump to 0x8011E7F4 */
         }
     }
-    func_80145680(0);                                   /* 0x8011E81C */
+    textSetFont(0);                                   /* 0x8011E81C */
     D_801E75A4 = D_801E75A0;                            /* 0x8011E838 */
     if (D_801E75A8 != 0) {                              /* 0x8011E83C: repeat delay */
         D_801E75A8--;
@@ -1460,7 +1460,7 @@ void func_8011E51C(void) {
         D_80201004 = 0;
         D_802004E0 = 0;
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
-        D_801E7530[0].unk0C = 300;
+        gGameState[0].unk0C = 300;
         func_801C0A2C(1, 1);
         while (func_801C0B00(1) != 0) {                 /* 0x8011EA28 */
         }
@@ -1539,11 +1539,11 @@ void func_8011EAB8(void) {
     u8 col;
     u8 fade;
 
-    D_801EAB24 = 6;
-    func_8013FBC0(&D_801EAA44[6], sizeof(SaveSlot));
-    D_801EAA44[D_801EAB24].unk11 = 2;
+    gSaveSlotIndex = 6;
+    memZero(&gSaveSlots[6], sizeof(SaveSlot));
+    gSaveSlots[gSaveSlotIndex].unk11 = 2;
     func_8012643C();
-    D_801E7530[0].unk54 = 0;
+    gGameState[0].unk54 = 0;
     if (D_801E747C == 0) {
         func_80155A44("timetrial");
         D_801F7E04 = 0;
@@ -1554,8 +1554,8 @@ void func_8011EAB8(void) {
                 D_801F7E0C[i][j] = 0;
             }
         }
-        D_801F7E0C[11][0] = func_801469E4(0xA0, (line << 1) * spacing, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,
-                                          D_801EADB0[2][D_801E7530[0].unk56], 1);
+        D_801F7E0C[11][0] = textPrint(0xA0, (line << 1) * spacing, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,
+                                          D_801EADB0[2][gGameState[0].unk56], 1);
         D_801E75B4 = 0;
         D_801E75B0 = 999;
         D_801F7F74 = 0;
@@ -1567,15 +1567,15 @@ void func_8011EAB8(void) {
                 D_801F7EB4[D_801F7F74++] = j;
             }
         }
-        func_80145680(1);
-        D_801F7E0C[12][0] = func_801469E4((s16)(0x104 - func_80145928(D_801EADF8[10][D_801E7530[0].unk56], 1.0f, 1.0f) / 2),
+        textSetFont(1);
+        D_801F7E0C[12][0] = textPrint((s16)(0x104 - textWidth(D_801EADF8[10][gGameState[0].unk56], 1.0f, 1.0f) / 2),
                                           0xCA, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,
-                                          D_801EADF8[10][D_801E7530[0].unk56], 0);
+                                          D_801EADF8[10][gGameState[0].unk56], 0);
         if (D_801F7F74 != 0) {
-            D_801F7E0C[13][0] = func_801469E4(0x28, 0xCA, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,
-                                              D_801EADF8[13][D_801E7530[0].unk56], 0);
+            D_801F7E0C[13][0] = textPrint(0x28, 0xCA, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,
+                                              D_801EADF8[13][gGameState[0].unk56], 0);
         }
-        func_80145680(0);
+        textSetFont(0);
         func_80155AE4("timetrial");
     }
     func_80125040();
@@ -1583,62 +1583,62 @@ void func_8011EAB8(void) {
     if (D_801E75B0 != D_801E75AC) {
         for (i = 0; i < 11; i++) {
             for (j = 0; j < 3; j++) {
-                func_80145CEC(D_801F7E0C[i][j]);
+                textQueueRemove(D_801F7E0C[i][j]);
             }
         }
     }
-    func_80145680(1);
+    textSetFont(1);
     line = 0;
     for (i = (D_801E75AC - 3 > D_801F7F74 - 7) ? D_801F7F74 - 7 : D_801E75AC - 3; i < D_801F7F74 && line < 7; i++) {
         if (i >= 0 && i < 48) {
             line++;
             col = (line & 1) ? 0 : 0xFF;
-            sprintf(D_802846F8, "%s %d", D_801EAEAC[(D_801F7EB4[i] - 10) / 5][D_801E7530[0].unk56],
+            sprintf(D_802846F8, "%s %d", D_801EAEAC[(D_801F7EB4[i] - 10) / 5][gGameState[0].unk56],
                     (D_801F7EB4[i] - 10) % 5 + 1);
             sprintf(buf, "%d:%02d", (s16)(D_801E6790[D_801E6910[D_801F7EB4[i]].unk2C].score / 60),
                     (s16)(D_801E6790[D_801E6910[D_801F7EB4[i]].unk2C].score % 60));
             if (i == D_801E75AC) {
                 if (D_801F7E08 != 0) {
-                    D_801F7E0C[line - 1][0] = func_801469E4(0x28, (s16)(line * spacing + 0x2A), 0xFF, 0xFF, 0xFF,
+                    D_801F7E0C[line - 1][0] = textPrint(0x28, (s16)(line * spacing + 0x2A), 0xFF, 0xFF, 0xFF,
                                                             (u8)(D_801E747C * 40), 1.0f, 1.3f, 1,
-                                                            D_801EADF8[13][D_801E7530[0].unk56], 0);
-                    D_801F7E0C[line - 1][1] = func_801469E4(0xAA, (s16)(line * spacing + 0x2A), 0xFF, 0xFF, 0xFF,
+                                                            D_801EADF8[13][gGameState[0].unk56], 0);
+                    D_801F7E0C[line - 1][1] = textPrint(0xAA, (s16)(line * spacing + 0x2A), 0xFF, 0xFF, 0xFF,
                                                             (u8)(D_801E747C * 40), 1.0f, 1.3f, 1,
-                                                            D_801EADF8[10][D_801E7530[0].unk56], 0);
+                                                            D_801EADF8[10][gGameState[0].unk56], 0);
                 } else {
-                    D_801F7E0C[line - 1][0] = func_801469E4(0x28, (s16)(line * spacing + 0x2A), 0xFF, 0xFF, col,
+                    D_801F7E0C[line - 1][0] = textPrint(0x28, (s16)(line * spacing + 0x2A), 0xFF, 0xFF, col,
                                                             (u8)(D_801E747C * 40), 1.0f, 1.3f, 1, D_802846F8, 0);
-                    D_801F7E0C[line - 1][1] = func_801469E4(0xAA, (s16)(line * spacing + 0x2A), 0xFF, 0xFF, col,
+                    D_801F7E0C[line - 1][1] = textPrint(0xAA, (s16)(line * spacing + 0x2A), 0xFF, 0xFF, col,
                                                             (u8)(D_801E747C * 40), 1.0f, 1.3f, 1, buf, 0);
-                    D_801F7E0C[line - 1][2] = func_801469E4(0xFA, (s16)(line * spacing + 0x2A), 0xFF, 0xFF, col,
+                    D_801F7E0C[line - 1][2] = textPrint(0xFA, (s16)(line * spacing + 0x2A), 0xFF, 0xFF, col,
                                                             (u8)(D_801E747C * 40), 1.0f, 1.3f, 1,
                                                             D_801E6790[D_801E6910[D_801F7EB4[i]].unk2C].name, 0);
                 }
             } else if (D_801E75B0 != D_801E75AC) {
-                D_801F7E0C[line - 1][0] = func_801469E4(0x28, (s16)(line * spacing + 0x2D), 0xFF, 0xFF, col, 0xFF,
+                D_801F7E0C[line - 1][0] = textPrint(0x28, (s16)(line * spacing + 0x2D), 0xFF, 0xFF, col, 0xFF,
                                                         1.0f, 1.0f, 0, D_802846F8, 0);
-                D_801F7E0C[line - 1][1] = func_801469E4(0xAA, (s16)(line * spacing + 0x2D), 0xFF, 0xFF, col, 0xFF,
+                D_801F7E0C[line - 1][1] = textPrint(0xAA, (s16)(line * spacing + 0x2D), 0xFF, 0xFF, col, 0xFF,
                                                         1.0f, 1.0f, 0, buf, 0);
-                D_801F7E0C[line - 1][2] = func_801469E4(0xFA, (s16)(line * spacing + 0x2D), 0xFF, 0xFF, col, 0xFF,
+                D_801F7E0C[line - 1][2] = textPrint(0xFA, (s16)(line * spacing + 0x2D), 0xFF, 0xFF, col, 0xFF,
                                                         1.0f, 1.0f, 0,
                                                         D_801E6790[D_801E6910[D_801F7EB4[i]].unk2C].name, 0);
             }
         }
     }
-    func_80145680(0);
+    textSetFont(0);
     if (D_801F7F74 == 0) {
-        switch (D_801E7530[0].unk56) {
+        switch (gGameState[0].unk56) {
         case 0:
-            fade = func_80149724(5.0f, D_801E747C, 0) * 95.0f + 160.0f;
-            func_801469E4(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 1.0f, 1.0f, 1, D_801EAD20[11][D_801E7530[0].unk56], 1);
+            fade = sineWave(5.0f, D_801E747C, 0) * 95.0f + 160.0f;
+            textPrint(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 1.0f, 1.0f, 1, D_801EAD20[11][gGameState[0].unk56], 1);
             break;
         case 1:
-            fade = func_80149724(5.0f, D_801E747C, 0) * 95.0f + 160.0f;
-            func_801469E4(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 0.8f, 0.8f, 1, D_801EAD20[11][D_801E7530[0].unk56], 1);
+            fade = sineWave(5.0f, D_801E747C, 0) * 95.0f + 160.0f;
+            textPrint(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 0.8f, 0.8f, 1, D_801EAD20[11][gGameState[0].unk56], 1);
             break;
         case 2:
-            fade = func_80149724(5.0f, D_801E747C, 0) * 95.0f + 160.0f;
-            func_801469E4(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 0.8f, 0.8f, 1, D_801EAD20[11][D_801E7530[0].unk56], 1);
+            fade = sineWave(5.0f, D_801E747C, 0) * 95.0f + 160.0f;
+            textPrint(0xA0, 100, 0xFF, 0xFF, 0xFF, fade, 0.8f, 0.8f, 1, D_801EAD20[11][gGameState[0].unk56], 1);
             break;
         }
     }
@@ -1703,23 +1703,23 @@ void func_8011EAB8(void) {
         D_80201004 = 0;
         D_802004E0 = 0;
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
-        D_801E7530[0].unk0C = 300;
+        gGameState[0].unk0C = 300;
         func_801C0A2C(1, 1);
         while (func_801C0B00(1) != 0) {
         }
         func_8011CD50(1);
         if (D_801F7E04 != 0) {
-            func_80132C04();
-            func_80132DA8();
+            saveStoreTimes();
+            saveStoreChecksums();
         }
         if (D_801E75B4 > 0) {
             func_8011F9F4();
             func_80155A44("timetrial");
-            D_801E7530[0].unk00 = 4;
+            gGameState[0].unk00 = 4;
             D_801EFD00 = -1;
             func_8011FF40(D_801F7EB4[D_801E75AC]);
         } else {
-            D_801E7530[0].unk00 = 1;
+            gGameState[0].unk00 = 1;
             D_801E58B4 = 1;
             D_801E58A8 = 0;
         }
@@ -1732,13 +1732,13 @@ void func_8011EAB8(void) {
  * QImode store to a varying address sets cse's `writes_ptr->all` and kills
  * EVERY cached memory reference, scalars included, because ANSI lets char *
  * alias anything; an SImode store into a struct array only sets `nonscalar`.
- * So the `sb` at +0x12 kills the cached `lh D_801EAB24` and the `sw` at +0x04
+ * So the `sb` at +0x12 kills the cached `lh gSaveSlotIndex` and the `sw` at +0x04
  * does not. The ROM shares one index across +0x12 and +0x04 and reloads only
  * for +0x13, which happens only if the +0x04 address was computed before the
  * inner store was expanded -- that is the chain.
  *
  * The clearing loop walks a pointer and `i` is initialised FIRST. Indexing
- * (`D_801E7530[0].unk05[i] = 0`) keeps the symbolic `sb $0,SYM($a2)` form and
+ * (`gGameState[0].unk05[i] = 0`) keeps the symbolic `sb $0,SYM($a2)` form and
  * loses the ROM's pointer giv (67/102); declaring the pointer before the
  * `for` gives the right instructions but swaps $a2/$a3 (89/102), because
  * local-alloc breaks a tie on birth order and the pointer is then born first.
@@ -1757,20 +1757,20 @@ void func_8011F9F4(void) {
     D_801EFD00 = -1;
     D_80299398 = 0;
     D_801EFCD8.x = D_801EFCD8.y = D_801EFCD8.z = 0.0f;
-    D_801EAA44[D_801EAB24].unk18 = D_801E65C0;
-    D_801EAA44[D_801EAB24].unk1A = D_801E65C4;
-    for (i = 6, p = &D_801E7530[0].unk05[6]; i >= 0; i--) {
+    gSaveSlots[gSaveSlotIndex].unk18 = D_801E65C0;
+    gSaveSlots[gSaveSlotIndex].unk1A = D_801E65C4;
+    for (i = 6, p = &gGameState[0].unk05[6]; i >= 0; i--) {
         *p-- = 0;
     }
-    D_801EAA44[D_801EAB24].unk04 = D_801EAA44[D_801EAB24].unk12 = 0;
-    D_801EAA44[D_801EAB24].unk13 = 0;
-    D_801E7530[0].unk04 = 0;
-    D_801E7530[0].unk03 = 0;
-    D_801E7530[0].unk54 = 0;
+    gSaveSlots[gSaveSlotIndex].unk04 = gSaveSlots[gSaveSlotIndex].unk12 = 0;
+    gSaveSlots[gSaveSlotIndex].unk13 = 0;
+    gGameState[0].unk04 = 0;
+    gGameState[0].unk03 = 0;
+    gGameState[0].unk54 = 0;
     D_8028FBD8.unk20 = 0;
-    func_8013FBC0(D_80290188, 100);
-    D_801EAA44[D_801EAB24].unk10 = D_80290188[2] =
-        D_801E7500[D_801EAA44[D_801EAB24].unk11].unk00;
+    memZero(D_80290188, 100);
+    gSaveSlots[gSaveSlotIndex].unk10 = D_80290188[2] =
+        D_801E7500[gSaveSlots[gSaveSlotIndex].unk11].unk00;
     D_80290188[3] = 3;
     D_80290188[22] = 15;
     D_8028F9C8.unk100 = &D_802902D8.unk34;
@@ -1786,7 +1786,7 @@ void func_8011F9F4(void) {
  * to a pointer giv. Two stores give the ROM's `beql` with `sb $zero` in the
  * annulled slot AND the pointer giv, plus the hoisted 1 in $a3.
  *
- * `D_801E7530[0].unk01 = ...unk13;` sits where the LOAD is in the ROM, not
+ * `gGameState[0].unk01 = ...unk13;` sits where the LOAD is in the ROM, not
  * where the store is (102/118 if moved to the store's position). This
  * CORRECTS the store-order oracle as tools/MATCHING_GUIDE.md states it:
  * stores to DISTINCT FIXED globals have output_dependence 0, because two
@@ -1809,33 +1809,33 @@ void func_8011FB8C(void) {
     s32 i;
 
     D_80299398 = 0;
-    D_801E65C0 = D_801EAA44[D_801EAB24].unk18;
-    D_801E65C4 = D_801EAA44[D_801EAB24].unk1A;
+    D_801E65C0 = gSaveSlots[gSaveSlotIndex].unk18;
+    D_801E65C4 = gSaveSlots[gSaveSlotIndex].unk1A;
     for (i = 1; i < 7; i++) {
-        if ((D_801EAA44[D_801EAB24].unk04 >> ((i - 1) * 5 + 3)) & 1) {
-            D_801E7530[0].unk05[i] = 1;
+        if ((gSaveSlots[gSaveSlotIndex].unk04 >> ((i - 1) * 5 + 3)) & 1) {
+            gGameState[0].unk05[i] = 1;
         } else {
-            D_801E7530[0].unk05[i] = 0;
+            gGameState[0].unk05[i] = 0;
         }
     }
-    D_801E7530[0].unk04 = 0;
-    D_801E7530[0].unk03 = 0;
-    D_801E7530[0].unk01 = D_801EAA44[D_801EAB24].unk13;
-    D_801E7530[0].unk54 = 0;
+    gGameState[0].unk04 = 0;
+    gGameState[0].unk03 = 0;
+    gGameState[0].unk01 = gSaveSlots[gSaveSlotIndex].unk13;
+    gGameState[0].unk54 = 0;
     D_801EFD00 = -1;
     D_8028FBD8.unk20 = 0;
-    func_8013FBC0(D_80290188, 100);
-    D_80290188[2] = (D_801EAA44[D_801EAB24].unk10 < 3)
+    memZero(D_80290188, 100);
+    D_80290188[2] = (gSaveSlots[gSaveSlotIndex].unk10 < 3)
                         ? 3
-                        : D_801EAA44[D_801EAB24].unk10;
+                        : gSaveSlots[gSaveSlotIndex].unk10;
     D_80290188[3] = 3;
     D_80290188[22] = 15;
-    D_80290188[0] = D_801EAA44[D_801EAB24].unk0C;
+    D_80290188[0] = gSaveSlots[gSaveSlotIndex].unk0C;
     D_8028F9C8.unk100 = &D_802902D8.unk34;
     D_8028F9C8.unk15C = 180.0f;
-    D_801FA9A8[0] = D_801EAA44[D_801EAB24].unk00;
-    D_801FA9A8[1] = D_801EAA44[D_801EAB24].unk01;
-    D_801FA9A8[2] = D_801EAA44[D_801EAB24].unk02;
+    D_801FA9A8[0] = gSaveSlots[gSaveSlotIndex].unk00;
+    D_801FA9A8[1] = gSaveSlots[gSaveSlotIndex].unk01;
+    D_801FA9A8[2] = gSaveSlots[gSaveSlotIndex].unk02;
 }
 
 /* Resets two per-level counters. `__inline`, not static, on the same
@@ -1909,8 +1909,8 @@ void func_8011FE48(void) {
  * bitmap at 0x34 -- so this drops the sprite's tiles and then the node's. */
 void func_8011FF08(ObjB *node) {
     func_8014AAB8(node);
-    func_80141720(&node->unk28.bitmap);
-    func_80141720(&node->unk24);
+    jfree(&node->unk28.bitmap);
+    jfree(&node->unk24);
 }
 
 
@@ -1959,10 +1959,10 @@ void func_8011FF40(s32 level) {
         D_801EC7F0 = 2;
     }
     D_801ED670 = 0;
-    if (D_801EAA44[D_801EAB24].unk11 == 0) {
+    if (gSaveSlots[gSaveSlotIndex].unk11 == 0) {
         D_80297BEC |= 1;
     }
-    if (D_801EAA44[D_801EAB24].unk11 == 0 || D_801EAA44[D_801EAB24].unk13 == 7) {
+    if (gSaveSlots[gSaveSlotIndex].unk11 == 0 || gSaveSlots[gSaveSlotIndex].unk13 == 7) {
         D_801E7464 = 1;
     } else {
         D_801E7464 = 0;
@@ -1975,18 +1975,18 @@ void func_8011FF40(s32 level) {
     D_8028F814 = 0;
     D_801E7620 = 0;
     D_801E7460 = 0;
-    func_8014707C();
+    randReset();
     D_8028F9C8.unk100 = &D_802902D8.unk34;
     D_80201004 = 0;
     D_802004E0 = 0;
     D_801EC7CC = 0;
     D_801ED680 = 1.2f;
     func_80155A44("stnewlevel");
-    func_80145E30();
+    textQueueClear();
     func_8011FD80();
     D_801EF480 = D_801E6910[level].unk30;
     if (D_801EC7F0 == 1) {
-        D_801EC768 = func_8013FCDC(0x2800, 0, "reckey");
+        D_801EC768 = jalloc(0x2800, 0, "reckey");
         D_801FB260 = D_801EC768 + 2;
     } else if (D_801EC7F0 == 2) {
         D_801EC768 = (s16 *)func_801526C4(level);
@@ -1997,8 +1997,8 @@ void func_8011FF40(s32 level) {
     if (level == 0x2A) {
         for (i = 1; i < 4; i++) {
             if ((D_80297BEC & 0x2000000) ||
-                ((D_801EAA44[D_801EAB24].unk04 >> ((D_801E7530[0].unk03 - 1) * 5 + i - 1)) & 1) ||
-                ((D_801EAA44[D_801EAB24].unk04 >> ((D_801E7530[0].unk03 - 1) * 5 + i)) & 1)) {
+                ((gSaveSlots[gSaveSlotIndex].unk04 >> ((gGameState[0].unk03 - 1) * 5 + i - 1)) & 1) ||
+                ((gSaveSlots[gSaveSlotIndex].unk04 >> ((gGameState[0].unk03 - 1) * 5 + i)) & 1)) {
                 func_8017DBA0(i)->act.unk34.y = -5000.0f;
             }
         }
@@ -2006,22 +2006,22 @@ void func_8011FF40(s32 level) {
             func_8017DBA0(4)->act.unk34.y = -5000.0f;
         }
     }
-    D_801E7530[0].unk0C = 300;
-    D_801E7530[0].unk54 &= ~3;
+    gGameState[0].unk0C = 300;
+    gGameState[0].unk54 &= ~3;
     func_8014E760();
     D_802AAFD8.unk04 = 0;
     func_8014A460(&D_8028F5A0, "health01.bmp", 0x28, 0xD2, 1, 0);
     func_8014A460(&D_8028F618, "health02.bmp", 0x28, 0xD2, 1, 0);
-    D_801EF484 = (D_801E7530[0].unk01 == 0x18 || D_801E7530[0].unk01 == 8 || D_801E7530[0].unk01 == 0x1D ||
-                  D_801E7530[0].unk01 == 9 || D_801E7530[0].unk01 == 0x2A);
-    if (D_801E7530[0].unk01 == 0x28 || D_801E7530[0].unk01 == 0xD || D_801E7530[0].unk01 == 0x12 ||
-        D_801E7530[0].unk01 == 0x17 || D_801E7530[0].unk01 == 0x1C) {
+    D_801EF484 = (gGameState[0].unk01 == 0x18 || gGameState[0].unk01 == 8 || gGameState[0].unk01 == 0x1D ||
+                  gGameState[0].unk01 == 9 || gGameState[0].unk01 == 0x2A);
+    if (gGameState[0].unk01 == 0x28 || gGameState[0].unk01 == 0xD || gGameState[0].unk01 == 0x12 ||
+        gGameState[0].unk01 == 0x17 || gGameState[0].unk01 == 0x1C) {
         func_8014A460(&D_8028DA40[0], "hitbar2.bmp", 0x78, 0x20, 1, 1);
         func_8014A460(&D_8028DA40[1], "hitbar2.bmp", 0x78, 0x20, 1, 1);
         func_8014A460(&D_8028DA40[2], "hitbar2.bmp", 0x78, 0x20, 1, 1);
         func_8014A460(&D_8028DA40[3], "hitbar2.bmp", 0x78, 0x20, 1, 1);
         func_8014A460(&D_8028DA40[4], "hitbar2.bmp", 0x78, 0x20, 1, 1);
-        switch (D_801E7530[0].unk01) {
+        switch (gGameState[0].unk01) {
         case 0xD:
             D_8028DA40[4].unk20 = D_8028DA40[3].unk20 = D_8028DA40[2].unk20 = 0x56;
             D_8028DA40[4].unk21 = D_8028DA40[3].unk21 = D_8028DA40[2].unk21 = 0xA7;
@@ -2079,29 +2079,29 @@ void func_8011FF40(s32 level) {
         D_80284DC0[i].unk04 = 0x400;
         D_80284DC0[i].unk0C = 0xFF;
     }
-    D_80284DC0[1].unk14 = func_801469E4(0xB4, 0x12, 0xFF, 0xFF, 0xFF, D_80284DC0[1].unk08, 1.0f, 1.0f, 0, "", 0);
-    D_80284DC0[3].unk14 = func_801469E4(0xDC, 0xC7, 0xFF, 0xFF, 0xFF, D_80284DC0[3].unk08, 1.0f, 1.0f, 0, "", 0);
-    D_80284DC0[0].unk14 = func_801469E4(0x36, 0x12, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, "", 0);
+    D_80284DC0[1].unk14 = textPrint(0xB4, 0x12, 0xFF, 0xFF, 0xFF, D_80284DC0[1].unk08, 1.0f, 1.0f, 0, "", 0);
+    D_80284DC0[3].unk14 = textPrint(0xDC, 0xC7, 0xFF, 0xFF, 0xFF, D_80284DC0[3].unk08, 1.0f, 1.0f, 0, "", 0);
+    D_80284DC0[0].unk14 = textPrint(0x36, 0x12, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, "", 0);
     D_80290188[4] = 0;
-    if (D_801E7530[0].unk00 != 0xD) {
-        if (D_801E7530[0].unk01 < 0x2E) {
-            D_801E7530[0].unk00 = 4;
+    if (gGameState[0].unk00 != 0xD) {
+        if (gGameState[0].unk01 < 0x2E) {
+            gGameState[0].unk00 = 4;
             D_801EC7E0 = 0x2D;
             D_801EC7DE = 0x2D;
         } else {
-            D_801E7530[0].unk00 = 5;
+            gGameState[0].unk00 = 5;
             D_801EC7E0 = 0x23;
             D_801EC7DE = 0x23;
         }
     }
-    if (D_801E7530[0].unk01 == 0x19 || D_801E7530[0].unk01 == 0x1C) {
+    if (gGameState[0].unk01 == 0x19 || gGameState[0].unk01 == 0x1C) {
         func_801BB554(3, 0x40, 1, 0xDC, 0x96, 0x50, 0, -8, 0x64, -1);
     }
-    if (D_801E7530[0].unk01 == 0x1E || D_801E7530[0].unk01 == 0x20) {
+    if (gGameState[0].unk01 == 0x1E || gGameState[0].unk01 == 0x20) {
         func_801BB554(2, 0x40, 5, 0x78, 0x50, 0x3C, -8, -0x1E, 7, -1);
         func_80178A58(0xF6, 0x46, 0x80);
     }
-    D_801EAA44[D_801EAB24].unk14 |= 1 << D_801E6910[level].unk2C;
+    gSaveSlots[gSaveSlotIndex].unk14 |= 1 << D_801E6910[level].unk2C;
     func_8014D548();
 }
 
@@ -2227,7 +2227,7 @@ s32  func_8012801C(void);
  *    (lui $s4,0x4000): cc1's doing, the source is 2.0f.
  * Byte-identical: `b` as s32; `r = g = ...` as two statements.
  *
- * func_80147000: two calls, integer constants. */
+ * randInt: two calls, integer constants. */
 void func_80120D18(void) {
     ObjC *bg;
     Slide *s;
@@ -2239,32 +2239,32 @@ void func_80120D18(void) {
     f32 t;
     f32 d;
 
-    if (D_801E7530[0].unk54 & 1) {
+    if (gGameState[0].unk54 & 1) {
         return;
     }
     func_8012643C();
     if (D_801E746C == 0) {
-        D_801F7F84 = D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].score;
+        D_801F7F84 = D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].score;
         D_801F7F80 = func_8012801C();
         D_801EFC92 = 2;
         D_801F7F7C = -1;
-        D_801E7530[0].unk0C = 300;
+        gGameState[0].unk0C = 300;
         D_801ED400.r = 0;
         D_801ED400.b = 0;
         D_801ED400.g = 0;
         D_801ED400.enable = 0;
         D_801EC7DA = 1000;
         D_802978E8.unk00.x = 5000.0f;
-        if (D_801E7530[0].unk03 < 4) {
+        if (gGameState[0].unk03 < 4) {
             func_8014F510(1);
         } else {
             func_8014F510(0xE);
         }
         func_80150EA4(0x46);
         func_8014D548();
-        bg = func_8013FCDC(0x70, 1, "Backdrop");
+        bg = jalloc(0x70, 1, "Backdrop");
         func_8014AA20(bg);
-        func_8014FCF8(&bg->unk48, func_80139CA0(D_801E7390[D_801E7530[0].unk03].unk08), 1);
+        func_8014FCF8(&bg->unk48, crcString(D_801E7390[gGameState[0].unk03].unk08), 1);
         bg->unk6C = bg->unk6D = bg->unk6E = bg->unk6F = 0xFF;
         bg->unk58 = 0x400;
         bg->unk5A = 0x400;
@@ -2333,7 +2333,7 @@ void func_80120D18(void) {
         D_801F9548.unk23 = 0;
         func_8014E760();
         func_80177A14(0x3B);
-        D_801E7530[0].unk54 &= ~1;
+        gGameState[0].unk54 &= ~1;
         func_80155AE4("eolscn");
     }
     if (D_801F7F7C > 0) {
@@ -2389,7 +2389,7 @@ void func_80120D18(void) {
         } else {
             D_80269F40[i]->unk26 = 0xFF - (i % 2) * 0x7F;
         }
-        D_80269F40[i]->unk78.z = func_80149724(15.0f, D_801E746C, (i / 2) * 60) / 9.0f;
+        D_80269F40[i]->unk78.z = sineWave(15.0f, D_801E746C, (i / 2) * 60) / 9.0f;
     }
     for (j = 0; j < D_801EC860; j++) {
         func_8015C350(&D_80269F40[j]->unk9C, &D_80269F40[j]->unk78.x);
@@ -2424,34 +2424,34 @@ void func_80120D18(void) {
         }
     }
     if (D_801E746C > 0) {
-        if (D_801E7530[0].unk54 & 2) {
+        if (gGameState[0].unk54 & 2) {
             sprintf(D_802846F8, "%d:%02d", (s16)((s16)D_801F94CC / 60), (s16)((s16)D_801F94CC % 60));
         } else {
             sprintf(D_802846F8, "---");
         }
-        func_801469E4((s16)D_801F90D0[1].unk00, (s16)D_801F90D0[1].unk04, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1,
+        textPrint((s16)D_801F90D0[1].unk00, (s16)D_801F90D0[1].unk04, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1,
                       D_802846F8, 1);
-        sprintf(D_802846F8, "%d:%02d", (s16)(D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].score / 60),
-                (s16)(D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].score % 60));
-        func_801469E4((s16)D_801F90D0[3].unk00, (s16)D_801F90D0[3].unk04, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1,
+        sprintf(D_802846F8, "%d:%02d", (s16)(D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].score / 60),
+                (s16)(D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].score % 60));
+        textPrint((s16)D_801F90D0[3].unk00, (s16)D_801F90D0[3].unk04, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1,
                       D_802846F8, 1);
         if (D_801F7F80 != 0) {
             b = 0x80;
-            r = g = func_80149724(4.0f, D_801E746C, 0) * 64.0f + 127.0f + 64.0f;
+            r = g = sineWave(4.0f, D_801E746C, 0) * 64.0f + 127.0f + 64.0f;
         } else {
             b = 0xFF;
             g = 0xFF;
             r = 0xFF;
         }
         sprintf(D_802846F8, "%4d/%d", D_80290188[1], D_80299394[0]);
-        func_801469E4((s16)D_801F90D0[5].unk00, (s16)D_801F90D0[5].unk04, r, g, b, 0xFF, 1.0f, 1.0f, 1, D_802846F8, 1);
+        textPrint((s16)D_801F90D0[5].unk00, (s16)D_801F90D0[5].unk04, r, g, b, 0xFF, 1.0f, 1.0f, 1, D_802846F8, 1);
         sprintf(D_802846F8, "%6d", D_80290188[0]);
-        func_801469E4((s16)D_801F90D0[6].unk00, (s16)D_801F90D0[6].unk04, 0xFF, 0xFF, 0xFF, D_801F9548.unk23, 1.0f,
+        textPrint((s16)D_801F90D0[6].unk00, (s16)D_801F90D0[6].unk04, 0xFF, 0xFF, 0xFF, D_801F9548.unk23, 1.0f,
                       1.0f, 1, D_802846F8, 1);
     }
-    if (D_801F7F84 >= (s32)D_801F94CC && (D_801E7530[0].unk54 & 2) && (D_801E746C & 1)) {
-        t = (s32)(func_80149724(15.0f, D_801E746C, 0) * 20.0f);
-        func_8014E8B4(D_801F90D0[1].unk00 + t, D_801F90D0[1].unk04 + func_80147000(11) - 5.0f, func_80147000(3) + 3, 6);
+    if (D_801F7F84 >= (s32)D_801F94CC && (gGameState[0].unk54 & 2) && (D_801E746C & 1)) {
+        t = (s32)(sineWave(15.0f, D_801E746C, 0) * 20.0f);
+        func_8014E8B4(D_801F90D0[1].unk00 + t, D_801F90D0[1].unk04 + randInt(11) - 5.0f, randInt(3) + 3, 6);
     }
     D_801E746C++;
     if ((D_801E75C4 == 0 && D_801FAA90[D_80202218].unk036[0] != 0) || D_801F7F7C == 0) {
@@ -2470,12 +2470,12 @@ void func_80120D18(void) {
         func_8010F94C();
         func_8011CAF8();
         func_8018E260(D_80290188[1] * 10);
-        func_8011FF40(D_801E7530[0].unk01);
+        func_8011FF40(gGameState[0].unk01);
     }
 }
 
 void func_80121FCC(void) {
-    func_8011FF40(D_801E7530[0].unk01);
+    func_8011FF40(gGameState[0].unk01);
 }
 
 
@@ -2542,7 +2542,7 @@ void func_80188FD8(LightNode *n);
  *    loop (0x80122144). In an expression, or in a local of its own (s16,
  *    s32, f32 were built), it is in $v0 (823/861).
  *  - `t` is a float local assigned `(s32)(... * 40.0f)`: the ROM converts
- *    back to float ahead of the two func_80147000 calls and adds the 160.0f
+ *    back to float ahead of the two randInt calls and adds the 160.0f
  *    behind them, in place ($f20, 0x801224D8 and 0x801224FC). Written inside
  *    the argument the whole sum is evaluated first (862 words, 853/861 LCS).
  *  - the texture bank is an if/else with the call in each arm: as
@@ -2570,7 +2570,7 @@ void func_80188FD8(LightNode *n);
  * (src/code_801EAB30.c), cc1 makes the eighth slot itself and the local is
  * gone, byte-identical.
  *
- * func_80147000: two calls, integer constants. */
+ * randInt: two calls, integer constants. */
 void func_80121FF4(void) {
     s32 i;
     s32 j;
@@ -2592,9 +2592,9 @@ void func_80121FF4(void) {
             D_801F8310[i] = 0;
         }
         i = 0;
-        D_801F830C = strlen(D_801EAB9C[D_801E7530[0].unk04][D_801E7530[0].unk56]);
+        D_801F830C = strlen(D_801EAB9C[gGameState[0].unk04][gGameState[0].unk56]);
         for (k = 0; k < D_801F830C; k++) {
-            D_801F82A8[i] = D_801EAB9C[D_801E7530[0].unk04][D_801E7530[0].unk56][k];
+            D_801F82A8[i] = D_801EAB9C[gGameState[0].unk04][gGameState[0].unk56][k];
             D_801F82A8[i + 1] = 0;
             i += 2;
         }
@@ -2602,15 +2602,15 @@ void func_80121FF4(void) {
         D_801ED400.b = 0;
         D_801ED400.g = 0;
         D_802978E8.unk00.x = 5000.0f;
-        if (D_801E7530[0].unk04 < 4) {
+        if (gGameState[0].unk04 < 4) {
             func_8014F510(1);
         } else {
             func_8014F510(0xE);
         }
         func_80150EA4(0x46);
-        D_801F83D8 = func_8013FCDC(0x70, 1, "Backdrop");
+        D_801F83D8 = jalloc(0x70, 1, "Backdrop");
         func_8014AA20(D_801F83D8);
-        func_8014FCF8(&D_801F83D8->unk48, func_80139CA0(D_801E7390[D_801E7530[0].unk04].unk08), 1);
+        func_8014FCF8(&D_801F83D8->unk48, crcString(D_801E7390[gGameState[0].unk04].unk08), 1);
         D_801F83D8->unk6C = D_801F83D8->unk6D = D_801F83D8->unk6E = D_801F83D8->unk6F = 0xFF;
         D_801F83D8->unk58 = 0x400;
         D_801F83D8->unk5A = 0x400;
@@ -2630,14 +2630,14 @@ void func_80121FF4(void) {
         func_8014E760();
         func_80177A14(0x3B);
         D_801EFC92 = 2;
-        D_801E7530[0].unk54 &= ~1;
+        gGameState[0].unk54 &= ~1;
         func_8014D548();
         func_80155AE4("eowscn");
     }
     func_8012643C();
     if (D_801E7474 >= 0x47 && (D_801E7474 & 1)) {
-        t = (s32)(func_80149724(5.0f, D_801E7474, 0) * 40.0f);
-        func_8014E8B4(t + 160.0f, func_80147000(11) + 0x41, func_80147000(3) + 3, 6);
+        t = (s32)(sineWave(5.0f, D_801E7474, 0) * 40.0f);
+        func_8014E8B4(t + 160.0f, randInt(11) + 0x41, randInt(3) + 3, 6);
     }
     func_8014ED2C();
     if (D_801E7474 < 20) {
@@ -2645,27 +2645,27 @@ void func_80121FF4(void) {
         D_801E75FC = -1.0f;
         D_801E7600 = 0;
     }
-    func_801469E4((s16)(D_801E75DC[D_801E7530[0].unk56] - D_801E75F8), 0x46, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1,
-                  D_801EAC2C[0][D_801E7530[0].unk56], 1);
-    func_801469E4((s16)(D_801E75E8[D_801E7530[0].unk56] + D_801E75F8), 0x46, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1,
-                  D_801EAC2C[3][D_801E7530[0].unk56], 1);
-    k = func_80145928(D_801EAB9C[D_801E7530[0].unk04][D_801E7530[0].unk56], 1.0f, 1.0f);
+    textPrint((s16)(D_801E75DC[gGameState[0].unk56] - D_801E75F8), 0x46, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1,
+                  D_801EAC2C[0][gGameState[0].unk56], 1);
+    textPrint((s16)(D_801E75E8[gGameState[0].unk56] + D_801E75F8), 0x46, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1,
+                  D_801EAC2C[3][gGameState[0].unk56], 1);
+    k = textWidth(D_801EAB9C[gGameState[0].unk04][gGameState[0].unk56], 1.0f, 1.0f);
     x = 160.0 - (f32)k / 2.0;
     for (i = 0; i < D_801F830C; i++) {
-        func_801469E4(x, (s16)(D_801F7F88[i] + 130.0f + sinf(D_801E7474 / D_801E75D0 + i / D_801E75D4) * D_801E75D8),
+        textPrint(x, (s16)(D_801F7F88[i] + 130.0f + sinf(D_801E7474 / D_801E75D0 + i / D_801E75D4) * D_801E75D8),
                       0xFF, 0xFF, 0, 0xFF, 1.0f, 1.0f, 1, &D_801F82A8[i * 2], 0);
-        x += func_80145928(&D_801F82A8[i * 2], 1.0f, 1.0f) - 3;
+        x += textWidth(&D_801F82A8[i * 2], 1.0f, 1.0f) - 3;
     }
-    func_801469E4((s16)(160.0f - D_801F7F88[19]), 0xB4, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1,
-                  D_801EAC2C[1][D_801E7530[0].unk56], 1);
+    textPrint((s16)(160.0f - D_801F7F88[19]), 0xB4, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1,
+                  D_801EAC2C[1][gGameState[0].unk56], 1);
     if (func_80128D34() != 0) {
-        func_801469E4((s16)(D_801F7F88[15] + 160.0f), 0xD2, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1,
-                      D_801EAC2C[2][D_801E7530[0].unk56], 1);
+        textPrint((s16)(D_801F7F88[15] + 160.0f), 0xD2, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1,
+                      D_801EAC2C[2][gGameState[0].unk56], 1);
     } else {
-        func_80145680(1);
-        func_801469E4((s16)(D_801F7F88[15] + 160.0f), 0xD2, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1,
-                      D_801EAC2C[4][D_801E7530[0].unk56], 1);
-        func_80145680(0);
+        textSetFont(1);
+        textPrint((s16)(D_801F7F88[15] + 160.0f), 0xD2, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1,
+                      D_801EAC2C[4][gGameState[0].unk56], 1);
+        textSetFont(0);
     }
     D_80269F40[2]->unk34.y = D_801E7604 * 1.7 + 87.0;
     D_80269F40[2]->unk78.x = D_801E7604 * 6.28 / 200.0;
@@ -2721,7 +2721,7 @@ void func_80121FF4(void) {
         D_801EFC92 = 3;
         func_8010F94C();
         func_8011CAF8();
-        func_8011FF40(D_801E7530[0].unk01);
+        func_8011FF40(gGameState[0].unk01);
         D_801E7474 = 0;
         D_801E75F4 = 0;
     }
@@ -2730,27 +2730,27 @@ void func_80121FF4(void) {
 /* Byte-for-byte the same body as func_80121FCC above; two distinct entry
  * points onto the same one-line call exist in the ROM. */
 void func_80122D68(void) {
-    func_8011FF40(D_801E7530[0].unk01);
+    func_8011FF40(gGameState[0].unk01);
 }
 
 /* The error screen: put it up on the first tick, then wait for a press.
  * D_801E7478 is the tick counter, D_801E760E a hold-off timer. */
 void func_80122D90(void) {
-    func_80145680(1);
+    textSetFont(1);
     D_801E7478 = D_801E7478 + 1;
     if (D_801E7478 == 1) {
-        func_80145E30();
+        textQueueClear();
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
-        D_801E7530[0].unk0C = 300;
+        gGameState[0].unk0C = 300;
         func_801C0A2C(1, 1);
         while (func_801C0B00(1) != 0) {
         }
         func_8011CD50(1);
         func_8014D548();
         func_80155AE4("errorscn");
-        func_801469E4(0xA0, 0x3C, 0xFF, 0xFF, 0x9B, 0xFF, 1.0f, 1.0f, 0,
-                      D_801E7530[0].unk14, 1);
-        func_801469E4(0xA0, 0x64, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,
+        textPrint(0xA0, 0x3C, 0xFF, 0xFF, 0x9B, 0xFF, 1.0f, 1.0f, 0,
+                      gGameState[0].unk14, 1);
+        textPrint(0xA0, 0x64, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,
                       "PRESS A TO CONTINUE", 1);
     }
     if (D_801E760E == 0) {
@@ -2760,17 +2760,17 @@ void func_80122D90(void) {
         }
     }
     if (func_8014D5E0() != 0) {
-        D_801E7530[0].unk00 = 1;
+        gGameState[0].unk00 = 1;
         D_801E7478 = 0;
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
-        D_801E7530[0].unk0C = 300;
+        gGameState[0].unk0C = 300;
         func_801C0A2C(1, 1);
         while (func_801C0B00(1) != 0) {
         }
         func_8011CD50(1);
         D_801E760E = 0;
     }
-    func_80145680(0);
+    textSetFont(0);
 }
 
 /* Two fades approaching their targets: the first geometrically, the second by
@@ -2797,24 +2797,24 @@ void func_80122D90(void) {
 void func_80122F9C(void) {
     s32 v;
 
-    if (D_801E7530[0].unk0C != D_801E7530[0].unk0E) {
-        D_801E7530[0].unk0C = D_801E7530[0].unk0C + (f32)(D_801E7530[0].unk0E - D_801E7530[0].unk0C) / 6.0f;
-        if (D_801E7530[0].unk0E == 0) {
-            if (D_801E7530[0].unk0C < 10) {
-                D_801E7530[0].unk0C = 0;
+    if (gGameState[0].unk0C != gGameState[0].unk0E) {
+        gGameState[0].unk0C = gGameState[0].unk0C + (f32)(gGameState[0].unk0E - gGameState[0].unk0C) / 6.0f;
+        if (gGameState[0].unk0E == 0) {
+            if (gGameState[0].unk0C < 10) {
+                gGameState[0].unk0C = 0;
             }
         }
     }
 
-    if (D_801E7530[0].unk5C != D_801E7530[0].unk5E) {
-        if (D_801E7530[0].unk5C > D_801E7530[0].unk5E) {
-            D_801E7530[0].unk5C = (D_801E7530[0].unk5C - D_801E7614 < 0) ? 0 : (D_801E7530[0].unk5C - D_801E7614);
+    if (gGameState[0].unk5C != gGameState[0].unk5E) {
+        if (gGameState[0].unk5C > gGameState[0].unk5E) {
+            gGameState[0].unk5C = (gGameState[0].unk5C - D_801E7614 < 0) ? 0 : (gGameState[0].unk5C - D_801E7614);
         } else {
-            D_801E7530[0].unk5C = (D_801E7530[0].unk5C + D_801E7610 >= D_801E7530[0].unk5E) ? D_801E7530[0].unk5E : (D_801E7530[0].unk5C + D_801E7610);
+            gGameState[0].unk5C = (gGameState[0].unk5C + D_801E7610 >= gGameState[0].unk5E) ? gGameState[0].unk5E : (gGameState[0].unk5C + D_801E7610);
         }
     }
 
-    v = (D_801E7530[0].unk0C >= 0) ? D_801E7530[0].unk0C : 0;
+    v = (gGameState[0].unk0C >= 0) ? gGameState[0].unk0C : 0;
     if (v > 255) {
         v = 255;
     }
@@ -2824,7 +2824,7 @@ void func_80122F9C(void) {
 /* The end-of-run summary screen. Its tick counter runs to 2 and that is when
  * the level-end handlers run; from 21 the fade-in begins (the d/4 ramp,
  * clamped to [-50,50] and to a floor of 1.0f), the banner row is drawn once,
- * and at 26 the slot boxes are laid out 32px apart from func_80147000's
+ * and at 26 the slot boxes are laid out 32px apart from randInt's
  * origin. The "%s %d" row is assembled into a stack buffer with sprintf and
  * drawn twice, left and right, both scaled 0.9f except in mode 0. */
 void func_801230A8(void) {
@@ -2839,7 +2839,7 @@ void func_801230A8(void) {
     n = 0;
     if (++D_801E7468 == 2) {
         D_801F83E0 = 320.0f;
-        func_801335A8(0);
+        saveRecordSlot(0);
         func_8012A77C(D_80290188[0]);
     }
     if ((D_801E7468 >= 20 && D_801E7618 == 0 && D_801FAA90[D_80202218].unk036[0] != 0) ||
@@ -2861,34 +2861,34 @@ void func_801230A8(void) {
         }
         if (D_801E7468 == 26) {
             for (i = 0; i < 10; i++) {
-                func_8014E8B4(8 + i * 32 + func_80147000(8), 30, 4, 6);
+                func_8014E8B4(8 + i * 32 + randInt(8), 30, 4, 6);
             }
         }
-        func_801469E4(160, 30, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1,
-                      D_801EAB78[0][D_801E7530[0].unk56], 1);
+        textPrint(160, 30, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1,
+                      D_801EAB78[0][gGameState[0].unk56], 1);
     }
     for (i = 0; i < 6; i++) {
         mask = 1 << (i * 5 + 4);
-        if ((D_801EAA44[D_801EAB24].unk04 & mask) == 0) {
+        if ((gSaveSlots[gSaveSlotIndex].unk04 & mask) == 0) {
             n++;
         }
     }
     if (n != 0) {
-        mode = &D_801E7530[0].unk56;
+        mode = &gGameState[0].unk56;
         sprintf(buf, "%s %d", D_801EAB78[1][*mode], n);
         scale = 0.9f;
         if (*mode == 0) {
             scale = 1.0f;
         }
-        func_801469E4((s16)(D_801F83E0 + 160.0f), 85, 0xFF, 0xFF, 0xFF, 0xFF,
+        textPrint((s16)(D_801F83E0 + 160.0f), 85, 0xFF, 0xFF, 0xFF, 0xFF,
                       scale, scale, 1, buf, 1);
-        func_801469E4((s16)(160.0f - D_801F83E0), 120, 0xFF, 0xFF, 0xFF, 0xFF,
+        textPrint((s16)(160.0f - D_801F83E0), 120, 0xFF, 0xFF, 0xFF, 0xFF,
                       scale, scale, 1, D_801EAB78[2][*mode], 1);
     }
     if (func_8014D5E0() != 0) {
         D_801E7618 = 0;
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
-        D_801E7530[0].unk0C = 300;
+        gGameState[0].unk0C = 300;
         func_801C0A2C(1, 1);
         while (func_801C0B00(1) != 0) {
         }
@@ -2916,14 +2916,14 @@ s32  func_80128D34(void);
  * three levels with a frame of their own (8 the hub, 0x2F the ending, 0x2E
  * the hub's cutscene). When the fade is over and a change is pending, the
  * level is timed, freed (func_8011CD50) and the switch on the reason,
- * D_801E7530[0].unk11, sets the next level and mode.
+ * gGameState[0].unk11, sets the next level and mode.
  *
  * What the ROM decided:
  *  - unk11 is an s8 (include/structs.h): `lb` at 0x80123588, 0x801237F4,
  *    0x80123B48 and 0x801244C8, and the switch sign-extends it from eight
  *    bits (0x80123A80). As a u8, 1116/1126 LCS.
  *  - which member's address is formed in a register tells the first
- *    statement of each case: cse1 anchors every D_801E7530 member address
+ *    statement of each case: cse1 anchors every gGameState member address
  *    of an extended block on the first one it meets, cse2 turns the others
  *    back into constants and leaves the anchor a register if it is used
  *    twice. So cases 6..11, 12 and 13's tail open with `unk00 = ...` (all
@@ -2945,19 +2945,19 @@ s32  func_80128D34(void);
  *  - D_80290188[4] is incremented through its address (`la` + lw/sw
  *    0($v1), 0x80123934).
  *
- * func_80147000: one call, an integer constant. */
+ * randInt: one call, an integer constant. */
 void func_80123514(void) {
-    if (D_801E7530[0].unk00 < 4 || D_801E7530[0].unk00 > 5) {
+    if (gGameState[0].unk00 < 4 || gGameState[0].unk00 > 5) {
         return;
     }
     if (D_801EC7D2 == 0) {
         if (D_801E7466 != 0) {
             if (--D_801E7466 == 0) {
-                func_80128DF8(D_801E7530[0].unk11, 1, 1);
+                func_80128DF8(gGameState[0].unk11, 1, 1);
             }
         } else if (D_801E7460 != 0) {
-            func_801493EC(&D_8029F978.unk34, &D_8029F978.unk34, 0.8f, &((Plat *)D_801E7530[0].unk58)->act.unk34, 0.2f);
-            func_801493EC(&D_802902D8.unk34, &D_802902D8.unk34, 0.8f, &((Plat *)D_801E7530[0].unk58)->act.unk34, 0.2f);
+            vecXZCombine(&D_8029F978.unk34, &D_8029F978.unk34, 0.8f, &((Plat *)gGameState[0].unk58)->act.unk34, 0.2f);
+            vecXZCombine(&D_802902D8.unk34, &D_802902D8.unk34, 0.8f, &((Plat *)gGameState[0].unk58)->act.unk34, 0.2f);
             func_80160228(&D_802902D8, 1);
             if (D_802902D8.unkDC->unk02 == 3) {
                 if (func_801A2944(1163.0f, &D_802902D8) != 0) {
@@ -2965,7 +2965,7 @@ void func_80123514(void) {
                     D_8029F978.unk58.y = 9.0f;
                 }
                 if (func_801A2944(1177.0f, &D_802902D8) != 0) {
-                    func_80177A14(D_801E7530[0].unk03 * 4 + 0x20 + func_80147000(2));
+                    func_80177A14(gGameState[0].unk03 * 4 + 0x20 + randInt(2));
                     func_80178134(0xA5, &D_802902D8.unk34, 100, 0x8C);
                     func_801B7764(&D_8029F978.unk34, 5, 0x13);
                     D_8029F978.unk26 = 0;
@@ -2979,12 +2979,12 @@ void func_80123514(void) {
             }
             if (D_801EC7D2 == 0 && (D_802902D8.unkDC->unk04 == 4 || --D_801E7460 == 0 ||
                                     (D_801FB280[D_80202218].button & 0x8000))) {
-                func_80128DF8(D_801E7530[0].unk11, 1, 1);
+                func_80128DF8(gGameState[0].unk11, 1, 1);
             }
         } else if (D_801E7620 != 0) {
-            if (D_801E7530[0].unk58 != NULL) {
-                func_801493EC(&D_8029F978.unk34, &D_8029F978.unk34, 0.8f, &((Plat *)D_801E7530[0].unk58)->act.unk34, 0.2f);
-                D_8029F978.unk34.y = ((Plat *)D_801E7530[0].unk58)->act.unk34.y + 6.0f + D_8029F978.unk30;
+            if (gGameState[0].unk58 != NULL) {
+                vecXZCombine(&D_8029F978.unk34, &D_8029F978.unk34, 0.8f, &((Plat *)gGameState[0].unk58)->act.unk34, 0.2f);
+                D_8029F978.unk34.y = ((Plat *)gGameState[0].unk58)->act.unk34.y + 6.0f + D_8029F978.unk30;
                 D_802902D8.unkD4->unk04 = 3;
             }
             if (--D_801E7620 == 40) {
@@ -3000,16 +3000,16 @@ void func_80123514(void) {
             D_80290188[4]++;
         }
     }
-    if (D_801E7530[0].unk01 == 8) {
+    if (gGameState[0].unk01 == 8) {
         func_80125794();
-    } else if (D_801E7530[0].unk01 == 0x2F) {
+    } else if (gGameState[0].unk01 == 0x2F) {
         func_80128F74();
         func_80179524();
-    } else if (D_801E7530[0].unk01 == 0x2E) {
+    } else if (gGameState[0].unk01 == 0x2E) {
         func_80129AFC();
         func_80179524();
     }
-    if (func_8014D5E0() != 0 && (D_801E7530[0].unk54 & 1)) {
+    if (func_8014D5E0() != 0 && (gGameState[0].unk54 & 1)) {
         if (D_801EC7F0 == 1) {
             func_8010D5FC(D_801FAA18);
         }
@@ -3019,23 +3019,23 @@ void func_80123514(void) {
             D_801F94CC = (f32)D_80290188[4] / 20.0f;
         }
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
-        D_801E7530[0].unk0C = 300;
+        gGameState[0].unk0C = 300;
         func_801C0A2C(1, 1);
         while (func_801C0B00(1) != 0) {
         }
         func_8011CD50(1);
-        switch (D_801E7530[0].unk11) {
+        switch (gGameState[0].unk11) {
         case 22:
-            D_801E7530[0].unk02 = D_801E7530[0].unk01;
-            D_801E7530[0].unk01 = 0x2F;
-            D_801E7530[0].unk00 = 8;
+            gGameState[0].unk02 = gGameState[0].unk01;
+            gGameState[0].unk01 = 0x2F;
+            gGameState[0].unk00 = 8;
             break;
         case 21:
-            D_801E7530[0].unk02 = D_801E7530[0].unk01;
-            D_801E7530[0].unk04 = D_801E7530[0].unk03;
-            D_801E7530[0].unk01 = 9;
-            D_801E7530[0].unk03 = 0;
-            D_801E7530[0].unk00 = 8;
+            gGameState[0].unk02 = gGameState[0].unk01;
+            gGameState[0].unk04 = gGameState[0].unk03;
+            gGameState[0].unk01 = 9;
+            gGameState[0].unk03 = 0;
+            gGameState[0].unk00 = 8;
             break;
         case 16:
         case 17:
@@ -3043,91 +3043,91 @@ void func_80123514(void) {
         case 19:
             D_801EFD00 = -1;
         case 20:
-            D_801E7530[0].unk02 = D_801E7530[0].unk01;
-            D_801E7530[0].unk01 = D_801E7390[D_801E7530[0].unk03].unk02[D_801E7530[0].unk11 - 16];
-            D_801E7530[0].unk00 = 8;
+            gGameState[0].unk02 = gGameState[0].unk01;
+            gGameState[0].unk01 = D_801E7390[gGameState[0].unk03].unk02[gGameState[0].unk11 - 16];
+            gGameState[0].unk00 = 8;
             break;
         case 24:
-            D_801E7530[0].unk00 = 8;
+            gGameState[0].unk00 = 8;
             break;
         case 15:
             D_801E747C = 0;
             D_802004E0 = 0;
-            D_801E7530[0].unk00 = 1;
+            gGameState[0].unk00 = 1;
             break;
         case 14:
-            if (D_801E7530[0].unk01 == 0x2E) {
-                D_801E7530[0].unk00 = 8;
-                D_801E7530[0].unk02 = D_801E7530[0].unk01;
-                D_801E7530[0].unk01 = 0;
-                D_801E7530[0].unk04 = D_801E7530[0].unk03;
-                D_801E7530[0].unk03 = 0;
+            if (gGameState[0].unk01 == 0x2E) {
+                gGameState[0].unk00 = 8;
+                gGameState[0].unk02 = gGameState[0].unk01;
+                gGameState[0].unk01 = 0;
+                gGameState[0].unk04 = gGameState[0].unk03;
+                gGameState[0].unk03 = 0;
             }
             break;
         case 1:
             D_801EFD00 = -1;
-            D_801E7530[0].unk00 = 7;
-            D_801E7530[0].unk02 = D_801E7530[0].unk01;
-            D_801E7530[0].unk01++;
+            gGameState[0].unk00 = 7;
+            gGameState[0].unk02 = gGameState[0].unk01;
+            gGameState[0].unk01++;
             break;
         case 2:
-            if (D_801E7530[0].unk01 == 0x26) {
+            if (gGameState[0].unk01 == 0x26) {
                 D_801EC7F0 = 2;
             }
             D_801EFD00 = -1;
-            D_801E7530[0].unk00 = 8;
-            D_801E7530[0].unk02 = D_801E7530[0].unk01;
-            D_801E7530[0].unk01++;
+            gGameState[0].unk00 = 8;
+            gGameState[0].unk02 = gGameState[0].unk01;
+            gGameState[0].unk01++;
             break;
         case 3:
-            if (((D_801EAA44[D_801EAB24].unk04 >> D_801E6910[D_801E7530[0].unk01].unk2C) & 1) == 0) {
-                D_801EAA44[D_801EAB24].unk12++;
+            if (((gSaveSlots[gSaveSlotIndex].unk04 >> D_801E6910[gGameState[0].unk01].unk2C) & 1) == 0) {
+                gSaveSlots[gSaveSlotIndex].unk12++;
             }
-            D_801E7530[0].unk05[D_801E7530[0].unk03] = 1;
+            gGameState[0].unk05[gGameState[0].unk03] = 1;
             D_801EFD00 = -1;
-            D_801E7530[0].unk02 = D_801E7530[0].unk01;
-            D_801E7530[0].unk04 = D_801E7530[0].unk03;
+            gGameState[0].unk02 = gGameState[0].unk01;
+            gGameState[0].unk04 = gGameState[0].unk03;
             if (func_80128D34() != 0) {
-                D_801E7530[0].unk01 = 0x2A;
+                gGameState[0].unk01 = 0x2A;
             } else {
                 if (D_80297BEC & 0x1000000) {
-                    D_801E7530[0].unk01 = 7;
+                    gGameState[0].unk01 = 7;
                 } else {
-                    D_801E7530[0].unk01 = D_801EAA44[D_801EAB24].unk13;
+                    gGameState[0].unk01 = gSaveSlots[gSaveSlotIndex].unk13;
                 }
-                D_801E7530[0].unk03 = 0;
+                gGameState[0].unk03 = 0;
             }
-            D_801E7530[0].unk00 = 9;
+            gGameState[0].unk00 = 9;
             break;
         case 4:
             D_801EFD00 = -1;
-            D_801E7530[0].unk00 = 7;
-            D_801E7530[0].unk02 = D_801E7530[0].unk01;
-            D_801E7530[0].unk01 = D_801E7390[D_801E7530[0].unk03].unk02[4];
+            gGameState[0].unk00 = 7;
+            gGameState[0].unk02 = gGameState[0].unk01;
+            gGameState[0].unk01 = D_801E7390[gGameState[0].unk03].unk02[4];
             break;
         case 5:
             D_801EFD00 = -1;
-            D_801E7530[0].unk00 = 7;
-            D_801E7530[0].unk02 = D_801E7530[0].unk01;
-            D_801E7530[0].unk01 = 0x2A;
+            gGameState[0].unk00 = 7;
+            gGameState[0].unk02 = gGameState[0].unk01;
+            gGameState[0].unk01 = 0x2A;
             break;
         case 12:
-            D_801E7530[0].unk00 = 8;
-            D_801E7530[0].unk02 = D_801E7530[0].unk01;
-            D_801E7530[0].unk01 = 8;
-            D_801E7530[0].unk04 = 0;
-            if (D_801EAA44[D_801EAB24].unk12 == 0) {
-                D_801EAA44[D_801EAB24].unk12 = 1;
+            gGameState[0].unk00 = 8;
+            gGameState[0].unk02 = gGameState[0].unk01;
+            gGameState[0].unk01 = 8;
+            gGameState[0].unk04 = 0;
+            if (gSaveSlots[gSaveSlotIndex].unk12 == 0) {
+                gSaveSlots[gSaveSlotIndex].unk12 = 1;
             }
             if (D_8029F978.unk2C != &D_802902D8 && D_801EFCFC == 0) {
                 D_801EFCD8 = D_8029F978.unk34;
-                D_801EFD00 = D_801E7530[0].unk02;
+                D_801EFD00 = gGameState[0].unk02;
             } else {
                 D_801EFD00 = -1;
             }
             break;
         case 13:
-            if (D_801E7530[0].unk01 == 0x2A) {
+            if (gGameState[0].unk01 == 0x2A) {
                 if (D_8029F978.unk2C != &D_802902D8) {
                     if (D_801EFCFC == 0) {
                         D_801EFD00 = 0x2A;
@@ -3137,117 +3137,117 @@ void func_80123514(void) {
                     D_801EFD00 = -1;
                 }
             }
-            D_801E7530[0].unk00 = 8;
+            gGameState[0].unk00 = 8;
             D_80299398 = 0;
-            D_801E7530[0].unk02 = D_801E7530[0].unk01;
+            gGameState[0].unk02 = gGameState[0].unk01;
             if (D_80297BEC & 0x1000000) {
-                D_801E7530[0].unk01 = 7;
+                gGameState[0].unk01 = 7;
             } else {
-                D_801E7530[0].unk01 = D_801EAA44[D_801EAB24].unk13;
+                gGameState[0].unk01 = gSaveSlots[gSaveSlotIndex].unk13;
             }
-            D_801E7530[0].unk04 = D_801E7530[0].unk03;
-            D_801E7530[0].unk03 = 0;
+            gGameState[0].unk04 = gGameState[0].unk03;
+            gGameState[0].unk03 = 0;
             func_8012801C();
             if (D_801E589C != 0) {
-                D_801E7530[0].unk00 = 1;
+                gGameState[0].unk00 = 1;
             }
             break;
         case 6:
-            D_801E7530[0].unk00 = 10;
-            D_801E7530[0].unk02 = D_801E7530[0].unk01;
-            D_801E7530[0].unk04 = D_801E7530[0].unk03;
-            D_801E7530[0].unk01 = 0x2A;
-            D_801E7530[0].unk03 = 1;
+            gGameState[0].unk00 = 10;
+            gGameState[0].unk02 = gGameState[0].unk01;
+            gGameState[0].unk04 = gGameState[0].unk03;
+            gGameState[0].unk01 = 0x2A;
+            gGameState[0].unk03 = 1;
             if (D_8029F978.unk2C != &D_802902D8 && D_801EFCFC == 0) {
                 D_801EFCD8 = D_8029F978.unk34;
-                D_801EFD00 = D_801E7530[0].unk02;
+                D_801EFD00 = gGameState[0].unk02;
             } else if (D_801EFD00 != 0x2A) {
                 D_801EFD00 = -1;
             }
             break;
         case 7:
-            D_801E7530[0].unk00 = 10;
-            D_801E7530[0].unk02 = D_801E7530[0].unk01;
-            D_801E7530[0].unk04 = D_801E7530[0].unk03;
-            D_801E7530[0].unk01 = 0x2A;
-            D_801E7530[0].unk03 = 2;
+            gGameState[0].unk00 = 10;
+            gGameState[0].unk02 = gGameState[0].unk01;
+            gGameState[0].unk04 = gGameState[0].unk03;
+            gGameState[0].unk01 = 0x2A;
+            gGameState[0].unk03 = 2;
             if (D_8029F978.unk2C != &D_802902D8 && D_801EFCFC == 0) {
                 D_801EFCD8 = D_8029F978.unk34;
-                D_801EFD00 = D_801E7530[0].unk02;
+                D_801EFD00 = gGameState[0].unk02;
             } else if (D_801EFD00 != 0x2A) {
                 D_801EFD00 = -1;
             }
             break;
         case 8:
-            D_801E7530[0].unk00 = 10;
-            D_801E7530[0].unk02 = D_801E7530[0].unk01;
-            D_801E7530[0].unk04 = D_801E7530[0].unk03;
-            D_801E7530[0].unk01 = 0x2A;
-            D_801E7530[0].unk03 = 3;
+            gGameState[0].unk00 = 10;
+            gGameState[0].unk02 = gGameState[0].unk01;
+            gGameState[0].unk04 = gGameState[0].unk03;
+            gGameState[0].unk01 = 0x2A;
+            gGameState[0].unk03 = 3;
             if (D_8029F978.unk2C != &D_802902D8 && D_801EFCFC == 0) {
                 D_801EFCD8 = D_8029F978.unk34;
-                D_801EFD00 = D_801E7530[0].unk02;
+                D_801EFD00 = gGameState[0].unk02;
             } else if (D_801EFD00 != 0x2A) {
                 D_801EFD00 = -1;
             }
             break;
         case 9:
-            D_801E7530[0].unk00 = 10;
-            D_801E7530[0].unk02 = D_801E7530[0].unk01;
-            D_801E7530[0].unk04 = D_801E7530[0].unk03;
-            D_801E7530[0].unk01 = 0x2A;
-            D_801E7530[0].unk03 = 4;
+            gGameState[0].unk00 = 10;
+            gGameState[0].unk02 = gGameState[0].unk01;
+            gGameState[0].unk04 = gGameState[0].unk03;
+            gGameState[0].unk01 = 0x2A;
+            gGameState[0].unk03 = 4;
             if (D_8029F978.unk2C != &D_802902D8 && D_801EFCFC == 0) {
                 D_801EFCD8 = D_8029F978.unk34;
-                D_801EFD00 = D_801E7530[0].unk02;
+                D_801EFD00 = gGameState[0].unk02;
             } else if (D_801EFD00 != 0x2A) {
                 D_801EFD00 = -1;
             }
             break;
         case 10:
-            D_801E7530[0].unk00 = 10;
-            D_801E7530[0].unk02 = D_801E7530[0].unk01;
-            D_801E7530[0].unk04 = D_801E7530[0].unk03;
-            D_801E7530[0].unk01 = 0x2A;
-            D_801E7530[0].unk03 = 5;
+            gGameState[0].unk00 = 10;
+            gGameState[0].unk02 = gGameState[0].unk01;
+            gGameState[0].unk04 = gGameState[0].unk03;
+            gGameState[0].unk01 = 0x2A;
+            gGameState[0].unk03 = 5;
             if (D_8029F978.unk2C != &D_802902D8 && D_801EFCFC == 0) {
                 D_801EFCD8 = D_8029F978.unk34;
-                D_801EFD00 = D_801E7530[0].unk02;
+                D_801EFD00 = gGameState[0].unk02;
             } else if (D_801EFD00 != 0x2A) {
                 D_801EFD00 = -1;
             }
             break;
         case 11:
-            D_801E7530[0].unk00 = 10;
-            D_801E7530[0].unk02 = D_801E7530[0].unk01;
-            D_801E7530[0].unk04 = D_801E7530[0].unk03;
-            D_801E7530[0].unk01 = 0x2A;
-            D_801E7530[0].unk03 = 6;
+            gGameState[0].unk00 = 10;
+            gGameState[0].unk02 = gGameState[0].unk01;
+            gGameState[0].unk04 = gGameState[0].unk03;
+            gGameState[0].unk01 = 0x2A;
+            gGameState[0].unk03 = 6;
             if (D_8029F978.unk2C != &D_802902D8 && D_801EFCFC == 0) {
                 D_801EFCD8 = D_8029F978.unk34;
-                D_801EFD00 = D_801E7530[0].unk02;
+                D_801EFD00 = gGameState[0].unk02;
             } else if (D_801EFD00 != 0x2A) {
                 D_801EFD00 = -1;
             }
             break;
         }
-        if (D_801E7530[0].unk01 >= 0x2C && D_801E7530[0].unk01 <= 0x2D) {
-            D_801E7530[0].unk00 = 1;
+        if (gGameState[0].unk01 >= 0x2C && gGameState[0].unk01 <= 0x2D) {
+            gGameState[0].unk00 = 1;
             D_801E58B4 = 1;
             D_801E58B8 = 0;
             D_801EC748 = 0;
         }
-        if (D_801E7530[0].unk01 == 0x2B) {
-            D_801E7530[0].unk00 = 0xE;
+        if (gGameState[0].unk01 == 0x2B) {
+            gGameState[0].unk00 = 0xE;
             D_802004E0 = 0;
         }
-        if (D_801EAA44[D_801EAB24].unk11 == 2 && D_801E7530[0].unk11 != 0xF && D_801E7530[0].unk11 != 0x18) {
+        if (gSaveSlots[gSaveSlotIndex].unk11 == 2 && gGameState[0].unk11 != 0xF && gGameState[0].unk11 != 0x18) {
             D_801E747C = 0;
             D_802004E0 = 0;
-            if ((D_801E7530[0].unk54 & 2) &&
-                D_801F94CC < D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].score) {
-                D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].score = D_801F94CC;
-                D_801E7530[0].unk00 = 1;
+            if ((gGameState[0].unk54 & 2) &&
+                D_801F94CC < D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].score) {
+                D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].score = D_801F94CC;
+                gGameState[0].unk00 = 1;
                 D_801E58B4 = 5;
                 D_801E58A8 = 0;
                 D_802004E0 = 0;
@@ -3255,7 +3255,7 @@ void func_80123514(void) {
                 func_80177A14(0x19);
             } else {
                 func_8011FD80();
-                D_801E7530[0].unk00 = 0xF;
+                gGameState[0].unk00 = 0xF;
                 func_8011D88C(1);
             }
         }
@@ -3299,34 +3299,34 @@ void func_801246AC(Plat *o) {
     Vec3f sp28;
     Vec3f *pos;
 
-    if (D_801E7530[0].unk00 != 4) {
+    if (gGameState[0].unk00 != 4) {
         return;
     }
     if (D_802004E0 & 1) {
-        if (o->unk18 == 1 || o->unk18 == 3 || D_801E7530[0].unk01 == 9) {
+        if (o->unk18 == 1 || o->unk18 == 3 || gGameState[0].unk01 == 9) {
             sp18.x = 2.0f;
             sp18.y = 12.0f;
             sp18.z = 0.0f;
-            func_801490AC(&sp18, &sp18, D_801E7628);
+            vec3RotateY(&sp18, &sp18, D_801E7628);
             D_801E7628 += D_801E7624;
-            func_80148D80(&sp28, &o->act.unk34, &sp18, 9.0f);
+            vecXZAddScaled(&sp28, &o->act.unk34, &sp18, 9.0f);
             sp28.y = o->act.unk34.y + 4.0f;
             func_801BB5C4(&sp28, &sp18, 1.0f);
-            func_801492FC(&sp18);
-            func_80148D80(&sp28, &o->act.unk34, &sp18, 9.0f);
+            vecXZNegate(&sp18);
+            vecXZAddScaled(&sp28, &o->act.unk34, &sp18, 9.0f);
             sp28.y = o->act.unk34.y + 4.0f;
             func_801BB5C4(&sp28, &sp18, 1.0f);
         }
     }
-    if (D_801EFCFC == 0 && D_801E7530[0].unk03 == 0 && D_801E7530[0].unk01 != 8 && D_801E7530[0].unk01 != 9 &&
-        D_801EAA44[D_801EAB24].unk12 != D_801EAA44[D_801EAB24].unk13 && o->unk18 != 0xC && o->unk18 != 0x15 &&
-        D_801E7530[0].unk05[o->unk18 - 5] == 0) {
+    if (D_801EFCFC == 0 && gGameState[0].unk03 == 0 && gGameState[0].unk01 != 8 && gGameState[0].unk01 != 9 &&
+        gSaveSlots[gSaveSlotIndex].unk12 != gSaveSlots[gSaveSlotIndex].unk13 && o->unk18 != 0xC && o->unk18 != 0x15 &&
+        gGameState[0].unk05[o->unk18 - 5] == 0) {
         return;
     }
     if (o->unk18 == 0xC || o->unk18 == 0x15 || o->unk18 == 6 || o->unk18 == 8 || o->unk18 == 7 ||
         o->unk18 == 9 || o->unk18 == 10 || o->unk18 == 11 ||
-        (o->unk18 == 0xD && D_801E7530[0].unk01 != 9) || D_801E7530[0].unk01 == 0x2A ||
-        D_801E7530[0].unk01 == 0xE || D_801E7530[0].unk01 == 0xC || D_801E7530[0].unk01 == 0xF) {
+        (o->unk18 == 0xD && gGameState[0].unk01 != 9) || gGameState[0].unk01 == 0x2A ||
+        gGameState[0].unk01 == 0xE || gGameState[0].unk01 == 0xC || gGameState[0].unk01 == 0xF) {
         pos = &D_802902D8.unk34;
     } else {
         pos = &D_8029F978.unk34;
@@ -3335,7 +3335,7 @@ void func_801246AC(Plat *o) {
         if (D_8029F978.unkD8->unk178[0] == o && func_8015C4C8() != 0) {
             func_80173CE8(500);
             D_8029F978.unk58.x = D_8029F978.unk58.y = D_8029F978.unk58.z = 0.0f;
-            if (D_801E7620 == 0 && (D_801E7530[0].unk54 & 1) == 0) {
+            if (D_801E7620 == 0 && (gGameState[0].unk54 & 1) == 0) {
                 if (D_802902D8.unkD4->unk04 != 3) {
                     func_80167604(3);
                     D_8029F468.unk160 = 0;
@@ -3344,43 +3344,43 @@ void func_801246AC(Plat *o) {
                 D_8028F9C8.unk134 = D_8028F8E0.unk34;
                 D_801E7620 = 60;
                 o->unk38->unk50 = 30;
-                func_80178134(func_80147000(4) + 0x10D, &D_802902D8.unk34, 100, 0x80);
+                func_80178134(randInt(4) + 0x10D, &D_802902D8.unk34, 100, 0x80);
                 func_80178134(0x14E, &D_802902D8.unk34, 100, 0x82);
-                D_801E7530[0].unk58 = o;
+                gGameState[0].unk58 = o;
             }
         }
-    } else if (D_801E7530[0].unk01 == 0x2A || D_801E7530[0].unk01 == 8 || o->unk18 == 0xC || o->unk18 == 6 ||
+    } else if (gGameState[0].unk01 == 0x2A || gGameState[0].unk01 == 8 || o->unk18 == 0xC || o->unk18 == 6 ||
                o->unk18 == 7 || o->unk18 == 8 || o->unk18 == 9 || o->unk18 == 10 || o->unk18 == 11 ||
-               D_801E7530[0].unk01 == 0xC || D_801E7530[0].unk01 == 0xF) {
-        if ((D_801E7530[0].unk54 & 1) == 0 && func_80148E48(pos, &o->act.unk34) < o->act.unk30) {
-            if (D_801E7530[0].unk01 == 0xC || D_801E7530[0].unk01 == 0xF) {
+               gGameState[0].unk01 == 0xC || gGameState[0].unk01 == 0xF) {
+        if ((gGameState[0].unk54 & 1) == 0 && vec3Dist(pos, &o->act.unk34) < o->act.unk30) {
+            if (gGameState[0].unk01 == 0xC || gGameState[0].unk01 == 0xF) {
                 if (D_801E7466 == 0) {
                     D_801E7466 = 50;
-                    func_80177A14(D_801E7530[0].unk03 * 4 + 0x20 + func_80147000(2));
-                    D_801E7530[0].unk11 = o->unk18;
+                    func_80177A14(gGameState[0].unk03 * 4 + 0x20 + randInt(2));
+                    gGameState[0].unk11 = o->unk18;
                 }
             } else {
                 func_80128DF8(o->unk18, 1, 1);
             }
         }
-    } else if (D_801E7460 == 0 && (D_801E7530[0].unk54 & 1) == 0 &&
-               func_80148E48(pos, &o->act.unk34) < o->act.unk30) {
-        if (o->unk18 == 0x15 || D_801E7530[0].unk01 == 0x2A || D_801E7530[0].unk01 == 0xE ||
-            (o->unk18 == 0xD && (D_801EAA44[D_801EAB24].unk13 == D_801EAA44[D_801EAB24].unk12 || D_801EFCFC != 0)) ||
+    } else if (D_801E7460 == 0 && (gGameState[0].unk54 & 1) == 0 &&
+               vec3Dist(pos, &o->act.unk34) < o->act.unk30) {
+        if (o->unk18 == 0x15 || gGameState[0].unk01 == 0x2A || gGameState[0].unk01 == 0xE ||
+            (o->unk18 == 0xD && (gSaveSlots[gSaveSlotIndex].unk13 == gSaveSlots[gSaveSlotIndex].unk12 || D_801EFCFC != 0)) ||
             (o->unk18 != 0xD && (func_8015C4C8() != 0 || D_8029F978.unk2C == &D_802902D8))) {
-            if ((o->unk18 == 1 || D_801E7530[0].unk01 == 9) && D_801E7530[0].unk01 != 0x26 &&
-                D_801E7530[0].unk01 != 0xC && D_801E7530[0].unk01 != 0xF) {
-                if (D_801E7530[0].unk01 != 9 || func_8015C4C8() != 0 || D_8029F978.unk2C == &D_802902D8) {
-                    func_80178134(func_80147000(4) + 0x10D, &D_802902D8.unk34, 100, 0x80);
+            if ((o->unk18 == 1 || gGameState[0].unk01 == 9) && gGameState[0].unk01 != 0x26 &&
+                gGameState[0].unk01 != 0xC && gGameState[0].unk01 != 0xF) {
+                if (gGameState[0].unk01 != 9 || func_8015C4C8() != 0 || D_8029F978.unk2C == &D_802902D8) {
+                    func_80178134(randInt(4) + 0x10D, &D_802902D8.unk34, 100, 0x80);
                     D_801E7460 = 10000;
                     func_8018D39C(4);
-                    D_801E7530[0].unk58 = o;
+                    gGameState[0].unk58 = o;
                     func_80173CE8(10000);
                     D_8028FBD8.unk00 = 10000;
                     func_80167604(0x2B);
-                    D_802902D8.unk84.y = func_801496C8(D_8028F8E0.unk78.y + 3.141592654);
+                    D_802902D8.unk84.y = angleWrap(D_8028F8E0.unk78.y + 3.141592654);
                     D_8029F978.unk28 &= ~0x18;
-                    D_801E7530[0].unk11 = o->unk18;
+                    gGameState[0].unk11 = o->unk18;
                 }
             } else {
                 func_80128DF8(o->unk18, 1, 1);
@@ -3390,8 +3390,8 @@ void func_801246AC(Plat *o) {
     if (D_8029F978.unk2C != &D_802902D8 && func_8015C4C8() == 0) {
         if ((o->unk18 == 0xC || o->unk18 == 6 || o->unk18 == 7 || o->unk18 == 8 || o->unk18 == 9 ||
              o->unk18 == 10 || o->unk18 == 11) &&
-            (D_801E7530[0].unk54 & 1) == 0 && D_801EFCFC != 2 &&
-            func_80148E48(&D_8029F978.unk34, &o->act.unk34) < o->act.unk30) {
+            (gGameState[0].unk54 & 1) == 0 && D_801EFCFC != 2 &&
+            vec3Dist(&D_8029F978.unk34, &o->act.unk34) < o->act.unk30) {
             func_801B66D4(0xF, &D_8029F978.unk34, &D_801ED3C4, 0, 0);
             func_801B7764(&D_8029F978.unk34, 5, 0x13);
             D_8029F978.unk34.x = 0.0f;
@@ -3450,7 +3450,7 @@ s32 func_80124F2C(s8 level) {
         return 5;
     }
     if (level == 0x2A) {
-        return D_801E7530[0].unk03;
+        return gGameState[0].unk03;
     }
     return (level < 0x2E) ? 6 : 7;
 }
@@ -3469,18 +3469,18 @@ s32 func_80124F2C(s8 level) {
 s32 func_80124FF8(void) {
     s32 ret;
 
-    if (D_801E7530[0].unk00 == 1) {
+    if (gGameState[0].unk00 == 1) {
         ret = 0;
-    } else if (D_801E7530[0].unk00 == 2) {
+    } else if (gGameState[0].unk00 == 2) {
         ret = 0;
-    } else if (D_801E7530[0].unk00 == 3) {
+    } else if (gGameState[0].unk00 == 3) {
         ret = 0;
-    } else if (D_801E7530[0].unk00 == 7) {
+    } else if (gGameState[0].unk00 == 7) {
         ret = 0;
-    } else if (D_801E7530[0].unk00 == 11) {
+    } else if (gGameState[0].unk00 == 11) {
         ret = 0;
     } else {
-        ret = D_801E7530[0].unk00 != 13;
+        ret = gGameState[0].unk00 != 13;
     }
     return ret;
 }
@@ -3497,7 +3497,7 @@ void func_80125040(void) {
     D_801F83E4.x = 0.0f;
     D_801F83E4.y = sinf(D_801E762C * 3.0f) * 300.0f + 400.0f;
     D_801F83E4.z = sinf(D_801E762C * 2.4) * 400.0f + 1000.0f;
-    func_801490AC(&D_801F83E4, &D_801F83E4, D_801E762C);
+    vec3RotateY(&D_801F83E4, &D_801F83E4, D_801E762C);
     D_801F83F0.x = D_801F83F0.z = 0.0f;
     D_801F83F0.y = sinf(D_801E762C) * 400.0f + 400.0f;
     D_801E762C += 0.005;
@@ -3511,8 +3511,8 @@ void func_80125040(void) {
  * only the first two FP arguments travel in $f12/$f14. */
 void func_8012519C(void) {
     D_801E7630.y = D_801E7630.y + sinf(D_801E7648 * 2.4);
-    func_801490AC(&D_801F83FC, &D_801E7630, D_801E7648);
-    func_801490AC(&D_801F8408, &D_801E763C, D_801E7648);
+    vec3RotateY(&D_801F83FC, &D_801E7630, D_801E7648);
+    vec3RotateY(&D_801F8408, &D_801E763C, D_801E7648);
     D_801E7648 = D_801E7648 + 0.005;
     func_80162EAC(D_801F83FC.x, D_801F83FC.y, D_801F83FC.z, &D_801F8408, &D_801ED3C4, 5, 0);
 }
@@ -3525,7 +3525,7 @@ void func_8012519C(void) {
  * do_jump evaluates both as values, giving bc1t/addiu/addu twice plus an
  * `and` and a `beqz` -- nothing like the ROM's two `bc1f`s.
  *
- * `D_801E7530[0].unk54 |= 1` has to be the member and cannot be a bare
+ * `gGameState[0].unk54 |= 1` has to be the member and cannot be a bare
  * `extern u8 D_801E7584` (which this file once carried beside it): the
  * COMPONENT_REF at a constant address is force_reg'd, giving the ROM's
  * `la $v1` + `lbu 0($v1)` + `ori` + `sb 0($v1)`, where a scalar emits two
@@ -3539,7 +3539,7 @@ void func_80125294(void) {
     Bullet *node;
     f32 v;
 
-    if (D_801E7530[0].unk01 == 40) {
+    if (gGameState[0].unk01 == 40) {
         if (D_801E7470 == 1) {
             func_8010F94C();
             D_801EC7D2 = 0;
@@ -3547,9 +3547,9 @@ void func_80125294(void) {
             D_802902D8.unk26 = 100;
             D_80299960 = 200;
         } else if (D_801E7470 < 20) {
-            D_802902D8.unk34.x = func_80147000(21) - 10;
-            D_802902D8.unk34.y = func_80147000(21) + 240;
-            D_802902D8.unk34.z = func_80147000(21) - 10;
+            D_802902D8.unk34.x = randInt(21) - 10;
+            D_802902D8.unk34.y = randInt(21) + 240;
+            D_802902D8.unk34.z = randInt(21) - 10;
             D_801E7470++;
             return;
         } else if (D_801E7470 == 20) {
@@ -3565,12 +3565,12 @@ void func_80125294(void) {
         }
     }
     if (D_801E7470 == 1) {
-        func_80177A14(D_801E7530[0].unk03 * 4 + 30 + func_80147000(2));
-        func_80145680(0);
-        D_801F8414[0] = (TextEntry *)func_801469E4(160, -32, 0xFF, 0xFF, 0xFF, 0xFF,
-                                      1.0f, 1.0f, 0, D_801EAB54[D_801E7530[0].unk56], 1);
-        D_801F8414[1] = (TextEntry *)func_801469E4(160, 288, 0xFF, 0xFF, 0xFF, 0xFF,
-                                      1.0f, 1.0f, 0, D_801EAB60[D_801E7530[0].unk56], 1);
+        func_80177A14(gGameState[0].unk03 * 4 + 30 + randInt(2));
+        textSetFont(0);
+        D_801F8414[0] = (TextEntry *)textPrint(160, -32, 0xFF, 0xFF, 0xFF, 0xFF,
+                                      1.0f, 1.0f, 0, D_801EAB54[gGameState[0].unk56], 1);
+        D_801F8414[1] = (TextEntry *)textPrint(160, 288, 0xFF, 0xFF, 0xFF, 0xFF,
+                                      1.0f, 1.0f, 0, D_801EAB60[gGameState[0].unk56], 1);
         D_801F841C = 0.0f;
         D_801F8420[0] = -32.0f;
         D_801F8420[1] = 288.0f;
@@ -3600,20 +3600,20 @@ void func_80125294(void) {
         D_801E7470 == 100) {
         D_801E764C = 200;
         func_8014D4D0();
-        D_801E7530[0].unk54 |= 1;
+        gGameState[0].unk54 |= 1;
     }
     if (func_8014D5E0() != 0) {
         D_801E7470 = 0;
         D_801E764C = 0;
         D_801EC7D2 = 0;
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
-        D_801E7530[0].unk0C = 300;
+        gGameState[0].unk0C = 300;
         func_801C0A2C(1, 1);
         while (func_801C0B00(1) != 0) {
         }
         func_8011CD50(1);
         func_8011CAF8();
-        D_801E7530[0].unk00 = 1;
+        gGameState[0].unk00 = 1;
     }
 }
 
@@ -3666,7 +3666,7 @@ void func_8018C700(s16 arg0, s32 arg1);
  * The frame's 0x14 untouched bytes at 0x44($sp) are there without any
  * declaration.
  *
- * func_80147000: nine calls, all with integer constants. */
+ * randInt: nine calls, all with integer constants. */
 void func_80125794(void) {
     Vec3f sp28;
     Vec3f sp38;
@@ -3690,7 +3690,7 @@ void func_80125794(void) {
         func_80160228(&D_802902D8, 1);
         func_8015C350(&D_802902D8.unk9C, &D_802902D8.unk78.x);
     }
-    if (D_801EAA44[D_801EAB24].unk13 == 7) {
+    if (gSaveSlots[gSaveSlotIndex].unk13 == 7) {
         if (D_801E7468 == 0) {
             func_8012AD30(0);
             D_801EEB74 = 150;
@@ -3716,8 +3716,8 @@ void func_80125794(void) {
                     sp38.y = 70.0f;
                     sp38.z = 925.0f;
                     VSUB(&sp28, &sp38, &p->act.unk34);
-                    func_80149568(&sp28);
-                    func_80148D0C(&p->act.unk58, &sp28, 0.5f);
+                    vec3Normalize(&sp28);
+                    vec3AccScaled(&p->act.unk58, &sp28, 0.5f);
                 }
                 p->act.unk78.y += n / 200.0f;
                 func_8015C350(&p->act.unk9C, &p->act.unk78.x);
@@ -3734,18 +3734,18 @@ void func_80125794(void) {
         func_80178760(&D_801F842C);
     }
     if (D_802004E0 == 1) {
-        D_801F8428 = D_801EAA44[D_801EAB24].unk13;
+        D_801F8428 = gSaveSlots[gSaveSlotIndex].unk13;
         D_801F842C.handle = 0;
-        D_801E7530[0].unk55 = 0;
+        gGameState[0].unk55 = 0;
     }
     for (i = 0; i < D_801F8428; i++) {
-        func_8017DBA0(i + 1)->act.unk26 = func_80149724(5.0f, i * 10, D_802004E0) * 30.0f + 110.0f;
+        func_8017DBA0(i + 1)->act.unk26 = sineWave(5.0f, i * 10, D_802004E0) * 30.0f + 110.0f;
     }
-    if (D_801EAA44[D_801EAB24].unk13 < D_801EAA44[D_801EAB24].unk12) {
+    if (gSaveSlots[gSaveSlotIndex].unk13 < gSaveSlots[gSaveSlotIndex].unk12) {
         if (D_8029F978.unk34.z < 500.0f || D_802004E0 >= 0x47) {
             if (D_801EFCFC == 0) {
-                if (D_801E7530[0].unk55 == 0) {
-                    D_801E7530[0].unk55 = 1;
+                if (gGameState[0].unk55 == 0) {
+                    gGameState[0].unk55 = 1;
                     D_8029F978.unk28 &= ~0x19;
                     D_8029F978.unkD8->unk188 = 0;
                     D_8029F978.unkD8->unk000[0] = 0;
@@ -3757,19 +3757,19 @@ void func_80125794(void) {
                     D_8029F468.unk16 = 0;
                 } else {
                     func_80173CE8(2000);
-                    if (D_801EAA44[D_801EAB24].unk13 != D_801EAA44[D_801EAB24].unk12 && func_80147000(10) < 8) {
+                    if (gSaveSlots[gSaveSlotIndex].unk13 != gSaveSlots[gSaveSlotIndex].unk12 && randInt(10) < 8) {
                         sp28.x = 25.0f;
                         sp28.y = 0.0f;
                         sp28.z = 0.0f;
-                        func_801490AC(&sp28, &sp28, func_8017DBA0(10)->unk2C->unk38.y);
+                        vec3RotateY(&sp28, &sp28, func_8017DBA0(10)->unk2C->unk38.y);
                         if (D_801F842C.handle == 0) {
                             func_801785E0(&D_801F842C, 0x3C, 100, &D_801ED3C4, 0x80);
                         } else {
                             D_801F842C.unk04 = 100;
                         }
-                        r = func_80147000(0xA0) + 0x28;
-                        g = func_80147000(0x78) + 0xC3;
-                        b = func_80147000(0xA0) + 0x28;
+                        r = randInt(0xA0) + 0x28;
+                        g = randInt(0x78) + 0xC3;
+                        b = randInt(0xA0) + 0x28;
                         r = MIN(MAX(r, 0), 255);
                         g = MIN(MAX(g, 0), 255);
                         b = MIN(MAX(b, 0), 255);
@@ -3777,9 +3777,9 @@ void func_80125794(void) {
                         sp38.y = sp28.y + func_8017DBA0(10)->act.unk34.y;
                         sp38.z = sp28.z + func_8017DBA0(10)->act.unk34.z;
                         func_80189E78(&sp38, &D_8029F978.unk34, r, g, b, 8, 1, 6, 0.5f, 1.0f);
-                        r = func_80147000(0xA0) + 0x28;
-                        g = func_80147000(0x78) + 0xC3;
-                        b = func_80147000(0xA0) + 0x28;
+                        r = randInt(0xA0) + 0x28;
+                        g = randInt(0x78) + 0xC3;
+                        b = randInt(0xA0) + 0x28;
                         r = MIN(MAX(r, 0), 255);
                         g = MIN(MAX(g, 0), 255);
                         b = MIN(MAX(b, 0), 255);
@@ -3793,8 +3793,8 @@ void func_80125794(void) {
                             func_80178704(&D_801F842C);
                         }
                     }
-                    func_80149318(&sp28, &func_8017DBA0(D_801EAA44[D_801EAB24].unk12)->act.unk34);
-                    if (D_801E7530[0].unk55 == 1) {
+                    vecXZCopy(&sp28, &func_8017DBA0(gSaveSlots[gSaveSlotIndex].unk12)->act.unk34);
+                    if (gGameState[0].unk55 == 1) {
                         sp28.y = 50.0f;
                     } else {
                         sp28.y = -30.0f;
@@ -3804,11 +3804,11 @@ void func_80125794(void) {
                     if (len > D_801E761C) {
                         VSCALE(&D_8029F978.unk58, D_801E761C / len);
                     } else {
-                        D_801E7530[0].unk55++;
-                        if (D_801E7530[0].unk55 == 2) {
-                            func_80178134(func_80147000(4) + 0x10D, &D_802902D8.unk34, 100, 0x80);
+                        gGameState[0].unk55++;
+                        if (gGameState[0].unk55 == 2) {
+                            func_80178134(randInt(4) + 0x10D, &D_802902D8.unk34, 100, 0x80);
                             func_80133998(&D_802902D8, 0x17, 0, 0, 0);
-                            D_802902D8.unk84.y = func_801496C8(D_8028F8E0.unk78.y - 1.570796327);
+                            D_802902D8.unk84.y = angleWrap(D_8028F8E0.unk78.y - 1.570796327);
                             D_802902D8.unkD4->unk04 = 0x29;
                             D_8028FBD8.unk00 = 0x3FF;
                             func_80173CE8(20);
@@ -3819,8 +3819,8 @@ void func_80125794(void) {
                             D_8029F978.unk28 &= ~0x19;
                         } else {
                             D_8029F978.unk34 = sp28;
-                            D_801E7530[0].unk55 = 0;
-                            D_801EAA44[D_801EAB24].unk13++;
+                            gGameState[0].unk55 = 0;
+                            gSaveSlots[gSaveSlotIndex].unk13++;
                             D_8029F978.unk58.x = D_8029F978.unk58.y = D_8029F978.unk58.z = 0.0f;
                             D_8029F978.unkD8->unk058[0].unk1C *= 2.0f;
                             D_801EFCF8 = 0;
@@ -3828,7 +3828,7 @@ void func_80125794(void) {
                             D_8029F978.unk34.y = -5000.0f;
                             D_8029F978.unk34.z = 300.0f;
                             D_8029F978.unk2C = NULL;
-                            p = func_8017DBA0(D_801EAA44[D_801EAB24].unk13);
+                            p = func_8017DBA0(gSaveSlots[gSaveSlotIndex].unk13);
                             p->act.unk34.y = -30.0f;
                             D_801EFCCC = D_8029F978.unk34;
                             D_801EFCFC = 2;
@@ -3898,7 +3898,7 @@ u8    func_801BB710(void);
 
 /* Every frame: the two volumes, then the pause menu if it is up.
  *
- * While the menu is up (or D_801E7530[0].unk54 bit 0) both volumes decay by a
+ * While the menu is up (or gGameState[0].unk54 bit 0) both volumes decay by a
  * tenth a frame; otherwise they ease a tenth of the way to what the options
  * ask for. The menu: build the list on tick 0, let a controller event or B
  * close it, left/right pick a platform on line 1, draw the title and the
@@ -3935,7 +3935,7 @@ u8    func_801BB710(void);
  *    function ever touches (they go if either the platform walk or the A
  *    button's switch is taken out), and the ROM's locals are 40 in all with
  *    buf lowest, at 0x30. Sizes 17 to 24 are one frame; 24 is a CHOICE.
- * Byte-identical: `(u8)D_801E7530[0].unk01 >= 8` for the level test (the ROM
+ * Byte-identical: `(u8)gGameState[0].unk01 >= 8` for the level test (the ROM
  * reads it lbu/sltiu there, 0x80126894; `> 7` alone is lb/slti, 1782);
  * `alpha` as an s32. */
 void func_8012643C(void) {
@@ -3948,9 +3948,9 @@ void func_8012643C(void) {
     s16 y;
     u8 alpha;
 
-    if (D_801EC7D2 != 0 || (D_801E7530[0].unk54 & 1)) {
+    if (D_801EC7D2 != 0 || (gGameState[0].unk54 & 1)) {
         if (D_801E76DC == 0 && D_801F20F0 == 0 && D_801E7470 == 0 &&
-            (D_801EAA44[D_801EAB24].unk11 != 2 || D_801FA754 != 0)) {
+            (gSaveSlots[gSaveSlotIndex].unk11 != 2 || D_801FA754 != 0)) {
             D_801E7658 *= 0.9;
         }
         D_801E765A *= 0.9;
@@ -3967,7 +3967,7 @@ void func_8012643C(void) {
     if (D_801EC7D3 == 0) {
         return;
     }
-    func_80145680(1);
+    textSetFont(1);
     if (D_801E7650 != NULL) {
         func_8014ED9C(D_801E7650);
     }
@@ -3975,17 +3975,17 @@ void func_8012643C(void) {
         func_8014ED9C(D_801E7654);
     }
     if (D_801E765C == 0) {
-        func_8012C2B0(D_801F2198, 0xFF, 8);
+        memFill(D_801F2198, 0xFF, 8);
         D_801F21A1 = 0;
         D_801E7654 = NULL;
         D_801E7650 = NULL;
         D_801F8460 = 1;
         D_801F845C[0] = 0;
-        if (D_801EAA44[D_801EAB24].unk11 == 2 ||
-            (D_801E7530[0].unk01 != 13 && D_801E7530[0].unk01 != 18 && D_801E7530[0].unk01 != 23 &&
-             D_801E7530[0].unk01 != 28 && D_801E7530[0].unk01 != 33 && D_801E7530[0].unk12 == 0 &&
-             D_801E7530[0].unk01 != 14 && D_801E7530[0].unk01 != 19 && D_801E7530[0].unk01 != 24 &&
-             D_801E7530[0].unk01 != 29 && D_801E7530[0].unk01 != 34 && D_801E7530[0].unk01 != 41 &&
+        if (gSaveSlots[gSaveSlotIndex].unk11 == 2 ||
+            (gGameState[0].unk01 != 13 && gGameState[0].unk01 != 18 && gGameState[0].unk01 != 23 &&
+             gGameState[0].unk01 != 28 && gGameState[0].unk01 != 33 && gGameState[0].unk12 == 0 &&
+             gGameState[0].unk01 != 14 && gGameState[0].unk01 != 19 && gGameState[0].unk01 != 24 &&
+             gGameState[0].unk01 != 29 && gGameState[0].unk01 != 34 && gGameState[0].unk01 != 41 &&
              (D_802902D8.unkD8->unk188 != 0 || D_8029F978.unk2C == &D_802902D8) &&
              D_8028FBD8.unk1E == 0 && D_8029F468.unk00 == 0 &&
              (D_801EFCFC != 0 || D_8029F978.unkD8->unk188 != 0 ||
@@ -3995,7 +3995,7 @@ void func_8012643C(void) {
         } else {
             D_801F8458[0] = 0;
         }
-        if (D_801E589C == 0 && (D_801E7530[0].unk01 < 0 || D_801E7530[0].unk01 >= 8)) {
+        if (D_801E589C == 0 && (gGameState[0].unk01 < 0 || gGameState[0].unk01 >= 8)) {
             D_801F8458[1] = 1;
             D_801F845C[D_801F8460++] = 2;
         } else {
@@ -4040,7 +4040,7 @@ void func_8012643C(void) {
         D_801F8450 = 0;
         D_801F8454 = D_8028FBD8.unk508;
     }
-    if (D_801E765C > 6 && D_801E765C < 1000 && func_80128F0C() == 0 && D_801E7530[0].unk01 != 40 &&
+    if (D_801E765C > 6 && D_801E765C < 1000 && func_80128F0C() == 0 && gGameState[0].unk01 != 40 &&
         func_801BB710() != 0) {
         D_801E765C = 1000;
         if (D_801E7650 != NULL) {
@@ -4052,7 +4052,7 @@ void func_8012643C(void) {
         D_801E7667 = 0;
     }
     if (D_801F8450 == 0) {
-        if (D_801E7665 == 1 && D_801F844C >= 2 && D_801EAA44[D_801EAB24].unk11 != 2) {
+        if (D_801E7665 == 1 && D_801F844C >= 2 && gSaveSlots[gSaveSlotIndex].unk11 != 2) {
             if (D_801FAA90[D_80202218].stickX >= 40) {
                 func_801793DC(0xB4, 100, 0x80, 0x80);
                 D_801F8448 = (D_801F8448 + 1) % D_801F844C;
@@ -4107,17 +4107,17 @@ void func_8012643C(void) {
         D_802AA828.unk1C = (D_801F8460 * 0x80 + 0x200) * 4;
     }
     y = D_801F8464;
-    func_80145680(0);
-    func_801469E4(0xA0, y, 0xFF, 0xFF, 0xFF, D_801E7664, 1.0f, 1.0f, 1, D_801EAB48[D_801E7530[0].unk56], 1);
-    func_80145680(1);
+    textSetFont(0);
+    textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, D_801E7664, 1.0f, 1.0f, 1, D_801EAB48[gGameState[0].unk56], 1);
+    textSetFont(1);
     y += 30;
     if (D_801E7665 == 0 && !(D_80201004 & 4)) {
         alpha = D_801E7664 >> 1;
     } else {
         alpha = D_801E7664;
     }
-    func_801469E4(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (D_801E7665 == 0) ? 1.0f : 0.8f,
-                  (D_801E7665 == 0) ? 1.0f : 0.8f, 1, D_801EACE4[0][D_801E7530[0].unk56], 1);
+    textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (D_801E7665 == 0) ? 1.0f : 0.8f,
+                  (D_801E7665 == 0) ? 1.0f : 0.8f, 1, D_801EACE4[0][gGameState[0].unk56], 1);
     y += 20;
     if (D_801F8458[0] != 0) {
         if (D_801F845C[D_801E7665] == 1 && !(D_80201004 & 4)) {
@@ -4125,13 +4125,13 @@ void func_8012643C(void) {
         } else {
             alpha = D_801E7664;
         }
-        k = (D_801EAA44[D_801EAB24].unk11 == 2) ? 4 : 1;
+        k = (gSaveSlots[gSaveSlotIndex].unk11 == 2) ? 4 : 1;
         if (D_801F844C >= 2 && k == 1) {
-            sprintf(buf, "%s %d/%d", D_801EACE4[1][D_801E7530[0].unk56], D_801F8448 + 1, D_801F844C);
+            sprintf(buf, "%s %d/%d", D_801EACE4[1][gGameState[0].unk56], D_801F8448 + 1, D_801F844C);
         } else {
-            sprintf(buf, "%s", D_801EACE4[k][D_801E7530[0].unk56]);
+            sprintf(buf, "%s", D_801EACE4[k][gGameState[0].unk56]);
         }
-        func_801469E4(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (D_801F845C[D_801E7665] == 1) ? 1.0f : 0.8f,
+        textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (D_801F845C[D_801E7665] == 1) ? 1.0f : 0.8f,
                       (D_801F845C[D_801E7665] == 1) ? 1.0f : 0.8f, 1, buf, 1);
         y += 20;
     }
@@ -4141,14 +4141,14 @@ void func_8012643C(void) {
         } else {
             alpha = D_801E7664;
         }
-        if (D_801EAA44[D_801EAB24].unk11 == 2) {
-            func_801469E4(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (D_801F845C[D_801E7665] == 2) ? 1.0f : 0.8f,
-                          (D_801F845C[D_801E7665] == 2) ? 1.0f : 0.8f, 1, D_801EADB0[2][D_801E7530[0].unk56],
+        if (gSaveSlots[gSaveSlotIndex].unk11 == 2) {
+            textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (D_801F845C[D_801E7665] == 2) ? 1.0f : 0.8f,
+                          (D_801F845C[D_801E7665] == 2) ? 1.0f : 0.8f, 1, D_801EADB0[2][gGameState[0].unk56],
                           1);
         } else {
-            func_801469E4(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (D_801F845C[D_801E7665] == 2) ? 1.0f : 0.8f,
+            textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (D_801F845C[D_801E7665] == 2) ? 1.0f : 0.8f,
                           (D_801F845C[D_801E7665] == 2) ? 1.0f : 0.8f, 1,
-                          D_801EACE4[2][D_801E7530[0].unk56], 1);
+                          D_801EACE4[2][gGameState[0].unk56], 1);
         }
         y += 20;
     }
@@ -4157,8 +4157,8 @@ void func_8012643C(void) {
     } else {
         alpha = D_801E7664;
     }
-    func_801469E4(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (D_801F845C[D_801E7665] == 3) ? 1.0f : 0.8f,
-                  (D_801F845C[D_801E7665] == 3) ? 1.0f : 0.8f, 1, D_801EACE4[3][D_801E7530[0].unk56], 1);
+    textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (D_801F845C[D_801E7665] == 3) ? 1.0f : 0.8f,
+                  (D_801F845C[D_801E7665] == 3) ? 1.0f : 0.8f, 1, D_801EACE4[3][gGameState[0].unk56], 1);
     if (D_801FAA90[D_80202218].unk036[3] != 0 && D_801E765C > 12 && D_801E765C < 1000) {
         D_801E765C = 1000;
         D_801E7667 = 0;
@@ -4179,11 +4179,11 @@ void func_8012643C(void) {
             D_801E765C = 1000;
             break;
         case 1:
-            if (D_801EAA44[D_801EAB24].unk11 == 2) {
+            if (gSaveSlots[gSaveSlotIndex].unk11 == 2) {
                 if (D_801E7667 != 0) {
                     if (D_801E7667 == 1) {
                         D_801E765C = 1000;
-                        D_80290188[2] = D_801E7500[D_801EAA44[D_801EAB24].unk11].unk00;
+                        D_80290188[2] = D_801E7500[gSaveSlots[gSaveSlotIndex].unk11].unk00;
                         D_80290188[3] = 3;
                         func_80128DF8(0x18, 1, 0);
                         D_80299398 = 0;
@@ -4281,7 +4281,7 @@ void func_8012643C(void) {
         D_802AA828.unk1C -= (D_801F8460 * 0x80 + 0x200) * 4 / 6;
         D_801E7664 = 0;
         D_801F21A1 = 0;
-        func_8012C2B0(D_801F2198, 0xFF, 8);
+        memFill(D_801F2198, 0xFF, 8);
     }
     if (D_801E765C == 1012) {
         D_801EC7D3 = 0;
@@ -4312,10 +4312,10 @@ void func_8012643C(void) {
         }
     } else {
         if (D_801E7650 != NULL) {
-            D_801E7650->unk10 = y + func_80149724(1.0f, D_80201004 / 2, 0) * 6.0f;
+            D_801E7650->unk10 = y + sineWave(1.0f, D_80201004 / 2, 0) * 6.0f;
         }
         if (D_801E7654 != NULL) {
-            D_801E7654->unk10 = y + func_80149724(1.0f, D_80201004 / 2, 0) * 6.0f;
+            D_801E7654->unk10 = y + sineWave(1.0f, D_80201004 / 2, 0) * 6.0f;
         }
         if (D_801F845C[D_801E7665] == 2) {
             if (D_801E7650 != NULL) {
@@ -4360,7 +4360,7 @@ void func_8012643C(void) {
             func_801793DC(0xB3, 100, 0x80, 0x80);
         }
     }
-    func_80145680(0);
+    textSetFont(0);
 }
 
 /* End-of-level bookkeeping: beat the level's best time if the run counts,
@@ -4370,28 +4370,28 @@ s32 func_8012801C(void) {
     s32 ret;
 
     ret = 0;
-    if (D_801F94CC < D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].score) {
-        if (D_801E7530[0].unk54 & 2) {
-            D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].score = D_801F94CC;
-            D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].name[0] = D_801FA9A8[0];
-            D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].name[1] = D_801FA9A8[1];
-            D_801E6790[D_801E6910[D_801E7530[0].unk02].unk2C].name[2] = D_801FA9A8[2];
+    if (D_801F94CC < D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].score) {
+        if (gGameState[0].unk54 & 2) {
+            D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].score = D_801F94CC;
+            D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].name[0] = D_801FA9A8[0];
+            D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].name[1] = D_801FA9A8[1];
+            D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].name[2] = D_801FA9A8[2];
         }
     }
-    if (D_801E7530[0].unk54 & 2) {
-        D_801EAA44[D_801EAB24].unk04 |= 1 << D_801E6910[D_801E7530[0].unk02].unk2C;
+    if (gGameState[0].unk54 & 2) {
+        gSaveSlots[gSaveSlotIndex].unk04 |= 1 << D_801E6910[gGameState[0].unk02].unk2C;
         if (D_80290188[1] >= D_80299394[1] && D_80299394[1] > 0) {
-            D_801EAA44[D_801EAB24].unk08 |= 1 << D_801E6910[D_801E7530[0].unk02].unk2C;
+            gSaveSlots[gSaveSlotIndex].unk08 |= 1 << D_801E6910[gGameState[0].unk02].unk2C;
             ret = 1;
         }
     }
     D_80299394[0] = D_80299394[1];
     D_80299394[1] = 0;
-    D_801EAA44[D_801EAB24].unk0C = D_80290188[0] + D_80290188[1] * 10;
-    func_801335A8(ret);
-    func_80132C04();
-    func_80132B5C();
-    func_80132DA8();
+    gSaveSlots[gSaveSlotIndex].unk0C = D_80290188[0] + D_80290188[1] * 10;
+    saveRecordSlot(ret);
+    saveStoreTimes();
+    saveStoreScores();
+    saveStoreChecksums();
     return ret;
 }
 
@@ -4447,7 +4447,7 @@ void func_801282BC(void) {
         func_8014F510(0);
         drainSceneList();
         func_8014D548();
-        func_80145680(1);
+        textSetFont(1);
     }
     D_801E747C = D_801E747C + 1;
     if (D_801EC7D8 == 0) {
@@ -4479,11 +4479,11 @@ void func_801282BC(void) {
 
 
 
-/* The language select screen (three flags; D_801E7530[0].unk56 is the
+/* The language select screen (three flags; gGameState[0].unk56 is the
  * language). With osTvType non-zero it picks language 0 and leaves at once.
  * Otherwise the first tick loads the three flag models and the backdrop;
  * left/right move the selection with a five-tick repeat delay; the selected
- * flag swings (func_80149724) and the others ease their z rotation back to 0
+ * flag swings (sineWave) and the others ease their z rotation back to 0
  * by at most 0.1 a tick, the short way round; a press, or 400 ticks, starts
  * the ten-tick exit.
  *
@@ -4491,7 +4491,7 @@ void func_801282BC(void) {
  *  - the stick is Pad190's x, at +0 of the record based at 0x801FAA90 (lh at
  *    0x8012892C). That is what re-based this file's Pad190 from 0x801FAA92.
  *  - the easing is `x = x -/+ MIN(f() / 2.0f, 0.1)` with the macro's double
- *    evaluation: the ROM calls func_8014944C in the test and again in the
+ *    evaluation: the ROM calls angleDist in the test and again in the
  *    taken arm (0x80128B38, 0x80128B98), loads x once ahead of the compare
  *    and has the add/sub in both arms. Cross-jumping merges the four
  *    statements into the two tails at 0x80128B14 and 0x80128B94.
@@ -4507,8 +4507,8 @@ void func_8012860C(void) {
     Actor *a;
 
     if (D_80000300 != 0) {
-        D_801E7530[0].unk56 = 0;
-        D_801E7530[0].unk00 = 1;
+        gGameState[0].unk56 = 0;
+        gGameState[0].unk00 = 1;
         D_80201004 = 0;
         D_802004E0 = 0;
         func_8012BEE0();
@@ -4516,7 +4516,7 @@ void func_8012860C(void) {
     }
     if (D_802004E0 == 0) {
         D_801E7678 = 0;
-        D_801E7530[0].unk56 = 0;
+        gGameState[0].unk56 = 0;
         func_80155A44("sellang");
         func_8014F510(0);
         func_8014F510(2);
@@ -4534,10 +4534,10 @@ void func_8012860C(void) {
             func_80133998(D_80269F40[i], 0, 1, 0, 0);
             D_80269F40[i]->unkDC->unk4C = i * 10;
         }
-        D_801F6098 = func_8013FCDC(0x70, 1, "Backdrop");
+        D_801F6098 = jalloc(0x70, 1, "Backdrop");
         D_801F6098->unk6C = D_801F6098->unk6D = D_801F6098->unk6E = D_801F6098->unk6F = 0xFF;
         func_8014AA20(D_801F6098);
-        func_8014FCF8(&D_801F6098->unk48, func_80139CA0("backgr.bmp"), 1);
+        func_8014FCF8(&D_801F6098->unk48, crcString("backgr.bmp"), 1);
         D_801F6098->unk58 = 0x400;
         D_801F6098->unk5A = 0x400;
         D_801ED400.r = 0;
@@ -4557,16 +4557,16 @@ void func_8012860C(void) {
     if (D_801FAA90[D_80202218].stickX >= 51) {
         if (D_801E7674 == 0) {
             D_801E7674 = 5;
-            if (D_801E7530[0].unk56 < 2) {
-                D_801E7530[0].unk56++;
+            if (gGameState[0].unk56 < 2) {
+                gGameState[0].unk56++;
                 func_801793DC(0xD4, 0x80, 0x78, 0x78);
             }
         }
     } else if (D_801FAA90[D_80202218].stickX < -50) {
         if (D_801E7674 == 0) {
             D_801E7674 = 5;
-            if (D_801E7530[0].unk56 > 0) {
-                D_801E7530[0].unk56--;
+            if (gGameState[0].unk56 > 0) {
+                gGameState[0].unk56--;
                 func_801793DC(0xD4, 0x80, 0x78, 0x78);
             }
         }
@@ -4577,25 +4577,25 @@ void func_8012860C(void) {
         D_801E7674--;
     }
     for (i = 0; i < 3; i++) {
-        if (i == D_801E7530[0].unk56) {
+        if (i == gGameState[0].unk56) {
             D_80269F40[i]->unk26 = 100;
-            D_80269F40[i]->unk78.z = func_80149724(D_801E766C, D_802004E0, 0) / D_801E7670;
+            D_80269F40[i]->unk78.z = sineWave(D_801E766C, D_802004E0, 0) / D_801E7670;
         } else {
             D_80269F40[i]->unk26 = 50;
             a = D_80269F40[i];
-            if (func_8014944C(a->unk78.z, 0.0f) <= 0.01) {
+            if (angleDist(a->unk78.z, 0.0f) <= 0.01) {
                 a->unk78.z = 0.0f;
             } else if (a->unk78.z < 0.0f) {
                 if (-a->unk78.z > 3.141592654) {
-                    a->unk78.z = a->unk78.z - MIN(func_8014944C(a->unk78.z, 0.0f) / 2.0f, 0.1);
+                    a->unk78.z = a->unk78.z - MIN(angleDist(a->unk78.z, 0.0f) / 2.0f, 0.1);
                 } else {
-                    a->unk78.z = a->unk78.z + MIN(func_8014944C(a->unk78.z, 0.0f) / 2.0f, 0.1);
+                    a->unk78.z = a->unk78.z + MIN(angleDist(a->unk78.z, 0.0f) / 2.0f, 0.1);
                 }
             } else if (a->unk78.z > 0.0f) {
                 if (a->unk78.z > 3.141592654) {
-                    a->unk78.z = a->unk78.z + MIN(func_8014944C(a->unk78.z, 0.0f) / 2.0f, 0.1);
+                    a->unk78.z = a->unk78.z + MIN(angleDist(a->unk78.z, 0.0f) / 2.0f, 0.1);
                 } else {
-                    a->unk78.z = a->unk78.z - MIN(func_8014944C(a->unk78.z, 0.0f) / 2.0f, 0.1);
+                    a->unk78.z = a->unk78.z - MIN(angleDist(a->unk78.z, 0.0f) / 2.0f, 0.1);
                 }
             }
         }
@@ -4610,15 +4610,15 @@ void func_8012860C(void) {
     }
     if (D_801E7678 == 1010 || D_801EC749 == 0) {
         if (D_80000300 != 0) {
-            D_801E7530[0].unk56 = 0;
+            gGameState[0].unk56 = 0;
         }
         for (i = 0; i < 3; i++) {
             func_8014AAB8(&D_801F9370[i]);
         }
         func_8010F94C();
         func_8011CAF8();
-        func_80141720(&D_801F6098);
-        D_801E7530[0].unk00 = 1;
+        jfree(&D_801F6098);
+        gGameState[0].unk00 = 1;
         D_80201004 = 0;
         D_802004E0 = 0;
         func_8012BEE0();
@@ -4638,13 +4638,13 @@ s32 func_80128D34(void) {
     ret = 0;
     if (D_80297BEC & 0x2000000) {
         ret = 1;
-    } else if (D_801EAA44[D_801EAB24].unk11 != 0) {
-        shift = (D_801E7530[0].unk03 - 1) * 5;
-        if ((D_801EAA44[D_801EAB24].unk04 >> (shift + 4)) & 1) {
+    } else if (gSaveSlots[gSaveSlotIndex].unk11 != 0) {
+        shift = (gGameState[0].unk03 - 1) * 5;
+        if ((gSaveSlots[gSaveSlotIndex].unk04 >> (shift + 4)) & 1) {
             ret = 1;
-        } else if (((D_801EAA44[D_801EAB24].unk08 >> shift) & 1) &&
-                   ((D_801EAA44[D_801EAB24].unk08 >> (shift + 1)) & 1) &&
-                   ((D_801EAA44[D_801EAB24].unk08 >> (shift + 2)) & 1)) {
+        } else if (((gSaveSlots[gSaveSlotIndex].unk08 >> shift) & 1) &&
+                   ((gSaveSlots[gSaveSlotIndex].unk08 >> (shift + 1)) & 1) &&
+                   ((gSaveSlots[gSaveSlotIndex].unk08 >> (shift + 2)) & 1)) {
             ret = 1;
         }
     }
@@ -4660,13 +4660,13 @@ s32 func_80128D34(void) {
  * a ternary is not needed. `|= 2` and `|= 3` are indistinguishable here,
  * since combine folds (x|1)|2 to ori x,3. */
 void func_80128DF8(s32 arg0, s32 arg1, s32 arg2) {
-    if ((D_801E7530[0].unk54 & 1) == 0 || arg0 == 15) {
-        D_801E7530[0].unk54 |= 1;
+    if ((gGameState[0].unk54 & 1) == 0 || arg0 == 15) {
+        gGameState[0].unk54 |= 1;
         if (arg2 != 0) {
-            D_801E7530[0].unk54 |= 2;
+            gGameState[0].unk54 |= 2;
         }
-        D_801E7530[0].unk11 = arg0;
-        if (D_801E7530[0].unk0E == 0) {
+        gGameState[0].unk11 = arg0;
+        if (gGameState[0].unk0E == 0) {
             func_8014D4D0();
         }
         D_801E746C = 0;
@@ -4694,8 +4694,8 @@ void func_80128DF8(s32 arg0, s32 arg1, s32 arg2) {
 s32 func_80128F0C(void) {
     s32 ret = 0;
 
-    if (D_801E7530[0].unk01 == 0xE || D_801E7530[0].unk01 == 0x13 || D_801E7530[0].unk01 == 0x18 ||
-        D_801E7530[0].unk01 == 0x1D || D_801E7530[0].unk01 == 0x22 || D_801E7530[0].unk01 == 0x29) {
+    if (gGameState[0].unk01 == 0xE || gGameState[0].unk01 == 0x13 || gGameState[0].unk01 == 0x18 ||
+        gGameState[0].unk01 == 0x1D || gGameState[0].unk01 == 0x22 || gGameState[0].unk01 == 0x29) {
         ret = 1;
     }
     return ret;
@@ -4717,7 +4717,7 @@ extern f32    D_801E7688;
 extern s32    D_801E768C;
 void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 void func_801AE348(Vec3f *pos);
-void func_801499EC(Vec3f *dst, Vec3f *src, Quat *q);
+void vec3RotateAxisAngle(Vec3f *dst, Vec3f *src, Quat *q);
 
 /* The ending, one call a frame, keyed on the animation time `t` of the first
  * actor in the list (its ActAnim.unk4C). When that animation reports done
@@ -4740,13 +4740,13 @@ void func_801499EC(Vec3f *dst, Vec3f *src, Quat *q);
  *    and 0x80101810), the s16 ones a bare trunc.w.d.
  *  - the scene list's drain is drainSceneList(): the four-word head at
  *    0x801290E4 and the slot at 0x38($sp).
- *  - sp28 is a Quat: its w (0x34($sp)) is the angle func_801499EC turns
+ *  - sp28 is a Quat: its w (0x34($sp)) is the angle vec3RotateAxisAngle turns
  *    sp18 by.
  * The read of D_8026A148.sentinel.unk00->unkDC at 0x801291F8 is reached with a
  * null head when the list is empty; the test above it guards only the
  * white-out (the ROM: `beqz $v0` at 0x80129194 lands on the `lw 0xDC($v0)`).
  *
- * func_80147000: seven calls, all with integer constants (30, 9, 19). */
+ * randInt: seven calls, all with integer constants (30, 9, 19). */
 void func_80128F74(void) {
     Vec3f sp18;
     Quat sp28;
@@ -4774,8 +4774,8 @@ void func_80128F74(void) {
                 }
             }
             D_802892D8.sentinel.next->unk0C.y = -8000.0f;
-            D_801F8478 = func_8013FCDC(0x70, 1, "Backdrop");
-            func_8014FCF8(&D_801F8478->unk48, func_80139CA0("wizend2.bmp"), 1);
+            D_801F8478 = jalloc(0x70, 1, "Backdrop");
+            func_8014FCF8(&D_801F8478->unk48, crcString("wizend2.bmp"), 1);
             D_801F8478->unk6C = D_801F8478->unk6D = D_801F8478->unk6E = 0xFF;
             D_801F8478->unk58 = 0x400;
             D_801F8478->unk5A = 0x400;
@@ -4798,7 +4798,7 @@ void func_80128F74(void) {
     t = D_8026A148.sentinel.unk00->unkDC->unk4C;
     if (t > 200.0f && t < 260.0f) {
         VSUB(&sp18, &D_801E76B0[0].unk0C, &D_801E76B0[0].unk00);
-        if (func_80147000(30) < 20) {
+        if (randInt(30) < 20) {
             func_801A41B4(&D_801E76B0[0].unk00, &sp18, 6, 3.0f, 2.0f);
         } else {
             func_801A41B4(&D_801E76B0[0].unk00, &sp18, 0x11, 2.0f, 1.5f);
@@ -4811,8 +4811,8 @@ void func_80128F74(void) {
         if (D_802004E0 & 1) {
             sp18 = D_801E76B0[0].unk00;
             sp18.y -= 14.0f;
-            sp18.x += func_80147000(9) - 4;
-            sp18.z += func_80147000(9) - 4;
+            sp18.x += randInt(9) - 4;
+            sp18.z += randInt(9) - 4;
             func_801B66D4(0, &sp18, &D_801ED3C4, 0, 0);
         }
     }
@@ -4821,7 +4821,7 @@ void func_80128F74(void) {
         D_801F8468 = func_801AA5BC(7);
         D_801F8468->act.unk34 = D_801E76B0[1].unk00;
         VSUB(&D_801F8468->act.unk58, &D_801E76B0[0].unk00, &D_801F8468->act.unk34);
-        func_80149568(&D_801F8468->act.unk58);
+        vec3Normalize(&D_801F8468->act.unk58);
         VSCALE(&D_801F8468->act.unk58, 7.0f);
         func_801A96A8(D_801F8468, 0, 0);
         D_801F8468->sub[0].unk1D = 0xFF;
@@ -4841,12 +4841,12 @@ void func_80128F74(void) {
             func_801A8EF8(D_801F8468);
             D_801F8468 = NULL;
         } else {
-            func_80149568(&sp28.xyz);
+            vec3Normalize(&sp28.xyz);
             sp28.w = D_802004E0 / D_801E7680;
             sp18.x = 6.0f;
             sp18.y = 0.0f;
             sp18.z = 0.0f;
-            func_801499EC(&sp18, &sp18, &sp28);
+            vec3RotateAxisAngle(&sp18, &sp18, &sp28);
             VSCALE(&sp28.xyz, D_801E7684);
             VADD(&D_801F846C, &D_801F846C, &sp28.xyz);
             VADD(&D_801F8468->act.unk34, &D_801F846C, &sp18);
@@ -4855,13 +4855,13 @@ void func_80128F74(void) {
     if (t > 520.0f && t < 570.0f) {
         if ((D_802004E0 & 1) == 0) {
             if (t < 555.0f) {
-                sp18.x = (func_80147000(9) - 4) / 5.0f;
+                sp18.x = (randInt(9) - 4) / 5.0f;
                 sp18.y = 2.0f;
-                sp18.z = (func_80147000(9) - 4) / 5.0f;
+                sp18.z = (randInt(9) - 4) / 5.0f;
             } else {
                 sp18.x = -1.5f;
                 sp18.y = 0.2f;
-                sp18.z = (func_80147000(9) - 4) / 7.0f;
+                sp18.z = (randInt(9) - 4) / 7.0f;
             }
             pcl = func_801B66D4(1, &D_801E76B0[1].unk00, &sp18, 0, 0);
             if (pcl != NULL) {
@@ -4883,9 +4883,9 @@ void func_80128F74(void) {
     if (t < 200.0f) {
         for (i = 2; i < 9; i++) {
             if (D_802004E0 & 1) {
-                sp18.x = D_801E76B0[i].unk00.x + func_80147000(19) - 9.0f;
-                sp18.y = D_801E76B0[i].unk00.y + func_80147000(19) - 9.0f;
-                sp18.z = D_801E76B0[i].unk00.z + func_80147000(19) - 9.0f;
+                sp18.x = D_801E76B0[i].unk00.x + randInt(19) - 9.0f;
+                sp18.y = D_801E76B0[i].unk00.y + randInt(19) - 9.0f;
+                sp18.z = D_801E76B0[i].unk00.z + randInt(19) - 9.0f;
                 func_801B66D4(10, &sp18, &D_801ED3C4, 0, 0);
             }
         }
@@ -5115,7 +5115,7 @@ s32 D_801E752C = 0;
 
 /* The game's state record, read by some thirty files (include/structs.h's
  * Unk801E7530): mode 1 at start. */
-Unk801E7530 D_801E7530[1] = {
+Unk801E7530 gGameState[1] = {
     { 1, -1, -1, 0, 0, { 0, 0, 0, 0, 0, 0, 0 }, 0, 0, 0, 0, 0,
       "",
       0, 0, 0, 0, 0, 0 },
@@ -5204,7 +5204,7 @@ s16 D_801E76A4 = 0;
  * sparks along joints 3..9.
  *
  * What the ROM decided:
- *  - the two smoke sizes are `(D_802004E0 * 3 - K + func_80147000(0x38)) / 2`
+ *  - the two smoke sizes are `(D_802004E0 * 3 - K + randInt(0x38)) / 2`
  *    in that order of terms. Five orders were built: with the call first, or
  *    the constant last, fold moves the constant onto the other operand
  *    (767..777/783).
@@ -5226,7 +5226,7 @@ s16 D_801E76A4 = 0;
  * The frame has 0x18 untouched bytes at 0x40($sp); they are there without any
  * declaration (slots cc1 allocates itself).
  *
- * func_80147000: twenty calls, all with integer constants. */
+ * randInt: twenty calls, all with integer constants. */
 void func_80129AFC(void) {
     Vec3f sp30;
     Actor *a = D_8026A148.sentinel.unk00;
@@ -5245,15 +5245,15 @@ void func_80129AFC(void) {
             D_801F847C->a -= 25;
         }
         if (--D_801E76A4 == 0) {
-            func_80145CEC(D_801F847C);
+            textQueueRemove(D_801F847C);
             return;
         }
     } else {
         for (i = 0; D_801E743C[i].unk00 != 0; i++) {
             if (func_801A2944(D_801E743C[i].unk00, a) != 0) {
                 func_8014D61C(0xFF, 0xFF, 0xFF, 0x118, 1);
-                D_801F847C = func_801469E4(0xA0, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 0,
-                                           D_801EAC68[i][D_801E7530[0].unk56], 1);
+                D_801F847C = textPrint(0xA0, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 0,
+                                           D_801EAC68[i][gGameState[0].unk56], 1);
                 D_801E76A4 = D_801E743C[i].unk02 + 10;
             }
         }
@@ -5268,7 +5268,7 @@ void func_80129AFC(void) {
         D_801ED400.min = 0x3D4;
         D_8028D7E0 = D_801ED400;
         D_801EC7DA = 3000;
-        func_8014FCF8(&D_8028F350.sentinel.next->unk48, func_80139CA0("hubevil.bmp"), 1);
+        func_8014FCF8(&D_8028F350.sentinel.next->unk48, crcString("hubevil.bmp"), 1);
         D_8028F350.sentinel.next->unk48->unk0E--;
     }
     if (D_802004E0 >= 0x35C && D_802004E0 <= 0x36C) {
@@ -5280,7 +5280,7 @@ void func_80129AFC(void) {
             sp30.x = 0.707f;
             sp30.y = -0.707f;
             sp30.z = 0.0f;
-            func_80148CC8(&D_801F8480[0]->act.unk34, &D_801E76B0[2].unk00, &sp30, (0x36B - D_802004E0) * 4);
+            vec3AddScaled(&D_801F8480[0]->act.unk34, &D_801E76B0[2].unk00, &sp30, (0x36B - D_802004E0) * 4);
         }
     }
     if (D_802004E0 >= 0x152 && D_802004E0 <= 0x1A4) {
@@ -5289,17 +5289,17 @@ void func_80129AFC(void) {
             m->act.unk34.x = -25.0f;
             m->act.unk34.y = -40.0f;
             m->act.unk34.z = 0.0f;
-            m->act.unk34.x += func_80147000(0x19) - 12;
-            m->act.unk34.z += func_80147000(0x19) - 12;
+            m->act.unk34.x += randInt(0x19) - 12;
+            m->act.unk34.z += randInt(0x19) - 12;
             m->act.unk58.x = 0.0f;
-            m->act.unk58.y = func_80147000(4) + 4;
+            m->act.unk58.y = randInt(4) + 4;
             m->act.unk58.z = 0.0f;
             func_801A96A8(m, 0, 0);
-            m->sub[0].unk24.desc.unk08 = (D_802004E0 * 3 - 0x3DE + func_80147000(0x38)) / 2;
-            m->sub[0].unk24.desc.unk0A = (D_802004E0 * 3 - 0x366 + func_80147000(0x38)) / 2;
-            m->sub[0].unk1D = D_801E76A0[0] + func_80147000(0x28);
+            m->sub[0].unk24.desc.unk08 = (D_802004E0 * 3 - 0x3DE + randInt(0x38)) / 2;
+            m->sub[0].unk24.desc.unk0A = (D_802004E0 * 3 - 0x366 + randInt(0x38)) / 2;
+            m->sub[0].unk1D = D_801E76A0[0] + randInt(0x28);
             m->sub[0].unk1E = D_801E76A0[1];
-            m->sub[0].unk1F = D_801E76A0[2] + func_80147000(0x28);
+            m->sub[0].unk1F = D_801E76A0[2] + randInt(0x28);
             func_801A8E54(m);
         }
     }
@@ -5316,14 +5316,14 @@ void func_80129AFC(void) {
             m->act.unk34.x = -25.0f;
             m->act.unk34.y = -40.0f;
             m->act.unk34.z = 0.0f;
-            m->act.unk58.x = func_80147000(10) - 5;
-            m->act.unk58.y = func_80147000(4) + 7;
-            m->act.unk58.z = func_80147000(10) - 5;
+            m->act.unk58.x = randInt(10) - 5;
+            m->act.unk58.y = randInt(4) + 7;
+            m->act.unk58.z = randInt(10) - 5;
             func_801A96A8(m, 0, 0);
-            m->sub[0].unk24.desc.unk08 = (func_80147000(0x100) + 0xD4) / 3;
-            m->sub[0].unk24.desc.unk0A = (func_80147000(0x38) + 0x100) / 3;
-            m->sub[1].unk24.desc.unk08 = (func_80147000(0x100) + 0xD4) / 3;
-            m->sub[1].unk24.desc.unk0A = (func_80147000(0x38) + 0x100) / 3;
+            m->sub[0].unk24.desc.unk08 = (randInt(0x100) + 0xD4) / 3;
+            m->sub[0].unk24.desc.unk0A = (randInt(0x38) + 0x100) / 3;
+            m->sub[1].unk24.desc.unk08 = (randInt(0x100) + 0xD4) / 3;
+            m->sub[1].unk24.desc.unk0A = (randInt(0x38) + 0x100) / 3;
             func_801A8E54(m);
         }
     }
@@ -5367,9 +5367,9 @@ void func_80129AFC(void) {
     }
     for (i = 3; i < 10; i++) {
         if (D_802004E0 & 1) {
-            sp30.x = D_801E76B0[i].unk00.x + func_80147000(19) - 9.0f;
-            sp30.y = D_801E76B0[i].unk00.y + func_80147000(19) - 9.0f;
-            sp30.z = D_801E76B0[i].unk00.z + func_80147000(19) - 9.0f;
+            sp30.x = D_801E76B0[i].unk00.x + randInt(19) - 9.0f;
+            sp30.y = D_801E76B0[i].unk00.y + randInt(19) - 9.0f;
+            sp30.z = D_801E76B0[i].unk00.z + randInt(19) - 9.0f;
             pcl = func_801B66D4(10, &sp30, &D_801ED3C4, 0, 0);
             if (pcl != NULL) {
                 if (a->unkDC->unk4C > 373.0f && a->unkDC->unk4C < 424.0f) {
@@ -5417,7 +5417,7 @@ void func_8012A77C(s32 score) {
     s32 rank = 7;
 
     for (i = 0; i < 6; i++) {
-        if (score >= D_801EA9E4[i].score) {
+        if (score >= gHiScores[i].score) {
             rank = i;
             break;
         }
@@ -5425,12 +5425,12 @@ void func_8012A77C(s32 score) {
 
     if (rank < 7) {
         for (i = 5; i > rank; i--) {
-            D_801EA9E4[i] = D_801EA9E4[i - 1];
+            gHiScores[i] = gHiScores[i - 1];
         }
-        D_801EA9E4[rank].score = score;
-        sprintf(D_801EA9E4[rank].name, D_801FA9A8);
-        func_80132B5C();
-        func_80132DA8();
+        gHiScores[rank].score = score;
+        sprintf(gHiScores[rank].name, D_801FA9A8);
+        saveStoreScores();
+        saveStoreChecksums();
     }
 }
 
@@ -5523,7 +5523,7 @@ s32 func_8012AC54(s32 level) {
         if (level == 10) {
             return 1;
         }
-        if ((D_801EAA44[i].unk04 >> D_801E6910[level].unk2C) & 1) {
+        if ((gSaveSlots[i].unk04 >> D_801E6910[level].unk2C) & 1) {
             return 1;
         }
     }

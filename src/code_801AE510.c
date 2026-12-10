@@ -239,7 +239,7 @@ f32 D_801F1AD0 = 20.0f;
 f32 D_801F1AD4 = 2.0f;
 /* The periods of the three colour channels of the circling particle. An
  * array of three and not three scalars: with three scalars the loads for
- * the first func_80149724 are scheduled above the four `sh` stores through
+ * the first sineWave are scheduled above the four `sh` stores through
  * the particle and the last store lands in the call's delay slot; as
  * elements of one array they stay behind the stores, as in the ROM
  * (0x801AF4B8..0x801AF4E4).
@@ -280,8 +280,8 @@ void func_801B3408(void);
 void func_801B0DDC(void);
 void func_801B3EF4(f32 arg0, f32 arg1, f32 arg2);
 int sprintf(char *dst, const char *fmt, ...);
-s32 func_80139CA0(char *name);
-void func_801489F0(Quat *dst, Quat *src);
+s32 crcString(char *name);
+void quatToAxisAngle(Quat *dst, Quat *src);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -321,9 +321,9 @@ void func_801AE510(void) {
     Quat q;
     s32 i;
 
-    if (D_801EAA44[D_801EAB24].unk11 == 0) {
+    if (gSaveSlots[gSaveSlotIndex].unk11 == 0) {
         D_8029F468.unk163 = 4;
-    } else if (D_801EAA44[D_801EAB24].unk11 == 1) {
+    } else if (gSaveSlots[gSaveSlotIndex].unk11 == 1) {
         D_8029F468.unk163 = 3;
     } else {
         D_8029F468.unk163 = 2;
@@ -349,24 +349,24 @@ void func_801AE510(void) {
     D_8029F5D8[3].unkAC.xyz.z = 0.308204f;
     D_8029F5D8[3].unkAC.w = 0.900012f;
     for (i = 0; i < 4; i++) {
-        func_801489F0(&q, &D_8029F5D8[i].unkAC);
-        func_80149568(&q.xyz);
-        func_80148C3C(&D_8029F5D8[i].unkAC, &q);
+        quatToAxisAngle(&q, &D_8029F5D8[i].unkAC);
+        vec3Normalize(&q.xyz);
+        axisAngleToQuat(&D_8029F5D8[i].unkAC, &q);
     }
     sprintf(name, "newball2.bmp");
-    func_8014FCF8((void **)&D_8029F440[0], func_80139CA0(name), 1);
+    func_8014FCF8((void **)&D_8029F440[0], crcString(name), 1);
     sprintf(name, "bowling.bmp");
-    func_8014FCF8((void **)&D_8029F440[1], func_80139CA0(name), 1);
+    func_8014FCF8((void **)&D_8029F440[1], crcString(name), 1);
     sprintf(name, "power.bmp");
-    func_8014FCF8((void **)&D_8029F440[2], func_80139CA0(name), 1);
+    func_8014FCF8((void **)&D_8029F440[2], crcString(name), 1);
     sprintf(name, "beach.bmp");
-    func_8014FCF8((void **)&D_8029F440[4], func_80139CA0(name), 1);
+    func_8014FCF8((void **)&D_8029F440[4], crcString(name), 1);
     sprintf(name, "bearing.bmp");
-    func_8014FCF8((void **)&D_8029F440[3], func_80139CA0(name), 1);
+    func_8014FCF8((void **)&D_8029F440[3], crcString(name), 1);
     sprintf(name, "snow2.bmp");
-    func_8014FCF8((void **)&D_8029F440[5], func_80139CA0(name), 1);
+    func_8014FCF8((void **)&D_8029F440[5], crcString(name), 1);
     sprintf(name, "cball.bmp");
-    func_8014FCF8((void **)&D_8029F440[6], func_80139CA0(name), 1);
+    func_8014FCF8((void **)&D_8029F440[6], crcString(name), 1);
     D_8029F978.unkD0 = D_801ED8F0;
     D_8029F978.unk70 = D_8029F978.unkD0->unk18;
     D_8029F978.unk20 = 2;
@@ -401,7 +401,7 @@ void func_801AE510(void) {
     func_8015C924(&D_8029F978);
     D_8029F978.unk26 = 100;
     D_8029F978.unk58.x = D_8029F978.unk58.y = D_8029F978.unk58.z = 0.0f;
-    if (D_801E7530[0].unk01 >= 0x2E) {
+    if (gGameState[0].unk01 >= 0x2E) {
         D_8029F978.unk28 = 0;
     }
     D_8029F978.unk2C = NULL;
@@ -517,7 +517,7 @@ void func_801B10B8(Actor *a, Vec3f *dir, f32 speed, f32 max);
  *        2038 instructions the ROM's); the scale held in a variable is one
  *        division (1982); a pointer local is one register for everything
  *        (1986); inline functions taking the vector, 1978.
- *      . VCOPY, VSCALE and the address handed to func_801499A0 in the hands'
+ *      . VCOPY, VSCALE and the address handed to vec3RotateQuat in the hands'
  *        loop all take &unk058[i + 1].unk00: the address of an element is
  *        pointer arithmetic, where the front end multiplies the index and
  *        its constant term apart, so the ROM scales i there (0x801B00D4..DC,
@@ -546,7 +546,7 @@ void func_801B10B8(Actor *a, Vec3f *dir, f32 speed, f32 max);
  *    register (sw $a2,0($a3) at 0x801AF9BC).
  *  - ActCol's eight spheres are one array at +0x58 (`unk058[i + 1]` above
  *    needs the index to count from the first).
- *  - func_80147000's argument at 0x801B0C08 is converted float to UNSIGNED
+ *  - randInt's argument at 0x801B0C08 is converted float to UNSIGNED
  *    (the 2^31 compare). It is a cast here; the parameter being unsigned
  *    would do the same.
  *  - the frame has 0x40 bytes between `w` and the saved registers that no
@@ -579,23 +579,23 @@ void func_801AEE04(void) {
             v.y = -1.0f;
             v.z = 0.0f;
             n = MAX(D_8029F468.unk161 - 1, 0);
-            func_801499A0(&v, &v, &D_8029F5D8[n].unk9C);
+            vec3RotateQuat(&v, &v, &D_8029F5D8[n].unk9C);
             v.x *= 4.0f;
             v.y *= 4.0f;
             v.z *= 4.0f;
-            v.x += (f32)(func_80147000(0x65) - 0x32) / 50.0;
-            v.y += (f32)(func_80147000(0x65) - 0x32) / 50.0;
-            v.z += (f32)(func_80147000(0x65) - 0x32) / 50.0;
-            func_80148CC8(&w, &D_8029F5D8[n].unk34, &v, D_8029F978.unk30 / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z));
+            v.x += (f32)(randInt(0x65) - 0x32) / 50.0;
+            v.y += (f32)(randInt(0x65) - 0x32) / 50.0;
+            v.z += (f32)(randInt(0x65) - 0x32) / 50.0;
+            vec3AddScaled(&w, &D_8029F5D8[n].unk34, &v, D_8029F978.unk30 / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z));
             p = func_801B66D4(0x10, &w, &v, 0, 0);
             if (p != NULL) {
                 p->unkE8.unk20 = p->unkE8.unk24.desc.unk06 = D_8029F468.unk162 * 3 + 0x3C;
                 p->unkE8.unk24.desc.unk07 = 0;
             }
-            func_80148D0C(&D_8029F978.unk58, &v, -0.05f);
-            if (D_8029F978.unkD0->unk30 != 0.0f && D_802004E0 % 3 == 0 && func_80147000(10) < 7) {
-                func_80149568(&v);
-                func_801B10B8(&D_8029F978, &v, (f32)func_80147000(7) * 0.01 + 0.07, D_8029F978.unkD0->unk30);
+            vec3AccScaled(&D_8029F978.unk58, &v, -0.05f);
+            if (D_8029F978.unkD0->unk30 != 0.0f && D_802004E0 % 3 == 0 && randInt(10) < 7) {
+                vec3Normalize(&v);
+                func_801B10B8(&D_8029F978, &v, (f32)randInt(7) * 0.01 + 0.07, D_8029F978.unkD0->unk30);
             }
             D_8029F468.unk124[1].unk04 = D_8029F468.unk162 * 3;
             D_8029F468.unk124[1].unk10 = D_8029F468.unk162 + 0xA0;
@@ -629,9 +629,9 @@ void func_801AEE04(void) {
     if (D_8029F468.unk160 != 0) {
         if (D_8029F468.unk160 > 0) {
             v.x = 0.0f;
-            v.y = func_80149724(5.0f, 0.0f, D_802004E0) * 5.0f;
+            v.y = sineWave(5.0f, 0.0f, D_802004E0) * 5.0f;
             v.z = D_8029F978.unk30 + 4.0f;
-            func_801490AC(&v, &v, D_802004E0 / D_801F1AD4);
+            vec3RotateY(&v, &v, D_802004E0 / D_801F1AD4);
             v.x += D_8029F978.unk34.x;
             v.y += D_8029F978.unk34.y;
             v.z += D_8029F978.unk34.z;
@@ -644,9 +644,9 @@ void func_801AEE04(void) {
                 p->unkE8.unk24.desc.unk0E = 0x14;
                 p->unkE6 = 0x14;
                 p->act.unk24 = 0x14;
-                p->unkE8.unk1D = func_80149724(D_801F1AD8[0], D_802004E0, 0) * 26.0f + 230.0f;
-                p->unkE8.unk1E = func_80149724(D_801F1AD8[1], D_802004E0, 0) * 26.0f + 230.0f;
-                p->unkE8.unk1F = func_80149724(D_801F1AD8[2], D_802004E0, 0) * 26.0f + 230.0f;
+                p->unkE8.unk1D = sineWave(D_801F1AD8[0], D_802004E0, 0) * 26.0f + 230.0f;
+                p->unkE8.unk1E = sineWave(D_801F1AD8[1], D_802004E0, 0) * 26.0f + 230.0f;
+                p->unkE8.unk1F = sineWave(D_801F1AD8[2], D_802004E0, 0) * 26.0f + 230.0f;
                 p->act.unk28 &= ~0x800000;
                 p->act.unk70 = p->act.unkD0->unk18 = 0.8f;
                 p->unkE8.unk24.desc.unk07 = 0;
@@ -657,7 +657,7 @@ void func_801AEE04(void) {
             D_8029F468.unk160++;
         }
     }
-    if (D_801E7530[0].unk01 == 0x1C) {
+    if (gGameState[0].unk01 == 0x1C) {
         D_801F1AC8 = 0.2f;
     } else {
         D_801F1AC8 = 0.05f;
@@ -682,7 +682,7 @@ void func_801AEE04(void) {
             func_8018C700(0xB, 1);
         } else {
             D_8029F978.unkD8->unk058[0].unk1C =
-                MIN(D_8029F978.unkD8->unk058[0].unk1C + D_801F1AC8, (D_801E7530[0].unk01 == 0x1C) ? 40.0f : 18.0f);
+                MIN(D_8029F978.unkD8->unk058[0].unk1C + D_801F1AC8, (gGameState[0].unk01 == 0x1C) ? 40.0f : 18.0f);
         }
     }
     if (D_8029F468.unk15C != 0.0f) {
@@ -691,7 +691,7 @@ void func_801AEE04(void) {
         func_801B39DC(5, D_8029F468.unk1F, D_8029F468.unk15C);
         D_8029F978.unkD0->unk00 = (D_8029F978.unkD8->unk058[0].unk18 - 9.0) * 10.0 / 18.0 + 10.0;
         D_8029F978.unkD0->unk04 = 4.5 / D_8029F978.unkD8->unk058[0].unk18;
-        if (D_801E7530[0].unk01 != 0x1C || (D_802902D8.unk34.z < -42.0f && D_8029F978.unk34.z < -42.0f)) {
+        if (gGameState[0].unk01 != 0x1C || (D_802902D8.unk34.z < -42.0f && D_8029F978.unk34.z < -42.0f)) {
             if ((D_8029F468.unk10C & 8) ||
                 (D_8029F978.unkD8->unk000[0] != NULL &&
                  sqrtf(D_8029F978.unk64.x * D_8029F978.unk64.x + D_8029F978.unk64.y * D_8029F978.unk64.y +
@@ -730,13 +730,13 @@ void func_801AEE04(void) {
         }
     }
     if (D_8029F468.unk1F == 6 && D_8029F468.unk00 == 0) {
-        D_8029F978.unk26 = func_80149724(5.0f, 0.0f, D_802004E0) * 30.0f + 110.0f;
+        D_8029F978.unk26 = sineWave(5.0f, 0.0f, D_802004E0) * 30.0f + 110.0f;
         D_8029F978.unkCC->unk0C = D_8029F978.unkCC->unk0D = (f32)D_8029F978.unk26 * 1.8;
         if (D_8029F468.unk00 == 0 && D_802004E0 % 3 == 0) {
-            v.x = D_8029F978.unk34.x + func_80147000(0xF) - 7.0f;
-            v.y = D_8029F978.unk34.y + func_80147000(0xF) - 7.0f;
-            v.z = D_8029F978.unk34.z + func_80147000(0xF) - 7.0f;
-            func_80149318(&w, &D_8029F978.unk58);
+            v.x = D_8029F978.unk34.x + randInt(0xF) - 7.0f;
+            v.y = D_8029F978.unk34.y + randInt(0xF) - 7.0f;
+            v.z = D_8029F978.unk34.z + randInt(0xF) - 7.0f;
+            vecXZCopy(&w, &D_8029F978.unk58);
             w.y = D_8029F978.unk58.y + D_801ED680;
             func_801B66D4(10, &v, &w, 0, 0);
         }
@@ -749,11 +749,11 @@ void func_801AEE04(void) {
         }
         for (i = 0; i < 3; i++) {
             D_8029F978.unkD8->unk058[i + 1].unk18 =
-                (D_8029F978.unkD8->unk058[i + 1].unk1C + func_80149724(i / 2 + 3, i, D_802004E0) * 1.2) *
+                (D_8029F978.unkD8->unk058[i + 1].unk1C + sineWave(i / 2 + 3, i, D_802004E0) * 1.2) *
                 D_8029F978.unkBC.x * D_8029F468.unk108 / 0.05;
             VCOPY(&D_8029F978.unkD8->unk058[i + 1].unk00, &D_80297940[i].unk58);
             VSCALE(&D_8029F978.unkD8->unk058[i + 1].unk00, D_8029F978.unkBC.x * D_8029F468.unk108 * 1.2 / 0.05);
-            func_801499A0(&v, &D_8029F978.unkD8->unk058[i + 1].unk00, &D_8029F978.unk9C);
+            vec3RotateQuat(&v, &D_8029F978.unkD8->unk058[i + 1].unk00, &D_8029F978.unk9C);
             VADD(&D_80297940[i].unk34, &D_8029F978.unk34, &v);
             D_80297940[i].unk9C = D_8029F978.unk9C;
             D_80297940[i].unkBC.x = D_80297940[i].unkBC.y = D_80297940[i].unkBC.z =
@@ -779,9 +779,9 @@ void func_801AEE04(void) {
         } else {
             v.x = D_8029F978.unk30 + 6.0f;
         }
-        v.y = func_80149724(D_801F1AE4, 0.0f, D_802004E0) * 4.0f;
+        v.y = sineWave(D_801F1AE4, 0.0f, D_802004E0) * 4.0f;
         v.z = 0.0f;
-        func_801490AC(&v, &v, -D_8029F468.unk020.unk78.y);
+        vec3RotateY(&v, &v, -D_8029F468.unk020.unk78.y);
         if (D_8029F468.unk020.unk20 - 1000 == 0xE && D_8029F978.unk30 <= 0.1) {
             D_8029F468.unk020.unk34.x = D_802902D8.unk34.x + v.x;
             D_8029F468.unk020.unk34.y = D_802902D8.unk34.y + v.y;
@@ -791,7 +791,7 @@ void func_801AEE04(void) {
             D_8029F468.unk020.unk34.y = D_8029F978.unk34.y + v.y;
             D_8029F468.unk020.unk34.z = D_8029F978.unk34.z + v.z;
         }
-        D_8029F468.unk020.unk78.y = func_801496C8(D_8029F468.unk020.unk78.y + 0.3);
+        D_8029F468.unk020.unk78.y = angleWrap(D_8029F468.unk020.unk78.y + 0.3);
         func_8015C350(&D_8029F468.unk020.unk9C, &D_8029F468.unk020.unk78.x);
         if (D_8028F1FC[D_8029F468.unk020.unk20] < 0x1E) {
             D_8029F468.unk020.unkBC.x -= 0.01;
@@ -829,7 +829,7 @@ void func_801AEE04(void) {
             v.x = D_802902D8.unk34.x - D_8029F978.unk34.x;
             v.y = D_802902D8.unk34.y - D_8029F978.unk34.y;
             v.z = D_802902D8.unk34.z - D_8029F978.unk34.z;
-            func_80149568(&v);
+            vec3Normalize(&v);
             v.x *= 1.5;
             v.y *= 1.5;
             v.z *= 1.5;
@@ -864,18 +864,18 @@ void func_801AEE04(void) {
             p = func_801B66D4(0x10, &D_8029F978.unk34, &D_8029F978.unk58, 0, 0);
             if (p != NULL) {
                 p->unkE8.unk24.desc.unk07 = 0;
-                func_801492D4(&p->act.unk58);
+                vec3Negate(&p->act.unk58);
             }
             if ((D_8029F468.unk00 & 3) == 0) {
-                v.x = func_80147000(10) - 5;
-                v.y = func_80147000(10) - 5;
-                v.z = func_80147000(10) - 5;
-                func_80149568(&v);
-                func_801B10B8(&D_8029F978, &v, (f32)(func_80147000(4) + 4) / 10.0, 10.0f);
+                v.x = randInt(10) - 5;
+                v.y = randInt(10) - 5;
+                v.z = randInt(10) - 5;
+                vec3Normalize(&v);
+                func_801B10B8(&D_8029F978, &v, (f32)(randInt(4) + 4) / 10.0, 10.0f);
                 f = (0x50 - D_8029F468.unk00) * 10;
-                v.x = (func_80147000((u32)f) - f / 2.0f) / 15.0f;
-                v.z = (func_80147000((u32)f) - f / 2.0f) / 15.0f;
-                v.y = func_80147000((u32)f) / 50.0f;
+                v.x = (randInt((u32)f) - f / 2.0f) / 15.0f;
+                v.z = (randInt((u32)f) - f / 2.0f) / 15.0f;
+                v.y = randInt((u32)f) / 50.0f;
                 D_8029F978.unk58 = v;
             }
         } else {
@@ -983,10 +983,10 @@ void func_801B10B8(Actor *a, Vec3f *dir, f32 speed, f32 max) {
         a->unkD4->unk14 = speed;
         a->unkD4->unk1C = -1;
     }
-    func_801470F8(&q.xyz, dir);
-    q.w = func_80147114(dir->y);
-    func_80149568(&q.xyz);
-    func_80148C3C(&a->unkD4->unk20, &q);
+    vecXZPerp(&q.xyz, dir);
+    q.w = acosTable(dir->y);
+    vec3Normalize(&q.xyz);
+    axisAngleToQuat(&a->unkD4->unk20, &q);
     a->unkD4->unk18.f = speed;
 }
 
@@ -1068,7 +1068,7 @@ f32 func_801B150C(void) {
 }
 
 /* 1 when D_802902D8 is close enough to D_8029F978 after a run of vetoes:
- * func_80148DB0 between them under 0.8 of the collision unk058[0].unk18, and the
+ * vecXZDist between them under 0.8 of the collision unk058[0].unk18, and the
  * height difference under unk30 + unk058[0].unk18 + 5 (+3 more when unk09 is set). */
 s32 func_801B1580(void) {
     f32 r;
@@ -1107,7 +1107,7 @@ s32 func_801B1580(void) {
     if (D_8029F978.unkD8->unk188 == 0 && D_8029F978.unkD4->unk09 == 0) {
         return 0;
     }
-    if (!(func_80148DB0(&D_802902D8.unk34, &D_8029F978.unk34) < D_8029F978.unkD8->unk058[0].unk18 * 0.8)) {
+    if (!(vecXZDist(&D_802902D8.unk34, &D_8029F978.unk34) < D_8029F978.unkD8->unk058[0].unk18 * 0.8)) {
         return 0;
     }
     if (D_8028FBD8.unk532 != 0
@@ -1214,7 +1214,7 @@ void func_801B182C(void) {
  * D_801EEC40: fold distributes the divide and the multiply over the MAX's
  * two arms, which is the ROM's "one load of D_801EEC40 ahead of the branch,
  * the multiply in both arms". */
-f32 func_80147460(f32 x, f32 z);
+f32 atan2Table(f32 x, f32 z);
 
 s32 func_801B1B4C(Vec3f *arg0, Vec3f *arg1) {
     Vec3f v;
@@ -1232,20 +1232,20 @@ s32 func_801B1B4C(Vec3f *arg0, Vec3f *arg1) {
         }
         v.z -= 2.0f;
     }
-    func_8014915C(&v, &v, -D_802902D8.unk78.x, 0);
+    vec3RotateAxis(&v, &v, -D_802902D8.unk78.x, 0);
     w = v;
-    func_801490AC(&v, &v, func_801496C8(D_802902D8.unk78.y + 3.141592654));
+    vec3RotateY(&v, &v, angleWrap(D_802902D8.unk78.y + 3.141592654));
     arg0->x = D_8029F978.unk34.x + v.x;
     arg0->y = D_8029F978.unk34.y + v.y;
     arg0->z = D_8029F978.unk34.z + v.z;
     dx = D_8029F978.unk34.x - D_8029F978.unk40.x;
     dz = D_8029F978.unk34.z - D_8029F978.unk40.z;
-    ang = func_801496C8(func_80147460(dx, dz));
-    func_801490AC(&w, &w, ang);
+    ang = angleWrap(atan2Table(dx, dz));
+    vec3RotateY(&w, &w, ang);
     arg1->x = D_8029F978.unk34.x + w.x;
     arg1->y = D_8029F978.unk34.y + w.y;
     arg1->z = D_8029F978.unk34.z + w.z;
-    if ((dx == 0.0f && dz == 0.0f) || func_8014944C(ang, D_802902D8.unk78.y) < 1.0f) {
+    if ((dx == 0.0f && dz == 0.0f) || angleDist(ang, D_802902D8.unk78.y) < 1.0f) {
         return 1;
     }
     return 0;
@@ -1326,7 +1326,7 @@ void func_801B1E70(void) {
         v.x = 1.0f;
         v.y = 0.0f;
         v.z = 0.0f;
-        func_801490AC(&D_8029F978.unkAC.xyz, &v, D_802902D8.unk78.y);
+        vec3RotateY(&D_8029F978.unkAC.xyz, &v, D_802902D8.unk78.y);
         D_8029F978.unkAC.w = -4.05 / D_8029F978.unk30;
         D_8029F430 += CLAMP((D_8029F434 - D_8029F430) / 2.0f, -D_801F1AF4, D_801F1AF4);
         break;
@@ -1383,8 +1383,8 @@ void func_801B1E70(void) {
         if (D_80290188[9] != 0) {
             v.z -= 2.0f;
         }
-        func_8014915C(&v, &v, 1.0f - D_802902D8.unk78.x, 0);
-        func_801490AC(&v, &v, func_801496C8(D_802902D8.unk78.y + 3.141592654));
+        vec3RotateAxis(&v, &v, 1.0f - D_802902D8.unk78.x, 0);
+        vec3RotateY(&v, &v, angleWrap(D_802902D8.unk78.y + 3.141592654));
     }
     v.y -= D_8029F430;
     if (moved) {
@@ -1413,14 +1413,14 @@ void func_801B2A1C(void) {
     Quat sp20;
 
     D_801ED3E0.w = D_80290300.unk054 - D_8028FBD8.unk520.y;
-    func_80148C3C(&sp20, &D_801ED3E0);
-    func_801488C0(&D_8029FA14, &sp20, &D_8029FA14);
+    axisAngleToQuat(&sp20, &D_801ED3E0);
+    quatMul(&D_8029FA14, &sp20, &D_8029FA14);
     sp10.xyz.z = -sinf(D_80290300.unk054);
     sp10.xyz.x = cosf(D_80290300.unk054);
     sp10.xyz.y = 0.0f;
     sp10.w = D_80290300.unk050 - D_8028FBD8.unk520.x;
-    func_80148C3C(&sp20, &sp10);
-    func_801488C0(&D_8029FA14, &sp20, &D_8029FA14);
+    axisAngleToQuat(&sp20, &sp10);
+    quatMul(&D_8029FA14, &sp20, &D_8029FA14);
 }
 
 /* ret is a real variable rather than two "return" constants: the ROM keeps it
@@ -1441,7 +1441,7 @@ s32 func_801B2AF0(void) {
 }
 
 void func_801B33A0(Actor *o, Plane **best, s32 *bestIdx);
-void func_80147704(Quat *from, Quat *to, f32 t, Quat *res);
+void quatSlerp(Quat *from, Quat *to, f32 t, Quat *res);
 f32 sqrtf(f32 x);
 
 /* The ball's spin from its motion (dx, dz). A rolling ball (flag 0x4000)
@@ -1567,7 +1567,7 @@ void func_801B2B58(Actor *a, f32 dx, f32 dz) {
             }
             if (plat != NULL && (plat->unk14 & 0x200) && plat->unk68 == 0.0f) {
                 if (plat->unk2C != NULL) {
-                    func_801499A0(&t, &plat->unk5C, &plat->act.unk9C);
+                    vec3RotateQuat(&t, &plat->unk5C, &plat->act.unk9C);
                     d.x -= t.x;
                     d.y -= t.y;
                     d.z -= t.z;
@@ -1587,7 +1587,7 @@ void func_801B2B58(Actor *a, f32 dx, f32 dz) {
                 m = 1.0f;
                 m /= MAX(1.0f, k);
                 len *= m;
-                func_80147094(&q.xyz, &plane->n, &d);
+                vec3Cross(&q.xyz, &plane->n, &d);
                 q.w = len / a->unk30;
             } else {
                 q.w = q.xyz.x = q.xyz.y = q.xyz.z = 0.0f;
@@ -1598,13 +1598,13 @@ void func_801B2B58(Actor *a, f32 dx, f32 dz) {
                 a->unkAC = q;
                 return;
             }
-            func_80148C3C(&qb, &q);
-            func_80148C3C(&qa, &a->unkAC);
-            func_80147704(&qa, &qb, m, &q);
+            axisAngleToQuat(&qb, &q);
+            axisAngleToQuat(&qa, &a->unkAC);
+            quatSlerp(&qa, &qb, m, &q);
             if (len == 0.0f && q.w >= 0.999) {
                 q = D_801ED3D0;
             }
-            func_801489F0(&a->unkAC, &q);
+            quatToAxisAngle(&a->unkAC, &q);
         } else {
             len = sqrtf(dx * dx + dz * dz);
             a->unkAC.w = len / a->unk30;
@@ -1616,9 +1616,9 @@ void func_801B2B58(Actor *a, f32 dx, f32 dz) {
         }
     } else {
         len = sqrtf(dx * dx + dz * dz);
-        a->unk78.x = func_801496C8(a->unk78.x + len / a->unk30);
+        a->unk78.x = angleWrap(a->unk78.x + len / a->unk30);
         if (len > 0.1 || (a == &D_8029F978 && D_802902D8.unkD4->unk04 == 0x14 && len != 0.0f)) {
-            a->unk84.y = func_801496C8(func_80147460(dz, -dx) + 4.712388981);
+            a->unk84.y = angleWrap(atan2Table(dz, -dx) + 4.712388981);
         }
     }
 }
@@ -1733,8 +1733,8 @@ void func_801B3408(void);
 void func_801B0DDC(void);
 void func_801B3EF4(f32 arg0, f32 arg1, f32 arg2);
 int sprintf(char *dst, const char *fmt, ...);
-s32 func_80139CA0(char *name);
-void func_801489F0(Quat *dst, Quat *src);
+s32 crcString(char *name);
+void quatToAxisAngle(Quat *dst, Quat *src);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -1753,12 +1753,12 @@ void func_801B362C(Actor *a, struct ActSkel *model, s32 n, f32 speed) {
     for (i = 0; i < n; i++) {
         pos = a->unk34;
         dir.x = 0.0f;
-        dir.y = func_80147000(8) + 10;
-        dir.z = func_80147000(6) + 5;
+        dir.y = randInt(8) + 10;
+        dir.z = randInt(6) + 5;
         dir.x *= 0.7;
         dir.y *= 0.7;
         dir.z *= 0.7;
-        func_801490AC(&dir, &dir, ang + (func_80147000(11) - 5) / 20.0f);
+        vec3RotateY(&dir, &dir, ang + (randInt(11) - 5) / 20.0f);
         ang += step;
         p = func_801B66D4(4, &pos, &dir, 0, 0);
         if (p != NULL) {
@@ -1766,16 +1766,16 @@ void func_801B362C(Actor *a, struct ActSkel *model, s32 n, f32 speed) {
             p->act.unk24 = p->unkE6 -= 4;
             p->act.unk70 = 0.92f;
             p->act.unk28 = (p->act.unk28 | 0x12000) & ~0x10;
-            p->act.unkBC.x *= (func_80147000(6) + 6) / 35.0f * speed;
-            p->act.unkBC.y *= (func_80147000(6) + 6) / 35.0f * speed;
-            p->act.unkBC.z *= (func_80147000(6) + 6) / 35.0f * speed;
+            p->act.unkBC.x *= (randInt(6) + 6) / 35.0f * speed;
+            p->act.unkBC.y *= (randInt(6) + 6) / 35.0f * speed;
+            p->act.unkBC.z *= (randInt(6) + 6) / 35.0f * speed;
             if (a == &D_8029F978 && D_8029F468.unk1F != 6) {
                 p->act.unk26 = 0xFF;
             } else {
                 p->act.unk26 = 100;
             }
-            p->act.unk90[0] = func_80147000(10) / 5.0f;
-            p->act.unk90[1] = func_80147000(10) / 5.0f;
+            p->act.unk90[0] = randInt(10) / 5.0f;
+            p->act.unk90[1] = randInt(10) / 5.0f;
         }
     }
 }
@@ -1886,7 +1886,7 @@ void func_801B3CA8(void) {
     D_8029F468.unk15C = 0.0f;
     func_8018C700(D_801F1A98[D_8029F468.unk1F], -1);
     /* The ROM copies three floats here as one aggregate (three lw/sw) and
-     * stores the fourth separately: an axis and an angle (func_80148C3C
+     * stores the fourth separately: an axis and an angle (axisAngleToQuat
      * takes them as such). This is one of the sites that gave Quat its
      * Vec3f first member (include/structs.h). */
     D_8029F978.unkAC.xyz = D_801ED3E0.xyz;
@@ -1904,7 +1904,7 @@ void func_801B3D60(void) {
         D_8029F5D8[i].unkBC.x += D_801F1A90;
         D_8029F5D8[i].unkBC.y += D_801F1A90;
         D_8029F5D8[i].unkBC.z += D_801F1A90;
-        func_801488C0(&D_8029F5D8[i].unk9C, &D_8029F978.unk9C, &D_8029F5D8[i].unkAC);
+        quatMul(&D_8029F5D8[i].unk9C, &D_8029F978.unk9C, &D_8029F5D8[i].unkAC);
         *D_8029F5D8[i].unkD4 = *D_8029F978.unkD4;
     }
 }

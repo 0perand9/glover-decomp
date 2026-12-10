@@ -80,7 +80,7 @@ void func_8010F520(s32 n);
 s32  func_801100B8(MenuInput *input, State *state);
 s32  func_80112808(s32 slot);
 void func_8012519C(void);
-void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
+void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_8010F23C(s32 n);
 void func_8011FF08(ObjB *node);
@@ -101,8 +101,8 @@ s32  func_80110598(MenuInput *arg0, State *arg1);
  * the bytes do not say which of the two the original had. */
 __inline void func_80110520(void) {
     if (D_801E65A0 == 0) {
-        D_801F6864 = D_801EAB24;
-    } else if (D_801EAB24 != D_801F6864) {
+        D_801F6864 = gSaveSlotIndex;
+    } else if (gSaveSlotIndex != D_801F6864) {
         D_801E65A4 = 1;
     }
     D_801E65A0 = D_801E65A0 == 0;
@@ -115,11 +115,11 @@ __inline void func_80110520(void) {
  * overwrite prompt. D_801E65A8 is the slot page (a button was chosen and the
  * cursor is on the slots; the chosen button is kept in D_801F6860 and the
  * slot's time and completion are shown), D_801E65A0 the copy in progress
- * (source slot D_801F6864) and D_801EAB24 the slot under the cursor.
+ * (source slot D_801F6864) and gSaveSlotIndex the slot under the cursor.
  *
  * What the ROM decided, each with the alternative measured (words of 1896):
  *  - the third button's text row is `D_801E65A0 + 2 + (D_801E65A0 ?
- *    (D_801EAB24 == D_801F6864) : 0)`: copy, paste, and cancel on the source
+ *    (gSaveSlotIndex == D_801F6864) : 0)`: copy, paste, and cancel on the source
  *    slot. The ROM (0x80111644) reads D_801E65A0 once, has `+ 2` in a
  *    register ahead of both tests, and multiplies by three in each arm on a
  *    different register (the + 3 arm and the + 2 arm) with only the `sll 2`
@@ -188,9 +188,9 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
     f32 pulse;
     s32 saved;
 
-    func_80145680(1);
-    func_801469E4(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][D_801E7530[0].unk56], 1);
-    func_80145680(0);
+    textSetFont(1);
+    textPrint(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].unk56], 1);
+    textSetFont(0);
     D_801F65A8[0].unk0C = 35.0f - D_801F60A0[2];
     D_801F65A8[1].unk0C = 85.0f - D_801F60A0[1];
     D_801F65A8[2].unk0C = 135.0f - D_801F60A0[0];
@@ -206,34 +206,34 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
     D_80269F40[2]->unkBC.z = 1.0f;
     if (D_801E65A8 != 0) {
         for (k = 0; k < 6; k++) {
-            if ((D_801EAA44[D_801EAB24].unk04 >> (k * 5)) & 1) {
+            if ((gSaveSlots[gSaveSlotIndex].unk04 >> (k * 5)) & 1) {
                 count += 2;
             }
-            if ((D_801EAA44[D_801EAB24].unk04 >> (k * 5 + 1)) & 1) {
+            if ((gSaveSlots[gSaveSlotIndex].unk04 >> (k * 5 + 1)) & 1) {
                 count += 2;
             }
-            if ((D_801EAA44[D_801EAB24].unk04 >> (k * 5 + 2)) & 1) {
+            if ((gSaveSlots[gSaveSlotIndex].unk04 >> (k * 5 + 2)) & 1) {
                 count += 2;
             }
-            if ((D_801EAA44[D_801EAB24].unk04 >> (k * 5 + 3)) & 1) {
+            if ((gSaveSlots[gSaveSlotIndex].unk04 >> (k * 5 + 3)) & 1) {
                 count += 3;
             }
-            if ((D_801EAA44[D_801EAB24].unk04 >> (k * 5 + 4)) & 1) {
+            if ((gSaveSlots[gSaveSlotIndex].unk04 >> (k * 5 + 4)) & 1) {
                 count += 2;
             }
-            count += (D_801EAA44[D_801EAB24].unk08 >> (k * 5)) & 1;
-            count += (D_801EAA44[D_801EAB24].unk08 >> (k * 5 + 1)) & 1;
-            count += (D_801EAA44[D_801EAB24].unk08 >> (k * 5 + 2)) & 1;
-            count += (D_801EAA44[D_801EAB24].unk08 >> (k * 5 + 4)) & 1;
+            count += (gSaveSlots[gSaveSlotIndex].unk08 >> (k * 5)) & 1;
+            count += (gSaveSlots[gSaveSlotIndex].unk08 >> (k * 5 + 1)) & 1;
+            count += (gSaveSlots[gSaveSlotIndex].unk08 >> (k * 5 + 2)) & 1;
+            count += (gSaveSlots[gSaveSlotIndex].unk08 >> (k * 5 + 4)) & 1;
         }
         count = count * 100 / 90;
-        func_80145680(1);
-        sprintf(buf, D_801EADF8[12][D_801E7530[0].unk56], D_801EAA44[D_801EAB24].unk0C,
-                (D_801EAA44[D_801EAB24].unk10 < 3) ? 3 : D_801EAA44[D_801EAB24].unk10);
-        func_801469E4(160, 80, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1, buf, 1);
-        sprintf(buf, D_801EADF8[11][D_801E7530[0].unk56], count);
-        func_801469E4(160, 90, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1, buf, 1);
-        func_80145680(0);
+        textSetFont(1);
+        sprintf(buf, D_801EADF8[12][gGameState[0].unk56], gSaveSlots[gSaveSlotIndex].unk0C,
+                (gSaveSlots[gSaveSlotIndex].unk10 < 3) ? 3 : gSaveSlots[gSaveSlotIndex].unk10);
+        textPrint(160, 80, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1, buf, 1);
+        sprintf(buf, D_801EADF8[11][gGameState[0].unk56], count);
+        textPrint(160, 90, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1, buf, 1);
+        textSetFont(0);
     }
     if (D_801E65A4 != 0) {
         D_80269F40[0]->unkBC.x = 0.9f;
@@ -245,7 +245,7 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
         D_80269F40[2]->unkBC.z = 0.0f;
     }
     for (i = 0; i < 6; i++) {
-        if (i == D_801EAB24 && (D_801E65A8 != 0 || D_801E65A0 != 0)) {
+        if (i == gSaveSlotIndex && (D_801E65A8 != 0 || D_801E65A0 != 0)) {
             D_801F65A8[i].unk20 = 0xFF;
             D_801F65A8[i].unk21 = 0xFF;
             D_801F65A8[i].unk22 = 0xFF;
@@ -273,13 +273,13 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
             if (abs(D_801FAA90[D_80202218].stickX) > 20) {
                 if (D_801E65B8 == 0) {
                     if (D_801FAA90[D_80202218].stickX > 0) {
-                        if (D_801EAB24 < 5) {
-                            D_801EAB24++;
+                        if (gSaveSlotIndex < 5) {
+                            gSaveSlotIndex++;
                             func_801793DC(0xD4, 100, 0x80, 0x80);
                         }
-                    } else if (D_801EAB24 > 0) {
+                    } else if (gSaveSlotIndex > 0) {
                         func_801793DC(0xD4, 100, 0x80, 0x80);
-                        D_801EAB24--;
+                        gSaveSlotIndex--;
                     }
                     D_801E65B8 = 8;
                 }
@@ -291,7 +291,7 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
     } else {
         D_801E65B8 = 8;
     }
-    func_80145680(1);
+    textSetFont(1);
     for (i = 0; i < 6; i++) {
         switch (i) {
         case 0:
@@ -313,15 +313,15 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
             xoff = D_801F60A0[2];
             break;
         }
-        func_80145680(1);
+        textSetFont(1);
         if (func_80112808(i)) {
-            func_801469E4(i * 50 + (s16)(xoff + 35), D_801E65B4 + 30, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1, D_801EAD20[5][D_801E7530[0].unk56], 1);
+            textPrint(i * 50 + (s16)(xoff + 35), D_801E65B4 + 30, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1, D_801EAD20[5][gGameState[0].unk56], 1);
         } else {
-            func_801469E4(i * 50 + (s16)(xoff + 35), D_801E65B4 + 30, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1, &D_801EAA44[i], 1);
+            textPrint(i * 50 + (s16)(xoff + 35), D_801E65B4 + 30, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1, &gSaveSlots[i], 1);
         }
-        func_80145680(0);
+        textSetFont(0);
     }
-    func_80145680(0);
+    textSetFont(0);
     func_8012519C();
     pulse = PULSE(0.65);
     D_80269F40[0]->unk78.x = D_801E6614[2];
@@ -338,7 +338,7 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
     }
     if (D_801E65A0 == 0) {
         if (arg1->cur == 0) {
-            arg1->items[0].unk04 = D_801EAB24 * 50 + 35;
+            arg1->items[0].unk04 = gSaveSlotIndex * 50 + 35;
         }
         if (D_801E65B0 != 0) {
             func_801100B8(arg0, arg1);
@@ -354,7 +354,7 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
             }
         }
     } else {
-        D_801F9208.unk0C -= (D_801F9208.unk0C - (f32)(D_801EAB24 * 50 + 35)) / 3.0f;
+        D_801F9208.unk0C -= (D_801F9208.unk0C - (f32)(gSaveSlotIndex * 50 + 35)) / 3.0f;
         D_801F9208.unk10 -= (D_801F9208.unk10 - 60.0f) / 3.0f;
     }
     if (D_801E65A4 == 0) {
@@ -365,24 +365,24 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
         if (D_801E65A8 != 0) {
             arg1->cur = D_801F6860;
         }
-        func_801469E4(D_801F60A0[0] + 160.0f, D_801E65B4 + 95, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(1), ITEM_SCALE(1), ITEM_SCALE(1), 1, D_801EADF8[0][D_801E7530[0].unk56], 1);
-        func_801469E4(160.0f - D_801F60A0[1], D_801E65B4 + 126, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(2), ITEM_SCALE(2), ITEM_SCALE(2), 1, D_801EADF8[1][D_801E7530[0].unk56], 1);
-        func_801469E4(D_801F60A0[2] + 160.0f, D_801E65B4 + 159, 0xFF, 0xFF, 0xFF, (arg1->cur == 3) ? pulse : 0xFF, ITEM_SCALE(3), ITEM_SCALE(3), 1,
-                      D_801EADF8[D_801E65A0 + 2 + (D_801E65A0 ? (D_801EAB24 == D_801F6864) : 0)][D_801E7530[0].unk56], 1);
+        textPrint(D_801F60A0[0] + 160.0f, D_801E65B4 + 95, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(1), ITEM_SCALE(1), ITEM_SCALE(1), 1, D_801EADF8[0][gGameState[0].unk56], 1);
+        textPrint(160.0f - D_801F60A0[1], D_801E65B4 + 126, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(2), ITEM_SCALE(2), ITEM_SCALE(2), 1, D_801EADF8[1][gGameState[0].unk56], 1);
+        textPrint(D_801F60A0[2] + 160.0f, D_801E65B4 + 159, 0xFF, 0xFF, 0xFF, (arg1->cur == 3) ? pulse : 0xFF, ITEM_SCALE(3), ITEM_SCALE(3), 1,
+                      D_801EADF8[D_801E65A0 + 2 + (D_801E65A0 ? (gSaveSlotIndex == D_801F6864) : 0)][gGameState[0].unk56], 1);
         arg1->cur = saved;
     } else {
         D_80269F40[2]->unk26 = 0;
         D_80269F40[2]->unk26 = 0;
-        func_801469E4(D_801F60A0[0] + 160.0f, D_801E65B4 + 124, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(2), ITEM_SCALE(2), ITEM_SCALE(2), 1, D_801EADF8[5][D_801E7530[0].unk56], 1);
-        func_801469E4(160.0f - D_801F60A0[0], D_801E65B4 + 159, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(3), ITEM_SCALE(3), ITEM_SCALE(3), 1, D_801EADF8[6][D_801E7530[0].unk56], 1);
-        func_80145680(1);
-        func_801469E4(D_801F60A0[0] + 160.0f, D_801E65B4 + 78, 0xFF, 50, 50, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[7][D_801E7530[0].unk56], 1);
-        if (D_801E7530[0].unk56 == 2) {
-            func_801469E4(160.0f - D_801F60A0[0], D_801E65B4 + 93, 0xFF, 50, 50, 0xFF, 0.8f, 1.0f, 1, D_801EADF8[8][D_801E7530[0].unk56], 1);
+        textPrint(D_801F60A0[0] + 160.0f, D_801E65B4 + 124, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(2), ITEM_SCALE(2), ITEM_SCALE(2), 1, D_801EADF8[5][gGameState[0].unk56], 1);
+        textPrint(160.0f - D_801F60A0[0], D_801E65B4 + 159, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(3), ITEM_SCALE(3), ITEM_SCALE(3), 1, D_801EADF8[6][gGameState[0].unk56], 1);
+        textSetFont(1);
+        textPrint(D_801F60A0[0] + 160.0f, D_801E65B4 + 78, 0xFF, 50, 50, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[7][gGameState[0].unk56], 1);
+        if (gGameState[0].unk56 == 2) {
+            textPrint(160.0f - D_801F60A0[0], D_801E65B4 + 93, 0xFF, 50, 50, 0xFF, 0.8f, 1.0f, 1, D_801EADF8[8][gGameState[0].unk56], 1);
         } else {
-            func_801469E4(160.0f - D_801F60A0[0], D_801E65B4 + 93, 0xFF, 50, 50, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[8][D_801E7530[0].unk56], 1);
+            textPrint(160.0f - D_801F60A0[0], D_801E65B4 + 93, 0xFF, 50, 50, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[8][gGameState[0].unk56], 1);
         }
-        func_80145680(0);
+        textSetFont(0);
         if (arg1->cur < 2) {
             arg1->cur = 2;
         }
@@ -398,9 +398,9 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
                     arg1->cur = 1;
                     D_801E65A4 = 3;
                 } else {
-                    D_801EAA44[D_801EAB24] = D_801EAA44[D_801F6864];
-                    func_80132CAC();
-                    func_80132DA8();
+                    gSaveSlots[gSaveSlotIndex] = gSaveSlots[D_801F6864];
+                    saveStoreSlots();
+                    saveStoreChecksums();
                     D_801E65A4 = 0;
                     arg1->cur = 3;
                 }
@@ -414,7 +414,7 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
     }
     if (D_801FAA90[D_80202218].unk036[1] != 0) {
         if (D_801E65A0 != 0) {
-            D_801EAB24 = D_801F6864;
+            gSaveSlotIndex = D_801F6864;
         } else if (D_801E65A8 != 0) {
             arg0->code = 6;
             D_801E65A8 = 0;
@@ -460,7 +460,7 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
         case 0:
             switch (D_801F6860) {
             case 1:
-                if (D_801EAA44[D_801EAB24].unk00 == 0xD) {
+                if (gSaveSlots[gSaveSlotIndex].unk00 == 0xD) {
                     arg1->cur = 2;
                     D_801E58A4 = 5;
                     D_801E65A8 = 0;
@@ -476,7 +476,7 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
                 }
                 return 1;
             case 2:
-                if (D_801EAA44[D_801EAB24].unk00 == 0xD) {
+                if (gSaveSlots[gSaveSlotIndex].unk00 == 0xD) {
                     arg1->cur = 2;
                     D_801E65A8 = 0;
                     func_8010E400();
@@ -489,11 +489,11 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
                 arg1->cur = 2;
                 break;
             case 3:
-                if (func_80112808(D_801EAB24)) {
+                if (func_80112808(gSaveSlotIndex)) {
                     if (D_801E65A0 != 0) {
-                        D_801EAA44[D_801EAB24] = D_801EAA44[D_801F6864];
-                        func_80132CAC();
-                        func_80132DA8();
+                        gSaveSlots[gSaveSlotIndex] = gSaveSlots[D_801F6864];
+                        saveStoreSlots();
+                        saveStoreChecksums();
                         D_801E65A4 = 0;
                         D_801E65A8 = 0;
                         D_801E65A0 = 0;
@@ -518,10 +518,10 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
                 D_801E65B0 = 0;
                 return 1;
             }
-            D_801EAB24 = 0;
+            gSaveSlotIndex = 0;
             for (i = 0; i < 6; i++) {
-                if (D_801EAA44[i].unk00 != 0xD) {
-                    D_801EAB24 = i;
+                if (gSaveSlots[i].unk00 != 0xD) {
+                    gSaveSlotIndex = i;
                 }
             }
             arg1->cur = 0;
@@ -530,8 +530,8 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
             break;
         case 2:
             for (i = 6; i > 0; i--) {
-                if (D_801EAA44[i - 1].unk00 == 0xD) {
-                    D_801EAB24 = i - 1;
+                if (gSaveSlots[i - 1].unk00 == 0xD) {
+                    gSaveSlotIndex = i - 1;
                 }
             }
             arg1->cur = 0;
@@ -539,10 +539,10 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
             D_801E65A8 = 1;
             break;
         case 3:
-            D_801EAB24 = 0;
+            gSaveSlotIndex = 0;
             for (i = 0; i < 6; i++) {
-                if (D_801EAA44[i].unk00 != 0xD) {
-                    D_801EAB24 = i;
+                if (gSaveSlots[i].unk00 != 0xD) {
+                    gSaveSlotIndex = i;
                 }
             }
             arg1->cur = 0;
@@ -562,7 +562,7 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
 
 s32 func_80112338(MenuInput *arg0, State *arg1) {
     func_8010E560();
-    D_801EAB24 = 0;
+    gSaveSlotIndex = 0;
     arg1->cur = 1;
     func_8010EEF8("newwave.ndo", 0.0f, -125.0f, 500.0f, 3.14f, 0.0f, 0.0f, 3.3f, 1.2f, 1.0f, 255);
     func_80142700(D_80269F40[0], 4);
@@ -625,5 +625,5 @@ s32 func_801126C4(MenuInput *arg0, State *arg1) {
 }
 
 s32 func_80112808(s32 slot) {
-    return D_801EAA44[slot].unk00 == 0xD;
+    return gSaveSlots[slot].unk00 == 0xD;
 }

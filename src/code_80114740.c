@@ -41,7 +41,7 @@
 extern LevelBest   D_801E6790[];
 /* The six-entry high-score table, src/code_8011C7F0.c's record. */
 
-extern HiScore     D_801EA9E4[];
+extern HiScore     gHiScores[];
 /* The six best-times headings and the two page titles, one pointer per
  * language. */
 extern char       *D_801EABA8[][3];
@@ -116,9 +116,9 @@ f32  sinf(f32 x);
 s32  abs(s32 x);
 void func_8012519C(void);
 s32  func_801100B8(MenuInput *input, State *state);
-void func_80146CC8(u8 *str);
+void textEncodeLarge(u8 *str);
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-void *func_801469E4(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
+void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 
 void func_80114740(void) {
     D_801F6CB0 = 1;
@@ -172,21 +172,21 @@ void func_80114784(void) {
     }
     alpha = (255.0f - ABS(D_801F6CB4) < 0) ? 0 : 255.0f - ABS(D_801F6CB4);
     alpha2 = (255.0f - ABS(D_801F6CB4 * 2) < 0) ? 0 : 255.0f - ABS(D_801F6CB4 * 2);
-    func_80145680(1);
+    textSetFont(1);
     if ((D_801F6CA0 == D_801F6CB0 - 1 && D_801F6C9C < 51) || (D_801EAF00[D_801F6CB0 + 1].unk00[0] == 0 && D_801F6C9C > 50)) {
-        func_801469E4((s32)D_801F6CB4 + 160, 180, 0xFF, 0xFF, 0, alpha, 1.0f, 1.0f, 1, D_801EAF00[D_801F6CA0].unk04, 1);
+        textPrint((s32)D_801F6CB4 + 160, 180, 0xFF, 0xFF, 0, alpha, 1.0f, 1.0f, 1, D_801EAF00[D_801F6CA0].unk04, 1);
     } else {
-        func_801469E4(160, 180, 0xFF, 0xFF, 0, 0xFF, 1.0f, 1.0f, 1, D_801EAF00[D_801F6CA0].unk04, 1);
+        textPrint(160, 180, 0xFF, 0xFF, 0, 0xFF, 1.0f, 1.0f, 1, D_801EAF00[D_801F6CA0].unk04, 1);
     }
-    func_801469E4(160, (s32)D_801F6CB8 / 3 + 200, 0xFF, 0xFF, 0xFF, alpha2, 1.0f, 1.0f, 1, D_801EAF00[D_801F6CB0].unk00, 1);
-    func_80145680(0);
+    textPrint(160, (s32)D_801F6CB8 / 3 + 200, 0xFF, 0xFF, 0xFF, alpha2, 1.0f, 1.0f, 1, D_801EAF00[D_801F6CB0].unk00, 1);
+    textSetFont(0);
 }
 
 s32 func_80114C5C(void) {
     D_801E6680 = 0;
     D_801EFC92 = 3;
     D_801ED3BC = 1.0f;
-    func_80145680(1);
+    textSetFont(1);
     D_801E5898 = 1;
     func_8010E560();
     D_801F6528 = 0xFF;
@@ -202,8 +202,8 @@ s32 func_80114CC0(MenuInput *arg0, State *arg1) {
     for (i = 0; D_801EAF00[i].unk04[0] != ' ' || D_801EAF00[i].unk04[1] != ' ' || D_801EAF00[i].unk04[2] != ' '; i++) {
         y = i * D_801E668C - D_801E6680 + 260;
         if (y > -20 && y < 260) {
-            func_801469E4(0x37, y, 0xFF, 0xFF, 0xFF, D_801F652B, 1.0f, 1.0f, 1, D_801EAF00[i].unk00, 0);
-            func_801469E4(0x24, y, 0xFF, 0x9B, 0x9B, D_801F652B, 1.0f, 1.0f, 1, D_801EAF00[i].unk04, 0);
+            textPrint(0x37, y, 0xFF, 0xFF, 0xFF, D_801F652B, 1.0f, 1.0f, 1, D_801EAF00[i].unk00, 0);
+            textPrint(0x24, y, 0xFF, 0x9B, 0x9B, D_801F652B, 1.0f, 1.0f, 1, D_801EAF00[i].unk04, 0);
         } else if (y < -19 && i > 0 && D_801EAF00[i + 1].unk04[0] == ' ' && D_801EAF00[i + 1].unk04[1] == ' ' && D_801EAF00[i + 1].unk04[2] == ' ') {
             D_801E58A4 = 1;
             func_8010E400();
@@ -234,8 +234,8 @@ s32 func_80114F64(void) {
         for (i = 0; D_801EAF00[i].unk04[0] != ' ' || D_801EAF00[i].unk04[1] != ' ' || D_801EAF00[i].unk04[2] != ' '; i++) {
             y = i * D_801E668C - D_801E6680 + 260;
             if (y > -20 && y < 260) {
-                func_801469E4(0x37, y, 0xFF, 0xFF, 0xFF, D_801F652B, 1.0f, 1.0f, 1, D_801EAF00[i].unk00, 0);
-                func_801469E4(0x24, y, 0xFF, 0x9B, 0x9B, D_801F652B, 1.0f, 1.0f, 1, D_801EAF00[i].unk04, 0);
+                textPrint(0x37, y, 0xFF, 0xFF, 0xFF, D_801F652B, 1.0f, 1.0f, 1, D_801EAF00[i].unk00, 0);
+                textPrint(0x24, y, 0xFF, 0x9B, 0x9B, D_801F652B, 1.0f, 1.0f, 1, D_801EAF00[i].unk04, 0);
             }
         }
         return 0;
@@ -302,38 +302,38 @@ s32 func_801151C8(MenuInput *arg0, State *arg1) {
 void func_8011541C(char *title, s32 first) {
     char buf[56];
 
-    func_801469E4(40.0f - D_801E6698, 60, 0xFF, 0xFF, 0x80, 0xFF, 0.7f, 0.7f, 1, title, 0);
-    func_80145680(1);
-    sprintf(buf, "%6s", D_801EABA8[6][D_801E7530[0].unk56]);
-    func_801469E4(D_801E6698 + 55.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    textPrint(40.0f - D_801E6698, 60, 0xFF, 0xFF, 0x80, 0xFF, 0.7f, 0.7f, 1, title, 0);
+    textSetFont(1);
+    sprintf(buf, "%6s", D_801EABA8[6][gGameState[0].unk56]);
+    textPrint(D_801E6698 + 55.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%3s", D_801E6790[first].name);
-    func_801469E4(D_801E6698 + 170.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    textPrint(D_801E6698 + 170.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%i:%02i", (s16)(D_801E6790[first].score / 60), (s16)(D_801E6790[first].score % 60));
-    func_801469E4(D_801E6698 + 235.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%6s", D_801EABA8[7][D_801E7530[0].unk56]);
-    func_801469E4(55.0f - D_801E6698, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    textPrint(D_801E6698 + 235.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    sprintf(buf, "%6s", D_801EABA8[7][gGameState[0].unk56]);
+    textPrint(55.0f - D_801E6698, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%3s", D_801E6790[first + 1].name);
-    func_801469E4(170.0f - D_801E6698, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    textPrint(170.0f - D_801E6698, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%i:%02i", (s16)(D_801E6790[first + 1].score / 60), (s16)(D_801E6790[first + 1].score % 60));
-    func_801469E4(235.0f - D_801E6698, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%6s", D_801EABA8[8][D_801E7530[0].unk56]);
-    func_801469E4(D_801E6698 + 55.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    textPrint(235.0f - D_801E6698, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    sprintf(buf, "%6s", D_801EABA8[8][gGameState[0].unk56]);
+    textPrint(D_801E6698 + 55.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%3s", D_801E6790[first + 2].name);
-    func_801469E4(D_801E6698 + 170.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    textPrint(D_801E6698 + 170.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%i:%02i", (s16)(D_801E6790[first + 2].score / 60), (s16)(D_801E6790[first + 2].score % 60));
-    func_801469E4(D_801E6698 + 235.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%6s", D_801EABA8[9][D_801E7530[0].unk56]);
-    func_801469E4(55.0f - D_801E6698, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    textPrint(D_801E6698 + 235.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    sprintf(buf, "%6s", D_801EABA8[9][gGameState[0].unk56]);
+    textPrint(55.0f - D_801E6698, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%3s", D_801E6790[first + 3].name);
-    func_801469E4(170.0f - D_801E6698, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    textPrint(170.0f - D_801E6698, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%i:%02i", (s16)(D_801E6790[first + 3].score / 60), (s16)(D_801E6790[first + 3].score % 60));
-    func_801469E4(235.0f - D_801E6698, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%6s", D_801EABA8[10][D_801E7530[0].unk56]);
-    func_801469E4(D_801E6698 + 55.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    textPrint(235.0f - D_801E6698, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    sprintf(buf, "%6s", D_801EABA8[10][gGameState[0].unk56]);
+    textPrint(D_801E6698 + 55.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%3s", D_801E6790[first + 4].name);
-    func_801469E4(D_801E6698 + 170.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    textPrint(D_801E6698 + 170.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%i:%02i", (s16)(D_801E6790[first + 4].score / 60), (s16)(D_801E6790[first + 4].score % 60));
-    func_801469E4(D_801E6698 + 235.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
+    textPrint(D_801E6698 + 235.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
 }
 
 /* The records screen, drawn and run every frame: the heading, the two boxes
@@ -349,7 +349,7 @@ void func_8011541C(char *title, s32 first) {
  *    word loop for the high scores (0x80116AC0) and lwl/lwr words with an
  *    `lh` tail for a level's five times (0x80116B08..0x80116B7C). cc1
  *    takes memcpy's alignment from the declarations and from nothing else
- *    (a cast leaves it at the bytes' 1; measured), so D_801EAA14 and
+ *    (a cast leaves it at the bytes' 1; measured), so gHiScoresDefault and
  *    D_801E6850 are records in include/variables.h.
  *  - the arrows' frames: the first arrow's eased size is updated BEFORE its
  *    position is set, and the second's after. cse bases every address of
@@ -377,9 +377,9 @@ s32 func_80115CE4(MenuInput *arg0, State *arg1) {
     s32 i;
     s32 j;
 
-    func_80145680(1);
-    func_801469E4(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][D_801E7530[0].unk56], 1);
-    func_80145680(0);
+    textSetFont(1);
+    textPrint(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].unk56], 1);
+    textSetFont(0);
     D_801F6CC8[0].unk18 = 0x400;
     D_801F6CC8[0].unk1C = 0x400;
     D_801F6CC8[1].unk18 = 0x400;
@@ -507,7 +507,7 @@ s32 func_80115CE4(MenuInput *arg0, State *arg1) {
     for (i = 0; i < D_801EC860; i++) {
         func_8015C350(&D_80269F40[i]->unk9C, &D_80269F40[i]->unk78.x);
     }
-    func_80145680(0);
+    textSetFont(0);
     if (D_801E6644 == -1) {
         D_801F6CA8 = 0xFF;
         D_801F6CAC = 0;
@@ -517,35 +517,35 @@ s32 func_80115CE4(MenuInput *arg0, State *arg1) {
     }
     D_801F6C90 -= (D_801F6C90 - D_801F6CA8) / 5;
     D_801F6C94 -= (D_801F6C94 - D_801F6CAC) / 5;
-    func_801469E4(160, 30.0f - D_801F60A0[0] / 4.0f, 0xFF, 0xFF, 0xFF, D_801F6C90, 1.0f, 1.0f, 1, D_801EAD20[9][D_801E7530[0].unk56], 1);
-    func_801469E4(160, 30.0f - D_801F60A0[0] / 4.0f, 0xFF, 0xFF, 0xFF, D_801F6C94, 1.0f, 1.0f, 1, D_801EAD20[8][D_801E7530[0].unk56], 1);
+    textPrint(160, 30.0f - D_801F60A0[0] / 4.0f, 0xFF, 0xFF, 0xFF, D_801F6C90, 1.0f, 1.0f, 1, D_801EAD20[9][gGameState[0].unk56], 1);
+    textPrint(160, 30.0f - D_801F60A0[0] / 4.0f, 0xFF, 0xFF, 0xFF, D_801F6C94, 1.0f, 1.0f, 1, D_801EAD20[8][gGameState[0].unk56], 1);
     switch (D_801E6644) {
     case -1:
-        func_80145680(1);
+        textSetFont(1);
         for (j = 0; j < 6; j++) {
-            D_801EA9E4[j].name[3] = 0;
-            func_801469E4(120.0f - D_801E6698, j * 20 + 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, D_801EA9E4[j].name, 1);
-            sprintf(buf, "%lu", D_801EA9E4[j].score);
-            func_801469E4(D_801E6698 + 200.0f, j * 20 + 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 1);
+            gHiScores[j].name[3] = 0;
+            textPrint(120.0f - D_801E6698, j * 20 + 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, gHiScores[j].name, 1);
+            sprintf(buf, "%lu", gHiScores[j].score);
+            textPrint(D_801E6698 + 200.0f, j * 20 + 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 1);
         }
         break;
     case 0:
-        func_8011541C(D_801EABA8[0][D_801E7530[0].unk56], 0);
+        func_8011541C(D_801EABA8[0][gGameState[0].unk56], 0);
         break;
     case 1:
-        func_8011541C(D_801EABA8[1][D_801E7530[0].unk56], 5);
+        func_8011541C(D_801EABA8[1][gGameState[0].unk56], 5);
         break;
     case 2:
-        func_8011541C(D_801EABA8[2][D_801E7530[0].unk56], 10);
+        func_8011541C(D_801EABA8[2][gGameState[0].unk56], 10);
         break;
     case 3:
-        func_8011541C(D_801EABA8[3][D_801E7530[0].unk56], 15);
+        func_8011541C(D_801EABA8[3][gGameState[0].unk56], 15);
         break;
     case 4:
-        func_8011541C(D_801EABA8[4][D_801E7530[0].unk56], 20);
+        func_8011541C(D_801EABA8[4][gGameState[0].unk56], 20);
         break;
     case 5:
-        func_8011541C(D_801EABA8[5][D_801E7530[0].unk56], 25);
+        func_8011541C(D_801EABA8[5][gGameState[0].unk56], 25);
         break;
     }
     func_801100B8(arg0, arg1);
@@ -554,7 +554,7 @@ s32 func_80115CE4(MenuInput *arg0, State *arg1) {
         if (arg0->code == 4) {
             switch (D_801E6644) {
             case -1:
-                memcpy(D_801EA9E4, D_801EAA14, 6 * sizeof(HiScore));
+                memcpy(gHiScores, gHiScoresDefault, 6 * sizeof(HiScore));
                 break;
             case 0:
                 memcpy(&D_801E6790[0], &D_801E6850[0], 5 * sizeof(LevelBest));
@@ -605,7 +605,7 @@ void func_80116F4C(void) {
     s16 i;
 
     for (i = 0; D_801EAF00[i].unk04[0] != ' ' || D_801EAF00[i].unk04[1] != ' ' || D_801EAF00[i].unk04[2] != ' '; i++) {
-        func_80146CC8(D_801EAF00[i].unk00);
-        func_80146CC8(D_801EAF00[i].unk04);
+        textEncodeLarge(D_801EAF00[i].unk00);
+        textEncodeLarge(D_801EAF00[i].unk04);
     }
 }
