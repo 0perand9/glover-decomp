@@ -21,6 +21,8 @@ again. Format, one row per line, tab-separated, `#` starts a comment line:
     type    GameCtx         Sched           -               ...
     member  unk668          clientList      Sched           (scope: the struct type's name)
 
+A member row's scope follows `type` rows (in any table under notes/names/):
+a row scoped to Obj_8014FE88 applies to TexPalAnim once that type is renamed.
 What each kind touches:
 
 - func, var: every whole-word occurrence in src/ (C, headers, assembly) and
@@ -160,7 +162,31 @@ def read_tables(paths):
                 # scope follows it, so an old branch's table still applies
                 scope = GF.resolve(scope)
             rows.append(Row(p, i, kind, old, new, scope if scope not in ("", "-") else None, ev))
+    follow_types(rows)
     return link_chains(rows)
+
+
+def follow_types(rows):
+    """A member row scoped to a struct renamed since (a `type` row in any table
+    under notes/names/, or among the tables given) is scoped to the type's
+    newest name, so that an old row still finds its definition."""
+    tmap = {}
+    for p in sorted(glob.glob(os.path.join(ROOT, "notes", "names", "*.tsv"))):
+        for ln in open(p):
+            f = [x.strip() for x in ln.rstrip("\n").split("\t")]
+            if len(f) >= 3 and f[0] == "type" and not ln.lstrip().startswith("#"):
+                tmap[f[1]] = f[2]
+    for r in rows:
+        if r.kind == "type":
+            tmap[r.old] = r.new
+    for r in rows:
+        if r.kind != "member" or not r.scope:
+            continue
+        s, seen = r.scope, set()
+        while s in tmap and s not in seen:
+            seen.add(s)
+            s = tmap[s]
+        r.scope = s
 
 
 def link_chains(rows):
