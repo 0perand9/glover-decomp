@@ -73,22 +73,9 @@ enum NmeTypeId {
     NME_TYPE_COUNT   /* 59 */
 };
 
-/* One enemy: an actor, the enemy's own state and two sound slots, 0x300
- * bytes (0x2C8 + 2 * 0x1C exactly); the records of the array at 0x802996E8,
- * which the ROM forms as `lui 0x802A / addiu -0x6918` and reaches the Vec3f
- * at +0x34 off (0x8016F7FC, 0x801700C0). A record's address is compared with
- * an actor pointer (0x801700EC), and the array is indexed with an actor's
- * unkD4->unk02. Eight files had a view.
- *
- * THE SOUND SLOTS ARE NOT INSIDE `ai`: nmeUpdateAll (nme.c)
- * anchors its addresses on &gNmes[0].unk2C8 itself (lui/addiu
- * 0x802999B0); as members of the struct at +0xE4 the anchor is +0xE4 and
- * seven words differ. nmeai.c had them inside its NmeCfg.
- *
- * CHOICE of name: Nme in seven of the eight files (Rec in the other);
- * the ROM's word for the thing is "enemy" ("Found duplicate enemy %s", and
- * the NME of its stream keywords). The members' names are the ones most
- * files used. */
+/* One enemy, 0x300 bytes: its actor, its AI state (NmeAi) and two sound
+ * slots. The sound slots are outside `ai`: nmeUpdateAll's addressing shows it
+ * (notes/matching/nme.md has the layout evidence). */
 struct Nme {
     /* 0x000 */ Actor   actor;
     /* 0x0E4 */ NmeAi   ai;

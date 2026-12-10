@@ -615,3 +615,73 @@ The measurements and history that used to stand in the source's comments, moved 
  * byte-identical with this prototype in scope and with the unprototyped
  * declaration it kept while this one had three parameters. */
 ```
+
+## include/bullet.h: extern BulletList gBullets
+
+```
+/* The list of bullets (BulletList, include/bullet.h). 0x8029F394 is its
+ * count, a member and not a scalar of its own, in two files' code: in
+ * bullet.c (see the type), and in levplat.c's func_8011AB30,
+ * where as a non-struct scalar its load floats above the three stores into
+ * cam->unk0B4 and reorg then takes the third into the `beqz` delay slot,
+ * where the ROM has a nop. Five files. */
+```
+
+## include/bullet.h: struct Blk
+
+```
+/* The block whose base address bulletSnowballEnd keeps in one register.  Its
+ * extent, 0x80290300..0x802903B3, is established in src/game/ball.c:
+ * bulletSnowballEnd reaches +0xC and +0x30 off 0x80290300 and func_801B13CC
+ * reaches the same two addresses as -0xA4 and -0x80 off 0x802903B0.  +0xC is
+ * a Vec3f: bulletCannonEnd hands it to vec3DistSq. Two files had it
+ * (bullet.c, ball.c); the second also names +0xA4 and +0xAC,
+ * and is where struct Mode is completed. */
+```
+
+## include/bullet.h: struct Bullet
+
+```
+/* A bullet: 0x184 bytes, and both the size and the name are the ROM's.
+ * bulletNew (bullet.c) makes one with
+ * jalloc(0x184, 1, "Bullet") (`addiu $a0,$zero,0x184` at 0x801AA61C,
+ * the string at 0x8010B364) and hands the address 8 bytes in to
+ * actorAllocParts, which sets up an Actor (`addiu $a0,$s0,0x8` at 0x801AA634).
+ * So: two links, an actor, and behind the actor two sprites, which
+ * bulletFree walks as an array (`addiu $s1,$s1,0x38` off +0xEC, a count
+ * per kind) and takes out of the sprite list with sprUnlink; the two end
+ * at +0x15C, where the next member begins.
+ * The links belong to the list at 0x8029F210 (BulletList below);
+ * bulletLink puts a bullet in and bulletFree takes it out.
+ * Views before this: Obj and Body (the record 8 bytes in) in bullet.c,
+ * NodeM in three files, Chunk in two, Effect, Wrap, Unk8029020C.
+ * CHOICE of names: `prev` at +0 and `next` at +4 are four files'. The ROM
+ * does not say which way is forward: bulletLink puts a new bullet beside
+ * the sentinel's +0 neighbour, and draw.c walks the list through +0.
+ * `act` as in Plat and Pcl (one file each had act, actor and body); `sub` is
+ * three files'. */
+```
+
+## include/bullet.h: struct BulletKind
+
+```
+/* The per-kind bullet record, 0xC0 bytes, at 0x801F0330: bulletNew
+ * indexes it from that base (sll 1 / addu / sll 6, addiu %lo(gBulletKinds)) and
+ * reads members up to +0xB0, and draw.c's loadCommonModels walks the
+ * same thirty records from the same base, loading the model named at +0x00
+ * into +0x10 while the s16 at +0x14 is 0.  bulletFree reads that s16 as the bullet's sprite
+ * count, and bulletMissileUpdate and bulletBubble1Update the f32 at +0x88.
+ * bulletFire reads the two tables of four vectors (stride 0xC from +0x28
+ * and +0x58, 0x801A91D8..E0), how many of them count (lbu +0x92) and a
+ * second flag word at +0xB4. */
+```
+
+## include/bullet.h: struct BulletList
+
+```
+/* The list of bullets at 0x8029F210. The count is a member, and that is
+ * codegen, not analogy (bullet.c): bulletLink increments it, and as
+ * a member it matches where a free-standing `extern s32 D_8029F394` does not
+ * (33 of 41 instructions: a non-struct scalar's load floats above the four
+ * link stores made through the node pointer). */
+```

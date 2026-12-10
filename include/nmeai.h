@@ -64,27 +64,11 @@ enum NmeEffect {
     NME_EFFECT_COUNT
 };
 
-/* One instruction of an enemy's program, 0x48 bytes, allocated under the
- * name "Instruct" and filled from the level stream by NMEInitInstruction, which
- * is what gives the extents of the members (it reads +0x04 as 4 or 12 bytes
- * by opcode, +0x10 as 12, +0x1C, +0x28, +0x30 and +0x3C as 4 and +0x2C as
- * 2). An enemy's current one sits at +0xE4 of its record: nmeFollowPlayer and
- * its three siblings hold o + 0xE4 in a register (`addiu $s2,$s1,0xE4`) and
- * read +4/+8/+0xC, +0x1C and +0x28 off it.
- * nmeai.c interprets them and has the evidence for the two unions:
- *  - +0x04 is a vector for the opcodes that move (nmeExecInstruction hands its
- *    address to the Vec3f functions, e.g. vec3AddScaled at 0x80197AE0, and
- *    nmeUpdateLionfish reads +0x08 and +0x0C as floats), one integer for others
- *    (lw 0x4, tested, added to, taken modulo; lbu 0x7 for its low byte), and
- *    for one kind a whole Box, +0x04..+0x1B: nmePickWanderPoint (nme.c)
- *    copies those 24 bytes out as one aggregate and uses them as a base
- *    point and a per-axis random range;
- *  - +0x1C goes to nmeMoveTo and nmeMoveToXZ as their float argument
- *    (lw into $a2, and both callees open with mtc1 $a2) and is an integer in
- *    opcodes 7, 10, 16 and 23 (compared with an s16, andi 0x4000, lbu 0x1F).
- * Four files had it. Two of them had a `Vec3f unk10` behind a 12-byte union
- * at +4; it is unk04.box.size here (one use, NMEInitInstruction reading twelve
- * bytes of the stream into it: addiu 0x10 at 0x80197434). */
+/* One instruction of an enemy's program, 0x48 bytes ("Instruct"), read from
+ * the level stream by NMEInitInstruction. +0x04 is the operand: a vector for
+ * the moving opcodes, an integer for others, a Box for NME_OP_WANDER; +0x1C a
+ * second operand, a float for nmeMoveTo/nmeMoveToXZ and an integer for
+ * opcodes 7, 10, 16 and 23 (notes/matching/nmeai.md has the evidence). */
 struct Instr {
     /* 0x00 */ s16 op;            /* the opcode. lh at 0x801977B0, 0x8019B0AC */
     /* 0x02 */ s16 duration;            /* its first operand. sh at 0x801973B4, lh at 0x80197BF4 */
@@ -109,31 +93,12 @@ struct Instr {
     /* 0x40 */ u8  pad40[0x8];
 }; /* 0x48 */
 
-/* An enemy's own state: the 0x1E4 bytes behind the actor in each 0x300-byte
- * enemy record. That it is a struct of its own at +0xE4 is the ROM's, three
- * ways:
- *  - nmeUpdateOpec keeps o + 0xE4 in a register ($s2) and stores unk194
- *    through it (sh 0x194($s2)); nmeUpdateLionfish and nmeCheckConditionals read one
- *    member both ways (0x25C($s0) and 0x178($s1)); nmeCharge holds
- *    o + 0xE4 in $s3 and reads +0x178, +0x17C and +0x188 off it;
- *  - nmeUpdateBabySpk forms &gNmes[i].ai.normal as (gNmes + i*0x300)
- *    + 0x130 (addu / addiu at 0x801A23BC): fold leaves the two constants of
- *    a doubly nested member apart, where a direct member of the record
- *    gives (sym + 0x130) + i*0x300 (443/445);
- *  - the stream's NMEADDNORMAL / NMEADDCONDITIONAL / NMEADDATTACK handlers
- *    base everything on &record.ai (offsets 0x4C..0x16A off 0x802994CC), and
- *    freeLevel2 forms &gNmes[0].ai and reaches the three tables off
- *    it (0x8011D148..0x8011D150).
- * Those three words are in the ROM, and are where the three tables' names
- * come from. Each member's offset in the whole record is in brackets, since
- * that is what a `0x25C($s0)` in the ROM shows.
- *
- * `instr` is the current instruction, copied by value out of the running
- * program (nmeSetStep). Three programs follow as tables of pointers to
- * allocated instructions, with their fill counts as three adjacent s16;
- * `program` points at whichever table is running, `step` is the live step in
- * it, `stepTime` a per-step frame counter. Five files had a view (NmeAi in four,
- * NmeCfg in nmeai.c). */
+/* An enemy's AI state, Nme.ai at +0xE4 of the record: the current
+ * instruction (a copy), the three programs (normal, conditional, attack: tables
+ * of allocated instructions and their counts), the running program and step,
+ * the timers, flags and targets. Each member's offset in the whole record is
+ * in brackets, as the ROM shows it (notes/matching/nmeai.md has the
+ * evidence). */
 struct NmeAi {
     /* 0x000 [0x0E4] */ Instr  instr;        /* addiu 0xE4 at 0x8019E258, 0x801941C0 */
     /* 0x048 [0x12C] */ s32    inConditional;        /* sw at 0x8019194C; lw at 0x801981B4 */

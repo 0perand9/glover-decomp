@@ -958,3 +958,24 @@ The measurements and history that used to stand in the source's comments, moved 
  * gcc 2.7's movsf stores a CONST_DOUBLE 0.0 to memory as `sw $0`, so the bytes
  * are the same either way here.  arg2 and arg3 are u8: see nmeAnimDust. */
 ```
+
+## include/nme.h: struct Nme
+
+```
+/* One enemy: an actor, the enemy's own state and two sound slots, 0x300
+ * bytes (0x2C8 + 2 * 0x1C exactly); the records of the array at 0x802996E8,
+ * which the ROM forms as `lui 0x802A / addiu -0x6918` and reaches the Vec3f
+ * at +0x34 off (0x8016F7FC, 0x801700C0). A record's address is compared with
+ * an actor pointer (0x801700EC), and the array is indexed with an actor's
+ * unkD4->unk02. Eight files had a view.
+ *
+ * THE SOUND SLOTS ARE NOT INSIDE `ai`: nmeUpdateAll (nme.c)
+ * anchors its addresses on &gNmes[0].unk2C8 itself (lui/addiu
+ * 0x802999B0); as members of the struct at +0xE4 the anchor is +0xE4 and
+ * seven words differ. nmeai.c had them inside its NmeCfg.
+ *
+ * CHOICE of name: Nme in seven of the eight files (Rec in the other);
+ * the ROM's word for the thing is "enemy" ("Found duplicate enemy %s", and
+ * the NME of its stream keywords). The members' names are the ones most
+ * files used. */
+```
