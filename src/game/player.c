@@ -3390,8 +3390,8 @@ static void playerStateUpdate(void) {
                     /* 0x801709B0..D0: lh / sw [23] / lh again / sh unk556 /
                      * sw [24].  The table is read twice; one chained
                      * assignment reads it once and is shorter (measured). */
-                    gPlayerStats[PSTAT_CAST] = gBallKindPotion[gBallState.kind];
-                    gPlayerStats[24] = gBallKindPotion[gBallState.kind];
+                    gPlayerStats[PSTAT_CAST] = gBallKindPowerUp[gBallState.kind];
+                    gPlayerStats[24] = gBallKindPowerUp[gBallState.kind];
                     gPlayer.unk556 = -1;
                     playerSetState(PLAYER_STATE_CAST);
                     break;

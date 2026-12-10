@@ -237,6 +237,7 @@ enum PlayerState {
 #define PSTAT_GARIBS      1  /* collect.c counts a garib into it; compared with gGaribTotal; the HUD prints it "%4d/%d" */
 #define PSTAT_LIVES       2  /* playerLoseLife decrements it; the HUD prints it "%2d"; collect.c adds one */
 #define PSTAT_HEALTH      3  /* playerDamage subtracts from it, playerDie at 0; refilled to 3 */
+#define PSTAT_LEVEL_TIME  4  /* the level clock: game.c zeroes it at the start, adds one a frame, and divides it by the frame rate into sLevelTime */
 /* 5..19: a timer per power-up kind (enum PowerUpKind, collect.h): powerUpStart
  * sets or extends gPlayerStats[5 + kind], gloverAddEffectTime caps them, the
  * code tests a kind's timer for its effect. */

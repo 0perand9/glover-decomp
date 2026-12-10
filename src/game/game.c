@@ -1500,7 +1500,7 @@ void stNewLevel(s32 level) {
     gHudMeters[1].text = textPrint(0xB4, 0x12, 0xFF, 0xFF, 0xFF, gHudMeters[1].alpha, 1.0f, 1.0f, 0, "", TEXT_ALIGN_LEFT);
     gHudMeters[3].text = textPrint(0xDC, 0xC7, 0xFF, 0xFF, 0xFF, gHudMeters[3].alpha, 1.0f, 1.0f, 0, "", TEXT_ALIGN_LEFT);
     gHudMeters[0].text = textPrint(0x36, 0x12, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, "", TEXT_ALIGN_LEFT);
-    gPlayerStats[4] = 0;
+    gPlayerStats[PSTAT_LEVEL_TIME] = 0;
     if (gGameState[0].mode != GAME_MODE_ERROR) {
         if (gGameState[0].level < LEVEL_INTRO) {
             gGameState[0].mode = GAME_MODE_LEVEL;
@@ -2192,7 +2192,7 @@ static s32  bonusLevelOpen(void);
  * (gExitWalkTimer: both characters are drawn to the exit object, the glove's
  * animation is watched for three frames of it, and the end of the animation,
  * the count or the A button makes the change), the warp (gWarpTimer, with
- * its two sounds), or simply the level's clock, gPlayerStats[4]. Then the
+ * its two sounds), or simply the level's clock, gPlayerStats[PSTAT_LEVEL_TIME]. Then the
  * three levels with a frame of their own (LEVEL_CAVE, LEVEL_OUTRO,
  * LEVEL_INTRO). When the fade is over and a change is pending, the
  * level is timed, freed (freeLevel2) and the switch on the reason,
@@ -2249,7 +2249,7 @@ void levelTransition(void) {
                 levelExitRequest(EXIT_WORLD_DONE, 0, 1);
             }
         } else if (gModeFrames > gClockDelay * 20) {
-            gPlayerStats[4]++;
+            gPlayerStats[PSTAT_LEVEL_TIME]++;
         }
     }
     if (gGameState[0].level == LEVEL_CAVE) {
@@ -2266,9 +2266,9 @@ void levelTransition(void) {
             PCclose(D_801FAA18);
         }
         if (D_80000300 == OS_TV_PAL) {
-            sLevelTime = (f32)gPlayerStats[4] / 16.666666666666668;
+            sLevelTime = (f32)gPlayerStats[PSTAT_LEVEL_TIME] / 16.666666666666668;
         } else {
-            sLevelTime = (f32)gPlayerStats[4] / 20.0f;
+            sLevelTime = (f32)gPlayerStats[PSTAT_LEVEL_TIME] / 20.0f;
         }
         gFog.r = gFog.g = gFog.b = 0;
         gGameState[0].fade = 300;
@@ -3740,9 +3740,9 @@ void levelExitRequest(s32 reason, s32 freeze, s32 counts) {
         }
         sEolTick = 0;
         if (D_80000300 == OS_TV_PAL) {
-            sLevelTime = (f32)gPlayerStats[4] / 16.666666666666668;
+            sLevelTime = (f32)gPlayerStats[PSTAT_LEVEL_TIME] / 16.666666666666668;
         } else {
-            sLevelTime = (f32)gPlayerStats[4] / 20.0f;
+            sLevelTime = (f32)gPlayerStats[PSTAT_LEVEL_TIME] / 20.0f;
         }
         if (freeze != 0) {
             gWorldFrozen = 1;

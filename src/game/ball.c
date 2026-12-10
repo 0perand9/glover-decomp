@@ -110,7 +110,7 @@ static f32 sHitMarkScale = 0.003f;
 f32 gHitMarkScaleTarget = 0.003f;
 /* Per ball kind: the potion player.c casts with it (gPlayerStats[PSTAT_CAST])
  * and ballEndGrowth starts. Six: the next symbol is twelve bytes on. */
-s16 gBallKindPotion[6] = { 7, 9, -1, 12, -1, -1 };
+s16 gBallKindPowerUp[6] = { 7, 9, -1, 12, -1, -1 };
 /* ballUpdate sets it to 8 or -1 by cheat 0x10; nothing reads it. */
 static s16 D_801F1AA4 = -1;
 /* Two more per-kind tables, read by ballUpdate (added into the rolling
@@ -1458,7 +1458,7 @@ void ballSetKind(s32 kind) {
 void ballEndGrowth(void) {
     sfxPlayAt(0xB0, &gBall.pos, 100, 128);
     gBallState.growth = 0.0f;
-    powerUpStart(gBallKindPotion[gBallState.kind], -1);
+    powerUpStart(gBallKindPowerUp[gBallState.kind], -1);
     /* The ROM copies three floats here as one aggregate (three lw/sw) and
      * stores the fourth separately: an axis and an angle (axisAngleToQuat
      * takes them as such). This is one of the sites that gave Quat its

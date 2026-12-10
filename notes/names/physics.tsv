@@ -289,3 +289,4 @@ member	unk4C	carryPos	Actor	platCarry writes it (its second argument) as the pos
 #
 # --- follow-up round (2026-12-10): requested by render (ActStats is physics') ---
 member	unk09	waterState	ActStats	a WaterState: waterActorUpdate (water.c) stores WATER_ABOVE / AFLOAT / UNDER / FLAGGED while the actor is in a water box, waterUpdate clears it every frame; player.c, levplat.c and shadow.c compare it with 1, 2 and 3
+var	gBallKindPotion	gBallKindPowerUp	-	indexed by the ball kind (BALL_KIND_*); its values are POWERUP_* kinds (7, 9, 12) that powerUpStart takes, -1 none (magic-number pass, group B report)

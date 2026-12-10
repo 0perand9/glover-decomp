@@ -741,7 +741,7 @@ void shadowsProbe(void) {
         }
     }
     for (a = gActors.sentinel.next; a != &gActors.sentinel; a = a->next) {
-        if (a->kind != 0x3D && (a->flags & 0x100) &&
+        if (a->kind != ACTOR_KIND_COLLECT && (a->flags & 0x100) &&
             (a->eyeDistSq < 360000.0f || a == &gPlayerActor || a == &gBall)) {
             if (a->shadow->sphere == 0) {
                 a->shadow->groundDist = findFloor(&a->pos, &a->shadow->ground, &plat, a->col);

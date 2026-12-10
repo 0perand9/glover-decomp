@@ -831,7 +831,7 @@ void ambSndUpdate(void) {
     f32 f;
     s32 v;
 
-    if (gWorldFrozen != 0 || (gGameState[0].exitFlags & 1)) {
+    if (gWorldFrozen != 0 || (gGameState[0].exitFlags & EXIT_FLAG_PENDING)) {
         for (n = gAmbSnds.sentinel.prev; n != &gAmbSnds.sentinel; n = n->prev) {
             if (n->slot.handle != 0) {
                 sndSetVolume(n->slot.handle, n->slot.vol * gSfxVolumeNow / 0x8000);
@@ -961,13 +961,13 @@ void cueUpdate(void) {
         return;
     }
     for (; e->start >= 0; e++) {
-        if (e->end != -1 || (gGameState[0].exitFlags & 1)) {
-            if ((gGameState[0].exitFlags & 1) || cueReached(e->end, e->endSub)) {
+        if (e->end != -1 || (gGameState[0].exitFlags & EXIT_FLAG_PENDING)) {
+            if ((gGameState[0].exitFlags & EXIT_FLAG_PENDING) || cueReached(e->end, e->endSub)) {
                 sndStop(e->handle, 0);
             }
         }
     }
-    if (gGameState[0].exitFlags & 1) {
+    if (gGameState[0].exitFlags & EXIT_FLAG_PENDING) {
         return;
     }
     for (e = gCueTable; e->start >= 0; e++) {

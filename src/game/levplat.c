@@ -452,7 +452,7 @@ void atBonus(void) {
     s32 kind;
     s32 pushKind;
 
-    if (gPlayerActor.stats->waterState == WATER_UNDER && (gGameState[0].exitFlags & 1) == 0) {
+    if (gPlayerActor.stats->waterState == WATER_UNDER && (gGameState[0].exitFlags & EXIT_FLAG_PENDING) == 0) {
         sAtBonusFallFrames = sAtBonusFallFrames + 1;
         if (sAtBonusFallFrames >= 0x15) {
             levelExitRequest(EXIT_DONE_TO_WAYROOM, 0, 0);

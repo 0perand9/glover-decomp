@@ -14,18 +14,18 @@ Per slot: each bare literal an existing constant of the slot's set already names
 | 4 | `gPlayerStats[N]` | `PSTAT_*` | 12 | game.c 7 (C), collect.c 2 (B), player.c 2 (B), nmetype.c 1 (B) |
 | 5 | `sndStopAll#0` | `SND_MASK_*` | 10 | game.c 10 (C) |
 | 6 | `ActStats.state` | `PLAYER_STATE_*` | 7 | player.c 4 (B), input.c 1 (A), nme.c 1 (B), nmetype.c 1 (B) |
-| 7 | `Actor.kind` | `NME_*` | 7 | shadow.c 3 (A), actor.c 1 (B), draw.c 1 (A), particle.c 1 (A), water.c 1 (A) |
-| 8 | `State.cur` | `SLOT_ROW_*` | 7 | menu.c 4 (C), slotsel.c 2 (C), title.c 1 (C) |
-| 9 | `GameState.exitFlags` | `EXIT_FLAG_*` | 6 | sound.c 4 (A), levplat.c 1 (B), main.c 1 (A) |
-| 10 | `Actor.stats` | `WATER_*` | 5 | water.c 2 (A), actor.c 1 (B), collide.c 1 (B), draw.c 1 (A) |
-| 11 | `Pad.ignore[N]` | `PAD_*` | 5 | player.c 2 (B), collect.c 1 (B), input.c 1 (A), nmetype.c 1 (B) |
-| 12 | `osRecvMesg#1` | `OS_MESG_*` | 4 | objbank.c 4 (A) |
-| 13 | `gControlMode` | `CONTROL_MODE_*` | 4 | player.c 2 (B), puzzle.c 2 (B) |
-| 14 | `ActStats.waterState` | `WATER_*` | 3 | shadow.c 3 (A) |
-| 15 | `actorAllocParts#1` | `ACTOR_PART_*` | 2 | options.c 1 (C), title.c 1 (C) |
-| 16 | `Plat.orbitStop` | `PLAT_STOP_*` | 2 | platform.c 2 (B) |
-| 17 | `Pad.sincePressed[N]` | `PAD_*` | 2 | player.c 1 (B), screen.c 1 (C) |
-| 18 | `sfxPlayAt#0` | `SFX_*` | 1 | nmetype.c 1 (B) |
+| 7 | `State.cur` | `SLOT_ROW_*` | 7 | menu.c 4 (C), slotsel.c 2 (C), title.c 1 (C) |
+| 8 | `Actor.kind` | `NME_*` | 5 | shadow.c 2 (A), actor.c 1 (B), particle.c 1 (A), water.c 1 (A) |
+| 9 | `Actor.stats` | `WATER_*` | 5 | water.c 2 (A), actor.c 1 (B), collide.c 1 (B), draw.c 1 (A) |
+| 10 | `Pad.ignore[N]` | `PAD_*` | 5 | player.c 2 (B), collect.c 1 (B), input.c 1 (A), nmetype.c 1 (B) |
+| 11 | `osRecvMesg#1` | `OS_MESG_*` | 4 | objbank.c 4 (A) |
+| 12 | `gControlMode` | `CONTROL_MODE_*` | 4 | player.c 2 (B), puzzle.c 2 (B) |
+| 13 | `ActStats.waterState` | `WATER_*` | 3 | shadow.c 3 (A) |
+| 14 | `actorAllocParts#1` | `ACTOR_PART_*` | 2 | options.c 1 (C), title.c 1 (C) |
+| 15 | `Plat.orbitStop` | `PLAT_STOP_*` | 2 | platform.c 2 (B) |
+| 16 | `Pad.sincePressed[N]` | `PAD_*` | 2 | player.c 1 (B), screen.c 1 (C) |
+| 17 | `sfxPlayAt#0` | `SFX_*` | 1 | nmetype.c 1 (B) |
+| 18 | `GameState.exitFlags` | `EXIT_FLAG_*` | 1 | sound.c 1 (A) |
 | 19 | `CameoInst.target` | `CAMEO_TARGET_*` | 1 | cameo.c 1 (C) |
 | 20 | `powerUpStart#0` | `POWERUP_*` | 1 | collect.c 1 (B) |
 | 21 | `Plat.spinStop` | `PLAT_STOP_*` | 1 | platform.c 1 (B) |
@@ -35,12 +35,11 @@ Per slot: each bare literal an existing constant of the slot's set already names
 - **`Pad.pressed[N]`** (include/input.h, group A) -- `PAD_*`: 20 sites: 0=PAD_A, 4=PAD_L. debug.c 232; game.c 1174,1180,1814,2056,2124,2783,3281,3544; input.c 517; levelcode.c 1492; levplat.c 269; menu.c 764; namescr.c 382; player.c 797,812,2359,2417,3269; worldobj.c 288
 - **`Pad.down[N]`** (include/input.h, group A) -- `PAD_*`: 17 sites: 0=PAD_A. input.c 516; player.c 434,588,598,620,644,881,937,1330,2331,2413,2470,2782,2974,2978,4075; screen.c 1579
 - **`sRenderAAMode`** (src/game/main.c, group A) -- `RENDER_*`: 12 sites: 0=RENDER_AA. main.c 424,438,471,485,518,532,576,590,623,637,667,681
-- **`gPlayerStats[N]`** (include/player.h, group B) -- `PSTAT_*`: 12 sites: 0=PSTAT_SCORE, 1=PSTAT_GARIBS, 3=PSTAT_HEALTH. collect.c 344,946; game.c 1246,1278,1779,3296,3299,3330,3492; nmetype.c 3497; player.c 4504,4517 Not in set: 4, 8, 0x18.
+- **`gPlayerStats[N]`** (include/player.h, group B) -- `PSTAT_*`: 12 sites: 0=PSTAT_SCORE, 1=PSTAT_GARIBS, 3=PSTAT_HEALTH. collect.c 344,946; game.c 1246,1278,1779,3296,3299,3330,3492; nmetype.c 3497; player.c 4504,4517 Not in set: 8, 0x18.
 - **`sndStopAll#0`** (include/sequencer.h, group A) -- `SND_MASK_*`: 10 sites: 1=SND_MASK_SOUNDS. game.c 359,883,897,1001,1200,2044,2066,2171,2275,2795
 - **`ActStats.state`** (include/actor.h, group B) -- `PLAYER_STATE_*`: 7 sites: 9=PLAYER_STATE_WALK | PLAYER_STATE_CROUCH, 0x29=PLAYER_STATE_SCRIPTED. input.c 634; nme.c 1658; nmetype.c 282; player.c 391,2166,5081,5095 Not in set: 0xC, 0xD, 0xE, 0xF, 0x10, 0x1E, 0x1F, 0x21, 0x25, 0x26, 0x27, 0x28, 0x2B, 0x2C.
-- **`Actor.kind`** (include/actor.h, group B) -- `NME_*`: 7 sites: 3=ACTOR_KIND_GLOVER | ACTOR_KIND_BALL, 0x3A=NME_NMEFROG, 0x3C=ACTOR_KIND_LAND, 0x3D=ACTOR_KIND_COLLECT. actor.c 1799; draw.c 471; particle.c 227; shadow.c 650,650,744; water.c 270 Not in set: 0.
 - **`State.cur`** (include/menu.h, group C) -- `SLOT_ROW_*`: 7 sites: 0=DIFFICULTY_EASY, 1=SLOT_ROW_CONTINUE, 4=TITLE_ROW_TIME_TRIAL. menu.c 837,838,850,856; slotsel.c 354,478; title.c 364
-- **`GameState.exitFlags`** (include/game.h, group C) -- `EXIT_FLAG_*`: 6 sites: 1=EXIT_FLAG_PENDING. levplat.c 455; main.c 1035; sound.c 834,964,965,970 Not in set: 0.
+- **`Actor.kind`** (include/actor.h, group B) -- `NME_*`: 5 sites: 3=ACTOR_KIND_GLOVER | ACTOR_KIND_BALL, 0x3A=NME_NMEFROG. actor.c 1799; particle.c 227; shadow.c 650,650; water.c 270 Not in set: 0.
 - **`Actor.stats`** (include/actor.h, group B) -- `WATER_*`: 5 sites: 0=WATER_OUT. actor.c 1080; collide.c 845; draw.c 668; water.c 149,226
 - **`Pad.ignore[N]`** (include/input.h, group A) -- `PAD_*`: 5 sites: 1=PAD_B. collect.c 832; input.c 521; nmetype.c 3495; player.c 1572,2264
 - **`osRecvMesg#1`** (sdk/asm, group -) -- `OS_MESG_*`: 4 sites: 0=OS_MESG_NOBLOCK. objbank.c 746,758,775,787
@@ -50,13 +49,14 @@ Per slot: each bare literal an existing constant of the slot's set already names
 - **`Plat.orbitStop`** (include/platform.h, group B) -- `PLAT_STOP_*`: 2 sites: 1=PLAT_STOP_AT_FIRST. platform.c 830,839 Not in set: 0.
 - **`Pad.sincePressed[N]`** (include/input.h, group A) -- `PAD_*`: 2 sites: 0=PAD_A. player.c 620; screen.c 1579
 - **`sfxPlayAt#0`** (include/sound.h, group A) -- `SFX_*`: 1 sites: 0x80=SFX_CENTRE. nmetype.c 1350 Not in set: 0, 2, 7, 8, 0xB, 0xD, 0xE, 0xF, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x19, 0x1B, 0x1C, 0x1D, 0x1E.
+- **`GameState.exitFlags`** (include/game.h, group C) -- `EXIT_FLAG_*`: 1 sites: 1=EXIT_FLAG_PENDING. sound.c 964 Not in set: 0.
 - **`CameoInst.target`** (include/cameo.h, group C) -- `CAMEO_TARGET_*`: 1 sites: 0=CAMEO_TARGET_PLAYER. cameo.c 373 Not in set: -7, -6, -5, -4.
 - **`powerUpStart#0`** (include/collect.h, group B) -- `POWERUP_*`: 1 sites: 0=POWERUP_RBLADES. collect.c 581 Not in set: -1.
 - **`Plat.spinStop`** (include/platform.h, group B) -- `PLAT_STOP_*`: 1 sites: 1=PLAT_STOP_AT_FIRST. platform.c 714 Not in set: 0.
 - **`NmeAi.flags`** (include/nmeai.h, group B) -- `NME_FLAG_*`: 1 sites: 8=NME_FLAG_HIT. nmetype.c 1074
 - **`ActAnim.qSeg[4]`** (include/anim.h, group A) -- `ANIM_*`: 1 sites: -1=ANIM_NO_SEG. anim.c 147
 
-Total: 23 slots, 131 sites.
+Total: 23 slots, 124 sites.
 
 ## C. Flag masks
 
@@ -71,7 +71,6 @@ Slots tested or set with & | ^ against a literal: the bits seen (a bit the slot'
 - **`ActCol.contactFlags`** (include/draw.h, group A) 10: 1(2), 2(5), 4(1), 8(2) -- collide.c:5, player.c:4, actor.c:1
 - **`BulletKind.fireFlags`** (include/bullet.h, group B) 7: 1(1), 2(1), 4(1), 8(1), 0x10(1), 0x20(1), 0x40(1) -- bullet.c:7
 - **`Bullet.homing`** (include/bullet.h, group B) 7: 1(1), 2(3), 4(1), 8(1), 0x10(1) -- bullet.c:7
-- **`GameState.exitFlags`** (include/game.h, group C) 6: 1=EXIT_FLAG_PENDING(6) -- sound.c:4, levplat.c:1, main.c:1
 - **`snHostCommand()`** (include/libsn.h, group A) 6: 0x8000(3), 0xFFFF0000(3) -- libsn.c:6
 - **`BallState.unk10C`** (include/ball.h, group B) 6: 8(6) -- ball.c:2, collide.c:2, main.c:1, nmetype.c:1
 - **`actorCollidePoly()`** (include/collide.h, group B) 6: 1(2), 2(2), 4(2) -- collide.c:6
@@ -102,6 +101,7 @@ Slots tested or set with & | ^ against a literal: the bits seen (a bit the slot'
 - **`BuzzerNode.flags`** (include/worldobj.h, group B) 2: 0x10(1), 0x40(1) -- worldobj.c:2
 - **`textPrint#8`** (include/text.h, group C) 1: 0xFF(1) -- text.c:1
 - **`gPlayerStats[21]`** (include/player.h, group B) 1: 2(1) -- player.c:1
+- **`GameState.exitFlags`** (include/game.h, group C) 1: 1=EXIT_FLAG_PENDING(1) -- sound.c:1
 - **`ScreenDebris.life`** (include/screen.h, group C) 1: 1(1) -- screen.c:1
 - **`quakeStart#4`** (include/worldobj.h, group B) 1: 4(1) -- worldobj.c:1
 - **`gFrameIndex`** (include/main.h, group A) 1: 1(1) -- main.c:1
@@ -123,7 +123,7 @@ Slots tested or set with & | ^ against a literal: the bits seen (a bit the slot'
 - **`snPiWriteByte#0`** (include/libsn.h, group A) 1: 3(1) -- libsn.c:1
 - **`D_801F5808`** (?, group -) 1: 1(1) -- libsn.c:1
 
-Total: 60 slots, 342 sites.
+Total: 60 slots, 337 sites.
 
 ## D. Sound effect ids
 

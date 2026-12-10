@@ -58,35 +58,35 @@ Every slot with a bare integer literal that is a case label, a mask, a value out
 | 50 | `Player.unk16` | 13 | 0(4), 2(1), 3(4), 4(3), 5(1) | assign:8 cmp:5 |  |  | include/player.h | player.c:6, actor.c:4, bullet.c:1, nme.c:1, nmetype.c:1 |
 | 51 | `gPlayerStats[21]` | 13 | 0(6), 1(1), 2(1), 3(1), 5(2), 0x3C(1), 0x46(1) | assign:7 cmp:5 mask:1 |  |  | include/player.h | player.c:7, levelcode.c:2, actor.c:1, nme.c:1, nmetype.c:1, platform.c:1 |
 | 52 | `actorAllocParts#1` | 13 | -1(3), 0(8), 4(2) | arg:13 | `ACTOR_PART_*` | 4=ACTOR_PART_ANIM | include/draw.h | landload.c:5, draw.c:4, collect.c:1, levplat.c:1, options.c:1, title.c:1 |
-| 53 | `GameState.exitFlags` | 13 | 0(7), 1(6) | assign:7 mask:6 | `EXIT_FLAG_*` | 1=EXIT_FLAG_PENDING | include/game.h | game.c:4, sound.c:4, cameo.c:2, levelcode.c:1, levplat.c:1, main.c:1 |
-| 54 | `D_801E7468` | 13 | 0(5), 1(1), 2(1), 0x14(1), 0x15(2), 0x1A(1), 0x29(1), 0xC8(1) | cmp:9 assign:4 |  |  | src/game/game.c | game.c:13 |
-| 55 | `BallState.unk104` | 12 | 0(10), 1(1), 0x28(1) | cmp:10 assign:2 |  |  | include/ball.h | ball.c:4, collect.c:2, platform.c:2, actor.c:1, nmeai.c:1, nmetype.c:1, player.c:1 |
-| 56 | `Player.unk55C` | 12 | 1(12) | mask:12 |  |  | include/player.h | player.c:5, bullet.c:4, nmetype.c:2, main.c:1 |
-| 57 | `gSaveSlotIndex` | 12 | 0(4), 5(1), 6(7) | assign:10 cmp:2 |  |  | include/savegame.h | slotsel.c:5, cameo.c:2, game.c:2, title.c:2, menu.c:1 |
-| 58 | `gPlayerStats[3]` | 12 | 0(3), 3(9) | assign:9 cmp:3 |  |  | include/player.h | player.c:5, game.c:4, collect.c:2, nmetype.c:1 |
-| 59 | `actorLoadModel#5` | 12 | 0(8), 0x11(1), 0x15(1), 0x17(1), 0x1E(1) | arg:12 |  |  | include/draw.h | title.c:4, levelcode.c:3, game.c:2, menu.c:1, nme.c:1, nmetype.c:1 |
-| 60 | `sRenderAAMode` | 12 | 0(12) | cmp:12 | `RENDER_*` | 0=RENDER_AA | src/game/main.c | main.c:12 |
-| 61 | `nmeMoveToXZ#3` | 12 | 1(6), 2(2), 0x1000(1), 0x1002(1), 0x2000(1), 0x2001(1) | arg:8 mask:4 |  |  | include/nme.h | nmetype.c:8, nme.c:4 |
-| 62 | `playerCanEnterState#0` | 12 | 9(1), 0xC(1), 0xD(1), 0xE(1), 0xF(1), 0x10(1), 0x1E(1), 0x1F(1), 0x25(1), 0x26(1), 0x27(1), 0x2C(1) | case:12 | `PLAYER_STATE_*` |  | include/player.h | player.c:12 |
-| 63 | `Camera.unk1A4` | 11 | 0(4), 1(5), 2(2) | assign:7 cmp:4 |  |  | include/camera.h | cameo.c:4, actor.c:2, camera.c:2, input.c:2, debug.c:1 |
-| 64 | `gPlayerStats[10]` | 11 | 0(8), 1(2), 0x28(1) | cmp:10 assign:1 |  |  | include/player.h | player.c:8, cheat.c:2, ball.c:1 |
-| 65 | `NmeAi.shotMode` | 11 | 1(6), 2(5) | assign:9 cmp:2 |  |  | include/nmeai.h | nmetype.c:6, nme.c:3, bullet.c:2 |
-| 66 | `eepDelay#0` | 11 | 0x2710(11) | arg:11 |  |  | include/savegame.h | savegame.c:10, input.c:1 |
-| 67 | `sndStopAll#0` | 10 | 1(10) | arg:10 | `SND_MASK_*` | 1=SND_MASK_SOUNDS | include/sequencer.h | game.c:10 |
-| 68 | `sndSetFxMix#1` | 10 | 0(4), 0x28(2), 0x3C(2), 0x7F(2) | arg:6 cmp:2 assign:2 | `SFX_REVERB_*` |  | include/sequencer.h | sequencer.c:4, sound.c:4, water.c:2 |
-| 69 | `Actor.kind` | 10 | 0(3), 3(4), 0x3A(1), 0x3C(1), 0x3D(1) | cmp:8 assign:2 | `NME_*` `ACTOR_KIND_*` | 3=ACTOR_KIND_GLOVER | ACTOR_KIND_BALL, 0x3A=NME_NMEFROG, 0x3C=ACTOR_KIND_LAND, 0x3D=ACTOR_KIND_COLLECT | include/actor.h | shadow.c:3, actor.c:2, camera.c:1, collide.c:1, draw.c:1, particle.c:1, water.c:1 |
-| 70 | `Player.inputLock` | 10 | 0(7), 1(1), 0x2D(1), 0x4B(1) | assign:5 cmp:5 |  |  | include/player.h | game.c:3, input.c:2, platform.c:2, player.c:2, levplat.c:1 |
-| 71 | `sTitleRepeat` | 10 | 0(7), 0xA(2), 0xC8(1) | assign:6 cmp:4 |  |  | src/game/game.c | game.c:10 |
-| 72 | `Vent.unk08` | 10 | 0(1), 1(1), 2(1), 3(1), 4(1), 5(1), 6(1), 7(1), 9(1), 0xA(1) | case:10 |  |  | src/game/landload.c | landload.c:10 |
-| 73 | `WidgetAnim.life` | 9 | 0(1), 6(2), 9(1), 0xA(2), 0xB(1), 0xF(1), 0x14(1) | assign:8 cmp:1 |  |  | include/screen.h | bullet.c:3, collect.c:2, ball.c:1, nme.c:1, nmetype.c:1, screen.c:1 |
-| 74 | `WidgetDesc.life` | 9 | 0(3), 6(2), 9(1), 0xB(1), 0xF(1), 0x14(1) | assign:6 cmp:3 |  |  | include/screen.h | bullet.c:3, screen.c:3, ball.c:1, nme.c:1, nmetype.c:1 |
-| 75 | `gViewFovTarget` | 9 | 0x23(2), 0x2D(5), 0x46(1), 0x78(1) | assign:9 |  |  | include/main.h | game.c:4, water.c:3, cheat.c:2 |
-| 76 | `gFrameInterval` | 9 | 2(4), 3(5) | assign:9 |  |  | include/sched.h | game.c:5, menu.c:2, records.c:2 |
-| 77 | `sTitleCursor` | 9 | 0(4), 1(2), 2(3) | cmp:5 case:3 assign:1 |  |  | src/game/game.c | game.c:9 |
-| 78 | `Vent.unk0C` | 9 | 4(1), 5(1), 0xD(1), 0x11(1), 0x12(1), 0x13(1), 0x14(1), 0x15(1), 0x18(1) | assign:9 |  |  | src/game/landload.c | landload.c:9 |
-| 79 | `gBannerSwayOff` | 9 | 0(4), 0x1F(5) | assign:7 cmp:2 |  |  | include/title.h | menu.c:4, title.c:3, options.c:2 |
-| 80 | `nmeMoveTo#3` | 9 | 1(1), 2(3), 4(1), 0x1000(1), 0x1006(1), 0x2000(1), 0x2001(1) | mask:5 arg:4 |  |  | include/nme.h | nme.c:5, nmetype.c:4 |
-| 81 | `osCreateThread#1` | 8 | 1(1), 3(2), 4(1), 6(1), 0x11(1), 0x12(1), 0x13(1) | arg:8 |  |  | sdk/asm | main.c:4, sched.c:3, audiomgr.c:1 |
+| 53 | `D_801E7468` | 13 | 0(5), 1(1), 2(1), 0x14(1), 0x15(2), 0x1A(1), 0x29(1), 0xC8(1) | cmp:9 assign:4 |  |  | src/game/game.c | game.c:13 |
+| 54 | `BallState.unk104` | 12 | 0(10), 1(1), 0x28(1) | cmp:10 assign:2 |  |  | include/ball.h | ball.c:4, collect.c:2, platform.c:2, actor.c:1, nmeai.c:1, nmetype.c:1, player.c:1 |
+| 55 | `Player.unk55C` | 12 | 1(12) | mask:12 |  |  | include/player.h | player.c:5, bullet.c:4, nmetype.c:2, main.c:1 |
+| 56 | `gSaveSlotIndex` | 12 | 0(4), 5(1), 6(7) | assign:10 cmp:2 |  |  | include/savegame.h | slotsel.c:5, cameo.c:2, game.c:2, title.c:2, menu.c:1 |
+| 57 | `gPlayerStats[3]` | 12 | 0(3), 3(9) | assign:9 cmp:3 |  |  | include/player.h | player.c:5, game.c:4, collect.c:2, nmetype.c:1 |
+| 58 | `actorLoadModel#5` | 12 | 0(8), 0x11(1), 0x15(1), 0x17(1), 0x1E(1) | arg:12 |  |  | include/draw.h | title.c:4, levelcode.c:3, game.c:2, menu.c:1, nme.c:1, nmetype.c:1 |
+| 59 | `sRenderAAMode` | 12 | 0(12) | cmp:12 | `RENDER_*` | 0=RENDER_AA | src/game/main.c | main.c:12 |
+| 60 | `nmeMoveToXZ#3` | 12 | 1(6), 2(2), 0x1000(1), 0x1002(1), 0x2000(1), 0x2001(1) | arg:8 mask:4 |  |  | include/nme.h | nmetype.c:8, nme.c:4 |
+| 61 | `playerCanEnterState#0` | 12 | 9(1), 0xC(1), 0xD(1), 0xE(1), 0xF(1), 0x10(1), 0x1E(1), 0x1F(1), 0x25(1), 0x26(1), 0x27(1), 0x2C(1) | case:12 | `PLAYER_STATE_*` |  | include/player.h | player.c:12 |
+| 62 | `Camera.unk1A4` | 11 | 0(4), 1(5), 2(2) | assign:7 cmp:4 |  |  | include/camera.h | cameo.c:4, actor.c:2, camera.c:2, input.c:2, debug.c:1 |
+| 63 | `gPlayerStats[10]` | 11 | 0(8), 1(2), 0x28(1) | cmp:10 assign:1 |  |  | include/player.h | player.c:8, cheat.c:2, ball.c:1 |
+| 64 | `NmeAi.shotMode` | 11 | 1(6), 2(5) | assign:9 cmp:2 |  |  | include/nmeai.h | nmetype.c:6, nme.c:3, bullet.c:2 |
+| 65 | `eepDelay#0` | 11 | 0x2710(11) | arg:11 |  |  | include/savegame.h | savegame.c:10, input.c:1 |
+| 66 | `sndStopAll#0` | 10 | 1(10) | arg:10 | `SND_MASK_*` | 1=SND_MASK_SOUNDS | include/sequencer.h | game.c:10 |
+| 67 | `sndSetFxMix#1` | 10 | 0(4), 0x28(2), 0x3C(2), 0x7F(2) | arg:6 cmp:2 assign:2 | `SFX_REVERB_*` |  | include/sequencer.h | sequencer.c:4, sound.c:4, water.c:2 |
+| 68 | `Player.inputLock` | 10 | 0(7), 1(1), 0x2D(1), 0x4B(1) | assign:5 cmp:5 |  |  | include/player.h | game.c:3, input.c:2, platform.c:2, player.c:2, levplat.c:1 |
+| 69 | `sTitleRepeat` | 10 | 0(7), 0xA(2), 0xC8(1) | assign:6 cmp:4 |  |  | src/game/game.c | game.c:10 |
+| 70 | `Vent.unk08` | 10 | 0(1), 1(1), 2(1), 3(1), 4(1), 5(1), 6(1), 7(1), 9(1), 0xA(1) | case:10 |  |  | src/game/landload.c | landload.c:10 |
+| 71 | `WidgetAnim.life` | 9 | 0(1), 6(2), 9(1), 0xA(2), 0xB(1), 0xF(1), 0x14(1) | assign:8 cmp:1 |  |  | include/screen.h | bullet.c:3, collect.c:2, ball.c:1, nme.c:1, nmetype.c:1, screen.c:1 |
+| 72 | `WidgetDesc.life` | 9 | 0(3), 6(2), 9(1), 0xB(1), 0xF(1), 0x14(1) | assign:6 cmp:3 |  |  | include/screen.h | bullet.c:3, screen.c:3, ball.c:1, nme.c:1, nmetype.c:1 |
+| 73 | `gViewFovTarget` | 9 | 0x23(2), 0x2D(5), 0x46(1), 0x78(1) | assign:9 |  |  | include/main.h | game.c:4, water.c:3, cheat.c:2 |
+| 74 | `gFrameInterval` | 9 | 2(4), 3(5) | assign:9 |  |  | include/sched.h | game.c:5, menu.c:2, records.c:2 |
+| 75 | `sTitleCursor` | 9 | 0(4), 1(2), 2(3) | cmp:5 case:3 assign:1 |  |  | src/game/game.c | game.c:9 |
+| 76 | `Vent.unk0C` | 9 | 4(1), 5(1), 0xD(1), 0x11(1), 0x12(1), 0x13(1), 0x14(1), 0x15(1), 0x18(1) | assign:9 |  |  | src/game/landload.c | landload.c:9 |
+| 77 | `gBannerSwayOff` | 9 | 0(4), 0x1F(5) | assign:7 cmp:2 |  |  | include/title.h | menu.c:4, title.c:3, options.c:2 |
+| 78 | `nmeMoveTo#3` | 9 | 1(1), 2(3), 4(1), 0x1000(1), 0x1006(1), 0x2000(1), 0x2001(1) | mask:5 arg:4 |  |  | include/nme.h | nme.c:5, nmetype.c:4 |
+| 79 | `osCreateThread#1` | 8 | 1(1), 3(2), 4(1), 6(1), 0x11(1), 0x12(1), 0x13(1) | arg:8 |  |  | sdk/asm | main.c:4, sched.c:3, audiomgr.c:1 |
+| 80 | `Actor.kind` | 8 | 0(3), 3(4), 0x3A(1) | cmp:6 assign:2 | `NME_*` `ACTOR_KIND_*` | 3=ACTOR_KIND_GLOVER | ACTOR_KIND_BALL, 0x3A=NME_NMEFROG | include/actor.h | actor.c:2, shadow.c:2, camera.c:1, collide.c:1, particle.c:1, water.c:1 |
+| 81 | `GameState.exitFlags` | 8 | 0(7), 1(1) | assign:7 mask:1 | `EXIT_FLAG_*` | 1=EXIT_FLAG_PENDING | include/game.h | game.c:4, cameo.c:2, levelcode.c:1, sound.c:1 |
 | 82 | `Garib.unk0F` | 8 | 0(4), 1(1), 0xA(3) | cmp:6 assign:2 |  |  | include/collect.h | collect.c:3, player.c:3, nme.c:1, shadow.c:1 |
 | 83 | `sTimeTrialRepeat` | 8 | -0xC8(1), 0(4), 3(2), 0xC8(1) | assign:5 cmp:3 |  |  | src/game/game.c | game.c:8 |
 | 84 | `PlatPath.reached` | 8 | 0(2), 1(5), 4(1) | cmp:8 |  |  | include/platform.h | levelcode.c:3, levplat.c:3, platform.c:2 |
@@ -390,7 +390,6 @@ Every slot with a bare integer literal that is a case label, a mask, a value out
 | `Vtx_t.ob` | 30 | 0(10), 1(10), 2(10) |  | include/PR/gbi.h | objbank.c:12, shadow.c:12, light.c:6 |
 | `sMenuFadeSprites` | 30 | 0(16), 1(14) |  | src/game/menu.c | menu.c:30 |
 | `gCamColSphs` | 28 | 0(20), 1(7), 2(1) |  | include/cameo.h | game.c:28 |
-| `gPlayerStats` | 25 | 0(1), 1(2), 3(9), 4(6), 8(1), 0x18(6) | `PSTAT_*` | include/player.h | game.c:13, player.c:5, collect.c:3, bullet.c:1, camera.c:1, nmetype.c:1 |
 | `BallState.sfx` | 25 | 0(16), 1(9) |  | include/ball.h | ball.c:25 |
 | `ActAnim.segs` | 24 | 4(2), 5(2), 7(1), 8(3), 0xB(1), 0xC(2), 0xD(2), 0xF(10), 0x31(1) |  | include/anim.h | nmetype.c:14, player.c:9, levelcode.c:1 |
 | `sRecordsArrows` | 23 | 0(11), 1(12) |  | src/game/records.c | records.c:23 |
@@ -400,6 +399,7 @@ Every slot with a bare integer literal that is a case label, a mask, a value out
 | `gBulletSprites` | 20 | 0(2), 1(4), 2(5), 3(1), 4(1), 5(1), 6(1), 7(2), 8(2), 9(1) |  | include/bullet.h | bullet.c:20 |
 | `Pad.pressed` | 20 | 0(19), 4(1) | `PAD_*` | include/input.h | game.c:8, player.c:5, debug.c:1, input.c:1, levelcode.c:1, levplat.c:1 |
 | `Vtx_t.tc` | 20 | 0(10), 1(10) |  | include/PR/gbi.h | objbank.c:8, shadow.c:8, light.c:4 |
+| `gPlayerStats` | 19 | 0(1), 1(2), 3(9), 8(1), 0x18(6) | `PSTAT_*` | include/player.h | game.c:7, player.c:5, collect.c:3, bullet.c:1, camera.c:1, nmetype.c:1 |
 | `gFgSwingStage` | 19 | 0(1), 1(1), 2(1), 3(1), 4(13), 5(2) |  | include/menu.h | menu.c:8, slotsel.c:4, records.c:3, namescr.c:2, title.c:2 |
 | `gNmeTypes` | 18 | 0x26(11), 0x28(5), 0x2A(2) |  | include/nme.h | nmetype.c:18 |
 | `sSlotSprites` | 18 | 0(3), 1(3), 2(3), 3(3), 4(3), 5(3) |  | src/game/slotsel.c | slotsel.c:18 |

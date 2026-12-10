@@ -107,7 +107,7 @@ void ballEndGrowth(void);
 void ballPlaceHitMarks(void);
 
 extern f32 gHitMarkScaleTarget;
-extern s16 gBallKindPotion[];
+extern s16 gBallKindPowerUp[];
 
 /* The ball's hold height, now and where it is heading (ball.c). */
 extern f32 gBallHoldOffset;

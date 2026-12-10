@@ -1032,7 +1032,7 @@ static void gameLoop(s32 arg) {
                     D_80201004++;
                     break;
                 case GAME_MODE_CUTSCENE:
-                    if (!(gGameState[0].exitFlags & 1) && gGameState[0].level != LEVEL_OUTRO) {
+                    if (!(gGameState[0].exitFlags & EXIT_FLAG_PENDING) && gGameState[0].level != LEVEL_OUTRO) {
                         if (padABStartHeld(gPadPort) != 0 ||
                             (gActors.sentinel.next->anim != NULL && gActors.sentinel.next->anim->ended != 0)) {
                             levelExitRequest(EXIT_SKIP_INTRO, 1, 1);

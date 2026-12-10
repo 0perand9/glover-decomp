@@ -468,7 +468,7 @@ void buildStatMtx(void) {
 
     l = &gActors;
     for (p = l->sentinel.next; p != &gActors.sentinel; p = p->next) {
-        if (p->kind == 0x3C) {
+        if (p->kind == ACTOR_KIND_LAND) {
             if (p->model != NULL) {
                 jfree((void **)&p->statMtx);
             }
