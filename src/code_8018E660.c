@@ -480,7 +480,7 @@ void actionDo(Action *a) {
         }
         break;
     case 19:
-        if (D_802902D8.unkD4->unk0C == NULL && D_801EC740 != 0 && D_8028FBD8.unk508->unk54->unk02 == 0) {
+        if (D_802902D8.unkD4->unk0C == NULL && D_801EC740 != 0 && D_8028FBD8.unk508->rest->countdown == 0) {
             gPuzzleCamPos = a->args.vec;
             D_801EEBAC = 1;
             gPuzzleCamFrame = D_802004E0;
@@ -488,7 +488,7 @@ void actionDo(Action *a) {
         break;
     case 18:
         if (D_8028F9C8.unk12C == 0 && D_802902D8.unkD4->unk0C == NULL && D_801EC740 != 0 &&
-            D_8028FBD8.unk508->unk54->unk02 == 0) {
+            D_8028FBD8.unk508->rest->countdown == 0) {
             if (D_802004E0 == gPuzzleCamFrame) {
                 func_80162EAC(gPuzzleCamPos.x, gPuzzleCamPos.y, gPuzzleCamPos.z, &a->args.vec, &D_801ED3C4, a->value,
                               a->flags);
@@ -606,136 +606,136 @@ void actionDo(Action *a) {
             if (it != NULL) {
                 p = it;
                 if (a->kind == 0 || a->kind == 3) {
-                    it->unk78 = 0;
+                    it->pathStop = 0;
                     if (a->flags & 2) {
-                        it->unk78 = 2;
+                        it->pathStop = 2;
                     } else if (a->flags & 1) {
-                        it->unk78 = 1;
+                        it->pathStop = 1;
                     }
                 } else if (a->kind == 2) {
-                    it->unk7C = 0;
+                    it->orbitStop = 0;
                     if (a->flags & 2) {
-                        it->unk7C = 2;
+                        it->orbitStop = 2;
                     } else if (a->flags & 1) {
-                        it->unk7C = 1;
+                        it->orbitStop = 1;
                     }
                 } else if (a->kind == 1 || a->kind == 4) {
-                    it->unk7A = 0;
+                    it->spinStop = 0;
                     if (a->flags & 2) {
-                        it->unk7A = 2;
+                        it->spinStop = 2;
                     } else if (a->flags & 1) {
-                        it->unk7A = 1;
+                        it->spinStop = 1;
                     }
                 }
                 switch (a->kind) {
                 case 8:
                     p->unk5C = a->args.vec;
                     if (sqrtf(p->unk5C.x * p->unk5C.x + p->unk5C.y * p->unk5C.y + p->unk5C.z * p->unk5C.z) != 0.0f) {
-                        p->unk14 |= 0x200;
+                        p->flags |= 0x200;
                     } else {
-                        p->unk14 &= ~0x200;
+                        p->flags &= ~0x200;
                     }
                     break;
                 case 16:
                     p->act.unk58 = a->args.vec;
                     break;
                 case 37:
-                    p->unk38->unk54 = a->value;
+                    p->path->dir = a->value;
                     break;
                 case 0:
                     if (a->value != 0.0f || (a->flags & 4)) {
-                        if ((a->flags & 4) && a->value != 0.0f && p->unk38->unk50 != 0) {
-                            p->unk38->unk50 = 1;
+                        if ((a->flags & 4) && a->value != 0.0f && p->path->wait != 0) {
+                            p->path->wait = 1;
                         }
                         if (a->value != -1.0f) {
-                            p->unk1C = a->value;
+                            p->maxSpeed = a->value;
                         }
-                        if ((a->flags & 4) && p->act.unk74 > p->unk1C) {
-                            p->act.unk58.x *= p->unk1C / p->act.unk74;
-                            p->act.unk58.y *= p->unk1C / p->act.unk74;
-                            p->act.unk58.z *= p->unk1C / p->act.unk74;
-                            p->act.unk74 = p->unk1C;
+                        if ((a->flags & 4) && p->act.unk74 > p->maxSpeed) {
+                            p->act.unk58.x *= p->maxSpeed / p->act.unk74;
+                            p->act.unk58.y *= p->maxSpeed / p->act.unk74;
+                            p->act.unk58.z *= p->maxSpeed / p->act.unk74;
+                            p->act.unk74 = p->maxSpeed;
                         }
                     }
                     break;
                 case 1:
                     if (a->value != 0.0f || (a->flags & 4)) {
-                        p->unk2C->unk00 = a->value;
+                        p->spin->speed = a->value;
                         if (a->flags & 4) {
-                            if (a->value != 0.0f && p->unk2C->unk0E != 0) {
-                                p->unk2C->unk0E = 1;
+                            if (a->value != 0.0f && p->spin->wait != 0) {
+                                p->spin->wait = 1;
                             }
                             for (i = 0; i < 3; i++) {
-                                if (p->unk2C->unk04.b[i] != 0) {
-                                    (&p->unk2C->unk50.x)[i] = a->value;
+                                if (p->spin->axes.b[i] != 0) {
+                                    (&p->spin->turn.x)[i] = a->value;
                                 }
                             }
                         }
                     }
                     break;
                 case 5:
-                    p->unk2C->unk0A = a->value;
+                    p->spin->pause = a->value;
                     if (a->value == 0.0f) {
-                        p->unk2C->unk0E = a->value;
+                        p->spin->wait = a->value;
                     }
                     break;
                 case 2:
                     if (a->value != 0.0f || (a->flags & 4)) {
-                        p->unk28->unk00 = a->value;
-                        if (p->unk28->unk00 == 0.0f) {
+                        p->orbit->speed = a->value;
+                        if (p->orbit->speed == 0.0f) {
                             p->act.unk58 = D_801ED3C4;
                         }
                     }
                     break;
                 case 3:
-                    p->unk38->unk56 = (p->unk38->numPoints + (s32)a->value - 1) % p->unk38->numPoints;
-                    p->unk38->unk50 = 1;
+                    p->path->target = (p->path->numPoints + (s32)a->value - 1) % p->path->numPoints;
+                    p->path->wait = 1;
                     break;
                 case 6:
-                    p->unk2C->unk04.b[0] = p->unk2C->unk04.b[1] = p->unk2C->unk04.b[2] = 0;
-                    p->unk2C->unk04.b[(s32)a->value] = 1;
+                    p->spin->axes.b[0] = p->spin->axes.b[1] = p->spin->axes.b[2] = 0;
+                    p->spin->axes.b[(s32)a->value] = 1;
                     break;
                 case 4:
-                    p->unk2C->unk0D = a->value;
+                    p->spin->nextStop = a->value;
                     break;
                 case 7:
                     if (a->flags & 8) {
                         if (a->value == 2.0f) {
-                            p->unk48->on = 1 - p->unk48->on;
+                            p->fan->on = 1 - p->fan->on;
                         } else {
-                            p->unk48->on = a->value;
+                            p->fan->on = a->value;
                         }
-                        if (p->unk48->on != 0 && p->unk48->strength < 0.0f) {
+                        if (p->fan->on != 0 && p->fan->strength < 0.0f) {
                             p->act.unk28 |= 0x400;
                         }
                     }
                     if (a->flags & 0x10) {
-                        p->unk4C->unk0E = a->value;
+                        p->tele->on = a->value;
                     }
                     if (a->flags & 0x20) {
-                        p->unk50->unk14 = a->value;
+                        p->cat->unk14 = a->value;
                     }
                     if (a->flags & 0x40) {
                         if (a->value != 0.0f) {
-                            p->unk14 |= 0x4000;
+                            p->flags |= 0x4000;
                         } else {
-                            p->unk14 &= ~0x4000;
+                            p->flags &= ~0x4000;
                         }
                     }
                     break;
                 case 9:
                     if (a->value != 0.0f) {
                         p->act.unk26 = 100;
-                        p->unk14 &= ~4;
+                        p->flags &= ~4;
                     } else {
-                        if (p->unk164.handle != 0) {
-                            func_80178704(&p->unk164);
+                        if (p->sfx.handle != 0) {
+                            func_80178704(&p->sfx);
                         }
-                        if (p->unk24 != NULL) {
-                            p->unk14 |= 2;
+                        if (p->dest != NULL) {
+                            p->flags |= 2;
                         } else {
                             p->act.unk26 = 0;
-                            p->unk14 |= 4;
+                            p->flags |= 4;
                         }
                     }
                     break;
@@ -950,7 +950,7 @@ s32 conditionTest(Condition *c) {
             p = it;
             switch (c->kind) {
             case 0:
-                if (p->unk38->unk57 != c->value) {
+                if (p->path->reached != c->value) {
                     return 0;
                 }
                 if (p->act.unk74 != 0.0f) {
@@ -962,48 +962,48 @@ s32 conditionTest(Condition *c) {
                     if (p->act.unk74 == 0.0f) {
                         return 0;
                     }
-                    v.x = p->act.unk34.x - p->unk38->stops[p->unk38->unk57]->pos.x;
-                    v.y = p->act.unk34.y - p->unk38->stops[p->unk38->unk57]->pos.y;
-                    v.z = p->act.unk34.z - p->unk38->stops[p->unk38->unk57]->pos.z;
+                    v.x = p->act.unk34.x - p->path->stops[p->path->reached]->pos.x;
+                    v.y = p->act.unk34.y - p->path->stops[p->path->reached]->pos.y;
+                    v.z = p->act.unk34.z - p->path->stops[p->path->reached]->pos.z;
                     if (p->act.unk74 <= sqrtf(v.x * v.x + v.y * v.y + v.z * v.z)) {
                         return 1;
                     }
                     return 0;
                 }
-                if (p->unk38->unk57 != c->value ||
-                    p->unk38->unk50 != p->unk38->stops[p->unk38->unk57]->unk0C) {
+                if (p->path->reached != c->value ||
+                    p->path->wait != p->path->stops[p->path->reached]->wait) {
                     return 0;
                 }
                 break;
             case 1:
                 if (c->value == -1) {
-                    if (p->unk2C->unk00 != 0.0f) {
+                    if (p->spin->speed != 0.0f) {
                         return 0;
                     }
                 } else {
-                    if (((p->unk2C->unk0D + p->unk2C->unk0C - 1) % p->unk2C->unk0C != c->value)) {
+                    if (((p->spin->nextStop + p->spin->numStops - 1) % p->spin->numStops != c->value)) {
                         return 0;
                     }
-                    if (p->unk2C->unk00 != 0.0f) {
+                    if (p->spin->speed != 0.0f) {
                         return 0;
                     }
                 }
                 break;
             case 4:
-                if (((p->unk2C->unk0D + p->unk2C->unk0C - 1) % p->unk2C->unk0C != c->value) ||
-                    p->unk2C->unk0E != p->unk2C->unk0A) {
+                if (((p->spin->nextStop + p->spin->numStops - 1) % p->spin->numStops != c->value) ||
+                    p->spin->wait != p->spin->pause) {
                     return 0;
                 }
                 break;
             case 2:
-                if (((p->unk28->unk0D + p->unk28->unk0C - 1) % p->unk28->unk0C != c->value) ||
-                    p->unk28->unk0A == 0) {
+                if (((p->orbit->nextStop + p->orbit->numStops - 1) % p->orbit->numStops != c->value) ||
+                    p->orbit->wait == 0) {
                     return 0;
                 }
                 break;
             case 5:
-                if (((p->unk28->unk0D + p->unk28->unk0C - 1) % p->unk28->unk0C != c->value) ||
-                    p->unk28->unk0A != p->unk28->unk08) {
+                if (((p->orbit->nextStop + p->orbit->numStops - 1) % p->orbit->numStops != c->value) ||
+                    p->orbit->wait != p->orbit->pause) {
                     return 0;
                 }
                 break;
@@ -1129,25 +1129,25 @@ s32 conditionTest(Condition *c) {
                 return 0;
             case 22:
                 if (c->value < 3) {
-                    if (p->unk20 != NULL) {
-                        if (VEC_AT(p->act.unk34, c->value) - VEC_AT(p->unk20->act.unk34, c->value) !=
-                                p->unk44->unk00[c->value]) {
+                    if (p->parent != NULL) {
+                        if (VEC_AT(p->act.unk34, c->value) - VEC_AT(p->parent->act.unk34, c->value) !=
+                                p->conf->bounds[c->value]) {
                             return 0;
                         }
                     } else {
-                        if (VEC_AT(p->act.unk34, c->value) != p->unk44->unk00[c->value]) {
+                        if (VEC_AT(p->act.unk34, c->value) != p->conf->bounds[c->value]) {
                             return 0;
                         }
                     }
                 } else {
-                    if (p->unk20 != NULL) {
-                        if (VEC_AT(p->act.unk34, c->value - 3) - VEC_AT(p->unk20->act.unk34, c->value - 3) !=
-                                p->unk44->unk00[c->value - 3] + p->unk44->unk00[c->value]) {
+                    if (p->parent != NULL) {
+                        if (VEC_AT(p->act.unk34, c->value - 3) - VEC_AT(p->parent->act.unk34, c->value - 3) !=
+                                p->conf->bounds[c->value - 3] + p->conf->bounds[c->value]) {
                             return 0;
                         }
                     } else {
-                        if (VEC_AT(p->act.unk34, c->value - 3) != p->unk44->unk00[c->value - 3] +
-                                p->unk44->unk00[c->value]) {
+                        if (VEC_AT(p->act.unk34, c->value - 3) != p->conf->bounds[c->value - 3] +
+                                p->conf->bounds[c->value]) {
                             return 0;
                         }
                     }
@@ -1155,32 +1155,32 @@ s32 conditionTest(Condition *c) {
                 break;
             case 23:
                 if (c->value < 3) {
-                    if (p->unk20 != NULL) {
-                        if (ABS(VEC_AT(p->act.unk34, c->value) - VEC_AT(p->unk20->act.unk34, c->value) -
-                                p->unk44->unk00[c->value]) > 0.0001 ||
-                            ABS(VEC_AT(p->act.unk4C, c->value) - VEC_AT(p->unk20->act.unk4C, c->value) -
-                                p->unk44->unk00[c->value]) <= 0.0001) {
+                    if (p->parent != NULL) {
+                        if (ABS(VEC_AT(p->act.unk34, c->value) - VEC_AT(p->parent->act.unk34, c->value) -
+                                p->conf->bounds[c->value]) > 0.0001 ||
+                            ABS(VEC_AT(p->act.unk4C, c->value) - VEC_AT(p->parent->act.unk4C, c->value) -
+                                p->conf->bounds[c->value]) <= 0.0001) {
                             return 0;
                         }
                     } else {
-                        if (ABS(VEC_AT(p->act.unk34, c->value) - p->unk44->unk00[c->value]) > 0.0001 ||
-                            ABS(VEC_AT(p->act.unk40, c->value) - p->unk44->unk00[c->value]) <= 0.0001) {
+                        if (ABS(VEC_AT(p->act.unk34, c->value) - p->conf->bounds[c->value]) > 0.0001 ||
+                            ABS(VEC_AT(p->act.unk40, c->value) - p->conf->bounds[c->value]) <= 0.0001) {
                             return 0;
                         }
                     }
                 } else {
-                    if (p->unk20 != NULL) {
-                        if (ABS(VEC_AT(p->act.unk34, c->value - 3) - VEC_AT(p->unk20->act.unk34, c->value -
-                                3) - p->unk44->unk00[c->value - 3] - p->unk44->unk00[c->value]) > 0.0001 ||
-                            ABS(VEC_AT(p->act.unk4C, c->value - 3) - VEC_AT(p->unk20->act.unk4C, c->value -
-                                3) - p->unk44->unk00[c->value - 3] - p->unk44->unk00[c->value]) <= 0.0001) {
+                    if (p->parent != NULL) {
+                        if (ABS(VEC_AT(p->act.unk34, c->value - 3) - VEC_AT(p->parent->act.unk34, c->value -
+                                3) - p->conf->bounds[c->value - 3] - p->conf->bounds[c->value]) > 0.0001 ||
+                            ABS(VEC_AT(p->act.unk4C, c->value - 3) - VEC_AT(p->parent->act.unk4C, c->value -
+                                3) - p->conf->bounds[c->value - 3] - p->conf->bounds[c->value]) <= 0.0001) {
                             return 0;
                         }
                     } else {
-                        if (ABS(VEC_AT(p->act.unk34, c->value - 3) - p->unk44->unk00[c->value - 3] -
-                                p->unk44->unk00[c->value]) > 0.0001 ||
-                            ABS(VEC_AT(p->act.unk40, c->value - 3) - p->unk44->unk00[c->value - 3] -
-                                p->unk44->unk00[c->value]) <= 0.0001) {
+                        if (ABS(VEC_AT(p->act.unk34, c->value - 3) - p->conf->bounds[c->value - 3] -
+                                p->conf->bounds[c->value]) > 0.0001 ||
+                            ABS(VEC_AT(p->act.unk40, c->value - 3) - p->conf->bounds[c->value - 3] -
+                                p->conf->bounds[c->value]) <= 0.0001) {
                             return 0;
                         }
                     }

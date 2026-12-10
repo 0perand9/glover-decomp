@@ -2303,7 +2303,7 @@ void func_801A0444(Unk300 *o) {
     if (D_802004E0 == 0) {
         D_801F01CC = 0;
     }
-    if (D_801F01CC != 0 || (D_8029F978.unk2C == &D_802902D8 && platFind(2)->act.unk34.y < platFind(2)->unk08.y + 10.0f)) {
+    if (D_801F01CC != 0 || (D_8029F978.unk2C == &D_802902D8 && platFind(2)->act.unk34.y < platFind(2)->halfExt.y + 10.0f)) {
         pl = platFind(3);
         VSUB(&sp18, &pl->act.unk34, &D_8029F978.unk34);
         d = VEC_LEN(&sp18);
@@ -2354,14 +2354,14 @@ void func_801A0444(Unk300 *o) {
     sp18.z += o->actor.unkBC.x * -50.0f / D_801EFDE4[38].scale;
     vec3RotateY(&sp18, &sp18, o->actor.unk78.y);
     VADD(&pl->act.unk34, &o->actor.unk34, &sp18);
-    pl->unk2C->unk38 = o->actor.unk78;
+    pl->spin->angle = o->actor.unk78;
     VSUB(&pl->act.unk58, &pl->act.unk34, &pl->act.unk40);
     if (D_802004E0 > 10 && o->actor.unkDC->unk0C != 0.0f) {
-        if (pl->act.unk34.y - pl->unk08.y <= 0.0f && 0.0f < pl->act.unk40.y - pl->unk08.y) {
+        if (pl->act.unk34.y - pl->halfExt.y <= 0.0f && 0.0f < pl->act.unk40.y - pl->halfExt.y) {
             func_80178134(0x62, &pl->act.unk34, 0xFF, 0x80);
             quakeStartAt(&pl->act.unk34, 0xA, 1000.0f, 500.0f, 1, 0xE);
             landed = 1;
-        } else if (0.0f <= pl->act.unk34.y - pl->unk08.y && pl->act.unk40.y - pl->unk08.y < 0.0f) {
+        } else if (0.0f <= pl->act.unk34.y - pl->halfExt.y && pl->act.unk40.y - pl->halfExt.y < 0.0f) {
             func_80178134(0x79, &pl->act.unk34, 0xFF, 0x3C);
         }
     }
@@ -2374,14 +2374,14 @@ void func_801A0444(Unk300 *o) {
     sp18.z -= o->actor.unkBC.x * -50.0f / D_801EFDE4[38].scale;
     vec3RotateY(&sp18, &sp18, o->actor.unk78.y);
     VADD(&pl->act.unk34, &o->actor.unk34, &sp18);
-    pl->unk2C->unk38 = o->actor.unk78;
+    pl->spin->angle = o->actor.unk78;
     VSUB(&pl->act.unk58, &pl->act.unk34, &pl->act.unk40);
     if (D_802004E0 > 10 && o->actor.unkDC->unk0C != 0.0f) {
-        if (pl->act.unk34.y - pl->unk08.y <= 0.0f && 0.0f < pl->act.unk40.y - pl->unk08.y) {
+        if (pl->act.unk34.y - pl->halfExt.y <= 0.0f && 0.0f < pl->act.unk40.y - pl->halfExt.y) {
             func_80178134(0x62, &pl->act.unk34, 0xFF, 0x80);
             quakeStartAt(&pl->act.unk34, 0xA, 1000.0f, 500.0f, 1, 0xE);
             landed = 1;
-        } else if (0.0f <= pl->act.unk34.y - pl->unk08.y && pl->act.unk40.y - pl->unk08.y < 0.0f) {
+        } else if (0.0f <= pl->act.unk34.y - pl->halfExt.y && pl->act.unk40.y - pl->halfExt.y < 0.0f) {
             func_80178134(0x79, &pl->act.unk34, 0xFF, 0x3C);
         }
     }
@@ -3649,14 +3649,14 @@ void func_801A44F8(Unk300 *o) {
     }
     for (D_8029F148 = 0; D_8029F148 < 2; D_8029F148++) {
         if (D_8029F144[D_8029F148] != 0) {
-            platFind(D_8029F148 + 1)->unk38->unk50 = -3;
-            platFind(D_8029F148 + 4)->unk38->unk50 = -3;
+            platFind(D_8029F148 + 1)->path->wait = -3;
+            platFind(D_8029F148 + 4)->path->wait = -3;
         } else {
             pl1 = platFind(D_8029F148 + 1);
             pl2 = platFind(D_8029F148 + 4);
-            if (pl1->unk38->unk50 > 0 || pl2->unk38->unk50 > 0) {
-                pl1->unk38->unk50 = -3;
-                pl2->unk38->unk50 = -3;
+            if (pl1->path->wait > 0 || pl2->path->wait > 0) {
+                pl1->path->wait = -3;
+                pl2->path->wait = -3;
                 D_8029F144[D_8029F148] = 0x14;
                 if (D_8029F148 == 0) {
                     o->actor.unk90[1] = 0.3f;
@@ -3691,13 +3691,13 @@ void func_801A44F8(Unk300 *o) {
                     pl1->act.unk58.y += 10.0f;
                     func_80162B60(&pl1->act);
                     pl1->act.unkAC.w = 0.4f;
-                    pl1->unk2C->unk6C = 1.0f;
+                    pl1->spin->damping = 1.0f;
                     VSUB(&pl2->act.unk58, &pl2->act.unk34, &o->actor.unk34);
                     VSCALE(&pl2->act.unk58, 0.18);
                     pl2->act.unk58.y += 6.0f;
                     func_80162B60(&pl2->act);
                     pl2->act.unkAC.w = 0.4f;
-                    pl2->unk2C->unk6C = 1.0f;
+                    pl2->spin->damping = 1.0f;
                     o->actor.unkD4->unk30 = 0x14;
                     o->actor.unkD4->unk00--;
                     func_80178134(0x63, &pl1->act.unk34, 0xB4, 0xC8);

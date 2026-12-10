@@ -449,7 +449,7 @@ void landLoad(s32 arg0) {
             plat->act.unk9C = D_801ED3D0;
             platAdd(plat);
             plat->act.unk20 = 0x3B;
-            plat->unk14 |= 0x80;
+            plat->flags |= 0x80;
             func_80142700(&plat->act, 0);
             plat->act.unk70 = 1.0f;
         } else if (op == 0x83) {
@@ -513,12 +513,12 @@ void landLoad(s32 arg0) {
     }
 
     for (plat = gPlatList.sentinel.unk00; plat != &gPlatList.sentinel; plat = plat->unk00) {
-        if (plat->unk14 & 0x20000) {
-            plat->unk14 &= ~0x20000;
-        } else if (plat->unk38 == 0 && plat->unk2C == 0 && plat->unk28 == 0 &&
-                   plat->unk40 == 0 && plat->unk30 == 0 && plat->unk34 == 0 &&
-                   plat->unk3C == 0 && plat->unk20 == 0) {
-            plat->unk14 |= 0x20000;
+        if (plat->flags & 0x20000) {
+            plat->flags &= ~0x20000;
+        } else if (plat->path == 0 && plat->spin == 0 && plat->orbit == 0 &&
+                   plat->push == 0 && plat->str == 0 && plat->mvSpn == 0 &&
+                   plat->crumb == 0 && plat->parent == 0) {
+            plat->flags |= 0x20000;
         }
     }
 
@@ -581,27 +581,27 @@ void func_80182F0C(Actor *actor, u8 arg1) {
 }
 
 void platAddPathPoint(Plat *plat, f32 x, f32 y, f32 z, s32 arg4) {
-    if (plat->unk38 == NULL) {
-        plat->unk38 = jalloc(0x5C, 1, "Plat_Path");
+    if (plat->path == NULL) {
+        plat->path = jalloc(0x5C, 1, "Plat_Path");
     }
-    if (plat->unk38->numPoints < 20) {
-        plat->unk38->unk54 = 1;
-        if (plat->unk28 == 0) {
-            plat->unk38->stops[plat->unk38->numPoints] = jalloc(0x18, 1, "Path_Point");
+    if (plat->path->numPoints < 20) {
+        plat->path->dir = 1;
+        if (plat->orbit == 0) {
+            plat->path->stops[plat->path->numPoints] = jalloc(0x18, 1, "Path_Point");
             if (arg4 == 0) {
-                plat->unk38->stops[plat->unk38->numPoints]->unk0C = 1;
+                plat->path->stops[plat->path->numPoints]->wait = 1;
             } else {
-                plat->unk38->stops[plat->unk38->numPoints]->unk0C = arg4;
+                plat->path->stops[plat->path->numPoints]->wait = arg4;
             }
-            plat->unk38->stops[plat->unk38->numPoints]->pos.x = x;
-            plat->unk38->stops[plat->unk38->numPoints]->pos.y = y;
-            plat->unk38->stops[plat->unk38->numPoints]->pos.z = z;
-            plat->unk38->numPoints = plat->unk38->numPoints + 1;
-            if (plat->unk38->numPoints == 1) {
-                platPlace(plat, plat->unk38->stops[0], 0);
-                plat->unk38->unk50 = arg4;
-                if (plat->unk38->unk50 == 0) {
-                    plat->unk38->unk50 = plat->unk38->unk50 + 1;
+            plat->path->stops[plat->path->numPoints]->pos.x = x;
+            plat->path->stops[plat->path->numPoints]->pos.y = y;
+            plat->path->stops[plat->path->numPoints]->pos.z = z;
+            plat->path->numPoints = plat->path->numPoints + 1;
+            if (plat->path->numPoints == 1) {
+                platPlace(plat, plat->path->stops[0], 0);
+                plat->path->wait = arg4;
+                if (plat->path->wait == 0) {
+                    plat->path->wait = plat->path->wait + 1;
                 }
             }
         } else {
@@ -614,10 +614,10 @@ void platAddPathPoint(Plat *plat, f32 x, f32 y, f32 z, s32 arg4) {
 
 void platPlace(Plat *actor, Vec3f *pos, f32 arg2) {
     actor->act.unk34 = *pos;
-    if (actor->unk20 != NULL) {
-        actor->act.unk34.x += actor->unk20->act.unk34.x;
-        actor->act.unk34.y += actor->unk20->act.unk34.y;
-        actor->act.unk34.z += actor->unk20->act.unk34.z;
+    if (actor->parent != NULL) {
+        actor->act.unk34.x += actor->parent->act.unk34.x;
+        actor->act.unk34.y += actor->parent->act.unk34.y;
+        actor->act.unk34.z += actor->parent->act.unk34.z;
     }
     actor->act.unk40 = actor->act.unk34;
     platSetupPlanes(actor, arg2);
@@ -1414,34 +1414,34 @@ s32 landOpPlatMvSpn(s16 arg0, u8 **arg1, Plat *arg2) {
     f32 ang;
 
     if (arg0 == 0x58) {
-        if (arg2->unk34 == NULL) {
-            arg2->unk34 = jalloc(0x40, 1, "Plat_MvSpn");
+        if (arg2->mvSpn == NULL) {
+            arg2->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
         }
-        memcpy(&arg2->unk34->unk14, *arg1, 2);
+        memcpy(&arg2->mvSpn->unk14, *arg1, 2);
         *arg1 += 2;
-        memcpy(&arg2->unk34->unk10, *arg1, 4);
+        memcpy(&arg2->mvSpn->unk10, *arg1, 4);
         *arg1 += 4;
         return 1;
     }
     if (arg0 == 0x59) {
-        if (arg2->unk34 == NULL) {
-            arg2->unk34 = jalloc(0x40, 1, "Plat_MvSpn");
+        if (arg2->mvSpn == NULL) {
+            arg2->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
         }
-        memcpy(&arg2->unk34->unk24, *arg1, 2);
+        memcpy(&arg2->mvSpn->unk24, *arg1, 2);
         *arg1 += 2;
-        memcpy(&arg2->unk34->unk20, *arg1, 4);
+        memcpy(&arg2->mvSpn->unk20, *arg1, 4);
         *arg1 += 4;
-        memcpy(&arg2->unk34->unk28.x, *arg1, 0xC);
+        memcpy(&arg2->mvSpn->unk28.x, *arg1, 0xC);
         *arg1 += 0xC;
         return 1;
     }
     if (arg0 == 0x5A) {
-        if (arg2->unk34 == NULL) {
-            arg2->unk34 = jalloc(0x40, 1, "Plat_MvSpn");
+        if (arg2->mvSpn == NULL) {
+            arg2->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
         }
-        memcpy(&arg2->unk34->unk1C, *arg1, 2);
+        memcpy(&arg2->mvSpn->unk1C, *arg1, 2);
         *arg1 += 2;
-        memcpy(&arg2->unk34->unk18, *arg1, 4);
+        memcpy(&arg2->mvSpn->unk18, *arg1, 4);
         *arg1 += 4;
         return 1;
     }
@@ -1449,9 +1449,9 @@ s32 landOpPlatMvSpn(s16 arg0, u8 **arg1, Plat *arg2) {
         memcpy(sp18, *arg1, 2);
         *arg1 += 2;
         if (sp18[0] != 0) {
-            if (arg2->unk38 == NULL || arg2->unk38->numPoints == 0) {
-                arg2->unk20 = platFind(sp18[0]);
-                if (arg2->unk20 == NULL) {
+            if (arg2->path == NULL || arg2->path->numPoints == 0) {
+                arg2->parent = platFind(sp18[0]);
+                if (arg2->parent == NULL) {
                     debugPrint(sprintf(gDebugBuf, "WARNING!! No such parent tag %d for platform %d\n", sp18[0], gPlatList.count));
                 }
             } else {
@@ -1461,42 +1461,42 @@ s32 landOpPlatMvSpn(s16 arg0, u8 **arg1, Plat *arg2) {
         return 1;
     }
     if (arg0 == 0x73) {
-        if (arg2->unk34 == NULL) {
-            arg2->unk34 = jalloc(0x40, 1, "Plat_MvSpn");
+        if (arg2->mvSpn == NULL) {
+            arg2->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
         }
-        memcpy(&arg2->unk34->unk0C, *arg1, 2);
+        memcpy(&arg2->mvSpn->unk0C, *arg1, 2);
         *arg1 += 2;
-        memcpy(&arg2->unk34->unk00.x, *arg1, 0xC);
+        memcpy(&arg2->mvSpn->unk00.x, *arg1, 0xC);
         *arg1 += 0xC;
         return 1;
     }
     if (arg0 == 0x74) {
-        if (arg2->unk34 == NULL) {
-            arg2->unk34 = jalloc(0x40, 1, "Plat_MvSpn");
+        if (arg2->mvSpn == NULL) {
+            arg2->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
         }
-        memcpy(&arg2->unk34->unk34.x, *arg1, 0xC);
+        memcpy(&arg2->mvSpn->unk34.x, *arg1, 0xC);
         *arg1 += 0xC;
         return 1;
     }
     if (arg0 == 0x7B) {
-        arg2->unk14 |= 0x40;
-        if (arg2->unk2C == NULL) {
-            arg2->unk2C = jalloc(0x98, 1, "Plat_Spin");
+        arg2->flags |= 0x40;
+        if (arg2->spin == NULL) {
+            arg2->spin = jalloc(0x98, 1, "Plat_Spin");
         }
-        parent = arg2->unk20;
+        parent = arg2->parent;
         if (parent == NULL) {
             return 1;
         }
-        if (parent->unk2C == NULL) {
+        if (parent->spin == NULL) {
             return 1;
         }
-        arg2->unk2C->unk04 = parent->unk2C->unk04;
+        arg2->spin->axes = parent->spin->axes;
         k = 10;
         j = 0;
         for (i = 0; i < 3; i++) {
-            (&arg2->unk2C->unk38.x)[i] += (&parent->unk2C->unk38.x)[i];
-            (&arg2->unk2C->unk5C.x)[i] += (&parent->unk2C->unk38.x)[i];
-            if (parent->unk2C->unk04.b[i] == 0) {
+            (&arg2->spin->angle.x)[i] += (&parent->spin->angle.x)[i];
+            (&arg2->spin->goal.x)[i] += (&parent->spin->angle.x)[i];
+            if (parent->spin->axes.b[i] == 0) {
                 sp10[j] = (&arg2->act.unk34.x)[i] - (&parent->act.unk34.x)[i];
                 j++;
             } else {
@@ -1509,16 +1509,16 @@ s32 landOpPlatMvSpn(s16 arg0, u8 **arg1, Plat *arg2) {
         dist = sqrtf(sp10[0] * sp10[0] + sp10[1] * sp10[1]);
         ang = atan2Table(sp10[1], sp10[0]);
         if (k == 1) {
-            ang -= parent->unk2C->unk38.y;
+            ang -= parent->spin->angle.y;
         } else {
-            ang += (&parent->unk2C->unk38.x)[k];
+            ang += (&parent->spin->angle.x)[k];
         }
         ang = angleWrap(ang);
         sp10[0] = dist * func_801C4040(ang);
         sp10[1] = dist * func_801C6000(ang);
         j = 0;
         for (i = 0; i < 3; i++) {
-            if (parent->unk2C->unk04.b[i] == 0) {
+            if (parent->spin->axes.b[i] == 0) {
                 (&arg2->act.unk34.x)[i] = sp10[j] + (&parent->act.unk34.x)[i];
                 j++;
             }
@@ -1615,7 +1615,7 @@ s32 landOpPlatRow(s16 arg0, u8 **pp) {
         *pp = *pp + 4;
 
         gPlatChains[gLandChainCount].first = gLandRowId;
-        gPlatChains[gLandChainCount].unk08 = sp18[0];
+        gPlatChains[gLandChainCount].stiffness = sp18[0];
         gPlatChains[gLandChainCount].last = gLandRowId + sp40[0] - 1;
         for (i = 0; i < sp40[0]; i++) {
             plat = jalloc(0x180, 1, "Rope_Plat");
@@ -1629,28 +1629,28 @@ s32 landOpPlatRow(s16 arg0, u8 **pp) {
             plat->act.unk9C = D_801ED3D0;
             plat->act.unk70 = 1.0f;
             platAddPathPoint(plat, sp58 + i * sp64, sp5C + i * sp68, sp60 + i * sp6C, 0);
-            if (plat->unk2C == NULL) {
-                plat->unk2C = jalloc(0x98, 1, "Plat_Spin");
+            if (plat->spin == NULL) {
+                plat->spin = jalloc(0x98, 1, "Plat_Spin");
             } else {
                 debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
-                memZero(plat->unk2C, 0x98);
+                memZero(plat->spin, 0x98);
             }
-            plat->unk2C->unk10 |= 3;
-            plat->unk2C->unk04.b[sp50] = 1;
-            (&plat->unk2C->unk38.x)[sp50] = plat->unk2C->unk30 = (&plat->unk2C->unk5C.x)[sp50] = sp18[4];
+            plat->spin->unk10 |= 3;
+            plat->spin->axes.b[sp50] = 1;
+            (&plat->spin->angle.x)[sp50] = plat->spin->unk30 = (&plat->spin->goal.x)[sp50] = sp18[4];
             if (sp18[2] > 0.0f) {
                 if (i == 0 || i == sp40[0] - 1) {
-                    plat->unk2C->unk68[sp50] = 1;
+                    plat->spin->seek[sp50] = 1;
                 }
             }
-            plat->unk14 |= 0x10;
+            plat->flags |= 0x10;
             plat->id = gLandRowId;
-            plat->unk2C->unk6C = sp18[1];
+            plat->spin->damping = sp18[1];
             gLandRowId = gLandRowId + 1;
-            plat->unk2C->unk1C = sp18[2];
-            plat->unk2C->unk28 = sp18[3] + MIN(i, gPlatChains[gLandChainCount].last - i - gPlatChains[gLandChainCount].first) * sp18[6];
-            plat->unk2C->unk2C = sp18[5];
-            plat->unk2C->unk70 = (f32)sp40[1];
+            plat->spin->accel = sp18[2];
+            plat->spin->limit = sp18[3] + MIN(i, gPlatChains[gLandChainCount].last - i - gPlatChains[gLandChainCount].first) * sp18[6];
+            plat->spin->maxTurn = sp18[5];
+            plat->spin->unk70 = (f32)sp40[1];
             platSetupPlanes(plat, 0.0f);
         }
         if (sp18[6] == 0.0f) {
@@ -1703,8 +1703,8 @@ s32 landOpPlatRow(s16 arg0, u8 **pp) {
             platAddPathPoint(plat, sp58 + i * sp64, sp5C + i * sp68, sp60 + i * sp6C, 0);
             platAddPathPoint(plat, sp58 + i * sp64 + sp70, sp5C + i * sp68 + sp74,
                           sp60 + i * sp6C + sp78, 0);
-            plat->unk1C = sp18[0];
-            plat->unk38->unk58 = sp18[1];
+            plat->maxSpeed = sp18[0];
+            plat->path->accel = sp18[1];
             for (j = 0; j < i * sp40[1]; j++) {
                 platUpdate(plat);
             }
@@ -1752,11 +1752,11 @@ s32 landOpPlatRow(s16 arg0, u8 **pp) {
         func_8015C840(&plat->act);
         plat->act.unk9C = D_801ED3D0;
         plat->act.unk70 = 1.0f;
-        plat->unk28 = jalloc(0x4C, 1, "Plat_Orbit");
-        plat->unk28->unk00 = sp18[0];
-        plat->unk28->unk18.x = sp58 + i * sp64;
-        plat->unk28->unk18.y = sp5C + i * sp64;
-        plat->unk28->unk18.z = sp60 + i * sp64;
+        plat->orbit = jalloc(0x4C, 1, "Plat_Orbit");
+        plat->orbit->speed = sp18[0];
+        plat->orbit->centre.x = sp58 + i * sp64;
+        plat->orbit->centre.y = sp5C + i * sp64;
+        plat->orbit->centre.z = sp60 + i * sp64;
         if (sp40[2] == -1) {
             plat->act.unk34.x = sp58 + i * sp64 + sp70;
             plat->act.unk34.y = sp5C + i * sp68 + sp74;
@@ -1769,13 +1769,13 @@ s32 landOpPlatRow(s16 arg0, u8 **pp) {
         }
         switch (sp50) {
         case 0x58:
-            plat->unk28->unk04[0] = 1;
+            plat->orbit->axes[0] = 1;
             break;
         case 0x59:
-            plat->unk28->unk04[1] = 1;
+            plat->orbit->axes[1] = 1;
             break;
         case 0x5A:
-            plat->unk28->unk04[2] = 1;
+            plat->orbit->axes[2] = 1;
             break;
         }
         for (j = 0; j < i * sp40[1]; j++) {
@@ -1833,7 +1833,7 @@ s32 landOpPlatAttach(s16 arg0, u8 **arg1, Plat *arg2) {
     s8 idx;
 
     if (arg0 == 0xB8) {
-        arg2->unk14 |= 0x20000;
+        arg2->flags |= 0x20000;
         return 1;
     }
     if (arg0 == 0xB3) {
@@ -1947,42 +1947,42 @@ s32 landOpPlatAttach(s16 arg0, u8 **arg1, Plat *arg2) {
         arg2->unk18 = sp18[0];
         if (sp18[1] == 0) {
             arg2->act.unk26 = 0;
-            arg2->unk14 |= 4;
+            arg2->flags |= 4;
             jfree(&arg2->act.unkE0);
         }
         return 1;
     }
     if (arg0 == 0x69) {
-        arg2->unk50 = jalloc(0x24, 1, "Plat_Cat");
-        if (arg2->unk2C == NULL) {
-            arg2->unk2C = jalloc(0x98, 1, "Plat_Spin");
-            arg2->unk2C->unk04.b[0] = 1;
+        arg2->cat = jalloc(0x24, 1, "Plat_Cat");
+        if (arg2->spin == NULL) {
+            arg2->spin = jalloc(0x98, 1, "Plat_Spin");
+            arg2->spin->axes.b[0] = 1;
         } else {
             debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
-            memZero(arg2->unk2C, 0x98);
+            memZero(arg2->spin, 0x98);
         }
-        arg2->unk2C->unk6C = 1.0f;
-        memcpy(&arg2->unk50->unk20, *arg1, 2);
+        arg2->spin->damping = 1.0f;
+        memcpy(&arg2->cat->unk20, *arg1, 2);
         *arg1 += 2;
-        memcpy(arg2->unk50, *arg1, 0xC);
+        memcpy(arg2->cat, *arg1, 0xC);
         *arg1 += 0xC;
-        memcpy(&arg2->unk50->unk0C, *arg1, 4);
+        memcpy(&arg2->cat->unk0C, *arg1, 4);
         *arg1 += 4;
-        memcpy(&arg2->unk50->unk10, *arg1, 4);
+        memcpy(&arg2->cat->unk10, *arg1, 4);
         *arg1 += 4;
-        memcpy(&arg2->unk50->unk1C, *arg1, 4);
+        memcpy(&arg2->cat->unk1C, *arg1, 4);
         *arg1 += 4;
-        arg2->unk50->unk14 = 1;
+        arg2->cat->unk14 = 1;
         return 1;
     }
     if (arg0 == 0x68) {
-        arg2->unk14 |= 0x200;
+        arg2->flags |= 0x200;
         memcpy(&arg2->unk5C, *arg1, 0xC);
         *arg1 += 0xC;
         return 1;
     }
     if (arg0 == 0x9E) {
-        arg2->unk14 |= 0x200;
+        arg2->flags |= 0x200;
         memcpy(&arg2->unk5C, *arg1, 0xC);
         *arg1 += 0xC;
         memcpy(&arg2->unk68, *arg1, 4);
@@ -1996,7 +1996,7 @@ s32 landOpPlatAttach(s16 arg0, u8 **arg1, Plat *arg2) {
         if (tgt != NULL || sp18[1] == 0) {
             tele = jalloc(0x18, 1, "Plat_Tele");
             if (sp18[1] != 0) {
-                tele->unk14 = tgt;
+                tele->target = tgt;
             }
             memcpy(&tele->unk10, *arg1, 2);
             *arg1 += 2;
@@ -2004,9 +2004,9 @@ s32 landOpPlatAttach(s16 arg0, u8 **arg1, Plat *arg2) {
             *arg1 += 2;
             memcpy(tele, *arg1, 0xC);
             *arg1 += 0xC;
-            tele->unk0E = 1;
+            tele->on = 1;
             tele->unk0C = sp18[0];
-            arg2->unk4C = tele;
+            arg2->tele = tele;
         } else {
             debugPrint(sprintf(gDebugBuf,
                 "WARNING!! Platform %d cannot TELEPORT - no such target tag %d\n",
@@ -2015,50 +2015,50 @@ s32 landOpPlatAttach(s16 arg0, u8 **arg1, Plat *arg2) {
         return 1;
     }
     if (arg0 == 0x8A) {
-        arg2->unk48 = jalloc(0x20, 1, "Plat_Fan");
-        memcpy(&arg2->unk48->on, *arg1, 2);
+        arg2->fan = jalloc(0x20, 1, "Plat_Fan");
+        memcpy(&arg2->fan->on, *arg1, 2);
         *arg1 += 2;
-        memcpy(arg2->unk48, *arg1, 0xC);
+        memcpy(arg2->fan, *arg1, 0xC);
         *arg1 += 0xC;
-        memcpy(&arg2->unk48->strength, *arg1, 4);
+        memcpy(&arg2->fan->strength, *arg1, 4);
         *arg1 += 4;
-        memcpy(&arg2->unk48->unk14, *arg1, 4);
+        memcpy(&arg2->fan->unk14, *arg1, 4);
         *arg1 += 4;
-        memcpy(&arg2->unk48->unk18, *arg1, 4);
+        memcpy(&arg2->fan->unk18, *arg1, 4);
         *arg1 += 4;
-        memcpy(&arg2->unk48->unk1C, *arg1, 4);
+        memcpy(&arg2->fan->unk1C, *arg1, 4);
         *arg1 += 4;
         return 1;
     }
     if (arg0 == 0x8B) {
-        arg2->unk48 = jalloc(0x20, 1, "Plat_Magnet");
-        memcpy(&arg2->unk48->on, *arg1, 2);
+        arg2->fan = jalloc(0x20, 1, "Plat_Magnet");
+        memcpy(&arg2->fan->on, *arg1, 2);
         *arg1 += 2;
-        memcpy(arg2->unk48, *arg1, 0xC);
+        memcpy(arg2->fan, *arg1, 0xC);
         *arg1 += 0xC;
-        memcpy(&arg2->unk48->strength, *arg1, 4);
+        memcpy(&arg2->fan->strength, *arg1, 4);
         *arg1 += 4;
-        memcpy(&arg2->unk48->unk14, *arg1, 4);
+        memcpy(&arg2->fan->unk14, *arg1, 4);
         *arg1 += 4;
-        memcpy(&arg2->unk48->unk18, *arg1, 4);
+        memcpy(&arg2->fan->unk18, *arg1, 4);
         *arg1 += 4;
-        memcpy(&arg2->unk48->unk1C, *arg1, 4);
+        memcpy(&arg2->fan->unk1C, *arg1, 4);
         *arg1 += 4;
-        if (arg2->unk48->on != 0) {
+        if (arg2->fan->on != 0) {
             arg2->act.unk28 |= 0x400;
         }
         return 1;
     }
     if (arg0 == 0x63) {
-        arg2->unk54 = jalloc(0x20, 1, "Plat_Rest");
+        arg2->rest = jalloc(0x20, 1, "Plat_Rest");
         memcpy(sp18, *arg1, 2);
         *arg1 += 2;
-        arg2->unk54->unk17 = sp18[0];
-        memcpy(&arg2->unk54->unk1C, *arg1, 4);
+        arg2->rest->unk17 = sp18[0];
+        memcpy(&arg2->rest->facing, *arg1, 4);
         *arg1 += 4;
         if (gLandRestCount == 0 || D_801EAA55[gSaveSlotIndex * 0x1C] != 2) {
-            arg2->unk54->unk14 = 1;
-            arg2->unk54->unk18 = 1.0f;
+            arg2->rest->armed = 1;
+            arg2->rest->sizeTarget = 1.0f;
         }
         if (++gLandRestCount == 1) {
             if ((u8)gGameState[0].level < 8) {
@@ -2068,37 +2068,37 @@ s32 landOpPlatAttach(s16 arg0, u8 **arg1, Plat *arg2) {
                     arg2->act.unk34.x = 0.0f;
                     arg2->act.unk34.y = 0.0f;
                     arg2->act.unk34.z = 1253.0f;
-                    arg2->unk54->unk1C = angleWrap(3.141592741f);
+                    arg2->rest->facing = angleWrap(3.141592741f);
                     break;
                 case 1:
                     arg2->act.unk34.x = -1086.0f;
                     arg2->act.unk34.y = 0.0f;
                     arg2->act.unk34.z = 630.0f;
-                    arg2->unk54->unk1C = angleWrap(8.341592789f);
+                    arg2->rest->facing = angleWrap(8.341592789f);
                     break;
                 case 2:
                     arg2->act.unk34.x = 1117.0f;
                     arg2->act.unk34.y = 0.0f;
                     arg2->act.unk34.z = 636.0f;
-                    arg2->unk54->unk1C = angleWrap(4.271592617f);
+                    arg2->rest->facing = angleWrap(4.271592617f);
                     break;
                 case 3:
                     arg2->act.unk34.x = -1092.0f;
                     arg2->act.unk34.y = 0.0f;
                     arg2->act.unk34.z = -623.0f;
-                    arg2->unk54->unk1C = angleWrap(7.341592789f);
+                    arg2->rest->facing = angleWrap(7.341592789f);
                     break;
                 case 4:
                     arg2->act.unk34.x = 1110.0f;
                     arg2->act.unk34.y = 0.0f;
                     arg2->act.unk34.z = -631.0f;
-                    arg2->unk54->unk1C = angleWrap(5.231592655f);
+                    arg2->rest->facing = angleWrap(5.231592655f);
                     break;
                 case 5:
                     arg2->act.unk34.x = -10.0f;
                     arg2->act.unk34.y = 0.0f;
                     arg2->act.unk34.z = -1250.0f;
-                    arg2->unk54->unk1C = angleWrap(6.301592827f);
+                    arg2->rest->facing = angleWrap(6.301592827f);
                     break;
                 }
             }
@@ -2108,41 +2108,41 @@ s32 landOpPlatAttach(s16 arg0, u8 **arg1, Plat *arg2) {
              * sw 4(v0) -> lb 0x801E7531 (needs the array read below). With both, the
              * four insns form a dependence chain and sched1 cannot reorder them. */
             D_8028FBD8.unk508 = arg2;
-            arg2->unk54->unk04.x = 0.0f;
+            arg2->rest->camPos.x = 0.0f;
             if (gGameState[0].level == 0x29) {
-                arg2->unk54->unk04.y = 0.0f;
+                arg2->rest->camPos.y = 0.0f;
             } else {
-                arg2->unk54->unk04.y = 195.0f;
+                arg2->rest->camPos.y = 195.0f;
             }
-            arg2->unk54->unk04.z = 169.0f;
-            vec3RotateY(&arg2->unk54->unk04.x, &arg2->unk54->unk04.x, arg2->unk54->unk1C);
-            arg2->unk54->unk04.x += arg2->act.unk34.x;
-            arg2->unk54->unk04.y += arg2->act.unk34.y;
-            arg2->unk54->unk04.z += arg2->act.unk34.z;
-            arg2->unk54->unk02 = 0x41;
-            D_8028F8E0.unk34 = arg2->unk54->unk04;
-            arg2->unk54->unk14 = 0;
+            arg2->rest->camPos.z = 169.0f;
+            vec3RotateY(&arg2->rest->camPos.x, &arg2->rest->camPos.x, arg2->rest->facing);
+            arg2->rest->camPos.x += arg2->act.unk34.x;
+            arg2->rest->camPos.y += arg2->act.unk34.y;
+            arg2->rest->camPos.z += arg2->act.unk34.z;
+            arg2->rest->countdown = 0x41;
+            D_8028F8E0.unk34 = arg2->rest->camPos;
+            arg2->rest->armed = 0;
         }
         return 1;
     }
     if (arg0 == 0x67) {
-        arg2->unk3C = jalloc(0x34, 1, "Plat_Crumb");
-        memcpy(&arg2->unk3C->unk02, *arg1, 2);
+        arg2->crumb = jalloc(0x34, 1, "Plat_Crumb");
+        memcpy(&arg2->crumb->breakAt, *arg1, 2);
         *arg1 += 2;
-        memcpy(&arg2->unk3C->unk04, *arg1, 2);
+        memcpy(&arg2->crumb->fallAt, *arg1, 2);
         *arg1 += 2;
-        memcpy(&arg2->unk3C->unk08, *arg1, 4);
+        memcpy(&arg2->crumb->weight, *arg1, 4);
         *arg1 += 4;
-        arg2->unk3C->unk0C = *(Vec3f *)&arg2->act.unk34.x;
+        arg2->crumb->home = *(Vec3f *)&arg2->act.unk34.x;
         return 1;
     }
     if (arg0 == 0xC7) {
         memcpy(sp18, *arg1, 6);
         *arg1 += 6;
-        arg2->unk3C->sfx.unk12 = sp18[0];
-        arg2->unk3C->sfx.unk04 = sp18[1];
-        arg2->unk3C->sfx.unk0C = sp18[1];
-        arg2->unk3C->sfx.unk10 = sp18[2];
+        arg2->crumb->sfx.unk12 = sp18[0];
+        arg2->crumb->sfx.unk04 = sp18[1];
+        arg2->crumb->sfx.unk0C = sp18[1];
+        arg2->crumb->sfx.unk10 = sp18[2];
         return 1;
     }
     if (arg0 == 0x6E) {
@@ -2165,37 +2165,37 @@ s32 landOpPlatAttach(s16 arg0, u8 **arg1, Plat *arg2) {
         memcpy(sp18, *arg1, 2);
         *arg1 += 2;
         if (sp18[0] != 0) {
-            arg2->unk14 |= 0x4000;
+            arg2->flags |= 0x4000;
         }
-        arg2->unk14 |= 8;
+        arg2->flags |= 8;
         return 1;
     }
     if (arg0 == 0x5B) {
-        arg2->unk40 = jalloc(8, 1, "Plat_Push");
+        arg2->push = jalloc(8, 1, "Plat_Push");
         memcpy(sp18, *arg1, 2);
         *arg1 += 2;
         if (sp18[0] & 1) {
-            arg2->unk40->unk00[0] = 1;
+            arg2->push->axes[0] = 1;
         }
         if (sp18[0] & 2) {
-            arg2->unk40->unk00[1] = 1;
+            arg2->push->axes[1] = 1;
         }
         if (sp18[0] & 4) {
-            arg2->unk40->unk00[2] = 1;
+            arg2->push->axes[2] = 1;
         }
-        memcpy(&arg2->unk40->unk04, *arg1, 4);
+        memcpy(&arg2->push->unk04, *arg1, 4);
         *arg1 += 4;
         memcpy(&arg2->act.unk70, *arg1, 4);
         *arg1 += 4;
-        memcpy(&arg2->unk1C, *arg1, 4);
+        memcpy(&arg2->maxSpeed, *arg1, 4);
         *arg1 += 4;
         return 1;
     }
     if (arg0 == 0x72) {
-        arg2->unk44 = jalloc(0x18, 1, "Plat_Conf");
-        memcpy(arg2->unk44, *arg1, 0xC);
+        arg2->conf = jalloc(0x18, 1, "Plat_Conf");
+        memcpy(arg2->conf, *arg1, 0xC);
         *arg1 += 0xC;
-        memcpy(&arg2->unk44->unk00[3], *arg1, 0xC);
+        memcpy(&arg2->conf->bounds[3], *arg1, 0xC);
         *arg1 += 0xC;
         return 1;
     }
@@ -2213,53 +2213,53 @@ s32 landOpPlatOrbit(s16 arg0, u8 **arg1, Plat *arg2) {
     if (arg0 == 0xC4) {
         memcpy(sp10, *arg1, 6);
         *arg1 += 6;
-        arg2->unk28->sfx.unk12 = sp10[0];
-        arg2->unk28->sfx.unk04 = (s16)sp10[1];
-        arg2->unk28->sfx.unk0C = (s16)sp10[1];
-        arg2->unk28->sfx.unk10 = sp10[2];
+        arg2->orbit->sfx.unk12 = sp10[0];
+        arg2->orbit->sfx.unk04 = (s16)sp10[1];
+        arg2->orbit->sfx.unk0C = (s16)sp10[1];
+        arg2->orbit->sfx.unk10 = sp10[2];
         return 1;
     }
     if (arg0 == 0xC6) {
         memcpy(sp10, *arg1, 6);
         *arg1 += 6;
-        arg2->unk28->unk4A = sp10[0];
-        arg2->unk28->unk44 = (s16)sp10[1];
-        arg2->unk28->unk48 = sp10[2];
+        arg2->orbit->stopSfx = sp10[0];
+        arg2->orbit->unk44 = (s16)sp10[1];
+        arg2->orbit->unk48 = sp10[2];
         return 1;
     }
     if (arg0 == 0x75) {
-        arg2->unk28 = jalloc(0x4C, 1, "Plat_Orbit");
+        arg2->orbit = jalloc(0x4C, 1, "Plat_Orbit");
         memcpy(sp10, *arg1, 2);
         *arg1 += 2;
-        arg2->unk28->unk04[(s16)sp10[0]] = 1;
-        if (arg2->unk38 == 0 || arg2->unk38->numPoints < 2) {
-            memcpy(&arg2->unk28->unk18.x, *arg1, 0xC);
+        arg2->orbit->axes[(s16)sp10[0]] = 1;
+        if (arg2->path == 0 || arg2->path->numPoints < 2) {
+            memcpy(&arg2->orbit->centre.x, *arg1, 0xC);
             *arg1 += 0xC;
-            memcpy(arg2->unk28, *arg1, 4);
+            memcpy(arg2->orbit, *arg1, 4);
             *arg1 += 4;
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Platform %d cannot orbit - more than one point specified\n", gPlatList.count));
         }
         j = 0;
         for (i = 0; i < 3; i++) {
-            if (arg2->unk28->unk04[i] == 0) {
-                sp20[j] = (&arg2->act.unk34.x)[i] - (&arg2->unk28->unk18.x)[i];
+            if (arg2->orbit->axes[i] == 0) {
+                sp20[j] = (&arg2->act.unk34.x)[i] - (&arg2->orbit->centre.x)[i];
                 j++;
             }
         }
         sqrtf(sp20[0] * sp20[0] + sp20[1] * sp20[1]);
-        arg2->unk28->unk14 = arg2->unk28->unk24 = atan2Table(sp20[1], sp20[0]);
+        arg2->orbit->startAngle = arg2->orbit->angle = atan2Table(sp20[1], sp20[0]);
         return 1;
     }
     if (arg0 == 0x76) {
-        if (arg2->unk28->unk10 == 0.0f) {
-            memcpy(&arg2->unk28->unk08, *arg1, 2);
+        if (arg2->orbit->flip == 0.0f) {
+            memcpy(&arg2->orbit->pause, *arg1, 2);
             *arg1 += 2;
             memcpy(sp10, *arg1, 2);
             *arg1 += 2;
-            arg2->unk28->unk0C = sp10[0];
-            p = arg2->unk28;
-            p->unk0D = (p->unk0C - 1 >= 2) ? 1 : (p->unk0C - 1);
+            arg2->orbit->numStops = sp10[0];
+            p = arg2->orbit;
+            p->nextStop = (p->numStops - 1 >= 2) ? 1 : (p->numStops - 1);
 
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Platform %d cannot ORBITPAUSE - ORBITFLIP already specified\n", gPlatList.count));
@@ -2267,10 +2267,10 @@ s32 landOpPlatOrbit(s16 arg0, u8 **arg1, Plat *arg2) {
         return 1;
     }
     if (arg0 == 0x77) {
-        if (arg2->unk28->unk0C == 0) {
-            memcpy(&arg2->unk28->unk08, *arg1, 2);
+        if (arg2->orbit->numStops == 0) {
+            memcpy(&arg2->orbit->pause, *arg1, 2);
             *arg1 += 2;
-            memcpy(&arg2->unk28->unk10, *arg1, 4);
+            memcpy(&arg2->orbit->flip, *arg1, 4);
             *arg1 += 4;
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Platform %d cannot ORBITFLIP - ORBITPAUSE already specified\n", gPlatList.count));
@@ -2297,57 +2297,57 @@ s32 landOpPlatSpin(s16 arg0, u8 **arg1, Plat *arg2) {
     if (arg0 == 0xC3) {
         memcpy(sp48, *arg1, 6);
         *arg1 += 6;
-        arg2->unk2C->sfx.unk12 = sp48[0];
-        arg2->unk2C->sfx.unk04 = (s16)sp48[1];
-        arg2->unk2C->sfx.unk0C = (s16)sp48[1];
-        arg2->unk2C->sfx.unk10 = sp48[2];
+        arg2->spin->sfx.unk12 = sp48[0];
+        arg2->spin->sfx.unk04 = (s16)sp48[1];
+        arg2->spin->sfx.unk0C = (s16)sp48[1];
+        arg2->spin->sfx.unk10 = sp48[2];
         return 1;
     }
     if (arg0 == 0xC5) {
         memcpy(sp48, *arg1, 6);
         *arg1 += 6;
-        arg2->unk2C->unk96 = sp48[0];
-        arg2->unk2C->unk90 = (s16)sp48[1];
-        arg2->unk2C->unk94 = sp48[2];
+        arg2->spin->stopSfx = sp48[0];
+        arg2->spin->unk90 = (s16)sp48[1];
+        arg2->spin->unk94 = sp48[2];
         return 1;
     }
     if (arg0 == 0x9F) {
-        if (arg2->unk2C == NULL) {
-            arg2->unk2C = jalloc(0x98, 1, "Plat_Spin");
+        if (arg2->spin == NULL) {
+            arg2->spin = jalloc(0x98, 1, "Plat_Spin");
         } else {
             debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
-            memZero(arg2->unk2C, 0x98);
+            memZero(arg2->spin, 0x98);
         }
-        memcpy(&arg2->unk2C->unk6C, *arg1, 4);
+        memcpy(&arg2->spin->damping, *arg1, 4);
         *arg1 += 4;
-        memcpy(&arg2->unk2C->unk70, *arg1, 4);
+        memcpy(&arg2->spin->unk70, *arg1, 4);
         *arg1 += 4;
-        memcpy(&arg2->unk2C->unk1C, *arg1, 4);
+        memcpy(&arg2->spin->accel, *arg1, 4);
         *arg1 += 4;
-        memcpy(&arg2->unk2C->unk28, *arg1, 4);
+        memcpy(&arg2->spin->limit, *arg1, 4);
         *arg1 += 4;
         arg2->act.unk28 |= 0x4000;
-        arg2->unk14 |= 0x10000;
+        arg2->flags |= 0x10000;
         return 1;
     }
     if (arg0 == 0x7C) {
         memcpy(sp48, *arg1, 4);
         *arg1 += 4;
-        if (arg2->unk2C->unk14 == 0.0f) {
-            arg2->unk2C->unk0C = sp48[0];
-            arg2->unk2C->unk0A = sp48[1];
-            p = arg2->unk2C;
-            p->unk0D = (p->unk0C - 1 >= 2) ? 1 : (p->unk0C - 1);
+        if (arg2->spin->flip == 0.0f) {
+            arg2->spin->numStops = sp48[0];
+            arg2->spin->pause = sp48[1];
+            p = arg2->spin;
+            p->nextStop = (p->numStops - 1 >= 2) ? 1 : (p->numStops - 1);
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Platform %d cannot SPINPAUSE - SPINFLIP already specified\n", gPlatList.count));
         }
         return 1;
     }
     if (arg0 == 0x7D) {
-        if (arg2->unk2C->unk0C == 0) {
-            memcpy(&arg2->unk2C->unk0A, *arg1, 2);
+        if (arg2->spin->numStops == 0) {
+            memcpy(&arg2->spin->pause, *arg1, 2);
             *arg1 += 2;
-            memcpy(&arg2->unk2C->unk14, *arg1, 4);
+            memcpy(&arg2->spin->flip, *arg1, 4);
             *arg1 += 4;
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Platform %d cannot SPINFLIP - SPINPAUSE already specified\n", gPlatList.count));
@@ -2355,34 +2355,34 @@ s32 landOpPlatSpin(s16 arg0, u8 **arg1, Plat *arg2) {
         return 1;
     }
     if (arg0 == 0x7E) {
-        memcpy(&arg2->unk2C->unk28, *arg1, 4);
+        memcpy(&arg2->spin->limit, *arg1, 4);
         *arg1 += 4;
         return 1;
     }
     if (arg0 == 0x7F) {
-        if (arg2->unk2C == NULL) {
-            arg2->unk2C = jalloc(0x98, 1, "Plat_Spin");
+        if (arg2->spin == NULL) {
+            arg2->spin = jalloc(0x98, 1, "Plat_Spin");
         } else {
             debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
-            memZero(arg2->unk2C, 0x98);
+            memZero(arg2->spin, 0x98);
         }
         memcpy(sp48, *arg1, 2);
         *arg1 += 2;
-        arg2->unk2C->unk04.b[(s16)sp48[0]] = 1;
-        memcpy((f32 *)((s16)sp48[0] * 4 + (s32)arg2->unk2C + 0x38), *arg1, 4);
+        arg2->spin->axes.b[(s16)sp48[0]] = 1;
+        memcpy((f32 *)((s16)sp48[0] * 4 + (s32)arg2->spin + 0x38), *arg1, 4);
         *arg1 += 4;
-        arg2->unk2C->unk30 = (&arg2->unk2C->unk38.x)[(s16)sp48[0]];
-        memcpy(arg2->unk2C, *arg1, 4);
+        arg2->spin->unk30 = (&arg2->spin->angle.x)[(s16)sp48[0]];
+        memcpy(arg2->spin, *arg1, 4);
         *arg1 += 4;
-        arg2->unk2C->unk6C = 1.0f;
+        arg2->spin->damping = 1.0f;
         return 1;
     }
     if (arg0 == 0x80) {
-        if (arg2->unk2C == NULL) {
-            arg2->unk2C = jalloc(0x98, 1, "Plat_Spin");
+        if (arg2->spin == NULL) {
+            arg2->spin = jalloc(0x98, 1, "Plat_Spin");
         } else {
             debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
-            memZero(arg2->unk2C, 0x98);
+            memZero(arg2->spin, 0x98);
         }
         memcpy(sp48, *arg1, 2);
         *arg1 += 2;
@@ -2398,66 +2398,66 @@ s32 landOpPlatSpin(s16 arg0, u8 **arg1, Plat *arg2) {
         *arg1 += 4;
         memcpy(&sp48[1], *arg1, 2);
         *arg1 += 2;
-        arg2->unk2C->unk04.b[(s16)sp48[0]] = 1;
-        (&arg2->unk2C->unk38.x)[(s16)sp48[0]] = arg2->unk2C->unk30 = (&arg2->unk2C->unk5C.x)[(s16)sp48[0]] = sp80;
+        arg2->spin->axes.b[(s16)sp48[0]] = 1;
+        (&arg2->spin->angle.x)[(s16)sp48[0]] = arg2->spin->unk30 = (&arg2->spin->goal.x)[(s16)sp48[0]] = sp80;
         if (sp78 > 0.0f) {
-            arg2->unk2C->unk68[(s16)sp48[0]] = 1;
+            arg2->spin->seek[(s16)sp48[0]] = 1;
         }
-        arg2->unk14 |= 0x10;
-        arg2->unk2C->unk6C = sp20[0];
-        arg2->unk2C->unk1C = sp78;
-        arg2->unk2C->unk28 = sp7C;
-        arg2->unk2C->unk2C = sp84;
-        arg2->unk2C->unk70 = (s16)sp48[1];
-        arg2->unk2C->unk10 |= 3;
+        arg2->flags |= 0x10;
+        arg2->spin->damping = sp20[0];
+        arg2->spin->accel = sp78;
+        arg2->spin->limit = sp7C;
+        arg2->spin->maxTurn = sp84;
+        arg2->spin->unk70 = (s16)sp48[1];
+        arg2->spin->unk10 |= 3;
         return 1;
     }
     if (arg0 == 0x81) {
-        if (arg2->unk2C == NULL) {
-            arg2->unk2C = jalloc(0x98, 1, "Plat_Spin");
+        if (arg2->spin == NULL) {
+            arg2->spin = jalloc(0x98, 1, "Plat_Spin");
         } else {
             debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
-            memZero(arg2->unk2C, 0x98);
+            memZero(arg2->spin, 0x98);
         }
         memcpy(sp48, *arg1, 2);
         *arg1 += 2;
         memcpy(&sp78, *arg1, 4);
         *arg1 += 4;
-        memcpy(&arg2->unk2C->unk28, *arg1, 4);
+        memcpy(&arg2->spin->limit, *arg1, 4);
         *arg1 += 4;
-        memcpy(&arg2->unk2C->unk24, *arg1, 4);
+        memcpy(&arg2->spin->unk24, *arg1, 4);
         *arg1 += 4;
-        memcpy(&arg2->unk2C->unk2C, *arg1, 4);
+        memcpy(&arg2->spin->maxTurn, *arg1, 4);
         *arg1 += 4;
-        memcpy(&arg2->unk2C->unk6C, *arg1, 4);
+        memcpy(&arg2->spin->damping, *arg1, 4);
         *arg1 += 4;
-        memcpy(&arg2->unk2C->unk70, *arg1, 4);
+        memcpy(&arg2->spin->unk70, *arg1, 4);
         *arg1 += 4;
-        memcpy(&arg2->unk2C->unk10, *arg1, 2);
+        memcpy(&arg2->spin->unk10, *arg1, 2);
         *arg1 += 2;
-        arg2->unk2C->unk04.b[(s16)sp48[0]] = 1;
+        arg2->spin->axes.b[(s16)sp48[0]] = 1;
         if (sp78 > 0.0f) {
-            arg2->unk2C->unk68[(s16)sp48[0]] = 1;
+            arg2->spin->seek[(s16)sp48[0]] = 1;
         }
-        arg2->unk14 |= 0x10;
-        arg2->unk2C->unk1C = sp78;
+        arg2->flags |= 0x10;
+        arg2->spin->accel = sp78;
         return 1;
     }
     if (arg0 == 0x60) {
         if (arg2 != NULL) {
-            if (arg2->unk2C == NULL) {
-                arg2->unk2C = jalloc(0x98, 1, "Plat_Spin");
+            if (arg2->spin == NULL) {
+                arg2->spin = jalloc(0x98, 1, "Plat_Spin");
             } else {
                 debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
-                memZero(arg2->unk2C, 0x98);
+                memZero(arg2->spin, 0x98);
             }
-            arg2->unk2C->unk04.b[1] = 1;
-            memcpy(&arg2->unk2C->unk6C, *arg1, 4);
+            arg2->spin->axes.b[1] = 1;
+            memcpy(&arg2->spin->damping, *arg1, 4);
             *arg1 += 4;
-            arg2->unk14 |= 0x400;
-            memcpy(&arg2->unk2C->unk1C, *arg1, 4);
+            arg2->flags |= 0x400;
+            memcpy(&arg2->spin->accel, *arg1, 4);
             *arg1 += 4;
-            arg2->unk2C->unk68[1] = 1;
+            arg2->spin->seek[1] = 1;
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have LOOKATHAND without PLATFORM\n"));
         }
@@ -2465,63 +2465,63 @@ s32 landOpPlatSpin(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0x61) {
         if (arg2 != NULL) {
-            if (arg2->unk2C == NULL) {
-                arg2->unk2C = jalloc(0x98, 1, "Plat_Spin");
+            if (arg2->spin == NULL) {
+                arg2->spin = jalloc(0x98, 1, "Plat_Spin");
             } else {
                 debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
-                memZero(arg2->unk2C, 0x98);
+                memZero(arg2->spin, 0x98);
             }
-            arg2->unk2C->unk04.b[1] = 1;
-            memcpy(&arg2->unk2C->unk6C, *arg1, 4);
+            arg2->spin->axes.b[1] = 1;
+            memcpy(&arg2->spin->damping, *arg1, 4);
             *arg1 += 4;
-            arg2->unk14 |= 0x800;
-            memcpy(&arg2->unk2C->unk1C, *arg1, 4);
+            arg2->flags |= 0x800;
+            memcpy(&arg2->spin->accel, *arg1, 4);
             *arg1 += 4;
-            arg2->unk2C->unk68[1] = 1;
+            arg2->spin->seek[1] = 1;
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have LOOKATBALL without PLATFORM\n"));
         }
         return 1;
     }
     if (arg0 == 0x70) {
-        if (arg2->unk2C == NULL) {
-            arg2->unk2C = jalloc(0x98, 1, "Plat_Spin");
+        if (arg2->spin == NULL) {
+            arg2->spin = jalloc(0x98, 1, "Plat_Spin");
         } else {
             debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
-            memZero(arg2->unk2C, 0x98);
+            memZero(arg2->spin, 0x98);
         }
         memcpy(sp48, *arg1, 2);
         *arg1 += 2;
-        arg2->unk2C->unk04.b[(s16)sp48[0]] = 1;
-        memcpy((f32 *)((s16)sp48[0] * 4 + (s32)arg2->unk2C + 0x38), *arg1, 4);
+        arg2->spin->axes.b[(s16)sp48[0]] = 1;
+        memcpy((f32 *)((s16)sp48[0] * 4 + (s32)arg2->spin + 0x38), *arg1, 4);
         *arg1 += 4;
-        arg2->unk2C->unk30 = (&arg2->unk2C->unk38.x)[(s16)sp48[0]];
-        memcpy(&arg2->unk2C->unk18, *arg1, 4);
+        arg2->spin->unk30 = (&arg2->spin->angle.x)[(s16)sp48[0]];
+        memcpy(&arg2->spin->spring, *arg1, 4);
         *arg1 += 4;
-        arg2->unk2C->unk6C = 1.0f;
+        arg2->spin->damping = 1.0f;
         memcpy(sp20, *arg1, 4);
         *arg1 += 4;
         memcpy(&sp48[1], *arg1, 2);
         *arg1 += 2;
         for (i = 0; i < (s16)sp48[1]; i++) {
             for (j = 0; j < 3; j++) {
-                (&arg2->unk2C->unk50.x)[j] -= angleDiff((&arg2->unk2C->unk38.x)[j], 0.0f) / arg2->unk2C->unk18;
-                (&arg2->unk2C->unk38.x)[j] += (&arg2->unk2C->unk50.x)[j];
-                (&arg2->unk2C->unk38.x)[j] = angleWrap((&arg2->unk2C->unk38.x)[j]);
-                t = (&arg2->unk2C->unk50.x)[j];
+                (&arg2->spin->turn.x)[j] -= angleDiff((&arg2->spin->angle.x)[j], 0.0f) / arg2->spin->spring;
+                (&arg2->spin->angle.x)[j] += (&arg2->spin->turn.x)[j];
+                (&arg2->spin->angle.x)[j] = angleWrap((&arg2->spin->angle.x)[j]);
+                t = (&arg2->spin->turn.x)[j];
                 if (t > 0.0f) {
                 } else {
                     t = -t;
                 }
                 if (t <= 0.0005) {
-                    (&arg2->unk2C->unk50.x)[j] = 0.0f;
+                    (&arg2->spin->turn.x)[j] = 0.0f;
                 }
             }
         }
         sp58.x = 0.0f;
-        sp58.y = -arg2->unk08.y;
+        sp58.y = -arg2->halfExt.y;
         sp58.z = 0.0f;
-        vec3RotateAxis(&sp58, &sp58, arg2->unk2C->unk30, ((s8 *)sp48)[1]);
+        vec3RotateAxis(&sp58, &sp58, arg2->spin->unk30, ((s8 *)sp48)[1]);
         sp68 = sp58;
         sp68.x = sp68.x * 0.82;
         sp68.y = sp68.y * 0.82;
@@ -2533,16 +2533,16 @@ s32 landOpPlatSpin(s16 arg0, u8 **arg1, Plat *arg2) {
         sp68.y += arg2->act.unk34.y;
         sp68.z += arg2->act.unk34.z;
         if (sp20[0] != 0.0f) {
-            arg2->unk58 = jalloc(0x580, 1, "Blur");
-            arg2->unk58->unk578 = sp20[0];
-            blurAdd(arg2->unk58);
-            blurStart(arg2->unk58, &sp58, &sp68, 0xFF, 0, 0x14, 0x14);
-            arg2->unk58->unk577 = 0xFF;
+            arg2->blur = jalloc(0x580, 1, "Blur");
+            arg2->blur->unk578 = sp20[0];
+            blurAdd(arg2->blur);
+            blurStart(arg2->blur, &sp58, &sp68, 0xFF, 0, 0x14, 0x14);
+            arg2->blur->unk577 = 0xFF;
         }
         return 1;
     }
     if (arg0 == 0x78) {
-        memcpy(&arg2->unk2C->unk08, *arg1, 2);
+        memcpy(&arg2->spin->snaps, *arg1, 2);
         *arg1 += 2;
         return 1;
     }
@@ -2558,38 +2558,38 @@ s32 landOpPlatPath(s16 arg0, u8 **argPtr, Plat *actor) {
     if (arg0 == 0xC1) {
         memcpy(sp18, *arg1, 6);
         *arg1 += 6;
-        arg2->unk164.unk12 = sp18[0];
-        arg2->unk164.unk04 = (s16)sp18[1];
-        arg2->unk164.unk0C = (s16)sp18[1];
-        arg2->unk164.unk10 = sp18[2];
+        arg2->sfx.unk12 = sp18[0];
+        arg2->sfx.unk04 = (s16)sp18[1];
+        arg2->sfx.unk0C = (s16)sp18[1];
+        arg2->sfx.unk10 = sp18[2];
         return 1;
     }
     if (arg0 == 0xC2) {
         memcpy(sp18, *arg1, 6);
         *arg1 += 6;
-        arg2->unk38->stops[arg2->unk38->numPoints - 1]->unk16 = sp18[0];
-        arg2->unk38->stops[arg2->unk38->numPoints - 1]->unk10 = (s16)sp18[1];
-        arg2->unk38->stops[arg2->unk38->numPoints - 1]->unk14 = sp18[2];
+        arg2->path->stops[arg2->path->numPoints - 1]->arriveSfx = sp18[0];
+        arg2->path->stops[arg2->path->numPoints - 1]->unk10 = (s16)sp18[1];
+        arg2->path->stops[arg2->path->numPoints - 1]->unk14 = sp18[2];
         return 1;
     }
     if (arg0 == 0x5E) {
         if (arg2 != NULL) {
-            if (arg2->unk2C == NULL) {
-                arg2->unk2C = jalloc(0x98, 1, "Plat_Spin");
+            if (arg2->spin == NULL) {
+                arg2->spin = jalloc(0x98, 1, "Plat_Spin");
             } else {
                 debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
-                memZero(arg2->unk2C, 0x98);
+                memZero(arg2->spin, 0x98);
             }
-            memcpy(&arg2->unk2C->unk6C, *arg1, 4);
+            memcpy(&arg2->spin->damping, *arg1, 4);
             *arg1 += 4;
-            memcpy(&arg2->unk2C->unk1C, *arg1, 4);
+            memcpy(&arg2->spin->accel, *arg1, 4);
             *arg1 += 4;
-            arg2->unk14 |= 0x1000;
-            arg2->unk2C->unk68[1] = 1;
-            arg2->unk2C->unk04.b[1] = 1;
-            arg2->unk2C->unk5C.y = arg2->unk2C->unk38.y =
-                angleWrap(atan2Table(arg2->unk38->stops[0]->pos.x - arg2->unk38->stops[1]->pos.x,
-                                            arg2->unk38->stops[0]->pos.z - arg2->unk38->stops[1]->pos.z));
+            arg2->flags |= 0x1000;
+            arg2->spin->seek[1] = 1;
+            arg2->spin->axes.b[1] = 1;
+            arg2->spin->goal.y = arg2->spin->angle.y =
+                angleWrap(atan2Table(arg2->path->stops[0]->pos.x - arg2->path->stops[1]->pos.x,
+                                            arg2->path->stops[0]->pos.z - arg2->path->stops[1]->pos.z));
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have LOOKATPOINT without PLATFORM\n"));
         }
@@ -2597,30 +2597,30 @@ s32 landOpPlatPath(s16 arg0, u8 **argPtr, Plat *actor) {
     }
     if (arg0 == 0x5F) {
         if (arg2 != NULL) {
-            if (arg2->unk2C == NULL) {
-                arg2->unk2C = jalloc(0x98, 1, "Plat_Spin");
+            if (arg2->spin == NULL) {
+                arg2->spin = jalloc(0x98, 1, "Plat_Spin");
             } else {
                 debugPrint(sprintf(gDebugBuf, "Plat already has spin\n"));
-                memZero(arg2->unk2C, 0x98);
+                memZero(arg2->spin, 0x98);
             }
-            memcpy(&arg2->unk2C->unk6C, *arg1, 4);
+            memcpy(&arg2->spin->damping, *arg1, 4);
             *arg1 += 4;
-            memcpy(&arg2->unk2C->unk1C, *arg1, 4);
+            memcpy(&arg2->spin->accel, *arg1, 4);
             *arg1 += 4;
             memcpy(&arg2->act.unk70, *arg1, 4);
             *arg1 += 4;
-            memcpy(&arg2->unk2C->unk34, *arg1, 4);
+            memcpy(&arg2->spin->bank, *arg1, 4);
             *arg1 += 4;
-            if (arg2->unk2C->unk34 != 0.0f) {
-                arg2->unk2C->unk68[2] = 1;
+            if (arg2->spin->bank != 0.0f) {
+                arg2->spin->seek[2] = 1;
             }
-            arg2->unk14 |= 0x3000;
-            arg2->unk2C->unk68[1] = 1;
-            arg2->unk2C->unk68[0] = 1;
-            arg2->unk2C->unk04.b[1] = 1;
-            arg2->unk2C->unk5C.y = arg2->unk2C->unk38.y =
-                angleWrap(atan2Table(arg2->unk38->stops[0]->pos.x - arg2->unk38->stops[1]->pos.x,
-                                            arg2->unk38->stops[0]->pos.z - arg2->unk38->stops[1]->pos.z));
+            arg2->flags |= 0x3000;
+            arg2->spin->seek[1] = 1;
+            arg2->spin->seek[0] = 1;
+            arg2->spin->axes.b[1] = 1;
+            arg2->spin->goal.y = arg2->spin->angle.y =
+                angleWrap(atan2Table(arg2->path->stops[0]->pos.x - arg2->path->stops[1]->pos.x,
+                                            arg2->path->stops[0]->pos.z - arg2->path->stops[1]->pos.z));
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Cannot have GOFORWARDS without PLATFORM\n"));
         }
@@ -2632,10 +2632,10 @@ s32 landOpPlatPath(s16 arg0, u8 **argPtr, Plat *actor) {
         memcpy(&arg2->act.unk34, *arg1, 0xC);
         *arg1 += 0xC;
         temp = gLandPlatLift;
-        if (arg2->unk20 != NULL) {
-            arg2->act.unk34.x += arg2->unk20->act.unk34.x;
-            arg2->act.unk34.y += arg2->unk20->act.unk34.y;
-            arg2->act.unk34.z += arg2->unk20->act.unk34.z;
+        if (arg2->parent != NULL) {
+            arg2->act.unk34.x += arg2->parent->act.unk34.x;
+            arg2->act.unk34.y += arg2->parent->act.unk34.y;
+            arg2->act.unk34.z += arg2->parent->act.unk34.z;
         }
         arg2->act.unk40 = arg2->act.unk34;
         platSetupPlanes(arg2, temp);
@@ -2652,23 +2652,23 @@ s32 landOpPlatPath(s16 arg0, u8 **argPtr, Plat *actor) {
     if (arg0 == 0xA7) {
         memcpy(sp18, *arg1, 2);
         *arg1 += 2;
-        arg2->unk38->unk57 = sp18[0];
-        arg2->unk38->unk56 = sp18[0];
-        arg2->act.unk34 = *(Vec3f *)arg2->unk38->stops[(s16)sp18[0]];
+        arg2->path->reached = sp18[0];
+        arg2->path->target = sp18[0];
+        arg2->act.unk34 = *(Vec3f *)arg2->path->stops[(s16)sp18[0]];
         arg2->act.unk40 = arg2->act.unk34;
-        arg2->unk38->unk50 = arg2->unk38->stops[(s16)sp18[0]]->unk0C;
+        arg2->path->wait = arg2->path->stops[(s16)sp18[0]]->wait;
         return 1;
     }
     if (arg0 == 0x6C) {
-        memcpy(&arg2->unk1C, *arg1, 4);
+        memcpy(&arg2->maxSpeed, *arg1, 4);
         *arg1 += 4;
         return 1;
     }
     if (arg0 == 0x6D) {
-        if (arg2->unk38 == NULL) {
-            arg2->unk38 = jalloc(0x5C, 1, "Plat_Path");
+        if (arg2->path == NULL) {
+            arg2->path = jalloc(0x5C, 1, "Plat_Path");
         }
-        memcpy(&arg2->unk38->unk58, *arg1, 4);
+        memcpy(&arg2->path->accel, *arg1, 4);
         *arg1 += 4;
         return 1;
     }
@@ -2710,38 +2710,38 @@ s32 landOpPlatProps(s16 arg0, u8 **arg1, Plat *arg2) {
         return 1;
     }
     if (arg0 == 0x64) {
-        arg2->unk14 |= 4;
+        arg2->flags |= 4;
         jfree(&arg2->act.unkE0);
         return 1;
     }
     if (arg0 == 0x65) {
-        arg2->unk24 = jalloc(0x10, 1, "Plat_Dest");
+        arg2->dest = jalloc(0x10, 1, "Plat_Dest");
         memcpy(sp18, *arg1, 2);
         *arg1 += 2;
         if (sp18[0] & 1) {
-            arg2->unk14 |= 0x100;
+            arg2->flags |= 0x100;
         }
         if (sp18[0] & 2) {
-            arg2->unk14 |= 0x40000;
+            arg2->flags |= 0x40000;
         }
         if (sp18[0] & 4) {
-            arg2->unk14 |= 0x80000;
+            arg2->flags |= 0x80000;
         }
-        memcpy(arg2->unk24, *arg1, 4);
+        memcpy(arg2->dest, *arg1, 4);
         *arg1 += 4;
-        memcpy(&arg2->unk24->unk04, *arg1, 4);
+        memcpy(&arg2->dest->model, *arg1, 4);
         *arg1 += 4;
         memcpy(gLandModelName, *arg1, 8);
         *arg1 += 8;
-        func_80151FD0(&arg2->unk24->unk04, (s32)arg2->unk24->unk04, (u8 *)&gLandRestCount + 8, 1);
+        func_80151FD0(&arg2->dest->model, (s32)arg2->dest->model, (u8 *)&gLandRestCount + 8, 1);
         return 1;
     }
     if (arg0 == 0xC8) {
         memcpy(sp18, *arg1, 6);
         *arg1 += 6;
-        arg2->unk24->unk0E = sp18[0];
-        arg2->unk24->unk08 = (s16)sp18[1];
-        arg2->unk24->unk0C = sp18[2];
+        arg2->dest->burstSfx = sp18[0];
+        arg2->dest->unk08 = (s16)sp18[1];
+        arg2->dest->unk0C = sp18[2];
         return 1;
     }
     if (arg0 == 0x9D) {
@@ -2749,7 +2749,7 @@ s32 landOpPlatProps(s16 arg0, u8 **arg1, Plat *arg2) {
         return 1;
     }
     if (arg0 == 0x66) {
-        arg2->unk14 |= 0x20;
+        arg2->flags |= 0x20;
         return 1;
     }
     if (arg0 == 0x6A) {
@@ -2777,13 +2777,13 @@ s32 landOpPlatProps(s16 arg0, u8 **arg1, Plat *arg2) {
     if (arg0 == 0x82) {
         p = jalloc(0xC, 1, "spike");
         p->plat = arg2;
-        arg2->unk14 |= 4;
+        arg2->flags |= 4;
         p->prev = NULL;
         jfree(&arg2->act.unkE0);
         spikeAdd(p);
     }
     if (arg0 == 0x79) {
-        if (arg2->unk38 == NULL || arg2->unk38->numPoints == 0) {
+        if (arg2->path == NULL || arg2->path->numPoints == 0) {
             memcpy(&arg2->act.unkBC, *arg1, 0xC);
             *arg1 += 0xC;
         } else {
@@ -2792,14 +2792,14 @@ s32 landOpPlatProps(s16 arg0, u8 **arg1, Plat *arg2) {
         return 1;
     }
     if (arg0 == 0x7A) {
-        arg2->unk30 = jalloc(0x28, 1, "Plat_Str");
-        memcpy(&arg2->unk30->b, *arg1, 0xC);
+        arg2->str = jalloc(0x28, 1, "Plat_Str");
+        memcpy(&arg2->str->b, *arg1, 0xC);
         *arg1 += 0xC;
-        memcpy(&arg2->unk30->count, *arg1, 2);
+        memcpy(&arg2->str->count, *arg1, 2);
         *arg1 += 2;
-        memcpy(&arg2->unk30->unk1C, *arg1, 2);
+        memcpy(&arg2->str->unk1C, *arg1, 2);
         *arg1 += 2;
-        arg2->unk30->cc = 1;
+        arg2->str->cc = 1;
         return 1;
     }
     return 0;

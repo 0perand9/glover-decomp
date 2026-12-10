@@ -773,7 +773,7 @@ s32 func_8016536C(s32 state) {
         if (D_802902D8.unkD8->unk188 == 0) {
             break;
         }
-        if (D_802902D8.unkD8->unk178[0] != NULL && (D_802902D8.unkD8->unk178[0]->unk14 & 0x200)) {
+        if (D_802902D8.unkD8->unk178[0] != NULL && (D_802902D8.unkD8->unk178[0]->flags & 0x200)) {
             break;
         }
         if (D_802902D8.unk28 & 0x8000) {
@@ -810,7 +810,7 @@ s32 func_8016536C(s32 state) {
         }
         if (D_802902D8.unkCC->unk00 > 45.0f || D_802902D8.unkCC->unk00 < 0.0f) {
             d = func_8015B524(&D_8028FBD8.unk114.unk34, &pl, &plat, NULL);
-            if (pl != NULL && !(plat != NULL && (plat->unk14 & 0x200)) && pl->unk00.y > 0.92 &&
+            if (pl != NULL && !(plat != NULL && (plat->flags & 0x200)) && pl->unk00.y > 0.92 &&
                 (d < 12.0 && d > 0.0f)) {
                 f = D_802902D8.unk78.y;
                 D_8028FBD8.unk4A4 = d;
@@ -2068,7 +2068,7 @@ void func_8016A058(void) {
             }
         }
     } else if (D_80290188[10] == 1 || D_802004E0 == 1 ||
-               (D_8028FBD8.unk508 != NULL && D_8028FBD8.unk508->unk54->unk02 != 0)) {
+               (D_8028FBD8.unk508 != NULL && D_8028FBD8.unk508->rest->countdown != 0)) {
         if (D_801EEBD0 != NULL) {
             blurRemove(D_801EEBD0);
             jfree(&D_801EEBD0);
@@ -2191,7 +2191,7 @@ void func_8016A058(void) {
         D_8029F978.unkD0->unk0C = func_801B150C();
         D_802902D8.unkD8->unk058[0].unk1C = D_8029F978.unkD8->unk058[0].unk1C + 0.05;
         if (D_8029F468.unk160 != 0 || D_8028FBD8.unk12 < 11 || D_80290188[19] != 0) { break; }
-        if (D_8028FBD8.unk508 != NULL && D_8028FBD8.unk508->unk54->unk02 != 0) { break; }
+        if (D_8028FBD8.unk508 != NULL && D_8028FBD8.unk508->rest->countdown != 0) { break; }
         td = D_8029F978.unkD8->unk058[0].unk18 - 9.0;
         h = td;
         if (h > 0.0f) {
@@ -4167,7 +4167,7 @@ void func_80171924(void) {
         D_802902D8.unkD0->unk24[2] = 1;
         func_80160228(&D_802902D8, 2);
         D_802902D8.unkD0->unk24[2] = 0;
-    } else if (D_8028FBD8.unk508->unk54->unk02 < 0xB) {
+    } else if (D_8028FBD8.unk508->rest->countdown < 0xB) {
         D_802902D8.unk90[2] = D_802902D8.unk90[2] / 2.0f;
         D_802902D8.unk84.z = 0.0f;
         D_802902D8.unkD0->unk24[2] = 1;
@@ -4400,11 +4400,11 @@ void func_80171924(void) {
     }
     if (D_802902D8.unkD4->unk04 == 8 || D_802902D8.unkD4->unk04 == 0x15 || D_802902D8.unkD4->unk04 == 3 ||
         D_802902D8.unkD4->unk04 == 5 || (D_802902D8.unk2C == NULL && D_802902D8.unkD4->unk04 == 0x29)) {
-        if (D_802902D8.unkD8->unk178[0] != NULL && D_802902D8.unkD8->unk178[0]->unk2C != NULL) {
-            D_802902D8.unk78.y = angleWrap(D_802902D8.unk78.y + D_802902D8.unkD8->unk178[0]->unk2C->unk38.y -
-                                               D_802902D8.unkD8->unk178[0]->unk2C->unk44.y);
-            D_802902D8.unk84.y = angleWrap(D_802902D8.unk84.y + D_802902D8.unkD8->unk178[0]->unk2C->unk38.y -
-                                               D_802902D8.unkD8->unk178[0]->unk2C->unk44.y);
+        if (D_802902D8.unkD8->unk178[0] != NULL && D_802902D8.unkD8->unk178[0]->spin != NULL) {
+            D_802902D8.unk78.y = angleWrap(D_802902D8.unk78.y + D_802902D8.unkD8->unk178[0]->spin->angle.y -
+                                               D_802902D8.unkD8->unk178[0]->spin->prevAngle.y);
+            D_802902D8.unk84.y = angleWrap(D_802902D8.unk84.y + D_802902D8.unkD8->unk178[0]->spin->angle.y -
+                                               D_802902D8.unkD8->unk178[0]->spin->prevAngle.y);
         }
         if (D_802902D8.unkD4->unk04 == 8 || D_802902D8.unkD4->unk04 == 0x15) {
             func_801B33A0(&D_802902D8, &sp48, &i);
@@ -4432,8 +4432,8 @@ void func_80171924(void) {
                 func_80160228(&D_802902D8, 0);
             }
         }
-        if (D_802902D8.unkD8->unk178[0] != NULL && D_802902D8.unkD8->unk178[0]->unk2C != NULL) {
-            D_801ED3E0.w = D_802902D8.unkD8->unk178[0]->unk2C->unk38.y - D_802902D8.unkD8->unk178[0]->unk2C->unk44.y;
+        if (D_802902D8.unkD8->unk178[0] != NULL && D_802902D8.unkD8->unk178[0]->spin != NULL) {
+            D_801ED3E0.w = D_802902D8.unkD8->unk178[0]->spin->angle.y - D_802902D8.unkD8->unk178[0]->spin->prevAngle.y;
             axisAngleToQuat(&sp28, &D_801ED3E0);
             quatMul(&D_801EEBD8, &sp28, &D_801EEBD8);
         }
@@ -4646,10 +4646,10 @@ void func_801735E8(void) {
     if (D_8028FBD8.unk4B8 != NULL) {
         o = D_8028FBD8.unk4B8;
         D_802902D8.unk70 = D_8028FBCC;
-        if (o->unk50->unk18 > 0) {
-            sp18 = o->unk50->unk00;
-            if (o->unk2C != NULL) {
-                vec3RotateY(&sp18, &sp18, o->unk2C->unk38.y);
+        if (o->cat->unk18 > 0) {
+            sp18 = o->cat->unk00;
+            if (o->spin != NULL) {
+                vec3RotateY(&sp18, &sp18, o->spin->angle.y);
             }
             VADD(&sp18, &o->act.unk34, &sp18);
             if (D_802902D8.unkD4->unk04 == 3) {
@@ -4657,13 +4657,13 @@ void func_801735E8(void) {
             } else {
                 vecXZCombine(&D_802902D8.unk34, &D_802902D8.unk34, 0.8f, &sp18, 0.2f);
             }
-            o->unk50->unk18--;
-            if (o->unk50->unk18 == 0 && D_802902D8.unkD8->unk178[0] == o && o->unk50->unk1A == 0) {
+            o->cat->unk18--;
+            if (o->cat->unk18 == 0 && D_802902D8.unkD8->unk178[0] == o && o->cat->unk1A == 0) {
                 if (D_802902D8.unkD4->unk04 != 3) {
                     D_802902D8.unk84.x = 1.5707964f;
                 }
-                D_802902D8.unkD8->unk178[0]->unk2C->unk50.x = -o->unk50->unk1C;
-                o->unk50->unk1A = o->unk50->unk20;
+                D_802902D8.unkD8->unk178[0]->spin->turn.x = -o->cat->unk1C;
+                o->cat->unk1A = o->cat->unk20;
             }
             if (D_802902D8.unkD4->unk04 == 3) {
                 vecXZCopy(&D_8029F978.unk58, &D_801ED3C4);
@@ -4672,40 +4672,40 @@ void func_801735E8(void) {
                 vecXZCopy(&D_802902D8.unk58, &D_801ED3C4);
             }
         }
-        if (o->unk50->unk1A > 0) {
-            if (--o->unk50->unk1A == 0) {
-                o->unk2C->unk50.x = -o->unk2C->unk50.x / 4.0f;
-                o->unk50->unk1A = -1;
+        if (o->cat->unk1A > 0) {
+            if (--o->cat->unk1A == 0) {
+                o->spin->turn.x = -o->spin->turn.x / 4.0f;
+                o->cat->unk1A = -1;
                 D_802902D8.unk28 = (D_802902D8.unk28 | 0x2000) & ~0x10;
                 if (D_802902D8.unkD4->unk04 == 3) {
                     D_8029F978.unk58 = D_801ED3C4;
-                    func_80160B6C(&D_802902D8, &D_8029F978, o->unk50->unk0C, 100000.0f);
-                    D_8029F978.unk58.y = o->unk50->unk10;
+                    func_80160B6C(&D_802902D8, &D_8029F978, o->cat->unk0C, 100000.0f);
+                    D_8029F978.unk58.y = o->cat->unk10;
                     D_8029F978.unk28 |= 0x01000000;
                 } else {
                     D_802902D8.unk58 = D_801ED3C4;
                     func_80167604(2);
-                    func_8016049C(&D_802902D8, D_8028FBD8.unk4B8->unk50->unk0C, 100000.0f);
-                    D_802902D8.unk58.y = o->unk50->unk10;
+                    func_8016049C(&D_802902D8, D_8028FBD8.unk4B8->cat->unk0C, 100000.0f);
+                    D_802902D8.unk58.y = o->cat->unk10;
                     D_802902D8.unk70 = D_8028FBCC;
                     D_802902D8.unk28 |= 0x01000000;
                 }
             }
-        } else if (o->unk50->unk1A != 0) {
-            if (--o->unk50->unk1A == (1 - o->unk50->unk20) * 4) {
+        } else if (o->cat->unk1A != 0) {
+            if (--o->cat->unk1A == (1 - o->cat->unk20) * 4) {
                 D_8028FBD8.unk4B8 = NULL;
-                o->unk2C->unk50.x = 0.0f;
-                o->unk2C->unk38.x = 0.0f;
-                o->unk50->unk1A = 0;
+                o->spin->turn.x = 0.0f;
+                o->spin->angle.x = 0.0f;
+                o->cat->unk1A = 0;
             }
         }
     }
-    if (D_802902D8.unkD8->unk178[0] != NULL && D_802902D8.unkD8->unk178[0]->unk50 != NULL &&
-        D_802902D8.unkD8->unk178[0]->unk50->unk14 != 0 &&
-        D_802902D8.unkD8->unk178[0]->unk50->unk18 == 0 && D_802902D8.unkD8->unk178[0]->unk50->unk1A == 0) {
-        sp18 = D_802902D8.unkD8->unk178[0]->unk50->unk00;
-        if (D_802902D8.unkD8->unk178[0]->unk2C != NULL) {
-            vec3RotateY(&sp18, &sp18, D_802902D8.unkD8->unk178[0]->unk2C->unk38.y);
+    if (D_802902D8.unkD8->unk178[0] != NULL && D_802902D8.unkD8->unk178[0]->cat != NULL &&
+        D_802902D8.unkD8->unk178[0]->cat->unk14 != 0 &&
+        D_802902D8.unkD8->unk178[0]->cat->unk18 == 0 && D_802902D8.unkD8->unk178[0]->cat->unk1A == 0) {
+        sp18 = D_802902D8.unkD8->unk178[0]->cat->unk00;
+        if (D_802902D8.unkD8->unk178[0]->spin != NULL) {
+            vec3RotateY(&sp18, &sp18, D_802902D8.unkD8->unk178[0]->spin->angle.y);
         }
         VADD(&sp18, &D_802902D8.unkD8->unk178[0]->act.unk34, &sp18);
         if ((D_802902D8.unkD4->unk04 == 3 && vec3DistSq(&D_8029F978.unkD8->unk010[0], &sp18) < 100.0f) ||
@@ -4720,11 +4720,11 @@ void func_801735E8(void) {
             }
             debugPrint(sprintf(gDebugBuf, "catapult activated\n"));
             D_8028FBD8.unk4B8 = D_802902D8.unkD8->unk178[0];
-            D_8028FBD8.unk4B8->unk50->unk18 = 10;
-            D_8028FBD8.unk4B8->unk50->unk16 = 0;
-            D_8028FBD8.unk00 = D_8028FBD8.unk4B8->unk50->unk20 + 0xB;
+            D_8028FBD8.unk4B8->cat->unk18 = 10;
+            D_8028FBD8.unk4B8->cat->unk16 = 0;
+            D_8028FBD8.unk00 = D_8028FBD8.unk4B8->cat->unk20 + 0xB;
             func_80173CE8(D_8028FBD8.unk00);
-            D_802902D8.unk84.y = angleWrap(D_802902D8.unkD8->unk178[0]->unk2C->unk38.y + 3.141592654);
+            D_802902D8.unk84.y = angleWrap(D_802902D8.unkD8->unk178[0]->spin->angle.y + 3.141592654);
         }
     }
 }
@@ -5027,8 +5027,8 @@ void func_8017479C(void) {
     if (D_80290188[2] != -1) {
         D_80290188[3] = 3;
     }
-    if (gGameState[0].level != 0x28 && D_8028FBD8.unk508 != NULL && D_8028FBD8.unk508->unk54->unk02 == 0) {
-        D_8028FBD8.unk508->unk54->unk02 = 0x41;
+    if (gGameState[0].level != 0x28 && D_8028FBD8.unk508 != NULL && D_8028FBD8.unk508->rest->countdown == 0) {
+        D_8028FBD8.unk508->rest->countdown = 0x41;
     }
     if (D_801EC740 == 0) {
         func_801364D0();
@@ -5049,35 +5049,35 @@ void func_8017479C(void) {
 void func_801748D0(void) {
     Plat *q;
 
-    if (D_802902D8.unkD8->unk178[0] != NULL && D_802902D8.unkD8->unk178[0]->unk38 != NULL &&
-        (D_802902D8.unkD8->unk178[0]->unk38->unk50 == -1 || D_802902D8.unkD8->unk178[0]->unk38->unk50 == -2)) {
-        if (D_802902D8.unkD8->unk178[0]->unk34 != NULL && D_802902D8.unkD8->unk178[0]->unk34->unk0C != NULL) {
-            for (q = platFindNext(&D_802904D4, D_802902D8.unkD8->unk178[0]->unk34->unk0C[0]); q != NULL;
-                 q = platFindNext(q, D_802902D8.unkD8->unk178[0]->unk34->unk0C[0])) {
-                q->act.unk58 = D_802902D8.unkD8->unk178[0]->unk34->unk00;
-                if (q->unk34 != NULL) {
-                    q->act.unk58.x += q->unk34->unk34.x;
-                    q->act.unk58.y += q->unk34->unk34.y;
-                    q->act.unk58.z += q->unk34->unk34.z;
+    if (D_802902D8.unkD8->unk178[0] != NULL && D_802902D8.unkD8->unk178[0]->path != NULL &&
+        (D_802902D8.unkD8->unk178[0]->path->wait == -1 || D_802902D8.unkD8->unk178[0]->path->wait == -2)) {
+        if (D_802902D8.unkD8->unk178[0]->mvSpn != NULL && D_802902D8.unkD8->unk178[0]->mvSpn->unk0C != NULL) {
+            for (q = platFindNext(&D_802904D4, D_802902D8.unkD8->unk178[0]->mvSpn->unk0C[0]); q != NULL;
+                 q = platFindNext(q, D_802902D8.unkD8->unk178[0]->mvSpn->unk0C[0])) {
+                q->act.unk58 = D_802902D8.unkD8->unk178[0]->mvSpn->unk00;
+                if (q->mvSpn != NULL) {
+                    q->act.unk58.x += q->mvSpn->unk34.x;
+                    q->act.unk58.y += q->mvSpn->unk34.y;
+                    q->act.unk58.z += q->mvSpn->unk34.z;
                 }
             }
         } else if (D_802902D8.unkD4->unk04 == 0x12) {
-            if (D_802902D8.unkD8->unk178[0]->unk38->unk50 == -1) {
-                D_802902D8.unkD8->unk178[0]->unk78 |= 2;
-                D_802902D8.unkD8->unk178[0]->unk78 &= ~0x800;
+            if (D_802902D8.unkD8->unk178[0]->path->wait == -1) {
+                D_802902D8.unkD8->unk178[0]->pathStop |= 2;
+                D_802902D8.unkD8->unk178[0]->pathStop &= ~0x800;
             }
-            D_802902D8.unkD8->unk178[0]->unk38->unk50 = 1;
+            D_802902D8.unkD8->unk178[0]->path->wait = 1;
         }
-    } else if (D_802902D8.unkD8->unk178[1] != NULL && D_802902D8.unkD8->unk178[1]->unk38 != NULL &&
-               D_802902D8.unkD8->unk178[1]->unk38->unk50 == -1 &&
-               D_802902D8.unkD8->unk178[1]->unk34 != NULL && D_802902D8.unkD8->unk178[1]->unk34->unk0C != NULL) {
-        for (q = platFindNext(&D_802904D4, D_802902D8.unkD8->unk178[1]->unk34->unk0C[0]); q != NULL;
-             q = platFindNext(q, D_802902D8.unkD8->unk178[1]->unk34->unk0C[0])) {
-            q->act.unk58 = D_802902D8.unkD8->unk178[1]->unk34->unk00;
-            if (q->unk34 != NULL) {
-                q->act.unk58.x += q->unk34->unk34.x;
-                q->act.unk58.y += q->unk34->unk34.y;
-                q->act.unk58.z += q->unk34->unk34.z;
+    } else if (D_802902D8.unkD8->unk178[1] != NULL && D_802902D8.unkD8->unk178[1]->path != NULL &&
+               D_802902D8.unkD8->unk178[1]->path->wait == -1 &&
+               D_802902D8.unkD8->unk178[1]->mvSpn != NULL && D_802902D8.unkD8->unk178[1]->mvSpn->unk0C != NULL) {
+        for (q = platFindNext(&D_802904D4, D_802902D8.unkD8->unk178[1]->mvSpn->unk0C[0]); q != NULL;
+             q = platFindNext(q, D_802902D8.unkD8->unk178[1]->mvSpn->unk0C[0])) {
+            q->act.unk58 = D_802902D8.unkD8->unk178[1]->mvSpn->unk00;
+            if (q->mvSpn != NULL) {
+                q->act.unk58.x += q->mvSpn->unk34.x;
+                q->act.unk58.y += q->mvSpn->unk34.y;
+                q->act.unk58.z += q->mvSpn->unk34.z;
             }
         }
     }

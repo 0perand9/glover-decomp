@@ -808,11 +808,11 @@ void func_801AEE04(void) {
         if (D_80297BEC & 0x80) {
             D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z =
                 D_8029F978.unkD8->unk058[0].unk18 * D_801EFDE8[D_801F21A0].x / D_801ED938[D_801F21A0].unk00;
-            if (D_8028FBD8.unk508->unk54->unk02 <= 0) {
+            if (D_8028FBD8.unk508->rest->countdown <= 0) {
                 D_8029F978.unkD8->unk058[0].unk1C = D_801ED938[D_801F21A0].unk00;
             }
         } else {
-            if ((D_80297BEC & 0x200) && D_8028FBD8.unk508->unk54->unk02 <= 0 && D_80290188[19] == 0) {
+            if ((D_80297BEC & 0x200) && D_8028FBD8.unk508->rest->countdown <= 0 && D_80290188[19] == 0) {
                 D_8029F978.unkD8->unk058[0].unk1C = 20.0f;
             }
             D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z = D_8029F978.unkD8->unk058[0].unk18 * 0.05 / 9.0;
@@ -1551,7 +1551,7 @@ void func_801B2B58(Actor *a, f32 dx, f32 dz) {
                 plat = a->unkD8->unk178[0];
             }
             if (dx == 0.0f && dz == 0.0f) {
-                if (a->unkD8 != NULL && a->unkD8->unk178[1] != NULL && (a->unkD8->unk178[1]->unk14 & 0x200)) {
+                if (a->unkD8 != NULL && a->unkD8->unk178[1] != NULL && (a->unkD8->unk178[1]->flags & 0x200)) {
                     d.x = a->unk34.x - a->unk4C.x;
                     d.y = a->unk34.y - a->unk4C.y;
                     d.z = a->unk34.z - a->unk4C.z;
@@ -1565,8 +1565,8 @@ void func_801B2B58(Actor *a, f32 dx, f32 dz) {
                 d.y = 0.0f;
                 d.z = dz;
             }
-            if (plat != NULL && (plat->unk14 & 0x200) && plat->unk68 == 0.0f) {
-                if (plat->unk2C != NULL) {
+            if (plat != NULL && (plat->flags & 0x200) && plat->unk68 == 0.0f) {
+                if (plat->spin != NULL) {
                     vec3RotateQuat(&t, &plat->unk5C, &plat->act.unk9C);
                     d.x -= t.x;
                     d.y -= t.y;
@@ -1639,9 +1639,9 @@ void func_801B31A8(Actor *a) {
         func_801B2B58(a, 0.0f, 0.0f);
         return;
     }
-    if (p != NULL && (p->unk14 & 0x200) && p->unk68 == 0.0f) {
-        if (p->unk2C != NULL) {
-            ang = -p->unk2C->unk38.y;
+    if (p != NULL && (p->flags & 0x200) && p->unk68 == 0.0f) {
+        if (p->spin != NULL) {
+            ang = -p->spin->angle.y;
             vx = -p->unk5C.x;
             vz = -p->unk5C.z;
             x = cosf(ang) * vx - sinf(ang) * vz;

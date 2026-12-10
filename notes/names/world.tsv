@@ -314,3 +314,85 @@ member	unk00	timer	Quake	quakeUpdate counts it down; quakeStart sets the duratio
 member	unk08	phase	Quake	quakeStart: the start time handed to sineWave by quakeUpdate
 member	unk0C	rate	Quake	quakeStart: the sineWave rate quakeUpdate eases the strength with
 member	unk10	flags	Quake	quakeUpdate: 1 kick the actors, 2 roll and jolt the camera, 8 vertical judder; quakeStart: 4 halves the duration
+#
+# --- members (batch 4): the platform and the blocks that hang off it ---
+# The blocks are named after their "Plat_*" allocation tags (landOp*).
+member	unk08	halfExt	Plat	platSetupPlanes grows it to the largest |x|, |y|, |z| of the scaled mesh; platMove probes the ground at its corners, platsUpdate jitters the burst within it
+member	unk14	flags	Plat	bit flags set by the script ops and tested throughout code_80179810.c (2 destroy, 4 no collision, 0x20 path reverses, 0x40 spin follows parent, 0x80 no planes, 0x1000/0x2000 look along/fly the path, ...)
+member	unk1C	maxSpeed	Plat	platPathUpdate and platWaterUpdate cap the speed (act.unk74) at it; script ops 0x6C/0x5B and puzzle action 0 set it
+member	unk20	parent	Plat	script op 0x71 (PARENTTAG, "No such parent tag %d for platform %d"); platFollowParent carries the platform with it
+member	unk24	dest	Plat	"Plat_Dest" (script op 0x65); platsUpdate bursts it when the platform is destroyed
+member	unk28	orbit	Plat	"Plat_Orbit" (script op 0x75); platOrbitUpdate
+member	unk2C	spin	Plat	"Plat_Spin" (fourteen jallocs in the loader); platSpinUpdate, platTurn
+member	unk30	str	Plat	"Plat_Str" (script op 0x7A); platStrUpdate
+member	unk34	mvSpn	Plat	"Plat_MvSpn" (script ops 0x58..0x5A, 0x73, 0x74); platTurn and platPathUpdate pass the movement on
+member	unk38	path	Plat	"Plat_Path" (platAddPathPoint); platPathUpdate
+member	unk3C	crumb	Plat	"Plat_Crumb" (script op 0x67); platCrumbUpdate
+member	unk40	push	Plat	"Plat_Push" (script op 0x5B, atBonus)
+member	unk44	conf	Plat	"Plat_Conf" (script op 0x72); platMove clamps the position into it
+member	unk48	fan	Plat	"Plat_Fan" or "Plat_Magnet" (script ops 0x8A/0x8B); platFanUpdate
+member	unk4C	tele	Plat	"Plat_Tele" (script op 0x89, TELEPORT)
+member	unk50	cat	Plat	"Plat_Cat" (script op 0x69)
+member	unk54	rest	Plat	"Plat_Rest" (script op 0x63); platRestUpdate, platRestSequence
+member	unk58	blur	Plat	jalloc(0x580, 1, "Blur") (script op 0x70); platTurn feeds it cross-sections (blurAddSeg)
+member	unk6E	planesFrame	Plat	platBuildPlanes and platUpdatePlanes store the frame (D_802004E0); platUpdate rebuilds the planes when it is older
+member	unk78	pathStop	Plat	puzzle actions 0/3 set it from their flags 2/1; platPathUpdate then stops the path at the next stop (2) or at stop 0 (1)
+member	unk7A	spinStop	Plat	puzzle actions 1/4 set it from their flags 2/1; platSpinUpdate then stops the spin at the next stop (2) or at stop 0 (1)
+member	unk7C	orbitStop	Plat	puzzle action 2 sets it from its flags 2/1; platOrbitUpdate then stops the orbit at the next stop (2) or at stop 1 (1)
+member	unk164	sfx	Plat	the platform's moving sound (SfxSlot): script op 0xC1 fills it, platUpdate plays and fades it, platDestroy stops it
+member	unk50	wait	PlatPath	platPathUpdate: the countdown at a stop (negative ranges wait for a rider), reloaded from the stop's own wait on arrival
+member	unk54	dir	PlatPath	platPathUpdate: +1 or -1, added to the stop index; reversed at the ends with flag 0x20; puzzle action 37 sets it
+member	unk56	target	PlatPath	platPathUpdate: the stop being made for (advanced by dir when the wait runs out); puzzle action 3 sets it
+member	unk57	reached	PlatPath	platPathUpdate: the stop last arrived at; conditions 0 and 3 compare it
+member	unk58	accel	PlatPath	platPathUpdate: added to the velocity towards the stop each frame (vec3AccScaled), the speed capped at Plat.maxSpeed; script op 0x6D
+member	unk0C	wait	Stop	platPathUpdate loads the path's wait from the stop reached; platAddPathPoint stores the script's value (1 for 0)
+member	unk16	arriveSfx	Stop	platPathUpdate plays it (func_80178134) on arriving at the stop; script op 0xC2
+member	unk00	speed	PlatSpin	platSpinUpdate: the turn applied per frame on each axis that turns; puzzle action 1 sets it
+member	unk04	axes	PlatSpin	per-axis flags: the axes the spin turns about (script ops 0x7F/0x80/0x81 set [axis] = 1)
+member	unk08	snaps	PlatSpin	platTurn: a seeking axis snaps its goal to the nearest of this many equal positions (>= 2); script op 0x78
+member	unk0A	pause	PlatSpin	SPINPAUSE (script op 0x7C) / SPINFLIP (0x7D): the wait platSpinUpdate loads at each stop; puzzle action 5
+member	unk0C	numStops	PlatSpin	SPINPAUSE (script op 0x7C): the number of equal stops round the circle platSpinUpdate halts at
+member	unk0D	nextStop	PlatSpin	platSpinUpdate: the stop being made for, (n + 1) % numStops at each halt; puzzle action 4
+member	unk0E	wait	PlatSpin	platSpinUpdate: counts a halt down (reloaded from pause)
+member	unk14	flip	PlatSpin	SPINFLIP (script op 0x7D): the arc either side of unk30 at whose ends platSpinUpdate reverses the speed
+member	unk18	spring	PlatSpin	platTurn: the turn pulls the angle back to zero by angleDiff / spring
+member	unk1C	accel	PlatSpin	platTurn: the most a seeking axis's turn changes per frame
+member	unk28	limit	PlatSpin	platTurn: the angle is held within it either side of unk30 (by unk10's bits)
+member	unk2C	maxTurn	PlatSpin	platTurn: with flag 0x10 the turn is held to +-maxTurn
+member	unk34	bank	PlatSpin	platTurn: a platform flying its path (flag 0x2000) banks by the heading change times it (script op 0x5F)
+member	unk38	angle	PlatSpin	the three angles: platTurn advances them by the turn, func_8015C350 builds the orientation from them
+member	unk44	prevAngle	PlatSpin	platFollowParent copies angle into it before the frame's turn; children and fans turn by angle - prevAngle
+member	unk50	turn	PlatSpin	platTurn: the per-axis turn added to angle each frame, damped by unk6C
+member	unk5C	goal	PlatSpin	platTurn: the angle a seeking axis (unk68) accelerates towards; look-at flags set its y
+member	unk68	seek	PlatSpin	per-axis flags: platTurn seeks goal on an axis where it is 1
+member	unk6C	damping	PlatSpin	platTurn multiplies the turn by it each frame
+member	unk96	stopSfx	PlatSpin	the sound platSpinUpdate and platTurn play at a stop (func_80178134(unk96, pos, unk90, unk94)); script op 0xC5
+member	unk00	speed	PlatOrbit	platOrbitUpdate: the angle advanced per frame; puzzle action 2 sets it
+member	unk04	axes	PlatOrbit	per-axis flags: the axis the circle is about (script op 0x75 sets [axis] = 1)
+member	unk08	pause	PlatOrbit	ORBITPAUSE / ORBITFLIP (script ops 0x76/0x77): the wait platOrbitUpdate loads at each stop
+member	unk0A	wait	PlatOrbit	platOrbitUpdate: counts a halt down (reloaded from pause); the moving sound plays while it is 0
+member	unk0C	numStops	PlatOrbit	ORBITPAUSE (script op 0x76): the number of equal stops round the circle
+member	unk0D	nextStop	PlatOrbit	platOrbitUpdate: the stop being made for, (n + 1) % numStops at each halt
+member	unk10	flip	PlatOrbit	ORBITFLIP (script op 0x77): the arc at whose ends platOrbitUpdate reverses the speed
+member	unk14	startAngle	PlatOrbit	the angle the platform starts at (script op 0x75, platOrbitUpdate's first frame); stops are measured from it
+member	unk18	centre	PlatOrbit	script op 0x75: the circle's centre; platOrbitUpdate measures the radius from it
+member	unk24	angle	PlatOrbit	platOrbitUpdate: the present angle round the circle
+member	unk4A	stopSfx	PlatOrbit	platOrbitUpdate plays it when the moving sound has faded at a stop; script op 0xC6
+member	unk00	timer	PlatCrumb	platCrumbUpdate: frames since the crumble started (0 idle)
+member	unk02	breakAt	PlatCrumb	platCrumbUpdate: past it the platform loses collision (flag 4); script op 0x67
+member	unk04	fallAt	PlatCrumb	platCrumbUpdate: past it gravity times unk08 pulls the platform down; script op 0x67
+member	unk08	weight	PlatCrumb	platCrumbUpdate: the fall's gravity factor; script op 0x67
+member	unk0C	home	PlatCrumb	script op 0x67 stores the platform's position; platCrumbUpdate puts it back there, platsUpdate shakes about it
+member	unk00	pieces	PlatDest	platsUpdate throws this many pieces when the platform is destroyed; script op 0x65
+member	unk04	model	PlatDest	the pieces' model (func_80151FD0 by the script's key and name, script op 0x65); platsUpdate gives it to each piece
+member	unk0E	burstSfx	PlatDest	platsUpdate plays it (func_80178134) when the platform is destroyed; script op 0xC8
+member	unk00	axes	PlatPush	script op 0x5B sets [i] = 1 for each axis bit
+member	unk00	bounds	PlatConf	script op 0x72: three lower bounds then three extents; platMove clamps the position into them
+member	unk08	stiffness	Chain	platChainsUpdate: the neighbour pull's factor; a chain with 0 ends the table (script op 0x8D)
+member	unk0E	on	Tele	puzzle action 7 (flag 0x10) sets it; script op 0x89 starts it at 1
+member	unk14	target	Tele	the platform script op 0x89 teleports to (by tag, "cannot TELEPORT - no such target tag")
+member	unk02	countdown	ObjRest	platRestSequence runs the sequence by it (started at 0x41, ends at 0); player code reads it
+member	unk04	camPos	ObjRest	platRestUpdate saves the camera actor's position (D_8028F8E0) into it; platRestSequence restores it
+member	unk14	armed	ObjRest	platRestUpdate watches for the ball only while it is set; cleared when the ball enters
+member	unk18	sizeTarget	ObjRest	platRestUpdate eases the platform's scale towards it
+member	unk1C	facing	ObjRest	script op 0x63's angle: platRestSequence turns the player to it; landOpPlatAttach rotates the offset by it

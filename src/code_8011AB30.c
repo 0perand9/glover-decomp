@@ -202,7 +202,7 @@ void func_8011AB30(void) {
         D_801F7D74 = 0;
         D_801F7D84 = 0;
         D_801F7D70 = 0;
-        cam->unk2C->unk38.x = 5.9f;
+        cam->spin->angle.x = 5.9f;
         D_802902D8.unk2C = &D_8029F978;
         func_80133998(&D_802902D8, 0xF, 0, 0, 0.0f);
         D_801F7D4C.x = 0.0f;
@@ -213,22 +213,22 @@ void func_8011AB30(void) {
     D_802902D8.unk58.x = D_802902D8.unk58.y = D_802902D8.unk58.z = 0.0f;
     for (i = 0x46; i < 0x50; i++) {
         o = platFind(i);
-        if (o->unk38->unk56 == 1 ||
-            (o->unk38->unk57 == 1 && o->act.unk74 == 0.0f)) {
+        if (o->path->target == 1 ||
+            (o->path->reached == 1 && o->act.unk74 == 0.0f)) {
             n = n + 1;
         }
     }
     for (i = 0x5A; i < 0x64; i++) {
         o = platFind(i);
-        if (o->unk38->unk56 == 1 ||
-            (o->unk38->unk57 == 1 && o->act.unk74 == 0.0f)) {
+        if (o->path->target == 1 ||
+            (o->path->reached == 1 && o->act.unk74 == 0.0f)) {
             n = n + 1;
         }
     }
     for (i = 0x6E; i < 0x78; i++) {
         o = platFind(i);
-        if (o->unk38->unk56 == 1 ||
-            (o->unk38->unk57 == 1 && o->act.unk74 == 0.0f)) {
+        if (o->path->target == 1 ||
+            (o->path->reached == 1 && o->act.unk74 == 0.0f)) {
             n = n + 1;
         }
     }
@@ -254,30 +254,30 @@ void func_8011AB30(void) {
     D_802902D8.unk28 = 0;
     D_802902D8.unkD4->unk04 = 0x29;
     cam->act.unk28 = cam->act.unk28 | 0x4000;
-    cam->unk2C->unk44.y = cam->unk2C->unk38.y;
-    cam->unk2C->unk44.x = cam->unk2C->unk38.x;
+    cam->spin->prevAngle.y = cam->spin->angle.y;
+    cam->spin->prevAngle.x = cam->spin->angle.x;
     if (D_801EC7D2 == 0) {
         if (D_801F9628.head.next == NULL || D_801F9628.head.next->unk08 == 0) {
-            cam->unk2C->unk38.y = angleWrap(
-                cam->unk2C->unk38.y -
+            cam->spin->angle.y = angleWrap(
+                cam->spin->angle.y -
                 (f32)D_801FAA90[D_80202218].stickX / D_801E6730);
-            t = cam->unk2C->unk38.x +
+            t = cam->spin->angle.x +
                 (f32)D_801FAA90[D_80202218].stickY / D_801E6734;
             if (t < 5.4977871445 || t < 6.282185308) {
                 if (t < 5.4977871445) {
                     t = 5.4977871445;
                 }
-                cam->unk2C->unk38.x = t;
+                cam->spin->angle.x = t;
             } else {
                 t = 6.282185308;
-                cam->unk2C->unk38.x = t;
+                cam->spin->angle.x = t;
             }
         }
     }
-    speed = angleDist(cam->unk2C->unk44.y, cam->unk2C->unk38.y);
-    speed = (speed > angleDist(cam->unk2C->unk44.x, cam->unk2C->unk38.x))
+    speed = angleDist(cam->spin->prevAngle.y, cam->spin->angle.y);
+    speed = (speed > angleDist(cam->spin->prevAngle.x, cam->spin->angle.x))
                 ? speed
-                : angleDist(cam->unk2C->unk44.x, cam->unk2C->unk38.x);
+                : angleDist(cam->spin->prevAngle.x, cam->spin->angle.x);
     if (speed != 0.0f) {
         if (D_8028FBD8.unk574[0].handle == 0) {
             func_801785E0(D_8028FBD8.unk574, D_801E6752, 0, &D_802902D8.unk34, 0x80);
@@ -292,26 +292,26 @@ void func_8011AB30(void) {
             func_80178704(D_8028FBD8.unk574);
         }
     }
-    if (cam->unk2C->unk38.x != cam->unk2C->unk44.x ||
-        cam->unk2C->unk38.y != cam->unk2C->unk44.y) {
+    if (cam->spin->angle.x != cam->spin->prevAngle.x ||
+        cam->spin->angle.y != cam->spin->prevAngle.y) {
         D_801F7D78 = ((f32)randInt((D_801E6748 << 1) | 1) -
                       (f32)D_801E6748) / 10.0;
     } else {
         D_801F7D78 = D_801F7D78 / 2.0f;
     }
     o = platFind(2);
-    o->unk2C->unk38.y = cam->unk2C->unk38.y;
+    o->spin->angle.y = cam->spin->angle.y;
     D_801F7D64.x = -12.0f;
     D_801F7D64.y = -5.0f;
     D_801F7D64.z = -2.0f;
-    vec3RotateY(&o->act.unk34, &D_801F7D64, o->unk2C->unk38.y);
+    vec3RotateY(&o->act.unk34, &D_801F7D64, o->spin->angle.y);
     o = platFind(3);
-    o->unk2C->unk38.y = cam->unk2C->unk38.y;
+    o->spin->angle.y = cam->spin->angle.y;
     D_801F7D64.x = 12.0f;
     D_801F7D64.y = -5.0f;
     D_801F7D64.z = -2.0f;
-    vec3RotateY(&o->act.unk34, &D_801F7D64, o->unk2C->unk38.y);
-    func_8015C350(&cam->act.unk9C, &cam->unk2C->unk38.x);
+    vec3RotateY(&o->act.unk34, &D_801F7D64, o->spin->angle.y);
+    func_8015C350(&cam->act.unk9C, &cam->spin->angle.x);
     D_802902D8.unk9C = cam->act.unk9C;
     D_801F7D64.x = 0.0f;
     D_801F7D64.z = 0.0f;
@@ -434,18 +434,18 @@ void func_8011AB30(void) {
             }
         }
     }
-    v = platFind(0x3C)->unk2C;
+    v = platFind(0x3C)->spin;
     t = (f32)D_802004E0 / 30000.0f;
     t = (t < 0.025) ? t * 0.55 + 0.015 : 0.02875;
-    v->unk00 = t;
-    v = platFind(0x9D)->unk2C;
+    v->speed = t;
+    v = platFind(0x9D)->spin;
     t = (f32)D_802004E0 / 30000.0f;
     t = (t < 0.025) ? -(t + 0.015) * 0.66 : -0.0264;
-    v->unk00 = t;
-    v = platFind(0x81)->unk2C;
+    v->speed = t;
+    v = platFind(0x81)->spin;
     t = (f32)D_802004E0 / 30000.0f;
     t = (t < 0.025) ? (t + 0.015) * 0.7 : 0.028;
-    v->unk00 = t;
+    v->speed = t;
     cam->act.unk34.y = cam->act.unk34.y + D_801F7D78;
     D_801F7D64.x = 0.0f;
     D_801F7D64.y = 13.0f;
@@ -594,35 +594,35 @@ void atBonus(void) {
         if (n != &gPlatList.sentinel) {
             do {
                 if (n->id == 1 || n->id == 2) {
-                    n->unk14 = n->unk14 & ~0x20000;
+                    n->flags = n->flags & ~0x20000;
                     sp18 = n->act.unk34;
                     pushKind = 1;
                     kind = n->id;
                     if (kind == pushKind) {
-                        n->unk40 = jalloc(8, 1, "Plat_Push");
-                        ((u8 *)n->unk40)[1] = kind;
+                        n->push = jalloc(8, 1, "Plat_Push");
+                        ((u8 *)n->push)[1] = kind;
                         platPlace(n, &sp18, 0.0f);
-                        n->unk1C = 1000.0f;
+                        n->maxSpeed = 1000.0f;
                     } else if (kind == 2) {
                         p = jalloc(0x180, 1, "Plat");
                         p->act.unk20 = 0x3B;
-                        p->unk14 = p->unk14 | 0x80;
+                        p->flags = p->flags | 0x80;
                         func_80142700(&p->act, 0);
                         p->act.unk70 = 1.0f;
                         platAdd(p);
                         p->id = 3;
-                        p->unk1C = 1000.0f;
+                        p->maxSpeed = 1000.0f;
                         platAddPathPoint(p, sp18.x, sp18.y, 600.0f, 0);
                         platAddPathPoint(p, sp18.x, sp18.y, -4900.0f, 0);
-                        p->unk38->unk58 = 0.001f;
-                        n->unk20 = p;
+                        p->path->accel = 0.001f;
+                        n->parent = p;
                         platAddPathPoint(n, 0.0f, 0.0f, 0.0f, -0x64);
                         platAddPathPoint(n, 0.0f, -30.0f, 0.0f, 0x41);
                         platPlace(p, &sp18, 0.0f);
                         platPlace(n, &D_801ED3C4, 0.0f);
                         n->id = 0;
-                        n->unk38->unk58 = 0.015f;
-                        n->unk1C = 3.0f;
+                        n->path->accel = 0.015f;
+                        n->maxSpeed = 3.0f;
                     }
                 }
                 n = n->unk00;
@@ -631,9 +631,9 @@ void atBonus(void) {
         startDrawing("atbonus");
     }
     q = D_802902D8.unkD8->unk178[0];
-    if (q != NULL && q->unk20 != NULL && q->unk20->id == 3 &&
-        q->unk38->unk50 < -99) {
-        q->unk38->unk50 = 0x19;
+    if (q != NULL && q->parent != NULL && q->parent->id == 3 &&
+        q->path->wait < -99) {
+        q->path->wait = 0x19;
     }
     n = gPlatList.sentinel.unk00;
     if (n != &gPlatList.sentinel) {
@@ -643,12 +643,12 @@ void atBonus(void) {
                 if (n->act.unk34.z > 200.0f) {
                     n->act.unk34.z = -4500.0f;
                 }
-                n->unk40->unk04 = D_801E675C;
+                n->push->unk04 = D_801E675C;
                 n->act.unk70 = D_801E6754;
             }
             if (n->id == 3) {
-                n->unk38->stops[0]->pos.y = n->act.unk34.y;
-                n->unk38->stops[1]->pos.y = n->act.unk34.y;
+                n->path->stops[0]->pos.y = n->act.unk34.y;
+                n->path->stops[1]->pos.y = n->act.unk34.y;
                 n->act.unk58.z = -2.0f / D_801E6758;
                 if (n->act.unk34.z < -4500.0f) {
                     n->act.unk34.z = 200.0f;

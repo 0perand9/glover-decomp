@@ -112,17 +112,17 @@ void platFanUpdate(Plat *o) {
     f32 mass;
     f32 vy;
 
-    if (o->unk48 == NULL) {
+    if (o->fan == NULL) {
         return;
     }
-    fan = o->unk48;
-    spin = o->unk2C;
+    fan = o->fan;
+    spin = o->spin;
     if (spin != NULL) {
-        if ((ang = spin->unk38.y - spin->unk44.y) != 0.0f) {
+        if ((ang = spin->angle.y - spin->prevAngle.y) != 0.0f) {
             vec3RotateY(&fan->dir, &fan->dir, ang);
-        } else if ((ang = spin->unk38.x - spin->unk44.x) != 0.0f) {
+        } else if ((ang = spin->angle.x - spin->prevAngle.x) != 0.0f) {
             vec3RotateAxis(&fan->dir, &fan->dir, ang, 0);
-        } else if ((ang = spin->unk38.z - spin->unk44.z) != 0.0f) {
+        } else if ((ang = spin->angle.z - spin->prevAngle.z) != 0.0f) {
             vec3RotateAxis(&fan->dir, &fan->dir, ang, 2);
         }
     }

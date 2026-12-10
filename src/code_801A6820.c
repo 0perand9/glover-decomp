@@ -380,7 +380,7 @@ void func_801A6C24(void) {
         } else if (p->unk2F > p->unk30) {
             p->unk2F -= p->unk8A;
         }
-        if (p->unk0C != NULL && p->unk0C->unk54 != NULL) {
+        if (p->unk0C != NULL && p->unk0C->rest != NULL) {
             func_801A76CC(p);
         } else if (p->unk34 > 0.0f) {
             p->unk38 += (p->unk3C - p->unk38) * p->unk34;
@@ -420,12 +420,12 @@ void func_801A6FD0(Ptcl *p) {
     D_801F0232 = p->unk08->unk18;
     gDPSetPrimColor(gDisplayListHead++, 0, 0, p->unk2C, p->unk2D, p->unk2E, p->unk2F);
     dir = &p->unk20;
-    if (p->unk0C != NULL && p->unk0C->unk54 == NULL) {
+    if (p->unk0C != NULL && p->unk0C->rest == NULL) {
         vec3RotateQuat(&pos, &p->unk14, &p->unk0C->act.unk9C);
         pos.x += p->unk0C->act.unk34.x;
         pos.y += p->unk0C->act.unk34.y;
         pos.z += p->unk0C->act.unk34.z;
-        if (p->unk0C->unk6E < D_802004E0) {
+        if (p->unk0C->planesFrame < D_802004E0) {
             platUpdatePlanes(p->unk0C);
         }
         dir = p->unk10;
@@ -518,7 +518,7 @@ void func_801A7360(void) {
     Ptcl *q;
 
     for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
-        if (p->unk54 != NULL) {
+        if (p->rest != NULL) {
             pos = p->act.unk34;
             pos.y -= func_8015B524(&pos, &poly, &plat, NULL) - 1.5;
             q = jalloc(0x90, 1, "Footprint");
@@ -549,13 +549,13 @@ void func_801A76CC(Ptcl *p) {
     f32 h;
     f32 s;
 
-    if (p->unk0C->unk54->unk17) {
+    if (p->unk0C->rest->unk17) {
         h = func_8015B524(&p->unk0C->act.unk34, &poly, &plat, NULL);
         p->unk14 = p->unk0C->act.unk34;
         p->unk14.y -= h - 1.5;
         p->unk20 = poly->n;
     } else {
-        h = p->unk0C->unk54->unk10;
+        h = p->unk0C->rest->unk10;
     }
     s = MAX(0.5, (150.0f - h) * 3.0f / 150.0f);
     p->unk38 = p->unk0C->act.unkBC.x * s;

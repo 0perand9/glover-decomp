@@ -558,7 +558,7 @@ void func_801B4BBC(void) {
         }
     }
     for (o = gPlatList.sentinel.unk00; o != &gPlatList.sentinel; o = o->unk00) {
-        if ((o->unk14 & 0x200) && o->unk68 == 0.0f) {
+        if ((o->flags & 0x200) && o->unk68 == 0.0f) {
             if (D_802004E0 < 12 || o->act.unkC8->unk0C->unk00 < D_802004E0) {
                 func_80144AF8(&o->act, -o->unk5C.z, -o->unk5C.x);
                 o->act.unkC8->unk0C->unk00 = D_802004E0;

@@ -151,7 +151,7 @@ void func_80180B78(void) {
              * "count += (p->unk14 & 0x80) == 0" cannot reach that: see
              * do_store_flag in gcc-2.7.2.3 expr.c, which rewrites any
              * (x & pow2) == 0 used as a value into ((x >> n) ^ 1) & 1. */
-            if (!(p->unk14 & 0x80)) {
+            if (!(p->flags & 0x80)) {
                 count++;
             }
             if (p == D_801EFCB4) {
@@ -170,7 +170,7 @@ void func_80180B78(void) {
                     ;
                 }
             }
-            while (p == &gPlatList.sentinel || (p->unk14 & 0x80) ||
+            while (p == &gPlatList.sentinel || (p->flags & 0x80) ||
                    (p == D_801EFCB4 && count >= 2)) {
                 p = p->unk00;
             }
@@ -180,7 +180,7 @@ void func_80180B78(void) {
                     ;
                 }
             }
-            while (p == &gPlatList.sentinel || (p->unk14 & 0x80) ||
+            while (p == &gPlatList.sentinel || (p->flags & 0x80) ||
                    (p == D_801EFCB4 && count >= 2)) {
                 p = p->unk04;
             }
@@ -190,20 +190,20 @@ void func_80180B78(void) {
         if (mode == 3 || mode == 14) {
             cam = &D_8029F978;
             D_8029F978.unk34 = D_801EFCB4->act.unk34;
-            if (D_801EFCB4->unk30 != NULL) {
-                if (1.0f < D_801EFCB4->unk30->a.y) {
-                    t = D_801EFCB4->unk30->a.y;
+            if (D_801EFCB4->str != NULL) {
+                if (1.0f < D_801EFCB4->str->a.y) {
+                    t = D_801EFCB4->str->a.y;
                 } else {
                     t = 1.0f;
                 }
-                cam->unk34.y += cam->unk30 + D_801EFCB4->unk08.y * D_801EFCB4->act.unkBC.y / t;
+                cam->unk34.y += cam->unk30 + D_801EFCB4->halfExt.y * D_801EFCB4->act.unkBC.y / t;
             } else {
-                D_8029F978.unk34.y += D_8029F978.unk30 + D_801EFCB4->unk08.y;
+                D_8029F978.unk34.y += D_8029F978.unk30 + D_801EFCB4->halfExt.y;
             }
             cam->unk40 = cam->unk34;
             cam->unk58 = D_801ED3C4;
             cam->unk58.y -= D_801ED680;
-            if (!(D_801EFCB4->unk14 & 4)) {
+            if (!(D_801EFCB4->flags & 4)) {
                 /* Chained: the first store goes through a pointer, which
                  * wipes cse's memory table, so two statements reload
                  * cam->unkD8. */
@@ -212,20 +212,20 @@ void func_80180B78(void) {
         }
         cam = &D_802902D8;
         D_802902D8.unk34 = D_801EFCB4->act.unk34;
-        if (D_801EFCB4->unk30 != NULL) {
-            if (1.0f < D_801EFCB4->unk30->a.y) {
-                t = D_801EFCB4->unk30->a.y;
+        if (D_801EFCB4->str != NULL) {
+            if (1.0f < D_801EFCB4->str->a.y) {
+                t = D_801EFCB4->str->a.y;
             } else {
                 t = 1.0f;
             }
-            cam->unk34.y += cam->unk30 + D_801EFCB4->unk08.y * D_801EFCB4->act.unkBC.y / t;
+            cam->unk34.y += cam->unk30 + D_801EFCB4->halfExt.y * D_801EFCB4->act.unkBC.y / t;
         } else {
-            D_802902D8.unk34.y += D_802902D8.unk30 + D_801EFCB4->unk08.y;
+            D_802902D8.unk34.y += D_802902D8.unk30 + D_801EFCB4->halfExt.y;
         }
         cam->unk40 = cam->unk34;
         cam->unk58 = D_801ED3C4;
         cam->unk58.y -= D_801ED680;
-        if (!(D_801EFCB4->unk14 & 4)) {
+        if (!(D_801EFCB4->flags & 4)) {
             cam->unkD8->unk178[0] = cam->unkD8->unk178[1] = D_801EFCB4;
         }
         /* Save the previous eye/target, then apply the delta the level moved

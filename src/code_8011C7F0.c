@@ -589,7 +589,7 @@ void func_8011C8F4(s32 level) {
             p = platFind(i);
             p->act.unk26 = 0;
             p->act.unk34.y = -5000.0f;
-            p->unk14 &= 0xFFFDFFFF;
+            p->flags &= 0xFFFDFFFF;
         }
     }
     if (gGameState[0].level != 0x28) {
@@ -3342,7 +3342,7 @@ void func_801246AC(Plat *o) {
                 D_8028F9C8.unk130 = 1;
                 D_8028F9C8.unk134 = D_8028F8E0.unk34;
                 D_801E7620 = 60;
-                o->unk38->unk50 = 30;
+                o->path->wait = 30;
                 func_80178134(randInt(4) + 0x10D, &D_802902D8.unk34, 100, 0x80);
                 func_80178134(0x14E, &D_802902D8.unk34, 100, 0x82);
                 gGameState[0].unk58 = o;
@@ -3703,14 +3703,14 @@ void func_80125794(void) {
                 if (p->act.unk34.y < 30.0f) {
                     p->act.unk34.y += 1.0f;
                 } else if (p->act.unk34.z > 1200.0f) {
-                    p->unk1C = 0.0f;
+                    p->maxSpeed = 0.0f;
                     p->act.unk58.x = p->act.unk58.y = p->act.unk58.z = 0.0f;
                     if (i == 7) {
                         levelExitRequest(0x16, 1, 1);
                         return;
                     }
                 } else if (p->act.unk34.z < 925.0f) {
-                    p->unk1C = 20.0f;
+                    p->maxSpeed = 20.0f;
                     sp38.x = 0.0f;
                     sp38.y = 70.0f;
                     sp38.z = 925.0f;
@@ -3760,7 +3760,7 @@ void func_80125794(void) {
                         sp28.x = 25.0f;
                         sp28.y = 0.0f;
                         sp28.z = 0.0f;
-                        vec3RotateY(&sp28, &sp28, platFind(10)->unk2C->unk38.y);
+                        vec3RotateY(&sp28, &sp28, platFind(10)->spin->angle.y);
                         if (D_801F842C.handle == 0) {
                             func_801785E0(&D_801F842C, 0x3C, 100, &D_801ED3C4, 0x80);
                         } else {
@@ -4029,7 +4029,7 @@ void func_8012643C(void) {
         D_801F844C = 0;
         D_801E7660 = 0.5f;
         for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
-            if (p->unk54 != NULL && (p->unk54->unk14 == 0 || (D_80297BEC & 4))) {
+            if (p->rest != NULL && (p->rest->armed == 0 || (D_80297BEC & 4))) {
                 if (D_8028FBD8.unk508 == p) {
                     D_801F8448 = D_801F844C;
                 }
@@ -4059,7 +4059,7 @@ void func_8012643C(void) {
                 p = &gPlatList.sentinel;
                 for (i = 0; i < D_801F8448 + 1; i++) {
                     for (p = p->unk00; p != &gPlatList.sentinel; p = p->unk00) {
-                        if (p->unk54 != NULL && (p->unk54->unk14 == 0 || (D_80297BEC & 4))) {
+                        if (p->rest != NULL && (p->rest->armed == 0 || (D_80297BEC & 4))) {
                             break;
                         }
                     }
@@ -4073,7 +4073,7 @@ void func_8012643C(void) {
                 p = &gPlatList.sentinel;
                 for (i = 0; i < D_801F8448 + 1; i++) {
                     for (p = p->unk00; p != &gPlatList.sentinel; p = p->unk00) {
-                        if (p->unk54 != NULL && (p->unk54->unk14 == 0 || (D_80297BEC & 4))) {
+                        if (p->rest != NULL && (p->rest->armed == 0 || (D_80297BEC & 4))) {
                             break;
                         }
                     }
@@ -4204,10 +4204,10 @@ void func_8012643C(void) {
                 }
             } else {
                 D_8028FBD8.unk508 = D_801F8454;
-                D_8028FBD8.unk508->unk54->unk02 = 0x41;
-                if (D_801F8454->unk54->unk14 != 0) {
-                    D_801F8454->unk54->unk04 = D_801F8454->act.unk34;
-                    D_801F8454->unk54->unk04.z += 100.0f;
+                D_8028FBD8.unk508->rest->countdown = 0x41;
+                if (D_801F8454->rest->armed != 0) {
+                    D_801F8454->rest->camPos = D_801F8454->act.unk34;
+                    D_801F8454->rest->camPos.z += 100.0f;
                 }
                 D_801E765C = 1000;
             }
@@ -5470,15 +5470,15 @@ void func_8012A850(void) {
         RESCALE_SFX(o->sfx);
     }
     for (plat = gPlatList.sentinel.unk00; plat != &gPlatList.sentinel; plat = plat->unk00) {
-        RESCALE_SFX(plat->unk164);
-        if (plat->unk2C != NULL) {
-            RESCALE_SFX(plat->unk2C->sfx);
+        RESCALE_SFX(plat->sfx);
+        if (plat->spin != NULL) {
+            RESCALE_SFX(plat->spin->sfx);
         }
-        if (plat->unk28 != NULL) {
-            RESCALE_SFX(plat->unk28->sfx);
+        if (plat->orbit != NULL) {
+            RESCALE_SFX(plat->orbit->sfx);
         }
-        if (plat->unk3C != NULL) {
-            RESCALE_SFX(plat->unk3C->sfx);
+        if (plat->crumb != NULL) {
+            RESCALE_SFX(plat->crumb->sfx);
         }
     }
     for (i = 0; i < D_801F0198; i++) {
