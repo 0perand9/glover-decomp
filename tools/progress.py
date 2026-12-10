@@ -35,7 +35,7 @@ source. By linker-map object path, exactly these (ORIG_ASM_PREFIXES):
                             SN's exception handler and debugger entry
                             (lib/libsn/src/exception.s, in libsn.a;
                             notes/FUNCTION_REGIONS.md 6).
-                            libultra's .s objects (src/libultra/: sqrtf,
+                            libultra's .s objects (lib/libultra/src/: sqrtf,
                             bcopy, bzero, exceptasm, interrupt, getsr, setsr,
                             the cache and TLB leaves, parameters, libm_vals)
                             with their .data and .rodata. Each is a .s in
@@ -142,7 +142,7 @@ def global_asm_bytes(map_path="build/glover.map"):
     size_re = re.compile(r'^\s*nonmatching\s+(\S+?),\s*(0x[0-9A-Fa-f]+|\d+)\s*$', re.M)
     map_sizes = map_symbol_sizes(map_path)
     per_obj = {}
-    for c in glob.glob("src/**/*.c", recursive=True):
+    for c in glob.glob("src/**/*.c", recursive=True) + glob.glob("lib/**/*.c", recursive=True):
         total = 0
         try:
             text = open(c, errors="replace").read()

@@ -19,6 +19,10 @@ mapping only: that file is not the game's.
 import collections
 import os
 import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import components  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TABLE = os.path.join(ROOT, "tools", "refactor", "files.tsv")
@@ -45,10 +49,13 @@ def _old_path(r):
 
 def _key(p):
     """Every spelling of a file -> a lookup key: the path relative to src/
-    without '.c'/'.c.o', or a bare stem."""
+    without '.c'/'.c.o', or a bare stem. A library object named as an
+    archive member (build/lib/libsn.a(libsn.o)) is read back to its object
+    first (tools/components.py)."""
     p = (p or "").replace(os.sep, "/")
     if os.path.isabs(p):
         p = os.path.relpath(p, ROOT).replace(os.sep, "/")
+    p = components.object_path(p)
     p = re.sub(r"^build/", "", p)
     p = re.sub(r"\.c(\.o)?$", "", p)
     p = re.sub(r"^src/", "", p)
@@ -68,7 +75,16 @@ def _lookup(p):
                 _index[k] = r
             _index.setdefault(new.split("/")[-1], r)
     k = _key(p)
-    return _index.get(k) or (_index.get(k.split("/")[-1]) if "/" not in k else None)
+    r = _index.get(k)
+    if r is None and "/" in k:
+        # A path the file no longer has (src/audio/audiomgr.c, which moved
+        # to lib/audiodrv/src/ with the libraries, notes/LIBRARIES.md, and
+        # is still the scope a names table records): the row of that stem,
+        # if the stem names exactly one row.
+        stem = k.split("/")[-1]
+        hits = [x for x in rows() if os.path.basename(x.new)[:-2] == stem]
+        r = hits[0] if len(hits) == 1 else None
+    return r
 
 
 def current(r):

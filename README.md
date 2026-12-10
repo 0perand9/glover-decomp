@@ -24,11 +24,11 @@ their own lines (the rules are in its docstring):
 * **linker output (fill and debris)**, 3,908 B: what the original linker put
   between objects -- 16-byte alignment zeros, which the build makes with a
   rule, and fragments of its own memory, copied into
-  `src/sn/linker_debris.s` with the documented unowned items
+  `src/linker_debris.s` with the documented unowned items
   (`notes/LINKER_FILL.md`).
 
 What is left is 80 B: the 64-byte ROM header and seven variables still
-placed from `src/sn/linker_debris.s` that their `.c` files can now define.
+placed from `src/linker_debris.s` that their `.c` files can now define.
 
 ```
 built from C                          976,796 B   97.17%
@@ -67,11 +67,11 @@ shrunk since), from the linker map:
 | bytes | what | is it decompilation work? |
 |---|---|---|
 | 152,264 | data blobs under `asm/data/`: the game's initialised `.data` (about 135 KB) and the `.rodata` not yet owned by a C file, chiefly the 14.7 KB localised string table | **yes** -- these are C variable definitions in the original. `src/game/input.c` shows the recipe (`notes/STITCH_FREE.md`) |
-| 18,480 | IDO-compiled audio code, three objects carved out of what was counted as microcode (`src/audio/sequencer.c`, `audiomgr.c`, `synth.c`, all `GLOBAL_ASM`) | **yes**, but needs IDO in the build -- `notes/FUNCTION_REGIONS.md` |
-| 12,736 | RSP microcode: rspboot, F3DEX 1.21 (fifo), Sprite2D, aspMain text, built from armips source in `src/rsp/` (`notes/MICROCODE.md`); their 4,800 bytes of DMEM data likewise | no -- assembly in the original |
-| 2,160 | SN's hand-written exception code, built from readable source in `src/sn/exception.s` (`notes/FUNCTION_REGIONS.md`, section 6) | no -- assembly in the original |
+| 18,480 | IDO-compiled audio code, three objects carved out of what was counted as microcode (`lib/audiodrv/src/sequencer.c`, `audiomgr.c`, `synth.c`, all `GLOBAL_ASM`) | **yes**, but needs IDO in the build -- `notes/FUNCTION_REGIONS.md` |
+| 12,736 | RSP microcode: rspboot, F3DEX 1.21 (fifo), Sprite2D, aspMain text, built from armips source in `lib/ucode/src/` (`notes/MICROCODE.md`); their 4,800 bytes of DMEM data likewise | no -- assembly in the original |
+| 2,160 | SN's hand-written exception code, built from readable source in `lib/libsn/src/exception.s` (`notes/FUNCTION_REGIONS.md`, section 6) | no -- assembly in the original |
 | 4,448 | libultra's hand-written `.s` objects | no -- assembly in the original |
-| 1,228 | linker fill and seam records (since 2026-12-10 an alignment rule plus `src/sn/linker_debris.s`, `notes/LINKER_FILL.md`) | no |
+| 1,228 | linker fill and seam records (since 2026-12-10 an alignment rule plus `src/linker_debris.s`, `notes/LINKER_FILL.md`) | no |
 | 536 | `func_80191284` (landed 2026-12-10, now C) | yes |
 
 So the game's GCC functions are done (`func_80191284`, the last, landed on 2026-12-10); the data is the job that is left.
@@ -110,7 +110,21 @@ make            # first run: extracts the assets and the IPL3 from baserom.z64
 make verify     # "OK  build matches baserom byte-for-byte"
 ```
 
-That is all; `make split` is not needed to build. The ROM is linked from
+That is all; `make split` is not needed to build. Like the original, the
+game is linked against libraries, each its own component under `lib/` with
+its own build file and archive (`notes/LIBRARIES.md`, `docs/build.md`):
+
+| component | builds | |
+|---|---|---|
+| `lib/libultra/` | `build/lib/libultra_d.a` | the SDK library (debug variant), with its libaudio and sprite objects |
+| `lib/libgcc/` | `build/lib/libgcc.a` | the compiler's 64-bit division |
+| `lib/libsn/` | `build/lib/libsn.a` | SN Systems' PC file server and debugger stub |
+| `lib/audiodrv/` | `build/lib/libaudiodrv.a` | the IDO-built audio driver |
+| `lib/ucode/` | `build/lib/ucode/*.o` | the RSP microcode, as objects |
+
+`make -C lib/libultra` (or `make libultra`) builds one library on its own;
+`make` builds them all, compiles the game (`src/game/`) against their public
+headers, and links. The ROM is linked from
 tracked source -- the C, the hand-written assembly (`src/header.s`,
 `src/entry.s`, libultra's `.s` objects, SN's code, the RSP microcode, the
 linker debris) and the layout of the whole cartridge,
@@ -263,16 +277,22 @@ build.
 ### The source tree
 
 ```
-src/game/      the game's own code (cc1 and SN's assembler), one file per
-               original object: actor.c, camera.c, platform.c, ... and the
-               text-less data objects (messages.c, acostab.c, ...)
-src/audio/     the three audio objects that were compiled by IDO
-src/sn/        SN Systems: libsn.c (the PC file-server client), exception.s,
-               linker_debris.s
-src/libultra/ src/libaudio/ src/sp/ src/libgcc/    the SDK and compiler runtime
-src/rsp/       the RSP microcode (armips)
-include/       common.h, types.h, one header per game module (actor.h, ...),
-               assets.h; include/README.md has the rules
+src/game/          the game's own code (cc1 and SN's assembler), one file per
+                   original object: actor.c, camera.c, platform.c, ... and the
+                   text-less data objects (messages.c, acostab.c, ...)
+src/header.s src/entry.s src/linker_debris.s src/bss_unowned.s
+                   the ROM's own: cartridge header, crt0, the SN linker's
+                   debris, the .bss no C defines yet
+include/           types.h, one header per game module (actor.h, ...),
+                   assets.h; include/README.md has the rules
+lib/<name>/        a library: Makefile (its build), src/ (sources and
+                   private headers), include/ (public headers)
+  libultra/        the SDK: src/{os,io,gu,libc,debug,libaudio,sp}, include/PR
+  libgcc/          the compiler runtime (64-bit division)
+  libsn/           SN Systems: libsn.c (the PC file-server client), exception.s
+  audiodrv/        the three audio objects that were compiled by IDO
+  ucode/           the RSP microcode (armips)
+tools/asm/         macro.inc, the assembler's macros (splat writes it)
 ```
 
 The game's file names are ours: the ROM names no game source file (only the
@@ -383,7 +403,7 @@ set per object **by measurement**, not derived from the compiler's:
                         still leaves empty in places (after bc1t/bc1f, at some
                         jr $ra): as -O2 would fill them and change the length.
     -O3    -O1      1   game (below).
-    -O2    -O2    118   117 SDK and src/libaudio/copy.c. Delay slots are left for the
+    -O2    -O2    118   117 SDK and libaudio's copy.c. Delay slots are left for the
                         assembler to fill, so branches must be swapped.
 
 An earlier revision of this section gave `cc1 -O2 -> as -O2` as the rule. It is
@@ -517,7 +537,7 @@ promotion of a region is only accepted if `make verify` still passes.
 | `fixup_asm.py` | bridges GNU `as` to the period assembler; each rewrite is justified by a ROM-wide count in its comment |
 | `notes/reconcile/objcheck.py` | behind `make objcheck`: compares every C object, as the linker will write it, with a verified baseline, and names the function that changed |
 | `symcheck.py` | behind `make symcheck`: compares two linked ELFs' symbol tables, so a layout change that moves a `.bss` variable (not in the ROM, invisible to `verify`) fails |
-| `link_fill.py` | `--check`, after every link: every piece of `src/sn/linker_debris.s` and `src/bss_unowned.s` landed at the address in its name |
+| `link_fill.py` | `--check`, after every link: every piece of `src/linker_debris.s` and `src/bss_unowned.s` landed at the address in its name |
 | `layout_check.py` | behind `make layout-check`: the object order of `linker_scripts/rom.ld` against glover.yaml's (splat's script) |
 | `notes/code_80147000/intra_object_calls.py`, `notes/allc-8018_o3check.py` | list an object's calls into itself (callee size, defined before or after its caller), and compare an object at `-O2` with its `inline` keywords against `-O3` without them |
 

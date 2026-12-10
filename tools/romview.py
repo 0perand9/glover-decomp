@@ -148,7 +148,8 @@ def global_asm_syms():
     """
     out = {}
     pat = re.compile(r'#pragma\s+GLOBAL_ASM\s*\(\s*"([^"]+)"\s*\)')
-    for c in glob.glob(os.path.join(ROOT, 'src', '**', '*.c'), recursive=True):
+    for c in (glob.glob(os.path.join(ROOT, 'src', '**', '*.c'), recursive=True) +
+              glob.glob(os.path.join(ROOT, 'lib', '**', '*.c'), recursive=True)):
         rel = os.path.relpath(c, ROOT)
         try:
             text = strip_comments(open(c, errors='replace').read())

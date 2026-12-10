@@ -1,14 +1,28 @@
 # include/
 
+The game's headers. The libraries' headers are with the libraries
+(notes/LIBRARIES.md): each library has a public `lib/<name>/include/`, which
+the game compiles against, and keeps its private headers beside its sources,
+which the game cannot reach.
+
 | header | what |
 |---|---|
-| `common.h` | the scalar typedefs (s8 .. u64, f32, f64, NULL); the SDK sources include it too |
 | `types.h` | `typedef struct Tag Name;` for every game record, ahead of its definition |
 | `<module>.h` | one per game source file that others use: `actor.h` for `src/game/actor.c`, ... |
 | `assets.h` | the asset pack's symbols (`D_B0xxxxxx`: build/assets_syms.ld defines them) |
-| `audiomgr.h` | the audio manager's interface, for the two IDO objects that share it |
-| `PR/` | the SDK's own public headers |
-| `assert.h`, `stdarg.h`, `stddef.h`, `stdlib.h`, `string.h` | the libc the SDK sources were built against |
+
+What the game also sees, from the libraries' public directories:
+
+| directory | headers |
+|---|---|
+| `lib/libultra/include/` | `common.h` (the scalar typedefs s8 .. u64, f32, f64, NULL; the PR headers include it), `PR/` (the SDK's public headers), `assert.h`, `stdarg.h`, `stddef.h`, `stdlib.h`, `string.h` (the libc the SDK sources were built against) |
+| `lib/libsn/include/` | `libsn.h` (SN's PC file server and debugger entry points) |
+| `lib/audiodrv/include/` | `sequencer.h` (the IDO audio driver's interface to the game) |
+
+The audio driver's `synth.h` and `audiomgr.h` are private to it
+(`lib/audiodrv/src/`); libultra's `osint.h`, `piint.h`, `synthInternals.h`
+and the rest are private to libultra (`lib/libultra/src/`). The assembler's
+macros, `macro.inc`, are part of the toolchain: `tools/asm/`.
 
 Until 2026-12-10 the game's shared declarations were three files,
 `structs.h` (types), `functions.h` (prototypes) and `variables.h` (globals).

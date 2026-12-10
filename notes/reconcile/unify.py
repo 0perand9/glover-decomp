@@ -66,10 +66,21 @@ def sh(cmd, **kw):
     return p.returncode, p.stdout
 
 
+# The include directories the game compiles with (notes/LIBRARIES.md): its
+# own and the libraries' public ones.
+INCLUDE_DIRS = ("include", "lib/libultra/include", "lib/libsn/include", "lib/audiodrv/include")
+
+
+def _walk_includes():
+    for inc in INCLUDE_DIRS:
+        for d, _, fs in os.walk(os.path.join(ROOT, inc)):
+            yield inc, d, fs
+
+
 def header_names():
-    """Type names any header under include/ defines (textual, comments blanked)."""
+    """Type names any header the game can include defines (textual, comments blanked)."""
     names = set()
-    for d, _, fs in os.walk(os.path.join(ROOT, "include")):
+    for _, d, fs in _walk_includes():
         for f in fs:
             if f.endswith(".h"):
                 txt = P.blank_comments(open(os.path.join(d, f), errors="replace").read())
@@ -79,11 +90,11 @@ def header_names():
 
 
 def header_of(name):
-    """The header under include/ whose text ends a struct with `} NAME;`, as an #include path."""
-    for d, _, fs in os.walk(os.path.join(ROOT, "include")):
+    """The header the game can include whose text ends a struct with `} NAME;`, as an #include path."""
+    for inc, d, fs in _walk_includes():
         for f in sorted(fs):
             if f.endswith(".h") and re.search(r"\}\s*%s\s*;" % re.escape(name), P.blank_comments(open(os.path.join(d, f), errors="replace").read())):
-                return os.path.relpath(os.path.join(d, f), os.path.join(ROOT, "include"))
+                return os.path.relpath(os.path.join(d, f), os.path.join(ROOT, inc))
     return None
 
 

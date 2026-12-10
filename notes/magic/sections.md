@@ -36,7 +36,7 @@ Per slot: each bare literal an existing constant of the slot's set already names
 - **`Pad.down[N]`** (include/input.h, group A) -- `PAD_*`: 17 sites: 0=PAD_A. input.c 516; player.c 434,588,598,620,644,881,937,1330,2331,2413,2470,2782,2974,2978,4075; screen.c 1579
 - **`sRenderAAMode`** (src/game/main.c, group A) -- `RENDER_*`: 12 sites: 0=RENDER_AA. main.c 424,438,471,485,518,532,576,590,623,637,667,681
 - **`gPlayerStats[N]`** (include/player.h, group B) -- `PSTAT_*`: 12 sites: 0=PSTAT_SCORE, 1=PSTAT_GARIBS, 3=PSTAT_HEALTH. collect.c 344,946; game.c 1246,1278,1779,3296,3299,3330,3492; nmetype.c 3497; player.c 4504,4517 Not in set: 8, 0x18.
-- **`sndStopAll#0`** (include/sequencer.h, group A) -- `SND_MASK_*`: 10 sites: 1=SND_MASK_SOUNDS. game.c 359,883,897,1001,1200,2044,2066,2171,2275,2795
+- **`sndStopAll#0`** (lib/audiodrv/include/sequencer.h, group A) -- `SND_MASK_*`: 10 sites: 1=SND_MASK_SOUNDS. game.c 359,883,897,1001,1200,2044,2066,2171,2275,2795
 - **`ActStats.state`** (include/actor.h, group B) -- `PLAYER_STATE_*`: 7 sites: 9=PLAYER_STATE_WALK | PLAYER_STATE_CROUCH, 0x29=PLAYER_STATE_SCRIPTED. input.c 634; nme.c 1658; nmetype.c 282; player.c 391,2166,5081,5095 Not in set: 0xC, 0xD, 0xE, 0xF, 0x10, 0x1E, 0x1F, 0x21, 0x25, 0x26, 0x27, 0x28, 0x2B, 0x2C.
 - **`State.cur`** (include/menu.h, group C) -- `SLOT_ROW_*`: 7 sites: 0=DIFFICULTY_EASY, 1=SLOT_ROW_CONTINUE, 4=TITLE_ROW_TIME_TRIAL. menu.c 837,838,850,856; slotsel.c 354,478; title.c 364
 - **`Actor.kind`** (include/actor.h, group B) -- `NME_*`: 5 sites: 3=ACTOR_KIND_GLOVER | ACTOR_KIND_BALL, 0x3A=NME_NMEFROG. actor.c 1799; particle.c 227; shadow.c 650,650; water.c 270 Not in set: 0.
@@ -71,7 +71,7 @@ Slots tested or set with & | ^ against a literal: the bits seen (a bit the slot'
 - **`ActCol.contactFlags`** (include/draw.h, group A) 10: 1(2), 2(5), 4(1), 8(2) -- collide.c:5, player.c:4, actor.c:1
 - **`BulletKind.fireFlags`** (include/bullet.h, group B) 7: 1(1), 2(1), 4(1), 8(1), 0x10(1), 0x20(1), 0x40(1) -- bullet.c:7
 - **`Bullet.homing`** (include/bullet.h, group B) 7: 1(1), 2(3), 4(1), 8(1), 0x10(1) -- bullet.c:7
-- **`snHostCommand()`** (include/libsn.h, group A) 6: 0x8000(3), 0xFFFF0000(3) -- libsn.c:6
+- **`snHostCommand()`** (lib/libsn/include/libsn.h, group A) 6: 0x8000(3), 0xFFFF0000(3) -- libsn.c:6
 - **`BallState.unk10C`** (include/ball.h, group B) 6: 8(6) -- ball.c:2, collide.c:2, main.c:1, nmetype.c:1
 - **`actorCollidePoly()`** (include/collide.h, group B) 6: 1(2), 2(2), 4(2) -- collide.c:6
 - **`nmeMoveTo#3`** (include/nme.h, group B) 5: 1(1), 2(1), 4(1), 0x1000(1), 0x2000(1) -- nme.c:5
@@ -81,20 +81,20 @@ Slots tested or set with & | ^ against a literal: the bits seen (a bit the slot'
 - **`PlatSpin.unk10`** (include/platform.h, group B) 4: 1(1), 2(1), 3(2) -- landload.c:2, platform.c:2
 - **`ribbonDraw#6`** (include/light.h, group A) 4: 1(1), 2(1), 4(1), 8(1) -- light.c:4
 - **`ActBeh.flags`** (include/actor.h, group B) 4: 0x100(2), 0x200000(2) -- nme.c:4
+- **`sn_get_sr()`** (sdk/asm, group -) 3: 1(3) -- libsn.c:3
 - **`Plat.flags`** (include/platform.h, group B) 3: 8(2), 0xA000(1) -- actor.c:1, collide.c:1, landload.c:1
 - **`Blk.flags`** (include/bullet.h, group B) 3: 0x40(1), 0x2000(1), 0x4000(1) -- ball.c:2, bullet.c:1
 - **`BulletKind.flags`** (include/bullet.h, group B) 3: 0x18(1), 0x100(2) -- bullet.c:3
 - **`Quake.flags`** (include/worldobj.h, group B) 3: 1(1), 2(1), 8(1) -- worldobj.c:3
-- **`sn_get_sr()`** (sdk/asm, group -) 3: 1(3) -- libsn.c:3
 - **`randInt()`** (include/maths.h, group A) 2: 1(2) -- levelcode.c:1, worldobj.c:1
 - **`platCarry#7`** (include/actor.h, group B) 2: 0x20(1), 0x4000(1) -- actor.c:2
-- **`gSndRandState`** (include/sequencer.h, group A) 2: 1(1), 0x48000000(1) -- sequencer.c:2
-- **`SeqTrack.volStream*`** (src/audio/sequencer.c, group A) 2: 0x7F(2) -- sequencer.c:2
-- **`SeqTrack.bendStream*`** (src/audio/sequencer.c, group A) 2: 0x7F(2) -- sequencer.c:2
+- **`gSndRandState`** (lib/audiodrv/include/sequencer.h, group A) 2: 1(1), 0x48000000(1) -- sequencer.c:2
+- **`SeqTrack.volStream*`** (lib/audiodrv/src/sequencer.c, group A) 2: 0x7F(2) -- sequencer.c:2
+- **`SeqTrack.bendStream*`** (lib/audiodrv/src/sequencer.c, group A) 2: 0x7F(2) -- sequencer.c:2
 - **`nmeGrab#3`** (include/nme.h, group B) 2: 0x20000(2) -- nme.c:2
 - **`Plat.orbitStop`** (include/platform.h, group B) 2: 1=PLAT_STOP_AT_FIRST(2) -- platform.c:2
-- **`amDma#0`** (include/audiomgr.h, group A) 2: 1(1), 0xFF000000=DRIVE_ADDR(1) -- audiomgr.c:2
-- **`sndOpFineTune#1*`** (include/sequencer.h, group A) 2: 0x80(1), 0xFF(1) -- sequencer.c:2
+- **`amDma#0`** (lib/audiodrv/src/audiomgr.h, group A) 2: 1(1), 0xFF000000=DRIVE_ADDR(1) -- audiomgr.c:2
+- **`sndOpFineTune#1*`** (lib/audiodrv/include/sequencer.h, group A) 2: 0x80(1), 0xFF(1) -- sequencer.c:2
 - **`MdlSpr.unk16`** (include/draw.h, group A) 2: 8(2) -- actor.c:2
 - **`Texture.pixels[]`** (include/texbank.h, group A) 2: 0xF(2) -- ball.c:2
 - **`Texture.palette[]`** (include/texbank.h, group A) 2: 0x3E(1), 0x7C0(1) -- ball.c:2
@@ -106,22 +106,22 @@ Slots tested or set with & | ^ against a literal: the bits seen (a bit the slot'
 - **`quakeStart#4`** (include/worldobj.h, group B) 1: 4(1) -- worldobj.c:1
 - **`gFrameIndex`** (include/main.h, group A) 1: 1(1) -- main.c:1
 - **`sRandSeed`** (src/game/maths.c, group A) 1: 0x80000000(1) -- maths.c:1
-- **`sndOpFixedDuration#1*`** (include/sequencer.h, group A) 1: 0x7F(1) -- sequencer.c:1
+- **`sndOpFixedDuration#1*`** (lib/audiodrv/include/sequencer.h, group A) 1: 0x7F(1) -- sequencer.c:1
+- **`snPiReadBlock#0`** (lib/libsn/include/libsn.h, group A) 1: 3(1) -- libsn.c:1
+- **`snPiReadBlockPoke#0`** (lib/libsn/include/libsn.h, group A) 1: 3(1) -- libsn.c:1
+- **`snPiWriteBlock#0`** (lib/libsn/include/libsn.h, group A) 1: 3(1) -- libsn.c:1
+- **`snPiFill#0`** (lib/libsn/include/libsn.h, group A) 1: 3(1) -- libsn.c:1
 - **`Plat.spinStop`** (include/platform.h, group B) 1: 1=PLAT_STOP_AT_FIRST(1) -- platform.c:1
-- **`snPiReadBlock#0`** (include/libsn.h, group A) 1: 3(1) -- libsn.c:1
-- **`snPiReadBlockPoke#0`** (include/libsn.h, group A) 1: 3(1) -- libsn.c:1
-- **`snPiWriteBlock#0`** (include/libsn.h, group A) 1: 3(1) -- libsn.c:1
-- **`snPiFill#0`** (include/libsn.h, group A) 1: 3(1) -- libsn.c:1
-- **`gAudioCurAcmdList`** (include/audiomgr.h, group A) 1: 1(1) -- audiomgr.c:1
-- **`gSndFlags`** (include/sequencer.h, group A) 1: 1(1) -- audiomgr.c:1
-- **`ALWaveTable.base`** (include/PR/libaudio.h, group -) 1: 0xFF000000(1) -- sequencer.c:1
+- **`gAudioCurAcmdList`** (lib/audiodrv/src/audiomgr.h, group A) 1: 1(1) -- audiomgr.c:1
+- **`gSndFlags`** (lib/audiodrv/include/sequencer.h, group A) 1: 1(1) -- audiomgr.c:1
+- **`ALWaveTable.base`** (lib/libultra/include/PR/libaudio.h, group -) 1: 0xFF000000(1) -- sequencer.c:1
+- **`snPiReadByte#0`** (lib/libsn/include/libsn.h, group A) 1: 3(1) -- libsn.c:1
+- **`snPokeByte#0`** (lib/libsn/include/libsn.h, group A) 1: 3(1) -- libsn.c:1
+- **`snPiWriteByte#0`** (lib/libsn/include/libsn.h, group A) 1: 3(1) -- libsn.c:1
+- **`D_801F5808`** (?, group -) 1: 1(1) -- libsn.c:1
 - **`NmeAi.flags`** (include/nmeai.h, group B) 1: 8=NME_FLAG_HIT(1) -- nmetype.c:1
 - **`Buzzer.unk28`** (src/game/landload.c, group B) 1: 0x20(1) -- landload.c:1
 - **`objReloc#0`** (include/objbank.h, group A) 1: 0xFF000000(1) -- objbank.c:1
-- **`snPiReadByte#0`** (include/libsn.h, group A) 1: 3(1) -- libsn.c:1
-- **`snPokeByte#0`** (include/libsn.h, group A) 1: 3(1) -- libsn.c:1
-- **`snPiWriteByte#0`** (include/libsn.h, group A) 1: 3(1) -- libsn.c:1
-- **`D_801F5808`** (?, group -) 1: 1(1) -- libsn.c:1
 
 Total: 60 slots, 337 sites.
 

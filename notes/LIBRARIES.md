@@ -59,8 +59,7 @@ The rest:
       libultra/        -> build/lib/libultra_d.a
         Makefile       the library's build file (sources, flags, archive)
         include/       public: PR/*.h, common.h (the ultratypes role),
-                       assert.h, stdarg.h, stddef.h, stdlib.h, string.h,
-                       macro.inc (the PR/asm.h role: glabel etc.)
+                       assert.h, stdarg.h, stddef.h, stdlib.h, string.h
         src/os io gu libc debug libaudio sp
                        sources, each private header beside its users
       libgcc/          -> build/lib/libgcc.a       src/*.c
@@ -72,6 +71,12 @@ The rest:
     src/game/          the game
     src/header.s src/entry.s src/bss_unowned.s src/linker_debris.s    the ROM's own
     include/           the game's headers (types.h, the module headers)
+    tools/asm/macro.inc  the assembler's macros (glabel, ...): splat
+                       generates it, every hand-written .s includes it and
+                       tools/asm_processor.py puts `.include "macro.inc"` at
+                       the top of every C object's assembly, so it belongs to
+                       the toolchain, not to a component (planned for
+                       libultra's include/; moved on finding that)
 
 libaudio keeps its directory name, `libultra/src/libaudio/`, because the IDO
 driver's sources include `"libaudio/synthInternals.h"` and no source text
@@ -177,3 +182,59 @@ component boundary are kept and stated rather than fixed:
    `lib/libultra/src`. The driver uses the synthesizer's internal records,
    which the public `PR/libaudio.h` does not declare, so this is a real
    dependency of the original code on libultra internals, not an artefact.
+
+## As built (feat/libsplit, every step byte-identical)
+
+Commits, each verified with `rm -rf build; make verify` (identical,
+layout-check), `make objcheck` (185 objects, keys re-keyed, digests
+unchanged), `make symcheck` against the ELF from before the branch (3395
+names, 0 moved, 0 missing), `notes/reconcile/var.py check`, `make
+demotest-quick`: the plan; libgcc (and the shared pieces); libsn (and the
+debris to the ROM); ucode; audiodrv; libultra; tools and docs.
+
+For libultra the per-object flags moved as one block in their order; a dry
+run of the 142 objects before and after gives the same cc1, fixup_asm, gas
+and awk commands apart from -I flags.
+
+Member names are ours where they differ from the SDK's: `drvrnew.o` (the
+SDK's is `drvrNew.o`); the source names did not change.
+
+`make -C lib/<name>` builds that library's objects and archive and nothing
+else (checked from an empty build/ for each). The game's dependency files
+name no header under any `lib/*/src/`: it sees only public headers.
+
+## For the owner
+
+1. **libsn includes game headers** (above, "Cross-component includes" 1).
+2. **The IDO driver includes libultra's private synthInternals.h** (2.).
+3. **Five SDK sources name their old stripped-copy path.** env.c (twice),
+   reverb.c, save.c, synthesizer.c and sprite.c switch the file name back
+   after an assert's `#line N "env.c"` with `#line M
+   "build/src/libaudio/env.stripped.c"` -- the path the build used to put
+   the stripped copy at, which gas insists on (its file slot 1 must keep one
+   name). Source text did not change on this branch, so those five objects
+   keep their stripped copy at the old path (`STRIPPED`, set in
+   lib/libultra/Makefile; build/ only). Fix: respell the six directives to
+   the new path, `build/lib/libultra/src/libaudio/env.stripped.c` (changes
+   no byte that reaches the ROM; objcheck proves it), and drop the five
+   `STRIPPED` lines.
+4. **parameters.o is named as a file in the layout, not as a member.** In
+   the SDK, os/parameters.s defines the boot-area globals (osTvType,
+   osRomBase, osResetType, osMemSize, osAppNMIBuffer, ...) as absolute
+   symbols, and osInitialize's references are what pull it out of the
+   archive. Here those are assignments in hardcoded_syms.txt and our
+   parameters.s is its 0x60 bytes of padding with no symbol, so ld does not
+   load the member; the layout names
+   `build/lib/libultra/src/os/parameters.s.o` instead. Fix: define those
+   globals in parameters.s as the SDK does (absolute `.globl` symbols at
+   0x80000300..), drop their lines from hardcoded_syms.txt, and name it as
+   `build/lib/libultra_d.a:parameters.o` like its neighbours.
+5. **Path mentions inside sources are stale** where a comment names a moved
+   file (41 files under src/, lib/ and include/, e.g. `src/sn/libsn.c` in
+   exception.s's header, `include/audiomgr.h` in sequencer.c); comments are
+   source text, left for a later pass (`tools/refactor/apply_renames.py
+   text` rewrites such mentions).
+6. **libaudio inside libultra_d.a** follows the SDK and the ROM, against the
+   task's first suggestion of a separate libaudio.a; one source list and one
+   archive rule would split it out if a separate archive is wanted anyway.
+

@@ -5,11 +5,11 @@ follows renames and moves.
 Classes, each hashed separately at every sample:
 
   behaviour (a difference fails the test)
-    game    .data/.bss of the game: src/code_*.c, src/copy.c, the unowned
+    game    .data/.bss of the game: src/game/*.c, the unowned
             .bss and the variables placed as linker debris
     heap    Jalloc's heap, [gJalloc.base, gJalloc.base + gJalloc.size)
   volatile (reported, never a failure on its own)
-    os      .data/.bss of the SDK, libaudio, libgcc, SN and the RSP objects
+    os      .data/.bss of libultra (libaudio, sprite), libgcc, libsn, the microcode
     timing  game symbols that hold clock readings or thread contexts: the
             profiler, the controller thread's start count, every OSThread
             on libultra's active queue, the unnamed thread stacks (found by

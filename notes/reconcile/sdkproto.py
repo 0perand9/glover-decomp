@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
 SDK functions the game's files declare for themselves: take the local
-declarations out, so that every file sees the prototype in include/PR/, and
+declarations out, so that every file sees the prototype in lib/libultra/include/PR/, and
 prove no object changed.
 
     sdkproto.py NAME [NAME ...]
 
-The prototypes must already be in headers under include/PR/ that
+The prototypes must already be in headers under lib/libultra/include/PR/ that
 include/structs.h includes (each is the definition's own first line; this
 tool does not write them). All the names go in one run, because a header
 prototype and a different local declaration do not compile side by side: the
@@ -34,7 +34,7 @@ ROOT = P.ROOT
 
 
 def header_of(name):
-    for h in sorted(glob.glob(os.path.join(ROOT, "include", "PR", "*.h"))):
+    for h in sorted(glob.glob(os.path.join(ROOT, "lib", "libultra", "include", "PR", "*.h"))):
         for i, ln in enumerate(open(h).read().split("\n")):
             if re.match(r"^[A-Za-z_][^;(]*[\s\*]%s\(.*\);" % re.escape(name), ln):
                 return h, i
@@ -90,7 +90,7 @@ def main():
     names = sys.argv[1:]
     missing = [n for n in names if header_of(n)[0] is None]
     if missing:
-        raise SystemExit("no prototype under include/PR/ for: " + ", ".join(missing))
+        raise SystemExit("no prototype under lib/libultra/include/PR/ for: " + ", ".join(missing))
     removed = {}                      # file -> {name: [declaration text]}
     for f in P.game_files():
         if f in P.FROZEN:
@@ -120,7 +120,7 @@ def main():
             print("DIFFERS  %s, and no declaration was removed from it" % f)
             continue
         base = open(os.path.join(ROOT, f)).read()
-        hdrs = {h: open(h).read() for h in glob.glob(os.path.join(ROOT, "include", "PR", "*.h"))}
+        hdrs = {h: open(h).read() for h in glob.glob(os.path.join(ROOT, "lib", "libultra", "include", "PR", "*.h"))}
         found = False
         for n in sorted(removed[f]):
             keep(f, n, removed[f][n])

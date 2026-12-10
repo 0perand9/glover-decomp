@@ -1,6 +1,6 @@
 # Handoff — Glover (USA) matching decompilation
 
-State as of 2026-12-10 (the structural refactor: "The tree after the structural refactor" below). Written for whoever picks this up next.
+State as of 2026-12-10 (the structural refactor: "The tree after the structural refactor" below; the libraries as separate builds: "The libraries, each its own build"). Written for whoever picks this up next.
 
 **Read "Where it stands" and "Do these next" first: both were rewritten on
 2026-12-07.** The rest of this file is the accumulated method and its traps,
@@ -314,6 +314,46 @@ measurements; what changed:
 - **`make verify` runs `make layout-check`** (owner, 2026-12-10). See "The
   layout" below.
 
+## The libraries, each its own build (2026-12-10, feat/libsplit)
+
+The owner: "separate libultra into a new build that then gets imported by the
+main glover project. do for all projects like this so it builds more like
+real software." Done, every commit byte-identical (verify with layout-check,
+objcheck under re-keyed paths, symcheck 0 moved/0 missing, var.py check,
+demotest). **Read `notes/LIBRARIES.md`**: the evidence for the grouping, the
+layout, how the link names members, and three things for the owner.
+
+- **`lib/<name>/`** per library: `Makefile` (its sources in ROM order, its
+  include path, its per-object flags, its archive), `src/` (sources and
+  private headers), `include/` (public headers). `lib/libultra` ->
+  `build/lib/libultra_d.a` (os, io, gu, libc, debug, **and** libaudio and
+  sp: the SDK shipped them in libultra, and the ROM interleaves them as one
+  archive's members); `lib/libgcc` -> `libgcc.a`; `lib/libsn` -> `libsn.a`;
+  `lib/audiodrv` -> `libaudiodrv.a` (the IDO driver; the name is ours);
+  `lib/ucode` -> `build/lib/ucode/*.o` (microcode as objects, like the SDK's).
+- **The game** stays `src/game/`, compiled against `include/` (its headers
+  only now) and the libraries' public `include/`s. The ROM's own `.s` --
+  header, crt0, `src/linker_debris.s` (moved from `src/sn/`: it is the SN
+  *linker's* output), `src/bss_unowned.s` -- stay in `src/`.
+- **Building**: `make` as before; `make -C lib/libultra` or `make libultra`
+  builds one library alone; `make libs` every archive. The top-level
+  Makefile includes each `lib/<name>/Makefile` (one make graph); the shared
+  pieces (toolchain, the cc1 -> fixup -> gas pipeline, `ARCHIVE`) are there.
+- **The link**: `rom.ld` names a library object as an archive member,
+  `build/lib/libultra_d.a:vimgr.o(.text)`, same order, same gap rule; the
+  archives go to ld after the scripts, members load by reference. Member
+  names are the source's stem plus `.o`; the archive recipe fails on a
+  collision. `tools/components.py` maps member <-> object <-> source for the
+  tools (progress, layout_check, callgraph, files.py, demotest, ...).
+- **glover.yaml** names every segment by repository path (`src_path: .`):
+  `src/game/actor`, `lib/libultra/src/io/vimgr`, `lib/ucode/aspMain`.
+- **`macro.inc`** is splat's generated macro file and the toolchain's, not a
+  game header: `tools/asm/macro.inc` (`generated_asm_macros_directory`),
+  every gas run gets `-Itools/asm`.
+- **Carving or renaming a library object** now means: its line in the
+  library's `Makefile` source list (and flags), its `archive:member`
+  statements in `rom.ld` (the member name is the stem), the yaml.
+
 ## Names (2026-12-10, feat/names-core)
 
 The understanding pass has started. Read **notes/CALL_TREE.md** (the
@@ -382,8 +422,8 @@ objects**, which were not the same job:
 
 | | |
 |---|---|
-| `src/game/`, `src/audio/` | the game (src/audio/: its three IDO-compiled audio objects). Reverse-engineered from the ROM; no reference exists. |
-| `src/libultra/`, `src/libaudio/`, `src/sp/`, `src/libgcc/` | SDK and compiler-runtime objects. Public decompilations exist and were used as a fact-checking oracle -- see `notes/SDK_REFERENCES.md`. |
+| `src/game/`, `lib/audiodrv/` | the game (lib/audiodrv/: its three IDO-compiled audio objects). Reverse-engineered from the ROM; no reference exists. |
+| `lib/libultra/` (with `src/libaudio/`, `src/sp/`), `lib/libgcc/` | SDK and compiler-runtime objects. Public decompilations exist and were used as a fact-checking oracle -- see `notes/SDK_REFERENCES.md`. |
 
 ### The game's own code
 
@@ -427,7 +467,7 @@ section. `FIXUPFLAGS := --sdk` per TU, and score with `SDK=1 AS_OPT=-O2`.
 Without it a score is *noise, not a lower bound*: one function reads 32/813
 without and 652/813 with.
 
-`src/libultra/io/sirawread.c` is the template for a finished library object.
+`lib/libultra/src/io/sirawread.c` is the template for a finished library object.
 
 ## The boundary oracles — read `notes/TU_MAP.md` before carving anything
 
@@ -534,12 +574,14 @@ its `undefined_*_auto.txt` are not read by the link at all.
 
 What the build uses, and nothing else (README.md, "Building"):
 
-- tracked source: `src/**/*.c`; the hand-written assembly `src/header.s`
-  (the cartridge header, CRCs filled by `gloverassets checksum`),
-  `src/entry.s` (crt0), `src/libultra/**/*.s` (libultra's assembly objects,
-  each with its own `.data`/`.rodata`, generated once from the disassembly
-  and maintained by hand), `src/sn/*.s`, `src/rsp/*.s`, and
-  `src/bss_unowned.s`; the layout; `linker_scripts/hardcoded_syms.txt`;
+- tracked source: `src/game/*.c` and `lib/*/src/**` (the libraries, each
+  built into its archive by its `lib/<name>/Makefile`); the hand-written
+  assembly `src/header.s` (the cartridge header, CRCs filled by
+  `gloverassets checksum`), `src/entry.s` (crt0), `lib/libultra/src/**/*.s`
+  (libultra's assembly objects, each with its own `.data`/`.rodata`,
+  generated once from the disassembly and maintained by hand),
+  `lib/libsn/src/exception.s`, `lib/ucode/src/*.s`, `src/linker_debris.s`
+  and `src/bss_unowned.s`; the layout; `linker_scripts/hardcoded_syms.txt`;
 - extracted once from `baserom.z64` on the first `make`, gitignored, never
   overwritten: `assets_dump/` (the asset files) and `boot_dump/ipl3_6102.bin`
   (Nintendo's CIC-6102 boot code; it cannot be source).
@@ -577,11 +619,13 @@ changes both:
    boundaries (for the agents' `asm/`).
 2. `rom.ld`: the new object's statements in each list it has sections in
    (`. = ALIGN(16); build/src/<x>.c.o(.rodata);` / `(.text)` / `(.data)`,
-   and `build/src/<x>.c.o(.bss COMMON .scommon);` in `.main_bss`), at its
-   place in the ROM order; move any debris piece of `src/sn/linker_debris.s`
-   to behind the object it now follows; shrink `src/bss_unowned.s` for
-   `.bss` the new object defines.
-3. The Makefile's per-file flags, as before.
+   and `build/src/<x>.c.o(.bss COMMON .scommon);` in `.main_bss`; for a
+   library object the archive member, `build/lib/libultra_d.a:<stem>.o`),
+   at its place in the ROM order; move any debris piece of
+   `src/linker_debris.s` to behind the object it now follows; shrink
+   `src/bss_unowned.s` for `.bss` the new object defines.
+3. The per-file flags: the top-level Makefile for a game file, the
+   library's `lib/<name>/Makefile` (and its source list) for a library one.
 4. `make split && make layout-check` (the object order of the two agrees),
    then `make verify` and `make symcheck`.
 
@@ -606,7 +650,7 @@ a piece left behind, `verify` the rest.
   (notes/LINKER_FILL.md).** The link applies the original linker's rule
   itself: the layout, `linker_scripts/rom.ld`, has `. = ALIGN(16);` in front
   of every input statement of `.main`'s loaded sections and places the
-  non-zero gap contents from `src/sn/linker_debris.s`, so no gap needs a
+  non-zero gap contents from `src/linker_debris.s`, so no gap needs a
   subsegment and no padding rides in anything. When you carve or move a
   boundary: a gap needs nothing in the yaml unless the subsegment in front of
   it is an `asm`/`data` blob (then end it with `- [0x...]`); if the gap holds
@@ -747,7 +791,7 @@ The method generalises to `main1d` and `main1f` and is written up in
    takes `s16` where the ROM cannot tell `s16` from `s32`; four of
    `anim.c`'s functions are still declared locally by their callers.
    (Done on feat/shared-types, 2026-12-09: notes/reconcile/STATUS.md.)
-6. **Seven variables placed as `.objdata` pieces** of `src/sn/linker_debris.s`
+6. **Seven variables placed as `.objdata` pieces** of `src/linker_debris.s`
    (notes/LINKER_FILL.md): each can now be defined in its `.c` (a gap piece
    may start on any byte, which the old word-aligned fillers could not), and
    its piece deleted. (The 64-byte ROM header is source now,
@@ -926,9 +970,19 @@ functions", has the mechanisms.
   --stat`); a declaration it added to an old header goes where
   `python tools/refactor/split_headers.py route NAME` says; its rename
   table's static scopes are mapped through files.tsv by rename.py.
-- **The IDO objects need `-Isrc`** (in `IDO_CFLAGS`): they include
-  `"libaudio/synthInternals.h"`, which resolved against `src/` while they sat
-  there.
+- **The IDO objects need `-Ilib/libultra/src`** (lib/audiodrv/Makefile):
+  they include `"libaudio/synthInternals.h"`, libultra's private header.
+- **Branches forked before feat/libsplit** edit `src/libultra/`,
+  `src/libaudio/`, `src/sp/`, `src/sn/`, `src/audio/`, `src/rsp/`,
+  `src/libgcc/` and `include/PR/`; git follows the moves (all `git mv`). A
+  per-file flag they add to the top-level Makefile for a library object
+  belongs in that library's `lib/<name>/Makefile` now, under the new path;
+  a layout line names the archive member (notes/LIBRARIES.md).
+- **Five SDK sources switch `#line` back to `build/src/<lib>/<x>.stripped.c`**
+  (env.c, reverb.c, save.c, synthesizer.c, sprite.c): their stripped copy is
+  kept at that path (`STRIPPED` in lib/libultra/Makefile). A new file of the
+  kind should switch back to its own path, or the owner may rule the five
+  respelled (notes/LIBRARIES.md).
 - **`make verify` does not read `asm/` any more** (2026-12-10): the link is
   `linker_scripts/rom.ld` over tracked source. A `glover.yaml` change only
   changes what `make split` disassembles; mirror it in the layout and run
@@ -1020,8 +1074,8 @@ is what the `feat/*` branches and `.claude/worktrees/` are.
 
 ## Repo layout
 
-Tracked: `src/` (C and assembly source: `src/game/`, `src/audio/`, `src/sn/`,
-the SDK directories; README.md, "The source tree"), `include/`, `tools/` (the
+Tracked: `lib/` (the libraries, each its own build: notes/LIBRARIES.md), `src/` (C and assembly source: `src/game/`, the ROM's own `.s`,
+README.md, "The source tree"), `include/`, `tools/` (the
 Python and shell tooling only), `Makefile`, `glover.yaml`, `linker_scripts/rom.ld`
 (the layout: the link), `linker_scripts/hardcoded_syms.txt`,
 `linker_scripts/symbol_addrs.txt`, `shell.nix`.

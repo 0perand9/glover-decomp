@@ -54,6 +54,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools", "refactor"))
 import files as GF  # noqa: E402  (a file by any of its names)
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import components  # noqa: E402
 ELF = os.path.join(ROOT, "build", "glover.elf")
 MAP = os.path.join(ROOT, "build", "glover.map")
 OUT = os.path.join(ROOT, "build", "callgraph.json")
@@ -121,6 +123,8 @@ def read_map(path):
                 ".rodata": "rodata", ".rdata": "rodata"}.get(kind)
         if kind is None:
             continue
+        # an archive member, build/lib/libultra_d.a(vimgr.o): its object
+        obj = components.object_path(obj)
         obj = obj.replace("build/", "", 1)
         obj = re.sub(r"\.o$", "", obj)
         out.append((start, size, kind, obj))
@@ -595,7 +599,7 @@ def cmd_refs(g, s):
 
 
 def cmd_file(g, s):
-    key = s if s.startswith(("src/", "asm/")) else (GF.resolve(s) or "src/" + s)
+    key = s if s.startswith(("src/", "lib/", "asm/")) else (GF.resolve(s) or "src/" + s)
     key = re.sub(r"\.o$", "", key)
     fs = sorted(a for a, f in g.F.items() if f["obj"] == key)
     if not fs:

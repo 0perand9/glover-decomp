@@ -90,7 +90,7 @@ def scan(cfile):
                 if cur == srcmark and name in hdr:
                     h, hl, hs = hdr[name]
                     out.append(("EXACT" if hs == sig else "DIFF", "%s:%d" % (cfile, here), name, ln.strip(), h, hl))
-                elif cur and cur.startswith("include/"):
+                elif cur and cur.startswith(("include/", "lib/")):
                     hdr.setdefault(name, (cur, ln.strip(), sig))
         depth += ln.count("{") - ln.count("}")
     return out

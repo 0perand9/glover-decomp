@@ -271,7 +271,7 @@ build/lib/libultra/src/io/sirawdma.c.o:   ASFLAGS_C := -EB -march=vr4300 -mabi=3
 # os/virtualtophysical.c. All -O2, and all assembled the way the rest of the SDK
 # library objects are (-march=mips2 -G 0 plus fixup_asm --sdk), because these
 # objects went through the SDK's assembler and not the game's: see the note on
-# src/libsprite/sprite.c above for the measurement that distinguishes the two.
+# src/sp/sprite.c above for the measurement that distinguishes the two.
 # None of these particular functions contains a coprocessor move, an s.d or an
 # li.s, so the three behaviours --sdk selects happen not to bite here -- the
 # flags are set this way because that is the configuration each function was

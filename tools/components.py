@@ -16,6 +16,7 @@ either into the object path here, and back:
                      else the path unchanged
     source(p)        any spelling -> the source path, or None
     library(p)       any spelling -> the Component it belongs to, or None
+    include_flags(p) the -I flags the build compiles source p with
     objects()        every library object path, archive order not implied
 
 Only libraries with an archive are listed with one; the RSP microcode is a
@@ -116,6 +117,25 @@ def layout_spec(p):
     if s and c and c.archive:
         return "%s:%s" % (c.archive, member_name(s))
     return p
+
+
+# The include path of each component's C, as its build file sets it
+# (Makefile INCLUDES for the game, lib/<dir>/Makefile for a library), for
+# tools that preprocess a source the way the build does. A quoted include
+# also resolves beside the source; add -I<its directory> for that.
+INCLUDES = {
+    "game": ["-Iinclude", "-Ilib/libultra/include", "-Ilib/libsn/include", "-Ilib/audiodrv/include"],
+    "libultra": ["-Ilib/libultra/include"],
+    "libsn": ["-Ilib/libsn/include", "-Ilib/libultra/include", "-Iinclude"],
+    "audiodrv": ["-Ilib/audiodrv/include", "-Ilib/audiodrv/src", "-Ilib/libultra/include", "-Ilib/libultra/src"],
+    "libgcc": [],
+}
+
+
+def include_flags(p):
+    """-I flags (relative to the repository root) for the source p."""
+    c = library(p)
+    return list(INCLUDES.get(c.name if c else "game", []))
 
 
 def objects():
