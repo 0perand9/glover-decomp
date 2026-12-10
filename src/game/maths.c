@@ -12,6 +12,7 @@
 #include "types.h"
 #include "actor.h"
 #include "anim.h"
+#include "crc.h"
 #include "draw.h"
 #include "landload.h"
 #include "main.h"
@@ -38,7 +39,6 @@ extern f32 cosf(f32);
 extern void guMtxCatF(f32 m[4][4], f32 n[4][4], f32 res[4][4]);
 
 extern s32 sprintf(void *buf, void *fmt, ...);
-extern s32 crcString(char *arg0);
 extern void screenSprBuild(ScreenSpr *arg0);
 extern void screenSprLink(ScreenSpr *node);
 

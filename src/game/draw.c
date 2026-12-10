@@ -21,6 +21,7 @@
 #include "ball.h"
 #include "bullet.h"
 #include "camera.h"
+#include "crc.h"
 #include "debug.h"
 #include "draw.h"
 #include "game.h"
@@ -177,7 +178,6 @@ extern u8      D_80290374[];
 extern Vec3fG  gMdlScale[];
 extern Actor  *gDrawActor;
 
-extern s32  crcString(u8 *name);
 extern void profStart(s32, u8 *);
 extern void profStop(s32);
 extern void ballPlaceHitMarks(void);

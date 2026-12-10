@@ -19,6 +19,7 @@
 #include "anim.h"
 #include "bullet.h"
 #include "camera.h"
+#include "crc.h"
 #include "draw.h"
 #include "game.h"
 #include "jalloc.h"
@@ -171,7 +172,6 @@ static PclKind gPclKinds[PCL_KIND_COUNT] = {
 ActBeh gPclBeh[PCL_MAX];
 Pcl gPcls[PCL_MAX];
 
-s32 crcString(char *name);
 int sprintf(char *dst, const char *fmt, ...);
 
 /* Sets the particle system up. Counts the frames of every texture whose

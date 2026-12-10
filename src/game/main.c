@@ -28,6 +28,7 @@
 #include "cameo.h"
 #include "camera.h"
 #include "collect.h"
+#include "crc.h"
 #include "debug.h"
 #include "draw.h"
 #include "game.h"
@@ -238,7 +239,6 @@ extern void osWritebackDCache(void *arg0, u32 arg1);
 extern void *gGfxTaskQ;
 extern void schedCreate(void *arg0, u8 arg1, u8 arg2);
 extern void schedAddClient(void *arg0, void *arg1, void *arg2);
-extern void crcInit(void);
 extern void audioInit(void);
 extern u8    gSched[];
 extern OSMesgQueue gGfxMesgQ;
