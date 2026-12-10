@@ -907,14 +907,14 @@ D_8010B664 = 0x8010B664; // type:f32 size:0x4
 // not alignment -- both tables are 8-aligned.
 
 // src/code_8011C7F0.c -- the (0.0, 600.0, 900.0) vector at 0x801E7630 that
-// func_8012519C hands to vec3RotateY. splat emits no label here because
+// menuCameraOrbitUpdate hands to vec3RotateY. splat emits no label here because
 // nothing relocates against the base: the ROM materialises %lo(D_801E7634),
 // the vector.y member, and derives the base as $s0 - 4. Declaring it lets the
-// source name the object it plainly is, and %lo(D_801E7630 + 4) assembles
+// source name the object it plainly is, and %lo(gMenuOrbitEyeBase + 4) assembles
 // identically to %lo(D_801E7634), so no byte moves. It is a separate object
-// from the bare f32 at 0x801E762C, which func_80125040 reaches with the fully
+// from the bare f32 at 0x801E762C, which menuCameraUpdate reaches with the fully
 // symbolic form at all six of its references.
-D_801E7630 = 0x801E7630; // size:0xC
+gMenuOrbitEyeBase = 0x801E7630; // size:0xC
 
 // src/code_8011C7F0.c -- the period assembler pooled three consecutive
 // doubles in run 9 at 4 mod 8 (0x8010177C, 0x80101784, 0x8010178C), and

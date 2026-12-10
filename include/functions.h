@@ -73,7 +73,7 @@ void screenFadeUpdate(void);
 void levelTransition(void);
 void levelExitObjUpdate(Plat *o);
 s32 gameModeHasWorld(void);
-void func_80125040(void);
+void menuCameraUpdate(void);
 void gameOverUpdate(void);
 void pauseMenuUpdate(void);
 void selLang(void);

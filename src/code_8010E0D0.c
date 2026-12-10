@@ -932,7 +932,7 @@ void doMenu(void) {
     } else {
         D_801E6590--;
     }
-    func_80125040();
+    menuCameraUpdate();
     func_8010F9C0(&input);
     func_8010E6AC();
 }

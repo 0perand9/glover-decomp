@@ -123,7 +123,7 @@ void func_8010F520(s32 n);
 void func_8011541C(char *title, s32 first);
 f32  sinf(f32 x);
 s32  abs(s32 x);
-void func_8012519C(void);
+void menuCameraOrbitUpdate(void);
 s32  func_801100B8(MenuInput *input, State *state);
 void textEncodeLarge(u8 *str);
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
@@ -219,7 +219,7 @@ s32 func_80114CC0(MenuInput *arg0, State *arg1) {
             return 1;
         }
     }
-    func_8012519C();
+    menuCameraOrbitUpdate();
     func_801100B8(arg0, arg1);
     if (arg0->code == 4 || arg0->code == 5) {
         if (D_801E64C0 != 1 || D_801E64C8 != 0) {

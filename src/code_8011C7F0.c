@@ -116,10 +116,10 @@ Backdrop *gEowBackdrop;
  * 0x801F83E0, not a recovered type. */
 s32 D_801F83DC;
 f32 gOutroSummarySlide;
-static Vec3f D_801F83E4;
-Vec3f D_801F83F0;
-static Vec3f D_801F83FC;
-Vec3f D_801F8408;
+static Vec3f sMenuCamEye;
+Vec3f gMenuCamLook;
+static Vec3f sMenuOrbitEye;
+Vec3f gMenuOrbitLook;
 static TextEntry *D_801F8414[2];
 f32 gGameOverSpeed;
 f32 gGameOverY[2];
@@ -321,24 +321,24 @@ void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, 
  * rather than something the codegen proves. */
 
 /* src/code_80182090.c's own spelling */
-extern Vec3f D_801F83F0;
-extern f32   D_801E762C;
+extern Vec3f gMenuCamLook;
+extern f32   gMenuCamAngle;
 
 f32  sinf(f32 x);
 
 extern u8    D_801EC7EA;
 /* The vector at 0x801E7630 is (0.0, 600.0, 900.0) in main_data and is a
- * SEPARATE object from the bare f32 at 0x801E762C: func_80125040 reaches
+ * SEPARATE object from the bare f32 at 0x801E762C: menuCameraUpdate reaches
  * 0x801E762C with the fully symbolic lui/%lo form at all six of its
  * references, which a struct member sharing an address pseudo could not do.
  * splat emits no label at 0x801E7630 because nothing relocates against the
  * base -- the ROM materialises %lo(D_801E7634) and derives the base as
  * $s0 - 4 -- so it is declared in linker_scripts/symbol_addrs.txt.
- * %lo(D_801E7630 + 4) and %lo(D_801E7634) assemble identically. */
-extern Vec3f D_801E7630;
-extern Vec3f D_801E763C;
-extern f32   D_801E7648;
-extern Vec3f D_801F8408;
+ * %lo(gMenuOrbitEyeBase + 4) and %lo(D_801E7634) assemble identically. */
+extern Vec3f gMenuOrbitEyeBase;
+extern Vec3f gMenuOrbitLookBase;
+extern f32   gMenuOrbitAngle;
+extern Vec3f gMenuOrbitLook;
 extern s32   gEolTick;
 /* s32, as src/code_8017F25C.c and src/code_80139D70.c already declare it. */
 
@@ -1194,7 +1194,7 @@ void titleScn(void) {
     if (D_802004E0 >= 26) {
         startDrawing("titlescn");
     }
-    func_80125040();
+    menuCameraUpdate();
     pauseMenuUpdate();
     if (gTitleCursorShown != gTitleCursor) {
         gTitleCursorShown = gTitleCursor;
@@ -1336,7 +1336,7 @@ void titleScn(void) {
  *    is the shape loop.c strength-reduces into the ROM's three givs: $s3 =
  *    &sLevelSelectText[line-1] stepped by 4 (0x8011E718), $s2 = line*spacing+0x37
  *    stepped by spacing (0x8011E720), and $s4 = i*0x38 for the level record
- *    (0x8011E818). `line = 0` sits before func_80125040() and lands in that
+ *    (0x8011E818). `line = 0` sits before menuCameraUpdate() and lands in that
  *    call's delay slot (0x8011E660). The `0 <= i && i < gLevelSelectCount` guard,
  *    the odd-row b of `(i & 1) ? 0 : 0xFF` in a u8 (sltiu/negu at
  *    0x8011E738, re-extended with andi 0xFF at each use), the (s16) on y
@@ -1402,7 +1402,7 @@ void levelSelect(void) {
         gLevelSelectCount = 42;                                /* number of levels */
     }
     line = 0;                                           /* delay slot at 0x8011E660 */
-    func_80125040();
+    menuCameraUpdate();
     gScreenTick = gScreenTick + 1;                        /* 0x8011E67C..E684 */
     if (gLevelSelectShown != gLevelSelectCursor) {                     /* 0x8011E688 */
         for (i = 0; i < 11; i++) {                      /* 0x8011E698 */
@@ -1578,7 +1578,7 @@ void timeTrial(void) {
         textSetFont(0);
         startDrawing("timetrial");
     }
-    func_80125040();
+    menuCameraUpdate();
     gScreenTick++;
     if (gTimeTrialShown != gTimeTrialCursor) {
         for (i = 0; i < 11; i++) {
@@ -3489,31 +3489,31 @@ s32 gameModeHasWorld(void) {
  * cvt.d.s / add.d / cvt.s.d around them, where the f suffix would give mul.s
  * and add.s and 4-byte constants.
  *
- * `D_801F83F0.x = D_801F83F0.z = 0.0f;` is one chain, not two statements: the
+ * `gMenuCamLook.x = gMenuCamLook.z = 0.0f;` is one chain, not two statements: the
  * ROM stores .z at 0x801F83F8 BEFORE .x, which is the right-to-left order a
  * chained assignment gives. */
-void func_80125040(void) {
-    D_801F83E4.x = 0.0f;
-    D_801F83E4.y = sinf(D_801E762C * 3.0f) * 300.0f + 400.0f;
-    D_801F83E4.z = sinf(D_801E762C * 2.4) * 400.0f + 1000.0f;
-    vec3RotateY(&D_801F83E4, &D_801F83E4, D_801E762C);
-    D_801F83F0.x = D_801F83F0.z = 0.0f;
-    D_801F83F0.y = sinf(D_801E762C) * 400.0f + 400.0f;
-    D_801E762C += 0.005;
-    func_80162EAC(D_801F83E4.x, D_801F83E4.y, D_801F83E4.z, &D_801F83F0,
+void menuCameraUpdate(void) {
+    sMenuCamEye.x = 0.0f;
+    sMenuCamEye.y = sinf(gMenuCamAngle * 3.0f) * 300.0f + 400.0f;
+    sMenuCamEye.z = sinf(gMenuCamAngle * 2.4) * 400.0f + 1000.0f;
+    vec3RotateY(&sMenuCamEye, &sMenuCamEye, gMenuCamAngle);
+    gMenuCamLook.x = gMenuCamLook.z = 0.0f;
+    gMenuCamLook.y = sinf(gMenuCamAngle) * 400.0f + 400.0f;
+    gMenuCamAngle += 0.005;
+    func_80162EAC(sMenuCamEye.x, sMenuCamEye.y, sMenuCamEye.z, &gMenuCamLook,
                   &D_801ED3C4, 5, 0);
 }
 
 /* Both constants are bare doubles: the ROM has cvt.d.s / mul.d / cvt.s.d and
  * cvt.d.s / add.d / cvt.s.d around them, where the f suffix would give mul.s
- * and add.s. `lw $a2,%lo(D_801E7648)` for the third argument is plain o32 --
+ * and add.s. `lw $a2,%lo(gMenuOrbitAngle)` for the third argument is plain o32 --
  * only the first two FP arguments travel in $f12/$f14. */
-void func_8012519C(void) {
-    D_801E7630.y = D_801E7630.y + sinf(D_801E7648 * 2.4);
-    vec3RotateY(&D_801F83FC, &D_801E7630, D_801E7648);
-    vec3RotateY(&D_801F8408, &D_801E763C, D_801E7648);
-    D_801E7648 = D_801E7648 + 0.005;
-    func_80162EAC(D_801F83FC.x, D_801F83FC.y, D_801F83FC.z, &D_801F8408, &D_801ED3C4, 5, 0);
+void menuCameraOrbitUpdate(void) {
+    gMenuOrbitEyeBase.y = gMenuOrbitEyeBase.y + sinf(gMenuOrbitAngle * 2.4);
+    vec3RotateY(&sMenuOrbitEye, &gMenuOrbitEyeBase, gMenuOrbitAngle);
+    vec3RotateY(&gMenuOrbitLook, &gMenuOrbitLookBase, gMenuOrbitAngle);
+    gMenuOrbitAngle = gMenuOrbitAngle + 0.005;
+    func_80162EAC(sMenuOrbitEye.x, sMenuOrbitEye.y, sMenuOrbitEye.z, &gMenuOrbitLook, &D_801ED3C4, 5, 0);
 }
 
 /* The end-of-level flyby. Two spellings are forced and both are about cse
@@ -4433,7 +4433,7 @@ void func_801282BC(void) {
     if (D_802004E0 >= 0x1A) {
         startDrawing("u3dtg");
     }
-    func_80125040();
+    menuCameraUpdate();
     if (gScreenTick == 0) {
         D_801E7668 = D_801EC7DE;
         D_801EC7E0 = 0x2D;
@@ -5162,11 +5162,11 @@ f32 gCaveBallSpeed = 7.0f;
 s16 gWarpTimer = 0;
 f32 gExitSparkStep = 0.4f;
 f32 gExitSparkAngle = 0.0f;
-f32 D_801E762C = 0.0f;
+f32 gMenuCamAngle = 0.0f;
 
-Vec3f D_801E7630 = { 0.0f, 600.0f, 900.0f };
-Vec3f D_801E763C = { -160.0f, 300.0f, 200.0f };
-f32 D_801E7648 = 0.0f;
+Vec3f gMenuOrbitEyeBase = { 0.0f, 600.0f, 900.0f };
+Vec3f gMenuOrbitLookBase = { -160.0f, 300.0f, 200.0f };
+f32 gMenuOrbitAngle = 0.0f;
 u8 gGameOverHoldOff = 0;
 SprSlot *gPausePromptL = 0;
 SprSlot *gPausePromptR = 0;

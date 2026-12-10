@@ -292,3 +292,15 @@ var	D_80297910	gTexBlastRing	-	loadLevel binds "blastring.bmp" into it
 var	D_8029793C	gTexGlovePrint	-	loadLevel binds "gloveprnt.bmp" into it
 var	D_80297BF0	gTexAiRipple	-	loadLevel binds "ai_ripple.bmp" into it
 var	D_80297918	gFadeTex	-	the texture record fadeCreate fills in (8x8, gFadeTexels) and hands to both fade actors
+#
+# --- batch 4: the menu cameras ---
+func	func_80125040	menuCameraUpdate	-	the front end's loop (code_8010E0D0), titleScn, levelSelect and timeTrial call it each tick: moves the eye along sine paths and turns it about y by an increasing angle, then sends the camera there (func_80162EAC: eye, look-at point)
+func	func_8012519C	menuCameraOrbitUpdate	-	four front-end screens (code_80110520, code_80112830, code_80114740, code_80117020) call it each tick: turns a fixed eye and look-at point about y by an increasing angle and sends the camera there (func_80162EAC)
+var	D_801E762C	gMenuCamAngle	-	menuCameraUpdate's angle (the eye's turn and the sine paths' phase), stepped by 0.005 a tick
+static	D_801F83E4	sMenuCamEye	src/code_8011C7F0.c	the eye menuCameraUpdate computes and hands to func_80162EAC
+var	D_801F83F0	gMenuCamLook	-	the look-at point menuCameraUpdate computes and hands to func_80162EAC
+var	D_801E7648	gMenuOrbitAngle	-	menuCameraOrbitUpdate's angle, stepped by 0.005 a tick
+var	D_801E7630	gMenuOrbitEyeBase	-	(0, 600, 900): the eye menuCameraOrbitUpdate turns about y
+var	D_801E763C	gMenuOrbitLookBase	-	(-160, 300, 200): the look-at point menuCameraOrbitUpdate turns about y
+static	D_801F83FC	sMenuOrbitEye	src/code_8011C7F0.c	the turned eye menuCameraOrbitUpdate hands to func_80162EAC
+var	D_801F8408	gMenuOrbitLook	-	the turned look-at point menuCameraOrbitUpdate hands to func_80162EAC

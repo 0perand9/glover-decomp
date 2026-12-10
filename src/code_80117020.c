@@ -71,7 +71,7 @@ s32  func_801170DC(MenuInput *arg0, State *arg1);
 void func_8010E400(void);
 void func_8010F1AC(s32 n);
 void func_8010F520(s32 n);
-void func_8012519C(void);
+void menuCameraOrbitUpdate(void);
 void pauseMenuUpdate(void);
 s32  func_801100B8(MenuInput *input, State *state);
 void func_801C08E4(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
@@ -227,7 +227,7 @@ s32 func_801170DC(MenuInput *arg0, State *arg1) {
         textPrint(175, D_801F60A0[1] + 193.0f, 0xFF, 0xFF, 0xFF, FADE(D_801F60A0[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[9][gGameState[0].language], 1);
     }
     textPrint(160, 30, 0xFF, 0xFF, 0xFF, FADE(D_801F60A0[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[2][gGameState[0].language], 1);
-    func_8012519C();
+    menuCameraOrbitUpdate();
     func_801100B8(arg0, arg1);
     if (arg0->code == 0 || arg0->code == 1) {
         D_801E6614[arg1->cur] = 6.28f;

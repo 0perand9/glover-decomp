@@ -81,7 +81,7 @@ void func_8010F1AC(s32 n);
 void func_8010F520(s32 n);
 s32  func_801100B8(MenuInput *input, State *state);
 s32  func_80112808(s32 slot);
-void func_8012519C(void);
+void menuCameraOrbitUpdate(void);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_8010F23C(s32 n);
@@ -324,7 +324,7 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
         textSetFont(0);
     }
     textSetFont(0);
-    func_8012519C();
+    menuCameraOrbitUpdate();
     pulse = PULSE(0.65);
     D_80269F40[0]->unk78.x = D_801E6614[2];
     D_80269F40[0]->unk78.y = sinf(D_801E58A0 * 0.2) * 0.1 + 3.14;

@@ -274,7 +274,7 @@ void func_8010E400(void);
 void func_8010F1AC(s32 n);
 void func_8010F520(s32 n);
 s32  func_801100B8(MenuInput *input, State *state);
-void func_8012519C(void);
+void menuCameraOrbitUpdate(void);
 void profDraw(void);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 f32  sinf(f32 x);
@@ -380,7 +380,7 @@ s32 func_80112F80(MenuInput *arg0, State *arg1) {
         }
     }
     D_801F6C88 = 1;
-    func_8012519C();
+    menuCameraOrbitUpdate();
     if (randInt(200) == 15) {
         if (D_80269F40[4]->unkDC->unk02 == 2 && D_80269F40[4]->unkDC->unk08 != 0) {
             D_80269F40[4]->unkDC->unk08 = 0;
