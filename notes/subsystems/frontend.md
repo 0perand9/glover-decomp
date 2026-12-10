@@ -125,9 +125,9 @@ the drawn ones.
   D_801F6CBC and D_801E6690 (computed, never read), the HUD settings
   D_801ED640..D_801ED668, and the words nothing references (marked UNKNOWN
   at their definitions).
-- D_801E58B8 and D_801F6CB0 have names ready (gMenuKeepBanks: doMenu loads
-  the banks only while it is 0; gCreditsLine: the credits record index) but
-  each needs a one-line edit in another owner's file (game.c, levelcode.c).
+- (Named in the follow-up round: D_801E58B8 gMenuKeepBanks, D_801F6CB0
+  gCreditsLine, and messages.c's tables, gMsgPressStart .. gMsgGo,
+  gBuildTag, gCreditsList, gTipsEnglish/French/German; frontend.tsv.)
 - Spr.unk1C (cleared by sprLink, propagated by sprUnlink, read nowhere
   else) and Meter.unk10 are not understood. SprList.unk3C is now
   lateModeSet (sprDraw sets it at the first SPR_FLAG_LATE sprite).
