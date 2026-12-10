@@ -125,3 +125,30 @@ func	func_80174D4C	playerCompanionsUpdate	-	moves the three actors embedded in g
 # --- clean-player (2026-12-10): file-scope functions and statics of src/game/player.c ---
 static	func_8017541C	playerThrowHigh	src/game/player.c	gives actor a the player's velocity, pushes it along the player's heading by 5.25 x the mass ratio and upward by twice that; PLAYER_STATE_THROW_HIGH launches the ball with it on B released, AIM_HIGH a stand-in of the ball
 static	func_801754C0	playerThrowLong	src/game/player.c	as playerThrowHigh with 14 x the mass ratio along the heading and 5.25 x upward; PLAYER_STATE_THROW_LONG (A released) launches the ball with it, AIM_LONG a stand-in
+static	func_80176C3C	playerOnBouncyPlat	src/game/player.c	whether the first platform under the player has unk70 != 0: LAND and POUND_LAND go straight back to AIR on it, AIR's entry counts bounceCount up on it, and a long fall onto it does no damage (playerUpdate)
+static	func_80175560	playerMakeBallCopy	src/game/player.c	pclSpawn(0xD) at the ball with the ball's ActBeh, flags, radii and damping copied, the player as owner, coloured by the aim state; kept in gPlayer.unk518, and the two aim states launch it along their throw's path
+static	func_801748D0	playerDrivePlats	src/game/player.c	the platform under the player whose path waits at -1/-2 drives others: every platform with its gear's id (platFindNext) gets the gear's vector as velocity, or in POUND the path is started; playerUpdate calls it each frame
+static	func_80177910	playerSoundCycle	src/game/player.c	plays sound 0x109 + sSoundCycle at the player and steps sSoundCycle round 0..3; CAST's entry and BALL's R test call it
+static	D_801EEBEC	sSoundCycle	src/game/player.c	s32 0..3: which of the four sounds 0x109..0x10C playerSoundCycle plays next
+static	gPlayerBlur	sPlayerBlur	src/game/player.c	static now (only player.c uses it); see the var row D_801EEBD0
+static	gRideBlur	sRideBlur	src/game/player.c	static now (only player.c uses it); see the var row D_801EEBD4
+var	gPlayerStateTable	sPlayerStateTable	-	static now (only player.c uses it); a var row so that symbol_addrs.txt's size line follows; see the var row D_801EEC44
+static	D_801EF438	sCrawlDamping	src/game/player.c	CRAWL's entry sets the player's damping (behaviour and actor) to it
+static	D_801EF43C	sLedgePull	src/game/player.c	LEDGE_GRAB pulls the player this fraction of the x/z way to gPlayerEdgePoint each of its first ten frames
+static	D_801EF45C	sBlendFrames	src/game/player.c	the frames of state 33's blend: gPlayer.unk504 starts at it - 1 and the blend factor is unk504 / it
+static	D_801EF460	sLungePush	src/game/player.c	LUNGE's forward push: 3.5 at frame 3, applied by actorAccelForward frames 4..21 and multiplied by 0.95 each frame
+static	D_801EF464	sBobPeriod	src/game/player.c	the sineWave period of the two circling companions' bob (playerCompanionsUpdate)
+var	D_801EF46C	sAimHighR	-	playerMakeBallCopy's red in AIM_HIGH (static, player.c only; a var row so that symbol_addrs.txt follows)
+var	D_801EF46D	sAimHighG	-	its green in AIM_HIGH
+var	D_801EF46E	sAimHighB	-	its blue in AIM_HIGH
+var	D_801EF46F	sAimLongR	-	playerMakeBallCopy's red in the other state (AIM_LONG)
+var	D_801EF470	sAimLongG	-	its green in AIM_LONG
+var	D_801EF471	sAimLongB	-	its blue in AIM_LONG
+var	D_8028FBD0	gSavedContactCount	-	playerCanEnterState (LEDGE_GRAB) and playerSetState (9) keep gContactCount in it around the probe's actorCollideWorld and put it back
+var	D_80290210	gSavedSpherePos	-	Vec3f[8]: gSpherePos kept around the same probe collisions and put back
+var	D_80290270	gSavedSphereOffset	-	Vec3f[8]: gSphereOffset kept around the same probe collisions and put back
+member	unk02	actionDelay	Player	frames until the state's action: THROW_HIGH/THROW_LONG/16 set 1 and throw the ball when it reaches 0, RIDE sets 1 or 5 and makes the ridden actor hop at 0
+member	unk22	hopCount	Player	AIR's entry from ON_BALL on a squashy ball adds 1.2 x it upward and counts it to 3; RIDE's hop adds 4 (to 15) and gives the ridden actor it + 8 upward; cleared when A is let go and on several entries
+member	unk24	bounceCount	Player	AIR's entry on a bouncy platform (playerOnBouncyPlat) adds 2 x it upward and counts it to 4; LAND's entry clears it
+member	unk4A4	ledgeDepth	Player	playerCanEnterState (LEDGE_GRAB) stores the floor's distance below the probe (0..12) in it, -1 when refused; LEDGE_GRAB's body lowers the probe by it
+member	unk4B4	wallFrames	Player	playerCanEnterState (PUSH): ++ each frame a steep plane faces the push, PUSH allowed from the fourth, 0 when none does

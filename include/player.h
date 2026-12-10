@@ -62,7 +62,7 @@
  * them once per block, where the two spellings assemble identically. */
 struct Player {
     /* 0x000 */ s16    stateLock;
-    /* 0x002 */ s16    unk02;
+    /* 0x002 */ s16    actionDelay;
     /* 0x004 */ s16    unk04;      /* the head's decrement: la $a0 + lh/sh 0($a0),
                                     * where a plain scalar folds both */
     /* 0x006 */ u8     unk06[2];
@@ -81,9 +81,9 @@ struct Player {
     /* 0x01E */ s16    deathTimer;
     /* 0x020 */ s16    idleFrames;      /* case 0 opens by putting &it in $s1
                                     * (0x8016ACBC) and works off that base */
-    /* 0x022 */ u8     unk22;      /* case 39: la + lbu/sb 0($s2) */
+    /* 0x022 */ u8     hopCount;      /* case 39: la + lbu/sb 0($s2) */
     /* 0x023 */ u8     unk23;      /* lbu/sb 0($a1) across 0x8016A7D0..0x8016A820 */
-    /* 0x024 */ s16    unk24;      /* 80165340 (playerSetState): la + lh / sh 0($a0) at
+    /* 0x024 */ s16    bounceCount;      /* 80165340 (playerSetState): la + lh / sh 0($a0) at
                                     * 0x80167CD0..0x80167D18 (`slti 4`, then `addiu 1`),
                                     * `sh $zero` at 0x80168A64 */
     /* 0x026 */ s16    unk26;
@@ -95,9 +95,9 @@ struct Player {
     /* 0x1F8 */ Actor  unk1F8;     /* three more actor records: playerCompanionsUpdate works on each by */
     /* 0x2DC */ Actor  unk2DC;     /* its members (their unkC8, unk78, unk9C, unkBC ...) off one */
     /* 0x3C0 */ Actor  unk3C0;     /* base register each */
-    /* 0x4A4 */ f32    unk4A4;
+    /* 0x4A4 */ f32    ledgeDepth;
     /* 0x4A8 */ Vec3f   unk4A8;
-    /* 0x4B4 */ s16    unk4B4;     /* 80165340 (playerCanEnterState): lhu / addiu 1 / sh 0($a1) at
+    /* 0x4B4 */ s16    wallFrames;     /* 80165340 (playerCanEnterState): lhu / addiu 1 / sh 0($a1) at
                                     * 0x80167138..0x80167150, the old value sign-extended and
                                     * compared (`slti 3`); `sh $zero` at 0x801671D0 */
     /* 0x4B6 */ u8     unk4B6[2];
@@ -137,7 +137,7 @@ struct Player {
     /* 0x50C */ f32    unk50C;     /* la + lwc1 0($reg) at 0x8016DF74, 0x8016E048 */
     /* 0x510 */ s32    unk510;     /* 80179810; lw at 0x80172024, sw at 0x80172044 */
     /* 0x514 */ s32    unk514;     /* 80165340 (playerUpdate): lw at 0x80172034, tested for zero */
-    /* 0x518 */ Pcl   *unk518;     /* func_80175560 stores pclSpawn's result here; 801B4010
+    /* 0x518 */ Pcl   *unk518;     /* playerMakeBallCopy stores pclSpawn's result here; 801B4010
                                     * reads it as an actor, which a Pcl opens with */
     /* 0x51C */ s16    unk51C;
     /* 0x51E */ u8     unk51E[2];
@@ -182,7 +182,7 @@ struct Player {
 };                                  /* 0x5AC */
 
 /* The player's states: gPlayerActor.stats->state, set by playerSetState,
- * run by playerStateUpdate, chained by gPlayerStateTable and
+ * run by playerStateUpdate, chained by sPlayerStateTable and
  * playerCanEnterState (notes/subsystems/player.md has the evidence for each).
  * Only the states whose bodies show what they are have a name; the others
  * stay numbers (45 in all, the table's size). "High" and "long" are the two
@@ -287,7 +287,7 @@ extern Texture *gGloveTex[2];
 extern Vec3f D_8028FBC0;
 
 extern f32 D_8028FBCC;
-extern s32 D_8028FBD0;
+extern s32 gSavedContactCount;
 
 /* The 0x5AC-byte object at 0x8028FBD8, whose base and extent
  * src/game/player.c derives (playerInit zeroes exactly that); see Player
@@ -311,8 +311,8 @@ extern Vec3f D_802901F0;
 extern s32 D_802901FC;
 extern Vec3f gPlayerEdgePoint;
 extern Bullet *D_8029020C;
-extern Vec3f D_80290210[8];
-extern Vec3f D_80290270[8];
+extern Vec3f gSavedSpherePos[8];
+extern Vec3f gSavedSphereOffset[8];
 
 /* The second pair of shin palette words (see D_8028FBB0 above).
  * AN ARRAY OF TWO AND NOT TWO POINTERS, by the ROM, at two sites
