@@ -1,21 +1,14 @@
+/*
+ * atantab.c: the arc-tangent table maths.c reads. A text-less object.
+ *
+ * Two header halfwords, then the table: [0] the number of entries (15626),
+ * [1] the scale a ratio is multiplied by to index it (125); entry i is
+ * atan(i / 125) * 40000, truncated. atanTableInit reads the header and
+ * atanTable indexes the body and divides by 40000.0f.
+ * Why it is an object of its own: notes/matching/atantab.md.
+ */
 #include "common.h"
 
-/* A TEXT-LESS OBJECT: the arc-tangent table, vram 0x801DDE20..0x801E5838
- * (ROM 0xDEE20..0xE6838). It has no code, no .rodata and no .bss.
- * notes/LOW_DATA_TABLES.md has the evidence.
- *
- * A header of two halfwords, then the table: [0] is the number of entries
- * (15626, exactly the halfwords that follow), [1] the scale a ratio is
- * multiplied by to index it (125), and entry i is atan(i / 125) * 40000,
- * truncated (every entry, checked).
- * maths.c's atanTableInit reads the two header words, and
- * atanTable (atan) indexes the body at +4 and divides by 40000.0f;
- * nothing else reads it.
- *
- * Its own object for the reasons src/game/acostab.c gives: it starts on a
- * 16-byte boundary behind that table's padding, and the eight zero bytes
- * behind its last entry pad to the next object, the memory map at
- * 0x801E5840. No "$Revision:" pair. */
 u16 gAtanTable[2 + 15626] = {
     15626, 125,
     0x0000, 0x013F, 0x027F, 0x03BF, 0x04FF, 0x063F, 0x077E, 0x08BD, 0x09FC, 0x0B3B, 0x0C79, 0x0DB6,
