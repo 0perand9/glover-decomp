@@ -102,7 +102,7 @@ void func_80180A80(void) {
     debugControls();
     pauseMenuUpdate();
     cheatCodeDraw();
-    if (gCheatsOn & 0x20) {
+    if (gCheatsOn & CHEAT_BIT(CHEAT_CONTROL_BALL)) {
         func_8011BCB8();
     }
     if (gCamera.unk1A4 == 0 && gWorldFrozen == 0) {
@@ -294,7 +294,7 @@ static void debugControls(void) {
         lightTurnBy(&gLights, 0, -0.2f, 0.0f);
         lightTurnBy(&gLights, 1, -0.2f, 0.0f);
     }
-    if (gCheatsOn & 2) {
+    if (gCheatsOn & CHEAT_BIT(CHEAT_CALL_BALL)) {
         if (gPads[gPadPort].pressed[PAD_L] != 0) {
             if (playerHoldsBall() == 0) {
                 if (gBall.owner != (Plat *)&gPlayerActor) {

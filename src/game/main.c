@@ -1004,42 +1004,42 @@ static void gameLoop(s32 arg) {
         gInitials[2] = 0x41;
     }
 
-    gGameState[0].mode = 1;
+    gGameState[0].mode = GAME_MODE_MENU;
 
     while (1) {
         osRecvMesg(&gGameMesgQ, &msg, 1);
         textQueueReap();
 
         if (msg->code == SCHED_FRAME_MSG) {
-            if (gGameState[0].mode == 2) {
+            if (gGameState[0].mode == GAME_MODE_LEVEL_SELECT) {
                 levelSelect();
-            } else if (gGameState[0].mode == 1) {
+            } else if (gGameState[0].mode == GAME_MODE_MENU) {
                 doMenu();
-            } else if (gGameState[0].mode == 0xF) {
+            } else if (gGameState[0].mode == GAME_MODE_TIME_TRIAL) {
                 timeTrial();
             }
         }
 
         if (msg->code == SCHED_FRAME_MSG) {
             switch (gGameState[0].mode) {
-                case 2:
-                case 15:
+                case GAME_MODE_LEVEL_SELECT:
+                case GAME_MODE_TIME_TRIAL:
                     break;
-                case 1:
+                case GAME_MODE_MENU:
                     gUpdatedSinceDraw = 1;
                     D_801EC818 = 0;
                     gModeFrames++;
                     D_80201004++;
                     break;
-                case 5:
-                    if (!(gGameState[0].exitFlags & 1) && gGameState[0].level != 0x2F) {
+                case GAME_MODE_CUTSCENE:
+                    if (!(gGameState[0].exitFlags & 1) && gGameState[0].level != LEVEL_OUTRO) {
                         if (padABStartHeld(gPadPort) != 0 ||
                             (gActors.sentinel.next->anim != NULL && gActors.sentinel.next->anim->ended != 0)) {
-                            levelExitRequest(0xE, 1, 1);
+                            levelExitRequest(EXIT_SKIP_INTRO, 1, 1);
                         }
                     }
                     /* fallthrough */
-                case 4:
+                case GAME_MODE_LEVEL:
                     if (gModeFrames == 1) {
                         startDrawing("doPolu");
                     }
@@ -1057,22 +1057,22 @@ static void gameLoop(s32 arg) {
                     }
                     gMenuStep = 0;
                     break;
-                case 7:
+                case GAME_MODE_END_OF_LEVEL:
                     eolScn();
                     break;
-                case 8:
+                case GAME_MODE_NEXT_LEVEL:
                     nextLevelStart();
                     break;
-                case 9:
+                case GAME_MODE_END_OF_WORLD:
                     eowScn();
                     break;
-                case 10:
+                case GAME_MODE_TO_WAYROOM:
                     wayroomStart();
                     break;
-                case 13:
+                case GAME_MODE_ERROR:
                     errorScn();
                     break;
-                case 14:
+                case GAME_MODE_LANGUAGE:
                     gUpdatedSinceDraw = 1;
                     selLang();
                     break;
@@ -1168,7 +1168,7 @@ static void graphicsThread(s32 arg0) {
                     gDrawActive = 0;
                 }
             }
-            if (gGameState[0].level >= 0x2E) {
+            if (gGameState[0].level >= LEVEL_INTRO) {
                 if (gActors.sentinel.next->anim == NULL || gActors.sentinel.next->anim->ended == 0) {
                     gCamEye.pos = gCamColSphEye.unk00;
                     gCamera.lookAt.pos = gCamColSphLook.unk00;
@@ -1179,8 +1179,8 @@ static void graphicsThread(s32 arg0) {
             gViewEye[gFrameIndex] = gCamEye.pos;
             gViewAt[gFrameIndex] = gCamera.lookAt.pos;
             camFaceLookAt();
-            if (gGameState[0].mode != 1 && gGameState[0].mode != 2 && gModeFrames >= 0xB && gGameState[0].level >= 0x2E) {
-                if (gGameState[0].level == 0x28) {
+            if (gGameState[0].mode != GAME_MODE_MENU && gGameState[0].mode != GAME_MODE_LEVEL_SELECT && gModeFrames >= 0xB && gGameState[0].level >= LEVEL_INTRO) {
+                if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
                     jumpDistSq = 100000000.0f;
                 } else {
                     jumpDistSq = 2500.0f;
@@ -1224,7 +1224,7 @@ static void graphicsThread(s32 arg0) {
             }
             profStart(PROF_GRAPHICS, "GRAPHICS");
             gfxSetupView();
-            if (gGameState[0].mode == 2 || gGameState[0].mode == 0xF || gameModeHasWorld() != 0) {
+            if (gGameState[0].mode == GAME_MODE_LEVEL_SELECT || gGameState[0].mode == GAME_MODE_TIME_TRIAL || gameModeHasWorld() != 0) {
                 backdropPlaceAll();
             }
             backdropDrawAll();
@@ -1233,7 +1233,7 @@ static void graphicsThread(s32 arg0) {
             if (D_801EC7A7 != 0) {
                 goto swap;
             }
-            if (gGameState[0].mode != 0xD) {
+            if (gGameState[0].mode != GAME_MODE_ERROR) {
                 if (gWorldFrozen == 0 && gModeFrames >= 3) {
                     meshAnimateAll();
                 }
@@ -1425,7 +1425,7 @@ static void levelUpdate(void) {
         debrisUpdateAll();
         texAnimatePalettes();
         texBlur((u8 *)gTexRestart->pixels, gTexRestart->width, gTexRestart->height);
-        if (gGameState[0].level == 13) {
+        if (gGameState[0].level == LEVEL_ATLANTIS_BOSS) {
             texBlur((u8 *)gTexBubble->pixels, gTexBubble->width, gTexBubble->height);
         }
     }
@@ -1480,7 +1480,7 @@ static void levelUpdate(void) {
     profStart(PROF_MAIN, "Main");
     if (gWorldFrozen == 0) {
         if (gameModeHasWorld() != 0) {
-            if (gGameState[0].mode != 5) {
+            if (gGameState[0].mode != GAME_MODE_CUTSCENE) {
                 playerControls();
                 physicsLateUpdate();
                 ballUpdate();
