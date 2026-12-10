@@ -811,14 +811,3 @@ glabel sn_save_registers
     jr      $ra
      nop
 endlabel sn_save_registers
-
-/*
- * src/code_8010C920.c still calls three of these by their address names;
- * renaming them there is a C change, left for its own commit.
- */
-.globl func_8010D8D0
-.set func_8010D8D0, sn_install_vectors
-.globl func_8010D9B4
-.set func_8010D9B4, sn_get_sr
-.globl func_8010D9C0
-.set func_8010D9C0, sn_set_sr

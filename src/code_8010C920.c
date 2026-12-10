@@ -2,7 +2,8 @@
 #include "structs.h"
 
 /* SN SYSTEMS' PC FILE-SERVER CLIENT: vram [0x8010C920, 0x8010D860), 3904
- * bytes, 24 functions, -O2. The compiled half of what used to be asm/main.s.
+ * bytes, 24 functions, -O2. The compiled half of what used to be asm/main.s;
+ * the hand-written half is src/sn/exception.s.
  *
  * This was carried as "SN's host-comms and exception code, assembly in the
  * original". That holds only for [0x8010D860, 0x8010E0D0). Counted over whole
@@ -34,9 +35,9 @@
  * PCread(fd, buf, len), PCwrite(fd, buf, len), PClseek(fd, offset, mode);
  * the game's demo recorder calls PCopen/PCwrite/PCclose
  * (func_8010D4DC/func_8010D728/func_8010D5FC, src/code_80180A80.c).
- * func_8010D104 installs the hand-written vectors in asm/main.s and
- * func_8010D170 is the debugger's command loop that the exception stub there
- * enters.
+ * func_8010D104 installs the hand-written vectors (sn_install_vectors,
+ * src/sn/exception.s) and func_8010D170 is the debugger's command loop that
+ * sn_exception_handler there enters.
  *
  * All 24 functions are C and byte-exact. The object's .rodata is
  * func_8010D170's switch table, jtbl_80100040, the first nine words of
@@ -48,9 +49,9 @@
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
-extern u32 func_8010D9B4(void);
-extern void func_8010D9C0(u32 sr);
-extern void func_8010D8D0(void);
+extern u32 sn_get_sr(void);
+extern void sn_set_sr(u32 sr);
+extern void sn_install_vectors(void);
 extern volatile s32 D_801F5680;
 extern u8 D_801F5690[];
 extern u8 D_801F59B0;
@@ -62,14 +63,14 @@ extern s32 D_801F5808;
 extern MemRegion D_801E5840[];
 
 s32 func_8010C920(void) {
-    u32 sr = func_8010D9B4();
+    u32 sr = sn_get_sr();
 
-    func_8010D9C0(sr & ~1);
+    sn_set_sr(sr & ~1);
     return sr & 1;
 }
 
 void func_8010C958(s32 ie) {
-    func_8010D9C0(func_8010D9B4() | ie);
+    sn_set_sr(sn_get_sr() | ie);
 }
 
 void func_8010C988(u32 addr, u32 value) {
@@ -258,7 +259,7 @@ void func_8010CF54(s32 mode) {
 void func_8010D104(void) {
     s32 ie = func_8010C920();
 
-    func_8010D8D0();
+    sn_install_vectors();
     func_8010C988(0xB1FFFFF0, 0);
     func_8010C988(0xB1FFFFFC, 0);
     D_801F59B0 = 1;
@@ -266,8 +267,8 @@ void func_8010D104(void) {
     func_8010C958(ie);
 }
 
-/* The debugger's command loop, which the exception stub in asm/main.s
- * enters: wait for the host to post a command in the mailbox word at
+/* The debugger's command loop, which sn_exception_handler
+ * (src/sn/exception.s) enters: wait for the host to post a command in the mailbox word at
  * 0xB1FFFFF0, acknowledge it with 0x101 at 0xB1FFFFFC, wait for the host to
  * take the acknowledgement, and act on it. 2 means the host has gone away.
  * Commands 0x10..0x18. 0x10 is acknowledged and does nothing: the ROM's
@@ -309,7 +310,7 @@ void func_8010D170(void) {
             D_801F59B0 = 0;
             D_801F59B2 = 0;
             D_801F5808 &= ~1;
-            func_8010D9C0(func_8010D9B4() & ~1);
+            sn_set_sr(sn_get_sr() & ~1);
             break;
         case 0x13:
             D_801F59B2 = 0;
