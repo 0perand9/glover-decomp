@@ -44,7 +44,7 @@
  *
  * Verify with:  bash the two patches plus "make verify" -- run end to end, byte-identical
  * (that wrapper exists because the two #line switch-backs below name
- * build/src/libaudio/env.stripped.c, which is right for the real build but
+ * build/lib/libultra/src/libaudio/env.stripped.c, which is right for the real build but
  * makes gas refuse a scratch compile -- "file table slot 1 is already
  * occupied". It rewrites them to whatever it is compiling, then runs
  * whole.sh at 0x801C9300 and rod.sh at 0x8010C480. The .rodata comparison
@@ -180,7 +180,7 @@ Acmd *alEnvmixerPull(void *filter, s16 *outp, s32 outCount, s32 sampleOffset,
         assert(samples <= AL_MAX_RSP_SAMPLES);
 /* ...and back, before the next function's .ent re-announces a second file name
  * into the assembler's slot 1. */
-#line 63 "build/src/libaudio/env.stripped.c"
+#line 63 "build/lib/libultra/src/libaudio/env.stripped.c"
 
         switch (e->ctrlList->type) {
           case AL_FILTER_START_VOICE_ALT:
@@ -413,7 +413,7 @@ static Acmd *_pullSubFrame(void *filter, s16 *inp, s16 *outp, s32 outCount,
  * call's delay slot. */
 #line 367 "env.c"
     assert(source);
-#line 270 "build/src/libaudio/env.stripped.c"
+#line 270 "build/lib/libultra/src/libaudio/env.stripped.c"
 
     ptr = (*source->handler)(source, inp, outCount, sampleOffset, p);
 

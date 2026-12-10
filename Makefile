@@ -310,13 +310,6 @@ build/src/%.s.o: src/%.s
 	@mkdir -p $(dir $@)
 	$(CPP) -P -undef -x assembler-with-cpp -Iinclude -I$(dir $<) $< | $(AS) $(ASFLAGS) $(ASMACROS) -o $@ -
 
-# Where asm_processor writes the stripped copy cpp reads: build/<source>.stripped.c.
-# Five SDK sources name their own stripped copy in a #line that switches the
-# file name back after an assert's `#line N "env.c"` (cc1 writes it into the
-# assembler's file slot 1, which must not change name), and they name it at
-# the path it had before the libraries moved; lib/libultra/Makefile points
-# those five at that path. notes/LIBRARIES.md, "for the owner".
-STRIPPED = build/$*.stripped.c
 # C -> .s via the period cc1, then the move fixup, then assemble.
 # GCC 2.7 emits "move $d,$s"; the period assembler expanded that to addu while
 # GNU as expands it to or (0x00001821 vs 0x00001825). Without this rewrite every
@@ -327,8 +320,7 @@ STRIPPED = build/$*.stripped.c
 # on bytes the current tool would not produce.
 build/%.c.o: %.c tools/fixup_asm.py tools/asm_processor.py
 	@mkdir -p $(dir $@)
-	@mkdir -p $(dir $(STRIPPED))
-	$(PYTHON) tools/asm_processor.py strip $< $(STRIPPED)
+	$(PYTHON) tools/asm_processor.py strip $< build/$*.stripped.c
 	# -I$(dir $<) so a quoted include resolves against the ORIGINAL source
 	# directory. asm_processor strips into build/, so without it a library
 	# object's own private header (siint.h, piint.h -- the SDK keeps them
@@ -338,7 +330,7 @@ build/%.c.o: %.c tools/fixup_asm.py tools/asm_processor.py
 	# included, which the -include below reads back. Without it a header is
 	# not a prerequisite of anything: editing one rebuilt no object, and
 	# `make verify` then passed on objects compiled from the old header.
-	$(CPP) $(CPPFLAGS) $(INCLUDES) -I$(dir $<) -MMD -MP -MT $@ -MF build/$*.d $(STRIPPED) -o build/$*.i
+	$(CPP) $(CPPFLAGS) $(INCLUDES) -I$(dir $<) -MMD -MP -MT $@ -MF build/$*.d build/$*.stripped.c -o build/$*.i
 	$(CC1) build/$*.i -o build/$*.raw.s $(CC1FLAGS)
 	$(PYTHON) tools/fixup_asm.py $(FIXUPFLAGS) build/$*.raw.s build/$*.fixed.s
 	$(if $(COMM_IN_ORDER),$(COMM_IN_ORDER_CMD))

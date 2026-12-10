@@ -93,7 +93,7 @@ Acmd *alFxPull(void *filter, s16 *outp, s32 outCount, s32 sampleOffset, Acmd *p)
     assert(source);
 /* ...and back, so the next .ent re-announces the name the build is really
  * compiling. Only __FILE__ at the assert above reaches the output. */
-#line 67 "build/src/libaudio/reverb.stripped.c"
+#line 67 "build/lib/libultra/src/libaudio/reverb.stripped.c"
 
     ptr = (*source->handler)(source, outp, outCount, sampleOffset, p);
 

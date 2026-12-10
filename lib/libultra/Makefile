@@ -178,17 +178,6 @@ LIBULTRA_OBJS := $(LIBULTRA_SRCS:%=build/%.o)
 
 $(LIBULTRA_OBJS): INCLUDES := -Ilib/libultra/include
 
-# These five switch the file name back, after an assert's `#line N "env.c"`,
-# to their stripped copy's path as it was before the move
-# (`#line 63 "build/src/libaudio/env.stripped.c"`); the stripped copy has to
-# be at that path or gas refuses the second name in its file slot 1. The
-# source text is not changed on feat/libsplit (notes/LIBRARIES.md).
-build/lib/libultra/src/libaudio/env.c.o:         STRIPPED := build/src/libaudio/env.stripped.c
-build/lib/libultra/src/libaudio/reverb.c.o:      STRIPPED := build/src/libaudio/reverb.stripped.c
-build/lib/libultra/src/libaudio/save.c.o:        STRIPPED := build/src/libaudio/save.stripped.c
-build/lib/libultra/src/libaudio/synthesizer.c.o: STRIPPED := build/src/libaudio/synthesizer.stripped.c
-build/lib/libultra/src/sp/sprite.c.o:            STRIPPED := build/src/sp/sprite.stripped.c
-
 # --- per-object flags --------------------------------------------------------
 # Target-specific, so the LATER of two assignments to one object wins: the
 # order below is load-bearing (see rotate.c).

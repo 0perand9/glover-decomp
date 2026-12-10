@@ -302,7 +302,7 @@ static s32 __nextSampleTime(ALSynth *drvr, ALPlayer **client)
 /* ...and back again, before alSynDelete's .ent re-announces a second file name
  * into the assembler's slot 1. Only __FILE__'s value at the assert above
  * reaches the output; the .file directives themselves contribute no bytes. */
-#line 194 "build/src/libaudio/synthesizer.stripped.c"
+#line 194 "build/lib/libultra/src/libaudio/synthesizer.stripped.c"
 
     *client = 0;
 

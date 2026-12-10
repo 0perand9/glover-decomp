@@ -1209,7 +1209,7 @@ Gfx *spDraw(Sprite *sp) {
     assert((gl - ogl) < sp->ndisplist);
     /* `lw $v1,0x30 / addu $v0,$t8,$zero / sw $v1,0x3C($s1)` (0x801CE1E4-EC):
      * a full-word store -- rsp_dl_next is a Gfx*, not a u16. */
-#line 718 "build/src/sp/sprite.stripped.c"
+#line 718 "build/lib/libultra/src/sp/sprite.stripped.c"
     sp->rsp_dl_next = gl;
     return dl_start;
 }

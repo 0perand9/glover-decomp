@@ -980,11 +980,10 @@ functions", has the mechanisms.
   per-file flag they add to the top-level Makefile for a library object
   belongs in that library's `lib/<name>/Makefile` now, under the new path;
   a layout line names the archive member (notes/LIBRARIES.md).
-- **Five SDK sources switch `#line` back to `build/src/<lib>/<x>.stripped.c`**
-  (env.c, reverb.c, save.c, synthesizer.c, sprite.c): their stripped copy is
-  kept at that path (`STRIPPED` in lib/libultra/Makefile). A new file of the
-  kind should switch back to its own path, or the owner may rule the five
-  respelled (notes/LIBRARIES.md).
+- **A `#line` that switches the file name back names the stripped copy's
+  build path** (env.c, reverb.c, save.c, synthesizer.c, sprite.c:
+  `#line 63 "build/lib/libultra/src/libaudio/env.stripped.c"`): gas's file
+  slot 1 must keep one name. Moving such a file means respelling it.
 - **`make verify` does not read `asm/` any more** (2026-12-10): the link is
   `linker_scripts/rom.ld` over tracked source. A `glover.yaml` change only
   changes what `make split` disassembles; mirror it in the layout and run
