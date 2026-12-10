@@ -163,46 +163,46 @@ extern f32  sqrtf(f32 x);
  * layout. Every one is read by this object only, each group by one function.
  *
  * nmeUpdateCannon. */
-f32 D_801F01B0 = 0.96f;
-f32 D_801F01B4 = 0.1f;
+static f32 D_801F01B0 = 0.96f;
+static f32 D_801F01B4 = 0.1f;
 /* nmeUpdateRobes. */
-s16 D_801F01B8 = 1;
-s16 D_801F01BA = 1;
-s16 D_801F01BC = 120;
-s16 D_801F01BE = 20;
-f32 D_801F01C0 = 3.0f;
+static s16 D_801F01B8 = 1;
+static s16 D_801F01BA = 1;
+static s16 D_801F01BC = 120;
+static s16 D_801F01BE = 20;
+static f32 D_801F01C0 = 3.0f;
 /* nmeUpdateRobot. */
-f32 D_801F01C4 = 1000.0f;
-s32 D_801F01C8 = 0;
-s32 D_801F01CC = 0;
+static f32 D_801F01C4 = 1000.0f;
+static s32 D_801F01C8 = 0;
+static s32 D_801F01CC = 0;
 /* nmeUpdateSpank. */
-f32 D_801F01D0 = 4.0f;
-f32 D_801F01D4 = 0.2f;
-f32 D_801F01D8 = 150.0f;
-f32 D_801F01DC = 65.0f;
-f32 D_801F01E0 = 6.0f;
-f32 D_801F01E4 = 8.0f;
-f32 D_801F01E8 = -10.0f;
+static f32 D_801F01D0 = 4.0f;
+static f32 D_801F01D4 = 0.2f;
+static f32 D_801F01D8 = 150.0f;
+static f32 D_801F01DC = 65.0f;
+static f32 D_801F01E0 = 6.0f;
+static f32 D_801F01E4 = 8.0f;
+static f32 D_801F01E8 = -10.0f;
 /* nmeUpdateBabySpk. */
-f32 D_801F01EC = 130.0f;
+static f32 D_801F01EC = 130.0f;
 /* nmeUpdateEvilGlove (D_801F0204, D_801F0208 too, below). */
-f32 D_801F01F0 = 900.0f;
-f32 D_801F01F4 = 0.001f;
-s32 D_801F01F8 = 100;
+static f32 D_801F01F0 = 900.0f;
+static f32 D_801F01F4 = 0.001f;
+static s32 D_801F01F8 = 100;
 /* func_801A5EDC. */
-f32 D_801F01FC = 20.0f;
-f32 D_801F0200 = -4.0f;
-f32 D_801F0204 = 0.05f;
-s32 D_801F0208 = 0;
+static f32 D_801F01FC = 20.0f;
+static f32 D_801F0200 = -4.0f;
+static f32 D_801F0204 = 0.05f;
+static s32 D_801F0208 = 0;
 /* nmeUpdateEvilRobot: five colours for its exhaust (the same five triples as
  * src/game/worldobj.c's weather, a copy of its own), then three words. */
-u8 D_801F020C[5][3] = {
+static u8 D_801F020C[5][3] = {
     { 0xFD, 0xAD, 0x29 }, { 0xFF, 0xD2, 0x05 }, { 0xFE, 0x8D, 0x1E },
     { 0xFB, 0xE3, 0x15 }, { 0xFF, 0x6A, 0x11 },
 };
-s32 D_801F021C = 360;
-s32 D_801F0220 = 0;
-f32 D_801F0224 = 0.0f;
+static s32 D_801F021C = 360;
+static s32 D_801F0220 = 0;
+static f32 D_801F0224 = 0.0f;
 /* The hub chickens' frame counts, one per chicken (1, 5, 15), indexed by
  * nmeHubChickIndex() in nmeUpdateHubChicken. NOT DEFINED HERE: the three halfwords
  * end at 0x801F022E and the two bytes behind them are fill ("ar"), so the
@@ -234,11 +234,14 @@ extern Camera gCamera;
 /* THIS OBJECT'S UNINITIALISED VARIABLES: its .bss, vram [0x8029F110,
  * 0x8029F164), in the order they are defined here (first declarations;
  * COMM_IN_ORDER keeps it; include/nmetype.h declares none of them).
- * Alignment (notes/BSS_ALIGNMENT.md) decides two things:
- *  - D_8029F124 is STATIC. A Vec3f[2] is 0x18 bytes; as a global it would be
+ * All but one are static; alignment (notes/BSS_ALIGNMENT.md) decides three
+ * things:
+ *  - D_8029F124 MUST be static. A Vec3f[2] is 0x18 bytes; as a global it would be
  *    on 8 (gas's ladder) and sit at 0x8029F128, as a static on 4 (the
  *    largest power of two dividing 0x18, at most 4) and sit at 0x8029F124,
  *    where the ROM has it, right behind the 4-byte pointer.
+ *  - D_8029F144 MUST be global: a three-byte global is on 2 and sits at
+ *    0x8029F144; as a static (on 1) it sits at 0x8029F143 (measured).
  *  - one byte at 0x8029F147 that nothing references: the byte at 0x8029F148
  *    would otherwise land at 0x8029F147 (a one-byte variable has no
  *    alignment), directly behind D_8029F144[3]. Defined as a byte of its own,
@@ -248,29 +251,29 @@ extern Camera gCamera;
  * and three times in one block (lw / addiu / sw of 0x8029F13C at 0x801A2EC0),
  * which is a scalar global's addressing and not a member's; the two vectors
  * are indexed off their own symbol (0x801A2C94, 0x801A30B8). */
-s32    D_8029F110;      /* the dying sound has been started */
-s32    D_8029F114;      /* the animation-4 sound is running */
-s32    D_8029F118;
-s32    D_8029F11C;      /* effects spawned in animation 2 */
-Actor *D_8029F120;      /* level 0x12: the actor of kind 0x3F */
+static s32    D_8029F110;      /* the dying sound has been started */
+static s32    D_8029F114;      /* the animation-4 sound is running */
+static s32    D_8029F118;
+static s32    D_8029F11C;      /* effects spawned in animation 2 */
+static Actor *D_8029F120;      /* level 0x12: the actor of kind 0x3F */
 static Vec3f D_8029F124[2]; /* level 0x28: its last two positions, D_801F0208 the newer */
-s32    D_8029F13C;      /* level 0x28: a countdown from 0x4E */
+static s32    D_8029F13C;      /* level 0x28: a countdown from 0x4E */
 /* nmeUpdateEvilRobot's own state.  The two byte arrays are indexed off their own
  * symbols (0x801A4C28, 0x801A4E94) and their elements reached through a
  * register where one is read and written (la at 0x801A4628, 0x801A4678); the
  * words are absolute everywhere.  Three elements each is the loop's bound
  * (slti 3 at 0x801A4D40); the byte behind each is not touched. */
-u8  D_8029F140[3];   /* what each of its three parts can still take (3 to start) */
+static u8  D_8029F140[3];   /* what each of its three parts can still take (3 to start) */
 u8  D_8029F144[3];   /* frames before each can be hit again */
 /* UNKNOWN: see the head of this block. */
-u8  D_8029F147;
-u8  D_8029F148;      /* the counter of the loop over its two arms, a global */
-s32 D_8029F14C;      /* frames, for the bob; zeroed at each descent */
-s32 D_8029F150;
-s32 D_8029F154;      /* the frame it last fired on */
-s32 D_8029F158;
-SpanList *D_8029F15C;
-s32 D_8029F160;
+static u8  D_8029F147;
+static u8  D_8029F148;      /* the counter of the loop over its two arms, a global */
+static s32 D_8029F14C;      /* frames, for the bob; zeroed at each descent */
+static s32 D_8029F150;
+static s32 D_8029F154;      /* the frame it last fired on */
+static s32 D_8029F158;
+static SpanList *D_8029F15C;
+static s32 D_8029F160;
 extern s16   D_801F0228[];
 /* The controller state, one record a port (defined in src/game/input.c;
  * the header leaves it to each file, see include/nmetype.h on the .bss rule). */
@@ -286,6 +289,7 @@ extern Row44 D_801F21DC[];
 extern s32  sprintf(void *buf, void *fmt, ...);
 extern s32  crcString(u8 *name);
 extern SpanList *mdlFindNode(void *arg0, s32 arg1);
+static void func_801A28AC(void);
 
 /*
  * nmeUpdateSwish - FULL MATCH (423/423 words, modulo relocs), first function
@@ -2952,7 +2956,7 @@ void nmeUpdateBabySpk(Nme *o) {
  * its own walking pointer ($s1).  That is the array-form/pointer-form split in
  * tools/MATCHING_GUIDE.md -- writing gNmes[i] for the fields and taking
  * &gNmes[i] for the calls gives exactly the ROM's pair. */
-void func_801A28AC(void) {
+static void func_801A28AC(void) {
     s32 i;
 
     for (i = 1; i < 3; i++) {
@@ -3006,7 +3010,7 @@ extern f32 gGravity;
 void powerUpLoadModel(Actor *a, s32 kind, f32 scale);
 /* Defined lower in this file; both take or return what default promotions
  * would change. */
-void func_801A5EDC(Nme *o, Vec3f *vel);
+static void func_801A5EDC(Nme *o, Vec3f *vel);
 
 /* The frame of the boss type that six levels share (0xD, 0xE, 0x12, 0x17,
  * 0x21, 0x26 in the switch at the end) and of the set pieces of three more:
@@ -3935,7 +3939,7 @@ void nmeUpdateEvilRobot(Nme *o) {
  * The jitter is a float variable ($f6, converted once and added three
  * times); the first two sizes are signed (a bare trunc.w.s), the third
  * unsigned (cc1's compare against 2147483648.0f, pooled once per block). */
-void func_801A5EDC(Nme *o, Vec3f *vel) {
+static void func_801A5EDC(Nme *o, Vec3f *vel) {
     Vec3f sp18;
     Pcl *p;
     f32 r;

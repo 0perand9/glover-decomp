@@ -1026,7 +1026,7 @@
 ".rodata": "1 2 8ac 16 b2479e16d94484df",
 ".text": "1 6 be84 16 f3443a2d57996aca"
 },
-"symbols": "81 820a98cfc28137bc"
+"symbols": "35 00cc8768a490a7fc"
 },
 "build/src/game/objbank.c.o": {
 "functions": {
