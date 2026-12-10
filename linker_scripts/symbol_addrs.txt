@@ -1946,3 +1946,4 @@ gAtanMax = 0x80284DB6; // defined:True
 gSnDelayCount = 0x801F5680; // defined:True
 gAudioHeap = 0x8002DC90;
 gAudioBankData = 0x80077070;
+firstTime = 0x801F4184;

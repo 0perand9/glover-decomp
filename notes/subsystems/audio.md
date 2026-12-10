@@ -18,6 +18,14 @@ The sequencer is not libaudio's alSeqp/alCSPlayer: it drives alSyn* voices
 directly from its own byte streams. libaudio below it is the SDK's
 (src/libaudio).
 
+## Headers (refactor step 2)
+
+include/sequencer.h (the sequencer's API, SND_MASK_*, SND_PRIO_DEFAULT,
+gSndFlags), include/synth.h (synInit, fxSelect, FX_* settings),
+include/audiomgr.h (AMConfig, amCreateAudioMgr, gAudioGlobals), include/sound.h.
+The IDO files include them; the game's files still declare the sequencer's
+functions themselves (some as void). Matching notes: notes/matching/.
+
 ## Main records
 
 - **SeqTrack** (gSndTracks[gSndNumTracks], 24, one ALVoice each in
@@ -94,8 +102,9 @@ sndLoadBank(gMusicBank) against the samples at 0xB04E3EE0.
 
 D_801EF494/D_801EF894 (the two cue tables; which scene each belongs to is
 flow's to say), D_80290414 (four unreferenced bytes), AmbSnd.unk4A (stored,
-never read), SndConfig.unk2C, the static D_801F4184 in amHandleDoneMsg
-(the sample's firstTime), the ROM-address symbols of the songs and banks.
+never read), SndConfig.unk2C, the ROM-address symbols of the songs and banks.
+(amHandleDoneMsg's static is `firstTime` since refactor step 2, the
+sample's name; sfxdata.c's streams are `sSfxStreamNNN` by sound number.)
 
 ## Requests and notes for others
 

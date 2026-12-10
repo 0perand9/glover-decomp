@@ -1,55 +1,62 @@
+/*
+ * sequencer.c: the sound player. It plays songs and sound effects from byte
+ * streams on its own tracks, one synthesizer voice each, and is the
+ * synthesizer's player: sndTick, once per field, runs the request ring and
+ * steps every track.
+ *
+ * Main records: SeqTrack (a playing stream: its clock, note, envelope, side
+ * streams for volume and bend, loop stack), SeqSong (a song file, relocated
+ * in place the first time it plays), SeqBank (the instruments' wave tables,
+ * keys and tunes).
+ *
+ * Entry points (include/sequencer.h): sndInit; sndPlaySongBank and
+ * sndStartSound start a song or a sound and return a handle, which sndStop,
+ * sndSetVolume, sndSetPan, sndSetPitch, sndSetTempo and sndSetFxMix take.
+ * Requests from other threads (sndPause, sndResume, sndPostFx) go through
+ * the ring that sndTick drains. sndPlaySoundBank, sndStartSoundBank,
+ * sndGetBank, sndPause and sndSetSongFx are not called by the game.
+ *
+ * A stream byte below 0x80 is a note (NOTE_REST a rest); 0x80 + n runs
+ * gSndOps[n] (notes/subsystems/audio.md, "Event bytes").
+ *
+ * Built by IDO 7.1 -O2 -mips2 (notes/IDO_AUDIO.md). Matching notes:
+ * notes/matching/sequencer.md.
+ */
 #include "common.h"
 #include "libaudio/synthInternals.h"
 #include "audiomgr.h"
-
-/* IDO-COMPILED AUDIO OBJECT 1 of 3: vram [0x801BF800, 0x801C2C10), 93
- * functions in [0x801BF800, 0x801C2C08) and then IDO's own padding of .text
- * to a multiple of 16 bytes.
- *
- * Until 2026-12-09 these bytes were the tail of asm/main1f2.s and were counted
- * as RSP microcode. They are CPU code, and NOT the game's compiler's: see the
- * glover.yaml comment on this segment and notes/FUNCTION_REGIONS.md for the
- * counts (`or` moves, home-slot stores of unused arguments in leaf
- * functions, 0 `addu` moves where every SN-built object has them).
- *
- * What it is: a music sequencer. The first 43 functions are leaf event
- * handlers, each taking (state, stream pointer) and returning the advanced
- * stream pointer; their addresses are the table at 0x801F40C0 (the end of
- * this file), which sndStepTrack indexes and calls through `jalr`. The
- * stream is read a byte at a time with MIDI-style variable-length numbers
- * (the `andi 0x80` continuation test in sndOpInstrument). sndInit is its
- * initialiser (alHeapInit, alHeapDBAlloc, alSynAllocVoice, alSynAddPlayer,
- * and the audio-manager constructor amCreateAudioMgr in the next object);
- * sndTick is the synthesizer player's tick and sndStepTrack steps one
- * track. sndPlaySong starts a song (relocating its offset tables in place
- * the first time), sndStartSound/sndPlaySound a sound effect; the
- * sndStopAll..sndGetBank group are the per-song controls; requests
- * from other threads go through the ring in sndMsgPost/sndMsgProcess.
- * .rodata 0x8010C170..0x8010C200, .data 0x801F40C0..0x801F4170 (the handler
- * table) and .bss 0x802AB010..0x802AB090 are this object's own.
- *
- * The count loops over the track array are spelt `while (i < n) { i++; ...`
- * where the ROM requires it: that is the form whose counter is live in $v0
- * from before the bounds load (sndIsPlaying 21/21, 14/21 as a `for`).
- *
- * In sndCountPlaying, sndSetVolume and sndSetPan `i = 0; tr = ...;` share
- * a line, and that is what the ROM records: IDO's as1 does not move an
- * instruction across a source-line boundary (the .loc it carries), and only
- * with both on one line does it schedule the track-base load ahead of the
- * counter's `move $v0,$zero`, as the ROM has. Measured: the same function
- * with that one line break and nothing else changed swaps the two
- * instructions (26/28 against 28/28).
- *
- * Still GLOBAL_ASM (near-miss notes in notes/nearmiss/ido_audio/):
- *   none: every function in this file is C.
- *
- * Built by IDO 7.1 -O2 -mips2 (Makefile, IDO_TUS; notes/IDO_AUDIO.md).
- */
+#include "sequencer.h"
+#include "synth.h"
 
 #define PI 3.1415926
 
 #define TRUE 1
 #define FALSE 0
+
+/* SeqTrack.flags: held (sndPause; sndResume releases it). sndTick skips a
+ * held track and sndStop ends it at once. */
+#define TRACK_PAUSED 1
+/* SeqTrack.fadeLeft when the track is not fading out. */
+#define FADE_NONE (-1)
+/* SeqTrack.duration of a note held until the track is stopped: sndTick does
+ * not step the track and the envelope never reaches its release. */
+#define DURATION_HOLD 0x7FFF
+/* The note number of a rest. */
+#define NOTE_REST 0x60
+/* SeqTrack.envPhase; past ENV_RELEASE the envelope is done. */
+#define ENV_ATTACK  1
+#define ENV_DECAY   2
+#define ENV_SUSTAIN 3
+#define ENV_RELEASE 4
+/* SeqBank.flags: relocated in place (sndBankInit). */
+#define BANK_RELOCATED 0x80000000
+/* A stream byte at or above this runs gSndOps[byte & 0x7F]. */
+#define SND_OP_FIRST 0x80
+
+/* SndMsg.type: the requests sndTick runs for other threads. */
+#define SND_MSG_PAUSE  0
+#define SND_MSG_RESUME 1
+#define SND_MSG_FX     2
 
 typedef struct SeqTrack {
     /* 0x000 */ u32 flags;
@@ -172,7 +179,7 @@ typedef struct {
     /* 0x04 */ s32 arg;
 } SndMsg;
 
-typedef struct {
+typedef struct SeqBank {
     /* 0x00 */ u8 pad00[0x10];
     /* 0x10 */ u32 flags;
     /* 0x14 */ u8 pad14[0x20 - 0x14];
@@ -183,8 +190,6 @@ typedef struct {
 } SeqBank;
 
 typedef SeqSong SeqSongHdr;
-
-extern ALGlobals gAudioGlobals;
 
 ALPlayer gSndPlayer;
 ALHeap gSndHeap;
@@ -212,7 +217,7 @@ SndMsg *gSndMsgs;
 extern f32 sinf(f32);
 f32 sndExp2(f32 x);
 
-typedef struct {
+typedef struct SndConfig {
     /* 0x00 */ s32 flags;
     /* 0x04 */ s32 numTracks;
     /* 0x08 */ void *sched;
@@ -234,8 +239,6 @@ typedef struct {
 } SndConfig;
 
 extern s32 osTvType;
-extern void amCreateAudioMgr(void *sched, ALSynConfig *c, s32 pri, AMConfig *amc, s32 numBuffers, s32 bufferLength, s32 rate);
-void sndSetMasterVolume(s32 mask, s32 vol);
 void sndMemSet(u8 *dst, u8 value, s32 n);
 void sndMsgInit(s32 n);
 s32 sndTick(void *player);
@@ -256,15 +259,13 @@ u8 *sndOpEnd(SeqTrack *t, u8 *p);
 
 
 s32 sndRand(s32 n);
-extern s32 fxSelect(s32);
 u8 *sndOpEnvelope(SeqTrack *t, u8 *p);
-s32 sndStartSound(s32 id, s32 arg1, s32 arg2, s32 any, s32 prio);
 s32 sndPlaySong(SeqSongHdr *song);
 s32 sndPlaySound(s32 id);
-s32 sndPostFx(s32 arg);
+s32 sndPostFx(s32 fx);
 void sndMsgHandle(SndMsg *msg);
 s32 sndMsgPost(SndMsg *msg);
-s32 sndTrackStartSound(SeqTrack *t, s32 id, s32 arg1, s32 arg2, s32 prio);
+s32 sndTrackStartSound(SeqTrack *t, s32 id, s32 vol, s32 pan, s32 prio);
 void sndTrackReset(SeqTrack *t);
 void sndBankInit(SeqBank *bank, u8 *base);
 void sndRelocate(void *table, u32 base, s32 n);
@@ -676,12 +677,12 @@ s32 sndInit(SndConfig *c) {
     syn.fxType = AL_FX_BIGROOM;
     syn.outputRate = 0;
     syn.heap = &gSndHeap;
-    gSndFx = 2;
+    gSndFx = FX_BIGROOM;
     amc.outputRate = c->outputRate;
     amc.framesPerField = c->framesPerField;
     amc.maxACMDSize = c->maxACMDSize;
     amCreateAudioMgr(c->sched, &syn, c->pri, &amc, c->numDMABuffers, c->dmaBufferLength, gSndFieldRate);
-    sndSetMasterVolume(3, 0x7FFF);
+    sndSetMasterVolume(SND_MASK_SOUNDS | SND_MASK_MUSIC, 0x7FFF);
     gSndNextHandle = 1;
     gSndRandState = 0x12345678;
     gSndPlayer.next = NULL;
@@ -700,10 +701,10 @@ s32 sndInit(SndConfig *c) {
 }
 
 void sndSetMasterVolume(s32 mask, s32 vol) {
-    if (mask & 1) {
+    if (mask & SND_MASK_SOUNDS) {
         gSndSoundVol = vol;
     }
-    if (mask & 2) {
+    if (mask & SND_MASK_MUSIC) {
         gSndMusicVol = vol;
     }
 }
@@ -727,7 +728,7 @@ s32 sndPlaySong(SeqSongHdr *song) {
         }
         tr = &gSndTracks[sndAllocTrack(song, i)];
         sndTrackReset(tr);
-        tr->flags |= 1;
+        tr->flags |= TRACK_PAUSED;
         tr->song = song;
         tr->volStream = tr->volStreamStart = song->volStreams[i];
         tr->bendStream = tr->bendStreamStart = song->bendStreams[i];
@@ -740,7 +741,7 @@ s32 sndPlaySong(SeqSongHdr *song) {
 
 s32 sndPlaySound(s32 id) {
     SeqTrack *tr = gSndTracks;
-    SeqTrack *oldest;
+    SeqTrack *lowest;
     s32 i = 0;
     s32 min;
     s32 prio = gSndSoundPrios[id];
@@ -753,23 +754,23 @@ s32 sndPlaySound(s32 id) {
         }
         if (tr->sound && tr->prio < min) {
             min = tr->prio;
-            oldest = tr;
+            lowest = tr;
         }
         tr++;
     }
     if (min < prio) {
-        return sndTrackStartSound(oldest, id, 0x80, 0x80, prio);
+        return sndTrackStartSound(lowest, id, 0x80, 0x80, prio);
     }
     return 0;
 }
 
-s32 sndStartSound(s32 id, s32 arg1, s32 arg2, s32 any, s32 prio) {
+s32 sndStartSound(s32 id, s32 vol, s32 pan, s32 any, s32 prio) {
     s32 i;
-    SeqTrack *oldest;
+    SeqTrack *lowest;
     SeqTrack *tr;
     s32 min;
 
-    if (prio == -1) {
+    if (prio == SND_PRIO_DEFAULT) {
         prio = gSndSoundPrios[id];
     }
     if (any) {
@@ -778,7 +779,7 @@ s32 sndStartSound(s32 id, s32 arg1, s32 arg2, s32 any, s32 prio) {
         while (i < gSndNumTracks) {
             i++;
             if (id == tr->sound) {
-                return sndTrackStartSound(tr, id, arg1, arg2, prio);
+                return sndTrackStartSound(tr, id, vol, pan, prio);
             }
             tr++;
         }
@@ -789,16 +790,16 @@ s32 sndStartSound(s32 id, s32 arg1, s32 arg2, s32 any, s32 prio) {
     while (i < gSndNumTracks) {
         i++;
         if (tr->pc == 0) {
-            return sndTrackStartSound(tr, id, arg1, arg2, prio);
+            return sndTrackStartSound(tr, id, vol, pan, prio);
         }
         if (tr->sound && tr->prio < min) {
             min = tr->prio;
-            oldest = tr;
+            lowest = tr;
         }
         tr++;
     }
     if (min < prio) {
-        return sndTrackStartSound(oldest, id, arg1, arg2, prio);
+        return sndTrackStartSound(lowest, id, vol, pan, prio);
     }
     return 0;
 }
@@ -809,12 +810,12 @@ void sndStopAll(s32 mask, s32 time) {
     s32 t = time ? time : 1;
 
     for (i = 0, tr = gSndTracks; i < gSndNumTracks; i++, tr++) {
-        if ((tr->sound && (mask & 1)) || (!tr->sound && (mask & 2))) {
-            if (tr->pc && tr->fadeLeft == -1) {
-                if (tr->flags & 1) {
+        if ((tr->sound && (mask & SND_MASK_SOUNDS)) || (!tr->sound && (mask & SND_MASK_MUSIC))) {
+            if (tr->pc && tr->fadeLeft == FADE_NONE) {
+                if (tr->flags & TRACK_PAUSED) {
                     tr->fadeLen = 1;
                     tr->fadeLeft = 0;
-                    tr->flags &= ~1;
+                    tr->flags &= ~TRACK_PAUSED;
                 } else {
                     tr->fadeLen = t;
                     tr->fadeLeft = time;
@@ -824,6 +825,8 @@ void sndStopAll(s32 mask, s32 time) {
     }
 }
 
+/* `i = 0; tr = gSndTracks;` on one line: owner ruling 2026-12-09
+ * (notes/matching/sequencer.md). */
 s32 sndCountPlaying(s32 mask) {
     s32 i, n;
     SeqTrack *tr;
@@ -833,7 +836,7 @@ s32 sndCountPlaying(s32 mask) {
     while (i < gSndNumTracks) {
         i++;
         if (tr->pc) {
-            if ((tr->sound && (mask & 1)) || (!tr->sound && (mask & 2))) {
+            if ((tr->sound && (mask & SND_MASK_SOUNDS)) || (!tr->sound && (mask & SND_MASK_MUSIC))) {
                 n++;
             }
         }
@@ -857,11 +860,11 @@ s32 sndStop(s32 id, s32 time) {
     n = 0;
     while (i < gSndNumTracks) {
         i++;
-        if (id == tr->handle && tr->fadeLeft == -1) {
-            if (tr->flags & 1) {
+        if (id == tr->handle && tr->fadeLeft == FADE_NONE) {
+            if (tr->flags & TRACK_PAUSED) {
                 tr->fadeLen = 1;
                 tr->fadeLeft = 0;
-                tr->flags &= ~1;
+                tr->flags &= ~TRACK_PAUSED;
             } else {
                 tr->fadeLen = t;
                 tr->fadeLeft = time;
@@ -893,6 +896,8 @@ s32 sndIsPlaying(s32 id) {
     return n;
 }
 
+/* `i = 0; tr = gSndTracks;` on one line: owner ruling 2026-12-09
+ * (notes/matching/sequencer.md). */
 s32 sndSetVolume(s32 id, s32 value) {
     s32 i, n;
     SeqTrack *tr;
@@ -913,6 +918,8 @@ s32 sndSetVolume(s32 id, s32 value) {
     return n;
 }
 
+/* `i = 0; tr = gSndTracks;` on one line: owner ruling 2026-12-09
+ * (notes/matching/sequencer.md). */
 s32 sndSetPan(s32 id, s32 value) {
     s32 i, n;
     SeqTrack *tr;
@@ -1016,7 +1023,7 @@ void sndLoadBank(SeqBank *bank, u8 *table) {
 s32 sndPlaySongBank(SeqBank *bank, SeqSongHdr *song) {
     s32 id;
 
-    if (bank && (bank->flags & 0x80000000)) {
+    if (bank && (bank->flags & BANK_RELOCATED)) {
         gSndBank = bank;
     }
     id = sndPlaySong(song);
@@ -1027,7 +1034,7 @@ s32 sndPlaySongBank(SeqBank *bank, SeqSongHdr *song) {
 s32 sndPlaySoundBank(SeqBank *bank, s32 sound) {
     s32 id;
 
-    if (bank && (bank->flags & 0x80000000)) {
+    if (bank && (bank->flags & BANK_RELOCATED)) {
         gSndBank = bank;
     }
     id = sndPlaySound(sound);
@@ -1035,13 +1042,13 @@ s32 sndPlaySoundBank(SeqBank *bank, s32 sound) {
     return id;
 }
 
-s32 sndStartSoundBank(SeqBank *bank, s32 sound, s32 arg1, s32 arg2, s32 any, s32 prio) {
+s32 sndStartSoundBank(SeqBank *bank, s32 sound, s32 vol, s32 pan, s32 any, s32 prio) {
     s32 id;
 
-    if (bank && (bank->flags & 0x80000000)) {
+    if (bank && (bank->flags & BANK_RELOCATED)) {
         gSndBank = bank;
     }
-    id = sndStartSound(sound, arg1, arg2, any, prio);
+    id = sndStartSound(sound, vol, pan, any, prio);
     gSndBank = gSndDefaultBank;
     return id;
 }
@@ -1068,7 +1075,7 @@ s32 sndGetBank(s32 id) {
 s32 sndPause(s32 id) {
     SndMsg msg;
 
-    msg.type = 0;
+    msg.type = SND_MSG_PAUSE;
     msg.arg = id;
     return sndMsgPost(&msg);
 }
@@ -1076,28 +1083,28 @@ s32 sndPause(s32 id) {
 s32 sndResume(s32 id) {
     SndMsg msg;
 
-    msg.type = 1;
+    msg.type = SND_MSG_RESUME;
     msg.arg = id;
     return sndMsgPost(&msg);
 }
 
-s32 sndPostFx(s32 arg) {
+s32 sndPostFx(s32 fx) {
     SndMsg msg;
 
-    msg.type = 2;
-    msg.arg = arg;
-    gSndFx = arg;
+    msg.type = SND_MSG_FX;
+    msg.arg = fx;
+    gSndFx = fx;
     return sndMsgPost(&msg);
 }
 
-s32 sndSetSongFx(s32 arg) {
+s32 sndSetSongFx(s32 on) {
     s32 ok = TRUE;
 
-    if (!arg) {
+    if (!on) {
         ok = sndPostFx(gSndFx);
     }
     if (ok) {
-        gSndSongFx = arg;
+        gSndSongFx = on;
     }
     return ok;
 }
@@ -1126,13 +1133,13 @@ void sndMsgProcess(void) {
 
 void sndMsgHandle(SndMsg *msg) {
     switch (msg->type) {
-        case 0:
-            sndSetFlags(msg->arg, -2, 1);
+        case SND_MSG_PAUSE:
+            sndSetFlags(msg->arg, ~TRACK_PAUSED, TRACK_PAUSED);
             break;
-        case 1:
-            sndSetFlags(msg->arg, -2, 0);
+        case SND_MSG_RESUME:
+            sndSetFlags(msg->arg, ~TRACK_PAUSED, 0);
             break;
-        case 2:
+        case SND_MSG_FX:
             fxSelect(msg->arg);
             break;
     }
@@ -1156,14 +1163,14 @@ s32 sndTick(void *player) {
 
     sndMsgProcess();
     for (i = 0, tr = gSndTracks; i < gSndNumTracks; i++, tr++) {
-        if (tr->pc == NULL || (tr->flags & 1)) {
+        if (tr->pc == NULL || (tr->flags & TRACK_PAUSED)) {
             continue;
         }
         if (tr->pendingWave) {
             sndStartVoice(tr, i);
         }
         tr->time += tr->tempo;
-        if (tr->duration != 0x7FFF) {
+        if (tr->duration != DURATION_HOLD) {
             while (tr->nextTime < tr->time && tr->pc) {
                 sndStepTrack(tr, i);
             }
@@ -1177,7 +1184,7 @@ s32 sndTick(void *player) {
         if (tr->bendStream && tr->bendTime < tr->time) {
             sndBendStreamStep(tr);
         }
-        if (tr->fadeLeft != -1 && --tr->fadeLeft == -1) {
+        if (tr->fadeLeft != FADE_NONE && --tr->fadeLeft == FADE_NONE) {
             tr->pc = sndOpEnd(tr, NULL);
             if (tr->voiceOn) {
                 tr->voiceOn = 0;
@@ -1220,7 +1227,7 @@ void sndStepTrack(SeqTrack *t, s32 voice) {
 
     if (p != NULL) {
         cmd = *p;
-        while (cmd >= 0x80) {
+        while (cmd >= SND_OP_FIRST) {
             p = gSndOps[cmd & 0x7F](t, p + 1);
             if (p == NULL) {
                 break;
@@ -1263,7 +1270,7 @@ void sndStepTrack(SeqTrack *t, s32 voice) {
         t->trillValue = 0;
         t->noteStart = start;
         t->trillCounter = t->trillOffTime;
-        if (note != 0x60) {
+        if (note != NOTE_REST) {
             bank = (SeqBank *)t->bank;
             if (t->drumMap != NULL) {
                 t->instrument = t->drumMap[note * 4];
@@ -1288,28 +1295,19 @@ void sndStepTrack(SeqTrack *t, s32 voice) {
                     sndStartVoice(t, voice);
                 }
             }
-            /* The transpose is tested as a float in the ROM (cvt.s.w of
-             * cmd & 0x80, c.eq.s against 0.0): an integer test builds six
-             * words short (267 of 273), an if/else ten long, and
-             * `(f32)(cmd & 0x80) ? ...` is the same bytes. The base pitch
-             * is stored before the transpose is computed: the other order
-             * gives the same instructions with ugen's temporaries rotated
-             * from here on (241 of 273). */
+            /* The transpose's sign is tested as a float, as the ROM does
+             * (owner ruling 2026-12-09; notes/matching/sequencer.md). */
             t->notePitch = bank->tunes[sound] + (f32)note;
             cmd = t->transpose * (1 - t->transposeOff);
             t->notePitch += (cmd & 0x80) != 0.0f ? -(0x100 - cmd) : cmd;
-            /* fxSend first: the other way round swaps the beq's operands. */
             if (t->fxSend != t->lastFxSend) {
                 t->lastFxSend = t->fxSend;
-                /* One register for the dry level and the sum ($a2): as one
-                 * expression the level is loaded into $v0 (266 of 273). */
                 mix = t->fxMix;
                 mix += ((0x80 - mix) * t->fxSend) >> 7;
                 alSynSetFXMix(&gAudioGlobals.drvr, &gSndVoices[voice], mix);
             }
-        } else if (t->envPhase < 4) {
-            /* This order only: the other 23 rotate ugen's temporaries. */
-            t->envPhase = 4;
+        } else if (t->envPhase < ENV_RELEASE) {
+            t->envPhase = ENV_RELEASE;
             t->releaseTime = t->time;
             t->envCounter = 1;
             t->envReleaseLevel = t->envLevel;
@@ -1344,7 +1342,7 @@ void sndUpdateVolPan(SeqTrack *t, s32 voice) {
         v *= gSndSoundVol;
     }
     v >>= 15;
-    if (t->fadeLeft != -1) {
+    if (t->fadeLeft != FADE_NONE) {
         v = (t->fadeLeft * v) / t->fadeLen;
     }
     if (v != t->lastVol) {
@@ -1362,15 +1360,8 @@ void sndUpdatePitch(SeqTrack *t, s32 voice, f32 offset) {
     f32 pitch = t->notePitch;
     f32 delta;
 
-    /* `!= 0` is what the ROM records: written `if (t->portaTime)` the same
-     * function homes t->noteAge in $v1 where the ROM has $a1 (71/75 against
-     * 75/75, nothing else changed; `> 0` is 74/75). */
     if (t->portaTime != 0) {
         if (t->portaTime >= t->noteAge) {
-            /* Two statements: the ROM divides and multiplies into the one
-             * register ($f0) and keeps t->portaFrom in $f12. As one expression,
-             * or with the multiply in the sum below, both land elsewhere
-             * (52/75 and 56/75). */
             delta = (pitch - t->portaFrom) / t->portaTime;
             delta *= t->noteAge;
             pitch = t->portaFrom + delta;
@@ -1390,7 +1381,7 @@ void sndUpdatePitch(SeqTrack *t, s32 voice, f32 offset) {
 }
 
 void sndEnvStart(SeqTrack *t) {
-    if (t->duration != 0x7FFF) {
+    if (t->duration != DURATION_HOLD) {
         if (t->releaseAt) {
             t->releaseTime = t->noteStart + (t->releaseAt << 8);
         } else {
@@ -1401,21 +1392,21 @@ void sndEnvStart(SeqTrack *t) {
     }
     t->envLevel = t->envStartLevel;
     t->envCounter = t->envStep;
-    t->envPhase = 1;
+    t->envPhase = ENV_ATTACK;
 }
 
 void sndEnvUpdate(SeqTrack *t) {
     s32 v;
 
-    if (t->time >= t->releaseTime && t->envPhase < 4) {
-        t->envPhase = 4;
+    if (t->time >= t->releaseTime && t->envPhase < ENV_RELEASE) {
+        t->envPhase = ENV_RELEASE;
         t->envCounter = 1;
         t->envReleaseLevel = t->envLevel;
     }
     if (--t->envCounter == 0) {
         t->envCounter = t->envStep;
         switch (t->envPhase) {
-            case 1:
+            case ENV_ATTACK:
                 v = (((t->time - t->noteStart) >> 8) * t->envRateScale) >> 10;
                 if (v < t->envAttackTime) {
                     t->envLevel = t->envStartLevel + (s32)(t->envAttackSlope * v);
@@ -1424,7 +1415,7 @@ void sndEnvUpdate(SeqTrack *t) {
                 t->envPhase++;
                 t->envLevel = t->envPeakLevel;
                 return;
-            case 2:
+            case ENV_DECAY:
                 v = ((((t->time - t->noteStart) >> 8) - t->envAttackTime) * t->envRateScale) >> 10;
                 if (v < t->envDecayTime) {
                     t->envLevel = t->envPeakLevel + (s32)(t->envDecaySlope * v);
@@ -1433,9 +1424,9 @@ void sndEnvUpdate(SeqTrack *t) {
                 t->envPhase++;
                 t->envLevel = t->envSustainLevel;
                 return;
-            case 3:
+            case ENV_SUSTAIN:
                 return;
-            case 4:
+            case ENV_RELEASE:
                 v = (((t->time - t->releaseTime) >> 8) * t->envRateScale) >> 10;
                 if (v < t->envReleaseTime) {
                     t->envLevel = t->envReleaseLevel - (s32)(t->envReleaseSlope * v * t->envReleaseLevel);
@@ -1582,28 +1573,21 @@ void sndBankInit(SeqBank *bank, u8 *base) {
     s32 i;
     u8 v;
     f32 f;
-    /* A second pointer to the bank, read only for the loop bound: the ROM
-     * keeps it apart from `bank` in its own register and stack slot ($t3 at
-     * 0x20 against $a3 at the argument's home); with `bank` in the bound the
-     * frame is 0x20 and the copies merge (6/115). */
+    /* Read only for the loop bound (notes/matching/sequencer.md). */
     SeqBank *b = bank;
-    /* The tune entry is addressed once and used three times: the ROM keeps
-     * the address in one register across the store and the reload
-     * (43/115 indexing bank->tunes[i] each time). */
     f32 *tune;
     u32 addr;
 
-    if (bank->flags & 0x80000000) {
+    if (bank->flags & BANK_RELOCATED) {
         return;
     }
-    bank->flags |= 0x80000000;
+    bank->flags |= BANK_RELOCATED;
     sndRelocate(&bank->keys, (u32)bank, 3);
     sndRelocate(bank->waves, (u32)bank, bank->numWaves);
     for (i = 0; i < b->numWaves; i++) {
         tune = &bank->tunes[i];
         v = *(u8 *)tune;
-        /* A signed byte. Converted as an int: the ROM has no unsigned
-         * fix-up here (40/115 with `f = v`). */
+        /* A signed byte, converted as an int. */
         if (v & 0x80) {
             f = -(0x100 - v);
         } else {
@@ -1618,8 +1602,6 @@ void sndBankInit(SeqBank *bank, u8 *base) {
         }
         *tune += f;
         if (!bank->waves[i]->flags) {
-            /* One value for the test and the sum: the ROM adds into the
-             * register it tested (93/115 spelled as `->base +=`). */
             addr = (u32)bank->waves[i]->base;
             if ((addr & 0xFF000000) != 0xFF000000) {
                 addr += (u32)base;
@@ -1656,12 +1638,12 @@ s32 sndRand(s32 n) {
 
 void sndTrackReset(SeqTrack *t) {
     s32 i;
-    u8 c5;
+    u8 voiceOn;
     u8 *p;
     u16 tempo;
 
     t->pc = NULL;
-    c5 = t->voiceOn;
+    voiceOn = t->voiceOn;
     p = (u8 *)t;
     for (i = 0; i < sizeof(SeqTrack); i++) {
         *p++ = 0;
@@ -1680,7 +1662,7 @@ void sndTrackReset(SeqTrack *t) {
     t->pan = 0x40;
     t->volCount = 1;
     t->bendCount = 1;
-    t->fadeLeft = -1;
+    t->fadeLeft = FADE_NONE;
     t->volScale = 0x80;
     t->panScale = 0x80;
     t->tempoScale = 0x80;
@@ -1695,7 +1677,7 @@ void sndTrackReset(SeqTrack *t) {
     t->envReleaseTime = 15;
     t->envReleaseSlope = 1.0f / 15;
     t->bank = (s32)gSndBank;
-    t->voiceOn = c5;
+    t->voiceOn = voiceOn;
     t->vibPeriod = 0;
 }
 
@@ -1754,9 +1736,7 @@ void sndMemCopy(void *src, void *dst, s32 n) {
 void sndRelocate(void *table, u32 base, s32 n) {
     s32 i;
     /* The tables are of different pointer types (tracks, waves, the bank's
-     * own pointers), hence the void * parameter; indexing it through this
-     * local is also what keeps `base` in $a1 (indexing a u32 * parameter
-     * directly moves it out: 0/40, 41 words). */
+     * own pointers). */
     u32 *t = table;
 
     for (i = 0; i < n; i++) {
@@ -1766,11 +1746,11 @@ void sndRelocate(void *table, u32 base, s32 n) {
     }
 }
 
-s32 sndTrackStartSound(SeqTrack *t, s32 id, s32 arg1, s32 arg2, s32 prio) {
+s32 sndTrackStartSound(SeqTrack *t, s32 id, s32 vol, s32 pan, s32 prio) {
     sndTrackReset(t);
     t->sound = id;
-    t->volScale = arg1;
-    t->panScale = arg2;
+    t->volScale = vol;
+    t->panScale = pan;
     t->handle = gSndNextHandle++;
     t->prio = prio;
     t->pc = t->streamStart = gSndSounds[id];
@@ -1789,20 +1769,49 @@ void sndSetFlags(s32 id, u32 clear, u32 set) {
     }
 }
 
+/* The event handlers, by opcode (the stream byte). */
 SeqHandler gSndOps[] = {
-    sndOpEnd, sndOpInstrument, sndOpPortamento,
-    sndOpPortamentoOff, sndOpEnvelope, sndOpTempo,
-    sndOpReleaseAt, sndOpReleaseBefore, sndOpVibrato,
-    sndOpVibratoNeg, sndOpVibratoOff, sndOpFixedDuration,
-    sndOpExplicitDuration, sndOpTranspose, sndOpTransposeOff,
-    sndOpFineTune, sndOpEnvelopeIndex, sndOpEnvRestartOff,
-    sndOpEnvRestartOn, sndOpVoiceRestartOff, sndOpVoiceRestartOn,
-    sndOpLoopStart, sndOpLoopEnd, sndOpTrill,
-    sndOpTrillOff, sndOpVelocityOn, sndOpVelocityOff,
-    sndOpVelocity, sndOpPan, sndOpSkip2,
-    sndOpDrumMap, sndOpDrumMapOff, sndOpSkip1,
-    sndOpJump, sndOpFxSend, sndOpRandTranspose,
-    sndOpRandVolume, sndOpRandPan, sndOpVolume,
-    sndOpPlaySound, sndOpBendRange, sndOpPanSweep,
-    sndOpFx,
+    /* 0x80 */ sndOpEnd,
+    /* 0x81 */ sndOpInstrument,
+    /* 0x82 */ sndOpPortamento,
+    /* 0x83 */ sndOpPortamentoOff,
+    /* 0x84 */ sndOpEnvelope,
+    /* 0x85 */ sndOpTempo,
+    /* 0x86 */ sndOpReleaseAt,
+    /* 0x87 */ sndOpReleaseBefore,
+    /* 0x88 */ sndOpVibrato,
+    /* 0x89 */ sndOpVibratoNeg,
+    /* 0x8A */ sndOpVibratoOff,
+    /* 0x8B */ sndOpFixedDuration,
+    /* 0x8C */ sndOpExplicitDuration,
+    /* 0x8D */ sndOpTranspose,
+    /* 0x8E */ sndOpTransposeOff,
+    /* 0x8F */ sndOpFineTune,
+    /* 0x90 */ sndOpEnvelopeIndex,
+    /* 0x91 */ sndOpEnvRestartOff,
+    /* 0x92 */ sndOpEnvRestartOn,
+    /* 0x93 */ sndOpVoiceRestartOff,
+    /* 0x94 */ sndOpVoiceRestartOn,
+    /* 0x95 */ sndOpLoopStart,
+    /* 0x96 */ sndOpLoopEnd,
+    /* 0x97 */ sndOpTrill,
+    /* 0x98 */ sndOpTrillOff,
+    /* 0x99 */ sndOpVelocityOn,
+    /* 0x9A */ sndOpVelocityOff,
+    /* 0x9B */ sndOpVelocity,
+    /* 0x9C */ sndOpPan,
+    /* 0x9D */ sndOpSkip2,
+    /* 0x9E */ sndOpDrumMap,
+    /* 0x9F */ sndOpDrumMapOff,
+    /* 0xA0 */ sndOpSkip1,
+    /* 0xA1 */ sndOpJump,
+    /* 0xA2 */ sndOpFxSend,
+    /* 0xA3 */ sndOpRandTranspose,
+    /* 0xA4 */ sndOpRandVolume,
+    /* 0xA5 */ sndOpRandPan,
+    /* 0xA6 */ sndOpVolume,
+    /* 0xA7 */ sndOpPlaySound,
+    /* 0xA8 */ sndOpBendRange,
+    /* 0xA9 */ sndOpPanSweep,
+    /* 0xAA */ sndOpFx,
 };

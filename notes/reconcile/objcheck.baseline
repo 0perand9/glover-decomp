@@ -242,7 +242,7 @@
 ".rodata": "1 2 24 16 1d857c9c7908c5cb",
 ".text": "1 6 244 16 bb15114b35ad5562"
 },
-"symbols": "4 b9af1cb4a35331dd"
+"symbols": "2 cb355da2a3815b95"
 },
 "build/src/game/ball.c.o": {
 "functions": {
@@ -1348,7 +1348,7 @@
 ".data": "1 3 3274 16 db5eb93dab8f0a96",
 ".text": "1 6 0 16 da39a3ee5e6b4b0d"
 },
-"symbols": "422 b9bdb6da8b839830"
+"symbols": "2 c816608419f08c1f"
 },
 "build/src/game/shadow.c.o": {
 "functions": {
@@ -1419,7 +1419,7 @@
 ".rodata": "1 2 210 16 2dc7966f55cacfb1",
 ".text": "1 6 1e48 16 45dea219d75986b4"
 },
-"symbols": "30 56c4b37293d8a887"
+"symbols": "26 ab62725993685cbc"
 },
 "build/src/game/spike.c.o": {
 "functions": {
