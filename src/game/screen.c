@@ -1036,7 +1036,7 @@ static void sprDrawRect(Gfx **dlp, Spr *w, f32 x, f32 y, s32 depth, s32 scaleS, 
 
     if (w->pic != gSprs.lastPic) {
         switch (w->pic->siz) {
-        case 0:
+        case G_IM_SIZ_4b:
             {
                 Gfx *g = dl++;
                 g->w0 = 0xBA000E02;
@@ -1108,7 +1108,7 @@ static void sprDrawRect(Gfx **dlp, Spr *w, f32 x, f32 y, s32 depth, s32 scaleS, 
                 g->w1 = (((w->pic->width - 1) * 4 & 0xFFF) << 12) | ((w->pic->height - 1) * 4 & 0xFFF);
             }
             break;
-        case 1:
+        case G_IM_SIZ_8b:
             {
                 Gfx *g = dl++;
                 g->w0 = 0xBA000E02;
@@ -1180,7 +1180,7 @@ static void sprDrawRect(Gfx **dlp, Spr *w, f32 x, f32 y, s32 depth, s32 scaleS, 
                 g->w1 = (((w->pic->width - 1) * 4 & 0xFFF) << 12) | ((w->pic->height - 1) * 4 & 0xFFF);
             }
             break;
-        case 2:
+        case G_IM_SIZ_16b:
             {
                 Gfx *g = dl++;
                 g->w0 = 0xBA000E02;
@@ -1222,7 +1222,7 @@ static void sprDrawRect(Gfx **dlp, Spr *w, f32 x, f32 y, s32 depth, s32 scaleS, 
                 g->w1 = (((w->pic->width - 1) * 4 & 0xFFF) << 12) | ((w->pic->height - 1) * 4 & 0xFFF);
             }
             break;
-        case 3:
+        case G_IM_SIZ_32b:
             {
                 Gfx *g = dl++;
                 g->w0 = 0xFD180000 | ((w->pic->fmt & 7) << 21) | ((w->pic->width - 1) & 0xFFF);
