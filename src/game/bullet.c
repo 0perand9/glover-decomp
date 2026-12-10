@@ -117,12 +117,12 @@
  *   slot 0   bulletSnowballEnd rec+0, bulletBoulderEnd rec+1, bulletPre1toothEnd rec+2,
  *            bulletFireballEnd rec+5, bulletCannonEnd rec+6, bulletGball25End rec+7,
  *            bulletMissileEnd rec+8, bulletBoltEnd rec+9, bulletSpiderbombEnd rec+10,
- *            func_801AAB3C rec-9, bulletKlospieEnd rec-2, func_801AACD4 rec-5,
- *            func_801AAD50 rec-16/-10/-4, bulletStingEnd rec-8
+ *            bulletSoundEnd rec-9, bulletKlospieEnd rec-2, bulletRingEnd rec-5,
+ *            bulletPuffEnd rec-16/-10/-4, bulletStingEnd rec-8
  *   slot 1   bulletSnowballUpdate rec+0, bulletBoulderUpdate rec+1, bulletGball22Update rec+4,
  *            bulletFireballUpdate rec+5, bulletGball25Update rec+7, bulletMissileUpdate rec+8,
  *            bulletBoltUpdate rec+9, bulletSpiderbombUpdate rec+10, bulletBombUpdate rec-3,
- *            func_801AC2F4 rec-5, bulletBubble1Update rec-6, bulletBubble2Update rec-7,
+ *            bulletWaterUpdate rec-5, bulletBubble1Update rec-6, bulletBubble2Update rec-7,
  *            bulletStingUpdate rec-8
  *
  * The two slots' handlers disagree about where the position vector is by
@@ -139,7 +139,7 @@
  * (This file called them Obj and Body before the node's allocation was read:
  * bulletNew asks for 0x184 bytes as "Bullet" and constructs an actor at
  * +8.)  Everything else falls out and cross-checks: node+0x2C (bulletGball25Update,
- * func_801AC2F4) is the actor's +0x24; node+0x40 (func_801AC2F4) is the
+ * bulletWaterUpdate) is the actor's +0x24; node+0x40 (bulletWaterUpdate) is the
  * actor's +0x38, the y of the position; node+0x60/+0x68 (bulletMissileUpdate) are
  * the actor's +0x58/+0x60, the x and z of one 12-byte vector; node+0xDC
  * (bulletGball25Update) is the actor's +0xD4.
@@ -149,7 +149,7 @@
  * and from vec3DistSq's own body, not from a score. */
 
 
-/* The registry water.c owns; func_801AC2F4 walks it. */
+/* The registry water.c owns; bulletWaterUpdate walks it. */
 
 /* One colour of the palette at D_801F19C0, 8-byte stride, as
  * screen.c has it: a player's bullet is tinted by entry unk163 + 1. */
@@ -166,13 +166,13 @@ static void bulletGball25End(Actor *b);
 void bulletMissileEnd(Actor *b);
 static void bulletCannonEnd(Actor *b);
 static void bulletPre1toothEnd(Actor *b);
-static void func_801AAB3C(Actor *b);
+static void bulletSoundEnd(Actor *b);
 static void bulletKlospieEnd(Actor *b);
 static void bulletBoulderEnd(Actor *b);
 static void bulletFireballEnd(Actor *b);
 static void bulletSnowballEnd(Actor *b);
-static void func_801AACD4(Actor *b);
-static void func_801AAD50(Actor *b);
+static void bulletRingEnd(Actor *b);
+static void bulletPuffEnd(Actor *b);
 static void bulletSpiderbombEnd(Actor *b);
 static void bulletStingEnd(Actor *b);
 static s32 bulletMissileUpdate(Bullet *o);
@@ -184,7 +184,7 @@ static s32 bulletGball22Update(Bullet *self);
 static s32 bulletSnowballUpdate(Bullet *o);
 static s32 bulletSpiderbombUpdate(Bullet *b);
 static s32 bulletBombUpdate(Bullet *b);
-static s32 func_801AC2F4(Bullet *o);
+static s32 bulletWaterUpdate(Bullet *o);
 static s32 bulletBubble1Update(Bullet *b);
 static s32 bulletBubble2Update(Bullet *b);
 static s32 bulletStingUpdate(Bullet *b);
@@ -206,7 +206,7 @@ BulletList gBullets;
  * holds; its head is a WidgetSub). src/game/nme.c reaches [4] and
  * src/game/levelcode.c [10] under names of their own
  * (linker_scripts/hardcoded_syms.txt). */
-WidgetDesc D_801F0280[11] = {
+WidgetDesc gBulletSprites[11] = {
     { (WidgetSub *)&gPclTex[7], 0, 4, 255, 255, 56, 16, 0, 0 },
     { (WidgetSub *)&gPclTex[8], 0, 3, 255, 160, 192, 192, 1, 0 },
     { (WidgetSub *)&gPclTex[11], 0, 3, 255, 200, 160, 160, 1, 0 },
@@ -229,56 +229,56 @@ WidgetDesc D_801F0280[11] = {
  * [15].unk9C, D_801F1760 [26].unkB0, D_801F18CE [28].unk9E, D_801F1998
  * [29].unkA8); they are offsets in linker_scripts/hardcoded_syms.txt. */
 BulletKind gBulletKinds[30] = {
-    /*  0 */ { "", NULL, 2, { 0 }, { { &D_801F0280[1], 255, 128, 0, 0 }, { &D_801F0280[2], 255, 255, 255, 0 } },
+    /*  0 */ { "", NULL, 2, { 0 }, { { &gBulletSprites[1], 255, 128, 0, 0 }, { &gBulletSprites[2], 255, 255, 255, 0 } },
              { { 0.0f, 0.0f, 10.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              { { 0.0f, 11.0f, 8.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              1.0f, 0.04f, 10, 24, 1, 0, 0.01f, 0.0f, 5000, 0, 1, { 0 }, 0x0, 15.0f, 1.0f, 7.0f, 0x11,
              NULL, NULL },
-    /*  1 */ { "", NULL, 2, { 0 }, { { &D_801F0280[1], 0, 160, 255, 0 }, { &D_801F0280[2], 255, 255, 255, 0 } },
+    /*  1 */ { "", NULL, 2, { 0 }, { { &gBulletSprites[1], 0, 160, 255, 0 }, { &gBulletSprites[2], 255, 255, 255, 0 } },
              { { -1.0f, 8.0f, 1.0f }, { 1.0f, 8.0f, 1.0f }, { -1.0f, 8.0f, -1.0f }, { 1.0f, 8.0f, -1.0f } },
              { { 10.0f, 7.0f, 5.0f }, { -10.0f, 7.0f, 5.0f }, { 10.0f, 7.0f, -5.0f }, { -10.0f, 7.0f, -5.0f } },
              0.5f, 0.02f, 12, 24, 4, 0, 0.01f, 0.0f, 5000, 40, 2, { 0 }, 0x0, 10.0f, 1.0f, 7.0f, 0x12,
              NULL, NULL },
-    /*  2 */ { "", NULL, 2, { 0 }, { { &D_801F0280[1], 255, 0, 200, 0 }, { &D_801F0280[2], 255, 255, 255, 0 } },
+    /*  2 */ { "", NULL, 2, { 0 }, { { &gBulletSprites[1], 255, 0, 200, 0 }, { &gBulletSprites[2], 255, 255, 255, 0 } },
              { { 0.0f, 0.0f, 12.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              { { 0.0f, 7.0f, 7.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              0.4f, 0.02f, 10, 24, 1, 0, 0.01f, 10.0f, 100, 0, 4, { 0 }, 0x98, 15.0f, 1.0f, 7.0f, 0x11,
-             func_801AAD50, NULL },
-    /*  3 */ { "", NULL, 1, { 0 }, { { &D_801F0280[0], 255, 255, 255, 0 }, { NULL, 0, 0, 0, 0 } },
+             bulletPuffEnd, NULL },
+    /*  3 */ { "", NULL, 1, { 0 }, { { &gBulletSprites[0], 255, 255, 255, 0 }, { NULL, 0, 0, 0, 0 } },
              { { 0.0f, 0.0f, 5.0f }, { 0.0f, 0.0f, 5.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              { { -7.0f, -4.0f, 0.0f }, { 7.0f, -4.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              0.0f, 0.0f, 24, 24, 2, 0, 0.0f, 0.0f, 6, 0, 0, { 0 }, 0x20000, 30.0f, 1.0f, 7.0f, 0xD,
              NULL, NULL },
-    /*  4 */ { "", NULL, 2, { 0 }, { { &D_801F0280[7], 255, 200, 0, 0 }, { &D_801F0280[8], 255, 255, 255, 0 } },
+    /*  4 */ { "", NULL, 2, { 0 }, { { &gBulletSprites[7], 255, 200, 0, 0 }, { &gBulletSprites[8], 255, 255, 255, 0 } },
              { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              0.0f, 0.0f, 24, 24, 1, 0, 3.0f, 0.0f, 16, 0, 16, { 0 }, 0x60000, 50.0f, 1.0f, 5.0f, 0x1,
              NULL, NULL },
-    /*  5 */ { "", NULL, 1, { 0 }, { { &D_801F0280[3], 255, 255, 255, 0 }, { NULL, 0, 0, 0, 0 } },
+    /*  5 */ { "", NULL, 1, { 0 }, { { &gBulletSprites[3], 255, 255, 255, 0 }, { NULL, 0, 0, 0, 0 } },
              { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              0.0f, 0.0f, 24, 24, 1, 0, 1.0f, 0.0f, 0, 0, 0, { 0 }, 0x60000, 15.0f, 1.0f, 5.0f, 0x1,
              NULL, NULL },
-    /*  6 */ { "", NULL, 2, { 0 }, { { &D_801F0280[7], 255, 180, 0, 0 }, { &D_801F0280[8], 255, 255, 255, 0 } },
+    /*  6 */ { "", NULL, 2, { 0 }, { { &gBulletSprites[7], 255, 180, 0, 0 }, { &gBulletSprites[8], 255, 255, 255, 0 } },
              { { 0.0f, -3.0f, 9.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              { { 0.0f, 2.0f, -8.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              0.0f, 0.0f, 24, 24, 1, 0, 3.0f, 0.0f, 16, 0, 16, { 0 }, 0x60000, 15.0f, 1.0f, 5.0f, 0x5,
              NULL, NULL },
-    /*  7 */ { "", NULL, 2, { 0 }, { { &D_801F0280[1], 50, 255, 50, 0 }, { &D_801F0280[2], 255, 255, 255, 0 } },
+    /*  7 */ { "", NULL, 2, { 0 }, { { &gBulletSprites[1], 50, 255, 50, 0 }, { &gBulletSprites[2], 255, 255, 255, 0 } },
              { { 0.0f, 0.0f, 8.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              { { 0.0f, -14.0f, 28.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              0.2f, 0.02f, 10, 24, 1, 0, 0.01f, 10.0f, 70, 0, 2, { 0 }, 0x20000, 5.0f, 1.0f, 7.0f, 0x11,
              NULL, NULL },
-    /*  8 */ { "", NULL, 1, { 0 }, { { &D_801F0280[0], 255, 255, 255, 0 }, { &D_801F0280[2], 255, 255, 255, 0 } },
+    /*  8 */ { "", NULL, 1, { 0 }, { { &gBulletSprites[0], 255, 255, 255, 0 }, { &gBulletSprites[2], 255, 255, 255, 0 } },
              { { 0.0f, -16.0f, 12.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              { { 0.0f, 22.0f, 10.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              0.0f, 0.0f, 11, 24, 1, 0, 3.0f, 0.0f, 30, 0, 0, { 0 }, 0x60090, 10.0f, 1.0f, 5.0f, 0x1,
-             func_801AAD50, NULL },
-    /*  9 */ { "", NULL, 1, { 0 }, { { &D_801F0280[4], 255, 255, 255, 0 }, { NULL, 0, 0, 0, 0 } },
+             bulletPuffEnd, NULL },
+    /*  9 */ { "", NULL, 1, { 0 }, { { &gBulletSprites[4], 255, 255, 255, 0 }, { NULL, 0, 0, 0, 0 } },
              { { 0.0f, 10.0f, 8.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              { { -7.0f, -14.0f, -12.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              0.0f, 0.0f, 24, 17, 1, 0, 3.0f, 0.0f, 60, 0, 0, { 0 }, 0x20191, 30.0f, 0.95f, 5.0f, 0x2,
-             func_801AAB3C, NULL },
+             bulletSoundEnd, NULL },
     /* 10 */ { "sting.ndo", NULL, 0, { 0 }, { { NULL, 0, 0, 0, 0 }, { NULL, 0, 0, 0, 0 } },
              { { 0.0f, 0.0f, -12.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              { { 0.0f, 0.0f, -8.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
@@ -294,16 +294,16 @@ BulletKind gBulletKinds[30] = {
              { { 0.0f, -5.0f, 20.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              0.2f, 0.04f, 24, 24, 1, 0, 3.0f, 0.0f, 1000, 0, 0, { 0 }, 0x110, 2.5f, 1.0f, 13.0f, 0x21,
              NULL, bulletBubble1Update },
-    /* 13 */ { "", NULL, 1, { 0 }, { { &D_801F0280[5], 255, 255, 255, 0 }, { NULL, 0, 0, 0, 0 } },
+    /* 13 */ { "", NULL, 1, { 0 }, { { &gBulletSprites[5], 255, 255, 255, 0 }, { NULL, 0, 0, 0, 0 } },
              { { 0.0f, -1.0f, 12.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              { { 0.0f, 0.0f, 20.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              0.1f, 0.1f, 24, 24, 1, 0, 4.0f, 6.0f, 1000, 0, 2, { 0 }, 0x80000C1, 30.0f, 0.95f, 5.0f, 0x6,
-             func_801AACD4, func_801AC2F4 },
+             bulletRingEnd, bulletWaterUpdate },
     /* 14 */ { "cancerclaw.ndo", NULL, 0, { 0 }, { { NULL, 0, 0, 0, 0 }, { NULL, 0, 0, 0, 0 } },
              { { 0.0f, 0.0f, 10.0f }, { 0.0f, 0.0f, 10.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              { { 2.0f, 0.0f, 0.0f }, { 3.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              0.0f, 0.0f, 1, 24, 2, 0, 4.0f, 0.0f, 1000, 0, 0, { 0 }, 0x60090, 30.0f, 1.0f, 10.0f, 0x45,
-             func_801AAD50, NULL },
+             bulletPuffEnd, NULL },
     /* 15 */ { "bomb.ndo", NULL, 0, { 0 }, { { NULL, 0, 0, 0, 0 }, { NULL, 0, 0, 0, 0 } },
              { { 0.0f, 0.0f, 8.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              { { 3.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
@@ -314,7 +314,7 @@ BulletKind gBulletKinds[30] = {
              { { 1.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              0.0f, 0.0f, 24, 17, 1, 0, 2.0f, 0.0f, 200, 0, 0, { 0 }, 0x20099, 30.0f, 0.96f, 20.0f, 0x42,
              bulletKlospieEnd, NULL },
-    /* 17 */ { "", NULL, 1, { 0 }, { { &D_801F0280[6], 0, 0, 0, 0 }, { NULL, 0, 0, 0, 0 } },
+    /* 17 */ { "", NULL, 1, { 0 }, { { &gBulletSprites[6], 0, 0, 0, 0 }, { NULL, 0, 0, 0, 0 } },
              { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              0.0f, 0.0f, 24, 24, 1, 0, 3.0f, 0.0f, 0, 0, 0, { 0 }, 0x0, 15.0f, 0.95f, 5.0f, 0x1,
@@ -334,7 +334,7 @@ BulletKind gBulletKinds[30] = {
              { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              0.0f, 0.0f, 24, 24, 1, 0, 100000.0f, 0.0f, 500, 0, 0, { 0 }, 0xC0199, 50.0f, 1.0f, 17.0f, 0x1,
              bulletPre1toothEnd, NULL },
-    /* 21 */ { "", NULL, 1, { 0 }, { { &D_801F0280[9], 255, 255, 255, 0 }, { NULL, 0, 0, 0, 0 } },
+    /* 21 */ { "", NULL, 1, { 0 }, { { &gBulletSprites[9], 255, 255, 255, 0 }, { NULL, 0, 0, 0, 0 } },
              { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
              0.0f, 0.0f, 24, 24, 1, 0, 100000.0f, 0.0f, 500, 0, 0, { 0 }, 0x260109, 50.0f, 0.9f, 9.0f, 0x1,
@@ -385,7 +385,7 @@ BulletKind gBulletKinds[30] = {
  * (bulletHit, gloverAddEffectTime). include/bullet.h declares D_801F19B0. */
 s16 D_801F19B0 = 10;
 s16 D_801F19B2 = 4;
-static s32 gEffectTime = 600;
+static s32 sEffectTime = 600;
 /* include/bullet.h declares both. */
 s32 D_801F19B8 = 0;
 s32 D_801F19BC = 0;
@@ -418,7 +418,7 @@ static u8 D_801F1A48[4] = { 0, 0, 0, 0 };
 /* Tuning words, each read by one function: bulletSetup (1A4C),
  * bulletStingEnd (1A50, 1A54), bulletSpiderbombUpdate (1A58..1A60), bulletBombUpdate
  * (1A64..1A74; src/game/game.c and src/game/nme.c read 1A6C too,
- * and include/bullet.h declares it), func_801AC2F4 (1A78), bulletBubble1Update
+ * and include/bullet.h declares it), bulletWaterUpdate (1A78), bulletBubble1Update
  * (1A7C), bulletBubble2Update (1A80, 1A84). */
 static f32 D_801F1A4C = 6.0f;
 static f32 D_801F1A50 = 50.0f;
@@ -431,7 +431,7 @@ static f32 D_801F1A68 = 40.0f;
 f32 D_801F1A6C = 100.0f;
 static f32 D_801F1A70 = 100.0f;
 static f32 D_801F1A74 = 30.0f;
-static f32 D_801F1A78 = 0.0f;
+static f32 sWaterKillY = 0.0f;
 static f32 D_801F1A7C = 0.2777778f;
 static f32 D_801F1A80 = 0.08f;
 static f32 D_801F1A84 = 0.75f;
@@ -1118,7 +1118,7 @@ static void bulletPre1toothEnd(Actor *b) {
     actorThrowPieces(b, D_8029F970, 5, 1.0f);
 }
 
-static void func_801AAB3C(Actor *b) {
+static void bulletSoundEnd(Actor *b) {
     Vec3f *pos = &b->pos;
 
     sfxPlayAt(22, pos, 100, 128);
@@ -1162,7 +1162,7 @@ static void bulletSnowballEnd(Actor *b) {
     sfxPlayAt(0x88, &b->pos, 0xFF, 0x28);
 }
 
-static void func_801AACD4(Actor *b) {
+static void bulletRingEnd(Actor *b) {
     if (randInt(10) < 5) {
         if (gGameState[0].level == 13) {
             if (randInt(10) < 5) {
@@ -1173,7 +1173,7 @@ static void func_801AACD4(Actor *b) {
     }
 }
 
-static void func_801AAD50(Actor *b) {
+static void bulletPuffEnd(Actor *b) {
     Pcl *p = pclSpawn(0xB, &b->prevPos, &D_801ED3C4, 0, 0);
 
     if (p != NULL) {
@@ -1654,11 +1654,11 @@ static s32 bulletBombUpdate(Bullet *b) {
     return 0;
 }
 
-static s32 func_801AC2F4(Bullet *o) {
+static s32 bulletWaterUpdate(Bullet *o) {
     Water *p;
 
     if (gGameState[0].level == 13) {
-        if (o->act.pos.y < D_801F1A78) {
+        if (o->act.pos.y < sWaterKillY) {
             o->act.timer = 1;
         }
     }
@@ -2090,7 +2090,7 @@ void bulletUpdateAll(void) {
  * unk38 and unk30 stores: each is a store through a varying struct address,
  * which makes cse forget the 150 just stored to unk2F, so the ROM re-reads it
  * (sb/lbu 0x2F at 0x801AD858) instead of folding the division to 18.
- * gEffectTime is an s32 (gloverAddEffectTime reads it with lw); passing it to
+ * sEffectTime is an s32 (gloverAddEffectTime reads it with lw); passing it to
  * nmeAddEffectTime's s16 parameter is what narrows the load to `lh` of its low
  * half, 0x801F19B6.  nmeAddEffectTime sign-extends that argument itself. */
 static void bulletHit(Bullet *b, Actor *t) {
@@ -2151,7 +2151,7 @@ static void bulletHit(Bullet *b, Actor *t) {
     case NME_EFFECT_STUN:
     case NME_EFFECT_FROG:
         if (t->stats != NULL && t->stats->enemyIndex != -1) {
-            nmeAddEffectTime(t, b->effect, gEffectTime);
+            nmeAddEffectTime(t, b->effect, sEffectTime);
         } else if (t == &gPlayerActor) {
             gloverAddEffectTime(b->effect);
         }
@@ -2298,7 +2298,7 @@ void nmeAddEffectTime(Actor *t, s16 effect, s16 delta) {
 void gloverAddEffectTime(s16 effect) {
     s32 i;
 
-    gPlayer.unk540[effect] += gEffectTime;
+    gPlayer.unk540[effect] += sEffectTime;
     if (effect == 2) {
         if (gBall.owner == &gPlayerActor) {
             playerSetState(9);

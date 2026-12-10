@@ -1664,7 +1664,7 @@ gPcls = 0x802A2000; // size:0x8700
 
 // src/game/bullet.c DEFINES its .data. The sizes make the names inside its
 // three tables offsets.
-D_801F0280 = 0x801F0280; // size:0xB0
+gBulletSprites = 0x801F0280; // size:0xB0
 gBulletKinds = 0x801F0330; // size:0x1680
 D_801F19C0 = 0x801F19C0; // size:0x88
 // An s16 at 2 mod 4 that src/game/player.c names: without this splat pins

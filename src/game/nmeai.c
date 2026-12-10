@@ -80,7 +80,7 @@
  * nmeRunAi clears; only this object touches it. A four-byte variable aligns
  * to 4 as a global or a static (notes/BSS_ALIGNMENT.md), so `static` is
  * byte-neutral here. */
-static s32 gNmeChainedSteps;
+static s32 sNmeChainedSteps;
 extern s32    sprintf(void *buf, void *fmt, ...);
 static s32 nmeConditionsMet(Nme *o, Instr *in);
 void pclRingScaled(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
@@ -308,7 +308,7 @@ __inline void nmeSetStep(Nme *o, s16 i, s32 noSkip) {
  * in which case the count starts again.  A finished instruction hands over to
  * step `next` (nmeSetStep, open-coded here), dropping back out of the
  * conditional program first if one was running, and the new instruction is
- * executed at once, up to four deep per frame (gNmeChainedSteps).
+ * executed at once, up to four deep per frame (sNmeChainedSteps).
  *
  * What the ROM decided:
  *  - Three pointers: `o` ($s2), `c` = &o->ai ($s1) and `in` = &c->instr
@@ -434,7 +434,7 @@ void nmeExecInstruction(Nme *o) {
         nmeWander(o);
         break;
     case NME_OP_ANIM_DUST:
-        func_80193988(o);
+        nmeAnimDust(o);
         if (ai->stepLeft < 0 && o->actor.anim->ended != 0) {
             if (o->actor.anim->ended == 6 || !(in->unk04.i & 4)) {
                 next = ai->step + 1;
@@ -446,7 +446,7 @@ void nmeExecInstruction(Nme *o) {
         nmeKill(o);
         return;
     case NME_OP_ACTION:
-        func_80194CC8(o);
+        nmeTypeAction(o);
         if (ai->stepLeft == -1 && o->actor.anim->ended != 0) {
             next = ai->step + 1;
             done = 1;
@@ -485,7 +485,7 @@ void nmeExecInstruction(Nme *o) {
         }
         break;
     case NME_OP_ACTION_NOWAIT:
-        func_80194CC8(o);
+        nmeTypeAction(o);
         next = ai->step + 1;
         done = 1;
         break;
@@ -630,8 +630,8 @@ void nmeExecInstruction(Nme *o) {
             }
         }
         nmeSetStep(o, next, 0);
-        if (gNmeChainedSteps < 4) {
-            gNmeChainedSteps++;
+        if (sNmeChainedSteps < 4) {
+            sNmeChainedSteps++;
             nmeExecInstruction(o);
         }
     }
@@ -848,7 +848,7 @@ static s32 nmeConditionsMet(Nme *o, Instr *in) {
  *  - nmeFacePlayer is passed the instruction's flag word: the word is loaded
  *    into $a1 ahead of the 0x800 test and is still there at the call, and
  *    nmeFacePlayer (assembly, nme.c) tests $a1 & 0x40 in its first
- *    instruction.  func_80194CC8 (C, same file) takes the enemy alone.
+ *    instruction.  nmeTypeAction (C, same file) takes the enemy alone.
  *  - the tail is nmeSetStep(o, i, 1), open-coded. */
 static s32 nmeCheckConditionals(Nme *o) {
     NmeAi *ai = &o->ai;
@@ -862,10 +862,10 @@ static s32 nmeCheckConditionals(Nme *o) {
                 if (ai->conditional[i]->flags & 0x800) {
                     switch (ai->conditional[i]->op) {
                     case NME_OP_ACTION:
-                        func_80194CC8(o);
+                        nmeTypeAction(o);
                         break;
                     case NME_OP_ACTION_NOWAIT:
-                        func_80194CC8(o);
+                        nmeTypeAction(o);
                         break;
                     case NME_OP_FACE_PLAYER:
                         nmeFacePlayer(o, ai->conditional[i]->flags);
@@ -908,7 +908,7 @@ void nmeRunAi(Nme *o) {
                 o->ai.pause = 0;
             }
         } else {
-            gNmeChainedSteps = 0;
+            sNmeChainedSteps = 0;
             if (o->ai.attackTime == 0 && o->ai.cooldown >= 0) {
                 nmeCheckConditionals(o);
             }

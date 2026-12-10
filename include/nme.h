@@ -113,7 +113,7 @@ void nmePlace(Nme *o, f32 x, f32 y, f32 z, s32 arg4, f32 heading, s32 type);
 void nmeStartAttack(Nme *o);
 s32 nmeMoveTo(Nme *o, Vec3f *pos, f32 dist, s32 flags);
 s32 nmeMoveToXZ(Nme *o, Vec3f *pos, f32 dist, s32 flags);
-void func_80193988(Nme *o);
+void nmeAnimDust(Nme *o);
 s32 nmeTurnToward(Nme *o, Vec3f *pos);
 void nmeWander(Nme *o);
 s32 nmeFacePlayer(Nme *o, s32 flags);
@@ -122,7 +122,7 @@ s32 nmeFleePlayer(Nme *o);
 void nmeCharge(Nme *o);
 void nmeJump(Nme *o);
 s32 nmeOrbit(Nme *o);
-void func_80194CC8(Nme *o);
+void nmeTypeAction(Nme *o);
 void nmeGrab(Nme *o, Vec3f *pos, s32 sphere, s32 flags);
 /* The frame, death and the grab's undoing. */
 void nmeUpdateAll(void);

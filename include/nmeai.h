@@ -19,9 +19,9 @@ enum NmeOp {
     NME_OP_MOVE_TO_XZ,       /*  1: nmeMoveToXZ, on the ground */
     NME_OP_TURN_TOWARD,      /*  2: nmeTurnToward */
     NME_OP_WANDER,           /*  3: nmeWander, random points in a box */
-    NME_OP_ANIM_DUST,        /*  4: func_80193988 */
-    NME_OP_ACTION,           /*  5: func_80194CC8, until the animation ends */
-    NME_OP_ACTION_NOWAIT,    /*  6: func_80194CC8, one frame */
+    NME_OP_ANIM_DUST,        /*  4: nmeAnimDust */
+    NME_OP_ACTION,           /*  5: nmeTypeAction, until the animation ends */
+    NME_OP_ACTION_NOWAIT,    /*  6: nmeTypeAction, one frame */
     NME_OP_PLAY_ANIM,        /*  7 */
     NME_OP_FACE_PLAYER,      /*  8: nmeFacePlayer */
     NME_OP_FOLLOW_PLAYER,    /*  9: nmeFollowPlayer */

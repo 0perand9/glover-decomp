@@ -201,12 +201,12 @@ D_801F1CE4 = gPclTex + 0x1C0; /* game.c: &gPclTex[28] */
 D_801F1D34 = gPclTex + 0x210; /* options.c: &gPclTex[33] */
 
 /* Names for members of the two tables src/game/bullet.c defines (its .data),
- * the bullets' sprite descriptions D_801F0280[11] and the kinds
+ * the bullets' sprite descriptions gBulletSprites[11] and the kinds
  * gBulletKinds[30] (0xC0 each). Offsets, not numbers; each is a debt of the file
  * named, gone when it spells the member. The four in bullet.c itself
  * are FREE-STANDING names its matched functions read. */
-D_801F02C0 = D_801F0280 + 0x40;   /* nme.c: &D_801F0280[4] */
-D_801F0320 = D_801F0280 + 0xA0;   /* levelcode.c: &D_801F0280[10] */
+D_801F02C0 = gBulletSprites + 0x40;   /* nme.c: &gBulletSprites[4] */
+D_801F0320 = gBulletSprites + 0xA0;   /* levelcode.c: &gBulletSprites[10] */
 D_801F0DA0 = gBulletKinds + 0xA70;  /* nmetype.c: gBulletKinds[13].unkB0 */
 D_801F0F0C = gBulletKinds + 0xBDC;  /* bullet.c: gBulletKinds[15].unk9C */
 D_801F1760 = gBulletKinds + 0x1430; /* bullet.c: gBulletKinds[26].unkB0 */

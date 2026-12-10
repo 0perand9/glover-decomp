@@ -121,7 +121,7 @@ extern s32  sprintf(void *buf, void *fmt, ...);
 /* arg4 is an f32; src/game/nmetype.c's nmeUpdateMalcom proves it by passing a
  * pooled float constant there.  Every call in this file passes zero, and
  * gcc 2.7's movsf stores a CONST_DOUBLE 0.0 to memory as `sw $0`, so the bytes
- * are the same either way here.  arg2 and arg3 are u8: see func_80193988. */
+ * are the same either way here.  arg2 and arg3 are u8: see nmeAnimDust. */
 extern void pclRingScaled(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 static void nmeUpdateFrogged(Nme *o);
 extern s32  crcString(u8 *name);
@@ -166,7 +166,7 @@ static void nmeFreeMdlNode(MdlNode *n);
 /* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801EFDD0,
  * 0x801F01A4), DEFINED here in the ROM's order (glover.yaml;
  * notes/DATA_HIGH_EXTENTS.md has the extent's evidence, notes/STITCH_FREE.md
- * the rules). The order of the definitions from here to gNmeSpinPeriod is the
+ * the rules). The order of the definitions from here to sNmeSpinPeriod is the
  * layout; the model-name table gNmeModelNames sits in the middle of it.
  *
  * The group the next garib an enemy drops is put in (nmeKill);
@@ -177,14 +177,14 @@ GaribGp *gNmeGaribGroup = NULL;
  * because that is all the ROM shows: each is read on its own, absolutely,
  * once per block, and nothing else in .text references any of them.  They look like
  * one record; no instruction relates two of them. */
-static u8  gNmeRibbonR = 0xC8;
-static u8  gNmeRibbonG = 0xC8;
-static u8  gNmeRibbonB = 0xC8;
-static u8  D_801EFDD7 = 8;
-static u8  D_801EFDD8 = 1;
-static u8  gNmeRibbonSpread = 60;
-static f32 D_801EFDDC = 4.0f;
-static f32 D_801EFDE0 = 0.7f;
+static u8  sNmeRibbonR = 0xC8;
+static u8  sNmeRibbonG = 0xC8;
+static u8  sNmeRibbonB = 0xC8;
+static u8  sNmeRibbonArg6 = 8;
+static u8  sNmeRibbonArg7 = 1;
+static u8  sNmeRibbonSpread = 60;
+static f32 sNmeRibbonArg9 = 4.0f;
+static f32 sNmeRibbonArg10 = 0.7f;
 /* Twelve bytes per enemy type, from 0x801EFDE4: the flags its unk198 starts
  * with (nmeLoadType reads the word at 0x801EFDE4 off type*12: the
  * `lui $at` / `lw $v0,%lo(gNmeTypes)($at)` pairs at 0x80191B3C and
@@ -294,16 +294,16 @@ u8 *gNmeModelNames[NME_TYPE_COUNT] = {
 };
 /* UNREFERENCED: no instruction reads it, but its value is the address of
  * the enemy array, &gNmes[0] (it was a raw word in the old blob). */
-static Nme *D_801F0194 = gNmes;
+static Nme *sNmeArrayPtr = gNmes;
 /* The next free slot of gNmes (nmeCreate's post-increment); eleven
  * files read it. include/nme.h declares it. */
 s32 gNmeCount = 0;
 /* UNKNOWN. Four bytes nothing in the ROM references, 0A 00 00 00. Defined
- * as bytes because gNmeSpinPeriod's address depends on them; the type is not
+ * as bytes because sNmeSpinPeriod's address depends on them; the type is not
  * known. */
 static u8 D_801F019C[4] = { 0x0A, 0x00, 0x00, 0x00 };
 /* The period nmeSpinParticles hands sineWave (its bob). */
-static f32 gNmeSpinPeriod = 2.0f;
+static f32 sNmeSpinPeriod = 2.0f;
 
 /* The deep-copy counterpart of nmeFreeMdlNode below, and it uses the same
  * "pp = &dst->unk2C; pp += i;" two-assignment idiom for the same reason -- see
@@ -1335,7 +1335,7 @@ s32 nmeMoveToXZ(Nme *o, Vec3f *pos, f32 dist, s32 flags) {
  * with `andi 0xFF` (0x801339CC, 0x80133A2C), and it is what turns the s32
  * operand passed here into the ROM's `lbu 0x103`.  The three identical tails
  * are cross-jumping again; each call is written where it happens. */
-void func_80193988(Nme *o) {
+void nmeAnimDust(Nme *o) {
     if (o->actor.kind == NME_DIBBER) {
         o->actor.vel.x = o->actor.vel.x * 0.5;
         o->actor.vel.y = o->actor.vel.y * 0.5;
@@ -1960,7 +1960,7 @@ s32 nmeOrbit(Nme *o) {
  *
  * "o->unk020 >= 26" assembles identically to "> 25"; the bytes do not
  * discriminate and no claim is made about which the original used. */
-void func_80194CC8(Nme *o) {
+void nmeTypeAction(Nme *o) {
     if (o->actor.kind != NME_OPEC) {
         if (o->actor.kind > NME_OPEC) {
             if (o->actor.kind == NME_CYMON) {
@@ -2606,16 +2606,16 @@ void nmeHit(Nme *o) {
 
 
 /* One bolt between two points, in the base colour with each channel moved
- * by a random amount within +-gNmeRibbonSpread and clamped to a byte.  The ROM has
+ * by a random amount within +-sNmeRibbonSpread and clamped to a byte.  The ROM has
  * this six times over, open-coded, with the three channels in the same three
  * registers every time ($s1, $s0, $t1); whether the original pasted it or
  * had a macro the bytes cannot say.  It is not an inline function's
  * expansion in any case that can be shown: nothing else in the game reads
  * these globals. */
 #define BOLT(from, to)                                                                        \
-    r = gNmeRibbonR + randInt(gNmeRibbonSpread * 2 + 1) - gNmeRibbonSpread;                          \
-    g = gNmeRibbonG + randInt(gNmeRibbonSpread * 2 + 1) - gNmeRibbonSpread;                          \
-    b = gNmeRibbonB + randInt(gNmeRibbonSpread * 2 + 1) - gNmeRibbonSpread;                          \
+    r = sNmeRibbonR + randInt(sNmeRibbonSpread * 2 + 1) - sNmeRibbonSpread;                          \
+    g = sNmeRibbonG + randInt(sNmeRibbonSpread * 2 + 1) - sNmeRibbonSpread;                          \
+    b = sNmeRibbonB + randInt(sNmeRibbonSpread * 2 + 1) - sNmeRibbonSpread;                          \
     if (r < 0) {                                                                              \
         r = 0;                                                                                \
     }                                                                                         \
@@ -2634,7 +2634,7 @@ void nmeHit(Nme *o) {
     if (b > 0xFF) {                                                                           \
         b = 0xFF;                                                                             \
     }                                                                                         \
-    ribbonQueue(from, to, r, g, b, D_801EFDD7, D_801EFDD8, 6, D_801EFDDC, D_801EFDE0)
+    ribbonQueue(from, to, r, g, b, sNmeRibbonArg6, sNmeRibbonArg7, 6, sNmeRibbonArg9, sNmeRibbonArg10)
 
 /* A frame of unk1D0[1]'s countdown: the enemy shrinks by 0.94 (its shadow
  * with it, and its collision records' unk1C by 0.96) while bolts run round
@@ -2727,7 +2727,7 @@ void nmeSpinParticles(Vec3f *pos) {
 
     v.x = 0.0f;
     v.z = 15.0f;
-    v.y = sineWave(gNmeSpinPeriod, gModeFrames, 0) * 5.0f;
+    v.y = sineWave(sNmeSpinPeriod, gModeFrames, 0) * 5.0f;
     vec3RotateY(&v, &v, (f32)gModeFrames / 3.0);
     v.x += pos->x;
     v.y += pos->y;
@@ -2735,7 +2735,7 @@ void nmeSpinParticles(Vec3f *pos) {
     pclSpawn(0x13, &v, &D_801ED3C4, 0, 0);
     v.x = 0.0f;
     v.z = -15.0f;
-    v.y = -sineWave(gNmeSpinPeriod, gModeFrames, 0) * 5.0f;
+    v.y = -sineWave(sNmeSpinPeriod, gModeFrames, 0) * 5.0f;
     vec3RotateY(&v, &v, (f32)gModeFrames / 3.0);
     v.x += pos->x;
     v.y += pos->y;
