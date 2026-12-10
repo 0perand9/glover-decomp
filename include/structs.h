@@ -156,7 +156,7 @@ typedef struct Box {
  * notes/reconcile/RENAMES.md). What the ROM shows: the first three words are
  * moved as one aggregate (func_801B3CA8 copies D_801ED3E0's into an actor's
  * unkAC, three lw/sw, and stores w separately; func_801A02A0 copies them into
- * a Ptcl), and the vector part alone is handed to functions and macros that
+ * a Footprint), and the vector part alone is handed to functions and macros that
  * take a Vec3f (vec3Normalize normalises an actor's unkAC axis in two files;
  * func_801B10B8 is given D_801ED3E0's; func_80128F74 runs VSUB, VEC_LEN,
  * VSCALE and VADD over a local one and then sets its w). On four floats that
@@ -1092,12 +1092,12 @@ typedef struct PlatCrumb {
  * jalloc(0x90, 1, "Footprint") (0x801A73F4, 0x801A8A78, 0x801AD808,
  * 0x801B5348, 0x801B6214) and (0x90, 1, "Footprnt") (0x80176CAC,
  * 0x801A02D8). footprintInit fills one in and footprintLink links it into
- * the list at 0x8029F170 (PtclList below); Unk5AC.unk558 points at one.
+ * the list at 0x8029F170 (FootprintList below); Unk5AC.unk558 points at one.
  *
- * CHOICE of name: `Ptcl` in three of the five files that had a view of it
- * (code_80165340.c, code_8019A990.c, code_801B4010.c), `NodeI` in the two
- * that only walk the list (code_80179810.c, code_801A6820.c). "Footprint" is
- * what the ROM calls the allocation.
+ * Named Footprint after what the ROM calls the allocation (it was `Ptcl`, in
+ * three of the five files that had a view of it, code_80165340.c,
+ * code_8019A990.c, code_801B4010.c; `NodeI` in the two that only walk the
+ * list, code_80179810.c, code_801A6820.c).
  *
  * Something that hangs off a platform by an offset: the platform is at +0xC.
  * code_8019A990.c reads it as a ground particle (where it is, how long it has
@@ -1109,14 +1109,14 @@ typedef struct PlatCrumb {
  * list and calls it with the node it picked (the node goes to $a0
  * at 0x801A6AC4, the call is at 0x801A6AD4). That file had the argument as a
  * type of its own, `ObjL`. */
-typedef struct Ptcl {
-    /* 0x00 */ struct Ptcl *prev;    /* 80179810, 801A6820 (8011C7F0 walks the list through +0 and
+typedef struct Footprint {
+    /* 0x00 */ struct Footprint *prev;    /* 80179810, 801A6820 (8011C7F0 walks the list through +0 and
                                       * calls it `next`). lw at 0x8017A008; sw at 0x801A6830 */
-    /* 0x04 */ struct Ptcl *next;    /* named by 80179810 and 801A6820; the store at 0x801A682C
+    /* 0x04 */ struct Footprint *next;    /* named by 80179810 and 801A6820; the store at 0x801A682C
                                       * is to the sentinel's, by absolute address */
-    /* 0x08 */ struct Src *unk08;         /* 801A6820: the particle's picture -- one of the three
-                                      * Src pointers texFind loads (D_80297908/10/3C); handed to
-                                      * texLoad (Src *) and read through as a Src (->unk18,
+    /* 0x08 */ struct Texture *unk08;         /* 801A6820: the particle's picture -- one of the three
+                                      * Texture pointers texFind loads (D_80297908/10/3C); handed to
+                                      * texLoad (Texture *) and read through as a Texture (->unk18,
                                       * 0x801A6820's func at line 420); sw at 0x801A688C, compared for
                                       * equality between nodes at 0x801A6A1C */
     /* 0x0C */ struct Plat *unk0C;   /* 80165340, 80179810: lw at 0x8017A018, 0x8016F528. An s32
@@ -1152,7 +1152,7 @@ typedef struct Ptcl {
     /* 0x8A */ u8     unk8A;         /* sb at 0x80176DE8, 0x801A03D0, 0x801B53F4 */
     /* 0x8B */ u8     unk8B;         /* 801A6820: sb at 0x801A6FCC (footprintRetire). Stored only */
     /* 0x8C */ u8     pad8C[4];
-} Ptcl; /* 0x90 */
+} Footprint; /* 0x90 */
 
 /* The list of them at 0x8029F170: a sentinel, then the number linked.
  *
@@ -1161,10 +1161,10 @@ typedef struct Ptcl {
  * `addiu $v0,$a1,-0x90` (0x801A6A90), reading its first word as
  * `lw $v1,-0x90($a1)` (0x801A6A94). As with the other lists, only the
  * sentinel's two links are ever touched (0x8029F170 and 0x8029F174). */
-typedef struct PtclList {
-    /* 0x00 */ Ptcl sentinel;
+typedef struct FootprintList {
+    /* 0x00 */ Footprint sentinel;
     /* 0x90 */ s32  count;
-} PtclList; /* 0x94 */
+} FootprintList; /* 0x94 */
 
 /* ---- an actor's collision spheres ------------------------------------------ */
 
@@ -1353,9 +1353,10 @@ typedef struct Unk300 {
  * texFind binds. Width and height at +0xC and +0xE (func_8014A5C0:
  * lhu at 0x8014A5DC, 0x8014A630; func_80177390 halves them to centre a
  * sprite). The extent is the last member shown.
- * CHOICE of name: Src in four of the seven files that had a view (Img in two,
- * PropSrc in one). */
-typedef struct Src {
+ * A texture of a texture bank ("TexBank", src/code_8014F400.c); texLoad
+ * (src/code_80150110.c) loads one into TMEM. It was Src (four of the seven
+ * files that had a view; Img in two, PropSrc in one). */
+typedef struct Texture {
     /* 0x00 */ s32 unk00;            /* its key in the bank: texFind (code_8014F400.c)
                                       * compares it with the one asked for */
     /* 0x04 */ u8  pad04[8];
@@ -1372,13 +1373,13 @@ typedef struct Src {
     /* 0x1A */ s16 unk1A;            /* lh at 0x8014B4EC, 0x801214C8 */
     /* 0x1C */ s32 unk1C;            /* lw at 0x8014A8E4. `void *` in 8011C7F0, which hands it on */
     /* 0x20 */ s32 unk20;            /* lw at 0x8014B504, 0x801AEB90 */
-} Src; /* 0x24 shown */
+} Texture; /* 0x24 shown */
 
-/* A list of frames: unk00[0 .. unk04-1] are pictures. Pointers to Src because
+/* A list of frames: unk00[0 .. unk04-1] are pictures. Pointers to Texture because
  * func_8014B110 stores a frame straight into a sprite's unk08 and reads
  * ->unk1C through it. */
 typedef struct WidgetSub {
-    /* 0x00 */ Src **unk00;          /* lw at 0x8014AD5C */
+    /* 0x00 */ Texture **unk00;          /* lw at 0x8014AD5C */
     /* 0x04 */ s16   unk04;          /* lh at 0x8014B1FC, 0x8014B8AC */
     /* 0x06 */ u8    pad06[2];
 } WidgetSub; /* 0x08 */
@@ -1435,7 +1436,7 @@ typedef struct Spr {
     /* 0x00 */ struct Spr *next;     /* three files; `prev` in 8012C5E0. sw at 0x8014A9E8, lw at
                                       * 0x8014AA20, 0x8011C828 */
     /* 0x04 */ struct Spr *prev;     /* lw at 0x8014AA80 */
-    /* 0x08 */ Src  *unk08;          /* the current frame. lw at 0x8014A5D8; func_8014B7F0 sets it */
+    /* 0x08 */ Texture  *unk08;          /* the current frame. lw at 0x8014A5D8; func_8014B7F0 sets it */
     /* 0x0C */ Vec3f unk0C;          /* world position: copied whole (lw/sw from 0x8014A6EC;
                                       * 0x80131BF4; sw at 0x8015C600) */
     /* 0x18 */ s16   unk18;          /* on-screen half-extents. lh at 0x80170418; sh at 0x8014B860 */
@@ -1473,7 +1474,7 @@ typedef struct MdlKey {
  * code_8015C350.c), S2 (code_8014F400.c, code_80150110.c), and
  * code_80191120.c's Prim. */
 typedef struct MdlSpr {
-    /* 0x00 */ Src  *unk00;
+    /* 0x00 */ Texture  *unk00;
     /* 0x04 */ Spr  *unk04;
     /* 0x08 */ s16   unk08;
     /* 0x0A */ s16   unk0A;
@@ -1497,7 +1498,7 @@ typedef struct SprList {
     /* 0x00 */ Spr  sentinel;
     /* 0x38 */ s32  count;
     /* 0x3C */ s32  unk3C;           /* 8014A5C0: sw at 0x8014B23C, lw at 0x8014B31C */
-    /* 0x40 */ Src *unk40;           /* named by 8014A5C0, NO INSTRUCTION FOUND by the search */
+    /* 0x40 */ Texture *unk40;           /* named by 8014A5C0, NO INSTRUCTION FOUND by the search */
 } SprList; /* 0x44 */
 
 /* A screen sprite, 0x74 bytes: two links, the picture, a screen position,
@@ -1512,7 +1513,7 @@ typedef struct SprList {
 typedef struct ObjB {
     /* 0x00 */ struct ObjB *next;
     /* 0x04 */ struct ObjB *prev;
-    /* 0x08 */ Src *unk08;           /* the picture: texFind binds it (func_8014A460);
+    /* 0x08 */ Texture *unk08;           /* the picture: texFind binds it (func_8014A460);
                                       * func_8014B110 stores a frame of unk70 here */
     /* 0x0C */ f32 unk0C;            /* screen x / y (func_8014D66C writes both) */
     /* 0x10 */ f32 unk10;
@@ -1532,7 +1533,7 @@ typedef struct ObjB {
                                       * argument (sh at 0x8014A4E4) */
     /* 0x6C */ s32 unk6C;
     /* 0x70 */ WidgetSub *unk70;     /* frame list, or NULL for a still sprite: the same
-                                      * {Src **, s16 count} record a Spr animates from
+                                      * {Texture **, s16 count} record a Spr animates from
                                       * (sw $zero at 0x8014A4C4) */
 } ObjB; /* 0x74 */
 
@@ -1566,7 +1567,7 @@ typedef struct ListB {
 typedef struct SprSlot {
     /* 0x00 */ struct SprSlot *unk00;
     /* 0x04 */ struct SprSlot *unk04;
-    /* 0x08 */ Src *unk08;
+    /* 0x08 */ Texture *unk08;
     /* 0x0C */ f32 unk0C;      /* screen x / y */
     /* 0x10 */ f32 unk10;
     /* 0x14 */ s16 unk14;
@@ -1856,7 +1857,7 @@ typedef struct Unk5AC {
                                     * words off &unk548 (0x80176E04..20) */
     /* 0x554 */ s16    unk554;     /* func_80176C70: sh at 0x80176E6C */
     /* 0x556 */ s16    unk556;
-    /* 0x558 */ Ptcl  *unk558;     /* func_80176C70: sw at 0x80176E00; lw at 0x80176EE8,
+    /* 0x558 */ Footprint  *unk558;     /* func_80176C70: sw at 0x80176E00; lw at 0x80176EE8,
                                     * 0x8017A030. 80179810 compares it with the nodes of the
                                     * list at 0x8029F170 as it walks them */
     /* 0x55C */ s32    unk55C;
@@ -2152,10 +2153,10 @@ typedef struct LevelBest {
     /* 0x02 */ char name[4];
 } LevelBest; /* 0x06 */
 
-/* NodeJ: one definition for 4 files (8012C5E0, 8018E660, 801A8E30, 801B4010). The text is src/code_801B4010.c's. */
-typedef struct NodeJ {
-    /* 0x00 */ struct NodeJ *prev;
-    /* 0x04 */ struct NodeJ *next;
+/* WaterBody: one definition for 4 files (8012C5E0, 8018E660, 801A8E30, 801B4010). The text is src/code_801B4010.c's. */
+typedef struct WaterBody {
+    /* 0x00 */ struct WaterBody *prev;
+    /* 0x04 */ struct WaterBody *next;
     /* 0x08 */ Actor *unk08;    /* moved with the surface (waterUpdate) */
     /* 0x0C */ Box box;         /* waterTestActor hands it to boxContainsRaised */
     /* 0x24 */ Vec3f unk24;     /* its current, added to what floats in it */
@@ -2163,7 +2164,7 @@ typedef struct NodeJ {
     /* 0x34 */ f32 unk34;       /* the height it is moving to */
     /* 0x38 */ s16 id;
     /* 0x3A */ s16 unk3A;
-} NodeJ;
+} WaterBody;
 
 /* Stop: one point of a platform's path ("Path_Point", 0x18 bytes, allocated by
  * code_80182090.c's loader, which called it PathPoint). Five files; the text
@@ -2423,7 +2424,7 @@ typedef struct Prim {
  * layer, to code_8010E0D0.c and code_80182090.c).
  * code_8014A5C0.c owns its list (ListC, 0x8028F350) and draws it; six files
  * had a copy of that file's layout, which is the text. code_8011C7F0.c and
- * code_8018E660.c had +0x48 as their `Asset`, which agrees with Src on
+ * code_8018E660.c had +0x48 as their `Asset`, which agrees with Texture on
  * everything they reach through it (+0x0E, u16; the picture texFind
  * binds). The loader (code_80182090.c) had s16 at +0x5C and +0x5E: it only
  * hands their addresses to func_801831FC, a two-byte reader; code_8014A5C0.c
@@ -2438,7 +2439,7 @@ typedef struct ObjC {
     /* 0x14 */ u8  pad14[4];
     /* 0x18 */ Prim unk18;
     /* 0x30 */ Prim unk30;
-    /* 0x48 */ Src *unk48;
+    /* 0x48 */ Texture *unk48;
     /* 0x4C */ s32 unk4C;
     /* 0x50 */ s32 unk50; /* a whole word: func_8014CF98 reads it with lwc1 for
                            * cvt.s.w and writes it with sw. func_8014B4A4 wants
@@ -2523,12 +2524,12 @@ typedef struct Unk801EAF00 {
     /* 0x04 */ u8 *unk04;
 } Unk801EAF00;
 
-/* Unk8028F7D8: one definition for 2 files (8014F400, 80150110). The text is src/code_8014F400.c's. */
+/* TexBank: one definition for 2 files (8014F400, 80150110). The text is src/code_8014F400.c's. */
 typedef struct {
     /* 0x0 */ u8 *unk00;   /* texFind uses this member as a pointer */
     /* 0x4 */ s32 unk04;
     /* 0x8 */ s32 unk08;
-} Unk8028F7D8;
+} TexBank;
 
 /* Unk8028F7DC: one definition for 2 files (8010E0D0, 8011C7F0). The text is src/code_8010E0D0.c's. */
 typedef struct Unk8028F7DC {
@@ -2580,7 +2581,7 @@ typedef struct MdlMesh {
     /* 0x14 */ Uv    *unk14;
     /* 0x18 */ RGBA  *unk18;
     /* 0x1C */ u8     pad1C[4];
-    /* 0x20 */ Src  **unk20;
+    /* 0x20 */ Texture  **unk20;
 } MdlMesh; /* 0x24 shown */
 
 /* A node of a model's tree, 0x40 bytes (code_80191120.c allocates and
@@ -2668,10 +2669,10 @@ typedef struct ActCol {
     /* 0x18B */ u8     unk18B;
 } ActCol; /* 0x18C */
 
-/* Req: code_80188F90.c's. One slot of the 50-entry request table at
+/* Ribbon: code_80188F90.c's. One slot of the 50-entry request table at
  * 0x802989D0; here because include/variables.h declares that table (the
  * .bss rule: the defining file's globals all or none). */
-typedef struct Req {
+typedef struct Ribbon {
     /* 0x00 */ Vec3f pos;
     /* 0x0C */ Vec3f dir;
     /* 0x18 */ u8 unk18;
@@ -2682,7 +2683,7 @@ typedef struct Req {
     /* 0x1E */ s16 unk1E;
     /* 0x20 */ f32 unk20;
     /* 0x24 */ f32 unk24;
-} Req;
+} Ribbon;
 
 /* Chain: code_80179810.c's, and code_80182090.c's rope records (it was
  * that file's PlatRec, the same four members). Ten runs of objects with consecutive ids whose rotations are coupled
@@ -2836,7 +2837,7 @@ typedef struct ListO {
 
 /* ListJ: one definition for 2 files (801A8E30, 801B4010). The text is src/code_801B4010.c's. */
 typedef struct ListJ {
-    /* 0x00 */ NodeJ sentinel;
+    /* 0x00 */ WaterBody sentinel;
     /* 0x3C */ s32 count;
 } ListJ;
 

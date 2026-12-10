@@ -505,7 +505,7 @@ extern s32 D_8028F1FC[];
  * tables (see its definitions). */
 extern s32 gPalAnimTex[20];
 extern u8 D_8028F7D0[4];
-extern Unk8028F7D8 gTexBanks[5];
+extern TexBank gTexBanks[5];
 extern Unk8028F7DC D_8028F7DC[];
 extern s32 gPalAnimTexCount;
 extern ObjBank gObjBanks[5];
@@ -568,7 +568,7 @@ extern s32 D_8028FB98;
 extern Quat D_8028FBA0;
 extern s32 *D_8028FBB0[2];
 /* Glover's two skin textures (code_8018B310.c binds into them). */
-extern Src *D_8028FBB8[2];
+extern Texture *D_8028FBB8[2];
 extern Vec3f D_8028FBC0;
 
 extern f32 D_8028FBCC;
@@ -659,13 +659,13 @@ extern Blk D_80290300;
  * MEM_IN_STRUCT_P, the f32 stores through the cursor conflict with it, and the
  * pointer is reloaded before every dereference exactly as the ROM does -- 71/71.
  * func_801AEB0C's single use does not discriminate, so nothing contradicts it. (code_801AE510.c) */
-extern Src *D_80297900;
-extern Src *D_80297904;
-extern Src *D_80297908;
-extern Src *D_8029790C;
-extern Src *D_80297910;
-extern Src D_80297918[1];
-extern Src *D_8029793C;
+extern Texture *D_80297900;
+extern Texture *D_80297904;
+extern Texture *D_80297908;
+extern Texture *D_8029790C;
+extern Texture *D_80297910;
+extern Texture D_80297918[1];
+extern Texture *D_8029793C;
 extern Actor D_80297940[3];
 /* The cheat switches that are on, bit n for cheat n (code_801BB710.c).
  * UNSIGNED, and the ROM decides it: func_801BB9AC tests
@@ -674,7 +674,7 @@ extern Actor D_80297940[3];
  * (`srav` / `andi 1`). The other twelve files test it against constant masks
  * and are byte-identical either way (measured). */
 extern u32 D_80297BEC;
-extern Src *D_80297BF0;
+extern Texture *D_80297BF0;
 /* code_80188F90.c's .bss, in its order: a counter, the light slots, three
  * bytes, a picture, the scene's lights, ribbon scratch, the requests and the
  * level's lights. */
@@ -683,10 +683,10 @@ extern Light gLightBuf[100][2];
 extern u8 gAmbientR;
 extern u8 gAmbientG;
 extern u8 gAmbientB;
-extern Src *gRibbonTex;
+extern Texture *gRibbonTex;
 extern Lights D_802988C0;
 extern Vec3f gRibbonPoints[14];
-extern Req gRibbons[50];
+extern Ribbon gRibbons[50];
 extern Lights gLights;
 
 /* The wind list (code_8018A9D0.c defines it). */
@@ -733,8 +733,8 @@ extern Unk300 D_802996E8[];
 
 extern struct ActSkel *D_8029F0F0;
 
-/* The footprints (Ptcl), code_801A6820.c's list. */
-extern PtclList gFootprints;
+/* The footprints (Footprint), code_801A6820.c's list. */
+extern FootprintList gFootprints;
 
 /* The list of bullets (BulletList, include/structs.h). 0x8029F394 is its
  * count, a member and not a scalar of its own, in two files' code: in
@@ -749,7 +749,7 @@ extern f32 D_8029F430;
 extern f32 D_8029F434;
 extern s32 *D_8029F438;
 extern struct ActSkel *D_8029F43C;
-extern Src *D_8029F440[];
+extern Texture *D_8029F440[];
 extern s32 *D_8029F45C;
 extern struct ActSkel *D_8029F460;
 
@@ -805,7 +805,7 @@ extern s32 D_802AA794;
 /* The two pictures of the hint-giver (mrtip.bmp, mrtip2.bmp; loadLevel
  * binds them), which code_801B7B40.c and code_80182090.c set as its sprite's
  * frame. */
-extern Src *D_802AA798[2];
+extern Texture *D_802AA798[2];
 
 extern ListO D_802AA7A0;
 extern ObjB D_802AA828;

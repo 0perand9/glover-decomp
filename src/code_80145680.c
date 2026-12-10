@@ -11,7 +11,7 @@ typedef struct FontInfo {
     u8 *chars;            /* 0x00 */
     Bitmap *glyphs;       /* 0x04 */
     s32 unk08;            /* 0x08: the texture's unk1C, its base */
-    Src *unkC;            /* 0x0C: the texture record */
+    Texture *unkC;            /* 0x0C: the texture record */
     union {                              /* 0x10 */
         s32 spacing;                     /*   read as a whole word */
         struct { u16 hi; u16 unk12; } h; /*   big-endian: unk12 at 0x12 */
@@ -31,7 +31,7 @@ extern FontInfo *D_802846F4;
 
 extern Gfx *gDisplayListHead;
 
-extern Src *D_802846F0;
+extern Texture *D_802846F0;
 extern s32 D_80106114;
 extern s32 D_80106124;
 extern s32 crcString(s32 *arg0);
@@ -76,7 +76,7 @@ extern void *D_80284800;
 extern void *D_80284804;
 extern s32 D_80284864;
 
-Src *D_801EC900 = NULL;
+Texture *D_801EC900 = NULL;
 s16 D_801EC904 = 0;
 /* The two fonts' character maps, in glyph order. */
 u8 D_801EC908[] = " /!*-,.0123456789:'?ABCDEFGHIJKLMNOPQRSTUVWXYZ\x80\x81\x82\xe9\xea\xc4\xd6\xdc";

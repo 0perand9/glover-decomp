@@ -125,7 +125,7 @@ void func_8018E260(s32 points);
 Collect *func_8018DD54(s16 type, Vec3f *pos, s16 arg2, s16 arg3);
 void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
 void func_8012AD30(s32 arg0);
-NodeJ *waterFind(s32 id);
+WaterBody *waterFind(s32 id);
 void func_801919F4(Unk300 *o, s32 type);
 Wind *func_8018B2D4(Wind *n, s32 id);
 void func_8018B4C4(s16 id, f32 height);

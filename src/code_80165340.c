@@ -150,7 +150,7 @@ f32 D_801EF478 = 10.0f;
  * where they are declared). */
 Quat D_8028FBA0;
 s32 *D_8028FBB0[2];
-Src *D_8028FBB8[2];
+Texture *D_8028FBB8[2];
 Vec3f D_8028FBC0;
 f32 D_8028FBCC;
 s32 D_8028FBD0;
@@ -261,7 +261,7 @@ extern s32      D_80284DF0;
 extern f32      D_8028F714;
 extern f32      D_8028F718;
 extern Plat     D_802904D4;
-extern Src *D_80297910;
+extern Texture *D_80297910;
 extern Vec3f     D_8029F398[];
 
 s32 crcString(char *name);
@@ -5808,7 +5808,7 @@ s32 func_80176C3C(void) {
 void func_80176C70(void) {
     Plane *sp20;
     s32 sp24;
-    Ptcl *p;
+    Footprint *p;
     s32 n;
 
     func_801B33A0(&D_802902D8, &sp20, &sp24);

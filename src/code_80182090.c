@@ -739,7 +739,7 @@ s32 func_80183340(s16 arg0, u8 **pp) {
 /* src/code_8011C7F0.c's Joint, what D_801E76B0 points to and a mesh node's
  * unk3C: a camera collision sphere. */
 
-/* src/code_801B4010.c's NodeJ, a body of water. */
+/* src/code_801B4010.c's WaterBody, a body of water. */
 typedef struct Water {
     /* 0x00 */ u8     pad00[0x8];
     /* 0x08 */ Actor *unk08;

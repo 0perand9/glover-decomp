@@ -266,9 +266,9 @@ extern u8    D_801E7480[];
  * expand_expr rewrite the ARRAY_REF as *(&array + off), which force_regs the
  * constant address -- the ROM's `la $s2,D_80297934` / `sw $v0,0($s2)`, from
  * which cse then derives &D_80297918[0] as `addiu $s2,$s2,-0x1C` for the two
- * display-list stores. A plain `Src D_80297918;` emits the %lo macro store
+ * display-list stores. A plain `Texture D_80297918;` emits the %lo macro store
  * and loses the shared address register. */
-extern Src   D_80297918[];
+extern Texture   D_80297918[];
 
 /* The moving object of the list at 0x802904D4: src/code_80179810.c's `Obj`
  * (and src/code_80182090.c's `Plat`), with the members this object reaches.
@@ -678,11 +678,11 @@ void func_8011CCF0(void) {
 extern char  *D_801F0124;
 extern s32    D_801E7590;
 extern ObjB   D_801F8BD0[];
-extern Src *D_80297908;
-extern Src *D_8029790C;
-extern Src *D_80297910;
-extern Src *D_8029793C;
-extern Src *D_80297BF0;
+extern Texture *D_80297908;
+extern Texture *D_8029790C;
+extern Texture *D_80297910;
+extern Texture *D_8029793C;
+extern Texture *D_80297BF0;
 extern u8     D_801EF494[];
 extern u8     D_801EF894[];
 void func_8014A460(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
@@ -692,7 +692,7 @@ void func_8011C8F4(s32 level);
 
 /* The lists freeLevel2 empties. Each is declared with the node type of
  * the file that owns it (ListB, ListC, BulletList, ListN, ListO, ListP,
- * ListQ, PtclList, WindList, CollectList, ListJ, GaribList, SpikeList,
+ * ListQ, FootprintList, WindList, CollectList, ListJ, GaribList, SpikeList,
  * PuzzleList, Lights, Plat). */
 
 /* What D_801E76B0 points to: 0x24-byte records opening with two vectors
@@ -747,8 +747,8 @@ void freeLevel2(s32 arg0) {
     Condition *bnext;
     Puzzle *h;
     Puzzle *hnext;
-    Ptcl *c;
-    Ptcl *cnext;
+    Footprint *c;
+    Footprint *cnext;
     NodeP *r;
     NodeP *rnext;
     NodeQ *q;
@@ -765,8 +765,8 @@ void freeLevel2(s32 arg0) {
     Spike *k2next;
     Collect *c3;
     Collect *c3next;
-    NodeJ *j4;
-    NodeJ *j4next;
+    WaterBody *j4;
+    WaterBody *j4next;
     Garib *e;
     Garib *enext;
     GaribGp *g;

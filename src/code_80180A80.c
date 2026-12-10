@@ -15,16 +15,16 @@
  * bytes at 0x802978E0 in front, which the ladder would have filled with the
  * camera, are not claimed. notes/DATA_HIGH_EXTENTS.md has the extent. */
 Cam D_802978E8;
-Src *D_80297900;
-Src *D_80297904;
-Src *D_80297908;
-Src *D_8029790C;
-Src *D_80297910;
-Src D_80297918[1];
-Src *D_8029793C;
+Texture *D_80297900;
+Texture *D_80297904;
+Texture *D_80297908;
+Texture *D_8029790C;
+Texture *D_80297910;
+Texture D_80297918[1];
+Texture *D_8029793C;
 Actor D_80297940[3];
 u32 D_80297BEC;
-Src *D_80297BF0;
+Texture *D_80297BF0;
 
 
 typedef struct Rec {

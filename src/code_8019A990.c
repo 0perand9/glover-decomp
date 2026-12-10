@@ -2180,7 +2180,7 @@ void func_8019F9F4(Unk300 *o) {
  * The distance is in $f22 across the calls, a variable.  The ball's 6.0f is
  * one load for the push and the lift (0x801A025C); the player's push is 8
  * over the distance, so his 6.0f has an entry of its own. */
-void func_801A0064(Ptcl *p) {
+void func_801A0064(Footprint *p) {
     Vec3f sp10;
     f32 d;
 
@@ -2206,7 +2206,7 @@ void func_801A0064(Ptcl *p) {
     }
 }
 
-extern Src *D_80297910;
+extern Texture *D_80297910;
 
 /* Leaves a footprint particle at `pos`: n frames long, raised by `a`, of size
  * `b`.  On level 13 it is kept at least 0.5 up.
@@ -2226,9 +2226,9 @@ extern Src *D_80297910;
  *    as an aggregate, three words (0x801A03F4); src/code_801B4010.c's
  *    waterWake takes the same three through its `Quat *` the same way. */
 void func_801A02A0(Vec3f *pos, s32 n, f32 a, f32 b) {
-    Ptcl *p;
+    Footprint *p;
 
-    p = jalloc(sizeof(Ptcl), 1, "Footprnt");
+    p = jalloc(sizeof(Footprint), 1, "Footprnt");
     if (footprintInit(p, pos, NULL, n / 2 + 1, n, D_80297910, 6, 0x800) != 0) {
         p->unk14.y = p->unk14.y + a;
         if (gGameState[0].level == 0xD) {

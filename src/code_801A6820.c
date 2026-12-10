@@ -66,9 +66,9 @@ struct ObjPlane {
 
 /* Three of the pictures src/code_8011C7F0.c binds: "newshadow.bmp",
  * "blastring.bmp" and "gloveprnt.bmp". A record's unk08 is one of them. */
-extern Src *D_80297908;
-extern Src *D_80297910;
-extern Src *D_8029793C;
+extern Texture *D_80297908;
+extern Texture *D_80297910;
+extern Texture *D_8029793C;
 /* A footprint's opacity on the surfaces that take a full one, and the grey
  * it is drawn in there. This object's last .data, 0x801F0278 and 0x801F0279,
  * and NOT DEFINED: they end at 0x801F027A, off a word boundary, in front of
@@ -79,7 +79,7 @@ extern u8 gFootprintAlpha;
 /* THIS OBJECT'S UNINITIALISED GLOBAL: its .bss, the footprint list at
  * [0x8029F170, 0x8029F204) (notes/DATA_HIGH_EXTENTS.md; include/variables.h
  * declares it). */
-PtclList gFootprints;
+FootprintList gFootprints;
 extern u8 gFootprintGrey;
 
 extern Gfx *gDisplayListHead;
@@ -120,7 +120,7 @@ f32 func_8015B524(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *
              (((b) & 0xFF) << 8) | ((a) & 0xFF);                            \
 }
 
-/* shadowDraw's types and callees. Vtx is the SDK's (PR/gbi.h); a Ptcl
+/* shadowDraw's types and callees. Vtx is the SDK's (PR/gbi.h); a Footprint
  * carries four of its Vtx_t. Mtx is the SDK's (PR/gbi.h); PR/gu.h is not
  * included, its MtxF typedef colliding with structs.h's, so the gu
  * prototypes are spelled as code_80147000.c spells them.
@@ -196,7 +196,7 @@ void footprintListInit(void) {
 /* Fills a record in. `inline`, like footprintFree below: platShadowsCreate and
  * footprintStep each carry this whole body, the Quat on their own frames
  * (0x28($sp) and 0x38($sp)), and neither calls it. */
-inline s32 footprintInit(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, Src *arg5, s32 arg6, s32 arg7) {
+inline s32 footprintInit(Footprint *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, Texture *arg5, s32 arg6, s32 arg7) {
     Quat q;
 
     if (p->unk0C != NULL && vel == NULL) {
@@ -246,14 +246,14 @@ inline s32 footprintInit(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, Sr
     return 1;
 }
 
-void footprintRetire(Ptcl *o);
+void footprintRetire(Footprint *o);
 
 /* Links a record in behind the last one that draws the same picture, and
  * retires the oldest fading one when there are more than 40. `inline` for
  * the same reason: both functions that make a footprint have this body
  * open-coded (0x801A75B0 and 0x801A8D18). */
-inline void footprintLink(Ptcl *p) {
-    Ptcl *it;
+inline void footprintLink(Footprint *p) {
+    Footprint *it;
     s32 best;
 
     best = 0;
@@ -287,7 +287,7 @@ inline void footprintLink(Ptcl *p) {
  * of this body, down to `p` being stored to a fresh stack slot (0x801A6BAC) so
  * that its address can go to jfree, and -O2 does not inline on its
  * own. */
-inline void footprintFree(Ptcl *p) {
+inline void footprintFree(Footprint *p) {
     if (p->prev != NULL) {
         p->next->prev = p->prev;
         p->prev->next = p->next;
@@ -302,8 +302,8 @@ inline void footprintFree(Ptcl *p) {
 
 /* Counts down every record's +0x8B and frees the ones that reach zero. */
 void footprintReap(void) {
-    Ptcl *p;
-    Ptcl *next;
+    Footprint *p;
+    Footprint *next;
 
     for (p = gFootprints.sentinel.prev; p != &gFootprints.sentinel; p = next) {
         next = p->prev;
@@ -315,8 +315,8 @@ void footprintReap(void) {
     }
 }
 
-void footprintDraw(Ptcl *p);
-void platShadowSize(Ptcl *p);
+void footprintDraw(Footprint *p);
+void platShadowSize(Footprint *p);
 
 /* The records' frame: draws them, then ages them.
  * Drawing sets the render state once (with or without fog) and walks the
@@ -333,8 +333,8 @@ void platShadowSize(Ptcl *p);
  * `last` is initialised where it is declared: the ROM clears it ahead of the
  * fog test (the `beqz`'s delay slot at 0x801A6C88), not at the loop. */
 void footprintsDraw(void) {
-    Ptcl *p;
-    Ptcl *next;
+    Footprint *p;
+    Footprint *next;
     void *last = NULL;
 
     {
@@ -393,7 +393,7 @@ void footprintsDraw(void) {
     }
 }
 
-void footprintRetire(Ptcl *o) {
+void footprintRetire(Footprint *o) {
     o->unk2F = 0;
     o->unk8B = 5;
 }
@@ -408,7 +408,7 @@ void footprintRetire(Ptcl *o) {
  * tracking them, which is what scatters the ROM's order (0x801A71F0..
  * 0x801A72D0). unk88 is the texture's extent in s and t. The second triangle
  * is drawn only for flag 0x20. */
-void footprintDraw(Ptcl *p) {
+void footprintDraw(Footprint *p) {
     Quat q;
     MtxF rot;
     MtxF scale;
@@ -515,7 +515,7 @@ void platShadowsCreate(void) {
     struct ObjPlane *poly;
     void *plat;
     Plat *p;
-    Ptcl *q;
+    Footprint *q;
 
     for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
         if (p->unk54 != NULL) {
@@ -543,7 +543,7 @@ void platShadowsCreate(void) {
  * leaves of the macro's second copy. With the quotient assigned to `s` and
  * clamped by an `if`, or by MAX(0.5, s), `s` is one pseudo across the branch
  * and lands in $f6 (59 and 58 of the 67 words). */
-void platShadowSize(Ptcl *p) {
+void platShadowSize(Footprint *p) {
     struct ObjPlane *poly;
     void *plat;
     f32 h;
@@ -625,7 +625,7 @@ void func_801A7AC4(u8 alpha) {
     gDPSetPrimColor(gDisplayListHead++, 0, 0, 0xFF, 0xFF, 0xFF, alpha);
 }
 
-/* A water surface, src/code_801B4010.c's NodeJ as far as this file reads it:
+/* A water surface, src/code_801B4010.c's WaterBody as far as this file reads it:
  * the actor it moves with. waterFind finds one by id. */
 typedef struct Pool {
     /* 0x00 */ struct Pool *prev;
@@ -906,7 +906,7 @@ void footprintStep(s16 arg0) {
     Vec3f v;
     Vec3f w;
     Pcl *q;
-    Ptcl *f;
+    Footprint *f;
     s16 alpha;
     f32 size;
 

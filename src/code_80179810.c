@@ -71,7 +71,7 @@ f32 D_801EFC84 = 1.0f;
 
 /* collision-registry sentinel */
 f32 sqrtf(f32 x);
-extern void waterActorUpdate(NodeJ *n, Actor *a, s32 c);
+extern void waterActorUpdate(WaterBody *n, Actor *a, s32 c);
 void quatToMtx(Quat *q, f32 *m);
 void func_8015739C(s32 n, Poly *polys, s32 i);
 void func_8015BA6C(Poly *arg0);
@@ -98,7 +98,7 @@ void func_8018D39C(s32 arg0);
 void func_801AE510(void);
 void pclRingScaled(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 void func_8017DC10(void);
-void footprintFree(Ptcl *n);
+void footprintFree(Footprint *n);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -290,8 +290,8 @@ __inline void func_80179F1C(Plat *n) {
  *   Indexing throughout makes the walking pointer &unkD8 itself (252/268).
  * - +0x44 is freed twice.  That is the ROM (0x8017A320 and 0x8017A32C). */
 void func_80179F5C(Plat *o, s32 arg1) {
-    Ptcl *p;
-    Ptcl *next;
+    Footprint *p;
+    Footprint *next;
     Actor *a;
     Plat *q;
     s32 i;
@@ -1395,7 +1395,7 @@ void func_8017CF00(Plat *o) {
  *   three `unk1C / unkF4` expressions each emit their own `div.s`, matching the
  *   ROM. */
 void func_8017D0FC(Plat *a0) {
-    NodeJ *p;
+    WaterBody *p;
     f32 len;
 
     for (p = gWaters.sentinel.prev; p != &gWaters.sentinel; p = p->prev) {

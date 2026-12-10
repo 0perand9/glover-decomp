@@ -411,7 +411,7 @@ extern f32 D_801F1998;
 void pclRing(Vec3f *arg0, s32 arg1, f32 arg2);
 void pclRingRandom(Vec3f *arg0, s32 arg1, f32 arg2);
 void pclBurst(Vec3f *arg0, s32 arg1, s32 arg2);
-s32 waterTestActor(Actor *arg0, NodeJ *arg1, s32 arg2);
+s32 waterTestActor(Actor *arg0, WaterBody *arg1, s32 arg2);
 void func_8018D39C(s32 arg0);
 void func_8018C700(s16 arg0, s32 arg1);
 void func_8018E260(s32 arg0);
@@ -443,7 +443,7 @@ void func_801C0D40(s32 arg0, f32 arg1);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
-extern Src *D_80297910;
+extern Texture *D_80297910;
 
 /* Same forced chained assignment as footprintListInit; see the note there. */
 void func_801A8E30(void) {
@@ -1621,7 +1621,7 @@ s32 func_801ABD38(Bullet *b) {
 }
 
 s32 func_801AC2F4(Bullet *o) {
-    NodeJ *p;
+    WaterBody *p;
 
     if (gGameState[0].level == 13) {
         if (o->act.unk34.y < D_801F1A78) {
@@ -1868,7 +1868,7 @@ void func_801ACDFC(void) {
     Vec3f d;
     Bullet *b;
     Bullet *next;
-    NodeJ *p;
+    WaterBody *p;
     Actor *held;
     Pcl *o;
     s32 i;
@@ -2060,7 +2060,7 @@ void func_801ACDFC(void) {
  * func_801ADDC4's s16 parameter is what narrows the load to `lh` of its low
  * half, 0x801F19B6.  func_801ADDC4 sign-extends that argument itself. */
 void func_801AD764(Bullet *b, Actor *t) {
-    Ptcl *p;
+    Footprint *p;
 
     if (t == &D_802902D8) {
         if (b->act.unk28 & 0x20000) {

@@ -13,7 +13,7 @@
  * type is not known. notes/DATA_HIGH_EXTENTS.md has the extent. */
 s32 gPalAnimTex[20];
 u8 D_8028F7D0[4];
-Unk8028F7D8 gTexBanks[5];
+TexBank gTexBanks[5];
 s32 gPalAnimTexCount;
 #include "PR/gbi.h"
 
@@ -262,7 +262,7 @@ f32 meshRadius(Unk80151EC0 *arg0);
 Unk80152220 *mdlFindNode(Unk80152220 *arg0, s32 arg1);
 void meshDraw(MdlNode *arg0);
 void func_80153588(MdlNode *arg0);
-void texLoad(Src *arg0);
+void texLoad(Texture *arg0);
 
 
 
@@ -443,14 +443,14 @@ void texBankLoad(s32 arg0) {
 void texFind(void **out, s32 key, s32 verbose) {
     s32 i;
     s32 j;
-    Src *e;
+    Texture *e;
     u8 *p;
 
     for (i = 4; i >= 0; i--) {
         if (gTexBanks[i].unk04 != 0) {
             p = gTexBanks[i].unk00;
             for (j = 0; j < gTexBanks[i].unk08; j++) {
-                e = (Src *)p;
+                e = (Texture *)p;
                 if (e->unk00 == key) {
                     *out = e;
                     return;

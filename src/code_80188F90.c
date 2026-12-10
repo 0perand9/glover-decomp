@@ -14,10 +14,10 @@ Light gLightBuf[100][2];
 u8 gAmbientR;
 u8 gAmbientG;
 u8 gAmbientB;
-Src *gRibbonTex;
+Texture *gRibbonTex;
 Lights D_802988C0;
 Vec3f gRibbonPoints[14];
-Req gRibbons[50];
+Ribbon gRibbons[50];
 Lights gLights;
 
 /* THIS OBJECT'S INITIALISED GLOBAL: its .data, the one word at 0x801EFD50
@@ -52,7 +52,7 @@ extern Fog D_801ED400;
 
 
 extern s32 sprintf(void *buf, void *fmt, ...);
-extern void texLoad(Src *arg0);
+extern void texLoad(Texture *arg0);
 extern void ribbonDraw(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, s16 arg5, s16 arg6, f32 arg7, f32 arg8);
 
 f32 sqrtf(f32 x);
@@ -529,7 +529,7 @@ void ribbonsDraw(void) {
  * store order the ROM pins (all ten stores conflict through one symbol). */
 void ribbonQueue(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6, s16 arg7, f32 arg8, f32 arg9) {
     Vec3f mid;
-    Req *tbl;
+    Ribbon *tbl;
     s32 i;
 
     vec3Combine(&mid, pos, 0.5f, dir, 0.5f);

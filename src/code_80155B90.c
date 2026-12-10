@@ -1195,10 +1195,10 @@ f32 func_80158DC4(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3) {
 /* One row of the surface-material table at 0x801ED74C, stride 0x1C, as
  * code_8015C350.c has it. */
 
-extern Src *D_80297910;
+extern Texture *D_80297910;
 
 void waterSplash(f32 y, Actor *a, Vec3f *dir, s16 flag);
-void waterRipples(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Src *arg6, s16 arg7);
+void waterRipples(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Texture *arg6, s16 arg7);
 void func_801B3408(void);
 s32 func_8016225C(Actor *arg0, Plat *arg1);
 void func_8015CE38(Vec3f *arg0, Plat *arg1, Vec3f *arg2, s32 arg3);

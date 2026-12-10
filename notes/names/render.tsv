@@ -170,3 +170,11 @@ var	D_801F1D84	gPclSprites	-	per particle kind, the sprite description it animat
 var	D_801F1F04	gPclKinds	-	the 24 particle kinds: actor flags, life, radius, scale, successor (pclSpawn, pclRetire)
 var	D_8029FA80	gPclBeh	-	the 120 particles' ActBeh records (pclInit)
 var	D_802A2000	gPcls	-	the 120-particle pool (pclSpawn, pclUpdateAll; drawScene draws the live ones)
+#
+# --- types ---
+type	Src	Texture	-	what texFind returns from a texture bank ("Whoops, texture '%X' not found!", the "TexBank" allocation of texBankLoad) and texLoad loads into TMEM: its pixels, palette, width, height, format and pixel size are the G_SETTIMG/G_SETTILE operands
+type	Unk8028F7D8	TexBank	-	one of the five records texBankLoad fills from a jalloc(.., "TexBank") (its table, the allocation, the texture count) and texFind searches
+type	Ptcl	Footprint	-	allocated as jalloc(0x90, 1, "Footprint") by platShadowsCreate, footprintStep, waterRipples and waterWake (0x90 is sizeof): the allocator's tag
+type	PtclList	FootprintList	-	the list of Footprint records at 0x8029F170: a Footprint sentinel and the count
+type	NodeJ	WaterBody	-	a body of water: jalloc(sizeof(Water), 1, "Water") in code_80182090.c, whose local view is called Water (the name the ROM gives; WaterBody because that file's local typedef already takes Water)
+type	Req	Ribbon	-	one of the 50 requests ribbonQueue fills and ribbonDraw draws as a jittered two-vertex-wide strip between two points

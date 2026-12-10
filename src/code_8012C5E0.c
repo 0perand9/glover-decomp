@@ -86,7 +86,7 @@ Vec3f D_801FA930;
  * Plat, 0x180 bytes there; it carries an actor at +0x80). */
 
 
-/* A body of water (src/code_801B4010.c's NodeJ): the height of its surface
+/* A body of water (src/code_801B4010.c's WaterBody): the height of its surface
  * is at +0x30. */
 
 /* What D_80299244 points to: this file reads the float at +4 and stores
@@ -219,7 +219,7 @@ void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, 
 void func_80114784(void);
 void func_80114740(void);
 f32 func_8015B524(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol *col);
-NodeJ *waterFind(s32 id);
+WaterBody *waterFind(s32 id);
 void func_80130620(Plat *o, s32 stop);
 void func_801305D8(s16 id, s16 stop);
 

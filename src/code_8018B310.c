@@ -118,7 +118,7 @@ void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
 /* Actor.unkD8 as far as this file reaches into it: the contact records at
  * +0x58, src/code_80165340.c's layout. */
 /* the ball's textures, by ball kind */
-extern Src *D_8028FBB8[2];      /* Glover's two skin textures; `void *` in src/code_80165340.c */
+extern Texture *D_8028FBB8[2];      /* Glover's two skin textures; `void *` in src/code_80165340.c */
 /* the ball kinds' behaviour records */
 void func_8017797C(void);
 void func_801B3BB8(s32 arg0);

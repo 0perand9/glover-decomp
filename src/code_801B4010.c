@@ -141,9 +141,9 @@ extern Vec3f D_801EC7BC;
 f32 sqrtf(f32 x);
 void meshWaveUv(MdlNode *m);
 void func_801B33A0(Actor *a, Vec3f **best, s32 *bestIdx);
-void waterActorUpdate(NodeJ *n, Actor *a, s32 arg2);
+void waterActorUpdate(WaterBody *n, Actor *a, s32 arg2);
 void waterSplash(f32 y, Actor *a, Vec3f *dir, s16 flag);
-void waterRipples(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Src *arg6, s16 arg7);
+void waterRipples(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Texture *arg6, s16 arg7);
 void underwaterUpdate(void);
 void pclRetire(Pcl *e);
 void pclRingRandom(Vec3f *pos, s32 arg1, f32 arg2);
@@ -160,7 +160,7 @@ void waterListInit(void) {
  * lower seam sits between -- see the bet note at the top of the file; it is
  * the pair (init, insert) being one registry's that makes 0x801B4010 rather
  * than 0x801B4030 the object start. */
-void waterAdd(NodeJ *n) {
+void waterAdd(WaterBody *n) {
     if (n->prev == NULL) {
         gWaters.count++;
         n->next = &gWaters.sentinel;
@@ -334,7 +334,7 @@ void waterAdd(NodeJ *n) {
  *    x, z, y and x, y, z are the same bytes;
  *  - randInt is called once, with the integer 10.
  */
-void waterActorUpdate(NodeJ *n, Actor *a, s32 arg2) {
+void waterActorUpdate(WaterBody *n, Actor *a, s32 arg2) {
     Vec3f up;
     Vec3f *plane;
     s32 idx;
@@ -609,7 +609,7 @@ void waterUpdate(void) {
     Vec3f pos;
     Vec3f dir;
     Actor *a;
-    NodeJ *n;
+    WaterBody *n;
     Pcl *e;
     Pcl *p;
     f32 d;
@@ -719,11 +719,11 @@ void waterUpdate(void) {
  *  - `vel.x = vel.z = 0.0f`: the chain stores z first and from one register
  *    (swc1 $f22 at 0x801B538C/90, the zero hoisted out of the loop). Three
  *    statements give two `sw $zero` and no $f22, so the frame is 0xE0. */
-void waterRipples(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Src *arg6, s16 arg7) {
+void waterRipples(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Texture *arg6, s16 arg7) {
     Vec3f vel;
     u8 buf[0x68];
     Vec3f pos;
-    Ptcl *p;
+    Footprint *p;
     s32 i;
 
     pos.x = x;
@@ -756,8 +756,8 @@ void waterRipples(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Src *arg
  * the fall-through path would clobber the sentinel address the next
  * instruction copies into $a1, so reorg must annul and the beql appears.
  * Same mechanism as func_8018B2D4 in src/code_8018A9D0.c. */
-NodeJ *waterFind(s32 id) {
-    NodeJ *p;
+WaterBody *waterFind(s32 id) {
+    WaterBody *p;
 
     for (p = gWaters.sentinel.prev; p != &gWaters.sentinel; p = p->prev) {
         if (p->id == id) {
@@ -809,7 +809,7 @@ NodeJ *waterFind(s32 id) {
  *    use, as the guide says for cc1's `.rdata`. */
 void underwaterUpdate(void) {
     Vec3f v;
-    NodeJ *n;
+    WaterBody *n;
     LightNode *p;
     s32 was;
     s32 r;
@@ -962,7 +962,7 @@ void underwaterUpdate(void) {
  *    merges the two calls into the one the ROM has;
  *  - the early return is `return 0`, not `return ret`: the ROM zeroes $v0 in
  *    the delay slot at 0x801B5FD8 instead of copying $s1. */
-s32 waterTestActor(Actor *a, NodeJ *n, s32 arg2) {
+s32 waterTestActor(Actor *a, WaterBody *n, s32 arg2) {
     s32 ret = 0;
 
     if (boxContainsRaised(&n->box, &a->unk34, a->unk30)) {
@@ -1017,7 +1017,7 @@ void waterWake(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q) {
     Vec3f pt;
     Vec3f dir;
     u8 buf[0x68];
-    Ptcl *p;
+    Footprint *p;
     s8 slow = 0;
 
     if (D_802004E0 % 3 != 0) {

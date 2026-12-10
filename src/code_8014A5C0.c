@@ -61,17 +61,17 @@ extern s16 D_8020227C;
 extern Mtx4 D_8028DC88;
 
 
-/* The six texture-bank handles. They are Src * variables, not byte arrays:
+/* The six texture-bank handles. They are Texture * variables, not byte arrays:
  * func_8014E9F4 assigns one of them straight into a slot's unk08 (an lw of the
  * variable's value) and func_8014ED9C compares against two of them, while
  * func_8014E760 hands their ADDRESSES to texFind, which is the loader
  * that fills them in. */
-extern Src *D_8028D8CC;
-extern Src *D_80289394;
-extern Src *D_8028D7D8;
-extern Src *D_8028D8D0;
-extern Src *D_8028D8D4;
-extern Src *D_8028F3C8;
+extern Texture *D_8028D8CC;
+extern Texture *D_80289394;
+extern Texture *D_8028D7D8;
+extern Texture *D_8028D8D0;
+extern Texture *D_8028D8D4;
+extern Texture *D_8028F3C8;
 /* D_8028DCF8 is D_8028DCD0 + 0x28; kept under its own name because that is the
  * relocation the ROM uses here. */
 extern u8 D_8028DCF8[];
@@ -271,7 +271,7 @@ static __inline s32 ceildiv(s32 n, s32 d) {
 
 void func_8014A5C0(ObjB *arg0) {
     char sp10[16];
-    Src *p = arg0->unk08;
+    Texture *p = arg0->unk08;
     s32 dw;
     s32 dh;
     s32 n;
@@ -302,7 +302,7 @@ void func_8014A5C0(ObjB *arg0) {
 }
 
 void func_8014A760(ObjB *obj) {
-    Src *img;
+    Texture *img;
     Bitmap *p;
     s32 w;
     s32 h;
@@ -633,7 +633,7 @@ void func_8014B110(ObjB *obj) {
     Sprite *sp = &obj->unk28;
     Gfx *gfx;
     Gfx *g;
-    Src *img;
+    Texture *img;
     f32 hw;
     f32 hh;
     f32 px;
@@ -1093,9 +1093,9 @@ void func_8014C054(Spr *arg0) {
 
 
 /* Emits one SprList node's textured rectangle (func_8014C054 is the only
- * caller): G_SETPRIMDEPTH from arg4, then -- only when the node's Src differs
+ * caller): G_SETPRIMDEPTH from arg4, then -- only when the node's Texture differs
  * from the one last loaded, D_802892D8.unk40, which the caller updates right
- * after this returns -- the TLUT/tile load chosen by Src.unk1A (0 = CI4,
+ * after this returns -- the TLUT/tile load chosen by Texture.unk1A (0 = CI4,
  * 1 = CI8, 2 = 16b, 3 = 32b), then G_TEXRECT + G_RDPHALF_1 + G_RDPHALF_2.
  * arg5/arg6 are the s/t scales (dsdx/dtdy, 1<<10 = 1:1) the caller derived
  * from the node's size; unk21 bits 2 and 4 mirror the rectangle in s and t.
@@ -1125,7 +1125,7 @@ void func_8014C054(Spr *arg0) {
  *   the stack slot (`lhu 0x1A($sp)`), and the cast gives exactly that.
  *
  * - D_802892D8.unk40, not a scalar D_80289318: same address (SprList head +
- *   0x40), and func_8014C054 already stores the node's Src there under this
+ *   0x40), and func_8014C054 already stores the node's Texture there under this
  *   name; a single use per block compiles to the same bare %hi/%lo load
  *   either way.
  *

@@ -167,7 +167,7 @@ f32 meshRadius(Unk80151EC0 *arg0);
 Unk80152220 *mdlFindNode(Unk80152220 *arg0, s32 arg1);
 void meshDraw(MdlNode *arg0);
 void func_80153588(MdlNode *arg0);
-void texLoad(Src *arg0);
+void texLoad(Texture *arg0);
 
 s32 objReloc(s32 arg0, s32 arg1) {
     s32 v;
@@ -1093,7 +1093,7 @@ void func_80153588(MdlNode *arg0) {
 
 
 
-void texLoad(Src *arg0) {
+void texLoad(Texture *arg0) {
     Gfx *gfx;
 
     if (arg0 == 0) {
