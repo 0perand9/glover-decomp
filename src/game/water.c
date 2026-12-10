@@ -83,7 +83,7 @@ static s32 gUnderwaterPhase;
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 
 f32 sqrtf(f32 x);
-void actorTopPlane(Actor *a, Vec3f **best, s32 *bestIdx);
+void actorTopPlane(Actor *a, Poly **best, s32 *bestIdx);
 static void underwaterUpdate(void);
 
 void waterListInit(void) {
@@ -117,7 +117,7 @@ void waterAdd(Water *w) {
  * particles and by platform.c. */
 void waterActorUpdate(Water *w, Actor *a, s32 addCurrent) {
     Vec3f up;
-    Vec3f *plane;
+    Poly *plane;
     s32 idx;
     f32 bottom;
     f32 prevBottom;
@@ -179,7 +179,7 @@ void waterActorUpdate(Water *w, Actor *a, s32 addCurrent) {
                 }
             } else if (a->vel.y < 0.0f && a->pos.y < w->level) {
                 actorTopPlane(a, &plane, &idx);
-                vec3AccScaled(&a->vel, plane, -gGravity / 2.0f);
+                vec3AccScaled(&a->vel, &plane->n, -gGravity / 2.0f);
             }
         }
         if (w->level <= prevBottom) {
