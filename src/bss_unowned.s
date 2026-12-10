@@ -22,7 +22,7 @@
 
 .include "macro.inc"
 
-/* 0x801F5680-0x801F6040, behind code_8010C920.c */
+/* 0x801F5680-0x801F6040, behind libsn.c */
 .section .bss.801F5680, "wa", @nobits
 dlabel gSnDelayCount
     .space 0x10
@@ -39,72 +39,72 @@ dlabel D_801F6010
 dlabel D_801F6030
     .space 0x10
 
-/* 0x801F652C-0x801F65A8, behind code_8010E0D0.c */
+/* 0x801F652C-0x801F65A8, behind menu.c */
 .section .bss.801F652C, "wa", @nobits
 dlabel D_801F652C
     .space 0x7C
 
-/* 0x801F6866-0x801F69D0, behind code_80110520.c */
+/* 0x801F6866-0x801F69D0, behind slotsel.c */
 .section .bss.801F6866, "wa", @nobits
 dlabel D_801F6866
     .space 0x16A
 
-/* 0x801F6C8C-0x801F6C90, behind code_80112830.c */
+/* 0x801F6C8C-0x801F6C90, behind title.c */
 .section .bss.801F6C8C, "wa", @nobits
 dlabel D_801F6C8C
     .space 0x4
 
-/* 0x801F6DB4-0x801F6DC0, behind code_80114740.c */
+/* 0x801F6DB4-0x801F6DC0, behind records.c */
 .section .bss.801F6DB4, "wa", @nobits
 dlabel D_801F6DB4
     .space 0xC
 
-/* 0x801F7D2C-0x801F7D34, behind code_80117020.c */
+/* 0x801F7D2C-0x801F7D34, behind options.c */
 .section .bss.801F7D2C, "wa", @nobits
 dlabel D_801F7D2C
     .space 0x8
 
-/* 0x801F7D38-0x801F7D40, behind code_80118B70.c */
+/* 0x801F7D38-0x801F7D40, behind namescr.c */
 .section .bss.801F7D38, "wa", @nobits
 dlabel D_801F7D38
     .space 0x8
 
-/* 0x801F7D8C-0x801F7D90, behind code_8011AB30.c */
+/* 0x801F7D8C-0x801F7D90, behind levplat.c */
 .section .bss.801F7D8C, "wa", @nobits
 dlabel D_801F7D8C
     .space 0x4
 
-/* 0x801F95BC-0x801F95C0, behind code_8011C7F0.c */
+/* 0x801F95BC-0x801F95C0, behind game.c */
 .section .bss.801F95BC, "wa", @nobits
 dlabel D_801F95BC
     .space 0x4
 
-/* 0x801F968C-0x801F9690, behind code_8012ACC0.c */
+/* 0x801F968C-0x801F9690, behind cameo.c */
 .section .bss.801F968C, "wa", @nobits
 dlabel D_801F968C
     .space 0x4
 
-/* 0x801FA692-0x801FA6A0, behind code_8012C2B0.c */
+/* 0x801FA692-0x801FA6A0, behind lzss.c */
 .section .bss.801FA692, "wa", @nobits
 dlabel D_801FA692
     .space 0xE
 
-/* 0x801FA93C-0x801FA940, behind code_8012C5E0.c */
+/* 0x801FA93C-0x801FA940, behind levelcode.c */
 .section .bss.801FA93C, "wa", @nobits
 dlabel D_801FA93C
     .space 0x4
 
-/* 0x801FA988-0x801FA9A8, behind code_801326F0.c */
+/* 0x801FA988-0x801FA9A8, behind audioinit.c */
 .section .bss.801FA988, "wa", @nobits
 dlabel D_801FA988
     .space 0x20
 
-/* 0x801FA9D8-0x801FA9E0, behind code_80133900.c */
+/* 0x801FA9D8-0x801FA9E0, behind anim.c */
 .section .bss.801FA9D8, "wa", @nobits
 dlabel D_801FA9D8
     .space 0x8
 
-/* 0x801FB298-0x8028F780, behind code_8014A5C0.c */
+/* 0x801FB298-0x8028F780, behind screen.c */
 .section .bss.801FB298, "wa", @nobits
 dlabel D_801FB298
     .space 0x8
@@ -589,67 +589,67 @@ dlabel D_8028F724
 dlabel D_8028F72B
     .space 0x55
 
-/* 0x8028F818-0x8028F828, behind code_8014F400.c */
+/* 0x8028F818-0x8028F828, behind texbank.c */
 .section .bss.8028F818, "wa", @nobits
 dlabel D_8028F818
     .space 0x10
 
-/* 0x8028F878-0x8028F880, behind code_80150110.c */
+/* 0x8028F878-0x8028F880, behind objbank.c */
 .section .bss.8028F878, "wa", @nobits
 dlabel D_8028F878
     .space 0x8
 
-/* 0x8028F8D4-0x8028F8E0, behind code_8015C350.c */
+/* 0x8028F8D4-0x8028F8E0, behind actor.c */
 .section .bss.8028F8D4, "wa", @nobits
 dlabel D_8028F8D4
     .space 0xC
 
-/* 0x8028FB9C-0x8028FBA0, behind code_80162BE0.c */
+/* 0x8028FB9C-0x8028FBA0, behind camera.c */
 .section .bss.8028FB9C, "wa", @nobits
 dlabel D_8028FB9C
     .space 0x4
 
-/* 0x802903BC-0x802903C0, behind code_80165340.c */
+/* 0x802903BC-0x802903C0, behind player.c */
 .section .bss.802903BC, "wa", @nobits
 dlabel D_802903BC
     .space 0x4
 
-/* 0x8029042C-0x80290430, behind code_801779C0.c */
+/* 0x8029042C-0x80290430, behind sound.c */
 .section .bss.8029042C, "wa", @nobits
 dlabel D_8029042C
     .space 0x4
 
-/* 0x80290654-0x80292C10, behind code_80179810.c */
+/* 0x80290654-0x80292C10, behind platform.c */
 .section .bss.80290654, "wa", @nobits
 dlabel D_80290654
     .space 0x25BC
 
-/* 0x80296C30-0x80296C60, behind code_8017F25C.c */
+/* 0x80296C30-0x80296C60, behind sched.c */
 .section .bss.80296C30, "wa", @nobits
 dlabel gFrameStartCount
     .space 0x30
 
-/* 0x802978E0-0x802978E8, behind code_801802E0.c */
+/* 0x802978E0-0x802978E8, behind prof.c */
 .section .bss.802978E0, "wa", @nobits
 dlabel D_802978E0
     .space 0x8
 
-/* 0x80297BF4-0x80297C00, behind code_80180A80.c */
+/* 0x80297BF4-0x80297C00, behind debug.c */
 .section .bss.80297BF4, "wa", @nobits
 dlabel D_80297BF4
     .space 0xC
 
-/* 0x80297C24-0x80297C30, behind code_80182090.c */
+/* 0x80297C24-0x80297C30, behind landload.c */
 .section .bss.80297C24, "wa", @nobits
 dlabel D_80297C24
     .space 0xC
 
-/* 0x80299208-0x80299210, behind code_80188F90.c */
+/* 0x80299208-0x80299210, behind light.c */
 .section .bss.80299208, "wa", @nobits
 dlabel D_80299208
     .space 0x8
 
-/* 0x80299250-0x80299290, behind code_8018A9D0.c */
+/* 0x80299250-0x80299290, behind wind.c */
 .section .bss.80299250, "wa", @nobits
 dlabel gWaters
     .space 0x4
@@ -658,44 +658,44 @@ dlabel D_80299254
 dlabel D_8029928C
     .space 0x4
 
-/* 0x8029947C-0x80299488, behind code_8018B310.c */
+/* 0x8029947C-0x80299488, behind collect.c */
 .section .bss.8029947C, "wa", @nobits
 dlabel D_8029947C
     .space 0xC
 
-/* 0x80299498-0x802994A0, behind code_8018E380.c */
+/* 0x80299498-0x802994A0, behind spike.c */
 .section .bss.80299498, "wa", @nobits
 dlabel D_80299498
     .space 0x8
 
-/* 0x80299698-0x802996A8, behind code_8018E660.c */
+/* 0x80299698-0x802996A8, behind puzzle.c */
 .section .bss.80299698, "wa", @nobits
 dlabel D_80299698
     .space 0x10
 
-/* 0x8029F0E8-0x8029F100, behind code_80191120.c */
+/* 0x8029F0E8-0x8029F100, behind nme.c */
 .section .bss.8029F0E8, "wa", @nobits
 dlabel D_8029F0E8
     .space 0x8
 dlabel D_8029F0F0
     .space 0x10
 
-/* 0x8029F104-0x8029F110, behind code_80197360.c */
+/* 0x8029F104-0x8029F110, behind nmeai.c */
 .section .bss.8029F104, "wa", @nobits
 dlabel D_8029F104
     .space 0xC
 
-/* 0x8029F164-0x8029F170, behind code_8019A990.c */
+/* 0x8029F164-0x8029F170, behind nmetype.c */
 .section .bss.8029F164, "wa", @nobits
 dlabel D_8029F164
     .space 0xC
 
-/* 0x8029F204-0x8029F210, behind code_801A6820.c */
+/* 0x8029F204-0x8029F210, behind shadow.c */
 .section .bss.8029F204, "wa", @nobits
 dlabel D_8029F204
     .space 0xC
 
-/* 0x8029F398-0x8029F430, behind code_801A8E30.c */
+/* 0x8029F398-0x8029F430, behind bullet.c */
 .section .bss.8029F398, "wa", @nobits
 dlabel D_8029F398
     .space 0x4
@@ -712,22 +712,22 @@ dlabel D_8029F3AC
 dlabel D_8029F428
     .space 0x8
 
-/* 0x8029FA64-0x8029FA70, behind code_801AE510.c */
+/* 0x8029FA64-0x8029FA70, behind ball.c */
 .section .bss.8029FA64, "wa", @nobits
 dlabel D_8029FA64
     .space 0xC
 
-/* 0x8029FA74-0x8029FA80, behind code_801B4010.c */
+/* 0x8029FA74-0x8029FA80, behind water.c */
 .section .bss.8029FA74, "wa", @nobits
 dlabel D_8029FA74
     .space 0xC
 
-/* 0x802AAFEC-0x802AAFF0, behind code_801B7B40.c */
+/* 0x802AAFEC-0x802AAFF0, behind worldobj.c */
 .section .bss.802AAFEC, "wa", @nobits
 dlabel D_802AAFEC
     .space 0x4
 
-/* 0x802AB009-0x802AB010, behind code_801BB710.c */
+/* 0x802AB009-0x802AB010, behind cheat.c */
 .section .bss.802AB009, "wa", @nobits
 dlabel D_802AB009
     .space 0x7

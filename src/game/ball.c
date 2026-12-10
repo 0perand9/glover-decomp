@@ -1,5 +1,5 @@
 /*
- * code_801AE510 -- vram 0x801AE510-0x801B4010, 29 functions, 23296 bytes.
+ * ball.c -- vram 0x801AE510-0x801B4010, 29 functions, 23296 bytes.
  *
  * Object 10 of the fourteen carved out of the main1f blob, which was the
  * single largest uncarved region in the ROM (235 KB, 23% of the code budget).
@@ -18,7 +18,7 @@
  *
  * UPPER SEAM 0x801B4010.  FLUSH, AND THE ONE BET IN THIS CARVE. See the note below.
  *
- * WHY FOURTEEN.  Fourteen rcsid runs sit between code_80188F90's (run 36) and
+ * WHY FOURTEEN.  Fourteen rcsid runs sit between light.c's (run 36) and
  * the first library rodata, and there are exactly fourteen object starts in
  * 0x8018A9D0-0x801BC710 -- twelve fill-proved, two forced by the runs.
  * Nothing is left over on either side.  A fifteenth game object hiding in
@@ -30,7 +30,7 @@
  * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
  * uses.
  *
- * RODATA IS NOW OWNED.  Run 46 is declared as a ".rodata, code_801AE510"
+ * RODATA IS NOW OWNED.  Run 46 is declared as a ".rodata, ball.c"
  * subsegment in glover.yaml, so this object emits its own pool: a function
  * here writes its floating constants as ORDINARY C LITERALS and fixup_asm
  * appends them to the function's pool in first-use order with no alignment,
@@ -51,7 +51,7 @@
  * address; the 56 that are 4 mod 8 are the unnameable ones, because from the
  * ROM's %lo(X+4) / %lo(X+8) pair spimdisasm types the 8-aligned word at X as
  * an f64 and swallows the real double's high word.  16 of the still-pragma'd
- * functions in the two objects load one.  See src/code_801A8E30.c's header and
+ * functions in the two objects load one.  See src/game/bullet.c's header and
  * notes/MAIN1F_CARVE.md for the mechanism and the traps.
  */
 /*
@@ -72,16 +72,16 @@
  * immediately by windAdd (insert) -- at the head of the object, and
  * that object's head is record-proved by "@streamb".  Below the window,
  * ballShrink is called only from 0x801AECB4, 0x801AED4C, 0x801AFB30 and
- * 0x801AFB68, every one of them inside code_801AE510, so the cut cannot go
+ * 0x801AFB68, every one of them inside ball.c, so the cut cannot go
  * any lower.
  *
  * WHAT WAS TRIED AND DID NOT SETTLE IT.  D_8029928C is referenced by both
  * candidates and by freeLevel2 outside; gWaters by waterAdd and
- * three functions higher in code_801B4010, but also by func_801AC2F4 and
- * bulletUpdateAll in code_801A8E30 and by two functions outside main1f.  Those
+ * three functions higher in water.c, but also by func_801AC2F4 and
+ * bulletUpdateAll in bullet.c and by two functions outside main1f.  Those
  * are .bss globals, so crossing an object seam proves nothing about it --
  * unlike a rodata literal.  The member-vs-scalar codegen oracle that settled
- * code_8014A5C0 cannot speak here either: waterAdd reaches gWaters
+ * screen.c cannot speak here either: waterAdd reaches gWaters
  * both as -0x3C($v1) off a D_8029928C base and as a bare %lo, and for a
  * member at offset 0 those two spellings assemble to identical bytes.
  * waterListInit's five callers are all in the `main` subsegment, so it is
@@ -91,7 +91,7 @@
  * any rodata, so whichever way it falls the rodata ownership of both objects
  * is unchanged and no other function's spelling is affected.  The cost of
  * being wrong is one 0x20-byte function sitting in the wrong file.  If a
- * contradiction ever shows up in code_801AE510 or code_801B4010, come here
+ * contradiction ever shows up in ball.c or water.c, come here
  * first.
  */
 
@@ -111,7 +111,7 @@
  * The hold height and its target (see below, ahead of playerScaleSize's
  * users), then the three model records of the ball kinds ("gball" et al.,
  * dlRelocate) and the textures of its seven looks, indexed by kind
- * (gBallTextures[0..6], bound by ballInit; code_8011C7F0.c names [6] as
+ * (gBallTextures[0..6], bound by ballInit; game.c names [6] as
  * D_8029F458, an offset in linker_scripts/hardcoded_syms.txt). */
 f32 gBallHoldOffset;
 f32 gBallHoldTarget;
@@ -159,17 +159,17 @@ struct ActCol;
 
 
 
-/* The surface an actor stands on, as src/code_80133E60.c has it: a material
+/* The surface an actor stands on, as src/game/input.c has it: a material
  * byte at +0x74 indexing gSurfTypes. */
 typedef struct ObjPlane {
-    /* 0x00 */ Vec3f n;             /* the plane's normal (src/code_80179810.c): actorTopPlane
+    /* 0x00 */ Vec3f n;             /* the plane's normal (src/game/platform.c): actorTopPlane
                                      * compares .y, lwc1 0x4 at 0x801B33D0 */
     /* 0x0C */ u8 pad0C[0x68];
     /* 0x74 */ u8 surf;
 } Plane;
 
 /* One row of the surface-material table at 0x801ED74C, stride 0x1C, as
- * src/code_80133E60.c declares it (only unk00 is read here). */
+ * src/game/input.c declares it (only unk00 is read here). */
 
 /* gActBehRadius is an array of fixed 0x50-byte records; only the f32 at offset 0
  * is read here (the per-mode threshold distance).  The stride is a recovery:
@@ -214,11 +214,11 @@ extern Rank gActBehRadius[];
  * 0x801F1AA6 are cc1's `.align 2` ahead of an array.
  *
  * The ball's squash and the value it moves a quarter of the way to
- * (ballUpdate); src/code_80133E60.c sets the second for the look-around
+ * (ballUpdate); src/game/input.c sets the second for the look-around
  * view. include/variables.h declares D_801F1A94 and D_801F1A98. */
 f32 D_801F1A90 = 0.003f;
 f32 D_801F1A94 = 0.003f;
-/* Per ball kind (gBallState.kind); src/code_80165340.c copies an element
+/* Per ball kind (gBallState.kind); src/game/player.c copies an element
  * into two power-up timers. Six: the next symbol is twelve bytes on. */
 s16 D_801F1A98[6] = { 7, 9, -1, 12, -1, -1 };
 /* ballUpdate sets it to 8 or -1. */
@@ -291,7 +291,7 @@ void quatToAxisAngle(Quat *dst, Quat *src);
  * 0xC570..0xCAC0): the unreferenced 0x24-byte "$Revision:" pair every source
  * file in this ROM emits, written as the two `#ident` lines it came from. cc1
  * puts them at the head of .rdata, unlabelled and unaligned
- * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe);
+ * (src/game/input.c has the measurement, notes/STITCH_FREE.md the recipe);
  * they have to stay ahead of everything in this file that emits rodata, and
  * the first unit that does must be C: asm_processor splices a pragma's .s in
  * AHEAD of what cc1 wrote, so with ballInit still a pragma the pair
@@ -458,7 +458,7 @@ void actorSquash(Actor *a, Vec3f *dir, f32 speed, f32 max);
 
 #define CLAMP(x, lo, hi) MIN(MAX(lo, x), hi)
 /* A vector copied through two addresses, as the header's vector macros take
- * theirs (src/code_8019A990.c and src/code_8012ACC0.c have the same macro).
+ * theirs (src/game/nmetype.c and src/game/cameo.c have the same macro).
  * Required at 0x801B0108: see ballUpdate. */
 #define VCOPY(d, s) { *(d) = *(s); }
 
@@ -529,7 +529,7 @@ void actorSquash(Actor *a, Vec3f *dir, f32 speed, f32 max);
  *        0 / 4 / 8 off it (0x801B01EC..0x801B0214); the members written out
  *        index each store separately (2042 instructions for 2038).
  *    VEC_LEN on either side of the clamp is a choice (the sums written out
- *    are byte-identical); it is the spelling src/code_8011C7F0.c uses for
+ *    are byte-identical); it is the spelling src/game/game.c uses for
  *    the same vector.
  *  - `lim` is a variable: the ROM loads the 0.6f once (0x801B08E8) and
  *    divides by it at three places behind joins, where cse cannot carry a
@@ -930,7 +930,7 @@ void ballDestroy(void) {
  * D_802900DC and into the s32 at gBallState with no sign extension between
  * them, and an s16 parameter assigned to an s32 costs the sll/sra pair.
  *
- * `__inline`, not static (the src/code_8010E0D0.c and src/code_8011C7F0.c
+ * `__inline`, not static (the src/game/menu.c and src/game/game.c
  * pattern): ballDestroy above reaches it by `jal`, and ballShatter below
  * has this whole body open-coded with 30 for arg0 -- the s16 and the s32
  * store share one register, which two separate stores of the constant do not
@@ -1864,7 +1864,7 @@ void ballSetKind(s32 arg0) {
     }
     for (i = 1; i < 7; i++) {
         if (i != arg0) {
-            /* the fifteen words from gPlayerStats[5] (code_801A8E30.c's
+            /* the fifteen words from gPlayerStats[5] (bullet.c's
              * gloverAddEffectTime walks them), entries 7..12 here */
             gPlayerStats[i + 11] = 0;
         }

@@ -34,7 +34,7 @@
  * PCinit, PCopen(name, mode), PCcreat(name, attr), PCclose(fd),
  * PCread(fd, buf, len), PCwrite(fd, buf, len), PClseek(fd, offset, mode);
  * the game's demo recorder calls PCopen/PCwrite/PCclose
- * (PCopen/PCwrite/PCclose, src/code_80180A80.c).
+ * (PCopen/PCwrite/PCclose, src/game/debug.c).
  * snInit installs the hand-written vectors (sn_install_vectors,
  * src/sn/exception.s) and snCommandLoop is the debugger's command loop that
  * sn_exception_handler there enters.
@@ -59,7 +59,7 @@ extern u8 D_801F59B2;
 extern s32 D_801F5808;
 
 /* The memory map snMemTransfer checks a host request against: defined in
- * src/code_801E5840.c (MemRegion is in include/structs.h). */
+ * src/game/memmap.c (MemRegion is in include/structs.h). */
 extern MemRegion gSnMemMap[];
 
 s32 snIntDisable(void) {

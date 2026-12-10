@@ -1,5 +1,5 @@
 /*
- * code_8018E660 -- vram 0x8018E660-0x80191120, 15 functions, 10944 bytes.
+ * puzzle.c -- vram 0x8018E660-0x80191120, 15 functions, 10944 bytes.
  *
  * Object 4 of the fourteen carved out of the main1f blob, which was the
  * single largest uncarved region in the ROM (235 KB, 23% of the code budget).
@@ -18,7 +18,7 @@
  *
  * UPPER SEAM 0x80191120.  FILL -- "ackfail@stdi" at 0x80191114, 12 bytes.
  *
- * WHY FOURTEEN.  Fourteen rcsid runs sit between code_80188F90's (run 36) and
+ * WHY FOURTEEN.  Fourteen rcsid runs sit between light.c's (run 36) and
  * the first library rodata, and there are exactly fourteen object starts in
  * 0x8018A9D0-0x801BC710 -- twelve fill-proved, two forced by the runs.
  * Nothing is left over on either side.  A fifteenth game object hiding in
@@ -67,9 +67,9 @@ typedef struct CondCyl {
 } CondCyl;
 
 /* What conditionTest reads of a platform's parts (include/structs.h has the
- * tags; the layouts are src/code_80179810.c's). */
+ * tags; the layouts are src/game/platform.c's). */
 
-/* The pickup and garib registries of src/code_8018B310.c (its ListB and
+/* The pickup and garib registries of src/game/collect.c (its ListB and
  * ListC), as far as conditionTest walks them and actionDo sets up the
  * pickup collectNew hands back. */
 f32 sqrtf(f32 x);
@@ -101,8 +101,8 @@ void actionsStep(ActionList *l);
 void actionsStart(ActionList *l);
 /* What actionDo reaches, each as far as it reads it. The registries
  * are the owning files' (the list types and their names are theirs:
- * src/code_801B7B40.c's VentList and BuzzerList, src/code_801779C0.c's AmbSndList,
- * src/code_8018A9D0.c's List, src/code_8011C7F0.c's ListC), cut down to the
+ * src/game/worldobj.c's VentList and BuzzerList, src/game/sound.c's AmbSndList,
+ * src/game/wind.c's List, src/game/game.c's ListC), cut down to the
  * members used here and padded to the owners' sizes. */
 struct StatsTrig;
 
@@ -198,7 +198,7 @@ void puzzleListInit(void) {
 }
 
 /* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 40, ROM 0xA810..0xAA50,
- * declared as a ".rodata, code_8018E660" subsegment in glover.yaml.  So a
+ * declared as a ".rodata, puzzle.c" subsegment in glover.yaml.  So a
  * function here writes its floating constants as ORDINARY C LITERALS and
  * fixup_asm appends them to that function's pool in first-use order with no
  * alignment, which is what the period assembler did; never as an extern,
@@ -209,7 +209,7 @@ void puzzleListInit(void) {
  * The two `#ident` lines below are the unreferenced 0x24-byte "$Revision:"
  * pair at the head of the run, the one every source file in this ROM emits.
  * cc1 puts them at the head of .rdata, unlabelled and unaligned
- * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe),
+ * (src/game/input.c has the measurement, notes/STITCH_FREE.md the recipe),
  * so they have to stay ahead of everything in this file that emits rodata.
  * Until this was done the pair was a GLOBAL_ASM pragma for D_80109810.
  * Inside an owned block the order of the units in this .c is the order of

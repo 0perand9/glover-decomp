@@ -4,12 +4,12 @@ The ROM has no file table. Every asset is reached through a hard-coded PI
 address in the code (D_B0xxxxxx = 0xB0000000 + ROM offset), so this table IS
 the index, transcribed from the loaders:
 
-  texture banks  func_8014F510's switch   src/code_8014F400.c   "TexBank"
-  object banks   func_80150EA4's switch   src/code_80150110.c   "ObjBank"
-  landscapes     func_80152498            src/code_80150110.c   "LandData"
-  input demos    func_801526C4            src/code_80150110.c   "RecKey"
-  audio banks    func_801326F0            src/code_801326F0.c
-  songs          func_80177A14's switch   src/code_801779C0.c
+  texture banks  func_8014F510's switch   src/game/texbank.c   "TexBank"
+  object banks   func_80150EA4's switch   src/game/objbank.c   "ObjBank"
+  landscapes     func_80152498            src/game/objbank.c   "LandData"
+  input demos    func_801526C4            src/game/objbank.c   "RecKey"
+  audio banks    func_801326F0            src/game/audioinit.c
+  songs          func_80177A14's switch   src/game/sound.c
 
 The id in each row is the case label the game selects the file by, and the
 name is the string the loader prints (song switches print none).

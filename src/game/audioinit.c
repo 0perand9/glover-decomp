@@ -12,12 +12,12 @@
  * defined here (notes/code_801E7760_DATA.md has both neighbours' evidence).
  *
  * LOWER boundary 0x801326F0 -- FILL, the 0x00000600 word described as
- * code_8012C5E0.c's upper seam.
+ * levelcode.c's upper seam.
  *
  * UPPER boundary 0x80132940 -- FILL. jr $ra at 0x8013292C, delay slot
  * 0x80132930, then three words at 0x80132934 -- 0x04000577 0x48050000
  * 0x00001300. Corroborated by optimisation level: the object above is -O0
- * (see code_80132940.c) and this one is -O2.
+ * (see savegame.c) and this one is -O2.
  *
  * -O2 with the ASSEMBLER at -O1, which is not the project default for a -O2
  * TU and was measured rather than assumed. romRead's epilogue is
@@ -92,7 +92,7 @@ extern u8 _B04D58A0SegmentRomEnd[], _B04E3EE0SegmentRomStart[];
 extern u8 gAudioThreadPri;
 extern u8 gSched[];
 extern u8 gAudioHeap[];
-/* The sound effects' stream table and per-effect values: src/code_801E7760.c,
+/* The sound effects' stream table and per-effect values: src/game/sfxdata.c,
  * the text-less object above this one in .data. */
 extern u8 *gSfxStreams[];
 extern s32 gSfxPrios[];

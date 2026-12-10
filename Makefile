@@ -129,13 +129,13 @@ FIXUPFLAGS :=
 #
 # THE ALIGNMENT DEPENDS ON THE KIND, measured (notes/BSS_ALIGNMENT.md):
 #   a GLOBAL (`.comm`): 8 if 8 bytes or more, 4 if 4 or more, 2 if 2 or more
-#     -- gas's own `.lcomm` ladder. code_8012ACC0 shows it: two 0x24-byte
+#     -- gas's own `.lcomm` ladder. cameo.c shows it: two 0x24-byte
 #     Joints other files use, at 0x801F95C8 and 0x801F95F0, the second on 8
 #     right behind the first's end at 4 mod 8.
 #   a STATIC (`.lcomm`): the largest power of two that DIVIDES the size, at
-#     most 4. code_8012C5E0 shows it: 12-byte Vec3fs at 4 mod 8 directly
+#     most 4. levelcode.c shows it: 12-byte Vec3fs at 4 mod 8 directly
 #     behind other 12-byte objects (0x801FA6B4, 0x801FA6CC, 0x801FA6E4), which
-#     the ladder would put on 8. Only that file uses them. code_8011C7F0 sets
+#     the ladder would put on 8. Only that file uses them. game.c sets
 #     the cap: its `TextEntry *D_801F8414[2]`, eight bytes the code needs as
 #     one aggregate, sits at 4 mod 8 (an 8-byte object on 8 under "at most
 #     8"); so do three s32 arrays whose sizes are multiples of 8.
@@ -347,7 +347,7 @@ build/%.c.o: %.c tools/fixup_asm.py tools/asm_processor.py
 # shows it, notes/IDO_AUDIO.md for everything below). IDO for these three only.
 #
 # Version and flags, measured against the ROM on leaf functions of
-# code_801BF800 (notes/IDO_AUDIO.md has the table):
+# sequencer.c (notes/IDO_AUDIO.md has the table):
 #   * 7.1, not 5.3. func_801BF824 is 14/14 words under 7.1 with either of two
 #     spellings and 4-5/15 under 5.3 with the same sources: 5.3 allocates the
 #     masked byte to a fresh temporary and comes out a word longer.
@@ -413,11 +413,11 @@ build/%.stripped.c: ;
 # mechanisms that do. (These two replace three files: code_8014F510.c was a
 # spurious split of run 24's object and code_8014FE88.c's head was 8 mod 16.)
 build/src/game/texbank.c.o: CC1FLAGS  := -O0 -G0 -quiet
-# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as input.c.
 build/src/game/texbank.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/texbank.c.o: COMM_IN_ORDER := 1
 build/src/game/objbank.c.o: CC1FLAGS  := -O0 -G0 -quiet
-# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as input.c.
 build/src/game/objbank.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/objbank.c.o: COMM_IN_ORDER := 1
 # -G0 disables the small-data threshold. Without it cc1 puts short string
@@ -441,7 +441,7 @@ build/src/game/objbank.c.o: COMM_IN_ORDER := 1
 # The assembler stays at -O1 -- the ROM's delay slots after bc1t/bc1f are
 # unfilled, so gas must still not swap branches.
 build/src/game/collide.c.o: CC1FLAGS  := -O2 -G0 -quiet
-# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as input.c.
 build/src/game/collide.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/collide.c.o: COMM_IN_ORDER := 1
 # SN's PC file-server client, [0x8010C920, 0x8010D860) -- the compiled half
@@ -454,7 +454,7 @@ build/src/sn/libsn.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections
 # no `addu $fp,$sp,$zero` anywhere in the range.
 build/src/game/menu.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # It defines its own .bss (notes/code_8010E0D0_DATA.md): -G 0 for gas and
-# COMM_IN_ORDER, as at code_80133E60.
+# COMM_IN_ORDER, as at input.c.
 build/src/game/menu.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/menu.c.o: COMM_IN_ORDER := 1
 # Run 16's object in the staged reading, [0x80133900, 0x80133E60) -- the six
@@ -503,13 +503,13 @@ build/src/game/crc.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections
 # Run 19's object, [0x8013FBC0, 0x801425C8) -- the Jalloc heap allocator.
 # -O0, measured for this object: `addu $fp,$sp,$zero` (0x03A0F021) occurs
 # exactly 13 times in the range, once per function, and not once from
-# 0x801425D0 up (code_801425D0's object is -O2). That contrast is the seam.
+# 0x801425D0 up (draw.c's object is -O2). That contrast is the seam.
 build/src/game/jalloc.c.o: CC1FLAGS  := -O0 -G0 -quiet
 build/src/game/jalloc.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sections -O1 -Iinclude -I.
 # Run 22's object, [0x80147000, 0x8014A5C0) -- the vector/matrix/quaternion
 # maths layer. Optimised, measured for this object rather than inherited:
 # there is not one `addu $fp,$sp,$zero` (0x03A0F021, SN cc1's -O0 frame setup)
-# anywhere in the range, against 13 of them in code_801425D0's object two
+# anywhere in the range, against 13 of them in draw.c's object two
 # objects below. Assembler at -O1 as for every game TU.
 # -O3 and not -O2: -O3 is -O2 plus -finline-functions, and this object is the
 # one place in the game's code so far where the ROM shows the compiler
@@ -532,7 +532,7 @@ build/src/game/actor.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sectio
 # All four are -O2, and that is MEASURED for the whole region rather than
 # inferred from a neighbour: `addu $fp,$sp,$zero` (0x03A0F021, SN cc1's -O0
 # frame setup) does not occur once in 0x8015C350-0x8017F200. It occurs 12
-# times immediately above, in code_8017F25C, which is why that object's head
+# times immediately above, in sched.c, which is why that object's head
 # moved down to 0x8017F200 -- see glover.yaml.
 #
 # The ASSEMBLER stays at -O1 like every other game TU, and that is not
@@ -542,29 +542,29 @@ build/src/game/actor.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -no-pad-sectio
 # beginning in .rodata, nowhere near the functions involved.
 build/src/game/camera.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # Defines its own .data and .bss: `-G 0` for gas and COMM_IN_ORDER, as
-# code_80133E60.
+# input.c.
 build/src/game/camera.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/camera.c.o: COMM_IN_ORDER := 1
 build/src/game/player.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # Defines its own .data and .bss: `-G 0` for gas and COMM_IN_ORDER, as
-# code_80133E60.
+# input.c.
 build/src/game/player.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/player.c.o: COMM_IN_ORDER := 1
 # This object's .rodata run is ROM 0x8710..0x9570 and its last literal,
 # func_80177390's "thought.bmp", ends at 0x9568; the eight zero bytes up to
-# code_801779C0's pair belong to no symbol. spimdisasm hangs them on that
+# sound.c's pair belong to no symbol. spimdisasm hangs them on that
 # string, so they rode in func_80177390's migrated .s while it was assembly;
-# the section's own trailing .align emits them now (as for code_801779C0
+# the section's own trailing .align emits them now (as for sound.c
 # below). With the function still a pragma the flag adds nothing: the run is
 # already a multiple of sixteen.
 build/src/game/player.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/game/sound.c.o: CC1FLAGS  := -O2 -G0 -quiet
-# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as input.c.
 build/src/game/sound.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/sound.c.o: COMM_IN_ORDER := 1
 # This object's .rodata run is ROM 0x9570..0x9780 and cc1's part of it ends at
 # 0x977C, with func_80179524's last pooled double; the four zero bytes up to
-# code_80179810's pair are padding that no symbol owns. While func_80179524 was
+# platform.c's pair are padding that no symbol owns. While func_80179524 was
 # assembly they rode in its migrated .s; now that every function is C they have
 # to be emitted, and a trailing .align in the section is the way
 # (--pad-rodata16, as io/devmgr.c). Without it .rodata is 0x20C bytes and the
@@ -572,52 +572,52 @@ build/src/game/sound.c.o: COMM_IN_ORDER := 1
 build/src/game/sound.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/game/platform.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # Defines its own .data and .bss: `-G 0` for gas and COMM_IN_ORDER, as
-# code_80133E60.
+# input.c.
 build/src/game/platform.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/platform.c.o: COMM_IN_ORDER := 1
 # This object's .rodata run is ROM 0x9780..0x9960 and its last literal ends
-# at 0x9954; the twelve zero bytes up to code_8017F25C's pair belong to no
+# at 0x9954; the twelve zero bytes up to sched.c's pair belong to no
 # symbol, so the section's own trailing .align emits them (as for
-# code_801779C0 above).
+# sound.c above).
 build/src/game/platform.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/game/prof.c.o: CC1FLAGS  := -O2 -G0 -quiet
-# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as input.c.
 build/src/game/prof.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/prof.c.o: COMM_IN_ORDER := 1
 # This object's .rodata run is ROM 0x99A0..0x99D0: the 0x24-byte "$Revision:"
-# pair and twelve zero bytes up to code_80180A80's pair, which belong to no
+# pair and twelve zero bytes up to debug.c's pair, which belong to no
 # symbol, so the section's own trailing .align emits them (as for
-# code_801779C0 above).
+# sound.c above).
 build/src/game/prof.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/game/sched.c.o: CC1FLAGS  := -O0 -G0 -quiet
-# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as input.c.
 build/src/game/sched.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/sched.c.o: COMM_IN_ORDER := 1
 # Its .rodata run is ROM 0x9960..0x99A0 and its last literal ("RDP") ends at
-# 0x999C; the four zero bytes up to code_801802E0's pair belong to no symbol,
-# so the section's own trailing .align emits them (as for code_801779C0).
+# 0x999C; the four zero bytes up to prof.c's pair belong to no symbol,
+# so the section's own trailing .align emits them (as for sound.c).
 build/src/game/sched.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/game/debug.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # Defines its own .data and .bss: `-G 0` for gas and COMM_IN_ORDER, as
-# code_80133E60.
+# input.c.
 build/src/game/debug.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/debug.c.o: COMM_IN_ORDER := 1
 # This object's .rodata run is ROM 0x99D0..0x9BA0 and its last literal,
 # func_80181DC8's 17-entry pool, ends at 0x9B9C; the zero word up to
-# code_80182090's pair belongs to no symbol, so the section's own trailing
-# .align emits it (as for code_801779C0 above; the two functions behind
+# landload.c's pair belongs to no symbol, so the section's own trailing
+# .align emits it (as for sound.c above; the two functions behind
 # func_80181DC8 pool nothing, so the end of the section is the end of that
 # pool). Until this line the same .align was an asm() statement in the .c.
 build/src/game/debug.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/game/landload.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # Defines its own .data and .bss: `-G 0` for gas and COMM_IN_ORDER, as
-# code_80133E60.
+# input.c.
 build/src/game/landload.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/landload.c.o: COMM_IN_ORDER := 1
 # This object's .rodata run is ROM 0x9BA0..0xA4F0 and its last literal,
 # func_80188A5C's "Plat_Str", ends at 0xA4E8; the eight zero bytes up to
-# code_80188F90's pair belong to no symbol, so the section's own trailing
-# .align emits them (as for code_801779C0 above). They rode in the D_801094DC
+# light.c's pair belong to no symbol, so the section's own trailing
+# .align emits them (as for sound.c above). They rode in the D_801094DC
 # pragma while that string was assembly.
 build/src/game/landload.c.o: FIXUPFLAGS := --pad-rodata16
 # vram 0x80188F90-0x8018A9C8, between the "_imp_??_" and "@streamb" object-seam
@@ -625,13 +625,13 @@ build/src/game/landload.c.o: FIXUPFLAGS := --pad-rodata16
 # slots carry real instructions, and loop values live in $s0-$s7/$fp across
 # calls. Assembler stays at -O1 so gas neither fills nor swaps delay slots.
 build/src/game/light.c.o: CC1FLAGS  := -O2 -G0 -quiet
-# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as input.c.
 build/src/game/light.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/light.c.o: COMM_IN_ORDER := 1
 # This object's .rodata run is ROM 0xA4F0..0xA590 and its last literal,
 # func_8018A050's 8.0f, ends at 0xA584; the three zero words up to
-# code_8018A9D0's pair belong to no symbol, so the section's own trailing
-# .align emits them (as for code_801779C0 above). Until this line the same
+# wind.c's pair belong to no symbol, so the section's own trailing
+# .align emits them (as for sound.c above). Until this line the same
 # .align was an asm() statement at the end of the .c.
 build/src/game/light.c.o: FIXUPFLAGS := --pad-rodata16
 # --- the fourteen objects carved out of main1f, vram 0x8018A9D0-0x801BC710 ---
@@ -648,75 +648,75 @@ build/src/game/light.c.o: FIXUPFLAGS := --pad-rodata16
 # .rodata at ROM 0x1008 rather than as anything near the functions involved.
 # The ROM keeps the nop, so the original assembler did not do the split.
 build/src/game/wind.c.o: CC1FLAGS  := -O2 -G0 -quiet
-# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as input.c.
 build/src/game/wind.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/wind.c.o: COMM_IN_ORDER := 1
 build/src/game/collect.c.o: CC1FLAGS  := -O2 -G0 -quiet
-# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as input.c.
 build/src/game/collect.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/collect.c.o: COMM_IN_ORDER := 1
 build/src/game/spike.c.o: CC1FLAGS  := -O2 -G0 -quiet
-# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as input.c.
 build/src/game/spike.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/spike.c.o: COMM_IN_ORDER := 1
 # This object's .rodata run is ROM 0xA7D0..0xA810 and its last literal,
-# func_8018E380's pool, ends at 0xA80C; the zero word up to code_8018E660's
+# func_8018E380's pool, ends at 0xA80C; the zero word up to puzzle.c's
 # pair belongs to no symbol, so the section's own trailing .align emits it
-# (as for code_801779C0 above). It was a GLOBAL_ASM pragma for D_8010980C.
+# (as for sound.c above). It was a GLOBAL_ASM pragma for D_8010980C.
 build/src/game/spike.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/game/puzzle.c.o: CC1FLAGS  := -O2 -G0 -quiet
-# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as input.c.
 build/src/game/puzzle.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/puzzle.c.o: COMM_IN_ORDER := 1
 # This object's .rodata run is ROM 0xA810..0xAA50 and its last literal,
 # func_8018FF50's second jump table, ends at 0xAA48; the two zero words up to
-# code_80191120's pair belong to no symbol, so the section's own trailing
-# .align emits them (as for code_801779C0 above). They rode in that
+# nme.c's pair belong to no symbol, so the section's own trailing
+# .align emits them (as for sound.c above). They rode in that
 # function's migrated .s while it was assembly.
 build/src/game/puzzle.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/game/nme.c.o: CC1FLAGS  := -O2 -G0 -quiet
-# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as input.c.
 build/src/game/nme.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/nme.c.o: COMM_IN_ORDER := 1
 build/src/game/nmeai.c.o: CC1FLAGS  := -O2 -G0 -quiet
-# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as input.c.
 build/src/game/nmeai.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/nmeai.c.o: COMM_IN_ORDER := 1
 build/src/game/nmetype.c.o: CC1FLAGS  := -O2 -G0 -quiet
-# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as input.c.
 build/src/game/nmetype.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/nmetype.c.o: COMM_IN_ORDER := 1
 build/src/game/shadow.c.o: CC1FLAGS  := -O2 -G0 -quiet
-# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as input.c.
 build/src/game/shadow.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/shadow.c.o: COMM_IN_ORDER := 1
 build/src/game/bullet.c.o: CC1FLAGS  := -O2 -G0 -quiet
-# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
+# Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as input.c.
 build/src/game/bullet.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/bullet.c.o: COMM_IN_ORDER := 1
 build/src/game/ball.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # Defines its own .data and .bss: `-G 0` for gas and COMM_IN_ORDER, as
-# code_80133E60 (the reasons are there).
+# input.c (the reasons are there).
 build/src/game/ball.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/ball.c.o: COMM_IN_ORDER := 1
 build/src/game/water.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # Defines its own .data and .bss: `-G 0` for gas and COMM_IN_ORDER, as
-# code_80133E60 (the reasons are there).
+# input.c (the reasons are there).
 build/src/game/water.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/water.c.o: COMM_IN_ORDER := 1
 build/src/game/particle.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # Defines its own .data and .bss: `-G 0` for gas and COMM_IN_ORDER, as
-# code_80133E60 (the reasons are there).
+# input.c (the reasons are there).
 build/src/game/particle.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/particle.c.o: COMM_IN_ORDER := 1
 build/src/game/worldobj.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # Defines its own .data and .bss: `-G 0` for gas and COMM_IN_ORDER, as
-# code_80133E60 (the reasons are there).
+# input.c (the reasons are there).
 build/src/game/worldobj.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/worldobj.c.o: COMM_IN_ORDER := 1
 build/src/game/cheat.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # Defines its own .data and .bss: `-G 0` for gas and COMM_IN_ORDER, as
-# code_80133E60 above (the reasons are there).
+# input.c above (the reasons are there).
 build/src/game/cheat.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/cheat.c.o: COMM_IN_ORDER := 1
 # The three IDO-compiled audio objects at [0x801BF800, 0x801C4030), carved out
@@ -731,29 +731,29 @@ build/src/game/screen.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/game/screen.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/main.c.o: CC1FLAGS  := -O0 -G0 -quiet
 # It defines its own .data (notes/code_80139D70_DATA.md): -G 0 for gas, as at
-# code_80133E60. Measured: without it the object's text grows by two words.
+# input.c. Measured: without it the object's text grows by two words.
 build/src/game/main.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/text.c.o: CC1FLAGS  := -O0 -G0 -quiet
 # It defines its own .data (notes/code_80145680_DATA.md): -G0 for cc1 and
 # -G 0 for gas, or its scalars go to a .sdata the link discards.
 build/src/game/text.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 # The two -O0 objects of the carved `main` blob. Measured, not inferred: 28 of
-# code_80132940's functions and 3 of code_8012C2B0's build a real frame with
+# savegame.c's functions and 3 of lzss.c's build a real frame with
 # "addu $fp, $sp, $zero" and spill their incoming arguments to it, while every
 # neighbouring object on both sides has no $fp frame anywhere. See
 # notes/MAIN_CARVE.md and each file's header. Assembler stays at -O1 so gas
 # neither fills the -O0 delay slots nor swaps branches.
 build/src/game/savegame.c.o: CC1FLAGS  := -O0 -G0 -quiet
 # It defines its own .data and .bss (notes/code_80132940_DATA.md): -G 0 for gas
-# and COMM_IN_ORDER, for the reasons given at code_80133E60 below.
+# and COMM_IN_ORDER, for the reasons given at input.c below.
 build/src/game/savegame.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/savegame.c.o: COMM_IN_ORDER := 1
 build/src/game/lzss.c.o: CC1FLAGS  := -O0 -G0 -quiet
 # It defines its own .data and .bss (notes/code_8012C2B0_DATA.md): -G 0 for
-# gas and COMM_IN_ORDER, as at code_80133E60.
+# gas and COMM_IN_ORDER, as at input.c.
 build/src/game/lzss.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/lzss.c.o: COMM_IN_ORDER := 1
-# code_801326F0 is -O2 but still needs the ASSEMBLER at -O1: func_80132880's
+# audioinit.c is -O2 but still needs the ASSEMBLER at -O1: func_80132880's
 # epilogue is "addiu $sp / jr $ra / nop" in the ROM, i.e. the delay slot is
 # left empty, and gas -O2 fills it. Measured, not assumed -- the same C is
 # 42/45 at gas -O2 and 45/45 at gas -O1. And cc1 at -G0: func_801326F0 keeps
@@ -762,7 +762,7 @@ build/src/game/lzss.c.o: COMM_IN_ORDER := 1
 # func_80132880 is 45/45 either way.
 build/src/game/audioinit.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # It defines its own .data and .bss word and block: -G 0 for gas, as at
-# code_80133E60 below (one .bss variable, so COMM_IN_ORDER changes nothing
+# input.c below (one .bss variable, so COMM_IN_ORDER changes nothing
 # and is set for the same reason the others are).
 build/src/game/audioinit.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/audioinit.c.o: COMM_IN_ORDER := 1
@@ -779,7 +779,7 @@ build/src/game/memmap.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-
 # no definition goes to .sdata; the optimisation level changes no data.
 build/src/game/sfxdata.c.o: CC1FLAGS  := -O2 -G0 -quiet
 build/src/game/sfxdata.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O2 -Iinclude -I.
-# code_8011AB30. -O2: no function in the range builds an $fp frame, values
+# levplat.c. -O2: no function in the range builds an $fp frame, values
 # live in $s0-$s3/$f20-$f23 across calls and delay slots are filled. The
 # assembler must stay at -O1, and that was measured here rather than inherited:
 # every one of this object's seven functions ends with an unfilled `jr $ra`
@@ -787,49 +787,49 @@ build/src/game/sfxdata.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad
 # reads 39/42 at gas -O2 and is byte-exact at -O1.
 build/src/game/levplat.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # It defines its own .data and .bss (notes/code_8011AB30_DATA.md): -G 0 for
-# gas and COMM_IN_ORDER, as at code_80133E60.
+# gas and COMM_IN_ORDER, as at input.c.
 build/src/game/levplat.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/levplat.c.o: COMM_IN_ORDER := 1
-# code_80110520 and code_80117020, two more objects of the carved `main` blob.
+# slotsel.c and options.c, two more objects of the carved `main` blob.
 # -O2 (as recorded in their headers: no $fp frame, values in $s0-$s2 across
 # calls, delay slots filled). Assembler at -O1 like the rest of the blob, and
 # -G0 so their globals are lui-addressed as in the ROM.
 build/src/game/slotsel.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # It defines its own .bss (notes/code_80110520_DATA.md): -G 0 for gas and
-# COMM_IN_ORDER, as at code_80133E60.
+# COMM_IN_ORDER, as at input.c.
 build/src/game/slotsel.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/slotsel.c.o: COMM_IN_ORDER := 1
 build/src/game/options.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # It defines its own .data and .bss (notes/code_80117020_DATA.md): -G 0 for
-# gas and COMM_IN_ORDER, as at code_80133E60.
+# gas and COMM_IN_ORDER, as at input.c.
 build/src/game/options.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/options.c.o: COMM_IN_ORDER := 1
-# code_80114740. -O2 with gas at -O1, measured: func_80116F4C is byte-exact
+# records.c. -O2 with gas at -O1, measured: func_80116F4C is byte-exact
 # at gas -O1 and 21/51 with a length mismatch at -O2 (gas splits the lui/lw
 # of a global load into the jal delay slots the ROM leaves unfilled), and
 # func_80115144 is 33/33 at -O1 against 30/33 at -O2.
 build/src/game/records.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # It defines its own .bss (notes/code_80114740_DATA.md): -G 0 for gas and
-# COMM_IN_ORDER, as at code_80133E60.
+# COMM_IN_ORDER, as at input.c.
 build/src/game/records.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/records.c.o: COMM_IN_ORDER := 1
-# code_80112830, the same flags as the other objects carved out of `main`;
+# title.c, the same flags as the other objects carved out of `main`;
 # its one C function, func_80112F58, is byte-exact under them.
 build/src/game/title.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # It defines its own .bss (notes/code_80112830_DATA.md): -G 0 for gas and
-# COMM_IN_ORDER, as at code_80133E60.
+# COMM_IN_ORDER, as at input.c.
 build/src/game/title.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/title.c.o: COMM_IN_ORDER := 1
-# code_80118B70, code_8011AB30's lower neighbour. -O2, and the assembler at -O1, measured:
+# namescr.c, levplat.c's lower neighbour. -O2, and the assembler at -O1, measured:
 # func_8011A85C and func_8011A900 leave the delay slot of every jal before the
 # epilogue unfilled; at gas -O2 the store of the fade pair moves into one and
 # func_8011A900 comes out 37 words against 39, at -O1 both are byte-exact.
 build/src/game/namescr.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # It defines its own .data and .bss (notes/code_80118B70_DATA.md): -G 0 for
-# gas and COMM_IN_ORDER, as at code_80133E60.
+# gas and COMM_IN_ORDER, as at input.c.
 build/src/game/namescr.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/namescr.c.o: COMM_IN_ORDER := 1
-# code_8011C7F0, the largest object of the carved `main` blob (0xE4D0 bytes,
+# game.c, the largest object of the carved `main` blob (0xE4D0 bytes,
 # 48 functions). -O2: no function in the range builds an $fp frame, values
 # live in $s0-$s7 across calls, loops are strength-reduced and delay slots are
 # filled. The assembler must stay at -O1: at -O2 gas splits the lui/sw macro
@@ -838,31 +838,31 @@ build/src/game/namescr.c.o: COMM_IN_ORDER := 1
 # gas -O1, 6 words and a length mismatch at gas -O2).
 build/src/game/game.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # It defines its own .data and .bss (notes/code_8011C7F0_DATA.md): -G 0 for
-# gas and COMM_IN_ORDER, as at code_80133E60.
+# gas and COMM_IN_ORDER, as at input.c.
 build/src/game/game.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/game.c.o: COMM_IN_ORDER := 1
 # Run 9 is ROM 0x1DC0..0x2890 and its last literal, func_80129AFC's 8.0f, ends
 # at 0x288C; the four zero bytes up to the next object's pool belong to no
 # symbol. They rode in func_80129AFC's migrated .s (behind D_80101888) while
 # that function was assembly; now that it is C the section's own trailing
-# .align emits them (as for code_801779C0 below).
+# .align emits them (as for sound.c below).
 build/src/game/game.c.o: FIXUPFLAGS := --pad-rodata16
-# code_8012ACC0 (10 functions). -O2 per its header. The assembler must stay at
+# cameo.c (10 functions). -O2 per its header. The assembler must stay at
 # -O1, measured: func_8012ACC0 ends with the store to D_801F9688 before an
 # unfilled `jr $ra` delay slot, which gas -O2 fills (8 words and a length
 # mismatch at gas -O2, 9/9 at -O1).
 build/src/game/cameo.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # It defines its own .data and .bss (notes/code_8012ACC0_DATA.md): -G 0 for
-# gas and COMM_IN_ORDER, as at code_80133E60.
+# gas and COMM_IN_ORDER, as at input.c.
 build/src/game/cameo.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/cameo.c.o: COMM_IN_ORDER := 1
-# code_8012C5E0 (13 functions, 0x6110 bytes). -O2: none of the thirteen has
-# "addu $fp, $sp, $zero" (its lower neighbour code_8012C2B0 is -O0, which is
+# levelcode.c (13 functions, 0x6110 bytes). -O2: none of the thirteen has
+# "addu $fp, $sp, $zero" (its lower neighbour lzss.c is -O0, which is
 # part of what proves that boundary), values live in $s0-$s7 across calls and
 # delay slots are filled. Assembler at -O1 like the rest of the blob.
 build/src/game/levelcode.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # It defines its own .data and .bss (notes/code_8012C5E0_DATA.md): -G 0 for
-# gas and COMM_IN_ORDER, as at code_80133E60.
+# gas and COMM_IN_ORDER, as at input.c.
 build/src/game/levelcode.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/game/levelcode.c.o: COMM_IN_ORDER := 1
 # -O2, verified rather than inferred from the neighbours: the 33 functions

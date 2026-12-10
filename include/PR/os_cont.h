@@ -5,7 +5,7 @@
 #include "PR/os_message.h"
 
 /* The two caller-facing controller records: the SDK's PUBLIC ones, which the
- * game's own files use too (src/code_80133E60.c defines an array of each,
+ * game's own files use too (src/game/input.c defines an array of each,
  * gContStatus and gContPads). They were in src/libultra/io/controller.h, the
  * library's private header, and three game files each had a copy; that
  * header includes this one now and include/structs.h does as well.
@@ -14,7 +14,7 @@
  * ("addiu $t1, $t1, 0x4" at 0x801CFB00), stores a halfword at +0, a byte at
  * +2 and the error nibble at +3. OSContPad is six: osContGetReadData steps by
  * 6, stores a halfword at +0, bytes at +2 and +3 and the error nibble at +4.
- * From the game's side: src/code_80133E60.c shows the 4-byte stride and an
+ * From the game's side: src/game/input.c shows the 4-byte stride and an
  * lbu at +3 of the first; the 6-byte stride (index * 6, spelled
  * ((i << 1) + i) << 1), lhu / sh at +0 (0x80134474, 0x801358E4) and the two
  * stick bytes at +2 and +3 (0x80134628, 0x80134744) of the second.

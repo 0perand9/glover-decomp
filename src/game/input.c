@@ -14,7 +14,7 @@
  * playerControls is the player's controls for a frame, with the look-around
  * view (lookViewEnter enters it, lookViewExit leaves it) and the speed cap
  * actorCapSpeedXZ; padABStartHeld / padABStartPressed ask whether one of three
- * buttons is down / was just pressed. src/code_80139D70.c's main loop calls
+ * buttons is down / was just pressed. src/game/main.c's main loop calls
  * the first, the per-frame pair and playerControls.
  *
  * notes/code_80133E60_NOTES.md has the frame tables, the Pad evidence
@@ -45,12 +45,12 @@
  * animAtFrame's jr $ra is at 0x80133E58, its delay slot at 0x80133E5C, and
  * 0x80133E60 is `addiu $sp,$sp,-0x30` with no padding between. The fill
  * oracle is simply silent here; the opt-level argument is what makes the
- * boundary a proof, exactly as for code_8017F25C's head.
+ * boundary a proof, exactly as for sched.c's head.
  *
  * THE UPPER SEAM IS FILL-PROVED: twelve non-zero bytes
  * "30C02E69 64617461 24340000" -- ASCII ".idata$4" -- at 0x80139C34, after
  * actorCapSpeedXZ's jr $ra at 0x80139C2C and its delay slot. Carved as
- * asm/main2z2; the object above it is src/code_80139C40.c.
+ * asm/main2z2; the object above it is src/game/crc.c.
  *
  * THE RCSID PARTITION AGREES, derived independently: run 17's 140 references
  * span instructions 0x8013647C..0x80139C0C, every one inside this range, and
@@ -91,12 +91,12 @@
 #ident "$Revision: 1.49 $"
 
 /* The actor sub-objects this file reaches (tags from include/structs.h). Each
- * is the union of what src/code_80165340.c and src/code_80162BE0.c name in
+ * is the union of what src/game/player.c and src/game/camera.c name in
  * theirs, plus what this object shows; a member cites the instruction here
  * that reads or writes it at that width. */
 
 /* A surface an actor touches: the plane's normal, then (as
- * src/code_80165340.c has it) its constant and a material byte that indexes
+ * src/game/player.c has it) its constant and a material byte that indexes
  * gSurfTypes. */
 typedef struct ObjPlane {
     /* 0x00 */ Vec3f n;    /* lwc1 0x0 / 0x4 / 0x8 at 0x801373B8.. */
@@ -105,7 +105,7 @@ typedef struct ObjPlane {
     /* 0x74 */ u8    surf;    /* lbu 0x74($v1) at 0x80138280 */
 } Plane;
 
-/* The 0x5AC-byte object at 0x8028FBD8, as src/code_80165340.c establishes it
+/* The 0x5AC-byte object at 0x8028FBD8, as src/game/player.c establishes it
  * (base and size from playerInit's memZero call; see that file).
  * This is that file's declaration with three members named out of its
  * padding, each at the width this object reads it:
@@ -116,9 +116,9 @@ typedef struct ObjPlane {
  *   +0x570  s16     lh at 0x80137F4C      (there: u8 unk570[4]) */
 
 /* One row of the surface-material table at 0x801ED74C, stride 0x1C (the ROM
- * indexes it as ((i << 3) - i) << 2), as src/code_8015C350.c declares it. */
+ * indexes it as ((i << 3) - i) << 2), as src/game/actor.c declares it. */
 
-/* The 0x1C-byte save slot, as src/code_8011C7F0.c and src/code_80165340.c
+/* The 0x1C-byte save slot, as src/game/game.c and src/game/player.c
  * declare it; this object reads unk11 of the current one (0x801396CC). */
 
 #ifndef MIN
@@ -127,7 +127,7 @@ typedef struct ObjPlane {
 #ifndef MAX
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #endif
-/* As src/code_80155B90.c, src/code_80179810.c and src/code_801B4010.c have
+/* As src/game/collide.c, src/game/platform.c and src/game/water.c have
  * it. At -O0 the ROM's shape for it is: the operand computed once into the
  * result register, computed again for the test against zero, and negated in
  * place on the false side (0x80136FDC..0x80137018). */
@@ -147,7 +147,7 @@ typedef struct ObjPlane {
  *
  * The view mode (0 is the look-around view: lookViewEnter stores 0 and
  * lookViewExit puts 1 back; playerControls tests for 1 or 2). Stored here
- * and by src/code_8011AB30.c, read by ten more objects;
+ * and by src/game/levplat.c, read by ten more objects;
  * include/variables.h declares it. First word of the run. */
 s32 gControlMode = 1;
 /* The port whose buttons are being recorded (compared with gPadPort at
@@ -173,7 +173,7 @@ u16 gPadButtonMasks[14] = {
  * through it with lhu / sh at 0x0. In THIS object u16 against s16 cannot be
  * told apart: every load through it is narrowed again by the store that
  * follows (a 16-bit value copied to a 16-bit place is loaded with lhu
- * whatever its sign). src/code_80180A80.c decides it: it stores the end
+ * whatever its sign). src/game/debug.c decides it: it stores the end
  * marker -1 through the cursor with `li $v0,-1` (0x80181858), which a u16
  * pointee does not give (`li $v0,0xFFFF`). So the pointee is s16, and no
  * file needs a cast. The start pointer is declared the same type because
@@ -206,7 +206,7 @@ f32 D_801EC798 = 1.0f;
 f32 D_801EC79C = 5.0f;
 extern u8 gPaused;
 extern f32 D_801EEB84;
-extern u8 gTipOpen;         /* as src/code_801B7B40.c */
+extern u8 gTipOpen;         /* as src/game/worldobj.c */
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x801FA9E0, 0x801FB298),
  * 0x8B8 bytes, DEFINED here in the ROM's order (glover.yaml carves the range
  * out of main_bss; notes/code_80133E60_GLOBALS.md has the extent's evidence,
@@ -233,9 +233,9 @@ s32 gDemoReadFrame;               /* the frame padReadDemo last ran in */
  * as bytes until the game's files could name the type (PR/os_message.h). */
 OSMesgQueue gContMesgQ;
 OSContStatus gContStatus[4];   /* what osContInit fills: one per port */
-/* Nothing in this object uses it. src/code_80180A80.c (`extern s32`) stores
+/* Nothing in this object uses it. src/game/debug.c (`extern s32`) stores
  * what PCopen returns here when it writes the demo record out, and
- * func_8012399C in src/code_8011C7F0.c reads it. It is defined here because
+ * func_8012399C in src/game/game.c reads it. It is defined here because
  * it lies between two of this object's variables. */
 s32 D_801FAA18;
 f32 gLookSavedYaw;
@@ -248,22 +248,22 @@ OSMesg gSiMesgBuf[8];
  * defined as bytes so that the block's layout is the ROM's. */
 u8 D_801FAA40[0x50];
 /* Five records: the room to the next symbol is 5 * 0x190 exactly. Ports 0..3
- * are the loop's in padInit; src/code_80180A80.c uses the fifth. */
+ * are the loop's in padInit; src/game/debug.c uses the fifth. */
 Pad gPads[5];
 s16 *gDemoCursor;              /* the demo cursor; see gDemoRecord */
 /* The first queue's one message. CHOICE: an array of one; a scalar passed by
  * address assembles the same. */
 OSMesg gContMesgBuf[1];
 /* The queue the controller read and the EEPROM calls wait on (osRecvMesg in
- * src/code_80139D70.c, src/code_80132940.c): an OSMesgQueue, as above. */
+ * src/game/main.c, src/game/savegame.c): an OSMesgQueue, as above. */
 OSMesgQueue gSiMesgQ;
 OSContPad gContPads[4];      /* what osContGetReadData fills */
 extern Camera gCamera;
-/* The word 4 bytes past the last member src/code_80162BE0.c's Camera names
+/* The word 4 bytes past the last member src/game/camera.c's Camera names
  * (unk1CC at 0x8028FB94). No instruction this object has relates it to the
  * camera object, so it is declared on its own. */
 extern s32 D_8028FB98;
-/* Between the camera object and gPlayer; src/code_801AE510.c declares it
+/* Between the camera object and gPlayer; src/game/ball.c declares it
  * the same way. */
 extern f32 D_8028FBCC;
 extern Actor gPlayerActor;
@@ -285,7 +285,7 @@ f32 atan2Table(f32 y, f32 x);
 void actorCapSpeedXZ(Actor *a, f32 arg1, f32 arg2);
 
 /* Controller start-up: the SI message queue and its event, osContInit, a
- * second queue (the one the EEPROM layer in src/code_80132940.c uses), then
+ * second queue (the one the EEPROM layer in src/game/savegame.c uses), then
  * the per-port state. Every port's fourteen counters at +0xE0 start at
  * 999999, and each port that is plugged in and answering is marked present.
  *
@@ -667,7 +667,7 @@ void lookViewEnter(void) {
 }
 
 /* Leaves the look-around view (and is the camera's reset: camReset in
- * src/code_80162BE0.c calls it): the camera's look-at point is put in front
+ * src/game/camera.c calls it): the camera's look-at point is put in front
  * of the scene's eye, gLookAtDistance away scaled by the zoom D_801EEB84 clamped
  * to [0.5, 1], along the eye's pitch and yaw; the mode goes back to 1 and the
  * eye gets its radius of 40 back.

@@ -7,10 +7,10 @@
  * 0x80297BF4), in the order include/variables.h declares them (address
  * order; COMM_IN_ORDER keeps it). OWNER BY POSITION ONLY (owner ruling:
  * acceptable between seam records): the block lies between
- * src/code_801802E0.c's profiler tables (ending 0x802978E0) and
- * src/code_80182090.c's block (0x80297C00), and this is the only object
+ * src/game/prof.c's profiler tables (ending 0x802978E0) and
+ * src/game/landload.c's block (0x80297C00), and this is the only object
  * with text between them; it reads the camera and the cheat switches, and
- * code_8011C7F0 binds most of the pictures. Every gap is the global
+ * game.c binds most of the pictures. Every gap is the global
  * ladder's (the word at 0x80297914 pads the picture record to 8). The eight
  * bytes at 0x802978E0 in front, which the ladder would have filled with the
  * camera, are not claimed. notes/DATA_HIGH_EXTENTS.md has the extent. */
@@ -90,7 +90,7 @@ void func_80182018(Actor *actor);
 /* The head of this object's .rodata run (rcsid run 34, ROM 0x99D0..0x9BA0): the unreferenced "$Revision:"
  * pair every source file in this ROM emits, written as the two `#ident`
  * lines it came from. cc1 puts them at the head of .rdata, unlabelled and
- * unaligned: 0x24 bytes, the ROM's (src/code_80133E60.c has the measurement,
+ * unaligned: 0x24 bytes, the ROM's (src/game/input.c has the measurement,
  * notes/STITCH_FREE.md the recipe). They have to stay ahead of everything in
  * this file that emits rodata. Until this was done the pair was a GLOBAL_ASM
  * pragma for D_801089D0. */

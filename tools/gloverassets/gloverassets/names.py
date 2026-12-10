@@ -1,7 +1,7 @@
 """Recovering names from ids.
 
 Textures and objects are looked up by a CRC of their file name (func_80139CA0,
-src/code_80139C40.c: CRC-32 polynomial 0x04C11DB7, MSB first, initial value
+src/game/crc.c: CRC-32 polynomial 0x04C11DB7, MSB first, initial value
 0, no final xor). The ROM keeps few names, but every printable run in it and
 in the unpacked files is a candidate, and a candidate whose CRC equals an id
 is that file's name.

@@ -375,7 +375,7 @@ def shared_decl_in_scope(tu, name):
 
 
 # FIT_BIAS=0x38: the local struct is a view of the shared one that starts that
-# many bytes in (code_8011AB30.c's `Aud` at 0x8028FA00 against `Camera` at
+# many bytes in (levplat.c's `Aud` at 0x8028FA00 against `Camera` at
 # 0x8028F9C8). The global's name and its extern are changed by hand.
 BIAS = int(os.environ.get("FIT_BIAS", "0"), 0)
 

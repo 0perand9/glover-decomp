@@ -1,6 +1,6 @@
 /* The head of this object's .rodata run (run 19): the unreferenced
  * "$Revision:" pair every source file in this ROM emits, as the two `#ident`
- * lines it came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * lines it came from (see src/game/menu.c). They have to stay ahead of
  * everything in this file that emits rodata. */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
@@ -20,9 +20,9 @@
  * jfree frees, jallocDump prints the block list, and
  * DMAGetSize / DMAMemory size and load a ROM file through the PI,
  * decompressing it if it carries the "FLA2" magic. Other files had already
- * named three of these from their call sites: src/code_8014F400.c and
- * src/code_80155B90.c declare `jalloc(s32 size, s32 count, u8 *tag)`
- * returning a pointer, and src/code_8014F400.c declares
+ * named three of these from their call sites: src/game/texbank.c and
+ * src/game/collide.c declare `jalloc(s32 size, s32 count, u8 *tag)`
+ * returning a pointer, and src/game/texbank.c declares
  * `DMAGetSize(void *start, void *end)` and
  * `DMAMemory(s32, void *, void *)`. Two of those guesses do not survive
  * the bodies: jalloc's second argument is a clear flag (1 zeroes the
@@ -35,12 +35,12 @@
  * run 19 (pair 0x80105D60, literals 0x80105D84..0x80105F20) and in NO other
  * run -- 26 references, zero exceptions, spanning instructions
  * 0x8013FCAC..0x80142524, the full width of the text. Run 18 is
- * code_80139D70's and run 20 is code_801425D0's; both objects are already
+ * main.c's and run 20 is draw.c's; both objects are already
  * declared, so there is no room for anything else.
  *
  * BOTH SEAMS were already established and nothing new is claimed at either:
  * the 8-byte SN record at 0x8013FBB8 below (now asm/main1b), and above, the
- * OPT-LEVEL seam that code_801425D0's own yaml comment derives -- every
+ * OPT-LEVEL seam that draw.c's own yaml comment derives -- every
  * function from 0x8013FBC0 to 0x801425C8 builds an $fp frame and not one
  * function from 0x801425D0 up does. What is new here is only that the text
  * between them is a TU.
@@ -115,11 +115,11 @@ typedef struct {
 extern Jalloc gJalloc;
 
 /* The PI I/O message and the message queue its completion is posted to,
- * shared with every other file that reads the ROM (code_8014F400.c and
- * code_80150110.c declare both the same way). */
+ * shared with every other file that reads the ROM (texbank.c and
+ * objbank.c declare both the same way). */
 
 /* The controller read-back and the active controller's index, for
- * jallocCheck's wait-for-A. gContPads is the array code_80139D70.c hands
+ * jallocCheck's wait-for-A. gContPads is the array main.c hands
  * to osContGetReadData, so this is the SDK's OSContPad (include/PR/os_cont.h);
  * this object shows the 6-byte stride (index * 6, spelled ((i << 1) + i) << 1)
  * and the lhu at +0, nothing more. */

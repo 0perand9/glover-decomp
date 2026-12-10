@@ -108,6 +108,26 @@ def subsystems():
     return out
 
 
+def markdown():
+    out = ["# The game's source files: old name -> new name",
+           "",
+           "Generated from tools/refactor/files.tsv by `python tools/refactor/files.py md`;",
+           "do not edit by hand. Until 2026-12-10 every game file was named after its",
+           "first address (src/code_XXXXXXXX.c). Notes written before then use those",
+           "names; this is the key. The evidence for each name is in the table.",
+           "",
+           "| old | new | subsystem | why this name |",
+           "|---|---|---|---|"]
+    for r in rows():
+        out.append("| %s | %s | %s | %s |" % ("src/%s.c" % r.old, r.new, r.subsystem, r.evidence.replace("|", "\\|")))
+    return "\n".join(out) + "\n"
+
+
 if __name__ == "__main__":
+    import sys
+    if sys.argv[1:] == ["md"]:
+        open(os.path.join(ROOT, "notes", "FILES.md"), "w").write(markdown())
+        print("files: notes/FILES.md written")
+        sys.exit(0)
     for r in rows():
         print("%-14s %-24s %-9s %s" % (r.old, current(r), r.subsystem, "ok" if os.path.exists(os.path.join(ROOT, current(r))) else "MISSING"))

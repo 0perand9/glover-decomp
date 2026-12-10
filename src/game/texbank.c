@@ -1,6 +1,6 @@
 /* The head of this object's .rodata run (run 24): the unreferenced
  * "$Revision:" pair every source file in this ROM emits, as the two `#ident`
- * lines it came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * lines it came from (see src/game/menu.c). They have to stay ahead of
  * everything in this file that emits rodata. */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
@@ -33,8 +33,8 @@ s32 gPalAnimTexCount;
  * UNALIGNED object starts notes/TU_MAP.md condemns.
  *
  * THE HEAD, 0x8014F400, is record-proved: the 12-byte SN object record
- * "00000301 04000000 01000000" at 0x8014F3F4 pads code_8014A5C0 up to it
- * (carved as main2b). Run 23 is code_8014A5C0's, so with runs strictly
+ * "00000301 04000000 01000000" at 0x8014F3F4 pads screen.c up to it
+ * (carved as main2b). Run 23 is screen.c's, so with runs strictly
  * monotonic there is no room for an object between it and run 24.
  *
  * THE TAIL, 0x80150110, rests on three things:

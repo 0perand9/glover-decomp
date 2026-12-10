@@ -7,15 +7,15 @@
  *
  * WHY IT IS AN OBJECT OF ITS OWN. Both ends are 16-byte boundaries with
  * linker debris in front of them -- twelve bytes ("har_traits@G") behind
- * code_801326F0's one .data word gAudioHeapUsed below, and twelve
- * ("V?$allocator") behind the last table word above, where code_80132940's
+ * audioinit.c's one .data word gAudioHeapUsed below, and twelve
+ * ("V?$allocator") behind the last table word above, where savegame.c's
  * .data begins -- and debris only ever lies BETWEEN objects. Nothing in it is
- * referenced by an instruction except the two tables, by code_801326F0.
- * It emits no "$Revision:" pair (runs 13, 14 and 15 are code_801326F0's,
- * code_80132940's and code_801EAB30's), so, like code_8010C920 and
- * code_80139C40, it did not include the game's common header: a generated
+ * referenced by an instruction except the two tables, by audioinit.c.
+ * It emits no "$Revision:" pair (runs 13, 14 and 15 are audioinit.c's,
+ * savegame.c's and messages.c's), so, like libsn.c and
+ * crc.c, it did not include the game's common header: a generated
  * file is the likely reading, not a proved one. The name is its .data
- * address, as for code_801EAB30.
+ * address, as for messages.c.
  *
  * WHY EACH STREAM IS A DEFINITION. The last non-zero byte of every one of
  * the 420 streams is 0x80, and behind it are zero to three zero bytes,

@@ -6,12 +6,12 @@ Names and their evidence: notes/names/audio.tsv.
 
 | file | what | prefix |
 |---|---|---|
-| code_801326F0 | audioInit: loads the banks, fills gAudioConfig, sndInit; romRead | |
-| code_801779C0 | the game's sound layer: positional sounds, the "AmbSnd" registry, songs, cue tables | sfx, ambSnd, music, cue |
-| code_801E7760 | data: the sound effects' event streams (gSfxStreams) and priorities (gSfxPrios) | |
-| code_801BF800 (IDO) | the sequencer / sound player: tracks, voices, event handlers, the request ring | snd, sndOp |
-| code_801C2C10 (IDO) | the audio manager: the SDK sample audiomgr.c function for function | am |
-| code_801C3710 (IDO) | alInit/alSynNew/alSynAllocFX/alFxNew copies and switchable effect settings | syn, fx |
+| audioinit.c | audioInit: loads the banks, fills gAudioConfig, sndInit; romRead | |
+| sound.c | the game's sound layer: positional sounds, the "AmbSnd" registry, songs, cue tables | sfx, ambSnd, music, cue |
+| sfxdata.c | data: the sound effects' event streams (gSfxStreams) and priorities (gSfxPrios) | |
+| sequencer.c (IDO) | the sequencer / sound player: tracks, voices, event handlers, the request ring | snd, sndOp |
+| audiomgr.c (IDO) | the audio manager: the SDK sample audiomgr.c function for function | am |
+| synth.c (IDO) | alInit/alSynNew/alSynAllocFX/alFxNew copies and switchable effect settings | syn, fx |
 | copy.c | libaudio's alCopy | |
 
 The sequencer is not libaudio's alSeqp/alCSPlayer: it drives alSyn* voices
@@ -37,7 +37,7 @@ directly from its own byte streams. libaudio below it is the SDK's
   relocated in place the first time it plays.
 - **SeqBank**: waves (ALWaveTable), per-wave keys and tunes; relocated once
   (flag 0x80000000) by sndBankInit against the ROM address of its samples.
-- **SndConfig** (code_801326F0.c's AudioConfig, gAudioConfig): what
+- **SndConfig** (audioinit.c's AudioConfig, gAudioConfig): what
   audioInit hands sndInit (24 tracks, gSched, gAudioThreadPri 0x8C, a 300000
   byte heap at gAudioHeap, the sound bank, gSfxStreams/gSfxPrios, 22050 Hz,
   3 frames per field, 40 DMA buffers of 0x600).
@@ -60,7 +60,7 @@ envelope/voice restart, 0x95/96 loop, 0x97/98 trill, 0x99..9B velocity,
 0x9C pan, 0x9D/0xA0 skips, 0x9E/9F drum map, 0xA1 jump, 0xA2 effect send,
 0xA3..A5 random transpose/volume/pan, 0xA6 volume, 0xA7 play a sound, 0xA8
 bend range, 0xA9 pan sweep, 0xAA effect setting. Every sound stream in
-code_801E7760 ends with 0x80.
+sfxdata.c ends with 0x80.
 
 ## Life cycle
 
@@ -81,7 +81,7 @@ sndLoadBank(gMusicBank) against the samples at 0xB04E3EE0.
 - levelUpdate's first call is ambSndUpdate (the registry: follows
   platforms, re-levels and re-pans from the camera record D_8028F8E0,
   restarts periodic sounds, frees finished ones). cueUpdate runs the cue
-  table (called from code_8011C7F0).
+  table (called from game.c).
 - Game code starts sounds with sfxPlay (sound, volume, pan, pitch),
   sfxPlayAt/sfxPlayAtRadius (falloff to gSfxRange from the camera record,
   pan by bearing), or the slots; music with musicPlay(1..60), which loads the
@@ -100,14 +100,14 @@ never read), SndConfig.unk2C, the static D_801F4184 in amHandleDoneMsg
 ## Requests and notes for others
 
 - world: AmbSnd (was NodeP) and SfxSlot's members are now named; world's
-  files (code_80179810, code_80182090, code_8018E660, code_801B7B40, ...)
+  files (platform.c, landload.c, puzzle.c, worldobj.c, ...)
   were updated by the type-aware renamer.
 - flow: D_801E765A is the master sound level ambSndUpdate scales by
-  (vol * D_801E765A / 0x8000) and code_8011C7F0 hands to sndSetMasterVolume;
-  D_801EF484 is gSfxReverb (code_8011C7F0 sets it per level).
+  (vol * D_801E765A / 0x8000) and game.c hands to sndSetMasterVolume;
+  D_801EF484 is gSfxReverb (game.c sets it per level).
 - core (mine): D_80200168 is a thread schedEventThread stops on pre-NMI; not
   identified.
-- alCopy: func_801CB2D0 (src/copy.c) renamed to libaudio's name, which
+- alCopy: func_801CB2D0 (src/libaudio/copy.c) renamed to libaudio's name, which
   changes the declaration in src/libaudio/synthInternals.h and the call in
   src/libaudio/load.c (code only; their comments keep the old name). If the
   owner rules that SDK files must not change even in code, revert that row.

@@ -6,15 +6,15 @@
 
 /* The frame profiler: ten timers, each with up to ten start/stop samples per
  * frame, and an on-screen bar chart of the frame before. The main loop
- * (src/code_80139D70.c) resets it once a frame, brackets its phases with
+ * (src/game/main.c) resets it once a frame, brackets its phases with
  * profStart / profStop ("CONTROL", "NEAR", ...) and draws it with
  * profDraw while the debug flag gProfDisplay is set.
  *
  * THE OBJECT is vram 0x801802E0..0x80180A7C, all five functions. The lower
  * seam is FILL ("    729 " at 0x801802D8) and the upper one is the "_fin"
  * object record at 0x80180A7C; between them (derivation in glover.yaml):
- * exactly one "$Revision:" pair, run 33, lies between code_8017F25C's run 32
- * and code_80180A80's run 34, and it has no literals behind it, as an object
+ * exactly one "$Revision:" pair, run 33, lies between sched.c's run 32
+ * and debug.c's run 34, and it has no literals behind it, as an object
  * with no strings, floats or switch tables has; the two tables below are
  * referenced by these five functions and by nothing else in the ROM; and all
  * five are -O2. */
@@ -42,7 +42,7 @@ extern Gfx *gDisplayListHead;
 extern u32 osGetCount(void);
 extern s32 sprintf(void *buf, void *fmt, ...);
 
-/* The display-list macros, as src/code_8014A5C0.c spells them: each declares
+/* The display-list macros, as src/game/screen.c spells them: each declares
  * its own block-local Gfx pointer. */
 #define gDPPipeSync(pkt)                                                    \
 {                                                                           \
@@ -83,7 +83,7 @@ extern s32 sprintf(void *buf, void *fmt, ...);
  * 0x99A0..0x99D0: the unreferenced "$Revision:" pair every source file in
  * this ROM emits, written as the two `#ident` lines it came from. cc1 puts
  * them at the head of .rdata, unlabelled and unaligned: 0x24 bytes, the
- * ROM's (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the
+ * ROM's (src/game/input.c has the measurement, notes/STITCH_FREE.md the
  * recipe). Nothing follows them but the pad to the next 16 bytes. */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"

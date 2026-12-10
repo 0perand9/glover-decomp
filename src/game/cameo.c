@@ -6,20 +6,20 @@
  * notes/MAIN_CARVE.md.
  *
  * rodata run 10: 0x80101890-0x80101998, owned (glover.yaml,
- * `[0x2890, .rodata, code_8012ACC0]`). First literal 0x801018B8 (= pair +
+ * `[0x2890, .rodata, cameo.c]`). First literal 0x801018B8 (= pair +
  * 0x28: the jump table is 8-aligned behind a zero word), last one
  * referenced from this text range 0x80101994. Nothing outside
  * 0x8012ACC0-0x8012C2B0 references into the run, and no function in this
  * object references outside it. The eight bytes from 0x80101998 to the next
  * object's pair are not this object's; they stay in main_rdata1b.
  *
- * LOWER boundary 0x8012ACC0 -- FILL, the "INK 4.20" banner described as code_8011C7F0.c's upper seam.
+ * LOWER boundary 0x8012ACC0 -- FILL, the "INK 4.20" banner described as game.c's upper seam.
  *
  * UPPER boundary 0x8012C2B0 -- FILL. jr $ra at 0x8012C2A0, delay slot 0x8012C2A4, then two words at
  * 0x8012C2A8 -- 0x01000000 0x03002E74, the second of which is not an
  * instruction and ends in ".t", a section-name fragment.
  * Corroborated by optimisation level: the object above is -O0 (see
- * code_8012C2B0.c) and this one is -O2, and a different optimisation
+ * lzss.c) and this one is -O2, and a different optimisation
  * level cannot be the same object.
  */
 #include "common.h"
@@ -29,27 +29,27 @@
 
 /* The head of this object's .rodata run: the unreferenced 0x24-byte
  * "$Revision:" pair, written as the two `#ident` lines it came from (see
- * src/code_8011C7F0.c and notes/STITCH_FREE.md). */
+ * src/game/game.c and notes/STITCH_FREE.md). */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
 extern struct ScreenSpr D_801F92F8;
 /* Two text tables: a line per language at 0x801EAB30, and a three-line
- * message at 0x801EAB3C (D_801EAB48, src/code_8011C7F0.c, follows it). */
+ * message at 0x801EAB3C (D_801EAB48, src/game/game.c, follows it). */
 extern char *D_801EAB30[];
 extern char *D_801EAB3C[];
 extern void *D_801ED62C;
 extern void *D_801ED630;
 extern void *D_801ED634;
 
-/* The weather emitter's state, src/code_801B7B40.c's record. */
+/* The weather emitter's state, src/game/worldobj.c's record. */
 
 /* THIS OBJECT'S DATA, defined here (notes/code_8012ACC0_DATA.md).
  *
  * .data, vram 0x801E76B0, one word between two runs of linker debris
  * ("AEXW4eve" below, "@@Z?_Clocpt" above), so the whole of an object's
- * .data; this object is the only one with text between code_8011C7F0 and
- * code_8012C2B0. Its code does not use it: code_8011C7F0 and code_80182090
+ * .data; this object is the only one with text between game.c and
+ * lzss.c. Its code does not use it: game.c and landload.c
  * do (the joints of the model being followed). Declared in variables.h.
  * OWNERSHIP IS BY POSITION ONLY: nothing in this object references the word,
  * and it is this object's only because no other object can sit between those
@@ -58,7 +58,7 @@ Hit *D_801E76B0 = 0;
 
 /* .bss, vram 0x801F95C0..0x801F968C, in the order include/variables.h
  * declares it (the .bss rule): the camera's two followed pointers as case 1
- * found them; two joints code_80139D70 and code_80182090 use; a position of
+ * found them; two joints main.c and landload.c use; a position of
  * the file's own for the camera to follow; and the sequence list six files
  * use. All six are globals on the ladder (notes/BSS_ALIGNMENT.md): the
  * second joint, the position and the list each sit on 8 behind an end at 4
@@ -71,7 +71,7 @@ Vec3f gCameoCamPos;
 CameoList gCameos;
 
 #define ABS(x) ((x) > 0 ? (x) : -(x))
-/* A vector copied through two addresses (src/code_8019A990.c's macro; see
+/* A vector copied through two addresses (src/game/nmetype.c's macro; see
  * cameoRunInst's case 4 for the site that needs it). */
 #define VCOPY(d, s) { *(d) = *(s); }
 
@@ -210,7 +210,7 @@ void cameoUpdate(Seq *seq) {
  *    to the scaled index, index first (addu $v0,$v0,$a0 at 0x8012BB3C);
  *    assigned as a member, `*pos = ...->unk58[n].unk00`, the base comes
  *    first and the sum lands in the base's register (783/792).
- *    playerStateUpdate (code_80165340.c) has the same access, written the same
+ *    playerStateUpdate (player.c) has the same access, written the same
  *    way.
  *  - the tail's `== 4` arm is empty in the ROM too: 0x8012BC18 compares the
  *    opcode with 4 and leaves, and only then with 5.

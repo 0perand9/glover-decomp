@@ -1,5 +1,5 @@
 /*
- * code_801BB710 -- vram 0x801BB710-0x801BC710, 7 functions, 4096 bytes.
+ * cheat.c -- vram 0x801BB710-0x801BC710, 7 functions, 4096 bytes.
  *
  * Object 14 of the fourteen carved out of the main1f blob, which was the
  * single largest uncarved region in the ROM (235 KB, 23% of the code budget).
@@ -22,7 +22,7 @@
   last game object in main1f; 0x801BC710-0x801C4030 is carved as the asm
   subsegment main1f2 and is not decompilation work.
  *
- * WHY FOURTEEN.  Fourteen rcsid runs sit between code_80188F90's (run 36) and
+ * WHY FOURTEEN.  Fourteen rcsid runs sit between light.c's (run 36) and
  * the first library rodata, and there are exactly fourteen object starts in
  * 0x8018A9D0-0x801BC710 -- twelve fill-proved, two forced by the runs.
  * Nothing is left over on either side.  A fifteenth game object hiding in
@@ -40,7 +40,7 @@
  * (cheatThrow, gated by cheatAllowed) and its name scrolled across the
  * screen (cheatNameScroll).  There is no GLOBAL_ASM left in this file.
  *
- * The .rodata half is owned (glover.yaml, `[0xCF40, .rodata, code_801BB710]`),
+ * The .rodata half is owned (glover.yaml, `[0xCF40, .rodata, cheat.c]`),
  * cut at the pair and ending at 0x8010C064, the end of cheatAllowed's jump
  * table jtbl_8010C018 -- the last literal anything here references.  The
  * twelve bytes above it stay in main_rdata2c2f with the library data.
@@ -53,7 +53,7 @@
 #include "string.h"
 
 /* The cheat-code table at 0x801F21BC: 26 records of 44 bytes
- * (src/code_8012C5E0.c's Unk801F21BC, which names the first two members).
+ * (src/game/levelcode.c's Unk801F21BC, which names the first two members).
  * cheatThrow is what shows the third: it tests the word at +0x28 against
  * 0 and 1 (lw at 0x801BBA0C, 0x801BC140) and hands the record's address to
  * sprintf's %s (0x801BC1A4).
@@ -87,7 +87,7 @@ s32 gCheatNoteHandle = 0;
 s32 gCheatFadeRate = 12;
 /* The code entered so far, one button (cheatButtonDigit's 0..3) per byte, 0xFF
  * where none has been entered yet; gCheatCodeLen is how many. pauseMenuUpdate
- * (src/code_8011C7F0.c) puts it back to all 0xFF the same way. */
+ * (src/game/game.c) puts it back to all 0xFF the same way. */
 u8 gCheatCode[8] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
 u8 gCheatEnemyBall = 0;
 u8 gCheatCodeLen = 0;
@@ -96,13 +96,13 @@ u8 gCheatCodeLen = 0;
 TextEntry *gCheatText = NULL;
 s32 gCheatTextTick = 1;
 /* The note each button of a code plays, indexed by cheatButtonDigit's 0..3
- * (src/code_8019A990.c's view).  unkAE goes to sfxPlay as a u8, which
+ * (src/game/nmetype.c's view).  unkAE goes to sfxPlay as a u8, which
  * is why the ROM reads only its low byte (lbu at +3). */
 CheatNote gCheatNotes[4] = {
     { 0x49, 0x80 }, { 0x6F, 0x80 }, { 0x6E, 0x80 }, { 0x6D, 0x80 },
 };
 /* The codes. 26 records: 0x801F21BC + 26 * 0x2C is 0x801F2634, where the
- * next word begins. src/code_8019A990.c reaches record 0's sequence as a
+ * next word begins. src/game/nmetype.c reaches record 0's sequence as a
  * symbol of its own, D_801F21DC, which linker_scripts/hardcoded_syms.txt
  * gives as an offset from this array. */
 Cheat gCheats[26] = {
@@ -163,7 +163,7 @@ u8  gCheatCodeShown[9];
 
 /* What cheatThrow reaches of the things its switches act on. */
 
-/* The ball kinds, 0x50 bytes each (src/code_801AE510.c's `Rank`, one word
+/* The ball kinds, 0x50 bytes each (src/game/ball.c's `Rank`, one word
  * further in): the actor flags a ball of that kind carries and its radius. */
 typedef struct BallKind {
     /* 0x00 */ u32 unk00;           /* lw at 0x801BBAD8, into the ball's unk28 */
@@ -177,7 +177,7 @@ extern BallKind gActBehFlags[];
 
 /* The head of this object's .rodata run: the unreferenced 0x24-byte
  * "$Revision:" pair, written as the two `#ident` lines it came from (see
- * src/code_8011C7F0.c and notes/STITCH_FREE.md). */
+ * src/game/game.c and notes/STITCH_FREE.md). */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 

@@ -7,7 +7,7 @@
  * bytes. Previously the whole of asm/main2, with no translation unit.
  *
  * Shape: this is the game's vector / matrix / quaternion maths layer. Two
- * already-matching files next door name functions in it -- src/code_80155B90.c
+ * already-matching files next door name functions in it -- src/game/collide.c
  * declares `vecXZSub(Vec3f *dst, Vec3f *a, Vec3f *b)` (a vector
  * subtract), `vec3RotateQuat(Vec3f *dst, Unk58 *src, f32 *mtx)`,
  * `axisAngleToQuat(Quat *dst, Quat *src)` and
@@ -23,7 +23,7 @@
  *    next function) and matched only within three instructions, lands in
  *    rodata run 22 and in no other run: 168 references, zero exceptions.
  *    Run 21 (pair 0x801060F0) is referenced only from
- *    0x8014570C..0x80146A60, entirely inside code_80145680 below; run 23
+ *    0x8014570C..0x80146A60, entirely inside text.c below; run 23
  *    (pair 0x80106440) only from screenSprBuild upwards. One run, one object,
  *    nothing left over on either side.
  *
@@ -33,7 +33,7 @@
  *    padding that object up to 0x80147000. check_boundaries.py: FILL, proof.
  *
  * 3. THE TAIL is the already-declared and already-derived head of
- *    code_8014A5C0 (run 23). This object ends FLUSH at it: screenObjAdd's
+ *    screen.c (run 23). This object ends FLUSH at it: screenObjAdd's
  *    jr $ra is at 0x8014A5B8, its delay slot at 0x8014A5BC, and 0x8014A5C0
  *    is `addiu $sp,$sp,-0x30` with no fill between. Nothing new is claimed
  *    at that end.
@@ -42,7 +42,7 @@
  * and not inherited from a neighbour (notes/TU_MAP.md records that inferring
  * it has been wrong twice). Optimised: there is not one `addu $fp,$sp,$zero`
  * (0x03A0F021, SN cc1's -O0 frame setup) anywhere in [0x80147000,
- * 0x8014A5C0), against 13 of them in code_801425D0's object two objects
+ * 0x8014A5C0), against 13 of them in draw.c's object two objects
  * below. And -O3, not -O2, because the compiler inlined on its own:
  *
  *   - the ROM has six `jal`s from this object into itself, and every one is
@@ -105,7 +105,7 @@
  * the unreferenced "$Revision:" pair every source file in this ROM emits,
  * written as the two `#ident` lines it came from. cc1 puts them at the head
  * of .rdata, unlabelled and unaligned: 0x24 bytes, the ROM's
- * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe).
+ * (src/game/input.c has the measurement, notes/STITCH_FREE.md the recipe).
  * They have to stay ahead of everything in this file that emits rodata. */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
@@ -114,7 +114,7 @@
  * __builtin_sqrt: the ROM's shape is `sqrt.s` / `c.eq.s $f0,$f0` / `bc1t` over
  * a `jal`, i.e. the hardware square root with a call to the library routine on
  * the NaN path, which is what this cc1 emits for a declared sqrtf(). Same
- * declaration src/code_80155B90.c already uses. */
+ * declaration src/game/collide.c already uses. */
 extern f32 sqrtf(f32);
 
 /* libultra/gu/sinf.c (0x801C6000) and gu/cosf.c (0x801C4040): f32 in $f12,
@@ -127,10 +127,10 @@ extern void guMtxCatF(f32 m[4][4], f32 n[4][4], f32 res[4][4]);
 
 /* Other objects' functions. Declarations copied from the files that already
  * call or define them: sprintf with the (void *, void *, ...) prototype the
- * repo uses everywhere (code_801425D0.c's note explains it); the debug print
- * pair debugPrint / debugCrash (code_8014A5C0.c, code_8014F400.c);
+ * repo uses everywhere (draw.c's note explains it); the debug print
+ * pair debugPrint / debugCrash (screen.c, texbank.c);
  * crcString / texFind / screenSprBuild / screenSprLink as
- * code_8014A5C0.c declares and defines them. */
+ * screen.c declares and defines them. */
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern s32 crcString(char *arg0);
 extern void screenSprBuild(ScreenSpr *arg0);
@@ -138,7 +138,7 @@ extern void screenSprLink(ScreenSpr *node);
 
 /* The object's .data, 0x801ED3C0..0x801ED3F4 (notes/code_80147000_DATA.md):
  * the maths layer's constants and the random-number state. The block runs
- * without a seam from code_80145680's last word to the debris at 0x801ED3F8;
+ * without a seam from text.c's last word to the debris at 0x801ED3F8;
  * the first three are claimed here by position and subject, as nothing in
  * this object names them. */
 /* UNKNOWN: a word nothing references. */
@@ -164,13 +164,13 @@ u32 gRandSeed = 0x6151F;
  *
  * gAtanScale / gAtanMax -- two u16 .bss cells written by atanTableInit
  *   (`sh`) and read by atanTable (`lhu`, then cvt.s.w), so u16. */
-/* The arc-tangent table, src/code_801DDE20.c: [0] its length, [1] its scale,
+/* The arc-tangent table, src/game/atantab.c: [0] its length, [1] its scale,
  * then the entries. */
 extern u16 gAtanTable[];
 extern u16 gAtanScale;
 extern u16 gAtanMax;
 
-/* The arc-cosine table in .data (src/code_801D41D0.c; 0xF56F =
+/* The arc-cosine table in .data (src/game/acostab.c; 0xF56F =
  * pi*20000 at its head, ~pi/2*20000 at D_801D8FF0, its middle), u16 because
  * every read is lhu. */
 extern u16 gAcosTable[];
@@ -192,7 +192,7 @@ void quatToAxisAngle(Quat *dst, Quat *src);
 
 /* The XZ-only variants below (no y component) are not truncated
  * decompilations: the ROM touches offsets 0x0 and 0x8 and not 0x4. They are
- * the ground-plane forms of their 3D neighbours, and src/code_80155B90.c
+ * the ground-plane forms of their 3D neighbours, and src/game/collide.c
  * corroborates vecXZSub from the call side -- it passes a Vec3f and then
  * reads only .x and .z from the result. */
 
@@ -239,15 +239,15 @@ void quatToAxisAngle(Quat *dst, Quat *src);
  *   CHOICE: `s32 n` and a u32 state. The callers do not decide it either.
  *   Four files pass it a float, and the ROM converts that float two ways:
  *     unsigned (compare against 2147483648.0 and a second trunc):
- *       code_80188F90.c  ribbonDraw, nine calls
- *       code_80179810.c  three calls
+ *       light.c  ribbonDraw, nine calls
+ *       platform.c  three calls
  *     signed (a bare `trunc.w.s`):
- *       code_801B7B40.c  quakeUpdate, one call
- *       code_80191120.c  three calls and their inlined copies
+ *       worldobj.c  quakeUpdate, one call
+ *       nme.c  three calls and their inlined copies
  *   Two files each way. Whichever type the parameter has, the files on the
  *   other side carry an explicit cast: with `s32 n` the first two write
  *   `randInt((u32)x)`, with `u32 n` the last two would write
- *   `randInt((s32)x)` (code_80191120.c already does). The ROM cannot tell
+ *   `randInt((s32)x)` (nme.c already does). The ROM cannot tell
  *   those apart, and by count
  *   of sites (twelve unsigned, four signed plus copies) it does not lean
  *   toward this choice. `s32` was taken when only one file was known on
@@ -380,7 +380,7 @@ void vecXZPerp(Vec3f *dst, Vec3f *src) {
  *   sprintf as the variadic double) -- unsuffixed literals in the original.
  * - the two diagnostics are two separate ifs with the identical
  *   debugPrint(sprintf(...)) / debugCrash(...) body (the idiom of
- *   mtxStackPop and code_8014A5C0.c's screenSprLink).
+ *   mtxStackPop and screen.c's screenSprLink).
  * - THE THREE DOUBLES ARE 4 MOD 8 in the ROM (0x80106194, 0x8010619C,
  *   0x801061A4): the period assembler pooled each li.d where it met it, on
  *   a 4-byte boundary, behind the two strings. fixup_asm's pooling does the
@@ -648,8 +648,8 @@ f32 atan2Table(f32 y, f32 x) {
  * are sin((1 - t) omega) / sin(omega) and sin(t omega) / sin(omega), or
  * plain 1 - t and t when 1 - cosom is tiny. Otherwise (opposite
  * quaternions) res is the perpendicular (-y, x, -w, z) and its xyz part is
- * blended with sin((1 - t) pi/2), sin(t pi/2). Callers: code_801425D0.c,
- * code_80165340.c, and quatTurnToward / quatTurnTowardLong below.
+ * blended with sin((1 - t) pi/2), sin(t pi/2). Callers: draw.c,
+ * player.c, and quatTurnToward / quatTurnTowardLong below.
  *
  * ROM, 259 words:
  *   80147750 the four differences, each squared into a register of its own,
@@ -752,7 +752,7 @@ void quatSlerp(Quat *from, Quat *to, f32 t, Quat *res) {
  * |acos(cos)| with cos the 4D dot product taken positive -- the two
  * squared distances |from - to|^2 and |from + to|^2 pick the hemisphere, as
  * in quatSlerp -- and acos is acosTable's table lookup. Callers:
- * src/code_80165340.c and code_80197360.c, `quatTurnToward(&actor->unk9C,
+ * src/game/player.c and nmeai.c, `quatTurnToward(&actor->unk9C,
  * &q, 0.15f, &actor->unk9C)`.
  *
  * ROM, 316 words:
@@ -813,7 +813,7 @@ s32 quatTurnToward(Quat *from, Quat *to, f32 max, Quat *res) {
 /* quatTurnToward with the hemisphere test the other way round: the dot
  * product is used as is when |from - to|^2 > |from + to|^2 and negated
  * otherwise, so the angle measured and stepped is the long way round.
- * src/code_80165340.c calls it `quatTurnTowardLong(&actor->unk9C, &target,
+ * src/game/player.c calls it `quatTurnTowardLong(&actor->unk9C, &target,
  * speed * 1.5, &actor->unk9C)`.
  *
  * ROM, 316 words: quatTurnToward's code word for word except c.lt.s
@@ -848,7 +848,7 @@ s32 quatTurnTowardLong(Quat *from, Quat *to, f32 max, Quat *res) {
 
 /* Quaternion to rotation matrix (Shoemake's form, normalising by
  * s = 2 / |q|^2 so q need not be unit length); the bottom row and right
- * column are 0 with 1 in the corner. src/code_801425D0.c declares it
+ * column are 0 with 1 in the corner. src/game/draw.c declares it
  * `quatToMtx(Quat *q, f32 *m)` and passes an f32[16].
  *
  * ROM, 89 words: leaf, $f20-$f29 saved; 2.0f (D_801062EC) / |q|^2 by
@@ -907,7 +907,7 @@ void quatToMtx(Quat *q, MtxF *m) {
 /* Rotation matrix to quaternion, Shoemake's method: from the trace when it
  * is positive, otherwise from the largest diagonal element i with j, k the
  * next two axes cyclically. The inverse of quatToMtx above.
- * src/code_801425D0.c declares it `mtxToQuat(f32 *m, u8 *name)` and
+ * src/game/draw.c declares it `mtxToQuat(f32 *m, u8 *name)` and
  * passes an f32[16] and the quaternion's address.
  *
  * ROM, 155 words:
@@ -988,7 +988,7 @@ void mtxToQuat(MtxF *m, Quat *q) {
 }
 
 /* Quaternion product dst = a * b (Hamilton, w the scalar part), built in a
- * stack Quat and copied out so dst may alias a or b. src/code_80155B90.c
+ * stack Quat and copied out so dst may alias a or b. src/game/collide.c
  * declares it `quatMul(Quat *dst, Quat *a, Quat *b)`.
  *
  * ROM, 76 words:
@@ -1073,7 +1073,7 @@ void quatToAxisAngle(Quat *dst, Quat *src) {
 }
 
 /* Axis-angle to quaternion: dst = (axis * sin(w/2), cos(w/2)), where src
- * holds the axis in x/y/z and the angle in w. src/code_80155B90.c already
+ * holds the axis in x/y/z and the angle in w. src/game/collide.c already
  * declares it `axisAngleToQuat(Quat *dst, Quat *src)`.
  *
  * ROM, 35 words:
@@ -1133,7 +1133,7 @@ void vecXZAddScaled(Vec3f *dst, Vec3f *a, Vec3f *b, f32 s) {
 
 /* XZ (ground-plane) distance between a and b: sqrtf(dx*dx + dz*dz), with
  * the difference produced by vecXZSub (the XZ subtract below) into a
- * stack Vec3f. src/code_80191120.c calls it with two positions.
+ * stack Vec3f. src/game/nme.c calls it with two positions.
  *
  * ROM, 23 words:
  *   80148DB0 addiu $sp,-0x28 ; $v0 = a ; $a2 = b ; $a0 = &d (sp+0x10)
@@ -1239,7 +1239,7 @@ s32 boxContainsRaised(Box *b, Vec3f *p, f32 extra) {
 }
 
 /* The XZ (ground-plane) form of boxContains: is p inside box b,
- * ignoring y? src/code_8019A990.c calls it `boxContainsXZ(Vec3 *, Vec3 *)`.
+ * ignoring y? src/game/nmetype.c calls it `boxContainsXZ(Vec3 *, Vec3 *)`.
  *
  * ROM, 26 words: the x and z rungs of boxContains's ladder (offsets
  * 0x0/0xC and 0x8/0x14), $v0 = 0 in the first slot (80149058), bc1tl
@@ -1255,7 +1255,7 @@ s32 boxContainsXZ(Box *b, Vec3f *p) {
 }
 
 /* Rotate src about the Y axis by -angle into dst (through a stack Vec3f, so
- * dst may alias src). Callers: src/code_8014A5C0.c / code_80180A80.c declare
+ * dst may alias src). Callers: src/game/screen.c / debug.c declare
  * it `vec3RotateY(Vec3f *dst, Vec3f *src, f32 angle)`.
  *
  * ROM, 44 words:
@@ -1404,7 +1404,7 @@ void vecXZSub(Vec3f *dst, Vec3f *a, Vec3f *b) {
 /* Unsigned angular distance between angles a and b (radians): |a - b|
  * folded into [0, pi]... as the ROM computes it: if |a - b| > pi the
  * result is (b - a when a > b, else a - b) + 2pi, otherwise |a - b|.
- * Callers in src/code_80139D70.c, code_80191120.c declare
+ * Callers in src/game/main.c, nme.c declare
  * `f32 angleDist(f32, f32)`.
  *
  * ROM, 32 words:
@@ -1445,7 +1445,7 @@ f32 angleDist(f32 a, f32 b) {
 }
 
 /* Signed angle difference a - b wrapped into (-pi, pi]. Callers in
- * src/code_8014A5C0.c / code_80182090.c declare `f32 angleDiff(f32, f32)`.
+ * src/game/screen.c / landload.c declare `f32 angleDiff(f32, f32)`.
  *
  * ROM, 39 words:
  *   801494CC sub.s $f4,$f12,$f14                d = a - b
@@ -1558,8 +1558,8 @@ void snapToZero(f32 *p) {
 }
 
 /* Wrap an angle once into [0, 2pi): subtract 2pi if above it, then add 2pi
- * if negative. Callers in src/code_80191120.c, code_8019A990.c,
- * code_80182090.c declare `f32 angleWrap(f32 a)`.
+ * if negative. Callers in src/game/nme.c, nmetype.c,
+ * landload.c declare `f32 angleWrap(f32 a)`.
  *
  * ROM, 23 words:
  *   801496C8 l.d   D_80106368 (2pi) ; cvt.d.s $f0,$f12 ; c.lt.d 2pi,a
@@ -1600,9 +1600,9 @@ f32 angleWrap(f32 a) {
 
 /* sinf((t + offset) / period): one sample of a sine wave of the given
  * period, at integer time t plus a float phase offset. Every caller
- * multiplies the result by an amplitude, e.g. src/code_801425D0.c's
+ * multiplies the result by an amplitude, e.g. src/game/draw.c's
  * `sineWave(20.0f, (f32)..., gModeFrames) * 8.0f` and
- * src/code_8014A5C0.c's `(sineWave(2.0f, gModeFrames / 3.0f, 0) + 1.0f)`
+ * src/game/screen.c's `(sineWave(2.0f, gModeFrames / 3.0f, 0) + 1.0f)`
  * (gModeFrames is a frame counter there).
  *
  * ROM, 11 words:
@@ -1637,7 +1637,7 @@ f32 sineWave(f32 period, f32 offset, s32 t) {
 
 /* Reset the matrix stack (gMtxStack, see the MtxStack note above): top = 0,
  * every entry of every slot zeroed, then slot 0 set to the identity.
- * Called from src/code_80139D70.c.
+ * Called from src/game/main.c.
  *
  * ROM, 33 words:
  *   80149750 la    $v0,D_80284D70                &s.top  (= s + 0x500)
@@ -1717,7 +1717,7 @@ void mtxStackLoad(MtxF *m) {
 }
 
 /* Push: ++s.top, copy m into the new slot, then multiply it by the slot
- * below -- stack[i] = m * stack[i-1] via guMtxCatF. src/code_801425D0.c
+ * below -- stack[i] = m * stack[i-1] via guMtxCatF. src/game/draw.c
  * declares it `mtxStackPush(f32 *m)`.
  *
  * ROM, 38 words:
@@ -1752,7 +1752,7 @@ void mtxStackPush(MtxF *m) {
 
 /* Pop: --s.top, reporting "MatrixStack underflow" through the debug
  * print path first when the stack is already empty (top == -1).
- * src/code_801425D0.c declares it `mtxStackPop(void)`.
+ * src/game/draw.c declares it `mtxStackPop(void)`.
  *
  * ROM, 29 words:
  *   801498D4 la    $s0,D_80284D70 ; lh $v1,0($s0)
@@ -1766,7 +1766,7 @@ void mtxStackPush(MtxF *m) {
  * - the test is `== -1`, not `< 0`: the ROM compares against a
  *   materialised -1 with bne. Measured: `< 0` gives 5/29 (bgez form).
  * - debugPrint(sprintf(buf, fmt)) feeds sprintf's return value straight
- *   to the print routine -- exactly the idiom code_8014A5C0.c's
+ *   to the print routine -- exactly the idiom screen.c's
  *   screenSprLink already uses with the same buffer gDebugBuf.
  * Scored 29/29 FULL MATCH. */
 void mtxStackPop(void) {
@@ -1779,7 +1779,7 @@ void mtxStackPop(void) {
 
 /* Copy the top-of-stack matrix out to the "current" matrix:
  * s.cur = s.stack[s.top]. (D_80284D74, s.cur, is what the still-asm
- * renderers in code_801425D0 hand on.)
+ * renderers in draw.c hand on.)
  *
  * ROM, 24 words:
  *   80149940 addiu $sp,$sp,-0x10                 an otherwise UNUSED frame
@@ -1813,8 +1813,8 @@ void mtxStackCopyTop(void) {
 
 /* Rotate src by quaternion q into dst: quatToAxisAngle (still asm) converts q
  * into a 16-byte stack temporary, which vec3RotateAxisAngle (below) then
- * applies to src. src/code_8011AB30.c declares it
- * `vec3RotateQuat(Vec3 *dst, Vec3 *src, Quat *q)` (code_80155B90.c's
+ * applies to src. src/game/levplat.c declares it
+ * `vec3RotateQuat(Vec3 *dst, Vec3 *src, Quat *q)` (collide.c's
  * `(Vec3f *, Unk58 *, f32 *)` is the same call with looser types).
  *
  * ROM, 19 words:
@@ -1971,10 +1971,10 @@ void quatFromUp(Quat *q, Vec3f *dir) {
  * axis is the horizontal perpendicular of n, normalised, and its angle
  * acos(n->y); a normal pointing straight down has no such axis, so that
  * case turns half a circle about +X and mirrors the yaw (2pi - yaw,
- * wrapped). src/code_80165340.c calls it with (Actor *, Quat *, Plane *);
+ * wrapped). src/game/player.c calls it with (Actor *, Quat *, Plane *);
  * the normal is the plane's first member.
  *
- * This is src/code_8015C350.c's actorAccelOnSurface over again (that one takes
+ * This is src/game/actor.c's actorAccelOnSurface over again (that one takes
  * the perpendicular of the normal as it is; this one first copies the
  * normal's XZ part into a vector of its own). There the helpers are CALLED
  * -- angleWrap, vecXZPerp, vecXZNormalize, acosTable,
@@ -2020,7 +2020,7 @@ void quatFromYawAndNormal(Actor *a, Quat *out, Vec3f *n) {
 }
 
 /* Initialise a sprite object (ScreenSpr, the 0x74-byte record of
- * src/code_8014A5C0.c): bind the named image, place it at (x, y) with depth
+ * src/game/screen.c): bind the named image, place it at (x, y) with depth
  * `depth`, scales 0x400 (= 1.0), then run screenSprBuild's setup and set the
  * alpha byte to 0xFF and the sprite's attr.
  *
@@ -2066,7 +2066,7 @@ void screenObjInit(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) 
 }
 
 /* screenObjInit followed by screenSprLink(o), which links the object into
- * code_8014A5C0's depth-sorted list.
+ * screen.c's depth-sorted list.
  *
  * ROM, 45 words: identical to screenObjInit through 8014A584, then
  *   8014A588 $a0 = o (set up before the last two stores, which go through
@@ -2075,7 +2075,7 @@ void screenObjInit(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) 
  *
  * WHY THIS SOURCE: screenObjInit's body (same pinned store order, same
  * s32 parameters) plus the call. screenSprLink is __inline in
- * code_8014A5C0.c, but that file still emits its out-of-line copy, which
+ * screen.c, but that file still emits its out-of-line copy, which
  * is what this jal reaches; here it is a plain extern call. Scored 45/45
  * FULL MATCH. */
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) {

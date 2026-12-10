@@ -1,10 +1,10 @@
 # The flow subsystem
 
-Files: src/code_8011C7F0.c (the mode screens, level load and free, HUD set-up,
-level exits, pause menu), src/code_8012C5E0.c (each level's own code, the
-bosses, the level clock), src/code_8012ACC0.c (cameos: the scripted
-sequences a level file declares), src/code_801BB710.c (cheats),
-src/code_80180A80.c (debug keys, screenshots, demo records). The names and
+Files: src/game/game.c (the mode screens, level load and free, HUD set-up,
+level exits, pause menu), src/game/levelcode.c (each level's own code, the
+bosses, the level clock), src/game/cameo.c (cameos: the scripted
+sequences a level file declares), src/game/cheat.c (cheats),
+src/game/debug.c (debug keys, screenshots, demo records). The names and
 their evidence are in notes/names/flow.tsv; the mode handlers themselves are
 phase 1's (notes/names/core_modes.tsv, notes/CALL_TREE.md).
 
@@ -14,8 +14,8 @@ phase 1's (notes/names/core_modes.tsv, notes/CALL_TREE.md).
 |---|---|
 | `GameState gGameState` | mode, level, prevLevel, world (0 hub, 1..6), prevWorld, worldDone[7] (boss beaten), fade/fadeTarget (the fade plane's alpha), starFade/starFadeTarget (the fade star), exitReason, exitFlags (bit 0 exit pending, bit 1 it counts), cameoActive, errorText, caveStep, language (0 English, 1 French, 2 German), exitObj. unk10 is stored by func_8014D61C and read by nothing matched. |
 | `Level gLevels[48]` | name ("HUB 1" .. "OUTRO"), objBank, progressIndex (the save slot's bit and the best-time index), sfxRange, song, timeLimit (-1 none) |
-| `World gWorlds[7]` (local to code_8011C7F0.c) | objBank, texBank, levels[5] (stages [0..2], boss [3], bonus [4]), backdrop bitmap |
-| `Difficulty gDifficulties[3]` | lives, garibsPerLife, scorePerLife, by the save slot's difficulty (unk11: 0 EASY, 1 NORMAL, 2 TIME TRIAL, the strings of code_801EAB30.c's D_801EADB0) |
+| `World gWorlds[7]` (local to game.c) | objBank, texBank, levels[5] (stages [0..2], boss [3], bonus [4]), backdrop bitmap |
+| `Difficulty gDifficulties[3]` | lives, garibsPerLife, scorePerLife, by the save slot's difficulty (unk11: 0 EASY, 1 NORMAL, 2 TIME TRIAL, the strings of messages.c's D_801EADB0) |
 | `LevelBest gBestTimes[32]`, `gBestTimesDefault` | best time and initials by progressIndex |
 | `Backdrop` (was ObjC) | the "Backdrop" records of the list gBackdrops: tex, depth (sort key), alpha |
 | `Seq`, `CameoInst`, `CameoList gCameos` | the level's "Cameo" records and their "CameoInst" instructions |
@@ -130,10 +130,10 @@ Digits: C-up/C-down/C-left/C-right as Pad190.unk036[10..13] -> 2, 3, 1, 0
 | 25 | OPEN LEVELS | 0 0 2 1 1 1 3 0 | bonusLevelOpen is 1; stNewLevel drops the wayroom's objects 1..3 out of the world |
 
 loadLevel clears bits 7..10 and 20 (ENEMY BALL .. FISH EYE, FROGGY) at every
-level. code_8019A990 plays cheat codes too (an enemy reads gCheats' codes
+level. nmetype.c plays cheat codes too (an enemy reads gCheats' codes
 through the alias D_801F21DC and plays gCheatNotes).
 
-## Debug (code_80180A80)
+## Debug (debug.c)
 
 debugControls reads controller record 4 (D_801FAA90[4]): next/previous
 platform warp (gDebugWarpPlat), the D_802978E8 vectors, the song, light
@@ -152,21 +152,21 @@ takeScreenShot writes "c:\n64%04d.bmp"; texBlur animates "restart.bmp".
   flag), func_8011FF08 (frees an ObjB: waits on frontend's name for ObjB).
 - `Cam D_802978E8`: written by flow, debug keys and one enemy; nothing
   matched reads it.
-- `Seq`: the ROM tag is "Cameo", but code_80182090.c (world) has a local
+- `Seq`: the ROM tag is "Cameo", but landload.c (world) has a local
   `Cameo` type for the same record, so the name is taken. Request below.
 - GameState.unk10, most screen
   sprites (ObjB globals), D_801E76B0 (joints), the boss levels' state.
 
 ## Requests and rulings
 
-- world: code_80182090.c's local `Cameo` is the shared `Seq`; with it
+- world: landload.c's local `Cameo` is the shared `Seq`; with it
   dropped, `Seq` can take the ROM's name `Cameo`.
 - frontend: `setFlyThru` was asked for; the label is "setflythru" (one word
   in the ROM), and its twin is "setflythr2", so the table has `setFlythru` /
   `setFlythr2`. D_801ED408 is named gShowPadSprites, not an inventory flag:
   it is set only with the controller-diagram sprites loaded for demo
   playback, and the HUD draws exactly those sprites when it is set
-  (code_8014A5C0.c's comment calls it an inventory screen).
+  (screen.c's comment calls it an inventory screen).
 - render: D_80297BF0 is named gTexAiRipple after the bitmap bound into it
   ("ai_ripple.bmp") rather than "splash".
 - tools/rename.py: a member rename does not reach a definition whose struct

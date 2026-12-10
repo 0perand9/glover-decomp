@@ -8,9 +8,9 @@
  *
  * THE .data is certain: nine regions, each the last address it covers and
  * the access allowed there, ended by the one that covers everything; only
- * src/code_8010C920.c's snMemTransfer reads it. It starts on a 16-byte
+ * src/sn/libsn.c's snMemTransfer reads it. It starts on a 16-byte
  * boundary behind the arc-tangent table's padding and ends eight zero bytes
- * short of code_8010E0D0's .data on the next one. Named after its .data
+ * short of menu.c's .data on the next one. Named after its .data
  * address.
  *
  *   0x00000000..0x7FFFFFFF  none
@@ -24,9 +24,9 @@
  *   0xB1FE0000..0xFFFFFFFF  none
  *
  * THE "$Revision:" PAIR IS AN INFERENCE, the one this file rests on. Run 1
- * lies in .rodata between src/code_8010C920.c's switch table and
- * src/code_8010E0D0.c's run 2, so its object is linked between those two.
- * code_8010C920 cannot have emitted it (cc1 writes #ident ahead of a jump
+ * lies in .rodata between src/sn/libsn.c's switch table and
+ * src/game/menu.c's run 2, so its object is linked between those two.
+ * libsn.c cannot have emitted it (cc1 writes #ident ahead of a jump
  * table, and that object's table is the first word of .rodata), and the only
  * other object there is SN's hand-written asm/main.s. This one, whose .data
  * is in that place in link order, is the object with the pair; if the map

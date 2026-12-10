@@ -1,5 +1,5 @@
 /*
- * code_801B7B40 -- vram 0x801B7B40-0x801BB710, 35 functions, 15312 bytes.
+ * worldobj.c -- vram 0x801B7B40-0x801BB710, 35 functions, 15312 bytes.
  *
  * Object 13 of the fourteen carved out of the main1f blob, which was the
  * single largest uncarved region in the ROM (235 KB, 23% of the code budget).
@@ -19,7 +19,7 @@
  * UPPER SEAM 0x801BB710.  FILL -- 12 bytes at 0x801BB704, 00000800 00000700 8C003F3F. The third
   word is "lw $zero, 0x3F3F($zero)".
  *
- * WHY FOURTEEN.  Fourteen rcsid runs sit between code_80188F90's (run 36) and
+ * WHY FOURTEEN.  Fourteen rcsid runs sit between light.c's (run 36) and
  * the first library rodata, and there are exactly fourteen object starts in
  * 0x8018A9D0-0x801BC710 -- twelve fill-proved, two forced by the runs.
  * Nothing is left over on either side.  A fifteenth game object hiding in
@@ -52,7 +52,7 @@
 
 /* A launcher: fires something of kind unk0C from unk38 along unk2C, on a
  * duty cycle of up to six on/off spans. The 0x70-byte layout is
- * src/code_8011C7F0.c's; the members are read off ventUpdate.
+ * src/game/game.c's; the members are read off ventUpdate.
  *
  * unk0E and unk0F are two bytes -- ventUpdate tests and clears the first
  * with lbu/sb and divides by the second -- where both this file and that one
@@ -64,23 +64,23 @@
 
 extern Vec3f gViewUp;
 
-/* The 0x80-byte layout is src/code_8011C7F0.c's (SfxSlot at 0x58); the members
+/* The 0x80-byte layout is src/game/game.c's (SfxSlot at 0x58); the members
  * between are read off buzzersUpdate and buzzerUpdate. */
 
 /* The timed shake quakeStart arms and quakeUpdate runs. One object:
  * quakeUpdate reads and decrements the countdown through a single
  * `la $v1` and 0($v1), three words, where a bare scalar -- which is how
- * src/code_8019A990.c, reading it once, has it -- costs four and never puts
+ * src/game/nmetype.c, reading it once, has it -- costs four and never puts
  * its address in a register. */
 
-/* The hint tables, one per language (code_801EAB30.c). */
+/* The hint tables, one per language (messages.c). */
 extern TipLine D_801EB538[];
 extern TipLine D_801EBB30[];
 extern TipLine D_801EC130[];
 
 extern u8 *D_801EAB6C[];
 
-/* gAmbSnds is code_801779C0.c's list of the same node type; this file
+/* gAmbSnds is sound.c's list of the same node type; this file
  * reaches its sentinel. */
 
 extern Gfx *gDisplayListHead;
@@ -100,7 +100,7 @@ extern Gfx *gDisplayListHead;
  * explicit `= 0`.
  *
  * Set while a hint is being read (tipsUpdate stores 1 and 0);
- * src/code_8011C7F0.c and src/code_80133E60.c hold the player still on it.
+ * src/game/game.c and src/game/input.c hold the player still on it.
  * include/variables.h declares it. */
 u8 gTipOpen = 0;
 /* The weather drops' five colours, one RGB triple each (colourPuffSpawn
@@ -140,9 +140,9 @@ Gfx gBlurRenderDl[10] = {
 };
 /* Which of three sizes the next drop is (weatherUpdate). NOT DEFINED HERE:
  * it is a byte at 0x801F2180 and the next eleven bytes and the word behind
- * them (00004010, fill in front of code_801BB710's .data at 0x801F2190) are
+ * them (00004010, fill in front of cheat.c's .data at 0x801F2190) are
  * nobody's, and a `data` filler cannot start off a word boundary, so it stays
- * with them in main_data_r49z (as code_80182090's s16 at 0x801EFD44 does). */
+ * with them in main_data_r49z (as landload.c's s16 at 0x801EFD44 does). */
 extern u8 gWeatherDropSize;
 
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x802AA700,
@@ -235,7 +235,7 @@ void tipAdd(Tip *n) {
 }
 
 /* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 49, ROM 0xCDB0..0xCF40,
- * declared as a ".rodata, code_801B7B40" subsegment in glover.yaml.  So a
+ * declared as a ".rodata, worldobj.c" subsegment in glover.yaml.  So a
  * function here writes its floating constants as ORDINARY C LITERALS and
  * fixup_asm appends them to that function's pool in first-use order with no
  * alignment, which is what the period assembler did; never as an extern,
@@ -245,7 +245,7 @@ void tipAdd(Tip *n) {
  *
  * The two `#ident` lines below are the unreferenced 0x24-byte "$Revision:"
  * pair at the head of the run (cc1 puts them at the head of .rdata,
- * unlabelled and unaligned; src/code_80133E60.c has the measurement). They
+ * unlabelled and unaligned; src/game/input.c has the measurement). They
  * were a GLOBAL_ASM pragma for D_8010BDB0, the last standalone D_* unit this
  * file had; the other, the four bytes at 0x8010BE10, was tipPanelUpdate's
  * "\xA3" string and comes out of cc1 with that function.  Inside an owned
@@ -264,7 +264,7 @@ void tipAdd(Tip *n) {
  *  - `dir` is declared before `pos`. The first aggregate's address is never a
  *    pseudo and is formed again at each use (0x18($sp), three times); the
  *    second's is one, and lives in $s3 for the whole loop;
- *  - the level and the flag beside it are members of src/code_8011C7F0.c's
+ *  - the level and the flag beside it are members of src/game/game.c's
  *    GameState. Both are read off one hoisted register (0($s2), 0x11($s2)); as two
  *    scalars neither is hoisted and the function is two words short;
  *  - in the heard arm the image is assigned before the two bytes. The other
@@ -465,7 +465,7 @@ void tipPanelUpdate(Tip *p) {
 }
 
 /* Chained, with `next` inner: see the note on footprintListInit in
- * src/code_801A6820.c. Two plain statements make cc1 address one member off
+ * src/game/shadow.c. Two plain statements make cc1 address one member off
  * the other and the function comes out a word short. */
 void buzzerListInit(void) {
     gBuzzerList.sentinel.prev = gBuzzerList.sentinel.next = &gBuzzerList.sentinel;
@@ -529,7 +529,7 @@ static __inline s32 clamp(s16 x) {
  *  - the flash is one chained assignment, blue innermost;
  *  - ribbonQueue's eighth parameter is signed. unk28 goes to it through an
  *    lh; with a u16 parameter that load is an lhu. The definition in
- *    src/code_80188F90.c used to say u16 and now says s16: its own code only
+ *    src/game/light.c used to say u16 and now says s16: its own code only
  *    stores the value into a 16-bit member and is the same either way. */
 void buzzerUpdate(BuzzerNode *n) {
     Vec3f a;
@@ -795,7 +795,7 @@ void ventUpdate(VentNode *n) {
 }
 
 /* The three searches below all take an s32 key even though the field is s16,
- * for the reason given on waterFind in src/code_801B4010.c: an s16
+ * for the reason given on waterFind in src/game/water.c: an s16
  * parameter forces a sign-extending sll into the loop-guard branch's delay
  * slot and the beql degrades to beq. */
 VentNode *ventFindNext(VentNode *n, s32 id) {
@@ -914,7 +914,7 @@ void quakeStartAt(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags) 
  *    and an aggregate local is given its slot when it is declared, used or
  *    not; what it was, beyond 9 to 16 bytes, is not recoverable;
  *  - randInt takes a SIGNED int in this object: `amp` reaches it through
- *    a bare trunc.w.s, where the u32 of its definition in src/code_80147000.c
+ *    a bare trunc.w.s, where the u32 of its definition in src/game/maths.c
  *    makes cc1 expand the float-to-unsigned sequence (13 words longer);
  *  - a vector is indexed by a random axis through the address of its first
  *    member, the struct form being what every other file matches these same

@@ -1,6 +1,6 @@
 # notes/reconcile
 
-Making the game's 48 `src/code_*.c` files agree on their structs, globals and
+Making the game's files (src/game/, src/audio/; tools/refactor/files.tsv) agree on their structs, globals and
 prototypes without changing a byte of the ROM. Read `STATUS.md` first.
 
 | file | what it is |

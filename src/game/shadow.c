@@ -1,5 +1,5 @@
 /*
- * code_801A6820 -- vram 0x801A6820-0x801A8E30, 16 functions, 9744 bytes.
+ * shadow.c -- vram 0x801A6820-0x801A8E30, 16 functions, 9744 bytes.
  *
  * Object 8 of the fourteen carved out of the main1f blob, which was the
  * single largest uncarved region in the ROM (235 KB, 23% of the code budget).
@@ -20,7 +20,7 @@
   section name. Also labelled a function by splat and also containing no
   jr $ra.
  *
- * WHY FOURTEEN.  Fourteen rcsid runs sit between code_80188F90's (run 36) and
+ * WHY FOURTEEN.  Fourteen rcsid runs sit between light.c's (run 36) and
  * the first library rodata, and there are exactly fourteen object starts in
  * 0x8018A9D0-0x801BC710 -- twelve fill-proved, two forced by the runs.
  * Nothing is left over on either side.  A fifteenth game object hiding in
@@ -44,18 +44,18 @@
 
 
 
-/* As src/code_8010E0D0.c and src/code_8011C7F0.c declare it. */
+/* As src/game/menu.c and src/game/game.c declare it. */
 
-/* The nested list at gGaribGpList, as src/code_80182090.c walks it (`GaribGp`,
+/* The nested list at gGaribGpList, as src/game/landload.c walks it (`GaribGp`,
  * `Garib`): an outer list whose nodes carry an inner list, sentinel at +8. */
 
-/* What hangs off Plat+0x54 ("Plat_Rest"), as src/code_80182090.c and
- * src/code_80179810.c have it, plus the two members platShadowSize reads: the
+/* What hangs off Plat+0x54 ("Plat_Rest"), as src/game/landload.c and
+ * src/game/platform.c have it, plus the two members platShadowSize reads: the
  * byte at +0x17 (lbu at 0x801A76E4) and the f32 at +0x10 (lwc1 at
  * 0x801A776C). */
 
 /* One collision triangle, what findFloor hands back: the plane's normal
- * first (src/code_80179810.c's Poly). */
+ * first (src/game/platform.c's Poly). */
 struct ObjPlane {
     /* 0x00 */ Vec3f n;
     /* 0x0C */ f32   d;
@@ -64,7 +64,7 @@ struct ObjPlane {
     /* 0x74 */ u8    surf;          /* the surface kind: lbu at 0x801A8A1C, 0x801A8A64 */
 }; /* 0x78 */
 
-/* Three of the pictures src/code_8011C7F0.c binds: "newshadow.bmp",
+/* Three of the pictures src/game/game.c binds: "newshadow.bmp",
  * "blastring.bmp" and "gloveprnt.bmp". A record's unk08 is one of them. */
 extern Texture *gTexShadow;
 extern Texture *gTexBlastRing;
@@ -73,7 +73,7 @@ extern Texture *gTexGlovePrint;
  * it is drawn in there. This object's last .data, 0x801F0278 and 0x801F0279,
  * and NOT DEFINED: they end at 0x801F027A, off a word boundary, in front of
  * six bytes of fill, where a `data` filler cannot start; they stay in
- * main_data_r43z (the code_80182090 precedent). */
+ * main_data_r43z (the landload.c precedent). */
 extern u8 gFootprintAlpha;
 
 /* THIS OBJECT'S UNINITIALISED GLOBAL: its .bss, the footprint list at
@@ -88,7 +88,7 @@ extern Fog  gFog;
 f32 findFloor(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *col);
 
 /* The display-list macros func_801A7AC4 uses, in the shape of
- * src/code_8014A5C0.c's: each declares its own block-local Gfx pointer, which
+ * src/game/screen.c's: each declares its own block-local Gfx pointer, which
  * is what lets every command be addressed off the first one and the two arms
  * of the fog test be cross-jumped into one tail. */
 #define gDPPipeSync(pkt)                                                    \
@@ -123,8 +123,8 @@ f32 findFloor(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *col)
 /* shadowDraw's types and callees. Vtx is the SDK's (PR/gbi.h); a Footprint
  * carries four of its Vtx_t. Mtx is the SDK's (PR/gbi.h); PR/gu.h is not
  * included, its MtxF typedef colliding with structs.h's, so the gu
- * prototypes are spelled as code_80147000.c spells them.
- * gShadQuad is the ShadQuad (include/structs.h) code_801425D0.c copies into
+ * prototypes are spelled as maths.c spells them.
+ * gShadQuad is the ShadQuad (include/structs.h) draw.c copies into
  * every new ActShad.unk10; the only use here is the address. */
 
 /* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801F0230,
@@ -173,7 +173,7 @@ void footprintListInit(void) {
 }
 
 /* THIS OBJECT OWNS ITS .rodata RUN -- rcsid run 44, ROM 0xC0E0..0xC200,
- * declared as a ".rodata, code_801A6820" subsegment in glover.yaml.  So a
+ * declared as a ".rodata, shadow.c" subsegment in glover.yaml.  So a
  * function here writes its floating constants as ORDINARY C LITERALS and
  * fixup_asm appends them to that function's pool in first-use order with no
  * alignment, which is what the period assembler did; never as an extern,
@@ -188,7 +188,7 @@ void footprintListInit(void) {
  * The head of the run is the unreferenced "$Revision:" pair every source file
  * in this ROM emits, written as the two `#ident` lines it came from: cc1 puts
  * them at the head of .rdata, unlabelled and unaligned, 0x24 bytes
- * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe).
+ * (src/game/input.c has the measurement, notes/STITCH_FREE.md the recipe).
  * They have to stay ahead of everything in this file that emits rodata. */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
@@ -625,7 +625,7 @@ void func_801A7AC4(u8 alpha) {
     gDPSetPrimColor(gDisplayListHead++, 0, 0, 0xFF, 0xFF, 0xFF, alpha);
 }
 
-/* A water surface, src/code_801B4010.c's Water as far as this file reads it:
+/* A water surface, src/game/water.c's Water as far as this file reads it:
  * the actor it moves with. waterFind finds one by id. */
 typedef struct Pool {
     /* 0x00 */ struct Pool *prev;
@@ -661,7 +661,7 @@ Pool *waterFind(s32 id);
  *  - `up` is assigned and never read; the ROM stores it (0x801A8240..4C).
  *    The zero goes through an FP register, so x and z are one chain.
  *  - The picture is bound with the SDK's gDPLoadTextureBlock, spelled like
- *    src/code_80150110.c's (MIN and MAX in the LoadBlock word).
+ *    src/game/objbank.c's (MIN and MAX in the LoadBlock word).
  *  - Hit.unk0C is a sphere's second vector (the actor loop passes it).
  *  - `pl`. Two things in the ROM, one variable:
  *    (1) the actor loop. At 0x801A80C0 the actor is compared with a

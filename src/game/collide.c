@@ -9,7 +9,7 @@
  * the rules). OWNER BY POSITION: the block lies between two runs of linker
  * fill ("@D@@MBEDD@Z." at 0x801ED674, "ABV1@@Z\0?equ" at 0x801ED8E4), so it
  * is one object's whole .data; it is the next object with data after
- * code_80150110 (whose word is behind the first fill) in text order, and
+ * objbank.c (whose word is behind the first fill) in text order, and
  * this object references most of it and its last four words alone. The
  * three bytes at 0x801ED685 are cc1's `.align 2`.
  *
@@ -18,7 +18,7 @@ f32 gGravity = 1.2f;
 u8 gCollideRecordOnly = 0;
 f32 gSweepSteps = 10.0f;
 /* Two tables of eight vectors (0x60 bytes each, the distance to the next).
- * src/code_8018B310.c reaches [3] of the second at 0x801ED710. */
+ * src/game/collect.c reaches [3] of the second at 0x801ED710. */
 Vec3f gSphereOffset[8] = {
     { 0.0f, 0.0f, 0.0f },
     { 0.0f, 0.0f, 0.0f },
@@ -60,7 +60,7 @@ SurfType gSurfTypes[14] = {
 /* The contact state actorCollideWorld clears and actorCollidePoly fills (see the
  * note there):
  * gContactCount the planes touched, gBounceCount those stood on, gEdgeSphere the
- * sphere that hit an edge, gImpactCount touched in all. src/code_80165340.c
+ * sphere that hit an edge, gImpactCount touched in all. src/game/player.c
  * reads the first as an s32. */
 u32 gContactCount = 0;
 u32 gBounceCount = 0;
@@ -92,7 +92,7 @@ s32 gImpactCount = 0;
  *    [0x80155B90, 0x8015C350). actorConfineToSphere instead saves $f20-$f25 and
  *    $s0/$s1 across calls with no frame pointer at all, which SN cc1 never
  *    does at -O0. A different optimisation level cannot be the same
- *    translation unit. Same mechanism that fixed code_8017F25C's head.
+ *    translation unit. Same mechanism that fixed sched.c's head.
  *
  * 3. THE RCSID PARTITION. Every %hi/%lo pair in .text 0x8014F400-0x8015C350,
  *    parsed from the ROM rather than from asm/*.s, maps back to exactly one
@@ -117,7 +117,7 @@ s32 gImpactCount = 0;
  * out four bytes short.
  *
  * RODATA: run 26, ROM 0x7EA0..0x81B4 (vram 0x80106EA0..0x801071B4), owned:
- * a ".rodata, code_80155B90" subsegment in glover.yaml, which has the
+ * a ".rodata, collide.c" subsegment in glover.yaml, which has the
  * derivation. So a function here writes its floating constants as ordinary C
  * literals -- 1.0f, 0.95 -- and fixup_asm appends them to the function's pool
  * in first-use order with no alignment, as the period assembler did: the
@@ -188,7 +188,7 @@ void polyDropSharedEdges(s32 n, Poly *polys, s32 i);
 /* The head of this object's .rodata run (rcsid run 26): the unreferenced
  * "$Revision:" pair every source file in this ROM emits, written as the two
  * `#ident` lines it came from. cc1 puts them at the head of .rdata, unlabelled
- * and unaligned: 0x24 bytes, the ROM's (src/code_80133E60.c has the
+ * and unaligned: 0x24 bytes, the ROM's (src/game/input.c has the
  * measurement, notes/STITCH_FREE.md the recipe). They have to stay ahead of
  * everything in this file that emits rodata. */
 #ident "$Revision: 1.17 $"
@@ -642,7 +642,7 @@ void actorCollideActors(Actor *a) {
 
 /* Mesh triangles into polys: scale, rotate by rot's matrix, and return the
  * largest corner distance. With arg5 set, also take each normal, move it to pos
- * and finish it, as code_80179810.c's platBuildPlanes does for a platform. */
+ * and finish it, as platform.c's platBuildPlanes does for a platform. */
 f32 polysFromMesh(MdlMesh *mesh, Vec3f *pos, Poly *polys, Vec3f *scale, Quat *rot, s32 arg5) {
     Vec3f sp10;
     Vec3f sp20;
@@ -858,8 +858,8 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat);
  *    contract names gotos.  Revisited 2026-12-09: the exits skip the
  *    gCollideRecordOnly test as well as both loops, so the goto-free C of the same
  *    control flow is the flag above, which the ROM excludes; and the
- *    contract's forbidden list does not in fact name gotos (code_8010E0D0.c
- *    and code_8013FBC0.c have landed ones, each forced by the ROM).
+ *    contract's forbidden list does not in fact name gotos (menu.c
+ *    and jalloc.c have landed ones, each forced by the ROM).
  *    Demonstrated, for a ruling (notes/BLANKET_REVISIT.md). */
 void actorCollideWorld(Actor *a) {
     Vec3f hit;
@@ -1152,7 +1152,7 @@ done:
 /* Reflects the unit vector arg0 in the plane whose normal is arg1.
  * Non-static __inline because actorCollidePoly has this body open-coded
  * (0x80159860..0x801598CC) while the ROM also has the function out of line,
- * here.  Same construct as bulletLink in src/code_801A8E30.c. */
+ * here.  Same construct as bulletLink in src/game/bullet.c. */
 __inline void vec3Reflect(Vec3f *arg0, Vec3f *arg1) {
     f32 d;
 
@@ -1191,7 +1191,7 @@ f32 polyEdgeDist(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3) {
 }
 
 /* One row of the surface-material table at 0x801ED74C, stride 0x1C, as
- * code_8015C350.c has it. */
+ * actor.c has it. */
 
 extern Texture *gTexBlastRing;
 

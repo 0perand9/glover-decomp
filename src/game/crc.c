@@ -33,9 +33,9 @@ extern u32 gCrcTable[256];
  *  3. UPPER SEAM, PAD. Two zero words at 0x80139D68 and 0x80139D6C, after
  *     crcBuffer's jr $ra at 0x80139D64. Two words, so one delay slot
  *     cannot account for them. check_boundaries.py already reports
- *     code_80139D70 as "PAD, 2 zero word(s) before it -- proof".
+ *     main.c as "PAD, 2 zero word(s) before it -- proof".
  *
- *  4. UPPER SEAM, OPTIMISATION LEVEL. code_80139D70's object above is -O0:
+ *  4. UPPER SEAM, OPTIMISATION LEVEL. main.c's object above is -O0:
  *     26 `addu $fp,$sp,$zero`, the first at 0x80139D78, which is
  *     debugPrint's third instruction.
  *
@@ -46,7 +46,7 @@ extern u32 gCrcTable[256];
  *
  * WHAT THAT COSTS ELSEWHERE, said out loud. The premise "every game object
  * emits a $Revision: pair" is FALSE. It was load-bearing in TU_MAP's
- * code_8014A5C0 dispute, where "the upper object would emit no pair" was
+ * screen.c dispute, where "the upper object would emit no pair" was
  * counted as the price of the two-object verdict. That verdict was reversed
  * for an unrelated and better reason (__inline), so nothing has to be
  * reopened -- but the completeness premise should not be used again as if it

@@ -9,7 +9,7 @@
  *
  * WHAT IS RECOVERED AND WHAT IS NAMED. Every offset, width and size below is
  * read out of this ROM -- src/sp/sprite.c touches all of them, and
- * src/code_8014A5C0.c embeds a Sprite at +0x28 of its own object, which pins
+ * src/game/screen.c embeds a Sprite at +0x28 of its own object, which pins
  * the total size at 0x44. The NAMES are the sprite library's documented
  * public interface (spDraw, spInit, SP_HIDDEN, ...), which a linked ROM
  * cannot carry; they are taken from the SDK's published API and every one of

@@ -15,14 +15,14 @@
  * are debris and stay in glover.yaml's main_rdata1b_r14z.
  *
  * LOWER boundary 0x80132940 -- FILL, the 0x04000577 words described as
- * code_801326F0.c's upper seam. Corroborated by optimisation level.
+ * audioinit.c's upper seam. Corroborated by optimisation level.
  *
  * UPPER boundary 0x80133900 -- FILL. jr $ra at 0x801338F0, delay slot
  * 0x801338F4, then two words at 0x801338F8 reading "D.dll/  " -- a DLL
  * filename fragment from the linker's own import table.
  *
  * THIS OBJECT IS -O0, which proves its lower seam independently: the object
- * below (code_801326F0) is -O2. Verified, not inferred -- 28 of the 43
+ * below (audioinit.c) is -O2. Verified, not inferred -- 28 of the 43
  * symbols the raw split produced build a frame with "addu $fp, $sp, $zero".
  *
  * Function count: those 43 symbols are 28 functions. At -O0 gcc gives each
@@ -37,7 +37,7 @@
 #include "variables.h"
 
 /* Run 14's "$Revision:" pair, written as the two `#ident` lines it came from
- * (src/code_80133E60.c has the measurement): cc1 puts them at the head of
+ * (src/game/input.c has the measurement): cc1 puts them at the head of
  * .rdata, ahead of the one string. */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
@@ -50,7 +50,7 @@
  * The 0x1C stride is not a guess: every access multiplies the index by 0x1C,
  * spelled ((i << 3) - i) << 2, and the block the checksum and the EEPROM
  * transfer cover is 0xA8 = 6 * 0x1C. The seventh, gSaveSlots[6], is the one
- * code_8010E0D0 selects (gSaveSlotIndex = 6) for play that is not saved; it lies
+ * menu.c selects (gSaveSlotIndex = 6) for play that is not saved; it lies
  * outside the 0xA8. The individual member offsets are NOT proved by the
  * codegen -- the ROM reaches them as %lo(gSaveSlots + k), which assembles
  * identically whether the source said a struct member or a separate scalar
@@ -109,7 +109,7 @@ u8 *gSaveSignature = "GVR8";
  * include/variables.h declares them in (the .bss rule at its top).
  *
  * The player's three initials, which saveRecordSlot copies into the slot
- * gSaveSlotIndex selects. code_80118B70 and code_8011C7F0 index them and pass
+ * gSaveSlotIndex selects. namescr.c and game.c index them and pass
  * their address, so they are one array; each use here is a constant index,
  * which reaches the same %hi/%lo as a scalar would. */
 u8 gInitials[3];

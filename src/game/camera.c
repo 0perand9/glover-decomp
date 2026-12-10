@@ -8,7 +8,7 @@
  * order; COMM_IN_ORDER keeps it): the scene's eye, the camera behind it (on
  * 8 by the global ladder: the word at 0x8028F9C4 is the ladder's padding on
  * this reading, see Camera in include/structs.h for the open question of the
- * base), and a word only src/code_80133E60.c reads, which lies in this block
+ * base), and a word only src/game/input.c reads, which lies in this block
  * because no block can start at 0x8028FB98 (notes/DATA_HIGH_EXTENTS.md). */
 Actor gCamEye;
 Camera gCamera;
@@ -18,7 +18,7 @@ s32 D_8028FB98;
  * only the members this file touches are named). */
 
 /* A surface an actor touches; it opens with the plane's normal (src/
- * code_80165340.c has the rest of it). */
+ * player.c has the rest of it). */
 typedef struct ObjPlane {
     /* 0x00 */ Vec3f n;
 } Plane;
@@ -41,9 +41,9 @@ typedef struct ObjPlane {
 s32 gCamHeight = -30;
 s32 gCamDist = 100;
 s16 gCamZoom = 1;
-/* The zoom factor of each step. src/code_80139D70.c rescales the three from
+/* The zoom factor of each step. src/game/main.c rescales the three from
  * gCamZoomScaleBase below, and names them as globals of their own (D_801EEB80;
- * src/code_80133E60.c D_801EEB84): offsets in
+ * src/game/input.c D_801EEB84): offsets in
  * linker_scripts/hardcoded_syms.txt. */
 f32 gCamZoomScale[3] = { 0.8f, 1.2f, 1.6f };
 /* UNKNOWN. Three words nothing in the ROM references, 0.2f, 0.5f and 0.7f
@@ -51,7 +51,7 @@ f32 gCamZoomScale[3] = { 0.8f, 1.2f, 1.6f };
  * address depends on them. Whether they are three more elements of the
  * zoom table the ROM does not show. */
 f32 D_801EEB88[3] = { 0.2f, 0.5f, 0.7f };
-/* The zoom factors gCamZoomScale is rescaled from (src/code_80139D70.c reads
+/* The zoom factors gCamZoomScale is rescaled from (src/game/main.c reads
  * all three by name). */
 f32 gCamZoomScaleBase[3] = { 0.8f, 1.2f, 1.6f };
 /* UNKNOWN, as D_801EEB88: the same three values, nothing references them. */
@@ -70,7 +70,7 @@ f32 gCamSlopeRise = 0.0f;
 /* This object's last two .data bytes, 0x801EEBC8 and 0x801EEBC9, NOT
  * DEFINED: they end off a word boundary in front of fill ("?is_bo"), where a
  * `data` filler cannot start; they stay in main_data_r28z (the
- * code_80182090 precedent).
+ * landload.c precedent).
  * Two u8 globals, not `u8 D_801EEBC8[2]`: camSwing reads, decrements and
  * writes each back by absolute address (0x801649A0/D4, 0x80164A00/18); as an
  * array the first becomes `la $a0` and two 0($a0) (520/536). */
@@ -81,7 +81,7 @@ f32  sqrtf(f32);
 f32  sinf(f32);
 f32  cosf(f32);
 f32  atan2Table(f32 y, f32 x);
-/* Defined in src/code_80155B90.c as (Vec3f *, Poly **, Plat **, Ctx *). The
+/* Defined in src/game/collide.c as (Vec3f *, Poly **, Plat **, Ctx *). The
  * fourth argument here is the eye's Actor.unkD8, so that file's `Ctx` is the
  * collision record under another tag; the two out-parameters are not read. */
 f32  findFloor(Vec3f *arg0, void **arg1, void **arg2, struct ActCol *arg3);
@@ -91,7 +91,7 @@ void camReset(void);
  * the unreferenced "$Revision:" pair every source file in this ROM emits,
  * written as the two `#ident` lines it came from. cc1 puts them at the head
  * of .rdata, unlabelled and unaligned: 0x24 bytes, the ROM's
- * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe).
+ * (src/game/input.c has the measurement, notes/STITCH_FREE.md the recipe).
  * They have to stay ahead of everything in this file that emits rodata. Until
  * this was done the pair was a GLOBAL_ASM pragma for D_801074A0. */
 #ident "$Revision: 1.17 $"

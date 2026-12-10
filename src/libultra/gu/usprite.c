@@ -36,7 +36,7 @@
  * only user among the library sources in the tree; in the SDK it lives in
  * gbi.h, next to the gSPSprite2DBase macro that takes its size. The game's
  * caller keeps its own 0x18-byte view of the same record (Prim in
- * src/code_8014A5C0.c).
+ * src/game/screen.c).
  *
  * Boundaries. Below: the 12-byte pad at 0x801C6264 that ends gu/translate.c,
  * a proof. Above: FLUSH against os/getcount.s at 0x801C62B0 -- the word at

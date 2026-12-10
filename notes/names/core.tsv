@@ -2,7 +2,7 @@
 # kind	old	new	scope	evidence
 # Applied by tools/rename.py; objcheck maps each new name back to the old one.
 #
-# --- boot, threads, main loop (src/code_80139D70.c) ---
+# --- boot, threads, main loop (src/game/main.c) ---
 func	func_80139D70	debugPrint	-	empty body; every caller passes it sprintf(D_8025D578, msg)'s result: the print hook, compiled out
 func	func_80139D94	debugCrash	-	prints "\n\nCRASHED %s!!!..." with its argument; called with "JALLOC", "POP MATRIX", "GFX LIST" after the failure is reported
 func	func_80139DE8	boot	-	asm/entry.s jumps here after clearing .bss; osInitialize, then creates and starts the idle thread (id 1): the SDK sample programs' boot()
@@ -27,10 +27,10 @@ var	D_80201008	gDmaMesgQ	-	the queue every osPiStartDma in the game completes to
 var	D_8025D558	gDmaIoMesg	-	the OSIoMesg every game osPiStartDma passes as its first argument
 var	D_801E7530	gGameState	-	the game-state record (structs.h Unk801E7530): unk00 is the mode gameLoop dispatches on, unk01 the level
 #
-# --- scheduler (src/code_8017F25C.c): the SDK sample scheduler's shape, three threads ---
+# --- scheduler (src/game/sched.c): the SDK sample scheduler's shape, three threads ---
 func	func_8017F25C	schedCreate	-	mainproc calls it with the scheduler record: six message queues, the VI manager and mode, retrace/RSP/RDP/pre-NMI events, three threads (schedEventThread, schedAudioThread, schedGfxThread)
 func	func_8017F200	schedSetRetraceCount	-	osViSetEvent(the event queue, 0x29A, n): the same call schedCreate makes with its retrace count
-func	func_8017F660	schedGetAudioTaskQ	-	returns the record's +0x04 queue, the one schedAudioThread receives tasks from; the audio manager (code_801C2C10.c) sends its tasks there
+func	func_8017F660	schedGetAudioTaskQ	-	returns the record's +0x04 queue, the one schedAudioThread receives tasks from; the audio manager (audiomgr.c) sends its tasks there
 func	func_8017F698	schedGetGfxTaskQ	-	returns the record's +0x3C queue, the one schedGfxThread receives tasks from; mainproc keeps it as gGfxTaskQ
 func	func_8017F6D0	schedEventThread	-	thread 0x13 (schedCreate): on retrace (0x29A) broadcasts the frame and audio messages to the clients every N retraces; on pre-NMI (0x29D) fades out and stops the game's threads
 func	func_8017F9A4	schedAddClient	-	interrupts masked, the client's queue stored and the client pushed on the record's list (the SDK's osScAddClient)
@@ -43,7 +43,7 @@ func	func_80180024	schedTimerLoop	-	the retrace broadcasting of schedEventThread
 var	D_801FFE60	gSched	-	the scheduler record mainproc hands to schedCreate and every schedAddClient
 var	D_80201020	gGfxTaskQ	-	mainproc stores schedGetGfxTaskQ(&gSched) here; gfxSendTasks sends to it
 #
-# --- profiler (src/code_801802E0.c) ---
+# --- profiler (src/game/prof.c) ---
 func	func_801802E0	profInit	-	clears the ten live timers; mainproc's first call
 func	func_80180370	profNewFrame	-	once a frame (controllerThread): copies the stopped timers to the drawn set and restarts the live set
 func	func_801804A0	profStart	-	(timer, name): osGetCount into the timer's next sample and the name copied in ("CONTROL", "GRAPHICS", "Main", "MUSIC", "RSP", "RDP", "NEAR")
@@ -52,7 +52,7 @@ func	func_80180644	profDraw	-	draws the last frame's timers as fill-mode bars wh
 var	D_80296C60	gProfLast	-	the profiler's last complete frame, which profDraw draws
 var	D_802972A0	gProfCur	-	the profiler's live timers, the frame being measured
 #
-# --- Jalloc and the ROM loader (src/code_8013FBC0.c) ---
+# --- Jalloc and the ROM loader (src/game/jalloc.c) ---
 func	func_8013FBC0	memZero	-	(ptr, n): zero n bytes; jallocStatic/jallocDynamic clear a block with it, ten files call it
 func	func_8013FC38	jallocInit	-	gives the allocator its heap (base, size rounded to 16) and prints "Jalloc initialised"
 func	func_8013FCDC	jalloc	-	(size, clear, name): the allocator, "Jalloc" in its own messages; rounds to 16 and takes a static or dynamic block; every caller tags the block ("Garib", "Footprint", ...)
@@ -68,7 +68,7 @@ func	func_80141C2C	DMAGetSize	-	prints "DMAGetSize:%d\n" with what it returns: t
 func	func_80141DD8	DMAMemory	-	prints "DMAMemory:%d\n" after loading a ROM file to memory, decompressing a "FLA2" file through a "tempdecomp" block
 var	D_8025D690	gJalloc	-	the allocator's record (Jalloc: block table, base, size, counts)
 #
-# --- LZSS (src/code_8012C2B0.c) ---
+# --- LZSS (src/game/lzss.c) ---
 func	func_8012C2B0	memFill	-	(dst, c, n): dst[i] = c for n bytes; lzssDecode clears its window with it, seven files call it
 func	func_8012C32C	lzssPutByte	-	one output byte: to the output cursor and into the 0x1000-byte window
 func	func_8012C3BC	lzssDecode	-	(src, dst): flag byte per eight items, a literal or a 12-bit offset / 4-bit length pair; returns the bytes written; DMAMemory unpacks "FLA2" files with it
@@ -77,13 +77,13 @@ var	D_801E76C4	gLzssOutCount	-	lzssDecode's output count, its return value
 var	D_801F9690	gLzssWindow	-	lzssDecode's 0x1000-byte sliding window
 var	D_801FA690	gLzssWindowPos	-	the window's write position, masked to 0xFFF
 #
-# --- CRC-32 (src/code_80139C40.c) ---
+# --- CRC-32 (src/game/crc.c) ---
 func	func_80139C40	crcInit	-	builds the 256-entry table for the CRC-32 polynomial 0x04C11DB7; mainproc calls it
 func	func_80139CA0	crcString	-	CRC of a NUL-terminated string; seventeen files key names with it (crcString("backgr.bmp"))
 func	func_80139D14	crcBuffer	-	CRC of len bytes; the save layer checksums its blocks with it
 var	D_801FB2A0	gCrcTable	-	the table crcInit fills
 #
-# --- EEPROM save layer (src/code_80132940.c) ---
+# --- EEPROM save layer (src/game/savegame.c) ---
 func	func_80132940	saveQueuePush	-	appends a command byte to the save command queue
 func	func_80132990	saveQueuePop	-	drops the front command (controllerThread, after running it)
 func	func_80132A30	saveProbe	-	osEepromProbe into the presence flag, then queues command 8 (check the signature) and waits
@@ -123,7 +123,7 @@ var	D_801FA9B0	gSaveQueue	-	the save command queue, six deep
 var	D_801FA9B8	gSaveChecksums	-	the eight block checksums, EEPROM block 0x34
 var	D_801FB268	gSiMesgQ	-	the serial-interface queue every osEeprom*/osContStartReadData call takes
 #
-# --- maths (src/code_80147000.c) ---
+# --- maths (src/game/maths.c) ---
 func	func_80147000	randInt	-	steps the 32-bit state and returns it modulo n (0 for n == 0)
 func	func_8014707C	randReset	-	stores the generator's boot seed 0x6151F
 func	func_80147094	vec3Cross	-	dst = a x b
@@ -181,7 +181,7 @@ func	func_80149C4C	quatFromUp	-	the rotation taking +Y onto the unit vector dir
 var	D_801ED3F0	gRandSeed	-	randInt's state; randReset stores 0x6151F
 var	D_80284870	gMtxStack	-	the matrix stack (MtxStack): mtxStackInit/Load/Push/Pop/CopyTop
 #
-# --- text printer (src/code_80145680.c) ---
+# --- text printer (src/game/text.c) ---
 func	func_80145680	textSetFont	-	selects which of the two fonts the current-font pointer refers to
 func	func_801456DC	textLoadFonts	-	loads the two fonts and relocates their glyph tables
 func	func_801458E8	textQueueInit	-	the text queue's circular list head points at itself, count 0
@@ -203,13 +203,13 @@ func	func_80146CC8	textEncodeLarge	-	maps a string in place into the large font'
 #
 # ===== Phase 2 (core + audio agent) =====
 #
-# --- graphics state and the frame's tasks (src/code_80139D70.c) ---
+# --- graphics state and the frame's tasks (src/game/main.c) ---
 # GBI words decoded against F3DEX's gbi.h: 0x01 G_MTX (params 1 projection, 2 load), 0xBC G_MOVEWORD,
 # 0xB6/0xB7 clear/set geometry mode, 0xBA/0xB9 SetOtherMode_H/_L, 0xFC SetCombine, 0xFF SetColorImage,
 # 0xF7 SetFillColor, 0xF6 FillRectangle, 0xFE SetDepthImage, 0x03 G_MOVEMEM.
 func	func_8013A1F4	gfxLoadModelIdentity	-	guTranslate(0, 0, 0) (func_801C61F4) into the frame's matrix at +0x40, then G_MTX 0x01020040 (modelview, load) of it
 func	func_8013A284	gfxSetupView	-	guPerspective (func_801C59C0) with gViewFov/gViewNear/gViewFar, aspect 4/3; guLookAt (func_801C4510) or guLookAtHilite (func_801C5224, when gShadingMode is 2) from gViewEye/gViewAt; loads both as the projection (0x0103/0x0101) and sets perspNorm (0xBC00000E); graphicsThread calls it each drawn frame
-func	func_8013A6B0	gfxSetupViewOrigin	-	gfxSetupView's projection with a fixed look-at from the origin along z; clears gRenderZBuffer; called by the 2D layers (code_8014A5C0, code_801425D0)
+func	func_8013A6B0	gfxSetupViewOrigin	-	gfxSetupView's projection with a fixed look-at from the origin along z; clears gRenderZBuffer; called by the 2D layers (screen.c, draw.c)
 func	func_8013A874	gfxSetRenderMode	-	pipe sync, then geometry mode, fog, combiner, primitive alpha and the SetOtherMode_L render mode chosen from gRenderXlu, gRenderTexEdge, gRenderAAMode, gRenderZBuffer, gTextureMode and the fog's enable
 func	func_8013C458	gfxSetClipRatio	-	G_MOVEWORD G_MW_CLIP at RNX/RNY/RPX/RPY (0xBC000404/0C04/1404/1C04) with n and -n for n = gClipRatio 1..6: gSPClipRatio(FRUSTRATIO_n)
 func	func_8013CA1C	gfxRspInit	-	the SDK samples' "rspinit" list: G_MOVEMEM viewport (gViewport, 320x240), clear geometry mode 0x1F3205, set G_CULL_BACK, then G_SHADE|G_SHADING_SMOOTH (gShadingMode 1) or that plus G_LIGHTING (2)
@@ -256,8 +256,8 @@ var	D_8025D0B8	gFramebuffers	-	the two framebuffer addresses (mainproc: 0x800920
 var	D_801EC7F4	gFrameIndex	-	which of the two frames is being built: selects gGfxFrames, gGfxTaskPtrs, gFramebuffers, gViewEye/gViewAt; gfxCloseTask flips it on the swapping task (flags 0x40)
 var	D_80025C60	gGfxFifo	-	the RDP fifo: every GfxTask's outputBuff
 var	D_801EC7D4	gGfxFifoLen	-	the fifo's length in Gfx (0x1000): outputBuffSize = &gGfxFifo[gGfxFifoLen]
-var	D_801EC7EB	gMicrocode	-	gfxTaskSetMicrocode's switch: 4 selects F3DEX_fifo; render (code_801425D0) restores it from gMicrocodeDefault
-var	D_801EC7D1	gMicrocodeDefault	-	4; code_801425D0 copies it into gMicrocode
+var	D_801EC7EB	gMicrocode	-	gfxTaskSetMicrocode's switch: 4 selects F3DEX_fifo; render (draw.c) restores it from gMicrocodeDefault
+var	D_801EC7D1	gMicrocodeDefault	-	4; draw.c copies it into gMicrocode
 var	D_80258EE0	gGfxMesgQ	-	graphicsThread's queue: mainproc's scheduler client (retrace 9) and every GfxTask's msgQ (done 2); measureRetrace waits on it
 var	D_80200900	gGfxMesgBuf	-	gGfxMesgQ's eight messages
 var	D_802008F8	gGfxClient	-	the scheduler client record mainproc adds with gGfxMesgQ
@@ -265,41 +265,41 @@ var	D_802586E0	gGfxDoneMsg	-	the s16 2 every GfxTask's msg points at
 var	D_8025D140	gGameMesgQ	-	gameLoop's queue: its scheduler client, read once per message
 var	D_80202220	gGameMesgBuf	-	gGameMesgQ's eight messages
 var	D_80202210	gGameClient	-	the scheduler client record gameLoop adds with gGameMesgQ
-var	D_80202270	gViewport	-	the Vp gfxRspInit fills (640, 480, 511, 0 twice: 320x240 at quarter-pixel scale) and loads with G_MOVEMEM 0x80; code_8014A5C0 projects with its scale
+var	D_80202270	gViewport	-	the Vp gfxRspInit fills (640, 480, 511, 0 twice: 320x240 at quarter-pixel scale) and loads with G_MOVEMEM 0x80; screen.c projects with its scale
 var	D_80202248	gViewEye	-	per frame (gFrameIndex), the eye gfxSetupView looks from: graphicsThread copies the camera record's position (D_8028F8E0.unk34)
 var	D_802586F8	gViewAt	-	per frame, the point gfxSetupView looks at: graphicsThread copies D_8028F9C8's unk34
 var	D_801EC7DE	gViewFov	-	gfxSetupView's guPerspective fovy (45); levelUpdate steps it toward gViewFovTarget
 var	D_801EC7E0	gViewFovTarget	-	the fovy levelUpdate steps gViewFov toward, a quarter of the gap at a time (flow sets 45 or 35)
 var	D_801EC7F8	gViewFovStep	-	the largest step levelUpdate takes toward gViewFovTarget (1.0)
 var	D_801EC7DC	gViewNear	-	gfxSetupView's guPerspective near (6)
-var	D_801EC7DA	gViewFar	-	gfxSetupView's guPerspective far (2000); code_8011C7F0 sets gViewFarSq from it
-var	D_801EC7A0	gViewFarSq	-	gViewFar squared (code_8011C7F0 sets it, 40000 = 200^2 by default); code_801B4010 culls beyond twice it
-var	D_801EC7BC	gViewUp	-	the up vector gfxSetupView rotates by the camera's yaw (vec3RotateY into D_80202260..68); code_801B4010 sways it about gViewUpRest
-var	D_801EC7B0	gViewUpRest	-	(0, 1, 0): the vector gViewUp sways about and is blended back toward (code_801B4010, code_801B7B40)
-var	D_801EC7E2	gRenderTexEdge	-	gfxSetRenderMode: selects the TEX_EDGE render modes (0x3078 = G_RM_AA_ZB_TEX_EDGE ...) and their combiner; code_801425D0 sets it per model node
-var	D_801EC7E3	gRenderXlu	-	gfxSetRenderMode: selects the XLU render modes (0x49D8 = G_RM_AA_ZB_XLU_SURF ...); code_801425D0 sets it per model node
+var	D_801EC7DA	gViewFar	-	gfxSetupView's guPerspective far (2000); game.c sets gViewFarSq from it
+var	D_801EC7A0	gViewFarSq	-	gViewFar squared (game.c sets it, 40000 = 200^2 by default); water.c culls beyond twice it
+var	D_801EC7BC	gViewUp	-	the up vector gfxSetupView rotates by the camera's yaw (vec3RotateY into D_80202260..68); water.c sways it about gViewUpRest
+var	D_801EC7B0	gViewUpRest	-	(0, 1, 0): the vector gViewUp sways about and is blended back toward (water.c, worldobj.c)
+var	D_801EC7E2	gRenderTexEdge	-	gfxSetRenderMode: selects the TEX_EDGE render modes (0x3078 = G_RM_AA_ZB_TEX_EDGE ...) and their combiner; draw.c sets it per model node
+var	D_801EC7E3	gRenderXlu	-	gfxSetRenderMode: selects the XLU render modes (0x49D8 = G_RM_AA_ZB_XLU_SURF ...); draw.c sets it per model node
 var	D_801EC7E5	gRenderAAMode	-	gfxSetRenderMode: 0 the AA render modes (0x2078 G_RM_AA_ZB_OPA_SURF), 1 the reduced-AA ones (0x2038 G_RM_RA_ZB_OPA_SURF), 2 none (0x2230 G_RM_ZB_OPA_SURF)
-var	D_801EC7E6	gRenderZBuffer	-	gfxSetRenderMode: sets G_ZBUFFER and the ZB render modes when non-zero, clears it otherwise; gfxSetupViewOrigin clears it, code_801425D0 sets it
+var	D_801EC7E6	gRenderZBuffer	-	gfxSetRenderMode: sets G_ZBUFFER and the ZB render modes when non-zero, clears it otherwise; gfxSetupViewOrigin clears it, draw.c sets it
 var	D_801EC7E7	gClipRatio	-	gfxSetClipRatio's n (4)
 var	D_801EC7E8	gTextureMode	-	0 texturing off (gSPTexture off), 1 on, 2 mipmapped (5 levels, G_TL_LOD, 2-cycle): gfxInitState, gfxSetRenderMode, gfxClearFramebuffer
 var	D_801EC7E9	gShadingMode	-	gfxRspInit: 1 G_SHADE|G_SHADING_SMOOTH, 2 that plus G_LIGHTING; gfxSetupView uses guLookAtHilite when 2
 var	D_801EC7A5	gDrawRequest	-	set by startDrawing, cleared by stopDrawing; graphicsThread copies it into gDrawActive when no gfx task is pending
 var	D_801EC7A6	gDrawActive	-	graphicsThread's copy of gDrawRequest, which stopDrawing/startDrawing wait to see; while clear graphicsThread sends only the cleared frame
-var	D_801EC7A8	gGfxFreeze	-	graphicsThread builds nothing while it is set; the screenshot routine (code_80180A80) sets it around reading the framebuffer
-var	D_801EC7D2	gWorldFrozen	-	set by levelExitRequest's freeze argument (and other exits in code_8011C7F0); levelUpdate skips the objects' updates while it is set
-var	D_801EC7F0	gDemoMode	-	controllerThread runs the demo playback (func_80135568) instead of the player's input (func_8013407C) when it is 2; the title (code_80112830) sets it
+var	D_801EC7A8	gGfxFreeze	-	graphicsThread builds nothing while it is set; the screenshot routine (debug.c) sets it around reading the framebuffer
+var	D_801EC7D2	gWorldFrozen	-	set by levelExitRequest's freeze argument (and other exits in game.c); levelUpdate skips the objects' updates while it is set
+var	D_801EC7F0	gDemoMode	-	controllerThread runs the demo playback (func_80135568) instead of the player's input (func_8013407C) when it is 2; the title (title.c) sets it
 var	D_801EC7F6	gControllerBusy	-	controllerThread skips its frame while it is set, and sets it around running a save command
 var	D_801EC7AA	gIdleThreadPri	-	the priority boot gives idleproc's thread (1)
 var	D_801EC7AC	gMainThreadPri	-	the priority idleproc gives mainproc's thread (10)
 var	D_801EC7AD	gGraphicsThreadPri	-	the priority gameLoop gives graphicsThread (20)
 var	D_801EC7AE	gControllerThreadPri	-	the priority gameLoop gives controllerThread (0x73)
-var	D_801EC7AB	gAudioThreadPri	-	0x8C; the audio init (code_801326F0) passes it as the audio manager's thread priority
+var	D_801EC7AB	gAudioThreadPri	-	0x8C; the audio init (audioinit.c) passes it as the audio manager's thread priority
 var	D_801FBC80	gPiMgrMesgQ	-	idleproc's osCreatePiManager (func_801D0480) queue argument
 var	D_801FBC50	gPiMgrMesgBuf	-	idleproc's osCreatePiManager message buffer; boot also passes its address as the idle thread's stack top
 var	D_80296C30	gFrameStartCount	-	osGetCount at the top of controllerThread's frame; the profiler measures from it
 var	D_802586E8	gRetraceTicks	-	measureRetrace: osGetCount ticks across one retrace
 #
-# --- scheduler record (src/code_8017F25C.c); members after the SDK's OSSched where the roles agree ---
+# --- scheduler record (src/game/sched.c); members after the SDK's OSSched where the roles agree ---
 member	unk000	retraceMsg	Sched	OSSched.retraceMsg's place; schedCreate sets 1; schedEventThread broadcasts the record itself (this s16) every third retrace
 member	unk002	prenmiMsg	Sched	OSSched.prenmiMsg's place; schedCreate sets 3; schedEventThread broadcasts it on pre-NMI (0x29D)
 member	unk004	audioTaskQ	Sched	schedGetAudioTaskQ returns it; schedAudioThread receives tasks from it
@@ -355,23 +355,23 @@ var	D_80294C30	gSchedEventStack	-	schedEventThread's 0x2000-byte stack (schedCre
 var	D_80292C30	gSchedAudioStack	-	schedAudioThread's 0x2000-byte stack
 #
 # --- more core globals ---
-var	D_801EC7D3	gPaused	-	a controller button sets it (code_80133E60, with sound 0xB3) outside fades and exits; gameLoop stops the mode's frame counter while it is set; code_8011C7F0 draws its menu while set and clears it on resume/quit
+var	D_801EC7D3	gPaused	-	a controller button sets it (input.c, with sound 0xB3) outside fades and exits; gameLoop stops the mode's frame counter while it is set; game.c draws its menu while set and clears it on resume/quit
 var	D_801EC7D8	gDrawStopped	-	stopDrawing sets it, startDrawing clears it
-var	D_8025D0B0	gUpdatedSinceDraw	-	gameLoop sets it after each frame's update (modes 1, 4/5, 14); graphicsThread's func_8013C9BC clears it after the draw; code_801425D0 tests it
+var	D_8025D0B0	gUpdatedSinceDraw	-	gameLoop sets it after each frame's update (modes 1, 4/5, 14); graphicsThread's func_8013C9BC clears it after the draw; draw.c tests it
 var	D_80201028	gGfxYieldBuf	-	every GfxTask's yieldDataPtr (0xC00 bytes)
-var	D_801FA9A8	gInitials	-	the three-letter name: gameLoop defaults it to "BTA"; the name entry (code_80118B70) and saveRecordSlot copy it into the save slot
-var	D_801EFCA0	gProfDisplay	-	profDraw draws the timers while it is non-zero; the debug keys (code_80180A80) cycle it 0..2
+var	D_801FA9A8	gInitials	-	the three-letter name: gameLoop defaults it to "BTA"; the name entry (namescr.c) and saveRecordSlot copy it into the save slot
+var	D_801EFCA0	gProfDisplay	-	profDraw draws the timers while it is non-zero; the debug keys (debug.c) cycle it 0..2
 #
-# --- maths tables (src/code_801D41D0.c, src/code_801DDE20.c, src/code_80147000.c) ---
+# --- maths tables (src/game/acostab.c, src/game/atantab.c, src/game/maths.c) ---
 var	D_801D41D0	gAcosTable	-	the u16 arc-cosine table acosTable/acosTableLerp read (entry i = acos(i/10000 - 1) * 20000)
 var	D_801DDE20	gAtanTable	-	the arc-tangent table atanTableInit reads the two header words of and atanTable looks up
 var	D_80284DB4	gAtanScale	-	atanTableInit: the table's header word 1; atanTable scales x by it
 var	D_80284DB6	gAtanMax	-	atanTableInit: header word 0 / word 1; atanTable clamps x to it
 func	func_8014A040	quatFromYawAndNormal	-	(actor, out, normal): out = (the rotation tilting +Y onto normal: axis vecXZPerp of its ground part, angle acosTable(n.y)) * (the actor's yaw unk78.y about D_801ED3E0's axis); normal (0,-1,0) takes a half turn about x
 func	func_8014A460	screenObjInit	-	(ObjB, image name, x, y, depth, attr): binds the image by crcString(name) (func_8014FCF8), position, scale 0x400 (1.0), depth, alpha 0xFF, the sprite's attr, and func_8014A5C0's set-up; eight front-end and flow files call it
-func	func_8014A50C	screenObjAdd	-	screenObjInit, then func_8014AB20, which links the object into code_8014A5C0's depth-sorted list
+func	func_8014A50C	screenObjAdd	-	screenObjInit, then func_8014AB20, which links the object into screen.c's depth-sorted list
 #
-# --- SN's PC file-server client (src/code_8010C920.c): the file's header comment has the evidence ---
+# --- SN's PC file-server client (src/sn/libsn.c): the file's header comment has the evidence ---
 # The seven wrappers take SN's libsn names for commands 1..7 in libsn's own order (PCinit, PCopen, PCcreat,
 # PCclose, PCread, PCwrite, PClseek); the helpers are named by what they do, with an `sn` prefix.
 func	func_8010D490	PCinit	-	host command 0x101, no arguments
@@ -399,5 +399,5 @@ func	func_8010D104	snInit	-	installs the exception vectors (sn_install_vectors),
 func	func_8010D170	snCommandLoop	-	the debugger's command loop sn_exception_handler enters: waits for a command in the mailbox, acknowledges it, acts on 0x10..0x18
 func	func_8010D39C	snHostCommand	-	posts a command and three arguments to the mailbox at 0xB1FFFFE0..EC, waits for the host, returns its answer at 0xB1FFFFDC; every PC* call goes through it
 func	func_8010D470	snStrSize	-	the length of a string counting its terminator; PCopen/PCcreat send that many bytes
-var	D_801E5840	gSnMemMap	-	the memory map (MemRegion: end, flags) snMemTransfer walks; defined in src/code_801E5840.c
+var	D_801E5840	gSnMemMap	-	the memory map (MemRegion: end, flags) snMemTransfer walks; defined in src/game/memmap.c
 var	D_801F5680	gSnDelayCount	-	snDelay's counter (volatile)

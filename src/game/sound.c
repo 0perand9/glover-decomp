@@ -19,7 +19,7 @@
 /* The head of this object's .rodata run (rcsid run 30, ROM 0x9570..0x9780): the unreferenced "$Revision:"
  * pair every source file in this ROM emits, written as the two `#ident`
  * lines it came from. cc1 puts them at the head of .rdata, unlabelled and
- * unaligned: 0x24 bytes, the ROM's (src/code_80133E60.c has the measurement,
+ * unaligned: 0x24 bytes, the ROM's (src/game/input.c has the measurement,
  * notes/STITCH_FREE.md the recipe). They have to stay ahead of everything in
  * this file that emits rodata. Until this was done the pair was a GLOBAL_ASM
  * pragma for D_80108570. */
@@ -28,7 +28,7 @@
 
 /* Circular doubly-linked registry with an embedded sentinel -- the idiom
  * notes/MAIN1F_CARVE.md documents, of which this is another instance.  The
- * node layout is NOT guessed: the already-matching src/code_801B7B40.c
+ * node layout is NOT guessed: the already-matching src/game/worldobj.c
  * declares this very sentinel as `extern AmbSnd gAmbSnds;` with prev at
  * +0x00, next at +0x04 and sizeof 0x4C, and notes there that it is "a fourth
  * sentinel of the same node type, this one not adjacent to a count that any
@@ -50,7 +50,7 @@
  * gives `lw $2,SYM` / `addiu` / `sw $2,SYM`, which is the same FIVE words but
  * a different five instructions (two lui/%lo macro pairs instead of one
  * address computation).  The measured cc1 rule is tabulated in
- * notes/TU_MAP.md under code_8014A5C0. */
+ * notes/TU_MAP.md under screen.c. */
 
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x802903C0,
  * 0x8029042C), in the order include/variables.h declares them (address
@@ -88,7 +88,7 @@ typedef struct Cue {
  *
  * The distance at which a positioned sound has faded to nothing, and the
  * flag that starts them with an effect mix of 0x1E (sndSetFxMix;
- * src/code_8011C7F0.c sets it from the level); both in include/variables.h. */
+ * src/game/game.c sets it from the level); both in include/variables.h. */
 s32 gSfxRange = 800;
 s32 gSfxReverb = 0;
 /* How many slots hold a sound handle; how many cues of the running table
@@ -98,7 +98,7 @@ u16 gCueCount = 0;
 Cue *gCueTable = NULL;
 /* The two cue tables, each closed by an entry whose start is -1 (the test
  * cueUpdate stops on). The handles are zero until a cue plays.
- * src/code_8011C7F0.c starts them (cueTableSet) and declares them u8[]. */
+ * src/game/game.c starts them (cueTableSet) and declares them u8[]. */
 Cue D_801EF494[64] = {
     { 1, 0, 190, 0, 296, 40, 0, 0 },
     { 3, 0, -1, 0, 224, 90, 0, 0 },
@@ -277,7 +277,7 @@ void ambSndInit(void) {
  * The two words also share one 8-byte slot of .bss between objects that
  * each occupy a slot of their own (0x80290410, 0x80290418, 0x80290428), so
  * the object is this pair and nothing wider is claimed for it.
- * src/code_8017F25C.c declares 0x80290424 as `extern void *D_80290424;`;
+ * src/game/sched.c declares 0x80290424 as `extern void *D_80290424;`;
  * its one reference cannot tell the two forms apart. */
 
 
@@ -960,7 +960,7 @@ void ambSndStopAll(void) {
  *
  * `n` lives on the stack because the free takes its address; `next` is read
  * first for the same reason.  The level scale is `/ 0x8000` on the product,
- * as src/code_8011C7F0.c's RESCALE_SFX has it.  `n->delay != 0 ||
+ * as src/game/game.c's RESCALE_SFX has it.  `n->delay != 0 ||
  * n->delayRand != 0` is the ROM's single `lw` of the two adjacent halves. */
 void ambSndUpdate(void) {
     AmbSnd *n;

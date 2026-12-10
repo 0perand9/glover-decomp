@@ -1,5 +1,5 @@
 /*
- * code_80191120 -- vram 0x80191120-0x80197360, 35 functions, 25152 bytes.
+ * nme.c -- vram 0x80191120-0x80197360, 35 functions, 25152 bytes.
  *
  * Object 5 of the fourteen carved out of the main1f blob, which was the
  * single largest uncarved region in the ROM (235 KB, 23% of the code budget).
@@ -26,7 +26,7 @@
   0x8019735C is a second zero word that no delay slot can account for.
   check_boundaries.py: PAD, proof.
  *
- * WHY FOURTEEN.  Fourteen rcsid runs sit between code_80188F90's (run 36) and
+ * WHY FOURTEEN.  Fourteen rcsid runs sit between light.c's (run 36) and
  * the first library rodata, and there are exactly fourteen object starts in
  * 0x8018A9D0-0x801BC710 -- twelve fill-proved, two forced by the runs.
  * Nothing is left over on either side.  A fifteenth game object hiding in
@@ -46,13 +46,13 @@
 #include "variables.h"
 
 /* The sub-objects Nme's pointer block reaches, same partial recovery as
- * src/code_8019A990.c's.  They are the actor record's (include/structs.h
+ * src/game/nmetype.c's.  They are the actor record's (include/structs.h
  * declares the tags and says which hangs where), so each is defined under
  * its tag and the two actors gPlayerActor and gBall reach the same types.
  * ActBeh is 0x50 bytes: nmeChangeType below sets
  * unkD0 = &gActBeh[i] and the ROM's index math is i*5*16. */
 
-/* A surface an actor is touching: its normal first (src/code_80165340.c
+/* A surface an actor is touching: its normal first (src/game/player.c
  * has more of it). */
 typedef struct ObjPlane {
     /* 0x00 */ Vec3f n;
@@ -77,8 +77,8 @@ typedef struct ObjPlane {
  * [0..58]), the 4-byte pointer behind it on the ladder, and the enemies:
  * thirty records of 0x300 by extent, 0x802996E8 + 30 * 0x300 = 0x8029F0E8,
  * eight bytes short of the next referenced word, and the loop over each
- * enemy's routines in src/code_8011C7F0.c runs to gNmeCount. Every member
- * other files reach at fixed addresses (code_8012C5E0, code_8019A990, ...)
+ * enemy's routines in src/game/game.c runs to gNmeCount. Every member
+ * other files reach at fixed addresses (levelcode.c, nmetype.c, ...)
  * falls inside one of the thirty (notes/DATA_HIGH_EXTENTS.md). */
 u8 gNmeTypeCounts[59];
 struct ActSkel *gNmeFrogModel;
@@ -89,7 +89,7 @@ extern f32   sqrtf(f32 x);
 
 
 extern s32  sprintf(void *buf, void *fmt, ...);
-/* arg4 is an f32; src/code_8019A990.c's nmeUpdateMalcom proves it by passing a
+/* arg4 is an f32; src/game/nmetype.c's nmeUpdateMalcom proves it by passing a
  * pooled float constant there.  Every call in this file passes zero, and
  * gcc 2.7's movsf stores a CONST_DOUBLE 0.0 to memory as `sw $0`, so the bytes
  * are the same either way here.  arg2 and arg3 are u8: see func_80193988. */
@@ -107,13 +107,13 @@ extern void garibGpAdd(GaribGp *g);
 void nmeUpdate(s32 idx);
 extern void actorUpdate(Nme *o);
 void nmeShrinkRibbons(Nme *o);
-/* The 25 words behind gPlayer (src/code_8011C7F0.c zeroes exactly
+/* The 25 words behind gPlayer (src/game/game.c zeroes exactly
  * that). */
 extern void nmeAddEffectTime(Nme *o, s32 arg1, s32 arg2);
 
 /* s32 and not s16: nmePickWanderPoint passes a trunc.w.s result straight into $a0
  * with no sign-extending sll/sra pair, which an s16 parameter would have
- * forced.  src/code_8014A5C0.c and src/code_8019A990.c declare it s16 and
+ * forced.  src/game/screen.c and src/game/nmetype.c declare it s16 and
  * match only because their call sites pass constants. */
 extern f32  atan2Table(f32 y, f32 x);
 
@@ -128,7 +128,7 @@ void nmeFreeMdlNode(MdlNode *n);
 /* The head of this object's .rodata run (rcsid run 41, ROM 0xAA50..0xB480):
  * the unreferenced "$Revision:" pair every source file in this ROM emits,
  * written as the two `#ident` lines it came from. cc1 puts them at the head
- * of .rdata, unlabelled and unaligned (src/code_80133E60.c has the
+ * of .rdata, unlabelled and unaligned (src/game/input.c has the
  * measurement, notes/STITCH_FREE.md the recipe). They have to stay ahead of
  * everything in this file that emits rodata. */
 #ident "$Revision: 1.17 $"
@@ -141,7 +141,7 @@ void nmeFreeMdlNode(MdlNode *n);
  * layout; the model-name table gNmeModelNames sits in the middle of it.
  *
  * The group the next garib an enemy drops is put in (nmeKill);
- * src/code_80182090.c clears it when a level is loaded. */
+ * src/game/landload.c clears it when a level is loaded. */
 GaribGp *gNmeGaribGroup = NULL;
 /* The colour, two more bytes and two floats nmeShrinkRibbons gives every bolt,
  * and the spread it randomises the colour by.  Eight separate variables
@@ -166,8 +166,8 @@ f32 D_801EFDE0 = 0.7f;
  * Fifty-nine, one per model name of gNmeModelNames below (the names are in the
  * comments): 59 * 12 bytes from 0x801EFDE4 end exactly at 0x801F00A8.
  * Other files name members as globals of their own: D_801EFDE8 ([i].scale
- * as a Vec3f array, code_8018E660/code_801AE510/code_801BB710), D_801EFE48
- * ([8].scale, code_801A8E30), D_801F00A0 ([58].scale, code_80165340 and
+ * as a Vec3f array, puzzle.c/ball.c/cheat.c), D_801EFE48
+ * ([8].scale, bullet.c), D_801F00A0 ([58].scale, player.c and
  * this file's nmeUpdateFrogged); they are offsets in
  * linker_scripts/hardcoded_syms.txt. */
 NmeType gNmeTypes[59] = {
@@ -243,7 +243,7 @@ NmeType gNmeTypes[59] = {
  * 0x80109A74, "X" last at 0x80109D00), which is the order cc1 gives the
  * strings of one initialiser. Until this was done the pair and the names were
  * one GLOBAL_ASM pragma, D_80109A50, and the table was bytes in the
- * main_data_r18 blob. code_8011AB30.c and code_8011C7F0.c name elements 28
+ * main_data_r18 blob. levplat.c and game.c name elements 28
  * and 31 as globals of their own (D_801F0118, D_801F0124); those two names
  * are offsets from this definition in linker_scripts/hardcoded_syms.txt. */
 u8 *gNmeModelNames[59] = {
@@ -437,7 +437,7 @@ __inline void nmeFreeModel(Nme *o, s32 idx) {
 /* arg0 and arg4 are s32, and the ROM says so twice: with either declared s16
  * cc1 inserts a sign-extending "sll 16 / sra 16" pair -- for arg0 ahead of the
  * gNmeModelNames index, for arg4 ahead of the store into nmePlace's fifth
- * argument slot -- and neither pair is in the ROM.  src/code_80182090.c
+ * argument slot -- and neither pair is in the ROM.  src/game/landload.c
  * declares this function "nmeCreate(s16 arg0, ..., s16 arg4, ...)" and is
  * byte-exact at its own call sites, which pass values already in range; the
  * definition is what discriminates.  Fixing the two types also settled the
@@ -532,7 +532,7 @@ void nmePlace(Nme *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6) {
 }
 
 /* Zeroing a vector through its address.  The game's vector operations are
- * macros that take addresses (src/code_80133E60.c and src/code_8015C350.c
+ * macros that take addresses (src/game/input.c and src/game/actor.c
  * have others), and nmeCheckBlocked shows this one: written on the address,
  * `&o->unk058` is a pseudo of its own ahead of the three stores.  cse folds
  * the stores back to 0x58/0x5C/0x60 off `o` and hands the pseudo to the next

@@ -31,7 +31,7 @@
  * That word is NOT a delay slot -- 0x8011C7E4 is a `j` and 0x8011C7E8 is
  * its slot -- so check_boundaries.py's SLOT caveat does not apply.
  * Independently, the blob's end address is spelled out by matching C: see
- * code_8011AB30.c's upper-seam note.
+ * levplat.c's upper-seam note.
  *
  * UPPER boundary 0x8012ACC0 -- FILL. jr $ra at 0x8012ACB0, delay slot 0x8012ACB4, then two words at
  * 0x8012ACB8 reading "INK 4.20" -- the LINK 4.20 version banner of the
@@ -152,8 +152,8 @@ u8 D_801F8490[0x740];
 ScreenSpr gPadSprites[11];
 Slide gEolSlides[7];
 LightNode gEowLight;
-/* Used only by code_8010E0D0, code_80110520, code_80112830, code_80114740 and
- * code_80118B70, never by this file: OWNERSHIP IS BY POSITION ONLY, among
+/* Used only by menu.c, slotsel.c, title.c, records.c and
+ * namescr.c, never by this file: OWNERSHIP IS BY POSITION ONLY, among
  * this file's ObjBs. */
 ScreenSpr gMenuCursor;
 ScreenSpr D_801F9280;
@@ -193,7 +193,7 @@ extern Fog   gFog;
 extern s32   gStarFadeStepUp;
 extern s32   gStarFadeStepDown;
 
-/* __inline in src/code_8014A5C0.c, which also emits the out-of-line copy this
+/* __inline in src/game/screen.c, which also emits the out-of-line copy this
  * object calls. */
 void screenSprUnlink(ScreenSpr *node);
 void sndStopAll(s32 arg0, s32 arg1);
@@ -202,7 +202,7 @@ s32  sndCountPlaying(s32 arg0);
 /* Defined further down this same object. */
 void freeLevel2(s32 arg0);
 
-/* The 0x1C-byte save slot src/code_80132940.c recovered, six of them at
+/* The 0x1C-byte save slot src/game/savegame.c recovered, six of them at
  * gSaveSlots. Every offset that file names is unchanged (unk00/01/02 at 0-2,
  * unk0C, unk10) and the size is still 0x1C; this object reaches three more
  * members inside what that file left as padding, so pad03[9] is split into
@@ -212,7 +212,7 @@ void freeLevel2(s32 arg0);
  * the ROM reaches them as %lo(gSaveSlots + k), which assembles identically
  * whether the source said a member or a separate scalar. */
 
-/* s32 in src/code_80180A80.c and src/code_80139D70.c, both of which also
+/* s32 in src/game/debug.c and src/game/main.c, both of which also
  * mask single bits out of it. */
 /* 0x18-byte per-world records: the object bank and the texture bank the
  * world's levels load (loadLevel hands unk00 to objBankLoad and unk01
@@ -256,7 +256,7 @@ extern Level gLevels[];
  * 162/162. fadeSetRgb, the only other user, is byte-neutral under the
  * rewrite. */
 
-/* src/code_801425D0.c's Actor, at its offsets, with unkC8 typed as the
+/* src/game/draw.c's Actor, at its offsets, with unkC8 typed as the
  * graphics chain this object walks (that file leaves it a Skel *). */
 
 /* 0x80 bytes of 0xFFFFFFFF in main_data -- an 8x8 white RGBA16 tile, which is
@@ -270,8 +270,8 @@ extern u8    gFadeTexels[];
  * and loses the shared address register. */
 extern Texture   gFadeTex[];
 
-/* The moving object of the list at 0x802904D4: src/code_80179810.c's `Obj`
- * (and src/code_80182090.c's `Plat`), with the members this object reaches.
+/* The moving object of the list at 0x802904D4: src/game/platform.c's `Obj`
+ * (and src/game/landload.c's `Plat`), with the members this object reaches.
  * It carries an actor at +0x80, so what this file used to name unkA6 and
  * unkB4[3] are act.unk26 and act.unk34; the SfxSlot at 0x164 starts on the
  * byte the actor ends and is the struct's tail. unk18 is the kind
@@ -281,7 +281,7 @@ extern Texture   gFadeTex[];
 /* Reduced copies of three objects other files establish whole, with the
  * members this object reaches, under those files' names.
  *
- * The camera object at 0x8028F9C8 (src/code_80162BE0.c's `Camera`): its own
+ * The camera object at 0x8028F9C8 (src/game/camera.c's `Camera`): its own
  * actor at +4, the position it follows at +0x100, and the fixed-shot members
  * levelExitObjUpdate sets. This file used to declare unk004, unk100, unk12C and
  * unk15C as symbols of their own (D_8028F9CC, D_8028FAC8, D_8028FAF4,
@@ -289,17 +289,17 @@ extern Texture   gFadeTex[];
  * members.
  *
  * The 0x5AC-byte object at 0x8028FBD8 and the 0x164-byte one at 0x8029F468
- * (src/code_80165340.c's `Player` and `BallState`): unk20 was this file's
+ * (src/game/player.c's `Player` and `BallState`): unk20 was this file's
  * D_8028FBF8, unk574 its D_8029014C, unk124 its D_8029F58C. */
 
 extern Camera gCamera;
 
-/* BuzzerNode/BuzzerList and VentNode/VentList are src/code_801B7B40.c's layouts with the
+/* BuzzerNode/BuzzerList and VentNode/VentList are src/game/worldobj.c's layouts with the
  * padding past what that file needed spelled out: its
  * `BuzzerList { BuzzerNode sentinel; u8 unk2C[0x54]; s32 count; }` is the same 0x84
  * bytes as a 0x80 BuzzerNode followed by the count, and likewise VentList. These two
  * and the list of bullets (BulletList, include/structs.h) are walked through
- * sentinel.prev, which is src/code_801B7B40.c's own idiom. */
+ * sentinel.prev, which is src/game/worldobj.c's own idiom. */
 
 
 void sndSetVolume(s32 arg0, s32 arg1);
@@ -320,7 +320,7 @@ void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, 
  * `u8 gDifficulties[][4]` is byte-identical, so the struct is the data's shape
  * rather than something the codegen proves. */
 
-/* src/code_80182090.c's own spelling */
+/* src/game/landload.c's own spelling */
 extern Vec3f gMenuCamLook;
 extern f32   gMenuCamAngle;
 
@@ -340,11 +340,11 @@ extern Vec3f gMenuOrbitLookBase;
 extern f32   gMenuOrbitAngle;
 extern Vec3f gMenuOrbitLook;
 extern s32   gEolTick;
-/* s32, as src/code_8017F25C.c and src/code_80139D70.c already declare it. */
+/* s32, as src/game/sched.c and src/game/main.c already declare it. */
 
 
 /* The controller table, 0x190 bytes per port: Pad (structs.h), as
- * src/code_80133E60.c fills it in. This file used to base the array two bytes
+ * src/game/input.c fills it in. This file used to base the array two bytes
  * in, at 0x801FAA92, with the stick's y as its first member; selLang
  * reads the stick's x (lh of gPads + 400x at 0x8012892C), so the record
  * starts where that file says it does. Byte-identical for every function
@@ -369,7 +369,7 @@ int  abs(int x);
 extern f32    gGameOverY[2];
 extern f32    gGameOverSpeed;
 
-/* the 16-byte quaternion code_801425D0.c recovered */
+/* the 16-byte quaternion draw.c recovered */
 extern f32    D_801F1A6C;
 extern s16    D_801E7468;   /* the summary screen's tick counter */
 extern s16    gOutroSummaryHoldOff;
@@ -394,7 +394,7 @@ extern char *D_801EACE0;
  * words and only from here, so they are declared as what this object sees
  * (they sit right after titleScn's own gTitleText handles, at [14] and
  * [15], but nothing in the code proves one aggregate). D_802846F8 is the
- * text buffer src/code_80180A80.c also sprintf()s into, declared the same
+ * text buffer src/game/debug.c also sprintf()s into, declared the same
  * way. */
 extern s32  gLevelSelectCursor;
 extern s32  gLevelSelectShown;
@@ -409,7 +409,7 @@ void sndSetMasterVolume(s32 arg0, s32 arg1);
 void textQueueRemove(void *node);
 /* Required by outroSummary. screenFadeSet's fifth parameter is SIGNED:
  * -30 reaches it as `addiu $v0,$zero,-0x1E`, which a u16 declaration cannot
- * emit. src/code_8014A5C0.c carried it as u16 -- the callee's own bytes do
+ * emit. src/game/screen.c carried it as u16 -- the callee's own bytes do
  * not discriminate (an `sb` either way) -- and is corrected to s16 with
  * this landing; 0x801312D8 in prehistBossUpdate is the second contradicting
  * call site. hiScoreInsert is defined further down this same object. */
@@ -424,13 +424,13 @@ s32  crcString(char *name);
  * codegen: asm/data/main_data.data.s at 0x801EA9E4 holds six 8-byte records,
  * a descending score followed by three initials and a NUL at +4, and the
  * backup copy at gHiScoresDefault is memcpy'd as 0x30 bytes in the already-matching
- * src/code_80139D70.c -- 6 * 8 = 0x30 exactly. src/code_80132940.c defines
- * it so; src/code_80139D70.c declares `extern u8 gHiScores[]`, which is not
+ * src/game/main.c -- 6 * 8 = 0x30 exactly. src/game/savegame.c defines
+ * it so; src/game/main.c declares `extern u8 gHiScores[]`, which is not
  * a contradiction: it only hands it to memcpy as a byte blob. */
 
 extern HiScore gHiScores[];
 
-/* The entered initials, gInitials[3], are code_80132940.c's and declared in
+/* The entered initials, gInitials[3], are savegame.c's and declared in
  * include/variables.h. */
 
 /* The prototype src/code_8014F510.c already established. */
@@ -447,7 +447,7 @@ void cameoListInit(void);
 /* Per-level best time: a 6-byte record, the time at +0 and three entered
  * initials plus a NUL at +2. From the DATA, not codegen -- main_data.data.s
  * at 0x801E6790 holds thirty-two such records over the 0xC0 bytes
- * src/code_80132940.c checksums and EEPROM-writes as `extern u8
+ * src/game/savegame.c checksums and EEPROM-writes as `extern u8
  * gBestTimes[]`. Not a contradiction: that file only hands the symbol over as
  * a length-counted blob, where both spellings are identical. */
 
@@ -459,7 +459,7 @@ extern LevelBest gBestTimes[];
  * 0($a1). splat has separately referenced labels at 0x801E7585 and
  * 0x801E7586, so a byte array is a supported reading of the object rather
  * than a wrapper invented around one byte. The single-reference uses
- * elsewhere in this file and in src/code_80139D70.c are byte-identical either
+ * elsewhere in this file and in src/game/main.c are byte-identical either
  * way. */
 extern f32 gLevelTime;
 
@@ -477,7 +477,7 @@ extern s32 D_80299394[];
 /* The head of this object's .rodata run: the unreferenced 0x24-byte
  * "$Revision:" pair every source file in this ROM emits, written as the two
  * `#ident` lines it came from. cc1 puts them at the head of .rdata,
- * unlabelled and unaligned (src/code_80133E60.c has the measurement,
+ * unlabelled and unaligned (src/game/input.c has the measurement,
  * notes/STITCH_FREE.md the recipe). It is the lowest rodata address this
  * object owns, so the lines stay ahead of every function. Until this was done
  * the pair was a GLOBAL_ASM pragma for D_80100DC0.
@@ -613,7 +613,7 @@ void levelSetup(s32 level) {
  * (&gObjBanks[5].count), which is five 0x10-byte records. `gObjBanks[i].count` is reloaded after the call inside
  * the inner loop because the call invalidates the cached global.
  *
- * The heap hand-back is spelled exactly as src/code_80139D70.c already spells
+ * The heap hand-back is spelled exactly as src/game/main.c already spells
  * the same call byte-exactly. */
 void freeScn(void) {
     s32 i;
@@ -669,11 +669,11 @@ void levelQuit(void) {
 
 /* What loadLevel resets and loads. D_801EC7A4, gMusicVolumeNow, gCamZoom,
  * gShowPadSprites, gPadSprites, D_802AA720/798/828 and gViewFarSq are declared as
- * the files that own or share them do (code_80139D70.c, code_8010E0D0.c,
- * code_80162BE0.c, code_8014A5C0.c, code_801B7B40.c, code_801B4010.c). The
+ * the files that own or share them do (main.c, menu.c,
+ * camera.c, screen.c, worldobj.c, water.c). The
  * five bitmap handles are handed to texFind by address and typed like
- * this file's gTexRestart; code_801B4010.c has gTexAiRipple and gTexAiWake as
- * s32. D_801EF494 and D_801EF894 are two of code_801779C0.c's cue tables,
+ * this file's gTexRestart; water.c has gTexAiRipple and gTexAiWake as
+ * s32. D_801EF494 and D_801EF894 are two of sound.c's cue tables,
  * passed by address only. */
 extern char  *D_801F0124;
 extern s32    D_801E7590;
@@ -1916,14 +1916,14 @@ void func_8011FF08(ScreenSpr *node) {
 
 /* levelExitObjUpdate's timers (the warp lock, the hub exit's repeat delay, the
  * goal's; stNewLevel clears the first and the last) and the angle and step of its sparks; gExitWalkTimer is s16 in
- * src/code_80165340.c too. */
+ * src/game/player.c too. */
 extern s16 gExitDelay;
 extern f32 gExitSparkStep;
 extern f32 gExitSparkAngle;
 
-/* What stNewLevel sets up. Meter is src/code_8014A5C0.c's 0x18-byte
+/* What stNewLevel sets up. Meter is src/game/screen.c's 0x18-byte
  * record (nine of them end exactly at 0x80284E98); the demo cursor pair is
- * src/code_80133E60.c's (`u16 *`: the second is the first plus four bytes at
+ * src/game/input.c's (`u16 *`: the second is the first plus four bytes at
  * 0x80120190). D_801F1BE4 is stored by address only. */
 extern u8     D_801F1BE4[];
 s32  bonusLevelOpen(void);
@@ -2479,7 +2479,7 @@ void func_80121FCC(void) {
 }
 
 
-/* The foreground actors and the backdrop node, as src/code_8010E0D0.c
+/* The foreground actors and the backdrop node, as src/game/menu.c
  * declares them (fgObjCreate there appends to gFgObjs and counts in
  * D_801EC860). D_801F9370 is three 0x74-byte sprites: the ROM hands
  * base + i * 0x74 to screenSprUnlink (0x80128C88..0x80128CA4). */
@@ -2491,7 +2491,7 @@ extern s32    gLangTick;
 extern u8     gLangRepeat;
 extern f32    gLangFlagPeriod;
 extern f32    gLangFlagDiv;
-/* u8 in src/code_80133E60.c, which owns it. */
+/* u8 in src/game/input.c, which owns it. */
 extern u8     gPad0Present;
 void setFlythru(void);
 
@@ -2566,7 +2566,7 @@ void lightAdd(LightNode *n);
  * D_801EAC38, D_801EAC50) cc1 made seven such slots, the frame came out
  * 0xB0 (859/861), and the function carried an unused `u8 sp30[8]` to reach
  * 0xB8. As rows of the one table the ROM's string order shows they are
- * (src/code_801EAB30.c), cc1 makes the eighth slot itself and the local is
+ * (src/game/messages.c), cc1 makes the eighth slot itself and the local is
  * gone, byte-identical.
  *
  * randInt: two calls, integer constants. */
@@ -3623,7 +3623,7 @@ void gameOverUpdate(void) {
  * ball being carried to the next one (its unk04 fades by 5 a frame),
  * gCaveBallSpeed the speed the ball is carried at. ballBlendPalette's third
  * parameter is a float: the callee opens with `mtc1 $a2,$f14` (0x801B3A28);
- * src/code_801AE510.c declares it (s8, s8, s32) and passes 0. */
+ * src/game/ball.c declares it (s8, s8, s32) and passes 0. */
 typedef struct Unk8029F458 {
     /* 0x00 */ u8  pad00[0x1C];
     /* 0x1C */ s32 unk1C;
@@ -3847,7 +3847,7 @@ void caveUpdate(void) {
     }
 }
 
-/* What hangs off Plat+0x54, as src/code_80179810.c has it, with the members
+/* What hangs off Plat+0x54, as src/game/platform.c has it, with the members
  * pauseMenuUpdate reaches. */
 
 /* The pause menu (pauseMenuUpdate).
@@ -4628,7 +4628,7 @@ void selLang(void) {
  * the ROM's own shape, not a convenience: $a2 is zeroed once in the delay
  * slot of the first branch, every failure path reaches one `jr $ra` /
  * `addu $v0,$a2,$zero`, and the two success points only set $a2 to 1. The
- * 0x1C stride appears as the ((i << 3) - i) << 2 that src/code_80132940.c
+ * 0x1C stride appears as the ((i << 3) - i) << 2 that src/game/savegame.c
  * already proved for this array. */
 s32 bonusLevelOpen(void) {
     s32 ret;
@@ -4711,7 +4711,7 @@ s32 levelIsBonus(void) {
  * bulletNew) and where it circles, the backdrop it fades to, the fade
  * counter, the frame of the throw and the fireball's speeds. All reached
  * only by outroUpdate. D_8028D7E0 is the level's own fog
- * (src/code_801B4010.c). */
+ * (src/game/water.c). */
 extern Bullet *gOutroFireball;
 extern Backdrop  *gOutroBackdrop;
 extern s16    gOutroThrowFrame;
@@ -4900,7 +4900,7 @@ void outroUpdate(void) {
 /* The hub cutscene's captions: the animation frame each goes up on and how
  * long it stays, ended by a zero frame; D_801EAC68 has the three languages'
  * text for each. The three bytes at 0x801E76A0 are a colour read r, g, b;
- * they are u8[3] and not src/code_8014A5C0.c's 8-byte Rgb, because the s16
+ * they are u8[3] and not src/game/screen.c's 8-byte Rgb, because the s16
  * gIntroCaptionTimer sits four bytes in. */
 typedef struct Caption {
     /* 0x00 */ s16 frame;
@@ -4930,7 +4930,7 @@ void pclRing(Vec3f *a, s32 b, f32 c);
  * references are marked UNKNOWN where they stand.
  *
  * The best times by level, five a world, and the defaults they are reset
- * to (code_80114740, code_80132940 and code_80139D70 reach them too). */
+ * to (records.c, savegame.c and main.c reach them too). */
 LevelBest gBestTimes[32] = {
     { 90, "WUK" },
     { 150, "CAD" },
@@ -5099,7 +5099,7 @@ u8 gFadeTexels[0x80] = {
     0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
 };
 
-/* The three difficulties (code_8018B310 reads them too). */
+/* The three difficulties (collect.c reads them too). */
 Difficulty gDifficulties[3] = {
     { 10, 40, 5000 }, { 5, 50, 10000 }, { 3, 60, 15000 },
 };

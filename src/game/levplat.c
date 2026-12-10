@@ -12,7 +12,7 @@
  * functions below: every one of them pools a literal, and a literal has
  * nowhere to live while the run sits in main_rdata.
  *
- * LOWER boundary 0x8011AB30 -- FILL, the ".idata$5" tail described as code_80118B70.c's upper seam.
+ * LOWER boundary 0x8011AB30 -- FILL, the ".idata$5" tail described as namescr.c's upper seam.
  *
  * UPPER boundary 0x8011C720 -- LANGUAGE, corroborated by FLUSH. 0x8011C720 is the start of the RSP boot
  * microcode, the SDK's rspboot (src/rsp/rspboot.s, armips; glover.yaml's
@@ -20,7 +20,7 @@
  * (SP_MEM_ADDR, SP_DRAM_ADDR, SP_RD_LEN, SP_DMA_BUSY, SP_SEMAPHORE), ends
  * in `break 0`, and jumps to IMEM addresses. cc1 cannot emit mtc0 or
  * break, so it cannot be part of this or any C object. Independently,
- * gfxTaskSetMicrocode in the already-matching code_80139D70.c stores
+ * gfxTaskSetMicrocode in the already-matching main.c stores
  * &rspbootTextStart into an OSTask with &rspbootTextEnd -
  * &rspbootTextStart as its length, so both of its ends are named by
  * matching C.
@@ -47,7 +47,7 @@
  * than inferences from adjacency:
  *
  *   - The camera object, `Camera gCamera` (include/structs.h, where
- *     src/code_80162BE0.c's evidence for its base is). What THIS object
+ *     src/game/camera.c's evidence for its base is). What THIS object
  *     contributes: func_8011BB3C forms 0x8028FA00 as
  *     "addiu $a3,$s0,-0x17C" off a register holding 0x8028FB7C, and
  *     func_8011BBD0 forms the same address as "addiu $a3,$a3,-0xF8" off a
@@ -70,7 +70,7 @@
  *     "addiu $a0,$s0,-0x34" off &D_8029030C; func_8011BD60 forms 0x8029030C
  *     and 0x80290330 as -0x88 and -0x64 off &D_80290394. Same argument: one
  *     object, and it starts at or below 0x802902D8. This EXTENDS the
- *     0x80290300..0x802903B3 object src/code_801AE510.c calls `Blk` down by
+ *     0x80290300..0x802903B3 object src/game/ball.c calls `Blk` down by
  *     0x28 bytes; that file's own derivation (+0xC/+0x30 off 0x80290300 in
  *     bulletSnowballEnd, -0xA4/-0x80 off 0x802903B0 in func_801B13CC) is
  *     consistent with the larger extent, it just never saw a reference
@@ -112,7 +112,7 @@
  */
 /* The head of this object's .rodata run: the unreferenced "$Revision:"
  * pair every source file in this ROM emits, as the two `#ident` lines it
- * came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * came from (see src/game/menu.c). They have to stay ahead of
  * everything in this file that emits rodata. */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
@@ -142,8 +142,8 @@ s32 D_801F7D88;
 #include "variables.h"
 
 /* One stop of a path, as far as this file reads it: the float at +4, which
- * atBonus sets to the platform's y (src/code_80179810.c and
- * src/code_80182090.c have the stop whole; +4 is the y of its position).
+ * atBonus sets to the platform's y (src/game/platform.c and
+ * src/game/landload.c have the stop whole; +4 is the y of its position).
  * This file had used `Node`, its view of the "Plat_Push" block, for both. */
 
 extern u8    *D_801F0118[];
@@ -154,7 +154,7 @@ extern u8     D_802999E8[];
 extern f32    D_80299A40[];
 
 /* THIS OBJECT'S .data, vram 0x801E6730..0x801E6784 (ROM 0xE7730..0xE7784),
- * in the ROM's order: 16-aligned and flush against code_80118B70's last
+ * in the ROM's order: 16-aligned and flush against namescr.c's last
  * word below (no debris there; the seam is the 16-byte boundary and the two
  * objects' references, which do not overlap), "streambuf_it" debris above.
  * notes/code_8011AB30_DATA.md. */
@@ -174,7 +174,7 @@ f32 D_801E6754 = 0.9f;
 f32 D_801E6758 = 0.9f;
 f32 D_801E675C = 10.0f;
 /* UNKNOWN: a word nothing references; its bytes are 4.0f, which is why it
- * is an f32 here (as code_80133E60's D_801EC790). */
+ * is an f32 here (as input.c's D_801EC790). */
 f32 D_801E6760 = 4.0f;
 s32 D_801E6764 = 100;
 s32 D_801E6768 = 100;
@@ -546,7 +546,7 @@ void func_8011BD60(void) {
  * The third argument of platPlace is f32, which is what makes the two
  * calls in the second arm reuse the hoisted 0.0f as `mfc1 $a2,$f20` while
  * the first arm, in the other branch, folds its own copy to `move $a2,$0`.
- * src/code_80182090.c defines the function that way already.
+ * src/game/landload.c defines the function that way already.
  *
  * The second loop reads unk06C directly rather than through a variable: a
  * variable would survive in a callee-saved register, and the ROM re-loads

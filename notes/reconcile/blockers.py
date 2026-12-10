@@ -10,7 +10,7 @@ own compile differently as soon as a function touches the object twice (the
 member's address is formed off a shared register, its load does not move
 across a store into the same object, a hoisted address is shared). A function
 written against the free-standing spelling can therefore be a few
-instructions away from the ROM for no other reason. code_8019A990.c closed
+instructions away from the ROM for no other reason. nmetype.c closed
 five long-standing near-misses on exactly this and nothing else.
 
 For every such address the list gives the file, the declaration, the object it

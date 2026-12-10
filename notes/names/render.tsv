@@ -3,7 +3,7 @@
 # Prefixes: anim (Act_Anim player), actor, mdl (model node tree), mesh, obj (object banks), tex (texture banks),
 # cam, light, ribbon, footprint, shadow, water, pcl (particles).
 #
-# --- the animation player (src/code_80133900.c): everything works on Actor.unkDC, "Act_Anim" ---
+# --- the animation player (src/game/anim.c): everything works on Actor.unkDC, "Act_Anim" ---
 func	func_80133900	animReset	-	copies the model's ActAnim (unkC8->unk18) whole into the actor's unkDC, then clears the current segment (-1), the five queue slots, loop, queue length and frame; func_80142700 calls it right after jalloc(0x50, 1, "Act_Anim")
 func	func_80133998	animPlay	-	(actor, seg, loop, queue, speed): sets segment seg playing now (frame = its first, or its last for a negative speed), or queues it in the five-entry queue at +0x10/+0x1C/+0x30 when `queue`; speed 0 takes the segment table's own (unk48[seg].unk04)
 func	func_80133B90	animSetSpeed	-	one store: actor->unkDC->unk0C = speed, the rate animStep adds to the frame
@@ -11,7 +11,7 @@ func	func_80133B9C	animClearQueue	-	sets the queue length unkDC->unk44 to 0 and 
 func	func_80133BD0	animStep	-	adds the speed to the frame; past the segment's ends it wraps (loop) or clamps, records the segment that ended (+0x04 = seg + 1) and takes the next queued one, shifting the queue down; actorDraw calls it once per drawn frame
 func	func_80133E24	animAtFrame	-	returns whether the actor's frame (unkDC->unk4C) is in [frame, frame + speed): the one-tick window of a given frame
 #
-# --- actors and models: creation and the draw pass (src/code_801425D0.c) ---
+# --- actors and models: creation and the draw pass (src/game/draw.c) ---
 func	func_80142700	actorAllocParts	-	allocates the actor's sub-records by flag bit: 1 "ActBeh%d" (0x50, unkD0), 2 "ActCol%d" (0x18C, unkD8), 4 "Act_Anim" (unkDC, then animReset), 8 "Act_Shad" (unkCC, from the shadow quad), 0x10 "Act_Stats" (unkD4)
 func	func_80142928	actorLoadModel	-	(actor, name, x, y, z, flags): objFind(&actor->unkC8, crcString(name), name, 1), then actorAllocParts(flags), the position and unit scale
 func	func_80142A10	loadCommonModels	-	loads "goodglov.ndo" (or "robot.ndo"/"hoop.ndo" by level) into D_802902D8, "gball.ndo" into D_8029F978 and three more actors, "plaster.ndo" into four, the debris models ("crystalball.ndo", "ballbit.ndo", "frag.ndo", "explosion.ndo", ...) and every bullet kind's model; loadLevel calls it
@@ -23,7 +23,7 @@ func	func_80144AF8	meshScrollUv	-	adds a per-triangle step (scaled from its two 
 func	func_80144F0C	meshWaveUv	-	adds (D_801EC8F0 == 0) or sets from the saved copy (+0x14) a sineWave of each corner's vertex position to every corner's u and v (MdlMesh +0x10): a rippling texture
 func	func_80145258	actorInRange	-	returns 0 when the actor's squared camera distance (unk18) exceeds (radius unk30 + D_801EC7DA)^2, else 1; actorDraw skips the actor on 0
 #
-# --- object banks, levels, model relocation and mesh/texture drawing (src/code_80150110.c) ---
+# --- object banks, levels, model relocation and mesh/texture drawing (src/game/objbank.c) ---
 func	func_80150110	objReloc	-	returns (offset & 0xFFFFFF) + base: every pointer of a loaded bank goes through it
 func	func_80150168	dlRelocate	-	walks a display list to G_ENDDL (0xB8): relocates each G_VTX (0x04) address, and replaces each G_SETTIMG (0xFD) operand by the bound texture's pixels (+0x1C, before a G_SETTILE 0xF5) or palette (+0x20, before a G_RDPTILESYNC 0xE8) found with texFind
 func	func_8015092C	mdlRelocate	-	relocates one model node's pointers (mesh, display list, key tracks, child, sibling) with objReloc, copies the mesh's Uv table into a jalloc'd "OFTC%d", binds the mesh's and sprites' textures (texFind), runs dlRelocate on its list, and recurses into child and sibling
@@ -37,13 +37,13 @@ func	func_801526C4	loadRecord	-	the same walk from ROM 0xB077BBE0 into jalloc(..
 func	func_801528E0	meshDraw	-	draws a node's mesh (+0x14): ten triangles at a time, three vertices each built into the frame's vertex buffer (position, Uv, colour from +0x0C), gSPVertex, and a G_TRI1 per triangle, with texLoad whenever the triangle's texture (+0x20) changes
 func	func_80154300	texLoad	-	emits the RDP commands loading one texture into TMEM: G_SETTIMG of its pixels (+0x1C) in its format (+0x18), G_SETTILE/G_LOADBLOCK/G_SETTILESIZE from its width/height (+0x0C/+0x0E) and masks (+0x10/+0x12), by its pixel size (+0x1A: 2 16-bit, 1 8-bit and 0 4-bit with a G_LOADTLUT of the palette +0x20)
 #
-# --- texture banks (src/code_8014F400.c) ---
+# --- texture banks (src/game/texbank.c) ---
 func	func_8014F400	texBanksInit	-	clears the five texture bank records (D_8028F7D8) and the animated-palette list D_8028F780/D_8028F814
 func	func_8014F510	texBankLoad	-	switch on the bank number picking a ROM range and a name ("GENERIC_TEX_BANK", "FONT_TEX_BANK", ...): "LOAD TEXTURE BANK", DMA into jalloc(.., "TexBank") (the font bank into a fixed buffer), "Loaded texture bank %s [%d]", fixes each texture's pointers and lists the ones with flag 4 for texAnimatePalettes
 func	func_8014FCF8	texFind	-	looks a texture up by key in the five banks (newest first) and stores it; "Whoops, texture '%X' not found!" when asked
 func	func_8014FE88	texAnimatePalettes	-	once a frame (levelUpdate) rotates the palette entries [+4, +5] of every listed texture by one, forwards or back by the sign of +8, each time the accumulator +0xA passes 0x40
 #
-# --- the camera (src/code_80162BE0.c) ---
+# --- the camera (src/game/camera.c) ---
 func	func_80162BE0	camInit	-	clears and sets up the two camera records from nothing: the eye actor D_8028F8E0 (actorAllocParts 0x13, then camReset) and the camera's look-at actor at (33, 30, -48) following D_802902D8; called by mainproc and the scene loaders
 func	func_80162D18	camReset	-	the defaults of the eye and of the camera state (distance 250, height 0, collision radii 40, zoom heights -30/100); called by camInit
 func	func_80162EAC	camFixedShot	-	puts the eye at a fixed point looking at *arg3 for arg5 frames, saving what it replaces (followed point, lead, mode, eye, look-at) for camUpdate to restore when the count runs out
@@ -53,7 +53,7 @@ func	func_801648E0	camSwing	-	the two shoulder buttons (controller arrays [10]/[
 func	func_80165140	camGlideFrom	-	sets camera mode 1 (unk130) with the glide target unk134: the point *arg0 pushed unk15C further along the line from it to the player, at the player's height plus D_801EEB70
 func	func_80165230	camFaceLookAt	-	turns the eye to face the look-at actor: yaw and pitch from atan2Table of the offset, the old ones saved in unk1C0/unk1BC; graphicsThread calls it every retrace, the sequences after moving the camera
 #
-# --- lights and the ribbon effect (src/code_80188F90.c) ---
+# --- lights and the ribbon effect (src/game/light.c) ---
 func	func_80188F90	lightsInit	-	empties the lighting set D_802991A0's light list (sentinel to itself, count 0)
 func	func_80188FD8	lightAdd	-	links a LightNode into D_802991A0's list when it has fewer than 7 and the node is unlinked, numbering it with the count
 func	func_80189040	lightFree	-	unlinks a LightNode from D_802991A0's list and jfree's it (inlined into lightsUpdate)
@@ -70,7 +70,7 @@ func	func_80189C9C	ribbonsDraw	-	draws every live slot of the 50 ribbon requests
 func	func_80189E78	ribbonQueue	-	puts a ribbon request (two end points, colour, segment count, life, flags, scale, width) in the first free of the 50 slots, unless its midpoint is out of draw range
 func	func_8018A050	ribbonDraw	-	draws one request as a strip: n+1 points from one end to the other jittered at random by the length, two vertices per point a width apart, gSPVertex and two G_TRI2 per segment
 #
-# --- footprints and shadows (src/code_801A6820.c): records "Footprint" ---
+# --- footprints and shadows (src/game/shadow.c): records "Footprint" ---
 func	func_801A6820	footprintListInit	-	empties the "Footprint" list D_8029F170 (sentinel to itself, count 0)
 func	func_801A6844	footprintInit	-	fills a "Footprint" record: picture, position, normal (or up), size and target size, life, flags, alpha target 80 or 250, white; one that rides a platform stores its position relative to it
 func	func_801A69F8	footprintLink	-	links a "Footprint" record behind the last one with the same picture, and past 40 records retires the oldest fading one
@@ -86,9 +86,9 @@ func	func_801A7B8C	shadowsDraw	-	drawScene's shadow pass: loads the shadow textu
 func	func_801A8528	shadowsProbe	-	once a frame (levelUpdate) re-probes the ground (func_8015B524) under every bullet, actor, garib and D_8028FBD8.unk518 in range, into Act_Shad +0x00/+0x04
 func	func_801A87CC	footprintStep	-	the player's step: a kind-3 particle in water, otherwise a "Footprint" record under the foot (size 0.3, 0.6 for the middle) unless the surface takes none
 #
-# --- water and mesh animation (src/code_801B4010.c): records "Water" (code_80182090.c's allocator) ---
+# --- water and mesh animation (src/game/water.c): records "Water" (landload.c's allocator) ---
 func	func_801B4010	waterListInit	-	empties the water list D_80299250 (sentinel to itself, count 0)
-func	func_801B4030	waterAdd	-	links a "Water" record (jalloc(sizeof(Water), 1, "Water") in code_80182090.c, its only caller) at the tail of D_80299250
+func	func_801B4030	waterAdd	-	links a "Water" record (jalloc(sizeof(Water), 1, "Water") in landload.c, its only caller) at the tail of D_80299250
 func	func_801B4078	waterActorUpdate	-	what a water body does to an actor in its box: classifies it above/afloat/under (stats +0x09), adds the current, damps the velocity, splashes, lifts a floater
 func	func_801B48DC	waterSplash	-	the splash of an actor crossing the surface: waterRipples sized by its vertical speed, a sound, and a ring of drops (func_801B7494) when fast
 func	func_801B4BBC	meshAnimateAll	-	once a frame (graphicsThread): meshWaveUv on every actor's model with node flag 0x20 (list and overlay table), and meshScrollUv on moving platforms with flag 0x200, once per frame each
@@ -99,7 +99,7 @@ func	func_801B5490	underwaterUpdate	-	sets D_801F1B14 when the eye is inside a w
 func	func_801B5F74	waterTestActor	-	one actor against one water body: waterSplash on the frame an edge crosses the surface, waterActorUpdate every frame inside the box, waterWake while straddling; returns whether any happened
 func	func_801B614C	waterWake	-	every third frame near the eye, one "Footprint" record at the surface ahead of a moving actor, sized by its speed
 #
-# --- particles (src/code_801B6370.c) ---
+# --- particles (src/game/particle.c) ---
 func	func_801B6370	pclInit	-	counts the frames of each particle texture ("%s%02d.bmp" through texFind), allocates them one "SFL_Tex" array and binds them, then clears the 120 particles and gives each its ActBeh
 func	func_801B66D4	pclSpawn	-	makes a particle of a kind at a position with a velocity from the 120-slot pool (or reuses one), from the kind table's flags, life, radius and scale, with its sprite; NULL when off, far from or behind the eye, or full
 func	func_801B6A78	pclRetire	-	replaces a particle by its kind's successor (pclSpawn reusing it) or, when the kind has none (0x18), frees its sprite and actor
@@ -139,7 +139,7 @@ var	D_801EEB70	gCamHeight	-	the camera height camInit/camUpdate take unk160 from
 var	D_801EEB74	gCamDist	-	the camera distance camInit/camUpdate take unk15C from (100), times the zoom factor
 var	D_801EEB78	gCamZoom	-	the zoom step 0..2, stepped by button 13 in camUpdate, indexing gCamZoomScale
 var	D_801EEB7C	gCamZoomScale	-	the three zoom factors (0.8, 1.2, 1.6) gCamDist is multiplied by
-var	D_801EEB94	gCamZoomScaleBase	-	the zoom factors gCamZoomScale is rescaled from (code_80139D70.c)
+var	D_801EEB94	gCamZoomScaleBase	-	the zoom factors gCamZoomScale is rescaled from (main.c)
 var	D_801EEBAC	gCamZoomLocked	-	set: button 13 only plays a sound in camUpdate instead of stepping the zoom
 var	D_801EEBB4	gCamRunTurnSpeed	-	camUpdate: the player's horizontal speed above which the eye turns behind him
 var	D_801EEBB8	gCamRunTurnFactor	-	camUpdate: the factor of that turn
@@ -176,14 +176,14 @@ type	Src	Texture	-	what texFind returns from a texture bank ("Whoops, texture '%
 type	Unk8028F7D8	TexBank	-	one of the five records texBankLoad fills from a jalloc(.., "TexBank") (its table, the allocation, the texture count) and texFind searches
 type	Ptcl	Footprint	-	allocated as jalloc(0x90, 1, "Footprint") by platShadowsCreate, footprintStep, waterRipples and waterWake (0x90 is sizeof): the allocator's tag
 type	PtclList	FootprintList	-	the list of Footprint records at 0x8029F170: a Footprint sentinel and the count
-type	NodeJ	Water	-	(was WaterBody; renamed to the ROM tag by notes/names/world.tsv batch 6 once code_80182090.c dropped its local Water) a body of water: jalloc(sizeof(Water), 1, "Water") in code_80182090.c, whose local view is called Water (the name the ROM gives; WaterBody because that file's local typedef already takes Water)
+type	NodeJ	Water	-	(was WaterBody; renamed to the ROM tag by notes/names/world.tsv batch 6 once landload.c dropped its local Water) a body of water: jalloc(sizeof(Water), 1, "Water") in landload.c, whose local view is called Water (the name the ROM gives; WaterBody because that file's local typedef already takes Water)
 type	Req	Ribbon	-	one of the 50 requests ribbonQueue fills and ribbonDraw draws as a jittered two-vertex-wide strip between two points
 #
 # --- members ---
 # Applied through retype.py, which MISSED (finished by hand, the same renames): every access in
-# src/code_80150110.c (pycparser cannot read the file: string literals with raw newlines), the
+# src/game/objbank.c (pycparser cannot read the file: string literals with raw newlines), the
 # definition of MdlNode (its anonymous union), and five ActCol accesses (initialisers and
-# subscripts, code_801AE510.c and code_80155B90.c). After a merge, check those places by hand.
+# subscripts, ball.c and collide.c). After a merge, check those places by hand.
 member	unk00	id	Texture	texFind compares it with the key asked for (crcString of the file name, pclInit's "%s%02d.bmp")
 member	unk0C	width	Texture	texLoad: G_SETTILESIZE's (width - 1) << 2 and the G_LOADBLOCK line count; sprites halve it to centre themselves
 member	unk0E	height	Texture	texLoad: G_SETTILESIZE's (height - 1) << 2 and width * height texels in G_LOADBLOCK

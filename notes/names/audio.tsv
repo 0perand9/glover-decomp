@@ -1,12 +1,12 @@
 # Phase 2 names: the audio subsystem (notes/NAMING.md, notes/subsystems/audio.md).
 # kind	old	new	scope	evidence
 #
-# Prefixes: `snd` the IDO sequencer/sound player (code_801BF800; `seq` is left to flow's Seq records),
-# `am` the audio manager (code_801C2C10, the SDK sample audiomgr.c), `syn`/`fx` the synthesizer and
-# effect set-up (code_801C3710, copies of libaudio's alInit/alSynNew/alFxNew), `sfx`/`ambSnd`/`music`/`cue`
-# the game's own sound layer (code_801779C0).
+# Prefixes: `snd` the IDO sequencer/sound player (sequencer.c; `seq` is left to flow's Seq records),
+# `am` the audio manager (audiomgr.c, the SDK sample audiomgr.c), `syn`/`fx` the synthesizer and
+# effect set-up (synth.c, copies of libaudio's alInit/alSynNew/alFxNew), `sfx`/`ambSnd`/`music`/`cue`
+# the game's own sound layer (sound.c).
 #
-# --- audio init (src/code_801326F0.c) ---
+# --- audio init (src/game/audioinit.c) ---
 func	func_801326F0	audioInit	-	mainproc's audio init (CALL_TREE.md): loads the two banks from ROM (DMAMemory), fills the sequencer's configuration (gSched, gAudioThreadPri, a 300000-byte heap, 22050 Hz) and calls sndInit, then sndLoadBank for the music bank
 func	func_80132880	romRead	-	(devAddr, vAddr, len): osInvalDCache then osPiStartDma (func_801D1C50) on gDmaMesgQ in 0x4000-byte pieces, waiting for each
 var	D_801FA940	gAudioConfig	-	the configuration audioInit fills and hands to sndInit (AudioConfig, sndInit's SndConfig)
@@ -27,7 +27,7 @@ member	unk3C	framesPerField	AudioConfig	SndConfig.framesPerField (3)
 member	unk40	numDMABuffers	AudioConfig	SndConfig.numDMABuffers (40)
 member	unk44	dmaBufferLength	AudioConfig	SndConfig.dmaBufferLength (0x600)
 #
-# --- the sound layer (src/code_801779C0.c) ---
+# --- the sound layer (src/game/sound.c) ---
 func	func_80177A14	musicPlay	-	(song 1..60): fades the playing song, loads the new one's bytes from its ROM range behind the sound bank (DMAMemory) and starts it with gMusicBank (sndPlaySongBank); prints "Error, so song specified" for an unknown number
 func	func_80178134	sfxPlayAt	-	(sound, pos, vol, pitch): starts a sound at a level falling off to nothing at gSfxRange from the camera record (D_8028F8E0) and panned by its bearing; returns the handle
 func	func_801783A8	sfxPlayAtRadius	-	sfxPlayAt with a radius inside which the level is full (the fall-off measured beyond it)
@@ -67,16 +67,16 @@ var	D_80290428	gMusicSong	-	the number of the song musicPlay last started
 var	D_80290418	gMusicBank	-	the music's instrument bank (PtrBank): audioInit loads it to gAudioBankData; musicPlay plays songs with it
 var	D_80290410	gSfxBank	-	the sound effects' bank, loaded behind the music bank; sndInit's default bank; the songs load behind it
 var	D_801EF480	gSfxRange	-	the distance at which a positioned sound has faded to nothing (800); sfxSetRange sets it
-var	D_801EF484	gSfxReverb	-	when set (code_8011C7F0, from the level), positioned sounds start with sndSetFxMix(h, 0x1E)
+var	D_801EF484	gSfxReverb	-	when set (game.c, from the level), positioned sounds start with sndSetFxMix(h, 0x1E)
 var	D_801EF488	gSfxSlotsPlaying	-	how many SfxSlots hold a handle
 var	D_801EF48C	gCueCount	-	how many cues of the running table have started
 var	D_801EF490	gCueTable	-	the running Cue table (cueTableSet)
 #
-# --- sound tables (src/code_801E7760.c) ---
+# --- sound tables (src/game/sfxdata.c) ---
 var	D_801E9CB4	gSfxStreams	-	the sound effects' sequencer streams, by sound number (SndConfig.sounds; sndStartSound plays gSndSounds[id]); each ends with 0x80, sndOpEnd
 var	D_801EA344	gSfxPrios	-	each sound's priority (SndConfig.soundPrios; sndStartSound's default priority)
 #
-# --- the IDO sequencer / sound player (src/code_801BF800.c) ---
+# --- the IDO sequencer / sound player (src/audio/sequencer.c) ---
 func	func_801C0300	sndInit	-	(SndConfig): alHeapInit, the voices and tracks (alHeapAlloc), the message ring, the default bank, amCreateAudioMgr, alSynAddPlayer with sndTick, one voice per track; returns the heap used
 func	func_801C066C	sndSetMasterVolume	-	(mask, vol): bit 0 sets gSndSoundVol, bit 1 gSndMusicVol
 func	func_801C0694	sndPlaySong	-	relocates a song's offset tables the first time, takes a track per stream (sndAllocTrack), held, under a new handle; sndResume starts them together
@@ -194,7 +194,7 @@ var	D_802AB074	gSndMsgRead	-	the ring's read index
 var	D_802AB078	gSndMsgWrite	-	the ring's write index
 var	D_802AB07C	gSndMsgCount	-	the ring's size
 var	D_802AB080	gSndMsgs	-	the ring (SndMsg)
-type	SeqConfig	SndConfig	-	sndInit's configuration (the type of gAudioConfig, which code_801326F0.c calls AudioConfig)
+type	SeqConfig	SndConfig	-	sndInit's configuration (the type of gAudioConfig, which audioinit.c calls AudioConfig)
 type	SeqMsg	SndMsg	-	a message of sndMsgPost's ring: type 0 hold, 1 release, 2 effect
 member	unk08	volStreams	SeqSong	per track, the volume stream (sndPlaySong sets volStream and its base from it)
 member	unk0C	bendStreams	SeqSong	per track, the pitch-bend stream
@@ -297,7 +297,7 @@ member	ret0A0	retBendCount	SeqTrack	the loop stack's saved bendCount
 member	ret0B8	retChanVol	SeqTrack	the loop stack's saved chanVol
 member	ret070	retBend	SeqTrack	the loop stack's saved bend
 #
-# --- the audio manager (src/code_801C2C10.c): the SDK sample audiomgr.c, function for function ---
+# --- the audio manager (src/audio/audiomgr.c): the SDK sample audiomgr.c, function for function ---
 func	func_801C2C10	amCreateAudioMgr	-	the sample's amCreateAudioMgr: DMA buffers, frame sizes, synthesizer (synInit), ACMD lists, four AudioInfo, the queues and the manager thread (id 3)
 func	func_801C3040	amMain	-	the sample's __amMain: the manager thread's loop, a scheduler client; message 1 builds a frame, 10 ends
 func	func_801C3198	amHandleFrameMsg	-	the sample's __amHandleFrameMsg: clears old DMA buffers, osAiSetNextBuffer, alAudioFrame, sends the audio task to schedGetAudioTaskQ
@@ -328,7 +328,7 @@ var	D_801F4178	gAudioCurAcmdList	-	the sample's curAcmdList
 var	D_801F417C	gAudioMgrStarted	-	amCreateAudioMgr creates the thread only the first time
 var	D_801F4180	gAudioLastInfo	-	the sample's lastInfo
 #
-# --- synthesizer and effects (src/code_801C3710.c): copies of libaudio's set-up ---
+# --- synthesizer and effects (src/audio/synth.c): copies of libaudio's set-up ---
 func	func_801C3710	synInit	-	libaudio's alInit: installs the ALGlobals once, the default effect, then synNew
 func	func_801C3758	synNew	-	libaudio's alSynNew, statement for statement
 func	func_801C3A58	synAllocFx	-	libaudio's alSynAllocFX: fxNew on aux bus 0, linked into the main bus
@@ -348,10 +348,10 @@ var	D_801F42A8	gFxChorus	-	libaudio's CHORUS_PARAMS
 var	D_801F4330	gFxFlange	-	libaudio's FLANGE_PARAMS
 var	D_801F4358	gFxNone	-	one silent section: the "none" setting
 #
-# --- src/copy.c ---
+# --- src/libaudio/copy.c ---
 func	func_801CB2D0	alCopy	-	libaudio's copy.c alCopy(src, dst, n); alLoadParam (src/libaudio/load.c) calls it where the SDK calls alCopy
 #
-# --- Cue (src/code_801779C0.c's local type) ---
+# --- Cue (src/game/sound.c's local type) ---
 member	unk00	start	Cue	cueUpdate starts the cue when cueReached(start, startSub); a negative start ends the table
 member	unk02	startSub	Cue	the start's second part (cueReached)
 member	unk04	end	Cue	cueUpdate stops the cue when cueReached(end, endSub); -1 never (until an exit)

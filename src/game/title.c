@@ -12,7 +12,7 @@
  * [0x80100400, 0x801005F8): the pair is the `#ident` lines below, and the
  * non-zero debris from 0x801005F8 to the next pair is an asm subsegment.
  *
- * LOWER boundary 0x80112830 -- FILL, the 0x0A00CCA8 word described as code_80110520.c's upper seam.
+ * LOWER boundary 0x80112830 -- FILL, the 0x0A00CCA8 word described as slotsel.c's upper seam.
  *
  * UPPER boundary 0x80114740 -- FILL. jr $ra at 0x80114730, delay slot 0x80114734, then two words at
  * 0x80114738 reading "ength.__" -- the tail of _tcslen/wcslen next to
@@ -25,24 +25,24 @@
 /* The object's .bss, 0x801F69D0..0x801F6C8C (notes/code_80112830_DATA.md).
  * include/variables.h declares both, in this order (the header's .bss rule). */
 ScreenSpr D_801F69D0[6];
-/* Written here and by code_80110520. */
+/* Written here and by slotsel.c. */
 s32 D_801F6C88;
 
 #include "variables.h"
 
 /* The head of this object's .rodata run: the unreferenced "$Revision:"
  * pair every source file in this ROM emits, as the two `#ident` lines it
- * came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * came from (see src/game/menu.c). They have to stay ahead of
  * everything in this file that emits rodata. */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-/* The front-end state record and its menu items, as src/code_8010E0D0.c
+/* The front-end state record and its menu items, as src/game/menu.c
  * recovered them. An item's unk0C is called when the state is left. */
 
-/* The actor's graphics chain, src/code_8010E0D0.c's spelling of it. */
+/* The actor's graphics chain, src/game/menu.c's spelling of it. */
 
-/* The save slot as src/code_8011C7F0.c recovered it. */
+/* The save slot as src/game/game.c recovered it. */
 
 extern u8       D_80092030[];
 extern u8       D_800B7830[];
@@ -233,7 +233,7 @@ s32 titleStartSway(void *arg0, void *arg1) {
  *    6 * 0x74 = 0x801F6C88); the ROM walks their unk0C from 0x801F69DC in
  *    steps of 0x74. Nothing else in the ROM references them.
  *  - the cursor's easing in the `else` of `gMenuFadeDone != 0` is the head of
- *    menuNavigate (src/code_8010E0D0.c) written out again.
+ *    menuNavigate (src/game/menu.c) written out again.
  *  - D_801E7584 is gGameState[0].exitFlags and D_801FB108 is
  *    gPads[4].pressed[2] (notes/reconcile/BLOCKERS.md). */
 extern s32      gTitleItemBrightTarget[4];
@@ -451,7 +451,7 @@ s32 titleUpdate(MenuInput *arg0, State *arg1) {
 }
 
 /* cse folds the save-table index to the 6 just stored, as in
- * src/code_8010E0D0.c's practiceStart. */
+ * src/game/menu.c's practiceStart. */
 s32 titleDemoStart(void) {
     stopDrawing("dkr");
     memFill(D_80092030, 0, 0x25800);

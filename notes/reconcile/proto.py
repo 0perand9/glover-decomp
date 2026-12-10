@@ -496,7 +496,7 @@ def confirm_differs(log):
     rebuilt. -> (rc, log) of the second measurement.
 
     Why: a batch once reported a difference that a re-run did not show
-    (D_8029011C in code_8011AB30.c; cause not found, the compiler is
+    (D_8029011C in levplat.c; cause not found, the compiler is
     deterministic when measured alone). A marker written on one measurement
     put a false entry on the exceptions list. Disagreements between the two
     measurements are appended to build/remeasured.log."""

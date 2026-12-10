@@ -19,7 +19,7 @@
  *
  * Inside main each list runs in the original link's object order, which is
  * not quite the same in every section: data-only objects (the tables of
- * code_801D41D0, code_801DDE20, code_801E5840, code_801E7760, code_801EAB30)
+ * acostab.c, atantab.c, memmap.c, sfxdata.c, messages.c)
  * sit where their bytes are, the microcode has only .text and .data, and the
  * SN exception code only .text.
  *

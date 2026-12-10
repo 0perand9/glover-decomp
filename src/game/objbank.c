@@ -1,6 +1,6 @@
 /* The head of this object's .rodata run (run 25): the unreferenced
  * "$Revision:" pair every source file in this ROM emits, as the two `#ident`
- * lines it came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * lines it came from (see src/game/menu.c). They have to stay ahead of
  * everything in this file that emits rodata. */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
@@ -13,7 +13,7 @@
 /* THIS OBJECT'S INITIALISED GLOBAL: its .data, the one word at 0x801ED670
  * (glover.yaml; notes/DATA_HIGH_EXTENTS.md). The counter mdlRelocate
  * numbers the copies it names with (sprintf of "OFTC%d");
- * src/code_8011C7F0.c resets it. include/variables.h declares it. */
+ * src/game/game.c resets it. include/variables.h declares it. */
 s32 gOftcCount = 0;
 
 /* THIS OBJECT'S UNINITIALISED GLOBAL (the part shown): the five object
@@ -30,7 +30,7 @@ ObjBank gObjBanks[5];
  * notes/TU_MAP.md condemns. Object starts in this ROM are 16-byte aligned
  * without exception -- 16 for 16 across every record-confirmed seam -- so
  * 0x8014FE88 could not have been one. texAnimatePalettes has moved into
- * src/code_8014F400.c, which is run 24's object and carries the full
+ * src/game/texbank.c, which is run 24's object and carries the full
  * derivation; the summary is that the rcsid partition puts the 24/25 seam in
  * (0x8014FE4C, 0x80150A64], 0x80150110 is the only 16-aligned function start
  * in that window, and gPalAnimTex/gPalAnimTexCount are referenced by
@@ -39,7 +39,7 @@ ObjBank gObjBanks[5];
  *
  * THE UPPER SEAM is record-proved and unchanged: the 12 bytes
  * "14000000 03000000 0A000000" at 0x80155B84 pad this object up to
- * 0x80155B90, where run 26's object (src/code_80155B90.c) begins.
+ * 0x80155B90, where run 26's object (src/game/collide.c) begins.
  *
  * OPT LEVEL: -O0, measured for this object: `addu $fp,$sp,$zero`
  * (0x03A0F021) occurs 15 times in [0x80150110, 0x80155B90), once at the

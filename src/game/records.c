@@ -12,7 +12,7 @@
  * [0x80100600, 0x80100838): the pair is the `#ident` lines below, and the
  * non-zero debris from 0x80100838 to the next pair is an asm subsegment.
  *
- * LOWER boundary 0x80114740 -- FILL, the "ength.__" words described as code_80112830.c's upper seam.
+ * LOWER boundary 0x80114740 -- FILL, the "ength.__" words described as title.c's upper seam.
  *
  * UPPER boundary 0x80117020 -- FILL. jr $ra at 0x80117010, delay slot 0x80117014, then two words at
  * 0x80117018 reading "cspbrk._" -- _tcscspn / _tcspbrk.
@@ -48,21 +48,21 @@ s32 D_801F6DB0;
 
 /* The head of this object's .rodata run: the unreferenced "$Revision:"
  * pair every source file in this ROM emits, as the two `#ident` lines it
- * came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * came from (see src/game/menu.c). They have to stay ahead of
  * everything in this file that emits rodata. */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-/* The front-end state record and its menu items, as src/code_8010E0D0.c
+/* The front-end state record and its menu items, as src/game/menu.c
  * recovered them. An item's unk0C is called when the state is left. */
 
 /* 8-byte records holding two text pointers; a record whose second string
  * starts with three spaces ends the table. */
 
-/* A level's best-time record, as src/code_8011C7F0.c recovered it. */
+/* A level's best-time record, as src/game/game.c recovered it. */
 
 extern LevelBest   gBestTimes[];
-/* The six-entry high-score table, src/code_8011C7F0.c's record. */
+/* The six-entry high-score table, src/game/game.c's record. */
 
 extern HiScore     gHiScores[];
 /* The six best-times headings and the two page titles, one pointer per
@@ -85,7 +85,7 @@ extern s32         gCreditsScroll;
 extern s32         gCreditsLineGap;
 
 /* THIS OBJECT'S .data, vram 0x801E6630..0x801E66A4 (ROM 0xE7630..0xE76A4),
- * in the ROM's order: 16-aligned behind code_80112830's "amb" debris;
+ * in the ROM's order: 16-aligned behind title.c's "amb" debris;
  * "ey_get@G$0A@" debris above. notes/code_80114740_DATA.md. */
 f32 D_801E6630 = 1024.0f;
 f32 D_801E6634 = 1024.0f;
@@ -380,7 +380,7 @@ void recordsDrawTimes(char *title, s32 first) {
  *  - buf is recovered as 49..56 bytes (a BLK local rounds up to 8; the
  *    frame's other 24 bytes of locals are reload's). It read 57..64 while
  *    the menu rows D_801EAD20[8] and [9] were symbols of their own; as rows
- *    of one table (src/code_801EAB30.c) cc1 keeps one more slot itself. */
+ *    of one table (src/game/messages.c) cc1 keeps one more slot itself. */
 s32 recordsUpdate(MenuInput *arg0, State *arg1) {
     char buf[56];
     s32 i;

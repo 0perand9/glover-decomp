@@ -1,8 +1,8 @@
-# Phase 2 names: the player subsystem (src/code_80133E60.c, src/code_80165340.c).
+# Phase 2 names: the player subsystem (src/game/input.c, src/game/player.c).
 # kind	old	new	scope	evidence
 # notes/subsystems/player.md has the records, the life cycle and the state machine.
 #
-# --- the controllers (src/code_80133E60.c) ---
+# --- the controllers (src/game/input.c) ---
 type	Pad190	Pad	-	one controller's state, filled each frame by padRead from the OSContPad read-back (stick, fourteen buttons, edges and timers); "190" was its size
 func	func_80133E60	padInit	-	osCreateMesgQueue/osSetEventMesg(5, ..)/osContInit, then the per-port counters and the present flag of every port answering; gameLoop stores its result as the port in play (D_80202218)
 func	func_8013407C	padRead	-	called by controllerThread once a frame for the port in play: turns D_801FB280[pad] (what osContGetReadData filled) into gPads[pad] (dead zone, stick length and angle, per-button down/pressed/timers) and appends to the demo record while recording
@@ -17,7 +17,7 @@ var	D_801FB264	gContMesgBuf	-	the one-message buffer of gContMesgQ (osCreateMesg
 var	D_801FAA20	gSiMesgBuf	-	the eight-message buffer of gSiMesgQ (osCreateMesgQueue(&gSiMesgQ, D_801FAA20, 8))
 var	D_801EC74C	gPadButtonMasks	-	u16[14]: CONT_A, CONT_B, Z, START, L, R, the d-pad and C buttons; padRead tests button & D_801EC74C[i] for Pad's fourteen per-button arrays
 var	D_801EC749	gPad0Present	-	set by padInit only when port 0 has a controller, cleared otherwise; padReadDemo lets a press end the demo only while it is set
-var	D_801EC768	gDemoRecord	-	the demo's (frame, buttons) s16 pairs: padRead appends to it while recording, padReadDemo plays it back and jfree's it at the end; code_80180A80 writes it to the PC
+var	D_801EC768	gDemoRecord	-	the demo's (frame, buttons) s16 pairs: padRead appends to it while recording, padReadDemo plays it back and jfree's it at the end; debug.c writes it to the PC
 var	D_801FB260	gDemoCursor	-	the cursor into gDemoRecord: set to its start by padReadDemo, advanced two words per pair by padRead and padReadDemo
 var	D_801EC744	gDemoRecordPort	-	the port whose buttons padRead records (compared with D_80202218 and used as the index of the mask loop)
 var	D_801EC76C	gDemoButtonMask	-	u16[2]: the recorded port's buttons packed one bit per button, this frame and the frame before; a change appends a pair to gDemoRecord
@@ -42,15 +42,15 @@ member	unk118	present	Pad	padInit sets it for a port whose pattern bit is set an
 member	unk188	stickMag1	Pad	padRead copies stickMag into it first: the length a frame ago
 member	unk18C	stickMag2	Pad	padRead copies stickMag1 into it: two frames ago
 #
-# --- the player's controls and the look-around view (src/code_80133E60.c) ---
+# --- the player's controls and the look-around view (src/game/input.c) ---
 func	func_801366E8	playerControls	-	levelUpdate calls it each frame in a level: the pause request (button 3), the look-around view, and the stick turned into the player's heading and a push on the player or the ball, by the player's state
 func	func_8013640C	lookViewEnter	-	playerControls calls it on a C-up press (button 12) in the normal mode: gControlMode = 0, the eye's radius to 5 so it can be flown to the player's head, its yaw kept in gLookSavedYaw
 func	func_801364D0	lookViewExit	-	ends the look-around view: the camera's look-at put in front of the eye, gControlMode back to 1, the eye's radius back to 40; also the camera reset (func_80162D18)
 func	func_80139ACC	actorCapSpeedXZ	-	scales an actor's x/z velocity back to arg1 (or eases it by 0.9 when arg2 > arg1) when its horizontal length exceeds arg1; playerControls ends every push with it
-var	D_801EC740	gControlMode	-	0 in the look-around view (lookViewEnter), 1 normal (lookViewExit), 2 when code_8011AB30's func_8011BCB8 hides the player and points the camera at the ball; nearly every player state test needs 1
+var	D_801EC740	gControlMode	-	0 in the look-around view (lookViewEnter), 1 normal (lookViewExit), 2 when levplat.c's func_8011BCB8 hides the player and points the camera at the ball; nearly every player state test needs 1
 var	D_801FAA1C	gLookSavedYaw	-	the eye's yaw kept by lookViewEnter; playerControls turns the eye back to it on leaving the view
 #
-# --- the player (src/code_80165340.c) ---
+# --- the player (src/game/player.c) ---
 type	Unk5AC	Player	-	the player's record (0x5AC at 0x8028FBD8): state timers and locks, the probe actors, the thought bubble, the sound slots; every member named so far is read or written by the player's own functions
 var	D_8028FBD8	gPlayer	-	the one Player record; playerInit zeroes it (memZero 0x5AC) and rebuilds its embedded actors
 var	D_802902D8	gPlayerActor	-	the actor playerControls moves by the stick and whose unkD4->unk04 is the state playerSetState sets and playerStateUpdate switches on
@@ -65,7 +65,7 @@ func	func_8016A058	playerStateUpdate	-	called by playerUpdate only: the head eve
 func	func_80167604	playerSetState	-	stores its argument as gPlayerActor.unkD4->unk04 (the old one in unk06), zeroes the frames in state, and starts the state's animations and motion; called from fifteen files
 func	func_8016536C	playerCanEnterState	-	one case per state: the pad, view mode and contact conditions under which playerUpdate may enter it (it walks gPlayerStateTable and calls this for each allowed state)
 func	func_80165340	playerStateAllowed	-	returns gPlayerStateTable[arg0][arg1]; nothing calls it
-func	func_801758D0	playerInit	-	sets the player up as the glove ("white.bmp", "whitered.bmp", its ActBeh constants, radius 13), with arg0 also zeroing gPlayer and rebuilding its actors; on level 0x28 the robot ("bot_foot_R" ...); called by level load (code_8011C7F0) and code_80179810
+func	func_801758D0	playerInit	-	sets the player up as the glove ("white.bmp", "whitered.bmp", its ActBeh constants, radius 13), with arg0 also zeroing gPlayer and rebuilding its actors; on level 0x28 the robot ("bot_foot_R" ...); called by level load (game.c) and platform.c
 func	func_801735E8	playerCatapultUpdate	-	prints "catapult activated\n" when it starts a catapult under the player; pulls the player (or the ball) to the arm's cup, swings the arm and throws
 func	func_80173CE8	playerLockInput	-	raises gPlayer.unk1C to at least arg0 in game modes 4 and 5; while unk1C is set padRead reads the port as idle and playerControls returns
 func	func_80173D28	playerFindEdge	-	whether the player and actor a lie on opposite sides of an edge of plane pl (x/z); if so the player faces along it, gPlayerEdgePoint gets the crossing point, and 1 is returned
@@ -101,8 +101,8 @@ member	unk2C	airJumpUsed	Player	state 2's body makes the second jump only while 
 member	unk114	probe	Player	the actor playerCanEnterState (case 25) and playerSetState (case 9) move ahead of the player and collide (func_8015C1D4, func_80157708) to find a ledge or a wall; playerInit gives it radius 10
 member	unk4B8	catapult	Player	the platform whose catapult is working the player: playerCatapultUpdate sets it on "catapult activated" and clears it when the arm is back
 member	unk4F0	ridden	Player	the actor the player rides: state 36's entry sets it from gPlayerActor.unk2C, states 36 and 40 position the player on it, playerLetGoRide restarts its enemy program and clears it
-member	unk4F4	rideOffset	Player	state 40 rotates the player's offset on the ridden actor into it; code_8015C350 adds it, rotated, to the ridden actor's position
-member	unk500	rideSphere	Player	the index of the ridden actor's collision sphere (unkD8->unk058[]) whose centre state 40 and code_8015C350 put the player at
+member	unk4F4	rideOffset	Player	state 40 rotates the player's offset on the ridden actor into it; actor.c adds it, rotated, to the ridden actor's position
+member	unk500	rideSphere	Player	the index of the ridden actor's collision sphere (unkD8->unk058[]) whose centre state 40 and actor.c put the player at
 member	unk546	otherGlove	Player	func_80176758 sets it when it rebuilds the player as the other glove (model D_802996E4, behaviour D_801EEB10, state 0x25); playerRestoreGlove clears it; playerDamage then costs the glove instead of health
 member	unk548	footprintPos	Player	playerMakeFootprint copies the footprint particle's position here; playerFootprintUpdate centres the blast on it
 member	unk554	footprintFrames	Player	playerMakeFootprint sets it to the footprint's size n; playerFootprintUpdate counts it down and acts while it is > 0
@@ -112,7 +112,7 @@ member	unk574	sfx	Player	two SfxSlots: [0] the fall sound 0xA0 (playerUpdate, pl
 member	unk52C	contactFrames	Player	playerUpdate: ++ while the contact count equals contactPrev, else 0; the slide check in state 2 needs >= 3
 #
 # --- batch 3: more globals ---
-var	D_801EC748	gPauseBlocked	-	playerControls asks for the pause (Start pressed) only while it is 0, its one reader; code_8012ACC0 sets it as it starts demo playback and code_8012C5E0 sets it, code_8011C7F0 clears it
+var	D_801EC748	gPauseBlocked	-	playerControls asks for the pause (Start pressed) only while it is 0, its one reader; cameo.c sets it as it starts demo playback and levelcode.c sets it, game.c clears it
 var	D_801EEBD4	gRideBlur	-	the second "Blur" trail (jalloc(0x578, 1, "Blur")), made and stepped by state 40's body along the ridden actor's sphere 1; freed on frame 1 of a level
 var	D_801EC784	gLookEyeStep	-	in the look-around view playerControls moves the eye toward its place by at most this much a frame (vec3AccScaled by D_801EC784 / distance)
 var	D_801EC788	gLookAtDistance	-	lookViewExit puts the camera's look-at point this far in front of the eye (scaled by the zoom clamped to [0.5, 1])

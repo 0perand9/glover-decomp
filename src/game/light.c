@@ -33,7 +33,7 @@ s32 gLightBufCount = 0;
  * bytes, exactly 100 slots of two lights (one per viewport, indexed by
  * gFrameIndex); the next symbol, gAmbientR, starts right after it. */
 
-/* Same layout the byte-exact code_801425D0.c and code_8014A5C0.c recovered.
+/* Same layout the byte-exact draw.c and screen.c recovered.
  * The `enable` flag at +3 is what splat calls D_801ED403; spelling it as the
  * member is what the ROM's schedule requires -- a struct reference conflicts
  * with the display-list stores made through a Gfx *, so the load cannot float
@@ -64,7 +64,7 @@ void lightFadeStep(LightNode *n);
  * the unreferenced "$Revision:" pair every source file in this ROM emits,
  * written as the two `#ident` lines it came from. cc1 puts them at the head
  * of .rdata, unlabelled and unaligned: 0x24 bytes, the ROM's
- * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe).
+ * (src/game/input.c has the measurement, notes/STITCH_FREE.md the recipe).
  * They have to stay ahead of everything in this file that emits rodata. Until
  * this was done the pair was a GLOBAL_ASM pragma for D_801094F0. */
 #ident "$Revision: 1.17 $"
@@ -454,7 +454,7 @@ void ribbonsDraw(void) {
 
 /* ribbonQueue -- queue a ribbon request (pos -> dir) in the first free slot
  * of gRibbons[50], unless the segment midpoint is too far from the camera.
- * 118/118, byte-exact. Only caller: src/code_801A8E30.c.
+ * 118/118, byte-exact. Only caller: src/game/bullet.c.
  *
  * ROM map (vram):
  *   80189E78..80189EF4  prologue (arg4/arg5 lbu, arg6/arg7 lhu -- hence u8
@@ -462,7 +462,7 @@ void ribbonsDraw(void) {
  *                       NOT make it unsigned: it is only ever stored to the
  *                       16-bit unk1E, and with `s16 arg7` cc1 emits the same
  *                       lhu. Its sign is decided by the caller
- *                       buzzerUpdate in src/code_801B7B40.c, which loads
+ *                       buzzerUpdate in src/game/worldobj.c, which loads
  *                       the argument with lh, so s16. arg6 is stored to
  *                       unk1C the same way and nothing decides its sign;
  *                       u16 is kept), vec3Combine(&mid, pos, 0.5f,

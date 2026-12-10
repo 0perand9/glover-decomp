@@ -95,7 +95,7 @@ segments:
     # work; see notes/IO_REST_NOTES.md.
     bss_contains_common: True
     subsegments:
-      # src/code_8010C920.c's .rodata, ROM 0x1040..0x1064 (vram
+      # src/sn/libsn.c's .rodata, ROM 0x1040..0x1064 (vram
       # 0x80100040..0x80100064): func_8010D170's switch table and nothing
       # else -- nine words, cases 0x10..0x18. The object emits no
       # "$Revision:" pair (SN's library code includes no game header); the
@@ -104,11 +104,11 @@ segments:
       # object's. The twelve zero bytes behind the table pad to 16 and stay
       # in main_rdata.
       - [0x1040, .rodata, sn/libsn]
-      # Run 1, ROM 0x1070..0x1094: a bare "$Revision:" pair, src/code_801E5840.c's
+      # Run 1, ROM 0x1070..0x1094: a bare "$Revision:" pair, src/game/memmap.c's
       # by the inference that file states; twelve zero bytes behind it up to
       # run 2.
       - [0x1070, .rodata, game/memmap]
-      # Run 2 -- src/code_8010E0D0.c (ROM 0x10A0..0x1220, vram
+      # Run 2 -- src/game/menu.c (ROM 0x10A0..0x1220, vram
       # 0x801000A0..0x80100220), cut pair to pair. Both ends are 16-aligned,
       # so the .align 3 ahead of each 8-aligned double and of
       # func_801100B8's jump table resolves the same section-relative as
@@ -130,8 +130,8 @@ segments:
       # (it was a hand-placed D_801000A0 pragma): no byte of the run comes
       # from asm.
       - [0x10A0, .rodata, game/menu]
-      # Runs 3, 4, 5 and 7 -- src/code_80110520.c, code_80112830.c,
-      # code_80114740.c and code_80118B70.c, vram 0x80100220..0x80100C30. Each
+      # Runs 3, 4, 5 and 7 -- src/game/slotsel.c, title.c,
+      # records.c and namescr.c, vram 0x80100220..0x80100C30. Each
       # is cut the way run 2 above is, AT the 16-aligned "$Revision:" pair,
       # and the pair is the two `#ident` lines at the top of each .c. Cutting
       # at pair + 0x24 instead (run 8's way) starts the section 4 mod 8, and
@@ -157,7 +157,7 @@ segments:
       # tables and a 53.0f at 0x80100834), run 7 [0x80100A94, 0x80100C24)
       # only from 0x80118B70..0x8011AB30; none of the four objects references
       # rodata outside its own run.
-      # Run 6 (code_80117020), vram 0x80100840..0x80100A6C, is cut the same
+      # Run 6 (options.c), vram 0x80100840..0x80100A6C, is cut the same
       # way now that func_80118590 is C and names five strings and pools a
       # double and ten floats: [0x80100864, 0x80100A6C) is referenced only
       # from text 0x80117020..0x80118B70 (func_801170DC up to 0x801009EC,
@@ -169,7 +169,7 @@ segments:
       - [0x1600, .rodata, game/records]
       - [0x1840, .rodata, game/options]
       - [0x1A70, .rodata, game/namescr]
-      # code_8011C7F0's read-only data -- rodata run 9, vram
+      # game.c's read-only data -- rodata run 9, vram
       # 0x80100DC0..0x80101890, the largest run in the ROM at 0xAD0 bytes.
       # The cut is at the $Revision: pair, not at pair - 0xC: the twelve bytes
       # in front of it (ROM 0x1DB0) are the PREVIOUS object's own float pool
@@ -178,18 +178,18 @@ segments:
       # both ends of the block on a 16-byte boundary, which is what lets the
       # three .align 3 doubles inside it resolve without a pad -- GNU as
       # resolves .align against the section start.
-      # The extent is the one code_8011C7F0.c's header derived: first literal
+      # The extent is the one game.c's header derived: first literal
       # 0x80100DE4 = pair + 0x24, last referenced 0x8010188C, nothing outside
       # vram 0x8011C7F0..0x8012ACC0 references into the range and no function
       # in that range references outside it. The run also holds this object's
       # three switch jump tables (jtbl_80100FC0, jtbl_801011D0,
       # jtbl_80101528), which is why those functions could not be decompiled
       # while the run sat in main_rdata.
-      # code_8011AB30's read-only data -- rodata run 8, vram
+      # levplat.c's read-only data -- rodata run 8, vram
       # 0x80100C30..0x80100DC0. Claimed now that five of the object's seven
       # functions are C: they pool 5.8, 3750.0f, 0.05f and func_8011C36C's
       # fourteen floats, and a literal has nowhere to live while the run sits
-      # in main_rdata. Extent is the one src/code_8011AB30.c's header derived:
+      # in main_rdata. Extent is the one src/game/levplat.c's header derived:
       # first literal 0x80100C54 = the $Revision: pair + 0x24, last referenced
       # 0x80100DBC, nothing outside vram 0x8011AB30..0x8011C720 references into
       # the range and no function in that range references outside it. Both
@@ -197,10 +197,10 @@ segments:
       # 0x80100D30 resolves without a pad -- GNU as resolves .align against the
       # section start.
       # The run starts with the object's "$Revision:" pair, written as the two
-      # `#ident` lines at the head of src/code_8011AB30.c.
+      # `#ident` lines at the head of src/game/levplat.c.
       - [0x1C30, .rodata, game/levplat]
       - [0x1DC0, .rodata, game/game]
-      # Run 10 -- src/code_8012ACC0.c (ROM 0x2890..0x2998, vram
+      # Run 10 -- src/game/cameo.c (ROM 0x2890..0x2998, vram
       # 0x80101890..0x80101998), cut AT the "$Revision:" pair, which is
       # 16-aligned and directly follows run 9 (no stamp in front of it, as for
       # run 9). The run is closed: every literal in [0x801018B8, 0x80101998)
@@ -213,12 +213,12 @@ segments:
       # 0x0A000102) belong to no symbol and stay at the head of main_rdata1b
       # with run 11's pair.
       - [0x2890, .rodata, game/cameo]
-      # Run 11 -- src/code_8012C2B0.c (ROM 0x29A0..0x29C4): the bare pair,
+      # Run 11 -- src/game/lzss.c (ROM 0x29A0..0x29C4): the bare pair,
       # two `#ident` lines; the object has no literals. The twelve bytes
       # behind it (75 00 F2 F1 12 00 09 00 61 10 53 10) are debris up to run
       # 12 and stay in main_rdata1b_r11z.
       - [0x29A0, .rodata, game/lzss]
-      # Run 12 -- src/code_8012C5E0.c (ROM 0x29D0..0x2F70, vram
+      # Run 12 -- src/game/levelcode.c (ROM 0x29D0..0x2F70, vram
       # 0x801019D0..0x80101F70), cut AT the "$Revision:" pair, which is
       # 16-aligned. The twelve bytes in front of it stay at the tail of
       # main_rdata1b.
@@ -253,28 +253,28 @@ segments:
       # Claimed because eleven of the object's thirteen functions load a
       # pooled constant, name a string or go through the jump table.
       - [0x29D0, .rodata, game/levelcode]
-      # Run 13 -- src/code_801326F0.c (ROM 0x2F70..0x2F94): its pair and
+      # Run 13 -- src/game/audioinit.c (ROM 0x2F70..0x2F94): its pair and
       # nothing else, two `#ident` lines. The twelve bytes behind it,
       # "ic_string<ch", are linker debris up to run 14's pair.
       - [0x2F70, .rodata, game/audioinit]
-      # Run 14 -- src/code_80132940.c (ROM 0x2FA0..0x2FC9): its pair, cut AT
+      # Run 14 -- src/game/savegame.c (ROM 0x2FA0..0x2FC9): its pair, cut AT
       # the pair, and "GVR8", the string of D_801EAB2C's initialiser.
       - [0x2FA0, .rodata, game/savegame]
-      # Run 15 -- src/code_801EAB30.c, the object with no text (ROM
+      # Run 15 -- src/game/messages.c, the object with no text (ROM
       # 0x2FD0..0x6902, vram 0x80101FD0..0x80105902): its pair and the
       # strings of every message table, which that file's initialisers emit
       # in this order. Its .data is the sibling at 0xEBB30 below. Cut AT the
       # pair, which is 16-aligned. notes/code_801EAB30_DATA.md.
       - [0x2FD0, .rodata, game/messages]
-      # Run 16 -- src/code_80133900.c (ROM 0x6910..0x6938, vram
+      # Run 16 -- src/game/anim.c (ROM 0x6910..0x6938, vram
       # 0x80105910..0x80105938), cut AT the "$Revision:" pair, which is
       # 16-aligned: the pair (two `#ident` lines) and ONE literal, the -1.0f
       # func_80133BD0 loads at 0x80133D9C, which the assembler pools. That the
       # run is this object's does not depend on the undecided seam (see the
       # `c` segment): whichever reading holds, run 16 belongs to the object
-      # func_80133BD0 is in, and in the staged reading that is code_80133900.
+      # func_80133BD0 is in, and in the staged reading that is anim.c.
       - [0x6910, .rodata, game/anim]
-      # Run 17 -- src/code_80133E60.c (ROM 0x6940..0x6B9C, vram
+      # Run 17 -- src/game/input.c (ROM 0x6940..0x6B9C, vram
       # 0x80105940..0x80105B9C), cut AT the "$Revision:" pair, which is
       # 16-aligned. The twelve bytes in front of it (ROM 0x6934) are not a
       # stamp this object can own: the first word is run 16's -1.0f, loaded at
@@ -305,7 +305,7 @@ segments:
       # `#ident` lines in the .c), then three switch jump tables interleaved
       # with the literals its functions use, in original source order.
       - [0x6BA0, .rodata, game/main]
-      # Run 19 -- src/code_8013FBC0.c, the Jalloc heap allocator (ROM
+      # Run 19 -- src/game/jalloc.c, the Jalloc heap allocator (ROM
       # 0x6D60..0x6F44, vram 0x80105D60..0x80105F44). Cut AT its "$Revision:"
       # pair (two `#ident` lines in the .c); the 12-byte stamp under it
       # (0x6D54) is main_rdata2a. The run is
@@ -319,14 +319,14 @@ segments:
       # 0x80141A70 is 0x0805064E, `j 0x80141938` -- func_80141874's first
       # loop branching back to its own head -- not a `jr $reg`. No function
       # in the object contains a `jr` other than `jr $ra`, and nothing sits
-      # between code_80139D70's run and this one's stamp but the next
+      # between main.c's run and this one's stamp but the next
       # object down's own literals.
       # Claimed because eight of the thirteen functions pass a string
       # literal to sprintf, and six of the eighteen strings are shared (by
       # two functions, or by two call sites in one), which one object can
       # only do with one copy of the literal: the bytes have to be cc1's.
       - [0x6D60, .rodata, game/jalloc]
-      # code_801425D0's read-only data (ROM 0x6F50..0x70E4, vram
+      # draw.c's read-only data (ROM 0x6F50..0x70E4, vram
       # 0x80105F50..0x801060E4: the "$Revision:" pair, then the literals from
       # 0x6F74). Boundary derived, not guessed: the 12
       # functions of that TU reference the unbroken run of labels
@@ -338,13 +338,13 @@ segments:
       # .align 3 -- the two 8-byte constants are typed as f32 pairs in
       # symbol_addrs.txt to keep spimdisasm from emitting one.
       - [0x6F50, .rodata, game/draw]
-      # Run 21 -- src/code_80145680.c (ROM 0x70F0..0x7151): its pair (two
+      # Run 21 -- src/game/text.c (ROM 0x70F0..0x7151): its pair (two
       # `#ident` lines), two file names, two floats, two li.d doubles at
       # 4 mod 8 and "Text", in the order its functions first use them. The
       # pool ends off a word boundary; the 15 bytes behind it (three bytes of
-      # unzeroed fill and code_80147000's 12-byte stamp) are a `bin`.
+      # unzeroed fill and maths.c's 12-byte stamp) are a `bin`.
       - [0x70F0, .rodata, game/text]
-      # Run 22 -- src/code_80147000.c (ROM 0x7160..0x7434, vram
+      # Run 22 -- src/game/maths.c (ROM 0x7160..0x7434, vram
       # 0x80106160..0x80106434), the vector/quaternion maths object, cut AT its
       # "$Revision:" pair (two `#ident` lines in the .c). Closed both ways:
       # every %hi/%lo into the range comes from [0x80147000, 0x8014A5C0) and
@@ -353,10 +353,10 @@ segments:
       # and the period assembler's undeduplicated li.s/li.d pool, doubles at
       # 4 mod 8 included -- so the C writes every constant as a literal and
       # the functions still in assembly carry theirs in their own .s.
-      # The upper cut is 0x7434: the twelve bytes there are code_8014A5C0's
+      # The upper cut is 0x7434: the twelve bytes there are screen.c's
       # build stamp, not the compiler's, in a blob of their own.
       - [0x7160, .rodata, game/maths]
-      # code_8014A5C0 (the HUD/sprite cluster) owns 0x7440..0x75F4 (0x7434 before
+      # screen.c (the HUD/sprite cluster) owns 0x7440..0x75F4 (0x7434 before
       # its "$Revision:" pair became `#ident` lines, see the cut below), the run the
       # `c` segment comment below already derives from the rcsid markers. It was
       # previously carved WITHOUT a .rodata subsegment on the reasoning that the
@@ -379,7 +379,7 @@ segments:
       # `#ident` lines; the twelve-byte build stamp under it (0x7434) is not
       # the compiler's and is the blob main_rdata2a1c.
       - [0x7440, .rodata, game/screen]
-      # Run 24's object, code_8014F400, owns 0x7600..0x7890: its "$Revision:"
+      # Run 24's object, texbank.c, owns 0x7600..0x7890: its "$Revision:"
       # pair (two `#ident` lines), func_8014F510's texture-bank names and
       # messages, its 19-entry jump table and func_8014FCF8's format string,
       # plus 11 bytes of trailing data. The end must stay 16-aligned: cutting
@@ -393,7 +393,7 @@ segments:
       # Renamed from code_8014FE88 when that object's UNALIGNED head (8 mod
       # 16) was corrected to 0x80150110.
       - [0x7890, .rodata, game/objbank]
-      # Run 26 -- src/code_80155B90.c (ROM 0x7EA0..0x81B4, vram
+      # Run 26 -- src/game/collide.c (ROM 0x7EA0..0x81B4, vram
       # 0x80106EA0..0x801071B4), cut AT the "$Revision:" pair, which is
       # 16-aligned (the twelve bytes below it, 0x7E94, are the tail of run
       # 25's last string and its pad, not a stamp of this object's).
@@ -416,7 +416,7 @@ segments:
       # their own, so that they do not ride in a function's .s and vanish
       # when it becomes C.
       - [0x7EA0, .rodata, game/collide]
-      # Run 27 -- src/code_8015C350.c (ROM 0x81C0..0x8498, vram
+      # Run 27 -- src/game/actor.c (ROM 0x81C0..0x8498, vram
       # 0x801071C0..0x80107498), cut AT the "$Revision:" pair as
       # notes/MAIN1D_CARVE.md prescribes: the pair is 16-aligned, so every
       # .align 3 in the block resolves the same section-relative as absolute,
@@ -439,7 +439,7 @@ segments:
       # into func_80162A38's .s and vanish the day that function becomes C,
       # which is the 4-byte-deficit shift HANDOFF.md warns about, here 8.
       - [0x81C0, .rodata, game/actor]
-      # Run 28 -- src/code_80162BE0.c (ROM 0x84A0..0x870C, vram
+      # Run 28 -- src/game/camera.c (ROM 0x84A0..0x870C, vram
       # 0x801074A0..0x8010770C), cut AT the "$Revision:" pair, which is
       # 16-aligned, so every .align 3 in the block resolves the same
       # section-relative as absolute.
@@ -462,7 +462,7 @@ segments:
       # inside this subsegment they would ride on D_80107708's symbol into
       # func_80165230's .s and vanish the day that function becomes C.
       - [0x84A0, .rodata, game/camera]
-      # Run 29 -- src/code_80165340.c (ROM 0x8710..0x9570, vram
+      # Run 29 -- src/game/player.c (ROM 0x8710..0x9570, vram
       # 0x80107710..0x80108570), cut pair to pair as notes/MAIN1D_CARVE.md
       # prescribes. Both ends are 16-aligned, so every .align 3 in the block
       # resolves the same section-relative as absolute. The eight bytes at
@@ -477,7 +477,7 @@ segments:
       # symbol_addrs.txt. The unreferenced pair is two `#ident` lines at the
       # top of the .c (it was a hand-placed D_80107710 pragma).
       - [0x8710, .rodata, game/player]
-      # Run 30 -- src/code_801779C0.c (ROM 0x9570..0x9780, vram
+      # Run 30 -- src/game/sound.c (ROM 0x9570..0x9780, vram
       # 0x80108570..0x80108780), cut pair to pair as notes/MAIN1D_CARVE.md
       # prescribes; both ends are 16-aligned. In order: the "$Revision:" pair,
       # func_80177A14's one string and its 60-entry jump table, then each
@@ -488,7 +488,7 @@ segments:
       # functions load a pooled constant, name a string or switch, and none
       # of them can be built from C until the object owns the run.
       - [0x9570, .rodata, game/sound]
-      # Run 31 -- src/code_80179810.c (ROM 0x9780..0x9960, vram
+      # Run 31 -- src/game/platform.c (ROM 0x9780..0x9960, vram
       # 0x80108780..0x80108960), cut pair to pair as notes/MAIN1D_CARVE.md
       # prescribes; both ends are 16-aligned. In order: the "$Revision:" pair,
       # then each function's li.s/li.d constants in function order, pooled by
@@ -505,19 +505,19 @@ segments:
       # pooled constant and none of them can be built from C until the object
       # owns the run.
       - [0x9780, .rodata, game/platform]
-      # Run 32 -- src/code_8017F25C.c (ROM 0x9960..0x99A0): its "$Revision:"
+      # Run 32 -- src/game/sched.c (ROM 0x9960..0x99A0): its "$Revision:"
       # pair (two `#ident` lines), two floats and three strings in the order
       # its functions first use them, and four zero bytes of the section's
       # trailing .align (--pad-rodata16 in the Makefile).
       - [0x9960, .rodata, game/sched]
-      # Run 33 -- src/code_801802E0.c (ROM 0x99A0..0x99D0, vram
+      # Run 33 -- src/game/prof.c (ROM 0x99A0..0x99D0, vram
       # 0x801089A0..0x801089D0): the "$Revision:" pair and nothing else, the
       # twelve zero bytes behind it being the pad up to run 34's pair. No
       # text references the range. The pair is two `#ident` lines in the .c
       # and the pad is the section's trailing .align (--pad-rodata16 in the
       # Makefile). See the object's text segment for why it is this object's.
       - [0x99A0, .rodata, game/prof]
-      # Run 34 -- the LOWER of the two parser objects, src/code_80180A80.c
+      # Run 34 -- the LOWER of the two parser objects, src/game/debug.c
       # (ROM 0x99D0..0x9BA0, vram 0x801089D0..0x80108BA0). Its literals are
       # referenced only by the seven functions in [0x80180A80, 0x80182090):
       # 0x801089F4 by func_80180A80, 0x801089F8..0x80108A9C by func_80180B78,
@@ -530,18 +530,18 @@ segments:
       # section start (0x99C4 = pair - 0xC) because the pair is 16-byte
       # aligned and pair - 0xC is 4 mod 8, which would make every .align 3 in
       # the block resolve 4 bytes off. The 12 bytes at 0x99C4 stay in
-      # main_rdata2c. Same choice code_80188F90 already makes at 0xA4F0.
+      # main_rdata2c. Same choice light.c already makes at 0xA4F0.
       # The pair itself is referenced by nothing, so rodata migration can
       # never place it: it is emitted by two `#ident` lines at the top of
-      # src/code_80180A80.c (it was a hand-placed D_801089D0 pragma), which
+      # src/game/debug.c (it was a hand-placed D_801089D0 pragma), which
       # must stay ahead of everything there that emits rodata.
       - [0x99D0, .rodata, game/debug]
-      # Run 35 -- the UPPER parser object, src/code_80182090.c (ROM
+      # Run 35 -- the UPPER parser object, src/game/landload.c (ROM
       # 0x9BA0..0xA4F0, vram 0x80108BA0..0x801094F0). Referenced only by
       # functions at or above 0x80182090; the apparent outside references from
       # func_801D3020 / func_801D34F8 are the same %hi/%lo tracker artefact.
       # Ends at 0xA4F0 rather than at its own last byte 0xA4E4 so that it
-      # carries code_80188F90's 12-byte build stamp (0xA4E4..0xA4F0) -- which
+      # carries light.c's 12-byte build stamp (0xA4E4..0xA4F0) -- which
       # is exactly what code_80181A40 did before the split. NOTE: those 12
       # bytes are a build stamp, not "this object's trailing zero padding" as
       # the comment here used to claim.
@@ -552,7 +552,7 @@ segments:
       # resolves the same section-relative as absolute. The unreferenced pair
       # at 0x80108BA0 needs the same hand-placed pragma treatment.
       - [0x9BA0, .rodata, game/landload]
-      # code_80188F90's own read-only data (ROM 0xA4F0..0xA590, vram
+      # light.c's own read-only data (ROM 0xA4F0..0xA590, vram
       # 0x801094F0..0x80109590). This is one whole rcsid run: the "$Revision:"
       # pair sits at 0x801094F0 and the next one at 0x80109590, and the first
       # literal is at 0x80109514 = stamp+0x24 exactly. Closed under the
@@ -582,7 +582,7 @@ segments:
       # WHY THEY ARE CARVED. These pools were built by the period ASSEMBLER,
       # not by cc1: f32 and f64 entries are interleaved with NO alignment
       # between them and nothing is deduplicated. So 56 of the 113 doubles
-      # code_801A8E30 and code_801AE510 load sit at addresses 4 mod 8, and
+      # bullet.c and ball.c load sit at addresses 4 mod 8, and
       # spimdisasm cannot see those at all: from the ROM's
       # "lwc1 $fODD,%lo(X+4)" / "lwc1 $fEVEN,%lo(X+8)" pair it types the
       # 8-aligned word at X as an f64 and swallows the real double's high word,
@@ -605,7 +605,7 @@ segments:
       - [0xA600, .rodata, game/collect]
       - [0xA7D0, .rodata, game/spike]
       - [0xA810, .rodata, game/puzzle]
-      # Run 41, code_80191120's (ROM 0xAA50..0xB480, vram 0x80109A50..
+      # Run 41, nme.c's (ROM 0xAA50..0xB480, vram 0x80109A50..
       # 0x8010A480), cut pair to pair; both ends 16-aligned. In order: the
       # "$Revision:" pair and the 55 model file names its .data table points
       # at (one unreferenced symbol, hand-placed), then each function's
@@ -615,7 +615,7 @@ segments:
       # name the string owners and cut the 4-mod-8 doubles.
       - [0xAA50, .rodata, game/nme]
       - [0xB480, .rodata, game/nmeai]
-      # Run 43, code_8019A990's (ROM 0xB830..0xC0E0, vram 0x8010A830..
+      # Run 43, nmetype.c's (ROM 0xB830..0xC0E0, vram 0x8010A830..
       # 0x8010B0E0), cut pair to pair; both ends 16-aligned. In order: the
       # "$Revision:" pair (unreferenced; two `#ident` lines in the .c), then each
       # function's literals in function order: strings and jump tables from cc1, floats
@@ -630,7 +630,7 @@ segments:
       - [0xCAC0, .rodata, game/water]
       - [0xCCC0, .rodata, game/particle]
       - [0xCDB0, .rodata, game/worldobj]
-      # Run 50 -- src/code_801BB710.c (ROM 0xCF40..0xD064, vram
+      # Run 50 -- src/game/cheat.c (ROM 0xCF40..0xD064, vram
       # 0x8010BF40..0x8010C064), cut AT the "$Revision:" pair, which is
       # 16-aligned. The upper end is not a pair; it is the end of the last
       # literal any function of the object references, func_801BC5E4's
@@ -654,10 +654,10 @@ segments:
       # The rest of the old main_rdata2c2f (series coefficients, seam still
       # not established) is the IDO audio objects' .rodata, below.
       - [0xD070, .rodata, libgcc/udivmoddi4]
-      # The IDO audio objects' .rodata (notes/IDO_AUDIO.md): code_801BF800's
+      # The IDO audio objects' .rodata (notes/IDO_AUDIO.md): sequencer.c's
       # literals 0x8010C170..0x8010C1F4 (2*pi twice, the exp2 series twice
       # over, three floats), then IDO's padding of the section to 16;
-      # code_801C3710's one double at 0x8010C200, padded likewise. Every
+      # synth.c's one double at 0x8010C200, padded likewise. Every
       # reference into each run is from its own object.
       - [0xD170, .rodata, audio/sequencer]
       - [0xD200, .rodata, audio/synth]
@@ -1024,7 +1024,7 @@ segments:
       # cc1 shape and the upper 2160 are the hand-written part. The lower part
       # is SN's PC file-server client (PCinit/PCopen/PCcreat/PCclose/PCread/
       # PCwrite/PClseek as commands 0x101..0x707 on the board's mailbox), which
-      # the game calls from code_80180A80.c and code_8011C7F0.c. 0x8010D860 is
+      # the game calls from debug.c and game.c. 0x8010D860 is
       # 16-aligned and the language changes there, so it is the seam; whether
       # the lower part is one object or several cannot be told (no fill inside
       # it, every seam FLUSH) and it is carved as one.
@@ -1122,7 +1122,7 @@ segments:
       - [0x33940, c, game/savegame]
       # [0x80133900, 0x80133E60), 1376 bytes, SIX functions, all -O2: the
       # actor animation player, the last of the old main2z blob, now C
-      # (src/code_80133900.c).
+      # (src/game/anim.c).
       #
       # THIS BOUNDARY IS NOT PROVED. That the six functions are ONE object is
       # a reading, staged so that the C can be linked; it is not a carve the
@@ -1130,7 +1130,7 @@ segments:
       #
       # What IS proved: the head 0x80133900 (FILL, "D.dll/  " in the seam
       # segment above) and the end 0x80133E60 (optimisation level, see
-      # code_80133E60 below). What is not: whether a second object starts
+      # input.c below). What is not: whether a second object starts
       # between them. Rodata says two "$Revision:" runs sit here:
       #
       #   * run 15 is the 0x3940-byte localised UI string table and NO %hi/%lo
@@ -1231,8 +1231,8 @@ segments:
       #   3. upper seam, PAD: two zero words at 0x80139D68 and 0x80139D6C,
       #      after func_80139D14's jr $ra at 0x80139D64 -- two words, so not a
       #      single delay slot. check_boundaries.py already reports
-      #      code_80139D70 as PAD, proof.
-      #   4. upper seam, OPTIMISATION LEVEL: code_80139D70's object above is
+      #      main.c as PAD, proof.
+      #   4. upper seam, OPTIMISATION LEVEL: main.c's object above is
       #      -O0, 26 $fp frames starting at 0x80139D78, the third instruction
       #      of func_80139D70.
       #
@@ -1262,11 +1262,11 @@ segments:
       # 0x80105D60, literals 0x80105D84..0x80105F20) and in NO other run --
       # 26 references, zero exceptions, spanning instructions
       # 0x8013FCAC..0x80142524, i.e. the full width of the text. Run 18 is
-      # code_80139D70's and run 20 is code_801425D0's, both already declared.
+      # main.c's and run 20 is draw.c's, both already declared.
       #
       # BOTH SEAMS were already established and are not newly claimed here:
       # the 8-byte record at 0x8013FBB8 below, and above, the OPT-LEVEL seam
-      # that code_801425D0's comment derives -- every function from 0x8013FBC0
+      # that draw.c's comment derives -- every function from 0x8013FBC0
       # to 0x801425C8 builds an $fp frame (-O0) and not one function from
       # 0x801425D0 up does (-O2). What is new is only that the text between
       # them is now a TU.
@@ -1289,7 +1289,7 @@ segments:
       # setup at 0x801420EC. notes/MAIN_CARVE.md warns about exactly this and
       # it fires here.
       #
-      # RODATA: run 19 is claimed, [0x6D84, .rodata, code_8013FBC0] above.
+      # RODATA: run 19 is claimed, [0x6D84, .rodata, jalloc.c] above.
       # An earlier version of this comment said func_80141874 dispatches a
       # switch through `jr $reg` at 0x80141A70; that word is `j 0x80141938`
       # and the object has no jump table.
@@ -1304,7 +1304,7 @@ segments:
       #     0x801425C8 that splat calls "func_801425C8" are the .text alignment
       #     padding that puts the next object on a 16-byte boundary; they stay
       #     in main1b.
-      #   * Upper seam: the already-established code_80145680 object. The last
+      #   * Upper seam: the already-established text.c object. The last
       #     function ends at 0x80145674 and the 12 bytes to 0x80145680 are
       #     again 16-byte alignment padding, so the seam is real.
       #   * Rodata check: the 12 functions reference 0x80105F74-0x801060E0 and
@@ -1324,7 +1324,7 @@ segments:
       # 0x80106160, literals 0x80106184..0x80106430) and in NO other run --
       # 168 references, zero exceptions. Run 21 (pair 0x801060F0) is
       # referenced only from 0x8014570C..0x80146A60, i.e. entirely inside
-      # code_80145680 below; run 23 (pair 0x80106440) only from func_8014A5C0
+      # text.c below; run 23 (pair 0x80106440) only from func_8014A5C0
       # upwards. So this text owns exactly one run and there is nothing left
       # over on either side.
       #
@@ -1332,14 +1332,14 @@ segments:
       # delay slot at 0x80146FF0, and the twelve non-zero bytes above it pad
       # up to 0x80147000. check_boundaries.py: FILL, proof.
       #
-      # THE TAIL is the already-derived head of code_8014A5C0 (run 23). This
+      # THE TAIL is the already-derived head of screen.c (run 23). This
       # object ends FLUSH at it -- func_8014A50C's jr $ra is at 0x8014A5B8 and
       # 0x8014A5C0 is `addiu $sp,$sp,-0x30`, a prologue, with no fill between.
       # The seam is not newly claimed here; it was already declared and
       # derived from run 23's closure plus the "oo la la\n" shared literal.
       #
       # NO SPLAT MIS-SPLIT: the object is -O2 (not one `addu $fp,$sp,$zero` in
-      # the whole range, versus 13 in code_801425D0's object two objects
+      # the whole range, versus 13 in draw.c's object two objects
       # below), so the -O0 loop-epilogue trap does not apply. All 57 labels
       # spimdisasm emits are real function starts: each is preceded by
       # jr $ra + delay slot, and every one whose first basic block lacks a
@@ -1411,7 +1411,7 @@ segments:
       #     0x80150110, so func_8014FE88 is this object's last function.
       #
       # THE HEAD is record-proved: the 12-byte SN record
-      # "00000301 04000000 01000000" at 0x8014F3F4 pads code_8014A5C0 (run 23)
+      # "00000301 04000000 01000000" at 0x8014F3F4 pads screen.c (run 23)
       # up to it, carved as main2b. Runs are strictly monotonic, so there is no
       # room for an object between run 23's and run 24's.
       #
@@ -1436,9 +1436,9 @@ segments:
       # below the seam, 15 above), so the mechanism that fixed 0x80155B90 and
       # 0x8017F200 cannot be used here. (b) Fill: func_8014FE88 ends flush,
       # the lone zero word at 0x8015010C is its jr $ra's delay slot, and
-      # check_boundaries.py therefore reports SLOT for code_80150110 and will
+      # check_boundaries.py therefore reports SLOT for objbank.c and will
       # keep doing so. The three mechanisms above are what make it a proof.
-      # Full derivation in src/code_8014F400.c.
+      # Full derivation in src/game/texbank.c.
       - [0x050400, c, game/texbank]
       # RUN 25'S OBJECT, WHOLE: [0x80150110, 0x80155B84), 15 functions. Head
       # corrected from 0x8014FE88 (8 mod 16) -- see above. Upper boundary
@@ -1470,7 +1470,7 @@ segments:
       #    once at the head of every one of that object's 15 functions -- and
       #    NOT ONCE in [0x80155B90, 0x8015C350). A different optimisation
       #    level cannot be the same translation unit. This is the same
-      #    mechanism that fixed code_8017F25C's head, on a different seam.
+      #    mechanism that fixed sched.c's head, on a different seam.
       #
       # 3. THE RCSID PARTITION. Every %hi/%lo pair in .text
       #    0x8014F400-0x8015C350, parsed from the ROM (not from asm/*.s --
@@ -1487,7 +1487,7 @@ segments:
       # anywhere in [0x80155B90, 0x8015C350), no function in the range
       # references a second run, and no label in it lacks a jr $ra.
       #
-      # Its rodata is run 26, ROM 0x7EA0..0x81B4, the ".rodata, code_80155B90"
+      # Its rodata is run 26, ROM 0x7EA0..0x81B4, the ".rodata, collide.c"
       # subsegment above.
       - [0x056B90, c, game/collide]
       # New object, head of run 27's TU. Derived from two oracles that were not
@@ -1503,7 +1503,7 @@ segments:
       # halves are adjacent and neither owns a .rodata subsegment, but a
       # function compiled with the wrong object's declarations is the exact
       # failure mode that makes a correct source spelling impossible. The
-      # converse trap is just as real: D_8028D9C0 in code_8014A5C0 looked like
+      # converse trap is just as real: D_8028D9C0 in screen.c looked like
       # two declarations in two objects for exactly this reason and was one
       # declaration plus __inline -- see notes/TU_MAP.md for both halves.
       # --- main1d, vram 0x8015C924-0x8017F25C: CARVED -----------------------
@@ -1522,7 +1522,7 @@ segments:
       # start, and every one of those carries fill.
       #
       # Run 27's object is [0x8015C350, 0x80162BE0) -- which is the extent
-      # code_8015C350's own header already declared while carving only its
+      # actor.c's own header already declared while carving only its
       # first six functions. This extends that segment over the remaining 30
       # functions of its own object. Its trailing fill goes to main1d1 because
       # splat silently DROPS a trailing data symbol at the end of a `c`
@@ -1638,7 +1638,7 @@ segments:
       # exactly:
       #
       #  (a) the rcsid stamp oracle. notes/TU_MAP.md's stamps 37..50 are the
-      #      fourteen $Revision: runs between code_80188F90's (run 36) and the
+      #      fourteen $Revision: runs between light.c's (run 36) and the
       #      first library rodata. Each run's FIRST literal is pair + 0x24, and
       #      for all fourteen that address is referenced by the first function
       #      of the block below. Reference closure is exact in both directions:
@@ -1693,7 +1693,7 @@ segments:
       # 43-entry table of its handlers. It was not compiled by the game's
       # compiler: its moves are `or rd,rs,$zero` 357 times and `addu` twice,
       # where every other byte of .text has `addu` (7,291 in the game's
-      # objects, 1,225 in the SDK's, 164 in code_8010C920) and never `or`;
+      # objects, 1,225 in the SDK's, 164 in libsn.c) and never `or`;
       # unused arguments are stored to their home slots in leaf functions
       # (`sw $a1,4($sp)` at 0x801BF800), and float<->unsigned conversions use
       # 0x4F800000. That is IDO's code. Three objects, both seams pad-proved
@@ -1708,7 +1708,7 @@ segments:
       # The three objects are built from armips source, src/rsp/*.s (the
       # Makefile's RSP rules); their .data halves are placed below, at
       # main_data_r50z. Extents come from the OSTasks the game builds
-      # (code_80139D70.c, code_801C2C10.c), sizes from the next object:
+      # (main.c, audiomgr.c), sizes from the next object:
       #   gspF3DEX_fifo  F3DEX 1.21, fifo        0x801BC710  0x1430 bytes
       #   gspSprite2D    Sprite2D 2.0H, XBUS     0x801BDB40   0xEA0
       #   aspMain        the SDK audio ucode     0x801BE9E0   0xE20
@@ -2173,7 +2173,7 @@ segments:
       - [0xCC240, c, libaudio/heapinit]
       # libaudio's heapalloc.c: alHeapDBAlloc alone, vram 0x801CB280-0x801CB2C8
       # (ROM 0xCC280-0xCC2C8). Both seams are real pads -- 12 bytes below and 8
-      # above (src/copy.c sits over it).
+      # above (src/libaudio/copy.c sits over it).
       # The body says something about Glover's build: the first two arguments
       # (file, line) are never touched, hp->count is never bumped and no
       # per-block header is reserved, so libaudio was compiled with _DEBUG OFF
@@ -2181,7 +2181,7 @@ segments:
       # switches, and this is the object that shows it most plainly.
       - [0xCC280, c, libaudio/heapalloc]
       # First function decompiled to C. Carved out of the monolithic asm so it
-      # is built from src/copy.c instead. ROM 0xCC2D0..0xCC304 = vram
+      # is built from src/libaudio/copy.c instead. ROM 0xCC2D0..0xCC304 = vram
       # 0x801CB2D0, 13 instructions.
       - [0xCC2D0, c, libaudio/copy]
       # libaudio's synthesizer.c (the ALSynth), vram 0x801CB310-0x801CB9A8
@@ -2320,7 +2320,7 @@ segments:
       #    16-byte boundary between two functions is a section start, i.e. an
       #    object boundary. Validated backwards: there is not one such pad
       #    inside any of the ten TUs already carved, and the pad at
-      #    0x80139D6C ends exactly at code_80139D70's first function. Here
+      #    0x80139D6C ends exactly at main.c's first function. Here
       #    the pads are the 4 bytes at 0x801CC0CC (ending at this TU's first
       #    function) and the 12 bytes at 0x801CE2E4 (ending at the next
       #    object's first function, func_801CE2F0). Between those two there
@@ -2818,43 +2818,43 @@ segments:
       # image. Named by cc1 ("ull % base" in _Litob is a call site).
       - [0xD51A0, c, libgcc/umoddi3]
       # The three text-less objects at the bottom of .data
-      # (notes/LOW_DATA_TABLES.md): src/code_801D41D0.c, the arc-cosine
+      # (notes/LOW_DATA_TABLES.md): src/game/acostab.c, the arc-cosine
       # table, ROM 0xD51D0..0xDEE12, whose fourteen zero bytes of padding
-      # start 2 mod 4 and so are a bin in .data order; src/code_801DDE20.c,
+      # start 2 mod 4 and so are a bin in .data order; src/game/atantab.c,
       # the arc-tangent table, ROM 0xDEE20..0xE6838, eight bytes of padding;
-      # src/code_801E5840.c, the host memory map, ROM 0xE6840..0xE6888, eight
-      # bytes of padding up to code_8010E0D0's .data. Being text-less they are
+      # src/game/memmap.c, the host memory map, ROM 0xE6840..0xE6888, eight
+      # bytes of padding up to menu.c's .data. Being text-less they are
       # placed as the fillers are, hoisted in front of the next sibling with
       # text.
       - [0xD51D0, .data, game/acostab]
       - [0xDEE20, .data, game/atantab]
       - [0xE6840, .data, game/memmap]
-      # src/code_8012C2B0.c's .data, ROM 0xE86C0..0xE86C8: the LZSS output
+      # src/game/lzss.c's .data, ROM 0xE86C0..0xE86C8: the LZSS output
       # cursor and length, two zero words. Debris on both sides; the eight
       # bytes above ("p@locale") are main_data_r11d. notes/code_8012C2B0_DATA.md.
-      # src/code_8010E0D0.c's .data, ROM 0xE6890..0xE759C (behind asm/main.s's
+      # src/game/menu.c's .data, ROM 0xE6890..0xE759C (behind asm/main.s's
       # memory map at 0xE6840, in main_data), "@@8" debris above, then
-      # src/code_80110520.c's, ROM 0xE75A0..0xE75BC, an unclaimed word, then
-      # src/code_80112830.c's, ROM 0xE75C0..0xE762D, which ends with a u8 so
-      # its "amb" debris is a bin in .data order, then src/code_80114740.c's,
+      # src/game/slotsel.c's, ROM 0xE75A0..0xE75BC, an unclaimed word, then
+      # src/game/title.c's, ROM 0xE75C0..0xE762D, which ends with a u8 so
+      # its "amb" debris is a bin in .data order, then src/game/records.c's,
       # ROM 0xE7630..0xE76A4. notes/code_8010E0D0_DATA.md and the three
       # others; notes/LOWER_DATA_SEAMS.md has the seams.
       - [0xE6890, .data, game/menu]
       - [0xE75A0, .data, game/slotsel]
       - [0xE75C0, .data, game/title]
       - [0xE7630, .data, game/records]
-      # src/code_80117020.c's .data, ROM 0xE76B0..0xE76BC: three words between
+      # src/game/options.c's .data, ROM 0xE76B0..0xE76BC: three words between
       # debris ("ey_get@G$0A@" below; "f_it" above, main_data_r6d).
       # notes/code_80117020_DATA.md.
       - [0xE76B0, .data, game/options]
-      # src/code_80118B70.c's .data, ROM 0xE76C0..0xE7730, and
-      # src/code_8011AB30.c's, ROM 0xE7730..0xE7784: flush against each
+      # src/game/namescr.c's .data, ROM 0xE76C0..0xE7730, and
+      # src/game/levplat.c's, ROM 0xE7730..0xE7784: flush against each
       # other on the 16-byte boundary (no debris; the two objects' references
       # do not overlap); "streambuf_it" debris above, main_data_r8d.
       # notes/code_80118B70_DATA.md, notes/code_8011AB30_DATA.md.
       - [0xE76C0, .data, game/namescr]
       - [0xE7730, .data, game/levplat]
-      # src/code_8011C7F0.c's .data, ROM 0xE7790..0xE86A6, vram 0x801E6790..
+      # src/game/game.c's .data, ROM 0xE7790..0xE86A6, vram 0x801E6790..
       # 0x801E76A6: the best times and their defaults, the levels, the
       # worlds, the captions, the difficulties, the state record and about
       # ninety scalars. 16-aligned behind "streambuf_it" debris (in
@@ -2864,45 +2864,45 @@ segments:
       # in .data order, as main_rdata1b_r12z is in .rodata.
       # notes/code_8011C7F0_DATA.md.
       - [0xE7790, .data, game/game]
-      # src/code_8012ACC0.c's .data, ROM 0xE86B0..0xE86B4: one pointer,
+      # src/game/cameo.c's .data, ROM 0xE86B0..0xE86B4: one pointer,
       # between debris ("AEXW4eve" below, "@@Z?_Clocpt" above, main_data_r10d).
       # notes/code_8012ACC0_DATA.md.
       - [0xE86B0, .data, game/cameo]
       - [0xE86C0, .data, game/lzss]
-      # src/code_8012C5E0.c's .data, ROM 0xE86D0..0xE874C: debris on both
+      # src/game/levelcode.c's .data, ROM 0xE86D0..0xE874C: debris on both
       # sides ("p@locale" below, "ng@G" above, main_data_r12d).
       # notes/code_8012C5E0_DATA.md.
       - [0xE86D0, .data, game/levelcode]
-      # src/code_801326F0.c's .data, ROM 0xE8750..0xE8754: D_801E7750, one
+      # src/game/audioinit.c's .data, ROM 0xE8750..0xE8754: D_801E7750, one
       # s32. 16-aligned; the twelve bytes behind it ("har_traits@G") are
       # linker debris, main_data_r13d.
       - [0xE8750, .data, game/audioinit]
-      # src/code_801E7760.c, the sound effects' streams and tables, a
+      # src/game/sfxdata.c, the sound effects' streams and tables, a
       # text-less object: ROM 0xE8760..0xEB9D4, vram 0x801E7760..0x801EA9D4.
       # Debris on both sides (twelve bytes each), so its own object; see
       # that file and notes/code_801E7760_DATA.md. The twelve bytes above it
       # ("V?$allocator") are main_data_r14d.
       - [0xE8760, .data, game/sfxdata]
-      # src/code_80132940.c's .data, ROM 0xEB9E0..0xEBB30, vram
+      # src/game/savegame.c's .data, ROM 0xEB9E0..0xEBB30, vram
       # 0x801EA9E0..0x801EAB30: the save layer's persistent state (the EEPROM
       # flag, the high scores and their defaults, the save slots and their
       # default, the slot in play, the command count, the signature flag and
       # pointer). 16-aligned below, behind twelve bytes of linker debris
-      # ("V?$allocator"); flush against code_801EAB30's above.
+      # ("V?$allocator"); flush against messages.c's above.
       # notes/code_80132940_DATA.md.
       - [0xEB9E0, .data, game/savegame]
-      # src/code_801EAB30.c's .data, ROM 0xEBB30..0xED740, vram
+      # src/game/messages.c's .data, ROM 0xEBB30..0xED740, vram
       # 0x801EAB30..0x801EC740: the message tables (pointers into run 15)
       # and Mr Tip's three hint tables, nineteen + four definitions, 0x1C10
-      # bytes, flush against code_80133E60's .data above and 16-aligned
-      # behind code_80132940's last word (D_801EAB2C) below. The object has
+      # bytes, flush against input.c's .data above and 16-aligned
+      # behind savegame.c's last word (D_801EAB2C) below. The object has
       # no text and so no `c` subsegment: splat treats this as an implied C
       # file, and the link places it the way it places a filler -- in list
       # order, hoisted with main_data to just in front of the next sibling
-      # with text (code_80133E60's). Measured in build/glover.map: main_data,
-      # then this object, then code_80133E60. notes/code_801EAB30_DATA.md.
+      # with text (input.c's). Measured in build/glover.map: main_data,
+      # then this object, then input.c. notes/code_801EAB30_DATA.md.
       - [0xEBB30, .data, game/messages]
-      # src/code_80133E60.c's .data, ROM 0xED740..0xED7A0, vram
+      # src/game/input.c's .data, ROM 0xED740..0xED7A0, vram
       # 0x801EC740..0x801EC7A0: the first GAME object to define its own
       # initialised globals (twenty of them, 0x60 bytes, in the ROM's order;
       # the definitions are at the top of the .c). The extent and what each
@@ -2920,69 +2920,69 @@ segments:
       # because every object with text between the two has an empty .data.
       # main_data_r18 is the rest of the old main_data, unattributed as before.
       - [0xED740, .data, game/input]
-      # src/code_80139D70.c's .data, ROM 0xED7A0..0xED7FC: flush behind
-      # code_80133E60's, "aits..llocator" debris above it (main_data_r18).
+      # src/game/main.c's .data, ROM 0xED7A0..0xED7FC: flush behind
+      # input.c's, "aits..llocator" debris above it (main_data_r18).
       # notes/code_80139D70_DATA.md.
       - [0xED7A0, .data, game/main]
-      # src/code_801425D0.c's .data, ROM 0xED810..0xED8F4, between debris
+      # src/game/draw.c's .data, ROM 0xED810..0xED8F4, between debris
       # ("aits..llocator" below, "00V?$ostream" above, main_data_r20d).
       # notes/code_801425D0_DATA.md.
       - [0xED810, .data, game/draw]
-      # src/code_80145680.c's .data, ROM 0xED900..0xEE3C0: the two fonts
+      # src/game/text.c's .data, ROM 0xED900..0xEE3C0: the two fonts
       # (character maps, glyph offsets, Bitmap tables, FontInfo), the text
       # sprite and its settings, behind the debris "$ostream" and in front of
       # 0x801ED3C0 (notes/code_80145680_DATA.md).
       - [0xED900, .data, game/text]
-      # src/code_80147000.c's .data, ROM 0xEE3C0..0xEE3F4: the maths layer's
+      # src/game/maths.c's .data, ROM 0xEE3C0..0xEE3F4: the maths layer's
       # zero vector, identity and +Y quaternions, and the random-number
       # state, up to the debris at 0x801ED3F8 (notes/code_80147000_DATA.md).
       - [0xEE3C0, .data, game/maths]
-      # src/code_8014A5C0.c's .data, ROM 0xEE400..0xEE66C: the fog, a colour
+      # src/game/screen.c's .data, ROM 0xEE400..0xEE66C: the fog, a colour
       # table, eight render-state display lists and the HUD's settings,
       # between the debris "DD@Z..?do" and "@?$c" (notes/code_8014A5C0_DATA.md).
       - [0xEE400, .data, game/screen]
-      # src/code_80182090.c's power-up model-name table, ROM 0xF0D08..0xF0D44,
+      # src/game/landload.c's power-up model-name table, ROM 0xF0D08..0xF0D44,
       # vram 0x801EFD08..0x801EFD44: fifteen `char *` into the fourteen
       # strings at the head of that object's rodata run (0x80108BC4..
       # 0x80108C6C). The owner is read off the strings, which sit directly
       # behind run 35's "$Revision:" pair in reverse table order -- where and
       # how cc1 writes the strings of a file-scope initialiser -- although the
-      # code that indexes the table is code_8018B310's. Only the table is
+      # code that indexes the table is collect.c's. Only the table is
       # claimed: the s16 behind it (0x801EFD44, which this object does use)
       # ends 2 mod 4 and is followed by the linker's unzeroed fill up to
       # 0x801EFD50, and a `data` filler cannot start off a word boundary, so
       # it stays in main_data_r18b with the words below the table that nothing
-      # here defines. The chain works as code_80133E60's does: a `.data`
+      # here defines. The chain works as input.c's does: a `.data`
       # sibling is emitted at its `c` subsegment's TEXT position and a `data`
       # filler is hoisted in front of the next sibling, and every object with
-      # text between code_80133E60, code_80182090, code_80191120 and gu/rotate
+      # text between input.c, landload.c, nme.c and gu/rotate
       # has an empty .data.
-      # Three one-object blocks below code_80182090's, each starting on a
+      # Three one-object blocks below landload.c's, each starting on a
       # 16-byte boundary after fill (notes/DATA_HIGH_EXTENTS.md):
-      # code_80179810's axis order and margin, code_8017F25C's counters,
-      # code_80180A80's debug-camera words. 0x801EFCA0, one byte two objects
+      # platform.c's axis order and margin, sched.c's counters,
+      # debug.c's debug-camera words. 0x801EFCA0, one byte two objects
       # use, ends off a word boundary in front of fill and stays in
       # main_data_r33z.
-      # code_80150110's .data: the one word at 0x801ED670, fenced by fill on
+      # objbank.c's .data: the one word at 0x801ED670, fenced by fill on
       # both sides (notes/DATA_HIGH_EXTENTS.md).
       - [0xEE670, .data, game/objbank]
-      # src/code_80155B90.c's .data, ROM 0xEE680..0xEE8E4: between two runs of
+      # src/game/collide.c's .data, ROM 0xEE680..0xEE8E4: between two runs of
       # linker fill, owner by position (notes/DATA_HIGH_EXTENTS.md).
       - [0xEE680, .data, game/collide]
-      # src/code_8015C350.c's .data, ROM 0xEE8F0..0xEFB6C: the actor
+      # src/game/actor.c's .data, ROM 0xEE8F0..0xEFB6C: the actor
       # behaviours and three words, between two runs of linker fill; owner by
       # position only (notes/DATA_HIGH_EXTENTS.md).
       - [0xEE8F0, .data, game/actor]
-      # code_80162BE0's .data, ROM 0xEFB70..0xEFBC8, vram
+      # camera.c's .data, ROM 0xEFB70..0xEFBC8, vram
       # 0x801EEB70..0x801EEBC8: the camera's state and zoom tables
       # (notes/DATA_HIGH_EXTENTS.md). Fenced by fill on both sides; its last
       # two bytes end off a word boundary and stay in main_data_r28z.
       - [0xEFB70, .data, game/camera]
-      # code_80165340's .data, ROM 0xEFBD0..0xF047C, vram
+      # player.c's .data, ROM 0xEFBD0..0xF047C, vram
       # 0x801EEBD0..0x801EF47C: the player's tuning and the 45x45 state
       # transition table (notes/DATA_HIGH_EXTENTS.md). Fill on both sides.
       - [0xEFBD0, .data, game/player]
-      # code_801779C0's .data, ROM 0xF0480..0xF0C74, vram
+      # sound.c's .data, ROM 0xF0480..0xF0C74, vram
       # 0x801EF480..0x801EFC74: the positioned-sound range, the cue state and
       # the two cue tables (notes/DATA_HIGH_EXTENTS.md). The fill behind it
       # ("nip@H@@H@Z.?") stays in main_data_r30z.
@@ -2990,19 +2990,19 @@ segments:
       - [0xF0C80, .data, game/platform]
       - [0xF0C90, .data, game/sched]
       - [0xF0CB0, .data, game/debug]
-      # code_80182090's block starts directly behind code_80180A80's, with
+      # landload.c's block starts directly behind debug.c's, with
       # no fill between: the three Vec3f and the level-state words in front
       # of its model-name table are its own (notes/DATA_HIGH_EXTENTS.md).
       - [0xF0CC0, .data, game/landload]
-      # Three one-object blocks between code_80182090's and code_80191120's,
+      # Three one-object blocks between landload.c's and nme.c's,
       # each after fill and on a 16-byte boundary (notes/DATA_HIGH_EXTENTS.md):
-      # code_80188F90's counter, code_8018B310's garib tables (its last s16,
+      # light.c's counter, collect.c's garib tables (its last s16,
       # 0x801EFDB8, ends off a word boundary in front of fill and stays in
-      # main_data_r39z) and code_8018E380's reach.
+      # main_data_r39z) and spike.c's reach.
       - [0xF0D50, .data, game/light]
       - [0xF0D60, .data, game/collect]
       - [0xF0DC0, .data, game/spike]
-      # src/code_80191120.c's enemy model-name table, ROM 0xF10A8..0xF1194,
+      # src/game/nme.c's enemy model-name table, ROM 0xF10A8..0xF1194,
       # vram 0x801F00A8..0x801F0194: 59 `u8 *` into the 53 strings at the head
       # of that object's rodata run (0x80109A74..0x80109D04), again in reverse
       # table order directly behind the pair. The object's .data is the
@@ -3010,42 +3010,42 @@ segments:
       # the 59 enemy-type records ahead of the names, and four words behind
       # them (notes/DATA_HIGH_EXTENTS.md); ROM 0xF0DD0..0xF11A4.
       - [0xF0DD0, .data, game/nme]
-      # src/code_8019A990.c's .data, ROM 0xF11B0..0xF1228, vram
+      # src/game/nmetype.c's .data, ROM 0xF11B0..0xF1228, vram
       # 0x801F01B0..0x801F0228 (notes/DATA_HIGH_EXTENTS.md). Its last
       # variable, the s16[3] at 0x801F0228, ends off a word boundary in front
       # of two bytes of fill, so it stays in main_data_r41z.
       - [0xF11B0, .data, game/nmetype]
-      # src/code_801A6820.c's .data, ROM 0xF1230..0xF1278, vram
+      # src/game/shadow.c's .data, ROM 0xF1230..0xF1278, vram
       # 0x801F0230..0x801F0278: a halfword and the shadow quad D_801F0238
       # (notes/DATA_HIGH_EXTENTS.md). Its two bytes at 0x801F0278 end off a
       # word boundary in front of fill and stay in main_data_r43z.
       - [0xF1230, .data, game/shadow]
-      # src/code_801A8E30.c's .data, ROM 0xF1280..0xF2A88, vram
+      # src/game/bullet.c's .data, ROM 0xF1280..0xF2A88, vram
       # 0x801F0280..0x801F1A88: the bullets' sprite descriptions, the thirty
       # bullet kinds, the palette and the tuning words
       # (notes/DATA_HIGH_EXTENTS.md). The unreferenced 0.008f and the fill
       # "    " behind it stay in main_data_r45z.
       - [0xF1280, .data, game/bullet]
-      # src/code_801AE510.c's .data, ROM 0xF2A90..0xF2AF8, vram
+      # src/game/ball.c's .data, ROM 0xF2A90..0xF2AF8, vram
       # 0x801F1A90..0x801F1AF8 (notes/DATA_HIGH_EXTENTS.md). Behind it a zero
       # word and the fill word 400030C0 stay in main_data_r46z.
       - [0xF2A90, .data, game/ball]
-      # src/code_801B4010.c's .data, ROM 0xF2B00..0xF2B18, vram
+      # src/game/water.c's .data, ROM 0xF2B00..0xF2B18, vram
       # 0x801F1B00..0x801F1B18 (notes/DATA_HIGH_EXTENTS.md). The eight bytes
       # behind it read as fill.
       - [0xF2B00, .data, game/water]
-      # src/code_801B6370.c's .data, ROM 0xF2B20..0xF30E4, vram
+      # src/game/particle.c's .data, ROM 0xF2B20..0xF30E4, vram
       # 0x801F1B20..0x801F20E4: the particle system's switch and its three
       # tables (notes/DATA_HIGH_EXTENTS.md). The twelve bytes behind it,
       # zeros and the fill word 00004010, stay in main_data_r48z.
       - [0xF2B20, .data, game/particle]
-      # src/code_801B7B40.c's .data, ROM 0xF30F0..0xF3180, vram
+      # src/game/worldobj.c's .data, ROM 0xF30F0..0xF3180, vram
       # 0x801F20F0..0x801F2180 (notes/DATA_HIGH_EXTENTS.md). The byte at
       # 0x801F2180 (D_801F2180) is the object's too but stays in the filler
       # behind it: the fifteen bytes after it are not, and a `data` filler
       # cannot start off a word boundary.
       - [0xF30F0, .data, game/worldobj]
-      # src/code_801BB710.c's .data, ROM 0xF3190..0xF363C, vram
+      # src/game/cheat.c's .data, ROM 0xF3190..0xF363C, vram
       # 0x801F2190..0x801F263C: the cheat-code state and the 26-record code
       # table. Extent and evidence: notes/DATA_HIGH_EXTENTS.md. The word in
       # front (0x801F218C) and the one behind (0x801F263C) read as linker
@@ -3055,8 +3055,8 @@ segments:
       # The microcodes' DMEM data (notes/MICROCODE.md), each the .data half
       # of the object whose text is placed at 0x801BC710 up: gspF3DEX_fifo
       # 0x801F2640 and gspSprite2D 0x801F2E40, 0x800 bytes each (the game's
-      # gfx tasks pass ucode_data_size 0x800, code_80139D70.c), and aspMain
-      # 0x801F3E00, 0x2C0 bytes up to code_801BF800's table. The 0x7C0 zero
+      # gfx tasks pass ucode_data_size 0x800, main.c), and aspMain
+      # 0x801F3E00, 0x2C0 bytes up to sequencer.c's table. The 0x7C0 zero
       # bytes 0x801F3640..0x801F3E00 between the second and third are not
       # shown to belong to either (notes/LINKER_FILL.md): they are the
       # piece .unowned.801F3640 in src/sn/linker_debris.s.
@@ -3064,10 +3064,10 @@ segments:
       - { start: 0xF3E40, type: o, name: rsp/gspSprite2D, section: .data }
       - { start: 0xF4E00, type: o, name: rsp/aspMain, section: .data }
       # The IDO audio objects' .data (notes/IDO_AUDIO.md). Below 0x801F40C0
-      # is the audio microcode's data (code_801C2C10 passes 0x801F3E00 as
-      # the task's ucode_data); from there, in text order: code_801BF800's
-      # 43-entry handler table (0xAC bytes, padded to 16), code_801C2C10's
-      # six words of state, code_801C3710's effect settings up to gu/rotate.c.
+      # is the audio microcode's data (audiomgr.c passes 0x801F3E00 as
+      # the task's ucode_data); from there, in text order: sequencer.c's
+      # 43-entry handler table (0xAC bytes, padded to 16), audiomgr.c's
+      # six words of state, synth.c's effect settings up to gu/rotate.c.
       - [0xF50C0, .data, audio/sequencer]
       - [0xF5170, .data, audio/audiomgr]
       - [0xF5190, .data, audio/synth]
@@ -3249,7 +3249,7 @@ segments:
       - { start: 0xF6680, type: bss,  vram: 0x801F5680, name: main_bss }
       # The four front-end objects' .bss (notes/code_8010E0D0_DATA.md and
       # its three neighbours'). The 16 bytes at 0x801F6030 in front of the
-      # first (D_801F6030, which only code_80139D70 uses) stay in main_bss with
+      # first (D_801F6030, which only main.c uses) stay in main_bss with
       # asm/main.s's boot stack; the stretches between the objects, which
       # nothing references, are fillers.
       - { start: 0xF6680, type: .bss, vram: 0x801F6040, name: game/menu }
@@ -3260,9 +3260,9 @@ segments:
       - { start: 0xF6680, type: bss,  vram: 0x801F6C8C, name: main_bss_r4 }
       - { start: 0xF6680, type: .bss, vram: 0x801F6C90, name: game/records }
       - { start: 0xF6680, type: bss,  vram: 0x801F6DB4, name: main_bss_r5 }
-      # src/code_80117020.c's .bss, vram 0x801F6DC0..0x801F7D2C (four ObjB
-      # blocks); src/code_80118B70.c's one word at 0x801F7D34 (the four bytes
-      # in front of it are not claimed); src/code_8011AB30.c's, vram
+      # src/game/options.c's .bss, vram 0x801F6DC0..0x801F7D2C (four ObjB
+      # blocks); src/game/namescr.c's one word at 0x801F7D34 (the four bytes
+      # in front of it are not claimed); src/game/levplat.c's, vram
       # 0x801F7D40..0x801F7D8C. The gaps are the fillers between.
       - { start: 0xF6680, type: .bss, vram: 0x801F6DC0, name: game/options }
       - { start: 0xF6680, type: bss,  vram: 0x801F7D2C, name: main_bss_r6 }
@@ -3270,40 +3270,40 @@ segments:
       - { start: 0xF6680, type: bss,  vram: 0x801F7D38, name: main_bss_r7 }
       - { start: 0xF6680, type: .bss, vram: 0x801F7D40, name: game/levplat }
       - { start: 0xF6680, type: bss,  vram: 0x801F7D8C, name: main_bss_r8 }
-      # src/code_8011C7F0.c's .bss, vram 0x801F7D90..0x801F95BC, 16-aligned
-      # behind code_8011AB30's last referenced word (0x801F7D88); its end is
-      # the 16-aligned start of code_8012ACC0's less four bytes, which stay
+      # src/game/game.c's .bss, vram 0x801F7D90..0x801F95BC, 16-aligned
+      # behind levplat.c's last referenced word (0x801F7D88); its end is
+      # the 16-aligned start of cameo.c's less four bytes, which stay
       # in main_bss_r9. notes/code_8011C7F0_DATA.md.
       - { start: 0xF6680, type: .bss, vram: 0x801F7D90, name: game/game }
       - { start: 0xF6680, type: bss,  vram: 0x801F95BC, name: main_bss_r9 }
-      # src/code_8012ACC0.c's .bss, vram 0x801F95C0..0x801F968C, 16-aligned
-      # behind code_8011C7F0's last object (an ObjB ending 0x801F95BC); the
+      # src/game/cameo.c's .bss, vram 0x801F95C0..0x801F968C, 16-aligned
+      # behind game.c's last object (an ObjB ending 0x801F95BC); the
       # four bytes above it are main_bss_r10. notes/code_8012ACC0_DATA.md.
       - { start: 0xF6680, type: .bss, vram: 0x801F95C0, name: game/cameo }
       - { start: 0xF6680, type: bss,  vram: 0x801F968C, name: main_bss_r10 }
-      # src/code_8012C2B0.c's .bss, vram 0x801F9690..0x801FA692: the 4 KB
+      # src/game/lzss.c's .bss, vram 0x801F9690..0x801FA692: the 4 KB
       # window and its index. 16-aligned below; the fourteen bytes above it
-      # up to code_8012C5E0's first, 0x801FA6A0, are main_bss_r11.
+      # up to levelcode.c's first, 0x801FA6A0, are main_bss_r11.
       - { start: 0xF6680, type: .bss, vram: 0x801F9690, name: game/lzss }
       - { start: 0xF6680, type: bss,  vram: 0x801FA692, name: main_bss_r11 }
-      # src/code_8012C5E0.c's .bss, vram 0x801FA6A0..0x801FA93C, 16-aligned;
-      # the four unreferenced bytes above it up to code_801326F0's are
+      # src/game/levelcode.c's .bss, vram 0x801FA6A0..0x801FA93C, 16-aligned;
+      # the four unreferenced bytes above it up to audioinit.c's are
       # main_bss_r12. notes/code_8012C5E0_DATA.md.
       - { start: 0xF6680, type: .bss, vram: 0x801FA6A0, name: game/levelcode }
       - { start: 0xF6680, type: bss,  vram: 0x801FA93C, name: main_bss_r12 }
-      # src/code_801326F0.c's .bss, vram 0x801FA940..0x801FA988: the
+      # src/game/audioinit.c's .bss, vram 0x801FA940..0x801FA988: the
       # AudioConfig it fills. 16-aligned behind four unreferenced bytes (left
       # in main_bss); the 0x20 unreferenced bytes above it are main_bss_r13.
       - { start: 0xF6680, type: .bss, vram: 0x801FA940, name: game/audioinit }
       - { start: 0xF6680, type: bss,  vram: 0x801FA988, name: main_bss_r13 }
-      # src/code_80132940.c's .bss, vram 0x801FA9A8..0x801FA9D8: the
+      # src/game/savegame.c's .bss, vram 0x801FA9A8..0x801FA9D8: the
       # initials, the command queue and the eight checksums, one list on the
       # .lcomm ladder (COMM_IN_ORDER). It starts 8 mod 16; the 0x20 bytes
       # below it that nothing references are main_bss_r13, as are the
       # eight above it (main_bss_r14). notes/code_80132940_DATA.md.
       - { start: 0xF6680, type: .bss, vram: 0x801FA9A8, name: game/savegame }
       - { start: 0xF6680, type: bss,  vram: 0x801FA9D8, name: main_bss_r14 }
-      # src/code_80133E60.c's .bss, vram 0x801FA9E0..0x801FB298 (0x8B8): the
+      # src/game/input.c's .bss, vram 0x801FA9E0..0x801FB298 (0x8B8): the
       # first GAME object to define its own uninitialised globals, fourteen of
       # them, among them the controller state Pad190 D_801FAA90[5] that
       # twenty objects use. Extent and evidence:
@@ -3322,14 +3322,14 @@ segments:
       # (splat writes its labels at absolute addresses inside a .space run).
       - { start: 0xF6680, type: .bss, vram: 0x801FA9E0, name: game/input }
       - { start: 0xF6680, type: bss,  vram: 0x801FB298, name: main_bss_r18 }
-      # src/code_801B6370.c's .bss, vram 0x8029FA80..0x802AA700: the
+      # src/game/particle.c's .bss, vram 0x8029FA80..0x802AA700: the
       # particles' ActBeh records and the pool of 120 particles
-      # (notes/DATA_HIGH_EXTENTS.md). Flush against code_801B7B40's block,
+      # (notes/DATA_HIGH_EXTENTS.md). Flush against worldobj.c's block,
       # which is still in the filler behind it.
       # Three lower upper-objects' .bss (notes/DATA_HIGH_EXTENTS.md):
-      # code_8014F400's tables, code_80150110's object banks (the eight
+      # texbank.c's tables, objbank.c's object banks (the eight
       # unreferenced bytes in front, from its block's start at 0x8028F820,
-      # stay in the filler), code_80155B90's collision state.
+      # stay in the filler), collide.c's collision state.
       - { start: 0xF6680, type: .bss, vram: 0x8028F780, name: game/texbank }
       - { start: 0xF6680, type: bss,  vram: 0x8028F818, name: main_bss_r24z }
       - { start: 0xF6680, type: .bss, vram: 0x8028F828, name: game/objbank }
@@ -3337,47 +3337,47 @@ segments:
       - { start: 0xF6680, type: .bss, vram: 0x8028F880, name: game/collide }
       - { start: 0xF6680, type: bss,  vram: 0x8028F8D4, name: main_bss_r26z }
       # The camera's and the player's records (notes/DATA_HIGH_EXTENTS.md):
-      # src/code_80162BE0.c's .bss, 0x8028F8E0..0x8028FB9C, and
-      # src/code_80165340.c's, 0x8028FBA0..0x802903BC.
+      # src/game/camera.c's .bss, 0x8028F8E0..0x8028FB9C, and
+      # src/game/player.c's, 0x8028FBA0..0x802903BC.
       - { start: 0xF6680, type: .bss, vram: 0x8028F8E0, name: game/camera }
       - { start: 0xF6680, type: bss,  vram: 0x8028FB9C, name: main_bss_r28z }
       - { start: 0xF6680, type: .bss, vram: 0x8028FBA0, name: game/player }
       - { start: 0xF6680, type: bss,  vram: 0x802903BC, name: main_bss_r29z }
-      # src/code_801779C0.c's .bss, vram 0x802903C0..0x8029042C: the sound
+      # src/game/sound.c's .bss, vram 0x802903C0..0x8029042C: the sound
       # list, the music state (notes/DATA_HIGH_EXTENTS.md).
       - { start: 0xF6680, type: .bss, vram: 0x802903C0, name: game/sound }
       - { start: 0xF6680, type: bss,  vram: 0x8029042C, name: main_bss_r30z }
-      # src/code_80179810.c's .bss, vram 0x80290430..0x80290654: the rope
+      # src/game/platform.c's .bss, vram 0x80290430..0x80290654: the rope
       # table and the platform list (notes/DATA_HIGH_EXTENTS.md).
       - { start: 0xF6680, type: .bss, vram: 0x80290430, name: game/platform }
       - { start: 0xF6680, type: bss,  vram: 0x80290654, name: main_bss_r31z }
-      # src/code_8017F25C.c's .bss from 0x80292C10: a byte, the mode record
+      # src/game/sched.c's .bss from 0x80292C10: a byte, the mode record
       # and two thread stacks, to 0x80296C30 (notes/DATA_HIGH_EXTENTS.md).
       # The third stack below 0x80292C10 and the word at 0x80296C30 stay in
       # the fillers.
       - { start: 0xF6680, type: .bss, vram: 0x80292C10, name: game/sched }
       - { start: 0xF6680, type: bss,  vram: 0x80296C30, name: main_bss_r33z }
-      # src/code_801802E0.c's .bss, vram 0x80296C60..0x802978E0: the two
+      # src/game/prof.c's .bss, vram 0x80296C60..0x802978E0: the two
       # profiler tables (notes/DATA_HIGH_EXTENTS.md). D_80296C30 in front
       # stays in main_bss_r33z.
       - { start: 0xF6680, type: .bss, vram: 0x80296C60, name: game/prof }
       - { start: 0xF6680, type: bss,  vram: 0x802978E0, name: main_bss_r34z }
-      # src/code_80180A80.c's .bss, vram 0x802978E8..0x80297BF4: the title
+      # src/game/debug.c's .bss, vram 0x802978E8..0x80297BF4: the title
       # camera, pictures, three actors, the cheat switches; owner by position
       # (notes/DATA_HIGH_EXTENTS.md).
       - { start: 0xF6680, type: .bss, vram: 0x802978E8, name: game/debug }
       - { start: 0xF6680, type: bss,  vram: 0x80297BF4, name: main_bss_r34a }
-      # src/code_80182090.c's .bss, vram 0x80297C00..0x80297C24
+      # src/game/landload.c's .bss, vram 0x80297C00..0x80297C24
       # (notes/DATA_HIGH_EXTENTS.md).
       - { start: 0xF6680, type: .bss, vram: 0x80297C00, name: game/landload }
       - { start: 0xF6680, type: bss,  vram: 0x80297C24, name: main_bss_r35z }
-      # src/code_80188F90.c's .bss, vram 0x80297C30..0x80299208: lights and
+      # src/game/light.c's .bss, vram 0x80297C30..0x80299208: lights and
       # requests (notes/DATA_HIGH_EXTENTS.md).
       - { start: 0xF6680, type: .bss, vram: 0x80297C30, name: game/light }
       - { start: 0xF6680, type: bss,  vram: 0x80299208, name: main_bss_r36z }
       # Four list-head objects (notes/DATA_HIGH_EXTENTS.md):
-      # code_8018A9D0's wind list, code_8018B310's collectibles and garibs,
-      # code_8018E380's spike list, code_8018E660's puzzles. ListJ
+      # wind.c's wind list, collect.c's collectibles and garibs,
+      # spike.c's spike list, puzzle.c's puzzles. ListJ
       # (0x80299250), between the first two, is neither's by reference and
       # stays in a filler, as do the gaps between the blocks.
       - { start: 0xF6680, type: .bss, vram: 0x80299210, name: game/wind }
@@ -3388,31 +3388,31 @@ segments:
       - { start: 0xF6680, type: bss,  vram: 0x80299498, name: main_bss_r39z }
       - { start: 0xF6680, type: .bss, vram: 0x802994A0, name: game/puzzle }
       - { start: 0xF6680, type: bss,  vram: 0x80299698, name: main_bss_r40z }
-      # src/code_80191120.c's .bss, vram 0x802996A8..0x8029F0E8: one byte per
+      # src/game/nme.c's .bss, vram 0x802996A8..0x8029F0E8: one byte per
       # enemy model, a pointer and the thirty enemies
       # (notes/DATA_HIGH_EXTENTS.md).
       - { start: 0xF6680, type: .bss, vram: 0x802996A8, name: game/nme }
       - { start: 0xF6680, type: bss,  vram: 0x8029F0E8, name: main_bss_r41z }
-      # src/code_80197360.c's .bss: the word at 0x8029F100, on a 16-byte
-      # boundary between the enemies and code_8019A990's words.
+      # src/game/nmeai.c's .bss: the word at 0x8029F100, on a 16-byte
+      # boundary between the enemies and nmetype.c's words.
       - { start: 0xF6680, type: .bss, vram: 0x8029F100, name: game/nmeai }
       - { start: 0xF6680, type: bss,  vram: 0x8029F104, name: main_bss_r42z }
-      # src/code_8019A990.c's .bss, vram 0x8029F110..0x8029F164, one static
+      # src/game/nmetype.c's .bss, vram 0x8029F110..0x8029F164, one static
       # among them (notes/DATA_HIGH_EXTENTS.md).
       - { start: 0xF6680, type: .bss, vram: 0x8029F110, name: game/nmetype }
       - { start: 0xF6680, type: bss,  vram: 0x8029F164, name: main_bss_r43a }
-      # src/code_801A6820.c's .bss, the footprint list [0x8029F170,
-      # 0x8029F204), and src/code_801A8E30.c's, the bullet list [0x8029F210,
+      # src/game/shadow.c's .bss, the footprint list [0x8029F170,
+      # 0x8029F204), and src/game/bullet.c's, the bullet list [0x8029F210,
       # 0x8029F398) (notes/DATA_HIGH_EXTENTS.md). What lies between them and
-      # above the second (0x8029F398.., read by code_80165340 and
-      # code_8018B310, then code_801AE510's block) stays in the fillers.
+      # above the second (0x8029F398.., read by player.c and
+      # collect.c, then ball.c's block) stays in the fillers.
       - { start: 0xF6680, type: .bss, vram: 0x8029F170, name: game/shadow }
       - { start: 0xF6680, type: bss,  vram: 0x8029F204, name: main_bss_r43z }
       - { start: 0xF6680, type: .bss, vram: 0x8029F210, name: game/bullet }
       - { start: 0xF6680, type: bss,  vram: 0x8029F398, name: main_bss_r44z }
-      # src/code_801B4010.c's .bss: one word, 0x8029FA70; the twelve bytes
+      # src/game/water.c's .bss: one word, 0x8029FA70; the twelve bytes
       # behind it are unreferenced and stay in main_bss_r47z.
-      # src/code_801AE510.c's .bss, vram 0x8029F430..0x8029FA64: the ball's
+      # src/game/ball.c's .bss, vram 0x8029F430..0x8029FA64: the ball's
       # state (notes/DATA_HIGH_EXTENTS.md). Its lower end is the smaller claim;
       # the twelve bytes above it stay in main_bss_r46z.
       - { start: 0xF6680, type: .bss, vram: 0x8029F430, name: game/ball }
@@ -3420,13 +3420,13 @@ segments:
       - { start: 0xF6680, type: .bss, vram: 0x8029FA70, name: game/water }
       - { start: 0xF6680, type: bss,  vram: 0x8029FA74, name: main_bss_r47z }
       - { start: 0xF6680, type: .bss, vram: 0x8029FA80, name: game/particle }
-      # src/code_801B7B40.c's .bss, vram 0x802AA700..0x802AAFEC: its fourteen
-      # globals, flush behind code_801B6370's (notes/DATA_HIGH_EXTENTS.md).
-      # The four bytes behind it to code_801BB710's block stay in
+      # src/game/worldobj.c's .bss, vram 0x802AA700..0x802AAFEC: its fourteen
+      # globals, flush behind particle.c's (notes/DATA_HIGH_EXTENTS.md).
+      # The four bytes behind it to cheat.c's block stay in
       # main_bss_r49z.
       - { start: 0xF6680, type: .bss, vram: 0x802AA700, name: game/worldobj }
       - { start: 0xF6680, type: bss,  vram: 0x802AAFEC, name: main_bss_r49z }
-      # src/code_801BB710.c's .bss, vram 0x802AAFF0..0x802AB009: three
+      # src/game/cheat.c's .bss, vram 0x802AAFF0..0x802AB009: three
       # globals (notes/DATA_HIGH_EXTENTS.md). The last one's length is a
       # minimum; the bytes above it, unreferenced up to the IDO audio objects' .bss at 0x802AB010,
       # stay in main_bss_r50z, whose vram is where the link puts it.

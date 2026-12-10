@@ -7,7 +7,7 @@
  *
  * Every value is the ROM's. The ROM reads none of it from the library: the
  * table's only user is the game, which hands &osViModeTable[n] to osViSetMode
- * and copies field records in and out of it (code_8017F25C.c, which spells the
+ * and copies field records in and out of it (sched.c, which spells the
  * table D_801F4790 and its first field record D_801F47B8; both are aliases of
  * this definition in hardcoded_syms.txt). Each record's type byte is its own
  * index, 0..41, and the names in the comments are the SDK's names for those

@@ -31,7 +31,7 @@ u8 D_801EC87C = 0;
 /* UNKNOWN: two display lists nothing references by name, the first for a
  * fogged and the second for a plain shaded opaque surface. Written as the
  * words they are, each annotated with the command it encodes, as
- * src/code_801B7B40.c writes its list (include/PR/gbi.h is deliberately
+ * src/game/worldobj.c writes its list (include/PR/gbi.h is deliberately
  * minimal: no gs* macros). */
 Gfx D_801EC880[6] = {
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
@@ -90,7 +90,7 @@ s32 D_801EC8F0 = 0;
 /* The head of this object's .rodata run (rcsid run 20, ROM 0x6F50): the
  * unreferenced "$Revision:" pair every source file in this ROM emits, written
  * as the two `#ident` lines it came from. cc1 puts them at the head of .rdata,
- * unlabelled and unaligned: 0x24 bytes, the ROM's (src/code_80133E60.c has the
+ * unlabelled and unaligned: 0x24 bytes, the ROM's (src/game/input.c has the
  * measurement, notes/STITCH_FREE.md the recipe). They have to stay ahead of
  * everything in this file that emits rodata. */
 #ident "$Revision: 1.17 $"
@@ -321,7 +321,7 @@ void actorLoadModel(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5) {
  * NOTE: SDK must be 0 (the default) for this TU.  SDK=1 selects the SDK
  * assembler (-march=mips2, s.d -> real sdc1), but the ROM prologue saves the
  * FP callee-saves as swc1 pairs (0x80142A30-3C: swc1 $f23/$f22/$f21/$f20), and
- * the Makefile builds code_801425D0.c.o with -march=vr4300 -O1.  Under SDK=1
+ * the Makefile builds draw.c.o with -march=vr4300 -O1.  Under SDK=1
  * even the old 412 candidate scores 402 with a -4 insn length error.
  *
  * WHY IT CLOSES -- the three residual words were never a scheduling law.
@@ -339,7 +339,7 @@ void actorLoadModel(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5) {
  * repeats, one entry per lwc1, in instruction order (lwc1 at 0x80142AAC,
  * B14, BBC, C24, CA0, D1C, D24, D2C, F44, F4C hit 6060..6084 in address
  * order).  That is fixup_asm.py rule 6's signature exactly, and this object
- * owns the block (src/code_801425D0.c header).  So the source wrote plain
+ * owns the block (src/game/draw.c header).  So the source wrote plain
  * float literals.
  *
  * A literal is (set (reg:SF) (const_double:SF ...)) -- no MEM, so no call
@@ -531,7 +531,7 @@ void loadCommonModels(void) {
     }
 }
 
-/* The matrix stack of src/code_80147000.c (its MtxStack, private to that
+/* The matrix stack of src/game/maths.c (its MtxStack, private to that
  * file; the layout is argued there). This file needs the current matrix,
  * the member at +0x504, which the disassembly labels D_80284D74. */
 
@@ -856,7 +856,7 @@ void actorDraw(Actor *a) {
 }
 
 /* The matrix stack's current matrix: `cur` of the MtxStack that
- * src/code_80147000.c declares at gMtxStack. */
+ * src/game/maths.c declares at gMtxStack. */
 extern MtxF    D_80284D74;
 
 extern void mtxStackCopyTop(void);

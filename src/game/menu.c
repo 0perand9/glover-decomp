@@ -7,7 +7,7 @@
  * (the header's .bss rule). */
 /* The menu's light. */
 LightNode gMenuLight;
-/* The backdrop node the logo screens draw (code_8011C7F0 loads it too). */
+/* The backdrop node the logo screens draw (game.c loads it too). */
 Backdrop *gMenuBackdrop;
 f32 gFgSwingAmp[4];
 /* UNKNOWN: 0x78 bytes nothing references. */
@@ -136,14 +136,14 @@ s32 gMenuFadeAlpha;
  * come out of assembly in text order.
  */
 
-/* The actor and its graphics chain as src/code_8011C7F0.c spells them (that
- * file's Actor is src/code_801425D0.c's, at its offsets). padCC runs to 0xE4,
- * the size fgObjCreate allocates and the stride code_801425D0 measured. */
+/* The actor and its graphics chain as src/game/game.c spells them (that
+ * file's Actor is src/game/draw.c's, at its offsets). padCC runs to 0xE4,
+ * the size fgObjCreate allocates and the stride draw.c measured. */
 
-/* Only the link of src/code_8014A5C0.c's 0x38-byte Spr is reached here. */
+/* Only the link of src/game/screen.c's 0x38-byte Spr is reached here. */
 
 /* The scene-object bank table and the two allocation arrays, exactly as
- * src/code_8011C7F0.c declares them for freeScn. */
+ * src/game/game.c declares them for freeScn. */
 
 /* One front-end state: up to seven handlers run in turn, and a menu of up to
  * ten items. 0xEC is the ROM's index multiply ((n*15*4 - n)*4) and the items'
@@ -209,7 +209,7 @@ void cheatStart(s32 arg0);
 /* The head of this object's .rodata run (rcsid run 2, ROM 0x10A0..0x1220): the unreferenced "$Revision:"
  * pair every source file in this ROM emits, written as the two `#ident`
  * lines it came from. cc1 puts them at the head of .rdata, unlabelled and
- * unaligned: 0x24 bytes, the ROM's (src/code_80133E60.c has the measurement,
+ * unaligned: 0x24 bytes, the ROM's (src/game/input.c has the measurement,
  * notes/STITCH_FREE.md the recipe). They have to stay ahead of everything in
  * this file that emits rodata. Until this was done the pair was a GLOBAL_ASM
  * pragma for D_801000A0. */
@@ -488,7 +488,7 @@ s32 highlightPulse(void) {
 
 /* Tears the front end down: sprites, backdrop, the foreground actors, every
  * bank's allocations and both sprite lists, then hands the upper region back
- * to the heap. The second half is src/code_8011C7F0.c's freeScn nearly
+ * to the heap. The second half is src/game/game.c's freeScn nearly
  * statement for statement and is spelled as that file spells it. The first
  * three calls after textQueueReap are menuFadeFree open-coded: its two
  * sprite addresses are separate `la`s here, $s0 and $s0 + 0x74 out of line. */

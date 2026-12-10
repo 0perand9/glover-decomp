@@ -1,5 +1,5 @@
 /*
- * code_8018A9D0 -- vram 0x8018A9D0-0x8018B310, 5 functions, 2368 bytes.
+ * wind.c -- vram 0x8018A9D0-0x8018B310, 5 functions, 2368 bytes.
  *
  * Object 1 of the fourteen carved out of the main1f blob, which was the
  * single largest uncarved region in the ROM (235 KB, 23% of the code budget).
@@ -16,14 +16,14 @@
  *
  * LOWER SEAM 0x8018A9D0.  FILL -- the 8 bytes at 0x8018A9C8 are the SN object record "@streamb",
   carved as the asm subsegment main1f. Same record family as the
-  "_imp_??_" that closes code_80188F90 just below.
+  "_imp_??_" that closes light.c just below.
  *
  * UPPER SEAM 0x8018B310.  FILL -- one word 0x5C8B0200 at 0x8018B30C. Opcode 0x17 is BGTZL, which
   requires rt == 0, and this has rt = 11, so the word is not an
   instruction; spimdisasm agrees and emits it as a .word carrying its own
   "invalid instruction" comment. check_boundaries.py: FILL, proof.
  *
- * WHY FOURTEEN.  Fourteen rcsid runs sit between code_80188F90's (run 36) and
+ * WHY FOURTEEN.  Fourteen rcsid runs sit between light.c's (run 36) and
  * the first library rodata, and there are exactly fourteen object starts in
  * 0x8018A9D0-0x801BC710 -- twelve fill-proved, two forced by the runs.
  * Nothing is left over on either side.  A fifteenth game object hiding in
@@ -78,7 +78,7 @@ void windAdd(Wind *n) {
 }
 
 /* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 37, ROM 0xA590..0xA600,
- * declared as a ".rodata, code_8018A9D0" subsegment in glover.yaml.  So a
+ * declared as a ".rodata, wind.c" subsegment in glover.yaml.  So a
  * function here writes its floating constants as ORDINARY C LITERALS and
  * fixup_asm appends them to that function's pool in first-use order with no
  * alignment, which is what the period assembler did; never as an extern,
@@ -89,7 +89,7 @@ void windAdd(Wind *n) {
  * The two `#ident` lines below are the unreferenced 0x24-byte "$Revision:"
  * pair at the head of the run, the one every source file in this ROM emits.
  * cc1 puts them at the head of .rdata, unlabelled and unaligned
- * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe),
+ * (src/game/input.c has the measurement, notes/STITCH_FREE.md the recipe),
  * so they have to stay ahead of everything in this file that emits rodata.
  * Until this was done the pair was two GLOBAL_ASM pragmas (D_80109590 and the
  * four bytes splat cut off its tail as a float). */

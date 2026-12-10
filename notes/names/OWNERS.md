@@ -9,15 +9,15 @@ notes/CALL_TREE.md, "Subsystems". Regenerate after a batch of renames:
 
 | subsystem | files | functions |
 |---|---|---|
-| core | code_8010C920, code_8012C2B0, code_80132940, code_80139C40, code_80139D70, code_8013FBC0, code_80147000, code_8017F25C, code_801802E0, code_801D41D0, code_801DDE20, code_801E5840 | 172 |
-| render | code_80133900, code_801425D0, code_8014F400, code_80150110, code_80162BE0, code_80188F90, code_801A6820, code_801B4010, code_801B6370 | 100 |
-| player | code_80133E60, code_80165340 | 44 |
-| physics | code_80155B90, code_8015C350, code_801AE510 | 78 |
-| enemies | code_80191120, code_80197360, code_8019A990, code_801A8E30 | 136 |
-| world | code_8011AB30, code_80179810, code_80182090, code_8018A9D0, code_8018B310, code_8018E380, code_8018E660, code_801B7B40 | 126 |
-| flow | code_8011C7F0, code_8012ACC0, code_8012C5E0, code_80180A80, code_801BB710 | 85 |
-| frontend | code_8010E0D0, code_80110520, code_80112830, code_80114740, code_80117020, code_80118B70, code_80145680, code_8014A5C0, code_801EAB30 | 118 |
-| audio | code_801326F0, code_801779C0, code_801BF800, code_801C2C10, code_801C3710, code_801E7760, copy | 129 |
+| core | acostab, atantab, crc, jalloc, libsn, lzss, main, maths, memmap, prof, savegame, sched | 172 |
+| render | anim, camera, draw, light, objbank, particle, shadow, texbank, water | 100 |
+| player | input, player | 44 |
+| physics | actor, ball, collide | 78 |
+| enemies | bullet, nme, nmeai, nmetype | 136 |
+| world | collect, landload, levplat, platform, puzzle, spike, wind, worldobj | 126 |
+| flow | cameo, cheat, debug, game, levelcode | 85 |
+| frontend | menu, messages, namescr, options, records, screen, slotsel, text, title | 118 |
+| audio | audioinit, audiomgr, sequencer, sfxdata, sound, synth | 128 |
 
 ## Types in include/structs.h
 
@@ -25,42 +25,56 @@ notes/CALL_TREE.md, "Subsystems". Regenerate after a batch of renames:
 |---|---|---|---|
 | ActAnim | render | assigned | render:2 enemies:1 |
 | ActBeh | physics | assigned | player:2 render:1 physics:1 |
-| ActCol | render | most mentions | render:2 world:2 flow:2 physics:1 player:1 enemies:1 |
+| ActCol | render | most mentions | render:2 world:2 flow:2 player:1 physics:1 enemies:1 |
 | ActShad | render | assigned |  |
-| ActSkel | physics | most mentions | physics:7 render:2 enemies:1 |
+| ActSkel | physics | most mentions | physics:7 enemies:3 render:2 |
 | ActStats | physics | assigned | render:1 enemies:1 |
 | Action | world | most mentions | world:11 flow:5 |
 | ActionList | world | most mentions | world:6 |
-| Actor | physics | assigned | physics:67 enemies:60 render:38 world:22 player:21 flow:16 core:1 |
+| Actor | physics | assigned | physics:67 enemies:60 render:38 player:21 world:21 flow:16 core:1 |
 | ActorList | physics | assigned | render:2 |
+| AmbSnd | audio | most mentions | audio:10 world:8 flow:2 |
+| AmbSndList | audio | most mentions | audio:1 |
 | AnimSeg | render | most mentions | render:2 |
 | Axes4 | core | unused in game code |  |
+| Backdrop | flow | most mentions | flow:10 frontend:9 world:3 |
+| BallState | physics | most mentions | physics:1 |
 | Blk | enemies | most mentions | enemies:1 |
 | Blur | world | most mentions | world:3 |
+| BlurList | world | most mentions | world:1 |
 | BlurSeg | core | unused in game code |  |
-| Box | core | assigned | core:3 world:2 enemies:1 flow:1 |
+| BlurTrail | world | most mentions | world:13 player:3 flow:2 |
+| Box | core | assigned | core:3 enemies:1 world:1 flow:1 |
 | Bullet | enemies | most mentions | enemies:53 flow:11 world:4 render:3 player:3 |
+| BulletKind | enemies | most mentions | enemies:3 |
 | BulletList | render | most mentions | render:1 enemies:1 |
+| BuzzerList | world | most mentions | world:1 |
+| BuzzerNode | world | most mentions | world:11 flow:3 |
 | Cam | flow | most mentions | flow:1 |
 | CamAction | core | unused in game code |  |
-| Camera | render | assigned | player:2 render:1 flow:1 enemies:1 |
+| CameoInst | flow | most mentions | flow:2 world:1 |
+| CameoList | flow | most mentions | flow:1 |
+| Camera | render | assigned | player:2 render:1 enemies:1 flow:1 |
 | Chain | world | most mentions | world:1 |
+| CheatNote | flow | most mentions | flow:1 |
 | Collect | world | most mentions | world:11 flow:2 |
 | CollectList | world | most mentions | world:1 |
 | CondList | world | most mentions | world:4 |
 | Condition | world | most mentions | world:5 flow:5 |
+| CreditLine | frontend | most mentions | frontend:1 |
 | DLink | world | most mentions | world:3 |
 | Difficulty | flow | most mentions | flow:1 |
-| Fog | render | most mentions | render:4 frontend:2 world:2 flow:1 |
+| Fog | render | most mentions | render:4 world:2 frontend:2 core:1 flow:1 |
+| Footprint | render | most mentions | render:18 enemies:4 world:3 flow:2 player:1 |
+| FootprintList | render | most mentions | render:1 |
 | GameState | flow | assigned | flow:1 |
-| Garib | world | most mentions | world:6 enemies:4 flow:3 player:2 render:2 |
+| Garib | world | most mentions | world:6 enemies:4 flow:3 render:2 player:2 |
 | GaribGp | world | most mentions | world:11 enemies:5 flow:3 render:2 player:1 |
 | GaribList | world | most mentions | world:1 |
 | GaribRing | world | most mentions | world:2 |
-| HiScore | core | assigned | frontend:2 core:2 flow:1 |
+| HiScore | core | assigned | core:2 frontend:2 flow:1 |
 | Hit | world | most mentions | world:3 flow:3 |
 | Instr | enemies | most mentions | enemies:10 |
-| Kind | enemies | most mentions | enemies:3 |
 | KindSpr | core | unused in game code |  |
 | Level | flow | most mentions | flow:3 frontend:1 |
 | LevelBest | frontend | most mentions | frontend:8 flow:5 |
@@ -70,11 +84,6 @@ notes/CALL_TREE.md, "Subsystems". Regenerate after a batch of renames:
 | ListB | core | unused in game code |  |
 | ListC | core | unused in game code |  |
 | ListJ | core | unused in game code |  |
-| ListN | world | most mentions | world:1 |
-| ListO | world | most mentions | world:1 |
-| ListP | world | most mentions | world:1 |
-| ListQ | world | most mentions | world:1 |
-| ListR | audio | most mentions | audio:1 |
 | MdlKey | render | most mentions | render:4 |
 | MdlMesh | world | most mentions | world:4 render:2 physics:1 flow:1 |
 | MdlNode | render | most mentions | render:15 enemies:11 physics:9 flow:4 player:3 world:3 |
@@ -85,22 +94,15 @@ notes/CALL_TREE.md, "Subsystems". Regenerate after a batch of renames:
 | Meter | frontend | most mentions | frontend:1 |
 | MtxF | core | assigned | render:10 core:5 |
 | MtxStack | core | assigned |  |
+| Nme | enemies | most mentions | enemies:110 physics:3 flow:3 world:2 |
 | NmeAi | enemies | most mentions | enemies:13 flow:1 |
 | NmeType | enemies | most mentions | enemies:2 world:1 |
-| NodeJ | render | most mentions | render:8 world:3 enemies:3 flow:3 |
-| NodeN | world | most mentions | world:12 flow:3 |
-| NodeO | world | most mentions | world:11 flow:3 |
-| NodeP | audio | most mentions | audio:10 world:8 flow:2 |
-| NodeQ | world | most mentions | world:13 player:3 flow:2 |
-| ObjB | frontend | most mentions | frontend:45 flow:32 core:6 world:5 |
 | ObjBank | render | most mentions | render:1 |
 | ObjBankEntry | render | most mentions | render:1 |
-| ObjC | flow | most mentions | flow:11 frontend:9 world:3 |
 | ObjRest | world | most mentions | world:2 |
 | Obj_8014FE88 | render | most mentions | render:1 |
-| Pad190 | player | assigned | player:2 flow:2 enemies:1 |
-| PairAC | flow | most mentions | flow:1 |
-| Pcl | render | most mentions | render:15 enemies:11 world:8 flow:3 physics:2 player:2 |
+| Pad | player | most mentions | player:2 flow:2 enemies:1 |
+| Pcl | render | most mentions | render:15 enemies:11 world:8 flow:3 player:2 physics:2 |
 | Plat | world | assigned | world:80 flow:26 physics:18 player:9 render:4 enemies:4 |
 | PlatCat | core | unused in game code |  |
 | PlatConf | core | unused in game code |  |
@@ -114,22 +116,21 @@ notes/CALL_TREE.md, "Subsystems". Regenerate after a batch of renames:
 | PlatPush | core | unused in game code |  |
 | PlatSpin | world | most mentions | world:3 |
 | PlatStr | core | unused in game code |  |
+| Player | player | most mentions | player:1 |
 | Prim | frontend | most mentions | frontend:1 |
-| Ptcl | render | most mentions | render:18 enemies:4 world:3 flow:2 player:1 |
-| PtclList | render | most mentions | render:1 |
 | PtrBank | audio | most mentions | audio:1 |
 | Puzzle | world | most mentions | world:6 flow:2 |
 | PuzzleList | world | most mentions | world:1 |
 | Quake | world | most mentions | world:1 |
-| Quat | core | assigned | physics:39 core:34 player:26 render:14 enemies:12 world:7 flow:4 |
-| Req | render | most mentions | render:2 |
+| Quat | core | assigned | physics:39 core:36 player:26 render:14 enemies:12 world:7 flow:4 |
 | Rgb | enemies | most mentions | enemies:1 |
+| Ribbon | render | most mentions | render:2 |
 | S1 | render | most mentions | render:3 |
 | S3 | render | most mentions | render:1 |
-| SaveSlot | core | assigned | flow:2 core:2 |
-| Seq | flow | most mentions | flow:9 |
-| SeqList | flow | most mentions | flow:1 |
-| SeqStep | flow | most mentions | flow:2 |
+| SaveSlot | core | assigned | core:2 flow:2 |
+| ScreenDebris | frontend | most mentions | frontend:5 flow:4 world:1 |
+| ScreenSpr | frontend | most mentions | frontend:47 flow:32 core:6 world:5 |
+| Seq | flow | most mentions | flow:9 world:3 |
 | SfxSlot | audio | most mentions | audio:3 flow:1 |
 | ShadQuad | render | most mentions | render:1 |
 | Song | audio | most mentions | audio:1 |
@@ -137,30 +138,29 @@ notes/CALL_TREE.md, "Subsystems". Regenerate after a batch of renames:
 | SpikeList | world | most mentions | world:1 |
 | Spr | frontend | assigned | frontend:18 flow:5 render:2 player:2 physics:2 world:1 |
 | SprList | frontend | assigned |  |
-| SprSlot | frontend | most mentions | frontend:5 flow:4 world:1 |
-| Src | render | assigned | flow:14 render:13 frontend:9 physics:3 player:2 world:2 enemies:2 |
 | State | frontend | most mentions | frontend:37 |
 | Stop | core | unused in game code |  |
 | SurfType | physics | most mentions | physics:1 |
 | Tele | world | most mentions | world:1 |
+| TexBank | render | most mentions | render:1 |
 | TextEntry | frontend | assigned | frontend:21 flow:8 |
+| Texture | flow | most mentions | flow:14 render:13 frontend:12 physics:3 player:2 enemies:2 world:2 |
 | Tip | world | most mentions | world:9 flow:2 render:1 |
 | TipLine | world | most mentions | world:4 frontend:3 |
+| TipList | world | most mentions | world:1 |
 | Tri | render | most mentions | render:4 |
-| Unk164 | physics | most mentions | physics:1 |
-| Unk300 | enemies | most mentions | enemies:110 physics:3 flow:3 world:2 |
-| Unk5AC | player | most mentions | player:1 |
 | Unk80150EA4Obj | render | most mentions | render:5 |
 | Unk80151EC0 | render | most mentions | render:3 |
 | Unk80152220 | render | most mentions | render:7 |
-| Unk801EAF00 | frontend | most mentions | frontend:1 |
-| Unk801F1B24 | frontend | most mentions | frontend:2 world:1 enemies:1 flow:1 |
-| Unk8028F7D8 | render | most mentions | render:1 |
+| Unk801F1B24 | frontend | most mentions | frontend:2 enemies:1 world:1 flow:1 |
 | Unk8028F7DC | core | unused in game code |  |
-| Vec3f | core | assigned | physics:141 world:109 enemies:107 render:98 core:78 flow:56 player:45 audio:7 frontend:4 |
+| Vec3f | core | assigned | physics:142 world:109 enemies:107 render:99 core:79 flow:56 player:45 audio:7 frontend:4 |
+| VentList | world | most mentions | world:1 |
+| VentNode | world | most mentions | world:12 flow:3 |
+| Water | render | most mentions | render:8 world:6 enemies:3 flow:3 |
 | Weather | world | most mentions | world:1 |
 | WidgetAnim | frontend | most mentions | frontend:3 |
-| WidgetDesc | enemies | most mentions | enemies:3 frontend:1 render:1 world:1 flow:1 |
+| WidgetDesc | enemies | most mentions | enemies:3 render:1 world:1 flow:1 frontend:1 |
 | WidgetSub | render | most mentions | render:23 enemies:11 world:4 |
 | Wind | world | most mentions | world:11 flow:2 |
 | WindList | world | most mentions | world:1 |
@@ -171,414 +171,141 @@ notes/CALL_TREE.md, "Subsystems". Regenerate after a batch of renames:
 
 | global | owner | why | references by subsystem |
 |---|---|---|---|
-| D_8000000C | core | most references | core:1 frontend:1 |
 | D_80000430 | core | most references | core:3 |
-| D_80025C60 | core | most references | core:2 |
-| D_8002DC90 | audio | most references | audio:1 |
-| D_80077070 | audio | most references | audio:1 |
 | D_80092030 | frontend | most references | frontend:8 core:1 flow:1 |
 | D_800B7830 | frontend | most references | frontend:8 core:1 |
-| D_800DD030 | render | most references | render:1 |
-| D_800F8000 | core | most references | core:1 player:1 |
-| D_801D41D0 | core | defined in src/code_801D41D0.c | core:8 |
-| D_801E5840 | core | defined in src/code_801E5840.c | core:1 |
-| D_801E5890 | frontend | defined in src/code_8010E0D0.c | frontend:1 |
-| D_801E5894 | frontend | defined in src/code_8010E0D0.c | frontend:7 |
-| D_801E5898 | frontend | defined in src/code_8010E0D0.c | frontend:7 |
-| D_801E589C | frontend | defined in src/code_8010E0D0.c | frontend:2 flow:2 |
-| D_801E58A0 | frontend | defined in src/code_8010E0D0.c | frontend:7 |
-| D_801E58A4 | frontend | defined in src/code_8010E0D0.c | frontend:13 |
-| D_801E58A8 | frontend | defined in src/code_8010E0D0.c | frontend:6 flow:2 core:1 |
-| D_801E58B0 | frontend | defined in src/code_8010E0D0.c | frontend:2 |
-| D_801E58B4 | frontend | defined in src/code_8010E0D0.c | frontend:6 flow:2 |
-| D_801E58B8 | frontend | defined in src/code_8010E0D0.c | frontend:1 flow:1 |
-| D_801E58BC | frontend | defined in src/code_8010E0D0.c | frontend:1 |
-| D_801E64B8 | frontend | defined in src/code_8010E0D0.c | frontend:1 |
-| D_801E64BC | frontend | defined in src/code_8010E0D0.c | frontend:1 |
-| D_801E64C0 | frontend | defined in src/code_8010E0D0.c | frontend:10 |
-| D_801E64C4 | frontend | defined in src/code_8010E0D0.c | frontend:3 |
-| D_801E64C8 | frontend | defined in src/code_8010E0D0.c | frontend:19 |
-| D_801E64CC | frontend | defined in src/code_8010E0D0.c | frontend:6 |
-| D_801E64D4 | frontend | defined in src/code_8010E0D0.c | frontend:1 |
-| D_801E64D8 | frontend | defined in src/code_8010E0D0.c | frontend:1 |
-| D_801E64E8 | frontend | defined in src/code_8010E0D0.c | frontend:1 |
-| D_801E64F8 | frontend | defined in src/code_8010E0D0.c | frontend:2 |
-| D_801E64FC | frontend | defined in src/code_8010E0D0.c | frontend:1 |
-| D_801E650C | frontend | defined in src/code_8010E0D0.c | frontend:6 |
-| D_801E652C | frontend | defined in src/code_8010E0D0.c | frontend:4 |
-| D_801E654C | frontend | defined in src/code_8010E0D0.c | frontend:4 |
-| D_801E656C | frontend | defined in src/code_8010E0D0.c | frontend:4 |
-| D_801E658C | frontend | defined in src/code_8010E0D0.c | frontend:2 |
-| D_801E6590 | frontend | defined in src/code_8010E0D0.c | frontend:1 |
-| D_801E6598 | frontend | defined in src/code_8010E0D0.c | frontend:4 |
-| D_801E65A0 | frontend | defined in src/code_80110520.c | frontend:2 |
-| D_801E65A4 | frontend | defined in src/code_80110520.c | frontend:3 |
-| D_801E65A8 | frontend | defined in src/code_80110520.c | frontend:1 |
-| D_801E65AC | frontend | defined in src/code_80110520.c | frontend:3 |
-| D_801E65B0 | frontend | defined in src/code_80110520.c | frontend:6 |
-| D_801E65B4 | frontend | defined in src/code_80110520.c | frontend:2 |
-| D_801E65B8 | frontend | defined in src/code_80110520.c | frontend:1 |
-| D_801E65C0 | frontend | defined in src/code_80112830.c | flow:3 frontend:2 |
-| D_801E65C4 | frontend | defined in src/code_80112830.c | flow:3 frontend:2 |
-| D_801E65C8 | frontend | defined in src/code_80112830.c | frontend:1 |
-| D_801E65D8 | frontend | defined in src/code_80112830.c | frontend:1 |
-| D_801E65E8 | frontend | defined in src/code_80112830.c | frontend:1 |
-| D_801E65F8 | frontend | defined in src/code_80112830.c | frontend:1 |
-| D_801E6608 | frontend | defined in src/code_80112830.c | frontend:8 |
-| D_801E660C | frontend | defined in src/code_80112830.c | frontend:1 |
-| D_801E6610 | frontend | defined in src/code_80112830.c | frontend:2 |
-| D_801E6614 | frontend | defined in src/code_80112830.c | frontend:7 |
-| D_801E6624 | frontend | defined in src/code_80112830.c | frontend:1 |
-| D_801E6625 | frontend | defined in src/code_80112830.c | frontend:1 |
-| D_801E6626 | frontend | defined in src/code_80112830.c | frontend:1 |
-| D_801E6628 | frontend | defined in src/code_80112830.c | frontend:1 |
-| D_801E662C | frontend | defined in src/code_80112830.c | frontend:1 |
-| D_801E6634 | frontend | defined in src/code_80114740.c | frontend:1 |
-| D_801E6638 | frontend | defined in src/code_80114740.c | frontend:2 |
-| D_801E663C | frontend | defined in src/code_80114740.c | frontend:2 |
-| D_801E6640 | frontend | defined in src/code_80114740.c | frontend:1 |
-| D_801E6644 | frontend | defined in src/code_80114740.c | frontend:2 |
-| D_801E6648 | frontend | defined in src/code_80114740.c | frontend:2 |
-| D_801E6680 | frontend | defined in src/code_80114740.c | frontend:3 |
-| D_801E668C | frontend | defined in src/code_80114740.c | frontend:2 |
-| D_801E6690 | frontend | defined in src/code_80114740.c | frontend:2 |
-| D_801E6694 | frontend | defined in src/code_80114740.c | frontend:2 |
-| D_801E6698 | frontend | defined in src/code_80114740.c | frontend:3 |
-| D_801E669C | frontend | defined in src/code_80114740.c | frontend:2 |
-| D_801E66A0 | frontend | defined in src/code_80114740.c | frontend:1 |
-| D_801E66B4 | frontend | defined in src/code_80117020.c | frontend:1 |
-| D_801E66C0 | frontend | defined in src/code_80118B70.c | frontend:2 |
-| D_801E66F4 | frontend | defined in src/code_80118B70.c | frontend:1 |
-| D_801E66F8 | frontend | defined in src/code_80118B70.c | frontend:1 |
-| D_801E66FC | frontend | defined in src/code_80118B70.c | frontend:1 |
-| D_801E6700 | frontend | defined in src/code_80118B70.c | frontend:5 |
-| D_801E6704 | frontend | defined in src/code_80118B70.c | frontend:2 |
-| D_801E6708 | frontend | defined in src/code_80118B70.c | frontend:2 |
-| D_801E670C | frontend | defined in src/code_80118B70.c | frontend:1 |
-| D_801E6710 | frontend | defined in src/code_80118B70.c | frontend:1 |
-| D_801E6714 | frontend | defined in src/code_80118B70.c | frontend:1 |
-| D_801E6718 | frontend | defined in src/code_80118B70.c | frontend:1 |
-| D_801E671C | frontend | defined in src/code_80118B70.c | frontend:1 |
-| D_801E6720 | frontend | defined in src/code_80118B70.c | frontend:3 |
-| D_801E6724 | frontend | defined in src/code_80118B70.c | frontend:2 |
-| D_801E672C | frontend | defined in src/code_80118B70.c | frontend:1 |
-| D_801E6730 | world | defined in src/code_8011AB30.c | world:1 |
-| D_801E6734 | world | defined in src/code_8011AB30.c | world:1 |
-| D_801E6738 | world | defined in src/code_8011AB30.c | world:1 |
-| D_801E673C | world | defined in src/code_8011AB30.c | world:1 |
-| D_801E6740 | world | defined in src/code_8011AB30.c | world:1 |
-| D_801E6744 | world | defined in src/code_8011AB30.c | world:1 |
-| D_801E6748 | world | defined in src/code_8011AB30.c | world:1 |
-| D_801E674C | world | defined in src/code_8011AB30.c | world:1 |
-| D_801E6752 | world | defined in src/code_8011AB30.c | world:1 |
-| D_801E6754 | world | defined in src/code_8011AB30.c | world:1 |
-| D_801E6758 | world | defined in src/code_8011AB30.c | world:1 |
-| D_801E675C | world | defined in src/code_8011AB30.c | world:1 |
-| D_801E6764 | world | defined in src/code_8011AB30.c | world:1 |
-| D_801E6768 | world | defined in src/code_8011AB30.c | world:1 |
-| D_801E676C | world | defined in src/code_8011AB30.c | world:1 |
-| D_801E6770 | world | defined in src/code_8011AB30.c | world:1 |
-| D_801E6774 | world | defined in src/code_8011AB30.c | world:1 |
-| D_801E6778 | world | defined in src/code_8011AB30.c | world:1 |
-| D_801E677C | world | defined in src/code_8011AB30.c | world:1 |
-| D_801E6780 | world | defined in src/code_8011AB30.c | world:1 |
-| D_801E6790 | flow | defined in src/code_8011C7F0.c | flow:5 core:5 frontend:3 |
-| D_801E6850 | flow | defined in src/code_8011C7F0.c | core:2 frontend:1 flow:1 |
-| D_801E6910 | flow | defined in src/code_8011C7F0.c | flow:10 frontend:1 |
-| D_801E7390 | flow | defined in src/code_8011C7F0.c | flow:5 |
-| D_801E743C | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7460 | flow | defined in src/code_8011C7F0.c | flow:4 player:3 enemies:1 |
-| D_801E7462 | flow | defined in src/code_8011C7F0.c | player:2 |
-| D_801E7464 | flow | defined in src/code_8011C7F0.c | player:2 flow:1 |
-| D_801E7466 | flow | defined in src/code_8011C7F0.c | flow:2 |
-| D_801E7468 | flow | defined in src/code_8011C7F0.c | flow:4 |
-| D_801E746C | flow | defined in src/code_8011C7F0.c | flow:2 |
-| D_801E7470 | flow | defined in src/code_8011C7F0.c | flow:2 player:2 core:1 |
-| D_801E7474 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7478 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E747C | flow | defined in src/code_8011C7F0.c | flow:8 frontend:4 core:1 |
-| D_801E7480 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7500 | flow | defined in src/code_8011C7F0.c | flow:2 world:2 |
-| D_801E7590 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7594 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7598 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7599 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E75A0 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E75A4 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E75A8 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E75AC | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E75B0 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E75B4 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E75B8 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E75C4 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E75D0 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E75D4 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E75D8 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E75DC | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E75E8 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E75F4 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E75F8 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E75FC | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7600 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7604 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7608 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E760C | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E760E | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7610 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7614 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7618 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E761C | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7620 | flow | defined in src/code_8011C7F0.c | flow:5 physics:1 |
-| D_801E7624 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7628 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E762C | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7630 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E763C | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7648 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E764C | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7650 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7654 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7658 | flow | defined in src/code_8011C7F0.c | flow:3 frontend:1 |
-| D_801E765A | flow | defined in src/code_8011C7F0.c | flow:4 audio:1 |
-| D_801E765C | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7660 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7664 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7665 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7666 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7667 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7668 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E766A | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E766C | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7670 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7674 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7678 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E767C | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7680 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7684 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7688 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E768C | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7690 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7694 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E7698 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E76A0 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E76A4 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801E76D0 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801E76D4 | flow | defined in src/code_8012C5E0.c | flow:2 |
-| D_801E76D6 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801E76D8 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801E76DA | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801E76DC | flow | defined in src/code_8012C5E0.c | flow:2 |
-| D_801E76E0 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801E76F0 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801E76F1 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801E76F2 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801E76F3 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801E76F8 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801E76FA | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801E76FB | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801E76FC | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801E76FD | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801E7700 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801E7704 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801E7708 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801E772C | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801E7730 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801E7734 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801E7738 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801E773C | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801E7740 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801E7744 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801E7748 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801E7750 | audio | defined in src/code_801326F0.c | audio:1 |
-| D_801E9CB4 | audio | defined in src/code_801E7760.c | audio:1 |
-| D_801EA344 | audio | defined in src/code_801E7760.c | audio:1 |
-| D_801EAA48 | flow | most references | flow:11 frontend:1 core:1 player:1 |
+| D_801E58B0 | frontend | defined in src/game/menu.c | frontend:2 |
+| D_801E58B8 | frontend | defined in src/game/menu.c | flow:1 frontend:1 |
+| D_801E65AC | frontend | defined in src/game/slotsel.c | frontend:3 |
+| D_801E65E8 | frontend | defined in src/game/title.c | frontend:1 |
+| D_801E65F8 | frontend | defined in src/game/title.c | frontend:1 |
+| D_801E6610 | frontend | defined in src/game/title.c | frontend:2 |
+| D_801E6630 | frontend | defined in src/game/records.c | frontend:1 |
+| D_801E6634 | frontend | defined in src/game/records.c | frontend:1 |
+| D_801E6690 | frontend | defined in src/game/records.c | frontend:2 |
+| D_801E6730 | world | defined in src/game/levplat.c | world:1 |
+| D_801E6734 | world | defined in src/game/levplat.c | world:1 |
+| D_801E6738 | world | defined in src/game/levplat.c | world:1 |
+| D_801E673C | world | defined in src/game/levplat.c | world:1 |
+| D_801E6740 | world | defined in src/game/levplat.c | world:1 |
+| D_801E6744 | world | defined in src/game/levplat.c | world:1 |
+| D_801E6748 | world | defined in src/game/levplat.c | world:1 |
+| D_801E674C | world | defined in src/game/levplat.c | world:1 |
+| D_801E6752 | world | defined in src/game/levplat.c | world:1 |
+| D_801E6754 | world | defined in src/game/levplat.c | world:1 |
+| D_801E6758 | world | defined in src/game/levplat.c | world:1 |
+| D_801E675C | world | defined in src/game/levplat.c | world:1 |
+| D_801E6764 | world | defined in src/game/levplat.c | world:1 |
+| D_801E6768 | world | defined in src/game/levplat.c | world:1 |
+| D_801E676C | world | defined in src/game/levplat.c | world:1 |
+| D_801E6770 | world | defined in src/game/levplat.c | world:1 |
+| D_801E6774 | world | defined in src/game/levplat.c | world:1 |
+| D_801E6778 | world | defined in src/game/levplat.c | world:1 |
+| D_801E677C | world | defined in src/game/levplat.c | world:1 |
+| D_801E6780 | world | defined in src/game/levplat.c | world:1 |
+| D_801E7462 | flow | defined in src/game/game.c | player:2 |
+| D_801E7464 | flow | defined in src/game/game.c | player:2 flow:1 |
+| D_801E7468 | flow | defined in src/game/game.c | flow:4 |
+| D_801E7590 | flow | defined in src/game/game.c | flow:1 |
+| D_801E75F8 | flow | defined in src/game/game.c | flow:1 |
+| D_801E75FC | flow | defined in src/game/game.c | flow:1 |
+| D_801E7600 | flow | defined in src/game/game.c | flow:1 |
+| D_801E7604 | flow | defined in src/game/game.c | flow:1 |
+| D_801E7608 | flow | defined in src/game/game.c | flow:1 |
+| D_801E760C | flow | defined in src/game/game.c | flow:1 |
+| D_801E7660 | flow | defined in src/game/game.c | flow:1 |
+| D_801E7668 | flow | defined in src/game/game.c | flow:1 |
+| D_801E766A | flow | defined in src/game/game.c | flow:1 |
+| D_801E7680 | flow | defined in src/game/game.c | flow:1 |
+| D_801E76B0 | flow | defined in src/game/cameo.c | flow:3 world:1 |
+| D_801E76E0 | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801E76F0 | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801E76F1 | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801E76F2 | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801E76F3 | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801E76F8 | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801E76FA | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801E76FB | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801E76FC | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801E76FD | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801E7700 | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801E7704 | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801E7708 | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801E772C | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801E7730 | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801E7734 | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801E7738 | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801E773C | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801E7740 | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801E7744 | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801E7748 | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801EAA48 | flow | most references | flow:11 core:1 player:1 frontend:1 |
 | D_801EAA55 | flow | most references | flow:12 frontend:5 world:4 player:1 physics:1 |
-| D_801EAB30 | frontend | defined in src/code_801EAB30.c | flow:1 |
-| D_801EAB3C | frontend | defined in src/code_801EAB30.c | flow:1 |
-| D_801EAB48 | frontend | defined in src/code_801EAB30.c | flow:1 |
-| D_801EAB54 | frontend | defined in src/code_801EAB30.c | flow:1 |
-| D_801EAB60 | frontend | defined in src/code_801EAB30.c | flow:1 |
-| D_801EAB6C | frontend | defined in src/code_801EAB30.c | world:1 |
-| D_801EAB78 | frontend | defined in src/code_801EAB30.c | flow:1 |
-| D_801EAB9C | frontend | defined in src/code_801EAB30.c | flow:2 |
-| D_801EABA8 | frontend | defined in src/code_801EAB30.c | frontend:2 |
-| D_801EAC2C | frontend | defined in src/code_801EAB30.c | flow:1 |
-| D_801EAC68 | frontend | defined in src/code_801EAB30.c | flow:1 |
-| D_801EACE0 | frontend | defined in src/code_801EAB30.c | flow:1 |
-| D_801EACE4 | frontend | defined in src/code_801EAB30.c | flow:1 |
-| D_801EAD20 | frontend | defined in src/code_801EAB30.c | frontend:5 flow:2 |
-| D_801EADB0 | frontend | defined in src/code_801EAB30.c | frontend:2 flow:2 |
-| D_801EADEC | frontend | defined in src/code_801EAB30.c | frontend:1 |
-| D_801EADF8 | frontend | defined in src/code_801EAB30.c | frontend:5 flow:1 |
-| D_801EAEAC | frontend | defined in src/code_801EAB30.c | flow:1 |
-| D_801EAEF4 | frontend | defined in src/code_801EAB30.c | flow:1 |
-| D_801EAF00 | frontend | defined in src/code_801EAB30.c | frontend:4 flow:1 |
-| D_801EB538 | frontend | defined in src/code_801EAB30.c | world:1 |
-| D_801EBB30 | frontend | defined in src/code_801EAB30.c | world:1 |
-| D_801EC130 | frontend | defined in src/code_801EAB30.c | world:1 |
-| D_801EC740 | player | defined in src/code_80133E60.c | player:8 world:4 flow:3 physics:2 core:1 render:1 enemies:1 |
-| D_801EC744 | player | defined in src/code_80133E60.c | player:1 |
-| D_801EC748 | player | defined in src/code_80133E60.c | flow:4 player:1 |
-| D_801EC749 | player | defined in src/code_80133E60.c | flow:4 player:2 |
-| D_801EC74C | player | defined in src/code_80133E60.c | player:2 |
-| D_801EC768 | player | defined in src/code_80133E60.c | flow:2 player:2 |
-| D_801EC76C | player | defined in src/code_80133E60.c | player:1 |
-| D_801EC770 | player | defined in src/code_80133E60.c | player:1 |
-| D_801EC772 | player | defined in src/code_80133E60.c | player:1 |
-| D_801EC774 | player | defined in src/code_80133E60.c | player:1 |
-| D_801EC778 | player | defined in src/code_80133E60.c | player:1 |
-| D_801EC77C | player | defined in src/code_80133E60.c | player:1 |
-| D_801EC780 | player | defined in src/code_80133E60.c | player:1 |
-| D_801EC784 | player | defined in src/code_80133E60.c | player:1 |
-| D_801EC788 | player | defined in src/code_80133E60.c | player:1 |
-| D_801EC78C | player | defined in src/code_80133E60.c | player:1 |
-| D_801EC794 | player | defined in src/code_80133E60.c | player:1 |
-| D_801EC798 | player | defined in src/code_80133E60.c | player:1 |
-| D_801EC79C | player | defined in src/code_80133E60.c | player:1 |
-| D_801EC7A0 | core | defined in src/code_80139D70.c | flow:1 render:1 |
-| D_801EC7A4 | core | defined in src/code_80139D70.c | flow:1 core:1 |
-| D_801EC7A5 | core | defined in src/code_80139D70.c | render:2 core:1 |
-| D_801EC7A6 | core | defined in src/code_80139D70.c | core:2 render:2 |
-| D_801EC7A7 | core | defined in src/code_80139D70.c | frontend:3 core:1 render:1 |
-| D_801EC7A8 | core | defined in src/code_80139D70.c | core:1 flow:1 |
-| D_801EC7AA | core | defined in src/code_80139D70.c | core:1 |
-| D_801EC7AB | core | defined in src/code_80139D70.c | audio:1 |
-| D_801EC7AC | core | defined in src/code_80139D70.c | core:1 |
-| D_801EC7AD | core | defined in src/code_80139D70.c | core:1 |
-| D_801EC7AE | core | defined in src/code_80139D70.c | core:1 |
-| D_801EC7B0 | core | defined in src/code_80139D70.c | flow:2 render:1 world:1 |
-| D_801EC7BC | core | defined in src/code_80139D70.c | flow:1 core:1 render:1 world:1 |
-| D_801EC7C8 | core | defined in src/code_80139D70.c | core:4 |
-| D_801EC7CC | core | defined in src/code_80139D70.c | flow:2 core:2 |
-| D_801EC7D0 | core | defined in src/code_80139D70.c | core:3 |
-| D_801EC7D1 | core | defined in src/code_80139D70.c | render:1 |
-| D_801EC7D2 | core | defined in src/code_80139D70.c | flow:13 world:3 core:2 render:2 frontend:2 player:1 audio:1 |
-| D_801EC7D3 | core | defined in src/code_80139D70.c | player:2 flow:1 core:1 |
-| D_801EC7D4 | core | defined in src/code_80139D70.c | core:1 |
-| D_801EC7D8 | core | defined in src/code_80139D70.c | render:2 flow:1 |
-| D_801EC7D9 | core | defined in src/code_80139D70.c | frontend:2 |
-| D_801EC7DA | core | defined in src/code_80139D70.c | flow:6 frontend:3 core:2 render:2 world:2 enemies:1 |
-| D_801EC7DC | core | defined in src/code_80139D70.c | core:2 frontend:1 |
-| D_801EC7DE | core | defined in src/code_80139D70.c | flow:3 core:3 frontend:2 |
-| D_801EC7E0 | core | defined in src/code_80139D70.c | flow:4 core:1 render:1 |
-| D_801EC7E2 | core | defined in src/code_80139D70.c | core:1 render:1 |
-| D_801EC7E3 | core | defined in src/code_80139D70.c | core:1 render:1 |
-| D_801EC7E4 | core | defined in src/code_80139D70.c | render:2 |
-| D_801EC7E5 | core | defined in src/code_80139D70.c | core:1 |
-| D_801EC7E6 | core | defined in src/code_80139D70.c | core:2 render:1 |
-| D_801EC7E7 | core | defined in src/code_80139D70.c | core:1 |
-| D_801EC7E8 | core | defined in src/code_80139D70.c | core:3 |
-| D_801EC7E9 | core | defined in src/code_80139D70.c | core:3 |
-| D_801EC7EA | core | defined in src/code_80139D70.c | flow:2 |
-| D_801EC7EB | core | defined in src/code_80139D70.c | core:1 render:1 |
-| D_801EC7EC | core | defined in src/code_80139D70.c | render:2 |
-| D_801EC7F0 | core | defined in src/code_80139D70.c | flow:6 frontend:3 player:2 world:2 core:1 |
-| D_801EC7F4 | core | defined in src/code_80139D70.c | core:5 render:2 frontend:2 flow:1 |
-| D_801EC7F6 | core | defined in src/code_80139D70.c | core:1 |
-| D_801EC7F8 | core | defined in src/code_80139D70.c | core:1 |
-| D_801EC810 | render | defined in src/code_801425D0.c | render:1 |
-| D_801EC814 | render | defined in src/code_801425D0.c | render:1 |
-| D_801EC818 | render | defined in src/code_801425D0.c | core:1 frontend:1 |
-| D_801EC860 | render | defined in src/code_801425D0.c | frontend:10 flow:4 render:2 |
-| D_801EC866 | render | defined in src/code_801425D0.c | render:2 |
-| D_801EC868 | render | defined in src/code_801425D0.c | render:2 |
-| D_801EC86C | render | defined in src/code_801425D0.c | render:4 |
-| D_801EC870 | render | defined in src/code_801425D0.c | render:2 |
-| D_801EC878 | render | defined in src/code_801425D0.c | core:1 render:1 |
+| D_801EAB30 | frontend | defined in src/game/messages.c | flow:1 |
+| D_801EAB3C | frontend | defined in src/game/messages.c | flow:1 |
+| D_801EAB48 | frontend | defined in src/game/messages.c | flow:1 |
+| D_801EAB54 | frontend | defined in src/game/messages.c | flow:1 |
+| D_801EAB60 | frontend | defined in src/game/messages.c | flow:1 |
+| D_801EAB6C | frontend | defined in src/game/messages.c | world:1 |
+| D_801EAB78 | frontend | defined in src/game/messages.c | flow:1 |
+| D_801EAB9C | frontend | defined in src/game/messages.c | flow:2 |
+| D_801EABA8 | frontend | defined in src/game/messages.c | frontend:2 |
+| D_801EAC2C | frontend | defined in src/game/messages.c | flow:1 |
+| D_801EAC68 | frontend | defined in src/game/messages.c | flow:1 |
+| D_801EACE0 | frontend | defined in src/game/messages.c | flow:1 |
+| D_801EACE4 | frontend | defined in src/game/messages.c | flow:1 |
+| D_801EAD20 | frontend | defined in src/game/messages.c | frontend:5 flow:2 |
+| D_801EADB0 | frontend | defined in src/game/messages.c | flow:2 frontend:2 |
+| D_801EADEC | frontend | defined in src/game/messages.c | frontend:1 |
+| D_801EADF8 | frontend | defined in src/game/messages.c | frontend:5 flow:1 |
+| D_801EAEAC | frontend | defined in src/game/messages.c | flow:1 |
+| D_801EAEF4 | frontend | defined in src/game/messages.c | flow:1 |
+| D_801EAF00 | frontend | defined in src/game/messages.c | frontend:4 flow:1 |
+| D_801EB538 | frontend | defined in src/game/messages.c | world:1 |
+| D_801EBB30 | frontend | defined in src/game/messages.c | world:1 |
+| D_801EC130 | frontend | defined in src/game/messages.c | world:1 |
+| D_801EC770 | player | defined in src/game/input.c | player:1 |
+| D_801EC778 | player | defined in src/game/input.c | player:1 |
+| D_801EC77C | player | defined in src/game/input.c | player:1 |
+| D_801EC780 | player | defined in src/game/input.c | player:1 |
+| D_801EC78C | player | defined in src/game/input.c | player:1 |
+| D_801EC798 | player | defined in src/game/input.c | player:1 |
+| D_801EC79C | player | defined in src/game/input.c | player:1 |
+| D_801EC7A4 | core | defined in src/game/main.c | core:1 flow:1 |
+| D_801EC7A7 | core | defined in src/game/main.c | frontend:3 core:1 render:1 |
+| D_801EC7D9 | core | defined in src/game/main.c | frontend:2 |
+| D_801EC7E4 | core | defined in src/game/main.c | render:2 |
+| D_801EC7EA | core | defined in src/game/main.c | flow:2 |
+| D_801EC7EC | core | defined in src/game/main.c | render:2 |
+| D_801EC818 | render | defined in src/game/draw.c | core:1 frontend:1 |
+| D_801EC860 | render | defined in src/game/draw.c | frontend:10 flow:4 render:2 |
+| D_801EC866 | render | defined in src/game/draw.c | render:2 |
 | D_801EC879 | render | most references | render:2 |
-| D_801EC87A | render | defined in src/code_801425D0.c | render:2 |
-| D_801EC87C | render | defined in src/code_801425D0.c | render:2 |
-| D_801EC8E4 | render | defined in src/code_801425D0.c | render:1 |
-| D_801EC8E8 | render | defined in src/code_801425D0.c | render:1 |
-| D_801EC8EC | render | defined in src/code_801425D0.c | render:1 |
-| D_801EC8F0 | render | defined in src/code_801425D0.c | render:1 |
-| D_801EC900 | frontend | most references | frontend:1 |
-| D_801EC904 | frontend | most references | frontend:2 |
-| D_801EC908 | frontend | most references | frontend:1 |
-| D_801EC940 | frontend | most references | frontend:1 |
-| D_801EC994 | frontend | most references | frontend:1 |
-| D_801ECA00 | frontend | most references | frontend:1 |
-| D_801ECAAC | frontend | most references | frontend:1 |
-| D_801ECE0C | frontend | most references | frontend:1 |
-| D_801ED324 | frontend | most references | frontend:2 |
-| D_801ED32C | frontend | most references | frontend:1 |
-| D_801ED330 | frontend | most references | frontend:1 |
-| D_801ED338 | frontend | most references | frontend:1 |
-| D_801ED340 | frontend | most references | frontend:1 |
-| D_801ED344 | frontend | most references | frontend:1 |
-| D_801ED34C | frontend | most references | frontend:3 |
-| D_801ED384 | frontend | most references | frontend:1 |
-| D_801ED388 | frontend | most references | frontend:1 |
-| D_801ED390 | frontend | most references | frontend:3 |
-| D_801ED391 | frontend | most references | frontend:3 |
-| D_801ED392 | frontend | most references | frontend:3 |
-| D_801ED393 | frontend | most references | frontend:3 |
-| D_801ED394 | frontend | most references | frontend:3 |
-| D_801ED398 | frontend | most references | frontend:3 |
-| D_801ED39C | frontend | most references | frontend:3 |
-| D_801ED3A0 | frontend | most references | frontend:3 |
-| D_801ED3A8 | frontend | most references | frontend:3 |
-| D_801ED3B0 | frontend | most references | frontend:3 |
-| D_801ED3B8 | frontend | most references | frontend:1 |
-| D_801ED3BC | frontend | most references | frontend:6 |
-| D_801ED3C4 | flow | most references | flow:15 world:13 enemies:13 render:8 player:7 physics:5 audio:3 frontend:1 |
-| D_801ED3C8 | world | most references | world:6 player:5 render:5 flow:3 physics:3 |
-| D_801ED3CC | world | most references | world:6 player:5 render:5 flow:3 physics:3 |
-| D_801ED3D0 | world | most references | world:8 render:3 physics:3 flow:2 enemies:2 player:1 |
-| D_801ED3E0 | enemies | most references | enemies:4 physics:3 render:2 core:1 player:1 |
-| D_801ED3E4 | physics | most references | physics:2 core:1 enemies:1 |
-| D_801ED3E8 | physics | most references | physics:2 core:1 enemies:1 |
-| D_801ED3EC | physics | most references | physics:4 player:3 enemies:3 core:1 |
-| D_801ED400 | flow | most references | flow:14 frontend:3 core:2 render:2 world:2 |
-| D_801ED401 | flow | most references | flow:14 frontend:3 core:2 render:2 world:2 |
-| D_801ED402 | flow | most references | flow:14 frontend:3 core:2 render:2 world:2 |
-| D_801ED403 | render | most references | frontend:5 render:5 flow:4 world:2 core:1 |
-| D_801ED404 | frontend | most references | frontend:3 render:2 world:2 flow:1 |
-| D_801ED406 | frontend | most references | frontend:3 world:2 flow:1 render:1 |
-| D_801ED408 | flow | most references | flow:2 frontend:1 |
-| D_801ED40C | world | most references | world:1 |
-| D_801ED40D | world | most references | world:1 |
-| D_801ED40E | world | most references | world:1 |
-| D_801ED427 | render | most references | render:1 |
-| D_801ED430 | frontend | most references | frontend:3 |
-| D_801ED4A8 | frontend | most references | frontend:3 |
-| D_801ED4C0 | frontend | most references | frontend:1 |
-| D_801ED538 | frontend | most references | frontend:1 |
-| D_801ED558 | frontend | most references | frontend:2 |
-| D_801ED578 | frontend | most references | frontend:2 |
-| D_801ED5E8 | frontend | most references | frontend:2 |
-| D_801ED628 | frontend | most references | frontend:1 |
-| D_801ED62C | flow | most references | flow:1 frontend:1 |
-| D_801ED630 | flow | most references | flow:1 frontend:1 |
-| D_801ED634 | flow | most references | flow:1 frontend:1 |
-| D_801ED638 | frontend | most references | frontend:1 |
-| D_801ED640 | frontend | most references | frontend:1 |
-| D_801ED644 | frontend | most references | frontend:1 |
-| D_801ED648 | frontend | most references | frontend:1 |
-| D_801ED64C | frontend | most references | frontend:1 |
-| D_801ED650 | frontend | most references | frontend:1 |
-| D_801ED654 | frontend | most references | frontend:1 |
-| D_801ED658 | frontend | most references | frontend:1 |
-| D_801ED65A | frontend | most references | frontend:1 |
-| D_801ED65C | frontend | most references | frontend:1 |
-| D_801ED660 | frontend | most references | frontend:1 |
-| D_801ED664 | frontend | most references | frontend:1 |
-| D_801ED668 | frontend | most references | frontend:1 |
-| D_801ED670 | render | defined in src/code_80150110.c | flow:1 render:1 |
-| D_801ED680 | physics | defined in src/code_80155B90.c | world:7 physics:6 enemies:4 flow:3 player:2 render:1 |
-| D_801ED684 | physics | defined in src/code_80155B90.c | physics:2 player:2 |
-| D_801ED688 | physics | defined in src/code_80155B90.c | physics:1 |
-| D_801ED68C | physics | defined in src/code_80155B90.c | physics:5 player:2 |
-| D_801ED6EC | physics | defined in src/code_80155B90.c | physics:4 player:2 world:1 |
-| D_801ED74C | physics | defined in src/code_80155B90.c | physics:6 player:3 |
-| D_801ED8D4 | physics | defined in src/code_80155B90.c | physics:2 player:2 |
-| D_801ED8D8 | physics | defined in src/code_80155B90.c | physics:2 |
-| D_801ED8DC | physics | defined in src/code_80155B90.c | physics:2 |
-| D_801ED8E0 | physics | defined in src/code_80155B90.c | physics:2 |
-| D_801ED8F0 | physics | defined in src/code_8015C350.c | enemies:3 world:1 physics:1 |
-| D_801ED934 | enemies | most references | flow:2 world:2 enemies:2 |
-| D_801ED938 | physics | most references | physics:4 world:2 flow:1 |
+| D_801EC87C | render | defined in src/game/draw.c | render:2 |
+| D_801EC8E8 | render | defined in src/game/draw.c | render:1 |
+| D_801EC8EC | render | defined in src/game/draw.c | render:1 |
+| D_801EC8F0 | render | defined in src/game/draw.c | render:1 |
+| D_801ED3C4 | core | defined in src/game/maths.c | flow:15 enemies:13 world:13 render:8 player:7 physics:5 audio:3 frontend:1 |
+| D_801ED3D0 | core | defined in src/game/maths.c | world:8 render:3 physics:3 enemies:2 flow:2 player:1 |
+| D_801ED3E0 | core | defined in src/game/maths.c | physics:6 enemies:6 player:4 render:2 core:1 |
+| D_801ED403 | render | most references | render:6 frontend:5 flow:4 world:2 core:1 |
+| D_801ED40C | frontend | defined in src/game/screen.c | render:1 world:1 |
+| D_801ED62C | frontend | defined in src/game/screen.c | flow:1 frontend:1 |
+| D_801ED630 | frontend | defined in src/game/screen.c | flow:1 frontend:1 |
+| D_801ED634 | frontend | defined in src/game/screen.c | flow:1 frontend:1 |
+| D_801ED638 | frontend | defined in src/game/screen.c | frontend:1 |
+| D_801ED640 | frontend | defined in src/game/screen.c | frontend:1 |
+| D_801ED644 | frontend | defined in src/game/screen.c | frontend:1 |
+| D_801ED648 | frontend | defined in src/game/screen.c | frontend:1 |
+| D_801ED64C | frontend | defined in src/game/screen.c | frontend:1 |
+| D_801ED650 | frontend | defined in src/game/screen.c | frontend:1 |
+| D_801ED654 | frontend | defined in src/game/screen.c | frontend:1 |
+| D_801ED658 | frontend | defined in src/game/screen.c | frontend:1 |
+| D_801ED65A | frontend | defined in src/game/screen.c | frontend:1 |
+| D_801ED65C | frontend | defined in src/game/screen.c | frontend:1 |
+| D_801ED660 | frontend | defined in src/game/screen.c | frontend:1 |
+| D_801ED664 | frontend | defined in src/game/screen.c | frontend:1 |
+| D_801ED668 | frontend | defined in src/game/screen.c | frontend:1 |
 | D_801EE1F8 | world | most references | world:1 |
 | D_801EE248 | world | most references | world:1 |
 | D_801EE298 | world | most references | world:1 |
@@ -586,479 +313,225 @@ notes/CALL_TREE.md, "Subsystems". Regenerate after a batch of renames:
 | D_801EE8E4 | flow | most references | flow:4 |
 | D_801EEB10 | player | most references | player:1 |
 | D_801EEB58 | enemies | most references | enemies:1 |
-| D_801EEB60 | physics | defined in src/code_8015C350.c | physics:4 flow:1 |
-| D_801EEB64 | physics | defined in src/code_8015C350.c | physics:1 |
-| D_801EEB68 | physics | defined in src/code_8015C350.c | physics:1 player:1 |
-| D_801EEB70 | render | defined in src/code_80162BE0.c | render:4 enemies:2 world:1 |
-| D_801EEB74 | render | defined in src/code_80162BE0.c | render:3 flow:1 world:1 |
-| D_801EEB78 | render | defined in src/code_80162BE0.c | render:2 flow:1 |
-| D_801EEB7C | render | defined in src/code_80162BE0.c | render:2 core:1 |
+| D_801EEB64 | physics | defined in src/game/actor.c | physics:1 |
+| D_801EEB68 | physics | defined in src/game/actor.c | player:1 physics:1 |
 | D_801EEB80 | core | most references | core:1 |
-| D_801EEB84 | core | most references | player:1 core:1 |
-| D_801EEB94 | render | defined in src/code_80162BE0.c | core:1 |
+| D_801EEB84 | core | most references | core:1 player:1 |
 | D_801EEB98 | core | most references | core:1 |
 | D_801EEB9C | core | most references | core:1 |
-| D_801EEBAC | render | defined in src/code_80162BE0.c | world:2 render:1 |
-| D_801EEBB4 | render | defined in src/code_80162BE0.c | render:1 |
-| D_801EEBB8 | render | defined in src/code_80162BE0.c | render:1 |
-| D_801EEBBC | render | defined in src/code_80162BE0.c | render:1 |
-| D_801EEBC0 | render | defined in src/code_80162BE0.c | render:1 |
-| D_801EEBC4 | render | defined in src/code_80162BE0.c | render:1 |
 | D_801EEBC8 | render | most references | render:1 |
 | D_801EEBC9 | render | most references | render:1 |
-| D_801EEBD0 | player | defined in src/code_80165340.c | player:2 |
-| D_801EEBD4 | player | defined in src/code_80165340.c | player:2 |
-| D_801EEBD8 | player | defined in src/code_80165340.c | player:2 |
-| D_801EEBE8 | player | defined in src/code_80165340.c | player:1 |
-| D_801EEBEC | player | defined in src/code_80165340.c | player:1 |
-| D_801EEBF2 | player | defined in src/code_80165340.c | player:1 |
-| D_801EEBF4 | player | defined in src/code_80165340.c | player:1 |
-| D_801EEBF8 | player | defined in src/code_80165340.c | player:1 |
-| D_801EEBFC | player | defined in src/code_80165340.c | player:1 |
-| D_801EEC00 | player | defined in src/code_80165340.c | player:1 |
-| D_801EEC04 | player | defined in src/code_80165340.c | player:2 |
-| D_801EEC10 | player | defined in src/code_80165340.c | player:1 |
-| D_801EEC12 | player | defined in src/code_80165340.c | player:1 |
-| D_801EEC14 | player | defined in src/code_80165340.c | player:2 enemies:1 |
+| D_801EEBD8 | player | defined in src/game/player.c | player:2 |
+| D_801EEBE8 | player | defined in src/game/player.c | player:1 |
+| D_801EEBEC | player | defined in src/game/player.c | player:1 |
+| D_801EEBF2 | player | defined in src/game/player.c | player:1 |
+| D_801EEBF4 | player | defined in src/game/player.c | player:1 |
+| D_801EEBF8 | player | defined in src/game/player.c | player:1 |
+| D_801EEBFC | player | defined in src/game/player.c | player:1 |
+| D_801EEC00 | player | defined in src/game/player.c | player:1 |
+| D_801EEC04 | player | defined in src/game/player.c | player:2 |
+| D_801EEC10 | player | defined in src/game/player.c | player:1 |
+| D_801EEC12 | player | defined in src/game/player.c | player:1 |
+| D_801EEC14 | player | defined in src/game/player.c | player:2 enemies:1 |
 | D_801EEC3C | player | most references | player:1 |
-| D_801EEC40 | player | defined in src/code_80165340.c | player:4 physics:3 render:1 world:1 |
-| D_801EEC44 | player | defined in src/code_80165340.c | player:2 |
-| D_801EF430 | player | defined in src/code_80165340.c | player:1 |
-| D_801EF434 | player | defined in src/code_80165340.c | player:1 |
-| D_801EF438 | player | defined in src/code_80165340.c | player:1 |
-| D_801EF43C | player | defined in src/code_80165340.c | player:1 |
-| D_801EF440 | player | defined in src/code_80165340.c | player:1 |
-| D_801EF444 | player | defined in src/code_80165340.c | player:1 enemies:1 |
-| D_801EF448 | player | defined in src/code_80165340.c | player:1 |
-| D_801EF44C | player | defined in src/code_80165340.c | player:1 |
-| D_801EF450 | player | defined in src/code_80165340.c | player:1 |
-| D_801EF454 | player | defined in src/code_80165340.c | player:1 |
-| D_801EF458 | player | defined in src/code_80165340.c | player:1 |
-| D_801EF45C | player | defined in src/code_80165340.c | player:1 |
-| D_801EF460 | player | defined in src/code_80165340.c | player:1 |
-| D_801EF464 | player | defined in src/code_80165340.c | player:1 |
-| D_801EF468 | player | defined in src/code_80165340.c | player:1 |
-| D_801EF46C | player | defined in src/code_80165340.c | player:1 |
-| D_801EF46D | player | defined in src/code_80165340.c | player:1 |
-| D_801EF46E | player | defined in src/code_80165340.c | player:1 |
-| D_801EF46F | player | defined in src/code_80165340.c | player:1 |
-| D_801EF470 | player | defined in src/code_80165340.c | player:1 |
-| D_801EF471 | player | defined in src/code_80165340.c | player:1 |
-| D_801EF474 | player | defined in src/code_80165340.c | player:2 |
-| D_801EF478 | player | defined in src/code_80165340.c | player:1 |
-| D_801EF480 | audio | defined in src/code_801779C0.c | audio:4 flow:1 |
-| D_801EF484 | audio | defined in src/code_801779C0.c | audio:3 flow:1 |
-| D_801EF488 | audio | defined in src/code_801779C0.c | audio:7 |
-| D_801EF48C | audio | defined in src/code_801779C0.c | audio:2 |
-| D_801EF490 | audio | defined in src/code_801779C0.c | audio:3 |
-| D_801EF494 | audio | defined in src/code_801779C0.c | audio:2 flow:1 |
-| D_801EF894 | audio | defined in src/code_801779C0.c | flow:1 |
-| D_801EFC80 | world | defined in src/code_80179810.c | physics:2 enemies:1 |
-| D_801EFC84 | world | defined in src/code_80179810.c | world:1 |
-| D_801EFC90 | core | defined in src/code_8017F25C.c | core:1 |
-| D_801EFC91 | core | defined in src/code_8017F25C.c | core:2 |
-| D_801EFC92 | core | defined in src/code_8017F25C.c | frontend:4 flow:3 core:2 |
-| D_801EFC94 | core | defined in src/code_8017F25C.c | core:2 |
-| D_801EFC98 | core | defined in src/code_8017F25C.c | core:1 |
-| D_801EFC9C | core | defined in src/code_8017F25C.c | core:1 |
-| D_801EFCA0 | core | most references | core:1 flow:1 |
-| D_801EFCB4 | flow | defined in src/code_80180A80.c | flow:1 |
-| D_801EFCB8 | flow | defined in src/code_80180A80.c | flow:1 |
-| D_801EFCBC | flow | defined in src/code_80180A80.c | flow:1 |
-| D_801EFCC0 | world | defined in src/code_80182090.c | world:1 |
-| D_801EFCCC | world | defined in src/code_80182090.c | world:2 flow:1 physics:1 |
-| D_801EFCD8 | world | defined in src/code_80182090.c | flow:2 world:1 |
-| D_801EFCE8 | world | defined in src/code_80182090.c | world:2 |
-| D_801EFCEC | world | defined in src/code_80182090.c | world:1 |
-| D_801EFCF0 | world | defined in src/code_80182090.c | world:3 |
-| D_801EFCF4 | world | defined in src/code_80182090.c | world:3 |
-| D_801EFCF8 | world | defined in src/code_80182090.c | world:3 flow:1 player:1 physics:1 |
-| D_801EFCFC | world | defined in src/code_80182090.c | flow:8 world:4 physics:3 player:2 enemies:1 |
-| D_801EFD00 | world | defined in src/code_80182090.c | flow:6 world:2 player:1 |
-| D_801EFD04 | world | defined in src/code_80182090.c | world:1 |
-| D_801EFD08 | world | defined in src/code_80182090.c | world:3 |
-| D_801EFD44 | world | most references | world:4 |
-| D_801EFD50 | render | defined in src/code_80188F90.c | core:1 render:1 |
-| D_801EFD60 | world | defined in src/code_8018B310.c | world:2 |
-| D_801EFD62 | world | defined in src/code_8018B310.c | world:1 |
-| D_801EFD64 | world | defined in src/code_8018B310.c | world:2 player:1 enemies:1 physics:1 flow:1 |
-| D_801EFDA4 | world | defined in src/code_8018B310.c | world:1 |
-| D_801EFDB4 | world | defined in src/code_8018B310.c | world:1 |
-| D_801EFDB6 | world | defined in src/code_8018B310.c | world:1 |
-| D_801EFDB8 | world | most references | world:1 |
-| D_801EFDC0 | world | defined in src/code_8018E380.c | flow:1 world:1 |
-| D_801EFDD0 | enemies | defined in src/code_80191120.c | world:1 enemies:1 |
-| D_801EFDD4 | enemies | defined in src/code_80191120.c | enemies:1 |
-| D_801EFDD5 | enemies | defined in src/code_80191120.c | enemies:1 |
-| D_801EFDD6 | enemies | defined in src/code_80191120.c | enemies:1 |
-| D_801EFDD7 | enemies | defined in src/code_80191120.c | enemies:1 |
-| D_801EFDD8 | enemies | defined in src/code_80191120.c | enemies:1 |
-| D_801EFDD9 | enemies | defined in src/code_80191120.c | enemies:1 |
-| D_801EFDDC | enemies | defined in src/code_80191120.c | enemies:1 |
-| D_801EFDE0 | enemies | defined in src/code_80191120.c | enemies:1 |
-| D_801EFDE4 | enemies | defined in src/code_80191120.c | world:1 enemies:1 |
-| D_801EFDE8 | enemies | most references | enemies:3 world:1 physics:1 flow:1 |
+| D_801EF430 | player | defined in src/game/player.c | player:1 |
+| D_801EF434 | player | defined in src/game/player.c | player:1 |
+| D_801EF438 | player | defined in src/game/player.c | player:1 |
+| D_801EF43C | player | defined in src/game/player.c | player:1 |
+| D_801EF440 | player | defined in src/game/player.c | player:1 |
+| D_801EF444 | player | defined in src/game/player.c | player:1 enemies:1 |
+| D_801EF448 | player | defined in src/game/player.c | player:1 |
+| D_801EF44C | player | defined in src/game/player.c | player:1 |
+| D_801EF450 | player | defined in src/game/player.c | player:1 |
+| D_801EF454 | player | defined in src/game/player.c | player:1 |
+| D_801EF458 | player | defined in src/game/player.c | player:1 |
+| D_801EF45C | player | defined in src/game/player.c | player:1 |
+| D_801EF460 | player | defined in src/game/player.c | player:1 |
+| D_801EF464 | player | defined in src/game/player.c | player:1 |
+| D_801EF468 | player | defined in src/game/player.c | player:1 |
+| D_801EF46C | player | defined in src/game/player.c | player:1 |
+| D_801EF46D | player | defined in src/game/player.c | player:1 |
+| D_801EF46E | player | defined in src/game/player.c | player:1 |
+| D_801EF46F | player | defined in src/game/player.c | player:1 |
+| D_801EF470 | player | defined in src/game/player.c | player:1 |
+| D_801EF471 | player | defined in src/game/player.c | player:1 |
+| D_801EF474 | player | defined in src/game/player.c | player:2 |
+| D_801EF478 | player | defined in src/game/player.c | player:1 |
+| D_801EF494 | audio | defined in src/game/sound.c | audio:2 flow:1 |
+| D_801EF894 | audio | defined in src/game/sound.c | flow:1 |
+| D_801EFCF8 | world | defined in src/game/landload.c | world:3 player:1 physics:1 flow:1 |
+| D_801EFCFC | world | defined in src/game/landload.c | flow:8 world:4 physics:3 player:2 enemies:1 |
+| D_801EFD62 | world | defined in src/game/collect.c | world:1 |
+| D_801EFDD7 | enemies | defined in src/game/nme.c | enemies:1 |
+| D_801EFDD8 | enemies | defined in src/game/nme.c | enemies:1 |
+| D_801EFDDC | enemies | defined in src/game/nme.c | enemies:1 |
+| D_801EFDE0 | enemies | defined in src/game/nme.c | enemies:1 |
+| D_801EFDE8 | enemies | most references | enemies:3 physics:1 world:1 flow:1 |
 | D_801EFE48 | enemies | most references | enemies:5 |
 | D_801F00A0 | player | most references | player:1 enemies:1 |
-| D_801F00A8 | enemies | defined in src/code_80191120.c | enemies:3 physics:1 flow:1 |
 | D_801F0118 | world | most references | world:1 |
 | D_801F0124 | flow | most references | flow:1 |
-| D_801F0198 | enemies | defined in src/code_80191120.c | enemies:6 world:5 flow:3 player:3 |
-| D_801F01A0 | enemies | defined in src/code_80191120.c | enemies:1 |
-| D_801F01B0 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F01B4 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F01B8 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F01BA | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F01BC | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F01BE | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F01C0 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F01C4 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F01C8 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F01CC | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F01D0 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F01D4 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F01D8 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F01DC | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F01E0 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F01E4 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F01E8 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F01EC | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F01F0 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F01F4 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F01F8 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F01FC | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F0200 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F0204 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F0208 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F020C | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F021C | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F0220 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_801F0224 | enemies | defined in src/code_8019A990.c | enemies:1 |
+| D_801F01B0 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F01B4 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F01B8 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F01BA | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F01BC | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F01BE | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F01C0 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F01C4 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F01C8 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F01CC | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F01D0 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F01D4 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F01D8 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F01DC | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F01E0 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F01E4 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F01E8 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F01EC | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F01F0 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F01F4 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F01F8 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F01FC | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F0200 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F0204 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F0208 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F020C | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F021C | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F0220 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_801F0224 | enemies | defined in src/game/nmetype.c | enemies:1 |
 | D_801F0228 | enemies | most references | enemies:1 |
-| D_801F0232 | render | defined in src/code_801A6820.c | render:1 |
-| D_801F0238 | render | defined in src/code_801A6820.c | render:3 |
-| D_801F0278 | render | most references | render:1 |
-| D_801F0279 | render | most references | render:1 |
+| D_801F0232 | render | defined in src/game/shadow.c | render:1 |
 | D_801F02C0 | enemies | most references | enemies:1 |
 | D_801F0320 | flow | most references | flow:1 |
-| D_801F0330 | enemies | defined in src/code_801A8E30.c | enemies:9 render:1 |
 | D_801F0DA0 | enemies | most references | enemies:1 |
 | D_801F0F0C | enemies | most references | enemies:1 |
 | D_801F1760 | enemies | most references | enemies:1 |
 | D_801F18CE | enemies | most references | enemies:1 |
 | D_801F1998 | enemies | most references | enemies:1 |
-| D_801F19B0 | enemies | defined in src/code_801A8E30.c | player:1 enemies:1 |
-| D_801F19B2 | enemies | defined in src/code_801A8E30.c | player:1 |
-| D_801F19B4 | enemies | defined in src/code_801A8E30.c | enemies:1 |
-| D_801F19B6 | enemies | most references | enemies:1 |
-| D_801F19B8 | enemies | defined in src/code_801A8E30.c | enemies:8 flow:1 world:1 |
-| D_801F19BC | enemies | defined in src/code_801A8E30.c | enemies:8 world:1 |
-| D_801F19C0 | enemies | defined in src/code_801A8E30.c | enemies:2 flow:1 frontend:1 |
-| D_801F1A4C | enemies | defined in src/code_801A8E30.c | enemies:1 |
-| D_801F1A50 | enemies | defined in src/code_801A8E30.c | enemies:1 |
-| D_801F1A54 | enemies | defined in src/code_801A8E30.c | enemies:1 |
-| D_801F1A58 | enemies | defined in src/code_801A8E30.c | enemies:1 |
-| D_801F1A5C | enemies | defined in src/code_801A8E30.c | enemies:1 |
-| D_801F1A60 | enemies | defined in src/code_801A8E30.c | enemies:1 |
-| D_801F1A64 | enemies | defined in src/code_801A8E30.c | enemies:1 |
-| D_801F1A68 | enemies | defined in src/code_801A8E30.c | enemies:1 |
-| D_801F1A6C | enemies | defined in src/code_801A8E30.c | enemies:2 flow:1 |
-| D_801F1A70 | enemies | defined in src/code_801A8E30.c | enemies:1 |
-| D_801F1A74 | enemies | defined in src/code_801A8E30.c | enemies:1 |
-| D_801F1A78 | enemies | defined in src/code_801A8E30.c | enemies:1 |
-| D_801F1A7C | enemies | defined in src/code_801A8E30.c | enemies:1 |
-| D_801F1A80 | enemies | defined in src/code_801A8E30.c | enemies:1 |
-| D_801F1A84 | enemies | defined in src/code_801A8E30.c | enemies:1 |
-| D_801F1A90 | physics | defined in src/code_801AE510.c | physics:2 |
-| D_801F1A94 | physics | defined in src/code_801AE510.c | player:2 physics:1 |
-| D_801F1A98 | physics | defined in src/code_801AE510.c | player:1 physics:1 |
-| D_801F1AA4 | physics | defined in src/code_801AE510.c | physics:1 |
-| D_801F1AA8 | physics | defined in src/code_801AE510.c | physics:1 |
-| D_801F1AB8 | physics | defined in src/code_801AE510.c | physics:1 |
-| D_801F1AC8 | physics | defined in src/code_801AE510.c | physics:1 |
-| D_801F1ACC | physics | defined in src/code_801AE510.c | physics:1 |
-| D_801F1AD0 | physics | defined in src/code_801AE510.c | physics:1 |
-| D_801F1AD4 | physics | defined in src/code_801AE510.c | physics:1 |
-| D_801F1AD8 | physics | defined in src/code_801AE510.c | physics:1 |
-| D_801F1AE4 | physics | defined in src/code_801AE510.c | physics:1 |
-| D_801F1AE8 | physics | defined in src/code_801AE510.c | physics:1 |
-| D_801F1AEC | physics | defined in src/code_801AE510.c | physics:1 |
-| D_801F1AF0 | physics | defined in src/code_801AE510.c | physics:1 |
-| D_801F1AF4 | physics | defined in src/code_801AE510.c | physics:1 |
-| D_801F1B00 | render | defined in src/code_801B4010.c | render:1 |
-| D_801F1B04 | render | defined in src/code_801B4010.c | render:1 |
-| D_801F1B08 | render | defined in src/code_801B4010.c | render:1 |
-| D_801F1B10 | render | defined in src/code_801B4010.c | render:1 |
-| D_801F1B14 | render | defined in src/code_801B4010.c | render:2 |
-| D_801F1B18 | render | most references | render:1 |
-| D_801F1B20 | render | defined in src/code_801B6370.c | render:1 |
-| D_801F1B24 | render | defined in src/code_801B6370.c | frontend:2 flow:2 render:1 |
+| D_801F19B0 | enemies | defined in src/game/bullet.c | player:1 enemies:1 |
+| D_801F19B2 | enemies | defined in src/game/bullet.c | player:1 |
+| D_801F19B8 | enemies | defined in src/game/bullet.c | enemies:8 world:1 flow:1 |
+| D_801F19BC | enemies | defined in src/game/bullet.c | enemies:8 world:1 |
+| D_801F19C0 | enemies | defined in src/game/bullet.c | enemies:2 flow:1 frontend:1 |
+| D_801F1A4C | enemies | defined in src/game/bullet.c | enemies:1 |
+| D_801F1A50 | enemies | defined in src/game/bullet.c | enemies:1 |
+| D_801F1A54 | enemies | defined in src/game/bullet.c | enemies:1 |
+| D_801F1A58 | enemies | defined in src/game/bullet.c | enemies:1 |
+| D_801F1A5C | enemies | defined in src/game/bullet.c | enemies:1 |
+| D_801F1A60 | enemies | defined in src/game/bullet.c | enemies:1 |
+| D_801F1A64 | enemies | defined in src/game/bullet.c | enemies:1 |
+| D_801F1A68 | enemies | defined in src/game/bullet.c | enemies:1 |
+| D_801F1A6C | enemies | defined in src/game/bullet.c | enemies:2 flow:1 |
+| D_801F1A70 | enemies | defined in src/game/bullet.c | enemies:1 |
+| D_801F1A74 | enemies | defined in src/game/bullet.c | enemies:1 |
+| D_801F1A78 | enemies | defined in src/game/bullet.c | enemies:1 |
+| D_801F1A7C | enemies | defined in src/game/bullet.c | enemies:1 |
+| D_801F1A80 | enemies | defined in src/game/bullet.c | enemies:1 |
+| D_801F1A84 | enemies | defined in src/game/bullet.c | enemies:1 |
+| D_801F1A90 | physics | defined in src/game/ball.c | physics:2 |
+| D_801F1A94 | physics | defined in src/game/ball.c | player:2 physics:1 |
+| D_801F1A98 | physics | defined in src/game/ball.c | player:1 physics:1 |
+| D_801F1AA4 | physics | defined in src/game/ball.c | physics:1 |
+| D_801F1AA8 | physics | defined in src/game/ball.c | physics:1 |
+| D_801F1AB8 | physics | defined in src/game/ball.c | physics:1 |
+| D_801F1AC8 | physics | defined in src/game/ball.c | physics:1 |
+| D_801F1ACC | physics | defined in src/game/ball.c | physics:1 |
+| D_801F1AD0 | physics | defined in src/game/ball.c | physics:1 |
+| D_801F1AD4 | physics | defined in src/game/ball.c | physics:1 |
+| D_801F1AD8 | physics | defined in src/game/ball.c | physics:1 |
+| D_801F1AE4 | physics | defined in src/game/ball.c | physics:1 |
+| D_801F1AE8 | physics | defined in src/game/ball.c | physics:1 |
+| D_801F1AEC | physics | defined in src/game/ball.c | physics:1 |
+| D_801F1B04 | render | defined in src/game/water.c | render:1 |
+| D_801F1B08 | render | defined in src/game/water.c | render:1 |
 | D_801F1BE4 | flow | most references | flow:1 |
 | D_801F1CD4 | frontend | most references | frontend:1 |
 | D_801F1CE4 | flow | most references | flow:1 |
 | D_801F1D34 | frontend | most references | frontend:1 |
-| D_801F1D84 | render | defined in src/code_801B6370.c | render:2 |
-| D_801F1F04 | render | defined in src/code_801B6370.c | render:3 |
-| D_801F20F0 | world | defined in src/code_801B7B40.c | flow:1 player:1 world:1 |
-| D_801F20F4 | world | defined in src/code_801B7B40.c | world:1 |
-| D_801F2104 | world | defined in src/code_801B7B40.c | world:1 |
-| D_801F2108 | world | defined in src/code_801B7B40.c | world:1 |
-| D_801F210C | world | defined in src/code_801B7B40.c | world:1 |
-| D_801F2110 | world | defined in src/code_801B7B40.c | world:1 |
-| D_801F2114 | world | defined in src/code_801B7B40.c | world:1 |
-| D_801F2118 | world | defined in src/code_801B7B40.c | world:1 |
-| D_801F211C | world | defined in src/code_801B7B40.c | world:1 |
-| D_801F2120 | world | defined in src/code_801B7B40.c | world:2 |
-| D_801F2130 | world | defined in src/code_801B7B40.c | world:1 |
-| D_801F2180 | world | most references | world:1 |
-| D_801F2190 | flow | defined in src/code_801BB710.c | flow:1 |
-| D_801F2194 | flow | defined in src/code_801BB710.c | flow:1 |
-| D_801F2198 | flow | defined in src/code_801BB710.c | flow:5 |
-| D_801F21A0 | flow | defined in src/code_801BB710.c | physics:1 flow:1 |
-| D_801F21A1 | flow | defined in src/code_801BB710.c | flow:3 |
-| D_801F21A4 | flow | defined in src/code_801BB710.c | flow:2 core:1 |
-| D_801F21A8 | flow | defined in src/code_801BB710.c | flow:3 frontend:1 |
-| D_801F21AC | flow | defined in src/code_801BB710.c | enemies:1 flow:1 |
-| D_801F21BC | flow | defined in src/code_801BB710.c | flow:2 |
+| D_801F2110 | world | defined in src/game/worldobj.c | world:1 |
+| D_801F2114 | world | defined in src/game/worldobj.c | world:1 |
+| D_801F2118 | world | defined in src/game/worldobj.c | world:1 |
+| D_801F211C | world | defined in src/game/worldobj.c | world:1 |
 | D_801F21DC | flow | most references | flow:3 enemies:1 |
-| D_801F2638 | flow | defined in src/code_801BB710.c | flow:1 |
-| D_801F4170 | audio | defined in src/code_801C2C10.c | audio:3 |
-| D_801F4174 | audio | defined in src/code_801C2C10.c | audio:2 |
-| D_801F4178 | audio | defined in src/code_801C2C10.c | audio:1 |
-| D_801F417C | audio | defined in src/code_801C2C10.c | audio:1 |
-| D_801F4180 | audio | defined in src/code_801C2C10.c | audio:2 |
-| D_801F41F8 | audio | defined in src/code_801C3710.c | audio:1 |
-| D_801F4380 | audio | defined in src/code_801C3710.c | audio:1 |
-| D_801F4384 | audio | defined in src/code_801C3710.c | audio:3 |
 | D_801F47B8 | sdk | SDK object's data: never renamed | core:2 |
-| D_801F5680 | core | most references | core:1 |
 | D_801F5808 | core | most references | core:1 |
 | D_801F59B0 | core | most references | core:2 |
 | D_801F59B2 | core | most references | core:2 |
 | D_801F6030 | core | most references | core:1 |
-| D_801F6040 | frontend | most references | frontend:1 |
-| D_801F6098 | frontend | most references | frontend:3 flow:1 |
-| D_801F60A0 | frontend | most references | frontend:9 |
-| D_801F60A4 | frontend | most references | frontend:6 |
-| D_801F60A8 | frontend | most references | frontend:4 |
-| D_801F60AC | frontend | most references | frontend:1 |
-| D_801F6124 | frontend | most references | frontend:1 |
-| D_801F6128 | frontend | most references | frontend:2 |
-| D_801F612C | frontend | most references | frontend:1 |
-| D_801F6130 | frontend | most references | frontend:1 |
-| D_801F6134 | frontend | most references | frontend:1 |
-| D_801F6138 | frontend | most references | frontend:10 |
-| D_801F613C | frontend | most references | frontend:3 |
-| D_801F6330 | frontend | most references | frontend:1 |
-| D_801F6331 | frontend | most references | frontend:1 |
-| D_801F6332 | frontend | most references | frontend:1 |
-| D_801F6333 | frontend | most references | frontend:1 |
-| D_801F63A8 | frontend | most references | frontend:1 |
-| D_801F63A9 | frontend | most references | frontend:1 |
-| D_801F63AA | frontend | most references | frontend:1 |
-| D_801F63AB | frontend | most references | frontend:1 |
-| D_801F63FC | frontend | most references | frontend:2 |
-| D_801F6400 | frontend | most references | frontend:2 |
-| D_801F6430 | frontend | most references | frontend:4 |
-| D_801F6434 | frontend | most references | frontend:1 |
-| D_801F6438 | frontend | most references | frontend:1 |
-| D_801F643C | frontend | most references | frontend:1 |
-| D_801F6440 | frontend | most references | frontend:5 |
-| D_801F644C | frontend | most references | frontend:4 |
-| D_801F6450 | frontend | most references | frontend:1 |
-| D_801F6458 | frontend | most references | frontend:3 |
-| D_801F645C | frontend | most references | frontend:3 |
-| D_801F6460 | frontend | most references | frontend:3 |
-| D_801F6461 | frontend | most references | frontend:3 |
-| D_801F6462 | frontend | most references | frontend:3 |
-| D_801F64AC | frontend | most references | frontend:3 |
-| D_801F64B4 | frontend | most references | frontend:3 |
-| D_801F64C0 | frontend | most references | frontend:4 |
-| D_801F64C4 | frontend | most references | frontend:1 |
-| D_801F64CC | frontend | most references | frontend:3 |
-| D_801F64D0 | frontend | most references | frontend:3 |
-| D_801F64D4 | frontend | most references | frontend:3 |
-| D_801F64D5 | frontend | most references | frontend:3 |
-| D_801F64D6 | frontend | most references | frontend:3 |
-| D_801F6520 | frontend | most references | frontend:3 |
-| D_801F6528 | frontend | most references | frontend:3 |
+| D_801F60B0 | frontend | defined in src/game/menu.c | frontend:1 |
 | D_801F652B | frontend | most references | frontend:2 |
-| D_801F65A8 | frontend | most references | frontend:2 |
-| D_801F65B4 | frontend | most references | frontend:1 |
-| D_801F65C4 | frontend | most references | frontend:1 |
-| D_801F65CB | frontend | most references | frontend:1 |
-| D_801F6628 | frontend | most references | frontend:1 |
-| D_801F669C | frontend | most references | frontend:1 |
-| D_801F6710 | frontend | most references | frontend:1 |
-| D_801F6784 | frontend | most references | frontend:1 |
-| D_801F67F8 | frontend | most references | frontend:1 |
-| D_801F6860 | frontend | most references | frontend:1 |
-| D_801F6864 | frontend | most references | frontend:2 |
-| D_801F69D0 | frontend | most references | frontend:1 |
-| D_801F6C88 | frontend | most references | frontend:3 |
-| D_801F6C90 | frontend | most references | frontend:2 |
-| D_801F6C94 | frontend | most references | frontend:2 |
-| D_801F6C97 | frontend | most references | frontend:1 |
-| D_801F6C9C | frontend | most references | frontend:2 |
-| D_801F6CA0 | frontend | most references | frontend:2 |
-| D_801F6CA4 | frontend | most references | frontend:2 |
-| D_801F6CA8 | frontend | most references | frontend:2 |
-| D_801F6CAC | frontend | most references | frontend:2 |
-| D_801F6CB0 | frontend | most references | frontend:2 flow:1 |
-| D_801F6CB4 | frontend | most references | frontend:2 |
-| D_801F6CB8 | frontend | most references | frontend:2 |
-| D_801F6CBC | frontend | most references | frontend:1 |
-| D_801F6CC0 | frontend | most references | frontend:2 |
-| D_801F6CC4 | frontend | most references | frontend:2 |
-| D_801F6CC8 | frontend | most references | frontend:2 |
-| D_801F6CD4 | frontend | most references | frontend:1 |
-| D_801F6CE0 | frontend | most references | frontend:1 |
-| D_801F6CE4 | frontend | most references | frontend:1 |
-| D_801F6CEB | frontend | most references | frontend:1 |
-| D_801F6D48 | frontend | most references | frontend:1 |
-| D_801F6D54 | frontend | most references | frontend:1 |
-| D_801F6D58 | frontend | most references | frontend:1 |
-| D_801F6D5F | frontend | most references | frontend:2 |
-| D_801F6DB0 | frontend | most references | frontend:2 |
-| D_801F6DC0 | frontend | defined in src/code_80117020.c | frontend:3 |
-| D_801F6E38 | frontend | defined in src/code_80117020.c | frontend:3 |
-| D_801F7578 | frontend | defined in src/code_80117020.c | frontend:3 |
-| D_801F7CB8 | frontend | defined in src/code_80117020.c | frontend:3 |
-| D_801F7D34 | frontend | defined in src/code_80118B70.c | frontend:2 |
-| D_801F7D40 | world | defined in src/code_8011AB30.c | world:1 |
-| D_801F7D4C | world | defined in src/code_8011AB30.c | world:1 |
-| D_801F7D58 | world | defined in src/code_8011AB30.c | world:1 |
-| D_801F7D64 | world | defined in src/code_8011AB30.c | world:1 |
-| D_801F7D70 | world | defined in src/code_8011AB30.c | world:1 |
-| D_801F7D74 | world | defined in src/code_8011AB30.c | world:1 |
-| D_801F7D78 | world | defined in src/code_8011AB30.c | world:1 |
-| D_801F7D7C | world | defined in src/code_8011AB30.c | world:1 |
-| D_801F7D80 | world | defined in src/code_8011AB30.c | world:1 |
-| D_801F7D84 | world | defined in src/code_8011AB30.c | world:1 flow:1 |
-| D_801F7D88 | world | defined in src/code_8011AB30.c | world:1 flow:1 |
-| D_801F7D90 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F7DC8 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F7DCC | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F7E04 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F7E08 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F7E0C | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F7EB4 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F7F74 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F7F78 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F7F7C | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F7F80 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F7F84 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F7F88 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F8118 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F82A8 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F830C | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F8310 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F83D8 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F83E0 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F83E4 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F83F0 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F83FC | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F8408 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F8414 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F841C | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F8420 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F8428 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F842C | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F8448 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F844C | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F8450 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F8454 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F8458 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F845C | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F8460 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F8464 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F8468 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F846C | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F8478 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F847C | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F8480 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F848C | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F8BD0 | flow | defined in src/code_8011C7F0.c | flow:2 frontend:1 |
-| D_801F90D0 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F91B0 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F9208 | flow | defined in src/code_8011C7F0.c | frontend:8 |
-| D_801F9280 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F92F8 | flow | defined in src/code_8011C7F0.c | flow:4 |
-| D_801F9370 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F94CC | flow | defined in src/code_8011C7F0.c | flow:4 |
-| D_801F94D0 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F9548 | flow | defined in src/code_8011C7F0.c | flow:1 |
-| D_801F95C0 | flow | defined in src/code_8012ACC0.c | flow:1 |
-| D_801F95C4 | flow | defined in src/code_8012ACC0.c | flow:1 |
-| D_801F95C8 | flow | defined in src/code_8012ACC0.c | core:1 world:1 |
-| D_801F95F0 | flow | defined in src/code_8012ACC0.c | core:1 world:1 |
-| D_801F9618 | flow | defined in src/code_8012ACC0.c | flow:1 |
-| D_801F9628 | flow | defined in src/code_8012ACC0.c | flow:8 world:2 core:1 enemies:1 |
-| D_801FA6A0 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801FA6A4 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801FA6A8 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801FA6B4 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801FA6C0 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801FA6CC | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801FA6D8 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801FA6E4 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801FA6F0 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801FA6FC | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801FA700 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801FA738 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801FA73C | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801FA740 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801FA744 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801FA748 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801FA74C | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801FA750 | flow | defined in src/code_8012C5E0.c | flow:1 enemies:1 |
-| D_801FA754 | flow | defined in src/code_8012C5E0.c | flow:2 |
-| D_801FA758 | flow | defined in src/code_8012C5E0.c | flow:2 |
-| D_801FA840 | flow | defined in src/code_8012C5E0.c | flow:1 enemies:1 |
-| D_801FA928 | flow | defined in src/code_8012C5E0.c | flow:1 |
-| D_801FA930 | flow | defined in src/code_8012C5E0.c | flow:2 |
-| D_801FA940 | audio | defined in src/code_801326F0.c | audio:1 |
-| D_801FA9A8 | core | defined in src/code_80132940.c | flow:3 frontend:2 core:2 |
-| D_801FA9E0 | player | defined in src/code_80133E60.c | player:1 |
-| D_801FA9E4 | player | defined in src/code_80133E60.c | player:1 |
-| D_801FA9E8 | player | defined in src/code_80133E60.c | player:1 |
-| D_801FA9F0 | player | defined in src/code_80133E60.c | player:1 |
-| D_801FAA08 | player | defined in src/code_80133E60.c | player:1 |
-| D_801FAA18 | player | defined in src/code_80133E60.c | flow:2 |
-| D_801FAA1C | player | defined in src/code_80133E60.c | player:2 |
-| D_801FAA20 | player | defined in src/code_80133E60.c | player:1 |
-| D_801FAA90 | player | defined in src/code_80133E60.c | flow:15 player:12 frontend:7 world:4 physics:4 render:2 enemies:1 |
-| D_801FB260 | player | defined in src/code_80133E60.c | flow:2 player:2 |
-| D_801FB264 | player | defined in src/code_80133E60.c | player:1 |
-| D_801FB280 | player | defined in src/code_80133E60.c | flow:2 player:2 core:2 |
-| D_801FBC50 | core | most references | core:2 |
-| D_801FBC80 | core | most references | core:1 |
+| D_801F69D0 | frontend | defined in src/game/title.c | frontend:1 |
+| D_801F6C88 | frontend | defined in src/game/title.c | frontend:3 |
+| D_801F6C90 | frontend | defined in src/game/records.c | frontend:2 |
+| D_801F6C94 | frontend | defined in src/game/records.c | frontend:2 |
+| D_801F6C9C | frontend | defined in src/game/records.c | frontend:2 |
+| D_801F6CA0 | frontend | defined in src/game/records.c | frontend:2 |
+| D_801F6CA4 | frontend | defined in src/game/records.c | frontend:2 |
+| D_801F6CA8 | frontend | defined in src/game/records.c | frontend:2 |
+| D_801F6CAC | frontend | defined in src/game/records.c | frontend:2 |
+| D_801F6CB0 | frontend | defined in src/game/records.c | frontend:2 flow:1 |
+| D_801F6CB4 | frontend | defined in src/game/records.c | frontend:2 |
+| D_801F6CB8 | frontend | defined in src/game/records.c | frontend:2 |
+| D_801F6CBC | frontend | defined in src/game/records.c | frontend:1 |
+| D_801F6CC0 | frontend | defined in src/game/records.c | frontend:2 |
+| D_801F6CC4 | frontend | defined in src/game/records.c | frontend:2 |
+| D_801F6DB0 | frontend | defined in src/game/records.c | frontend:2 |
+| D_801F7D40 | world | defined in src/game/levplat.c | world:1 |
+| D_801F7D4C | world | defined in src/game/levplat.c | world:1 |
+| D_801F7D58 | world | defined in src/game/levplat.c | world:1 |
+| D_801F7D64 | world | defined in src/game/levplat.c | world:1 |
+| D_801F7D70 | world | defined in src/game/levplat.c | world:1 |
+| D_801F7D74 | world | defined in src/game/levplat.c | world:1 |
+| D_801F7D78 | world | defined in src/game/levplat.c | world:1 |
+| D_801F7D7C | world | defined in src/game/levplat.c | world:1 |
+| D_801F7D80 | world | defined in src/game/levplat.c | world:1 |
+| D_801F7D84 | world | defined in src/game/levplat.c | world:1 flow:1 |
+| D_801F7D88 | world | defined in src/game/levplat.c | world:1 flow:1 |
+| D_801F8414 | flow | defined in src/game/game.c | flow:1 |
+| D_801F842C | flow | defined in src/game/game.c | flow:1 |
+| D_801F846C | flow | defined in src/game/game.c | flow:1 |
+| D_801F9280 | flow | defined in src/game/game.c | flow:1 |
+| D_801F92F8 | flow | defined in src/game/game.c | flow:4 |
+| D_801F9370 | flow | defined in src/game/game.c | flow:1 |
+| D_801F94D0 | flow | defined in src/game/game.c | flow:1 |
+| D_801F9548 | flow | defined in src/game/game.c | flow:1 |
+| D_801F95C8 | flow | defined in src/game/cameo.c | core:1 world:1 |
+| D_801F95F0 | flow | defined in src/game/cameo.c | core:1 world:1 |
+| D_801FA6A4 | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801FA6A8 | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801FA6B4 | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801FA6C0 | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801FA6CC | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801FA6D8 | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801FA6E4 | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801FA6F0 | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801FA6FC | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801FA700 | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801FA738 | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801FA73C | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801FA74C | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801FA750 | flow | defined in src/game/levelcode.c | enemies:1 flow:1 |
+| D_801FA758 | flow | defined in src/game/levelcode.c | flow:2 |
+| D_801FA840 | flow | defined in src/game/levelcode.c | enemies:1 flow:1 |
+| D_801FA928 | flow | defined in src/game/levelcode.c | flow:1 |
+| D_801FA930 | flow | defined in src/game/levelcode.c | flow:2 |
+| D_801FAA18 | player | defined in src/game/input.c | flow:2 |
 | D_801FFE48 | core | most references | core:1 |
 | D_80200168 | core | most references | core:1 |
-| D_802004E0 | enemies | most references | enemies:29 flow:27 world:20 render:10 frontend:5 player:4 core:4 physics:3 audio:3 |
 | D_802004E2 | player | most references | player:1 |
 | D_802004F7 | core | most references | core:1 |
-| D_802008F8 | core | most references | core:1 |
-| D_80200900 | core | most references | core:1 |
-| D_80200920 | core | most references | core:1 |
 | D_80200C90 | core | most references | core:1 |
 | D_80201000 | core | most references | core:1 |
 | D_80201004 | flow | most references | flow:10 core:1 frontend:1 |
-| D_80201028 | core | most references | core:1 |
 | D_80201C28 | core | most references | core:1 |
 | D_80201C40 | core | most references | core:1 |
-| D_80202210 | core | most references | core:1 |
-| D_80202218 | flow | most references | flow:19 player:9 frontend:6 world:4 physics:4 core:3 render:2 enemies:1 |
-| D_80202220 | core | most references | core:1 |
-| D_80202244 | core | most references | core:5 |
-| D_80202248 | core | most references | core:2 |
 | D_8020224C | core | most references | core:1 |
 | D_80202250 | core | most references | core:1 |
 | D_80202260 | core | most references | core:1 |
 | D_80202264 | core | most references | core:1 |
 | D_80202268 | core | most references | core:1 |
 | D_8020226C | core | most references | core:1 |
-| D_80202270 | core | most references | core:1 frontend:1 |
 | D_80202272 | core | most references | core:1 frontend:1 |
 | D_80202274 | core | most references | core:1 frontend:1 |
 | D_80202276 | core | most references | core:1 |
@@ -1066,38 +539,20 @@ notes/CALL_TREE.md, "Subsystems". Regenerate after a batch of renames:
 | D_8020227A | core | most references | core:1 frontend:1 |
 | D_8020227C | core | most references | core:1 frontend:1 |
 | D_8020227E | core | most references | core:1 |
-| D_80202280 | core | most references | core:2 |
-| D_802586E0 | core | most references | core:1 |
-| D_802586E8 | core | most references | core:2 |
 | D_802586EC | core | most references | core:1 |
 | D_802586F0 | core | most references | core:1 |
-| D_802586F8 | core | most references | core:2 |
 | D_802586FC | core | most references | core:1 |
 | D_80258700 | core | most references | core:1 |
-| D_80258EE0 | core | most references | core:3 |
 | D_80258EF8 | core | most references | core:1 |
-| D_8025D0B0 | core | most references | core:2 render:1 |
-| D_8025D0B8 | core | most references | core:3 |
 | D_8025D0BC | core | most references | core:1 |
-| D_8025D0C0 | core | most references | core:7 render:3 frontend:3 |
-| D_8025D0C8 | core | most references | core:1 |
-| D_8025D0F0 | core | most references | core:2 |
 | D_8025D118 | core | most references | core:1 |
-| D_8025D140 | core | most references | core:1 |
-| D_8025D678 | core | most references | flow:1 core:1 |
-| D_8025D67C | core | most references | flow:1 core:1 |
-| D_8025D680 | core | most references | flow:1 core:1 |
-| D_80263AB0 | render | most references | render:2 |
+| D_8025D678 | core | most references | core:1 flow:1 |
+| D_8025D67C | core | most references | core:1 flow:1 |
+| D_8025D680 | core | most references | core:1 flow:1 |
 | D_80263AB4 | render | most references | render:2 |
 | D_80263AB8 | render | most references | render:2 |
-| D_80263ABC | render | most references | render:2 |
-| D_80263AC0 | render | most references | render:1 |
-| D_80269EC0 | render | most references | render:2 |
 | D_80269EC4 | render | most references | render:2 |
 | D_80269EC8 | render | most references | render:2 |
-| D_80269F38 | render | most references | render:2 |
-| D_80269F3C | render | most references | render:4 frontend:1 |
-| D_80269F40 | frontend | most references | frontend:16 flow:4 render:2 enemies:1 |
 | D_80269F44 | frontend | most references | frontend:10 flow:1 |
 | D_80269F48 | frontend | most references | frontend:6 flow:1 |
 | D_80269F4C | frontend | most references | frontend:4 |
@@ -1109,45 +564,32 @@ notes/CALL_TREE.md, "Subsystems". Regenerate after a batch of renames:
 | D_80269F84 | physics | most references | physics:2 render:1 |
 | D_80269F88 | physics | most references | physics:2 |
 | D_8026A054 | physics | most references | physics:2 render:1 |
-| D_8026A058 | physics | most references | physics:2 |
 | D_8026A060 | physics | most references | physics:4 |
 | D_8026A064 | physics | most references | physics:1 |
 | D_8026A13C | physics | most references | physics:3 |
 | D_8026A140 | render | most references | render:1 |
-| D_8026A144 | render | most references | render:2 |
-| D_8026A148 | render | most references | render:6 world:5 flow:3 physics:3 core:2 enemies:1 |
 | D_8026A14C | physics | most references | physics:1 |
 | D_8026A22C | physics | most references | physics:3 |
-| D_802846F0 | frontend | most references | frontend:1 |
-| D_802846F4 | frontend | most references | frontend:5 |
 | D_802846F8 | flow | most references | flow:4 render:2 |
-| D_802847F8 | frontend | most references | frontend:1 |
-| D_80284800 | frontend | most references | frontend:5 |
-| D_80284804 | frontend | most references | frontend:1 |
-| D_80284864 | frontend | most references | frontend:3 |
 | D_80284884 | core | most references | core:1 |
 | D_80284898 | core | most references | core:1 |
 | D_802848AC | core | most references | core:1 |
 | D_80284D70 | core | most references | core:5 |
 | D_80284D74 | render | most references | render:2 core:1 |
-| D_80284DB4 | core | most references | core:3 |
-| D_80284DB6 | core | most references | core:3 |
-| D_80284DC0 | world | most references | world:2 frontend:1 |
 | D_80284DC4 | flow | most references | flow:1 frontend:1 |
 | D_80284DC8 | frontend | most references | frontend:1 |
 | D_80284DCC | flow | most references | flow:1 frontend:1 |
 | D_80284DD4 | flow | most references | flow:1 frontend:1 |
 | D_80284DE3 | flow | most references | flow:1 |
 | D_80284DEC | flow | most references | flow:1 frontend:1 |
-| D_80284DF0 | world | most references | world:2 frontend:1 player:1 enemies:1 |
+| D_80284DF0 | world | most references | world:2 player:1 enemies:1 frontend:1 |
 | D_80284E08 | world | most references | world:3 frontend:1 |
 | D_80284E10 | frontend | most references | frontend:1 |
 | D_80284E13 | flow | most references | flow:1 |
 | D_80284E1C | flow | most references | flow:1 frontend:1 |
-| D_80284E98 | core | most references | flow:1 core:1 |
+| D_80284E98 | core | most references | core:1 flow:1 |
 | D_80284F58 | frontend | most references | frontend:1 |
 | D_80289218 | frontend | most references | frontend:1 |
-| D_802892D8 | frontend | most references | frontend:5 flow:3 |
 | D_802892DC | frontend | most references | frontend:2 |
 | D_802892F9 | frontend | most references | frontend:1 |
 | D_80289310 | frontend | most references | frontend:3 render:1 |
@@ -1159,27 +601,20 @@ notes/CALL_TREE.md, "Subsystems". Regenerate after a batch of renames:
 | D_8028933C | frontend | most references | frontend:1 |
 | D_80289343 | frontend | most references | frontend:1 |
 | D_80289390 | flow | most references | flow:1 |
-| D_80289394 | frontend | most references | frontend:2 |
-| D_80289398 | core | most references | flow:1 core:1 |
+| D_80289398 | core | most references | core:1 flow:1 |
 | D_80289458 | frontend | most references | frontend:1 |
 | D_8028D718 | frontend | most references | frontend:1 |
-| D_8028D7D8 | frontend | most references | frontend:3 |
-| D_8028D7E0 | world | most references | flow:2 world:2 render:1 |
-| D_8028D7E1 | render | most references | flow:1 render:1 |
-| D_8028D7E2 | world | most references | flow:2 world:2 render:1 |
-| D_8028D7E4 | world | most references | world:2 flow:1 render:1 |
-| D_8028D7E8 | flow | most references | flow:1 frontend:1 |
+| D_8028D7E0 | world | most references | world:2 flow:2 render:1 |
+| D_8028D7E1 | render | most references | render:1 flow:1 |
+| D_8028D7E2 | world | most references | world:2 flow:2 render:1 |
+| D_8028D7E4 | world | most references | world:2 render:1 flow:1 |
 | D_8028D80E | flow | most references | flow:2 core:1 |
 | D_8028D864 | flow | most references | flow:1 |
 | D_8028D868 | flow | most references | flow:1 |
-| D_8028D8A4 | core | most references | flow:1 core:1 |
-| D_8028D8A8 | core | most references | flow:1 core:1 |
-| D_8028D8AC | core | most references | flow:1 core:1 |
+| D_8028D8A4 | core | most references | core:1 flow:1 |
+| D_8028D8A8 | core | most references | core:1 flow:1 |
+| D_8028D8AC | core | most references | core:1 flow:1 |
 | D_8028D8B0 | flow | most references | flow:2 |
-| D_8028D8CC | frontend | most references | frontend:2 |
-| D_8028D8D0 | frontend | most references | frontend:3 |
-| D_8028D8D4 | frontend | most references | frontend:2 |
-| D_8028D8D8 | flow | most references | flow:1 frontend:1 |
 | D_8028D8FE | flow | most references | flow:1 |
 | D_8028D90C | flow | most references | flow:1 |
 | D_8028D910 | flow | most references | flow:1 |
@@ -1192,10 +627,9 @@ notes/CALL_TREE.md, "Subsystems". Regenerate after a batch of renames:
 | D_8028D998 | flow | most references | flow:1 |
 | D_8028D99C | flow | most references | flow:1 |
 | D_8028D9A0 | flow | most references | flow:1 |
-| D_8028D9C0 | frontend | most references | frontend:6 flow:2 |
 | D_8028D9C4 | frontend | most references | frontend:1 |
 | D_8028DA34 | frontend | most references | frontend:7 |
-| D_8028DA38 | frontend | most references | frontend:2 flow:1 core:1 |
+| D_8028DA38 | frontend | most references | frontend:2 core:1 flow:1 |
 | D_8028DA40 | flow | most references | flow:2 frontend:1 |
 | D_8028DA4C | frontend | most references | frontend:1 |
 | D_8028DA5C | frontend | most references | frontend:1 |
@@ -1232,147 +666,73 @@ notes/CALL_TREE.md, "Subsystems". Regenerate after a batch of renames:
 | D_8028DCC0 | frontend | most references | frontend:1 |
 | D_8028DCC4 | frontend | most references | frontend:1 |
 | D_8028DCC8 | frontend | most references | frontend:3 |
-| D_8028DCD0 | frontend | most references | frontend:3 |
 | D_8028DCF8 | frontend | most references | frontend:1 |
 | D_8028DD58 | frontend | most references | frontend:3 |
 | D_8028DD5A | frontend | most references | frontend:1 |
 | D_8028F1FC | player | most references | player:1 physics:1 |
-| D_8028F350 | flow | most references | flow:6 frontend:4 world:2 render:1 |
 | D_8028F354 | frontend | most references | frontend:1 |
 | D_8028F3C0 | frontend | most references | frontend:3 render:1 |
-| D_8028F3C8 | frontend | most references | frontend:2 |
 | D_8028F3D0 | flow | most references | flow:2 frontend:1 |
 | D_8028F3DC | frontend | most references | frontend:1 |
 | D_8028F3F3 | flow | most references | flow:1 |
 | D_8028F5A0 | flow | most references | flow:2 frontend:1 |
 | D_8028F618 | flow | most references | flow:2 frontend:1 |
 | D_8028F708 | flow | most references | flow:2 |
-| D_8028F714 | player | most references | frontend:1 player:1 |
-| D_8028F718 | player | most references | frontend:1 player:1 |
+| D_8028F714 | player | most references | player:1 frontend:1 |
+| D_8028F718 | player | most references | player:1 frontend:1 |
 | D_8028F720 | frontend | most references | frontend:1 |
 | D_8028F724 | frontend | most references | frontend:1 |
 | D_8028F72B | frontend | most references | frontend:1 |
-| D_8028F780 | render | defined in src/code_8014F400.c | render:3 enemies:1 |
-| D_8028F7D8 | render | defined in src/code_8014F400.c | render:3 |
-| D_8028F7DC | render | most references | render:3 frontend:2 flow:2 |
-| D_8028F814 | render | defined in src/code_8014F400.c | flow:3 render:3 |
-| D_8028F828 | render | defined in src/code_80150110.c | render:3 flow:2 frontend:1 |
-| D_8028F880 | physics | defined in src/code_80155B90.c | physics:2 |
-| D_8028F890 | physics | defined in src/code_80155B90.c | physics:2 |
-| D_8028F89C | physics | defined in src/code_80155B90.c | physics:2 |
-| D_8028F8A0 | physics | defined in src/code_80155B90.c | physics:2 |
-| D_8028F8B0 | physics | defined in src/code_80155B90.c | physics:2 |
-| D_8028F8BC | physics | defined in src/code_80155B90.c | physics:2 |
-| D_8028F8C0 | physics | defined in src/code_80155B90.c | physics:2 |
-| D_8028F8C4 | physics | defined in src/code_80155B90.c | physics:2 |
-| D_8028F8C8 | physics | defined in src/code_80155B90.c | physics:2 |
-| D_8028F8E0 | render | defined in src/code_80162BE0.c | flow:4 render:4 world:3 physics:2 frontend:1 core:1 enemies:1 |
+| D_8028F7DC | render | most references | render:3 flow:2 frontend:2 |
+| D_8028F89C | physics | defined in src/game/collide.c | physics:2 |
 | D_8028F914 | world | most references | world:15 render:14 flow:9 player:6 core:3 frontend:3 audio:3 physics:2 enemies:2 |
-| D_8028F9C8 | render | defined in src/code_80162BE0.c | flow:21 world:12 player:8 render:8 enemies:6 frontend:4 physics:4 core:2 |
-| D_8028FB98 | render | defined in src/code_80162BE0.c | player:2 |
-| D_8028FBA0 | player | defined in src/code_80165340.c | player:1 |
-| D_8028FBB0 | player | defined in src/code_80165340.c | world:2 render:1 |
-| D_8028FBB8 | player | defined in src/code_80165340.c | world:2 player:1 |
-| D_8028FBC0 | player | defined in src/code_80165340.c | player:2 |
-| D_8028FBCC | player | defined in src/code_80165340.c | player:6 enemies:3 world:1 physics:1 |
-| D_8028FBD0 | player | defined in src/code_80165340.c | player:2 |
-| D_8028FBD8 | player | defined in src/code_80165340.c | player:23 enemies:23 world:17 flow:16 physics:16 render:9 core:1 |
-| D_80290188 | player | defined in src/code_80165340.c | flow:16 player:11 world:9 physics:7 enemies:6 core:1 frontend:1 render:1 |
-| D_802901F0 | player | defined in src/code_80165340.c | player:2 |
-| D_802901FC | player | defined in src/code_80165340.c | player:2 |
-| D_80290200 | player | defined in src/code_80165340.c | player:3 |
-| D_8029020C | player | defined in src/code_80165340.c | player:3 |
-| D_80290210 | player | defined in src/code_80165340.c | player:2 |
-| D_80290270 | player | defined in src/code_80165340.c | player:2 |
-| D_802902D0 | player | defined in src/code_80165340.c | world:2 render:1 |
-| D_802902D8 | player | defined in src/code_80165340.c | enemies:18 player:13 flow:10 world:9 physics:8 render:6 core:2 |
-| D_80290300 | enemies | most references | enemies:36 player:24 world:17 physics:17 flow:16 render:9 core:1 |
+| D_8028FB98 | render | defined in src/game/camera.c | player:2 |
+| D_8028FBA0 | player | defined in src/game/player.c | player:1 |
+| D_8028FBB0 | player | defined in src/game/player.c | world:2 render:1 |
+| D_8028FBC0 | player | defined in src/game/player.c | player:2 |
+| D_8028FBCC | player | defined in src/game/player.c | player:6 enemies:3 physics:1 world:1 |
+| D_8028FBD0 | player | defined in src/game/player.c | player:2 |
+| D_802901F0 | player | defined in src/game/player.c | player:2 |
+| D_802901FC | player | defined in src/game/player.c | player:2 |
+| D_8029020C | player | defined in src/game/player.c | player:3 |
+| D_80290210 | player | defined in src/game/player.c | player:2 |
+| D_80290270 | player | defined in src/game/player.c | player:2 |
+| D_802902D0 | player | defined in src/game/player.c | world:2 render:1 |
+| D_80290300 | enemies | most references | enemies:36 player:24 physics:17 world:17 flow:16 render:9 core:1 |
 | D_80290374 | player | most references | player:26 world:17 physics:16 enemies:12 flow:10 render:8 |
-| D_802903C0 | audio | defined in src/code_801779C0.c | audio:6 world:2 flow:1 |
-| D_80290410 | audio | defined in src/code_801779C0.c | audio:2 |
-| D_80290418 | audio | defined in src/code_801779C0.c | audio:2 |
-| D_80290420 | audio | defined in src/code_801779C0.c | audio:1 core:1 render:1 |
-| D_80290428 | audio | defined in src/code_801779C0.c | flow:2 audio:1 |
-| D_80290430 | world | defined in src/code_80179810.c | world:3 |
-| D_802904D0 | world | defined in src/code_80179810.c | world:11 |
-| D_802904D4 | world | most references | world:13 flow:9 render:3 physics:2 player:2 |
-| D_80292C10 | core | defined in src/code_8017F25C.c | core:2 |
-| D_80292C18 | core | defined in src/code_8017F25C.c | core:2 |
-| D_80294C30 | core | defined in src/code_8017F25C.c | core:1 |
-| D_80296C30 | core | most references | core:3 |
-| D_802978E8 | flow | defined in src/code_80180A80.c | flow:5 enemies:1 |
-| D_80297900 | flow | defined in src/code_80180A80.c | flow:1 core:1 physics:1 |
-| D_80297904 | flow | defined in src/code_80180A80.c | flow:1 core:1 |
-| D_80297908 | flow | defined in src/code_80180A80.c | render:2 flow:1 |
-| D_8029790C | flow | defined in src/code_80180A80.c | flow:1 render:1 |
-| D_80297910 | flow | defined in src/code_80180A80.c | enemies:2 flow:1 physics:1 player:1 render:1 |
-| D_80297918 | flow | defined in src/code_80180A80.c | flow:1 |
-| D_8029793C | flow | defined in src/code_80180A80.c | flow:1 render:1 |
-| D_80297940 | flow | defined in src/code_80180A80.c | physics:3 render:1 |
-| D_80297BEC | flow | defined in src/code_80180A80.c | flow:8 player:6 world:4 enemies:2 frontend:1 core:1 physics:1 render:1 |
-| D_80297BF0 | flow | defined in src/code_80180A80.c | render:3 flow:1 |
-| D_80297C00 | world | defined in src/code_80182090.c | world:1 |
-| D_80297C04 | world | defined in src/code_80182090.c | world:1 |
-| D_80297C08 | world | defined in src/code_80182090.c | world:1 |
-| D_80297C0C | world | defined in src/code_80182090.c | world:1 |
-| D_80297C10 | world | defined in src/code_80182090.c | world:2 |
-| D_80297C12 | world | defined in src/code_80182090.c | world:2 |
-| D_80297C18 | world | defined in src/code_80182090.c | world:5 |
-| D_80297C20 | world | defined in src/code_80182090.c | world:1 |
-| D_80297C22 | world | defined in src/code_80182090.c | world:2 |
-| D_80297C30 | render | defined in src/code_80188F90.c | render:1 |
-| D_80297C38 | render | defined in src/code_80188F90.c | render:1 |
-| D_802988B8 | render | defined in src/code_80188F90.c | render:2 flow:1 |
-| D_802988B9 | render | defined in src/code_80188F90.c | render:2 flow:1 |
-| D_802988BA | render | defined in src/code_80188F90.c | render:2 flow:1 |
-| D_802988BC | render | defined in src/code_80188F90.c | flow:1 render:1 |
-| D_802988C0 | render | defined in src/code_80188F90.c | render:2 |
-| D_80298928 | render | defined in src/code_80188F90.c | render:1 |
-| D_802989D0 | render | defined in src/code_80188F90.c | render:2 |
-| D_802991A0 | render | defined in src/code_80188F90.c | render:7 flow:4 frontend:1 world:1 |
-| D_80299210 | world | defined in src/code_8018A9D0.c | world:3 |
+| D_802904D4 | world | most references | world:13 flow:9 render:3 player:2 physics:2 |
+| D_80292C10 | core | defined in src/game/sched.c | core:2 |
+| D_80292C18 | core | defined in src/game/sched.c | core:2 |
+| D_802978E8 | flow | defined in src/game/debug.c | flow:5 enemies:1 |
+| D_80297940 | flow | defined in src/game/debug.c | physics:3 render:1 |
+| D_80297C30 | render | defined in src/game/light.c | render:1 |
+| D_802988C0 | render | defined in src/game/light.c | render:2 |
 | D_80299244 | world | most references | world:3 flow:2 |
-| D_80299250 | render | most references | render:5 enemies:2 flow:1 world:1 |
 | D_80299254 | render | most references | render:1 |
 | D_8029928C | render | most references | render:2 flow:1 |
-| D_80299290 | world | defined in src/code_8018B310.c | world:8 flow:1 |
-| D_80299394 | world | defined in src/code_8018B310.c | flow:2 |
-| D_80299398 | world | defined in src/code_8018B310.c | flow:5 world:3 frontend:1 player:1 |
-| D_802993A0 | world | defined in src/code_8018B310.c | world:6 flow:3 render:2 enemies:2 player:1 |
-| D_80299478 | world | most references | world:4 |
-| D_80299488 | world | defined in src/code_8018E380.c | world:3 flow:1 |
-| D_802994A0 | world | defined in src/code_8018E660.c | world:1 |
-| D_802994AC | world | defined in src/code_8018E660.c | world:1 |
-| D_802994B0 | world | defined in src/code_8018E660.c | world:3 enemies:3 flow:1 |
-| D_80299508 | world | defined in src/code_8018E660.c | world:4 |
-| D_802996A8 | enemies | defined in src/code_80191120.c | enemies:4 |
-| D_802996E4 | enemies | defined in src/code_80191120.c | render:1 player:1 enemies:1 |
-| D_802996E8 | enemies | defined in src/code_80191120.c | enemies:13 flow:8 world:5 player:4 physics:3 |
-| D_802997BC | enemies | most references | enemies:10 flow:6 frontend:1 player:1 world:1 |
-| D_80299960 | player | most references | flow:5 player:5 world:4 enemies:4 physics:2 |
+| D_80299394 | world | defined in src/game/collect.c | flow:2 |
+| D_802997BC | enemies | most references | enemies:10 flow:6 player:1 world:1 frontend:1 |
+| D_80299960 | player | most references | player:5 flow:5 enemies:4 world:4 physics:2 |
 | D_8029999C | enemies | most references | enemies:6 flow:5 physics:2 render:1 world:1 |
 | D_802999E8 | enemies | most references | enemies:4 world:1 flow:1 |
 | D_80299A40 | enemies | most references | enemies:4 world:3 player:1 |
 | D_8029F0F0 | render | most references | render:1 enemies:1 |
-| D_8029F100 | enemies | defined in src/code_80197360.c | enemies:2 |
-| D_8029F110 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_8029F114 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_8029F118 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_8029F11C | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_8029F120 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_8029F124 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_8029F13C | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_8029F140 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_8029F144 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_8029F148 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_8029F14C | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_8029F150 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_8029F154 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_8029F158 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_8029F15C | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_8029F160 | enemies | defined in src/code_8019A990.c | enemies:1 |
-| D_8029F170 | render | defined in src/code_801A6820.c | render:7 flow:1 world:1 |
-| D_8029F210 | enemies | defined in src/code_801A8E30.c | enemies:13 render:3 flow:2 world:1 |
+| D_8029F110 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_8029F114 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_8029F118 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_8029F11C | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_8029F120 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_8029F124 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_8029F13C | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_8029F140 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_8029F144 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_8029F148 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_8029F14C | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_8029F150 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_8029F154 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_8029F158 | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_8029F15C | enemies | defined in src/game/nmetype.c | enemies:1 |
+| D_8029F160 | enemies | defined in src/game/nmetype.c | enemies:1 |
 | D_8029F398 | player | most references | player:2 |
 | D_8029F39C | player | most references | player:2 |
 | D_8029F3A0 | player | most references | player:2 |
@@ -1380,87 +740,23 @@ notes/CALL_TREE.md, "Subsystems". Regenerate after a batch of renames:
 | D_8029F3A8 | player | most references | player:1 |
 | D_8029F3AC | player | most references | player:1 |
 | D_8029F428 | world | most references | world:1 |
-| D_8029F430 | physics | defined in src/code_801AE510.c | physics:1 |
-| D_8029F434 | physics | defined in src/code_801AE510.c | physics:1 |
-| D_8029F438 | physics | defined in src/code_801AE510.c | world:2 physics:2 render:1 |
-| D_8029F43C | physics | defined in src/code_801AE510.c | enemies:2 render:1 |
-| D_8029F440 | physics | defined in src/code_801AE510.c | physics:4 world:2 |
-| D_8029F458 | world | most references | flow:1 world:1 |
-| D_8029F45C | physics | defined in src/code_801AE510.c | world:2 physics:2 flow:1 render:1 |
-| D_8029F460 | physics | defined in src/code_801AE510.c | physics:3 flow:1 render:1 world:1 enemies:1 |
-| D_8029F468 | physics | defined in src/code_801AE510.c | enemies:13 physics:10 player:8 world:7 flow:3 |
-| D_8029F487 | physics | most references | physics:23 enemies:9 flow:5 world:5 player:2 core:1 render:1 frontend:1 |
-| D_8029F5CC | physics | defined in src/code_801AE510.c | render:1 physics:1 |
-| D_8029F5D0 | physics | defined in src/code_801AE510.c | world:2 physics:2 flow:1 render:1 |
-| D_8029F5D8 | physics | defined in src/code_801AE510.c | physics:4 flow:2 world:2 render:1 |
-| D_8029F968 | physics | defined in src/code_801AE510.c | world:2 physics:2 flow:1 render:1 |
-| D_8029F96C | physics | defined in src/code_801AE510.c | world:2 physics:2 render:1 |
-| D_8029F970 | physics | defined in src/code_801AE510.c | render:1 enemies:1 |
-| D_8029F978 | physics | defined in src/code_801AE510.c | enemies:33 physics:27 world:18 flow:13 player:10 render:6 core:2 |
+| D_8029F438 | physics | defined in src/game/ball.c | physics:2 world:2 render:1 |
+| D_8029F43C | physics | defined in src/game/ball.c | enemies:2 render:1 |
+| D_8029F458 | world | most references | world:1 flow:1 |
+| D_8029F45C | physics | defined in src/game/ball.c | physics:2 world:2 render:1 flow:1 |
+| D_8029F460 | physics | defined in src/game/ball.c | physics:3 render:1 enemies:1 world:1 flow:1 |
+| D_8029F5CC | physics | defined in src/game/ball.c | render:1 physics:1 |
+| D_8029F5D0 | physics | defined in src/game/ball.c | physics:2 world:2 render:1 flow:1 |
+| D_8029F968 | physics | defined in src/game/ball.c | physics:2 world:2 render:1 flow:1 |
+| D_8029F96C | physics | defined in src/game/ball.c | physics:2 world:2 render:1 |
+| D_8029F970 | physics | defined in src/game/ball.c | render:1 enemies:1 |
 | D_8029FA14 | physics | most references | physics:22 player:10 flow:9 world:7 enemies:5 render:2 |
-| D_8029FA5C | physics | defined in src/code_801AE510.c | world:2 physics:2 flow:1 render:1 |
-| D_8029FA60 | physics | defined in src/code_801AE510.c | render:1 physics:1 |
-| D_8029FA70 | render | defined in src/code_801B4010.c | render:1 |
-| D_8029FA80 | render | defined in src/code_801B6370.c | render:1 |
-| D_802A2000 | render | defined in src/code_801B6370.c | render:5 flow:1 world:1 |
-| D_802AA700 | world | defined in src/code_801B7B40.c | world:1 |
-| D_802AA708 | world | defined in src/code_801B7B40.c | world:3 enemies:2 flow:1 player:1 |
-| D_802AA720 | world | defined in src/code_801B7B40.c | flow:3 world:1 |
-| D_802AA794 | world | defined in src/code_801B7B40.c | world:2 |
-| D_802AA798 | world | defined in src/code_801B7B40.c | world:2 flow:1 |
-| D_802AA7A0 | world | defined in src/code_801B7B40.c | world:5 flow:2 |
-| D_802AA828 | world | defined in src/code_801B7B40.c | flow:3 world:1 |
-| D_802AA8A0 | world | defined in src/code_801B7B40.c | flow:1 world:1 |
-| D_802AA918 | world | defined in src/code_801B7B40.c | world:4 flow:1 render:1 |
-| D_802AA9D8 | world | defined in src/code_801B7B40.c | world:2 |
-| D_802AA9E0 | world | defined in src/code_801B7B40.c | world:5 flow:1 |
-| D_802AAF60 | world | defined in src/code_801B7B40.c | world:6 flow:2 |
-| D_802AAFD8 | world | defined in src/code_801B7B40.c | flow:2 world:2 frontend:1 |
-| D_802AAFF0 | flow | defined in src/code_801BB710.c | flow:2 |
-| D_802AAFFC | flow | defined in src/code_801BB710.c | flow:1 |
-| D_802AB000 | flow | defined in src/code_801BB710.c | flow:2 |
-| D_802AB010 | audio | defined in src/code_801BF800.c | audio:1 |
-| D_802AB028 | audio | defined in src/code_801BF800.c | audio:2 |
-| D_802AB038 | audio | defined in src/code_801BF800.c | audio:18 |
-| D_802AB03C | audio | defined in src/code_801BF800.c | audio:6 |
-| D_802AB040 | audio | defined in src/code_801BF800.c | audio:19 |
-| D_802AB044 | audio | defined in src/code_801BF800.c | audio:2 |
-| D_802AB048 | audio | defined in src/code_801BF800.c | audio:3 |
-| D_802AB04C | audio | defined in src/code_801BF800.c | audio:3 |
-| D_802AB050 | audio | defined in src/code_801BF800.c | audio:4 |
-| D_802AB054 | audio | defined in src/code_801BF800.c | audio:2 |
-| D_802AB056 | audio | defined in src/code_801BF800.c | audio:2 |
-| D_802AB058 | audio | defined in src/code_801BF800.c | audio:3 |
-| D_802AB05C | audio | defined in src/code_801BF800.c | audio:2 |
-| D_802AB060 | audio | defined in src/code_801BF800.c | audio:5 |
-| D_802AB064 | audio | defined in src/code_801BF800.c | audio:4 |
-| D_802AB068 | audio | defined in src/code_801BF800.c | audio:2 |
-| D_802AB06C | audio | defined in src/code_801BF800.c | audio:3 |
-| D_802AB070 | audio | defined in src/code_801BF800.c | audio:2 |
-| D_802AB074 | audio | defined in src/code_801BF800.c | audio:3 |
-| D_802AB078 | audio | defined in src/code_801BF800.c | audio:3 |
-| D_802AB07C | audio | defined in src/code_801BF800.c | audio:3 |
-| D_802AB080 | audio | defined in src/code_801BF800.c | audio:3 |
-| D_802AB090 | audio | defined in src/code_801C2C10.c | audio:3 |
-| D_802AB2C8 | audio | defined in src/code_801C2C10.c | audio:8 |
-| D_802AD318 | audio | defined in src/code_801C2C10.c | audio:4 |
-| D_802AD324 | audio | defined in src/code_801C2C10.c | audio:2 |
-| D_802AD328 | audio | defined in src/code_801C2C10.c | audio:2 |
-| D_802AD32C | audio | defined in src/code_801C2C10.c | audio:1 |
-| D_802AD330 | audio | defined in src/code_801C2C10.c | audio:1 |
-| D_802AD338 | audio | defined in src/code_801C2C10.c | audio:3 |
-| D_802AD350 | audio | defined in src/code_801C2C10.c | audio:3 |
-| D_802AD354 | audio | defined in src/code_801C2C10.c | audio:2 |
-| D_802AD358 | audio | defined in src/code_801C2C10.c | audio:2 |
-| D_802AD35C | audio | defined in src/code_801C2C10.c | audio:1 |
-| D_802AD360 | audio | defined in src/code_801C2C10.c | audio:2 |
-| D_802AD364 | audio | defined in src/code_801C2C10.c | audio:2 |
-| D_802AD368 | audio | defined in src/code_801C2C10.c | audio:1 |
-| D_802AD36C | audio | defined in src/code_801C2C10.c | audio:2 |
-| D_802AD370 | audio | defined in src/code_801C3710.c | audio:4 |
-| D_802B0D40 | core | most references | frontend:1 core:1 |
-| D_8F1F5690 | core | most references | core:1 |
-| D_A4600010 | core | most references | core:2 |
+| D_8029FA5C | physics | defined in src/game/ball.c | physics:2 world:2 render:1 flow:1 |
+| D_8029FA60 | physics | defined in src/game/ball.c | render:1 physics:1 |
+| D_802AA720 | world | defined in src/game/worldobj.c | flow:3 world:1 |
+| D_802AA828 | world | defined in src/game/worldobj.c | flow:3 world:1 |
+| D_802AA8A0 | world | defined in src/game/worldobj.c | world:1 flow:1 |
+| D_802B0D40 | core | most references | core:1 frontend:1 |
 | D_B00F6780 | render | most references | render:1 |
 | D_B0115240 | render | most references | render:1 |
 | D_B01266C0 | render | most references | render:1 |
@@ -1605,49 +901,679 @@ notes/CALL_TREE.md, "Subsystems". Regenerate after a batch of renames:
 | D_B077DE20 | render | most references | render:1 |
 | _B04D58A0SegmentRomEnd | audio | most references | audio:2 |
 | _B04E3EE0SegmentRomStart | audio | most references | audio:2 |
-| _binary_assets_assets_bin_start | flow | most references | flow:2 frontend:1 core:1 |
-| _binary_assets_main_data_r4d_bin_end | frontend | most references | frontend:1 |
-| _binary_assets_main_data_r9d_bin_end | flow | most references | flow:3 world:1 |
-| _binary_assets_main_data_t1z_bin_end | core | most references | core:3 |
+| _binary_build_assets_bin_start | flow | most references | flow:2 core:1 frontend:1 |
 | alGlobals | sdk | SDK object's data: never renamed | audio:1 |
 | aspMainDataEnd | audio | most references | audio:1 |
 | aspMainDataStart | sdk | SDK object's data: never renamed | audio:1 |
+| gAcosTable | core | defined in src/game/acostab.c | core:8 |
+| gActBeh | physics | defined in src/game/actor.c | enemies:3 physics:1 world:1 |
+| gActBehCount | render | defined in src/game/draw.c | render:1 |
+| gActBehFlags | enemies | most references | enemies:2 world:2 flow:2 |
+| gActBehRadius | physics | most references | physics:4 world:2 flow:1 |
+| gActColCount | render | defined in src/game/draw.c | render:1 |
+| gActors | render | most references | render:6 world:5 physics:3 flow:3 core:2 enemies:1 |
+| gAmbSnds | audio | defined in src/game/sound.c | audio:6 world:2 flow:1 |
+| gAmbientB | render | defined in src/game/light.c | render:2 flow:1 |
+| gAmbientG | render | defined in src/game/light.c | render:2 flow:1 |
+| gAmbientR | render | defined in src/game/light.c | render:2 flow:1 |
+| gAtanMax | core | most references | core:3 |
+| gAtanScale | core | most references | core:3 |
+| gAtanTable | core | defined in src/game/atantab.c | core:3 |
+| gAudioBankData | audio | most references | audio:1 |
+| gAudioCartHandle | audio | defined in src/audio/audiomgr.c | audio:1 |
+| gAudioConfig | audio | defined in src/game/audioinit.c | audio:1 |
+| gAudioCurAcmdList | audio | defined in src/audio/audiomgr.c | audio:1 |
+| gAudioDmaBufLen | audio | defined in src/audio/audiomgr.c | audio:2 |
+| gAudioDmaBuffs | audio | defined in src/audio/audiomgr.c | audio:2 |
+| gAudioDmaIoMesgBuf | audio | defined in src/audio/audiomgr.c | audio:2 |
+| gAudioDmaMesgBuf | audio | defined in src/audio/audiomgr.c | audio:1 |
+| gAudioDmaMesgQ | audio | defined in src/audio/audiomgr.c | audio:3 |
+| gAudioDmaState | audio | defined in src/audio/audiomgr.c | audio:4 |
+| gAudioDriveHandle | audio | defined in src/audio/audiomgr.c | audio:2 |
+| gAudioExtraSamples | audio | defined in src/audio/audiomgr.c | audio:2 |
+| gAudioFrameCount | audio | defined in src/audio/audiomgr.c | audio:3 |
+| gAudioFrameSize | audio | defined in src/audio/audiomgr.c | audio:2 |
+| gAudioGlobals | audio | defined in src/audio/audiomgr.c | audio:8 |
+| gAudioHeap | audio | most references | audio:1 |
+| gAudioHeapUsed | audio | defined in src/game/audioinit.c | audio:1 |
+| gAudioLastInfo | audio | defined in src/audio/audiomgr.c | audio:2 |
+| gAudioMaxFrameSize | audio | defined in src/audio/audiomgr.c | audio:1 |
+| gAudioMaxRspCmds | audio | defined in src/audio/audiomgr.c | audio:1 |
+| gAudioMgr | audio | defined in src/audio/audiomgr.c | audio:3 |
+| gAudioMgrStarted | audio | defined in src/audio/audiomgr.c | audio:1 |
+| gAudioMinFrameSize | audio | defined in src/audio/audiomgr.c | audio:2 |
+| gAudioNextDma | audio | defined in src/audio/audiomgr.c | audio:2 |
+| gAudioSched | audio | defined in src/audio/audiomgr.c | audio:3 |
+| gAudioThreadPri | core | defined in src/game/main.c | audio:1 |
+| gBackdrops | flow | most references | flow:6 frontend:4 world:2 render:1 |
+| gBall | physics | defined in src/game/ball.c | enemies:33 physics:27 world:18 flow:13 player:10 render:6 core:2 |
+| gBallHitMarks | physics | defined in src/game/ball.c | physics:4 world:2 flow:2 render:1 |
+| gBallHoldHeight | physics | defined in src/game/ball.c | physics:1 |
+| gBallHoldOffset | physics | defined in src/game/ball.c | physics:1 |
+| gBallHoldStep | physics | defined in src/game/ball.c | physics:1 |
+| gBallHoldTarget | physics | defined in src/game/ball.c | physics:1 |
+| gBallKind | physics | most references | physics:23 enemies:9 world:5 flow:5 player:2 core:1 render:1 frontend:1 |
+| gBallStart | world | defined in src/game/landload.c | world:2 physics:1 flow:1 |
+| gBallState | physics | defined in src/game/ball.c | enemies:13 physics:10 player:8 world:7 flow:3 |
+| gBallTextures | physics | defined in src/game/ball.c | physics:4 world:2 |
+| gBannerSpin | frontend | defined in src/game/title.c | frontend:7 |
+| gBannerSwayOff | frontend | defined in src/game/title.c | frontend:8 |
+| gBestTimes | flow | defined in src/game/game.c | core:5 flow:5 frontend:3 |
+| gBestTimesDefault | flow | defined in src/game/game.c | core:2 flow:1 frontend:1 |
+| gBlurBias | flow | defined in src/game/debug.c | flow:1 |
+| gBlurList | world | defined in src/game/worldobj.c | world:5 flow:1 |
+| gBlurRenderDl | world | defined in src/game/worldobj.c | world:1 |
+| gBlurVtxTemplate | world | defined in src/game/worldobj.c | world:2 |
+| gBounceCount | physics | defined in src/game/collide.c | physics:2 |
+| gBounceSum | physics | defined in src/game/collide.c | physics:2 |
+| gBulletKinds | enemies | defined in src/game/bullet.c | enemies:9 render:1 |
+| gBullets | enemies | defined in src/game/bullet.c | enemies:13 render:3 flow:2 world:1 |
+| gBuzzerList | world | defined in src/game/worldobj.c | world:5 flow:2 |
+| gBuzzerPhase | world | defined in src/game/worldobj.c | world:2 |
+| gCamColSphCount | world | defined in src/game/landload.c | world:1 |
+| gCamDist | render | defined in src/game/camera.c | render:3 world:1 flow:1 |
+| gCamEye | render | defined in src/game/camera.c | render:4 flow:4 world:3 physics:2 core:1 enemies:1 frontend:1 |
+| gCamHeight | render | defined in src/game/camera.c | render:4 enemies:2 world:1 |
+| gCamRunTurn | render | defined in src/game/camera.c | render:1 |
+| gCamRunTurnFactor | render | defined in src/game/camera.c | render:1 |
+| gCamRunTurnSpeed | render | defined in src/game/camera.c | render:1 |
+| gCamRunTurnWindow | render | defined in src/game/camera.c | render:1 |
+| gCamSlopeRise | render | defined in src/game/camera.c | render:1 |
+| gCamZoom | render | defined in src/game/camera.c | render:2 flow:1 |
+| gCamZoomLocked | render | defined in src/game/camera.c | world:2 render:1 |
+| gCamZoomScale | render | defined in src/game/camera.c | render:2 core:1 |
+| gCamZoomScaleBase | render | defined in src/game/camera.c | core:1 |
+| gCameoCamPos | flow | defined in src/game/cameo.c | flow:1 |
+| gCameoSavedCamFollow | flow | defined in src/game/cameo.c | flow:1 |
+| gCameoSavedCamFollowVel | flow | defined in src/game/cameo.c | flow:1 |
+| gCameos | flow | defined in src/game/cameo.c | flow:8 world:2 core:1 enemies:1 |
+| gCamera | render | defined in src/game/camera.c | flow:21 world:12 render:8 player:8 enemies:6 physics:4 frontend:4 core:2 |
+| gCaveBallSpeed | flow | defined in src/game/game.c | flow:1 |
+| gCavePlatsUp | flow | defined in src/game/game.c | flow:1 |
+| gCheatCode | flow | defined in src/game/cheat.c | flow:5 |
+| gCheatCodeGlyphs | flow | defined in src/game/cheat.c | flow:2 |
+| gCheatCodeLen | flow | defined in src/game/cheat.c | flow:3 |
+| gCheatCodeShown | flow | defined in src/game/cheat.c | flow:2 |
+| gCheatEnemyBall | flow | defined in src/game/cheat.c | physics:1 flow:1 |
+| gCheatFadeRate | flow | defined in src/game/cheat.c | flow:1 |
+| gCheatNoteFrames | flow | defined in src/game/cheat.c | flow:1 |
+| gCheatNoteHandle | flow | defined in src/game/cheat.c | flow:1 |
+| gCheatNotes | flow | defined in src/game/cheat.c | enemies:1 flow:1 |
+| gCheatShowAlpha | flow | defined in src/game/levelcode.c | flow:1 |
+| gCheatShowIndex | flow | defined in src/game/levelcode.c | flow:1 |
+| gCheatShowSlide | flow | defined in src/game/levelcode.c | flow:1 |
+| gCheatText | flow | defined in src/game/cheat.c | flow:2 core:1 |
+| gCheatTextHold | flow | defined in src/game/cheat.c | flow:1 |
+| gCheatTextTick | flow | defined in src/game/cheat.c | flow:3 frontend:1 |
+| gCheats | flow | defined in src/game/cheat.c | flow:2 |
+| gCheatsOn | flow | defined in src/game/debug.c | flow:8 player:6 world:4 enemies:2 core:1 render:1 physics:1 frontend:1 |
+| gClipRatio | core | defined in src/game/main.c | core:1 |
+| gClock | flow | defined in src/game/levelcode.c | flow:2 |
+| gClockDelay | flow | defined in src/game/levelcode.c | flow:2 |
+| gClockFrames | flow | defined in src/game/levelcode.c | flow:1 |
+| gClockPulse | flow | defined in src/game/levelcode.c | flow:1 |
+| gClockStartSfx | flow | defined in src/game/levelcode.c | flow:1 |
+| gClockTickSfx | flow | defined in src/game/levelcode.c | flow:1 |
+| gCollectList | world | defined in src/game/collect.c | world:8 flow:1 |
+| gCollideRecordOnly | physics | defined in src/game/collide.c | player:2 physics:2 |
+| gComboCount | world | defined in src/game/collect.c | world:1 |
+| gComboPitchStep | world | most references | world:1 |
+| gComboTimer | world | defined in src/game/collect.c | world:1 |
+| gContMesgBuf | player | defined in src/game/input.c | player:1 |
+| gContMesgQ | player | defined in src/game/input.c | player:1 |
+| gContPads | player | defined in src/game/input.c | core:2 player:2 flow:2 |
+| gContStatus | player | defined in src/game/input.c | player:1 |
+| gContactCount | physics | defined in src/game/collide.c | player:2 physics:2 |
+| gControlMode | player | defined in src/game/input.c | player:8 world:4 flow:3 physics:2 core:1 render:1 enemies:1 |
+| gControllerBusy | core | defined in src/game/main.c | core:1 |
 | gControllerThread | core | most references | core:2 |
+| gControllerThreadPri | core | defined in src/game/main.c | core:1 |
 | gCrcTable | core | most references | core:3 |
+| gCreditsLineGap | frontend | defined in src/game/records.c | frontend:2 |
+| gCreditsScroll | frontend | defined in src/game/records.c | frontend:3 |
+| gCueCount | audio | defined in src/game/sound.c | audio:2 |
+| gCueTable | audio | defined in src/game/sound.c | audio:3 |
+| gDebris | frontend | most references | frontend:3 |
+| gDebrisLivesPic | frontend | most references | frontend:2 |
+| gDebrisNoPic | frontend | most references | frontend:2 |
+| gDebrisRainPic | frontend | most references | frontend:3 |
+| gDebrisSnowPic | frontend | most references | frontend:3 |
+| gDebrisSparkPic | frontend | most references | frontend:2 |
+| gDebrisYesPic | frontend | most references | frontend:2 |
 | gDebugBuf | core | most references | core:16 enemies:11 world:10 render:8 flow:4 physics:3 frontend:2 player:1 audio:1 |
+| gDebugWarpPlat | flow | defined in src/game/debug.c | flow:1 |
+| gDemoButtonMask | player | defined in src/game/input.c | player:1 |
+| gDemoButtons | player | defined in src/game/input.c | player:1 |
+| gDemoCursor | player | defined in src/game/input.c | player:2 flow:2 |
+| gDemoEndTimer | player | defined in src/game/input.c | player:1 |
+| gDemoIndex | frontend | defined in src/game/title.c | frontend:1 |
+| gDemoMode | core | defined in src/game/main.c | flow:6 frontend:3 player:2 world:2 core:1 |
+| gDemoNextFrame | player | defined in src/game/input.c | player:1 |
+| gDemoReadFrame | player | defined in src/game/input.c | player:1 |
+| gDemoRecord | player | defined in src/game/input.c | player:2 flow:2 |
+| gDemoRecordPort | player | defined in src/game/input.c | player:1 |
+| gDifficulties | flow | defined in src/game/game.c | world:2 flow:2 |
+| gDifficultyChosen | frontend | defined in src/game/namescr.c | frontend:3 |
+| gDifficultyNoteAlpha | frontend | defined in src/game/namescr.c | frontend:1 |
 | gDisplayListHead | core | most references | core:14 render:13 frontend:10 world:2 |
+| gDlBackdropGeom | frontend | defined in src/game/screen.c | frontend:1 |
+| gDlBackdropMode | frontend | defined in src/game/screen.c | frontend:1 |
+| gDlScreenSprGeom | frontend | defined in src/game/screen.c | frontend:3 |
+| gDlScreenSprMode | frontend | defined in src/game/screen.c | frontend:3 |
+| gDlSpr2Cycle | frontend | defined in src/game/screen.c | frontend:2 |
+| gDlSprGeom | frontend | defined in src/game/screen.c | frontend:2 |
+| gDlSprMode | frontend | defined in src/game/screen.c | frontend:2 |
 | gDmaIoMesg | core | most references | core:2 render:2 |
 | gDmaMesgQ | core | most references | core:3 render:2 audio:1 |
-| gEepromPresent | core | defined in src/code_80132940.c | core:11 |
-| gGameState | flow | defined in src/code_8011C7F0.c | flow:49 frontend:25 world:17 enemies:15 player:14 render:13 physics:6 core:4 audio:2 |
+| gDrawActive | core | defined in src/game/main.c | core:2 render:2 |
+| gDrawActor | render | most references | render:2 |
+| gDrawActorAlpha | render | defined in src/game/draw.c | render:2 |
+| gDrawAlpha | render | defined in src/game/draw.c | core:1 render:1 |
+| gDrawRequest | core | defined in src/game/main.c | render:2 core:1 |
+| gDrawScale | render | most references | render:2 |
+| gDrawStatMtx | render | most references | render:2 |
+| gDrawStateDirty | render | defined in src/game/draw.c | render:1 |
+| gDrawStopped | core | defined in src/game/main.c | render:2 flow:1 |
+| gDrawUseStatMtx | render | most references | render:2 |
+| gEdgeDist | physics | defined in src/game/collide.c | physics:2 |
+| gEdgeHit | physics | defined in src/game/collide.c | physics:2 |
+| gEdgePoly | physics | defined in src/game/collide.c | physics:2 |
+| gEdgeSphere | physics | defined in src/game/collide.c | physics:2 |
+| gEepromPresent | core | defined in src/game/savegame.c | core:11 |
+| gEffectTime | enemies | defined in src/game/bullet.c | enemies:2 |
+| gEntryPos | physics | defined in src/game/collide.c | physics:2 |
+| gEntrySpeedXZ | physics | defined in src/game/collide.c | physics:2 |
+| gEolAllGaribs | flow | defined in src/game/game.c | flow:1 |
+| gEolHoldOff | flow | defined in src/game/game.c | flow:1 |
+| gEolHoldTimer | flow | defined in src/game/game.c | flow:1 |
+| gEolPrevBest | flow | defined in src/game/game.c | flow:1 |
+| gEolSlideX | flow | defined in src/game/game.c | flow:1 |
+| gEolSlides | flow | defined in src/game/game.c | flow:1 |
+| gEolTick | flow | defined in src/game/game.c | flow:2 |
+| gEowBackdrop | flow | defined in src/game/game.c | flow:1 |
+| gEowDoneX | flow | defined in src/game/game.c | flow:1 |
+| gEowHoldOff | flow | defined in src/game/game.c | flow:1 |
+| gEowLetterBounces | flow | defined in src/game/game.c | flow:1 |
+| gEowLetterCount | flow | defined in src/game/game.c | flow:1 |
+| gEowLetterSpeed | flow | defined in src/game/game.c | flow:1 |
+| gEowLetterY | flow | defined in src/game/game.c | flow:1 |
+| gEowLetters | flow | defined in src/game/game.c | flow:1 |
+| gEowLight | flow | defined in src/game/game.c | flow:1 |
+| gEowTick | flow | defined in src/game/game.c | flow:1 |
+| gEowWaveHeight | flow | defined in src/game/game.c | flow:1 |
+| gEowWavePeriod | flow | defined in src/game/game.c | flow:1 |
+| gEowWaveSpread | flow | defined in src/game/game.c | flow:1 |
+| gEowWellX | flow | defined in src/game/game.c | flow:1 |
+| gErrorHoldOff | flow | defined in src/game/game.c | flow:1 |
+| gErrorTick | flow | defined in src/game/game.c | flow:1 |
+| gEulerOrder | world | defined in src/game/platform.c | physics:2 enemies:1 |
+| gExitDelay | flow | defined in src/game/game.c | flow:2 |
+| gExitSparkAngle | flow | defined in src/game/game.c | flow:1 |
+| gExitSparkStep | flow | defined in src/game/game.c | flow:1 |
+| gExitWalkTimer | flow | defined in src/game/game.c | flow:4 player:3 enemies:1 |
+| gEyeUnderwater | render | defined in src/game/water.c | render:2 |
+| gFadePlane | flow | most references | flow:1 frontend:1 |
+| gFadeStar | flow | most references | flow:1 frontend:1 |
+| gFadeTex | flow | defined in src/game/debug.c | flow:1 |
+| gFadeTexels | flow | defined in src/game/game.c | flow:1 |
+| gFgObjs | frontend | most references | frontend:16 flow:4 render:2 enemies:1 |
+| gFgRestRot | frontend | defined in src/game/menu.c | frontend:4 |
+| gFgRestX | frontend | defined in src/game/menu.c | frontend:4 |
+| gFgRestY | frontend | defined in src/game/menu.c | frontend:4 |
+| gFgSwingAmp | frontend | defined in src/game/menu.c | frontend:9 |
+| gFgSwingBounce | frontend | defined in src/game/menu.c | frontend:1 |
+| gFgSwingDelay | frontend | defined in src/game/menu.c | frontend:1 |
+| gFgSwingDir | frontend | defined in src/game/menu.c | frontend:6 |
+| gFgSwingRotDiv | frontend | defined in src/game/menu.c | frontend:2 |
+| gFgSwingSpeed | frontend | defined in src/game/menu.c | frontend:4 |
+| gFgSwingStage | frontend | defined in src/game/menu.c | frontend:11 |
+| gFgSwingTick | frontend | defined in src/game/menu.c | frontend:2 |
+| gFog | frontend | defined in src/game/screen.c | flow:14 frontend:3 core:2 render:2 world:2 |
+| gFontBig | frontend | defined in src/game/text.c | frontend:2 |
+| gFontBigChars | frontend | defined in src/game/text.c | frontend:1 |
+| gFontBigGlyphs | frontend | defined in src/game/text.c | frontend:1 |
+| gFontBigPic | frontend | defined in src/game/text.c | frontend:1 |
+| gFontBigTexOffsets | frontend | defined in src/game/text.c | frontend:1 |
+| gFontHelp | frontend | defined in src/game/text.c | frontend:2 |
+| gFontHelpChars | frontend | defined in src/game/text.c | frontend:1 |
+| gFontHelpGlyphs | frontend | defined in src/game/text.c | frontend:1 |
+| gFontHelpPic | frontend | most references | frontend:1 |
+| gFontHelpTexOffsets | frontend | defined in src/game/text.c | frontend:1 |
+| gFontTexBank | render | most references | render:1 |
+| gFootprintAlpha | render | most references | render:1 |
+| gFootprintGrey | render | most references | render:1 |
+| gFootprints | render | defined in src/game/shadow.c | render:7 world:1 flow:1 |
+| gFrameIndex | core | defined in src/game/main.c | core:5 render:2 frontend:2 flow:1 |
+| gFrameInterval | core | defined in src/game/sched.c | frontend:4 flow:3 core:2 |
+| gFrameIntervalCur | core | defined in src/game/sched.c | core:2 |
+| gFrameMtxCount | render | defined in src/game/draw.c | render:4 |
+| gFrameStartCount | core | most references | core:3 |
+| gFramebuffers | core | most references | core:3 |
+| gFxBigRoom | audio | defined in src/audio/synth.c | audio:1 |
+| gFxCount | audio | defined in src/audio/synth.c | audio:1 |
+| gFxSettings | audio | defined in src/audio/synth.c | audio:3 |
+| gFxStore | audio | defined in src/audio/synth.c | audio:4 |
+| gGameClient | core | most references | core:1 |
+| gGameMesgBuf | core | most references | core:1 |
+| gGameMesgQ | core | most references | core:1 |
+| gGameOverHoldOff | flow | defined in src/game/game.c | flow:1 |
+| gGameOverSpeed | flow | defined in src/game/game.c | flow:1 |
+| gGameOverTick | flow | defined in src/game/game.c | player:2 flow:2 core:1 |
+| gGameOverY | flow | defined in src/game/game.c | flow:1 |
+| gGameState | flow | defined in src/game/game.c | flow:49 frontend:25 world:17 enemies:15 player:14 render:13 physics:6 core:4 audio:2 |
+| gGaribGpCount | world | most references | world:4 |
+| gGaribGpList | world | defined in src/game/collect.c | world:6 flow:3 render:2 enemies:2 player:1 |
+| gGaribRestHeight | world | defined in src/game/collect.c | world:1 |
+| gGaribSparkle | world | defined in src/game/collect.c | world:2 |
+| gGaribSprites | world | defined in src/game/collect.c | world:2 player:1 physics:1 enemies:1 flow:1 |
+| gGaribTotal | world | defined in src/game/collect.c | flow:5 world:3 player:1 frontend:1 |
+| gGfxClient | core | most references | core:1 |
+| gGfxDoneMsg | core | most references | core:1 |
+| gGfxFifo | core | most references | core:2 |
+| gGfxFifoLen | core | defined in src/game/main.c | core:1 |
+| gGfxFrame | core | most references | core:7 render:3 frontend:3 |
+| gGfxFrameCount | core | defined in src/game/main.c | core:2 flow:2 |
+| gGfxFrames | core | most references | core:2 |
+| gGfxFreeze | core | defined in src/game/main.c | core:1 flow:1 |
+| gGfxMesgBuf | core | most references | core:1 |
+| gGfxMesgQ | core | most references | core:3 |
+| gGfxTaskCount | core | defined in src/game/main.c | core:3 |
+| gGfxTaskDlSize | core | most references | core:1 |
+| gGfxTaskPtrs | core | most references | core:2 |
 | gGfxTaskQ | core | most references | core:2 |
+| gGfxTaskRecords | core | most references | core:1 |
+| gGfxTasks | core | most references | core:5 |
+| gGfxTasksPending | core | defined in src/game/main.c | core:4 |
+| gGfxYieldBuf | core | most references | core:1 |
+| gGloveTex | player | defined in src/game/player.c | world:2 player:1 |
 | gGraphicsThread | core | most references | core:2 |
-| gHiScores | core | defined in src/code_80132940.c | core:5 frontend:1 flow:1 |
-| gHiScoresDefault | core | defined in src/code_80132940.c | core:2 frontend:1 |
+| gGraphicsThreadPri | core | defined in src/game/main.c | core:1 |
+| gGravity | physics | defined in src/game/collide.c | world:7 physics:6 enemies:4 flow:3 player:2 render:1 |
+| gHiScores | core | defined in src/game/savegame.c | core:5 flow:1 frontend:1 |
+| gHiScoresDefault | core | defined in src/game/savegame.c | core:2 frontend:1 |
+| gHighlightA | frontend | defined in src/game/menu.c | frontend:1 |
+| gHighlightAlpha | frontend | defined in src/game/menu.c | frontend:1 |
+| gHighlightB | frontend | defined in src/game/menu.c | frontend:1 |
+| gHighlightTarget | frontend | defined in src/game/menu.c | frontend:1 |
+| gHudMeters | world | most references | world:2 frontend:1 |
 | gIdleThread | core | most references | core:1 |
+| gIdleThreadPri | core | defined in src/game/main.c | core:1 |
+| gImpactCount | physics | defined in src/game/collide.c | physics:2 |
+| gInitials | core | defined in src/game/savegame.c | flow:3 core:2 frontend:2 |
+| gIntroCaption | flow | defined in src/game/game.c | flow:1 |
+| gIntroCaptionTimer | flow | defined in src/game/game.c | flow:1 |
+| gIntroCaptions | flow | defined in src/game/game.c | flow:1 |
+| gIntroDimEnd | flow | defined in src/game/game.c | flow:1 |
+| gIntroDimFactor | flow | defined in src/game/game.c | flow:1 |
+| gIntroDimStart | flow | defined in src/game/game.c | flow:1 |
+| gIntroFireballCount | flow | defined in src/game/game.c | flow:1 |
+| gIntroFireballs | flow | defined in src/game/game.c | flow:1 |
+| gIntroSmokeRgb | flow | defined in src/game/game.c | flow:1 |
 | gJalloc | core | most references | core:8 |
-| gLzssOut | core | defined in src/code_8012C2B0.c | core:2 |
-| gLzssOutCount | core | defined in src/code_8012C2B0.c | core:2 |
-| gLzssWindow | core | defined in src/code_8012C2B0.c | core:1 |
-| gLzssWindowPos | core | defined in src/code_8012C2B0.c | core:2 |
+| gLandAction | world | defined in src/game/landload.c | world:1 |
+| gLandActor | world | defined in src/game/landload.c | world:3 |
+| gLandBuzzer | world | defined in src/game/landload.c | world:1 |
+| gLandCameo | world | defined in src/game/landload.c | world:1 |
+| gLandChainCount | world | defined in src/game/landload.c | world:2 |
+| gLandCondition | world | defined in src/game/landload.c | world:1 |
+| gLandGaribGp | world | defined in src/game/landload.c | world:1 |
+| gLandLastOp | world | most references | world:4 |
+| gLandModelName | world | defined in src/game/landload.c | world:5 |
+| gLandPlatLift | world | defined in src/game/landload.c | world:3 |
+| gLandPuzzle | world | defined in src/game/landload.c | world:1 |
+| gLandRestCount | world | defined in src/game/landload.c | world:2 |
+| gLandRowId | world | defined in src/game/landload.c | world:2 |
+| gLandVent | world | defined in src/game/landload.c | world:2 |
+| gLangFlagDiv | flow | defined in src/game/game.c | flow:1 |
+| gLangFlagPeriod | flow | defined in src/game/game.c | flow:1 |
+| gLangRepeat | flow | defined in src/game/game.c | flow:1 |
+| gLangTick | flow | defined in src/game/game.c | flow:1 |
+| gLevelSelectCount | flow | defined in src/game/game.c | flow:1 |
+| gLevelSelectCursor | flow | defined in src/game/game.c | flow:1 |
+| gLevelSelectRepeat | flow | defined in src/game/game.c | flow:1 |
+| gLevelSelectShown | flow | defined in src/game/game.c | flow:1 |
+| gLevelTime | flow | defined in src/game/game.c | flow:4 |
+| gLevels | flow | defined in src/game/game.c | flow:10 frontend:1 |
+| gLightBuf | render | defined in src/game/light.c | render:1 |
+| gLightBufCount | render | defined in src/game/light.c | core:1 render:1 |
+| gLights | render | defined in src/game/light.c | render:7 flow:4 world:1 frontend:1 |
+| gLogoScreen | frontend | defined in src/game/menu.c | frontend:1 |
+| gLogoTick | frontend | defined in src/game/menu.c | frontend:1 |
+| gLookAtDistance | player | defined in src/game/input.c | player:1 |
+| gLookExitPitch | player | defined in src/game/input.c | player:1 |
+| gLookEyeStep | player | defined in src/game/input.c | player:1 |
+| gLookSavedYaw | player | defined in src/game/input.c | player:2 |
+| gLzssOut | core | defined in src/game/lzss.c | core:2 |
+| gLzssOutCount | core | defined in src/game/lzss.c | core:2 |
+| gLzssWindow | core | defined in src/game/lzss.c | core:1 |
+| gLzssWindowPos | core | defined in src/game/lzss.c | core:2 |
 | gMainThread | core | most references | core:2 |
+| gMainThreadPri | core | defined in src/game/main.c | core:1 |
+| gMdlDepth | render | defined in src/game/draw.c | render:2 |
+| gMdlScale | render | most references | render:2 |
+| gMenuActive | frontend | defined in src/game/slotsel.c | frontend:6 |
+| gMenuBackdrop | frontend | defined in src/game/menu.c | frontend:3 flow:1 |
+| gMenuCamAngle | flow | defined in src/game/game.c | flow:1 |
+| gMenuCamLook | flow | defined in src/game/game.c | flow:1 |
+| gMenuCursor | flow | defined in src/game/game.c | frontend:8 |
+| gMenuCursorScale | frontend | defined in src/game/menu.c | frontend:1 |
+| gMenuCursorX | frontend | defined in src/game/menu.c | frontend:2 |
+| gMenuCursorXOff | frontend | defined in src/game/menu.c | frontend:4 |
+| gMenuCursorY | frontend | defined in src/game/menu.c | frontend:2 |
+| gMenuExitFade | frontend | defined in src/game/menu.c | frontend:7 |
+| gMenuFadeAlpha | frontend | defined in src/game/menu.c | frontend:3 |
+| gMenuFadeDir | frontend | defined in src/game/menu.c | frontend:10 |
+| gMenuFadeDone | frontend | defined in src/game/menu.c | frontend:19 |
+| gMenuFadeLoaded | frontend | defined in src/game/menu.c | frontend:6 |
+| gMenuFadeSpeed | frontend | defined in src/game/menu.c | frontend:3 |
+| gMenuFadeSprites | frontend | defined in src/game/menu.c | frontend:6 |
+| gMenuItemCount | frontend | defined in src/game/menu.c | frontend:3 |
+| gMenuLight | frontend | defined in src/game/menu.c | frontend:1 |
+| gMenuNextState | frontend | defined in src/game/menu.c | frontend:13 |
+| gMenuOrbitAngle | flow | defined in src/game/game.c | flow:1 |
+| gMenuOrbitEyeBase | flow | defined in src/game/game.c | flow:1 |
+| gMenuOrbitLook | flow | defined in src/game/game.c | flow:1 |
+| gMenuOrbitLookBase | flow | defined in src/game/game.c | flow:1 |
+| gMenuReady | frontend | defined in src/game/menu.c | frontend:7 |
+| gMenuState | frontend | defined in src/game/menu.c | frontend:6 flow:2 |
+| gMenuStates | frontend | defined in src/game/menu.c | frontend:1 |
+| gMenuStep | frontend | defined in src/game/menu.c | frontend:6 flow:2 core:1 |
+| gMenuStickDelay | frontend | defined in src/game/menu.c | frontend:1 |
+| gMenuTimer | frontend | defined in src/game/menu.c | frontend:7 |
+| gMicrocode | core | defined in src/game/main.c | core:1 render:1 |
+| gMicrocodeDefault | core | defined in src/game/main.c | render:1 |
+| gModeFrames | enemies | most references | enemies:29 flow:27 world:20 render:10 frontend:5 core:4 player:4 physics:3 audio:3 |
+| gMtxLoadDepth | render | defined in src/game/draw.c | render:2 |
 | gMtxStack | core | most references | core:2 |
-| gProfCur | core | defined in src/code_801802E0.c | core:4 |
-| gProfLast | core | defined in src/code_801802E0.c | core:2 |
-| gRandSeed | core | most references | core:2 |
-| gSaveChecksums | core | defined in src/code_80132940.c | core:3 |
-| gSaveQueue | core | defined in src/code_80132940.c | core:14 |
-| gSaveQueueCount | core | defined in src/code_80132940.c | core:3 |
-| gSaveSignature | core | defined in src/code_80132940.c | core:2 |
-| gSaveSigned | core | defined in src/code_80132940.c | core:2 |
-| gSaveSlotDefault | core | defined in src/code_80132940.c | core:1 |
-| gSaveSlotIndex | core | defined in src/code_80132940.c | flow:19 frontend:11 world:4 player:2 core:1 physics:1 |
-| gSaveSlots | core | defined in src/code_80132940.c | frontend:5 core:5 flow:1 |
+| gMusic | audio | defined in src/game/sound.c | core:1 render:1 audio:1 |
+| gMusicBank | audio | defined in src/game/sound.c | audio:2 |
+| gMusicSlider | frontend | defined in src/game/options.c | frontend:3 |
+| gMusicSong | audio | defined in src/game/sound.c | flow:2 audio:1 |
+| gMusicVolume | frontend | defined in src/game/title.c | flow:3 frontend:2 |
+| gMusicVolumeNow | flow | defined in src/game/game.c | flow:3 frontend:1 |
+| gNameBuf | frontend | defined in src/game/namescr.c | frontend:5 |
+| gNameChars | frontend | defined in src/game/namescr.c | frontend:2 |
+| gNameCols | frontend | defined in src/game/namescr.c | frontend:2 |
+| gNameCursor | frontend | defined in src/game/namescr.c | frontend:2 |
+| gNameDone | frontend | defined in src/game/namescr.c | frontend:2 |
+| gNameGlyphEnd | frontend | defined in src/game/namescr.c | frontend:1 |
+| gNameGlyphRubOut | frontend | defined in src/game/namescr.c | frontend:1 |
+| gNameGlyphSpace | frontend | defined in src/game/namescr.c | frontend:1 |
+| gNameGridX | frontend | defined in src/game/namescr.c | frontend:1 |
+| gNameGridY | frontend | defined in src/game/namescr.c | frontend:1 |
+| gNameRows | frontend | defined in src/game/namescr.c | frontend:2 |
+| gNameStickDelay | frontend | defined in src/game/namescr.c | frontend:1 |
+| gNameTextX | frontend | defined in src/game/namescr.c | frontend:1 |
+| gNameTextY | frontend | defined in src/game/namescr.c | frontend:1 |
+| gNmeChainedSteps | enemies | defined in src/game/nmeai.c | enemies:2 |
+| gNmeCount | enemies | defined in src/game/nme.c | enemies:6 world:5 player:3 flow:3 |
+| gNmeFrogModel | enemies | defined in src/game/nme.c | render:1 player:1 enemies:1 |
+| gNmeGaribGroup | enemies | defined in src/game/nme.c | enemies:1 world:1 |
+| gNmeModelNames | enemies | defined in src/game/nme.c | enemies:3 physics:1 flow:1 |
+| gNmeRibbonB | enemies | defined in src/game/nme.c | enemies:1 |
+| gNmeRibbonG | enemies | defined in src/game/nme.c | enemies:1 |
+| gNmeRibbonR | enemies | defined in src/game/nme.c | enemies:1 |
+| gNmeRibbonSpread | enemies | defined in src/game/nme.c | enemies:1 |
+| gNmeSpinPeriod | enemies | defined in src/game/nme.c | enemies:1 |
+| gNmeTypeCounts | enemies | defined in src/game/nme.c | enemies:4 |
+| gNmeTypes | enemies | defined in src/game/nme.c | enemies:1 world:1 |
+| gNmes | enemies | defined in src/game/nme.c | enemies:13 flow:8 world:5 player:4 physics:3 |
+| gObjBanks | render | defined in src/game/objbank.c | render:3 flow:2 frontend:1 |
+| gOftcCount | render | defined in src/game/objbank.c | render:1 flow:1 |
+| gOptionsHorn | frontend | defined in src/game/options.c | frontend:3 |
+| gOptionsNote | frontend | defined in src/game/options.c | frontend:3 |
+| gOutroBackdrop | flow | defined in src/game/game.c | flow:1 |
+| gOutroFireball | flow | defined in src/game/game.c | flow:1 |
+| gOutroFireballSpeed | flow | defined in src/game/game.c | flow:1 |
+| gOutroSmokeRise | flow | defined in src/game/game.c | flow:1 |
+| gOutroSummaryHoldOff | flow | defined in src/game/game.c | flow:1 |
+| gOutroSummarySlide | flow | defined in src/game/game.c | flow:1 |
+| gOutroThrowFrame | flow | defined in src/game/game.c | flow:1 |
+| gOutroWhiteout | flow | defined in src/game/game.c | flow:1 |
+| gPad0Present | player | defined in src/game/input.c | flow:4 player:2 |
+| gPadButtonMasks | player | defined in src/game/input.c | player:2 |
+| gPadPort | flow | most references | flow:19 player:9 frontend:6 physics:4 world:4 core:3 render:2 enemies:1 |
+| gPadRecordFrame | player | defined in src/game/input.c | player:1 |
+| gPadSprites | flow | defined in src/game/game.c | flow:2 frontend:1 |
+| gPads | player | defined in src/game/input.c | flow:15 player:12 frontend:7 physics:4 world:4 render:2 enemies:1 |
+| gPalAnimTex | render | defined in src/game/texbank.c | render:3 enemies:1 |
+| gPalAnimTexCount | render | defined in src/game/texbank.c | render:3 flow:3 |
+| gPauseAlpha | flow | defined in src/game/game.c | flow:1 |
+| gPauseBlocked | player | defined in src/game/input.c | flow:4 player:1 |
+| gPauseCheckpoint | flow | defined in src/game/game.c | flow:1 |
+| gPauseCheckpointCount | flow | defined in src/game/game.c | flow:1 |
+| gPauseCheckpointPlat | flow | defined in src/game/game.c | flow:1 |
+| gPauseCursor | flow | defined in src/game/game.c | flow:1 |
+| gPauseLineCount | flow | defined in src/game/game.c | flow:1 |
+| gPauseLineOn | flow | defined in src/game/game.c | flow:1 |
+| gPauseLines | flow | defined in src/game/game.c | flow:1 |
+| gPausePrompt | flow | defined in src/game/game.c | flow:1 |
+| gPausePromptL | flow | defined in src/game/game.c | flow:1 |
+| gPausePromptR | flow | defined in src/game/game.c | flow:1 |
+| gPauseRepeat | flow | defined in src/game/game.c | flow:1 |
+| gPauseStickHeld | flow | defined in src/game/game.c | flow:1 |
+| gPauseTick | flow | defined in src/game/game.c | flow:1 |
+| gPauseTitleY | flow | defined in src/game/game.c | flow:1 |
+| gPaused | core | defined in src/game/main.c | player:2 core:1 flow:1 |
+| gPclBeh | render | defined in src/game/particle.c | render:1 |
+| gPclKinds | render | defined in src/game/particle.c | render:3 |
+| gPclOff | render | defined in src/game/particle.c | render:1 |
+| gPclSprites | render | defined in src/game/particle.c | render:2 |
+| gPclTex | render | defined in src/game/particle.c | flow:2 frontend:2 render:1 |
+| gPcls | render | defined in src/game/particle.c | render:5 world:1 flow:1 |
+| gPhysicsOn | physics | defined in src/game/actor.c | physics:4 flow:1 |
+| gPiMgrMesgBuf | core | most references | core:2 |
+| gPiMgrMesgQ | core | most references | core:1 |
+| gPlaneActorList | physics | most references | physics:2 |
+| gPlatChains | world | defined in src/game/platform.c | world:3 |
+| gPlatGroundMargin | world | defined in src/game/platform.c | world:1 |
+| gPlatList | world | defined in src/game/platform.c | world:11 |
+| gPlatPush | physics | defined in src/game/collide.c | physics:2 |
+| gPlayer | player | defined in src/game/player.c | player:23 enemies:23 world:17 physics:16 flow:16 render:9 core:1 |
+| gPlayerActor | player | defined in src/game/player.c | enemies:18 player:13 flow:10 world:9 physics:8 render:6 core:2 |
+| gPlayerBlur | player | defined in src/game/player.c | player:2 |
+| gPlayerEdgePoint | player | defined in src/game/player.c | player:3 |
+| gPlayerSizeScale | player | defined in src/game/player.c | player:4 physics:3 render:1 world:1 |
+| gPlayerStart | world | defined in src/game/landload.c | world:1 |
+| gPlayerStateTable | player | defined in src/game/player.c | player:2 |
+| gPlayerStats | player | defined in src/game/player.c | flow:16 player:11 world:9 physics:7 enemies:6 core:1 render:1 frontend:1 |
+| gPowerUpModels | world | defined in src/game/landload.c | world:3 |
+| gPracticeMode | frontend | defined in src/game/menu.c | flow:2 frontend:2 |
+| gPreNmiCountdown | core | defined in src/game/sched.c | core:1 |
+| gPrevContacts | physics | defined in src/game/collide.c | physics:2 |
+| gProfCur | core | defined in src/game/prof.c | core:4 |
+| gProfDisplay | core | most references | core:1 flow:1 |
+| gProfLast | core | defined in src/game/prof.c | core:2 |
+| gPuffColours | world | defined in src/game/worldobj.c | world:1 |
+| gPuzzleCamFrame | world | defined in src/game/puzzle.c | world:1 |
+| gPuzzleCamPos | world | defined in src/game/puzzle.c | world:1 |
+| gPuzzleList | world | defined in src/game/puzzle.c | enemies:3 world:3 flow:1 |
+| gPuzzleVars | world | defined in src/game/puzzle.c | world:4 |
+| gQuake | world | defined in src/game/worldobj.c | world:3 enemies:2 player:1 flow:1 |
+| gRandSeed | core | defined in src/game/maths.c | core:2 |
+| gRecordsArrows | frontend | defined in src/game/records.c | frontend:3 |
+| gRecordsBounces | frontend | defined in src/game/records.c | frontend:2 |
+| gRecordsBoxScale | frontend | defined in src/game/records.c | frontend:2 |
+| gRecordsBoxScaleTarget | frontend | defined in src/game/records.c | frontend:2 |
+| gRecordsConfirmReset | frontend | defined in src/game/records.c | frontend:1 |
+| gRecordsNextPage | frontend | defined in src/game/records.c | frontend:2 |
+| gRecordsPage | frontend | defined in src/game/records.c | frontend:2 |
+| gRecordsSlide | frontend | defined in src/game/records.c | frontend:3 |
+| gRecordsSlideSpeed | frontend | defined in src/game/records.c | frontend:2 |
+| gRecordsStickDelay | frontend | defined in src/game/records.c | frontend:1 |
+| gRenderAAMode | core | defined in src/game/main.c | core:1 |
+| gRenderTexEdge | core | defined in src/game/main.c | core:1 render:1 |
+| gRenderXlu | core | defined in src/game/main.c | core:1 render:1 |
+| gRenderZBuffer | core | defined in src/game/main.c | core:2 render:1 |
+| gRetraceTicks | core | most references | core:2 |
+| gRibbonPoints | render | defined in src/game/light.c | render:1 |
+| gRibbonTex | render | defined in src/game/light.c | render:1 flow:1 |
+| gRibbons | render | defined in src/game/light.c | render:2 |
+| gRideBlur | player | defined in src/game/player.c | player:2 |
+| gSaveChecksums | core | defined in src/game/savegame.c | core:3 |
+| gSaveQueue | core | defined in src/game/savegame.c | core:14 |
+| gSaveQueueCount | core | defined in src/game/savegame.c | core:3 |
+| gSaveSignature | core | defined in src/game/savegame.c | core:2 |
+| gSaveSigned | core | defined in src/game/savegame.c | core:2 |
+| gSaveSlotDefault | core | defined in src/game/savegame.c | core:1 |
+| gSaveSlotIndex | core | defined in src/game/savegame.c | flow:19 frontend:11 world:4 player:2 core:1 physics:1 |
+| gSaveSlots | core | defined in src/game/savegame.c | core:5 frontend:5 flow:1 |
+| gSavedBallLevel | world | defined in src/game/landload.c | flow:6 world:2 player:1 |
+| gSavedBallPos | world | defined in src/game/landload.c | flow:2 world:1 |
 | gSched | core | most references | core:4 audio:1 |
-| gSiMesgQ | player | defined in src/code_80133E60.c | core:12 player:1 |
+| gSchedEventStack | core | defined in src/game/sched.c | core:1 |
+| gSchedFrameMsg | core | defined in src/game/sched.c | core:2 |
+| gSchedRetraceCount | core | defined in src/game/sched.c | core:1 |
+| gSchedTimerCount | core | defined in src/game/sched.c | core:1 |
+| gScreenShotCount | flow | defined in src/game/debug.c | flow:1 |
+| gScreenSprBitCount | frontend | defined in src/game/screen.c | frontend:1 |
+| gScreenSprs | frontend | most references | frontend:6 flow:2 |
+| gScreenTick | flow | defined in src/game/game.c | flow:8 frontend:4 core:1 |
+| gSfxBank | audio | defined in src/game/sound.c | audio:2 |
+| gSfxClickDelay | frontend | defined in src/game/options.c | frontend:1 |
+| gSfxPrios | audio | defined in src/game/sfxdata.c | audio:1 |
+| gSfxRange | audio | defined in src/game/sound.c | audio:4 flow:1 |
+| gSfxReverb | audio | defined in src/game/sound.c | audio:3 flow:1 |
+| gSfxSlider | frontend | defined in src/game/options.c | frontend:3 |
+| gSfxSlotsPlaying | audio | defined in src/game/sound.c | audio:7 |
+| gSfxStreams | audio | defined in src/game/sfxdata.c | audio:1 |
+| gSfxVolume | frontend | defined in src/game/title.c | flow:3 frontend:2 |
+| gSfxVolumeNow | flow | defined in src/game/game.c | flow:4 audio:1 |
+| gShadQuad | render | defined in src/game/shadow.c | render:3 |
+| gShadingMode | core | defined in src/game/main.c | core:3 |
+| gShowPadSprites | frontend | defined in src/game/screen.c | flow:2 frontend:1 |
+| gSiMesgBuf | player | defined in src/game/input.c | player:1 |
+| gSiMesgQ | player | defined in src/game/input.c | core:12 player:1 |
+| gSlotAction | frontend | defined in src/game/slotsel.c | frontend:1 |
+| gSlotCopySrc | frontend | defined in src/game/slotsel.c | frontend:2 |
+| gSlotCopying | frontend | defined in src/game/slotsel.c | frontend:2 |
+| gSlotPicking | frontend | defined in src/game/slotsel.c | frontend:1 |
+| gSlotPrompt | frontend | defined in src/game/slotsel.c | frontend:3 |
+| gSlotRowY | frontend | defined in src/game/slotsel.c | frontend:2 |
+| gSlotSprites | frontend | defined in src/game/slotsel.c | frontend:3 |
+| gSlotStickDelay | frontend | defined in src/game/slotsel.c | frontend:1 |
+| gSnDelayCount | core | most references | core:1 |
+| gSnMemMap | core | defined in src/game/memmap.c | core:1 |
+| gSndBank | audio | defined in src/audio/sequencer.c | audio:5 |
+| gSndDefaultBank | audio | defined in src/audio/sequencer.c | audio:4 |
+| gSndFieldRate | audio | defined in src/audio/sequencer.c | audio:3 |
+| gSndFieldUs | audio | defined in src/audio/sequencer.c | audio:4 |
+| gSndFlags | audio | defined in src/audio/sequencer.c | audio:2 |
+| gSndFx | audio | defined in src/audio/sequencer.c | audio:3 |
+| gSndHeap | audio | defined in src/audio/sequencer.c | audio:2 |
+| gSndMsgCount | audio | defined in src/audio/sequencer.c | audio:3 |
+| gSndMsgRead | audio | defined in src/audio/sequencer.c | audio:3 |
+| gSndMsgWrite | audio | defined in src/audio/sequencer.c | audio:3 |
+| gSndMsgs | audio | defined in src/audio/sequencer.c | audio:3 |
+| gSndMusicVol | audio | defined in src/audio/sequencer.c | audio:2 |
+| gSndNextHandle | audio | defined in src/audio/sequencer.c | audio:3 |
+| gSndNumTracks | audio | defined in src/audio/sequencer.c | audio:18 |
+| gSndPlayer | audio | defined in src/audio/sequencer.c | audio:1 |
+| gSndRandState | audio | defined in src/audio/sequencer.c | audio:2 |
+| gSndSongFx | audio | defined in src/audio/sequencer.c | audio:2 |
+| gSndSoundPrios | audio | defined in src/audio/sequencer.c | audio:3 |
+| gSndSoundVol | audio | defined in src/audio/sequencer.c | audio:2 |
+| gSndSounds | audio | defined in src/audio/sequencer.c | audio:2 |
+| gSndTracks | audio | defined in src/audio/sequencer.c | audio:19 |
+| gSndVoices | audio | defined in src/audio/sequencer.c | audio:6 |
+| gSphereOffset | physics | defined in src/game/collide.c | physics:5 player:2 |
+| gSpherePos | physics | defined in src/game/collide.c | physics:4 player:2 world:1 |
+| gSpikeList | world | defined in src/game/spike.c | world:3 flow:1 |
+| gSpikeReach | world | defined in src/game/spike.c | world:1 flow:1 |
+| gSprs | frontend | most references | frontend:5 flow:3 |
+| gStarFadeStepDown | flow | defined in src/game/game.c | flow:1 |
+| gStarFadeStepUp | flow | defined in src/game/game.c | flow:1 |
+| gSurfTypes | physics | defined in src/game/collide.c | physics:6 player:3 |
+| gSweepSteps | physics | defined in src/game/collide.c | physics:1 |
+| gTexAiRipple | flow | defined in src/game/debug.c | render:3 flow:1 |
+| gTexAiWake | flow | defined in src/game/debug.c | render:1 flow:1 |
+| gTexBanks | render | defined in src/game/texbank.c | render:3 |
+| gTexBlastRing | flow | defined in src/game/debug.c | enemies:2 render:1 player:1 physics:1 flow:1 |
+| gTexBubble | flow | defined in src/game/debug.c | core:1 flow:1 |
+| gTexGlovePrint | flow | defined in src/game/debug.c | render:1 flow:1 |
+| gTexRestart | flow | defined in src/game/debug.c | core:1 physics:1 flow:1 |
+| gTexShadow | flow | defined in src/game/debug.c | render:2 flow:1 |
+| gTextA | frontend | defined in src/game/text.c | frontend:3 |
+| gTextB | frontend | defined in src/game/text.c | frontend:3 |
+| gTextCols | frontend | defined in src/game/text.c | frontend:3 |
+| gTextFont | frontend | most references | frontend:5 |
+| gTextG | frontend | defined in src/game/text.c | frontend:3 |
+| gTextLastEntry | frontend | most references | frontend:1 |
+| gTextLen | frontend | defined in src/game/text.c | frontend:1 |
+| gTextQueue | frontend | most references | frontend:5 |
+| gTextQueueBusy | frontend | defined in src/game/text.c | frontend:2 |
+| gTextQueueCount | frontend | most references | frontend:3 |
+| gTextQueueTail | frontend | most references | frontend:1 |
+| gTextR | frontend | defined in src/game/text.c | frontend:3 |
+| gTextRows | frontend | defined in src/game/text.c | frontend:3 |
+| gTextScale | frontend | defined in src/game/text.c | frontend:6 |
+| gTextScaleX | frontend | defined in src/game/text.c | frontend:3 |
+| gTextScaleY | frontend | defined in src/game/text.c | frontend:3 |
+| gTextSprite | frontend | defined in src/game/text.c | frontend:4 |
+| gTextX | frontend | defined in src/game/text.c | frontend:3 |
+| gTextY | frontend | defined in src/game/text.c | frontend:3 |
+| gTextureMode | core | defined in src/game/main.c | core:3 |
+| gTimeTrialChanged | flow | defined in src/game/game.c | flow:1 |
+| gTimeTrialCount | flow | defined in src/game/game.c | flow:1 |
+| gTimeTrialCursor | flow | defined in src/game/game.c | flow:1 |
+| gTimeTrialFirst | flow | defined in src/game/game.c | flow:1 |
+| gTimeTrialPrompt | flow | defined in src/game/game.c | flow:1 |
+| gTimeTrialRepeat | flow | defined in src/game/game.c | flow:1 |
+| gTimeTrialShown | flow | defined in src/game/game.c | flow:1 |
+| gTimeUpFrames | flow | defined in src/game/levelcode.c | flow:1 |
+| gTimeUpTimer | flow | defined in src/game/levelcode.c | flow:2 |
+| gTipAlpha | world | defined in src/game/worldobj.c | world:1 |
+| gTipHint | world | defined in src/game/worldobj.c | world:1 |
+| gTipLine | world | defined in src/game/worldobj.c | world:1 |
+| gTipLines | world | defined in src/game/worldobj.c | world:2 |
+| gTipList | world | defined in src/game/worldobj.c | world:4 render:1 flow:1 |
+| gTipOpen | world | defined in src/game/worldobj.c | player:1 world:1 flow:1 |
+| gTipSprites | world | defined in src/game/worldobj.c | world:2 flow:1 |
+| gTipTextScale | world | defined in src/game/worldobj.c | world:1 |
+| gTitleBannerXOff | frontend | defined in src/game/title.c | frontend:1 |
+| gTitleCursor | flow | defined in src/game/game.c | flow:1 |
+| gTitleCursorShown | flow | defined in src/game/game.c | flow:1 |
+| gTitleIdleTimer | frontend | defined in src/game/title.c | frontend:1 |
+| gTitleItemBright | frontend | defined in src/game/title.c | frontend:1 |
+| gTitleItemBrightTarget | frontend | defined in src/game/title.c | frontend:1 |
+| gTitleRepeat | flow | defined in src/game/game.c | flow:1 |
+| gTitleText | flow | defined in src/game/game.c | flow:1 |
+| gTitleTextB | frontend | defined in src/game/title.c | frontend:1 |
+| gTitleTextG | frontend | defined in src/game/title.c | frontend:1 |
+| gTitleTextR | frontend | defined in src/game/title.c | frontend:1 |
+| gUnderwaterFogMin | render | defined in src/game/water.c | render:1 |
+| gUnderwaterPhase | render | defined in src/game/water.c | render:1 |
+| gUpdatedSinceDraw | core | most references | core:2 render:1 |
+| gVentList | world | defined in src/game/worldobj.c | world:6 flow:2 |
+| gViewAt | core | most references | core:2 |
+| gViewEye | core | most references | core:2 |
+| gViewFar | core | defined in src/game/main.c | flow:6 frontend:3 core:2 render:2 world:2 enemies:1 |
+| gViewFarSq | core | defined in src/game/main.c | render:1 flow:1 |
+| gViewFov | core | defined in src/game/main.c | core:3 flow:3 frontend:2 |
+| gViewFovStep | core | defined in src/game/main.c | core:1 |
+| gViewFovTarget | core | defined in src/game/main.c | flow:4 core:1 render:1 |
+| gViewNear | core | defined in src/game/main.c | core:2 frontend:1 |
+| gViewUp | core | defined in src/game/main.c | core:1 render:1 world:1 flow:1 |
+| gViewUpRest | core | defined in src/game/main.c | flow:2 render:1 world:1 |
+| gViewport | core | most references | core:1 frontend:1 |
+| gVtxBufs | render | most references | render:1 |
+| gVtxHead | render | most references | render:4 frontend:1 |
+| gWarpTimer | flow | defined in src/game/game.c | flow:5 physics:1 |
+| gWaterLiftMax | render | defined in src/game/water.c | render:1 |
+| gWaters | render | most references | render:5 enemies:2 world:1 flow:1 |
+| gWeather | world | defined in src/game/worldobj.c | world:2 flow:2 frontend:1 |
+| gWeatherDropSize | world | most references | world:1 |
+| gWindList | world | defined in src/game/wind.c | world:3 |
+| gWorldFrozen | core | defined in src/game/main.c | flow:13 world:3 core:2 render:2 frontend:2 player:1 audio:1 |
+| gWorlds | flow | defined in src/game/game.c | flow:5 |
 | gspF3DEX_fifoDataEnd | sdk | SDK object's data: never renamed | core:1 |
 | gspF3DEX_fifoDataStart | sdk | SDK object's data: never renamed | core:1 |
 | osClockRate | sdk | SDK object's data: never renamed | core:2 |
 | osTvType | flow | most references | flow:5 core:4 audio:2 frontend:1 |
 | osViModeTable | sdk | SDK object's data: never renamed | core:1 |
 | rspbootTextStart | sdk | SDK object's data: never renamed | core:1 audio:1 |
+| sLevelSelectText | flow | defined in src/game/game.c | flow:1 |
+| sMenuCamEye | flow | defined in src/game/game.c | flow:1 |
+| sMenuOrbitEye | flow | defined in src/game/game.c | flow:1 |
+| sTimeTrialLevels | flow | defined in src/game/game.c | flow:1 |
+| sTimeTrialText | flow | defined in src/game/game.c | flow:1 |

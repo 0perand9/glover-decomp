@@ -11,7 +11,7 @@
  * no rodata is claimed for it in glover.yaml and why nothing here needed any.
  *
  * LOWER boundary 0x8012C2B0 -- FILL, the 0x03002E74 word described as
- * code_8012ACC0.c's upper seam. Corroborated by optimisation level.
+ * cameo.c's upper seam. Corroborated by optimisation level.
  *
  * UPPER boundary 0x8012C5E0 -- FILL. jr $ra at 0x8012C5D0, delay slot
  * 0x8012C5D4, then two words at 0x8012C5D8 -- 0x00000000 0x00000177. The
@@ -42,7 +42,7 @@
 /* THIS OBJECT'S DATA, defined here; nothing else references any of it.
  * .data: vram 0x801E76C0..0x801E76C8, linker debris on both sides
  * ("@@Z?_Clocpt" below, "p@locale" above). .bss: vram 0x801F9690..
- * 0x801FA692, 16-aligned at the bottom behind code_8012ACC0's last word.
+ * 0x801FA692, 16-aligned at the bottom behind cameo.c's last word.
  * notes/code_8012C2B0_DATA.md.
  *
  * The output cursor and the running output length -- lzssPutByte advances

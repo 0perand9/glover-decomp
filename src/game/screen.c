@@ -6,7 +6,7 @@
 
 typedef f32 Mtx4[4][4];
 
-/* Exactly the layout src/code_801425D0.c already recovered and uses. */
+/* Exactly the layout src/game/draw.c already recovered and uses. */
 
 /* Three circular doubly-linked lists. In each case the counter splat labelled
  * as a standalone global (D_80289310, D_8028DA34, D_8028F3C0) sits at
@@ -92,8 +92,8 @@ extern f32  atan2Table(f32 y, f32 x);
 /* The fog colour, enable and range; nine files use it. */
 Fog gFog = { 0x00, 0x51, 0xB3, 0xFF, 995, 1000 };
 u8 gShowPadSprites = 0;
-/* An RGBA per gGameState[0].level: code_80182090 takes the colour,
- * code_801B4010 the alpha of [6]. */
+/* An RGBA per gGameState[0].level: landload.c takes the colour,
+ * water.c the alpha of [6]. */
 u8 D_801ED40C[8][4] = {
     { 0xFF, 0xFF, 0xFF, 0xFF },
     { 0xFF, 0xFF, 0xFF, 0xFF },
@@ -220,7 +220,7 @@ extern ScreenSpr  D_8028F5A0;
 extern ScreenSpr  D_8028F618;
 extern ScreenSpr  D_8028F708;
 extern Boss *D_802997BC[];
-/* The standard prototype on purpose -- the opposite of code_80145680.c. This
+/* The standard prototype on purpose -- the opposite of text.c. This
  * must be the compiler's BUILTIN strlen (sizetype return, const char *
  * argument, so duplicate_decls keeps DECL_BUILT_IN): preexpand_calls skips
  * builtin callees, and hudDrawStatus's `text[strlen(text)] = c` stores need
@@ -261,7 +261,7 @@ static __inline s32 ceildiv(s32 n, s32 d) {
  * The head of the run is the unreferenced "$Revision:" pair every source file
  * in this ROM emits, written as the two `#ident` lines it came from. cc1 puts
  * them at the head of .rdata, unlabelled and unaligned: 0x24 bytes, the ROM's
- * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe).
+ * (src/game/input.c has the measurement, notes/STITCH_FREE.md the recipe).
  * They have to stay ahead of everything in this file that emits rodata. The
  * twelve-byte build stamp under the pair (0x80106434) is not the compiler's
  * and stays in the blob below this run, as it does for every other file that
@@ -899,7 +899,7 @@ void sprAnimStep(Spr *self) {
 /* Draws the SprList chain from the head until it reaches a node flagged
  * unk21 & 1, and hands that node back; sprDrawListFrom is the same walk resumed
  * from a given node. The `addu $v0,$s0,$zero` in every branch delay slot is
- * that live return value -- src/code_801425D0.c stores the result and passes
+ * that live return value -- src/game/draw.c stores the result and passes
  * it on. */
 Spr *sprDrawList(void) {
     f32 sp10[16];
@@ -1642,14 +1642,14 @@ s32 screenFadeIsIn(void) {
     return *(s32 *)&gGameState[0].fade == 0;
 }
 
-/* arg4 is s16, not u16: the call sites in src/code_8011C7F0.c (outroSummary)
+/* arg4 is s16, not u16: the call sites in src/game/game.c (outroSummary)
  * and at 0x801312D8 (prehistBossUpdate, still assembly) pass -30/-20 and reach the
  * callee as `addiu $v0,$zero,-0x1E`/`-0x14`, which only a signed declaration
  * emits. This function's own bytes do not prove either width (an `sb` stores
  * the low half either way).
  *
  * arg0..arg2 are not u8, which is what they were declared until bulletBombUpdate
- * (code_801A8E30.c): the `andi 0xFF` on each here is the conversion to
+ * (bullet.c): the `andi 0xFF` on each here is the conversion to
  * fadeSetRgb's u8 parameters, and this function is 20/20 with u8, s16 or
  * s32.  Every other caller in matched code passes constants and is identical
  * under all three.  bulletBombUpdate passes variables and the ROM sign-extends
@@ -1881,7 +1881,7 @@ void hudDrawStatus(void) {
      * builtin, expand_assignment expands the ARRAY_REF base first and the
      * strlen second (still an out-of-line library call -- MIPS has no
      * strlensi pattern, and the argument is not a constant string). With
-     * code_80145680.c's builtin-conflicting `s32 strlen(u8 *)`, or with a
+     * text.c's builtin-conflicting `s32 strlen(u8 *)`, or with a
      * plain func_801D20F8 extern, the base is fetched after the jal into $v1
      * and the function drops to 1072/1068. */
     sprintf(gHudMeters[3].text->text, "%2d", gPlayerStats[2] < 0 ? 0 : gPlayerStats[2]);

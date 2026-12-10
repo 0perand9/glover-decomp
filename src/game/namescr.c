@@ -12,7 +12,7 @@
  * [0x80100A70, 0x80100C24): the pair is the `#ident` lines below, and the
  * non-zero debris from 0x80100C24 to the next pair is an asm subsegment.
  *
- * LOWER boundary 0x80118B70 -- FILL, the "tcstok._" words described as code_80117020.c's upper seam.
+ * LOWER boundary 0x80118B70 -- FILL, the "tcstok._" words described as options.c's upper seam.
  *
  * UPPER boundary 0x8011AB30 -- FILL. jr $ra at 0x8011AB1C, delay slot 0x8011AB20, then three words at
  * 0x8011AB24 -- 0x24350000 0x00000400 0x00000301, i.e. "$5" and then two
@@ -26,19 +26,19 @@
 
 /* The head of this object's .rodata run: the unreferenced "$Revision:"
  * pair every source file in this ROM emits, as the two `#ident` lines it
- * came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * came from (see src/game/menu.c). They have to stay ahead of
  * everything in this file that emits rodata. */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-/* An actor's graphics chain as src/code_8010E0D0.c spells it, down to the
+/* An actor's graphics chain as src/game/menu.c spells it, down to the
  * flags fgObjCreate sets for a translucent model. */
 
-/* The front-end state record and its menu items, as src/code_8010E0D0.c
+/* The front-end state record and its menu items, as src/game/menu.c
  * recovered them. An item's unk0C is called when the state is left. */
 
 /* The save slot, level record and level best-time record as
- * src/code_8011C7F0.c recovered them; see the comments there. */
+ * src/game/game.c recovered them; see the comments there. */
 
 extern Level     gLevels[];
 extern LevelBest gBestTimes[];
@@ -50,7 +50,7 @@ extern ScreenSpr gMenuCursor;
 /* THIS OBJECT'S DATA, defined here (notes/code_80118B70_DATA.md).
  *
  * .data, vram 0x801E66C0..0x801E6730, in the ROM's order: 16-aligned behind
- * "f_it" debris; flush against code_8011AB30's first word above (the seam
+ * "f_it" debris; flush against levplat.c's first word above (the seam
  * is the 16-byte boundary and the two objects' references, which do not
  * overlap). The name-entry screen's alphabet, then the three glyphs it
  * draws for its end, rub-out and space keys. */
@@ -78,7 +78,7 @@ s32 D_801E6728 = -30;
 s32 gDifficultyNoteAlpha = 0;
 
 /* .bss: vram 0x801F7D34, this one word. The four bytes in front of it, from
- * code_80117020's end at 0x801F7D2C's 16-byte boundary, are referenced by
+ * options.c's end at 0x801F7D2C's 16-byte boundary, are referenced by
  * nothing and are not claimed. */
 u32 gNameCols;
 
@@ -202,7 +202,7 @@ __inline void actStNg(void) {
  * The frame has eight bytes, 0x30..0x38($sp), that no instruction touches.
  * They were carried as an unused `char buf[2]` until the messages became rows
  * of their tables (D_801EADB0[0], [1], [4]; D_801EADF8[10], [14]; see
- * src/code_801EAB30.c). With those rows, cc1 leaves the slot itself, for an
+ * src/game/messages.c). With those rows, cc1 leaves the slot itself, for an
  * address pseudo, and the local is gone (byte-identical; it was the only
  * spelling that matched while each row was a symbol of its own).
  *
@@ -504,7 +504,7 @@ s32 nameScrExit(MenuInput *arg0, State *arg1) {
     return 1;
 }
 
-/* As timeTrialStart (code_8010E0D0.c), clearing D_801EC7A7 first and going
+/* As timeTrialStart (menu.c), clearing D_801EC7A7 first and going
  * on through actContGame. */
 s32 contGameStart(void) {
     if (gMenuFadeDone == 0) {
@@ -522,7 +522,7 @@ s32 contGameStart(void) {
     return 1;
 }
 
-/* As timeTrialStart (code_8010E0D0.c), into game mode 2. */
+/* As timeTrialStart (menu.c), into game mode 2. */
 s32 levelSelectStart(void) {
     if (gMenuFadeDone == 0) {
         func_8010E558();

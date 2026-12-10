@@ -43,13 +43,13 @@ f32 D_801EEC00 = 8.0f;
 f32 D_801EEC04 = 10.0f;
 /* UNKNOWN. Two words nothing references, 10.0f and 1.0f by their bytes,
  * defined as what the bytes say because D_801EEC10's address depends on
- * them (the D_801EC790 precedent in src/code_80133E60.c). */
+ * them (the D_801EC790 precedent in src/game/input.c). */
 f32 D_801EEC08 = 10.0f;
 f32 D_801EEC0C = 1.0f;
 u16 D_801EEC10 = 28;
 u16 D_801EEC12 = 48;
 /* [0] is a reach two functions compare against (here and in
- * src/code_801A8E30.c); [1..10] the squash-and-stretch steps the player's
+ * src/game/bullet.c); [1..10] the squash-and-stretch steps the player's
  * frame reads by gPlayer.unk510 (1..10). This file also reads [10] by a
  * name of its own, D_801EEC3C (an offset in
  * linker_scripts/hardcoded_syms.txt). Eleven: the next variable, read by
@@ -183,7 +183,7 @@ Actor gPlayerActor;
  * the same search function. */
 /* Plat.unk54 ("Plat_Rest"): this file reads and writes only the s16 at +2
  * (it used ActAnim for the pointee, whose s16 at +2 gave the same code).
- * src/code_80179810.c and src/code_80182090.c have more of the block. */
+ * src/game/platform.c and src/game/landload.c have more of the block. */
 
 /* The nested list walked by cases 42 and 44: an outer list at gGaribGpList
  * whose nodes each carry an inner list (sentinel at +8, first element at
@@ -209,15 +209,15 @@ typedef struct ObjPlane {
  * unk034, 0x80290374 is unk09C, 0x802903AC is unk0D4. The ROM proves it:
  * at 0x801716F4 it holds &unk068 in $s0 and reaches the base as -0x68.
  * Offsets 0x028/0x034/0x09C/0x0D4/0x0D8 agree with the Actor already
- * recovered in src/code_8011AB30.c. */
+ * recovered in src/game/levplat.c. */
 /* Actor.unk0C8 and what hangs off it, as far as case 40 follows it.  The
- * names are src/code_801425D0.c's, which has the same +0xC step in its own
+ * names are src/game/draw.c's, which has the same +0xC step in its own
  * `ActSkel`; func_80145298, defined there, takes what +0x34 holds. */
 
 /* The 0x1C-byte surface kinds a Plane's unk74 indexes, as
- * src/code_8015C350.c and src/code_80133E60.c declare them. */
+ * src/game/actor.c and src/game/input.c declare them. */
 
-/* The object src/code_8011AB30.c calls `Aud` and bases at 0x8028FA00.  That
+/* The object src/game/levplat.c calls `Aud` and bases at 0x8028FA00.  That
  * file shows 0x8028FA00, 0x8028FAF4, 0x8028FAF8 and 0x8028FB7C to be one
  * symbol; the ROM shows the symbol starts lower, at 0x8028F9C8:
  *
@@ -247,12 +247,12 @@ typedef struct ObjPlane {
 extern Camera gCamera;
 
 
-/* The 0x1C-byte save slot, as declared in src/code_8011C7F0.c (matched). */
+/* The 0x1C-byte save slot, as declared in src/game/game.c (matched). */
 
 extern s16      D_801E7462;
 extern s32      gContactCount;
 extern s16      D_801F19B2;
-/* The screen shake's record, as src/code_801B7B40.c defines it; this file
+/* The screen shake's record, as src/game/worldobj.c defines it; this file
  * reads its first word. */
 extern ActBeh   D_801EE4D0;
 extern ActBeh   D_801EEB10;
@@ -307,7 +307,7 @@ void actorSquash(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
 s32 func_80176C3C(void);
 void playerMakeFootprint(void);
 void playerThoughtBubble(void *arg0);
-/* The 0x58-byte light node of src/code_80188F90.c (`Node` there). */
+/* The 0x58-byte light node of src/game/light.c (`Node` there). */
 void lightSet(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
 void lightAdd(LightNode *n);
 void actorRoll(Actor *a, f32 b, f32 c);
@@ -322,7 +322,7 @@ f32 sqrtf(f32);
 int abs(int x);
 s32 sprintf(void *buf, void *fmt, ...);
 
-/* The textbook pair, as code_8014A5C0.c / code_80150110.c already define it.
+/* The textbook pair, as screen.c / objbank.c already define it.
  * MIN(MAX(lo, x), hi) is the ROM's clamp shape (test x<lo, test x<hi, RE-test
  * x<lo): the outer condition is `(x<lo ? lo : x) < hi`, and the inner
  * conditional is expanded twice. */
@@ -344,7 +344,7 @@ s32 sprintf(void *buf, void *fmt, ...);
 /* The head of this object's .rodata run (rcsid run 29, ROM 0x8710..0x9570): the unreferenced "$Revision:"
  * pair every source file in this ROM emits, written as the two `#ident`
  * lines it came from. cc1 puts them at the head of .rdata, unlabelled and
- * unaligned: 0x24 bytes, the ROM's (src/code_80133E60.c has the measurement,
+ * unaligned: 0x24 bytes, the ROM's (src/game/input.c has the measurement,
  * notes/STITCH_FREE.md the recipe). They have to stay ahead of everything in
  * this file that emits rodata. Until this was done the pair was a GLOBAL_ASM
  * pragma for D_80107710. That pragma
@@ -1124,8 +1124,8 @@ s32 playerCanEnterState(s32 state) {
  *    +0x1A, +0x2C, +0x2E of it (0x80169F94..0x80169FBC).  What
  *    playerStateUpdate wrote as unk0F8 is its position, unk0EC.unk0C.
  *  - gGaribSprites is an array of four 0x10-byte sprite sources (case 42
- *    passes [1], [2], [3] and [0]); src/code_80182090.c indexes it too.
- *  - D_801ED3E0 is the axis-and-angle `Quat` of src/code_8015C350.c;
+ *    passes [1], [2], [3] and [0]); src/game/landload.c indexes it too.
+ *  - D_801ED3E0 is the axis-and-angle `Quat` of src/game/actor.c;
  *    actorSquash is handed its axis as a direction, hence the cast.
  *  - randInt is called five times, each with an integer: (2) at
  *    0x80167B94, (4) at 0x80169018, 0x80169118 and 0x801693AC, (0x32) at
@@ -1868,7 +1868,7 @@ void playerSetState(s32 state) {
  * gPlayerStats and gBallState are declared once, in include/variables.h, the
  * camera object is the shared Camera everywhere, and no matched file
  * declares an address inside one of them as a global of its own except
- * gBallKind in src/code_801AE510.c's ballSetKind, a measured
+ * gBallKind in src/game/ball.c's ballSetKind, a measured
  * FREE-STANDING EXCEPTION of that function, notes/reconcile/EXCEPTIONS.md.)
  *
  *    1. Two object bases are inferred at their low end, not shown.
@@ -4817,7 +4817,7 @@ void func_80173F6C(s16 arg0) {
  * (gPlayer.deathTimer), level 0x28 goes to the continue screen and every other
  * level gets the hurt animation and sound for arg0 and 0x50 frames of
  * invulnerability.
- * arg0 is s16 (sll/sra 16 at 0x80174188; src/code_801B7B40.c declares it
+ * arg0 is s16 (sll/sra 16 at 0x80174188; src/game/worldobj.c declares it
  * s32 and passes a constant).  The max-update of unk1C in modes 4 and 5 is
  * playerLockInput(0x3C) open-coded, as in func_80173F6C.  The three ways are a
  * switch with the sound's call written in each: the ROM has the three
@@ -4901,7 +4901,7 @@ void playerDie(s16 arg0) {
  * What the ROM decided:
  *  - arg0 is s32 and arg1 s16: arg0 is compared as it comes and narrowed
  *    only where it is passed on (0x8017443C), arg1 is narrowed at each use.
- *    src/code_801A8E30.c and src/code_801B7B40.c declare both s32 and pass
+ *    src/game/bullet.c and src/game/worldobj.c declare both s32 and pass
  *    constants;
  *  - `dmg` is a copy of arg1 ($s1 beside $s0) and `push` a variable set to
  *    13 at the top ($f20, loaded at 0x801743E4 ahead of the first test) and
@@ -5162,7 +5162,7 @@ s32 playerBallInReach(void) {
  *    zeroes, 0x80174EAC); the second's is the plain difference;
  *  - func_801AE2E8 is called with FOUR arguments here: `addiu $a3,$a3,-0x3E8`
  *    (unk20 - 1000) at 0x80174FB4 and 0x80175178, as its definition in
- *    src/code_801A8E30.c declares (functions.h);
+ *    src/game/bullet.c declares (functions.h);
  *  - sp10's vector part is copied from sp40 a float at a time
  *    (0x8017530C..0x80175328): a Quat's members from a Vec3f's. */
 void playerCompanionsUpdate(void) {
@@ -5481,7 +5481,7 @@ void playerInit(s32 arg0) {
  * and takes the actor's velocity.  For the first five frames
  * (gPlayer.stateFrames) it goes half the way.
  * What the ROM decided:
- *  - the three tracks are searched as func_80145298 (src/code_801425D0.c)
+ *  - the three tracks are searched as func_80145298 (src/game/draw.c)
  *    searches its two, in that function's idiom: `d = b - a;
  *    frac = (f32)abs(d); frac = (time - a) / frac;`.  i0 and i1 are s32 here
  *    (no sll/sra at their uses; as s16, 401 words);
@@ -5608,7 +5608,7 @@ void playerRideUpdate(void) {
      * for unk12 < 2, lands behind the `jal quatSlerp` at 0x801762A8, the
      * only instruction that writes sp+0x30..0x3F; `addiu $a2,$sp,0x30` at
      * 0x80176330 then hands the slot to vec3RotateQuat.  func_80145298
-     * (src/code_801425D0.c), the same search, has an else arm there that
+     * (src/game/draw.c), the same search, has an else arm there that
      * uses the track's first key; this function has none.  Placements of an
      * assignment that were built, each against the ROM's 378 words:
      *   else { sp30 = <the first key's four floats>; }      389 words
@@ -5801,7 +5801,7 @@ s32 func_80176C3C(void) {
  * are kept in gPlayer (unk558, unk548, unk554), and a sound is played
  * with n * 100 and n * 25 as its distances.
  * footprintInit returns a value here (`beqz $v0` at 0x80176D38);
- * src/code_801B4010.c declares it void.
+ * src/game/water.c declares it void.
  * The five stores behind the call: all 120 orders were built and four are
  * byte-identical (the y first, unk8A last, unk2F not the last of the other
  * three); this is the first of them.  unk2F is read back from memory for the quotient

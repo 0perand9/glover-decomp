@@ -1,6 +1,6 @@
 /* The head of this object's .rodata run (run 18): the unreferenced
  * "$Revision:" pair every source file in this ROM emits, as the two `#ident`
- * lines it came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * lines it came from (see src/game/menu.c). They have to stay ahead of
  * everything in this file that emits rodata. */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
@@ -12,9 +12,9 @@
 
 /* THIS OBJECT'S .data, vram 0x801EC7A0..0x801EC7FC (ROM 0xED7A0..0xED7FC),
  * in the ROM's order (notes/code_80139D70_DATA.md): flush on the 16-byte
- * boundary behind code_80133E60's block, and "aits..llocator" debris above
- * it. gViewFarSq, which only code_8011C7F0 and code_801B4010 use, is here BY
- * POSITION ONLY: it could as well be code_80133E60's last variable or the
+ * boundary behind input.c's block, and "aits..llocator" debris above
+ * it. gViewFarSq, which only game.c and water.c use, is here BY
+ * POSITION ONLY: it could as well be input.c's last variable or the
  * CRC object's only one; nothing in the ROM separates the three. The ones
  * other files use are declared in include/variables.h. */
 f32 gViewFarSq = 40000.0f;
@@ -172,7 +172,7 @@ extern void func_801C5224(u8 *a, u8 *b, u8 *c, f32 d, f32 e, f32 f, f32 g, f32 h
 
 extern Gfx *gDisplayListHead;
 extern s16 gViewport[8];
-/* The fog (code_8014A5C0.c defines it): its colour here, its enable below. */
+/* The fog (screen.c defines it): its colour here, its enable below. */
 extern Fog gFog;
 extern void func_801C59C0(void *m, u16 *perspNorm, f32 fovy, f32 aspect, f32 near, f32 far, f32 scale);
 extern void func_801C4510(void *m, f32 xEye, f32 yEye, f32 zEye, f32 xAt, f32 yAt, f32 zAt, f32 xUp, f32 yUp, f32 zUp);

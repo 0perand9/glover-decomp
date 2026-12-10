@@ -1,5 +1,5 @@
 /*
- * code_8018B310 -- vram 0x8018B310-0x8018E380, 20 functions, 12400 bytes.
+ * collect.c -- vram 0x8018B310-0x8018E380, 20 functions, 12400 bytes.
  *
  * Object 2 of the fourteen carved out of the main1f blob, which was the
  * single largest uncarved region in the ROM (235 KB, 23% of the code budget).
@@ -14,7 +14,7 @@
  * not one function references two runs, and the runs' function ranges are
  * strictly monotonic and non-overlapping.
  *
- * LOWER SEAM 0x8018B310.  FILL -- 0x5C8B0200 at 0x8018B30C, see code_8018A9D0.
+ * LOWER SEAM 0x8018B310.  FILL -- 0x5C8B0200 at 0x8018B30C, see wind.c.
   tools/find_boundaries.py does NOT report this boundary: its is_code()
   tests only the primary opcode, so a word with a legal opcode and an
   illegal reserved field reads as code and the fill is discarded. The
@@ -26,7 +26,7 @@
  *
  * UPPER SEAM 0x8018E380.  FILL -- the 4 bytes at 0x8018E37C are the SN record "?str".
  *
- * WHY FOURTEEN.  Fourteen rcsid runs sit between code_80188F90's (run 36) and
+ * WHY FOURTEEN.  Fourteen rcsid runs sit between light.c's (run 36) and
  * the first library rodata, and there are exactly fourteen object starts in
  * 0x8018A9D0-0x801BC710 -- twelve fill-proved, two forced by the runs.
  * Nothing is left over on either side.  A fifteenth game object hiding in
@@ -51,10 +51,10 @@
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x80299290,
  * 0x8029947C), in the order include/variables.h declares them (address
  * order; COMM_IN_ORDER keeps it). Owner by position: the block lies between
- * code_8018A9D0's wind list and code_8018E380's spike list, and this is the
+ * wind.c's wind list and spike.c's spike list, and this is the
  * only object with text between those two (notes/DATA_HIGH_EXTENTS.md). The
  * collectibles (0x104 bytes) end at 0x80299394; the two words follow; the
- * garib list goes on 8 by the global ladder. src/code_8011C7F0.c reads the
+ * garib list goes on 8 by the global ladder. src/game/game.c reads the
  * first word as D_80299394[], the second as a scalar of its own. */
 CollectList gCollectList;
 s32 D_80299394[1];
@@ -68,7 +68,7 @@ void scoreAdd(s32 points);
 s32  crcString(u8 *name);
 
 extern u8 *gPowerUpModels[];
-/* The particle textures (src/code_801B6370.c), as far as this file's sprite
+/* The particle textures (src/game/particle.c), as far as this file's sprite
  * table needs them: records of 0x10 bytes whose head is a WidgetSub. */
 extern Unk801F1B24 gPclTex[];
 
@@ -101,9 +101,9 @@ s16 gComboCount = 0;
 /* The pitch step per combo (garibsUpdate). This object's last .data, and
  * NOT DEFINED: it ends at 0x801EFDBA, off a word boundary, in front of fill
  * ("@Z.?se"), where a `data` filler cannot start; it stays in
- * main_data_r39z (the code_80182090 precedent). */
+ * main_data_r39z (the landload.c precedent). */
 extern s16 gComboPitchStep;
-/* The HUD sprite src/code_8014A5C0.c and src/code_8011C7F0.c call ScreenSpr
+/* The HUD sprite src/game/screen.c and src/game/game.c call ScreenSpr
  * D_80289320; garibsUpdate reads its position's x and y (0x8028932C, +0xC). */
 extern Spr D_80289320;
 int abs(int x);
@@ -113,23 +113,23 @@ void garibCollected(Vec3f *pos, s16 arg1, s16 arg2);
 void powerUpStart(s32 arg0, s32 arg1);
 void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
 
-/* A texture's two palette words, as src/code_8011C7F0.c reads them
+/* A texture's two palette words, as src/game/game.c reads them
  * (Unk8029F458). */
 /* Actor.unkD8 as far as this file reaches into it: the contact records at
- * +0x58, src/code_80165340.c's layout. */
+ * +0x58, src/game/player.c's layout. */
 /* the ball's textures, by ball kind */
-extern Texture *gGloveTex[2];      /* Glover's two skin textures; `void *` in src/code_80165340.c */
+extern Texture *gGloveTex[2];      /* Glover's two skin textures; `void *` in src/game/player.c */
 /* the ball kinds' behaviour records */
 void playerToIdle(void);
 void ballSetKind(s32 arg0);
 void func_801B760C(Vec3f *v);
 
-/* src/code_8011C7F0.c's layouts. gSaveSlots[gSaveSlotIndex] is the current save
+/* src/game/game.c's layouts. gSaveSlots[gSaveSlotIndex] is the current save
  * slot, unk11 its difficulty; gDifficulties[] is indexed by difficulty and unk02
  * is the score per extra life. */
 
 /* Three separate registries live in this object, all the same circular
- * doubly-linked shape code_80188F90 and code_8018A9D0 recovered byte-exact:
+ * doubly-linked shape light.c and wind.c recovered byte-exact:
  * the List's own first two words are the sentinel's links, so (Node *)&list
  * is a usable node and the list is never empty-pointer-checked.
  *
@@ -142,7 +142,7 @@ void func_801B760C(Vec3f *v);
 
 
 /* --- registry C: node 0xD8 bytes, count at +0xD8 ------------------------- */
-/* The groups src/code_80182090.c (Group/Node2) and src/code_80165340.c
+/* The groups src/game/landload.c (Group/Node2) and src/game/player.c
  * (ONode/INode) walk: each carries an inner list whose sentinel is the two
  * words at +8, and every inner element holds a sprite whose position is the
  * element's position (+0x24 = unk18.unk0C). */
@@ -171,7 +171,7 @@ __inline void collectAdd(Collect *n) {
  * jfree takes the
  * ADDRESS of the caller's pointer -- which is why the parameter is spilled to
  * 0x18($sp) in the branch's delay slot at 0x8018B368 -- and is the same
- * free-and-clear helper code_80188F90 calls the same way. */
+ * free-and-clear helper light.c calls the same way. */
 __inline void collectFree(Collect *n) {
     if (n->prev != NULL) {
         gCollectList.count--;
@@ -250,7 +250,7 @@ void garibGpAddGarib(GaribGp *o, Garib *n) {
 }
 
 /* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 38, ROM 0xA600..0xA7D0,
- * declared as a ".rodata, code_8018B310" subsegment in glover.yaml.  So a
+ * declared as a ".rodata, collect.c" subsegment in glover.yaml.  So a
  * function here writes its floating constants as ORDINARY C LITERALS and
  * fixup_asm appends them to that function's pool in first-use order with no
  * alignment, which is what the period assembler did; never as an extern,
@@ -261,7 +261,7 @@ void garibGpAddGarib(GaribGp *o, Garib *n) {
  * The two `#ident` lines below are the unreferenced 0x24-byte "$Revision:"
  * pair at the head of the run, the one every source file in this ROM emits.
  * cc1 puts them at the head of .rdata, unlabelled and unaligned
- * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe),
+ * (src/game/input.c has the measurement, notes/STITCH_FREE.md the recipe),
  * so they have to stay ahead of everything in this file that emits rodata.
  * Until this was done the pair was a GLOBAL_ASM pragma for D_80109600.  The
  * function pragmas that remain carry their own literals, and inside an owned
@@ -707,7 +707,7 @@ void collectiblesUpdate(void) {
     collectsUpdate();
 }
 
-/* Shape of actorLoadModel (code_801425D0.c). The second actor tested is
+/* Shape of actorLoadModel (draw.c). The second actor tested is
  * gBallState.unk020, which mirrors the player's gPlayer.unk1F8: the one
  * loaded second is turned to face away from the other. Non-static __inline:
  * powerUpStart has four open-coded copies, and they are why the turned
@@ -936,7 +936,7 @@ void powerUpStart(s32 arg0, s32 arg1) {
  *    the ROM itself does three instructions earlier, where the `sh` to the
  *    flags makes it reload the same pointer; and as the innermost link of the
  *    chain the zero is one register and nothing is read back (605/607 by
- *    LCS). The store-then-load is src/code_80179810.c's `act.unk74 = 0.0f;`
+ *    LCS). The store-then-load is src/game/platform.c's `act.unk74 = 0.0f;`
  *    idiom (platPathUpdate), where the base is a parameter. What the ROM does
  *    not show is the variable's type: an `f32 *` to the member is
  *    byte-identical.

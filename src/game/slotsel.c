@@ -29,14 +29,14 @@
 
 /* The head of this object's .rodata run: the unreferenced "$Revision:"
  * pair every source file in this ROM emits, as the two `#ident` lines it
- * came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * came from (see src/game/menu.c). They have to stay ahead of
  * everything in this file that emits rodata. */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-/* src/code_8011C7F0.c's save slot. */
+/* src/game/game.c's save slot. */
 
-/* The front-end state record and its menu items, as src/code_8010E0D0.c
+/* The front-end state record and its menu items, as src/game/menu.c
  * recovered them. An item's unk0C is called when the state is left. */
 
 extern s32      gSlotCopying;

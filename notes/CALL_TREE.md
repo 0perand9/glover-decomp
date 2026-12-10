@@ -9,13 +9,13 @@ core_modes.tsv), with the evidence for each there. Where this note says
 
     python tools/callgraph.py tree [ROOT] --depth N     # the tree below; default root is the entry point
     python tools/callgraph.py info NAME                 # callers, callees, strings, globals of one function
-    python tools/callgraph.py file code_X.c             # one object: what calls in, what it calls out
+    python tools/callgraph.py file actor.c              # one object: what calls in, what it calls out
     python tools/callgraph.py threads | tables | strings [RE] | refs GLOBAL
 
-The game is 55 source files (src/code_*.c, src/copy.c), about 735 KB of code
+The game is 57 source files (src/game/, src/audio/; notes/FILES.md has the old names), about 735 KB of code
 in 1,356 functions counting the SDK; the SDK libraries (src/libultra,
 src/libaudio, src/sp, src/libgcc), the RSP microcode (src/rsp) and SN's
-debugger code (src/sn, src/code_8010C920.c) sit beside it.
+debugger code (src/sn, src/sn/libsn.c) sit beside it.
 
 ## Boot
 
@@ -37,7 +37,7 @@ gGfxTaskQ = schedGetGfxTaskQ; osViSetSpecialFeatures; **jallocInit(heap =
 two sets of ten gfx task records; createMesgQueues (gDmaMesgQ ...);
 measureRetrace; crcInit; func_8011FD80 (flow); atanTableInit; mtxStackInit;
 func_80162BE0 (camera init); textQueueInit; textLoadFonts; func_801326F0
-(audio init, code_801326F0); stopDrawing("main");
+(audio init, audioinit.c); stopDrawing("main");
 func_80150EA4(0) (load object bank 0); gameLoop.
 
 ## Threads
@@ -55,10 +55,10 @@ func_80150EA4(0) (load object bank 0); gameLoop.
 | - | 0xFE | viMgrMain | osCreateViManager (schedCreate) | SDK |
 | - | 0x96 | __osDevMgrMain | osCreatePiManager (idleproc) | SDK |
 
-The SN debugger (src/code_8010C920.c, the PC file-server client, and
+The SN debugger (src/sn/libsn.c, the PC file-server client, and
 src/sn/exception.s) has no thread: it hooks the exception vectors
 (sn_install_vectors) and runs from the exception handler; the game calls its
-file routines only from the debug tools in code_80180A80.c (screenshots,
+file routines only from the debug tools in debug.c (screenshots,
 recorded demos under "c:\n64\oddballs\incbins\records").
 
 Message codes: the scheduler sends clients a pointer to an s16, 9 = retrace
@@ -113,26 +113,26 @@ scenes (all label themselves to stopDrawing; the label is the evidence).
 ### One in-level frame: levelUpdate ("Main", profiler slot 0)
 
 Called by gameLoop in modes 4 and 5. Mostly one call per subsystem, each
-that subsystem's per-frame update; by file, in order: code_801779C0
-(func_80178E98, audio), code_801BB710 (func_801BC240, cheats, when
+that subsystem's per-frame update; by file, in order: sound.c
+(func_80178E98, audio), cheat.c (func_801BC240, cheats, when
 D_801F21A4 is set), the field of view stepped toward its target
-(D_801EC7DE), code_8014A5C0 (func_8014ED2C), code_8014F400 (func_8014FE88),
-code_80180A80 (func_80181A40 on one or two records); then while the world
-runs (gameModeHasWorld): code_80179810 (func_8017E49C), code_8018B310
-(func_8018C55C, collectibles), code_801B4010 (func_801B4D90), code_8018E380
-(func_8018E380, spikes), code_801B6370 (func_801B6B3C), code_8018E660
-(func_8018E7F4, puzzles), code_8018A9D0 (func_8018AE5C, wind),
-code_80179810 (func_80179810), code_801B7B40 (func_801B8824,
-func_801B7C0C); code_80191120 (func_80194FE8, enemies); code_801A6820
+(D_801EC7DE), screen.c (func_8014ED2C), texbank.c (func_8014FE88),
+debug.c (func_80181A40 on one or two records); then while the world
+runs (gameModeHasWorld): platform.c (func_8017E49C), collect.c
+(func_8018C55C, collectibles), water.c (func_801B4D90), spike.c
+(func_8018E380, spikes), particle.c (func_801B6B3C), puzzle.c
+(func_8018E7F4, puzzles), wind.c (func_8018AE5C, wind),
+platform.c (func_80179810), worldobj.c (func_801B8824,
+func_801B7C0C); nme.c (func_80194FE8, enemies); shadow.c
 (func_801A6B5C); the actor layer's func_8015D020 on D_802902D8,
-D_8029F978 and D_8028F8E0 (three of the game's main actors); code_801A8E30
-(func_801ACDFC, bullets); code_80133E60 (func_801366E8, player controls),
-code_8015C350 (func_80160EFC), code_801AE510 (func_801AEE04, the ball),
-code_80165340 (func_80171924, Glover); code_80162BE0 (func_80162FF8,
-func_801648E0, camera); code_801A6820 (func_801A8528), code_80188F90
-(func_8018978C, lights), code_801B7B40 (func_801B91D0, func_801B9C44,
-func_801BB128); code_8012C5E0 (func_8012C5E0: a switch on the level, the
-boss fights included) and code_8012ACC0 (func_8012AE00, sequences).
+D_8029F978 and D_8028F8E0 (three of the game's main actors); bullet.c
+(func_801ACDFC, bullets); input.c (func_801366E8, player controls),
+actor.c (func_80160EFC), ball.c (func_801AEE04, the ball),
+player.c (func_80171924, Glover); camera.c (func_80162FF8,
+func_801648E0, camera); shadow.c (func_801A8528), light.c
+(func_8018978C, lights), worldobj.c (func_801B91D0, func_801B9C44,
+func_801BB128); levelcode.c (func_8012C5E0: a switch on the level, the
+boss fights included) and cameo.c (func_8012AE00, sequences).
 Which record is Glover and which the ball is for the player/physics agents
 to settle; this list only follows the calls.
 
@@ -143,9 +143,9 @@ On retrace: camera smoothing (func_80165230); pick the buffer
 (the previous frame's tasks); RDP setup (func_8013CEEC, func_8013D4DC,
 func_8013D24C); gfxCloseTask; then unless drawing is stopped
 (stopDrawing/startDrawing): the 3D view's matrices (func_8013A284),
-func_8014308C (code_801425D0, once only), func_8014CF98 when in a world-less
-mode, func_8014B360 (code_8014A5C0), gfxCloseTask; func_801B4BBC
-(code_801B4010), the end of the "NEAR" profiler scope (func_8013C9BC), the
+func_8014308C (draw.c, once only), func_8014CF98 when in a world-less
+mode, func_8014B360 (screen.c), gfxCloseTask; func_801B4BBC
+(water.c), the end of the "NEAR" profiler scope (func_8013C9BC), the
 2D passes func_8014AD0C, textQueueDraw, func_8014B03C, func_8014D3AC;
 gfxCloseTask; profDraw; gfxCloseTask(0, 0x40) (the last task
 swaps); screenFadeUpdate.
@@ -161,7 +161,7 @@ symbol); 25 more are `jr` in the SDK's hand-written code. The real function-poin
 | func_8010F9C0 | D_801E58BC | the front end's state table (36 handlers in 8 files) |
 | func_801ACDFC (3), func_801AD764 | D_801F0330 (with D_801F0DA0 and D_801F0F0C, the same block of per-kind records) | bullets: per-kind routines |
 | func_801C15B8 | aspMainDataEnd (0x801F40C0, the label splat gave the table) | the IDO sequencer's 43 event handlers |
-| func_801126C4, func_80112E18 | not resolved by the tool | front-end code (code_80110520, code_80112830) |
+| func_801126C4, func_80112E18 | not resolved by the tool | front-end code (slotsel.c, title.c) |
 
 Pointers taken in code: the thread entries above; func_801C0300 hands
 func_801C1338 to the sequencer; func_801C3AFC installs alFxPull /
@@ -180,15 +180,15 @@ global one owner. Sizes are code bytes.
 
 | subsystem | bytes | files | what |
 |---|---|---|---|
-| core | 64 K | code_80139D70 (boot, threads, game loop, gfx tasks), code_8017F25C (scheduler), code_801802E0 (profiler), code_8013FBC0 (Jalloc, DMAGetSize/DMAMemory), code_8012C2B0 (LZSS), code_80139C40 (CRC-32), code_80132940 (EEPROM save), code_80147000 (maths), code_8010C920 (SN client), data: code_801D41D0 (acos table), code_801DDE20 (atan table), code_801E5840 | the things every subsystem calls |
-| render | 82 K | code_801425D0 (actor creation "ActBeh%d"/"ActCol%d", model load and draw, "statMtx"), code_80150110 (object banks "OFTC%d", level data "LandData", model relocation and drawing, stop/startDrawing), code_8014F400 (texture banks "TexBank"), code_80188F90 (lights "Light"), code_80133900 (animation player), code_80162BE0 (camera), code_801A6820 ("Footprint"), code_801B4010 (shadows/footprint emitters), code_801B6370 (sprite particles "smoke", "SFL_Tex") | |
-| player | 99 K | code_80165340 (Glover: the largest file; func_8016A058 alone is 7,731 instructions), code_80133E60 (controllers, input, demo record/playback, player controls) | |
-| physics | 77 K | code_8015C350 (actor layer: lists, motion, carrying, teardown), code_80155B90 (collision, "COLLISION PROB FOUND"), code_801AE510 (the ball: "newball2.bmp", "bowling.bmp", "beach.bmp", "bearing.bmp", ...) | |
-| enemies | 110 K | code_80191120 (enemy roster and instancing, "UniqAct", "Found duplicate enemy %s", garib groups), code_80197360 (AI instructions, "NMEInitInstruction", "NMEADDNORMAL"), code_8019A990 (behaviours), code_801A8E30 (bullets, "Bullet") | |
-| world | 100 K | code_80182090 (level file parser, "Parsing landscape file %s": "Platform", "Vent", "Cameo", "Wind", "Water", "CamColSph", "Light", "tip"...), code_80179810 (platform movement), code_8011AB30 (platform push, bonus), code_8018A9D0 (wind), code_8018B310 (collectibles "Collect"), code_8018E380 (spikes), code_8018E660 (puzzles "Puzzle"), code_801B7B40 (tips and other registries) | |
-| flow | 99 K | code_8011C7F0 (the mode handlers, level load/free, HUD setup, level transitions), code_8012C5E0 (per-level code, bosses, level clock), code_8012ACC0 (presentation and fly-through sequences), code_801BB710 (cheats, "LOCATE GARIBS"), code_80180A80 (debug: screenshots, demo records) | |
-| frontend | 78 K | code_8010E0D0 (front-end state table, fades, logos), code_80110520 (save-slot select), code_80112830 (title), code_80114740 (records/high scores), code_80117020 (sound options), code_80118B70 (name entry), code_8014A5C0 (2D screen objects, HUD, "SCREEN DEBRIS"), code_80145680 (text printer), data: code_801EAB30 (all the game's messages) | |
-| audio | 27 K | code_801779C0 (game-side sound: songs, "AmbSnd", effects at positions), code_801326F0 (bank loading, audio init), code_801BF800 / code_801C2C10 / code_801C3710 (IDO: sequencer, audio manager, synth set-up), data: code_801E7760 (effect streams), copy.c | |
+| core | 64 K | main.c (boot, threads, game loop, gfx tasks), sched.c (scheduler), prof.c (profiler), jalloc.c (Jalloc, DMAGetSize/DMAMemory), lzss.c (LZSS), crc.c (CRC-32), savegame.c (EEPROM save), maths.c (maths), libsn.c (SN client), data: acostab.c (acos table), atantab.c (atan table), memmap.c | the things every subsystem calls |
+| render | 82 K | draw.c (actor creation "ActBeh%d"/"ActCol%d", model load and draw, "statMtx"), objbank.c (object banks "OFTC%d", level data "LandData", model relocation and drawing, stop/startDrawing), texbank.c (texture banks "TexBank"), light.c (lights "Light"), anim.c (animation player), camera.c (camera), shadow.c ("Footprint"), water.c (shadows/footprint emitters), particle.c (sprite particles "smoke", "SFL_Tex") | |
+| player | 99 K | player.c (Glover: the largest file; func_8016A058 alone is 7,731 instructions), input.c (controllers, input, demo record/playback, player controls) | |
+| physics | 77 K | actor.c (actor layer: lists, motion, carrying, teardown), collide.c (collision, "COLLISION PROB FOUND"), ball.c (the ball: "newball2.bmp", "bowling.bmp", "beach.bmp", "bearing.bmp", ...) | |
+| enemies | 110 K | nme.c (enemy roster and instancing, "UniqAct", "Found duplicate enemy %s", garib groups), nmeai.c (AI instructions, "NMEInitInstruction", "NMEADDNORMAL"), nmetype.c (behaviours), bullet.c (bullets, "Bullet") | |
+| world | 100 K | landload.c (level file parser, "Parsing landscape file %s": "Platform", "Vent", "Cameo", "Wind", "Water", "CamColSph", "Light", "tip"...), platform.c (platform movement), levplat.c (platform push, bonus), wind.c (wind), collect.c (collectibles "Collect"), spike.c (spikes), puzzle.c (puzzles "Puzzle"), worldobj.c (tips and other registries) | |
+| flow | 99 K | game.c (the mode handlers, level load/free, HUD setup, level transitions), levelcode.c (per-level code, bosses, level clock), cameo.c (presentation and fly-through sequences), cheat.c (cheats, "LOCATE GARIBS"), debug.c (debug: screenshots, demo records) | |
+| frontend | 78 K | menu.c (front-end state table, fades, logos), slotsel.c (save-slot select), title.c (title), records.c (records/high scores), options.c (sound options), namescr.c (name entry), screen.c (2D screen objects, HUD, "SCREEN DEBRIS"), text.c (text printer), data: messages.c (all the game's messages) | |
+| audio | 27 K | sound.c (game-side sound: songs, "AmbSnd", effects at positions), audioinit.c (bank loading, audio init), sequencer.c / audiomgr.c / synth.c (IDO: sequencer, audio manager, synth set-up), data: sfxdata.c (effect streams), copy.c | |
 
 ### Phase 2: a proposed split into parallel agents
 
@@ -196,7 +196,7 @@ Seven agents, one table each (notes/names/<subsystem>.tsv), so that no two
 write the same table; their renames touch call sites in every file, which
 the tables make re-appliable after a merge (`rename.py apply --merge`).
 
-1. **core + audio** (91 K): the rest of code_80139D70's graphics setup
+1. **core + audio** (91 K): the rest of main.c's graphics setup
    (func_8013A284 view, func_8013CEEC RDP setup, ...), the scheduler's and
    profiler's structs (`GameCtx`/`Sched` are one record viewed twice), the
    remaining core globals, and the audio files.

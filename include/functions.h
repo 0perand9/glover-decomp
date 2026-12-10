@@ -24,24 +24,24 @@
 #include "structs.h"
 
 /* not defined in C */
-/* as src/code_8014A5C0.c (code_8011C7F0.c) */
-/* Still assembly (code_801B6370.c). Read off the body: $a0 is compared as a signed word (slti 0x17 at 0x801B67E0); $a1 and $a2 are copied whole, three words each, to +0x34 and +0x58 of the record (0x801B6894, 0x801B67C8); $a3 and the word at 0x38($sp) are kept whole; the result is an element of gPcls[] (index * 0x120) or 0. Twelve files declared it, with five return types. */
+/* as src/game/screen.c (game.c) */
+/* Still assembly (particle.c). Read off the body: $a0 is compared as a signed word (slti 0x17 at 0x801B67E0); $a1 and $a2 are copied whole, three words each, to +0x34 and +0x58 of the record (0x801B6894, 0x801B67C8); $a3 and the word at 0x38($sp) are kept whole; the result is an element of gPcls[] (index * 0x120) or 0. Twelve files declared it, with five return types. */
 Pcl *pclSpawn(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 
-/* src/code_8010C920.c */
+/* src/sn/libsn.c */
 s32 PCopen(char *name, s32 mode);
 s32 PCclose(s32 fd);
 s32 PCwrite(s32 fd, u8 *buf, u32 len);
 
-/* src/code_8010E0D0.c */
+/* src/game/menu.c */
 void menuFadeUpdate(void);
-/* As src/code_8010E0D0.c defines it. (code_8019A990.c) */
+/* As src/game/menu.c defines it. (nmetype.c) */
 void fgObjCreate(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz, f32 sx, f32 sy, f32 sz, s32 alpha);
 void fgObjsFree(void);
 void menuRunState(MenuInput *arg0);
 void doMenu(void);
 
-/* src/code_8011AB30.c */
+/* src/game/levplat.c */
 void func_8011AB30(void);
 void func_8011BB3C(void);
 void func_8011BBD0(void);
@@ -50,7 +50,7 @@ void func_8011BD60(void);
 void atBonus(void);
 void func_8011C36C(void);
 
-/* src/code_8011C7F0.c */
+/* src/game/game.c */
 void freeBackdrops(void);
 void levelQuit(void);
 void loadLevel(s32 level);
@@ -61,7 +61,7 @@ void gameInitFromSlot(void);
 void initLevelSystems(void);
 /* Takes the level index as an ordinary int: the two callers below both load
  * the byte with a sign-extending `lb` and pass it with no mask, so the
- * parameter cannot be narrower than the sign-extended value. (code_8011C7F0.c) */
+ * parameter cannot be narrower than the sign-extended value. (game.c) */
 void stNewLevel(s32 level);
 void fadeCreate(void);
 void eolScn(void);
@@ -81,15 +81,15 @@ void levelExitRequest(s32 arg0, s32 arg1, s32 arg2);
 s32 levelIsBonus(void);
 void fadeSetRgb(u8 r, u8 g, u8 b);
 
-/* src/code_8012C2B0.c */
+/* src/game/lzss.c */
 void memFill(u8 *dst, u8 c, s32 n);
 s32 lzssDecode(u8 *src, u8 *dst);
 
-/* src/code_8012C5E0.c */
+/* src/game/levelcode.c */
 void levelCodeUpdate(void);
 void setFlythr2(void);
 
-/* src/code_80132940.c */
+/* src/game/savegame.c */
 void saveQueuePop(void);
 void saveProbe(void);
 void saveQueueClear(void);
@@ -116,7 +116,7 @@ void eepReadChecksums(void);
 void saveRecordSlot(u8 arg0);
 void saveRepair(void);
 
-/* src/code_80133900.c */
+/* src/game/anim.c */
 void animReset(Actor *actor);
 /* An actor: unkDC is loaded off it (lw 0xDC, 0x801339B4). loop and queue are u8: the body masks both (andi 0xFF at 0x801339CC and 0x80133A2C). speed is f32: lwc1 0x38($sp) at 0x801339B8. Eight files declared it, six with s32 for the two bytes and one with s32 for the float; every caller is byte-identical with this. */
 void animPlay(Actor *actor, s32 seg, u8 loop, u8 queue, f32 speed);
@@ -126,7 +126,7 @@ void animClearQueue(Actor *actor);
 void animStep(Actor *actor);
 s32 animAtFrame(Actor *actor, f32 frame);
 
-/* src/code_80133E60.c */
+/* src/game/input.c */
 s32 padInit(void);
 void padRead(s32 pad);
 void padReadDemo(s32 pad);
@@ -135,7 +135,7 @@ void playerControls(void);
 s32 padABStartHeld(u8 pad);
 s32 padABStartPressed(u8 pad);
 
-/* src/code_80139D70.c */
+/* src/game/main.c */
 void debugPrint(s32 arg0);
 void debugCrash(s32 arg0);
 void gfxLoadModelIdentity(void);
@@ -145,7 +145,7 @@ void gfxSetRenderMode(void);
 void gfxInitState(void);
 void gfxCloseTask(s32 arg0, s32 arg1);
 
-/* src/code_8013FBC0.c */
+/* src/game/jalloc.c */
 void memZero(u8 *ptr, s32 n);
 void jallocInit(u8 *base, u32 size);
 void *jalloc(s32 size, s32 clear, char *name);
@@ -154,7 +154,7 @@ void jallocDump(void);
 s32 DMAGetSize(u8 *start, u8 *end);
 void DMAMemory(u8 *dst, u8 *start, u8 *end);
 
-/* src/code_801425D0.c */
+/* src/game/draw.c */
 void actorAllocParts(Actor *actor, s32 flags);
 void actorLoadModel(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
 void loadCommonModels(void);
@@ -162,7 +162,7 @@ void drawScene(void);
 void actorDraw(Actor *a);
 void meshScrollUv(Actor *a, f32 sx, f32 sz);
 
-/* src/code_80145680.c */
+/* src/game/text.c */
 void textSetFont(u8 arg0);
 void textLoadFonts(void);
 void textQueueInit(void);
@@ -171,7 +171,7 @@ void textQueueReap(void);
 void textQueueClear(void);
 void textQueueDraw(void);
 
-/* src/code_80147000.c */
+/* src/game/maths.c */
 s32 randInt(s32 n);
 void randReset(void);
 void vec3Cross(Vec3f *dst, Vec3f *a, Vec3f *b);
@@ -212,7 +212,7 @@ void mtxStackPush(MtxF *m);
 void mtxStackPop(void);
 void vec3RotateQuat(Vec3f *dst, Vec3f *src, Quat *q);
 
-/* src/code_8014A5C0.c */
+/* src/game/screen.c */
 void screenSprListInit(void);
 void backdropListInit(void);
 void sprListInit(void);
@@ -237,19 +237,19 @@ s32 screenFadeIsOut(void);
 void screenFadeSet(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4);
 void debrisInit(void);
 void debrisBurst(s32 arg0, s32 arg1, s32 count, s32 arg3);
-/* Returns the slot it claimed, or NULL when all 40 are busy. (code_8014A5C0.c) */
+/* Returns the slot it claimed, or NULL when all 40 are busy. (screen.c) */
 ScreenDebris *debrisSpawn(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force);
 void debrisUpdateAll(void);
 void debrisUpdate(ScreenDebris *p);
 void debrisFree(void);
 
-/* src/code_8014F400.c */
+/* src/game/texbank.c */
 void texBanksInit(void);
 void texBankLoad(s32 arg0);
 void texFind(void * *out, s32 key, s32 verbose);
 void texAnimatePalettes(void);
 
-/* src/code_80150110.c */
+/* src/game/objbank.c */
 s32 objReloc(s32 arg0, s32 arg1);
 void objBankLoad(s32 arg0);
 void objFind(ActSkel **out, s32 key, u8 *name, s32 verbose);
@@ -259,13 +259,13 @@ s32 loadRecord(s32 count);
 void stopDrawing(s32 arg0);
 void startDrawing(s32 arg0);
 
-/* src/code_80155B90.c */
-/* Defined in code_80155B90.c on a view of its own; what it is handed here is
- * Glover's actor. (code_801A8E30.c) */
+/* src/game/collide.c */
+/* Defined in collide.c on a view of its own; what it is handed here is
+ * Glover's actor. (bullet.c) */
 void actorConfineToSphere(Actor *obj, Vec3f *arg1, f32 arg2);
 void actorPlaceSpheres(Actor *obj);
 
-/* src/code_8015C350.c */
+/* src/game/actor.c */
 void eulerToQuat(Quat *arg0, f32 *arg1);
 s32 func_8015C4C8(void);
 void actorListsInit(void);
@@ -288,17 +288,17 @@ void actorFree(Actor *arg0);
 void actorAccelOnSurface(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5);
 void actorRandomSpinAxis(Actor *arg0);
 
-/* src/code_80162BE0.c */
+/* src/game/camera.c */
 void camInit(void);
 /* Seven arguments, and the first three really are f32 reaching $a0-$a2 by
  * `lw`: plain o32 passes only the first two FP arguments in $f12/$f14. The
- * other call site, func_8011AB30, pins the tail (&D_801ED3C4, 0xA, 0). (code_8011C7F0.c) */
+ * other call site, func_8011AB30, pins the tail (&D_801ED3C4, 0xA, 0). (game.c) */
 void camFixedShot(f32 arg0, f32 arg1, f32 arg2, Vec3f *arg3, Vec3f *arg4, s32 arg5, s32 arg6);
 void camSwing(void);
 void camGlideFrom(Vec3f *arg0);
 void camFaceLookAt(void);
 
-/* src/code_80165340.c */
+/* src/game/player.c */
 void playerSetState(s32 state);
 void playerUpdate(void);
 void playerLockInput(s16 arg0);
@@ -310,7 +310,7 @@ void playerInit(s32 arg0);
 void playerLetGoRide(void);
 void playerRestoreGlove(void);
 
-/* src/code_801779C0.c */
+/* src/game/sound.c */
 void ambSndInit(void);
 void musicPlay(u8 arg0);
 s32 sfxPlayAt(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3);
@@ -323,7 +323,7 @@ void ambSndUpdate(void);
 s32 sfxPlay(s32 arg0, u8 arg1, u8 arg2, u8 arg3);
 void cueUpdate(void);
 
-/* src/code_80179810.c */
+/* src/game/platform.c */
 void platsUpdate(void);
 void platListInit(void);
 void platAdd(Plat *n);
@@ -332,29 +332,29 @@ void platUpdate(Plat *o);
 void platSetupPlanes(Plat *o, f32 arg1);
 void platUpdatePlanes(Plat *o);
 /* The parameter is s32 here, and that is forced rather than chosen.
- * src/code_80182090.c declares this callee `platFind(s16)`, but
+ * src/game/landload.c declares this callee `platFind(s16)`, but
  * levelSetup passes an ordinary int loop counter with a bare
  * `addu $a0,$s0,$zero` and no truncation -- the s16 spelling makes cc1 insert
  * `sll 16 / sra 16` and the function comes out one instruction long (129/129
  * with s32, 51/129 with s16). The sibling is not contradicted: both of its
  * call sites pass a value loaded out of s16 storage, which emits the same
  * `lh` into $a0 whichever width the prototype has, so its own bytes do not
- * prove s16. (code_8011C7F0.c) */
+ * prove s16. (game.c) */
 Plat *platFind(s32 id);
 Plat *platFindNext(Plat *n, s32 id);
 void platRestSequence(void);
 
-/* src/code_8017F25C.c */
+/* src/game/sched.c */
 void *schedGetGfxTaskQ(void *arg0);
 
-/* src/code_801802E0.c */
+/* src/game/prof.c */
 void profInit(void);
 
-/* src/code_80180A80.c */
+/* src/game/debug.c */
 void func_80180A80(void);
 void texBlur(u8 *buf, u32 count, u32 stride);
 
-/* src/code_80182090.c */
+/* src/game/landload.c */
 void landLoad(s32 arg0);
 void func_80182EB4(Plat *actor, u8 arg1);
 void func_80182F0C(Actor *actor, u8 arg1);
@@ -363,7 +363,7 @@ void platPlace(Plat *actor, Vec3f *pos, f32 arg2);
 void landRead(void *dst, u8 **pp, s32 n);
 void landActorSetup(Actor *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5);
 
-/* src/code_80188F90.c */
+/* src/game/light.c */
 void lightsInit(void);
 void func_80188FB4(void);
 void lightsSetAmbient(Lights *t, u8 r, u8 g, u8 b);
@@ -373,10 +373,10 @@ void lightTurnBy(Lights *g, s32 id, f32 du, f32 dv);
 void ribbonsDraw(void);
 void ribbonQueue(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6, s16 arg7, f32 arg8, f32 arg9);
 
-/* src/code_8018A9D0.c */
+/* src/game/wind.c */
 void windListInit(void);
 
-/* src/code_8018B310.c */
+/* src/game/collect.c */
 void collectListInit(void);
 void garibGpListInit(void);
 void garibRingInit(GaribRing *l);
@@ -384,25 +384,25 @@ void garibGpAddGarib(GaribGp *o, Garib *n);
 void collectiblesUpdate(void);
 void powerUpEndAll(void);
 
-/* src/code_8018E380.c */
+/* src/game/spike.c */
 void spikeListInit(void);
 void spikeAdd(Spike *n);
 
-/* src/code_8018E660.c */
+/* src/game/puzzle.c */
 void condListAdd(DLink *n, CondList *l);
 void actionListAdd(DLink *n, ActionList *l);
 void puzzleListInit(void);
 Puzzle *puzzleNew(void);
 
-/* src/code_80191120.c */
+/* src/game/nme.c */
 void nmeClearTypeCounts(void);
 void nmeFreeModel(Nme *o, s32 idx);
 void nmeCreate(s32 arg0, f32 x, f32 y, f32 z, s32 arg4, f32 arg5);
 void nmePlace(Nme *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6);
 void nmeStartAttack(Nme *o);
 s32 nmeMoveTo(Nme *o, Vec3f *pos, f32 dist, s32 flags);
-/* Both as src/code_80191120.c defines them: one frame of moving towards
- * `v`, returning whether the enemy has arrived inside `f`. (code_8019A990.c) */
+/* Both as src/game/nme.c defines them: one frame of moving towards
+ * `v`, returning whether the enemy has arrived inside `f`. (nmetype.c) */
 s32 nmeMoveToXZ(Nme *o, Vec3f *pos, f32 dist, s32 flags);
 void func_80193988(Nme *o);
 s32 nmeTurnToward(Nme *o, Vec3f *pos);
@@ -422,7 +422,7 @@ void nmeReleaseGlover(void);
 void nmeHit(Nme *o);
 void nmeSpinParticles(Vec3f *pos);
 
-/* src/code_80197360.c */
+/* src/game/nmeai.c */
 void nmeAddNormal(void *stream);
 void nmeAddConditional(void *stream);
 void nmeAddAttack(void *stream);
@@ -430,16 +430,16 @@ void nmeAddAttack(void *stream);
  * pooled float constant there (lwc1 of the 1.3f at 0x8010A8D0 / swc1 0x10($sp)).  Callers
  * that pass zero show `sw $zero,0x10($sp)` instead, which is not evidence of
  * an integer parameter -- gcc 2.7's movsf stores a CONST_DOUBLE 0.0 straight
- * to memory with `sw $0`.  src/code_80182090.c, src/code_80191120.c and
- * src/code_8014A5C0.c all declare arg4 as s32 and match because all of their
- * call sites pass 0; they should adopt f32. (code_8019A990.c) */
+ * to memory with `sw $0`.  src/game/landload.c, src/game/nme.c and
+ * src/game/screen.c all declare arg4 as s32 and match because all of their
+ * call sites pass 0; they should adopt f32. (nmetype.c) */
 void nmeSetStep(Nme *o, s16 i, s32 arg2);
 void nmeExecInstruction(Nme *o);
 void nmeEndAttack(Nme *o);
 void nmeRunAi(Nme *o);
 void nmeUpdateNmefrog(Nme *o);
 
-/* src/code_8019A990.c */
+/* src/game/nmetype.c */
 void nmeUpdateSwish(Nme *o);
 void nmeUpdateCrumpet(Nme *o);
 void nmeUpdateCannon(Nme *o);
@@ -460,7 +460,7 @@ void nmeUpdateJoff(Nme *o);
 void nmeUpdateCancer(Nme *o);
 void nmeUpdateKirk(Nme *o);
 /* Defined lower in this file.  A prototype in scope is load-bearing: it takes
- * two trailing f32s, so default promotions would change the call. (code_8019A990.c) */
+ * two trailing f32s, so default promotions would change the call. (nmetype.c) */
 void nmeSpawnRing(Vec3f *pos, s32 n, f32 a, f32 b);
 void nmeUpdateRobot(Nme *o);
 void nmeUpdateSpank(Nme *o);
@@ -470,7 +470,7 @@ void nmeUpdateBabySpk(Nme *o);
  * scope cc1 applies the default argument promotions, so the f32 goes out as a
  * double (cvt.d.s $f12,$f12) and the pointer lands in $a2 instead of $a1.
  * try_match cannot see this, because in a standalone candidate the callee is
- * an extern with a prototype -- it took a linked `make verify` to find. (code_8019A990.c) */
+ * an extern with a prototype -- it took a linked `make verify` to find. (nmetype.c) */
 s32 nmeAnimPassed(f32 x, Nme *o);
 void nmeUpdateReggie(Nme *o);
 void nmeUpdateEvilGlove(Nme *o);
@@ -481,13 +481,13 @@ void nmeUpdateEvilRobot(Nme *o);
 void nmeUpdateHubChicken(Nme *o);
 s32 nmeHubChickIndex(void);
 
-/* src/code_801A6820.c */
+/* src/game/shadow.c */
 void footprintListInit(void);
 s32 footprintInit(Footprint *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, Texture *arg5, s32 arg6, s32 arg7);
 void footprintLink(Footprint *p);
 void func_801A8794(void);
 
-/* src/code_801A8E30.c */
+/* src/game/bullet.c */
 void bulletListInit(void);
 void bulletLink(Bullet *n);
 void bulletFree(Bullet *n);
@@ -502,7 +502,7 @@ void func_801AE204(s16 arg0);
 void bulletFreeHoming(void);
 void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3);
 
-/* src/code_801AE510.c */
+/* src/game/ball.c */
 void func_801AEB0C(void *arg0);
 void ballSetLost(s32 arg0);
 void ballRelease(s16 arg0);
@@ -516,13 +516,13 @@ void func_801B392C(s32 arg0);
 void ballBlendPalette(s32 arg0, s32 arg1, f32 arg2);
 void ballEndGrowth(void);
 
-/* src/code_801B4010.c */
+/* src/game/water.c */
 void waterListInit(void);
 void meshAnimateAll(void);
 void waterUpdate(void);
 void waterWake(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q);
 
-/* src/code_801B7B40.c */
+/* src/game/worldobj.c */
 void tipListInit(void);
 void tipsUpdate(void);
 void buzzerListInit(void);

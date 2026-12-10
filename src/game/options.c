@@ -11,7 +11,7 @@
  * [0x80100840, 0x80100A6C): the pair is the `#ident` lines below, and the
  * one word of non-zero debris at 0x80100A6C is an asm subsegment.
  *
- * LOWER boundary 0x80117020 -- FILL, the "cspbrk._" words described as code_80114740.c's upper seam.
+ * LOWER boundary 0x80117020 -- FILL, the "cspbrk._" words described as records.c's upper seam.
  *
  * UPPER boundary 0x80118B70 -- FILL. jr $ra at 0x80118B60, delay slot 0x80118B64, then two words at
  * 0x80118B68 reading "tcstok._" -- _tcstok.
@@ -30,15 +30,15 @@
 
 /* The head of this object's .rodata run: the unreferenced "$Revision:"
  * pair every source file in this ROM emits, as the two `#ident` lines it
- * came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * came from (see src/game/menu.c). They have to stay ahead of
  * everything in this file that emits rodata. */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-/* The front-end state record and its menu items, as src/code_8010E0D0.c
+/* The front-end state record and its menu items, as src/game/menu.c
  * recovered them. */
 
-/* The sprite animation records, src/code_8010E0D0.c's table. */
+/* The sprite animation records, src/game/menu.c's table. */
 
 extern Unk801F1B24 gPclTex[];
 extern char *D_801EADEC[];

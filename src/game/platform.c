@@ -24,7 +24,7 @@ PlatList gPlatList;
  * ROM and no ROM word equals its address, so nothing can reach it; and $at is
  * the assembler's own temporary, never a source in compiled code.
  *
- * Upper seam: 0x8017F200, where code_8017F25C begins.  That seam emits no
+ * Upper seam: 0x8017F200, where sched.c begins.  That seam emits no
  * fill at all and is proved by the optimisation level instead -- see
  * glover.yaml and notes/MAIN1D_CARVE.md.
  */
@@ -33,16 +33,16 @@ PlatList gPlatList;
 
 
 /* What hangs off Plat+0x58, handed to blurAddSeg with two points; one
- * float of it is read here.  (src/code_801B7B40.c's BlurTrail / `Blur` is 0x578
+ * float of it is read here.  (src/game/worldobj.c's BlurTrail / `Blur` is 0x578
  * bytes of node with a count or a float behind it.) */
 
 /* What hangs off Plat+0x54: a scale the object eases towards, an armed flag,
  * a flag the rest of the game reads at +0x02 (platCrumbUpdate here,
- * src/code_80165340.c through gPlayer.unk508) and a saved position. */
+ * src/game/player.c through gPlayer.unk508) and a saved position. */
 
 /* One collision triangle of an object's mesh in world space (Plat+0x160
  * points at an array of them): plane normal and distance, then the three
- * corners.  src/code_80155B90.c, which owns polyInit and polyUpdate,
+ * corners.  src/game/collide.c, which owns polyInit and polyUpdate,
  * declares the same 0x78 bytes as `Poly` with scalar members. */
 typedef struct ObjPlane {
     /* 0x00 */ Vec3f n;
@@ -57,8 +57,8 @@ typedef struct ObjPlane {
  * notes/DATA_HIGH_EXTENTS.md). The byte at 0x801EFC83 is cc1's `.align 2`
  * ahead of the float.
  *
- * The order the three Euler axes are applied in (src/code_8015C350.c's
- * eulerToQuat: `arg1[gEulerOrder[i]]` for i < 3); src/code_8019A990.c reads
+ * The order the three Euler axes are applied in (src/game/actor.c's
+ * eulerToQuat: `arg1[gEulerOrder[i]]` for i < 3); src/game/nmetype.c reads
  * it too, and include/variables.h declares it. This object does not read it:
  * it is placed here because it lies in this object's block, in front of
  * gPlatGroundMargin with no fill between, and a block starts on a 16-byte boundary
@@ -106,7 +106,7 @@ void footprintFree(Footprint *n);
 /* The head of this object's .rodata run (rcsid run 31, ROM 0x9780..0x9960): the unreferenced "$Revision:"
  * pair every source file in this ROM emits, written as the two `#ident`
  * lines it came from. cc1 puts them at the head of .rdata, unlabelled and
- * unaligned: 0x24 bytes, the ROM's (src/code_80133E60.c has the measurement,
+ * unaligned: 0x24 bytes, the ROM's (src/game/input.c has the measurement,
  * notes/STITCH_FREE.md the recipe). They have to stay ahead of everything in
  * this file that emits rodata. Until this was done the pair was a GLOBAL_ASM
  * pragma for D_80108780. Behind the pair the
@@ -132,7 +132,7 @@ void footprintFree(Footprint *n);
  *   compare against 2147483648.0f, a second trunc.w.s and the `or` with
  *   0x80000000.  include/functions.h declares the parameter s32 (a CHOICE,
  *   notes/reconcile/EXCEPTIONS.md), so the conversion is the explicit (u32)
- *   here, as in ribbonDraw (src/code_80188F90.c).  This is the second
+ *   here, as in ribbonDraw (src/game/light.c).  This is the second
  *   file that needs the unsigned one; without the cast the function is 387
  *   instructions for 423.  The other eighteen calls pass constants.
  * - The first walk is counted against the list's count and starts again

@@ -2,8 +2,8 @@
 #define AUDIOMGR_H
 
 /* The audio manager's interface (the SDK sample's audiomgr.h), shared by the
- * two IDO-compiled audio objects that use it: code_801C2C10.c, the manager,
- * and code_801BF800.c, which configures and creates it. */
+ * two IDO-compiled audio objects that use it: audiomgr.c, the manager,
+ * and sequencer.c, which configures and creates it. */
 
 #include "common.h"
 

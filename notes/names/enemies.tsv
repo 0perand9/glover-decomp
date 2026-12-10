@@ -1,5 +1,5 @@
-# Phase 2 names: the enemies subsystem (code_80191120, code_80197360,
-# code_8019A990, code_801A8E30). notes/subsystems/enemies.md has the picture.
+# Phase 2 names: the enemies subsystem (nme.c, nmeai.c,
+# nmetype.c, bullet.c). notes/subsystems/enemies.md has the picture.
 # kind	old	new	scope	evidence
 #
 # Prefixes: `nme` (the ROM's own: "NMEInitInstruction", "NMEADDNORMAL",
@@ -12,26 +12,26 @@
 type	Unk300	Nme	-	one enemy, 0x300 bytes, the records of gNmes; the ROM's word is "enemy"/NME ("Found duplicate enemy %s", "NMEADDNORMAL"), and its parts are already NmeAi and NmeType
 type	Kind	BulletKind	-	the per-kind bullet record, gBulletKinds[30]: bulletNew indexes it by its argument and stores the index in Bullet.kind
 #
-# --- the roster and instancing (src/code_80191120.c) ---
+# --- the roster and instancing (src/game/nme.c) ---
 var	D_802996E8	gNmes	-	Nme[30]; nmeCreate fills the next record, every per-enemy loop runs over [0, gNmeCount)
 var	D_801F0198	gNmeCount	-	the next free record of gNmes: nmeCreate takes &gNmes[gNmeCount] and post-increments it; nmeUpdateAll, bulletFindTarget, the NMEADD* handlers loop to it
 var	D_801EFDE4	gNmeTypes	-	NmeType[59], indexed by the enemy type (actor.unk20): nmeLoadType takes the initial ai flags from it, nmePlace the scale, nmeKill the points
 var	D_801F00A8	gNmeModelNames	-	the 59 model file names ("bovva.ndo" ... "nmefrog.ndo"); nmeCreate loads gNmeModelNames[type] with func_80142928, nmeUpdateFrogged reloads it
 var	D_802996A8	gNmeTypeCounts	-	u8[59]: enemies alive per type; nmeUniqueModel increments it (and copies the model when it is already non-zero), nmeFreeModel decrements it, nmeClearTypeCounts zeroes it
-var	D_802996E4	gNmeFrogModel	-	code_801425D0 loads "nmefrog.ndo" into it; nmeUpdateFrogged puts it in an enemy's unkC8 when the enemy becomes type 0x3A
-var	D_801EFDD0	gNmeGaribGroup	-	nmeKill allocates it as jalloc(sizeof(GaribGp), 1, "GaribGroup") the first time an enemy drops a garib and puts every dropped "Garib" in it; code_80182090 clears it on load
+var	D_802996E4	gNmeFrogModel	-	draw.c loads "nmefrog.ndo" into it; nmeUpdateFrogged puts it in an enemy's unkC8 when the enemy becomes type 0x3A
+var	D_801EFDD0	gNmeGaribGroup	-	nmeKill allocates it as jalloc(sizeof(GaribGp), 1, "GaribGroup") the first time an enemy drops a garib and puts every dropped "Garib" in it; landload.c clears it on load
 var	D_801EFDD4	gNmeRibbonR	-	red of the ribbons nmeShrinkRibbons queues (func_80189E78's r argument), randomised by +-gNmeRibbonSpread
 var	D_801EFDD5	gNmeRibbonG	-	green of the same ribbons (func_80189E78's g argument)
 var	D_801EFDD6	gNmeRibbonB	-	blue of the same ribbons (func_80189E78's b argument)
 var	D_801EFDD9	gNmeRibbonSpread	-	the +-range nmeShrinkRibbons randomises each colour byte by (randInt(2*s+1) - s)
 var	D_802004E0	gModeFrames	-	stepped once per retrace by gameLoop in modes 1, 4 and 5 (not while D_801EC7D3), zeroed by freeLevel2, titleScn, levelSelect, timeTrial, killTitle: frames since the mode/scene began (notes/CALL_TREE.md, "frames in this mode"); gameLoop starts drawing when it is 1
 func	func_80191120	nmeCopyMdlNode	-	deep-copies a model node tree: jalloc's the node as "UniqAct" and each of its sprite entries as "UniqSpr", recursing into unk34/unk38
-func	func_80191260	nmeClearTypeCounts	-	zeroes gNmeTypeCounts[0..58]; called by code_8011C7F0 on level load
+func	func_80191260	nmeClearTypeCounts	-	zeroes gNmeTypeCounts[0..58]; called by game.c on level load
 func	func_80191284	nmeUniqueModel	-	when another enemy of the type exists (gNmeTypeCounts[type] != 0) gives this one its own copy of the model record ("UniqObjC") and node tree, printing "Found duplicate enemy %s"; counts the instance
 func	func_8019149C	nmeFreeMdlNode	-	frees what nmeCopyMdlNode allocated: each sprite entry, the two child subtrees, the node
 func	func_80191548	nmeFreeModel	-	frees an enemy's own model node tree (nmeFreeMdlNode's body) and record, and decrements gNmeTypeCounts[type]
-func	func_80191640	nmeCreate	-	called by the level parser (code_80182090): clears gNmes[gNmeCount], creates the actor from gNmeModelNames[type], stores the type in actor.unk20 and the index in unkD4->unk02 (gNmeCount++), zeroes the three program counts, then nmePlace
-func	func_80191794	nmePlace	-	puts an enemy at a position as a type: home (ai.unk1D8) and target set to it, the type's scale and behaviour record, the heading, and the program restarted at step 0; code_80179810 calls it again with the stored home to reset an enemy
+func	func_80191640	nmeCreate	-	called by the level parser (landload.c): clears gNmes[gNmeCount], creates the actor from gNmeModelNames[type], stores the type in actor.unk20 and the index in unkD4->unk02 (gNmeCount++), zeroes the three program counts, then nmePlace
+func	func_80191794	nmePlace	-	puts an enemy at a position as a type: home (ai.unk1D8) and target set to it, the type's scale and behaviour record, the heading, and the program restarted at step 0; platform.c calls it again with the stored home to reset an enemy
 func	func_801919F4	nmeLoadType	-	the per-type set-up switch; its default prints "This enemy has no load code": the type's hit spheres, the model nodes they follow (crcString("ballheart"), "egg1", "SukFan", ...), sounds and bobbing
 func	func_80192F84	nmeCheckBlocked	-	looks 20 units ahead along the velocity, and when the ground there is out of the enemy's step range or a hit sphere touches a steep surface, stops it, turns it round and sets the 30-frame pause (ai.unk194); returns 1 when blocked
 func	func_8019321C	nmeStartAttack	-	switches the running program to ai.attack (step 0), saving the step to return to; prints "error:no attack instructions present" when there are none
@@ -59,7 +59,7 @@ func	func_80196610	nmeHit	-	the enemy's reaction to a hit, by type: kills it (nm
 func	func_801966D8	nmeShrinkRibbons	-	runs while ai.unk1D0[1] is set: shrinks the enemy and its hit spheres each frame and queues six coloured ribbons (func_80189E78, gNmeRibbonR..) between rotating points around it
 func	func_801971A8	nmeSpinParticles	-	two particles (kind 0x13) circling a point at radius 15, bobbing on sineWave(D_801F01A0); nmeUpdate shows them above an enemy while ai.unk1D0[0] is set
 #
-# --- the program interpreter (src/code_80197360.c) ---
+# --- the program interpreter (src/game/nmeai.c) ---
 func	func_80197360	NMEInitInstruction	-	prints "NMEInitInstruction:error, unrecognised instruction %s": reads one instruction from the level stream into a jalloc'd "Instruct" (0x48)
 func	func_801975A8	nmeAddNormal	-	appends an instruction to the last enemy's normal program; crashes with "NMEADDNORMAL" past 30
 func	func_8019764C	nmeAddConditional	-	appends to the conditional program; crashes with "NMEADDCONDITIONAL" past 10
@@ -114,15 +114,15 @@ func	func_801A446C	nmeUpdateBat	-	nmeRunAi's routine for type 53, "bat.ndo"
 func	func_8019DB7C	nmeUpdateFrog	-	nmeRunAi's routine for type 54, "frog.ndo"
 func	func_8019A47C	nmeUpdateNmefrog	-	the routine of type 58, "nmefrog.ndo": run by nmeUpdateFrogged, i.e. for an enemy turned into that type
 #
-# --- helpers of the per-type routines (src/code_8019A990.c) ---
+# --- helpers of the per-type routines (src/game/nmetype.c) ---
 func	func_8019B02C	nmeSetSpinY	-	sets the actor's unkAC to the Y axis with angle +-v (the sign alternating with gModeFrames' parity) and clears flag 0x20; nmeUpdateCannon's
-func	func_801A0064	nmeRingPush	-	run by code_801A6820's record frame on every ring of picture D_80297910 (the ones nmeSpawnRing makes): pushes Glover and the ball outwards and up when the ring's radius reaches them
+func	func_801A0064	nmeRingPush	-	run by shadow.c's record frame on every ring of picture D_80297910 (the ones nmeSpawnRing makes): pushes Glover and the ball outwards and up when the ring's radius reaches them
 func	func_801A02A0	nmeSpawnRing	-	jalloc(sizeof(Ptcl), 1, "Footprnt") and sets it up (func_801A6844) as a growing ring of picture D_80297910 at a position (nmeUpdateThrice)
 func	func_801A2944	nmeAnimPassed	-	returns 1 when the actor's animation position (unkDC->unk4C) is in [x, x + the step unk0C), i.e. passed x this frame; the per-type routines time their sounds on it
 func	func_801A41B4	bulletSpawnScaled	-	bulletNew(kind) at a position +-10 at random with a velocity, bulletSetup, its two sprites scaled by the two factors, bulletLink
 func	func_801A67E4	nmeHubChickIndex	-	2, 1 or 0 by the level (<3, <5, else); nmeLoadType and nmeUpdateHubChicken add 1 to it to form "HubChick%d"
 #
-# --- bullets (src/code_801A8E30.c) ---
+# --- bullets (src/game/bullet.c) ---
 var	D_8029F210	gBullets	-	BulletList: bulletLink puts each bullet in it, bulletFree takes it out, bulletUpdateAll walks it
 var	D_801F0330	gBulletKinds	-	BulletKind[30]: bulletNew and every bullet routine index it by Bullet.kind
 var	D_801F19B4	gEffectTime	-	600: what bulletHit adds to the struck enemy's effect timer (nmeAddEffectTime) or to Glover's (gloverAddEffectTime)
@@ -136,7 +136,7 @@ func	func_801ACDFC	bulletUpdateAll	-	called once a frame by levelUpdate: walks g
 func	func_801AD764	bulletHit	-	a bullet reaching an actor: hurts Glover or the ball by the bullet's flags, runs the kind's end routine, applies the bullet's effect (nmeAddEffectTime, gloverAddEffectTime) and frees it
 func	func_801ADAF8	bulletFindTarget	-	sets Bullet.unk164 by the homing flags (unk160): 1 the ball, 2 Glover, 4 the enemy nearest Glover (or a garib, for kind 0x1D)
 func	func_801ADDC4	nmeAddEffectTime	-	adds to gNmes[i].ai.unk1D0[effect] of the actor's enemy record, with the per-effect special cases
-func	func_801ADFC8	gloverAddEffectTime	-	adds gEffectTime to D_8028FBD8.unk540[effect] (Glover's record, code_80165340.c); effect 2 also drops the ball
+func	func_801ADFC8	gloverAddEffectTime	-	adds gEffectTime to D_8028FBD8.unk540[effect] (Glover's record, player.c); effect 2 also drops the ball
 func	func_801AE0CC	nmeEffectEnd	-	nmeUpdate calls it when one of an enemy's three effect timers reaches zero: 0 restarts its sounds, 1 kills it (nmeKill)
 func	func_801AE244	bulletFreeHoming	-	frees every bullet whose target is Glover or the ball (every bullet in level 0x1C)
 func	func_801AE348	bulletFlash	-	two enlarged particles (kinds 9 and 0xB, blue) at a position; bulletFire makes them at the first shot when its third argument is set
@@ -169,7 +169,7 @@ func	func_801ACBD0	bulletStingUpdate	-	gBulletKinds[10] ("sting.ndo") +0xBC
 # --- batch 2: members ---
 member	unk2C8	sfx	Nme	the enemy's two sound slots: func_801785E0 starts a sound in them, func_80178704 stops it, nmeUpdateAll steps both (func_80178760) every frame
 member	unk00	aiFlags	NmeType	what nmeLoadType loads into ai.flags (keeping flag 0x80)
-member	unk08	points	NmeType	nmeKill hands it to func_8018E260, which the garib code calls with mult * 10/20/50/500 (code_8018B310): the score for killing the type (1000 for bovva, 5000 for robot)
+member	unk08	points	NmeType	nmeKill hands it to func_8018E260, which the garib code calls with mult * 10/20/50/500 (collect.c): the score for killing the type (1000 for bovva, 5000 for robot)
 member	unk00	op	Instr	the opcode: nmeExecInstruction's switch, NMEInitInstruction's operand layout by it
 member	unk02	duration	Instr	nmeSetStep copies it into ai.stepLeft, which nmeExecInstruction counts down and ends the step at zero (negative: when the animation ends)
 member	unk28	flags	Instr	tested bit by bit everywhere (0x40 Glover, 0x80 the ball, 0x100 the nearer, 0x4000 no animation, 0x8000 re-test the condition, ...)
@@ -192,15 +192,15 @@ member	unk19E	bobPeriod	NmeAi	nmeExecInstruction adds sineWave(bobPeriod, 0, gMo
 member	unk1A0	bobAmp	NmeAi	the amplitude of the same bobbing
 member	unk1A4	shotMode	NmeAi	bulletFire: 2 fires all of the kind's shots at once, otherwise one, and with 1 the next one each time (shotIndex)
 member	unk1A5	shotIndex	NmeAi	the shot bulletFire fires next, stepped modulo the kind's shot count when shotMode is 1
-member	unk1AC	bounds	NmeAi	a Box: nmeFollowPlayer and condition 9 require the target inside it, condition 19 holds when the enemy is outside it; code_80182090 reads it from the level
-member	unk1CC	heading	NmeAi	nmePlace's heading argument (-1.0f for none), stored so code_80179810 can place the enemy again with it
+member	unk1AC	bounds	NmeAi	a Box: nmeFollowPlayer and condition 9 require the target inside it, condition 19 holds when the enemy is outside it; landload.c reads it from the level
+member	unk1CC	heading	NmeAi	nmePlace's heading argument (-1.0f for none), stored so platform.c can place the enemy again with it
 member	unk1D0	effectTime	NmeAi	three countdowns indexed by a bullet's effect (nmeAddEffectTime adds gEffectTime): nmeUpdate counts them down and calls nmeEffectEnd at zero; [0] skips the AI and shows nmeSpinParticles, [1] runs nmeShrinkRibbons, [2] nmeUpdateFrogged
-member	unk1D8	home	NmeAi	the position nmePlace puts the enemy at; code_80179810 places it there again
+member	unk1D8	home	NmeAi	the position nmePlace puts the enemy at; platform.c places it there again
 member	unk15C	age	Bullet	bulletNew clears it, bulletUpdateAll increments it every frame; compared with the kind's minHitAge and with 21 in the update routines
 member	unk160	homing	Bullet	copied from the kind (BulletKind.homing); bulletFindTarget picks the target by its bits (1 the ball, 2 Glover, 4 the nearest enemy), 8 re-picks every frame
 member	unk162	effect	Bullet	bulletHit's switch: 0..2 go to the struck enemy's effectTime[effect] or Glover's (gloverAddEffectTime), 15 is none; bulletFire takes Glover's from D_80290188[23]
 member	unk164	target	Bullet	bulletFindTarget sets it; bulletUpdateAll steers to it and calls bulletHit on reaching it
-member	unk00	modelName	BulletKind	the model's file name ("sting.ndo", "bomb.ndo", ...; "" for sprite kinds); code_801425D0's func_80142A10 loads it into model
+member	unk00	modelName	BulletKind	the model's file name ("sting.ndo", "bomb.ndo", ...; "" for sprite kinds); draw.c's func_80142A10 loads it into model
 member	unk10	model	BulletKind	the loaded model (func_80142A10); bulletSetup gives it to a model kind's actor
 member	unk18	spr	BulletKind	the two sprites of a sprite kind (bulletSetup starts sub[i] from spr[i].desc with its colour)
 member	unk28	vel	BulletKind	per shot: the starting velocity, turned by the source's heading or rotation (bulletFire, fireFlags 2/1)

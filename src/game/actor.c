@@ -27,7 +27,7 @@
  */
 
 /* The deform mesh a model node points at; only the buffer at +0x14 is touched
- * here (code_801425D0.c's `MdlMesh` has the rest). */
+ * here (draw.c's `MdlMesh` has the rest). */
 
 /* One collision sphere of an actor's "ActCol" block, stride 0x24. */
 
@@ -64,8 +64,8 @@ typedef struct Surf {
  *
  * OWNER BY POSITION ONLY (owner ruling: acceptable between seam records).
  * The block lies between two runs of linker fill ("ABV1@@Z\0?equ" at
- * 0x801ED8E4, behind src/code_80155B90.c's block, and "char" at 0x801EEB6C,
- * in front of src/code_80162BE0.c's), so it is one object's whole .data, and
+ * 0x801ED8E4, behind src/game/collide.c's block, and "char" at 0x801EEB6C,
+ * in front of src/game/camera.c's), so it is one object's whole .data, and
  * this is the only object with text between those two. Nothing else says it
  * is this file's: the table is read by eleven other objects, and only the
  * three words behind it are this object's alone.
@@ -257,8 +257,8 @@ ActBeh gActBeh[59] = {
              0x11D, 7.0f, 4.0f },
 };
 /* The three words this object alone reads (D_801EEB64; the other two are
- * also read by src/code_80155B90.c, src/code_80180A80.c and
- * src/code_80165340.c and are in include/variables.h). */
+ * also read by src/game/collide.c, src/game/debug.c and
+ * src/game/player.c and are in include/variables.h). */
 u8 gPhysicsOn = 1;
 s32 D_801EEB64 = 1;
 f32 D_801EEB68 = 3.0f;
@@ -304,7 +304,7 @@ void actorAccelOnSurfaceQuat(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, Quat 
  * the unreferenced "$Revision:" pair every source file in this ROM emits,
  * written as the two `#ident` lines it came from. cc1 puts them at the head
  * of .rdata, unlabelled and unaligned: 0x24 bytes, the ROM's
- * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe).
+ * (src/game/input.c has the measurement, notes/STITCH_FREE.md the recipe).
  * They have to stay ahead of everything in this file that emits rodata. Until
  * this was done the pair was a GLOBAL_ASM pragma for D_801071C0. */
 #ident "$Revision: 1.17 $"
@@ -650,7 +650,7 @@ void platVelocityAt(Vec3f *arg0, Plat *arg1, Vec3f *arg2, s32 arg3) {
  *    argument goes over as the `lb` it was read with; with the prototype in
  *    scope it is converted to the parameter's u8 and the load is `lbu`
  *    (1055/1056).  include/functions.h therefore does not declare it, and
- *    code_80165340.c carries its own prototype.
+ *    player.c carries its own prototype.
  *  - the tail is eulerToQuat(&arg0->unk9C, &arg0->unk78.x) open-coded.
  *  - `len` first holds the pulse's sine and `j` counts both the settled
  *    scales and the spheres: one $f6 and one $a1 in the ROM for each pair.

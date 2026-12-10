@@ -9,7 +9,7 @@
 func	func_80155A44	stopDrawing	-	prints "Stop Drawing Requested from '%s'" with its argument, clears the draw flag and waits for the graphics thread to see it
 func	func_80155AE4	startDrawing	-	prints "Start Drawing Requested from '%s'" with its argument, sets the draw flag and waits for the graphics thread to see it
 func	func_8010FC84	doMenu	-	gameLoop's handler for mode 1 (the front end); labels itself "domenu" to stopDrawing/startDrawing; runs the menu state table (func_8010F9C0)
-func	func_8010EBE8	killTitle	-	labels itself "killtitle" to stopDrawing; the front end's teardown (code_8010E0D0.c's header)
+func	func_8010EBE8	killTitle	-	labels itself "killtitle" to stopDrawing; the front end's teardown (menu.c's header)
 func	func_8011CAF8	freeScn	-	labels itself "freescn" to stopDrawing
 func	func_8011CD50	freeLevel2	-	labels itself "freelevel2" to stopDrawing; prints "\n\nLevel Cleared\n"
 func	func_8011D88C	loadLevel	-	labels itself "loadlevel" to stopDrawing; prints "Loading Level: %s"

@@ -11,10 +11,10 @@
  * the tables of pointers to them). Nothing else is in it.
  *
  * WHY IT IS A FILE. Rodata has three "$Revision:" pairs between
- * code_8012C5E0's run 12 and code_80133900's run 16, and only two objects
- * with text there (code_801326F0, code_80132940) to own them, so the link
+ * levelcode.c's run 12 and anim.c's run 16, and only two objects
+ * with text there (audioinit.c, savegame.c) to own them, so the link
  * had a third object with no .text (notes/code_80133E60_GLOBALS.md). Run 13
- * is code_801326F0's bare pair; run 14 is code_80132940's pair and "GVR8",
+ * is audioinit.c's bare pair; run 14 is savegame.c's pair and "GVR8",
  * the string its gSaveSignature points at; run 15 is this. The file name
  * follows the code_XXXXXXXX convention with the only address the object
  * has of its own, the start of its .data; what the original file was called
@@ -27,12 +27,12 @@
  * tables' codes), or zero. cc1 writes the strings of a file-scope
  * initialiser into the .rdata of the file that holds the initialiser, so
  * the tables and the strings are one file's. The .data begins on a 16-byte
- * boundary right behind code_80132940's last word (gSaveSignature, its "GVR8"
- * pointer) and ends exactly where code_80133E60's begins.
+ * boundary right behind savegame.c's last word (gSaveSignature, its "GVR8"
+ * pointer) and ends exactly where input.c's begins.
  *
  * WHERE ONE TABLE ENDS AND THE NEXT BEGINS: THE ORDER OF THE STRINGS. cc1
  * emits the strings of one initialiser in REVERSE (its last element's
- * string at the lowest address; code_80182090.c measured it on a five-entry
+ * string at the lowest address; landload.c measured it on a five-entry
  * table), one initialiser after another in definition order, and an
  * identical string only once per file. So in .data order a table's strings
  * DESCEND, and a new table starts exactly where a pointer goes ABOVE every
@@ -62,19 +62,19 @@
  * Each table below is one initialiser: see the header for how the ROM shows
  * where one ends. The consumers are named at each. */
 
-/* "PRESS START" -- code_8012ACC0 (setFlythru). */
+/* "PRESS START" -- cameo.c (setFlythru). */
 char *D_801EAB30[3] = { "PRESS START", "APPUIE SUR START", "DR\334CKE START" };
 /* The three lines of the no-controller message; setFlythru draws all
  * three, so this one is read [0], [1], [2] rather than by language. */
 char *D_801EAB3C[3] = { "CONTROLLER IS NOT CONNECTED", "MANETTE DECONNECTEE", "KEIN CONTROLLER" };
-/* "PAUSE" -- code_8011C7F0 (pauseMenuUpdate). */
+/* "PAUSE" -- game.c (pauseMenuUpdate). */
 char *D_801EAB48[3] = { "PAUSE", "PAUSE", "PAUSE" };
-/* "GAME" and "OVER", two tables -- code_8011C7F0 (gameOverUpdate). */
+/* "GAME" and "OVER", two tables -- game.c (gameOverUpdate). */
 char *D_801EAB54[3] = { "GAME", "GAME", "SPIEL" };
 char *D_801EAB60[3] = { "OVER", "OVER", "ENDE" };
-/* "MR TIP SAYS:" -- code_801B7B40 (tipPanelUpdate). */
+/* "MR TIP SAYS:" -- worldobj.c (tipPanelUpdate). */
 char *D_801EAB6C[3] = { "MR TIP SAYS:", "ASTUCE:", "DR. TIP SAGT:" };
-/* The end-of-level messages -- code_8011C7F0 (outroSummary): [0], and
+/* The end-of-level messages -- game.c (outroSummary): [0], and
  * [1], [2] as the two lines of the missed-bonus-levels note. One table: the
  * strings of rows 1 and 2 lie BELOW row 0's in .rodata, which a second
  * definition would have put above them. */
@@ -84,13 +84,13 @@ char *D_801EAB78[3][3] = {
     { "BONUS LEVELS", "NIVEAUX BONUS", "BONUS LEVELS ZU SEHEN" },
 };
 
-/* "TIME UP" -- code_8012C5E0, and code_8011C7F0's eowScn, which
+/* "TIME UP" -- levelcode.c, and game.c's eowScn, which
  * indexes it [gGameState[0].prevWorld][lang]: for a nonzero unk04 that reads
  * past its end into D_801EABA8. It is a table of its own all the same: the next
  * table's first string lies ABOVE this one's in .rodata, which is where a
  * new initialiser's strings start. */
 char *D_801EAB9C[3] = { "TIME UP", "TEMPS ECOULE", "ZEIT ABGELAUFEN" };
-/* The six world names, then the five stage names of a world -- code_80114740:
+/* The six world names, then the five stage names of a world -- records.c:
  * recordsUpdate rows 0..5, recordsDrawTimes rows 6..10 (it once had the stage
  * names as a D_801EABF0 of their own; their strings lie below the world
  * names', so they are rows of this initialiser). */
@@ -108,7 +108,7 @@ char *D_801EABA8[11][3] = {
     { "BONUS  ", "BONUS  ", "BONUS  " },
 };
 
-/* The level-complete messages -- code_8011C7F0 (eowScn): "WELL", then
+/* The level-complete messages -- game.c (eowScn): "WELL", then
  * "COMPLETE", "BONUS LEVEL OPEN!", "DONE!", "BUT YOU MISSED SOME GARIBS!".
  * Rows 1 and 3 were D_801EAC38 and D_801EAC50. Spelled as rows of one
  * table, eowScn no longer needs the unused eight-byte local that
@@ -121,7 +121,7 @@ char *D_801EAC2C[5][3] = {
     { "BUT YOU MISSED SOME GARIBS!", "MAIS IL TE MANQUE DES GARIBS!", "DU HAST EINIGE KARTEN \334BERSEHEN!" },
 };
 
-/* The cutscene titles, seven of them -- code_8011C7F0 (introUpdate, row i
+/* The cutscene titles, seven of them -- game.c (introUpdate, row i
  * of the trigger it matched in gIntroCaptions). The 0x24 zero bytes behind the
  * seventh are three more rows: [10][3] with seven initialised is the
  * reading made; nothing references the zeros, so the ROM cannot separate it
@@ -136,9 +136,9 @@ char *D_801EAC68[10][3] = {
     { "CROSS-STITCH", "CROSS-STITCH", "CROSS-STITCH" },
 };
 
-/* The build tag the debug screen prints -- code_8011C7F0 (titleScn). */
+/* The build tag the debug screen prints -- game.c (titleScn). */
 char *D_801EACE0 = "V25 08AUG98";
-/* The pause menu -- code_8011C7F0 (pauseMenuUpdate). */
+/* The pause menu -- game.c (pauseMenuUpdate). */
 char *D_801EACE4[5][3] = {
     { "CONTINUE", "CONTINUER", "WEITER" },
     { "CHECKPOINT", "REGENERATEUR", "CHECKPUNKT" },
@@ -148,8 +148,8 @@ char *D_801EACE4[5][3] = {
 };
 
 /* The front end's menus -- twelve rows read by six files: the main menu
- * (rows 0..2, code_80112830's loop and code_8011C7F0's titleScn; row 2
- * is also code_80117020's heading), the name entry (3, 4), the save slots
+ * (rows 0..2, title.c's loop and game.c's titleScn; row 2
+ * is also options.c's heading), the name entry (3, 4), the save slots
  * (5..7), the records screen (8, 9), the new-best-time banner (10) and the
  * empty time-trial list (11). One initialiser by the order of its strings
  * in .rodata; the rows were separate names (D_801EAD38, D_801EAD44,
@@ -170,8 +170,8 @@ char *D_801EAD20[12][3] = {
     { "NO LEVELS COMPLETE", "PAS DE NIVEAU TERMINE", "KEINE LEVEL ABGESCHLOSSEN" },
 };
 
-/* The difficulty screen -- code_80118B70 (difficultyUpdate: rows 0, 1, 4),
- * code_80112830 and code_8011C7F0 (row 2, "TIME TRIAL"). Rows 1, 2 and 4
+/* The difficulty screen -- namescr.c (difficultyUpdate: rows 0, 1, 4),
+ * title.c and game.c (row 2, "TIME TRIAL"). Rows 1, 2 and 4
  * were D_801EADBC, D_801EADC8 and D_801EADE0. */
 char *D_801EADB0[5][3] = {
     { "EASY", "FACILE", "EINFACH" },
@@ -181,11 +181,11 @@ char *D_801EADB0[5][3] = {
     { "SELECT DIFFICULTY", "CHOIX DIFFICULTE", "SCHWIERIGKEITSGRAD" },
 };
 
-/* "CREDITS" -- code_80117020 (optionsUpdate). */
+/* "CREDITS" -- options.c (optionsUpdate). */
 char *D_801EADEC[3] = { "CREDITS", "CREDITS", "ABSPANN" };
 /* The save-slot screen's messages and the shared ones behind them --
- * code_80110520 (slotSelUpdate, rows 0..12), row 10 "BACK" in five files,
- * rows 13 and 14 in code_8011C7F0 (timeTrial) and code_80118B70
+ * slotsel.c (slotSelUpdate, rows 0..12), row 10 "BACK" in five files,
+ * rows 13 and 14 in game.c (timeTrial) and namescr.c
  * (difficultyUpdate). Row 10 was D_801EAE70 and row 14 D_801EAEA0.
  * timeTrial's notes measured the extent from the other side: 0x801EAE94
  * belongs to this array, 0x801EAEAC (the next table) does not. */
@@ -208,7 +208,7 @@ char *D_801EADF8[15][3] = {
 };
 
 /* The world names again, abbreviated where the line is short --
- * code_8011C7F0 (timeTrial, row (level - 10) / 5). */
+ * game.c (timeTrial, row (level - 10) / 5). */
 char *D_801EAEAC[6][3] = {
     { "ATLANTIS", "ATLANTIS", "ATLANTIS" },
     { "CARNIVAL", "CARNAVAL", "KARNEVAL" },
@@ -218,11 +218,11 @@ char *D_801EAEAC[6][3] = {
     { "SPACE", "ESPACE", "IM ALL" },
 };
 
-/* "GO!" -- code_8012C5E0. */
+/* "GO!" -- levelcode.c. */
 char *D_801EAEF4[3] = { "GO!", "PARTEZ!", "LOS!" };
 /* The credits, two strings to a record: a heading or "" in unk00, a name or
- * "" in unk04 -- code_80114740 (creditsPageDraw, creditsUpdate, creditsExit,
- * creditsEncode) and code_8012C5E0 (flythru2Update). The scrolling list ends
+ * "" in unk04 -- records.c (creditsPageDraw, creditsUpdate, creditsExit,
+ * creditsEncode) and levelcode.c (flythru2Update). The scrolling list ends
  * at the record whose second string is "   " (0x801EB4F0); the seven records
  * behind it ("THE END" among them) and the closing {0, 0} are read by
  * nothing that indexes from here, but the strings show they belong to this
@@ -429,7 +429,7 @@ CreditLine D_801EAF00[199] = {
     { 0, 0 },
 };
 
-/* Mr Tip's hints, one table per language -- code_801B7B40 (tipListInit
+/* Mr Tip's hints, one table per language -- worldobj.c (tipListInit
  * picks one into gTipLines). English: */
 TipLine D_801EB538[191] = {
     { "HI, MY NAME IS", 0 },

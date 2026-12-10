@@ -1,5 +1,5 @@
 /*
- * code_801A8E30 -- vram 0x801A8E30-0x801AE510, 43 functions, 22240 bytes.
+ * bullet.c -- vram 0x801A8E30-0x801AE510, 43 functions, 22240 bytes.
  *
  * Object 9 of the fourteen carved out of the main1f blob, which was the
  * single largest uncarved region in the ROM (235 KB, 23% of the code budget).
@@ -21,7 +21,7 @@
   is "sll $zero, $zero, 28", which writes $zero with a nonzero shift
   amount; cc1 does not emit that. No jr $ra in the pair.
  *
- * WHY FOURTEEN.  Fourteen rcsid runs sit between code_80188F90's (run 36) and
+ * WHY FOURTEEN.  Fourteen rcsid runs sit between light.c's (run 36) and
  * the first library rodata, and there are exactly fourteen object starts in
  * 0x8018A9D0-0x801BC710 -- twelve fill-proved, two forced by the runs.
  * Nothing is left over on either side.  A fifteenth game object hiding in
@@ -33,7 +33,7 @@
  * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
  * uses.
  *
- * RODATA IS NOW OWNED.  Run 45 is declared as a ".rodata, code_801A8E30"
+ * RODATA IS NOW OWNED.  Run 45 is declared as a ".rodata, bullet.c"
  * subsegment in glover.yaml, so this object emits its own pool and a function
  * here writes its floating constants as ORDINARY C LITERALS -- 40.0f, 10.0 --
  * which fixup_asm appends to the function's pool in first-use order with no
@@ -119,15 +119,15 @@
  * and from vec3DistSq's own body, not from a score. */
 
 
-/* The registry code_801B4010 owns; func_801AC2F4 walks it. */
+/* The registry water.c owns; func_801AC2F4 walks it. */
 
 /* One colour of the palette at D_801F19C0, 8-byte stride, as
- * code_8014A5C0.c has it: a player's bullet is tinted by entry unk163 + 1. */
+ * screen.c has it: a player's bullet is tinted by entry unk163 + 1. */
 
-/* The particle textures (src/code_801B6370.c), as far as this table needs
+/* The particle textures (src/game/particle.c), as far as this table needs
  * them: records of 0x10 bytes, whose head is a WidgetSub. */
 extern Unk801F1B24 gPclTex[];
-/* The particle kinds' sprite descriptions (src/code_801B6370.c). */
+/* The particle kinds' sprite descriptions (src/game/particle.c). */
 extern WidgetDesc gPclSprites[];
 
 /* The kinds' per-frame and on-hit routines, defined below. */
@@ -173,8 +173,8 @@ BulletList gBullets;
  * The bullets' sprite descriptions, which the kinds' KindSpr point at.
  * Eleven: 0x801F0330, the kinds, follows directly. Each names one of the
  * particle textures through a cast (the record's address is what the ROM
- * holds; its head is a WidgetSub). src/code_80191120.c reaches [4] and
- * src/code_8012C5E0.c [10] under names of their own
+ * holds; its head is a WidgetSub). src/game/nme.c reaches [4] and
+ * src/game/levelcode.c [10] under names of their own
  * (linker_scripts/hardcoded_syms.txt). */
 WidgetDesc D_801F0280[11] = {
     { (WidgetSub *)&gPclTex[7], 0, 4, 255, 255, 56, 16, 0, 0 },
@@ -193,7 +193,7 @@ WidgetDesc D_801F0280[11] = {
  * where the kind has one (unk10, its skeleton, is loaded from it at run
  * time); bulletBoltUpdate takes no argument and sits in an on-hit slot, so it is
  * converted to the slot's type. Record 29's first sprite is the particle
- * kinds' entry 22 (src/code_801B6370.c's table): the one pointer here out of
+ * kinds' entry 22 (src/game/particle.c's table): the one pointer here out of
  * this object, a raw word in the old blob. This file's own code reaches five
  * members as free-standing names (D_801F0DA0 is [13].unkB0, D_801F0F0C
  * [15].unk9C, D_801F1760 [26].unkB0, D_801F18CE [28].unk9E, D_801F1998
@@ -351,7 +351,7 @@ BulletKind gBulletKinds[30] = {
              NULL, NULL },
 };
 /* The bullet range check's scale (bulletFindTarget) and its partner, which
- * src/code_80165340.c reads as a name of its own; the damage a hit does
+ * src/game/player.c reads as a name of its own; the damage a hit does
  * (bulletHit, gloverAddEffectTime). include/variables.h declares D_801F19B0. */
 s16 D_801F19B0 = 10;
 s16 D_801F19B2 = 4;
@@ -387,7 +387,7 @@ Rgb D_801F19C0[17] = {
 u8 D_801F1A48[4] = { 0, 0, 0, 0 };
 /* Tuning words, each read by one function: bulletSetup (1A4C),
  * bulletStingEnd (1A50, 1A54), bulletSpiderbombUpdate (1A58..1A60), bulletBombUpdate
- * (1A64..1A74; src/code_8011C7F0.c and src/code_80191120.c read 1A6C too,
+ * (1A64..1A74; src/game/game.c and src/game/nme.c read 1A6C too,
  * and include/variables.h declares it), func_801AC2F4 (1A78), bulletBubble1Update
  * (1A7C), bulletBubble2Update (1A80, 1A84). */
 f32 D_801F1A4C = 6.0f;
@@ -430,7 +430,7 @@ void actorSquash(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
 void bulletMissileEnd(Actor *b);
 void bulletFindTarget(Bullet *b, Vec3f *pos);
 void bulletHit(Bullet *b, Actor *t);
-/* Still assembly (code_8015C350.c); code_80139D70.c hands it the three
+/* Still assembly (actor.c); main.c hands it the three
  * actors. */
 void actorUpdate(Actor *a);
 void nmeAddEffectTime(Actor *arg0, s16 arg1, s16 arg2);
@@ -459,7 +459,7 @@ void bulletListInit(void) {
  * Declared non-static __inline because bulletMissileEnd has this whole body
  * open-coded, link stores and both tallies, and the out-of-line copy still has
  * to exist at 0x801A8E54 for the rest of the game to call.  Same construct and
- * same reason as lightFree in src/code_80188F90.c. */
+ * same reason as lightFree in src/game/light.c. */
 __inline void bulletLink(Bullet *n) {
     Bullet *tail = gBullets.sentinel.prev;
 
@@ -479,7 +479,7 @@ __inline void bulletLink(Bullet *n) {
  * 0xC200..0xC570): the unreferenced 0x24-byte "$Revision:" pair every source
  * file in this ROM emits, written as the two `#ident` lines it came from.
  * cc1 puts them at the head of .rdata, unlabelled and unaligned
- * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe).
+ * (src/game/input.c has the measurement, notes/STITCH_FREE.md the recipe).
  * They have to stay ahead of everything in this file that emits rodata:
  * within an owned block the order of the units in this .c IS the order of
  * the bytes. Until this was done the pair was a GLOBAL_ASM pragma for
@@ -680,7 +680,7 @@ typedef struct Unk801EFE48 {
 } Unk801EFE48; /* 0x168 */
 
 extern Unk801EFE48 D_801EFE48;
-/* The behaviour records code_80191120.c indexes; an enemy's kind picks one.
+/* The behaviour records nme.c indexes; an enemy's kind picks one.
  * Kinds 0x16 and 0x19 take a copy of the first. */
 extern f32 D_801F1760;
 
@@ -1530,7 +1530,7 @@ extern s16 D_801F0F0C;
  * triple in each arm is the spelling of the two that keeps r, g and bl alike.
  * Demonstrated, for a ruling (notes/BLANKET_REVISIT.md).
  *
- * screenFadeSet's first three parameters are s16 (code_8014A5C0.c): this is
+ * screenFadeSet's first three parameters are s16 (screen.c): this is
  * the one caller in the ROM that passes them variables, and it sign-extends
  * them where a u8 parameter would be masked with `andi 0xFF`.
  *
@@ -1823,7 +1823,7 @@ s32 bulletStingUpdate(Bullet *b) {
 }
 
 /* The bullets' frame: for every bullet, its sound, its kind's slot-1 handler
- * (a non-zero return starts its end), the boxes of code_801B4010's registry
+ * (a non-zero return starts its end), the boxes of water.c's registry
  * it is inside (flag 0x200000, waterTestActor), its fuse (unk24 counts down
  * to the slot-0 handler, the kind's end effect unk91 and removal), its move
  * (actorUpdate), what it touches -- the actor actorUpdate left in
@@ -2368,7 +2368,7 @@ void bulletFreeHoming(void) {
  * and it is a parameter all the same: all four callers in the ROM load $a3
  * for it (bulletUpdateAll here, lb at 0x801AD2F8; playerCompanionsUpdate twice and
  * ballUpdate with `addiu $a3,$a3,-0x3E8` ahead of the jal).  s32 is the
- * type playerCompanionsUpdate's calls were measured with: code_80165340.c is
+ * type playerCompanionsUpdate's calls were measured with: player.c is
  * byte-identical with this prototype in scope and with the unprototyped
  * declaration it kept while this one had three parameters. */
 void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3) {

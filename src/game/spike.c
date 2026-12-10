@@ -1,5 +1,5 @@
 /*
- * code_8018E380 -- vram 0x8018E380-0x8018E660, 3 functions, 736 bytes.
+ * spike.c -- vram 0x8018E380-0x8018E660, 3 functions, 736 bytes.
  *
  * Object 3 of the fourteen carved out of the main1f blob, which was the
  * single largest uncarved region in the ROM (235 KB, 23% of the code budget).
@@ -19,7 +19,7 @@
  * UPPER SEAM 0x8018E660.  FILL -- "@QAEAAV1" at 0x8018E658, MSVC name mangling out of the
   Windows-hosted linker's own image.
  *
- * WHY FOURTEEN.  Fourteen rcsid runs sit between code_80188F90's (run 36) and
+ * WHY FOURTEEN.  Fourteen rcsid runs sit between light.c's (run 36) and
  * the first library rodata, and there are exactly fourteen object starts in
  * 0x8018A9D0-0x801BC710 -- twelve fill-proved, two forced by the runs.
  * Nothing is left over on either side.  A fifteenth game object hiding in
@@ -51,7 +51,7 @@ void ballDestroy(void);
 f32 sqrtf(f32 x);
 
 /* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 39, ROM 0xA7D0..0xA810,
- * declared as a ".rodata, code_8018E380" subsegment in glover.yaml.  So a
+ * declared as a ".rodata, spike.c" subsegment in glover.yaml.  So a
  * function here writes its floating constants as ORDINARY C LITERALS and
  * fixup_asm appends them to that function's pool in first-use order with no
  * alignment, which is what the period assembler did; never as an extern,
@@ -62,7 +62,7 @@ f32 sqrtf(f32 x);
  * The two `#ident` lines below are the unreferenced 0x24-byte "$Revision:"
  * pair at the head of the run, the one every source file in this ROM emits.
  * cc1 puts them at the head of .rdata, unlabelled and unaligned
- * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe),
+ * (src/game/input.c has the measurement, notes/STITCH_FREE.md the recipe),
  * so they have to stay ahead of everything in this file that emits rodata.
  * Until this was done the pair was two GLOBAL_ASM pragmas (D_801097D0 and the
  * four bytes splat cut off its tail as a float). */
@@ -71,7 +71,7 @@ f32 sqrtf(f32 x);
 
 /* THIS OBJECT'S INITIALISED GLOBAL: its .data, the one word at 0x801EFDC0
  * (glover.yaml; notes/DATA_HIGH_EXTENTS.md). The reach spikesUpdate adds to
- * the player's radius; src/code_8011C7F0.c reads it too. include/variables.h
+ * the player's radius; src/game/game.c reads it too. include/variables.h
  * declares it. */
 s32 gSpikeReach = 20;
 

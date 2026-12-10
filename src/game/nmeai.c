@@ -1,5 +1,5 @@
 /*
- * code_80197360 -- vram 0x80197360-0x8019A990, 22 functions, 13872 bytes.
+ * nmeai.c -- vram 0x80197360-0x8019A990, 22 functions, 13872 bytes.
  *
  * Object 6 of the fourteen carved out of the main1f blob, which was the
  * single largest uncarved region in the ROM (235 KB, 23% of the code budget).
@@ -14,15 +14,15 @@
  * not one function references two runs, and the runs' function ranges are
  * strictly monotonic and non-overlapping.
  *
- * LOWER SEAM 0x80197360.  PAD -- two zero words below it; see code_80191120.
+ * LOWER SEAM 0x80197360.  PAD -- two zero words below it; see nme.c.
  *
  * UPPER SEAM 0x8019A990.  FILL -- 8 bytes at 0x8019A988, the words 0000C800 00000000, i.e.
   "sll $t9, $zero, 0" and a zero. splat labelled them "func_8019A988"
   because spimdisasm could disassemble them, but there is no jr $ra in
   them and a compiled function always returns, so they are fill, not a
-  function. find_boundaries misses this one too (see code_8018B310).
+  function. find_boundaries misses this one too (see collect.c).
  *
- * WHY FOURTEEN.  Fourteen rcsid runs sit between code_80188F90's (run 36) and
+ * WHY FOURTEEN.  Fourteen rcsid runs sit between light.c's (run 36) and
  * the first library rodata, and there are exactly fourteen object starts in
  * 0x8018A9D0-0x801BC710 -- twelve fill-proved, two forced by the runs.
  * Nothing is left over on either side.  A fifteenth game object hiding in
@@ -40,7 +40,7 @@
  * conditional program with nmeCheckConditionals / nmeConditionsMet, execute the
  * current instruction with nmeExecInstruction, then run the routine of the
  * enemy's kind), and twelve of those per-kind routines; the
- * rest are src/code_8019A990.c's.  All 22 functions are C.  What the object
+ * rest are src/game/nmetype.c's.  All 22 functions are C.  What the object
  * added to the method is in notes/code_80197360_NOTES.md.
  */
 
@@ -68,7 +68,7 @@ void actorRoll(Actor *a, f32 b, f32 c);
 f32 sqrtf(f32 x);
 
 /* The per-kind enemy routines nmeRunAi dispatches to: the ones below it
- * in this file, then src/code_8019A990.c's. */
+ * in this file, then src/game/nmetype.c's. */
 void nmeUpdateMallet(Nme *o);
 void nmeUpdateYoofow(Nme *o);
 void nmeUpdateMike(Nme *o);
@@ -82,7 +82,7 @@ void nmeUpdateLionfish(Actor *a);
 void nmeUpdateWilly(Nme *o);
 
 /* THIS OBJECT OWNS ITS .rodata RUN -- rcsid run 42, ROM 0xB480..0xB830,
- * declared as a ".rodata, code_80197360" subsegment in glover.yaml.  So a
+ * declared as a ".rodata, nmeai.c" subsegment in glover.yaml.  So a
  * function here writes its floating constants as ORDINARY C LITERALS and
  * fixup_asm appends them to that function's pool in first-use order with no
  * alignment, which is what the period assembler did; never as an extern,
@@ -96,7 +96,7 @@ void nmeUpdateWilly(Nme *o);
  * Two things in the run are nobody's literal: the unreferenced 0x24-byte
  * "$Revision:" pair at its head, which is the two `#ident` lines below (cc1
  * puts them at the head of .rdata, unlabelled and unaligned;
- * src/code_80133E60.c has the measurement; it was a GLOBAL_ASM pragma for
+ * src/game/input.c has the measurement; it was a GLOBAL_ASM pragma for
  * D_8010A480 before), and one word of debris at its end, still a pragma (at
  * the foot of the file). */
 #ident "$Revision: 1.17 $"
@@ -820,7 +820,7 @@ s32 nmeConditionsMet(Nme *o, Instr *in) {
  *    node (slti 5 / slti 7) and 99/114.
  *  - nmeFacePlayer is passed the instruction's flag word: the word is loaded
  *    into $a1 ahead of the 0x800 test and is still there at the call, and
- *    nmeFacePlayer (assembly, code_80191120) tests $a1 & 0x40 in its first
+ *    nmeFacePlayer (assembly, nme.c) tests $a1 & 0x40 in its first
  *    instruction.  func_80194CC8 (C, same file) takes the enemy alone.
  *  - the tail is nmeSetStep(o, i, 1), open-coded. */
 s32 nmeCheckConditionals(Nme *o) {
@@ -1391,7 +1391,7 @@ void nmeUpdateBugle(Nme *o) {
  *
  * The three stores are one chained assignment: they come out z, y, x from the
  * register the 30.0f of the compare is already in.  D_802978F4 is declared as
- * src/code_80180A80.c declares it; src/code_8011C7F0.c reaches the same three
+ * src/game/debug.c declares it; src/game/game.c reaches the same three
  * words as members 0xC..0x14 of the object at 0x802978E8, and nothing here
  * tells the two apart (three symbolic stores either way). */
 void nmeUpdateGeneralw(Nme *o) {

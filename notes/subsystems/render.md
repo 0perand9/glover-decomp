@@ -12,26 +12,26 @@ Prefixes: `anim` (the Act_Anim player), `actor`, `mdl` (a model's node tree),
 
 | file | what | main records |
 |---|---|---|
-| code_80133900 | the animation player: animReset, animPlay, animSetSpeed, animClearQueue, animStep, animAtFrame | ActAnim ("Act_Anim", Actor.unkDC), AnimSeg |
-| code_801425D0 | actor sub-records (actorAllocParts: "ActBeh%d", "ActCol%d", "Act_Anim", "Act_Shad", "Act_Stats"), actorLoadModel, loadCommonModels, buildStatMtx ("statMtx"), the draw pass drawScene ("NEAR") -> actorDraw -> mdlDrawNode, meshWaveUv / meshScrollUv | MdlNode, ActShad, ActCol |
-| code_8014F400 | texture banks: texBanksInit, texBankLoad ("TexBank", "..._TEX_BANK"), texFind, texAnimatePalettes | TexBank, Texture |
-| code_80150110 | object banks (objBankLoad "ObjBank", objFind, objFindNode, mdlFindNode), relocation (objReloc, mdlRelocate "OFTC%d", dlRelocate), loadLandscape ("LandData"), loadRecord ("RecKey"), meshDraw, texLoad, stopDrawing/startDrawing | ObjBank, ObjBankEntry |
-| code_80162BE0 | the camera: camInit, camReset, camFixedShot, camUpdate, camPushOffWalls, camSwing, camGlideFrom, camFaceLookAt | Camera (gCamera), the eye gCamEye (an Actor) |
-| code_80188F90 | lights (lightsInit, lightAdd, lightSet, lightsEmit, lightsUpdate, lightTurn, lightFadeStep, lightSetDir, lightTurnBy, lightsSetAmbient) and the ribbon effect (ribbonQueue, ribbonsDraw, ribbonDraw) | Lights (gLights), LightNode ("Light"), Ribbon |
-| code_801A6820 | "Footprint" records (footprint*), platform shadows (platShadowsCreate, platShadowSize), actor shadows (shadowDraw, shadowsDraw, shadowsProbe), footprintStep | Footprint, FootprintList (gFootprints), gShadQuad |
-| code_801B4010 | water (waterAdd, waterUpdate, waterActorUpdate, waterTestActor, waterSplash, waterRipples, waterWake, waterFind, underwaterUpdate) and meshAnimateAll | WaterBody ("Water"), gWaters |
-| code_801B6370 | particles: pclInit ("SFL_Tex"), pclSpawn, pclRetire, pclUpdateAll, rings and bursts | Pcl (gPcls[120]), PclKind (gPclKinds), PclTex (gPclTex) |
+| anim.c | the animation player: animReset, animPlay, animSetSpeed, animClearQueue, animStep, animAtFrame | ActAnim ("Act_Anim", Actor.unkDC), AnimSeg |
+| draw.c | actor sub-records (actorAllocParts: "ActBeh%d", "ActCol%d", "Act_Anim", "Act_Shad", "Act_Stats"), actorLoadModel, loadCommonModels, buildStatMtx ("statMtx"), the draw pass drawScene ("NEAR") -> actorDraw -> mdlDrawNode, meshWaveUv / meshScrollUv | MdlNode, ActShad, ActCol |
+| texbank.c | texture banks: texBanksInit, texBankLoad ("TexBank", "..._TEX_BANK"), texFind, texAnimatePalettes | TexBank, Texture |
+| objbank.c | object banks (objBankLoad "ObjBank", objFind, objFindNode, mdlFindNode), relocation (objReloc, mdlRelocate "OFTC%d", dlRelocate), loadLandscape ("LandData"), loadRecord ("RecKey"), meshDraw, texLoad, stopDrawing/startDrawing | ObjBank, ObjBankEntry |
+| camera.c | the camera: camInit, camReset, camFixedShot, camUpdate, camPushOffWalls, camSwing, camGlideFrom, camFaceLookAt | Camera (gCamera), the eye gCamEye (an Actor) |
+| light.c | lights (lightsInit, lightAdd, lightSet, lightsEmit, lightsUpdate, lightTurn, lightFadeStep, lightSetDir, lightTurnBy, lightsSetAmbient) and the ribbon effect (ribbonQueue, ribbonsDraw, ribbonDraw) | Lights (gLights), LightNode ("Light"), Ribbon |
+| shadow.c | "Footprint" records (footprint*), platform shadows (platShadowsCreate, platShadowSize), actor shadows (shadowDraw, shadowsDraw, shadowsProbe), footprintStep | Footprint, FootprintList (gFootprints), gShadQuad |
+| water.c | water (waterAdd, waterUpdate, waterActorUpdate, waterTestActor, waterSplash, waterRipples, waterWake, waterFind, underwaterUpdate) and meshAnimateAll | WaterBody ("Water"), gWaters |
+| particle.c | particles: pclInit ("SFL_Tex"), pclSpawn, pclRetire, pclUpdateAll, rings and bursts | Pcl (gPcls[120]), PclKind (gPclKinds), PclTex (gPclTex) |
 
 ## Life cycle
 
 - Boot (mainproc): camInit, then objBankLoad(0).
-- Loading a scene (flow's loaders, code_8011C7F0 / code_8010E0D0):
+- Loading a scene (flow's loaders, game.c / menu.c):
   texBankLoad and objBankLoad for the level's banks; loadLevel calls
   loadCommonModels (Glover, the ball, debris models, bullet models);
-  loadLandscape hands the level file to the parser (code_80182090), which
+  loadLandscape hands the level file to the parser (landload.c), which
   creates "Light" (lightAdd) and "Water" (waterAdd) records;
-  platShadowsCreate; pclInit (called by the loaders in code_8010E0D0,
-  code_8011C7F0 and code_80182090; the first two free the frames). Freeing a scene clears the bank slots
+  platShadowsCreate; pclInit (called by the loaders in menu.c,
+  game.c and landload.c; the first two free the frames). Freeing a scene clears the bank slots
   (freeScn/freeLevel2/killTitle write gObjBanks / gTexBanks directly).
 - Lookups at run time: objFind(&actor->unkC8, crcString(name), name, 1)
   (actorLoadModel), texFind(&tex, crcString("x.bmp"), 1).
@@ -93,7 +93,7 @@ moving platforms' meshes with flag 0x200).
   size/sizeTo/sizeRate, life, age, vtx, freeDelay). Footprints, platform
   shadows, splash rings and wakes are all this record.
 - **WaterBody** (was NodeJ, the ROM's "Water"; `Water` is taken by
-  code_80182090.c's local view): actor, box, current, level, levelTo, id.
+  landload.c's local view): actor, box, current, level, levelTo, id.
 - **Ribbon** (was Req): a jittered strip request, two end points,
   colour, segs, life, flags, jitter, width.
 - **Pcl**: an Actor, inUse, kind, life, spr.
@@ -116,7 +116,7 @@ D_8026A140, the ROM-range symbols D_B0xxxxxx of the bank tables.
 - world (MdlMesh): unk02 is the vertex count (meshRadius loops over it),
   unk0C a colour set, unk10 the per-corner Uv (meshWaveUv, meshScrollUv),
   unk14 its saved copy, unk18 a second colour/normal set, unk20 the
-  per-triangle textures. code_80182090.c's local `Water` is WaterBody.
+  per-triangle textures. landload.c's local `Water` is WaterBody.
 - physics (ActSkel): +0x0C is the root MdlNode, +0x18 the model's ActAnim.
 - core: D_801EC7EC (texLoad's mirror flag, set around drawScene's overlay
   pass), D_801EC7DA (draw distance: actorInRange, ribbonQueue),

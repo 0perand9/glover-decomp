@@ -1,5 +1,5 @@
 /*
- * code_8019A990 -- vram 0x8019A990-0x801A6820, 36 functions, 48784 bytes.
+ * nmetype.c -- vram 0x8019A990-0x801A6820, 36 functions, 48784 bytes.
  *
  * Object 7 of the fourteen carved out of the main1f blob, which was the
  * single largest uncarved region in the ROM (235 KB, 23% of the code budget).
@@ -18,7 +18,7 @@
  * not one function references two runs, and the runs' function ranges are
  * strictly monotonic and non-overlapping.
  *
- * LOWER SEAM 0x8019A990.  FILL -- 8 bytes of 0000C800 00000000 at 0x8019A988; see code_80197360.
+ * LOWER SEAM 0x8019A990.  FILL -- 8 bytes of 0000C800 00000000 at 0x8019A988; see nmeai.c.
   check_boundaries.py sees only the second of the two words and reports
   "PAD, 1 zero word", which on its own would be a bet, not a proof. The
   proof is the first word: cc1's nop is always 0x00000000 and it has no
@@ -26,7 +26,7 @@
  *
  * UPPER SEAM 0x801A6820.  FILL -- 12 bytes at 0x801A6814, "  `.L....3.1".
  *
- * WHY FOURTEEN.  Fourteen rcsid runs sit between code_80188F90's (run 36) and
+ * WHY FOURTEEN.  Fourteen rcsid runs sit between light.c's (run 36) and
  * the first library rodata, and there are exactly fourteen object starts in
  * 0x8018A9D0-0x801BC710 -- twelve fill-proved, two forced by the runs.
  * Nothing is left over on either side.  A fifteenth game object hiding in
@@ -49,7 +49,7 @@
 /* The head of this object's .rodata run (rcsid run 43): the unreferenced "$Revision:"
  * pair every source file in this ROM emits, written as the two `#ident`
  * lines it came from. cc1 puts them at the head of .rdata, unlabelled and
- * unaligned: 0x24 bytes, the ROM's (src/code_80133E60.c has the measurement,
+ * unaligned: 0x24 bytes, the ROM's (src/game/input.c has the measurement,
  * notes/STITCH_FREE.md the recipe). They have to stay ahead of everything in
  * this file that emits rodata. Until this was done the pair was a GLOBAL_ASM
  * pragma for D_8010A830. */
@@ -61,7 +61,7 @@
  * include/structs.h.  The two whose tags the header leaves open are completed
  * here with the members this file's code touches. */
 
-/* A surface an actor touches; its normal comes first (src/code_80155B90.c
+/* A surface an actor touches; its normal comes first (src/game/collide.c
  * has the rest). */
 struct ObjPlane {
     /* 0x00 */ Vec3f n;
@@ -99,7 +99,7 @@ typedef struct LaunchParams {
 } LaunchParams;
 
 
-/* The enemy types' table (src/code_80191120.c's NmeType): flags, the model's
+/* The enemy types' table (src/game/nme.c's NmeType): flags, the model's
  * scale and a word, 12 bytes a type.  This file reads the scale of types 38,
  * 40 and 42 (0x801EFFB0, 0x801EFFC8, 0x801EFFE0); that they are elements of
  * the table and not floats of their own is nmeUpdateSpank's: it loads type
@@ -110,7 +110,7 @@ extern NmeType gNmeTypes[];
 
 
 /* arg1 is the object's own position, not a byte buffer: the ROM passes
- * &o->unk034, and vec3DistSq -- a Vec3f distance, per src/code_80188F90.c --
+ * &o->unk034, and vec3DistSq -- a Vec3f distance, per src/game/light.c --
  * is called on that same address here. */
 extern f32  atan2Table(f32 y, f32 x);
 
@@ -162,7 +162,7 @@ f32 D_801F0200 = -4.0f;
 f32 D_801F0204 = 0.05f;
 s32 D_801F0208 = 0;
 /* nmeUpdateEvilRobot: five colours for its exhaust (the same five triples as
- * src/code_801B7B40.c's weather, a copy of its own), then three words. */
+ * src/game/worldobj.c's weather, a copy of its own), then three words. */
 u8 D_801F020C[5][3] = {
     { 0xFD, 0xAD, 0x29 }, { 0xFF, 0xD2, 0x05 }, { 0xFE, 0x8D, 0x1E },
     { 0xFB, 0xE3, 0x15 }, { 0xFF, 0x6A, 0x11 },
@@ -175,7 +175,7 @@ f32 D_801F0224 = 0.0f;
  * end at 0x801F022E and the two bytes behind them are fill ("ar"), so the
  * object's .data ends off a word boundary, where a `data` filler cannot
  * start; the array stays in main_data_r41z with the fill, as
- * src/code_80182090.c's s16 at 0x801EFD44 does. */
+ * src/game/landload.c's s16 at 0x801EFD44 does. */
 
 /* Callees of the enemy routines further down, as the files that define them
  * have them. */
@@ -186,8 +186,8 @@ extern f32 D_801F0DA0;
 extern void pclRing5(Vec3f *p, f32 a);
 
 /* ---- the objects these functions reach.  Each is declared whole, with the
- * members this file reads (reduced copies of src/code_80191120.c's
- * declarations, which cite where src/code_80165340.c derives each base and
+ * members this file reads (reduced copies of src/game/nme.c's
+ * declarations, which cite where src/game/player.c derives each base and
  * extent). ---- */
 
 /* gPlayer.ridden is the enemy the player is riding, if any. */
@@ -239,10 +239,10 @@ s32 D_8029F158;
 SpanList *D_8029F15C;
 s32 D_8029F160;
 extern s16   D_801F0228[];
-/* The controller state, one record a port (defined in src/code_80133E60.c;
+/* The controller state, one record a port (defined in src/game/input.c;
  * the header leaves it to each file, see variables.h on the .bss rule). */
 extern Pad gPads[];
-/* The HUD's meters (src/code_8011C7F0.c's and src/code_8014A5C0.c's 0x18-byte
+/* The HUD's meters (src/game/game.c's and src/game/screen.c's 0x18-byte
  * record).  nmeUpdateHubChicken sets the first word of the third; that the word is
  * an element of the array is that function's: its store stays behind the
  * controller record's (0x801A65C4), which a global of its own does not once
@@ -461,7 +461,7 @@ void nmeUpdateCrumpet(Nme *o) {
     }
 }
 
-/* Still assembly in src/code_80147000.c.  From this call: two quaternions, a
+/* Still assembly in src/game/maths.c.  From this call: two quaternions, a
  * weight passed in $a2 (0.8f as lui/ori) and a destination. */
 void quatTurnTowardLong(Quat *a, Quat *b, f32 t, Quat *dst);
 
@@ -735,7 +735,7 @@ void nmeUpdateChopstik(Nme *o) {
  *    delay slot of the first early-out and uses it ONLY for the final
  *    `sh ...,0x194($s2)`; the EARLIER write of the same member is spelled
  *    o->ai.unk194 (`sh 0x278($s1)`), since the ROM does not share a base
- *    there.  src/code_80197360.c's nmeSetStep has the same pair.
+ *    there.  src/game/nmeai.c's nmeSetStep has the same pair.
  *
  *  - `(gPlayer.deathTimer == 0) & (dist < K)` uses BITWISE & on purpose: the ROM ANDs
  *    the two comparison results and takes a SINGLE branch (branchless AND via
@@ -875,7 +875,7 @@ void nmeUpdateOpec(Nme *o) {
     }
 }
 
-/* Both still assembly in src/code_801AE510.c (func_801AEB0C is C there with a
+/* Both still assembly in src/game/ball.c (func_801AEB0C is C there with a
  * pointer parameter and is called here with 500); guesses from these calls. */
 void ballHit(void);
 
@@ -1489,7 +1489,7 @@ void nmeUpdateTracey(Nme *o) {
  *    parameter ($s3, addu) and `in` the instruction at the head of `c` ($s5,
  *    addu from $s4).  The opcode is read as 0($s5), the step timer as
  *    0x178($s4), the actor's members as 0x88($s3); everything before and
- *    after goes through $s2.  They are src/code_80197360.c's `c`, `in` and
+ *    after goes through $s2.  They are src/game/nmeai.c's `c`, `in` and
  *    its parameter copy.  Through `o` alone the block is one base register
  *    (180/188 aligned); two views of one address in two registers are two
  *    variables.
@@ -2221,9 +2221,9 @@ extern Texture *gTexBlastRing;
  *    conversion, not source.
  *  - n / 2 is a signed divide (srl 31 / addu / sra 1).
  *  - footprintInit returns a value (beqz $v0 at 0x801A0340);
- *    src/code_801B4010.c declares it void and ignores it.
+ *    src/game/water.c declares it void and ignores it.
  *  - D_801ED3E0 is a Quat (an axis and an angle) of which the axis is copied
- *    as an aggregate, three words (0x801A03F4); src/code_801B4010.c's
+ *    as an aggregate, three words (0x801A03F4); src/game/water.c's
  *    waterWake takes the same three through its `Quat *` the same way. */
 void nmeSpawnRing(Vec3f *pos, s32 n, f32 a, f32 b) {
     Footprint *p;
@@ -2246,7 +2246,7 @@ void nmeSpawnRing(Vec3f *pos, s32 n, f32 a, f32 b) {
     }
 }
 
-/* Assembly in src/code_80165340.c; guesses from the calls here. */
+/* Assembly in src/game/player.c; guesses from the calls here. */
 
 /* Zeroes a vector through its address, as the header's vector macros do
  * theirs; this one is this file's.  Required at 0x801A0EDC: see
@@ -2934,8 +2934,8 @@ void func_801A28AC(void) {
 /* "does [x, x + len) contain start". The ROM's single nop after each FP
  * compare is the game assembler's hazard rule, not something the C controls.
  *
- * Non-static __inline: the function is at its own address (src/code_8011C7F0.c
- * and src/code_8012C5E0.c call it, and nmeUpdateRobot above its definition)
+ * Non-static __inline: the function is at its own address (src/game/game.c
+ * and src/game/levelcode.c call it, and nmeUpdateRobot above its definition)
  * and open-coded three times in nmeUpdateEvilGlove, at 0x801A32AC, 0x801A3BFC and
  * 0x801A3C4C (c.le.s / add.s / c.lt.s into a 0/1 in $v1). */
 __inline s32 nmeAnimPassed(f32 x, Nme *o) {
@@ -2965,10 +2965,10 @@ void nmeUpdateReggie(Nme *o) {
  * the list at 0x801F9628 (CameoList, include/structs.h), halfwords at +2 and
  * +8. */
 
-/* The actor at 0x801FA840, as src/code_8012C5E0.c has it (its "spring.ndo";
+/* The actor at 0x801FA840, as src/game/levelcode.c has it (its "spring.ndo";
  * here the bomb of level 0x12). */
 extern f32 gGravity;
-/* Assembly in src/code_8018B310.c; from the call at 0x801A2AE4, whose third
+/* Assembly in src/game/collect.c; from the call at 0x801A2AE4, whose third
  * argument is the 0.2f also stored into the enemy (mfc1 $a2). */
 void powerUpLoadModel(Actor *a, s32 kind, f32 scale);
 /* Defined lower in this file; both take or return what default promotions
@@ -3442,7 +3442,7 @@ void nmeUpdateBat(Nme *o) {
     }
 }
 
-/* One of the colour-cycling records gPalAnimTex[] lists (src/code_8014F400.c's
+/* One of the colour-cycling records gPalAnimTex[] lists (src/game/texbank.c's
  * Obj_8014FE88, which steps them); unk08 is its speed.  The shared array is
  * s32[20], hence the cast in nmeUpdateEvilRobot. */
 typedef struct CycleNode {

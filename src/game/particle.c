@@ -1,5 +1,5 @@
 /*
- * code_801B6370 -- vram 0x801B6370-0x801B7B40, 10 functions, 6096 bytes.
+ * particle.c -- vram 0x801B6370-0x801B7B40, 10 functions, 6096 bytes.
  *
  * Object 12 of the fourteen carved out of the main1f blob, which was the
  * single largest uncarved region in the ROM (235 KB, 23% of the code budget).
@@ -18,7 +18,7 @@
  *
  * UPPER SEAM 0x801B7B40.  FILL -- 12 bytes at 0x801B7B34, "ta$5" -- a ".idata$5" fragment.
  *
- * WHY FOURTEEN.  Fourteen rcsid runs sit between code_80188F90's (run 36) and
+ * WHY FOURTEEN.  Fourteen rcsid runs sit between light.c's (run 36) and
  * the first library rodata, and there are exactly fourteen object starts in
  * 0x8018A9D0-0x801BC710 -- twelve fill-proved, two forced by the runs.
  * Nothing is left over on either side.  A fifteenth game object hiding in
@@ -55,7 +55,7 @@ typedef struct PclKind {
 
 
 /* THIS OBJECT OWNS ITS .rodata RUN -- rcsid run 48, ROM 0xCCC0..0xCDB0,
- * declared as a ".rodata, code_801B6370" subsegment in glover.yaml.  So a
+ * declared as a ".rodata, particle.c" subsegment in glover.yaml.  So a
  * function here writes its floating constants as ORDINARY C LITERALS and
  * fixup_asm appends them to that function's pool in first-use order with no
  * alignment, which is what the period assembler did; never as an extern,
@@ -70,7 +70,7 @@ typedef struct PclKind {
  * The head of the run is the unreferenced "$Revision:" pair every source file
  * in this ROM emits, written as the two `#ident` lines it came from: cc1 puts
  * them at the head of .rdata, unlabelled and unaligned, 0x24 bytes
- * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe).
+ * (src/game/input.c has the measurement, notes/STITCH_FREE.md the recipe).
  * They have to stay ahead of everything in this file that emits rodata. */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
@@ -99,8 +99,8 @@ s32 gPclOff = 0;
 /* The textures. The frames pointer is NULL in the ROM, and so is every
  * count but the one texture whose count is given (11: four frames of
  * "fardus", flagged in unk06 not to be counted); pclInit fills the rest
- * in at start-up. src/code_80117020.c points sprites at [33] and [34], and
- * src/code_8010E0D0.c and src/code_8011C7F0.c release every [i].unk00. */
+ * in at start-up. src/game/options.c points sprites at [33] and [34], and
+ * src/game/menu.c and src/game/game.c release every [i].unk00. */
 PclTex gPclTex[38] = {
     { NULL, 0, 0, "smoke" },
     { NULL, 0, 0, "smk" },
@@ -206,7 +206,7 @@ PclKind gPclKinds[24] = {
  * 0x802AA700), in the order include/variables.h declares them (address
  * order; the Makefile's COMM_IN_ORDER keeps it). The particles' ActBeh
  * records, one each: 120 * 0x50 bytes end where the pool begins, and the
- * pool, 120 * 0x120 bytes, ends at 0x802AA700 where code_801B7B40's block
+ * pool, 120 * 0x120 bytes, ends at 0x802AA700 where worldobj.c's block
  * begins. */
 ActBeh gPclBeh[120];
 Pcl gPcls[120];

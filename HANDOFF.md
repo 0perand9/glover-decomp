@@ -153,13 +153,13 @@ authority. Two rules govern what may land:
      - *`SDK_COMM_IN_ORDER`* (Makefile): the SDK counterpart of
        `COMM_IN_ORDER`, per object, linker emulation of the same kind.
      - *A text-less object is named after its `.data` address*
-       (`src/code_801EAB30.c`).
+       (`src/game/messages.c`).
      - *The SDK owns `.data` 0x801F43A0..0x801F46D0*; the IDO objects' `.data`
        is 0x801F3E00..0x801F43A0 only (0x801F0000..0x801F008C, also first listed
-       as theirs, is code_80191120's enemy-type records). Every reference
+       as theirs, is nme.c's enemy-type records). Every reference
        above 0x801F41F8 is the SDK's.
      - *`D_801F0238` may be retyped from `MtxF` to the vertex data its bytes
-       are*, kept only if `code_801425D0.c`'s whole-object copy stays
+       are*, kept only if `draw.c`'s whole-object copy stays
        byte-identical.
    - **Owner rulings of 2026-12-09, second set** ("do your recommendations").
      - *`.bss` alignment differs for globals and statics*
@@ -167,11 +167,11 @@ authority. Two rules govern what may land:
        statics on the largest power of two dividing the size, at most 8.
        `COMM_IN_ORDER` writes an explicit `.align` per allocation. A
        variable may be made `static` on this evidence (as
-       `code_8012C5E0.c`'s three Vec3fs are), with the measurement at the
+       `levelcode.c`'s three Vec3fs are), with the measurement at the
        site. The rule rests on two objects; revise it if a third breaks it.
      - *An object may own a variable by position alone* when it lies inside
        that object's run between seam records (`Joint *D_801E76B0` in
-       `code_8012ACC0.c`). Say so in a comment at the definition.
+       `cameo.c`). Say so in a comment at the definition.
      - *`Src.unk1C` / `Src.unk20` become `u8 *` / `u16 *`* if the users can
        be written as ordinary pointer code, byte-identical. Forty `(s32)`
        casts are not that; then they stay `s32`.
@@ -196,14 +196,14 @@ authority. Two rules govern what may land:
        definitions stay; recorded in `notes/reconcile/EXCEPTIONS.md`.
    - **Owner rulings of 2026-12-09, third set** ("as recommended").
      - *Run 1's `$Revision` pair* (0x80100070) belongs to the text-less
-       memory-map object `src/code_801E5840.c`, by inference: cc1 writes
-       `#ident` ahead of any jump table, so `code_8010C920` (whose table is
+       memory-map object `src/game/memmap.c`, by inference: cc1 writes
+       `#ident` ahead of any jump table, so `libsn.c` (whose table is
        below the pair) cannot have emitted it, and the only other candidate
        is SN's hand-written code. The file says it is an inference.
      - *`notes/reconcile/objcheck.py` reads microcode symbols from the linked
        ELF*, for names `build/rsp/*.o` define and only those (a broader
-       version changed `code_8017F25C`'s result).
-     - *`code_8010C920.c` calls SN's routines by their `sn_*` names*; the
+       version changed `sched.c`'s result).
+     - *`libsn.c` calls SN's routines by their `sn_*` names*; the
        address-named aliases in `src/sn/exception.s` go.
      - *The 0x7C0 zero bytes at 0x801F3640*, between `gspSprite2D`'s data and
        `aspMain`'s, stay a named unowned filler: nothing reaches them.
@@ -212,9 +212,9 @@ authority. Two rules govern what may land:
        shows the strict figure as before and a second one with that category
        out of the denominator; neither hides the other.
    - **Owner rulings of 2026-12-09, fourth set** ("as recommended").
-     - *0x801ED3C0..0x801ED3E0 is `code_80147000`'s by position and subject*
+     - *0x801ED3C0..0x801ED3E0 is `maths.c`'s by position and subject*
        (the zero vector, identity quaternions; nothing in the ROM separates
-       it from `code_80145680` below). Weaker than ownership between seam
+       it from `text.c` below). Weaker than ownership between seam
        records; the comment at the definition says exactly what it rests on.
      - *`D_801F6030` and the word at 0x801E65BC stay unowned*: the evidence
        does not decide between the candidates.
@@ -244,7 +244,7 @@ authority. Two rules govern what may land:
      rule 2.** The ruling, verbatim: "for a function this large, its okay for
      now to have some oddities in my opinion. i would say start an agent and
      start including that in the build please". Scope: `func_8016A058` in
-     `src/code_80165340.c` (7,731 instructions, the largest function in the
+     `src/game/player.c` (7,731 instructions, the largest function in the
      ROM), and "for now" -- the oddities are to be resolved in follow-up
      commits, each keeping `make verify` byte-for-byte. What it permits there:
      constructs that are byte-exact but not shown to be original source (a
@@ -301,7 +301,7 @@ pragmas to this. What is NOT C yet, from the linker map:
 |---|---|
 | 152,264 | data blobs under `asm/data/`: the game's initialised `.data` (~135 KB) and the `.rodata` no C file owns yet, chiefly run 15's 14.7 KB string table. **This is the work that is left.** |
 | 31,012 | RSP microcode (`main1f2`). Not decompilation work. (2026-12-09: 12,528 of it was, and is now built from armips source in `src/rsp/`, `notes/MICROCODE.md`; the rest was IDO code.) |
-| 6,064 | SN's host-comms and exception code (`asm/main.s`). Assembly in the original. (2026-12-09: 3,904 of it was C, `code_8010C920.c`; the 2,160 that is assembly is now `src/sn/exception.s`.) |
+| 6,064 | SN's host-comms and exception code (`asm/main.s`). Assembly in the original. (2026-12-09: 3,904 of it was C, `libsn.c`; the 2,160 that is assembly is now `src/sn/exception.s`.) |
 | 4,448 | libultra's hand-written `.s` objects. Assembly in the original. |
 | 1,012 | linker fill and seam records. (2026-12-10: an ALIGN(16) rule in the link plus `src/sn/linker_debris.s`; `tools/progress.py` counts them as "linker output (fill and debris)", out of the second figure. notes/LINKER_FILL.md.) |
 | 536 | `func_80191284`. (Landed 2026-12-10: now C.) |
@@ -311,12 +311,12 @@ objects**, which were not the same job:
 
 | | |
 |---|---|
-| `src/code_*.c`, `copy.c` | the game. Reverse-engineered from the ROM; no reference exists. |
+| `src/game/`, `src/audio/` | the game (src/audio/: its three IDO-compiled audio objects). Reverse-engineered from the ROM; no reference exists. |
 | `src/libultra/`, `src/libaudio/`, `src/sp/`, `src/libgcc/` | SDK and compiler-runtime objects. Public decompilations exist and were used as a fact-checking oracle -- see `notes/SDK_REFERENCES.md`. |
 
 ### The game's own code
 
-**`func_80191284` landed 2026-12-10** (134/134, `src/code_80191120.c`), the
+**`func_80191284` landed 2026-12-10** (134/134, `src/game/nme.c`), the
 last of the game's GCC functions. Five rounds had assumed func_80191120 copies
 into a `dst` local; the original reused its parameter (`src = node; node =
 alloc; *node = *src; ... return node;`), which is byte-identical out of line and,
@@ -369,7 +369,7 @@ boundary (`_imp_??_`, `@streamb`, `_fin`, `?str`, `.idata`, `INK 4.20`, …),
 and every one checked lands exactly where the stamp rule predicts.
 
 Two agreeing oracles is what makes a boundary safe to act on; reference
-closure remains the confirmation of last resort. `code_80188F90` was carved
+closure remains the confirmation of last resort. `light.c` was carved
 this way in about one session with 12 of its 17 functions matching, which is
 the intended use. Roughly 40 source files are still untouched and this table
 gives each one's rodata run up front.
@@ -381,11 +381,11 @@ contradiction rather than a codegen problem. An audit has now been done. State
 of play:
 
 - **`code_8015B524` was two objects — fixed.** Six matched functions moved to
-  `src/code_8015C350.c`. The seam is a 4-byte SN record at `0x8015C34C`, which
+  `src/game/actor.c`. The seam is a 4-byte SN record at `0x8015C34C`, which
   is the thing this project had been carrying as "`func_8015C34C` is 4-byte
   filler — permanent". One of the two permanent pragmas is therefore resolved
   rather than tolerated; only `func_801802D8` (ASCII data) remains permanent.
-- **`code_8014A5C0` is two source files, splitting at `0x8014E760`** — settled
+- **`screen.c` is two source files, splitting at `0x8014E760`** — settled
   by compilation, not by score, and **this is the one place two oracles
   genuinely disagree.** Read the section in `notes/TU_MAP.md` before acting on
   it. Codegen and reference closure say two objects; the stamp oracle and the
@@ -397,8 +397,8 @@ of play:
   verdict flips. Run that experiment before relying on it. **The split is
   planned but NOT executed**; see `notes/TU_BOUNDARY_PLANS.md`.
 - **`code_80181A40` was two source files — fixed.** Split at `0x80182090`
-  into `src/code_80180A80.c` (7 functions, owns rcsid run 34) and
-  `src/code_80182090.c` (owns run 35); `func_80180A80` and `func_80180B78`
+  into `src/game/debug.c` (7 functions, owns rcsid run 34) and
+  `src/game/landload.c` (owns run 35); `func_80180A80` and `func_80180B78`
   came out of `asm/main1e.s` into the lower object, whose seam is the `_fin`
   record at `0x80180A7C`. `func_801C9D24`'s apparent reference into run 34 was
   verified to be a `%hi`/`%lo` tracker artefact. All 18 previously byte-exact
@@ -429,7 +429,7 @@ of play:
   which condemns `0x8014FE88` and `0x8015B524` as TU heads for nothing.
 - **A record's presence is positive evidence; its absence is not evidence
   against.** About a third of boundaries have no record, including
-  `code_8014A5C0`'s own lower seam. Also: records are **not** all ASCII
+  `screen.c`'s own lower seam. Also: records are **not** all ASCII
   (`C4000301`, `14000000 03000000 0A000000`, `00001700`) — scan for the shape,
   and reject candidates whose first word is a prologue (`27BD FFxx`), which is
   the dominant false positive.
@@ -609,8 +609,8 @@ valuable section of `tools/MATCHING_GUIDE.md`; read it before writing C.
 translation unit at all. **Twelve are now carved**, each closing exactly one
 rcsid rodata run, all twelve boundaries proof-class under
 `check_boundaries.py` (11 FILL, 1 PAD — no FLUSH bets). Three of them are
-worked: `code_8012C2B0` COMPLETE (3/3, an LZSS decompressor),
-`code_80132940` COMPLETE (28/28, the EEPROM save layer), `code_801326F0` 1/2.
+worked: `lzss.c` COMPLETE (3/3, an LZSS decompressor),
+`savegame.c` COMPLETE (28/28, the EEPROM save layer), `audioinit.c` 1/2.
 
 The method generalises to `main1d` and `main1f` and is written up in
 `notes/MAIN_CARVE.md`. Three things from it belong here:
@@ -624,10 +624,10 @@ The method generalises to `main1d` and `main1f` and is written up in
   blob and swallows the next function, which silently loses whole runs.
 - **`func_8010D170`'s switch table is at 0x80100040, below stamp 1 at
   0x80100070** -- but that is because the table is a DIFFERENT object's
-  (code_8010C920, SN's library code, which emits no pair), not because jump
+  (libsn.c, SN's library code, which emits no pair), not because jump
   tables precede pairs: cc1 writes `#ident` at the head of `.rdata`, ahead of
   any table (corrected 2026-12-09, notes/code_801EAB30_DATA.md's sibling
-  work; glover.yaml's code_8010C920 .rodata entry). So the run's head is
+  work; glover.yaml's libsn.c .rodata entry). So the run's head is
   still not reliably `pair - 0xC`. Dumping
   `pair - 0xC` for all 18 runs in the first region: zeros twice, PE debris five
   times, and otherwise the *lower* object's own float literals. **Cut at the
@@ -645,9 +645,9 @@ The method generalises to `main1d` and `main1f` and is written up in
 ### As of 2026-12-07
 
 1. **The data.** 152 KB of the image still comes from `asm/data/*.s`: the
-   game's `.data` and the `.rodata` runs no C file owns. `src/code_80133E60.c`
-   defines all 34 of its globals in C and `src/code_80182090.c` /
-   `src/code_80191120.c` define their model-name tables; `notes/STITCH_FREE.md`
+   game's `.data` and the `.rodata` runs no C file owns. `src/game/input.c`
+   defines all 34 of its globals in C and `src/game/landload.c` /
+   `src/game/nme.c` define their model-name tables; `notes/STITCH_FREE.md`
    has the recipe and its four limits. This is now the bulk of what stands
    between the tree and "all source".
 2. ~~**`func_80191284`**, the last function~~ -- landed 2026-12-10 (above).
@@ -656,21 +656,21 @@ The method generalises to `main1d` and `main1f` and is written up in
    for the owner, and were merged on "its okay if some results are weird. those
    will be fixed later". Each has its measured alternatives in a comment at the
    site. The ones most worth a second look: the unproved run 15/16 seam
-   (`src/code_80133900.c`), the label rule in `tools/fixup_asm.py` (two sites,
+   (`src/game/anim.c`), the label rule in `tools/fixup_asm.py` (two sites,
    both in the function it lands), and `pl = &D_802902D8;` in `func_801A7B8C`.
-4. **`-O2` + `inline` versus `-O3`.** `src/code_80147000.c` is proved `-O3`.
+4. **`-O2` + `inline` versus `-O3`.** `src/game/maths.c` is proved `-O3`.
    Every other object checked (the eleven of 0x8018xxxx, the five of
-   0x801A6820..0x801BB710, `code_8015C350`, `code_8014A5C0`, `code_801425D0`,
-   `code_80162BE0`, `code_80165340`, `code_80110520`) is byte-identical both
+   0x801A6820..0x801BB710, `actor.c`, `screen.c`, `draw.c`,
+   `camera.c`, `player.c`, `slotsel.c`) is byte-identical both
    ways. If the project takes `-O3`, the `inline` keywords can go;
    `notes/allc-8018_o3check.py` and `notes/code_80147000/intra_object_calls.py`
    are the checks.
 5. **Declarations left inconsistent by the merge**, each harmless to the bytes:
-   `D_801EC878` is `s16` in `code_801425D0.c` and `u16` in `code_80139D70.c`;
-   `D_801EAE70` (`code_80118B70.c`) is `D_801EADF8[10]`; `State.cur` is tested
-   signed in the menu screens and is `u32` in `code_8010E0D0.c`; `func_8014D61C`
+   `D_801EC878` is `s16` in `draw.c` and `u16` in `main.c`;
+   `D_801EAE70` (`namescr.c`) is `D_801EADF8[10]`; `State.cur` is tested
+   signed in the menu screens and is `u32` in `menu.c`; `func_8014D61C`
    takes `s16` where the ROM cannot tell `s16` from `s32`; four of
-   `code_80133900.c`'s functions are still declared locally by their callers.
+   `anim.c`'s functions are still declared locally by their callers.
    (Done on feat/shared-types, 2026-12-09: notes/reconcile/STATUS.md.)
 6. **Seven variables placed as `.objdata` pieces** of `src/sn/linker_debris.s`
    (notes/LINKER_FILL.md): each can now be defined in its `.c` (a gap piece
@@ -720,7 +720,7 @@ the same order as their text. Full derivation in `notes/IO_REST_NOTES.md`.
 
 **2. The remaining boundary questions.** ~~Three declared object starts are
 UNALIGNED~~ — **ALL THREE ARE NOW FIXED and `tools/check_boundaries.py`
-reports 0 unaligned** (138 pad-proved, 40 flush bets). `code_8017F25C` became
+reports 0 unaligned** (138 pad-proved, 40 flush bets). `sched.c` became
 `0x8017F200` during the `main1d` carve; `code_8015B524` became `0x80155B90`
 and `code_8014FE88` became `0x80150110`, both derived in
 `notes/REMAINDER_CARVE.md`. Run `tools/check_boundaries.py` after any segment
@@ -749,14 +749,14 @@ oracles should be read:**
   each cluster — it made SN's host-comms layer appear to reference "run 51"
   seven times.
 * **The premise "every game object emits a `$Revision:` pair" is FALSE.**
-  `src/code_80139C40.c` is a three-function, 304-byte object that references
+  `src/game/crc.c` is a three-function, 304-byte object that references
   no rcsid run at all, and its boundaries are proved four ways without any
   codegen argument (FILL below, PAD above, and an optimisation-level change at
   each end — it is `-O2` between two `-O0` objects). This does not reopen
-  `code_8014A5C0`, whose reversal rested on `__inline`, but the premise must
+  `screen.c`, whose reversal rested on `__inline`, but the premise must
   not be used again as if established.
 
-`code_8014A5C0`'s split is Plan B in `notes/TU_BOUNDARY_PLANS.md` but the
+`screen.c`'s split is Plan B in `notes/TU_BOUNDARY_PLANS.md` but the
 verdict FLIPPED, so the split must NOT be executed; the plan is superseded.
 
 **3. The documented near-misses**, all preserved in `notes/nearmiss/` with
@@ -823,7 +823,7 @@ functions", has the mechanisms.
   it. Established from gcc 2.7.2.3's `reorg.c` and `mips.md` plus a survey of
   all 26 instances of the idiom in the ROM. `volatile` would change it and is
   not admissible as a codegen device.
-- **`func_8014B8F8`** (HUD, `code_8014A5C0`) — LANDED (2026-12-07). The two
+- **`func_8014B8F8`** (HUD, `screen.c`) — LANDED (2026-12-07). The two
   bytes were not a cc1 decision at all: the period assembler leaves a
   branch-target label in front of its HI/LO hazard nop and GNU as moves it
   behind, which `tools/fixup_asm.py` rule 10 now reproduces. What follows is the
@@ -1041,7 +1041,7 @@ SYMLINKS the primary's `asm/` instead of carrying its own then has the rug
 pulled out mid-run, and the failure does not look like a shared-state
 problem: it presents as a duplicate-symbol link error, a pragma whose `.s` has
 vanished, or an unaccountable byte mismatch. One agent lost time this way and
-saw `pad_801802D8.s.o` start colliding with `code_8017F25C.c.o`, purely
+saw `pad_801802D8.s.o` start colliding with `sched.c.o`, purely
 because the regenerated `asm/` came from a yaml newer than its worktree held.
 
 So:

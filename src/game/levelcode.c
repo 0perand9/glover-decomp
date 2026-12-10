@@ -14,7 +14,7 @@
  * had no translation unit at all. Method and oracles: notes/MAIN_CARVE.md.
  *
  * rodata run 12: 0x801019D0-0x80101F63, owned (glover.yaml,
- * `[0x29D0, .rodata, code_8012C5E0]`). The "$Revision:" pair at its head is
+ * `[0x29D0, .rodata, levelcode.c]`). The "$Revision:" pair at its head is
  * the D_801019D0 pragma below; behind it each function's literals follow in
  * function order: cc1's strings and levelCodeUpdate's jump table, then the
  * floats and doubles the period assembler pooled, first use first, with no
@@ -23,7 +23,7 @@
  * from 0x80101F63 to the next object's pair are debris, not this object's:
  * a bin subsegment of their own in glover.yaml.
  *
- * LOWER boundary 0x8012C5E0 -- FILL, the 0x00000177 word described as code_8012C2B0.c's upper seam.
+ * LOWER boundary 0x8012C5E0 -- FILL, the 0x00000177 word described as lzss.c's upper seam.
  * Corroborated by optimisation level: -O0 below, -O2 here.
  *
  * UPPER boundary 0x801326F0 -- FILL. jr $ra at 0x801326DC, delay slot 0x801326E0, then three words at
@@ -78,15 +78,15 @@ Vec3f D_801FA930;
 /* The types below are this file's views of objects other files own; a member
  * is named when a function here touches it. */
 
-/* An object's path (Plat+0x38), as src/code_80179810.c has it: a countdown,
+/* An object's path (Plat+0x38), as src/game/platform.c has it: a countdown,
  * the direction of travel, the stop being made for and the one last
  * reached. */
 
-/* A moving object, the node of the list at 0x802904D4 (src/code_80179810.c's
+/* A moving object, the node of the list at 0x802904D4 (src/game/platform.c's
  * Plat, 0x180 bytes there; it carries an actor at +0x80). */
 
 
-/* A body of water (src/code_801B4010.c's Water): the height of its surface
+/* A body of water (src/game/water.c's Water): the height of its surface
  * is at +0x30. */
 
 /* What D_80299244 points to: this file reads the float at +4 and stores
@@ -101,7 +101,7 @@ extern Unk80299244 *D_80299244;
 
 
 /* An actor's model: the chain to the vertex colours of its first mesh
- * (src/code_8011C7F0.c's GfxA/GfxB/GfxC). */
+ * (src/game/game.c's GfxA/GfxB/GfxC). */
 
 extern Pad gPads[];
 
@@ -110,7 +110,7 @@ extern Pad gPads[];
  *
  * .data, vram 0x801E76D0..0x801E774C (ROM 0xE86D0..0xE874C), between two
  * runs of linker debris ("p@locale" below, "ng@G" above). gClockDelay and
- * gTimeUpTimer are declared in include/variables.h (code_8011C7F0 reads
+ * gTimeUpTimer are declared in include/variables.h (game.c reads
  * them). */
 f32 gClockPulse = 0.0f;
 s16 gClockDelay = 4;
@@ -157,7 +157,7 @@ f32 D_801E7748 = 7.0f;
 extern WidgetDesc D_801F0320;
 
 
-/* One level's entry in the table at 0x801E6910 (src/code_8011C7F0.c's
+/* One level's entry in the table at 0x801E6910 (src/game/game.c's
  * Level): its name, an index into gBestTimes and its time limit. */
 extern Level gLevels[];
 
@@ -226,7 +226,7 @@ void platIdGoToStop(s16 id, s16 stop);
 /* The head of this object's .rodata run (rcsid run 12, ROM 0x29D0..0x2F70): the unreferenced "$Revision:"
  * pair every source file in this ROM emits, written as the two `#ident`
  * lines it came from. cc1 puts them at the head of .rdata, unlabelled and
- * unaligned: 0x24 bytes, the ROM's (src/code_80133E60.c has the measurement,
+ * unaligned: 0x24 bytes, the ROM's (src/game/input.c has the measurement,
  * notes/STITCH_FREE.md the recipe). They have to stay ahead of everything in
  * this file that emits rodata. Until this was done the pair was a GLOBAL_ASM
  * pragma for D_801019D0. */
@@ -524,7 +524,7 @@ __inline void carnivalBossSetSpeed(Actor *a, s32 kind) {
  *  - `sp28.y = 0.0f` and `sp18.y = 0.0f` stand IN FRONT of the calls that
  *    then fill those vectors (the stores are in the calls' delay slots,
  *    0x8012D7B4, 0x8012DBB0, 0x8012DFCC). They are live: vecXZCopy and
- *    vecXZSub (src/code_80147000.c) write x and z only. Without the
+ *    vecXZSub (src/game/maths.c) write x and z only. Without the
  *    first the function is a word short.
  *  - `unk058[1].unk1C = unk058[1].unk18 = 20.0f` is a chain (one load of
  *    the pointer, 0x94 stored first); as two statements the pointer is
@@ -1279,7 +1279,7 @@ void fearBossUpdate(void) {
     }
 }
 
-/* Send the first object with this id (src/code_80179810.c's search, started
+/* Send the first object with this id (src/game/platform.c's search, started
  * from the list's sentinel) towards a stop of its path. No NULL check: the
  * ROM hands platFindNext's result straight on. */
 void platIdGoToStop(s16 id, s16 stop) {
@@ -1738,7 +1738,7 @@ void spaceBoss2Update(void) {
  *    register read again behind the join at 0x80132240. Written out twice it
  *    is computed twice (358 instructions for 344).
  *  - `mask` is a variable, as in outroSummary's copy of this loop in
- *    src/code_8011C7F0.c. Written into the test, `x & (1 << n)` is turned by
+ *    src/game/game.c. Written into the test, `x & (1 << n)` is turned by
  *    fold into `(x >> n) & 1` (the srav/andi wayroomUpdate has, 342/344);
  *    the ROM has `sllv` / `and`. The member stays s32 as every file has it:
  *    no reference in the ROM shifts it unsigned. (A (u32) cast on either

@@ -1,5 +1,5 @@
 /*
- * code_801B4010 -- vram 0x801B4010-0x801B6370, 12 functions, 9056 bytes.
+ * water.c -- vram 0x801B4010-0x801B6370, 12 functions, 9056 bytes.
  *
  * Object 11 of the fourteen carved out of the main1f blob, which was the
  * single largest uncarved region in the ROM (235 KB, 23% of the code budget).
@@ -18,7 +18,7 @@
  *
  * UPPER SEAM 0x801B6370.  FILL -- 12 bytes at 0x801B6364.
  *
- * WHY FOURTEEN.  Fourteen rcsid runs sit between code_80188F90's (run 36) and
+ * WHY FOURTEEN.  Fourteen rcsid runs sit between light.c's (run 36) and
  * the first library rodata, and there are exactly fourteen object starts in
  * 0x8018A9D0-0x801BC710 -- twelve fill-proved, two forced by the runs.
  * Nothing is left over on either side.  A fifteenth game object hiding in
@@ -52,16 +52,16 @@
  * immediately by windAdd (insert) -- at the head of the object, and
  * that object's head is record-proved by "@streamb".  Below the window,
  * ballShrink is called only from 0x801AECB4, 0x801AED4C, 0x801AFB30 and
- * 0x801AFB68, every one of them inside code_801AE510, so the cut cannot go
+ * 0x801AFB68, every one of them inside ball.c, so the cut cannot go
  * any lower.
  *
  * WHAT WAS TRIED AND DID NOT SETTLE IT.  D_8029928C is referenced by both
  * candidates and by freeLevel2 outside; gWaters by waterAdd and
- * three functions higher in code_801B4010, but also by func_801AC2F4 and
- * bulletUpdateAll in code_801A8E30 and by two functions outside main1f.  Those
+ * three functions higher in water.c, but also by func_801AC2F4 and
+ * bulletUpdateAll in bullet.c and by two functions outside main1f.  Those
  * are .bss globals, so crossing an object seam proves nothing about it --
  * unlike a rodata literal.  The member-vs-scalar codegen oracle that settled
- * code_8014A5C0 cannot speak here either: waterAdd reaches gWaters
+ * screen.c cannot speak here either: waterAdd reaches gWaters
  * both as -0x3C($v1) off a D_8029928C base and as a bare %lo, and for a
  * member at offset 0 those two spellings assemble to identical bytes.
  * waterListInit's five callers are all in the `main` subsegment, so it is
@@ -71,7 +71,7 @@
  * any rodata, so whichever way it falls the rodata ownership of both objects
  * is unchanged and no other function's spelling is affected.  The cost of
  * being wrong is one 0x20-byte function sitting in the wrong file.  If a
- * contradiction ever shows up in code_801AE510 or code_801B4010, come here
+ * contradiction ever shows up in ball.c or water.c, come here
  * first.
  */
 
@@ -81,16 +81,16 @@
 #include "variables.h"
 
 /* This object's registry. Note the layout differs from the one
- * src/code_8018A9D0.c owns even though both Lists are 0x40 bytes with the
+ * src/game/wind.c owns even though both Lists are 0x40 bytes with the
  * count at sentinel+0x3C: there the node's links are at +0x34/+0x38, here they
  * are at +0x00/+0x04. They are separate record types in separate modules. */
 
 
-/* What Actor.unkC8->unk0C points at: src/code_801425D0.c's MdlNode, the deforming
+/* What Actor.unkC8->unk0C points at: src/game/draw.c's MdlNode, the deforming
  * mesh meshWaveUv and meshScrollUv work on. */
 
 /* One of the 0x78-byte records Actor.unkE0 points at ("Obj_Planes",
- * src/code_80182090.c's PolyInfo). */
+ * src/game/landload.c's PolyInfo). */
 typedef struct ObjPlane {
     /* 0x00 */ Vec3f n;
     /* 0x0C */ f32 d;
@@ -101,14 +101,14 @@ typedef struct ObjPlane {
 } Poly;
 
 
-/* The fog the display lists are built with (src/code_80188F90.c and four
+/* The fog the display lists are built with (src/game/light.c and four
  * other files have the same record under the same name), and the level's own
  * at 0x8028D7E0 in the same layout. */
 
-/* The music player's song (src/code_801779C0.c's Song). */
+/* The music player's song (src/game/sound.c's Song). */
 
 extern Fog gFog;
-/* The colour table (code_8014A5C0.c), RGBA per entry. */
+/* The colour table (screen.c), RGBA per entry. */
 extern u8 D_801ED40C[][4];
 
 /* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801F1B00,
@@ -172,7 +172,7 @@ void waterAdd(Water *n) {
 }
 
 /* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 47, ROM 0xCAC0..0xCCC0,
- * declared as a ".rodata, code_801B4010" subsegment in glover.yaml.  So a
+ * declared as a ".rodata, water.c" subsegment in glover.yaml.  So a
  * function here writes its floating constants as ORDINARY C LITERALS and
  * fixup_asm appends them to that function's pool in first-use order with no
  * alignment, which is what the period assembler did; never as an extern,
@@ -183,7 +183,7 @@ void waterAdd(Water *n) {
  * The head of the run is the unreferenced 0x24-byte "$Revision:" pair every
  * source file in this ROM emits, written as the two `#ident` lines it came
  * from: cc1 puts them at the head of .rdata, unlabelled and unaligned
- * (src/code_80133E60.c has the measurement).  Everything below is in
+ * (src/game/input.c has the measurement).  Everything below is in
  * ascending rodata order -- inside an owned block the order of the units in
  * this .c is the order of the bytes.
  *
@@ -200,7 +200,7 @@ void waterAdd(Water *n) {
 
 /* What a surface does to an actor inside its box (waterTestActor calls it every
  * frame, waterUpdate for the kind-0xD records, platWaterUpdate in
- * src/code_80179810.c): classifies it (stats unk09 = 1 above, 2 afloat, 3
+ * src/game/platform.c): classifies it (stats unk09 = 1 above, 2 afloat, 3
  * under, 4 for an actor with flag 0x200000), adds the current, damps it,
  * splashes, lifts a floater and, on the way out, bleeds off the vertical
  * speed. Every literal of its pool comes out of this source in the ROM's
@@ -324,7 +324,7 @@ void waterAdd(Water *n) {
  *    0x801B481C it is back to 0x58($s0);
  *  - waterRipples's fourth argument is `(s32)(a->unk30 / 8.0f + 1.0f)`
  *    converted back (trunc.w.s / cvt.s.w at 0x801B439C);
- *  - actorTopPlane (src/code_801AE510.c: the plane of the four in unkD8 with
+ *  - actorTopPlane (src/game/ball.c: the plane of the four in unkD8 with
  *    the largest second float) hands back a pointer that goes straight to
  *    vec3AccScaled as a vector: the planes open with their normal;
  *  - the offset `a->unk30 / a->unkD0->unk2C` is written out in both
@@ -480,7 +480,7 @@ void func_801B48D4(void) {
  *
  * What the ROM decided:
  *  - ABS is the macro, with the whole expression as its argument
- *    (src/code_80155B90.c has the same one): the ROM tests `0 < v` and
+ *    (src/game/collide.c has the same one): the ROM tests `0 < v` and
  *    negates in the slot of a bc1fl (0x801B4968, 0x801B4A3C). `v = ABS(v)`
  *    as a second statement is six words longer;
  *  - the first arm passes the clamped value without storing it, so the test
@@ -530,7 +530,7 @@ void waterSplash(f32 y, Actor *a, Vec3f *dir, s16 flag) {
     }
 }
 
-/* Once a frame (src/code_80139D70.c calls it): every actor of the list at
+/* Once a frame (src/game/main.c calls it): every actor of the list at
  * 0x8026A148 standing on a type-12 plane has its unk26 eased toward 0x50 by
  * a factor of 2.5; every deforming mesh (MdlNode flag 0x20), in that list and in
  * the table gFgObjs, is advanced with meshWaveUv; and each registry
@@ -568,7 +568,7 @@ void meshAnimateAll(void) {
     }
 }
 
-/* The per-frame pass over the water (src/code_80139D70.c calls it): runs the
+/* The per-frame pass over the water (src/game/main.c calls it): runs the
  * emitter (weatherUpdate) and underwaterUpdate, then
  *  - every actor of the list at 0x8026A148 with planes and a period unk23
  *    throws, every unk23 frames, one particle from a random corner of a
@@ -592,7 +592,7 @@ void meshAnimateAll(void) {
  *    before global-alloc sees the actor. Assigned to the `i` the last loop
  *    counts with, the actor takes $s0 (274/331);
  *  - a corner is reached through the flat float array the plane record has
- *    in src/code_80155B90.c (`f32 unk10[21]`): j * 12 is added to the
+ *    in src/game/collide.c (`f32 unk10[21]`): j * 12 is added to the
  *    record's address and the 0x10 rides on the loads. As `Vec3f unk10[3]`
  *    indexed [j] the 0x10 is folded into the index (323/331);
  *  - the two splash calls are written out in each arm, as in waterTestActor,
@@ -704,7 +704,7 @@ void waterUpdate(void) {
 /* Throws `count` "Footprint" particles up from (x, y, z), the i-th at
  * i * arg3 / 2 -- along `dir`, or straight up when the caller passes none.
  * What footprintInit's last five arguments mean is that function's to say
- * (src/code_801A6820.c, still assembly); arg6 is compared with gTexAiRipple
+ * (src/game/shadow.c, still assembly); arg6 is compared with gTexAiRipple
  * and handed on, arg7 goes through sign-extended.
  *
  * What the ROM decided:
@@ -756,7 +756,7 @@ void waterRipples(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Texture 
  * "beql" -- 4/14. With s32 the slot carries the zeroed return value, which on
  * the fall-through path would clobber the sentinel address the next
  * instruction copies into $a1, so reorg must annul and the beql appears.
- * Same mechanism as windFindNext in src/code_8018A9D0.c. */
+ * Same mechanism as windFindNext in src/game/wind.c. */
 Water *waterFind(s32 id) {
     Water *p;
 
@@ -804,7 +804,7 @@ Water *waterFind(s32 id) {
  *    the other way round (693/697);
  *  - `v` is never used: the frame is 0x58 and the code accounts for 0x48.
  *    An aggregate local of 9 to 16 bytes, as in quakeUpdate
- *    (src/code_801B7B40.c); what it was is not recoverable;
+ *    (src/game/worldobj.c); what it was is not recoverable;
  *  - the jump table sits in the middle of this function's pool, at
  *    0x8010BC28, behind the literals used ahead of the switch: the order of
  *    use, as the guide says for cc1's `.rdata`. */
@@ -946,8 +946,8 @@ void underwaterUpdate(void) {
 
 /* One actor against one node of the registry: a box with a level surface at
  * height unk30 inside it (the callers walk gWaters with every actor that
- * can get wet -- func_801AC2F4 in src/code_801A8E30.c, platWaterUpdate in
- * src/code_80179810.c). Inside the box the actor gets waterActorUpdate every
+ * can get wet -- func_801AC2F4 in src/game/bullet.c, platWaterUpdate in
+ * src/game/platform.c). Inside the box the actor gets waterActorUpdate every
  * frame, waterSplash on the frame its top or bottom edge crosses the
  * surface, and, if the caller asks (arg2), waterWake while it straddles
  * it. Returns whether any of that happened or the actor's stats say so.

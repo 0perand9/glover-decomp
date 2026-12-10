@@ -5,14 +5,14 @@
  * `eret`, no stack frames. Built byte-for-byte from this file (the Makefile
  * runs it through cpp for the names defined below, then GNU as).
  *
- * The C half of the same library is src/code_8010C920.c, SN's PC file-server
+ * The C half of the same library is src/sn/libsn.c, SN's PC file-server
  * client: snInit there calls sn_install_vectors, and snCommandLoop is
  * the debugger's command loop that the handler below enters.
  *
  * One object or several cannot be told: there is no fill, pad or seam record
  * anywhere in the range (every word is an instruction or the nine-word break
- * table), and the two ends are the language seam with code_8010C920 below and
- * code_8010E0D0's start above. So it is one file. No string or record names
+ * table), and the two ends are the language seam with libsn.c below and
+ * menu.c's start above. So it is one file. No string or record names
  * any routine; the names are from what each does.
  *
  * How it works. sn_install_vectors copies a five-instruction stub over the
@@ -81,7 +81,7 @@
 #define EXC_MASK_DEFAULT (-0x802)   /* 0xFFFFF7FE */
 
 /*
- * The save area, D_801F5690 (.bss; src/code_8010C920.c reads it and maps the
+ * The save area, D_801F5690 (.bss; src/sn/libsn.c reads it and maps the
  * host's addresses 0xF1000000.. onto it). Base $k0 throughout.
  */
 #define SAVE_GPR(n)     ((n) * 8)           /* 0x000..0x0F8: $0..$31, 64-bit */

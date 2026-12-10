@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Cross-file declaration inventory for the game's own C (src/code_*.c, src/copy.c).
+Cross-file declaration inventory for the game's own C (tools/refactor/files.tsv).
 
 Every game file used to declare for itself the structs, globals and prototypes
 it needs. This script parses all of them and reports where they disagree:

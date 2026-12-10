@@ -132,7 +132,7 @@ typedef struct Unk12 {
     /* 0x04 */ u8  pad04[0x8];
 } Unk12;
 
-/* The rope records (Chain, include/structs.h; code_80179810.c defines the
+/* The rope records (Chain, include/structs.h; platform.c defines the
  * table): landLoad clears ten of them; landOpPlatRow fills one per rope
  * and counts them in gLandChainCount. */
 
@@ -173,16 +173,16 @@ extern void    buzzerAdd(Buzzer *arg0);
  * probe of the ROM block (probes: ws/probe_8012643C.c, ws/probe_8017E49C.c):
  *
  *                                          plain   volatile  struct  array
- *   landOpPlatAttach (this; code_80182090)      X        X        OK      OK
+ *   landOpPlatAttach (this; landload.c)      X        X        OK      OK
  *     ROM: sw s1,D ; lw v0,0x54(s1) ; sw zero,4(v0) ; lb ...
  *     plain/volatile: the store has no dependents (true_dependence clause 2
  *     exempts plain-fixed store vs mem/s-varying load) so it sinks below the lw/lb.
- *   pauseMenuUpdate @0x80127818 (code_8011C7F0)  X        OK       OK      OK
+ *   pauseMenuUpdate @0x80127818 (game.c)  X        OK       OK      OK
  *     ROM: lw a2,gPauseCheckpointPlat ; sw a2,D ; lw v0,D ; lw v1,0x54(v0) ; li 0x41 ; sh 2(v1)
  *     i.e. "D = E; D->unk54->unk02 = 0x41;" with D RE-LOADED right after the store.
  *     plain: cse forwards the stored register (no reload) and the store sinks
  *     to the bottom of the block. Only volatile or /s gives store+reload.
- *   platRestSequence @0x8017E730 (code_80179810)  X        X        OK      OK
+ *   platRestSequence @0x8017E730 (platform.c)  X        X        OK      OK
  *     ROM: lw D ; D_8029030C = D->unkB4 (3 lw/3 sw) ; sh zero,2(s3) ;
  *          lw D ; lw 0x54 ; lwc1 0x1C   -- the 2nd load of D stays AFTER the stores.
  *     plain AND volatile: the 2nd "lw D" is independent of the struct stores
@@ -203,7 +203,7 @@ extern void    buzzerAdd(Buzzer *arg0);
  *     before 0xF0) does not touch F0.
  * The object's extent was not determined from this file (the only matched neighbour
  * access, "D_802900E8 = 0;" in gloverAddEffectTime, sits alone in its block after a call and
- * cannot discriminate); it is Player's, derived in src/code_80165340.c, and 0x802900E8
+ * cannot discriminate); it is Player's, derived in src/game/player.c, and 0x802900E8
  * and 0x802900F0 are its unk510 and unk518.
  */
 
@@ -212,7 +212,7 @@ extern void    buzzerAdd(Buzzer *arg0);
  * order. The run opens with the unreferenced "$Revision:" rcsid pair every
  * source file in this ROM emits, written as the two `#ident` lines it came
  * from: cc1 puts them at the head of .rdata, unlabelled and unaligned
- * (src/code_80133E60.c has the measurement, notes/STITCH_FREE.md the recipe).
+ * (src/game/input.c has the measurement, notes/STITCH_FREE.md the recipe).
  * They have to stay ahead of everything in this file that emits rodata. */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
@@ -246,7 +246,7 @@ s32 D_801EFCFC = 0;
 s32 gSavedBallLevel = -1;
 /* The level's "Buzzer" (landOpPlatAttach's ops 0xB5/0xB6). */
 Buzzer *gLandBuzzer = NULL;
-/* The power-up model names, indexed by the pickup's kind (code_8018B310's
+/* The power-up model names, indexed by the pickup's kind (collect.c's
  * powerUpLoadModel and collectNew read it). It is this file's initialised
  * data, the fifteen words at 0x801EFD08 (this object's .data subsegment in
  * glover.yaml), and the ROM says so twice: the fourteen distinct strings sit
@@ -730,11 +730,11 @@ s32 landOpCameo(s16 arg0, u8 **pp) {
 
 /* What landOpScenery builds or fills in, each as far as it does. */
 
-/* src/code_8011C7F0.c's Joint, what D_801E76B0 points to and a mesh node's
+/* src/game/game.c's Joint, what D_801E76B0 points to and a mesh node's
  * unk3C: a camera collision sphere. */
 
 
-/* A save slot (src/code_80132940.c's), six of them at 0x801EAA44. */
+/* A save slot (src/game/savegame.c's), six of them at 0x801EAA44. */
 
 extern Fog    gFog;
 extern u8     D_801ED40C[][4];
@@ -1772,7 +1772,7 @@ s32 landOpPlatRow(s16 arg0, u8 **pp) {
 
 /*
  * landOpPlatAttach -- 1033/1033 (full word match, non-SDK vr4300 assembler, -O1 gas,
- * which is what the Makefile sets for build/src/code_80182090.c.o).
+ * which is what the Makefile sets for build/src/game/landload.c.o).
  *
  * The code is that of notes/nearmiss/func_80186420_1033of1033_INADMISSIBLE.c.
  * What is new is the ARGUMENT: the "inadmissible" ruling rested on the claim that a
@@ -1784,7 +1784,7 @@ s32 landOpPlatRow(s16 arg0, u8 **pp) {
  * Score:  nix-shell shell.nix --run "AS_OPT=-O1 SEGSCORE=1 tools/try_match.sh <this> landOpPlatAttach '-O2 -G0'"
  *   -> 1033/1033 FULL MATCH.  (NOTE: with SDK=1 the build is 1050 insns because SDK mode
  *      assembles the 0.5 double as real ldc1 etc.; SDK=1 is the wrong assembler for this TU --
- *      Makefile line for code_80182090 uses -march=vr4300, i.e. non-SDK.  Both the old 1027
+ *      Makefile line for landload.c uses -march=vr4300, i.e. non-SDK.  Both the old 1027
  *      file and this one go to 1050 under SDK=1, so that score is meaningless here.)
  */
 /*

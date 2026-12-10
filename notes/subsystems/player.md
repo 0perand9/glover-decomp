@@ -1,7 +1,7 @@
 # The player subsystem
 
-src/code_80133E60.c (the controllers, the demo recorder, the player's
-controls) and src/code_80165340.c (Glover: the record, the state machine,
+src/game/input.c (the controllers, the demo recorder, the player's
+controls) and src/game/player.c (Glover: the record, the state machine,
 damage and death, the catapult, the footprint, the thought bubble). The
 names are notes/names/player.tsv's; each row there has its evidence. Phase 2
 of the naming pass (notes/NAMING.md, notes/CALL_TREE.md).
@@ -16,7 +16,7 @@ of the naming pass (notes/NAMING.md, notes/CALL_TREE.md).
 | `gPlayer` (0x8028FBD8) | `Player` (0x5AC) | the player's own state: `stateLock`, `stateFrames`, `lastState`, `gait`, `inputLock`, `deathTimer`, `idleFrames`, `fallFrames`, `airJumpUsed`, `contactFrames`; five embedded actors (`unk030`, `probe` at +0x114 for the ledge and wall probes, three companions at +0x1F8/+0x2DC/+0x3C0); `catapult`, `ridden` (+`rideOffset`, `rideSphere`), `otherGlove`, the footprint (`footprint`, `footprintPos`, `footprintFrames`), `thought` (two sprites), `sfx[2]` |
 | `gPlayerStats[25]` (0x80290188) | s32 | `PSTAT_LIVES` 2, `PSTAT_HEALTH` 3, power-up timers 5..19 (which is which is not named yet: 9 makes the player bigger and faster, 10 faster with the "Blur" trail, 8 slower), `PSTAT_HURT_FRAMES` 21, `PSTAT_POTION` 22 / `PSTAT_CAST` 23 / 24 (the potion R casts) |
 | `gPlayerStateTable[45][45]` (0x801EEC44) | u8 | which state may follow which |
-| `gControlMode` (0x801EC740) | s32 | 0 the look-around view, 1 normal, 2 the ball-camera mode (code_8011AB30 hides the player and follows the ball). Almost every voluntary state change needs 1. |
+| `gControlMode` (0x801EC740) | s32 | 0 the look-around view, 1 normal, 2 the ball-camera mode (levplat.c hides the player and follows the ball). Almost every voluntary state change needs 1. |
 
 ## Life cycle
 
@@ -28,7 +28,7 @@ of the naming pass (notes/NAMING.md, notes/CALL_TREE.md).
   padRead's tail while D_801EC7F0 == 1).
 - Level load: func_8011C8F4 (flow) calls `playerInit(1)`: the glove's
   textures and constants, `gPlayer` zeroed, its actors rebuilt; level 0x28
-  makes the robot ("bot_foot_R" ...) in state 0x29. code_80179810 calls
+  makes the robot ("bot_foot_R" ...) in state 0x29. platform.c calls
   `playerInit(0)`; `playerRestoreGlove` too.
 - Each in-level frame (levelUpdate, "Main"), in this order:
   `playerControls` (pause request, the look-around view, the stick turned
@@ -88,7 +88,7 @@ Named states (include/structs.h `PLAYER_STATE_*`), with what shows it:
 | 36 | RIDE | entered by other files | `ridden` = gPlayerActor.unk2C, `playerRideUpdate` puts the player on its back, A makes it hop, Z `playerLetGoRide` |
 | 42 | LOCATE | B held with no ball to take | `playerThoughtBubble`; the bubble's widget points at the ball, or with unk564 at the nearest garib or flagged enemy |
 
-Not named yet (the bodies are read in code_80165340.c; what they are in the
+Not named yet (the bodies are read in player.c; what they are in the
 game is not shown well enough): 4/11 (B held then released with the ball:
 11 aims, the stick turning the heading; 4 lets the ball go with
 func_8017541C), 5/6 (the same with A; 6 shares 16's body and uses

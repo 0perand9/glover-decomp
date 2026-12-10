@@ -8,11 +8,11 @@
  * (15626, exactly the halfwords that follow), [1] the scale a ratio is
  * multiplied by to index it (125), and entry i is atan(i / 125) * 40000,
  * truncated (every entry, checked).
- * code_80147000's atanTableInit reads the two header words, and
+ * maths.c's atanTableInit reads the two header words, and
  * atanTable (atan) indexes the body at +4 and divides by 40000.0f;
  * nothing else reads it.
  *
- * Its own object for the reasons src/code_801D41D0.c gives: it starts on a
+ * Its own object for the reasons src/game/acostab.c gives: it starts on a
  * 16-byte boundary behind that table's padding, and the eight zero bytes
  * behind its last entry pad to the next object, the memory map at
  * 0x801E5840. No "$Revision:" pair. */
