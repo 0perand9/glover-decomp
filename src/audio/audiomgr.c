@@ -28,8 +28,6 @@
 
 #define TRUE 1
 #define FALSE 0
-#define OS_MESG_NOBLOCK 0
-#define OS_MESG_BLOCK 1
 
 /* The scheduler's messages (src/game/sched.c: retraceMsg 1, prenmiMsg 3),
  * the done message the audio task returns, and the sample's quit message. */

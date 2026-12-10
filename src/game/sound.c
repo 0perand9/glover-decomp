@@ -17,6 +17,7 @@
  */
 #include "common.h"
 #include "types.h"
+#include "PR/os_system.h"
 #include "actor.h"
 #include "anim.h"
 #include "assets.h"
@@ -56,8 +57,6 @@
  * radians-to-pan scale (written divided; the compiler folds it). */
 #define HALF_PI 1.570796327
 #define PAN_PER_RADIAN (255.0 / 3.141592654)
-/* osTvType */
-#define OS_TV_PAL 0
 
 /* This object's .bss, in the order include/sound.h declares it: the sound
  * registry, the music data, an unreferenced word, the bank, the song, a

@@ -48,11 +48,6 @@
 #define RDP_DONE_MSG  0x29C
 #define PRE_NMI_MSG   0x29D
 
-/* The SDK's event numbers (os.h). */
-#define OS_EVENT_SP     4
-#define OS_EVENT_DP     9
-#define OS_EVENT_PRENMI 14
-
 #define SCHED_RETRACE_MSG 1     /* Sched.retraceMsg: broadcast every third retrace */
 #define SCHED_PRENMI_MSG  3     /* Sched.prenmiMsg: broadcast on pre-NMI */
 #define SCHED_TIMER_MSG   10    /* schedTimerLoop's timer message */
