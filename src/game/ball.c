@@ -298,13 +298,13 @@ static f32 D_801F1AEC = 0.3f;
 static f32 gBallHoldHeight = 16.5f;
 static f32 gBallHoldStep = 6.0f;
 
-static s32 func_801B1B4C(Vec3f *arg0, Vec3f *arg1);
+static s32 func_801B1B4C(Vec3f *target, Vec3f *ahead);
 f32 sinf(f32 x);
 f32 cosf(f32 x);
 void powerUpStart(s16 arg0, s32 arg1);
 void pclBurst(Vec3f *arg0, s32 arg1, s32 arg2);
 void powerUpEnd(s32 arg0);
-static void ballShrink(f32 arg0, f32 arg1, f32 arg2);
+static void ballShrink(f32 pieceSpeed, f32 targetStep, f32 radiusStep);
 int sprintf(char *dst, const char *fmt, ...);
 s32 crcString(char *name);
 void quatToAxisAngle(Quat *dst, Quat *src);
@@ -433,13 +433,13 @@ void ballInit(void) {
     gBall.owner = NULL;
 }
 
-void func_801AEB0C(void *arg0) {
+void func_801AEB0C(void *frames) {
     s32 i;
 
     for (i = 0; i < 3; i++) {
         actorLink(&D_80297940[i]);
     }
-    gBallState.unk104 = arg0;
+    gBallState.unk104 = frames;
     gBallState.unk108 = 0.0f;
     gBall.col->unk18B = 4;
     *D_8029F438 = gTexRestart->pixels;
@@ -527,7 +527,7 @@ f32 sqrtf(f32 x);
  *    vector's address goes into a register and the component is an offset
  *    from it. That is what the ROM has, and include/maths.h has the
  *    macros and the other files that need them.
- *      . The speed clamp, VSCALE(&gBall.vel, MAX(0.9, lim / spd)),
+ *      . The speed clamp, VSCALE(&gBall.vel, MAX(0.9, maxSpeed / speed)),
  *        0x801B08FC..0x801B09D4. Per component the ROM divides afresh
  *        (div.s at 0x801B08FC, 0x801B0938, 0x801B0984), loads its own 0.9,
  *        loads the component by its own address (0x801B0954, 0x801B09A0) and
@@ -556,7 +556,7 @@ f32 sqrtf(f32 x);
  *    VEC_LEN on either side of the clamp is a choice (the sums written out
  *    are byte-identical); it is the spelling src/game/game.c uses for
  *    the same vector.
- *  - `lim` is a variable: the ROM loads the 0.6f once (0x801B08E8) and
+ *  - `maxSpeed` is a variable: the ROM loads the 0.6f once (0x801B08E8) and
  *    divides by it at three places behind joins, where cse cannot carry a
  *    constant. As a literal it is loaded three times and the pool has two
  *    more entries (2042 instructions).
@@ -584,10 +584,10 @@ f32 sqrtf(f32 x);
 void ballUpdate(void) {
     Vec3f v;
     Vec3f w;
-    Pcl *p;
+    Pcl *pcl;
     s32 i;
-    s32 n;
-    f32 f;
+    s32 mark;
+    f32 spread;
 
     if (D_801F1A90 != D_801F1A94) {
         D_801F1A90 += (D_801F1A94 - D_801F1A90) / 4.0f;
@@ -603,19 +603,19 @@ void ballUpdate(void) {
             v.x = 0.0f;
             v.y = -1.0f;
             v.z = 0.0f;
-            n = MAX(gBallState.hits - 1, 0);
-            vec3RotateQuat(&v, &v, &gBallHitMarks[n].orient);
+            mark = MAX(gBallState.hits - 1, 0);
+            vec3RotateQuat(&v, &v, &gBallHitMarks[mark].orient);
             v.x *= 4.0f;
             v.y *= 4.0f;
             v.z *= 4.0f;
             v.x += (f32)(randInt(0x65) - 0x32) / 50.0;
             v.y += (f32)(randInt(0x65) - 0x32) / 50.0;
             v.z += (f32)(randInt(0x65) - 0x32) / 50.0;
-            vec3AddScaled(&w, &gBallHitMarks[n].pos, &v, gBall.radius / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z));
-            p = pclSpawn(0x10, &w, &v, 0, 0);
-            if (p != NULL) {
-                p->spr.a = p->spr.anim.desc.alphaStart = gBallState.hitGrace * 3 + 0x3C;
-                p->spr.anim.desc.alphaEnd = 0;
+            vec3AddScaled(&w, &gBallHitMarks[mark].pos, &v, gBall.radius / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z));
+            pcl = pclSpawn(0x10, &w, &v, 0, 0);
+            if (pcl != NULL) {
+                pcl->spr.a = pcl->spr.anim.desc.alphaStart = gBallState.hitGrace * 3 + 0x3C;
+                pcl->spr.anim.desc.alphaEnd = 0;
             }
             vec3AccScaled(&gBall.vel, &v, -0.05f);
             if (gBall.beh->squashMax != 0.0f && gModeFrames % 3 == 0 && randInt(10) < 7) {
@@ -663,19 +663,19 @@ void ballUpdate(void) {
             w.x = 0.0f;
             w.y = 5.0f;
             w.z = 0.0f;
-            p = pclSpawn(0x15, &v, &w, 0, 0);
-            if (p != NULL) {
-                p->spr.anim.life = 0x14;
-                p->spr.anim.desc.life = 0x14;
-                p->life = 0x14;
-                p->act.timer = 0x14;
-                p->spr.r = sineWave(D_801F1AD8[0], gModeFrames, 0) * 26.0f + 230.0f;
-                p->spr.g = sineWave(D_801F1AD8[1], gModeFrames, 0) * 26.0f + 230.0f;
-                p->spr.b = sineWave(D_801F1AD8[2], gModeFrames, 0) * 26.0f + 230.0f;
-                p->act.flags &= ~0x800000;
-                p->act.damping = p->act.beh->damping = 0.8f;
-                p->spr.anim.desc.alphaEnd = 0;
-                p->spr.flags |= 1;
+            pcl = pclSpawn(0x15, &v, &w, 0, 0);
+            if (pcl != NULL) {
+                pcl->spr.anim.life = 0x14;
+                pcl->spr.anim.desc.life = 0x14;
+                pcl->life = 0x14;
+                pcl->act.timer = 0x14;
+                pcl->spr.r = sineWave(D_801F1AD8[0], gModeFrames, 0) * 26.0f + 230.0f;
+                pcl->spr.g = sineWave(D_801F1AD8[1], gModeFrames, 0) * 26.0f + 230.0f;
+                pcl->spr.b = sineWave(D_801F1AD8[2], gModeFrames, 0) * 26.0f + 230.0f;
+                pcl->act.flags &= ~0x800000;
+                pcl->act.damping = pcl->act.beh->damping = 0.8f;
+                pcl->spr.anim.desc.alphaEnd = 0;
+                pcl->spr.flags |= 1;
             }
         }
         if (gBallState.unk160 < 0) {
@@ -846,8 +846,8 @@ void ballUpdate(void) {
     gBall.shadow->size = gBall.col->spheres[0].unk18 * 0.85;
     if (gBallState.unk1A > 0) {
         if (gBallState.unk1A >= 0x32) {
-            f32 spd;
-            f32 lim;
+            f32 speed;
+            f32 maxSpeed;
 
             nmeReleaseBall();
             gBall.flags &= ~ACTOR_FLAG_GRAVITY;
@@ -861,10 +861,10 @@ void ballUpdate(void) {
             gBall.vel.x += v.x;
             gBall.vel.y += v.y;
             gBall.vel.z += v.z;
-            spd = VEC_LEN(&gBall.vel);
-            lim = 0.6f;
-            if (spd > lim) {
-                VSCALE(&gBall.vel, MAX(0.9, lim / spd));
+            speed = VEC_LEN(&gBall.vel);
+            maxSpeed = 0.6f;
+            if (speed > maxSpeed) {
+                VSCALE(&gBall.vel, MAX(0.9, maxSpeed / speed));
             }
             gBall.speed = VEC_LEN(&gBall.vel);
         } else {
@@ -886,10 +886,10 @@ void ballUpdate(void) {
         }
         gBall.flags &= ~(ACTOR_FLAG_GRAVITY | ACTOR_FLAG_HIT_ACTORS);
         if (gBall.beh->squashMax != 0.0f) {
-            p = pclSpawn(0x10, &gBall.pos, &gBall.vel, 0, 0);
-            if (p != NULL) {
-                p->spr.anim.desc.alphaEnd = 0;
-                vec3Negate(&p->act.vel);
+            pcl = pclSpawn(0x10, &gBall.pos, &gBall.vel, 0, 0);
+            if (pcl != NULL) {
+                pcl->spr.anim.desc.alphaEnd = 0;
+                vec3Negate(&pcl->act.vel);
             }
             if ((gBallState.lostTimer & 3) == 0) {
                 v.x = randInt(10) - 5;
@@ -897,10 +897,10 @@ void ballUpdate(void) {
                 v.z = randInt(10) - 5;
                 vec3Normalize(&v);
                 actorSquash(&gBall, &v, (f32)(randInt(4) + 4) / 10.0, 10.0f);
-                f = (0x50 - gBallState.lostTimer) * 10;
-                v.x = (randInt((u32)f) - f / 2.0f) / 15.0f;
-                v.z = (randInt((u32)f) - f / 2.0f) / 15.0f;
-                v.y = randInt((u32)f) / 50.0f;
+                spread = (0x50 - gBallState.lostTimer) * 10;
+                v.x = (randInt((u32)spread) - spread / 2.0f) / 15.0f;
+                v.z = (randInt((u32)spread) - spread / 2.0f) / 15.0f;
+                v.y = randInt((u32)spread) / 50.0f;
                 gBall.vel = v;
             }
         } else {
@@ -951,18 +951,18 @@ void ballDestroy(void) {
     }
 }
 
-/* arg0 is s32, not s16: the ROM stores $a0 straight into the s16 at
+/* frames is s32, not s16: the ROM stores $a0 straight into the s16 at
  * D_802900DC and into the s32 at gBallState with no sign extension between
  * them, and an s16 parameter assigned to an s32 costs the sll/sra pair.
  *
  * `__inline`, not static (the src/game/menu.c and src/game/game.c
  * pattern): ballDestroy above reaches it by `jal`, and ballShatter below
- * has this whole body open-coded with 30 for arg0 -- the s16 and the s32
+ * has this whole body open-coded with 30 for frames -- the s16 and the s32
  * store share one register, which two separate stores of the constant do not
  * give (the second reloads it, 137 -> 138 words). */
-__inline void ballSetLost(s32 arg0) {
-    gPlayer.unk504 = arg0;
-    gBallState.lostTimer = arg0;
+__inline void ballSetLost(s32 frames) {
+    gPlayer.unk504 = frames;
+    gBallState.lostTimer = frames;
     if (func_8015C4C8() == 1) {
         gPlayer.stateLock = 10;
         playerSetState(9);
@@ -981,46 +981,46 @@ __inline void ballSetLost(s32 arg0) {
  * sets the turn directly). When the actor is the one gBall is tied to
  * and is of kind 0x1C, gBall is also pushed along `dir`, upward by at
  * least 2. */
-void actorSquash(Actor *a, Vec3f *dir, f32 speed, f32 max) {
-    Quat q;
+void actorSquash(Actor *actor, Vec3f *dir, f32 speed, f32 max) {
+    Quat axis;
 
     if (speed >= 0.0f) {
-        speed *= a->beh->squashScale;
-        if (a->stats->squash.f == 0.0f || a->stats->squashFrame >= 4) {
-            if (gBall.owner == a && a->kind == 0x1C && gBallState.kind != 1) {
+        speed *= actor->beh->squashScale;
+        if (actor->stats->squash.f == 0.0f || actor->stats->squashFrame >= 4) {
+            if (gBall.owner == actor && actor->kind == 0x1C && gBallState.kind != 1) {
                 gBall.vel.x += speed * dir->x * 8.0f;
                 gBall.vel.y += MAX(2.0f, ABS(speed * dir->y * 8.0f));
                 gBall.vel.z += speed * dir->z * 8.0f;
             }
         }
         speed = MIN(speed, max);
-        if (speed < ABS(a->stats->squash.f)) {
+        if (speed < ABS(actor->stats->squash.f)) {
             return;
         }
-        if (a->beh->squashFreq > 0.0f) {
-            a->stats->stretchXZ = speed + 1.0f;
-            a->stats->stretchY = 1.0f - speed;
+        if (actor->beh->squashFreq > 0.0f) {
+            actor->stats->stretchXZ = speed + 1.0f;
+            actor->stats->stretchY = 1.0f - speed;
         }
-        a->stats->squashFrame = 0;
+        actor->stats->squashFrame = 0;
     } else {
-        a->stats->stretchXZ = max;
+        actor->stats->stretchXZ = max;
         speed = -speed;
-        a->stats->stretchY = speed;
-        a->stats->squashFrame = -1;
+        actor->stats->stretchY = speed;
+        actor->stats->squashFrame = -1;
     }
-    vecXZPerp(&q.xyz, dir);
-    q.w = acosTable(dir->y);
-    vec3Normalize(&q.xyz);
-    axisAngleToQuat(&a->stats->squashRot, &q);
-    a->stats->squash.f = speed;
+    vecXZPerp(&axis.xyz, dir);
+    axis.w = acosTable(dir->y);
+    vec3Normalize(&axis.xyz);
+    axisAngleToQuat(&actor->stats->squashRot, &axis);
+    actor->stats->squash.f = speed;
 }
 
-void ballRelease(s16 arg0) {
+void ballRelease(s16 ownerFrames) {
     gBall.vel = D_801ED3C4;
     gBallState.state = BALL_STATE_FREE;
     gBallState.holder = 0;
     gBallState.holdOffset = D_801ED3C4;
-    gBallState.ownerTimer = arg0;
+    gBallState.ownerTimer = ownerFrames;
     gBall.flags = gBall.flags | gBall.beh->flags;
 }
 
@@ -1096,7 +1096,7 @@ f32 func_801B150C(void) {
  * vecXZDist between them under 0.8 of the collision unk058[0].unk18, and the
  * height difference under unk30 + unk058[0].unk18 + 5 (+3 more when unk09 is set). */
 s32 ballPlayerOnTop(void) {
-    f32 r;
+    f32 reach;
     f32 dy;
 
     if (gBallState.growth != 0.0f && gPlayerActor.stats->state == PLAYER_STATE_POUND) {
@@ -1139,12 +1139,12 @@ s32 ballPlayerOnTop(void) {
         && gPlayerActor.pos.y - gPlayerActor.radius - gPlayerActor.vel.y > gBall.pos.y) {
         return 1;
     }
-    r = gPlayerActor.radius + gBall.col->spheres[0].unk18 + 5.0;
+    reach = gPlayerActor.radius + gBall.col->spheres[0].unk18 + 5.0;
     dy = gPlayerActor.pos.y - gBall.pos.y;
     if (gBall.stats->unk09 != 0) {
-        r += 3.0;
+        reach += 3.0;
     }
-    if (ABS(dy) < r) {
+    if (ABS(dy) < reach) {
         return 1;
     }
     return 0;
@@ -1165,55 +1165,55 @@ s32 ballPlayerOnTop(void) {
  * in the comparison: written inline, the comparand's load outranks the sum
  * in local-alloc and the two trade $f0/$f2 (194/200). */
 void func_801B182C(void) {
-    Vec3f d;
-    Vec3f a;
-    Vec3f b;
-    Vec3f c;
-    s32 v;
-    s32 hit;
-    f32 t;
+    Vec3f step;
+    Vec3f target;
+    Vec3f ahead;
+    Vec3f toAhead;
+    s32 aligned;
+    s32 snap;
+    f32 ease;
     f32 dot;
 
-    hit = 0;
-    v = func_801B1B4C(&a, &b);
+    snap = 0;
+    aligned = func_801B1B4C(&target, &ahead);
     gPlayerActor.vel.y = 0.0f;
     if ((D_80290300.flags & 0x2000) || gPlayer.catapult != NULL) {
-        gPlayerActor.pos = a;
+        gPlayerActor.pos = target;
         return;
     }
-    c.x = b.x - gPlayerActor.pos.x;
-    c.y = b.y - gPlayerActor.pos.y;
-    c.z = b.z - gPlayerActor.pos.z;
-    if (v != 0) {
-        dot = c.x * gBall.vel.x + c.z * gBall.vel.z;
+    toAhead.x = ahead.x - gPlayerActor.pos.x;
+    toAhead.y = ahead.y - gPlayerActor.pos.y;
+    toAhead.z = ahead.z - gPlayerActor.pos.z;
+    if (aligned != 0) {
+        dot = toAhead.x * gBall.vel.x + toAhead.z * gBall.vel.z;
         if (dot < gPlayerActor.vel.y) {
-            hit = 1;
+            snap = 1;
             D_801F1AEC = 1.0f;
         }
     } else {
-        dot = c.x * gBall.vel.x + c.z * gBall.vel.z;
+        dot = toAhead.x * gBall.vel.x + toAhead.z * gBall.vel.z;
         if (dot > gPlayerActor.vel.y) {
-            hit = 1;
+            snap = 1;
             D_801F1AEC = 1.0f;
         }
     }
-    if (hit == 0) {
+    if (snap == 0) {
         D_801F1AEC = MIN(gPads[gPadPort].stickMag / 100.0f / 2.0f, 1.0f);
     }
     D_801F1AE8 += (D_801F1AEC - D_801F1AE8) / 4.0f;
-    t = D_801F1AE8 < 0.3 ? 0.3f : D_801F1AE8;
+    ease = D_801F1AE8 < 0.3 ? 0.3f : D_801F1AE8;
     if (gPads[gPadPort].stickMag != 0.0f) {
-        D_801F1AEC = t = D_801F1AE8 = 1.0f;
+        D_801F1AEC = ease = D_801F1AE8 = 1.0f;
     }
-    d.x = a.x - gPlayerActor.pos.x;
-    d.y = a.y - gPlayerActor.pos.y;
-    d.z = a.z - gPlayerActor.pos.z;
-    d.x *= t;
-    d.y *= t;
-    d.z *= t;
-    gPlayerActor.pos.x += d.x;
-    gPlayerActor.pos.y += d.y;
-    gPlayerActor.pos.z += d.z;
+    step.x = target.x - gPlayerActor.pos.x;
+    step.y = target.y - gPlayerActor.pos.y;
+    step.z = target.z - gPlayerActor.pos.z;
+    step.x *= ease;
+    step.y *= ease;
+    step.z *= ease;
+    gPlayerActor.pos.x += step.x;
+    gPlayerActor.pos.y += step.y;
+    gPlayerActor.pos.z += step.z;
     if (gPlayerActor.stats->state == PLAYER_STATE_BALL && gBall.col->unk188 == 0
         && gPlayerActor.pos.y < gBall.pos.y && gBallState.kind != 4) {
         gPlayerActor.pos.y = gBall.pos.y;
@@ -1241,45 +1241,45 @@ void func_801B182C(void) {
  * the multiply in both arms". */
 f32 atan2Table(f32 x, f32 z);
 
-static s32 func_801B1B4C(Vec3f *arg0, Vec3f *arg1) {
-    Vec3f v;
-    Vec3f w;
+static s32 func_801B1B4C(Vec3f *target, Vec3f *ahead) {
+    Vec3f off;
+    Vec3f offAhead;
     f32 dx;
     f32 dz;
-    f32 ang;
+    f32 heading;
 
-    v.x = 0.0f;
-    v.y = 0.0f;
-    v.z = MAX(-5.0, gBall.col->spheres[0].unk18 - 9.0) / (0.05 * 0.05) * gPlayerSizeScale * MIN(0.05, gPlayerActor.scale.x);
+    off.x = 0.0f;
+    off.y = 0.0f;
+    off.z = MAX(-5.0, gBall.col->spheres[0].unk18 - 9.0) / (0.05 * 0.05) * gPlayerSizeScale * MIN(0.05, gPlayerActor.scale.x);
     if (gPlayerStats[9] != 0) {
         if (gBall.col->spheres[0].unk18 < 9.0) {
-            v.y = 9.0 - gBall.col->spheres[0].unk18;
+            off.y = 9.0 - gBall.col->spheres[0].unk18;
         }
-        v.z -= 2.0f;
+        off.z -= 2.0f;
     }
-    vec3RotateAxis(&v, &v, -gPlayerActor.rot.x, 0);
-    w = v;
-    vec3RotateY(&v, &v, angleWrap(gPlayerActor.rot.y + 3.141592654));
-    arg0->x = gBall.pos.x + v.x;
-    arg0->y = gBall.pos.y + v.y;
-    arg0->z = gBall.pos.z + v.z;
+    vec3RotateAxis(&off, &off, -gPlayerActor.rot.x, 0);
+    offAhead = off;
+    vec3RotateY(&off, &off, angleWrap(gPlayerActor.rot.y + 3.141592654));
+    target->x = gBall.pos.x + off.x;
+    target->y = gBall.pos.y + off.y;
+    target->z = gBall.pos.z + off.z;
     dx = gBall.pos.x - gBall.prevPos.x;
     dz = gBall.pos.z - gBall.prevPos.z;
-    ang = angleWrap(atan2Table(dx, dz));
-    vec3RotateY(&w, &w, ang);
-    arg1->x = gBall.pos.x + w.x;
-    arg1->y = gBall.pos.y + w.y;
-    arg1->z = gBall.pos.z + w.z;
-    if ((dx == 0.0f && dz == 0.0f) || angleDist(ang, gPlayerActor.rot.y) < 1.0f) {
+    heading = angleWrap(atan2Table(dx, dz));
+    vec3RotateY(&offAhead, &offAhead, heading);
+    ahead->x = gBall.pos.x + offAhead.x;
+    ahead->y = gBall.pos.y + offAhead.y;
+    ahead->z = gBall.pos.z + offAhead.z;
+    if ((dx == 0.0f && dz == 0.0f) || angleDist(heading, gPlayerActor.rot.y) < 1.0f) {
         return 1;
     }
     return 0;
 }
 
 void func_801B1E48(void) {
-    Vec3f sp10;
+    Vec3f ahead;
 
-    func_801B1B4C(&gPlayerActor.pos, &sp10);
+    func_801B1B4C(&gPlayerActor.pos, &ahead);
 }
 
 /* The ball while the player carries it: by the player's animation
@@ -1426,38 +1426,38 @@ void ballCarry(void) {
  * in the cosf call's delay slot, before cosf has returned, so it cannot be
  * later than the x store. */
 void func_801B2A1C(void) {
-    Quat sp10;
-    Quat sp20;
+    Quat pitchAxis;
+    Quat turn;
 
     D_801ED3E0.w = D_80290300.unk054 - gPlayer.unk520.y;
-    axisAngleToQuat(&sp20, &D_801ED3E0);
-    quatMul(&D_8029FA14, &sp20, &D_8029FA14);
-    sp10.xyz.z = -sinf(D_80290300.unk054);
-    sp10.xyz.x = cosf(D_80290300.unk054);
-    sp10.xyz.y = 0.0f;
-    sp10.w = D_80290300.unk050 - gPlayer.unk520.x;
-    axisAngleToQuat(&sp20, &sp10);
-    quatMul(&D_8029FA14, &sp20, &D_8029FA14);
+    axisAngleToQuat(&turn, &D_801ED3E0);
+    quatMul(&D_8029FA14, &turn, &D_8029FA14);
+    pitchAxis.xyz.z = -sinf(D_80290300.unk054);
+    pitchAxis.xyz.x = cosf(D_80290300.unk054);
+    pitchAxis.xyz.y = 0.0f;
+    pitchAxis.w = D_80290300.unk050 - gPlayer.unk520.x;
+    axisAngleToQuat(&turn, &pitchAxis);
+    quatMul(&D_8029FA14, &turn, &D_8029FA14);
 }
 
 /* ret is a real variable rather than two "return" constants: the ROM keeps it
  * in $a1 across the whole function and copies it to $v0 at both exits, which
  * "return 0"/"return 1" does not produce. */
 s32 func_801B2AF0(void) {
-    s16 t;
+    s16 state;
     s32 ret;
 
     ret = 0;
     if (D_801EFCFC == 0) {
-        t = D_80290300.unk0AC->unk04;
-        if (t == 3 || t == 5 || t == 14 || t == 15) {
+        state = D_80290300.unk0AC->unk04;
+        if (state == 3 || state == 5 || state == 14 || state == 15) {
             ret = 1;
         }
     }
     return ret;
 }
 
-void actorTopPlane(Actor *o, Plane **best, s32 *bestIdx);
+void actorTopPlane(Actor *actor, Plane **best, s32 *bestIdx);
 void quatSlerp(Quat *from, Quat *to, f32 t, Quat *res);
 
 /* The ball's spin from its motion (dx, dz). A rolling ball (flag 0x4000)
@@ -1533,108 +1533,108 @@ void quatSlerp(Quat *from, Quat *to, f32 t, Quat *res);
  *  - the multiply in the `beql`'s slot at 0x801B2BBC is hoisted by
  *    fixup_asm's pass 0b (the rule that is in the tool).
  */
-void actorRoll(Actor *a, f32 dx, f32 dz) {
-    Vec3f d;
-    Vec3f t;
-    Quat q;
-    Quat qa;
-    Quat qb;
+void actorRoll(Actor *actor, f32 dx, f32 dz) {
+    Vec3f move;
+    Vec3f platMove;
+    Quat spin;
+    Quat from;
+    Quat to;
     Plane *plane;
     s32 idx;
     Plat *plat;
     f32 len;
     f32 k;
-    f32 m;
+    f32 slow;
 
     plane = NULL;
-    if (a->radius == 0.0f) {
+    if (actor->radius == 0.0f) {
         return;
     }
-    if (a->flags & ACTOR_FLAG_SPIN) {
-        if (a->col->planes[0] != NULL) {
-            actorTopPlane(a, &plane, &idx);
+    if (actor->flags & ACTOR_FLAG_SPIN) {
+        if (actor->col->planes[0] != NULL) {
+            actorTopPlane(actor, &plane, &idx);
             if (plane->n.y <= 0.0f) {
-                k = a->vel.x * plane->n.x + a->vel.y * plane->n.y + a->vel.z * plane->n.z;
+                k = actor->vel.x * plane->n.x + actor->vel.y * plane->n.y + actor->vel.z * plane->n.z;
                 if (k >= 0.0f) {
                     if (k >= 0.0f) {       /* RULING NEEDED: the repeated test, see above */
                         return;
                     }
                 }
             }
-            if (a->col->unk054[idx] == 0) {
-                plat = a->col->plats[2];
+            if (actor->col->unk054[idx] == 0) {
+                plat = actor->col->plats[2];
             } else {
-                plat = a->col->plats[0];
+                plat = actor->col->plats[0];
             }
             if (dx == 0.0f && dz == 0.0f) {
-                if (a->col != NULL && a->col->plats[1] != NULL && (a->col->plats[1]->flags & 0x200)) {
-                    d.x = a->pos.x - a->unk4C.x;
-                    d.y = a->pos.y - a->unk4C.y;
-                    d.z = a->pos.z - a->unk4C.z;
+                if (actor->col != NULL && actor->col->plats[1] != NULL && (actor->col->plats[1]->flags & 0x200)) {
+                    move.x = actor->pos.x - actor->unk4C.x;
+                    move.y = actor->pos.y - actor->unk4C.y;
+                    move.z = actor->pos.z - actor->unk4C.z;
                 } else {
-                    d.x = a->pos.x - a->prevPos.x;
-                    d.y = a->pos.y - a->prevPos.y;
-                    d.z = a->pos.z - a->prevPos.z;
+                    move.x = actor->pos.x - actor->prevPos.x;
+                    move.y = actor->pos.y - actor->prevPos.y;
+                    move.z = actor->pos.z - actor->prevPos.z;
                 }
             } else {
-                d.x = dx;
-                d.y = 0.0f;
-                d.z = dz;
+                move.x = dx;
+                move.y = 0.0f;
+                move.z = dz;
             }
             if (plat != NULL && (plat->flags & 0x200) && plat->unk68 == 0.0f) {
                 if (plat->spin != NULL) {
-                    vec3RotateQuat(&t, &plat->unk5C, &plat->act.orient);
-                    d.x -= t.x;
-                    d.y -= t.y;
-                    d.z -= t.z;
+                    vec3RotateQuat(&platMove, &plat->unk5C, &plat->act.orient);
+                    move.x -= platMove.x;
+                    move.y -= platMove.y;
+                    move.z -= platMove.z;
                 } else {
-                    d.x -= plat->unk5C.x;
-                    d.y -= plat->unk5C.y;
-                    d.z -= plat->unk5C.z;
+                    move.x -= plat->unk5C.x;
+                    move.y -= plat->unk5C.y;
+                    move.z -= plat->unk5C.z;
                 }
             }
-            k = d.x * plane->n.x + d.y * plane->n.y + d.z * plane->n.z;
-            len = sqrtf(MAX(0.0f, d.x * d.x + d.y * d.y + d.z * d.z - k * k));
+            k = move.x * plane->n.x + move.y * plane->n.y + move.z * plane->n.z;
+            len = sqrtf(MAX(0.0f, move.x * move.x + move.y * move.y + move.z * move.z - k * k));
             if (len != 0.0f) {
-                d.x *= 1.0f / len;
-                d.y *= 1.0f / len;
-                d.z *= 1.0f / len;
+                move.x *= 1.0f / len;
+                move.y *= 1.0f / len;
+                move.z *= 1.0f / len;
                 k = gSurfTypes[plane->surf].slip / 3.0f;
-                m = 1.0f;
-                m /= MAX(1.0f, k);
-                len *= m;
-                vec3Cross(&q.xyz, &plane->n, &d);
-                q.w = len / a->radius;
+                slow = 1.0f;
+                slow /= MAX(1.0f, k);
+                len *= slow;
+                vec3Cross(&spin.xyz, &plane->n, &move);
+                spin.w = len / actor->radius;
             } else {
-                q.w = q.xyz.x = q.xyz.y = q.xyz.z = 0.0f;
+                spin.w = spin.xyz.x = spin.xyz.y = spin.xyz.z = 0.0f;
             }
-            m = 1.0f;
-            m /= MAX(1.0f, (gSurfTypes[plane->surf].slip - 1.0f) * 3.0f);
-            if (m == 1.0f) {
-                a->spin = q;
+            slow = 1.0f;
+            slow /= MAX(1.0f, (gSurfTypes[plane->surf].slip - 1.0f) * 3.0f);
+            if (slow == 1.0f) {
+                actor->spin = spin;
                 return;
             }
-            axisAngleToQuat(&qb, &q);
-            axisAngleToQuat(&qa, &a->spin);
-            quatSlerp(&qa, &qb, m, &q);
-            if (len == 0.0f && q.w >= 0.999) {
-                q = D_801ED3D0;
+            axisAngleToQuat(&to, &spin);
+            axisAngleToQuat(&from, &actor->spin);
+            quatSlerp(&from, &to, slow, &spin);
+            if (len == 0.0f && spin.w >= 0.999) {
+                spin = D_801ED3D0;
             }
-            quatToAxisAngle(&a->spin, &q);
+            quatToAxisAngle(&actor->spin, &spin);
         } else {
             len = sqrtf(dx * dx + dz * dz);
-            a->spin.w = len / a->radius;
+            actor->spin.w = len / actor->radius;
             if (len != 0.0f) {
-                a->spin.xyz.x = dz / len;
-                a->spin.xyz.y = 0.0f;
-                a->spin.xyz.z = -dx / len;
+                actor->spin.xyz.x = dz / len;
+                actor->spin.xyz.y = 0.0f;
+                actor->spin.xyz.z = -dx / len;
             }
         }
     } else {
         len = sqrtf(dx * dx + dz * dz);
-        a->rot.x = angleWrap(a->rot.x + len / a->radius);
-        if (len > 0.1 || (a == &gBall && gPlayerActor.stats->state == PLAYER_STATE_ON_BALL && len != 0.0f)) {
-            a->targetRot.y = angleWrap(atan2Table(dz, -dx) + 4.712388981);
+        actor->rot.x = angleWrap(actor->rot.x + len / actor->radius);
+        if (len > 0.1 || (actor == &gBall && gPlayerActor.stats->state == PLAYER_STATE_ON_BALL && len != 0.0f)) {
+            actor->targetRot.y = angleWrap(atan2Table(dz, -dx) + 4.712388981);
         }
     }
 }
@@ -1643,42 +1643,42 @@ void actorRoll(Actor *a, f32 dx, f32 dz) {
  * by a spinning platform's angle) less its own last move, scaled down on soft
  * surfaces.  The divisor is clamped to at least 1 per use: the ROM tests
  * f < 1.0 twice and divides on the false arm each time. */
-void actorRollWithPlatform(Actor *a) {
-    Plat *p = a->col->plats[0];
+void actorRollWithPlatform(Actor *actor) {
+    Plat *plat = actor->col->plats[0];
     f32 x;
     f32 z;
     f32 ang;
     f32 vx;
     f32 vz;
 
-    if ((a->flags & ACTOR_FLAG_SPIN) && a->col->planes[0] != NULL) {
-        actorRoll(a, 0.0f, 0.0f);
+    if ((actor->flags & ACTOR_FLAG_SPIN) && actor->col->planes[0] != NULL) {
+        actorRoll(actor, 0.0f, 0.0f);
         return;
     }
-    if (p != NULL && (p->flags & 0x200) && p->unk68 == 0.0f) {
-        if (p->spin != NULL) {
-            ang = -p->spin->angle.y;
-            vx = -p->unk5C.x;
-            vz = -p->unk5C.z;
+    if (plat != NULL && (plat->flags & 0x200) && plat->unk68 == 0.0f) {
+        if (plat->spin != NULL) {
+            ang = -plat->spin->angle.y;
+            vx = -plat->unk5C.x;
+            vz = -plat->unk5C.z;
             x = cosf(ang) * vx - sinf(ang) * vz;
             z = cosf(ang) * vz + sinf(ang) * vx;
         } else {
-            x = -p->unk5C.x;
-            z = -p->unk5C.z;
+            x = -plat->unk5C.x;
+            z = -plat->unk5C.z;
         }
-        x -= a->prevPos.x - a->pos.x;
-        z -= a->prevPos.z - a->pos.z;
+        x -= actor->prevPos.x - actor->pos.x;
+        z -= actor->prevPos.z - actor->pos.z;
     } else {
-        x = a->pos.x - a->prevPos.x;
-        z = a->pos.z - a->prevPos.z;
+        x = actor->pos.x - actor->prevPos.x;
+        z = actor->pos.z - actor->prevPos.z;
     }
-    if (a->col->planes[0] != NULL && gSurfTypes[a->col->planes[0]->surf].slip > 1.0f) {
-        f32 f = gSurfTypes[a->col->planes[0]->surf].slip / 2.0f;
+    if (actor->col->planes[0] != NULL && gSurfTypes[actor->col->planes[0]->surf].slip > 1.0f) {
+        f32 f = gSurfTypes[actor->col->planes[0]->surf].slip / 2.0f;
 
         x /= (f < 1.0f) ? 1.0f : f;
         z /= (f < 1.0f) ? 1.0f : f;
     }
-    actorRoll(a, x, z);
+    actorRoll(actor, x, z);
 }
 
 /* Picks, of the (up to) four planes the actor touches, the one whose normal
@@ -1687,17 +1687,17 @@ void actorRollWithPlatform(Actor *a) {
  * lwc1 come out in the other order and the fcmp operands swap, 23/26.
  * It used to take views of its own (`ScreenSpr`, `Cand`) of the actor and the
  * plane; the same bytes off Actor.unkD8 and the plane's normal. */
-void actorTopPlane(Actor *o, Plane **best, s32 *bestIdx) {
+void actorTopPlane(Actor *actor, Plane **best, s32 *bestIdx) {
     s32 i;
 
-    *best = o->col->planes[0];
+    *best = actor->col->planes[0];
     *bestIdx = 0;
     for (i = 1; i < 4; i++) {
-        Plane *c = o->col->planes[i];
+        Plane *plane = actor->col->planes[i];
 
-        if (c != NULL) {
-            if (c->n.y > (*best)->n.y) {
-                *best = c;
+        if (plane != NULL) {
+            if (plane->n.y > (*best)->n.y) {
+                *best = plane;
                 *bestIdx = i;
             }
         }
@@ -1743,18 +1743,18 @@ void ballShatter(void) {
  * 2pi/n from pi with a little jitter, and is scaled by `speed`.  The mode-6
  * test is inverted against intuition but is the ROM's: the non-player case
  * and mode 6 both get 100. */
-void actorThrowPieces(Actor *a, struct ActSkel *model, s32 n, f32 speed) {
+void actorThrowPieces(Actor *actor, struct ActSkel *model, s32 n, f32 speed) {
     s32 i;
     f32 step;
     f32 ang;
-    Pcl *p;
+    Pcl *pcl;
     Vec3f dir;
     Vec3f pos;
 
     step = 6.283185308 / n;
     ang = 3.1415927f;
     for (i = 0; i < n; i++) {
-        pos = a->pos;
+        pos = actor->pos;
         dir.x = 0.0f;
         dir.y = randInt(8) + 10;
         dir.z = randInt(6) + 5;
@@ -1763,22 +1763,22 @@ void actorThrowPieces(Actor *a, struct ActSkel *model, s32 n, f32 speed) {
         dir.z *= 0.7;
         vec3RotateY(&dir, &dir, ang + (randInt(11) - 5) / 20.0f);
         ang += step;
-        p = pclSpawn(4, &pos, &dir, 0, 0);
-        if (p != NULL) {
-            p->act.model = model;
-            p->act.timer = p->life -= 4;
-            p->act.damping = 0.92f;
-            p->act.flags = (p->act.flags | 0x12000) & ~ACTOR_FLAG_HIT_WORLD;
-            p->act.scale.x *= (randInt(6) + 6) / 35.0f * speed;
-            p->act.scale.y *= (randInt(6) + 6) / 35.0f * speed;
-            p->act.scale.z *= (randInt(6) + 6) / 35.0f * speed;
-            if (a == &gBall && gBallState.kind != 6) {
-                p->act.alpha = 0xFF;
+        pcl = pclSpawn(4, &pos, &dir, 0, 0);
+        if (pcl != NULL) {
+            pcl->act.model = model;
+            pcl->act.timer = pcl->life -= 4;
+            pcl->act.damping = 0.92f;
+            pcl->act.flags = (pcl->act.flags | 0x12000) & ~ACTOR_FLAG_HIT_WORLD;
+            pcl->act.scale.x *= (randInt(6) + 6) / 35.0f * speed;
+            pcl->act.scale.y *= (randInt(6) + 6) / 35.0f * speed;
+            pcl->act.scale.z *= (randInt(6) + 6) / 35.0f * speed;
+            if (actor == &gBall && gBallState.kind != 6) {
+                pcl->act.alpha = 0xFF;
             } else {
-                p->act.alpha = 100;
+                pcl->act.alpha = 100;
             }
-            p->act.rotVel[0] = randInt(10) / 5.0f;
-            p->act.rotVel[1] = randInt(10) / 5.0f;
+            pcl->act.rotVel[0] = randInt(10) / 5.0f;
+            pcl->act.rotVel[1] = randInt(10) / 5.0f;
         }
     }
 }
@@ -1791,19 +1791,19 @@ void actorThrowPieces(Actor *a, struct ActSkel *model, s32 n, f32 speed) {
  * and reorg annuls the "v = 15" into a beql instead: 17/44 flat, 24/44 LCS.
  * With the ternary the target address is expanded before the COND_EXPR and
  * the whole function matches. */
-void func_801B392C(s32 arg0) {
+void func_801B392C(s32 tex) {
     s32 j;
     s32 i;
 
     for (j = 0; j < 16; j++) {
         for (i = 0; i < 16; i++) {
-            s32 k = i * 16 + j;
-            s32 v;
+            s32 px = i * 16 + j;
+            s32 shade;
 
-            ((u8 *)gBallTextures[arg0]->pixels)[k] = ((u8 *)gBallTextures[arg0]->pixels)[k] & 0xF;
-            v = (((u8 *)gBallTextures[gBallState.kind]->pixels)[k] & 0xF) + 1;
-            ((u8 *)gBallTextures[arg0]->pixels)[k] =
-                ((u8 *)gBallTextures[arg0]->pixels)[k] + ((v < 16 ? v : 15) << 4);
+            ((u8 *)gBallTextures[tex]->pixels)[px] = ((u8 *)gBallTextures[tex]->pixels)[px] & 0xF;
+            shade = (((u8 *)gBallTextures[gBallState.kind]->pixels)[px] & 0xF) + 1;
+            ((u8 *)gBallTextures[tex]->pixels)[px] =
+                ((u8 *)gBallTextures[tex]->pixels)[px] + ((shade < 16 ? shade : 15) << 4);
         }
     }
 }
@@ -1813,33 +1813,33 @@ void func_801B392C(s32 arg0) {
  * The 0.99 test branches straight to the blend loop and the 2.0 test guards
  * only the copy loop. The blend is assigned back into `c0`: the ROM keeps the
  * result in the register that held the first pixel. */
-void ballBlendPalette(s32 arg0, s32 arg1, f32 arg2) {
+void ballBlendPalette(s32 dst, s32 src, f32 t) {
     s32 i;
     s32 j;
 
     for (i = 0; i < 16; i++) {
-        if (arg2 >= 0.99) {
-            if (arg2 <= 2.0f) {
+        if (t >= 0.99) {
+            if (t <= 2.0f) {
                 for (j = 1; j < 16; j++) {
-                    ((u16 *)gBallTextures[arg0]->palette)[j * 16 + i] = ((u16 *)gBallTextures[arg0]->palette)[i];
+                    ((u16 *)gBallTextures[dst]->palette)[j * 16 + i] = ((u16 *)gBallTextures[dst]->palette)[i];
                 }
             }
         } else {
             for (j = 1; j < 16; j++) {
-                u16 c0 = ((u16 *)gBallTextures[arg0]->palette)[i];
-                u16 c1 = ((u16 *)gBallTextures[arg1]->palette)[j - 1];
-                f32 r = (c0 >> 11) * arg2 + (c1 >> 11) * (1.0f - arg2);
-                f32 g = ((c0 & 0x7C0) >> 6) * arg2 + ((c1 & 0x7C0) >> 6) * (1.0f - arg2);
-                f32 b = ((c0 & 0x3E) >> 1) * arg2 + ((c1 & 0x3E) >> 1) * (1.0f - arg2);
+                u16 c0 = ((u16 *)gBallTextures[dst]->palette)[i];
+                u16 c1 = ((u16 *)gBallTextures[src]->palette)[j - 1];
+                f32 r = (c0 >> 11) * t + (c1 >> 11) * (1.0f - t);
+                f32 g = ((c0 & 0x7C0) >> 6) * t + ((c1 & 0x7C0) >> 6) * (1.0f - t);
+                f32 b = ((c0 & 0x3E) >> 1) * t + ((c1 & 0x3E) >> 1) * (1.0f - t);
 
                 c0 = (((s32)r << 11) + ((s32)g << 6) + ((s32)b << 1)) | 1;
-                ((u16 *)gBallTextures[arg0]->palette)[j * 16 + i] = c0;
+                ((u16 *)gBallTextures[dst]->palette)[j * 16 + i] = c0;
             }
         }
     }
 }
 
-/* Runs the swap when exactly one of arg0 and the current mode is 6.  `old` is
+/* Runs the swap when exactly one of kind and the current mode is 6.  `old` is
  * s32, not s8: the ROM's `lb` already sign-extends and stores the result
  * straight into the s32 at 0x8029F588 (unk120), whereas an s8 local costs an lbu plus
  * an sll/sra pair to widen it again.
@@ -1853,20 +1853,20 @@ void ballBlendPalette(s32 arg0, s32 arg1, f32 arg2) {
  * The new mode goes to ballBlendPalette as gBallKind, read back after the
  * store, as ballUpdate passes it at both its calls: the ROM narrows it at
  * the call (sll/sra 24 at 0x801B3C68), and ballBlendPalette takes ints. */
-void ballSetKind(s32 arg0) {
+void ballSetKind(s32 kind) {
     s32 i;
     s32 old;
 
-    if ((arg0 == 6 && gBallKind != arg0) || (gBallKind == 6 && arg0 != 6)) {
-        struct ActSkel *t = D_8029F5CC;
+    if ((kind == 6 && gBallKind != kind) || (gBallKind == 6 && kind != 6)) {
+        struct ActSkel *model = D_8029F5CC;
 
         D_8029F5CC = gBall.model;
-        gBall.model = t;
+        gBall.model = model;
         actorUnlink(&gBall);
         actorLink(&gBall);
     }
     for (i = 1; i < 7; i++) {
-        if (i != arg0) {
+        if (i != kind) {
             /* the fifteen words from gPlayerStats[5] (bullet.c's
              * gloverAddEffectTime walks them), entries 7..12 here */
             gPlayerStats[i + 11] = 0;
@@ -1874,7 +1874,7 @@ void ballSetKind(s32 arg0) {
     }
     old = gBallKind;
     gBallState.lookFrames = 0;
-    gBallKind = arg0;
+    gBallKind = kind;
     gBallState.prevKind = old;
     ballBlendPalette(gBallKind, old, 0);
 }
@@ -1925,11 +1925,11 @@ void ballPlaceHitMarks(void) {
  *  - the compare is written cursor-first (unk058[0].unk18 > rank+0.7); the other order
  *    swaps the two cvt.d.s operands and the c.lt.d register pair.
  *
- * ARGUMENTS.  (f32 arg0, f32 arg1, f32 arg2): arg0/arg1 arrive in $f12/$f14 as
- * the first two FP args, and arg2 -- the third FP arg -- has no FP arg register
+ * ARGUMENTS.  (f32 pieceSpeed, f32 targetStep, f32 radiusStep): pieceSpeed/targetStep arrive in $f12/$f14 as
+ * the first two FP args, and radiusStep -- the third FP arg -- has no FP arg register
  * left under o32 so it comes in the GPR $a2 and is moved into $f22 with mtc1.
- * arg1 and arg2 are live across the actorThrowPieces call, which is why cc1 holds
- * them in the callee-saved $f20/$f22; arg0 is only forwarded to the call (as
+ * targetStep and radiusStep are live across the actorThrowPieces call, which is why cc1 holds
+ * them in the callee-saved $f20/$f22; pieceSpeed is only forwarded to the call (as
  * $a3 via mfc1) so it never needs saving.
  *
  * THE 0.7 IS A DOUBLE.  The first comparison is done in double precision: the
@@ -1940,12 +1940,12 @@ void ballPlaceHitMarks(void) {
  *
  * The second comparison is single precision (c.le.s): the per-mode threshold is
  * compared against the cursor's own unk058[0].unk1C with no conversion. */
-static void ballShrink(f32 arg0, f32 arg1, f32 arg2) {
+static void ballShrink(f32 pieceSpeed, f32 targetStep, f32 radiusStep) {
     if ((f64) gBall.col->spheres[0].unk18 > (f64) gActBehRadius[gBallState.kind].sphereRadius + 0.7) {
-        actorThrowPieces(&gBall, D_8029F460, 8, arg0);
+        actorThrowPieces(&gBall, D_8029F460, 8, pieceSpeed);
     }
-    gBall.col->spheres[0].unk1C -= arg1;
-    gBall.col->spheres[0].unk18 -= arg2;
+    gBall.col->spheres[0].unk1C -= targetStep;
+    gBall.col->spheres[0].unk18 -= radiusStep;
     if (gBall.col->spheres[0].unk1C <= gActBehRadius[gBallState.kind].sphereRadius) {
         powerUpEnd(0xB);
     }
