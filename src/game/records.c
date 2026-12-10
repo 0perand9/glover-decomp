@@ -22,7 +22,6 @@
 #include "actor.h"
 #include "anim.h"
 #include "draw.h"
-#include "game.h"
 #include "input.h"
 #include "landload.h"
 #include "light.h"
@@ -31,7 +30,6 @@
 #include "messages.h"
 #include "objbank.h"
 #include "platform.h"
-#include "records.h"
 #include "savegame.h"
 #include "sched.h"
 #include "screen.h"
@@ -41,27 +39,30 @@
 #include "wind.h"
 
 /* The object's .bss, 0x801F6C90..0x801F6DB4 (notes/code_80114740_DATA.md),
- * in address order. include/records.h declares all of them, in this order
- * (the header's .bss rule). */
-s32 D_801F6C90;
-s32 D_801F6C94;
+ * in address order. One global, which include/records.h declares (the
+ * header's .bss rule), so the block stands ahead of that header and of
+ * game.h, which includes it. */
+static s32 D_801F6C90;
+static s32 D_801F6C94;
 /* UNKNOWN: a word nothing references. */
-s32 D_801F6C98;
-s32 D_801F6C9C;
-s16 D_801F6CA0;
-s32 D_801F6CA4;
-s32 D_801F6CA8;
-s32 D_801F6CAC;
+static s32 D_801F6C98;
+static s32 D_801F6C9C;
+static s16 D_801F6CA0;
+static s32 D_801F6CA4;
+static s32 D_801F6CA8;
+static s32 D_801F6CAC;
 s32 D_801F6CB0;
-f32 D_801F6CB4;
-f32 D_801F6CB8;
-f32 D_801F6CBC;
-s32 D_801F6CC0;
-s32 D_801F6CC4;
+static f32 D_801F6CB4;
+static f32 D_801F6CB8;
+static f32 D_801F6CBC;
+static s32 D_801F6CC0;
+static s32 D_801F6CC4;
 /* The two arrows, "arrow.bmp" and "arrowrev.bmp". */
-ScreenSpr gRecordsArrows[2];
-s32 D_801F6DB0;
+static ScreenSpr gRecordsArrows[2];
+static s32 D_801F6DB0;
 
+#include "game.h"
+#include "records.h"
 #include "string.h"
 
 /* The head of this object's .rodata run: the unreferenced "$Revision:"
@@ -86,44 +87,29 @@ extern HiScore     gHiScores[];
 /* The six best-times headings and the two page titles, one pointer per
  * language. */
 extern char       *D_801EABA8[][3];
-extern f32         D_801E6630;
-extern f32         D_801E6634;
-extern s32         gRecordsConfirmReset;
-extern s32         gRecordsStickDelay;
-/* The five rank labels, one pointer per language. */
-extern f32         gRecordsBoxScale;
-extern f32         gRecordsBoxScaleTarget;
-extern s32         gRecordsPage;
-extern s32         gRecordsNextPage;
-extern s32         D_801E6690;
-extern f32         gRecordsBounces;
-extern f32         gRecordsSlide;
-extern f32         gRecordsSlideSpeed;
-extern s32         gCreditsScroll;
-extern s32         gCreditsLineGap;
 
 /* THIS OBJECT'S .data, vram 0x801E6630..0x801E66A4 (ROM 0xE7630..0xE76A4),
  * in the ROM's order: 16-aligned behind title.c's "amb" debris;
  * "ey_get@G$0A@" debris above. notes/code_80114740_DATA.md. */
-f32 D_801E6630 = 1024.0f;
-f32 D_801E6634 = 1024.0f;
-f32 gRecordsBoxScale = 1.0f;
-f32 gRecordsBoxScaleTarget = 1.0f;
-s32 gRecordsConfirmReset = 0;
-s32 gRecordsPage = -1;
-s32 gRecordsNextPage = -1;
+static f32 D_801E6630 = 1024.0f;
+static f32 D_801E6634 = 1024.0f;
+static f32 gRecordsBoxScale = 1.0f;
+static f32 gRecordsBoxScaleTarget = 1.0f;
+static s32 gRecordsConfirmReset = 0;
+static s32 gRecordsPage = -1;
+static s32 gRecordsNextPage = -1;
 /* UNKNOWN: 0x34 zero bytes nothing references. */
-s32 D_801E664C[13] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-s32 gCreditsScroll = 0;
+static s32 D_801E664C[13] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+static s32 gCreditsScroll = 0;
 /* UNKNOWN: two words nothing references (4 and 0x104). */
-s32 D_801E6684 = 4;
-s32 D_801E6688 = 0x104;
-s32 gCreditsLineGap = 20;
-s32 D_801E6690 = 0;
-f32 gRecordsBounces = 0.0f;
-f32 gRecordsSlide = 250.0f;
-f32 gRecordsSlideSpeed = -53.0f;
-s32 gRecordsStickDelay = 40;
+static s32 D_801E6684 = 4;
+static s32 D_801E6688 = 0x104;
+static s32 gCreditsLineGap = 20;
+static s32 D_801E6690 = 0;
+static f32 gRecordsBounces = 0.0f;
+static f32 gRecordsSlide = 250.0f;
+static f32 gRecordsSlideSpeed = -53.0f;
+static s32 gRecordsStickDelay = 40;
 extern u8          D_801F652B;
 /* The menu cursor sprite. */
 extern ScreenSpr        gMenuCursor;
@@ -138,7 +124,7 @@ void func_8011FF08(ScreenSpr *node);
 s32  recordsUpdate(MenuInput *arg0, State *arg1);
 void fgSwingLeaveInit(s32 n);
 void fgSwingArrive(s32 n);
-void recordsDrawTimes(char *title, s32 first);
+static void recordsDrawTimes(char *title, s32 first);
 f32  sinf(f32 x);
 s32  abs(s32 x);
 void menuCameraOrbitUpdate(void);
@@ -326,7 +312,7 @@ s32 recordsInit(MenuInput *arg0, State *arg1) {
  * 8): with 56 the frame is the ROM's 0xD0, the other 32 bytes of locals
  * being slots reload hands to pseudos that lose out once all nine
  * callee-saved registers are taken. */
-void recordsDrawTimes(char *title, s32 first) {
+static void recordsDrawTimes(char *title, s32 first) {
     char buf[56];
 
     textPrint(40.0f - gRecordsSlide, 60, 0xFF, 0xFF, 0x80, 0xFF, 0.7f, 0.7f, 1, title, 0);
@@ -628,7 +614,7 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1) {
 
 /* Converts both strings of every D_801EAF00 record to the large font's glyph
  * encoding. */
-void creditsEncode(void) {
+static void creditsEncode(void) {
     s16 i;
 
     for (i = 0; D_801EAF00[i].heading[0] != ' ' || D_801EAF00[i].heading[1] != ' ' || D_801EAF00[i].heading[2] != ' '; i++) {

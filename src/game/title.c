@@ -45,14 +45,16 @@
 #include "sound.h"
 #include "texbank.h"
 #include "text.h"
-#include "title.h"
 #include "wind.h"
 
-/* The object's .bss, 0x801F69D0..0x801F6C8C (notes/code_80112830_DATA.md).
- * include/title.h declares both, in this order (the header's .bss rule). */
-ScreenSpr D_801F69D0[6];
+/* The object's .bss, 0x801F69D0..0x801F6C8C (notes/code_80112830_DATA.md),
+ * ahead of include/title.h, which declares the global (the header's .bss
+ * rule). */
+static ScreenSpr D_801F69D0[6];
 /* Written here and by slotsel.c. */
 s32 D_801F6C88;
+
+#include "title.h"
 
 
 /* The head of this object's .rodata run: the unreferenced "$Revision:"
@@ -71,8 +73,8 @@ s32 D_801F6C88;
 
 extern u8       D_80092030[];
 extern u8       D_800B7830[];
-extern s32      gTitleBannerXOff;
-extern u8       gDemoIndex;
+static s32      gTitleBannerXOff;
+static u8       gDemoIndex;
 extern u8       D_801F1CD4[0x10];
 extern ScreenSpr     gMenuCursor;
 
@@ -261,15 +263,6 @@ s32 titleStartSway(void *arg0, void *arg1) {
  *    menuNavigate (src/game/menu.c) written out again.
  *  - D_801E7584 is gGameState[0].exitFlags and D_801FB108 is
  *    gPads[4].pressed[2] (notes/reconcile/BLOCKERS.md). */
-extern s32      gTitleItemBrightTarget[4];
-extern s32      gTitleItemBright[4];
-extern f32      D_801E65E8[4];
-extern f32      D_801E65F8[4];
-extern u8       gTitleTextR;
-extern u8       gTitleTextG;
-extern u8       gTitleTextB;
-extern s32      gTitleIdleTimer;
-
 /* THIS OBJECT'S .data, vram 0x801E65C0..0x801E662D (ROM 0xE75C0..0xE762D),
  * in the ROM's order: 16-aligned; it ends with the u8 gDemoIndex, and "amb"
  * debris follows from 0x801E662D. notes/code_80112830_DATA.md. gSfxVolume,
@@ -277,23 +270,23 @@ extern s32      gTitleIdleTimer;
  * files use them). */
 s32 gSfxVolume = 110;
 s32 gMusicVolume = 110;
-s32 gTitleItemBrightTarget[4] = { 255, 127, 127, 127 };
-s32 gTitleItemBright[4] = { 255, 127, 127, 127 };
-f32 D_801E65E8[4] = { 0.2f, 0.01f, 0.01f, 0.01f };
-f32 D_801E65F8[4] = { 0.2f, 0.01f, 0.01f, 0.01f };
+static s32 gTitleItemBrightTarget[4] = { 255, 127, 127, 127 };
+static s32 gTitleItemBright[4] = { 255, 127, 127, 127 };
+static f32 D_801E65E8[4] = { 0.2f, 0.01f, 0.01f, 0.01f };
+static f32 D_801E65F8[4] = { 0.2f, 0.01f, 0.01f, 0.01f };
 s32 gBannerSwayOff = 31;
-s32 gTitleBannerXOff = -40;
+static s32 gTitleBannerXOff = -40;
 /* UNKNOWN: a word holding -110 that no symbol names; it is what
  * gBannerSpin[cur - 1] reads for cur 0 (0x801E6610, which slotSelUpdate and
  * titleUpdate form as gBannerSpin - 4), if that ever happens. s32 by its
  * value; not a recovered type. */
-s32 D_801E6610 = -110;
+static s32 D_801E6610 = -110;
 f32 gBannerSpin[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-u8 gTitleTextR = 0xFF;
-u8 gTitleTextG = 0xFF;
-u8 gTitleTextB = 0xFF;
-s32 gTitleIdleTimer = 600;
-u8 gDemoIndex = 0;
+static u8 gTitleTextR = 0xFF;
+static u8 gTitleTextG = 0xFF;
+static u8 gTitleTextB = 0xFF;
+static s32 gTitleIdleTimer = 600;
+static u8 gDemoIndex = 0;
 
 void menuFadeClose(void);
 void fgSwingLeaveInit(s32 n);

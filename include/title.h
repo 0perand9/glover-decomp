@@ -7,15 +7,13 @@
  */
 
 #include "types.h"
-#include "screen.h"
 
 extern s32 gSfxVolume;
 extern s32 gMusicVolume;
 extern s32 gBannerSwayOff;
 extern f32 gBannerSpin[4];
 
-/* The .bss of src/game/title.c, in address order (the .bss rule). */
-extern ScreenSpr D_801F69D0[6];
+/* The .bss global of src/game/title.c (the .bss rule). */
 extern s32 D_801F6C88;
 
 #endif /* TITLE_H */

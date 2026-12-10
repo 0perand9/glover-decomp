@@ -59,30 +59,23 @@
 /* The front-end state record and its menu items, as src/game/menu.c
  * recovered them. An item's unk0C is called when the state is left. */
 
-extern s32      gSlotCopying;
-extern s32      gSlotPrompt;
-extern s32      gSlotPicking;
-extern s32      D_801E65AC;
-extern s32      gSlotRowY;
-extern s32      gSlotStickDelay;
-
 /* THIS OBJECT'S .data, vram 0x801E65A0..0x801E65BC (ROM 0xE75A0..0xE75BC),
  * in the ROM's order: 16-aligned behind "@@8" debris; the word at
  * 0x801E65BC (0x3C), which nothing references, is not claimed.
  * notes/code_80110520_DATA.md. gMenuActive is declared in include/slotsel.h. */
-s32 gSlotCopying = 0;
-s32 gSlotPrompt = 0;
-s32 gSlotPicking = 0;
-s32 D_801E65AC = 0;
+static s32 gSlotCopying = 0;
+static s32 gSlotPrompt = 0;
+static s32 gSlotPicking = 0;
+static s32 D_801E65AC = 0;
 s32 gMenuActive = 1;
-s32 gSlotRowY = 35;
-s32 gSlotStickDelay = 8;
+static s32 gSlotRowY = 35;
+static s32 gSlotStickDelay = 8;
 extern u8       D_801EC7A7;
 /* The object's .bss, 0x801F65A8..0x801F6866 (notes/code_80110520_DATA.md):
  * the six slot sprites and two scalars. */
-ScreenSpr gSlotSprites[6];
-s32 gSlotAction;
-s16 gSlotCopySrc;
+static ScreenSpr gSlotSprites[6];
+static s32 gSlotAction;
+static s16 gSlotCopySrc;
 extern ScreenSpr     gMenuCursor;
 /* The name drawn on an empty slot, by language. */
 /* The slot screen's texts, [text][language]. The ROM scales the two indices
@@ -100,7 +93,7 @@ void fgSwingInit(s32 n);
 void fgSwingLeaveInit(s32 n);
 void fgSwingArrive(s32 n);
 s32  menuNavigate(MenuInput *input, State *state);
-s32  saveSlotIsEmpty(s32 slot);
+static s32 saveSlotIsEmpty(s32 slot);
 void menuCameraOrbitUpdate(void);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
@@ -646,6 +639,6 @@ s32 slotSelDone(MenuInput *arg0, State *arg1) {
     return 1;
 }
 
-s32 saveSlotIsEmpty(s32 slot) {
+static s32 saveSlotIsEmpty(s32 slot) {
     return gSaveSlots[slot].unk00 == 0xD;
 }

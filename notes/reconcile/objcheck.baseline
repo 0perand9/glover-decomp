@@ -900,7 +900,7 @@
 ".rodata": "1 2 1b4 16 732d0eb0aa76e889",
 ".text": "1 6 1fb4 16 6ac76d85115a77a1"
 },
-"symbols": "27 21526bcb61128fcd"
+"symbols": "9 0c63f50b7e11562c"
 },
 "build/src/game/nme.c.o": {
 "functions": {
@@ -1067,7 +1067,7 @@
 ".rodata": "1 2 22c 16 8bda61e0e831f111",
 ".text": "1 6 1b48 16 bd2b3ea272d6686e"
 },
-"symbols": "11 c55b96ca4291ff24"
+"symbols": "5 05720da6c6e85136"
 },
 "build/src/game/particle.c.o": {
 "functions": {
@@ -1231,7 +1231,7 @@
 ".rodata": "1 2 238 16 7bf3a601f530b589",
 ".text": "1 6 28d8 16 c9748bfa17cdf032"
 },
-"symbols": "43 c1f2a94af371236d"
+"symbols": "9 30289e096e5b1b7a"
 },
 "build/src/game/savegame.c.o": {
 "functions": {
@@ -1391,7 +1391,7 @@
 ".rodata": "1 2 1dc 16 a7967a135a33acf4",
 ".text": "1 6 230c 16 871d63520de7adb5"
 },
-"symbols": "15 9b7e6a4e2201a04b"
+"symbols": "5 13e920f6134d795f"
 },
 "build/src/game/sound.c.o": {
 "functions": {
@@ -1500,7 +1500,7 @@
 ".rodata": "1 2 1f8 16 eaefef49434c4679",
 ".text": "1 6 1f08 16 f29d321587a2b3bb"
 },
-"symbols": "23 8df052649a843f9f"
+"symbols": "11 f51edd0144a5e314"
 },
 "build/src/game/water.c.o": {
 "functions": {

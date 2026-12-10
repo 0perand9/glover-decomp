@@ -76,33 +76,33 @@ extern ScreenSpr gMenuCursor;
  * is the 16-byte boundary and the two objects' references, which do not
  * overlap). The name-entry screen's alphabet, then the three glyphs it
  * draws for its end, rub-out and space keys. */
-char gNameChars[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ!?:-1234567890'.,*@ @$@\243";
-char gNameGlyphRubOut[] = "\202";
-char gNameGlyphSpace[] = "\201";
-char gNameGlyphEnd[] = "\200";
+static char gNameChars[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ!?:-1234567890'.,*@ @$@\243";
+static char gNameGlyphRubOut[] = "\202";
+static char gNameGlyphSpace[] = "\201";
+static char gNameGlyphEnd[] = "\200";
 /* The name bytes copied into a best-time record, read with lbu: three are
  * used, and difficultyUpdate's entry clears four (memFill(.., 0, 4)). */
-u8 gNameBuf[4] = { 0, 0, 0, 0 };
-u32 gNameCursor = 0;
-u32 gNameRows = 5;
-u32 gNameGridX = 70;
-u32 gNameGridY = 80;
-u32 gNameTextX = 140;
-u32 gNameTextY = 180;
-s32 gNameStickDelay = 0;
-s32 gDifficultyChosen = 0;
-s32 gNameDone = 0;
+static u8 gNameBuf[4] = { 0, 0, 0, 0 };
+static u32 gNameCursor = 0;
+static u32 gNameRows = 5;
+static u32 gNameGridX = 70;
+static u32 gNameGridY = 80;
+static u32 gNameTextX = 140;
+static u32 gNameTextY = 180;
+static s32 gNameStickDelay = 0;
+static s32 gDifficultyChosen = 0;
+static s32 gNameDone = 0;
 /* UNKNOWN: a word holding -30 that nothing references; s32 is the smallest
  * declaration that keeps gDifficultyNoteAlpha in place, not a recovered type. */
-s32 D_801E6728 = -30;
+static s32 D_801E6728 = -30;
 /* The alpha of the difficulty screen's "BONUS LEVELS CLOSED" line
  * (difficultyUpdate). */
-s32 gDifficultyNoteAlpha = 0;
+static s32 gDifficultyNoteAlpha = 0;
 
 /* .bss: vram 0x801F7D34, this one word. The four bytes in front of it, from
  * options.c's end at 0x801F7D2C's 16-byte boundary, are referenced by
  * nothing and are not claimed. */
-u32 gNameCols;
+static u32 gNameCols;
 
 /* Menu text, one pointer per language. */
 
@@ -186,7 +186,7 @@ s32 difficultyInit(MenuInput *arg0, State *arg1) {
 
 /* strncmp reduced to equal / not equal: 1 at the first differing byte, 0 if
  * the strings agree up to a terminator or for n bytes. */
-s32 strNotEqualN(u8 *a, u8 *b, s32 n) {
+static s32 strNotEqualN(u8 *a, u8 *b, s32 n) {
     s32 i;
 
     for (i = 0; i < n; i++) {

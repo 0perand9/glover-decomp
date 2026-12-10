@@ -66,17 +66,19 @@ extern char *D_801EADEC[];
  * debris ("ey_get@G$0A@" below, "f_it" above). Only the middle one is
  * referenced. The other two are UNKNOWN: s32 is the smallest declaration
  * that holds each place, not a recovered type. */
-s32 D_801E66B0 = 0;
-s32 gSfxClickDelay = 5;
-s32 D_801E66B8 = 3;
+static s32 D_801E66B0 = 0;
+static s32 gSfxClickDelay = 5;
+static s32 D_801E66B8 = 3;
 
 /* .bss, vram 0x801F6DC0..0x801F7D2C: the screen's sprites, an ScreenSpr, two
- * arrays of sixteen and another ScreenSpr, all globals on the ladder
- * (notes/BSS_ALIGNMENT.md). include/screen.h declares none of them. */
-ScreenSpr gOptionsNote;
+ * arrays of sixteen and another ScreenSpr. gMusicSlider is global though
+ * only this file uses it: it starts on 8 (0x801F6E38) behind the 0x74-byte
+ * gOptionsNote, and a static is aligned at most on 4
+ * (notes/BSS_ALIGNMENT.md). No header declares it. */
+static ScreenSpr gOptionsNote;
 ScreenSpr gMusicSlider[16];
-ScreenSpr gSfxSlider[16];
-ScreenSpr gOptionsHorn;
+static ScreenSpr gSfxSlider[16];
+static ScreenSpr gOptionsHorn;
 
 void func_8011FF08(ScreenSpr *node);
 void fgSwingLeave(s32 n);
