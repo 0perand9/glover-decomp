@@ -59,7 +59,7 @@ and other files also call `playerSetState` or store the state directly (a
 direct store skips the entry: `gPlayerActor.unkD4->unk04 = 2` is "falling"
 where `playerSetState(2)` is a jump).
 
-Named states (include/structs.h `PLAYER_STATE_*`), with what shows it:
+Named states (include/player.h `PLAYER_STATE_*`), with what shows it:
 
 | # | name | enter | evidence |
 |---|---|---|---|

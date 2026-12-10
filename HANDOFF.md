@@ -1,6 +1,6 @@
 # Handoff — Glover (USA) matching decompilation
 
-State as of 2026-12-07. Written for whoever picks this up next.
+State as of 2026-12-10 (the structural refactor: "The tree after the structural refactor" below). Written for whoever picks this up next.
 
 **Read "Where it stands" and "Do these next" first: both were rewritten on
 2026-12-07.** The rest of this file is the accumulated method and its traps,
@@ -114,7 +114,7 @@ authority. Two rules govern what may land:
        the count sits directly after the 0x60-byte head in .bss, and the ROM
        keeps its load/store behind a node store that a scalar's would be
        scheduled above (12/19 against 19/19). It is declared once in
-       `include/structs.h`, and every matched user is respelled to it,
+       `include/cameo.h`, and every matched user is respelled to it,
        byte-neutral by objcheck. It is not LinkJ: that one's count is at +0x3C.
        Not a licence to invent an aggregate where the ROM shows neither the
        layout nor member codegen.
@@ -269,6 +269,50 @@ authority. Two rules govern what may land:
      of that function's block into another file without reading the comment
      above it: each says what the ROM shows about the object and, where
      something is inferred (the first word of `Unk164`), says that too.
+
+## The tree after the structural refactor (2026-12-10, feat/refactor-structure)
+
+The owner asked for the code to "look more like production code in the
+files and everything". Step 1 of that is done, every commit byte-identical
+(verify, objcheck under re-keyed object paths, symcheck 0 moved/0 missing,
+layout-check, var.py check). `notes/REFACTOR_PLAN.md` has the plan and the
+measurements; what changed:
+
+- **File names.** Every game file is named after what it does:
+  `src/game/actor.c`, `camera.c`, `platform.c`, ... (54 files, the
+  text-less data objects included); the three IDO-compiled audio objects are
+  `src/audio/` (sequencer.c, audiomgr.c, synth.c); SN's PC file-server client
+  is `src/sn/libsn.c`; `src/copy.c` was libaudio's `copy.c` (alCopy) and is
+  `src/libaudio/copy.c`. The ROM names no game source file (searched: only
+  the eleven asserting SDK objects name theirs, and "save.c" is libaudio's),
+  so the names are ours, each with its evidence in
+  **`tools/refactor/files.tsv`, the single table of names**. Renaming a file
+  again: change its row, `python tools/refactor/apply_renames.py build`
+  (git mv, Makefile, rom.ld, glover.yaml, objcheck baseline keys), then
+  `apply_renames.py text` over the documents. Notes written before 2026-12-10
+  use `code_XXXXXXXX`; **`notes/FILES.md` is the key**. Tools find the game's
+  files through `tools/refactor/files.py`, never by a name pattern.
+- **Headers.** `include/structs.h`, `functions.h` and `variables.h` are gone:
+  one header per module (`include/actor.h` for `src/game/actor.c`, ...), plus
+  `include/types.h` (a typedef for every record, so headers name records by
+  pointer without including each other) and `include/assets.h`. Each game file
+  includes the module headers it uses. **Read `include/README.md`** for what
+  goes where and the rules. Record owners: `tools/refactor/types.tsv`.
+  `notes/reconcile/proto.py` and `var.py` write the right module header
+  (`tools/refactor/headers.py`); `split_headers.py route NAME` says where a
+  declaration from an old branch belongs.
+- **The .bss rule** carries over: a defining file's uninitialised globals in
+  its own header, all or none, in definition order; where its block holds
+  statics (levplat.c, levelcode.c; game.c too) it includes its own header
+  below the block. **`var.py check` now reads each object's .bss and checks
+  the preprocessed first-declaration order**; before, it only saw `D_` names
+  (118 of 291 globals after the naming pass).
+- **platCarry is in no header**, deliberately: its call in actor.c, above its
+  definition in the same file, is byte-exact only unprototyped (u8 argument).
+  Of the 14 unprototyped calls in the game's C, that is the only one the ROM
+  needs (each measured with a prototype).
+- **`make verify` runs `make layout-check`** (owner, 2026-12-10). See "The
+  layout" below.
 
 ## Names (2026-12-10, feat/names-core)
 
@@ -495,8 +539,12 @@ same address). Run it for any layout or `.bss` change.
 
 ### Carving or moving a boundary now
 
-`glover.yaml` and `rom.ld` describe the same objects in two places, kept by
-hand. A carve changes both:
+**`linker_scripts/rom.ld` is the authority for the link** (owner,
+2026-12-10). `glover.yaml` is splat's input for the development disassembly
+(`asm/`) and must be kept in step with it: both describe the same objects in
+the same order, kept by hand, and `make layout-check` (which `make verify`
+now runs, re-splitting when the yaml has changed) fails on any drift. A carve
+changes both:
 
 1. `glover.yaml`, as before, so `make split` disassembles by the new
    boundaries (for the agents' `asm/`).
@@ -845,6 +893,15 @@ functions", has the mechanisms.
 
 ## Things that will bite you
 
+- **Old branches, old names.** A branch forked before 2026-12-10 edits
+  `src/code_*.c` and the three old headers. git follows the renames (the
+  rename commit is content-identical: merge, then check `git diff -M
+  --stat`); a declaration it added to an old header goes where
+  `python tools/refactor/split_headers.py route NAME` says; its rename
+  table's static scopes are mapped through files.tsv by rename.py.
+- **The IDO objects need `-Isrc`** (in `IDO_CFLAGS`): they include
+  `"libaudio/synthInternals.h"`, which resolved against `src/` while they sat
+  there.
 - **`make verify` does not read `asm/` any more** (2026-12-10): the link is
   `linker_scripts/rom.ld` over tracked source. A `glover.yaml` change only
   changes what `make split` disassembles; mirror it in the layout and run
@@ -936,8 +993,9 @@ is what the `feat/*` branches and `.claude/worktrees/` are.
 
 ## Repo layout
 
-Tracked: `src/` (C and assembly source), `include/`, `tools/` (the Python
-and shell tooling only), `Makefile`, `glover.yaml`, `linker_scripts/rom.ld`
+Tracked: `src/` (C and assembly source: `src/game/`, `src/audio/`, `src/sn/`,
+the SDK directories; README.md, "The source tree"), `include/`, `tools/` (the
+Python and shell tooling only), `Makefile`, `glover.yaml`, `linker_scripts/rom.ld`
 (the layout: the link), `linker_scripts/hardcoded_syms.txt`,
 `linker_scripts/symbol_addrs.txt`, `shell.nix`.
 

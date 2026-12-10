@@ -1,10 +1,56 @@
-# Refactor step 1: file names and per-module headers (plan)
+# Refactor step 1: file names and per-module headers (plan, and how it went)
 
 Owner's instruction: "start a refactor of the code so it looks more like
 production code in the files and everything". Step 1 is structural: every
 game source file gets a real name, and the three catch-all headers
 (include/structs.h, functions.h, variables.h) become one header per module.
 Every commit keeps the ROM byte-identical, and objcheck proves it per object.
+
+## Executed (2026-12-10, part B)
+
+Seven commits on feat/refactor-structure, each from a clean build (a clean
+split where the yaml changed) with: make verify byte-identical, objcheck
+185/185 (object paths re-keyed in step 2, every digest unchanged), symcheck
+against the previous step's ELF 0 moved / 0 missing / 0 new, layout-check
+same order in all four lists, var.py check (28 files "all", 12 "none"; main
+had moved three files to "all" since part A's count of 25/15).
+
+1. tools read the game's files from files.tsv (tools/refactor/files.py); var.py
+   check rewritten. 2. the 59 renames. 3. comments and documents. 4. module
+   headers + umbrellas. 5. per-file includes. 6. umbrellas deleted, reconcile
+   tools routed (tools/refactor/headers.py), include/README.md. 7. HANDOFF.md,
+   README.md, and `make verify` runs `make layout-check` (owner's addition).
+
+Where the execution differs from the plan below, and why:
+
+- **include/types.h with forward typedefs.** The plan had pointer-only
+  references written `struct Tag *`. But a prototype names `Plat *`, not
+  `struct Plat *`, so actor.h would need platform.h while platform.h embeds
+  Actor: a cycle. Every record's typedef is in types.h and its definition is
+  now `struct Tag { ... };`. Byte-neutral on every object (a first typedef of
+  a fresh struct type sets its name the same way in either spelling; the
+  float/f32 case differs because `float` already had a name).
+- **A file includes the headers of every record reachable through pointers**
+  from the records it names, not just the headers whose names it uses:
+  anim.c's `actor->model->anim` needs draw.h though it never says ActSkel.
+  Files include 14 to 48 headers. Narrowing that needs to know which members
+  a file dereferences; not attempted.
+- **game.c includes its own header below its .bss block too** (eight
+  statics; its globals are in no header, but the header holds its
+  prototypes, which used to come in at the old functions.h line).
+- **var.py check's order test compares with the file's DEFINITION order**,
+  read from the preprocessed text. The first version compared with the built
+  object's order, which follows whatever the build just declared first, so a
+  swapped header passed: caught by the negative test (two of camera.c's
+  externs swapped), fixed, and both halves of the check fire on it now.
+- The transitional umbrellas brought levplat.c's and levelcode.c's externs in
+  ahead of their .bss blocks (the order check reported both), so those two
+  files got their per-file includes in step 4 already; sched.c needed the
+  SDK headers structs.h used to bring in, so the umbrella kept them.
+- 14 unprototyped calls before and after (cc1 -Wimplicit over every .i): the
+  same 14.
+
+## Part A
 
 Part A (this note) changes no source. Everything below marked MEASURED was
 measured on a scratch copy of the tree at 2920284 (/tmp, not committed).

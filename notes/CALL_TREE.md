@@ -82,7 +82,7 @@ gameLoop
 
 ### The game-state machine (gGameState.mode)
 
-gGameState (GameState, include/structs.h) holds the mode, the level, the
+gGameState (GameState, include/game.h) holds the mode, the level, the
 previous level (unk02), the world/sub-level indices (unk03/unk04), the exit
 reason (unk11), the fade pair (unk0C/unk0E) and the message line (unk14).
 
@@ -170,7 +170,7 @@ alFxParam / alFxParamHdl (the game's alFxNew).
 There is no generic list library. Every intrusive list (actors, platforms,
 garibs, sprites, text, lights, ...) has its own sentinel record and its own
 link/unlink pair in the file that owns it (several `__inline`, open-coded
-where used); see the sentinel notes in include/structs.h.
+where used); see the sentinel notes at the list records in include/ (PlatList, ActorList, ...).
 
 ## Subsystems
 

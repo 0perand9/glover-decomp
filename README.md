@@ -183,7 +183,7 @@ standing decisions so far:
   sits directly behind the head in .bss and a function's code needs it to be a
   member, as shown by the scheduling against a store the object may alias
   (`SeqList`, `func_8012ACE4`, 2026-12-01). The record is declared once in
-  `include/structs.h` and every user is respelled to it, each byte-neutral.
+  `include/cameo.h` and every user is respelled to it, each byte-neutral.
 - **A test that is dead as compiled** is admissible when it is the missing arm
   of an enumeration whose other arms are in the ROM, and the ROM shows the
   control flow that the arm produces (`func_801BB8D4`'s fourth button,
@@ -230,7 +230,34 @@ performs, is still rejected.
 
 The whole cartridge is one file, `linker_scripts/rom.ld`: every segment and
 every object's sections in ROM order, with the original linker's rules
-written out and commented. It is the link, kept by hand (not generated).
+written out and commented. It is the link, kept by hand (not generated), and
+**the authority for it**: `glover.yaml` is splat's input for the development
+disassembly (`asm/`) and has to describe the same objects in the same order.
+`make verify` runs `make layout-check`, so a drift between the two fails the
+build.
+
+### The source tree
+
+```
+src/game/      the game's own code (cc1 and SN's assembler), one file per
+               original object: actor.c, camera.c, platform.c, ... and the
+               text-less data objects (messages.c, acostab.c, ...)
+src/audio/     the three audio objects that were compiled by IDO
+src/sn/        SN Systems: libsn.c (the PC file-server client), exception.s,
+               linker_debris.s
+src/libultra/ src/libaudio/ src/sp/ src/libgcc/    the SDK and compiler runtime
+src/rsp/       the RSP microcode (armips)
+include/       common.h, types.h, one header per game module (actor.h, ...),
+               assets.h; include/README.md has the rules
+```
+
+The game's file names are ours: the ROM names no game source file (only the
+SDK objects that assert name theirs). Until 2026-12-10 every game file was
+`src/code_XXXXXXXX.c`, after its first address; older notes use those names,
+and `notes/FILES.md` is the key. `tools/refactor/files.tsv` is the one table
+of names (old name, new path, subsystem, why); renaming a file again is one
+row there and `python tools/refactor/apply_renames.py build`, then `text`
+over the documents.
 
 | ROM range             | VRAM                      | Contents                            |
 |-----------------------|---------------------------|-------------------------------------|
@@ -383,8 +410,9 @@ make objcheck        # rebuild C objects, compare each with a verified baseline
 make symcheck REF=x  # every symbol of a trusted build's ELF x at the same address
                      #   (.bss included, which verify cannot see)
 make split           # disassemble baserom.z64 -> asm/ (development only)
-make layout-check    # after a glover.yaml change and a split: does
-                     #   linker_scripts/rom.ld list the objects in the same order
+make layout-check    # does linker_scripts/rom.ld list the objects in the order
+                     #   glover.yaml does (re-splits if the yaml changed); also
+                     #   run by make verify
 make progress        # how much is decompiled to C
 make assets-views    # PNG/OBJ/WAV views of assets_dump/rom_files (index.html)
 make assets-verify   # prove the dump packs back to the ROM's asset region
@@ -478,8 +506,10 @@ preserved work and is not.
 ### Shared declarations
 
 The game's files were matched one at a time, each with its own private copies of
-structs, externs and prototypes. These are being reconciled into
-`include/structs.h`, `include/functions.h` and `include/variables.h` without
+structs, externs and prototypes. These are being reconciled into the module
+headers (`include/<module>.h`, one per game file that others use; until
+2026-12-10 three files, `structs.h`, `functions.h` and `variables.h`, split by
+`tools/refactor/split_headers.py`; `include/README.md` has the rules) without
 moving a byte: `make objcheck` compares every rebuilt C object against
 `notes/reconcile/objcheck.baseline`, and the tools in `notes/reconcile/` undo
 their own change when any object differs. Where the ROM does not decide a type,

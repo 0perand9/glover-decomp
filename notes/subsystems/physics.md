@@ -8,7 +8,7 @@ notes/names/physics.tsv with its evidence; this note says how the pieces fit.
 
 | record | where | what |
 |---|---|---|
-| `Actor` (0xE4) | include/structs.h | every moving thing: Glover (D_802902D8), the ball (gBall), the eye (D_8028F8E0), enemies (Unk300.actor), platforms (Plat.act), bullets, particles (Pcl.act) |
+| `Actor` (0xE4) | include/actor.h | every moving thing: Glover (D_802902D8), the ball (gBall), the eye (D_8028F8E0), enemies (Unk300.actor), platforms (Plat.act), bullets, particles (Pcl.act) |
 | `ActorList` | D_8026A148, gPlaneActorList (0x8026A058), D_80269F70 | a sentinel Actor plus a count; three lists through three link pairs |
 | `ActBeh` (0x50) | gActBeh[59] (0x801ED8F0), or jalloc "ActBeh%d" | an actor's physical tuning: mass, speeds, damping, bounce, turn rate, squash, default flags, sphere radius |
 | `ActStats` (0x34) | jalloc "Act_Stats" | health/damage, the enemy index, the state and previous state, the armed warp, the squash pulse |

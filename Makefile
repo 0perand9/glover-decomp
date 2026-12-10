@@ -277,6 +277,14 @@ all: $(TARGET)
 split: $(BASEROM) $(ASSET_MANIFEST)
 	$(PYTHON) -m splat split glover.yaml
 
+# splat's own linker script, which `make layout-check` compares the layout
+# with. Re-split when the yaml changes, so the comparison is always against
+# the current yaml (it also refreshes asm/, which the build does not read).
+SPLAT_LD := build/splat/$(BASENAME).ld
+$(SPLAT_LD): glover.yaml | $(BASEROM) $(ASSET_MANIFEST)
+	$(PYTHON) -m splat split glover.yaml
+	@touch $@
+
 # --- assemble ----------------------------------------------------------------
 # splat's disassembly (asm/, from `make split`) is not part of the link; this
 # assembles one of its files on request, to compare against.
@@ -1294,8 +1302,12 @@ $(TARGET): $(ELF) $(ASSET_TOOL_PY)
 # --- verification ------------------------------------------------------------
 # This is the contract of the whole project: the build must reproduce the ROM
 # exactly. A non-zero exit here fails CI.
-verify: $(TARGET)
+# The layout check is part of it (owner, 2026-12-10): linker_scripts/rom.ld is
+# the link, glover.yaml is splat's input for the disassembly agents read, and
+# the two must describe the same objects in the same order. Drift fails here.
+verify: $(TARGET) $(SPLAT_LD)
 	@$(PYTHON) tools/verify.py $(TARGET) --base $(BASEROM) --map $(MAP) --yaml glover.yaml
+	@$(PYTHON) tools/layout_check.py --layout $(LDSCRIPT) --splat $(SPLAT_LD)
 	@echo
 	@$(PYTHON) tools/progress.py
 
@@ -1308,8 +1320,8 @@ objcheck: $(foreach f,$(C_FILES),build/$(f).o)
 
 # After a glover.yaml change: does the layout still list the objects in the
 # order the yaml (through splat's script, build/splat/glover.ld) does?
-layout-check:
-	@$(PYTHON) tools/layout_check.py --layout $(LDSCRIPT) --splat build/splat/$(BASENAME).ld
+layout-check: $(SPLAT_LD)
+	@$(PYTHON) tools/layout_check.py --layout $(LDSCRIPT) --splat $(SPLAT_LD)
 
 # Compare the linked ELF's symbol table with a trusted build's: every symbol
 # at the same address, .bss included, which `make verify` (ROM bytes) cannot
