@@ -325,10 +325,10 @@ __inline s32 playerHoldsBall(void) {
 
     if (gPlayer.unk23 == 0 && gBall.owner == &gPlayerActor) {
         state = gPlayerActor.stats->state;
-        if (state == PLAYER_STATE_BALL || state == 5) {
+        if (state == PLAYER_STATE_BALL || state == PLAYER_STATE_AIM_LONG) {
             return 1;
         }
-        if (state == 11 || state == 12) {
+        if (state == PLAYER_STATE_AIM_HIGH || state == 12) {
             return 1;
         }
         if (state == 14 || state == 15) {

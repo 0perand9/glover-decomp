@@ -1188,11 +1188,11 @@ void nmeWander(Nme *o) {
 s32 nmeFacePlayer(Nme *o, s32 flags) {
     Vec3f *target;
 
-    if (flags & 0x40) {
+    if (flags & INSTR_FLAG_AT_GLOVER) {
         target = &gPlayerActor.pos;
-    } else if (flags & 0x80) {
+    } else if (flags & INSTR_FLAG_AT_BALL) {
         target = &gBall.pos;
-    } else if (flags & 0x100) {
+    } else if (flags & INSTR_FLAG_AT_NEARER) {
         if (vec3DistSq(&gPlayerActor.pos, &o->actor.pos) < vec3DistSq(&gBall.pos, &o->actor.pos)) {
             target = &gPlayerActor.pos;
         } else {
@@ -1524,7 +1524,7 @@ void nmeGrab(Nme *o, Vec3f *pos, s32 sphere, s32 flags) {
             nmeReleaseBall();
         }
     }
-    if (flags & 0x80) {
+    if (flags & INSTR_FLAG_AT_BALL) {
         if (gBallState.holder != NULL) {
             nmeReleaseBall();
         }
@@ -1542,7 +1542,7 @@ void nmeGrab(Nme *o, Vec3f *pos, s32 sphere, s32 flags) {
         gPlayer.unk23 = 0;
         gBall.flags &= ~ACTOR_FLAG_GRAVITY;
         gBallState.holderRot = o->actor.rot;
-    } else if (flags & 0x40) {
+    } else if (flags & INSTR_FLAG_AT_GLOVER) {
         if (gPlayer.ridden != NULL) {
             nmeReleaseGlover();
         }

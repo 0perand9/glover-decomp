@@ -1799,7 +1799,7 @@ void nmeUpdateKirk(Nme *o) {
                 o->ai.cooldown = 0x7D0;
                 o->ai.attackTime = 0;
                 o->ai.flags |= NME_FLAG_KILLABLE;
-                o->actor.flags &= 0xFEF3FFFF;
+                o->actor.flags &= ~(ACTOR_FLAG_HITS_BALL | ACTOR_FLAG_KILLS_PLAYER | ACTOR_FLAG_NO_SPEED_CAP);
                 return;
             }
             if (o->ai.cooldown == 0) {

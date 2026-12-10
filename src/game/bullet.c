@@ -1201,7 +1201,7 @@ static s32 bulletSnowballUpdate(Bullet *o) {
         gPlayerActor.anim->seg = 0x2C;
         gPlayerActor.anim->loop = 0;
         gPlayerActor.orient = o->act.orient;
-        gPlayerActor.flags = (gPlayerActor.flags | ACTOR_FLAG_SPIN) & ~0x10;
+        gPlayerActor.flags = (gPlayerActor.flags | ACTOR_FLAG_SPIN) & ~ACTOR_FLAG_HIT_WORLD;
     }
     if (o->age >= 21) {
         if (o->act.col->onGround != 0) {

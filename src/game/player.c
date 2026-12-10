@@ -4195,7 +4195,7 @@ static void playerCatapultUpdate(void) {
             if (--o->cat->launchTimer == 0) {
                 o->spin->turn.x = -o->spin->turn.x / 4.0f;
                 o->cat->launchTimer = -1;
-                gPlayerActor.flags = (gPlayerActor.flags | 0x2000) & ~0x10;
+                gPlayerActor.flags = (gPlayerActor.flags | 0x2000) & ~ACTOR_FLAG_HIT_WORLD;
                 if (gPlayerActor.stats->state == PLAYER_STATE_BALL) {
                     gBall.vel = gVec3Zero;
                     actorPushAlongHeading(&gPlayerActor, &gBall, o->cat->throwSpeed, 100000.0f);
@@ -4337,7 +4337,7 @@ void playerDie(s16 kind) {
     if (gControlMode == CONTROL_MODE_LOOK) {
         lookViewExit();
     }
-    gPlayerActor.flags = (gPlayerActor.flags & ~ACTOR_FLAG_HIT_ACTORS) | 0x11;
+    gPlayerActor.flags = (gPlayerActor.flags & ~ACTOR_FLAG_HIT_ACTORS) | ACTOR_FLAG_GRAVITY | ACTOR_FLAG_HIT_WORLD;
     gPlayerActor.stats->state = PLAYER_STATE_HURT;
     for (i = 0; i < 15; i++) {
         if (gPlayerStats[5 + i] > 0x28) {

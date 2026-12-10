@@ -381,7 +381,7 @@ void landLoad(s32 level) {
     } else {
         D_801EFCF8 = 1;
     }
-    if (level == 9) {
+    if (level == LEVEL_ASSAULT_COURSE) {
         gSavedBallLevel = -1;
         D_801EFCF8 = 1;
     }
