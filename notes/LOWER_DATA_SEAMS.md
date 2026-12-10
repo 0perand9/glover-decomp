@@ -44,12 +44,10 @@ seams, found since:
 
 Debris that starts mid-word is a `bin` subsegment in `.data` order.
 
-`.bss` is defined for code_80117020 and up. **Not yet:** the four front-end
-objects' `.bss` (0x801F6040..0x801F6DB4). It has large unreferenced stretches
-(0x1F0 bytes at 0x801F6140, the gaps around the u8 groups at 0x801F6330 and
-0x801F63A8, 0x168 bytes at 0x801F6868, 0x10 at 0x801F6C78) that need sizing
-per object. `D_801F6030` (u8, used only by code_80139D70) lies between
-asm/main.s's block and code_8010E0D0's; its owner is not settled.
+`.bss` is defined for code_8010E0D0 and up (the four front-end objects:
+notes/code_8010E0D0_DATA.md, ".bss"). `D_801F6030` (u8, used only by
+code_80139D70) lies between asm/main.s's boot stack and code_8010E0D0's
+block; its owner is not settled and it stays in `main_bss`.
 
 ## 0x801EC7A0..0x801ED674 (was main_data_r18), mapped 2026-12-09
 
