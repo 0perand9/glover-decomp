@@ -42,6 +42,7 @@
 #include "sound.h"
 #include "texbank.h"
 #include "text.h"
+#include "water.h"
 #include "wind.h"
 #include "worldobj.h"
 
@@ -391,7 +392,7 @@ void nmeExecInstruction(Nme *o) {
             if (o->actor.anim->seg == 8 && o->actor.anim->ended != 0) {
                 next = ai->step + 1;
                 done = 1;
-            } else if (o->actor.stats->waterState != 0 || o->actor.col->onGround != 0) {
+            } else if (o->actor.stats->waterState != WATER_OUT || o->actor.col->onGround != 0) {
                 if (!(in->unk1C.i & 0x4000)) {
                     animPlay(&o->actor, 8, 0, 0, 0.0f);
                 } else {
@@ -914,10 +915,10 @@ static void nmeUpdateChester(Actor *a) {
 
     a->flags &= 0x1FFFF;
     if (a->col->onGround == 0) {
-        a->flags |= 0x60000;
+        a->flags |= ACTOR_FLAG_HURTS_PLAYER | ACTOR_FLAG_HITS_BALL;
     }
     if (a->anim->seg == 0xC) {
-        a->flags |= 0x60000;
+        a->flags |= ACTOR_FLAG_HURTS_PLAYER | ACTOR_FLAG_HITS_BALL;
     } else if (a->anim->seg == 6 && o->ai.stepTime == 2) {
         sfxPlayAt(0x4D, &o->actor.pos, 0x64, 0x3C);
     } else if (a->anim->seg == 0xF) {
@@ -1036,9 +1037,9 @@ static void nmeUpdateDennis(Nme *o) {
         actorSquash(&o->actor, &dir, (speed > 0.0) ? speed : -speed, o->actor.beh->squashMax);
     }
     if (gPlayerActor.owner == &o->actor) {
-        o->actor.flags |= 0x01000000;
+        o->actor.flags |= ACTOR_FLAG_NO_SPEED_CAP;
     } else {
-        o->actor.flags &= ~0x01000000;
+        o->actor.flags &= ~ACTOR_FLAG_NO_SPEED_CAP;
     }
 }
 
@@ -1149,14 +1150,14 @@ static void nmeUpdateGeneralw(Nme *o) {
     Vec3f pos;
     Vec3f vel;
 
-    o->actor.col->spheres[1].flags |= 8;
+    o->actor.col->spheres[1].flags |= HIT_SOFT;
     if (o->actor.anim->seg == 0xF && gModeFrames % 3 == 0) {
         sfxPlayAt(randInt(2) == 0 ? 9 : 8, &o->actor.pos, 0x46, 0x80);
     }
     if (ai->instr.op == NME_OP_PLAY_ANIM && ai->instr.unk04.i == 0) {
         if (o->actor.anim->frame > 10.0f && o->actor.anim->frame < 30.0f) {
             D_802978E8.unk0C.x = D_802978E8.unk0C.y = D_802978E8.unk0C.z = 30.0f;
-            o->actor.col->spheres[1].flags &= ~8;
+            o->actor.col->spheres[1].flags &= ~HIT_SOFT;
         }
         if (nmeAnimPassed(46.0f, &o->actor)) {
             sfxPlayAt(0x7B, &o->actor.pos, 0x64, 0x80);

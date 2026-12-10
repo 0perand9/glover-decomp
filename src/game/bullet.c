@@ -454,7 +454,7 @@ Bullet *bulletFire(Actor *src, s16 kind, s16 flash) {
         if (src == &gPlayerActor) {
             b->effect = gPlayerStats[PSTAT_CAST];
             b->unk163 = gPlayerStats[24];
-            gPlayerStats[PSTAT_CAST] = 0xF;
+            gPlayerStats[PSTAT_CAST] = POWERUP_NONE;
             b->unk15E = gPlayer.unk556;
         } else {
             b->effect = 0xF;
@@ -590,7 +590,7 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
                 o->sub[0].anim.desc.scaleEnd = randInt(0x38) + 0x164;
                 o->sub[1].anim.desc.scaleStart = randInt(0x100) + 0x138;
                 o->sub[1].anim.desc.scaleEnd = randInt(0x38) + 0x164;
-                o->act.flags = o->act.flags & ~0x20000;
+                o->act.flags = o->act.flags & ~ACTOR_FLAG_HURTS_PLAYER;
             }
             break;
         case BULLET_BOLT:
@@ -881,7 +881,7 @@ void bulletMissileEnd(Actor *b) {
         o->sub[0].anim.desc.scaleEnd = randInt(0x38) + 0xDC;
         o->sub[1].anim.desc.scaleStart = randInt(0x100) + 0xC4;
         o->sub[1].anim.desc.scaleEnd = randInt(0x38) + 0xDC;
-        o->act.flags = o->act.flags & ~0x20000;
+        o->act.flags = o->act.flags & ~ACTOR_FLAG_HURTS_PLAYER;
     }
 }
 
@@ -909,7 +909,7 @@ static void bulletSoundEnd(Actor *b) {
 static void bulletKlospieEnd(Actor *b) {
     Vec3f *pos = &b->pos;
 
-    pclBurst(pos, 5, 19);
+    pclBurst(pos, 5, PCL_STAR);
     sfxPlayAt(31, pos, 100, 128);
 }
 
@@ -1125,20 +1125,20 @@ static s32 bulletGball22Update(Bullet *self) {
     }
     for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
         for (p = g->list.sentinel.next; p != &g->list.sentinel; p = p->next) {
-            if (p->state != 0) {
+            if (p->state != GARIB_HIDDEN) {
                 if (vec3DistSq(&self->act.pos, &p->spr.pos) <
                     (self->act.radius + 10.0f) * (self->act.radius + 10.0f)) {
-                    if (p->kind == 2) {
+                    if (p->kind == GARIB_KIND_LIFE) {
                         gainLife();
                         scoreAdd(500);
-                        p->state = 0;
+                        p->state = GARIB_HIDDEN;
                         sprUnlink(&p->spr);
                         pclSpawn(PCL_BSTAR, &p->spr.pos, &gVec3Zero, 0, 0);
                         pclSpawn(PCL_SCORE + 4, &p->spr.pos, &gVec3Zero, 0, 0);
                     } else {
                         garibCollected(&p->spr.pos, 0x80, 0x8C);
                         scoreAdd(10);
-                        p->state = 0;
+                        p->state = GARIB_HIDDEN;
                         sprUnlink(&p->spr);
                         pclSpawn(PCL_BSTAR, &p->spr.pos, &gVec3Zero, 0, 0);
                         pclSpawn(PCL_SCORE, &p->spr.pos, &gVec3Zero, 0, 0);
@@ -1166,14 +1166,14 @@ static s32 bulletSnowballUpdate(Bullet *o) {
         }
         o->sfx.level = cool;
     }
-    if (gPlayer.ridden != &o->act && (o->act.flags & 0x4000000)) {
+    if (gPlayer.ridden != &o->act && (o->act.flags & ACTOR_FLAG_TOUCHED_BALL)) {
         if (gBall.owner == &gPlayerActor && randInt(100) < 50) {
-            o->act.flags |= 0x40000000;
+            o->act.flags |= ACTOR_FLAG_TOUCHED_PLAYER;
             func_801B13CC();
         } else {
             if (gBallState.growth == 0.0f && !(gCheatsOn & CHEAT_BIT(CHEAT_ENEMY_BALL)) &&
                 gBallState.kind != 6) {
-                powerUpStart(0xB, 1);
+                powerUpStart(POWERUP_SNOW, 1);
             }
             gBall.col->spheres[0].unk1C = (gBall.col->spheres[0].unk1C + 3.0f < 18.0f)
                                            ? gBall.col->spheres[0].unk1C + 3.0f : 18.0f;
@@ -1182,7 +1182,7 @@ static s32 bulletSnowballUpdate(Bullet *o) {
             return 1;
         }
     }
-    if (gPlayer.ridden == NULL && (o->act.flags & 0x40000000)) {
+    if (gPlayer.ridden == NULL && (o->act.flags & ACTOR_FLAG_TOUCHED_PLAYER)) {
         gPlayer.rideOffset.x = 0.0f;
         gPlayer.rideOffset.y = 0.0f;
         gPlayer.rideOffset.z = 13.0f;
@@ -1197,11 +1197,11 @@ static s32 bulletSnowballUpdate(Bullet *o) {
         gCamera.lead = &o->act.vel;
     }
     if (gPlayer.ridden == &o->act) {
-        gPlayerActor.stats->state = 0x29;
+        gPlayerActor.stats->state = PLAYER_STATE_SCRIPTED;
         gPlayerActor.anim->seg = 0x2C;
         gPlayerActor.anim->loop = 0;
         gPlayerActor.orient = o->act.orient;
-        gPlayerActor.flags = (gPlayerActor.flags | 0x4000) & ~0x10;
+        gPlayerActor.flags = (gPlayerActor.flags | ACTOR_FLAG_SPIN) & ~0x10;
     }
     if (o->age >= 21) {
         if (o->act.col->onGround != 0) {
@@ -1284,7 +1284,7 @@ static s32 bulletBombUpdate(Bullet *b) {
             quakeStartAt(&b->act.pos, 0x32, 3000.0f, 0.0f, 1, 6);
             b->act.scale.x = b->act.scale.y = b->act.scale.z = 0.0f;
             b->act.model = D_8029F0F0;
-            b->act.flags &= ~0x19;
+            b->act.flags &= ~(ACTOR_FLAG_GRAVITY | ACTOR_FLAG_HIT_ACTORS | ACTOR_FLAG_HIT_WORLD);
         }
         if (D_801F1A6C / 2.0f < b->act.timer) {
             if (D_801F1A6C * 7.0f / 8.0f < b->act.timer) {
@@ -1447,13 +1447,13 @@ static s32 bulletBubble2Update(Bullet *b) {
                 actorSquash(&b->act, &gUpAxisAngle.xyz, 3.0f, b->act.beh->squashMax);
                 b->act.stats->squashFrame = b->act.beh->squashFreq * -3.141592654 / 10.0;
                 b->act.alpha = 200;
-                b->act.flags |= 0x1000000;
+                b->act.flags |= ACTOR_FLAG_NO_SPEED_CAP;
                 b->act.vel.y -= 5.0f;
                 if (--b->act.stats->health == 0) {
                     b->act.timer = 1;
                 }
-            } else if (!(b->act.flags & 0x1000000) || b->act.vel.y >= -0.5) {
-                b->act.flags &= ~0x1000000;
+            } else if (!(b->act.flags & ACTOR_FLAG_NO_SPEED_CAP) || b->act.vel.y >= -0.5) {
+                b->act.flags &= ~ACTOR_FLAG_NO_SPEED_CAP;
                 bob = sineWave(12.0f, 0.0f, gModeFrames) / 10.0f;
                 if (bob > 0.0f) {
                     bob = bob * 2.5;
@@ -1497,10 +1497,10 @@ static s32 bulletStingUpdate(Bullet *b) {
 
     if (b->act.col->planes[0] != NULL) {
         b->act.vel.x = b->act.vel.y = b->act.vel.z = 0.0f;
-        if (!(b->act.flags & 0x1000000)) {
+        if (!(b->act.flags & ACTOR_FLAG_NO_SPEED_CAP)) {
             b->act.beh->spinDamping = 1.06f;
             b->act.timer = 20;
-            b->act.flags |= 0x1000000;
+            b->act.flags |= ACTOR_FLAG_NO_SPEED_CAP;
             b->act.spin.xyz.x = randInt(21) - 10;
             b->act.spin.xyz.y = randInt(21) - 10;
             b->act.spin.xyz.z = randInt(21) - 10;
@@ -1563,7 +1563,7 @@ void bulletUpdateAll(void) {
             }
         }
         if (b->act.flags & 0x200000) {
-            b->act.stats->waterState = 0;
+            b->act.stats->waterState = WATER_OUT;
             for (p = gWaters.sentinel.prev; p != &gWaters.sentinel; p = p->prev) {
                 if (boxContains(&p->box, &b->act.pos) != 0) {
                     waterTestActor(&b->act, p, 1);
@@ -1591,14 +1591,14 @@ void bulletUpdateAll(void) {
             continue;
         }
         held = b->act.owner;
-        b->act.flags &= ~0x44000000;
+        b->act.flags &= ~(ACTOR_FLAG_TOUCHED_BALL | ACTOR_FLAG_TOUCHED_PLAYER);
         actorUpdate(&b->act);
         if (held != b->act.owner) {
             bulletHit(b, b->act.owner);
             continue;
         }
-        if (gGameState[0].level != LEVEL_SPACE_BOSS_2 && !(b->act.flags & 8)) {
-            if (b->act.flags & 0x20000) {
+        if (gGameState[0].level != LEVEL_SPACE_BOSS_2 && !(b->act.flags & ACTOR_FLAG_HIT_ACTORS)) {
+            if (b->act.flags & ACTOR_FLAG_HURTS_PLAYER) {
                 if (vec3DistSq(&gPlayerActor.pos, &b->act.pos) <=
                     (gPlayerActor.radius + b->act.radius) * (gPlayerActor.radius + b->act.radius)) {
                     if (b->homing & 0x10) {
@@ -1610,10 +1610,10 @@ void bulletUpdateAll(void) {
                     }
                 }
             }
-            if (b->act.flags & 0x140000) {
+            if (b->act.flags & (ACTOR_FLAG_HITS_BALL | ACTOR_FLAG_BURSTS_BALL)) {
                 if (vec3DistSq(&gBall.pos, &b->act.pos) <=
                     (gPlayerActor.radius + b->act.radius) * (gBall.radius + b->act.radius)) {
-                    if (b->act.flags & 0x100000) {
+                    if (b->act.flags & ACTOR_FLAG_BURSTS_BALL) {
                         ballDestroy();
                     } else {
                         ballHit();
@@ -1670,7 +1670,7 @@ void bulletUpdateAll(void) {
         } else if (b->kind == BULLET_BOLT) {
             d.y += 150.0f;
         }
-        if (!(b->act.flags & 8) && b->age > gBulletKinds[b->kind].minHitAge &&
+        if (!(b->act.flags & ACTOR_FLAG_HIT_ACTORS) && b->age > gBulletKinds[b->kind].minHitAge &&
             d.x * d.x + d.y * d.y + d.z * d.z <=
                 (b->target->radius + b->act.radius) * (b->target->radius + b->act.radius)) {
             bulletHit(b, b->target);
@@ -1730,7 +1730,7 @@ static void bulletHit(Bullet *b, Actor *t) {
     Footprint *p;
 
     if (t == &gPlayerActor) {
-        if (b->act.flags & 0x20000) {
+        if (b->act.flags & ACTOR_FLAG_HURTS_PLAYER) {
             if (b->kind == BULLET_MISSILE) {
                 b->act.timer = 1;
                 quakeStart(10, 50, 25, 1, 2);
@@ -1764,9 +1764,9 @@ static void bulletHit(Bullet *b, Actor *t) {
             playerDamage(0, 1);
         }
     } else if (t == &gBall) {
-        if (b->act.flags & 0x100000) {
+        if (b->act.flags & ACTOR_FLAG_BURSTS_BALL) {
             ballDestroy();
-        } else if (b->act.flags & 0x40000) {
+        } else if (b->act.flags & ACTOR_FLAG_HITS_BALL) {
             ballHit();
         }
     }
@@ -1843,7 +1843,7 @@ static void bulletFindTarget(Bullet *b, Vec3f *pos) {
             }
             for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
                 for (p = g->list.sentinel.next; p != &g->list.sentinel; p = p->next) {
-                    if (p->state != 0) {
+                    if (p->state != GARIB_HIDDEN) {
                         d = vec3DistSq(&p->spr.pos, &gPlayerActor.pos);
                         if (d < best) {
                             best = d;
@@ -1919,7 +1919,7 @@ void gloverAddEffectTime(s16 effect) {
                     if (i != 4) {
                         gPlayerStats[i + 5] = 40;
                     } else {
-                        powerUpEnd(4);
+                        powerUpEnd(POWERUP_HERCULES);
                         gPlayer.unk510 = 0;
                     }
                 }
@@ -1990,7 +1990,7 @@ void pclSpawnShort(s16 kind, Vec3f *pos, Vec3f *vel, s32 arg3) {
     if (p != NULL) {
         p->spr.anim.life = 0xF;
         p->spr.anim.desc.life = 0xF;
-        p->act.flags = p->act.flags | 1;
+        p->act.flags = p->act.flags | ACTOR_FLAG_GRAVITY;
         p->act.pos.y = p->act.pos.y - 5.0f;
     }
 }
