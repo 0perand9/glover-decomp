@@ -1,5 +1,6 @@
 #include "common.h"
-#include "structs.h"
+#include "types.h"
+#include "memmap.h"
 
 /* A TEXT-LESS OBJECT: the host-access memory map, vram 0x801E5840..
  * 0x801E5888 (ROM 0xE6840..0xE6888) of .data, and rcsid run 1 (ROM

@@ -18,8 +18,27 @@
  * 0x80117018 reading "cspbrk._" -- _tcscspn / _tcspbrk.
  */
 #include "common.h"
-#include "structs.h"
-#include "functions.h"
+#include "types.h"
+#include "actor.h"
+#include "anim.h"
+#include "draw.h"
+#include "game.h"
+#include "input.h"
+#include "landload.h"
+#include "light.h"
+#include "maths.h"
+#include "menu.h"
+#include "messages.h"
+#include "objbank.h"
+#include "platform.h"
+#include "records.h"
+#include "savegame.h"
+#include "sched.h"
+#include "screen.h"
+#include "sound.h"
+#include "texbank.h"
+#include "text.h"
+#include "wind.h"
 
 /* The object's .bss, 0x801F6C90..0x801F6DB4 (notes/code_80114740_DATA.md),
  * in address order. include/variables.h declares all of them, in this order
@@ -43,7 +62,6 @@ s32 D_801F6CC4;
 ScreenSpr gRecordsArrows[2];
 s32 D_801F6DB0;
 
-#include "variables.h"
 #include "string.h"
 
 /* The head of this object's .rodata run: the unreferenced "$Revision:"

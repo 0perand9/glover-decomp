@@ -1,6 +1,19 @@
 #include "common.h"
-#include "structs.h"
-#include "variables.h"
+#include "types.h"
+#include "actor.h"
+#include "anim.h"
+#include "draw.h"
+#include "landload.h"
+#include "maths.h"
+#include "messages.h"
+#include "objbank.h"
+#include "platform.h"
+#include "screen.h"
+#include "sound.h"
+#include "texbank.h"
+#include "text.h"
+#include "wind.h"
+#include "worldobj.h"
 
 /* RUN 15'S OBJECT: the game's text. It has no code.
  *

@@ -19,8 +19,34 @@
  * __imp_.
  */
 #include "common.h"
-#include "structs.h"
-#include "functions.h"
+#include "types.h"
+#include "actor.h"
+#include "anim.h"
+#include "camera.h"
+#include "cheat.h"
+#include "debug.h"
+#include "draw.h"
+#include "game.h"
+#include "input.h"
+#include "jalloc.h"
+#include "landload.h"
+#include "light.h"
+#include "lzss.h"
+#include "main.h"
+#include "maths.h"
+#include "menu.h"
+#include "messages.h"
+#include "objbank.h"
+#include "platform.h"
+#include "records.h"
+#include "savegame.h"
+#include "screen.h"
+#include "slotsel.h"
+#include "sound.h"
+#include "texbank.h"
+#include "text.h"
+#include "title.h"
+#include "wind.h"
 
 /* The object's .bss, 0x801F69D0..0x801F6C8C (notes/code_80112830_DATA.md).
  * include/variables.h declares both, in this order (the header's .bss rule). */
@@ -28,7 +54,6 @@ ScreenSpr D_801F69D0[6];
 /* Written here and by slotsel.c. */
 s32 D_801F6C88;
 
-#include "variables.h"
 
 /* The head of this object's .rodata run: the unreferenced "$Revision:"
  * pair every source file in this ROM emits, as the two `#ident` lines it

@@ -50,7 +50,52 @@ def module_headers():
         names |= set(re.findall(r"^\s*#\s*define\s+(\w+)", code, re.M))
         names.discard(re.sub(r"\W", "_", fn.upper()))
         incs = re.findall(r'^#include "([^"]+)"', t, re.M)
-        out[fn] = (names, incs)
+        # every record name used inside this header's record definitions:
+        # code that reaches a member through a pointer needs the pointee's
+        # definition, though it never names the type
+        rec = set()
+        for k, n, txt in hparse.items(t):
+            c = hparse.strip_comments(txt)
+            if k == "decl" and re.match(r"\s*(typedef\s+)?(struct|union)\b[^;]*\{", c):
+                rec |= set(re.findall(r"[A-Za-z_]\w*", c[c.index("{"):]))
+        out[fn] = (names, incs, rec)
+    return out
+
+
+def type_home(mods):
+    """record name (typedef name and tag) -> the header that defines it"""
+    home = {}
+    for h in mods:
+        if h == "types.h":
+            continue
+        for k, n, txt in hparse.items(open(os.path.join(INC, h)).read()):
+            c = hparse.strip_comments(txt).strip()
+            m = re.match(r"(?:typedef\s+)?(?:struct|union)\s+(\w+)?\s*\{", c)
+            if k == "decl" and m:
+                if m.group(1):
+                    home[m.group(1)] = h
+                if n:
+                    home[n] = h
+    for m in re.finditer(r"typedef\s+(?:struct|union)\s+(\w+)\s+(\w+)\s*;", open(os.path.join(INC, "types.h")).read()):
+        if m.group(1) in home:
+            home[m.group(2)] = home[m.group(1)]
+    return home
+
+
+def pointee_closure(heads, mods, home):
+    """heads plus every header defining a record reachable from theirs."""
+    out, todo = set(heads), list(heads)
+    while todo:
+        h = todo.pop()
+        for n in mods.get(h, (set(), [], set()))[2]:
+            d = home.get(n)
+            if d and d not in out and d != "types.h":
+                out.add(d)
+                todo.append(d)
+        for i in mods.get(h, (set(), [], set()))[1]:
+            if i in mods and i not in out and i != "types.h":
+                out.add(i)
+                todo.append(i)
     return out
 
 
@@ -71,7 +116,7 @@ def sdk_names():
 
 def closure(h, mods, seen=None):
     seen = set() if seen is None else seen
-    for i in mods.get(h, (set(), []))[1]:
+    for i in mods.get(h, (set(), [], set()))[1]:
         if i not in seen:
             seen.add(i)
             closure(i, mods, seen)
@@ -88,8 +133,8 @@ def plan(path, mods, sdk):
     code = re.sub(r'"(?:[^"\\\n]|\\.)*"', '""', code)
     toks = set(re.findall(r"[A-Za-z_]\w*", code))
     me = GF.short(path) + ".h"
-    need = [h for h, (names, incs) in mods.items() if h != "types.h" and names & toks]
-    need = sorted(need)
+    need = [h for h, (names, incs, rec) in mods.items() if h != "types.h" and names & toks]
+    need = sorted(pointee_closure(need, mods, type_home(mods)))
     # the file's own header goes late when it defines .bss between the lines
     late = None
     if me in need and where["variables.h"] is not None and where["structs.h"] is not None:
@@ -98,13 +143,14 @@ def plan(path, mods, sdk):
         objs = V.bss_objects(path) or []
         mine = [n for n, g in objs]
         body = lines[where["structs.h"] + 1:where["variables.h"]]
-        defined_between = any(re.match(r"^(static\s+)?[A-Za-z_][\w \t\*]*\b%s\b\s*(\[[^\]]*\]\s*)*;" % re.escape(n), l)
+        statics = any(not g for n, g in objs)
+        defined_between = statics and any(re.match(r"^(static\s+)?[A-Za-z_][\w \t\*]*\b%s\b\s*(\[[^\]]*\]\s*)*;" % re.escape(n), l)
                               for l in body for n in mine)
         if defined_between:
             late = me
             need.remove(me)
             for h in need:
-                if me in closure(h, mods):
+                if me in pointee_closure([h], mods, type_home(mods)):
                     sys.exit("include_files: %s: %s includes %s, which must come after the .bss block" % (path, h, me))
     used_sdk = sorted(set(sdk[t] for t in toks if t in sdk))
     top = ['#include "types.h"'] + ['#include "%s"' % h for h in used_sdk] + ['#include "%s"' % h for h in need]

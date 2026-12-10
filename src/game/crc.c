@@ -1,7 +1,5 @@
 #include "common.h"
-#include "structs.h"
-#include "functions.h"
-#include "variables.h"
+#include "types.h"
 #include "string.h"
 
 extern u32 gCrcTable[256];

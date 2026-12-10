@@ -1,5 +1,7 @@
 #include "common.h"
-#include "structs.h"
+#include "types.h"
+#include "libsn.h"
+#include "memmap.h"
 
 /* SN SYSTEMS' PC FILE-SERVER CLIENT: vram [0x8010C920, 0x8010D860), 3904
  * bytes, 24 functions, -O2. The compiled half of what used to be asm/main.s;

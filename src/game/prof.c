@@ -1,7 +1,7 @@
 #include "common.h"
-#include "structs.h"
-#include "functions.h"
-#include "variables.h"
+#include "types.h"
+#include "PR/gbi.h"
+#include "prof.h"
 #include "PR/gbi.h"
 
 /* The frame profiler: ten timers, each with up to ten start/stop samples per

@@ -1,7 +1,18 @@
 #include "common.h"
-#include "structs.h"
-#include "functions.h"
-#include "variables.h"
+#include "types.h"
+#include "actor.h"
+#include "anim.h"
+#include "draw.h"
+#include "landload.h"
+#include "main.h"
+#include "maths.h"
+#include "objbank.h"
+#include "platform.h"
+#include "screen.h"
+#include "sound.h"
+#include "texbank.h"
+#include "text.h"
+#include "wind.h"
 
 /* RUN 22'S OBJECT, WHOLE: vram [0x80147000, 0x8014A5C0), 57 functions, 13772
  * bytes. Previously the whole of asm/main2, with no translation unit.

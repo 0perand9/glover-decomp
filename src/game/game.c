@@ -66,7 +66,50 @@
  *     function's own range. Use `function_owner:` for anything inside it.
  */
 #include "common.h"
-#include "structs.h"
+#include "types.h"
+#include "actor.h"
+#include "anim.h"
+#include "ball.h"
+#include "bullet.h"
+#include "cameo.h"
+#include "camera.h"
+#include "cheat.h"
+#include "collect.h"
+#include "collide.h"
+#include "debug.h"
+#include "draw.h"
+#include "input.h"
+#include "jalloc.h"
+#include "landload.h"
+#include "levelcode.h"
+#include "libsn.h"
+#include "light.h"
+#include "lzss.h"
+#include "main.h"
+#include "maths.h"
+#include "menu.h"
+#include "messages.h"
+#include "nme.h"
+#include "nmeai.h"
+#include "nmetype.h"
+#include "objbank.h"
+#include "particle.h"
+#include "platform.h"
+#include "player.h"
+#include "puzzle.h"
+#include "records.h"
+#include "savegame.h"
+#include "sched.h"
+#include "screen.h"
+#include "shadow.h"
+#include "sound.h"
+#include "spike.h"
+#include "texbank.h"
+#include "text.h"
+#include "title.h"
+#include "water.h"
+#include "wind.h"
+#include "worldobj.h"
 
 /* THIS OBJECT'S .bss, vram 0x801F7D90..0x801F95BC, defined here at the top of
  * the file (notes/code_8011C7F0_DATA.md). The block is one list in the order
@@ -163,8 +206,7 @@ f32 gLevelTime;
 ScreenSpr D_801F94D0;
 ScreenSpr D_801F9548;
 
-#include "functions.h"
-#include "variables.h"
+#include "game.h"
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))

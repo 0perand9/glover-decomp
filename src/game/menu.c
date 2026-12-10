@@ -1,6 +1,30 @@
 #include "common.h"
-#include "structs.h"
-#include "functions.h"
+#include "types.h"
+#include "actor.h"
+#include "anim.h"
+#include "camera.h"
+#include "draw.h"
+#include "game.h"
+#include "input.h"
+#include "jalloc.h"
+#include "landload.h"
+#include "light.h"
+#include "lzss.h"
+#include "main.h"
+#include "maths.h"
+#include "menu.h"
+#include "nmetype.h"
+#include "objbank.h"
+#include "platform.h"
+#include "records.h"
+#include "savegame.h"
+#include "sched.h"
+#include "screen.h"
+#include "sound.h"
+#include "texbank.h"
+#include "text.h"
+#include "title.h"
+#include "wind.h"
 
 /* The object's .bss, 0x801F6040..0x801F652C (notes/code_8010E0D0_DATA.md),
  * in address order. include/variables.h declares all of them, in this order
@@ -32,7 +56,6 @@ f32 gFgSwingSpeed[4];
 ScreenSpr gMenuFadeSprites[2];
 s32 gMenuFadeAlpha;
 
-#include "variables.h"
 
 /* RUN 2'S OBJECT: vram [0x8010E0D0, 0x80110518), 24 functions, 5192 bytes.
  * The LOWEST C object in the ROM -- everything below it is SN's hand-written

@@ -41,9 +41,25 @@
  */
 
 #include "common.h"
-#include "structs.h"
-#include "functions.h"
-#include "variables.h"
+#include "types.h"
+#include "actor.h"
+#include "anim.h"
+#include "draw.h"
+#include "game.h"
+#include "landload.h"
+#include "light.h"
+#include "maths.h"
+#include "menu.h"
+#include "nmetype.h"
+#include "objbank.h"
+#include "particle.h"
+#include "platform.h"
+#include "records.h"
+#include "screen.h"
+#include "sound.h"
+#include "texbank.h"
+#include "text.h"
+#include "wind.h"
 
 /* THIS OBJECT'S UNINITIALISED GLOBAL: its .bss, the wind list at
  * [0x80299210, 0x80299250) (notes/DATA_HIGH_EXTENTS.md; include/variables.h

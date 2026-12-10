@@ -31,9 +31,8 @@
  * linker_scripts/symbol_addrs.txt.
  */
 #include "common.h"
-#include "structs.h"
-#include "functions.h"
-#include "variables.h"
+#include "types.h"
+#include "lzss.h"
 
 /* Run 11, ROM 0x29A0: this object's "$Revision:" pair and nothing else. */
 #ident "$Revision: 1.17 $"

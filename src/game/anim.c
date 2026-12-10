@@ -1,6 +1,17 @@
 #include "common.h"
-#include "structs.h"
-#include "functions.h"
+#include "types.h"
+#include "actor.h"
+#include "anim.h"
+#include "draw.h"
+#include "landload.h"
+#include "maths.h"
+#include "objbank.h"
+#include "platform.h"
+#include "screen.h"
+#include "sound.h"
+#include "texbank.h"
+#include "text.h"
+#include "wind.h"
 
 /* vram [0x80133900, 0x80133E60), 1376 bytes, six functions, -O2: the actor
  * animation player. Everything here works on Actor.unkDC ("Act_Anim",
