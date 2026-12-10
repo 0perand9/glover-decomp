@@ -209,7 +209,7 @@ void levelCodeUpdate(void) {
         case LEVEL_ATLANTIS_BOSS:
             break;
         case LEVEL_SPBTWEEN:
-            func_8011C36C();
+            spBtweenUpdate();
             break;
         case LEVEL_CARNIVAL_BOSS:
             carnivalBossUpdate();
@@ -230,13 +230,13 @@ void levelCodeUpdate(void) {
             atBonus();
             break;
         case LEVEL_CARNIVAL_BONUS:
-            func_8011AB30();
+            carnivalBonusUpdate();
             break;
         case LEVEL_PREHIST_BONUS:
-            func_8011BBD0();
+            prehistBonusUpdate();
             break;
         case LEVEL_FEAR_BONUS:
-            func_8011BB3C();
+            fearBonusUpdate();
             break;
         case LEVEL_PIRATES_BONUS:
             piratesBonusUpdate();
@@ -257,7 +257,7 @@ void levelCodeUpdate(void) {
     }
     textSetFont(0);
     if (gGameState[0].level == LEVEL_CARNIVAL_BONUS) {
-        sprintf(buf, "%d/%d", D_801F7D88, D_801F7D84);
+        sprintf(buf, "%d/%d", gCarnivalHits, gCarnivalShots);
         textPrint(0xA0, 0xD2, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1, buf, 1);
     }
     if (gModeFrames == 0) {

@@ -110,7 +110,7 @@ void func_80180A80(void) {
     pauseMenuUpdate();
     cheatCodeDraw();
     if (gCheatsOn & 0x20) {
-        func_8011BCB8();
+        ballCamModeEnter();
     }
     if (gCamera.unk1A4 == 0 && gWorldFrozen == 0) {
         dir.x = 0.0f;

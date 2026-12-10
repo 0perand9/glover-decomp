@@ -332,9 +332,9 @@ extern Vec3f gSavedSphereOffset[8];
 extern s32 *D_802902D0[2];
 
 /* An actor record: Glover, in actor.c's reading of actorTouchWarp
- * (the ROM does not name it). BASE: func_8011C36C (levplat.c)
+ * (the ROM does not name it). BASE: spBtweenUpdate (levplat.c)
  * forms 0x802902D8 as "addiu $a0,$s0,-0x34" off &0x8029030C, and 0x8029030C
- * itself as -0x54 off &0x80290360; func_8011BD60 forms 0x8029030C and
+ * itself as -0x54 off &0x80290360; ballCamModeExit forms 0x8029030C and
  * 0x80290330 as -0x88 and -0x64 off &0x80290394. cse's use_related_value can
  * only relate two addresses that share a symbol base, so these are one
  * object and it starts at or below 0x802902D8. That it starts AT 0x802902D8

@@ -49,10 +49,10 @@
 #include "wind.h"
 
 /* The pickups, the finished level's garib total (only game.c uses it: it
- * reads gGaribTotal as D_80299394[1] and copies it into [0] at the level's
+ * reads gGaribTotal as gLastGaribTotal[1] and copies it into [0] at the level's
  * end), the level's garib count and the garib groups (include/collect.h). */
 CollectList gCollectList;
-s32 D_80299394[1];
+s32 gLastGaribTotal[1];
 s32 gGaribTotal;
 GaribList gGaribGpList;
 

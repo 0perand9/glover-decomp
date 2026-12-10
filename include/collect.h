@@ -169,8 +169,8 @@ extern WidgetDesc gGaribSprites[];
 /* collect.c's .bss, in its order: the collectibles, two words, the
  * garibs. */
 extern CollectList gCollectList;
-extern s32 D_80299394[];
-/* A scalar here, though game.c reads it as D_80299394[1]: as an array
+extern s32 gLastGaribTotal[];
+/* A scalar here, though game.c reads it as gLastGaribTotal[1]: as an array
  * element game.c's gameInitFromSlot comes out longer
  * (notes/matching/collect.md). */
 extern s32 gGaribTotal;

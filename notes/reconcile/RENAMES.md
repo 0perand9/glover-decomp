@@ -593,3 +593,9 @@ Refactor step 2, core (notes/names/core.tsv, "Refactor step 2"): the globals
 made static take the s prefix (chained rows); gFramebuffer0/1, gDepthBuffer
 (hardcoded_syms.txt); maths.h's gVec3Zero, gQuatIdentity, gUpAxisAngle;
 main.h's gStatMtxBuilt; gfxDrawScene. Applied across every user by rename.py.
+Follow-up round, world (notes/names/world.tsv, the "REQUESTED" rows): the
+bonus-level updates carnivalBonusUpdate / prehistBonusUpdate /
+fearBonusUpdate / spBtweenUpdate, ballCamModeEnter/Exit, gCarnivalShots/Hits
+(include/levplat.h), gLastGaribTotal (include/collect.h; game.c's local
+extern follows). tools/demotest/layout.py tracks gCollectList with an
+explicit 0x108, the extent the references had while D_80299394 was skipped.

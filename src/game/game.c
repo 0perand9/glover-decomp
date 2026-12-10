@@ -256,7 +256,7 @@ extern LevelBest gBestTimes[];
 
 /* The garib totals, [0] the level just ended and [1] the current one: an
  * aggregate, notes/matching/game.md. */
-extern s32 D_80299394[];
+extern s32 gLastGaribTotal[];
 
 
 /* The head of this object's .rodata run (notes/STITCH_FREE.md; no stamp in
@@ -1854,7 +1854,7 @@ void eolScn(void) {
             g = 0xFF;
             r = 0xFF;
         }
-        sprintf(D_802846F8, "%4d/%d", gPlayerStats[1], D_80299394[0]);
+        sprintf(D_802846F8, "%4d/%d", gPlayerStats[1], gLastGaribTotal[0]);
         textPrint((s16)gEolSlides[5].x, (s16)gEolSlides[5].y, r, g, b, 0xFF, 1.0f, 1.0f, 1, D_802846F8, 1);
         sprintf(D_802846F8, "%6d", gPlayerStats[0]);
         textPrint((s16)gEolSlides[6].x, (s16)gEolSlides[6].y, 0xFF, 0xFF, 0xFF, D_801F9548.a, 1.0f,
@@ -3545,13 +3545,13 @@ static s32 levelEndSave(void) {
     }
     if (gGameState[0].exitFlags & 2) {
         gSaveSlots[gSaveSlotIndex].unk04 |= 1 << gLevels[gGameState[0].prevLevel].progressIndex;
-        if (gPlayerStats[1] >= D_80299394[1] && D_80299394[1] > 0) {
+        if (gPlayerStats[1] >= gLastGaribTotal[1] && gLastGaribTotal[1] > 0) {
             gSaveSlots[gSaveSlotIndex].unk08 |= 1 << gLevels[gGameState[0].prevLevel].progressIndex;
             ret = 1;
         }
     }
-    D_80299394[0] = D_80299394[1];
-    D_80299394[1] = 0;
+    gLastGaribTotal[0] = gLastGaribTotal[1];
+    gLastGaribTotal[1] = 0;
     gSaveSlots[gSaveSlotIndex].unk0C = gPlayerStats[0] + gPlayerStats[1] * 10;
     saveRecordSlot(ret);
     saveStoreTimes();

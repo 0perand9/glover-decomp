@@ -1607,7 +1607,7 @@ void platRestSequence(void) {
             gPlayerStats[PSTAT_HURT_FRAMES] = 0x46;
         }
         gCheatsOn &= ~0x20;
-        func_8011BD60();
+        ballCamModeExit();
         if (gPlayer.sfx[0].handle != 0) {
             sfxSlotStop(&gPlayer.sfx[0]);
         }
