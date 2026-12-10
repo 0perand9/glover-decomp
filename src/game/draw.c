@@ -245,12 +245,12 @@ void actorAllocParts(Actor *actor, s32 flags) {
     s32 i;
 
     actor->scale.x = actor->scale.y = actor->scale.z = 1.0f;
-    if (flags & 1) {
+    if (flags & ACTOR_PART_BEH) {
         sprintf(buf, "ActBeh%d", gActBehCount++);
         actor->beh = jalloc(0x50, 1, buf);
         actor->beh->unk2C = 2.5f;
     }
-    if (flags & 2) {
+    if (flags & ACTOR_PART_COL) {
         sprintf(buf, "ActCol%d", gActColCount++);
         actor->col = jalloc(0x18C, 1, buf);
         actor->col->sphereCount = 1;
@@ -260,19 +260,19 @@ void actorAllocParts(Actor *actor, s32 flags) {
             actor->col->contactFrames[i] = 0;
         }
     }
-    if (flags & 4) {
+    if (flags & ACTOR_PART_ANIM) {
         if (actor->model != 0 && actor->model->anim != 0) {
             actor->anim = jalloc(0x50, 1, "Act_Anim");
             animReset(actor);
         }
     }
-    if (flags & 8) {
+    if (flags & ACTOR_PART_SHADOW) {
         actor->shadow = jalloc(0x58, 1, "Act_Shad");
         actor->shadow->quad = gShadQuad;
         actor->shadow->alpha = actor->shadow->alphaTo = 0xFF;
         actor->shadow->alphaStep = 0xA;
     }
-    if (flags & 0x10) {
+    if (flags & ACTOR_PART_STATS) {
         actor->stats = jalloc(0x34, 1, "Act_Stats");
         actor->stats->enemyIndex = -1;
         actor->stats->squash.i = 0;
@@ -319,9 +319,9 @@ void loadCommonModels(void) {
 
     p = &gPlayerActor;
     p->next = 0;
-    p->flags |= 4;
+    p->flags |= ACTOR_FLAG_NO_PLANES;
     type = gGameState[0].level;
-    if (type == 0x28) {
+    if (type == LEVEL_SPACE_BOSS_2) {
         loadModel(p, "robot.ndo");
         if (p->model != NULL) {
             actorAllocParts(p, -1);
@@ -334,7 +334,7 @@ void loadCommonModels(void) {
         p->scale.x = p->scale.y = p->scale.z = 0.5f;
         nmeUniqueModel(p, 0x26);
     } else {
-        if (type >= 0x2C && type <= 0x2D) {
+        if (type >= LEVEL_FLYTHRU && type <= LEVEL_FLYTHRU2) {
             loadModel(p, "hoop.ndo");
             if (p->model != NULL) {
                 actorAllocParts(p, -1);
@@ -361,10 +361,10 @@ void loadCommonModels(void) {
 
     p = &gBall;
     p->next = 0;
-    p->flags |= 4;
+    p->flags |= ACTOR_FLAG_NO_PLANES;
     loadModel(p, "gball.ndo");
     if (p->model != NULL) {
-        actorAllocParts(p, 0x1A);
+        actorAllocParts(p, ACTOR_PART_COL | ACTOR_PART_SHADOW | ACTOR_PART_STATS);
         p->pos.x = 0.0f;
         p->pos.y = 0.0f;
         p->pos.z = 0.0f;
@@ -404,7 +404,7 @@ void loadCommonModels(void) {
     for (i = 0; i < 3; i++) {
         p = &D_80297940[i];
         p->next = 0;
-        p->flags |= 4;
+        p->flags |= ACTOR_FLAG_NO_PLANES;
         loadModel(p, "gball.ndo");
         if (p->model != NULL) {
             actorAllocParts(p, 0);
@@ -423,10 +423,10 @@ void loadCommonModels(void) {
     for (i = 0; i < 4; i++) {
         p = &gBallHitMarks[i];
         p->next = 0;
-        p->flags |= 4;
+        p->flags |= ACTOR_FLAG_NO_PLANES;
         loadModel(p, "plaster.ndo");
         if (p->model != NULL) {
-            actorAllocParts(p, 0x10);
+            actorAllocParts(p, ACTOR_PART_STATS);
             p->pos.x = 0.0f;
             p->pos.y = 0.0f;
             p->pos.z = 0.0f;
@@ -1021,9 +1021,9 @@ static void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
                 sa = m->alpha * gDrawActor->alpha / 100;
                 m->sub[k].unk04->a = (sa < 0x100) ? sa : 0xFF;
                 if (sa >= 0xFF) {
-                    m->sub[k].unk04->flags = m->sub[k].unk04->flags & 0xFE;
+                    m->sub[k].unk04->flags = m->sub[k].unk04->flags & ~SPR_FLAG_LATE;
                 } else {
-                    m->sub[k].unk04->flags = m->sub[k].unk04->flags | 1;
+                    m->sub[k].unk04->flags = m->sub[k].unk04->flags | SPR_FLAG_LATE;
                 }
                 guMtxXFMF(D_80284D74.m, (f32)m->sub->unk08, (f32)m->sub->unk0A, (f32)m->sub->unk0C,
                           &pos.x, &pos.y, &pos.z);
