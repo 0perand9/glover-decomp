@@ -324,3 +324,51 @@ static	gCheatCodeShown	sCheatCodeShown	src/game/cheat.c	(made static) the copy o
 var	D_801E76B0	gCamColSphs	-	landLoad's case 0xBF allocates it as jalloc(10 * sizeof(Hit), 1, "CamColSph") and hangs each sphere record past the first two on a model node; outroUpdate and introUpdate follow its joints
 var	D_801F95C8	gCamColSphEye	-	"CamColSph" record 0 (landLoad's case 0xBF); main.c puts the eye there in the levels from LEVEL_INTRO up
 var	D_801F95F0	gCamColSphLook	-	"CamColSph" record 1 (landLoad's case 0xBF); main.c puts the camera's look-at there in the levels from LEVEL_INTRO up
+#
+# --- refactor step 2: levelcode.c's file-scope symbols (made static where no other object uses them) ---
+static	gClockFrames	sClockFrames	src/game/levelcode.c	(made static) frames per clock second: 17, or 20 with D_80000300 set
+static	gClockPulse	sClockPulse	src/game/levelcode.c	(made static) the ten frames the clock's digits pulse after each tick
+static	gClockStartSfx	sClockStartSfx	src/game/levelcode.c	(made static) the sound of the clock's start countdown
+static	gClockTickSfx	sClockTickSfx	src/game/levelcode.c	(made static) the clock's tick sound
+static	gTimeUpFrames	sTimeUpFrames	src/game/levelcode.c	(made static) the frames "TIME UP" stays before the exit
+static	gCheatShowIndex	sCheatShowIndex	src/game/levelcode.c	(made static) the cheat flythru2Update is showing
+static	gCheatShowAlpha	sCheatShowAlpha	src/game/levelcode.c	(made static) its fade
+static	gCheatShowSlide	sCheatShowSlide	src/game/levelcode.c	(made static) its slide in from the side
+static	D_801E76E0	sPiratesSpinAxis	src/game/levelcode.c	piratesBossUpdate normalises it and turns object 1 about it (axisAngleToQuat)
+static	D_801E76F0	sCarnivalBlastTimer	src/game/levelcode.c	carnivalBossUpdate: set to 0x50 when the glove is launched; at 0 the glove explodes (two particle bursts, a quake, damage near it)
+static	D_801E76F1	sCarnivalLaunchTimer	src/game/levelcode.c	carnivalBossUpdate: set to 20 by the first hit; at 0 the glove is thrown and sCarnivalBlastTimer starts
+static	D_801E76F2	sCarnivalWeightFollow	src/game/levelcode.c	carnivalBossUpdate: set by the last-phase hit; while set the weight and object 5 follow the boss
+static	D_801E76F3	sCarnivalFinalSpin	src/game/levelcode.c	carnivalBossUpdate: set when the platform spins up in the last phase; arms the object-6 hit and the flashing platforms
+static	D_801E76F8	sFearPlateTimer	src/game/levelcode.c	fearBossUpdate: the 0x140 frames a plate stays electrified
+static	D_801E76FA	sFearPlayerZap	src/game/levelcode.c	fearBossUpdate: frames the player has been within reach; at 8 the player is hurt
+static	D_801E76FB	sFearBallZap	src/game/levelcode.c	fearBossUpdate: frames the ball has been within reach; at 8 it is destroyed
+static	D_801E76FD	sFearDeathTimer	src/game/levelcode.c	fearBossUpdate: the boss's 100-frame death sequence
+static	D_801E7700	sFearChargeSfx	src/game/levelcode.c	fearBossUpdate: the handle of the charging sound
+static	D_801E7704	sFearThunderDone	src/game/levelcode.c	fearBossUpdate: set once the charge's thunder has played
+static	D_801E7708	sFearBoltTimer	src/game/levelcode.c	fearBossUpdate: the frames the bolt between two plates stuns the boss (5)
+static	D_801E772C	sSpaceEyeLag	src/game/levelcode.c	spaceBoss2Update: how much of the eye's old position each frame keeps (vec3Combine)
+static	D_801E7730	sSpaceLookLag	src/game/levelcode.c	spaceBoss2Update: the same for the look-at point
+static	D_801E7734	sSpacePitchDiv	src/game/levelcode.c	spaceBoss2Update: the stick's y is divided by it into the pitch
+static	D_801E7738	sSpaceYawDiv	src/game/levelcode.c	spaceBoss2Update: the stick's x is divided by it into the yaw
+static	D_801E773C	sSpaceFireDelay	src/game/levelcode.c	spaceBoss2Update: the frames between two shots
+static	D_801E7740	sSpacePitchStart	src/game/levelcode.c	spaceBoss2Update: the pitch frame 0 starts with
+static	D_801E7744	sSpaceSightAlpha	src/game/levelcode.c	spaceBoss2Update: the alpha the sight fades to while the shield is down
+static	D_801E7748	sSpacePanelRate	src/game/levelcode.c	spaceBoss2Update: the rate the panel behind the craft slides in
+static	D_801FA6A4	sFearPlate	src/game/levelcode.c	fearBossUpdate: the plate nearest the player, the one the boss charges and electrifies
+static	D_801FA6A8	sFearBoltFrom	src/game/levelcode.c	fearBossUpdate: the bolt's end at the plate the player stood on
+static	D_801FA6B4	sFearBoltTo	src/game/levelcode.c	fearBossUpdate: the bolt's end at the opposite plate
+static	D_801FA6C0	sSpaceLook	src/game/levelcode.c	spaceBoss2Update: the point 40 ahead of the craft the camera looks at
+static	D_801FA6CC	sSpaceEyeOffset	src/game/levelcode.c	spaceBoss2Update: the eye's offset from the craft, turned with it
+static	D_801FA6D8	sSpaceEye	src/game/levelcode.c	spaceBoss2Update: where the eye is drawn to
+static	D_801FA6E4	sSpaceLookAt	src/game/levelcode.c	spaceBoss2Update: the look-at point handed to camFixedShot
+static	D_801FA6F0	sSpaceAngles	src/game/levelcode.c	spaceBoss2Update: the craft's three angles (eulerToQuat)
+static	D_801FA6FC	sSpaceFireTimer	src/game/levelcode.c	spaceBoss2Update: counts sSpaceFireDelay down after a shot
+static	D_801FA700	sSpaceSight	src/game/levelcode.c	spaceBoss2Update: the sight sprite drawn at sSpaceLook
+static	D_801FA738	sSpaceSightTarget	src/game/levelcode.c	spaceBoss2Update: the alpha the sight eases to (0 with the shield up)
+static	D_801FA73C	sSpacePanelIn	src/game/levelcode.c	spaceBoss2Update: set once the panel has slid in
+static	D_801FA74C	sCheatShowOff	src/game/levelcode.c	flythru2Update: when set no cheat is shown (its loop leaves it saying whether the last world's bonus bit is clear)
+static	D_801FA758	sBossProp	src/game/levelcode.c	the boss levels' extra actor: "klospie.ndo" in carnivalBossUpdate, "elecplat.ndo" in fearBossUpdate
+static	D_801FA930	sBossCamFollow	src/game/levelcode.c	the point carnivalBossUpdate and fearBossUpdate have the camera follow
+var	D_801FA750	gSpaceShield	-	spaceBoss2Update: set while button 2 is held (no firing, the sight goes out, foreground actor 0 fades in pulsing); bullet.c turns bullets of kind 0x1B back while it is set
+var	D_801FA840	gBossWeapon	-	the boss levels' weapon actor: carnivalBossUpdate's "spring.ndo" (then "boxingg.ndo", then the weight), nmetype.c's "bomb.ndo" on level 0x12
+var	D_801FA928	gFearHands	-	fearBossUpdate: the two "frankhands.bmp" sprites the bolts are drawn between (global: as a static it would sit 4 bytes lower)

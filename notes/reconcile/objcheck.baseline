@@ -659,7 +659,7 @@
 ".rodata": "1 2 593 16 e64fb39445cc1557",
 ".text": "1 6 6104 16 c25c47b82983b358"
 },
-"symbols": "62 30974607b0330ee1"
+"symbols": "9 ad4a2bc8296ff0f0"
 },
 "build/src/game/levplat.c.o": {
 "functions": {
