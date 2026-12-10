@@ -1,13 +1,13 @@
 #include "common.h"
 
 /* A TEXT-LESS OBJECT: the sound effects' byte streams and the two tables
- * func_801326F0 hands the audio library, .data vram 0x801E7760..0x801EA9D4
+ * audioInit hands the audio library, .data vram 0x801E7760..0x801EA9D4
  * (ROM 0xE8760..0xEB9D4, 0x3274 bytes). It has no code, no .rodata and no
  * .bss. notes/code_801E7760_DATA.md has the evidence; in short:
  *
  * WHY IT IS AN OBJECT OF ITS OWN. Both ends are 16-byte boundaries with
  * linker debris in front of them -- twelve bytes ("har_traits@G") behind
- * code_801326F0's one .data word D_801E7750 below, and twelve
+ * code_801326F0's one .data word gAudioHeapUsed below, and twelve
  * ("V?$allocator") behind the last table word above, where code_80132940's
  * .data begins -- and debris only ever lies BETWEEN objects. Nothing in it is
  * referenced by an instruction except the two tables, by code_801326F0.
@@ -1772,9 +1772,9 @@ u8 D_801E9C9C[23] = {
     0x04, 0x02, 0x02, 0x9C, 0x7F, 0xA6, 0x64, 0x2B, 0xFF, 0xFF, 0x80,
 };
 
-/* The streams by effect number: func_801326F0 puts it in AudioConfig.unk20.
+/* The streams by effect number: audioInit puts it in AudioConfig.unk20.
  * 420 words, every one of them a raw address in the ROM until this file. */
-u8 *D_801E9CB4[420] = {
+u8 *gSfxStreams[420] = {
     D_801E7760, D_801E7764, D_801E777C, D_801E7790, D_801E77A4, D_801E77B8,
     D_801E77CC, D_801E77E0, D_801E77F4, D_801E7808, D_801E781C, D_801E7844,
     D_801E7858, D_801E7870, D_801E7884, D_801E789C, D_801E78B4, D_801E78E0,
@@ -1849,7 +1849,7 @@ u8 *D_801E9CB4[420] = {
 
 /* One s32 per effect, AudioConfig.unk24: 0 for effect 0 and 100 for every
  * other. Not decoded beyond that (the audio library is the IDO objects'). */
-s32 D_801EA344[420] = {
+s32 gSfxPrios[420] = {
     0, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
     100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
     100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,

@@ -193,8 +193,8 @@ extern u8     D_800B7830[];
 
 int  abs(int x);
 void func_8011FF08(ScreenSpr *node);
-void func_8014A50C(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-void func_801C066C(s32 arg0, s32 arg1);
+void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void sndSetMasterVolume(s32 arg0, s32 arg1);
 void backdropLink(Backdrop *node);
 s32  crcString(char *name);
 void modelFreeDeform(void *arg0);
@@ -292,8 +292,8 @@ __inline void menuFadeFree(void) {
  * [0] b, g, r (two chains in [0], [1] order store [0] first; the harness
  * cannot see that, the link can). */
 __inline void menuFadeLoad(void) {
-    func_8014A50C(&gMenuFadeSprites[0], "fade1.bmp", 0xA0, 0x78, 0, 1);
-    func_8014A50C(&gMenuFadeSprites[1], "fade2.bmp", 0xA0, 0x78, 0, 1);
+    screenObjAdd(&gMenuFadeSprites[0], "fade1.bmp", 0xA0, 0x78, 0, 1);
+    screenObjAdd(&gMenuFadeSprites[1], "fade2.bmp", 0xA0, 0x78, 0, 1);
     gMenuFadeSprites[0].x = -250.0f;
     gMenuFadeSprites[1].x = 550.0f;
     gMenuFadeSprites[0].scaleY = gMenuFadeSprites[1].scaleY = 0x2454;
@@ -336,7 +336,7 @@ void menuFadeOpen(void) {
 /* Moves the fade sprites: both at y 520 (120 once gMenuExitFade is set), x
  * stepping apart or together by a speed that grows 16% a tick. gMenuFadeDone is
  * set while the move has finished. Closing in also steps gMusicVolumeNow down by
- * 1000 a tick into func_801C066C(2, ...) and, until x reaches 160, the alpha
+ * 1000 a tick into sndSetMasterVolume(2, ...) and, until x reaches 160, the alpha
  * at gMenuFadeAlpha down by 10.
  *
  * The y stores are written in both arms: cross-jumping merges them below the
@@ -366,7 +366,7 @@ void menuFadeUpdate(void) {
                 if (gMusicVolumeNow < 0) {
                     gMusicVolumeNow = 0;
                 }
-                func_801C066C(2, gMusicVolumeNow);
+                sndSetMasterVolume(2, gMusicVolumeNow);
             }
             if (gMenuFadeSprites[0].x < 160.0f) {
                 if (gMenuFadeAlpha > 0) {
@@ -408,7 +408,7 @@ s32 logoScreens(MenuInput *arg0, State *arg1) {
 
     if (gLogoTick == 0) {
         texBankLoad(0);
-        D_801EC7DA = 30000;
+        gViewFar = 30000;
     }
     if (gLogoTick == 1) {
         gMenuBackdrop = jalloc(0x70, 1, "Backdrop");
@@ -500,7 +500,7 @@ void killTitle(void) {
     Spr *a;
     Spr *anext;
 
-    D_801EFC92 = 3;
+    gFrameInterval = 3;
     gTextScale = 1.0f;
     stopDrawing("killtitle");
     textQueueReap();
@@ -526,7 +526,7 @@ void killTitle(void) {
     actorListsInit();
     backdropListInit();
     lightsInit();
-    func_801779F0();
+    ambSndInit();
     for (i = 0; i < 5; i++) {
         for (j = 0; j < gObjBanks[i].count; j++) {
             modelFreeDeform(gObjBanks[i].entries[j].obj->root);
@@ -860,7 +860,7 @@ void doMenu(void) {
     if (gScreenTick == 0) {
         stopDrawing("domenu");
         D_801E58B0 = 0;
-        D_801EFC92 = 2;
+        gFrameInterval = 2;
         initLevelSystems();
         gCamera.follow = &D_801ED3C4;
         gFog.enable = 0;
@@ -884,7 +884,7 @@ void doMenu(void) {
             }
             D_801E58B8 = 0;
             pclInit();
-            func_80177A14(60);
+            musicPlay(60);
             freeBackdrops();
             gMenuBackdrop = jalloc(0x70, 1, "Backdrop");
             gMenuBackdrop->unk6C = gMenuBackdrop->unk6D = gMenuBackdrop->unk6E = gMenuBackdrop->alpha = 0xFF;
@@ -901,7 +901,7 @@ void doMenu(void) {
         gFog.enable = 1;
         gFog.min = 990;
         gFog.max = 1000;
-        D_801EC7DA = 2500;
+        gViewFar = 2500;
         gGameState[0].fade = 0;
         gGameState[0].fadeTarget = 0;
         textSetFont(1);
@@ -974,7 +974,7 @@ s32 menuNavigate(MenuInput *input, State *state) {
     switch (input->code) {
     case 0:
         if ((u32)state->cur < gMenuItemCount - 1) {
-            func_801793DC(0xD4, 100, 0x80, 0x80);
+            sfxPlay(0xD4, 100, 0x80, 0x80);
         }
         state->cur++;
         while (state->items[state->cur].kind == 3) {
@@ -986,7 +986,7 @@ s32 menuNavigate(MenuInput *input, State *state) {
         break;
     case 1:
         if ((u32)state->cur > gFgSwingStage[4]) {
-            func_801793DC(0xD4, 100, 0x80, 0x80);
+            sfxPlay(0xD4, 100, 0x80, 0x80);
         }
         if (state->cur == 0) {
             state->cur = 1;
@@ -1026,14 +1026,14 @@ s32 menuNavigate(MenuInput *input, State *state) {
             gMenuNextState = state->items[state->cur].next;
             gBannerSwayOff = 0x1F;
         }
-        func_801793DC(0xD8, 100, 0x80, 0x80);
+        sfxPlay(0xD8, 100, 0x80, 0x80);
         gMenuCursor.scaleX = 700;
         gMenuCursor.scaleY = 700;
         gMenuCursorScale = 300.0f;
         return 1;
     case 5:
         gMenuNextState = 1;
-        func_801793DC(0xD9, 100, 0x80, 0x80);
+        sfxPlay(0xD9, 100, 0x80, 0x80);
         return 1;
     case 6:
         break;
@@ -1044,7 +1044,7 @@ s32 menuNavigate(MenuInput *input, State *state) {
 /* THIS OBJECT'S .data, vram 0x801E5890..0x801E659C (ROM 0xE6890..0xE759C),
  * defined here in the ROM's order, below every function it names
  * (notes/code_8010E0D0_DATA.md). It starts behind asm/main.s's memory map
- * (D_801E5840, 0x50 bytes); "@@8" debris at 0x801E659C ends it. The other
+ * (gSnMemMap, 0x50 bytes); "@@8" debris at 0x801E659C ends it. The other
  * files' screen functions the state table names are declared here without a
  * prototype, as this codebase declares a function it calls through a
  * different signature (owner ruling 2026-12-01): each table slot is called

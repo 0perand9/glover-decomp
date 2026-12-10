@@ -648,8 +648,8 @@ D_801EEBC8:
  * .c declares extern. It can be defined there now (a gap piece may start on
  * any byte); until then it is placed here. */
 .section .objdata.801EFCA0, "a"
-.globl D_801EFCA0
-D_801EFCA0:
+.globl gProfDisplay
+gProfDisplay:
     .byte 0x00
 
 /* 0x801EFCA1, 15 bytes, behind code_8017F25C .data, before code_80180A80

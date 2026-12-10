@@ -1,0 +1,361 @@
+# Phase 2 names: the audio subsystem (notes/NAMING.md, notes/subsystems/audio.md).
+# kind	old	new	scope	evidence
+#
+# Prefixes: `snd` the IDO sequencer/sound player (code_801BF800; `seq` is left to flow's Seq records),
+# `am` the audio manager (code_801C2C10, the SDK sample audiomgr.c), `syn`/`fx` the synthesizer and
+# effect set-up (code_801C3710, copies of libaudio's alInit/alSynNew/alFxNew), `sfx`/`ambSnd`/`music`/`cue`
+# the game's own sound layer (code_801779C0).
+#
+# --- audio init (src/code_801326F0.c) ---
+func	func_801326F0	audioInit	-	mainproc's audio init (CALL_TREE.md): loads the two banks from ROM (DMAMemory), fills the sequencer's configuration (gSched, gAudioThreadPri, a 300000-byte heap, 22050 Hz) and calls sndInit, then sndLoadBank for the music bank
+func	func_80132880	romRead	-	(devAddr, vAddr, len): osInvalDCache then osPiStartDma (func_801D1C50) on gDmaMesgQ in 0x4000-byte pieces, waiting for each
+var	D_801FA940	gAudioConfig	-	the configuration audioInit fills and hands to sndInit (AudioConfig, sndInit's SndConfig)
+var	D_801E7750	gAudioHeapUsed	-	what sndInit returns: the bytes of its heap it used (heap.cur - heap.base)
+var	D_8002DC90	gAudioHeap	-	the 300000-byte heap audioInit gives the sequencer (alHeapInit)
+var	D_80077070	gAudioBankData	-	where audioInit loads the music bank (ROM 0xB04D58A0..0xB04DA9A0); gMusicBank.bank points at it and the sound bank follows it
+member	unk00	flags	AudioConfig	SndConfig.flags: sndInit copies it to gSndFlags
+member	unk04	numTracks	AudioConfig	SndConfig.numTracks (24)
+member	unk08	sched	AudioConfig	SndConfig.sched: gSched, handed to amCreateAudioMgr
+member	unk0C	pri	AudioConfig	SndConfig.pri: gAudioThreadPri
+member	unk18	bank	AudioConfig	SndConfig.bank: gSfxBank
+member	unk1C	bankBase	AudioConfig	SndConfig.bankBase: the ROM address of the sound bank's samples
+member	unk20	sounds	AudioConfig	SndConfig.sounds: gSfxStreams
+member	unk24	soundPrios	AudioConfig	SndConfig.soundPrios: gSfxPrios
+member	unk30	maxUpdates	AudioConfig	SndConfig.maxUpdates (0x400)
+member	unk38	maxACMDSize	AudioConfig	SndConfig.maxACMDSize (0x2000)
+member	unk3C	framesPerField	AudioConfig	SndConfig.framesPerField (3)
+member	unk40	numDMABuffers	AudioConfig	SndConfig.numDMABuffers (40)
+member	unk44	dmaBufferLength	AudioConfig	SndConfig.dmaBufferLength (0x600)
+#
+# --- the sound layer (src/code_801779C0.c) ---
+func	func_80177A14	musicPlay	-	(song 1..60): fades the playing song, loads the new one's bytes from its ROM range behind the sound bank (DMAMemory) and starts it with gMusicBank (sndPlaySongBank); prints "Error, so song specified" for an unknown number
+func	func_80178134	sfxPlayAt	-	(sound, pos, vol, pitch): starts a sound at a level falling off to nothing at gSfxRange from the camera record (D_8028F8E0) and panned by its bearing; returns the handle
+func	func_801783A8	sfxPlayAtRadius	-	sfxPlayAt with a radius inside which the level is full (the fall-off measured beyond it)
+func	func_801785E0	sfxSlotStart	-	(slot, sound, vol, pos, pitch): stops the slot's sound and starts the new one with sfxPlayAtRadius, recording it in the slot
+func	func_80178704	sfxSlotStop	-	stops the slot's sound (sndStop) and clears its handle and level
+func	func_80178760	sfxSlotUpdate	-	per frame: re-levels and re-pans a slot's sound from the camera's position, starting it in range and stopping it out of range
+func	func_80178A48	sfxSetRange	-	sets gSfxRange
+func	func_801793DC	sfxPlay	-	(sound, vol, pan, pitch): sndStartSound, then pitch: sndSetPitch((pitch - 0x80) / 10) and sndSetTempo(pitch); returns the handle; twenty files call it
+func	func_801779C0	ambSndUnlink	-	unlinks an AmbSnd from gAmbSnds and drops the count
+func	func_801779F0	ambSndInit	-	gAmbSnds' sentinel points at itself, count 0
+func	func_80178A58	ambSndAdd	-	allocates an "AmbSnd" (jalloc), links it and starts its sound with no position
+func	func_80178B6C	ambSndAddAt	-	allocates an "AmbSnd", links it, with a position (or an offset from a platform), repeat timing and radius; starts it unless it waits for a random delay
+func	func_80178E04	ambSndStopAll	-	stops every AmbSnd's sound and detaches it from its position
+func	func_80178E98	ambSndUpdate	-	levelUpdate's first call: per frame, follows each AmbSnd's platform, updates its slot, runs its repeat timer and frees the finished ones; only re-levels them while gWorldFrozen or an exit is pending
+func	func_80179468	cueTableSet	-	installs a Cue table and rewinds gCueCount
+func	func_80179480	cueReached	-	whether the frame counter D_802004E0 has reached a cue position
+func	func_80179524	cueUpdate	-	once a frame: stops the cues whose end has come and starts those whose start has come (sfxPlay)
+type	NodeP	AmbSnd	-	the record func_80178A58/func_80178B6C allocate as jalloc(sizeof, 1, "AmbSnd"): a node of gAmbSnds with an SfxSlot
+type	ListR	AmbSndList	-	gAmbSnds' type: an AmbSnd sentinel and the count
+member	unk24	offset	AmbSnd	ambSndAddAt: the position relative to the platform (rotated by its quaternion and added to its position each frame)
+member	unk30	pos	AmbSnd	the world position the slot plays from (slot.pos points here)
+member	unk3C	plat	AmbSnd	the platform it follows (func_8017DBA0's result), or NULL
+member	unk40	delay	AmbSnd	ambSndAddAt arg 4: the fixed part of the wait before a restart
+member	unk42	delayRand	AmbSnd	arg 5: the random part (randInt) of that wait
+member	unk44	timer	AmbSnd	counted down per frame to the next start
+member	unk46	period	AmbSnd	arg 6: a periodic sound's restart period; the timer is reloaded from it
+member	unk48	level	AmbSnd	arg 1: the volume ambSndUpdate restarts the sound at
+member	unk04	level	SfxSlot	the level the slot asks for (1.8 times the volume given, capped at 255); sfxSlotUpdate attenuates it into vol
+member	unk0C	baseLevel	SfxSlot	ambSndAdd: the level a sound without position keeps; ambSndUpdate scales sound 0xDF's by its oscillator
+member	unk10	pitch	SfxSlot	the pitch argument: sndSetPitch((pitch - 0x80) / 10) and sndSetTempo(pitch)
+member	unk12	sound	SfxSlot	the sound number sndStartSound is given
+member	unk14	pos	SfxSlot	the position the level and pan are computed from (&D_801ED3C4, the zero vector, for none)
+member	unk18	radius	SfxSlot	the radius inside which the level is full (sfxPlayAtRadius)
+var	D_802903C0	gAmbSnds	-	the AmbSnd list: ambSndInit, ambSndAdd/AddAt link, ambSndUpdate walks it
+var	D_80290420	gMusic	-	the playing song (Song: its data in the heap, its handle); musicPlay sets it
+var	D_80290428	gMusicSong	-	the number of the song musicPlay last started
+var	D_80290418	gMusicBank	-	the music's instrument bank (PtrBank): audioInit loads it to gAudioBankData; musicPlay plays songs with it
+var	D_80290410	gSfxBank	-	the sound effects' bank, loaded behind the music bank; sndInit's default bank; the songs load behind it
+var	D_801EF480	gSfxRange	-	the distance at which a positioned sound has faded to nothing (800); sfxSetRange sets it
+var	D_801EF484	gSfxReverb	-	when set (code_8011C7F0, from the level), positioned sounds start with sndSetFxMix(h, 0x1E)
+var	D_801EF488	gSfxSlotsPlaying	-	how many SfxSlots hold a handle
+var	D_801EF48C	gCueCount	-	how many cues of the running table have started
+var	D_801EF490	gCueTable	-	the running Cue table (cueTableSet)
+#
+# --- sound tables (src/code_801E7760.c) ---
+var	D_801E9CB4	gSfxStreams	-	the sound effects' sequencer streams, by sound number (SndConfig.sounds; sndStartSound plays gSndSounds[id]); each ends with 0x80, sndOpEnd
+var	D_801EA344	gSfxPrios	-	each sound's priority (SndConfig.soundPrios; sndStartSound's default priority)
+#
+# --- the IDO sequencer / sound player (src/code_801BF800.c) ---
+func	func_801C0300	sndInit	-	(SndConfig): alHeapInit, the voices and tracks (alHeapAlloc), the message ring, the default bank, amCreateAudioMgr, alSynAddPlayer with sndTick, one voice per track; returns the heap used
+func	func_801C066C	sndSetMasterVolume	-	(mask, vol): bit 0 sets gSndSoundVol, bit 1 gSndMusicVol
+func	func_801C0694	sndPlaySong	-	relocates a song's offset tables the first time, takes a track per stream (sndAllocTrack), held, under a new handle; sndResume starts them together
+func	func_801C0808	sndPlaySound	-	sndStartSound at centre volume and pan with the sound's own priority
+func	func_801C08E4	sndStartSound	-	(sound, volScale, panScale, reuse, prio): a free track, or (reuse) the one already playing the sound, or the lowest-priority sound track; sndTrackStartSound; returns the handle
+func	func_801C0A2C	sndStopAll	-	(mask, time): every sound track (mask bit 0) or music track (bit 1) fades out over time (a held one at once)
+func	func_801C0B00	sndCountPlaying	-	(mask): how many sound (bit 0) or music (bit 1) tracks are playing
+func	func_801C0B70	sndStop	-	(handle, time): the handle's tracks fade out over time; returns how many
+func	func_801C0C1C	sndIsPlaying	-	(handle): how many tracks are playing it (musicPlay waits on it)
+func	func_801C0C70	sndSetVolume	-	(handle, v): the tracks' volScale
+func	func_801C0CD4	sndSetPan	-	(handle, v): the tracks' panScale
+func	func_801C0D40	sndSetPitch	-	(handle, semitones): the tracks' detune = fineTune + semitones
+func	func_801C0DAC	sndSetTempo	-	(handle, 1..0x100): tempoScale; tempo = baseTempo * scale >> 7
+func	func_801C0E3C	sndSetFxMix	-	(handle, 0..0x7F): the tracks' fxMix, re-sent to alSynSetFXMix at the next note
+func	func_801C0EC0	sndLoadBank	-	(bank, sample base): sndBankInit
+func	func_801C0EE0	sndPlaySongBank	-	sndPlaySong with a bank other than the default for its tracks
+func	func_801C0F28	sndPlaySoundBank	-	sndPlaySound with a bank other than the default
+func	func_801C0F70	sndStartSoundBank	-	sndStartSound with a bank other than the default
+func	func_801C0FD8	sndGetBank	-	(handle): the bank its first track plays from
+func	func_801C102C	sndPause	-	posts message 0, which sets bit 0 (held) of the handle's tracks' flags
+func	func_801C1054	sndResume	-	posts message 1, which clears it
+func	func_801C1080	sndPostFx	-	posts message 2, which selects effect setting n (fxSelect); remembers n in gSndFx
+func	func_801C10B4	sndSetSongFx	-	sets gSndSongFx, which lets songs select effects (sndOpFx); turning it off re-posts gSndFx
+func	func_801C1100	sndMsgInit	-	allocates the message ring (64..1024 SndMsg)
+func	func_801C1184	sndMsgProcess	-	handles every queued message (sndTick's first step)
+func	func_801C1228	sndMsgHandle	-	one message: 0 hold, 1 release (sndSetFlags), 2 fxSelect
+func	func_801C12A0	sndMsgPost	-	appends a message to the ring; 0 when full
+func	func_801C1338	sndTick	-	the ALPlayer handler alSynAddPlayer is given: messages, then per track the stream events due, the volume/bend streams, fades, envelope, pan sweep, pitch (vibrato, trill) and volume; returns the field's microseconds
+func	func_801C15B8	sndStepTrack	-	runs a track's events (bytes >= 0x80 through gSndOps) up to the next note, then starts the note: instrument, duration, envelope, wave and pitch
+func	func_801C19FC	sndStartVoice	-	alSynStartVoice with the track's pending wave (stopping the voice first)
+func	func_801C1A90	sndUpdateVolPan	-	alSynSetVol of chanVol * envLevel * velocity * volScale, times the master volume and the fade; alSynSetPan of pan * panScale
+func	func_801C1C1C	sndUpdatePitch	-	note pitch with portamento, plus the offsets, through sndExp2(semitones / 12) to alSynSetPitch (at most 2.0)
+func	func_801C1D48	sndEnvStart	-	starts the envelope's attack and sets the release point
+func	func_801C1DB4	sndEnvUpdate	-	steps the envelope: attack, decay, sustain, release (phases 1..4)
+func	func_801C1FBC	sndPanSweepStart	-	starts the pan sweep at the note's start
+func	func_801C1FD8	sndPanSweepUpdate	-	moves the pan back and forth between 0 and 0x7F at panSweep per tick
+func	func_801C2088	sndTrill	-	alternates the pitch offset between trillInterval and 0 every trillOnTime/trillOffTime ticks
+func	func_801C20D8	sndVibrato	-	sinf((age - vibDelay) * vibRate) * vibDepth after the delay
+func	func_801C2144	sndVolStreamStep	-	steps the track's volume stream: chanVol values with run lengths
+func	func_801C21FC	sndBendStreamStep	-	steps the pitch-bend stream: bend = value - 64, bendPitch = bend * bendScale
+func	func_801C2314	sndExp2	-	2^x by a polynomial in ln 2 (0.693147...), reciprocal for x < 0: the semitone-to-ratio step
+func	func_801C249C	sndBankInit	-	relocates a bank once (flag 0x80000000): its tables, each wave's sample base (by the given ROM base) and loop/book, and each wave's tune
+func	func_801C2668	sndRand	-	(n): n times a 32-bit shift-register random fraction (gSndRandState)
+func	func_801C2768	sndTrackReset	-	clears a track and sets its defaults (tempo, volume 0x7F, pan 0x40, envelope, the default bank)
+func	func_801C28A0	sndAllocTrack	-	a free track, else the lowest-priority sound track, else a music track of another song, else this song's own
+func	func_801C2A18	sndMemSet	-	n bytes of a value
+func	func_801C2A4C	sndMemCopy	-	(src, dst, n) byte copy
+func	func_801C2A84	sndRelocate	-	adds a base to every non-null word of a table
+func	func_801C2B24	sndTrackStartSound	-	resets a track and starts sound id on it with a new handle (gSndSounds[id])
+func	func_801C2BB0	sndSetFlags	-	(handle, clear, set) on the handle's tracks' flags
+# The 43 event handlers, gSndOps[cmd & 0x7F] (cmd 0x80 + n), each (track, stream) -> stream:
+func	func_801BF800	sndOpEnd	-	0x80: clears the streams and the song, returns NULL (every sound stream ends with 0x80)
+func	func_801BF824	sndOpInstrument	-	0x81: instrument = a 1- or 2-byte number (the wave in the bank)
+func	func_801BF85C	sndOpPortamento	-	0x82: portaTime = n; starts from the current note pitch
+func	func_801BF880	sndOpPortamentoOff	-	0x83: portaTime = 0
+func	func_801BF88C	sndOpEnvelope	-	0x84: the envelope: step, start level, attack time, peak, decay time, sustain level, release time (7 bytes)
+func	func_801BF9E4	sndOpTempo	-	0x85: tempo from beats per minute (n * 0x6000 / 120 / field rate), for the track or the whole song
+func	func_801BFAC4	sndOpReleaseAt	-	0x86: release a 16-bit time after the note starts
+func	func_801BFAB0	sndOpReleaseBefore	-	0x87: release n ticks before the note ends
+func	func_801BFAF4	sndOpVibrato	-	0x88: vibrato delay, period, depth / 50
+func	func_801BFB88	sndOpVibratoNeg	-	0x89: as 0x88 with the depth negated
+func	func_801BFC20	sndOpVibratoOff	-	0x8A: period 0
+func	func_801BFC34	sndOpFixedDuration	-	0x8B: every note lasts this long (no duration byte)
+func	func_801BFC78	sndOpExplicitDuration	-	0x8C: the next note has its own duration byte despite 0x8B
+func	func_801BFC88	sndOpTranspose	-	0x8D: transpose = n semitones (signed)
+func	func_801BFC98	sndOpTransposeOff	-	0x8E: ignore the transpose
+func	func_801BFCA8	sndOpFineTune	-	0x8F: fineTune = n / 100 semitones
+func	func_801BFD0C	sndOpEnvelopeIndex	-	0x90: sndOpEnvelope from the song's envelope table
+func	func_801BFD6C	sndOpEnvRestartOff	-	0x91: notes do not restart the envelope
+func	func_801BFD7C	sndOpEnvRestartOn	-	0x92: they do
+func	func_801BFD88	sndOpVoiceRestartOff	-	0x93: notes do not start a new voice
+func	func_801BFD98	sndOpVoiceRestartOn	-	0x94: they do
+func	func_801BFDA4	sndOpLoopStart	-	0x95: pushes the stream position and the volume/bend streams with a count (0xFF forever)
+func	func_801BFE90	sndOpLoopEnd	-	0x96: back to the loop start until the count runs out
+func	func_801BFF40	sndOpTrill	-	0x97: trill interval, on time, off time
+func	func_801BFF60	sndOpTrillOff	-	0x98: trill off
+func	func_801BFF6C	sndOpVelocityOn	-	0x99: each note carries a velocity byte
+func	func_801BFF7C	sndOpVelocityOff	-	0x9A: notes use the default velocity
+func	func_801BFF88	sndOpVelocity	-	0x9B: the default velocity, and per-note velocities off
+func	func_801BFF9C	sndOpPan	-	0x9C: pan = n / 2
+func	func_801BFFBC	sndOpSkip2	-	0x9D: skips two bytes
+func	func_801BFFC8	sndOpDrumMap	-	0x9E: drumMap = the song's table n (per note: instrument, envelope, pan, note)
+func	func_801BFFF0	sndOpDrumMapOff	-	0x9F: no drum map
+func	func_801BFFFC	sndOpSkip1	-	0xA0: skips one byte
+func	func_801C0008	sndOpJump	-	0xA1: jumps the stream and both side streams to offsets from their starts
+func	func_801C006C	sndOpFxSend	-	0xA2: fxSend = n
+func	func_801C007C	sndOpRandTranspose	-	0xA3: transpose = sndRand(a) + b
+func	func_801C00CC	sndOpRandVolume	-	0xA4: chanVol = sndRand(a) + b
+func	func_801C011C	sndOpRandPan	-	0xA5: pan = sndRand(a) + b
+func	func_801C016C	sndOpVolume	-	0xA6: chanVol = n
+func	func_801C017C	sndOpPlaySound	-	0xA7: starts sound n (sndStartSound) as part of this track's handle
+func	func_801C025C	sndOpBendRange	-	0xA8: bendScale = n / 64
+func	func_801C02AC	sndOpPanSweep	-	0xA9: panSweep = n
+func	func_801C02BC	sndOpFx	-	0xAA: selects effect setting n (fxSelect) while gSndSongFx is 1
+var	D_801F40C0	gSndOps	-	the 43 event handlers sndStepTrack calls through (cmd & 0x7F)
+var	D_802AB010	gSndPlayer	-	the ALPlayer sndInit adds with sndTick as its handler
+var	D_802AB028	gSndHeap	-	the ALHeap sndInit makes of the configuration's heap
+var	D_802AB038	gSndNumTracks	-	tracks (and voices): SndConfig.numTracks
+var	D_802AB03C	gSndVoices	-	one ALVoice per track
+var	D_802AB040	gSndTracks	-	the SeqTrack array
+var	D_802AB044	gSndSounds	-	the sound streams by number (SndConfig.sounds)
+var	D_802AB048	gSndSoundPrios	-	the sounds' priorities (SndConfig.soundPrios)
+var	D_802AB04C	gSndFieldRate	-	50 (PAL osTvType) or 60 fields a second
+var	D_802AB050	gSndFieldUs	-	1000000 / gSndFieldRate: sndTick's return and the volume ramp time
+var	D_802AB054	gSndSoundVol	-	the master volume of sound tracks (sndSetMasterVolume bit 0)
+var	D_802AB056	gSndMusicVol	-	the master volume of music tracks (bit 1)
+var	D_802AB058	gSndNextHandle	-	the next handle sndPlaySong/sndTrackStartSound give out
+var	D_802AB05C	gSndRandState	-	sndRand's shift register (0x12345678)
+var	D_802AB060	gSndBank	-	the bank new tracks take: the default, or the one a *Bank call passes for its duration
+var	D_802AB064	gSndDefaultBank	-	SndConfig.bank
+var	D_802AB068	gSndSongFx	-	sndOpFx acts only while it is 1 (sndSetSongFx)
+var	D_802AB06C	gSndFx	-	the effect setting last posted (sndPostFx), 2 at start
+var	D_802AB070	gSndFlags	-	SndConfig.flags: bit 0 makes amDma read samples from RAM (osVirtualToPhysical)
+var	D_802AB074	gSndMsgRead	-	the ring's read index
+var	D_802AB078	gSndMsgWrite	-	the ring's write index
+var	D_802AB07C	gSndMsgCount	-	the ring's size
+var	D_802AB080	gSndMsgs	-	the ring (SndMsg)
+type	SeqConfig	SndConfig	-	sndInit's configuration (the type of gAudioConfig, which code_801326F0.c calls AudioConfig)
+type	SeqMsg	SndMsg	-	a message of sndMsgPost's ring: type 0 hold, 1 release, 2 effect
+member	unk08	volStreams	SeqSong	per track, the volume stream (sndPlaySong sets volStream and its base from it)
+member	unk0C	bendStreams	SeqSong	per track, the pitch-bend stream
+member	unk10	envelopes	SeqSong	the 7-byte envelopes sndOpEnvelopeIndex and the drum maps index
+member	unk14	drumMaps	SeqSong	offsets of the drum maps sndOpDrumMap selects
+member	unk24	keys	SeqBank	per wave, a root key byte; sndBankInit adds (key - 0x30) semitones to its tune
+member	unk28	tunes	SeqBank	per wave, the tune in semitones (sndBankInit converts the byte / 100 and adds the key)
+member	unk004	pc	SeqTrack	the event stream's position; NULL when the track is free
+member	unk008	pendingWave	SeqTrack	the wave the next sndStartVoice starts
+member	unk00C	time	SeqTrack	the track's clock, advanced by tempo each tick (ticks << 8)
+member	unk010	fadeLeft	SeqTrack	the fade's remaining ticks, -1 for none; the track ends at -1
+member	unk014	volTime	SeqTrack	the volume stream's clock
+member	unk018	bendTime	SeqTrack	the bend stream's clock
+member	unk01C	fadeLen	SeqTrack	the fade's length (sndStop's time)
+member	unk020	vibDepth	SeqTrack	vibrato depth (sndOpVibrato's byte / 50)
+member	unk024	bendPitch	SeqTrack	bend * bendScale, added to the pitch
+member	unk028	lastPitch	SeqTrack	the pitch last sent (sndUpdatePitch skips an unchanged one)
+member	unk02C	notePitch	SeqTrack	the note's pitch in semitones (wave tune + note + transpose)
+member	unk030	detune	SeqTrack	fineTune plus sndSetPitch's offset
+member	unk034	bendStream	SeqTrack	the pitch-bend stream's position
+member	unk038	volStream	SeqTrack	the volume stream's position
+member	unk03C	nextTime	SeqTrack	the time the next event is due
+member	unk040	noteStart	SeqTrack	the time the note started
+member	unk044	handle	SeqTrack	the handle it plays under (sndStop etc. match it)
+member	unk048	prio	SeqTrack	a sound's priority, compared when a track is taken
+member	unk04C	portaFrom	SeqTrack	the pitch the portamento glides from
+member	unk050	portaPitch	SeqTrack	the portamento's current pitch
+member	unk054	releaseTime	SeqTrack	the time the envelope's release starts
+member	unk058	envAttackSlope	SeqTrack	(peak - start) / attack time
+member	unk05C	envDecaySlope	SeqTrack	(sustain - peak) / decay time
+member	unk060	envReleaseSlope	SeqTrack	1 / release time
+member	unk064	envRateScale	SeqTrack	0x400 / envStep
+member	unk068	vibValue	SeqTrack	sndVibrato's last value
+member	unk06C	bendScale	SeqTrack	semitones per bend unit (1/32; sndOpBendRange)
+member	unk070	bend	SeqTrack	the bend stream's value - 64
+member	unk078	bank	SeqTrack	the bank its notes take waves from (gSndBank when it started)
+member	unk07C	streamStart	SeqTrack	the event stream's start (sndOpJump's base)
+member	unk080	drumMap	SeqTrack	the drum map in use, or NULL
+member	unk084	bendStreamStart	SeqTrack	the bend stream's start
+member	unk088	volStreamStart	SeqTrack	the volume stream's start
+member	unk08C	fineTune	SeqTrack	sndOpFineTune's value
+member	unk090	panSweepTime	SeqTrack	the pan sweep's clock
+member	unk094	tempoScale	SeqTrack	sndSetTempo's scale (0x80 = 1)
+member	unk096	duration	SeqTrack	the note's length in ticks (0x7FFF: held)
+member	unk098	tempo	SeqTrack	clock advance per tick: baseTempo * tempoScale >> 7
+member	unk09A	volScale	SeqTrack	sndStartSound/sndSetVolume's volume (0x80)
+member	unk09C	lastVol	SeqTrack	the volume last sent
+member	unk09E	volCount	SeqTrack	ticks left of the volume stream's value
+member	unk0A0	bendCount	SeqTrack	ticks left of the bend stream's value
+member	unk0A2	sound	SeqTrack	the sound number of a sound track; 0 for a music track
+member	unk0A4	baseTempo	SeqTrack	sndOpTempo's tempo before tempoScale
+member	unk0A6	noteAge	SeqTrack	ticks since the note started
+member	unk0A8	fixedDuration	SeqTrack	sndOpFixedDuration's length, 0 for none
+member	unk0AA	instrument	SeqTrack	the wave in the bank (sndOpInstrument)
+member	unk0AC	panScale	SeqTrack	sndStartSound/sndSetPan's pan (0x80)
+member	unk0AE	releaseAt	SeqTrack	sndOpReleaseAt's time
+member	unk0B0	releaseBefore	SeqTrack	sndOpReleaseBefore's time
+member	unk0B2	vibDelay	SeqTrack	ticks into the note before the vibrato
+member	unk0B3	explicitDuration	SeqTrack	sndOpExplicitDuration's one-note flag
+member	unk0B4	portaTime	SeqTrack	sndOpPortamento's glide time, 0 for none
+member	unk0B5	transpose	SeqTrack	semitones added to each note (signed)
+member	unk0B6	transposeOff	SeqTrack	sndOpTransposeOff: the transpose is ignored
+member	unk0B7	velocity	SeqTrack	the note's velocity, a factor of the volume
+member	unk0B8	chanVol	SeqTrack	the volume stream's / sndOpVolume's level (0x7F)
+member	unk0B9	pan	SeqTrack	the pan position (0x40 centre), times panScale
+member	unk0BA	lastPan	SeqTrack	the pan last sent
+member	unk0BB	envStep	SeqTrack	ticks between envelope steps
+member	unk0BC	envStartLevel	SeqTrack	the level the attack starts from
+member	unk0BD	envPeakLevel	SeqTrack	the level the attack reaches
+member	unk0BE	envSustainLevel	SeqTrack	the level the decay reaches
+member	unk0BF	envPhase	SeqTrack	1 attack, 2 decay, 3 sustain, 4 release, 5 done
+member	unk0C0	envLevel	SeqTrack	the envelope's level, a factor of the volume
+member	unk0C1	envCounter	SeqTrack	ticks to the next envelope step
+member	unk0C2	envAttackTime	SeqTrack	the attack's length
+member	unk0C3	envDecayTime	SeqTrack	the decay's length
+member	unk0C4	envReleaseTime	SeqTrack	the release's length
+member	unk0C5	voiceOn	SeqTrack	the track's voice is started
+member	unk0C6	fxSend	SeqTrack	sndOpFxSend's amount, mixed into the effect level
+member	unk0C7	fxMix	SeqTrack	sndSetFxMix's level
+member	unk0C8	lastFxSend	SeqTrack	the fxSend last applied (alSynSetFXMix when it changes)
+member	unk0C9	envReleaseLevel	SeqTrack	the level the release falls from
+member	unk0CA	trillOnTime	SeqTrack	ticks at the trill interval
+member	unk0CB	trillOffTime	SeqTrack	ticks at 0
+member	unk0CC	trillCounter	SeqTrack	ticks left in the trill's current half
+member	unk0CD	trillValue	SeqTrack	the trill's current offset
+member	unk0CE	noteVelocity	SeqTrack	notes carry a velocity byte (sndOpVelocityOn)
+member	unk0CF	defaultVelocity	SeqTrack	the velocity otherwise (0x7F)
+member	unk0D0	panSweep	SeqTrack	the pan sweep's speed, 0 for none
+member	unk0D1	vibPeriod	SeqTrack	the vibrato's period in ticks, 0 for none
+member	unk0D2	noEnvRestart	SeqTrack	notes do not restart the envelope (sndOpEnvRestartOff)
+member	unk0D3	noVoiceRestart	SeqTrack	notes do not start a new voice (sndOpVoiceRestartOff)
+member	unk0D4	trillInterval	SeqTrack	the trill's offset in semitones
+member	unk0D5	panSweepFrac	SeqTrack	the pan sweep's fraction (1/64 steps)
+member	unk0D6	panSweepDown	SeqTrack	the pan sweep's direction
+member	unk0D8	vibRate	SeqTrack	2 pi / vibPeriod
+member	ret038	retVolStream	SeqTrack	the loop stack's saved volStream
+member	ret034	retBendStream	SeqTrack	the loop stack's saved bendStream
+member	ret09E	retVolCount	SeqTrack	the loop stack's saved volCount
+member	ret0A0	retBendCount	SeqTrack	the loop stack's saved bendCount
+member	ret0B8	retChanVol	SeqTrack	the loop stack's saved chanVol
+member	ret070	retBend	SeqTrack	the loop stack's saved bend
+#
+# --- the audio manager (src/code_801C2C10.c): the SDK sample audiomgr.c, function for function ---
+func	func_801C2C10	amCreateAudioMgr	-	the sample's amCreateAudioMgr: DMA buffers, frame sizes, synthesizer (synInit), ACMD lists, four AudioInfo, the queues and the manager thread (id 3)
+func	func_801C3040	amMain	-	the sample's __amMain: the manager thread's loop, a scheduler client; message 1 builds a frame, 10 ends
+func	func_801C3198	amHandleFrameMsg	-	the sample's __amHandleFrameMsg: clears old DMA buffers, osAiSetNextBuffer, alAudioFrame, sends the audio task to schedGetAudioTaskQ
+func	func_801C3364	amHandleDoneMsg	-	the sample's __amHandleDoneMsg: the AI underflow check (its print compiled out)
+func	func_801C33A4	amDma	-	the sample's __amDMA: the libaudio DMA callback, served from cached 0x600-byte buffers or a new osEPiStartDma (cart or 64DD handle)
+func	func_801C35B8	amDmaNew	-	the sample's __amDmaNew: sets up the DMA state, returns amDma
+func	func_801C35F0	amClearDma	-	the sample's __clearAudioDMA: drains the DMA queue, frees buffers unused for two frames
+var	D_802AB090	gAudioMgr	-	the manager record (AMAudioMgr, the sample's __am)
+var	D_802AB2C8	gAudioGlobals	-	the ALGlobals synInit installs as alGlobals
+var	D_802AB318	gAudioMgrStack	-	the manager thread's 0x2000-byte stack
+var	D_802AD318	gAudioDmaState	-	the sample's dmaState
+var	D_802AD324	gAudioMinFrameSize	-	the sample's minFrameSize
+var	D_802AD328	gAudioFrameSize	-	the sample's frameSize: samples per field rounded up to 16
+var	D_802AD32C	gAudioMaxFrameSize	-	the sample's maxFrameSize
+var	D_802AD330	gAudioMaxRspCmds	-	the sample's maxRSPCmds
+var	D_802AD338	gAudioDmaMesgQ	-	the sample's audDMAMessageQ
+var	D_802AD350	gAudioSched	-	the scheduler amCreateAudioMgr was given (gSched)
+var	D_802AD354	gAudioDmaBuffs	-	the sample's dmaBuffs
+var	D_802AD358	gAudioDmaIoMesgBuf	-	the sample's audDMAIOMesgBuf
+var	D_802AD35C	gAudioDmaMesgBuf	-	the sample's audDMAMessageBuf
+var	D_802AD360	gAudioDmaBufLen	-	the DMA buffers' length
+var	D_802AD364	gAudioExtraSamples	-	the sample's EXTRA_SAMPLES: 80, or 240 at 22050 Hz and above
+var	D_802AD368	gAudioCartHandle	-	osCartRomInit's handle
+var	D_802AD36C	gAudioDriveHandle	-	osDriveRomInit's handle (sample addresses 0xFFxxxxxx)
+var	D_801F4170	gAudioFrameCount	-	the sample's audFrameCt
+var	D_801F4174	gAudioNextDma	-	the sample's nextDMA
+var	D_801F4178	gAudioCurAcmdList	-	the sample's curAcmdList
+var	D_801F417C	gAudioMgrStarted	-	amCreateAudioMgr creates the thread only the first time
+var	D_801F4180	gAudioLastInfo	-	the sample's lastInfo
+#
+# --- synthesizer and effects (src/code_801C3710.c): copies of libaudio's set-up ---
+func	func_801C3710	synInit	-	libaudio's alInit: installs the ALGlobals once, the default effect, then synNew
+func	func_801C3758	synNew	-	libaudio's alSynNew, statement for statement
+func	func_801C3A58	synAllocFx	-	libaudio's alSynAllocFX: fxNew on aux bus 0, linked into the main bus
+func	func_801C3AFC	fxNew	-	libaudio's alFxNew, with every buffer sized for the largest setting so fxSelect can switch
+func	func_801C3C34	fxLoadParams	-	loads an effect setting (alFxNew's parameter layout) into the live effect
+func	func_801C3F18	fxSetDefault	-	AL_FX_CUSTOM with gFxBigRoom
+func	func_801C3F30	fxMaxSections	-	the largest section count of the settings
+func	func_801C3F78	fxMaxLength	-	the largest delay length of the settings
+func	func_801C3FC0	fxSelect	-	(n): loads setting n of gFxSettings and relinks the effect; 1 when n is out of range
+var	D_802AD370	gFxStore	-	the buffers fxNew allocates (FxStore)
+var	D_801F4380	gFxCount	-	the settings' count (6)
+var	D_801F4384	gFxSettings	-	the settings fxSelect indexes: none, small room, big room, chorus, flange, echo
+var	D_801F4190	gFxSmallRoom	-	libaudio's SMALLROOM_PARAMS (drvrnew.c), the lengths at 40 per ms
+var	D_801F41F8	gFxBigRoom	-	libaudio's BIGROOM_PARAMS
+var	D_801F4280	gFxEcho	-	libaudio's ECHO_PARAMS
+var	D_801F42A8	gFxChorus	-	libaudio's CHORUS_PARAMS
+var	D_801F4330	gFxFlange	-	libaudio's FLANGE_PARAMS
+var	D_801F4358	gFxNone	-	one silent section: the "none" setting
+#
+# --- src/copy.c ---
+func	func_801CB2D0	alCopy	-	libaudio's copy.c alCopy(src, dst, n); alLoadParam (src/libaudio/load.c) calls it where the SDK calls alCopy
+#
+# --- Cue (src/code_801779C0.c's local type) ---
+member	unk00	start	Cue	cueUpdate starts the cue when cueReached(start, startSub); a negative start ends the table
+member	unk02	startSub	Cue	the start's second part (cueReached)
+member	unk04	end	Cue	cueUpdate stops the cue when cueReached(end, endSub); -1 never (until an exit)
+member	unk06	endSub	Cue	the end's second part
+member	unk08	sound	Cue	sfxPlay's sound
+member	unk0A	vol	Cue	sfxPlay's volume
+member	unk0B	pitch	Cue	sfxPlay's pitch (0x80 when 0)

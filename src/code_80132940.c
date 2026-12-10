@@ -112,7 +112,7 @@ u8 *gSaveSignature = "GVR8";
  * gSaveSlotIndex selects. code_80118B70 and code_8011C7F0 index them and pass
  * their address, so they are one array; each use here is a constant index,
  * which reaches the same %hi/%lo as a scalar would. */
-u8 D_801FA9A8[3];
+u8 gInitials[3];
 /* Six commands deep (saveQueuePop shuffles five down and clears the sixth),
  * declared eight: at six the next variable would sit at 0x801FA9BC, not
  * 0x801FA9B8 (the .lcomm ladder aligns a 4..7-byte object to 4 and an
@@ -357,9 +357,9 @@ void func_80133580(s16 arg0) {
 
 /* Record the current run into the slot gSaveSlotIndex selects. */
 void saveRecordSlot(u8 arg0) {
-    gSaveSlots[gSaveSlotIndex].unk00 = D_801FA9A8[0];
-    gSaveSlots[gSaveSlotIndex].unk01 = D_801FA9A8[1];
-    gSaveSlots[gSaveSlotIndex].unk02 = D_801FA9A8[2];
+    gSaveSlots[gSaveSlotIndex].unk00 = gInitials[0];
+    gSaveSlots[gSaveSlotIndex].unk01 = gInitials[1];
+    gSaveSlots[gSaveSlotIndex].unk02 = gInitials[2];
     gSaveSlots[gSaveSlotIndex].unk0C = gPlayerStats[0] + gPlayerStats[1] * 10;
     /* `lbu %lo(gPlayerStats+0xB)`: the low byte of [2], the u8 store narrowing
      * the word read (this file had the byte as a global, D_80290193). */

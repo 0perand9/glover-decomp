@@ -24,7 +24,7 @@
 
 /* 0x801F5680-0x801F6040, behind code_8010C920.c */
 .section .bss.801F5680, "wa", @nobits
-dlabel D_801F5680
+dlabel gSnDelayCount
     .space 0x10
 dlabel D_801F5690
     .space 0x178
@@ -112,9 +112,9 @@ dlabel gCrcTable
     .space 0x400
 dlabel gIdleThread
     .space 0x5B0
-dlabel D_801FBC50
+dlabel gPiMgrMesgBuf
     .space 0x30
-dlabel D_801FBC80
+dlabel gPiMgrMesgQ
     .space 0x4018
 dlabel gMainThread
     .space 0x1B0
@@ -130,11 +130,11 @@ dlabel D_802004E2
     .space 0x15
 dlabel D_802004F7
     .space 0x401
-dlabel D_802008F8
+dlabel gGfxClient
     .space 0x8
-dlabel D_80200900
+dlabel gGfxMesgBuf
     .space 0x20
-dlabel D_80200920
+dlabel gGfxTaskRecords
     .space 0x370
 dlabel D_80200C90
     .space 0x370
@@ -146,7 +146,7 @@ dlabel gDmaMesgQ
     .space 0x18
 dlabel gGfxTaskQ
     .space 0x8
-dlabel D_80201028
+dlabel gGfxYieldBuf
     .space 0xC00
 dlabel D_80201C28
     .space 0x18
@@ -154,17 +154,17 @@ dlabel D_80201C40
     .space 0x420
 dlabel gControllerThread
     .space 0x1B0
-dlabel D_80202210
+dlabel gGameClient
     .space 0x8
 dlabel gPadPort
     .space 0x8
-dlabel D_80202220
+dlabel gGameMesgBuf
     .space 0x20
 dlabel gDisplayListHead
     .space 0x4
-dlabel D_80202244
+dlabel gGfxTasks
     .space 0x4
-dlabel D_80202248
+dlabel gViewEye
     .space 0x4
 dlabel D_8020224C
     .space 0x4
@@ -178,7 +178,7 @@ dlabel D_80202268
     .space 0x4
 dlabel D_8020226C
     .space 0x4
-dlabel D_80202270
+dlabel gViewport
     .space 0x2
 dlabel D_80202272
     .space 0x2
@@ -194,7 +194,7 @@ dlabel D_8020227C
     .space 0x2
 dlabel D_8020227E
     .space 0x2
-dlabel D_80202280
+dlabel gGfxFrames
     .space 0x15D9F
 dlabel D_8021801F
     .space 0x40004
@@ -202,41 +202,41 @@ dlabel D_80258023
     .space 0x96
 dlabel D_802580B9
     .space 0x627
-dlabel D_802586E0
+dlabel gGfxDoneMsg
     .space 0x8
-dlabel D_802586E8
+dlabel gRetraceTicks
     .space 0x4
 dlabel D_802586EC
     .space 0x4
 dlabel D_802586F0
     .space 0x8
-dlabel D_802586F8
+dlabel gViewAt
     .space 0x4
 dlabel D_802586FC
     .space 0x4
 dlabel D_80258700
     .space 0x7E0
-dlabel D_80258EE0
+dlabel gGfxMesgQ
     .space 0x18
 dlabel D_80258EF8
     .space 0x4008
 dlabel gGraphicsThread
     .space 0x1B0
-dlabel D_8025D0B0
+dlabel gUpdatedSinceDraw
     .space 0x8
-dlabel D_8025D0B8
+dlabel gFramebuffers
     .space 0x4
 dlabel D_8025D0BC
     .space 0x4
-dlabel D_8025D0C0
+dlabel gGfxFrame
     .space 0x8
-dlabel D_8025D0C8
+dlabel gGfxTaskDlSize
     .space 0x28
-dlabel D_8025D0F0
+dlabel gGfxTaskPtrs
     .space 0x28
 dlabel D_8025D118
     .space 0x28
-dlabel D_8025D140
+dlabel gGameMesgQ
     .space 0x418
 dlabel gDmaIoMesg
     .space 0x20
@@ -344,9 +344,9 @@ dlabel D_80284D70
     .space 0x4
 dlabel D_80284D74
     .space 0x40
-dlabel D_80284DB4
+dlabel gAtanScale
     .space 0x2
-dlabel D_80284DB6
+dlabel gAtanMax
     .space 0xA
 dlabel gHudMeters
     .space 0x4
@@ -626,7 +626,7 @@ dlabel D_80290654
 
 /* 0x80296C30-0x80296C60, behind code_8017F25C.c */
 .section .bss.80296C30, "wa", @nobits
-dlabel D_80296C30
+dlabel gFrameStartCount
     .space 0x30
 
 /* 0x802978E0-0x802978E8, behind code_801802E0.c */

@@ -83,7 +83,7 @@ s32  menuNavigate(MenuInput *input, State *state);
 s32  saveSlotIsEmpty(s32 slot);
 void menuCameraOrbitUpdate(void);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
-void func_8014A50C(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void fgSwingLeave(s32 n);
 void func_8011FF08(ScreenSpr *node);
 s32  slotSelUpdate(MenuInput *arg0, State *arg1);
@@ -277,10 +277,10 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
                     if (gPads[gPadPort].stickX > 0) {
                         if (gSaveSlotIndex < 5) {
                             gSaveSlotIndex++;
-                            func_801793DC(0xD4, 100, 0x80, 0x80);
+                            sfxPlay(0xD4, 100, 0x80, 0x80);
                         }
                     } else if (gSaveSlotIndex > 0) {
-                        func_801793DC(0xD4, 100, 0x80, 0x80);
+                        sfxPlay(0xD4, 100, 0x80, 0x80);
                         gSaveSlotIndex--;
                     }
                     gSlotStickDelay = 8;
@@ -456,7 +456,7 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
     }
     if (arg0->code == 4) {
         if (gSlotCopying != 0) {
-            func_801793DC(0xD8, 100, 0x80, 0x80);
+            sfxPlay(0xD8, 100, 0x80, 0x80);
         }
         switch (arg1->cur) {
         case 0:
@@ -578,12 +578,12 @@ s32 slotSelInit(MenuInput *arg0, State *arg1) {
     actorAllocParts(gFgObjs[2], 4);
     animPlay(gFgObjs[2], 0, 1, 1, 1.0f);
     gFgObjs[2]->scale.x = 1.5f;
-    func_8014A50C(&gSlotSprites[0], "saveslot.bmp", 0x3C, gSlotRowY + 5, 0, 1);
-    func_8014A50C(&gSlotSprites[1], "saveslot.bmp", 0x64, gSlotRowY + 5, 0, 1);
-    func_8014A50C(&gSlotSprites[2], "saveslot.bmp", 0x8C, gSlotRowY + 5, 0, 1);
-    func_8014A50C(&gSlotSprites[3], "saveslot.bmp", 0xB4, gSlotRowY + 5, 0, 1);
-    func_8014A50C(&gSlotSprites[4], "saveslot.bmp", 0xDC, gSlotRowY + 5, 0, 1);
-    func_8014A50C(&gSlotSprites[5], "saveslot.bmp", 0x104, gSlotRowY + 5, 0, 1);
+    screenObjAdd(&gSlotSprites[0], "saveslot.bmp", 0x3C, gSlotRowY + 5, 0, 1);
+    screenObjAdd(&gSlotSprites[1], "saveslot.bmp", 0x64, gSlotRowY + 5, 0, 1);
+    screenObjAdd(&gSlotSprites[2], "saveslot.bmp", 0x8C, gSlotRowY + 5, 0, 1);
+    screenObjAdd(&gSlotSprites[3], "saveslot.bmp", 0xB4, gSlotRowY + 5, 0, 1);
+    screenObjAdd(&gSlotSprites[4], "saveslot.bmp", 0xDC, gSlotRowY + 5, 0, 1);
+    screenObjAdd(&gSlotSprites[5], "saveslot.bmp", 0x104, gSlotRowY + 5, 0, 1);
     fgSwingInit(3);
     gFgSwingDir[0] = 1;
     gFgSwingDir[1] = 2;

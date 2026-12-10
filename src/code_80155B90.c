@@ -962,31 +962,31 @@ done:
             }
             if (a == &gBall) {
                 if (gBallState.growth != 0.0f) {
-                    func_80178134(0x88, &a->pos, vol, randInt(0x38) + 100);
+                    sfxPlayAt(0x88, &a->pos, vol, randInt(0x38) + 100);
                 } else {
                     switch (gBallState.kind) {
                     case 0:
-                        func_80178134(0x83, &gBall.pos, vol, randInt(0x38) + 100);
+                        sfxPlayAt(0x83, &gBall.pos, vol, randInt(0x38) + 100);
                         break;
                     case 1:
-                        func_80178134(0x84, &gBall.pos, vol, randInt(0x28) + 20);
+                        sfxPlayAt(0x84, &gBall.pos, vol, randInt(0x28) + 20);
                         break;
                     case 2:
-                        func_80178134(0x85, &gBall.pos, vol, randInt(0x38) + 100);
+                        sfxPlayAt(0x85, &gBall.pos, vol, randInt(0x38) + 100);
                         break;
                     case 3:
-                        func_80178134(0x86, &gBall.pos, vol, randInt(0x24) + 110);
+                        sfxPlayAt(0x86, &gBall.pos, vol, randInt(0x24) + 110);
                         break;
                     case 4:
-                        func_80178134(0x87, &gBall.pos, vol, randInt(0x38) + 100);
+                        sfxPlayAt(0x87, &gBall.pos, vol, randInt(0x38) + 100);
                         break;
                     case 6:
-                        func_80178134(0x89, &gBall.pos, vol, randInt(0x24) + 110);
+                        sfxPlayAt(0x89, &gBall.pos, vol, randInt(0x24) + 110);
                         break;
                     }
                 }
             } else {
-                func_80178134(0x83, &a->pos, vol, 0x80);
+                sfxPlayAt(0x83, &a->pos, vol, 0x80);
             }
         }
     }
@@ -1400,7 +1400,7 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
             gEdgeSphere = i;
             if (plat != NULL && plat->path != NULL && plat->path->wait == -3 && a->kind == 2) {
                 if (gGameState[0].level == 0x13) {
-                    func_80178134(0x6E, &a->pos, 100, 0x80);
+                    sfxPlayAt(0x6E, &a->pos, 100, 0x80);
                 } else if (gGameState[0].level == 0x28) {
                     bulletMissileEnd(a);
                     a->timer = 1;
@@ -1501,7 +1501,7 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
                             if (plat->unk74[k] != 0) {
                                 Vec3f *rv;
 
-                                func_80178134(0x12, &a->pos, 100, randInt(0x32) + 100);
+                                sfxPlayAt(0x12, &a->pos, 100, randInt(0x32) + 100);
                                 rv = &refl[gBounceCount];
                                 (&rv->x)[k] *= plat->unk70;
                             }
@@ -1621,7 +1621,7 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat) {
         }
         if (plat != NULL && plat->path != NULL && plat->path->wait == -3 && a->kind == 2) {
             if (gGameState[0].level == 0x13) {
-                func_80178134(0x6E, &a->pos, 100, 0x80);
+                sfxPlayAt(0x6E, &a->pos, 100, 0x80);
             } else if (gGameState[0].level == 0x28) {
                 bulletMissileEnd(a);
                 a->timer = 1;

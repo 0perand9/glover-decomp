@@ -50,7 +50,7 @@
  *                                name; PR/os_cont.h ended that.)
  *   src/code_8014F400.c   all    its four, gPalAnimTex .. gPalAnimTexCount.
  *   src/code_80150110.c   all    its one, gObjBanks.
- *   src/code_801779C0.c   all    its six, D_802903C0 .. D_80290428.
+ *   src/code_801779C0.c   all    its six, gAmbSnds .. gMusicSong.
  *   src/code_80162BE0.c   all    its three, gCamEye .. D_8028FB98.
  *   src/code_80165340.c   all    its sixteen, D_8028FBA0 .. gPlayerActor.
  *   src/code_80179810.c   all    its two, gPlatChains and gPlatList.
@@ -68,7 +68,7 @@
  *   src/code_8012C5E0.c   all    its twenty globals; it defines its .bss
  *                                above its #include of this header, because
  *                                three of the block are static.
- *   src/code_80132940.c   all    its three, D_801FA9A8 .. gSaveChecksums.
+ *   src/code_80132940.c   all    its three, gInitials .. gSaveChecksums.
  *   src/code_8012ACC0.c   all    its six, gCameoSavedCamFollow .. gCameos.
  *   src/code_8011AB30.c   all    its nine globals; .bss defined above the
  *                                #include (two statics).
@@ -187,35 +187,35 @@ extern s32 gControlMode;
 extern u8 gPauseBlocked;
 extern u8 gPad0Present;
 extern s16 *gDemoRecord;
-extern f32 D_801EC7A0;
+extern f32 gViewFarSq;
 extern u8 D_801EC7A4;
-extern u8 D_801EC7A5;
-extern u8 D_801EC7A6;
+extern u8 gDrawRequest;
+extern u8 gDrawActive;
 extern u8 D_801EC7A7;
-extern u8 D_801EC7A8;
-extern Vec3f D_801EC7B0;
-extern s32 D_801EC7C8;
+extern u8 gGfxFreeze;
+extern Vec3f gViewUpRest;
+extern s32 gGfxTasksPending;
 
 /* jalloc's switch between the two ends of the table: allocations made
- * once the frame counter gModeFrames is running, with D_801EC7CC at 2 or more,
+ * once the frame counter gModeFrames is running, with gGfxFrameCount at 2 or more,
  * are dynamic. Both are s32 in the files that own them. (code_8013FBC0.c) */
-extern s32 D_801EC7CC;
+extern s32 gGfxFrameCount;
 
-extern u8 D_801EC7D0;
-extern u8 D_801EC7D2;
-extern u8 D_801EC7D3;
-extern u8 D_801EC7D8;
-extern s16 D_801EC7DA;
-extern s16 D_801EC7DC;
-extern s16 D_801EC7DE;
-extern s16 D_801EC7E0;
-extern u8 D_801EC7E2;
-extern u8 D_801EC7E3;
-extern u8 D_801EC7E6;
-extern u8 D_801EC7EB;
+extern u8 gGfxTaskCount;
+extern u8 gWorldFrozen;
+extern u8 gPaused;
+extern u8 gDrawStopped;
+extern s16 gViewFar;
+extern s16 gViewNear;
+extern s16 gViewFov;
+extern s16 gViewFovTarget;
+extern u8 gRenderTexEdge;
+extern u8 gRenderXlu;
+extern u8 gRenderZBuffer;
+extern u8 gMicrocode;
 extern u8 D_801EC7EC;
-extern s32 D_801EC7F0;
-extern u8 D_801EC7F4;
+extern s32 gDemoMode;
+extern u8 gFrameIndex;
 extern s32 D_801EC818;
 extern s32 D_801EC860;
 extern s32 gFrameMtxCount;
@@ -259,11 +259,11 @@ extern f32 D_801EEC14[];
 extern f32 gPlayerSizeScale;
 extern f32 D_801EF444;
 extern f32 D_801EF474;
-extern s32 D_801EF480;
-extern s32 D_801EF484;
+extern s32 gSfxRange;
+extern s32 gSfxReverb;
 extern s8 gEulerOrder[];
-extern u8 D_801EFC92;
-extern u8 D_801EFCA0;
+extern u8 gFrameInterval;
+extern u8 gProfDisplay;
 extern Vec3f gBallStart;
 extern Vec3f gSavedBallPos;
 extern s32 D_801EFCF8;
@@ -400,8 +400,8 @@ extern Spr *D_801FA928[2];
 extern Vec3f D_801FA930;
 
 /* THE .bss OF src/code_80132940.c, WHOLE AND IN ORDER (the rule at the top
- * of this file): three lines, D_801FA9A8 to gSaveChecksums. */
-extern u8 D_801FA9A8[];
+ * of this file): three lines, gInitials to gSaveChecksums. */
+extern u8 gInitials[];
 
 extern u8 gSaveQueue[];
 extern s32 gSaveChecksums[];
@@ -441,8 +441,8 @@ extern u8 gControllerThread[];
 extern u8 gPadPort;
 
 extern u8 gGraphicsThread[];
-extern u8 D_8025D0B0;
-extern u8 *D_8025D0C0;
+extern u8 gUpdatedSinceDraw;
+extern u8 *gGfxFrame;
 extern u8 gDmaIoMesg[];
 
 /* The shared buffer every file formats its debug output into; the result
@@ -607,15 +607,15 @@ extern Actor gPlayerActor;
 /* code_801779C0.c's .bss, in its order: the sound list (code_801B7B40.c and
  * code_8011C7F0.c walk its sentinel), the music data, an unreferenced word,
  * the bank, the song, a word. */
-extern ListR D_802903C0;
-extern u8 *D_80290410;
+extern AmbSndList gAmbSnds;
+extern u8 *gSfxBank;
 extern u8 D_80290414[4];
 
 /* (code_801326F0.c, code_801779C0.c) */
-extern PtrBank D_80290418;
+extern PtrBank gMusicBank;
 
-extern Song D_80290420;
-extern s32 D_80290428;
+extern Song gMusic;
+extern s32 gMusicSong;
 
 /* code_80179810.c's .bss: the rope table and the list of platforms. */
 extern Chain gPlatChains[10];
@@ -681,7 +681,7 @@ extern s32 D_80299394[];
  * true_dependence exemption and lets sched1 pull the store above the two `lh`
  * loads. Different symbols at different addresses, so this is not a
  * contradiction -- the same per-TU divergence the file already records for
- * D_801FA9A8. (code_8011C7F0.c) */
+ * gInitials. (code_8011C7F0.c) */
 extern s32 gGaribTotal;
 extern GaribList gGaribGpList;
 

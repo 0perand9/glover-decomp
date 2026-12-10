@@ -131,6 +131,37 @@ def field_type(rec, name):
     return None
 
 
+def _sig(n):
+    """A regex for how expression n is written, for IDs, member accesses and
+    subscripts; None for anything else."""
+    if isinstance(n, c_ast.ID):
+        return re.escape(n.name)
+    if isinstance(n, c_ast.StructRef):
+        b = _sig(n.name)
+        if b is None:
+            return None
+        return b + r"\s*" + (r"->" if n.type == "->" else r"\.") + r"\s*" + re.escape(n.field.name)
+    if isinstance(n, c_ast.ArrayRef):
+        b = _sig(n.name)
+        if b is None:
+            return None
+        return b + r"\s*\[[^\[\]]*(?:\[[^\[\]]*\][^\[\]]*)*\]"
+    return None
+
+
+def access_sig(n):
+    """For a member access: a regex matching it as written in the source, its
+    whole base chain included (`arg2->unk34->unk34`, `gX[i].unk00->unk00`),
+    with the member in group 1. The same text means the same base, so it
+    tells two accesses of one name on one line apart, and finds an access a
+    macro argument carries (ABS(p->x)) though the macro copies it."""
+    b = _sig(n.name)
+    if b is None:
+        return None
+    return (r"(?<![A-Za-z0-9_.>])" + b + r"\s*" + (r"->" if n.type == "->" else r"\.") +
+            r"\s*(" + re.escape(n.field.name) + r")(?![A-Za-z0-9_])")
+
+
 def with_alias(t, alias):
     if isinstance(t, Rec):      # one object per definition: uses are recorded on it
         return t
@@ -322,6 +353,7 @@ class TU:
         self.pragmas = []
         self.refs = []            # (Rec, member, file, line, column) of every member access
         self.unresolved = []      # (member, file, line, column): accesses whose struct is not known
+        self.sigs = {}            # (file, line, column) -> regex of the access as written (access_sig)
 
     # ---- constant expressions
     def const(self, n):
@@ -688,6 +720,9 @@ class TU:
                 self.typed += 1
                 if c is not None:
                     self.refs.append((rec, fname, c.file, c.line, c.column))
+                    s = access_sig(n)
+                    if s is not None:
+                        self.sigs[(c.file, c.line, c.column)] = s
                 return ft
             self.untyped += 1
             if c is not None:

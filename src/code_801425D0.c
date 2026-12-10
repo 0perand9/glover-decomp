@@ -160,7 +160,7 @@ extern u8      D_8028F914[];
 /* D_80269F80, D_80269F84 and D_8026A054 are this object's fields at +0x10,
  * +0x14 and +0xE4. The target's `addiu $v0,$v0,-0xE4` is cc1's related-value
  * CSE, which only fires when the addresses share one symbol. */
-extern u8      D_801EC7D1;
+extern u8      gMicrocodeDefault;
 extern u8      D_801EC7E4;
 extern u8      gVtxBufs[];
 extern u8     *gVtxHead;
@@ -654,15 +654,15 @@ void drawScene(void) {
     }
     profStop(3);
     gFrameMtxCount = 0;
-    D_801EC7E6 = 1;
+    gRenderZBuffer = 1;
     D_801EC866 = 0;
-    gVtxHead = gVtxBufs + D_801EC7F4 * 12800;
+    gVtxHead = gVtxBufs + gFrameIndex * 12800;
     profStart(3, "NEAR");
-    D_801EC7EB = D_801EC7D1;
-    func_8013CEEC();
-    func_8013A874();
-    func_8013A284();
-    func_8013A1F4();
+    gMicrocode = gMicrocodeDefault;
+    gfxInitState();
+    gfxSetRenderMode();
+    gfxSetupView();
+    gfxLoadModelIdentity();
     if (gFog.enable != 0) {
         g = gDisplayListHead++;
         g->w0 = 0xF8000000;
@@ -696,14 +696,14 @@ void drawScene(void) {
     }
     if (D_80289310 != 0) {
         sp = sprDrawList();
-        D_801EC7EB = D_801EC7D1;
+        gMicrocode = gMicrocodeDefault;
         g3 = gDisplayListHead++;
         g3->w0 = 0xE7000000;
         g3->w1 = 0;
-        func_8013CEEC();
-        func_8013A874();
-        func_8013A284();
-        func_8013A1F4();
+        gfxInitState();
+        gfxSetRenderMode();
+        gfxSetupView();
+        gfxLoadModelIdentity();
     }
     for (q = D_80269F70.sentinel.sortPrev; q != &D_80269F70.sentinel; q = q->sortPrev) {
         m = q->model->root;
@@ -745,9 +745,9 @@ void drawScene(void) {
         blursDraw();
         D_801EC7EC = 0;
     }
-    func_8013A6B0();
+    gfxSetupViewOrigin();
     D_801EC866 = 1;
-    func_8013A874();
+    gfxSetRenderMode();
     for (i = 0; i < D_801EC860; i++) {
         gFgObjs[i]->eyeDistSq = 0;
         if ((gFgObjs[i]->model->root->flags.h.h32 & 8) == 0) {
@@ -804,7 +804,7 @@ void actorDraw(Actor *a) {
      * function then gets emitted here instead of at its real position. See
      * the note in the commit message. */
     if (D_801EC866 == 0 && actorInRange(a) == 0) return;
-    if (D_801EC7D2 == 0 && D_8025D0B0 != 0) {
+    if (gWorldFrozen == 0 && gUpdatedSinceDraw != 0) {
         p = a->stats;
         if (p == NULL || p->enemyIndex == -1 || D_8029999C[p->enemyIndex].unk00 == 0) {
             animStep(a);
@@ -1092,23 +1092,23 @@ void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
     gDrawStateDirty = 0;
     if (D_801EC7E4 == 0) {
         if (m->flags.h.h32 & 4) {
-            if (D_801EC7E2 == 0) {
-                D_801EC7E2 = 1;
+            if (gRenderTexEdge == 0) {
+                gRenderTexEdge = 1;
                 gDrawStateDirty = 1;
             }
         } else {
-            if (D_801EC7E2 == 1) {
-                D_801EC7E2 = 0;
+            if (gRenderTexEdge == 1) {
+                gRenderTexEdge = 0;
                 gDrawStateDirty = 1;
             }
         }
         if (m->flags.h.h32 & 2) {
-            if (D_801EC7E3 == 0) {
-                D_801EC7E3 = 1;
+            if (gRenderXlu == 0) {
+                gRenderXlu = 1;
                 gDrawStateDirty = 1;
             }
             if (m->dl == NULL) {
-                D_801EC7E3 = 1;
+                gRenderXlu = 1;
             }
             frac = (f32)gDrawActorAlpha / 100.0f;
             frac = frac * (f32)m->alpha;
@@ -1121,13 +1121,13 @@ void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
             }
             gDrawAlpha = alpha;
         } else {
-            if (D_801EC7E3 == 1) {
-                D_801EC7E3 = 0;
+            if (gRenderXlu == 1) {
+                gRenderXlu = 0;
                 gDrawStateDirty = 1;
             }
         }
         if (gDrawStateDirty != 0) {
-            func_8013A874();
+            gfxSetRenderMode();
         }
     } else {
         Gfx *g = gDisplayListHead++;
@@ -1137,22 +1137,22 @@ void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
 
     if (D_801EC87C == 1 || gDrawUseStatMtx == 0) {
         mtxStackCopyTop();
-        guMtxF2L(D_80284D74.m, (Mtx *)(D_8025D0C0 + 0x80) + gFrameMtxCount);
+        guMtxF2L(D_80284D74.m, (Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount);
         if (D_801EC87C == 1 && gDrawStatMtx != 0) {
             guMtxF2L(D_80284D74.m, (Mtx *)gDrawStatMtx);
         }
         {
             Gfx *g = gDisplayListHead++;
             g->w0 = 0x01040040;
-            g->w1 = (u32)((Mtx *)(D_8025D0C0 + 0x80) + gFrameMtxCount++) - 0x80000000;
+            g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;
         }
         gMtxLoadDepth++;
     } else {
-        ((Mtx *)(D_8025D0C0 + 0x80))[gFrameMtxCount] = *(Mtx *)gDrawStatMtx;
+        ((Mtx *)(gGfxFrame + 0x80))[gFrameMtxCount] = *(Mtx *)gDrawStatMtx;
         {
             Gfx *g = gDisplayListHead++;
             g->w0 = 0x01040040;
-            g->w1 = (u32)((Mtx *)(D_8025D0C0 + 0x80) + gFrameMtxCount++) - 0x80000000;
+            g->w1 = (u32)((Mtx *)(gGfxFrame + 0x80) + gFrameMtxCount++) - 0x80000000;
         }
         gMtxLoadDepth++;
     }
@@ -1402,7 +1402,7 @@ s32 actorInRange(Actor *a) {
     f32 scratch[16];
     f32 d;
 
-    d = a->radius + (f32)D_801EC7DA;
+    d = a->radius + (f32)gViewFar;
     if (d * d < a->eyeDistSq) {
         return 0;
     }

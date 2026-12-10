@@ -66,7 +66,7 @@ void fgSwingLeave(s32 n);
 void func_8010E558(void);
 void menuFadeOpen(void);
 void fgSwingInit(s32 n);
-void func_8014A50C(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 s32  optionsUpdate(MenuInput *arg0, State *arg1);
 void menuFadeClose(void);
 void fgSwingLeaveInit(s32 n);
@@ -74,7 +74,7 @@ void fgSwingArrive(s32 n);
 void menuCameraOrbitUpdate(void);
 void pauseMenuUpdate(void);
 s32  menuNavigate(MenuInput *input, State *state);
-void func_801C08E4(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
+void sndStartSound(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 f32  sinf(f32 x);
 
@@ -119,7 +119,7 @@ s32 optionsExit(MenuInput *arg0, State *arg1) {
  *    (la at 0x80117528, [1] and [0] at -4 and -8 off it in the loop).
  *  - the stick's step is narrowed to s16 before it is added (sll/sra 16 at
  *    0x80117458).
- *  - only slider 1 clicks (func_801C08E4 with a five-frame gap); case 0 has
+ *  - only slider 1 clicks (sndStartSound with a five-frame gap); case 0 has
  *    no such block in the ROM.
  *  - `arg1->cur >= 2` is a signed test (slti at 0x801184B4), as the
  *    switch in difficultyUpdate is.
@@ -168,7 +168,7 @@ s32 optionsUpdate(MenuInput *arg0, State *arg1) {
         gSfxVolume += (s16)(gPads[gPadPort].stickX / 30);
         if (gPads[gPadPort].stickX != 0) {
             if (gSfxClickDelay == 0) {
-                func_801C08E4(0x83, 100, 0x80, 0, -1);
+                sndStartSound(0x83, 100, 0x80, 0, -1);
                 gSfxClickDelay = 5;
             } else {
                 gSfxClickDelay--;
@@ -271,7 +271,7 @@ s32 optionsInit(MenuInput *arg0, State *arg1) {
     gBannerSpin[3] = 0.0f;
     textSetFont(0);
     for (i = 0; i < 16; i++) {
-        func_8014A50C(&gMusicSlider[i], "sliderbit.bmp", i * 6 + 155, 80, 0, 1);
+        screenObjAdd(&gMusicSlider[i], "sliderbit.bmp", i * 6 + 155, 80, 0, 1);
         gMusicSlider[i].a = 0xFF;
         gMusicSlider[i].r = 0xFF;
         gMusicSlider[i].g = 0x50;
@@ -281,7 +281,7 @@ s32 optionsInit(MenuInput *arg0, State *arg1) {
         if ((f32)(gMusicVolume - 5) / 10.0 < i) {
             gMusicSlider[i].a = 0x5A;
         }
-        func_8014A50C(&gSfxSlider[i], "sliderbit.bmp", i * 6 + 155, 110, 0, 1);
+        screenObjAdd(&gSfxSlider[i], "sliderbit.bmp", i * 6 + 155, 110, 0, 1);
         gSfxSlider[i].a = 0xFF;
         gSfxSlider[i].r = 0x50;
         gSfxSlider[i].g = 0xFF;
@@ -312,10 +312,10 @@ s32 optionsInit(MenuInput *arg0, State *arg1) {
     actorAllocParts(gFgObjs[4], 4);
     animPlay(gFgObjs[4], 0, 0, 0, 1.0f);
     animPlay(gFgObjs[4], 2, 1, 1, 1.0f);
-    func_8014A50C(&gOptionsHorn, "horn0001.bmp", 270, 112, 0, 1);
+    screenObjAdd(&gOptionsHorn, "horn0001.bmp", 270, 112, 0, 1);
     gOptionsHorn.frames = &gPclTex[33];
     gOptionsHorn.belowText = 0;
-    func_8014A50C(&gOptionsNote, "note0001.bmp", 260, 70, 0, 1);
+    screenObjAdd(&gOptionsNote, "note0001.bmp", 260, 70, 0, 1);
     gOptionsNote.frames = &gPclTex[34];
     gOptionsNote.belowText = 0;
     fgSwingInit(4);

@@ -101,7 +101,7 @@ void func_80182018(Actor *actor);
  * the two subsystems, then re-derive the listener position at D_8028FA00 --
  * 100 units straight out along z, pitched by -D_8028F958 and yawed by
  * D_8028F95C, offset from the camera at D_8028F914. Skipped entirely while
- * D_8028FB6C or D_801EC7D2 is set. The 100.0f is this function's own pooled
+ * D_8028FB6C or gWorldFrozen is set. The 100.0f is this function's own pooled
  * literal (D_801089F4 in run 34). */
 void func_80180A80(void) {
     Vec3f sp10;
@@ -112,7 +112,7 @@ void func_80180A80(void) {
     if (gCheatsOn & 0x20) {
         func_8011BCB8();
     }
-    if (gCamera.unk1A4 == 0 && D_801EC7D2 == 0) {
+    if (gCamera.unk1A4 == 0 && gWorldFrozen == 0) {
         sp10.x = 0.0f;
         sp10.y = 0.0f;
         sp10.z = 100.0f;
@@ -274,7 +274,7 @@ void debugControls(void) {
         D_801EAA48[gSaveSlotIndex].unk00 = D_801EAA48[gSaveSlotIndex].unk04 = -1;
     }
     if (gPads[4].pressed[2]) {
-        D_801EFCA0 = (D_801EFCA0 + 1) % 3;
+        gProfDisplay = (gProfDisplay + 1) % 3;
     }
     if (gPads[4].down[2]) {
         if (gPads[4].stickX >= 0x10) {
@@ -319,14 +319,14 @@ void debugControls(void) {
     D_802978E8.unk0C.y = (D_802978E8.unk0C.y < 10.0f) ? 10.0f : D_802978E8.unk0C.y;
     D_802978E8.unk0C.z = (D_802978E8.unk0C.z < 10.0f) ? 10.0f : D_802978E8.unk0C.z;
     if (gPads[4].pressed[6]) {
-        func_80177A14((D_80290428 - 1) % 61);
+        musicPlay((gMusicSong - 1) % 61);
     }
     if (gPads[4].down[7]) {
         lightTurnBy(&gLights, 0, 0.0f, 0.2f);
         lightTurnBy(&gLights, 1, 0.0f, 0.2f);
     }
     if (gPads[4].pressed[7]) {
-        func_80177A14((D_80290428 + 1) % 61);
+        musicPlay((gMusicSong + 1) % 61);
     }
     if (gPads[4].down[8]) {
         func_801B760C(&gPlayerActor.pos);
@@ -380,7 +380,7 @@ void debugControls(void) {
     cam = (gPlayerActor.stats->state == 3) ? &gBall : &gPlayerActor;
     if (gPads[4].down[0]) {
         if (gPads[4].pressed[1]) {
-            if (D_801EC7F0 == 1) {
+            if (gDemoMode == 1) {
                 /* This store is what makes the cursor `s16 *`: the ROM loads
                  * the constant with `li $v0,-1`, and through a u16 pointer
                  * cc1 gives `li $v0,0xFFFF` (measured, one word). */
@@ -393,7 +393,7 @@ void debugControls(void) {
                         D_802846F8[i] = '_';
                     }
                 }
-                D_801FAA18 = func_8010D4DC(D_802846F8, 0);
+                D_801FAA18 = PCopen(D_802846F8, 0);
                 /* Same local as the loop counter above. With a second local
                  * the ROM's registers are unreachable: the counter and
                  * loop.c's giv swap $s0/$s1 and the count lands in $a2.
@@ -406,10 +406,10 @@ void debugControls(void) {
                     i += 0x10 - i % 0x10;
                 }
                 *(s32 *)gDemoRecord = i;
-                func_8010D728(D_801FAA18, gDemoRecord, i);
-                func_8010D5FC(D_801FAA18);
+                PCwrite(D_801FAA18, gDemoRecord, i);
+                PCclose(D_801FAA18);
                 jfree(&gDemoRecord);
-                D_801EC7F0 = 0;
+                gDemoMode = 0;
             }
             gGameState[0].mode = 1;
             gPalAnimTexCount = 0;
@@ -484,17 +484,17 @@ void takeScreenShot(void) {
     s32 t;
 
     stopDrawing("scchot");
-    D_801EC7A8 = 1;
+    gGfxFreeze = 1;
     debugPrint(sprintf(gDebugBuf, "==================\n"));
     debugPrint(sprintf(gDebugBuf, "Taking screen shot\n"));
     sprintf(name, "c:\\n64%04d.bmp", gScreenShotCount++);
-    fd = func_8010D4DC(name, 0);
+    fd = PCopen(name, 0);
     if (fd == -1) {
         startDrawing("scsho");
         debugPrint(sprintf(gDebugBuf, "FILEERROR:could not open file:\n"));
         return;
     }
-    func_8010D728(fd, hdr, 0x36);
+    PCwrite(fd, hdr, 0x36);
     y = 239;
     while (y >= 0) {
         for (x = 0, i = 0; x < 320; x++) {
@@ -510,10 +510,10 @@ void takeScreenShot(void) {
             i++;
         }
         y--;
-        func_8010D728(fd, line, 0x3C0);
+        PCwrite(fd, line, 0x3C0);
     }
-    func_8010D5FC(fd);
-    D_801EC7A8 = 0;
+    PCclose(fd);
+    gGfxFreeze = 0;
     startDrawing("bum");
 }
 

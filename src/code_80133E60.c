@@ -204,7 +204,7 @@ f32 D_801EC790 = 0.007f;
 f32 gLookExitPitch = 6.0f;
 f32 D_801EC798 = 1.0f;
 f32 D_801EC79C = 5.0f;
-extern u8 D_801EC7D3;
+extern u8 gPaused;
 extern f32 D_801EEB84;
 extern u8 gTipOpen;         /* as src/code_801B7B40.c */
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x801FA9E0, 0x801FB298),
@@ -234,7 +234,7 @@ s32 gDemoReadFrame;               /* the frame padReadDemo last ran in */
 OSMesgQueue gContMesgQ;
 OSContStatus gContStatus[4];   /* what osContInit fills: one per port */
 /* Nothing in this object uses it. src/code_80180A80.c (`extern s32`) stores
- * what func_8010D4DC returns here when it writes the demo record out, and
+ * what PCopen returns here when it writes the demo record out, and
  * func_8012399C in src/code_8011C7F0.c reads it. It is defined here because
  * it lies between two of this object's variables. */
 s32 D_801FAA18;
@@ -337,7 +337,7 @@ s32 padInit(void) {
  * long. The length two frames back is kept in unk188 / unk18C first.
  *
  * While gPlayer.inputLock is set for the port in play (and the game is not in
- * mode 5, nothing in gTipOpen or D_801EC7D3, and either unk12 of the game
+ * mode 5, nothing in gTipOpen or gPaused, and either unk12 of the game
  * state is set or the level is not 0x2C, 0x2D, 0x13 or 0x28) the port reads
  * as idle: stick zeroed, every button up, and only button 3 still followed.
  * Otherwise:
@@ -349,7 +349,7 @@ s32 padInit(void) {
  *   - on the port in play, a centred stick takes the direction of buttons
  *     6..9 at full deflection;
  *   - unk004 is the stick's length and, if it is not zero, unk008 its angle;
- *   - while a demo is being recorded (D_801EC7F0 == 1) the recorded port's
+ *   - while a demo is being recorded (gDemoMode == 1) the recorded port's
  *     buttons are packed into a mask, and each frame the mask changes the
  *     pair (frame, raw buttons) is appended to the record.
  *
@@ -393,7 +393,7 @@ void padRead(s32 pad) {
 
     gPads[pad].stickMag2 = gPads[pad].stickMag1;
     gPads[pad].stickMag1 = gPads[pad].stickMag;
-    if (gGameState[0].mode != 5 && gTipOpen == 0 && D_801EC7D3 == 0 && gPlayer.inputLock != 0 && pad == gPadPort &&
+    if (gGameState[0].mode != 5 && gTipOpen == 0 && gPaused == 0 && gPlayer.inputLock != 0 && pad == gPadPort &&
         (gGameState[0].cameoActive != 0 || (gGameState[0].level != 0x2C && gGameState[0].level != 0x2D &&
                                       gGameState[0].level != 0x13 && gGameState[0].level != 0x28))) {
         gPads[pad].stickX = 0;
@@ -490,7 +490,7 @@ void padRead(s32 pad) {
     if (gModeFrames < 10) {
         D_801EC770 = 0;
     }
-    if (D_801EC7F0 == 1 && gDemoRecordPort == gPadPort && gModeFrames >= 10) {
+    if (gDemoMode == 1 && gDemoRecordPort == gPadPort && gModeFrames >= 10) {
         if (gModeFrames == gPadRecordFrame) {
             return;
         }
@@ -567,7 +567,7 @@ void padReadDemo(s32 pad) {
         levelExitRequest(0xF, 1, 0);
         jfree((void **)&gDemoRecord);
         gDemoCursor = NULL;
-        D_801EC7F0 = 0;
+        gDemoMode = 0;
         gDemoNextFrame = -1;
         gDemoButtons = 0;
     }
@@ -590,7 +590,7 @@ void padReadDemo(s32 pad) {
             }
             jfree((void **)&gDemoRecord);
             gDemoCursor = NULL;
-            D_801EC7F0 = 0;
+            gDemoMode = 0;
             gDemoButtons = 0;
             return;
         }
@@ -703,7 +703,7 @@ void lookViewExit(void) {
  * and decides nearly everything below.
  *
  *  1. Button 3 pressed with nothing else going on asks for the pause
- *     (func_801793DC, D_801EC7D3).
+ *     (sfxPlay, gPaused).
  *  2. Nothing more while gPlayer.inputLock is set.
  *  3. In the ordinary view (gControlMode 1 or 2), standing on something that
  *     allows it, button 12 enters the look-around view (lookViewEnter).
@@ -806,9 +806,9 @@ void playerControls(void) {
     s32 sp50;
     f32 sp54;
 
-    if (gPads[gPadPort].pressed[PAD_START] && D_801EC7D3 == 0 && gGameState[0].fade == 0 && gGameOverTick == 0 && gPauseBlocked == 0) {
-        func_801793DC(0xB3, 0x78, 0x80, 0x80);
-        D_801EC7D3 = 1;
+    if (gPads[gPadPort].pressed[PAD_START] && gPaused == 0 && gGameState[0].fade == 0 && gGameOverTick == 0 && gPauseBlocked == 0) {
+        sfxPlay(0xB3, 0x78, 0x80, 0x80);
+        gPaused = 1;
     }
     if (gPlayer.inputLock != 0) {
         return;

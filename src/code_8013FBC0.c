@@ -124,7 +124,7 @@ extern Jalloc gJalloc;
  * this object shows the 6-byte stride (index * 6, spelled ((i << 1) + i) << 1)
  * and the lhu at +0, nothing more. */
 
-extern void func_801C066C(s32 arg0, s32 arg1);
+extern void sndSetMasterVolume(s32 arg0, s32 arg1);
 extern s32 sprintf(char *s, const char *fmt, ...);
 extern u32 strlen(const char *s);
 extern void *memcpy(void *dst, const void *src, u32 n);
@@ -182,7 +182,7 @@ void *jalloc(s32 size, s32 clear, char *name) {
     if (size % 16) {
         size += 0x10 - (size % 16);
     }
-    if (gModeFrames != 0 && D_801EC7CC >= 2) {
+    if (gModeFrames != 0 && gGfxFrameCount >= 2) {
         ret = jallocDynamic(size, clear, name);
     } else {
         ret = jallocStatic(size, clear, name);
@@ -695,16 +695,16 @@ void jallocCheck(void) {
         }
         if (i != 0 && j->blocks[i].addr + j->blocks[i].size != j->blocks[i - 1].addr) {
             debugPrint(sprintf(gDebugBuf, "Uh-oh - memory crobbed on frame %d\n", gModeFrames));
-            func_801C066C(1, 0x55F0);
-            func_801793DC(0xF8, 0x64, 0x80, 0x80);
+            sndSetMasterVolume(1, 0x55F0);
+            sfxPlay(0xF8, 0x64, 0x80, 0x80);
             while (!(gContPads[gPadPort].button & 0x8000)) {
             }
         }
     }
     if (total != j->staticBytes) {
         debugPrint(sprintf(gDebugBuf, "Uh-oh - memory clodged on frame %d\n", gModeFrames));
-        func_801C066C(1, 0x55F0);
-        func_801793DC(0xF8, 0x64, 0x80, 0x80);
+        sndSetMasterVolume(1, 0x55F0);
+        sfxPlay(0xF8, 0x64, 0x80, 0x80);
         while (!(gContPads[gPadPort].button & 0x8000)) {
         }
     }
@@ -715,16 +715,16 @@ void jallocCheck(void) {
         }
         if (i < 0x4FF && j->blocks[i + 1].addr + j->blocks[i + 1].size != j->blocks[i].addr) {
             debugPrint(sprintf(gDebugBuf, "Uh-oh - memory crobbed on frame %d\n", gModeFrames));
-            func_801C066C(1, 0x55F0);
-            func_801793DC(0xF8, 0x64, 0x80, 0x80);
+            sndSetMasterVolume(1, 0x55F0);
+            sfxPlay(0xF8, 0x64, 0x80, 0x80);
             while (!(gContPads[gPadPort].button & 0x8000)) {
             }
         }
     }
     if (total != j->dynamicBytes) {
         debugPrint(sprintf(gDebugBuf, "Uh-oh - memory clodged on frame %d\n", gModeFrames));
-        func_801C066C(1, 0x55F0);
-        func_801793DC(0xF8, 0x64, 0x80, 0x80);
+        sndSetMasterVolume(1, 0x55F0);
+        sfxPlay(0xF8, 0x64, 0x80, 0x80);
         while (!(gContPads[gPadPort].button & 0x8000)) {
         }
     }

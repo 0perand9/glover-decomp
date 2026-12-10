@@ -85,7 +85,7 @@ typedef struct SpanList {
 } SpanList;
 
 /* 4-byte element of gCheatNotes, indexed by the stage number for the
- * func_801785E0 call (nmeUpdateHubChicken). */
+ * sfxSlotStart call (nmeUpdateHubChicken). */
 
 typedef struct Row44 { u8 unk[44]; } Row44;
 
@@ -282,25 +282,25 @@ void nmeUpdateSwish(Nme *o) {
     switch (o->actor.anim->seg) {
     case 9:
         if (nmeAnimPassed(52.0f, o)) {
-            func_80178134(0x46, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x46, &o->actor.pos, 0x64, 0x80);
         } else if (nmeAnimPassed(59.0f, o)) {
-            func_80178134(0x47, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x47, &o->actor.pos, 0x64, 0x80);
         }
         break;
     case 15:
         if (nmeAnimPassed(11.0f, o)) {
-            func_80178134(0x46, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x46, &o->actor.pos, 0x64, 0x80);
         } else if (nmeAnimPassed(24.0f, o)) {
-            func_80178134(0x47, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x47, &o->actor.pos, 0x64, 0x80);
         }
         break;
     case 0:
         o->actor.flags |= 0x200;
         o->actor.col->spheres[1].flags &= ~4;
         if (nmeAnimPassed(144.0f, o)) {
-            func_80178134(0x48, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x48, &o->actor.pos, 0x64, 0x80);
         } else if (nmeAnimPassed(156.0f, o)) {
-            func_80178134(0x48, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x48, &o->actor.pos, 0x64, 0x80);
         }
         break;
     }
@@ -410,7 +410,7 @@ void nmeUpdateCrumpet(Nme *o) {
             animPlay(&o->actor, 5, 1, 0, 0.0f);
         } else if (o->ai.instr.op == 4) {
             if (randInt(10) < 5) {
-                func_80178134(0x25, &o->actor.pos, 0x64, 0x80);
+                sfxPlayAt(0x25, &o->actor.pos, 0x64, 0x80);
             }
         }
     }
@@ -422,7 +422,7 @@ void nmeUpdateCrumpet(Nme *o) {
     }
 
     if (o->ai.attackTime == 2) {
-        func_80178134(0x25, &o->actor.pos, 0x64, 0x80);
+        sfxPlayAt(0x25, &o->actor.pos, 0x64, 0x80);
     }
 
     if (o->actor.anim->seg == 0xC) {
@@ -446,15 +446,15 @@ void nmeUpdateCrumpet(Nme *o) {
         o->actor.targetRot.x = angleWrap(atan2Table(sp18.y, sqrtf(sp18.x * sp18.x + sp18.z * sp18.z)) - 0.4);
         if (o->actor.anim->segs[12].first + 0x23 < o->actor.anim->frame) {
             if (o->sfx[1].handle == 0) {
-                func_801785E0(&o->sfx[1], 0x24, 0x50, &o->actor.pos, 0x80);
+                sfxSlotStart(&o->sfx[1], 0x24, 0x50, &o->actor.pos, 0x80);
             }
             bulletFire(&o->actor, 6, 0);
         }
     } else {
         if (o->sfx[1].handle != 0) {
-            o->sfx[1].unk04 -= 5;
-            if (o->sfx[1].unk04 <= 0) {
-                func_80178704(&o->sfx[1]);
+            o->sfx[1].level -= 5;
+            if (o->sfx[1].level <= 0) {
+                sfxSlotStop(&o->sfx[1]);
             }
         }
         o->actor.targetRot.x = 0.0f;
@@ -553,11 +553,11 @@ void nmeUpdateMalcom(Nme *o) {
 
 void nmeUpdateSamtex(Nme *o) {
     if (o->ai.instr.op == 0x17 && o->ai.stepTime == 1 && o->actor.anim->seg != 0xC) {
-        func_80178134(0x68, &o->actor.pos, 0x64, 0x80);
+        sfxPlayAt(0x68, &o->actor.pos, 0x64, 0x80);
     }
     if (o->ai.attackTime != 0) {
         if (o->ai.attackTime == 2) {
-            func_801785E0(&o->sfx[0], 0x69, 0x64, &o->actor.pos, 0x80);
+            sfxSlotStart(&o->sfx[0], 0x69, 0x64, &o->actor.pos, 0x80);
         }
         o->actor.anim->speed = o->actor.anim->segs[o->actor.anim->seg].speed * 2.0f;
         if (o->ai.attackTime >= 0x64 && o->actor.anim->seg != 0xC) {
@@ -569,7 +569,7 @@ void nmeUpdateSamtex(Nme *o) {
         screenFadeSet(0xFF, 0xC8, 0x32, 0xFF, -0x14);
         blastAt(&o->actor.pos, 60.0f, 180.0f, o, 30.0f, 0.5f);
         quakeStartAt(&o->actor.pos, 0xE, 2500.0f, 1250.0f, 1, 3);
-        func_80178134(0x6A, &o->actor.pos, 0xFF, 0x80);
+        sfxPlayAt(0x6A, &o->actor.pos, 0xFF, 0x80);
         nmeKill(o);
     }
 }
@@ -602,7 +602,7 @@ void powerUpStart(s32 arg0, s32 arg1);
  *    the one expression the comparison is done in double (363).
  *  - The two tests on the animation are one flag computation behind the
  *    first branch (xori / sltu / and at 0x8019BA78).
- *  - unk164 is written ahead of the last func_80178134, in its delay slot. */
+ *  - unk164 is written ahead of the last sfxPlayAt, in its delay slot. */
 void nmeUpdateSucker(Nme *o) {
     Vec3f sp18;
     Vec3f sp28;
@@ -610,7 +610,7 @@ void nmeUpdateSucker(Nme *o) {
     f32 t;
 
     if (randInt(500) < 5) {
-        func_80178134((s16)(randInt(3) + 0x5E), &o->actor.pos, 0x64, 0x80);
+        sfxPlayAt((s16)(randInt(3) + 0x5E), &o->actor.pos, 0x64, 0x80);
     }
     if (gModeFrames % 3 == 0) {
         sp18.x = o->actor.col->spheres[2].unk00.x;
@@ -642,13 +642,13 @@ void nmeUpdateSucker(Nme *o) {
             animPlay(&o->actor, 0xB, 0, 0, 0.0f);
             animPlay(&o->actor, 0xF, 1, 1, 0.0f);
             o->ai.cooldown = 0x96;
-            func_80178134(0x5D, &o->actor.pos, 0xC8, 0x80);
+            sfxPlayAt(0x5D, &o->actor.pos, 0xC8, 0x80);
         }
     }
 
     if (gBallState.holder == o) {
         if (gBallState.kind != 6) {
-            func_80178134(0x61, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x61, &o->actor.pos, 0x64, 0x80);
             powerUpStart(0xC, -1);
             gBall.flags &= ~0x18;
         }
@@ -657,7 +657,7 @@ void nmeUpdateSucker(Nme *o) {
 
     if (o->actor.anim->seg == 0xC) {
         if (o->sfx[0].handle == 0) {
-            func_801785E0(&o->sfx[0], 0x5B, 0x64, &o->actor.pos, 0x80);
+            sfxSlotStart(&o->sfx[0], 0x5B, 0x64, &o->actor.pos, 0x80);
         }
         VEC_SCALE_XZ(&gBall.vel, 0.5);
         sp18.x = gBall.pos.x - o->actor.pos.x;
@@ -690,9 +690,9 @@ void nmeUpdateSucker(Nme *o) {
         }
     } else {
         if (o->sfx[0].handle != 0) {
-            o->sfx[0].unk04 -= 10;
-            if (o->sfx[0].unk04 <= 0) {
-                func_80178704(&o->sfx[0]);
+            o->sfx[0].level -= 10;
+            if (o->sfx[0].level <= 0) {
+                sfxSlotStop(&o->sfx[0]);
             }
         }
     }
@@ -859,7 +859,7 @@ void nmeUpdateOpec(Nme *o) {
             }
             if (o->actor.anim->seg == 11) {
                 if ((gModeFrames & 3) == 0) {
-                    func_80178134(0x57, &o->actor.pos, 0x64, 0x80);
+                    sfxPlayAt(0x57, &o->actor.pos, 0x64, 0x80);
                 }
                 bulletFire(&o->actor, 3, 0);
             }
@@ -954,7 +954,7 @@ void nmeUpdateRobes(Nme *o) {
 
     if (o->ai.stepTime == 1 && o->ai.instr.op == 4) {
         if (randInt(10) < 5) {
-            func_80178134(0x39, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x39, &o->actor.pos, 0x64, 0x80);
         }
     }
 
@@ -1070,8 +1070,8 @@ void nmeUpdateRobes(Nme *o) {
                             p->spr.anim.desc.scaleStart *= k;
                         }
                     }
-                    func_80178134(0x39, &o->actor.pos, 0x64, 0x80);
-                    func_80178134(0x3B, &o->actor.pos, 0x64, 0x80);
+                    sfxPlayAt(0x39, &o->actor.pos, 0x64, 0x80);
+                    sfxPlayAt(0x3B, &o->actor.pos, 0x64, 0x80);
                     if (gGameState[0].level == 0x22) {
                         ballHit();
                     } else if (randInt(100) < 0x32) {
@@ -1103,13 +1103,13 @@ void nmeUpdateRobes(Nme *o) {
         }
     } else if (o->actor.anim->seg == 1) {
         if (o->ai.stepTime == 1) {
-            func_80178134(0x3A, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x3A, &o->actor.pos, 0x64, 0x80);
         }
         VSUB(&sp18, &gPlayerActor.pos, &o->actor.pos);
         o->actor.targetRot.y = angleWrap(atan2Table(sp18.x, sp18.z));
         if (o->ai.stepTime == 0x18) {
             bulletFire(&o->actor, 7, 0);
-            func_80178134(0x3B, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x3B, &o->actor.pos, 0x64, 0x80);
         }
     }
 }
@@ -1131,26 +1131,26 @@ void nmeUpdateRaptor(Nme *o) {
     switch (o->actor.anim->seg) {
     case 15:
         if (nmeAnimPassed(1.0f, o)) {
-            func_80178134(0x2E, &o->actor.pos, 0xA, 0x80);
+            sfxPlayAt(0x2E, &o->actor.pos, 0xA, 0x80);
         } else if (nmeAnimPassed(14.0f, o)) {
-            func_80178134(0x2F, &o->actor.pos, 0xA, 0x80);
+            sfxPlayAt(0x2F, &o->actor.pos, 0xA, 0x80);
         }
         break;
     case 9:
         if (nmeAnimPassed(28.0f, o) || nmeAnimPassed(36.0f, o)) {
-            func_80178134(0x2E, &o->actor.pos, 0xA, 0x80);
+            sfxPlayAt(0x2E, &o->actor.pos, 0xA, 0x80);
         } else if (nmeAnimPassed(32.0f, o) || nmeAnimPassed(40.0f, o)) {
-            func_80178134(0x2F, &o->actor.pos, 0xA, 0x80);
+            sfxPlayAt(0x2F, &o->actor.pos, 0xA, 0x80);
         }
         break;
     case 5:
         if (nmeAnimPassed(84.0f, o)) {
-            func_80178134(0x2C, &o->actor.pos, 0xFF, 0x80);
+            sfxPlayAt(0x2C, &o->actor.pos, 0xFF, 0x80);
         }
         break;
     case 0xC:
         if (nmeAnimPassed(56.0f, o)) {
-            func_80178134(0x2D, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x2D, &o->actor.pos, 0x64, 0x80);
         }
         break;
     }
@@ -1207,7 +1207,7 @@ void nmeUpdateChuck(Nme *o) {
 
     if (gBallState.holder == o) {
         if (o->sfx[0].handle == 0) {
-            func_801785E0(&o->sfx[0], 0x17, 0x64, &o->actor.pos, 0x80);
+            sfxSlotStart(&o->sfx[0], 0x17, 0x64, &o->actor.pos, 0x80);
         }
         o->actor.flags |= 0x1000000;
         if (gBallState.kind == 1) {
@@ -1216,9 +1216,9 @@ void nmeUpdateChuck(Nme *o) {
         }
     } else {
         if (o->sfx[0].handle != 0) {
-            o->sfx[0].unk04 = o->sfx[0].unk04 - 5;
-            if (o->sfx[0].unk04 <= 0) {
-                func_80178704(&o->sfx[0]);
+            o->sfx[0].level = o->sfx[0].level - 5;
+            if (o->sfx[0].level <= 0) {
+                sfxSlotStop(&o->sfx[0]);
             }
         }
         o->actor.flags &= ~0x1000000;
@@ -1264,7 +1264,7 @@ void nmeUpdateChuck(Nme *o) {
             o->actor.anim->seg != 8 && o->ai.unk188 == 0 &&
             actorFacesActor(&o->actor, &gPlayerActor, 0.6f) != 0 &&
             vecXZDist(&o->actor.pos, &gPlayerActor.pos) <= 150.0f) {
-            func_80178134(0x15, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x15, &o->actor.pos, 0x64, 0x80);
             bulletFire(&o->actor, 9, 0);
             o->ai.unk188 = 0x32;
         } else if (o->ai.unk188 != 0) {
@@ -1280,7 +1280,7 @@ void nmeUpdateChuck(Nme *o) {
     if ((o->ai.flags & 8) || (gBallState.unk10C & 8) || gBall.shadow->groundDist == -1.0f ||
         gBall.radius + 50.0f < gBall.shadow->groundDist) {
         if (gBallState.holder == o) {
-            func_80178134(0x7C, &o->actor.pos, 0x64, 0x87);
+            sfxPlayAt(0x7C, &o->actor.pos, 0x64, 0x87);
             ballRelease(5);
             nmeEndAttack(o);
             animPlay(&o->actor, 0xF, 1, 1, 0.0f);
@@ -1291,7 +1291,7 @@ void nmeUpdateChuck(Nme *o) {
             o->ai.unk188 = 0x46;
         } else {
             if (o->actor.col->unk188 != 0 && (o->ai.flags & 8)) {
-                func_80178134(0x6D, &o->actor.pos, 0x64, 0x87);
+                sfxPlayAt(0x6D, &o->actor.pos, 0x64, 0x87);
                 o->actor.vel.y = 5.0f;
             }
         }
@@ -1311,12 +1311,12 @@ void nmeUpdateFrog(Nme *o) {
     Vec3f sp20;
 
     if (o->ai.instr.op == 0x17 && o->ai.stepTime == 2) {
-        func_80178134(0x68, &o->actor.pos, 0x32, 0x8C);
+        sfxPlayAt(0x68, &o->actor.pos, 0x32, 0x8C);
     }
     if (o->actor.col->unk188 != 0) {
         if (o->actor.anim->seg != 7) {
             if (nmeAnimPassed(35.0f, o) != 0) {
-                func_80178134(0xDA, &o->actor.pos, 0x32, 0x80);
+                sfxPlayAt(0xDA, &o->actor.pos, 0x32, 0x80);
             }
             o->actor.vel.x = o->actor.vel.x * 0.6;
             o->actor.vel.z = o->actor.vel.z * 0.6;
@@ -1390,7 +1390,7 @@ void nmeUpdateBovva(Nme *o) {
     }
 
     if (o->actor.anim->seg == 3 && o->ai.stepTime == 1) {
-        func_80178134(0x66, &o->actor.pos, 0x64, 0x80);
+        sfxPlayAt(0x66, &o->actor.pos, 0x64, 0x80);
         bulletFire(&o->actor, 0xA, 0);
         o->actor.targetRot.x = 0.0f;
     }
@@ -1402,7 +1402,7 @@ void nmeUpdateBovva(Nme *o) {
  *
  * unk2C8[0] is the enemy's first sound slot: its handle says whether the
  * effect is playing, and unk04 is counted down by 5 until <= 0, when
- * func_80178704 stops it.
+ * sfxSlotStop stops it.
  *
  * sp18/sp28 field order is x, z, y: the .y assignment is last in source for
  * both (writing x,y,z scores 177/216).  flags
@@ -1417,37 +1417,37 @@ void nmeUpdateTracey(Nme *o) {
     }
     if (o->actor.anim->seg == 5) {
         if (o->sfx[0].handle == 0) {
-            func_801785E0(&o->sfx[0], 0x26, 0x64, &o->actor.pos, 0x80);
+            sfxSlotStart(&o->sfx[0], 0x26, 0x64, &o->actor.pos, 0x80);
         }
         if (nmeAnimPassed(15.0f, o)) {
-            func_80178134(0x28, &o->actor.pos, 0x32, 0x80);
+            sfxPlayAt(0x28, &o->actor.pos, 0x32, 0x80);
         } else if (nmeAnimPassed(47.0f, o)) {
-            func_80178134(0x28, &o->actor.pos, 0x32, 0x80);
+            sfxPlayAt(0x28, &o->actor.pos, 0x32, 0x80);
         } else if (nmeAnimPassed(31.0f, o)) {
-            func_80178134(0x29, &o->actor.pos, 0x32, 0x80);
+            sfxPlayAt(0x29, &o->actor.pos, 0x32, 0x80);
         } else if (nmeAnimPassed(63.0f, o)) {
-            func_80178134(0x29, &o->actor.pos, 0x32, 0x80);
+            sfxPlayAt(0x29, &o->actor.pos, 0x32, 0x80);
         }
     } else {
         if (o->sfx[0].handle != 0) {
-            o->sfx[0].unk04 -= 5;
-            if (o->sfx[0].unk04 <= 0) {
-                func_80178704(&o->sfx[0]);
+            o->sfx[0].level -= 5;
+            if (o->sfx[0].level <= 0) {
+                sfxSlotStop(&o->sfx[0]);
             }
         }
     }
     if (o->actor.anim->seg == 9) {
         if (nmeAnimPassed(122.0f, o)) {
-            func_80178134(0x28, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x28, &o->actor.pos, 0x64, 0x80);
         } else if (nmeAnimPassed(128.0f, o)) {
-            func_80178134(0x29, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x29, &o->actor.pos, 0x64, 0x80);
         }
     }
     if (o->actor.anim->seg == 10) {
         if (nmeAnimPassed(94.0f, o)) {
-            func_80178134(0x27, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x27, &o->actor.pos, 0x64, 0x80);
         } else if (nmeAnimPassed(105.0f, o)) {
-            func_80178134(0x27, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x27, &o->actor.pos, 0x64, 0x80);
         }
         if (gModeFrames & 1) {
             vecXZCopy(&sp18, &o->actor.pos);
@@ -1462,11 +1462,11 @@ void nmeUpdateTracey(Nme *o) {
     }
     if (o->ai.instr.op == 0x17) {
         if (o->ai.stepTime == 2) {
-            func_80178134(0x7D, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x7D, &o->actor.pos, 0x64, 0x80);
         }
         o->actor.flags |= 0x80080000;
         if (o->actor.col->unk188 != 0 && o->actor.col->unk189 == 0) {
-            func_80178134(0x2A, &o->actor.pos, 0xC8, 0x80);
+            sfxPlayAt(0x2A, &o->actor.pos, 0xC8, 0x80);
             quakeStartAt(&o->actor.pos, 6, 2000.0f, 1000.0f, 1, 2);
             pclRing5(&o->actor.pos, -20.0f);
             nmeSpawnRing(&o->actor.pos, 0x14, -28.5f, 0.3f);
@@ -1515,17 +1515,17 @@ void nmeUpdateCymon(Nme *o) {
         o->actor.targetRot.z = 0.0f;
     }
     if (o->ai.attackTime == 2) {
-        func_80178134(0x58, &o->actor.pos, 0x64, 0x80);
+        sfxPlayAt(0x58, &o->actor.pos, 0x64, 0x80);
     }
     if (o->actor.anim->seg == 15 || o->actor.anim->seg == 13 || o->actor.anim->seg == 9) {
         fade = (o->actor.anim->seg == 9) ? 0x96 : 0x78;
         if (o->sfx[0].handle == 0) {
-            func_801785E0(&o->sfx[0], 0x59, 0x64, &o->actor.pos, fade);
-            func_801785E0(&o->sfx[1], 0x5A, 0x64, &o->actor.pos, fade);
+            sfxSlotStart(&o->sfx[0], 0x59, 0x64, &o->actor.pos, fade);
+            sfxSlotStart(&o->sfx[1], 0x5A, 0x64, &o->actor.pos, fade);
         }
     } else {
-        func_80178704(&o->sfx[0]);
-        func_80178704(&o->sfx[1]);
+        sfxSlotStop(&o->sfx[0]);
+        sfxSlotStop(&o->sfx[1]);
     }
     if (in->op == 9) {
         if (c->stepTime == 1) {
@@ -1585,26 +1585,26 @@ void nmeUpdateFumble(Nme *o) {
     switch (o->actor.anim->seg) {
     case 15:
         if (nmeAnimPassed(69.0f, o)) {
-            func_80178134(0x38, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x38, &o->actor.pos, 0x64, 0x80);
         } else if (nmeAnimPassed(84.0f, o)) {
-            func_80178134(0x38, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x38, &o->actor.pos, 0x64, 0x80);
         }
         break;
     case 9:
         if (nmeAnimPassed(119.0f, o)) {
-            func_80178134(0x38, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x38, &o->actor.pos, 0x64, 0x80);
         } else if (nmeAnimPassed(123.0f, o)) {
-            func_80178134(0x38, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x38, &o->actor.pos, 0x64, 0x80);
         }
         break;
     case 10:
         if (nmeAnimPassed(87.0f, o)) {
-            func_80178134(0x7F, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x7F, &o->actor.pos, 0x64, 0x80);
         }
         break;
     case 4:
         if (nmeAnimPassed(136.0f, o)) {
-            func_80178134(0x80, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x80, &o->actor.pos, 0x64, 0x80);
         }
         break;
     }
@@ -1655,11 +1655,11 @@ void nmeUpdateFumble(Nme *o) {
  * What the ROM decided:
  *  - `step` is a local initialised at its declaration (see there).
  *  - `n`, the state read for the last block, is a variable of its own: the
- *    ROM keeps it in $s0 across func_80178134 for quakeStart's last
+ *    ROM keeps it in $s0 across sfxPlayAt for quakeStart's last
  *    argument.  Read twice from the record it is reloaded (one word long);
  *    with the loop counter reused it takes $s2, with `hp` 540/564.
  *  - The two stores written ahead of calls (unkD4->unk30 before
- *    func_80178134, the flags before vecXZSub) are in those calls'
+ *    sfxPlayAt, the flags before vecXZSub) are in those calls'
  *    delay slots.
  *  - The thrown thing's three sizes are one chained assignment (stores
  *    0x38, 0x74, 0x70 off one loaded pointer).
@@ -1706,9 +1706,9 @@ void nmeUpdateJoff(Nme *o) {
 
     if (o->actor.anim->seg == 0xF) {
         if (nmeAnimPassed(33.0f, o) != 0) {
-            func_80178134(0xE, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0xE, &o->actor.pos, 0x64, 0x80);
         } else if (nmeAnimPassed(43.0f, o) != 0) {
-            func_80178134(0xF, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0xF, &o->actor.pos, 0x64, 0x80);
         }
     }
 
@@ -1744,7 +1744,7 @@ void nmeUpdateJoff(Nme *o) {
     if (o->actor.anim->seg == 0xC) {
         if (135.0f <= o->actor.anim->frame && o->actor.anim->frame <= 146.0f) {
             if (o->sfx[0].handle == 0) {
-                func_801785E0(&o->sfx[0], 0xC, 0x64, &o->actor.pos, 0x80);
+                sfxSlotStart(&o->sfx[0], 0xC, 0x64, &o->actor.pos, 0x80);
             }
             part = bulletFire(&o->actor, 0xD, 0);
             if (part != 0) {
@@ -1757,15 +1757,15 @@ void nmeUpdateJoff(Nme *o) {
         }
     } else {
         if (o->sfx[0].handle != 0) {
-            o->sfx[0].unk04 = o->sfx[0].unk04 - 5;
-            if (o->sfx[0].unk04 <= 0) {
-                func_80178704(&o->sfx[0]);
+            o->sfx[0].level = o->sfx[0].level - 5;
+            if (o->sfx[0].level <= 0) {
+                sfxSlotStop(&o->sfx[0]);
             }
         }
     }
 
     if (o->actor.anim->seg == 8 && o->actor.col->unk188 != 0 && o->actor.col->unk189 == 0) {
-        func_80178134(0xD, &o->actor.pos, 0xFF, 0x80);
+        sfxPlayAt(0xD, &o->actor.pos, 0xFF, 0x80);
         nmeSpawnRing(&o->actor.pos, 0x15, -o->actor.radius / 1.1, -0.7f);
         quakeStartAt(&o->actor.pos, 5, 5000.0f, 2500.0f, 1, 3);
         angle = (f32)randInt(6);
@@ -1798,7 +1798,7 @@ void nmeUpdateJoff(Nme *o) {
     if ((o->actor.flags & 0x4000000) && o->ai.pause == 0 && gBall.col->unk188 == 0 &&
         gPlayer.deathTimer == 0 && (gBall.owner == NULL || gPlayer.unk23 != 0)) {
         o->actor.stats->unk30 = 0x14;
-        func_80178134(0x75, &o->actor.pos, 0x64, 0x46);
+        sfxPlayAt(0x75, &o->actor.pos, 0x64, 0x46);
         hp = (s8)--o->actor.stats->health;
         if (hp == 2) {
             o->actor.flags &= ~0x19;
@@ -1840,7 +1840,7 @@ void nmeUpdateJoff(Nme *o) {
         o->actor.vel.y = 0.0f;
         len = sqrtf(o->actor.pos.x * o->actor.pos.x + o->actor.pos.z * o->actor.pos.z);
         if (470.0f < len) {
-            func_80178134(0xD, &o->actor.pos, 0xFF, 0x80);
+            sfxPlayAt(0xD, &o->actor.pos, 0xFF, 0x80);
             quakeStart(6, 1000, 500, 1, n);
             o->actor.beh->damping = 0.9f;
             o->actor.beh->turnSpeed = 0.07f;
@@ -1908,7 +1908,7 @@ void nmeUpdateCancer(Nme *o) {
             nmeAnimPassed(58.0f, o) || nmeAnimPassed(68.0f, o) ||
             nmeAnimPassed(80.0f, o) || nmeAnimPassed(90.0f, o) ||
             nmeAnimPassed(100.0f, o)) {
-            func_80178134(0x10, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x10, &o->actor.pos, 0x64, 0x80);
         }
         o->actor.pos = gNmes[0].actor.col->spheres[1].unk00;
         o->actor.targetRot.y = o->actor.rot.y = gNmes[0].actor.rot.y;
@@ -1920,7 +1920,7 @@ void nmeUpdateCancer(Nme *o) {
     if (o->actor.anim->seg == 15) {
         if (nmeAnimPassed(283.0f, o) || nmeAnimPassed(298.0f, o) ||
             nmeAnimPassed(311.0f, o) || nmeAnimPassed(326.0f, o)) {
-            func_80178134(0x10, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x10, &o->actor.pos, 0x64, 0x80);
         }
     }
 
@@ -2070,7 +2070,7 @@ void nmeUpdateKirk(Nme *o) {
 
     if (o->actor.anim->seg == 15) {
         if (nmeAnimPassed(179.0f, o) != 0) {
-            func_80178134(0x11, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x11, &o->actor.pos, 0x64, 0x80);
         }
     }
 
@@ -2110,7 +2110,7 @@ void nmeUpdateKirk(Nme *o) {
     if (o->ai.attackTime != 0) {
         if (o->actor.flags & 0x01000000) {
             if (o->actor.col->planes[0] != NULL) {
-                func_80178134(0xD, &o->actor.pos, 0xFF, 0x80);
+                sfxPlayAt(0xD, &o->actor.pos, 0xFF, 0x80);
                 animPlay(&o->actor, 4, 0, 0, 0.0f);
                 nmeSpawnRing(&o->actor.pos, 0x1E, -o->actor.radius / 1.1, -0.7f);
                 quakeStartAt(&o->actor.pos, 5, 5000.0f, 2500.0f, 1, 3);
@@ -2316,7 +2316,7 @@ void nmeUpdateRobot(Nme *o) {
             if (d < 5.0f || gExitWalkTimer != 0) {
                 if (gExitWalkTimer == 0) {
                     gExitWalkTimer = 10000;
-                    func_80178134((s16)(randInt(4) + 0x10D), &gPlayerActor.pos, 0x64, 0x80);
+                    sfxPlayAt((s16)(randInt(4) + 0x10D), &gPlayerActor.pos, 0x64, 0x80);
                     gGameState[0].exitObj = pl;
                     playerLockInput(10000);
                     gPlayer.stateLock = 10000;
@@ -2344,8 +2344,8 @@ void nmeUpdateRobot(Nme *o) {
         }
     }
 
-    o->sfx[0].unk04 = MAX(70.0, o->actor.scale.x * 100.0 / gNmeTypes[38].scale);
-    o->sfx[0].unk10 = (gNmeTypes[38].scale - o->actor.scale.x) * 200.0 + 128.0;
+    o->sfx[0].level = MAX(70.0, o->actor.scale.x * 100.0 / gNmeTypes[38].scale);
+    o->sfx[0].pitch = (gNmeTypes[38].scale - o->actor.scale.x) * 200.0 + 128.0;
 
     pl = platFind(1);
     VSUB(&sp18, &o->actor.col->spheres[1].unk00, &o->actor.pos);
@@ -2358,11 +2358,11 @@ void nmeUpdateRobot(Nme *o) {
     VSUB(&pl->act.vel, &pl->act.pos, &pl->act.prevPos);
     if (gModeFrames > 10 && o->actor.anim->speed != 0.0f) {
         if (pl->act.pos.y - pl->halfExt.y <= 0.0f && 0.0f < pl->act.prevPos.y - pl->halfExt.y) {
-            func_80178134(0x62, &pl->act.pos, 0xFF, 0x80);
+            sfxPlayAt(0x62, &pl->act.pos, 0xFF, 0x80);
             quakeStartAt(&pl->act.pos, 0xA, 1000.0f, 500.0f, 1, 0xE);
             landed = 1;
         } else if (0.0f <= pl->act.pos.y - pl->halfExt.y && pl->act.prevPos.y - pl->halfExt.y < 0.0f) {
-            func_80178134(0x79, &pl->act.pos, 0xFF, 0x3C);
+            sfxPlayAt(0x79, &pl->act.pos, 0xFF, 0x3C);
         }
     }
     pl->act.scale = o->actor.scale;
@@ -2378,11 +2378,11 @@ void nmeUpdateRobot(Nme *o) {
     VSUB(&pl->act.vel, &pl->act.pos, &pl->act.prevPos);
     if (gModeFrames > 10 && o->actor.anim->speed != 0.0f) {
         if (pl->act.pos.y - pl->halfExt.y <= 0.0f && 0.0f < pl->act.prevPos.y - pl->halfExt.y) {
-            func_80178134(0x62, &pl->act.pos, 0xFF, 0x80);
+            sfxPlayAt(0x62, &pl->act.pos, 0xFF, 0x80);
             quakeStartAt(&pl->act.pos, 0xA, 1000.0f, 500.0f, 1, 0xE);
             landed = 1;
         } else if (0.0f <= pl->act.pos.y - pl->halfExt.y && pl->act.prevPos.y - pl->halfExt.y < 0.0f) {
-            func_80178134(0x79, &pl->act.pos, 0xFF, 0x3C);
+            sfxPlayAt(0x79, &pl->act.pos, 0xFF, 0x3C);
         }
     }
     pl->act.scale = o->actor.scale;
@@ -2484,13 +2484,13 @@ void nmeUpdateRobot(Nme *o) {
             nmeMoveToXZ(o, &sp18, 0.0f, 1);
         }
         if (nmeAnimPassed(43.0f, o)) {
-            func_80178134(0x77, &o->actor.pos, 0xFF, 0);
+            sfxPlayAt(0x77, &o->actor.pos, 0xFF, 0);
         }
         if (o->actor.anim->ended == 0xB) {
             animPlay(&o->actor, 0xB, 0, 0, 0.0f);
             bulletFire(&o->actor, 0xF, 0);
             o->ai.target = o->actor.pos;
-            func_80178134(0x77, &o->actor.pos, 0xFF, 0);
+            sfxPlayAt(0x77, &o->actor.pos, 0xFF, 0);
         } else if (o->actor.anim->ended == 0xC) {
             o->ai.unk188 = 0x4B;
             animPlay(&o->actor, 0xF, 1, 0, 0.0f);
@@ -2578,14 +2578,14 @@ void nmeUpdateSpank(Nme *o) {
     }
     if (gModeFrames % 50 == 0) {
         if (randInt(20) < 5) {
-            func_80178134((s16)(randInt(2) + 0x73), &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt((s16)(randInt(2) + 0x73), &o->actor.pos, 0x64, 0x80);
         }
     }
     o->actor.flags &= ~0x1000000;
     o->actor.flags &= ~0x180000;
     if (o->actor.anim->seg == 8) {
         if (nmeAnimPassed(172.0f, o)) {
-            func_80178134(0x52, &o->actor.pos, 0x96, 0x80);
+            sfxPlayAt(0x52, &o->actor.pos, 0x96, 0x80);
         }
     }
 
@@ -2595,7 +2595,7 @@ void nmeUpdateSpank(Nme *o) {
     } else if (o->actor.anim->seg == 5) {
         o->actor.pos.y = (gNmeTypes[40].scale - o->actor.scale.y) * 35.0f / 0.04;
         if (nmeAnimPassed(67.0f, o) || nmeAnimPassed(79.0f, o)) {
-            func_80178134(0x50, &o->actor.pos, 0x32, 0x80);
+            sfxPlayAt(0x50, &o->actor.pos, 0x32, 0x80);
         }
         o->actor.vel.y = 0.0f;
         o->actor.flags &= ~0x11;
@@ -2604,7 +2604,7 @@ void nmeUpdateSpank(Nme *o) {
         if (o->ai.unk18C == 0.0f && (o->actor.flags & 0x4000000)) {
             if (D_801F01E0 < sqrtf(gBall.vel.x * gBall.vel.x + gBall.vel.y * gBall.vel.y + gBall.vel.z * gBall.vel.z)) {
                 if (gBall.owner == NULL || gPlayer.unk23 != 0) {
-                    func_80178134(0x75, &o->actor.pos, 0x64, 0x80);
+                    sfxPlayAt(0x75, &o->actor.pos, 0x64, 0x80);
                     o->ai.cooldown = -300;
                     o->actor.anim->loop = 0;
                     o->ai.unk18C = D_801F01DC;
@@ -2629,7 +2629,7 @@ void nmeUpdateSpank(Nme *o) {
                 o->actor.flags |= 0x10;
             }
             if (nmeAnimPassed(116.0f, o)) {
-                func_80178134(0x52, &o->actor.pos, 0xFF, 0x80);
+                sfxPlayAt(0x52, &o->actor.pos, 0xFF, 0x80);
                 quakeStartAt(&o->actor.pos, 0xA, 2000.0f, 1000.0f, 1, 2);
                 pclRing5(&o->actor.pos, -25.0f);
             }
@@ -2643,7 +2643,7 @@ void nmeUpdateSpank(Nme *o) {
             o->ai.unk18C = o->ai.unk18C - 1.0f;
             o->actor.anim->frame += d;
             if (106.0f < o->actor.anim->frame) {
-                func_80178134(0x50, &o->actor.pos, 0x32, 0x80);
+                sfxPlayAt(0x50, &o->actor.pos, 0x32, 0x80);
                 o->actor.anim->frame -= 3.0f;
             }
         }
@@ -2668,7 +2668,7 @@ void nmeUpdateSpank(Nme *o) {
                 actorAccelForward(&o->actor, o->actor.beh->accel, 30.0f);
             }
             if (185.0f <= o->actor.anim->frame && o->actor.anim->frame < o->actor.anim->speed + 185.0f) {
-                func_80178134(0x52, &o->actor.pos, 0xFF, 0x80);
+                sfxPlayAt(0x52, &o->actor.pos, 0xFF, 0x80);
                 quakeStartAt(&o->actor.pos, 0xA, 2000.0f, 1000.0f, 1, 2);
                 pclRing5(&o->actor.pos, -25.0f);
             }
@@ -2682,7 +2682,7 @@ void nmeUpdateSpank(Nme *o) {
                 func_801A28AC();
             }
             if (o->ai.flags & 8) {
-                func_80178134(0x75, &o->actor.pos, 0x64, 0x80);
+                sfxPlayAt(0x75, &o->actor.pos, 0x64, 0x80);
                 o->actor.stats->health--;
                 o->actor.col->spheres[7].unk1C -= o->actor.beh->sphereRadius / 4.0f;
                 o->actor.stats->unk30 = 0x14;
@@ -2723,7 +2723,7 @@ void nmeUpdateSpank(Nme *o) {
             }
         } else if (o->actor.anim->seg == 9) {
             if (nmeAnimPassed(32.0f, o)) {
-                func_80178134(0x52, &o->actor.pos, 0x32, 0x80);
+                sfxPlayAt(0x52, &o->actor.pos, 0x32, 0x80);
             }
             o->actor.flags |= 0x1000000;
             if (o->ai.instr.op != 9) {
@@ -2782,7 +2782,7 @@ void nmeUpdateBabySpk(Nme *o) {
     }
     if (gModeFrames % 50 == 0) {
         if (randInt(20) < 5) {
-            func_80178134((s16)(randInt(2) + 0x4E), &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt((s16)(randInt(2) + 0x4E), &o->actor.pos, 0x64, 0x80);
         }
     }
     if (o->ai.attackTime != 0 && o->ai.instr.op == 7 && o->ai.stepLeft == -1 && o->actor.anim->loop != 0) {
@@ -2883,7 +2883,7 @@ void nmeUpdateBabySpk(Nme *o) {
             if (gBallState.state != 2) {
                 gBall.owner = 0;
                 gBallState.holder = 0;
-                func_80178134(0x51, &o->actor.pos, 0x96, 0x80);
+                sfxPlayAt(0x51, &o->actor.pos, 0x96, 0x80);
                 ballDestroy();
             }
         }
@@ -2956,7 +2956,7 @@ __inline s32 nmeAnimPassed(f32 x, Nme *o) {
 void nmeUpdateReggie(Nme *o) {
     if (o->actor.anim->seg == 15) {
         if (gModeFrames % 10 == 0) {
-            func_80178134(0x44, &o->actor.pos, 0x32, 0x80);
+            sfxPlayAt(0x44, &o->actor.pos, 0x32, 0x80);
         }
     }
 }
@@ -3057,7 +3057,7 @@ void nmeUpdateEvilGlove(Nme *o) {
             o->ai.bobAmp = 0.2f;
             powerUpLoadModel(&gPlayer.unk3C0, 0, 0.2f);
             gPlayer.unk3C0.pos.x = gPlayer.unk3C0.pos.y = gPlayer.unk3C0.pos.z = 0.0f;
-            func_801785E0(&o->sfx[1], 0x138, 0x3C, &gPlayer.unk3C0.pos, 0xCD);
+            sfxSlotStart(&o->sfx[1], 0x138, 0x3C, &gPlayer.unk3C0.pos, 0xCD);
             gPlayer.unk3C0.owner = &o->actor;
             gPlayer.unk3C0.scale.x = 0.15f;
             gPlayer.unk3C0.scale.y = 0.05f;
@@ -3067,9 +3067,9 @@ void nmeUpdateEvilGlove(Nme *o) {
         if (gGameState[0].level == 0x28) {
             D_8029F13C = 0;
             o->actor.rot.x = o->actor.targetRot.x = 1.5707964f;
-            func_801785E0(&o->sfx[0], 0x156, 0x28, &o->actor.pos, 0x50);
+            sfxSlotStart(&o->sfx[0], 0x156, 0x28, &o->actor.pos, 0x50);
         } else if (gGameState[0].level == 0x27) {
-            func_801785E0(&o->sfx[1], 0x156, 0x28, &o->actor.pos, 0x50);
+            sfxSlotStart(&o->sfx[1], 0x156, 0x28, &o->actor.pos, 0x50);
         }
     }
     if (gGameState[0].level == 0x27) {
@@ -3117,16 +3117,16 @@ void nmeUpdateEvilGlove(Nme *o) {
         }
         if (gGameState[0].cameoActive != 0) {
             if (gCameos.head.next->insts[9]->frame != 0 && 270.0f < o->actor.pos.y && D_8029F13C == 0) {
-                func_80178704(&o->sfx[0]);
+                sfxSlotStop(&o->sfx[0]);
                 D_8029F13C = 0x4E;
             }
             if (D_8029F13C != 0) {
                 D_8029F13C--;
                 if (D_8029F13C > 0x32) {
                     if (gModeFrames % 4 == 0) {
-                        func_80178134(0x94, &gNmes[0].actor.pos, 0xC8, 0xDC - (D_8029F13C - 0x39) * 5);
+                        sfxPlayAt(0x94, &gNmes[0].actor.pos, 0xC8, 0xDC - (D_8029F13C - 0x39) * 5);
                     } else if (gModeFrames % 4 == 2) {
-                        func_80178134(0x95, &gNmes[0].actor.pos, 0xC8, 0xDC - (D_8029F13C - 0x39) * 5);
+                        sfxPlayAt(0x95, &gNmes[0].actor.pos, 0xC8, 0xDC - (D_8029F13C - 0x39) * 5);
                     }
                 } else {
                     if (D_8029F13C < 11 || D_8029F13C > 40 || (D_8029F13C > 20 && D_8029F13C <= 30)) {
@@ -3135,15 +3135,15 @@ void nmeUpdateEvilGlove(Nme *o) {
                         gNmes[0].actor.pos.z += randInt(0x15) - 10;
                     }
                     if (D_8029F13C == 0x32 || D_8029F13C == 0x1E) {
-                        func_80178134(0x152, &gNmes[0].actor.pos, 0xC8, 0x50);
+                        sfxPlayAt(0x152, &gNmes[0].actor.pos, 0xC8, 0x50);
                     } else if (D_8029F13C == 10) {
-                        func_801785E0(&gNmes[0].sfx[0], 0x153, 0xA0, &gNmes[0].actor.pos, 0x50);
+                        sfxSlotStart(&gNmes[0].sfx[0], 0x153, 0xA0, &gNmes[0].actor.pos, 0x50);
                     }
                 }
             }
             if (gNmes[0].actor.stats->health == 0) {
                 if (o->sfx[0].handle == 0 && 4000.0f < o->actor.pos.y) {
-                    func_801785E0(&o->sfx[0], 0x147, 0x64, &o->actor.pos, 0x64);
+                    sfxSlotStart(&o->sfx[0], 0x147, 0x64, &o->actor.pos, 0x64);
                 }
                 if (-5000.0f < o->actor.pos.y) {
                     VSUB(&sp28, &D_8029F124[1 - D_801F0208], &D_8029F124[D_801F0208]);
@@ -3164,21 +3164,21 @@ void nmeUpdateEvilGlove(Nme *o) {
     }
 
     if (o->actor.anim->seg == 4 && o->sfx[0].handle == 0) {
-        func_801785E0(&o->sfx[0], 0x1C, 0x64, &o->actor.pos, 0x14);
+        sfxSlotStart(&o->sfx[0], 0x1C, 0x64, &o->actor.pos, 0x14);
         D_8029F114 = 1;
     }
-    if (D_8029F114 != 0 && o->sfx[0].unk04 != 0) {
+    if (D_8029F114 != 0 && o->sfx[0].level != 0) {
         if (150.0f < o->actor.anim->frame || o->actor.anim->seg != 4) {
-            o->sfx[0].unk04 -= 2;
+            o->sfx[0].level -= 2;
         }
     }
     if (o->actor.anim->seg == 6) {
         if (D_8029F110 == 0) {
-            func_80178134(0xB0, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0xB0, &o->actor.pos, 0x64, 0x80);
             D_8029F110 = 1;
         }
         if (nmeAnimPassed(218.0f, o)) {
-            func_80178134(0xA5, &o->actor.pos, 0x64, 0x8C);
+            sfxPlayAt(0xA5, &o->actor.pos, 0x64, 0x8C);
         }
         if (o->actor.anim->ended == 7) {
             screenFadeSet(0xFF, 0, 0, 0x12C, 0);
@@ -3203,7 +3203,7 @@ void nmeUpdateEvilGlove(Nme *o) {
                 D_801FA840.damping = 0.9f;
                 D_801FA840.pos.y = -5000.0f;
             } else if (gGameState[0].level == 0x26) {
-                func_80178704(&o->sfx[1]);
+                sfxSlotStop(&o->sfx[1]);
                 gPlayer.unk3C0.model = NULL;
                 actorUnlink(&gPlayer.unk3C0);
             }
@@ -3225,8 +3225,8 @@ void nmeUpdateEvilGlove(Nme *o) {
         o->actor.flags &= ~0x100;
         if (gModeFrames >= D_801F01F8) {
             if (gModeFrames == D_801F01F8) {
-                func_80178134(0x1B, &D_801ED3C4, 0x64, 0x78);
-                func_80178134(0x68, &D_801ED3C4, 0x64, 0x78);
+                sfxPlayAt(0x1B, &D_801ED3C4, 0x64, 0x78);
+                sfxPlayAt(0x68, &D_801ED3C4, 0x64, 0x78);
                 pclBurst(&o->actor.pos, 5, 0x13);
                 pclSpawn(0xF, &o->actor.pos, &D_801ED3C4, 0, 0);
                 for (i = 0; i < 10; i++) {
@@ -3255,7 +3255,7 @@ void nmeUpdateEvilGlove(Nme *o) {
             o->actor.rot.z = D_801FA840.rot.z;
             if (o->actor.pos.y > o->actor.prevPos.y) {
                 if (D_8029F118 == 0) {
-                    func_80178134(0x68, &D_801ED3C4, MIN(MAX(0x32, 0xDC - gModeFrames), 0x64), randInt(0x1F) + 0x69);
+                    sfxPlayAt(0x68, &D_801ED3C4, MIN(MAX(0x32, 0xDC - gModeFrames), 0x64), randInt(0x1F) + 0x69);
                     D_8029F118 = 1;
                 }
             } else {
@@ -3269,7 +3269,7 @@ void nmeUpdateEvilGlove(Nme *o) {
 
     if (o->actor.anim->seg == 2) {
         if (o->sfx[1].handle == 0) {
-            func_801785E0(&o->sfx[1], 0x24, 0x64, &o->actor.pos, 0x80);
+            sfxSlotStart(&o->sfx[1], 0x24, 0x64, &o->actor.pos, 0x80);
         }
         e = bulletNew(6);
         e->act.pos = o->actor.pos;
@@ -3292,9 +3292,9 @@ void nmeUpdateEvilGlove(Nme *o) {
             if (pl != NULL) {
                 platDestroy(pl, 0);
             }
-            o->sfx[1].unk04 -= 5;
-            if (o->sfx[1].unk04 <= 0) {
-                func_80178704(&o->sfx[1]);
+            o->sfx[1].level -= 5;
+            if (o->sfx[1].level <= 0) {
+                sfxSlotStop(&o->sfx[1]);
             }
         }
     }
@@ -3306,7 +3306,7 @@ void nmeUpdateEvilGlove(Nme *o) {
         case 0x17:
         case 0x26:
             if (nmeAnimPassed(86.0f, o)) {
-                func_80178134(0xAF, &o->actor.pos, 0x64, 0x80);
+                sfxPlayAt(0xAF, &o->actor.pos, 0x64, 0x80);
             }
             if (nmeAnimPassed(89.0f, o)) {
                 e = bulletFire(&o->actor, 2, 1);
@@ -3337,7 +3337,7 @@ void nmeUpdateEvilGlove(Nme *o) {
         case 0x21:
             if (89.0f <= o->actor.anim->frame && o->actor.anim->frame <= 100.0f) {
                 if (o->sfx[0].handle == 0) {
-                    func_801785E0(&o->sfx[0], 0x3E, 0x64, &o->actor.pos, 0x80);
+                    sfxSlotStart(&o->sfx[0], 0x3E, 0x64, &o->actor.pos, 0x80);
                 }
                 if (gGameState[0].level == 0xD) {
                     sp28.x = sp28.z = 0.0f;
@@ -3381,7 +3381,7 @@ void nmeUpdateEvilGlove(Nme *o) {
                     }
                 }
             } else if (o->sfx[0].handle != 0) {
-                func_80178704(&o->sfx[0]);
+                sfxSlotStop(&o->sfx[0]);
             }
             break;
         }
@@ -3437,7 +3437,7 @@ void bulletSpawnScaled(Vec3f *arg0, Vec3f *arg1, s16 arg2, f32 arg3, f32 arg4) {
 void nmeUpdateBat(Nme *o) {
     if (gModeFrames % 20 == o->actor.stats->enemyIndex) {
         if (randInt(100) < 20) {
-            func_80178134(0xEB, &o->actor.pos, 0x3C, 0x80);
+            sfxPlayAt(0xEB, &o->actor.pos, 0x3C, 0x80);
         }
     }
 }
@@ -3539,7 +3539,7 @@ void nmeUpdateEvilRobot(Nme *o) {
             ((CycleNode *)gPalAnimTex[D_801F0220])->unk08 = 8;
         }
         if ((o->actor.flags & 0x4000000) && D_8029F144[2] == 0) {
-            func_80178134(0x79, &o->actor.pos, 0xDC, 0x3C);
+            sfxPlayAt(0x79, &o->actor.pos, 0xDC, 0x3C);
             D_8029F144[2] = 0x14;
             if (o->ai.unk188 < D_801F021C / 2) {
                 o->ai.unk18C = 0.0f;
@@ -3567,7 +3567,7 @@ void nmeUpdateEvilRobot(Nme *o) {
         e->sub[0].scaleX = e->sub[0].scaleY = e->sub[0].anim.desc.scaleStart = e->sub[0].anim.desc.scaleEnd = (randInt(0x38) + 0x9C) * 3;
         bulletLink(e);
         if (gModeFrames % 8 == 0 && randInt(10) < 6) {
-            func_80178134(0x6A, &o->actor.pos, 0x96, randInt(0x3C) + 0x50);
+            sfxPlayAt(0x6A, &o->actor.pos, 0x96, randInt(0x3C) + 0x50);
             sp30.x = o->actor.radius / 3.0f + randInt((u32)(o->actor.radius / 2.0f));
             if (randInt(2)) {
                 sp30.x = -sp30.x;
@@ -3604,10 +3604,10 @@ void nmeUpdateEvilRobot(Nme *o) {
         o->ai.pause = 5;
         if (o->sfx[0].handle != 0) {
             if (randInt(0x28) < 4) {
-                func_80178704(&o->sfx[0]);
+                sfxSlotStop(&o->sfx[0]);
             }
         } else if (randInt(0x28) < 4) {
-            func_801785E0(&o->sfx[0], 0x153, 0xA0, &o->actor.pos, 0x50);
+            sfxSlotStart(&o->sfx[0], 0x153, 0xA0, &o->actor.pos, 0x50);
         }
         if (o->actor.pos.y <= o->actor.radius * 3.0f / 4.0f) {
             nmeKill(o);
@@ -3683,7 +3683,7 @@ void nmeUpdateEvilRobot(Nme *o) {
                         e->sub[1].anim.desc.scaleEnd = randInt(0x38) + 0x164;
                         e->act.flags &= ~0x20000;
                     }
-                    func_80178134(0x6A, &pl1->act.pos, 0x64, 0x80);
+                    sfxPlayAt(0x6A, &pl1->act.pos, 0x64, 0x80);
                     o->actor.col->spheres[D_8029F148 + 1].unk20 = o->actor.col->spheres[D_8029F148 + 1].unk21 = 0;
                     o->actor.col->spheres[D_8029F148 + 4].unk20 = o->actor.col->spheres[D_8029F148 + 4].unk21 = 0;
                     VSUB(&pl1->act.vel, &pl1->act.pos, &o->actor.pos);
@@ -3700,9 +3700,9 @@ void nmeUpdateEvilRobot(Nme *o) {
                     pl2->spin->damping = 1.0f;
                     o->actor.stats->unk30 = 0x14;
                     o->actor.stats->health--;
-                    func_80178134(0x63, &pl1->act.pos, 0xB4, 0xC8);
+                    sfxPlayAt(0x63, &pl1->act.pos, 0xB4, 0xC8);
                 } else {
-                    func_80178134(0x79, &pl1->act.pos, 0xDC, 0x3C);
+                    sfxPlayAt(0x79, &pl1->act.pos, 0xDC, 0x3C);
                 }
             }
         }
@@ -3751,14 +3751,14 @@ void nmeUpdateEvilRobot(Nme *o) {
         if (o->ai.unk188 <= D_801F021C) {
             if (o->ai.unk188 >= 0x8D) {
                 o->ai.unk18C = 5.0f;
-                o->sfx[0].unk04 = MAX(0x14, o->sfx[0].unk04 - 2);
+                o->sfx[0].level = MAX(0x14, o->sfx[0].level - 2);
                 o->actor.flags |= 0x1000000;
                 sp30.x = o->actor.pos.x;
                 sp30.y = 2000.0f;
                 sp30.z = o->actor.pos.z;
                 nmeMoveTo(o, &sp30, 100.0f, 2);
             } else {
-                o->sfx[0].unk04 = MIN(o->sfx[0].unk04 + 2, 0xA0);
+                o->sfx[0].level = MIN(o->sfx[0].level + 2, 0xA0);
                 o->actor.beh->accel = 10.0f;
                 o->actor.flags &= ~0x1000000;
                 sp30.x = o->actor.pos.x;
@@ -3822,17 +3822,17 @@ void nmeUpdateEvilRobot(Nme *o) {
         break;
     case 11:
         if (nmeAnimPassed(178.0f, o)) {
-            func_80178134(0x78, &o->actor.pos, 0x8C, 0x32);
+            sfxPlayAt(0x78, &o->actor.pos, 0x8C, 0x32);
         }
         if (nmeAnimPassed(210.0f, o)) {
-            func_80178134(0x78, &o->actor.pos, 0x8C, 0x32);
+            sfxPlayAt(0x78, &o->actor.pos, 0x8C, 0x32);
             o->ai.unk188 = D_801F021C + 1;
         }
         if (nmeAnimPassed(198.0f, o) && D_8029F154 + 5 < gModeFrames) {
             D_8029F154 = gModeFrames;
             o->ai.shotMode = 2;
             bulletFire(&o->actor, 0x1C, 0);
-            func_80178134(0x5D, &o->actor.pos, 0x8C, 0x32);
+            sfxPlayAt(0x5D, &o->actor.pos, 0x8C, 0x32);
         }
         break;
     case 12:
@@ -3840,7 +3840,7 @@ void nmeUpdateEvilRobot(Nme *o) {
             D_8029F154 = gModeFrames;
             o->ai.shotMode = 1;
             bulletFire(&o->actor, 0x1B, 0);
-            func_80178134(0x54, &o->actor.pos, 0x8C, 0x32);
+            sfxPlayAt(0x54, &o->actor.pos, 0x8C, 0x32);
         }
         if (o->actor.anim->qSeg[0] == -1) {
             if (o->actor.anim->ended == 0xD || 175.5 <= o->actor.anim->frame) {
@@ -3865,7 +3865,7 @@ void nmeUpdateEvilRobot(Nme *o) {
                 }
             }
             bulletFire(&o->actor, 0x1A, 0);
-            func_80178134(0x6A, &o->actor.pos, 0xFA, 0x50);
+            sfxPlayAt(0x6A, &o->actor.pos, 0xFA, 0x50);
         }
         break;
     case 0:
@@ -3875,7 +3875,7 @@ void nmeUpdateEvilRobot(Nme *o) {
                 o->ai.shotMode = 1;
                 o->ai.shotIndex = 0;
                 bulletFire(&o->actor, 0x1A, 0);
-                func_80178134(0x6A, &o->actor.pos, 0x8C, 0x50);
+                sfxPlayAt(0x6A, &o->actor.pos, 0x8C, 0x50);
             }
         }
         break;
@@ -3886,7 +3886,7 @@ void nmeUpdateEvilRobot(Nme *o) {
                 o->ai.shotMode = 1;
                 o->ai.shotIndex = 1;
                 bulletFire(&o->actor, 0x1A, 0);
-                func_80178134(0x6A, &o->actor.pos, 0x8C, 0x50);
+                sfxPlayAt(0x6A, &o->actor.pos, 0x8C, 0x50);
             }
         }
         break;
@@ -3944,7 +3944,7 @@ void func_801A5EDC(Nme *o, Vec3f *vel) {
  * the object.  Span/launch state machine: allocates the span list on entry
  * (sprintf of the level name -> crcString -> mdlFindNode), decays and
  * grows span elements through the SpanList/SpanElem views, and on completion
- * hands the stage's CheatNote pair to func_801785E0.
+ * hands the stage's CheatNote pair to sfxSlotStart.
  *
  * The matching decisions worth documenting:
  *
@@ -3989,7 +3989,7 @@ void nmeUpdateHubChicken(Nme *o) {
     if (o->ai.unk188 == 0) {
         if (gModeFrames % 20 == o->actor.stats->enemyIndex) {
             if (randInt(100) < 5) {
-                func_80178134((s16)(x + 0x6B), &o->actor.pos, 0x3C, 0x80);
+                sfxPlayAt((s16)(x + 0x6B), &o->actor.pos, 0x3C, 0x80);
                 D_8029F160 = D_801F0228[x];
                 p = D_8029F15C;
                 for (i = 0; i < p->unk10; i++) {
@@ -4045,7 +4045,7 @@ void nmeUpdateHubChicken(Nme *o) {
         if (o->ai.unk188 % 15 == 3) {
             D_8029F158 = q;
             x = D_801F21DC[(s32) o->ai.unk18C].unk[q];
-            func_801785E0(&o->sfx[0], gCheatNotes[x].sfx, 0x64, &o->actor.pos,
+            sfxSlotStart(&o->sfx[0], gCheatNotes[x].sfx, 0x64, &o->actor.pos,
                           gCheatNotes[x].pan);
             p = D_8029F15C;
             for (i = 0; i < p->unk10; i++) {
@@ -4056,7 +4056,7 @@ void nmeUpdateHubChicken(Nme *o) {
             if (D_8029F158 == 7) {
                 o->ai.unk188 = 0;
             }
-            func_80178704(&o->sfx[0]);
+            sfxSlotStop(&o->sfx[0]);
         }
     }
 }

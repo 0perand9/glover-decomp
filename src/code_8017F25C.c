@@ -21,28 +21,29 @@ typedef struct {
 } ModeInfo;
 
 typedef struct GameCtx {
-    /* 0x000 */ s16 unk000;
-    /* 0x002 */ s16 unk002;
-    /* 0x004 */ u8  unk004[0x18];
-    /* 0x01C */ u8  unk01C[0x20];
-    /* 0x03C */ u8  unk03C[0x18];
-    /* 0x054 */ u8  unk054[0x20];
-    /* 0x074 */ u8  unk074[0x18];
-    /* 0x08C */ u8  unk08C[0x20];
-    /* 0x0AC */ u8  unk0AC[0x18];
-    /* 0x0C4 */ u8  unk0C4[0x20];
-    /* 0x0E4 */ u8  unk0E4[0x18];
-    /* 0x0FC */ u8  unk0FC[0x20];
-    /* 0x11C */ u8  unk11C[0x18];
-    /* 0x134 */ u8  unk134[0x24];
-    /* 0x158 */ u8  unk158[0x1B0];
-    /* 0x308 */ u8  unk308[0x1B0];
-    /* 0x4B8 */ u8  unk4B8[0x1B0];
-    /* 0x668 */ s32 unk668;
-    /* 0x66C */ s32 unk66C;
-    /* 0x670 */ s32 unk670;
-    /* 0x674 */ s32 unk674;
-    /* 0x678 */ s32 unk678;
+    /* 0x000 */ s16 retraceMsg;
+    /* 0x002 */ s16 prenmiMsg;
+    /* 0x004 */ u8  audioTaskQ[0x18];
+    /* 0x01C */ u8  audioTaskBuf[0x20];
+    /* 0x03C */ u8  gfxTaskQ[0x18];
+    /* 0x054 */ u8  gfxTaskBuf[0x20];
+    /* 0x074 */ u8  eventQ[0x18];
+    /* 0x08C */ u8  eventBuf[0x20];
+    /* 0x0AC */ u8  spDoneQ[0x18];
+    /* 0x0C4 */ u8  spDoneBuf[0x20];
+    /* 0x0E4 */ u8  dpDoneQ[0x18];
+    /* 0x0FC */ u8  dpDoneBuf[0x20];
+    /* 0x11C */ u8  waitQ[0x18];
+    /* 0x134 */ u8  waitBuf[0x20];
+    /* 0x154 */ u8  pad154[0x4];
+    /* 0x158 */ u8  eventThread[0x1B0];
+    /* 0x308 */ u8  audioThread[0x1B0];
+    /* 0x4B8 */ u8  gfxThread[0x1B0];
+    /* 0x668 */ s32 clientList;
+    /* 0x66C */ s32 curGfxTask;
+    /* 0x670 */ s32 curAudioTask;
+    /* 0x674 */ s32 waitingGfxTask;
+    /* 0x678 */ s32 screenBlack;
 } GameCtx;
 
 /* A scheduler client, the SDK's OSScClient: schedAddClient is osScAddClient
@@ -67,26 +68,34 @@ typedef struct SCTask {
     /* 0x54 */ OSMesg         msg;
 } SCTask;
 
+/* The SDK's OSSched in shape: two message words, the task and event queues,
+ * three threads, the client list and the running tasks. GameCtx is the same
+ * record as schedCreate sees it. The threads stay byte arrays here: an
+ * OSThread member would raise the struct's alignment to 8. */
 typedef struct Sched {
-    /* 0x000 */ u8           pad000[0x4];
-    /* 0x004 */ OSMesgQueue  unk004;
-    /* 0x01C */ OSMesg       unk01C[8];
-    /* 0x03C */ OSMesgQueue  unk03C;
-    /* 0x054 */ OSMesg       unk054[8];
-    /* 0x074 */ OSMesgQueue  unk074;
-    /* 0x08C */ OSMesg       unk08C[8];
-    /* 0x0AC */ OSMesgQueue  unk0AC;
-    /* 0x0C4 */ OSMesg       unk0C4[8];
-    /* 0x0E4 */ OSMesgQueue  unk0E4;
-    /* 0x0FC */ OSMesg       unk0FC[8];
-    /* 0x11C */ OSMesgQueue  unk11C;
-    /* 0x134 */ OSMesg       unk134[8];
-    /* 0x154 */ u8           pad154[0x668 - 0x154];
+    /* 0x000 */ s16          retraceMsg;
+    /* 0x002 */ s16          prenmiMsg;
+    /* 0x004 */ OSMesgQueue  audioTaskQ;
+    /* 0x01C */ OSMesg       audioTaskBuf[8];
+    /* 0x03C */ OSMesgQueue  gfxTaskQ;
+    /* 0x054 */ OSMesg       gfxTaskBuf[8];
+    /* 0x074 */ OSMesgQueue  eventQ;
+    /* 0x08C */ OSMesg       eventBuf[8];
+    /* 0x0AC */ OSMesgQueue  spDoneQ;
+    /* 0x0C4 */ OSMesg       spDoneBuf[8];
+    /* 0x0E4 */ OSMesgQueue  dpDoneQ;
+    /* 0x0FC */ OSMesg       dpDoneBuf[8];
+    /* 0x11C */ OSMesgQueue  waitQ;
+    /* 0x134 */ OSMesg       waitBuf[8];
+    /* 0x154 */ u8           pad154[0x4];
+    /* 0x158 */ u8           eventThread[0x1B0];
+    /* 0x308 */ u8           audioThread[0x1B0];
+    /* 0x4B8 */ u8           gfxThread[0x1B0];
     /* 0x668 */ OSScClient  *clientList;
-    /* 0x66C */ SCTask      *unk66C;
-    /* 0x670 */ SCTask      *unk670;
-    /* 0x674 */ SCTask      *unk674;
-    /* 0x678 */ s32          unk678;
+    /* 0x66C */ SCTask      *curGfxTask;
+    /* 0x670 */ SCTask      *curAudioTask;
+    /* 0x674 */ SCTask      *waitingGfxTask;
+    /* 0x678 */ s32          screenBlack;
 } Sched;
 
 
@@ -99,12 +108,12 @@ typedef struct QueueNode {
 
 typedef struct {
     u8 pad00[0xC];
-    void *unk0C;
+    void *framebuffer;
 } Fb;
 
 typedef struct Obj_80180024 {
     u8 pad00[0x668];
-    QueueNode *unk668;
+    QueueNode *clientList;
 } Obj_80180024;
 
 extern Obj_80180024 gSched;
@@ -118,13 +127,13 @@ extern Obj_80180024 gSched;
  *    is not defined here.
  *  - D_80292C18 is the 0x14-byte mode record schedTimerLoop copies in and
  *    out; 8 bytes or more, so on 8 behind the byte.
- *  - D_80292C30 and D_80294C30 are the second and first threads' stacks,
+ *  - gSchedAudioStack and gSchedEventStack are the second and first threads' stacks,
  *    0x2000 bytes each: each thread is given the end of its own, which is the
  *    next variable's address (0x80294C30, 0x80296C30). */
 u8  D_80292C10;
 u8  D_80292C18[0x14];
-u64 D_80292C30[0x2000 / sizeof(u64)];
-u64 D_80294C30[0x2000 / sizeof(u64)];
+u64 gSchedAudioStack[0x2000 / sizeof(u64)];
+u64 gSchedEventStack[0x2000 / sizeof(u64)];
 extern ModeEntry D_801F4790[];
 extern ModeEntry D_801F47B8[];
 extern void osViSetMode(void *arg0);
@@ -142,18 +151,18 @@ extern void memcpy(void *dst, void *src, s32 len);
  *
  * A countdown (0x14 when armed), the current interval and the interval it
  * is reset to, which seven other files set to 2 or 3 (include/variables.h
- * declares D_801EFC92). */
-u8 D_801EFC90 = 0;
-u8 D_801EFC91 = 2;
-u8 D_801EFC92 = 2;
+ * declares gFrameInterval). */
+u8 gPreNmiCountdown = 0;
+u8 gFrameIntervalCur = 2;
+u8 gFrameInterval = 2;
 /* Handed to schedBroadcast as its record. Four bytes by extent. */
-u8 D_801EFC94[4] = { 0, 9, 0, 11 };
+u8 gSchedFrameMsg[4] = { 0, 9, 0, 11 };
 /* Two pairs of frame counters, the second pair for the other mode. */
-s16 D_801EFC98[2] = { 0, 0 };
-s16 D_801EFC9C[2] = { 0, 0 };
+s16 gSchedRetraceCount[2] = { 0, 0 };
+s16 gSchedTimerCount[2] = { 0, 0 };
 extern u8  gMainThread[];
 extern u8  D_80200168[];
-extern void func_801C0B70(void *arg0, s32 arg1);
+extern void sndStop(void *arg0, s32 arg1);
 extern s32 osSetIntMask(s32 arg0);
 extern void osWritebackDCacheAll(void);
 extern void osSpTaskYield(void);
@@ -189,7 +198,7 @@ void schedTimerLoop(Obj_80180024 *arg0);
  * and not once in 0x8015C350-0x8017F200.  See glover.yaml and
  * notes/MAIN1D_CARVE.md. */
 void schedSetRetraceCount(GameCtx *ctx, u8 arg1) {
-    osViSetEvent(ctx->unk074, 0x29A, arg1);
+    osViSetEvent(ctx->eventQ, 0x29A, arg1);
 }
 
 void schedCreate(GameCtx *ctx, u8 arg1, u8 arg2) {
@@ -202,20 +211,20 @@ void schedCreate(GameCtx *ctx, u8 arg1, u8 arg2) {
     sp3A = 0x258;
     sp3C = 0.88f;
 
-    ctx->unk66C = 0;
-    ctx->unk670 = 0;
-    ctx->unk674 = 0;
-    ctx->unk668 = 0;
-    ctx->unk678 = 1;
-    ctx->unk000 = 1;
-    ctx->unk002 = 3;
+    ctx->curGfxTask = 0;
+    ctx->curAudioTask = 0;
+    ctx->waitingGfxTask = 0;
+    ctx->clientList = 0;
+    ctx->screenBlack = 1;
+    ctx->retraceMsg = 1;
+    ctx->prenmiMsg = 3;
 
-    osCreateMesgQueue(ctx->unk074, ctx->unk08C, 8);
-    osCreateMesgQueue(ctx->unk0AC, ctx->unk0C4, 8);
-    osCreateMesgQueue(ctx->unk0E4, ctx->unk0FC, 8);
-    osCreateMesgQueue(ctx->unk03C, ctx->unk054, 8);
-    osCreateMesgQueue(ctx->unk004, ctx->unk01C, 8);
-    osCreateMesgQueue(ctx->unk11C, ctx->unk134, 8);
+    osCreateMesgQueue(ctx->eventQ, ctx->eventBuf, 8);
+    osCreateMesgQueue(ctx->spDoneQ, ctx->spDoneBuf, 8);
+    osCreateMesgQueue(ctx->dpDoneQ, ctx->dpDoneBuf, 8);
+    osCreateMesgQueue(ctx->gfxTaskQ, ctx->gfxTaskBuf, 8);
+    osCreateMesgQueue(ctx->audioTaskQ, ctx->audioTaskBuf, 8);
+    osCreateMesgQueue(ctx->waitQ, ctx->waitBuf, 8);
 
     osCreateViManager(0xFE);
     osViSetMode(&D_801F4790[arg1]);
@@ -230,17 +239,17 @@ void schedCreate(GameCtx *ctx, u8 arg1, u8 arg2) {
         D_80292C10 = arg1;
     }
 
-    osViSetEvent(ctx->unk074, 0x29A, arg2);
-    osSetEventMesg(4, ctx->unk0AC, 0x29B);
-    osSetEventMesg(9, ctx->unk0E4, 0x29C);
-    osSetEventMesg(0xE, ctx->unk074, 0x29D);
+    osViSetEvent(ctx->eventQ, 0x29A, arg2);
+    osSetEventMesg(4, ctx->spDoneQ, 0x29B);
+    osSetEventMesg(9, ctx->dpDoneQ, 0x29C);
+    osSetEventMesg(0xE, ctx->eventQ, 0x29D);
 
-    osCreateThread(ctx->unk158, 0x13, schedEventThread, ctx, D_80294C30 + 0x2000 / sizeof(u64), 0x78);
-    osStartThread(ctx->unk158);
-    osCreateThread(ctx->unk308, 0x12, schedAudioThread, ctx, D_80292C30 + 0x2000 / sizeof(u64), 0x6E);
-    osStartThread(ctx->unk308);
-    osCreateThread(ctx->unk4B8, 0x11, schedGfxThread, ctx, &D_80292C10, 0x64);
-    osStartThread(ctx->unk4B8);
+    osCreateThread(ctx->eventThread, 0x13, schedEventThread, ctx, gSchedEventStack + 0x2000 / sizeof(u64), 0x78);
+    osStartThread(ctx->eventThread);
+    osCreateThread(ctx->audioThread, 0x12, schedAudioThread, ctx, gSchedAudioStack + 0x2000 / sizeof(u64), 0x6E);
+    osStartThread(ctx->audioThread);
+    osCreateThread(ctx->gfxThread, 0x11, schedGfxThread, ctx, &D_80292C10, 0x64);
+    osStartThread(ctx->gfxThread);
 }
 
 void *schedGetAudioTaskQ(void *arg0) {
@@ -260,26 +269,26 @@ void schedEventThread(void *arg0) {
         osRecvMesg((u8 *)arg0 + 0x74, &msg, 1);
         switch (msg) {
         case 0x29A:
-            D_801EFC98[0]++;
-            D_801EFC98[1]++;
-            if (D_801EFC98[0] >= D_801EFC91 && D_801EC7C8 == 0) {
-                D_801EFC91 = D_801EFC92;
-                D_801EFC98[0] = 0;
-                schedBroadcast(arg0, D_801EFC94);
-            } else if (D_801EC7C8 != 0 && D_801EFC98[0] >= D_801EFC91) {
-                D_801EFC98[0] = D_801EFC91 - 1;
+            gSchedRetraceCount[0]++;
+            gSchedRetraceCount[1]++;
+            if (gSchedRetraceCount[0] >= gFrameIntervalCur && gGfxTasksPending == 0) {
+                gFrameIntervalCur = gFrameInterval;
+                gSchedRetraceCount[0] = 0;
+                schedBroadcast(arg0, gSchedFrameMsg);
+            } else if (gGfxTasksPending != 0 && gSchedRetraceCount[0] >= gFrameIntervalCur) {
+                gSchedRetraceCount[0] = gFrameIntervalCur - 1;
             }
-            if (D_801EFC98[1] >= 3) {
-                D_801EFC98[1] = 0;
+            if (gSchedRetraceCount[1] >= 3) {
+                gSchedRetraceCount[1] = 0;
                 schedBroadcast(arg0, arg0);
             }
-            if (D_801EFC90 != 0) {
-                D_801EFC90--;
-                if (D_801EFC90 < 8) {
+            if (gPreNmiCountdown != 0) {
+                gPreNmiCountdown--;
+                if (gPreNmiCountdown < 8) {
                     gFadePlane.alpha = 0xFF;
                     gGameState[0].fade = 0x12C;
                 }
-                if (D_801EFC90 == 0) {
+                if (gPreNmiCountdown == 0) {
                     osStopThread(gMainThread);
                     osStopThread(gGraphicsThread);
                     osStopThread(gControllerThread);
@@ -293,8 +302,8 @@ void schedEventThread(void *arg0) {
             break;
         case 0x29D:
             schedBroadcast(arg0, (u8 *)arg0 + 2);
-            func_801C0B70(D_80290420.handle, 0x14);
-            D_801EFC90 = 0x14;
+            sndStop(gMusic.handle, 0x14);
+            gPreNmiCountdown = 0x14;
             screenFadeOut();
             break;
         }
@@ -357,13 +366,13 @@ void schedAudioThread(Sched *sc) {
     s32     sp1C = 0;
 
     while (1) {
-        osRecvMesg(&sc->unk004, (OSMesg *)&sp14, 1);
+        osRecvMesg(&sc->audioTaskQ, (OSMesg *)&sp14, 1);
         osWritebackDCacheAll();
         sp1C = 0;
-        sp18 = sc->unk66C;
+        sp18 = sc->curGfxTask;
         if (sp18 != NULL) {
             osSpTaskYield();
-            osRecvMesg(&sc->unk0AC, &sp10, 1);
+            osRecvMesg(&sc->spDoneQ, &sp10, 1);
             if (osSpTaskYielded(&sp18->list)) {
                 sp1C = 1;
             } else {
@@ -371,20 +380,20 @@ void schedAudioThread(Sched *sc) {
             }
         }
         profStart(7, "MUSIC");
-        sc->unk670 = sp14;
+        sc->curAudioTask = sp14;
         osSpTaskLoad(&sp14->list);
         osSpTaskStartGo(&sp14->list);
-        osRecvMesg(&sc->unk0AC, &sp10, 1);
-        sc->unk670 = NULL;
+        osRecvMesg(&sc->spDoneQ, &sp10, 1);
+        sc->curAudioTask = NULL;
         profStop(7);
-        if (sc->unk674 != NULL) {
-            osSendMesg(&sc->unk11C, (OSMesg)&sp10, 1);
+        if (sc->waitingGfxTask != NULL) {
+            osSendMesg(&sc->waitQ, (OSMesg)&sp10, 1);
         }
         if (sp1C == 1) {
             osSpTaskLoad(&sp18->list);
             osSpTaskStartGo(&sp18->list);
         } else if (sp1C == 2) {
-            osSendMesg(&sc->unk0AC, (OSMesg)&sp10, 1);
+            osSendMesg(&sc->spDoneQ, (OSMesg)&sp10, 1);
         }
         osSendMesg(sp14->msgQ, sp14->msg, 1);
     }
@@ -398,26 +407,26 @@ void schedGfxThread(Sched *sc) {
     SCTask *sp14;
 
     while (1) {
-        osRecvMesg(&sc->unk03C, (OSMesg *)&sp14, 1);
+        osRecvMesg(&sc->gfxTaskQ, (OSMesg *)&sp14, 1);
         schedWaitFramebuffer(sc, sp14);
-        if (sc->unk670 != NULL) {
-            sc->unk674 = sp14;
-            osRecvMesg(&sc->unk11C, &sp10, 1);
-            sc->unk674 = NULL;
+        if (sc->curAudioTask != NULL) {
+            sc->waitingGfxTask = sp14;
+            osRecvMesg(&sc->waitQ, &sp10, 1);
+            sc->waitingGfxTask = NULL;
         }
-        sc->unk66C = sp14;
+        sc->curGfxTask = sp14;
         osSpTaskLoad(&sp14->list);
         osSpTaskStartGo(&sp14->list);
         profStart(8, "RSP");
         profStart(9, "RDP");
-        osRecvMesg(&sc->unk0AC, &sp10, 1);
-        sc->unk66C = NULL;
+        osRecvMesg(&sc->spDoneQ, &sp10, 1);
+        sc->curGfxTask = NULL;
         profStop(8);
-        osRecvMesg(&sc->unk0E4, &sp10, 1);
+        osRecvMesg(&sc->dpDoneQ, &sp10, 1);
         profStop(9);
-        if (sc->unk678 != 0) {
+        if (sc->screenBlack != 0) {
             osViBlack(0);
-            sc->unk678 = 0;
+            sc->screenBlack = 0;
         }
         if (sp14->flags & 0x40) {
             osViSwapBuffer(sp14->framebuffer);
@@ -435,10 +444,10 @@ void schedWaitFramebuffer(Sched *arg0, Fb *arg1) {
     void *fb;
 
     msg = 0;
-    fb = arg1->unk0C;
+    fb = arg1->framebuffer;
     while (osViGetCurrentFramebuffer() == fb || osViGetNextFramebuffer() == fb) {
-        schedAddClient(arg0, &node, &arg0->unk11C);
-        osRecvMesg(&arg0->unk11C, &msg, 1);
+        schedAddClient(arg0, &node, &arg0->waitQ);
+        osRecvMesg(&arg0->waitQ, &msg, 1);
         schedRemoveClient(arg0, &node);
     }
 }
@@ -460,17 +469,17 @@ void schedTimerLoop(Obj_80180024 *arg0) {
     while (1) {
         osRecvMesg(&mq, (OSMesg *)&msg, 1);
         if (msg == 10) {
-            D_801EFC9C[0]++;
-            D_801EFC9C[1]++;
-            if (D_801EFC9C[0] >= D_801EFC91 && D_801EC7C8 == 0) {
-                D_801EFC91 = D_801EFC92;
-                D_801EFC9C[0] = 0;
-                schedBroadcast(self, D_801EFC94);
-            } else if (D_801EC7C8 != 0 && D_801EFC9C[0] >= D_801EFC91) {
-                D_801EFC9C[0] = D_801EFC91 - 1;
+            gSchedTimerCount[0]++;
+            gSchedTimerCount[1]++;
+            if (gSchedTimerCount[0] >= gFrameIntervalCur && gGfxTasksPending == 0) {
+                gFrameIntervalCur = gFrameInterval;
+                gSchedTimerCount[0] = 0;
+                schedBroadcast(self, gSchedFrameMsg);
+            } else if (gGfxTasksPending != 0 && gSchedTimerCount[0] >= gFrameIntervalCur) {
+                gSchedTimerCount[0] = gFrameIntervalCur - 1;
             }
-            if (D_801EFC9C[1] >= 3) {
-                D_801EFC9C[1] = 0;
+            if (gSchedTimerCount[1] >= 3) {
+                gSchedTimerCount[1] = 0;
                 schedBroadcast(self, self);
             }
         }

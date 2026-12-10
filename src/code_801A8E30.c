@@ -96,7 +96,7 @@
  *            bulletStingUpdate rec-8
  *
  * The two slots' handlers disagree about where the position vector is by
- * exactly 8 bytes.  bulletCannonEnd (slot 0) hands arg0+0x34 to func_80178134,
+ * exactly 8 bytes.  bulletCannonEnd (slot 0) hands arg0+0x34 to sfxPlayAt,
  * which passes it straight to vec3DistSq; vec3DistSq reads +0x0, +0x4
  * and +0x8 off both its arguments, so that IS a Vec3f.  bulletGball25Update (slot 1)
  * hands arg0+0x3C to the same two functions.  Both cannot be the Vec3f of one
@@ -439,7 +439,7 @@ void ballDestroy(void);
 void ballHit(void);
 extern s16 D_801F18CE;
 f32 atan2Table(f32 y, f32 x);
-void func_801C0D40(s32 arg0, f32 arg1);
+void sndSetPitch(s32 arg0, f32 arg1);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -459,7 +459,7 @@ void bulletListInit(void) {
  * Declared non-static __inline because bulletMissileEnd has this whole body
  * open-coded, link stores and both tallies, and the out-of-line copy still has
  * to exist at 0x801A8E54 for the rest of the game to call.  Same construct and
- * same reason as func_80189040 in src/code_80188F90.c. */
+ * same reason as lightFree in src/code_80188F90.c. */
 __inline void bulletLink(Bullet *n) {
     Bullet *tail = gBullets.sentinel.prev;
 
@@ -526,7 +526,7 @@ void bulletFree(Bullet *n) {
         for (i = 0; i < gBulletKinds[n->kind].count; i++) {
             sprUnlink(&n->sub[i]);
         }
-        func_80178704(&n->sfx);
+        sfxSlotStop(&n->sfx);
         actorFreeBlocks(&n->act, -1);
         n->prev = NULL;
         jfree(&n);
@@ -723,7 +723,7 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
         b->act.model = gBulletKinds[b->kind].model;
         switch (b->kind) {
         case 0x1A:
-            func_801785E0(&b->sfx, 0x24, 0x46, &b->act.pos, 100);
+            sfxSlotStart(&b->sfx, 0x24, 0x46, &b->act.pos, 100);
             b->act.scale = src->scale;
             b->act.scale.x *= 4.0f;
             b->act.scale.y *= 4.0f;
@@ -790,7 +790,7 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
             b->act.beh->spinDamping = gActBeh[0].spinDamping;
             break;
         case 0x19:
-            func_80178134(0x1B, &b->act.pos, 0x50, randInt(0x18) + 0x74);
+            sfxPlayAt(0x1B, &b->act.pos, 0x50, randInt(0x18) + 0x74);
         case 0x16:
             s = b->act.col->spheres[0].unk18 * 0.05 / 9.0;
             b->act.scale.x = s;
@@ -916,10 +916,10 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
             b->act.shadow->size = 14.0f;
             break;
         case 0x12:
-            func_801785E0(&b->sfx, 0x67, 0x78, &b->act.pos, 0x50);
+            sfxSlotStart(&b->sfx, 0x67, 0x78, &b->act.pos, 0x50);
         case 0x13:
             if (b->kind == 0x13) {
-                func_801785E0(&b->sfx, 0x4A, 0x78, &b->act.pos, 0x3C);
+                sfxSlotStart(&b->sfx, 0x4A, 0x78, &b->act.pos, 0x3C);
             }
             b->act.beh->bounce = -1.0f;
             b->act.beh->slopeLimit = 0.99f;
@@ -1027,7 +1027,7 @@ void bulletBoltEnd(Actor *b) {
     s32 a;
     s32 c;
 
-    func_80178134(0x3E, &b->pos, 100, 160);
+    sfxPlayAt(0x3E, &b->pos, 100, 160);
     for (i = 0; i < 5; i++) {
         sp28.x = 0.0f;
         sp28.z = 0.0f;
@@ -1056,7 +1056,7 @@ void bulletGball25End(Actor *b) {
 void bulletMissileEnd(Actor *b) {
     s32 i;
 
-    func_80178134(0x6A, &b->pos, 100, 128);
+    sfxPlayAt(0x6A, &b->pos, 100, 128);
     for (i = 0; i < 2; i++) {
         Bullet *o = bulletNew(4);
 
@@ -1077,7 +1077,7 @@ void bulletMissileEnd(Actor *b) {
 void bulletCannonEnd(Actor *b) {
     Vec3f *pos = &b->pos;
 
-    func_80178134(0x6A, pos, 100, 128);
+    sfxPlayAt(0x6A, pos, 100, 128);
     pclRing(pos, 5, 1.0f);
     if (vec3DistSq(&D_80290300.unk00C, pos) < 1600.0f) {
         playerDamage(2, 1);
@@ -1091,15 +1091,15 @@ void bulletPre1toothEnd(Actor *b) {
 void func_801AAB3C(Actor *b) {
     Vec3f *pos = &b->pos;
 
-    func_80178134(22, pos, 100, 128);
-    func_80178134(31, pos, 50, 128);
+    sfxPlayAt(22, pos, 100, 128);
+    sfxPlayAt(31, pos, 50, 128);
 }
 
 void bulletKlospieEnd(Actor *b) {
     Vec3f *pos = &b->pos;
 
     pclBurst(pos, 5, 19);
-    func_80178134(31, pos, 100, 128);
+    sfxPlayAt(31, pos, 100, 128);
 }
 
 void bulletBoulderEnd(Actor *b) {
@@ -1129,14 +1129,14 @@ void bulletSnowballEnd(Actor *b) {
         playerDamage(2, 1);
     }
     actorThrowPieces(b, D_8029F460, 10, 1.8f);
-    func_80178134(0x88, &b->pos, 0xFF, 0x28);
+    sfxPlayAt(0x88, &b->pos, 0xFF, 0x28);
 }
 
 void func_801AACD4(Actor *b) {
     if (randInt(10) < 5) {
         if (gGameState[0].level == 13) {
             if (randInt(10) < 5) {
-                func_80178134(2, &b->pos, 0x50, 0x96);
+                sfxPlayAt(2, &b->pos, 0x50, 0x96);
             }
         }
         pclRingRandom(&b->pos, 1, 2.0f);
@@ -1201,7 +1201,7 @@ void bulletStingEnd(Actor *b) {
         }
     }
     screenFadeSet(0xFF, 0xC8, 0x32, 0xC8, -0x14);
-    func_80178134(0x6A, &b->pos, 0xFF, 0x80);
+    sfxPlayAt(0x6A, &b->pos, 0xFF, 0x80);
     /* D_801F1A50/54 are float globals passed in GPRs (mfc1) because arg0 is a
      * pointer: the O32 ABI then routes all later FP args through integer regs.
      * The 25.0f/0.2f go on the stack; 500.0f/250.0f below are lui-built since
@@ -1242,19 +1242,19 @@ s32 bulletBoltUpdate(void) {
  * branch and two stores and `if (v <= 0)` gives slt/subu/and. */
 s32 bulletBoulderUpdate(Bullet *o) {
     if (o->act.col->unk188 != 0) {
-        s32 hot = o->sfx.unk04 + 40;
+        s32 hot = o->sfx.level + 40;
 
         if (hot > 120) {
             hot = 120;
         }
-        o->sfx.unk04 = hot;
+        o->sfx.level = hot;
     } else {
-        s32 cool = o->sfx.unk04 - 10;
+        s32 cool = o->sfx.level - 10;
 
         if (cool < 0) {
             cool = 0;
         }
-        o->sfx.unk04 = cool;
+        o->sfx.level = cool;
     }
     if (o->age >= 21) {
         if (o->act.col->unk188 != 0) {
@@ -1297,7 +1297,7 @@ s32 bulletFireballUpdate(Bullet *o) {
     }
     if (o->act.col->unk188 != 0) {
         if (o->act.col->unk189 == 0) {
-            func_80178134(0xC6, &o->act.pos, 0x64, 0x80);
+            sfxPlayAt(0xC6, &o->act.pos, 0x64, 0x80);
         }
     }
     if (o->age >= 21) {
@@ -1338,7 +1338,7 @@ s32 bulletGball25Update(Bullet *self) {
                 if (c->health != 0) {
                     c->health--;
                     vecXZAccScaled(&n->act.vel, &self->act.vel, 0.9f);
-                    func_80178134(0x77, &self->act.pos, 100, 128);
+                    sfxPlayAt(0x77, &self->act.pos, 100, 128);
                     return 1;
                 }
                 scoreAdd(500);
@@ -1386,19 +1386,19 @@ s32 bulletGball22Update(Bullet *self) {
 
 s32 bulletSnowballUpdate(Bullet *o) {
     if (o->act.col->unk188 != 0) {
-        s32 hot = o->sfx.unk04 + 40;
+        s32 hot = o->sfx.level + 40;
 
         if (hot > 120) {
             hot = 120;
         }
-        o->sfx.unk04 = hot;
+        o->sfx.level = hot;
     } else {
-        s32 cool = o->sfx.unk04 - 10;
+        s32 cool = o->sfx.level - 10;
 
         if (cool < 0) {
             cool = 0;
         }
-        o->sfx.unk04 = cool;
+        o->sfx.level = cool;
     }
     if (gPlayer.ridden != &o->act && (o->act.flags & 0x4000000)) {
         if (gBall.owner == &gPlayerActor && randInt(100) < 50) {
@@ -1455,7 +1455,7 @@ s32 bulletSpiderbombUpdate(Bullet *b) {
     Bullet *o;
 
     if (b->act.col->planes[0] != NULL && b->act.col->unk054[0] == 0) {
-        func_80178134(0xBE, &b->act.pos, MIN(ABS(b->act.prevVel.y * 8.0f), 100),
+        sfxPlayAt(0xBE, &b->act.pos, MIN(ABS(b->act.prevVel.y * 8.0f), 100),
                       randInt(60) + 50);
     }
     if (b->act.anim->speed == 0.0f) {
@@ -1465,14 +1465,14 @@ s32 bulletSpiderbombUpdate(Bullet *b) {
         axisAngleToQuat(&b->act.orient, &D_801ED3E0);
         if (-D_801F18CE < b->age) {
             animPlay(&b->act, 0, 1, 0, 0.0f);
-            func_801785E0(&b->sfx, 0x2B, 0x14, &b->act.pos, 0xF0);
+            sfxSlotStart(&b->sfx, 0x2B, 0x14, &b->act.pos, 0xF0);
         }
     } else {
         speed = sqrtf(b->act.vel.x * b->act.vel.x + b->act.vel.z * b->act.vel.z);
         b->act.anim->speed = speed / D_801F1A58;
-        func_801C0D40(b->sfx.handle, speed * D_801F1A5C < 159.0f ?
+        sndSetPitch(b->sfx.handle, speed * D_801F1A5C < 159.0f ?
                                          (speed * D_801F1A5C - 32.0f) / 10.0 : 12.7f);
-        b->sfx.unk04 = MIN(speed * D_801F1A60 + 20.0f, 60);
+        b->sfx.level = MIN(speed * D_801F1A60 + 20.0f, 60);
     }
     if (b->act.stats->health < 2) {
         if (b->act.stats->health == 0 || randInt(20) < 7) {
@@ -1558,7 +1558,7 @@ s32 bulletBombUpdate(Bullet *b) {
 
     if (b->act.timer <= D_801F1A6C) {
         if (b->act.timer == D_801F1A6C) {
-            func_80178134(0x63, &b->act.pos, 0xFF, 0x80);
+            sfxPlayAt(0x63, &b->act.pos, 0xFF, 0x80);
             quakeStartAt(&b->act.pos, 0x32, 3000.0f, 0.0f, 1, 6);
             b->act.scale.x = b->act.scale.y = b->act.scale.z = 0.0f;
             b->act.model = D_8029F0F0;
@@ -1618,7 +1618,7 @@ s32 bulletBombUpdate(Bullet *b) {
         b->act.anim->speed = ((D_801F0F0C - b->act.timer) * 0.03 < 0.6) ?
                                   0.6 : (D_801F0F0C - b->act.timer) * 0.03;
         if (nmeAnimPassed(10.0f, &b->act) != 0) {
-            func_80178134(0xB6, &b->act.pos, 0xFF, 0x80);
+            sfxPlayAt(0xB6, &b->act.pos, 0xFF, 0x80);
         }
     }
     return 0;
@@ -1886,8 +1886,8 @@ void bulletUpdateAll(void) {
 
     for (b = gBullets.sentinel.prev; b != &gBullets.sentinel; b = next) {
         next = b->prev;
-        if (b->sfx.unk04 != 0) {
-            func_80178760(&b->sfx);
+        if (b->sfx.level != 0) {
+            sfxSlotUpdate(&b->sfx);
         }
         if (gBulletKinds[b->kind].onUpdate != NULL) {
             if (gBulletKinds[b->kind].onUpdate(b) != 0) {
@@ -2073,7 +2073,7 @@ void bulletHit(Bullet *b, Actor *t) {
                 quakeStart(10, 50, 25, 1, 2);
             } else if (b->kind == 0x1B) {
                 if (D_801FA750 != 0) {
-                    func_80178134(0x58, &b->act.pos, 70, 250);
+                    sfxPlayAt(0x58, &b->act.pos, 70, 250);
                     vec3Negate(&b->act.vel);
                     b->target = NULL;
                     p = jalloc(0x90, 1, "Footprint");
@@ -2249,7 +2249,7 @@ void nmeAddEffectTime(Actor *t, s16 idx, s16 delta) {
         case 0:
             for (i = 0; i < 2; i++) {
                 if (gNmes[t->stats->enemyIndex].sfx[i].handle != 0) {
-                    func_80178704(&gNmes[t->stats->enemyIndex].sfx[i]);
+                    sfxSlotStop(&gNmes[t->stats->enemyIndex].sfx[i]);
                 }
             }
             break;
@@ -2321,11 +2321,11 @@ void nmeEffectEnd(Nme *o, s16 arg1) {
         if (gNmes[o->actor.stats->enemyIndex].actor.kind != 0x20) {
             for (i = 0; i < 2; i++) {
                 if (gNmes[o->actor.stats->enemyIndex].sfx[i].vol != 0) {
-                    func_801785E0(&gNmes[o->actor.stats->enemyIndex].sfx[i],
-                                  gNmes[o->actor.stats->enemyIndex].sfx[i].unk12,
+                    sfxSlotStart(&gNmes[o->actor.stats->enemyIndex].sfx[i],
+                                  gNmes[o->actor.stats->enemyIndex].sfx[i].sound,
                                   gNmes[o->actor.stats->enemyIndex].sfx[i].vol,
-                                  gNmes[o->actor.stats->enemyIndex].sfx[i].unk14,
-                                  gNmes[o->actor.stats->enemyIndex].sfx[i].unk10);
+                                  gNmes[o->actor.stats->enemyIndex].sfx[i].pos,
+                                  gNmes[o->actor.stats->enemyIndex].sfx[i].pitch);
                 }
             }
         }

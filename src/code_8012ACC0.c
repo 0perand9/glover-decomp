@@ -82,7 +82,7 @@ f32 findFloor(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol *co
 
 void powerUpStart(s16 arg0, s32 arg1);
 void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
-void func_8014A50C(struct ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void screenObjAdd(struct ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 
 void cameoUpdate(Seq *seq);
@@ -232,7 +232,7 @@ void cameoRunInst(Seq *seq, CameoInst *step) {
     switch (step->op) {
     case 6:
         gWeather.unk0F = step->arg.s.unk00 + randInt(step->arg.s.unk02);
-        func_801793DC(0xF8, 200, 0x80, 0x80);
+        sfxPlay(0xF8, 200, 0x80, 0x80);
         break;
     case 0:
         if (step->target == 0) {
@@ -467,9 +467,9 @@ s32 setPresent(void) {
     initLevelSystems();
     gSaveSlotIndex = 6;
     gameInitNew();
-    D_801EC7F0 = 2;
+    gDemoMode = 2;
     stNewLevel(0x2B);
-    func_80177A14(0x3B);
+    musicPlay(0x3B);
     screenFadeIn();
     gPauseBlocked = 1;
     gCamera.unk1B4 = 0;
@@ -512,7 +512,7 @@ void setFlythru(void) {
     D_801EE8E4.z *= 2.0f;
     gSaveSlotIndex = 6;
     stNewLevel(0x2C);
-    func_8014A50C(&D_801F92F8, "glover.bmp", 0xA5, 0x28, 2, 0);
+    screenObjAdd(&D_801F92F8, "glover.bmp", 0xA5, 0x28, 2, 0);
     if (gPad0Present == 1) {
         D_801ED62C = textPrint(0xA0, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, D_801EAB30[gGameState[0].language], 1);
     } else {
@@ -536,7 +536,7 @@ void flythruUpdate(void) {
     }
     if (gPad0Present != 0) {
         if ((padABStartPressed(gPadPort) != 0 && gGameState[0].starFade == 0 && gGameState[0].fade == 0) || gModeFrames == 0x929) {
-            func_801793DC(0x3B, 100, 0x80, 0xBE);
+            sfxPlay(0x3B, 100, 0x80, 0xBE);
             D_801EE8E4.x /= 2.0f;
             D_801EE8E4.z /= 2.0f;
             levelExitRequest(0xF, 1, 1);

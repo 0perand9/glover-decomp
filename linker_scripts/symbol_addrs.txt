@@ -1163,24 +1163,24 @@ D_8010745C = 0x8010745C; // type:asciz size:0x1C function_owner:modelFreeSprites
 
 // code_801779C0 owns rcsid run 30, ROM 0x9570..0x9780 (vram 0x80108570..
 // 0x80108780). Its li.d constants were pooled by the period assembler with no
-// alignment, so from func_801783A8 on they sit at 4 mod 8. spimdisasm cuts its
+// alignment, so from sfxPlayAtRadius on they sit at 4 mod 8. spimdisasm cuts its
 // symbols at 8-aligned addresses, which leaves the LAST word of one function's
 // pool and the FIRST word of the next function's inside one 8-byte "double".
 // Declaring the upper word as its own f32, owned by the function it really
 // belongs to, puts each cut where the function boundary is.
 //
-// D_8010870C is the allocation tag "AmbSnd". func_80178A58 and func_80178B6C
+// D_8010870C is the allocation tag "AmbSnd". ambSndAdd and ambSndAddAt
 // both name it and cc1 emits one copy per object, with the first function to
-// use it, so it is func_80178A58's; spimdisasm will not migrate a symbol with
+// use it, so it is ambSndAdd's; spimdisasm will not migrate a symbol with
 // two referencing functions unless the owner is named.
-D_801086EC = 0x801086EC; // type:f32 size:0x4 function_owner:func_801785E0
-D_801086F4 = 0x801086F4; // type:f32 size:0x4 function_owner:func_80178760
-D_8010870C = 0x8010870C; // type:asciz size:0x8 function_owner:func_80178A58
-D_80108714 = 0x80108714; // type:f32 size:0x4 function_owner:func_80178A58
-D_8010871C = 0x8010871C; // type:f32 size:0x4 function_owner:func_80178B6C
-D_80108754 = 0x80108754; // type:f32 size:0x4 function_owner:func_801793DC
-D_8010875C = 0x8010875C; // type:f32 size:0x4 function_owner:func_80179480
-D_80108764 = 0x80108764; // type:f32 size:0x4 function_owner:func_80179524
+D_801086EC = 0x801086EC; // type:f32 size:0x4 function_owner:sfxSlotStart
+D_801086F4 = 0x801086F4; // type:f32 size:0x4 function_owner:sfxSlotUpdate
+D_8010870C = 0x8010870C; // type:asciz size:0x8 function_owner:ambSndAdd
+D_80108714 = 0x80108714; // type:f32 size:0x4 function_owner:ambSndAdd
+D_8010871C = 0x8010871C; // type:f32 size:0x4 function_owner:ambSndAddAt
+D_80108754 = 0x80108754; // type:f32 size:0x4 function_owner:sfxPlay
+D_8010875C = 0x8010875C; // type:f32 size:0x4 function_owner:cueReached
+D_80108764 = 0x80108764; // type:f32 size:0x4 function_owner:cueUpdate
 
 // code_80179810 owns rcsid run 31, ROM 0x9780..0x9960 (vram 0x80108780..
 // 0x80108960). The same assembler-built pool as run 30: no alignment, so two
@@ -1585,7 +1585,7 @@ D_801E76FD = 0x801E76FD; // defined:True
 // 0x801FA758 is an actor record (0xE4 bytes, "elecplat.ndo" / "klospie.ndo"):
 // the ROM forms it as 0x801FA780 - 0x28 (fearBossUpdate 0x8012F0BC..C8,
 // carnivalBossUpdate 0x8012D5A4..AC), 0x801FA780 being its flags word, and hands
-// it to func_80142928, which takes an actor. The record ends on 0x801FA83C;
+// it to actorLoadModel, which takes an actor. The record ends on 0x801FA83C;
 // the ROM forms it as 0x801FA780 - 0x28 (fearBossUpdate 0x8012F0BC..C8,
 // carnivalBossUpdate 0x8012D5A4..AC), 0x801FA780 being its flags word, and hands
 // it to actorLoadModel, which takes an actor. The record ends on 0x801FA83C;
@@ -1679,12 +1679,12 @@ D_801F01BE = 0x801F01BE; // defined:True
 D_801F020C = 0x801F020C; // size:0xF
 
 // code_8010C920 (SN's PC file-server client; notes/FUNCTION_REGIONS.md).
-// func_8010C9FC is `for (D_801F5680 = 0; D_801F5680 < n; D_801F5680++);`
+// snDelay is `for (gSnDelayCount = 0; gSnDelayCount < n; gSnDelayCount++);`
 // with the counter volatile: gcc 2.7 -O2 enters the loop through a `j` to its
 // test, and spimdisasm read the `j` + delay slot as a function end and called
 // the loop body func_8010CA0C. 0x8010CA0C is no jal target and no pointer
 // target; the only branch to it is the loop's own back edge at 0x8010CA34.
-func_8010C9FC = 0x8010C9FC; // type:func size:0x48
+snDelay = 0x8010C9FC; // type:func size:0x48
 
 // src/code_801A6820.c DEFINES its .data: an s16 at 2 mod 4 that splat would
 // otherwise pin over the definition.
@@ -1705,10 +1705,10 @@ gComboCount = 0x801EFDB6; // defined:True
 
 // src/code_8017F25C.c and src/code_80179810.c DEFINE their .data: bytes at odd
 // addresses and halfwords at 2 mod 4 they or others name, and the axis array.
-D_801EFC91 = 0x801EFC91; // defined:True
-D_801EFC92 = 0x801EFC92; // defined:True
-D_801EFC98 = 0x801EFC98; // size:0x4
-D_801EFC9C = 0x801EFC9C; // size:0x4
+gFrameIntervalCur = 0x801EFC91; // defined:True
+gFrameInterval = 0x801EFC92; // defined:True
+gSchedRetraceCount = 0x801EFC98; // size:0x4
+gSchedTimerCount = 0x801EFC9C; // size:0x4
 gEulerOrder = 0x801EFC80; // size:0x3
 
 // src/code_801779C0.c DEFINES its .data: the sizes of its two cue tables, so
@@ -1761,32 +1761,32 @@ gDemoIndex = 0x801E662C; // defined:True
 // The two text-less tables at the bottom of .data (src/code_801D41D0.c,
 // src/code_801DDE20.c): their sizes, so that splat writes their interiors
 // (D_801DDE22, D_801D8FF0) as offsets and not as numbers.
-D_801D41D0 = 0x801D41D0; // size:0x9C42
-D_801DDE20 = 0x801DDE20; // size:0x7A18
+gAcosTable = 0x801D41D0; // size:0x9C42
+gAtanTable = 0x801DDE20; // size:0x7A18
 // src/code_80139D70.c's .data: its variables at addresses that are not a
 // multiple of four, which splat would otherwise write as numbers.
-D_801EC7A5 = 0x801EC7A5; // defined:True
-D_801EC7A6 = 0x801EC7A6; // defined:True
+gDrawRequest = 0x801EC7A5; // defined:True
+gDrawActive = 0x801EC7A6; // defined:True
 D_801EC7A7 = 0x801EC7A7; // defined:True
-D_801EC7AA = 0x801EC7AA; // defined:True
-D_801EC7AB = 0x801EC7AB; // defined:True
-D_801EC7AD = 0x801EC7AD; // defined:True
-D_801EC7AE = 0x801EC7AE; // defined:True
-D_801EC7D1 = 0x801EC7D1; // defined:True
-D_801EC7D2 = 0x801EC7D2; // defined:True
-D_801EC7D3 = 0x801EC7D3; // defined:True
+gIdleThreadPri = 0x801EC7AA; // defined:True
+gAudioThreadPri = 0x801EC7AB; // defined:True
+gGraphicsThreadPri = 0x801EC7AD; // defined:True
+gControllerThreadPri = 0x801EC7AE; // defined:True
+gMicrocodeDefault = 0x801EC7D1; // defined:True
+gWorldFrozen = 0x801EC7D2; // defined:True
+gPaused = 0x801EC7D3; // defined:True
 D_801EC7D9 = 0x801EC7D9; // defined:True
-D_801EC7DA = 0x801EC7DA; // defined:True
-D_801EC7DE = 0x801EC7DE; // defined:True
-D_801EC7E2 = 0x801EC7E2; // defined:True
-D_801EC7E3 = 0x801EC7E3; // defined:True
-D_801EC7E5 = 0x801EC7E5; // defined:True
-D_801EC7E6 = 0x801EC7E6; // defined:True
-D_801EC7E7 = 0x801EC7E7; // defined:True
-D_801EC7E9 = 0x801EC7E9; // defined:True
+gViewFar = 0x801EC7DA; // defined:True
+gViewFov = 0x801EC7DE; // defined:True
+gRenderTexEdge = 0x801EC7E2; // defined:True
+gRenderXlu = 0x801EC7E3; // defined:True
+gRenderAAMode = 0x801EC7E5; // defined:True
+gRenderZBuffer = 0x801EC7E6; // defined:True
+gClipRatio = 0x801EC7E7; // defined:True
+gShadingMode = 0x801EC7E9; // defined:True
 D_801EC7EA = 0x801EC7EA; // defined:True
-D_801EC7EB = 0x801EC7EB; // defined:True
-D_801EC7F6 = 0x801EC7F6; // defined:True
+gMicrocode = 0x801EC7EB; // defined:True
+gControllerBusy = 0x801EC7F6; // defined:True
 // src/code_801425D0.c's .data: two odd-address variables, and the s16
 // gDrawAlpha given its size so that its low byte (D_801EC879, which
 // hardcoded_syms.txt names as an offset) is not written as a number.
@@ -1796,7 +1796,7 @@ gDrawAlpha = 0x801EC878; // size:0x2
 // The RSP microcode (notes/MICROCODE.md): the SDK's names for where each
 // image starts, defined by build/rsp/<name>.o (Makefile). Only the starts are
 // listed: each end is the next object's start (0x8011C7F0 is func_8011C7F0,
-// 0x801BF800 is func_801BF800), and one address cannot carry two names here.
+// 0x801BF800 is sndOpEnd), and one address cannot carry two names here.
 rspbootTextStart = 0x8011C720; // type:u64 size:0xD0 defined:True
 gspF3DEX_fifoTextStart = 0x801BC710; // type:u64 size:0x1430 defined:True
 gspSprite2DTextStart = 0x801BDB40; // type:u64 size:0xEA0 defined:True
@@ -1916,4 +1916,33 @@ gLandLastOp = 0x801EFD44; // defined:True
 gComboPitchStep = 0x801EFDB8; // defined:True
 gWeatherDropSize = 0x801F2180; // defined:True
 gHudMeters = 0x80284DC0; // defined:True
-gGaribGpCount = 0x80299478;
+gGfxTasks = 0x80202244; // defined:True
+gGfxTaskPtrs = 0x8025D0F0; // defined:True
+gGfxTaskRecords = 0x80200920; // defined:True
+gGfxTaskDlSize = 0x8025D0C8; // defined:True
+gGfxFrame = 0x8025D0C0; // defined:True
+gGfxFrames = 0x80202280; // defined:True
+gFramebuffers = 0x8025D0B8; // defined:True
+gGfxMesgQ = 0x80258EE0; // defined:True
+gGfxMesgBuf = 0x80200900; // defined:True
+gGfxClient = 0x802008F8; // defined:True
+gGfxDoneMsg = 0x802586E0; // defined:True
+gGameMesgQ = 0x8025D140; // defined:True
+gGameMesgBuf = 0x80202220; // defined:True
+gGameClient = 0x80202210; // defined:True
+gViewport = 0x80202270; // defined:True
+gViewEye = 0x80202248; // defined:True
+gViewAt = 0x802586F8; // defined:True
+gPiMgrMesgQ = 0x801FBC80; // defined:True
+gPiMgrMesgBuf = 0x801FBC50; // defined:True
+gFrameStartCount = 0x80296C30; // defined:True
+gRetraceTicks = 0x802586E8; // defined:True
+gGfxFifo = 0x80025C60;
+gUpdatedSinceDraw = 0x8025D0B0; // defined:True
+gGfxYieldBuf = 0x80201028; // defined:True
+gProfDisplay = 0x801EFCA0; // defined:True
+gAtanScale = 0x80284DB4; // defined:True
+gAtanMax = 0x80284DB6; // defined:True
+gSnDelayCount = 0x801F5680; // defined:True
+gAudioHeap = 0x8002DC90;
+gAudioBankData = 0x80077070;

@@ -440,13 +440,13 @@ void ballHit(void) {
                 if (gBallState.growth != 0.0f) {
                     ballShrink(1.0f, 3.0f, 1.5f);
                 }
-                func_80178134(0x8B, &gBall.pos, 100, 128);
+                sfxPlayAt(0x8B, &gBall.pos, 100, 128);
                 actorLink(&gBallHitMarks[gBallState.hits++]);
                 gBallState.hitGrace = 60;
                 if (func_8015C4C8() != 0) {
                     playerSetState(9);
                 }
-                func_801785E0(&gBallState.sfx[1], 0x5B, 100, &gBall.pos, 0xA0);
+                sfxSlotStart(&gBallState.sfx[1], 0x5B, 100, &gBall.pos, 0xA0);
             }
         }
     }
@@ -597,33 +597,33 @@ void ballUpdate(void) {
                 vec3Normalize(&v);
                 actorSquash(&gBall, &v, (f32)randInt(7) * 0.01 + 0.07, gBall.beh->squashMax);
             }
-            gBallState.sfx[1].unk04 = gBallState.hitGrace * 3;
-            gBallState.sfx[1].unk10 = gBallState.hitGrace + 0xA0;
+            gBallState.sfx[1].level = gBallState.hitGrace * 3;
+            gBallState.sfx[1].pitch = gBallState.hitGrace + 0xA0;
         } else {
-            gBallState.sfx[1].unk04 = gBallState.hitGrace * 1.6 + 80.0;
-            gBallState.sfx[1].unk10 = (gBallState.hitGrace >> 1) + 0xC8;
+            gBallState.sfx[1].level = gBallState.hitGrace * 1.6 + 80.0;
+            gBallState.sfx[1].pitch = (gBallState.hitGrace >> 1) + 0xC8;
         }
-        func_80178760(&gBallState.sfx[1]);
+        sfxSlotUpdate(&gBallState.sfx[1]);
     } else if (gBallState.sfx[1].handle != 0) {
-        func_80178704(&gBallState.sfx[1]);
+        sfxSlotStop(&gBallState.sfx[1]);
     }
     if (gBall.col->unk188 != 0 && gBall.col->unk054[0] != 0) {
-        gBallState.sfx[0].unk04 = CLAMP((gBall.speed - gGravity) * 5.0f, 0, 100);
-        if (gBallState.sfx[0].unk04 > 0) {
-            gBallState.sfx[0].unk04 = MIN(gBallState.sfx[0].unk04 * D_801F1AB8[gBallState.kind] / 256, 100);
+        gBallState.sfx[0].level = CLAMP((gBall.speed - gGravity) * 5.0f, 0, 100);
+        if (gBallState.sfx[0].level > 0) {
+            gBallState.sfx[0].level = MIN(gBallState.sfx[0].level * D_801F1AB8[gBallState.kind] / 256, 100);
         }
-        gBallState.sfx[0].unk10 = CLAMP(D_801F1AA8[gBallState.kind] + gBall.speed * 30.0f, 0, 254);
+        gBallState.sfx[0].pitch = CLAMP(D_801F1AA8[gBallState.kind] + gBall.speed * 30.0f, 0, 254);
         if (gBallState.sfx[0].handle == 0) {
-            func_801785E0(&gBallState.sfx[0], 0x67, gBallState.sfx[0].unk04, &gBall.pos, gBallState.sfx[0].unk10);
+            sfxSlotStart(&gBallState.sfx[0], 0x67, gBallState.sfx[0].level, &gBall.pos, gBallState.sfx[0].pitch);
         } else {
-            func_80178760(&gBallState.sfx[0]);
+            sfxSlotUpdate(&gBallState.sfx[0]);
         }
     } else if (gBallState.sfx[0].handle != 0) {
-        gBallState.sfx[0].unk04 -= 0x1E;
-        if (gBallState.sfx[0].unk04 <= 0) {
-            func_80178704(&gBallState.sfx[0]);
+        gBallState.sfx[0].level -= 0x1E;
+        if (gBallState.sfx[0].level <= 0) {
+            sfxSlotStop(&gBallState.sfx[0]);
         } else {
-            func_80178760(&gBallState.sfx[0]);
+            sfxSlotUpdate(&gBallState.sfx[0]);
         }
     }
     if (gBallState.unk160 != 0) {
@@ -706,7 +706,7 @@ void ballUpdate(void) {
                 if (sqrtf(gBall.prevVel.x * gBall.prevVel.x + gBall.prevVel.y * gBall.prevVel.y +
                           gBall.prevVel.z * gBall.prevVel.z) > 5.0f &&
                     gBall.col->planes[0]->n.y < 0.5) {
-                    func_80178134(0xC6, &gBall.pos, 100, 0x80);
+                    sfxPlayAt(0xC6, &gBall.pos, 100, 0x80);
                     actorThrowPieces(&gBall, D_8029F460, 8, 5.0f);
                     powerUpEnd(0xB);
                     gBall.pos = gPlayerActor.pos;
@@ -910,8 +910,8 @@ void ballDestroy(void) {
             gBallState.state = 2;
             gBall.flags &= ~8;
             gBall.vel.y += 0.5;
-            func_80178134(0x8B, &gBall.pos, 100, 128);
-            func_801785E0(gPlayer.sfx, 0x114, 100, &gPlayerActor.pos, 0x8C);
+            sfxPlayAt(0x8B, &gBall.pos, 100, 128);
+            sfxSlotStart(gPlayer.sfx, 0x114, 100, &gPlayerActor.pos, 0x8C);
             ballSetLost(60);
             gPlayer.unk564 = 0;
             if (gPlayer.deathTimer == 0 && gControlMode != 2) {
@@ -921,7 +921,7 @@ void ballDestroy(void) {
             gPlayerActor.vel.y *= 0.4;
             gPlayerActor.vel.z *= 0.4;
             gBallState.hitGrace = 60;
-            func_801785E0(&gBallState.sfx[1], 0x5B, 100, &gBall.pos, 0xA0);
+            sfxSlotStart(&gBallState.sfx[1], 0x5B, 100, &gBall.pos, 0xA0);
         }
     }
 }
@@ -1354,7 +1354,7 @@ void ballCarry(void) {
             gBall.spin.xyz = D_801ED3E0.xyz;
             t = ABS(gBall.spin.w);
             if (t <= 0.01) {
-                func_80178134(0xA8, &gBall.pos, 100, 0x80);
+                sfxPlayAt(0xA8, &gBall.pos, 100, 0x80);
             }
             gBall.spin.w = 2.0f;
         }
@@ -1699,15 +1699,15 @@ void ballShatter(void) {
     gBall.scale.x = gBall.scale.y = gBall.scale.z = 0.0f;
     switch (gBallState.kind) {
     case 6:
-        func_80178134(0x8A, &gBall.pos, 100, 128);
+        sfxPlayAt(0x8A, &gBall.pos, 100, 128);
         actorThrowPieces(&gBall, D_8029FA60, 10, 1.0f);
         break;
     case 1:
-        func_80178134(0x13A, &gBall.pos, 100, 128);
+        sfxPlayAt(0x13A, &gBall.pos, 100, 128);
         actorThrowPieces(&gBall, D_8029FA60, 10, 1.2f);
         break;
     case 3:
-        func_80178134(0x8A, &gBall.pos, 100, 150);
+        sfxPlayAt(0x8A, &gBall.pos, 100, 150);
         actorThrowPieces(&gBall, D_8029FA60, 8, 0.8f);
         break;
     }
@@ -1719,7 +1719,7 @@ void ballShatter(void) {
     gBall.col->unk188 = 0;
     gBallState.state = 2;
     gBallState.unk160 = 0;
-    func_801785E0(gPlayer.sfx, 0x114, 100, &gPlayerActor.pos, 0x8C);
+    sfxSlotStart(gPlayer.sfx, 0x114, 100, &gPlayerActor.pos, 0x8C);
 }
 
 /* Throws n particles out of the actor in a ring: each one starts at the
@@ -1882,7 +1882,7 @@ void ballSetKind(s32 arg0) {
  * sinks the store past the table load, and seven source orderings all come
  * out 40/46.  The merge was forced independently by func_801B13CC. */
 void ballEndGrowth(void) {
-    func_80178134(0xB0, &gBall.pos, 100, 128);
+    sfxPlayAt(0xB0, &gBall.pos, 100, 128);
     gBallState.growth = 0.0f;
     powerUpStart(D_801F1A98[gBallState.kind], -1);
     /* The ROM copies three floats here as one aggregate (three lw/sw) and

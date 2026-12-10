@@ -178,7 +178,7 @@ s32 strNotEqualN(u8 *a, u8 *b, s32 n) {
     return 0;
 }
 
-/* Copies the three name bytes at gNameBuf into D_801FA9A8 and into the
+/* Copies the three name bytes at gNameBuf into gInitials and into the
  * current save slot, then saveRecordSlot(0) and level 0x2E. __inline and not
  * static: the ROM has this body out of line here and again inside
  * difficultyExit, and -O2 does not inline on its own. */
@@ -186,9 +186,9 @@ __inline void actStNg(void) {
     killTitle();
     stopDrawing("actstng");
     gameInitNew();
-    gSaveSlots[gSaveSlotIndex].unk00 = D_801FA9A8[0] = gNameBuf[0];
-    gSaveSlots[gSaveSlotIndex].unk01 = D_801FA9A8[1] = gNameBuf[1];
-    gSaveSlots[gSaveSlotIndex].unk02 = D_801FA9A8[2] = gNameBuf[2];
+    gSaveSlots[gSaveSlotIndex].unk00 = gInitials[0] = gNameBuf[0];
+    gSaveSlots[gSaveSlotIndex].unk01 = gInitials[1] = gNameBuf[1];
+    gSaveSlots[gSaveSlotIndex].unk02 = gInitials[2] = gNameBuf[2];
     saveRecordSlot(0);
     stNewLevel(0x2E);
 }
@@ -392,7 +392,7 @@ s32 nameScrUpdate(MenuInput *arg0, State *arg1) {
         textPrint(160, 30.0f - gFgSwingAmp[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EAD20[3][gGameState[0].language], 1);
     }
     if (abs(gPads[gPadPort].stickX) > 20 && gNameStickDelay == 0) {
-        func_801793DC(0xD4, 100, 0x80, 0x80);
+        sfxPlay(0xD4, 100, 0x80, 0x80);
         if (gPads[gPadPort].stickX > 0) {
             if (gNameCursor % gNameCols == gNameCols - 1) {
                 gNameCursor -= 9;
@@ -415,7 +415,7 @@ s32 nameScrUpdate(MenuInput *arg0, State *arg1) {
         gNameStickDelay = 7;
     }
     if (abs(gPads[gPadPort].stickY) > 20 && gNameStickDelay == 0) {
-        func_801793DC(0xD4, 100, 0x80, 0x80);
+        sfxPlay(0xD4, 100, 0x80, 0x80);
         if (gPads[gPadPort].stickY > 0) {
             if (gNameCursor >= gNameCols) {
                 gNameCursor -= gNameCols;
@@ -440,11 +440,11 @@ s32 nameScrUpdate(MenuInput *arg0, State *arg1) {
     if ((gMenuFadeDone != 0 || gMenuFadeDir != 1) && gMenuReady != 0) {
         if (gPads[gPadPort].pressed[2] != 0 && strlen(gNameBuf) != 0) {
             gNameBuf[strlen(gNameBuf) - 1] = 0;
-            func_801793DC(0xD9, 100, 0x80, 0x80);
+            sfxPlay(0xD9, 100, 0x80, 0x80);
         }
     }
     if (gMenuReady != 0 && gPads[gPadPort].pressed[0] != 0 && gNameDone == 0) {
-        func_801793DC(0xD8, 100, 0x80, 0x80);
+        sfxPlay(0xD8, 100, 0x80, 0x80);
         if (gNameChars[gNameCursor] == '$') {
             if (strlen(gNameBuf) != 0) {
                 gNameBuf[strlen(gNameBuf) - 1] = 0;
@@ -472,7 +472,7 @@ s32 nameScrUpdate(MenuInput *arg0, State *arg1) {
     }
     if (arg0->code == 5) {
         if (gMenuNextState != 2) {
-            func_801793DC(0xD9, 100, 0x80, 0x80);
+            sfxPlay(0xD9, 100, 0x80, 0x80);
             gMenuNextState = 2;
             menuFadeClose();
             fgSwingLeaveInit(2);

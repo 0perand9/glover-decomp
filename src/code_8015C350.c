@@ -1259,7 +1259,7 @@ s32 actorWarpUpdate(Actor *arg0) {
             }
             arg0->pos.y += arg0->radius;
             arg0->prevPos = arg0->pos;
-            func_80178134(0x13E, &arg0->pos, 100, 0x80);
+            sfxPlayAt(0x13E, &arg0->pos, 100, 0x80);
             if (arg0 == &gPlayerActor) {
                 powerUpEnd(3);
             }
@@ -1990,7 +1990,7 @@ s32 actorTouchWarp(Actor *arg0, Surf *arg1) {
                 arg0->stats->warp = t;
                 arg0->stats->warpTimer = t->shrinkFrames;
             }
-            func_80178134(0x13D, &arg0->pos, 100, 0x80);
+            sfxPlayAt(0x13D, &arg0->pos, 100, 0x80);
             return 1;
         }
     }

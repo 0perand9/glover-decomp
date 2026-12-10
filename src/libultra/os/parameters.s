@@ -1,6 +1,7 @@
 /*
- * parameters.s's place in the link: one nop function and the nops padding
- * the object to its size. (The boot-area globals the SDK's parameters.s
+ * parameters.s's place in the link: as in the SDK, no code, only the
+ * object's 0x60 bytes of zero padding. (splat read the zeros as a nop
+ * function and named it func_801C6370; the SDK object has no symbol there.) (The boot-area globals the SDK's parameters.s
  * names at 0x80000300 are absolute addresses here: hardcoded_syms.txt.)
  *
  * libultra's assembly objects were assembly in the SDK and stay assembly
@@ -18,29 +19,4 @@
 
 .section .text, "ax"
 
-glabel func_801C6370
-    nop
-endlabel func_801C6370
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
+.space 0x60

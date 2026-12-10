@@ -196,8 +196,8 @@ extern s32   gStarFadeStepDown;
 /* __inline in src/code_8014A5C0.c, which also emits the out-of-line copy this
  * object calls. */
 void screenSprUnlink(ScreenSpr *node);
-void func_801C0A2C(s32 arg0, s32 arg1);
-s32  func_801C0B00(s32 arg0);
+void sndStopAll(s32 arg0, s32 arg1);
+s32  sndCountPlaying(s32 arg0);
 
 /* Defined further down this same object. */
 void freeLevel2(s32 arg0);
@@ -302,7 +302,7 @@ extern Camera gCamera;
  * sentinel.prev, which is src/code_801B7B40.c's own idiom. */
 
 
-void func_801C0C70(s32 arg0, s32 arg1);
+void sndSetVolume(s32 arg0, s32 arg1);
 
 extern s32 gErrorTick;
 extern u8  gErrorHoldOff;
@@ -404,7 +404,7 @@ extern char D_802846F8[];
 /* Called only from levelSelect here; both still ship as assembly
  * elsewhere, so the prototypes are the call sites' own shapes: two
  * immediates in $a0/$a1 (0x8011E8D0/E8D8) and no arguments. */
-void func_801C066C(s32 arg0, s32 arg1);
+void sndSetMasterVolume(s32 arg0, s32 arg1);
 
 void textQueueRemove(void *node);
 /* Required by outroSummary. screenFadeSet's fifth parameter is SIGNED:
@@ -430,7 +430,7 @@ s32  crcString(char *name);
 
 extern HiScore gHiScores[];
 
-/* The entered initials, D_801FA9A8[3], are code_80132940.c's and declared in
+/* The entered initials, gInitials[3], are code_80132940.c's and declared in
  * include/variables.h. */
 
 /* The prototype src/code_8014F510.c already established. */
@@ -582,7 +582,7 @@ void levelSetup(s32 level) {
     debugPrint(sprintf(gDebugBuf, "IMP:level:%d\n", level));
     actorUpdateRadius(&gPlayerActor);
     actorUpdateRadius(&gBall);
-    D_801EC7DA = 1000;
+    gViewFar = 1000;
     landLoad(level);
     if (level == 8) {
         for (i = gSaveSlots[gSaveSlotIndex].unk13 + 1; i < 8; i++) {
@@ -621,8 +621,8 @@ void freeScn(void) {
     ScreenSpr *b;
     ScreenSpr *bnext;
 
-    func_801C0A2C(3, 1);
-    while (func_801C0B00(3) != 0) {
+    sndStopAll(3, 1);
+    while (sndCountPlaying(3) != 0) {
     }
     stopDrawing("freescn");
     textQueueClear();
@@ -661,14 +661,14 @@ void freeScn(void) {
 void levelQuit(void) {
     gFog.r = gFog.g = gFog.b = 0;
     gGameState[0].fade = 300;
-    func_801C0A2C(1, 1);
-    while (func_801C0B00(1) != 0) {
+    sndStopAll(1, 1);
+    while (sndCountPlaying(1) != 0) {
     }
     freeLevel2(1);
 }
 
 /* What loadLevel resets and loads. D_801EC7A4, gMusicVolumeNow, gCamZoom,
- * gShowPadSprites, gPadSprites, D_802AA720/798/828 and D_801EC7A0 are declared as
+ * gShowPadSprites, gPadSprites, D_802AA720/798/828 and gViewFarSq are declared as
  * the files that own or share them do (code_80139D70.c, code_8010E0D0.c,
  * code_80162BE0.c, code_8014A5C0.c, code_801B7B40.c, code_801B4010.c). The
  * five bitmap handles are handed to texFind by address and typed like
@@ -685,9 +685,9 @@ extern Texture *gTexGlovePrint;
 extern Texture *gTexAiRipple;
 extern u8     D_801EF494[];
 extern u8     D_801EF894[];
-void func_8014A460(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void screenObjInit(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 s32  levelGetWorld(s8 level);
-void func_80179468(void *table);
+void cueTableSet(void *table);
 void levelSetup(s32 level);
 
 /* The lists freeLevel2 empties. Each is declared with the node type of
@@ -699,8 +699,8 @@ void levelSetup(s32 level);
  * (outroUpdate reads the first of records 0..8 and both of record 0). */
 
 extern s32    *D_8028DA38;
-extern Vec3f   D_801EC7B0;
-extern Vec3f   D_801EC7BC;
+extern Vec3f   gViewUpRest;
+extern Vec3f   gViewUp;
 extern ScreenSpr    D_80289320;
 extern ScreenSpr    D_8028F5A0;
 extern ScreenSpr    D_8028F618;
@@ -749,8 +749,8 @@ void freeLevel2(s32 arg0) {
     Puzzle *hnext;
     Footprint *c;
     Footprint *cnext;
-    NodeP *r;
-    NodeP *rnext;
+    AmbSnd *r;
+    AmbSnd *rnext;
     BlurTrail *q;
     BlurTrail *qnext;
     Tip *p;
@@ -790,44 +790,44 @@ void freeLevel2(s32 arg0) {
     gShowPadSprites = 0;
     gSfxVolumeNow = 0;
     gMusicVolumeNow = 0;
-    func_801C066C(2, 0);
-    func_801C066C(1, 0);
+    sndSetMasterVolume(2, 0);
+    sndSetMasterVolume(1, 0);
     for (i = 0; i < 2; i++) {
         if (gPlayer.sfx[i].handle != 0) {
-            func_80178704(&gPlayer.sfx[i]);
+            sfxSlotStop(&gPlayer.sfx[i]);
         }
         if (gBallState.sfx[i].handle != 0) {
-            func_80178704(&gBallState.sfx[i]);
+            sfxSlotStop(&gBallState.sfx[i]);
         }
     }
     stopDrawing("freelevel2");
-    D_801EC7D2 = 0;
-    D_801EC7B0.x = 0.0f;
-    D_801EC7B0.y = 1.0f;
-    D_801EC7B0.z = 0.0f;
-    D_801EC7BC.x = 0.0f;
-    D_801EC7BC.y = 1.0f;
-    D_801EC7BC.z = 0.0f;
+    gWorldFrozen = 0;
+    gViewUpRest.x = 0.0f;
+    gViewUpRest.y = 1.0f;
+    gViewUpRest.z = 0.0f;
+    gViewUp.x = 0.0f;
+    gViewUp.y = 1.0f;
+    gViewUp.z = 0.0f;
     for (i = 0; i < 4; i++) {
         jfree(&gBallHitMarks[i].stats);
         gBallState.hits = 0;
     }
     debrisFree();
-    D_801EC7E0 = 0x2D;
-    D_801EC7DE = 0x2D;
+    gViewFovTarget = 0x2D;
+    gViewFov = 0x2D;
     jfree(&D_801E76B0);
     gPalAnimTexCount = 0;
     gCamera.shotTimer = 0;
     if (gPlayer.otherGlove != 0) {
         playerRestoreGlove();
     }
-    if (D_801EC7F4 != 0) {
+    if (gFrameIndex != 0) {
         D_8028DA38 = &D_80284E98;
     } else {
         D_8028DA38 = &D_80289398;
     }
     powerUpEndAll();
-    func_80178E04();
+    ambSndStopAll();
     gPlayer.inputLock = 0;
     gGameState[0].cameoActive = 0;
     gScreenTick = 0;
@@ -875,10 +875,10 @@ void freeLevel2(s32 arg0) {
             jfree(&gNmes[i].ai.attack[j]);
         }
         if (gNmes[i].sfx[0].handle != 0) {
-            func_80178704(&gNmes[i].sfx[0]);
+            sfxSlotStop(&gNmes[i].sfx[0]);
         }
         if (gNmes[i].sfx[1].handle != 0) {
-            func_80178704(&gNmes[i].sfx[1]);
+            sfxSlotStop(&gNmes[i].sfx[1]);
         }
         nmeFreeModel(&gNmes[i].actor, gNmes[i].actor.kind);
         actorFree(&gNmes[i].actor);
@@ -905,10 +905,10 @@ void freeLevel2(s32 arg0) {
         cnext = c->prev;
         jfree(&c);
     }
-    for (r = D_802903C0.sentinel.prev; r != &D_802903C0.sentinel; r = rnext) {
+    for (r = gAmbSnds.sentinel.prev; r != &gAmbSnds.sentinel; r = rnext) {
         rnext = r->prev;
         if (r->slot.handle != 0) {
-            func_80178704(&r->slot);
+            sfxSlotStop(&r->slot);
         }
         jfree(&r);
     }
@@ -922,7 +922,7 @@ void freeLevel2(s32 arg0) {
     }
     for (o = gBuzzerList.sentinel.prev; o != &gBuzzerList.sentinel; o = onext) {
         if (o->sfx.handle != 0) {
-            func_80178704(&o->sfx);
+            sfxSlotStop(&o->sfx);
         }
         onext = o->prev;
         jfree(&o);
@@ -976,7 +976,7 @@ void freeLevel2(s32 arg0) {
     }
     for (n = gVentList.sentinel.prev; n != &gVentList.sentinel; n = nnext) {
         if (n->sfx.handle != 0) {
-            func_80178704(&n->sfx);
+            sfxSlotStop(&n->sfx);
         }
         nnext = n->prev;
         jfree(&n);
@@ -1026,7 +1026,7 @@ void freeLevel2(s32 arg0) {
 /* Loads a level: resets the per-level state, picks the texture and object
  * banks (the world's, from gWorlds, and the level's own, Level.objBank),
  * loads the HUD and effect bitmaps -- with the eleven controller-diagram
- * sprites when D_801EC7F0 is 2 -- builds the scene (loadCommonModels,
+ * sprites when gDemoMode is 2 -- builds the scene (loadCommonModels,
  * levelSetup), starts the level's music and sets the squared draw
  * distance.
  *
@@ -1036,7 +1036,7 @@ void freeLevel2(s32 arg0) {
  *    0x8011DDCC). With the test as `== 0x2C` it is a `bnel` and three words
  *    short (434/437 LCS).
  *  - the draw distance is a 46-way `switch (level)`, jtbl_80100FC0, with the
- *    squared D_801EC7DA under the case labels and 40000.0f as the default
+ *    squared gViewFar under the case labels and 40000.0f as the default
  *    (anything from 46 up takes the 40000.0f arm).
  *  - D_801F0124 is a `char *`: the byte at [10] is set to '1' plus
  *    nmeHubChickIndex()'s result, a digit in a file name.
@@ -1046,7 +1046,7 @@ void freeLevel2(s32 arg0) {
  * from 0x8011DDF0 is cse sharing the member's address along each path; every
  * access is written gGameState[0].level. */
 void loadLevel(s32 level) {
-    D_801EC7D2 = 0;
+    gWorldFrozen = 0;
     stopDrawing("loadlevel");
     D_801EC7A4 = 0;
     D_801E7468 = 0;
@@ -1056,31 +1056,31 @@ void loadLevel(s32 level) {
     gGameState[0].level = level;
     gCheatsOn &= 0xFFEFF87F;
     D_801F0124[10] = nmeHubChickIndex() + '1';
-    D_801EFC92 = 3;
+    gFrameInterval = 3;
     gSfxVolumeNow = 0;
     gMusicVolumeNow = 0;
     gCamZoom = 1;
-    func_801C066C(2, 0);
-    func_801C066C(1, 0);
+    sndSetMasterVolume(2, 0);
+    sndSetMasterVolume(1, 0);
     debugPrint(sprintf(gDebugBuf, "Loading Level: %s\n-----------------------------------------------\n", gLevels[level].name));
     gNmeCount = 0;
     nmeClearTypeCounts();
     texBankLoad(2);
     gShowPadSprites = 0;
-    if (D_801EC7F0 == 2) {
+    if (gDemoMode == 2) {
         gShowPadSprites = 1;
         texBankLoad(0x12);
-        func_8014A460(&gPadSprites[0], "padnobut1.bmp", 0x2E, 0xB6, 0, 1);
-        func_8014A460(&gPadSprites[1], "padnobut2.bmp", 0x5E, 0xB6, 0, 1);
-        func_8014A460(&gPadSprites[2], "a_button.bmp", 0x5C, 0xAB, 0, 1);
-        func_8014A460(&gPadSprites[3], "b_button.bmp", 0x55, 0xA4, 0, 1);
-        func_8014A460(&gPadSprites[4], "z_button.bmp", 0x46, 0xC8, 0, 1);
-        func_8014A460(&gPadSprites[5], "cu_button.bmp", 0x63, 0x98, 0, 1);
-        func_8014A460(&gPadSprites[6], "cd_button.bmp", 0x63, 0xA4, 0, 1);
-        func_8014A460(&gPadSprites[7], "cl_button.bmp", 0x5D, 0x9E, 0, 1);
-        func_8014A460(&gPadSprites[8], "cr_button.bmp", 0x69, 0x9E, 0, 1);
-        func_8014A460(&gPadSprites[9], "stick.bmp", 0xA0, 0x96, 0, 1);
-        func_8014A460(&gPadSprites[10], "r_button.bmp", 0x67, 0x8E, 0, 1);
+        screenObjInit(&gPadSprites[0], "padnobut1.bmp", 0x2E, 0xB6, 0, 1);
+        screenObjInit(&gPadSprites[1], "padnobut2.bmp", 0x5E, 0xB6, 0, 1);
+        screenObjInit(&gPadSprites[2], "a_button.bmp", 0x5C, 0xAB, 0, 1);
+        screenObjInit(&gPadSprites[3], "b_button.bmp", 0x55, 0xA4, 0, 1);
+        screenObjInit(&gPadSprites[4], "z_button.bmp", 0x46, 0xC8, 0, 1);
+        screenObjInit(&gPadSprites[5], "cu_button.bmp", 0x63, 0x98, 0, 1);
+        screenObjInit(&gPadSprites[6], "cd_button.bmp", 0x63, 0xA4, 0, 1);
+        screenObjInit(&gPadSprites[7], "cl_button.bmp", 0x5D, 0x9E, 0, 1);
+        screenObjInit(&gPadSprites[8], "cr_button.bmp", 0x69, 0x9E, 0, 1);
+        screenObjInit(&gPadSprites[9], "stick.bmp", 0xA0, 0x96, 0, 1);
+        screenObjInit(&gPadSprites[10], "r_button.bmp", 0x67, 0x8E, 0, 1);
     }
     texFind(&gTexShadow, crcString("newshadow.bmp"), 1);
     texFind(&gTexAiRipple, crcString("ai_ripple.bmp"), 1);
@@ -1089,8 +1089,8 @@ void loadLevel(s32 level) {
     texFind(&gTipSprites[0], crcString("mrtip.bmp"), 1);
     texFind(&gTipSprites[1], crcString("mrtip2.bmp"), 1);
     texFind(&gTexGlovePrint, crcString("gloveprnt.bmp"), 1);
-    func_8014A460(&D_802AA720, "mrtip.bmp", 0, 0, 0, 1);
-    func_8014A460(&D_802AA828, "tippane.bmp", 0, 0, 0, 1);
+    screenObjInit(&D_802AA720, "mrtip.bmp", 0, 0, 0, 1);
+    screenObjInit(&D_802AA828, "tippane.bmp", 0, 0, 0, 1);
     gGameState[0].world = levelGetWorld(gGameState[0].level);
     if (gGameState[0].level < 0x2E) {
         if (gGameState[0].level == 0x2A) {
@@ -1103,10 +1103,10 @@ void loadLevel(s32 level) {
         objBankLoad(gWorlds[gGameState[0].world].objBank);
     } else {
         if (gGameState[0].level == 0x2E) {
-            func_80179468(D_801EF494);
+            cueTableSet(D_801EF494);
         }
         if (gGameState[0].level == 0x2F) {
-            func_80179468(D_801EF894);
+            cueTableSet(D_801EF894);
         }
         texBankLoad(0xB);
     }
@@ -1127,14 +1127,14 @@ void loadLevel(s32 level) {
     objBankLoad(gLevels[gGameState[0].level].objBank);
     loadCommonModels();
     levelSetup(level);
-    D_801EC7CC = 0;
+    gGfxFrameCount = 0;
     if (gGameState[0].level == 0x2A) {
-        func_80177A14(gLevels[gWorlds[gGameState[0].world].levels[0]].song);
-    } else if (D_801EC7F0 != 2 || gGameState[0].level == 0x27) {
+        musicPlay(gLevels[gWorlds[gGameState[0].world].levels[0]].song);
+    } else if (gDemoMode != 2 || gGameState[0].level == 0x27) {
         if (gGameState[0].mode == 0xF) {
-            func_80177A14(0x19);
+            musicPlay(0x19);
         } else {
-            func_80177A14(gLevels[level].song);
+            musicPlay(gLevels[level].song);
         }
     }
     switch (level) {
@@ -1146,10 +1146,10 @@ void loadLevel(s32 level) {
     case 33: case 34:
     case 38:
     case 40: case 41: case 42: case 43: case 44: case 45:
-        D_801EC7A0 = D_801EC7DA * D_801EC7DA;
+        gViewFarSq = gViewFar * gViewFar;
         break;
     default:
-        D_801EC7A0 = 40000.0f;
+        gViewFarSq = 40000.0f;
         break;
     }
     gPads[gPadPort].sincePressed[2] = 99999;
@@ -1251,8 +1251,8 @@ void titleScn(void) {
             gModeFrames = 0;
             gFog.r = gFog.g = gFog.b = 0;
             gGameState[0].fade = 300;
-            func_801C0A2C(1, 1);
-            while (func_801C0B00(1) != 0) {
+            sndStopAll(1, 1);
+            while (sndCountPlaying(1) != 0) {
             }
             freeLevel2(1);
             gameInitFromSlot();
@@ -1265,8 +1265,8 @@ void titleScn(void) {
             gModeFrames = 0;
             gFog.r = gFog.g = gFog.b = 0;
             gGameState[0].fade = 300;
-            func_801C0A2C(1, 1);
-            while (func_801C0B00(1) != 0) {
+            sndStopAll(1, 1);
+            while (sndCountPlaying(1) != 0) {
             }
             freeLevel2(1);
             gameInitNew();
@@ -1439,9 +1439,9 @@ void levelSelect(void) {
             gLevelSelectCursor++;
         }
     }
-    func_801C066C(2, 20000);                            /* 0x8011E8D4 */
+    sndSetMasterVolume(2, 20000);                            /* 0x8011E8D4 */
     if (gPads[gPadPort].pressed[2] != 0) {            /* 0x8011E900 */
-        func_80177A14(gLevels[gLevelSelectCursor].song);    /* 0x8011E92C */
+        musicPlay(gLevels[gLevelSelectCursor].song);    /* 0x8011E92C */
     }
     menuFadeUpdate();
     gLevelSelectCursor = gLevelSelectCount - 1 > (gLevelSelectCursor > 0 ? gLevelSelectCursor : 0)
@@ -1461,8 +1461,8 @@ void levelSelect(void) {
         gModeFrames = 0;
         gFog.r = gFog.g = gFog.b = 0;
         gGameState[0].fade = 300;
-        func_801C0A2C(1, 1);
-        while (func_801C0B00(1) != 0) {                 /* 0x8011EA28 */
+        sndStopAll(1, 1);
+        while (sndCountPlaying(1) != 0) {                 /* 0x8011EA28 */
         }
         freeLevel2(1);
         gameInitNew();
@@ -1648,14 +1648,14 @@ void timeTrial(void) {
     } else if (gTimeTrialPrompt == 0) {
         if (gPads[gPadPort].stickY >= 51) {
             if (gTimeTrialCursor > 0) {
-                func_801793DC(0xD4, 100, 0x80, 0x80);
+                sfxPlay(0xD4, 100, 0x80, 0x80);
                 gTimeTrialCursor--;
             }
             gTimeTrialRepeat = 3;
         }
         if (gPads[gPadPort].stickY < -50) {
             if (gTimeTrialCursor < gTimeTrialCount - 1) {
-                func_801793DC(0xD4, 100, 0x80, 0x80);
+                sfxPlay(0xD4, 100, 0x80, 0x80);
                 gTimeTrialCursor++;
             }
             gTimeTrialRepeat = 3;
@@ -1668,10 +1668,10 @@ void timeTrial(void) {
     if (gTimeTrialRepeat == 0) {
         if (gPads[gPadPort].pressed[2] != 0 && gTimeTrialCount != 0) {
             if (gTimeTrialPrompt == 0) {
-                func_801793DC(0xD8, 100, 0x80, 0x80);
+                sfxPlay(0xD8, 100, 0x80, 0x80);
                 gTimeTrialPrompt = 1;
             } else {
-                func_801793DC(0xD8, 100, 0x80, 0x80);
+                sfxPlay(0xD8, 100, 0x80, 0x80);
                 gBestTimes[gLevels[sTimeTrialLevels[gTimeTrialCursor]].progressIndex] =
                     ((LevelBest *)gBestTimesDefault)[gLevels[sTimeTrialLevels[gTimeTrialCursor]].progressIndex];
                 gTimeTrialChanged = 1;
@@ -1679,17 +1679,17 @@ void timeTrial(void) {
             }
         }
         if (gPads[gPadPort].pressed[0] != 0 && gTimeTrialCount != 0) {
-            func_801793DC(0xD8, 100, 0x80, 0x80);
-            D_801EC7D2 = 1;
+            sfxPlay(0xD8, 100, 0x80, 0x80);
+            gWorldFrozen = 1;
             screenFadeOut();
             gTimeTrialRepeat = 200;
         } else if (gPads[gPadPort].pressed[1] != 0 ||
                    (gPads[gPadPort].pressed[0] != 0 && gTimeTrialCount == 0)) {
-            func_801793DC(0xD9, 100, 0x80, 0x80);
+            sfxPlay(0xD9, 100, 0x80, 0x80);
             if (gTimeTrialPrompt != 0) {
                 gTimeTrialPrompt = 0;
             } else {
-                D_801EC7D2 = 1;
+                gWorldFrozen = 1;
                 screenFadeOut();
                 gTimeTrialRepeat = -200;
             }
@@ -1704,8 +1704,8 @@ void timeTrial(void) {
         gModeFrames = 0;
         gFog.r = gFog.g = gFog.b = 0;
         gGameState[0].fade = 300;
-        func_801C0A2C(1, 1);
-        while (func_801C0B00(1) != 0) {
+        sndStopAll(1, 1);
+        while (sndCountPlaying(1) != 0) {
         }
         freeLevel2(1);
         if (gTimeTrialChanged != 0) {
@@ -1833,9 +1833,9 @@ void gameInitFromSlot(void) {
     gPlayerStats[0] = gSaveSlots[gSaveSlotIndex].unk0C;
     gCamera.follow = &gPlayerActor.pos;
     gCamera.wantDist = 180.0f;
-    D_801FA9A8[0] = gSaveSlots[gSaveSlotIndex].unk00;
-    D_801FA9A8[1] = gSaveSlots[gSaveSlotIndex].unk01;
-    D_801FA9A8[2] = gSaveSlots[gSaveSlotIndex].unk02;
+    gInitials[0] = gSaveSlots[gSaveSlotIndex].unk00;
+    gInitials[1] = gSaveSlots[gSaveSlotIndex].unk01;
+    gInitials[2] = gSaveSlots[gSaveSlotIndex].unk02;
 }
 
 /* Resets two per-level counters. `__inline`, not static, on the same
@@ -1877,7 +1877,7 @@ __inline void initLevelSystems(void) {
     blurListInit();
     buzzerListInit();
     tipListInit();
-    func_801779F0();
+    ambSndInit();
     backdropListInit();
 }
 
@@ -1902,7 +1902,7 @@ void initLevelSystemsKeepBackdrops(void) {
     blurListInit();
     buzzerListInit();
     tipListInit();
-    func_801779F0();
+    ambSndInit();
 }
 
 /* 0x5C is the sprite's own tile pointer -- ScreenSpr's Sprite sits at 0x28 and its
@@ -1935,7 +1935,7 @@ s32  bonusLevelOpen(void);
  * entries -- and the game mode (4 for a level, 5 for the levels from 0x2E).
  *
  * What the ROM decided:
- *  - D_801EF484 is assigned the value of the `||` chain itself. As an
+ *  - gSfxReverb is assigned the value of the `||` chain itself. As an
  *    if/else storing 1 and 0 the function is three words long (718/724 LCS);
  *    the ROM zeroes $a1 in the first test's slot and stores it once
  *    (0x801203A0, 0x801203D8).
@@ -1956,7 +1956,7 @@ void stNewLevel(s32 level) {
     s32 i;
 
     if (level == 0x27) {
-        D_801EC7F0 = 2;
+        gDemoMode = 2;
     }
     gOftcCount = 0;
     if (gSaveSlots[gSaveSlotIndex].unk11 == 0) {
@@ -1979,16 +1979,16 @@ void stNewLevel(s32 level) {
     gCamera.follow = &gPlayerActor.pos;
     D_80201004 = 0;
     gModeFrames = 0;
-    D_801EC7CC = 0;
+    gGfxFrameCount = 0;
     gGravity = 1.2f;
     stopDrawing("stnewlevel");
     textQueueClear();
     initLevelSystems();
-    D_801EF480 = gLevels[level].sfxRange;
-    if (D_801EC7F0 == 1) {
+    gSfxRange = gLevels[level].sfxRange;
+    if (gDemoMode == 1) {
         gDemoRecord = jalloc(0x2800, 0, "reckey");
         gDemoCursor = gDemoRecord + 2;
-    } else if (D_801EC7F0 == 2) {
+    } else if (gDemoMode == 2) {
         gDemoRecord = (s16 *)loadRecord(level);
     }
     func_8011C870();
@@ -2010,17 +2010,17 @@ void stNewLevel(s32 level) {
     gGameState[0].exitFlags &= ~3;
     debrisInit();
     gWeather.unk04 = 0;
-    func_8014A460(&D_8028F5A0, "health01.bmp", 0x28, 0xD2, 1, 0);
-    func_8014A460(&D_8028F618, "health02.bmp", 0x28, 0xD2, 1, 0);
-    D_801EF484 = (gGameState[0].level == 0x18 || gGameState[0].level == 8 || gGameState[0].level == 0x1D ||
+    screenObjInit(&D_8028F5A0, "health01.bmp", 0x28, 0xD2, 1, 0);
+    screenObjInit(&D_8028F618, "health02.bmp", 0x28, 0xD2, 1, 0);
+    gSfxReverb = (gGameState[0].level == 0x18 || gGameState[0].level == 8 || gGameState[0].level == 0x1D ||
                   gGameState[0].level == 9 || gGameState[0].level == 0x2A);
     if (gGameState[0].level == 0x28 || gGameState[0].level == 0xD || gGameState[0].level == 0x12 ||
         gGameState[0].level == 0x17 || gGameState[0].level == 0x1C) {
-        func_8014A460(&D_8028DA40[0], "hitbar2.bmp", 0x78, 0x20, 1, 1);
-        func_8014A460(&D_8028DA40[1], "hitbar2.bmp", 0x78, 0x20, 1, 1);
-        func_8014A460(&D_8028DA40[2], "hitbar2.bmp", 0x78, 0x20, 1, 1);
-        func_8014A460(&D_8028DA40[3], "hitbar2.bmp", 0x78, 0x20, 1, 1);
-        func_8014A460(&D_8028DA40[4], "hitbar2.bmp", 0x78, 0x20, 1, 1);
+        screenObjInit(&D_8028DA40[0], "hitbar2.bmp", 0x78, 0x20, 1, 1);
+        screenObjInit(&D_8028DA40[1], "hitbar2.bmp", 0x78, 0x20, 1, 1);
+        screenObjInit(&D_8028DA40[2], "hitbar2.bmp", 0x78, 0x20, 1, 1);
+        screenObjInit(&D_8028DA40[3], "hitbar2.bmp", 0x78, 0x20, 1, 1);
+        screenObjInit(&D_8028DA40[4], "hitbar2.bmp", 0x78, 0x20, 1, 1);
         switch (gGameState[0].level) {
         case 0xD:
             D_8028DA40[4].r = D_8028DA40[3].r = D_8028DA40[2].r = 0x56;
@@ -2068,12 +2068,12 @@ void stNewLevel(s32 level) {
         }
     } else {
         for (i = 0; i < 4; i++) {
-            func_8014A460(&D_8028F3D0[i], "testube.bmp", (i % 2) * 0x104 + 0x22, (i / 2) * 0x50 + 0x50, 1, 1);
+            screenObjInit(&D_8028F3D0[i], "testube.bmp", (i % 2) * 0x104 + 0x22, (i / 2) * 0x50 + 0x50, 1, 1);
             D_8028F3D0[i].a = 0xB4;
         }
     }
-    func_8014A460(&D_8028F708, "numlives01.bmp", 0x10E, 0xD2, 1, 0);
-    func_8014A460(&D_80289320, "acard0001.bmp", 0x23, 0x1B, 5, 0);
+    screenObjInit(&D_8028F708, "numlives01.bmp", 0x10E, 0xD2, 1, 0);
+    screenObjInit(&D_80289320, "acard0001.bmp", 0x23, 0x1B, 5, 0);
     D_80289320.frames = D_801F1BE4;
     for (i = 0; i < 9; i++) {
         gHudMeters[i].target = 0x400;
@@ -2086,12 +2086,12 @@ void stNewLevel(s32 level) {
     if (gGameState[0].mode != 0xD) {
         if (gGameState[0].level < 0x2E) {
             gGameState[0].mode = 4;
-            D_801EC7E0 = 0x2D;
-            D_801EC7DE = 0x2D;
+            gViewFovTarget = 0x2D;
+            gViewFov = 0x2D;
         } else {
             gGameState[0].mode = 5;
-            D_801EC7E0 = 0x23;
-            D_801EC7DE = 0x23;
+            gViewFovTarget = 0x23;
+            gViewFov = 0x23;
         }
     }
     if (gGameState[0].level == 0x19 || gGameState[0].level == 0x1C) {
@@ -2099,7 +2099,7 @@ void stNewLevel(s32 level) {
     }
     if (gGameState[0].level == 0x1E || gGameState[0].level == 0x20) {
         weatherSet(2, 0x40, 5, 0x78, 0x50, 0x3C, -8, -0x1E, 7, -1);
-        func_80178A58(0xF6, 0x46, 0x80);
+        ambSndAdd(0xF6, 0x46, 0x80);
     }
     gSaveSlots[gSaveSlotIndex].unk14 |= 1 << gLevels[level].progressIndex;
     screenFadeIn();
@@ -2181,7 +2181,7 @@ extern u8     gEolHoldOff;
 extern s16    gEolHoldTimer;
 extern s32    gEolAllGaribs;
 extern s32    gEolPrevBest;
-void func_8014A50C(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void scoreAdd(s32 arg0);
 void backdropLink(Backdrop *node);
 s32  levelEndSave(void);
@@ -2246,14 +2246,14 @@ void eolScn(void) {
     if (gEolTick == 0) {
         gEolPrevBest = gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].score;
         gEolAllGaribs = levelEndSave();
-        D_801EFC92 = 2;
+        gFrameInterval = 2;
         gEolHoldTimer = -1;
         gGameState[0].fade = 300;
         gFog.r = 0;
         gFog.b = 0;
         gFog.g = 0;
         gFog.enable = 0;
-        D_801EC7DA = 1000;
+        gViewFar = 1000;
         D_802978E8.unk00.x = 5000.0f;
         if (gGameState[0].world < 4) {
             texBankLoad(1);
@@ -2269,9 +2269,9 @@ void eolScn(void) {
         bg->unk58 = 0x400;
         bg->unk5A = 0x400;
         pclInit();
-        func_8014A50C(&D_801F92F8, "eolcl01.bmp", gEolSlideX[0] - 210, 0x3C, 2, 1);
-        func_8014A50C(&D_801F9280, "trop0001.bmp", gEolSlideX[2] + 210, 0x6E, 2, 1);
-        func_8014A50C(&D_801F94D0, "eolgb01.bmp", gEolSlideX[4] - 210, 0xA0, 2, 1);
+        screenObjAdd(&D_801F92F8, "eolcl01.bmp", gEolSlideX[0] - 210, 0x3C, 2, 1);
+        screenObjAdd(&D_801F9280, "trop0001.bmp", gEolSlideX[2] + 210, 0x6E, 2, 1);
+        screenObjAdd(&D_801F94D0, "eolgb01.bmp", gEolSlideX[4] - 210, 0xA0, 2, 1);
         D_801F94D0.frames = D_801F1CE4[0];
         D_801F92F8.frames = D_801F1CE4[1];
         D_801F9280.frames = D_801F1CE4[2];
@@ -2332,7 +2332,7 @@ void eolScn(void) {
         D_801F9548.scaleY = 0x2000;
         D_801F9548.a = 0;
         debrisInit();
-        func_80177A14(0x3B);
+        musicPlay(0x3B);
         gGameState[0].exitFlags &= ~1;
         startDrawing("eolscn");
     }
@@ -2415,7 +2415,7 @@ void eolScn(void) {
         if (gPlayerStats[1] != 0) {
             if (gEolTick & 1) {
                 gPlayerStats[1]--;
-                func_801793DC(0x8C, 100, 0x80, 0x80);
+                sfxPlay(0x8C, 100, 0x80, 0x80);
                 scoreAdd(10);
             }
         }
@@ -2458,11 +2458,11 @@ void eolScn(void) {
         gEolHoldTimer = -1;
         gEolHoldOff = 200;
         screenFadeOut();
-        D_801EC7D2 = 1;
+        gWorldFrozen = 1;
     }
     if (screenFadeIsOut() != 0) {
         gEolHoldOff = 0;
-        D_801EFC92 = 3;
+        gFrameInterval = 3;
         screenSprUnlink(&D_801F94D0);
         screenSprUnlink(&D_801F92F8);
         screenSprUnlink(&D_801F9280);
@@ -2620,15 +2620,15 @@ void eowScn(void) {
         animPlay(gFgObjs[2], 0, 1, 1, 0.8f);
         gFgObjs[2]->scale.x = 2.0f;
         gFgObjs[2]->scale.y = 1.5f;
-        D_801EC7DA = 10000;
+        gViewFar = 10000;
         lightSet(&gEowLight, 0xFF, 0x82, 0xFF, 0xFF, 0x82, 0xFF, 4.0f, 1.0f, 0.0f);
         gEowLight.next = NULL;
         lightAdd(&gEowLight);
         lightsSetAmbient(&gLights, 100, 0x50, 0x50);
         fadeSetRgb(0, 0, 0);
         debrisInit();
-        func_80177A14(0x3B);
-        D_801EFC92 = 2;
+        musicPlay(0x3B);
+        gFrameInterval = 2;
         gGameState[0].exitFlags &= ~1;
         screenFadeIn();
         startDrawing("eowscn");
@@ -2709,15 +2709,15 @@ void eowScn(void) {
     if (gEowHoldOff == 0 && gEowTick > 500) {
         gEowHoldOff = 200;
         screenFadeOut();
-        D_801EC7D2 = 1;
+        gWorldFrozen = 1;
     }
     if (gEowHoldOff == 0 && padABStartPressed(gPadPort) != 0) {
         gEowHoldOff = 200;
         screenFadeOut();
-        D_801EC7D2 = 1;
+        gWorldFrozen = 1;
     }
     if (screenFadeIsOut() != 0) {
-        D_801EFC92 = 3;
+        gFrameInterval = 3;
         fgObjsFree();
         freeScn();
         stNewLevel(gGameState[0].level);
@@ -2741,8 +2741,8 @@ void errorScn(void) {
         textQueueClear();
         gFog.r = gFog.g = gFog.b = 0;
         gGameState[0].fade = 300;
-        func_801C0A2C(1, 1);
-        while (func_801C0B00(1) != 0) {
+        sndStopAll(1, 1);
+        while (sndCountPlaying(1) != 0) {
         }
         freeLevel2(1);
         screenFadeIn();
@@ -2763,8 +2763,8 @@ void errorScn(void) {
         gErrorTick = 0;
         gFog.r = gFog.g = gFog.b = 0;
         gGameState[0].fade = 300;
-        func_801C0A2C(1, 1);
-        while (func_801C0B00(1) != 0) {
+        sndStopAll(1, 1);
+        while (sndCountPlaying(1) != 0) {
         }
         freeLevel2(1);
         gErrorHoldOff = 0;
@@ -2888,8 +2888,8 @@ void outroSummary(void) {
         gOutroSummaryHoldOff = 0;
         gFog.r = gFog.g = gFog.b = 0;
         gGameState[0].fade = 300;
-        func_801C0A2C(1, 1);
-        while (func_801C0B00(1) != 0) {
+        sndStopAll(1, 1);
+        while (sndCountPlaying(1) != 0) {
         }
         freeLevel2(1);
         freeScn();
@@ -2949,7 +2949,7 @@ void levelTransition(void) {
     if (gGameState[0].mode < 4 || gGameState[0].mode > 5) {
         return;
     }
-    if (D_801EC7D2 == 0) {
+    if (gWorldFrozen == 0) {
         if (gExitDelay != 0) {
             if (--gExitDelay == 0) {
                 levelExitRequest(gGameState[0].exitReason, 1, 1);
@@ -2964,8 +2964,8 @@ void levelTransition(void) {
                     gBall.vel.y = 9.0f;
                 }
                 if (nmeAnimPassed(1177.0f, &gPlayerActor) != 0) {
-                    func_80177A14(gGameState[0].world * 4 + 0x20 + randInt(2));
-                    func_80178134(0xA5, &gPlayerActor.pos, 100, 0x8C);
+                    musicPlay(gGameState[0].world * 4 + 0x20 + randInt(2));
+                    sfxPlayAt(0xA5, &gPlayerActor.pos, 100, 0x8C);
                     pclBurst(&gBall.pos, 5, 0x13);
                     gBall.alpha = 0;
                     func_801B13CC();
@@ -2976,7 +2976,7 @@ void levelTransition(void) {
                     VSCALE(&gPlayerActor.scale, 0.8);
                 }
             }
-            if (D_801EC7D2 == 0 && (gPlayerActor.anim->ended == 4 || --gExitWalkTimer == 0 ||
+            if (gWorldFrozen == 0 && (gPlayerActor.anim->ended == 4 || --gExitWalkTimer == 0 ||
                                     (gContPads[gPadPort].button & 0x8000))) {
                 levelExitRequest(gGameState[0].exitReason, 1, 1);
             }
@@ -2987,10 +2987,10 @@ void levelTransition(void) {
                 gPlayerActor.stats->state = 3;
             }
             if (--gWarpTimer == 40) {
-                func_80178134(0x14E, &gPlayerActor.pos, 100, 0x9B);
+                sfxPlayAt(0x14E, &gPlayerActor.pos, 100, 0x9B);
             }
             if (gWarpTimer == 20) {
-                func_80178134(0x14E, &gPlayerActor.pos, 100, 0xB4);
+                sfxPlayAt(0x14E, &gPlayerActor.pos, 100, 0xB4);
             }
             if (gWarpTimer == 0) {
                 levelExitRequest(3, 0, 1);
@@ -3003,14 +3003,14 @@ void levelTransition(void) {
         caveUpdate();
     } else if (gGameState[0].level == 0x2F) {
         outroUpdate();
-        func_80179524();
+        cueUpdate();
     } else if (gGameState[0].level == 0x2E) {
         introUpdate();
-        func_80179524();
+        cueUpdate();
     }
     if (screenFadeIsOut() != 0 && (gGameState[0].exitFlags & 1)) {
-        if (D_801EC7F0 == 1) {
-            func_8010D5FC(D_801FAA18);
+        if (gDemoMode == 1) {
+            PCclose(D_801FAA18);
         }
         if (D_80000300 == 0) {
             gLevelTime = (f32)gPlayerStats[4] / 16.666666666666668;
@@ -3019,8 +3019,8 @@ void levelTransition(void) {
         }
         gFog.r = gFog.g = gFog.b = 0;
         gGameState[0].fade = 300;
-        func_801C0A2C(1, 1);
-        while (func_801C0B00(1) != 0) {
+        sndStopAll(1, 1);
+        while (sndCountPlaying(1) != 0) {
         }
         freeLevel2(1);
         switch (gGameState[0].exitReason) {
@@ -3071,7 +3071,7 @@ void levelTransition(void) {
             break;
         case 2:
             if (gGameState[0].level == 0x26) {
-                D_801EC7F0 = 2;
+                gDemoMode = 2;
             }
             gSavedBallLevel = -1;
             gGameState[0].mode = 8;
@@ -3251,7 +3251,7 @@ void levelTransition(void) {
                 gMenuStep = 0;
                 gModeFrames = 0;
                 gScreenTick = 0;
-                func_80177A14(0x19);
+                musicPlay(0x19);
             } else {
                 initLevelSystems();
                 gGameState[0].mode = 0xF;
@@ -3343,8 +3343,8 @@ void levelExitObjUpdate(Plat *o) {
                 gCamera.glideTo = gCamEye.pos;
                 gWarpTimer = 60;
                 o->path->wait = 30;
-                func_80178134(randInt(4) + 0x10D, &gPlayerActor.pos, 100, 0x80);
-                func_80178134(0x14E, &gPlayerActor.pos, 100, 0x82);
+                sfxPlayAt(randInt(4) + 0x10D, &gPlayerActor.pos, 100, 0x80);
+                sfxPlayAt(0x14E, &gPlayerActor.pos, 100, 0x82);
                 gGameState[0].exitObj = o;
             }
         }
@@ -3355,7 +3355,7 @@ void levelExitObjUpdate(Plat *o) {
             if (gGameState[0].level == 0xC || gGameState[0].level == 0xF) {
                 if (gExitDelay == 0) {
                     gExitDelay = 50;
-                    func_80177A14(gGameState[0].world * 4 + 0x20 + randInt(2));
+                    musicPlay(gGameState[0].world * 4 + 0x20 + randInt(2));
                     gGameState[0].exitReason = o->unk18;
                 }
             } else {
@@ -3370,7 +3370,7 @@ void levelExitObjUpdate(Plat *o) {
             if ((o->unk18 == 1 || gGameState[0].level == 9) && gGameState[0].level != 0x26 &&
                 gGameState[0].level != 0xC && gGameState[0].level != 0xF) {
                 if (gGameState[0].level != 9 || func_8015C4C8() != 0 || gBall.owner == &gPlayerActor) {
-                    func_80178134(randInt(4) + 0x10D, &gPlayerActor.pos, 100, 0x80);
+                    sfxPlayAt(randInt(4) + 0x10D, &gPlayerActor.pos, 100, 0x80);
                     gExitWalkTimer = 10000;
                     powerUpEnd(4);
                     gGameState[0].exitObj = o;
@@ -3541,7 +3541,7 @@ void gameOverUpdate(void) {
     if (gGameState[0].level == 40) {
         if (gGameOverTick == 1) {
             fgObjsFree();
-            D_801EC7D2 = 0;
+            gWorldFrozen = 0;
             cameoStart(2);
             gPlayerActor.alpha = 100;
             D_80299960 = 200;
@@ -3564,7 +3564,7 @@ void gameOverUpdate(void) {
         }
     }
     if (gGameOverTick == 1) {
-        func_80177A14(gGameState[0].world * 4 + 30 + randInt(2));
+        musicPlay(gGameState[0].world * 4 + 30 + randInt(2));
         textSetFont(0);
         D_801F8414[0] = (TextEntry *)textPrint(160, -32, 0xFF, 0xFF, 0xFF, 0xFF,
                                       1.0f, 1.0f, 0, D_801EAB54[gGameState[0].language], 1);
@@ -3604,11 +3604,11 @@ void gameOverUpdate(void) {
     if (screenFadeIsOut() != 0) {
         gGameOverTick = 0;
         gGameOverHoldOff = 0;
-        D_801EC7D2 = 0;
+        gWorldFrozen = 0;
         gFog.r = gFog.g = gFog.b = 0;
         gGameState[0].fade = 300;
-        func_801C0A2C(1, 1);
-        while (func_801C0B00(1) != 0) {
+        sndStopAll(1, 1);
+        while (sndCountPlaying(1) != 0) {
         }
         freeLevel2(1);
         freeScn();
@@ -3730,7 +3730,7 @@ void caveUpdate(void) {
         gPlayerStats[17] = 2;
     }
     if (D_801F842C.handle != 0) {
-        func_80178760(&D_801F842C);
+        sfxSlotUpdate(&D_801F842C);
     }
     if (gModeFrames == 1) {
         gCavePlatsUp = gSaveSlots[gSaveSlotIndex].unk13;
@@ -3762,9 +3762,9 @@ void caveUpdate(void) {
                         sp28.z = 0.0f;
                         vec3RotateY(&sp28, &sp28, platFind(10)->spin->angle.y);
                         if (D_801F842C.handle == 0) {
-                            func_801785E0(&D_801F842C, 0x3C, 100, &D_801ED3C4, 0x80);
+                            sfxSlotStart(&D_801F842C, 0x3C, 100, &D_801ED3C4, 0x80);
                         } else {
-                            D_801F842C.unk04 = 100;
+                            D_801F842C.level = 100;
                         }
                         r = randInt(0xA0) + 0x28;
                         g = randInt(0x78) + 0xC3;
@@ -3787,9 +3787,9 @@ void caveUpdate(void) {
                         sp38.z = platFind(10)->act.pos.z - sp28.z;
                         ribbonQueue(&sp38, &gBall.pos, r, g, b, 8, 1, 6, 0.5f, 1.0f);
                     } else if (D_801F842C.handle != 0) {
-                        D_801F842C.unk04 -= 5;
-                        if (D_801F842C.unk04 <= 0) {
-                            func_80178704(&D_801F842C);
+                        D_801F842C.level -= 5;
+                        if (D_801F842C.level <= 0) {
+                            sfxSlotStop(&D_801F842C);
                         }
                     }
                     vecXZCopy(&sp28, &platFind(gSaveSlots[gSaveSlotIndex].unk12)->act.pos);
@@ -3805,14 +3805,14 @@ void caveUpdate(void) {
                     } else {
                         gGameState[0].caveStep++;
                         if (gGameState[0].caveStep == 2) {
-                            func_80178134(randInt(4) + 0x10D, &gPlayerActor.pos, 100, 0x80);
+                            sfxPlayAt(randInt(4) + 0x10D, &gPlayerActor.pos, 100, 0x80);
                             animPlay(&gPlayerActor, 0x17, 0, 0, 0);
                             gPlayerActor.targetRot.y = angleWrap(gCamEye.rot.y - 1.570796327);
                             gPlayerActor.stats->state = 0x29;
                             gPlayer.stateLock = 0x3FF;
                             playerLockInput(20);
                             gBall.pos = sp28;
-                            func_80178134(0x61, &gBall.pos, 100, 0x80);
+                            sfxPlayAt(0x61, &gBall.pos, 100, 0x80);
                             powerUpStart(0xC, 2);
                             screenFadeSet(0, 0xC8, 0, 0x118, -30);
                             gBall.flags &= ~0x19;
@@ -3840,9 +3840,9 @@ void caveUpdate(void) {
             }
         }
     } else if (D_801F842C.handle != 0) {
-        D_801F842C.unk04 -= 5;
-        if (D_801F842C.unk04 <= 0) {
-            func_80178704(&D_801F842C);
+        D_801F842C.level -= 5;
+        if (D_801F842C.level <= 0) {
+            sfxSlotStop(&D_801F842C);
         }
     }
 }
@@ -3947,23 +3947,23 @@ void pauseMenuUpdate(void) {
     s16 y;
     u8 alpha;
 
-    if (D_801EC7D2 != 0 || (gGameState[0].exitFlags & 1)) {
+    if (gWorldFrozen != 0 || (gGameState[0].exitFlags & 1)) {
         if (gTimeUpTimer == 0 && gTipOpen == 0 && gGameOverTick == 0 &&
             (gSaveSlots[gSaveSlotIndex].unk11 != 2 || gClock != 0)) {
             gMusicVolumeNow *= 0.9;
         }
         gSfxVolumeNow *= 0.9;
-        func_801C066C(2, gMusicVolumeNow);
+        sndSetMasterVolume(2, gMusicVolumeNow);
         sfxApplyVolume();
     } else {
         t1 = gSfxVolume * 0x7FFF / 160;
         t2 = gMusicVolume * 0x7FFF / 160;
         gSfxVolumeNow += (t1 - gSfxVolumeNow) * 0.1;
         gMusicVolumeNow += (t2 - gMusicVolumeNow) * 0.1;
-        func_801C066C(2, gMusicVolumeNow);
-        func_801C066C(1, gSfxVolumeNow);
+        sndSetMasterVolume(2, gMusicVolumeNow);
+        sndSetMasterVolume(1, gSfxVolumeNow);
     }
-    if (D_801EC7D3 == 0) {
+    if (gPaused == 0) {
         return;
     }
     textSetFont(1);
@@ -4013,7 +4013,7 @@ void pauseMenuUpdate(void) {
             break;
         }
         gPausePrompt = 0;
-        D_801EC7D2 = 1;
+        gWorldFrozen = 1;
         gPauseCursor = 0;
         D_802AA828.x = D_802AA828.y = D_802AA720.x = D_802AA720.y = 0.0f;
         screenSprLink(&D_802AA828);
@@ -4053,7 +4053,7 @@ void pauseMenuUpdate(void) {
     if (gPauseRepeat == 0) {
         if (gPauseCursor == 1 && gPauseCheckpointCount >= 2 && gSaveSlots[gSaveSlotIndex].unk11 != 2) {
             if (gPads[gPadPort].stickX >= 40) {
-                func_801793DC(0xB4, 100, 0x80, 0x80);
+                sfxPlay(0xB4, 100, 0x80, 0x80);
                 gPauseCheckpoint = (gPauseCheckpoint + 1) % gPauseCheckpointCount;
                 gPauseRepeat = 5;
                 p = &gPlatList.sentinel;
@@ -4067,7 +4067,7 @@ void pauseMenuUpdate(void) {
                 gPauseCheckpointPlat = p;
             }
             if (gPads[gPadPort].stickX < -39) {
-                func_801793DC(0xB4, 100, 0x80, 0x80);
+                sfxPlay(0xB4, 100, 0x80, 0x80);
                 gPauseCheckpoint = (gPauseCheckpoint + gPauseCheckpointCount - 1) % gPauseCheckpointCount;
                 gPauseRepeat = 5;
                 p = &gPlatList.sentinel;
@@ -4169,7 +4169,7 @@ void pauseMenuUpdate(void) {
         }
     }
     if (gPads[gPadPort].pressed[0] != 0 && gPauseTick > 12 && gPauseTick < 1000) {
-        func_801793DC(0xB5, 100, 0x80, 0x80);
+        sfxPlay(0xB5, 100, 0x80, 0x80);
         gPads[gPadPort].ignore[0] = 1;
         gPauseStickHeld = 0;
         gPads[gPadPort].sincePressed[0] = 99999;
@@ -4240,8 +4240,8 @@ void pauseMenuUpdate(void) {
                     gPauseTick = 1000;
                     levelExitRequest(0xF, 1, 0);
                     gPauseTick = 0;
-                    D_801EC7D3 = 0;
-                    D_801EC7D2 = 0;
+                    gPaused = 0;
+                    gWorldFrozen = 0;
                     gPausePrompt = 0;
                     gModeFrames = 0;
                     gScreenTick = 0;
@@ -4283,8 +4283,8 @@ void pauseMenuUpdate(void) {
         memFill(gCheatCode, 0xFF, 8);
     }
     if (gPauseTick == 1012) {
-        D_801EC7D3 = 0;
-        D_801EC7D2 = 0;
+        gPaused = 0;
+        gWorldFrozen = 0;
         screenSprUnlink(&D_802AA720);
         screenSprUnlink(&D_802AA828);
         gPauseTick = 0;
@@ -4294,7 +4294,7 @@ void pauseMenuUpdate(void) {
             if (gPauseStickHeld == 0) {
                 if (gPauseCursor != 0) {
                     gPauseCursor--;
-                    func_801793DC(0xB3, 100, 0x80, 0x80);
+                    sfxPlay(0xB3, 100, 0x80, 0x80);
                 }
             }
             gPauseStickHeld = 1;
@@ -4302,7 +4302,7 @@ void pauseMenuUpdate(void) {
             if (gPauseStickHeld == 0) {
                 if (gPauseCursor < gPauseLineCount - 1) {
                     gPauseCursor++;
-                    func_801793DC(0xB3, 100, 0x80, 0x80);
+                    sfxPlay(0xB3, 100, 0x80, 0x80);
                 }
             }
             gPauseStickHeld = 1;
@@ -4351,12 +4351,12 @@ void pauseMenuUpdate(void) {
         if ((gPads[gPadPort].stickX > 50 || gPads[gPadPort].stickY < -50) &&
             gPausePrompt == 1) {
             gPausePrompt = 2;
-            func_801793DC(0xB3, 100, 0x80, 0x80);
+            sfxPlay(0xB3, 100, 0x80, 0x80);
         }
         if ((gPads[gPadPort].stickX < -50 || gPads[gPadPort].stickY > 50) &&
             gPausePrompt == 2) {
             gPausePrompt = 1;
-            func_801793DC(0xB3, 100, 0x80, 0x80);
+            sfxPlay(0xB3, 100, 0x80, 0x80);
         }
     }
     textSetFont(0);
@@ -4372,9 +4372,9 @@ s32 levelEndSave(void) {
     if (gLevelTime < gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].score) {
         if (gGameState[0].exitFlags & 2) {
             gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].score = gLevelTime;
-            gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].name[0] = D_801FA9A8[0];
-            gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].name[1] = D_801FA9A8[1];
-            gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].name[2] = D_801FA9A8[2];
+            gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].name[0] = gInitials[0];
+            gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].name[1] = gInitials[1];
+            gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].name[2] = gInitials[2];
         }
     }
     if (gGameState[0].exitFlags & 2) {
@@ -4435,21 +4435,21 @@ void func_801282BC(void) {
     }
     menuCameraUpdate();
     if (gScreenTick == 0) {
-        D_801E7668 = D_801EC7DE;
-        D_801EC7E0 = 0x2D;
-        D_801EC7DE = 0x2D;
+        D_801E7668 = gViewFov;
+        gViewFovTarget = 0x2D;
+        gViewFov = 0x2D;
         gFog.r = 0x82;
         gFog.g = 0x82;
         gFog.b = 0xC8;
         gFog.enable = 1;
-        D_801EC7DA = 0x9C4;
+        gViewFar = 0x9C4;
         texBankLoad(0);
         drainSceneList();
         screenFadeIn();
         textSetFont(1);
     }
     gScreenTick = gScreenTick + 1;
-    if (D_801EC7D8 == 0) {
+    if (gDrawStopped == 0) {
         mode.code = 6;
         if (gPads[gPadPort].pressed[0] != 0 || gPads[gPadPort].pressed[1] != 0 ||
             gPads[gPadPort].pressed[3] != 0) {
@@ -4543,14 +4543,14 @@ void selLang(void) {
         gFog.g = 0;
         gFog.b = 0;
         startDrawing("sellang");
-        func_801C066C(1, 22000);
+        sndSetMasterVolume(1, 22000);
     }
     debrisUpdateAll();
     if (gLangTick < 1000) {
         if (gModeFrames > 400 || padABStartPressed(gPadPort) != 0) {
             gLangTick = 1000;
             screenFadeOut();
-            func_801793DC(0xD8, 0x80, 0x78, 0x78);
+            sfxPlay(0xD8, 0x80, 0x78, 0x78);
         }
     }
     if (gPads[gPadPort].stickX >= 51) {
@@ -4558,7 +4558,7 @@ void selLang(void) {
             gLangRepeat = 5;
             if (gGameState[0].language < 2) {
                 gGameState[0].language++;
-                func_801793DC(0xD4, 0x80, 0x78, 0x78);
+                sfxPlay(0xD4, 0x80, 0x78, 0x78);
             }
         }
     } else if (gPads[gPadPort].stickX < -50) {
@@ -4566,7 +4566,7 @@ void selLang(void) {
             gLangRepeat = 5;
             if (gGameState[0].language > 0) {
                 gGameState[0].language--;
-                func_801793DC(0xD4, 0x80, 0x78, 0x78);
+                sfxPlay(0xD4, 0x80, 0x78, 0x78);
             }
         }
     } else {
@@ -4680,7 +4680,7 @@ void levelExitRequest(s32 arg0, s32 arg1, s32 arg2) {
             gLevelTime = (f32)gPlayerStats[4] / 20.0f;
         }
         if (arg1 != 0) {
-            D_801EC7D2 = 1;
+            gWorldFrozen = 1;
         }
         if (arg0 == 15) {
             hiScoreInsert(gPlayerStats[0]);
@@ -5271,7 +5271,7 @@ void introUpdate(void) {
         gFog.b = 2;
         gFog.min = 0x3D4;
         D_8028D7E0 = gFog;
-        D_801EC7DA = 3000;
+        gViewFar = 3000;
         texFind(&gBackdrops.sentinel.next->tex, crcString("hubevil.bmp"), 1);
         gBackdrops.sentinel.next->tex->height--;
     }
@@ -5432,7 +5432,7 @@ void hiScoreInsert(s32 score) {
             gHiScores[i] = gHiScores[i - 1];
         }
         gHiScores[rank].score = score;
-        sprintf(gHiScores[rank].name, D_801FA9A8);
+        sprintf(gHiScores[rank].name, gInitials);
         saveStoreScores();
         saveStoreChecksums();
     }
@@ -5454,7 +5454,7 @@ void hiScoreInsert(s32 score) {
  * expand_divmod's signed-divide-by-2^k. */
 #define RESCALE_SFX(s)                                                  \
     if ((s).handle != 0 && (s).vol > 0) {                               \
-        func_801C0C70((s).handle, (s).vol * gSfxVolumeNow / 0x8000);       \
+        sndSetVolume((s).handle, (s).vol * gSfxVolumeNow / 0x8000);       \
     }
 
 /* The last loop reuses `i` rather than declaring a third counter. That is the
