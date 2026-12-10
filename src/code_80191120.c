@@ -137,7 +137,7 @@ void nmeFreeMdlNode(MdlNode *n);
 /* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801EFDD0,
  * 0x801F01A4), DEFINED here in the ROM's order (glover.yaml;
  * notes/DATA_HIGH_EXTENTS.md has the extent's evidence, notes/STITCH_FREE.md
- * the rules). The order of the definitions from here to D_801F01A0 is the
+ * the rules). The order of the definitions from here to gNmeSpinPeriod is the
  * layout; the model-name table gNmeModelNames sits in the middle of it.
  *
  * The group the next garib an enemy drops is put in (nmeKill);
@@ -270,11 +270,11 @@ Nme *D_801F0194 = gNmes;
  * files read it. include/variables.h declares it. */
 s32 gNmeCount = 0;
 /* UNKNOWN. Four bytes nothing in the ROM references, 0A 00 00 00. Defined
- * as bytes because D_801F01A0's address depends on them; the type is not
+ * as bytes because gNmeSpinPeriod's address depends on them; the type is not
  * known. */
 u8 D_801F019C[4] = { 0x0A, 0x00, 0x00, 0x00 };
 /* The period nmeSpinParticles hands sineWave (its bob). */
-f32 D_801F01A0 = 2.0f;
+f32 gNmeSpinPeriod = 2.0f;
 
 /* The deep-copy counterpart of nmeFreeMdlNode below, and it uses the same
  * "pp = &dst->unk2C; pp += i;" two-assignment idiom for the same reason -- see
@@ -2698,7 +2698,7 @@ void nmeSpinParticles(Vec3f *pos) {
 
     v.x = 0.0f;
     v.z = 15.0f;
-    v.y = sineWave(D_801F01A0, gModeFrames, 0) * 5.0f;
+    v.y = sineWave(gNmeSpinPeriod, gModeFrames, 0) * 5.0f;
     vec3RotateY(&v, &v, (f32)gModeFrames / 3.0);
     v.x += pos->x;
     v.y += pos->y;
@@ -2706,7 +2706,7 @@ void nmeSpinParticles(Vec3f *pos) {
     func_801B66D4(0x13, &v, &D_801ED3C4, 0, 0);
     v.x = 0.0f;
     v.z = -15.0f;
-    v.y = -sineWave(D_801F01A0, gModeFrames, 0) * 5.0f;
+    v.y = -sineWave(gNmeSpinPeriod, gModeFrames, 0) * 5.0f;
     vec3RotateY(&v, &v, (f32)gModeFrames / 3.0);
     v.x += pos->x;
     v.y += pos->y;

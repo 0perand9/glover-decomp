@@ -1002,6 +1002,10 @@ Bullet *bulletNew(s16 kind) {
     return b;
 }
 
+/* From here to bulletStingUpdate: the per-kind routines of gBulletKinds, each
+ * named after the model of the kind whose onEnd/onUpdate it is (two kinds load
+ * "gball.ndo": 22 and 25). */
+
 /* THE FIRST FUNCTION HERE TO USE THE OWNED RODATA RUN, and the proof that the
  * carve works.  Its four literals are written as ordinary C -- 40.0f, the
  * DOUBLE 10.0, 6.0f, 1.0f -- and fixup_asm appends them to this function's
