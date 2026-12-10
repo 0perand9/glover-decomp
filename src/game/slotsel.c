@@ -201,10 +201,10 @@ s32 slotSelUpdate(MenuInput *input, State *state) {
                     if (gPads[gPadPort].stickX > 0) {
                         if (gSaveSlotIndex < 5) {
                             gSaveSlotIndex++;
-                            sfxPlay(0xD4, 100, 0x80, 0x80);
+                            sfxPlay(SFX_MENU_MOVE, 100, 0x80, 0x80);
                         }
                     } else if (gSaveSlotIndex > 0) {
-                        sfxPlay(0xD4, 100, 0x80, 0x80);
+                        sfxPlay(SFX_MENU_MOVE, 100, 0x80, 0x80);
                         gSaveSlotIndex--;
                     }
                     sSlotStickDelay = 8;
@@ -380,7 +380,7 @@ s32 slotSelUpdate(MenuInput *input, State *state) {
     }
     if (input->code == MENU_INPUT_SELECT) {
         if (sSlotCopying != 0) {
-            sfxPlay(0xD8, 100, 0x80, 0x80);
+            sfxPlay(SFX_MENU_SELECT, 100, 0x80, 0x80);
         }
         switch (state->cur) {
         case SLOT_ROW_SLOTS:
@@ -491,15 +491,15 @@ s32 slotSelInit(MenuInput *input, State *state) {
     gSaveSlotIndex = 0;
     state->cur = SLOT_ROW_CONTINUE;
     fgObjCreate("newwave.ndo", 0.0f, -125.0f, 500.0f, 3.14f, 0.0f, 0.0f, 3.3f, 1.2f, 1.0f, 255);
-    actorAllocParts(gFgObjs[0], 4);
+    actorAllocParts(gFgObjs[0], ACTOR_PART_ANIM);
     animPlay(gFgObjs[0], 0, 1, 1, 0.8f);
     gFgObjs[0]->scale.x = 1.5f;
     fgObjCreate("newwave.ndo", 0.0f, -70.0f, 500.0f, 3.14f, 0.0f, 3.14f, 3.3f, 1.2f, 1.0f, 255);
-    actorAllocParts(gFgObjs[1], 4);
+    actorAllocParts(gFgObjs[1], ACTOR_PART_ANIM);
     animPlay(gFgObjs[1], 0, 1, 1, 1.1f);
     gFgObjs[1]->scale.x = 1.5f;
     fgObjCreate("newwave.ndo", 0.0f, -15.0f, 500.0f, 3.14f, 0.0f, 0.0f, 3.6f, 1.2f, 1.0f, 255);
-    actorAllocParts(gFgObjs[2], 4);
+    actorAllocParts(gFgObjs[2], ACTOR_PART_ANIM);
     animPlay(gFgObjs[2], 0, 1, 1, 1.0f);
     gFgObjs[2]->scale.x = 1.5f;
     screenObjAdd(&sSlotSprites[0], "saveslot.bmp", 0x3C, sSlotRowY + 5, 0, 1);
