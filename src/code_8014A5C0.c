@@ -1012,7 +1012,7 @@ void func_8014C054(Spr *arg0) {
         return;
     }
 
-    d = vec3DistSq(&D_8028F8E0.unk34, &arg0->unk0C.x);
+    d = vec3DistSq(&D_8028F8E0.pos, &arg0->unk0C.x);
     if (d > (f32)(D_801EC7DA * D_801EC7DA)) {
         return;
     }
@@ -1463,7 +1463,7 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
 /* Per-frame placement pass over the ListC chain. A node with unk62 set is a
  * cylindrical scroller: its horizontal position comes from the bearing of the
  * camera-to-target vector, wrapped into +-one strip width, and its vertical
- * position from the camera pitch vector rotated by D_8028F8E0.unk78.x, clamped so it
+ * position from the camera pitch vector rotated by D_8028F8E0.rot.x, clamped so it
  * never sinks below hh + D_801ED638. A node with a parent (unk08) is placed
  * relative to the parent's already-computed unk68/unk50 and culled against the
  * 1280x960 screen box. unk60 is the "draw me" flag func_8014B360 tests.
@@ -1493,9 +1493,9 @@ void func_8014CF98(void) {
             /* VSUB (include/structs.h): every operand an address. All three
              * loads of the actor's position are absolute (lui/lwc1 %lo) in
              * the ROM, inside this loop, which has a call in it; the direct
-             * members `D_8028F8E0.unk34.x/.y/.z` give 0/4/8 off one register
+             * members `D_8028F8E0.pos.x/.y/.z` give 0/4/8 off one register
              * and a function a word longer. */
-            VSUB(&sp90, &D_8028F9C8.unk004.unk34, &D_8028F8E0.unk34);
+            VSUB(&sp90, &D_8028F9C8.unk004.pos, &D_8028F8E0.pos);
             vec3Normalize(&sp90);
             hw = (n->unk48->unk0C * n->unk58) >> 9;
             hh = (n->unk48->unk0E * n->unk5A) >> 9;
@@ -1509,7 +1509,7 @@ void func_8014CF98(void) {
             }
             spA0.x = 0.0f;
             spA0.z = 500.0f;
-            vec3RotateY(&spA0, &spA0, D_8028F8E0.unk78.x);
+            vec3RotateY(&spA0, &spA0, D_8028F8E0.rot.x);
             t = (spA0.x + n->unk66) / 2.0f + 136.0f;
             y = (t < (f32)(hh + D_801ED638)) ? t : (f32)(hh + D_801ED638);
         } else if (n->unk08 == NULL) {
@@ -1595,13 +1595,13 @@ void func_8014D3AC(void) {
             if (gGameState[0].unk5C < 0x97) {
                 t = gGameState[0].unk5C;
             }
-            D_8028D8D8.unk34.z = t;
+            D_8028D8D8.pos.z = t;
         } else {
-            D_8028D8D8.unk34.z = gGameState[0].unk5C;
+            D_8028D8D8.pos.z = gGameState[0].unk5C;
         }
         func_801437E4(&D_8028D8D8);
-        D_8028D8D8.unk78.z = D_8028D8D8.unk78.z + 0.12;
-        eulerToQuat(&D_8028D8D8.unk9C, &D_8028D8D8.unk78.x);
+        D_8028D8D8.rot.z = D_8028D8D8.rot.z + 0.12;
+        eulerToQuat(&D_8028D8D8.orient, &D_8028D8D8.rot.x);
     }
     D_801ED403 = saved;
 }
@@ -2229,9 +2229,9 @@ void func_8014ED9C(SprSlot *p) {
     if (p->unk08 == D_8028D8D0 || p->unk08 == D_8028D7D8) {
         v.x = 1.0f;
         v.z = 0.0f;
-        vec3RotateY(&v, &v, D_8028F8E0.unk78.y);
-        p->unk0C = p->unk0C - (v.x * D_8028F8E0.unk58.x + v.z * D_8028F8E0.unk58.z) * (f32)p->unk84 * (f32)p->unk84 / D_801ED65C;
-        p->unk0C = p->unk0C + angleDiff(D_8028F9C8.unk1C0, D_8028F8E0.unk78.y) * (f32)p->unk84 * (f32)p->unk84 / D_801ED660;
+        vec3RotateY(&v, &v, D_8028F8E0.rot.y);
+        p->unk0C = p->unk0C - (v.x * D_8028F8E0.vel.x + v.z * D_8028F8E0.vel.z) * (f32)p->unk84 * (f32)p->unk84 / D_801ED65C;
+        p->unk0C = p->unk0C + angleDiff(D_8028F9C8.unk1C0, D_8028F8E0.rot.y) * (f32)p->unk84 * (f32)p->unk84 / D_801ED660;
         if (p->unk0C > 360.0f) {
             p->unk0C = p->unk0C - 400.0f;
         } else if (p->unk0C < -40.0f) {
@@ -2240,7 +2240,7 @@ void func_8014ED9C(SprSlot *p) {
         if (p->unk08 == D_8028D8D0) {
             p->unk74 = sineWave(10.0f, (f32)p->unk8A, 0) * (f32)p->unk84 / 256.0;
             vec3RotateY(&v, &v, 1.5707964f);
-            t = v.x * D_8028F8E0.unk58.x + v.z * D_8028F8E0.unk58.z;
+            t = v.x * D_8028F8E0.vel.x + v.z * D_8028F8E0.vel.z;
             p->unk84 = p->unk86 = (f32)p->unk86 + t * D_801ED664;
             if ((f32)p->unk86 > D_801ED668 || p->unk86 < 100) {
                 p->unk84 = p->unk86 = D_801ED668;

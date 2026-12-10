@@ -116,11 +116,11 @@ void func_80180A80(void) {
         sp10.x = 0.0f;
         sp10.y = 0.0f;
         sp10.z = 100.0f;
-        vec3RotateAxis(&sp10, &sp10, -D_8028F8E0.unk78.x, 0);
-        vec3RotateY(&sp10, &sp10, D_8028F8E0.unk78.y);
-        D_8028F9C8.unk004.unk34.x = D_8028F8E0.unk34.x + sp10.x;
-        D_8028F9C8.unk004.unk34.y = D_8028F8E0.unk34.y + sp10.y;
-        D_8028F9C8.unk004.unk34.z = D_8028F8E0.unk34.z + sp10.z;
+        vec3RotateAxis(&sp10, &sp10, -D_8028F8E0.rot.x, 0);
+        vec3RotateY(&sp10, &sp10, D_8028F8E0.rot.y);
+        D_8028F9C8.unk004.pos.x = D_8028F8E0.pos.x + sp10.x;
+        D_8028F9C8.unk004.pos.y = D_8028F8E0.pos.y + sp10.y;
+        D_8028F9C8.unk004.pos.z = D_8028F8E0.pos.z + sp10.z;
     }
 }
 
@@ -163,7 +163,7 @@ void func_80180B78(void) {
         }
         /* The loop above leaves p at the list head, which is where the walks
          * below start when the current selection is not in the list. */
-        sp10 = D_802902D8.unk34;
+        sp10 = D_802902D8.pos;
         if (D_801FAA90[4].unk036[11]) {
             if (found) {
                 for (p = D_802904D0.sentinel.unk00; p != D_801EFCB4; p = p->unk00) {
@@ -186,47 +186,47 @@ void func_80180B78(void) {
             }
         }
         D_801EFCB4 = p;
-        mode = D_802902D8.unkD4->unk04;
+        mode = D_802902D8.stats->unk04;
         if (mode == 3 || mode == 14) {
             cam = &gBall;
-            gBall.unk34 = D_801EFCB4->act.unk34;
+            gBall.pos = D_801EFCB4->act.pos;
             if (D_801EFCB4->unk30 != NULL) {
                 if (1.0f < D_801EFCB4->unk30->a.y) {
                     t = D_801EFCB4->unk30->a.y;
                 } else {
                     t = 1.0f;
                 }
-                cam->unk34.y += cam->unk30 + D_801EFCB4->unk08.y * D_801EFCB4->act.unkBC.y / t;
+                cam->pos.y += cam->radius + D_801EFCB4->unk08.y * D_801EFCB4->act.scale.y / t;
             } else {
-                gBall.unk34.y += gBall.unk30 + D_801EFCB4->unk08.y;
+                gBall.pos.y += gBall.radius + D_801EFCB4->unk08.y;
             }
-            cam->unk40 = cam->unk34;
-            cam->unk58 = D_801ED3C4;
-            cam->unk58.y -= gGravity;
+            cam->prevPos = cam->pos;
+            cam->vel = D_801ED3C4;
+            cam->vel.y -= gGravity;
             if (!(D_801EFCB4->unk14 & 4)) {
                 /* Chained: the first store goes through a pointer, which
                  * wipes cse's memory table, so two statements reload
                  * cam->unkD8. */
-                cam->unkD8->unk178[0] = cam->unkD8->unk178[1] = D_801EFCB4;
+                cam->col->unk178[0] = cam->col->unk178[1] = D_801EFCB4;
             }
         }
         cam = &D_802902D8;
-        D_802902D8.unk34 = D_801EFCB4->act.unk34;
+        D_802902D8.pos = D_801EFCB4->act.pos;
         if (D_801EFCB4->unk30 != NULL) {
             if (1.0f < D_801EFCB4->unk30->a.y) {
                 t = D_801EFCB4->unk30->a.y;
             } else {
                 t = 1.0f;
             }
-            cam->unk34.y += cam->unk30 + D_801EFCB4->unk08.y * D_801EFCB4->act.unkBC.y / t;
+            cam->pos.y += cam->radius + D_801EFCB4->unk08.y * D_801EFCB4->act.scale.y / t;
         } else {
-            D_802902D8.unk34.y += D_802902D8.unk30 + D_801EFCB4->unk08.y;
+            D_802902D8.pos.y += D_802902D8.radius + D_801EFCB4->unk08.y;
         }
-        cam->unk40 = cam->unk34;
-        cam->unk58 = D_801ED3C4;
-        cam->unk58.y -= gGravity;
+        cam->prevPos = cam->pos;
+        cam->vel = D_801ED3C4;
+        cam->vel.y -= gGravity;
         if (!(D_801EFCB4->unk14 & 4)) {
-            cam->unkD8->unk178[0] = cam->unkD8->unk178[1] = D_801EFCB4;
+            cam->col->unk178[0] = cam->col->unk178[1] = D_801EFCB4;
         }
         /* Save the previous eye/target, then apply the delta the level moved
          * by. The "previous" copy of each vector lives in the 12 bytes right
@@ -255,20 +255,20 @@ void func_80180B78(void) {
          * first instead -- a separate D_8028F920 destination -- the source's
          * pseudo is exactly &D_8028F914, .x shares it as a plain register,
          * and the ROM's symbolic .x load becomes 0($reg). */
-        (&D_8028F8E0.unk34)[1] = D_8028F8E0.unk34;
-        (&D_8028F9C8.unk004.unk34)[1] = D_8028F9C8.unk004.unk34;
-        D_8028F8E0.unk34.x -= sp10.x;
-        D_8028F8E0.unk34.y -= sp10.y;
-        D_8028F8E0.unk34.z -= sp10.z;
-        D_8028F9C8.unk004.unk34.x -= sp10.x;
-        D_8028F9C8.unk004.unk34.y -= sp10.y;
-        D_8028F9C8.unk004.unk34.z -= sp10.z;
-        D_8028F8E0.unk34.x += D_802902D8.unk34.x;
-        D_8028F8E0.unk34.y += D_802902D8.unk34.y;
-        D_8028F8E0.unk34.z += D_802902D8.unk34.z;
-        D_8028F9C8.unk004.unk34.x += D_802902D8.unk34.x;
-        D_8028F9C8.unk004.unk34.y += D_802902D8.unk34.y;
-        D_8028F9C8.unk004.unk34.z += D_802902D8.unk34.z;
+        (&D_8028F8E0.pos)[1] = D_8028F8E0.pos;
+        (&D_8028F9C8.unk004.pos)[1] = D_8028F9C8.unk004.pos;
+        D_8028F8E0.pos.x -= sp10.x;
+        D_8028F8E0.pos.y -= sp10.y;
+        D_8028F8E0.pos.z -= sp10.z;
+        D_8028F9C8.unk004.pos.x -= sp10.x;
+        D_8028F9C8.unk004.pos.y -= sp10.y;
+        D_8028F9C8.unk004.pos.z -= sp10.z;
+        D_8028F8E0.pos.x += D_802902D8.pos.x;
+        D_8028F8E0.pos.y += D_802902D8.pos.y;
+        D_8028F8E0.pos.z += D_802902D8.pos.z;
+        D_8028F9C8.unk004.pos.x += D_802902D8.pos.x;
+        D_8028F9C8.unk004.pos.y += D_802902D8.pos.y;
+        D_8028F9C8.unk004.pos.z += D_802902D8.pos.z;
     }
     if (D_801FAA90[4].unk036[4]) {
         D_801EAA48[gSaveSlotIndex].unk00 = D_801EAA48[gSaveSlotIndex].unk04 = -1;
@@ -329,7 +329,7 @@ void func_80180B78(void) {
         func_80177A14((D_80290428 + 1) % 61);
     }
     if (D_801FAA90[4].unk01A[8]) {
-        func_801B760C(&D_802902D8.unk34);
+        func_801B760C(&D_802902D8.pos);
     }
     if (D_801FAA90[4].unk01A[9]) {
         func_80189BE8(&D_802991A0, 0, -0.2f, 0.0f);
@@ -338,7 +338,7 @@ void func_80180B78(void) {
     if (D_80297BEC & 2) {
         if (D_801FAA90[D_80202218].unk036[4] != 0) {
             if (func_8015C4C8() == 0) {
-                if (gBall.unk2C != (Plat *)&D_802902D8) {
+                if (gBall.owner != (Plat *)&D_802902D8) {
                     func_801963AC();
                     /* Every access here goes through one pointer to the
                      * free camera, including the two 12-byte copies. Same
@@ -358,12 +358,12 @@ void func_80180B78(void) {
                      * struct makes cse share one address register between
                      * the two copies. */
                     cam = &gBall;
-                    cam->unk34 = D_802902D8.unk34;
-                    cam->unk34.y += cam->unk30 + 20.0f;
-                    cam->unk58.x = cam->unk58.y = cam->unk58.z = 0.0f;
-                    cam->unk40 = cam->unk34;
+                    cam->pos = D_802902D8.pos;
+                    cam->pos.y += cam->radius + 20.0f;
+                    cam->vel.x = cam->vel.y = cam->vel.z = 0.0f;
+                    cam->prevPos = cam->pos;
                     D_801EFCFC = 0;
-                    gBall.unk28 = gActBehFlags[gBallState.unk1F].unk00;
+                    gBall.flags = gActBehFlags[gBallState.unk1F].unk00;
                 }
             }
         }
@@ -371,13 +371,13 @@ void func_80180B78(void) {
     if (D_801FAA90[4].unk036[5]) {
         if (gPhysicsOn == 0) {
             gPhysicsOn = 1;
-            D_802902D8.unkD0->unk04 /= 3.0f;
+            D_802902D8.beh->unk04 /= 3.0f;
         } else {
             gPhysicsOn = 0;
-            D_802902D8.unkD0->unk04 *= 3.0f;
+            D_802902D8.beh->unk04 *= 3.0f;
         }
     }
-    cam = (D_802902D8.unkD4->unk04 == 3) ? &gBall : &D_802902D8;
+    cam = (D_802902D8.stats->unk04 == 3) ? &gBall : &D_802902D8;
     if (D_801FAA90[4].unk01A[0]) {
         if (D_801FAA90[4].unk036[1]) {
             if (D_801EC7F0 == 1) {
@@ -418,13 +418,13 @@ void func_80180B78(void) {
         }
     }
     if (D_801FAA90[4].unk01A[12]) {
-        cam->unk58.y += 2.0f;
+        cam->vel.y += 2.0f;
         if (cam == &D_802902D8) {
-            D_802902D8.unkD4->unk04 = 1;
+            D_802902D8.stats->unk04 = 1;
         }
     }
     if (D_801FAA90[4].unk01A[13]) {
-        cam->unk58.y -= 2.0f;
+        cam->vel.y -= 2.0f;
     }
     if (D_801FAA90[4].unk036[3]) {
         ballHit();
@@ -647,8 +647,8 @@ inline void func_80181FC4(MdlNode *node) {
 
 void func_80182018(Actor *actor) {
     actorUnlink(actor);
-    if (actor->unkC8 != NULL) {
-        func_80181FC4(actor->unkC8->unk0C);
+    if (actor->model != NULL) {
+        func_80181FC4(actor->model->unk0C);
     }
     actorLink(actor);
 }

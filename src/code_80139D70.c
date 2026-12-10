@@ -345,7 +345,7 @@ void func_8013A284(void) {
 
     func_801C59C0(D_8025D0C0, &sp50, (f32)D_801EC7DE, 1.3333334f,
                   (f32)D_801EC7DC, (f32)D_801EC7DA, D_80105BE4);
-    vec3RotateY(&D_80202260, &D_801EC7BC, D_8028F8E0.unk78.y);
+    vec3RotateY(&D_80202260, &D_801EC7BC, D_8028F8E0.rot.y);
     if (D_801EC7E9 == 2) {
         func_801C5224(D_8025D0C0 + 0x4080, D_8025D0C0 + 0x2B200, D_8025D0C0 + 0x2B220,
                       D_80202248[D_801EC7F4].x,
@@ -1038,7 +1038,7 @@ void gameLoop(s32 arg0) {
                 case 5:
                     if (!(gGameState[0].unk54 & 1) && gGameState[0].level != 0x2F) {
                         if (func_8013990C(D_80202218) != 0 ||
-                            (D_8026A148.sentinel.unk00->unkDC != NULL && D_8026A148.sentinel.unk00->unkDC->unk04 != 0)) {
+                            (D_8026A148.sentinel.next->anim != NULL && D_8026A148.sentinel.next->anim->unk04 != 0)) {
                             levelExitRequest(0xE, 1, 1);
                         }
                     }
@@ -1179,15 +1179,15 @@ void graphicsThread(s32 arg0) {
                 }
             }
             if (gGameState[0].level >= 0x2E) {
-                if (D_8026A148.sentinel.unk00->unkDC == NULL || D_8026A148.sentinel.unk00->unkDC->unk04 == 0) {
-                    D_8028F8E0.unk34 = D_801F95C8.unk00;
-                    D_8028F9C8.unk004.unk34 = D_801F95F0.unk00;
+                if (D_8026A148.sentinel.next->anim == NULL || D_8026A148.sentinel.next->anim->unk04 == 0) {
+                    D_8028F8E0.pos = D_801F95C8.unk00;
+                    D_8028F9C8.unk004.pos = D_801F95F0.unk00;
                 }
-                D_802902D8.unk26 = 0;
-                gBall.unk26 = 0;
+                D_802902D8.alpha = 0;
+                gBall.alpha = 0;
             }
-            D_80202248[D_801EC7F4] = D_8028F8E0.unk34;
-            D_802586F8[D_801EC7F4] = D_8028F9C8.unk004.unk34;
+            D_80202248[D_801EC7F4] = D_8028F8E0.pos;
+            D_802586F8[D_801EC7F4] = D_8028F9C8.unk004.pos;
             func_80165230();
             if (gGameState[0].mode != 1 && gGameState[0].mode != 2 && D_802004E0 >= 0xB && gGameState[0].level >= 0x2E) {
                 if (gGameState[0].level == 0x28) {
@@ -1195,12 +1195,12 @@ void graphicsThread(s32 arg0) {
                 } else {
                     sp1C = D_80105CDC;
                 }
-                if (angleDist(D_8028F8E0.unk78.x, D_8028F9C8.unk1BC) > D_80105CE0 ||
-                    angleDist(D_8028F8E0.unk78.y, D_8028F9C8.unk1C0) > D_80105CE8 ||
-                    (vec3DistSq(&D_8028F8E0.unk34, &D_8028F8E0.unk40) > sp1C &&
-                     (sp18 = (vec3DistSq(&D_8028F9C8.unk004.unk34, &D_8028F9C8.unk004.unk40) > sp1C) ? D_80105CF0 : 0.0f) != 0.0f)) {
-                    D_8028F8E0.unk40 = D_8028F8E0.unk34;
-                    D_8028F9C8.unk004.unk40 = D_8028F9C8.unk004.unk34;
+                if (angleDist(D_8028F8E0.rot.x, D_8028F9C8.unk1BC) > D_80105CE0 ||
+                    angleDist(D_8028F8E0.rot.y, D_8028F9C8.unk1C0) > D_80105CE8 ||
+                    (vec3DistSq(&D_8028F8E0.pos, &D_8028F8E0.prevPos) > sp1C &&
+                     (sp18 = (vec3DistSq(&D_8028F9C8.unk004.pos, &D_8028F9C8.unk004.prevPos) > sp1C) ? D_80105CF0 : 0.0f) != 0.0f)) {
+                    D_8028F8E0.prevPos = D_8028F8E0.pos;
+                    D_8028F9C8.unk004.prevPos = D_8028F9C8.unk004.pos;
                     func_8013A284();
                 }
             }
@@ -1478,17 +1478,17 @@ void levelUpdate(void) {
     if (gameModeHasWorld() != 0 && D_801EC7D2 == 0) {
         profStart(0, &D_80105D14);
         D_8028FBD8.unk532 = 0;
-        sp10 = gBall.unk58;
-        D_8025D678 = D_802902D8.unk34;
+        sp10 = gBall.vel;
+        D_8025D678 = D_802902D8.pos;
         gBallState.unk10C &= ~8;
-        gBall.unk28 &= ~0x40000000;
+        gBall.flags &= ~0x40000000;
         actorUpdate(&D_802902D8);
         actorUpdate(&gBall);
-        gBall.unk64 = sp10;
+        gBall.prevVel = sp10;
     }
     if (D_801EC7D2 == 0) {
         if (D_801EC740 == 0) {
-            D_8028F9C8.unk1C0 = D_8028F8E0.unk78.y;
+            D_8028F9C8.unk1C0 = D_8028F8E0.rot.y;
         }
         actorUpdate(&D_8028F8E0);
         D_8028FBD8.unk55C &= ~1;
@@ -1505,8 +1505,8 @@ void levelUpdate(void) {
                 physicsLateUpdate();
                 ballUpdate();
                 func_80171924();
-                D_802902D8.unk28 &= ~0x1000;
-                D_8028FBD8.unk520 = D_802902D8.unk78;
+                D_802902D8.flags &= ~0x1000;
+                D_8028FBD8.unk520 = D_802902D8.rot;
             }
         } else {
             physicsLateUpdate();

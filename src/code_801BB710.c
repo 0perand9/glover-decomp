@@ -309,8 +309,8 @@ void func_801BB9AC(u8 id, u8 show) {
     case 5:
         if (on) {
             D_801EFCFC = 0;
-            gBall.unk28 = gActBehFlags[gBallState.unk1F].unk00;
-            gBall.unk34 = D_802902D8.unk34;
+            gBall.flags = gActBehFlags[gBallState.unk1F].unk00;
+            gBall.pos = D_802902D8.pos;
         } else {
             func_8011BD60();
         }
@@ -340,21 +340,21 @@ void func_801BB9AC(u8 id, u8 show) {
             }
             func_8018D39C(0xC);
             func_8018D39C(0xB);
-            func_80151FD0(&gBall.unkC8, crcString(D_801F00A8[D_801F21A0]), D_801F00A8[D_801F21A0], 1);
-            modelAllocSprites(gBall.unkC8->unk0C);
-            gBall.unkBC.x = gBall.unkBC.y = gBall.unkBC.z =
-                gBall.unkD8->unk058[0].unk18 * D_801EFDE8[D_801F21A0].x / gActBehFlags[D_801F21A0].unk04;
-            gBall.unkD8->unk058[0].unk1C = gActBehFlags[D_801F21A0].unk04;
+            func_80151FD0(&gBall.model, crcString(D_801F00A8[D_801F21A0]), D_801F00A8[D_801F21A0], 1);
+            modelAllocSprites(gBall.model->unk0C);
+            gBall.scale.x = gBall.scale.y = gBall.scale.z =
+                gBall.col->unk058[0].unk18 * D_801EFDE8[D_801F21A0].x / gActBehFlags[D_801F21A0].unk04;
+            gBall.col->unk058[0].unk1C = gActBehFlags[D_801F21A0].unk04;
             for (i = 0; i < 4; i++) {
-                D_8029F5D8[i].unk26 = 0;
+                D_8029F5D8[i].alpha = 0;
             }
         } else {
-            modelUnlinkSprites(gBall.unkC8->unk0C, 1);
-            func_80151FD0(&gBall.unkC8, crcString("gball.ndo"), "gball.ndo", 1);
-            gBall.unkBC.x = gBall.unkBC.y = gBall.unkBC.z = gBall.unkD8->unk058[0].unk18 * 0.05 / 9.0;
-            gBall.unkD8->unk058[0].unk1C = gActBehFlags[gBallState.unk1F].unk04;
+            modelUnlinkSprites(gBall.model->unk0C, 1);
+            func_80151FD0(&gBall.model, crcString("gball.ndo"), "gball.ndo", 1);
+            gBall.scale.x = gBall.scale.y = gBall.scale.z = gBall.col->unk058[0].unk18 * 0.05 / 9.0;
+            gBall.col->unk058[0].unk1C = gActBehFlags[gBallState.unk1F].unk04;
             for (i = 0; i < 4; i++) {
-                D_8029F5D8[i].unk26 = 100;
+                D_8029F5D8[i].alpha = 100;
             }
         }
         break;
@@ -368,9 +368,9 @@ void func_801BB9AC(u8 id, u8 show) {
     case 9:
         if (!(D_80297BEC & 0x80)) {
             if (on) {
-                gBall.unkD8->unk058[0].unk1C = 20.0f;
+                gBall.col->unk058[0].unk1C = 20.0f;
             } else {
-                gBall.unkD8->unk058[0].unk1C = gActBehFlags[gBallState.unk1F].unk04;
+                gBall.col->unk058[0].unk1C = gActBehFlags[gBallState.unk1F].unk04;
             }
         }
         break;

@@ -105,3 +105,42 @@ func	func_801B39DC	ballBlendPalette	-	writes ball texture arg0's 16x16 colour ta
 func	func_801B3BB8	ballSetKind	-	sets D_8029F487 (the ball's kind), keeping the old one in D_8029F468.unk120 and restarting the look's blend (unk11C = 0, func_801B39DC); swaps the model for kind 6; called by the pick-ups (func_8018C700, func_8018D39C)
 func	func_801B3CA8	ballEndGrowth	-	sound 0xB0, D_8029F468.unk15C (the growth) = 0, func_8018C700 with the kind's entry of D_801F1A98, the spin set, unk160 = -20
 func	func_801B3EF4	ballShrink	-	lowers the ball's target radius by arg1 and radius by arg2, throwing pieces while it is above its kind's stock radius (D_801ED938) + 0.7, and ends the growth (func_8018D39C(0xB)) once the target is down to it
+#
+# ==== batch 2: Actor (include/structs.h), the members every file uses ====
+# The blocks at +0xC8..+0xE0 take the ROM's allocation tags (code_801425D0.c,
+# code_80182090.c); the rest are named from what func_8015D020 and its
+# callees do with them, checked against every file's uses (type-aware,
+# notes/subsystems/physics.md has the counts).
+member	unk00	next	Actor	the D_8026A148 list's link: func_8015C840 links through unk00/unk04, func_8015CB44 unlinks, func_80155D54 walks `o = o->unk00`; every other file only walks or clears it
+member	unk04	prev	Actor	the D_8026A148 list's back link (func_8015C840 / func_8015CB44 only)
+member	unk08	planeNext	Actor	gPlaneActorList's link (func_8015C840 unless flag 4); func_80157708 and func_8015B524 walk `o = o->unk08` to collide with each one's unkE0 planes
+member	unk0C	planePrev	Actor	gPlaneActorList's back link
+member	unk10	sortNext	Actor	D_80269F70's link: func_8015C7C4 keeps that list sorted by unk18; code_801425D0.c walks it
+member	unk14	sortPrev	Actor	D_80269F70's back link
+member	unk18	eyeDistSq	Actor	code_801425D0.c sets it to vec3DistSq(&actor.unk34, D_8028F914) (D_8028F914 is the eye actor D_8028F8E0's +0x34) and culls on it; func_8015C7C4 sorts by it; code_801A6820.c compares it with 360000 (600 squared)
+member	unk1C	statMtx	Actor	code_801425D0.c: `unk1C = jalloc(0x40, 1, "statMtx")` and guMtxF2L into it; func_801625F0 frees it
+member	unk20	kind	Actor	an s16 every file compares with constants: 1 Glover, 2 the ball (func_801AE510 sets 2; func_80155D54 and func_8016225C treat 2 as the ball), 4 thrown/carried (func_80155D54 doubles the impulse), enemies' ActBeh index (func_80195CD4 points unkD0 at D_801ED8F0[unk20])
+member	unk24	timer	Actor	a countdown its owner steps: bullets and particles count it down to their end (code_801A8E30.c, code_801B6370.c), the player's is decremented to 0 (code_80165340.c), and func_80155D54/func_80158F84 set it to 1 on contact for flag-0x80 actors, which ends them next frame
+member	unk26	alpha	Actor	opacity: code_801425D0.c draws nothing at 0 and scales a material's alpha by unk26 / 100; the front end fades menu actors with it; func_801AEE04 pulses the ball's and copies 1.8x it to the shadow's
+member	unk28	flags	Actor	the flag word every physics test reads (1 gravity, 8 actor collision, 0x10 world collision, 0x4000 spin, 0x1000000 no speed cap, ...); ActBeh.unk44 is its default (func_801AE510 stores 0x60493D, ActBeh [0]'s)
+member	unk2C	owner	Actor	the actor this one belongs to: the ball's is the player while he holds it (code_80165340.c), a bullet's its shooter (code_801A8E30.c `b->act.unk2C = src`), the player's the enemy carrying him; func_80155D54 never collides an actor with its owner
+member	unk30	radius	Actor	func_8015C924 sets it to the farthest reach of the collision spheres; every bounding test (func_80155D54, func_80157708, func_8015B524) compares distances with it
+member	unk34	pos	Actor	the position: func_8015EE6C adds the velocity to it each frame (2943 uses in 35 files)
+member	unk40	prevPos	Actor	func_8015EE6C copies unk34 here before moving it; func_80157708 and func_80158F84 sweep and push back toward it
+member	unk58	vel	Actor	the velocity: func_8015EE6C adds it to unk34, gravity is subtracted from .y, the caps scale it
+member	unk64	prevVel	Actor	func_8015D020 copies unk58 here at the top of the frame; landings and knocks test it after the move (code_80165340.c `unk64.y < -14.25`, func_801AEE04 `|unk64| > 10`)
+member	unk70	damping	Actor	the velocity factor func_8015EE6C applies per frame (on a floor scaled by the surface's unk00); set from ActBeh.unk18 (func_801AE510, func_801AEE04)
+member	unk74	speed	Actor	|unk58|, refreshed by func_8015D020, func_80160728 and the collision passes
+member	unk78	rot	Actor	the three Euler angles: func_8015C350 builds unk9C from them, func_8015EE6C adds unk90 and wraps them, func_80160228 steers them toward unk84
+member	unk84	targetRot	Actor	the angles func_80160228 steers unk78 toward, per axis
+member	unk90	rotVel	Actor	what func_8015EE6C adds to each angle per frame, damped by ActBeh.unk1C
+member	unk9C	orient	Actor	the orientation quaternion: func_8015C350 rebuilds it from unk78 unless flag 0x4000, when func_8015EE6C turns it by unkAC; the collision spheres are rotated by it (func_8015C1D4), the model drawn with it
+member	unkAC	spin	Actor	an axis and an angle (axisAngleToQuat): func_8015EE6C turns unk9C by it each frame under flag 0x4000 and damps the angle by ActBeh.unk1C; func_801B2B58 sets it from the rolling motion
+member	unkBC	scale	Actor	the model's scale: func_8015F098 shrinks it to 0.05 and back, the ball's follows its radius (radius * 0.05 / 9, func_801AEE04)
+member	unkC8	model	Actor	the model (ActSkel): func_80151FD0 loads one into &unkC8; its node tree's mesh count bounds the unkE0 planes
+member	unkCC	shadow	Actor	the "Act_Shad" block (jalloc in code_801425D0.c)
+member	unkD0	beh	Actor	the "ActBeh%d" block (jalloc in code_801425D0.c), or an entry of D_801ED8F0
+member	unkD4	stats	Actor	the "Act_Stats" block (jalloc in code_801425D0.c)
+member	unkD8	col	Actor	the "ActCol%d" block (jalloc in code_801425D0.c): the collision spheres and contacts
+member	unkDC	anim	Actor	the "Act_Anim" block (jalloc in code_801425D0.c)
+member	unkE0	planes	Actor	the collision planes: jalloc(numPolys * 0x78, 1, "Obj_Planes") / "Plat_Plane" in code_80182090.c, filled by func_801570AC, collided with by func_80158F84

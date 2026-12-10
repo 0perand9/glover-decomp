@@ -2001,13 +2001,13 @@ void func_8014A040(Actor *a, Quat *out, Vec3f *n) {
     Vec3f v;
 
     if (n->y == -1.0f) {
-        D_801ED3E0.w = angleWrap(6.283185308 - a->unk78.y);
+        D_801ED3E0.w = angleWrap(6.283185308 - a->rot.y);
         ax.w = 3.1415927f;
         ax.xyz.x = 1.0f;
         ax.xyz.y = 0.0f;
         ax.xyz.z = 0.0f;
     } else {
-        D_801ED3E0.w = a->unk78.y;
+        D_801ED3E0.w = a->rot.y;
         vecXZCopy(&v, n);
         v.y = 0.0f;
         vecXZNormalize(&v);

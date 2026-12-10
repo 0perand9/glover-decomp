@@ -81,24 +81,24 @@ void func_8018E380(void) {
     Vec3f pos;
 
     for (n = D_80299488.sentinel.prev; n != &D_80299488.sentinel; n = n->prev) {
-        pos = n->unk08->act.unk34;
-        for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
+        pos = n->unk08->act.pos;
+        for (a = D_8026A148.sentinel.next; a != &D_8026A148.sentinel; a = a->next) {
             if (a == &D_802902D8) {
-                if (VEC_LEN_XZ(&D_802902D8.unk58) > 1.6
-                    || D_802902D8.unkD8->unk188 == 0) {
-                    if (vec3Dist(&a->unk34, &pos) < D_802902D8.unkD8->unk058[0].unk18 + 1.0 + D_801EFDC0) {
+                if (VEC_LEN_XZ(&D_802902D8.vel) > 1.6
+                    || D_802902D8.col->unk188 == 0) {
+                    if (vec3Dist(&a->pos, &pos) < D_802902D8.col->unk058[0].unk18 + 1.0 + D_801EFDC0) {
                         func_801743A8(0, 1);
                     }
                 }
             } else if (a == &gBall) {
                 if (gBallState.unk1E != 2) {
-                    if (vec3Dist(&a->unk34, &pos) < gBall.unk30 + 1.0 + D_801EFDC0) {
+                    if (vec3Dist(&a->pos, &pos) < gBall.radius + 1.0 + D_801EFDC0) {
                         ballDestroy();
                     }
                 }
-            } else if (a->unk20 == 0x1C) {
-                if (vec3Dist(&a->unk34, &pos) < a->unkD8->unk058[0].unk18 + 4.0 + D_801EFDC0) {
-                    func_80195D50(&D_802996E8[a->unkD4->unk02]);
+            } else if (a->kind == 0x1C) {
+                if (vec3Dist(&a->pos, &pos) < a->col->unk058[0].unk18 + 4.0 + D_801EFDC0) {
+                    func_80195D50(&D_802996E8[a->stats->unk02]);
                 }
             }
         }

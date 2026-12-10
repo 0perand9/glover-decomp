@@ -269,7 +269,7 @@ void func_801B4030(NodeJ *n) {
  *   `Actor *g = &D_802902D8;` read by the first mode test only    535/535  (BODY A)
  *   `g` read by both mode tests                                   533/535, 536 words
  *        (the second is behind a label; `g` survives in $a2)
- *   `Stats **gs = &D_802902D8.unkD4;` read by both                531/535
+ *   `Stats **gs = &D_802902D8.stats;` read by both                531/535
  *   `Stats *st = a->unkD4;` read by the store in the 0.8 arm      533/535
  *        (the compare is right; `st` then holds $a0 across the reload at
  *        0x801B481C, which the ROM makes into $a0: lw $v0 / lbu 9($v0))
@@ -342,123 +342,123 @@ void func_801B4078(NodeJ *n, Actor *a, s32 arg2) {
     f32 hi;
     f32 t;
 
-    if (a->unkD0 != NULL) {
-        lo = a->unk34.y - a->unk30 / a->unkD0->unk2C;
-        hi = a->unk40.y - a->unk30 / a->unkD0->unk2C;
+    if (a->beh != NULL) {
+        lo = a->pos.y - a->radius / a->beh->unk2C;
+        hi = a->prevPos.y - a->radius / a->beh->unk2C;
     } else {
-        lo = a->unk34.y;
-        hi = a->unk40.y;
+        lo = a->pos.y;
+        hi = a->prevPos.y;
     }
     if (lo < n->unk30) {
-        if (a->unkCC != NULL && a->unkCC->unk00 == -1.0f) {
+        if (a->shadow != NULL && a->shadow->unk00 == -1.0f) {
             return;
         }
-        if (a->unkD4 != NULL) {
-            if (a->unk28 & 0x200000) {
-                a->unkD4->unk09 = 4;
-            } else if (n->unk30 < a->unk34.y) {
-                a->unkD4->unk09 = 1;
-            } else if (a->unk34.y + a->unk30 / 2.0f < n->unk30) {
-                a->unkD4->unk09 = 3;
+        if (a->stats != NULL) {
+            if (a->flags & 0x200000) {
+                a->stats->unk09 = 4;
+            } else if (n->unk30 < a->pos.y) {
+                a->stats->unk09 = 1;
+            } else if (a->pos.y + a->radius / 2.0f < n->unk30) {
+                a->stats->unk09 = 3;
             } else {
-                a->unkD4->unk09 = 2;
+                a->stats->unk09 = 2;
             }
         }
-        if (a->unkD4 != NULL && a->unkD4->unk09 == 3 && a == &D_802902D8 && D_802004E0 % 10 == 0) {
+        if (a->stats != NULL && a->stats->unk09 == 3 && a == &D_802902D8 && D_802004E0 % 10 == 0) {
             if (randInt(10) < 5) {
                 up.x = 0.0f;
                 up.z = 0.0f;
                 up.y = 1.0f;
-                func_801B66D4(0x14, &a->unk34, &up, 0, 0);
+                func_801B66D4(0x14, &a->pos, &up, 0, 0);
             }
         }
         if (arg2) {
-            a->unk58.x += n->unk24.x;
-            a->unk58.y += n->unk24.y;
-            a->unk58.z += n->unk24.z;
+            a->vel.x += n->unk24.x;
+            a->vel.y += n->unk24.y;
+            a->vel.z += n->unk24.z;
         }
-        if (!(a->unk28 & 0x200000)) {
-            if (a->unk34.y < n->unk30) {
-                a->unk58.x *= 0.8;
-                a->unk58.z *= 0.8;
+        if (!(a->flags & 0x200000)) {
+            if (a->pos.y < n->unk30) {
+                a->vel.x *= 0.8;
+                a->vel.z *= 0.8;
             }
-            a->unk58.y *= 0.85;
-            if ((a->unk28 & 0x4000) && a->unkD8->unk000[0] == NULL) {
-                a->unkAC.w *= 0.9;
+            a->vel.y *= 0.85;
+            if ((a->flags & 0x4000) && a->col->unk000[0] == NULL) {
+                a->spin.w *= 0.9;
             }
             return;
         }
-        if (a->unkD8 != NULL) {
-            if (a->unkD8->unk188 == 0 || a->unkD8->unk000[0] == NULL) {
+        if (a->col != NULL) {
+            if (a->col->unk188 == 0 || a->col->unk000[0] == NULL) {
                 if (n->unk30 - 2.0f < hi && lo <= n->unk30 - 2.0f) {
-                    func_801B52BC(a->unk34.x, n->unk30, a->unk34.z, (s32)(a->unk30 / 8.0f + 1.0f), 2, NULL, D_80297BF0, 0x400);
+                    func_801B52BC(a->pos.x, n->unk30, a->pos.z, (s32)(a->radius / 8.0f + 1.0f), 2, NULL, D_80297BF0, 0x400);
                     if (a == &gBall) {
-                        func_80178134(3, &a->unk34, 0x28, 0x80);
+                        func_80178134(3, &a->pos, 0x28, 0x80);
                     }
                 }
-            } else if (a->unk58.y < 0.0f && a->unk34.y < n->unk30) {
+            } else if (a->vel.y < 0.0f && a->pos.y < n->unk30) {
                 actorTopPlane(a, &plane, &idx);
-                vec3AccScaled(&a->unk58, plane, -gGravity / 2.0f);
+                vec3AccScaled(&a->vel, plane, -gGravity / 2.0f);
             }
         }
         if (n->unk30 <= hi) {
-            if (a->unk28 & 0x80) {
-                a->unk24 = 1;
+            if (a->flags & 0x80) {
+                a->timer = 1;
                 return;
             }
-            if (a->unkD4 != NULL) {
-                a->unkD4->unk0A = 1;
+            if (a->stats != NULL) {
+                a->stats->unk0A = 1;
             }
             if (a == &gBall) {
-                if (D_802902D8.unkD4->unk04 == 0xE) {
-                    if (a->unk34.y + a->unk30 / 2.0f < n->unk30) {
-                        a->unk58.x *= 0.4;
-                        a->unk58.y *= 0.4;
-                        a->unk58.z *= 0.4;
+                if (D_802902D8.stats->unk04 == 0xE) {
+                    if (a->pos.y + a->radius / 2.0f < n->unk30) {
+                        a->vel.x *= 0.4;
+                        a->vel.y *= 0.4;
+                        a->vel.z *= 0.4;
                     } else {
-                        a->unk58.x *= 0.8;
-                        a->unk58.y *= 0.8;
-                        a->unk58.z *= 0.8;
+                        a->vel.x *= 0.8;
+                        a->vel.y *= 0.8;
+                        a->vel.z *= 0.8;
                     }
                     return;
                 }
-                if (D_802902D8.unkD4->unk04 != 0x14 && D_802902D8.unkD4->unk04 != 3) {
-                    if (-a->unk58.y * 1.3 < a->unk74 && sqrtf(a->unk58.x * a->unk58.x + a->unk58.z * a->unk58.z) > 5.0f) {
-                        func_801B52BC(a->unk34.x, n->unk30, a->unk34.z, 2.0f, 1, NULL, D_80297BF0, 0x400);
-                        a->unk58.x *= 0.8;
-                        a->unk58.z *= 0.8;
-                        a->unk58.y = -a->unk58.y * 0.6;
+                if (D_802902D8.stats->unk04 != 0x14 && D_802902D8.stats->unk04 != 3) {
+                    if (-a->vel.y * 1.3 < a->speed && sqrtf(a->vel.x * a->vel.x + a->vel.z * a->vel.z) > 5.0f) {
+                        func_801B52BC(a->pos.x, n->unk30, a->pos.z, 2.0f, 1, NULL, D_80297BF0, 0x400);
+                        a->vel.x *= 0.8;
+                        a->vel.z *= 0.8;
+                        a->vel.y = -a->vel.y * 0.6;
                         return;
                     }
                 }
             }
-            a->unk58.x *= 0.7;
-            a->unk58.y *= 0.5;
-            a->unk58.z *= 0.7;
+            a->vel.x *= 0.7;
+            a->vel.y *= 0.5;
+            a->vel.z *= 0.7;
         } else {
-            a->unk58.x *= 0.9;
-            a->unk58.z *= 0.9;
+            a->vel.x *= 0.9;
+            a->vel.z *= 0.9;
             t = (n->unk30 - lo) / 5.0f + gGravity / 3.0f;
-            a->unk58.y = a->unk58.y + MIN(t, D_801F1B00);
+            a->vel.y = a->vel.y + MIN(t, D_801F1B00);
         }
-    } else if ((a->unk28 & 0x200000) && hi < n->unk30 && a->unkD4 != NULL && a->unkD4->unk0A != 0) {
-        if (a == &gBall || a->unk20 == 4) {
+    } else if ((a->flags & 0x200000) && hi < n->unk30 && a->stats != NULL && a->stats->unk0A != 0) {
+        if (a == &gBall || a->kind == 4) {
             Actor *g = &D_802902D8;     /* RULING NEEDED: read once; see above */
 
-            if (a == &gBall && g->unkD4->unk04 == 0xE) {
+            if (a == &gBall && g->stats->unk04 == 0xE) {
                 func_80167604(0xF);
-            } else if (a->unkD4->unk09 != 0) {
-                if (a->unk20 == 4 || D_802902D8.unkD4->unk04 != 0xE) {
-                    a->unkD4->unk0A = 0;
-                    a->unk58.y *= 0.8;
+            } else if (a->stats->unk09 != 0) {
+                if (a->kind == 4 || D_802902D8.stats->unk04 != 0xE) {
+                    a->stats->unk0A = 0;
+                    a->vel.y *= 0.8;
                 }
             }
         } else {
-            a->unkD4->unk0A = 0;
-            a->unk58.y *= 0.6;
+            a->stats->unk0A = 0;
+            a->vel.y *= 0.6;
         }
-        if (a->unk58.y > 3.0f) {
-            a->unk58.y = 3.0f;
+        if (a->vel.y > 3.0f) {
+            a->vel.y = 3.0f;
         }
     }
 }
@@ -501,25 +501,25 @@ void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag) {
     f32 w;
     f32 t;
 
-    if (a->unkCC != NULL && a->unkCC->unk00 == -1.0f) {
+    if (a->shadow != NULL && a->shadow->unk00 == -1.0f) {
         return;
     }
-    pos.x = a->unk34.x;
-    pos.z = a->unk34.z;
+    pos.x = a->pos.x;
+    pos.z = a->pos.z;
     pos.y = y;
-    if (a->unk20 == 3) {
+    if (a->kind == 3) {
         if (flag) {
-            v = ABS(a->unk64.y / 2.0f);
+            v = ABS(a->prevVel.y / 2.0f);
             func_801B52BC(pos.x, pos.y, pos.z, MIN(MAX(v, 1.0f), 5.0f), 1, dir, D_80297BF0, 0x400);
         }
     } else if (flag) {
-        t = MIN(10.0f, a->unkD0->unk00);
-        v = ABS(a->unk64.y * t / 15.0f);
+        t = MIN(10.0f, a->beh->unk00);
+        v = ABS(a->prevVel.y * t / 15.0f);
         v = MIN(MAX(v, 1.0f), 5.0f);
         w = v * 20.0f;
         func_801B52BC(pos.x, pos.y, pos.z, v, 1, dir, D_80297BF0, 0x400);
-        if (a->unk20 != 4 && w >= 40.0f) {
-            func_80178134(a->unk58.y > 0.0f ? 3 : 2, &a->unk34, w, 0x80);
+        if (a->kind != 4 && w >= 40.0f) {
+            func_80178134(a->vel.y > 0.0f ? 3 : 2, &a->pos, w, 0x80);
         }
     }
     if (flag) {
@@ -543,25 +543,25 @@ void func_801B4BBC(void) {
     Plat *o;
     s32 i;
 
-    for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
-        if (a->unkE0 != NULL && a->unkE0->unk74 == 12) {
-            a->unk26 = a->unk26 - (a->unk26 - 0x50) / 2.5;
+    for (a = D_8026A148.sentinel.next; a != &D_8026A148.sentinel; a = a->next) {
+        if (a->planes != NULL && a->planes->unk74 == 12) {
+            a->alpha = a->alpha - (a->alpha - 0x50) / 2.5;
         }
-        if (a->unkC8->unk0C->flags.h.h32 & 0x20) {
-            func_80144F0C(a->unkC8->unk0C);
+        if (a->model->unk0C->flags.h.h32 & 0x20) {
+            func_80144F0C(a->model->unk0C);
         }
     }
     for (i = 0; i < D_801EC860; i++) {
         a = D_80269F40[i];
-        if (a->unkC8->unk0C->flags.h.h32 & 0x20) {
-            func_80144F0C(a->unkC8->unk0C);
+        if (a->model->unk0C->flags.h.h32 & 0x20) {
+            func_80144F0C(a->model->unk0C);
         }
     }
     for (o = D_802904D0.sentinel.unk00; o != &D_802904D0.sentinel; o = o->unk00) {
         if ((o->unk14 & 0x200) && o->unk68 == 0.0f) {
-            if (D_802004E0 < 12 || o->act.unkC8->unk0C->unk00 < D_802004E0) {
+            if (D_802004E0 < 12 || o->act.model->unk0C->unk00 < D_802004E0) {
                 func_80144AF8(&o->act, -o->unk5C.z, -o->unk5C.x);
-                o->act.unkC8->unk0C->unk00 = D_802004E0;
+                o->act.model->unk0C->unk00 = D_802004E0;
             }
         }
     }
@@ -620,15 +620,15 @@ void func_801B4D90(void) {
     if (D_802004E0 == 0) {
         return;
     }
-    for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
-        if (a->unkE0 != NULL && a->unk23 != 0 && D_802004E0 % a->unk23 == 0) {
+    for (a = D_8026A148.sentinel.next; a != &D_8026A148.sentinel; a = a->next) {
+        if (a->planes != NULL && a->unk23 != 0 && D_802004E0 % a->unk23 == 0) {
             /* VSUB (include/structs.h): every operand an address. The three
              * loads of the eye's position are absolute in the ROM (lui/lwc1
              * at 0x801B4EA0, 0x801B4ED4, 0x801B4EE4) inside a loop that has
              * calls in it; direct members give 0/4/8 off one register
              * hoisted out of the loop (330 words). */
-            pos = *(Vec3f *)&a->unkE0[randInt(a->unkC8->unk0C->unk14->count)].unk10[randInt(3) * 3];
-            VSUB(&dir, &pos, &D_8028F8E0.unk34);
+            pos = *(Vec3f *)&a->planes[randInt(a->model->unk0C->unk14->count)].unk10[randInt(3) * 3];
+            VSUB(&dir, &pos, &D_8028F8E0.pos);
             vec3Normalize(&dir);
             vec3AccScaled(&pos, &dir, D_801F1B08);
             p = func_801B66D4(D_801F1B04, &pos, &D_801ED3C4, 0, 0);
@@ -636,12 +636,12 @@ void func_801B4D90(void) {
                 p->unkE8.unk24.desc.unk04 = 0;
             }
         }
-        if (a->unkD4 != NULL) {
-            a->unkD4->unk09 = 0;
+        if (a->stats != NULL) {
+            a->stats->unk09 = 0;
         }
     }
     if (D_8028FBD8.unk518 != NULL) {
-        D_8028FBD8.unk518->act.unkD4->unk09 = 0;
+        D_8028FBD8.unk518->act.stats->unk09 = 0;
     }
     for (n = D_80299250.sentinel.prev; n != &D_80299250.sentinel; n = n->prev) {
         if (n->unk30 != n->unk34) {
@@ -653,11 +653,11 @@ void func_801B4D90(void) {
             }
             n->box.size.y = n->unk30 + 25.0f - n->box.pos.y;
             if (n->unk08 != NULL) {
-                n->unk08->unk34.y -= d;
+                n->unk08->pos.y -= d;
             }
         }
-        for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
-            if (!(a->unk28 & 0x10000) && (a->unk28 & 0x200010)) {
+        for (a = D_8026A148.sentinel.next; a != &D_8026A148.sentinel; a = a->next) {
+            if (!(a->flags & 0x10000) && (a->flags & 0x200010)) {
                 func_801B5F74(a, n, 1);
             }
         }
@@ -669,24 +669,24 @@ void func_801B4D90(void) {
             if (e->unkE5 == 0 || e->unkE5 == 0x15) {
                 continue;
             }
-            if (boxContains(&n->box, &e->act.unk34)) {
+            if (boxContains(&n->box, &e->act.pos)) {
                 if (e->unkE5 == 0xD) {
-                    if ((e->act.unk28 & 0x200080) == 0x200080 && n->unk30 <= e->act.unk34.y + e->act.unk30 && e->act.unk40.y + e->act.unk30 < n->unk30) {
-                        e->act.unk24 = 1;
+                    if ((e->act.flags & 0x200080) == 0x200080 && n->unk30 <= e->act.pos.y + e->act.radius && e->act.prevPos.y + e->act.radius < n->unk30) {
+                        e->act.timer = 1;
                     }
                     func_801B4078(n, &e->act, 0);
                 } else {
-                    if (e->unkE5 == 0x14 && e->act.unk34.y > n->unk30) {
+                    if (e->unkE5 == 0x14 && e->act.pos.y > n->unk30) {
                         func_801B6A78(e);
                     }
-                    if (n->unk30 <= e->act.unk34.y + e->act.unk30 && e->act.unk40.y + e->act.unk30 < n->unk30) {
+                    if (n->unk30 <= e->act.pos.y + e->act.radius && e->act.prevPos.y + e->act.radius < n->unk30) {
                         if (e->unkE5 == 0x10) {
                             func_801B48DC(n->unk30, &e->act, NULL, 0);
                         } else {
                             func_801B48DC(n->unk30, &e->act, NULL, 1);
                         }
                         func_801B6A78(e);
-                    } else if (e->act.unk34.y - e->act.unk30 < n->unk30 && n->unk30 <= e->act.unk40.y - e->act.unk30) {
+                    } else if (e->act.pos.y - e->act.radius < n->unk30 && n->unk30 <= e->act.prevPos.y - e->act.radius) {
                         if (e->unkE5 == 0x10) {
                             func_801B48DC(n->unk30, &e->act, NULL, 0);
                         } else {
@@ -792,7 +792,7 @@ NodeJ *func_801B5458(s32 id) {
  *    (sll/sra at 0x801B580C). As an s32 the load is the extending one and
  *    the function is two words short. r, g and b are the same bytes as s32
  *    and as u8;
- *  - `D_8028F8E0.unk34.y - 0.0f`: a zero the ROM subtracts (sub.s $f0,$f0,
+ *  - `D_8028F8E0.pos.y - 0.0f`: a zero the ROM subtracts (sub.s $f0,$f0,
  *    $f20 at 0x801B5510, the zero hoisted out of the loop), as func_801B48DC
  *    adds one. Without it the function is two words short;
  *  - the bubble sound is a switch with the call written in every case: one
@@ -822,7 +822,7 @@ void func_801B5490(void) {
     was = D_801F1B14;
     D_801F1B14 = 0;
     for (n = D_80299250.sentinel.prev; n != &D_80299250.sentinel; n = n->prev) {
-        if (boxContains(&n->box, &D_8028F8E0.unk34) && D_8028F8E0.unk34.y - 0.0f < n->unk30) {
+        if (boxContains(&n->box, &D_8028F8E0.pos) && D_8028F8E0.pos.y - 0.0f < n->unk30) {
             D_801F1B14 = 1;
         }
     }
@@ -872,22 +872,22 @@ void func_801B5490(void) {
         if (!(D_80297BEC & 0x400)) {
             D_801EC7E0 = 0x46;
         }
-        if (D_802902D8.unkD4->unk09 == 3) {
+        if (D_802902D8.stats->unk09 == 3) {
             switch (randInt(100)) {
             case 1:
-                func_80178134(0x115, &D_8028F8E0.unk34, 0x3C, 0x80);
+                func_80178134(0x115, &D_8028F8E0.pos, 0x3C, 0x80);
                 break;
             case 2:
-                func_80178134(0x116, &D_8028F8E0.unk34, 0x3C, 0x80);
+                func_80178134(0x116, &D_8028F8E0.pos, 0x3C, 0x80);
                 break;
             case 3:
-                func_80178134(0x117, &D_8028F8E0.unk34, 0x3C, 0x80);
+                func_80178134(0x117, &D_8028F8E0.pos, 0x3C, 0x80);
                 break;
             case 4:
-                func_80178134(0xE8, &D_8028F8E0.unk34, 0x3C, 0x80);
+                func_80178134(0xE8, &D_8028F8E0.pos, 0x3C, 0x80);
                 break;
             case 5:
-                func_80178134(0xE9, &D_8028F8E0.unk34, 0x3C, 0x80);
+                func_80178134(0xE9, &D_8028F8E0.pos, 0x3C, 0x80);
                 break;
             }
         }
@@ -940,7 +940,7 @@ void func_801B5490(void) {
         D_802991A0.a.l.col[2] = D_802991A0.a.l.col[2] - d;
         D_802991A0.a.l.colc[2] = D_802991A0.a.l.colc[2] - d;
     }
-    D_8028F8E0.unkD4->unk09 = D_801F1B14;
+    D_8028F8E0.stats->unk09 = D_801F1B14;
 }
 
 /* One actor against one node of the registry: a box with a level surface at
@@ -965,24 +965,24 @@ void func_801B5490(void) {
 s32 func_801B5F74(Actor *a, NodeJ *n, s32 arg2) {
     s32 ret = 0;
 
-    if (boxContainsRaised(&n->box, &a->unk34, a->unk30)) {
-        if (a == &D_802902D8 && D_802902D8.unkD4->unk04 == 3) {
+    if (boxContainsRaised(&n->box, &a->pos, a->radius)) {
+        if (a == &D_802902D8 && D_802902D8.stats->unk04 == 3) {
             return 0;
         }
-        if (n->unk30 <= a->unk34.y + a->unk30 && a->unk40.y + a->unk30 < n->unk30) {
+        if (n->unk30 <= a->pos.y + a->radius && a->prevPos.y + a->radius < n->unk30) {
             func_801B48DC(n->unk30, a, NULL, 1);
             ret = 1;
-        } else if (a->unk34.y - a->unk30 < n->unk30 && n->unk30 <= a->unk40.y - a->unk30) {
+        } else if (a->pos.y - a->radius < n->unk30 && n->unk30 <= a->prevPos.y - a->radius) {
             func_801B48DC(n->unk30, a, NULL, 1);
             ret = 1;
         }
-        func_801B4078(n, a, !(a->unk28 & 0x10000000));
-        if (arg2 && a->unk34.y - a->unk30 < n->unk30 && n->unk30 <= a->unk34.y + a->unk30) {
-            func_801B614C(&a->unk34, &a->unk58, a->unkD8->unk178[0], n->unk30, sqrtf(a->unk58.x * a->unk58.x + a->unk58.z * a->unk58.z), &D_801ED3E0);
+        func_801B4078(n, a, !(a->flags & 0x10000000));
+        if (arg2 && a->pos.y - a->radius < n->unk30 && n->unk30 <= a->pos.y + a->radius) {
+            func_801B614C(&a->pos, &a->vel, a->col->unk178[0], n->unk30, sqrtf(a->vel.x * a->vel.x + a->vel.z * a->vel.z), &D_801ED3E0);
             ret = 1;
         }
     }
-    if (a->unkD4 != NULL && a->unkD4->unk09 != 0) {
+    if (a->stats != NULL && a->stats->unk09 != 0) {
         ret = 1;
     }
     return ret;
@@ -1023,7 +1023,7 @@ void func_801B614C(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q
     if (D_802004E0 % 3 != 0) {
         return;
     }
-    if (vec3DistSq(pos, &D_8028F8E0.unk34) > D_801EC7A0 + D_801EC7A0) {
+    if (vec3DistSq(pos, &D_8028F8E0.pos) > D_801EC7A0 + D_801EC7A0) {
         return;
     }
     if (speed < 0.5) {

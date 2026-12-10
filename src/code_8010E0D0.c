@@ -572,19 +572,19 @@ void func_8010EEF8(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz,
 
     D_80269F40[D_801EC860] = jalloc(0xE4, 1, "FGObj");
     func_80142928(D_80269F40[D_801EC860], name, x, y, z, 0);
-    D_80269F40[D_801EC860]->unkBC.x = sx;
-    D_80269F40[D_801EC860]->unkBC.y = sy;
-    D_80269F40[D_801EC860]->unkBC.z = sz;
-    D_80269F40[D_801EC860]->unk78.x = rx;
-    D_80269F40[D_801EC860]->unk78.y = ry;
-    D_80269F40[D_801EC860]->unk78.z = rz;
+    D_80269F40[D_801EC860]->scale.x = sx;
+    D_80269F40[D_801EC860]->scale.y = sy;
+    D_80269F40[D_801EC860]->scale.z = sz;
+    D_80269F40[D_801EC860]->rot.x = rx;
+    D_80269F40[D_801EC860]->rot.y = ry;
+    D_80269F40[D_801EC860]->rot.z = rz;
     if (alpha != 0xFF) {
-        D_80269F40[D_801EC860]->unkC8->unk0C->flags.h.h32 |= 2;
+        D_80269F40[D_801EC860]->model->unk0C->flags.h.h32 |= 2;
     }
-    D_80269F40[D_801EC860]->unk26 = alpha;
+    D_80269F40[D_801EC860]->alpha = alpha;
     D_801EC860++;
     for (i = 0; i < D_801EC860; i++) {
-        eulerToQuat(&D_80269F40[i]->unk9C, &D_80269F40[i]->unk78.x);
+        eulerToQuat(&D_80269F40[i]->orient, &D_80269F40[i]->rot.x);
     }
 }
 
@@ -594,9 +594,9 @@ void func_8010F0B8(s32 n) {
     s32 i;
 
     for (i = 0; i < n; i++) {
-        D_801E652C[i] = D_80269F40[i]->unk34.x;
-        D_801E654C[i] = D_80269F40[i]->unk34.y;
-        D_801E656C[i] = D_80269F40[i]->unk78.y;
+        D_801E652C[i] = D_80269F40[i]->pos.x;
+        D_801E654C[i] = D_80269F40[i]->pos.y;
+        D_801E656C[i] = D_80269F40[i]->rot.y;
     }
     D_801F60A0[0] = 300.0f;
     D_801F60A0[1] = 300.0f;
@@ -618,9 +618,9 @@ void func_8010F1AC(s32 n) {
     s32 i;
 
     for (i = 0; i < n; i++) {
-        D_801E652C[i] = D_80269F40[i]->unk34.x;
-        D_801E654C[i] = D_80269F40[i]->unk34.y;
-        D_801E656C[i] = D_80269F40[i]->unk78.y;
+        D_801E652C[i] = D_80269F40[i]->pos.x;
+        D_801E654C[i] = D_80269F40[i]->pos.y;
+        D_801E656C[i] = D_80269F40[i]->rot.y;
         D_801F6430[i] = 3.0f;
     }
 }
@@ -641,27 +641,27 @@ void func_8010F23C(s32 n) {
 
     D_801E5898 = 0;
     for (i = 0; i < n; i++) {
-        D_80269F40[i]->unk26 = (D_801F6128[4] < 2)
+        D_80269F40[i]->alpha = (D_801F6128[4] < 2)
             ? (((111.0f - D_801F60A0[0]) * 255.0f / 110.0f > 255.0f) ? 0xFF
                : (((110.0f - D_801F60A0[0]) * 255.0f / 110.0f < 0.0f) ? 0
                   : (110.0f - D_801F60A0[0]) * 255.0f / 110.0f))
             : 0xFF;
         switch (D_801E650C[i]) {
         case 0:
-            D_80269F40[i]->unk34.y = D_801E654C[i] + D_801F60A0[i];
-            D_80269F40[i]->unk78.x = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
+            D_80269F40[i]->pos.y = D_801E654C[i] + D_801F60A0[i];
+            D_80269F40[i]->rot.x = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
             break;
         case 1:
-            D_80269F40[i]->unk34.y = D_801E654C[i] - D_801F60A0[i];
-            D_80269F40[i]->unk78.x = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
+            D_80269F40[i]->pos.y = D_801E654C[i] - D_801F60A0[i];
+            D_80269F40[i]->rot.x = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
             break;
         case 2:
-            D_80269F40[i]->unk34.x = D_801E652C[i] - D_801F60A0[i] * 1.6;
-            D_80269F40[i]->unk78.x = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
+            D_80269F40[i]->pos.x = D_801E652C[i] - D_801F60A0[i] * 1.6;
+            D_80269F40[i]->rot.x = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
             break;
         case 3:
-            D_80269F40[i]->unk34.x = D_801E652C[i] + D_801F60A0[i] * 1.6;
-            D_80269F40[i]->unk78.x = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
+            D_80269F40[i]->pos.x = D_801E652C[i] + D_801F60A0[i] * 1.6;
+            D_80269F40[i]->rot.x = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
             break;
         }
         if (D_801F60A0[i] < 500.0f) {
@@ -670,7 +670,7 @@ void func_8010F23C(s32 n) {
         }
     }
     for (i = 0; i < D_801EC860; i++) {
-        eulerToQuat(&D_80269F40[i]->unk9C, &D_80269F40[i]->unk78.x);
+        eulerToQuat(&D_80269F40[i]->orient, &D_80269F40[i]->rot.x);
     }
 }
 
@@ -695,27 +695,27 @@ void func_8010F520(s32 n) {
     }
     for (i = 0; i < n; i++) {
         if (D_801F6128[i] < 4) {
-            D_80269F40[i]->unk26 = (D_801F6128[4] < 2)
+            D_80269F40[i]->alpha = (D_801F6128[4] < 2)
                 ? (((111.0f - D_801F60A0[0]) * 255.0f / 110.0f > 255.0f) ? 0xFF
                    : (((110.0f - D_801F60A0[0]) * 255.0f / 110.0f < 0.0f) ? 0
                       : (110.0f - D_801F60A0[0]) * 255.0f / 110.0f))
                 : 0xFF;
             switch (D_801E650C[i]) {
             case 0:
-                D_80269F40[i]->unk34.y = D_801E654C[i] + D_801F60A0[i];
-                D_80269F40[i]->unk78.x = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
+                D_80269F40[i]->pos.y = D_801E654C[i] + D_801F60A0[i];
+                D_80269F40[i]->rot.x = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
                 break;
             case 1:
-                D_80269F40[i]->unk34.y = D_801E654C[i] - D_801F60A0[i];
-                D_80269F40[i]->unk78.x = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
+                D_80269F40[i]->pos.y = D_801E654C[i] - D_801F60A0[i];
+                D_80269F40[i]->rot.x = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
                 break;
             case 2:
-                D_80269F40[i]->unk34.x = D_801E652C[i] - D_801F60A0[i] * 1.2;
-                D_80269F40[i]->unk78.x = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
+                D_80269F40[i]->pos.x = D_801E652C[i] - D_801F60A0[i] * 1.2;
+                D_80269F40[i]->rot.x = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
                 break;
             case 3:
-                D_80269F40[i]->unk34.x = D_801E652C[i] + D_801F60A0[i] * 1.2;
-                D_80269F40[i]->unk78.x = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
+                D_80269F40[i]->pos.x = D_801E652C[i] + D_801F60A0[i] * 1.2;
+                D_80269F40[i]->rot.x = D_801E656C[i] + D_801F60A0[i] / D_801E658C;
                 break;
             }
             if (D_801E64F8 > D_801E64FC[i]) {
@@ -730,9 +730,9 @@ void func_8010F520(s32 n) {
                 }
                 if (D_801F6128[i] >= 3) {
                     for (j = 0; j < n; j++) {
-                        D_80269F40[i]->unk34.x = D_801E652C[i];
-                        D_80269F40[i]->unk34.y = D_801E654C[i];
-                        D_80269F40[i]->unk78.x = D_801E656C[i];
+                        D_80269F40[i]->pos.x = D_801E652C[i];
+                        D_80269F40[i]->pos.y = D_801E654C[i];
+                        D_80269F40[i]->rot.x = D_801E656C[i];
                         D_801F60A0[i] = 0.0f;
                     }
                 }
@@ -741,7 +741,7 @@ void func_8010F520(s32 n) {
     }
     D_801E64F8++;
     for (i = 0; i < D_801EC860; i++) {
-        eulerToQuat(&D_80269F40[i]->unk9C, &D_80269F40[i]->unk78.x);
+        eulerToQuat(&D_80269F40[i]->orient, &D_80269F40[i]->rot.x);
     }
 }
 

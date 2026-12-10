@@ -379,12 +379,14 @@ struct ObjPlane;
  * 0xE4 bytes and more; notes/reconcile/inventory_classes.md has the list and
  * how each was linked. A member is named here when some file's matched code
  * reads or writes it, and the files after each member are the ones that do.
- * Bytes no matched function touches are padding.
+ * Bytes no matched function touches are padding. The member names and their
+ * evidence are notes/names/physics.tsv's; the offset names they replaced
+ * are the offsets each member's comment starts with.
  *
  * WHERE THE FILES DISAGREED:
- *  - unk00 and unk28 are full words: func_80142A10 clears one with
+ *  - next and flags are full words: func_80142A10 clears one with
  *    `sw $zero` and ORs 4 into the other with lw/ori/sw.
- *  - unk18 is an f32 here (the culling test reads a float). func_801431AC
+ *  - eyeDistSq is an f32 here (the culling test reads a float). func_801431AC
  *    in code_801425D0.c walks the same records through a second view, its
  *    local `Obj` (0x120 bytes), in which +0x18 is STORED as an s32 by the
  *    render pass. Both are matched code. Not reconciled: that view is still
@@ -392,20 +394,20 @@ struct ObjPlane;
  *    or two structs is open.
  *  - unk22 was u8 in code_801425D0.c and code_80191120.c, which only store
  *    to it; s8 is from `lb 0x22($v0)` in func_8016A058.
- *  - unk28 was s32 in five files and u32 in five. u32: CHOICE, no matched
+ *  - flags was s32 in five files and u32 in five. u32: CHOICE, no matched
  *    function does anything to it that tells the two apart.
- *  - unk34, unk58 and unkBC were three separate f32 in the files that only
+ *  - pos, vel and scale were three separate f32 in the files that only
  *    touch one axis at a time and a vector in the files that pass them to
  *    the vector functions; the vector is the wider claim and the proven one.
- *  - unk78 and unk84 (the three angles, current and target) are Vec3f
+ *  - rot and targetRot (the three angles, current and target) are Vec3f
  *    structs THAT SOME CODE INDEXES. Each is copied whole somewhere, which
- *    only a struct can do: unk78 by func_80194D30 (three words at
- *    0x80194EF8) and func_80195224 in code_80191120.c, unk84 by
+ *    only a struct can do: rot by func_80194D30 (three words at
+ *    0x80194EF8) and func_80195224 in code_80191120.c, targetRot by
  *    func_8016A058 (three lw/sw, case 36). Each is also indexed with a
  *    variable in code_8015C350.c (actorSteerAngle; actorMove's loop over
  *    the three axes), and that code is byte-identical written
- *    `(&p->unk78.x)[i]` on the struct. So the struct spelling serves every
- *    file and the array spelling cannot serve two of them. unk78 was
+ *    `(&p->rot.x)[i]` on the struct. So the struct spelling serves every
+ *    file and the array spelling cannot serve two of them. rot was
  *    `f32 unk78[3]` here until that was measured (notes/reconcile/
  *    RENAMES.md): with it a Vec3f and all fifteen files respelled, every
  *    object links to the same bytes, including func_80120A90
@@ -413,16 +415,16 @@ struct ObjPlane;
  *    three SEPARATE scalars; a member of a nested struct does what the
  *    array element did there. eulerToQuat takes the angles as `f32 *`
  *    and indexes them through a table; its callers pass `&v.x`.
- *  - unk90 (what actorMove adds to unk78 each frame, per axis) is an
+ *  - rotVel (what actorMove adds to rot each frame, per axis) is an
  *    array because the one file that reaches it indexes it and nothing
  *    copies it whole. By analogy with its neighbours it may be a Vec3f too;
  *    the ROM does not show it.
  *
- *  - unkAC is a Quat because code_8015C350.c reads .x/.y/.z/.w and hands
+ *  - spin is a Quat because code_8015C350.c reads .x/.y/.z/.w and hands
  *    it to axisAngleToQuat. CHOICE, with a known cost: it is used as an axis
  *    and an angle, not as a quaternion, and two matched files each need a
  *    cast to treat its first three floats as a vector (code_8015C350.c
- *    `(Vec3f *)&arg0->unkAC` to normalise it; code_801AE510.c, where the ROM
+ *    `(Vec3f *)&arg0->spin` to normalise it; code_801AE510.c, where the ROM
  *    copies those three floats as one aggregate and stores the fourth
  *    separately). The same is true of the global at 0x801ED3E0 it is copied
  *    from. A type shaped { Vec3f; f32 } would need neither cast. Whether
@@ -438,68 +440,76 @@ struct ObjPlane;
  * code_80182090.c. notes/reconcile/STATUS.md lists every file and
  * where it stands. */
 typedef struct Actor {
-    /* 0x00 */ struct Actor *unk00;      /* 8015C350: two list memberships, */
-    /* 0x04 */ struct Actor *unk04;      /* unlinked pairwise by actorUnlink; */
-    /* 0x08 */ struct Actor *unk08;      /* 801425D0 clears unk00 */
-    /* 0x0C */ struct Actor *unk0C;
-    /* 0x10 */ struct Actor *unk10;      /* 8015C350 */
-    /* 0x14 */ struct Actor *unk14;      /* 8015C350 */
-    /* 0x18 */ f32   unk18;              /* 801425D0, 8015C350 */
-    /* 0x1C */ s32   unk1C;              /* 801425D0; a pointer in 8015C350 */
-    /* 0x20 */ s16   unk20;              /* 8015C350, 80165340, 80182090, 80191120 */
-    /* 0x22 */ s8    unk22;              /* 801425D0, 80165340, 80191120, 8019A990, 801B7B40 */
-    /* 0x23 */ u8    unk23;              /* 80179810: `lbu 0xA3($s0)` at 0x8017D034, the actor at Obj+0x80.
-                                          * 801B4010: `lbu $v1,0x23($s1)` at 0x801B4E18, a period in frames
-                                          * (func_801B4D90 divides D_802004E0 by it) */
-    /* 0x24 */ s16   unk24;              /* 80165340 */
-    /* 0x26 */ s16   unk26;              /* 8010E0D0, 8011AB30, 8011C7F0, 801425D0, 8015C350 */
-    /* 0x28 */ u32   unk28;              /* flags. ten files */
-    /* 0x2C */ struct Actor *unk2C;      /* 8011AB30, 8015C350, 80165340, 801B7B40 */
-    /* 0x30 */ f32   unk30;              /* nine files */
-    /* 0x34 */ Vec3f unk34;              /* position. fourteen files */
-    /* 0x40 */ Vec3f unk40;              /* 8015C350, 80165340, 80180A80, 8019A990 */
-    /* 0x4C */ Vec3f unk4C;              /* 80179810: func_8017AE0C copies unk34 here whole (lw/sw x3, 0x8017AE34) */
-    /* 0x58 */ Vec3f unk58;              /* velocity. nine files */
-    /* 0x64 */ Vec3f unk64;              /* A Vec3f: func_80167604 copies it whole into unk58 (lw/sw x3,
-                                          * 0x80167D5C..0x80167D74), and code_80139D70.c assigns the
-                                          * player's whole (it had it as a Vec3f global of its own,
-                                          * D_8029F9DC). It was three floats, unk64/unk68/unk6C, from
-                                          * 8019A990 and 80165340, which read them one at a time */
-    /* 0x70 */ f32   unk70;              /* 8015C350, 80165340, 8019A990 */
-    /* 0x74 */ f32   unk74;              /* 8015C350, 80165340 */
-    /* 0x78 */ Vec3f unk78;              /* angles. fifteen files; copied whole at 0x80194EF8 */
-    /* 0x84 */ Vec3f unk84;              /* target angles. 8015C350, 80165340, 8019A990, 801B7B40 */
-    /* OPEN, not closed: unk78 and unk84 are INDEXED WITH A VARIABLE by
+    /* 0x00 */ struct Actor *next;      /* D_8026A148's links (actorLink, actorUnlink); */
+    /* 0x04 */ struct Actor *prev;      /* 801425D0 clears next */
+    /* 0x08 */ struct Actor *planeNext; /* gPlaneActorList's links: actors whose planes */
+    /* 0x0C */ struct Actor *planePrev; /* are collided with (not flag 4) */
+    /* 0x10 */ struct Actor *sortNext;  /* D_80269F70's links, kept sorted by eyeDistSq */
+    /* 0x14 */ struct Actor *sortPrev;  /* (actorSortInsert) */
+    /* 0x18 */ f32   eyeDistSq;         /* squared distance to the eye, set by the render pass.
+                                         * 801425D0, 8015C350, 801A6820 */
+    /* 0x1C */ s32   statMtx;           /* 801425D0: jalloc(0x40, 1, "statMtx"); a pointer in 8015C350 */
+    /* 0x20 */ s16   kind;              /* 1 Glover, 2 the ball, 4 carried; an enemy's ActBeh index.
+                                         * 8015C350, 80165340, 80182090, 80191120 */
+    /* 0x22 */ s8    unk22;             /* 2: actorUpdate unlinks it. 801425D0, 80165340, 80191120,
+                                         * 8019A990, 801B7B40 */
+    /* 0x23 */ u8    unk23;             /* 80179810: `lbu 0xA3($s0)` at 0x8017D034, the actor at Obj+0x80.
+                                         * 801B4010: `lbu $v1,0x23($s1)` at 0x801B4E18, a period in frames
+                                         * (func_801B4D90 divides D_802004E0 by it) */
+    /* 0x24 */ s16   timer;             /* a countdown its owner steps (bullets', particles' life) */
+    /* 0x26 */ s16   alpha;             /* opacity, 0 not drawn; 8010E0D0, 8011AB30, 8011C7F0, 801425D0 */
+    /* 0x28 */ u32   flags;             /* ten files; notes/subsystems/physics.md lists the bits */
+    /* 0x2C */ struct Actor *owner;     /* the holder / shooter; never collided with.
+                                         * 8011AB30, 8015C350, 80165340, 801B7B40 */
+    /* 0x30 */ f32   radius;            /* bounding radius (actorUpdateRadius). nine files */
+    /* 0x34 */ Vec3f pos;               /* fourteen files */
+    /* 0x40 */ Vec3f prevPos;           /* pos before actorMove's step. 8015C350, 80165340, 80180A80, 8019A990 */
+    /* 0x4C */ Vec3f unk4C;             /* 80179810: func_8017AE0C copies pos here whole (lw/sw x3, 0x8017AE34);
+                                         * platCarry's second argument */
+    /* 0x58 */ Vec3f vel;               /* nine files */
+    /* 0x64 */ Vec3f prevVel;           /* vel at the top of actorUpdate. A Vec3f: func_80167604 copies it
+                                         * whole into vel (lw/sw x3, 0x80167D5C..0x80167D74), and
+                                         * code_80139D70.c assigns the player's whole (it had it as a
+                                         * Vec3f global of its own, D_8029F9DC). It was three floats,
+                                         * unk64/unk68/unk6C, from 8019A990 and 80165340, which read them
+                                         * one at a time */
+    /* 0x70 */ f32   damping;           /* vel's factor per frame (from ActBeh.damping). 8015C350, 80165340,
+                                         * 8019A990 */
+    /* 0x74 */ f32   speed;             /* |vel|. 8015C350, 80165340 */
+    /* 0x78 */ Vec3f rot;               /* Euler angles. fifteen files; copied whole at 0x80194EF8 */
+    /* 0x84 */ Vec3f targetRot;         /* what actorSteerAngle turns rot toward. 8015C350, 80165340,
+                                         * 8019A990, 801B7B40 */
+    /* OPEN, not closed: rot and targetRot are INDEXED WITH A VARIABLE by
      * actorSteerAngle (the axis is its second argument: lwc1/swc1 0x78($s1) and
      * 0x84($s1) with $s1 = actor + axis * 4, 0x80160288..0x801602CC) and
-     * unk78 by actorMove's loop over the three axes (0x78($s0) and
+     * rot by actorMove's loop over the three axes (0x78($s0) and
      * 0x90($s0) with $s0 stepping by 4, 0x8015F014..0x8015F04C). On a Vec3f
-     * that is written `(&p->unk78.x)[i]`, which matches and which nobody
+     * that is written `(&p->rot.x)[i]`, which matches and which nobody
      * would write by choice. The original may have had a union, or an array
      * of three with a struct view for the whole copies; the ROM shows a
      * struct copy and a variable index and nothing about how the source
-     * spelled a member that allows both. Whoever names these should weigh
-     * that. THE SAME FOR unk34, the position: copied whole all over the
-     * tree, and code_80182090.c indexes a platform's (Plat.act.unk34) with
-     * a variable at five places in two functions, written
-     * `(&plat->act.unk34.x)[i]` (that file had it as f32[3]). */
-    /* 0x90 */ f32   unk90[3];           /* 8015C350 */
-    /* 0x9C */ Quat  unk9C;              /* nine files */
-    /* 0xAC */ Quat  unkAC;              /* 8015C350, 8019A990, 801AE510 */
-    /* 0xBC */ Vec3f unkBC;              /* scale. eight files */
-    /* 0xC8 */ struct ActSkel  *unkC8;
-    /* 0xCC */ struct ActShad  *unkCC;
-    /* 0xD0 */ struct ActBeh   *unkD0;
-    /* 0xD4 */ struct ActStats *unkD4;
-    /* 0xD8 */ struct ActCol   *unkD8;
-    /* 0xDC */ struct ActAnim  *unkDC;
-    /* 0xE0 */ struct ObjPlane *unkE0;   /* 80155B90, 8015C350, 80182090 */
+     * spelled a member that allows both. THE SAME FOR pos, the position:
+     * copied whole all over the tree, and code_80182090.c indexes a
+     * platform's (Plat.act.pos) with a variable at five places in two
+     * functions, written `(&plat->act.pos.x)[i]` (that file had it as f32[3]). */
+    /* 0x90 */ f32   rotVel[3];         /* added to rot per frame (actorMove). 8015C350 */
+    /* 0x9C */ Quat  orient;            /* the orientation, from rot (eulerToQuat) or turned by spin. nine files */
+    /* 0xAC */ Quat  spin;              /* an axis and an angle, under flag 0x4000. 8015C350, 8019A990, 801AE510 */
+    /* 0xBC */ Vec3f scale;             /* eight files */
+    /* 0xC8 */ struct ActSkel  *model;
+    /* 0xCC */ struct ActShad  *shadow; /* "Act_Shad" */
+    /* 0xD0 */ struct ActBeh   *beh;    /* "ActBeh%d", or an entry of gActBeh */
+    /* 0xD4 */ struct ActStats *stats;  /* "Act_Stats" */
+    /* 0xD8 */ struct ActCol   *col;    /* "ActCol%d" */
+    /* 0xDC */ struct ActAnim  *anim;   /* "Act_Anim" */
+    /* 0xE0 */ struct ObjPlane *planes; /* "Obj_Planes" / "Plat_Plane". 80155B90, 8015C350, 80182090 */
 } Actor; /* 0xE4 */
 
 /* A list of actors: a sentinel actor and the number of actors linked to it.
  * There are three, each chained through a different pair of the link members
- * above: 0x8026A148 through unk00/unk04, 0x8026A058 through unk08/unk0C and
- * 0x80269F70 through unk10/unk14 (kept sorted by unk18).
+ * above: 0x8026A148 through next/prev, 0x8026A058 (gPlaneActorList) through
+ * planeNext/planePrev and 0x80269F70 through sortNext/sortPrev (kept sorted by
+ * eyeDistSq).
  *
  * THAT THE COUNT AND THE SENTINEL ARE ONE 0xE8 OBJECT is the ROM's: every
  * function that touches both forms the sentinel's address by subtracting
@@ -513,7 +523,7 @@ typedef struct Actor {
  * (notes/func_8016A058/addrscan.py 0x80269F70 0x8026A240 lists them.)
  *
  * What the ROM does NOT show is that the first 0xE4 bytes are a whole Actor.
- * Only the link members and unk18 of a sentinel are ever touched; it is
+ * Only the link members and eyeDistSq of a sentinel are ever touched; it is
  * compared with and assigned to actor pointers, which is why it is one here.
  * The two files that own these lists used a single 0xE8 type, `Ent`, for
  * both the actors and the sentinels. An actor is 0xE4 (the array stride in

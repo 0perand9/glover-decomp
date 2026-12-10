@@ -157,7 +157,7 @@ __inline void func_80110520(void) {
  *  - the erase prompt's second line is drawn by two calls, one per arm of
  *    `lang == 2` (0.8f wide in that language); the ROM has the argument
  *    stores in both arms (0x80111AB0, 0x80111ADC).
- *  - `D_80269F40[2]->unk26 = 0` twice in a row is the ROM's (0x801116E8,
+ *  - `D_80269F40[2]->alpha = 0` twice in a row is the ROM's (0x801116E8,
  *    0x801116F4).
  *  - case 2 walks down with `i - 1` as the index (`for (i = 6; i > 0;
  *    i--)`): the ROM keeps i and i - 1 in two registers and does not reduce
@@ -199,13 +199,13 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
     D_801F65A8[3].unk0C = D_801F60A0[0] + 185.0f;
     D_801F65A8[4].unk0C = D_801F60A0[1] + 235.0f;
     D_801F65A8[5].unk0C = D_801F60A0[2] + 285.0f;
-    D_80269F40[0]->unkBC.x = 1.5f;
-    D_80269F40[1]->unkBC.x = 1.5f;
-    D_80269F40[2]->unkBC.x = 1.5f;
-    D_80269F40[2]->unkBC.y = 1.0f;
+    D_80269F40[0]->scale.x = 1.5f;
+    D_80269F40[1]->scale.x = 1.5f;
+    D_80269F40[2]->scale.x = 1.5f;
+    D_80269F40[2]->scale.y = 1.0f;
     count = 0;
     D_801F6128[4] = 1;
-    D_80269F40[2]->unkBC.z = 1.0f;
+    D_80269F40[2]->scale.z = 1.0f;
     if (D_801E65A8 != 0) {
         for (k = 0; k < 6; k++) {
             if ((gSaveSlots[gSaveSlotIndex].unk04 >> (k * 5)) & 1) {
@@ -238,13 +238,13 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
         textSetFont(0);
     }
     if (D_801E65A4 != 0) {
-        D_80269F40[0]->unkBC.x = 0.9f;
-        D_80269F40[1]->unkBC.x = 0.9f;
-        D_80269F40[2]->unkBC.x = 0.0f;
-        D_80269F40[2]->unkBC.y = 0.0f;
+        D_80269F40[0]->scale.x = 0.9f;
+        D_80269F40[1]->scale.x = 0.9f;
+        D_80269F40[2]->scale.x = 0.0f;
+        D_80269F40[2]->scale.y = 0.0f;
         D_801F6128[4] = 2;
         D_801F6128[5] = 3;
-        D_80269F40[2]->unkBC.z = 0.0f;
+        D_80269F40[2]->scale.z = 0.0f;
     }
     for (i = 0; i < 6; i++) {
         if (i == gSaveSlotIndex && (D_801E65A8 != 0 || D_801E65A0 != 0)) {
@@ -326,17 +326,17 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
     textSetFont(0);
     func_8012519C();
     pulse = PULSE(0.65);
-    D_80269F40[0]->unk78.x = D_801E6614[2];
-    D_80269F40[0]->unk78.y = sinf(D_801E58A0 * 0.2) * 0.1 + 3.14;
-    D_80269F40[0]->unk78.z = sinf(D_801E58A0 * 0.15) * 0.1;
-    D_80269F40[1]->unk78.x = D_801E6614[1];
-    D_80269F40[1]->unk78.y = sinf(D_801E58A0 * 0.3) * 0.1 + 3.14;
-    D_80269F40[1]->unk78.z = sinf(D_801E58A0 * 0.15) * 0.1;
-    D_80269F40[2]->unk78.x = D_801E6614[0];
-    D_80269F40[2]->unk78.y = sinf(D_801E58A0 * 0.1) * 0.1 + 3.14;
-    D_80269F40[2]->unk78.z = sinf(D_801E58A0 * 0.15) * 0.1;
+    D_80269F40[0]->rot.x = D_801E6614[2];
+    D_80269F40[0]->rot.y = sinf(D_801E58A0 * 0.2) * 0.1 + 3.14;
+    D_80269F40[0]->rot.z = sinf(D_801E58A0 * 0.15) * 0.1;
+    D_80269F40[1]->rot.x = D_801E6614[1];
+    D_80269F40[1]->rot.y = sinf(D_801E58A0 * 0.3) * 0.1 + 3.14;
+    D_80269F40[1]->rot.z = sinf(D_801E58A0 * 0.15) * 0.1;
+    D_80269F40[2]->rot.x = D_801E6614[0];
+    D_80269F40[2]->rot.y = sinf(D_801E58A0 * 0.1) * 0.1 + 3.14;
+    D_80269F40[2]->rot.z = sinf(D_801E58A0 * 0.15) * 0.1;
     for (j = 0; j < D_801EC860; j++) {
-        eulerToQuat(&D_80269F40[j]->unk9C, &D_80269F40[j]->unk78.x);
+        eulerToQuat(&D_80269F40[j]->orient, &D_80269F40[j]->rot.x);
     }
     if (D_801E65A0 == 0) {
         if (arg1->cur == 0) {
@@ -361,7 +361,7 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
     }
     if (D_801E65A4 == 0) {
         for (m = 0; m < D_801EC860; m++) {
-            D_80269F40[m]->unk26 = 0xFF;
+            D_80269F40[m]->alpha = 0xFF;
         }
         saved = arg1->cur;
         if (D_801E65A8 != 0) {
@@ -373,8 +373,8 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
                       D_801EADF8[D_801E65A0 + 2 + (D_801E65A0 ? (gSaveSlotIndex == D_801F6864) : 0)][gGameState[0].unk56], 1);
         arg1->cur = saved;
     } else {
-        D_80269F40[2]->unk26 = 0;
-        D_80269F40[2]->unk26 = 0;
+        D_80269F40[2]->alpha = 0;
+        D_80269F40[2]->alpha = 0;
         textPrint(D_801F60A0[0] + 160.0f, D_801E65B4 + 124, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(2), ITEM_SCALE(2), ITEM_SCALE(2), 1, D_801EADF8[5][gGameState[0].unk56], 1);
         textPrint(160.0f - D_801F60A0[0], D_801E65B4 + 159, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(3), ITEM_SCALE(3), ITEM_SCALE(3), 1, D_801EADF8[6][gGameState[0].unk56], 1);
         textSetFont(1);
@@ -569,15 +569,15 @@ s32 func_80112338(MenuInput *arg0, State *arg1) {
     func_8010EEF8("newwave.ndo", 0.0f, -125.0f, 500.0f, 3.14f, 0.0f, 0.0f, 3.3f, 1.2f, 1.0f, 255);
     func_80142700(D_80269F40[0], 4);
     func_80133998(D_80269F40[0], 0, 1, 1, 0.8f);
-    D_80269F40[0]->unkBC.x = 1.5f;
+    D_80269F40[0]->scale.x = 1.5f;
     func_8010EEF8("newwave.ndo", 0.0f, -70.0f, 500.0f, 3.14f, 0.0f, 3.14f, 3.3f, 1.2f, 1.0f, 255);
     func_80142700(D_80269F40[1], 4);
     func_80133998(D_80269F40[1], 0, 1, 1, 1.1f);
-    D_80269F40[1]->unkBC.x = 1.5f;
+    D_80269F40[1]->scale.x = 1.5f;
     func_8010EEF8("newwave.ndo", 0.0f, -15.0f, 500.0f, 3.14f, 0.0f, 0.0f, 3.6f, 1.2f, 1.0f, 255);
     func_80142700(D_80269F40[2], 4);
     func_80133998(D_80269F40[2], 0, 1, 1, 1.0f);
-    D_80269F40[2]->unkBC.x = 1.5f;
+    D_80269F40[2]->scale.x = 1.5f;
     func_8014A50C(&D_801F65A8[0], "saveslot.bmp", 0x3C, D_801E65B4 + 5, 0, 1);
     func_8014A50C(&D_801F65A8[1], "saveslot.bmp", 0x64, D_801E65B4 + 5, 0, 1);
     func_8014A50C(&D_801F65A8[2], "saveslot.bmp", 0x8C, D_801E65B4 + 5, 0, 1);

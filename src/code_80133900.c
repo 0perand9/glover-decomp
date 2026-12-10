@@ -49,17 +49,17 @@
  * actor->unkDC; the five queue slots are written out, not looped
  * (func_80133B9C is the loop). */
 void func_80133900(Actor *actor) {
-    *actor->unkDC = *actor->unkC8->unk18;
-    actor->unkDC->unk02 = -1;
-    actor->unkDC->unk10[0] = -1;
-    actor->unkDC->unk10[1] = -1;
-    actor->unkDC->unk10[2] = -1;
-    actor->unkDC->unk10[3] = -1;
-    actor->unkDC->unk10[4] = -1;
-    actor->unkDC->unk08 = 0;
-    actor->unkDC->unk44 = 0;
-    actor->unkDC->unk4C = 0.0f;
-    actor->unkDC->unk04 = 0;
+    *actor->anim = *actor->model->unk18;
+    actor->anim->unk02 = -1;
+    actor->anim->unk10[0] = -1;
+    actor->anim->unk10[1] = -1;
+    actor->anim->unk10[2] = -1;
+    actor->anim->unk10[3] = -1;
+    actor->anim->unk10[4] = -1;
+    actor->anim->unk08 = 0;
+    actor->anim->unk44 = 0;
+    actor->anim->unk4C = 0.0f;
+    actor->anim->unk04 = 0;
 }
 
 /* Play segment `seg` now, or queue it behind what is playing; speed 0 means
@@ -68,7 +68,7 @@ void func_80133900(Actor *actor) {
  * the two early tests are one `&&` chain (the ROM's `and` of two set-flags)
  * followed by a nested `if`. */
 void func_80133998(Actor *actor, s32 seg, u8 loop, u8 queue, f32 speed) {
-    ActAnim *anim = actor->unkDC;
+    ActAnim *anim = actor->anim;
     AnimSeg *s;
     f32 rate;
 
@@ -85,7 +85,7 @@ void func_80133998(Actor *actor, s32 seg, u8 loop, u8 queue, f32 speed) {
         seg = 0;
     }
     if (speed == 0.0f) {
-        rate = actor->unkDC->unk48[seg].unk04;
+        rate = actor->anim->unk48[seg].unk04;
     } else {
         rate = speed;
     }
@@ -114,16 +114,16 @@ void func_80133998(Actor *actor, s32 seg, u8 loop, u8 queue, f32 speed) {
 
 /* Set the playing speed. */
 void func_80133B90(Actor *actor, f32 speed) {
-    actor->unkDC->unk0C = speed;
+    actor->anim->unk0C = speed;
 }
 
 /* Empty the queue. */
 void func_80133B9C(Actor *actor) {
     s32 i;
 
-    actor->unkDC->unk44 = 0;
+    actor->anim->unk44 = 0;
     for (i = 0; i < 5; i++) {
-        actor->unkDC->unk10[i] = -1;
+        actor->anim->unk10[i] = -1;
     }
 }
 
@@ -132,7 +132,7 @@ void func_80133B9C(Actor *actor) {
  * comparison distributed over both arms (first < frame ? frame < last :
  * first < last) and then the inner MAX evaluated again. */
 void func_80133BD0(Actor *actor) {
-    ActAnim *anim = actor->unkDC;
+    ActAnim *anim = actor->anim;
     AnimSeg *s;
     s32 i;
 
@@ -179,7 +179,7 @@ void func_80133BD0(Actor *actor) {
 /* Is the current frame in [frame, frame + speed)? The sum is `speed + frame`
  * in that operand order (add.s $f0,$f0,$f2). */
 s32 func_80133E24(Actor *actor, f32 frame) {
-    if (actor->unkDC->unk4C >= frame && actor->unkDC->unk4C < actor->unkDC->unk0C + frame) {
+    if (actor->anim->unk4C >= frame && actor->anim->unk4C < actor->anim->unk0C + frame) {
         return 1;
     }
     return 0;

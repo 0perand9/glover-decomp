@@ -242,13 +242,13 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             actor = &D_802996E8[step->unk0A - 1].actor;
         }
         if (step->unk02 == 1) {
-            actor->unkDC->unk08 = 0;
+            actor->anim->unk08 = 0;
             func_80133998(actor, step->unk0C.s.unk00, step->unk0C.s.unk02, 0, step->unk18);
             if (step->unk04 == 0) {
                 step->unk08 = 1;
             }
         } else if (step->unk04 == -1) {
-            if (actor->unkDC->unk04 != 0) {
+            if (actor->anim->unk04 != 0) {
                 step->unk08 = 1;
             }
         }
@@ -263,26 +263,26 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             D_8028F9C8.unk108 = &D_801ED3C4;
             break;
         case 0:
-            D_8028F9C8.unk100 = &D_802902D8.unk34;
-            D_8028F9C8.unk108 = &D_802902D8.unk58;
+            D_8028F9C8.unk100 = &D_802902D8.pos;
+            D_8028F9C8.unk108 = &D_802902D8.vel;
             break;
         default:
-            D_8028F9C8.unk100 = &D_802996E8[step->unk0A - 1].actor.unk34;
-            D_8028F9C8.unk108 = &D_802996E8[step->unk0A - 1].actor.unk58;
+            D_8028F9C8.unk100 = &D_802996E8[step->unk0A - 1].actor.pos;
+            D_8028F9C8.unk108 = &D_802996E8[step->unk0A - 1].actor.vel;
             if (step->unk0C.f != 0.0f) {
-                D_8028F9C8.unk004.unk34 = *D_8028F9C8.unk100;
+                D_8028F9C8.unk004.pos = *D_8028F9C8.unk100;
             }
             break;
         }
         break;
     case 3:
         if (step->unk0A == -1) {
-            d.x = sinf(D_8028F8E0.unk78.y - 1.570796327) * step->unk0C.f;
+            d.x = sinf(D_8028F8E0.rot.y - 1.570796327) * step->unk0C.f;
             d.y = 0.0f;
-            d.z = cosf(D_8028F8E0.unk78.y - 1.570796327) * step->unk0C.f;
-            D_8028F8E0.unk58.x += d.x;
-            D_8028F8E0.unk58.y += d.y;
-            D_8028F8E0.unk58.z += d.z;
+            d.z = cosf(D_8028F8E0.rot.y - 1.570796327) * step->unk0C.f;
+            D_8028F8E0.vel.x += d.x;
+            D_8028F8E0.vel.y += d.y;
+            D_8028F8E0.vel.z += d.z;
         } else {
             if (step->unk0A == 0) {
                 actor = &D_802902D8;
@@ -290,12 +290,12 @@ void func_8012B048(Seq *seq, SeqStep *step) {
                 actor = &D_802996E8[step->unk0A - 1].actor;
             }
             if (step->unk0C.f >= 0.0f) {
-                actor->unk84.y = step->unk0C.f;
+                actor->targetRot.y = step->unk0C.f;
             } else {
-                actor->unk84.x = -step->unk0C.f;
+                actor->targetRot.x = -step->unk0C.f;
             }
             if (step->unk04 == -1) {
-                if (actor->unk78.y == actor->unk84.y) {
+                if (actor->rot.y == actor->targetRot.y) {
                     step->unk08 = 1;
                 }
             }
@@ -307,7 +307,7 @@ void func_8012B048(Seq *seq, SeqStep *step) {
     case 2:
         switch (step->unk0A) {
         case -7:
-            pos = &D_802996E8[1].actor.unk34;
+            pos = &D_802996E8[1].actor.pos;
             func_801B66D4(0xF, &step->unk0C.v, &D_801ED3C4, 0, 0);
             func_801B7764(&step->unk0C.v, 5, 0x13);
             for (i = 0; i < 10; i++) {
@@ -316,9 +316,9 @@ void func_8012B048(Seq *seq, SeqStep *step) {
                 d.y = randInt(6) + 3;
                 p = func_801B66D4(0x10, &step->unk0C.v, &d, 0, 0);
                 if (p != NULL) {
-                    p->act.unk24 = 5;
-                    p->act.unkD0->unk18 = 0.6f;
-                    p->act.unk70 = 0.6f;
+                    p->act.timer = 5;
+                    p->act.beh->unk18 = 0.6f;
+                    p->act.damping = 0.6f;
                 }
             }
             break;
@@ -327,17 +327,17 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             gGameState[0].unk58 = NULL;
             return;
         case -5:
-            D_802996E8[(s32)step->unk0C.f - 1].actor.unk28 &= ~0x11;
-            D_8028FBD8.unk3C0.unk2C = &D_802996E8[(s32)step->unk0C.f - 1].actor;
-            D_802996E8[(s32)step->unk0C.f - 1].actor.unkDC->unk4C = 184.0f;
-            D_802996E8[(s32)step->unk0C.f - 1].actor.unkDC->unk0C = 0.0f;
-            D_802996E8[(s32)step->unk0C.f - 1].actor.unkDC->unk02 = 5;
-            pos = &D_8028FBD8.unk3C0.unk34;
+            D_802996E8[(s32)step->unk0C.f - 1].actor.flags &= ~0x11;
+            D_8028FBD8.unk3C0.owner = &D_802996E8[(s32)step->unk0C.f - 1].actor;
+            D_802996E8[(s32)step->unk0C.f - 1].actor.anim->unk4C = 184.0f;
+            D_802996E8[(s32)step->unk0C.f - 1].actor.anim->unk0C = 0.0f;
+            D_802996E8[(s32)step->unk0C.f - 1].actor.anim->unk02 = 5;
+            pos = &D_8028FBD8.unk3C0.pos;
             break;
         case -4:
-            D_802996E8[(s32)step->unk0C.f - 1].actor.unk28 |= 0x11;
-            D_8028FBD8.unk3C0.unk2C = &D_802902D8;
-            pos = &D_8028FBD8.unk3C0.unk34;
+            D_802996E8[(s32)step->unk0C.f - 1].actor.flags |= 0x11;
+            D_8028FBD8.unk3C0.owner = &D_802902D8;
+            pos = &D_8028FBD8.unk3C0.pos;
             func_801B7764(pos, 5, 0x13);
             break;
         case -2:
@@ -350,14 +350,14 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             pos = &D_801F9618;
             break;
         case -1:
-            pos = &D_8028F8E0.unk34;
+            pos = &D_8028F8E0.pos;
             D_8028F9C8.unk1A4 = 2;
             break;
         case 0:
-            pos = &D_802902D8.unk34;
+            pos = &D_802902D8.pos;
             break;
         default:
-            pos = &D_802996E8[step->unk0A - 1].actor.unk34;
+            pos = &D_802996E8[step->unk0A - 1].actor.pos;
             break;
         }
         if (ABS(step->unk0C.v.x - 0.1) > 0.05) {
@@ -385,17 +385,17 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             vec3AccScaled(pos, &d, step->unk18 / dist);
         }
         if (step->unk0A == -2) {
-            vecXZCopy(&D_8028F9C8.unk004.unk34, &D_801F9618);
-            D_8028F9C8.unk004.unk34.y = D_8028F9C8.unk0EC = D_8028F9C8.unk100->y + D_8028F9C8.unk0E8;
+            vecXZCopy(&D_8028F9C8.unk004.pos, &D_801F9618);
+            D_8028F9C8.unk004.pos.y = D_8028F9C8.unk0EC = D_8028F9C8.unk100->y + D_8028F9C8.unk0E8;
             if (gGameState[0].level == 0x28) {
-                D_8028F9C8.unk004.unk34 = D_801F9618;
+                D_8028F9C8.unk004.pos = D_801F9618;
             }
         }
         func_80165230();
         if (step->unk0A > 0) {
             actor = &D_802996E8[step->unk0A - 1].actor;
-            if (actor->unk28 & 0x100) {
-                actor->unkCC->unk00 = findFloor(&actor->unk34, &actor->unkCC->unk04, &plat, actor->unkD8);
+            if (actor->flags & 0x100) {
+                actor->shadow->unk00 = findFloor(&actor->pos, &actor->shadow->unk04, &plat, actor->col);
             }
         }
         break;
@@ -415,20 +415,20 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             pos = &D_801F9618;
             break;
         case -1:
-            pos = &D_8028F8E0.unk34;
+            pos = &D_8028F8E0.pos;
             D_8028F9C8.unk1A4 = 2;
             break;
         case 0:
-            pos = &D_802902D8.unk34;
-            D_802902D8.unk2C = actor;
+            pos = &D_802902D8.pos;
+            D_802902D8.owner = actor;
             D_8028FBD8.unk502 = 0;
             break;
         default:
-            pos = &D_802996E8[step->unk0A - 1].actor.unk34;
-            D_802996E8[step->unk0A - 1].actor.unk2C = actor;
+            pos = &D_802996E8[step->unk0A - 1].actor.pos;
+            D_802996E8[step->unk0A - 1].actor.owner = actor;
             break;
         }
-        VCOPY(pos, &actor->unkD8->unk058[step->unk0C.s.unk02].unk00);
+        VCOPY(pos, &actor->col->unk058[step->unk0C.s.unk02].unk00);
         break;
     }
     if (step->unk02 == step->unk04 || (step->unk04 < -1 && seq->unk10[-step->unk04]->unk08 != 0)) {
@@ -478,26 +478,26 @@ s32 func_8012BCA8(void) {
 
 void func_8012BD44(void) {
     D_8028F9C8.unk1B4 = 0;
-    if (D_802902D8.unkD4 != NULL) {
-        if (D_802902D8.unkD4->unk04 == 0x13 && D_8028FBD8.unk12 == 8) {
+    if (D_802902D8.stats != NULL) {
+        if (D_802902D8.stats->unk04 == 0x13 && D_8028FBD8.unk12 == 8) {
             D_801EFCFC = 0;
-            gBall.unk34.x = D_802902D8.unk34.x;
-            gBall.unk34.y = D_802902D8.unk34.y - 0.5;
-            gBall.unk34.z = D_802902D8.unk34.z;
-            gBall.unk28 |= 0x19;
+            gBall.pos.x = D_802902D8.pos.x;
+            gBall.pos.y = D_802902D8.pos.y - 0.5;
+            gBall.pos.z = D_802902D8.pos.z;
+            gBall.flags |= 0x19;
             func_80167604(0x14);
-            func_801B7764(&D_802902D8.unk34, 6, 0x13);
-            func_801B7764(&gBall.unk34, 8, 0x15);
-        } else if (D_802902D8.unkD4->unk04 == 0x14 && D_8028FBD8.unk12 == 10) {
+            func_801B7764(&D_802902D8.pos, 6, 0x13);
+            func_801B7764(&gBall.pos, 8, 0x15);
+        } else if (D_802902D8.stats->unk04 == 0x14 && D_8028FBD8.unk12 == 10) {
             func_8018C700(-1, -1);
-            gBall.unkD8->unk058[0].unk1C = 15.0f;
+            gBall.col->unk058[0].unk1C = 15.0f;
         }
     }
     if (D_802004E0 == 199) {
-        vecXZCopy(&D_802902D8.unk34, &D_8028F8E0.unk34);
+        vecXZCopy(&D_802902D8.pos, &D_8028F8E0.pos);
     } else if (D_802004E0 == 100) {
         func_8018C700(7, -1);
-        gBall.unkD8->unk058[0].unk1C = 15.0f;
+        gBall.col->unk058[0].unk1C = 15.0f;
     }
 }
 
@@ -527,12 +527,12 @@ void func_8012BEE0(void) {
 }
 
 void func_8012C124(void) {
-    D_8028F9C8.unk100 = &D_802996E8[0].actor.unk34;
-    if (D_802996E8[0].actor.unkCC->unk00 < 20.0f && D_802996E8[0].actor.unkCC->unk00 != -1.0f) {
-        D_802996E8[0].actor.unk58.y += 0.75;
+    D_8028F9C8.unk100 = &D_802996E8[0].actor.pos;
+    if (D_802996E8[0].actor.shadow->unk00 < 20.0f && D_802996E8[0].actor.shadow->unk00 != -1.0f) {
+        D_802996E8[0].actor.vel.y += 0.75;
     }
-    if (D_802996E8[0].actor.unkCC->unk00 > 40.0f) {
-        D_802996E8[0].actor.unk58.y -= 0.2;
+    if (D_802996E8[0].actor.shadow->unk00 > 40.0f) {
+        D_802996E8[0].actor.vel.y -= 0.2;
     }
     if (D_801EC749 != 0) {
         if ((func_801399EC(D_80202218) != 0 && gGameState[0].unk5C == 0 && gGameState[0].unk0C == 0) || D_802004E0 == 0x929) {
