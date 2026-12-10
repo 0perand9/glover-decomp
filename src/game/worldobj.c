@@ -132,27 +132,27 @@ extern Gfx *gDisplayListHead;
 u8 gTipOpen = 0;
 /* The weather drops' five colours, one RGB triple each (colourPuffSpawn
  * copies one into a drop's unkE8.unk1D..1F). */
-u8 gPuffColours[5][3] = {
+static u8 gPuffColours[5][3] = {
     { 0xFD, 0xAD, 0x29 }, { 0xFF, 0xD2, 0x05 }, { 0xFE, 0x8D, 0x1E },
     { 0xFB, 0xE3, 0x15 }, { 0xFF, 0x6A, 0x11 },
 };
 /* The hint panel: the cue it has reached, its text scale and its alpha. */
-s32 gTipLine = 0;
-f32 gTipTextScale = 0.0f;
-u8 gTipAlpha = 0;
+static s32 gTipLine = 0;
+static f32 gTipTextScale = 0.0f;
+static u8 gTipAlpha = 0;
 /* The screen shake's tuning (quakeUpdate). */
-f32 D_801F2110 = 10.0f;
-f32 D_801F2114 = 60.0f;
-f32 D_801F2118 = 0.1f;
-f32 D_801F211C = 0.05f;
+static f32 D_801F2110 = 10.0f;
+static f32 D_801F2114 = 60.0f;
+static f32 D_801F2118 = 0.1f;
+static f32 D_801F211C = 0.05f;
 /* The vertex every trail vertex starts as (blurClear): at the origin,
  * grey 0xC8 and transparent. */
-Vtx gBlurVtxTemplate = { { { 0, 0, 0 }, 0, { 0, 0 }, { 0xC8, 0xC8, 0xC8, 0x00 } } };
+static Vtx gBlurVtxTemplate = { { { 0, 0, 0 }, 0, { 0, 0 }, { 0xC8, 0xC8, 0xC8, 0x00 } } };
 /* The trails' render state, which blursDraw calls (G_DL, 0x06) ahead of
  * drawing the trails. Written as the words, as include/PR/gbi.h asks (it has
  * no g* macros); each is annotated with the SDK command the words are,
  * decoded against F3D's encoding. */
-Gfx gBlurRenderDl[10] = {
+static Gfx gBlurRenderDl[10] = {
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
     { 0xB6000000, 0x001F3204 }, /* gsSPClearGeometryMode(G_SHADE | G_SHADING_SMOOTH | G_CULL_BOTH |
                                  *   G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD) */
@@ -210,13 +210,13 @@ void screenSprUnlink(ScreenSpr *node);
 void screenSprLink(ScreenSpr *node);
 f32 atan2Table(f32 y, f32 x);
 void ballDestroy(void);
-void tipPanelUpdate(Tip *p);
+static void tipPanelUpdate(Tip *p);
 
-void buzzerUpdate(BuzzerNode *n);
-s32 actorTouchesSegment(Actor *a, Vec3f *p0, Vec3f *p1);
+static void buzzerUpdate(BuzzerNode *n);
+static s32 actorTouchesSegment(Actor *a, Vec3f *p0, Vec3f *p1);
 void ventUpdate(VentNode *n);
-void blurFade(BlurTrail *n);
-void blurDraw(BlurTrail *n);
+static void blurFade(BlurTrail *n);
+static void blurDraw(BlurTrail *n);
 
 /* Empties the registry and picks the cue table for the current language.
  * Chained, with `next` inner, as buzzerListInit below. */
@@ -381,7 +381,7 @@ void tipsUpdate(void) {
  *    the ROM;
  *  - the page's lines count with `line++` inside the call's argument, which
  *    is what puts the y step at the top of the loop. */
-void tipPanelUpdate(Tip *p) {
+static void tipPanelUpdate(Tip *p) {
     s32 i = 0;
     s32 line;
 
@@ -558,7 +558,7 @@ static __inline s32 clamp(s16 x) {
  *    lh; with a u16 parameter that load is an lhu. The definition in
  *    src/game/light.c used to say u16 and now says s16: its own code only
  *    stores the value into a 16-bit member and is the same either way. */
-void buzzerUpdate(BuzzerNode *n) {
+static void buzzerUpdate(BuzzerNode *n) {
     Vec3f a;
     Vec3f b;
     Vec3f d;
@@ -652,7 +652,7 @@ void buzzerUpdate(BuzzerNode *n) {
  *
  * `inv` and `t` are two variables. With the reciprocal kept in `t` until the
  * projection overwrites it the projection lands in $f0, not the ROM's $f4. */
-s32 actorTouchesSegment(Actor *a, Vec3f *p0, Vec3f *p1) {
+static s32 actorTouchesSegment(Actor *a, Vec3f *p0, Vec3f *p1) {
     Vec3f d;
     Vec3f q;
     f32 len;
@@ -696,7 +696,7 @@ void ventAdd(VentNode *n) {
     gVentList.count++;
 }
 
-void ventRemove(VentNode *n) {
+static void ventRemove(VentNode *n) {
     n->next->prev = n->prev;
     n->prev->next = n->next;
     gVentList.count--;
@@ -1136,7 +1136,7 @@ void blurAddSeg(BlurTrail *n, Vec3f *a, Vec3f *b) {
 
 /* Fades every cross-section by the trail's two rates. An alpha of 1 is the
  * floor for a live segment; from there the next step takes it to 0. */
-void blurFade(BlurTrail *n) {
+static void blurFade(BlurTrail *n) {
     s32 i;
 
     for (i = 0; i < 15; i++) {
@@ -1237,7 +1237,7 @@ void blurFade(BlurTrail *n) {
  * cross-sections and twenty-eight vertices are collected and `nv > 30` is
  * never true. It is in the ROM all the same (its 27-step loop tests at
  * 0x801BAE4C, `slti $v0,$a3,0x1B`). */
-void blurDraw(BlurTrail *n) {
+static void blurDraw(BlurTrail *n) {
     s32 i;
     s32 nv = 0;
     s32 k;

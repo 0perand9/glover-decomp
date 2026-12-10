@@ -1585,7 +1585,7 @@
 ".rodata": "1 2 190 16 18f2ebf55eb36adc",
 ".text": "1 6 3bc4 16 9b19337a1b194583"
 },
-"symbols": "60 3a945e351f6bd2bf"
+"symbols": "44 7166955a20638704"
 },
 "build/src/libaudio/auxbus.c.o": {
 "functions": {
