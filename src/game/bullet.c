@@ -108,17 +108,17 @@ BulletList gBullets;
  * names a particle texture. nme.c and levelcode.c reach [4] and [10] through
  * offsets in linker_scripts/hardcoded_syms.txt. */
 WidgetDesc gBulletSprites[11] = {
-    { (WidgetSub *)&gPclTex[7], 0, 4, 255, 255, 56, 16, 0, 0 },
-    { (WidgetSub *)&gPclTex[8], 0, 3, 255, 160, 192, 192, 1, 0 },
-    { (WidgetSub *)&gPclTex[11], 0, 3, 255, 200, 160, 160, 1, 0 },
-    { (WidgetSub *)&gPclTex[1], 16, 2, 200, 32, 128, 128, 1, 0 },
-    { (WidgetSub *)&gPclTex[16], 0, 4, 255, 255, 48, 48, 0, 0 },
-    { (WidgetSub *)&gPclTex[17], 0, 5, 160, 160, 16, 48, 1, 0 },
-    { (WidgetSub *)&gPclTex[1], 64, 2, 190, 100, 128, 128, 1, 0 },
-    { (WidgetSub *)&gPclTex[20], 0, 5, 140, 20, 25, 120, 1, 0 },
-    { (WidgetSub *)&gPclTex[21], 32, 2, 200, 30, 40, 80, 1, 0 },
-    { (WidgetSub *)&gPclTex[25], 0, 0, 255, 255, 64, 64, 0, 0 },
-    { (WidgetSub *)&gPclTex[32], 0, 1, 160, 160, 32, 32, 1, 0 },
+    { (WidgetSub *)&gPclTex[7], 0, SPR_ANIM_RANDOM_LOOP, 255, 255, 56, 16, 0, 0 },
+    { (WidgetSub *)&gPclTex[8], 0, SPR_ANIM_PINGPONG, 255, 160, 192, 192, 1, 0 },
+    { (WidgetSub *)&gPclTex[11], 0, SPR_ANIM_PINGPONG, 255, 200, 160, 160, 1, 0 },
+    { (WidgetSub *)&gPclTex[1], 16, SPR_ANIM_ONCE, 200, 32, 128, 128, 1, 0 },
+    { (WidgetSub *)&gPclTex[16], 0, SPR_ANIM_RANDOM_LOOP, 255, 255, 48, 48, 0, 0 },
+    { (WidgetSub *)&gPclTex[17], 0, SPR_ANIM_STILL, 160, 160, 16, 48, 1, 0 },
+    { (WidgetSub *)&gPclTex[1], 64, SPR_ANIM_ONCE, 190, 100, 128, 128, 1, 0 },
+    { (WidgetSub *)&gPclTex[20], 0, SPR_ANIM_STILL, 140, 20, 25, 120, 1, 0 },
+    { (WidgetSub *)&gPclTex[21], 32, SPR_ANIM_ONCE, 200, 30, 40, 80, 1, 0 },
+    { (WidgetSub *)&gPclTex[25], 0, SPR_ANIM_OFF, 255, 255, 64, 64, 0, 0 },
+    { (WidgetSub *)&gPclTex[32], 0, SPR_ANIM_LOOP, 160, 160, 32, 32, 1, 0 },
 };
 /* The thirty bullet kinds (BulletKind). Four members are reached elsewhere in
  * this file and in nmetype.c through offsets in hardcoded_syms.txt;
@@ -976,7 +976,7 @@ static void bulletPuffEnd(Actor *b) {
     Pcl *p = pclSpawn(PCL_FARDUS4, &b->prevPos, &gVec3Zero, 0, 0);
 
     if (p != NULL) {
-        p->spr.anim.desc.mode = 2;
+        p->spr.anim.desc.mode = SPR_ANIM_ONCE;
         p->spr.scaleX = p->spr.scaleX * 3;
         p->spr.scaleY = p->spr.scaleY * 3;
         p->act.timer = 0;
@@ -2028,7 +2028,7 @@ void bulletFlash(Vec3f *pos) {
         p->spr.scaleX = p->spr.scaleX * 4;
         p->spr.scaleY = p->spr.scaleY * 4;
         p->spr.anim.desc.scaleEnd = p->spr.anim.desc.scaleEnd * 0.5;
-        p->spr.anim.desc.mode = 5;
+        p->spr.anim.desc.mode = SPR_ANIM_STILL;
         p->act.timer = 12;
         p->life = 12;
         p->spr.anim.life = 6;
@@ -2040,7 +2040,7 @@ void bulletFlash(Vec3f *pos) {
         p->spr.scaleX = p->spr.scaleX * 4;
         p->spr.scaleY = p->spr.scaleY * 4;
         p->spr.anim.desc.scaleEnd = p->spr.anim.desc.scaleEnd * 0.5;
-        p->spr.anim.desc.mode = 5;
+        p->spr.anim.desc.mode = SPR_ANIM_STILL;
         p->act.timer = 12;
         p->life = 12;
         p->spr.anim.life = 6;

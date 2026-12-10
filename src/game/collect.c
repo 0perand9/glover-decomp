@@ -72,10 +72,10 @@ static s16 D_801EFD62 = 145;
 /* The garib kinds' sprites (enum GaribKind), each one of the particle
  * textures (include/screen.h declares it). */
 WidgetDesc gGaribSprites[4] = {
-    { (WidgetSub *)&gPclTex[12], 0, 4, 150, 150, 64, 64, 0, 0 },
-    { (WidgetSub *)&gPclTex[35], 0, 0, 255, 255, 64, 64, 0, 0 },
-    { (WidgetSub *)&gPclTex[19], 0, 4, 255, 255, 64, 64, 0, 0 },
-    { (WidgetSub *)&gPclTex[36], 32, 4, 150, 150, 64, 64, 0, 0 },
+    { (WidgetSub *)&gPclTex[12], 0, SPR_ANIM_RANDOM_LOOP, 150, 150, 64, 64, 0, 0 },
+    { (WidgetSub *)&gPclTex[35], 0, SPR_ANIM_OFF, 255, 255, 64, 64, 0, 0 },
+    { (WidgetSub *)&gPclTex[19], 0, SPR_ANIM_RANDOM_LOOP, 255, 255, 64, 64, 0, 0 },
+    { (WidgetSub *)&gPclTex[36], 32, SPR_ANIM_RANDOM_LOOP, 150, 150, 64, 64, 0, 0 },
 };
 /* The rest height of each kind (garibsUpdate). Four, one per kind: the
  * fourth is 0.0. */
