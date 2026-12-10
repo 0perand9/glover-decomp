@@ -96,6 +96,22 @@ struct Pad {
 #define PAD_CDOWN    13
 #define PAD_BUTTONS  14
 
+/* The SDK's button masks (os_cont.h), for OSContPad.button. */
+#define A_BUTTON     0x8000
+#define B_BUTTON     0x4000
+#define Z_TRIG       0x2000
+#define START_BUTTON 0x1000
+#define U_JPAD       0x0800
+#define D_JPAD       0x0400
+#define L_JPAD       0x0200
+#define R_JPAD       0x0100
+#define L_TRIG       0x0020
+#define R_TRIG       0x0010
+#define U_CBUTTONS   0x0008
+#define D_CBUTTONS   0x0004
+#define L_CBUTTONS   0x0002
+#define R_CBUTTONS   0x0001
+
 s32 padInit(void);
 void padRead(s32 pad);
 void padReadDemo(s32 pad);

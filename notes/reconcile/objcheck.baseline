@@ -606,7 +606,7 @@
 ".rodata": "1 2 1e4 16 e53331ec7878c0ee",
 ".text": "1 6 2a08 16 9d4bf80c06d49a67"
 },
-"symbols": "13 058eeb7c5c0ff0c3"
+"symbols": "7 31d9bc819c4d7c51"
 },
 "build/src/game/landload.c.o": {
 "functions": {
