@@ -15,7 +15,7 @@
 
 /* vram [0x80133900, 0x80133E60), 1376 bytes, six functions, -O2: the actor
  * animation player. Everything here works on Actor.unkDC ("Act_Anim",
- * ActAnim in include/structs.h): reset / play or queue a segment / set the
+ * ActAnim in include/anim.h): reset / play or queue a segment / set the
  * speed / empty the queue / advance one tick / query the frame. It was
  * asm/main2z.s, the last of the old main2z blob.
  *

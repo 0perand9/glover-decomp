@@ -35,7 +35,7 @@
 #include "wind.h"
 
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x802978E8,
- * 0x80297BF4), in the order include/variables.h declares them (address
+ * 0x80297BF4), in the order include/debug.h declares them (address
  * order; COMM_IN_ORDER keeps it). OWNER BY POSITION ONLY (owner ruling:
  * acceptable between seam records): the block lies between
  * src/game/prof.c's profiler tables (ending 0x802978E0) and

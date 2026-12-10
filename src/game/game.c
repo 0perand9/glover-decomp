@@ -115,7 +115,7 @@
  * the file (notes/code_8011C7F0_DATA.md). The block is one list in the order
  * the file FIRST DECLARES its variables, and eight of them are `static`,
  * which a header cannot declare ahead of the definition; so it stands above
- * every other declaration of them, variables.h included (variables.h's second
+ * every other declaration of them, include/game.h included (include/game.h's second
  * way out of its .bss rule; the header declares none of this file's .bss).
  * The Slide type stands with it because gEolSlides needs it here.
  *
@@ -211,7 +211,7 @@ ScreenSpr D_801F9548;
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
-/* The vector macros (structs.h) are required in caveUpdate: the ball's
+/* The vector macros (include/maths.h) are required in caveUpdate: the ball's
  * velocity (&gBall.vel) is set, measured and scaled through one
  * address, x at 0($s2) with y and z absolute and the position's x at
  * -0x24($s2) (0x80126064..0x80126124); with the same statements on the
@@ -340,7 +340,7 @@ extern Camera gCamera;
  * padding past what that file needed spelled out: its
  * `BuzzerList { BuzzerNode sentinel; u8 unk2C[0x54]; s32 count; }` is the same 0x84
  * bytes as a 0x80 BuzzerNode followed by the count, and likewise VentList. These two
- * and the list of bullets (BulletList, include/structs.h) are walked through
+ * and the list of bullets (BulletList, include/bullet.h) are walked through
  * sentinel.prev, which is src/game/worldobj.c's own idiom. */
 
 
@@ -385,7 +385,7 @@ extern s32   gEolTick;
 /* s32, as src/game/sched.c and src/game/main.c already declare it. */
 
 
-/* The controller table, 0x190 bytes per port: Pad (structs.h), as
+/* The controller table, 0x190 bytes per port: Pad (include/input.h), as
  * src/game/input.c fills it in. This file used to base the array two bytes
  * in, at 0x801FAA92, with the stick's y as its first member; selLang
  * reads the stick's x (lh of gPads + 400x at 0x8012892C), so the record
@@ -473,7 +473,7 @@ s32  crcString(char *name);
 extern HiScore gHiScores[];
 
 /* The entered initials, gInitials[3], are savegame.c's and declared in
- * include/variables.h. */
+ * include/savegame.h. */
 
 /* The prototype src/code_8014F510.c already established. */
 extern s32 sprintf(void *buf, void *fmt, ...);
@@ -505,7 +505,7 @@ extern LevelBest gBestTimes[];
  * way. */
 extern f32 gLevelTime;
 
-/* Two adjacent word pairs, gPlayerStats[0..1] (include/variables.h) and these.
+/* Two adjacent word pairs, gPlayerStats[0..1] (include/player.h) and these.
  * The AGGREGATE reference is proved and the shape is not: as bare
  * `extern s32` the same true_dependence clause lets sched1 hoist the second
  * word's load above the store into gSaveSlots[i].unk04 and levelEndSave
@@ -1564,7 +1564,7 @@ void freeLevel2(s32 arg0);
  *    `andi 0xFF` at the merged call; 906/975 LCS as an s32).
  *  - the reset is a struct assignment between two LevelBest arrays (lwl/lwr
  *    and an lh: six bytes at alignment 2); gBestTimesDefault is `u8[]` in
- *    variables.h and is cast.
+ *    include/game.h and is cast.
  *  - unlike levelSelect, a literal 0xFF for the unselected lines' alpha is
  *    byte-identical to a local here (there is no register left to hoist it
  *    into), so there is none. `spacing` is a local all the same: with a
@@ -2960,7 +2960,7 @@ s32  bonusLevelOpen(void);
  * gGameState[0].exitReason, sets the next level and mode.
  *
  * What the ROM decided:
- *  - exitReason is an s8 (include/structs.h): `lb` at 0x80123588, 0x801237F4,
+ *  - exitReason is an s8 (include/game.h): `lb` at 0x80123588, 0x801237F4,
  *    0x80123B48 and 0x801244C8, and the switch sign-extends it from eight
  *    bits (0x80123A80). As a u8, 1116/1126 LCS.
  *  - which member's address is formed in a register tells the first
@@ -4968,7 +4968,7 @@ void pclRing(Vec3f *a, s32 b, f32 c);
  * 0x801E76A6 (ROM 0xE7790..0xE86A6), every value the ROM's.
  * notes/code_8011C7F0_DATA.md has the extent and the evidence. The block
  * stands here, below the Caption type it needs; the externs above (and in
- * include/variables.h) are what the code ahead of it sees. Pieces nothing
+ * include/game.h) are what the code ahead of it sees. Pieces nothing
  * references are marked UNKNOWN where they stand.
  *
  * The best times by level, five a world, and the defaults they are reset
@@ -5043,7 +5043,7 @@ LevelBest gBestTimesDefault[32] = {
 };
 
 /* The levels, 48 of them, 0x38 bytes each: the name the debug menu and the
- * level select print, then the members include/structs.h's Level gives.
+ * level select print, then the members include/game.h's Level gives.
  * Several name buffers hold bytes after their NUL ("50%", "90%" and the like,
  * at +0x18): the ROM has them, so the initialisers spell them, as string
  * literals with the NULs written out. */
@@ -5159,7 +5159,7 @@ s32 D_801E7524 = 2;
 u8 *D_801E7528 = gFadeTexels;
 s32 D_801E752C = 0;
 
-/* The game's state record, read by some thirty files (include/structs.h's
+/* The game's state record, read by some thirty files (include/game.h's
  * GameState): mode 1 at start. */
 GameState gGameState[1] = {
     { 1, -1, -1, 0, 0, { 0, 0, 0, 0, 0, 0, 0 }, 0, 0, 0, 0, 0,

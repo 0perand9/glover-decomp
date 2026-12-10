@@ -278,7 +278,7 @@ D_802904D4 = gPlatList + 0x4;
  * src/game/camera.c and src/game/player.c define (their .bss), declared
  * by other files as globals of their own. Offsets, not numbers; each is a
  * debt of the file named. D_80290300 is the Blk view of the player actor
- * from +0x28 (include/variables.h; bullet.c, ball.c). */
+ * from +0x28 (include/player.h; bullet.c, ball.c). */
 D_8028F914 = gCamEye + 0x34;  /* draw.c: the eye actor's unk34 */
 D_80290300 = gPlayerActor + 0x28;  /* the player actor from +0x28, as Blk */
 D_80290374 = gPlayerActor + 0x9C;  /* draw.c: the player actor's unk9C */
@@ -302,12 +302,12 @@ D_801EAA55 = gSaveSlots + 0x11;
 
 /* A BYTE OF gDrawAlpha (src/game/draw.c defines it: an s16, which
  * main.c reads with lhu). texbank.c and objbank.c read its low
- * byte as `u8 D_801EC879` (include/variables.h). An offset from the
+ * byte as `u8 D_801EC879` (include/objbank.h). An offset from the
  * definition; it goes when those files read the halfword. */
 D_801EC879 = gDrawAlpha + 1;
 
 /* A BYTE OF gFog (src/game/screen.c defines it: a Fog), its enable.
- * screen.c reads it as `u8 D_801ED403` (include/variables.h): spelled
+ * screen.c reads it as `u8 D_801ED403` (include/game.h): spelled
  * as the member, its -O2 cc1 keeps &gFog.enable in $s0 across
  * sprDrawList's calls, where the ROM loads the symbol each time (measured).
  * as the member, its -O2 cc1 keeps &gFog.enable in $s0 across

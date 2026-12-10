@@ -14,7 +14,7 @@ by hand from the call tree). Shared things get ONE owner each, mechanically:
   asm/data blob: the subsystem whose functions reach it most often (the
   instruction-level references tools/callgraph.py records), ties to the
   subsystem listed first in ORDER.
-- a type in include/structs.h: an entry in TYPE_OWNER if there is one, else
+- a type in a module header (include/): an entry in TYPE_OWNER if there is one, else
   the subsystem whose files mention the type name most often in code.
 
 A phase-2 agent renames only what its subsystem owns. Using a name another
@@ -122,10 +122,15 @@ def compute():
             best = sorted(cnt.items(), key=lambda kv: (-kv[1], ORDER.index(kv[0])))[0][0]
             gl[n] = (best, "most references", cnt)
     # types
-    hdr = open(os.path.join(ROOT, "include", "structs.h")).read()
-    types = sorted(set(re.findall(r"^\}\s*(\w+)\s*;", hdr, re.M)) |
-                   set(re.findall(r"^typedef\s+struct\s+\w*\s*\w*\s*\{?", hdr, re.M) and
-                       re.findall(r"^typedef\s+(?:struct|union)\s+(\w+)\s*;", hdr, re.M)))
+    # the game's shared types: the typedefs in include/types.h and the
+    # anonymous ones in the module headers (include/*.h that include types.h)
+    types = set(re.findall(r"^typedef\s+(?:struct|union)\s+\w+\s+(\w+)\s*;",
+                           open(os.path.join(ROOT, "include", "types.h")).read(), re.M))
+    for hp in glob.glob(os.path.join(ROOT, "include", "*.h")):
+        hdr = open(hp).read()
+        if re.search(r'^#include "types\.h"', hdr, re.M):
+            types |= set(re.findall(r"^\}\s*(\w+)\s*;", hdr, re.M))
+    types = sorted(types)
     texts = {p: blank(open(p).read()) for p in [os.path.join(ROOT, p) for p in GF.game_files()]}
     ty = {}
     for t in types:
@@ -162,7 +167,7 @@ def write(funcs, gl, ty):
     for s in ORDER:
         fs = sorted(f for f, x in FILES.items() if x == s)
         out.append("| %s | %s | %d |" % (s, ", ".join(fs), per[s]))
-    out += ["", "## Types in include/structs.h", "", "| type | owner | why | mentions |", "|---|---|---|---|"]
+    out += ["", "## Types in the module headers (include/)", "", "| type | owner | why | mentions |", "|---|---|---|---|"]
     for t in sorted(ty):
         s, why, cnt = ty[t]
         out.append("| %s | %s | %s | %s |" % (t, s, why, fmt_cnt(cnt)))

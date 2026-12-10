@@ -21,7 +21,7 @@
 #include "PR/gbi.h"
 
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x80297C30,
- * 0x80299208), in the order include/variables.h declares them (address
+ * 0x80299208), in the order include/light.h declares them (address
  * order; COMM_IN_ORDER keeps it). Every gap is the global ladder's: the
  * four bytes at 0x80297C34 put the light slots (8-aligned SDK Lights) on 8
  * (notes/DATA_HIGH_EXTENTS.md). */
@@ -38,7 +38,7 @@ Lights gLights;
 
 /* THIS OBJECT'S INITIALISED GLOBAL: its .data, the one word at 0x801EFD50
  * (glover.yaml; notes/DATA_HIGH_EXTENTS.md). The next free entry of
- * gLightBuf, 0..99 (lightsEmit). include/variables.h declares it. */
+ * gLightBuf, 0..99 (lightsEmit). include/light.h declares it. */
 s32 gLightBufCount = 0;
 
 /* One entry of either registry. The list links are the first two words, so

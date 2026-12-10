@@ -49,7 +49,7 @@
 #include "wind.h"
 
 /* The object's .bss, 0x801F69D0..0x801F6C8C (notes/code_80112830_DATA.md).
- * include/variables.h declares both, in this order (the header's .bss rule). */
+ * include/title.h declares both, in this order (the header's .bss rule). */
 ScreenSpr D_801F69D0[6];
 /* Written here and by slotsel.c. */
 s32 D_801F6C88;
@@ -273,7 +273,7 @@ extern s32      gTitleIdleTimer;
 /* THIS OBJECT'S .data, vram 0x801E65C0..0x801E662D (ROM 0xE75C0..0xE762D),
  * in the ROM's order: 16-aligned; it ends with the u8 gDemoIndex, and "amb"
  * debris follows from 0x801E662D. notes/code_80112830_DATA.md. gSfxVolume,
- * gMusicVolume, gBannerSwayOff and gBannerSpin are declared in variables.h (other
+ * gMusicVolume, gBannerSwayOff and gBannerSpin are declared in include/title.h (other
  * files use them). */
 s32 gSfxVolume = 110;
 s32 gMusicVolume = 110;

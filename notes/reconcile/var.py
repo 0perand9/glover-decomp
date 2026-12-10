@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-Move one global's declaration into include/variables.h and take the local
+Move one global's declaration into its module header (the header of the
+file that defines it; include/README.md) and take the local
 declarations of it out of the game files, then prove no object changed.
 
     var.py show  D_X                  every declaration of it
@@ -8,7 +9,7 @@ declarations of it out of the game files, then prove no object changed.
     var.py land  D_X [options]        apply, objcheck, make verify, commit
     var.py auto  D_X D_Y ...          land each that every file declares alike;
                                        anything else is skipped and reported
-    var.py check                       the .bss rule (see include/variables.h), on a built
+    var.py check                       the .bss rule (see include/README.md), on a built
                                        tree: for every file that defines its own .bss,
                                        (1) all of its uninitialised globals are declared
                                        in one header, in the order it defines them, or
@@ -21,7 +22,8 @@ declarations of it out of the game files, then prove no object changed.
 
     options:
       --decl 'extern T D_X[];'   the declaration to share, when the files differ
-      --note 'text'              comment written above it in variables.h
+      --note 'text'              comment written above it in the header
+      --header include/X.h       the header, for a global no object defines yet
       --msg 'text'               paragraph added to the commit message
 
 `auto` only takes a symbol whose declarations all spell the same type; where
@@ -41,9 +43,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import proto as P
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "tools", "refactor"))
 import hparse  # noqa: E402
+import headers as H  # noqa: E402
 
 ROOT = P.ROOT
-HEADER = "include/variables.h"
 
 
 def addr_key(name):
@@ -227,10 +229,11 @@ def first_declarations(path):
 
 
 def bss_rule_violations(adding=()):
-    """The .bss rule (see include/variables.h): a defining file's uninitialised
+    """The .bss rule (see include/README.md): a defining file's uninitialised
     globals are declared in ONE header, all of them in the order the object
     places them, or in none. -> [message]"""
-    have = header_names() + [(n, "(adding)") for n in adding]
+    have = header_names()
+    have = have + [(n, "(adding)") for n in adding if n not in {x for x, _ in have}]
     bad = []
     for f in defining_files():
         mine = [n for n, _ in bss_definitions(f)]
@@ -282,61 +285,28 @@ def bss_order_violations():
     return bad, seen
 
 
-def insert_header(name, decl, note, moved=()):
-    p = os.path.join(ROOT, HEADER)
-    lines = open(p).read().split("\n")
-    end = next(i for i, l in enumerate(lines) if l.startswith("#endif /* VARIABLES_H"))
-    start = max(i for i, l in enumerate(lines[:end]) if l.startswith("#include")) + 1
-    pos = end
-    for i in range(start, end):
-        m = re.match(r"^extern\b.*?\b(\w+)\s*(?:\[[^\]]*\]\s*)*;", lines[i])
-        if not m:
-            m2 = re.match(r"^extern\b.*\(\s*\*\s*(\w+)", lines[i])
-            if not m2:
-                continue
-            m = m2
-        if m.group(1) == name:
-            return          # already declared here: the callers' copies were what had to go
-        if addr_key(m.group(1)) > addr_key(name):
-            pos = i
-            # a comment block directly above belongs to that line
-            while pos > start and lines[pos - 1].strip() and not lines[pos - 1].startswith("extern"):
-                pos -= 1
-            break
+def insert_header(name, decl, note, moved=(), header=None, after=None):
+    """Declare `name` in its module header (the defining object's, else
+    --header), with the note and the comments of the removed declarations."""
+    old = H.find(name)
+    if old:
+        return old[0]   # already declared there: the callers' copies were what had to go
+    header = header or H.header_for_global(name)
+    if not header:
+        raise SystemExit("%s: no object defines it yet; say which header with --header include/X.h" % name)
     new = []
     if note:
         w = P.wrap(note, 74)
-        new.append("")
         new.append("/* " + w[0])
         new += [" * " + x for x in w[1:]]
         new[-1] += " */"
-    if moved:
-        # comments that sat on the removed declarations follow it here
-        if not note:
-            new.append("")
-        new += list(moved)
+    new += list(moved)
     new.append(decl)
-    if moved or note:
-        new.append("")
-    if pos == end:
-        # keep one blank line between the last declaration and the #endif
-        while pos > start and not lines[pos - 1].strip():
-            pos -= 1
-        if pos == start:
-            new.insert(0, "") if not note else None
-    lines[pos:pos] = new
-    end = next(i for i, l in enumerate(lines) if l.startswith("#endif /* VARIABLES_H"))
-    if lines[end - 1].strip():
-        lines.insert(end, "")
-    out = []
-    for l in lines:
-        if not l.strip() and out and not out[-1].strip():
-            continue
-        out.append(l)
-    open(p, "w").write("\n".join(out))
+    H.put(header, name, "\n".join(new), "var", after=after)
+    return header
 
 
-def apply(name, decl, note):
+def apply(name, decl, note, header=None):
     bad = bss_rule_violations([name])
     if bad:
         raise SystemExit("REFUSED: " + " ".join(bad))
@@ -376,8 +346,10 @@ def apply(name, decl, note):
                     orphans.append((f, text))
         open(path, "w").write("\n".join(lines))
         touched.append(f)
-    insert_header(name, decl, note, P.comment_block(orphans))
-    touched.append(HEADER)
+    header = insert_header(name, decl, note, P.comment_block(orphans), header)
+    for f in touched:
+        H.ensure_include(f, header)
+    touched.append(header)
     return decl, sorted(desc), touched
 
 
@@ -386,33 +358,43 @@ def cmd_show(name):
         print("%s:%d  %s%s" % (f, st[0] + 1, spelled(st[2], st[3][st[4]]), ("   " + st[5]) if st[5] else ""))
 
 
-def cmd_try(name, decl, note, msg_extra, land):
+def undo(touched):
+    """git checkout the tracked files; remove a header this run created."""
+    tracked = [t for t in touched if not P.sh("git ls-files --error-unmatch " + t).returncode]
+    if tracked:
+        P.undo(tracked)
+    for t in touched:
+        if t not in tracked and os.path.exists(os.path.join(ROOT, t)):
+            os.remove(os.path.join(ROOT, t))
+
+
+def cmd_try(name, decl, note, msg_extra, land, header=None):
     dirty = P.sh("git status --porcelain -- src include").stdout.strip()
     if dirty:
         raise SystemExit("tree has uncommitted changes in src/ or include/:\n" + dirty)
-    decl, desc, touched = apply(name, decl, note)
+    decl, desc, touched = apply(name, decl, note, header)
     rc, log = P.make("objcheck")
     if rc != 0:
         bad = P.differing(log)
         errs = [l for l in log.split("\n") if re.search(r"(\.[ch]:\d+: (?!warning))|Error \d", l)][:12]
         detail = [l for l in log.split("\n") if l.startswith("    ")]
-        P.undo(touched)
+        undo(touched)
         print("FAIL %s  %s" % (name, decl))
         for l in desc + ["  differs: " + b for b in bad] + ["  " + l.strip() for l in detail + errs]:
             print(l)
         return 1
     if not land:
-        P.undo(touched)
+        undo(touched)
         print("OK   %s  %s  (not landed)" % (name, decl))
         for l in desc:
             print(l)
         return 0
     rc, log = P.make("verify")
     if rc != 0 or "build matches baserom byte-for-byte" not in log:
-        P.undo(touched)
+        undo(touched)
         print("FAIL %s: objcheck passed but make verify did not" % name)
         return 1
-    msg = ["variables.h: %s" % name, "", decl, ""]
+    msg = ["%s: %s" % (touched[-1], name), "", decl, ""]
     if msg_extra:
         msg += P.wrap(msg_extra, 76) + [""]
     msg += ["Local declarations removed (same = already this, was = differed):"] + desc
@@ -435,10 +417,13 @@ def cmd_bss(path):
         raise SystemExit("tree has uncommitted changes in src/ or include/")
     defs = bss_definitions(path)
     have = [n for n, _ in header_names()]
-    touched = [HEADER]
+    header = H.header_for_file(path)
+    touched = [header]
+    prev = None
     for name, decl in defs:
         if name not in have:
-            insert_header(name, re.sub(r"\s+", " ", decl), None)
+            insert_header(name, re.sub(r"\s+", " ", decl), None, header=header, after=prev)
+        prev = name
     # other files' own externs of the same globals go (a differing type is a
     # compile error, which is the report)
     for name, decl in defs:
@@ -456,6 +441,7 @@ def cmd_bss(path):
                 else:
                     del lines[a:b + 1]
             open(os.path.join(ROOT, f), "w").write("\n".join(lines))
+            H.ensure_include(f, header)
             if f not in touched:
                 touched.append(f)
     rc, log = P.make("objcheck")
@@ -463,16 +449,20 @@ def cmd_bss(path):
         rc, log = P.make("verify")
         if "build matches baserom byte-for-byte" not in log:
             rc = 1
+    if rc == 0:
+        order_bad, _ = bss_order_violations()
+        if order_bad:
+            rc, log = 1, "\n".join(order_bad)
     if rc != 0:
-        errs = P.compile_errors(log)
-        P.undo(touched)
+        errs = P.compile_errors(log) or [l for l in log.split("\n") if "first declares" in l]
+        undo(touched)
         print("FAIL bss %s" % path)
         for e in errs[:10] + ["  differs: " + d for d in P.differing(log)]:
             print("  " + e)
         return 1
     P.sh("git add " + " ".join(touched))
-    subprocess.run(["git", "commit", "-q", "-m", "variables.h: all %d uninitialised globals %s defines, in address order (the .bss rule)\n\n%s\n\nmake objcheck: every object identical. make verify: byte-for-byte."
-                    % (len(defs), path, "\n".join(d for _, d in defs))], cwd=ROOT)
+    subprocess.run(["git", "commit", "-q", "-m", "%s: all %d uninitialised globals %s defines, in definition order (the .bss rule)\n\n%s\n\nmake objcheck: every object identical. make verify: byte-for-byte. var.py check: order kept."
+                    % (header, len(defs), path, "\n".join(d for _, d in defs))], cwd=ROOT)
     print("LANDED the .bss block of %s (%d globals)" % (path, len(defs)))
     return 0
 
@@ -484,12 +474,14 @@ def main():
     if len(a) < 2:
         sys.exit(__doc__)
     cmd, rest = a[0], a[1:]
-    decl = note = msg = None
+    decl = note = msg = hdr_opt = None
     names = []
     i = 0
     while i < len(rest):
-        if rest[i] in ("--decl", "--note", "--msg"):
-            if rest[i] == "--decl":
+        if rest[i] in ("--decl", "--note", "--msg", "--header"):
+            if rest[i] == "--header":
+                hdr_opt = rest[i + 1]
+            elif rest[i] == "--decl":
                 decl = rest[i + 1]
             elif rest[i] == "--note":
                 note = rest[i + 1]
@@ -521,7 +513,7 @@ def main():
         for n in names:
             cmd_show(n)
     elif cmd in ("try", "land"):
-        sys.exit(cmd_try(names[0], decl, note, msg, cmd == "land"))
+        sys.exit(cmd_try(names[0], decl, note, msg, cmd == "land", hdr_opt))
     elif cmd == "auto":
         bad = 0
         for n in names:

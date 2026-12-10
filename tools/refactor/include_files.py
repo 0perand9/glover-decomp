@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Give a game file the module headers it uses instead of the umbrellas.
 
+RAN ONCE (refactor step 5, 2026-12-10) over every game file. `plan FILE`
+still computes what a file needs from the current headers.
+
     include_files.py plan  [FILE...]    print each file's new includes, change nothing
     include_files.py apply [FILE...]    rewrite the files (default: every game file
                                         that includes an umbrella)

@@ -50,7 +50,9 @@ import retype as R
 ROOT = I.ROOT
 sys.path.insert(0, os.path.join(ROOT, "tools", "refactor"))
 import files as GF  # noqa: E402  (the game's files: tools/refactor/files.tsv)
-HDR = "include/structs.h"
+# The header a merged definition is written to. There is no catch-all header
+# any more: name the owner's (tools/refactor/types.tsv), UNIFY_HEADER=include/X.h.
+HDR = os.environ.get("UNIFY_HEADER")
 LOG = os.path.join(ROOT, "notes", "reconcile", "UNIFY_LOG.md")
 PY = sys.executable
 
@@ -289,6 +291,8 @@ def def_text(path, name):
 
 
 def add_to_header(name, text, files, base):
+    if not HDR:
+        raise SystemExit("unify: say which module header gets %s: UNIFY_HEADER=include/X.h (tools/refactor/types.tsv)" % name)
     p = os.path.join(ROOT, HDR)
     src = open(p).read()
     end = src.rindex("#endif")

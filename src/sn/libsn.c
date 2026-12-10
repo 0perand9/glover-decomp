@@ -61,7 +61,7 @@ extern u8 D_801F59B2;
 extern s32 D_801F5808;
 
 /* The memory map snMemTransfer checks a host request against: defined in
- * src/game/memmap.c (MemRegion is in include/structs.h). */
+ * src/game/memmap.c (MemRegion is in include/memmap.h). */
 extern MemRegion gSnMemMap[];
 
 s32 snIntDisable(void) {

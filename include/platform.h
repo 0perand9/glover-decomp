@@ -437,7 +437,7 @@ extern s8 gEulerOrder[];
 
 /* platform.c's .bss: the rope table and the list of platforms. */
 extern Chain gPlatChains[10];
-/* The list of platforms: see PlatList in include/structs.h for why the count
+/* The list of platforms: see PlatList in include/platform.h for why the count
  * and the sentinel are one object. Two held files still name the sentinel
  * as a symbol of its own, D_802904D4 (notes/reconcile/BLOCKERS.md). */
 extern PlatList gPlatList;

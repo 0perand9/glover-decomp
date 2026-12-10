@@ -11,7 +11,7 @@
 #include "maths.h"
 
 /* Ribbon: light.c's. One slot of the 50-entry request table at
- * 0x802989D0; here because include/variables.h declares that table (the
+ * 0x802989D0; here because include/light.h declares that table (the
  * .bss rule: the defining file's globals all or none). */
 struct Ribbon {
     /* 0x00 */ Vec3f pos;

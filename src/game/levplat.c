@@ -46,7 +46,7 @@
  * TWO AGGREGATES ARE RECOVERED HERE, and both are codegen results rather
  * than inferences from adjacency:
  *
- *   - The camera object, `Camera gCamera` (include/structs.h, where
+ *   - The camera object, `Camera gCamera` (include/camera.h, where
  *     src/game/camera.c's evidence for its base is). What THIS object
  *     contributes: func_8011BB3C forms 0x8028FA00 as
  *     "addiu $a3,$s0,-0x17C" off a register holding 0x8028FB7C, and
@@ -140,9 +140,9 @@
 #include "sound.h"
 
 /* THIS OBJECT'S .bss, vram 0x801F7D40..0x801F7D8C (notes/code_8011AB30_DATA.md),
- * defined above variables.h because two of it are static, which a header
+ * defined above include/levplat.h because two of it are static, which a header
  * cannot declare ahead of the definition, and its order is the order of
- * first declaration. variables.h declares the nine globals.
+ * first declaration. include/levplat.h declares the nine globals.
  *
  * D_801F7D4C and D_801F7D64 are static: each is a 12-byte Vec3f at 4 mod 8
  * directly behind another, which only a static's alignment allows

@@ -69,7 +69,7 @@ extern s32      gSlotStickDelay;
 /* THIS OBJECT'S .data, vram 0x801E65A0..0x801E65BC (ROM 0xE75A0..0xE75BC),
  * in the ROM's order: 16-aligned behind "@@8" debris; the word at
  * 0x801E65BC (0x3C), which nothing references, is not claimed.
- * notes/code_80110520_DATA.md. gMenuActive is declared in variables.h. */
+ * notes/code_80110520_DATA.md. gMenuActive is declared in include/slotsel.h. */
 s32 gSlotCopying = 0;
 s32 gSlotPrompt = 0;
 s32 gSlotPicking = 0;
@@ -157,7 +157,7 @@ __inline void slotSelCopyToggle(void) {
  *    bytes as this.
  *  - `arg0->code = 6; gSlotPicking = 0; arg1->cur = gSlotAction;` (B on the
  *    slot page, 0x80111CF8) loads gSlotAction ahead of the store through
- *    arg0: the store is a member store. See MenuInput in include/structs.h.
+ *    arg0: the store is a member store. See MenuInput in include/menu.h.
  *  - three more counters than `i` and `j`: the completion count's loop has
  *    its own ($t2, with the five shift amounts in $a1-$a3/$t0/$t1) and so
  *    has the loop that sets the actors' unk26 ($v1). With `i` for the first

@@ -278,7 +278,7 @@ extern s32 D_8028FBD0;
 
 /* The 0x5AC-byte object at 0x8028FBD8, whose base and extent
  * src/game/player.c derives (playerInit zeroes exactly that); see Player
- * in include/structs.h. */
+ * in include/player.h. */
 extern Player gPlayer;
 
 /* The 100 bytes behind it, [0x80290188, 0x802901EC).  gameInitNew and

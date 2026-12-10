@@ -41,7 +41,7 @@
 #include "wind.h"
 
 /* The object's .bss, 0x801F6C90..0x801F6DB4 (notes/code_80114740_DATA.md),
- * in address order. include/variables.h declares all of them, in this order
+ * in address order. include/records.h declares all of them, in this order
  * (the header's .bss rule). */
 s32 D_801F6C90;
 s32 D_801F6C94;
@@ -377,7 +377,7 @@ void recordsDrawTimes(char *title, s32 first) {
  *    `lh` tail for a level's five times (0x80116B08..0x80116B7C). cc1
  *    takes memcpy's alignment from the declarations and from nothing else
  *    (a cast leaves it at the bytes' 1; measured), so gHiScoresDefault and
- *    gBestTimesDefault are records in include/variables.h.
+ *    gBestTimesDefault are records in include/game.h.
  *  - the arrows' frames: the first arrow's eased size is updated BEFORE its
  *    position is set, and the second's after. cse bases every address of
  *    one object on the first it meets in the block, and the ROM holds

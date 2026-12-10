@@ -133,7 +133,7 @@ typedef struct { u16 u, v; } Uv;
  * objbank.c binds each with texFind, game.c stores
  * pictures into it).
  * Views: Mesh (draw.c, actor.c, water.c), MeshC
- * (levelcode.c, collide.c, platform.c), GfxC (structs.h,
+ * (levelcode.c, collide.c, platform.c), GfxC (the old structs.h,
  * four files), MeshInfo (landload.c), Model and Model_80153588
  * (texbank.c, objbank.c, which also relocate it through an
  * all-s32 view, S1, not merged here). Two files write the colours a byte at
@@ -158,7 +158,7 @@ struct MdlMesh {
  * first child and next sibling, and a collision sphere that rides it.
  * Fourteen views in thirteen files under nine names: Mdl (draw.c,
  * whose names these are; player.c; water.c), Mesh
- * (landload.c), MeshB (three files), GfxB (structs.h, four files),
+ * (landload.c), MeshB (three files), GfxB (the old structs.h, four files),
  * SceneObj (two files), PathNode (debug.c), MeshNode
  * (nme.c). texbank.c's and objbank.c's Obj is the same
  * node as the relocation code sees it (all s32) and is not merged here.
@@ -251,7 +251,7 @@ extern s32 D_801EC818;
 extern s32 D_801EC860;
 extern s32 gFrameMtxCount;
 
-/* The three lists of actors (ActorList in include/structs.h has the evidence
+/* The three lists of actors (ActorList in include/actor.h has the evidence
  * that each is one object with its count): chained through unk10/unk14,
  * unk08/unk0C and unk00/unk04 in that order. They are NOT contiguous: the
  * second ends at 0x8026A140 and the third starts at 0x8026A148, with two

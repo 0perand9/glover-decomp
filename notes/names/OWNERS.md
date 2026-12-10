@@ -19,7 +19,7 @@ notes/CALL_TREE.md, "Subsystems". Regenerate after a batch of renames:
 | frontend | menu, messages, namescr, options, records, screen, slotsel, text, title | 118 |
 | audio | audioinit, audiomgr, sequencer, sfxdata, sound, synth | 128 |
 
-## Types in include/structs.h
+## Types in the module headers (include/)
 
 | type | owner | why | mentions |
 |---|---|---|---|

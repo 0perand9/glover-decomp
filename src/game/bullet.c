@@ -134,7 +134,7 @@
  * +0x00/+0x04 of the record it links into gBullets, whose kind byte
  * bulletGball25Update also reads at +0x161.
  *
- * So: the list node is a Bullet (include/structs.h), the record starting 8
+ * So: the list node is a Bullet (include/bullet.h), the record starting 8
  * bytes in is its Actor, slot 0 takes an Actor * and slot 1 takes a Bullet *.
  * (This file called them Obj and Body before the node's allocation was read:
  * bulletNew asks for 0x184 bytes as "Bullet" and constructs an actor at
@@ -190,7 +190,7 @@ s32 bulletBubble2Update(Bullet *b);
 s32 bulletStingUpdate(Bullet *b);
 
 /* THIS OBJECT'S UNINITIALISED GLOBAL: its .bss, the bullet list at
- * [0x8029F210, 0x8029F398) (notes/DATA_HIGH_EXTENTS.md; include/variables.h
+ * [0x8029F210, 0x8029F398) (notes/DATA_HIGH_EXTENTS.md; include/bullet.h
  * declares it). */
 BulletList gBullets;
 
@@ -382,16 +382,16 @@ BulletKind gBulletKinds[30] = {
 };
 /* The bullet range check's scale (bulletFindTarget) and its partner, which
  * src/game/player.c reads as a name of its own; the damage a hit does
- * (bulletHit, gloverAddEffectTime). include/variables.h declares D_801F19B0. */
+ * (bulletHit, gloverAddEffectTime). include/bullet.h declares D_801F19B0. */
 s16 D_801F19B0 = 10;
 s16 D_801F19B2 = 4;
 s32 gEffectTime = 600;
-/* include/variables.h declares both. */
+/* include/bullet.h declares both. */
 s32 D_801F19B8 = 0;
 s32 D_801F19BC = 0;
 /* The palette, two colours an entry; a player's bullet is tinted by entry
  * unk163 + 1. Seventeen by extent. The fourth byte of each colour is 0xFF in
- * every entry: an alpha, which the shared Rgb (include/structs.h) carries as
+ * every entry: an alpha, which the shared Rgb (include/bullet.h) carries as
  * padding. */
 Rgb D_801F19C0[17] = {
     { 0xFF, 0x00, 0x00, 0xFF, 0xFF, 0xDC, 0x00, 0xFF },
@@ -418,7 +418,7 @@ u8 D_801F1A48[4] = { 0, 0, 0, 0 };
 /* Tuning words, each read by one function: bulletSetup (1A4C),
  * bulletStingEnd (1A50, 1A54), bulletSpiderbombUpdate (1A58..1A60), bulletBombUpdate
  * (1A64..1A74; src/game/game.c and src/game/nme.c read 1A6C too,
- * and include/variables.h declares it), func_801AC2F4 (1A78), bulletBubble1Update
+ * and include/bullet.h declares it), func_801AC2F4 (1A78), bulletBubble1Update
  * (1A7C), bulletBubble2Update (1A80, 1A84). */
 f32 D_801F1A4C = 6.0f;
 f32 D_801F1A50 = 50.0f;

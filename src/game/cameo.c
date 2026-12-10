@@ -79,13 +79,13 @@ extern void *D_801ED634;
  * ("AEXW4eve" below, "@@Z?_Clocpt" above), so the whole of an object's
  * .data; this object is the only one with text between game.c and
  * lzss.c. Its code does not use it: game.c and landload.c
- * do (the joints of the model being followed). Declared in variables.h.
+ * do (the joints of the model being followed). Declared in include/cameo.h.
  * OWNERSHIP IS BY POSITION ONLY: nothing in this object references the word,
  * and it is this object's only because no other object can sit between those
  * two debris runs (accepted by owner ruling, 2026-12-09, second set). */
 Hit *D_801E76B0 = 0;
 
-/* .bss, vram 0x801F95C0..0x801F968C, in the order include/variables.h
+/* .bss, vram 0x801F95C0..0x801F968C, in the order include/cameo.h
  * declares it (the .bss rule): the camera's two followed pointers as case 1
  * found them; two joints main.c and landload.c use; a position of
  * the file's own for the camera to follow; and the sequence list six files
@@ -122,7 +122,7 @@ void cameoListInit(void) {
     gCameos.count = 0;
 }
 
-/* The count is a member of the list's record (CameoList, include/structs.h):
+/* The count is a member of the list's record (CameoList, include/cameo.h):
  * the ROM keeps its lw/addiu/sw behind the `seq->next->prev = seq` store,
  * which sched1 hoists above that store for a scalar of its own (12/19).
  * Landed by owner ruling 2026-12-01. */

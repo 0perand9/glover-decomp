@@ -35,7 +35,7 @@
 /* THIS OBJECT'S .data, vram 0x801EC810..0x801EC8F4 (ROM 0xED810..0xED8F4),
  * in the ROM's order (notes/code_801425D0_DATA.md): 16-aligned behind
  * "aits..llocator" debris, "00V?$ostream" debris above it. The ones other
- * files use are declared in include/variables.h. Pieces nothing references
+ * files use are declared in include/draw.h. Pieces nothing references
  * are marked UNKNOWN; each is the smallest declaration that keeps the next
  * address. */
 s32 gActColCount = 0;
@@ -143,7 +143,7 @@ typedef struct Elem {
 
 /* The relocatable object the loader walks in func_801425D0: an s32 byte size
  * followed by the node itself, so the next object starts `size` bytes on.
- * RelocNode is MdlNode (structs.h) as the loader sees it before its pointers
+ * RelocNode is MdlNode (include/draw.h) as the loader sees it before its pointers
  * are fixed up: every pointer an offset, a u32. */
 typedef struct RelocNode {
     /* 0x00 */ u8   pad00[0x0C];

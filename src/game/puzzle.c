@@ -73,7 +73,7 @@
 #include "worldobj.h"
 
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x802994A0,
- * 0x80299698), in the order include/variables.h declares them (address
+ * 0x80299698), in the order include/puzzle.h declares them (address
  * order; COMM_IN_ORDER keeps it). Every gap is the global ladder's: the
  * PuzzleList (0x54) ends at 0x80299504 and the array of a hundred words,
  * 8 bytes or more, goes on 8 (notes/DATA_HIGH_EXTENTS.md). */
@@ -98,7 +98,7 @@ typedef struct CondCyl {
     /* 0x10 */ f32 bottom;
 } CondCyl;
 
-/* What conditionTest reads of a platform's parts (include/structs.h has the
+/* What conditionTest reads of a platform's parts (include/platform.h has the
  * tags; the layouts are src/game/platform.c's). */
 
 /* The pickup and garib registries of src/game/collect.c (its ListB and
@@ -116,7 +116,7 @@ f32 sqrtf(f32 x);
  * alone and goes first. Measured on that function: five pointer spellings
  * and a cast to `f32 (*)[3]` all give 1071/1077, an array member 1077.
  * So the original declared these three floats as an array, alone or beside
- * x/y/z. include/structs.h's Vec3f cannot say that (it is a plain struct
+ * x/y/z. include/maths.h's Vec3f cannot say that (it is a plain struct
  * and the tree assigns it whole), so the array view is taken here; the note
  * at Actor.unk78 there lists this as open. */
 typedef union Vec3fA {

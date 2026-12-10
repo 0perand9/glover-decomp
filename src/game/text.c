@@ -43,7 +43,7 @@ typedef struct FontInfo {
     } u10;
 } FontInfo;
 /* The text is drawn as one sprite of the N64 SDK's sprite library
- * (<PR/sp.h>, through structs.h), gTextSprite, whose bitmap array
+ * (<PR/sp.h>, through include/screen.h), gTextSprite, whose bitmap array
  * textLayout fills with the font's glyphs.
  *
  * The glyph tables are that library's Bitmap arrays too: each font's glyph

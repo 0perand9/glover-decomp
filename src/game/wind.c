@@ -62,7 +62,7 @@
 #include "wind.h"
 
 /* THIS OBJECT'S UNINITIALISED GLOBAL: its .bss, the wind list at
- * [0x80299210, 0x80299250) (notes/DATA_HIGH_EXTENTS.md; include/variables.h
+ * [0x80299210, 0x80299250) (notes/DATA_HIGH_EXTENTS.md; include/wind.h
  * declares it). */
 WindList gWindList;
 

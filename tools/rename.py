@@ -552,7 +552,7 @@ def apply_members(rows, all_rows):
 
     def uses(f, typ):
         t = open(os.path.join(ROOT, f)).read()
-        return re.search(r"\b%s\b" % re.escape(typ), t) or re.search(r'#include\s+"structs.h"', t)
+        return re.search(r"\b%s\b" % re.escape(typ), t) or re.search(r'#include\s+"types.h"', t)
 
     not_parsed = {}
     for typ, mapping in by_type.items():
@@ -574,9 +574,10 @@ def apply_members(rows, all_rows):
                 print("  %s: %d member access(es) of %s" % (f, k, typ))
             n += k
         # Accesses the parser did not place (it misses some): through a global
-        # that include/variables.h declares with this type, by name.
-        gl = re.findall(r"^extern\s+%s\s+\**\s*(\w+)" % re.escape(typ),
-                        open(os.path.join(ROOT, "include", "variables.h")).read(), re.M)
+        # that a module header declares with this type, by name.
+        gl = []
+        for hp in glob.glob(os.path.join(ROOT, "include", "*.h")):
+            gl += re.findall(r"^extern\s+%s\s+\**\s*(\w+)" % re.escape(typ), open(hp).read(), re.M)
         for g in gl:
             for f in files:
                 path = os.path.join(ROOT, f)

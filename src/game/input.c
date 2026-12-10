@@ -121,7 +121,7 @@
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-/* The actor sub-objects this file reaches (tags from include/structs.h). Each
+/* The actor sub-objects this file reaches (tags from include/types.h). Each
  * is the union of what src/game/player.c and src/game/camera.c name in
  * theirs, plus what this object shows; a member cites the instruction here
  * that reads or writes it at that width. */
@@ -179,7 +179,7 @@ typedef struct ObjPlane {
  * The view mode (0 is the look-around view: lookViewEnter stores 0 and
  * lookViewExit puts 1 back; playerControls tests for 1 or 2). Stored here
  * and by src/game/levplat.c, read by ten more objects;
- * include/variables.h declares it. First word of the run. */
+ * include/input.h declares it. First word of the run. */
 s32 gControlMode = 1;
 /* The port whose buttons are being recorded (compared with gPadPort at
  * 0x8013534C and used as the index at 0x801353D4). Nothing in the ROM writes
@@ -305,7 +305,7 @@ f32 sqrtf(f32);
 f32 sinf(f32);
 f32 cosf(f32);
 /* Defined in C in other files, which have no caller outside themselves until
- * now and so are not in include/functions.h yet. actorAccelOnSurface and
+ * now and so are not in include/actor.h yet. actorAccelOnSurface and
  * actorTopPlane are declared there over private views of the actor record
  * (`Ent`, `ScreenSpr`) and of the plane (`Vec3f`, `Cand`); the calls here pass
  * &gPlayerActor / &gBall and a contact plane. */

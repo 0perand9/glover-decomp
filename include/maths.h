@@ -206,7 +206,7 @@ extern Vec3f D_801ED3C4;
 extern Quat D_801ED3D0;
 
 /* An axis and an angle: its vector part is copied whole and passed on its own
- * (see Quat in include/structs.h). Five files. */
+ * (see Quat in include/maths.h). Five files. */
 extern Quat D_801ED3E0;
 
 /* The matrix stack (see MtxStack above), and the shared debug-print buffer

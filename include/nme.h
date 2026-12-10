@@ -77,7 +77,7 @@ extern s32 gNmeCount;
 extern u8 gNmeTypeCounts[59];
 extern struct ActSkel *gNmeFrogModel;
 
-/* The enemies (Nme, include/structs.h). THE ARRAY IS HERE, at 0x802996E8: a word in .data points at
+/* The enemies (Nme, include/nme.h). THE ARRAY IS HERE, at 0x802996E8: a word in .data points at
  * it (0x801F0194), and ten files index it from this base. The ROM also has
  * the address 0x802993E8, one record lower, at three places in two matched
  * files and in cameoRunInst (still assembly): that is this array indexed

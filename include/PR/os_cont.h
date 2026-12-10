@@ -8,7 +8,7 @@
  * game's own files use too (src/game/input.c defines an array of each,
  * gContStatus and gContPads). They were in src/libultra/io/controller.h, the
  * library's private header, and three game files each had a copy; that
- * header includes this one now and include/structs.h does as well.
+ * header includes this one now and so does include/input.h.
  *
  * OSContStatus is four bytes: __osContGetInitData steps `data` by 4
  * ("addiu $t1, $t1, 0x4" at 0x801CFB00), stores a halfword at +0, a byte at

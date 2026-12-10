@@ -37,7 +37,7 @@
 #include "worldobj.h"
 
 /* The model an actor draws (Actor.unkC8, `struct ActSkel` in
- * include/structs.h) and the mesh node at +0xC of it, as far as this file
+ * include/actor.h) and the mesh node at +0xC of it, as far as this file
  * reads them. They were here under seven names, one or two per function
  * (PathNode, Geom, MdlNode for the node; ActSkel, ActSkel, ActSkel,
  * ActSkel for the model); the members are the union, at the offsets those
@@ -165,7 +165,7 @@ typedef struct Unk12 {
     /* 0x04 */ u8  pad04[0x8];
 } Unk12;
 
-/* The rope records (Chain, include/structs.h; platform.c defines the
+/* The rope records (Chain, include/platform.h; platform.c defines the
  * table): landLoad clears ten of them; landOpPlatRow fills one per rope
  * and counts them in gLandChainCount. */
 
@@ -196,7 +196,7 @@ extern u8      D_801EAA55[];
 extern void    buzzerAdd(Buzzer *arg0);
 /*
  * The current Plat_Rest platform, 0x802900E0, is gPlayer.unk508 (Player,
- * include/structs.h); this file declared it as a one-field struct `CurPlat` of its
+ * include/player.h); this file declared it as a one-field struct `CurPlat` of its
  * own. What follows is the measurement that it MUST be MEM_IN_STRUCT_P: a member of an
  * aggregate (or, equivalently for codegen, an array element -- Plat *D_802900E0[]
  * with [0] also scores 1033/1033, file v_array.c).
@@ -258,7 +258,7 @@ extern void    buzzerAdd(Buzzer *arg0);
  *
  * The level script's player start (op 1, landRead reads twelve bytes
  * into it), the ball's position as placed, and the player's checkpoint
- * position (include/variables.h declares the last two). */
+ * position (include/landload.h declares the last two). */
 Vec3f gPlayerStart = { 0.0f, 0.0f, 0.0f };
 Vec3f gBallStart = { 0.0f, 0.0f, 0.0f };
 Vec3f gSavedBallPos = { 0.0f, 0.0f, 0.0f };
@@ -272,7 +272,7 @@ Actor *gLandActor = NULL;
 /* Copied from the level script by op 0xB7 (four bytes). */
 f32 gLandPlatLift = 0.0f;
 /* The checkpoint state: whether the ball is placed, how it was placed and
- * the level the checkpoint was taken in (-1: none). include/variables.h
+ * the level the checkpoint was taken in (-1: none). include/landload.h
  * declares the three. */
 s32 D_801EFCF8 = 0;
 s32 D_801EFCFC = 0;

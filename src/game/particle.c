@@ -225,7 +225,7 @@ PclKind gPclKinds[24] = {
 };
 
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x8029FA80,
- * 0x802AA700), in the order include/variables.h declares them (address
+ * 0x802AA700), in the order include/particle.h declares them (address
  * order; the Makefile's COMM_IN_ORDER keeps it). The particles' ActBeh
  * records, one each: 120 * 0x50 bytes end where the pool begins, and the
  * pool, 120 * 0x120 bytes, ends at 0x802AA700 where worldobj.c's block

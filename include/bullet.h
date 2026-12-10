@@ -167,7 +167,7 @@ extern s32 D_801F19BC;
 extern Rgb D_801F19C0[];
 extern f32 D_801F1A6C;
 
-/* The list of bullets (BulletList, include/structs.h). 0x8029F394 is its
+/* The list of bullets (BulletList, include/bullet.h). 0x8029F394 is its
  * count, a member and not a scalar of its own, in two files' code: in
  * bullet.c (see the type), and in levplat.c's func_8011AB30,
  * where as a non-struct scalar its load floats above the three stores into

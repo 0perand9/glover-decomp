@@ -116,7 +116,7 @@ extern s32 gSfxPrios[];
 s32 gAudioHeapUsed = 0;
 
 /* This object's .bss, vram 0x801FA940..0x801FA988, the one block it fills.
- * Not declared in include/variables.h (its type is this file's); no other
+ * Not declared in any header (its type is this file's); no other
  * file uses it. */
 AudioConfig gAudioConfig;
 extern s32 sndInit(AudioConfig *config);

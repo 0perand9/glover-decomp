@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Split include/structs.h, functions.h and variables.h into module headers.
 
+RAN ONCE (refactor step 4, 2026-12-10); the three headers are gone. Kept for
+the record of how the split was made, and for `route`, which answers where
+a declaration a branch added to one of the old headers belongs now.
+
     split_headers.py plan          print where every declaration goes, change nothing
     split_headers.py write         write include/types.h and include/<module>.h, and
                                    turn the three old headers into umbrellas that
@@ -427,6 +431,18 @@ def umbrellas(order):
 def main(argv):
     if not argv or argv[0] not in ("plan", "write", "route"):
         sys.exit(__doc__)
+    if argv[0] == "route":
+        import headers as HD
+        f = HD.find(argv[1])
+        if f:
+            print(f[0])
+            return 0
+        h = HD.header_for_function(argv[1]) or HD.header_for_global(argv[1])
+        if h:
+            print(h)
+            return 0
+        print("%s: a record goes to its owner's header (tools/refactor/types.tsv); else say which" % argv[1])
+        return 1
     routed, problems = route_all()
     if argv[0] == "route":
         for h, u in routed:

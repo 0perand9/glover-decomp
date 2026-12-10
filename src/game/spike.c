@@ -64,7 +64,7 @@
 #include "wind.h"
 
 /* THIS OBJECT'S UNINITIALISED GLOBAL: its .bss, the spike list at
- * [0x80299488, 0x80299498) (notes/DATA_HIGH_EXTENTS.md; include/variables.h
+ * [0x80299488, 0x80299498) (notes/DATA_HIGH_EXTENTS.md; include/spike.h
  * declares it). */
 SpikeList gSpikeList;
 
@@ -93,7 +93,7 @@ f32 sqrtf(f32 x);
 
 /* THIS OBJECT'S INITIALISED GLOBAL: its .data, the one word at 0x801EFDC0
  * (glover.yaml; notes/DATA_HIGH_EXTENTS.md). The reach spikesUpdate adds to
- * the player's radius; src/game/game.c reads it too. include/variables.h
+ * the player's radius; src/game/game.c reads it too. include/spike.h
  * declares it. */
 s32 gSpikeReach = 20;
 

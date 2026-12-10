@@ -130,7 +130,7 @@
 #include "wind.h"
 
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x8029F430,
- * 0x8029FA64), in the order include/variables.h first declares them (one
+ * 0x8029FA64), in the order include/ball.h first declares them (one
  * run in address order; the Makefile's COMM_IN_ORDER keeps it). The ball's
  * state. Three gaps, at 0x8029F464, 0x8029F5D4 and 0x8029F974, are the
  * global ladder's padding ahead of an object of 8 bytes or more (the BallState,
@@ -174,7 +174,7 @@ struct ActCol;
  * free to reorder.  Declared as members of one object they stay put. */
 
 /* (The first of the two was `Hud D_8028FAC8`, now members unk100/unk108 of
- * the camera object, include/structs.h.  The second was `Timers D_8029F5C4`,
+ * the camera object, include/camera.h.  The second was `Timers D_8029F5C4`,
  * now members unk15C/unk160 of gBallState.)
  * Both of these are objects rather than bare scalars, and func_801B13CC
  * settles it by instruction count: it reads and writes each one, and the ROM
@@ -244,7 +244,7 @@ extern Rank gActBehRadius[];
  *
  * The ball's squash and the value it moves a quarter of the way to
  * (ballUpdate); src/game/input.c sets the second for the look-around
- * view. include/variables.h declares D_801F1A94 and D_801F1A98. */
+ * view. include/ball.h declares D_801F1A94 and D_801F1A98. */
 f32 D_801F1A90 = 0.003f;
 f32 D_801F1A94 = 0.003f;
 /* Per ball kind (gBallState.kind); src/game/player.c copies an element
@@ -273,7 +273,7 @@ f32 D_801F1AD4 = 2.0f;
  * elements of one array they stay behind the stores, as in the ROM
  * (0x801AF4B8..0x801AF4E4).
  * RULING NEEDED: in form this is the contract's "declaring a scalar as an
- * array", the same question as D_8028FBB0[2] in include/variables.h.  What
+ * array", the same question as D_8028FBB0[2] in include/player.h.  What
  * the ROM shows is that the three loads are scheduled as an aggregate's
  * members are (as three scalars the function is 2032 of 2038 by LCS, the
  * same length).  What it does not show is the aggregate's extent: that it
@@ -529,7 +529,7 @@ void actorSquash(Actor *a, Vec3f *dir, f32 speed, f32 max);
  *    under this cc1 (c-typeck.c builds base + offset for the address of a
  *    member), so `(&obj.vec)->y` is not folded back to `obj.vec.y`: the
  *    vector's address goes into a register and the component is an offset
- *    from it. That is what the ROM has, and include/structs.h has the
+ *    from it. That is what the ROM has, and include/maths.h has the
  *    macros and the other files that need them.
  *      . The speed clamp, VSCALE(&gBall.vel, MAX(0.9, lim / spd)),
  *        0x801B08FC..0x801B09D4. Per component the ROM divides afresh
@@ -1917,7 +1917,7 @@ void ballEndGrowth(void) {
     /* The ROM copies three floats here as one aggregate (three lw/sw) and
      * stores the fourth separately: an axis and an angle (axisAngleToQuat
      * takes them as such). This is one of the sites that gave Quat its
-     * Vec3f first member (include/structs.h). */
+     * Vec3f first member (include/maths.h). */
     gBall.spin.xyz = D_801ED3E0.xyz;
     gBallState.unk160 = -20;
     gBall.spin.w = 2.0f;

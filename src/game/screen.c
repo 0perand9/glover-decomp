@@ -850,7 +850,7 @@ void sprAnimStart(Spr *self, WidgetDesc *desc, u16 arg2) {
  *   and stored by the caller `self` comes out in $a3 instead of $t0.
  * - The 8-byte frame with nothing in it is the inliner's (it falls out of
  *   the two inlined calls; nothing in the source asks for it).
- * - `a` is the WidgetAnim at +0x24 (include/structs.h): the ROM addresses the
+ * - `a` is the WidgetAnim at +0x24 (include/screen.h): the ROM addresses the
  *   count, the frame index and the timer off the same base register as the
  *   WidgetDesc copy (`lhu $v1,0x10($a1)`, `lbu 0x12($a1)`, `lb 0x13($a1)`). */
 static __inline void step8(Spr *self, WidgetAnim *a, u8 from, s32 to) {
@@ -1520,7 +1520,7 @@ void backdropPlaceAll(void) {
 
     for (n = gBackdrops.sentinel.next; n != &gBackdrops.sentinel; n = n->next) {
         if (n->unk62 != 0) {
-            /* VSUB (include/structs.h): every operand an address. All three
+            /* VSUB (include/game.h): every operand an address. All three
              * loads of the actor's position are absolute (lui/lwc1 %lo) in
              * the ROM, inside this loop, which has a call in it; the direct
              * members `gCamEye.pos.x/.y/.z` give 0/4/8 off one register

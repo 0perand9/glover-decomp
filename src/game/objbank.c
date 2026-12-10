@@ -39,14 +39,14 @@
 /* THIS OBJECT'S INITIALISED GLOBAL: its .data, the one word at 0x801ED670
  * (glover.yaml; notes/DATA_HIGH_EXTENTS.md). The counter mdlRelocate
  * numbers the copies it names with (sprintf of "OFTC%d");
- * src/game/game.c resets it. include/variables.h declares it. */
+ * src/game/game.c resets it. include/objbank.h declares it. */
 s32 gOftcCount = 0;
 
 /* THIS OBJECT'S UNINITIALISED GLOBAL (the part shown): the five object
  * banks, vram [0x8028F828, 0x8028F878) (notes/DATA_HIGH_EXTENTS.md). The
  * object's block starts on the 16-byte line at 0x8028F820; what fills the
  * eight bytes in front of the table nothing references, and they are not
- * defined. include/variables.h declares the table. */
+ * defined. include/objbank.h declares the table. */
 ObjBank gObjBanks[5];
 
 /* RUN 25'S OBJECT, WHOLE: vram [0x80150110, 0x80155B84), 15 functions.

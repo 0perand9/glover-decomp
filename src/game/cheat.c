@@ -177,7 +177,7 @@ u8 D_801F2634[4] = { 0x00, 0x0A, 0x00, 0x8E };
 s32 gCheatTextHold = 20;
 
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x802AAFF0,
- * 0x802AB009), in the order include/variables.h first declares them (which
+ * 0x802AB009), in the order include/cheat.h first declares them (which
  * is address order; the Makefile's COMM_IN_ORDER keeps that order).
  * gCheatCodeGlyphs is the entered code as glyphs (0xAA..0xAD the four C-button
  * arrows) with its terminator at [8] (cheatCodeDraw writes [0..8]), and
@@ -204,7 +204,7 @@ typedef struct BallKind {
 
 extern BallKind gActBehFlags[];
 /* gCheatsOn, the switches that are on (bit n for record n), is u32 for
- * this file's sake; include/variables.h has the evidence. */
+ * this file's sake; include/debug.h has the evidence. */
 
 /* The head of this object's .rodata run: the unreferenced 0x24-byte
  * "$Revision:" pair, written as the two `#ident` lines it came from (see

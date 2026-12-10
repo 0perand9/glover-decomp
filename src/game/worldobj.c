@@ -128,7 +128,7 @@ extern Gfx *gDisplayListHead;
  *
  * Set while a hint is being read (tipsUpdate stores 1 and 0);
  * src/game/game.c and src/game/input.c hold the player still on it.
- * include/variables.h declares it. */
+ * include/worldobj.h declares it. */
 u8 gTipOpen = 0;
 /* The weather drops' five colours, one RGB triple each (colourPuffSpawn
  * copies one into a drop's unkE8.unk1D..1F). */
@@ -173,7 +173,7 @@ Gfx gBlurRenderDl[10] = {
 extern u8 gWeatherDropSize;
 
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x802AA700,
- * 0x802AAFEC), in the order include/variables.h first declares them (one
+ * 0x802AAFEC), in the order include/worldobj.h first declares them (one
  * run in address order; the Makefile's COMM_IN_ORDER keeps it). Every gap
  * is the global ladder's (8 for 8 bytes or more, 4, 2) but one, at
  * 0x802AA9D4. */

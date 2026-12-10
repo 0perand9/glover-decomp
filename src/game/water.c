@@ -160,7 +160,7 @@ u16 gUnderwaterFogMin = 920;
 s32 gEyeUnderwater = 0;
 
 /* THIS OBJECT'S UNINITIALISED GLOBAL: its .bss, the one word at 0x8029FA70
- * (underwaterUpdate's shake phase). include/variables.h declares it. */
+ * (underwaterUpdate's shake phase). include/water.h declares it. */
 s32 gUnderwaterPhase;
 extern Vec3f gViewUp;
 
@@ -652,7 +652,7 @@ void waterUpdate(void) {
     }
     for (a = gActors.sentinel.next; a != &gActors.sentinel; a = a->next) {
         if (a->planes != NULL && a->unk23 != 0 && gModeFrames % a->unk23 == 0) {
-            /* VSUB (include/structs.h): every operand an address. The three
+            /* VSUB (include/nmetype.h): every operand an address. The three
              * loads of the eye's position are absolute in the ROM (lui/lwc1
              * at 0x801B4EA0, 0x801B4ED4, 0x801B4EE4) inside a loop that has
              * calls in it; direct members give 0/4/8 off one register

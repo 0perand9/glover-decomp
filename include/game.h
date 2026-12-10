@@ -145,7 +145,7 @@ extern ListC gBackdrops;
  * emits for memcpy only when BOTH declarations are known to be 2-aligned; a
  * cast does not carry alignment into memcpy and an incomplete tag fixes the
  * declaration's at 1 (both measured: lb/sb tails). LevelBest is in
- * include/structs.h now; game.c defines the table. The two -O0
+ * include/records.h now; game.c defines the table. The two -O0
  * objects that pass it to memcpy as bytes (savegame.c,
  * main.c) emit calls either way. */
 extern LevelBest gBestTimesDefault[];
@@ -156,7 +156,7 @@ extern s32 gGameOverTick;
 extern s32 gScreenTick;
 extern Difficulty gDifficulties[];
 
-/* The game-state record; see GameState in structs.h for what is and is not
+/* The game-state record; see GameState in include/game.h for what is and is not
  * established about it. */
 extern GameState gGameState[];
 

@@ -72,7 +72,7 @@ s32 D_801E66B8 = 3;
 
 /* .bss, vram 0x801F6DC0..0x801F7D2C: the screen's sprites, an ScreenSpr, two
  * arrays of sixteen and another ScreenSpr, all globals on the ladder
- * (notes/BSS_ALIGNMENT.md). include/variables.h declares none of them. */
+ * (notes/BSS_ALIGNMENT.md). include/screen.h declares none of them. */
 ScreenSpr gOptionsNote;
 ScreenSpr gMusicSlider[16];
 ScreenSpr gSfxSlider[16];

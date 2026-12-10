@@ -128,7 +128,7 @@ u8 gSaveSigned = 0;
 u8 *gSaveSignature = "GVR8";
 
 /* .bss, vram 0x801FA9A8..0x801FA9D8, in the ROM's order, which is the order
- * include/variables.h declares them in (the .bss rule at its top).
+ * include/savegame.h declares them in (the .bss rule at its top).
  *
  * The player's three initials, which saveRecordSlot copies into the slot
  * gSaveSlotIndex selects. namescr.c and game.c index them and pass

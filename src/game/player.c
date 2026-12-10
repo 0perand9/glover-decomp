@@ -84,7 +84,7 @@ u16 D_801EEC12 = 48;
  * frame reads by gPlayer.unk510 (1..10). This file also reads [10] by a
  * name of its own, D_801EEC3C (an offset in
  * linker_scripts/hardcoded_syms.txt). Eleven: the next variable, read by
- * four objects, follows. include/variables.h declares both. */
+ * four objects, follows. include/player.h declares both. */
 f32 D_801EEC14[11] = {
     10.0f, 0.07f, 0.082f, 0.09f, 0.082f, 0.07f,
     0.057f, 0.046f, 0.055f, 0.063f, 0.07f,
@@ -148,7 +148,7 @@ f32 D_801EF434 = 5.0f;
 f32 D_801EF438 = 0.2f;
 f32 D_801EF43C = 0.5f;
 f32 D_801EF440 = 0.0f;
-/* include/variables.h declares it. */
+/* include/player.h declares it. */
 f32 D_801EF444 = 1.5f;
 f32 D_801EF448 = 1.0f;
 f32 D_801EF44C = 2.5f;
@@ -167,12 +167,12 @@ u8 D_801EF46E = 0x00;
 u8 D_801EF46F = 0xFF;
 u8 D_801EF470 = 0xFF;
 u8 D_801EF471 = 0xFF;
-/* include/variables.h declares it. */
+/* include/player.h declares it. */
 f32 D_801EF474 = 0.5f;
 f32 D_801EF478 = 10.0f;
 
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x8028FBA0,
- * 0x802903BC), in the order include/variables.h declares them (address
+ * 0x802903BC), in the order include/player.h declares them (address
  * order; COMM_IN_ORDER keeps it). The player's state: a rotation, the shin
  * palettes and skins, a vector, the player record (Player, 0x5AC), the
  * power-up timers, the hold vectors and the bullet held, two tables of eight
@@ -200,11 +200,11 @@ Actor gPlayerActor;
  * Only the members that function reads or writes are named.  Constructs that
  * are not recovered source are tagged ODDITY: and listed in its header.  The
  * objects it shares with other files are declared once, in
- * include/variables.h; the per-file views of the record types below are the
+ * include/player.h; the per-file views of the record types below are the
  * repository-wide struct work (notes/reconcile/UNIFY_LOG.md). */
 
 
-/* A platform is `Plat` (include/structs.h, which has the whole record and the
+/* A platform is `Plat` (include/platform.h, which has the whole record and the
  * evidence that an actor sits at +0x80).  What this file adds to that: here
  * func_801748D0 copies a vector into +0xD8 as one aggregate and adds to its
  * three floats, and playerStateUpdate reads the position at +0xB4, which are
@@ -272,7 +272,7 @@ typedef struct ObjPlane {
  * the ROM never uses.  The separation argument above is also an inference
  * from what cse would have done, not a measurement.
  *
- * The type is the shared `Camera` (include/structs.h, which has the members
+ * The type is the shared `Camera` (include/camera.h, which has the members
  * and the same two-candidates statement about the base); this file's own
  * view of it, `Eye`, named the same members and is gone. */
 extern Camera gCamera;
@@ -1283,7 +1283,7 @@ void playerSetState(s32 state) {
         D_801EFCF8 = 1;
         if (gPlayerActor.stats->prevState != 0xC && gPlayerActor.stats->prevState != 0xF) {
             /* Actor +0x64 is copied whole (three lw/sw, 0x80167D5C..0x80167D74):
-             * it is a Vec3f, and structs.h has it as one since this copy. */
+             * it is a Vec3f, and include/maths.h has it as one since this copy. */
             gBall.vel = gBall.prevVel;
             func_801B182C();
             if (gPlayerStats[18] != 0 && gBallState.unk1A >= 0x32) {
@@ -1882,7 +1882,7 @@ void playerSetState(s32 state) {
  *     argument stores; a scalar global is `(mem (symbol_ref))`, folded and
  *     cached.  Where the ROM reads `.x` through a register and `.y`/`.z`
  *     absolutely, the vector was an operand of one of the shared vector
- *     macros (VSUB, VADD, VDOT, VSCALE in include/structs.h), which take
+ *     macros (VSUB, VADD, VDOT, VSCALE in include/maths.h), which take
  *     addresses: four sites, in cases 34, 35, 42 and 44.
  *   - Stack slots follow declaration order (sp28 0x28, sp38 0x38, q48 0x48,
  *     spD8 0x58).
@@ -1896,7 +1896,7 @@ void playerSetState(s32 state) {
  * not.  Each is tagged `ODDITY:` at its site; an entry comes off this list
  * when it is resolved.  (The fifth, the other files' declarations of the
  * objects this function shares, came off on 2026-12-09: gPlayer,
- * gPlayerStats and gBallState are declared once, in include/variables.h, the
+ * gPlayerStats and gBallState are declared once, in include/ball.h, the
  * camera object is the shared Camera everywhere, and no matched file
  * declares an address inside one of them as a global of its own except
  * gBallKind in src/game/ball.c's ballSetKind, a measured
@@ -5193,7 +5193,7 @@ s32 playerBallInReach(void) {
  *    zeroes, 0x80174EAC); the second's is the plain difference;
  *  - func_801AE2E8 is called with FOUR arguments here: `addiu $a3,$a3,-0x3E8`
  *    (unk20 - 1000) at 0x80174FB4 and 0x80175178, as its definition in
- *    src/game/bullet.c declares (functions.h);
+ *    src/game/bullet.c declares (include/bullet.h);
  *  - sp10's vector part is copied from sp40 a float at a time
  *    (0x8017530C..0x80175328): a Quat's members from a Vec3f's. */
 void playerCompanionsUpdate(void) {

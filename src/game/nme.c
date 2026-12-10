@@ -75,7 +75,7 @@
 #include "wind.h"
 
 /* The sub-objects Nme's pointer block reaches, same partial recovery as
- * src/game/nmetype.c's.  They are the actor record's (include/structs.h
+ * src/game/nmetype.c's.  They are the actor record's (include/nme.h
  * declares the tags and says which hangs where), so each is defined under
  * its tag and the two actors gPlayerActor and gBall reach the same types.
  * ActBeh is 0x50 bytes: nmeChangeType below sets
@@ -97,11 +97,11 @@ typedef struct ObjPlane {
  * pointers between them. */
 /* Both sizes come from nmeCopyMdlNode's own allocate-and-copy: it asks
  * jalloc for 0x40 bytes and copies 0x40, and 0x18 for each element
- * (MdlSpr, structs.h, which is word-aligned: as a bare u8[0x18] cc1 copies
+ * (MdlSpr, include/draw.h, which is word-aligned: as a bare u8[0x18] cc1 copies
  * it with lwl/lwr/swl/swr pairs, twelve instructions too many). */
 
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x802996A8,
- * 0x8029F0E8), in the order include/variables.h declares them (address
+ * 0x8029F0E8), in the order include/nme.h declares them (address
  * order; COMM_IN_ORDER keeps it). The byte per model (nmeClearTypeCounts clears
  * [0..58]), the 4-byte pointer behind it on the ladder, and the enemies:
  * thirty records of 0x300 by extent, 0x802996E8 + 30 * 0x300 = 0x8029F0E8,
@@ -296,7 +296,7 @@ u8 *gNmeModelNames[59] = {
  * the enemy array, &gNmes[0] (it was a raw word in the old blob). */
 Nme *D_801F0194 = gNmes;
 /* The next free slot of gNmes (nmeCreate's post-increment); eleven
- * files read it. include/variables.h declares it. */
+ * files read it. include/nme.h declares it. */
 s32 gNmeCount = 0;
 /* UNKNOWN. Four bytes nothing in the ROM references, 0A 00 00 00. Defined
  * as bytes because gNmeSpinPeriod's address depends on them; the type is not

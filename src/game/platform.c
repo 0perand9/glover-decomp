@@ -34,8 +34,8 @@
 #include "worldobj.h"
 
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x80290430,
- * 0x80290654), in the order include/variables.h declares them (address
- * order; COMM_IN_ORDER keeps it): the rope table (Chain, include/structs.h)
+ * 0x80290654), in the order include/platform.h declares them (address
+ * order; COMM_IN_ORDER keeps it): the rope table (Chain, include/platform.h)
  * and the platform list behind it, every gap the global ladder's
  * (notes/DATA_HIGH_EXTENTS.md). */
 Chain gPlatChains[10];
@@ -89,7 +89,7 @@ typedef struct ObjPlane {
  *
  * The order the three Euler axes are applied in (src/game/actor.c's
  * eulerToQuat: `arg1[gEulerOrder[i]]` for i < 3); src/game/nmetype.c reads
- * it too, and include/variables.h declares it. This object does not read it:
+ * it too, and include/platform.h declares it. This object does not read it:
  * it is placed here because it lies in this object's block, in front of
  * gPlatGroundMargin with no fill between, and a block starts on a 16-byte boundary
  * (notes/DATA_HIGH_EXTENTS.md). */
@@ -160,7 +160,7 @@ void footprintFree(Footprint *n);
  * - randInt's argument at the three jitter calls (0x80179A48,
  *   0x80179AA0, 0x80179AF8) goes through the UNSIGNED float conversion: the
  *   compare against 2147483648.0f, a second trunc.w.s and the `or` with
- *   0x80000000.  include/functions.h declares the parameter s32 (a CHOICE,
+ *   0x80000000.  include/maths.h declares the parameter s32 (a CHOICE,
  *   notes/reconcile/EXCEPTIONS.md), so the conversion is the explicit (u32)
  *   here, as in ribbonDraw (src/game/light.c).  This is the second
  *   file that needs the unsigned one; without the cast the function is 387

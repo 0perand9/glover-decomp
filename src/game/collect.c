@@ -78,7 +78,7 @@
 #include "wind.h"
 
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x80299290,
- * 0x8029947C), in the order include/variables.h declares them (address
+ * 0x8029947C), in the order include/collect.h declares them (address
  * order; COMM_IN_ORDER keeps it). Owner by position: the block lies between
  * wind.c's wind list and spike.c's spike list, and this is the
  * only object with text between those two (notes/DATA_HIGH_EXTENTS.md). The
@@ -113,7 +113,7 @@ s16 gGaribSparkle = 6;
 s16 D_801EFD62 = 145;
 /* The four garib kinds' sprites, indexed by kind (sprAnimStart copies one
  * into the garib's sprite): each names one of the particle textures through
- * a cast, as the ROM holds the record's address. include/variables.h
+ * a cast, as the ROM holds the record's address. include/screen.h
  * declares it. */
 WidgetDesc gGaribSprites[4] = {
     { (WidgetSub *)&gPclTex[12], 0, 4, 150, 150, 64, 64, 0, 0 },
@@ -784,7 +784,7 @@ __inline void powerUpLoadModel(Actor *a, s32 idx, f32 scale) {
  *    (0x8018CCE0).
  *  - `default` shares the block of kinds 0..2 and stands last: the block is
  *    the last in the ROM (0x8018D1DC), behind case 14.
- *  - D_8028FBB0 and D_802902D0 are arrays of two (include/variables.h has
+ *  - D_8028FBB0 and D_802902D0 are arrays of two (include/player.h has
  *    the evidence, which is this function's and powerUpEnd's). */
 void powerUpStart(s32 arg0, s32 arg1) {
     s32 i;

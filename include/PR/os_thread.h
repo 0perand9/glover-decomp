@@ -5,7 +5,7 @@
 
 /* The public scalar types of the thread interface. They were in
  * src/libultra/os/osint.h, the library's private header, which includes this
- * one now; include/structs.h does too, so the game's files can name them.
+ * one now; the game's files include it themselves (include_files.py).
  *
  * OSThread itself is NOT here: src/libultra/os/osint.h has only the head of
  * it (what the carved objects prove), so its size is not known and a game

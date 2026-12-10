@@ -69,9 +69,9 @@
 #include "worldobj.h"
 
 /* THIS OBJECT'S .bss, vram 0x801FA6A0..0x801FA93C (notes/code_8012C5E0_DATA.md).
- * It stands ABOVE variables.h on purpose: the block is one list in the order
+ * It stands ABOVE include/levelcode.h on purpose: the block is one list in the order
  * the file FIRST DECLARES its variables, and three of them are `static`,
- * which a header cannot declare ahead of the definition (variables.h's
+ * which a header cannot declare ahead of the definition (include/levelcode.h's
  * second way out of its .bss rule). The header still declares every one of
  * the twenty globals.
  *
@@ -144,7 +144,7 @@ extern Pad gPads[];
  *
  * .data, vram 0x801E76D0..0x801E774C (ROM 0xE86D0..0xE874C), between two
  * runs of linker debris ("p@locale" below, "ng@G" above). gClockDelay and
- * gTimeUpTimer are declared in include/variables.h (game.c reads
+ * gTimeUpTimer are declared in include/levelcode.h (game.c reads
  * them). */
 f32 gClockPulse = 0.0f;
 s16 gClockDelay = 4;

@@ -72,7 +72,7 @@
  * notes/TU_MAP.md under screen.c. */
 
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x802903C0,
- * 0x8029042C), in the order include/variables.h declares them (address
+ * 0x8029042C), in the order include/sound.h declares them (address
  * order; COMM_IN_ORDER keeps it). The pointer bank gMusicBank is four bytes
  * and the ladder puts a four-byte variable on 4, so the word at 0x80290414
  * is something nothing references: four unknown bytes, the type not known.
@@ -107,7 +107,7 @@ typedef struct Cue {
  *
  * The distance at which a positioned sound has faded to nothing, and the
  * flag that starts them with an effect mix of 0x1E (sndSetFxMix;
- * src/game/game.c sets it from the level); both in include/variables.h. */
+ * src/game/game.c sets it from the level); both in include/sound.h. */
 s32 gSfxRange = 800;
 s32 gSfxReverb = 0;
 /* How many slots hold a sound handle; how many cues of the running table

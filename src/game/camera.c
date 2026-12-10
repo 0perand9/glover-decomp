@@ -30,17 +30,17 @@
 #include "wind.h"
 
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x8028F8E0,
- * 0x8028FB9C), in the order include/variables.h declares them (address
+ * 0x8028FB9C), in the order include/camera.h declares them (address
  * order; COMM_IN_ORDER keeps it): the scene's eye, the camera behind it (on
  * 8 by the global ladder: the word at 0x8028F9C4 is the ladder's padding on
- * this reading, see Camera in include/structs.h for the open question of the
+ * this reading, see Camera in include/camera.h for the open question of the
  * base), and a word only src/game/input.c reads, which lies in this block
  * because no block can start at 0x8028FB98 (notes/DATA_HIGH_EXTENTS.md). */
 Actor gCamEye;
 Camera gCamera;
 s32 D_8028FB98;
 
-/* The two actor sub-objects this file writes to (tags from include/structs.h;
+/* The two actor sub-objects this file writes to (tags from include/camera.h;
  * only the members this file touches are named). */
 
 /* A surface an actor touches; it opens with the plane's normal (src/
@@ -62,7 +62,7 @@ typedef struct ObjPlane {
  * the rules). The order of these lines is the layout; the pads at
  * 0x801EEB7A and 0x801EEBAD are cc1's `.align 2`.
  *
- * The camera's height and distance (include/variables.h declares them, with
+ * The camera's height and distance (include/camera.h declares them, with
  * the zoom step gCamZoom, 0..2). */
 s32 gCamHeight = -30;
 s32 gCamDist = 100;
@@ -82,7 +82,7 @@ f32 D_801EEB88[3] = { 0.2f, 0.5f, 0.7f };
 f32 gCamZoomScaleBase[3] = { 0.8f, 1.2f, 1.6f };
 /* UNKNOWN, as D_801EEB88: the same three values, nothing references them. */
 f32 D_801EEBA0[3] = { 0.2f, 0.5f, 0.7f };
-/* Set: button 13 only makes a sound (include/variables.h). */
+/* Set: button 13 only makes a sound (include/camera.h). */
 u8 gCamZoomLocked = 0;
 /* UNKNOWN. A word nothing references, 20.0f by its bytes. */
 f32 D_801EEBB0 = 20.0f;

@@ -102,7 +102,7 @@ typedef struct Surf {
  * one as a global of its own (gActBehFlags / gActBehRadius as views of +0x44 /
  * +0x48, D_801EE1F8.., D_801EE4D0, D_801EE8E4, D_801EEB10, D_801EEB58) link
  * to offsets from this definition (linker_scripts/hardcoded_syms.txt).
- * include/variables.h declares it. */
+ * include/cameo.h declares it. */
 ActBeh gActBeh[59] = {
     /*  0 */ { 10.0f, 0.5f, 26.0f, 13.0f, 0.1f, 0.99f, 0.94f, 0.95f, 0.8f,
              { 0, 0, 0 }, 0, 1.0f, 1.5f, 0.4f, 0.9f, 0.1f, 10.0f, 0.88f,
@@ -284,7 +284,7 @@ ActBeh gActBeh[59] = {
 };
 /* The three words this object alone reads (D_801EEB64; the other two are
  * also read by src/game/collide.c, src/game/debug.c and
- * src/game/player.c and are in include/variables.h). */
+ * src/game/player.c and are in include/actor.h). */
 u8 gPhysicsOn = 1;
 s32 D_801EEB64 = 1;
 f32 D_801EEB68 = 3.0f;
@@ -508,7 +508,7 @@ void actorLink(Actor *arg0) {
  * ROM's operand order says: `&spheres[i].pos` is pointer arithmetic, so the
  * scaled index comes first in the address add (addu $v0,$s1,$v0), where a
  * plain spheres[i].pos.y puts the base first as the flag test above does.
- * The macro is VSUB, include/structs.h. */
+ * The macro is VSUB, include/maths.h. */
 void actorUpdateRadius(Actor *arg0) {
     Vec3f d;
     f32 max;
@@ -675,7 +675,7 @@ void platVelocityAt(Vec3f *arg0, Plat *arg1, Vec3f *arg2, s32 arg3) {
  *  - platCarry is called before anything has declared it, so its seventh
  *    argument goes over as the `lb` it was read with; with the prototype in
  *    scope it is converted to the parameter's u8 and the load is `lbu`
- *    (1055/1056).  include/functions.h therefore does not declare it, and
+ *    (1055/1056).  So no header declares it, and
  *    player.c carries its own prototype.
  *  - the tail is eulerToQuat(&arg0->unk9C, &arg0->unk78.x) open-coded.
  *  - `len` first holds the pulse's sine and `j` counts both the settled

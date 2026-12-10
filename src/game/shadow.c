@@ -107,7 +107,7 @@ extern Texture *gTexGlovePrint;
 extern u8 gFootprintAlpha;
 
 /* THIS OBJECT'S UNINITIALISED GLOBAL: its .bss, the footprint list at
- * [0x8029F170, 0x8029F204) (notes/DATA_HIGH_EXTENTS.md; include/variables.h
+ * [0x8029F170, 0x8029F204) (notes/DATA_HIGH_EXTENTS.md; include/shadow.h
  * declares it). */
 FootprintList gFootprints;
 extern u8 gFootprintGrey;
@@ -152,9 +152,9 @@ f32 findFloor(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *col)
 
 /* shadowDraw's types and callees. Vtx is the SDK's (PR/gbi.h); a Footprint
  * carries four of its Vtx_t. Mtx is the SDK's (PR/gbi.h); PR/gu.h is not
- * included, its MtxF typedef colliding with structs.h's, so the gu
+ * included, its MtxF typedef colliding with include/maths.h's, so the gu
  * prototypes are spelled as maths.c spells them.
- * gShadQuad is the ShadQuad (include/structs.h) draw.c copies into
+ * gShadQuad is the ShadQuad (include/draw.h) draw.c copies into
  * every new ActShad.unk10; the only use here is the address. */
 
 /* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801F0230,
@@ -171,7 +171,7 @@ s16 D_801F0232 = 0;
 /* The shadow quad every ActShad starts from: the square with corners at
  * +-1 in x and z (y 0), texture coordinates 0 and 0x400 (32 texels in
  * 10.5), and in cn[] the normal (0, 127, 0), straight up, with alpha 0xFF.
- * include/variables.h declares it. */
+ * include/shadow.h declares it. */
 ShadQuad gShadQuad = { {
     { { { 1, 0, 1 }, 0, { 0, 0 }, { 0x00, 0x7F, 0x00, 0xFF } } },
     { { { 1, 0, -1 }, 0, { 0, 0x400 }, { 0x00, 0x7F, 0x00, 0xFF } } },

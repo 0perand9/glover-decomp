@@ -17,7 +17,7 @@
  * Two objects lie in 0x8028F8E0..0x8028FB98, and this file's code separates
  * them:
  *
- *   - `Actor gCamEye` (include/variables.h), the scene's eye: 0xE4 bytes,
+ *   - `Actor gCamEye` (include/camera.h), the scene's eye: 0xE4 bytes,
  *     0x8028F8E0..0x8028F9C4. camInit zeroes exactly that with
  *     memZero (0x80162BE8..0x80162BF8) and hands it to actorAllocParts;
  *     camSwing forms &gCamEye.unk34 as "addiu $a0,$a0,-0x24" off a
@@ -170,7 +170,7 @@ extern u8 gCamZoomLocked;
  * (the camera object) is not declared here yet. */
 extern Actor gCamEye;
 
-/* The camera object; see Camera in include/structs.h for its extent and for
+/* The camera object; see Camera in include/camera.h for its extent and for
  * the open question of its base (0x8028F9C8 or 0x8028F9C4). */
 /* The object at 0x8028F9C8 that src/game/player.c derives (its `Camera`,
  * `Aud` at +0x38 in src/game/levplat.c): a float, an actor record at +4,

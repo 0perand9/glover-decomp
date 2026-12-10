@@ -40,7 +40,7 @@
  * this object references most of it and its last four words alone. The
  * three bytes at 0x801ED685 are cc1's `.align 2`.
  *
- * include/variables.h declares the first five. */
+ * include/collide.h declares the first five. */
 f32 gGravity = 1.2f;
 u8 gCollideRecordOnly = 0;
 f32 gSweepSteps = 10.0f;
@@ -252,7 +252,7 @@ void actorConfineToSphere(Actor *obj, Vec3f *arg1, f32 arg2) {
 }
 
 /* An actor's collision block as actorCollideActors reads it: the eight spheres
- * (Hit, include/structs.h), the resting flag, the per-frame bits it sets and
+ * (Hit, include/draw.h), the resting flag, the per-frame bits it sets and
  * the sphere count. */
 void bulletMissileEnd(Actor *b);
 void ballHit(void);
@@ -868,7 +868,7 @@ s32 actorCollidePoly(Actor *a, Poly *p, Plat *plat);
  *  - `hit = a->unk34;` in the last block is a store nothing reads; the ROM
  *    has it (0x80158548).
  *  - the vector statements are the VADD/VSUB/VSCALE/VDOT macros of
- *    include/structs.h where the ROM has their code (x through a register,
+ *    include/maths.h where the ROM has their code (x through a register,
  *    y and z folded).
  *  - gSpherePos[...] in the last loop is reached through its address,
  *    `(&gSpherePos[n])->x`: the ROM forms the table's address once

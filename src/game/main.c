@@ -55,7 +55,7 @@
  * it. gViewFarSq, which only game.c and water.c use, is here BY
  * POSITION ONLY: it could as well be input.c's last variable or the
  * CRC object's only one; nothing in the ROM separates the three. The ones
- * other files use are declared in include/variables.h. */
+ * other files use are declared in include/main.h. */
 f32 gViewFarSq = 40000.0f;
 u8 D_801EC7A4 = 0;
 u8 gDrawRequest = 1;

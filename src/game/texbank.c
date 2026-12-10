@@ -24,7 +24,7 @@
 #include "wind.h"
 
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x8028F780,
- * 0x8028F818), in the order include/variables.h declares them (address
+ * 0x8028F818), in the order include/texbank.h declares them (address
  * order; COMM_IN_ORDER keeps it). The table of five at 0x8028F7D8 is 0x3C
  * bytes and goes on 8 under either alignment rule, so it would sit at
  * 0x8028F7D0, directly behind the twenty words, if nothing lay between:

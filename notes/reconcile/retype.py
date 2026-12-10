@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Bring one file's use of a type into line with the shared definition in
-include/structs.h. Edits the file only; `make objcheck` is the judge.
+a module header (include/). Edits the file only; `make objcheck` is the judge.
 
     retype.py members FILE Type
         the members of FILE's own Type that its code reaches, with counts
@@ -436,7 +436,7 @@ def cmd_adopt_offset(path, local, shared, dry=False):
     S = shared_rec(tu, shared)
     L = local_rec(tu, local)
     if S is None:
-        raise SystemExit("%s: include/structs.h has no %s" % (path, shared))
+        raise SystemExit("%s: no module header (include/) defines %s" % (path, shared))
     if L is None:
         raise SystemExit("%s: no local definition of %s" % (path, local))
     ll = I.layout(L)

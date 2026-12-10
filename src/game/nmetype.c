@@ -91,7 +91,7 @@
 
 /* The sub-objects an enemy's actor record points to are the shared ActShad
  * (0xCC), ActBeh (0xD0), ActStats (0xD4) and ActAnim (0xDC) of
- * include/structs.h.  The two whose tags the header leaves open are completed
+ * include/anim.h.  The two whose tags the header leaves open are completed
  * here with the members this file's code touches. */
 
 /* A surface an actor touches; its normal comes first (src/game/collide.c
@@ -225,7 +225,7 @@ extern void pclRing5(Vec3f *p, f32 a);
 
 /* gPlayer.ridden is the enemy the player is riding, if any. */
 
-/* The camera object (include/structs.h); unk100 and unk108 are the position
+/* The camera object (include/player.h); unk100 and unk108 are the position
  * and the velocity it follows. */
 extern Camera gCamera;
 
@@ -233,7 +233,7 @@ extern Camera gCamera;
 
 /* THIS OBJECT'S UNINITIALISED VARIABLES: its .bss, vram [0x8029F110,
  * 0x8029F164), in the order they are defined here (first declarations;
- * COMM_IN_ORDER keeps it; include/variables.h declares none of them).
+ * COMM_IN_ORDER keeps it; include/nmetype.h declares none of them).
  * Alignment (notes/BSS_ALIGNMENT.md) decides two things:
  *  - D_8029F124 is STATIC. A Vec3f[2] is 0x18 bytes; as a global it would be
  *    on 8 (gas's ladder) and sit at 0x8029F128, as a static on 4 (the
@@ -273,7 +273,7 @@ SpanList *D_8029F15C;
 s32 D_8029F160;
 extern s16   D_801F0228[];
 /* The controller state, one record a port (defined in src/game/input.c;
- * the header leaves it to each file, see variables.h on the .bss rule). */
+ * the header leaves it to each file, see include/nmetype.h on the .bss rule). */
 extern Pad gPads[];
 /* The HUD's meters (src/game/game.c's and src/game/screen.c's 0x18-byte
  * record).  nmeUpdateHubChicken sets the first word of the third; that the word is
@@ -2322,7 +2322,7 @@ void nmeSpawnRing(Vec3f *pos, s32 n, f32 a, f32 b) {
  *    (1092/1093); as a conditional expression the node pointer is loaded
  *    into $v0 (1090).
  *  - sp18's three stores at 0x801A116C are x, y, z in the source, then `t`.
- *  - gGameState[0].exitObj takes object 3 (see the member in structs.h). */
+ *  - gGameState[0].exitObj takes object 3 (see the member in include/game.h). */
 void nmeUpdateRobot(Nme *o) {
     Vec3f sp18;
     Plat *pl;
@@ -2995,7 +2995,7 @@ void nmeUpdateReggie(Nme *o) {
 }
 
 /* nmeUpdateEvilGlove reads three of the first step records of the first node of
- * the list at 0x801F9628 (CameoList, include/structs.h), halfwords at +2 and
+ * the list at 0x801F9628 (CameoList, include/cameo.h), halfwords at +2 and
  * +8. */
 
 /* The actor at 0x801FA840, as src/game/levelcode.c has it (its "spring.ndo";

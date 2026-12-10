@@ -110,7 +110,7 @@ extern Texture *gBallTextures[];
 extern s32 *D_8029F45C;
 extern struct ActSkel *D_8029F460;
 
-/* The object at 0x8029F468; see BallState in include/structs.h for its layout
+/* The object at 0x8029F468; see BallState in include/ball.h for its layout
  * and what is and is not shown about its base and extent. */
 extern BallState gBallState;
 

@@ -6,7 +6,7 @@
 
 /* The message interface's public types. They were in
  * src/libultra/os/osint.h, which includes this header now, as
- * include/structs.h does: the game defines queues of its own
+ * do include/input.h and the game files that use it: the game defines queues of its own
  * (src/game/input.c, src/game/sched.c).
  */
 typedef void *OSMesg;

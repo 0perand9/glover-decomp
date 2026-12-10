@@ -311,7 +311,7 @@ void debrisFree(void);
 extern ListB gScreenSprs;
 extern u8 gShowPadSprites;
 
-/* The list of sprites (SprList, include/structs.h). Four files. */
+/* The list of sprites (SprList, include/screen.h). Four files. */
 extern SprList gSprs;
 
 #endif /* SCREEN_H */

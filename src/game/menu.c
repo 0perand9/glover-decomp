@@ -27,7 +27,7 @@
 #include "wind.h"
 
 /* The object's .bss, 0x801F6040..0x801F652C (notes/code_8010E0D0_DATA.md),
- * in address order. include/variables.h declares all of them, in this order
+ * in address order. include/menu.h declares all of them, in this order
  * (the header's .bss rule). */
 /* The menu's light. */
 LightNode gMenuLight;
@@ -1123,7 +1123,7 @@ s32 D_801E58B0 = 0;
 s32 gMenuState = 0;
 s32 D_801E58B8 = 1;
 
-/* The front end's thirteen screens (State, include/structs.h): the handlers
+/* The front end's thirteen screens (State, include/menu.h): the handlers
  * the dispatcher calls by slot, the cursor, the item count and the items.
  * 36 words of it were raw code addresses in the ROM's data; they are the
  * functions named here. */

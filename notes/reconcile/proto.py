@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-Move one function's prototype into include/functions.h and take the local
+Move one function's prototype into its module header (the header of the
+file that defines it; include/README.md) and take the local
 declarations of it out of the game files, then prove no object changed.
 
     proto.py show  func_X                 where it is defined and declared
@@ -44,7 +45,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools", "refactor"))
 import files as GF  # noqa: E402  (the game's files: tools/refactor/files.tsv)
-HEADER = "include/functions.h"
+sys.path.insert(0, os.path.join(ROOT, "tools", "refactor"))
+import headers as H  # noqa: E402
 # Files another agent is editing: read for evidence, never written. A held file
 # keeps its own declarations; a shared one it disagrees with fails to compile
 # there, the tool undoes the change, and it waits until the file is free.
@@ -145,94 +147,6 @@ def survey(name):
 # --------------------------------------------------------------------------
 # the header
 
-PREAMBLE = '''#ifndef FUNCTIONS_H
-#define FUNCTIONS_H
-
-/* Prototypes of the game's own functions, each written once.
- *
- * A function is here when it is defined in C and some other file calls it.
- * The prototype is the definition's own first line: where a caller used to
- * declare it differently, the caller was changed, and the change was accepted
- * only if the caller's object came out byte-identical (make objcheck).
- *
- * A prototype wrapped in `#ifndef LOCAL_PROTOTYPE_<name>` has callers that are
- * byte-exact only with a different declaration. Those files define the macro
- * and keep their own declaration, marked PROTOTYPE EXCEPTION, with the
- * measurement; notes/reconcile/EXCEPTIONS.md lists them all. That means the
- * original caller saw another declaration or none, and it is recorded rather
- * than forced.
- *
- * Kept in address order, one section per defining file. Every prototype is on
- * ONE line: tools/asm_processor.py takes a wrapped one for a definition.
- * Maintained with notes/reconcile/proto.py.
- */
-
-#include "common.h"
-#include "structs.h"
-
-'''
-POSTAMBLE = "\n#endif /* FUNCTIONS_H */\n"
-
-
-def read_header():
-    """-> {section file: {name: (proto, guarded, [comment lines])}}"""
-    secs = {}
-    p = os.path.join(ROOT, HEADER)
-    if not os.path.exists(p):
-        return secs
-    cur = None
-    guard = None
-    pending = []
-    in_comment = False
-    body = False
-    for ln in open(p).read().split("\n"):
-        if ln.startswith('#include "structs.h"'):
-            body = True
-            continue
-        if not body:
-            continue
-        m = re.match(r"^/\* (src/\S+|not defined in C) \*/$", ln)
-        if m:
-            cur = secs.setdefault(m.group(1), {})
-            pending = []
-            continue
-        if in_comment or ln.startswith("/*"):
-            pending.append(ln)
-            in_comment = "*/" not in ln
-            continue
-        m = re.match(r"^#ifndef LOCAL_PROTOTYPE_(\w+)", ln)
-        if m:
-            guard = m.group(1)
-            continue
-        if ln.startswith("#endif") and guard:
-            guard = None
-            continue
-        if cur is not None and re.match(r"^[A-Za-z_].*\(.*\);", ln):
-            m = re.search(r"(\w+)\s*\(", ln)
-            cur[m.group(1)] = (ln, guard is not None, pending)
-            pending = []
-    return secs
-
-
-def write_header(secs):
-    out = [PREAMBLE]
-    for f in sorted(secs):
-        if not secs[f]:
-            continue
-        out.append("/* %s */\n" % f)
-        for name in sorted(secs[f], key=lambda n: (not n.startswith("func_"), n)):
-            proto, guarded, comment = secs[f][name]
-            if comment:
-                out.append("\n".join(comment) + "\n")
-            if guarded:
-                out.append("#ifndef LOCAL_PROTOTYPE_%s\n%s\n#endif\n" % (name, proto))
-            else:
-                out.append(proto + "\n")
-        out.append("\n")
-    out.append(POSTAMBLE.lstrip("\n"))
-    open(os.path.join(ROOT, HEADER), "w").write("".join(out))
-
-
 # --------------------------------------------------------------------------
 
 def sh(cmd):
@@ -279,9 +193,9 @@ def apply(name, proto=None, keep=(), why=""):
             marked = marked_at(lines, first, name)
             if not marked:
                 lines[first:first] = marker(name, canon, section, why if isinstance(why, str) else why.get(f, ""))
-            # the macro has to be seen before functions.h is
+            # the macro has to be seen before the module headers are
             if ("#define LOCAL_PROTOTYPE_%s" % name) not in lines:
-                inc = next(i for i, l in enumerate(lines) if l.startswith('#include "functions.h"'))
+                inc = next(i for i, l in enumerate(lines) if l.startswith('#include "types.h"'))
                 lines[inc:inc] = ["#define LOCAL_PROTOTYPE_%s" % name]
             desc.append("  kept   %s: %s" % (f, dd[0][2]))
         else:
@@ -305,8 +219,17 @@ def apply(name, proto=None, keep=(), why=""):
                 desc.append("  %s %s: %s" % ("same  " if same else "was   ", f, text))
         open(path, "w").write("\n".join(lines))
         touched.append(f)
-    secs = read_header()
-    had = secs.get(section, {}).get(name, (None, None, []))[2]
+    header = H.header_for_file(src) if src else (H.find(name) or (None,))[0]
+    if not header:
+        raise SystemExit("%s: not defined in C and in no header yet: say where" % name)
+    had = []
+    old = H.find(name)
+    if old:
+        t = open(os.path.join(ROOT, old[0])).read().split("\n")
+        k = old[1]
+        while k > 0 and t[k - 1].strip() and not re.match(r"^(extern\b|[A-Za-z_].*\);|#|\})", t[k - 1]):
+            k -= 1
+        had = t[k:old[1]]
     # a comment that sat on a removed declaration follows it to the header
     comment = list(had)
     if orphans:
@@ -316,9 +239,12 @@ def apply(name, proto=None, keep=(), why=""):
             comment += [" *"] + [re.sub(r"^/\* ", " * ", new[0])] + new[1:]
         else:
             comment = new
-    secs.setdefault(section, {})[name] = (canon, bool(keep), comment)
-    write_header(secs)
-    touched.append(HEADER)
+    text = comment + (["#ifndef LOCAL_PROTOTYPE_%s" % name, canon, "#endif"] if keep else [canon])
+    H.put(header, name, "\n".join(text), "proto")
+    for f in touched:
+        if f not in keep:
+            H.ensure_include(f, header)
+    touched.append(header)
     return canon, section, desc, touched
 
 
@@ -571,7 +497,7 @@ def cmd_try(name, proto, keep, why, land):
         undo(touched)
         print("FAIL %s: objcheck passed but make verify did not" % name)
         return 1
-    msg = ["functions.h: %s%s" % (name, (" (%d caller%s kept on a local declaration)" % (len(keep), "" if len(keep) == 1 else "s")) if keep else ""),
+    msg = ["%s: %s%s" % (touched[-1], name, (" (%d caller%s kept on a local declaration)" % (len(keep), "" if len(keep) == 1 else "s")) if keep else ""),
            "", canon, "defined in %s." % section, ""]
     msg += ["Local declarations removed (same = already the definition's, was = differed):"] if desc else []
     msg += desc

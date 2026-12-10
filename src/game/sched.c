@@ -141,7 +141,7 @@ extern Obj_80180024 gSched;
 
 /* THIS OBJECT'S UNINITIALISED GLOBALS (part): its .bss from 0x80292C10 to
  * 0x80296C30, in the order they are defined here (first declarations;
- * COMM_IN_ORDER keeps it; include/variables.h declares none of them).
+ * COMM_IN_ORDER keeps it; include/sched.h declares none of them).
  * notes/DATA_HIGH_EXTENTS.md has the extent.
  *  - D_80292C10, a byte, is also the top of the third thread's stack, which
  *    lies below it; that stack's base, and so its size, is not shown, and it
@@ -171,7 +171,7 @@ extern void memcpy(void *dst, void *src, s32 len);
  * is cc1's `.align 2` ahead of the array.
  *
  * A countdown (0x14 when armed), the current interval and the interval it
- * is reset to, which seven other files set to 2 or 3 (include/variables.h
+ * is reset to, which seven other files set to 2 or 3 (include/sched.h
  * declares gFrameInterval). */
 u8 gPreNmiCountdown = 0;
 u8 gFrameIntervalCur = 2;

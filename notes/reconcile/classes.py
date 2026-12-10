@@ -34,6 +34,7 @@ style comparison inside the group says which.
 Same shell as inventory.py.
 """
 import collections
+import glob
 import os
 import re
 import sys
@@ -101,14 +102,16 @@ def build(tus, syms):
                 g.find(key(tu, r))
     # a tag include/structs.h declares and leaves incomplete: every definition
     # that completes it is that object by construction
-    shared_tags = set(re.findall(r"^struct (\w+);", open(os.path.join(ROOT, "include", "structs.h")).read(), re.M))
+    shared_tags = set()
+    for hp in glob.glob(os.path.join(ROOT, "include", "*.h")):
+        shared_tags |= set(re.findall(r"^(?:typedef )?struct (\w+)\b", open(hp).read(), re.M))
     by_tag = collections.defaultdict(list)
     for k, r in recs.items():
         if r.tag in shared_tags:
             by_tag[r.tag].append(k)
     for tag, items in by_tag.items():
         for k in items[1:]:
-            g.union(items[0], k, "struct %s (structs.h)" % tag)
+            g.union(items[0], k, "struct %s (include/)" % tag)
     # address
     by_addr = collections.defaultdict(list)
     for tu in tus:

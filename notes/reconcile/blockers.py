@@ -192,7 +192,7 @@ def main():
                 fns = "UNMATCHED: " + ", ".join(r["nm"]) + ("; matched: " + fns if fns else "")
             out.append("| %s%s | `%s` | `%s` | %s | %s |" % (
                 r["file"].replace("src/", ""), " (held: WAITS)" if r["held"] else "", r["decl"], r["where"],
-                "structs.h / variables.h" if r["shared"] else r["cfile"].replace("src/", ""), fns or "-"))
+                "a module header" if r["shared"] else r["cfile"].replace("src/", ""), fns or "-"))
         out.append("")
     # names kept linkable only by a line in hardcoded_syms.txt that derives them
     # from the object that contains them (D_X = D_OBJECT + offset;)
