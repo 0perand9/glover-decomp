@@ -1375,7 +1375,7 @@
 ".rodata": "1 2 114 16 52f1cf3d6bcae916",
 ".text": "1 6 2608 16 d8dfe7b10d2adf7d"
 },
-"symbols": "20 1d354515c431b3b5"
+"symbols": "14 3054bfc8052d08e1"
 },
 "build/src/game/slotsel.c.o": {
 "functions": {

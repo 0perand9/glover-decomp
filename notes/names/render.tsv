@@ -328,3 +328,5 @@ func	func_801B760C	colourPuffRing	-	six colourPuffSpawn calls, velocity (6, 3, 0
 member	unk0C	damping	PclKind	pclSpawn stores it to both act.damping and act.beh->damping
 static	D_801F1B04	sPlaneDripKind	src/game/water.c	waterUpdate: the kind of the particle it throws off a random corner of a random plane of every actor with planes and a period (unk23); 10
 static	D_801F1B08	sPlaneDripPush	src/game/water.c	waterUpdate: that particle's start is pushed along the direction from the camera by this much (vec3AccScaled; -6.0, i.e. toward the camera)
+func	func_801A7AC4	drawSetTranslucent	-	pipe sync, then the render mode of a translucent surface (with or without fog, the same two footprintsDraw uses) and a texture-times-primitive combine, and the primitive colour white with the given alpha; drawScene calls it for each MDL_FLAG_PASS3 actor of its third pass with the actor's alpha
+func	func_801A8794	drawResetState	-	four calls: gfxInitState, gfxSetRenderMode, gfxSetupView, gfxLoadModelIdentity; drawScene calls it at the head of its third pass (modes 4/5)

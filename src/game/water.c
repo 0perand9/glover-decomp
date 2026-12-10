@@ -448,9 +448,9 @@ void waterRipples(f32 x, f32 y, f32 z, f32 size, s32 count, Vec3f *dir, Texture 
         if (dir == NULL) {
             vel.x = vel.z = 0.0f;
             vel.y = 1.0f;
-            footprintInit(fp, &pos, &vel, (i * size) / 2.0f, 80.0f, tex, 0x26, flags);
+            footprintInit(fp, &pos, &vel, (i * size) / 2.0f, 80.0f, tex, FOOTPRINT_QUAD | FOOTPRINT_FAINT | FOOTPRINT_RECYCLE, flags);
         } else {
-            footprintInit(fp, &pos, dir, (i * size) / 2.0f, 80.0f, tex, 6, flags);
+            footprintInit(fp, &pos, dir, (i * size) / 2.0f, 80.0f, tex, FOOTPRINT_FAINT | FOOTPRINT_RECYCLE, flags);
         }
         fp->alphaTo = 0;
         fp->size = 0.0f;
@@ -676,7 +676,7 @@ void waterWake(Vec3f *pos, Vec3f *vel, void *plat, f32 y, f32 speed, Quat *q) {
     pt.y = y;
     dir = *(Vec3f *)q;
     speed = MIN(MAX(speed, 1.5), 2.0);
-    footprintInit(fp, &pt, &dir, speed, 15.0f, gTexAiWake, 6, 0x400);
+    footprintInit(fp, &pt, &dir, speed, 15.0f, gTexAiWake, FOOTPRINT_FAINT | FOOTPRINT_RECYCLE, 0x400);
     fp->size = 0.6f;
     fp->alpha = slow ? 0x32 : 0x5A;
     fp->r = 0xC8;

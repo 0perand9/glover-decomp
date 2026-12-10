@@ -207,7 +207,7 @@ extern s32  crcString(u8 *name);
 extern void profStart(s32, u8 *);
 extern void profStop(s32);
 extern void ballPlaceHitMarks(void);
-extern void func_801A7AC4(u8);
+extern void drawSetTranslucent(u8);
 extern void shadowsDraw(void);
 extern void footprintsDraw(void);
 extern void func_801C61A0(f32 *m, f32 x, f32 y, f32 z);
@@ -753,7 +753,7 @@ void drawScene(void) {
         sprDrawListFrom(sp);
     }
     if (gGameState[0].mode >= 4 && gGameState[0].mode <= 5) {
-        func_801A8794();
+        drawResetState();
         D_801EC7E4 = 1;
         for (q = D_80269F70.sentinel.sortNext; q != &D_80269F70.sentinel; q = q->sortNext) {
             fl = q->model->root->flags.h.h32;
@@ -761,7 +761,7 @@ void drawScene(void) {
                 if ((fl & 8) == 0) {
                     lightsEmit(q);
                 }
-                func_801A7AC4(q->alpha);
+                drawSetTranslucent(q->alpha);
                 actorDraw(q);
             }
         }
