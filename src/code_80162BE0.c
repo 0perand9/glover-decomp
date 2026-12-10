@@ -125,7 +125,7 @@ void func_80162BE0(void) {
  * set-up above and whatever resets the camera on its own.
  * unk70 is 0x3E888889, the float nearest 4/15; the ROM gives the value and
  * not its spelling (0.2666667f is one bit higher). CHOICE.
- * The level is read as the member gGameState[0].unk01: its load at 0x80162DDC
+ * The level is read as the member gGameState[0].level: its load at 0x80162DDC
  * stays behind the three stores through unkD0 that precede the test, where a
  * global of its own (`extern s8 D_801E7531`) rises above them (86/101). */
 void func_80162D18(void) {
@@ -142,7 +142,7 @@ void func_80162D18(void) {
     D_8028F8E0.unkD0->unk20 = -1.0f;
     D_8028F8E0.unkD0->unk1C = 0.8f;
     D_8028F8E0.unkD0->unk18 = D_8028F8E0.unk70;
-    if (gGameState[0].unk01 == 0x28) {
+    if (gGameState[0].level == 0x28) {
         D_8028F8E0.unkD0->unk08 = 200.0f;
     } else {
         D_8028F8E0.unkD0->unk08 = 20.0f;
@@ -182,7 +182,7 @@ void func_80162EAC(f32 arg0, f32 arg1, f32 arg2, Vec3f *arg3, Vec3f *arg4, s32 a
     D_8028F9C8.unk0F0 = D_8028F9C8.unk0EC;
     D_8028F9C8.unk110 = D_8028F9C8.unk004.unk34;
     D_8028F9C8.unk004.unk34 = *arg3;
-    if (gGameState[0].unk01 != 0x2B) {
+    if (gGameState[0].level != 0x2B) {
         func_80173CE8(arg5 + 10);
         D_8028F9C8.unk1CC = arg6;
     }
@@ -270,7 +270,7 @@ void func_80162FF8(void) {
     f32 dist;
     f32 spd;
 
-    if (gGameState[0].unk01 >= 0x2E) {
+    if (gGameState[0].level >= 0x2E) {
         return;
     }
     if (D_8028F9C8.unk1A4 != 1) {
@@ -354,7 +354,7 @@ void func_80162FF8(void) {
         D_8028F9C8.unk0F8 = (D_801EEBC4 + 3.0f) * 10.0f * D_801EEC40 / 0.05;
         D_8028F9C8.unk0F8 += D_8028F9C8.unk160;
         lim = 5.0f;
-        if (gGameState[0].unk01 == 0x28) {
+        if (gGameState[0].level == 0x28) {
             lim = 50.0f;
         }
         if (D_8028F9C8.unk000 > D_8028F9C8.unk15C + 1.0f) {
@@ -404,7 +404,7 @@ void func_80162FF8(void) {
         }
         dist = sqrtf(sp10.x * sp10.x + sp10.z * sp10.z);
         spd = 10.0f;
-        if (gGameState[0].unk01 == 0x28 && gGameState[0].unk12 == 0) {
+        if (gGameState[0].level == 0x28 && gGameState[0].unk12 == 0) {
             spd = 100.0f;
         }
         D_8028F8E0.unkD0->unk08 = spd * 2.0f;

@@ -305,7 +305,7 @@ Pcl *func_801B66D4(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
     if (D_801F1B20 != 0) {
         return NULL;
     }
-    if (gGameState[0].unk01 != 0x28) {
+    if (gGameState[0].level != 0x28) {
         if (vec3DistSq(&D_8028F8E0.unk34, pos) > 2250000.0f) {
             return NULL;
         }

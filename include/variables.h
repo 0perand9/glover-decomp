@@ -167,9 +167,9 @@ extern s32 D_801E7470;
 extern s32 D_801E747C;
 extern Difficulty D_801E7500[];
 
-/* The game-state record; see Unk801E7530 in structs.h for what is and is not
+/* The game-state record; see GameState in structs.h for what is and is not
  * established about it. */
-extern Unk801E7530 gGameState[];
+extern GameState gGameState[];
 
 
 extern s16 D_801E7620;
@@ -773,7 +773,7 @@ extern ObjB D_802AA720;
 
 extern s32 D_802AA794;
 
-/* The two pictures of the hint-giver (mrtip.bmp, mrtip2.bmp; func_8011D88C
+/* The two pictures of the hint-giver (mrtip.bmp, mrtip2.bmp; loadLevel
  * binds them), which code_801B7B40.c and code_80182090.c set as its sprite's
  * frame. */
 extern Src *D_802AA798[2];

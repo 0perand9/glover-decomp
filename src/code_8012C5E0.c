@@ -239,7 +239,7 @@ void func_801305D8(s16 id, s16 stop);
  * D_801FA754 down from the level table's limit with a tick sound, pulses the
  * digits for ten frames after each tick (D_801E76D0), and at zero ends the
  * level: D_801EC7D2 is set, "time up" grows in over ten frames and
- * func_80128DF8 is called when D_801E76DC has run down. A limit of -1 is no
+ * levelExitRequest is called when D_801E76DC has run down. A limit of -1 is no
  * clock, except that with save flag unk11 == 2 the level gets one anyway
  * (4 at frame 0, then the best time on record).
  *
@@ -256,7 +256,7 @@ void func_801305D8(s16 id, s16 stop);
  *    `(a + 1) - b` of `a - (b - 1)` written out.
  *  - the second "%d:%02d" passes s16 values (sll/sra 16 on quotient and
  *    remainder, 0x8012CF74, 0x8012CF8C); the first passes ints.
- *  - func_80128DF8 is called in both arms: with ?: in the argument the
+ *  - levelExitRequest is called in both arms: with ?: in the argument the
  *    zero for $a1 is scheduled ahead of the test and fills the slot at
  *    0x8012D1D8, which the ROM leaves empty.
  *  - sp30 is eight bytes or fewer: the frame has 16 bytes of locals, and 8
@@ -272,7 +272,7 @@ void func_8012C5E0(void) {
     char sp30[8];
 
     if (D_801EC7D2 == 0) {
-        switch (gGameState[0].unk01) {
+        switch (gGameState[0].level) {
         case 0xD:
             break;
         case 0x27:
@@ -323,28 +323,28 @@ void func_8012C5E0(void) {
         }
     }
     textSetFont(0);
-    if (gGameState[0].unk01 == 0x13) {
+    if (gGameState[0].level == 0x13) {
         sprintf(sp30, "%d/%d", D_801F7D88, D_801F7D84);
         textPrint(0xA0, 0xD2, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1, sp30, 1);
     }
     if (D_802004E0 == 0) {
         D_801E76DC = 0;
-        D_801FA754 = D_801E6910[gGameState[0].unk01].unk36;
+        D_801FA754 = D_801E6910[gGameState[0].level].unk36;
         if (D_80000300 == 0) {
             D_801FA6A0 = 17;
         } else {
             D_801FA6A0 = 20;
         }
-        if (D_801FA754 == -1 && gSaveSlots[gSaveSlotIndex].unk11 == 2 && gGameState[0].unk03 != 0 && gGameState[0].unk01 < 0x2E && gGameState[0].unk01 != 0x2A && D_801EC7F0 == 0) {
+        if (D_801FA754 == -1 && gSaveSlots[gSaveSlotIndex].unk11 == 2 && gGameState[0].unk03 != 0 && gGameState[0].level < 0x2E && gGameState[0].level != 0x2A && D_801EC7F0 == 0) {
             D_801FA754 = D_801E76D4 = 4;
         } else if (D_801FA754 != -1) {
             D_801E76D4 = 0;
         }
     }
     if (D_802004E0 == D_801E76D4 * D_801FA6A0) {
-        D_801FA754 = D_801E6910[gGameState[0].unk01].unk36;
-        if (D_801FA754 == -1 && gSaveSlots[gSaveSlotIndex].unk11 == 2 && gGameState[0].unk03 != 0 && gGameState[0].unk01 < 0x2E && gGameState[0].unk01 != 0x2A && D_801EC7F0 == 0) {
-            D_801FA754 = D_801E6790[D_801E6910[gGameState[0].unk01].unk2C].score;
+        D_801FA754 = D_801E6910[gGameState[0].level].unk36;
+        if (D_801FA754 == -1 && gSaveSlots[gSaveSlotIndex].unk11 == 2 && gGameState[0].unk03 != 0 && gGameState[0].level < 0x2E && gGameState[0].level != 0x2A && D_801EC7F0 == 0) {
+            D_801FA754 = D_801E6790[D_801E6910[gGameState[0].level].unk2C].score;
         }
         if (D_801FA754 == -1) {
             return;
@@ -407,9 +407,9 @@ void func_8012C5E0(void) {
         D_801E76DC--;
         if (D_801E76DC == 0) {
             if (gSaveSlots[gSaveSlotIndex].unk11 == 2) {
-                func_80128DF8(0x17, 0, 0);
+                levelExitRequest(0x17, 0, 0);
             } else {
-                func_80128DF8(5, 0, 0);
+                levelExitRequest(5, 0, 0);
             }
         }
     }
@@ -1803,7 +1803,7 @@ void func_801320E8(void) {
     if (*D_801EAF00[D_801F6CB0].unk00 == ' ' || (D_801EC749 != 0 && !(gGameState[0].unk54 & 1) && gGameState[0].unk5C == 0 && gGameState[0].unk0C == 0 && (func_801399EC(D_80202218) != 0 || (D_801FB280[D_80202218].button & 0x8000) || (D_801FB280[D_80202218].button & 0x4000)))) {
         D_801EE8E4.x /= 2.0f;
         D_801EE8E4.z /= 2.0f;
-        func_80128DF8(0xF, 1, 1);
+        levelExitRequest(0xF, 1, 1);
     }
     if (D_802004E0 > 20) {
         func_80114784();
@@ -1823,7 +1823,7 @@ void func_801320E8(void) {
  * in glover.yaml must go: its string is the last literal of the object's
  * .rodata and the bin carries the debris behind it; see the comment there. */
 void func_80132648(void) {
-    func_80155A44("setflythr2");
+    stopDrawing("setflythr2");
     textSetFont(0);
     gGameState[0].unk54 = 0;
     D_80201004 = 0;
@@ -1831,7 +1831,7 @@ void func_80132648(void) {
     func_8011FD80();
     D_801EE8E4.x *= 2.0f;
     D_801EE8E4.z *= 2.0f;
-    func_8011FF40(0x2D);
+    stNewLevel(0x2D);
     func_80114740();
     func_8014D548();
     D_801EC748 = 1;

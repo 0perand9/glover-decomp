@@ -393,9 +393,9 @@ void func_8013407C(s32 pad) {
 
     D_801FAA90[pad].unk18C = D_801FAA90[pad].unk188;
     D_801FAA90[pad].unk188 = D_801FAA90[pad].unk004;
-    if (gGameState[0].unk00 != 5 && D_801F20F0 == 0 && D_801EC7D3 == 0 && D_8028FBD8.unk1C != 0 && pad == D_80202218 &&
-        (gGameState[0].unk12 != 0 || (gGameState[0].unk01 != 0x2C && gGameState[0].unk01 != 0x2D &&
-                                      gGameState[0].unk01 != 0x13 && gGameState[0].unk01 != 0x28))) {
+    if (gGameState[0].mode != 5 && D_801F20F0 == 0 && D_801EC7D3 == 0 && D_8028FBD8.unk1C != 0 && pad == D_80202218 &&
+        (gGameState[0].unk12 != 0 || (gGameState[0].level != 0x2C && gGameState[0].level != 0x2D &&
+                                      gGameState[0].level != 0x13 && gGameState[0].level != 0x28))) {
         D_801FAA90[pad].stickX = 0;
         D_801FAA90[pad].stickY = 0;
         D_801FAA90[pad].unk004 = 0.0f;
@@ -517,14 +517,14 @@ void func_8013407C(s32 pad) {
 }
 
 /* The per-frame controller update for one port. Outside a demo
- * (func_80124FF8() == 0) that is func_8013407C. During one, the port is fed
+ * (gameModeHasWorld() == 0) that is func_8013407C. During one, the port is fed
  * from the record instead: the cursor is set to the record's start while the
  * frame counter is below 9; each time the counter reaches the frame of the
  * next pair, that pair's buttons become current and the frame after it is
  * read; a frame of -1 ends the demo 0x14 frames later, and so does a press of
  * button 0, 1 or 3 on the real controller (only with D_801EC749 set, outside
  * level 0x27 and with no fade running). Ending it frees the record and calls
- * func_80128DF8. The current buttons are then written over the port's
+ * levelExitRequest. The current buttons are then written over the port's
  * read-back and run through the same button loop as func_8013407C, with the
  * stick held at zero, so the stick comes from buttons 6..9 alone.
  *
@@ -545,7 +545,7 @@ void func_8013407C(s32 pad) {
 void func_80135568(s32 pad) {
     s32 i;
 
-    if (!func_80124FF8()) {
+    if (!gameModeHasWorld()) {
         func_8013407C(pad);
         return;
     }
@@ -561,10 +561,10 @@ void func_80135568(s32 pad) {
         return;
     }
     D_801FA9E8 = D_802004E0;
-    if (D_801EC749 && gGameState[0].unk01 != 0x27 && gGameState[0].unk0C == 0 && gGameState[0].unk5C == 0 &&
+    if (D_801EC749 && gGameState[0].level != 0x27 && gGameState[0].unk0C == 0 && gGameState[0].unk5C == 0 &&
         ((D_801FB280[D_80202218].button & D_801EC74C[0]) || (D_801FB280[D_80202218].button & D_801EC74C[1]) ||
          (D_801FB280[D_80202218].button & D_801EC74C[3]))) {
-        func_80128DF8(0xF, 1, 0);
+        levelExitRequest(0xF, 1, 0);
         jfree((void **)&D_801EC768);
         D_801FB260 = NULL;
         D_801EC7F0 = 0;
@@ -583,10 +583,10 @@ void func_80135568(s32 pad) {
     if (D_801EC774 != 0) {
         D_801EC774--;
         if (D_801EC774 == 0) {
-            if (gGameState[0].unk01 == 0x27) {
-                func_80128DF8(2, 1, 0);
+            if (gGameState[0].level == 0x27) {
+                levelExitRequest(2, 1, 0);
             } else {
-                func_80128DF8(0xF, 1, 0);
+                levelExitRequest(0xF, 1, 0);
             }
             jfree((void **)&D_801EC768);
             D_801FB260 = NULL;
@@ -814,7 +814,7 @@ void func_801366E8(void) {
         return;
     }
     if (D_802902D8.unkD4->unk04 != 0x28 && (D_8028FBD8.unk4E4 == NULL || D_8028FBD8.unk4E4->unk00.y > 0.0f) &&
-        gGameState[0].unk01 != 0x28 &&
+        gGameState[0].level != 0x28 &&
         (D_802902D8.unkD8->unk188 || D_802902D8.unkD4->unk04 == 0x18 || D_802902D8.unkD4->unk04 == 0x19 ||
          (D_8029F978.unk2C == &D_802902D8 &&
           (D_8029F978.unkD8->unk188 || ((D_8029F978.unk28 & 0x200000) && D_8029F978.unkD4->unk09)))) &&

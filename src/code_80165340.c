@@ -1037,8 +1037,8 @@ s32 func_8016536C(s32 state) {
         }
         break;
     case 42:
-        if (D_801EFCFC != 2 || gGameState[0].unk01 == 0x2A || gGameState[0].unk01 == 8 ||
-            (gGameState[0].unk01 >= 0 && gGameState[0].unk01 <= 6)) {
+        if (D_801EFCFC != 2 || gGameState[0].level == 0x2A || gGameState[0].level == 8 ||
+            (gGameState[0].level >= 0 && gGameState[0].level <= 6)) {
             if (D_801FAA90[D_80202218].unk01A[1] == 0) {
                 break;
             }
@@ -2089,7 +2089,7 @@ void func_8016A058(void) {
         D_802902D8.unk28 = D_802902D8.unk28 | 1;
     }
     if (D_802902D8.unkD4->unk04 != 5 && D_802902D8.unkD4->unk04 != 0xB) {
-        if (gGameState[0].unk01 == 0x28) {
+        if (gGameState[0].level == 0x28) {
             D_802902D8.unkD0->unk28 = 0.5f;
         } else if (D_802902D8.unkD4->unk04 == 0x21) {
             D_802902D8.unkD0->unk28 = 0.2f;
@@ -3792,7 +3792,7 @@ void func_8016A058(void) {
                 }
             } else {
                 /* 0x80170A24..0x80170DD4.  An if / else-if chain on
-                 * gGameState[0].unk01, the subtraction written out in every arm:
+                 * gGameState[0].level, the subtraction written out in every arm:
                  *  - the `else` label after `unk018 == 6 && unk01 == 1` has two uses,
                  *    so cse1 starts a new block at 0x80170BC0: unk01 and ob->unk018
                  *    are re-read there, and the two 6s stay separate constants;
@@ -3817,9 +3817,9 @@ void func_8016A058(void) {
                         VSUB(&sp28, &ob->act.unk34, &D_802902D8.unk34);
                         break;
                     }
-                    if (gGameState[0].unk01 == 8) {
+                    if (gGameState[0].level == 8) {
                         if (ob->unk18 != 0) { VSUB(&sp28, &ob->act.unk34, &D_802902D8.unk34); }
-                    } else if (gGameState[0].unk01 == 0x2A) {
+                    } else if (gGameState[0].level == 0x2A) {
                         if (D_801EFD00 >= 1 && D_801EFD00 <= 6 && ob->unk18 == 0xD) {
                             VSUB(&sp28, &ob->act.unk34, &D_802902D8.unk34);
                             break;
@@ -3839,9 +3839,9 @@ void func_8016A058(void) {
                         } else if (ob->unk18 == 0x14) {
                             VSUB(&sp28, &ob->act.unk34, &D_802902D8.unk34);
                         }
-                    } else if (ob->unk18 == 6 && gGameState[0].unk01 == 1) {
+                    } else if (ob->unk18 == 6 && gGameState[0].level == 1) {
                         VSUB(&sp28, &ob->act.unk34, &D_802902D8.unk34);
-                    } else if (gGameState[0].unk01 >= 2 && gGameState[0].unk01 <= 3) {
+                    } else if (gGameState[0].level >= 2 && gGameState[0].level <= 3) {
                         if (ob->unk18 == 8 &&
                             (gGameState[0].unk05[2] != 0 ||
                              (gGameState[0].unk05[3] == 0 &&
@@ -3856,7 +3856,7 @@ void func_8016A058(void) {
                             VSUB(&sp28, &ob->act.unk34, &D_802902D8.unk34);
                             break;
                         }
-                    } else if (gGameState[0].unk01 >= 4 && gGameState[0].unk01 <= 5) {
+                    } else if (gGameState[0].level >= 4 && gGameState[0].level <= 5) {
                         if (ob->unk18 == 10 &&
                             (gGameState[0].unk05[4] != 0 ||
                              (gGameState[0].unk05[5] == 0 &&
@@ -3871,7 +3871,7 @@ void func_8016A058(void) {
                             VSUB(&sp28, &ob->act.unk34, &D_802902D8.unk34);
                             break;
                         }
-                    } else if (ob->unk18 == 0xB && gGameState[0].unk01 == 6) {
+                    } else if (ob->unk18 == 0xB && gGameState[0].level == 6) {
                         VSUB(&sp28, &ob->act.unk34, &D_802902D8.unk34);
                     }
                 }
@@ -4213,7 +4213,7 @@ void func_80171924(void) {
             }
         }
     }
-    if (gGameState[0].unk01 == 0x28 || D_802902D8.unkD4->unk04 == 0x18 || D_802902D8.unkD4->unk04 == 0x19) {
+    if (gGameState[0].level == 0x28 || D_802902D8.unkD4->unk04 == 0x18 || D_802902D8.unkD4->unk04 == 0x19) {
         D_802902D8.unkD0->unk00 = 999999.0f;
         D_802902D8.unk28 |= 0x10000000;
     } else {
@@ -4300,7 +4300,7 @@ void func_80171924(void) {
     }
     if (D_80290188[21] != 0) {
         D_80290188[21]--;
-        if (gGameState[0].unk01 != 0x28) {
+        if (gGameState[0].level != 0x28) {
             if (D_80290188[21] & 2) {
                 D_802902D8.unk26 = 0;
             } else {
@@ -4511,7 +4511,7 @@ void func_80171924(void) {
             }
         }
     }
-    if (gGameState[0].unk01 == 0xE) {
+    if (gGameState[0].level == 0xE) {
         /* In thousandths: 6283.185308 is 2000 pi.  The half step is added to
          * `ang` in a statement of its own ($a0 is added to in place,
          * 0x80173078); `(ang + step / 2) / step * step` is 1838/1841.  The
@@ -4737,7 +4737,7 @@ void func_801735E8(void) {
  * object, which func_801758D0 gives).
  * Non-static __inline: func_80173F6C has a copy with 0x14 substituted. */
 __inline void func_80173CE8(s16 arg0) {
-    if (gGameState[0].unk00 == 4 || gGameState[0].unk00 == 5) {
+    if (gGameState[0].mode == 4 || gGameState[0].mode == 5) {
         if (D_8028FBD8.unk1C < arg0) {
             D_8028FBD8.unk1C = arg0;
         }
@@ -4841,7 +4841,7 @@ void func_80174058(s16 arg0) {
         }
     }
     if (D_8028FBD8.unk1E == 0) {
-        if (gGameState[0].unk01 == 0x28) {
+        if (gGameState[0].level == 0x28) {
             func_8017479C();
         } else {
             func_80167604(0x1C);
@@ -4960,7 +4960,7 @@ void func_801743A8(s32 arg0, s16 arg1) {
         func_801766C0();
     }
     if (D_80290188[3] <= 0) {
-        if (gGameState[0].unk01 == 0x28) {
+        if (gGameState[0].level == 0x28) {
             D_80290188[21] = 5;
         }
         func_80174058(arg0);
@@ -4968,7 +4968,7 @@ void func_801743A8(s32 arg0, s16 arg1) {
     }
     D_80284DF0 = 0x800;
     func_80178134(randInt(4) + 0x105, &D_802902D8.unk34, 0x8C, 0x80);
-    if (gGameState[0].unk01 == 0x28) {
+    if (gGameState[0].level == 0x28) {
         D_80290188[21] = 5;
         return;
     }
@@ -5013,7 +5013,7 @@ void func_801743A8(s32 arg0, s16 arg1) {
 void func_8017479C(void) {
     if (func_80128F0C() != 0) {
         D_80290188[3] = 3;
-        func_80128DF8(5, 1, 0);
+        levelExitRequest(5, 1, 0);
         return;
     }
     if (!(D_80297BEC & 8)) {
@@ -5027,7 +5027,7 @@ void func_8017479C(void) {
     if (D_80290188[2] != -1) {
         D_80290188[3] = 3;
     }
-    if (gGameState[0].unk01 != 0x28 && D_8028FBD8.unk508 != NULL && D_8028FBD8.unk508->unk54->unk02 == 0) {
+    if (gGameState[0].level != 0x28 && D_8028FBD8.unk508 != NULL && D_8028FBD8.unk508->unk54->unk02 == 0) {
         D_8028FBD8.unk508->unk54->unk02 = 0x41;
     }
     if (D_801EC740 == 0) {
@@ -5259,7 +5259,7 @@ void func_80174D4C(void) {
 void func_80175388(f32 *a, f32 b) {
     f32 s;
 
-    if (gGameState[0].unk01 != 0x28) {
+    if (gGameState[0].level != 0x28) {
         *a = b * D_801EEC40 / 0.05;
         if (D_80290188[9] != 0) {
             s = D_802902D8.unkBC.x;
@@ -5415,7 +5415,7 @@ void func_801758D0(s32 arg0) {
     D_802902D8.unk28 = 0x40091D;
     D_802902D8.unk78.z = D_802902D8.unk84.z = 0.0f;
     D_802902D8.unk78.x = D_802902D8.unk84.x = 0.0f;
-    if (gGameState[0].unk01 == 0x13) {
+    if (gGameState[0].level == 0x13) {
         D_801EEC40 = 0.025f;
     } else {
         D_801EEC40 = 0.05f;
@@ -5444,7 +5444,7 @@ void func_801758D0(s32 arg0) {
         func_80142700(&D_8028FBD8.unk114, 3);
         D_8028FBD8.unk114.unkD8->unk058[0].unk1C = D_8028FBD8.unk114.unkD8->unk058[0].unk18 = 10.0f;
         D_8028FBD8.unk114.unk30 = 10.0f;
-        if (gGameState[0].unk01 == 0x28) {
+        if (gGameState[0].level == 0x28) {
             func_80167604(0x29);
             *D_802902D8.unkD0 = D_801EE4D0;
             D_802902D8.unkD8->unk058[0].unk18 = D_802902D8.unkD8->unk058[0].unk1C = D_802902D8.unkD0->unk48 = 180.0f;

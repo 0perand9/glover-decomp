@@ -281,6 +281,38 @@ def apply_members(rows):
         by_type.setdefault(r.scope, {})[r.old] = r.new
     files = sorted(os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "src", "code_*.c")))
     for typ, mapping in by_type.items():
+        for f in files:
+            if not re.search(r"\b%s\b" % re.escape(typ), open(os.path.join(ROOT, f)).read()) and \
+                    not re.search(r'#include\s+"structs.h"', open(os.path.join(ROOT, f)).read()):
+                continue
+            try:
+                k, problems = retype.rename_members(f, typ, mapping)
+            except SystemExit as e:
+                if "no struct type" not in str(e):
+                    print("  %s: %s" % (f, e))
+                continue
+            for pr in problems:
+                print("  PROBLEM " + pr)
+            if k:
+                print("  %s: %d member access(es) of %s" % (f, k, typ))
+            n += k
+        # Accesses the parser did not place (it misses some): through a global
+        # that include/variables.h declares with this type, by name.
+        gl = re.findall(r"^extern\s+%s\s+\**\s*(\w+)" % re.escape(typ),
+                        open(os.path.join(ROOT, "include", "variables.h")).read(), re.M)
+        for g in gl:
+            for f in files:
+                path = os.path.join(ROOT, f)
+                t = open(path).read()
+                u = t
+                for o, nn in mapping.items():
+                    u, k = re.subn(r"(\b%s(?:\[[^\]]*\])?\s*(?:\.|->)\s*)%s\b" % (re.escape(g), re.escape(o)),
+                                   lambda mo: mo.group(1) + nn, u)
+                    if k:
+                        print("  %s: %d access(es) of %s.%s by the global's name" % (f, k, g, o))
+                        n += k
+                if u != t:
+                    open(path, "w").write(u)
         # the definition: whichever header or file defines `} typ;` with the member
         for p in source_files():
             t = open(p).read()
@@ -294,19 +326,6 @@ def apply_members(rows):
             if new != body:
                 open(p, "w").write(t[:span.start()] + new + t[span.end():])
                 print("  definition of %s in %s" % (typ, os.path.relpath(p, ROOT)))
-        for f in files:
-            if not re.search(r"\b%s\b" % re.escape(typ), open(os.path.join(ROOT, f)).read()) and \
-                    not re.search(r'#include\s+"structs.h"', open(os.path.join(ROOT, f)).read()):
-                continue
-            try:
-                k, problems = retype.rename_members(f, typ, mapping)
-            except SystemExit:
-                continue
-            for pr in problems:
-                print("  PROBLEM " + pr)
-            if k:
-                print("  %s: %d member access(es) of %s" % (f, k, typ))
-            n += k
     return n
 
 

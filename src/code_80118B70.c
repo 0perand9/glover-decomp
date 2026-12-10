@@ -89,7 +89,7 @@ u32 D_801F7D34;
 void func_8010E558(void);
 void func_8010E560(void);
 void func_8010F0B8(s32 n);
-void func_8010EBE8(void);
+void killTitle(void);
 void func_8010FB30(void);
 void func_8010FB80(s32 arg0);
 void func_8010F23C(s32 arg0);
@@ -121,7 +121,7 @@ s32 func_80118B70(MenuInput *arg0, State *arg1) {
     func_8010EEF8("titleboxbf.ndo", 0.0f, -38.0f, 400.0f, 0.1f, 0.0f, 3.14f, 2.0f, 3.8f, 1.0f, 100);
     func_8010F0B8(2);
     memFill(D_801E6700, 0, 4);
-    func_80155AE4("initnamescr");
+    startDrawing("initnamescr");
     func_801198D0(arg0, arg1);
     return 1;
 }
@@ -182,14 +182,14 @@ s32 func_80118FA4(u8 *a, u8 *b, s32 n) {
  * static: the ROM has this body out of line here and again inside
  * func_8011A99C, and -O2 does not inline on its own. */
 __inline void func_80118FE4(void) {
-    func_8010EBE8();
-    func_80155A44("actstng");
+    killTitle();
+    stopDrawing("actstng");
     func_8011F9F4();
     gSaveSlots[gSaveSlotIndex].unk00 = D_801FA9A8[0] = D_801E6700[0];
     gSaveSlots[gSaveSlotIndex].unk01 = D_801FA9A8[1] = D_801E6700[1];
     gSaveSlots[gSaveSlotIndex].unk02 = D_801FA9A8[2] = D_801E6700[2];
     saveRecordSlot(0);
-    func_8011FF40(0x2E);
+    stNewLevel(0x2E);
 }
 
 /* The two-choice screen func_80118D54 sets up, drawn and run every frame:
@@ -514,7 +514,7 @@ s32 func_8011A85C(void) {
     func_8012A738(0, 0, 0);
     gGameState[0].unk0C = 300;
     gGameState[0].unk0E = 300;
-    func_80122F9C();
+    screenFadeUpdate();
     memFill(D_80092030, 0, 0x25800);
     memFill(D_800B7830, 0, 0x25800);
     func_8010FB30();
@@ -530,7 +530,7 @@ s32 func_8011A900(void) {
     func_8012A738(0, 0, 0);
     gGameState[0].unk0C = 300;
     gGameState[0].unk0E = 300;
-    func_80122F9C();
+    screenFadeUpdate();
     memFill(D_80092030, 0, 0x25800);
     memFill(D_800B7830, 0, 0x25800);
     func_8010FB80(2);
@@ -553,7 +553,7 @@ s32 func_8011A99C(MenuInput *arg0, State *arg1) {
         func_8012A738(0, 0, 0);
         gGameState[0].unk0C = 300;
         gGameState[0].unk0E = 300;
-        func_80122F9C();
+        screenFadeUpdate();
         memFill(D_80092030, 0, 0x25800);
         memFill(D_800B7830, 0, 0x25800);
         func_80118FE4();

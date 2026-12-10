@@ -682,7 +682,7 @@ void func_8018BFA4(void) {
                 D_80290188[23] = n->unk0C;
                 D_80290188[24] = n->unk0C;
                 if (D_8028FBD8.unk546 != 0 || D_802902D8.unkD4->unk04 == 0x21 || D_8029F978.unk2C == &D_802902D8 ||
-                    gGameState[0].unk01 == 0x29 || n->unk0C == 1 || n->unk0C == 2 || n->unk0C == 0) {
+                    gGameState[0].level == 0x29 || n->unk0C == 1 || n->unk0C == 2 || n->unk0C == 0) {
                     func_8018C700(n->unk0C, n->unk0E);
                 } else {
                     func_80167604(0x20);
@@ -864,7 +864,7 @@ void func_8018C700(s32 arg0, s32 arg1) {
         D_8029F978.unkD8->unk058[0].unk1C = D_8029F978.unkD0->unk48;
         D_8029F978.unkCC->unk0D = 0xFF;
         func_801B3BB8(arg0 - 6);
-        if (gGameState[0].unk01 == 0x1C) {
+        if (gGameState[0].level == 0x1C) {
             D_8029F978.unk70 = 1.0f;
         } else {
             D_8029F978.unk70 = D_8029F978.unkD0->unk18;
@@ -1175,7 +1175,7 @@ void func_8018DFAC(Vec3f *pos, s16 arg1, s16 arg2) {
     if (D_80290188[1] == D_80299398) {
         func_8018E260(5000);
         func_80178134(0x110, &D_802902D8.unk34, 100, 0x80);
-        if (D_8028FBD8.unk546 == 0 && gGameState[0].unk01 != 0x13
+        if (D_8028FBD8.unk546 == 0 && gGameState[0].level != 0x13
             && D_802902D8.unkD4->unk04 != 0x14 && D_802902D8.unkD4->unk04 != 0x21
             && func_8015C4C8() == 0 && D_802902D8.unk2C == NULL) {
             func_80133998(&D_802902D8, 0xD, 0, 0, 0.0f);

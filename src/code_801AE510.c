@@ -76,7 +76,7 @@
  * any lower.
  *
  * WHAT WAS TRIED AND DID NOT SETTLE IT.  D_8029928C is referenced by both
- * candidates and by func_8011CD50 outside; D_80299250 by func_801B4030 and
+ * candidates and by freeLevel2 outside; D_80299250 by func_801B4030 and
  * three functions higher in code_801B4010, but also by func_801AC2F4 and
  * func_801ACDFC in code_801A8E30 and by two functions outside main1f.  Those
  * are .bss globals, so crossing an object seam proves nothing about it --
@@ -401,7 +401,7 @@ void func_801AE510(void) {
     func_8015C924(&D_8029F978);
     D_8029F978.unk26 = 100;
     D_8029F978.unk58.x = D_8029F978.unk58.y = D_8029F978.unk58.z = 0.0f;
-    if (gGameState[0].unk01 >= 0x2E) {
+    if (gGameState[0].level >= 0x2E) {
         D_8029F978.unk28 = 0;
     }
     D_8029F978.unk2C = NULL;
@@ -657,7 +657,7 @@ void func_801AEE04(void) {
             D_8029F468.unk160++;
         }
     }
-    if (gGameState[0].unk01 == 0x1C) {
+    if (gGameState[0].level == 0x1C) {
         D_801F1AC8 = 0.2f;
     } else {
         D_801F1AC8 = 0.05f;
@@ -682,7 +682,7 @@ void func_801AEE04(void) {
             func_8018C700(0xB, 1);
         } else {
             D_8029F978.unkD8->unk058[0].unk1C =
-                MIN(D_8029F978.unkD8->unk058[0].unk1C + D_801F1AC8, (gGameState[0].unk01 == 0x1C) ? 40.0f : 18.0f);
+                MIN(D_8029F978.unkD8->unk058[0].unk1C + D_801F1AC8, (gGameState[0].level == 0x1C) ? 40.0f : 18.0f);
         }
     }
     if (D_8029F468.unk15C != 0.0f) {
@@ -691,7 +691,7 @@ void func_801AEE04(void) {
         func_801B39DC(5, D_8029F468.unk1F, D_8029F468.unk15C);
         D_8029F978.unkD0->unk00 = (D_8029F978.unkD8->unk058[0].unk18 - 9.0) * 10.0 / 18.0 + 10.0;
         D_8029F978.unkD0->unk04 = 4.5 / D_8029F978.unkD8->unk058[0].unk18;
-        if (gGameState[0].unk01 != 0x1C || (D_802902D8.unk34.z < -42.0f && D_8029F978.unk34.z < -42.0f)) {
+        if (gGameState[0].level != 0x1C || (D_802902D8.unk34.z < -42.0f && D_8029F978.unk34.z < -42.0f)) {
             if ((D_8029F468.unk10C & 8) ||
                 (D_8029F978.unkD8->unk000[0] != NULL &&
                  sqrtf(D_8029F978.unk64.x * D_8029F978.unk64.x + D_8029F978.unk64.y * D_8029F978.unk64.y +

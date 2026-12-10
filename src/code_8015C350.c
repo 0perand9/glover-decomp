@@ -1706,7 +1706,7 @@ void func_80160EFC(void) {
     f32 len;
 
     D_8028F9C8.unk004.unk40 = D_8028F9C8.unk004.unk34;
-    if (gGameState[0].unk01 >= 0x2E) {
+    if (gGameState[0].level >= 0x2E) {
         return;
     }
     sp10.x = sp10.y = 0.0f;

@@ -39,7 +39,7 @@ void func_8010E6AC(void);
 void func_8010EEF8(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz, f32 sx, f32 sy, f32 sz, s32 alpha);
 void func_8010F94C(void);
 void func_8010F9C0(MenuInput *arg0);
-void func_8010FC84(void);
+void doMenu(void);
 
 /* src/code_8011AB30.c */
 void func_8011AB30(void);
@@ -53,31 +53,31 @@ void func_8011C36C(void);
 /* src/code_8011C7F0.c */
 void func_8011C810(void);
 void func_8011CCF0(void);
-void func_8011D88C(s32 level);
-void func_8011E51C(void);
-void func_8011EAB8(void);
+void loadLevel(s32 level);
+void levelSelect(void);
+void timeTrial(void);
 void func_8011F9F4(void);
 void func_8011FB8C(void);
 void func_8011FD80(void);
 /* Takes the level index as an ordinary int: the two callers below both load
  * the byte with a sign-extending `lb` and pass it with no mask, so the
  * parameter cannot be narrower than the sign-extended value. (code_8011C7F0.c) */
-void func_8011FF40(s32 level);
+void stNewLevel(s32 level);
 void func_80120A90(void);
-void func_80120D18(void);
+void eolScn(void);
 void func_80121FCC(void);
-void func_80121FF4(void);
+void eowScn(void);
 void func_80122D68(void);
-void func_80122D90(void);
-void func_80122F9C(void);
-void func_80123514(void);
+void errorScn(void);
+void screenFadeUpdate(void);
+void levelTransition(void);
 void func_801246AC(Plat *o);
-s32 func_80124FF8(void);
+s32 gameModeHasWorld(void);
 void func_80125040(void);
 void func_80125294(void);
 void func_8012643C(void);
-void func_8012860C(void);
-void func_80128DF8(s32 arg0, s32 arg1, s32 arg2);
+void selLang(void);
+void levelExitRequest(s32 arg0, s32 arg1, s32 arg2);
 s32 func_80128F0C(void);
 void func_8012A738(u8 r, u8 g, u8 b);
 
@@ -256,8 +256,8 @@ void func_80151FD0(ActSkel **out, s32 key, u8 *name, s32 verbose);
 void func_80152330(void * *out, s32 arg1);
 s32 func_80152498(s32 count);
 s32 func_801526C4(s32 count);
-void func_80155A44(s32 arg0);
-void func_80155AE4(s32 arg0);
+void stopDrawing(s32 arg0);
+void startDrawing(s32 arg0);
 
 /* src/code_80155B90.c */
 /* Defined in code_80155B90.c on a view of its own; what it is handed here is

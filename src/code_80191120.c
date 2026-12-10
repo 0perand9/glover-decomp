@@ -2220,7 +2220,7 @@ void func_80195794(Unk300 *o) {
             func_8015CB44(&o->actor);
             func_80191548(o, o->actor.unk20);
             o->actor.unkC8 = D_802996E4;
-            if (gGameState[0].unk01 != 0x17) {
+            if (gGameState[0].level != 0x17) {
                 func_8014D61C(0, 0xC8, 0, 0xFA, -0x1E);
             }
             flags = o->ai.unk198;
@@ -2239,7 +2239,7 @@ void func_80195794(Unk300 *o) {
             if (D_8028FBD8.unk4F0 == (Actor *)o) {
                 func_801964B0();
             }
-            if (gGameState[0].unk01 == 0x17) {
+            if (gGameState[0].level == 0x17) {
                 o->ai.unk188 = o->actor.unkD4->unk02;
             } else {
                 o->ai.unk188 = 0;

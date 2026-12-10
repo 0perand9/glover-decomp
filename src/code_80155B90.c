@@ -79,7 +79,7 @@ s32 D_801ED8E0 = 0;
  *
  * THE HEAD IS 0x80155B90, AND THREE INDEPENDENT MECHANISMS PROVE IT:
  *
- * 1. FILL. func_80155AE4's jr $ra is at 0x80155B78 and its delay slot at
+ * 1. FILL. startDrawing's jr $ra is at 0x80155B78 and its delay slot at
  *    0x80155B7C; the twelve bytes "14000000 03000000 0A000000" at 0x80155B84
  *    are the SN object record padding that object up to 0x80155B90. Non-zero,
  *    three words, above an already-spent delay slot -- so neither a delay
@@ -470,7 +470,7 @@ void func_80155D54(Actor *a) {
                         if (a->unk20 == 2) {
                             o->unk28 |= 0x4000000;
                             if (!soft) {
-                                if (gGameState[0].unk01 == 0x28 && o->unkD4->unk00 == 1) {
+                                if (gGameState[0].level == 0x28 && o->unkD4->unk00 == 1) {
                                     a->unk24 = 1;
                                     func_801AA8D4(a);
                                 }
@@ -502,7 +502,7 @@ void func_80155D54(Actor *a) {
                         } else if (o->unk20 == 2) {
                             a->unk28 |= 0x4000000;
                             if (!soft) {
-                                if (gGameState[0].unk01 == 0x28 && a->unkD4->unk00 == 1) {
+                                if (gGameState[0].level == 0x28 && a->unkD4->unk00 == 1) {
                                     o->unk24 = 1;
                                     func_801AA8D4(o);
                                 }
@@ -954,7 +954,7 @@ void func_80157708(Actor *a) {
         return;
     }
 done:
-    if (a->unk20 == 2 || gGameState[0].unk01 == 0x13) {
+    if (a->unk20 == 2 || gGameState[0].level == 0x13) {
         if (D_801ED8E0 != 0 || (a->unkD8->unk000[0] != NULL && D_8028F880[0] == NULL)) {
             vol = 0.0f;
             for (j = 0; j < D_801ED8D4; j++) {
@@ -1401,9 +1401,9 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
             D_8028F89C = NULL;
             D_801ED8DC = i;
             if (plat != NULL && plat->unk38 != NULL && plat->unk38->unk50 == -3 && a->unk20 == 2) {
-                if (gGameState[0].unk01 == 0x13) {
+                if (gGameState[0].level == 0x13) {
                     func_80178134(0x6E, &a->unk34, 100, 0x80);
-                } else if (gGameState[0].unk01 == 0x28) {
+                } else if (gGameState[0].level == 0x28) {
                     func_801AA8D4(a);
                     a->unk24 = 1;
                 }
@@ -1622,9 +1622,9 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
             plat->unk3C->unk00 = 1;
         }
         if (plat != NULL && plat->unk38 != NULL && plat->unk38->unk50 == -3 && a->unk20 == 2) {
-            if (gGameState[0].unk01 == 0x13) {
+            if (gGameState[0].level == 0x13) {
                 func_80178134(0x6E, &a->unk34, 100, 0x80);
-            } else if (gGameState[0].unk01 == 0x28) {
+            } else if (gGameState[0].level == 0x28) {
                 func_801AA8D4(a);
                 a->unk24 = 1;
             }

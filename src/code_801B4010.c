@@ -56,7 +56,7 @@
  * any lower.
  *
  * WHAT WAS TRIED AND DID NOT SETTLE IT.  D_8029928C is referenced by both
- * candidates and by func_8011CD50 outside; D_80299250 by func_801B4030 and
+ * candidates and by freeLevel2 outside; D_80299250 by func_801B4030 and
  * three functions higher in code_801B4010, but also by func_801AC2F4 and
  * func_801ACDFC in code_801A8E30 and by two functions outside main1f.  Those
  * are .bss globals, so crossing an object seam proves nothing about it --
@@ -826,9 +826,9 @@ void func_801B5490(void) {
         }
     }
     if (D_801F1B14) {
-        r = (gGameState[0].unk01 == 0x18) ? 0x15 : 0x2B;
-        g = (gGameState[0].unk01 == 0x18) ? 0x68 : 0xD0;
-        b = (gGameState[0].unk01 == 0x18) ? 0x4C : 0x99;
+        r = (gGameState[0].level == 0x18) ? 0x15 : 0x2B;
+        g = (gGameState[0].level == 0x18) ? 0x68 : 0xD0;
+        b = (gGameState[0].level == 0x18) ? 0x4C : 0x99;
         dist = D_801F1B10;
         alpha = 0;
     } else {
@@ -836,7 +836,7 @@ void func_801B5490(void) {
         g = D_8028D7E0.g;
         b = D_8028D7E0.b;
         dist = D_8028D7E0.min;
-        alpha = (gGameState[0].unk01 == 6) ? D_801ED427 : 0xFF;
+        alpha = (gGameState[0].level == 6) ? D_801ED427 : 0xFF;
     }
     d = D_801ED400.r - r;
     if (ABS(d) > 1.0f) {
@@ -905,7 +905,7 @@ void func_801B5490(void) {
         func_801C0E3C(D_80290420.handle, 0);
         func_801C0C70(D_80290420.handle, 0x50);
         if (!(D_80297BEC & 0x400)) {
-            if (gGameState[0].unk01 < 0x2E) {
+            if (gGameState[0].level < 0x2E) {
                 D_801EC7E0 = 0x2D;
             } else {
                 D_801EC7E0 = 0x23;

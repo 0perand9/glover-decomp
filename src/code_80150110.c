@@ -726,8 +726,8 @@ void func_80151FD0(ActSkel **out, s32 key, u8 *name, s32 verbose) {
         }
     }
     if (verbose != 0) {
-        func_80155A44(D_80106DDC);
-        gGameState[0].unk00 = 0xD;
+        stopDrawing(D_80106DDC);
+        gGameState[0].mode = 0xD;
     }
     return;
 }
@@ -794,8 +794,8 @@ s32 func_80152498(s32 count) {
         osRecvMesg(&gDmaMesgQ, 0, 1);
         p = p + size.v;
         if (p >= D_B04D5890) {
-            func_80155A44(D_80106DE4);
-            gGameState[0].unk00 = 0xD;
+            stopDrawing(D_80106DE4);
+            gGameState[0].mode = 0xD;
             sprintf(gGameState[0].unk14, D_80106DF4);
             return 0;
         }
@@ -825,8 +825,8 @@ s32 func_801526C4(s32 count) {
         osRecvMesg(&gDmaMesgQ, 0, 1);
         p = p + size.v;
         if (p >= D_B077DE20) {
-            func_80155A44(D_80106E20);
-            gGameState[0].unk00 = 0xD;
+            stopDrawing(D_80106E20);
+            gGameState[0].mode = 0xD;
             sprintf(gGameState[0].unk14, D_80106E2C);
             return 0;
         }
@@ -1291,7 +1291,7 @@ void func_80154300(Src *arg0) {
 }
 
 
-void func_80155A44(s32 arg0) {
+void stopDrawing(s32 arg0) {
     if (D_801EC7A5 == 1) {
         debugPrint(sprintf(gDebugBuf, D_80106E54, arg0));
     }
@@ -1305,7 +1305,7 @@ void func_80155A44(s32 arg0) {
 }
 
 
-void func_80155AE4(s32 arg0) {
+void startDrawing(s32 arg0) {
     if (D_801EC7A5 == 0) {
         debugPrint(sprintf(gDebugBuf, D_80106E78, arg0));
     }

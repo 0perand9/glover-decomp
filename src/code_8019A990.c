@@ -922,7 +922,7 @@ void func_8019C52C(Unk300 *o) {
     o->actor.unk26 = sineWave(8.0f, 0.0f, D_802004E0) * 40.0f + 80.0f;
     found = 0;
     if (D_802004E0 == 0) {
-        if (gGameState[0].unk01 == 0x1E) {
+        if (gGameState[0].level == 0x1E) {
             D_801F01B8 = 0x28;
             D_801F01BA = 3;
             D_801F01BC = 0x3C;
@@ -1072,7 +1072,7 @@ void func_8019C52C(Unk300 *o) {
                     }
                     func_80178134(0x39, &o->actor.unk34, 0x64, 0x80);
                     func_80178134(0x3B, &o->actor.unk34, 0x64, 0x80);
-                    if (gGameState[0].unk01 == 0x22) {
+                    if (gGameState[0].level == 0x22) {
                         func_801AEC14();
                     } else if (randInt(100) < 0x32) {
                         func_8018C700(0xC, -1);
@@ -2212,7 +2212,7 @@ extern Src *D_80297910;
  * `b`.  On level 13 it is kept at least 0.5 up.
  *
  * What the ROM decided:
- *  - The level is the member gGameState[0].unk01: its load stays behind the
+ *  - The level is the member gGameState[0].level: its load stays behind the
  *    store of unk14.y (swc1 0x18 / lui / lb at 0x801A0350), which leaves the
  *    `li 0x96` for the branch's slot and the unk2F store to be annulled into
  *    the bc1fl.  A bare `s8` global floats above the store (99/105 aligned).
@@ -2231,7 +2231,7 @@ void func_801A02A0(Vec3f *pos, s32 n, f32 a, f32 b) {
     p = jalloc(sizeof(Ptcl), 1, "Footprnt");
     if (func_801A6844(p, pos, NULL, n / 2 + 1, n, D_80297910, 6, 0x800) != 0) {
         p->unk14.y = p->unk14.y + a;
-        if (gGameState[0].unk01 == 0xD) {
+        if (gGameState[0].level == 0xD) {
             if (p->unk14.y < 0.5) {
                 p->unk14.y = 0.5f;
             }
@@ -3045,14 +3045,14 @@ void func_801A29F0(Unk300 *o) {
         D_8029F118 = 1;
         D_8029F11C = 0;
         D_8029F114 = 0;
-        if (gGameState[0].unk01 == 0x12) {
+        if (gGameState[0].level == 0x12) {
             for (D_8029F120 = D_8026A148.sentinel.unk00; D_8029F120 != &D_8026A148.sentinel; D_8029F120 = D_8029F120->unk00) {
                 if (D_8029F120->unk20 == 0x3F) {
                     break;
                 }
             }
         }
-        if (gGameState[0].unk01 == 0x26) {
+        if (gGameState[0].level == 0x26) {
             o->ai.unk19E = 5;
             o->ai.unk1A0 = 0.2f;
             func_8018C584(&D_8028FBD8.unk3C0, 0, 0.2f);
@@ -3064,15 +3064,15 @@ void func_801A29F0(Unk300 *o) {
             D_8028FBD8.unk3C0.unkBC.z = 0.15f;
             D_8028FBD8.unk50C = D_801ED680;
         }
-        if (gGameState[0].unk01 == 0x28) {
+        if (gGameState[0].level == 0x28) {
             D_8029F13C = 0;
             o->actor.unk78.x = o->actor.unk84.x = 1.5707964f;
             func_801785E0(&o->unk2C8[0], 0x156, 0x28, &o->actor.unk34, 0x50);
-        } else if (gGameState[0].unk01 == 0x27) {
+        } else if (gGameState[0].level == 0x27) {
             func_801785E0(&o->unk2C8[1], 0x156, 0x28, &o->actor.unk34, 0x50);
         }
     }
-    if (gGameState[0].unk01 == 0x27) {
+    if (gGameState[0].level == 0x27) {
         sp28.x = 0.0f;
         sp28.y = -7.0f;
         sp28.z = 0.0f;
@@ -3082,7 +3082,7 @@ void func_801A29F0(Unk300 *o) {
             func_80133998(&o->actor, 4, 0, 0, 1.5f);
         }
     }
-    if (gGameState[0].unk01 == 0x28) {
+    if (gGameState[0].level == 0x28) {
         D_8029F124[D_801F0208] = o->actor.unk34;
         D_8028F9C8.unk1B4 = 0;
         D_801F0208 = 1 - D_801F0208;
@@ -3183,7 +3183,7 @@ void func_801A29F0(Unk300 *o) {
         if (o->actor.unkDC->unk04 == 7) {
             func_8014D61C(0xFF, 0, 0, 0x12C, 0);
             func_80195D50(o);
-            if (gGameState[0].unk01 == 0x12) {
+            if (gGameState[0].level == 0x12) {
                 func_80142928(&D_801FA840, "bomb.ndo", 0.0f, 300.0f, 0.0f, 0);
                 func_801B7764(&D_8029F120->unk34, 5, 0x13);
                 func_801B66D4(0xF, &D_8029F120->unk34, &D_801ED3C4, 0, 0);
@@ -3202,7 +3202,7 @@ void func_801A29F0(Unk300 *o) {
                 D_801FA840.unkD0->unk20 = 0.5f;
                 D_801FA840.unk70 = 0.9f;
                 D_801FA840.unk34.y = -5000.0f;
-            } else if (gGameState[0].unk01 == 0x26) {
+            } else if (gGameState[0].level == 0x26) {
                 func_80178704(&o->unk2C8[1]);
                 D_8028FBD8.unk3C0.unkC8 = NULL;
                 func_8015CB44(&D_8028FBD8.unk3C0);
@@ -3218,7 +3218,7 @@ void func_801A29F0(Unk300 *o) {
         D_8029F110 = 0;
     }
 
-    if (gGameState[0].unk01 == 0x12) {
+    if (gGameState[0].level == 0x12) {
         D_8029F120->unkDC->unk0C = 0.87f;
         D_801FA840.unk34.y = 39.0f;
         D_801FA840.unk28 = 4;
@@ -3286,7 +3286,7 @@ void func_801A29F0(Unk300 *o) {
         if (D_8029F11C++ > 10) {
             func_8017DBA0(1)->act.unkBC.y -= 11.0 / 70.0;
         }
-    } else if (gGameState[0].unk01 == 0x1C) {
+    } else if (gGameState[0].level == 0x1C) {
         if (o->unk2C8[1].handle != 0) {
             pl = func_8017DBA0(1);
             if (pl != NULL) {
@@ -3300,7 +3300,7 @@ void func_801A29F0(Unk300 *o) {
     }
 
     if (o->actor.unkDC->unk02 == 0) {
-        switch (gGameState[0].unk01) {
+        switch (gGameState[0].level) {
         case 0xE:
         case 0x12:
         case 0x17:
@@ -3312,7 +3312,7 @@ void func_801A29F0(Unk300 *o) {
                 e = func_801A9054(&o->actor, 2, 1);
                 e->act.unk28 &= ~0x10;
                 e->unk162 = e->unk163 = 2;
-                switch (gGameState[0].unk01) {
+                switch (gGameState[0].level) {
                 case 0x17:
                     e->act.unk28 &= ~8;
                     if (D_802996E8[1].ai.unk1D0[2] > 0x32) {
@@ -3339,7 +3339,7 @@ void func_801A29F0(Unk300 *o) {
                 if (o->unk2C8[0].handle == 0) {
                     func_801785E0(&o->unk2C8[0], 0x3E, 0x64, &o->actor.unk34, 0x80);
                 }
-                if (gGameState[0].unk01 == 0xD) {
+                if (gGameState[0].level == 0xD) {
                     sp28.x = sp28.z = 0.0f;
                     if (500.0f < D_802996E8[0].actor.unk34.y) {
                         sp28.y = 36.0f;
@@ -3351,7 +3351,7 @@ void func_801A29F0(Unk300 *o) {
                     if (D_802004E0 % 3 == 0) {
                         func_801B7764(&sp28, 5, 0x13);
                     }
-                } else if (gGameState[0].unk01 == 0x21) {
+                } else if (gGameState[0].level == 0x21) {
                     sp28.x = sp28.z = 0.0f;
                     sp28.y = 400.0f;
                 }
@@ -3948,7 +3948,7 @@ void func_801A5EDC(Unk300 *o, Vec3f *vel) {
  *
  * The matching decisions worth documenting:
  *
- *  - The level is read as the member gGameState[0].unk01, not as a scalar
+ *  - The level is read as the member gGameState[0].level, not as a scalar
  *    global: the selector load must stay pinned AFTER the o->unk26C = 1
  *    store, exactly as the ROM's sw-then-lb, and only a MEM_IN_STRUCT_P load
  *    is (a bare `s8` floats up into the load-delay slot: lb, sw, sltiu).
@@ -4003,7 +4003,7 @@ void func_801A6170(Unk300 *o) {
         if (D_801FAA90[D_80202218].unk036[1] != 0) {
             if (vec3DistSq(&D_802902D8.unk34, &o->actor.unkD8->unk058[0].unk00) < 6400.0f) {
                 o->ai.unk188 = 1;
-                switch (gGameState[0].unk01) {
+                switch (gGameState[0].level) {
                 case 0: o->ai.unk18C = 7.0f; break;
                 case 1: o->ai.unk18C = 10.0f; break;
                 case 2: o->ai.unk18C = 11.0f; break;
@@ -4062,11 +4062,11 @@ void func_801A6170(Unk300 *o) {
 }
 
 s32 func_801A67E4(void) {
-    if (gGameState[0].unk01 >= 0) {
-        if (gGameState[0].unk01 < 3) {
+    if (gGameState[0].level >= 0) {
+        if (gGameState[0].level < 3) {
             return 2;
         }
-        if (gGameState[0].unk01 < 5) {
+        if (gGameState[0].level < 5) {
             return 1;
         }
     }

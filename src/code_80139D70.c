@@ -1012,24 +1012,24 @@ void gameLoop(s32 arg0) {
         D_801FA9A8[2] = 0x41;
     }
 
-    gGameState[0].unk00 = 1;
+    gGameState[0].mode = 1;
 
     while (1) {
         osRecvMesg(&D_8025D140, &msg, 1);
         textQueueReap();
 
         if (msg->unk00 == 9) {
-            if (gGameState[0].unk00 == 2) {
-                func_8011E51C();
-            } else if (gGameState[0].unk00 == 1) {
-                func_8010FC84();
-            } else if (gGameState[0].unk00 == 0xF) {
-                func_8011EAB8();
+            if (gGameState[0].mode == 2) {
+                levelSelect();
+            } else if (gGameState[0].mode == 1) {
+                doMenu();
+            } else if (gGameState[0].mode == 0xF) {
+                timeTrial();
             }
         }
 
         if (msg->unk00 == 9) {
-            switch (gGameState[0].unk00) {
+            switch (gGameState[0].mode) {
                 case 2:
                 case 15:
                     break;
@@ -1040,16 +1040,16 @@ void gameLoop(s32 arg0) {
                     D_80201004++;
                     break;
                 case 5:
-                    if (!(gGameState[0].unk54 & 1) && gGameState[0].unk01 != 0x2F) {
+                    if (!(gGameState[0].unk54 & 1) && gGameState[0].level != 0x2F) {
                         if (func_8013990C(D_80202218) != 0 ||
                             (D_8026A148.sentinel.unk00->unkDC != NULL && D_8026A148.sentinel.unk00->unkDC->unk04 != 0)) {
-                            func_80128DF8(0xE, 1, 1);
+                            levelExitRequest(0xE, 1, 1);
                         }
                     }
                     /* fallthrough */
                 case 4:
                     if (D_802004E0 == 1) {
-                        func_80155AE4("doPolu");
+                        startDrawing("doPolu");
                     }
                     levelUpdate();
                     func_80180A80();
@@ -1059,30 +1059,30 @@ void gameLoop(s32 arg0) {
                         D_802004E0++;
                     }
                     D_80201004++;
-                    func_80123514();
+                    levelTransition();
                     if (D_801E7470 != 0) {
                         func_80125294();
                     }
                     D_801E58A8 = 0;
                     break;
                 case 7:
-                    func_80120D18();
+                    eolScn();
                     break;
                 case 8:
                     func_80121FCC();
                     break;
                 case 9:
-                    func_80121FF4();
+                    eowScn();
                     break;
                 case 10:
                     func_80122D68();
                     break;
                 case 13:
-                    func_80122D90();
+                    errorScn();
                     break;
                 case 14:
                     D_8025D0B0 = 1;
-                    func_8012860C();
+                    selLang();
                     break;
             }
         }
@@ -1182,7 +1182,7 @@ void graphicsThread(s32 arg0) {
                     D_801EC7A6 = 0;
                 }
             }
-            if (gGameState[0].unk01 >= 0x2E) {
+            if (gGameState[0].level >= 0x2E) {
                 if (D_8026A148.sentinel.unk00->unkDC == NULL || D_8026A148.sentinel.unk00->unkDC->unk04 == 0) {
                     D_8028F8E0.unk34 = D_801F95C8.unk00;
                     D_8028F9C8.unk004.unk34 = D_801F95F0.unk00;
@@ -1193,8 +1193,8 @@ void graphicsThread(s32 arg0) {
             D_80202248[D_801EC7F4] = D_8028F8E0.unk34;
             D_802586F8[D_801EC7F4] = D_8028F9C8.unk004.unk34;
             func_80165230();
-            if (gGameState[0].unk00 != 1 && gGameState[0].unk00 != 2 && D_802004E0 >= 0xB && gGameState[0].unk01 >= 0x2E) {
-                if (gGameState[0].unk01 == 0x28) {
+            if (gGameState[0].mode != 1 && gGameState[0].mode != 2 && D_802004E0 >= 0xB && gGameState[0].level >= 0x2E) {
+                if (gGameState[0].level == 0x28) {
                     sp1C = D_80105CD8;
                 } else {
                     sp1C = D_80105CDC;
@@ -1238,7 +1238,7 @@ void graphicsThread(s32 arg0) {
     }
     profStart(1, &D_80105CCC);
     func_8013A284();
-    if (gGameState[0].unk00 == 2 || gGameState[0].unk00 == 0xF || func_80124FF8() != 0) {
+    if (gGameState[0].mode == 2 || gGameState[0].mode == 0xF || gameModeHasWorld() != 0) {
         func_8014CF98();
     }
     func_8014B360();
@@ -1247,7 +1247,7 @@ void graphicsThread(s32 arg0) {
     if (D_801EC7A7 != 0) {
         goto block_874;
     }
-    if (gGameState[0].unk00 != 0xD) {
+    if (gGameState[0].mode != 0xD) {
         if (D_801EC7D2 == 0 && D_802004E0 >= 3) {
             func_801B4BBC();
         }
@@ -1263,7 +1263,7 @@ void graphicsThread(s32 arg0) {
             profDraw();
             gfxCloseTask(0, 0x40);
             sp10 = gDisplayListHead - ((Gfx *)D_8025D0C0 + 0x820);
-            func_80122F9C();
+            screenFadeUpdate();
             profStop(1);
             break;
         case 2:
@@ -1402,7 +1402,7 @@ void mainproc(void *arg0) {
     textQueueInit();
     textLoadFonts();
     func_801326F0();
-    func_80155A44(&D_80105D0C);
+    stopDrawing(&D_80105D0C);
     func_80150EA4(0);
     gameLoop((s32)arg0);
 }
@@ -1449,11 +1449,11 @@ void levelUpdate(void) {
         func_8014ED2C();
         func_8014FE88();
         func_80181A40((u8 *)D_80297900->unk1C, D_80297900->unk0C, D_80297900->unk0E);
-        if (gGameState[0].unk01 == 13) {
+        if (gGameState[0].level == 13) {
             func_80181A40((u8 *)D_80297904->unk1C, D_80297904->unk0C, D_80297904->unk0E);
         }
     }
-    if (func_80124FF8() != 0) {
+    if (gameModeHasWorld() != 0) {
         if (D_801EC7D2 == 0) {
             func_8017E49C();
         }
@@ -1479,7 +1479,7 @@ void levelUpdate(void) {
         profStop(0);
         func_801A6B5C();
     }
-    if (func_80124FF8() != 0 && D_801EC7D2 == 0) {
+    if (gameModeHasWorld() != 0 && D_801EC7D2 == 0) {
         profStart(0, &D_80105D14);
         D_8028FBD8.unk532 = 0;
         sp10 = D_8029F978.unk58;
@@ -1503,8 +1503,8 @@ void levelUpdate(void) {
     profStop(0);
     profStart(0, &D_80105D14);
     if (D_801EC7D2 == 0) {
-        if (func_80124FF8() != 0) {
-            if (gGameState[0].unk00 != 5) {
+        if (gameModeHasWorld() != 0) {
+            if (gGameState[0].mode != 5) {
                 func_801366E8();
                 func_80160EFC();
                 func_801AEE04();

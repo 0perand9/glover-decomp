@@ -1263,7 +1263,7 @@ typedef struct Instr {
  *    gives (sym + 0x130) + i*0x300 (443/445);
  *  - the stream's NMEADDNORMAL / NMEADDCONDITIONAL / NMEADDATTACK handlers
  *    base everything on &record.ai (offsets 0x4C..0x16A off 0x802994CC), and
- *    func_8011CD50 forms &D_802996E8[0].ai and reaches the three tables off
+ *    freeLevel2 forms &D_802996E8[0].ai and reaches the three tables off
  *    it (0x8011D148..0x8011D150).
  * Those three words are in the ROM, and are where the three tables' names
  * come from. Each member's offset in the whole record is in brackets, since
@@ -1731,7 +1731,7 @@ typedef struct Meter {
  *   - func_80171924 reads 0x8028FBF6 as "lh -0x556($s0)" off &D_8029014C
  *     (0x80171C20), reads 0x8029014C as "lw 0x54C($a0)" off &D_8028FC00
  *     (0x801723B8) and forms 0x80290118 as "addiu $s0,$v1,0x522" off
- *     &D_8028FBF6 (0x80172474).  func_8011CD50 forms 0x8029014C as
+ *     &D_8028FBF6 (0x80172474).  freeLevel2 forms 0x8029014C as
  *     "addiu $s0,$s0,0x558" off &D_8028FBF4 (0x8011CDC8).
  *
  * So the counters at 0x8028FBD8.., the pointers and vectors around
@@ -1983,14 +1983,14 @@ typedef struct Unk164 {
  * (`Fade D_801E753C`, `Fade D_801E758C`). Whether the original had a
  * two-member type inside this record is not something the ROM shows; they
  * are plain members here, which is the smaller claim. That each pair is two
- * members of something, and not a lone s16, IS shown: func_80122F9C
+ * members of something, and not a lone s16, IS shown: screenFadeUpdate
  * (code_8011C7F0.c) materialises 0x801E753C once and reaches +0 three times
  * and +2 twice through the register, which a bare scalar cannot produce
  * (18/67). That function is byte-identical with the pair as unk0C/unk0E of
  * this record. */
-typedef struct Unk801E7530 {
-    /* 0x00 */ s8  unk00;       /* game mode. 8010E0D0, 8011C7F0, 8014A5C0 */
-    /* 0x01 */ s8  unk01;       /* level. all five */
+typedef struct GameState {
+    /* 0x00 */ s8  mode;       /* game mode. 8010E0D0, 8011C7F0, 8014A5C0 */
+    /* 0x01 */ s8  level;       /* level. all five */
     /* 0x02 */ s8  unk02;       /* 8011C7F0 */
     /* 0x03 */ s8  unk03;       /* 8011C7F0, 80165340 */
     /* 0x04 */ s8  unk04;       /* 8011C7F0 (stores), 80182090 (reads it with lb) */
@@ -1998,11 +1998,11 @@ typedef struct Unk801E7530 {
     /* 0x0C */ s16 unk0C;       /* 8014A5C0, 801B7B40; `Fade.cur` in 8010E0D0, 8011C7F0 */
     /* 0x0E */ s16 unk0E;       /* 8014A5C0; `Fade.target` */
     /* 0x10 */ u8  unk10;       /* 8014A5C0 */
-    /* 0x11 */ s8  unk11;       /* 8011C7F0. SIGNED: func_80123514 reads it with `lb` four times
+    /* 0x11 */ s8  unk11;       /* 8011C7F0. SIGNED: levelTransition reads it with `lb` four times
                                  * (0x80123588, 0x801237F4, 0x80123B48, 0x801244C8) and its switch
                                  * on it sign-extends from eight bits (lbu, addiu -1, sll 24, sra 24
                                  * at 0x80123A80). It was u8 from the functions that only store
-                                 * to it (func_80128DF8, func_801246AC; func_801A0444 in 8019A990):
+                                 * to it (levelExitRequest, func_801246AC; func_801A0444 in 8019A990):
                                  * `sb` under either type */
     /* 0x12 */ s16 unk12;       /* 801B7B40 */
     /* 0x14 */ char unk14[0x40];  /* a message line: 8011C7F0 draws it, 80150110 sprintf's into it */
@@ -2015,7 +2015,7 @@ typedef struct Unk801E7530 {
                                  * (func_801A0444), the object func_8017DBA0(3) returned */
     /* 0x5C */ s16 unk5C;       /* 8014A5C0 */
     /* 0x5E */ s16 unk5E;       /* 8014A5C0 */
-} Unk801E7530; /* 0x60 */
+} GameState; /* 0x60 */
 
 /* D_80290418, the audio bank func_801326F0 (code_801326F0.c) loads from ROM
  * and code_801779C0.c hands to func_801C0EE0. One member, because the ROM
@@ -2088,7 +2088,7 @@ typedef struct SeqList {
  * D_801F6860 into a single-use local first.
  * Nothing contradicts it: with the record every handler of the five screen
  * objects, func_801100B8 and the two callers that own the word
- * (func_8010FC84's `input`, func_801282BC's `mode`) are byte-identical
+ * (doMenu's `input`, func_801282BC's `mode`) are byte-identical
  * (make objcheck, 170 of 170 objects; func_80115CE4's two store pairs
  * included), and so are the two complete bodies held in notes/nearmiss
  * (func_801170DC, func_80112F80).

@@ -387,7 +387,7 @@ void func_80180B78(void) {
                 *D_801FB260 = -1;
                 D_801FB260++;
                 sprintf(D_802846F8, "c:\\n64\\oddballs\\incbins\\records\\%s.moo",
-                        &D_801E6910[gGameState[0].unk01]);
+                        &D_801E6910[gGameState[0].level]);
                 for (i = 0; i < strlen(D_802846F8); i++) {
                     if (D_802846F8[i] == ' ') {
                         D_802846F8[i] = '_';
@@ -411,7 +411,7 @@ void func_80180B78(void) {
                 jfree(&D_801EC768);
                 D_801EC7F0 = 0;
             }
-            gGameState[0].unk00 = 1;
+            gGameState[0].mode = 1;
             D_8028F814 = 0;
             func_8011CCF0();
             return;
@@ -483,14 +483,14 @@ void func_80181B4C(void) {
     u16 c;
     s32 t;
 
-    func_80155A44("scchot");
+    stopDrawing("scchot");
     D_801EC7A8 = 1;
     debugPrint(sprintf(gDebugBuf, "==================\n"));
     debugPrint(sprintf(gDebugBuf, "Taking screen shot\n"));
     sprintf(name, "c:\\n64%04d.bmp", D_801EFCBC++);
     fd = func_8010D4DC(name, 0);
     if (fd == -1) {
-        func_80155AE4("scsho");
+        startDrawing("scsho");
         debugPrint(sprintf(gDebugBuf, "FILEERROR:could not open file:\n"));
         return;
     }
@@ -514,7 +514,7 @@ void func_80181B4C(void) {
     }
     func_8010D5FC(fd);
     D_801EC7A8 = 0;
-    func_80155AE4("bum");
+    startDrawing("bum");
 }
 
 /* func_80181DC8 -- per-channel colour curve on three u8s passed by pointer

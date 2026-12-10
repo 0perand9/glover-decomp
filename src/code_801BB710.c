@@ -522,7 +522,7 @@ void func_801BC240(void) {
 void func_801BC43C(void) {
     s32 i = 0;
 
-    if (D_801EC7D2 != 0 || gGameState[0].unk01 == 45) {
+    if (D_801EC7D2 != 0 || gGameState[0].level == 45) {
         for (; i < 8; i++) {
             switch (D_801F2198[i]) {
             case 2:
@@ -543,7 +543,7 @@ void func_801BC43C(void) {
             }
         }
         D_802AAFF0[i] = '\0';
-        if (gGameState[0].unk01 == 45) {
+        if (gGameState[0].level == 45) {
             return;
         }
     }
@@ -561,12 +561,12 @@ void func_801BC43C(void) {
 s32 func_801BC5E4(s32 arg0) {
     switch (arg0) {
     case 1:
-        if (gGameState[0].unk01 == 8) {
+        if (gGameState[0].level == 8) {
             return 0;
         }
         break;
     case 5:
-        if (D_8029F468.unk04 != NULL || D_8028FBD8.unk4F0 != NULL || gGameState[0].unk01 == 8 || D_801EFCFC != 0) {
+        if (D_8029F468.unk04 != NULL || D_8028FBD8.unk4F0 != NULL || gGameState[0].level == 8 || D_801EFCFC != 0) {
             return 0;
         }
         break;
@@ -578,8 +578,8 @@ s32 func_801BC5E4(s32 arg0) {
         break;
     case 14:
     case 15:
-        if (gGameState[0].unk01 == 13 || gGameState[0].unk01 == 18 || gGameState[0].unk01 == 23 || gGameState[0].unk01 == 28 || gGameState[0].unk01 == 33 || gGameState[0].unk01 == 38 ||
-            gGameState[0].unk01 == 40) {
+        if (gGameState[0].level == 13 || gGameState[0].level == 18 || gGameState[0].level == 23 || gGameState[0].level == 28 || gGameState[0].level == 33 || gGameState[0].level == 38 ||
+            gGameState[0].level == 40) {
             return 0;
         }
         break;

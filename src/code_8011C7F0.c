@@ -23,7 +23,7 @@
  * does not migrate. Carrying those as standalone GLOBAL_ASM units instead was
  * tried and is wrong: a standalone unit lands AHEAD of the whole chunk of the
  * function that follows it, so D_801011B4, whose address falls between
- * func_8011FF40's own D_80101148 and D_801011C8, inserted a four-byte pad at
+ * stNewLevel's own D_80101148 and D_801011C8, inserted a four-byte pad at
  * 0x80101148 and shifted 109 bytes of strings. See that file for the
  * derivation of each owner.
  *
@@ -47,7 +47,7 @@
  *     identical. expand_inline_function skips expand_expr's force_reg of a
  *     COMPONENT_REF's constant address, so the inlined copy keeps the
  *     symbolic form and costs an extra word, and its locals get stack slots
- *     of their own rather than reusing the caller's. func_8011CAF8 went
+ *     of their own rather than reusing the caller's. freeScn went
  *     76/126 to 126/126 on that alone. If a stretch of a function looks like
  *     a verbatim copy of a sibling AND the frame is bigger than the locals
  *     explain, suspect an inlined call -- the two symptoms have one cause.
@@ -55,7 +55,7 @@
  *     return puts the cross-jumped tail blocks in the wrong ORDER; cc1's own
  *     assembly shows the merged block placed after the value block. One
  *     `if/else if/.../else` chain assigning a single result variable fixes
- *     it (func_80124FF8, 11/18 to 18/18). And the single result variable is
+ *     it (gameModeHasWorld, 11/18 to 18/18). And the single result variable is
  *     often required outright, where the ROM zeroes an accumulator in a
  *     branch's delay slot and returns it (func_80128F0C, 18/26 to 26/26).
  *     But do NOT collapse equality tests into one ||/&& chain when their
@@ -200,7 +200,7 @@ void func_801C0A2C(s32 arg0, s32 arg1);
 s32  func_801C0B00(s32 arg0);
 
 /* Defined further down this same object. */
-void func_8011CD50(s32 arg0);
+void freeLevel2(s32 arg0);
 
 /* The 0x1C-byte save slot src/code_80132940.c recovered, six of them at
  * gSaveSlots. Every offset that file names is unchanged (unk00/01/02 at 0-2,
@@ -215,28 +215,28 @@ void func_8011CD50(s32 arg0);
 /* s32 in src/code_80180A80.c and src/code_80139D70.c, both of which also
  * mask single bits out of it. */
 /* 0x18-byte per-world records: the object bank and the texture bank the
- * world's levels load (func_8011D88C hands unk00 to func_80150EA4 and unk01
+ * world's levels load (loadLevel hands unk00 to func_80150EA4 and unk01
  * to func_8014F510), then the first and last level index. The base is
- * 0x801E7390: func_8011D88C reads `lb` at 0x801E7390 + w * 0x18 (0x8011DD1C)
+ * 0x801E7390: loadLevel reads `lb` at 0x801E7390 + w * 0x18 (0x8011DD1C)
  * and at 0x801E7391 + w * 0x18 (0x8011DCF4). This file used to base a `Band`
  * at the low bound, 0x801E7392. */
 typedef struct World {
     /* 0x00 */ s8 unk00;
     /* 0x01 */ s8 unk01;
     /* 0x02 */ s8 unk02[5];         /* levels: [0] the first and [2] the last of the world's own;
-                                     * func_80123514 picks [unk11 - 16] and [4] as the next level */
+                                     * levelTransition picks [unk11 - 16] and [4] as the next level */
     /* 0x07 */ u8 pad07;
-    /* 0x08 */ char unk08[0x10];    /* a bitmap name: func_80121FF4 hands it to crcString (0x80122238) */
+    /* 0x08 */ char unk08[0x10];    /* a bitmap name: eowScn hands it to crcString (0x80122238) */
 } World; /* 0x18 */
 
 extern World D_801E7390[];
 
 /* 0x38-byte per-level records. The base is now PROVED at 0x801E6910, not at
- * the word this object first reached: func_8011E51C passes
+ * the word this object first reached: levelSelect passes
  * D_801E6910 + i*0x38 to sprintf("%s", ...) (0x8011E74C..E758), so a
  * NUL-terminated name starts each record. The word used as a bit position,
  * formerly spelled as a separate array D_801E693C at +0, is therefore unk2C
- * (0x801E693C - 0x801E6910 = 0x2C), and func_8011E51C also reads the byte at
+ * (0x801E693C - 0x801E6910 = 0x2C), and levelSelect also reads the byte at
  * +0x35 (lbu of D_801E6945 at 0x8011E928). Re-basing is byte-neutral for the
  * D_801E693C users (func_8012801C, func_8012AC54): %lo(D_801E693C) and
  * %lo(D_801E6910 + 0x2C) assemble to the same word, and both spellings are
@@ -345,7 +345,7 @@ extern s32   D_801E746C;
 
 /* The controller table, 0x190 bytes per port: Pad190 (structs.h), as
  * src/code_80133E60.c fills it in. This file used to base the array two bytes
- * in, at 0x801FAA92, with the stick's y as its first member; func_8012860C
+ * in, at 0x801FAA92, with the stick's y as its first member; selLang
  * reads the stick's x (lh of D_801FAA90 + 400x at 0x8012892C), so the record
  * starts where that file says it does. Byte-identical for every function
  * that was matched under the old spelling. */
@@ -387,12 +387,12 @@ extern u8   D_801E7599;
 extern s32  D_801E7594;
 extern s32  D_801F7D90[];
 extern char *D_801EACE0;
-/* func_8011E51C (the level-select screen). The cursor, the cursor value the
+/* levelSelect (the level-select screen). The cursor, the cursor value the
  * list was last built for (999 forces a rebuild) and the stick repeat delay:
  * all `lw`/`sw` words. D_801F7DC8 is the number of levels (42) and
  * D_801F7DCC the 14 sprite handles of this screen, both reached as plain
  * words and only from here, so they are declared as what this object sees
- * (they sit right after func_8011DF60's own D_801F7D90 handles, at [14] and
+ * (they sit right after titleScn's own D_801F7D90 handles, at [14] and
  * [15], but nothing in the code proves one aggregate). D_802846F8 is the
  * text buffer src/code_80180A80.c also sprintf()s into, declared the same
  * way. */
@@ -401,7 +401,7 @@ extern s32  D_801E75A4;
 extern s32  D_801E75A8;
 extern s32  D_801F7DC8;
 extern char D_802846F8[];
-/* Called only from func_8011E51C here; both still ship as assembly
+/* Called only from levelSelect here; both still ship as assembly
  * elsewhere, so the prototypes are the call sites' own shapes: two
  * immediates in $a0/$a1 (0x8011E8D0/E8D8) and no arguments. */
 void func_801C066C(s32 arg0, s32 arg1);
@@ -452,7 +452,7 @@ void func_8012ACC0(void);
  * a length-counted blob, where both spellings are identical. */
 
 extern LevelBest D_801E6790[];
-/* An array, not a scalar. func_80128DF8 materialises the address once and
+/* An array, not a scalar. levelExitRequest materialises the address once and
  * reaches it three times through the register; the scalar spelling builds 70
  * instructions against the ROM's 69 (6/69), because three references at
  * offset 0 cost lui+lbu, lui+sb, lui+sb where the ROM has lui+addiu and three
@@ -497,18 +497,18 @@ void func_8011C7F0(void) {
  * ROM and they are NOT the same code, which is what forces the shape here:
  * this one is reached by `jal` and shares one address register for the head
  * load and the sentinel (three words), while the copy at the tail of
- * func_8011CAF8 is open-coded, keeps the symbolic form for the load and
+ * freeScn is open-coded, keeps the symbolic form for the load and
  * materialises the sentinel separately (four words), and owns an extra stack
  * slot. That asymmetry is expand_inline_function: it does not go through
  * expand_expr's force_reg of a COMPONENT_REF's constant address, and an
  * inlined body's locals get slots of their own. Writing the loop out inside
- * func_8011CAF8 scores 76/126; inlining it scores 126/126.
+ * freeScn scores 76/126; inlining it scores 126/126.
  *
  * So the open-coded copy comes from the `static __inline` helper below, NOT
  * from declaring this function `__inline`. That was tried and is excluded:
  * with `__inline` on func_8011C810, cc1 also inlines the two calls in
- * func_8011DF60's switch arms, where the ROM has real `jal`s, and
- * func_8011DF60 comes out 0x624 against the ROM's 0x5BC -- 104 bytes and 26
+ * titleScn's switch arms, where the ROM has real `jal`s, and
+ * titleScn comes out 0x624 against the ROM's 0x5BC -- 104 bytes and 26
  * instructions long. A static helper is invisible to those call sites because
  * nothing else calls it.
  *
@@ -530,7 +530,7 @@ void func_8011C810(void) {
 }
 
 /* The inlined twin of func_8011C810 above. It has no address of its own in
- * the ROM -- it is only ever open-coded, into func_8011CAF8 -- so the name is
+ * the ROM -- it is only ever open-coded, into freeScn -- so the name is
  * descriptive rather than recovered. */
 static __inline void drainSceneList(void) {
     ObjC *n;
@@ -549,7 +549,7 @@ static __inline void drainSceneList(void) {
  * one entry, which is why the run has only two literals here.
  *
  * `__inline`, not static: the body exists here, reached by `jal` from other
- * objects, and open-coded in func_8011FF40 further down this file
+ * objects, and open-coded in stNewLevel further down this file
  * (0x801201BC..0x80120224, with a -700.0f and a 50.0f of its own in that
  * function's pool). Written out there the bytes are the same, so the ROM
  * does not decide between the call and the copy. */
@@ -592,7 +592,7 @@ void func_8011C8F4(s32 level) {
             p->unk14 &= 0xFFFDFFFF;
         }
     }
-    if (gGameState[0].unk01 != 0x28) {
+    if (gGameState[0].level != 0x28) {
         func_80133998(&D_802902D8, 0x2A, 1, 0, 0);
     }
     func_80133998(&D_8029F978, 0x2A, 1, 0, 0);
@@ -615,7 +615,7 @@ void func_8011C8F4(s32 level) {
  *
  * The heap hand-back is spelled exactly as src/code_80139D70.c already spells
  * the same call byte-exactly. */
-void func_8011CAF8(void) {
+void freeScn(void) {
     s32 i;
     s32 j;
     ObjB *b;
@@ -624,7 +624,7 @@ void func_8011CAF8(void) {
     func_801C0A2C(3, 1);
     while (func_801C0B00(3) != 0) {
     }
-    func_80155A44("freescn");
+    stopDrawing("freescn");
     textQueueClear();
     func_8014F38C();
     for (i = 0; i < 5; i++) {
@@ -664,10 +664,10 @@ void func_8011CCF0(void) {
     func_801C0A2C(1, 1);
     while (func_801C0B00(1) != 0) {
     }
-    func_8011CD50(1);
+    freeLevel2(1);
 }
 
-/* What func_8011D88C resets and loads. D_801EC7A4, D_801E7658, D_801EEB78,
+/* What loadLevel resets and loads. D_801EC7A4, D_801E7658, D_801EEB78,
  * D_801ED408, D_801F8BD0, D_802AA720/798/828 and D_801EC7A0 are declared as
  * the files that own or share them do (code_80139D70.c, code_8010E0D0.c,
  * code_80162BE0.c, code_8014A5C0.c, code_801B7B40.c, code_801B4010.c). The
@@ -690,7 +690,7 @@ s32  func_80124F2C(s8 level);
 void func_80179468(void *table);
 void func_8011C8F4(s32 level);
 
-/* The lists func_8011CD50 empties. Each is declared with the node type of
+/* The lists freeLevel2 empties. Each is declared with the node type of
  * the file that owns it (ListB, ListC, BulletList, ListN, ListO, ListP,
  * ListQ, PtclList, WindList, CollectList, ListJ, GaribList, SpikeList,
  * PuzzleList, Lights, Plat). */
@@ -715,7 +715,7 @@ void func_8011FE48(void);
  * allocations, the enemies, the 120 props, and empties each of the game's
  * lists in turn; then the subsystem init run (with func_8014A9FC when arg0 is
  * non-zero, which is also when the scene list and D_8028F7DC are freed) and
- * the heap hand-back, as func_8011CAF8 ends.
+ * the heap hand-back, as freeScn ends.
  *
  * What the ROM decided:
  *  - every list whose nodes are handed to jfree by address has a
@@ -738,7 +738,7 @@ void func_8011FE48(void);
  *    0x8011D698).
  *  - D_8029F468.unk161 is cleared inside the four-actor loop (sb at
  *    0x8011CE80, once per pass). */
-void func_8011CD50(s32 arg0) {
+void freeLevel2(s32 arg0) {
     s32 i;
     s32 j;
     Action *a;
@@ -800,7 +800,7 @@ void func_8011CD50(s32 arg0) {
             func_80178704(&D_8029F468.unk124[i]);
         }
     }
-    func_80155A44("freelevel2");
+    stopDrawing("freelevel2");
     D_801EC7D2 = 0;
     D_801EC7B0.x = 0.0f;
     D_801EC7B0.y = 1.0f;
@@ -1042,18 +1042,18 @@ void func_8011CD50(s32 arg0) {
  *    func_801A67E4()'s result, a digit in a file name.
  *  - 0x801FAB78 is D_801FAA90[port].unk0E0[2], "frames since the button last
  *    went down", set to 99999.
- * &gGameState[0].unk01 in $s3 from 0x8011D8D0 to 0x8011DD4C and again in $s0
+ * &gGameState[0].level in $s3 from 0x8011D8D0 to 0x8011DD4C and again in $s0
  * from 0x8011DDF0 is cse sharing the member's address along each path; every
- * access is written gGameState[0].unk01. */
-void func_8011D88C(s32 level) {
+ * access is written gGameState[0].level. */
+void loadLevel(s32 level) {
     D_801EC7D2 = 0;
-    func_80155A44("loadlevel");
+    stopDrawing("loadlevel");
     D_801EC7A4 = 0;
     D_801E7468 = 0;
     D_80290188[1] = 0;
     D_8029F5D0 = 0;
     D_8029F968 = 0;
-    gGameState[0].unk01 = level;
+    gGameState[0].level = level;
     D_80297BEC &= 0xFFEFF87F;
     D_801F0124[10] = func_801A67E4() + '1';
     D_801EFC92 = 3;
@@ -1091,26 +1091,26 @@ void func_8011D88C(s32 level) {
     func_8014FCF8(&D_8029793C, crcString("gloveprnt.bmp"), 1);
     func_8014A460(&D_802AA720, "mrtip.bmp", 0, 0, 0, 1);
     func_8014A460(&D_802AA828, "tippane.bmp", 0, 0, 0, 1);
-    gGameState[0].unk03 = func_80124F2C(gGameState[0].unk01);
-    if (gGameState[0].unk01 < 0x2E) {
-        if (gGameState[0].unk01 == 0x2A) {
+    gGameState[0].unk03 = func_80124F2C(gGameState[0].level);
+    if (gGameState[0].level < 0x2E) {
+        if (gGameState[0].level == 0x2A) {
             func_8014F510(D_801E7390[0].unk01);
-        } else if (gGameState[0].unk01 == 0x2B) {
+        } else if (gGameState[0].level == 0x2B) {
             func_8014F510(0xC);
         } else {
             func_8014F510(D_801E7390[gGameState[0].unk03].unk01);
         }
         func_80150EA4(D_801E7390[gGameState[0].unk03].unk00);
     } else {
-        if (gGameState[0].unk01 == 0x2E) {
+        if (gGameState[0].level == 0x2E) {
             func_80179468(D_801EF494);
         }
-        if (gGameState[0].unk01 == 0x2F) {
+        if (gGameState[0].level == 0x2F) {
             func_80179468(D_801EF894);
         }
         func_8014F510(0xB);
     }
-    if (gGameState[0].unk01 == 0x13) {
+    if (gGameState[0].level == 0x13) {
         if (D_80297BEC & 0x200000) {
             D_801E7590 = 1 - D_801E7590;
             func_8014F510(D_801E7590 + 0x10);
@@ -1124,14 +1124,14 @@ void func_8011D88C(s32 level) {
         func_8014F510(0xD);
         func_80150EA4(0x45);
     }
-    func_80150EA4(D_801E6910[gGameState[0].unk01].unk28);
+    func_80150EA4(D_801E6910[gGameState[0].level].unk28);
     func_80142A10();
     func_8011C8F4(level);
     D_801EC7CC = 0;
-    if (gGameState[0].unk01 == 0x2A) {
+    if (gGameState[0].level == 0x2A) {
         func_80177A14(D_801E6910[D_801E7390[gGameState[0].unk03].unk02[0]].unk35);
-    } else if (D_801EC7F0 != 2 || gGameState[0].unk01 == 0x27) {
-        if (gGameState[0].unk00 == 0xF) {
+    } else if (D_801EC7F0 != 2 || gGameState[0].level == 0x27) {
+        if (gGameState[0].mode == 0xF) {
             func_80177A14(0x19);
         } else {
             func_80177A14(D_801E6910[level].unk35);
@@ -1166,12 +1166,12 @@ void func_8011D88C(s32 level) {
  * senses (`== 0 ? 0xFF : 100` and `!= 1 ? 150 : 0xFF`) because ternary arm
  * placement decides which value lands on the fall-through, and the ROM puts a
  * different one there each time. */
-void func_8011DF60(void) {
+void titleScn(void) {
     s32 i;
     s32 line = 1;
     s32 spacing = 25;
 
-    gGameState[0].unk00 = 1;
+    gGameState[0].mode = 1;
     if (D_801E747C == 0) {
         textSetFont(0);
         gGameState[0].unk54 = 0;
@@ -1181,7 +1181,7 @@ void func_8011DF60(void) {
         D_801E7599 = 0;
         func_8011FD80();
         D_8028F9C8.unk100 = &D_801ED3C4;
-        func_8011D88C(7);
+        loadLevel(7);
         D_801ED400.enable = 0;
         func_8014D548();
         for (i = 13; i >= 0; i--) {
@@ -1192,7 +1192,7 @@ void func_8011DF60(void) {
         D_801E7594 = 999;
     }
     if (D_802004E0 >= 26) {
-        func_80155AE4("titlescn");
+        startDrawing("titlescn");
     }
     func_80125040();
     func_8012643C();
@@ -1254,10 +1254,10 @@ void func_8011DF60(void) {
             func_801C0A2C(1, 1);
             while (func_801C0B00(1) != 0) {
             }
-            func_8011CD50(1);
+            freeLevel2(1);
             func_8011FB8C();
-            func_80155A44("titlescn");
-            func_8011FF40(gGameState[0].unk01);
+            stopDrawing("titlescn");
+            stNewLevel(gGameState[0].level);
             break;
         case 1:
             func_8011C810();
@@ -1268,20 +1268,20 @@ void func_8011DF60(void) {
             func_801C0A2C(1, 1);
             while (func_801C0B00(1) != 0) {
             }
-            func_8011CD50(1);
+            freeLevel2(1);
             func_8011F9F4();
-            func_80155A44("titlescn");
-            func_8011FF40(0x2E);
+            stopDrawing("titlescn");
+            stNewLevel(0x2E);
             break;
         case 2:
-            gGameState[0].unk00 = 2;
+            gGameState[0].mode = 2;
             break;
         }
     }
 }
 
 /* The level-select screen (ROM 0x8011E51C..0x8011EAB4, 359 words; the debug
- * sibling of func_8011DF60's title menu above, and built the same way: one
+ * sibling of titleScn's title menu above, and built the same way: one
  * text sprite per visible line via textPrint, handles kept in an s32
  * table, rebuilt only when the selection changes).
  *
@@ -1294,12 +1294,12 @@ void func_8011DF60(void) {
  * clamp the cursor, and on confirm tear the screen down and start the level.
  *
  * Scored with
- *   AS_OPT=-O1 SEGSCORE=1 tools/try_match.sh <extract> func_8011E51C '-O2 -G0'
+ *   AS_OPT=-O1 SEGSCORE=1 tools/try_match.sh <extract> levelSelect '-O2 -G0'
  * (game code; notes/SDK_REGION_MAP.md puts 0x8011C7F0 in the game's own
  * -O1, non-SDK assembler region, so no SDK=1). 359/359.
  *
  * NOTE ON THE OLD NEAR-MISS. notes/nearmiss/func_8011E51C_331of359.c does not
- * hold this function: its body is a copy of func_8011DF60 (it re-scores 4/359
+ * hold this function: its body is a copy of titleScn (it re-scores 4/359
  * today, 238 words). Its "331/359, +6 words, one missing live value" numbers
  * are nonetheless exactly what the first faithful draft of THIS body scores,
  * so the diagnosis survived the bad preservation -- and it was right: the ROM
@@ -1315,7 +1315,7 @@ void func_8011DF60(void) {
  *    `spacing * 2 * line` and `spacing * (line * 2)` all put a different
  *    operand pair on the mult. `(line + line) * spacing` is byte-identical to
  *    the shift. `line`/`spacing` are locals with initialisers for the same
- *    reason as in func_8011DF60: the ROM materialises 1 and 17 into $s2/$s7
+ *    reason as in titleScn: the ROM materialises 1 and 17 into $s2/$s7
  *    (0x8011E5A0/E5A8) rather than folding a constant y.
  *
  * 2. The cursor clamp is ONE statement,
@@ -1377,9 +1377,9 @@ void func_8011DF60(void) {
  * already in $a0, the second reloads); D_801FAA90[..].unk036[2] is Pad190's
  * third "went down" byte (lbu of D_801FAA90+0x38 = 0x801FAAC8 at 0x8011E900); the
  * level record's +0x35 byte is Level.unk35 (0x8011E928); the teardown tail
- * repeats func_8011DF60's sequence including the right-to-left
+ * repeats titleScn's sequence including the right-to-left
  * `r = g = b = 0` chain (sb +2,+1,+0 at 0x8011EA04..EA14). */
-void func_8011E51C(void) {
+void levelSelect(void) {
     s32 i;
     s32 line = 1;
     s32 spacing = 17;
@@ -1390,14 +1390,14 @@ void func_8011E51C(void) {
     memZero(&gSaveSlots[6], sizeof(SaveSlot));    /* 0x8011E56C, a1 = 0x1C */
     gSaveSlots[gSaveSlotIndex].unk11 = 1;                   /* 0x8011E578..E594 */
     if (D_801E747C == 0) {                              /* 0x8011E5A4 */
-        func_80155A44("levelselect");
+        stopDrawing("levelselect");
         func_8014D548();
         for (i = 13; i >= 0; i--) {                     /* 0x8011E5CC, pointer walk down from [13] */
             D_801F7DCC[i] = 0;
         }
         D_801F7DCC[11] = textPrint(0xA0, (line << 1) * spacing, 0xFF, 0xFF, 0xFF, 0xFF,
                                        1.0f, 1.0f, 0, "SELECT LEVEL", 1);   /* 0x8011E624 */
-        func_80155AE4("levelseect");                    /* sic: the ROM's own string */
+        startDrawing("levelseect");                    /* sic: the ROM's own string */
         D_801E75A4 = 999;                               /* forces the first list build */
         D_801F7DC8 = 42;                                /* number of levels */
     }
@@ -1464,16 +1464,16 @@ void func_8011E51C(void) {
         func_801C0A2C(1, 1);
         while (func_801C0B00(1) != 0) {                 /* 0x8011EA28 */
         }
-        func_8011CD50(1);
+        freeLevel2(1);
         func_8011F9F4();
-        func_80155A44("levelselec");                    /* sic */
+        stopDrawing("levelselec");                    /* sic */
         D_801EFD00 = -1;                                /* 0x8011EA68 */
-        func_8011FF40(D_801E75A0);                      /* 0x8011EA6C */
+        stNewLevel(D_801E75A0);                      /* 0x8011EA6C */
     }
 }
 
 
-/* The time-trial screen's state (func_8011EAB8): whether a time was reset
+/* The time-trial screen's state (timeTrial): whether a time was reset
  * and whether the "reset?" prompt is up; its text handles, three to a line;
  * the levels that have a best time to show (48 at most), how many, and the
  * first; the cursor, the cursor the list was last built for, and the stick's
@@ -1489,13 +1489,13 @@ extern s32   D_801E75AC;
 extern s32   D_801E75B0;
 extern s32   D_801E75B4;
 extern char *D_801EAEAC[][3];
-void func_8011CD50(s32 arg0);
+void freeLevel2(s32 arg0);
 
 /* The time-trial screen: the levels with a best time, seven lines at a time
  * around the cursor ("world n", the time as m:ss, the initials), the
  * selected line pulsing; button 2 asks to reset the selected time to its
  * default (D_801E6850) and asks again; button 0 plays the level; button 1
- * backs out. Built like func_8011E51C above it.
+ * backs out. Built like levelSelect above it.
  *
  * What the ROM decided:
  *  - the first line shown is `(cursor - 3 > count - 7) ? count - 7 :
@@ -1523,14 +1523,14 @@ void func_8011CD50(s32 arg0);
  *  - the reset is a struct assignment between two LevelBest arrays (lwl/lwr
  *    and an lh: six bytes at alignment 2); D_801E6850 is `u8[]` in
  *    variables.h and is cast.
- *  - unlike func_8011E51C, a literal 0xFF for the unselected lines' alpha is
+ *  - unlike levelSelect, a literal 0xFF for the unselected lines' alpha is
  *    byte-identical to a local here (there is no register left to hoist it
  *    into), so there is none. `spacing` is a local all the same: with a
  *    literal 18 the products are shifts and adds (934/975 LCS), where the
  *    ROM multiplies by a register.
- * "%d:%02d" is also func_80120D18's; cc1 pools it here, with the first
+ * "%d:%02d" is also eolScn's; cc1 pools it here, with the first
  * function that uses it. */
-void func_8011EAB8(void) {
+void timeTrial(void) {
     char buf[32];
     s32 i;
     s32 j;
@@ -1545,7 +1545,7 @@ void func_8011EAB8(void) {
     func_8012643C();
     gGameState[0].unk54 = 0;
     if (D_801E747C == 0) {
-        func_80155A44("timetrial");
+        stopDrawing("timetrial");
         D_801F7E04 = 0;
         D_801F7E08 = 0;
         func_8014D548();
@@ -1576,7 +1576,7 @@ void func_8011EAB8(void) {
                                               D_801EADF8[13][gGameState[0].unk56], 0);
         }
         textSetFont(0);
-        func_80155AE4("timetrial");
+        startDrawing("timetrial");
     }
     func_80125040();
     D_801E747C++;
@@ -1696,7 +1696,7 @@ void func_8011EAB8(void) {
         }
     }
     if (func_8014D5E0() != 0) {
-        func_80155A44("timetrial");
+        stopDrawing("timetrial");
         D_8028F9C8.unk12C = 0;
         func_8011C810();
         D_801E747C = 0;
@@ -1707,19 +1707,19 @@ void func_8011EAB8(void) {
         func_801C0A2C(1, 1);
         while (func_801C0B00(1) != 0) {
         }
-        func_8011CD50(1);
+        freeLevel2(1);
         if (D_801F7E04 != 0) {
             saveStoreTimes();
             saveStoreChecksums();
         }
         if (D_801E75B4 > 0) {
             func_8011F9F4();
-            func_80155A44("timetrial");
-            gGameState[0].unk00 = 4;
+            stopDrawing("timetrial");
+            gGameState[0].mode = 4;
             D_801EFD00 = -1;
-            func_8011FF40(D_801F7EB4[D_801E75AC]);
+            stNewLevel(D_801F7EB4[D_801E75AC]);
         } else {
-            gGameState[0].unk00 = 1;
+            gGameState[0].mode = 1;
             D_801E58B4 = 1;
             D_801E58A8 = 0;
         }
@@ -1786,7 +1786,7 @@ void func_8011F9F4(void) {
  * to a pointer giv. Two stores give the ROM's `beql` with `sb $zero` in the
  * annulled slot AND the pointer giv, plus the hoisted 1 in $a3.
  *
- * `gGameState[0].unk01 = ...unk13;` sits where the LOAD is in the ROM, not
+ * `gGameState[0].level = ...unk13;` sits where the LOAD is in the ROM, not
  * where the store is (102/118 if moved to the store's position). This
  * CORRECTS the store-order oracle as tools/MATCHING_GUIDE.md states it:
  * stores to DISTINCT FIXED globals have output_dependence 0, because two
@@ -1820,7 +1820,7 @@ void func_8011FB8C(void) {
     }
     gGameState[0].unk04 = 0;
     gGameState[0].unk03 = 0;
-    gGameState[0].unk01 = gSaveSlots[gSaveSlotIndex].unk13;
+    gGameState[0].level = gSaveSlots[gSaveSlotIndex].unk13;
     gGameState[0].unk54 = 0;
     D_801EFD00 = -1;
     D_8028FBD8.unk20 = 0;
@@ -1840,7 +1840,7 @@ void func_8011FB8C(void) {
 
 /* Resets two per-level counters. `__inline`, not static, on the same
  * evidence as func_8011C870: out of line here and open-coded in
- * func_8011FF40 (0x8012022C..0x80120238); written out there the bytes are the
+ * stNewLevel (0x8012022C..0x80120238); written out there the bytes are the
  * same. */
 __inline void func_8011FD64(void) {
     D_8028FBD8.unk20 = 0;
@@ -1852,8 +1852,8 @@ __inline void func_8011FD64(void) {
  * calling the other: both open-code the whole run, and the only difference in
  * the ROM is the trailing `jal func_8014A9FC`.
  *
- * `__inline`, not static: func_8011CD50 and func_8011DF60, above this
- * definition, reach it by `jal`; func_8011FF40 and func_801282BC, below it,
+ * `__inline`, not static: freeLevel2 and titleScn, above this
+ * definition, reach it by `jal`; stNewLevel and func_801282BC, below it,
  * carry the 22 calls open-coded. (Written out in those two the bytes are the
  * same; this file used to write them out in func_801282BC.) */
 __inline void func_8011FD80(void) {
@@ -1915,13 +1915,13 @@ void func_8011FF08(ObjB *node) {
 
 
 /* func_801246AC's timers (the warp lock, the hub exit's repeat delay, the
- * goal's; func_8011FF40 clears the first and the last) and the angle and step of its sparks; D_801E7460 is s16 in
+ * goal's; stNewLevel clears the first and the last) and the angle and step of its sparks; D_801E7460 is s16 in
  * src/code_80165340.c too. */
 extern s16 D_801E7466;
 extern f32 D_801E7624;
 extern f32 D_801E7628;
 
-/* What func_8011FF40 sets up. Meter is src/code_8014A5C0.c's 0x18-byte
+/* What stNewLevel sets up. Meter is src/code_8014A5C0.c's 0x18-byte
  * record (nine of them end exactly at 0x80284E98); the demo cursor pair is
  * src/code_80133E60.c's (`u16 *`: the second is the first plus four bytes at
  * 0x80120190). D_801F1BE4 is stored by address only. */
@@ -1929,7 +1929,7 @@ extern u8     D_801F1BE4[];
 s32  func_80128D34(void);
 
 /* Starts a level: the per-run flags, the subsystem init run, the level's
- * load (func_8011D88C), then the HUD -- the two health sprites, the boss's
+ * load (loadLevel), then the HUD -- the two health sprites, the boss's
  * five-segment hit bar with its colours by boss level or the four test
  * tubes, the lives and card sprites, the nine meters and their three text
  * entries -- and the game mode (4 for a level, 5 for the levels from 0x2E).
@@ -1952,7 +1952,7 @@ s32  func_80128D34(void);
  *    other strings (0x801011B4).
  * func_8011FD80, func_8011C870 and func_8011FD64 are open-coded here; see
  * their comments. */
-void func_8011FF40(s32 level) {
+void stNewLevel(s32 level) {
     s32 i;
 
     if (level == 0x27) {
@@ -1981,7 +1981,7 @@ void func_8011FF40(s32 level) {
     D_802004E0 = 0;
     D_801EC7CC = 0;
     D_801ED680 = 1.2f;
-    func_80155A44("stnewlevel");
+    stopDrawing("stnewlevel");
     textQueueClear();
     func_8011FD80();
     D_801EF480 = D_801E6910[level].unk30;
@@ -1993,7 +1993,7 @@ void func_8011FF40(s32 level) {
     }
     func_8011C870();
     func_8011FD64();
-    func_8011D88C(level);
+    loadLevel(level);
     if (level == 0x2A) {
         for (i = 1; i < 4; i++) {
             if ((D_80297BEC & 0x2000000) ||
@@ -2012,16 +2012,16 @@ void func_8011FF40(s32 level) {
     D_802AAFD8.unk04 = 0;
     func_8014A460(&D_8028F5A0, "health01.bmp", 0x28, 0xD2, 1, 0);
     func_8014A460(&D_8028F618, "health02.bmp", 0x28, 0xD2, 1, 0);
-    D_801EF484 = (gGameState[0].unk01 == 0x18 || gGameState[0].unk01 == 8 || gGameState[0].unk01 == 0x1D ||
-                  gGameState[0].unk01 == 9 || gGameState[0].unk01 == 0x2A);
-    if (gGameState[0].unk01 == 0x28 || gGameState[0].unk01 == 0xD || gGameState[0].unk01 == 0x12 ||
-        gGameState[0].unk01 == 0x17 || gGameState[0].unk01 == 0x1C) {
+    D_801EF484 = (gGameState[0].level == 0x18 || gGameState[0].level == 8 || gGameState[0].level == 0x1D ||
+                  gGameState[0].level == 9 || gGameState[0].level == 0x2A);
+    if (gGameState[0].level == 0x28 || gGameState[0].level == 0xD || gGameState[0].level == 0x12 ||
+        gGameState[0].level == 0x17 || gGameState[0].level == 0x1C) {
         func_8014A460(&D_8028DA40[0], "hitbar2.bmp", 0x78, 0x20, 1, 1);
         func_8014A460(&D_8028DA40[1], "hitbar2.bmp", 0x78, 0x20, 1, 1);
         func_8014A460(&D_8028DA40[2], "hitbar2.bmp", 0x78, 0x20, 1, 1);
         func_8014A460(&D_8028DA40[3], "hitbar2.bmp", 0x78, 0x20, 1, 1);
         func_8014A460(&D_8028DA40[4], "hitbar2.bmp", 0x78, 0x20, 1, 1);
-        switch (gGameState[0].unk01) {
+        switch (gGameState[0].level) {
         case 0xD:
             D_8028DA40[4].unk20 = D_8028DA40[3].unk20 = D_8028DA40[2].unk20 = 0x56;
             D_8028DA40[4].unk21 = D_8028DA40[3].unk21 = D_8028DA40[2].unk21 = 0xA7;
@@ -2083,21 +2083,21 @@ void func_8011FF40(s32 level) {
     D_80284DC0[3].unk14 = textPrint(0xDC, 0xC7, 0xFF, 0xFF, 0xFF, D_80284DC0[3].unk08, 1.0f, 1.0f, 0, "", 0);
     D_80284DC0[0].unk14 = textPrint(0x36, 0x12, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, "", 0);
     D_80290188[4] = 0;
-    if (gGameState[0].unk00 != 0xD) {
-        if (gGameState[0].unk01 < 0x2E) {
-            gGameState[0].unk00 = 4;
+    if (gGameState[0].mode != 0xD) {
+        if (gGameState[0].level < 0x2E) {
+            gGameState[0].mode = 4;
             D_801EC7E0 = 0x2D;
             D_801EC7DE = 0x2D;
         } else {
-            gGameState[0].unk00 = 5;
+            gGameState[0].mode = 5;
             D_801EC7E0 = 0x23;
             D_801EC7DE = 0x23;
         }
     }
-    if (gGameState[0].unk01 == 0x19 || gGameState[0].unk01 == 0x1C) {
+    if (gGameState[0].level == 0x19 || gGameState[0].level == 0x1C) {
         func_801BB554(3, 0x40, 1, 0xDC, 0x96, 0x50, 0, -8, 0x64, -1);
     }
-    if (gGameState[0].unk01 == 0x1E || gGameState[0].unk01 == 0x20) {
+    if (gGameState[0].level == 0x1E || gGameState[0].level == 0x20) {
         func_801BB554(2, 0x40, 5, 0x78, 0x50, 0x3C, -8, -0x1E, 7, -1);
         func_80178A58(0xF6, 0x46, 0x80);
     }
@@ -2159,7 +2159,7 @@ void func_80120A90(void) {
 }
 
 
-/* The end-of-level screen's sliding lines (func_80120D18): seven records,
+/* The end-of-level screen's sliding lines (eolScn): seven records,
  * each a position that eases to a target x from one side (unk1C: 0 from the
  * left, 1 from the right) after a delay, overshoots and settles; unk14 is the
  * sprite it carries, if any, and the lines without one turn a pair of the
@@ -2222,13 +2222,13 @@ s32  func_8012801C(void);
  *    source's record by record, field by field, except that record 6's
  *    delay is written ahead of its sprite (0x801213AC).
  *  - `t` is a float local holding `(s32)(... * 20.0f)`, as in
- *    func_80121FF4 (1188 inline).
+ *    eowScn (1188 inline).
  *  - 2.0f for the last pair of boxes is a stack argument built in a GPR
  *    (lui $s4,0x4000): cc1's doing, the source is 2.0f.
  * Byte-identical: `b` as s32; `r = g = ...` as two statements.
  *
  * randInt: two calls, integer constants. */
-void func_80120D18(void) {
+void eolScn(void) {
     ObjC *bg;
     Slide *s;
     s32 i;
@@ -2334,7 +2334,7 @@ void func_80120D18(void) {
         func_8014E760();
         func_80177A14(0x3B);
         gGameState[0].unk54 &= ~1;
-        func_80155AE4("eolscn");
+        startDrawing("eolscn");
     }
     if (D_801F7F7C > 0) {
         D_801F7F7C--;
@@ -2468,14 +2468,14 @@ void func_80120D18(void) {
         func_8014AAB8(&D_801F9280);
         D_801E746C = 0;
         func_8010F94C();
-        func_8011CAF8();
+        freeScn();
         func_8018E260(D_80290188[1] * 10);
-        func_8011FF40(gGameState[0].unk01);
+        stNewLevel(gGameState[0].level);
     }
 }
 
 void func_80121FCC(void) {
-    func_8011FF40(gGameState[0].unk01);
+    stNewLevel(gGameState[0].level);
 }
 
 
@@ -2487,7 +2487,7 @@ extern ObjC  *D_801F6098;
 extern ObjB   D_801F9370[];
 /* The language screen's own state: its tick counter (1000 once a choice is
  * made), the stick's repeat delay, and the period and divisor of the selected
- * flag's swing. Each is reached only by func_8012860C, fully symbolically. */
+ * flag's swing. Each is reached only by selLang, fully symbolically. */
 extern s32    D_801E7678;
 extern u8     D_801E7674;
 extern f32    D_801E766C;
@@ -2496,7 +2496,7 @@ extern f32    D_801E7670;
 extern u8     D_801EC749;
 void func_8012BEE0(void);
 
-/* What func_80121FF4 (the end-of-world screen) keeps: its tick counter and
+/* What eowScn (the end-of-world screen) keeps: its tick counter and
  * hold-off timer; two (position, speed, bounce count) triples for the
  * headings and the trophy and a hundred of the same for the letters, each as
  * the ROM addresses them (fully symbolic, or three walking pointers); the
@@ -2571,7 +2571,7 @@ void func_80188FD8(LightNode *n);
  * gone, byte-identical.
  *
  * randInt: two calls, integer constants. */
-void func_80121FF4(void) {
+void eowScn(void) {
     s32 i;
     s32 j;
     s32 k;
@@ -2580,7 +2580,7 @@ void func_80121FF4(void) {
 
     D_801E7474++;
     if (D_801E7474 == 1) {
-        func_80155A44("eowscn");
+        stopDrawing("eowscn");
         D_801E75F4 = 0;
         func_8012801C();
         D_801E7604 = 200.0f;
@@ -2632,7 +2632,7 @@ void func_80121FF4(void) {
         D_801EFC92 = 2;
         gGameState[0].unk54 &= ~1;
         func_8014D548();
-        func_80155AE4("eowscn");
+        startDrawing("eowscn");
     }
     func_8012643C();
     if (D_801E7474 >= 0x47 && (D_801E7474 & 1)) {
@@ -2720,8 +2720,8 @@ void func_80121FF4(void) {
     if (func_8014D5E0() != 0) {
         D_801EFC92 = 3;
         func_8010F94C();
-        func_8011CAF8();
-        func_8011FF40(gGameState[0].unk01);
+        freeScn();
+        stNewLevel(gGameState[0].level);
         D_801E7474 = 0;
         D_801E75F4 = 0;
     }
@@ -2730,12 +2730,12 @@ void func_80121FF4(void) {
 /* Byte-for-byte the same body as func_80121FCC above; two distinct entry
  * points onto the same one-line call exist in the ROM. */
 void func_80122D68(void) {
-    func_8011FF40(gGameState[0].unk01);
+    stNewLevel(gGameState[0].level);
 }
 
 /* The error screen: put it up on the first tick, then wait for a press.
  * D_801E7478 is the tick counter, D_801E760E a hold-off timer. */
-void func_80122D90(void) {
+void errorScn(void) {
     textSetFont(1);
     D_801E7478 = D_801E7478 + 1;
     if (D_801E7478 == 1) {
@@ -2745,9 +2745,9 @@ void func_80122D90(void) {
         func_801C0A2C(1, 1);
         while (func_801C0B00(1) != 0) {
         }
-        func_8011CD50(1);
+        freeLevel2(1);
         func_8014D548();
-        func_80155AE4("errorscn");
+        startDrawing("errorscn");
         textPrint(0xA0, 0x3C, 0xFF, 0xFF, 0x9B, 0xFF, 1.0f, 1.0f, 0,
                       gGameState[0].unk14, 1);
         textPrint(0xA0, 0x64, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,
@@ -2760,14 +2760,14 @@ void func_80122D90(void) {
         }
     }
     if (func_8014D5E0() != 0) {
-        gGameState[0].unk00 = 1;
+        gGameState[0].mode = 1;
         D_801E7478 = 0;
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
         gGameState[0].unk0C = 300;
         func_801C0A2C(1, 1);
         while (func_801C0B00(1) != 0) {
         }
-        func_8011CD50(1);
+        freeLevel2(1);
         D_801E760E = 0;
     }
     textSetFont(0);
@@ -2794,7 +2794,7 @@ void func_80122D90(void) {
  * The snap test is `< 10`, not `>= 10`: the ROM's `bnel` runs its annulled
  * `sh $zero` when taken, i.e. when `slti 0xA` is true. And `if (v > 255)` is
  * a statement (slti 0x100 + beql), not a ternary. */
-void func_80122F9C(void) {
+void screenFadeUpdate(void) {
     s32 v;
 
     if (gGameState[0].unk0C != gGameState[0].unk0E) {
@@ -2892,8 +2892,8 @@ void func_801230A8(void) {
         func_801C0A2C(1, 1);
         while (func_801C0B00(1) != 0) {
         }
-        func_8011CD50(1);
-        func_8011CAF8();
+        freeLevel2(1);
+        freeScn();
         D_801E747C = 0;
         func_80132648();
     }
@@ -2915,7 +2915,7 @@ s32  func_80128D34(void);
  * its two sounds), or simply the level's clock, D_80290188[4]. Then the
  * three levels with a frame of their own (8 the hub, 0x2F the ending, 0x2E
  * the hub's cutscene). When the fade is over and a change is pending, the
- * level is timed, freed (func_8011CD50) and the switch on the reason,
+ * level is timed, freed (freeLevel2) and the switch on the reason,
  * gGameState[0].unk11, sets the next level and mode.
  *
  * What the ROM decided:
@@ -2946,14 +2946,14 @@ s32  func_80128D34(void);
  *    0($v1), 0x80123934).
  *
  * randInt: one call, an integer constant. */
-void func_80123514(void) {
-    if (gGameState[0].unk00 < 4 || gGameState[0].unk00 > 5) {
+void levelTransition(void) {
+    if (gGameState[0].mode < 4 || gGameState[0].mode > 5) {
         return;
     }
     if (D_801EC7D2 == 0) {
         if (D_801E7466 != 0) {
             if (--D_801E7466 == 0) {
-                func_80128DF8(gGameState[0].unk11, 1, 1);
+                levelExitRequest(gGameState[0].unk11, 1, 1);
             }
         } else if (D_801E7460 != 0) {
             vecXZCombine(&D_8029F978.unk34, &D_8029F978.unk34, 0.8f, &((Plat *)gGameState[0].unk58)->act.unk34, 0.2f);
@@ -2979,7 +2979,7 @@ void func_80123514(void) {
             }
             if (D_801EC7D2 == 0 && (D_802902D8.unkDC->unk04 == 4 || --D_801E7460 == 0 ||
                                     (D_801FB280[D_80202218].button & 0x8000))) {
-                func_80128DF8(gGameState[0].unk11, 1, 1);
+                levelExitRequest(gGameState[0].unk11, 1, 1);
             }
         } else if (D_801E7620 != 0) {
             if (gGameState[0].unk58 != NULL) {
@@ -2994,18 +2994,18 @@ void func_80123514(void) {
                 func_80178134(0x14E, &D_802902D8.unk34, 100, 0xB4);
             }
             if (D_801E7620 == 0) {
-                func_80128DF8(3, 0, 1);
+                levelExitRequest(3, 0, 1);
             }
         } else if (D_802004E0 > D_801E76D4 * 20) {
             D_80290188[4]++;
         }
     }
-    if (gGameState[0].unk01 == 8) {
+    if (gGameState[0].level == 8) {
         func_80125794();
-    } else if (gGameState[0].unk01 == 0x2F) {
+    } else if (gGameState[0].level == 0x2F) {
         func_80128F74();
         func_80179524();
-    } else if (gGameState[0].unk01 == 0x2E) {
+    } else if (gGameState[0].level == 0x2E) {
         func_80129AFC();
         func_80179524();
     }
@@ -3023,19 +3023,19 @@ void func_80123514(void) {
         func_801C0A2C(1, 1);
         while (func_801C0B00(1) != 0) {
         }
-        func_8011CD50(1);
+        freeLevel2(1);
         switch (gGameState[0].unk11) {
         case 22:
-            gGameState[0].unk02 = gGameState[0].unk01;
-            gGameState[0].unk01 = 0x2F;
-            gGameState[0].unk00 = 8;
+            gGameState[0].unk02 = gGameState[0].level;
+            gGameState[0].level = 0x2F;
+            gGameState[0].mode = 8;
             break;
         case 21:
-            gGameState[0].unk02 = gGameState[0].unk01;
+            gGameState[0].unk02 = gGameState[0].level;
             gGameState[0].unk04 = gGameState[0].unk03;
-            gGameState[0].unk01 = 9;
+            gGameState[0].level = 9;
             gGameState[0].unk03 = 0;
-            gGameState[0].unk00 = 8;
+            gGameState[0].mode = 8;
             break;
         case 16:
         case 17:
@@ -3043,78 +3043,78 @@ void func_80123514(void) {
         case 19:
             D_801EFD00 = -1;
         case 20:
-            gGameState[0].unk02 = gGameState[0].unk01;
-            gGameState[0].unk01 = D_801E7390[gGameState[0].unk03].unk02[gGameState[0].unk11 - 16];
-            gGameState[0].unk00 = 8;
+            gGameState[0].unk02 = gGameState[0].level;
+            gGameState[0].level = D_801E7390[gGameState[0].unk03].unk02[gGameState[0].unk11 - 16];
+            gGameState[0].mode = 8;
             break;
         case 24:
-            gGameState[0].unk00 = 8;
+            gGameState[0].mode = 8;
             break;
         case 15:
             D_801E747C = 0;
             D_802004E0 = 0;
-            gGameState[0].unk00 = 1;
+            gGameState[0].mode = 1;
             break;
         case 14:
-            if (gGameState[0].unk01 == 0x2E) {
-                gGameState[0].unk00 = 8;
-                gGameState[0].unk02 = gGameState[0].unk01;
-                gGameState[0].unk01 = 0;
+            if (gGameState[0].level == 0x2E) {
+                gGameState[0].mode = 8;
+                gGameState[0].unk02 = gGameState[0].level;
+                gGameState[0].level = 0;
                 gGameState[0].unk04 = gGameState[0].unk03;
                 gGameState[0].unk03 = 0;
             }
             break;
         case 1:
             D_801EFD00 = -1;
-            gGameState[0].unk00 = 7;
-            gGameState[0].unk02 = gGameState[0].unk01;
-            gGameState[0].unk01++;
+            gGameState[0].mode = 7;
+            gGameState[0].unk02 = gGameState[0].level;
+            gGameState[0].level++;
             break;
         case 2:
-            if (gGameState[0].unk01 == 0x26) {
+            if (gGameState[0].level == 0x26) {
                 D_801EC7F0 = 2;
             }
             D_801EFD00 = -1;
-            gGameState[0].unk00 = 8;
-            gGameState[0].unk02 = gGameState[0].unk01;
-            gGameState[0].unk01++;
+            gGameState[0].mode = 8;
+            gGameState[0].unk02 = gGameState[0].level;
+            gGameState[0].level++;
             break;
         case 3:
-            if (((gSaveSlots[gSaveSlotIndex].unk04 >> D_801E6910[gGameState[0].unk01].unk2C) & 1) == 0) {
+            if (((gSaveSlots[gSaveSlotIndex].unk04 >> D_801E6910[gGameState[0].level].unk2C) & 1) == 0) {
                 gSaveSlots[gSaveSlotIndex].unk12++;
             }
             gGameState[0].unk05[gGameState[0].unk03] = 1;
             D_801EFD00 = -1;
-            gGameState[0].unk02 = gGameState[0].unk01;
+            gGameState[0].unk02 = gGameState[0].level;
             gGameState[0].unk04 = gGameState[0].unk03;
             if (func_80128D34() != 0) {
-                gGameState[0].unk01 = 0x2A;
+                gGameState[0].level = 0x2A;
             } else {
                 if (D_80297BEC & 0x1000000) {
-                    gGameState[0].unk01 = 7;
+                    gGameState[0].level = 7;
                 } else {
-                    gGameState[0].unk01 = gSaveSlots[gSaveSlotIndex].unk13;
+                    gGameState[0].level = gSaveSlots[gSaveSlotIndex].unk13;
                 }
                 gGameState[0].unk03 = 0;
             }
-            gGameState[0].unk00 = 9;
+            gGameState[0].mode = 9;
             break;
         case 4:
             D_801EFD00 = -1;
-            gGameState[0].unk00 = 7;
-            gGameState[0].unk02 = gGameState[0].unk01;
-            gGameState[0].unk01 = D_801E7390[gGameState[0].unk03].unk02[4];
+            gGameState[0].mode = 7;
+            gGameState[0].unk02 = gGameState[0].level;
+            gGameState[0].level = D_801E7390[gGameState[0].unk03].unk02[4];
             break;
         case 5:
             D_801EFD00 = -1;
-            gGameState[0].unk00 = 7;
-            gGameState[0].unk02 = gGameState[0].unk01;
-            gGameState[0].unk01 = 0x2A;
+            gGameState[0].mode = 7;
+            gGameState[0].unk02 = gGameState[0].level;
+            gGameState[0].level = 0x2A;
             break;
         case 12:
-            gGameState[0].unk00 = 8;
-            gGameState[0].unk02 = gGameState[0].unk01;
-            gGameState[0].unk01 = 8;
+            gGameState[0].mode = 8;
+            gGameState[0].unk02 = gGameState[0].level;
+            gGameState[0].level = 8;
             gGameState[0].unk04 = 0;
             if (gSaveSlots[gSaveSlotIndex].unk12 == 0) {
                 gSaveSlots[gSaveSlotIndex].unk12 = 1;
@@ -3127,7 +3127,7 @@ void func_80123514(void) {
             }
             break;
         case 13:
-            if (gGameState[0].unk01 == 0x2A) {
+            if (gGameState[0].level == 0x2A) {
                 if (D_8029F978.unk2C != &D_802902D8) {
                     if (D_801EFCFC == 0) {
                         D_801EFD00 = 0x2A;
@@ -3137,26 +3137,26 @@ void func_80123514(void) {
                     D_801EFD00 = -1;
                 }
             }
-            gGameState[0].unk00 = 8;
+            gGameState[0].mode = 8;
             D_80299398 = 0;
-            gGameState[0].unk02 = gGameState[0].unk01;
+            gGameState[0].unk02 = gGameState[0].level;
             if (D_80297BEC & 0x1000000) {
-                gGameState[0].unk01 = 7;
+                gGameState[0].level = 7;
             } else {
-                gGameState[0].unk01 = gSaveSlots[gSaveSlotIndex].unk13;
+                gGameState[0].level = gSaveSlots[gSaveSlotIndex].unk13;
             }
             gGameState[0].unk04 = gGameState[0].unk03;
             gGameState[0].unk03 = 0;
             func_8012801C();
             if (D_801E589C != 0) {
-                gGameState[0].unk00 = 1;
+                gGameState[0].mode = 1;
             }
             break;
         case 6:
-            gGameState[0].unk00 = 10;
-            gGameState[0].unk02 = gGameState[0].unk01;
+            gGameState[0].mode = 10;
+            gGameState[0].unk02 = gGameState[0].level;
             gGameState[0].unk04 = gGameState[0].unk03;
-            gGameState[0].unk01 = 0x2A;
+            gGameState[0].level = 0x2A;
             gGameState[0].unk03 = 1;
             if (D_8029F978.unk2C != &D_802902D8 && D_801EFCFC == 0) {
                 D_801EFCD8 = D_8029F978.unk34;
@@ -3166,10 +3166,10 @@ void func_80123514(void) {
             }
             break;
         case 7:
-            gGameState[0].unk00 = 10;
-            gGameState[0].unk02 = gGameState[0].unk01;
+            gGameState[0].mode = 10;
+            gGameState[0].unk02 = gGameState[0].level;
             gGameState[0].unk04 = gGameState[0].unk03;
-            gGameState[0].unk01 = 0x2A;
+            gGameState[0].level = 0x2A;
             gGameState[0].unk03 = 2;
             if (D_8029F978.unk2C != &D_802902D8 && D_801EFCFC == 0) {
                 D_801EFCD8 = D_8029F978.unk34;
@@ -3179,10 +3179,10 @@ void func_80123514(void) {
             }
             break;
         case 8:
-            gGameState[0].unk00 = 10;
-            gGameState[0].unk02 = gGameState[0].unk01;
+            gGameState[0].mode = 10;
+            gGameState[0].unk02 = gGameState[0].level;
             gGameState[0].unk04 = gGameState[0].unk03;
-            gGameState[0].unk01 = 0x2A;
+            gGameState[0].level = 0x2A;
             gGameState[0].unk03 = 3;
             if (D_8029F978.unk2C != &D_802902D8 && D_801EFCFC == 0) {
                 D_801EFCD8 = D_8029F978.unk34;
@@ -3192,10 +3192,10 @@ void func_80123514(void) {
             }
             break;
         case 9:
-            gGameState[0].unk00 = 10;
-            gGameState[0].unk02 = gGameState[0].unk01;
+            gGameState[0].mode = 10;
+            gGameState[0].unk02 = gGameState[0].level;
             gGameState[0].unk04 = gGameState[0].unk03;
-            gGameState[0].unk01 = 0x2A;
+            gGameState[0].level = 0x2A;
             gGameState[0].unk03 = 4;
             if (D_8029F978.unk2C != &D_802902D8 && D_801EFCFC == 0) {
                 D_801EFCD8 = D_8029F978.unk34;
@@ -3205,10 +3205,10 @@ void func_80123514(void) {
             }
             break;
         case 10:
-            gGameState[0].unk00 = 10;
-            gGameState[0].unk02 = gGameState[0].unk01;
+            gGameState[0].mode = 10;
+            gGameState[0].unk02 = gGameState[0].level;
             gGameState[0].unk04 = gGameState[0].unk03;
-            gGameState[0].unk01 = 0x2A;
+            gGameState[0].level = 0x2A;
             gGameState[0].unk03 = 5;
             if (D_8029F978.unk2C != &D_802902D8 && D_801EFCFC == 0) {
                 D_801EFCD8 = D_8029F978.unk34;
@@ -3218,10 +3218,10 @@ void func_80123514(void) {
             }
             break;
         case 11:
-            gGameState[0].unk00 = 10;
-            gGameState[0].unk02 = gGameState[0].unk01;
+            gGameState[0].mode = 10;
+            gGameState[0].unk02 = gGameState[0].level;
             gGameState[0].unk04 = gGameState[0].unk03;
-            gGameState[0].unk01 = 0x2A;
+            gGameState[0].level = 0x2A;
             gGameState[0].unk03 = 6;
             if (D_8029F978.unk2C != &D_802902D8 && D_801EFCFC == 0) {
                 D_801EFCD8 = D_8029F978.unk34;
@@ -3231,14 +3231,14 @@ void func_80123514(void) {
             }
             break;
         }
-        if (gGameState[0].unk01 >= 0x2C && gGameState[0].unk01 <= 0x2D) {
-            gGameState[0].unk00 = 1;
+        if (gGameState[0].level >= 0x2C && gGameState[0].level <= 0x2D) {
+            gGameState[0].mode = 1;
             D_801E58B4 = 1;
             D_801E58B8 = 0;
             D_801EC748 = 0;
         }
-        if (gGameState[0].unk01 == 0x2B) {
-            gGameState[0].unk00 = 0xE;
+        if (gGameState[0].level == 0x2B) {
+            gGameState[0].mode = 0xE;
             D_802004E0 = 0;
         }
         if (gSaveSlots[gSaveSlotIndex].unk11 == 2 && gGameState[0].unk11 != 0xF && gGameState[0].unk11 != 0x18) {
@@ -3247,7 +3247,7 @@ void func_80123514(void) {
             if ((gGameState[0].unk54 & 2) &&
                 D_801F94CC < D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].score) {
                 D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].score = D_801F94CC;
-                gGameState[0].unk00 = 1;
+                gGameState[0].mode = 1;
                 D_801E58B4 = 5;
                 D_801E58A8 = 0;
                 D_802004E0 = 0;
@@ -3255,8 +3255,8 @@ void func_80123514(void) {
                 func_80177A14(0x19);
             } else {
                 func_8011FD80();
-                gGameState[0].unk00 = 0xF;
-                func_8011D88C(1);
+                gGameState[0].mode = 0xF;
+                loadLevel(1);
             }
         }
     }
@@ -3299,11 +3299,11 @@ void func_801246AC(Plat *o) {
     Vec3f sp28;
     Vec3f *pos;
 
-    if (gGameState[0].unk00 != 4) {
+    if (gGameState[0].mode != 4) {
         return;
     }
     if (D_802004E0 & 1) {
-        if (o->unk18 == 1 || o->unk18 == 3 || gGameState[0].unk01 == 9) {
+        if (o->unk18 == 1 || o->unk18 == 3 || gGameState[0].level == 9) {
             sp18.x = 2.0f;
             sp18.y = 12.0f;
             sp18.z = 0.0f;
@@ -3318,15 +3318,15 @@ void func_801246AC(Plat *o) {
             func_801BB5C4(&sp28, &sp18, 1.0f);
         }
     }
-    if (D_801EFCFC == 0 && gGameState[0].unk03 == 0 && gGameState[0].unk01 != 8 && gGameState[0].unk01 != 9 &&
+    if (D_801EFCFC == 0 && gGameState[0].unk03 == 0 && gGameState[0].level != 8 && gGameState[0].level != 9 &&
         gSaveSlots[gSaveSlotIndex].unk12 != gSaveSlots[gSaveSlotIndex].unk13 && o->unk18 != 0xC && o->unk18 != 0x15 &&
         gGameState[0].unk05[o->unk18 - 5] == 0) {
         return;
     }
     if (o->unk18 == 0xC || o->unk18 == 0x15 || o->unk18 == 6 || o->unk18 == 8 || o->unk18 == 7 ||
         o->unk18 == 9 || o->unk18 == 10 || o->unk18 == 11 ||
-        (o->unk18 == 0xD && gGameState[0].unk01 != 9) || gGameState[0].unk01 == 0x2A ||
-        gGameState[0].unk01 == 0xE || gGameState[0].unk01 == 0xC || gGameState[0].unk01 == 0xF) {
+        (o->unk18 == 0xD && gGameState[0].level != 9) || gGameState[0].level == 0x2A ||
+        gGameState[0].level == 0xE || gGameState[0].level == 0xC || gGameState[0].level == 0xF) {
         pos = &D_802902D8.unk34;
     } else {
         pos = &D_8029F978.unk34;
@@ -3349,28 +3349,28 @@ void func_801246AC(Plat *o) {
                 gGameState[0].unk58 = o;
             }
         }
-    } else if (gGameState[0].unk01 == 0x2A || gGameState[0].unk01 == 8 || o->unk18 == 0xC || o->unk18 == 6 ||
+    } else if (gGameState[0].level == 0x2A || gGameState[0].level == 8 || o->unk18 == 0xC || o->unk18 == 6 ||
                o->unk18 == 7 || o->unk18 == 8 || o->unk18 == 9 || o->unk18 == 10 || o->unk18 == 11 ||
-               gGameState[0].unk01 == 0xC || gGameState[0].unk01 == 0xF) {
+               gGameState[0].level == 0xC || gGameState[0].level == 0xF) {
         if ((gGameState[0].unk54 & 1) == 0 && vec3Dist(pos, &o->act.unk34) < o->act.unk30) {
-            if (gGameState[0].unk01 == 0xC || gGameState[0].unk01 == 0xF) {
+            if (gGameState[0].level == 0xC || gGameState[0].level == 0xF) {
                 if (D_801E7466 == 0) {
                     D_801E7466 = 50;
                     func_80177A14(gGameState[0].unk03 * 4 + 0x20 + randInt(2));
                     gGameState[0].unk11 = o->unk18;
                 }
             } else {
-                func_80128DF8(o->unk18, 1, 1);
+                levelExitRequest(o->unk18, 1, 1);
             }
         }
     } else if (D_801E7460 == 0 && (gGameState[0].unk54 & 1) == 0 &&
                vec3Dist(pos, &o->act.unk34) < o->act.unk30) {
-        if (o->unk18 == 0x15 || gGameState[0].unk01 == 0x2A || gGameState[0].unk01 == 0xE ||
+        if (o->unk18 == 0x15 || gGameState[0].level == 0x2A || gGameState[0].level == 0xE ||
             (o->unk18 == 0xD && (gSaveSlots[gSaveSlotIndex].unk13 == gSaveSlots[gSaveSlotIndex].unk12 || D_801EFCFC != 0)) ||
             (o->unk18 != 0xD && (func_8015C4C8() != 0 || D_8029F978.unk2C == &D_802902D8))) {
-            if ((o->unk18 == 1 || gGameState[0].unk01 == 9) && gGameState[0].unk01 != 0x26 &&
-                gGameState[0].unk01 != 0xC && gGameState[0].unk01 != 0xF) {
-                if (gGameState[0].unk01 != 9 || func_8015C4C8() != 0 || D_8029F978.unk2C == &D_802902D8) {
+            if ((o->unk18 == 1 || gGameState[0].level == 9) && gGameState[0].level != 0x26 &&
+                gGameState[0].level != 0xC && gGameState[0].level != 0xF) {
+                if (gGameState[0].level != 9 || func_8015C4C8() != 0 || D_8029F978.unk2C == &D_802902D8) {
                     func_80178134(randInt(4) + 0x10D, &D_802902D8.unk34, 100, 0x80);
                     D_801E7460 = 10000;
                     func_8018D39C(4);
@@ -3383,7 +3383,7 @@ void func_801246AC(Plat *o) {
                     gGameState[0].unk11 = o->unk18;
                 }
             } else {
-                func_80128DF8(o->unk18, 1, 1);
+                levelExitRequest(o->unk18, 1, 1);
             }
         }
     }
@@ -3466,21 +3466,21 @@ s32 func_80124F2C(s8 level) {
  * The tests cannot be one `||` or `&&` chain either: fold's
  * build_range_check merges the adjacent constants 1, 2 and 3 into
  * `(unsigned)(x - 1) <= 2`, and the ROM has three separate `beq`. */
-s32 func_80124FF8(void) {
+s32 gameModeHasWorld(void) {
     s32 ret;
 
-    if (gGameState[0].unk00 == 1) {
+    if (gGameState[0].mode == 1) {
         ret = 0;
-    } else if (gGameState[0].unk00 == 2) {
+    } else if (gGameState[0].mode == 2) {
         ret = 0;
-    } else if (gGameState[0].unk00 == 3) {
+    } else if (gGameState[0].mode == 3) {
         ret = 0;
-    } else if (gGameState[0].unk00 == 7) {
+    } else if (gGameState[0].mode == 7) {
         ret = 0;
-    } else if (gGameState[0].unk00 == 11) {
+    } else if (gGameState[0].mode == 11) {
         ret = 0;
     } else {
-        ret = gGameState[0].unk00 != 13;
+        ret = gGameState[0].mode != 13;
     }
     return ret;
 }
@@ -3539,7 +3539,7 @@ void func_80125294(void) {
     Bullet *node;
     f32 v;
 
-    if (gGameState[0].unk01 == 40) {
+    if (gGameState[0].level == 40) {
         if (D_801E7470 == 1) {
             func_8010F94C();
             D_801EC7D2 = 0;
@@ -3611,9 +3611,9 @@ void func_80125294(void) {
         func_801C0A2C(1, 1);
         while (func_801C0B00(1) != 0) {
         }
-        func_8011CD50(1);
-        func_8011CAF8();
-        gGameState[0].unk00 = 1;
+        freeLevel2(1);
+        freeScn();
+        gGameState[0].mode = 1;
     }
 }
 
@@ -3707,7 +3707,7 @@ void func_80125794(void) {
                     p->unk1C = 0.0f;
                     p->act.unk58.x = p->act.unk58.y = p->act.unk58.z = 0.0f;
                     if (i == 7) {
-                        func_80128DF8(0x16, 1, 1);
+                        levelExitRequest(0x16, 1, 1);
                         return;
                     }
                 } else if (p->act.unk34.z < 925.0f) {
@@ -3935,7 +3935,7 @@ u8    func_801BB710(void);
  *    function ever touches (they go if either the platform walk or the A
  *    button's switch is taken out), and the ROM's locals are 40 in all with
  *    buf lowest, at 0x30. Sizes 17 to 24 are one frame; 24 is a CHOICE.
- * Byte-identical: `(u8)gGameState[0].unk01 >= 8` for the level test (the ROM
+ * Byte-identical: `(u8)gGameState[0].level >= 8` for the level test (the ROM
  * reads it lbu/sltiu there, 0x80126894; `> 7` alone is lb/slti, 1782);
  * `alpha` as an s32. */
 void func_8012643C(void) {
@@ -3982,10 +3982,10 @@ void func_8012643C(void) {
         D_801F8460 = 1;
         D_801F845C[0] = 0;
         if (gSaveSlots[gSaveSlotIndex].unk11 == 2 ||
-            (gGameState[0].unk01 != 13 && gGameState[0].unk01 != 18 && gGameState[0].unk01 != 23 &&
-             gGameState[0].unk01 != 28 && gGameState[0].unk01 != 33 && gGameState[0].unk12 == 0 &&
-             gGameState[0].unk01 != 14 && gGameState[0].unk01 != 19 && gGameState[0].unk01 != 24 &&
-             gGameState[0].unk01 != 29 && gGameState[0].unk01 != 34 && gGameState[0].unk01 != 41 &&
+            (gGameState[0].level != 13 && gGameState[0].level != 18 && gGameState[0].level != 23 &&
+             gGameState[0].level != 28 && gGameState[0].level != 33 && gGameState[0].unk12 == 0 &&
+             gGameState[0].level != 14 && gGameState[0].level != 19 && gGameState[0].level != 24 &&
+             gGameState[0].level != 29 && gGameState[0].level != 34 && gGameState[0].level != 41 &&
              (D_802902D8.unkD8->unk188 != 0 || D_8029F978.unk2C == &D_802902D8) &&
              D_8028FBD8.unk1E == 0 && D_8029F468.unk00 == 0 &&
              (D_801EFCFC != 0 || D_8029F978.unkD8->unk188 != 0 ||
@@ -3995,7 +3995,7 @@ void func_8012643C(void) {
         } else {
             D_801F8458[0] = 0;
         }
-        if (D_801E589C == 0 && (gGameState[0].unk01 < 0 || gGameState[0].unk01 >= 8)) {
+        if (D_801E589C == 0 && (gGameState[0].level < 0 || gGameState[0].level >= 8)) {
             D_801F8458[1] = 1;
             D_801F845C[D_801F8460++] = 2;
         } else {
@@ -4040,7 +4040,7 @@ void func_8012643C(void) {
         D_801F8450 = 0;
         D_801F8454 = D_8028FBD8.unk508;
     }
-    if (D_801E765C > 6 && D_801E765C < 1000 && func_80128F0C() == 0 && gGameState[0].unk01 != 40 &&
+    if (D_801E765C > 6 && D_801E765C < 1000 && func_80128F0C() == 0 && gGameState[0].level != 40 &&
         func_801BB710() != 0) {
         D_801E765C = 1000;
         if (D_801E7650 != NULL) {
@@ -4185,7 +4185,7 @@ void func_8012643C(void) {
                         D_801E765C = 1000;
                         D_80290188[2] = D_801E7500[gSaveSlots[gSaveSlotIndex].unk11].unk00;
                         D_80290188[3] = 3;
-                        func_80128DF8(0x18, 1, 0);
+                        levelExitRequest(0x18, 1, 0);
                         D_80299398 = 0;
                         D_80290188[0] = 0;
                         D_801E7667 = 0;
@@ -4217,7 +4217,7 @@ void func_8012643C(void) {
             if (D_801E7667 != 0) {
                 if (D_801E7667 == 1) {
                     D_801E765C = 1000;
-                    func_80128DF8(0xD, 1, 0);
+                    levelExitRequest(0xD, 1, 0);
                     D_80290188[3] = 3;
                     D_801E7667 = 0;
                 } else {
@@ -4239,7 +4239,7 @@ void func_8012643C(void) {
             if (D_801E7667 != 0) {
                 if (D_801E7667 == 1) {
                     D_801E765C = 1000;
-                    func_80128DF8(0xF, 1, 0);
+                    levelExitRequest(0xF, 1, 0);
                     D_801E765C = 0;
                     D_801EC7D3 = 0;
                     D_801EC7D2 = 0;
@@ -4427,12 +4427,12 @@ void func_801282BC(void) {
         D_802004E0 = 0;
         func_8011FD80();
         D_8028F9C8.unk100 = &D_801ED3C4;
-        func_8011D88C(1);
+        loadLevel(1);
         D_801ED400.enable = 0;
         func_8014D548();
     }
     if (D_802004E0 >= 0x1A) {
-        func_80155AE4("u3dtg");
+        startDrawing("u3dtg");
     }
     func_80125040();
     if (D_801E747C == 0) {
@@ -4501,14 +4501,14 @@ void func_801282BC(void) {
  *    reusing `i` puts it in $s2 (451/458).
  *  - the frame's 0x18 untouched bytes at 0x30($sp) are cc1's own temporaries;
  *    they are there without any declaration. */
-void func_8012860C(void) {
+void selLang(void) {
     s32 i;
     s32 j;
     Actor *a;
 
     if (D_80000300 != 0) {
         gGameState[0].unk56 = 0;
-        gGameState[0].unk00 = 1;
+        gGameState[0].mode = 1;
         D_80201004 = 0;
         D_802004E0 = 0;
         func_8012BEE0();
@@ -4517,7 +4517,7 @@ void func_8012860C(void) {
     if (D_802004E0 == 0) {
         D_801E7678 = 0;
         gGameState[0].unk56 = 0;
-        func_80155A44("sellang");
+        stopDrawing("sellang");
         func_8014F510(0);
         func_8014F510(2);
         func_8014E760();
@@ -4543,7 +4543,7 @@ void func_8012860C(void) {
         D_801ED400.r = 0;
         D_801ED400.g = 0;
         D_801ED400.b = 0;
-        func_80155AE4("sellang");
+        startDrawing("sellang");
         func_801C066C(1, 22000);
     }
     func_8014ED2C();
@@ -4616,9 +4616,9 @@ void func_8012860C(void) {
             func_8014AAB8(&D_801F9370[i]);
         }
         func_8010F94C();
-        func_8011CAF8();
+        freeScn();
         jfree(&D_801F6098);
-        gGameState[0].unk00 = 1;
+        gGameState[0].mode = 1;
         D_80201004 = 0;
         D_802004E0 = 0;
         func_8012BEE0();
@@ -4659,7 +4659,7 @@ s32 func_80128D34(void) {
  * identical two-word tails, so the if/else with a store per arm is right and
  * a ternary is not needed. `|= 2` and `|= 3` are indistinguishable here,
  * since combine folds (x|1)|2 to ori x,3. */
-void func_80128DF8(s32 arg0, s32 arg1, s32 arg2) {
+void levelExitRequest(s32 arg0, s32 arg1, s32 arg2) {
     if ((gGameState[0].unk54 & 1) == 0 || arg0 == 15) {
         gGameState[0].unk54 |= 1;
         if (arg2 != 0) {
@@ -4694,8 +4694,8 @@ void func_80128DF8(s32 arg0, s32 arg1, s32 arg2) {
 s32 func_80128F0C(void) {
     s32 ret = 0;
 
-    if (gGameState[0].unk01 == 0xE || gGameState[0].unk01 == 0x13 || gGameState[0].unk01 == 0x18 ||
-        gGameState[0].unk01 == 0x1D || gGameState[0].unk01 == 0x22 || gGameState[0].unk01 == 0x29) {
+    if (gGameState[0].level == 0xE || gGameState[0].level == 0x13 || gGameState[0].level == 0x18 ||
+        gGameState[0].level == 0x1D || gGameState[0].level == 0x22 || gGameState[0].level == 0x29) {
         ret = 1;
     }
     return ret;
@@ -5114,8 +5114,8 @@ u8 *D_801E7528 = D_801E7480;
 s32 D_801E752C = 0;
 
 /* The game's state record, read by some thirty files (include/structs.h's
- * Unk801E7530): mode 1 at start. */
-Unk801E7530 gGameState[1] = {
+ * GameState): mode 1 at start. */
+GameState gGameState[1] = {
     { 1, -1, -1, 0, 0, { 0, 0, 0, 0, 0, 0, 0 }, 0, 0, 0, 0, 0,
       "",
       0, 0, 0, 0, 0, 0 },

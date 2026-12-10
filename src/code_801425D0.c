@@ -402,7 +402,7 @@ void func_80142A10(void) {
     p = &D_802902D8;
     p->unk00 = 0;
     p->unk28 |= 4;
-    type = gGameState[0].unk01;
+    type = gGameState[0].level;
     if (type == 0x28) {
         loadModel(p, "robot.ndo");
         if (p->unkC8 != NULL) {
@@ -724,7 +724,7 @@ void func_801431AC(void) {
     if (D_80289310 != 0) {
         func_8014BE1C(sp);
     }
-    if (gGameState[0].unk00 >= 4 && gGameState[0].unk00 <= 5) {
+    if (gGameState[0].mode >= 4 && gGameState[0].mode <= 5) {
         func_801A8794();
         D_801EC7E4 = 1;
         for (q = D_80269F70.sentinel.unk10; q != &D_80269F70.sentinel; q = q->unk10) {

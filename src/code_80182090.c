@@ -352,7 +352,7 @@ void func_80182090(s32 arg0) {
     op = *(u16 *)p;
     while (op != 0x7D00) {
         p += 2;
-        if (gGameState[0].unk00 == 0xD) {
+        if (gGameState[0].mode == 0xD) {
             break;
         }
         if (!func_801835F4(op, &p) && !func_80183340(op, &p) && !func_80184814(op, &p) &&
@@ -482,7 +482,7 @@ void func_80182090(s32 arg0) {
     }
 
     jfree(&sp3C);
-    if (gGameState[0].unk00 == 0xD) {
+    if (gGameState[0].mode == 0xD) {
         return;
     }
 
@@ -838,7 +838,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
 
     if (arg0 == 0xBD) {
         func_801831FC(sp28, pp, 6);
-        if (gGameState[0].unk00 != 0xF) {
+        if (gGameState[0].mode != 0xF) {
             func_80178A58(sp28[0], sp28[1], sp28[2]);
         }
         return 1;
@@ -847,7 +847,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         func_801831FC(sp28, pp, 0x10);
         func_801831FC(&sp38, pp, 0xC);
         func_801831FC(&sp48, pp, 4);
-        if (gGameState[0].unk00 != 0xF) {
+        if (gGameState[0].mode != 0xF) {
             func_80178B6C(sp28[0], sp28[1], &sp38, sp28[2], sp28[3], sp28[4], sp28[5], sp28[6], sp28[7], sp48);
         }
         return 1;
@@ -909,10 +909,10 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
     }
     if (arg0 == 2) {
         func_801831FC(sp28, pp, 2);
-        if (D_801EFD00 != gGameState[0].unk01) {
+        if (D_801EFD00 != gGameState[0].level) {
             if (sp28[0] != 2 || gSaveSlots[gSaveSlotIndex].unk12 == gSaveSlots[gSaveSlotIndex].unk13) {
                 func_801831FC(&D_801EFCCC, pp, 0xC);
-                if (sp28[0] == 3 || (D_801EFD00 != -1 && D_801EFD00 != gGameState[0].unk01)) {
+                if (sp28[0] == 3 || (D_801EFD00 != -1 && D_801EFD00 != gGameState[0].level)) {
                     D_801EFCFC = 2;
                 } else {
                     D_801EFCFC = sp28[0];
@@ -922,7 +922,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
                 D_8029F978.unk2C = NULL;
             }
         }
-        if (gGameState[0].unk01 == 0x2A && D_801EFCFC == 0) {
+        if (gGameState[0].level == 0x2A && D_801EFCFC == 0) {
             D_801EFCF8 = 1;
         }
         return 1;
@@ -987,7 +987,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         if (arg0 == 0xBC) {
             act->unk20 = 0x3F;
             func_80183240(act, sp58, sp48, sp4C, sp50, 4);
-            if (gGameState[0].unk01 < 0x2E && gGameState[0].unk01 != 0x12) {
+            if (gGameState[0].level < 0x2E && gGameState[0].level != 0x12) {
                 func_80133998(act, 0, 1, 0, 1.0f);
             } else {
                 func_80133998(act, 0, 0, 0, 1.0f);
@@ -1068,10 +1068,10 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         func_801831FC(&bd->unk62, pp, 2);
         func_801831FC(&bd->unk64, pp, 2);
         func_801831FC(sp28, pp, 2);
-        if (gGameState[0].unk01 >= 0 && gGameState[0].unk01 < 8) {
-            bd->unk6C = D_801ED40C[gGameState[0].unk01][0];
-            bd->unk6D = D_801ED40C[gGameState[0].unk01][1];
-            bd->unk6E = D_801ED40C[gGameState[0].unk01][2];
+        if (gGameState[0].level >= 0 && gGameState[0].level < 8) {
+            bd->unk6C = D_801ED40C[gGameState[0].level][0];
+            bd->unk6D = D_801ED40C[gGameState[0].level][1];
+            bd->unk6E = D_801ED40C[gGameState[0].level][2];
             bd->unk6F = 0xFF;
         } else {
             bd->unk6C = 0xFF;
@@ -1813,7 +1813,7 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
  *  - D_80297C10 is used as the plain s16 scalar it is (see its declaration:
  *    the ROM's ++ needs the variable itself as the lvalue, not a cast deref).
  *  - The level and the byte at 0x801E7534 are read as members of the
- *    game-state record, gGameState[0].unk01 / .unk04. The lb of the level
+ *    game-state record, gGameState[0].level / .unk04. The lb of the level
  *    has to stay BELOW "sw $zero,4($v0)" (arg2->unk54->unk04.x = 0): sched.c's
  *    true_dependence exempts a plain fixed-address load from a varying
  *    struct store, so a bare `s8` scalar is hoisted over it; a member is
@@ -2061,7 +2061,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
             arg2->unk54->unk18 = 1.0f;
         }
         if (++D_80297C10 == 1) {
-            if ((u8)gGameState[0].unk01 < 8) {
+            if ((u8)gGameState[0].level < 8) {
                 idx = gGameState[0].unk04 - 1;
                 switch (idx) {
                 case 0:
@@ -2109,7 +2109,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
              * four insns form a dependence chain and sched1 cannot reorder them. */
             D_8028FBD8.unk508 = arg2;
             arg2->unk54->unk04.x = 0.0f;
-            if (gGameState[0].unk01 == 0x29) {
+            if (gGameState[0].level == 0x29) {
                 arg2->unk54->unk04.y = 0.0f;
             } else {
                 arg2->unk54->unk04.y = 195.0f;

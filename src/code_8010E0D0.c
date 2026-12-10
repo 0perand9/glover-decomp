@@ -9,7 +9,7 @@
  *
  * ALL 24 FUNCTIONS ARE C. It is the front end: the two "fade" sprites that
  * slide across the screen between states (func_8010E2F4..func_8010E6AC), the
- * boot logo screens (func_8010E86C), the teardown (func_8010EBE8), the
+ * boot logo screens (func_8010E86C), the teardown (killTitle), the
  * foreground actors that swing in and out (func_8010EEF8..func_8010F94C), and
  * the menu state machine with its handler table (func_8010F9C0..end).
  *
@@ -112,7 +112,7 @@
 /* Only the link of src/code_8014A5C0.c's 0x38-byte Spr is reached here. */
 
 /* The scene-object bank table and the two allocation arrays, exactly as
- * src/code_8011C7F0.c declares them for func_8011CAF8. */
+ * src/code_8011C7F0.c declares them for freeScn. */
 
 /* One front-end state: up to seven handlers run in turn, and a menu of up to
  * ten items. 0xEC is the ROM's index multiply ((n*15*4 - n)*4) and the items'
@@ -190,7 +190,7 @@ void func_80188FD8(LightNode *n);
 void func_801B6370(void);
 void func_8010E558(void);
 s32  func_8010FC10(s32 *arg0);
-void func_8010EBE8(void);
+void killTitle(void);
 void func_8010FB80(s32 arg0);
 
 /* The head of this object's .rodata run (rcsid run 2, ROM 0x10A0..0x1220): the unreferenced "$Revision:"
@@ -223,7 +223,7 @@ s32 func_8010E0D8(MenuInput *arg0, State *arg1) {
     func_8012A738(0, 0, 0);
     gGameState[0].unk0C = 300;
     gGameState[0].unk0E = 300;
-    func_80122F9C();
+    screenFadeUpdate();
     memFill(D_80092030, 0, 0x25800);
     memFill(D_800B7830, 0, 0x25800);
     func_8010FB80(0xF);
@@ -242,16 +242,16 @@ s32 func_8010E174(MenuInput *arg0, State *arg1) {
     func_8012A738(0, 0, 0);
     gGameState[0].unk0C = 300;
     gGameState[0].unk0E = 300;
-    func_80122F9C();
-    func_80155A44("practice");
+    screenFadeUpdate();
+    stopDrawing("practice");
     memFill(D_80092030, 0, 0x25800);
     memFill(D_800B7830, 0, 0x25800);
-    func_8010EBE8();
+    killTitle();
     gSaveSlotIndex = 6;
     memZero(&gSaveSlots[gSaveSlotIndex], 0x1C);
     gSaveSlots[gSaveSlotIndex].unk11 = 1;
     func_8011F9F4();
-    func_8011FF40(9);
+    stNewLevel(9);
     D_801E58B4 = 1;
     D_801E58A4 = 0xD;
     D_801E58A8 = 0;
@@ -261,7 +261,7 @@ s32 func_8010E174(MenuInput *arg0, State *arg1) {
 }
 
 /* Drops both fade sprites' tiles. __inline and not static for the same
- * reason as func_8010E2F4 below: func_8010EBE8 contains an open-coded copy. */
+ * reason as func_8010E2F4 below: killTitle contains an open-coded copy. */
 __inline void func_8010E2B4(void) {
     func_8011FF08(&D_801F6440[0]);
     func_8011FF08(&D_801F6440[1]);
@@ -475,11 +475,11 @@ s32 func_8010EB14(void) {
 
 /* Tears the front end down: sprites, backdrop, the foreground actors, every
  * bank's allocations and both sprite lists, then hands the upper region back
- * to the heap. The second half is src/code_8011C7F0.c's func_8011CAF8 nearly
+ * to the heap. The second half is src/code_8011C7F0.c's freeScn nearly
  * statement for statement and is spelled as that file spells it. The first
  * three calls after textQueueReap are func_8010E2B4 open-coded: its two
  * sprite addresses are separate `la`s here, $s0 and $s0 + 0x74 out of line. */
-void func_8010EBE8(void) {
+void killTitle(void) {
     s32 i;
     s32 j;
     ObjB *b;
@@ -489,7 +489,7 @@ void func_8010EBE8(void) {
 
     D_801EFC92 = 3;
     D_801ED3BC = 1.0f;
-    func_80155A44("killtitle");
+    stopDrawing("killtitle");
     textQueueReap();
     func_8010E2B4();
     func_8011FF08(&D_801F9208);
@@ -497,9 +497,9 @@ void func_8010EBE8(void) {
     func_8012A738(0, 0, 0);
     gGameState[0].unk0C = 300;
     gGameState[0].unk0E = 300;
-    func_80122F9C();
+    screenFadeUpdate();
     func_8010F94C();
-    gGameState[0].unk00 = 4;
+    gGameState[0].mode = 4;
     D_801E58B4 = 1;
     D_801E58A4 = 1;
     D_801E58A8 = 7;
@@ -774,20 +774,20 @@ void func_8010F9C0(MenuInput *arg0) {
 /* Continue-game entry: tears the front end down and starts the saved level. */
 void func_8010FB30(void) {
     D_801EC7A7 = 0;
-    func_8010EBE8();
-    func_80155A44("actcontgame");
+    killTitle();
+    stopDrawing("actcontgame");
     func_8011FB8C();
-    func_8011FF40(gGameState[0].unk01);
+    stNewLevel(gGameState[0].level);
 }
 
 /* Leaves the front end for game mode arg0. The profiling tag is named twice,
  * around the teardown; one literal, so cse keeps its address in $s0. */
 void func_8010FB80(s32 arg0) {
-    func_80155A44("cheatstart");
-    func_8010EBE8();
-    func_80155A44("cheatstart");
-    gGameState[0].unk00 = arg0;
-    func_8011D88C(1);
+    stopDrawing("cheatstart");
+    killTitle();
+    stopDrawing("cheatstart");
+    gGameState[0].mode = arg0;
+    loadLevel(1);
     D_801E58B4 = 1;
     D_801E58A4 = 0xD;
     D_801E58A8 = 0;
@@ -838,11 +838,11 @@ s32 func_8010FC10(s32 *arg0) {
  *  - `enable = 1` is written once, after the join. Written at the end of both
  *    arms it shares an address register with the `enable = 0` above, which
  *    costs $s1 and a larger frame. */
-void func_8010FC84(void) {
+void doMenu(void) {
     MenuInput input = { 6 };
 
     if (D_801E747C == 0) {
-        func_80155A44("domenu");
+        stopDrawing("domenu");
         D_801E58B0 = 0;
         D_801EFC92 = 2;
         func_8011FD80();
@@ -889,7 +889,7 @@ void func_8010FC84(void) {
         gGameState[0].unk0C = 0;
         gGameState[0].unk0E = 0;
         textSetFont(1);
-        func_80155AE4("domenu");
+        startDrawing("domenu");
     }
     input.code = 6;
     D_801E747C++;

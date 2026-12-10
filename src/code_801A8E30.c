@@ -1130,7 +1130,7 @@ void func_801AAC30(Actor *b) {
 
 void func_801AACD4(Actor *b) {
     if (randInt(10) < 5) {
-        if (gGameState[0].unk01 == 13) {
+        if (gGameState[0].level == 13) {
             if (randInt(10) < 5) {
                 func_80178134(2, &b->unk34, 0x50, 0x96);
             }
@@ -1531,7 +1531,7 @@ extern s16 D_801F0F0C;
  * them where a u8 parameter would be masked with `andi 0xFF`.
  *
  * Other recoveries, all measured:
- *  - `if (gGameState[0].unk01 != 40) { ...both pushes... }` and NOT an early
+ *  - `if (gGameState[0].level != 40) { ...both pushes... }` and NOT an early
  *    `return 0`: with the early return, cse's extended block after the MAX
  *    join is fresh, so the player's unk70 / unk34.y accesses come out as
  *    absolute addresses (lui pairs) where the ROM has 0x3C($s0)/0x4($s0) off
@@ -1572,7 +1572,7 @@ s32 func_801ABD38(Bullet *b) {
             }
             func_8014D61C(r, g, bl, b->act.unk24 / D_801F1A6C * 255.0f, -30);
         }
-        if (gGameState[0].unk01 == 40) {
+        if (gGameState[0].level == 40) {
             b->act.unkBC.x += D_801F1A64 * 2 / (D_801F1A6C * D_801F1A70 - b->act.unk24);
             b->act.unk24--;
         } else {
@@ -1583,7 +1583,7 @@ s32 func_801ABD38(Bullet *b) {
         b->act.unk26 = b->act.unk24 / D_801F1A6C * 100.0f;
         b->act.unk78.y = angleWrap(b->act.unk78.y + 0.2);
         func_8015C350(&b->act.unk9C, &b->act.unk78.x);
-        if (gGameState[0].unk01 != 40) {
+        if (gGameState[0].level != 40) {
         d1.x = D_802902D8.unk34.x - b->act.unk34.x;
         d1.y = D_802902D8.unk34.y - b->act.unk34.y;
         d1.z = D_802902D8.unk34.z - b->act.unk34.z;
@@ -1623,7 +1623,7 @@ s32 func_801ABD38(Bullet *b) {
 s32 func_801AC2F4(Bullet *o) {
     NodeJ *p;
 
-    if (gGameState[0].unk01 == 13) {
+    if (gGameState[0].level == 13) {
         if (o->act.unk34.y < D_801F1A78) {
             o->act.unk24 = 1;
         }
@@ -1925,7 +1925,7 @@ void func_801ACDFC(void) {
             func_801AD764(b, b->act.unk2C);
             continue;
         }
-        if (gGameState[0].unk01 != 40 && !(b->act.unk28 & 8)) {
+        if (gGameState[0].level != 40 && !(b->act.unk28 & 8)) {
             if (b->act.unk28 & 0x20000) {
                 if (vec3DistSq(&D_802902D8.unk34, &b->act.unk34) <=
                     (D_802902D8.unk30 + b->act.unk30) * (D_802902D8.unk30 + b->act.unk30)) {
@@ -2227,7 +2227,7 @@ void func_801ADDC4(Actor *t, s16 idx, s16 delta) {
         D_802996E8[t->unkD4->unk02].ai.unk1D0[idx] += delta;
         switch (idx) {
         case 2:
-            if (gGameState[0].unk01 == 0x17) {
+            if (gGameState[0].level == 0x17) {
                 if (t->unk20 == 0x28) {
                     t->unkD8->unk058[7].unk1C = t->unkD0->unk48;
                     D_802996E8[t->unkD4->unk02].ai.unk1D0[idx] = 0;
@@ -2354,7 +2354,7 @@ void func_801AE244(void) {
     for (n = D_8029F210.sentinel.prev; n != &D_8029F210.sentinel; n = next) {
         next = n->prev;
         if (n->unk164 == &D_802902D8 || n->unk164 == &D_8029F978 ||
-            gGameState[0].unk01 == 0x1C) {
+            gGameState[0].level == 0x1C) {
             func_801A8EF8(n);
         }
     }

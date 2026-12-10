@@ -265,7 +265,7 @@ void func_801B7BD0(Tip *n) {
  *    pseudo and is formed again at each use (0x18($sp), three times); the
  *    second's is one, and lives in $s3 for the whole loop;
  *  - the level and the flag beside it are members of src/code_8011C7F0.c's
- *    Unk801E7530. Both are read off one hoisted register (0($s2), 0x11($s2)); as two
+ *    GameState. Both are read off one hoisted register (0($s2), 0x11($s2)); as two
  *    scalars neither is hoisted and the function is two words short;
  *  - in the heard arm the image is assigned before the two bytes. The other
  *    way round the 0x8C is at the head of the block and is what reorg copies
@@ -315,8 +315,8 @@ void func_801B7C0C(void) {
                 p->unk2D = 0x8C;
             }
             if ((vec3Dist(&D_802902D8.unk34, &p->unk08) < 20.0f && D_801FAA90[D_80202218].unk036[1] != 0)
-                || (gGameState[0].unk01 == 0 && p->unk18 == 0 && D_802004E0 == 0x14A && gGameState[0].unk12 != 0)
-                || (gGameState[0].unk01 == 9 && p->unk18 == 0 && D_802004E0 == 0x43)) {
+                || (gGameState[0].level == 0 && p->unk18 == 0 && D_802004E0 == 0x14A && gGameState[0].unk12 != 0)
+                || (gGameState[0].level == 9 && p->unk18 == 0 && D_802004E0 == 0x43)) {
                 func_80178134(0x3B, &p->unk08, 0x64, 0xBE);
                 p->unk14 = 1;
                 p->unk15 = 1;
@@ -758,7 +758,7 @@ void func_801B922C(NodeN *n) {
                 b->act.unk58.z += (randInt(11) - 5) / 20.0f;
             }
             func_801A96A8(b, 0, 0);
-            if (n->unk0C == 4 && gGameState[0].unk01 == 0xF) {
+            if (n->unk0C == 4 && gGameState[0].level == 0xF) {
                 for (i = 0; i < 2; i++) {
                     b->sub[i].unk18 *= 2;
                     b->sub[i].unk1A *= 2;
@@ -785,7 +785,7 @@ void func_801B922C(NodeN *n) {
             b->unk163 = 0xF;
             b->unk162 = 0xF;
         }
-    } else if (n->sfx.handle != 0 && gGameState[0].unk01 != 0xF) {
+    } else if (n->sfx.handle != 0 && gGameState[0].level != 0xF) {
         n->sfx.unk04 -= 5;
         if (n->sfx.unk04 <= 0) {
             func_80178704(&n->sfx);
@@ -883,7 +883,7 @@ void func_801B9974(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags)
         return;
     }
     d = vec3Dist(D_8028F9C8.unk100, pos);
-    if (!(d < near) && gGameState[0].unk01 != 0x26) {
+    if (!(d < near) && gGameState[0].level != 0x26) {
         return;
     }
     lo = near - d;
@@ -892,7 +892,7 @@ void func_801B9974(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags)
     hi = far - d;
     hi *= 0.2;
     hi = MIN(hi, 1000.0f);
-    if (gGameState[0].unk01 == 0x26) {
+    if (gGameState[0].level == 0x26) {
         lo *= 5.0f;
         hi *= 5.0f;
         lo = MIN(MAX(lo, 50.0f), 800.0f);

@@ -38,7 +38,7 @@
  * Makefile pins it.
  *
  * WHAT THE OBJECT IS. Three of its functions are per-scene tick handlers
- * dispatched from func_8012C5E0's `switch (gGameState[0].unk01 - 0xD)`:
+ * dispatched from func_8012C5E0's `switch (gGameState[0].level - 0xD)`:
  * func_8011BDE0 is case 1 (scene 0xE), func_8011AB30 case 6 (scene 0x13),
  * func_8011BB3C case 0x15 (scene 0x22). func_8011BBD0 and func_8011BCB8 are
  * the shared enter/leave pair those handlers call.
@@ -241,7 +241,7 @@ void func_8011AB30(void) {
         } else {
             D_801F7D74 = D_801F7D74 - 1;
             if (D_801F7D74 == 0) {
-                func_80128DF8(5, 1, 1);
+                levelExitRequest(5, 1, 1);
             }
         }
     } else {
@@ -485,7 +485,7 @@ void func_8011BBD0(void) {
     }
     func_8011BCB8();
     if (D_8029F978.unk34.z > 3750.0f) {
-        func_80128DF8(5, 1, 1);
+        levelExitRequest(5, 1, 1);
     }
 }
 
@@ -557,7 +557,7 @@ void func_8011BDE0(void) {
     if (D_802902D8.unkD4->unk09 == 3 && (gGameState[0].unk54 & 1) == 0) {
         D_801F7D7C = D_801F7D7C + 1;
         if (D_801F7D7C >= 0x15) {
-            func_80128DF8(5, 0, 0);
+            levelExitRequest(5, 0, 0);
         }
     }
     if (D_8028F8E0.unk34.z >= (f32)D_801E6764) {
@@ -577,7 +577,7 @@ void func_8011BDE0(void) {
     }
     if (D_802902D8.unk34.z > (f32)D_801E6768 ||
         D_802902D8.unk34.z < (f32)D_801E6774) {
-        func_80128DF8(5, 0, 0);
+        levelExitRequest(5, 0, 0);
     }
     if (D_8028FBD8.unk546 != 0) {
         D_8028FBD8.unk540[2] = D_8028FBD8.unk540[2] + 1;
@@ -589,7 +589,7 @@ void func_8011BDE0(void) {
     }
     if (D_802004E0 == 0) {
         D_801F7D7C = 0;
-        func_80155A44("atbonus");
+        stopDrawing("atbonus");
         n = D_802904D0.sentinel.unk00;
         if (n != &D_802904D0.sentinel) {
             do {
@@ -628,7 +628,7 @@ void func_8011BDE0(void) {
                 n = n->unk00;
             } while (n != &D_802904D0.sentinel);
         }
-        func_80155AE4("atbonus");
+        startDrawing("atbonus");
     }
     q = D_802902D8.unkD8->unk178[0];
     if (q != NULL && q->unk20 != NULL && q->unk20->id == 3 &&

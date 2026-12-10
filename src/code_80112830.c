@@ -47,10 +47,10 @@ extern ObjB     D_801F9208;
 void func_8010E558(void);
 void func_8010E560(void);
 void func_8010F0B8(s32 n);
-void func_8010EBE8(void);
+void killTitle(void);
 void func_8010F23C(s32 n);
 void func_8011F9F4(void);
-void func_8011FF40(s32 level);
+void stNewLevel(s32 level);
 void func_8012BEE0(void);
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_801BB9AC(s32 arg0, s32 arg1);
@@ -135,7 +135,7 @@ s32 func_801128C8(MenuInput *arg0, State *arg1) {
     D_801E6598 = 0.0f;
     func_80112F80(arg0, arg1);
     func_8010E560();
-    func_80155AE4("inittitlewait");
+    startDrawing("inittitlewait");
     return 1;
 }
 
@@ -154,7 +154,7 @@ s32 func_80112E18(MenuInput *arg0, State *arg1) {
     if (D_801E58A4 != 3) {
         if (D_801E58A4 != 4) {
             if (D_801E58A4 != 2) {
-                func_80155A44("donttitleweair");
+                stopDrawing("donttitleweair");
                 memFill(D_80092030, 0, 0x25800);
                 memFill(D_800B7830, 0, 0x25800);
             }
@@ -447,12 +447,12 @@ s32 func_80112F80(MenuInput *arg0, State *arg1) {
 /* cse folds the save-table index to the 6 just stored, as in
  * src/code_8010E0D0.c's func_8010E174. */
 s32 func_801145A4(void) {
-    func_80155A44("dkr");
+    stopDrawing("dkr");
     memFill(D_80092030, 0, 0x25800);
     memFill(D_800B7830, 0, 0x25800);
-    func_8010EBE8();
+    killTitle();
     D_801ED3BC = 1.0f;
-    func_80155A44("dkr");
+    stopDrawing("dkr");
     D_801E5894 = 1;
     gSaveSlotIndex = 6;
     gSaveSlots[gSaveSlotIndex].unk11 = 1;
@@ -462,19 +462,19 @@ s32 func_801145A4(void) {
     D_801EC7F0 = 2;
     switch (D_801E662C) {
     case 0:
-        func_8011FF40(10);
+        stNewLevel(10);
         break;
     case 1:
-        func_8011FF40(16);
+        stNewLevel(16);
         break;
     case 2:
-        func_8011FF40(20);
+        stNewLevel(20);
         break;
     case 3:
-        func_8011FF40(25);
+        stNewLevel(25);
         break;
     case 4:
-        func_8011FF40(30);
+        stNewLevel(30);
         break;
     case 5:
         D_801EC7F0 = 0;

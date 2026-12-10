@@ -602,7 +602,7 @@ s32 func_801126C4(MenuInput *arg0, State *arg1) {
     if (D_801E58A4 != 8) {
         D_801EC7A7 = 1;
     }
-    func_80155A44("slotseldone");
+    stopDrawing("slotseldone");
     func_8011FF08(&D_801F65A8[0]);
     func_8011FF08(&D_801F65A8[1]);
     func_8011FF08(&D_801F65A8[2]);

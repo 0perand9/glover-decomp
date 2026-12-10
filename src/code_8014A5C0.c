@@ -427,14 +427,14 @@ void func_8014AD0C(void) {
     /* The four-way test has to nest under the `== 4` rather than join it as a
      * fifth && term: left-associated && would fold the first two into the
      * bitwise form and lose the ROM's separate bne. */
-    if (gGameState[0].unk00 == 4) {
-        if (gGameState[0].unk01 != 0x2B && gGameState[0].unk01 != 0x27 &&
-            gGameState[0].unk01 != 0x2C && gGameState[0].unk01 != 0x2D) {
+    if (gGameState[0].mode == 4) {
+        if (gGameState[0].level != 0x2B && gGameState[0].level != 0x27 &&
+            gGameState[0].level != 0x2C && gGameState[0].level != 0x2D) {
             func_8014D66C();
         }
     }
 
-    if (gGameState[0].unk00 == 4 && gGameState[0].unk01 == 0x2C) {
+    if (gGameState[0].mode == 4 && gGameState[0].level == 0x2C) {
         if (D_801ED62C != NULL) {
             D_801ED62C->a = (sineWave(2.0f, D_802004E0 / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
         }
@@ -1511,7 +1511,7 @@ void func_8014D4D0(void) {
     gGameState[0].unk0C = 0;
     gGameState[0].unk0E = 300;
     gGameState[0].unk5C = 0;
-    if (gGameState[0].unk00 == 4 || gGameState[0].unk00 == 1) {
+    if (gGameState[0].mode == 4 || gGameState[0].mode == 1) {
         gGameState[0].unk5E = 600;
     } else {
         gGameState[0].unk5E = 0;
@@ -1523,7 +1523,7 @@ void func_8014D548(void) {
     gGameState[0].unk0C = 300;
     gGameState[0].unk0E = 0;
     gGameState[0].unk5E = 0;
-    if (gGameState[0].unk00 == 4 || gGameState[0].unk00 == 1 || gGameState[0].unk00 == 9 || gGameState[0].unk00 == 7) {
+    if (gGameState[0].mode == 4 || gGameState[0].mode == 1 || gGameState[0].mode == 9 || gGameState[0].mode == 7) {
         gGameState[0].unk5C = 600;
     } else {
         gGameState[0].unk5C = 0;
@@ -1787,8 +1787,8 @@ void func_8014D66C(void) {
     D_80284DC0[3].unk14->text[strlen(D_80284DC0[3].unk14->text)] = '*';
     D_80284DC0[3].unk14->text[strlen(D_80284DC0[3].unk14->text) + 1] = 0;
 
-    if (gGameState[0].unk01 == 13 || gGameState[0].unk01 == 18 || gGameState[0].unk01 == 23 ||
-        gGameState[0].unk01 == 40 || gGameState[0].unk01 == 28) {
+    if (gGameState[0].level == 13 || gGameState[0].level == 18 || gGameState[0].level == 23 ||
+        gGameState[0].level == 40 || gGameState[0].level == 28) {
         /* Boss levels: one panel per full boss-bar segment, then the partly
          * drained segment, forced white while the boss flashes.
          *

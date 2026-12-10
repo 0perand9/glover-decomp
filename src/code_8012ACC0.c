@@ -111,7 +111,7 @@ void func_8012AD30(s32 arg0) {
     Seq *seq;
     s32 i;
 
-    if (gGameState[0].unk01 == 0 && (gGameState[0].unk02 == 8 || gGameState[0].unk02 == 9)) {
+    if (gGameState[0].level == 0 && (gGameState[0].unk02 == 8 || gGameState[0].unk02 == 9)) {
         return;
     }
     if (D_801EC740 == 0) {
@@ -161,7 +161,7 @@ void func_8012AE8C(Seq *seq) {
             func_8012B048(seq, seq->unk10[i]);
             if (seq->unk10[i]->unk08 == 0) {
                 n++;
-            } else if (gGameState[0].unk01 != 0x28) {
+            } else if (gGameState[0].level != 0x28) {
                 for (j = 0; j < seq->unk0C; j++) {
                     k = seq->unk10[j]->unk06;
                     if ((k < -1 && k == -seq->unk08) || (k >= 0 && seq->unk10[k]->unk08 != 0)) {
@@ -387,7 +387,7 @@ void func_8012B048(Seq *seq, SeqStep *step) {
         if (step->unk0A == -2) {
             vecXZCopy(&D_8028F9C8.unk004.unk34, &D_801F9618);
             D_8028F9C8.unk004.unk34.y = D_8028F9C8.unk0EC = D_8028F9C8.unk100->y + D_8028F9C8.unk0E8;
-            if (gGameState[0].unk01 == 0x28) {
+            if (gGameState[0].level == 0x28) {
                 D_8028F9C8.unk004.unk34 = D_801F9618;
             }
         }
@@ -459,7 +459,7 @@ void func_8012B048(Seq *seq, SeqStep *step) {
 }
 
 s32 func_8012BCA8(void) {
-    func_80155A44("setpresent");
+    stopDrawing("setpresent");
     textSetFont(0);
     gGameState[0].unk54 = 0;
     D_80201004 = 0;
@@ -468,7 +468,7 @@ s32 func_8012BCA8(void) {
     gSaveSlotIndex = 6;
     func_8011F9F4();
     D_801EC7F0 = 2;
-    func_8011FF40(0x2B);
+    stNewLevel(0x2B);
     func_80177A14(0x3B);
     func_8014D548();
     D_801EC748 = 1;
@@ -502,7 +502,7 @@ void func_8012BD44(void) {
 }
 
 void func_8012BEE0(void) {
-    func_80155A44("setflythru");
+    stopDrawing("setflythru");
     textSetFont(0);
     gGameState[0].unk54 = 0;
     D_80201004 = 0;
@@ -511,7 +511,7 @@ void func_8012BEE0(void) {
     D_801EE8E4.x *= 2.0f;
     D_801EE8E4.z *= 2.0f;
     gSaveSlotIndex = 6;
-    func_8011FF40(0x2C);
+    stNewLevel(0x2C);
     func_8014A50C(&D_801F92F8, "glover.bmp", 0xA5, 0x28, 2, 0);
     if (D_801EC749 == 1) {
         D_801ED62C = textPrint(0xA0, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, D_801EAB30[gGameState[0].unk56], 1);
@@ -539,7 +539,7 @@ void func_8012C124(void) {
             func_801793DC(0x3B, 100, 0x80, 0xBE);
             D_801EE8E4.x /= 2.0f;
             D_801EE8E4.z /= 2.0f;
-            func_80128DF8(0xF, 1, 1);
+            levelExitRequest(0xF, 1, 1);
         }
     }
 }

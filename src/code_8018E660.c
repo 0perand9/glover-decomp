@@ -516,7 +516,7 @@ void func_8018E9AC(Action *a) {
                     D_801EFDE4[D_802996E8[i].actor.unk20].scale;
                 func_8015C840(&D_802996E8[i].actor);
                 func_801B7764(&D_802996E8[i].actor.unk34, 6, 0x13);
-                if (gGameState[0].unk01 == 15) {
+                if (gGameState[0].level == 15) {
                     func_8014D61C(0xFF, 0, 0, 0xF5, -0x1E);
                 }
             }

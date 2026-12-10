@@ -84,7 +84,7 @@ char *D_801EAB78[3][3] = {
     { "BONUS LEVELS", "NIVEAUX BONUS", "BONUS LEVELS ZU SEHEN" },
 };
 
-/* "TIME UP" -- code_8012C5E0, and code_8011C7F0's func_80121FF4, which
+/* "TIME UP" -- code_8012C5E0, and code_8011C7F0's eowScn, which
  * indexes it [gGameState[0].unk04][lang]: for a nonzero unk04 that reads
  * past its end into D_801EABA8. It is a table of its own all the same: the next
  * table's first string lies ABOVE this one's in .rodata, which is where a
@@ -108,10 +108,10 @@ char *D_801EABA8[11][3] = {
     { "BONUS  ", "BONUS  ", "BONUS  " },
 };
 
-/* The level-complete messages -- code_8011C7F0 (func_80121FF4): "WELL", then
+/* The level-complete messages -- code_8011C7F0 (eowScn): "WELL", then
  * "COMPLETE", "BONUS LEVEL OPEN!", "DONE!", "BUT YOU MISSED SOME GARIBS!".
  * Rows 1 and 3 were D_801EAC38 and D_801EAC50. Spelled as rows of one
- * table, func_80121FF4 no longer needs the unused eight-byte local that
+ * table, eowScn no longer needs the unused eight-byte local that
  * padded its frame (see the function). */
 char *D_801EAC2C[5][3] = {
     { "WELL", "BIEN", "GUT" },
@@ -136,7 +136,7 @@ char *D_801EAC68[10][3] = {
     { "CROSS-STITCH", "CROSS-STITCH", "CROSS-STITCH" },
 };
 
-/* The build tag the debug screen prints -- code_8011C7F0 (func_8011DF60). */
+/* The build tag the debug screen prints -- code_8011C7F0 (titleScn). */
 char *D_801EACE0 = "V25 08AUG98";
 /* The pause menu -- code_8011C7F0 (func_8012643C). */
 char *D_801EACE4[5][3] = {
@@ -148,7 +148,7 @@ char *D_801EACE4[5][3] = {
 };
 
 /* The front end's menus -- twelve rows read by six files: the main menu
- * (rows 0..2, code_80112830's loop and code_8011C7F0's func_8011DF60; row 2
+ * (rows 0..2, code_80112830's loop and code_8011C7F0's titleScn; row 2
  * is also code_80117020's heading), the name entry (3, 4), the save slots
  * (5..7), the records screen (8, 9), the new-best-time banner (10) and the
  * empty time-trial list (11). One initialiser by the order of its strings
@@ -185,9 +185,9 @@ char *D_801EADB0[5][3] = {
 char *D_801EADEC[3] = { "CREDITS", "CREDITS", "ABSPANN" };
 /* The save-slot screen's messages and the shared ones behind them --
  * code_80110520 (func_80110598, rows 0..12), row 10 "BACK" in five files,
- * rows 13 and 14 in code_8011C7F0 (func_8011EAB8) and code_80118B70
+ * rows 13 and 14 in code_8011C7F0 (timeTrial) and code_80118B70
  * (func_801190BC). Row 10 was D_801EAE70 and row 14 D_801EAEA0.
- * func_8011EAB8's notes measured the extent from the other side: 0x801EAE94
+ * timeTrial's notes measured the extent from the other side: 0x801EAE94
  * belongs to this array, 0x801EAEAC (the next table) does not. */
 char *D_801EADF8[15][3] = {
     { "CONTINUE", "CONTINUER", "FORTSETZEN" },
@@ -208,7 +208,7 @@ char *D_801EADF8[15][3] = {
 };
 
 /* The world names again, abbreviated where the line is short --
- * code_8011C7F0 (func_8011EAB8, row (level - 10) / 5). */
+ * code_8011C7F0 (timeTrial, row (level - 10) / 5). */
 char *D_801EAEAC[6][3] = {
     { "ATLANTIS", "ATLANTIS", "ATLANTIS" },
     { "CARNIVAL", "CARNAVAL", "KARNEVAL" },

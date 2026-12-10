@@ -923,7 +923,7 @@ D_801E7630 = 0x801E7630; // size:0xC
 // half of the first plus the high half of 0.01, and D_80101788 =
 // "47AE147B 4030AAAA" is the low half of 0.01 plus the high half of
 // 16.666666666666668. That misattribution puts the four bytes at 0x8010178C
-// -- which belong to func_80128DF8 -- inside func_8012860C.s, so the two
+// -- which belong to levelExitRequest -- inside selLang.s, so the two
 // cannot both emit them. Typing the halves as f32 words stops spimdisasm
 // forming a double and stops it writing the .align 3, which is the remedy
 // MATCHING_GUIDE prescribes for a 4 mod 8 block.
@@ -934,7 +934,7 @@ D_8010178C = 0x8010178C; // type:f32 size:4
 
 // src/code_8011C7F0.c -- the key-repeat timer byte at 0x801E7599, beside the
 // menu index at 0x801E7598. The ROM reaches it as %lo(D_801E7598 + 1), so
-// splat never made a label, but the two are independent state: func_8011DF60
+// splat never made a label, but the two are independent state: titleScn
 // tests the index for equality and counts the timer down. %lo(D_801E7599) and
 // %lo(D_801E7598 + 1) assemble identically, so naming it moves no byte.
 D_801E7599 = 0x801E7599; // defined:True
@@ -950,7 +950,7 @@ D_80297918 = 0x80297918;
 // code_8011AB30 owns ROM 0x1C30..0x1DC0 of .rodata (run 8). Two string
 // literals in that block are left behind by spimdisasm's migration -- 
 // "atbonus" because func_8011BDE0 references it twice (once for
-// func_80155A44, once for func_80155AE4), "Plat" because a function gets at
+// stopDrawing, once for startDrawing), "Plat" because a function gets at
 // most one migrated string. Naming the owner puts both back inside
 // func_8011BDE0's own chunk, where the ROM has them, instead of after it.
 D_80100D40 = 0x80100D40; // function_owner:func_8011BDE0
@@ -1015,14 +1015,14 @@ D_80105F20 = 0x80105F20; // function_owner:jallocCheck
 // emits the one copy in the chunk of the FIRST function that uses it, and the
 // owner named here is the first referencing function in text order every
 // time: "fade1.bmp"/"fade2.bmp" are named by func_8010E2F4, func_8010E400 and
-// func_8010E560, "Backdrop" by func_8010E86C and func_8010FC84; "licence.bmp"
+// func_8010E560, "Backdrop" by func_8010E86C and doMenu; "licence.bmp"
 // and "domenu" have one referencing function each.
 //
 // The assembler-pooled double at 4 mod 8: func_801100B8's 4294967296.0 (the
 // unsigned-to-double fix-up constant) sits at 0x801001EC, directly behind
-// func_8010FC84's last float, 1.0f at 0x801001E8. spimdisasm cuts doubles at
+// doMenu's last float, 1.0f at 0x801001E8. spimdisasm cuts doubles at
 // 8-aligned addresses, so it reads 0x801001E8 as one f64 and puts
-// func_801100B8's first four bytes in func_8010FC84's chunk. Typing the two
+// func_801100B8's first four bytes in doMenu's chunk. Typing the two
 // words as f32 puts the cut where the function boundary is.
 //
 // All 22 of those functions are C now and emit these literals themselves, so
@@ -1032,8 +1032,8 @@ D_801000D0 = 0x801000D0; // type:asciz size:0xC function_owner:func_8010E2F4
 D_801000DC = 0x801000DC; // type:asciz size:0xC function_owner:func_8010E2F4
 D_80100130 = 0x80100130; // type:asciz size:0xC function_owner:func_8010E86C
 D_80100144 = 0x80100144; // type:asciz size:0xC function_owner:func_8010E86C
-D_801001D0 = 0x801001D0; // type:asciz size:0x8 function_owner:func_8010FC84
-D_801001E8 = 0x801001E8; // type:f32 size:0x4 function_owner:func_8010FC84
+D_801001D0 = 0x801001D0; // type:asciz size:0x8 function_owner:doMenu
+D_801001E8 = 0x801001E8; // type:f32 size:0x4 function_owner:doMenu
 D_801001EC = 0x801001EC; // type:f32 size:0x4 function_owner:func_801100B8
 
 // code_80114740 owns rcsid run 5 (ROM 0x1624..0x1838) and code_80118B70 run 7

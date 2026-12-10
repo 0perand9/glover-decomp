@@ -387,7 +387,7 @@ void func_801A6C24(void) {
         } else {
             p->unk38 -= MIN(MAX(-p->unk34, (p->unk3C - p->unk38) / 2.0f), p->unk34);
         }
-        if (gGameState[0].unk01 != 0x28 && p->unk08 == D_80297910 && p != D_8028FBD8.unk558 && p->unk20.y == 1.0f) {
+        if (gGameState[0].level != 0x28 && p->unk08 == D_80297910 && p != D_8028FBD8.unk558 && p->unk20.y == 1.0f) {
             func_801A0064(p);
         }
     }
@@ -797,7 +797,7 @@ void func_801A7B8C(void) {
             }
         }
     }
-    if (gGameState[0].unk01 == 0x18) {
+    if (gGameState[0].level == 0x18) {
         e = func_801B5458(0x9F);
         func_801A77D8(&D_802902D8.unk34, &D_802902D8.unkCC->unk04->n, D_802902D8.unkCC->unk08,
                       D_802902D8.unk34.y - e->unk08->unk34.y, D_802902D8.unkCC->unk0C,
@@ -855,7 +855,7 @@ void func_801A8528(void) {
     Garib *n;
     void *plat;
 
-    if (gGameState[0].unk01 >= 0x2E) {
+    if (gGameState[0].level >= 0x2E) {
         return;
     }
     for (b = D_8029F210.sentinel.prev; b != &D_8029F210.sentinel; b = b->prev) {
