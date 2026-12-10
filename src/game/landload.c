@@ -488,7 +488,7 @@ void landLoad(s32 level) {
             objFind(&plat->act.model, modelKey, gLandModelName, 1);
             if (modelKey == crcString("exitpost.ndo")) {
                 plat->act.radius = 20.0f;
-                actorAllocParts(&plat->act, 4);
+                actorAllocParts(&plat->act, ACTOR_PART_ANIM);
                 animPlay(&plat->act, 0, 1, 0, 0);
                 plat->act.scale.x = plat->act.scale.z = 1.5f;
                 plat->act.scale.y = 2.0f;

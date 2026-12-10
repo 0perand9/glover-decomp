@@ -371,7 +371,7 @@ void ballUpdate(void) {
         }
         gBallState.sfx[0].pitch = CLAMP(sRollPitch[gBallState.kind] + gBall.speed * 30.0f, 0, 254);
         if (gBallState.sfx[0].handle == 0) {
-            sfxSlotStart(&gBallState.sfx[0], 0x67, gBallState.sfx[0].level, &gBall.pos, gBallState.sfx[0].pitch);
+            sfxSlotStart(&gBallState.sfx[0], SFX_ROLL, gBallState.sfx[0].level, &gBall.pos, gBallState.sfx[0].pitch);
         } else {
             sfxSlotUpdate(&gBallState.sfx[0]);
         }
@@ -665,7 +665,7 @@ void ballDestroy(void) {
             gBall.flags &= ~ACTOR_FLAG_HIT_ACTORS;
             gBall.vel.y += 0.5;
             sfxPlayAt(0x8B, &gBall.pos, 100, 128);
-            sfxSlotStart(gPlayer.sfx, 0x114, 100, &gPlayerActor.pos, 0x8C);
+            sfxSlotStart(gPlayer.sfx, SFX_BALL_GONE, 100, &gPlayerActor.pos, 0x8C);
             ballSetLost(60);
             gPlayer.unk564 = 0;
             if (gPlayer.deathTimer == 0 && gControlMode != CONTROL_MODE_BALL_CAM) {
@@ -943,7 +943,7 @@ static s32 ballPushSpot(Vec3f *target, Vec3f *ahead) {
         }
         off.z -= 2.0f;
     }
-    vec3RotateAxis(&off, &off, -gPlayerActor.rot.x, 0);
+    vec3RotateAxis(&off, &off, -gPlayerActor.rot.x, AXIS_X);
     offAhead = off;
     vec3RotateY(&off, &off, angleWrap(gPlayerActor.rot.y + 3.141592654));
     target->x = gBall.pos.x + off.x;
@@ -1068,7 +1068,7 @@ void ballCarry(void) {
         if (gPlayerStats[PSTAT_POWERUP(POWERUP_HERCULES)] != 0) {
             v.z -= 2.0f;
         }
-        vec3RotateAxis(&v, &v, 1.0f - gPlayerActor.rot.x, 0);
+        vec3RotateAxis(&v, &v, 1.0f - gPlayerActor.rot.x, AXIS_X);
         vec3RotateY(&v, &v, angleWrap(gPlayerActor.rot.y + 3.141592654));
     }
     v.y -= gBallHoldOffset;
@@ -1326,7 +1326,7 @@ void ballShatter(void) {
     gBall.col->onGround = 0;
     gBallState.state = BALL_STATE_DESTROYED;
     gBallState.unk160 = 0;
-    sfxSlotStart(gPlayer.sfx, 0x114, 100, &gPlayerActor.pos, 0x8C);
+    sfxSlotStart(gPlayer.sfx, SFX_BALL_GONE, 100, &gPlayerActor.pos, 0x8C);
 }
 
 /* Throws n particles out of the actor in a ring: each one starts at the

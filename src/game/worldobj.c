@@ -759,7 +759,7 @@ void quakeUpdate(void) {
         t = (sineWave(gQuake.rate, gQuake.phase, gModeFrames) + 1.0) / 2.0;
         amp = t * gQuake.unk04 + (1.0f - t) * gQuake.unk06;
         if (gQuake.flags & 2) {
-            vec3RotateAxis(&gViewUp, &gViewUpRest, sineWave(D_801F2118, gModeFrames, 0) * (D_801F211C * MIN(amp, 500.0f)) / 200.0f, 2);
+            vec3RotateAxis(&gViewUp, &gViewUpRest, sineWave(D_801F2118, gModeFrames, 0) * (D_801F211C * MIN(amp, 500.0f)) / 200.0f, AXIS_Z);
             if (gQuake.flags & 8) {
                 if (gQuake.timer & 1) {
                     gCamEye.pos.y += amp / (D_801F2110 * 2.0f);

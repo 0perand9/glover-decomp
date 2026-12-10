@@ -650,7 +650,7 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
             gUpAxisAngle.w = angleWrap(atan2Table(d.x, d.z) + 1.570796327);
             axisAngleToQuat(&b->act.orient, &gUpAxisAngle);
         case BULLET_BOMB:
-            actorAllocParts(&b->act, 4);
+            actorAllocParts(&b->act, ACTOR_PART_ANIM);
             animReset(&b->act);
             if (b->kind == BULLET_BOMB) {
                 animPlay(&b->act, 0, 1, 0, 0.0f);
@@ -745,7 +745,7 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
             b->act.shadow->size = 14.0f;
             break;
         case BULLET_SNOWBALL:
-            sfxSlotStart(&b->sfx, 0x67, 0x78, &b->act.pos, 0x50);
+            sfxSlotStart(&b->sfx, SFX_ROLL, 0x78, &b->act.pos, 0x50);
         case BULLET_BOULDER:
             if (b->kind == BULLET_BOULDER) {
                 sfxSlotStart(&b->sfx, 0x4A, 0x78, &b->act.pos, 0x3C);
@@ -847,7 +847,7 @@ static void bulletBoltEnd(Actor *b) {
         tip.x = 0.0f;
         tip.z = 0.0f;
         tip.y = 40.0f;
-        vec3RotateAxis(&tip, &tip, (f32) randInt(0x40) / 10.0, 2);
+        vec3RotateAxis(&tip, &tip, (f32) randInt(0x40) / 10.0, AXIS_Z);
         tip.x += b->pos.x;
         tip.y += b->pos.y;
         tip.z += b->pos.z;
@@ -936,7 +936,7 @@ static void bulletSnowballEnd(Actor *b) {
         playerDamage(2, 1);
     }
     actorThrowPieces(b, D_8029F460, 10, 1.8f);
-    sfxPlayAt(0x88, &b->pos, 0xFF, 0x28);
+    sfxPlayAt(SFX_BOUNCE_SNOW, &b->pos, 0xFF, 0x28);
 }
 
 static void bulletRingEnd(Actor *b) {
@@ -1136,7 +1136,7 @@ static s32 bulletGball22Update(Bullet *self) {
                         pclSpawn(PCL_BSTAR, &p->spr.pos, &gVec3Zero, 0, 0);
                         pclSpawn(PCL_SCORE + 4, &p->spr.pos, &gVec3Zero, 0, 0);
                     } else {
-                        garibCollected(&p->spr.pos, 0x80, 0x8C);
+                        garibCollected(&p->spr.pos, 0x80, SFX_GARIB);
                         scoreAdd(10);
                         p->state = GARIB_HIDDEN;
                         sprUnlink(&p->spr);

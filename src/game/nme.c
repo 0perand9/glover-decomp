@@ -2072,7 +2072,7 @@ static void nmeShrinkRibbons(Nme *o) {
     p[2].x = 0.0f;
     p[2].y = 1.0f;
     p[2].z = 0.0f;
-    vec3RotateAxis(&p[2], &p[2], (f32)gModeFrames / 4.0, 0);
+    vec3RotateAxis(&p[2], &p[2], (f32)gModeFrames / 4.0, AXIS_X);
     p[3] = p[2];
     p[2].x += o->actor.pos.x;
     p[2].y += o->actor.pos.y;
@@ -2088,7 +2088,7 @@ static void nmeShrinkRibbons(Nme *o) {
     p[4].x = 1.0f;
     p[4].y = 0.0f;
     p[4].z = 0.0f;
-    vec3RotateAxis(&p[4], &p[4], (f32)gModeFrames / 5.0, 2);
+    vec3RotateAxis(&p[4], &p[4], (f32)gModeFrames / 5.0, AXIS_Z);
     p[5] = p[4];
     p[4].x += o->actor.pos.x;
     p[4].y += o->actor.pos.y;

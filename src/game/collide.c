@@ -792,31 +792,31 @@ done:
             }
             if (actor == &gBall) {
                 if (gBallState.growth != 0.0f) {
-                    sfxPlayAt(0x88, &actor->pos, volume, randInt(0x38) + 100);
+                    sfxPlayAt(SFX_BOUNCE_SNOW, &actor->pos, volume, randInt(0x38) + 100);
                 } else {
                     switch (gBallState.kind) {
                     case BALL_KIND_NORMAL:
-                        sfxPlayAt(0x83, &gBall.pos, volume, randInt(0x38) + 100);
+                        sfxPlayAt(SFX_BOUNCE, &gBall.pos, volume, randInt(0x38) + 100);
                         break;
                     case BALL_KIND_BOWLING:
-                        sfxPlayAt(0x84, &gBall.pos, volume, randInt(0x28) + 20);
+                        sfxPlayAt(SFX_BOUNCE_BOWLING, &gBall.pos, volume, randInt(0x28) + 20);
                         break;
                     case BALL_KIND_POWER:
-                        sfxPlayAt(0x85, &gBall.pos, volume, randInt(0x38) + 100);
+                        sfxPlayAt(SFX_BOUNCE_POWER, &gBall.pos, volume, randInt(0x38) + 100);
                         break;
                     case BALL_KIND_BEARING:
-                        sfxPlayAt(0x86, &gBall.pos, volume, randInt(0x24) + 110);
+                        sfxPlayAt(SFX_BOUNCE_BEARING, &gBall.pos, volume, randInt(0x24) + 110);
                         break;
                     case BALL_KIND_BEACH:
-                        sfxPlayAt(0x87, &gBall.pos, volume, randInt(0x38) + 100);
+                        sfxPlayAt(SFX_BOUNCE_BEACH, &gBall.pos, volume, randInt(0x38) + 100);
                         break;
                     case BALL_KIND_CBALL:
-                        sfxPlayAt(0x89, &gBall.pos, volume, randInt(0x24) + 110);
+                        sfxPlayAt(SFX_BOUNCE_CBALL, &gBall.pos, volume, randInt(0x24) + 110);
                         break;
                     }
                 }
             } else {
-                sfxPlayAt(0x83, &actor->pos, volume, 0x80);
+                sfxPlayAt(SFX_BOUNCE, &actor->pos, volume, 0x80);
             }
         }
     }

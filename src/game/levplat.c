@@ -315,7 +315,7 @@ void carnivalBonusUpdate(void) {
                 sCarnivalVec.x = sCarnivalVec.z = 0.0f;
                 sCarnivalVec.y = 8.0f;
                 vec3RotateAxis(&sCarnivalVec, &sCarnivalVec,
-                              speed + (f64)(i * 2) * 3.141592654 / 5.0, 2);
+                              speed + (f64)(i * 2) * 3.141592654 / 5.0, AXIS_Z);
                 vec3RotateQuat(&sCarnivalVec, &sCarnivalVec, &gPlayerActor.orient);
                 sCarnivalEye.x = sCarnivalVec.x + bullet->act.pos.x;
                 sCarnivalEye.y = sCarnivalVec.y + bullet->act.pos.y;

@@ -352,7 +352,7 @@ static void garibsUpdate(void) {
                         if (s->kind == GARIB_KIND_LIFE) {
                             gainLife();
                         } else {
-                            garibCollected(&s->spr.pos, 0x80, 0x8C);
+                            garibCollected(&s->spr.pos, 0x80, SFX_GARIB);
                         }
                     } else {
                         debrisBurst(D_80289320.pos.x, D_80289320.pos.y, 6, DEBRIS_SPARK);
@@ -386,7 +386,7 @@ static void garibsUpdate(void) {
                             break;
                         }
                         if (mult == 1) {
-                            garibCollected(&s->spr.pos, pitch, 0x8C);
+                            garibCollected(&s->spr.pos, pitch, SFX_GARIB);
                         } else {
                             garibCollected(&s->spr.pos, pitch, D_801EFD62);
                         }
@@ -498,7 +498,7 @@ static void collectsUpdate(void) {
                 n->active = 0;
                 n->timer = 10;
                 n->act.shadow->alphaTo = 0;
-                sfxPlayAt(0x93, &n->act.pos, 100, 0x80);
+                sfxPlayAt(SFX_PICKUP, &n->act.pos, 100, 0x80);
                 gPlayerStats[PSTAT_CAST] = n->kind;
                 gPlayerStats[24] = n->kind;
                 if (gPlayer.otherGlove != 0 || gPlayerActor.stats->state == 0x21 || gBall.owner == &gPlayerActor ||
@@ -607,7 +607,7 @@ void powerUpStart(s32 kind, s32 time) {
             *D_802902D0[1] = gGloveTex[1]->palette;
         }
         colourPuffRing(&gPlayerActor.pos);
-        sfxPlayAt(0x92, &gPlayerActor.pos, 100, 200);
+        sfxPlayAt(SFX_POWERUP, &gPlayerActor.pos, 100, 200);
         break;
     case POWERUP_HERCULES:
         gPlayer.unk510 = 1;
@@ -617,14 +617,14 @@ void powerUpStart(s32 kind, s32 time) {
         playerScaleSize(&gPlayerActor.col->spheres[0].unk1C, 13.0f);
         gPlayerActor.col->spheres[0].unk18 = gPlayerActor.col->spheres[0].unk1C;
         colourPuffRing(&gPlayerActor.pos);
-        sfxPlayAt(0x92, &gPlayerActor.pos, 100, 200);
+        sfxPlayAt(SFX_POWERUP, &gPlayerActor.pos, 100, 200);
         break;
     case POWERUP_FAST:
         gPlayerActor.beh->accel = 10.0f;
         gPlayerActor.beh->moveSpeed = 10.0f;
         powerUpLoadModel(&gPlayer.unk2DC, kind, 0.2f);
         colourPuffRing(&gPlayerActor.pos);
-        sfxPlayAt(0x92, &gPlayerActor.pos, 100, 200);
+        sfxPlayAt(SFX_POWERUP, &gPlayerActor.pos, 100, 200);
         break;
     case POWERUP_BLADES:
         powerUpEnd(POWERUP_STICKY);
@@ -639,7 +639,7 @@ void powerUpStart(s32 kind, s32 time) {
         gPlayer.unk3C0.scale.y = 0.05f;
         gPlayer.unk3C0.scale.z = 0.15f;
         colourPuffRing(&gPlayerActor.pos);
-        sfxPlayAt(0x92, &gPlayerActor.pos, 100, 200);
+        sfxPlayAt(SFX_POWERUP, &gPlayerActor.pos, 100, 200);
         break;
     case POWERUP_CBALL:
         if (gBallState.growth != 0.0f) {
@@ -911,7 +911,7 @@ Collect *collectNew(s16 kind, Vec3f *pos, s16 respawn, s16 time) {
     n->respawn = respawn;
     n->time = time;
     objFind(&n->act.model, crcString(gPowerUpModels[n->kind]), NULL, 1);
-    actorAllocParts(&n->act, 0xC);
+    actorAllocParts(&n->act, ACTOR_PART_ANIM | ACTOR_PART_SHADOW);
     animPlay(&n->act, 0, 1, 0, 0.0f);
     n->size = 0.4f;
     n->act.scale.x = n->size;
@@ -937,7 +937,7 @@ Collect *collectNew(s16 kind, Vec3f *pos, s16 respawn, s16 time) {
 __inline void gainLife(void) {
     gPlayerStats[PSTAT_LIVES]++;
     gHudMeters[3].value = 0x800;
-    sfxPlay(0x8F, 100, 0x80, 0x80);
+    sfxPlay(SFX_EXTRA_LIFE, 100, 0x80, 0x80);
     sfxPlay(0x10D, 100, 0x80, 0x80);
 }
 

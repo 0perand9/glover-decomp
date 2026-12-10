@@ -1465,7 +1465,7 @@ void nmeUpdateJoff(Nme *o) {
                 part->act.flags |= ACTOR_FLAG_HIT_ACTORS;
                 part->sub[0].anim.life = 0xB;
                 part->sub[0].anim.desc.life = 0xB;
-                actorAllocParts(&part->act, 2);
+                actorAllocParts(&part->act, ACTOR_PART_COL);
                 part->act.col->spheres[0].unk18 = part->act.col->spheres[0].unk1C = part->act.radius = D_801F0DA0;
             }
         }
@@ -2662,9 +2662,9 @@ void nmeUpdateEvilGlove(Nme *o) {
                 sEvilGloveTimer--;
                 if (sEvilGloveTimer > 0x32) {
                     if (gModeFrames % 4 == 0) {
-                        sfxPlayAt(0x94, &gNmes[0].actor.pos, 0xC8, 0xDC - (sEvilGloveTimer - 0x39) * 5);
+                        sfxPlayAt(SFX_STEP_1, &gNmes[0].actor.pos, 0xC8, 0xDC - (sEvilGloveTimer - 0x39) * 5);
                     } else if (gModeFrames % 4 == 2) {
-                        sfxPlayAt(0x95, &gNmes[0].actor.pos, 0xC8, 0xDC - (sEvilGloveTimer - 0x39) * 5);
+                        sfxPlayAt(SFX_STEP_2, &gNmes[0].actor.pos, 0xC8, 0xDC - (sEvilGloveTimer - 0x39) * 5);
                     }
                 } else {
                     if (sEvilGloveTimer < 11 || sEvilGloveTimer > 40 || (sEvilGloveTimer > 20 && sEvilGloveTimer <= 30)) {
@@ -2787,7 +2787,7 @@ void nmeUpdateEvilGlove(Nme *o) {
             v.y = D_801F01F0 * gBossWeapon.scale.z;
             gBossWeapon.rot.z = sineWave(8.0f, gModeFrames, -D_801F01F8) * 0.3;
             gBossWeapon.rot.y = 0.0f;
-            vec3RotateAxis(&v, &v, gBossWeapon.rot.z, 2);
+            vec3RotateAxis(&v, &v, gBossWeapon.rot.z, AXIS_Z);
             vecXZCopy(&o->actor.pos, &v);
             o->actor.pos.y = v.y + gBossWeapon.pos.y;
             o->actor.rot.z = gBossWeapon.rot.z;

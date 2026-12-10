@@ -598,9 +598,9 @@ static void platFollowParent(Plat *o, Vec3f *target) {
     if (par->spin->angle.y - par->spin->prevAngle.y != 0.0f) {
         vec3RotateY(&o->act.vel, &o->act.vel, par->spin->angle.y - par->spin->prevAngle.y);
     } else if (par->spin->angle.x - par->spin->prevAngle.x != 0.0f) {
-        vec3RotateAxis(&o->act.vel, &o->act.vel, par->spin->angle.x - par->spin->prevAngle.x, 0);
+        vec3RotateAxis(&o->act.vel, &o->act.vel, par->spin->angle.x - par->spin->prevAngle.x, AXIS_X);
     } else if (par->spin->angle.z - par->spin->prevAngle.z != 0.0f) {
-        vec3RotateAxis(&o->act.vel, &o->act.vel, par->spin->angle.z - par->spin->prevAngle.z, 2);
+        vec3RotateAxis(&o->act.vel, &o->act.vel, par->spin->angle.z - par->spin->prevAngle.z, AXIS_Z);
     }
     axis = 10;
     for (i = 0; i < 3; i++) {
