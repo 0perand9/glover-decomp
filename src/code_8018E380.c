@@ -98,7 +98,7 @@ void func_8018E380(void) {
                 }
             } else if (a->unk20 == 0x1C) {
                 if (vec3Dist(&a->unk34, &pos) < a->unkD8->unk058[0].unk18 + 4.0 + D_801EFDC0) {
-                    func_80195D50(&D_802996E8[a->unkD4->unk02]);
+                    nmeKill(&gNmes[a->unkD4->unk02]);
                 }
             }
         }

@@ -515,3 +515,17 @@ in include/functions.h (`playerSetState`, `playerDamage`, `playerLockInput`
 ...). include/structs.h gains byte-neutral defines: `PAD_*` (button indices),
 `PLAYER_STATE_*` (24 of the 45 states), `PSTAT_*` (gPlayerStats indices);
 only the player's two files spell them so far.
+
+## 2026-12-10: names (feat/names-enemies)
+
+Applied: notes/names/enemies.tsv (the enemy roster, the program interpreter,
+the per-type routines named after their models, bullets and their per-kind
+routines; `Unk300` -> `Nme`, `Kind` -> `BulletKind`, `D_802996E8` ->
+`gNmes`, `D_801F0198` -> `gNmeCount`, `D_801EFDE4` -> `gNmeTypes`,
+`D_8029F210` -> `gBullets`, `D_801F0330` -> `gBulletKinds`, `D_802004E0` ->
+`gModeFrames`; members of Nme, NmeAi, NmeType, Instr, Bullet, BulletKind).
+Two places notes/reconcile/retype.py missed and were renamed by hand:
+`BulletKind`'s function-pointer members in the definition (`(*unkB8)`,
+`(*unkBC)`) and the initializer `u8 step = o->ai.unk170;` in
+nmeExecInstruction. A re-run with --merge after a conflict there needs the
+same two touches.

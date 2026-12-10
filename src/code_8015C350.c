@@ -279,7 +279,7 @@ extern void  func_80157708(Actor *arg0);
 extern void  func_801B2B58(Actor *arg0, f32 arg1, f32 arg2);
 extern void  func_801B31A8(Actor *arg0);
 extern s32   crcString(u8 *name);
-extern void  func_80195CD4(Unk300 *o, s32 idx);
+extern void  nmeChangeType(Nme *o, s32 idx);
 extern void  func_801B10B8(Actor *a, Vec3f *dir, f32 speed, f32 max);
 extern void  func_801B182C(void);
 extern void  func_801B1E70(void);
@@ -670,17 +670,17 @@ void func_8015D020(Actor *arg0) {
         arg0->unk22 = 0;
         func_8015CB44(arg0);
         if (arg0->unkD4 != NULL && arg0->unkD4->unk02 != -1 &&
-            D_802996E8[arg0->unkD4->unk02].ai.unk1D0[2] != 0) {
-            func_80191548((Unk300 *)arg0, 0x3A);
-            func_80151FD0(&arg0->unkC8, crcString(D_801F00A8[D_802996E8[arg0->unkD4->unk02].actor.unk20]),
-                          D_801F00A8[D_802996E8[arg0->unkD4->unk02].actor.unk20], 1);
-            D_802996E8[arg0->unkD4->unk02].ai.unk198 &= ~0x10;
-            func_80195CD4(&D_802996E8[arg0->unkD4->unk02], arg0->unk20);
-            func_80197794(&D_802996E8[arg0->unkD4->unk02], 0, 1);
+            gNmes[arg0->unkD4->unk02].ai.effectTime[2] != 0) {
+            nmeFreeModel((Nme *)arg0, 0x3A);
+            func_80151FD0(&arg0->unkC8, crcString(gNmeModelNames[gNmes[arg0->unkD4->unk02].actor.unk20]),
+                          gNmeModelNames[gNmes[arg0->unkD4->unk02].actor.unk20], 1);
+            gNmes[arg0->unkD4->unk02].ai.flags &= ~0x10;
+            nmeChangeType(&gNmes[arg0->unkD4->unk02], arg0->unk20);
+            nmeSetStep(&gNmes[arg0->unkD4->unk02], 0, 1);
             arg0->unkDC->unk4C = 1.0f;
             arg0->unk22 = 0;
             func_8015CB44(arg0);
-            D_802996E8[arg0->unkD4->unk02].ai.unk1D0[2] = 0;
+            gNmes[arg0->unkD4->unk02].ai.effectTime[2] = 0;
         }
         return;
     }

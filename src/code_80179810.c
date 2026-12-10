@@ -166,13 +166,13 @@ void func_80179810(void) {
                 if (o->id == 0x74 && gGameState[0].level == 0x23) {
                     func_8014D61C(0xDC, 0x64, 0x64, 0xFF, -0x1E);
                     for (i = 0; i < 20; i++) {
-                        c = func_801AA5BC(4);
+                        c = bulletNew(4);
                         c->act.unk34 = o->act.unk34;
                         c->act.unk58.x = randInt(0x28) - 0x14;
                         c->act.unk58.y = randInt(0x28) - 0x14;
                         c->act.unk58.z = randInt(0x28) - 0x14;
-                        func_801A96A8(c, 0, 0);
-                        func_801A8E54(c);
+                        bulletSetup(c, 0, 0);
+                        bulletLink(c);
                         c->sub[0].unk24.desc.unk08 = randInt(0x100) + 0xD4;
                         c->sub[0].unk24.desc.unk0A = randInt(0x38) + 0x100;
                         c->sub[1].unk24.desc.unk08 = randInt(0x100) + 0xD4;
@@ -911,7 +911,7 @@ void func_8017B780(Plat *o) {
         }
     }
     r = sqrtf(sp18[0] * sp18[0] + sp18[1] * sp18[1]);
-    if (D_802004E0 == 0) {
+    if (gModeFrames == 0) {
         ang = atan2Table(sp18[1], sp18[0]);
         o->unk28->unk14 = o->unk28->unk24 = ang;
     } else {
@@ -1359,7 +1359,7 @@ void func_8017CF00(Plat *o) {
             }
         }
     }
-    if (o->act.unk23 != 0 && o->unk6E < D_802004E0) {
+    if (o->act.unk23 != 0 && o->unk6E < gModeFrames) {
         func_8017D7B8(o);
     }
     if (o->unk18 != 0) {
@@ -1497,7 +1497,7 @@ void func_8017D558(Plat *o, f32 arg1) {
     if (o->unk14 & 0x84) {
         return;
     }
-    o->unk6E = D_802004E0;
+    o->unk6E = gModeFrames;
     quatToMtx(&o->act.unk9C, m);
     for (i = 0; i < mesh->count; i++) {
         p = &o->act.unkE0[i];
@@ -1553,7 +1553,7 @@ void func_8017D7B8(Plat *o) {
     if (o->unk14 & 0x20084) {
         return;
     }
-    o->unk6E = D_802004E0;
+    o->unk6E = gModeFrames;
     if (o->unk2C == NULL && o->act.unk9C.w == 1.0f) {
         for (i = 0; i < mesh->count; i++) {
             p = &o->act.unkE0[i];
@@ -1839,8 +1839,8 @@ void func_8017E49C(void) {
         gPlayer.deathTimer = 0;
         gPlayerActor.unk2C = NULL;
         if (gGameState[0].level != 0x1C && gGameState[0].level != 0x21 && gGameState[0].level != 0x26 && gGameState[0].level != 0x28 && gGameState[0].level != 0xD && gGameState[0].level != 0x17 && gGameState[0].level != 0x12) {
-            for (i = 0; i < D_801F0198; i++) {
-                func_80191794(&D_802996E8[i], D_802996E8[i].ai.unk1D8.x, D_802996E8[i].ai.unk1D8.y, D_802996E8[i].ai.unk1D8.z, D_802996E8[i].ai.unk19C, D_802996E8[i].ai.unk1CC, D_802996E8[i].actor.unk20);
+            for (i = 0; i < gNmeCount; i++) {
+                nmePlace(&gNmes[i], gNmes[i].ai.home.x, gNmes[i].ai.home.y, gNmes[i].ai.home.z, gNmes[i].ai.unk19C, gNmes[i].ai.heading, gNmes[i].actor.unk20);
             }
         }
         gPlayerStats[23] = gPlayerStats[24] = 0xF;
@@ -1860,7 +1860,7 @@ void func_8017E49C(void) {
             }
             return;
         }
-        func_801AE244();
+        bulletFreeHoming();
         for (i = 0; i < 3; i++) {
             if (gPlayer.unk540[i] != 0) {
                 func_801AE204(i);
@@ -1929,7 +1929,7 @@ void func_8017E49C(void) {
     } else {
         k = 0.5f;
     }
-    if (k >= 1.0f || (D_802004E0 & 1)) {
+    if (k >= 1.0f || (gModeFrames & 1)) {
         for (i = 0; i < 6; i++) {
             vec3RotateY(&sp20, &sp20, 1.0f);
             func_801BB5C4(&gPlayer.unk508->act.unk34, &sp20, k);

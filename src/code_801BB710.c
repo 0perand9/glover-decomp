@@ -191,7 +191,7 @@ void func_8015C580(void *arg0);
 void func_8015CA7C(void *arg0, s32 arg1);
 void func_8018C700(s16 arg0, s32 arg1);
 void func_8018D39C(s32 arg0);
-void func_801ADFC8(s16 arg0);
+void gloverAddEffectTime(s16 arg0);
 int  sprintf(char *dst, const char *fmt, ...);
 TextEntry *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 void textQueueRemove(TextEntry *entry);
@@ -340,7 +340,7 @@ void func_801BB9AC(u8 id, u8 show) {
             }
             func_8018D39C(0xC);
             func_8018D39C(0xB);
-            func_80151FD0(&D_8029F978.unkC8, crcString(D_801F00A8[D_801F21A0]), D_801F00A8[D_801F21A0], 1);
+            func_80151FD0(&D_8029F978.unkC8, crcString(gNmeModelNames[D_801F21A0]), gNmeModelNames[D_801F21A0], 1);
             func_8015C580(D_8029F978.unkC8->unk0C);
             D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z =
                 D_8029F978.unkD8->unk058[0].unk18 * D_801EFDE8[D_801F21A0].x / D_801ED934[D_801F21A0].unk04;
@@ -460,7 +460,7 @@ void func_801BB9AC(u8 id, u8 show) {
             gPlayer.unk540[2] = 0x32;
         } else {
             on = 1;
-            func_801ADFC8(2);
+            gloverAddEffectTime(2);
             gPlayer.unk540[2] = 1000;
         }
         break;
@@ -514,7 +514,7 @@ void func_801BC240(void) {
     textSetFont(1);
     textPrint(0x70, 200 - D_801F21A8 * 2, 0xFF, 0xFF, 0xFF, MIN(0x1FE - D_801F21A8 * D_801F2194, 255), 1.0f, 1.0f, 1,
                   D_802AB000, 0);
-    if ((D_802004E0 & 1) && D_801F21A8 >= 3) {
+    if ((gModeFrames & 1) && D_801F21A8 >= 3) {
         func_8014E8B4(randInt(60) + 130, 200 - D_801F21A8 * 2, 2, 0);
     }
 }

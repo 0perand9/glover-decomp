@@ -78,7 +78,7 @@
  * WHAT WAS TRIED AND DID NOT SETTLE IT.  D_8029928C is referenced by both
  * candidates and by freeLevel2 outside; D_80299250 by func_801B4030 and
  * three functions higher in code_801B4010, but also by func_801AC2F4 and
- * func_801ACDFC in code_801A8E30 and by two functions outside main1f.  Those
+ * bulletUpdateAll in code_801A8E30 and by two functions outside main1f.  Those
  * are .bss globals, so crossing an object seam proves nothing about it --
  * unlike a rodata literal.  The member-vs-scalar codegen oracle that settled
  * code_8014A5C0 cannot speak here either: func_801B4030 reaches D_80299250
@@ -593,7 +593,7 @@ void func_801AEE04(void) {
                 p->unkE8.unk24.desc.unk07 = 0;
             }
             vec3AccScaled(&D_8029F978.unk58, &v, -0.05f);
-            if (D_8029F978.unkD0->unk30 != 0.0f && D_802004E0 % 3 == 0 && randInt(10) < 7) {
+            if (D_8029F978.unkD0->unk30 != 0.0f && gModeFrames % 3 == 0 && randInt(10) < 7) {
                 vec3Normalize(&v);
                 func_801B10B8(&D_8029F978, &v, (f32)randInt(7) * 0.01 + 0.07, D_8029F978.unkD0->unk30);
             }
@@ -629,9 +629,9 @@ void func_801AEE04(void) {
     if (D_8029F468.unk160 != 0) {
         if (D_8029F468.unk160 > 0) {
             v.x = 0.0f;
-            v.y = sineWave(5.0f, 0.0f, D_802004E0) * 5.0f;
+            v.y = sineWave(5.0f, 0.0f, gModeFrames) * 5.0f;
             v.z = D_8029F978.unk30 + 4.0f;
-            vec3RotateY(&v, &v, D_802004E0 / D_801F1AD4);
+            vec3RotateY(&v, &v, gModeFrames / D_801F1AD4);
             v.x += D_8029F978.unk34.x;
             v.y += D_8029F978.unk34.y;
             v.z += D_8029F978.unk34.z;
@@ -644,9 +644,9 @@ void func_801AEE04(void) {
                 p->unkE8.unk24.desc.unk0E = 0x14;
                 p->unkE6 = 0x14;
                 p->act.unk24 = 0x14;
-                p->unkE8.unk1D = sineWave(D_801F1AD8[0], D_802004E0, 0) * 26.0f + 230.0f;
-                p->unkE8.unk1E = sineWave(D_801F1AD8[1], D_802004E0, 0) * 26.0f + 230.0f;
-                p->unkE8.unk1F = sineWave(D_801F1AD8[2], D_802004E0, 0) * 26.0f + 230.0f;
+                p->unkE8.unk1D = sineWave(D_801F1AD8[0], gModeFrames, 0) * 26.0f + 230.0f;
+                p->unkE8.unk1E = sineWave(D_801F1AD8[1], gModeFrames, 0) * 26.0f + 230.0f;
+                p->unkE8.unk1F = sineWave(D_801F1AD8[2], gModeFrames, 0) * 26.0f + 230.0f;
                 p->act.unk28 &= ~0x800000;
                 p->act.unk70 = p->act.unkD0->unk18 = 0.8f;
                 p->unkE8.unk24.desc.unk07 = 0;
@@ -730,9 +730,9 @@ void func_801AEE04(void) {
         }
     }
     if (D_8029F468.unk1F == 6 && D_8029F468.unk00 == 0) {
-        D_8029F978.unk26 = sineWave(5.0f, 0.0f, D_802004E0) * 30.0f + 110.0f;
+        D_8029F978.unk26 = sineWave(5.0f, 0.0f, gModeFrames) * 30.0f + 110.0f;
         D_8029F978.unkCC->unk0C = D_8029F978.unkCC->unk0D = (f32)D_8029F978.unk26 * 1.8;
-        if (D_8029F468.unk00 == 0 && D_802004E0 % 3 == 0) {
+        if (D_8029F468.unk00 == 0 && gModeFrames % 3 == 0) {
             v.x = D_8029F978.unk34.x + randInt(0xF) - 7.0f;
             v.y = D_8029F978.unk34.y + randInt(0xF) - 7.0f;
             v.z = D_8029F978.unk34.z + randInt(0xF) - 7.0f;
@@ -749,7 +749,7 @@ void func_801AEE04(void) {
         }
         for (i = 0; i < 3; i++) {
             D_8029F978.unkD8->unk058[i + 1].unk18 =
-                (D_8029F978.unkD8->unk058[i + 1].unk1C + sineWave(i / 2 + 3, i, D_802004E0) * 1.2) *
+                (D_8029F978.unkD8->unk058[i + 1].unk1C + sineWave(i / 2 + 3, i, gModeFrames) * 1.2) *
                 D_8029F978.unkBC.x * D_8029F468.unk108 / 0.05;
             VCOPY(&D_8029F978.unkD8->unk058[i + 1].unk00, &D_80297940[i].unk58);
             VSCALE(&D_8029F978.unkD8->unk058[i + 1].unk00, D_8029F978.unkBC.x * D_8029F468.unk108 * 1.2 / 0.05);
@@ -779,7 +779,7 @@ void func_801AEE04(void) {
         } else {
             v.x = D_8029F978.unk30 + 6.0f;
         }
-        v.y = sineWave(D_801F1AE4, 0.0f, D_802004E0) * 4.0f;
+        v.y = sineWave(D_801F1AE4, 0.0f, gModeFrames) * 4.0f;
         v.z = 0.0f;
         vec3RotateY(&v, &v, -D_8029F468.unk020.unk78.y);
         if (D_8029F468.unk020.unk20 - 1000 == 0xE && D_8029F978.unk30 <= 0.1) {
@@ -798,7 +798,7 @@ void func_801AEE04(void) {
             D_8029F468.unk020.unkBC.y -= 0.01;
             D_8029F468.unk020.unkBC.z -= 0.01;
         }
-        if (D_8028F1FC[D_8029F468.unk020.unk20] >= 0x10 && !(D_802004E0 & 1)) {
+        if (D_8028F1FC[D_8029F468.unk020.unk20] >= 0x10 && !(gModeFrames & 1)) {
             v.x = v.z = 0.0f;
             v.y = 5.0f;
             func_801AE2E8(6, &D_8029F468.unk020.unk34, &v, D_8029F468.unk020.unk20 - 1000);
@@ -824,7 +824,7 @@ void func_801AEE04(void) {
             f32 spd;
             f32 lim;
 
-            func_801963AC();
+            nmeReleaseBall();
             D_8029F978.unk28 &= ~1;
             v.x = gPlayerActor.unk34.x - D_8029F978.unk34.x;
             v.y = gPlayerActor.unk34.y - D_8029F978.unk34.y;
@@ -945,10 +945,10 @@ __inline void func_801B101C(s32 arg0) {
     }
     D_8029F978.unk2C = 0;
     if (D_8029F468.unk04 != 0) {
-        func_801963AC();
+        nmeReleaseBall();
     }
     if (gPlayer.ridden != NULL) {
-        func_801964B0();
+        nmeReleaseGlover();
     }
 }
 
@@ -1304,7 +1304,7 @@ void func_801B1E70(void) {
     switch (gPlayerActor.unkDC->unk02) {
     case 0x10:
         D_8029F978.unkAC.w *= 0.8;
-        if (gPlayerActor.unkDC->unk0C > 0.0f && func_801A2944(1285.0f, (Unk300 *)&gPlayerActor)) {
+        if (gPlayerActor.unkDC->unk0C > 0.0f && nmeAnimPassed(1285.0f, (Nme *)&gPlayerActor)) {
             D_8029F430 = 0.0f;
             playerScaleSize(&D_8029F434, (D_801F1AF0 - 3.0f) + (D_8029F978.unkD8->unk058[0].unk18 - gPlayerSizeScale * 9.0 / 0.05) * 0.9);
         } else if (gPlayerActor.unkDC->unk0C < 0.0f && gPlayerActor.unkDC->unk4C <= 1286.0f &&
@@ -1865,7 +1865,7 @@ void func_801B3BB8(s32 arg0) {
     for (i = 1; i < 7; i++) {
         if (i != arg0) {
             /* the fifteen words from gPlayerStats[5] (code_801A8E30.c's
-             * func_801ADFC8 walks them), entries 7..12 here */
+             * gloverAddEffectTime walks them), entries 7..12 here */
             gPlayerStats[i + 11] = 0;
         }
     }

@@ -301,7 +301,7 @@ void textLoadFonts(void) {
     s32 i;
 
     D_80201004 = 0;
-    D_802004E0 = 0;
+    gModeFrames = 0;
     func_8014F510(10);
     func_8014FCF8(&D_801EC900, crcString("bigfinal.bmp"), 0);
     func_8014FCF8(&D_802846F0, crcString("helpfnt3.bmp"), 0);

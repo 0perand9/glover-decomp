@@ -110,7 +110,7 @@ struct StatsTrig;
 
 
 extern Fog D_801ED400;
-extern NmeType D_801EFDE4[];
+extern NmeType gNmeTypes[];
 /* Where the camera was last sent by action 19, and the frame it was. */
 
 s32 func_80191024(s16 a);
@@ -126,7 +126,7 @@ Collect *func_8018DD54(s16 type, Vec3f *pos, s16 arg2, s16 arg3);
 void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
 void func_8012AD30(s32 arg0);
 NodeJ *func_801B5458(s32 id);
-void func_801919F4(Unk300 *o, s32 type);
+void nmeLoadType(Nme *o, s32 type);
 Wind *func_8018B2D4(Wind *n, s32 id);
 void func_8018B4C4(s16 id, f32 height);
 f32 atan2Table(f32 y, f32 x);
@@ -180,7 +180,7 @@ void func_8018E6E8(ActionList *l) {
  *    "for (i = 99; i >= 0; i--) a[i] = 0;", the same as a while loop, the same
  *    with a separate pointer, and "do a[i] = 0; while (--i >= 0);" all give
  *    the indexed form "lui $at / addu $at,$at,$v0 / sw $zero,0($at)" with no
- *    giv at all: 2/9 each on the equivalent func_80191260.
+ *    giv at all: 2/9 each on the equivalent nmeClearTypeCounts.
  *  - the sentinel initialisation must be the chained assignment. The store to
  *    the member at offset 0 is addressed off the count's base (-0x50($v0))
  *    while the store to offset 4 is a separate lui/%lo macro, which gas at -O1
@@ -483,13 +483,13 @@ void func_8018E9AC(Action *a) {
         if (gPlayerActor.unkD4->unk0C == NULL && gControlMode != 0 && gPlayer.unk508->unk54->unk02 == 0) {
             D_802994A0 = a->unk14.vec;
             D_801EEBAC = 1;
-            D_802994AC = D_802004E0;
+            D_802994AC = gModeFrames;
         }
         break;
     case 18:
         if (D_8028F9C8.unk12C == 0 && gPlayerActor.unkD4->unk0C == NULL && gControlMode != 0 &&
             gPlayer.unk508->unk54->unk02 == 0) {
-            if (D_802004E0 == D_802994AC) {
+            if (gModeFrames == D_802994AC) {
                 func_80162EAC(D_802994A0.x, D_802994A0.y, D_802994A0.z, &a->unk14.vec, &D_801ED3C4, a->unk10,
                               a->unk20);
             } else {
@@ -500,22 +500,22 @@ void func_8018E9AC(Action *a) {
         }
         break;
     case 22:
-        for (i = 0; i < D_801F0198; i++) {
-            if (D_802996E8[i].ai.unk19C == a->unk0E) {
-                func_80197794(&D_802996E8[i], a->unk10, 1);
+        for (i = 0; i < gNmeCount; i++) {
+            if (gNmes[i].ai.unk19C == a->unk0E) {
+                nmeSetStep(&gNmes[i], a->unk10, 1);
             }
         }
         break;
     case 15:
-        for (i = 0; i < D_801F0198; i++) {
-            if (D_802996E8[i].ai.unk19C == a->unk0E && D_802996E8[i].actor.unk22 == 0) {
-                D_802996E8[i].actor.unk22 = 1;
-                func_801919F4(&D_802996E8[i], D_802996E8[i].actor.unk20);
-                D_802996E8[i].actor.unk34 = a->unk14.vec;
-                D_802996E8[i].actor.unkBC.x = D_802996E8[i].actor.unkBC.y = D_802996E8[i].actor.unkBC.z =
-                    D_801EFDE4[D_802996E8[i].actor.unk20].scale;
-                func_8015C840(&D_802996E8[i].actor);
-                func_801B7764(&D_802996E8[i].actor.unk34, 6, 0x13);
+        for (i = 0; i < gNmeCount; i++) {
+            if (gNmes[i].ai.unk19C == a->unk0E && gNmes[i].actor.unk22 == 0) {
+                gNmes[i].actor.unk22 = 1;
+                nmeLoadType(&gNmes[i], gNmes[i].actor.unk20);
+                gNmes[i].actor.unk34 = a->unk14.vec;
+                gNmes[i].actor.unkBC.x = gNmes[i].actor.unkBC.y = gNmes[i].actor.unkBC.z =
+                    gNmeTypes[gNmes[i].actor.unk20].scale;
+                func_8015C840(&gNmes[i].actor);
+                func_801B7764(&gNmes[i].actor.unk34, 6, 0x13);
                 if (gGameState[0].level == 15) {
                     func_8014D61C(0xFF, 0, 0, 0xF5, -0x1E);
                 }
@@ -904,15 +904,15 @@ s32 func_8018FF50(Condition *c) {
         return D_80299508[c->unk09] < c->unk0A;
     case 24:
         if (c->unk0A != 0) {
-            for (i = 0; i < D_801F0198; i++) {
-                if (D_802996E8[i].ai.unk19C == c->unk09 && D_802996E8[i].actor.unk22 != 0) {
+            for (i = 0; i < gNmeCount; i++) {
+                if (gNmes[i].ai.unk19C == c->unk09 && gNmes[i].actor.unk22 != 0) {
                     return 0;
                 }
             }
             return 1;
         }
-        for (i = 0; i < D_801F0198; i++) {
-            if (D_802996E8[i].ai.unk19C == c->unk09 && D_802996E8[i].actor.unk22 != 0) {
+        for (i = 0; i < gNmeCount; i++) {
+            if (gNmes[i].ai.unk19C == c->unk09 && gNmes[i].actor.unk22 != 0) {
                 return 1;
             }
         }
@@ -1035,34 +1035,34 @@ s32 func_8018FF50(Condition *c) {
                 return 0;
             case 10:
                 if (c->unk0A != 0) {
-                    for (i = 0; i < D_801F0198; i++) {
-                        if (D_802996E8[i].actor.unkD8->unk178[0] == p) {
+                    for (i = 0; i < gNmeCount; i++) {
+                        if (gNmes[i].actor.unkD8->unk178[0] == p) {
                             return 1;
                         }
                     }
                     return 0;
                 }
-                for (i = 0; i < D_801F0198; i++) {
-                    if (D_802996E8[i].actor.unkD8->unk178[0] == p) {
+                for (i = 0; i < gNmeCount; i++) {
+                    if (gNmes[i].actor.unkD8->unk178[0] == p) {
                         break;
                     }
                 }
-                if (i != D_801F0198) {
+                if (i != gNmeCount) {
                     return 0;
                 }
                 break;
             case 11:
                 if (c->unk0A != 0) {
-                    for (i = 0; i < D_801F0198; i++) {
-                        if (D_802996E8[i].actor.unkD8->unk178[0] == p &&
-                                D_802996E8[i].actor.unkD8->unk178[1] != p) {
+                    for (i = 0; i < gNmeCount; i++) {
+                        if (gNmes[i].actor.unkD8->unk178[0] == p &&
+                                gNmes[i].actor.unkD8->unk178[1] != p) {
                             return 1;
                         }
                     }
                     return 0;
                 }
-                for (i = 0; i < D_801F0198; i++) {
-                    if (D_802996E8[i].actor.unkD8->unk178[1] == p && D_802996E8[i].actor.unkD8->unk178[0] !=
+                for (i = 0; i < gNmeCount; i++) {
+                    if (gNmes[i].actor.unkD8->unk178[1] == p && gNmes[i].actor.unkD8->unk178[0] !=
                             p) {
                         return 1;
                     }
@@ -1094,34 +1094,34 @@ s32 func_8018FF50(Condition *c) {
                 return 0;
             case 16:
                 if (c->unk0A != 0) {
-                    for (i = 0; i < D_801F0198; i++) {
-                        if (D_802996E8[i].actor.unkD8->unk178[2] == p) {
+                    for (i = 0; i < gNmeCount; i++) {
+                        if (gNmes[i].actor.unkD8->unk178[2] == p) {
                             return 1;
                         }
                     }
                     return 0;
                 }
-                for (i = 0; i < D_801F0198; i++) {
-                    if (D_802996E8[i].actor.unkD8->unk178[2] == p) {
+                for (i = 0; i < gNmeCount; i++) {
+                    if (gNmes[i].actor.unkD8->unk178[2] == p) {
                         break;
                     }
                 }
-                if (i != D_801F0198) {
+                if (i != gNmeCount) {
                     return 0;
                 }
                 break;
             case 17:
                 if (c->unk0A != 0) {
-                    for (i = 0; i < D_801F0198; i++) {
-                        if (D_802996E8[i].actor.unkD8->unk178[2] == p &&
-                                D_802996E8[i].actor.unkD8->unk178[3] != p) {
+                    for (i = 0; i < gNmeCount; i++) {
+                        if (gNmes[i].actor.unkD8->unk178[2] == p &&
+                                gNmes[i].actor.unkD8->unk178[3] != p) {
                             return 1;
                         }
                     }
                     return 0;
                 }
-                for (i = 0; i < D_801F0198; i++) {
-                    if (D_802996E8[i].actor.unkD8->unk178[3] == p && D_802996E8[i].actor.unkD8->unk178[2] !=
+                for (i = 0; i < gNmeCount; i++) {
+                    if (gNmes[i].actor.unkD8->unk178[3] == p && gNmes[i].actor.unkD8->unk178[2] !=
                             p) {
                         return 1;
                     }

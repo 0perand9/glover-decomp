@@ -450,7 +450,7 @@ void func_801B6B3C(void) {
                     if (randInt(3) == 1) {
                         v.x = 0.7f;
                         v.z = 0.0f;
-                        vec3RotateY(&v, &v, D_802004E0);
+                        vec3RotateY(&v, &v, gModeFrames);
                         D_802A2000[i].act.unk58.x *= 0.5;
                         D_802A2000[i].act.unk58.z *= 0.5;
                         D_802A2000[i].act.unk58.x += v.x;

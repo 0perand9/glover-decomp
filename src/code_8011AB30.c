@@ -72,7 +72,7 @@
  *     object, and it starts at or below 0x802902D8. This EXTENDS the
  *     0x80290300..0x802903B3 object src/code_801AE510.c calls `Blk` down by
  *     0x28 bytes; that file's own derivation (+0xC/+0x30 off 0x80290300 in
- *     func_801AAC30, -0xA4/-0x80 off 0x802903B0 in func_801B13CC) is
+ *     bulletSnowballEnd, -0xA4/-0x80 off 0x802903B0 in func_801B13CC) is
  *     consistent with the larger extent, it just never saw a reference
  *     below 0x80290300.
  *
@@ -202,7 +202,7 @@ void func_8011AB30(void) {
 
     cam = func_8017DBA0(1);
     n = 0;
-    if (D_802004E0 == 0) {
+    if (gModeFrames == 0) {
         D_8028F8E0.unk28 = D_8028F8E0.unk28 & ~0x10;
         D_801F7D88 = 0;
         D_801F7D74 = 0;
@@ -355,7 +355,7 @@ void func_8011AB30(void) {
     cam->act.unk34.x = cam->act.unk34.x * D_801E673C;
     cam->act.unk34.y = cam->act.unk34.y * D_801E673C;
     cam->act.unk34.z = cam->act.unk34.z * D_801E673C;
-    if (D_8029F210.count < 8 && D_801F7D70 == 0 &&
+    if (gBullets.count < 8 && D_801F7D70 == 0 &&
         gPads[D_80202218].pressed[0] != 0) {
         D_801F7D64.x = D_801F7D64.y = 0.0f;
         D_801F7D64.z = D_801E6738;
@@ -365,7 +365,7 @@ void func_8011AB30(void) {
         D_801F7D84 = D_801F7D84 + 1;
         D_801F7D70 = D_801E6744;
         cam->act.unk34.z = cam->act.unk34.z + D_801F7D64.z;
-        p = func_801A9054(&gPlayerActor, 0x16, 0);
+        p = bulletFire(&gPlayerActor, 0x16, 0);
         if (p != NULL) {
             switch (randInt(0xF)) {
             case 0:
@@ -441,15 +441,15 @@ void func_8011AB30(void) {
         }
     }
     v = func_8017DBA0(0x3C)->unk2C;
-    t = (f32)D_802004E0 / 30000.0f;
+    t = (f32)gModeFrames / 30000.0f;
     t = (t < 0.025) ? t * 0.55 + 0.015 : 0.02875;
     v->unk00 = t;
     v = func_8017DBA0(0x9D)->unk2C;
-    t = (f32)D_802004E0 / 30000.0f;
+    t = (f32)gModeFrames / 30000.0f;
     t = (t < 0.025) ? -(t + 0.015) * 0.66 : -0.0264;
     v->unk00 = t;
     v = func_8017DBA0(0x81)->unk2C;
-    t = (f32)D_802004E0 / 30000.0f;
+    t = (f32)gModeFrames / 30000.0f;
     t = (t < 0.025) ? (t + 0.015) * 0.7 : 0.028;
     v->unk00 = t;
     cam->act.unk34.y = cam->act.unk34.y + D_801F7D78;
@@ -593,7 +593,7 @@ void func_8011BDE0(void) {
         gPlayerActor.unk58.x = gPlayerActor.unk58.x * 0.6;
         gPlayerActor.unk58.z = gPlayerActor.unk58.z * 0.6;
     }
-    if (D_802004E0 == 0) {
+    if (gModeFrames == 0) {
         D_801F7D7C = 0;
         stopDrawing("atbonus");
         n = D_802904D0.sentinel.unk00;
@@ -678,11 +678,11 @@ void func_8011C36C(void) {
 
     o = func_8017DBA0(4);
     p = func_8017DBA0(5);
-    if (D_802004E0 < 0x82) {
+    if (gModeFrames < 0x82) {
         D_8028F9C8.unk004.unk34.x = -8.1f;
         D_8028F9C8.unk004.unk34.y = 22.7f;
         D_8028F9C8.unk004.unk34.z = 268.0f;
-        if (D_802004E0 == 1) {
+        if (gModeFrames == 1) {
             D_8028F8E0.unk34 = D_8028F9C8.unk134;
         }
     }
@@ -693,7 +693,7 @@ void func_8011C36C(void) {
             o->act.unk34.z = o->act.unk34.z - (o->act.unk34.z + 100.0f) / 4.0f;
         }
         if (D_801F7D80 == 0x1E || D_801F7D80 == 0x3C) {
-            q = func_801A9054(&gPlayerActor, 0x19, 0);
+            q = bulletFire(&gPlayerActor, 0x19, 0);
             o->act.unk34.z = o->act.unk34.z + D_801E677C;
             if (D_801F7D80 == 0x1E) {
                 D_80299A40[0] = D_80299A40[0] + 15.0f;
@@ -707,7 +707,7 @@ void func_8011C36C(void) {
         }
         if (D_801F7D80 >= 0x46) {
             if (D_801F7D80 == 0x46) {
-                func_80197794(D_802999E8, 4, 1);
+                nmeSetStep(D_802999E8, 4, 1);
                 D_8028F9C8.unk100 = D_802999E8 + 0x34;
                 D_8028F9C8.unk108 = D_802999E8 + 0x58;
                 D_8028F9C8.unk134 = D_8028F8E0.unk34;

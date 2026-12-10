@@ -129,7 +129,7 @@ extern void func_8018E7F4(void);
 extern void func_8018AE5C(void);
 extern void func_801A6B5C(void);
 extern void func_8015D020(void *);
-extern void func_801ACDFC(void);
+extern void bulletUpdateAll(void);
 extern void func_80160EFC(void);
 extern void func_801AEE04(void);
 extern void func_80162FF8(void);
@@ -1009,7 +1009,7 @@ void gameLoop(s32 arg0) {
                 case 1:
                     D_8025D0B0 = 1;
                     D_801EC818 = 0;
-                    D_802004E0++;
+                    gModeFrames++;
                     D_80201004++;
                     break;
                 case 5:
@@ -1021,7 +1021,7 @@ void gameLoop(s32 arg0) {
                     }
                     /* fallthrough */
                 case 4:
-                    if (D_802004E0 == 1) {
+                    if (gModeFrames == 1) {
                         startDrawing("doPolu");
                     }
                     levelUpdate();
@@ -1029,7 +1029,7 @@ void gameLoop(s32 arg0) {
                     D_8025D0B0 = 1;
                     D_801EC818 = 1;
                     if (D_801EC7D3 == 0) {
-                        D_802004E0++;
+                        gModeFrames++;
                     }
                     D_80201004++;
                     levelTransition();
@@ -1166,7 +1166,7 @@ void graphicsThread(s32 arg0) {
             D_80202248[D_801EC7F4] = D_8028F8E0.unk34;
             D_802586F8[D_801EC7F4] = D_8028F9C8.unk004.unk34;
             func_80165230();
-            if (gGameState[0].mode != 1 && gGameState[0].mode != 2 && D_802004E0 >= 0xB && gGameState[0].level >= 0x2E) {
+            if (gGameState[0].mode != 1 && gGameState[0].mode != 2 && gModeFrames >= 0xB && gGameState[0].level >= 0x2E) {
                 if (gGameState[0].level == 0x28) {
                     sp1C = 100000000.0f;
                 } else {
@@ -1221,7 +1221,7 @@ void graphicsThread(s32 arg0) {
         goto block_874;
     }
     if (gGameState[0].mode != 0xD) {
-        if (D_801EC7D2 == 0 && D_802004E0 >= 3) {
+        if (D_801EC7D2 == 0 && gModeFrames >= 3) {
             func_801B4BBC();
         }
         func_8013C9BC();
@@ -1445,7 +1445,7 @@ void levelUpdate(void) {
     if (D_801EC7D2 == 0) {
         profStart(0, "Main");
         if (D_8028F9C8.unk12C == 0 || (D_8028F9C8.unk1CC & 4) == 0) {
-            func_80194FE8();
+            nmeUpdateAll();
         }
         profStop(0);
         func_801A6B5C();
@@ -1468,7 +1468,7 @@ void levelUpdate(void) {
         func_8015D020(&D_8028F8E0);
         gPlayer.unk55C &= ~1;
         if (D_8028F9C8.unk12C == 0 || (D_8028F9C8.unk1CC & 2) == 0) {
-            func_801ACDFC();
+            bulletUpdateAll();
         }
     }
     profStop(0);

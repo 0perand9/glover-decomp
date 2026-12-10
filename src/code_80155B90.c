@@ -229,7 +229,7 @@ void func_80155B90(Actor *obj, Vec3f *arg1, f32 arg2) {
 /* An actor's collision block as func_80155D54 reads it: the eight spheres
  * (Hit, include/structs.h), the resting flag, the per-frame bits it sets and
  * the sphere count. */
-void func_801AA8D4(Actor *b);
+void bulletMissileEnd(Actor *b);
 void func_801AEC14(void);
 void func_801B0DDC(void);
 void func_801B10B8(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
@@ -399,7 +399,7 @@ void func_80155D54(Actor *a) {
                                     D_8029F468.unk10C |= 8;
                                     if (D_8029F468.unk04 != NULL && D_8029F468.unk04->actor.unkD4 != NULL &&
                                         D_8029F468.unk04->actor.unkD4->unk02 != -1) {
-                                        D_802996E8[D_8029F468.unk04->actor.unkD4->unk02].ai.unk198 |= 8;
+                                        gNmes[D_8029F468.unk04->actor.unkD4->unk02].ai.flags |= 8;
                                     }
                                 }
                             } else if (o == &gPlayerActor) {
@@ -409,17 +409,17 @@ void func_80155D54(Actor *a) {
                                     D_8029F468.unk10C |= 8;
                                     if (D_8029F468.unk04 != NULL && D_8029F468.unk04->actor.unkD4 != NULL &&
                                         D_8029F468.unk04->actor.unkD4->unk02 != -1) {
-                                        D_802996E8[D_8029F468.unk04->actor.unkD4->unk02].ai.unk198 |= 8;
+                                        gNmes[D_8029F468.unk04->actor.unkD4->unk02].ai.flags |= 8;
                                     }
                                 }
                             }
-                            if (n != -1 && D_802996E8[n].actor.unk22 != 2) {
-                                D_802996E8[n].ai.unk198 |= 8;
-                                if (!(D_802996E8[n].ai.unk198 & 0x20)) {
-                                    func_80196610(&D_802996E8[n]);
+                            if (n != -1 && gNmes[n].actor.unk22 != 2) {
+                                gNmes[n].ai.flags |= 8;
+                                if (!(gNmes[n].ai.flags & 0x20)) {
+                                    nmeHit(&gNmes[n]);
                                 }
-                                if ((D_802996E8[n].ai.unk198 & 1) || D_802996E8[n].ai.unk1D0[2] != 0) {
-                                    func_80195D50(&D_802996E8[n]);
+                                if ((gNmes[n].ai.flags & 1) || gNmes[n].ai.effectTime[2] != 0) {
+                                    nmeKill(&gNmes[n]);
                                     return;
                                 }
                             }
@@ -427,8 +427,8 @@ void func_80155D54(Actor *a) {
                         if (!soft) {
                             if (a == &gPlayerActor && (o->unk28 & 0x80000) &&
                                 (o->unkD4 == NULL || o->unkD4->unk02 == -1 ||
-                                 (!(D_802996E8[o->unkD4->unk02].ai.unk198 & 0x400) &&
-                                  D_802996E8[o->unkD4->unk02].ai.unk1D0[0] == 0))) {
+                                 (!(gNmes[o->unkD4->unk02].ai.flags & 0x400) &&
+                                  gNmes[o->unkD4->unk02].ai.effectTime[0] == 0))) {
                                 if ((o->unk28 & 0x80000000) && gPlayerActor.unkD8->unk188 != 0 &&
                                     o->unk58.y < -D_801ED680) {
                                     playerDamage(3, -1);
@@ -439,8 +439,8 @@ void func_80155D54(Actor *a) {
                             }
                             if (o == &gPlayerActor && (a->unk28 & 0x80000) &&
                                 (a->unkD4 == NULL || a->unkD4->unk02 == -1 ||
-                                 (!(D_802996E8[a->unkD4->unk02].ai.unk198 & 0x400) &&
-                                  D_802996E8[a->unkD4->unk02].ai.unk1D0[0] == 0))) {
+                                 (!(gNmes[a->unkD4->unk02].ai.flags & 0x400) &&
+                                  gNmes[a->unkD4->unk02].ai.effectTime[0] == 0))) {
                                 if ((a->unk28 & 0x80000000) && gPlayerActor.unkD8->unk188 != 0 &&
                                     a->unk58.y < -D_801ED680) {
                                     playerDamage(3, -1);
@@ -453,15 +453,15 @@ void func_80155D54(Actor *a) {
                                 !(gPlayerActor.unkD4->unk06 == 0x12 && gPlayer.stateFrames < 6)) {
                                 if (a == &gPlayerActor && (o->unk28 & 0x20000) &&
                                     (o->unkD4 == NULL || o->unkD4->unk02 == -1 ||
-                                     (!(D_802996E8[o->unkD4->unk02].ai.unk198 & 0x400) &&
-                                      D_802996E8[o->unkD4->unk02].ai.unk1D0[0] == 0))) {
+                                     (!(gNmes[o->unkD4->unk02].ai.flags & 0x400) &&
+                                      gNmes[o->unkD4->unk02].ai.effectTime[0] == 0))) {
                                     playerDamage(0, 1);
                                     return;
                                 }
                                 if (o == &gPlayerActor && (a->unk28 & 0x20000) &&
                                     (a->unkD4 == NULL || a->unkD4->unk02 == -1 ||
-                                     (!(D_802996E8[a->unkD4->unk02].ai.unk198 & 0x400) &&
-                                      D_802996E8[a->unkD4->unk02].ai.unk1D0[0] == 0))) {
+                                     (!(gNmes[a->unkD4->unk02].ai.flags & 0x400) &&
+                                      gNmes[a->unkD4->unk02].ai.effectTime[0] == 0))) {
                                     playerDamage(0, 1);
                                     return;
                                 }
@@ -472,10 +472,10 @@ void func_80155D54(Actor *a) {
                             if (!soft) {
                                 if (gGameState[0].level == 0x28 && o->unkD4->unk00 == 1) {
                                     a->unk24 = 1;
-                                    func_801AA8D4(a);
+                                    bulletMissileEnd(a);
                                 }
                                 if (o->unkD4 == NULL || o->unkD4->unk02 == -1 ||
-                                    D_802996E8[o->unkD4->unk02].ai.unk1D0[0] == 0) {
+                                    gNmes[o->unkD4->unk02].ai.effectTime[0] == 0) {
                                     if (o->unk28 & 0x100000) {
                                         func_801B0DDC();
                                         return;
@@ -494,7 +494,7 @@ void func_80155D54(Actor *a) {
                                             }
                                         }
                                         if (o->unk20 == 8 && o->unk74 > 6.0f) {
-                                            D_802996E8[o->unkD4->unk02].ai.unk1D0[0] = 50;
+                                            gNmes[o->unkD4->unk02].ai.effectTime[0] = 50;
                                         }
                                     }
                                 }
@@ -504,10 +504,10 @@ void func_80155D54(Actor *a) {
                             if (!soft) {
                                 if (gGameState[0].level == 0x28 && a->unkD4->unk00 == 1) {
                                     o->unk24 = 1;
-                                    func_801AA8D4(o);
+                                    bulletMissileEnd(o);
                                 }
                                 if (a->unkD4 == NULL || a->unkD4->unk02 == -1 ||
-                                    D_802996E8[a->unkD4->unk02].ai.unk1D0[0] == 0) {
+                                    gNmes[a->unkD4->unk02].ai.effectTime[0] == 0) {
                                     if (a->unk28 & 0x100000) {
                                         func_801B0DDC();
                                         return;
@@ -526,7 +526,7 @@ void func_80155D54(Actor *a) {
                                             }
                                         }
                                         if (a->unk20 == 8 && a->unk74 > 6.0f) {
-                                            D_802996E8[a->unkD4->unk02].ai.unk1D0[0] = 50;
+                                            gNmes[a->unkD4->unk02].ai.effectTime[0] = 50;
                                         }
                                     }
                                 }
@@ -934,7 +934,7 @@ void func_80157708(Actor *a) {
             (a->unk30 + p->act.unk30) * (a->unk30 + p->act.unk30)) {
             continue;
         }
-        if (p->unk6E < D_802004E0) {
+        if (p->unk6E < gModeFrames) {
             func_8017D7B8(p);
         }
         for (i = 0; i < p->act.unkC8->unk0C->unk14->count; i++) {
@@ -1154,7 +1154,7 @@ done:
 /* Reflects the unit vector arg0 in the plane whose normal is arg1.
  * Non-static __inline because func_80158F84 has this body open-coded
  * (0x80159860..0x801598CC) while the ROM also has the function out of line,
- * here.  Same construct as func_801A8E54 in src/code_801A8E30.c. */
+ * here.  Same construct as bulletLink in src/code_801A8E30.c. */
 __inline void func_80158D44(Vec3f *arg0, Vec3f *arg1) {
     f32 d;
 
@@ -1404,7 +1404,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                 if (gGameState[0].level == 0x13) {
                     func_80178134(0x6E, &a->unk34, 100, 0x80);
                 } else if (gGameState[0].level == 0x28) {
-                    func_801AA8D4(a);
+                    bulletMissileEnd(a);
                     a->unk24 = 1;
                 }
                 if (a != &D_8029F978) {
@@ -1566,7 +1566,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                     break;
                 }
                 if (a->unkD4->unk02 != -1) {
-                    func_80195D50(&D_802996E8[a->unkD4->unk02]);
+                    nmeKill(&gNmes[a->unkD4->unk02]);
                     break;
                 }
                 goto plat_part;
@@ -1625,7 +1625,7 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
             if (gGameState[0].level == 0x13) {
                 func_80178134(0x6E, &a->unk34, 100, 0x80);
             } else if (gGameState[0].level == 0x28) {
-                func_801AA8D4(a);
+                bulletMissileEnd(a);
                 a->unk24 = 1;
             }
             if (a != &D_8029F978) {
@@ -1863,7 +1863,7 @@ f32 func_8015B524(Vec3f *arg0, Poly **arg1, Plat **arg2, Ctx *arg3) {
         if (sp10.x * sp10.x + sp10.z * sp10.z > actor->act.unk30 * actor->act.unk30) {
             continue;
         }
-        if (actor->unk6E < D_802004E0) {
+        if (actor->unk6E < gModeFrames) {
             func_8017D7B8(actor);
         }
         for (i = 0; i < actor->act.unkC8->unk0C->unk14->count; i++) {

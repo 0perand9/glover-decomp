@@ -422,9 +422,9 @@ void func_8018B650(void) {
                 s->unk18.unk1A = s->unk18.unk18 = s->unk10 * 64.0f;
                 if (s->unk0E == 2) {
                     v.x = 0.0f;
-                    v.y = sineWave(5.0f, 0.0f, D_802004E0) * 5.0f;
+                    v.y = sineWave(5.0f, 0.0f, gModeFrames) * 5.0f;
                     v.z = 10.0f;
-                    vec3RotateY(&v, &v, (f32)D_802004E0 / 3.0);
+                    vec3RotateY(&v, &v, (f32)gModeFrames / 3.0);
                     v.x += s->unk18.unk0C.x;
                     v.y += s->unk18.unk0C.y;
                     v.z += s->unk18.unk0C.z;
@@ -654,9 +654,9 @@ void func_8018BFA4(void) {
             n->act.unk26 -= f;
             if (n->unkFC > 0) {
                 v.x = 0.0f;
-                v.y = sineWave(5.0f, 0.0f, D_802004E0) * 5.0f + randInt(5) - 2.0f;
+                v.y = sineWave(5.0f, 0.0f, gModeFrames) * 5.0f + randInt(5) - 2.0f;
                 v.z = 14.0f;
-                vec3RotateY(&v, &v, (f32)D_802004E0 / 3.0);
+                vec3RotateY(&v, &v, (f32)gModeFrames / 3.0);
                 v.x += n->act.unk34.x;
                 v.y += n->act.unk34.y;
                 v.z += n->act.unk34.z;
@@ -880,7 +880,7 @@ void func_8018C700(s32 arg0, s32 arg1) {
         }
         break;
     case 13:
-        func_801963AC();
+        nmeReleaseBall();
         D_801EFCFC = 0;
         D_8029F978.unk28 = D_801ED8F0[D_8029F468.unk1F].unk44;
         func_8018D39C(14);
@@ -890,7 +890,7 @@ void func_8018C700(s32 arg0, s32 arg1) {
         func_8018C584(&D_8029F468.unk020, arg0, 0.2f);
         break;
     case 14:
-        func_801963AC();
+        nmeReleaseBall();
         D_801EFCFC = 0;
         D_8029F978.unk28 = D_801ED8F0[D_8029F468.unk1F].unk44;
         func_8018D39C(13);
@@ -921,7 +921,7 @@ void func_8018C700(s32 arg0, s32 arg1) {
 
 /* Ends power-up `arg0`: the pickups of that kind that are away come back
  * in ten frames, its timer is cleared and what func_8018C700 switched on is
- * undone. Kind 11 with the ball already armed (D_8029F468.unk15C) only puts
+ * undone. BulletKind 11 with the ball already armed (D_8029F468.unk15C) only puts
  * the ball back to the kind it had.
  *
  * What the ROM fixes that is not obvious:

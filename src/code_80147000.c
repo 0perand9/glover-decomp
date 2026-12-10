@@ -1601,9 +1601,9 @@ f32 angleWrap(f32 a) {
 /* sinf((t + offset) / period): one sample of a sine wave of the given
  * period, at integer time t plus a float phase offset. Every caller
  * multiplies the result by an amplitude, e.g. src/code_801425D0.c's
- * `sineWave(20.0f, (f32)..., D_802004E0) * 8.0f` and
- * src/code_8014A5C0.c's `(sineWave(2.0f, D_802004E0 / 3.0f, 0) + 1.0f)`
- * (D_802004E0 is a frame counter there).
+ * `sineWave(20.0f, (f32)..., gModeFrames) * 8.0f` and
+ * src/code_8014A5C0.c's `(sineWave(2.0f, gModeFrames / 3.0f, 0) + 1.0f)`
+ * (gModeFrames is a frame counter there).
  *
  * ROM, 11 words:
  *   80149724 mtc1    $a2,$f0

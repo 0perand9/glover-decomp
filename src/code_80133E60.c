@@ -224,7 +224,7 @@ extern u8 D_801F20F0;         /* as src/code_801B7B40.c */
  * are each used by one function only, in function order, which is also where
  * `static` locals of padRead and padReadDemo would land: a CHOICE.
  *
- * The frame padRead last ran in (compared with D_802004E0). */
+ * The frame padRead last ran in (compared with gModeFrames). */
 s32 gPadRecordFrame;
 u16 gDemoButtons;               /* sh at 0x801357AC; copied to OSContPad.button at 0x801358E4 */
 s32 gDemoReadFrame;               /* the frame padReadDemo last ran in */
@@ -379,7 +379,7 @@ s32 padInit(void) {
  *    stored through it first (0x801354C4), then the cursor is reloaded and
  *    advanced. `*gDemoCursor++ = x` advances first (1333 instructions for
  *    1339, measured).
- *  - `if (D_802004E0 == gPadRecordFrame) return;` is a statement and not a fourth
+ *  - `if (gModeFrames == gPadRecordFrame) return;` is a statement and not a fourth
  *    term of the condition above it: the ROM has bne over a jump
  *    (0x8013537C), where a last `&&` term is one branch.
  *  - The loop of the idle arm tests `i != 3` and repeats the two statements
@@ -487,14 +487,14 @@ void padRead(s32 pad) {
         gPads[pad].stickAngle = atan2Table(gPads[pad].stickX, gPads[pad].stickY);
         gPads[pad].stickAngle = angleWrap(gPads[pad].stickAngle);
     }
-    if (D_802004E0 < 10) {
+    if (gModeFrames < 10) {
         D_801EC770 = 0;
     }
-    if (D_801EC7F0 == 1 && gDemoRecordPort == D_80202218 && D_802004E0 >= 10) {
-        if (D_802004E0 == gPadRecordFrame) {
+    if (D_801EC7F0 == 1 && gDemoRecordPort == D_80202218 && gModeFrames >= 10) {
+        if (gModeFrames == gPadRecordFrame) {
             return;
         }
-        gPadRecordFrame = D_802004E0;
+        gPadRecordFrame = gModeFrames;
         gDemoButtonMask[1] = gDemoButtonMask[0];
         gDemoButtonMask[0] = 0;
         for (i = 0; i < 14; i++) {
@@ -504,7 +504,7 @@ void padRead(s32 pad) {
         }
         if (gDemoButtonMask[1] != gDemoButtonMask[0]) {
             if (gDemoRecord != NULL) {
-                *gDemoCursor = D_802004E0;
+                *gDemoCursor = gModeFrames;
                 gDemoCursor++;
                 *gDemoCursor = gContPads[pad].button;
                 gDemoCursor++;
@@ -549,7 +549,7 @@ void padReadDemo(s32 pad) {
         padRead(pad);
         return;
     }
-    if (D_802004E0 < 9) {
+    if (gModeFrames < 9) {
         if (gDemoRecord != NULL) {
             gDemoCursor = gDemoRecord;
             gDemoNextFrame = *gDemoCursor;
@@ -557,10 +557,10 @@ void padReadDemo(s32 pad) {
         }
         return;
     }
-    if (D_802004E0 == gDemoReadFrame) {
+    if (gModeFrames == gDemoReadFrame) {
         return;
     }
-    gDemoReadFrame = D_802004E0;
+    gDemoReadFrame = gModeFrames;
     if (gPad0Present && gGameState[0].level != 0x27 && gGameState[0].unk0C == 0 && gGameState[0].unk5C == 0 &&
         ((gContPads[D_80202218].button & gPadButtonMasks[PAD_A]) || (gContPads[D_80202218].button & gPadButtonMasks[PAD_B]) ||
          (gContPads[D_80202218].button & gPadButtonMasks[PAD_START]))) {
@@ -571,7 +571,7 @@ void padReadDemo(s32 pad) {
         gDemoNextFrame = -1;
         gDemoButtons = 0;
     }
-    if (gDemoNextFrame == D_802004E0) {
+    if (gDemoNextFrame == gModeFrames) {
         gDemoButtons = *gDemoCursor;
         gDemoCursor++;
         gDemoNextFrame = *gDemoCursor;
