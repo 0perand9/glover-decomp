@@ -1534,7 +1534,7 @@ void fadeCreate(void) {
     gFadeTex[0].masks = 3;
     gFadeTex[0].maskt = 3;
     gFadeTex[0].siz = G_IM_SIZ_16b;
-    gFadeTex[0].fmt = 0;
+    gFadeTex[0].fmt = G_IM_FMT_RGBA;
 
     actorLoadModel(&gFadePlane, "fadeplane.ndo", 0.0f, 0.0f, 400.0f, 0);
     gFadePlane.scale.x = 1.0f;

@@ -1744,7 +1744,7 @@ static void hudDrawStatus(void) {
     gDPPipeSync(gDisplayListHead++);
     gDPSetRenderMode(gDisplayListHead++, 0x0F0A4000);
     gDPPipeSync(gDisplayListHead++);
-    gDPSetCycleType(gDisplayListHead++, 0x00300000);
+    gDPSetCycleType(gDisplayListHead++, G_CYC_FILL);
 
     /* Up to five bars in a two-column grid, each with a wobbling tip made of
      * one-pixel rectangles. The skip test is spelled positively -- three ors
