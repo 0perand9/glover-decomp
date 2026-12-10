@@ -9,7 +9,7 @@
  *   ROM       VRAM        size      segment
  *   000000    -              0x40   header     the cartridge header (src/header.s)
  *   000040    -             0xFC0   boot       IPL3, the CIC-6102 boot code (extracted)
- *   001000    80100000       0x40   entry      crt0: clears .bss, sets the stack
+ *   001000    80100000       0x40   entry      crt0 (src/entry.s)
  *   001040    80100040     0xC8E0   main       .rodata
  *   00D920    8010C920    0xC78B0              .text
  *   0D51D0    801D41D0    0x214B0              .data
@@ -92,7 +92,7 @@ SECTIONS
     {
         FILL(0x00000000);
         entry_TEXT_START = .;
-        build/asm/entry.s.o(.text);
+        build/src/entry.s.o(.text);
         entry_TEXT_END = .;
         entry_TEXT_SIZE = ABSOLUTE(entry_TEXT_END - entry_TEXT_START);
         /* entry has no data, rodata or bss of its own */
@@ -210,9 +210,9 @@ SECTIONS
         . = ALIGN(16); build/src/code_801BF800.c.o(.rodata);
         . = ALIGN(16); build/src/code_801C2C10.c.o(.rodata);
         . = ALIGN(16); build/src/code_801C3710.c.o(.rodata);
-        . = ALIGN(16); build/asm/libultra/gu/sqrtf.s.o(.rodata);
+        . = ALIGN(16); build/src/libultra/gu/sqrtf.s.o(.rodata);
         . = ALIGN(16); build/src/libultra/gu/cosf.c.o(.rodata);
-        . = ALIGN(16); build/asm/data/libultra/gu/libm_vals.rodata.s.o(.rodata);
+        . = ALIGN(16); build/src/libultra/gu/libm_vals.s.o(.rodata);
         . = ALIGN(16); build/src/libultra/gu/lookat.c.o(.rodata);
         . = ALIGN(16); build/src/libultra/gu/lookathil.c.o(.rodata);
         . = ALIGN(16); build/src/libultra/gu/mtxutil.c.o(.rodata);
@@ -225,24 +225,24 @@ SECTIONS
         . = ALIGN(16); build/src/libultra/gu/sinf.c.o(.rodata);
         . = ALIGN(16); build/src/libultra/gu/translate.c.o(.rodata);
         . = ALIGN(16); build/src/libultra/gu/usprite.c.o(.rodata);
-        . = ALIGN(16); build/asm/libultra/os/getcount.s.o(.rodata);
-        . = ALIGN(16); build/asm/libultra/os/invaldcache.s.o(.rodata);
-        . = ALIGN(16); build/asm/libultra/os/parameters.s.o(.rodata);
-        . = ALIGN(16); build/asm/data/libultra/os/setintmask.rodata.s.o(.rodata);
-        . = ALIGN(16); build/asm/libultra/os/writebackdcache.s.o(.rodata);
-        . = ALIGN(16); build/asm/libultra/os/writebackdcacheall.s.o(.rodata);
+        . = ALIGN(16); build/src/libultra/os/getcount.s.o(.rodata);
+        . = ALIGN(16); build/src/libultra/os/invaldcache.s.o(.rodata);
+        . = ALIGN(16); build/src/libultra/os/parameters.s.o(.rodata);
+        . = ALIGN(16); build/src/libultra/os/setintmask.s.o(.rodata);
+        . = ALIGN(16); build/src/libultra/os/writebackdcache.s.o(.rodata);
+        . = ALIGN(16); build/src/libultra/os/writebackdcacheall.s.o(.rodata);
         . = ALIGN(16); build/src/libultra/os/createmesgqueue.c.o(.rodata);
         . = ALIGN(16); build/src/libultra/os/createthread.c.o(.rodata);
-        . = ALIGN(16); build/asm/data/libultra/os/exceptasm.rodata.s.o(.rodata);
-        . = ALIGN(16); build/asm/libultra/os/interrupt.s.o(.rodata);
+        . = ALIGN(16); build/src/libultra/os/exceptasm.s.o(.rodata);
+        . = ALIGN(16); build/src/libultra/os/interrupt.s.o(.rodata);
         . = ALIGN(16); build/src/libultra/os/destroythread.c.o(.rodata);
         . = ALIGN(16); build/src/libultra/os/gettime.c.o(.rodata);
         . = ALIGN(16); build/src/libultra/os/initialize.c.o(.rodata);
-        . = ALIGN(16); build/asm/libultra/os/getsr.s.o(.rodata);
-        . = ALIGN(16); build/asm/libultra/os/invalicache.s.o(.rodata);
-        . = ALIGN(16); build/asm/libultra/os/setfpccsr.s.o(.rodata);
-        . = ALIGN(16); build/asm/libultra/os/setsr.s.o(.rodata);
-        . = ALIGN(16); build/asm/libultra/os/maptlbrdb.s.o(.rodata);
+        . = ALIGN(16); build/src/libultra/os/getsr.s.o(.rodata);
+        . = ALIGN(16); build/src/libultra/os/invalicache.s.o(.rodata);
+        . = ALIGN(16); build/src/libultra/os/setfpccsr.s.o(.rodata);
+        . = ALIGN(16); build/src/libultra/os/setsr.s.o(.rodata);
+        . = ALIGN(16); build/src/libultra/os/maptlbrdb.s.o(.rodata);
         . = ALIGN(16); build/src/libultra/os/recvmesg.c.o(.rodata);
         . = ALIGN(16); build/src/libultra/os/sendmesg.c.o(.rodata);
         . = ALIGN(16); build/src/libultra/os/seteventmesg.c.o(.rodata);
@@ -252,9 +252,9 @@ SECTIONS
         . = ALIGN(16); build/src/libultra/os/stopthread.c.o(.rodata);
         . = ALIGN(16); build/src/libultra/os/thread.c.o(.rodata);
         . = ALIGN(16); build/src/libultra/os/timerintr.c.o(.rodata);
-        . = ALIGN(16); build/asm/libultra/os/setcompare.s.o(.rodata);
+        . = ALIGN(16); build/src/libultra/os/setcompare.s.o(.rodata);
         . = ALIGN(16); build/src/libultra/os/virtualtophysical.c.o(.rodata);
-        . = ALIGN(16); build/asm/libultra/os/probetlb.s.o(.rodata);
+        . = ALIGN(16); build/src/libultra/os/probetlb.s.o(.rodata);
         . = ALIGN(16); build/src/libaudio/drvrnew.c.o(.rodata);
         . = ALIGN(16); build/src/libaudio/load.c.o(.rodata);
         . = ALIGN(16); build/src/libaudio/auxbus.c.o(.rodata);
@@ -342,8 +342,8 @@ SECTIONS
         . = ALIGN(16); build/src/libultra/io/epirawwrite.c.o(.rodata);
         . = ALIGN(16); build/src/libultra/io/piacs.c.o(.rodata);
         . = ALIGN(16); build/src/libultra/io/pidma.c.o(.rodata);
-        . = ALIGN(16); build/asm/libultra/libc/bcopy.s.o(.rodata);
-        . = ALIGN(16); build/asm/libultra/libc/bzero.s.o(.rodata);
+        . = ALIGN(16); build/src/libultra/libc/bcopy.s.o(.rodata);
+        . = ALIGN(16); build/src/libultra/libc/bzero.s.o(.rodata);
         . = ALIGN(16); build/src/libultra/libc/string.c.o(.rodata);
         . = ALIGN(16); build/src/libultra/libc/sprintf.c.o(.rodata);
         . = ALIGN(16); build/src/libultra/libc/xprintf.c.o(.rodata);
@@ -465,7 +465,7 @@ SECTIONS
         . = ALIGN(16); build/src/code_801C3710.c.o(.text);
 
         /* libultra: gu */
-        . = ALIGN(16); build/asm/libultra/gu/sqrtf.s.o(.text);
+        . = ALIGN(16); build/src/libultra/gu/sqrtf.s.o(.text);
         . = ALIGN(16); build/src/libultra/gu/cosf.c.o(.text);
         . = ALIGN(16); build/src/libultra/gu/lookat.c.o(.text);
         . = ALIGN(16); build/src/libultra/gu/lookathil.c.o(.text);
@@ -481,24 +481,24 @@ SECTIONS
         . = ALIGN(16); build/src/libultra/gu/usprite.c.o(.text);
 
         /* libultra: os */
-        . = ALIGN(16); build/asm/libultra/os/getcount.s.o(.text);
-        . = ALIGN(16); build/asm/libultra/os/invaldcache.s.o(.text);
-        . = ALIGN(16); build/asm/libultra/os/parameters.s.o(.text);
-        . = ALIGN(16); build/asm/libultra/os/setintmask.s.o(.text);
-        . = ALIGN(16); build/asm/libultra/os/writebackdcache.s.o(.text);
-        . = ALIGN(16); build/asm/libultra/os/writebackdcacheall.s.o(.text);
+        . = ALIGN(16); build/src/libultra/os/getcount.s.o(.text);
+        . = ALIGN(16); build/src/libultra/os/invaldcache.s.o(.text);
+        . = ALIGN(16); build/src/libultra/os/parameters.s.o(.text);
+        . = ALIGN(16); build/src/libultra/os/setintmask.s.o(.text);
+        . = ALIGN(16); build/src/libultra/os/writebackdcache.s.o(.text);
+        . = ALIGN(16); build/src/libultra/os/writebackdcacheall.s.o(.text);
         . = ALIGN(16); build/src/libultra/os/createmesgqueue.c.o(.text);
         . = ALIGN(16); build/src/libultra/os/createthread.c.o(.text);
-        . = ALIGN(16); build/asm/libultra/os/exceptasm.s.o(.text);
-        . = ALIGN(16); build/asm/libultra/os/interrupt.s.o(.text);
+        . = ALIGN(16); build/src/libultra/os/exceptasm.s.o(.text);
+        . = ALIGN(16); build/src/libultra/os/interrupt.s.o(.text);
         . = ALIGN(16); build/src/libultra/os/destroythread.c.o(.text);
         . = ALIGN(16); build/src/libultra/os/gettime.c.o(.text);
         . = ALIGN(16); build/src/libultra/os/initialize.c.o(.text);
-        . = ALIGN(16); build/asm/libultra/os/getsr.s.o(.text);
-        . = ALIGN(16); build/asm/libultra/os/invalicache.s.o(.text);
-        . = ALIGN(16); build/asm/libultra/os/setfpccsr.s.o(.text);
-        . = ALIGN(16); build/asm/libultra/os/setsr.s.o(.text);
-        . = ALIGN(16); build/asm/libultra/os/maptlbrdb.s.o(.text);
+        . = ALIGN(16); build/src/libultra/os/getsr.s.o(.text);
+        . = ALIGN(16); build/src/libultra/os/invalicache.s.o(.text);
+        . = ALIGN(16); build/src/libultra/os/setfpccsr.s.o(.text);
+        . = ALIGN(16); build/src/libultra/os/setsr.s.o(.text);
+        . = ALIGN(16); build/src/libultra/os/maptlbrdb.s.o(.text);
         . = ALIGN(16); build/src/libultra/os/recvmesg.c.o(.text);
         . = ALIGN(16); build/src/libultra/os/sendmesg.c.o(.text);
         . = ALIGN(16); build/src/libultra/os/seteventmesg.c.o(.text);
@@ -508,9 +508,9 @@ SECTIONS
         . = ALIGN(16); build/src/libultra/os/stopthread.c.o(.text);
         . = ALIGN(16); build/src/libultra/os/thread.c.o(.text);
         . = ALIGN(16); build/src/libultra/os/timerintr.c.o(.text);
-        . = ALIGN(16); build/asm/libultra/os/setcompare.s.o(.text);
+        . = ALIGN(16); build/src/libultra/os/setcompare.s.o(.text);
         . = ALIGN(16); build/src/libultra/os/virtualtophysical.c.o(.text);
-        . = ALIGN(16); build/asm/libultra/os/probetlb.s.o(.text);
+        . = ALIGN(16); build/src/libultra/os/probetlb.s.o(.text);
 
         /* libaudio (with the assert handler among it) */
         . = ALIGN(16); build/src/libaudio/drvrnew.c.o(.text);
@@ -603,8 +603,8 @@ SECTIONS
         . = ALIGN(16); build/src/libultra/io/pidma.c.o(.text);
 
         /* libultra: libc */
-        . = ALIGN(16); build/asm/libultra/libc/bcopy.s.o(.text);
-        . = ALIGN(16); build/asm/libultra/libc/bzero.s.o(.text);
+        . = ALIGN(16); build/src/libultra/libc/bcopy.s.o(.text);
+        . = ALIGN(16); build/src/libultra/libc/bzero.s.o(.text);
         . = ALIGN(16); build/src/libultra/libc/string.c.o(.text);
         . = ALIGN(16); build/src/libultra/libc/sprintf.c.o(.text);
         . = ALIGN(16); build/src/libultra/libc/xprintf.c.o(.text);
@@ -733,7 +733,7 @@ SECTIONS
         . = ALIGN(16); build/src/code_801BF800.c.o(.data);
         . = ALIGN(16); build/src/code_801C2C10.c.o(.data);
         . = ALIGN(16); build/src/code_801C3710.c.o(.data);
-        . = ALIGN(16); build/asm/libultra/gu/sqrtf.s.o(.data);
+        . = ALIGN(16); build/src/libultra/gu/sqrtf.s.o(.data);
         . = ALIGN(16); build/src/libultra/gu/cosf.c.o(.data);
         . = ALIGN(16); build/src/libultra/gu/lookat.c.o(.data);
         . = ALIGN(16); build/src/libultra/gu/lookathil.c.o(.data);
@@ -747,24 +747,24 @@ SECTIONS
         . = ALIGN(16); build/src/libultra/gu/sinf.c.o(.data);
         . = ALIGN(16); build/src/libultra/gu/translate.c.o(.data);
         . = ALIGN(16); build/src/libultra/gu/usprite.c.o(.data);
-        . = ALIGN(16); build/asm/libultra/os/getcount.s.o(.data);
-        . = ALIGN(16); build/asm/libultra/os/invaldcache.s.o(.data);
-        . = ALIGN(16); build/asm/libultra/os/parameters.s.o(.data);
-        . = ALIGN(16); build/asm/libultra/os/setintmask.s.o(.data);
-        . = ALIGN(16); build/asm/libultra/os/writebackdcache.s.o(.data);
-        . = ALIGN(16); build/asm/libultra/os/writebackdcacheall.s.o(.data);
+        . = ALIGN(16); build/src/libultra/os/getcount.s.o(.data);
+        . = ALIGN(16); build/src/libultra/os/invaldcache.s.o(.data);
+        . = ALIGN(16); build/src/libultra/os/parameters.s.o(.data);
+        . = ALIGN(16); build/src/libultra/os/setintmask.s.o(.data);
+        . = ALIGN(16); build/src/libultra/os/writebackdcache.s.o(.data);
+        . = ALIGN(16); build/src/libultra/os/writebackdcacheall.s.o(.data);
         . = ALIGN(16); build/src/libultra/os/createmesgqueue.c.o(.data);
         . = ALIGN(16); build/src/libultra/os/createthread.c.o(.data);
-        . = ALIGN(16); build/asm/data/libultra/os/exceptasm.data.s.o(.data);
-        . = ALIGN(16); build/asm/libultra/os/interrupt.s.o(.data);
+        . = ALIGN(16); build/src/libultra/os/exceptasm.s.o(.data);
+        . = ALIGN(16); build/src/libultra/os/interrupt.s.o(.data);
         . = ALIGN(16); build/src/libultra/os/destroythread.c.o(.data);
         . = ALIGN(16); build/src/libultra/os/gettime.c.o(.data);
         . = ALIGN(16); build/src/libultra/os/initialize.c.o(.data);
-        . = ALIGN(16); build/asm/libultra/os/getsr.s.o(.data);
-        . = ALIGN(16); build/asm/libultra/os/invalicache.s.o(.data);
-        . = ALIGN(16); build/asm/libultra/os/setfpccsr.s.o(.data);
-        . = ALIGN(16); build/asm/libultra/os/setsr.s.o(.data);
-        . = ALIGN(16); build/asm/libultra/os/maptlbrdb.s.o(.data);
+        . = ALIGN(16); build/src/libultra/os/getsr.s.o(.data);
+        . = ALIGN(16); build/src/libultra/os/invalicache.s.o(.data);
+        . = ALIGN(16); build/src/libultra/os/setfpccsr.s.o(.data);
+        . = ALIGN(16); build/src/libultra/os/setsr.s.o(.data);
+        . = ALIGN(16); build/src/libultra/os/maptlbrdb.s.o(.data);
         . = ALIGN(16); build/src/libultra/os/recvmesg.c.o(.data);
         . = ALIGN(16); build/src/libultra/os/sendmesg.c.o(.data);
         . = ALIGN(16); build/src/libultra/os/seteventmesg.c.o(.data);
@@ -774,9 +774,9 @@ SECTIONS
         . = ALIGN(16); build/src/libultra/os/stopthread.c.o(.data);
         . = ALIGN(16); build/src/libultra/os/thread.c.o(.data);
         . = ALIGN(16); build/src/libultra/os/timerintr.c.o(.data);
-        . = ALIGN(16); build/asm/libultra/os/setcompare.s.o(.data);
+        . = ALIGN(16); build/src/libultra/os/setcompare.s.o(.data);
         . = ALIGN(16); build/src/libultra/os/virtualtophysical.c.o(.data);
-        . = ALIGN(16); build/asm/libultra/os/probetlb.s.o(.data);
+        . = ALIGN(16); build/src/libultra/os/probetlb.s.o(.data);
         . = ALIGN(16); build/src/libaudio/drvrnew.c.o(.data);
         . = ALIGN(16); build/src/libaudio/load.c.o(.data);
         . = ALIGN(16); build/src/libaudio/auxbus.c.o(.data);
@@ -865,8 +865,8 @@ SECTIONS
         . = ALIGN(16); build/src/libultra/io/epirawwrite.c.o(.data);
         . = ALIGN(16); build/src/libultra/io/piacs.c.o(.data);
         . = ALIGN(16); build/src/libultra/io/pidma.c.o(.data);
-        . = ALIGN(16); build/asm/libultra/libc/bcopy.s.o(.data);
-        . = ALIGN(16); build/asm/libultra/libc/bzero.s.o(.data);
+        . = ALIGN(16); build/src/libultra/libc/bcopy.s.o(.data);
+        . = ALIGN(16); build/src/libultra/libc/bzero.s.o(.data);
         . = ALIGN(16); build/src/libultra/libc/string.c.o(.data);
         . = ALIGN(16); build/src/libultra/libc/sprintf.c.o(.data);
         . = ALIGN(16); build/src/libultra/libc/xprintf.c.o(.data);
@@ -979,7 +979,7 @@ SECTIONS
         build/src/code_801BF800.c.o(.bss COMMON .scommon);
         build/src/code_801C2C10.c.o(.bss COMMON .scommon);
         build/src/code_801C3710.c.o(.bss COMMON .scommon);
-        build/asm/libultra/gu/sqrtf.s.o(.bss COMMON .scommon);
+        build/src/libultra/gu/sqrtf.s.o(.bss COMMON .scommon);
         build/src/libultra/gu/cosf.c.o(.bss COMMON .scommon);
         build/src/libultra/gu/lookat.c.o(.bss COMMON .scommon);
         build/src/libultra/gu/lookathil.c.o(.bss COMMON .scommon);
@@ -993,24 +993,24 @@ SECTIONS
         build/src/libultra/gu/sinf.c.o(.bss COMMON .scommon);
         build/src/libultra/gu/translate.c.o(.bss COMMON .scommon);
         build/src/libultra/gu/usprite.c.o(.bss COMMON .scommon);
-        build/asm/libultra/os/getcount.s.o(.bss COMMON .scommon);
-        build/asm/libultra/os/invaldcache.s.o(.bss COMMON .scommon);
-        build/asm/libultra/os/parameters.s.o(.bss COMMON .scommon);
-        build/asm/libultra/os/setintmask.s.o(.bss COMMON .scommon);
-        build/asm/libultra/os/writebackdcache.s.o(.bss COMMON .scommon);
-        build/asm/libultra/os/writebackdcacheall.s.o(.bss COMMON .scommon);
+        build/src/libultra/os/getcount.s.o(.bss COMMON .scommon);
+        build/src/libultra/os/invaldcache.s.o(.bss COMMON .scommon);
+        build/src/libultra/os/parameters.s.o(.bss COMMON .scommon);
+        build/src/libultra/os/setintmask.s.o(.bss COMMON .scommon);
+        build/src/libultra/os/writebackdcache.s.o(.bss COMMON .scommon);
+        build/src/libultra/os/writebackdcacheall.s.o(.bss COMMON .scommon);
         build/src/libultra/os/createmesgqueue.c.o(.bss COMMON .scommon);
         build/src/libultra/os/createthread.c.o(.bss COMMON .scommon);
-        build/asm/libultra/os/exceptasm.s.o(.bss COMMON .scommon);
-        build/asm/libultra/os/interrupt.s.o(.bss COMMON .scommon);
+        build/src/libultra/os/exceptasm.s.o(.bss COMMON .scommon);
+        build/src/libultra/os/interrupt.s.o(.bss COMMON .scommon);
         build/src/libultra/os/destroythread.c.o(.bss COMMON .scommon);
         build/src/libultra/os/gettime.c.o(.bss COMMON .scommon);
         build/src/libultra/os/initialize.c.o(.bss COMMON .scommon);
-        build/asm/libultra/os/getsr.s.o(.bss COMMON .scommon);
-        build/asm/libultra/os/invalicache.s.o(.bss COMMON .scommon);
-        build/asm/libultra/os/setfpccsr.s.o(.bss COMMON .scommon);
-        build/asm/libultra/os/setsr.s.o(.bss COMMON .scommon);
-        build/asm/libultra/os/maptlbrdb.s.o(.bss COMMON .scommon);
+        build/src/libultra/os/getsr.s.o(.bss COMMON .scommon);
+        build/src/libultra/os/invalicache.s.o(.bss COMMON .scommon);
+        build/src/libultra/os/setfpccsr.s.o(.bss COMMON .scommon);
+        build/src/libultra/os/setsr.s.o(.bss COMMON .scommon);
+        build/src/libultra/os/maptlbrdb.s.o(.bss COMMON .scommon);
         build/src/libultra/os/recvmesg.c.o(.bss COMMON .scommon);
         build/src/libultra/os/sendmesg.c.o(.bss COMMON .scommon);
         build/asm/data/main_bss_sdk1.bss.s.o(.bss COMMON .scommon);
@@ -1023,9 +1023,9 @@ SECTIONS
         build/src/libultra/os/thread.c.o(.bss COMMON .scommon);
         build/asm/data/main_bss_sdk2.bss.s.o(.bss COMMON .scommon);
         build/src/libultra/os/timerintr.c.o(.bss COMMON .scommon);
-        build/asm/libultra/os/setcompare.s.o(.bss COMMON .scommon);
+        build/src/libultra/os/setcompare.s.o(.bss COMMON .scommon);
         build/src/libultra/os/virtualtophysical.c.o(.bss COMMON .scommon);
-        build/asm/libultra/os/probetlb.s.o(.bss COMMON .scommon);
+        build/src/libultra/os/probetlb.s.o(.bss COMMON .scommon);
         build/src/libaudio/drvrnew.c.o(.bss COMMON .scommon);
         build/src/libaudio/load.c.o(.bss COMMON .scommon);
         build/src/libaudio/auxbus.c.o(.bss COMMON .scommon);
@@ -1115,8 +1115,8 @@ SECTIONS
         build/asm/data/main_bss_hi3.bss.s.o(.bss COMMON .scommon);
         build/src/libultra/io/piacs.c.o(.bss COMMON .scommon);
         build/src/libultra/io/pidma.c.o(.bss COMMON .scommon);
-        build/asm/libultra/libc/bcopy.s.o(.bss COMMON .scommon);
-        build/asm/libultra/libc/bzero.s.o(.bss COMMON .scommon);
+        build/src/libultra/libc/bcopy.s.o(.bss COMMON .scommon);
+        build/src/libultra/libc/bzero.s.o(.bss COMMON .scommon);
         build/src/libultra/libc/string.c.o(.bss COMMON .scommon);
         build/src/libultra/libc/sprintf.c.o(.bss COMMON .scommon);
         build/src/libultra/libc/xprintf.c.o(.bss COMMON .scommon);

@@ -31,25 +31,26 @@ source. By linker-map object path, exactly these (ORIG_ASM_PREFIXES):
                           (src/rsp/*.s, armips; notes/MICROCODE.md).
   build/sn/exception.o    SN's exception handler and debugger entry
                           (src/sn/exception.s; notes/FUNCTION_REGIONS.md 6).
-  build/asm/libultra/     libultra's .s objects (sqrtf, bcopy, bzero,
-  build/asm/data/libultra/  exceptasm, interrupt, getsr, setsr, the cache
-                          and TLB leaves, parameters, ...) and the .data and
-                          .rodata of those objects (exceptasm, setintmask,
-                          libm_vals). Each is a .s in both SDK references,
-                          ultralib and libreultra (notes/FUNCTION_REGIONS.md 3).
-  build/asm/entry.s.o     the 64-byte crt0 at ROM 0x1000: zeroes .bss, sets
-                          the stack, jumps to the game. Assembly in the
-                          original as in every N64 build (owner, 2026-12-09).
-  build/src/header.s.o    the 64-byte cartridge header (src/header.s): not
-                          code, written by the SDK's ROM tool, source here.
-  build/src/**.s.o        any assembly source under src/ (crt0 and libultra's
-                          .s objects, once they moved out of asm/).
+  build/src/**.s.o        assembly source under src/ (src/**/*.s, built by
+                          the Makefile's build/src/%.s.o rule):
+                            libultra's .s objects (src/libultra/: sqrtf,
+                            bcopy, bzero, exceptasm, interrupt, getsr, setsr,
+                            the cache and TLB leaves, parameters, libm_vals)
+                            with their .data and .rodata. Each is a .s in
+                            both SDK references, ultralib and libreultra
+                            (notes/FUNCTION_REGIONS.md 3).
+                            crt0 (src/entry.s), the 64 bytes at ROM 0x1000:
+                            zeroes .bss, sets the stack, jumps to the game.
+                            Assembly in the original as in every N64 build
+                            (owner, 2026-12-09).
+                            the cartridge header (src/header.s): not code,
+                            written by the SDK's ROM tool.
 
 linker, "linker output (fill and debris)": what the original linker put
 between objects and no object contains (notes/LINKER_FILL.md). Exactly:
 
   *fill* in .main         the zeros of the 16-byte alignment rule, which
-                          tools/link_fill.py writes as ". = ALIGN(16);" in
+                          linker_scripts/rom.ld writes as ". = ALIGN(16);" in
                           front of every input statement; the map lists each
                           gap as a *fill* line inside the .main output
                           section (its .bss is NOLOAD and not counted).
@@ -95,10 +96,7 @@ def extracted_files():
 ORIG_ASM_PREFIXES = (
     "build/rsp/",
     "build/sn/exception.o",
-    "build/asm/libultra/",
-    "build/asm/data/libultra/",
-    "build/asm/entry.s.o",
-    "build/src/header.s.o",
+    # and every build/src/**.s.o (from_map)
 )
 
 # Linker output (docstring: the rule).

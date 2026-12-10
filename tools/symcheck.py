@@ -10,7 +10,9 @@ for every section. Run it against the ELF of a build you trust:
     symcheck.py OLD.elf NEW.elf [--nm NM] [--ignore-missing REGEX] [-v]
 
 A name that occurs more than once (file-scope statics of the same name in two
-objects, local labels) is compared as the sorted list of its addresses.
+objects, local labels, macro.inc's guard) is compared as the set of its
+addresses: two objects merged into one change how often a name occurs, not
+where anything is.
 
 Failures:
   moved     a name whose address(es) differ
@@ -50,7 +52,7 @@ def symbols(nm, path):
         addr, kind, name = parts
         addrs[name].append(int(addr, 16) & 0xFFFFFFFF)
         kinds[name].add(kind)
-    return {k: sorted(v) for k, v in addrs.items()}, kinds
+    return {k: sorted(set(v)) for k, v in addrs.items()}, kinds
 
 
 def main():
