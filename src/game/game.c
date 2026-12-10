@@ -379,8 +379,8 @@ void levelQuit(void) {
 extern char  *D_801F0124;
 static s32    sSecretBankToggle;
 extern ScreenSpr   gPadSprites[];
-extern u8     D_801EF494[];
-extern u8     D_801EF894[];
+extern u8     gIntroCues[];
+extern u8     gOutroCues[];
 void screenObjInit(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 static s32  levelGetWorld(s8 level);
 void cueTableSet(void *table);
@@ -754,10 +754,10 @@ void loadLevel(s32 level) {
         objBankLoad(sWorlds[gGameState[0].world].objBank);
     } else {
         if (gGameState[0].level == LEVEL_INTRO) {
-            cueTableSet(D_801EF494);
+            cueTableSet(gIntroCues);
         }
         if (gGameState[0].level == LEVEL_OUTRO) {
-            cueTableSet(D_801EF894);
+            cueTableSet(gOutroCues);
         }
         texBankLoad(TEX_BANK_CAMEO);
     }

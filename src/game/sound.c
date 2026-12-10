@@ -99,7 +99,7 @@ static Cue *gCueTable = NULL;
 /* The two cue tables, each closed by an entry whose start is -1 (the test
  * cueUpdate stops on). The handles are zero until a cue plays.
  * src/game/game.c starts them (cueTableSet) and declares them u8[]. */
-Cue D_801EF494[64] = {
+Cue gIntroCues[64] = {
     { 1, 0, 190, 0, 296, 40, 0, 0 },
     { 3, 0, -1, 0, 224, 90, 0, 0 },
     { 13, 0, -1, 0, 225, 80, 0, 0 },
@@ -165,7 +165,7 @@ Cue D_801EF494[64] = {
     { 1151, 0, -1, 0, 28, 120, 20, 0 },
     { -1, 0, -1, -1, 0, 40, 0, 0 },
 };
-Cue D_801EF894[62] = {
+Cue gOutroCues[62] = {
     { 0, 2, 3, 0, 319, 66, 0, 0 },
     { 0, 9, -1, -1, 320, 42, 0, 0 },
     { 0, 12, -1, -1, 320, 48, 0, 0 },
@@ -927,13 +927,13 @@ void cueTableSet(Cue *table) {
 }
 
 /* Whether the music clock gModeFrames has reached position (pos, sub).  The
- * built-in table D_801EF494 counts in whole units offset by 4; any other
+ * built-in table gIntroCues counts in whole units offset by 4; any other
  * table counts 20 to the unit plus 0.8 per sub-unit.  __inline: cueUpdate's
  * two copies decide the spelling (notes/matching/sound.md). */
 __inline s32 cueReached(s16 pos, s16 sub) {
     f32 f;
 
-    if (gCueTable == D_801EF494) {
+    if (gCueTable == gIntroCues) {
         if (gModeFrames == pos + 4) {
             return 1;
         }

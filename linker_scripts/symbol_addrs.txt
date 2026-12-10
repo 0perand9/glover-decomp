@@ -1713,8 +1713,8 @@ gEulerOrder = 0x801EFC80; // size:0x3
 
 // src/game/sound.c DEFINES its .data: the sizes of its two cue tables, so
 // that splat's names inside them are offsets.
-D_801EF494 = 0x801EF494; // size:0x400
-D_801EF894 = 0x801EF894; // size:0x3E0
+gIntroCues = 0x801EF494; // size:0x400
+gOutroCues = 0x801EF894; // size:0x3E0
 
 // src/game/player.c DEFINES its .data: names at addresses that are not a
 // multiple of four, and the sizes of its two tables.
