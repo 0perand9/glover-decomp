@@ -33,11 +33,12 @@ linker-map object path, exactly these (ORIG_ASM_PREFIXES):
                           .rodata of those objects (exceptasm, setintmask,
                           libm_vals). Each is a .s in both SDK references,
                           ultralib and libreultra (notes/FUNCTION_REGIONS.md 3).
+  build/asm/entry.s.o     the 64-byte crt0 at ROM 0x1000: zeroes .bss, sets
+                          the stack, jumps to the game. Assembly in the
+                          original as in every N64 build (owner, 2026-12-09).
 
 Not in it: linker fill and seam records (main_seam_*, pad_*), data blobs
 that C will own, and GLOBAL_ASM pragmas -- all of those are still work.
-One candidate is left out pending a ruling: asm/entry.s, the 64-byte crt0,
-which is assembly in the original too but was not in the ruling's list.
 """
 import os
 import re
@@ -52,6 +53,7 @@ ORIG_ASM_PREFIXES = (
     "build/sn/",
     "build/asm/libultra/",
     "build/asm/data/libultra/",
+    "build/asm/entry.s.o",
 )
 
 
