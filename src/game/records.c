@@ -88,7 +88,6 @@ static f32 sRecordsSlideSpeed = -53.0f;
 static s32 sRecordsStickDelay = 40;
 extern u8          D_801F652B;
 /* The menu cursor sprite. */
-extern ScreenSpr        gMenuCursor;
 
 extern s32 sprintf(void *buf, void *fmt, ...);
 static void recordsDrawTimes(char *title, s32 first);
