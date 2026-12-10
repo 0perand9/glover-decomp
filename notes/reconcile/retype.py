@@ -37,6 +37,8 @@ import inventory as I
 import proto as P
 
 ROOT = I.ROOT
+# a member access: `.name` or `->name` (not the `.` of a number like 1.f)
+ACCESS = re.compile(r"(?<![0-9])(?:\.|->)\s*([A-Za-z_]\w*)")
 
 
 def load(path):
@@ -88,45 +90,65 @@ def rename_members(path, name, mapping):
     for line in sorted(todo):
         text = lines[line - 1]
         refs = sorted(set(todo[line]), reverse=True)
-        placed = all(text[c - 1:c - 1 + len(m)] == m and not re.match(r"\w", text[c - 1 + len(m):c + len(m)] or " ")
-                     and re.search(r"(\.|->)\s*$", text[:c - 1]) for c, m in refs)
-        if placed:
-            for c, m in refs:
-                text = text[:c - 1] + mapping[m] + text[c - 1 + len(m):]
-                n += 1
-        else:
-            # columns are off (a comment or a macro earlier on the line): accept
-            # only if every access to a member of that name on the line is ours
-            ok = True
-            for m in sorted({m for c, m in refs}):
-                want = sum(1 for c, mm in refs if mm == m)
-                have = len(re.findall(r"(?:\.|->)\s*%s\b" % re.escape(m), P.blank_comments(text)))
-                if have == 0:
-                    # the access is written in a macro's body, not on this line
-                    in_macros.add(m)
+        # The parser's columns are the PREPROCESSED line's: a macro earlier on
+        # the line (NULL -> ((void *)0)) shifts them, and a shifted column can
+        # land on another access of the same name (`a.unk00->unk00`: the
+        # outer one's column pointed at the inner). So an access is placed by
+        # its ordinal among the member accesses of the preprocessed line,
+        # mapped onto the same ordinal in the source line, when the two lines
+        # spell the same sequence of member names.
+        pp = getattr(tu, "pp", {}).get((path, line))
+        if pp is not None:
+            ppm = [(mo.start(1), mo.group(1)) for mo in ACCESS.finditer(P.blank_comments(pp))]
+            sm = [(mo.start(1), mo.group(1)) for mo in ACCESS.finditer(P.blank_comments(text))]
+            if [x for _, x in ppm] == [x for _, x in sm]:
+                where = {s: k for k, (s, _) in enumerate(ppm)}
+                pos = []
+                for c, m in refs:
+                    k = where.get(c - 1)
+                    if k is None or ppm[k][1] != m:
+                        pos = None
+                        break
+                    pos.append((sm[k][0], m))
+                if pos is not None:
+                    for s, m in sorted(pos, reverse=True):
+                        text = text[:s] + mapping[m] + text[s + len(m):]
+                        n += 1
+                    lines[line - 1] = text
                     continue
-                if want < have:
-                    # another struct's member of the same name is on the line too
-                    ok = False
-                    problems.append("%s:%d: %d access(es) to .%s of %s among %d on the line: %s" % (path, line, want, m, name, have, text.strip()))
-                # want > have: a macro on the line repeats its argument (MAX, MIN),
-                # so every written access is ours
-                if want > have:
-                    # ... and when the macro call runs over several lines, cpp
-                    # reports all of it on the first: follow it to its close
-                    depth = P.blank_comments(text).count("(") - P.blank_comments(text).count(")")
-                    k = line
-                    while depth > 0 and k < len(lines) and k not in todo_lines:
-                        cl = P.blank_comments(lines[k])
-                        lines[k], c = re.subn(r"((?:\.|->)\s*)%s\b" % re.escape(m), lambda mo: mo.group(1) + mapping[m], lines[k])
-                        n += c
-                        depth += cl.count("(") - cl.count(")")
-                        k += 1
-            refs = [(c, m) for c, m in refs if m not in in_macros]
-            if ok:
-                for m in sorted({m for c, m in refs}):
-                    text, k = re.subn(r"((?:\.|->)\s*)%s\b" % re.escape(m), lambda mo: mo.group(1) + mapping[m], text)
-                    n += k
+        # the sequences differ (a macro on the line writes member accesses
+        # of its own): accept only if every access to a member of that
+        # name on the line is ours
+        ok = True
+        for m in sorted({m for c, m in refs}):
+            want = sum(1 for c, mm in refs if mm == m)
+            have = len(re.findall(r"(?:\.|->)\s*%s\b" % re.escape(m), P.blank_comments(text)))
+            if have == 0:
+                # the access is written in a macro's body, not on this line
+                in_macros.add(m)
+                continue
+            if want < have:
+                # another struct's member of the same name is on the line too
+                ok = False
+                problems.append("%s:%d: %d access(es) to .%s of %s among %d on the line: %s" % (path, line, want, m, name, have, text.strip()))
+            # want > have: a macro on the line repeats its argument (MAX, MIN),
+            # so every written access is ours
+            if want > have:
+                # ... and when the macro call runs over several lines, cpp
+                # reports all of it on the first: follow it to its close
+                depth = P.blank_comments(text).count("(") - P.blank_comments(text).count(")")
+                k = line
+                while depth > 0 and k < len(lines) and k not in todo_lines:
+                    cl = P.blank_comments(lines[k])
+                    lines[k], c = re.subn(r"((?:\.|->)\s*)%s\b" % re.escape(m), lambda mo: mo.group(1) + mapping[m], lines[k])
+                    n += c
+                    depth += cl.count("(") - cl.count(")")
+                    k += 1
+        refs = [(c, m) for c, m in refs if m not in in_macros]
+        if ok:
+            for m in sorted({m for c, m in refs}):
+                text, k = re.subn(r"((?:\.|->)\s*)%s\b" % re.escape(m), lambda mo: mo.group(1) + mapping[m], text)
+                n += k
         lines[line - 1] = text
     # accesses written inside #define bodies: rename there, and say so, because
     # a macro's text is not typed and this is by name only
