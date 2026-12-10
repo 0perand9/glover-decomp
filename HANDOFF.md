@@ -211,6 +211,22 @@ authority. Two rules govern what may land:
        libultra's hand-written `.s`, SN's exception code. `tools/progress.py`
        shows the strict figure as before and a second one with that category
        out of the denominator; neither hides the other.
+   - **Owner rulings of 2026-12-09, fourth set** ("as recommended").
+     - *0x801ED3C0..0x801ED3E0 is `code_80147000`'s by position and subject*
+       (the zero vector, identity quaternions; nothing in the ROM separates
+       it from `code_80145680` below). Weaker than ownership between seam
+       records; the comment at the definition says exactly what it rests on.
+     - *`D_801F6030` and the word at 0x801E65BC stay unowned*: the evidence
+       does not decide between the candidates.
+     - *An offset line in `hardcoded_syms.txt` is the faithful spelling where
+       the member or whole-word form changes the code* (`D_801ED403`,
+       `D_801F652B`): the original most likely declared a separate extern.
+       Unlike other offset lines, these are not debts to retire.
+     - *A float comparison the ROM performs may be written as one*
+       (`func_801C15B8`: `(cmd & 0x80) != 0.0f`; the ROM has `cvt.s.w` and
+       `c.eq.s`, the integer test is 6 words short and an if/else 10 long).
+       The comparison is the ROM's; the spelling is ours, and the comment says
+       so. Not a licence for a float conversion the ROM does not perform.
    - **`func_8014D3AC` is the vindication case.** Its 73/73 was rejected for
      the scalar-as-array trick; it was later matched 73/73 with the plain
      scalar. Holding the line cost one function's delay and bought a correct
