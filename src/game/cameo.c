@@ -409,7 +409,7 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
         case 0:
             pos = &gPlayerActor.pos;
             gPlayerActor.owner = actor;
-            gPlayer.unk502 = 0;
+            gPlayer.releaseTimer = 0;
             break;
         default:
             pos = &gNmes[step->target - 1].actor.pos;

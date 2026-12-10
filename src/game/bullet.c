@@ -949,7 +949,7 @@ static void bulletSnowballEnd(Actor *b) {
     Blk *blk;
 
     if (gPlayer.ridden == b) {
-        func_80173F6C(1);
+        playerRelease(1);
         blk = &D_80290300;
         gCamera.follow = &blk->unk00C;
         gCamera.lead = blk->unk030;
@@ -1209,7 +1209,7 @@ static s32 bulletSnowballUpdate(Bullet *o) {
         gPlayer.rideOffset.z = 13.0f;
         gPlayerActor.owner = &o->act;
         gPlayer.unk16 = 3;
-        gPlayer.unk502 = 0;
+        gPlayer.releaseTimer = 0;
         gPlayer.unk23 = 0;
         gPlayer.rideSphere = -1;
         gPlayer.ridden = &o->act;

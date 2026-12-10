@@ -371,7 +371,7 @@ void nmeExecInstruction(Nme *o) {
             }
             if (in->flags & 0x40) {
                 if (gPlayerActor.owner == &o->actor) {
-                    func_80173F6C(5);
+                    playerRelease(5);
                 }
                 vec3RotateY(&d, &in->unk04.v, o->actor.rot.y);
                 gPlayerActor.vel = d;

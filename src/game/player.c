@@ -3818,8 +3818,8 @@ void playerUpdate(void) {
             VEC_SCALE_XZ(&gPlayerActor.vel, 0.7);
         }
     }
-    if (gPlayer.unk502 != 0) {
-        if (--gPlayer.unk502 == 0) {
+    if (gPlayer.releaseTimer != 0) {
+        if (--gPlayer.releaseTimer == 0) {
             gPlayerActor.owner = NULL;
         }
     }
@@ -4319,17 +4319,17 @@ static s32 playerFindEdge(Actor *a, Plane *pl) {
 
 /* Releases the player from what holds it (gPlayerActor.owner): velocity and
  * the ride cleared, AIR, input locked for 0x14 frames, and `frames` frames
- * later (unk502, counted down by playerUpdate) the owner is cleared.  Unless
+ * later (releaseTimer, counted down by playerUpdate) the owner is cleared.  Unless
  * a fixed shot is running the camera is pointed back at the player.
- * Matching notes: notes/matching/player.md, func_80173F6C. */
-void func_80173F6C(s16 frames) {
+ * Matching notes: notes/matching/player.md, playerRelease. */
+void playerRelease(s16 frames) {
     gPlayerActor.vel = gVec3Zero;
     gPlayer.unk16 = 0;
     gPlayer.ridden = NULL;
     gPlayer.rideOffset = gVec3Zero;
     playerSetState(PLAYER_STATE_AIR);
     playerLockInput(0x14);
-    gPlayer.unk502 = frames;
+    gPlayer.releaseTimer = frames;
     if (gCamera.shotTimer == 0) {
         gCamera.follow = &gPlayerActor.pos;
         gCamera.lead = &gPlayerActor.vel;

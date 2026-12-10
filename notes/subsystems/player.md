@@ -118,9 +118,8 @@ the robot of level 0x28).
 
 ## Left
 
-Functions: func_80173F6C (public: releases the player from its owner after
-`unk502` frames; `playerRelease` / `releaseTimer` proposed, the renames touch
-bullet.c, nme.c, nmeai.c and four more files), func_80177888. Most `Player`
+Functions: func_80177888. (func_80173F6C / unk502 became playerRelease /
+releaseTimer in the follow-up round.) Most `Player`
 members between +0x04 and +0x26 and +0x4A8..+0x572 (the ones other files
 touch are theirs to rename with us); the power-up timers' identities.
 

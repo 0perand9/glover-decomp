@@ -1556,7 +1556,7 @@ void nmeGrab(Nme *o, Vec3f *pos, s32 sphere, s32 flags) {
         }
         gPlayer.unk16 = 3;
         gPlayerActor.owner = (Actor *)o;
-        gPlayer.unk502 = 0;
+        gPlayer.releaseTimer = 0;
         gPlayer.unk23 = 0;
         gPlayer.ridden = (Actor *)o;
         if (flags & 0x20000) {
@@ -1671,7 +1671,7 @@ static void nmeUpdate(s32 idx) {
                 if (dy < 40.0f) {
                     if (distXZ < 20.0f) {
                         gPlayerActor.owner = (Actor *)&gNmes[idx];
-                        gPlayer.unk502 = 0;
+                        gPlayer.releaseTimer = 0;
                         gPlayer.unk23 = 0;
                         playerSetState(0x24);
                         animPlay(&gNmes[idx].actor, 5, 1, 0, 0.0f);
@@ -1942,7 +1942,7 @@ void nmeReleaseGlover(void) {
     if (gPlayerActor.stats->state == 0x24 || gPlayerActor.stats->state == 0x28) {
         playerLetGoRide();
     } else {
-        func_80173F6C(1);
+        playerRelease(1);
     }
 }
 

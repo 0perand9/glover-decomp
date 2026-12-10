@@ -299,7 +299,7 @@ void nmeUpdateSwish(Nme *o) {
             gPlayerActor.radius + o->actor.col->spheres[0].unk18 + 4.0f) {
         gPlayer.unk16 = 4;
         gPlayerActor.owner = &o->actor;
-        gPlayer.unk502 = 0;
+        gPlayer.releaseTimer = 0;
         gPlayer.unk23 = 0;
         gPlayer.ridden = &o->actor;
         gPlayer.rideSphere = 2;

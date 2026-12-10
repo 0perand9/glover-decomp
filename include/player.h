@@ -129,7 +129,7 @@ struct Player {
                                     * 0x8016FEA0, ... after each pointer store */
     /* 0x4F4 */ Vec3f   rideOffset;
     /* 0x500 */ s16    rideSphere;
-    /* 0x502 */ s16    unk502;     /* 80191120, 8019A990, 80165340 (func_80173F6C); sh at 0x8012BAE4,
+    /* 0x502 */ s16    releaseTimer;     /* 80191120, 8019A990, 80165340 (playerRelease); sh at 0x8012BAE4,
                                     * 0x8017401C, 0x80194F5C */
     /* 0x504 */ s16    unk504;     /* head: la $s0 + lh/sh 0($s0), 0x8016A708 */
     /* 0x506 */ u8     unk506[2];
@@ -232,7 +232,7 @@ enum PlayerState {
 void playerSetState(s32 state);
 void playerUpdate(void);
 void playerLockInput(s16 frames);
-void func_80173F6C(s16 frames);
+void playerRelease(s16 frames);
 void playerDie(s16 kind);
 void playerDamage(s32 kind, s16 amount);
 void playerLoseLife(void);
