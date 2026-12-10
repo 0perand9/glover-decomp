@@ -1093,13 +1093,13 @@ void gameLoop(s32 arg0) {
                     eolScn();
                     break;
                 case 8:
-                    func_80121FCC();
+                    nextLevelStart();
                     break;
                 case 9:
                     eowScn();
                     break;
                 case 10:
-                    func_80122D68();
+                    wayroomStart();
                     break;
                 case 13:
                     errorScn();

@@ -215,7 +215,7 @@ extern u8     D_80092030[];
 extern u8     D_800B7830[];
 
 int  abs(int x);
-void func_8011FF08(ScreenSpr *node);
+void screenSprFree(ScreenSpr *node);
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void sndSetMasterVolume(s32 arg0, s32 arg1);
 void backdropLink(Backdrop *node);
@@ -299,8 +299,8 @@ s32 practiceStart(MenuInput *arg0, State *arg1) {
 /* Drops both fade sprites' tiles. __inline and not static for the same
  * reason as menuFadeLoad below: killTitle contains an open-coded copy. */
 __inline void menuFadeFree(void) {
-    func_8011FF08(&gMenuFadeSprites[0]);
-    func_8011FF08(&gMenuFadeSprites[1]);
+    screenSprFree(&gMenuFadeSprites[0]);
+    screenSprFree(&gMenuFadeSprites[1]);
     gMenuFadeLoaded = 0;
 }
 
@@ -528,7 +528,7 @@ void killTitle(void) {
     stopDrawing("killtitle");
     textQueueReap();
     menuFadeFree();
-    func_8011FF08(&gMenuCursor);
+    screenSprFree(&gMenuCursor);
     jfree(&gMenuBackdrop);
     fadeSetRgb(0, 0, 0);
     gGameState[0].fade = 300;
@@ -565,7 +565,7 @@ void killTitle(void) {
     }
     for (b = gScreenSprs.sentinel.next; b != &gScreenSprs.sentinel; b = bnext) {
         bnext = b->next;
-        func_8011FF08(b);
+        screenSprFree(b);
         b->next = NULL;
         jfree(&b);
     }

@@ -83,7 +83,7 @@ enum LevelId {
     LEVEL_COUNT
 };
 
-/* gGameState[0].world (levelGetWorld; gWorlds' index). levelGetWorld also
+/* gGameState[0].world (levelGetWorld; the index of game.c's world table). levelGetWorld also
  * answers 7 for LEVEL_INTRO and LEVEL_OUTRO. */
 enum WorldId {
     WORLD_HUB,
@@ -246,15 +246,17 @@ void initLevelSystems(void);
 void stNewLevel(s32 level);
 void fadeCreate(void);
 void eolScn(void);
-void func_80121FCC(void);
+void nextLevelStart(void);
 void eowScn(void);
-void func_80122D68(void);
+void wayroomStart(void);
 void errorScn(void);
 void screenFadeUpdate(void);
 void levelTransition(void);
 void levelExitObjUpdate(Plat *o);
 s32 gameModeHasWorld(void);
 void menuCameraUpdate(void);
+void menuCameraOrbitUpdate(void);
+void screenSprFree(ScreenSpr *node);
 void gameOverUpdate(void);
 void pauseMenuUpdate(void);
 void selLang(void);

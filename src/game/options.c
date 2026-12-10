@@ -78,7 +78,7 @@ ScreenSpr gMusicSlider[16];
 ScreenSpr gSfxSlider[16];
 ScreenSpr gOptionsHorn;
 
-void func_8011FF08(ScreenSpr *node);
+void screenSprFree(ScreenSpr *node);
 void fgSwingLeave(s32 n);
 void func_8010E558(void);
 void menuFadeOpen(void);
@@ -106,11 +106,11 @@ s32 optionsExit(MenuInput *arg0, State *arg1) {
     }
     fgObjsFree();
     for (i = 0; i < 16; i++) {
-        func_8011FF08(&gMusicSlider[i]);
-        func_8011FF08(&gSfxSlider[i]);
+        screenSprFree(&gMusicSlider[i]);
+        screenSprFree(&gSfxSlider[i]);
     }
-    func_8011FF08(&gOptionsNote);
-    func_8011FF08(&gOptionsHorn);
+    screenSprFree(&gOptionsNote);
+    screenSprFree(&gOptionsHorn);
     return 1;
 }
 

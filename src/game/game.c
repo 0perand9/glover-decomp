@@ -136,65 +136,65 @@ typedef struct Slide {
     /* 0x1C */ s32   fromRight;
 } Slide; /* 0x20 */
 
-s32 gTitleText[14];
-s32 gLevelSelectCount;
+static s32 sTitleText[14];
+static s32 sLevelSelectCount;
 static s32 sLevelSelectText[14];
-s32 gTimeTrialChanged;
-s32 gTimeTrialPrompt;
+static s32 sTimeTrialChanged;
+static s32 sTimeTrialPrompt;
 static s32 sTimeTrialText[14][3];
 static s32 sTimeTrialLevels[48];
-s32 gTimeTrialCount;
-s32 gTimeTrialFirst;
-s16 gEolHoldTimer;
-s32 gEolAllGaribs;
-s32 gEolPrevBest;
-f32 gEowLetterY[100];
-f32 gEowLetterSpeed[100];
-char gEowLetters[100];
-u8 gEowLetterCount;
-s16 gEowLetterBounces[100];
-Backdrop *gEowBackdrop;
+static s32 sTimeTrialCount;
+static s32 sTimeTrialFirst;
+static s16 sEolHoldTimer;
+static s32 sEolAllGaribs;
+static s32 sEolPrevBest;
+static f32 sEowLetterY[100];
+static f32 sEowLetterSpeed[100];
+static char sEowLetters[100];
+static u8 sEowLetterCount;
+static s16 sEowLetterBounces[100];
+static Backdrop *sEowBackdrop;
 /* UNKNOWN: four bytes nothing references. The f32 behind them would sit at
  * 0x801F83DC without them; s32 is the smallest declaration that keeps it at
  * 0x801F83E0, not a recovered type. */
 s32 D_801F83DC;
-f32 gOutroSummarySlide;
+static f32 sOutroSummarySlide;
 static Vec3f sMenuCamEye;
-Vec3f gMenuCamLook;
+static Vec3f sMenuCamLook;
 static Vec3f sMenuOrbitEye;
-Vec3f gMenuOrbitLook;
+static Vec3f sMenuOrbitLook;
 static TextEntry *D_801F8414[2];
-f32 gGameOverSpeed;
-f32 gGameOverY[2];
-s32 gCavePlatsUp;
+static f32 sGameOverSpeed;
+static f32 sGameOverY[2];
+static s32 sCavePlatsUp;
 static SfxSlot D_801F842C;
-s32 gPauseCheckpoint;
-s32 gPauseCheckpointCount;
-s32 gPauseRepeat;
-Plat *gPauseCheckpointPlat;
-u8 gPauseLineOn[2];
-u8 gPauseLines[4];
-u8 gPauseLineCount;
+static s32 sPauseCheckpoint;
+static s32 sPauseCheckpointCount;
+static s32 sPauseRepeat;
+static Plat *sPauseCheckpointPlat;
+static u8 sPauseLineOn[2];
+static u8 sPauseLines[4];
+static u8 sPauseLineCount;
 /* UNKNOWN: three bytes nothing references, between two u8. Three u8 are the
- * smallest declarations that keep gPauseTitleY in place (a u8[3] global would
+ * smallest declarations that keep sPauseTitleY in place (a u8[3] global would
  * be 2-aligned); what they were is not shown. */
 u8 D_801F8461;
 u8 D_801F8462;
 u8 D_801F8463;
-u8 gPauseTitleY;
-Bullet *gOutroFireball;
+static u8 sPauseTitleY;
+static Bullet *sOutroFireball;
 static Vec3f D_801F846C;
-Backdrop *gOutroBackdrop;
-TextEntry *gIntroCaption;
-Bullet *gIntroFireballs[3];
-s32 gIntroFireballCount;
+static Backdrop *sOutroBackdrop;
+static TextEntry *sIntroCaption;
+static Bullet *sIntroFireballs[3];
+static s32 sIntroFireballCount;
 /* UNKNOWN: 0x740 bytes nothing references, exactly sixteen ObjBs' worth,
  * directly in front of the ScreenSpr array gPadSprites. Whether they are ObjBs the
  * ROM does not show; u8 is the smallest claim. */
 u8 D_801F8490[0x740];
 ScreenSpr gPadSprites[11];
 Slide gEolSlides[7];
-LightNode gEowLight;
+static LightNode sEowLight;
 /* Used only by menu.c, slotsel.c, title.c, records.c and
  * namescr.c, never by this file: OWNERSHIP IS BY POSITION ONLY, among
  * this file's ObjBs. */
@@ -202,8 +202,8 @@ ScreenSpr gMenuCursor;
 ScreenSpr D_801F9280;
 ScreenSpr D_801F92F8;
 ScreenSpr D_801F9370[3];
-f32 gLevelTime;
-ScreenSpr D_801F94D0;
+static f32 sLevelTime;
+static ScreenSpr sEolGaribSpr;
 ScreenSpr D_801F9548;
 
 #include "game.h"
@@ -232,8 +232,8 @@ extern Unk801F1B24 gPclTex[];
 
 void modelFreeDeform(void *arg0);
 extern Fog   gFog;
-extern s32   gStarFadeStepUp;
-extern s32   gStarFadeStepDown;
+static s32   sStarFadeStepUp;
+static s32   sStarFadeStepDown;
 
 /* __inline in src/game/screen.c, which also emits the out-of-line copy this
  * object calls. */
@@ -242,7 +242,7 @@ void sndStopAll(s32 arg0, s32 arg1);
 s32  sndCountPlaying(s32 arg0);
 
 /* Defined further down this same object. */
-void freeLevel2(s32 arg0);
+static void freeLevel2(s32 arg0);
 
 /* The 0x1C-byte save slot src/game/savegame.c recovered, six of them at
  * gSaveSlots. Every offset that file names is unchanged (unk00/01/02 at 0-2,
@@ -271,7 +271,7 @@ typedef struct World {
     /* 0x08 */ char backdrop[0x10];    /* a bitmap name: eowScn hands it to crcString (0x80122238) */
 } World; /* 0x18 */
 
-extern World gWorlds[];
+static World sWorlds[7];
 
 /* 0x38-byte per-level records. The base is now PROVED at 0x801E6910, not at
  * the word this object first reached: levelSelect passes
@@ -303,7 +303,7 @@ extern Level gLevels[];
 
 /* 0x80 bytes of 0xFFFFFFFF in main_data -- an 8x8 white RGBA16 tile, which is
  * what the 8/8/3/3 dimensions stored into gFadeTex[0] describe. */
-extern u8    gFadeTexels[];
+static u8    sFadeTexels[0x80];
 /* One record, and the array spelling is required: gFadeTex[0].pixels makes
  * expand_expr rewrite the ARRAY_REF as *(&array + off), which force_regs the
  * constant address -- the ROM's `la $s2,D_80297934` / `sw $v0,0($s2)`, from
@@ -346,8 +346,8 @@ extern Camera gCamera;
 
 void sndSetVolume(s32 arg0, s32 arg1);
 
-extern s32 gErrorTick;
-extern u8  gErrorHoldOff;
+static s32 sErrorTick;
+static u8  sErrorHoldOff;
 
 /* Eleven arguments: four in registers and seven on the stack at
  * 0x10..0x28($sp), with the two floats at 0x18 and 0x1C. The RGBA quadruple
@@ -363,8 +363,7 @@ void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, 
  * rather than something the codegen proves. */
 
 /* src/game/landload.c's own spelling */
-extern Vec3f gMenuCamLook;
-extern f32   gMenuCamAngle;
+static f32   sMenuCamAngle;
 
 f32  sinf(f32 x);
 
@@ -376,12 +375,11 @@ extern u8    D_801EC7EA;
  * splat emits no label at 0x801E7630 because nothing relocates against the
  * base -- the ROM materialises %lo(D_801E7634) and derives the base as
  * $s0 - 4 -- so it is declared in linker_scripts/symbol_addrs.txt.
- * %lo(gMenuOrbitEyeBase + 4) and %lo(D_801E7634) assemble identically. */
-extern Vec3f gMenuOrbitEyeBase;
-extern Vec3f gMenuOrbitLookBase;
-extern f32   gMenuOrbitAngle;
-extern Vec3f gMenuOrbitLook;
-extern s32   gEolTick;
+ * %lo(sMenuOrbitEyeBase + 4) and %lo(D_801E7634) assemble identically. */
+static Vec3f sMenuOrbitEyeBase;
+static Vec3f sMenuOrbitLookBase;
+static f32   sMenuOrbitAngle;
+static s32   sEolTick;
 /* s32, as src/game/sched.c and src/game/main.c already declare it. */
 
 
@@ -392,56 +390,51 @@ extern s32   gEolTick;
  * starts where that file says it does. Byte-identical for every function
  * that was matched under the old spelling. */
 extern Pad gPads[];
-extern s16 D_801E7668;
-extern s16 D_801E766A;
+static s16 D_801E7668;
+static s16 D_801E766A;
 
 int  abs(int x);
 
 /* Both of these have to be AGGREGATE references, and the reason is cse, not
  * style. expand_expr forces an aggregate's base into a register at offset 0 --
- * the ROM's `la $a0,gGameOverY` with four `0($a0)` accesses -- and
+ * the ROM's `la $a0,sGameOverY` with four `0($a0)` accesses -- and
  * MEM_IN_STRUCT_P sets cse's `in_struct`, so `note_mem_written` marks the
  * `D_801F8414[i]->y` stores `nonscalar` and `invalidate_memory` drops the
  * cached values. That is what produces the ROM's reloads. Spelled as four
- * bare scalars, cse keeps the stored values and folds `gGameOverY + v` into
- * the already-computed sum: six instructions short for gGameOverY, and four
+ * bare scalars, cse keeps the stored values and folds `sGameOverY + v` into
+ * the already-computed sum: six instructions short for sGameOverY, and four
  * short plus a whole segment of wrong allocation for D_801F8414. By contrast
- * gGameOverSpeed stays a bare f32 -- symbolic at all four references and never
+ * sGameOverSpeed stays a bare f32 -- symbolic at all four references and never
  * invalidated, which an aggregate at offset 0 would have changed. */
-extern f32    gGameOverY[2];
-extern f32    gGameOverSpeed;
 
 /* the 16-byte quaternion draw.c recovered */
 extern f32    D_801F1A6C;
-extern s16    D_801E7468;   /* the summary screen's tick counter */
-extern s16    gOutroSummaryHoldOff;
+static s16    D_801E7468;   /* the summary screen's tick counter */
+static s16    sOutroSummaryHoldOff;
 extern s16    D_80299960;
-extern u8     gGameOverHoldOff;
-extern f32    gOutroSummarySlide;   /* the summary screen's fade distance */
+static u8     sGameOverHoldOff;
 extern char  *D_801EAB54[];
 extern char  *D_801EAB60[];
 extern char  *D_801EAB78[][3];
 
 void   cameoStart(s32 arg0);
 /* u8: two callers put `andi $a0,$a0,0xff` in the jal's delay slot. */
-extern u8   gTitleCursor;
-extern u8   gTitleRepeat;
-extern s32  gTitleCursorShown;
-extern s32  gTitleText[];
+static u8   sTitleCursor;
+static u8   sTitleRepeat;
+static s32  sTitleCursorShown;
 extern char *D_801EACE0;
 /* levelSelect (the level-select screen). The cursor, the cursor value the
  * list was last built for (999 forces a rebuild) and the stick repeat delay:
- * all `lw`/`sw` words. gLevelSelectCount is the number of levels (42) and
+ * all `lw`/`sw` words. sLevelSelectCount is the number of levels (42) and
  * sLevelSelectText the 14 sprite handles of this screen, both reached as plain
  * words and only from here, so they are declared as what this object sees
- * (they sit right after titleScn's own gTitleText handles, at [14] and
+ * (they sit right after titleScn's own sTitleText handles, at [14] and
  * [15], but nothing in the code proves one aggregate). D_802846F8 is the
  * text buffer src/game/debug.c also sprintf()s into, declared the same
  * way. */
-extern s32  gLevelSelectCursor;
-extern s32  gLevelSelectShown;
-extern s32  gLevelSelectRepeat;
-extern s32  gLevelSelectCount;
+static s32  sLevelSelectCursor;
+static s32  sLevelSelectShown;
+static s32  sLevelSelectRepeat;
 extern char D_802846F8[];
 /* Called only from levelSelect here; both still ship as assembly
  * elsewhere, so the prototypes are the call sites' own shapes: two
@@ -455,7 +448,7 @@ void textQueueRemove(void *node);
  * not discriminate (an `sb` either way) -- and is corrected to s16 with
  * this landing; 0x801312D8 in prehistBossUpdate is the second contradicting
  * call site. hiScoreInsert is defined further down this same object. */
-void hiScoreInsert(s32 score);
+static void hiScoreInsert(s32 score);
 
 
 void ballInit(void);
@@ -503,7 +496,6 @@ extern LevelBest gBestTimes[];
  * than a wrapper invented around one byte. The single-reference uses
  * elsewhere in this file and in src/game/main.c are byte-identical either
  * way. */
-extern f32 gLevelTime;
 
 /* Two adjacent word pairs, gPlayerStats[0..1] (include/player.h) and these.
  * The AGGREGATE reference is proved and the shape is not: as bare
@@ -614,7 +606,7 @@ __inline void func_8011C870(void) {
  * `addiu $a1,$zero,0x2A` in the `beq`'s delay slot is reorg hoisting the
  * argument both calls to animPlay need; it is not a source-level
  * hoist. */
-void levelSetup(s32 level) {
+static void levelSetup(s32 level) {
     s32 i;
     Plat *p;
 
@@ -657,7 +649,7 @@ void levelSetup(s32 level) {
  *
  * The heap hand-back is spelled exactly as src/game/main.c already spells
  * the same call byte-exactly. */
-void freeScn(void) {
+static void freeScn(void) {
     s32 i;
     s32 j;
     ScreenSpr *b;
@@ -718,7 +710,7 @@ void levelQuit(void) {
  * s32. D_801EF494 and D_801EF894 are two of sound.c's cue tables,
  * passed by address only. */
 extern char  *D_801F0124;
-extern s32    D_801E7590;
+static s32    sSecretBankToggle;
 extern ScreenSpr   gPadSprites[];
 extern Texture *gTexShadow;
 extern Texture *gTexAiWake;
@@ -728,9 +720,9 @@ extern Texture *gTexAiRipple;
 extern u8     D_801EF494[];
 extern u8     D_801EF894[];
 void screenObjInit(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-s32  levelGetWorld(s8 level);
+static s32  levelGetWorld(s8 level);
 void cueTableSet(void *table);
-void levelSetup(s32 level);
+static void levelSetup(s32 level);
 
 /* The lists freeLevel2 empties. Each is declared with the node type of
  * the file that owns it (ListB, ListC, BulletList, VentList, BuzzerList, TipList,
@@ -750,8 +742,8 @@ extern ScreenSpr    D_8028F708;
 extern ScreenSpr    D_8028DA40[];
 extern ScreenSpr    D_8028F3D0[];
 extern ScreenSpr    D_801F92F8;
-void func_8011FF08(ScreenSpr *node);
-void initLevelSystemsKeepBackdrops(void);
+void screenSprFree(ScreenSpr *node);
+static void initLevelSystemsKeepBackdrops(void);
 
 /* Frees a level: stops the sounds, releases the HUD sprites, every bank's
  * allocations, the enemies, the 120 props, and empties each of the game's
@@ -780,7 +772,7 @@ void initLevelSystemsKeepBackdrops(void);
  *    0x8011D698).
  *  - gBallState.hits is cleared inside the four-actor loop (sb at
  *    0x8011CE80, once per pass). */
-void freeLevel2(s32 arg0) {
+static void freeLevel2(s32 arg0) {
     s32 i;
     s32 j;
     Action *a;
@@ -877,23 +869,23 @@ void freeLevel2(s32 arg0) {
     debugPrint(sprintf(gDebugBuf, "\n\nLevel Cleared\n"));
     memZero(gCamEye.col, 0x18C);
     textQueueClear();
-    func_8011FF08(&D_80289320);
-    func_8011FF08(&D_8028F5A0);
-    func_8011FF08(&D_8028F618);
-    func_8011FF08(&D_8028F708);
+    screenSprFree(&D_80289320);
+    screenSprFree(&D_8028F5A0);
+    screenSprFree(&D_8028F618);
+    screenSprFree(&D_8028F708);
     for (i = 0; i < 5; i++) {
-        func_8011FF08(&D_8028DA40[i]);
+        screenSprFree(&D_8028DA40[i]);
     }
     for (i = 0; i < 4; i++) {
-        func_8011FF08(&D_8028F3D0[i]);
+        screenSprFree(&D_8028F3D0[i]);
     }
     for (i = 0; i < 11; i++) {
-        func_8011FF08(&gPadSprites[i]);
+        screenSprFree(&gPadSprites[i]);
     }
-    func_8011FF08(&D_802AA720);
-    func_8011FF08(&D_802AA828);
-    func_8011FF08(&D_802AA8A0);
-    func_8011FF08(&D_801F92F8);
+    screenSprFree(&D_802AA720);
+    screenSprFree(&D_802AA828);
+    screenSprFree(&D_802AA8A0);
+    screenSprFree(&D_801F92F8);
     fgObjsFree();
     for (i = 0; i < 5; i++) {
         for (j = 0; j < gObjBanks[i].count; j++) {
@@ -978,7 +970,7 @@ void freeLevel2(s32 arg0) {
     }
     for (ob = gScreenSprs.sentinel.next; ob != &gScreenSprs.sentinel; ob = obnext) {
         obnext = ob->next;
-        func_8011FF08(ob);
+        screenSprFree(ob);
         ob->next = NULL;
         jfree(&ob);
     }
@@ -1066,7 +1058,7 @@ void freeLevel2(s32 arg0) {
 
 
 /* Loads a level: resets the per-level state, picks the texture and object
- * banks (the world's, from gWorlds, and the level's own, Level.objBank),
+ * banks (the world's, from sWorlds, and the level's own, Level.objBank),
  * loads the HUD and effect bitmaps -- with the eleven controller-diagram
  * sprites when gDemoMode is 2 -- builds the scene (loadCommonModels,
  * levelSetup), starts the level's music and sets the squared draw
@@ -1136,13 +1128,13 @@ void loadLevel(s32 level) {
     gGameState[0].world = levelGetWorld(gGameState[0].level);
     if (gGameState[0].level < 0x2E) {
         if (gGameState[0].level == 0x2A) {
-            texBankLoad(gWorlds[0].texBank);
+            texBankLoad(sWorlds[0].texBank);
         } else if (gGameState[0].level == 0x2B) {
             texBankLoad(0xC);
         } else {
-            texBankLoad(gWorlds[gGameState[0].world].texBank);
+            texBankLoad(sWorlds[gGameState[0].world].texBank);
         }
-        objBankLoad(gWorlds[gGameState[0].world].objBank);
+        objBankLoad(sWorlds[gGameState[0].world].objBank);
     } else {
         if (gGameState[0].level == 0x2E) {
             cueTableSet(D_801EF494);
@@ -1154,8 +1146,8 @@ void loadLevel(s32 level) {
     }
     if (gGameState[0].level == 0x13) {
         if (gCheatsOn & 0x200000) {
-            D_801E7590 = 1 - D_801E7590;
-            texBankLoad(D_801E7590 + 0x10);
+            sSecretBankToggle = 1 - sSecretBankToggle;
+            texBankLoad(sSecretBankToggle + 0x10);
         } else {
             texBankLoad(0xF);
         }
@@ -1171,7 +1163,7 @@ void loadLevel(s32 level) {
     levelSetup(level);
     gGfxFrameCount = 0;
     if (gGameState[0].level == 0x2A) {
-        musicPlay(gLevels[gWorlds[gGameState[0].world].levels[0]].song);
+        musicPlay(gLevels[sWorlds[gGameState[0].world].levels[0]].song);
     } else if (gDemoMode != 2 || gGameState[0].level == 0x27) {
         if (gGameState[0].mode == 0xF) {
             musicPlay(0x19);
@@ -1219,74 +1211,74 @@ void titleScn(void) {
         gGameState[0].exitFlags = 0;
         D_80201004 = 0;
         gModeFrames = 0;
-        gTitleCursor = 0;
-        gTitleRepeat = 0;
+        sTitleCursor = 0;
+        sTitleRepeat = 0;
         initLevelSystems();
         gCamera.follow = &D_801ED3C4;
         loadLevel(7);
         gFog.enable = 0;
         screenFadeIn();
         for (i = 13; i >= 0; i--) {
-            gTitleText[i] = 0;
+            sTitleText[i] = 0;
         }
-        gTitleText[13] = textPrint(0xA0, line * spacing, 0xFF, 0xFF, 0xFF, 0xFF,
+        sTitleText[13] = textPrint(0xA0, line * spacing, 0xFF, 0xFF, 0xFF, 0xFF,
                                        0.8f, 0.8f, 0, D_801EACE0, 1);
-        gTitleCursorShown = 999;
+        sTitleCursorShown = 999;
     }
     if (gModeFrames >= 26) {
         startDrawing("titlescn");
     }
     menuCameraUpdate();
     pauseMenuUpdate();
-    if (gTitleCursorShown != gTitleCursor) {
-        gTitleCursorShown = gTitleCursor;
+    if (sTitleCursorShown != sTitleCursor) {
+        sTitleCursorShown = sTitleCursor;
         for (i = 0; i < 11; i++) {
-            textQueueRemove(gTitleText[i]);
+            textQueueRemove(sTitleText[i]);
         }
-        gTitleText[0] = textPrint(0xA0, 0x8C, 0xFF, 0xFF, 0xFF,
-                                      (gTitleCursor == 0) ? 0xFF : 100,
+        sTitleText[0] = textPrint(0xA0, 0x8C, 0xFF, 0xFF, 0xFF,
+                                      (sTitleCursor == 0) ? 0xFF : 100,
                                       1.0f, 1.0f, 0, D_801EAD20[0][gGameState[0].language], 1);
-        gTitleText[1] = textPrint(0xA0, 0xAA, 0xFF, 0xFF, 0xFF,
-                                      (gTitleCursor != 1) ? 150 : 0xFF,
+        sTitleText[1] = textPrint(0xA0, 0xAA, 0xFF, 0xFF, 0xFF,
+                                      (sTitleCursor != 1) ? 150 : 0xFF,
                                       1.0f, 1.0f, 0, D_801EAD20[1][gGameState[0].language], 1);
-        gTitleText[2] = textPrint(0xA0, 0xC8, 0xFF, 0xFF, 0xFF,
-                                      (gTitleCursor == 2) ? 0xFF : 150,
+        sTitleText[2] = textPrint(0xA0, 0xC8, 0xFF, 0xFF, 0xFF,
+                                      (sTitleCursor == 2) ? 0xFF : 150,
                                       1.0f, 1.0f, 0, D_801EAD20[2][gGameState[0].language], 1);
     }
     gScreenTick = gScreenTick + 1;
-    if (gTitleRepeat == 0) {
+    if (sTitleRepeat == 0) {
         if (padABStartPressed(gPadPort) != 0) {
             screenFadeOut();
-            gTitleRepeat = 200;
+            sTitleRepeat = 200;
         }
     }
     if (gPads[gPadPort].stickY >= 51) {
-        if (gTitleRepeat == 0) {
-            if (gTitleCursor != 0) {
-                gTitleCursor = gTitleCursor - 1;
-                gTitleRepeat = 10;
+        if (sTitleRepeat == 0) {
+            if (sTitleCursor != 0) {
+                sTitleCursor = sTitleCursor - 1;
+                sTitleRepeat = 10;
             }
         }
     } else if (gPads[gPadPort].stickY < -50) {
-        if (gTitleRepeat == 0) {
-            if (gTitleCursor < 2) {
-                gTitleCursor = gTitleCursor + 1;
-                gTitleRepeat = 10;
+        if (sTitleRepeat == 0) {
+            if (sTitleCursor < 2) {
+                sTitleCursor = sTitleCursor + 1;
+                sTitleRepeat = 10;
             }
         }
     } else {
-        gTitleRepeat = 0;
+        sTitleRepeat = 0;
     }
-    if (gTitleRepeat != 0) {
-        gTitleRepeat = gTitleRepeat - 1;
+    if (sTitleRepeat != 0) {
+        sTitleRepeat = sTitleRepeat - 1;
     }
     if (screenFadeIsOut() != 0) {
-        gTitleRepeat = 0;
+        sTitleRepeat = 0;
         gScreenTick = 0;
         for (i = 0; i < 14; i++) {
-            textQueueRemove(gTitleText[i]);
+            textQueueRemove(sTitleText[i]);
         }
-        switch (gTitleCursor) {
+        switch (sTitleCursor) {
         case 0:
             freeBackdrops();
             D_80201004 = 0;
@@ -1361,31 +1353,31 @@ void titleScn(void) {
  *    (0x8011E5A0/E5A8) rather than folding a constant y.
  *
  * 2. The cursor clamp is ONE statement,
- *    `gLevelSelectCursor = gLevelSelectCount - 1 > MAX0 ? MAX0 : gLevelSelectCount - 1`
- *    with MAX0 = `(gLevelSelectCursor > 0 ? gLevelSelectCursor : 0)` written out twice. The
+ *    `sLevelSelectCursor = sLevelSelectCount - 1 > MAX0 ? MAX0 : sLevelSelectCount - 1`
+ *    with MAX0 = `(sLevelSelectCursor > 0 ? sLevelSelectCursor : 0)` written out twice. The
  *    ROM (0x8011E93C..0x8011E988) computes MAX0 with cc1's own branch-free
  *    nor/sra/and, tests `slt MAX0, count-1` with beqz, and on the taken arm
- *    RELOADS gLevelSelectCursor and recomputes MAX0 (0x8011E968..E978) -- the
+ *    RELOADS sLevelSelectCursor and recomputes MAX0 (0x8011E968..E978) -- the
  *    double evaluation of a macro-style MIN(MAX()). Measured spellings of the
  *    same value: `C < M ? C : M` (the textbook MIN) 354 words (the select
  *    turns into branches); `M > C ? C : M` and `M >= C ? C : M` 75/359 (the
  *    slt operands swap); MAX0 as `cur < 0 ? 0 : cur` inside the MIN 365
  *    words (branches again instead of nor/sra/and).
  *
- * 3. The list loop runs `i` over cursor-3..cursor+3 re-reading gLevelSelectCursor in
+ * 3. The list loop runs `i` over cursor-3..cursor+3 re-reading sLevelSelectCursor in
  *    the bound (0x8011E800, every iteration: the calls clobber it), with
  *    `line` restarted at 0 and pre-incremented at the top of the body. That
  *    is the shape loop.c strength-reduces into the ROM's three givs: $s3 =
  *    &sLevelSelectText[line-1] stepped by 4 (0x8011E718), $s2 = line*spacing+0x37
  *    stepped by spacing (0x8011E720), and $s4 = i*0x38 for the level record
  *    (0x8011E818). `line = 0` sits before menuCameraUpdate() and lands in that
- *    call's delay slot (0x8011E660). The `0 <= i && i < gLevelSelectCount` guard,
+ *    call's delay slot (0x8011E660). The `0 <= i && i < sLevelSelectCount` guard,
  *    the odd-row b of `(i & 1) ? 0 : 0xFF` in a u8 (sltiu/negu at
  *    0x8011E738, re-extended with andi 0xFF at each use), the (s16) on y
  *    (sll/sra 16 at 0x8011E76C, 0x8011E7C4; dropping it loses those two pairs,
  *    357 words) and the (u8) on the pulse alpha (andi at 0x8011E7AC; dropping
  *    it, 358 words) are all read straight off the ROM. Spelling the handle
- *    store `(&gLevelSelectCount)[line]` or the colour `(i & 1) == 0 ? 0xFF : 0` is
+ *    store `(&sLevelSelectCount)[line]` or the colour `(i & 1) == 0 ? 0xFF : 0` is
  *    byte-identical.
  *
  * 4. THE NINTH CALLEE-SAVED REGISTER: `alpha = 0xFF;` as the first statement
@@ -1440,27 +1432,27 @@ void levelSelect(void) {
         sLevelSelectText[11] = textPrint(0xA0, (line << 1) * spacing, 0xFF, 0xFF, 0xFF, 0xFF,
                                        1.0f, 1.0f, 0, "SELECT LEVEL", 1);   /* 0x8011E624 */
         startDrawing("levelseect");                    /* sic: the ROM's own string */
-        gLevelSelectShown = 999;                               /* forces the first list build */
-        gLevelSelectCount = 42;                                /* number of levels */
+        sLevelSelectShown = 999;                               /* forces the first list build */
+        sLevelSelectCount = 42;                                /* number of levels */
     }
     line = 0;                                           /* delay slot at 0x8011E660 */
     menuCameraUpdate();
     gScreenTick = gScreenTick + 1;                        /* 0x8011E67C..E684 */
-    if (gLevelSelectShown != gLevelSelectCursor) {                     /* 0x8011E688 */
+    if (sLevelSelectShown != sLevelSelectCursor) {                     /* 0x8011E688 */
         for (i = 0; i < 11; i++) {                      /* 0x8011E698 */
             textQueueRemove(sLevelSelectText[i]);
         }
     }
     textSetFont(1);
-    for (i = gLevelSelectCursor - 3; i <= gLevelSelectCursor + 3; i++) {   /* 0x8011E6C4 / exit test 0x8011E800 */
+    for (i = sLevelSelectCursor - 3; i <= sLevelSelectCursor + 3; i++) {   /* 0x8011E6C4 / exit test 0x8011E800 */
         line++;
-        if (i >= 0 && i < gLevelSelectCount) {                 /* 0x8011E71C, 0x8011E730 */
+        if (i >= 0 && i < sLevelSelectCount) {                 /* 0x8011E71C, 0x8011E730 */
             col = (i & 1) ? 0 : 0xFF;                   /* 0x8011E734..E73C */
             sprintf(D_802846F8, "%s", gLevels[i].name);  /* 0x8011E754 */
-            if (i == gLevelSelectCursor) {                      /* 0x8011E764, reloaded after sprintf */
+            if (i == sLevelSelectCursor) {                      /* 0x8011E764, reloaded after sprintf */
                 sLevelSelectText[line - 1] = textPrint(0xA0, (s16)(line * spacing + 0x37), 0xFF, 0xFF, col,
                                                      (u8)(gScreenTick * 40), 1.4f, 1.4f, 1, D_802846F8, 1);
-            } else if (gLevelSelectShown != gLevelSelectCursor) {      /* 0x8011E7C0 */
+            } else if (sLevelSelectShown != sLevelSelectCursor) {      /* 0x8011E7C0 */
                 alpha = 0xFF;                           /* see point 4: hoisted into $fp */
                 sLevelSelectText[line - 1] = textPrint(0xA0, (s16)(line * spacing + 0x37), 0xFF, 0xFF, col,
                                                      alpha, 1.0f, 1.0f, 0, D_802846F8, 1);
@@ -1468,35 +1460,35 @@ void levelSelect(void) {
         }
     }
     textSetFont(0);                                   /* 0x8011E81C */
-    gLevelSelectShown = gLevelSelectCursor;                            /* 0x8011E838 */
-    if (gLevelSelectRepeat != 0) {                              /* 0x8011E83C: repeat delay */
-        gLevelSelectRepeat--;
+    sLevelSelectShown = sLevelSelectCursor;                            /* 0x8011E838 */
+    if (sLevelSelectRepeat != 0) {                              /* 0x8011E83C: repeat delay */
+        sLevelSelectRepeat--;
     } else {
         if (gPads[gPadPort].stickY >= 51) {       /* 0x8011E87C slti 0x33 */
-            gLevelSelectCursor--;
-            gLevelSelectRepeat = 1;
+            sLevelSelectCursor--;
+            sLevelSelectRepeat = 1;
         }
         if (gPads[gPadPort].stickY < -50) {       /* 0x8011E8A8 slti -0x32 */
-            gLevelSelectRepeat = 1;
-            gLevelSelectCursor++;
+            sLevelSelectRepeat = 1;
+            sLevelSelectCursor++;
         }
     }
     sndSetMasterVolume(2, 20000);                            /* 0x8011E8D4 */
     if (gPads[gPadPort].pressed[2] != 0) {            /* 0x8011E900 */
-        musicPlay(gLevels[gLevelSelectCursor].song);    /* 0x8011E92C */
+        musicPlay(gLevels[sLevelSelectCursor].song);    /* 0x8011E92C */
     }
     menuFadeUpdate();
-    gLevelSelectCursor = gLevelSelectCount - 1 > (gLevelSelectCursor > 0 ? gLevelSelectCursor : 0)
-                     ? (gLevelSelectCursor > 0 ? gLevelSelectCursor : 0)
-                     : gLevelSelectCount - 1;                  /* point 2: 0x8011E93C..E988 */
-    if (gLevelSelectRepeat == 0) {                              /* 0x8011E98C */
+    sLevelSelectCursor = sLevelSelectCount - 1 > (sLevelSelectCursor > 0 ? sLevelSelectCursor : 0)
+                     ? (sLevelSelectCursor > 0 ? sLevelSelectCursor : 0)
+                     : sLevelSelectCount - 1;                  /* point 2: 0x8011E93C..E988 */
+    if (sLevelSelectRepeat == 0) {                              /* 0x8011E98C */
         if (padABStartPressed(gPadPort) != 0) {
             screenFadeOut();
-            gLevelSelectRepeat = 200;
+            sLevelSelectRepeat = 200;
         }
     }
     if (screenFadeIsOut() != 0) {                         /* 0x8011E9C0: confirm */
-        gLevelSelectRepeat = 0;
+        sLevelSelectRepeat = 0;
         gCamera.shotTimer = 0;
         freeBackdrops();
         D_80201004 = 0;
@@ -1510,7 +1502,7 @@ void levelSelect(void) {
         gameInitNew();
         stopDrawing("levelselec");                    /* sic */
         gSavedBallLevel = -1;                                /* 0x8011EA68 */
-        stNewLevel(gLevelSelectCursor);                      /* 0x8011EA6C */
+        stNewLevel(sLevelSelectCursor);                      /* 0x8011EA6C */
     }
 }
 
@@ -1523,15 +1515,11 @@ void levelSelect(void) {
  * to play, -200 to leave). D_801EAE70 holds the screen's messages, three
  * languages each, indexed flat; the world names behind them are an array of
  * their own -- see the function. */
-extern s32   gTimeTrialChanged;
-extern s32   gTimeTrialPrompt;
-extern s32   gTimeTrialCount;
-extern s32   gTimeTrialFirst;
-extern s32   gTimeTrialCursor;
-extern s32   gTimeTrialShown;
-extern s32   gTimeTrialRepeat;
+static s32   sTimeTrialCursor;
+static s32   sTimeTrialShown;
+static s32   sTimeTrialRepeat;
 extern char *D_801EAEAC[][3];
-void freeLevel2(s32 arg0);
+static void freeLevel2(s32 arg0);
 
 /* The time-trial screen: the levels with a best time, seven lines at a time
  * around the cursor ("world n", the time as m:ss, the initials), the
@@ -1588,8 +1576,8 @@ void timeTrial(void) {
     gGameState[0].exitFlags = 0;
     if (gScreenTick == 0) {
         stopDrawing("timetrial");
-        gTimeTrialChanged = 0;
-        gTimeTrialPrompt = 0;
+        sTimeTrialChanged = 0;
+        sTimeTrialPrompt = 0;
         screenFadeIn();
         for (i = 0; i < 14; i++) {
             for (j = 2; j >= 0; j--) {
@@ -1598,22 +1586,22 @@ void timeTrial(void) {
         }
         sTimeTrialText[11][0] = textPrint(0xA0, (line << 1) * spacing, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,
                                           D_801EADB0[2][gGameState[0].language], 1);
-        gTimeTrialRepeat = 0;
-        gTimeTrialShown = 999;
-        gTimeTrialCount = 0;
+        sTimeTrialRepeat = 0;
+        sTimeTrialShown = 999;
+        sTimeTrialCount = 0;
         for (j = 0; j < 48; j++) {
             if (levelIsStage(j) != 0 && levelDoneAnySlot(j) != 0) {
-                if (gTimeTrialCount == 0) {
-                    gTimeTrialFirst = j;
+                if (sTimeTrialCount == 0) {
+                    sTimeTrialFirst = j;
                 }
-                sTimeTrialLevels[gTimeTrialCount++] = j;
+                sTimeTrialLevels[sTimeTrialCount++] = j;
             }
         }
         textSetFont(1);
         sTimeTrialText[12][0] = textPrint((s16)(0x104 - textWidth(D_801EADF8[10][gGameState[0].language], 1.0f, 1.0f) / 2),
                                           0xCA, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,
                                           D_801EADF8[10][gGameState[0].language], 0);
-        if (gTimeTrialCount != 0) {
+        if (sTimeTrialCount != 0) {
             sTimeTrialText[13][0] = textPrint(0x28, 0xCA, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,
                                               D_801EADF8[13][gGameState[0].language], 0);
         }
@@ -1622,7 +1610,7 @@ void timeTrial(void) {
     }
     menuCameraUpdate();
     gScreenTick++;
-    if (gTimeTrialShown != gTimeTrialCursor) {
+    if (sTimeTrialShown != sTimeTrialCursor) {
         for (i = 0; i < 11; i++) {
             for (j = 0; j < 3; j++) {
                 textQueueRemove(sTimeTrialText[i][j]);
@@ -1631,7 +1619,7 @@ void timeTrial(void) {
     }
     textSetFont(1);
     line = 0;
-    for (i = (gTimeTrialCursor - 3 > gTimeTrialCount - 7) ? gTimeTrialCount - 7 : gTimeTrialCursor - 3; i < gTimeTrialCount && line < 7; i++) {
+    for (i = (sTimeTrialCursor - 3 > sTimeTrialCount - 7) ? sTimeTrialCount - 7 : sTimeTrialCursor - 3; i < sTimeTrialCount && line < 7; i++) {
         if (i >= 0 && i < 48) {
             line++;
             col = (line & 1) ? 0 : 0xFF;
@@ -1639,8 +1627,8 @@ void timeTrial(void) {
                     (sTimeTrialLevels[i] - 10) % 5 + 1);
             sprintf(buf, "%d:%02d", (s16)(gBestTimes[gLevels[sTimeTrialLevels[i]].progressIndex].score / 60),
                     (s16)(gBestTimes[gLevels[sTimeTrialLevels[i]].progressIndex].score % 60));
-            if (i == gTimeTrialCursor) {
-                if (gTimeTrialPrompt != 0) {
+            if (i == sTimeTrialCursor) {
+                if (sTimeTrialPrompt != 0) {
                     sTimeTrialText[line - 1][0] = textPrint(0x28, (s16)(line * spacing + 0x2A), 0xFF, 0xFF, 0xFF,
                                                             (u8)(gScreenTick * 40), 1.0f, 1.3f, 1,
                                                             D_801EADF8[13][gGameState[0].language], 0);
@@ -1656,7 +1644,7 @@ void timeTrial(void) {
                                                             (u8)(gScreenTick * 40), 1.0f, 1.3f, 1,
                                                             gBestTimes[gLevels[sTimeTrialLevels[i]].progressIndex].name, 0);
                 }
-            } else if (gTimeTrialShown != gTimeTrialCursor) {
+            } else if (sTimeTrialShown != sTimeTrialCursor) {
                 sTimeTrialText[line - 1][0] = textPrint(0x28, (s16)(line * spacing + 0x2D), 0xFF, 0xFF, col, 0xFF,
                                                         1.0f, 1.0f, 0, D_802846F8, 0);
                 sTimeTrialText[line - 1][1] = textPrint(0xAA, (s16)(line * spacing + 0x2D), 0xFF, 0xFF, col, 0xFF,
@@ -1668,7 +1656,7 @@ void timeTrial(void) {
         }
     }
     textSetFont(0);
-    if (gTimeTrialCount == 0) {
+    if (sTimeTrialCount == 0) {
         switch (gGameState[0].language) {
         case 0:
             fade = sineWave(5.0f, gScreenTick, 0) * 95.0f + 160.0f;
@@ -1684,56 +1672,56 @@ void timeTrial(void) {
             break;
         }
     }
-    gTimeTrialShown = gTimeTrialCursor;
-    if (gTimeTrialRepeat != 0) {
-        gTimeTrialRepeat--;
-    } else if (gTimeTrialPrompt == 0) {
+    sTimeTrialShown = sTimeTrialCursor;
+    if (sTimeTrialRepeat != 0) {
+        sTimeTrialRepeat--;
+    } else if (sTimeTrialPrompt == 0) {
         if (gPads[gPadPort].stickY >= 51) {
-            if (gTimeTrialCursor > 0) {
+            if (sTimeTrialCursor > 0) {
                 sfxPlay(0xD4, 100, 0x80, 0x80);
-                gTimeTrialCursor--;
+                sTimeTrialCursor--;
             }
-            gTimeTrialRepeat = 3;
+            sTimeTrialRepeat = 3;
         }
         if (gPads[gPadPort].stickY < -50) {
-            if (gTimeTrialCursor < gTimeTrialCount - 1) {
+            if (sTimeTrialCursor < sTimeTrialCount - 1) {
                 sfxPlay(0xD4, 100, 0x80, 0x80);
-                gTimeTrialCursor++;
+                sTimeTrialCursor++;
             }
-            gTimeTrialRepeat = 3;
+            sTimeTrialRepeat = 3;
         }
     }
     menuFadeUpdate();
-    gTimeTrialCursor = gTimeTrialCount - 1 > (gTimeTrialCursor > 0 ? gTimeTrialCursor : 0)
-                     ? (gTimeTrialCursor > 0 ? gTimeTrialCursor : 0)
-                     : gTimeTrialCount - 1;
-    if (gTimeTrialRepeat == 0) {
-        if (gPads[gPadPort].pressed[2] != 0 && gTimeTrialCount != 0) {
-            if (gTimeTrialPrompt == 0) {
+    sTimeTrialCursor = sTimeTrialCount - 1 > (sTimeTrialCursor > 0 ? sTimeTrialCursor : 0)
+                     ? (sTimeTrialCursor > 0 ? sTimeTrialCursor : 0)
+                     : sTimeTrialCount - 1;
+    if (sTimeTrialRepeat == 0) {
+        if (gPads[gPadPort].pressed[2] != 0 && sTimeTrialCount != 0) {
+            if (sTimeTrialPrompt == 0) {
                 sfxPlay(0xD8, 100, 0x80, 0x80);
-                gTimeTrialPrompt = 1;
+                sTimeTrialPrompt = 1;
             } else {
                 sfxPlay(0xD8, 100, 0x80, 0x80);
-                gBestTimes[gLevels[sTimeTrialLevels[gTimeTrialCursor]].progressIndex] =
-                    ((LevelBest *)gBestTimesDefault)[gLevels[sTimeTrialLevels[gTimeTrialCursor]].progressIndex];
-                gTimeTrialChanged = 1;
-                gTimeTrialPrompt = 0;
+                gBestTimes[gLevels[sTimeTrialLevels[sTimeTrialCursor]].progressIndex] =
+                    ((LevelBest *)gBestTimesDefault)[gLevels[sTimeTrialLevels[sTimeTrialCursor]].progressIndex];
+                sTimeTrialChanged = 1;
+                sTimeTrialPrompt = 0;
             }
         }
-        if (gPads[gPadPort].pressed[0] != 0 && gTimeTrialCount != 0) {
+        if (gPads[gPadPort].pressed[0] != 0 && sTimeTrialCount != 0) {
             sfxPlay(0xD8, 100, 0x80, 0x80);
             gWorldFrozen = 1;
             screenFadeOut();
-            gTimeTrialRepeat = 200;
+            sTimeTrialRepeat = 200;
         } else if (gPads[gPadPort].pressed[1] != 0 ||
-                   (gPads[gPadPort].pressed[0] != 0 && gTimeTrialCount == 0)) {
+                   (gPads[gPadPort].pressed[0] != 0 && sTimeTrialCount == 0)) {
             sfxPlay(0xD9, 100, 0x80, 0x80);
-            if (gTimeTrialPrompt != 0) {
-                gTimeTrialPrompt = 0;
+            if (sTimeTrialPrompt != 0) {
+                sTimeTrialPrompt = 0;
             } else {
                 gWorldFrozen = 1;
                 screenFadeOut();
-                gTimeTrialRepeat = -200;
+                sTimeTrialRepeat = -200;
             }
         }
     }
@@ -1750,16 +1738,16 @@ void timeTrial(void) {
         while (sndCountPlaying(1) != 0) {
         }
         freeLevel2(1);
-        if (gTimeTrialChanged != 0) {
+        if (sTimeTrialChanged != 0) {
             saveStoreTimes();
             saveStoreChecksums();
         }
-        if (gTimeTrialRepeat > 0) {
+        if (sTimeTrialRepeat > 0) {
             gameInitNew();
             stopDrawing("timetrial");
             gGameState[0].mode = 4;
             gSavedBallLevel = -1;
-            stNewLevel(sTimeTrialLevels[gTimeTrialCursor]);
+            stNewLevel(sTimeTrialLevels[sTimeTrialCursor]);
         } else {
             gGameState[0].mode = 1;
             gMenuState = 1;
@@ -1923,7 +1911,7 @@ __inline void initLevelSystems(void) {
     backdropListInit();
 }
 
-void initLevelSystemsKeepBackdrops(void) {
+static void initLevelSystemsKeepBackdrops(void) {
     screenSprListInit();
     lightsInit();
     func_80188FB4();
@@ -1949,7 +1937,7 @@ void initLevelSystemsKeepBackdrops(void) {
 
 /* 0x5C is the sprite's own tile pointer -- ScreenSpr's Sprite sits at 0x28 and its
  * bitmap at 0x34 -- so this drops the sprite's tiles and then the node's. */
-void func_8011FF08(ScreenSpr *node) {
+void screenSprFree(ScreenSpr *node) {
     screenSprUnlink(node);
     jfree(&node->sprite.bitmap);
     jfree(&node->tiles);
@@ -1959,16 +1947,16 @@ void func_8011FF08(ScreenSpr *node) {
 /* levelExitObjUpdate's timers (the warp lock, the hub exit's repeat delay, the
  * goal's; stNewLevel clears the first and the last) and the angle and step of its sparks; gExitWalkTimer is s16 in
  * src/game/player.c too. */
-extern s16 gExitDelay;
-extern f32 gExitSparkStep;
-extern f32 gExitSparkAngle;
+static s16 sExitDelay;
+static f32 sExitSparkStep;
+static f32 sExitSparkAngle;
 
 /* What stNewLevel sets up. Meter is src/game/screen.c's 0x18-byte
  * record (nine of them end exactly at 0x80284E98); the demo cursor pair is
  * src/game/input.c's (`u16 *`: the second is the first plus four bytes at
  * 0x80120190). D_801F1BE4 is stored by address only. */
 extern u8     D_801F1BE4[];
-s32  bonusLevelOpen(void);
+static s32  bonusLevelOpen(void);
 
 /* Starts a level: the per-run flags, the subsystem init run, the level's
  * load (loadLevel), then the HUD -- the two health sprites, the boss's
@@ -2163,7 +2151,7 @@ void stNewLevel(s32 level) {
 void fadeCreate(void) {
     s16 i;
 
-    gFadeTex[0].pixels = gFadeTexels;
+    gFadeTex[0].pixels = sFadeTexels;
     gFadeTex[0].width = gFadeTex[0].height = 8;
     gFadeTex[0].masks = 3;
     gFadeTex[0].maskt = 3;
@@ -2205,28 +2193,24 @@ void fadeCreate(void) {
  * each a position that eases to a target x from one side (unk1C: 0 from the
  * left, 1 from the right) after a delay, overshoots and settles; unk14 is the
  * sprite it carries, if any, and the lines without one turn a pair of the
- * title-box actors instead. gEolSlideX holds the six target x. The three
+ * title-box actors instead. sEolSlideX holds the six target x. The three
  * sprites and the trophy's (D_801F9548) are separate ScreenSpr globals 0x78 apart
  * (an ScreenSpr is 0x74); D_801F1CE4 is 0x10-byte records stored by address
- * (+0, +0x10, +0x20). gEolHoldTimer is the screen's hold-off timer (-1 until
- * the score has counted down), gEolAllGaribs what levelEndSave returned, and
- * gEolPrevBest the level's best time before this run. */
+ * (+0, +0x10, +0x20). sEolHoldTimer is the screen's hold-off timer (-1 until
+ * the score has counted down), sEolAllGaribs what levelEndSave returned, and
+ * sEolPrevBest the level's best time before this run. */
 /* (Slide itself is defined at the top of the file, with the .bss that uses it.) */
 
 extern Slide  gEolSlides[7];
 extern ScreenSpr   D_801F9280;
-extern ScreenSpr   D_801F94D0;
 extern ScreenSpr   D_801F9548;
 extern u8     D_801F1CE4[][0x10];
-extern s16    gEolSlideX[6];
-extern u8     gEolHoldOff;
-extern s16    gEolHoldTimer;
-extern s32    gEolAllGaribs;
-extern s32    gEolPrevBest;
+static s16    sEolSlideX[6];
+static u8     sEolHoldOff;
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void scoreAdd(s32 arg0);
 void backdropLink(Backdrop *node);
-s32  levelEndSave(void);
+static s32  levelEndSave(void);
 
 /* The end-of-level screen. The first tick does the level-end bookkeeping
  * (levelEndSave), loads the backdrop, the three sprites and four pairs of
@@ -2285,11 +2269,11 @@ void eolScn(void) {
         return;
     }
     pauseMenuUpdate();
-    if (gEolTick == 0) {
-        gEolPrevBest = gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].score;
-        gEolAllGaribs = levelEndSave();
+    if (sEolTick == 0) {
+        sEolPrevBest = gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].score;
+        sEolAllGaribs = levelEndSave();
         gFrameInterval = 2;
-        gEolHoldTimer = -1;
+        sEolHoldTimer = -1;
         gGameState[0].fade = 300;
         gFog.r = 0;
         gFog.b = 0;
@@ -2306,15 +2290,15 @@ void eolScn(void) {
         screenFadeIn();
         bg = jalloc(0x70, 1, "Backdrop");
         backdropLink(bg);
-        texFind(&bg->tex, crcString(gWorlds[gGameState[0].world].backdrop), 1);
+        texFind(&bg->tex, crcString(sWorlds[gGameState[0].world].backdrop), 1);
         bg->unk6C = bg->unk6D = bg->unk6E = bg->alpha = 0xFF;
         bg->unk58 = 0x400;
         bg->unk5A = 0x400;
         pclInit();
-        screenObjAdd(&D_801F92F8, "eolcl01.bmp", gEolSlideX[0] - 210, 0x3C, 2, 1);
-        screenObjAdd(&D_801F9280, "trop0001.bmp", gEolSlideX[2] + 210, 0x6E, 2, 1);
-        screenObjAdd(&D_801F94D0, "eolgb01.bmp", gEolSlideX[4] - 210, 0xA0, 2, 1);
-        D_801F94D0.frames = D_801F1CE4[0];
+        screenObjAdd(&D_801F92F8, "eolcl01.bmp", sEolSlideX[0] - 210, 0x3C, 2, 1);
+        screenObjAdd(&D_801F9280, "trop0001.bmp", sEolSlideX[2] + 210, 0x6E, 2, 1);
+        screenObjAdd(&sEolGaribSpr, "eolgb01.bmp", sEolSlideX[4] - 210, 0xA0, 2, 1);
+        sEolGaribSpr.frames = D_801F1CE4[0];
         D_801F92F8.frames = D_801F1CE4[1];
         D_801F9280.frames = D_801F1CE4[2];
         for (i = 0; i < 7; i++) {
@@ -2330,39 +2314,39 @@ void eolScn(void) {
         fgObjCreate("titleboxbf.ndo", -120.0f, -60.0f, 500.0f, 0.0f, 1.5f, 0.0f, 1.4f, 1.4f, 1.4f, 0x80);
         fgObjCreate("titleboxb.ndo", 0.0f, -160.0f, 500.0f, 0.0f, 0.0f, 0.0f, 2.0f, 1.4f, 1.4f, 0xFF);
         fgObjCreate("titleboxbf.ndo", 0.0f, -160.0f, 500.0f, 0.0f, 0.0f, 0.0f, 2.0f, 1.4f, 1.4f, 0x80);
-        gEolSlides[0].x = gEolSlideX[0] - 200;
+        gEolSlides[0].x = sEolSlideX[0] - 200;
         gEolSlides[0].y = 52.0f;
-        gEolSlides[0].targetX = gEolSlideX[0];
+        gEolSlides[0].targetX = sEolSlideX[0];
         gEolSlides[0].spr = &D_801F92F8;
         gEolSlides[0].delay = 1;
         gEolSlides[0].fromRight = 0;
-        gEolSlides[1].x = gEolSlideX[1] + 200;
+        gEolSlides[1].x = sEolSlideX[1] + 200;
         gEolSlides[1].y = 52.0f;
-        gEolSlides[1].targetX = gEolSlideX[1];
+        gEolSlides[1].targetX = sEolSlideX[1];
         gEolSlides[1].spr = NULL;
         gEolSlides[1].delay = 1;
         gEolSlides[1].fromRight = 1;
-        gEolSlides[2].x = gEolSlideX[2] + 200;
+        gEolSlides[2].x = sEolSlideX[2] + 200;
         gEolSlides[2].y = 110.0f;
-        gEolSlides[2].targetX = gEolSlideX[2];
+        gEolSlides[2].targetX = sEolSlideX[2];
         gEolSlides[2].spr = &D_801F9280;
         gEolSlides[2].delay = 15;
         gEolSlides[2].fromRight = 1;
-        gEolSlides[3].x = gEolSlideX[3] - 200;
+        gEolSlides[3].x = sEolSlideX[3] - 200;
         gEolSlides[3].y = 118.0f;
-        gEolSlides[3].targetX = gEolSlideX[3];
+        gEolSlides[3].targetX = sEolSlideX[3];
         gEolSlides[3].spr = NULL;
         gEolSlides[3].delay = 15;
         gEolSlides[3].fromRight = 0;
-        gEolSlides[4].x = gEolSlideX[4] - 200;
+        gEolSlides[4].x = sEolSlideX[4] - 200;
         gEolSlides[4].y = 165.0f;
-        gEolSlides[4].targetX = gEolSlideX[4];
-        gEolSlides[4].spr = &D_801F94D0;
+        gEolSlides[4].targetX = sEolSlideX[4];
+        gEolSlides[4].spr = &sEolGaribSpr;
         gEolSlides[4].delay = 30;
         gEolSlides[4].fromRight = 0;
-        gEolSlides[5].x = gEolSlideX[5] + 200;
+        gEolSlides[5].x = sEolSlideX[5] + 200;
         gEolSlides[5].y = 158.0f;
-        gEolSlides[5].targetX = gEolSlideX[5];
+        gEolSlides[5].targetX = sEolSlideX[5];
         gEolSlides[5].spr = NULL;
         gEolSlides[5].delay = 30;
         gEolSlides[5].fromRight = 1;
@@ -2378,8 +2362,8 @@ void eolScn(void) {
         gGameState[0].exitFlags &= ~1;
         startDrawing("eolscn");
     }
-    if (gEolHoldTimer > 0) {
-        gEolHoldTimer--;
+    if (sEolHoldTimer > 0) {
+        sEolHoldTimer--;
     }
     debrisUpdateAll();
     for (i = 0; i < 6; i++) {
@@ -2431,7 +2415,7 @@ void eolScn(void) {
         } else {
             gFgObjs[i]->alpha = 0xFF - (i % 2) * 0x7F;
         }
-        gFgObjs[i]->rot.z = sineWave(15.0f, gEolTick, (i / 2) * 60) / 9.0f;
+        gFgObjs[i]->rot.z = sineWave(15.0f, sEolTick, (i / 2) * 60) / 9.0f;
     }
     for (j = 0; j < D_801EC860; j++) {
         eulerToQuat(&gFgObjs[j]->orient, &gFgObjs[j]->rot.x);
@@ -2453,21 +2437,21 @@ void eolScn(void) {
             D_801F9548.a += 10;
         }
     }
-    if (gEolTick > 150) {
+    if (sEolTick > 150) {
         if (gPlayerStats[1] != 0) {
-            if (gEolTick & 1) {
+            if (sEolTick & 1) {
                 gPlayerStats[1]--;
                 sfxPlay(0x8C, 100, 0x80, 0x80);
                 scoreAdd(10);
             }
         }
-        if (gPlayerStats[1] == 0 && gEolHoldTimer == -1) {
-            gEolHoldTimer = 60;
+        if (gPlayerStats[1] == 0 && sEolHoldTimer == -1) {
+            sEolHoldTimer = 60;
         }
     }
-    if (gEolTick > 0) {
+    if (sEolTick > 0) {
         if (gGameState[0].exitFlags & 2) {
-            sprintf(D_802846F8, "%d:%02d", (s16)((s16)gLevelTime / 60), (s16)((s16)gLevelTime % 60));
+            sprintf(D_802846F8, "%d:%02d", (s16)((s16)sLevelTime / 60), (s16)((s16)sLevelTime % 60));
         } else {
             sprintf(D_802846F8, "---");
         }
@@ -2477,9 +2461,9 @@ void eolScn(void) {
                 (s16)(gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].score % 60));
         textPrint((s16)gEolSlides[3].x, (s16)gEolSlides[3].y, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1,
                       D_802846F8, 1);
-        if (gEolAllGaribs != 0) {
+        if (sEolAllGaribs != 0) {
             b = 0x80;
-            r = g = sineWave(4.0f, gEolTick, 0) * 64.0f + 127.0f + 64.0f;
+            r = g = sineWave(4.0f, sEolTick, 0) * 64.0f + 127.0f + 64.0f;
         } else {
             b = 0xFF;
             g = 0xFF;
@@ -2491,24 +2475,24 @@ void eolScn(void) {
         textPrint((s16)gEolSlides[6].x, (s16)gEolSlides[6].y, 0xFF, 0xFF, 0xFF, D_801F9548.a, 1.0f,
                       1.0f, 1, D_802846F8, 1);
     }
-    if (gEolPrevBest >= (s32)gLevelTime && (gGameState[0].exitFlags & 2) && (gEolTick & 1)) {
-        t = (s32)(sineWave(15.0f, gEolTick, 0) * 20.0f);
+    if (sEolPrevBest >= (s32)sLevelTime && (gGameState[0].exitFlags & 2) && (sEolTick & 1)) {
+        t = (s32)(sineWave(15.0f, sEolTick, 0) * 20.0f);
         debrisBurst(gEolSlides[1].x + t, gEolSlides[1].y + randInt(11) - 5.0f, randInt(3) + 3, 6);
     }
-    gEolTick++;
-    if ((gEolHoldOff == 0 && gPads[gPadPort].pressed[0] != 0) || gEolHoldTimer == 0) {
-        gEolHoldTimer = -1;
-        gEolHoldOff = 200;
+    sEolTick++;
+    if ((sEolHoldOff == 0 && gPads[gPadPort].pressed[0] != 0) || sEolHoldTimer == 0) {
+        sEolHoldTimer = -1;
+        sEolHoldOff = 200;
         screenFadeOut();
         gWorldFrozen = 1;
     }
     if (screenFadeIsOut() != 0) {
-        gEolHoldOff = 0;
+        sEolHoldOff = 0;
         gFrameInterval = 3;
-        screenSprUnlink(&D_801F94D0);
+        screenSprUnlink(&sEolGaribSpr);
         screenSprUnlink(&D_801F92F8);
         screenSprUnlink(&D_801F9280);
-        gEolTick = 0;
+        sEolTick = 0;
         fgObjsFree();
         freeScn();
         scoreAdd(gPlayerStats[1] * 10);
@@ -2516,7 +2500,7 @@ void eolScn(void) {
     }
 }
 
-void func_80121FCC(void) {
+void nextLevelStart(void) {
     stNewLevel(gGameState[0].level);
 }
 
@@ -2529,10 +2513,10 @@ extern ScreenSpr   D_801F9370[];
 /* The language screen's own state: its tick counter (1000 once a choice is
  * made), the stick's repeat delay, and the period and divisor of the selected
  * flag's swing. Each is reached only by selLang, fully symbolically. */
-extern s32    gLangTick;
-extern u8     gLangRepeat;
-extern f32    gLangFlagPeriod;
-extern f32    gLangFlagDiv;
+static s32    sLangTick;
+static u8     sLangRepeat;
+static f32    sLangFlagPeriod;
+static f32    sLangFlagDiv;
 /* u8 in src/game/input.c, which owns it. */
 extern u8     gPad0Present;
 void setFlythru(void);
@@ -2544,26 +2528,19 @@ void setFlythru(void);
  * world's name one character to a two-byte string; the three sine
  * parameters of the letters' wave; and the text tables by language. */
 
-extern s32    gEowTick;
-extern s16    gEowHoldOff;
-extern f32    D_801E75F8;
-extern f32    D_801E75FC;
-extern s16    D_801E7600;
-extern f32    D_801E7604;
-extern f32    D_801E7608;
-extern s16    D_801E760C;
-extern f32    gEowWavePeriod;
-extern f32    gEowWaveSpread;
-extern f32    gEowWaveHeight;
-extern s32    gEowWellX[];
-extern s32    gEowDoneX[];
-extern f32    gEowLetterY[100];
-extern f32    gEowLetterSpeed[100];
-extern s16    gEowLetterBounces[100];
-extern char   gEowLetters[];
-extern u8     gEowLetterCount;
-extern Backdrop  *gEowBackdrop;
-extern LightNode   gEowLight;
+static s32    sEowTick;
+static s16    sEowHoldOff;
+static f32    sEowHeadingX;
+static f32    sEowHeadingSpeed;
+static s16    sEowHeadingBounces;
+static f32    sEowWaveY;
+static f32    sEowWaveSpeed;
+static s16    sEowWaveBounces;
+static f32    sEowWavePeriod;
+static f32    sEowWaveSpread;
+static f32    sEowWaveHeight;
+static s32    sEowWellX[3];
+static s32    sEowDoneX[3];
 extern char  *D_801EAB9C[][3];
 extern char  *D_801EAC2C[][3];
 u32  strlen(const char *s);
@@ -2619,24 +2596,24 @@ void eowScn(void) {
     u32 x;
     f32 t;
 
-    gEowTick++;
-    if (gEowTick == 1) {
+    sEowTick++;
+    if (sEowTick == 1) {
         stopDrawing("eowscn");
-        gEowHoldOff = 0;
+        sEowHoldOff = 0;
         levelEndSave();
-        D_801E7604 = 200.0f;
-        D_801E7608 = -1.0f;
-        D_801E760C = 0;
+        sEowWaveY = 200.0f;
+        sEowWaveSpeed = -1.0f;
+        sEowWaveBounces = 0;
         for (i = 0; i < 100; i++) {
-            gEowLetterY[i] = i * 10 + 200;
-            gEowLetterSpeed[i] = -1.0f;
-            gEowLetterBounces[i] = 0;
+            sEowLetterY[i] = i * 10 + 200;
+            sEowLetterSpeed[i] = -1.0f;
+            sEowLetterBounces[i] = 0;
         }
         i = 0;
-        gEowLetterCount = strlen(D_801EAB9C[gGameState[0].prevWorld][gGameState[0].language]);
-        for (k = 0; k < gEowLetterCount; k++) {
-            gEowLetters[i] = D_801EAB9C[gGameState[0].prevWorld][gGameState[0].language][k];
-            gEowLetters[i + 1] = 0;
+        sEowLetterCount = strlen(D_801EAB9C[gGameState[0].prevWorld][gGameState[0].language]);
+        for (k = 0; k < sEowLetterCount; k++) {
+            sEowLetters[i] = D_801EAB9C[gGameState[0].prevWorld][gGameState[0].language][k];
+            sEowLetters[i + 1] = 0;
             i += 2;
         }
         gFog.r = 0;
@@ -2649,12 +2626,12 @@ void eowScn(void) {
             texBankLoad(0xE);
         }
         objBankLoad(0x46);
-        gEowBackdrop = jalloc(0x70, 1, "Backdrop");
-        backdropLink(gEowBackdrop);
-        texFind(&gEowBackdrop->tex, crcString(gWorlds[gGameState[0].prevWorld].backdrop), 1);
-        gEowBackdrop->unk6C = gEowBackdrop->unk6D = gEowBackdrop->unk6E = gEowBackdrop->alpha = 0xFF;
-        gEowBackdrop->unk58 = 0x400;
-        gEowBackdrop->unk5A = 0x400;
+        sEowBackdrop = jalloc(0x70, 1, "Backdrop");
+        backdropLink(sEowBackdrop);
+        texFind(&sEowBackdrop->tex, crcString(sWorlds[gGameState[0].prevWorld].backdrop), 1);
+        sEowBackdrop->unk6C = sEowBackdrop->unk6D = sEowBackdrop->unk6E = sEowBackdrop->alpha = 0xFF;
+        sEowBackdrop->unk58 = 0x400;
+        sEowBackdrop->unk5A = 0x400;
         fgObjCreate("titleboxb.ndo", 1000.0f, -50.0f, 500.0f, 0.0f, 0.0f, 0.0f, 2.0f, 2.3f, 1.4f, 0xFF);
         fgObjCreate("titleboxbf.ndo", 1000.0f, -50.0f, 500.0f, 0.0f, 0.0f, 0.0f, 2.0f, 2.3f, 1.4f, 0x80);
         fgObjCreate("newwave.ndo", 0.0f, 87.0f, 500.0f, 0.0f, 0.0f, 0.0f, 1.4f, 1.4f, 1.4f, 0xFF);
@@ -2663,9 +2640,9 @@ void eowScn(void) {
         gFgObjs[2]->scale.x = 2.0f;
         gFgObjs[2]->scale.y = 1.5f;
         gViewFar = 10000;
-        lightSet(&gEowLight, 0xFF, 0x82, 0xFF, 0xFF, 0x82, 0xFF, 4.0f, 1.0f, 0.0f);
-        gEowLight.next = NULL;
-        lightAdd(&gEowLight);
+        lightSet(&sEowLight, 0xFF, 0x82, 0xFF, 0xFF, 0x82, 0xFF, 4.0f, 1.0f, 0.0f);
+        sEowLight.next = NULL;
+        lightAdd(&sEowLight);
         lightsSetAmbient(&gLights, 100, 0x50, 0x50);
         fadeSetRgb(0, 0, 0);
         debrisInit();
@@ -2676,85 +2653,85 @@ void eowScn(void) {
         startDrawing("eowscn");
     }
     pauseMenuUpdate();
-    if (gEowTick >= 0x47 && (gEowTick & 1)) {
-        t = (s32)(sineWave(5.0f, gEowTick, 0) * 40.0f);
+    if (sEowTick >= 0x47 && (sEowTick & 1)) {
+        t = (s32)(sineWave(5.0f, sEowTick, 0) * 40.0f);
         debrisBurst(t + 160.0f, randInt(11) + 0x41, randInt(3) + 3, 6);
     }
     debrisUpdateAll();
-    if (gEowTick < 20) {
-        D_801E75F8 = 200.0f;
-        D_801E75FC = -1.0f;
-        D_801E7600 = 0;
+    if (sEowTick < 20) {
+        sEowHeadingX = 200.0f;
+        sEowHeadingSpeed = -1.0f;
+        sEowHeadingBounces = 0;
     }
-    textPrint((s16)(gEowWellX[gGameState[0].language] - D_801E75F8), 0x46, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1,
+    textPrint((s16)(sEowWellX[gGameState[0].language] - sEowHeadingX), 0x46, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1,
                   D_801EAC2C[0][gGameState[0].language], 1);
-    textPrint((s16)(gEowDoneX[gGameState[0].language] + D_801E75F8), 0x46, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1,
+    textPrint((s16)(sEowDoneX[gGameState[0].language] + sEowHeadingX), 0x46, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1,
                   D_801EAC2C[3][gGameState[0].language], 1);
     k = textWidth(D_801EAB9C[gGameState[0].prevWorld][gGameState[0].language], 1.0f, 1.0f);
     x = 160.0 - (f32)k / 2.0;
-    for (i = 0; i < gEowLetterCount; i++) {
-        textPrint(x, (s16)(gEowLetterY[i] + 130.0f + sinf(gEowTick / gEowWavePeriod + i / gEowWaveSpread) * gEowWaveHeight),
-                      0xFF, 0xFF, 0, 0xFF, 1.0f, 1.0f, 1, &gEowLetters[i * 2], 0);
-        x += textWidth(&gEowLetters[i * 2], 1.0f, 1.0f) - 3;
+    for (i = 0; i < sEowLetterCount; i++) {
+        textPrint(x, (s16)(sEowLetterY[i] + 130.0f + sinf(sEowTick / sEowWavePeriod + i / sEowWaveSpread) * sEowWaveHeight),
+                      0xFF, 0xFF, 0, 0xFF, 1.0f, 1.0f, 1, &sEowLetters[i * 2], 0);
+        x += textWidth(&sEowLetters[i * 2], 1.0f, 1.0f) - 3;
     }
-    textPrint((s16)(160.0f - gEowLetterY[19]), 0xB4, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1,
+    textPrint((s16)(160.0f - sEowLetterY[19]), 0xB4, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1,
                   D_801EAC2C[1][gGameState[0].language], 1);
     if (bonusLevelOpen() != 0) {
-        textPrint((s16)(gEowLetterY[15] + 160.0f), 0xD2, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1,
+        textPrint((s16)(sEowLetterY[15] + 160.0f), 0xD2, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1,
                       D_801EAC2C[2][gGameState[0].language], 1);
     } else {
         textSetFont(1);
-        textPrint((s16)(gEowLetterY[15] + 160.0f), 0xD2, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1,
+        textPrint((s16)(sEowLetterY[15] + 160.0f), 0xD2, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1,
                       D_801EAC2C[4][gGameState[0].language], 1);
         textSetFont(0);
     }
-    gFgObjs[2]->pos.y = D_801E7604 * 1.7 + 87.0;
-    gFgObjs[2]->rot.x = D_801E7604 * 6.28 / 200.0;
+    gFgObjs[2]->pos.y = sEowWaveY * 1.7 + 87.0;
+    gFgObjs[2]->rot.x = sEowWaveY * 6.28 / 200.0;
     for (i = 0; i < 100; i++) {
-        gEowLetterY[i] += gEowLetterSpeed[i];
-        gEowLetterSpeed[i] -= 1.3;
-        if (gEowLetterY[i] <= 0.0f) {
-            gEowLetterY[i] = 0.0f;
-            if (gEowLetterBounces[i] < 2) {
-                gEowLetterBounces[i]++;
-                gEowLetterSpeed[i] *= -0.5;
+        sEowLetterY[i] += sEowLetterSpeed[i];
+        sEowLetterSpeed[i] -= 1.3;
+        if (sEowLetterY[i] <= 0.0f) {
+            sEowLetterY[i] = 0.0f;
+            if (sEowLetterBounces[i] < 2) {
+                sEowLetterBounces[i]++;
+                sEowLetterSpeed[i] *= -0.5;
             } else {
-                gEowLetterSpeed[i] *= 0.0f;
+                sEowLetterSpeed[i] *= 0.0f;
             }
         }
     }
-    D_801E75F8 += D_801E75FC;
-    D_801E75FC -= 1.3;
-    D_801E7604 += D_801E7608;
-    D_801E7608 -= 1.1;
-    if (D_801E75F8 <= 0.0f) {
-        D_801E75F8 = 0.0f;
-        if (D_801E7600 < 2) {
-            D_801E7600++;
-            D_801E75FC *= -0.5;
+    sEowHeadingX += sEowHeadingSpeed;
+    sEowHeadingSpeed -= 1.3;
+    sEowWaveY += sEowWaveSpeed;
+    sEowWaveSpeed -= 1.1;
+    if (sEowHeadingX <= 0.0f) {
+        sEowHeadingX = 0.0f;
+        if (sEowHeadingBounces < 2) {
+            sEowHeadingBounces++;
+            sEowHeadingSpeed *= -0.5;
         } else {
-            D_801E75FC *= 0.0f;
+            sEowHeadingSpeed *= 0.0f;
         }
     }
-    if (D_801E7604 <= 0.0f) {
-        D_801E7604 = 0.0f;
-        if (D_801E760C < 2) {
-            D_801E760C++;
-            D_801E7608 *= -0.5;
+    if (sEowWaveY <= 0.0f) {
+        sEowWaveY = 0.0f;
+        if (sEowWaveBounces < 2) {
+            sEowWaveBounces++;
+            sEowWaveSpeed *= -0.5;
         } else {
-            D_801E7608 *= 0.0f;
+            sEowWaveSpeed *= 0.0f;
         }
     }
     for (j = 0; j < D_801EC860; j++) {
         eulerToQuat(&gFgObjs[j]->orient, &gFgObjs[j]->rot.x);
     }
-    if (gEowHoldOff == 0 && gEowTick > 500) {
-        gEowHoldOff = 200;
+    if (sEowHoldOff == 0 && sEowTick > 500) {
+        sEowHoldOff = 200;
         screenFadeOut();
         gWorldFrozen = 1;
     }
-    if (gEowHoldOff == 0 && padABStartPressed(gPadPort) != 0) {
-        gEowHoldOff = 200;
+    if (sEowHoldOff == 0 && padABStartPressed(gPadPort) != 0) {
+        sEowHoldOff = 200;
         screenFadeOut();
         gWorldFrozen = 1;
     }
@@ -2763,23 +2740,23 @@ void eowScn(void) {
         fgObjsFree();
         freeScn();
         stNewLevel(gGameState[0].level);
-        gEowTick = 0;
-        gEowHoldOff = 0;
+        sEowTick = 0;
+        sEowHoldOff = 0;
     }
 }
 
-/* Byte-for-byte the same body as func_80121FCC above; two distinct entry
+/* Byte-for-byte the same body as nextLevelStart above; two distinct entry
  * points onto the same one-line call exist in the ROM. */
-void func_80122D68(void) {
+void wayroomStart(void) {
     stNewLevel(gGameState[0].level);
 }
 
 /* The error screen: put it up on the first tick, then wait for a press.
- * gErrorTick is the tick counter, gErrorHoldOff a hold-off timer. */
+ * sErrorTick is the tick counter, sErrorHoldOff a hold-off timer. */
 void errorScn(void) {
     textSetFont(1);
-    gErrorTick = gErrorTick + 1;
-    if (gErrorTick == 1) {
+    sErrorTick = sErrorTick + 1;
+    if (sErrorTick == 1) {
         textQueueClear();
         gFog.r = gFog.g = gFog.b = 0;
         gGameState[0].fade = 300;
@@ -2794,22 +2771,22 @@ void errorScn(void) {
         textPrint(0xA0, 0x64, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,
                       "PRESS A TO CONTINUE", 1);
     }
-    if (gErrorHoldOff == 0) {
+    if (sErrorHoldOff == 0) {
         if (gPads[gPadPort].pressed[0] != 0) {
-            gErrorHoldOff = 0xC8;
+            sErrorHoldOff = 0xC8;
             screenFadeOut();
         }
     }
     if (screenFadeIsOut() != 0) {
         gGameState[0].mode = 1;
-        gErrorTick = 0;
+        sErrorTick = 0;
         gFog.r = gFog.g = gFog.b = 0;
         gGameState[0].fade = 300;
         sndStopAll(1, 1);
         while (sndCountPlaying(1) != 0) {
         }
         freeLevel2(1);
-        gErrorHoldOff = 0;
+        sErrorHoldOff = 0;
     }
     textSetFont(0);
 }
@@ -2849,9 +2826,9 @@ void screenFadeUpdate(void) {
 
     if (gGameState[0].starFade != gGameState[0].starFadeTarget) {
         if (gGameState[0].starFade > gGameState[0].starFadeTarget) {
-            gGameState[0].starFade = (gGameState[0].starFade - gStarFadeStepDown < 0) ? 0 : (gGameState[0].starFade - gStarFadeStepDown);
+            gGameState[0].starFade = (gGameState[0].starFade - sStarFadeStepDown < 0) ? 0 : (gGameState[0].starFade - sStarFadeStepDown);
         } else {
-            gGameState[0].starFade = (gGameState[0].starFade + gStarFadeStepUp >= gGameState[0].starFadeTarget) ? gGameState[0].starFadeTarget : (gGameState[0].starFade + gStarFadeStepUp);
+            gGameState[0].starFade = (gGameState[0].starFade + sStarFadeStepUp >= gGameState[0].starFadeTarget) ? gGameState[0].starFadeTarget : (gGameState[0].starFade + sStarFadeStepUp);
         }
     }
 
@@ -2868,7 +2845,7 @@ void screenFadeUpdate(void) {
  * and at 26 the slot boxes are laid out 32px apart from randInt's
  * origin. The "%s %d" row is assembled into a stack buffer with sprintf and
  * drawn twice, left and right, both scaled 0.9f except in mode 0. */
-void outroSummary(void) {
+static void outroSummary(void) {
     char buf[64];
     s32 i;
     s32 n;
@@ -2879,23 +2856,23 @@ void outroSummary(void) {
 
     n = 0;
     if (++D_801E7468 == 2) {
-        gOutroSummarySlide = 320.0f;
+        sOutroSummarySlide = 320.0f;
         saveRecordSlot(0);
         hiScoreInsert(gPlayerStats[0]);
     }
-    if ((D_801E7468 >= 20 && gOutroSummaryHoldOff == 0 && gPads[gPadPort].pressed[0] != 0) ||
+    if ((D_801E7468 >= 20 && sOutroSummaryHoldOff == 0 && gPads[gPadPort].pressed[0] != 0) ||
         D_801E7468 == 200) {
-        gOutroSummaryHoldOff = 200;
+        sOutroSummaryHoldOff = 200;
         screenFadeOut();
     }
     debrisUpdateAll();
     if (D_801E7468 >= 21) {
         if (D_801E7468 >= 41) {
-            d = -gOutroSummarySlide / 4.0f;
-            gOutroSummarySlide = gOutroSummarySlide + MIN(MAX(-50.0f, d), 50.0f);
+            d = -sOutroSummarySlide / 4.0f;
+            sOutroSummarySlide = sOutroSummarySlide + MIN(MAX(-50.0f, d), 50.0f);
         }
-        if (gOutroSummarySlide < 1.0f) {
-            gOutroSummarySlide = 1.0f;
+        if (sOutroSummarySlide < 1.0f) {
+            sOutroSummarySlide = 1.0f;
         }
         if (D_801E7468 == 21) {
             screenFadeSet(0xFF, 0xFF, 0, 0xFF, -30);
@@ -2921,13 +2898,13 @@ void outroSummary(void) {
         if (*mode == 0) {
             scale = 1.0f;
         }
-        textPrint((s16)(gOutroSummarySlide + 160.0f), 85, 0xFF, 0xFF, 0xFF, 0xFF,
+        textPrint((s16)(sOutroSummarySlide + 160.0f), 85, 0xFF, 0xFF, 0xFF, 0xFF,
                       scale, scale, 1, buf, 1);
-        textPrint((s16)(160.0f - gOutroSummarySlide), 120, 0xFF, 0xFF, 0xFF, 0xFF,
+        textPrint((s16)(160.0f - sOutroSummarySlide), 120, 0xFF, 0xFF, 0xFF, 0xFF,
                       scale, scale, 1, D_801EAB78[2][*mode], 1);
     }
     if (screenFadeIsOut() != 0) {
-        gOutroSummaryHoldOff = 0;
+        sOutroSummaryHoldOff = 0;
         gFog.r = gFog.g = gFog.b = 0;
         gGameState[0].fade = 300;
         sndStopAll(1, 1);
@@ -2941,15 +2918,15 @@ void outroSummary(void) {
 }
 
 
-void caveUpdate(void);
-void outroUpdate(void);
-void introUpdate(void);
-s32  bonusLevelOpen(void);
+static void caveUpdate(void);
+static void outroUpdate(void);
+static void introUpdate(void);
+static s32  bonusLevelOpen(void);
 
 /* The game's per-frame step while a level is being played (modes 4 and 5).
  *
  * Unless the pause menu is up, one of four countdowns runs: the delay in
- * front of a level change (gExitDelay), the walk into a level's exit
+ * front of a level change (sExitDelay), the walk into a level's exit
  * (gExitWalkTimer: both characters are drawn to the exit object, the glove's
  * animation is watched for three frames of it, and the end of the animation,
  * the count or the A button makes the change), the warp (gWarpTimer, with
@@ -2981,7 +2958,7 @@ s32  bonusLevelOpen(void);
  *  - the switch's arms are in the order 22, 21, 16..19 (falling into) 20,
  *    24, 15, 14, 1, 2, 3, 4, 5, 12, 13, 6..11: the order of the blocks.
  *  - the level table's index in cases 16..20 is `exitReason - 16`, which cc1
- *    folds into the symbol (`lbu $3,gWorlds-14($2)`, 0x80123B68); the
+ *    folds into the symbol (`lbu $3,sWorlds-14($2)`, 0x80123B68); the
  *    period assembler's $at there is tools/fixup_asm.py's SYMBASE rule.
  *  - gPlayerStats[4] is incremented through its address (`la` + lw/sw
  *    0($v1), 0x80123934).
@@ -2992,8 +2969,8 @@ void levelTransition(void) {
         return;
     }
     if (gWorldFrozen == 0) {
-        if (gExitDelay != 0) {
-            if (--gExitDelay == 0) {
+        if (sExitDelay != 0) {
+            if (--sExitDelay == 0) {
                 levelExitRequest(gGameState[0].exitReason, 1, 1);
             }
         } else if (gExitWalkTimer != 0) {
@@ -3055,9 +3032,9 @@ void levelTransition(void) {
             PCclose(D_801FAA18);
         }
         if (D_80000300 == 0) {
-            gLevelTime = (f32)gPlayerStats[4] / 16.666666666666668;
+            sLevelTime = (f32)gPlayerStats[4] / 16.666666666666668;
         } else {
-            gLevelTime = (f32)gPlayerStats[4] / 20.0f;
+            sLevelTime = (f32)gPlayerStats[4] / 20.0f;
         }
         gFog.r = gFog.g = gFog.b = 0;
         gGameState[0].fade = 300;
@@ -3085,7 +3062,7 @@ void levelTransition(void) {
             gSavedBallLevel = -1;
         case 20:
             gGameState[0].prevLevel = gGameState[0].level;
-            gGameState[0].level = gWorlds[gGameState[0].world].levels[gGameState[0].exitReason - 16];
+            gGameState[0].level = sWorlds[gGameState[0].world].levels[gGameState[0].exitReason - 16];
             gGameState[0].mode = 8;
             break;
         case 24:
@@ -3144,7 +3121,7 @@ void levelTransition(void) {
             gSavedBallLevel = -1;
             gGameState[0].mode = 7;
             gGameState[0].prevLevel = gGameState[0].level;
-            gGameState[0].level = gWorlds[gGameState[0].world].levels[4];
+            gGameState[0].level = sWorlds[gGameState[0].world].levels[4];
             break;
         case 5:
             gSavedBallLevel = -1;
@@ -3286,8 +3263,8 @@ void levelTransition(void) {
             gScreenTick = 0;
             gModeFrames = 0;
             if ((gGameState[0].exitFlags & 2) &&
-                gLevelTime < gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].score) {
-                gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].score = gLevelTime;
+                sLevelTime < gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].score) {
+                gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].score = sLevelTime;
                 gGameState[0].mode = 1;
                 gMenuState = 5;
                 gMenuStep = 0;
@@ -3348,8 +3325,8 @@ void levelExitObjUpdate(Plat *o) {
             sp18.x = 2.0f;
             sp18.y = 12.0f;
             sp18.z = 0.0f;
-            vec3RotateY(&sp18, &sp18, gExitSparkAngle);
-            gExitSparkAngle += gExitSparkStep;
+            vec3RotateY(&sp18, &sp18, sExitSparkAngle);
+            sExitSparkAngle += sExitSparkStep;
             vecXZAddScaled(&sp28, &o->act.pos, &sp18, 9.0f);
             sp28.y = o->act.pos.y + 4.0f;
             colourPuffSpawn(&sp28, &sp18, 1.0f);
@@ -3395,8 +3372,8 @@ void levelExitObjUpdate(Plat *o) {
                gGameState[0].level == 0xC || gGameState[0].level == 0xF) {
         if ((gGameState[0].exitFlags & 1) == 0 && vec3Dist(pos, &o->act.pos) < o->act.radius) {
             if (gGameState[0].level == 0xC || gGameState[0].level == 0xF) {
-                if (gExitDelay == 0) {
-                    gExitDelay = 50;
+                if (sExitDelay == 0) {
+                    sExitDelay = 50;
                     musicPlay(gGameState[0].world * 4 + 0x20 + randInt(2));
                     gGameState[0].exitReason = o->unk18;
                 }
@@ -3468,7 +3445,7 @@ void levelExitObjUpdate(Plat *o) {
  * The tail is a ternary, not two returns: `xori 1 / negu / andi 7 / ori 6` is
  * cc1's branchless COND_EXPR expansion for two constants differing in one low
  * bit, and the `if` form emits a branch instead. */
-s32 levelGetWorld(s8 level) {
+static s32 levelGetWorld(s8 level) {
     if ((level >= 0 && level <= 9) || level == 0x2C) {
         return 0;
     }
@@ -3531,31 +3508,31 @@ s32 gameModeHasWorld(void) {
  * cvt.d.s / add.d / cvt.s.d around them, where the f suffix would give mul.s
  * and add.s and 4-byte constants.
  *
- * `gMenuCamLook.x = gMenuCamLook.z = 0.0f;` is one chain, not two statements: the
+ * `sMenuCamLook.x = sMenuCamLook.z = 0.0f;` is one chain, not two statements: the
  * ROM stores .z at 0x801F83F8 BEFORE .x, which is the right-to-left order a
  * chained assignment gives. */
 void menuCameraUpdate(void) {
     sMenuCamEye.x = 0.0f;
-    sMenuCamEye.y = sinf(gMenuCamAngle * 3.0f) * 300.0f + 400.0f;
-    sMenuCamEye.z = sinf(gMenuCamAngle * 2.4) * 400.0f + 1000.0f;
-    vec3RotateY(&sMenuCamEye, &sMenuCamEye, gMenuCamAngle);
-    gMenuCamLook.x = gMenuCamLook.z = 0.0f;
-    gMenuCamLook.y = sinf(gMenuCamAngle) * 400.0f + 400.0f;
-    gMenuCamAngle += 0.005;
-    camFixedShot(sMenuCamEye.x, sMenuCamEye.y, sMenuCamEye.z, &gMenuCamLook,
+    sMenuCamEye.y = sinf(sMenuCamAngle * 3.0f) * 300.0f + 400.0f;
+    sMenuCamEye.z = sinf(sMenuCamAngle * 2.4) * 400.0f + 1000.0f;
+    vec3RotateY(&sMenuCamEye, &sMenuCamEye, sMenuCamAngle);
+    sMenuCamLook.x = sMenuCamLook.z = 0.0f;
+    sMenuCamLook.y = sinf(sMenuCamAngle) * 400.0f + 400.0f;
+    sMenuCamAngle += 0.005;
+    camFixedShot(sMenuCamEye.x, sMenuCamEye.y, sMenuCamEye.z, &sMenuCamLook,
                   &D_801ED3C4, 5, 0);
 }
 
 /* Both constants are bare doubles: the ROM has cvt.d.s / mul.d / cvt.s.d and
  * cvt.d.s / add.d / cvt.s.d around them, where the f suffix would give mul.s
- * and add.s. `lw $a2,%lo(gMenuOrbitAngle)` for the third argument is plain o32 --
+ * and add.s. `lw $a2,%lo(sMenuOrbitAngle)` for the third argument is plain o32 --
  * only the first two FP arguments travel in $f12/$f14. */
 void menuCameraOrbitUpdate(void) {
-    gMenuOrbitEyeBase.y = gMenuOrbitEyeBase.y + sinf(gMenuOrbitAngle * 2.4);
-    vec3RotateY(&sMenuOrbitEye, &gMenuOrbitEyeBase, gMenuOrbitAngle);
-    vec3RotateY(&gMenuOrbitLook, &gMenuOrbitLookBase, gMenuOrbitAngle);
-    gMenuOrbitAngle = gMenuOrbitAngle + 0.005;
-    camFixedShot(sMenuOrbitEye.x, sMenuOrbitEye.y, sMenuOrbitEye.z, &gMenuOrbitLook, &D_801ED3C4, 5, 0);
+    sMenuOrbitEyeBase.y = sMenuOrbitEyeBase.y + sinf(sMenuOrbitAngle * 2.4);
+    vec3RotateY(&sMenuOrbitEye, &sMenuOrbitEyeBase, sMenuOrbitAngle);
+    vec3RotateY(&sMenuOrbitLook, &sMenuOrbitLookBase, sMenuOrbitAngle);
+    sMenuOrbitAngle = sMenuOrbitAngle + 0.005;
+    camFixedShot(sMenuOrbitEye.x, sMenuOrbitEye.y, sMenuOrbitEye.z, &sMenuOrbitLook, &D_801ED3C4, 5, 0);
 }
 
 /* The end-of-level flyby. Two spellings are forced and both are about cse
@@ -3612,40 +3589,40 @@ void gameOverUpdate(void) {
                                       1.0f, 1.0f, 0, D_801EAB54[gGameState[0].language], 1);
         D_801F8414[1] = (TextEntry *)textPrint(160, 288, 0xFF, 0xFF, 0xFF, 0xFF,
                                       1.0f, 1.0f, 0, D_801EAB60[gGameState[0].language], 1);
-        gGameOverSpeed = 0.0f;
-        gGameOverY[0] = -32.0f;
-        gGameOverY[1] = 288.0f;
+        sGameOverSpeed = 0.0f;
+        sGameOverY[0] = -32.0f;
+        sGameOverY[1] = 288.0f;
         hiScoreInsert(gPlayerStats[0]);
     }
-    v = gGameOverSpeed + 1.5;
-    gGameOverY[0] = gGameOverY[0] + v;
-    gGameOverY[1] = gGameOverY[1] - v;
-    D_801F8414[0]->y = gGameOverY[0];
-    D_801F8414[1]->y = gGameOverY[1];
-    gGameOverSpeed = v;
+    v = sGameOverSpeed + 1.5;
+    sGameOverY[0] = sGameOverY[0] + v;
+    sGameOverY[1] = sGameOverY[1] - v;
+    D_801F8414[0]->y = sGameOverY[0];
+    D_801F8414[1]->y = sGameOverY[1];
+    sGameOverSpeed = v;
     gGameOverTick++;
-    if (gGameOverY[0] + v >= 104.0f) {
+    if (sGameOverY[0] + v >= 104.0f) {
         if (v > 0.0f) {
             D_801F8414[0]->y = 104;
-            gGameOverY[0] = 104.0f;
+            sGameOverY[0] = 104.0f;
             D_801F8414[1]->y = 120;
-            gGameOverY[1] = 120.0f;
+            sGameOverY[1] = 120.0f;
             if (v < 5.0f) {
-                gGameOverSpeed = 0.0f;
+                sGameOverSpeed = 0.0f;
             } else {
-                gGameOverSpeed = -v * 0.7;
+                sGameOverSpeed = -v * 0.7;
             }
         }
     }
-    if ((gGameOverHoldOff == 0 && gPads[gPadPort].pressed[0] != 0 && gGameOverTick >= 20) ||
+    if ((sGameOverHoldOff == 0 && gPads[gPadPort].pressed[0] != 0 && gGameOverTick >= 20) ||
         gGameOverTick == 100) {
-        gGameOverHoldOff = 200;
+        sGameOverHoldOff = 200;
         screenFadeOut();
         gGameState[0].exitFlags |= 1;
     }
     if (screenFadeIsOut() != 0) {
         gGameOverTick = 0;
-        gGameOverHoldOff = 0;
+        sGameOverHoldOff = 0;
         gWorldFrozen = 0;
         gFog.r = gFog.g = gFog.b = 0;
         gGameState[0].fade = 300;
@@ -3661,9 +3638,9 @@ void gameOverUpdate(void) {
 
 /* What caveUpdate reaches. D_8029F458 points at a record whose words at
  * +0x1C and +0x20 are copied through D_8029F45C and D_8029FA5C every frame;
- * gCavePlatsUp is how many hub platforms are up, D_801F842C the sound of the
+ * sCavePlatsUp is how many hub platforms are up, D_801F842C the sound of the
  * ball being carried to the next one (its unk04 fades by 5 a frame),
- * gCaveBallSpeed the speed the ball is carried at. ballBlendPalette's third
+ * sCaveBallSpeed the speed the ball is carried at. ballBlendPalette's third
  * parameter is a float: the callee opens with `mtc1 $a2,$f14` (0x801B3A28);
  * src/game/ball.c declares it (s8, s8, s32) and passes 0. */
 typedef struct Unk8029F458 {
@@ -3674,9 +3651,8 @@ typedef struct Unk8029F458 {
 
 extern Unk8029F458 *D_8029F458;
 extern s32    *D_8029FA5C;
-extern s32     gCavePlatsUp;
 extern s32     D_801EFCF8;
-extern f32     gCaveBallSpeed;
+static f32     sCaveBallSpeed;
 f32  polysFromMesh(MdlMesh *arg0, Vec3f *arg1, struct ObjPlane *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
 void powerUpStart(s16 arg0, s32 arg1);
 
@@ -3698,7 +3674,7 @@ void powerUpStart(s16 arg0, s32 arg1);
  *  - the vector macros on &gBall.vel (see their definition).
  *  - the rise counter is `(D - k < 0) ? 0 : D - k` (two subu and a bgez,
  *    0x8012591C), into an s16.
- *  - `gCavePlatsUp = ...unk13` is written ahead of the two clears beside it
+ *  - `sCavePlatsUp = ...unk13` is written ahead of the two clears beside it
  *    (the lbu at 0x80125AF8 precedes both stores), and the pulse loop has no
  *    local for platFind's result (its copy to $s1 at 0x80125B54 follows
  *    the next call's argument loads); with the other order and a local, 4
@@ -3708,7 +3684,7 @@ void powerUpStart(s16 arg0, s32 arg1);
  * declaration.
  *
  * randInt: nine calls, all with integer constants. */
-void caveUpdate(void) {
+static void caveUpdate(void) {
     Vec3f sp28;
     Vec3f sp38;
     s32 i;
@@ -3775,11 +3751,11 @@ void caveUpdate(void) {
         sfxSlotUpdate(&D_801F842C);
     }
     if (gModeFrames == 1) {
-        gCavePlatsUp = gSaveSlots[gSaveSlotIndex].unk13;
+        sCavePlatsUp = gSaveSlots[gSaveSlotIndex].unk13;
         D_801F842C.handle = 0;
         gGameState[0].caveStep = 0;
     }
-    for (i = 0; i < gCavePlatsUp; i++) {
+    for (i = 0; i < sCavePlatsUp; i++) {
         platFind(i + 1)->act.alpha = sineWave(5.0f, i * 10, gModeFrames) * 30.0f + 110.0f;
     }
     if (gSaveSlots[gSaveSlotIndex].unk13 < gSaveSlots[gSaveSlotIndex].unk12) {
@@ -3842,8 +3818,8 @@ void caveUpdate(void) {
                     }
                     VSUB(&gBall.vel, &sp28, &gBall.pos);
                     len = VEC_LEN(&gBall.vel);
-                    if (len > gCaveBallSpeed) {
-                        VSCALE(&gBall.vel, gCaveBallSpeed / len);
+                    if (len > sCaveBallSpeed) {
+                        VSCALE(&gBall.vel, sCaveBallSpeed / len);
                     } else {
                         gGameState[0].caveStep++;
                         if (gGameState[0].caveStep == 2) {
@@ -3873,7 +3849,7 @@ void caveUpdate(void) {
                             p->act.pos.y = -30.0f;
                             gBallStart = gBall.pos;
                             D_801EFCFC = 2;
-                            gCavePlatsUp++;
+                            sCavePlatsUp++;
                             polysFromMesh(p->act.model->root->mesh, &p->act.pos, p->act.planes, &p->act.scale, &p->act.orient, 1);
                             gPlayer.inputLock = 1;
                         }
@@ -3894,42 +3870,34 @@ void caveUpdate(void) {
 
 /* The pause menu (pauseMenuUpdate).
  *
- * gPauseTick is its clock: 0 builds it, 1..5 the two panels (D_802AA720 and
+ * sPauseTick is its clock: 0 builds it, 1..5 the two panels (D_802AA720 and
  * D_802AA828, ScreenSpr sprites) grow in, 6..11 the text fades up, then it holds
  * at 100; 1000 is "closing" (the text fades for seven ticks, the panels
- * shrink for five) and 1012 puts everything away. gPauseLines lists the lines
+ * shrink for five) and 1012 puts everything away. sPauseLines lists the lines
  * the menu has this time (0 the one that is always first, 3 the one that is
- * always last, 1 and 2 as gPauseLineOn[0] and [1] allow), gPauseLineCount counts
- * them and gPauseTitleY is the y the title is drawn at for that count.
- * gPauseAlpha..7 are four u8 of their own -- the text's alpha, the line the
+ * always last, 1 and 2 as sPauseLineOn[0] and [1] allow), sPauseLineCount counts
+ * them and sPauseTitleY is the y the title is drawn at for that count.
+ * sPauseAlpha..7 are four u8 of their own -- the text's alpha, the line the
  * cursor is on, "the stick has not been let go" and the yes/no prompt (0
  * closed, 1 and 2 its two answers): the ROM never reaches two of them
  * through one address register, which members of a struct or elements of an
  * array get when one of them is read and written in a block (1744 LCS with
- * a struct; `la $a0,gPausePrompt` at 0x80127F40 where the ROM has two %lo).
- * gCheatCodeLen likewise is not gCheatCode[9] (1737). gPausePromptL and
- * gPausePromptR are the prompt's two sprites (what debrisSpawn returns: its
- * ScreenDebris, of which this file reaches three members). gPauseCheckpointCount counts the
- * platforms line 1 can pick among, gPauseCheckpoint is the one picked, gPauseCheckpointPlat
- * its node and gPauseRepeat the stick's repeat delay. D_801EACE4 is five rows
+ * a struct; `la $a0,sPausePrompt` at 0x80127F40 where the ROM has two %lo).
+ * gCheatCodeLen likewise is not gCheatCode[9] (1737). sPausePromptL and
+ * sPausePromptR are the prompt's two sprites (what debrisSpawn returns: its
+ * ScreenDebris, of which this file reaches three members). sPauseCheckpointCount counts the
+ * platforms line 1 can pick among, sPauseCheckpoint is the one picked, sPauseCheckpointPlat
+ * its node and sPauseRepeat the stick's repeat delay. D_801EACE4 is five rows
  * of three languages (it ends where D_801EAD20 begins), read as [k][lang]
  * with k a variable at 0x801271B4. */
-extern u8     gPauseAlpha;
-extern u8     gPauseCursor;
-extern u8     gPauseStickHeld;
-extern u8     gPausePrompt;
-extern ScreenDebris  *gPausePromptL;
-extern ScreenDebris  *gPausePromptR;
-extern s32    gPauseTick;
-extern f32    D_801E7660;
-extern s32    gPauseCheckpoint;
-extern s32    gPauseCheckpointCount;
-extern s32    gPauseRepeat;
-extern Plat  *gPauseCheckpointPlat;
-extern u8     gPauseLineOn[2];
-extern u8     gPauseLines[4];
-extern u8     gPauseLineCount;
-extern u8     gPauseTitleY;
+static u8     sPauseAlpha;
+static u8     sPauseCursor;
+static u8     sPauseStickHeld;
+static u8     sPausePrompt;
+static ScreenDebris  *sPausePromptL;
+static ScreenDebris  *sPausePromptR;
+static s32    sPauseTick;
+static f32    D_801E7660;
 extern u8     gCheatCode[];
 extern char  *D_801EAB48[];
 extern char  *D_801EACE4[5][3];
@@ -3960,14 +3928,14 @@ u8    cheatEnterUpdate(void);
  *  - the panels are moved a sprite at a time, x, y, w, h (unk0C, unk10,
  *    unk18, unk1C): the ROM's address registers are the two unk0C. With the
  *    two unk18 first the registers are theirs.
- *  - the prompt is `if (gPausePrompt != 0) { if (== 1) yes; else no; } else
+ *  - the prompt is `if (sPausePrompt != 0) { if (== 1) yes; else no; } else
  *    open;` three times over: `beqz` to the opening, which is laid out
  *    behind the answer (0x8012776C). As `if (== 0) .. else if (== 1) ..` the
  *    opening comes first. The three openings share a tail and the three
  *    "no" are one copy, both cross-jumping's doing.
  *  - `gPlayerStats[2] = ...; gPlayerStats[3] = 3;` in that order at 0x80127784:
  *    the other way round the `[3]` store is in front of the loads.
- *  - `if (gPauseCheckpointCount >= 2 && k == 1)`: the two tests are and-ed as values in
+ *  - `if (sPauseCheckpointCount >= 2 && k == 1)`: the two tests are and-ed as values in
  *    that order (0x80127158..68); swapped, 1757.
  *  - `y` is an s16 (sll/sra at each use behind the first, 0x80127038); as an
  *    s32 1766 LCS. cheatEnterUpdate returns a u8 (`andi $v0,$v0,0xff` at
@@ -4009,19 +3977,19 @@ void pauseMenuUpdate(void) {
         return;
     }
     textSetFont(1);
-    if (gPausePromptL != NULL) {
-        debrisUpdate(gPausePromptL);
+    if (sPausePromptL != NULL) {
+        debrisUpdate(sPausePromptL);
     }
-    if (gPausePromptR != NULL) {
-        debrisUpdate(gPausePromptR);
+    if (sPausePromptR != NULL) {
+        debrisUpdate(sPausePromptR);
     }
-    if (gPauseTick == 0) {
+    if (sPauseTick == 0) {
         memFill(gCheatCode, 0xFF, 8);
         gCheatCodeLen = 0;
-        gPausePromptR = NULL;
-        gPausePromptL = NULL;
-        gPauseLineCount = 1;
-        gPauseLines[0] = 0;
+        sPausePromptR = NULL;
+        sPausePromptL = NULL;
+        sPauseLineCount = 1;
+        sPauseLines[0] = 0;
         if (gSaveSlots[gSaveSlotIndex].unk11 == 2 ||
             (gGameState[0].level != 13 && gGameState[0].level != 18 && gGameState[0].level != 23 &&
              gGameState[0].level != 28 && gGameState[0].level != 33 && gGameState[0].cameoActive == 0 &&
@@ -4031,32 +3999,32 @@ void pauseMenuUpdate(void) {
              gPlayer.deathTimer == 0 && gBallState.lostTimer == 0 &&
              (D_801EFCFC != 0 || gBall.col->unk188 != 0 ||
               ((gBall.flags & 0x200000) && gBall.stats->unk09 != 0)))) {
-            gPauseLineOn[0] = 1;
-            gPauseLines[gPauseLineCount++] = 1;
+            sPauseLineOn[0] = 1;
+            sPauseLines[sPauseLineCount++] = 1;
         } else {
-            gPauseLineOn[0] = 0;
+            sPauseLineOn[0] = 0;
         }
         if (gPracticeMode == 0 && (gGameState[0].level < 0 || gGameState[0].level >= 8)) {
-            gPauseLineOn[1] = 1;
-            gPauseLines[gPauseLineCount++] = 2;
+            sPauseLineOn[1] = 1;
+            sPauseLines[sPauseLineCount++] = 2;
         } else {
-            gPauseLineOn[1] = 0;
+            sPauseLineOn[1] = 0;
         }
-        gPauseLines[gPauseLineCount++] = 3;
-        switch (gPauseLineCount) {
+        sPauseLines[sPauseLineCount++] = 3;
+        switch (sPauseLineCount) {
         case 2:
-            gPauseTitleY = 90;
+            sPauseTitleY = 90;
             break;
         case 3:
-            gPauseTitleY = 80;
+            sPauseTitleY = 80;
             break;
         case 4:
-            gPauseTitleY = 70;
+            sPauseTitleY = 70;
             break;
         }
-        gPausePrompt = 0;
+        sPausePrompt = 0;
         gWorldFrozen = 1;
-        gPauseCursor = 0;
+        sPauseCursor = 0;
         D_802AA828.x = D_802AA828.y = D_802AA720.x = D_802AA720.y = 0.0f;
         screenSprLink(&D_802AA828);
         D_802AA720.scaleX = 0;
@@ -4067,337 +4035,337 @@ void pauseMenuUpdate(void) {
         D_802AA828.r = 0;
         D_802AA828.g = 200;
         D_802AA828.b = 0;
-        gPauseAlpha = 0;
-        gPauseCheckpointCount = 0;
+        sPauseAlpha = 0;
+        sPauseCheckpointCount = 0;
         D_801E7660 = 0.5f;
         for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
             if (p->rest != NULL && (p->rest->armed == 0 || (gCheatsOn & 4))) {
                 if (gPlayer.unk508 == p) {
-                    gPauseCheckpoint = gPauseCheckpointCount;
+                    sPauseCheckpoint = sPauseCheckpointCount;
                 }
-                gPauseCheckpointCount++;
+                sPauseCheckpointCount++;
             }
         }
-        gPauseRepeat = 0;
-        gPauseCheckpointPlat = gPlayer.unk508;
+        sPauseRepeat = 0;
+        sPauseCheckpointPlat = gPlayer.unk508;
     }
-    if (gPauseTick > 6 && gPauseTick < 1000 && levelIsBonus() == 0 && gGameState[0].level != 40 &&
+    if (sPauseTick > 6 && sPauseTick < 1000 && levelIsBonus() == 0 && gGameState[0].level != 40 &&
         cheatEnterUpdate() != 0) {
-        gPauseTick = 1000;
-        if (gPausePromptL != NULL) {
-            gPausePromptL->flags &= ~8;
+        sPauseTick = 1000;
+        if (sPausePromptL != NULL) {
+            sPausePromptL->flags &= ~8;
         }
-        if (gPausePromptR != NULL) {
-            gPausePromptR->flags &= ~8;
+        if (sPausePromptR != NULL) {
+            sPausePromptR->flags &= ~8;
         }
-        gPausePrompt = 0;
+        sPausePrompt = 0;
     }
-    if (gPauseRepeat == 0) {
-        if (gPauseCursor == 1 && gPauseCheckpointCount >= 2 && gSaveSlots[gSaveSlotIndex].unk11 != 2) {
+    if (sPauseRepeat == 0) {
+        if (sPauseCursor == 1 && sPauseCheckpointCount >= 2 && gSaveSlots[gSaveSlotIndex].unk11 != 2) {
             if (gPads[gPadPort].stickX >= 40) {
                 sfxPlay(0xB4, 100, 0x80, 0x80);
-                gPauseCheckpoint = (gPauseCheckpoint + 1) % gPauseCheckpointCount;
-                gPauseRepeat = 5;
+                sPauseCheckpoint = (sPauseCheckpoint + 1) % sPauseCheckpointCount;
+                sPauseRepeat = 5;
                 p = &gPlatList.sentinel;
-                for (i = 0; i < gPauseCheckpoint + 1; i++) {
+                for (i = 0; i < sPauseCheckpoint + 1; i++) {
                     for (p = p->unk00; p != &gPlatList.sentinel; p = p->unk00) {
                         if (p->rest != NULL && (p->rest->armed == 0 || (gCheatsOn & 4))) {
                             break;
                         }
                     }
                 }
-                gPauseCheckpointPlat = p;
+                sPauseCheckpointPlat = p;
             }
             if (gPads[gPadPort].stickX < -39) {
                 sfxPlay(0xB4, 100, 0x80, 0x80);
-                gPauseCheckpoint = (gPauseCheckpoint + gPauseCheckpointCount - 1) % gPauseCheckpointCount;
-                gPauseRepeat = 5;
+                sPauseCheckpoint = (sPauseCheckpoint + sPauseCheckpointCount - 1) % sPauseCheckpointCount;
+                sPauseRepeat = 5;
                 p = &gPlatList.sentinel;
-                for (i = 0; i < gPauseCheckpoint + 1; i++) {
+                for (i = 0; i < sPauseCheckpoint + 1; i++) {
                     for (p = p->unk00; p != &gPlatList.sentinel; p = p->unk00) {
                         if (p->rest != NULL && (p->rest->armed == 0 || (gCheatsOn & 4))) {
                             break;
                         }
                     }
                 }
-                gPauseCheckpointPlat = p;
+                sPauseCheckpointPlat = p;
             }
         }
     }
-    if (gPauseRepeat > 0) {
-        gPauseRepeat--;
+    if (sPauseRepeat > 0) {
+        sPauseRepeat--;
     }
-    if (gPauseTick < 6) {
+    if (sPauseTick < 6) {
         D_802AA720.x += 26.0f;
         D_802AA720.y += 18.0f;
         D_802AA720.scaleX += 0xE9;
-        D_802AA720.scaleY += (gPauseLineCount * 0x80 + 0x200) / 6;
+        D_802AA720.scaleY += (sPauseLineCount * 0x80 + 0x200) / 6;
         D_802AA828.x += 26.0f;
         D_802AA828.y += 18.0f;
         D_802AA828.scaleX += 0x3A5;
-        D_802AA828.scaleY += (gPauseLineCount * 0x80 + 0x200) * 4 / 6;
-    } else if (gPauseTick < 12) {
-        gPauseAlpha += 0x2A;
+        D_802AA828.scaleY += (sPauseLineCount * 0x80 + 0x200) * 4 / 6;
+    } else if (sPauseTick < 12) {
+        sPauseAlpha += 0x2A;
         D_802AA720.x = 160.0f;
         D_802AA720.y = 110.0f;
         D_802AA720.scaleX = 0x578;
-        D_802AA720.scaleY = gPauseLineCount * 0x80 + 0x200;
+        D_802AA720.scaleY = sPauseLineCount * 0x80 + 0x200;
         D_802AA828.x = 160.0f;
         D_802AA828.y = 110.0f;
         D_802AA828.scaleX = 0x15E0;
-        D_802AA828.scaleY = (gPauseLineCount * 0x80 + 0x200) * 4;
+        D_802AA828.scaleY = (sPauseLineCount * 0x80 + 0x200) * 4;
     }
-    y = gPauseTitleY;
+    y = sPauseTitleY;
     textSetFont(0);
-    textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, gPauseAlpha, 1.0f, 1.0f, 1, D_801EAB48[gGameState[0].language], 1);
+    textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, sPauseAlpha, 1.0f, 1.0f, 1, D_801EAB48[gGameState[0].language], 1);
     textSetFont(1);
     y += 30;
-    if (gPauseCursor == 0 && !(D_80201004 & 4)) {
-        alpha = gPauseAlpha >> 1;
+    if (sPauseCursor == 0 && !(D_80201004 & 4)) {
+        alpha = sPauseAlpha >> 1;
     } else {
-        alpha = gPauseAlpha;
+        alpha = sPauseAlpha;
     }
-    textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (gPauseCursor == 0) ? 1.0f : 0.8f,
-                  (gPauseCursor == 0) ? 1.0f : 0.8f, 1, D_801EACE4[0][gGameState[0].language], 1);
+    textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (sPauseCursor == 0) ? 1.0f : 0.8f,
+                  (sPauseCursor == 0) ? 1.0f : 0.8f, 1, D_801EACE4[0][gGameState[0].language], 1);
     y += 20;
-    if (gPauseLineOn[0] != 0) {
-        if (gPauseLines[gPauseCursor] == 1 && !(D_80201004 & 4)) {
-            alpha = gPauseAlpha >> 1;
+    if (sPauseLineOn[0] != 0) {
+        if (sPauseLines[sPauseCursor] == 1 && !(D_80201004 & 4)) {
+            alpha = sPauseAlpha >> 1;
         } else {
-            alpha = gPauseAlpha;
+            alpha = sPauseAlpha;
         }
         k = (gSaveSlots[gSaveSlotIndex].unk11 == 2) ? 4 : 1;
-        if (gPauseCheckpointCount >= 2 && k == 1) {
-            sprintf(buf, "%s %d/%d", D_801EACE4[1][gGameState[0].language], gPauseCheckpoint + 1, gPauseCheckpointCount);
+        if (sPauseCheckpointCount >= 2 && k == 1) {
+            sprintf(buf, "%s %d/%d", D_801EACE4[1][gGameState[0].language], sPauseCheckpoint + 1, sPauseCheckpointCount);
         } else {
             sprintf(buf, "%s", D_801EACE4[k][gGameState[0].language]);
         }
-        textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (gPauseLines[gPauseCursor] == 1) ? 1.0f : 0.8f,
-                      (gPauseLines[gPauseCursor] == 1) ? 1.0f : 0.8f, 1, buf, 1);
+        textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (sPauseLines[sPauseCursor] == 1) ? 1.0f : 0.8f,
+                      (sPauseLines[sPauseCursor] == 1) ? 1.0f : 0.8f, 1, buf, 1);
         y += 20;
     }
-    if (gPauseLineOn[1] != 0) {
-        if (gPauseLines[gPauseCursor] == 2 && !(D_80201004 & 4)) {
-            alpha = gPauseAlpha >> 1;
+    if (sPauseLineOn[1] != 0) {
+        if (sPauseLines[sPauseCursor] == 2 && !(D_80201004 & 4)) {
+            alpha = sPauseAlpha >> 1;
         } else {
-            alpha = gPauseAlpha;
+            alpha = sPauseAlpha;
         }
         if (gSaveSlots[gSaveSlotIndex].unk11 == 2) {
-            textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (gPauseLines[gPauseCursor] == 2) ? 1.0f : 0.8f,
-                          (gPauseLines[gPauseCursor] == 2) ? 1.0f : 0.8f, 1, D_801EADB0[2][gGameState[0].language],
+            textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (sPauseLines[sPauseCursor] == 2) ? 1.0f : 0.8f,
+                          (sPauseLines[sPauseCursor] == 2) ? 1.0f : 0.8f, 1, D_801EADB0[2][gGameState[0].language],
                           1);
         } else {
-            textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (gPauseLines[gPauseCursor] == 2) ? 1.0f : 0.8f,
-                          (gPauseLines[gPauseCursor] == 2) ? 1.0f : 0.8f, 1,
+            textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (sPauseLines[sPauseCursor] == 2) ? 1.0f : 0.8f,
+                          (sPauseLines[sPauseCursor] == 2) ? 1.0f : 0.8f, 1,
                           D_801EACE4[2][gGameState[0].language], 1);
         }
         y += 20;
     }
-    if (gPauseLines[gPauseCursor] == 3 && !(D_80201004 & 4)) {
-        alpha = gPauseAlpha >> 1;
+    if (sPauseLines[sPauseCursor] == 3 && !(D_80201004 & 4)) {
+        alpha = sPauseAlpha >> 1;
     } else {
-        alpha = gPauseAlpha;
+        alpha = sPauseAlpha;
     }
-    textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (gPauseLines[gPauseCursor] == 3) ? 1.0f : 0.8f,
-                  (gPauseLines[gPauseCursor] == 3) ? 1.0f : 0.8f, 1, D_801EACE4[3][gGameState[0].language], 1);
-    if (gPads[gPadPort].pressed[3] != 0 && gPauseTick > 12 && gPauseTick < 1000) {
-        gPauseTick = 1000;
-        gPausePrompt = 0;
-        if (gPausePromptL != NULL) {
-            gPausePromptL->flags &= ~8;
+    textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (sPauseLines[sPauseCursor] == 3) ? 1.0f : 0.8f,
+                  (sPauseLines[sPauseCursor] == 3) ? 1.0f : 0.8f, 1, D_801EACE4[3][gGameState[0].language], 1);
+    if (gPads[gPadPort].pressed[3] != 0 && sPauseTick > 12 && sPauseTick < 1000) {
+        sPauseTick = 1000;
+        sPausePrompt = 0;
+        if (sPausePromptL != NULL) {
+            sPausePromptL->flags &= ~8;
         }
-        if (gPausePromptR != NULL) {
-            gPausePromptR->flags &= ~8;
+        if (sPausePromptR != NULL) {
+            sPausePromptR->flags &= ~8;
         }
     }
-    if (gPads[gPadPort].pressed[0] != 0 && gPauseTick > 12 && gPauseTick < 1000) {
+    if (gPads[gPadPort].pressed[0] != 0 && sPauseTick > 12 && sPauseTick < 1000) {
         sfxPlay(0xB5, 100, 0x80, 0x80);
         gPads[gPadPort].ignore[0] = 1;
-        gPauseStickHeld = 0;
+        sPauseStickHeld = 0;
         gPads[gPadPort].sincePressed[0] = 99999;
-        switch (gPauseLines[gPauseCursor]) {
+        switch (sPauseLines[sPauseCursor]) {
         case 0:
-            gPauseTick = 1000;
+            sPauseTick = 1000;
             break;
         case 1:
             if (gSaveSlots[gSaveSlotIndex].unk11 == 2) {
-                if (gPausePrompt != 0) {
-                    if (gPausePrompt == 1) {
-                        gPauseTick = 1000;
+                if (sPausePrompt != 0) {
+                    if (sPausePrompt == 1) {
+                        sPauseTick = 1000;
                         gPlayerStats[2] = gDifficulties[gSaveSlots[gSaveSlotIndex].unk11].lives;
                         gPlayerStats[3] = 3;
                         levelExitRequest(0x18, 1, 0);
                         gGaribTotal = 0;
                         gPlayerStats[0] = 0;
-                        gPausePrompt = 0;
+                        sPausePrompt = 0;
                     } else {
-                        gPausePrompt = 0;
-                        if (gPausePromptL != NULL) {
-                            gPausePromptL->flags &= ~8;
+                        sPausePrompt = 0;
+                        if (sPausePromptL != NULL) {
+                            sPausePromptL->flags &= ~8;
                         }
-                        if (gPausePromptR != NULL) {
-                            gPausePromptR->flags &= ~8;
+                        if (sPausePromptR != NULL) {
+                            sPausePromptR->flags &= ~8;
                         }
                     }
                 } else {
-                    gPausePromptL = debrisSpawn(120, y - 40, 0.0f, 0.0f, 4, 1);
-                    gPausePromptR = debrisSpawn(200, y - 40, 0.0f, 0.0f, 5, 1);
-                    gPausePrompt = 1;
+                    sPausePromptL = debrisSpawn(120, y - 40, 0.0f, 0.0f, 4, 1);
+                    sPausePromptR = debrisSpawn(200, y - 40, 0.0f, 0.0f, 5, 1);
+                    sPausePrompt = 1;
                 }
             } else {
-                gPlayer.unk508 = gPauseCheckpointPlat;
+                gPlayer.unk508 = sPauseCheckpointPlat;
                 gPlayer.unk508->rest->countdown = 0x41;
-                if (gPauseCheckpointPlat->rest->armed != 0) {
-                    gPauseCheckpointPlat->rest->camPos = gPauseCheckpointPlat->act.pos;
-                    gPauseCheckpointPlat->rest->camPos.z += 100.0f;
+                if (sPauseCheckpointPlat->rest->armed != 0) {
+                    sPauseCheckpointPlat->rest->camPos = sPauseCheckpointPlat->act.pos;
+                    sPauseCheckpointPlat->rest->camPos.z += 100.0f;
                 }
-                gPauseTick = 1000;
+                sPauseTick = 1000;
             }
             break;
         case 2:
-            if (gPausePrompt != 0) {
-                if (gPausePrompt == 1) {
-                    gPauseTick = 1000;
+            if (sPausePrompt != 0) {
+                if (sPausePrompt == 1) {
+                    sPauseTick = 1000;
                     levelExitRequest(0xD, 1, 0);
                     gPlayerStats[3] = 3;
-                    gPausePrompt = 0;
+                    sPausePrompt = 0;
                 } else {
-                    gPausePrompt = 0;
-                    if (gPausePromptL != NULL) {
-                        gPausePromptL->flags &= ~8;
+                    sPausePrompt = 0;
+                    if (sPausePromptL != NULL) {
+                        sPausePromptL->flags &= ~8;
                     }
-                    if (gPausePromptR != NULL) {
-                        gPausePromptR->flags &= ~8;
+                    if (sPausePromptR != NULL) {
+                        sPausePromptR->flags &= ~8;
                     }
                 }
             } else {
-                gPausePromptL = debrisSpawn(120, y - 20, 0.0f, 0.0f, 4, 1);
-                gPausePromptR = debrisSpawn(200, y - 20, 0.0f, 0.0f, 5, 1);
-                gPausePrompt = 1;
+                sPausePromptL = debrisSpawn(120, y - 20, 0.0f, 0.0f, 4, 1);
+                sPausePromptR = debrisSpawn(200, y - 20, 0.0f, 0.0f, 5, 1);
+                sPausePrompt = 1;
             }
             break;
         case 3:
-            if (gPausePrompt != 0) {
-                if (gPausePrompt == 1) {
-                    gPauseTick = 1000;
+            if (sPausePrompt != 0) {
+                if (sPausePrompt == 1) {
+                    sPauseTick = 1000;
                     levelExitRequest(0xF, 1, 0);
-                    gPauseTick = 0;
+                    sPauseTick = 0;
                     gPaused = 0;
                     gWorldFrozen = 0;
-                    gPausePrompt = 0;
+                    sPausePrompt = 0;
                     gModeFrames = 0;
                     gScreenTick = 0;
                     return;
                 } else {
-                    gPausePrompt = 0;
-                    if (gPausePromptL != NULL) {
-                        gPausePromptL->flags &= ~8;
+                    sPausePrompt = 0;
+                    if (sPausePromptL != NULL) {
+                        sPausePromptL->flags &= ~8;
                     }
-                    if (gPausePromptR != NULL) {
-                        gPausePromptR->flags &= ~8;
+                    if (sPausePromptR != NULL) {
+                        sPausePromptR->flags &= ~8;
                     }
                 }
             } else {
-                gPausePromptL = debrisSpawn(100, y, 0.0f, 0.0f, 4, 1);
-                gPausePromptR = debrisSpawn(220, y, 0.0f, 0.0f, 5, 1);
-                gPausePrompt = 1;
+                sPausePromptL = debrisSpawn(100, y, 0.0f, 0.0f, 4, 1);
+                sPausePromptR = debrisSpawn(220, y, 0.0f, 0.0f, 5, 1);
+                sPausePrompt = 1;
             }
             break;
         }
     }
-    if (!(gPauseTick >= 100 && gPauseTick < 1000)) {
-        gPauseTick++;
+    if (!(sPauseTick >= 100 && sPauseTick < 1000)) {
+        sPauseTick++;
     }
-    if (gPauseTick >= 1000 && gPauseTick < 1007) {
-        gPauseAlpha -= 0x2A;
+    if (sPauseTick >= 1000 && sPauseTick < 1007) {
+        sPauseAlpha -= 0x2A;
     }
-    if (gPauseTick >= 1007) {
+    if (sPauseTick >= 1007) {
         D_802AA720.x += 26.0f;
         D_802AA720.y += 20.0f;
         D_802AA720.scaleX -= 0xE9;
-        D_802AA720.scaleY -= (gPauseLineCount * 0x80 + 0x200) / 6;
+        D_802AA720.scaleY -= (sPauseLineCount * 0x80 + 0x200) / 6;
         D_802AA828.x += 26.0f;
         D_802AA828.y += 20.0f;
         D_802AA828.scaleX -= 0x3A5;
-        D_802AA828.scaleY -= (gPauseLineCount * 0x80 + 0x200) * 4 / 6;
-        gPauseAlpha = 0;
+        D_802AA828.scaleY -= (sPauseLineCount * 0x80 + 0x200) * 4 / 6;
+        sPauseAlpha = 0;
         gCheatCodeLen = 0;
         memFill(gCheatCode, 0xFF, 8);
     }
-    if (gPauseTick == 1012) {
+    if (sPauseTick == 1012) {
         gPaused = 0;
         gWorldFrozen = 0;
         screenSprUnlink(&D_802AA720);
         screenSprUnlink(&D_802AA828);
-        gPauseTick = 0;
+        sPauseTick = 0;
     }
-    if (gPausePrompt == 0) {
+    if (sPausePrompt == 0) {
         if (gPads[gPadPort].stickY > 50) {
-            if (gPauseStickHeld == 0) {
-                if (gPauseCursor != 0) {
-                    gPauseCursor--;
+            if (sPauseStickHeld == 0) {
+                if (sPauseCursor != 0) {
+                    sPauseCursor--;
                     sfxPlay(0xB3, 100, 0x80, 0x80);
                 }
             }
-            gPauseStickHeld = 1;
+            sPauseStickHeld = 1;
         } else if (gPads[gPadPort].stickY < -50) {
-            if (gPauseStickHeld == 0) {
-                if (gPauseCursor < gPauseLineCount - 1) {
-                    gPauseCursor++;
+            if (sPauseStickHeld == 0) {
+                if (sPauseCursor < sPauseLineCount - 1) {
+                    sPauseCursor++;
                     sfxPlay(0xB3, 100, 0x80, 0x80);
                 }
             }
-            gPauseStickHeld = 1;
+            sPauseStickHeld = 1;
         } else {
-            gPauseStickHeld = 0;
+            sPauseStickHeld = 0;
         }
     } else {
-        if (gPausePromptL != NULL) {
-            gPausePromptL->y = y + sineWave(1.0f, D_80201004 / 2, 0) * 6.0f;
+        if (sPausePromptL != NULL) {
+            sPausePromptL->y = y + sineWave(1.0f, D_80201004 / 2, 0) * 6.0f;
         }
-        if (gPausePromptR != NULL) {
-            gPausePromptR->y = y + sineWave(1.0f, D_80201004 / 2, 0) * 6.0f;
+        if (sPausePromptR != NULL) {
+            sPausePromptR->y = y + sineWave(1.0f, D_80201004 / 2, 0) * 6.0f;
         }
-        if (gPauseLines[gPauseCursor] == 2) {
-            if (gPausePromptL != NULL) {
-                gPausePromptL->y -= 20.0f;
+        if (sPauseLines[sPauseCursor] == 2) {
+            if (sPausePromptL != NULL) {
+                sPausePromptL->y -= 20.0f;
             }
-            if (gPausePromptR != NULL) {
-                gPausePromptR->y -= 20.0f;
-            }
-        }
-        if (gPauseLines[gPauseCursor] == 1) {
-            if (gPausePromptL != NULL) {
-                gPausePromptL->y -= 40.0f;
-            }
-            if (gPausePromptR != NULL) {
-                gPausePromptR->y -= 40.0f;
+            if (sPausePromptR != NULL) {
+                sPausePromptR->y -= 20.0f;
             }
         }
-        if (gPausePrompt == 2) {
-            if (gPausePromptL != NULL) {
-                gPausePromptL->x = 400.0f;
+        if (sPauseLines[sPauseCursor] == 1) {
+            if (sPausePromptL != NULL) {
+                sPausePromptL->y -= 40.0f;
             }
-            if (gPausePromptR != NULL) {
-                gPausePromptR->x = 220.0f;
+            if (sPausePromptR != NULL) {
+                sPausePromptR->y -= 40.0f;
             }
         }
-        if (gPausePrompt == 1) {
-            if (gPausePromptL != NULL) {
-                gPausePromptL->x = 220.0f;
+        if (sPausePrompt == 2) {
+            if (sPausePromptL != NULL) {
+                sPausePromptL->x = 400.0f;
             }
-            if (gPausePromptR != NULL) {
-                gPausePromptR->x = 400.0f;
+            if (sPausePromptR != NULL) {
+                sPausePromptR->x = 220.0f;
+            }
+        }
+        if (sPausePrompt == 1) {
+            if (sPausePromptL != NULL) {
+                sPausePromptL->x = 220.0f;
+            }
+            if (sPausePromptR != NULL) {
+                sPausePromptR->x = 400.0f;
             }
         }
         if ((gPads[gPadPort].stickX > 50 || gPads[gPadPort].stickY < -50) &&
-            gPausePrompt == 1) {
-            gPausePrompt = 2;
+            sPausePrompt == 1) {
+            sPausePrompt = 2;
             sfxPlay(0xB3, 100, 0x80, 0x80);
         }
         if ((gPads[gPadPort].stickX < -50 || gPads[gPadPort].stickY > 50) &&
-            gPausePrompt == 2) {
-            gPausePrompt = 1;
+            sPausePrompt == 2) {
+            sPausePrompt = 1;
             sfxPlay(0xB3, 100, 0x80, 0x80);
         }
     }
@@ -4407,13 +4375,13 @@ void pauseMenuUpdate(void) {
 /* End-of-level bookkeeping: beat the level's best time if the run counts,
  * mark the level (and its no-death variant) complete in the save slot, then
  * roll the run counters and commit. */
-s32 levelEndSave(void) {
+static s32 levelEndSave(void) {
     s32 ret;
 
     ret = 0;
-    if (gLevelTime < gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].score) {
+    if (sLevelTime < gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].score) {
         if (gGameState[0].exitFlags & 2) {
-            gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].score = gLevelTime;
+            gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].score = sLevelTime;
             gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].name[0] = gInitials[0];
             gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].name[1] = gInitials[1];
             gBestTimes[gLevels[gGameState[0].prevLevel].progressIndex].name[2] = gInitials[2];
@@ -4556,7 +4524,7 @@ void selLang(void) {
         return;
     }
     if (gModeFrames == 0) {
-        gLangTick = 0;
+        sLangTick = 0;
         gGameState[0].language = 0;
         stopDrawing("sellang");
         texBankLoad(0);
@@ -4588,39 +4556,39 @@ void selLang(void) {
         sndSetMasterVolume(1, 22000);
     }
     debrisUpdateAll();
-    if (gLangTick < 1000) {
+    if (sLangTick < 1000) {
         if (gModeFrames > 400 || padABStartPressed(gPadPort) != 0) {
-            gLangTick = 1000;
+            sLangTick = 1000;
             screenFadeOut();
             sfxPlay(0xD8, 0x80, 0x78, 0x78);
         }
     }
     if (gPads[gPadPort].stickX >= 51) {
-        if (gLangRepeat == 0) {
-            gLangRepeat = 5;
+        if (sLangRepeat == 0) {
+            sLangRepeat = 5;
             if (gGameState[0].language < 2) {
                 gGameState[0].language++;
                 sfxPlay(0xD4, 0x80, 0x78, 0x78);
             }
         }
     } else if (gPads[gPadPort].stickX < -50) {
-        if (gLangRepeat == 0) {
-            gLangRepeat = 5;
+        if (sLangRepeat == 0) {
+            sLangRepeat = 5;
             if (gGameState[0].language > 0) {
                 gGameState[0].language--;
                 sfxPlay(0xD4, 0x80, 0x78, 0x78);
             }
         }
     } else {
-        gLangRepeat = 0;
+        sLangRepeat = 0;
     }
-    if (gLangRepeat != 0) {
-        gLangRepeat--;
+    if (sLangRepeat != 0) {
+        sLangRepeat--;
     }
     for (i = 0; i < 3; i++) {
         if (i == gGameState[0].language) {
             gFgObjs[i]->alpha = 100;
-            gFgObjs[i]->rot.z = sineWave(gLangFlagPeriod, gModeFrames, 0) / gLangFlagDiv;
+            gFgObjs[i]->rot.z = sineWave(sLangFlagPeriod, gModeFrames, 0) / sLangFlagDiv;
         } else {
             gFgObjs[i]->alpha = 50;
             a = gFgObjs[i];
@@ -4646,10 +4614,10 @@ void selLang(void) {
     }
     gModeFrames++;
     D_80201004++;
-    if (gLangTick < 100 || gLangTick >= 1000) {
-        gLangTick++;
+    if (sLangTick < 100 || sLangTick >= 1000) {
+        sLangTick++;
     }
-    if (gLangTick == 1010 || gPad0Present == 0) {
+    if (sLangTick == 1010 || gPad0Present == 0) {
         if (D_80000300 != 0) {
             gGameState[0].language = 0;
         }
@@ -4672,7 +4640,7 @@ void selLang(void) {
  * `addu $v0,$a2,$zero`, and the two success points only set $a2 to 1. The
  * 0x1C stride appears as the ((i << 3) - i) << 2 that src/game/savegame.c
  * already proved for this array. */
-s32 bonusLevelOpen(void) {
+static s32 bonusLevelOpen(void) {
     s32 ret;
     s32 shift;
 
@@ -4715,11 +4683,11 @@ void levelExitRequest(s32 arg0, s32 arg1, s32 arg2) {
         if (gGameState[0].fadeTarget == 0) {
             screenFadeOut();
         }
-        gEolTick = 0;
+        sEolTick = 0;
         if (D_80000300 == 0) {
-            gLevelTime = (f32)gPlayerStats[4] / 16.666666666666668;
+            sLevelTime = (f32)gPlayerStats[4] / 16.666666666666668;
         } else {
-            gLevelTime = (f32)gPlayerStats[4] / 20.0f;
+            sLevelTime = (f32)gPlayerStats[4] / 20.0f;
         }
         if (arg1 != 0) {
             gWorldFrozen = 1;
@@ -4754,13 +4722,11 @@ s32 levelIsBonus(void) {
  * counter, the frame of the throw and the fireball's speeds. All reached
  * only by outroUpdate. D_8028D7E0 is the level's own fog
  * (src/game/water.c). */
-extern Bullet *gOutroFireball;
-extern Backdrop  *gOutroBackdrop;
-extern s16    gOutroThrowFrame;
-extern f32    D_801E7680;
-extern f32    gOutroFireballSpeed;
-extern f32    gOutroSmokeRise;
-extern s32    gOutroWhiteout;
+static s16    sOutroThrowFrame;
+static f32    sOutroCircleRate;
+static f32    sOutroFireballSpeed;
+static f32    sOutroSmokeRise;
+static s32    sOutroWhiteout;
 void pclRingScaled(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 void bulletFlash(Vec3f *pos);
 void vec3RotateAxisAngle(Vec3f *dst, Vec3f *src, Quat *q);
@@ -4772,13 +4738,13 @@ void vec3RotateAxisAngle(Vec3f *dst, Vec3f *src, Quat *q);
  * in; when it is opaque D_801E7468 hands over to the summary screen
  * (outroSummary). Before that: sparks along the staff (t in 200..260,
  * 450..500 and below 200), a flash at 428, the fireball thrown at frame
- * gOutroThrowFrame and steered round gCamColSphs's first joint until it comes
- * within gOutroFireballSpeed, and smoke shrunk by 0.6 from 520 to 570.
+ * sOutroThrowFrame and steered round gCamColSphs's first joint until it comes
+ * within sOutroFireballSpeed, and smoke shrunk by 0.6 from 520 to 570.
  *
  * Matched at the first build. What the ROM shows that the source follows:
  *  - `t` is a local: $f22 across every call from 0x80129204.
  *  - the three range tests on constants are `a && b` (two flags and an
- *    `and`, 0x80129208..0x80129238); the one against the s16 gOutroThrowFrame is
+ *    `and`, 0x80129208..0x80129238); the one against the s16 sOutroThrowFrame is
  *    two branches by itself (0x80129418, 0x80129430).
  *  - the alpha is `MIN(n * 30, 0xFF)` (beql with the 0xFF in the slot).
  *  - `(f32)p->unk114 * 0.6` with the cast: cvt.s.w then cvt.d.s; the u16
@@ -4793,7 +4759,7 @@ void vec3RotateAxisAngle(Vec3f *dst, Vec3f *src, Quat *q);
  * white-out (the ROM: `beqz $v0` at 0x80129194 lands on the `lw 0xDC($v0)`).
  *
  * randInt: seven calls, all with integer constants (30, 9, 19). */
-void outroUpdate(void) {
+static void outroUpdate(void) {
     Vec3f sp18;
     Quat sp28;
     Actor *a;
@@ -4806,12 +4772,12 @@ void outroUpdate(void) {
         return;
     }
     if (gModeFrames == 1) {
-        gOutroFireball = NULL;
-        gOutroWhiteout = 0;
+        sOutroFireball = NULL;
+        sOutroWhiteout = 0;
     }
-    if (gOutroWhiteout != 0) {
-        gOutroWhiteout++;
-        if (gOutroWhiteout < 4) {
+    if (sOutroWhiteout != 0) {
+        sOutroWhiteout++;
+        if (sOutroWhiteout < 4) {
             gFog.r = gFog.g = gFog.b = 0xFF;
             D_8028D7E0.r = D_8028D7E0.g = D_8028D7E0.b = 0xFF;
             for (a = gActors.sentinel.next; a != &gActors.sentinel; a = a->next) {
@@ -4820,24 +4786,24 @@ void outroUpdate(void) {
                 }
             }
             gSprs.sentinel.next->pos.y = -8000.0f;
-            gOutroBackdrop = jalloc(0x70, 1, "Backdrop");
-            texFind(&gOutroBackdrop->tex, crcString("wizend2.bmp"), 1);
-            gOutroBackdrop->unk6C = gOutroBackdrop->unk6D = gOutroBackdrop->unk6E = 0xFF;
-            gOutroBackdrop->unk58 = 0x400;
-            gOutroBackdrop->unk5A = 0x400;
+            sOutroBackdrop = jalloc(0x70, 1, "Backdrop");
+            texFind(&sOutroBackdrop->tex, crcString("wizend2.bmp"), 1);
+            sOutroBackdrop->unk6C = sOutroBackdrop->unk6D = sOutroBackdrop->unk6E = 0xFF;
+            sOutroBackdrop->unk58 = 0x400;
+            sOutroBackdrop->unk5A = 0x400;
             drainSceneList();
-            backdropLink(gOutroBackdrop);
+            backdropLink(sOutroBackdrop);
         }
-        gOutroBackdrop->alpha = MIN(gOutroWhiteout * 30, 0xFF);
-        if (gOutroBackdrop->alpha == 0xFF) {
+        sOutroBackdrop->alpha = MIN(sOutroWhiteout * 30, 0xFF);
+        if (sOutroBackdrop->alpha == 0xFF) {
             D_801E7468 = 1;
-            gOutroWhiteout = 0;
+            sOutroWhiteout = 0;
         }
         return;
     }
     if (gActors.sentinel.next != NULL && gActors.sentinel.next->anim != NULL &&
         gActors.sentinel.next->anim->ended != 0) {
-        gOutroWhiteout = 1;
+        sOutroWhiteout = 1;
         gFog.r = gFog.g = gFog.b = 0xFF;
         D_8028D7E0.r = D_8028D7E0.g = D_8028D7E0.b = 0xFF;
     }
@@ -4862,40 +4828,40 @@ void outroUpdate(void) {
             pclSpawn(0, &sp18, &D_801ED3C4, 0, 0);
         }
     }
-    if (t >= gOutroThrowFrame && t < gOutroThrowFrame + 1) {
+    if (t >= sOutroThrowFrame && t < sOutroThrowFrame + 1) {
         screenFadeSet(0xFF, 0xFF, 0, 0xFF, -30);
-        gOutroFireball = bulletNew(7);
-        gOutroFireball->act.pos = gCamColSphs[1].unk00;
-        VSUB(&gOutroFireball->act.vel, &gCamColSphs[0].unk00, &gOutroFireball->act.pos);
-        vec3Normalize(&gOutroFireball->act.vel);
-        VSCALE(&gOutroFireball->act.vel, 7.0f);
-        bulletSetup(gOutroFireball, 0, 0);
-        gOutroFireball->sub[0].r = 0xFF;
-        gOutroFireball->sub[0].g = 0x32;
-        gOutroFireball->sub[0].b = 0x32;
-        bulletLink(gOutroFireball);
-        VADD(&sp18, &gOutroFireball->act.pos, &gOutroFireball->act.vel);
+        sOutroFireball = bulletNew(7);
+        sOutroFireball->act.pos = gCamColSphs[1].unk00;
+        VSUB(&sOutroFireball->act.vel, &gCamColSphs[0].unk00, &sOutroFireball->act.pos);
+        vec3Normalize(&sOutroFireball->act.vel);
+        VSCALE(&sOutroFireball->act.vel, 7.0f);
+        bulletSetup(sOutroFireball, 0, 0);
+        sOutroFireball->sub[0].r = 0xFF;
+        sOutroFireball->sub[0].g = 0x32;
+        sOutroFireball->sub[0].b = 0x32;
+        bulletLink(sOutroFireball);
+        VADD(&sp18, &sOutroFireball->act.pos, &sOutroFireball->act.vel);
         bulletFlash(&sp18);
-        gOutroFireball->act.vel.x = gOutroFireball->act.vel.y = gOutroFireball->act.vel.z = 0.0f;
-        D_801F846C = gOutroFireball->act.pos;
+        sOutroFireball->act.vel.x = sOutroFireball->act.vel.y = sOutroFireball->act.vel.z = 0.0f;
+        D_801F846C = sOutroFireball->act.pos;
     }
-    if (gOutroFireball != NULL) {
+    if (sOutroFireball != NULL) {
         VSUB(&sp28.xyz, &gCamColSphs[0].unk00, &D_801F846C);
-        if (VEC_LEN(&sp28.xyz) < gOutroFireballSpeed) {
-            pclSpawn(0xF, &gOutroFireball->act.pos, &D_801ED3C4, 0, 0);
-            pclBurst(&gOutroFireball->act.pos, 5, 0x13);
-            bulletFree(gOutroFireball);
-            gOutroFireball = NULL;
+        if (VEC_LEN(&sp28.xyz) < sOutroFireballSpeed) {
+            pclSpawn(0xF, &sOutroFireball->act.pos, &D_801ED3C4, 0, 0);
+            pclBurst(&sOutroFireball->act.pos, 5, 0x13);
+            bulletFree(sOutroFireball);
+            sOutroFireball = NULL;
         } else {
             vec3Normalize(&sp28.xyz);
-            sp28.w = gModeFrames / D_801E7680;
+            sp28.w = gModeFrames / sOutroCircleRate;
             sp18.x = 6.0f;
             sp18.y = 0.0f;
             sp18.z = 0.0f;
             vec3RotateAxisAngle(&sp18, &sp18, &sp28);
-            VSCALE(&sp28.xyz, gOutroFireballSpeed);
+            VSCALE(&sp28.xyz, sOutroFireballSpeed);
             VADD(&D_801F846C, &D_801F846C, &sp28.xyz);
-            VADD(&gOutroFireball->act.pos, &D_801F846C, &sp18);
+            VADD(&sOutroFireball->act.pos, &D_801F846C, &sp18);
         }
     }
     if (t > 520.0f && t < 570.0f) {
@@ -4911,8 +4877,8 @@ void outroUpdate(void) {
             }
             pcl = pclSpawn(1, &gCamColSphs[1].unk00, &sp18, 0, 0);
             if (pcl != NULL) {
-                pcl->act.pos.y += gOutroSmokeRise;
-                pcl->spr.pos.y += gOutroSmokeRise;
+                pcl->act.pos.y += sOutroSmokeRise;
+                pcl->spr.pos.y += sOutroSmokeRise;
                 pcl->spr.anim.desc.scaleStart = (f32)pcl->spr.anim.desc.scaleStart * 0.6;
                 pcl->spr.anim.desc.scaleEnd = (f32)pcl->spr.anim.desc.scaleEnd * 0.6;
                 pcl->spr.scaleX = (f32)pcl->spr.scaleX * 0.6;
@@ -4943,22 +4909,19 @@ void outroUpdate(void) {
  * long it stays, ended by a zero frame; D_801EAC68 has the three languages'
  * text for each. The three bytes at 0x801E76A0 are a colour read r, g, b;
  * they are u8[3] and not src/game/screen.c's 8-byte Rgb, because the s16
- * gIntroCaptionTimer sits four bytes in. */
+ * sIntroCaptionTimer sits four bytes in. */
 typedef struct Caption {
     /* 0x00 */ s16 frame;
     /* 0x02 */ s16 duration;
 } Caption;
 
-extern Caption gIntroCaptions[];
+static Caption sIntroCaptions[9];
 extern char   *D_801EAC68[][3];
-extern TextEntry  *gIntroCaption;
-extern Bullet  *gIntroFireballs[3];
-extern s32     gIntroFireballCount;
-extern s16     gIntroCaptionTimer;
-extern u8      gIntroSmokeRgb[];
-extern s32     gIntroDimStart;
-extern s32     gIntroDimEnd;
-extern f32     gIntroDimFactor;
+static s16     sIntroCaptionTimer;
+static u8      sIntroSmokeRgb[3];
+static s32     sIntroDimStart;
+static s32     sIntroDimEnd;
+static f32     sIntroDimFactor;
 extern u8      gAmbientR;
 extern u8      gAmbientG;
 extern u8      gAmbientB;
@@ -5099,7 +5062,7 @@ Level gLevels[48] = {
 };
 
 /* The worlds' records (World, above). */
-World gWorlds[7] = {
+static World sWorlds[7] = {
     { 64, 9, { 0, 0, 0, 0, 0 }, 0, "endlev2.bmp" },
     { 12, 3, { 10, 11, 12, 13, 14 }, 12, "atlantis.bmp" },
     { 19, 4, { 15, 16, 17, 18, 19 }, 17, "carnivbg.bmp" },
@@ -5111,26 +5074,26 @@ World gWorlds[7] = {
 /* UNKNOWN: a word holding 1, behind the last World, that nothing
  * references. s32 is the smallest declaration that keeps the captions at
  * 0x801E743C; it is not a recovered type. */
-s32 D_801E7438 = 1;
+static s32 D_801E7438 = 1;
 
 /* The hub cutscene's captions (Caption, above): seven, the zero frame that
  * ends them, and one more record the loop never reaches. */
-Caption gIntroCaptions[9] = {
+static Caption sIntroCaptions[9] = {
     { 88, 30 }, { 268, 30 }, { 473, 30 }, { 756, 30 }, { 873, 30 }, { 1018, 30 }, { 1139, 30 }, { 0, 0 }, { 0, 30 },
 };
 s16 gExitWalkTimer = 0;
 s16 D_801E7462 = 0;
 s16 D_801E7464 = 0;
-s16 gExitDelay = 0;
-s16 D_801E7468 = 0;
-s32 gEolTick = 0;
+static s16 sExitDelay = 0;
+static s16 D_801E7468 = 0;
+static s32 sEolTick = 0;
 s32 gGameOverTick = 0;
-s32 gEowTick = 0;
-s32 gErrorTick = 0;
+static s32 sEowTick = 0;
+static s32 sErrorTick = 0;
 s32 gScreenTick = 0;
 
 /* 0x80 bytes of 0xFF, and the descriptor-like words below hold its address. */
-u8 gFadeTexels[0x80] = {
+static u8 sFadeTexels[0x80] = {
     0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
     0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
     0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
@@ -5147,17 +5110,17 @@ Difficulty gDifficulties[3] = {
 };
 /* UNKNOWN, all eight: 0x24 bytes behind the difficulties that nothing
  * references by name -- three zero words, the halfwords 8, 8, 4, 4, then
- * 0x80, 2, the ADDRESS of gFadeTexels (the 0x80-byte buffer above: 0x80 is
+ * 0x80, 2, the ADDRESS of sFadeTexels (the 0x80-byte buffer above: 0x80 is
  * its size) and a zero. They read like one descriptor of that buffer, but
  * no code shows its shape, so each piece is its own smallest declaration;
  * the pointer is written as the address it is, which the ROM held as a raw
  * word. */
-s32 D_801E750C[3] = { 0, 0, 0 };
-s16 D_801E7518[4] = { 8, 8, 4, 4 };
-s32 D_801E7520 = 0x80;
-s32 D_801E7524 = 2;
-u8 *D_801E7528 = gFadeTexels;
-s32 D_801E752C = 0;
+static s32 D_801E750C[3] = { 0, 0, 0 };
+static s16 D_801E7518[4] = { 8, 8, 4, 4 };
+static s32 D_801E7520 = 0x80;
+static s32 D_801E7524 = 2;
+static u8 *D_801E7528 = sFadeTexels;
+static s32 D_801E752C = 0;
 
 /* The game's state record, read by some thirty files (include/game.h's
  * GameState): mode 1 at start. */
@@ -5167,86 +5130,86 @@ GameState gGameState[1] = {
       0, 0, 0, 0, 0, 0 },
 };
 
-s32 D_801E7590 = 0;
-s32 gTitleCursorShown = 999;
-u8 gTitleCursor = 0;
-u8 gTitleRepeat = 0;
-s32 D_801E759C = 0;
-s32 gLevelSelectCursor = 0;
-s32 gLevelSelectShown = 999;
-s32 gLevelSelectRepeat = 0;
-s32 gTimeTrialCursor = 0;
-s32 gTimeTrialShown = 999;
-s32 gTimeTrialRepeat = 0;
+static s32 sSecretBankToggle = 0;
+static s32 sTitleCursorShown = 999;
+static u8 sTitleCursor = 0;
+static u8 sTitleRepeat = 0;
+static s32 D_801E759C = 0;
+static s32 sLevelSelectCursor = 0;
+static s32 sLevelSelectShown = 999;
+static s32 sLevelSelectRepeat = 0;
+static s32 sTimeTrialCursor = 0;
+static s32 sTimeTrialShown = 999;
+static s32 sTimeTrialRepeat = 0;
 
-s16 gEolSlideX[6] = { 110, 220, 210, 110, 120, 195 };
-u8 gEolHoldOff = 0;
-s32 D_801E75C8 = 10;
-s32 D_801E75CC = 17;
-f32 gEowWavePeriod = 4.0f;
-f32 gEowWaveSpread = 3.0f;
-f32 gEowWaveHeight = 10.0f;
+static s16 sEolSlideX[6] = { 110, 220, 210, 110, 120, 195 };
+static u8 sEolHoldOff = 0;
+static s32 D_801E75C8 = 10;
+static s32 D_801E75CC = 17;
+static f32 sEowWavePeriod = 4.0f;
+static f32 sEowWaveSpread = 3.0f;
+static f32 sEowWaveHeight = 10.0f;
 
-s32 gEowWellX[3] = { 130, 130, 110 };
-s32 gEowDoneX[3] = { 190, 190, 185 };
-s16 gEowHoldOff = 0;
-f32 D_801E75F8 = 0.0f;
-f32 D_801E75FC = 1.0f;
-s16 D_801E7600 = 0;
-f32 D_801E7604 = 0.0f;
-f32 D_801E7608 = 1.0f;
-s16 D_801E760C = 0;
-u8 gErrorHoldOff = 0;
-s32 gStarFadeStepUp = 50;
-s32 gStarFadeStepDown = 20;
-s16 gOutroSummaryHoldOff = 0;
-f32 gCaveBallSpeed = 7.0f;
+static s32 sEowWellX[3] = { 130, 130, 110 };
+static s32 sEowDoneX[3] = { 190, 190, 185 };
+static s16 sEowHoldOff = 0;
+static f32 sEowHeadingX = 0.0f;
+static f32 sEowHeadingSpeed = 1.0f;
+static s16 sEowHeadingBounces = 0;
+static f32 sEowWaveY = 0.0f;
+static f32 sEowWaveSpeed = 1.0f;
+static s16 sEowWaveBounces = 0;
+static u8 sErrorHoldOff = 0;
+static s32 sStarFadeStepUp = 50;
+static s32 sStarFadeStepDown = 20;
+static s16 sOutroSummaryHoldOff = 0;
+static f32 sCaveBallSpeed = 7.0f;
 s16 gWarpTimer = 0;
-f32 gExitSparkStep = 0.4f;
-f32 gExitSparkAngle = 0.0f;
-f32 gMenuCamAngle = 0.0f;
+static f32 sExitSparkStep = 0.4f;
+static f32 sExitSparkAngle = 0.0f;
+static f32 sMenuCamAngle = 0.0f;
 
-Vec3f gMenuOrbitEyeBase = { 0.0f, 600.0f, 900.0f };
-Vec3f gMenuOrbitLookBase = { -160.0f, 300.0f, 200.0f };
-f32 gMenuOrbitAngle = 0.0f;
-u8 gGameOverHoldOff = 0;
-ScreenDebris *gPausePromptL = 0;
-ScreenDebris *gPausePromptR = 0;
+static Vec3f sMenuOrbitEyeBase = { 0.0f, 600.0f, 900.0f };
+static Vec3f sMenuOrbitLookBase = { -160.0f, 300.0f, 200.0f };
+static f32 sMenuOrbitAngle = 0.0f;
+static u8 sGameOverHoldOff = 0;
+static ScreenDebris *sPausePromptL = 0;
+static ScreenDebris *sPausePromptR = 0;
 
 s16 gMusicVolumeNow = 0;
 s16 gSfxVolumeNow = 0;
-s32 gPauseTick = 0;
-f32 D_801E7660 = 0.0f;
-u8 gPauseAlpha = 0;
-u8 gPauseCursor = 0;
-u8 gPauseStickHeld = 1;
-u8 gPausePrompt = 0;
-s16 D_801E7668 = 0;
-s16 D_801E766A = 0;
-f32 gLangFlagPeriod = 5.0f;
-f32 gLangFlagDiv = 2.0f;
-u8 gLangRepeat = 0;
-s32 gLangTick = 0;
-s16 gOutroThrowFrame = 456;
-f32 D_801E7680 = 1.5f;
-f32 gOutroFireballSpeed = 8.0f;
-f32 gOutroSmokeRise = 6.0f;
-s32 gOutroWhiteout = 0;
-s32 gIntroDimStart = 530;
-s32 gIntroDimEnd = 551;
-f32 gIntroDimFactor = 0.85f;
-s32 D_801E769C = 3;
+static s32 sPauseTick = 0;
+static f32 D_801E7660 = 0.0f;
+static u8 sPauseAlpha = 0;
+static u8 sPauseCursor = 0;
+static u8 sPauseStickHeld = 1;
+static u8 sPausePrompt = 0;
+static s16 D_801E7668 = 0;
+static s16 D_801E766A = 0;
+static f32 sLangFlagPeriod = 5.0f;
+static f32 sLangFlagDiv = 2.0f;
+static u8 sLangRepeat = 0;
+static s32 sLangTick = 0;
+static s16 sOutroThrowFrame = 456;
+static f32 sOutroCircleRate = 1.5f;
+static f32 sOutroFireballSpeed = 8.0f;
+static f32 sOutroSmokeRise = 6.0f;
+static s32 sOutroWhiteout = 0;
+static s32 sIntroDimStart = 530;
+static s32 sIntroDimEnd = 551;
+static f32 sIntroDimFactor = 0.85f;
+static s32 D_801E769C = 3;
 
-u8 gIntroSmokeRgb[3] = { 0x82, 0xFF, 0x14 };
-s16 gIntroCaptionTimer = 0;
+static u8 sIntroSmokeRgb[3] = { 0x82, 0xFF, 0x14 };
+static s16 sIntroCaptionTimer = 0;
 
 /* The intro (level 0x2E, "INTRO"; it swaps in "hubevil.bmp"), one call a
  * frame, keyed on the frame counter gModeFrames and on the animation of the
  * first actor in the list (nmeAnimPassed answers "did it reach frame x this
- * tick"): captions from gIntroCaptions, flashes at 777..779, the fog and the
+ * tick"): captions from sIntroCaptions, flashes at 777..779, the fog and the
  * backdrop changed at 779, smoke between 0x152 and 0x1A4, a burst of twelve
- * at 0x1BD, the lights dimmed by gIntroDimFactor a frame between gIntroDimStart and
- * gIntroDimEnd, three fireballs at 831, 841 and 851 (released at 0x36C), and
+ * at 0x1BD, the lights dimmed by sIntroDimFactor a frame between sIntroDimStart and
+ * sIntroDimEnd, three fireballs at 831, 841 and 851 (released at 0x36C), and
  * sparks along joints 3..9.
  *
  * What the ROM decided:
@@ -5260,9 +5223,9 @@ s16 gIntroCaptionTimer = 0;
  *  - the colour statements are chains ending in the gAmbientR.. scalar
  *    (stored first), and the list's are `unk20 = unk2C = v` (0x2C stored
  *    first).
- *  - `if (--gIntroCaptionTimer == 0)`: the decremented value is tested in the
+ *  - `if (--sIntroCaptionTimer == 0)`: the decremented value is tested in the
  *    register it was stored from (0x80129BA0..0x80129BAC).
- *  - the three-fireball block re-reads gIntroFireballs[gIntroFireballCount] at every use;
+ *  - the three-fireball block re-reads sIntroFireballs[sIntroFireballCount] at every use;
  *    the ROM reloads the pointer behind each float store (0x8012A4C4,
  *    0x8012A4D8, 0x8012A4EC, ...).
  *  - `a` is read once, at the top, and kept ($s5 from 0x80129B0C).
@@ -5273,7 +5236,7 @@ s16 gIntroCaptionTimer = 0;
  * declaration (slots cc1 allocates itself).
  *
  * randInt: twenty calls, all with integer constants. */
-void introUpdate(void) {
+static void introUpdate(void) {
     Vec3f sp30;
     Actor *a = gActors.sentinel.next;
     Bullet *m;
@@ -5282,25 +5245,25 @@ void introUpdate(void) {
     s32 i;
 
     if (gModeFrames < 2) {
-        gIntroCaptionTimer = 0;
-        gIntroFireballs[0] = gIntroFireballs[1] = gIntroFireballs[2] = NULL;
-        gIntroFireballCount = 0;
+        sIntroCaptionTimer = 0;
+        sIntroFireballs[0] = sIntroFireballs[1] = sIntroFireballs[2] = NULL;
+        sIntroFireballCount = 0;
     }
-    if (gIntroCaptionTimer != 0) {
-        if (gIntroCaptionTimer < 10) {
-            gIntroCaption->a -= 25;
+    if (sIntroCaptionTimer != 0) {
+        if (sIntroCaptionTimer < 10) {
+            sIntroCaption->a -= 25;
         }
-        if (--gIntroCaptionTimer == 0) {
-            textQueueRemove(gIntroCaption);
+        if (--sIntroCaptionTimer == 0) {
+            textQueueRemove(sIntroCaption);
             return;
         }
     } else {
-        for (i = 0; gIntroCaptions[i].frame != 0; i++) {
-            if (nmeAnimPassed(gIntroCaptions[i].frame, a) != 0) {
+        for (i = 0; sIntroCaptions[i].frame != 0; i++) {
+            if (nmeAnimPassed(sIntroCaptions[i].frame, a) != 0) {
                 screenFadeSet(0xFF, 0xFF, 0xFF, 0x118, 1);
-                gIntroCaption = textPrint(0xA0, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 0,
+                sIntroCaption = textPrint(0xA0, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 0,
                                            D_801EAC68[i][gGameState[0].language], 1);
-                gIntroCaptionTimer = gIntroCaptions[i].duration + 10;
+                sIntroCaptionTimer = sIntroCaptions[i].duration + 10;
             }
         }
     }
@@ -5320,13 +5283,13 @@ void introUpdate(void) {
     if (gModeFrames >= 0x35C && gModeFrames <= 0x36C) {
         if (gModeFrames == 0x36C) {
             for (i = 0; i < 3; i++) {
-                bulletFree(gIntroFireballs[i]);
+                bulletFree(sIntroFireballs[i]);
             }
         } else {
             sp30.x = 0.707f;
             sp30.y = -0.707f;
             sp30.z = 0.0f;
-            vec3AddScaled(&gIntroFireballs[0]->act.pos, &gCamColSphs[2].unk00, &sp30, (0x36B - gModeFrames) * 4);
+            vec3AddScaled(&sIntroFireballs[0]->act.pos, &gCamColSphs[2].unk00, &sp30, (0x36B - gModeFrames) * 4);
         }
     }
     if (gModeFrames >= 0x152 && gModeFrames <= 0x1A4) {
@@ -5343,9 +5306,9 @@ void introUpdate(void) {
             bulletSetup(m, 0, 0);
             m->sub[0].anim.desc.scaleStart = (gModeFrames * 3 - 0x3DE + randInt(0x38)) / 2;
             m->sub[0].anim.desc.scaleEnd = (gModeFrames * 3 - 0x366 + randInt(0x38)) / 2;
-            m->sub[0].r = gIntroSmokeRgb[0] + randInt(0x28);
-            m->sub[0].g = gIntroSmokeRgb[1];
-            m->sub[0].b = gIntroSmokeRgb[2] + randInt(0x28);
+            m->sub[0].r = sIntroSmokeRgb[0] + randInt(0x28);
+            m->sub[0].g = sIntroSmokeRgb[1];
+            m->sub[0].b = sIntroSmokeRgb[2] + randInt(0x28);
             bulletLink(m);
         }
     }
@@ -5373,8 +5336,8 @@ void introUpdate(void) {
             bulletLink(m);
         }
     }
-    if (gModeFrames > gIntroDimStart && gModeFrames <= gIntroDimEnd) {
-        if (gModeFrames == gIntroDimEnd) {
+    if (gModeFrames > sIntroDimStart && gModeFrames <= sIntroDimEnd) {
+        if (gModeFrames == sIntroDimEnd) {
             gLights.a.l.col[0] = gLights.a.l.colc[0] = gAmbientR = 0x6E;
             gLights.a.l.col[1] = gLights.a.l.colc[1] = gAmbientG = 0x6E;
             gLights.a.l.col[2] = gLights.a.l.colc[2] = gAmbientB = 0x96;
@@ -5386,30 +5349,30 @@ void introUpdate(void) {
                 i++;
             }
         } else {
-            gLights.a.l.col[0] = gLights.a.l.colc[0] = gAmbientR = gLights.a.l.col[0] * gIntroDimFactor;
-            gLights.a.l.col[1] = gLights.a.l.colc[1] = gAmbientG = gLights.a.l.col[1] * gIntroDimFactor;
-            gLights.a.l.col[2] = gLights.a.l.colc[2] = gAmbientB = gLights.a.l.col[2] * gIntroDimFactor;
+            gLights.a.l.col[0] = gLights.a.l.colc[0] = gAmbientR = gLights.a.l.col[0] * sIntroDimFactor;
+            gLights.a.l.col[1] = gLights.a.l.colc[1] = gAmbientG = gLights.a.l.col[1] * sIntroDimFactor;
+            gLights.a.l.col[2] = gLights.a.l.colc[2] = gAmbientB = gLights.a.l.col[2] * sIntroDimFactor;
             for (n = gLights.list.sentinel.next; n != &gLights.list.sentinel; n = n->next) {
-                n->cur.x = n->tgt.x = n->cur.x * gIntroDimFactor;
-                n->cur.y = n->tgt.y = n->cur.y * gIntroDimFactor;
-                n->cur.z = n->tgt.z = n->cur.z * gIntroDimFactor;
+                n->cur.x = n->tgt.x = n->cur.x * sIntroDimFactor;
+                n->cur.y = n->tgt.y = n->cur.y * sIntroDimFactor;
+                n->cur.z = n->tgt.z = n->cur.z * sIntroDimFactor;
             }
         }
     }
     if (nmeAnimPassed(831.0f, a) != 0 || nmeAnimPassed(841.0f, a) != 0 || nmeAnimPassed(851.0f, a) != 0) {
-        gIntroFireballs[gIntroFireballCount] = bulletNew(0);
-        gIntroFireballs[gIntroFireballCount]->effect = -1;
-        gIntroFireballs[gIntroFireballCount]->unk163 = -1;
-        gIntroFireballs[gIntroFireballCount]->act.pos = gCamColSphs[0].unk00;
-        VSUB(&gIntroFireballs[gIntroFireballCount]->act.vel, &gCamColSphs[0].unk00, &gCamColSphs[1].unk00);
-        VADD(&gIntroFireballs[gIntroFireballCount]->act.pos, &gIntroFireballs[gIntroFireballCount]->act.pos, &gIntroFireballs[gIntroFireballCount]->act.vel);
-        bulletFlash(&gIntroFireballs[gIntroFireballCount]->act.pos);
-        bulletSetup(gIntroFireballs[gIntroFireballCount], 0, 0);
-        gIntroFireballs[gIntroFireballCount]->sub[0].r = D_801F19C0[0].r;
-        gIntroFireballs[gIntroFireballCount]->sub[0].g = D_801F19C0[0].g;
-        gIntroFireballs[gIntroFireballCount]->sub[0].b = D_801F19C0[0].b;
-        bulletLink(gIntroFireballs[gIntroFireballCount]);
-        gIntroFireballCount++;
+        sIntroFireballs[sIntroFireballCount] = bulletNew(0);
+        sIntroFireballs[sIntroFireballCount]->effect = -1;
+        sIntroFireballs[sIntroFireballCount]->unk163 = -1;
+        sIntroFireballs[sIntroFireballCount]->act.pos = gCamColSphs[0].unk00;
+        VSUB(&sIntroFireballs[sIntroFireballCount]->act.vel, &gCamColSphs[0].unk00, &gCamColSphs[1].unk00);
+        VADD(&sIntroFireballs[sIntroFireballCount]->act.pos, &sIntroFireballs[sIntroFireballCount]->act.pos, &sIntroFireballs[sIntroFireballCount]->act.vel);
+        bulletFlash(&sIntroFireballs[sIntroFireballCount]->act.pos);
+        bulletSetup(sIntroFireballs[sIntroFireballCount], 0, 0);
+        sIntroFireballs[sIntroFireballCount]->sub[0].r = D_801F19C0[0].r;
+        sIntroFireballs[sIntroFireballCount]->sub[0].g = D_801F19C0[0].g;
+        sIntroFireballs[sIntroFireballCount]->sub[0].b = D_801F19C0[0].b;
+        bulletLink(sIntroFireballs[sIntroFireballCount]);
+        sIntroFireballCount++;
     }
     for (i = 3; i < 10; i++) {
         if (gModeFrames & 1) {
@@ -5458,7 +5421,7 @@ void fadeSetRgb(u8 r, u8 g, u8 b) {
  *
  * `i` is reused for both loops: the ROM puts the search counter and the shift
  * counter in the same $a2. A separate second counter changes the allocation. */
-void hiScoreInsert(s32 score) {
+static void hiScoreInsert(s32 score) {
     s32 i;
     s32 rank = 7;
 
@@ -5550,7 +5513,7 @@ s32 levelIsStage(s32 v) {
     s32 i;
 
     for (i = 1; i < 7; i++) {
-        if (v >= gWorlds[i].levels[0] && v <= gWorlds[i].levels[2]) {
+        if (v >= sWorlds[i].levels[0] && v <= sWorlds[i].levels[2]) {
             return 1;
         }
     }

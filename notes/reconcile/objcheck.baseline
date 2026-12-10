@@ -562,7 +562,7 @@
 ".rodata": "1 2 ad0 16 d4fdf52665fb3678",
 ".text": "1 6 e4c8 16 94d018c46cd950a3"
 },
-"symbols": "189 402f5cf43cb65e96"
+"symbols": "61 e29d4ce00ac352fc"
 },
 "build/src/game/input.c.o": {
 "functions": {
