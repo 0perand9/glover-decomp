@@ -64,23 +64,23 @@ extern s32 crcString(char *arg0);
 extern u8  D_80284F58[];
 extern u8  D_80289458[];
 extern u32 D_8028DA38;
-extern void textLayout(Sprite *ctx, u8 *text, FontInfo *info, s32 a, s32 b);
+static void textLayout(Sprite *ctx, u8 *text, FontInfo *info, s32 a, s32 b);
 extern TextEntry *gTextLastEntry;
-void textEmit(Gfx **gfxp, u8 *text, FontInfo *info);
+static void textEmit(Gfx **gfxp, u8 *text, FontInfo *info);
 
 /* Forward declarations for functions defined later in this file. Without these,
  * a call creates an implicit int-returning declaration that then conflicts with
  * the real definition -- and cc1 2.7.2.3 segfaults on that rather than
  * reporting it cleanly.
  */
-void textReset(Gfx **arg0);
-void textSetGrid(s32 arg0, s32 arg1);
-void textSetPos(s32 arg0, s32 arg1);
-void textFinish(Gfx **arg0);
-void textSetColor(u8 arg0, u8 arg1, u8 arg2, u8 arg3);
-void textSetScale(f64 arg0, f64 arg1);
-void textSetTransparent(s32 arg0);
-u8 *textFindChar(u8 *str, u8 c);
+static void textReset(Gfx **arg0);
+static void textSetGrid(s32 arg0, s32 arg1);
+static void textSetPos(s32 arg0, s32 arg1);
+static void textFinish(Gfx **arg0);
+static void textSetColor(u8 arg0, u8 arg1, u8 arg2, u8 arg3);
+static void textSetScale(f64 arg0, f64 arg1);
+static void textSetTransparent(s32 arg0);
+static u8 *textFindChar(u8 *str, u8 c);
 void textQueueRemove(TextEntry *node);
 
 
@@ -94,13 +94,13 @@ extern void *gTextQueue;
 extern void *gTextQueueTail;
 extern s32 gTextQueueCount;
 
-Texture *gFontBigPic = NULL;
-s16 gTextQueueBusy = 0;
+static Texture *gFontBigPic = NULL;
+static s16 gTextQueueBusy = 0;
 /* The two fonts' character maps, in glyph order. */
-u8 gFontBigChars[] = " /!*-,.0123456789:'?ABCDEFGHIJKLMNOPQRSTUVWXYZ\x80\x81\x82\xe9\xea\xc4\xd6\xdc";
-u8 gFontHelpChars[] = " !'*+,-.0123456789:;ABCDEFGHIJKLMNOPQRSTUVWXYZ\xc4\xb5\xb5\xdc\xd6%\xe9\xb5\xb5\xb5\xb5\xb5\xb5\xb5\xb5\xea\xb5\xb5\xb5\xb5\xa3\xa4\xa5\xa6\xb5\xb5\xb5\xb5\xa8\xa9?/\xaa\xab\xac\xad";
+static u8 gFontBigChars[] = " /!*-,.0123456789:'?ABCDEFGHIJKLMNOPQRSTUVWXYZ\x80\x81\x82\xe9\xea\xc4\xd6\xdc";
+static u8 gFontHelpChars[] = " !'*+,-.0123456789:;ABCDEFGHIJKLMNOPQRSTUVWXYZ\xc4\xb5\xb5\xdc\xd6%\xe9\xb5\xb5\xb5\xb5\xb5\xb5\xb5\xb5\xea\xb5\xb5\xb5\xb5\xa3\xa4\xa5\xa6\xb5\xb5\xb5\xb5\xa8\xa9?/\xaa\xab\xac\xad";
 /* Each glyph's texel offset within its font's texture. */
-u16 gFontBigTexOffsets[54] = {
+static u16 gFontBigTexOffsets[54] = {
     0x0000, 0x0000, 0x0000, 0x0000, 0x0A80, 0x0A80, 0x0A80, 0x1500,
     0x1500, 0x1500, 0x1F80, 0x1F80, 0x1F80, 0x2A00, 0x2A00, 0x2A00,
     0x3480, 0x3480, 0x3480, 0x3480, 0x3F00, 0x3F00, 0x3F00, 0x4980,
@@ -109,7 +109,7 @@ u16 gFontBigTexOffsets[54] = {
     0x7E00, 0x8880, 0x8880, 0x8880, 0x9300, 0x9300, 0x9300, 0x9D80,
     0x9D80, 0xA800, 0xA800, 0xB380, 0xB380, 0xB380,
 };
-u16 gFontHelpTexOffsets[82] = {
+static u16 gFontHelpTexOffsets[82] = {
     0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0800, 0x0800,
     0x0800, 0x0800, 0x0800, 0x1000, 0x1000, 0x1000, 0x1000, 0x1000,
     0x1800, 0x1800, 0x1800, 0x1800, 0x1800, 0x2000, 0x2000, 0x2000,
@@ -122,7 +122,7 @@ u16 gFontHelpTexOffsets[82] = {
     0x7200, 0x7200, 0x7A00, 0x7A00, 0x7A00, 0x7A00, 0x8200, 0x8200,
     0x8200, 0x8200,
 };
-Bitmap gFontBigGlyphs[54] = {
+static Bitmap gFontBigGlyphs[54] = {
     { 17, 64, 0, 0, NULL, 1, 0 },
     { 12, 64, 6, 0, NULL, 21, 0 },
     { 11, 64, 27, 0, NULL, 21, 0 },
@@ -178,7 +178,7 @@ Bitmap gFontBigGlyphs[54] = {
     { 20, 64, 22, 0, NULL, 21, 0 },
     { 17, 64, 44, 0, NULL, 21, 0 },
 };
-Bitmap gFontHelpGlyphs[82] = {
+static Bitmap gFontHelpGlyphs[82] = {
     { 10, 64, 0, 0, NULL, 1, 0 },
     { 6, 64, 2, 0, NULL, 16, 0 },
     { 6, 64, 11, 0, NULL, 16, 0 },
@@ -262,8 +262,8 @@ Bitmap gFontHelpGlyphs[82] = {
     { 13, 64, 27, 0, NULL, 16, 0 },
     { 13, 64, 40, 0, NULL, 16, 0 },
 };
-FontInfo gFontBig = { gFontBigChars, gFontBigGlyphs, 0, NULL, { -3 } };
-FontInfo gFontHelp = { gFontHelpChars, gFontHelpGlyphs, 0, NULL, { -1 } };
+static FontInfo gFontBig = { gFontBigChars, gFontBigGlyphs, 0, NULL, { -3 } };
+static FontInfo gFontHelp = { gFontHelpChars, gFontHelpGlyphs, 0, NULL, { -1 } };
 
 /* The sprite every string is laid out into (textLayout) and drawn as.
  * Its bitmap array and display-list buffer are .bss arrays sized by
@@ -289,17 +289,17 @@ Sprite gTextSprite = {
     NULL,                   /* rsp_dl_next */
     0, 0,                   /* frac_s, frac_t */
 };
-u8 gTextR = 0xFF;
-u8 gTextG = 0xFF;
-u8 gTextB = 0xFF;
-u8 gTextA = 0xFF;
-s32 gTextX = 0;
-s32 gTextY = 0;
-s32 gTextCols = 0x28;
-s32 gTextRows = 1;
-f64 gTextScaleX = 1.0;
-f64 gTextScaleY = 1.0;
-s32 gTextLen = 10;
+static u8 gTextR = 0xFF;
+static u8 gTextG = 0xFF;
+static u8 gTextB = 0xFF;
+static u8 gTextA = 0xFF;
+static s32 gTextX = 0;
+static s32 gTextY = 0;
+static s32 gTextCols = 0x28;
+static s32 gTextRows = 1;
+static f64 gTextScaleX = 1.0;
+static f64 gTextScaleY = 1.0;
+static s32 gTextLen = 10;
 f32 gTextScale = 1.0f;
 
 /* Select which of two tables the global pointer refers to. */
@@ -394,7 +394,7 @@ s16 textWidth(u8 *str, f32 scale, f32 arg2) {
  * separate statements -- the ROM stores the intermediate back to the local
  * between them.
  */
-s16 textCharWidth(u8 *str, s16 index, f32 scale, s32 arg3) {
+static s16 textCharWidth(u8 *str, s16 index, f32 scale, s32 arg3) {
     f32 t;
     u8 *g;
 
@@ -414,7 +414,7 @@ s16 textCharWidth(u8 *str, s16 index, f32 scale, s32 arg3) {
  * gTextQueueBusy is raised around the list surgery and lowered afterwards, so it
  * reads as a "list is being modified" guard.
  */
-void textQueueAdd(TextEntry *entry, s32 centered) {
+static void textQueueAdd(TextEntry *entry, s32 centered) {
     TextEntry *head;
     f32 w;
 
@@ -523,7 +523,7 @@ void textQueueDraw(void) {
  *     order (outIdx, srcIdx, col); the ROM advances col first, which is what
  *     the for-increment produces.
  */
-void textLayout(Sprite *ctx, u8 *text, FontInfo *font, s32 cols, s32 rows) {
+static void textLayout(Sprite *ctx, u8 *text, FontInfo *font, s32 cols, s32 rows) {
     s32 outIdx;
     s32 srcIdx;
     s32 col;
@@ -578,7 +578,7 @@ void textLayout(Sprite *ctx, u8 *text, FontInfo *font, s32 cols, s32 rows) {
  *   - The tail must not use an explicit else. With one, both arms jump to a
  *     shared epilogue and the instruction order changes.
  */
-u8 *textFindChar(u8 *str, u8 c) {
+static u8 *textFindChar(u8 *str, u8 c) {
     while (*str != 0 && *str != c) {
         str++;
     }
@@ -591,7 +591,7 @@ u8 *textFindChar(u8 *str, u8 c) {
 /* Reset the text renderer to its default state: white, no offset, size 0x28,
  * and the two default f64 pairs from the constant pool.
  */
-void textReset(Gfx **arg0) {
+static void textReset(Gfx **arg0) {
     Gfx *sp10;
 
     sp10 = *arg0;
@@ -612,18 +612,18 @@ void textReset(Gfx **arg0) {
 
 /* Hand a copy of the pointer to the callee, then store it back one command
  * (8 bytes) back, as screenSprDraw does with the same cursor. */
-void textFinish(Gfx **arg0) {
+static void textFinish(Gfx **arg0) {
     Gfx *p = *arg0;
     spFinish(&p);
     *arg0 = p - 1;
 }
 
-void textSetGrid(s32 arg0, s32 arg1) {
+static void textSetGrid(s32 arg0, s32 arg1) {
     gTextCols = arg0;
     gTextRows = arg1;
 }
 
-void textSetPos(s32 arg0, s32 arg1) {
+static void textSetPos(s32 arg0, s32 arg1) {
     gTextX = arg0;
     gTextY = arg1;
 }
@@ -634,13 +634,13 @@ void textSetPos(s32 arg0, s32 arg1) {
  * turns those into single sdc1/ldc1 instructions, but the ROM has the MIPS I
  * expansion into swc1/lwc1 word pairs, so tools/fixup_asm.py expands them.
  */
-void textSetScale(f64 arg0, f64 arg1) {
+static void textSetScale(f64 arg0, f64 arg1) {
     gTextScaleX = arg0;
     gTextScaleY = arg1;
 }
 
 /* Set four adjacent byte globals (looks like an RGBA quad). */
-void textSetColor(u8 arg0, u8 arg1, u8 arg2, u8 arg3) {
+static void textSetColor(u8 arg0, u8 arg1, u8 arg2, u8 arg3) {
     gTextR = arg0;
     gTextG = arg1;
     gTextB = arg2;
@@ -648,7 +648,7 @@ void textSetColor(u8 arg0, u8 arg1, u8 arg2, u8 arg3) {
 }
 
 /* Enable or disable the same resource depending on the flag. */
-void textSetTransparent(s32 arg0) {
+static void textSetTransparent(s32 arg0) {
     if (arg0 != 0) {
         spSetAttribute(&gTextSprite, 3);
     } else {
@@ -663,7 +663,7 @@ void textSetTransparent(s32 arg0) {
  * the global load to a halfword (lhu sym+2); for the multiply form it keeps the
  * full lw the ROM has. Same arithmetic, different codegen.
  */
-void textEmit(Gfx **gfxp, u8 *text, FontInfo *info) {
+static void textEmit(Gfx **gfxp, u8 *text, FontInfo *info) {
     Sprite *ctx;
     Gfx *gfx;
     Gfx *tmp;
@@ -695,7 +695,7 @@ void textEmit(Gfx **gfxp, u8 *text, FontInfo *info) {
 }
 
 /* Copy a string, folding lower case to upper case, and terminate it. */
-void textCopyUpper(u8 *dst, u8 *src) {
+static void textCopyUpper(u8 *dst, u8 *src) {
     s32 i = 0;
 
     while (src[i] != 0) {
@@ -740,7 +740,7 @@ TextEntry *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy,
  *   - The digit shift is written "+ 0x90", not "- 0x70". They are the same
  *     value for a u8, but the ROM encodes the positive immediate.
  */
-void textEncodeSmall(u8 *str) {
+static void textEncodeSmall(u8 *str) {
     u8 i;
     u8 len;
 

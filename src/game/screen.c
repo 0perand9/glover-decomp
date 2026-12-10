@@ -135,12 +135,12 @@ u8 D_801ED40C[8][4] = {
     { 0xFF, 0xFF, 0xFF, 0xFF },
 };
 /* UNKNOWN: a zero word. */
-s32 D_801ED42C = 0;
+static s32 D_801ED42C = 0;
 /* Render-state display lists. The words are written out, each with the
  * Fast3D macro it encodes beside it (include/PR/gbi.h has no gs* macros);
  * the two combine modes are not decoded. D_801ED608, the 1-cycle twin of
  * gDlSpr2Cycle, is referenced by nothing. */
-Gfx gDlScreenSprMode[15] = {
+static Gfx gDlScreenSprMode[15] = {
     { 0xBA001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
     { 0xBA001701, 0x00000000 }, /* gsDPPipelineMode(G_PM_NPRIMITIVE) */
     { 0xBA001001, 0x00000000 }, /* gsDPSetTextureLOD(G_TL_TILE) */
@@ -157,12 +157,12 @@ Gfx gDlScreenSprMode[15] = {
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-Gfx gDlScreenSprGeom[3] = {
+static Gfx gDlScreenSprGeom[3] = {
     { 0xB6000000, 0x001F3000 }, /* gsSPClearGeometryMode(G_CULL_FRONT | G_CULL_BACK | G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD) */
     { 0xBB000000, 0x00000000 }, /* gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF) */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-Gfx gDlBackdropMode[15] = {
+static Gfx gDlBackdropMode[15] = {
     { 0xBA001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
     { 0xBA001701, 0x00000000 }, /* gsDPPipelineMode(G_PM_NPRIMITIVE) */
     { 0xBA001001, 0x00000000 }, /* gsDPSetTextureLOD(G_TL_TILE) */
@@ -179,19 +179,19 @@ Gfx gDlBackdropMode[15] = {
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-Gfx gDlBackdropGeom[4] = {
+static Gfx gDlBackdropGeom[4] = {
     { 0xB6000000, 0x001F3204 }, /* gsSPClearGeometryMode(G_SHADE | G_SHADING_SMOOTH | G_CULL_FRONT | G_CULL_BACK | G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD) */
     { 0xBB000000, 0x00000000 }, /* gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF) */
     { 0xB7000000, 0x00000204 }, /* gsSPSetGeometryMode(G_SHADE | G_SHADING_SMOOTH) */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-Gfx gDlSprGeom[4] = {
+static Gfx gDlSprGeom[4] = {
     { 0xB6000000, 0x001F3204 }, /* gsSPClearGeometryMode(G_SHADE | G_SHADING_SMOOTH | G_CULL_FRONT | G_CULL_BACK | G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD) */
     { 0xBB000000, 0x00000000 }, /* gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF) */
     { 0xB7000000, 0x00000204 }, /* gsSPSetGeometryMode(G_SHADE | G_SHADING_SMOOTH) */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-Gfx gDlSprMode[14] = {
+static Gfx gDlSprMode[14] = {
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
     { 0xBA001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
     { 0xBA001701, 0x00000000 }, /* gsDPPipelineMode(G_PM_NPRIMITIVE) */
@@ -207,41 +207,41 @@ Gfx gDlSprMode[14] = {
     { 0xB9000201, 0x00000004 }, /* gsDPSetDepthSource(G_ZS_PRIM) */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-Gfx gDlSpr2Cycle[4] = {
+static Gfx gDlSpr2Cycle[4] = {
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
     { 0xBA001402, 0x00100000 }, /* gsDPSetCycleType(G_CYC_2CYCLE) */
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-Gfx D_801ED608[4] = {
+static Gfx D_801ED608[4] = {
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
     { 0xBA001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
 
-s32 gScreenSprBitCount = 0;
+static s32 gScreenSprBitCount = 0;
 TextEntry *D_801ED62C = NULL;
 TextEntry *D_801ED630 = NULL;
 TextEntry *D_801ED634 = NULL;
-s32 D_801ED638 = 0;
+static s32 D_801ED638 = 0;
 /* UNKNOWN: a word nothing references. */
-s32 D_801ED63C = 0x00FA0000;
+static s32 D_801ED63C = 0x00FA0000;
 /* hudDrawStatus's settings. None of these is referenced anywhere else in
  * this file. */
-s32 D_801ED640 = 80;
-s32 D_801ED644 = 108;
-s32 D_801ED648 = 29;
-s32 D_801ED64C = 8;
-s16 D_801ED650 = 4;
-f32 D_801ED654 = 20.0f;
-s16 D_801ED658 = 24;
-s16 D_801ED65A = 2;
+static s32 D_801ED640 = 80;
+static s32 D_801ED644 = 108;
+static s32 D_801ED648 = 29;
+static s32 D_801ED64C = 8;
+static s16 D_801ED650 = 4;
+static f32 D_801ED654 = 20.0f;
+static s16 D_801ED658 = 24;
+static s16 D_801ED65A = 2;
 /* debrisUpdate's. */
-f32 D_801ED65C = 2000000.0f;
-f32 D_801ED660 = -3000.0f;
-f32 D_801ED664 = -3.0f;
-f32 D_801ED668 = 1200.0f;
+static f32 D_801ED65C = 2000000.0f;
+static f32 D_801ED660 = -3000.0f;
+static f32 D_801ED664 = -3.0f;
+static f32 D_801ED668 = 1200.0f;
 extern ScreenSpr  gPadSprites[];
 extern ScreenSpr  D_80289320;
 extern ScreenSpr  D_8028DA40[];
@@ -271,13 +271,13 @@ extern u8 D_8028D718[];
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
-void screenSprTile(ScreenSpr *arg0);
-void screenSprDraw(ScreenSpr *arg0);
-void backdropDraw(Backdrop *arg0);
-void sprAnimStep(Spr *arg0);
-void sprDraw(Spr *arg0);
-void hudDrawStatus(void);
-void sprDrawRect(Gfx **arg0, Spr *arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5, s32 arg6);
+static void screenSprTile(ScreenSpr *arg0);
+static void screenSprDraw(ScreenSpr *arg0);
+static void backdropDraw(Backdrop *arg0);
+static void sprAnimStep(Spr *arg0);
+static void sprDraw(Spr *arg0);
+static void hudDrawStatus(void);
+static void sprDrawRect(Gfx **arg0, Spr *arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5, s32 arg6);
 
 static __inline s32 ceildiv(s32 n, s32 d) {
     return n / d + (n % d != 0);
@@ -331,7 +331,7 @@ void screenSprBuild(ScreenSpr *arg0) {
     screenSprTile(arg0);
 }
 
-void screenSprTile(ScreenSpr *obj) {
+static void screenSprTile(ScreenSpr *obj) {
     Texture *img;
     Bitmap *p;
     s32 w;
@@ -659,7 +659,7 @@ void screenSprDrawOver(void) {
  * - `g = gfx++` then two stores through g: the block-local Gfx pointer per
  *   macro site (gSPDisplayList), matching the post-increment the ROM does on
  *   the stack slot. */
-void screenSprDraw(ScreenSpr *obj) {
+static void screenSprDraw(ScreenSpr *obj) {
     Sprite *sp = &obj->sprite;
     Gfx *gfx;
     Gfx *g;
@@ -760,7 +760,7 @@ void backdropDrawAll(void) {
 /* Emits the node's primitive record plus its colour and position commands,
  * then a second copy at +0x30 when unk62 is set -- the wrapped-around half of
  * a scrolling element, kept on screen by the unk4C sign test. */
-void backdropDraw(Backdrop *n) {
+static void backdropDraw(Backdrop *n) {
     Gfx *g;
 
     func_801C6270(&n->unk18, n->tex->pixels, n->tex->palette, n->tex->width,
@@ -873,7 +873,7 @@ static __inline void step16(Spr *self, WidgetAnim *a, u16 from, s32 to) {
     }
 }
 
-void sprAnimStep(Spr *self) {
+static void sprAnimStep(Spr *self) {
     WidgetAnim *a = &self->anim;
 
     if (self->anim.desc.life != 0) {
@@ -1019,7 +1019,7 @@ void sprDrawListFrom(Spr *arg0) {
  * the two texture scales start from a copy of one another: spelled as two
  * independent `((s32)(d * gViewFov) << 8) / ...` expressions cse folds the
  * two shifts into one and the function comes out a word short. */
-void sprDraw(Spr *arg0) {
+static void sprDraw(Spr *arg0) {
     f32 d;
     f32 pw;
     f32 sx;
@@ -1183,7 +1183,7 @@ void sprDraw(Spr *arg0) {
  *   merges them (-3 words; the ROM keeps both copies), and sched1 also hoists
  *   the next `dl++` above the w1 store. As one expression the arms' RTL is
  *   not identical at jump2 time and the store order stays as in the ROM. */
-void sprDrawRect(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6) {
+static void sprDrawRect(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6) {
     Gfx *dl = *dlp;
     s32 dtdy;
     s32 dsdx;
@@ -1668,7 +1668,7 @@ s32 screenFadeIsOut(void) {
     return 0;
 }
 
-s32 screenFadeIsIn(void) {
+static s32 screenFadeIsIn(void) {
     return *(s32 *)&gGameState[0].fade == 0;
 }
 
@@ -1759,7 +1759,7 @@ void screenFadeSet(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4) {
  * earlier history): strlen as the compiler builtin (1068 -> 1079), the
  * second-pass x expression's grouping (-> 1080) and the conditional spelling
  * of the lives clamp (-> 1085). Each is explained at its statement. */
-void hudDrawStatus(void) {
+static void hudDrawStatus(void) {
     s16 sp10[4];
     Gfx *gfx;
     ScreenSpr *o;
