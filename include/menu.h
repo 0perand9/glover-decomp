@@ -60,9 +60,13 @@ struct MenuItem {
     /* 0x10 */ s32 next;
 }; /* 0x14 */
 
+/* One slot of a State: called with the tick's input and the State; a
+ * non-zero return moves the state machine on to the next slot. */
+typedef s32 (*MenuHandler)(MenuInput *input, State *state);
+
 /* State: one definition for 6 files (8010E0D0, 80110520, 80112830, 80114740, 80117020, 80118B70). The text is src/game/menu.c's. */
 struct State {
-    /* 0x00 */ s32 (*funcs[7])(MenuInput *, struct State *);
+    /* 0x00 */ MenuHandler funcs[7];
     /* 0x1C */ s32 cur;              /* signed in the four screens (bgtz/blez/slti at 0x80111114,
                                       * 0x80111138, 0x80111B4C, 0x80111D4C and more), unsigned in
                                       * menuNavigate's two bound tests (sltu at 0x8011027C,
@@ -71,12 +75,24 @@ struct State {
     /* 0x24 */ MenuItem items[10];
 }; /* 0xEC */
 
+s32 timeTrialStart(MenuInput *arg0, State *arg1);
+void menuFadeClose(void);
+void func_8010E558(void);
+void menuFadeOpen(void);
 void menuFadeUpdate(void);
+void killTitle(void);
 /* As src/game/menu.c defines it. (nmetype.c) */
 void fgObjCreate(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz, f32 sx, f32 sy, f32 sz, s32 alpha);
+void fgSwingInit(s32 n);
+void fgSwingLeaveInit(s32 n);
+void fgSwingLeave(s32 n);
+void fgSwingArrive(s32 n);
 void fgObjsFree(void);
 void menuRunState(MenuInput *arg0);
+void actContGame(void);
+void cheatStart(s32 arg0);
 void doMenu(void);
+s32 menuNavigate(MenuInput *input, State *state);
 
 extern s32 gMenuExitFade;
 extern s32 gMenuReady;

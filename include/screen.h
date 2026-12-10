@@ -278,8 +278,12 @@ struct ListC {
     /* 0x70 */ s32  count;
 }; /* 0x74 */
 
+void screenSprBuild(ScreenSpr *arg0);
 void screenSprListInit(void);
 void backdropListInit(void);
+void backdropLink(Backdrop *node);
+void screenSprUnlink(ScreenSpr *node);
+void screenSprLink(ScreenSpr *node);
 void sprListInit(void);
 void sprLink(Spr *node, Spr *after);
 void sprUnlink(Spr *node);
@@ -309,7 +313,9 @@ void debrisUpdate(ScreenDebris *p);
 void debrisFree(void);
 
 extern ListB gScreenSprs;
+extern Fog gFog;
 extern u8 gShowPadSprites;
+extern u8 D_801ED40C[8][4];
 
 /* The list of sprites (SprList, include/screen.h). Four files. */
 extern SprList gSprs;

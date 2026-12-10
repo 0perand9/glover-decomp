@@ -11,13 +11,16 @@
 #include "lzss.h"
 #include "main.h"
 #include "maths.h"
+#include "namescr.h"
 #include "nmetype.h"
 #include "objbank.h"
+#include "options.h"
 #include "platform.h"
 #include "records.h"
 #include "savegame.h"
 #include "sched.h"
 #include "screen.h"
+#include "slotsel.h"
 #include "sound.h"
 #include "texbank.h"
 #include "text.h"
@@ -209,7 +212,6 @@ static u32    gLogoTick;
 static s16    gLogoScreen;
 /* The menu cursor sprite. */
 extern ScreenSpr   gMenuCursor;
-extern Fog    gFog;
 /* osTvType. */
 extern Unk801F1B24 gPclTex[];
 /* The stick's repeat delay. */
@@ -224,16 +226,12 @@ int  abs(int x);
 void func_8011FF08(ScreenSpr *node);
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void sndSetMasterVolume(s32 arg0, s32 arg1);
-void backdropLink(Backdrop *node);
 s32  crcString(char *name);
 void modelFreeDeform(void *arg0);
 void lightSet(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
 void lightAdd(LightNode *n);
 void pclInit(void);
-void func_8010E558(void);
 static s32 menuNextStep(s32 *arg0);
-void killTitle(void);
-void cheatStart(s32 arg0);
 
 /* The head of this object's .rodata run (rcsid run 2, ROM 0x10A0..0x1220): the unreferenced "$Revision:"
  * pair every source file in this ROM emits, written as the two `#ident`
@@ -1073,48 +1071,18 @@ s32 menuNavigate(MenuInput *input, State *state) {
 /* THIS OBJECT'S .data, vram 0x801E5890..0x801E659C (ROM 0xE6890..0xE759C),
  * defined here in the ROM's order, below every function it names
  * (notes/code_8010E0D0_DATA.md). It starts behind asm/main.s's memory map
- * (gSnMemMap, 0x50 bytes); "@@8" debris at 0x801E659C ends it. The other
- * files' screen functions the state table names are declared here without a
- * prototype, as this codebase declares a function it calls through a
- * different signature (owner ruling 2026-12-01): each table slot is called
- * as (MenuInput *, State *). This file's own handlers in the table
- * (logoScreens, practiceStart, timeTrialStart) take those two arguments:
- * they were declared (void), and with the parameters they are
- * byte-identical (-O2, unused).
+ * (gSnMemMap, 0x50 bytes); "@@8" debris at 0x801E659C ends it. Every slot
+ * of the state table is called as a MenuHandler, (MenuInput *, State *),
+ * and the screens' handlers are declared so in their headers. Two are
+ * not: titleEnter (state 1, slot 0) genuinely takes and returns nothing,
+ * and its initialiser draws gcc's "incompatible pointer type" warning;
+ * the ROM cannot show whether the original cast it, so it is not cast
+ * here. cameo.c's setPresent (state 0, slot 1) is defined (void) and is
+ * declared here without a prototype, as this codebase declares a
+ * function it calls through a different signature (owner ruling
+ * 2026-12-01).
  * Pieces nothing references are marked UNKNOWN where they stand. */
-/* The one handler whose definition genuinely differs from the slot it sits
- * in: titleEnter (state 1, slot 0) returns nothing. Its initialiser draws
- * gcc's "incompatible pointer type" warning; the ROM cannot show whether the
- * original cast it, so it is not cast here. */
-void titleEnter();
-s32 initTitleWait();
-s32 titleStartSway();
-s32 titleUpdate();
-s32 titleExit();
-s32 slotSelInit();
-s32 slotSelUpdate();
-s32 slotSelDone();
-s32 optionsInit();
-s32 optionsStartSway();
-s32 optionsUpdate();
-s32 optionsExit();
-s32 recordsInit();
-s32 recordsUpdate();
-s32 recordsExit();
-s32 initNameScr();
-s32 nameScrUpdate();
-s32 nameScrExit();
-s32 creditsInit();
-s32 creditsUpdate();
-s32 creditsExit();
-s32 titleDemoStart();
-s32 contGameStart();
-s32 levelSelectStart();
-s32 difficultyInit();
-s32 difficultyUpdate();
-s32 difficultyExit();
 s32 setPresent();
-void slotSelCopyToggle();
 
 static f32 gMenuCursorScale = 1.0f;
 s32 gMenuExitFade = 1;

@@ -78,17 +78,9 @@ static u8       gDemoIndex;
 extern u8       D_801F1CD4[0x10];
 extern ScreenSpr     gMenuCursor;
 
-void func_8010E558(void);
-void menuFadeOpen(void);
-void fgSwingInit(s32 n);
-void killTitle(void);
-void fgSwingLeave(s32 n);
-void gameInitNew(void);
-void stNewLevel(s32 level);
 void setFlythru(void);
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void cheatThrow(s32 arg0, s32 arg1);
-s32  titleUpdate(MenuInput *arg0, State *arg1);
 
 void titleEnter(void) {
     textSetFont(0);
@@ -203,7 +195,7 @@ s32 titleExit(MenuInput *arg0, State *arg1) {
     return 1;
 }
 
-s32 titleStartSway(void *arg0, void *arg1) {
+s32 titleStartSway(MenuInput *arg0, State *arg1) {
     titleUpdate(arg0, arg1);
     gBannerSwayOff = 0;
     return 1;
@@ -288,10 +280,6 @@ static u8 gTitleTextB = 0xFF;
 static s32 gTitleIdleTimer = 600;
 static u8 gDemoIndex = 0;
 
-void menuFadeClose(void);
-void fgSwingLeaveInit(s32 n);
-void fgSwingArrive(s32 n);
-s32  menuNavigate(MenuInput *input, State *state);
 void menuCameraOrbitUpdate(void);
 void profDraw(void);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
@@ -470,7 +458,7 @@ s32 titleUpdate(MenuInput *arg0, State *arg1) {
 
 /* cse folds the save-table index to the 6 just stored, as in
  * src/game/menu.c's practiceStart. */
-s32 titleDemoStart(void) {
+s32 titleDemoStart(MenuInput *arg0, State *arg1) {
     stopDrawing("dkr");
     memFill(D_80092030, 0, 0x25800);
     memFill(D_800B7830, 0, 0x25800);

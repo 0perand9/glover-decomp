@@ -7,6 +7,7 @@
  */
 
 #include "types.h"
+#include "PR/sp.h"
 
 /* A queued line of text (text.c): what textPrint queues and
  * returns, a node of the circular list headed at gTextQueue (the first two
@@ -37,7 +38,10 @@ s16 textWidth(u8 *str, f32 scale, f32 arg2);
 void textQueueReap(void);
 void textQueueClear(void);
 void textQueueDraw(void);
+void textEncodeLarge(u8 *str);
 
+/* The sprite every string is laid out into and drawn as (screen.c). */
+extern Sprite gTextSprite;
 extern f32 gTextScale;
 
 #endif /* TEXT_H */

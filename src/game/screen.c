@@ -72,7 +72,6 @@ typedef struct Boss {
 extern ScreenDebris  gDebris[];
 extern Gfx  *gDisplayListHead;
 
-extern Sprite gTextSprite;
 extern u8  D_801EC7D9;
 extern f32 D_8028DCC8;
 extern u8 *gVtxHead;

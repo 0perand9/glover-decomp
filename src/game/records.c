@@ -115,21 +115,11 @@ extern u8          D_801F652B;
 extern ScreenSpr        gMenuCursor;
 
 extern s32 sprintf(void *buf, void *fmt, ...);
-void menuFadeClose(void);
-void func_8010E558(void);
-void menuFadeOpen(void);
-void fgSwingInit(s32 n);
-void fgSwingLeave(s32 n);
 void func_8011FF08(ScreenSpr *node);
-s32  recordsUpdate(MenuInput *arg0, State *arg1);
-void fgSwingLeaveInit(s32 n);
-void fgSwingArrive(s32 n);
 static void recordsDrawTimes(char *title, s32 first);
 f32  sinf(f32 x);
 s32  abs(s32 x);
 void menuCameraOrbitUpdate(void);
-s32  menuNavigate(MenuInput *input, State *state);
-void textEncodeLarge(u8 *str);
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 
@@ -195,7 +185,7 @@ void creditsPageDraw(void) {
     textSetFont(0);
 }
 
-s32 creditsInit(void) {
+s32 creditsInit(MenuInput *arg0, State *arg1) {
     gCreditsScroll = 0;
     gFrameInterval = 3;
     gTextScale = 1.0f;
@@ -237,7 +227,7 @@ s32 creditsUpdate(MenuInput *arg0, State *arg1) {
 
 /* Scrolls the D_801EAF00 records up the screen, gCreditsLineGap pixels apart,
  * drawing each one that is on screen as two lines of text. */
-s32 creditsExit(void) {
+s32 creditsExit(MenuInput *arg0, State *arg1) {
     s32 i;
     s32 y;
 

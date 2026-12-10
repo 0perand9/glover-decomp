@@ -36,6 +36,7 @@
 #include "menu.h"
 #include "messages.h"
 #include "objbank.h"
+#include "options.h"
 #include "platform.h"
 #include "records.h"
 #include "screen.h"
@@ -81,18 +82,8 @@ static ScreenSpr gSfxSlider[16];
 static ScreenSpr gOptionsHorn;
 
 void func_8011FF08(ScreenSpr *node);
-void fgSwingLeave(s32 n);
-void func_8010E558(void);
-void menuFadeOpen(void);
-void fgSwingInit(s32 n);
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-s32  optionsUpdate(MenuInput *arg0, State *arg1);
-void menuFadeClose(void);
-void fgSwingLeaveInit(s32 n);
-void fgSwingArrive(s32 n);
 void menuCameraOrbitUpdate(void);
-void pauseMenuUpdate(void);
-s32  menuNavigate(MenuInput *input, State *state);
 void sndStartSound(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 f32  sinf(f32 x);
@@ -271,7 +262,7 @@ s32 optionsUpdate(MenuInput *arg0, State *arg1) {
     return 0;
 }
 
-s32 optionsStartSway(void) {
+s32 optionsStartSway(MenuInput *arg0, State *arg1) {
     gBannerSwayOff = 0;
     return 1;
 }

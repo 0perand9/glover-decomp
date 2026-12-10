@@ -33,6 +33,7 @@
 #include "maths.h"
 #include "menu.h"
 #include "messages.h"
+#include "namescr.h"
 #include "objbank.h"
 #include "platform.h"
 #include "records.h"
@@ -109,29 +110,8 @@ static u32 gNameCols;
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
-void func_8010E558(void);
-void menuFadeOpen(void);
-void fgSwingInit(s32 n);
-void killTitle(void);
-void actContGame(void);
-void cheatStart(s32 arg0);
-void fgSwingLeave(s32 arg0);
-void menuFadeClose(void);
-void fgSwingLeaveInit(s32 n);
-void fgSwingArrive(s32 n);
-s32  menuNavigate(MenuInput *input, State *state);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
-s32  difficultyUpdate(MenuInput *arg0, State *arg1);
-s32  nameScrUpdate(MenuInput *arg0, State *arg1);
-void pauseMenuUpdate(void);
 s32  abs(s32 x);
-/* nameScrExit passes it its own two arguments ($a0/$a1 reloaded from
- * $s0/$s1 before the jal). It was declared without a prototype while its
- * definition said (void) (owner ruling 2026-12-01); it is a state handler,
- * slot 3 of the front end's state 12, and its definition now takes the two
- * arguments every handler is called with, byte-identical, so the call has a
- * prototype. */
-s32  timeTrialStart(MenuInput *arg0, State *arg1);
 
 s32 initNameScr(MenuInput *arg0, State *arg1) {
     gMenuActive = 1;
@@ -528,7 +508,7 @@ s32 nameScrExit(MenuInput *arg0, State *arg1) {
 
 /* As timeTrialStart (menu.c), clearing D_801EC7A7 first and going
  * on through actContGame. */
-s32 contGameStart(void) {
+s32 contGameStart(MenuInput *arg0, State *arg1) {
     if (gMenuFadeDone == 0) {
         func_8010E558();
         return 0;
@@ -545,7 +525,7 @@ s32 contGameStart(void) {
 }
 
 /* As timeTrialStart (menu.c), into game mode 2. */
-s32 levelSelectStart(void) {
+s32 levelSelectStart(MenuInput *arg0, State *arg1) {
     if (gMenuFadeDone == 0) {
         func_8010E558();
         return 0;

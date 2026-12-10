@@ -70,7 +70,6 @@ static s32 D_801E65AC = 0;
 s32 gMenuActive = 1;
 static s32 gSlotRowY = 35;
 static s32 gSlotStickDelay = 8;
-extern u8       D_801EC7A7;
 /* The object's .bss, 0x801F65A8..0x801F6866 (notes/code_80110520_DATA.md):
  * the six slot sprites and two scalars. */
 static ScreenSpr gSlotSprites[6];
@@ -86,20 +85,11 @@ extern ScreenSpr     gMenuCursor;
 int  abs(int x);
 s32  sprintf(char *s, const char *fmt, ...);
 f32  sinf(f32 x);
-void menuFadeClose(void);
-void func_8010E558(void);
-void menuFadeOpen(void);
-void fgSwingInit(s32 n);
-void fgSwingLeaveInit(s32 n);
-void fgSwingArrive(s32 n);
-s32  menuNavigate(MenuInput *input, State *state);
 static s32 saveSlotIsEmpty(s32 slot);
 void menuCameraOrbitUpdate(void);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-void fgSwingLeave(s32 n);
 void func_8011FF08(ScreenSpr *node);
-s32  slotSelUpdate(MenuInput *arg0, State *arg1);
 
 /* Starts or ends a slot copy: the first press remembers the slot under the
  * cursor as the source, the second asks to overwrite if the cursor has moved.
