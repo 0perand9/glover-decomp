@@ -271,7 +271,7 @@ void levelCodeUpdate(void) {
     if (gClock == -1) {
         return;
     }
-    if (gGameState[0].exitFlags & 1) {
+    if (gGameState[0].exitFlags & EXIT_FLAG_PENDING) {
         return;
     }
     if (gWorldFrozen == 0 && gModeFrames % sClockFrames == 0 && gModeFrames != 0 && gExitWalkTimer == 0 && gWarpTimer == 0 && gClock > 0) {
@@ -354,7 +354,7 @@ static void piratesBossUpdate(void) {
         if (gNmes[0].ai.unk188++ < 60) {
             vec3Normalize((Vec3f *)&sPiratesSpinAxis);
             o->spin->limit = 3.1415927f;
-            o->act.flags |= 0x4000;
+            o->act.flags |= ACTOR_FLAG_SPIN;
             axisAngleToQuat(&o->act.spin, &sPiratesSpinAxis);
         } else {
             o->act.spin.w = 0.0f;
@@ -418,7 +418,7 @@ static void carnivalBossUpdate(void) {
         sCarnivalBlastTimer = 0;
         sCarnivalWeightFollow = 0;
         sCarnivalFinalSpin = 0;
-        sBossProp.flags |= 4;
+        sBossProp.flags |= ACTOR_FLAG_NO_PLANES;
         actorLoadModel(&sBossProp, "klospie.ndo", 0.0f, 600.0f, 0.0f, 0x11);
         sBossProp.scale.x = 0.05f;
         sBossProp.scale.y = 0.05f;
@@ -428,7 +428,7 @@ static void carnivalBossUpdate(void) {
         gBossWeapon.scale.x = 0.05f;
         gBossWeapon.scale.y = 0.05f;
         gBossWeapon.scale.z = 0.05f;
-        gBossWeapon.flags |= 4;
+        gBossWeapon.flags |= ACTOR_FLAG_NO_PLANES;
         actorLink(&gBossWeapon);
         gBossWeapon.beh->sphereRadius = 20.0f;
         gBossWeapon.beh->damping = 0.9f;
@@ -464,7 +464,7 @@ static void carnivalBossUpdate(void) {
         gCamera.unk150 = atan2Table(gPlayerActor.pos.x, gPlayerActor.pos.z);
         gCamera.unk154 = 1.3f;
     }
-    if (o->ai.instr.op == 7 && o->ai.instr.unk1C.i == 0 && a->anim->seg == 0xF) {
+    if (o->ai.instr.op == NME_OP_PLAY_ANIM && o->ai.instr.unk1C.i == 0 && a->anim->seg == 0xF) {
         actorAccelForward(a, a->beh->accel, a->beh->moveSpeed);
     }
     if (a->anim->seg == 0) {
@@ -474,7 +474,7 @@ static void carnivalBossUpdate(void) {
             sBossProp.pos.y = -200.0f;
         }
         if (a->anim->frame >= 51.0f && a->anim->frame < a->anim->speed + 51.0f) {
-            c = bulletFire(&o->actor, 0x10, 0);
+            c = bulletFire(&o->actor, BULLET_KLOSPIE, 0);
             c->act.spin.xyz.x = 1.0f;
             c->act.spin.xyz.y = 0.0f;
             c->act.spin.xyz.z = 0.0f;
@@ -553,7 +553,7 @@ static void carnivalBossUpdate(void) {
                 dir.z = gBossWeapon.pos.z - a->pos.z;
                 gBossWeapon.rot.y = gBossWeapon.targetRot.y = atan2Table(dir.x, dir.z);
                 gBossWeapon.rot.x = 6.05f;
-                gBossWeapon.flags &= ~1;
+                gBossWeapon.flags &= ~ACTOR_FLAG_GRAVITY;
                 gBossWeapon.beh->spinDamping = 0.0f;
                 break;
             case 1:
@@ -565,7 +565,7 @@ static void carnivalBossUpdate(void) {
                 gBossWeapon.beh->sphereRadius = 90.0f;
                 gBossWeapon.damping = 1.0f;
                 gBossWeapon.beh->damping = 1.0f;
-                gBossWeapon.flags |= 1;
+                gBossWeapon.flags |= ACTOR_FLAG_GRAVITY;
                 break;
             }
         }
@@ -576,7 +576,7 @@ static void carnivalBossUpdate(void) {
         }
         if (vec3Dist(&gBossWeapon.col->spheres[1].unk00, &a->pos) < 50.0f) {
             animPlay(a, 4, 0, 0, 0.0f);
-            pclBurst(&a->pos, 5, 0x13);
+            pclBurst(&a->pos, 5, PCL_STAR);
             o->ai.pause = -1;
             o->ai.step = 0xD;
             o->ai.stepLeft = 1;
@@ -624,20 +624,20 @@ static void carnivalBossUpdate(void) {
                 nmeKill(o);
                 musicPlay(gGameState[0].world * 4 + 0x20 + randInt(2));
                 platFindNext(&gPlatList.sentinel, 10)->spin->damping = 0.97f;
-                platFind(5)->flags &= ~4;
+                platFind(5)->flags &= ~PLAT_FLAG_INTANGIBLE;
             } else {
-                platFind(5)->flags |= 4;
+                platFind(5)->flags |= PLAT_FLAG_INTANGIBLE;
             }
             if (gBossWeapon.vel.y < -5.0f) {
                 gBossWeapon.pos.y -= gBossWeapon.vel.y;
                 gBossWeapon.vel.y = -gBossWeapon.vel.y * 0.3;
             } else {
                 gBossWeapon.vel.x = gBossWeapon.vel.y = gBossWeapon.vel.z = 0.0f;
-                gBossWeapon.flags &= ~1;
+                gBossWeapon.flags &= ~ACTOR_FLAG_GRAVITY;
                 gBossWeapon.pos.y = 70.0f;
             }
         } else {
-            platFind(5)->flags |= 4;
+            platFind(5)->flags |= PLAT_FLAG_INTANGIBLE;
         }
         if (gBossWeapon.beh->sphereRadius == 90.0f && gBossWeapon.vel.y == -15.0) {
             gBossWeapon.pos.y -= 3.0f;
@@ -661,7 +661,7 @@ static void carnivalBossUpdate(void) {
             vec3RotateY(&gBossWeapon.vel, &gBossWeapon.vel, 3.1415927f);
             sCarnivalBlastTimer = 0x50;
             gBossWeapon.vel.y = 13.0f;
-            gBossWeapon.flags |= 0x19;
+            gBossWeapon.flags |= ACTOR_FLAG_GRAVITY | ACTOR_FLAG_HIT_ACTORS | ACTOR_FLAG_HIT_WORLD;
             gBossWeapon.rotVel[0] = 0.1f;
             gBossWeapon.rotVel[1] = 0.2f;
             sfxPlayAt(0xA9, &gBossWeapon.pos, 0x96, 0x80);
@@ -689,7 +689,7 @@ static void carnivalBossUpdate(void) {
                 o->ai.pause = -1;
                 o->ai.step = 0;
                 o->ai.stepLeft = 1;
-                gBossWeapon.flags &= ~0x19;
+                gBossWeapon.flags &= ~(ACTOR_FLAG_GRAVITY | ACTOR_FLAG_HIT_ACTORS | ACTOR_FLAG_HIT_WORLD);
                 gBossWeapon.pos.y = 500.0f;
                 o->actor.stats->health--;
                 o->actor.stats->unk30 = 0x14;
@@ -718,7 +718,7 @@ static void carnivalBossUpdate(void) {
             p->spin->damping = 0.99f;
         }
     }
-    if (a->unk22 == 1 && ai->instr.op == 7 && ai->stepTime == 1 && ai->instr.unk1C.i == 5) {
+    if (a->unk22 == 1 && ai->instr.op == NME_OP_PLAY_ANIM && ai->stepTime == 1 && ai->instr.unk1C.i == 5) {
         sfxPlayAt(0x1C, &a->pos, 0x82, 0x80);
     }
     if (a->anim->seg == 0xF && a->unk22 != 2) {
@@ -773,7 +773,7 @@ static void fearBossUpdate(void) {
             }
         }
         ambSndAdd(0x3F, 0x32, 0x80);
-        sBossProp.flags |= 4;
+        sBossProp.flags |= ACTOR_FLAG_NO_PLANES;
         actorLoadModel(&sBossProp, "elecplat.ndo", 0.0f, -900.0f, 0.0f, 0x15);
         animPlay(&sBossProp, 0, 1, 0, 1.4f);
         sFearPlateTimer = 0;
@@ -847,7 +847,7 @@ static void fearBossUpdate(void) {
     if (gNmes[0].ai.attackTime != 0) {
         gNmes[0].ai.returnStep = 4;
     }
-    if (a->anim->seg == 4 && gNmes[0].ai.effectTime[0] == 0) {
+    if (a->anim->seg == 4 && gNmes[0].ai.effectTime[NME_EFFECT_STUN] == 0) {
         if (sFearChargeSfx == 0 && randInt(20) == 0) {
             sFearChargeSfx = sfxPlayAt(0x3E, &a->pos, 0x82, 0x80);
         }
@@ -892,13 +892,13 @@ static void fearBossUpdate(void) {
         sFearChargeSfx = 0;
         sFearThunderDone = 0;
     }
-    if (gNmes[0].ai.instr.op == 9) {
+    if (gNmes[0].ai.instr.op == NME_OP_FOLLOW_PLAYER) {
         if (gNmes[0].ai.attackTime != 0) {
-            gNmes[0].ai.instr.op = 1;
+            gNmes[0].ai.instr.op = NME_OP_MOVE_TO_XZ;
             gNmes[0].ai.instr.unk04.v = sFearPlate->act.pos;
         }
-        if (gNmes[0].ai.instr.op == 9 && gNmes[0].ai.attackTime == 0) {
-            gNmes[0].ai.instr.op = 1;
+        if (gNmes[0].ai.instr.op == NME_OP_FOLLOW_PLAYER && gNmes[0].ai.attackTime == 0) {
+            gNmes[0].ai.instr.op = NME_OP_MOVE_TO_XZ;
             best = 10000.0f;
             for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
                 if (p->id >= 1 && p->id <= 8) {
@@ -912,7 +912,7 @@ static void fearBossUpdate(void) {
             gNmes[0].ai.instr.unk04.v = sFearPlate->act.pos;
         }
     }
-    if (gNmes[0].ai.instr.op == 1 && gNmes[0].ai.attackTime == 0 && a->col->plats[2] != NULL) {
+    if (gNmes[0].ai.instr.op == NME_OP_MOVE_TO_XZ && gNmes[0].ai.attackTime == 0 && a->col->plats[2] != NULL) {
         nmeSetStep(gNmes, 6, 0);
         nmeExecInstruction(gNmes);
     }
@@ -921,7 +921,7 @@ static void fearBossUpdate(void) {
         if (sFearPlateTimer == 0) {
             for (i = 1; i < 9; i++) {
                 sFearPlate = platFindNext(&gPlatList.sentinel, i);
-                sFearPlate->flags &= ~0x4000;
+                sFearPlate->flags &= ~PLAT_FLAG_HARMFUL;
                 sBossProp.pos.x = 0.0f;
                 sBossProp.pos.y = -900.0f;
                 sBossProp.pos.z = 0.0f;
@@ -929,13 +929,13 @@ static void fearBossUpdate(void) {
             sfxSlotStop(&o->sfx[0]);
         }
     }
-    if (gPlayer.unk4D0 != NULL && (gPlayer.unk4D0->flags & 0x4000)) {
+    if (gPlayer.unk4D0 != NULL && (gPlayer.unk4D0->flags & PLAT_FLAG_HARMFUL)) {
         playerDamage(1, 1);
     }
-    if (gNmes[0].ai.instr.op == 4 && gNmes[0].ai.stepTime == 1) {
+    if (gNmes[0].ai.instr.op == NME_OP_ANIM_DUST && gNmes[0].ai.stepTime == 1) {
         sfxPlayAt(0x42, &a->pos, 0x78, 0x80);
     }
-    if (a->anim->seg == 0 && o->ai.effectTime[0] == 0) {
+    if (a->anim->seg == 0 && o->ai.effectTime[NME_EFFECT_STUN] == 0) {
         ribbonQueue(&gFearHands[0]->pos, &gFearHands[1]->pos, 0x96, 0xB4, 0xFA, 8, 1, 2, 1.0f, 1.0f);
         if ((gModeFrames & 1) && sFearPlateTimer == 0 && vecXZDist(&sFearPlate->act.pos, &gNmes[0].actor.pos) < 150.0f) {
             if (o->sfx[0].handle == 0) {
@@ -944,7 +944,7 @@ static void fearBossUpdate(void) {
             sBossProp.pos = sFearPlate->act.pos;
             sBossProp.orient = sFearPlate->act.orient;
             sFearPlateTimer = 0x140;
-            sFearPlate->flags |= 0x4000;
+            sFearPlate->flags |= PLAT_FLAG_HARMFUL;
         }
     }
     if (a->anim->seg == 4 || a->anim->seg == 9 || a->anim->seg == 12 || a->anim->seg == 0) {
@@ -958,7 +958,7 @@ static void fearBossUpdate(void) {
                 sfxPlayAt(0x37, &a->pos, 0x3C, 0x80);
             }
         }
-        a->flags |= 0x100000;
+        a->flags |= ACTOR_FLAG_BURSTS_BALL;
         a->col->spheres[2].unk1C = 35.0f;
         a->col->spheres[3].unk1C = 35.0f;
         if (gBall.col->plats[0] == NULL) {
@@ -989,7 +989,7 @@ static void fearBossUpdate(void) {
             }
         }
     } else {
-        a->flags &= ~0x100000;
+        a->flags &= ~ACTOR_FLAG_BURSTS_BALL;
         a->col->spheres[2].unk1C = 17.0f;
         a->col->spheres[3].unk1C = 17.0f;
     }
@@ -1050,10 +1050,10 @@ static void fearBossUpdate(void) {
             gNmes[0].actor.vel.x = gNmes[0].actor.vel.y = gNmes[0].actor.vel.z = 0.0f;
             gNmes[0].actor.anim->loop = 0;
             animPlay(&gNmes[0].actor, 2, 0, 1, 0.0f);
-            gNmes[0].actor.flags &= ~0x19;
-            gNmes[0].actor.col->spheres[1].flags |= 4;
-            gNmes[0].actor.col->spheres[2].flags |= 8;
-            gNmes[0].actor.col->spheres[3].flags |= 8;
+            gNmes[0].actor.flags &= ~(ACTOR_FLAG_GRAVITY | ACTOR_FLAG_HIT_ACTORS | ACTOR_FLAG_HIT_WORLD);
+            gNmes[0].actor.col->spheres[1].flags |= HIT_IGNORE_WORLD;
+            gNmes[0].actor.col->spheres[2].flags |= HIT_SOFT;
+            gNmes[0].actor.col->spheres[3].flags |= HIT_SOFT;
             sfxPlayAt(0x43, &gPlayerActor.pos, 0xC8, 0x80);
             platFindNext(&gPlatList.sentinel, 0x1E)->path->wait = 1;
         }
@@ -1210,7 +1210,7 @@ static void prehistBossUpdate(void) {
     box.size.x = 690.0f;
     box.size.y = 480.0f;
     box.size.z = 920.0f;
-    if (boxContains(&box, &gPlayerActor.pos) && gControlMode != 0) {
+    if (boxContains(&box, &gPlayerActor.pos) && gControlMode != CONTROL_MODE_LOOK) {
         gCamEye.pos.x = -250.0f;
         gCamEye.pos.y = 260.0f;
         gCamEye.pos.z = -309.0f;
@@ -1239,10 +1239,10 @@ static void prehistBossUpdate(void) {
             o->ai.cooldown = 400;
             nmeSetStep(o, o->ai.step, 0);
         }
-        if (o->actor.flags & 0x4000000) {
+        if (o->actor.flags & ACTOR_FLAG_TOUCHED_BALL) {
             if (o->actor.anim->seg != 12 && o->actor.anim->seg != 3 && VEC_LEN_XZ(&gBall.vel) > 3.0f && gBall.col->spheres[0].unk18 > 9.0) {
                 sfxPlayAt(0x75, &o->actor.pos, 0x64, 0x46);
-                o->ai.instr.op = 4;
+                o->ai.instr.op = NME_OP_ANIM_DUST;
                 animPlay(&o->actor, 0xC, 0, 0, 0.0f);
                 animPlay(&o->actor, 3, 0, 1, 0.0f);
                 animPlay(&o->actor, 5, 0, 1, 0.0f);
@@ -1268,7 +1268,7 @@ static void prehistBossUpdate(void) {
             VSUB(&toBoss, &o->actor.pos, &gPlayerActor.pos);
             o->actor.targetRot.y = atan2Table(toBoss.x, toBoss.z) + 3.141592654;
             if (o->actor.anim->frame > 83.0f && o->actor.anim->frame < 90.0f && gModeFrames % 5 == 0) {
-                c = bulletFire(&o->actor, 0x17, 0);
+                c = bulletFire(&o->actor, BULLET_FIREBALL, 0);
                 c->act.scale.x = 0.5f;
                 c->act.scale.y = 0.5f;
                 c->act.scale.z = 0.5f;
@@ -1280,7 +1280,7 @@ static void prehistBossUpdate(void) {
         }
         if (o->actor.stats->health == 0 && o->actor.anim->ended != 0) {
             o->ai.pause = 200;
-            o->actor.col->spheres[0].flags |= 3;
+            o->actor.col->spheres[0].flags |= HIT_IGNORE_PLAYER | HIT_IGNORE_BALL;
             for (i = 0; i < 2; i++) {
                 if (randInt(2) != 0) {
                     c = bulletNew(0x11);
@@ -1374,7 +1374,7 @@ static void spaceBoss2Update(void) {
     if (gModeFrames == 0) {
         sSpacePanelIn = 0;
         sSpaceFireTimer = 0;
-        gCamEye.flags &= ~0x10;
+        gCamEye.flags &= ~ACTOR_FLAG_HIT_WORLD;
         sSpaceEyeOffset.x = 0.0f;
         sSpaceEyeOffset.y = 150.0f;
         sSpaceEyeOffset.z = -50.0f;
@@ -1385,7 +1385,7 @@ static void spaceBoss2Update(void) {
         sSpaceSightTarget = 0;
         for (i = 1; i < 6; i++) {
             if (i != 3) {
-                platFind(i)->act.flags |= 0x4000;
+                platFind(i)->act.flags |= ACTOR_FLAG_SPIN;
             }
         }
         fgObjCreate("panelback.ndo", 0.0f, 0.0f, 300.0f, 0.0f, 3.1415927f, 0.0f, 1.0f, 1.0f, 1.0f, 0);
@@ -1446,7 +1446,7 @@ static void spaceBoss2Update(void) {
             camFixedShot(gCamEye.pos.x, gCamEye.pos.y, gCamEye.pos.z, &sSpaceLookAt, &gVec3Zero, 10, 0);
             camFaceLookAt();
         }
-        if (gPads[gPadPort].down[2] != 0) {
+        if (gPads[gPadPort].down[PAD_Z] != 0) {
             gSpaceShield = 1;
             sSpaceSightTarget = 0;
         } else {
@@ -1488,9 +1488,9 @@ static void spaceBoss2Update(void) {
                 gFgObjs[0]->alpha = gFgObjs[0]->alpha * 5 / 6;
             }
         }
-        if (gSpaceShield == 0 && D_801F19B8 < 8 && sSpaceFireTimer == 0 && gPads[gPadPort].pressed[0] != 0) {
+        if (gSpaceShield == 0 && D_801F19B8 < 8 && sSpaceFireTimer == 0 && gPads[gPadPort].pressed[PAD_A] != 0) {
             sSpaceFireTimer = sSpaceFireDelay;
-            bulletFire(&gPlayerActor, 0x19, 0);
+            bulletFire(&gPlayerActor, BULLET_GBALL2, 0);
         }
     } else {
         gPlayerStats[PSTAT_HURT_FRAMES] = 3;
@@ -1558,7 +1558,7 @@ static void flythru2Update(void) {
     if (gNmes[0].actor.shadow->groundDist > 40.0f) {
         gNmes[0].actor.vel.y -= 0.2;
     }
-    if (*gCreditsList[gCreditsLine].name == ' ' || (gPad0Present != 0 && !(gGameState[0].exitFlags & 1) && gGameState[0].starFade == 0 && gGameState[0].fade == 0 && (padABStartPressed(gPadPort) != 0 || (gContPads[gPadPort].button & 0x8000) || (gContPads[gPadPort].button & 0x4000)))) {
+    if (*gCreditsList[gCreditsLine].name == ' ' || (gPad0Present != 0 && !(gGameState[0].exitFlags & EXIT_FLAG_PENDING) && gGameState[0].starFade == 0 && gGameState[0].fade == 0 && (padABStartPressed(gPadPort) != 0 || (gContPads[gPadPort].button & A_BUTTON) || (gContPads[gPadPort].button & B_BUTTON)))) {
         D_801EE8E4.x /= 2.0f;
         D_801EE8E4.z /= 2.0f;
         levelExitRequest(EXIT_QUIT, 1, 1);
