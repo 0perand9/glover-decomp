@@ -67,10 +67,10 @@ void titleEnter(void) {
     textSetFont(0);
     D_801EC7F0 = 0;
     sprListInit();
-    if (D_801F9208.unk24 == NULL) {
+    if (D_801F9208.tiles == NULL) {
         func_8014A50C(&D_801F9208, "glob01.bmp", 0x69, 0x3C, 0, 1);
-        D_801F9208.unk70 = D_801F1CD4;
-        D_801F9208.unk6C = 0;
+        D_801F9208.frames = D_801F1CD4;
+        D_801F9208.belowText = 0;
     }
     gMenuActive = 1;
     gTextScale = 1.0f;
@@ -169,8 +169,8 @@ s32 titleExit(MenuInput *arg0, State *arg1) {
     }
     fgObjsFree();
     gMenuActive = 1;
-    if (arg1->items[arg1->cur].unk0C != NULL && D_801F6C88 != 0) {
-        arg1->items[arg1->cur].unk0C();
+    if (arg1->items[arg1->cur].onLeave != NULL && D_801F6C88 != 0) {
+        arg1->items[arg1->cur].onLeave();
         return 0;
     }
     return 1;
@@ -298,8 +298,8 @@ s32 titleUpdate(MenuInput *arg0, State *arg1) {
         gTitleIdleTimer = 600;
     }
     for (i = 0; i < 6; i++) {
-        if (D_801F69D0[i].unk0C < 44.0f) {
-            D_801F69D0[i].unk0C += 2.0f;
+        if (D_801F69D0[i].x < 44.0f) {
+            D_801F69D0[i].x += 2.0f;
         }
     }
     for (i = 0; i < 4; i++) {
@@ -410,10 +410,10 @@ s32 titleUpdate(MenuInput *arg0, State *arg1) {
     if (gMenuFadeDone != 0) {
         menuNavigate(arg0, arg1);
     } else {
-        gMenuCursorX = (f32)arg1->items[arg1->cur].unk04 + gMenuCursorXOff;
-        gMenuCursorY = arg1->items[arg1->cur].unk08;
-        D_801F9208.unk0C -= (D_801F9208.unk0C - (f32)gMenuCursorX) / 3.0f;
-        D_801F9208.unk10 -= (D_801F9208.unk10 - (f32)gMenuCursorY) / 3.0f;
+        gMenuCursorX = (f32)arg1->items[arg1->cur].x + gMenuCursorXOff;
+        gMenuCursorY = arg1->items[arg1->cur].y;
+        D_801F9208.x -= (D_801F9208.x - (f32)gMenuCursorX) / 3.0f;
+        D_801F9208.y -= (D_801F9208.y - (f32)gMenuCursorY) / 3.0f;
     }
     if (arg1->cur == 0 && !(D_80297BEC & 0x800000)) {
         arg1->cur = 1;

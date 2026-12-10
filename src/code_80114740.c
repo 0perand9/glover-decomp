@@ -159,9 +159,9 @@ void creditsPageDraw(void) {
         D_801F6CB0++;
         D_801F6CB4 = -300.0f;
         D_801F6CB8 = 300.0f;
-        if (D_801EAF00[D_801F6CB0].unk00[0] == 0) {
+        if (D_801EAF00[D_801F6CB0].name[0] == 0) {
             D_801F6CA0 = D_801F6CB0;
-            if (D_801EAF00[D_801F6CB0].unk04[0] != 0) {
+            if (D_801EAF00[D_801F6CB0].heading[0] != 0) {
                 D_801F6CB0++;
             }
         }
@@ -182,12 +182,12 @@ void creditsPageDraw(void) {
     alpha = (255.0f - ABS(D_801F6CB4) < 0) ? 0 : 255.0f - ABS(D_801F6CB4);
     alpha2 = (255.0f - ABS(D_801F6CB4 * 2) < 0) ? 0 : 255.0f - ABS(D_801F6CB4 * 2);
     textSetFont(1);
-    if ((D_801F6CA0 == D_801F6CB0 - 1 && D_801F6C9C < 51) || (D_801EAF00[D_801F6CB0 + 1].unk00[0] == 0 && D_801F6C9C > 50)) {
-        textPrint((s32)D_801F6CB4 + 160, 180, 0xFF, 0xFF, 0, alpha, 1.0f, 1.0f, 1, D_801EAF00[D_801F6CA0].unk04, 1);
+    if ((D_801F6CA0 == D_801F6CB0 - 1 && D_801F6C9C < 51) || (D_801EAF00[D_801F6CB0 + 1].name[0] == 0 && D_801F6C9C > 50)) {
+        textPrint((s32)D_801F6CB4 + 160, 180, 0xFF, 0xFF, 0, alpha, 1.0f, 1.0f, 1, D_801EAF00[D_801F6CA0].heading, 1);
     } else {
-        textPrint(160, 180, 0xFF, 0xFF, 0, 0xFF, 1.0f, 1.0f, 1, D_801EAF00[D_801F6CA0].unk04, 1);
+        textPrint(160, 180, 0xFF, 0xFF, 0, 0xFF, 1.0f, 1.0f, 1, D_801EAF00[D_801F6CA0].heading, 1);
     }
-    textPrint(160, (s32)D_801F6CB8 / 3 + 200, 0xFF, 0xFF, 0xFF, alpha2, 1.0f, 1.0f, 1, D_801EAF00[D_801F6CB0].unk00, 1);
+    textPrint(160, (s32)D_801F6CB8 / 3 + 200, 0xFF, 0xFF, 0xFF, alpha2, 1.0f, 1.0f, 1, D_801EAF00[D_801F6CB0].name, 1);
     textSetFont(0);
 }
 
@@ -206,14 +206,14 @@ s32 creditsUpdate(MenuInput *arg0, State *arg1) {
     s32 i;
     s32 y;
 
-    D_801F9208.unk0C -= (D_801F9208.unk0C + 32.0f) / 4.0f;
+    D_801F9208.x -= (D_801F9208.x + 32.0f) / 4.0f;
     gCreditsScroll++;
-    for (i = 0; D_801EAF00[i].unk04[0] != ' ' || D_801EAF00[i].unk04[1] != ' ' || D_801EAF00[i].unk04[2] != ' '; i++) {
+    for (i = 0; D_801EAF00[i].heading[0] != ' ' || D_801EAF00[i].heading[1] != ' ' || D_801EAF00[i].heading[2] != ' '; i++) {
         y = i * gCreditsLineGap - gCreditsScroll + 260;
         if (y > -20 && y < 260) {
-            textPrint(0x37, y, 0xFF, 0xFF, 0xFF, D_801F652B, 1.0f, 1.0f, 1, D_801EAF00[i].unk00, 0);
-            textPrint(0x24, y, 0xFF, 0x9B, 0x9B, D_801F652B, 1.0f, 1.0f, 1, D_801EAF00[i].unk04, 0);
-        } else if (y < -19 && i > 0 && D_801EAF00[i + 1].unk04[0] == ' ' && D_801EAF00[i + 1].unk04[1] == ' ' && D_801EAF00[i + 1].unk04[2] == ' ') {
+            textPrint(0x37, y, 0xFF, 0xFF, 0xFF, D_801F652B, 1.0f, 1.0f, 1, D_801EAF00[i].name, 0);
+            textPrint(0x24, y, 0xFF, 0x9B, 0x9B, D_801F652B, 1.0f, 1.0f, 1, D_801EAF00[i].heading, 0);
+        } else if (y < -19 && i > 0 && D_801EAF00[i + 1].heading[0] == ' ' && D_801EAF00[i + 1].heading[1] == ' ' && D_801EAF00[i + 1].heading[2] == ' ') {
             gMenuNextState = 1;
             menuFadeClose();
             return 1;
@@ -240,11 +240,11 @@ s32 creditsExit(void) {
     gCreditsScroll++;
     if (gMenuFadeDone == 0) {
         func_8010E558();
-        for (i = 0; D_801EAF00[i].unk04[0] != ' ' || D_801EAF00[i].unk04[1] != ' ' || D_801EAF00[i].unk04[2] != ' '; i++) {
+        for (i = 0; D_801EAF00[i].heading[0] != ' ' || D_801EAF00[i].heading[1] != ' ' || D_801EAF00[i].heading[2] != ' '; i++) {
             y = i * gCreditsLineGap - gCreditsScroll + 260;
             if (y > -20 && y < 260) {
-                textPrint(0x37, y, 0xFF, 0xFF, 0xFF, D_801F652B, 1.0f, 1.0f, 1, D_801EAF00[i].unk00, 0);
-                textPrint(0x24, y, 0xFF, 0x9B, 0x9B, D_801F652B, 1.0f, 1.0f, 1, D_801EAF00[i].unk04, 0);
+                textPrint(0x37, y, 0xFF, 0xFF, 0xFF, D_801F652B, 1.0f, 1.0f, 1, D_801EAF00[i].name, 0);
+                textPrint(0x24, y, 0xFF, 0x9B, 0x9B, D_801F652B, 1.0f, 1.0f, 1, D_801EAF00[i].heading, 0);
             }
         }
         return 0;
@@ -285,7 +285,7 @@ s32 recordsInit(MenuInput *arg0, State *arg1) {
     fgObjCreate("titleboxbf.ndo", 0.0f, -48.0f, 400.0f, 0.1f, 0.0f, 3.14f, 1.6f, 3.5f, 1.0f, 100);
     func_8014A50C(&gRecordsArrows[0], "arrow.bmp", 0xCD, 0xD2, 4, 1);
     func_8014A50C(&gRecordsArrows[1], "arrowrev.bmp", 0x7D, 0xD2, 4, 1);
-    gRecordsArrows[1].unk23 = 0;
+    gRecordsArrows[1].a = 0;
     D_801E6690 = 0;
     gRecordsPage = -1;
     gRecordsNextPage = -1;
@@ -363,7 +363,7 @@ void recordsDrawTimes(char *title, s32 first) {
  *  - the arrows' frames: the first arrow's eased size is updated BEFORE its
  *    position is set, and the second's after. cse bases every address of
  *    one object on the first it meets in the block, and the ROM holds
- *    &gRecordsArrows[0].unk1C in a register (0x80116520) but reaches
+ *    &gRecordsArrows[0].scaleY in a register (0x80116520) but reaches
  *    gRecordsArrows[1]'s by absolute address. `gRecordsSlideSpeed -= 1.0f` stands
  *    between them: of the thirty orders that keep those two facts, only
  *    this one gives the ROM's three float registers ($f14, $f12, $f10).
@@ -389,10 +389,10 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1) {
     textSetFont(1);
     textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].unk56], 1);
     textSetFont(0);
-    gRecordsArrows[0].unk18 = 0x400;
-    gRecordsArrows[0].unk1C = 0x400;
-    gRecordsArrows[1].unk18 = 0x400;
-    gRecordsArrows[1].unk1C = 0x400;
+    gRecordsArrows[0].scaleX = 0x400;
+    gRecordsArrows[0].scaleY = 0x400;
+    gRecordsArrows[1].scaleX = 0x400;
+    gRecordsArrows[1].scaleY = 0x400;
     if (gRecordsPage == -1) {
         D_801F6CC0 = 0;
     } else {
@@ -416,8 +416,8 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1) {
     D_801F6DB0++;
     D_801E6630 = 1024.0f;
     D_801E6634 = 1024.0f;
-    gRecordsArrows[1].unk23 -= (gRecordsArrows[1].unk23 - D_801F6CC0) / 6;
-    gRecordsArrows[0].unk23 -= (gRecordsArrows[0].unk23 - D_801F6CC4) / 6;
+    gRecordsArrows[1].a -= (gRecordsArrows[1].a - D_801F6CC0) / 6;
+    gRecordsArrows[0].a -= (gRecordsArrows[0].a - D_801F6CC4) / 6;
     fgSwingArrive(2);
     gFgObjs[0]->unk34.x = 0.0f;
     gFgObjs[1]->unk34.x = 0.0f;
@@ -451,7 +451,7 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1) {
         if (abs(D_801FAA90[D_80202218].stickX) > 20) {
             if (D_801FAA90[D_80202218].stickX > 0) {
                 if (gRecordsPage < 5) {
-                    D_801F9208.unk0C = 210.0f;
+                    D_801F9208.x = 210.0f;
                     D_801E6630 = 600.0f;
                     if (gRecordsStickDelay == 0) {
                         gRecordsNextPage = gRecordsPage + 1;
@@ -464,7 +464,7 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1) {
                     }
                 }
             } else if (gRecordsPage >= 0) {
-                D_801F9208.unk0C = 110.0f;
+                D_801F9208.x = 110.0f;
                 D_801E6634 = 600.0f;
                 if (gRecordsStickDelay == 0) {
                     gRecordsNextPage = gRecordsPage - 1;
@@ -497,13 +497,13 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1) {
     if (gRecordsSlide < 0.0f) {
         gRecordsSlide = 0.0f;
     }
-    gRecordsArrows[0].unk1C -= (gRecordsArrows[0].unk1C - D_801E6630) / 3.0f;
-    gRecordsArrows[0].unk18 = gRecordsArrows[0].unk1C;
+    gRecordsArrows[0].scaleY -= (gRecordsArrows[0].scaleY - D_801E6630) / 3.0f;
+    gRecordsArrows[0].scaleX = gRecordsArrows[0].scaleY;
     gRecordsSlideSpeed -= 1.0f;
-    gRecordsArrows[0].unk0C = gFgSwingAmp[0] + 205.0f;
-    gRecordsArrows[1].unk0C = 125.0f - gFgSwingAmp[0];
-    gRecordsArrows[1].unk1C -= (gRecordsArrows[1].unk1C - D_801E6634) / 3.0f;
-    gRecordsArrows[1].unk18 = gRecordsArrows[1].unk1C;
+    gRecordsArrows[0].x = gFgSwingAmp[0] + 205.0f;
+    gRecordsArrows[1].x = 125.0f - gFgSwingAmp[0];
+    gRecordsArrows[1].scaleY -= (gRecordsArrows[1].scaleY - D_801E6634) / 3.0f;
+    gRecordsArrows[1].scaleX = gRecordsArrows[1].scaleY;
     if (D_801E6690 < 255) {
         D_801E6690 += (255 - D_801E6690) / 3;
     }
@@ -559,7 +559,7 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1) {
     }
     menuNavigate(arg0, arg1);
     if (gRecordsConfirmReset != 0) {
-        D_801F9208.unk0C = 560.0f;
+        D_801F9208.x = 560.0f;
         if (arg0->code == 4) {
             switch (gRecordsPage) {
             case -1:
@@ -613,8 +613,8 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1) {
 void creditsEncode(void) {
     s16 i;
 
-    for (i = 0; D_801EAF00[i].unk04[0] != ' ' || D_801EAF00[i].unk04[1] != ' ' || D_801EAF00[i].unk04[2] != ' '; i++) {
-        textEncodeLarge(D_801EAF00[i].unk00);
-        textEncodeLarge(D_801EAF00[i].unk04);
+    for (i = 0; D_801EAF00[i].heading[0] != ' ' || D_801EAF00[i].heading[1] != ' ' || D_801EAF00[i].heading[2] != ' '; i++) {
+        textEncodeLarge(D_801EAF00[i].name);
+        textEncodeLarge(D_801EAF00[i].heading);
     }
 }

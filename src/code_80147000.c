@@ -2053,16 +2053,16 @@ void func_8014A040(Actor *a, Quat *out, Vec3f *n) {
  * - arg5 is the sprite's attr (ScreenSpr.unk28, the SDK Sprite, +0x14: sh 0x3C).
  * Scored 43/43 FULL MATCH. */
 void func_8014A460(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) {
-    func_8014FCF8(&o->unk08, crcString(name), 0);
-    o->unk70 = 0;
-    o->unk1C = 0x400;
-    o->unk18 = 0x400;
-    o->unk0C = x;
-    o->unk10 = y;
-    o->unk14 = depth;
+    func_8014FCF8(&o->pic, crcString(name), 0);
+    o->frames = 0;
+    o->scaleY = 0x400;
+    o->scaleX = 0x400;
+    o->x = x;
+    o->y = y;
+    o->depth = depth;
     screenSprBuild(o);
-    o->unk23 = 0xFF;
-    o->unk28.attr = arg5;
+    o->a = 0xFF;
+    o->sprite.attr = arg5;
 }
 
 /* func_8014A460 followed by screenSprLink(o), which links the object into
@@ -2079,15 +2079,15 @@ void func_8014A460(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) 
  * is what this jal reaches; here it is a plain extern call. Scored 45/45
  * FULL MATCH. */
 void func_8014A50C(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) {
-    func_8014FCF8(&o->unk08, crcString(name), 0);
-    o->unk70 = 0;
-    o->unk1C = 0x400;
-    o->unk18 = 0x400;
-    o->unk0C = x;
-    o->unk10 = y;
-    o->unk14 = depth;
+    func_8014FCF8(&o->pic, crcString(name), 0);
+    o->frames = 0;
+    o->scaleY = 0x400;
+    o->scaleX = 0x400;
+    o->x = x;
+    o->y = y;
+    o->depth = depth;
     screenSprBuild(o);
-    o->unk23 = 0xFF;
-    o->unk28.attr = arg5;
+    o->a = 0xFF;
+    o->sprite.attr = arg5;
     screenSprLink(o);
 }

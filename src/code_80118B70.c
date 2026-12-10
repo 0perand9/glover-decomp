@@ -379,8 +379,8 @@ s32 nameScrUpdate(MenuInput *arg0, State *arg1) {
                 textPrint((gNameGridX + j * 20) + gFgSwingAmp[1], gNameGridY + i * 20, 0xFF, 0xFF, 0xFF, 0xFF, scale, scale, 1, buf, 1);
             }
             if (n == gNameCursor) {
-                D_801F9208.unk0C -= (D_801F9208.unk0C - (gNameGridX + j * 20 - 10)) / 4.0f;
-                D_801F9208.unk10 -= (D_801F9208.unk10 - (gNameGridY + i * 20 - 10)) / 4.0f;
+                D_801F9208.x -= (D_801F9208.x - (gNameGridX + j * 20 - 10)) / 4.0f;
+                D_801F9208.y -= (D_801F9208.y - (gNameGridY + i * 20 - 10)) / 4.0f;
             }
             n++;
         }

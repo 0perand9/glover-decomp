@@ -379,28 +379,28 @@ void func_8015C580(MdlNode *arg0) {
     if (arg0->nSub > 0) {
         for (i = 0; i < arg0->nSub; i++) {
             sp = (Spr *)jalloc(0x38, 1, "Obj_Sprite");
-            sp->unk08 = arg0->sub[i].unk00;
-            sp->unk0C = D_801ED3C4;
+            sp->pic = arg0->sub[i].unk00;
+            sp->pos = D_801ED3C4;
             if ((arg0->sub[i].unk16 & 8) == 0) {
                 arg0->sub[i].unk16 |= 8;
-                if (sp->unk08->unk0C == 0x10) {
+                if (sp->pic->unk0C == 0x10) {
                     arg0->sub[i].unk0E = arg0->sub[i].unk0E * 2;
                 }
-                if (sp->unk08->unk0E == 0x10) {
+                if (sp->pic->unk0E == 0x10) {
                     arg0->sub[i].unk10 = arg0->sub[i].unk10 * 2;
                 }
             }
-            sp->unk1F = 0xFF;
-            sp->unk1E = 0xFF;
-            sp->unk1D = 0xFF;
-            sp->unk20 = 0x80;
+            sp->b = 0xFF;
+            sp->g = 0xFF;
+            sp->r = 0xFF;
+            sp->a = 0x80;
             if (arg0->unk0D < 0xFF) {
-                sp->unk21 = 1;
+                sp->flags = 1;
             } else {
-                sp->unk21 = 0;
+                sp->flags = 0;
             }
-            sp->unk22 = -sp->unk08->unk0C / 2;
-            sp->unk23 = -sp->unk08->unk0E / 2;
+            sp->offsetX = -sp->pic->unk0C / 2;
+            sp->offsetY = -sp->pic->unk0E / 2;
             sprLink(sp, 0);
             arg0->sub[i].unk04 = sp;
         }

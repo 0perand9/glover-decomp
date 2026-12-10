@@ -2055,7 +2055,7 @@ void func_80194FE8(void) {
         } else if (D_802996E8[i].actor.unkC8->unk0C->nSub > 0) {
             for (j = 0; j < D_802996E8[i].actor.unkC8->unk0C->nSub; j++) {
                 if (D_802996E8[i].actor.unkC8->unk0C->sub[j].unk04 != NULL) {
-                    D_802996E8[i].actor.unkC8->unk0C->sub[j].unk04->unk0C = D_802996E8[i].actor.unk34;
+                    D_802996E8[i].actor.unkC8->unk0C->sub[j].unk04->pos = D_802996E8[i].actor.unk34;
                 }
             }
         }
@@ -2335,10 +2335,10 @@ void func_80195D50(Unk300 *o) {
         D_801EFDD0->unkD0 = 0;
         g = jalloc(sizeof(Garib), 1, "Garib");
         func_8018B48C(D_801EFDD0, g);
-        vecXZCopy(&g->unk18.unk0C, &o->actor.unk34);
-        g->unk18.unk0C.y = o->actor.unk34.y + 3.0f;
+        vecXZCopy(&g->unk18.pos, &o->actor.unk34);
+        g->unk18.pos.y = o->actor.unk34.y + 3.0f;
         g->unk0F = 0;
-        g->unk50 = func_8015B524(&g->unk18.unk0C, &g->unk54, &sp28, NULL);
+        g->unk50 = func_8015B524(&g->unk18.pos, &g->unk54, &sp28, NULL);
         g->unk0D = 0xC;
         g->unk14 = g->unk10 = 1.0f;
         if (D_80297BEC & 0x2000) {
@@ -2346,12 +2346,12 @@ void func_80195D50(Unk300 *o) {
         } else {
             sprAnimStart(&g->unk18, &D_801EFD64[g->unk0E], 0);
         }
-        g->unk18.unk21 = 0x20;
-        g->unk18.unk1D = 0xFF;
-        g->unk18.unk1E = 0xFF;
-        g->unk18.unk1F = 0xFF;
-        g->unk18.unk22 = -g->unk18.unk08->unk0C / 2;
-        g->unk18.unk23 = -g->unk18.unk08->unk0E / 2;
+        g->unk18.flags = 0x20;
+        g->unk18.r = 0xFF;
+        g->unk18.g = 0xFF;
+        g->unk18.b = 0xFF;
+        g->unk18.offsetX = -g->unk18.pic->unk0C / 2;
+        g->unk18.offsetY = -g->unk18.pic->unk0E / 2;
         sprLink(&g->unk18, NULL);
         g->unk08 = 12.0f;
     }
@@ -2406,19 +2406,19 @@ void func_80195D50(Unk300 *o) {
             v.y = randInt(10) + 5;
             pc = func_801B66D4(2, &o->actor.unk34, &v, 0, 0);
             if (o->actor.unk20 == 9 && pc != NULL) {
-                pc->unkE8.unk18 *= 2;
-                pc->unkE8.unk1A *= 2;
-                pc->unkE8.unk24.desc.unk08 *= 2;
-                pc->unkE8.unk24.desc.unk0A *= 2;
+                pc->unkE8.scaleX *= 2;
+                pc->unkE8.scaleY *= 2;
+                pc->unkE8.anim.desc.unk08 *= 2;
+                pc->unkE8.anim.desc.unk0A *= 2;
                 pc->act.unk58.x = pc->act.unk58.x * 1.6;
                 pc->act.unk58.z = pc->act.unk58.z * 1.6;
-                pc->unkE8.unk1D = 0xFF;
-                pc->unkE8.unk1E = 0;
-                pc->unkE8.unk1F = 0;
+                pc->unkE8.r = 0xFF;
+                pc->unkE8.g = 0;
+                pc->unkE8.b = 0;
                 pc->act.unk24 = 9;
                 pc->unkE6 = 9;
-                pc->unkE8.unk24.unk10 = 9;
-                pc->unkE8.unk24.desc.unk0E = 9;
+                pc->unkE8.anim.life = 9;
+                pc->unkE8.anim.desc.unk0E = 9;
                 pc->act.unk28 &= ~1;
                 pc->act.unk70 = 1.0f;
             }

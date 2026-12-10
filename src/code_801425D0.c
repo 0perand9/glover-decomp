@@ -1191,18 +1191,18 @@ void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d) {
         for (k = 0; k < m->nSub; k++) {
             part = m->sub[k].unk04;
             if (part != NULL) {
-                part->unk18 = (s32)((f32)m->sub[k].unk0E * D_80263AB0.unk00 * sx);
-                m->sub[k].unk04->unk1A = (s32)((f32)m->sub[k].unk10 * D_80263AB0.unk04 * sy);
+                part->scaleX = (s32)((f32)m->sub[k].unk0E * D_80263AB0.unk00 * sx);
+                m->sub[k].unk04->scaleY = (s32)((f32)m->sub[k].unk10 * D_80263AB0.unk04 * sy);
                 sa = m->unk0D * D_80269F38->unk26 / 100;
-                m->sub[k].unk04->unk20 = (sa < 0x100) ? sa : 0xFF;
+                m->sub[k].unk04->a = (sa < 0x100) ? sa : 0xFF;
                 if (sa >= 0xFF) {
-                    m->sub[k].unk04->unk21 = m->sub[k].unk04->unk21 & 0xFE;
+                    m->sub[k].unk04->flags = m->sub[k].unk04->flags & 0xFE;
                 } else {
-                    m->sub[k].unk04->unk21 = m->sub[k].unk04->unk21 | 1;
+                    m->sub[k].unk04->flags = m->sub[k].unk04->flags | 1;
                 }
                 guMtxXFMF(D_80284D74.m, (f32)m->sub->unk08, (f32)m->sub->unk0A, (f32)m->sub->unk0C,
                           &pos.x, &pos.y, &pos.z);
-                part->unk0C = pos;
+                part->pos = pos;
             }
         }
     }

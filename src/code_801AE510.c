@@ -589,8 +589,8 @@ void func_801AEE04(void) {
             vec3AddScaled(&w, &D_8029F5D8[n].unk34, &v, D_8029F978.unk30 / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z));
             p = func_801B66D4(0x10, &w, &v, 0, 0);
             if (p != NULL) {
-                p->unkE8.unk20 = p->unkE8.unk24.desc.unk06 = D_8029F468.unk162 * 3 + 0x3C;
-                p->unkE8.unk24.desc.unk07 = 0;
+                p->unkE8.a = p->unkE8.anim.desc.unk06 = D_8029F468.unk162 * 3 + 0x3C;
+                p->unkE8.anim.desc.unk07 = 0;
             }
             vec3AccScaled(&D_8029F978.unk58, &v, -0.05f);
             if (D_8029F978.unkD0->unk30 != 0.0f && D_802004E0 % 3 == 0 && randInt(10) < 7) {
@@ -640,17 +640,17 @@ void func_801AEE04(void) {
             w.z = 0.0f;
             p = func_801B66D4(0x15, &v, &w, 0, 0);
             if (p != NULL) {
-                p->unkE8.unk24.unk10 = 0x14;
-                p->unkE8.unk24.desc.unk0E = 0x14;
+                p->unkE8.anim.life = 0x14;
+                p->unkE8.anim.desc.unk0E = 0x14;
                 p->unkE6 = 0x14;
                 p->act.unk24 = 0x14;
-                p->unkE8.unk1D = sineWave(D_801F1AD8[0], D_802004E0, 0) * 26.0f + 230.0f;
-                p->unkE8.unk1E = sineWave(D_801F1AD8[1], D_802004E0, 0) * 26.0f + 230.0f;
-                p->unkE8.unk1F = sineWave(D_801F1AD8[2], D_802004E0, 0) * 26.0f + 230.0f;
+                p->unkE8.r = sineWave(D_801F1AD8[0], D_802004E0, 0) * 26.0f + 230.0f;
+                p->unkE8.g = sineWave(D_801F1AD8[1], D_802004E0, 0) * 26.0f + 230.0f;
+                p->unkE8.b = sineWave(D_801F1AD8[2], D_802004E0, 0) * 26.0f + 230.0f;
                 p->act.unk28 &= ~0x800000;
                 p->act.unk70 = p->act.unkD0->unk18 = 0.8f;
-                p->unkE8.unk24.desc.unk07 = 0;
-                p->unkE8.unk21 |= 1;
+                p->unkE8.anim.desc.unk07 = 0;
+                p->unkE8.flags |= 1;
             }
         }
         if (D_8029F468.unk160 < 0) {
@@ -863,7 +863,7 @@ void func_801AEE04(void) {
         if (D_8029F978.unkD0->unk30 != 0.0f) {
             p = func_801B66D4(0x10, &D_8029F978.unk34, &D_8029F978.unk58, 0, 0);
             if (p != NULL) {
-                p->unkE8.unk24.desc.unk07 = 0;
+                p->unkE8.anim.desc.unk07 = 0;
                 vec3Negate(&p->act.unk58);
             }
             if ((D_8029F468.unk00 & 3) == 0) {

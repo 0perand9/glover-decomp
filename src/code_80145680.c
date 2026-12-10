@@ -401,7 +401,7 @@ void textQueueAdd(TextEntry *entry, s32 centered) {
     f32 w;
 
     w = 0.0f;
-    entry->unk60 = (s32)gTextFont;
+    entry->font = (s32)gTextFont;
     if (centered != 0) {
         w = (f32)textWidth(entry->text, entry->scaleX, entry->scaleY);
         entry->x = (s32)((f32)entry->x - w / D_80106134);
@@ -486,7 +486,7 @@ void textQueueDraw(void) {
             textSetPos(p->x - 1, p->y - 1);
             textSetColor(p->r, p->g, p->b, p->a);
             textSetScale(p->scaleX, p->scaleY);
-            textEmit(&gDisplayListHead, p->text, (FontInfo *)p->unk60);
+            textEmit(&gDisplayListHead, p->text, (FontInfo *)p->font);
             if (p->state == 1) {
                 p->state = 2;
             }

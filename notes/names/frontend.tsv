@@ -286,3 +286,77 @@ var	D_80284804	gTextQueueTail	-	the head's second link, set with D_80284800 by t
 var	D_80284864	gTextQueueCount	-	cleared by textQueueInit, the count the queue's add/remove maintain (head + 0x64, one TextEntry on)
 var	D_802847F8	gTextLastEntry	-	the entry textPrint allocates ("Text"), fills, queues and returns
 var	D_801EC904	gTextQueueBusy	-	raised around the text queue's list surgery and lowered afterwards
+#
+# ---- members -----------------------------------------------------------
+# The front end's menu record (MenuItem: OWNERS.md lists it as core's "unused
+# in game code" because only State.items spells it; nothing outside the
+# front end touches it).
+member	unk00	kind	MenuItem	menuNavigate: 3 is stepped over by up/down, 4 ends the list, 1..3 are selectable by left/right
+member	unk04	x	MenuItem	menuNavigate eases the cursor sprite's x towards it (plus gMenuCursorXOff); the save slots write the slot's x into items[0]
+member	unk08	y	MenuItem	menuNavigate eases the cursor sprite's y towards it
+member	unk0C	onLeave	MenuItem	titleExit and slotSelDone call items[cur].unk0C() when the screen is left with that item chosen (slotSelCopyToggle on "COPY SLOT")
+member	unk10	next	MenuItem	menuNavigate queues it as gMenuNextState when the item is selected (13 = stay)
+#
+member	unk08	pic	ScreenSpr	the picture (Src) func_8014FCF8 binds; screenSprBuild/screenSprTile take the size and texels from it, screenSprDraw stores a frame of unk70 here
+member	unk0C	x	ScreenSpr	screenSprDraw spMoves the sprite to unk0C less half its scaled width; every screen slides its sprites by it
+member	unk10	y	ScreenSpr	as unk0C, the vertical
+member	unk14	depth	ScreenSpr	screenSprLink keeps gScreenSprs sorted by it
+member	unk16	frame	ScreenSpr	screenSprDraw's index into unk70's frames, wrapped at their count
+member	unk18	scaleX	ScreenSpr	spScale(unk18 / 1024.0f, ..) in screenSprDraw (0x400 = 1.0); screenSprDraw draws nothing at 0
+member	unk1C	scaleY	ScreenSpr	as unk18, the second spScale factor
+member	unk20	r	ScreenSpr	spColor(sp, unk20, unk21, unk22, unk23) in screenSprDraw
+member	unk21	g	ScreenSpr	as unk20
+member	unk22	b	ScreenSpr	as unk20
+member	unk23	a	ScreenSpr	as unk20; screenSprBuild sets it to 0x7F, the screens fade sprites through it
+member	unk24	tiles	ScreenSpr	the Bitmap array screenSprBuild allocates ("bit-%d") and screenSprTile fills; screenSprUnlink frees it
+member	unk28	sprite	ScreenSpr	the SDK Sprite screenSprDraw draws through (spInit/spMove/spColor/spScale/spDraw), copied from gTextSprite by screenSprBuild
+member	unk6C	belowText	ScreenSpr	hudDraw draws the gScreenSprs nodes with it set before textQueueDraw, screenSprDrawOver those with it clear after; screenSprBuild sets 1, the fade sprites 0
+member	unk70	frames	ScreenSpr	a frame list (pictures and a count) screenSprDraw steps through each draw, or NULL for a still sprite
+#
+member	unk00	next	ScreenDebris	the ScreenSpr links (debrisSpawn links the slot through an (ScreenSpr *) cast); debrisInit clears it
+member	unk04	prev	ScreenDebris	as unk00
+member	unk08	pic	ScreenDebris	debrisSpawn sets one of the six debris pictures; debrisUpdate tests it for rain and snow
+member	unk0C	x	ScreenDebris	debrisSpawn's x; debrisUpdate adds unk74 each frame
+member	unk10	y	ScreenDebris	debrisSpawn's y; debrisUpdate subtracts unk78 each frame, rain and snow die past 240
+member	unk14	depth	ScreenDebris	the ScreenSpr depth: debrisSpawn sets 0
+member	unk18	scaleX	ScreenDebris	the ScreenSpr scales: debrisUpdate writes unk84 into both
+member	unk1C	scaleY	ScreenDebris	as unk18
+member	unk23	a	ScreenDebris	the ScreenSpr alpha: debrisUpdate writes unk80 into it
+member	unk74	velX	ScreenDebris	debrisSpawn's arg2; debrisUpdate adds it to x and damps it x0.9 with flag 1
+member	unk78	velY	ScreenDebris	debrisSpawn's arg3; debrisUpdate subtracts it from y, damps it with flag 1 and lowers it by 0.5 with flag 2 (gravity)
+member	unk80	alpha	ScreenDebris	debrisUpdate eases it towards unk82 and writes it to the sprite's alpha
+member	unk82	alphaTarget	ScreenDebris	what debrisUpdate eases unk80 towards
+member	unk84	scale	ScreenDebris	debrisUpdate eases it towards unk86 (by at most 100) and writes it to both sprite scales
+member	unk86	scaleTarget	ScreenDebris	what debrisUpdate eases unk84 towards
+member	unk88	inUse	ScreenDebris	debrisSpawn takes the first slot with it 0 and sets it; debrisUpdate clears it when the debris dies
+member	unk8A	life	ScreenDebris	debrisSpawn's frames to live (0x14, 0x3C, 2); debrisUpdate counts it down unless flag 8 and unlinks at 0
+member	unk8C	age	ScreenDebris	debrisSpawn clears it, debrisUpdate increments it
+member	unk8D	flags	ScreenDebris	debrisUpdate: 1 drag, 2 gravity, 4 size wobble, 8 no life count, 0x10 drag upwards too
+member	unk8E	fadeDelay	ScreenDebris	debrisUpdate counts it down before it starts easing the alpha
+member	unk8F	phase	ScreenDebris	debrisSpawn sets randInt(50); debrisUpdate increments it and wobbles the size by it with flag 4
+#
+member	unk08	pic	Spr	the current frame's picture: sprAnimStart/sprAnimStep set it from the animation's frames, sprDraw draws nothing while it is NULL and projects its width/height
+member	unk0C	pos	Spr	the world position sprDraw projects (vec3DistSq against the camera, D_8028DC88)
+member	unk18	scaleX	Spr	sprDraw: the screen width is pic width * unk18 * 33 / distance and the texture step (d << 8) / (unk18 * 33); sprAnimStep interpolates it
+member	unk1A	scaleY	Spr	as unk18, the height
+member	unk1D	r	Spr	sprDraw's prim colour (0xFA command): unk1D << 24 | unk1E << 16 | unk1F << 8 | unk20
+member	unk1E	g	Spr	as unk1D
+member	unk1F	b	Spr	as unk1D
+member	unk20	a	Spr	as unk1D, the low byte; sprAnimStep interpolates it
+member	unk21	flags	Spr	bit 0 ends sprDrawList's walk (and keeps sprLink's order), bit 4 runs the animation backwards (sprAnimStep, sprAnimStart)
+member	unk22	offsetX	Spr	sprDraw adds unk22 * the scaled width to the projected x
+member	unk23	offsetY	Spr	sprDraw adds unk23 * the scaled height to the projected y
+member	unk24	anim	Spr	the WidgetAnim sprAnimStart starts and sprAnimStep steps
+member	unk10	life	WidgetAnim	sprAnimStart sets it with desc.unk0E; sprAnimStep counts it down and stops the sprite at 0
+member	unk12	frame	WidgetAnim	sprAnimStep indexes the frames with it (desc.unk00->unk00[unk12]) and steps it
+member	unk13	delay	WidgetAnim	sprAnimStep steps the frame only once it is <= 0, then adds desc.unk04; > 0 it drops by 0x20 a frame
+member	unk40	lastPic	SprList	sprDraw stores the picture it drew; sprDrawList clears it
+#
+member	unk00	value	Meter	hudDrawStatus eases it halfway to unk04 every frame and draws the readout from it
+member	unk04	target	Meter	what hudDrawStatus eases unk00 towards
+member	unk08	alpha	Meter	hudDrawStatus eases it halfway to unk0C and writes it as the alpha of the text entry unk14
+member	unk0C	alphaTarget	Meter	what hudDrawStatus eases unk08 towards
+member	unk14	text	Meter	the TextEntry hudDrawStatus gives unk08 as alpha (and prints the score into, [1])
+member	unk60	font	TextEntry	textQueueAdd stores the current font (gTextFont) in it; textQueueDraw hands it to textEmit as the FontInfo
+member	unk00	name	CreditLine	the person's name ("DARREN WOOD"); creditsUpdate draws it white at x 55
+member	unk04	heading	CreditLine	the role heading ("PROGRAMMERS"), "   " ending the scroll; creditsUpdate draws it pink at x 36

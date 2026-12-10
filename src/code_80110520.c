@@ -193,12 +193,12 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
     textSetFont(1);
     textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].unk56], 1);
     textSetFont(0);
-    gSlotSprites[0].unk0C = 35.0f - gFgSwingAmp[2];
-    gSlotSprites[1].unk0C = 85.0f - gFgSwingAmp[1];
-    gSlotSprites[2].unk0C = 135.0f - gFgSwingAmp[0];
-    gSlotSprites[3].unk0C = gFgSwingAmp[0] + 185.0f;
-    gSlotSprites[4].unk0C = gFgSwingAmp[1] + 235.0f;
-    gSlotSprites[5].unk0C = gFgSwingAmp[2] + 285.0f;
+    gSlotSprites[0].x = 35.0f - gFgSwingAmp[2];
+    gSlotSprites[1].x = 85.0f - gFgSwingAmp[1];
+    gSlotSprites[2].x = 135.0f - gFgSwingAmp[0];
+    gSlotSprites[3].x = gFgSwingAmp[0] + 185.0f;
+    gSlotSprites[4].x = gFgSwingAmp[1] + 235.0f;
+    gSlotSprites[5].x = gFgSwingAmp[2] + 285.0f;
     gFgObjs[0]->unkBC.x = 1.5f;
     gFgObjs[1]->unkBC.x = 1.5f;
     gFgObjs[2]->unkBC.x = 1.5f;
@@ -248,26 +248,26 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
     }
     for (i = 0; i < 6; i++) {
         if (i == gSaveSlotIndex && (gSlotPicking != 0 || gSlotCopying != 0)) {
-            gSlotSprites[i].unk20 = 0xFF;
-            gSlotSprites[i].unk21 = 0xFF;
-            gSlotSprites[i].unk22 = 0xFF;
-            gSlotSprites[i].unk23 = (arg1->cur == 0) ? PULSE(0.65) : 0xFF;
-            gSlotSprites[i].unk18 = 1500;
-            gSlotSprites[i].unk1C = 1500;
+            gSlotSprites[i].r = 0xFF;
+            gSlotSprites[i].g = 0xFF;
+            gSlotSprites[i].b = 0xFF;
+            gSlotSprites[i].a = (arg1->cur == 0) ? PULSE(0.65) : 0xFF;
+            gSlotSprites[i].scaleX = 1500;
+            gSlotSprites[i].scaleY = 1500;
         } else if (gSlotCopying != 0 && i == gSlotCopySrc) {
-            gSlotSprites[i].unk20 = 0xFF;
-            gSlotSprites[i].unk21 = 100;
-            gSlotSprites[i].unk22 = 100;
-            gSlotSprites[i].unk23 = 0xFF;
-            gSlotSprites[i].unk18 = 1400;
-            gSlotSprites[i].unk1C = 1400;
+            gSlotSprites[i].r = 0xFF;
+            gSlotSprites[i].g = 100;
+            gSlotSprites[i].b = 100;
+            gSlotSprites[i].a = 0xFF;
+            gSlotSprites[i].scaleX = 1400;
+            gSlotSprites[i].scaleY = 1400;
         } else {
-            gSlotSprites[i].unk20 = 155;
-            gSlotSprites[i].unk21 = 155;
-            gSlotSprites[i].unk22 = 155;
-            gSlotSprites[i].unk23 = 0xFF;
-            gSlotSprites[i].unk18 = 0x400;
-            gSlotSprites[i].unk1C = 0x400;
+            gSlotSprites[i].r = 155;
+            gSlotSprites[i].g = 155;
+            gSlotSprites[i].b = 155;
+            gSlotSprites[i].a = 0xFF;
+            gSlotSprites[i].scaleX = 0x400;
+            gSlotSprites[i].scaleY = 0x400;
         }
     }
     if (arg1->cur == 0 || gSlotCopying != 0) {
@@ -340,7 +340,7 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
     }
     if (gSlotCopying == 0) {
         if (arg1->cur == 0) {
-            arg1->items[0].unk04 = gSaveSlotIndex * 50 + 35;
+            arg1->items[0].x = gSaveSlotIndex * 50 + 35;
         }
         if (gMenuActive != 0) {
             menuNavigate(arg0, arg1);
@@ -356,8 +356,8 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
             }
         }
     } else {
-        D_801F9208.unk0C -= (D_801F9208.unk0C - (f32)(gSaveSlotIndex * 50 + 35)) / 3.0f;
-        D_801F9208.unk10 -= (D_801F9208.unk10 - 60.0f) / 3.0f;
+        D_801F9208.x -= (D_801F9208.x - (f32)(gSaveSlotIndex * 50 + 35)) / 3.0f;
+        D_801F9208.y -= (D_801F9208.y - 60.0f) / 3.0f;
     }
     if (gSlotPrompt == 0) {
         for (m = 0; m < D_801EC860; m++) {
@@ -614,9 +614,9 @@ s32 slotSelDone(MenuInput *arg0, State *arg1) {
     gSlotPrompt = 0;
     fgObjsFree();
     if (D_801E65AC == 0) {
-        if (arg1->items[arg1->cur].unk0C != NULL) {
+        if (arg1->items[arg1->cur].onLeave != NULL) {
             D_801F6C88 = 1;
-            arg1->items[arg1->cur].unk0C();
+            arg1->items[arg1->cur].onLeave();
             return 0;
         }
     } else {

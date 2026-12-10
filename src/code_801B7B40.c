@@ -282,35 +282,35 @@ void func_801B7C0C(void) {
         if (D_801EC7D2 == 0 && p->unk14 == 0) {
             if (p->unk15 == 0) {
                 bob = sineWave(5.0f, D_802004E0, 0) * 10.0f;
-                p->unk78.unk18 = bob + 48.0f;
-                p->unk78.unk1A = 48.0f - bob;
+                p->unk78.scaleX = bob + 48.0f;
+                p->unk78.scaleY = 48.0f - bob;
                 bob = sineWave(2.0f, p->unkB0 / 3.0f, 0);
                 dir.x = 1.0f;
                 dir.y = -0.5f;
                 dir.z = 0.0f;
                 vec3RotateY(&dir, &dir, D_802004E0);
                 pos = p->unk08;
-                p->unk78.unk0C.y = p->unk08.y + bob * 4.0f + 10.0f;
+                p->unk78.pos.y = p->unk08.y + bob * 4.0f + 10.0f;
                 pos.y += bob;
                 if (D_802004E0 & 1) {
-                    pos = p->unk78.unk0C;
+                    pos = p->unk78.pos;
                     pos.x += randInt(7) - 3;
                     pos.y -= 5.0f;
                     pos.z += randInt(7) - 3;
                     func_801B66D4(7, &pos, &dir, 0, 0);
                 }
                 if (randInt(0x14) == 1) {
-                    p->unk78.unk08 = D_802AA798[1];
+                    p->unk78.pic = D_802AA798[1];
                 } else {
-                    p->unk78.unk08 = D_802AA798[0];
+                    p->unk78.pic = D_802AA798[0];
                 }
-                p->unk78.unk20 = 0xF0;
+                p->unk78.a = 0xF0;
             } else {
                 bob = sineWave(10.0f, D_802004E0, 0) * 10.0f;
-                p->unk78.unk18 = bob + 48.0f;
-                p->unk78.unk1A = 48.0f - bob;
-                p->unk78.unk20 = (sineWave(5.0f, p->unkB0 / 3.0f, 0) + 1.0f) * 30.0f + 60.0f;
-                p->unk78.unk08 = D_802AA798[1];
+                p->unk78.scaleX = bob + 48.0f;
+                p->unk78.scaleY = 48.0f - bob;
+                p->unk78.a = (sineWave(5.0f, p->unkB0 / 3.0f, 0) + 1.0f) * 30.0f + 60.0f;
+                p->unk78.pic = D_802AA798[1];
                 p->unk2C = 0x8C;
                 p->unk2D = 0x8C;
             }
@@ -361,26 +361,26 @@ void func_801B80A4(Tip *p) {
     textSetFont(1);
     if (p->unk16 == 0) {
         D_801EC7D2 = 1;
-        D_802AA720.unk0C = 80.0f;
-        D_802AA720.unk10 = 60.0f;
-        D_802AA828.unk0C = D_802AA828.unk10 = 0.0f;
-        D_802AA8A0.unk0C = 180.0f;
-        D_802AA8A0.unk10 = 160.0f;
+        D_802AA720.x = 80.0f;
+        D_802AA720.y = 60.0f;
+        D_802AA828.x = D_802AA828.y = 0.0f;
+        D_802AA8A0.x = 180.0f;
+        D_802AA8A0.y = 160.0f;
         screenSprLink(&D_802AA828);
         screenSprLink(&D_802AA720);
-        D_802AA720.unk18 = 0x40;
-        D_802AA720.unk1C = 0x40;
-        D_802AA720.unk18 = 0x400;
-        D_802AA720.unk1C = 0x400;
-        D_802AA720.unk23 = 0;
-        D_802AA828.unk18 = 0;
-        D_802AA828.unk1C = 0;
-        D_802AA8A0.unk1C = 0;
-        D_802AA8A0.unk18 = 0;
-        D_802AA828.unk23 = 0xC8;
-        D_802AA828.unk20 = 0xFF;
-        D_802AA828.unk21 = 0xC8;
-        D_802AA828.unk22 = 0xFF;
+        D_802AA720.scaleX = 0x40;
+        D_802AA720.scaleY = 0x40;
+        D_802AA720.scaleX = 0x400;
+        D_802AA720.scaleY = 0x400;
+        D_802AA720.a = 0;
+        D_802AA828.scaleX = 0;
+        D_802AA828.scaleY = 0;
+        D_802AA8A0.scaleY = 0;
+        D_802AA8A0.scaleX = 0;
+        D_802AA828.a = 0xC8;
+        D_802AA828.r = 0xFF;
+        D_802AA828.g = 0xC8;
+        D_802AA828.b = 0xFF;
         D_801F210C = 0;
         D_801F2104 = 0;
         D_801F2108 = 1.0f;
@@ -392,17 +392,17 @@ void func_801B80A4(Tip *p) {
         }
     }
     if (p->unk16 < 6) {
-        D_802AA828.unk0C += 26.0f;
-        D_802AA828.unk10 += 20.0f;
-        D_802AA828.unk18 += 0x42A;
-        D_802AA828.unk1C += 0x341;
+        D_802AA828.x += 26.0f;
+        D_802AA828.y += 20.0f;
+        D_802AA828.scaleX += 0x42A;
+        D_802AA828.scaleY += 0x341;
     } else if (p->unk16 < 12) {
-        D_802AA828.unk18 = 0x1900;
-        D_802AA828.unk1C = 0x1388;
+        D_802AA828.scaleX = 0x1900;
+        D_802AA828.scaleY = 0x1388;
         D_801F210C += 0x2A;
-        D_802AA720.unk23 += 0x2A;
-        D_802AA828.unk0C = 160.0f;
-        D_802AA828.unk10 = 120.0f;
+        D_802AA720.a += 0x2A;
+        D_802AA828.x = 160.0f;
+        D_802AA828.y = 120.0f;
     }
     if (D_801FAA90[D_80202218].unk036[0] != 0 && p->unk16 >= 13 && p->unk16 < 1000) {
         func_80178134(0xB4, &p->unk08, 0x78, 0x78);
@@ -418,30 +418,30 @@ void func_801B80A4(Tip *p) {
         }
     }
     if (p->unk16 == 100) {
-        D_802AA8A0.unk1C = 0x400;
-        D_802AA8A0.unk18 = 0x400;
+        D_802AA8A0.scaleY = 0x400;
+        D_802AA8A0.scaleX = 0x400;
         if (D_802004E0 & 4) {
-            D_802AA8A0.unk20 = D_802AA8A0.unk21 = D_802AA8A0.unk22 = 0xFF;
+            D_802AA8A0.r = D_802AA8A0.g = D_802AA8A0.b = 0xFF;
         } else {
-            D_802AA8A0.unk20 = D_802AA8A0.unk21 = D_802AA8A0.unk22 = 0xC8;
+            D_802AA8A0.r = D_802AA8A0.g = D_802AA8A0.b = 0xC8;
         }
     } else {
-        D_802AA8A0.unk1C = 0;
-        D_802AA8A0.unk18 = 0;
+        D_802AA8A0.scaleY = 0;
+        D_802AA8A0.scaleX = 0;
     }
     if (!(p->unk16 >= 100 && p->unk16 < 1000)) {
         p->unk16++;
     }
     if (p->unk16 >= 1000 && p->unk16 < 1007) {
         D_801F210C -= 0x2A;
-        D_802AA720.unk23 -= 0x2A;
+        D_802AA720.a -= 0x2A;
     }
     if (p->unk16 >= 1007) {
-        D_802AA828.unk0C += 26.0f;
-        D_802AA828.unk10 += 20.0f;
+        D_802AA828.x += 26.0f;
+        D_802AA828.y += 20.0f;
         D_801F210C = 0;
-        D_802AA828.unk18 -= 0x42A;
-        D_802AA828.unk1C -= 0x341;
+        D_802AA828.scaleX -= 0x42A;
+        D_802AA828.scaleY -= 0x341;
     }
     if (p->unk16 == 1012) {
         p->unk14 = 2;
@@ -760,10 +760,10 @@ void func_801B922C(NodeN *n) {
             func_801A96A8(b, 0, 0);
             if (n->unk0C == 4 && gGameState[0].level == 0xF) {
                 for (i = 0; i < 2; i++) {
-                    b->sub[i].unk18 *= 2;
-                    b->sub[i].unk1A *= 2;
-                    b->sub[i].unk24.desc.unk08 *= 2;
-                    b->sub[i].unk24.desc.unk0A *= 2;
+                    b->sub[i].scaleX *= 2;
+                    b->sub[i].scaleY *= 2;
+                    b->sub[i].anim.desc.unk08 *= 2;
+                    b->sub[i].anim.desc.unk0A *= 2;
                 }
             } else if (n->unk0C == 0x18) {
                 func_80178134(0x1B, &b->act.unk34, 0x64, 0x64);
@@ -1367,22 +1367,22 @@ void func_801BB1DC(void) {
                 return;
             }
             if (D_801F2180 == 0) {
-                s->unk84 = s->unk86 = 0x400;
-                s->unk80 = s->unk82 = D_802AAFD8.unk0C;
+                s->scale = s->scaleTarget = 0x400;
+                s->alpha = s->alphaTarget = D_802AAFD8.unk0C;
             }
             if (D_801F2180 == 1) {
-                s->unk84 = s->unk86 = 0x300;
-                s->unk80 = s->unk82 = D_802AAFD8.unk0D;
-                s->unk74 *= 0.75;
-                s->unk78 *= 0.75;
+                s->scale = s->scaleTarget = 0x300;
+                s->alpha = s->alphaTarget = D_802AAFD8.unk0D;
+                s->velX *= 0.75;
+                s->velY *= 0.75;
             }
             if (D_801F2180 == 2) {
-                s->unk84 = s->unk86 = 0x200;
-                s->unk80 = s->unk82 = D_802AAFD8.unk0E;
-                s->unk74 *= 0.5;
-                s->unk78 *= 0.5;
+                s->scale = s->scaleTarget = 0x200;
+                s->alpha = s->alphaTarget = D_802AAFD8.unk0E;
+                s->velX *= 0.5;
+                s->velY *= 0.5;
             }
-            s->unk8A = (s8)D_802AAFD8.unk12 + randInt(2);
+            s->life = (s8)D_802AAFD8.unk12 + randInt(2);
             D_801F2180++;
             if (D_801F2180 == 3) {
                 D_801F2180 = 0;
@@ -1416,12 +1416,12 @@ void func_801BB5C4(Vec3f *pos, Vec3f *vel, f32 scale) {
     if (p != NULL) {
         u8 i = randInt(5);
 
-        p->unkE8.unk1D = D_801F20F4[i][0];
-        p->unkE8.unk1E = D_801F20F4[i][1];
-        p->unkE8.unk1F = D_801F20F4[i][2];
-        p->unkE8.unk1A = 0;
-        p->unkE8.unk18 = 0;
-        p->unkE8.unk24.desc.unk08 = p->unkE8.unk24.desc.unk08 * scale;
-        p->unkE8.unk24.desc.unk0A = p->unkE8.unk24.desc.unk0A * scale;
+        p->unkE8.r = D_801F20F4[i][0];
+        p->unkE8.g = D_801F20F4[i][1];
+        p->unkE8.b = D_801F20F4[i][2];
+        p->unkE8.scaleY = 0;
+        p->unkE8.scaleX = 0;
+        p->unkE8.anim.desc.unk08 = p->unkE8.anim.desc.unk08 * scale;
+        p->unkE8.anim.desc.unk0A = p->unkE8.anim.desc.unk0A * scale;
     }
 }

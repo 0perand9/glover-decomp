@@ -294,14 +294,14 @@ __inline void menuFadeFree(void) {
 __inline void menuFadeLoad(void) {
     func_8014A50C(&gMenuFadeSprites[0], "fade1.bmp", 0xA0, 0x78, 0, 1);
     func_8014A50C(&gMenuFadeSprites[1], "fade2.bmp", 0xA0, 0x78, 0, 1);
-    gMenuFadeSprites[0].unk0C = -250.0f;
-    gMenuFadeSprites[1].unk0C = 550.0f;
-    gMenuFadeSprites[0].unk1C = gMenuFadeSprites[1].unk1C = 0x2454;
-    gMenuFadeSprites[0].unk18 = gMenuFadeSprites[1].unk18 = 0x32C8;
-    gMenuFadeSprites[0].unk20 = gMenuFadeSprites[0].unk21 = gMenuFadeSprites[0].unk22 =
-        gMenuFadeSprites[1].unk20 = gMenuFadeSprites[1].unk21 = gMenuFadeSprites[1].unk22 = 0;
-    gMenuFadeSprites[0].unk6C = 0;
-    gMenuFadeSprites[1].unk6C = 0;
+    gMenuFadeSprites[0].x = -250.0f;
+    gMenuFadeSprites[1].x = 550.0f;
+    gMenuFadeSprites[0].scaleY = gMenuFadeSprites[1].scaleY = 0x2454;
+    gMenuFadeSprites[0].scaleX = gMenuFadeSprites[1].scaleX = 0x32C8;
+    gMenuFadeSprites[0].r = gMenuFadeSprites[0].g = gMenuFadeSprites[0].b =
+        gMenuFadeSprites[1].r = gMenuFadeSprites[1].g = gMenuFadeSprites[1].b = 0;
+    gMenuFadeSprites[0].belowText = 0;
+    gMenuFadeSprites[1].belowText = 0;
     gMenuFadeDir = 0;
     gMenuFadeLoaded = 1;
 }
@@ -311,8 +311,8 @@ void menuFadeClose(void) {
     if (gMenuFadeLoaded == 0) {
         menuFadeLoad();
     }
-    gMenuFadeSprites[0].unk0C = -220.0f;
-    gMenuFadeSprites[1].unk0C = 520.0f;
+    gMenuFadeSprites[0].x = -220.0f;
+    gMenuFadeSprites[1].x = 520.0f;
     gMenuFadeDir = 1;
     gMenuFadeSpeed = 1.2f;
     gMenuFadeAlpha = 0xFF;
@@ -327,8 +327,8 @@ void menuFadeOpen(void) {
     if (gMenuFadeLoaded == 0) {
         menuFadeLoad();
     }
-    gMenuFadeSprites[0].unk0C = 178.0f;
-    gMenuFadeSprites[1].unk0C = 122.0f;
+    gMenuFadeSprites[0].x = 178.0f;
+    gMenuFadeSprites[1].x = 122.0f;
     gMenuFadeDir = -1;
     gMenuFadeSpeed = 1.5f;
 }
@@ -347,15 +347,15 @@ void menuFadeOpen(void) {
 void menuFadeUpdate(void) {
     if (gMenuFadeLoaded != 0) {
         if (gMenuExitFade == 0) {
-            gMenuFadeSprites[0].unk10 = 520.0f;
-            gMenuFadeSprites[1].unk10 = 520.0f;
+            gMenuFadeSprites[0].y = 520.0f;
+            gMenuFadeSprites[1].y = 520.0f;
         } else {
-            gMenuFadeSprites[0].unk10 = 120.0f;
-            gMenuFadeSprites[1].unk10 = 120.0f;
+            gMenuFadeSprites[0].y = 120.0f;
+            gMenuFadeSprites[1].y = 120.0f;
         }
         gMenuFadeDone = 1;
         if (gMenuFadeDir == -1) {
-            if (gMenuFadeSprites[0].unk0C > -250.0f) {
+            if (gMenuFadeSprites[0].x > -250.0f) {
                 gMenuFadeDone = 0;
             }
         } else {
@@ -368,7 +368,7 @@ void menuFadeUpdate(void) {
                 }
                 func_801C066C(2, D_801E7658);
             }
-            if (gMenuFadeSprites[0].unk0C < 160.0f) {
+            if (gMenuFadeSprites[0].x < 160.0f) {
                 if (gMenuFadeAlpha > 0) {
                     gMenuFadeAlpha -= 10;
                 }
@@ -379,8 +379,8 @@ void menuFadeUpdate(void) {
             }
         }
         if (gMenuFadeDone == 0) {
-            gMenuFadeSprites[0].unk0C += gMenuFadeSpeed * gMenuFadeDir;
-            gMenuFadeSprites[1].unk0C -= gMenuFadeSpeed * gMenuFadeDir;
+            gMenuFadeSprites[0].x += gMenuFadeSpeed * gMenuFadeDir;
+            gMenuFadeSprites[1].x -= gMenuFadeSpeed * gMenuFadeDir;
             gMenuFadeSpeed *= 1.16;
         }
     }
@@ -466,14 +466,14 @@ done:
  * is within 6. Both are unsigned (sltu), and each test re-reads the alpha the
  * previous one may have stored. */
 s32 highlightPulse(void) {
-    gHighlightA.unk20 = 0;
-    gHighlightA.unk21 = 0xFF;
-    gHighlightA.unk22 = 0;
-    gHighlightA.unk23 = gHighlightAlpha;
-    gHighlightB.unk20 = 0;
-    gHighlightB.unk21 = 0xFF;
-    gHighlightB.unk22 = 0xE6;
-    gHighlightB.unk23 = ~gHighlightAlpha;
+    gHighlightA.r = 0;
+    gHighlightA.g = 0xFF;
+    gHighlightA.b = 0;
+    gHighlightA.a = gHighlightAlpha;
+    gHighlightB.r = 0;
+    gHighlightB.g = 0xFF;
+    gHighlightB.b = 0xE6;
+    gHighlightB.a = ~gHighlightAlpha;
     if (gHighlightTarget < gHighlightAlpha) {
         gHighlightAlpha -= 6;
     }
@@ -952,24 +952,24 @@ void doMenu(void) {
  * jump table has seven slots, so input 6 has a case of its own. Case 3's
  * wrap stores `count`, not count - 1, as the ROM does. */
 s32 menuNavigate(MenuInput *input, State *state) {
-    gMenuCursorX = (f32)state->items[state->cur].unk04 + gMenuCursorXOff;
-    gMenuCursorY = state->items[state->cur].unk08;
-    D_801F9208.unk0C -= (D_801F9208.unk0C - (f32)gMenuCursorX) / 3.0f;
-    D_801F9208.unk10 -= (D_801F9208.unk10 - (f32)gMenuCursorY) / 3.0f;
-    if ((f32)D_801F9208.unk18 < gMenuCursorScale) {
-        D_801F9208.unk18 += 120;
-        D_801F9208.unk1C += 120;
+    gMenuCursorX = (f32)state->items[state->cur].x + gMenuCursorXOff;
+    gMenuCursorY = state->items[state->cur].y;
+    D_801F9208.x -= (D_801F9208.x - (f32)gMenuCursorX) / 3.0f;
+    D_801F9208.y -= (D_801F9208.y - (f32)gMenuCursorY) / 3.0f;
+    if ((f32)D_801F9208.scaleX < gMenuCursorScale) {
+        D_801F9208.scaleX += 120;
+        D_801F9208.scaleY += 120;
     }
-    if ((f32)D_801F9208.unk18 > gMenuCursorScale) {
-        D_801F9208.unk18 -= 120;
-        D_801F9208.unk1C -= 120;
+    if ((f32)D_801F9208.scaleX > gMenuCursorScale) {
+        D_801F9208.scaleX -= 120;
+        D_801F9208.scaleY -= 120;
     }
-    if (D_801F9208.unk18 < 350) {
+    if (D_801F9208.scaleX < 350) {
         gMenuCursorScale = 1024.0f;
     }
-    if (D_801F9208.unk18 > 909) {
-        D_801F9208.unk18 = 0x400;
-        D_801F9208.unk1C = 0x400;
+    if (D_801F9208.scaleX > 909) {
+        D_801F9208.scaleX = 0x400;
+        D_801F9208.scaleY = 0x400;
     }
     switch (input->code) {
     case 0:
@@ -977,10 +977,10 @@ s32 menuNavigate(MenuInput *input, State *state) {
             func_801793DC(0xD4, 100, 0x80, 0x80);
         }
         state->cur++;
-        while (state->items[state->cur].unk00 == 3) {
+        while (state->items[state->cur].kind == 3) {
             state->cur++;
         }
-        if (state->items[state->cur].unk00 == 4) {
+        if (state->items[state->cur].kind == 4) {
             state->cur--;
         }
         break;
@@ -992,15 +992,15 @@ s32 menuNavigate(MenuInput *input, State *state) {
             state->cur = 1;
         }
         state->cur--;
-        while (state->items[state->cur].unk00 == 3) {
+        while (state->items[state->cur].kind == 3) {
             state->cur--;
         }
         break;
     case 2:
-        if (state->items[state->cur + 1].unk00 > 0) {
-            if (state->items[state->cur + 1].unk00 < 4) {
+        if (state->items[state->cur + 1].kind > 0) {
+            if (state->items[state->cur + 1].kind < 4) {
                 state->cur++;
-                if (state->items[state->cur].unk00 == 4) {
+                if (state->items[state->cur].kind == 4) {
                     state->cur = 0;
                 }
             }
@@ -1008,27 +1008,27 @@ s32 menuNavigate(MenuInput *input, State *state) {
         return 1;
     case 3:
         if (state->cur == 0) {
-            if (state->items[state->count - 1].unk00 > 0) {
-                if (state->items[state->count - 1].unk00 < 4) {
+            if (state->items[state->count - 1].kind > 0) {
+                if (state->items[state->count - 1].kind < 4) {
                     state->cur = state->count;
                 }
             }
         } else {
-            if (state->items[state->cur - 1].unk00 > 0) {
-                if (state->items[state->cur - 1].unk00 < 4) {
+            if (state->items[state->cur - 1].kind > 0) {
+                if (state->items[state->cur - 1].kind < 4) {
                     state->cur--;
                 }
             }
         }
         return 1;
     case 4:
-        if (state->items[state->cur].unk10 != 0xD) {
-            gMenuNextState = state->items[state->cur].unk10;
+        if (state->items[state->cur].next != 0xD) {
+            gMenuNextState = state->items[state->cur].next;
             gBannerSwayOff = 0x1F;
         }
         func_801793DC(0xD8, 100, 0x80, 0x80);
-        D_801F9208.unk18 = 700;
-        D_801F9208.unk1C = 700;
+        D_801F9208.scaleX = 700;
+        D_801F9208.scaleY = 700;
         gMenuCursorScale = 300.0f;
         return 1;
     case 5:

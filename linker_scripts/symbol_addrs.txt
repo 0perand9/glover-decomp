@@ -1631,7 +1631,7 @@ gNameTextX = 0x801E6714; // size:0x4
 // any of acosTableLerp, quatSlerp, quatToAxisAngle is returned to a
 // pragma.)
 
-// titleUpdate's six ObjB (0x74 each) directly ahead of D_801F6C88. The ROM
+// titleUpdate's six ScreenSpr (0x74 each) directly ahead of D_801F6C88. The ROM
 // only ever addresses their unk0C (0x801F69DC, stepped by 0x74), so splat
 // names that address and not the array's; the C names the array.
 D_801F69D0 = 0x801F69D0; // size:0x2B8

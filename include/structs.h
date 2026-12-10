@@ -1411,12 +1411,12 @@ typedef struct WidgetDesc {
  * `lbu 0x12($a1)`, `lb 0x13($a1)` with $a1 = sprite + 0x24). */
 typedef struct WidgetAnim {
     /* 0x00 */ WidgetDesc desc;      /* a whole struct: sprAnimStart assigns it from *desc */
-    /* 0x10 */ u16   unk10;          /* Spr+0x34. unsigned: sprAnimStep counts it down and
+    /* 0x10 */ u16   life;          /* Spr+0x34. unsigned: sprAnimStep counts it down and
                                       * tests the stored value with `andi 0xFFFF` (0x8014B918),
                                       * and multiplies by it off `lhu` (0x8014B960). sh at
                                       * 0x8014B8A4, 0x8019C804 */
-    /* 0x12 */ u8    unk12;          /* Spr+0x36. the frame index. sb at 0x8014B874 */
-    /* 0x13 */ s8    unk13;          /* Spr+0x37. a timer, signed: sprAnimStep reads it with
+    /* 0x12 */ u8    frame;          /* Spr+0x36. the frame index. sb at 0x8014B874 */
+    /* 0x13 */ s8    delay;          /* Spr+0x37. a timer, signed: sprAnimStep reads it with
                                       * `lb` and tests it > 0. sb at 0x8014B838 */
 } WidgetAnim; /* 0x14 */
 
@@ -1435,21 +1435,22 @@ typedef struct Spr {
     /* 0x00 */ struct Spr *next;     /* three files; `prev` in 8012C5E0. sw at 0x8014A9E8, lw at
                                       * 0x8014AA20, 0x8011C828 */
     /* 0x04 */ struct Spr *prev;     /* lw at 0x8014AA80 */
-    /* 0x08 */ Src  *unk08;          /* the current frame. lw at 0x8014A5D8; sprAnimStart sets it */
-    /* 0x0C */ Vec3f unk0C;          /* world position: copied whole (lw/sw from 0x8014A6EC;
+    /* 0x08 */ Src  *pic;          /* the current frame. lw at 0x8014A5D8; sprAnimStart sets it */
+    /* 0x0C */ Vec3f pos;          /* world position: copied whole (lw/sw from 0x8014A6EC;
                                       * 0x80131BF4; sw at 0x8015C600) */
-    /* 0x18 */ s16   unk18;          /* on-screen half-extents. lh at 0x80170418; sh at 0x8014B860 */
-    /* 0x1A */ s16   unk1A;          /* sh at 0x8014B85C, 0x80170448 */
+    /* 0x18 */ s16   scaleX;          /* sprDraw sizes the picture by unk18 * 33 / distance. lh at
+                                       * 0x80170418; sh at 0x8014B860 */
+    /* 0x1A */ s16   scaleY;          /* sh at 0x8014B85C, 0x80170448 */
     /* 0x1C */ u8    unk1C;          /* lbu at 0x8014ACD8; sb at 0x8014ACA8 */
-    /* 0x1D */ u8    unk1D;          /* this and the next three are the prim colour. lbu at
+    /* 0x1D */ u8    r;          /* this and the next three are the prim colour. lbu at
                                       * 0x8014C560; sb at 0x801774A8, 0x8015C680 */
-    /* 0x1E */ u8    unk1E;          /* lbu at 0x8014C564 */
-    /* 0x1F */ u8    unk1F;          /* lbu at 0x8014C57C */
-    /* 0x20 */ u8    unk20;          /* lbu at 0x8014B2B8; sb at 0x8014A6D4 */
-    /* 0x21 */ u8    unk21;          /* lbu at 0x8014AC48 */
-    /* 0x22 */ s8    unk22;          /* signed: lb at 0x8014C330. func_80177390 stores -width/2 */
-    /* 0x23 */ s8    unk23;          /* lb at 0x8014C3C0 */
-    /* 0x24 */ WidgetAnim unk24;     /* the WidgetDesc copy and its counters (above) */
+    /* 0x1E */ u8    g;          /* lbu at 0x8014C564 */
+    /* 0x1F */ u8    b;          /* lbu at 0x8014C57C */
+    /* 0x20 */ u8    a;          /* lbu at 0x8014B2B8; sb at 0x8014A6D4 */
+    /* 0x21 */ u8    flags;          /* lbu at 0x8014AC48 */
+    /* 0x22 */ s8    offsetX;          /* signed: lb at 0x8014C330. func_80177390 stores -width/2 */
+    /* 0x23 */ s8    offsetY;          /* lb at 0x8014C3C0 */
+    /* 0x24 */ WidgetAnim anim;     /* the WidgetDesc copy and its counters (above) */
 } Spr; /* 0x38 */
 
 /* One key of a model node's animation track: a value (a vector, or a
@@ -1497,7 +1498,7 @@ typedef struct SprList {
     /* 0x00 */ Spr  sentinel;
     /* 0x38 */ s32  count;
     /* 0x3C */ s32  unk3C;           /* 8014A5C0: sw at 0x8014B23C, lw at 0x8014B31C */
-    /* 0x40 */ Src *unk40;           /* named by 8014A5C0, NO INSTRUCTION FOUND by the search */
+    /* 0x40 */ Src *lastPic;           /* named by 8014A5C0, NO INSTRUCTION FOUND by the search */
 } SprList; /* 0x44 */
 
 /* A screen sprite, 0x74 bytes: two links, the picture, a screen position,
@@ -1512,26 +1513,26 @@ typedef struct SprList {
 typedef struct ScreenSpr {
     /* 0x00 */ struct ScreenSpr *next;
     /* 0x04 */ struct ScreenSpr *prev;
-    /* 0x08 */ Src *unk08;           /* the picture: func_8014FCF8 binds it (func_8014A460);
+    /* 0x08 */ Src *pic;           /* the picture: func_8014FCF8 binds it (func_8014A460);
                                       * screenSprDraw stores a frame of unk70 here */
-    /* 0x0C */ f32 unk0C;            /* screen x / y (hudDrawStatus writes both) */
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ s16 unk14;            /* the depth the lists are sorted by (sh at 0x8014A4D8) */
-    /* 0x16 */ s16 unk16;            /* current frame of unk70 (lh/lhu+sh in screenSprDraw,
+    /* 0x0C */ f32 x;            /* screen x / y (hudDrawStatus writes both) */
+    /* 0x10 */ f32 y;
+    /* 0x14 */ s16 depth;            /* the depth the lists are sorted by (sh at 0x8014A4D8) */
+    /* 0x16 */ s16 frame;            /* current frame of unk70 (lh/lhu+sh in screenSprDraw,
                                       * wrapped at unk70->unk04) */
-    /* 0x18 */ s32 unk18;            /* the two draw scales, 0x400 = 1.0 */
-    /* 0x1C */ s32 unk1C;
-    /* 0x20 */ u8  unk20;            /* the colour spColor is given (screenSprDraw) */
-    /* 0x21 */ u8  unk21;
-    /* 0x22 */ u8  unk22;
-    /* 0x23 */ u8  unk23;
-    /* 0x24 */ Bitmap *unk24;        /* the tiles screenSprTile lays out; unk28.bitmap is
+    /* 0x18 */ s32 scaleX;            /* the two draw scales, 0x400 = 1.0 */
+    /* 0x1C */ s32 scaleY;
+    /* 0x20 */ u8  r;            /* the colour spColor is given (screenSprDraw) */
+    /* 0x21 */ u8  g;
+    /* 0x22 */ u8  b;
+    /* 0x23 */ u8  a;
+    /* 0x24 */ Bitmap *tiles;        /* the tiles screenSprTile lays out; unk28.bitmap is
                                       * pointed at them */
-    /* 0x28 */ Sprite unk28;         /* struct-assigned from the template gTextSprite
+    /* 0x28 */ Sprite sprite;         /* struct-assigned from the template gTextSprite
                                       * (screenSprBuild); its attr is func_8014A460's last
                                       * argument (sh at 0x8014A4E4) */
-    /* 0x6C */ s32 unk6C;
-    /* 0x70 */ WidgetSub *unk70;     /* frame list, or NULL for a still sprite: the same
+    /* 0x6C */ s32 belowText;
+    /* 0x70 */ WidgetSub *frames;     /* frame list, or NULL for a still sprite: the same
                                       * {Src **, s16 count} record a Spr animates from
                                       * (sw $zero at 0x8014A4C4) */
 } ScreenSpr; /* 0x74 */
@@ -1564,33 +1565,33 @@ typedef struct ListB {
  * a slot is simultaneously a draw-list node and the 0x1C bytes of debris state
  * at unk74..unk8F. */
 typedef struct ScreenDebris {
-    /* 0x00 */ struct ScreenDebris *unk00;
-    /* 0x04 */ struct ScreenDebris *unk04;
-    /* 0x08 */ Src *unk08;
-    /* 0x0C */ f32 unk0C;      /* screen x / y */
-    /* 0x10 */ f32 unk10;
-    /* 0x14 */ s16 unk14;
+    /* 0x00 */ struct ScreenDebris *next;
+    /* 0x04 */ struct ScreenDebris *prev;
+    /* 0x08 */ Src *pic;
+    /* 0x0C */ f32 x;      /* screen x / y */
+    /* 0x10 */ f32 y;
+    /* 0x14 */ s16 depth;
     /* 0x16 */ s16 unk16;
-    /* 0x18 */ s32 unk18;
-    /* 0x1C */ s32 unk1C;
+    /* 0x18 */ s32 scaleX;
+    /* 0x1C */ s32 scaleY;
     /* 0x20 */ u8  unk20[3];
-    /* 0x23 */ u8  unk23;
+    /* 0x23 */ u8  a;
     /* 0x24 */ u8  unk24[0x48];
     /* 0x6C */ s32 unk6C;
     /* 0x70 */ u8  pad70[4];
-    /* 0x74 */ f32 unk74;      /* per-frame x / y velocity */
-    /* 0x78 */ f32 unk78;
+    /* 0x74 */ f32 velX;      /* per-frame x / y velocity */
+    /* 0x78 */ f32 velY;
     /* 0x7C */ u8  pad7C[4];
-    /* 0x80 */ s16 unk80;
-    /* 0x82 */ s16 unk82;
-    /* 0x84 */ s16 unk84;
-    /* 0x86 */ s16 unk86;
-    /* 0x88 */ s16 unk88;      /* in use */
-    /* 0x8A */ s16 unk8A;      /* frames to live */
-    /* 0x8C */ u8  unk8C;
-    /* 0x8D */ u8  unk8D;      /* behaviour flags */
-    /* 0x8E */ u8  unk8E;
-    /* 0x8F */ u8  unk8F;
+    /* 0x80 */ s16 alpha;
+    /* 0x82 */ s16 alphaTarget;
+    /* 0x84 */ s16 scale;
+    /* 0x86 */ s16 scaleTarget;
+    /* 0x88 */ s16 inUse;      /* in use */
+    /* 0x8A */ s16 life;      /* frames to live */
+    /* 0x8C */ u8  age;
+    /* 0x8D */ u8  flags;      /* behaviour flags */
+    /* 0x8E */ u8  fadeDelay;
+    /* 0x8F */ u8  phase;
 } ScreenDebris; /* 0x90 */
 
 /* A particle, what func_801B66D4 returns: an actor, four bytes and a sprite,
@@ -1683,7 +1684,7 @@ typedef struct TextEntry {
     /* 0x5A */ u8  b;
     /* 0x5B */ u8  a;
     /* 0x5C */ s32 state;
-    /* 0x60 */ s32 unk60;
+    /* 0x60 */ s32 font;
 } TextEntry; /* 0x64 */
 
 /* One animated HUD readout (hudDrawStatus, code_8014A5C0.c): a displayed
@@ -1693,12 +1694,12 @@ typedef struct TextEntry {
  * lives text, which is why 0x80284DC0 + 3*0x18 + 0x14 = 0x80284E1C shows up
  * as the hoisted slot address in that function. Four files, identical. */
 typedef struct Meter {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ s32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ s32 unk0C;
+    /* 0x00 */ s32 value;
+    /* 0x04 */ s32 target;
+    /* 0x08 */ s32 alpha;
+    /* 0x0C */ s32 alphaTarget;
     /* 0x10 */ s32 unk10;
-    /* 0x14 */ TextEntry *unk14;
+    /* 0x14 */ TextEntry *text;
 } Meter; /* 0x18 */
 
 /* ---- the two large state objects at 0x8028FBD8 and 0x8029F468 ------------ */
@@ -2519,8 +2520,8 @@ typedef struct Unk80152220 {
 
 /* CreditLine: one definition for 2 files (80114740, 8012C5E0). The text is src/code_80114740.c's. */
 typedef struct CreditLine {
-    /* 0x00 */ u8 *unk00;
-    /* 0x04 */ u8 *unk04;
+    /* 0x00 */ u8 *name;
+    /* 0x04 */ u8 *heading;
 } CreditLine;
 
 /* Unk8028F7D8: one definition for 2 files (8014F400, 80150110). The text is src/code_8014F400.c's. */
@@ -3226,11 +3227,11 @@ typedef struct PlatRest {
 
 /* MenuItem: one definition for 6 files (8010E0D0, 80110520, 80112830, 80114740, 80117020, 80118B70). The text is src/code_80112830.c's. */
 typedef struct MenuItem {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ u32 unk04;
-    /* 0x08 */ s32 unk08;
-    /* 0x0C */ void (*unk0C)(void);
-    /* 0x10 */ s32 unk10;
+    /* 0x00 */ s32 kind;
+    /* 0x04 */ u32 x;
+    /* 0x08 */ s32 y;
+    /* 0x0C */ void (*onLeave)(void);
+    /* 0x10 */ s32 next;
 } MenuItem; /* 0x14 */
 
 /* State: one definition for 6 files (8010E0D0, 80110520, 80112830, 80114740, 80117020, 80118B70). The text is src/code_8010E0D0.c's. */

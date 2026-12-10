@@ -534,11 +534,11 @@ void func_80182090(s32 arg0) {
         } else {
             g->unkC0.x = g->unkC0.y = g->unkC0.z = 0.0f;
             for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
-                g->unkC0.x += n->unk18.unk0C.x;
-                g->unkC0.y += n->unk18.unk0C.y;
-                g->unkC0.z += n->unk18.unk0C.z;
+                g->unkC0.x += n->unk18.pos.x;
+                g->unkC0.y += n->unk18.pos.y;
+                g->unkC0.z += n->unk18.pos.z;
                 if (n->unk0D != 0) {
-                    n->unk50 = func_8015B524(&n->unk18.unk0C, &n->unk54, &plat, 0);
+                    n->unk50 = func_8015B524(&n->unk18.pos, &n->unk54, &plat, 0);
                 }
             }
             g->unkC0.x = g->unkC0.x * (1.0f / g->list.count);
@@ -546,7 +546,7 @@ void func_80182090(s32 arg0) {
             g->unkC0.z = g->unkC0.z * (1.0f / g->list.count);
             maxDist = 1.0f;
             for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
-                f32 d = vec3Dist(&g->unkC0, &n->unk18.unk0C);
+                f32 d = vec3Dist(&g->unkC0, &n->unk18.pos);
                 if (maxDist < d) {
                     maxDist = d;
                 }
@@ -871,16 +871,16 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         tip->unk08.y = sp4C;
         tip->unk08.z = sp50;
         tip->unkB0 = randInt(100);
-        tip->unk78.unk21 |= 1;
+        tip->unk78.flags |= 1;
         tip->unk2C = 0xFF;
         if (gSaveSlots[gSaveSlotIndex].unk11 != 0 || tip->unk18 != 0x1F) {
             func_801B7BD0(tip);
-            tip->unk78.unk08 = D_802AA798[0];
-            tip->unk78.unk0C = tip->unk08;
-            tip->unk78.unk18 = tip->unk78.unk1A = 0x2C;
-            tip->unk78.unk1D = tip->unk78.unk1E = tip->unk78.unk1F = tip->unk78.unk20 = 0xFF;
-            tip->unk78.unk22 = -tip->unk78.unk08->unk0C / 2;
-            tip->unk78.unk23 = -tip->unk78.unk08->unk0E / 2;
+            tip->unk78.pic = D_802AA798[0];
+            tip->unk78.pos = tip->unk08;
+            tip->unk78.scaleX = tip->unk78.scaleY = 0x2C;
+            tip->unk78.r = tip->unk78.g = tip->unk78.b = tip->unk78.a = 0xFF;
+            tip->unk78.offsetX = -tip->unk78.pic->unk0C / 2;
+            tip->unk78.offsetY = -tip->unk78.pic->unk0E / 2;
             sprLink(&tip->unk78, 0);
         }
         return 1;
@@ -1360,7 +1360,7 @@ s32 func_80184FC0(s16 arg0, u8 **arg1) {
         func_801831FC(&sp10[0], arg1, 4);
         g = jalloc(0xB0, 1, "Garib");
         func_8018B48C(D_80297C0C, g);
-        g->unk18.unk0C = sp18;
+        g->unk18.pos = sp18;
         g->unk0E = sp10[0];
         g->unk0F = sp10[1];
         g->unk50 = -1.0f;
@@ -1375,11 +1375,11 @@ s32 func_80184FC0(s16 arg0, u8 **arg1) {
         } else {
             sprAnimStart(&g->unk18, &D_801EFD64[g->unk0E], 0);
         }
-        g->unk18.unk1D = 0xFF;
-        g->unk18.unk1E = 0xFF;
-        g->unk18.unk1F = 0xFF;
-        g->unk18.unk22 = -g->unk18.unk08->unk0C / 2;
-        g->unk18.unk23 = -g->unk18.unk08->unk0E / 2;
+        g->unk18.r = 0xFF;
+        g->unk18.g = 0xFF;
+        g->unk18.b = 0xFF;
+        g->unk18.offsetX = -g->unk18.pic->unk0C / 2;
+        g->unk18.offsetY = -g->unk18.pic->unk0E / 2;
         if (g->unk0D != 0) {
             sprLink(&g->unk18, 0);
         }

@@ -173,10 +173,10 @@ void func_80179810(void) {
                         c->act.unk58.z = randInt(0x28) - 0x14;
                         func_801A96A8(c, 0, 0);
                         func_801A8E54(c);
-                        c->sub[0].unk24.desc.unk08 = randInt(0x100) + 0xD4;
-                        c->sub[0].unk24.desc.unk0A = randInt(0x38) + 0x100;
-                        c->sub[1].unk24.desc.unk08 = randInt(0x100) + 0xD4;
-                        c->sub[1].unk24.desc.unk0A = randInt(0x38) + 0x100;
+                        c->sub[0].anim.desc.unk08 = randInt(0x100) + 0xD4;
+                        c->sub[0].anim.desc.unk0A = randInt(0x38) + 0x100;
+                        c->sub[1].anim.desc.unk08 = randInt(0x100) + 0xD4;
+                        c->sub[1].anim.desc.unk0A = randInt(0x38) + 0x100;
                         func_801793DC(0x63, 0x64, 0x80, 0x80);
                     }
                 }

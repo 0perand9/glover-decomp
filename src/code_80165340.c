@@ -1800,11 +1800,11 @@ void func_80167604(s32 state) {
         D_802901FC = 0;
         D_802902D8.unk84.y = D_802902D8.unk78.y;
         if (D_8029020C != NULL) {
-            D_8029020C->sub[0].unk21 = 0;
-            D_8029020C->sub[0].unk18 = D_801EEC12;
-            D_8029020C->sub[0].unk1A = D_801EEC12;
-            D_8029020C->sub[0].unk24.desc.unk08 = D_801EEC12;
-            D_8029020C->sub[0].unk24.desc.unk0A = D_801EEC12;
+            D_8029020C->sub[0].flags = 0;
+            D_8029020C->sub[0].scaleX = D_801EEC12;
+            D_8029020C->sub[0].scaleY = D_801EEC12;
+            D_8029020C->sub[0].anim.desc.unk08 = D_801EEC12;
+            D_8029020C->sub[0].anim.desc.unk0A = D_801EEC12;
             sprUnlink(&D_8029020C->sub[0]);
             sprLink(&D_8029020C->sub[0], NULL);
             VSUB(&D_8029F398[0], &D_8029020C->act.unk34, &D_802902D8.unk34);
@@ -3369,7 +3369,7 @@ void func_8016A058(void) {
                 D_8029020C->act.unk34.x = (&D_8029F398[pick])->x + D_802902D8.unk34.x;
                 D_8029020C->act.unk34.y = (&D_8029F398[pick])->y + D_802902D8.unk34.y;
                 D_8029020C->act.unk34.z = (&D_8029F398[pick])->z + D_802902D8.unk34.z;
-                D_8029020C->sub[0].unk0C = D_8029020C->act.unk34;
+                D_8029020C->sub[0].pos = D_8029020C->act.unk34;
             }
         }
         /* ODDITY: `pick` IS READ UNASSIGNED on one path (accepted for now by the
@@ -3452,7 +3452,7 @@ void func_8016A058(void) {
                     /* 0x8016F544/550 go to the `== 10` test at 0x8016F5C8, so that
                      * test is not inside this one. */
                     if (D_802901FC == 0 && in->unk0D != 0 && in->unk0F != 10) {
-                        if (vec3DistSq(&in->unk18.unk0C, &D_8029020C->act.unk34) <
+                        if (vec3DistSq(&in->unk18.pos, &D_8029020C->act.unk34) <
                             256.0f) {
                             in->unk0F = 10;
                             if (D_801EEC04 >= (f32)D_8028FBD8.unk12) {
@@ -3463,19 +3463,19 @@ void func_8016A058(void) {
                     }
                     if (in->unk0F == 10) {
                         tb = (f32)D_8028FBD8.unk12 / (D_801EEC04 + D_801EEC04);
-                        vec3Combine(&in->unk18.unk0C, &D_8029020C->act.unk34, tb, &in->unk18.unk0C,
+                        vec3Combine(&in->unk18.pos, &D_8029020C->act.unk34, tb, &in->unk18.pos,
                                       1.0f - tb);
                         on->unkC0.x = on->unkC0.y = on->unkC0.z = 0.0f;
                         for (q = on->list.sentinel.next; q != &on->list.sentinel; q = q->next) {
-                            on->unkC0.x = on->unkC0.x + q->unk18.unk0C.x;
-                            on->unkC0.y = on->unkC0.y + q->unk18.unk0C.y;
-                            on->unkC0.z = on->unkC0.z + q->unk18.unk0C.z;
+                            on->unkC0.x = on->unkC0.x + q->unk18.pos.x;
+                            on->unkC0.y = on->unkC0.y + q->unk18.pos.y;
+                            on->unkC0.z = on->unkC0.z + q->unk18.pos.z;
                         }
                         on->unkC0.x = on->unkC0.x * (1.0f / (f32)on->list.count);
                         on->unkC0.y = on->unkC0.y * (1.0f / (f32)on->list.count);
                         on->unkC0.z = on->unkC0.z * (1.0f / (f32)on->list.count);
                         for (q = on->list.sentinel.next; q != &on->list.sentinel; q = q->next) {
-                            tc = vec3Dist(&on->unkC0, &q->unk18.unk0C);
+                            tc = vec3Dist(&on->unkC0, &q->unk18.pos);
                             if (on->unkCC < tc) { on->unkCC = tc; }
                         }
                         on->unkCC = on->unkCC + 3.0e1f;
@@ -3678,8 +3678,8 @@ void func_8016A058(void) {
         vec3RotateY(&sp28, &sp28, D_8028F8E0.unk78.y);
         for (i = 0; i < 2; i++) {
             if (D_8028FBD8.unk568[i] != NULL) {
-                vecXZAdd(&D_8028FBD8.unk568[i]->unk0C, &D_802902D8.unk34, &sp28);
-                D_8028FBD8.unk568[i]->unk0C.y = D_802902D8.unk34.y + 20.0f;
+                vecXZAdd(&D_8028FBD8.unk568[i]->pos, &D_802902D8.unk34, &sp28);
+                D_8028FBD8.unk568[i]->pos.y = D_802902D8.unk34.y + 20.0f;
             }
         }
         if (D_802902D8.unkDC->unk02 >= 0x30 && D_802902D8.unkDC->unk02 <= 0x31) {
@@ -3695,12 +3695,12 @@ void func_8016A058(void) {
                      * not read again; what the original had here (a variable
                      * used in code that was since removed, an inline) the ROM
                      * does not say. */
-                    sva = pp->unk24.desc.unk0A +
-                         (s16)(((1 - i) * 0x28 - (dd = pp->unk18 - 0x30)) / 2);
-                    pp->unk24.desc.unk0A = sva;
-                    pp->unk24.desc.unk08 = sva;
-                    pp->unk1A = sva;
-                    pp->unk18 = sva;
+                    sva = pp->anim.desc.unk0A +
+                         (s16)(((1 - i) * 0x28 - (dd = pp->scaleX - 0x30)) / 2);
+                    pp->anim.desc.unk0A = sva;
+                    pp->anim.desc.unk08 = sva;
+                    pp->scaleY = sva;
+                    pp->scaleX = sva;
                 }
             }
             if (D_8028FBD8.unk564 == 0 && D_8029F468.unk00 != 0) {
@@ -3716,8 +3716,8 @@ void func_8016A058(void) {
                  * (0x8017049C).  With the chain the other way round
                  * (unk18 = unk1A = ..) two instructions differ (measured). */
                 v = 1.0f;
-                D_8028FBD8.unk568[1]->unk1A = D_8028FBD8.unk568[1]->unk18 =
-                    MAX(0.0f, (f32)D_8028FBD8.unk568[1]->unk18 +
+                D_8028FBD8.unk568[1]->scaleY = D_8028FBD8.unk568[1]->scaleX =
+                    MAX(0.0f, (f32)D_8028FBD8.unk568[1]->scaleX +
                               sineWave(v, (f32)D_802004E0, 0) * 16.0f);
             }
             if (func_801A2944(776.0f, &D_802902D8) != 0) {
@@ -3743,9 +3743,9 @@ void func_8016A058(void) {
                 for (on = D_802993A0.sentinel.next; on != &D_802993A0.sentinel; on = on->next) {
                     for (in = on->list.sentinel.next; in != &on->list.sentinel; in = in->next) {
                         if (in->unk0D != 0 && in->unk0E != 2) {
-                            v = vec3Dist(&in->unk18.unk0C, &D_802902D8.unk34);
+                            v = vec3Dist(&in->unk18.pos, &D_802902D8.unk34);
                             if (v < v2) {
-                                sp28 = in->unk18.unk0C;
+                                sp28 = in->unk18.pos;
                                 v2 = v;
                             }
                         }
@@ -3925,11 +3925,11 @@ void func_8016A058(void) {
             for (i = 0; i < 2; i++) {
                 pq = D_8028FBD8.unk568[i];
                 if (pq != NULL) {
-                    svb = (s16)((u16)pq->unk24.desc.unk0A >> 1);
-                    pq->unk24.desc.unk0A = svb;
-                    pq->unk24.desc.unk08 = svb;
-                    pq->unk1A = svb;
-                    pq->unk18 = svb;
+                    svb = (s16)((u16)pq->anim.desc.unk0A >> 1);
+                    pq->anim.desc.unk0A = svb;
+                    pq->anim.desc.unk08 = svb;
+                    pq->scaleY = svb;
+                    pq->scaleX = svb;
                 }
             }
             D_801ED3E0.w = D_802902D8.unk78.y;
@@ -5326,13 +5326,13 @@ void func_80175560(void) {
         D_8028FBD8.unk518->act.unkD8->unk058[0].unk1C = D_8029F978.unkD8->unk058[0].unk1C;
         D_8028FBD8.unk518->act.unk70 = D_8029F978.unk70;
         if (D_802902D8.unkD4->unk04 == 0xB) {
-            D_8028FBD8.unk518->unkE8.unk1D = D_801EF46C;
-            D_8028FBD8.unk518->unkE8.unk1E = D_801EF46D;
-            D_8028FBD8.unk518->unkE8.unk1F = D_801EF46E;
+            D_8028FBD8.unk518->unkE8.r = D_801EF46C;
+            D_8028FBD8.unk518->unkE8.g = D_801EF46D;
+            D_8028FBD8.unk518->unkE8.b = D_801EF46E;
         } else {
-            D_8028FBD8.unk518->unkE8.unk1D = D_801EF46F;
-            D_8028FBD8.unk518->unkE8.unk1E = D_801EF470;
-            D_8028FBD8.unk518->unkE8.unk1F = D_801EF471;
+            D_8028FBD8.unk518->unkE8.r = D_801EF46F;
+            D_8028FBD8.unk518->unkE8.g = D_801EF470;
+            D_8028FBD8.unk518->unkE8.b = D_801EF471;
         }
     }
 }
@@ -5951,22 +5951,22 @@ void func_80177390(void *arg0) {
         D_8028FBD8.unk568[i] = jalloc(0x38, 1, "Spr");
         if (i == 1) {
             sprAnimStart(D_8028FBD8.unk568[i], arg0, 0);
-            D_8028FBD8.unk568[i]->unk22 = -0xE;
-            D_8028FBD8.unk568[i]->unk23 = -0x15;
+            D_8028FBD8.unk568[i]->offsetX = -0xE;
+            D_8028FBD8.unk568[i]->offsetY = -0x15;
         } else {
-            func_8014FCF8((void **)&D_8028FBD8.unk568[i]->unk08, crcString("thought.bmp"), 1);
-            D_8028FBD8.unk568[i]->unk22 = -D_8028FBD8.unk568[i]->unk08->unk0C / 2;
-            D_8028FBD8.unk568[i]->unk23 = -D_8028FBD8.unk568[i]->unk08->unk0E / 2;
+            func_8014FCF8((void **)&D_8028FBD8.unk568[i]->pic, crcString("thought.bmp"), 1);
+            D_8028FBD8.unk568[i]->offsetX = -D_8028FBD8.unk568[i]->pic->unk0C / 2;
+            D_8028FBD8.unk568[i]->offsetY = -D_8028FBD8.unk568[i]->pic->unk0E / 2;
         }
-        D_8028FBD8.unk568[i]->unk20 = 0xFF;
-        D_8028FBD8.unk568[i]->unk21 = 1;
-        D_8028FBD8.unk568[i]->unk1D = 0xFF;
-        D_8028FBD8.unk568[i]->unk1E = 0xFF;
-        D_8028FBD8.unk568[i]->unk1F = 0xFF;
-        D_8028FBD8.unk568[i]->unk18 = 0;
-        D_8028FBD8.unk568[i]->unk1A = 0;
-        D_8028FBD8.unk568[i]->unk24.desc.unk08 = 0;
-        D_8028FBD8.unk568[i]->unk24.desc.unk0A = 0;
+        D_8028FBD8.unk568[i]->a = 0xFF;
+        D_8028FBD8.unk568[i]->flags = 1;
+        D_8028FBD8.unk568[i]->r = 0xFF;
+        D_8028FBD8.unk568[i]->g = 0xFF;
+        D_8028FBD8.unk568[i]->b = 0xFF;
+        D_8028FBD8.unk568[i]->scaleX = 0;
+        D_8028FBD8.unk568[i]->scaleY = 0;
+        D_8028FBD8.unk568[i]->anim.desc.unk08 = 0;
+        D_8028FBD8.unk568[i]->anim.desc.unk0A = 0;
     }
     sprLink(D_8028FBD8.unk568[0], NULL);
     sprLink(D_8028FBD8.unk568[1], D_8028FBD8.unk568[0]);
@@ -6021,14 +6021,14 @@ void func_80177888(Vec3f *a) {
 
     p = func_801B66D4(0x16, a, &D_801ED3C4, 0, 0);
     if (p != NULL) {
-        p->unkE8.unk1E = 0;
-        p->unkE8.unk1F = 0;
-        p->unkE8.unk21 = 0;
+        p->unkE8.g = 0;
+        p->unkE8.b = 0;
+        p->unkE8.flags = 0;
         p->act.unk24 = 1;
-        p->unkE8.unk18 = D_801EEC10;
-        p->unkE8.unk1A = D_801EEC10;
-        p->unkE8.unk24.desc.unk08 = D_801EEC10;
-        p->unkE8.unk24.desc.unk0A = D_801EEC10;
+        p->unkE8.scaleX = D_801EEC10;
+        p->unkE8.scaleY = D_801EEC10;
+        p->unkE8.anim.desc.unk08 = D_801EEC10;
+        p->unkE8.anim.desc.unk0A = D_801EEC10;
         sprUnlink(&p->unkE8);
         sprLink(&p->unkE8, NULL);
     }
