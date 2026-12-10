@@ -1834,6 +1834,6 @@ void func_80132648(void) {
     stNewLevel(0x2D);
     func_80114740();
     func_8014D548();
-    D_801EC748 = 1;
+    gPauseBlocked = 1;
 }
 

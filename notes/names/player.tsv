@@ -110,3 +110,10 @@ member	unk558	footprint	Player	the "Footprnt" particle playerMakeFootprint alloc
 member	unk568	thought	Player	the two sprites of the thought bubble (playerThoughtBubble); playerUpdate frees them outside state 42
 member	unk574	sfx	Player	two SfxSlots: [0] the fall sound 0xA0 (playerUpdate, playerDie), [1] the loops of power-up 10 and state 33 (playerStateUpdate)
 member	unk52C	contactFrames	Player	playerUpdate: ++ while the contact count equals contactPrev, else 0; the slide check in state 2 needs >= 3
+#
+# --- batch 3: more globals ---
+var	D_801EC748	gPauseBlocked	-	playerControls asks for the pause (Start pressed) only while it is 0, its one reader; code_8012ACC0 sets it as it starts demo playback and code_8012C5E0 sets it, code_8011C7F0 clears it
+var	D_801EEBD4	gRideBlur	-	the second "Blur" trail (jalloc(0x578, 1, "Blur")), made and stepped by state 40's body along the ridden actor's sphere 1; freed on frame 1 of a level
+var	D_801EC784	gLookEyeStep	-	in the look-around view playerControls moves the eye toward its place by at most this much a frame (vec3AccScaled by D_801EC784 / distance)
+var	D_801EC788	gLookAtDistance	-	lookViewExit puts the camera's look-at point this far in front of the eye (scaled by the zoom clamped to [0.5, 1])
+var	D_801EC794	gLookExitPitch	-	the pitch playerControls turns the eye back to on leaving the look-around view (with gLookSavedYaw)

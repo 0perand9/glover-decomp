@@ -154,7 +154,7 @@ s32 gControlMode = 1;
  * 0x8013534C and used as the index at 0x801353D4). Nothing in the ROM writes
  * it. */
 s32 gDemoRecordPort = 0;
-u8 D_801EC748 = 0;
+u8 gPauseBlocked = 0;
 u8 gPad0Present = 0;
 /* One mask per button, in the order of Pad's arrays: la at 0x80134460,
  * + (i << 1) at 0x80134468. The values are libultra's CONT_A, CONT_B, CONT_G
@@ -193,15 +193,15 @@ s16 gDemoEndTimer = 0;           /* lh at 0x80135818 */
 f32 D_801EC778 = 0.4f;
 f32 D_801EC77C = 0.3f;
 f32 D_801EC780 = 200.0f;
-f32 D_801EC784 = 16.0f;
-f32 D_801EC788 = 100.0f;
+f32 gLookEyeStep = 16.0f;
+f32 gLookAtDistance = 100.0f;
 s32 D_801EC78C = 0;
 /* UNKNOWN: no instruction in the ROM references 0x801EC790, and no data word
  * holds its address. The word is 0x3BE56042, which is 0.007f, and it sits
  * between two of this object's own variables, so it is defined as what its
  * bytes and its neighbours say: one more f32 of this run that nothing uses. */
 f32 D_801EC790 = 0.007f;
-f32 D_801EC794 = 6.0f;
+f32 gLookExitPitch = 6.0f;
 f32 D_801EC798 = 1.0f;
 f32 D_801EC79C = 5.0f;
 extern u8 D_801EC7D3;
@@ -668,18 +668,18 @@ void lookViewEnter(void) {
 
 /* Leaves the look-around view (and is the camera's reset: func_80162D18 in
  * src/code_80162BE0.c calls it): the camera's look-at point is put in front
- * of the scene's eye, D_801EC788 away scaled by the zoom D_801EEB84 clamped
+ * of the scene's eye, gLookAtDistance away scaled by the zoom D_801EEB84 clamped
  * to [0.5, 1], along the eye's pitch and yaw; the mode goes back to 1 and the
  * eye gets its radius of 40 back.
  * The clamp is the MIN(MAX()) pair and everything in it is double: the ROM
- * converts D_801EC788 once into $f20, holds it there across the three tests
+ * converts gLookAtDistance once into $f20, holds it there across the three tests
  * and multiplies in each arm (fold distributes the product over the
  * conditional and saves the shared operand; the arm for 1.0 folds to a plain
  * move, 0x801365AC). */
 void lookViewExit(void) {
     Vec3f sp10;
 
-    sp10.z = D_801EC788 * MIN(MAX(0.5, D_801EEB84), 1.0);
+    sp10.z = gLookAtDistance * MIN(MAX(0.5, D_801EEB84), 1.0);
     sp10.x = sp10.y = 0.0f;
     vec3RotateAxis(&sp10, &sp10, -D_8028F8E0.unk78.x, 0);
     vec3RotateY(&sp10, &sp10, D_8028F8E0.unk78.y);
@@ -715,7 +715,7 @@ void lookViewExit(void) {
  *     the way in it is flown there; once there the stick turns the target
  *     angles (pitch kept out of the band between 0.6 and 4.962388981), and a
  *     turn that would push the eye into one of its contact planes is taken
- *     back. On the way out the angles go back to D_801EC794 and the yaw
+ *     back. On the way out the angles go back to gLookExitPitch and the yaw
  *     lookViewEnter remembered, and lookViewExit ends the view when they
  *     are within 0.1. Nothing else happens in this view.
  *  5. The stick (unk004 its length, unk008 its angle) sets the player's
@@ -806,7 +806,7 @@ void playerControls(void) {
     s32 sp50;
     f32 sp54;
 
-    if (gPads[D_80202218].pressed[PAD_START] && D_801EC7D3 == 0 && gGameState[0].unk0C == 0 && D_801E7470 == 0 && D_801EC748 == 0) {
+    if (gPads[D_80202218].pressed[PAD_START] && D_801EC7D3 == 0 && gGameState[0].unk0C == 0 && D_801E7470 == 0 && gPauseBlocked == 0) {
         func_801793DC(0xB3, 0x78, 0x80, 0x80);
         D_801EC7D3 = 1;
     }
@@ -869,7 +869,7 @@ void playerControls(void) {
         sp24 = VEC_LEN(&sp28);
         if (D_8028F8E0.unkD0->unk24[1] == 2) {
             if (D_8028FB98 != 0) {
-                D_8028F8E0.unk84.x = D_801EC794;
+                D_8028F8E0.unk84.x = gLookExitPitch;
                 D_8028F8E0.unk84.y = gLookSavedYaw;
                 if (ABS(D_8028F8E0.unk78.x - D_8028F8E0.unk84.x) < 0.1 && ABS(D_8028F8E0.unk78.y - D_8028F8E0.unk84.y) < 0.1) {
                     lookViewExit();
@@ -934,8 +934,8 @@ void playerControls(void) {
         sp28.y = sp38.y - D_8028F8E0.unk34.y;
         sp28.z = sp38.z - D_8028F8E0.unk34.z;
         sp24 = VEC_LEN(&sp28);
-        if (sp24 > D_801EC784) {
-            vec3AccScaled(&D_8028F8E0.unk34, &sp28, D_801EC784 / sp24);
+        if (sp24 > gLookEyeStep) {
+            vec3AccScaled(&D_8028F8E0.unk34, &sp28, gLookEyeStep / sp24);
         } else {
             D_8028F8E0.unk34 = sp38;
         }
@@ -957,7 +957,7 @@ void playerControls(void) {
                    (gPlayerActor.unkD4->unk04 != 0x26 || gPlayerActor.unkD8->unk188) && gPlayerActor.unkD4->unk04 != PLAYER_STATE_CROUCH &&
                    gPlayerActor.unkD4->unk04 != PLAYER_STATE_EDGE_HANG && gPlayerActor.unkD4->unk04 != PLAYER_STATE_LEDGE_GRAB && gPlayerActor.unkD4->unk04 != PLAYER_STATE_SKID &&
                    gPlayerActor.unkD4->unk04 != PLAYER_STATE_SLIDE && gPlayerActor.unkD4->unk04 != 0x2C &&
-                   (gPlayerActor.unkD4->unk04 != PLAYER_STATE_CAST || gPlayerStats[23] != 0xF)) {
+                   (gPlayerActor.unkD4->unk04 != PLAYER_STATE_CAST || gPlayerStats[PSTAT_CAST] != 0xF)) {
             gPlayerActor.unk84.y = angleWrap(-gPads[D_80202218].stickAngle + D_8028F8E0.unk78.y);
         }
         if (gPlayerActor.unkD4->unk04 == 5 || gPlayerActor.unkD4->unk04 == 0xB) {

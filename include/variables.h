@@ -206,7 +206,7 @@ extern char *D_801EADB0[][3];
 extern char *D_801EADF8[][3];
 extern Unk801EAF00 D_801EAF00[];
 extern s32 gControlMode;
-extern u8 D_801EC748;
+extern u8 gPauseBlocked;
 extern u8 gPad0Present;
 extern s16 *gDemoRecord;
 extern f32 D_801EC7A0;

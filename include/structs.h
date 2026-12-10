@@ -1919,6 +1919,13 @@ typedef struct Player {
 #define PLAYER_STATE_RIDE        0x24 /* on the back of gPlayerActor.unk2C (playerRideUpdate); Z lets go */
 #define PLAYER_STATE_LOCATE      0x2A /* B held with no ball to take: the thought bubble points to the ball (or the nearest garib) */
 
+/* Indices of gPlayerStats (s32[25]) that the code shows. */
+#define PSTAT_LIVES       2  /* playerLoseLife decrements it; the HUD prints it "%2d"; code_8018B310 adds one */
+#define PSTAT_HEALTH      3  /* playerDamage subtracts from it, playerDie at 0; refilled to 3 */
+#define PSTAT_HURT_FRAMES 21 /* 0x3C after a hit: playerDamage ignores hits and playerUpdate flickers the player while it counts down */
+#define PSTAT_POTION      22 /* the potion R casts: PLAYER_STATE_CAST's test copies it to [23] and [24] */
+#define PSTAT_CAST        23 /* the potion being cast: PLAYER_STATE_CAST's entry and body switch on it */
+
 /* The object at 0x8029F468.  Three results put it together:
  *
  *   - 0x8029F46C..0x8029F487 is one object by src/code_801AE510.c's result

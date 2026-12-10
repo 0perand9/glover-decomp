@@ -471,7 +471,7 @@ s32 func_8012BCA8(void) {
     stNewLevel(0x2B);
     func_80177A14(0x3B);
     func_8014D548();
-    D_801EC748 = 1;
+    gPauseBlocked = 1;
     D_8028F9C8.unk1B4 = 0;
     return 1;
 }
@@ -523,7 +523,7 @@ void func_8012BEE0(void) {
         }
     }
     func_8014D548();
-    D_801EC748 = 1;
+    gPauseBlocked = 1;
 }
 
 void func_8012C124(void) {

@@ -26,7 +26,7 @@
  * The motion-blur trail objects of the player's state handler (playerStateUpdate
  * allocates the first as "Blur"). */
 NodeQ *gPlayerBlur = NULL;
-NodeQ *D_801EEBD4 = NULL;
+NodeQ *gRideBlur = NULL;
 /* The identity rotation. */
 Quat D_801EEBD8 = { 0.0f, 0.0f, 0.0f, 1.0f };
 f32 D_801EEBE8 = -0.4f;
@@ -371,7 +371,7 @@ u8 playerStateAllowed(s32 arg0, s32 arg1) {
  *           plays a sound, 14 sets unk08, 24 and 25 turn the player and
  *           record the plane and platform found (unk4BC/unk4D4, unk4D0),
  *           29 counts frames against a wall in unk4B4, 32 copies
- *           gPlayerStats[22] on, 42 clears unk564.  Case 3 asks about state
+ *           gPlayerStats[PSTAT_POTION] on, 42 clears unk564.  Case 3 asks about state
  *           0x14 by calling itself.  Case 25 moves the probe actor unk114
  *           18 units ahead, collides it (func_8015C1D4, func_80157708) with
  *           the collision scratch D_801ED68C / D_801ED6EC / D_801ED8D4
@@ -977,10 +977,10 @@ s32 playerCanEnterState(s32 state) {
             if (gControlMode != 1) {
                 break;
             }
-            if (gPlayerStats[22] == 0xF && !(D_80297BEC & 1) && D_801E7464 == 0) {
+            if (gPlayerStats[PSTAT_POTION] == 0xF && !(D_80297BEC & 1) && D_801E7464 == 0) {
                 break;
             }
-            gPlayerStats[24] = gPlayerStats[23] = gPlayerStats[22];
+            gPlayerStats[24] = gPlayerStats[PSTAT_CAST] = gPlayerStats[PSTAT_POTION];
             return 1;
         }
         break;
@@ -1078,7 +1078,7 @@ s32 playerCanEnterState(s32 state) {
  *           ahead as playerCanEnterState's case 25 does, with the probe's sizes
  *           set to 26 for the collision and restored, and pushes the ball
  *           or the player by what it finds.  Case 32 is the power-up in
- *           gPlayerStats[23]: a step sound, a clip and two lights; power-up
+ *           gPlayerStats[PSTAT_CAST]: a step sound, a clip and two lights; power-up
  *           15 instead goes to state 0x2A or becomes state 0x29.  Case 44
  *           makes the record D_8029020C and sizes its sprite.  Cases 17 and
  *           19 may go on to state 2, and case 32 to 0x2A, by calling this
@@ -1617,7 +1617,7 @@ void playerSetState(s32 state) {
         gPlayer.unk23 = 0;
         break;
     case PLAYER_STATE_CAST:
-        switch (gPlayerStats[23]) {
+        switch (gPlayerStats[PSTAT_CAST]) {
         case -1:
         case 7:
         case 8:
@@ -2075,9 +2075,9 @@ void playerStateUpdate(void) {
         }
     }
     if (D_802004E0 == 1) {
-        if (D_801EEBD4 != NULL) {
-            func_801BB064(D_801EEBD4);
-            jfree(&D_801EEBD4);
+        if (gRideBlur != NULL) {
+            func_801BB064(gRideBlur);
+            jfree(&gRideBlur);
         }
     }
     if ((gPlayerActor.unkD4->unk04 == 0x29 && D_801E7460 == 0) ||
@@ -3040,7 +3040,7 @@ void playerStateUpdate(void) {
         }
         break;
     case PLAYER_STATE_CAST:    /* 0x8016DD44 */
-        if (gPlayerStats[23] != 0xF) {
+        if (gPlayerStats[PSTAT_CAST] != 0xF) {
             gPlayerActor.unk58.x = gPlayerActor.unk58.x * 0.6;
             gPlayerActor.unk58.y = gPlayerActor.unk58.y * 0.6;
             gPlayerActor.unk58.z = gPlayerActor.unk58.z * 0.6;
@@ -3048,7 +3048,7 @@ void playerStateUpdate(void) {
         if (gPlayerActor.unkD4->unk06 == PLAYER_STATE_AIR && gPlayer.stateFrames < 0x1E) {
             gPlayerActor.unk58.y = 0.0f;
         }
-        switch (gPlayerStats[23]) {
+        switch (gPlayerStats[PSTAT_CAST]) {
         case -1:
         case 7: case 8: case 9: case 10:
         case 11: case 12: case 13: case 14:
@@ -3610,17 +3610,17 @@ void playerStateUpdate(void) {
                 vec3AddScaled(&sp28, &gPlayer.ridden->unkD8->unk058[1].unk00, &sp28, 13.0f);
                 if (gPlayer.ridden->unkDC->unk4C <
                     gPlayer.ridden->unkDC->unk48[gPlayer.ridden->unkDC->unk02].unk04 + 131.0f) {
-                    if (D_801EEBD4 != NULL) {
-                        if (D_801EEBD4->prev != NULL) {
-                            func_801BB064(D_801EEBD4);
+                    if (gRideBlur != NULL) {
+                        if (gRideBlur->prev != NULL) {
+                            func_801BB064(gRideBlur);
                         }
                     } else {
-                        D_801EEBD4 = jalloc(0x578, 1, "Blur");
+                        gRideBlur = jalloc(0x578, 1, "Blur");
                     }
-                    func_801BAF8C(D_801EEBD4);
-                    func_801BA644(D_801EEBD4, &sp28, &sp38, 0xFF, 0, 0x1E, 0x1E);
+                    func_801BAF8C(gRideBlur);
+                    func_801BA644(gRideBlur, &sp28, &sp38, 0xFF, 0, 0x1E, 0x1E);
                 }
-                func_801BA700(D_801EEBD4, &sp28, &sp38);
+                func_801BA700(gRideBlur, &sp28, &sp38);
             }
             for (i = 0; i < D_801F0198; i++) {
                 if (D_802996E8[i].actor.unk22 == 1 &&
@@ -3784,7 +3784,7 @@ void playerStateUpdate(void) {
                     /* 0x801709B0..D0: lh / sw [23] / lh again / sh unk556 /
                      * sw [24].  The table is read twice; one chained
                      * assignment reads it once and is shorter (measured). */
-                    gPlayerStats[23] = D_801F1A98[D_8029F468.unk1F];
+                    gPlayerStats[PSTAT_CAST] = D_801F1A98[D_8029F468.unk1F];
                     gPlayerStats[24] = D_801F1A98[D_8029F468.unk1F];
                     gPlayer.unk556 = -1;
                     playerSetState(PLAYER_STATE_CAST);
@@ -4077,7 +4077,7 @@ void playerStateUpdate(void) {
  *           damage tests (gPlayer.fallFrames counts frames of falling); the
  *           two looping sounds; mass and flag 0x10000000 by level and
  *           state; a dozen countdowns in gPlayer; the squash-and-stretch
- *           table D_801EEC14[]; the invulnerable blink (unk1E, gPlayerStats[21]);
+ *           table D_801EEC14[]; the invulnerable blink (unk1E, gPlayerStats[PSTAT_HURT_FRAMES]);
  *           the long-fall test on whichever actor is carrying the fall
  *           (`a`: the ball while it is held, else what the player is tied
  *           to, else the player), which ends in state 2 and the camera's
@@ -4285,7 +4285,7 @@ void playerUpdate(void) {
         if (((gPlayerActor.unkD8->unk18A & 1) || (gPlayerActor.unkD8->unk18A & 2)) && gPlayerActor.unkDC->unk02 == 5) {
             func_80133998(&gPlayerActor, 0x26, 0, 0, 0.0f);
         }
-        gPlayerStats[21] = 1;
+        gPlayerStats[PSTAT_HURT_FRAMES] = 1;
         gPlayer.fallFrames = 0;
         if (--gPlayer.deathTimer == 0) {
             playerLoseLife();
@@ -4298,10 +4298,10 @@ void playerUpdate(void) {
             quatSlerp(&gPlayerActor.unk9C, &sp18, 0.1f, &gPlayerActor.unk9C);
         }
     }
-    if (gPlayerStats[21] != 0) {
-        gPlayerStats[21]--;
+    if (gPlayerStats[PSTAT_HURT_FRAMES] != 0) {
+        gPlayerStats[PSTAT_HURT_FRAMES]--;
         if (gGameState[0].level != 0x28) {
-            if (gPlayerStats[21] & 2) {
+            if (gPlayerStats[PSTAT_HURT_FRAMES] & 2) {
                 gPlayerActor.unk26 = 0;
             } else {
                 gPlayerActor.unk26 = 0x64;
@@ -4825,7 +4825,7 @@ void func_80173F6C(s16 arg0) {
 void playerDie(s16 arg0) {
     s32 i;
 
-    gPlayerStats[3] = 0;
+    gPlayerStats[PSTAT_HEALTH] = 0;
     func_8018D39C(6);
     if (gPlayer.ridden != NULL) {
         func_801964B0();
@@ -4892,7 +4892,7 @@ void playerDie(s16 arg0) {
 /* The player takes arg1 points of damage (1 if 0 is passed; a negative
  * amount empties the meter) from a hit of kind arg0.  Nothing happens while
  * paused (gControlMode == 2), invulnerable (gPlayer.deathTimer) or still in the
- * last hit's pause (gPlayerStats[21]).  The other glove is lost in place of
+ * last hit's pause (gPlayerStats[PSTAT_HURT_FRAMES]).  The other glove is lost in place of
  * health.  Whatever is held is let go; with nothing left it is
  * playerDie(arg0); otherwise a sound, 0x3C frames of pause, state 0x1C,
  * an upward speed of 9 and a push of 13: kind 1 away from gPlayer.unk4C0
@@ -4925,7 +4925,7 @@ void playerDamage(s32 arg0, s16 arg1) {
     if (gPlayer.deathTimer != 0) {
         return;
     }
-    if (gPlayerStats[21] != 0) {
+    if (gPlayerStats[PSTAT_HURT_FRAMES] != 0) {
         return;
     }
     if (arg1 == 0) {
@@ -4942,10 +4942,10 @@ void playerDamage(s32 arg0, s16 arg1) {
     gPlayerActor.unk70 = D_8028FBCC;
     if (dmg >= 0) {
         if (!(D_80297BEC & 0x40)) {
-            gPlayerStats[3] -= dmg;
+            gPlayerStats[PSTAT_HEALTH] -= dmg;
         }
     } else {
-        gPlayerStats[3] = 0;
+        gPlayerStats[PSTAT_HEALTH] = 0;
     }
     playerLockInput(0x14);
     if (func_8015C4C8() == 1) {
@@ -4959,9 +4959,9 @@ void playerDamage(s32 arg0, s16 arg1) {
     if (gPlayerActor.unkD4->unk04 == PLAYER_STATE_ON_BALL) {
         playerLetGo();
     }
-    if (gPlayerStats[3] <= 0) {
+    if (gPlayerStats[PSTAT_HEALTH] <= 0) {
         if (gGameState[0].level == 0x28) {
-            gPlayerStats[21] = 5;
+            gPlayerStats[PSTAT_HURT_FRAMES] = 5;
         }
         playerDie(arg0);
         return;
@@ -4969,10 +4969,10 @@ void playerDamage(s32 arg0, s16 arg1) {
     D_80284DF0 = 0x800;
     func_80178134(randInt(4) + 0x105, &gPlayerActor.unk34, 0x8C, 0x80);
     if (gGameState[0].level == 0x28) {
-        gPlayerStats[21] = 5;
+        gPlayerStats[PSTAT_HURT_FRAMES] = 5;
         return;
     }
-    gPlayerStats[21] = 0x3C;
+    gPlayerStats[PSTAT_HURT_FRAMES] = 0x3C;
     playerSetState(PLAYER_STATE_HURT);
     gPlayerActor.unk58.y = 9.0f;
     switch (arg0) {
@@ -5002,30 +5002,32 @@ void playerDamage(s32 arg0, s16 arg1) {
     }
 }
 
-/* The "continue" screen's frame.  func_80128F0C() answers whether the game
- * is over (then gPlayerStats[3] = 3 and the menu is opened); otherwise the
- * countdown in gPlayerStats[2] is drawn and stepped, and at -1 the level is
- * left.  The player's animation is held at 0x41 meanwhile.
- * The decrement and its test are two statements: the ROM forms &gPlayerStats[2]
+/* The end of a death: playerUpdate calls it when gPlayer.deathTimer runs out
+ * (playerDie at once on level 0x28).  If func_80128F0C() says so the health
+ * is refilled and the level left with exit reason 5; otherwise a life is
+ * taken (the HUD call, then the decrement, unless D_80297BEC & 8), at -1
+ * lives D_801E7470 and D_801EC7D2 are set, and the health is refilled.
+ * Off level 0x28 a zero unk508->unk54->unk02 is set to 0x41.
+ * The decrement and its test are two statements: the ROM forms &gPlayerStats[PSTAT_LIVES]
  * once for the pair (0x8017481C) and reads the element again, absolutely,
- * for the test behind the join (0x80174850).  `if (--gPlayerStats[2] == -1)`
+ * for the test behind the join (0x80174850).  `if (--gPlayerStats[PSTAT_LIVES] == -1)`
  * is one word short (76 for 77). */
 void playerLoseLife(void) {
     if (func_80128F0C() != 0) {
-        gPlayerStats[3] = 3;
+        gPlayerStats[PSTAT_HEALTH] = 3;
         levelExitRequest(5, 1, 0);
         return;
     }
     if (!(D_80297BEC & 8)) {
         func_8014E9F4(D_8028F714, D_8028F718, -4.0f, 12.0f, 1, 1);
-        gPlayerStats[2]--;
-        if (gPlayerStats[2] == -1) {
+        gPlayerStats[PSTAT_LIVES]--;
+        if (gPlayerStats[PSTAT_LIVES] == -1) {
             D_801E7470 = 1;
             D_801EC7D2 = 1;
         }
     }
-    if (gPlayerStats[2] != -1) {
-        gPlayerStats[3] = 3;
+    if (gPlayerStats[PSTAT_LIVES] != -1) {
+        gPlayerStats[PSTAT_HEALTH] = 3;
     }
     if (gGameState[0].level != 0x28 && gPlayer.unk508 != NULL && gPlayer.unk508->unk54->unk02 == 0) {
         gPlayer.unk508->unk54->unk02 = 0x41;
@@ -5399,7 +5401,7 @@ void playerInit(s32 arg0) {
     D_801EEBD8 = D_801ED3D0;
     gPlayerActor.unk20 = 1;
     gPlayerBlur = NULL;
-    D_801EEBD4 = NULL;
+    gRideBlur = NULL;
     sprintf(sp10, "white.bmp");
     func_8014FCF8((void **)&gGloveTex[0], crcString(sp10), 1);
     sprintf(sp10, "whitered.bmp");
@@ -5468,7 +5470,7 @@ void playerInit(s32 arg0) {
             gPlayerActor.unk9C = D_801ED3D0;
         }
     }
-    gPlayerStats[23] = gPlayerStats[24] = 0xF;
+    gPlayerStats[PSTAT_CAST] = gPlayerStats[24] = 0xF;
     func_8015C350(&gPlayerActor.unk9C, &gPlayerActor.unk78.x);
 }
 

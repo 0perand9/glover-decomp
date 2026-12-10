@@ -3234,7 +3234,7 @@ void levelTransition(void) {
             gGameState[0].mode = 1;
             D_801E58B4 = 1;
             D_801E58B8 = 0;
-            D_801EC748 = 0;
+            gPauseBlocked = 0;
         }
         if (gGameState[0].level == 0x2B) {
             gGameState[0].mode = 0xE;
