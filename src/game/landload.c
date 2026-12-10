@@ -276,14 +276,6 @@ static s32 landOpPlatPath(s16 op, u8 **ppArg, Plat *platArg);
 static s32 landOpPlatProps(s16 op, u8 **pp, Plat *plat);
 static void actorSetSurface(Actor *actor, u8 surf);
 
-typedef struct Unk12 {
-    /* 0x00 */ s32 unk00;
-    /* 0x04 */ u8  pad04[0x8];
-} Unk12;
-
-extern s32    gNmeGaribGroup;
-extern Unk12  gNmeTypes[];
-
 extern void  pclInit(void);
 /* Declared here without const/size_t: with the standard prototype this cc1
  * expands strlen/memcpy in line, and the ROM calls libc's copies. */
@@ -530,7 +522,7 @@ void landLoad(s32 level) {
             landRead(&heading, &p, 4);
             nmeCreate(nmeType, x, y, z, shorts[0], heading);
             gNmes[gNmeCount - 1].ai.bounds.size.x = -1.0f;
-            if (gNmeTypes[nmeType].unk00 & 0x40) {
+            if (gNmeTypes[nmeType].aiFlags & NME_FLAG_HAS_GARIB) {
                 gGaribTotal = gGaribTotal + 1;
             }
         } else if (op == LAND_OP_NME_BOUNDS) {

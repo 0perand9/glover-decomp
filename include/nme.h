@@ -124,6 +124,8 @@ void nmeSpinParticles(Vec3f *pos);
 extern Vec3f D_801EFDE8[];
 extern u8 *gNmeModelNames[];   /* the model file per type; the type IS the index */
 extern s32 gNmeCount;          /* gNmes in use */
+extern NmeType gNmeTypes[];    /* the constants per type */
+extern GaribGp *gNmeGaribGroup;
 
 /* nme.c's .bss, all of it in its order (the .bss rule, include/README.md):
  * live enemies per type, the frog model, the enemies. */

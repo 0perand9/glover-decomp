@@ -90,7 +90,6 @@ static void actionsStart(ActionList *l);
 struct StatsTrig;
 
 extern Fog gFog;
-extern NmeType gNmeTypes[];
 
 Plat *platFind(s32 id);
 void ambSndUnlink(AmbSnd *n);

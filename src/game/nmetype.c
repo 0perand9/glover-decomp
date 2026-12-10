@@ -100,11 +100,6 @@ typedef struct LaunchParams {
     /* 0x10 */ Vec3f vel;
 } LaunchParams;
 
-/* nme.c's type table. The scales this file reads are elements of it, not
- * floats of their own: nmeUpdateSpank's code shows it
- * (notes/matching/nmetype.md). */
-extern NmeType gNmeTypes[];
-
 /* arg1 is the object's own position, not a byte buffer: the ROM passes
  * &o->unk034, and vec3DistSq -- a Vec3f distance, per src/game/light.c --
  * is called on that same address here. */
