@@ -243,7 +243,7 @@ s32 func_801170DC(MenuInput *arg0, State *arg1) {
             }
             func_8010E400();
             func_8010F1AC(4);
-            D_80269F40[4]->unkDC->unk08 = 0;
+            D_80269F40[4]->unkDC->loop = 0;
             animPlay(D_80269F40[4], 1, 0, 0, 0.7f);
             return 1;
         }

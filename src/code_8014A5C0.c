@@ -278,13 +278,13 @@ void func_8014A5C0(ObjB *arg0) {
 
     dw = 0x20;
     dh = 0x20;
-    if (p->unk0C >= 0x41) {
+    if (p->width >= 0x41) {
         dw = 0x10;
     }
-    if (p->unk0C >= 0x81) {
+    if (p->width >= 0x81) {
         dw = 8;
     }
-    n = ceildiv(p->unk0C, dh) * ceildiv(p->unk0E, dw);
+    n = ceildiv(p->width, dh) * ceildiv(p->height, dw);
 
     sprintf(sp10, "bit-%d", D_801ED628++);
     arg0->unk24 = jalloc(n << 4, 1, sp10);
@@ -293,10 +293,10 @@ void func_8014A5C0(ObjB *arg0) {
     arg0->unk20 = 0xFF;
     arg0->unk23 = 0x7F;
     arg0->unk28 = D_801ED34C;
-    arg0->unk28.bmfmt = p->unk18;
-    arg0->unk28.bmsiz = p->unk1A;
-    arg0->unk28.width = p->unk0C;
-    arg0->unk28.height = p->unk0E;
+    arg0->unk28.bmfmt = p->fmt;
+    arg0->unk28.bmsiz = p->siz;
+    arg0->unk28.width = p->width;
+    arg0->unk28.height = p->height;
     arg0->unk6C = 1;
     func_8014A760(arg0);
 }
@@ -319,8 +319,8 @@ void func_8014A760(ObjB *obj) {
 
     img = obj->unk08;
     th = 0x20;
-    w = img->unk0C;
-    h = img->unk0E;
+    w = img->width;
+    h = img->height;
     tw = 0x20;
     if (w >= 0x41) {
         th = 0x10;
@@ -350,7 +350,7 @@ void func_8014A760(ObjB *obj) {
                 p->width = tw;
             }
             p->width_img = w;
-            p->buf = (void *)(img->unk1C + j * th * w * 2);
+            p->buf = (void *)(img->pixels + j * th * w * 2);
             if (h < th) {
                 p->actualHeight = h;
             } else if (j == ny - 1 && j > 0) {
@@ -366,12 +366,12 @@ void func_8014A760(ObjB *obj) {
             p++;
         }
     }
-    t = img->unk0E;
+    t = img->height;
     if (th < t) {
         t = th;
     }
     obj->unk28.bmheight = t;
-    t = img->unk0E;
+    t = img->height;
     if (th < t) {
         t = th;
     }
@@ -658,13 +658,13 @@ void func_8014B110(ObjB *obj) {
         /* A multi-tile sprite (nbitmaps >= 2) is rebuilt from the new frame by
          * func_8014A760; a single-tile one just repoints its one tile. */
         if (obj->unk28.nbitmaps >= 2) {
-            obj->unk08 = obj->unk70->unk00[obj->unk16];
+            obj->unk08 = obj->unk70->frames[obj->unk16];
             func_8014A760(obj);
         } else {
-            obj->unk28.bitmap->buf = (void *)obj->unk70->unk00[obj->unk16]->unk1C;
+            obj->unk28.bitmap->buf = (void *)obj->unk70->frames[obj->unk16]->pixels;
         }
         obj->unk16++;
-        if (obj->unk16 >= obj->unk70->unk04) {
+        if (obj->unk16 >= obj->unk70->count) {
             obj->unk16 = 0;
         }
     }
@@ -673,8 +673,8 @@ void func_8014B110(ObjB *obj) {
     spInit(&gfx);
     sp->rsp_dl_next = D_8028D9C0.unk78;
     img = obj->unk08;
-    hw = img->unk0C / 2.0f;
-    hh = img->unk0E / 2.0f;
+    hw = img->width / 2.0f;
+    hh = img->height / 2.0f;
     px = hw * (obj->unk18 / 1024.0f);
     px = obj->unk0C - px;
     py = hh * (obj->unk1C / 1024.0f);
@@ -733,9 +733,9 @@ void func_8014B360(void) {
 void func_8014B4A4(ObjC *n) {
     Gfx *g;
 
-    func_801C6270(&n->unk18, n->unk48->unk1C, n->unk48->unk20, n->unk48->unk0C,
-                  n->unk48->unk0C, n->unk48->unk0E, n->unk48->unk18,
-                  n->unk48->unk1A, 0, 0);
+    func_801C6270(&n->unk18, n->unk48->pixels, n->unk48->palette, n->unk48->width,
+                  n->unk48->width, n->unk48->height, n->unk48->fmt,
+                  n->unk48->siz, 0, 0);
     g = gDisplayListHead++;
     g->w0 = 0x09000018;
     g->w1 = (u32)&n->unk18 - 0x80000000;
@@ -747,9 +747,9 @@ void func_8014B4A4(ObjC *n) {
     g->w1 = ((u16)n->unk4C << 16) | (u16)n->unk50;
 
     if (n->unk62 != 0) {
-        func_801C6270(&n->unk30, n->unk48->unk1C, n->unk48->unk20, n->unk48->unk0C,
-                      n->unk48->unk0C, n->unk48->unk0E, n->unk48->unk18,
-                      n->unk48->unk1A, 0, 0);
+        func_801C6270(&n->unk30, n->unk48->pixels, n->unk48->palette, n->unk48->width,
+                      n->unk48->width, n->unk48->height, n->unk48->fmt,
+                      n->unk48->siz, 0, 0);
         g = gDisplayListHead++;
         g->w0 = 0x09000018;
         g->w1 = (u32)&n->unk30 - 0x80000000;
@@ -757,15 +757,15 @@ void func_8014B4A4(ObjC *n) {
         g->w0 = 0xBE000000 | (n->unk5D << 8) | n->unk5F;
         g->w1 = ((0x100000 / n->unk58) << 16) | (u16)(0x100000 / n->unk5A);
         if (n->unk4C < 0) {
-            if (n->unk4C + (n->unk48->unk0C * n->unk58 >> 8) < 0x500) {
+            if (n->unk4C + (n->unk48->width * n->unk58 >> 8) < 0x500) {
                 g = gDisplayListHead++;
                 g->w0 = 0xBD000000;
-                g->w1 = ((n->unk4C + (n->unk48->unk0C * n->unk58 >> 8)) << 16) | (u16)n->unk50;
+                g->w1 = ((n->unk4C + (n->unk48->width * n->unk58 >> 8)) << 16) | (u16)n->unk50;
             }
         } else if (n->unk4C > 0) {
             g = gDisplayListHead++;
             g->w0 = 0xBD000000;
-            g->w1 = ((n->unk4C - (n->unk48->unk0C * n->unk58 >> 8)) << 16) | (u16)n->unk50;
+            g->w1 = ((n->unk4C - (n->unk48->width * n->unk58 >> 8)) << 16) | (u16)n->unk50;
         }
     }
 }
@@ -776,7 +776,7 @@ void func_8014B7F0(Spr *self, WidgetDesc *desc, u16 arg2) {
     self->unk24.unk13 = 0;
     self->unk20 = self->unk24.desc.unk06;
     if (self->unk24.desc.unk05 == 6) {
-        self->unk24.unk12 = self->unk24.desc.unk00->unk04 - 1;
+        self->unk24.unk12 = self->unk24.desc.unk00->count - 1;
         self->unk18 = self->unk1A = self->unk24.desc.unk0A;
         self->unk21 |= 0x10;
     } else {
@@ -786,10 +786,10 @@ void func_8014B7F0(Spr *self, WidgetDesc *desc, u16 arg2) {
     }
     self->unk24.unk10 = self->unk24.desc.unk0E = arg2;
     if (self->unk24.desc.unk05 == 4) {
-        self->unk24.unk12 = randInt(self->unk24.desc.unk00->unk04);
+        self->unk24.unk12 = randInt(self->unk24.desc.unk00->count);
         self->unk24.desc.unk05 = 1;
     }
-    self->unk08 = desc->unk00->unk00[self->unk24.unk12];
+    self->unk08 = desc->unk00->frames[self->unk24.unk12];
 }
 
 /* The sprite's per-frame animation step.
@@ -828,7 +828,7 @@ static __inline void step8(Spr *self, WidgetAnim *a, u8 from, s32 to) {
         if (a->desc.unk0E != 0) {
             self->unk20 = from + (to - from) * a->unk10 / a->desc.unk0E;
         } else {
-            self->unk20 = from + (to - from) * (a->desc.unk00->unk04 - a->unk12 - 1) / (a->desc.unk00->unk04 - 1);
+            self->unk20 = from + (to - from) * (a->desc.unk00->count - a->unk12 - 1) / (a->desc.unk00->count - 1);
         }
     }
 }
@@ -838,7 +838,7 @@ static __inline void step16(Spr *self, WidgetAnim *a, u16 from, s32 to) {
         if (a->desc.unk0E != 0) {
             self->unk18 = self->unk1A = from + (to - from) * a->unk10 / a->desc.unk0E;
         } else {
-            self->unk18 = self->unk1A = from + (to - from) * (a->desc.unk00->unk04 - a->unk12 - 1) / (a->desc.unk00->unk04 - 1);
+            self->unk18 = self->unk1A = from + (to - from) * (a->desc.unk00->count - a->unk12 - 1) / (a->desc.unk00->count - 1);
         }
     }
 }
@@ -862,7 +862,7 @@ void func_8014B8F8(Spr *self) {
     if (a->desc.unk05 == 5) {
         return;
     }
-    if (a->unk12 >= a->desc.unk00->unk04) {
+    if (a->unk12 >= a->desc.unk00->count) {
         if (a->desc.unk05 == 1) {
             a->unk12 = 0;
         } else if (a->desc.unk05 == 2) {
@@ -875,7 +875,7 @@ void func_8014B8F8(Spr *self) {
             return;
         }
     }
-    self->unk08 = a->desc.unk00->unk00[a->unk12];
+    self->unk08 = a->desc.unk00->frames[a->unk12];
     if (a->unk13 > 0) {
         a->unk13 -= 0x20;
         return;
@@ -887,7 +887,7 @@ void func_8014B8F8(Spr *self) {
     }
     a->unk13 += a->desc.unk04;
     if (a->desc.unk05 == 3) {
-        if (a->unk12 >= a->desc.unk00->unk04) {
+        if (a->unk12 >= a->desc.unk00->count) {
             self->unk21 |= 0x10;
             a->unk12--;
         } else if (a->unk12 == 0) {
@@ -1048,7 +1048,7 @@ void func_8014C054(Spr *arg0) {
     if (sx > 1280.0f) {
         return;
     }
-    if (sx + (f32)((arg0->unk08->unk0C * w) << 4) / (d * D_801EC7DE) <= 0.0f) {
+    if (sx + (f32)((arg0->unk08->width * w) << 4) / (d * D_801EC7DE) <= 0.0f) {
         return;
     }
     h = arg0->unk1A * 33;
@@ -1056,7 +1056,7 @@ void func_8014C054(Spr *arg0) {
     if (sy > 960.0f) {
         return;
     }
-    if (sy + (f32)((arg0->unk08->unk0E * h) << 4) / (d * D_801EC7DE) <= 0.0f) {
+    if (sy + (f32)((arg0->unk08->height * h) << 4) / (d * D_801EC7DE) <= 0.0f) {
         return;
     }
 
@@ -1188,7 +1188,7 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
     xoff = -16;
 
     if (w->unk08 != D_802892D8.unk40) {
-        switch (w->unk08->unk1A) {
+        switch (w->unk08->siz) {
         case 0:
             {
                 Gfx *g = dl++;
@@ -1198,7 +1198,7 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
             {
                 Gfx *g = dl++;
                 g->w0 = 0xFD100000;
-                g->w1 = w->unk08->unk20;
+                g->w1 = w->unk08->palette;
             }
             {
                 Gfx *g = dl++;
@@ -1227,12 +1227,12 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
             }
             {
                 Gfx *g = dl++;
-                g->w0 = 0xFD080000 | ((w->unk08->unk18 & 7) << 21) | (((w->unk08->unk0C >> 1) - 1) & 0xFFF);
-                g->w1 = w->unk08->unk1C;
+                g->w0 = 0xFD080000 | ((w->unk08->fmt & 7) << 21) | (((w->unk08->width >> 1) - 1) & 0xFFF);
+                g->w1 = w->unk08->pixels;
             }
             {
                 Gfx *g = dl++;
-                g->w0 = 0xF5080000 | ((w->unk08->unk18 & 7) << 21) | ((((w->unk08->unk0C >> 1) + 7) >> 3 & 0x1FF) << 9);
+                g->w0 = 0xF5080000 | ((w->unk08->fmt & 7) << 21) | ((((w->unk08->width >> 1) + 7) >> 3 & 0x1FF) << 9);
                 g->w1 = 0x07080200;
             }
             {
@@ -1243,7 +1243,7 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
             {
                 Gfx *g = dl++;
                 g->w0 = 0xF4000000;
-                g->w1 = 0x07000000 | (((w->unk08->unk0C - 1) * 2 & 0xFFF) << 12) | ((w->unk08->unk0E - 1) * 4 & 0xFFF);
+                g->w1 = 0x07000000 | (((w->unk08->width - 1) * 2 & 0xFFF) << 12) | ((w->unk08->height - 1) * 4 & 0xFFF);
             }
             {
                 Gfx *g = dl++;
@@ -1252,13 +1252,13 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
             }
             {
                 Gfx *g = dl++;
-                g->w0 = 0xF5000000 | ((w->unk08->unk18 & 7) << 21) | ((((w->unk08->unk0C >> 1) + 7) >> 3 & 0x1FF) << 9);
+                g->w0 = 0xF5000000 | ((w->unk08->fmt & 7) << 21) | ((((w->unk08->width >> 1) + 7) >> 3 & 0x1FF) << 9);
                 g->w1 = 0x00080200;
             }
             {
                 Gfx *g = dl++;
                 g->w0 = 0xF2000000;
-                g->w1 = (((w->unk08->unk0C - 1) * 4 & 0xFFF) << 12) | ((w->unk08->unk0E - 1) * 4 & 0xFFF);
+                g->w1 = (((w->unk08->width - 1) * 4 & 0xFFF) << 12) | ((w->unk08->height - 1) * 4 & 0xFFF);
             }
             break;
         case 1:
@@ -1270,7 +1270,7 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
             {
                 Gfx *g = dl++;
                 g->w0 = 0xFD100000;
-                g->w1 = w->unk08->unk20;
+                g->w1 = w->unk08->palette;
             }
             {
                 Gfx *g = dl++;
@@ -1299,12 +1299,12 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
             }
             {
                 Gfx *g = dl++;
-                g->w0 = 0xFD080000 | ((w->unk08->unk18 & 7) << 21) | ((w->unk08->unk0C - 1) & 0xFFF);
-                g->w1 = w->unk08->unk1C;
+                g->w0 = 0xFD080000 | ((w->unk08->fmt & 7) << 21) | ((w->unk08->width - 1) & 0xFFF);
+                g->w1 = w->unk08->pixels;
             }
             {
                 Gfx *g = dl++;
-                g->w0 = 0xF5080000 | ((w->unk08->unk18 & 7) << 21) | (((w->unk08->unk0C + 7) >> 3 & 0x1FF) << 9);
+                g->w0 = 0xF5080000 | ((w->unk08->fmt & 7) << 21) | (((w->unk08->width + 7) >> 3 & 0x1FF) << 9);
                 g->w1 = 0x07080200;
             }
             {
@@ -1315,7 +1315,7 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
             {
                 Gfx *g = dl++;
                 g->w0 = 0xF4000000;
-                g->w1 = 0x07000000 | (((w->unk08->unk0C - 1) * 4 & 0xFFF) << 12) | ((w->unk08->unk0E - 1) * 4 & 0xFFF);
+                g->w1 = 0x07000000 | (((w->unk08->width - 1) * 4 & 0xFFF) << 12) | ((w->unk08->height - 1) * 4 & 0xFFF);
             }
             {
                 Gfx *g = dl++;
@@ -1324,13 +1324,13 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
             }
             {
                 Gfx *g = dl++;
-                g->w0 = 0xF5080000 | ((w->unk08->unk18 & 7) << 21) | (((w->unk08->unk0C + 7) >> 3 & 0x1FF) << 9);
+                g->w0 = 0xF5080000 | ((w->unk08->fmt & 7) << 21) | (((w->unk08->width + 7) >> 3 & 0x1FF) << 9);
                 g->w1 = 0x00080200;
             }
             {
                 Gfx *g = dl++;
                 g->w0 = 0xF2000000;
-                g->w1 = (((w->unk08->unk0C - 1) * 4 & 0xFFF) << 12) | ((w->unk08->unk0E - 1) * 4 & 0xFFF);
+                g->w1 = (((w->unk08->width - 1) * 4 & 0xFFF) << 12) | ((w->unk08->height - 1) * 4 & 0xFFF);
             }
             break;
         case 2:
@@ -1341,12 +1341,12 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
             }
             {
                 Gfx *g = dl++;
-                g->w0 = 0xFD100000 | ((w->unk08->unk18 & 7) << 21) | ((w->unk08->unk0C - 1) & 0xFFF);
-                g->w1 = w->unk08->unk1C;
+                g->w0 = 0xFD100000 | ((w->unk08->fmt & 7) << 21) | ((w->unk08->width - 1) & 0xFFF);
+                g->w1 = w->unk08->pixels;
             }
             {
                 Gfx *g = dl++;
-                g->w0 = 0xF5100000 | ((w->unk08->unk18 & 7) << 21) | (((w->unk08->unk0C * 2 + 7) >> 3 & 0x1FF) << 9);
+                g->w0 = 0xF5100000 | ((w->unk08->fmt & 7) << 21) | (((w->unk08->width * 2 + 7) >> 3 & 0x1FF) << 9);
                 g->w1 = 0x07080200;
             }
             {
@@ -1357,7 +1357,7 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
             {
                 Gfx *g = dl++;
                 g->w0 = 0xF4000000;
-                g->w1 = 0x07000000 | (((w->unk08->unk0C - 1) * 4 & 0xFFF) << 12) | ((w->unk08->unk0E - 1) * 4 & 0xFFF);
+                g->w1 = 0x07000000 | (((w->unk08->width - 1) * 4 & 0xFFF) << 12) | ((w->unk08->height - 1) * 4 & 0xFFF);
             }
             {
                 Gfx *g = dl++;
@@ -1366,24 +1366,24 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
             }
             {
                 Gfx *g = dl++;
-                g->w0 = 0xF5100000 | ((w->unk08->unk18 & 7) << 21) | (((w->unk08->unk0C * 2 + 7) >> 3 & 0x1FF) << 9);
+                g->w0 = 0xF5100000 | ((w->unk08->fmt & 7) << 21) | (((w->unk08->width * 2 + 7) >> 3 & 0x1FF) << 9);
                 g->w1 = 0x00080200;
             }
             {
                 Gfx *g = dl++;
                 g->w0 = 0xF2000000;
-                g->w1 = (((w->unk08->unk0C - 1) * 4 & 0xFFF) << 12) | ((w->unk08->unk0E - 1) * 4 & 0xFFF);
+                g->w1 = (((w->unk08->width - 1) * 4 & 0xFFF) << 12) | ((w->unk08->height - 1) * 4 & 0xFFF);
             }
             break;
         case 3:
             {
                 Gfx *g = dl++;
-                g->w0 = 0xFD180000 | ((w->unk08->unk18 & 7) << 21) | ((w->unk08->unk0C - 1) & 0xFFF);
-                g->w1 = w->unk08->unk1C;
+                g->w0 = 0xFD180000 | ((w->unk08->fmt & 7) << 21) | ((w->unk08->width - 1) & 0xFFF);
+                g->w1 = w->unk08->pixels;
             }
             {
                 Gfx *g = dl++;
-                g->w0 = 0xF5180000 | ((w->unk08->unk18 & 7) << 21) | (((w->unk08->unk0C * 2 + 7) >> 3 & 0x1FF) << 9);
+                g->w0 = 0xF5180000 | ((w->unk08->fmt & 7) << 21) | (((w->unk08->width * 2 + 7) >> 3 & 0x1FF) << 9);
                 g->w1 = 0x07080200;
             }
             {
@@ -1394,7 +1394,7 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
             {
                 Gfx *g = dl++;
                 g->w0 = 0xF4000000;
-                g->w1 = 0x07000000 | (((w->unk08->unk0C - 1) * 4 & 0xFFF) << 12) | ((w->unk08->unk0E - 1) * 4 & 0xFFF);
+                g->w1 = 0x07000000 | (((w->unk08->width - 1) * 4 & 0xFFF) << 12) | ((w->unk08->height - 1) * 4 & 0xFFF);
             }
             {
                 Gfx *g = dl++;
@@ -1403,34 +1403,34 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
             }
             {
                 Gfx *g = dl++;
-                g->w0 = 0xF5180000 | ((w->unk08->unk18 & 7) << 21) | (((w->unk08->unk0C * 2 + 7) >> 3 & 0x1FF) << 9);
+                g->w0 = 0xF5180000 | ((w->unk08->fmt & 7) << 21) | (((w->unk08->width * 2 + 7) >> 3 & 0x1FF) << 9);
                 g->w1 = 0x00080200;
             }
             {
                 Gfx *g = dl++;
                 g->w0 = 0xF2000000;
-                g->w1 = (((w->unk08->unk0C - 1) * 4 & 0xFFF) << 12) | ((w->unk08->unk0E - 1) * 4 & 0xFFF);
+                g->w1 = (((w->unk08->width - 1) * 4 & 0xFFF) << 12) | ((w->unk08->height - 1) * 4 & 0xFFF);
             }
             break;
         }
     }
 
-    lrx = w->unk08->unk0C - 1;
+    lrx = w->unk08->width - 1;
     lrx *= 4096.0f;
     lrx /= arg5;
     lrx += x;
-    lry = w->unk08->unk0E - 1;
+    lry = w->unk08->height - 1;
     lry *= 4096.0f;
     lry /= arg6;
     lry += y;
 
     if (w->unk21 & 2) {
-        uls = w->unk08->unk0C * 32 - xoff - 32;
+        uls = w->unk08->width * 32 - xoff - 32;
     } else {
         uls = xoff;
     }
     if (w->unk21 & 4) {
-        ult = w->unk08->unk0E * 32 - yoff - 32;
+        ult = w->unk08->height * 32 - yoff - 32;
     } else {
         ult = yoff;
     }
@@ -1495,10 +1495,10 @@ void func_8014CF98(void) {
              * the ROM, inside this loop, which has a call in it; the direct
              * members `gCamEye.unk34.x/.y/.z` give 0/4/8 off one register
              * and a function a word longer. */
-            VSUB(&sp90, &gCamera.unk004.unk34, &gCamEye.unk34);
+            VSUB(&sp90, &gCamera.lookAt.unk34, &gCamEye.unk34);
             vec3Normalize(&sp90);
-            hw = (n->unk48->unk0C * n->unk58) >> 9;
-            hh = (n->unk48->unk0E * n->unk5A) >> 9;
+            hw = (n->unk48->width * n->unk58) >> 9;
+            hh = (n->unk48->height * n->unk5A) >> 9;
             x = -(atan2Table(sp90.z, sp90.x) * n->unk62 * hw) / 3.141592654;
             n->unk68 = x + hw * n->unk62;
             while (x < -(hw << 1)) {
@@ -1513,19 +1513,19 @@ void func_8014CF98(void) {
             t = (spA0.x + n->unk66) / 2.0f + 136.0f;
             y = (t < (f32)(hh + D_801ED638)) ? t : (f32)(hh + D_801ED638);
         } else if (n->unk08 == NULL) {
-            hw = (n->unk48->unk0C * n->unk58) >> 9;
-            hh = (n->unk48->unk0E * n->unk5A) >> 9;
+            hw = (n->unk48->width * n->unk58) >> 9;
+            hh = (n->unk48->height * n->unk5A) >> 9;
             x = hw;
             y = hh;
         } else {
             par = n->unk08;
-            hw = (par->unk48->unk0C * par->unk58) >> 9;
+            hw = (par->unk48->width * par->unk58) >> 9;
             hw = hw * par->unk62;
             x = par->unk68 + n->unk0C * 4.0f;
             if (x > hw) {
                 x = x - hw * 2;
             }
-            hw = (n->unk48->unk0C * n->unk58) >> 9;
+            hw = (n->unk48->width * n->unk58) >> 9;
             if (x - hw > 1280.0f) {
                 n->unk60 = 0;
                 continue;
@@ -1534,7 +1534,7 @@ void func_8014CF98(void) {
                 n->unk60 = 0;
                 continue;
             }
-            hh = (n->unk48->unk0E * n->unk5A) >> 9;
+            hh = (n->unk48->height * n->unk5A) >> 9;
             y = par->unk50 + n->unk10 * 4.0f;
             if (y - hh > 960.0f) {
                 n->unk60 = 0;
@@ -2231,7 +2231,7 @@ void func_8014ED9C(SprSlot *p) {
         v.z = 0.0f;
         vec3RotateY(&v, &v, gCamEye.unk78.y);
         p->unk0C = p->unk0C - (v.x * gCamEye.unk58.x + v.z * gCamEye.unk58.z) * (f32)p->unk84 * (f32)p->unk84 / D_801ED65C;
-        p->unk0C = p->unk0C + angleDiff(gCamera.unk1C0, gCamEye.unk78.y) * (f32)p->unk84 * (f32)p->unk84 / D_801ED660;
+        p->unk0C = p->unk0C + angleDiff(gCamera.prevYaw, gCamEye.unk78.y) * (f32)p->unk84 * (f32)p->unk84 / D_801ED660;
         if (p->unk0C > 360.0f) {
             p->unk0C = p->unk0C - 400.0f;
         } else if (p->unk0C < -40.0f) {

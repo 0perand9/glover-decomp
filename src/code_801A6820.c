@@ -199,49 +199,49 @@ void footprintListInit(void) {
 inline s32 footprintInit(Footprint *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, Texture *arg5, s32 arg6, s32 arg7) {
     Quat q;
 
-    if (p->unk0C != NULL && vel == NULL) {
+    if (p->plat != NULL && vel == NULL) {
         return 0;
     }
-    p->unk88 = arg7;
-    p->unk08 = arg5;
-    p->unk38 = arg3;
-    p->unk3C = arg3;
-    p->unk34 = 0.2f;
-    p->unk14 = *pos;
+    p->texExtent = arg7;
+    p->tex = arg5;
+    p->size = arg3;
+    p->sizeTo = arg3;
+    p->sizeRate = 0.2f;
+    p->pos = *pos;
     if (vel != NULL) {
-        p->unk20 = *vel;
+        p->normal = *vel;
     } else {
-        p->unk20.x = 0;
-        p->unk20.y = 1.0f;
-        p->unk20.z = 0;
+        p->normal.x = 0;
+        p->normal.y = 1.0f;
+        p->normal.z = 0;
     }
-    p->unk31 = arg6;
-    p->unk40 = arg4;
-    p->unk42 = 0;
-    p->unk8A = 5;
-    if (p->unk31 & 4) {
-        p->unk30 = 80;
+    p->flags = arg6;
+    p->life = arg4;
+    p->age = 0;
+    p->alphaStep = 5;
+    if (p->flags & 4) {
+        p->alphaTo = 80;
     } else {
-        p->unk30 = 250;
+        p->alphaTo = 250;
     }
-    if (p->unk31 & 0x10) {
-        p->unk2F = 0;
+    if (p->flags & 0x10) {
+        p->alpha = 0;
     } else {
-        p->unk2F = p->unk30;
+        p->alpha = p->alphaTo;
     }
-    p->unk2C = 255;
-    p->unk2D = 255;
-    p->unk2E = 255;
-    if (p->unk0C != NULL) {
-        p->unk14.x -= p->unk0C->act.unk34.x;
-        p->unk14.y -= p->unk0C->act.unk34.y;
-        p->unk14.z -= p->unk0C->act.unk34.z;
-        p->unk10 = vel;
-        q.w = p->unk0C->act.unk9C.w;
-        q.xyz.x = -p->unk0C->act.unk9C.xyz.x;
-        q.xyz.y = -p->unk0C->act.unk9C.xyz.y;
-        q.xyz.z = -p->unk0C->act.unk9C.xyz.z;
-        vec3RotateQuat(&p->unk14, &p->unk14, &q);
+    p->r = 255;
+    p->g = 255;
+    p->b = 255;
+    if (p->plat != NULL) {
+        p->pos.x -= p->plat->act.unk34.x;
+        p->pos.y -= p->plat->act.unk34.y;
+        p->pos.z -= p->plat->act.unk34.z;
+        p->normalRef = vel;
+        q.w = p->plat->act.unk9C.w;
+        q.xyz.x = -p->plat->act.unk9C.xyz.x;
+        q.xyz.y = -p->plat->act.unk9C.xyz.y;
+        q.xyz.z = -p->plat->act.unk9C.xyz.z;
+        vec3RotateQuat(&p->pos, &p->pos, &q);
     }
     return 1;
 }
@@ -258,7 +258,7 @@ inline void footprintLink(Footprint *p) {
 
     best = 0;
     for (it = gFootprints.sentinel.prev; it != &gFootprints.sentinel; it = it->prev) {
-        if (it->unk08 == p->unk08) {
+        if (it->tex == p->tex) {
             break;
         }
     }
@@ -273,8 +273,8 @@ inline void footprintLink(Footprint *p) {
         it->next = p;
         if (gFootprints.count > 40) {
             for (it = gFootprints.sentinel.prev; it != &gFootprints.sentinel; it = it->prev) {
-                if ((it->unk31 & 2) && best < it->unk42) {
-                    best = it->unk42;
+                if ((it->flags & 2) && best < it->age) {
+                    best = it->age;
                     p = it;
                 }
             }
@@ -307,8 +307,8 @@ void footprintReap(void) {
 
     for (p = gFootprints.sentinel.prev; p != &gFootprints.sentinel; p = next) {
         next = p->prev;
-        if (p->unk8B != 0) {
-            if (--p->unk8B == 0) {
+        if (p->freeDelay != 0) {
+            if (--p->freeDelay == 0) {
                 footprintFree(p);
             }
         }
@@ -351,51 +351,51 @@ void footprintsDraw(void) {
         gDPSetCombine(gDisplayListHead++, 0x119623, 0xFF2FFFFF);
     }
     for (p = gFootprints.sentinel.prev; p != &gFootprints.sentinel; p = p->prev) {
-        if (p->unk08 != NULL && p->unk8B == 0 && p->unk2F != 0) {
-            if (p->unk08 != last) {
-                texLoad(p->unk08);
+        if (p->tex != NULL && p->freeDelay == 0 && p->alpha != 0) {
+            if (p->tex != last) {
+                texLoad(p->tex);
             }
-            last = p->unk08;
+            last = p->tex;
             footprintDraw(p);
         }
     }
     for (p = gFootprints.sentinel.prev; p != &gFootprints.sentinel; p = next) {
         next = p->prev;
-        p->unk42++;
-        if (p->unk30 == 0 && p->unk2F == 0 && p->unk8B == 0) {
+        p->age++;
+        if (p->alphaTo == 0 && p->alpha == 0 && p->freeDelay == 0) {
             footprintRetire(p);
         }
-        if (p->unk40 > 0) {
-            p->unk40--;
-            if (p->unk40 == 0) {
-                if (p->unk31 & 8) {
-                    p->unk30 = 0;
+        if (p->life > 0) {
+            p->life--;
+            if (p->life == 0) {
+                if (p->flags & 8) {
+                    p->alphaTo = 0;
                 } else {
                     footprintRetire(p);
                 }
             }
         }
-        if (p->unk2F < p->unk30) {
-            p->unk2F += p->unk8A;
-        } else if (p->unk2F > p->unk30) {
-            p->unk2F -= p->unk8A;
+        if (p->alpha < p->alphaTo) {
+            p->alpha += p->alphaStep;
+        } else if (p->alpha > p->alphaTo) {
+            p->alpha -= p->alphaStep;
         }
-        if (p->unk0C != NULL && p->unk0C->unk54 != NULL) {
+        if (p->plat != NULL && p->plat->unk54 != NULL) {
             platShadowSize(p);
-        } else if (p->unk34 > 0.0f) {
-            p->unk38 += (p->unk3C - p->unk38) * p->unk34;
+        } else if (p->sizeRate > 0.0f) {
+            p->size += (p->sizeTo - p->size) * p->sizeRate;
         } else {
-            p->unk38 -= MIN(MAX(-p->unk34, (p->unk3C - p->unk38) / 2.0f), p->unk34);
+            p->size -= MIN(MAX(-p->sizeRate, (p->sizeTo - p->size) / 2.0f), p->sizeRate);
         }
-        if (gGameState[0].level != 0x28 && p->unk08 == D_80297910 && p != D_8028FBD8.unk558 && p->unk20.y == 1.0f) {
+        if (gGameState[0].level != 0x28 && p->tex == D_80297910 && p != D_8028FBD8.unk558 && p->normal.y == 1.0f) {
             func_801A0064(p);
         }
     }
 }
 
 void footprintRetire(Footprint *o) {
-    o->unk2F = 0;
-    o->unk8B = 5;
+    o->alpha = 0;
+    o->freeDelay = 5;
 }
 
 /* Draws a record: a textured quad of half-size 10 lying in the plane of its
@@ -417,25 +417,25 @@ void footprintDraw(Footprint *p) {
     Vec3f pos;
     Vec3f *dir;
 
-    D_801F0232 = p->unk08->unk18;
-    gDPSetPrimColor(gDisplayListHead++, 0, 0, p->unk2C, p->unk2D, p->unk2E, p->unk2F);
-    dir = &p->unk20;
-    if (p->unk0C != NULL && p->unk0C->unk54 == NULL) {
-        vec3RotateQuat(&pos, &p->unk14, &p->unk0C->act.unk9C);
-        pos.x += p->unk0C->act.unk34.x;
-        pos.y += p->unk0C->act.unk34.y;
-        pos.z += p->unk0C->act.unk34.z;
-        if (p->unk0C->unk6E < D_802004E0) {
-            func_8017D7B8(p->unk0C);
+    D_801F0232 = p->tex->fmt;
+    gDPSetPrimColor(gDisplayListHead++, 0, 0, p->r, p->g, p->b, p->alpha);
+    dir = &p->normal;
+    if (p->plat != NULL && p->plat->unk54 == NULL) {
+        vec3RotateQuat(&pos, &p->pos, &p->plat->act.unk9C);
+        pos.x += p->plat->act.unk34.x;
+        pos.y += p->plat->act.unk34.y;
+        pos.z += p->plat->act.unk34.z;
+        if (p->plat->unk6E < D_802004E0) {
+            func_8017D7B8(p->plat);
         }
-        dir = p->unk10;
+        dir = p->normalRef;
     } else {
-        pos = p->unk14;
+        pos = p->pos;
     }
     quatFromUp(&q, dir);
     quatToMtx(&q, &rot);
     guTranslateF(trans.m, pos.x, pos.y, pos.z);
-    guScaleF(scale.m, p->unk38, 1.0f, p->unk38);
+    guScaleF(scale.m, p->size, 1.0f, p->size);
     guMtxCatF(rot.m, trans.m, m.m);
     guMtxCatF(scale.m, m.m, m.m);
     guMtxF2L(m.m, (Mtx *)(D_8025D0C0 + 0x80) + gFrameMtxCount);
@@ -444,57 +444,57 @@ void footprintDraw(Footprint *p) {
         _g->w0 = 0x01040040;
         _g->w1 = (u32)((Mtx *)(D_8025D0C0 + 0x80) + gFrameMtxCount++) - 0x80000000;
     }
-    p->unk48[0].ob[0] = 10;
-    p->unk48[0].ob[1] = 0;
-    p->unk48[0].ob[2] = 10;
-    p->unk48[0].flag = 0;
-    p->unk48[0].tc[0] = 0;
-    p->unk48[0].tc[1] = 0;
-    p->unk48[0].cn[0] = 0xFF;
-    p->unk48[0].cn[1] = 0xFF;
-    p->unk48[0].cn[2] = 0xFF;
-    p->unk48[0].cn[3] = p->unk2F;
-    p->unk48[1].ob[0] = 10;
-    p->unk48[1].ob[1] = 0;
-    p->unk48[1].ob[2] = -10;
-    p->unk48[1].flag = 0;
-    p->unk48[1].tc[0] = 0;
-    p->unk48[1].tc[1] = p->unk88;
-    p->unk48[1].cn[0] = 0xFF;
-    p->unk48[1].cn[1] = 0xFF;
-    p->unk48[1].cn[2] = 0xFF;
-    p->unk48[1].cn[3] = p->unk2F;
-    p->unk48[2].ob[0] = -10;
-    p->unk48[2].ob[1] = 0;
-    p->unk48[2].ob[2] = -10;
-    p->unk48[2].flag = 0;
-    p->unk48[2].tc[0] = p->unk88;
-    p->unk48[2].tc[1] = p->unk88;
-    p->unk48[2].cn[0] = 0xFF;
-    p->unk48[2].cn[1] = 0xFF;
-    p->unk48[2].cn[2] = 0xFF;
-    p->unk48[2].cn[3] = p->unk2F;
-    p->unk48[3].ob[0] = -10;
-    p->unk48[3].ob[1] = 0;
-    p->unk48[3].ob[2] = 10;
-    p->unk48[3].flag = 0;
-    p->unk48[3].tc[0] = p->unk88;
-    p->unk48[3].tc[1] = 0;
-    p->unk48[3].cn[0] = 0xFF;
-    p->unk48[3].cn[1] = 0xFF;
-    p->unk48[3].cn[2] = 0xFF;
-    p->unk48[3].cn[3] = p->unk2F;
+    p->vtx[0].ob[0] = 10;
+    p->vtx[0].ob[1] = 0;
+    p->vtx[0].ob[2] = 10;
+    p->vtx[0].flag = 0;
+    p->vtx[0].tc[0] = 0;
+    p->vtx[0].tc[1] = 0;
+    p->vtx[0].cn[0] = 0xFF;
+    p->vtx[0].cn[1] = 0xFF;
+    p->vtx[0].cn[2] = 0xFF;
+    p->vtx[0].cn[3] = p->alpha;
+    p->vtx[1].ob[0] = 10;
+    p->vtx[1].ob[1] = 0;
+    p->vtx[1].ob[2] = -10;
+    p->vtx[1].flag = 0;
+    p->vtx[1].tc[0] = 0;
+    p->vtx[1].tc[1] = p->texExtent;
+    p->vtx[1].cn[0] = 0xFF;
+    p->vtx[1].cn[1] = 0xFF;
+    p->vtx[1].cn[2] = 0xFF;
+    p->vtx[1].cn[3] = p->alpha;
+    p->vtx[2].ob[0] = -10;
+    p->vtx[2].ob[1] = 0;
+    p->vtx[2].ob[2] = -10;
+    p->vtx[2].flag = 0;
+    p->vtx[2].tc[0] = p->texExtent;
+    p->vtx[2].tc[1] = p->texExtent;
+    p->vtx[2].cn[0] = 0xFF;
+    p->vtx[2].cn[1] = 0xFF;
+    p->vtx[2].cn[2] = 0xFF;
+    p->vtx[2].cn[3] = p->alpha;
+    p->vtx[3].ob[0] = -10;
+    p->vtx[3].ob[1] = 0;
+    p->vtx[3].ob[2] = 10;
+    p->vtx[3].flag = 0;
+    p->vtx[3].tc[0] = p->texExtent;
+    p->vtx[3].tc[1] = 0;
+    p->vtx[3].cn[0] = 0xFF;
+    p->vtx[3].cn[1] = 0xFF;
+    p->vtx[3].cn[2] = 0xFF;
+    p->vtx[3].cn[3] = p->alpha;
     {
         Gfx *_g = gDisplayListHead++;
         _g->w0 = 0x0400103F;
-        _g->w1 = (u32)p->unk48;
+        _g->w1 = (u32)p->vtx;
     }
     {
         Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xB1040002;
         _g->w1 = 0x00060004;
     }
-    if (p->unk31 & 0x20) {
+    if (p->flags & 0x20) {
         Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xB1000402;
         _g->w1 = 0x00040006;
@@ -523,9 +523,9 @@ void platShadowsCreate(void) {
             pos.y -= func_8015B524(&pos, &poly, &plat, NULL) - 1.5;
             q = jalloc(0x90, 1, "Footprint");
             footprintInit(q, &pos, &poly->n, 20.0f, -1.0f, D_80297908, 5, 0x400);
-            q->unk0C = p;
-            q->unk2F = q->unk30 = 200;
-            q->unk2C = q->unk2D = q->unk2E = 0;
+            q->plat = p;
+            q->alpha = q->alphaTo = 200;
+            q->r = q->g = q->b = 0;
             footprintLink(q);
         }
     }
@@ -549,16 +549,16 @@ void platShadowSize(Footprint *p) {
     f32 h;
     f32 s;
 
-    if (p->unk0C->unk54->unk17) {
-        h = func_8015B524(&p->unk0C->act.unk34, &poly, &plat, NULL);
-        p->unk14 = p->unk0C->act.unk34;
-        p->unk14.y -= h - 1.5;
-        p->unk20 = poly->n;
+    if (p->plat->unk54->unk17) {
+        h = func_8015B524(&p->plat->act.unk34, &poly, &plat, NULL);
+        p->pos = p->plat->act.unk34;
+        p->pos.y -= h - 1.5;
+        p->normal = poly->n;
     } else {
-        h = p->unk0C->unk54->unk10;
+        h = p->plat->unk54->unk10;
     }
     s = MAX(0.5, (150.0f - h) * 3.0f / 150.0f);
-    p->unk38 = p->unk0C->act.unkBC.x * s;
+    p->size = p->plat->act.unkBC.x * s;
 }
 
 void shadowDraw(Vec3f *pos, Vec3f *dir, f32 size, f32 dist, u16 alpha, Vtx *vtx, Vec3f *off) {
@@ -718,13 +718,13 @@ void shadowsDraw(void) {
     {
         Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xFD700000;
-        _g->w1 = D_80297908->unk1C;
+        _g->w1 = D_80297908->pixels;
     }
     {
         Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xF5700000;
-        _g->w1 = 0x07000000 | 0 | (2 << 18) | ((D_80297908->unk12 & 0xF) << 14) | 0 | (2 << 8) |
-                 ((D_80297908->unk10 & 0xF) << 4) | 0;
+        _g->w1 = 0x07000000 | 0 | (2 << 18) | ((D_80297908->maskt & 0xF) << 14) | 0 | (2 << 8) |
+                 ((D_80297908->masks & 0xF) << 4) | 0;
     }
     {
         Gfx *_g = gDisplayListHead++;
@@ -734,8 +734,8 @@ void shadowsDraw(void) {
     {
         Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xF3000000;
-        _g->w1 = 0x07000000 | ((MIN(D_80297908->unk0C * D_80297908->unk0E - 1, 0x7FF)) & 0xFFF) << 12 |
-                 (((0x800 + MAX(1, D_80297908->unk0C * 2 / 8) - 1) / MAX(1, D_80297908->unk0C * 2 / 8)) & 0xFFF);
+        _g->w1 = 0x07000000 | ((MIN(D_80297908->width * D_80297908->height - 1, 0x7FF)) & 0xFFF) << 12 |
+                 (((0x800 + MAX(1, D_80297908->width * 2 / 8) - 1) / MAX(1, D_80297908->width * 2 / 8)) & 0xFFF);
     }
     {
         Gfx *_g = gDisplayListHead++;
@@ -744,26 +744,26 @@ void shadowsDraw(void) {
     }
     {
         Gfx *_g = gDisplayListHead++;
-        _g->w0 = 0xF5700000 | (((D_80297908->unk0C * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
-        _g->w1 = 0 | 0 | (2 << 18) | ((D_80297908->unk12 & 0xF) << 14) | 0 | (2 << 8) |
-                 ((D_80297908->unk10 & 0xF) << 4) | 0;
+        _g->w0 = 0xF5700000 | (((D_80297908->width * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
+        _g->w1 = 0 | 0 | (2 << 18) | ((D_80297908->maskt & 0xF) << 14) | 0 | (2 << 8) |
+                 ((D_80297908->masks & 0xF) << 4) | 0;
     }
     {
         Gfx *_g = gDisplayListHead++;
         _g->w0 = 0xF2000000;
-        _g->w1 = 0 | (((D_80297908->unk0C - 1) << 2) & 0xFFF) << 12 | (((D_80297908->unk0E - 1) << 2) & 0xFFF);
+        _g->w1 = 0 | (((D_80297908->width - 1) << 2) & 0xFFF) << 12 | (((D_80297908->height - 1) << 2) & 0xFFF);
     }
     for (b = D_8029F210.sentinel.prev; b != &D_8029F210.sentinel; b = b->prev) {
         pl = &D_802902D8;
         if ((b->act.unk28 & 0x100) && b->act.unk18 < 360000.0f) {
-            if (b->act.unkCC->unk0C > b->act.unkCC->unk0D) {
-                b->act.unkCC->unk0C = MAX(b->act.unkCC->unk0D, b->act.unkCC->unk0C - b->act.unkCC->unk0E);
-            } else if (b->act.unkCC->unk0C < b->act.unkCC->unk0D) {
-                b->act.unkCC->unk0C = (b->act.unkCC->unk0C + b->act.unkCC->unk0E < b->act.unkCC->unk0D) ? (u8)(b->act.unkCC->unk0C + b->act.unkCC->unk0E) : b->act.unkCC->unk0D;
+            if (b->act.unkCC->alpha > b->act.unkCC->alphaTo) {
+                b->act.unkCC->alpha = MAX(b->act.unkCC->alphaTo, b->act.unkCC->alpha - b->act.unkCC->alphaStep);
+            } else if (b->act.unkCC->alpha < b->act.unkCC->alphaTo) {
+                b->act.unkCC->alpha = (b->act.unkCC->alpha + b->act.unkCC->alphaStep < b->act.unkCC->alphaTo) ? (u8)(b->act.unkCC->alpha + b->act.unkCC->alphaStep) : b->act.unkCC->alphaTo;
             }
-            if (b->act.unkCC->unk00 != -1.0f) {
-                shadowDraw(&b->act.unk34, &b->act.unkCC->unk04->n, b->act.unkCC->unk08, b->act.unkCC->unk00,
-                              b->act.unkCC->unk0C, (Vtx *)&b->act.unkCC->unk10, &D_801ED3E0.xyz);
+            if (b->act.unkCC->groundDist != -1.0f) {
+                shadowDraw(&b->act.unk34, &b->act.unkCC->ground->n, b->act.unkCC->size, b->act.unkCC->groundDist,
+                              b->act.unkCC->alpha, (Vtx *)&b->act.unkCC->quad, &D_801ED3E0.xyz);
             }
         }
     }
@@ -772,26 +772,26 @@ void shadowsDraw(void) {
         if ((a->unk28 & 0x100) && (a->unk18 < 360000.0f || (a == pl || a == &D_8029F978))) {
             if (a->unk20 >= 3 && a->unk20 <= 0x3A) {
                 if (a->unk18 > 324900.0f) {
-                    a->unkCC->unk0D = 0;
+                    a->unkCC->alphaTo = 0;
                 } else {
-                    a->unkCC->unk0D = 0xFF;
+                    a->unkCC->alphaTo = 0xFF;
                 }
             }
-            if (a->unkCC->unk0C > a->unkCC->unk0D) {
-                a->unkCC->unk0C = MAX(a->unkCC->unk0D, a->unkCC->unk0C - a->unkCC->unk0E);
-            } else if (a->unkCC->unk0C < a->unkCC->unk0D) {
-                a->unkCC->unk0C = (a->unkCC->unk0C + a->unkCC->unk0E < a->unkCC->unk0D) ? (u8)(a->unkCC->unk0C + a->unkCC->unk0E) : a->unkCC->unk0D;
+            if (a->unkCC->alpha > a->unkCC->alphaTo) {
+                a->unkCC->alpha = MAX(a->unkCC->alphaTo, a->unkCC->alpha - a->unkCC->alphaStep);
+            } else if (a->unkCC->alpha < a->unkCC->alphaTo) {
+                a->unkCC->alpha = (a->unkCC->alpha + a->unkCC->alphaStep < a->unkCC->alphaTo) ? (u8)(a->unkCC->alpha + a->unkCC->alphaStep) : a->unkCC->alphaTo;
             }
-            if (a->unkCC->unk00 != -1.0f && a->unkCC->unk0C != 0) {
+            if (a->unkCC->groundDist != -1.0f && a->unkCC->alpha != 0) {
                 if (a == pl && D_8028FBD8.unk4E4 != NULL) {
-                    shadowDraw(&a->unk34, &D_8028FBD8.unk4E4->n, D_802902D8.unkCC->unk08, a->unk30,
-                                  D_802902D8.unkCC->unk0C, (Vtx *)&a->unkCC->unk10, &D_8028FBD8.unk4E4->n);
-                } else if (a->unkCC->unk50 == 0) {
-                    shadowDraw(&a->unk34, &a->unkCC->unk04->n, a->unkCC->unk08, a->unkCC->unk00, a->unkCC->unk0C,
-                                  (Vtx *)&a->unkCC->unk10, &D_801ED3E0.xyz);
+                    shadowDraw(&a->unk34, &D_8028FBD8.unk4E4->n, D_802902D8.unkCC->size, a->unk30,
+                                  D_802902D8.unkCC->alpha, (Vtx *)&a->unkCC->quad, &D_8028FBD8.unk4E4->n);
+                } else if (a->unkCC->sphere == 0) {
+                    shadowDraw(&a->unk34, &a->unkCC->ground->n, a->unkCC->size, a->unkCC->groundDist, a->unkCC->alpha,
+                                  (Vtx *)&a->unkCC->quad, &D_801ED3E0.xyz);
                 } else {
-                    shadowDraw(&a->unkD8->unk058[a->unkCC->unk50 - 1].unk0C, &a->unkCC->unk04->n,
-                                  a->unkCC->unk08, a->unkCC->unk00, a->unkCC->unk0C, (Vtx *)&a->unkCC->unk10,
+                    shadowDraw(&a->unkD8->spheres[a->unkCC->sphere - 1].unk0C, &a->unkCC->ground->n,
+                                  a->unkCC->size, a->unkCC->groundDist, a->unkCC->alpha, (Vtx *)&a->unkCC->quad,
                                   &D_801ED3E0.xyz);
                 }
             }
@@ -799,16 +799,16 @@ void shadowsDraw(void) {
     }
     if (gGameState[0].level == 0x18) {
         e = waterFind(0x9F);
-        shadowDraw(&D_802902D8.unk34, &D_802902D8.unkCC->unk04->n, D_802902D8.unkCC->unk08,
-                      D_802902D8.unk34.y - e->unk08->unk34.y, D_802902D8.unkCC->unk0C,
-                      (Vtx *)&D_802902D8.unkCC->unk10, &D_801ED3E0.xyz);
+        shadowDraw(&D_802902D8.unk34, &D_802902D8.unkCC->ground->n, D_802902D8.unkCC->size,
+                      D_802902D8.unk34.y - e->unk08->unk34.y, D_802902D8.unkCC->alpha,
+                      (Vtx *)&D_802902D8.unkCC->quad, &D_801ED3E0.xyz);
         if (D_802004E0 > 0) {
             up.x = up.z = 0.0f;
             up.y = 1.0f;
             for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
                 if (p->act.unk34.y > e->unk08->unk34.y) {
-                    shadowDraw(&p->act.unk34, &p->act.unkCC->unk04->n, 30.0f, p->act.unk34.y - e->unk08->unk34.y, 200,
-                                  (Vtx *)&p->act.unkCC->unk10, &D_801ED3E0.xyz);
+                    shadowDraw(&p->act.unk34, &p->act.unkCC->ground->n, 30.0f, p->act.unk34.y - e->unk08->unk34.y, 200,
+                                  (Vtx *)&p->act.unkCC->quad, &D_801ED3E0.xyz);
                 }
             }
         }
@@ -827,16 +827,16 @@ void shadowsDraw(void) {
                     } else {
                         n->unk5D = 0xFF;
                     }
-                    shadowDraw(&n->unk18.unk0C, &n->unk54->n, n->unk10 * n->unk18.unk08->unk0C * 0.25, n->unk50, n->unk5C,
+                    shadowDraw(&n->unk18.unk0C, &n->unk54->n, n->unk10 * n->unk18.unk08->width * 0.25, n->unk50, n->unk5C,
                                   (Vtx *)&gShadQuad, &D_801ED3E0.xyz);
                 }
             }
         }
     }
     if (D_8028FBD8.unk518 != NULL) {
-        if (D_8028FBD8.unk518->act.unkCC->unk00 != -1.0f) {
-            shadowDraw(&D_8028FBD8.unk518->act.unk34, &D_8028FBD8.unk518->act.unkCC->unk04->n, D_8029F978.unk30 * 0.85,
-                          D_8028FBD8.unk518->act.unkCC->unk00, 0xFF, (Vtx *)&gShadQuad, &D_801ED3E0.xyz);
+        if (D_8028FBD8.unk518->act.unkCC->groundDist != -1.0f) {
+            shadowDraw(&D_8028FBD8.unk518->act.unk34, &D_8028FBD8.unk518->act.unkCC->ground->n, D_8029F978.unk30 * 0.85,
+                          D_8028FBD8.unk518->act.unkCC->groundDist, 0xFF, (Vtx *)&gShadQuad, &D_801ED3E0.xyz);
         }
     }
     for (t = D_802AA918.sentinel.prev; t != &D_802AA918.sentinel; t = t->prev) {
@@ -860,17 +860,17 @@ void shadowsProbe(void) {
     }
     for (b = D_8029F210.sentinel.prev; b != &D_8029F210.sentinel; b = b->prev) {
         if ((b->act.unk28 & 0x100) && b->act.unk18 < 360000.0f) {
-            b->act.unkCC->unk00 = func_8015B524(&b->act.unk34, &b->act.unkCC->unk04, &plat, NULL);
+            b->act.unkCC->groundDist = func_8015B524(&b->act.unk34, &b->act.unkCC->ground, &plat, NULL);
         }
     }
     for (a = gActors.sentinel.unk00; a != &gActors.sentinel; a = a->unk00) {
         if (a->unk20 != 0x3D && (a->unk28 & 0x100) &&
             (a->unk18 < 360000.0f || a == &D_802902D8 || a == &D_8029F978)) {
-            if (a->unkCC->unk50 == 0) {
-                a->unkCC->unk00 = func_8015B524(&a->unk34, &a->unkCC->unk04, &plat, a->unkD8);
+            if (a->unkCC->sphere == 0) {
+                a->unkCC->groundDist = func_8015B524(&a->unk34, &a->unkCC->ground, &plat, a->unkD8);
             } else {
-                a->unkCC->unk00 = func_8015B524(&a->unkD8->unk058[a->unkCC->unk50 - 1].unk00,
-                                                &a->unkCC->unk04, &plat, a->unkD8);
+                a->unkCC->groundDist = func_8015B524(&a->unkD8->spheres[a->unkCC->sphere - 1].unk00,
+                                                &a->unkCC->ground, &plat, a->unkD8);
             }
         }
     }
@@ -882,8 +882,8 @@ void shadowsProbe(void) {
         }
     }
     if (D_8028FBD8.unk518 != NULL) {
-        D_8028FBD8.unk518->act.unkCC->unk00 =
-            func_8015B524(&D_8028FBD8.unk518->act.unk34, &D_8028FBD8.unk518->act.unkCC->unk04, &plat, NULL);
+        D_8028FBD8.unk518->act.unkCC->groundDist =
+            func_8015B524(&D_8028FBD8.unk518->act.unk34, &D_8028FBD8.unk518->act.unkCC->ground, &plat, NULL);
     }
 }
 
@@ -924,29 +924,29 @@ void footprintStep(s16 arg0) {
         w.z = D_802902D8.unk58.z / 1.5;
         q = pclSpawn(3, &v, &w, 0, 0);
         if (q != NULL) {
-            q->unkE8.unk24.desc.unk08 *= 0.5;
-            q->unkE8.unk24.desc.unk0A *= 0.5;
+            q->spr.unk24.desc.unk08 *= 0.5;
+            q->spr.unk24.desc.unk0A *= 0.5;
             if (randInt(10) < 5) {
-                q->unkE8.unk21 |= 2;
+                q->spr.unk21 |= 2;
             }
         }
     } else if (D_802902D8.unkD4->unk09 == 0) {
         if (D_8028FBD8.unk572 == 0) {
-            if (D_802902D8.unkD8->unk000[0] == NULL) {
+            if (D_802902D8.unkD8->planes[0] == NULL) {
                 return;
             }
-            if (D_802902D8.unkD8->unk000[0]->unk74 != 10 && D_802902D8.unkD8->unk000[0]->unk74 != 11) {
+            if (D_802902D8.unkD8->planes[0]->unk74 != 10 && D_802902D8.unkD8->planes[0]->unk74 != 11) {
                 return;
             }
             alpha = gFootprintAlpha;
         } else {
             alpha = MIN(D_8028FBD8.unk572, 40);
         }
-        if (D_802902D8.unkD8->unk000[0] != NULL && D_802902D8.unkD8->unk000[0]->unk74 == 5) {
+        if (D_802902D8.unkD8->planes[0] != NULL && D_802902D8.unkD8->planes[0]->unk74 == 5) {
             return;
         }
         f = jalloc(0x90, 1, "Footprint");
-        f->unk0C = D_802902D8.unkD8->unk178[0];
+        f->plat = D_802902D8.unkD8->plats[0];
         v.x = arg0;
         v.y = -(D_802902D8.unk30 - 2.0f);
         v.z = 0.0f;
@@ -958,13 +958,13 @@ void footprintStep(s16 arg0) {
         if (arg0 == 0) {
             size = 0.6f;
         }
-        if (footprintInit(f, &v, &D_802902D8.unkD8->unk000[0]->n, size, 60.0f, D_8029793C, 0xE, 0x200)) {
-            f->unk2F = f->unk30 = alpha;
+        if (footprintInit(f, &v, &D_802902D8.unkD8->planes[0]->n, size, 60.0f, D_8029793C, 0xE, 0x200)) {
+            f->alpha = f->alphaTo = alpha;
             if (alpha == gFootprintAlpha) {
-                f->unk2C = f->unk2D = f->unk2E = gFootprintGrey;
-                f->unk8A = 2;
+                f->r = f->g = f->b = gFootprintGrey;
+                f->alphaStep = 2;
             } else {
-                f->unk8A = 1;
+                f->alphaStep = 1;
             }
             footprintLink(f);
         }

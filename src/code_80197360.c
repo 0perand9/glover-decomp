@@ -389,7 +389,7 @@ void func_8019787C(Unk300 *o) {
                 animPlay(&o->actor, 0xF, 1, 1, 0.0f);
             }
         }
-        if ((in->unk28 & 0x80000) && o->actor.unkDC->unk02 == 0xD) {
+        if ((in->unk28 & 0x80000) && o->actor.unkDC->seg == 0xD) {
             break;
         }
         if (func_801936CC(o, &in->unk04.v, in->unk1C.f, in->unk28) == 1) {
@@ -408,8 +408,8 @@ void func_8019787C(Unk300 *o) {
         break;
     case 4:
         func_80193988(o);
-        if (c->unk196 < 0 && o->actor.unkDC->unk04 != 0) {
-            if (o->actor.unkDC->unk04 == 6 || !(in->unk04.i & 4)) {
+        if (c->unk196 < 0 && o->actor.unkDC->ended != 0) {
+            if (o->actor.unkDC->ended == 6 || !(in->unk04.i & 4)) {
                 next = c->unk170 + 1;
                 done = 1;
             }
@@ -420,7 +420,7 @@ void func_8019787C(Unk300 *o) {
         return;
     case 5:
         func_80194CC8(o);
-        if (c->unk196 == -1 && o->actor.unkDC->unk04 != 0) {
+        if (c->unk196 == -1 && o->actor.unkDC->ended != 0) {
             next = c->unk170 + 1;
             done = 1;
         }
@@ -432,26 +432,26 @@ void func_8019787C(Unk300 *o) {
             }
             if (c->instr.unk04.i >= 0) {
                 if (c->instr.unk28 & 2) {
-                    o->actor.unkDC->unk08 = 0;
+                    o->actor.unkDC->loop = 0;
                 }
                 animPlay(&o->actor, in->unk04.i + 10, c->instr.unk28 & 1, (c->instr.unk28 >> 1) & 1,
                               0.0f);
             } else {
                 if (c->instr.unk28 & 2) {
-                    o->actor.unkDC->unk08 = 0;
+                    o->actor.unkDC->loop = 0;
                 }
                 animPlay(&o->actor, in->unk1C.i, c->instr.unk28 & 1, (c->instr.unk28 >> 1) & 1,
                               0.0f);
             }
         }
-        if (c->unk196 < 0 && o->actor.unkDC->unk04 != 0 &&
-            o->actor.unkDC->unk04 == o->actor.unkDC->unk02 + 1) {
+        if (c->unk196 < 0 && o->actor.unkDC->ended != 0 &&
+            o->actor.unkDC->ended == o->actor.unkDC->seg + 1) {
             if (in->unk04.i < 0) {
-                if (o->actor.unkDC->unk02 == in->unk1C.i) {
+                if (o->actor.unkDC->seg == in->unk1C.i) {
                     next = c->unk170 + 1;
                     done = 1;
                 }
-            } else if (o->actor.unkDC->unk02 == in->unk04.i + 10) {
+            } else if (o->actor.unkDC->seg == in->unk04.i + 10) {
                 next = c->unk170 + 1;
                 done = 1;
             }
@@ -500,7 +500,7 @@ void func_8019787C(Unk300 *o) {
                 D_802902D8.unk84.x = 1.570796327f;
             }
         }
-        if (c->unk196 != -1 || o->actor.unkDC->unk04 != 0) {
+        if (c->unk196 != -1 || o->actor.unkDC->ended != 0) {
             next = c->unk170 + 1;
             done = 1;
         }
@@ -514,7 +514,7 @@ void func_8019787C(Unk300 *o) {
     case 23:
         func_80194754(o);
         if (c->unk178 >= 0xB) {
-            if (o->actor.unkDC->unk02 == 8 && o->actor.unkDC->unk04 != 0) {
+            if (o->actor.unkDC->seg == 8 && o->actor.unkDC->ended != 0) {
                 next = c->unk170 + 1;
                 done = 1;
             } else if (o->actor.unkD4->unk09 != 0 || o->actor.unkD8->unk188 != 0) {
@@ -536,7 +536,7 @@ void func_8019787C(Unk300 *o) {
         if (c->unk178 == 0 && !(in->unk28 & 0x4000)) {
             animPlay(&o->actor, 3, 0, in->unk1C.i & 0xFF, 0.0f);
         }
-        if (c->unk196 == 0 || (c->unk196 < 0 && o->actor.unkDC->unk04 != 0)) {
+        if (c->unk196 == 0 || (c->unk196 < 0 && o->actor.unkDC->ended != 0)) {
             func_801982F0(o);
             next = c->unk170;
             done = 1;
@@ -694,8 +694,8 @@ s32 func_80198310(Unk300 *o, Instr *in) {
         }
     }
     if (in->unk28 & 0x10000) {
-        if (o->actor.unkDC->unk48[o->actor.unkDC->unk02].unk00 + o->actor.unkDC->unk0C * 2 <
-            o->actor.unkDC->unk4C) {
+        if (o->actor.unkDC->segs[o->actor.unkDC->seg].first + o->actor.unkDC->speed * 2 <
+            o->actor.unkDC->frame) {
             return 0;
         }
     }
@@ -877,7 +877,7 @@ void func_80198C20(Unk300 *o) {
         if (o->ai.unk194 > 0) {
             o->ai.unk194--;
         } else if (o->ai.unk194 < 0) {
-            if (o->actor.unkDC->unk04 != 0) {
+            if (o->actor.unkDC->ended != 0) {
                 o->ai.unk194 = 0;
             }
         } else {
@@ -1042,7 +1042,7 @@ void func_80198F60(Unk300 *o) {
 void func_80199008(Unk300 *o) {
     Bullet *p;
 
-    if (o->actor.unkDC->unk02 == 0 && o->ai.unk178 >= 0x1A && D_802004E0 % 10 == 0) {
+    if (o->actor.unkDC->seg == 0 && o->ai.unk178 >= 0x1A && D_802004E0 % 10 == 0) {
         func_80178134(0x54, &o->actor.unk34, 0x3C, 0x80);
         p = func_801A9054(&o->actor, 8, 0);
         p->act.unk58.y += (f32)((f32)(o->ai.unk178 - 0x19) / 2.5);
@@ -1064,16 +1064,16 @@ void func_80199008(Unk300 *o) {
 void func_801990D4(Unk300 *o) {
     Actor *a = &o->actor;
 
-    if (o->actor.unkDC->unk02 == 0xF && o->actor.unkDC->unk08 == 0) {
+    if (o->actor.unkDC->seg == 0xF && o->actor.unkDC->loop == 0) {
         func_8016049C(&o->actor, o->actor.unkD0->unk04, o->actor.unkD0->unk0C);
     }
-    if (o->actor.unkDC->unk02 == 6) {
+    if (o->actor.unkDC->seg == 6) {
         func_8016049C(&o->actor, o->actor.unkD0->unk04 * 2, o->actor.unkD0->unk0C);
     }
-    if (o->actor.unkDC->unk02 == 0xA) {
+    if (o->actor.unkDC->seg == 0xA) {
         o->actor.unk58.x *= 0.5;
         o->actor.unk58.z *= 0.5;
-    } else if (o->actor.unkDC->unk02 == 5) {
+    } else if (o->actor.unkDC->seg == 5) {
         a->unk84.y = a->unk78.y;
     }
     if (o->actor.unkD8->unk188 == 1 && o->actor.unkD8->unk189 == 0) {
@@ -1081,7 +1081,7 @@ void func_801990D4(Unk300 *o) {
         func_801B9974(&o->actor.unk34, 6, 2000.0f, 500.0f, 1, 2);
         func_80178134(0x36, &o->actor.unk34, 0x64, 0x80);
     }
-    if (o->actor.unkDC->unk02 == 0xF) {
+    if (o->actor.unkDC->seg == 0xF) {
         if (animAtFrame(&o->actor, 42.0f)) {
             func_80178134(0x34, &o->actor.unk34, 0x64, 0x80);
         }
@@ -1089,7 +1089,7 @@ void func_801990D4(Unk300 *o) {
             func_80178134(0x35, &o->actor.unk34, 0x64, 0x80);
         }
     }
-    if (o->actor.unkDC->unk02 == 5) {
+    if (o->actor.unkDC->seg == 5) {
         if (animAtFrame(&o->actor, 25.0f)) {
             func_80178134(0x34, &o->actor.unk34, 0x32, 0x80);
         }
@@ -1121,11 +1121,11 @@ void func_801992E0(Actor *a) {
     if (a->unkD8->unk188 == 0) {
         a->unk28 |= 0x60000;
     }
-    if (a->unkDC->unk02 == 0xC) {
+    if (a->unkDC->seg == 0xC) {
         a->unk28 |= 0x60000;
-    } else if (a->unkDC->unk02 == 6 && o->ai.unk178 == 2) {
+    } else if (a->unkDC->seg == 6 && o->ai.unk178 == 2) {
         func_80178134(0x4D, &o->actor.unk34, 0x64, 0x3C);
-    } else if (a->unkDC->unk02 == 0xF) {
+    } else if (a->unkDC->seg == 0xF) {
         if (func_801A2944(127.0f, &o->actor) || func_801A2944(133.0f, &o->actor) ||
             func_801A2944(139.0f, &o->actor) || func_801A2944(145.0f, &o->actor) ||
             func_801A2944(151.0f, &o->actor) || func_801A2944(157.0f, &o->actor)) {
@@ -1141,7 +1141,7 @@ void func_801992E0(Actor *a) {
     if (a->unkD8->unk188 != 0) {
         a->unk84.x = 0.0f;
         if (a->unkD8->unk189 == 0) {
-            if (o->actor.unkDC->unk02 == 8) {
+            if (o->actor.unkDC->seg == 8) {
                 func_80178134(0x4B, &o->actor.unk34, 0x64, 0x80);
             }
             pclRingScaled(&a->unk34, 3, 0.0f, 2.0f);
@@ -1178,8 +1178,8 @@ void func_80199500(Unk300 *o) {
         fire = 1;
     }
     if (fire) {
-        pos = o->actor.unkD8->unk058[1].unk00;
-        pos.y -= o->actor.unkD8->unk058[1].unk18 - 2.0f;
+        pos = o->actor.unkD8->spheres[1].unk00;
+        pos.y -= o->actor.unkD8->spheres[1].unk18 - 2.0f;
         pclRingScaled(&pos, 6, 0.0f, 0.5f);
         vel.x = 5.0f;
         vel.y = randInt(5) + 10;
@@ -1206,13 +1206,13 @@ void func_80199500(Unk300 *o) {
  * the velocity's length); after 200 frames of that step func_80195D50 is
  * called. */
 void func_80199758(Unk300 *o) {
-    if (o->actor.unkDC->unk02 == 5 && func_801A2944(157.0f, &o->actor)) {
+    if (o->actor.unkDC->seg == 5 && func_801A2944(157.0f, &o->actor)) {
         func_80178134(0x49, &o->actor.unk34, 0x64, 0x80);
     }
-    if (o->actor.unkDC->unk02 == 0xA && func_801A2944(191.0f, &o->actor)) {
+    if (o->actor.unkDC->seg == 0xA && func_801A2944(191.0f, &o->actor)) {
         func_80178134(0x49, &o->actor.unk34, 0x64, 0x80);
     }
-    if (o->actor.unkDC->unk02 == 0xB && o->unk2C8[0].handle == 0) {
+    if (o->actor.unkDC->seg == 0xB && o->unk2C8[0].handle == 0) {
         func_801785E0(&o->unk2C8[0], 0x4A, 0x64, &o->actor.unk34, 0x80);
     }
     if (o->unk2C8[0].unk04 != 0) {
@@ -1226,7 +1226,7 @@ void func_80199758(Unk300 *o) {
     }
     if (o->ai.instr.unk00 == 7 && o->ai.instr.unk04.i == 1) {
         func_8016049C(&o->actor, 0.85f, o->actor.unkD0->unk08);
-        o->actor.unkDC->unk0C = sqrtf(o->actor.unk58.x * o->actor.unk58.x +
+        o->actor.unkDC->speed = sqrtf(o->actor.unk58.x * o->actor.unk58.x +
                                       o->actor.unk58.y * o->actor.unk58.y +
                                       o->actor.unk58.z * o->actor.unk58.z) * 0.3;
         if (o->ai.unk178 >= 0xC9) {
@@ -1399,22 +1399,22 @@ void func_8019A018(Unk300 *o) {
     Vec3f pos;
     Vec3f vel;
 
-    o->actor.unkD8->unk058[1].flags |= 8;
-    if (o->actor.unkDC->unk02 == 0xF && D_802004E0 % 3 == 0) {
+    o->actor.unkD8->spheres[1].flags |= 8;
+    if (o->actor.unkDC->seg == 0xF && D_802004E0 % 3 == 0) {
         func_80178134(randInt(2) == 0 ? 9 : 8, &o->actor.unk34, 0x46, 0x80);
     }
     if (c->instr.unk00 == 7 && c->instr.unk04.i == 0) {
-        if (o->actor.unkDC->unk4C > 10.0f && o->actor.unkDC->unk4C < 30.0f) {
+        if (o->actor.unkDC->frame > 10.0f && o->actor.unkDC->frame < 30.0f) {
             D_802978E8.unk0C.x = D_802978E8.unk0C.y = D_802978E8.unk0C.z = 30.0f;
-            o->actor.unkD8->unk058[1].flags &= ~8;
+            o->actor.unkD8->spheres[1].flags &= ~8;
         }
         if (func_801A2944(46.0f, &o->actor)) {
             func_80178134(0x7B, &o->actor.unk34, 0x64, 0x80);
         }
-        if (o->actor.unkDC->unk4C >= 24.0f && o->actor.unkDC->unk4C < o->actor.unkDC->unk0C + 24.0f) {
+        if (o->actor.unkDC->frame >= 24.0f && o->actor.unkDC->frame < o->actor.unkDC->speed + 24.0f) {
             func_80178134(0xB, &o->actor.unk34, 0x64, 0x80);
-            pos = o->actor.unkD8->unk058[1].unk00;
-            pos.y -= o->actor.unkD8->unk058[1].unk18;
+            pos = o->actor.unkD8->spheres[1].unk00;
+            pos.y -= o->actor.unkD8->spheres[1].unk18;
             pclRingScaled(&pos, 4, 2.0f, 2.0f);
             vel.x = 5.0f;
             vel.y = randInt(5) + 10;
@@ -1502,15 +1502,15 @@ void func_8019A2C8(Actor *a) {
  * hops on the counter and the heading advanced by 1.2 through angleWrap.
  * The case blocks are in the ROM's order, 5, 10, 7. */
 void func_8019A47C(Unk300 *o) {
-    if (o->actor.unkDC->unk02 == 5 && func_801A2944(35.0f, &o->actor)) {
+    if (o->actor.unkDC->seg == 5 && func_801A2944(35.0f, &o->actor)) {
         func_80178134(0xDA, &o->actor.unk34, 0x32, 0x76);
     }
     if (o->actor.unkD8->unk188 != 0) {
         o->actor.unk58.x *= 0.5;
         o->actor.unk58.z *= 0.5;
     }
-    if (o->actor.unkDC->unk04 != 0) {
-        switch (o->actor.unkDC->unk02) {
+    if (o->actor.unkDC->ended != 0) {
+        switch (o->actor.unkDC->seg) {
         case 5:
             if (o->ai.unk188 != 0) {
                 o->ai.unk188--;
@@ -1551,7 +1551,7 @@ void func_8019A47C(Unk300 *o) {
 void func_8019A668(Unk300 *o) {
     Vec3f pos;
 
-    switch (o->actor.unkDC->unk02) {
+    switch (o->actor.unkDC->seg) {
     case 15:
         if (func_801A2944(1.0f, &o->actor)) {
             func_80178134(0x2E, &o->actor.unk34, 0xA, 0x80);
@@ -1577,15 +1577,15 @@ void func_8019A668(Unk300 *o) {
         }
         break;
     }
-    if (o->actor.unkDC->unk02 == 9) {
+    if (o->actor.unkDC->seg == 9) {
         o->actor.unkD0->unk08 = 160.0f;
         o->actor.unkD0->unk0C = 8.0f;
     } else {
         o->actor.unkD0->unk0C = 2.0f;
         o->actor.unkD0->unk08 = 40.0f;
     }
-    if (o->actor.unkDC->unk02 == 0xC) {
-        if (o->actor.unkDC->unk4C > 48.0f) {
+    if (o->actor.unkDC->seg == 0xC) {
+        if (o->actor.unkDC->frame > 48.0f) {
             pos.x = o->actor.unk34.x + randInt(5) - 2.0f;
             pos.y = o->actor.unk34.y - o->actor.unk30 + 3.0f;
             pos.z = o->actor.unk34.z + randInt(5) - 2.0f;
@@ -1595,7 +1595,7 @@ void func_8019A668(Unk300 *o) {
     } else {
         o->actor.unk70 = o->actor.unkD0->unk18;
     }
-    if (o->actor.unkDC->unk02 == 5 && o->actor.unkDC->unk4C > 83.0f && o->actor.unkDC->unk4C < 90.0f &&
+    if (o->actor.unkDC->seg == 5 && o->actor.unkDC->frame > 83.0f && o->actor.unkDC->frame < 90.0f &&
         D_802AA708.unk00 == 0) {
         func_801B9974(&D_802902D8.unk34, 0x32, 700.0f, 350.0f, 1, 2);
     }

@@ -118,9 +118,9 @@ void func_80180A80(void) {
         sp10.z = 100.0f;
         vec3RotateAxis(&sp10, &sp10, -gCamEye.unk78.x, 0);
         vec3RotateY(&sp10, &sp10, gCamEye.unk78.y);
-        gCamera.unk004.unk34.x = gCamEye.unk34.x + sp10.x;
-        gCamera.unk004.unk34.y = gCamEye.unk34.y + sp10.y;
-        gCamera.unk004.unk34.z = gCamEye.unk34.z + sp10.z;
+        gCamera.lookAt.unk34.x = gCamEye.unk34.x + sp10.x;
+        gCamera.lookAt.unk34.y = gCamEye.unk34.y + sp10.y;
+        gCamera.lookAt.unk34.z = gCamEye.unk34.z + sp10.z;
     }
 }
 
@@ -207,7 +207,7 @@ void func_80180B78(void) {
                 /* Chained: the first store goes through a pointer, which
                  * wipes cse's memory table, so two statements reload
                  * cam->unkD8. */
-                cam->unkD8->unk178[0] = cam->unkD8->unk178[1] = D_801EFCB4;
+                cam->unkD8->plats[0] = cam->unkD8->plats[1] = D_801EFCB4;
             }
         }
         cam = &D_802902D8;
@@ -226,7 +226,7 @@ void func_80180B78(void) {
         cam->unk58 = D_801ED3C4;
         cam->unk58.y -= D_801ED680;
         if (!(D_801EFCB4->unk14 & 4)) {
-            cam->unkD8->unk178[0] = cam->unkD8->unk178[1] = D_801EFCB4;
+            cam->unkD8->plats[0] = cam->unkD8->plats[1] = D_801EFCB4;
         }
         /* Save the previous eye/target, then apply the delta the level moved
          * by. The "previous" copy of each vector lives in the 12 bytes right
@@ -256,19 +256,19 @@ void func_80180B78(void) {
          * pseudo is exactly &D_8028F914, .x shares it as a plain register,
          * and the ROM's symbolic .x load becomes 0($reg). */
         (&gCamEye.unk34)[1] = gCamEye.unk34;
-        (&gCamera.unk004.unk34)[1] = gCamera.unk004.unk34;
+        (&gCamera.lookAt.unk34)[1] = gCamera.lookAt.unk34;
         gCamEye.unk34.x -= sp10.x;
         gCamEye.unk34.y -= sp10.y;
         gCamEye.unk34.z -= sp10.z;
-        gCamera.unk004.unk34.x -= sp10.x;
-        gCamera.unk004.unk34.y -= sp10.y;
-        gCamera.unk004.unk34.z -= sp10.z;
+        gCamera.lookAt.unk34.x -= sp10.x;
+        gCamera.lookAt.unk34.y -= sp10.y;
+        gCamera.lookAt.unk34.z -= sp10.z;
         gCamEye.unk34.x += D_802902D8.unk34.x;
         gCamEye.unk34.y += D_802902D8.unk34.y;
         gCamEye.unk34.z += D_802902D8.unk34.z;
-        gCamera.unk004.unk34.x += D_802902D8.unk34.x;
-        gCamera.unk004.unk34.y += D_802902D8.unk34.y;
-        gCamera.unk004.unk34.z += D_802902D8.unk34.z;
+        gCamera.lookAt.unk34.x += D_802902D8.unk34.x;
+        gCamera.lookAt.unk34.y += D_802902D8.unk34.y;
+        gCamera.lookAt.unk34.z += D_802902D8.unk34.z;
     }
     if (D_801FAA90[4].unk036[4]) {
         D_801EAA48[gSaveSlotIndex].unk00 = D_801EAA48[gSaveSlotIndex].unk04 = -1;
@@ -637,11 +637,11 @@ void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2) {
  * copy was not (-O3 expanded each of its two calls once more). */
 inline void func_80181FC4(MdlNode *node) {
     node->flags.h.h32 |= 2;
-    if (node->unk34 != NULL) {
-        func_80181FC4(node->unk34);
+    if (node->child != NULL) {
+        func_80181FC4(node->child);
     }
-    if (node->unk38 != NULL) {
-        func_80181FC4(node->unk38);
+    if (node->next != NULL) {
+        func_80181FC4(node->next);
     }
 }
 

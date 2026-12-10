@@ -349,16 +349,16 @@ void waterActorUpdate(WaterBody *n, Actor *a, s32 arg2) {
         lo = a->unk34.y;
         hi = a->unk40.y;
     }
-    if (lo < n->unk30) {
-        if (a->unkCC != NULL && a->unkCC->unk00 == -1.0f) {
+    if (lo < n->level) {
+        if (a->unkCC != NULL && a->unkCC->groundDist == -1.0f) {
             return;
         }
         if (a->unkD4 != NULL) {
             if (a->unk28 & 0x200000) {
                 a->unkD4->unk09 = 4;
-            } else if (n->unk30 < a->unk34.y) {
+            } else if (n->level < a->unk34.y) {
                 a->unkD4->unk09 = 1;
-            } else if (a->unk34.y + a->unk30 / 2.0f < n->unk30) {
+            } else if (a->unk34.y + a->unk30 / 2.0f < n->level) {
                 a->unkD4->unk09 = 3;
             } else {
                 a->unkD4->unk09 = 2;
@@ -373,35 +373,35 @@ void waterActorUpdate(WaterBody *n, Actor *a, s32 arg2) {
             }
         }
         if (arg2) {
-            a->unk58.x += n->unk24.x;
-            a->unk58.y += n->unk24.y;
-            a->unk58.z += n->unk24.z;
+            a->unk58.x += n->current.x;
+            a->unk58.y += n->current.y;
+            a->unk58.z += n->current.z;
         }
         if (!(a->unk28 & 0x200000)) {
-            if (a->unk34.y < n->unk30) {
+            if (a->unk34.y < n->level) {
                 a->unk58.x *= 0.8;
                 a->unk58.z *= 0.8;
             }
             a->unk58.y *= 0.85;
-            if ((a->unk28 & 0x4000) && a->unkD8->unk000[0] == NULL) {
+            if ((a->unk28 & 0x4000) && a->unkD8->planes[0] == NULL) {
                 a->unkAC.w *= 0.9;
             }
             return;
         }
         if (a->unkD8 != NULL) {
-            if (a->unkD8->unk188 == 0 || a->unkD8->unk000[0] == NULL) {
-                if (n->unk30 - 2.0f < hi && lo <= n->unk30 - 2.0f) {
-                    waterRipples(a->unk34.x, n->unk30, a->unk34.z, (s32)(a->unk30 / 8.0f + 1.0f), 2, NULL, D_80297BF0, 0x400);
+            if (a->unkD8->unk188 == 0 || a->unkD8->planes[0] == NULL) {
+                if (n->level - 2.0f < hi && lo <= n->level - 2.0f) {
+                    waterRipples(a->unk34.x, n->level, a->unk34.z, (s32)(a->unk30 / 8.0f + 1.0f), 2, NULL, D_80297BF0, 0x400);
                     if (a == &D_8029F978) {
                         func_80178134(3, &a->unk34, 0x28, 0x80);
                     }
                 }
-            } else if (a->unk58.y < 0.0f && a->unk34.y < n->unk30) {
+            } else if (a->unk58.y < 0.0f && a->unk34.y < n->level) {
                 func_801B33A0(a, &plane, &idx);
                 vec3AccScaled(&a->unk58, plane, -D_801ED680 / 2.0f);
             }
         }
-        if (n->unk30 <= hi) {
+        if (n->level <= hi) {
             if (a->unk28 & 0x80) {
                 a->unk24 = 1;
                 return;
@@ -411,7 +411,7 @@ void waterActorUpdate(WaterBody *n, Actor *a, s32 arg2) {
             }
             if (a == &D_8029F978) {
                 if (D_802902D8.unkD4->unk04 == 0xE) {
-                    if (a->unk34.y + a->unk30 / 2.0f < n->unk30) {
+                    if (a->unk34.y + a->unk30 / 2.0f < n->level) {
                         a->unk58.x *= 0.4;
                         a->unk58.y *= 0.4;
                         a->unk58.z *= 0.4;
@@ -424,7 +424,7 @@ void waterActorUpdate(WaterBody *n, Actor *a, s32 arg2) {
                 }
                 if (D_802902D8.unkD4->unk04 != 0x14 && D_802902D8.unkD4->unk04 != 3) {
                     if (-a->unk58.y * 1.3 < a->unk74 && sqrtf(a->unk58.x * a->unk58.x + a->unk58.z * a->unk58.z) > 5.0f) {
-                        waterRipples(a->unk34.x, n->unk30, a->unk34.z, 2.0f, 1, NULL, D_80297BF0, 0x400);
+                        waterRipples(a->unk34.x, n->level, a->unk34.z, 2.0f, 1, NULL, D_80297BF0, 0x400);
                         a->unk58.x *= 0.8;
                         a->unk58.z *= 0.8;
                         a->unk58.y = -a->unk58.y * 0.6;
@@ -438,10 +438,10 @@ void waterActorUpdate(WaterBody *n, Actor *a, s32 arg2) {
         } else {
             a->unk58.x *= 0.9;
             a->unk58.z *= 0.9;
-            t = (n->unk30 - lo) / 5.0f + D_801ED680 / 3.0f;
+            t = (n->level - lo) / 5.0f + D_801ED680 / 3.0f;
             a->unk58.y = a->unk58.y + MIN(t, gWaterLiftMax);
         }
-    } else if ((a->unk28 & 0x200000) && hi < n->unk30 && a->unkD4 != NULL && a->unkD4->unk0A != 0) {
+    } else if ((a->unk28 & 0x200000) && hi < n->level && a->unkD4 != NULL && a->unkD4->unk0A != 0) {
         if (a == &D_8029F978 || a->unk20 == 4) {
             Actor *g = &D_802902D8;     /* RULING NEEDED: read once; see above */
 
@@ -501,7 +501,7 @@ void waterSplash(f32 y, Actor *a, Vec3f *dir, s16 flag) {
     f32 w;
     f32 t;
 
-    if (a->unkCC != NULL && a->unkCC->unk00 == -1.0f) {
+    if (a->unkCC != NULL && a->unkCC->groundDist == -1.0f) {
         return;
     }
     pos.x = a->unk34.x;
@@ -627,13 +627,13 @@ void waterUpdate(void) {
              * at 0x801B4EA0, 0x801B4ED4, 0x801B4EE4) inside a loop that has
              * calls in it; direct members give 0/4/8 off one register
              * hoisted out of the loop (330 words). */
-            pos = *(Vec3f *)&a->unkE0[randInt(a->unkC8->unk0C->unk14->count)].unk10[randInt(3) * 3];
+            pos = *(Vec3f *)&a->unkE0[randInt(a->unkC8->unk0C->mesh->count)].unk10[randInt(3) * 3];
             VSUB(&dir, &pos, &gCamEye.unk34);
             vec3Normalize(&dir);
             vec3AccScaled(&pos, &dir, D_801F1B08);
             p = pclSpawn(D_801F1B04, &pos, &D_801ED3C4, 0, 0);
             if (p != NULL) {
-                p->unkE8.unk24.desc.unk04 = 0;
+                p->spr.unk24.desc.unk04 = 0;
             }
         }
         if (a->unkD4 != NULL) {
@@ -644,16 +644,16 @@ void waterUpdate(void) {
         D_8028FBD8.unk518->act.unkD4->unk09 = 0;
     }
     for (n = gWaters.sentinel.prev; n != &gWaters.sentinel; n = n->prev) {
-        if (n->unk30 != n->unk34) {
-            d = (n->unk30 - n->unk34) / 4.0f;
+        if (n->level != n->levelTo) {
+            d = (n->level - n->levelTo) / 4.0f;
             d = MIN(MAX(d, -1.0f), 1.0f);
-            n->unk30 = n->unk30 - d;
-            if (n->unk30 - 25.0f < n->box.pos.y) {
-                n->box.pos.y = n->unk30 - 25.0f;
+            n->level = n->level - d;
+            if (n->level - 25.0f < n->box.pos.y) {
+                n->box.pos.y = n->level - 25.0f;
             }
-            n->box.size.y = n->unk30 + 25.0f - n->box.pos.y;
-            if (n->unk08 != NULL) {
-                n->unk08->unk34.y -= d;
+            n->box.size.y = n->level + 25.0f - n->box.pos.y;
+            if (n->actor != NULL) {
+                n->actor->unk34.y -= d;
             }
         }
         for (a = gActors.sentinel.unk00; a != &gActors.sentinel; a = a->unk00) {
@@ -662,35 +662,35 @@ void waterUpdate(void) {
             }
         }
         for (i = 0; i < 120; i++) {
-            if (gPcls[i].unkE4 == 0) {
+            if (gPcls[i].inUse == 0) {
                 continue;
             }
             e = &gPcls[i];
-            if (e->unkE5 == 0 || e->unkE5 == 0x15) {
+            if (e->kind == 0 || e->kind == 0x15) {
                 continue;
             }
             if (boxContains(&n->box, &e->act.unk34)) {
-                if (e->unkE5 == 0xD) {
-                    if ((e->act.unk28 & 0x200080) == 0x200080 && n->unk30 <= e->act.unk34.y + e->act.unk30 && e->act.unk40.y + e->act.unk30 < n->unk30) {
+                if (e->kind == 0xD) {
+                    if ((e->act.unk28 & 0x200080) == 0x200080 && n->level <= e->act.unk34.y + e->act.unk30 && e->act.unk40.y + e->act.unk30 < n->level) {
                         e->act.unk24 = 1;
                     }
                     waterActorUpdate(n, &e->act, 0);
                 } else {
-                    if (e->unkE5 == 0x14 && e->act.unk34.y > n->unk30) {
+                    if (e->kind == 0x14 && e->act.unk34.y > n->level) {
                         pclRetire(e);
                     }
-                    if (n->unk30 <= e->act.unk34.y + e->act.unk30 && e->act.unk40.y + e->act.unk30 < n->unk30) {
-                        if (e->unkE5 == 0x10) {
-                            waterSplash(n->unk30, &e->act, NULL, 0);
+                    if (n->level <= e->act.unk34.y + e->act.unk30 && e->act.unk40.y + e->act.unk30 < n->level) {
+                        if (e->kind == 0x10) {
+                            waterSplash(n->level, &e->act, NULL, 0);
                         } else {
-                            waterSplash(n->unk30, &e->act, NULL, 1);
+                            waterSplash(n->level, &e->act, NULL, 1);
                         }
                         pclRetire(e);
-                    } else if (e->act.unk34.y - e->act.unk30 < n->unk30 && n->unk30 <= e->act.unk40.y - e->act.unk30) {
-                        if (e->unkE5 == 0x10) {
-                            waterSplash(n->unk30, &e->act, NULL, 0);
+                    } else if (e->act.unk34.y - e->act.unk30 < n->level && n->level <= e->act.unk40.y - e->act.unk30) {
+                        if (e->kind == 0x10) {
+                            waterSplash(n->level, &e->act, NULL, 0);
                         } else {
-                            waterSplash(n->unk30, &e->act, NULL, 1);
+                            waterSplash(n->level, &e->act, NULL, 1);
                         }
                         pclRetire(e);
                     }
@@ -731,7 +731,7 @@ void waterRipples(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Texture 
     pos.z = z;
     for (i = 1; i <= count; i++) {
         p = jalloc(0x90, 1, "Footprint");
-        p->unk0C = 0;
+        p->plat = 0;
         if (dir == NULL) {
             vel.x = vel.z = 0.0f;
             vel.y = 1.0f;
@@ -739,12 +739,12 @@ void waterRipples(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Texture 
         } else {
             footprintInit(p, &pos, dir, (i * arg3) / 2.0f, 80.0f, arg6, 6, arg7);
         }
-        p->unk30 = 0;
-        p->unk38 = 0.0f;
+        p->alphaTo = 0;
+        p->size = 0.0f;
         if (arg6 == D_80297BF0) {
-            p->unk2F = 0xC8;
+            p->alpha = 0xC8;
         }
-        p->unk8A = 10;
+        p->alphaStep = 10;
         footprintLink(p);
     }
 }
@@ -822,7 +822,7 @@ void underwaterUpdate(void) {
     was = gEyeUnderwater;
     gEyeUnderwater = 0;
     for (n = gWaters.sentinel.prev; n != &gWaters.sentinel; n = n->prev) {
-        if (boxContains(&n->box, &gCamEye.unk34) && gCamEye.unk34.y - 0.0f < n->unk30) {
+        if (boxContains(&n->box, &gCamEye.unk34) && gCamEye.unk34.y - 0.0f < n->level) {
             gEyeUnderwater = 1;
         }
     }
@@ -899,8 +899,8 @@ void underwaterUpdate(void) {
         }
         vec3RotateAxis(&D_801EC7BC, &D_801EC7B0, sineWave(20.0f, D_802004E0, gUnderwaterPhase) / 10.0f, 2);
         for (p = gLights.list.sentinel.next; p != &gLights.list.sentinel; p = p->next) {
-            p->duv[0] = angleWrap(p->duv[1] + 0.05);
-            p->duv[1] = angleWrap(p->duv[1] + 0.1);
+            p->angleTo[0] = angleWrap(p->angleTo[1] + 0.05);
+            p->angleTo[1] = angleWrap(p->angleTo[1] + 0.1);
         }
     } else {
         func_801C0E3C(D_80290420.handle, 0);
@@ -918,8 +918,8 @@ void underwaterUpdate(void) {
         vec3Combine(&D_801EC7BC, &D_801EC7BC, 0.49f, &D_801EC7B0, 0.51f);
         vec3Normalize(&D_801EC7BC);
         for (p = gLights.list.sentinel.next; p != &gLights.list.sentinel; p = p->next) {
-            p->duv[0] = p->unk4C[0];
-            p->duv[1] = p->unk4C[1];
+            p->angleTo[0] = p->angleRest[0];
+            p->angleTo[1] = p->angleRest[1];
         }
     }
     d = gLights.a.l.col[0] - r;
@@ -969,16 +969,16 @@ s32 waterTestActor(Actor *a, WaterBody *n, s32 arg2) {
         if (a == &D_802902D8 && D_802902D8.unkD4->unk04 == 3) {
             return 0;
         }
-        if (n->unk30 <= a->unk34.y + a->unk30 && a->unk40.y + a->unk30 < n->unk30) {
-            waterSplash(n->unk30, a, NULL, 1);
+        if (n->level <= a->unk34.y + a->unk30 && a->unk40.y + a->unk30 < n->level) {
+            waterSplash(n->level, a, NULL, 1);
             ret = 1;
-        } else if (a->unk34.y - a->unk30 < n->unk30 && n->unk30 <= a->unk40.y - a->unk30) {
-            waterSplash(n->unk30, a, NULL, 1);
+        } else if (a->unk34.y - a->unk30 < n->level && n->level <= a->unk40.y - a->unk30) {
+            waterSplash(n->level, a, NULL, 1);
             ret = 1;
         }
         waterActorUpdate(n, a, !(a->unk28 & 0x10000000));
-        if (arg2 && a->unk34.y - a->unk30 < n->unk30 && n->unk30 <= a->unk34.y + a->unk30) {
-            waterWake(&a->unk34, &a->unk58, a->unkD8->unk178[0], n->unk30, sqrtf(a->unk58.x * a->unk58.x + a->unk58.z * a->unk58.z), &D_801ED3E0);
+        if (arg2 && a->unk34.y - a->unk30 < n->level && n->level <= a->unk34.y + a->unk30) {
+            waterWake(&a->unk34, &a->unk58, a->unkD8->plats[0], n->level, sqrtf(a->unk58.x * a->unk58.x + a->unk58.z * a->unk58.z), &D_801ED3E0);
             ret = 1;
         }
     }
@@ -1030,17 +1030,17 @@ void waterWake(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q) {
         slow = 1;
     }
     p = jalloc(0x90, 1, "Footprint");
-    p->unk0C = 0;
+    p->plat = 0;
     vecXZAdd(&pt, pos, vel);
     pt.y = y;
     dir = *(Vec3f *)q;
     speed = MIN(MAX(speed, 1.5), 2.0);
     footprintInit(p, &pt, &dir, speed, 15.0f, D_8029790C, 6, 0x400);
-    p->unk38 = 0.6f;
-    p->unk2F = slow ? 0x32 : 0x5A;
-    p->unk2C = 0xC8;
-    p->unk30 = 0;
-    p->unk2D = 0xFF;
-    p->unk2E = 0xFF;
+    p->size = 0.6f;
+    p->alpha = slow ? 0x32 : 0x5A;
+    p->r = 0xC8;
+    p->alphaTo = 0;
+    p->g = 0xFF;
+    p->b = 0xFF;
     footprintLink(p);
 }

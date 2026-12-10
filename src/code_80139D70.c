@@ -1038,7 +1038,7 @@ void gameLoop(s32 arg0) {
                 case 5:
                     if (!(gGameState[0].unk54 & 1) && gGameState[0].level != 0x2F) {
                         if (func_8013990C(D_80202218) != 0 ||
-                            (gActors.sentinel.unk00->unkDC != NULL && gActors.sentinel.unk00->unkDC->unk04 != 0)) {
+                            (gActors.sentinel.unk00->unkDC != NULL && gActors.sentinel.unk00->unkDC->ended != 0)) {
                             levelExitRequest(0xE, 1, 1);
                         }
                     }
@@ -1179,15 +1179,15 @@ void graphicsThread(s32 arg0) {
                 }
             }
             if (gGameState[0].level >= 0x2E) {
-                if (gActors.sentinel.unk00->unkDC == NULL || gActors.sentinel.unk00->unkDC->unk04 == 0) {
+                if (gActors.sentinel.unk00->unkDC == NULL || gActors.sentinel.unk00->unkDC->ended == 0) {
                     gCamEye.unk34 = D_801F95C8.unk00;
-                    gCamera.unk004.unk34 = D_801F95F0.unk00;
+                    gCamera.lookAt.unk34 = D_801F95F0.unk00;
                 }
                 D_802902D8.unk26 = 0;
                 D_8029F978.unk26 = 0;
             }
             D_80202248[D_801EC7F4] = gCamEye.unk34;
-            D_802586F8[D_801EC7F4] = gCamera.unk004.unk34;
+            D_802586F8[D_801EC7F4] = gCamera.lookAt.unk34;
             camFaceLookAt();
             if (gGameState[0].mode != 1 && gGameState[0].mode != 2 && D_802004E0 >= 0xB && gGameState[0].level >= 0x2E) {
                 if (gGameState[0].level == 0x28) {
@@ -1195,12 +1195,12 @@ void graphicsThread(s32 arg0) {
                 } else {
                     sp1C = D_80105CDC;
                 }
-                if (angleDist(gCamEye.unk78.x, gCamera.unk1BC) > D_80105CE0 ||
-                    angleDist(gCamEye.unk78.y, gCamera.unk1C0) > D_80105CE8 ||
+                if (angleDist(gCamEye.unk78.x, gCamera.prevPitch) > D_80105CE0 ||
+                    angleDist(gCamEye.unk78.y, gCamera.prevYaw) > D_80105CE8 ||
                     (vec3DistSq(&gCamEye.unk34, &gCamEye.unk40) > sp1C &&
-                     (sp18 = (vec3DistSq(&gCamera.unk004.unk34, &gCamera.unk004.unk40) > sp1C) ? D_80105CF0 : 0.0f) != 0.0f)) {
+                     (sp18 = (vec3DistSq(&gCamera.lookAt.unk34, &gCamera.lookAt.unk40) > sp1C) ? D_80105CF0 : 0.0f) != 0.0f)) {
                     gCamEye.unk40 = gCamEye.unk34;
-                    gCamera.unk004.unk40 = gCamera.unk004.unk34;
+                    gCamera.lookAt.unk40 = gCamera.lookAt.unk34;
                     func_8013A284();
                 }
             }
@@ -1444,9 +1444,9 @@ void levelUpdate(void) {
         D_801EEB84 = (D_801EEB9C * sp20 < D_80105D48) ? D_80105D50 : D_801EEB9C * sp20;
         func_8014ED2C();
         texAnimatePalettes();
-        func_80181A40((u8 *)D_80297900->unk1C, D_80297900->unk0C, D_80297900->unk0E);
+        func_80181A40((u8 *)D_80297900->pixels, D_80297900->width, D_80297900->height);
         if (gGameState[0].level == 13) {
-            func_80181A40((u8 *)D_80297904->unk1C, D_80297904->unk0C, D_80297904->unk0E);
+            func_80181A40((u8 *)D_80297904->pixels, D_80297904->width, D_80297904->height);
         }
     }
     if (gameModeHasWorld() != 0) {
@@ -1469,7 +1469,7 @@ void levelUpdate(void) {
     }
     if (D_801EC7D2 == 0) {
         profStart(0, &D_80105D14);
-        if (gCamera.unk12C == 0 || (gCamera.unk1CC & 4) == 0) {
+        if (gCamera.shotTimer == 0 || (gCamera.unk1CC & 4) == 0) {
             func_80194FE8();
         }
         profStop(0);
@@ -1488,11 +1488,11 @@ void levelUpdate(void) {
     }
     if (D_801EC7D2 == 0) {
         if (D_801EC740 == 0) {
-            gCamera.unk1C0 = gCamEye.unk78.y;
+            gCamera.prevYaw = gCamEye.unk78.y;
         }
         func_8015D020(&gCamEye);
         D_8028FBD8.unk55C &= ~1;
-        if (gCamera.unk12C == 0 || (gCamera.unk1CC & 2) == 0) {
+        if (gCamera.shotTimer == 0 || (gCamera.unk1CC & 2) == 0) {
             func_801ACDFC();
         }
     }
@@ -1517,7 +1517,7 @@ void levelUpdate(void) {
         camSwing();
         shadowsProbe();
         lightsUpdate();
-        if (gCamera.unk12C == 0 || (gCamera.unk1CC & 2) == 0) {
+        if (gCamera.shotTimer == 0 || (gCamera.unk1CC & 2) == 0) {
             func_801B91D0();
         }
         func_801B9C44();

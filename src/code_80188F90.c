@@ -136,12 +136,12 @@ void lightSet(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v,
     n->tgt.y = g2;
     n->tgt.z = b2;
     n->rate = rate;
-    n->uv[0] = u;
-    n->duv[0] = u;
-    n->uv[1] = v;
-    n->duv[1] = v;
-    n->unk4C[0] = u;
-    n->unk4C[1] = v;
+    n->angle[0] = u;
+    n->angleTo[0] = u;
+    n->angle[1] = v;
+    n->angleTo[1] = v;
+    n->angleRest[0] = u;
+    n->angleRest[1] = v;
     lightTurn(n);
     n->unk09 = 0;
 }
@@ -228,9 +228,9 @@ void lightsEmit(Actor *arg0) {
                 r = n->cur.x;
                 g = n->cur.y;
                 b = n->cur.z;
-                dx = n->unk0C.x;
-                dy = n->unk0C.y;
-                dz = n->unk0C.z;
+                dx = n->dir.x;
+                dy = n->dir.y;
+                dz = n->dir.z;
                 l = (Light *)((u8 *)gLightBuf + (idx * 32 + sub * 16));
 
                 l->l.col[0] = r;
@@ -261,9 +261,9 @@ void lightsEmit(Actor *arg0) {
             r = n->cur.x;
             g = n->cur.y;
             b = n->cur.z;
-            dx = n->unk0C.x;
-            dy = n->unk0C.y;
-            dz = n->unk0C.z;
+            dx = n->dir.x;
+            dy = n->dir.y;
+            dz = n->dir.z;
             l = (Light *)((u8 *)gLightBuf + (idx * 32 + sub * 16));
 
             l->l.col[0] = r;
@@ -299,12 +299,12 @@ void lightsUpdate(void) {
     gLights.list.unk5A = 0;
     for (n = gLights.list.sentinel.next; n != &gLights.list.sentinel; n = next) {
         next = n->next;
-        if (n->unk0A > 0) {
-            n->unk0A = n->unk0A - 1;
-            if (n->unk0A == 0) {
+        if (n->life > 0) {
+            n->life = n->life - 1;
+            if (n->life == 0) {
                 n->tgt.x = n->tgt.y = n->tgt.z = 0.0f;
             }
-        } else if (n->unk0A == 0) {
+        } else if (n->life == 0) {
             if (sqrtf(n->cur.x * n->cur.x + n->cur.y * n->cur.y + n->cur.z * n->cur.z) < 1.0f) {
                 lightFree(n);
                 continue;
@@ -342,24 +342,24 @@ void lightTurn(LightNode *n) {
     f32 d;
     s32 i;
 
-    n->uv[0] += n->unk18;
-    n->uv[1] += n->unk1C;
+    n->angle[0] += n->spinX;
+    n->angle[1] += n->spinY;
     for (i = 0; i < 2; i++) {
-        d = angleDiff(n->duv[i], n->uv[i]);
+        d = angleDiff(n->angleTo[i], n->angle[i]);
         if (0.0f < d) {
-            n->uv[i] += (d < n->unk54) ? d : n->unk54;
+            n->angle[i] += (d < n->turnStep) ? d : n->turnStep;
         } else {
-            n->uv[i] += (d < -n->unk54) ? -n->unk54 : d;
+            n->angle[i] += (d < -n->turnStep) ? -n->turnStep : d;
         }
-        n->uv[i] = angleWrap(n->uv[i]);
+        n->angle[i] = angleWrap(n->angle[i]);
     }
     v.x = v.y = 0.0f;
     v.z = 127.0f;
-    vec3RotateAxis(&v, &v, n->uv[0], 0);
-    vec3RotateY(&v, &v, n->uv[1]);
-    n->unk0C.x = v.x;
-    n->unk0C.y = v.y;
-    n->unk0C.z = v.z;
+    vec3RotateAxis(&v, &v, n->angle[0], 0);
+    vec3RotateY(&v, &v, n->angle[1]);
+    n->dir.x = v.x;
+    n->dir.y = v.y;
+    n->dir.z = v.z;
 }
 
 /* Step cur toward tgt by rate along the unit vector between them, clamping
@@ -393,9 +393,9 @@ void lightSetDir(Lights *g, s32 id, f32 u, f32 v, f32 w) {
 
     for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
         if (n->id == id) {
-            n->duv[0] = u;
-            n->duv[1] = v;
-            n->unk54 = w;
+            n->angleTo[0] = u;
+            n->angleTo[1] = v;
+            n->turnStep = w;
             debugPrint(sprintf(gDebugBuf, "new light direction %f %f\n", u, v));
             return;
         }
@@ -407,14 +407,14 @@ void lightTurnBy(Lights *g, s32 id, f32 du, f32 dv) {
 
     for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
         if (n->id == id) {
-            n->duv[0] += du;
-            n->uv[0] += du;
-            n->duv[1] += dv;
-            n->uv[1] += dv;
-            n->duv[0] = angleWrap(n->duv[0]);
-            n->uv[0] = angleWrap(n->uv[0]);
-            n->duv[1] = angleWrap(n->duv[1]);
-            n->uv[1] = angleWrap(n->uv[1]);
+            n->angleTo[0] += du;
+            n->angle[0] += du;
+            n->angleTo[1] += dv;
+            n->angle[1] += dv;
+            n->angleTo[0] = angleWrap(n->angleTo[0]);
+            n->angle[0] = angleWrap(n->angle[0]);
+            n->angleTo[1] = angleWrap(n->angleTo[1]);
+            n->angle[1] = angleWrap(n->angle[1]);
             return;
         }
     }
@@ -429,7 +429,7 @@ void ribbonsDraw(void) {
 
     started = 0;
     for (i = 0; i < 50; i++) {
-        if (gRibbons[i].unk1C != 0) {
+        if (gRibbons[i].life != 0) {
             if (started == 0) {
                 { Gfx *g = gDisplayListHead; g->w0 = 0xB6000000; g->w1 = 0x00020000; gDisplayListHead = g + 1; }
                 if (D_801ED400.enable != 0) {
@@ -443,11 +443,11 @@ void ribbonsDraw(void) {
                 started = 1;
             }
             ribbonDraw(&gRibbons[i].pos, &gRibbons[i].dir,
-                          gRibbons[i].unk18, gRibbons[i].unk19,
-                          gRibbons[i].unk1A, gRibbons[i].unk1B,
-                          gRibbons[i].unk1E, gRibbons[i].unk20,
-                          gRibbons[i].unk24);
-            gRibbons[i].unk1C--;
+                          gRibbons[i].r, gRibbons[i].g,
+                          gRibbons[i].b, gRibbons[i].segs,
+                          gRibbons[i].flags, gRibbons[i].jitter,
+                          gRibbons[i].width);
+            gRibbons[i].life--;
         }
     }
 }
@@ -537,7 +537,7 @@ void ribbonQueue(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16
         return;
     }
     for (i = 0; i < 50; i++) {
-        if (gRibbons[i].unk1C == 0) {
+        if (gRibbons[i].life == 0) {
             break;
         }
     }
@@ -547,14 +547,14 @@ void ribbonQueue(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16
     tbl = gRibbons;           /* standalone base-register load (see 2.) */
     tbl[i].pos = *pos;          /* row copy through the pointer local       */
     gRibbons[i].dir = *dir;   /* symbol form: gRibbons+12 -> addiu 0xC  */
-    gRibbons[i].unk18 = arg2;
-    gRibbons[i].unk19 = arg3;
-    gRibbons[i].unk1A = arg4;
-    gRibbons[i].unk1B = arg5;
-    gRibbons[i].unk1E = arg7;
-    gRibbons[i].unk20 = arg8;
-    gRibbons[i].unk24 = arg9;
-    gRibbons[i].unk1C = arg6; /* publish last: non-zero = slot live       */
+    gRibbons[i].r = arg2;
+    gRibbons[i].g = arg3;
+    gRibbons[i].b = arg4;
+    gRibbons[i].segs = arg5;
+    gRibbons[i].flags = arg7;
+    gRibbons[i].jitter = arg8;
+    gRibbons[i].width = arg9;
+    gRibbons[i].life = arg6; /* publish last: non-zero = slot live       */
 }
 
 /* ribbonDraw -- draw one deferred request as a two-vertex-wide jagged

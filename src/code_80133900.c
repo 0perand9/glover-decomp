@@ -50,16 +50,16 @@
  * (animClearQueue is the loop). */
 void animReset(Actor *actor) {
     *actor->unkDC = *actor->unkC8->unk18;
-    actor->unkDC->unk02 = -1;
-    actor->unkDC->unk10[0] = -1;
-    actor->unkDC->unk10[1] = -1;
-    actor->unkDC->unk10[2] = -1;
-    actor->unkDC->unk10[3] = -1;
-    actor->unkDC->unk10[4] = -1;
-    actor->unkDC->unk08 = 0;
-    actor->unkDC->unk44 = 0;
-    actor->unkDC->unk4C = 0.0f;
-    actor->unkDC->unk04 = 0;
+    actor->unkDC->seg = -1;
+    actor->unkDC->qSeg[0] = -1;
+    actor->unkDC->qSeg[1] = -1;
+    actor->unkDC->qSeg[2] = -1;
+    actor->unkDC->qSeg[3] = -1;
+    actor->unkDC->qSeg[4] = -1;
+    actor->unkDC->loop = 0;
+    actor->unkDC->qLen = 0;
+    actor->unkDC->frame = 0.0f;
+    actor->unkDC->ended = 0;
 }
 
 /* Play segment `seg` now, or queue it behind what is playing; speed 0 means
@@ -72,58 +72,58 @@ void animPlay(Actor *actor, s32 seg, u8 loop, u8 queue, f32 speed) {
     AnimSeg *s;
     f32 rate;
 
-    if (anim == NULL || anim->unk48 == NULL) {
+    if (anim == NULL || anim->segs == NULL) {
         return;
     }
-    if (anim->unk02 == seg && queue == 0 && anim->unk04 == 0) {
-        if ((speed == 0.0f && anim->unk0C == anim->unk48[seg].unk04) || speed == anim->unk0C) {
-            anim->unk08 = loop;
+    if (anim->seg == seg && queue == 0 && anim->ended == 0) {
+        if ((speed == 0.0f && anim->speed == anim->segs[seg].speed) || speed == anim->speed) {
+            anim->loop = loop;
             return;
         }
     }
-    if (seg > anim->unk00) {
+    if (seg > anim->lastSeg) {
         seg = 0;
     }
     if (speed == 0.0f) {
-        rate = actor->unkDC->unk48[seg].unk04;
+        rate = actor->unkDC->segs[seg].speed;
     } else {
         rate = speed;
     }
     if (queue == 0) {
-        anim->unk02 = seg;
-        anim->unk08 = loop;
-        anim->unk0C = rate;
-        anim->unk04 = 0;
-        s = &anim->unk48[anim->unk02];
-        anim->unk4C = s->unk00;
+        anim->seg = seg;
+        anim->loop = loop;
+        anim->speed = rate;
+        anim->ended = 0;
+        s = &anim->segs[anim->seg];
+        anim->frame = s->first;
         animClearQueue(actor);
         if (rate < 0.0f) {
-            anim->unk4C = s->unk02;
+            anim->frame = s->last;
         }
-    } else if (anim->unk02 == -1) {
-        anim->unk02 = seg;
-        anim->unk08 = loop;
-        anim->unk0C = rate;
-    } else if (anim->unk44 != 5) {
-        anim->unk10[anim->unk44] = seg;
-        anim->unk1C[anim->unk44] = loop;
-        anim->unk30[anim->unk44] = rate;
-        anim->unk44++;
+    } else if (anim->seg == -1) {
+        anim->seg = seg;
+        anim->loop = loop;
+        anim->speed = rate;
+    } else if (anim->qLen != 5) {
+        anim->qSeg[anim->qLen] = seg;
+        anim->qLoop[anim->qLen] = loop;
+        anim->qSpeed[anim->qLen] = rate;
+        anim->qLen++;
     }
 }
 
 /* Set the playing speed. */
 void animSetSpeed(Actor *actor, f32 speed) {
-    actor->unkDC->unk0C = speed;
+    actor->unkDC->speed = speed;
 }
 
 /* Empty the queue. */
 void animClearQueue(Actor *actor) {
     s32 i;
 
-    actor->unkDC->unk44 = 0;
+    actor->unkDC->qLen = 0;
     for (i = 0; i < 5; i++) {
-        actor->unkDC->unk10[i] = -1;
+        actor->unkDC->qSeg[i] = -1;
     }
 }
 
@@ -136,50 +136,50 @@ void animStep(Actor *actor) {
     AnimSeg *s;
     s32 i;
 
-    if (anim == NULL || anim->unk48 == NULL) {
+    if (anim == NULL || anim->segs == NULL) {
         return;
     }
-    s = &anim->unk48[anim->unk02];
-    if (anim->unk02 < 0) {
+    s = &anim->segs[anim->seg];
+    if (anim->seg < 0) {
         return;
     }
-    anim->unk04 = 0;
-    anim->unk4C += anim->unk0C;
-    if ((anim->unk4C > s->unk02 || anim->unk4C < s->unk00) && anim->unk08 == 0) {
-        anim->unk4C = MIN(MAX(anim->unk4C, s->unk00), s->unk02);
-        anim->unk04 = anim->unk02 + 1;
-        if (anim->unk10[0] != -1) {
-            anim->unk02 = anim->unk10[0];
-            anim->unk08 = anim->unk1C[0];
-            anim->unk0C = anim->unk30[0];
-            if (anim->unk0C < 0.0f) {
-                anim->unk4C = anim->unk48[anim->unk02].unk02;
+    anim->ended = 0;
+    anim->frame += anim->speed;
+    if ((anim->frame > s->last || anim->frame < s->first) && anim->loop == 0) {
+        anim->frame = MIN(MAX(anim->frame, s->first), s->last);
+        anim->ended = anim->seg + 1;
+        if (anim->qSeg[0] != -1) {
+            anim->seg = anim->qSeg[0];
+            anim->loop = anim->qLoop[0];
+            anim->speed = anim->qSpeed[0];
+            if (anim->speed < 0.0f) {
+                anim->frame = anim->segs[anim->seg].last;
             } else {
-                anim->unk4C = anim->unk48[anim->unk02].unk00;
+                anim->frame = anim->segs[anim->seg].first;
             }
             for (i = 0; i < 4; i++) {
-                anim->unk10[i] = anim->unk10[i + 1];
-                anim->unk1C[i] = anim->unk1C[i + 1];
-                anim->unk30[i] = anim->unk30[i + 1];
+                anim->qSeg[i] = anim->qSeg[i + 1];
+                anim->qLoop[i] = anim->qLoop[i + 1];
+                anim->qSpeed[i] = anim->qSpeed[i + 1];
             }
-            anim->unk10[4] = -1;
-            anim->unk1C[4] = -1;
-            anim->unk30[4] = -1.0f;
-            if (anim->unk44 > 0) {
-                anim->unk44--;
+            anim->qSeg[4] = -1;
+            anim->qLoop[4] = -1;
+            anim->qSpeed[4] = -1.0f;
+            if (anim->qLen > 0) {
+                anim->qLen--;
             }
         }
-    } else if (anim->unk4C > s->unk02) {
-        anim->unk4C = s->unk00;
-    } else if (anim->unk4C < s->unk00) {
-        anim->unk4C = s->unk02;
+    } else if (anim->frame > s->last) {
+        anim->frame = s->first;
+    } else if (anim->frame < s->first) {
+        anim->frame = s->last;
     }
 }
 
 /* Is the current frame in [frame, frame + speed)? The sum is `speed + frame`
  * in that operand order (add.s $f0,$f0,$f2). */
 s32 animAtFrame(Actor *actor, f32 frame) {
-    if (actor->unkDC->unk4C >= frame && actor->unkDC->unk4C < actor->unkDC->unk0C + frame) {
+    if (actor->unkDC->frame >= frame && actor->unkDC->frame < actor->unkDC->speed + frame) {
         return 1;
     }
     return 0;

@@ -437,7 +437,7 @@ void func_80182090(s32 arg0) {
                 plat->act.unkBC.x = plat->act.unkBC.z = 1.5f;
                 plat->act.unkBC.y = 2.0f;
             }
-            numPolys = plat->act.unkC8->unk0C->unk14->count;
+            numPolys = plat->act.unkC8->unk0C->mesh->count;
             plat->act.unkE0 = jalloc(numPolys * 0x78, 1, "Plat_Plane");
             plat->act.unk28 = 0x10004;
             plat->act.unk20 = 0x3B;
@@ -489,10 +489,10 @@ void func_80182090(s32 arg0) {
     for (actor = gActors.sentinel.unk00; actor != &gActors.sentinel; actor = nextActor) {
         nextActor = actor->unk00;
         if (actor->unk20 == 0x3C || actor->unk20 == 0x3E) {
-            numPolys = actor->unkC8->unk0C->unk14->count;
+            numPolys = actor->unkC8->unk0C->mesh->count;
             if (numPolys > 0) {
                 actor->unkE0 = jalloc(numPolys * 0x78, 1, "Obj_Planes");
-                actor->unk30 = func_801570AC(actor->unkC8->unk0C->unk14, &actor->unk34,
+                actor->unk30 = func_801570AC(actor->unkC8->unk0C->mesh, &actor->unk34,
                                              actor->unkE0, &actor->unkBC, &actor->unk9C,
                                              actor->unk20 == 0x3C && (actor->unk28 & 4) == 0);
                 if (actor->unk20 == 0x3C) {
@@ -523,7 +523,7 @@ void func_80182090(s32 arg0) {
     }
 
     for (sh = D_80299290.sentinel.prev; sh != &D_80299290.sentinel; sh = sh->prev) {
-        sh->act.unkCC->unk00 = func_8015B524(&sh->act.unk34, &sh->act.unkCC->unk04, &plat, 0);
+        sh->act.unkCC->groundDist = func_8015B524(&sh->act.unk34, &sh->act.unkCC->ground, &plat, 0);
     }
 
     for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = nextG) {
@@ -564,7 +564,7 @@ void func_80182EB4(Plat *actor, u8 arg1) {
     s32 i;
     PolyInfo *p;
 
-    for (i = 0; i < actor->act.unkC8->unk0C->unk14->count; i++) {
+    for (i = 0; i < actor->act.unkC8->unk0C->mesh->count; i++) {
         p = &actor->act.unkE0[i];
         p->unk74 = arg1;
     }
@@ -574,7 +574,7 @@ void func_80182F0C(Actor *actor, u8 arg1) {
     s32 i;
     PolyInfo *p;
 
-    for (i = 0; i < actor->unkC8->unk0C->unk14->count; i++) {
+    for (i = 0; i < actor->unkC8->unk0C->mesh->count; i++) {
         p = &actor->unkE0[i];
         p->unk74 = arg1;
     }
@@ -649,7 +649,7 @@ inline void func_80183240(Actor *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5)
         actor->unkBC.x = actor->unkBC.y = actor->unkBC.z = 1.0f;
         actor->unk9C = D_801ED3D0;
         if (!(actor->unk28 & 4)) {
-            if (actor->unkC8->unk0C->unk14->count == 0) {
+            if (actor->unkC8->unk0C->mesh->count == 0) {
                 actor->unk28 |= 4;
             }
         }
@@ -879,8 +879,8 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
             tip->unk78.unk0C = tip->unk08;
             tip->unk78.unk18 = tip->unk78.unk1A = 0x2C;
             tip->unk78.unk1D = tip->unk78.unk1E = tip->unk78.unk1F = tip->unk78.unk20 = 0xFF;
-            tip->unk78.unk22 = -tip->unk78.unk08->unk0C / 2;
-            tip->unk78.unk23 = -tip->unk78.unk08->unk0E / 2;
+            tip->unk78.unk22 = -tip->unk78.unk08->width / 2;
+            tip->unk78.unk23 = -tip->unk78.unk08->height / 2;
             func_8014AC1C(&tip->unk78, 0);
         }
         return 1;
@@ -892,9 +892,9 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         light = jalloc(sizeof(LightNode), 1, "Light");
         lightSet(light, sp28[0], sp28[1], sp28[2], sp28[0], sp28[1], sp28[2], sp48, sp4C, 1.0f);
         lightAdd(light);
-        light->unk0A = -1;
+        light->life = -1;
         light->unk09 = 0;
-        light->unk54 = 0.2f;
+        light->turnStep = 0.2f;
         return 1;
     }
     if (arg0 == 0x98) {
@@ -930,7 +930,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
     if (arg0 == 3) {
         func_801831FC(&gCamEye.unk34, pp, 0xC);
         func_801831FC(&gCamEye.unk78, pp, 8);
-        gCamera.unk004.unk34 = D_802902D8.unk34;
+        gCamera.lookAt.unk34 = D_802902D8.unk34;
         return 1;
     }
     if (arg0 == 0xA5) {
@@ -951,21 +951,21 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         if (sp28[0] == 0) {
             D_801E76B0 = jalloc(10 * sizeof(Hit), 1, "CamColSph");
             D_80297C20 = 0;
-            mesh->unk3C = &D_801F95C8;
+            mesh->hit = &D_801F95C8;
             D_801F95C8.unk00.x = D_801F95C8.unk00.y = D_801F95C8.unk00.z = 0.0f;
         } else if (sp28[0] == 1) {
-            mesh->unk3C = &D_801F95F0;
-            mesh->unk3C->unk00.x = 0.0f;
-            mesh->unk3C->unk00.y = 0.0f;
-            mesh->unk3C->unk00.z = 100.0f;
+            mesh->hit = &D_801F95F0;
+            mesh->hit->unk00.x = 0.0f;
+            mesh->hit->unk00.y = 0.0f;
+            mesh->hit->unk00.z = 100.0f;
         } else {
-            mesh->unk3C = &D_801E76B0[D_80297C20++];
-            mesh->unk3C->unk00.x = 0.0f;
-            mesh->unk3C->unk00.y = 0.0f;
-            mesh->unk3C->unk00.z = 0.0f;
+            mesh->hit = &D_801E76B0[D_80297C20++];
+            mesh->hit->unk00.x = 0.0f;
+            mesh->hit->unk00.y = 0.0f;
+            mesh->hit->unk00.z = 0.0f;
         }
-        mesh->unk3C->flags = 0x10;
-        mesh->unk3C->unk18 = 0;
+        mesh->hit->flags = 0x10;
+        mesh->hit->unk18 = 0;
     }
     if (arg0 == 0x91 || arg0 == 0x92 || arg0 == 0xBC) {
         if (arg0 == 0x91 || arg0 == 0xBC) {
@@ -1055,7 +1055,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         func_8014AA20(bd);
         func_801831FC(&sp54, pp, 4);
         texFind((void **)&bd->unk48, sp54, 1);
-        bd->unk48->unk0E--;
+        bd->unk48->height--;
         func_801831FC(sp28, pp, 6);
         bd->unk0C = sp28[0];
         bd->unk10 = sp28[1];
@@ -1378,8 +1378,8 @@ s32 func_80184FC0(s16 arg0, u8 **arg1) {
         g->unk18.unk1D = 0xFF;
         g->unk18.unk1E = 0xFF;
         g->unk18.unk1F = 0xFF;
-        g->unk18.unk22 = -g->unk18.unk08->unk0C / 2;
-        g->unk18.unk23 = -g->unk18.unk08->unk0E / 2;
+        g->unk18.unk22 = -g->unk18.unk08->width / 2;
+        g->unk18.unk23 = -g->unk18.unk08->height / 2;
         if (g->unk0D != 0) {
             func_8014AC1C(&g->unk18, 0);
         }
@@ -1623,7 +1623,7 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
             plat->act.unk20 = 0x3B;
             actorAllocParts(&plat->act, 0);
             objFind(&plat->act.unkC8, sp54, D_80297C18, 1);
-            plat->act.unkE0 = jalloc(plat->act.unkC8->unk0C->unk14->count * 0x78, 1, "Plat_Plane");
+            plat->act.unkE0 = jalloc(plat->act.unkC8->unk0C->mesh->count * 0x78, 1, "Plat_Plane");
             plat->act.unk28 = 4;
             func_8015C840(&plat->act);
             plat->act.unk9C = D_801ED3D0;
@@ -1695,7 +1695,7 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
             plat->act.unk20 = 0x3B;
             actorAllocParts(&plat->act, 0);
             objFind(&plat->act.unkC8, sp54, D_80297C18, 1);
-            plat->act.unkE0 = jalloc(plat->act.unkC8->unk0C->unk14->count * 0x78, 1, "Plat_Plane");
+            plat->act.unkE0 = jalloc(plat->act.unkC8->unk0C->mesh->count * 0x78, 1, "Plat_Plane");
             plat->act.unk28 = 4;
             func_8015C840(&plat->act);
             plat->act.unk9C = D_801ED3D0;
@@ -1747,7 +1747,7 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
         plat->act.unk20 = 0x3B;
         actorAllocParts(&plat->act, 0);
         objFind(&plat->act.unkC8, sp54, D_80297C18, 1);
-        plat->act.unkE0 = jalloc(plat->act.unkC8->unk0C->unk14->count * 0x78, 1, "Plat_Plane");
+        plat->act.unkE0 = jalloc(plat->act.unkC8->unk0C->mesh->count * 0x78, 1, "Plat_Plane");
         plat->act.unk28 = 4;
         func_8015C840(&plat->act);
         plat->act.unk9C = D_801ED3D0;
@@ -2757,7 +2757,7 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
         *arg1 += 2;
         if (D_801EFD44 == 0x62) {
             v = sp18[0];
-            for (j = 0; j < arg2->act.unkC8->unk0C->unk14->count; j++) {
+            for (j = 0; j < arg2->act.unkC8->unk0C->mesh->count; j++) {
                 /* (j << 7) - (j << 3) == j * 0x78.  Written with shifts because
                  * fold() canonicalises PLUS_EXPR(ptr, MULT_EXPR) by swapping the
                  * multiply to the front, which emits "addu $v0,$a0,$v0"; the ROM

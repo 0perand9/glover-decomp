@@ -271,9 +271,9 @@ void texBanksInit(void) {
     s32 i;
 
     for (i = 0; i < 5; i++) {
-        gTexBanks[i].unk04 = 0;
-        gTexBanks[i].unk00 = 0;
-        gTexBanks[i].unk08 = 0;
+        gTexBanks[i].data = 0;
+        gTexBanks[i].first = 0;
+        gTexBanks[i].count = 0;
     }
     gPalAnimTexCount = 0;
     for (i = 0; i < 20; i++) {
@@ -410,20 +410,20 @@ void texBankLoad(s32 arg0) {
         return;
     }
     if (arg0 != 10) {
-        while (gTexBanks[++sp20].unk04 != 0) {
+        while (gTexBanks[++sp20].data != 0) {
         }
         if (sp20 >= 5) {
             debugPrint(sprintf(gDebugBuf, D_801067EC));
             return;
         }
     }
-    gTexBanks[sp20].unk04 = (s32)sp10;
-    gTexBanks[sp20].unk08 = *sp10;
+    gTexBanks[sp20].data = (s32)sp10;
+    gTexBanks[sp20].count = *sp10;
     sp10 = sp10 + 1;
-    gTexBanks[sp20].unk00 = (u8 *)sp10;
-    sp28 = gTexBanks[sp20].unk00;
+    gTexBanks[sp20].first = (u8 *)sp10;
+    sp28 = gTexBanks[sp20].first;
     sp22 = 0;
-    while (sp22 < gTexBanks[sp20].unk08) {
+    while (sp22 < gTexBanks[sp20].count) {
         sp24 = (Node_8014F510 *)sp28;
         sp24->unk1C = (u8 *)sp24 + 0x24;
         if (sp24->unk20 != 0) {
@@ -447,15 +447,15 @@ void texFind(void **out, s32 key, s32 verbose) {
     u8 *p;
 
     for (i = 4; i >= 0; i--) {
-        if (gTexBanks[i].unk04 != 0) {
-            p = gTexBanks[i].unk00;
-            for (j = 0; j < gTexBanks[i].unk08; j++) {
+        if (gTexBanks[i].data != 0) {
+            p = gTexBanks[i].first;
+            for (j = 0; j < gTexBanks[i].count; j++) {
                 e = (Texture *)p;
-                if (e->unk00 == key) {
+                if (e->id == key) {
                     *out = e;
                     return;
                 }
-                p = p + e->unk14;
+                p = p + e->size;
             }
         }
     }
@@ -483,23 +483,23 @@ void texAnimatePalettes(void) {
 
     for (i = 0; i < gPalAnimTexCount; i++) {
         p = gPalAnimTex[i];
-        q = p->unk20;
-        p->unkA = p->unkA + abs(p->unk8);
-        while (p->unkA >= 0x40) {
-            if (p->unk8 > 0) {
-                t = q[p->unk4];
-                for (j = p->unk4; j < p->unk5; j++) {
+        q = p->palette;
+        p->palPhase = p->palPhase + abs(p->palSpeed);
+        while (p->palPhase >= 0x40) {
+            if (p->palSpeed > 0) {
+                t = q[p->palFirst];
+                for (j = p->palFirst; j < p->palLast; j++) {
                     q[j] = q[j + 1];
                 }
-                q[p->unk5] = t;
-                p->unkA = p->unkA - 0x40;
+                q[p->palLast] = t;
+                p->palPhase = p->palPhase - 0x40;
             } else {
-                t = q[p->unk5];
-                for (j = p->unk5; p->unk4 < j; j--) {
+                t = q[p->palLast];
+                for (j = p->palLast; p->palFirst < j; j--) {
                     q[j] = q[j - 1];
                 }
-                q[p->unk4] = t;
-                p->unkA = p->unkA - 0x40;
+                q[p->palFirst] = t;
+                p->palPhase = p->palPhase - 0x40;
             }
         }
     }

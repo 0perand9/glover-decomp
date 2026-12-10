@@ -367,7 +367,7 @@ void func_8011AB30(void) {
                               D_801F0118[0], 1);
                 m = p->act.unkD8;
                 p->act.unk30 = D_801EE1F8;
-                m->unk058[0].unk18 = D_801EE1F8;
+                m->spheres[0].unk18 = D_801EE1F8;
                 p->act.unkAC.w = 0.6f;
                 func_80178134(0x19, &p->act.unk34, 0x50,
                               (s16)(randInt(0x18) + 0x74));
@@ -377,7 +377,7 @@ void func_8011AB30(void) {
                               D_801F0118[1], 1);
                 m = p->act.unkD8;
                 p->act.unk30 = D_801EE248;
-                m->unk058[0].unk18 = D_801EE248;
+                m->spheres[0].unk18 = D_801EE248;
                 func_80178134(0x13, &p->act.unk34, 0x50,
                               (s16)(randInt(0x18) + 0x74));
                 break;
@@ -386,7 +386,7 @@ void func_8011AB30(void) {
                               D_801F0118[2], 1);
                 m = p->act.unkD8;
                 p->act.unk30 = D_801EE298;
-                m->unk058[0].unk18 = D_801EE298;
+                m->spheres[0].unk18 = D_801EE298;
                 func_80178134(0x15, &p->act.unk34, 0x50,
                               (s16)(randInt(0x18) + 0x74));
                 break;
@@ -460,10 +460,10 @@ void func_8011BB3C(void) {
     gCamera.unk1B4 = 0;
     func_8011BCB8();
     if (D_8029F468.unk00 != 0) {
-        if (gCamera.unk130 == 0) {
-            if (gCamera.unk12C == 0) {
+        if (gCamera.mode == 0) {
+            if (gCamera.shotTimer == 0) {
                 camFixedShot(gCamEye.unk34.x, gCamEye.unk34.y, gCamEye.unk34.z,
-                              &gCamera.unk004.unk34, &D_801ED3C4, 0x3C, 0);
+                              &gCamera.lookAt.unk34, &D_801ED3C4, 0x3C, 0);
             }
         }
     }
@@ -473,10 +473,10 @@ void func_8011BB3C(void) {
  * where the f suffix would give add.s and a 4-byte constant. */
 void func_8011BBD0(void) {
     if (D_8029F468.unk00 != 0) {
-        if (gCamera.unk130 == 0) {
-            if (gCamera.unk12C == 0) {
+        if (gCamera.mode == 0) {
+            if (gCamera.shotTimer == 0) {
                 camFixedShot(gCamEye.unk34.x, gCamEye.unk34.y, gCamEye.unk34.z,
-                              &gCamera.unk004.unk34, &D_801ED3C4, 0x3C, 0);
+                              &gCamera.lookAt.unk34, &D_801ED3C4, 0x3C, 0);
             }
         }
     }
@@ -498,8 +498,8 @@ void func_8011BCB8(void) {
     D_802902D8.unkBC.x = D_802902D8.unkBC.y = D_802902D8.unkBC.z = 0.0f;
     if (D_801EC740 == 1) {
         if (D_8028FBD8.unk1C == 0) {
-            gCamera.unk100 = &D_8029F978.unk34;
-            gCamera.unk108 = &D_8029F978.unk58;
+            gCamera.follow = &D_8029F978.unk34;
+            gCamera.lead = &D_8029F978.unk58;
             D_801EC740 = 2;
         }
     }
@@ -516,8 +516,8 @@ void func_8011BCB8(void) {
 void func_8011BD60(void) {
     D_802902D8.unkBC.x = D_802902D8.unkBC.y = D_802902D8.unkBC.z = 0.05f;
     D_802902D8.unk26 = 0xFF;
-    gCamera.unk100 = &D_802902D8.unk34;
-    gCamera.unk108 = &D_802902D8.unk58;
+    gCamera.follow = &D_802902D8.unk34;
+    gCamera.lead = &D_802902D8.unk58;
     if (D_801EC740 == 0) {
         func_801364D0();
     }
@@ -565,13 +565,13 @@ void func_8011BDE0(void) {
     } else if (gCamEye.unk34.z <= (f32)D_801E6770) {
         gCamEye.unk34.z = (f32)D_801E6770;
     }
-    if (gCamera.unk004.unk34.z >= (f32)D_801E676C) {
-        gCamera.unk004.unk34.z = (f32)D_801E676C;
+    if (gCamera.lookAt.unk34.z >= (f32)D_801E676C) {
+        gCamera.lookAt.unk34.z = (f32)D_801E676C;
         gCamera.unk174 = 0.0f;
         gCamera.unk178 = 2;
     }
-    if (gCamera.unk004.unk34.z <= (f32)D_801E6778) {
-        gCamera.unk004.unk34.z = (f32)D_801E6778;
+    if (gCamera.lookAt.unk34.z <= (f32)D_801E6778) {
+        gCamera.lookAt.unk34.z = (f32)D_801E6778;
         gCamera.unk174 = 0.0f;
         gCamera.unk178 = 2;
     }
@@ -583,7 +583,7 @@ void func_8011BDE0(void) {
         D_8028FBD8.unk540[2] = D_8028FBD8.unk540[2] + 1;
     }
     gCamera.unk1B4 = 0;
-    if (D_802902D8.unkD8->unk000[0] != 0 && D_802902D8.unk58.y < 0.0f) {
+    if (D_802902D8.unkD8->planes[0] != 0 && D_802902D8.unk58.y < 0.0f) {
         D_802902D8.unk58.x = D_802902D8.unk58.x * 0.6;
         D_802902D8.unk58.z = D_802902D8.unk58.z * 0.6;
     }
@@ -630,7 +630,7 @@ void func_8011BDE0(void) {
         }
         startDrawing("atbonus");
     }
-    q = D_802902D8.unkD8->unk178[0];
+    q = D_802902D8.unkD8->plats[0];
     if (q != NULL && q->unk20 != NULL && q->unk20->id == 3 &&
         q->unk38->unk50 < -99) {
         q->unk38->unk50 = 0x19;
@@ -673,11 +673,11 @@ void func_8011C36C(void) {
     o = func_8017DBA0(4);
     p = func_8017DBA0(5);
     if (D_802004E0 < 0x82) {
-        gCamera.unk004.unk34.x = -8.1f;
-        gCamera.unk004.unk34.y = 22.7f;
-        gCamera.unk004.unk34.z = 268.0f;
+        gCamera.lookAt.unk34.x = -8.1f;
+        gCamera.lookAt.unk34.y = 22.7f;
+        gCamera.lookAt.unk34.z = 268.0f;
         if (D_802004E0 == 1) {
-            gCamEye.unk34 = gCamera.unk134;
+            gCamEye.unk34 = gCamera.glideTo;
         }
     }
     gCamEye.unk28 = gCamEye.unk28 & ~0x10;
@@ -702,11 +702,11 @@ void func_8011C36C(void) {
         if (D_801F7D80 >= 0x46) {
             if (D_801F7D80 == 0x46) {
                 func_80197794(D_802999E8, 4, 1);
-                gCamera.unk100 = D_802999E8 + 0x34;
-                gCamera.unk108 = D_802999E8 + 0x58;
-                gCamera.unk134 = gCamEye.unk34;
+                gCamera.follow = D_802999E8 + 0x34;
+                gCamera.lead = D_802999E8 + 0x58;
+                gCamera.glideTo = gCamEye.unk34;
             }
-            gCamera.unk130 = 1;
+            gCamera.mode = 1;
         }
         D_802902D8.unk84.y = 3.1415927f;
         sp18 = o->act.unk34;

@@ -382,8 +382,8 @@ s32 func_80112F80(MenuInput *arg0, State *arg1) {
     D_801F6C88 = 1;
     func_8012519C();
     if (randInt(200) == 15) {
-        if (D_80269F40[4]->unkDC->unk02 == 2 && D_80269F40[4]->unkDC->unk08 != 0) {
-            D_80269F40[4]->unkDC->unk08 = 0;
+        if (D_80269F40[4]->unkDC->seg == 2 && D_80269F40[4]->unkDC->loop != 0) {
+            D_80269F40[4]->unkDC->loop = 0;
             animPlay(D_80269F40[4], 3, 0, 1, 1.0f);
             animPlay(D_80269F40[4], 2, 1, 1, 1.0f);
         }
@@ -441,7 +441,7 @@ s32 func_80112F80(MenuInput *arg0, State *arg1) {
         }
         func_8010E400();
         func_8010F1AC(4);
-        D_80269F40[4]->unkDC->unk08 = 0;
+        D_80269F40[4]->unkDC->loop = 0;
         animPlay(D_80269F40[4], 1, 0, 0, 0.7f);
         return 1;
     }

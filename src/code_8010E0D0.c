@@ -518,7 +518,7 @@ void killTitle(void) {
     D_801E58A8 = 7;
     D_801E747C = 0;
     D_801E6608 = 0x1F;
-    gCamera.unk12C = 0;
+    gCamera.shotTimer = 0;
     D_802004E0 = 0;
     jallocDump();
     func_8014A9D8();
@@ -528,11 +528,11 @@ void killTitle(void) {
     lightsInit();
     func_801779F0();
     for (i = 0; i < 5; i++) {
-        for (j = 0; j < gObjBanks[i].unk08; j++) {
-            func_80162694(gObjBanks[i].unk0C[j].unk04->unk0C);
+        for (j = 0; j < gObjBanks[i].count; j++) {
+            func_80162694(gObjBanks[i].entries[j].obj->unk0C);
         }
-        jfree(&gObjBanks[i].unk04);
-        gObjBanks[i].unk08 = 0;
+        jfree(&gObjBanks[i].data);
+        gObjBanks[i].count = 0;
     }
     for (i = 0; i < 5; i++) {
         jfree(&D_8028F7DC[i].unk00);
@@ -556,7 +556,7 @@ void killTitle(void) {
     jallocDump();
     textLoadFonts();
     func_801627AC(&gCamEye);
-    func_801627AC(&gCamera.unk004);
+    func_801627AC(&gCamera.lookAt);
     jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
     objBankLoad(0);
     camInit();
@@ -859,7 +859,7 @@ void doMenu(void) {
         D_801E58B0 = 0;
         D_801EFC92 = 2;
         func_8011FD80();
-        gCamera.unk100 = &D_801ED3C4;
+        gCamera.follow = &D_801ED3C4;
         D_801ED400.enable = 0;
         D_801ED400.r = 0;
         D_801ED400.g = 0;

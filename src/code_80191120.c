@@ -313,11 +313,11 @@ __inline MdlNode *func_80191120(MdlNode *node) {
             *pp = q;
         }
     }
-    if (node->unk34 != NULL) {
-        node->unk34 = func_80191120(node->unk34);
+    if (node->child != NULL) {
+        node->child = func_80191120(node->child);
     }
-    if (node->unk38 != NULL) {
-        node->unk38 = func_80191120(node->unk38);
+    if (node->next != NULL) {
+        node->next = func_80191120(node->next);
     }
     return node;
 }
@@ -404,11 +404,11 @@ static __inline void releaseMeshNode(MdlNode *n) {
             jfree(pp);
         }
     }
-    if (n->unk34 != NULL) {
-        func_8019149C(n->unk34);
+    if (n->child != NULL) {
+        func_8019149C(n->child);
     }
-    if (n->unk38 != NULL) {
-        func_8019149C(n->unk38);
+    if (n->next != NULL) {
+        func_8019149C(n->next);
     }
     jfree(&p);
 }
@@ -527,7 +527,7 @@ void func_80191794(Unk300 *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6)
     }
     if (D_801ED8F0[o->actor.unk20].unk44 & 0x200000) {
         o->actor.unk28 |= 0x200000;
-        o->actor.unkCC->unk00 = func_8015B524(&o->actor.unk34, &o->actor.unkCC->unk04, &sp10, o->actor.unkD8);
+        o->actor.unkCC->groundDist = func_8015B524(&o->actor.unk34, &o->actor.unkCC->ground, &sp10, o->actor.unkD8);
     }
 }
 
@@ -596,9 +596,9 @@ void func_801919F4(Unk300 *o, s32 type) {
     p->ai.unk1A8 = -0.8f;
     p->actor.unk70 = (p->actor.unkD0->unk18 < 0.0f) ? 0.0f : p->actor.unkD0->unk18;
     p->actor.unk28 = p->actor.unkD0->unk44 & ~0x100;
-    p->actor.unkD8->unk058[0].unk18 = p->actor.unkD8->unk058[0].unk1C = p->actor.unkD0->unk48;
-    p->actor.unkCC->unk08 = p->actor.unkD8->unk058[0].unk18 * 0.8;
-    p->actor.unkCC->unk00 = -1.0f;
+    p->actor.unkD8->spheres[0].unk18 = p->actor.unkD8->spheres[0].unk1C = p->actor.unkD0->unk48;
+    p->actor.unkCC->size = p->actor.unkD8->spheres[0].unk18 * 0.8;
+    p->actor.unkCC->groundDist = -1.0f;
     if (p->ai.unk1CC != -1.0f) {
         func_8015C840(&p->actor);
     }
@@ -608,7 +608,7 @@ void func_801919F4(Unk300 *o, s32 type) {
         p->actor.unkD4->unk08 = 0;
     }
     o->ai.unk1C8 = 1.0f;
-    o->ai.unk1C4 = p->actor.unkD8->unk058[0].unk1C + 5.0f;
+    o->ai.unk1C4 = p->actor.unkD8->spheres[0].unk1C + 5.0f;
     o->ai.unk18C = 0.0f;
     o->ai.unk188 = 0;
     if (o->ai.unk198 & 0x80) {
@@ -622,24 +622,24 @@ void func_801919F4(Unk300 *o, s32 type) {
     if (o->unk2C8[1].handle != 0) {
         func_80178704(&o->unk2C8[1]);
     }
-    o->actor.unkCC->unk50 = 0;
+    o->actor.unkCC->sphere = 0;
     VEC_ZERO(&o->actor.unk58);
 
     switch (type) {
         case 19:
-            o->ai.unk1C4 = p->actor.unkD8->unk058[0].unk1C + 11.0f;
-            p->actor.unkCC->unk08 = 10.0f;
-            p->actor.unkD8->unk058[0].unk00.y = -6.0f;
-            p->actor.unkD8->unk058[0].flags &= ~0x20;
-            p->actor.unkD8->unk058[1].flags |= 0x1C;
-            p->actor.unkD8->unk058[1].flags &= ~0x20;
-            p->actor.unkD8->unk058[1].unk00 = p->actor.unk34;
+            o->ai.unk1C4 = p->actor.unkD8->spheres[0].unk1C + 11.0f;
+            p->actor.unkCC->size = 10.0f;
+            p->actor.unkD8->spheres[0].unk00.y = -6.0f;
+            p->actor.unkD8->spheres[0].flags &= ~0x20;
+            p->actor.unkD8->spheres[1].flags |= 0x1C;
+            p->actor.unkD8->spheres[1].flags &= ~0x20;
+            p->actor.unkD8->spheres[1].unk00 = p->actor.unk34;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("ballheart"));
-            n->unk3C = &p->actor.unkD8->unk058[1];
+            n->hit = &p->actor.unkD8->spheres[1];
             break;
         case 30:
-            p->actor.unkD8->unk058[0].flags &= ~0x20;
-            p->actor.unkD8->unk058[0].unk00.y = -10.0f;
+            p->actor.unkD8->spheres[0].flags &= ~0x20;
+            p->actor.unkD8->spheres[0].unk00.y = -10.0f;
             o->ai.unk1C4 += 10.0f;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("egg1"));
             func_8014B7F0(n->sub->unk04, &D_801F02C0, 0);
@@ -651,7 +651,7 @@ void func_801919F4(Unk300 *o, s32 type) {
             func_8014B7F0(n->sub->unk04, &D_801F02C0, 0);
             break;
         case 21:
-            p->actor.unkCC->unk08 = 10.0f;
+            p->actor.unkCC->size = 10.0f;
             break;
         case 22:
             if (p->actor.unk22 == 1) {
@@ -671,54 +671,54 @@ void func_801919F4(Unk300 *o, s32 type) {
         case 16:
             p->actor.unkD8->unk18B = 2;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("swishblade"));
-            n->unk3C = &p->actor.unkD8->unk058[1];
-            p->actor.unkD8->unk058[1].flags = 0x14;
-            p->actor.unkD8->unk058[1].unk1C = p->actor.unkD8->unk058[1].unk18 = 5.0f;
-            p->actor.unkD8->unk058[0].flags = 0x28;
+            n->hit = &p->actor.unkD8->spheres[1];
+            p->actor.unkD8->spheres[1].flags = 0x14;
+            p->actor.unkD8->spheres[1].unk1C = p->actor.unkD8->spheres[1].unk18 = 5.0f;
+            p->actor.unkD8->spheres[0].flags = 0x28;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("swishboty"));
-            n->unk3C = &p->actor.unkD8->unk058[2];
+            n->hit = &p->actor.unkD8->spheres[2];
             break;
         case 9:
             animPlay(&o->actor, 5, 0, 0, 0.0f);
-            p->actor.unkD8->unk058[0].unk00.y = -5.0f;
-            p->actor.unkD8->unk058[0].flags &= ~0x20;
-            o->ai.unk1C4 = p->actor.unkD8->unk058[0].unk1C + 10.0f;
-            p->actor.unkD8->unk058[1].unk00.x = 0.0f;
-            p->actor.unkD8->unk058[1].unk00.y = 10.0f;
-            p->actor.unkD8->unk058[1].unk00.z = 0.0f;
-            p->actor.unkD8->unk058[1].unk1C = p->actor.unkD8->unk058[1].unk18 = 10.0f;
-            p->actor.unkD8->unk058[1].flags &= ~0x20;
+            p->actor.unkD8->spheres[0].unk00.y = -5.0f;
+            p->actor.unkD8->spheres[0].flags &= ~0x20;
+            o->ai.unk1C4 = p->actor.unkD8->spheres[0].unk1C + 10.0f;
+            p->actor.unkD8->spheres[1].unk00.x = 0.0f;
+            p->actor.unkD8->spheres[1].unk00.y = 10.0f;
+            p->actor.unkD8->spheres[1].unk00.z = 0.0f;
+            p->actor.unkD8->spheres[1].unk1C = p->actor.unkD8->spheres[1].unk18 = 10.0f;
+            p->actor.unkD8->spheres[1].flags &= ~0x20;
             p->actor.unkD8->unk18B = 2;
             break;
         case 27:
-            p->actor.unkD8->unk058[1].unk18 = p->actor.unkD8->unk058[1].unk1C = 1.0f;
-            p->actor.unkD8->unk058[1].flags |= 0x17;
-            p->actor.unkD8->unk058[1].flags &= ~0x20;
-            p->actor.unkD8->unk058[1].unk00 = p->actor.unk34;
+            p->actor.unkD8->spheres[1].unk18 = p->actor.unkD8->spheres[1].unk1C = 1.0f;
+            p->actor.unkD8->spheres[1].flags |= 0x17;
+            p->actor.unkD8->spheres[1].flags &= ~0x20;
+            p->actor.unkD8->spheres[1].unk00 = p->actor.unk34;
             p->actor.unkD8->unk18B = 2;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("SukFan"));
-            n->unk3C = &p->actor.unkD8->unk058[1];
+            n->hit = &p->actor.unkD8->spheres[1];
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("SukWhist"));
-            n->unk3C = &p->actor.unkD8->unk058[2];
-            o->ai.unk1C4 = p->actor.unkD8->unk058[0].unk1C + 20.0f;
+            n->hit = &p->actor.unkD8->spheres[2];
+            o->ai.unk1C4 = p->actor.unkD8->spheres[0].unk1C + 20.0f;
             break;
         case 26:
             o->ai.unk1A8 = -1.5f;
-            p->actor.unkD8->unk058[0].unk00.y = -10.0f;
-            p->actor.unkD8->unk058[0].flags &= ~0x20;
-            o->ai.unk1C4 = p->actor.unkD8->unk058[0].unk1C + 15.0f;
-            p->actor.unkD8->unk058[1].unk00.x = 0.0f;
-            p->actor.unkD8->unk058[1].unk00.y = 25.0f;
-            p->actor.unkD8->unk058[1].unk00.z = 0.0f;
-            p->actor.unkD8->unk058[1].unk1C = p->actor.unkD8->unk058[1].unk18 = 10.0f;
-            p->actor.unkD8->unk058[1].flags &= ~0x20;
-            p->actor.unkD8->unk058[2].unk1C = p->actor.unkD8->unk058[1].unk18 = 1.0f;
-            p->actor.unkD8->unk058[2].flags &= ~0x20;
-            p->actor.unkD8->unk058[2].flags |= 0x17;
+            p->actor.unkD8->spheres[0].unk00.y = -10.0f;
+            p->actor.unkD8->spheres[0].flags &= ~0x20;
+            o->ai.unk1C4 = p->actor.unkD8->spheres[0].unk1C + 15.0f;
+            p->actor.unkD8->spheres[1].unk00.x = 0.0f;
+            p->actor.unkD8->spheres[1].unk00.y = 25.0f;
+            p->actor.unkD8->spheres[1].unk00.z = 0.0f;
+            p->actor.unkD8->spheres[1].unk1C = p->actor.unkD8->spheres[1].unk18 = 10.0f;
+            p->actor.unkD8->spheres[1].flags &= ~0x20;
+            p->actor.unkD8->spheres[2].unk1C = p->actor.unkD8->spheres[1].unk18 = 1.0f;
+            p->actor.unkD8->spheres[2].flags &= ~0x20;
+            p->actor.unkD8->spheres[2].flags |= 0x17;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("CyHandR"));
-            n->unk3C = &p->actor.unkD8->unk058[2];
+            n->hit = &p->actor.unkD8->spheres[2];
             p->actor.unkD8->unk18B = 3;
-            p->actor.unkCC->unk08 = 10.0f;
+            p->actor.unkCC->size = 10.0f;
             break;
         case 25:
             if (p->actor.unk22 == 1) {
@@ -734,7 +734,7 @@ void func_801919F4(Unk300 *o, s32 type) {
             p->actor.unk84.y = 0.0f;
             o->ai.unk19E = 10;
             o->ai.unk1A0 = 0.1f;
-            o->actor.unkCC->unk08 = 15.0f;
+            o->actor.unkCC->size = 15.0f;
             break;
         case 5:
             o->ai.unk1A4 = 2;
@@ -743,19 +743,19 @@ void func_801919F4(Unk300 *o, s32 type) {
             animPlay(&p->actor, 5, 1, 0, 0.0f);
             break;
         case 11:
-            p->actor.unkD8->unk058[0].flags |= 8;
+            p->actor.unkD8->spheres[0].flags |= 8;
             p->actor.unkD8->unk18B = 2;
-            p->actor.unkD8->unk058[1].unk1C = 25.0f;
-            p->actor.unkD8->unk058[1].unk18 = 25.0f;
-            p->actor.unkD8->unk058[1].flags |= 0x1C;
-            p->actor.unkD8->unk058[1].flags &= ~0x20;
+            p->actor.unkD8->spheres[1].unk1C = 25.0f;
+            p->actor.unkD8->spheres[1].unk18 = 25.0f;
+            p->actor.unkD8->spheres[1].flags |= 0x1C;
+            p->actor.unkD8->spheres[1].flags &= ~0x20;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("SkHead"));
-            n->unk3C = &p->actor.unkD8->unk058[1];
+            n->hit = &p->actor.unkD8->spheres[1];
             animPlay(&p->actor, 0, 1, 0, 0.0f);
             break;
         case 10:
             animPlay(&p->actor, 5, 1, 0, 0.0f);
-            o->ai.unk1C4 = p->actor.unkD8->unk058[0].unk1C + 0.1;
+            o->ai.unk1C4 = p->actor.unkD8->spheres[0].unk1C + 0.1;
             break;
         case 28:
             func_80162B60(&p->actor);
@@ -765,40 +765,40 @@ void func_801919F4(Unk300 *o, s32 type) {
             break;
         case 15:
             p->actor.unkD8->unk18B = 2;
-            p->actor.unkD8->unk058[0].unk18 = p->actor.unkD8->unk058[0].unk1C = 5.0f;
-            p->actor.unkD8->unk058[0].flags = 0x23;
-            p->actor.unkD8->unk058[1].unk18 = p->actor.unkD8->unk058[1].unk1C = 12.0f;
-            p->actor.unkD8->unk058[1].flags = 0x24;
-            p->actor.unkCC->unk08 = 10.0f;
+            p->actor.unkD8->spheres[0].unk18 = p->actor.unkD8->spheres[0].unk1C = 5.0f;
+            p->actor.unkD8->spheres[0].flags = 0x23;
+            p->actor.unkD8->spheres[1].unk18 = p->actor.unkD8->spheres[1].unk1C = 12.0f;
+            p->actor.unkD8->spheres[1].flags = 0x24;
+            p->actor.unkCC->size = 10.0f;
             break;
         case 17:
             p->actor.unkD8->unk18B = 2;
-            p->actor.unkD8->unk058[0].flags = 0x28;
-            p->actor.unkD8->unk058[0].unk18 = p->actor.unkD8->unk058[0].unk1C = 8.0f;
-            p->actor.unkD8->unk058[1].unk18 = p->actor.unkD8->unk058[1].unk1C = 10.0f;
-            p->actor.unkD8->unk058[1].flags |= 0x14;
-            p->actor.unkD8->unk058[1].flags &= ~0x20;
-            p->actor.unkD8->unk058[1].unk00 = p->actor.unk34;
+            p->actor.unkD8->spheres[0].flags = 0x28;
+            p->actor.unkD8->spheres[0].unk18 = p->actor.unkD8->spheres[0].unk1C = 8.0f;
+            p->actor.unkD8->spheres[1].unk18 = p->actor.unkD8->spheres[1].unk1C = 10.0f;
+            p->actor.unkD8->spheres[1].flags |= 0x14;
+            p->actor.unkD8->spheres[1].flags &= ~0x20;
+            p->actor.unkD8->spheres[1].unk00 = p->actor.unk34;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("spikeybit"));
-            n->unk3C = &p->actor.unkD8->unk058[1];
+            n->hit = &p->actor.unkD8->spheres[1];
             break;
         case 20:
             p->actor.unkD8->unk18B = 3;
-            p->actor.unkD8->unk058[0].flags = 0x2B;
-            p->actor.unkD8->unk058[0].unk18 = p->actor.unkD8->unk058[0].unk1C = 8.0f;
-            p->actor.unkD8->unk058[1].unk18 = p->actor.unkD8->unk058[1].unk1C = 10.0f;
-            p->actor.unkD8->unk058[1].flags |= 0x14;
-            p->actor.unkD8->unk058[1].flags &= ~0x20;
-            p->actor.unkD8->unk058[1].unk00 = p->actor.unk34;
+            p->actor.unkD8->spheres[0].flags = 0x2B;
+            p->actor.unkD8->spheres[0].unk18 = p->actor.unkD8->spheres[0].unk1C = 8.0f;
+            p->actor.unkD8->spheres[1].unk18 = p->actor.unkD8->spheres[1].unk1C = 10.0f;
+            p->actor.unkD8->spheres[1].flags |= 0x14;
+            p->actor.unkD8->spheres[1].flags &= ~0x20;
+            p->actor.unkD8->spheres[1].unk00 = p->actor.unk34;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("bootleft"));
-            n->unk3C = &p->actor.unkD8->unk058[1];
-            p->actor.unkD8->unk058[2].unk18 = p->actor.unkD8->unk058[2].unk1C = 10.0f;
-            p->actor.unkD8->unk058[2].flags |= 0x14;
-            p->actor.unkD8->unk058[2].flags &= ~0x20;
-            p->actor.unkD8->unk058[2].unk00 = p->actor.unk34;
+            n->hit = &p->actor.unkD8->spheres[1];
+            p->actor.unkD8->spheres[2].unk18 = p->actor.unkD8->spheres[2].unk1C = 10.0f;
+            p->actor.unkD8->spheres[2].flags |= 0x14;
+            p->actor.unkD8->spheres[2].flags &= ~0x20;
+            p->actor.unkD8->spheres[2].unk00 = p->actor.unk34;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("bootright"));
-            n->unk3C = &p->actor.unkD8->unk058[2];
-            p->actor.unkCC->unk08 = 20.0f;
+            n->hit = &p->actor.unkD8->spheres[2];
+            p->actor.unkCC->size = 20.0f;
             break;
         case 44:
             o->ai.unk19E = 10;
@@ -810,7 +810,7 @@ void func_801919F4(Unk300 *o, s32 type) {
         case 48:
         case 49:
             o->ai.unk1C8 = -2.0f;
-            o->ai.unk1C4 = p->actor.unkD8->unk058[0].unk1C + 15.0f;
+            o->ai.unk1C4 = p->actor.unkD8->spheres[0].unk1C + 15.0f;
             break;
         case 55:
             if (p->actor.unk22 == 1) {
@@ -826,13 +826,13 @@ void func_801919F4(Unk300 *o, s32 type) {
             o->ai.unk1A0 = 0.5f;
             break;
         case 54:
-            p->actor.unkCC->unk08 = 5.0f;
+            p->actor.unkCC->size = 5.0f;
             break;
         case 58:
-            p->actor.unkCC->unk08 = 8.0f;
+            p->actor.unkCC->size = 8.0f;
             p->actor.unkD8->unk18B = 1;
-            VEC_ZERO(&p->actor.unkD8->unk058[0].unk00);
-            p->actor.unkD8->unk058[0].flags = 0x20;
+            VEC_ZERO(&p->actor.unkD8->spheres[0].unk00);
+            p->actor.unkD8->spheres[0].flags = 0x20;
             break;
         case 18:
             o->ai.unk19E = 10;
@@ -840,121 +840,121 @@ void func_801919F4(Unk300 *o, s32 type) {
             break;
         case 32:
             p->actor.unkD8->unk18B = 4;
-            p->actor.unkD8->unk058[0].flags = 0xA;
-            p->actor.unkD8->unk058[0].unk00.y = -30.0f;
+            p->actor.unkD8->spheres[0].flags = 0xA;
+            p->actor.unkD8->spheres[0].unk00.y = -30.0f;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("GrmHead"));
-            n->unk3C = &p->actor.unkD8->unk058[1];
-            p->actor.unkD8->unk058[1].unk18 = p->actor.unkD8->unk058[1].unk1C = 18.0f;
-            p->actor.unkD8->unk058[1].flags = 0x18;
+            n->hit = &p->actor.unkD8->spheres[1];
+            p->actor.unkD8->spheres[1].unk18 = p->actor.unkD8->spheres[1].unk1C = 18.0f;
+            p->actor.unkD8->spheres[1].flags = 0x18;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("Ei_LegL2"));
-            n->unk3C = &p->actor.unkD8->unk058[2];
-            p->actor.unkD8->unk058[2].unk18 = p->actor.unkD8->unk058[2].unk1C = 20.0f;
-            p->actor.unkD8->unk058[2].flags = 0x14;
+            n->hit = &p->actor.unkD8->spheres[2];
+            p->actor.unkD8->spheres[2].unk18 = p->actor.unkD8->spheres[2].unk1C = 20.0f;
+            p->actor.unkD8->spheres[2].flags = 0x14;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("Ei_LegR2"));
-            n->unk3C = &p->actor.unkD8->unk058[3];
-            p->actor.unkD8->unk058[3].unk18 = p->actor.unkD8->unk058[3].unk1C = 20.0f;
-            p->actor.unkD8->unk058[3].flags = 0x14;
+            n->hit = &p->actor.unkD8->spheres[3];
+            p->actor.unkD8->spheres[3].unk18 = p->actor.unkD8->spheres[3].unk1C = 20.0f;
+            p->actor.unkD8->spheres[3].flags = 0x14;
             break;
         case 31:
             sprintf(name, "HubChick%d", func_801A67E4() + 1);
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString(name));
-            n->unk3C = &p->actor.unkD8->unk058[0];
-            p->actor.unkD8->unk058[0].flags = 0x10;
-            o->actor.unkCC->unk50 = 1;
-            o->actor.unkCC->unk08 = 20.0f;
+            n->hit = &p->actor.unkD8->spheres[0];
+            p->actor.unkD8->spheres[0].flags = 0x10;
+            o->actor.unkCC->sphere = 1;
+            o->actor.unkCC->size = 20.0f;
             break;
         case 33:
             p->actor.unkD4->unk00 = 3;
             p->actor.unkD8->unk18B = 4;
-            p->actor.unkD8->unk058[0].flags = 0x2A;
-            p->actor.unkD8->unk058[0].unk18 = p->actor.unkD8->unk058[0].unk1C = 40.0f;
+            p->actor.unkD8->spheres[0].flags = 0x2A;
+            p->actor.unkD8->spheres[0].unk18 = p->actor.unkD8->spheres[0].unk1C = 40.0f;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("KlosFingL"));
-            n->unk3C = &p->actor.unkD8->unk058[1];
-            p->actor.unkD8->unk058[1].unk18 = p->actor.unkD8->unk058[1].unk1C = 1.0f;
-            p->actor.unkD8->unk058[1].flags = 0x18;
+            n->hit = &p->actor.unkD8->spheres[1];
+            p->actor.unkD8->spheres[1].unk18 = p->actor.unkD8->spheres[1].unk1C = 1.0f;
+            p->actor.unkD8->spheres[1].flags = 0x18;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("KloToeL"));
-            n->unk3C = &p->actor.unkD8->unk058[2];
-            p->actor.unkD8->unk058[2].unk18 = p->actor.unkD8->unk058[2].unk1C = 15.0f;
-            p->actor.unkD8->unk058[2].flags = 0x14;
+            n->hit = &p->actor.unkD8->spheres[2];
+            p->actor.unkD8->spheres[2].unk18 = p->actor.unkD8->spheres[2].unk1C = 15.0f;
+            p->actor.unkD8->spheres[2].flags = 0x14;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("KloToeR"));
-            n->unk3C = &p->actor.unkD8->unk058[3];
-            p->actor.unkD8->unk058[3].unk18 = p->actor.unkD8->unk058[3].unk1C = 15.0f;
-            p->actor.unkD8->unk058[3].flags = 0x14;
+            n->hit = &p->actor.unkD8->spheres[3];
+            p->actor.unkD8->spheres[3].unk18 = p->actor.unkD8->spheres[3].unk1C = 15.0f;
+            p->actor.unkD8->spheres[3].flags = 0x14;
             break;
         case 34:
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("RapFootR"));
-            n->unk3C = &p->actor.unkD8->unk058[1];
-            p->actor.unkD8->unk058[1].flags = 0x1C;
-            p->actor.unkD8->unk058[1].unk1C = 25.0f;
+            n->hit = &p->actor.unkD8->spheres[1];
+            p->actor.unkD8->spheres[1].flags = 0x1C;
+            p->actor.unkD8->spheres[1].unk1C = 25.0f;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("RapFootL"));
-            n->unk3C = &p->actor.unkD8->unk058[2];
-            p->actor.unkD8->unk058[2].flags = 0x1C;
-            p->actor.unkD8->unk058[2].unk1C = 25.0f;
+            n->hit = &p->actor.unkD8->spheres[2];
+            p->actor.unkD8->spheres[2].flags = 0x1C;
+            p->actor.unkD8->spheres[2].unk1C = 25.0f;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("RapHeart"));
-            n->unk3C = &p->actor.unkD8->unk058[3];
-            p->actor.unkD8->unk058[3].flags = 0x1C;
-            p->actor.unkD8->unk058[3].unk1C = 0.0f;
+            n->hit = &p->actor.unkD8->spheres[3];
+            p->actor.unkD8->spheres[3].flags = 0x1C;
+            p->actor.unkD8->spheres[3].unk1C = 0.0f;
             o->actor.unkD4->unk00 = 3;
             p->actor.unkD8->unk18B = 4;
             break;
         case 37:
             o->actor.unk2C = &D_802996E8[1].actor;
             p->actor.unkD8->unk18B = 2;
-            p->actor.unkD8->unk058[1].unk18 = p->actor.unkD8->unk058[1].unk1C = 5.0f;
-            p->actor.unkD8->unk058[1].flags = 0x2B;
-            p->actor.unkD8->unk058[0].flags = 0x24;
+            p->actor.unkD8->spheres[1].unk18 = p->actor.unkD8->spheres[1].unk1C = 5.0f;
+            p->actor.unkD8->spheres[1].flags = 0x2B;
+            p->actor.unkD8->spheres[0].flags = 0x24;
             break;
         case 36:
             o->ai.unk1A4 = 2;
             o->actor.unk2C = &D_802996E8[0].actor;
             p->actor.unkD8->unk18B = 4;
-            p->actor.unkD8->unk058[0].flags = 0x23;
-            p->actor.unkD8->unk058[1].unk18 = p->actor.unkD8->unk058[1].unk1C = 23.0f;
-            p->actor.unkD8->unk058[1].flags = 0x2C;
+            p->actor.unkD8->spheres[0].flags = 0x23;
+            p->actor.unkD8->spheres[1].unk18 = p->actor.unkD8->spheres[1].unk1C = 23.0f;
+            p->actor.unkD8->spheres[1].flags = 0x2C;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("canlftlinkclaw"));
-            n->unk3C = &p->actor.unkD8->unk058[2];
-            p->actor.unkD8->unk058[2].unk18 = p->actor.unkD8->unk058[2].unk1C = 10.0f;
-            p->actor.unkD8->unk058[2].flags = 0x14;
+            n->hit = &p->actor.unkD8->spheres[2];
+            p->actor.unkD8->spheres[2].unk18 = p->actor.unkD8->spheres[2].unk1C = 10.0f;
+            p->actor.unkD8->spheres[2].flags = 0x14;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("canrtlinkclaw"));
-            n->unk3C = &p->actor.unkD8->unk058[3];
-            p->actor.unkD8->unk058[3].unk18 = p->actor.unkD8->unk058[3].unk1C = 10.0f;
-            p->actor.unkD8->unk058[3].flags = 0x14;
-            p->actor.unkCC->unk08 = 15.0f;
+            n->hit = &p->actor.unkD8->spheres[3];
+            p->actor.unkD8->spheres[3].unk18 = p->actor.unkD8->spheres[3].unk1C = 10.0f;
+            p->actor.unkD8->spheres[3].flags = 0x14;
+            p->actor.unkCC->size = 15.0f;
             break;
         case 35:
             if (D_802004E0 == 0) {
                 o->actor.unkD4->unk00 = 5;
             }
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("cancerpolly"));
-            n->unk3C = &p->actor.unkD8->unk058[1];
-            p->actor.unkD8->unk058[1].flags = 0x17;
+            n->hit = &p->actor.unkD8->spheres[1];
+            p->actor.unkD8->spheres[1].flags = 0x17;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("kpolly"));
-            n->unk3C = &p->actor.unkD8->unk058[2];
-            p->actor.unkD8->unk058[2].flags = 0x17;
+            n->hit = &p->actor.unkD8->spheres[2];
+            p->actor.unkD8->spheres[2].flags = 0x17;
             break;
         case 40:
             if (D_802004E0 == 0) {
                 o->actor.unkD4->unk00 = 3;
             }
-            o->actor.unkCC->unk50 = 2;
+            o->actor.unkCC->sphere = 2;
             o->actor.unkD8->unk18B = 2;
-            p->actor.unkD8->unk058[0].flags |= 0xB;
+            p->actor.unkD8->spheres[0].flags |= 0xB;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("SpkTorso"));
-            n->unk3C = &p->actor.unkD8->unk058[1];
-            p->actor.unkD8->unk058[1].flags = 0x14;
-            p->actor.unkD8->unk058[1].unk1C = 20.0f;
+            n->hit = &p->actor.unkD8->spheres[1];
+            p->actor.unkD8->spheres[1].flags = 0x14;
+            p->actor.unkD8->spheres[1].unk1C = 20.0f;
             break;
         case 41:
-            o->actor.unkCC->unk50 = 2;
+            o->actor.unkCC->sphere = 2;
             o->actor.unkD8->unk18B = 2;
-            p->actor.unkD8->unk058[0].flags |= 0xB;
+            p->actor.unkD8->spheres[0].flags |= 0xB;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("SpJTorso"));
-            n->unk3C = &p->actor.unkD8->unk058[1];
-            p->actor.unkD8->unk058[1].flags = 0x14;
-            p->actor.unkD8->unk058[1].unk1C = 12.0f;
+            n->hit = &p->actor.unkD8->spheres[1];
+            p->actor.unkD8->spheres[1].flags = 0x14;
+            p->actor.unkD8->spheres[1].unk1C = 12.0f;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("SpJBall"));
-            n->unk3C = &p->actor.unkD8->unk058[2];
-            p->actor.unkD8->unk058[2].flags = 0x10;
+            n->hit = &p->actor.unkD8->spheres[2];
+            p->actor.unkD8->spheres[2].flags = 0x10;
             break;
         case 39:
             if (D_802004E0 == 0) {
@@ -962,29 +962,29 @@ void func_801919F4(Unk300 *o, s32 type) {
             }
             p->actor.unkD8->unk18B = 1;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("roblsho"));
-            n->unk3C = &p->actor.unkD8->unk058[1];
-            p->actor.unkD8->unk058[1].flags = 0x17;
-            p->actor.unkD8->unk058[1].unk18 = p->actor.unkD8->unk058[1].unk1C = 0.0f;
-            p->actor.unkD8->unk058[1].unk20 = p->actor.unkD8->unk058[1].unk21 = 1;
+            n->hit = &p->actor.unkD8->spheres[1];
+            p->actor.unkD8->spheres[1].flags = 0x17;
+            p->actor.unkD8->spheres[1].unk18 = p->actor.unkD8->spheres[1].unk1C = 0.0f;
+            p->actor.unkD8->spheres[1].unk20 = p->actor.unkD8->spheres[1].unk21 = 1;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("robrsho"));
-            n->unk3C = &p->actor.unkD8->unk058[2];
-            p->actor.unkD8->unk058[2].flags = 0x17;
-            p->actor.unkD8->unk058[2].unk18 = p->actor.unkD8->unk058[2].unk1C = 0.0f;
-            p->actor.unkD8->unk058[2].unk20 = p->actor.unkD8->unk058[2].unk21 = 2;
+            n->hit = &p->actor.unkD8->spheres[2];
+            p->actor.unkD8->spheres[2].flags = 0x17;
+            p->actor.unkD8->spheres[2].unk18 = p->actor.unkD8->spheres[2].unk1C = 0.0f;
+            p->actor.unkD8->spheres[2].unk20 = p->actor.unkD8->spheres[2].unk21 = 2;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("robface"));
-            n->unk3C = &p->actor.unkD8->unk058[3];
-            p->actor.unkD8->unk058[3].flags = 0x17;
-            p->actor.unkD8->unk058[3].unk18 = p->actor.unkD8->unk058[3].unk1C = 0.0f;
+            n->hit = &p->actor.unkD8->spheres[3];
+            p->actor.unkD8->spheres[3].flags = 0x17;
+            p->actor.unkD8->spheres[3].unk18 = p->actor.unkD8->spheres[3].unk1C = 0.0f;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("roblgun"));
-            n->unk3C = &p->actor.unkD8->unk058[4];
-            p->actor.unkD8->unk058[4].flags = 0x17;
-            p->actor.unkD8->unk058[4].unk18 = p->actor.unkD8->unk058[4].unk1C = 0.0f;
-            p->actor.unkD8->unk058[4].unk20 = 4;
+            n->hit = &p->actor.unkD8->spheres[4];
+            p->actor.unkD8->spheres[4].flags = 0x17;
+            p->actor.unkD8->spheres[4].unk18 = p->actor.unkD8->spheres[4].unk1C = 0.0f;
+            p->actor.unkD8->spheres[4].unk20 = 4;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("robrgun"));
-            n->unk3C = &p->actor.unkD8->unk058[5];
-            p->actor.unkD8->unk058[5].flags = 0x17;
-            p->actor.unkD8->unk058[5].unk18 = p->actor.unkD8->unk058[5].unk1C = 0.0f;
-            p->actor.unkD8->unk058[5].unk20 = 5;
+            n->hit = &p->actor.unkD8->spheres[5];
+            p->actor.unkD8->spheres[5].flags = 0x17;
+            p->actor.unkD8->spheres[5].unk18 = p->actor.unkD8->spheres[5].unk1C = 0.0f;
+            p->actor.unkD8->spheres[5].unk20 = 5;
             break;
         case 38:
             o->actor.unkD8->unk18B = 4;
@@ -995,20 +995,20 @@ void func_801919F4(Unk300 *o, s32 type) {
                 o->actor.unkD4->unk00 = 3;
             }
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("bot_foot_R"));
-            n->unk3C = &p->actor.unkD8->unk058[1];
-            p->actor.unkD8->unk058[1].flags = 0x1F;
+            n->hit = &p->actor.unkD8->spheres[1];
+            p->actor.unkD8->spheres[1].flags = 0x1F;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("bot_foot_L"));
-            n->unk3C = &p->actor.unkD8->unk058[2];
-            p->actor.unkD8->unk058[2].flags = 0x1F;
+            n->hit = &p->actor.unkD8->spheres[2];
+            p->actor.unkD8->spheres[2].flags = 0x1F;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("bot_sac01"));
-            n->unk3C = &p->actor.unkD8->unk058[3];
-            p->actor.unkD8->unk058[3].flags = 0x1F;
+            n->hit = &p->actor.unkD8->spheres[3];
+            p->actor.unkD8->spheres[3].flags = 0x1F;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("bot_eye_L"));
-            n->unk3C = &p->actor.unkD8->unk058[4];
-            p->actor.unkD8->unk058[4].flags = 0x1F;
+            n->hit = &p->actor.unkD8->spheres[4];
+            p->actor.unkD8->spheres[4].flags = 0x1F;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("bot_eye_R"));
-            n->unk3C = &p->actor.unkD8->unk058[5];
-            p->actor.unkD8->unk058[5].flags = 0x1F;
+            n->hit = &p->actor.unkD8->spheres[5];
+            p->actor.unkD8->spheres[5].flags = 0x1F;
             n = mdlFindNode(p->actor.unkC8->unk0C, crcString("bot_hed_light"));
             n->flags.h.h32 |= 0x40;
             break;
@@ -1030,8 +1030,8 @@ void func_801919F4(Unk300 *o, s32 type) {
     }
     func_8015C924(&p->actor);
     for (i = 0; i < p->actor.unkD8->unk18B; i++) {
-        if (p->actor.unkD8->unk058[i].flags & 0x10) {
-            p->actor.unkD8->unk058[i].unk00 = p->actor.unk34;
+        if (p->actor.unkD8->spheres[i].flags & 0x10) {
+            p->actor.unkD8->spheres[i].unk00 = p->actor.unk34;
         }
     }
     if (p->actor.unkD0->unk44 & 0x100) {
@@ -1097,7 +1097,7 @@ s32 func_80192F84(Unk300 *o) {
         }
     }
     for (i = 0; i < 4; i++) {
-        pl = o->actor.unkD8->unk000[i];
+        pl = o->actor.unkD8->planes[i];
         if (pl != NULL && pl->unk00.y < 0.8) {
             VEC_ZERO(&o->actor.unk58);
             if (o->actor.unk20 == 0x1C) {
@@ -1189,11 +1189,11 @@ s32 func_80193298(Unk300 *o, Vec3f *pos, f32 dist, s32 flags) {
         p->actor.unk84.y = angleWrap(atan2Table(v.x, v.z) + 3.141592654);
     }
     if (p->actor.unk20 == 0x12) {
-        if (p->actor.unkDC->unk02 == 0xF) {
-            if (p->actor.unkDC->unk4C <= 103.0f || p->actor.unkDC->unk4C >= 134.0f) {
+        if (p->actor.unkDC->seg == 0xF) {
+            if (p->actor.unkDC->frame <= 103.0f || p->actor.unkDC->frame >= 134.0f) {
                 return 0;
             }
-        } else if (p->actor.unkDC->unk02 != 9) {
+        } else if (p->actor.unkDC->seg != 9) {
             return 0;
         }
     }
@@ -1315,7 +1315,7 @@ void func_80193988(Unk300 *o) {
     if (o->ai.unk178 == 0) {
         if (o->ai.instr.unk04.i & 2) {
             if (o->ai.instr.unk04.i & 4) {
-                o->actor.unkDC->unk08 = 0;
+                o->actor.unkDC->loop = 0;
                 animPlay(&o->actor, 0xE, 0, 1, 0.0f);
             } else {
                 animPlay(&o->actor, 0xE, 0, 0, 0.0f);
@@ -1325,7 +1325,7 @@ void func_80193988(Unk300 *o) {
             }
         } else if (!(o->ai.instr.unk28 & 0x4000)) {
             if (o->ai.instr.unk04.i & 4) {
-                o->actor.unkDC->unk08 = 0;
+                o->actor.unkDC->loop = 0;
                 animPlay(&o->actor, 5, o->ai.instr.unk1C.i, 1, 0.0f);
             } else {
                 animPlay(&o->actor, 5, o->ai.instr.unk1C.i, 0, 0.0f);
@@ -1967,9 +1967,9 @@ void func_80194D30(Unk300 *o, Vec3f *pos, s32 arg2, s32 flags) {
     if (D_801EC740 == 2) {
         return;
     }
-    if (gCamera.unk100 == &D_8029F978.unk34) {
-        gCamera.unk100 = &D_802902D8.unk34;
-        gCamera.unk108 = &D_802902D8.unk58;
+    if (gCamera.follow == &D_8029F978.unk34) {
+        gCamera.follow = &D_802902D8.unk34;
+        gCamera.lead = &D_802902D8.unk58;
     }
     if (D_8029F978.unk2C != NULL) {
         if (D_8029F978.unk2C == &D_802902D8) {
@@ -2132,7 +2132,7 @@ void func_80195224(s32 idx) {
                 vecXZCopy(&v, &D_802996E8[idx].actor.unk34);
                 v.y = D_802996E8[idx].actor.unk34.y + D_802996E8[idx].actor.unk30;
                 if (D_802996E8[idx].actor.unk20 == 0x20) {
-                    v = D_802996E8[idx].actor.unkD8->unk058[1].unk00;
+                    v = D_802996E8[idx].actor.unkD8->spheres[1].unk00;
                     v.y += 20.0f;
                 }
                 func_801971A8(&v);
@@ -2212,7 +2212,7 @@ void func_80195794(Unk300 *o) {
                 pclBurst(&o->actor.unk34, 5, 0x13);
                 func_80195CD4(o, o->actor.unk20);
                 func_80197794(o, 0, 1);
-                o->actor.unkDC->unk4C = 1.0f;
+                o->actor.unkDC->frame = 1.0f;
                 o->actor.unk34.y = o->actor.unk34.y + (func_8019655C(o) - D_801EEB58);
             }
         } else if (o->actor.unkBC.x < D_801F00A0 - 0.001) {
@@ -2350,8 +2350,8 @@ void func_80195D50(Unk300 *o) {
         g->unk18.unk1D = 0xFF;
         g->unk18.unk1E = 0xFF;
         g->unk18.unk1F = 0xFF;
-        g->unk18.unk22 = -g->unk18.unk08->unk0C / 2;
-        g->unk18.unk23 = -g->unk18.unk08->unk0E / 2;
+        g->unk18.unk22 = -g->unk18.unk08->width / 2;
+        g->unk18.unk23 = -g->unk18.unk08->height / 2;
         func_8014AC1C(&g->unk18, NULL);
         g->unk08 = 12.0f;
     }
@@ -2406,19 +2406,19 @@ void func_80195D50(Unk300 *o) {
             v.y = randInt(10) + 5;
             pc = pclSpawn(2, &o->actor.unk34, &v, 0, 0);
             if (o->actor.unk20 == 9 && pc != NULL) {
-                pc->unkE8.unk18 *= 2;
-                pc->unkE8.unk1A *= 2;
-                pc->unkE8.unk24.desc.unk08 *= 2;
-                pc->unkE8.unk24.desc.unk0A *= 2;
+                pc->spr.unk18 *= 2;
+                pc->spr.unk1A *= 2;
+                pc->spr.unk24.desc.unk08 *= 2;
+                pc->spr.unk24.desc.unk0A *= 2;
                 pc->act.unk58.x = pc->act.unk58.x * 1.6;
                 pc->act.unk58.z = pc->act.unk58.z * 1.6;
-                pc->unkE8.unk1D = 0xFF;
-                pc->unkE8.unk1E = 0;
-                pc->unkE8.unk1F = 0;
+                pc->spr.unk1D = 0xFF;
+                pc->spr.unk1E = 0;
+                pc->spr.unk1F = 0;
                 pc->act.unk24 = 9;
-                pc->unkE6 = 9;
-                pc->unkE8.unk24.unk10 = 9;
-                pc->unkE8.unk24.desc.unk0E = 9;
+                pc->life = 9;
+                pc->spr.unk24.unk10 = 9;
+                pc->spr.unk24.desc.unk0E = 9;
                 pc->act.unk28 &= ~1;
                 pc->act.unk70 = 1.0f;
             }
@@ -2460,7 +2460,7 @@ void func_801963AC(void) {
             func_80197794(o, o->ai.unk170, 0);
         }
         if (o->actor.unk20 == 0x29) {
-            o->actor.unkDC->unk08 = 0;
+            o->actor.unkDC->loop = 0;
             animClearQueue(&o->actor);
             o->ai.unk194 = 0x28;
             animPlay(&o->actor, 0xB, 0, 0, 0);
@@ -2507,18 +2507,18 @@ f32 func_8019655C(Unk300 *o) {
 
     best = 0.0f;
     for (i = 0; i < o->actor.unkD8->unk18B; i++) {
-        if (o->actor.unkD8->unk058[i].flags & 0x20) {
-            v = o->actor.unkD8->unk058[i].unk1C;
+        if (o->actor.unkD8->spheres[i].flags & 0x20) {
+            v = o->actor.unkD8->spheres[i].unk1C;
             if (best < v) {
                 best = v;
             }
-        } else if (o->actor.unkD8->unk058[i].flags & 0x10) {
-            v = o->actor.unk34.y - o->actor.unkD8->unk058[i].unk00.y + o->actor.unkD8->unk058[i].unk1C;
+        } else if (o->actor.unkD8->spheres[i].flags & 0x10) {
+            v = o->actor.unk34.y - o->actor.unkD8->spheres[i].unk00.y + o->actor.unkD8->spheres[i].unk1C;
             if (best < v) {
                 best = v;
             }
         } else {
-            w = o->actor.unkD8->unk058[i].unk1C - o->actor.unkD8->unk058[i].unk00.y;
+            w = o->actor.unkD8->spheres[i].unk1C - o->actor.unkD8->spheres[i].unk00.y;
             if (best < w) {
                 best = w;
             }
@@ -2630,10 +2630,10 @@ void func_801966D8(Unk300 *o) {
     o->actor.unkBC.y = o->actor.unkBC.y * 0.94;
     o->actor.unkBC.z = o->actor.unkBC.z * 0.94;
     if (o->actor.unkCC != NULL) {
-        o->actor.unkCC->unk08 = o->actor.unkCC->unk08 * 0.94;
+        o->actor.unkCC->size = o->actor.unkCC->size * 0.94;
     }
     for (i = 0; i < o->actor.unkD8->unk18B; i++) {
-        o->actor.unkD8->unk058[i].unk1C = o->actor.unkD8->unk058[i].unk1C * 0.96;
+        o->actor.unkD8->spheres[i].unk1C = o->actor.unkD8->spheres[i].unk1C * 0.96;
     }
 
     p[0].x = 0.0f;

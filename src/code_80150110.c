@@ -638,7 +638,7 @@ void objBankLoad(s32 arg0) {
         return;
     }
     for (;;) {
-        if (gObjBanks[++i].unk04 == 0) {
+        if (gObjBanks[++i].data == 0) {
             break;
         }
     }
@@ -647,16 +647,16 @@ void objBankLoad(s32 arg0) {
 "));
         return;
     }
-    gObjBanks[i].unk04 = sp10;
-    gObjBanks[i].unk0C = (ObjBankEntry *) sp10;
+    gObjBanks[i].data = sp10;
+    gObjBanks[i].entries = (ObjBankEntry *) sp10;
     j = 0;
     for (;;) {
-        if (gObjBanks[i].unk0C[j].unk04 == 0) {
+        if (gObjBanks[i].entries[j].obj == 0) {
             break;
         }
-        sp24 = (s32) gObjBanks[i].unk0C[j].unk04;
-        gObjBanks[i].unk0C[j].unk04 = (ActSkel *) objReloc(sp24, sp10);
-        sp28 = (Unk80150EA4Obj *) gObjBanks[i].unk0C[j].unk04;
+        sp24 = (s32) gObjBanks[i].entries[j].obj;
+        gObjBanks[i].entries[j].obj = (ActSkel *) objReloc(sp24, sp10);
+        sp28 = (Unk80150EA4Obj *) gObjBanks[i].entries[j].obj;
         sp28->unk0C = objReloc(sp28->unk0C, sp10);
         if (sp28->unk18 != 0) {
             sp28->unk18 = objReloc(sp28->unk18, sp10);
@@ -667,7 +667,7 @@ void objBankLoad(s32 arg0) {
         mdlRelocate(sp28->unk0C, sp10);
         j++;
     }
-    gObjBanks[i].unk08 = j;
+    gObjBanks[i].count = j;
     if (arg0 == 0) {
         func_80120A90();
     }
@@ -685,8 +685,8 @@ f32 meshRadius(Unk80151EC0 *arg0) {
     Vec3f *v;
 
     max = 0.0f;
-    for (i = 0; i < arg0->unk02; i++) {
-        v = arg0->unk04 + i;
+    for (i = 0; i < arg0->nVerts; i++) {
+        v = arg0->verts + i;
         len = func_801C4030((v->x * v->x) + (v->y * v->y) + (v->z * v->z));
         if (len > max) {
             max = len;
@@ -703,11 +703,11 @@ void objFind(ActSkel **out, s32 key, u8 *name, s32 verbose) {
     s32 x;
 
     for (i = 0; i < 5; i++) {
-        if (gObjBanks[i].unk04 != 0) {
+        if (gObjBanks[i].data != 0) {
             x = gObjBanks[i].unk00;
-            for (j = 0; j < gObjBanks[i].unk08; j++) {
-                if (gObjBanks[i].unk0C[j].unk00 == key) {
-                    *out = gObjBanks[i].unk0C[j].unk04;
+            for (j = 0; j < gObjBanks[i].count; j++) {
+                if (gObjBanks[i].entries[j].id == key) {
+                    *out = gObjBanks[i].entries[j].obj;
                     return;
                 }
             }
@@ -741,14 +741,14 @@ Unk80152220 *mdlFindNode(Unk80152220 *arg0, s32 arg1) {
     if (node->unk00 == arg1) {
         return node;
     }
-    if (arg0->unk34 != NULL) {
-        node = mdlFindNode(arg0->unk34, arg1);
+    if (arg0->child != NULL) {
+        node = mdlFindNode(arg0->child, arg1);
         if ((node != NULL) && (node->unk00 == arg1)) {
             return node;
         }
     }
-    if (arg0->unk38 != NULL) {
-        node = mdlFindNode(arg0->unk38, arg1);
+    if (arg0->next != NULL) {
+        node = mdlFindNode(arg0->next, arg1);
         if ((node != NULL) && (node->unk00 == arg1)) {
             return node;
         }
@@ -764,9 +764,9 @@ void objFindNode(void **out, s32 arg1) {
     void *r;
 
     for (i = 0; i < 5; i++) {
-        if (gObjBanks[i].unk04 != 0) {
-            for (j = 0; j < gObjBanks[i].unk08; j++) {
-                x = gObjBanks[i].unk0C[j].unk04->unk0C;
+        if (gObjBanks[i].data != 0) {
+            for (j = 0; j < gObjBanks[i].count; j++) {
+                x = gObjBanks[i].entries[j].obj->unk0C;
                 r = mdlFindNode(x, arg1);
                 if (r != 0) {
                     *out = r;
@@ -864,7 +864,7 @@ void meshDraw(MdlNode *arg0) {
     Gfx *sp54;
 
     sp18 = 0;
-    sp20 = arg0->unk14;
+    sp20 = arg0->mesh;
     sp24 = sp20->unk10;
     sp28 = sp20->verts;
     sp30 = sp20->tris;
@@ -904,8 +904,8 @@ void meshDraw(MdlNode *arg0) {
             if (sp1C >= 10) {
                 break;
             }
-            if (sp48 != *(arg0->unk14->unk20 + (sp1C + sp18) - 10)) {
-                sp48 = *(arg0->unk14->unk20 + (sp1C + sp18) - 10);
+            if (sp48 != *(arg0->mesh->unk20 + (sp1C + sp18) - 10)) {
+                sp48 = *(arg0->mesh->unk20 + (sp1C + sp18) - 10);
                 sp54 = gDisplayListHead++;
                 sp54->w0 = 0xE7000000;
                 sp54->w1 = 0;
@@ -946,8 +946,8 @@ void meshDraw(MdlNode *arg0) {
             if (sp10 >= sp40) {
                 break;
             }
-            if (sp48 != arg0->unk14->unk20[sp18]) {
-                sp48 = arg0->unk14->unk20[sp18];
+            if (sp48 != arg0->mesh->unk20[sp18]) {
+                sp48 = arg0->mesh->unk20[sp18];
                 sp54 = gDisplayListHead++;
                 sp54->w0 = 0xE7000000;
                 sp54->w1 = 0;
@@ -987,7 +987,7 @@ void func_80153588(MdlNode *arg0) {
     Gfx *sp54;
 
     sp18 = 0;
-    sp20 = arg0->unk14;
+    sp20 = arg0->mesh;
     sp24 = sp20->unk10;
     sp28 = sp20->verts;
     sp30 = sp20->tris;
@@ -1029,8 +1029,8 @@ void func_80153588(MdlNode *arg0) {
             if (sp1C >= 10) {
                 break;
             }
-            if (sp48 != *(arg0->unk14->unk20 + (sp1C + sp18) - 10)) {
-                sp48 = *(arg0->unk14->unk20 + (sp1C + sp18) - 10);
+            if (sp48 != *(arg0->mesh->unk20 + (sp1C + sp18) - 10)) {
+                sp48 = *(arg0->mesh->unk20 + (sp1C + sp18) - 10);
                 sp54 = gDisplayListHead++;
                 sp54->w0 = 0xE7000000;
                 sp54->w1 = 0;
@@ -1070,8 +1070,8 @@ void func_80153588(MdlNode *arg0) {
             if (sp10 >= sp40) {
                 break;
             }
-            if (sp48 != arg0->unk14->unk20[sp18]) {
-                sp48 = arg0->unk14->unk20[sp18];
+            if (sp48 != arg0->mesh->unk20[sp18]) {
+                sp48 = arg0->mesh->unk20[sp18];
                 sp54 = gDisplayListHead++;
                 sp54->w0 = 0xE7000000;
                 sp54->w1 = 0;
@@ -1099,7 +1099,7 @@ void texLoad(Texture *arg0) {
     if (arg0 == 0) {
         return;
     }
-    switch (arg0->unk1A) {
+    switch (arg0->siz) {
 
     case 2:
         gfx = gDisplayListHead++;
@@ -1107,48 +1107,48 @@ void texLoad(Texture *arg0) {
         gfx->w1 = 0;
         if (D_801EC7EC != 0) {
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xFD100000;
-            gfx->w1 = arg0->unk1C;
+            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xFD100000;
+            gfx->w1 = arg0->pixels;
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xF5100000;
-            gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (1 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
+            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xF5100000;
+            gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (1 << 8) | ((arg0->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE6000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF3000000;
-            gfx->w1 = 0x07000000 | ((MIN(arg0->unk0C * arg0->unk0E - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->unk0C * 2 / 8) - 1) / MAX(1, arg0->unk0C * 2 / 8)) & 0xFFF);
+            gfx->w1 = 0x07000000 | ((MIN(arg0->width * arg0->height - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->width * 2 / 8) - 1) / MAX(1, arg0->width * 2 / 8)) & 0xFFF);
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE7000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF5000000 | ((arg0->unk18 & 7) << 21) | 0x00100000 | (((arg0->unk0C * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
-            gfx->w1 = 0 | 0 | (1 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (1 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
+            gfx->w0 = 0xF5000000 | ((arg0->fmt & 7) << 21) | 0x00100000 | (((arg0->width * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w1 = 0 | 0 | (1 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (1 << 8) | ((arg0->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF2000000;
-            gfx->w1 = 0 | (((arg0->unk0C - 1) << 2) & 0xFFF) << 12 | (((arg0->unk0E - 1) << 2) & 0xFFF);
+            gfx->w1 = 0 | (((arg0->width - 1) << 2) & 0xFFF) << 12 | (((arg0->height - 1) << 2) & 0xFFF);
         } else {
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xFD100000;
-            gfx->w1 = arg0->unk1C;
+            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xFD100000;
+            gfx->w1 = arg0->pixels;
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xF5100000;
-            gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (0 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
+            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xF5100000;
+            gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (0 << 8) | ((arg0->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE6000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF3000000;
-            gfx->w1 = 0x07000000 | ((MIN(arg0->unk0C * arg0->unk0E - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->unk0C * 2 / 8) - 1) / MAX(1, arg0->unk0C * 2 / 8)) & 0xFFF);
+            gfx->w1 = 0x07000000 | ((MIN(arg0->width * arg0->height - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->width * 2 / 8) - 1) / MAX(1, arg0->width * 2 / 8)) & 0xFFF);
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE7000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF5000000 | ((arg0->unk18 & 7) << 21) | 0x00100000 | (((arg0->unk0C * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
-            gfx->w1 = 0 | 0 | (0 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (0 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
+            gfx->w0 = 0xF5000000 | ((arg0->fmt & 7) << 21) | 0x00100000 | (((arg0->width * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w1 = 0 | 0 | (0 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (0 << 8) | ((arg0->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF2000000;
-            gfx->w1 = 0 | (((arg0->unk0C - 1) << 2) & 0xFFF) << 12 | (((arg0->unk0E - 1) << 2) & 0xFFF);
+            gfx->w1 = 0 | (((arg0->width - 1) << 2) & 0xFFF) << 12 | (((arg0->height - 1) << 2) & 0xFFF);
         }
         break;
     case 1:
@@ -1157,7 +1157,7 @@ void texLoad(Texture *arg0) {
         gfx->w1 = 0x8000;
         gfx = gDisplayListHead++;
         gfx->w0 = 0xFD100000;
-        gfx->w1 = arg0->unk20;
+        gfx->w1 = arg0->palette;
         gfx = gDisplayListHead++;
         gfx->w0 = 0xE8000000;
         gfx->w1 = 0;
@@ -1175,48 +1175,48 @@ void texLoad(Texture *arg0) {
         gfx->w1 = 0;
         if (D_801EC7EC != 0) {
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xFD100000;
-            gfx->w1 = arg0->unk1C;
+            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xFD100000;
+            gfx->w1 = arg0->pixels;
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xF5100000;
-            gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (1 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
+            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xF5100000;
+            gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (1 << 8) | ((arg0->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE6000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF3000000;
-            gfx->w1 = 0x07000000 | ((MIN(((arg0->unk0C * arg0->unk0E + 1) >> 1) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->unk0C / 8) - 1) / MAX(1, arg0->unk0C / 8)) & 0xFFF);
+            gfx->w1 = 0x07000000 | ((MIN(((arg0->width * arg0->height + 1) >> 1) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->width / 8) - 1) / MAX(1, arg0->width / 8)) & 0xFFF);
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE7000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF5000000 | ((arg0->unk18 & 7) << 21) | 0x00080000 | (((arg0->unk0C + 7) >> 3) & 0x1FF) << 9 | 0;
-            gfx->w1 = 0 | 0 | (1 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (1 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
+            gfx->w0 = 0xF5000000 | ((arg0->fmt & 7) << 21) | 0x00080000 | (((arg0->width + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w1 = 0 | 0 | (1 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (1 << 8) | ((arg0->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF2000000;
-            gfx->w1 = 0 | (((arg0->unk0C - 1) << 2) & 0xFFF) << 12 | (((arg0->unk0E - 1) << 2) & 0xFFF);
+            gfx->w1 = 0 | (((arg0->width - 1) << 2) & 0xFFF) << 12 | (((arg0->height - 1) << 2) & 0xFFF);
         } else {
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xFD100000;
-            gfx->w1 = arg0->unk1C;
+            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xFD100000;
+            gfx->w1 = arg0->pixels;
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xF5100000;
-            gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (0 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
+            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xF5100000;
+            gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (0 << 8) | ((arg0->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE6000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF3000000;
-            gfx->w1 = 0x07000000 | ((MIN(((arg0->unk0C * arg0->unk0E + 1) >> 1) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->unk0C / 8) - 1) / MAX(1, arg0->unk0C / 8)) & 0xFFF);
+            gfx->w1 = 0x07000000 | ((MIN(((arg0->width * arg0->height + 1) >> 1) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->width / 8) - 1) / MAX(1, arg0->width / 8)) & 0xFFF);
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE7000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF5000000 | ((arg0->unk18 & 7) << 21) | 0x00080000 | (((arg0->unk0C + 7) >> 3) & 0x1FF) << 9 | 0;
-            gfx->w1 = 0 | 0 | (0 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (0 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
+            gfx->w0 = 0xF5000000 | ((arg0->fmt & 7) << 21) | 0x00080000 | (((arg0->width + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w1 = 0 | 0 | (0 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (0 << 8) | ((arg0->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF2000000;
-            gfx->w1 = 0 | (((arg0->unk0C - 1) << 2) & 0xFFF) << 12 | (((arg0->unk0E - 1) << 2) & 0xFFF);
+            gfx->w1 = 0 | (((arg0->width - 1) << 2) & 0xFFF) << 12 | (((arg0->height - 1) << 2) & 0xFFF);
         }
         break;
     case 0:
@@ -1225,7 +1225,7 @@ void texLoad(Texture *arg0) {
         gfx->w1 = 0x8000;
         gfx = gDisplayListHead++;
         gfx->w0 = 0xFD100000;
-        gfx->w1 = arg0->unk20;
+        gfx->w1 = arg0->palette;
         gfx = gDisplayListHead++;
         gfx->w0 = 0xE8000000;
         gfx->w1 = 0;
@@ -1243,48 +1243,48 @@ void texLoad(Texture *arg0) {
         gfx->w1 = 0;
         if (D_801EC7EC != 0) {
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xFD100000;
-            gfx->w1 = arg0->unk1C;
+            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xFD100000;
+            gfx->w1 = arg0->pixels;
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xF5100000;
-            gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (1 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
+            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xF5100000;
+            gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (1 << 8) | ((arg0->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE6000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF3000000;
-            gfx->w1 = 0x07000000 | ((MIN(((arg0->unk0C * arg0->unk0E + 3) >> 2) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->unk0C / 16) - 1) / MAX(1, arg0->unk0C / 16)) & 0xFFF);
+            gfx->w1 = 0x07000000 | ((MIN(((arg0->width * arg0->height + 3) >> 2) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->width / 16) - 1) / MAX(1, arg0->width / 16)) & 0xFFF);
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE7000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF5000000 | ((arg0->unk18 & 7) << 21) | 0x00000000 | (((arg0->unk0C / 2 + 7) >> 3) & 0x1FF) << 9 | 0;
-            gfx->w1 = 0 | 0 | (1 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (1 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
+            gfx->w0 = 0xF5000000 | ((arg0->fmt & 7) << 21) | 0x00000000 | (((arg0->width / 2 + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w1 = 0 | 0 | (1 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (1 << 8) | ((arg0->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF2000000;
-            gfx->w1 = 0 | (((arg0->unk0C - 1) << 2) & 0xFFF) << 12 | (((arg0->unk0E - 1) << 2) & 0xFFF);
+            gfx->w1 = 0 | (((arg0->width - 1) << 2) & 0xFFF) << 12 | (((arg0->height - 1) << 2) & 0xFFF);
         } else {
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xFD100000;
-            gfx->w1 = arg0->unk1C;
+            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xFD100000;
+            gfx->w1 = arg0->pixels;
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xF5100000;
-            gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (0 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
+            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xF5100000;
+            gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (0 << 8) | ((arg0->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE6000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF3000000;
-            gfx->w1 = 0x07000000 | ((MIN(((arg0->unk0C * arg0->unk0E + 3) >> 2) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->unk0C / 16) - 1) / MAX(1, arg0->unk0C / 16)) & 0xFFF);
+            gfx->w1 = 0x07000000 | ((MIN(((arg0->width * arg0->height + 3) >> 2) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->width / 16) - 1) / MAX(1, arg0->width / 16)) & 0xFFF);
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE7000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF5000000 | ((arg0->unk18 & 7) << 21) | 0x00000000 | (((arg0->unk0C / 2 + 7) >> 3) & 0x1FF) << 9 | 0;
-            gfx->w1 = 0 | 0 | (0 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (0 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
+            gfx->w0 = 0xF5000000 | ((arg0->fmt & 7) << 21) | 0x00000000 | (((arg0->width / 2 + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w1 = 0 | 0 | (0 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (0 << 8) | ((arg0->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF2000000;
-            gfx->w1 = 0 | (((arg0->unk0C - 1) << 2) & 0xFFF) << 12 | (((arg0->unk0E - 1) << 2) & 0xFFF);
+            gfx->w1 = 0 | (((arg0->width - 1) << 2) & 0xFFF) << 12 | (((arg0->height - 1) << 2) & 0xFFF);
         }
         break;
     }

@@ -939,7 +939,7 @@ D_8010178C = 0x8010178C; // type:f32 size:4
 // %lo(D_801E7598 + 1) assemble identically, so naming it moves no byte.
 D_801E7599 = 0x801E7599; // defined:True
 
-// src/code_8011C7F0.c -- the one Src record func_80120A90 fills in and hands
+// src/code_8011C7F0.c -- the one Texture record func_80120A90 fills in and hands
 // to both fade actors display lists. It sits inside splat s 0x14-byte bss
 // blob at 0x80297910 with no label of its own, because the ROM reaches its
 // members as %lo(D_80297910 + k). %lo(D_80297918) assembles identically, so

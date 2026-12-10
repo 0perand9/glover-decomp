@@ -340,7 +340,7 @@ void func_8018E9AC(Action *a) {
     s32 i;
 
     if (func_80191024(a->unk0C)) {
-        if (gCamera.unk16C != 0) {
+        if (gCamera.turnTimer != 0) {
             return;
         }
         gCamera.unk1A0 = 0;
@@ -394,7 +394,7 @@ void func_8018E9AC(Action *a) {
         break;
     case 40:
         texFind((void **)&D_8028F350.sentinel.next->unk48, *(s32 *)a->unk24, 1);
-        D_8028F350.sentinel.next->unk48->unk0E--;
+        D_8028F350.sentinel.next->unk48->height--;
         break;
     case 39:
         if (a->unk14.w[1] > 0) {
@@ -433,7 +433,7 @@ void func_8018E9AC(Action *a) {
     case 20:
         gCamDist = a->unk10;
         if (D_801F9628.count != 0 && D_801F9628.head.next->unk08 != 0) {
-            gCamera.unk000 = a->unk10;
+            gCamera.dist = a->unk10;
         }
         break;
     case 21:
@@ -456,7 +456,7 @@ void func_8018E9AC(Action *a) {
         func_801B9894(a->unk14.w[0], a->unk14.w[1], a->unk14.w[2], a->unk14.w[3], 3);
         break;
     case 33:
-        waterFind(a->unk0E)->unk34 = a->unk10;
+        waterFind(a->unk0E)->levelTo = a->unk10;
         break;
     case 11:
         if (a->unk20 & 0x80) {
@@ -487,7 +487,7 @@ void func_8018E9AC(Action *a) {
         }
         break;
     case 18:
-        if (gCamera.unk12C == 0 && D_802902D8.unkD4->unk0C == NULL && D_801EC740 != 0 &&
+        if (gCamera.shotTimer == 0 && D_802902D8.unkD4->unk0C == NULL && D_801EC740 != 0 &&
             D_8028FBD8.unk508->unk54->unk02 == 0) {
             if (D_802004E0 == D_802994AC) {
                 camFixedShot(D_802994A0.x, D_802994A0.y, D_802994A0.z, &a->unk14.vec, &D_801ED3C4, a->unk10,
@@ -535,14 +535,14 @@ void func_8018E9AC(Action *a) {
         }
         break;
     case 25:
-        gCamera.unk160 = a->unk24->unk00.x;
+        gCamera.baseHeight = a->unk24->unk00.x;
         break;
     case 26:
         gCamZoomLocked = 1;
-        gCamera.unk15C = a->unk24->unk00.x;
+        gCamera.wantDist = a->unk24->unk00.x;
         break;
     case 32:
-        gCamera.unk130 = 1;
+        gCamera.mode = 1;
         gCamZoomLocked = 1;
         if (a->unk24->unk00.z != 0.0f) {
             v.x = a->unk24->unk00.x;
@@ -563,18 +563,18 @@ void func_8018E9AC(Action *a) {
             d.y = D_802902D8.unk34.y - v.y;
             d.z = D_802902D8.unk34.z - v.z;
             vec3Normalize(&d);
-            d.x *= gCamera.unk15C;
-            d.z *= gCamera.unk15C;
+            d.x *= gCamera.wantDist;
+            d.z *= gCamera.wantDist;
             vecXZAdd(&v, &D_802902D8.unk34, &d);
         }
-        v.y += gCamera.unk160;
-        gCamera.unk134 = v;
+        v.y += gCamera.baseHeight;
+        gCamera.glideTo = v;
         break;
     case 27:
         if (gCamera.unk1B0 != 1) {
-            v.x = gCamera.unk100->x - gCamEye.unk34.x;
-            v.y = gCamera.unk100->y - gCamEye.unk34.y;
-            v.z = gCamera.unk100->z - gCamEye.unk34.z;
+            v.x = gCamera.follow->x - gCamEye.unk34.x;
+            v.y = gCamera.follow->y - gCamEye.unk34.y;
+            v.z = gCamera.follow->z - gCamEye.unk34.z;
             gCamera.unk158 = angleWrap(atan2Table(v.x, v.z));
             gCamera.unk14C = 0;
         }
@@ -591,13 +591,13 @@ void func_8018E9AC(Action *a) {
         gCamera.unk150 = a->unk24->unk00.x;
         break;
     case 28:
-        gCamera.unk130 = 1;
-        gCamera.unk134 = a->unk24->unk00;
+        gCamera.mode = 1;
+        gCamera.glideTo = a->unk24->unk00;
         gCamZoomLocked = 1;
         break;
     case 31:
         gCamera.unk168 = 0;
-        gCamera.unk134 = a->unk24->unk00;
+        gCamera.glideTo = a->unk24->unk00;
         break;
     default:
         it = &D_802904D0.sentinel;
@@ -747,7 +747,7 @@ void func_8018E9AC(Action *a) {
                     }
                     break;
                 case 17:
-                    if (gCamera.unk12C == 0) {
+                    if (gCamera.shotTimer == 0) {
                         if (a->unk14.vec.x == 0.0f && a->unk14.vec.y == 0.0f && a->unk14.vec.z == 0.0f) {
                             camFixedShot(gCamEye.unk34.x, gCamEye.unk34.y, gCamEye.unk34.z, &p->act.unk34,
                                           &p->act.unk58, a->unk10, a->unk20);
@@ -1008,42 +1008,42 @@ s32 func_8018FF50(Condition *c) {
                 }
                 break;
             case 6:
-                if ((D_802902D8.unkD8->unk178[0] == p && c->unk0A != 0) ||
-                    (D_802902D8.unkD8->unk178[0] != p && c->unk0A == 0)) {
+                if ((D_802902D8.unkD8->plats[0] == p && c->unk0A != 0) ||
+                    (D_802902D8.unkD8->plats[0] != p && c->unk0A == 0)) {
                     return 1;
                 }
                 return 0;
             case 7:
-                if ((c->unk0A == 0 && D_802902D8.unkD8->unk178[1] == p && D_802902D8.unkD8->unk178[0] != p) ||
-                    (D_802902D8.unkD8->unk178[0] == p && D_802902D8.unkD8->unk178[1] != p &&
+                if ((c->unk0A == 0 && D_802902D8.unkD8->plats[1] == p && D_802902D8.unkD8->plats[0] != p) ||
+                    (D_802902D8.unkD8->plats[0] == p && D_802902D8.unkD8->plats[1] != p &&
                      (c->unk0A == 1 ||
                          (c->unk0A == 2 && D_8028FBD8.unk12 < 3 && D_802902D8.unkD4->unk04 == 0x13)))) {
                     return 1;
                 }
                 return 0;
             case 8:
-                if ((D_8029F978.unkD8->unk178[0] == p && c->unk0A != 0) ||
-                    (D_8029F978.unkD8->unk178[0] != p && c->unk0A == 0)) {
+                if ((D_8029F978.unkD8->plats[0] == p && c->unk0A != 0) ||
+                    (D_8029F978.unkD8->plats[0] != p && c->unk0A == 0)) {
                     return 1;
                 }
                 return 0;
             case 9:
-                if ((c->unk0A != 0 && D_8029F978.unkD8->unk178[0] == p && D_8029F978.unkD8->unk178[1] != p) ||
-                    (c->unk0A == 0 && D_8029F978.unkD8->unk178[1] == p && D_8029F978.unkD8->unk178[0] != p)) {
+                if ((c->unk0A != 0 && D_8029F978.unkD8->plats[0] == p && D_8029F978.unkD8->plats[1] != p) ||
+                    (c->unk0A == 0 && D_8029F978.unkD8->plats[1] == p && D_8029F978.unkD8->plats[0] != p)) {
                     return 1;
                 }
                 return 0;
             case 10:
                 if (c->unk0A != 0) {
                     for (i = 0; i < D_801F0198; i++) {
-                        if (D_802996E8[i].actor.unkD8->unk178[0] == p) {
+                        if (D_802996E8[i].actor.unkD8->plats[0] == p) {
                             return 1;
                         }
                     }
                     return 0;
                 }
                 for (i = 0; i < D_801F0198; i++) {
-                    if (D_802996E8[i].actor.unkD8->unk178[0] == p) {
+                    if (D_802996E8[i].actor.unkD8->plats[0] == p) {
                         break;
                     }
                 }
@@ -1054,55 +1054,55 @@ s32 func_8018FF50(Condition *c) {
             case 11:
                 if (c->unk0A != 0) {
                     for (i = 0; i < D_801F0198; i++) {
-                        if (D_802996E8[i].actor.unkD8->unk178[0] == p &&
-                                D_802996E8[i].actor.unkD8->unk178[1] != p) {
+                        if (D_802996E8[i].actor.unkD8->plats[0] == p &&
+                                D_802996E8[i].actor.unkD8->plats[1] != p) {
                             return 1;
                         }
                     }
                     return 0;
                 }
                 for (i = 0; i < D_801F0198; i++) {
-                    if (D_802996E8[i].actor.unkD8->unk178[1] == p && D_802996E8[i].actor.unkD8->unk178[0] !=
+                    if (D_802996E8[i].actor.unkD8->plats[1] == p && D_802996E8[i].actor.unkD8->plats[0] !=
                             p) {
                         return 1;
                     }
                 }
                 return 0;
             case 12:
-                if ((D_802902D8.unkD8->unk178[2] == p && c->unk0A != 0) ||
-                    (D_802902D8.unkD8->unk178[2] != p && c->unk0A == 0)) {
+                if ((D_802902D8.unkD8->plats[2] == p && c->unk0A != 0) ||
+                    (D_802902D8.unkD8->plats[2] != p && c->unk0A == 0)) {
                     return 1;
                 }
                 return 0;
             case 13:
-                if ((c->unk0A != 0 && D_802902D8.unkD8->unk178[2] == p && D_802902D8.unkD8->unk178[3] != p) ||
-                    (c->unk0A == 0 && D_802902D8.unkD8->unk178[3] == p && D_802902D8.unkD8->unk178[2] != p)) {
+                if ((c->unk0A != 0 && D_802902D8.unkD8->plats[2] == p && D_802902D8.unkD8->plats[3] != p) ||
+                    (c->unk0A == 0 && D_802902D8.unkD8->plats[3] == p && D_802902D8.unkD8->plats[2] != p)) {
                     return 1;
                 }
                 return 0;
             case 14:
-                if ((D_8029F978.unkD8->unk178[2] == p && c->unk0A != 0) ||
-                    (D_8029F978.unkD8->unk178[2] != p && c->unk0A == 0)) {
+                if ((D_8029F978.unkD8->plats[2] == p && c->unk0A != 0) ||
+                    (D_8029F978.unkD8->plats[2] != p && c->unk0A == 0)) {
                     return 1;
                 }
                 return 0;
             case 15:
-                if ((c->unk0A != 0 && D_8029F978.unkD8->unk178[2] == p && D_8029F978.unkD8->unk178[3] != p) ||
-                    (c->unk0A == 0 && D_8029F978.unkD8->unk178[3] == p && D_8029F978.unkD8->unk178[2] != p)) {
+                if ((c->unk0A != 0 && D_8029F978.unkD8->plats[2] == p && D_8029F978.unkD8->plats[3] != p) ||
+                    (c->unk0A == 0 && D_8029F978.unkD8->plats[3] == p && D_8029F978.unkD8->plats[2] != p)) {
                     return 1;
                 }
                 return 0;
             case 16:
                 if (c->unk0A != 0) {
                     for (i = 0; i < D_801F0198; i++) {
-                        if (D_802996E8[i].actor.unkD8->unk178[2] == p) {
+                        if (D_802996E8[i].actor.unkD8->plats[2] == p) {
                             return 1;
                         }
                     }
                     return 0;
                 }
                 for (i = 0; i < D_801F0198; i++) {
-                    if (D_802996E8[i].actor.unkD8->unk178[2] == p) {
+                    if (D_802996E8[i].actor.unkD8->plats[2] == p) {
                         break;
                     }
                 }
@@ -1113,15 +1113,15 @@ s32 func_8018FF50(Condition *c) {
             case 17:
                 if (c->unk0A != 0) {
                     for (i = 0; i < D_801F0198; i++) {
-                        if (D_802996E8[i].actor.unkD8->unk178[2] == p &&
-                                D_802996E8[i].actor.unkD8->unk178[3] != p) {
+                        if (D_802996E8[i].actor.unkD8->plats[2] == p &&
+                                D_802996E8[i].actor.unkD8->plats[3] != p) {
                             return 1;
                         }
                     }
                     return 0;
                 }
                 for (i = 0; i < D_801F0198; i++) {
-                    if (D_802996E8[i].actor.unkD8->unk178[3] == p && D_802996E8[i].actor.unkD8->unk178[2] !=
+                    if (D_802996E8[i].actor.unkD8->plats[3] == p && D_802996E8[i].actor.unkD8->plats[2] !=
                             p) {
                         return 1;
                     }

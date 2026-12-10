@@ -269,9 +269,9 @@ void actorAllocParts(Actor *actor, s32 flags) {
         sprintf(buf, "ActCol%d", gActColCount++);
         actor->unkD8 = jalloc(0x18C, 1, buf);
         actor->unkD8->unk18B = 1;
-        actor->unkD8->unk058[0].flags = 0x20;
+        actor->unkD8->spheres[0].flags = 0x20;
         for (i = 0; i < 4; i++) {
-            actor->unkD8->unk000[i] = 0;
+            actor->unkD8->planes[i] = 0;
             actor->unkD8->unk044[i] = 0;
         }
     }
@@ -283,9 +283,9 @@ void actorAllocParts(Actor *actor, s32 flags) {
     }
     if (flags & 8) {
         actor->unkCC = jalloc(0x58, 1, "Act_Shad");
-        actor->unkCC->unk10 = gShadQuad;
-        actor->unkCC->unk0C = actor->unkCC->unk0D = 0xFF;
-        actor->unkCC->unk0E = 0xA;
+        actor->unkCC->quad = gShadQuad;
+        actor->unkCC->alpha = actor->unkCC->alphaTo = 0xFF;
+        actor->unkCC->alphaStep = 0xA;
     }
     if (flags & 0x10) {
         actor->unkD4 = jalloc(0x34, 1, "Act_Stats");
@@ -682,7 +682,7 @@ void drawScene(void) {
         }
     }
     for (i = 0; i < 120; i++) {
-        if (gPcls[i].unkE4 != 0 && gPcls[i].act.unkC8 != 0) {
+        if (gPcls[i].inUse != 0 && gPcls[i].act.unkC8 != 0) {
             lightsEmit(&gPcls[i].act);
             actorDraw(&gPcls[i].act);
         }
@@ -836,8 +836,8 @@ void actorDraw(Actor *a) {
         gMdlScale[0].unk00 = gMdlScale[0].unk04 = gMdlScale[0].unk08 = 1.0f;
         gMdlDepth = 0;
         val = 0.0f;
-        if (a->unkDC != NULL && a->unkDC->unk48 != 0) {
-            val = a->unkDC->unk4C;
+        if (a->unkDC != NULL && a->unkDC->segs != 0) {
+            val = a->unkDC->frame;
         }
     }
     gDrawActor = a;
@@ -1067,13 +1067,13 @@ void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
             }
             quatSlerp(&m->rot[i1], &m->rot[i0], frac, &q);
             quatToMtx(&q, m0);
-            if (m->unk3C != NULL && m->unk3C->unk21 != 0) {
-                quatMul(&func_8017DBA0(m->unk3C->unk21)->act.unk9C, &gDrawActor->unk9C, &q);
+            if (m->hit != NULL && m->hit->unk21 != 0) {
+                quatMul(&func_8017DBA0(m->hit->unk21)->act.unk9C, &gDrawActor->unk9C, &q);
             }
         } else {
             quatToMtx((Quat *)m->rot, m0);
-            if (m->unk3C != NULL && m->unk3C->unk21 != 0) {
-                quatMul(&func_8017DBA0(m->unk3C->unk21)->act.unk9C, &gDrawActor->unk9C, (Quat *)m->rot);
+            if (m->hit != NULL && m->hit->unk21 != 0) {
+                quatMul(&func_8017DBA0(m->hit->unk21)->act.unk9C, &gDrawActor->unk9C, (Quat *)m->rot);
             }
         }
 
@@ -1107,11 +1107,11 @@ void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
                 D_801EC7E3 = 1;
                 gDrawStateDirty = 1;
             }
-            if (m->unk18 == NULL) {
+            if (m->dl == NULL) {
                 D_801EC7E3 = 1;
             }
             frac = (f32)gDrawActorAlpha / 100.0f;
-            frac = frac * (f32)m->unk0D;
+            frac = frac * (f32)m->alpha;
             if (255.0f < frac) {
                 frac = 255.0f;
             }
@@ -1132,7 +1132,7 @@ void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
     } else {
         Gfx *g = gDisplayListHead++;
         g->w0 = 0xFA000000;
-        g->w1 = m->unk0D | 0xFFFFFF00;
+        g->w1 = m->alpha | 0xFFFFFF00;
     }
 
     if (D_801EC87C == 1 || gDrawUseStatMtx == 0) {
@@ -1157,11 +1157,11 @@ void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
         gMtxLoadDepth++;
     }
 
-    if (m->unk18 != NULL) {
+    if (m->dl != NULL) {
         Gfx *g = gDisplayListHead++;
         g->w0 = 0x06000000;
-        g->w1 = (u32)m->unk18;
-    } else if (m->unk14->count != 0) {
+        g->w1 = (u32)m->dl;
+    } else if (m->mesh->count != 0) {
         if (m->flags.h.h32 & 1) {
             if ((m->flags.h.h32 & 8) == 0) {
                 Gfx *g = gDisplayListHead++;
@@ -1193,7 +1193,7 @@ void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
             if (part != NULL) {
                 part->unk18 = (s32)((f32)m->sub[k].unk0E * gDrawScale.unk00 * sx);
                 m->sub[k].unk04->unk1A = (s32)((f32)m->sub[k].unk10 * gDrawScale.unk04 * sy);
-                sa = m->unk0D * gDrawActor->unk26 / 100;
+                sa = m->alpha * gDrawActor->unk26 / 100;
                 m->sub[k].unk04->unk20 = (sa < 0x100) ? sa : 0xFF;
                 if (sa >= 0xFF) {
                     m->sub[k].unk04->unk21 = m->sub[k].unk04->unk21 & 0xFE;
@@ -1207,12 +1207,12 @@ void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
         }
     }
 
-    if (m->unk3C != NULL) {
+    if (m->hit != NULL) {
         guMtxXFMF(D_80284D74.m, 0.0f, 0.0f, 0.0f, &pos.x, &pos.y, &pos.z);
-        m->unk3C->unk0C = m->unk3C->unk00;
-        m->unk3C->unk00 = pos;
-        if (m->unk3C->unk20 != 0) {
-            plat = func_8017DBA0(m->unk3C->unk20);
+        m->hit->unk0C = m->hit->unk00;
+        m->hit->unk00 = pos;
+        if (m->hit->unk20 != 0) {
+            plat = func_8017DBA0(m->hit->unk20);
             plat->act.unk34 = pos;
         }
     }
@@ -1225,17 +1225,17 @@ void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
     gMtxLoadDepth--;
     if (D_801EC87C == 1 || gDrawUseStatMtx == 0) {
         mtxStackPop();
-        if (m->unk34 != NULL) {
+        if (m->child != NULL) {
             gMdlDepth++;
             gMdlScale[gMdlDepth].unk00 = sx;
             gMdlScale[gMdlDepth].unk04 = sy;
             gMdlScale[gMdlDepth].unk08 = sz;
-            mdlDrawNode(m->unk34, t, c, d);
+            mdlDrawNode(m->child, t, c, d);
             gMdlDepth--;
         }
         mtxStackPop();
-        if (m->unk38 != NULL) {
-            mdlDrawNode(m->unk38, t, c, d);
+        if (m->next != NULL) {
+            mdlDrawNode(m->next, t, c, d);
         }
     }
 }
@@ -1271,15 +1271,15 @@ void meshScrollUv(Actor *a, f32 sx, f32 sz) {
     u16 e;
 
     mdl = a->unkC8->unk0C;
-    w = mdl->unk14->unk10;
+    w = mdl->mesh->unk10;
     if (w == NULL) {
         return;
     }
     wv = w;
-    for (i = 0; i < mdl->unk14->count; i++) {
-        p[0] = &mdl->unk14->verts[mdl->unk14->tris[i].v[0]];
-        p[1] = &mdl->unk14->verts[mdl->unk14->tris[i].v[1]];
-        p[2] = &mdl->unk14->verts[mdl->unk14->tris[i].v[2]];
+    for (i = 0; i < mdl->mesh->count; i++) {
+        p[0] = &mdl->mesh->verts[mdl->mesh->tris[i].v[0]];
+        p[1] = &mdl->mesh->verts[mdl->mesh->tris[i].v[1]];
+        p[2] = &mdl->mesh->verts[mdl->mesh->tris[i].v[2]];
         e0 = abs(wv[0].u - wv[1].u);
         e = abs(wv[0].u - wv[2].u);
         if (e > e0) {
@@ -1368,12 +1368,12 @@ void meshWaveUv(MdlNode *m) {
     s32 d;
     Vec3f *v;
 
-    wave = m->unk14->unk10;
-    base = m->unk14->unk14;
+    wave = m->mesh->unk10;
+    base = m->mesh->unk14;
     if (D_801EC8F0 == 0) {
-        for (i = 0; i < m->unk14->count; i++) {
+        for (i = 0; i < m->mesh->count; i++) {
             for (j = 0; j < 3; j++) {
-                v = &m->unk14->verts[m->unk14->tris[i].v[j]];
+                v = &m->mesh->verts[m->mesh->tris[i].v[j]];
                 d = (s32)(sineWave(20.0f, (f32)(s16)(v->x + v->y + v->z), D_802004E0) * 8.0f);
                 wave->u += d;
                 d = (s32)(sineWave(20.0f, (f32)((s16)(v->x + v->y + v->z) / 2), D_802004E0) * 8.0f);
@@ -1382,9 +1382,9 @@ void meshWaveUv(MdlNode *m) {
             }
         }
     } else {
-        for (i = 0; i < m->unk14->count; i++) {
+        for (i = 0; i < m->mesh->count; i++) {
             for (j = 0; j < 3; j++) {
-                v = &m->unk14->verts[m->unk14->tris[i].v[j]];
+                v = &m->mesh->verts[m->mesh->tris[i].v[j]];
                 wave->u = (u32)((f32)base->u + sineWave(20.0f, (v->x + v->z) / D_801EC8E8, D_802004E0) * 300.0f);
                 wave->v = (u32)((f32)base->v + sineWave(25.0f, (v->x + v->z) / D_801EC8EC + 37.699111848, D_802004E0) * 300.0f);
                 wave++;

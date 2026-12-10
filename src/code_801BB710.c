@@ -343,16 +343,16 @@ void func_801BB9AC(u8 id, u8 show) {
             objFind(&D_8029F978.unkC8, crcString(D_801F00A8[D_801F21A0]), D_801F00A8[D_801F21A0], 1);
             func_8015C580(D_8029F978.unkC8->unk0C);
             D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z =
-                D_8029F978.unkD8->unk058[0].unk18 * D_801EFDE8[D_801F21A0].x / D_801ED934[D_801F21A0].unk04;
-            D_8029F978.unkD8->unk058[0].unk1C = D_801ED934[D_801F21A0].unk04;
+                D_8029F978.unkD8->spheres[0].unk18 * D_801EFDE8[D_801F21A0].x / D_801ED934[D_801F21A0].unk04;
+            D_8029F978.unkD8->spheres[0].unk1C = D_801ED934[D_801F21A0].unk04;
             for (i = 0; i < 4; i++) {
                 D_8029F5D8[i].unk26 = 0;
             }
         } else {
             func_8015CA7C(D_8029F978.unkC8->unk0C, 1);
             objFind(&D_8029F978.unkC8, crcString("gball.ndo"), "gball.ndo", 1);
-            D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z = D_8029F978.unkD8->unk058[0].unk18 * 0.05 / 9.0;
-            D_8029F978.unkD8->unk058[0].unk1C = D_801ED934[D_8029F468.unk1F].unk04;
+            D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z = D_8029F978.unkD8->spheres[0].unk18 * 0.05 / 9.0;
+            D_8029F978.unkD8->spheres[0].unk1C = D_801ED934[D_8029F468.unk1F].unk04;
             for (i = 0; i < 4; i++) {
                 D_8029F5D8[i].unk26 = 100;
             }
@@ -368,9 +368,9 @@ void func_801BB9AC(u8 id, u8 show) {
     case 9:
         if (!(D_80297BEC & 0x80)) {
             if (on) {
-                D_8029F978.unkD8->unk058[0].unk1C = 20.0f;
+                D_8029F978.unkD8->spheres[0].unk1C = 20.0f;
             } else {
-                D_8029F978.unkD8->unk058[0].unk1C = D_801ED934[D_8029F468.unk1F].unk04;
+                D_8029F978.unkD8->spheres[0].unk1C = D_801ED934[D_8029F468.unk1F].unk04;
             }
         }
         break;

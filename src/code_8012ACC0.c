@@ -242,13 +242,13 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             actor = &D_802996E8[step->unk0A - 1].actor;
         }
         if (step->unk02 == 1) {
-            actor->unkDC->unk08 = 0;
+            actor->unkDC->loop = 0;
             animPlay(actor, step->unk0C.s.unk00, step->unk0C.s.unk02, 0, step->unk18);
             if (step->unk04 == 0) {
                 step->unk08 = 1;
             }
         } else if (step->unk04 == -1) {
-            if (actor->unkDC->unk04 != 0) {
+            if (actor->unkDC->ended != 0) {
                 step->unk08 = 1;
             }
         }
@@ -257,20 +257,20 @@ void func_8012B048(Seq *seq, SeqStep *step) {
         gCamera.unk1B4 = 0;
         switch (step->unk0A) {
         case -1:
-            D_801F95C0 = gCamera.unk100;
-            D_801F95C4 = gCamera.unk108;
-            gCamera.unk100 = &step->unk0C.v;
-            gCamera.unk108 = &D_801ED3C4;
+            D_801F95C0 = gCamera.follow;
+            D_801F95C4 = gCamera.lead;
+            gCamera.follow = &step->unk0C.v;
+            gCamera.lead = &D_801ED3C4;
             break;
         case 0:
-            gCamera.unk100 = &D_802902D8.unk34;
-            gCamera.unk108 = &D_802902D8.unk58;
+            gCamera.follow = &D_802902D8.unk34;
+            gCamera.lead = &D_802902D8.unk58;
             break;
         default:
-            gCamera.unk100 = &D_802996E8[step->unk0A - 1].actor.unk34;
-            gCamera.unk108 = &D_802996E8[step->unk0A - 1].actor.unk58;
+            gCamera.follow = &D_802996E8[step->unk0A - 1].actor.unk34;
+            gCamera.lead = &D_802996E8[step->unk0A - 1].actor.unk58;
             if (step->unk0C.f != 0.0f) {
-                gCamera.unk004.unk34 = *gCamera.unk100;
+                gCamera.lookAt.unk34 = *gCamera.follow;
             }
             break;
         }
@@ -329,9 +329,9 @@ void func_8012B048(Seq *seq, SeqStep *step) {
         case -5:
             D_802996E8[(s32)step->unk0C.f - 1].actor.unk28 &= ~0x11;
             D_8028FBD8.unk3C0.unk2C = &D_802996E8[(s32)step->unk0C.f - 1].actor;
-            D_802996E8[(s32)step->unk0C.f - 1].actor.unkDC->unk4C = 184.0f;
-            D_802996E8[(s32)step->unk0C.f - 1].actor.unkDC->unk0C = 0.0f;
-            D_802996E8[(s32)step->unk0C.f - 1].actor.unkDC->unk02 = 5;
+            D_802996E8[(s32)step->unk0C.f - 1].actor.unkDC->frame = 184.0f;
+            D_802996E8[(s32)step->unk0C.f - 1].actor.unkDC->speed = 0.0f;
+            D_802996E8[(s32)step->unk0C.f - 1].actor.unkDC->seg = 5;
             pos = &D_8028FBD8.unk3C0.unk34;
             break;
         case -4:
@@ -343,9 +343,9 @@ void func_8012B048(Seq *seq, SeqStep *step) {
         case -2:
             gCamera.unk1B4 = 0;
             if (step->unk02 == 1) {
-                D_801F9618 = *gCamera.unk100;
-                gCamera.unk108 = &D_801ED3C4;
-                gCamera.unk100 = &D_801F9618;
+                D_801F9618 = *gCamera.follow;
+                gCamera.lead = &D_801ED3C4;
+                gCamera.follow = &D_801F9618;
             }
             pos = &D_801F9618;
             break;
@@ -385,17 +385,17 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             vec3AccScaled(pos, &d, step->unk18 / dist);
         }
         if (step->unk0A == -2) {
-            vecXZCopy(&gCamera.unk004.unk34, &D_801F9618);
-            gCamera.unk004.unk34.y = gCamera.unk0EC = gCamera.unk100->y + gCamera.unk0E8;
+            vecXZCopy(&gCamera.lookAt.unk34, &D_801F9618);
+            gCamera.lookAt.unk34.y = gCamera.unk0EC = gCamera.follow->y + gCamera.unk0E8;
             if (gGameState[0].level == 0x28) {
-                gCamera.unk004.unk34 = D_801F9618;
+                gCamera.lookAt.unk34 = D_801F9618;
             }
         }
         camFaceLookAt();
         if (step->unk0A > 0) {
             actor = &D_802996E8[step->unk0A - 1].actor;
             if (actor->unk28 & 0x100) {
-                actor->unkCC->unk00 = func_8015B524(&actor->unk34, &actor->unkCC->unk04, &plat, actor->unkD8);
+                actor->unkCC->groundDist = func_8015B524(&actor->unk34, &actor->unkCC->ground, &plat, actor->unkD8);
             }
         }
         break;
@@ -408,9 +408,9 @@ void func_8012B048(Seq *seq, SeqStep *step) {
         switch (step->unk0A) {
         case -2:
             if (step->unk02 == 1) {
-                D_801F9618 = *gCamera.unk100;
-                gCamera.unk108 = &D_801ED3C4;
-                gCamera.unk100 = &D_801F9618;
+                D_801F9618 = *gCamera.follow;
+                gCamera.lead = &D_801ED3C4;
+                gCamera.follow = &D_801F9618;
             }
             pos = &D_801F9618;
             break;
@@ -428,15 +428,15 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             D_802996E8[step->unk0A - 1].actor.unk2C = actor;
             break;
         }
-        VCOPY(pos, &actor->unkD8->unk058[step->unk0C.s.unk02].unk00);
+        VCOPY(pos, &actor->unkD8->spheres[step->unk0C.s.unk02].unk00);
         break;
     }
     if (step->unk02 == step->unk04 || (step->unk04 < -1 && seq->unk10[-step->unk04]->unk08 != 0)) {
         step->unk08 = 1;
         if (step->unk00 == 1) {
             if (step->unk0A == -1) {
-                gCamera.unk100 = D_801F95C0;
-                gCamera.unk108 = D_801F95C4;
+                gCamera.follow = D_801F95C0;
+                gCamera.lead = D_801F95C4;
             }
             gCamera.unk1B4 = 1;
         } else if (step->unk00 == 2 && step->unk0A == -1) {
@@ -490,14 +490,14 @@ void func_8012BD44(void) {
             pclBurst(&D_8029F978.unk34, 8, 0x15);
         } else if (D_802902D8.unkD4->unk04 == 0x14 && D_8028FBD8.unk12 == 10) {
             func_8018C700(-1, -1);
-            D_8029F978.unkD8->unk058[0].unk1C = 15.0f;
+            D_8029F978.unkD8->spheres[0].unk1C = 15.0f;
         }
     }
     if (D_802004E0 == 199) {
         vecXZCopy(&D_802902D8.unk34, &gCamEye.unk34);
     } else if (D_802004E0 == 100) {
         func_8018C700(7, -1);
-        D_8029F978.unkD8->unk058[0].unk1C = 15.0f;
+        D_8029F978.unkD8->spheres[0].unk1C = 15.0f;
     }
 }
 
@@ -527,11 +527,11 @@ void func_8012BEE0(void) {
 }
 
 void func_8012C124(void) {
-    gCamera.unk100 = &D_802996E8[0].actor.unk34;
-    if (D_802996E8[0].actor.unkCC->unk00 < 20.0f && D_802996E8[0].actor.unkCC->unk00 != -1.0f) {
+    gCamera.follow = &D_802996E8[0].actor.unk34;
+    if (D_802996E8[0].actor.unkCC->groundDist < 20.0f && D_802996E8[0].actor.unkCC->groundDist != -1.0f) {
         D_802996E8[0].actor.unk58.y += 0.75;
     }
-    if (D_802996E8[0].actor.unkCC->unk00 > 40.0f) {
+    if (D_802996E8[0].actor.unkCC->groundDist > 40.0f) {
         D_802996E8[0].actor.unk58.y -= 0.2;
     }
     if (D_801EC749 != 0) {

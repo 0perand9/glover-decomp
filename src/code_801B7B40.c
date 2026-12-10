@@ -882,7 +882,7 @@ void func_801B9974(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags)
     if (D_801EC7F0 == 2) {
         return;
     }
-    d = vec3Dist(gCamera.unk100, pos);
+    d = vec3Dist(gCamera.follow, pos);
     if (!(d < near) && gGameState[0].level != 0x26) {
         return;
     }
@@ -934,10 +934,10 @@ void func_801B9C44(void) {
             if (D_802AA708.unk10 & 8) {
                 if (D_802AA708.unk00 & 1) {
                     gCamEye.unk34.y += amp / (D_801F2110 * 2.0f);
-                    gCamera.unk004.unk34.y += amp / (D_801F2110 * 2.0f);
+                    gCamera.lookAt.unk34.y += amp / (D_801F2110 * 2.0f);
                 } else {
                     gCamEye.unk34.y -= amp / (D_801F2110 * 2.0f);
-                    gCamera.unk004.unk34.y -= amp / (D_801F2110 * 2.0f);
+                    gCamera.lookAt.unk34.y -= amp / (D_801F2110 * 2.0f);
                 }
             } else {
                 if (randInt(10) < 5) {
@@ -946,9 +946,9 @@ void func_801B9C44(void) {
                     (&gCamEye.unk58.x)[randInt(3)] -= amp / (D_801F2110 * 2.0f);
                 }
                 if (randInt(10) < 5) {
-                    (&gCamera.unk004.unk34.x)[randInt(3)] += amp / (D_801F2110 * 4.0f);
+                    (&gCamera.lookAt.unk34.x)[randInt(3)] += amp / (D_801F2110 * 4.0f);
                 } else {
-                    (&gCamera.unk004.unk34.x)[randInt(3)] -= amp / (D_801F2110 * 4.0f);
+                    (&gCamera.lookAt.unk34.x)[randInt(3)] -= amp / (D_801F2110 * 4.0f);
                 }
             }
         }
@@ -1416,12 +1416,12 @@ void func_801BB5C4(Vec3f *pos, Vec3f *vel, f32 scale) {
     if (p != NULL) {
         u8 i = randInt(5);
 
-        p->unkE8.unk1D = D_801F20F4[i][0];
-        p->unkE8.unk1E = D_801F20F4[i][1];
-        p->unkE8.unk1F = D_801F20F4[i][2];
-        p->unkE8.unk1A = 0;
-        p->unkE8.unk18 = 0;
-        p->unkE8.unk24.desc.unk08 = p->unkE8.unk24.desc.unk08 * scale;
-        p->unkE8.unk24.desc.unk0A = p->unkE8.unk24.desc.unk0A * scale;
+        p->spr.unk1D = D_801F20F4[i][0];
+        p->spr.unk1E = D_801F20F4[i][1];
+        p->spr.unk1F = D_801F20F4[i][2];
+        p->spr.unk1A = 0;
+        p->spr.unk18 = 0;
+        p->spr.unk24.desc.unk08 = p->spr.unk24.desc.unk08 * scale;
+        p->spr.unk24.desc.unk0A = p->spr.unk24.desc.unk0A * scale;
     }
 }

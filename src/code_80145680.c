@@ -311,15 +311,15 @@ void textLoadFonts(void) {
 
     n = strlen(D_801EC908);
     for (i = 0; i < n; i++) {
-        D_801ECAA4[i].buf = (void *)(D_801EC994[i] + D_801EC900->unk1C);
+        D_801ECAA4[i].buf = (void *)(D_801EC994[i] + D_801EC900->pixels);
     }
-    D_801ED324.unk08 = D_801EC900->unk1C;
+    D_801ED324.unk08 = D_801EC900->pixels;
 
     n = strlen(D_801EC940);
     for (i = 0; i < n; i++) {
-        D_801ECE04[i].buf = (void *)(D_801ECA00[i] + D_802846F0->unk1C);
+        D_801ECE04[i].buf = (void *)(D_801ECA00[i] + D_802846F0->pixels);
     }
-    D_801ED338.unk08 = D_802846F0->unk1C;
+    D_801ED338.unk08 = D_802846F0->pixels;
 
     D_802846F4 = &D_801ED324;
 }
@@ -659,7 +659,7 @@ void textEmit(Gfx **gfxp, u8 *text, FontInfo *info) {
 
     gfx = *gfxp;
     ctx = &D_801ED34C;
-    ctx->LUT = (void *)info->unkC->unk20;
+    ctx->LUT = (void *)info->unkC->palette;
     ctx->width = D_801ED39C * 8 + 8;
     ctx->height = D_801ED3A0 * 16 + 8;
     textLayout(ctx, text, info, D_801ED39C, D_801ED3A0);
