@@ -17,6 +17,7 @@
  */
 #include "common.h"
 #include "types.h"
+#include "PR/os_system.h"
 #include "actor.h"
 #include "anim.h"
 #include "ball.h"
@@ -502,7 +503,7 @@ void setFlythru(void) {
         D_801ED62C = textPrint(0xA0, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, gMsgPressStart[gGameState[0].language], TEXT_ALIGN_CENTER);
     } else {
         D_801ED62C = textPrint(0xA0, 0x96, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, gMsgNoController[0], TEXT_ALIGN_CENTER);
-        if (D_80000300 == 0) {
+        if (D_80000300 == OS_TV_PAL) {
             D_801ED630 = textPrint(0xA0, 0xB4, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, gMsgNoController[1], TEXT_ALIGN_CENTER);
             D_801ED634 = textPrint(0xA0, 0xD2, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, gMsgNoController[2], TEXT_ALIGN_CENTER);
         }
