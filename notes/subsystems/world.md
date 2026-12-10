@@ -139,9 +139,14 @@ enemies, vents/buzzers, winds, garib release and pickups.
   shared VentNode/BuzzerNode; the local names hold the ROM's words and a
   rename would rewrite the allocation strings (rename.py substitutes inside
   string literals), so the shared types got `...Node`. Replacing the local
-  views with the shared types is a type change, not a rename. Likewise the
-  local `Water` is render's water body type (WaterBody on render's branch),
-  and `Unk12` is enemies' NmeType.
+  views with the shared types is a type change, not a rename. `Unk12` there
+  is enemies' NmeType.
+- After the merge of main: the loader's local `Water` (same layout) was
+  replaced by render's shared water record, objcheck identical, and that
+  record took the ROM's tag `Water` (render.tsv's NodeJ row and its member
+  rows now say Water, so the chain does not leave a row matching nothing).
+  The local `Cameo` view was replaced by flow's `Seq` (the store into it is
+  `insts[count] = (CameoInst *)inst`, objcheck identical).
 - `Blur` (0x580, the loader's) and `BlurTrail` (0x578) are not reconciled.
 - OWNERS.md lists PlatPath, PlatDest, PlatStr, PlatMvSpn, PlatConf, PlatPush,
   PlatCat, Stop and CamAction as "core, unused in game code" (owners.py sees
