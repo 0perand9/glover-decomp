@@ -946,7 +946,7 @@
 ".rodata": "1 2 a2c 16 9127de2ed6759ee4",
 ".text": "1 6 623c 16 6ab1070ce4208d6c"
 },
-"symbols": "53 aafb1561218af8c5"
+"symbols": "36 355196796c4c8e13"
 },
 "build/src/game/nmeai.c.o": {
 "functions": {

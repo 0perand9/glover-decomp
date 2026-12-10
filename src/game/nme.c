@@ -123,19 +123,19 @@ extern s32  sprintf(void *buf, void *fmt, ...);
  * gcc 2.7's movsf stores a CONST_DOUBLE 0.0 to memory as `sw $0`, so the bytes
  * are the same either way here.  arg2 and arg3 are u8: see func_80193988. */
 extern void pclRingScaled(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
-void nmeUpdateFrogged(Nme *o);
+static void nmeUpdateFrogged(Nme *o);
 extern s32  crcString(u8 *name);
 extern void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
 extern f32  D_801EEB58;
 void nmeChangeType(Nme *o, s32 idx);
-f32 nmeHitTop(Nme *o);
+static f32 nmeHitTop(Nme *o);
 extern f32  findFloor(Vec3f *pos, void **arg1, void **arg2, ActCol *col);
 
 extern void scoreAdd(s32 arg0);
 extern void garibGpAdd(GaribGp *g);
-void nmeUpdate(s32 idx);
+static void nmeUpdate(s32 idx);
 extern void actorUpdate(Nme *o);
-void nmeShrinkRibbons(Nme *o);
+static void nmeShrinkRibbons(Nme *o);
 /* The 25 words behind gPlayer (src/game/game.c zeroes exactly
  * that). */
 extern void nmeAddEffectTime(Nme *o, s32 arg1, s32 arg2);
@@ -152,7 +152,7 @@ extern WidgetDesc D_801F02C0;
 
 /* Defined below; declared here because the inline body it wraps recurses
  * through it. */
-void nmeFreeMdlNode(MdlNode *n);
+static void nmeFreeMdlNode(MdlNode *n);
 
 /* The head of this object's .rodata run (rcsid run 41, ROM 0xAA50..0xB480):
  * the unreferenced "$Revision:" pair every source file in this ROM emits,
@@ -177,14 +177,14 @@ GaribGp *gNmeGaribGroup = NULL;
  * because that is all the ROM shows: each is read on its own, absolutely,
  * once per block, and nothing else in .text references any of them.  They look like
  * one record; no instruction relates two of them. */
-u8  gNmeRibbonR = 0xC8;
-u8  gNmeRibbonG = 0xC8;
-u8  gNmeRibbonB = 0xC8;
-u8  D_801EFDD7 = 8;
-u8  D_801EFDD8 = 1;
-u8  gNmeRibbonSpread = 60;
-f32 D_801EFDDC = 4.0f;
-f32 D_801EFDE0 = 0.7f;
+static u8  gNmeRibbonR = 0xC8;
+static u8  gNmeRibbonG = 0xC8;
+static u8  gNmeRibbonB = 0xC8;
+static u8  D_801EFDD7 = 8;
+static u8  D_801EFDD8 = 1;
+static u8  gNmeRibbonSpread = 60;
+static f32 D_801EFDDC = 4.0f;
+static f32 D_801EFDE0 = 0.7f;
 /* Twelve bytes per enemy type, from 0x801EFDE4: the flags its unk198 starts
  * with (nmeLoadType reads the word at 0x801EFDE4 off type*12: the
  * `lui $at` / `lw $v0,%lo(gNmeTypes)($at)` pairs at 0x80191B3C and
@@ -294,16 +294,16 @@ u8 *gNmeModelNames[59] = {
 };
 /* UNREFERENCED: no instruction reads it, but its value is the address of
  * the enemy array, &gNmes[0] (it was a raw word in the old blob). */
-Nme *D_801F0194 = gNmes;
+static Nme *D_801F0194 = gNmes;
 /* The next free slot of gNmes (nmeCreate's post-increment); eleven
  * files read it. include/nme.h declares it. */
 s32 gNmeCount = 0;
 /* UNKNOWN. Four bytes nothing in the ROM references, 0A 00 00 00. Defined
  * as bytes because gNmeSpinPeriod's address depends on them; the type is not
  * known. */
-u8 D_801F019C[4] = { 0x0A, 0x00, 0x00, 0x00 };
+static u8 D_801F019C[4] = { 0x0A, 0x00, 0x00, 0x00 };
 /* The period nmeSpinParticles hands sineWave (its bob). */
-f32 gNmeSpinPeriod = 2.0f;
+static f32 gNmeSpinPeriod = 2.0f;
 
 /* The deep-copy counterpart of nmeFreeMdlNode below, and it uses the same
  * "pp = &dst->unk2C; pp += i;" two-assignment idiom for the same reason -- see
@@ -442,7 +442,7 @@ static __inline void releaseMeshNode(MdlNode *n) {
     jfree(&p);
 }
 
-void nmeFreeMdlNode(MdlNode *n) {
+static void nmeFreeMdlNode(MdlNode *n) {
     releaseMeshNode(n);
 }
 
@@ -1095,7 +1095,7 @@ void nmeLoadType(Nme *o, s32 type) {
  * The unk194 test is the enclosing `if` (an early return is 153), and
  * `hit = 1; break;` is written once behind both arms (131..150 otherwise).
  * The pooled doubles are pi/2 and pi to ten figures. */
-s32 nmeCheckBlocked(Nme *o) {
+static s32 nmeCheckBlocked(Nme *o) {
     Vec3f v;
     void *sp20;
     void *sp24;
@@ -2113,7 +2113,7 @@ void nmeUpdateAll(void) {
  * The three float tests at the end are three nested `if`s: joined with &&
  * the first two are folded into one flag computation (345/348).  The
  * integer tests ahead of them compile the same joined or nested. */
-void nmeUpdate(s32 idx) {
+static void nmeUpdate(s32 idx) {
     s32 i;
     Vec3f v;
     f32 d;
@@ -2224,7 +2224,7 @@ void nmeUpdate(s32 idx) {
  *    of the chain the ROM does not say; both are byte-identical.
  *  - The two identical "grow" tails are cross-jumped; they are written out
  *    in both arms. */
-void nmeUpdateFrogged(Nme *o) {
+static void nmeUpdateFrogged(Nme *o) {
     s32 flags;
 
     nmeUpdateNmefrog(o);
@@ -2528,7 +2528,7 @@ void nmeReleaseGlover(void) {
  * There is NO redundant "count > 0" guard here, unlike nmeFreeMdlNode above:
  * the ROM has a single `blez`, which is the for's own guard on a u8 promoted
  * to int.  Adding the guard costs an extra `beqz` (measured). */
-f32 nmeHitTop(Nme *o) {
+static f32 nmeHitTop(Nme *o) {
     f32 best;
     f32 v;
     f32 w;
@@ -2648,7 +2648,7 @@ void nmeHit(Nme *o) {
  * frame) would not be.  1.0f and 1.5 stay in $f22 and $f20 across the calls
  * without being variables; -fcse-skip-blocks carries them over the clamps'
  * one-instruction arms. */
-void nmeShrinkRibbons(Nme *o) {
+static void nmeShrinkRibbons(Nme *o) {
     Vec3f p[6];
     s32 i;
     s32 r;
