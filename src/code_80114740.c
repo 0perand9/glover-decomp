@@ -419,34 +419,34 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1) {
     gRecordsArrows[1].a -= (gRecordsArrows[1].a - D_801F6CC0) / 6;
     gRecordsArrows[0].a -= (gRecordsArrows[0].a - D_801F6CC4) / 6;
     fgSwingArrive(2);
-    gFgObjs[0]->unk34.x = 0.0f;
-    gFgObjs[1]->unk34.x = 0.0f;
-    gFgObjs[0]->unk34.y = -48.0f;
-    gFgObjs[1]->unk34.y = -48.0f;
-    gFgObjs[0]->unk78.y = 0.0f;
-    gFgObjs[1]->unk78.y = 0.0f;
-    gFgObjs[0]->unk78.x = 0.0f;
-    gFgObjs[1]->unk78.x = 0.0f;
-    gFgObjs[0]->unk78.z = sinf(gMenuTimer / 7.0f) * 0.05 + 3.14;
-    gFgObjs[1]->unk78.z = sinf(gMenuTimer / 7.0f) * 0.05 + 3.14;
-    gFgObjs[0]->unk26 = (gFgSwingStage[4] < 2)
+    gFgObjs[0]->pos.x = 0.0f;
+    gFgObjs[1]->pos.x = 0.0f;
+    gFgObjs[0]->pos.y = -48.0f;
+    gFgObjs[1]->pos.y = -48.0f;
+    gFgObjs[0]->rot.y = 0.0f;
+    gFgObjs[1]->rot.y = 0.0f;
+    gFgObjs[0]->rot.x = 0.0f;
+    gFgObjs[1]->rot.x = 0.0f;
+    gFgObjs[0]->rot.z = sinf(gMenuTimer / 7.0f) * 0.05 + 3.14;
+    gFgObjs[1]->rot.z = sinf(gMenuTimer / 7.0f) * 0.05 + 3.14;
+    gFgObjs[0]->alpha = (gFgSwingStage[4] < 2)
         ? (((111.0f - gFgSwingAmp[0]) * 255.0f / 110.0f > 255.0f)
             ? 0xFF
             : (((110.0f - gFgSwingAmp[0]) * 255.0f / 110.0f < 0) ? 0 : (110.0f - gFgSwingAmp[0]) * 255.0f / 110.0f))
         : 0xFF;
-    gFgObjs[1]->unk26 = (gFgSwingStage[4] < 2)
+    gFgObjs[1]->alpha = (gFgSwingStage[4] < 2)
         ? (((111.0f - gFgSwingAmp[0]) * 255.0f / 110.0f > 255.0f)
             ? 0x7F
             : (((110.0f - gFgSwingAmp[0]) * 255.0f / 110.0f < 0) ? 0 : (110.0f - gFgSwingAmp[0]) * 255.0f / 110.0f / 2.0f))
         : 0x7F;
     for (i = 0; i < D_801EC860; i++) {
-        func_8015C350(&gFgObjs[i]->unk9C, &gFgObjs[i]->unk78.x);
+        eulerToQuat(&gFgObjs[i]->orient, &gFgObjs[i]->rot.x);
     }
     gRecordsBoxScale += (gRecordsBoxScaleTarget - gRecordsBoxScale) / 3.0f;
-    gFgObjs[0]->unkBC.y = gRecordsBoxScale * 3.5;
-    gFgObjs[0]->unkBC.x = gRecordsBoxScale * 1.6;
-    gFgObjs[1]->unkBC.y = gRecordsBoxScale * 3.5;
-    gFgObjs[1]->unkBC.x = gRecordsBoxScale * 1.6;
+    gFgObjs[0]->scale.y = gRecordsBoxScale * 3.5;
+    gFgObjs[0]->scale.x = gRecordsBoxScale * 1.6;
+    gFgObjs[1]->scale.y = gRecordsBoxScale * 3.5;
+    gFgObjs[1]->scale.x = gRecordsBoxScale * 1.6;
     if (gMenuReady != 0 && gRecordsConfirmReset == 0) {
         if (abs(gPads[D_80202218].stickX) > 20) {
             if (gPads[D_80202218].stickX > 0) {
@@ -514,7 +514,7 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1) {
         gRecordsStickDelay--;
     }
     for (i = 0; i < D_801EC860; i++) {
-        func_8015C350(&gFgObjs[i]->unk9C, &gFgObjs[i]->unk78.x);
+        eulerToQuat(&gFgObjs[i]->orient, &gFgObjs[i]->rot.x);
     }
     textSetFont(0);
     if (gRecordsPage == -1) {

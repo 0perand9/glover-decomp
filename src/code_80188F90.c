@@ -219,7 +219,7 @@ void lightsEmit(Actor *arg0) {
     if (gLightBufCount >= 100) {
         return;
     }
-    if (arg0->unk28 & 0x10000) {
+    if (arg0->flags & 0x10000) {
         { Gfx *g = gDisplayListHead; g->w0 = 0xBC000002; g->w1 = (gLights.list.count - gLights.list.unk5A + 1) * 32 - 0x80000000; gDisplayListHead = g + 1; }
         for (n = gLights.list.sentinel.next; n != &gLights.list.sentinel; n = n->next) {
             if (n->unk09 != 2) {
@@ -287,7 +287,7 @@ void lightsEmit(Actor *arg0) {
         }
     }
     { Gfx *g = gDisplayListHead; g->w0 = 0x03000010 | (((0x84 + num * 2) & 0xFF) << 16); g->w1 = (u32)&gLights; gDisplayListHead = g + 1; }
-    D_80297C30 = arg0->unk28;
+    D_80297C30 = arg0->flags;
 }
 
 /* Per-frame update over the whole registry: age each entry out, drop the ones
@@ -533,7 +533,7 @@ void ribbonQueue(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16
     s32 i;
 
     vec3Combine(&mid, pos, 0.5f, dir, 0.5f);
-    if (vec3DistSq(&mid, &gCamEye.unk34) > (f32)(D_801EC7DA * D_801EC7DA)) {
+    if (vec3DistSq(&mid, &gCamEye.pos) > (f32)(D_801EC7DA * D_801EC7DA)) {
         return;
     }
     for (i = 0; i < 50; i++) {
@@ -706,7 +706,7 @@ void ribbonDraw(Vec3f *pos, Vec3f *dir, u8 r, u8 g, u8 b, s16 n, s16 flags, f32 
         sp10.x = sp10.x * width;
         sp10.y = 0.0f;
         sp10.z = 0.0f;
-        vec3RotateY(&sp10, &sp10, gCamEye.unk78.y);
+        vec3RotateY(&sp10, &sp10, gCamEye.rot.y);
         p = &gRibbonPoints[i];
         sp10.x = sp10.x + p->x;
         sp10.y = sp10.y + p->y;

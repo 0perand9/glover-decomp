@@ -145,11 +145,11 @@ s32 difficultyInit(MenuInput *arg0, State *arg1) {
     fgObjCreate("newwave.ndo", x, -30.0f, 400.0f, 0.1f, x, 3.14f, 1.0f, 1.0f, 1.0f, 0xFF);
     actorAllocParts(gFgObjs[0], 4);
     animPlay(gFgObjs[0], 0, 1, 1, 1.0f);
-    gFgObjs[0]->unkC8->unk0C->flags.h.h32 |= 2;
+    gFgObjs[0]->model->root->flags.h.h32 |= 2;
     fgObjCreate("newwave.ndo", x, 25.0f, 400.0f, 0.1f, x, 3.14f, 1.0f, 1.0f, 1.0f, 0xFF);
     actorAllocParts(gFgObjs[1], 4);
     animPlay(gFgObjs[1], 0, 1, 1, 0.9f);
-    gFgObjs[1]->unkC8->unk0C->flags.h.h32 |= 2;
+    gFgObjs[1]->model->root->flags.h.h32 |= 2;
     gDifficultyChosen = 0;
     arg1->cur = 1;
     fgSwingInit(2);
@@ -235,12 +235,12 @@ s32 difficultyUpdate(MenuInput *arg0, State *arg1) {
     if (gMenuFadeDone != 0) {
         menuNavigate(arg0, arg1);
     }
-    gFgObjs[0]->unk78.x = gBannerSpin[1];
-    gFgObjs[0]->unk78.y = sinf(gMenuTimer * 0.2) * 0.1 + 3.14;
-    gFgObjs[0]->unk78.z = sinf(gMenuTimer * 0.15) * 0.1;
-    gFgObjs[1]->unk78.x = gBannerSpin[0];
-    gFgObjs[1]->unk78.y = sinf(gMenuTimer * 0.3) * 0.1 + 3.14;
-    gFgObjs[1]->unk78.z = sinf(gMenuTimer * 0.15) * 0.1;
+    gFgObjs[0]->rot.x = gBannerSpin[1];
+    gFgObjs[0]->rot.y = sinf(gMenuTimer * 0.2) * 0.1 + 3.14;
+    gFgObjs[0]->rot.z = sinf(gMenuTimer * 0.15) * 0.1;
+    gFgObjs[1]->rot.x = gBannerSpin[0];
+    gFgObjs[1]->rot.y = sinf(gMenuTimer * 0.3) * 0.1 + 3.14;
+    gFgObjs[1]->rot.z = sinf(gMenuTimer * 0.15) * 0.1;
     if (arg0->code == 0 || arg0->code == 1) {
         gBannerSpin[arg1->cur] = 6.28f;
     }
@@ -327,28 +327,28 @@ s32 nameScrUpdate(MenuInput *arg0, State *arg1) {
     }
     textSetFont(0);
     func_8012643C();
-    gFgObjs[0]->unk34.x = 0.0f;
-    gFgObjs[1]->unk34.x = 0.0f;
-    gFgObjs[0]->unk34.y = -38.0f;
-    gFgObjs[1]->unk34.y = -38.0f;
-    gFgObjs[0]->unk78.x = 0.0f;
-    gFgObjs[1]->unk78.x = 0.0f;
-    gFgObjs[0]->unk78.y = 0.0f;
-    gFgObjs[1]->unk78.y = 0.0f;
-    gFgObjs[0]->unk78.z = sinf(gMenuTimer / 7.0f) * 0.05 + 3.14;
-    gFgObjs[1]->unk78.z = sinf(gMenuTimer / 7.0f) * 0.05 + 3.14;
-    gFgObjs[0]->unk26 = (gFgSwingStage[4] < 2)
+    gFgObjs[0]->pos.x = 0.0f;
+    gFgObjs[1]->pos.x = 0.0f;
+    gFgObjs[0]->pos.y = -38.0f;
+    gFgObjs[1]->pos.y = -38.0f;
+    gFgObjs[0]->rot.x = 0.0f;
+    gFgObjs[1]->rot.x = 0.0f;
+    gFgObjs[0]->rot.y = 0.0f;
+    gFgObjs[1]->rot.y = 0.0f;
+    gFgObjs[0]->rot.z = sinf(gMenuTimer / 7.0f) * 0.05 + 3.14;
+    gFgObjs[1]->rot.z = sinf(gMenuTimer / 7.0f) * 0.05 + 3.14;
+    gFgObjs[0]->alpha = (gFgSwingStage[4] < 2)
         ? (((111.0f - gFgSwingAmp[0]) * 255.0f / 110.0f > 255.0f)
             ? 0xFF
             : (((110.0f - gFgSwingAmp[0]) * 255.0f / 110.0f < 0) ? 0 : (110.0f - gFgSwingAmp[0]) * 255.0f / 110.0f))
         : 0xFF;
-    gFgObjs[1]->unk26 = (gFgSwingStage[4] < 2)
+    gFgObjs[1]->alpha = (gFgSwingStage[4] < 2)
         ? (((111.0f - gFgSwingAmp[0]) * 255.0f / 110.0f > 255.0f)
             ? 0x7F
             : (((110.0f - gFgSwingAmp[0]) * 255.0f / 110.0f < 0) ? 0 : (110.0f - gFgSwingAmp[0]) * 255.0f / 110.0f / 2.0f))
         : 0x7F;
     for (k = 0; k < D_801EC860; k++) {
-        func_8015C350(&gFgObjs[k]->unk9C, &gFgObjs[k]->unk78.x);
+        eulerToQuat(&gFgObjs[k]->orient, &gFgObjs[k]->rot.x);
     }
     for (i = 0; i < gNameRows; i++) {
         for (j = 0; j < gNameCols; j++) {

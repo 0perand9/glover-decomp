@@ -78,7 +78,7 @@ SeqList D_801F9628;
 f32 sinf(f32 x);
 f32 cosf(f32 x);
 f32 sqrtf(f32 x);
-f32 func_8015B524(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol *col);
+f32 findFloor(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol *col);
 
 void func_8018C700(s16 arg0, s32 arg1);
 void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
@@ -242,13 +242,13 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             actor = &gNmes[step->unk0A - 1].actor;
         }
         if (step->unk02 == 1) {
-            actor->unkDC->loop = 0;
+            actor->anim->loop = 0;
             animPlay(actor, step->unk0C.s.unk00, step->unk0C.s.unk02, 0, step->unk18);
             if (step->unk04 == 0) {
                 step->unk08 = 1;
             }
         } else if (step->unk04 == -1) {
-            if (actor->unkDC->ended != 0) {
+            if (actor->anim->ended != 0) {
                 step->unk08 = 1;
             }
         }
@@ -263,26 +263,26 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             gCamera.lead = &D_801ED3C4;
             break;
         case 0:
-            gCamera.follow = &gPlayerActor.unk34;
-            gCamera.lead = &gPlayerActor.unk58;
+            gCamera.follow = &gPlayerActor.pos;
+            gCamera.lead = &gPlayerActor.vel;
             break;
         default:
-            gCamera.follow = &gNmes[step->unk0A - 1].actor.unk34;
-            gCamera.lead = &gNmes[step->unk0A - 1].actor.unk58;
+            gCamera.follow = &gNmes[step->unk0A - 1].actor.pos;
+            gCamera.lead = &gNmes[step->unk0A - 1].actor.vel;
             if (step->unk0C.f != 0.0f) {
-                gCamera.lookAt.unk34 = *gCamera.follow;
+                gCamera.lookAt.pos = *gCamera.follow;
             }
             break;
         }
         break;
     case 3:
         if (step->unk0A == -1) {
-            d.x = sinf(gCamEye.unk78.y - 1.570796327) * step->unk0C.f;
+            d.x = sinf(gCamEye.rot.y - 1.570796327) * step->unk0C.f;
             d.y = 0.0f;
-            d.z = cosf(gCamEye.unk78.y - 1.570796327) * step->unk0C.f;
-            gCamEye.unk58.x += d.x;
-            gCamEye.unk58.y += d.y;
-            gCamEye.unk58.z += d.z;
+            d.z = cosf(gCamEye.rot.y - 1.570796327) * step->unk0C.f;
+            gCamEye.vel.x += d.x;
+            gCamEye.vel.y += d.y;
+            gCamEye.vel.z += d.z;
         } else {
             if (step->unk0A == 0) {
                 actor = &gPlayerActor;
@@ -290,12 +290,12 @@ void func_8012B048(Seq *seq, SeqStep *step) {
                 actor = &gNmes[step->unk0A - 1].actor;
             }
             if (step->unk0C.f >= 0.0f) {
-                actor->unk84.y = step->unk0C.f;
+                actor->targetRot.y = step->unk0C.f;
             } else {
-                actor->unk84.x = -step->unk0C.f;
+                actor->targetRot.x = -step->unk0C.f;
             }
             if (step->unk04 == -1) {
-                if (actor->unk78.y == actor->unk84.y) {
+                if (actor->rot.y == actor->targetRot.y) {
                     step->unk08 = 1;
                 }
             }
@@ -307,7 +307,7 @@ void func_8012B048(Seq *seq, SeqStep *step) {
     case 2:
         switch (step->unk0A) {
         case -7:
-            pos = &gNmes[1].actor.unk34;
+            pos = &gNmes[1].actor.pos;
             pclSpawn(0xF, &step->unk0C.v, &D_801ED3C4, 0, 0);
             pclBurst(&step->unk0C.v, 5, 0x13);
             for (i = 0; i < 10; i++) {
@@ -316,9 +316,9 @@ void func_8012B048(Seq *seq, SeqStep *step) {
                 d.y = randInt(6) + 3;
                 p = pclSpawn(0x10, &step->unk0C.v, &d, 0, 0);
                 if (p != NULL) {
-                    p->act.unk24 = 5;
-                    p->act.unkD0->unk18 = 0.6f;
-                    p->act.unk70 = 0.6f;
+                    p->act.timer = 5;
+                    p->act.beh->damping = 0.6f;
+                    p->act.damping = 0.6f;
                 }
             }
             break;
@@ -327,17 +327,17 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             gGameState[0].unk58 = NULL;
             return;
         case -5:
-            gNmes[(s32)step->unk0C.f - 1].actor.unk28 &= ~0x11;
-            gPlayer.unk3C0.unk2C = &gNmes[(s32)step->unk0C.f - 1].actor;
-            gNmes[(s32)step->unk0C.f - 1].actor.unkDC->frame = 184.0f;
-            gNmes[(s32)step->unk0C.f - 1].actor.unkDC->speed = 0.0f;
-            gNmes[(s32)step->unk0C.f - 1].actor.unkDC->seg = 5;
-            pos = &gPlayer.unk3C0.unk34;
+            gNmes[(s32)step->unk0C.f - 1].actor.flags &= ~0x11;
+            gPlayer.unk3C0.owner = &gNmes[(s32)step->unk0C.f - 1].actor;
+            gNmes[(s32)step->unk0C.f - 1].actor.anim->frame = 184.0f;
+            gNmes[(s32)step->unk0C.f - 1].actor.anim->speed = 0.0f;
+            gNmes[(s32)step->unk0C.f - 1].actor.anim->seg = 5;
+            pos = &gPlayer.unk3C0.pos;
             break;
         case -4:
-            gNmes[(s32)step->unk0C.f - 1].actor.unk28 |= 0x11;
-            gPlayer.unk3C0.unk2C = &gPlayerActor;
-            pos = &gPlayer.unk3C0.unk34;
+            gNmes[(s32)step->unk0C.f - 1].actor.flags |= 0x11;
+            gPlayer.unk3C0.owner = &gPlayerActor;
+            pos = &gPlayer.unk3C0.pos;
             pclBurst(pos, 5, 0x13);
             break;
         case -2:
@@ -350,14 +350,14 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             pos = &D_801F9618;
             break;
         case -1:
-            pos = &gCamEye.unk34;
+            pos = &gCamEye.pos;
             gCamera.unk1A4 = 2;
             break;
         case 0:
-            pos = &gPlayerActor.unk34;
+            pos = &gPlayerActor.pos;
             break;
         default:
-            pos = &gNmes[step->unk0A - 1].actor.unk34;
+            pos = &gNmes[step->unk0A - 1].actor.pos;
             break;
         }
         if (ABS(step->unk0C.v.x - 0.1) > 0.05) {
@@ -385,17 +385,17 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             vec3AccScaled(pos, &d, step->unk18 / dist);
         }
         if (step->unk0A == -2) {
-            vecXZCopy(&gCamera.lookAt.unk34, &D_801F9618);
-            gCamera.lookAt.unk34.y = gCamera.unk0EC = gCamera.follow->y + gCamera.unk0E8;
+            vecXZCopy(&gCamera.lookAt.pos, &D_801F9618);
+            gCamera.lookAt.pos.y = gCamera.unk0EC = gCamera.follow->y + gCamera.unk0E8;
             if (gGameState[0].level == 0x28) {
-                gCamera.lookAt.unk34 = D_801F9618;
+                gCamera.lookAt.pos = D_801F9618;
             }
         }
         camFaceLookAt();
         if (step->unk0A > 0) {
             actor = &gNmes[step->unk0A - 1].actor;
-            if (actor->unk28 & 0x100) {
-                actor->unkCC->groundDist = func_8015B524(&actor->unk34, &actor->unkCC->ground, &plat, actor->unkD8);
+            if (actor->flags & 0x100) {
+                actor->shadow->groundDist = findFloor(&actor->pos, &actor->shadow->ground, &plat, actor->col);
             }
         }
         break;
@@ -415,20 +415,20 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             pos = &D_801F9618;
             break;
         case -1:
-            pos = &gCamEye.unk34;
+            pos = &gCamEye.pos;
             gCamera.unk1A4 = 2;
             break;
         case 0:
-            pos = &gPlayerActor.unk34;
-            gPlayerActor.unk2C = actor;
+            pos = &gPlayerActor.pos;
+            gPlayerActor.owner = actor;
             gPlayer.unk502 = 0;
             break;
         default:
-            pos = &gNmes[step->unk0A - 1].actor.unk34;
-            gNmes[step->unk0A - 1].actor.unk2C = actor;
+            pos = &gNmes[step->unk0A - 1].actor.pos;
+            gNmes[step->unk0A - 1].actor.owner = actor;
             break;
         }
-        VCOPY(pos, &actor->unkD8->spheres[step->unk0C.s.unk02].unk00);
+        VCOPY(pos, &actor->col->spheres[step->unk0C.s.unk02].unk00);
         break;
     }
     if (step->unk02 == step->unk04 || (step->unk04 < -1 && seq->unk10[-step->unk04]->unk08 != 0)) {
@@ -478,26 +478,26 @@ s32 func_8012BCA8(void) {
 
 void func_8012BD44(void) {
     gCamera.unk1B4 = 0;
-    if (gPlayerActor.unkD4 != NULL) {
-        if (gPlayerActor.unkD4->unk04 == 0x13 && gPlayer.stateFrames == 8) {
+    if (gPlayerActor.stats != NULL) {
+        if (gPlayerActor.stats->state == 0x13 && gPlayer.stateFrames == 8) {
             D_801EFCFC = 0;
-            D_8029F978.unk34.x = gPlayerActor.unk34.x;
-            D_8029F978.unk34.y = gPlayerActor.unk34.y - 0.5;
-            D_8029F978.unk34.z = gPlayerActor.unk34.z;
-            D_8029F978.unk28 |= 0x19;
+            gBall.pos.x = gPlayerActor.pos.x;
+            gBall.pos.y = gPlayerActor.pos.y - 0.5;
+            gBall.pos.z = gPlayerActor.pos.z;
+            gBall.flags |= 0x19;
             playerSetState(0x14);
-            pclBurst(&gPlayerActor.unk34, 6, 0x13);
-            pclBurst(&D_8029F978.unk34, 8, 0x15);
-        } else if (gPlayerActor.unkD4->unk04 == 0x14 && gPlayer.stateFrames == 10) {
+            pclBurst(&gPlayerActor.pos, 6, 0x13);
+            pclBurst(&gBall.pos, 8, 0x15);
+        } else if (gPlayerActor.stats->state == 0x14 && gPlayer.stateFrames == 10) {
             func_8018C700(-1, -1);
-            D_8029F978.unkD8->spheres[0].unk1C = 15.0f;
+            gBall.col->spheres[0].unk1C = 15.0f;
         }
     }
     if (gModeFrames == 199) {
-        vecXZCopy(&gPlayerActor.unk34, &gCamEye.unk34);
+        vecXZCopy(&gPlayerActor.pos, &gCamEye.pos);
     } else if (gModeFrames == 100) {
         func_8018C700(7, -1);
-        D_8029F978.unkD8->spheres[0].unk1C = 15.0f;
+        gBall.col->spheres[0].unk1C = 15.0f;
     }
 }
 
@@ -527,12 +527,12 @@ void func_8012BEE0(void) {
 }
 
 void func_8012C124(void) {
-    gCamera.follow = &gNmes[0].actor.unk34;
-    if (gNmes[0].actor.unkCC->groundDist < 20.0f && gNmes[0].actor.unkCC->groundDist != -1.0f) {
-        gNmes[0].actor.unk58.y += 0.75;
+    gCamera.follow = &gNmes[0].actor.pos;
+    if (gNmes[0].actor.shadow->groundDist < 20.0f && gNmes[0].actor.shadow->groundDist != -1.0f) {
+        gNmes[0].actor.vel.y += 0.75;
     }
-    if (gNmes[0].actor.unkCC->groundDist > 40.0f) {
-        gNmes[0].actor.unk58.y -= 0.2;
+    if (gNmes[0].actor.shadow->groundDist > 40.0f) {
+        gNmes[0].actor.vel.y -= 0.2;
     }
     if (gPad0Present != 0) {
         if ((padABStartPressed(D_80202218) != 0 && gGameState[0].unk5C == 0 && gGameState[0].unk0C == 0) || gModeFrames == 0x929) {

@@ -128,10 +128,10 @@ extern void pclUpdateAll(void);
 extern void func_8018E7F4(void);
 extern void func_8018AE5C(void);
 extern void footprintReap(void);
-extern void func_8015D020(void *);
+extern void actorUpdate(void *);
 extern void bulletUpdateAll(void);
-extern void func_80160EFC(void);
-extern void func_801AEE04(void);
+extern void physicsLateUpdate(void);
+extern void ballUpdate(void);
 extern void camUpdate(void);
 extern void shadowsProbe(void);
 extern void func_8012AE00(void);
@@ -322,7 +322,7 @@ void func_8013A284(void) {
 
     func_801C59C0(D_8025D0C0, &sp50, (f32)D_801EC7DE, 1.3333334f,
                   (f32)D_801EC7DC, (f32)D_801EC7DA, 1.0f);
-    vec3RotateY(&D_80202260, &D_801EC7BC, gCamEye.unk78.y);
+    vec3RotateY(&D_80202260, &D_801EC7BC, gCamEye.rot.y);
     if (D_801EC7E9 == 2) {
         func_801C5224(D_8025D0C0 + 0x4080, D_8025D0C0 + 0x2B200, D_8025D0C0 + 0x2B220,
                       D_80202248[D_801EC7F4].x,
@@ -1015,7 +1015,7 @@ void gameLoop(s32 arg0) {
                 case 5:
                     if (!(gGameState[0].unk54 & 1) && gGameState[0].level != 0x2F) {
                         if (padABStartHeld(D_80202218) != 0 ||
-                            (gActors.sentinel.unk00->unkDC != NULL && gActors.sentinel.unk00->unkDC->ended != 0)) {
+                            (gActors.sentinel.next->anim != NULL && gActors.sentinel.next->anim->ended != 0)) {
                             levelExitRequest(0xE, 1, 1);
                         }
                     }
@@ -1156,15 +1156,15 @@ void graphicsThread(s32 arg0) {
                 }
             }
             if (gGameState[0].level >= 0x2E) {
-                if (gActors.sentinel.unk00->unkDC == NULL || gActors.sentinel.unk00->unkDC->ended == 0) {
-                    gCamEye.unk34 = D_801F95C8.unk00;
-                    gCamera.lookAt.unk34 = D_801F95F0.unk00;
+                if (gActors.sentinel.next->anim == NULL || gActors.sentinel.next->anim->ended == 0) {
+                    gCamEye.pos = D_801F95C8.unk00;
+                    gCamera.lookAt.pos = D_801F95F0.unk00;
                 }
-                gPlayerActor.unk26 = 0;
-                D_8029F978.unk26 = 0;
+                gPlayerActor.alpha = 0;
+                gBall.alpha = 0;
             }
-            D_80202248[D_801EC7F4] = gCamEye.unk34;
-            D_802586F8[D_801EC7F4] = gCamera.lookAt.unk34;
+            D_80202248[D_801EC7F4] = gCamEye.pos;
+            D_802586F8[D_801EC7F4] = gCamera.lookAt.pos;
             camFaceLookAt();
             if (gGameState[0].mode != 1 && gGameState[0].mode != 2 && gModeFrames >= 0xB && gGameState[0].level >= 0x2E) {
                 if (gGameState[0].level == 0x28) {
@@ -1172,12 +1172,12 @@ void graphicsThread(s32 arg0) {
                 } else {
                     sp1C = 2500.0f;
                 }
-                if (angleDist(gCamEye.unk78.x, gCamera.prevPitch) > 0.5 ||
-                    angleDist(gCamEye.unk78.y, gCamera.prevYaw) > 0.5 ||
-                    (vec3DistSq(&gCamEye.unk34, &gCamEye.unk40) > sp1C &&
-                     (sp18 = (vec3DistSq(&gCamera.lookAt.unk34, &gCamera.lookAt.unk40) > sp1C) ? 1.0f : 0.0f) != 0.0f)) {
-                    gCamEye.unk40 = gCamEye.unk34;
-                    gCamera.lookAt.unk40 = gCamera.lookAt.unk34;
+                if (angleDist(gCamEye.rot.x, gCamera.prevPitch) > 0.5 ||
+                    angleDist(gCamEye.rot.y, gCamera.prevYaw) > 0.5 ||
+                    (vec3DistSq(&gCamEye.pos, &gCamEye.prevPos) > sp1C &&
+                     (sp18 = (vec3DistSq(&gCamera.lookAt.pos, &gCamera.lookAt.prevPos) > sp1C) ? 1.0f : 0.0f) != 0.0f)) {
+                    gCamEye.prevPos = gCamEye.pos;
+                    gCamera.lookAt.prevPos = gCamera.lookAt.pos;
                     func_8013A284();
                 }
             }
@@ -1453,19 +1453,19 @@ void levelUpdate(void) {
     if (gameModeHasWorld() != 0 && D_801EC7D2 == 0) {
         profStart(0, "Main");
         gPlayer.unk532 = 0;
-        sp10 = D_8029F978.unk58;
-        D_8025D678 = gPlayerActor.unk34;
-        D_8029F468.unk10C &= ~8;
-        D_8029F978.unk28 &= ~0x40000000;
-        func_8015D020(&gPlayerActor);
-        func_8015D020(&D_8029F978);
-        D_8029F978.unk64 = sp10;
+        sp10 = gBall.vel;
+        D_8025D678 = gPlayerActor.pos;
+        gBallState.unk10C &= ~8;
+        gBall.flags &= ~0x40000000;
+        actorUpdate(&gPlayerActor);
+        actorUpdate(&gBall);
+        gBall.prevVel = sp10;
     }
     if (D_801EC7D2 == 0) {
         if (gControlMode == 0) {
-            gCamera.prevYaw = gCamEye.unk78.y;
+            gCamera.prevYaw = gCamEye.rot.y;
         }
-        func_8015D020(&gCamEye);
+        actorUpdate(&gCamEye);
         gPlayer.unk55C &= ~1;
         if (gCamera.shotTimer == 0 || (gCamera.unk1CC & 2) == 0) {
             bulletUpdateAll();
@@ -1477,14 +1477,14 @@ void levelUpdate(void) {
         if (gameModeHasWorld() != 0) {
             if (gGameState[0].mode != 5) {
                 playerControls();
-                func_80160EFC();
-                func_801AEE04();
+                physicsLateUpdate();
+                ballUpdate();
                 playerUpdate();
-                gPlayerActor.unk28 &= ~0x1000;
-                gPlayer.unk520 = gPlayerActor.unk78;
+                gPlayerActor.flags &= ~0x1000;
+                gPlayer.unk520 = gPlayerActor.rot;
             }
         } else {
-            func_80160EFC();
+            physicsLateUpdate();
         }
     }
     if (D_801EC7D2 == 0) {

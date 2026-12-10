@@ -95,37 +95,37 @@ s32 initTitleWait(MenuInput *arg0, State *arg1) {
     gBannerSpin[3] = 0.0f;
     gFgObjs[0] = jalloc(0xE4, 1, "TitA1");
     actorLoadModel(gFgObjs[0], "newwave.ndo", -15.0f, -30.0f, 400.0f, 0);
-    gFgObjs[0]->unk78.z = 3.14f;
-    gFgObjs[0]->unk78.y = 0.0f;
-    gFgObjs[0]->unk78.x = -0.2f;
-    gFgObjs[0]->unk26 = 0xFF;
-    gFgObjs[0]->unkC8->unk0C->flags.h.h32 |= 2;
+    gFgObjs[0]->rot.z = 3.14f;
+    gFgObjs[0]->rot.y = 0.0f;
+    gFgObjs[0]->rot.x = -0.2f;
+    gFgObjs[0]->alpha = 0xFF;
+    gFgObjs[0]->model->root->flags.h.h32 |= 2;
     actorAllocParts(gFgObjs[0], 4);
     animPlay(gFgObjs[0], 0, 1, 1, 1.0f);
     gFgObjs[1] = jalloc(0xE4, 1, "TitA1");
     actorLoadModel(gFgObjs[1], "newwave.ndo", -15.0f, 35.0f, 400.0f, 0);
-    gFgObjs[1]->unk78.z = 3.14f;
-    gFgObjs[1]->unk78.y = 0.0f;
-    gFgObjs[1]->unk78.x = -0.2f;
-    gFgObjs[1]->unkBC.y = 0.6f;
-    gFgObjs[1]->unk26 = 0xFF;
-    gFgObjs[1]->unkC8->unk0C->flags.h.h32 |= 2;
+    gFgObjs[1]->rot.z = 3.14f;
+    gFgObjs[1]->rot.y = 0.0f;
+    gFgObjs[1]->rot.x = -0.2f;
+    gFgObjs[1]->scale.y = 0.6f;
+    gFgObjs[1]->alpha = 0xFF;
+    gFgObjs[1]->model->root->flags.h.h32 |= 2;
     actorAllocParts(gFgObjs[1], 4);
     animPlay(gFgObjs[1], 0, 1, 1, 0.8f);
     gFgObjs[2] = jalloc(0xE4, 1, "TitA1");
     actorLoadModel(gFgObjs[2], "newwave.ndo", -15.0f, 95.0f, 400.0f, 0);
-    gFgObjs[2]->unk78.z = 3.14f;
-    gFgObjs[2]->unk78.y = 0.0f;
-    gFgObjs[2]->unk26 = 0xFF;
-    gFgObjs[2]->unkC8->unk0C->flags.h.h32 |= 2;
+    gFgObjs[2]->rot.z = 3.14f;
+    gFgObjs[2]->rot.y = 0.0f;
+    gFgObjs[2]->alpha = 0xFF;
+    gFgObjs[2]->model->root->flags.h.h32 |= 2;
     actorAllocParts(gFgObjs[2], 4);
     animPlay(gFgObjs[2], 0, 1, 1, 1.1f);
     gFgObjs[3] = jalloc(0xE4, 1, "TitA1");
     actorLoadModel(gFgObjs[3], "newwave.ndo", -15.0f, -90.0f, 400.0f, 0);
-    gFgObjs[3]->unk78.z = 3.14f;
-    gFgObjs[3]->unk78.y = 0.0f;
-    gFgObjs[3]->unk26 = 0xFF;
-    gFgObjs[3]->unkC8->unk0C->flags.h.h32 |= 2;
+    gFgObjs[3]->rot.z = 3.14f;
+    gFgObjs[3]->rot.y = 0.0f;
+    gFgObjs[3]->alpha = 0xFF;
+    gFgObjs[3]->model->root->flags.h.h32 |= 2;
     actorAllocParts(gFgObjs[3], 4);
     animPlay(gFgObjs[3], 0, 1, 1, 1.1f);
     D_801EC860 = 4;
@@ -134,10 +134,10 @@ s32 initTitleWait(MenuInput *arg0, State *arg1) {
     animPlay(gFgObjs[4], 0, 0, 0, 1.0f);
     animPlay(gFgObjs[4], 3, 0, 1, 1.0f);
     animPlay(gFgObjs[4], 2, 1, 1, 1.0f);
-    gFgObjs[0]->unk34.x += gTitleBannerXOff;
-    gFgObjs[1]->unk34.x += gTitleBannerXOff;
-    gFgObjs[2]->unk34.x += gTitleBannerXOff;
-    gFgObjs[3]->unk34.x += gTitleBannerXOff;
+    gFgObjs[0]->pos.x += gTitleBannerXOff;
+    gFgObjs[1]->pos.x += gTitleBannerXOff;
+    gFgObjs[2]->pos.x += gTitleBannerXOff;
+    gFgObjs[3]->pos.x += gTitleBannerXOff;
     fgSwingInit(4);
     gMenuCursorXOff = 0.0f;
     titleUpdate(arg0, arg1);
@@ -362,28 +362,28 @@ s32 titleUpdate(MenuInput *arg0, State *arg1) {
             }
         }
         if (gBannerSwayOff == 0) {
-            gFgObjs[0]->unk78.x = gBannerSpin[2];
-            gFgObjs[0]->unk78.y = sinf(gMenuTimer * 0.2) * 0.1 + 3.14;
-            gFgObjs[0]->unk78.z = sinf(gMenuTimer * 0.15) * 0.1;
-            gFgObjs[1]->unk78.x = gBannerSpin[1];
-            gFgObjs[1]->unk78.y = sinf(gMenuTimer * 0.3) * 0.1 + 3.14;
-            gFgObjs[1]->unk78.z = sinf(gMenuTimer * 0.15) * 0.1;
-            gFgObjs[2]->unk78.x = gBannerSpin[0];
-            gFgObjs[2]->unk78.y = sinf(gMenuTimer * 0.1) * 0.1 + 3.14;
-            gFgObjs[2]->unk78.z = sinf(gMenuTimer * 0.15) * 0.1;
-            gFgObjs[3]->unk78.x = gBannerSpin[3];
-            gFgObjs[3]->unk78.y = sinf(gMenuTimer * 0.18) * 0.1 + 3.14;
-            gFgObjs[3]->unk78.z = sinf(gMenuTimer * 0.15) * 0.1;
+            gFgObjs[0]->rot.x = gBannerSpin[2];
+            gFgObjs[0]->rot.y = sinf(gMenuTimer * 0.2) * 0.1 + 3.14;
+            gFgObjs[0]->rot.z = sinf(gMenuTimer * 0.15) * 0.1;
+            gFgObjs[1]->rot.x = gBannerSpin[1];
+            gFgObjs[1]->rot.y = sinf(gMenuTimer * 0.3) * 0.1 + 3.14;
+            gFgObjs[1]->rot.z = sinf(gMenuTimer * 0.15) * 0.1;
+            gFgObjs[2]->rot.x = gBannerSpin[0];
+            gFgObjs[2]->rot.y = sinf(gMenuTimer * 0.1) * 0.1 + 3.14;
+            gFgObjs[2]->rot.z = sinf(gMenuTimer * 0.15) * 0.1;
+            gFgObjs[3]->rot.x = gBannerSpin[3];
+            gFgObjs[3]->rot.y = sinf(gMenuTimer * 0.18) * 0.1 + 3.14;
+            gFgObjs[3]->rot.z = sinf(gMenuTimer * 0.15) * 0.1;
         }
         for (j = 0; j < D_801EC860; j++) {
-            func_8015C350(&gFgObjs[j]->unk9C, &gFgObjs[j]->unk78.x);
+            eulerToQuat(&gFgObjs[j]->orient, &gFgObjs[j]->rot.x);
         }
     }
     D_801F6C88 = 1;
     func_8012519C();
     if (randInt(200) == 15) {
-        if (gFgObjs[4]->unkDC->seg == 2 && gFgObjs[4]->unkDC->loop != 0) {
-            gFgObjs[4]->unkDC->loop = 0;
+        if (gFgObjs[4]->anim->seg == 2 && gFgObjs[4]->anim->loop != 0) {
+            gFgObjs[4]->anim->loop = 0;
             animPlay(gFgObjs[4], 3, 0, 1, 1.0f);
             animPlay(gFgObjs[4], 2, 1, 1, 1.0f);
         }
@@ -441,7 +441,7 @@ s32 titleUpdate(MenuInput *arg0, State *arg1) {
         }
         menuFadeClose();
         fgSwingLeaveInit(4);
-        gFgObjs[4]->unkDC->loop = 0;
+        gFgObjs[4]->anim->loop = 0;
         animPlay(gFgObjs[4], 1, 0, 0, 0.7f);
         return 1;
     }

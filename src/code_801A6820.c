@@ -54,14 +54,14 @@
  * byte at +0x17 (lbu at 0x801A76E4) and the f32 at +0x10 (lwc1 at
  * 0x801A776C). */
 
-/* One collision triangle, what func_8015B524 hands back: the plane's normal
+/* One collision triangle, what findFloor hands back: the plane's normal
  * first (src/code_80179810.c's Poly). */
 struct ObjPlane {
     /* 0x00 */ Vec3f n;
     /* 0x0C */ f32   d;
     /* 0x10 */ Vec3f v[3];
     /* 0x34 */ u8    pad34[0x40];
-    /* 0x74 */ u8    unk74;          /* the surface kind: lbu at 0x801A8A1C, 0x801A8A64 */
+    /* 0x74 */ u8    surf;          /* the surface kind: lbu at 0x801A8A1C, 0x801A8A64 */
 }; /* 0x78 */
 
 /* Three of the pictures src/code_8011C7F0.c binds: "newshadow.bmp",
@@ -85,7 +85,7 @@ extern u8 gFootprintGrey;
 extern Gfx *gDisplayListHead;
 extern Fog  D_801ED400;
 
-f32 func_8015B524(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *col);
+f32 findFloor(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *col);
 
 /* The display-list macros func_801A7AC4 uses, in the shape of
  * src/code_8014A5C0.c's: each declares its own block-local Gfx pointer, which
@@ -233,14 +233,14 @@ inline s32 footprintInit(Footprint *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg
     p->g = 255;
     p->b = 255;
     if (p->plat != NULL) {
-        p->pos.x -= p->plat->act.unk34.x;
-        p->pos.y -= p->plat->act.unk34.y;
-        p->pos.z -= p->plat->act.unk34.z;
+        p->pos.x -= p->plat->act.pos.x;
+        p->pos.y -= p->plat->act.pos.y;
+        p->pos.z -= p->plat->act.pos.z;
         p->normalRef = vel;
-        q.w = p->plat->act.unk9C.w;
-        q.xyz.x = -p->plat->act.unk9C.xyz.x;
-        q.xyz.y = -p->plat->act.unk9C.xyz.y;
-        q.xyz.z = -p->plat->act.unk9C.xyz.z;
+        q.w = p->plat->act.orient.w;
+        q.xyz.x = -p->plat->act.orient.xyz.x;
+        q.xyz.y = -p->plat->act.orient.xyz.y;
+        q.xyz.z = -p->plat->act.orient.xyz.z;
         vec3RotateQuat(&p->pos, &p->pos, &q);
     }
     return 1;
@@ -421,10 +421,10 @@ void footprintDraw(Footprint *p) {
     gDPSetPrimColor(gDisplayListHead++, 0, 0, p->r, p->g, p->b, p->alpha);
     dir = &p->normal;
     if (p->plat != NULL && p->plat->unk54 == NULL) {
-        vec3RotateQuat(&pos, &p->pos, &p->plat->act.unk9C);
-        pos.x += p->plat->act.unk34.x;
-        pos.y += p->plat->act.unk34.y;
-        pos.z += p->plat->act.unk34.z;
+        vec3RotateQuat(&pos, &p->pos, &p->plat->act.orient);
+        pos.x += p->plat->act.pos.x;
+        pos.y += p->plat->act.pos.y;
+        pos.z += p->plat->act.pos.z;
         if (p->plat->unk6E < gModeFrames) {
             func_8017D7B8(p->plat);
         }
@@ -519,8 +519,8 @@ void platShadowsCreate(void) {
 
     for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
         if (p->unk54 != NULL) {
-            pos = p->act.unk34;
-            pos.y -= func_8015B524(&pos, &poly, &plat, NULL) - 1.5;
+            pos = p->act.pos;
+            pos.y -= findFloor(&pos, &poly, &plat, NULL) - 1.5;
             q = jalloc(0x90, 1, "Footprint");
             footprintInit(q, &pos, &poly->n, 20.0f, -1.0f, D_80297908, 5, 0x400);
             q->plat = p;
@@ -550,15 +550,15 @@ void platShadowSize(Footprint *p) {
     f32 s;
 
     if (p->plat->unk54->unk17) {
-        h = func_8015B524(&p->plat->act.unk34, &poly, &plat, NULL);
-        p->pos = p->plat->act.unk34;
+        h = findFloor(&p->plat->act.pos, &poly, &plat, NULL);
+        p->pos = p->plat->act.pos;
         p->pos.y -= h - 1.5;
         p->normal = poly->n;
     } else {
         h = p->plat->unk54->unk10;
     }
     s = MAX(0.5, (150.0f - h) * 3.0f / 150.0f);
-    p->size = p->plat->act.unkBC.x * s;
+    p->size = p->plat->act.scale.x * s;
 }
 
 void shadowDraw(Vec3f *pos, Vec3f *dir, f32 size, f32 dist, u16 alpha, Vtx *vtx, Vec3f *off) {
@@ -755,43 +755,43 @@ void shadowsDraw(void) {
     }
     for (b = gBullets.sentinel.prev; b != &gBullets.sentinel; b = b->prev) {
         pl = &gPlayerActor;
-        if ((b->act.unk28 & 0x100) && b->act.unk18 < 360000.0f) {
-            if (b->act.unkCC->alpha > b->act.unkCC->alphaTo) {
-                b->act.unkCC->alpha = MAX(b->act.unkCC->alphaTo, b->act.unkCC->alpha - b->act.unkCC->alphaStep);
-            } else if (b->act.unkCC->alpha < b->act.unkCC->alphaTo) {
-                b->act.unkCC->alpha = (b->act.unkCC->alpha + b->act.unkCC->alphaStep < b->act.unkCC->alphaTo) ? (u8)(b->act.unkCC->alpha + b->act.unkCC->alphaStep) : b->act.unkCC->alphaTo;
+        if ((b->act.flags & 0x100) && b->act.eyeDistSq < 360000.0f) {
+            if (b->act.shadow->alpha > b->act.shadow->alphaTo) {
+                b->act.shadow->alpha = MAX(b->act.shadow->alphaTo, b->act.shadow->alpha - b->act.shadow->alphaStep);
+            } else if (b->act.shadow->alpha < b->act.shadow->alphaTo) {
+                b->act.shadow->alpha = (b->act.shadow->alpha + b->act.shadow->alphaStep < b->act.shadow->alphaTo) ? (u8)(b->act.shadow->alpha + b->act.shadow->alphaStep) : b->act.shadow->alphaTo;
             }
-            if (b->act.unkCC->groundDist != -1.0f) {
-                shadowDraw(&b->act.unk34, &b->act.unkCC->ground->n, b->act.unkCC->size, b->act.unkCC->groundDist,
-                              b->act.unkCC->alpha, (Vtx *)&b->act.unkCC->quad, &D_801ED3E0.xyz);
+            if (b->act.shadow->groundDist != -1.0f) {
+                shadowDraw(&b->act.pos, &b->act.shadow->ground->n, b->act.shadow->size, b->act.shadow->groundDist,
+                              b->act.shadow->alpha, (Vtx *)&b->act.shadow->quad, &D_801ED3E0.xyz);
             }
         }
     }
-    for (a = gActors.sentinel.unk00; a != &gActors.sentinel; a = a->unk00) {
+    for (a = gActors.sentinel.next; a != &gActors.sentinel; a = a->next) {
         pl = &gPlayerActor;
-        if ((a->unk28 & 0x100) && (a->unk18 < 360000.0f || (a == pl || a == &D_8029F978))) {
-            if (a->unk20 >= 3 && a->unk20 <= 0x3A) {
-                if (a->unk18 > 324900.0f) {
-                    a->unkCC->alphaTo = 0;
+        if ((a->flags & 0x100) && (a->eyeDistSq < 360000.0f || (a == pl || a == &gBall))) {
+            if (a->kind >= 3 && a->kind <= 0x3A) {
+                if (a->eyeDistSq > 324900.0f) {
+                    a->shadow->alphaTo = 0;
                 } else {
-                    a->unkCC->alphaTo = 0xFF;
+                    a->shadow->alphaTo = 0xFF;
                 }
             }
-            if (a->unkCC->alpha > a->unkCC->alphaTo) {
-                a->unkCC->alpha = MAX(a->unkCC->alphaTo, a->unkCC->alpha - a->unkCC->alphaStep);
-            } else if (a->unkCC->alpha < a->unkCC->alphaTo) {
-                a->unkCC->alpha = (a->unkCC->alpha + a->unkCC->alphaStep < a->unkCC->alphaTo) ? (u8)(a->unkCC->alpha + a->unkCC->alphaStep) : a->unkCC->alphaTo;
+            if (a->shadow->alpha > a->shadow->alphaTo) {
+                a->shadow->alpha = MAX(a->shadow->alphaTo, a->shadow->alpha - a->shadow->alphaStep);
+            } else if (a->shadow->alpha < a->shadow->alphaTo) {
+                a->shadow->alpha = (a->shadow->alpha + a->shadow->alphaStep < a->shadow->alphaTo) ? (u8)(a->shadow->alpha + a->shadow->alphaStep) : a->shadow->alphaTo;
             }
-            if (a->unkCC->groundDist != -1.0f && a->unkCC->alpha != 0) {
+            if (a->shadow->groundDist != -1.0f && a->shadow->alpha != 0) {
                 if (a == pl && gPlayer.unk4E4 != NULL) {
-                    shadowDraw(&a->unk34, &gPlayer.unk4E4->n, gPlayerActor.unkCC->size, a->unk30,
-                                  gPlayerActor.unkCC->alpha, (Vtx *)&a->unkCC->quad, &gPlayer.unk4E4->n);
-                } else if (a->unkCC->sphere == 0) {
-                    shadowDraw(&a->unk34, &a->unkCC->ground->n, a->unkCC->size, a->unkCC->groundDist, a->unkCC->alpha,
-                                  (Vtx *)&a->unkCC->quad, &D_801ED3E0.xyz);
+                    shadowDraw(&a->pos, &gPlayer.unk4E4->n, gPlayerActor.shadow->size, a->radius,
+                                  gPlayerActor.shadow->alpha, (Vtx *)&a->shadow->quad, &gPlayer.unk4E4->n);
+                } else if (a->shadow->sphere == 0) {
+                    shadowDraw(&a->pos, &a->shadow->ground->n, a->shadow->size, a->shadow->groundDist, a->shadow->alpha,
+                                  (Vtx *)&a->shadow->quad, &D_801ED3E0.xyz);
                 } else {
-                    shadowDraw(&a->unkD8->spheres[a->unkCC->sphere - 1].unk0C, &a->unkCC->ground->n,
-                                  a->unkCC->size, a->unkCC->groundDist, a->unkCC->alpha, (Vtx *)&a->unkCC->quad,
+                    shadowDraw(&a->col->spheres[a->shadow->sphere - 1].unk0C, &a->shadow->ground->n,
+                                  a->shadow->size, a->shadow->groundDist, a->shadow->alpha, (Vtx *)&a->shadow->quad,
                                   &D_801ED3E0.xyz);
                 }
             }
@@ -799,16 +799,16 @@ void shadowsDraw(void) {
     }
     if (gGameState[0].level == 0x18) {
         e = waterFind(0x9F);
-        shadowDraw(&gPlayerActor.unk34, &gPlayerActor.unkCC->ground->n, gPlayerActor.unkCC->size,
-                      gPlayerActor.unk34.y - e->unk08->unk34.y, gPlayerActor.unkCC->alpha,
-                      (Vtx *)&gPlayerActor.unkCC->quad, &D_801ED3E0.xyz);
+        shadowDraw(&gPlayerActor.pos, &gPlayerActor.shadow->ground->n, gPlayerActor.shadow->size,
+                      gPlayerActor.pos.y - e->unk08->pos.y, gPlayerActor.shadow->alpha,
+                      (Vtx *)&gPlayerActor.shadow->quad, &D_801ED3E0.xyz);
         if (gModeFrames > 0) {
             up.x = up.z = 0.0f;
             up.y = 1.0f;
             for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
-                if (p->act.unk34.y > e->unk08->unk34.y) {
-                    shadowDraw(&p->act.unk34, &p->act.unkCC->ground->n, 30.0f, p->act.unk34.y - e->unk08->unk34.y, 200,
-                                  (Vtx *)&p->act.unkCC->quad, &D_801ED3E0.xyz);
+                if (p->act.pos.y > e->unk08->pos.y) {
+                    shadowDraw(&p->act.pos, &p->act.shadow->ground->n, 30.0f, p->act.pos.y - e->unk08->pos.y, 200,
+                                  (Vtx *)&p->act.shadow->quad, &D_801ED3E0.xyz);
                 }
             }
         }
@@ -834,9 +834,9 @@ void shadowsDraw(void) {
         }
     }
     if (gPlayer.unk518 != NULL) {
-        if (gPlayer.unk518->act.unkCC->groundDist != -1.0f) {
-            shadowDraw(&gPlayer.unk518->act.unk34, &gPlayer.unk518->act.unkCC->ground->n, D_8029F978.unk30 * 0.85,
-                          gPlayer.unk518->act.unkCC->groundDist, 0xFF, (Vtx *)&gShadQuad, &D_801ED3E0.xyz);
+        if (gPlayer.unk518->act.shadow->groundDist != -1.0f) {
+            shadowDraw(&gPlayer.unk518->act.pos, &gPlayer.unk518->act.shadow->ground->n, gBall.radius * 0.85,
+                          gPlayer.unk518->act.shadow->groundDist, 0xFF, (Vtx *)&gShadQuad, &D_801ED3E0.xyz);
         }
     }
     for (t = D_802AA918.sentinel.prev; t != &D_802AA918.sentinel; t = t->prev) {
@@ -859,31 +859,31 @@ void shadowsProbe(void) {
         return;
     }
     for (b = gBullets.sentinel.prev; b != &gBullets.sentinel; b = b->prev) {
-        if ((b->act.unk28 & 0x100) && b->act.unk18 < 360000.0f) {
-            b->act.unkCC->groundDist = func_8015B524(&b->act.unk34, &b->act.unkCC->ground, &plat, NULL);
+        if ((b->act.flags & 0x100) && b->act.eyeDistSq < 360000.0f) {
+            b->act.shadow->groundDist = findFloor(&b->act.pos, &b->act.shadow->ground, &plat, NULL);
         }
     }
-    for (a = gActors.sentinel.unk00; a != &gActors.sentinel; a = a->unk00) {
-        if (a->unk20 != 0x3D && (a->unk28 & 0x100) &&
-            (a->unk18 < 360000.0f || a == &gPlayerActor || a == &D_8029F978)) {
-            if (a->unkCC->sphere == 0) {
-                a->unkCC->groundDist = func_8015B524(&a->unk34, &a->unkCC->ground, &plat, a->unkD8);
+    for (a = gActors.sentinel.next; a != &gActors.sentinel; a = a->next) {
+        if (a->kind != 0x3D && (a->flags & 0x100) &&
+            (a->eyeDistSq < 360000.0f || a == &gPlayerActor || a == &gBall)) {
+            if (a->shadow->sphere == 0) {
+                a->shadow->groundDist = findFloor(&a->pos, &a->shadow->ground, &plat, a->col);
             } else {
-                a->unkCC->groundDist = func_8015B524(&a->unkD8->spheres[a->unkCC->sphere - 1].unk00,
-                                                &a->unkCC->ground, &plat, a->unkD8);
+                a->shadow->groundDist = findFloor(&a->col->spheres[a->shadow->sphere - 1].unk00,
+                                                &a->shadow->ground, &plat, a->col);
             }
         }
     }
     for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
         for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
             if (!(n->unkA8 > 360000.0f) && n->unk0D != 0 && n->unk0F == 1) {
-                n->unk50 = func_8015B524(&n->unk18.pos, &n->unk54, &plat, NULL);
+                n->unk50 = findFloor(&n->unk18.pos, &n->unk54, &plat, NULL);
             }
         }
     }
     if (gPlayer.unk518 != NULL) {
-        gPlayer.unk518->act.unkCC->groundDist =
-            func_8015B524(&gPlayer.unk518->act.unk34, &gPlayer.unk518->act.unkCC->ground, &plat, NULL);
+        gPlayer.unk518->act.shadow->groundDist =
+            findFloor(&gPlayer.unk518->act.pos, &gPlayer.unk518->act.shadow->ground, &plat, NULL);
     }
 }
 
@@ -910,18 +910,18 @@ void footprintStep(s16 arg0) {
     s16 alpha;
     f32 size;
 
-    if (gPlayerActor.unkD4->unk09 == 1 || gPlayerActor.unkD4->unk09 == 2) {
+    if (gPlayerActor.stats->unk09 == 1 || gPlayerActor.stats->unk09 == 2) {
         v.x = arg0;
         v.y = 0.0f;
         v.z = 0.0f;
-        vec3RotateY(&v, &v, gPlayerActor.unk78.y);
-        v.x += gPlayerActor.unk34.x;
-        v.y += gPlayerActor.unk34.y;
-        v.z += gPlayerActor.unk34.z;
+        vec3RotateY(&v, &v, gPlayerActor.rot.y);
+        v.x += gPlayerActor.pos.x;
+        v.y += gPlayerActor.pos.y;
+        v.z += gPlayerActor.pos.z;
         v.y += 3.0f;
-        w.x = gPlayerActor.unk58.x / 1.5;
-        w.y = MIN(gPlayerActor.unk74 * 2, 6.0f);
-        w.z = gPlayerActor.unk58.z / 1.5;
+        w.x = gPlayerActor.vel.x / 1.5;
+        w.y = MIN(gPlayerActor.speed * 2, 6.0f);
+        w.z = gPlayerActor.vel.z / 1.5;
         q = pclSpawn(3, &v, &w, 0, 0);
         if (q != NULL) {
             q->spr.anim.desc.scaleStart *= 0.5;
@@ -930,35 +930,35 @@ void footprintStep(s16 arg0) {
                 q->spr.flags |= 2;
             }
         }
-    } else if (gPlayerActor.unkD4->unk09 == 0) {
+    } else if (gPlayerActor.stats->unk09 == 0) {
         if (gPlayer.unk572 == 0) {
-            if (gPlayerActor.unkD8->planes[0] == NULL) {
+            if (gPlayerActor.col->planes[0] == NULL) {
                 return;
             }
-            if (gPlayerActor.unkD8->planes[0]->unk74 != 10 && gPlayerActor.unkD8->planes[0]->unk74 != 11) {
+            if (gPlayerActor.col->planes[0]->surf != 10 && gPlayerActor.col->planes[0]->surf != 11) {
                 return;
             }
             alpha = gFootprintAlpha;
         } else {
             alpha = MIN(gPlayer.unk572, 40);
         }
-        if (gPlayerActor.unkD8->planes[0] != NULL && gPlayerActor.unkD8->planes[0]->unk74 == 5) {
+        if (gPlayerActor.col->planes[0] != NULL && gPlayerActor.col->planes[0]->surf == 5) {
             return;
         }
         f = jalloc(0x90, 1, "Footprint");
-        f->plat = gPlayerActor.unkD8->plats[0];
+        f->plat = gPlayerActor.col->plats[0];
         v.x = arg0;
-        v.y = -(gPlayerActor.unk30 - 2.0f);
+        v.y = -(gPlayerActor.radius - 2.0f);
         v.z = 0.0f;
-        vec3RotateY(&v, &v, gPlayerActor.unk78.y);
-        v.x = gPlayerActor.unk34.x + v.x;
-        v.y = gPlayerActor.unk34.y + v.y;
-        v.z = gPlayerActor.unk34.z + v.z;
+        vec3RotateY(&v, &v, gPlayerActor.rot.y);
+        v.x = gPlayerActor.pos.x + v.x;
+        v.y = gPlayerActor.pos.y + v.y;
+        v.z = gPlayerActor.pos.z + v.z;
         size = 0.3f;
         if (arg0 == 0) {
             size = 0.6f;
         }
-        if (footprintInit(f, &v, &gPlayerActor.unkD8->planes[0]->n, size, 60.0f, D_8029793C, 0xE, 0x200)) {
+        if (footprintInit(f, &v, &gPlayerActor.col->planes[0]->n, size, 60.0f, D_8029793C, 0xE, 0x200)) {
             f->alpha = f->alphaTo = alpha;
             if (alpha == gFootprintAlpha) {
                 f->r = f->g = f->b = gFootprintGrey;

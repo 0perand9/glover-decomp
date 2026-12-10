@@ -178,7 +178,7 @@ extern Actor  *gDrawActor;
 extern s32  crcString(u8 *name);
 extern void profStart(s32, u8 *);
 extern void profStop(s32);
-extern void func_801B3D60(void);
+extern void ballPlaceHitMarks(void);
 extern void func_801A7AC4(u8);
 extern void shadowsDraw(void);
 extern void footprintsDraw(void);
@@ -259,57 +259,57 @@ void actorAllocParts(Actor *actor, s32 flags) {
     char buf[0x18];
     s32 i;
 
-    actor->unkBC.x = actor->unkBC.y = actor->unkBC.z = 1.0f;
+    actor->scale.x = actor->scale.y = actor->scale.z = 1.0f;
     if (flags & 1) {
         sprintf(buf, "ActBeh%d", gActBehCount++);
-        actor->unkD0 = jalloc(0x50, 1, buf);
-        actor->unkD0->unk2C = 2.5f;
+        actor->beh = jalloc(0x50, 1, buf);
+        actor->beh->unk2C = 2.5f;
     }
     if (flags & 2) {
         sprintf(buf, "ActCol%d", gActColCount++);
-        actor->unkD8 = jalloc(0x18C, 1, buf);
-        actor->unkD8->unk18B = 1;
-        actor->unkD8->spheres[0].flags = 0x20;
+        actor->col = jalloc(0x18C, 1, buf);
+        actor->col->unk18B = 1;
+        actor->col->spheres[0].flags = 0x20;
         for (i = 0; i < 4; i++) {
-            actor->unkD8->planes[i] = 0;
-            actor->unkD8->unk044[i] = 0;
+            actor->col->planes[i] = 0;
+            actor->col->unk044[i] = 0;
         }
     }
     if (flags & 4) {
-        if (actor->unkC8 != 0 && actor->unkC8->unk18 != 0) {
-            actor->unkDC = jalloc(0x50, 1, "Act_Anim");
+        if (actor->model != 0 && actor->model->anim != 0) {
+            actor->anim = jalloc(0x50, 1, "Act_Anim");
             animReset(actor);
         }
     }
     if (flags & 8) {
-        actor->unkCC = jalloc(0x58, 1, "Act_Shad");
-        actor->unkCC->quad = gShadQuad;
-        actor->unkCC->alpha = actor->unkCC->alphaTo = 0xFF;
-        actor->unkCC->alphaStep = 0xA;
+        actor->shadow = jalloc(0x58, 1, "Act_Shad");
+        actor->shadow->quad = gShadQuad;
+        actor->shadow->alpha = actor->shadow->alphaTo = 0xFF;
+        actor->shadow->alphaStep = 0xA;
     }
     if (flags & 0x10) {
-        actor->unkD4 = jalloc(0x34, 1, "Act_Stats");
-        actor->unkD4->unk02 = -1;
-        actor->unkD4->unk18.i = 0;
-        actor->unkD4->unk10 = 1.0f;
-        actor->unkD4->unk14 = 1.0f;
+        actor->stats = jalloc(0x34, 1, "Act_Stats");
+        actor->stats->enemyIndex = -1;
+        actor->stats->squash.i = 0;
+        actor->stats->stretchXZ = 1.0f;
+        actor->stats->stretchY = 1.0f;
     }
     actor->unk22 = 1;
-    actor->unk26 = 0x64;
+    actor->alpha = 0x64;
 }
 
 /* Load a model by name into an actor and place it. The chained assignment on
  * unkBC/unkC0/unkC4 is required: it emits the stores in C4, C0, BC order off
  * one register, which three separate statements do not. */
 void actorLoadModel(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5) {
-    objFind(&actor->unkC8, crcString(name), name, 1);
-    if (actor->unkC8 != NULL) {
+    objFind(&actor->model, crcString(name), name, 1);
+    if (actor->model != NULL) {
         actorAllocParts(actor, arg5);
-        actor->unk34.x = x;
-        actor->unk34.y = y;
-        actor->unk34.z = z;
-        actor->unkBC.x = actor->unkBC.y = actor->unkBC.z = 1.0f;
-        actor->unk9C = D_801ED3D0;
+        actor->pos.x = x;
+        actor->pos.y = y;
+        actor->pos.z = z;
+        actor->scale.x = actor->scale.y = actor->scale.z = 1.0f;
+        actor->orient = D_801ED3D0;
     }
 }
 
@@ -351,7 +351,7 @@ void actorLoadModel(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5) {
  * no dependencies at all, sched1 lifts them over the eight sprintf/
  * crcString/objFind calls to the top of the block, and their high
  * LUIDs order them AFTER the a0/a1 setup of the first sprintf (insns 349/351)
- * and BEFORE the 0.05f for the D_8029F978 stores (insn 336).  sched1 output is
+ * and BEFORE the 0.05f for the gBall stores (insn 336).  sched1 output is
  * therefore  a0, a1, 1.0, 1/45, 0.05, i=0, &D_80297940, swc1 x3, jal  and
  * sched2's LUID tie-break preserves it -- the ROM's 0x80142D0C-0x80142D54
  * exactly:
@@ -389,7 +389,7 @@ static __inline void loadModel(Actor *a, u8 *name) {
     s32 handle;
 
     handle = crcString(name);
-    objFind(&a->unkC8, handle, name, 1);
+    objFind(&a->model, handle, name, 1);
 }
 
 void loadCommonModels(void) {
@@ -400,66 +400,66 @@ void loadCommonModels(void) {
     s8 type;
 
     p = &gPlayerActor;
-    p->unk00 = 0;
-    p->unk28 |= 4;
+    p->next = 0;
+    p->flags |= 4;
     type = gGameState[0].level;
     if (type == 0x28) {
         loadModel(p, "robot.ndo");
-        if (p->unkC8 != NULL) {
+        if (p->model != NULL) {
             actorAllocParts(p, -1);
-            p->unk34.x = 0.0f;
-            p->unk34.y = 0.0f;
-            p->unk34.z = 0.0f;
-            p->unkBC.x = p->unkBC.y = p->unkBC.z = 1.0f;
-            p->unk9C = D_801ED3D0;
+            p->pos.x = 0.0f;
+            p->pos.y = 0.0f;
+            p->pos.z = 0.0f;
+            p->scale.x = p->scale.y = p->scale.z = 1.0f;
+            p->orient = D_801ED3D0;
         }
-        p->unkBC.x = p->unkBC.y = p->unkBC.z = 0.5f;
+        p->scale.x = p->scale.y = p->scale.z = 0.5f;
         nmeUniqueModel(p, 0x26);
     } else {
         if (type >= 0x2C && type <= 0x2D) {
             loadModel(p, "hoop.ndo");
-            if (p->unkC8 != NULL) {
+            if (p->model != NULL) {
                 actorAllocParts(p, -1);
-                p->unk34.x = 0.0f;
-                p->unk34.y = 0.0f;
-                p->unk34.z = 0.0f;
-                p->unkBC.x = p->unkBC.y = p->unkBC.z = 1.0f;
-                p->unk9C = D_801ED3D0;
+                p->pos.x = 0.0f;
+                p->pos.y = 0.0f;
+                p->pos.z = 0.0f;
+                p->scale.x = p->scale.y = p->scale.z = 1.0f;
+                p->orient = D_801ED3D0;
             }
         } else {
             loadModel(p, "goodglov.ndo");
-            if (p->unkC8 != NULL) {
+            if (p->model != NULL) {
                 actorAllocParts(p, -1);
-                p->unk34.x = 0.0f;
-                p->unk34.y = 0.0f;
-                p->unk34.z = 0.0f;
-                p->unkBC.x = p->unkBC.y = p->unkBC.z = 1.0f;
-                p->unk9C = D_801ED3D0;
+                p->pos.x = 0.0f;
+                p->pos.y = 0.0f;
+                p->pos.z = 0.0f;
+                p->scale.x = p->scale.y = p->scale.z = 1.0f;
+                p->orient = D_801ED3D0;
             }
         }
-        p->unkBC.x = p->unkBC.y = p->unkBC.z = 0.05f;
+        p->scale.x = p->scale.y = p->scale.z = 0.05f;
     }
-    func_8015C840(p);
+    actorLink(p);
 
-    p = &D_8029F978;
-    p->unk00 = 0;
-    p->unk28 |= 4;
+    p = &gBall;
+    p->next = 0;
+    p->flags |= 4;
     loadModel(p, "gball.ndo");
-    if (p->unkC8 != NULL) {
+    if (p->model != NULL) {
         actorAllocParts(p, 0x1A);
-        p->unk34.x = 0.0f;
-        p->unk34.y = 0.0f;
-        p->unk34.z = 0.0f;
-        p->unkBC.x = p->unkBC.y = p->unkBC.z = 1.0f;
-        p->unk9C = D_801ED3D0;
+        p->pos.x = 0.0f;
+        p->pos.y = 0.0f;
+        p->pos.z = 0.0f;
+        p->scale.x = p->scale.y = p->scale.z = 1.0f;
+        p->orient = D_801ED3D0;
     }
-    func_8015C840(p);                              /* 0x80142D04 jal, a0=s0 in slot */
+    actorLink(p);                              /* 0x80142D04 jal, a0=s0 in slot */
     /* 0x80142D2C lwc1 $f0,0.05 (pool 607C) ; 0x80142D3C/44/4C swc1 to
      * F978+C4,C0,BC via $at.  Chained (C4,C0,BC store order) as everywhere in
      * this TU.  This literal is NOT loop-invariant code: it is generated here,
      * below the a0/a1 setup sched1 hoists over it only because 988/990 (the
      * loop-1 invariants) carry higher LUIDs -- see header. */
-    p->unkBC.x = p->unkBC.y = p->unkBC.z = 0.05f;
+    p->scale.x = p->scale.y = p->scale.z = 0.05f;
 
     sprintf(buf, "crystalball.ndo");
     handle = crcString(buf);
@@ -485,42 +485,42 @@ void loadCommonModels(void) {
 
     for (i = 0; i < 3; i++) {
         p = &D_80297940[i];
-        p->unk00 = 0;
-        p->unk28 |= 4;
+        p->next = 0;
+        p->flags |= 4;
         loadModel(p, "gball.ndo");
-        if (p->unkC8 != NULL) {
+        if (p->model != NULL) {
             actorAllocParts(p, 0);
-            p->unk34.x = 0.0f;
-            p->unk34.y = 0.0f;
-            p->unk34.z = 0.0f;
+            p->pos.x = 0.0f;
+            p->pos.y = 0.0f;
+            p->pos.z = 0.0f;
             /* 0x80142EEC-F4 swc1 $f22 (1.0, pool 6074).  Written as a literal
              * INSIDE the loop on purpose: loop.c hoists it to the pre-header
              * as a dependency-free const_double set, which is what lets sched1
              * lift it above the eight calls to 0x80142D1C.  An
              * `extern const f32` (MEM) or a local assigned before the calls
              * cannot reproduce that position+order (old 412/403 candidates). */
-            p->unkBC.x = p->unkBC.y = p->unkBC.z = 1.0f;
-            p->unk9C = D_801ED3D0;
+            p->scale.x = p->scale.y = p->scale.z = 1.0f;
+            p->orient = D_801ED3D0;
         }
         /* 0x80142F20-28 swc1 $f20 (1/45 = 0x3CB60B61, pool 6078); hoisted the
          * same way, lands at 0x80142D24 right after the 1.0. */
-        p->unkBC.x = p->unkBC.y = p->unkBC.z = 0.022222222f;
+        p->scale.x = p->scale.y = p->scale.z = 0.022222222f;
     }
 
     for (i = 0; i < 4; i++) {
-        p = &D_8029F5D8[i];
-        p->unk00 = 0;
-        p->unk28 |= 4;
+        p = &gBallHitMarks[i];
+        p->next = 0;
+        p->flags |= 4;
         loadModel(p, "plaster.ndo");
-        if (p->unkC8 != NULL) {
+        if (p->model != NULL) {
             actorAllocParts(p, 0x10);
-            p->unk34.x = 0.0f;
-            p->unk34.y = 0.0f;
-            p->unk34.z = 0.0f;
-            p->unkBC.x = p->unkBC.y = p->unkBC.z = 1.0f;
-            p->unk9C = D_801ED3D0;
+            p->pos.x = 0.0f;
+            p->pos.y = 0.0f;
+            p->pos.z = 0.0f;
+            p->scale.x = p->scale.y = p->scale.z = 1.0f;
+            p->orient = D_801ED3D0;
         }
-        p->unkBC.x = p->unkBC.y = p->unkBC.z = 0.05f;
+        p->scale.x = p->scale.y = p->scale.z = 0.05f;
     }
 
     for (i = 0; i < 30; i++) {
@@ -587,24 +587,24 @@ void buildStatMtx(void) {
     Actor *p;
 
     l = &gActors;
-    for (p = l->sentinel.unk00; p != &gActors.sentinel; p = p->unk00) {
-        if (p->unk20 == 0x3C) {
-            if (p->unkC8 != NULL) {
-                jfree((void **)&p->unk1C);
+    for (p = l->sentinel.next; p != &gActors.sentinel; p = p->next) {
+        if (p->kind == 0x3C) {
+            if (p->model != NULL) {
+                jfree((void **)&p->statMtx);
             }
-            p->unk1C = (s32)jalloc(0x40, 1, "statMtx");
+            p->statMtx = (s32)jalloc(0x40, 1, "statMtx");
         } else {
-            p->unk1C = 0;
+            p->statMtx = 0;
             continue;
         }
-        func_801C61A0(m2, p->unk34.x, p->unk34.y, p->unk34.z);
+        func_801C61A0(m2, p->pos.x, p->pos.y, p->pos.z);
         mtxStackPush(m2);
-        quatToMtx(&p->unk9C, m0);
+        quatToMtx(&p->orient, m0);
         mtxStackPush(m0);
-        func_801C5F20(m1, p->unkBC.x, p->unkBC.y, p->unkBC.z);
+        func_801C5F20(m1, p->scale.x, p->scale.y, p->scale.z);
         mtxStackPush(m1);
         mtxStackCopyTop();
-        guMtxF2L(gMtxStack.cur.m, (void *)p->unk1C);
+        guMtxF2L(gMtxStack.cur.m, (void *)p->statMtx);
         mtxStackPop();
         mtxStackPop();
         mtxStackPop();
@@ -641,16 +641,16 @@ void drawScene(void) {
     s32 d;
 
     profStart(3, "NEAR");
-    if (D_8029F468.unk161 != 0) {
-        func_801B3D60();
+    if (gBallState.hits != 0) {
+        ballPlaceHitMarks();
     }
     D_80269F70.count = 0;
-    D_80269F70.sentinel.unk14 = &D_80269F70.sentinel;
-    D_80269F70.sentinel.unk10 = &D_80269F70.sentinel;
+    D_80269F70.sentinel.sortPrev = &D_80269F70.sentinel;
+    D_80269F70.sentinel.sortNext = &D_80269F70.sentinel;
     l2 = &gActors;
-    for (p = l2->sentinel.unk00; p != &gActors.sentinel; p = p->unk00) {
-        p->unk18 = vec3DistSq(&p->unk34, D_8028F914);
-        func_8015C7C4(p);
+    for (p = l2->sentinel.next; p != &gActors.sentinel; p = p->next) {
+        p->eyeDistSq = vec3DistSq(&p->pos, D_8028F914);
+        actorSortInsert(p);
     }
     profStop(3);
     gFrameMtxCount = 0;
@@ -672,8 +672,8 @@ void drawScene(void) {
         d = D_801ED400.max - D_801ED400.min;
         g2->w1 = ((128000 / d) << 16) | (((500 - D_801ED400.min) * 256 / d) & 0xFFFF);
     }
-    for (q = D_80269F70.sentinel.unk10; q != &D_80269F70.sentinel; q = q->unk10) {
-        m = q->unkC8->unk0C;
+    for (q = D_80269F70.sentinel.sortNext; q != &D_80269F70.sentinel; q = q->sortNext) {
+        m = q->model->root;
         if ((m->flags.w & 0x82) == 0) {
             if ((m->flags.h.h32 & 8) == 0) {
                 lightsEmit(q);
@@ -682,14 +682,14 @@ void drawScene(void) {
         }
     }
     for (i = 0; i < 120; i++) {
-        if (gPcls[i].inUse != 0 && gPcls[i].act.unkC8 != 0) {
+        if (gPcls[i].inUse != 0 && gPcls[i].act.model != 0) {
             lightsEmit(&gPcls[i].act);
             actorDraw(&gPcls[i].act);
         }
     }
     lw = &gBullets;
     for (w = lw->sentinel.prev; w != &gBullets.sentinel; w = w->prev) {
-        if (w->act.unkC8 != 0 && (w->act.unkC8->unk0C->flags.h.h32 & 2) == 0) {
+        if (w->act.model != 0 && (w->act.model->root->flags.h.h32 & 2) == 0) {
             lightsEmit(&w->act);
             actorDraw(&w->act);
         }
@@ -705,8 +705,8 @@ void drawScene(void) {
         func_8013A284();
         func_8013A1F4();
     }
-    for (q = D_80269F70.sentinel.unk14; q != &D_80269F70.sentinel; q = q->unk14) {
-        m = q->unkC8->unk0C;
+    for (q = D_80269F70.sentinel.sortPrev; q != &D_80269F70.sentinel; q = q->sortPrev) {
+        m = q->model->root;
         if ((m->flags.w & 0x82) == 2) {
             if ((m->flags.h.h32 & 8) == 0) {
                 lightsEmit(q);
@@ -716,7 +716,7 @@ void drawScene(void) {
     }
     lw = &gBullets;
     for (w = lw->sentinel.prev; w != &gBullets.sentinel; w = w->prev) {
-        if (w->act.unkC8 != 0 && (w->act.unkC8->unk0C->flags.h.h32 & 2) != 0) {
+        if (w->act.model != 0 && (w->act.model->root->flags.h.h32 & 2) != 0) {
             lightsEmit(&w->act);
             actorDraw(&w->act);
         }
@@ -727,13 +727,13 @@ void drawScene(void) {
     if (gGameState[0].mode >= 4 && gGameState[0].mode <= 5) {
         func_801A8794();
         D_801EC7E4 = 1;
-        for (q = D_80269F70.sentinel.unk10; q != &D_80269F70.sentinel; q = q->unk10) {
-            fl = q->unkC8->unk0C->flags.h.h32;
+        for (q = D_80269F70.sentinel.sortNext; q != &D_80269F70.sentinel; q = q->sortNext) {
+            fl = q->model->root->flags.h.h32;
             if ((fl & 0x80) != 0) {
                 if ((fl & 8) == 0) {
                     lightsEmit(q);
                 }
-                func_801A7AC4(q->unk26);
+                func_801A7AC4(q->alpha);
                 actorDraw(q);
             }
         }
@@ -749,8 +749,8 @@ void drawScene(void) {
     D_801EC866 = 1;
     func_8013A874();
     for (i = 0; i < D_801EC860; i++) {
-        gFgObjs[i]->unk18 = 0;
-        if ((gFgObjs[i]->unkC8->unk0C->flags.h.h32 & 8) == 0) {
+        gFgObjs[i]->eyeDistSq = 0;
+        if ((gFgObjs[i]->model->root->flags.h.h32 & 8) == 0) {
             lightsEmit(gFgObjs[i]);
         }
         actorDraw(gFgObjs[i]);
@@ -790,7 +790,7 @@ void actorDraw(Actor *a) {
     s32 t;
 
     val = 0.0f;
-    t = a->unk1C;
+    t = a->statMtx;
     gDrawStatMtx = t;
     if (t != 0 && D_801EC87C == 0) {
         gDrawUseStatMtx = 1;
@@ -805,50 +805,50 @@ void actorDraw(Actor *a) {
      * the note in the commit message. */
     if (D_801EC866 == 0 && actorInRange(a) == 0) return;
     if (D_801EC7D2 == 0 && D_8025D0B0 != 0) {
-        p = a->unkD4;
-        if (p == NULL || p->unk02 == -1 || D_8029999C[p->unk02].unk00 == 0) {
+        p = a->stats;
+        if (p == NULL || p->enemyIndex == -1 || D_8029999C[p->enemyIndex].unk00 == 0) {
             animStep(a);
         }
     }
-    if (a->unk26 == 0) {
+    if (a->alpha == 0) {
         return;
     }
     gMtxLoadDepth = 0;
     if (D_801EC87C == 1 || gDrawUseStatMtx == 0) {
-        func_801C61A0(m2, a->unk34.x, a->unk34.y, a->unk34.z);
+        func_801C61A0(m2, a->pos.x, a->pos.y, a->pos.z);
         mtxStackPush(m2);
-        p = a->unkD4;
-        if (p != NULL && p->unk18.f != 0.0f) {
-            func_801C5F20(m1, p->unk10, p->unk14, p->unk10);
-            quatToMtx(&a->unkD4->unk20, m0);
+        p = a->stats;
+        if (p != NULL && p->squash.f != 0.0f) {
+            func_801C5F20(m1, p->stretchXZ, p->stretchY, p->stretchXZ);
+            quatToMtx(&a->stats->squashRot, m0);
             func_801C5580(m1, m0, m1);
             mtxStackPush(m1);
-            q = a->unkD4->unk20;
+            q = a->stats->squashRot;
             q.w = -q.w;
             quatToMtx(&q, m2);
             mtxStackPush(m2);
         }
-        quatToMtx(&a->unk9C, m0);
+        quatToMtx(&a->orient, m0);
         mtxStackPush(m0);
-        gDrawScale.unk00 = a->unkBC.x;
-        gDrawScale.unk04 = a->unkBC.y;
-        gDrawScale.unk08 = a->unkBC.z;
+        gDrawScale.unk00 = a->scale.x;
+        gDrawScale.unk04 = a->scale.y;
+        gDrawScale.unk08 = a->scale.z;
         gMdlScale[0].unk00 = gMdlScale[0].unk04 = gMdlScale[0].unk08 = 1.0f;
         gMdlDepth = 0;
         val = 0.0f;
-        if (a->unkDC != NULL && a->unkDC->segs != 0) {
-            val = a->unkDC->frame;
+        if (a->anim != NULL && a->anim->segs != 0) {
+            val = a->anim->frame;
         }
     }
     gDrawActor = a;
-    gDrawActorAlpha = a->unk26;
-    if (a->unkC8->unk0C != NULL) {
-        mdlDrawNode(a->unkC8->unk0C, val, 0, 0);
+    gDrawActorAlpha = a->alpha;
+    if (a->model->root != NULL) {
+        mdlDrawNode(a->model->root, val, 0, 0);
     }
     if (D_801EC87C == 1 || gDrawUseStatMtx == 0) {
         mtxStackPop();
         mtxStackPop();
-        if (a->unkD4 != NULL && a->unkD4->unk18.f != 0.0f) {
+        if (a->stats != NULL && a->stats->squash.f != 0.0f) {
             mtxStackPop();
             mtxStackPop();
         }
@@ -1068,12 +1068,12 @@ void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
             quatSlerp(&m->rot[i1], &m->rot[i0], frac, &q);
             quatToMtx(&q, m0);
             if (m->hit != NULL && m->hit->unk21 != 0) {
-                quatMul(&func_8017DBA0(m->hit->unk21)->act.unk9C, &gDrawActor->unk9C, &q);
+                quatMul(&func_8017DBA0(m->hit->unk21)->act.orient, &gDrawActor->orient, &q);
             }
         } else {
             quatToMtx((Quat *)m->rot, m0);
             if (m->hit != NULL && m->hit->unk21 != 0) {
-                quatMul(&func_8017DBA0(m->hit->unk21)->act.unk9C, &gDrawActor->unk9C, (Quat *)m->rot);
+                quatMul(&func_8017DBA0(m->hit->unk21)->act.orient, &gDrawActor->orient, (Quat *)m->rot);
             }
         }
 
@@ -1193,7 +1193,7 @@ void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
             if (part != NULL) {
                 part->scaleX = (s32)((f32)m->sub[k].unk0E * gDrawScale.unk00 * sx);
                 m->sub[k].unk04->scaleY = (s32)((f32)m->sub[k].unk10 * gDrawScale.unk04 * sy);
-                sa = m->alpha * gDrawActor->unk26 / 100;
+                sa = m->alpha * gDrawActor->alpha / 100;
                 m->sub[k].unk04->a = (sa < 0x100) ? sa : 0xFF;
                 if (sa >= 0xFF) {
                     m->sub[k].unk04->flags = m->sub[k].unk04->flags & 0xFE;
@@ -1213,7 +1213,7 @@ void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
         m->hit->unk00 = pos;
         if (m->hit->unk20 != 0) {
             plat = func_8017DBA0(m->hit->unk20);
-            plat->act.unk34 = pos;
+            plat->act.pos = pos;
         }
     }
 
@@ -1270,7 +1270,7 @@ void meshScrollUv(Actor *a, f32 sx, f32 sz) {
     u16 e1;
     u16 e;
 
-    mdl = a->unkC8->unk0C;
+    mdl = a->model->root;
     w = mdl->mesh->unk10;
     if (w == NULL) {
         return;
@@ -1305,11 +1305,11 @@ void meshScrollUv(Actor *a, f32 sx, f32 sz) {
         if (dz < az) {
             dz = az;
         }
-        if (a->unkBC.x != 0.0f) {
-            dx = (s32)((f32)dx * a->unkBC.x);
+        if (a->scale.x != 0.0f) {
+            dx = (s32)((f32)dx * a->scale.x);
         }
-        if (a->unkBC.z != 0.0f) {
-            dz = (s32)((f32)dz * a->unkBC.z);
+        if (a->scale.z != 0.0f) {
+            dz = (s32)((f32)dz * a->scale.z);
         }
         if (dz != 0) {
             ax = (s32)(sx * (f32)e0 / (f32)dz);
@@ -1402,8 +1402,8 @@ s32 actorInRange(Actor *a) {
     f32 scratch[16];
     f32 d;
 
-    d = a->unk30 + (f32)D_801EC7DA;
-    if (d * d < a->unk18) {
+    d = a->radius + (f32)D_801EC7DA;
+    if (d * d < a->eyeDistSq) {
         return 0;
     }
     return 1;

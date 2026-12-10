@@ -1012,7 +1012,7 @@ void sprDraw(Spr *arg0) {
         return;
     }
 
-    d = vec3DistSq(&gCamEye.unk34, &arg0->pos.x);
+    d = vec3DistSq(&gCamEye.pos, &arg0->pos.x);
     if (d > (f32)(D_801EC7DA * D_801EC7DA)) {
         return;
     }
@@ -1463,7 +1463,7 @@ void sprDrawRect(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6) 
 /* Per-frame placement pass over the ListC chain. A node with unk62 set is a
  * cylindrical scroller: its horizontal position comes from the bearing of the
  * camera-to-target vector, wrapped into +-one strip width, and its vertical
- * position from the camera pitch vector rotated by gCamEye.unk78.x, clamped so it
+ * position from the camera pitch vector rotated by gCamEye.rot.x, clamped so it
  * never sinks below hh + D_801ED638. A node with a parent (unk08) is placed
  * relative to the parent's already-computed unk68/unk50 and culled against the
  * 1280x960 screen box. unk60 is the "draw me" flag backdropDrawAll tests.
@@ -1493,9 +1493,9 @@ void backdropPlaceAll(void) {
             /* VSUB (include/structs.h): every operand an address. All three
              * loads of the actor's position are absolute (lui/lwc1 %lo) in
              * the ROM, inside this loop, which has a call in it; the direct
-             * members `gCamEye.unk34.x/.y/.z` give 0/4/8 off one register
+             * members `gCamEye.pos.x/.y/.z` give 0/4/8 off one register
              * and a function a word longer. */
-            VSUB(&sp90, &gCamera.lookAt.unk34, &gCamEye.unk34);
+            VSUB(&sp90, &gCamera.lookAt.pos, &gCamEye.pos);
             vec3Normalize(&sp90);
             hw = (n->unk48->width * n->unk58) >> 9;
             hh = (n->unk48->height * n->unk5A) >> 9;
@@ -1509,7 +1509,7 @@ void backdropPlaceAll(void) {
             }
             spA0.x = 0.0f;
             spA0.z = 500.0f;
-            vec3RotateY(&spA0, &spA0, gCamEye.unk78.x);
+            vec3RotateY(&spA0, &spA0, gCamEye.rot.x);
             t = (spA0.x + n->unk66) / 2.0f + 136.0f;
             y = (t < (f32)(hh + D_801ED638)) ? t : (f32)(hh + D_801ED638);
         } else if (n->unk08 == NULL) {
@@ -1595,13 +1595,13 @@ void screenFadeDraw(void) {
             if (gGameState[0].unk5C < 0x97) {
                 t = gGameState[0].unk5C;
             }
-            D_8028D8D8.unk34.z = t;
+            D_8028D8D8.pos.z = t;
         } else {
-            D_8028D8D8.unk34.z = gGameState[0].unk5C;
+            D_8028D8D8.pos.z = gGameState[0].unk5C;
         }
         actorDraw(&D_8028D8D8);
-        D_8028D8D8.unk78.z = D_8028D8D8.unk78.z + 0.12;
-        func_8015C350(&D_8028D8D8.unk9C, &D_8028D8D8.unk78.x);
+        D_8028D8D8.rot.z = D_8028D8D8.rot.z + 0.12;
+        eulerToQuat(&D_8028D8D8.orient, &D_8028D8D8.rot.x);
     }
     D_801ED403 = saved;
 }
@@ -1960,7 +1960,7 @@ void hudDrawStatus(void) {
         if (gPlayerStats[i + 5] < 3) {
             continue;
         }
-        if (D_8029F468.unk160 == 0 || i < 7 || i >= 13) {
+        if (gBallState.unk160 == 0 || i < 7 || i >= 13) {
             gDPSetFillColor(gDisplayListHead++,
                             (GPACK_RGBA5551(D_801F19C0[i + 1].r, D_801F19C0[i + 1].g,
                                             D_801F19C0[i + 1].b, 1) << 16) |
@@ -2040,7 +2040,7 @@ void hudDrawStatus(void) {
         if (gPlayerStats[i + 5] < 3) {
             continue;
         }
-        if (D_8029F468.unk160 == 0 || i < 7 || i >= 13) {
+        if (gBallState.unk160 == 0 || i < 7 || i >= 13) {
             /* Same left-to-right shape as the first pass's
              * `(j % 2) * 260 + D_801ED648 + sp10[j]`, with the constant in
              * the middle. The ROM adds 0x22 to the lh'd sp10[j] ($a1) and then
@@ -2229,9 +2229,9 @@ void debrisUpdate(ScreenDebris *p) {
     if (p->pic == gDebrisSnowPic || p->pic == gDebrisRainPic) {
         v.x = 1.0f;
         v.z = 0.0f;
-        vec3RotateY(&v, &v, gCamEye.unk78.y);
-        p->x = p->x - (v.x * gCamEye.unk58.x + v.z * gCamEye.unk58.z) * (f32)p->scale * (f32)p->scale / D_801ED65C;
-        p->x = p->x + angleDiff(gCamera.prevYaw, gCamEye.unk78.y) * (f32)p->scale * (f32)p->scale / D_801ED660;
+        vec3RotateY(&v, &v, gCamEye.rot.y);
+        p->x = p->x - (v.x * gCamEye.vel.x + v.z * gCamEye.vel.z) * (f32)p->scale * (f32)p->scale / D_801ED65C;
+        p->x = p->x + angleDiff(gCamera.prevYaw, gCamEye.rot.y) * (f32)p->scale * (f32)p->scale / D_801ED660;
         if (p->x > 360.0f) {
             p->x = p->x - 400.0f;
         } else if (p->x < -40.0f) {
@@ -2240,7 +2240,7 @@ void debrisUpdate(ScreenDebris *p) {
         if (p->pic == gDebrisSnowPic) {
             p->velX = sineWave(10.0f, (f32)p->life, 0) * (f32)p->scale / 256.0;
             vec3RotateY(&v, &v, 1.5707964f);
-            t = v.x * gCamEye.unk58.x + v.z * gCamEye.unk58.z;
+            t = v.x * gCamEye.vel.x + v.z * gCamEye.vel.z;
             p->scale = p->scaleTarget = (f32)p->scaleTarget + t * D_801ED664;
             if ((f32)p->scaleTarget > D_801ED668 || p->scaleTarget < 100) {
                 p->scale = p->scaleTarget = D_801ED668;

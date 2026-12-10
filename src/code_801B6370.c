@@ -268,22 +268,22 @@ void pclInit(void) {
     for (n = 0; n < 120; n++) {
         gPcls[n].inUse = 0;
         memZero((u8 *)&gPcls[n].act, 0xE4);
-        gPcls[n].act.unkD0 = &gPclBeh[n];
-        gPcls[n].act.unk20 = 3;
-        gPcls[n].act.unk70 = 0.7f;
-        gPcls[n].act.unkD0->unk1C = 1.0f;
-        gPcls[n].act.unk28 = 5;
-        gPcls[n].act.unkD0->unk00 = 0.0f;
-        gPcls[n].act.unkD0->unk08 = 10.0f;
-        gPcls[n].act.unkD0->unk20 = 0.9f;
-        gPcls[n].act.unkD0->unk10 = 0.2f;
-        gPcls[n].act.unkD0->unk14 = 0.1f;
-        gPcls[n].act.unkD0->unk18 = gPcls[n].act.unk70;
-        gPcls[n].act.unkD0->unk30 = 0.0f;
-        gPcls[n].act.unk9C = D_801ED3D0;
-        gPcls[n].act.unkBC.x = 1.0f;
-        gPcls[n].act.unkBC.y = 1.0f;
-        gPcls[n].act.unkBC.z = 1.0f;
+        gPcls[n].act.beh = &gPclBeh[n];
+        gPcls[n].act.kind = 3;
+        gPcls[n].act.damping = 0.7f;
+        gPcls[n].act.beh->spinDamping = 1.0f;
+        gPcls[n].act.flags = 5;
+        gPcls[n].act.beh->mass = 0.0f;
+        gPcls[n].act.beh->maxSpeed = 10.0f;
+        gPcls[n].act.beh->bounce = 0.9f;
+        gPcls[n].act.beh->minSpeed = 0.2f;
+        gPcls[n].act.beh->slopeLimit = 0.1f;
+        gPcls[n].act.beh->damping = gPcls[n].act.damping;
+        gPcls[n].act.beh->squashMax = 0.0f;
+        gPcls[n].act.orient = D_801ED3D0;
+        gPcls[n].act.scale.x = 1.0f;
+        gPcls[n].act.scale.y = 1.0f;
+        gPcls[n].act.scale.z = 1.0f;
         gPcls[n].spr.next = NULL;
     }
 }
@@ -306,11 +306,11 @@ Pcl *pclSpawn(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
         return NULL;
     }
     if (gGameState[0].level != 0x28) {
-        if (vec3DistSq(&gCamEye.unk34, pos) > 2250000.0f) {
+        if (vec3DistSq(&gCamEye.pos, pos) > 2250000.0f) {
             return NULL;
         }
     }
-    if (!func_80160E80(&gCamEye, pos, 3.1415927f)) {
+    if (!actorFacesPoint(&gCamEye, pos, 3.1415927f)) {
         return NULL;
     }
     if (p == NULL) {
@@ -323,28 +323,28 @@ Pcl *pclSpawn(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
         }
         p = &gPcls[i];
     }
-    p->act.unk58 = *vel;
+    p->act.vel = *vel;
     if (kind >= 0x17) {
         p->kind = 0x17;
-        p->act.unk58.y = 1.0f;
+        p->act.vel.y = 1.0f;
     } else {
         p->kind = kind;
         p->spr.anim.frame = 0;
     }
-    p->act.unkC8 = NULL;
-    p->act.unk78.x = 0.0f;
-    p->act.unk78.y = 0.0f;
-    p->act.unk78.z = 0.0f;
-    p->act.unkBC.x = 1.0f;
-    p->act.unkBC.y = 1.0f;
-    p->act.unkBC.z = 1.0f;
-    p->act.unk30 = gPclKinds[p->kind].radius;
-    p->act.unk28 = gPclKinds[p->kind].actFlags;
-    p->act.unk70 = p->act.unkD0->unk18 = gPclKinds[p->kind].unk0C;
-    p->act.unk34 = *pos;
-    p->act.unk40 = *pos;
+    p->act.model = NULL;
+    p->act.rot.x = 0.0f;
+    p->act.rot.y = 0.0f;
+    p->act.rot.z = 0.0f;
+    p->act.scale.x = 1.0f;
+    p->act.scale.y = 1.0f;
+    p->act.scale.z = 1.0f;
+    p->act.radius = gPclKinds[p->kind].radius;
+    p->act.flags = gPclKinds[p->kind].actFlags;
+    p->act.damping = p->act.beh->damping = gPclKinds[p->kind].unk0C;
+    p->act.pos = *pos;
+    p->act.prevPos = *pos;
     p->act.unk22 = p->inUse = 1;
-    p->act.unk24 = p->life = gPclKinds[p->kind].life + randInt(gPclKinds[p->kind].lifeRand);
+    p->act.timer = p->life = gPclKinds[p->kind].life + randInt(gPclKinds[p->kind].lifeRand);
     if (gPclSprites[p->kind].frames != NULL && gPclSprites[p->kind].frames->frames != NULL) {
         sprAnimStart(&p->spr, &gPclSprites[p->kind], p->life);
         if (kind >= 0x17) {
@@ -354,16 +354,16 @@ Pcl *pclSpawn(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
         p->spr.b = p->spr.g = p->spr.r = 0xFF;
         p->spr.offsetX = -p->spr.pic->width / 2;
         p->spr.offsetY = -p->spr.pic->height / 2;
-        p->spr.pos = p->act.unk34;
+        p->spr.pos = p->act.pos;
         sprLink(&p->spr, (Spr *)arg3);
     } else {
         p->spr.pic = NULL;
         p->spr.anim.desc.mode = 0;
-        p->act.unk26 = 0x64;
+        p->act.alpha = 0x64;
     }
-    if (p->act.unk28 & 0x18) {
+    if (p->act.flags & 0x18) {
         actorAllocParts(&p->act, 2);
-        p->act.unkD8->spheres[0].unk18 = p->act.unkD8->spheres[0].unk1C = p->act.unk30;
+        p->act.col->spheres[0].unk18 = p->act.col->spheres[0].unk1C = p->act.radius;
     }
     if (p->kind == 0xD) {
         actorAllocParts(&p->act, 0x18);
@@ -380,25 +380,25 @@ __inline void pclRetire(Pcl *p) {
     if (gPclKinds[p->kind].next != 0x18) {
         p->inUse = 0;
         sprUnlink(&p->spr);
-        pclSpawn(gPclKinds[p->kind].next, &p->act.unk34, &D_801ED3C4, 0, (s32)p);
+        pclSpawn(gPclKinds[p->kind].next, &p->act.pos, &D_801ED3C4, 0, (s32)p);
     } else {
         sprUnlink(&p->spr);
-        func_8015CB44(&p->act);
+        actorUnlink(&p->act);
         p->inUse = 0;
         if (p == gPlayer.unk518) {
             gPlayer.unk518 = NULL;
         }
-        func_801625F0(&p->act, 0x1E);
+        actorFreeBlocks(&p->act, 0x1E);
     }
 }
 
 void pclRing(Vec3f *pos, s32 n, f32 y);
-void func_8015D020(Actor *a);
+void actorUpdate(Actor *a);
 
 /* The particles' frame. For each one in use: a kind 0xD particle sheds a
  * kind 0x16 one of its own colour; a particle whose kind has frames but
  * which has no picture is retired at once; otherwise kind 4 shrinks, the
- * sprite follows the actor, the actor is moved (func_8015D020) unless flag
+ * sprite follows the actor, the actor is moved (actorUpdate) unless flag
  * 0x800000 says not to, kind 0x14 pulses its size and wanders, and the
  * lifetime in act.unk24 counts down -- at zero kind 4 bursts (one kind 0
  * particle, or a ring of three and a double-size one) and the particle is
@@ -415,7 +415,7 @@ void pclUpdateAll(void) {
     for (i = 0; i < 120; i++) {
         if (gPcls[i].inUse) {
             if (gPcls[i].kind == 0xD) {
-                q = pclSpawn(0x16, &gPcls[i].act.unk34, &D_801ED3C4, 0, 0);
+                q = pclSpawn(0x16, &gPcls[i].act.pos, &D_801ED3C4, 0, 0);
                 if (q != NULL) {
                     q->spr.r = gPcls[i].spr.r;
                     q->spr.g = gPcls[i].spr.g;
@@ -432,40 +432,40 @@ void pclUpdateAll(void) {
                      * 0/4/8 off it. Spelled gPcls[i].act.unkBC.x like the
                      * velocity below, each of the six accesses is its own
                      * symbol-plus-index, nine words longer. */
-                    s = &gPcls[i].act.unkBC;
+                    s = &gPcls[i].act.scale;
                     s->x *= 0.94;
                     s->y *= 0.94;
                     s->z *= 0.94;
                 }
                 if (gPcls[i].spr.pic != NULL) {
-                    gPcls[i].spr.pos = gPcls[i].act.unk34;
+                    gPcls[i].spr.pos = gPcls[i].act.pos;
                 }
-                if (!(gPcls[i].act.unk28 & 0x800000)) {
-                    func_8015D020(&gPcls[i].act);
+                if (!(gPcls[i].act.flags & 0x800000)) {
+                    actorUpdate(&gPcls[i].act);
                 }
                 if (gPcls[i].kind == 0x14) {
-                    f = sineWave(10.0f, gPcls[i].act.unk24 * 6, 0) * 7.0f;
+                    f = sineWave(10.0f, gPcls[i].act.timer * 6, 0) * 7.0f;
                     gPcls[i].spr.scaleX = f + 32.0f;
                     gPcls[i].spr.scaleY = 32.0f - f;
                     if (randInt(3) == 1) {
                         v.x = 0.7f;
                         v.z = 0.0f;
                         vec3RotateY(&v, &v, gModeFrames);
-                        gPcls[i].act.unk58.x *= 0.5;
-                        gPcls[i].act.unk58.z *= 0.5;
-                        gPcls[i].act.unk58.x += v.x;
-                        gPcls[i].act.unk58.z += v.z;
+                        gPcls[i].act.vel.x *= 0.5;
+                        gPcls[i].act.vel.z *= 0.5;
+                        gPcls[i].act.vel.x += v.x;
+                        gPcls[i].act.vel.z += v.z;
                     }
                 }
-                if (gPcls[i].act.unk24 > 0) {
-                    gPcls[i].act.unk24--;
-                    if (gPcls[i].act.unk24 == 0) {
+                if (gPcls[i].act.timer > 0) {
+                    gPcls[i].act.timer--;
+                    if (gPcls[i].act.timer == 0) {
                         if (gPcls[i].kind == 4) {
-                            if (gPcls[i].act.unk28 & 0x2000) {
-                                pclSpawn(0, &gPcls[i].act.unk34, &D_801ED3C4, 0, 0);
+                            if (gPcls[i].act.flags & 0x2000) {
+                                pclSpawn(0, &gPcls[i].act.pos, &D_801ED3C4, 0, 0);
                             } else {
-                                pclRing(&gPcls[i].act.unk34, 3, 5.0f);
-                                q = pclSpawn(0, &gPcls[i].act.unk34, &D_801ED3C4, 0, 0);
+                                pclRing(&gPcls[i].act.pos, 3, 5.0f);
+                                q = pclSpawn(0, &gPcls[i].act.pos, &D_801ED3C4, 0, 0);
                                 if (q != NULL) {
                                     q->spr.scaleX *= 2;
                                     q->spr.scaleY *= 2;
@@ -574,9 +574,9 @@ void func_801B760C(Vec3f *pos) {
     Vec3f d;
     s32 i;
 
-    d.x = gCamEye.unk34.x - pos->x;
-    d.y = gCamEye.unk34.y - pos->y;
-    d.z = gCamEye.unk34.z - pos->z;
+    d.x = gCamEye.pos.x - pos->x;
+    d.y = gCamEye.pos.y - pos->y;
+    d.z = gCamEye.pos.z - pos->z;
     vec3Normalize(&d);
     d.x *= 5.0f;
     d.y *= 5.0f;
@@ -615,12 +615,12 @@ void pclBurst(Vec3f *pos, s32 n, s16 kind) {
         ang += step;
         p = pclSpawn(kind, pos, &v, 0, 0);
         if (kind == 0x13 && p != NULL) {
-            p->act.unk28 &= ~0x800000;
-            p->act.unk70 = 0.9f;
-            p->act.unkD0->unk18 = 0.9f;
-            p->act.unk58.y = 8.0f;
-            p->act.unk58.x *= 2;
-            p->act.unk58.z *= 2;
+            p->act.flags &= ~0x800000;
+            p->act.damping = 0.9f;
+            p->act.beh->damping = 0.9f;
+            p->act.vel.y = 8.0f;
+            p->act.vel.x *= 2;
+            p->act.vel.z *= 2;
             p->spr.anim.desc.scaleStart *= 2;
             p->spr.anim.desc.scaleEnd *= 2;
             p->spr.scaleX *= 2;

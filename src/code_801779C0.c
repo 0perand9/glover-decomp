@@ -629,7 +629,7 @@ s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3) {
     s32 h;
 
     vol = arg2;
-    d = vec3DistSq(&gCamEye.unk34, arg1);
+    d = vec3DistSq(&gCamEye.pos, arg1);
     if ((f32)(D_801EF480 * D_801EF480) < d) {
         return 0;
     }
@@ -637,9 +637,9 @@ s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3) {
     t = (f32)D_801EF480 - d;
     t = t / (f32)D_801EF480;
     vol = vol * t;
-    vecXZSub(&sp18, arg1, &gCamEye.unk34);
+    vecXZSub(&sp18, arg1, &gCamEye.pos);
     d = angleWrap(atan2Table(sp18.x, sp18.z));
-    t = angleDist(angleWrap(gCamEye.unk78.y + 1.570796327), d) * (255.0 / 3.141592654);
+    t = angleDist(angleWrap(gCamEye.rot.y + 1.570796327), d) * (255.0 / 3.141592654);
     if (arg0 != 0) {
         vol = vol * 1.8;
         if (vol > 255.0f) {
@@ -651,7 +651,7 @@ s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3) {
     } else {
         h = 0;
     }
-    if (D_801EF484 != 0 || gCamEye.unkD4->unk09 != 0) {
+    if (D_801EF484 != 0 || gCamEye.stats->unk09 != 0) {
         func_801C0E3C(h, 0x1E);
     }
     return h;
@@ -679,10 +679,10 @@ s32 func_801783A8(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3, f32 arg4) {
     s32 h;
 
     vol = arg2;
-    if (vec3Dist(&gCamEye.unk34, arg1) - arg4 < 0.0f) {
+    if (vec3Dist(&gCamEye.pos, arg1) - arg4 < 0.0f) {
         d = 0.0f;
     } else {
-        d = vec3Dist(&gCamEye.unk34, arg1) - arg4;
+        d = vec3Dist(&gCamEye.pos, arg1) - arg4;
     }
     if ((f32)D_801EF480 < d) {
         return 0;
@@ -690,9 +690,9 @@ s32 func_801783A8(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3, f32 arg4) {
     t = (f32)D_801EF480 - d;
     t = t / (f32)D_801EF480;
     vol = vol * t;
-    vecXZSub(&sp18, arg1, &gCamEye.unk34);
+    vecXZSub(&sp18, arg1, &gCamEye.pos);
     d = angleWrap(atan2Table(sp18.x, sp18.z));
-    t = angleDist(angleWrap(gCamEye.unk78.y + 1.570796327), d) * (255.0 / 3.141592654);
+    t = angleDist(angleWrap(gCamEye.rot.y + 1.570796327), d) * (255.0 / 3.141592654);
     if (arg0 != 0) {
         vol = vol * 1.8;
         if (vol > 255.0f) {
@@ -704,7 +704,7 @@ s32 func_801783A8(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3, f32 arg4) {
     } else {
         h = 0;
     }
-    if (D_801EF484 != 0 || gCamEye.unkD4->unk09 != 0) {
+    if (D_801EF484 != 0 || gCamEye.stats->unk09 != 0) {
         func_801C0E3C(h, 0x1E);
     }
     return h;
@@ -799,10 +799,10 @@ void func_80178760(SfxSlot *s) {
         return;
     }
     if (s->unk18 != 0.0f) {
-        if (vec3Dist(&gCamEye.unk34, s->unk14) - s->unk18 < 0.0f) {
+        if (vec3Dist(&gCamEye.pos, s->unk14) - s->unk18 < 0.0f) {
             f = 0.0f;
         } else {
-            f = vec3Dist(&gCamEye.unk34, s->unk14) - s->unk18;
+            f = vec3Dist(&gCamEye.pos, s->unk14) - s->unk18;
         }
         if ((f32)D_801EF480 < f) {
             if (s->handle != 0) {
@@ -813,7 +813,7 @@ void func_80178760(SfxSlot *s) {
             return;
         }
     } else {
-        f = vec3DistSq(&gCamEye.unk34, s->unk14);
+        f = vec3DistSq(&gCamEye.pos, s->unk14);
         if ((f32)(D_801EF480 * D_801EF480) < f) {
             if (s->handle != 0) {
                 func_801C0B70(s->handle, 0);
@@ -827,12 +827,12 @@ void func_80178760(SfxSlot *s) {
     f = (f32)D_801EF480 - f;
     f = f / (f32)D_801EF480;
     s->vol = (f32)s->unk04 * f;
-    vecXZSub(&sp18, s->unk14, &gCamEye.unk34);
+    vecXZSub(&sp18, s->unk14, &gCamEye.pos);
     f = angleWrap(atan2Table(sp18.x, sp18.z));
-    f = angleDist(angleWrap(gCamEye.unk78.y + 1.570796327), f) * (255.0 / 3.141592654);
+    f = angleDist(angleWrap(gCamEye.rot.y + 1.570796327), f) * (255.0 / 3.141592654);
     if (s->handle == 0) {
         s->handle = func_801C08E4(s->unk12, s->vol, f, 0, -1);
-        if (D_801EF484 != 0 || gCamEye.unkD4->unk09 != 0) {
+        if (D_801EF484 != 0 || gCamEye.stats->unk09 != 0) {
             func_801C0E3C(s->handle, 0x1E);
         }
         D_801EF488++;
@@ -993,10 +993,10 @@ void func_80178E98(void) {
             }
         } else {
             if (n->unk3C != NULL) {
-                vec3RotateQuat(&n->unk30, &n->unk24, &n->unk3C->act.unk9C);
-                n->unk30.x += n->unk3C->act.unk34.x;
-                n->unk30.y += n->unk3C->act.unk34.y;
-                n->unk30.z += n->unk3C->act.unk34.z;
+                vec3RotateQuat(&n->unk30, &n->unk24, &n->unk3C->act.orient);
+                n->unk30.x += n->unk3C->act.pos.x;
+                n->unk30.y += n->unk3C->act.pos.y;
+                n->unk30.z += n->unk3C->act.pos.z;
             }
             if (n->slot.unk04 != 0) {
                 func_80178760(&n->slot);

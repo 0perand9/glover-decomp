@@ -118,7 +118,7 @@ s32 gMenuFadeAlpha;
  * target of no jal, so spimdisasm folded their two words into the end of the
  * function above. Declaring the segment at 0x8010E0D0 is what made the first
  * one a symbol, the same way the segment boundary alone recovered
- * func_80155B90 and crcInit.
+ * actorConfineToSphere and crcInit.
  *
  * OPT LEVEL: -O2, measured -- not one `addu $fp,$sp,$zero` in the range.
  * Assembler at -O1.
@@ -197,7 +197,7 @@ void func_8014A50C(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_801C066C(s32 arg0, s32 arg1);
 void backdropLink(ObjC *node);
 s32  crcString(char *name);
-void func_80162694(void *arg0);
+void modelFreeDeform(void *arg0);
 void lightSet(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
 void lightAdd(LightNode *n);
 void pclInit(void);
@@ -523,13 +523,13 @@ void killTitle(void) {
     jallocDump();
     screenSprListInit();
     sprListInit();
-    func_8015C758();
+    actorListsInit();
     backdropListInit();
     lightsInit();
     func_801779F0();
     for (i = 0; i < 5; i++) {
         for (j = 0; j < gObjBanks[i].count; j++) {
-            func_80162694(gObjBanks[i].entries[j].obj->unk0C);
+            modelFreeDeform(gObjBanks[i].entries[j].obj->root);
         }
         jfree(&gObjBanks[i].data);
         gObjBanks[i].count = 0;
@@ -555,8 +555,8 @@ void killTitle(void) {
     func_8011FD80();
     jallocDump();
     textLoadFonts();
-    func_801627AC(&gCamEye);
-    func_801627AC(&gCamera.lookAt);
+    actorFree(&gCamEye);
+    actorFree(&gCamera.lookAt);
     jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
     objBankLoad(0);
     camInit();
@@ -572,19 +572,19 @@ void fgObjCreate(char *name, f32 x, f32 y, f32 z, f32 rx, f32 ry, f32 rz,
 
     gFgObjs[D_801EC860] = jalloc(0xE4, 1, "FGObj");
     actorLoadModel(gFgObjs[D_801EC860], name, x, y, z, 0);
-    gFgObjs[D_801EC860]->unkBC.x = sx;
-    gFgObjs[D_801EC860]->unkBC.y = sy;
-    gFgObjs[D_801EC860]->unkBC.z = sz;
-    gFgObjs[D_801EC860]->unk78.x = rx;
-    gFgObjs[D_801EC860]->unk78.y = ry;
-    gFgObjs[D_801EC860]->unk78.z = rz;
+    gFgObjs[D_801EC860]->scale.x = sx;
+    gFgObjs[D_801EC860]->scale.y = sy;
+    gFgObjs[D_801EC860]->scale.z = sz;
+    gFgObjs[D_801EC860]->rot.x = rx;
+    gFgObjs[D_801EC860]->rot.y = ry;
+    gFgObjs[D_801EC860]->rot.z = rz;
     if (alpha != 0xFF) {
-        gFgObjs[D_801EC860]->unkC8->unk0C->flags.h.h32 |= 2;
+        gFgObjs[D_801EC860]->model->root->flags.h.h32 |= 2;
     }
-    gFgObjs[D_801EC860]->unk26 = alpha;
+    gFgObjs[D_801EC860]->alpha = alpha;
     D_801EC860++;
     for (i = 0; i < D_801EC860; i++) {
-        func_8015C350(&gFgObjs[i]->unk9C, &gFgObjs[i]->unk78.x);
+        eulerToQuat(&gFgObjs[i]->orient, &gFgObjs[i]->rot.x);
     }
 }
 
@@ -594,9 +594,9 @@ void fgSwingInit(s32 n) {
     s32 i;
 
     for (i = 0; i < n; i++) {
-        gFgRestX[i] = gFgObjs[i]->unk34.x;
-        gFgRestY[i] = gFgObjs[i]->unk34.y;
-        gFgRestRot[i] = gFgObjs[i]->unk78.y;
+        gFgRestX[i] = gFgObjs[i]->pos.x;
+        gFgRestY[i] = gFgObjs[i]->pos.y;
+        gFgRestRot[i] = gFgObjs[i]->rot.y;
     }
     gFgSwingAmp[0] = 300.0f;
     gFgSwingAmp[1] = 300.0f;
@@ -618,9 +618,9 @@ void fgSwingLeaveInit(s32 n) {
     s32 i;
 
     for (i = 0; i < n; i++) {
-        gFgRestX[i] = gFgObjs[i]->unk34.x;
-        gFgRestY[i] = gFgObjs[i]->unk34.y;
-        gFgRestRot[i] = gFgObjs[i]->unk78.y;
+        gFgRestX[i] = gFgObjs[i]->pos.x;
+        gFgRestY[i] = gFgObjs[i]->pos.y;
+        gFgRestRot[i] = gFgObjs[i]->rot.y;
         gFgSwingSpeed[i] = 3.0f;
     }
 }
@@ -643,27 +643,27 @@ void fgSwingLeave(s32 n) {
 
     gMenuReady = 0;
     for (i = 0; i < n; i++) {
-        gFgObjs[i]->unk26 = (gFgSwingStage[4] < 2)
+        gFgObjs[i]->alpha = (gFgSwingStage[4] < 2)
             ? (((111.0f - gFgSwingAmp[0]) * 255.0f / 110.0f > 255.0f) ? 0xFF
                : (((110.0f - gFgSwingAmp[0]) * 255.0f / 110.0f < 0.0f) ? 0
                   : (110.0f - gFgSwingAmp[0]) * 255.0f / 110.0f))
             : 0xFF;
         switch (gFgSwingDir[i]) {
         case 0:
-            gFgObjs[i]->unk34.y = gFgRestY[i] + gFgSwingAmp[i];
-            gFgObjs[i]->unk78.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
+            gFgObjs[i]->pos.y = gFgRestY[i] + gFgSwingAmp[i];
+            gFgObjs[i]->rot.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
             break;
         case 1:
-            gFgObjs[i]->unk34.y = gFgRestY[i] - gFgSwingAmp[i];
-            gFgObjs[i]->unk78.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
+            gFgObjs[i]->pos.y = gFgRestY[i] - gFgSwingAmp[i];
+            gFgObjs[i]->rot.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
             break;
         case 2:
-            gFgObjs[i]->unk34.x = gFgRestX[i] - gFgSwingAmp[i] * 1.6;
-            gFgObjs[i]->unk78.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
+            gFgObjs[i]->pos.x = gFgRestX[i] - gFgSwingAmp[i] * 1.6;
+            gFgObjs[i]->rot.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
             break;
         case 3:
-            gFgObjs[i]->unk34.x = gFgRestX[i] + gFgSwingAmp[i] * 1.6;
-            gFgObjs[i]->unk78.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
+            gFgObjs[i]->pos.x = gFgRestX[i] + gFgSwingAmp[i] * 1.6;
+            gFgObjs[i]->rot.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
             break;
         }
         if (gFgSwingAmp[i] < 500.0f) {
@@ -672,7 +672,7 @@ void fgSwingLeave(s32 n) {
         }
     }
     for (i = 0; i < D_801EC860; i++) {
-        func_8015C350(&gFgObjs[i]->unk9C, &gFgObjs[i]->unk78.x);
+        eulerToQuat(&gFgObjs[i]->orient, &gFgObjs[i]->rot.x);
     }
 }
 
@@ -698,27 +698,27 @@ void fgSwingArrive(s32 n) {
     }
     for (i = 0; i < n; i++) {
         if (gFgSwingStage[i] < 4) {
-            gFgObjs[i]->unk26 = (gFgSwingStage[4] < 2)
+            gFgObjs[i]->alpha = (gFgSwingStage[4] < 2)
                 ? (((111.0f - gFgSwingAmp[0]) * 255.0f / 110.0f > 255.0f) ? 0xFF
                    : (((110.0f - gFgSwingAmp[0]) * 255.0f / 110.0f < 0.0f) ? 0
                       : (110.0f - gFgSwingAmp[0]) * 255.0f / 110.0f))
                 : 0xFF;
             switch (gFgSwingDir[i]) {
             case 0:
-                gFgObjs[i]->unk34.y = gFgRestY[i] + gFgSwingAmp[i];
-                gFgObjs[i]->unk78.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
+                gFgObjs[i]->pos.y = gFgRestY[i] + gFgSwingAmp[i];
+                gFgObjs[i]->rot.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
                 break;
             case 1:
-                gFgObjs[i]->unk34.y = gFgRestY[i] - gFgSwingAmp[i];
-                gFgObjs[i]->unk78.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
+                gFgObjs[i]->pos.y = gFgRestY[i] - gFgSwingAmp[i];
+                gFgObjs[i]->rot.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
                 break;
             case 2:
-                gFgObjs[i]->unk34.x = gFgRestX[i] - gFgSwingAmp[i] * 1.2;
-                gFgObjs[i]->unk78.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
+                gFgObjs[i]->pos.x = gFgRestX[i] - gFgSwingAmp[i] * 1.2;
+                gFgObjs[i]->rot.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
                 break;
             case 3:
-                gFgObjs[i]->unk34.x = gFgRestX[i] + gFgSwingAmp[i] * 1.2;
-                gFgObjs[i]->unk78.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
+                gFgObjs[i]->pos.x = gFgRestX[i] + gFgSwingAmp[i] * 1.2;
+                gFgObjs[i]->rot.x = gFgRestRot[i] + gFgSwingAmp[i] / gFgSwingRotDiv;
                 break;
             }
             if (gFgSwingTick > gFgSwingDelay[i]) {
@@ -733,9 +733,9 @@ void fgSwingArrive(s32 n) {
                 }
                 if (gFgSwingStage[i] >= 3) {
                     for (j = 0; j < n; j++) {
-                        gFgObjs[i]->unk34.x = gFgRestX[i];
-                        gFgObjs[i]->unk34.y = gFgRestY[i];
-                        gFgObjs[i]->unk78.x = gFgRestRot[i];
+                        gFgObjs[i]->pos.x = gFgRestX[i];
+                        gFgObjs[i]->pos.y = gFgRestY[i];
+                        gFgObjs[i]->rot.x = gFgRestRot[i];
                         gFgSwingAmp[i] = 0.0f;
                     }
                 }
@@ -744,7 +744,7 @@ void fgSwingArrive(s32 n) {
     }
     gFgSwingTick++;
     for (i = 0; i < D_801EC860; i++) {
-        func_8015C350(&gFgObjs[i]->unk9C, &gFgObjs[i]->unk78.x);
+        eulerToQuat(&gFgObjs[i]->orient, &gFgObjs[i]->rot.x);
     }
 }
 
@@ -753,7 +753,7 @@ void fgObjsFree(void) {
     s32 i;
 
     for (i = 0; i < D_801EC860; i++) {
-        func_801625F0(gFgObjs[i], -1);
+        actorFreeBlocks(gFgObjs[i], -1);
         jfree(&gFgObjs[i]);
     }
     D_801EC860 = 0;

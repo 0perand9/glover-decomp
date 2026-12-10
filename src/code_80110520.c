@@ -157,7 +157,7 @@ __inline void slotSelCopyToggle(void) {
  *  - the erase prompt's second line is drawn by two calls, one per arm of
  *    `lang == 2` (0.8f wide in that language); the ROM has the argument
  *    stores in both arms (0x80111AB0, 0x80111ADC).
- *  - `gFgObjs[2]->unk26 = 0` twice in a row is the ROM's (0x801116E8,
+ *  - `gFgObjs[2]->alpha = 0` twice in a row is the ROM's (0x801116E8,
  *    0x801116F4).
  *  - case 2 walks down with `i - 1` as the index (`for (i = 6; i > 0;
  *    i--)`): the ROM keeps i and i - 1 in two registers and does not reduce
@@ -199,13 +199,13 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
     gSlotSprites[3].x = gFgSwingAmp[0] + 185.0f;
     gSlotSprites[4].x = gFgSwingAmp[1] + 235.0f;
     gSlotSprites[5].x = gFgSwingAmp[2] + 285.0f;
-    gFgObjs[0]->unkBC.x = 1.5f;
-    gFgObjs[1]->unkBC.x = 1.5f;
-    gFgObjs[2]->unkBC.x = 1.5f;
-    gFgObjs[2]->unkBC.y = 1.0f;
+    gFgObjs[0]->scale.x = 1.5f;
+    gFgObjs[1]->scale.x = 1.5f;
+    gFgObjs[2]->scale.x = 1.5f;
+    gFgObjs[2]->scale.y = 1.0f;
     count = 0;
     gFgSwingStage[4] = 1;
-    gFgObjs[2]->unkBC.z = 1.0f;
+    gFgObjs[2]->scale.z = 1.0f;
     if (gSlotPicking != 0) {
         for (k = 0; k < 6; k++) {
             if ((gSaveSlots[gSaveSlotIndex].unk04 >> (k * 5)) & 1) {
@@ -238,13 +238,13 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
         textSetFont(0);
     }
     if (gSlotPrompt != 0) {
-        gFgObjs[0]->unkBC.x = 0.9f;
-        gFgObjs[1]->unkBC.x = 0.9f;
-        gFgObjs[2]->unkBC.x = 0.0f;
-        gFgObjs[2]->unkBC.y = 0.0f;
+        gFgObjs[0]->scale.x = 0.9f;
+        gFgObjs[1]->scale.x = 0.9f;
+        gFgObjs[2]->scale.x = 0.0f;
+        gFgObjs[2]->scale.y = 0.0f;
         gFgSwingStage[4] = 2;
         gFgSwingStage[5] = 3;
-        gFgObjs[2]->unkBC.z = 0.0f;
+        gFgObjs[2]->scale.z = 0.0f;
     }
     for (i = 0; i < 6; i++) {
         if (i == gSaveSlotIndex && (gSlotPicking != 0 || gSlotCopying != 0)) {
@@ -326,17 +326,17 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
     textSetFont(0);
     func_8012519C();
     pulse = PULSE(0.65);
-    gFgObjs[0]->unk78.x = gBannerSpin[2];
-    gFgObjs[0]->unk78.y = sinf(gMenuTimer * 0.2) * 0.1 + 3.14;
-    gFgObjs[0]->unk78.z = sinf(gMenuTimer * 0.15) * 0.1;
-    gFgObjs[1]->unk78.x = gBannerSpin[1];
-    gFgObjs[1]->unk78.y = sinf(gMenuTimer * 0.3) * 0.1 + 3.14;
-    gFgObjs[1]->unk78.z = sinf(gMenuTimer * 0.15) * 0.1;
-    gFgObjs[2]->unk78.x = gBannerSpin[0];
-    gFgObjs[2]->unk78.y = sinf(gMenuTimer * 0.1) * 0.1 + 3.14;
-    gFgObjs[2]->unk78.z = sinf(gMenuTimer * 0.15) * 0.1;
+    gFgObjs[0]->rot.x = gBannerSpin[2];
+    gFgObjs[0]->rot.y = sinf(gMenuTimer * 0.2) * 0.1 + 3.14;
+    gFgObjs[0]->rot.z = sinf(gMenuTimer * 0.15) * 0.1;
+    gFgObjs[1]->rot.x = gBannerSpin[1];
+    gFgObjs[1]->rot.y = sinf(gMenuTimer * 0.3) * 0.1 + 3.14;
+    gFgObjs[1]->rot.z = sinf(gMenuTimer * 0.15) * 0.1;
+    gFgObjs[2]->rot.x = gBannerSpin[0];
+    gFgObjs[2]->rot.y = sinf(gMenuTimer * 0.1) * 0.1 + 3.14;
+    gFgObjs[2]->rot.z = sinf(gMenuTimer * 0.15) * 0.1;
     for (j = 0; j < D_801EC860; j++) {
-        func_8015C350(&gFgObjs[j]->unk9C, &gFgObjs[j]->unk78.x);
+        eulerToQuat(&gFgObjs[j]->orient, &gFgObjs[j]->rot.x);
     }
     if (gSlotCopying == 0) {
         if (arg1->cur == 0) {
@@ -361,7 +361,7 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
     }
     if (gSlotPrompt == 0) {
         for (m = 0; m < D_801EC860; m++) {
-            gFgObjs[m]->unk26 = 0xFF;
+            gFgObjs[m]->alpha = 0xFF;
         }
         saved = arg1->cur;
         if (gSlotPicking != 0) {
@@ -373,8 +373,8 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
                       D_801EADF8[gSlotCopying + 2 + (gSlotCopying ? (gSaveSlotIndex == gSlotCopySrc) : 0)][gGameState[0].unk56], 1);
         arg1->cur = saved;
     } else {
-        gFgObjs[2]->unk26 = 0;
-        gFgObjs[2]->unk26 = 0;
+        gFgObjs[2]->alpha = 0;
+        gFgObjs[2]->alpha = 0;
         textPrint(gFgSwingAmp[0] + 160.0f, gSlotRowY + 124, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(2), ITEM_SCALE(2), ITEM_SCALE(2), 1, D_801EADF8[5][gGameState[0].unk56], 1);
         textPrint(160.0f - gFgSwingAmp[0], gSlotRowY + 159, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(3), ITEM_SCALE(3), ITEM_SCALE(3), 1, D_801EADF8[6][gGameState[0].unk56], 1);
         textSetFont(1);
@@ -569,15 +569,15 @@ s32 slotSelInit(MenuInput *arg0, State *arg1) {
     fgObjCreate("newwave.ndo", 0.0f, -125.0f, 500.0f, 3.14f, 0.0f, 0.0f, 3.3f, 1.2f, 1.0f, 255);
     actorAllocParts(gFgObjs[0], 4);
     animPlay(gFgObjs[0], 0, 1, 1, 0.8f);
-    gFgObjs[0]->unkBC.x = 1.5f;
+    gFgObjs[0]->scale.x = 1.5f;
     fgObjCreate("newwave.ndo", 0.0f, -70.0f, 500.0f, 3.14f, 0.0f, 3.14f, 3.3f, 1.2f, 1.0f, 255);
     actorAllocParts(gFgObjs[1], 4);
     animPlay(gFgObjs[1], 0, 1, 1, 1.1f);
-    gFgObjs[1]->unkBC.x = 1.5f;
+    gFgObjs[1]->scale.x = 1.5f;
     fgObjCreate("newwave.ndo", 0.0f, -15.0f, 500.0f, 3.14f, 0.0f, 0.0f, 3.6f, 1.2f, 1.0f, 255);
     actorAllocParts(gFgObjs[2], 4);
     animPlay(gFgObjs[2], 0, 1, 1, 1.0f);
-    gFgObjs[2]->unkBC.x = 1.5f;
+    gFgObjs[2]->scale.x = 1.5f;
     func_8014A50C(&gSlotSprites[0], "saveslot.bmp", 0x3C, gSlotRowY + 5, 0, 1);
     func_8014A50C(&gSlotSprites[1], "saveslot.bmp", 0x64, gSlotRowY + 5, 0, 1);
     func_8014A50C(&gSlotSprites[2], "saveslot.bmp", 0x8C, gSlotRowY + 5, 0, 1);

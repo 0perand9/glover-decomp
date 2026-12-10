@@ -20,7 +20,7 @@ s32 D_8028FB98;
 /* A surface an actor touches; it opens with the plane's normal (src/
  * code_80165340.c has the rest of it). */
 typedef struct ObjPlane {
-    /* 0x00 */ Vec3f unk00;
+    /* 0x00 */ Vec3f n;
 } Plane;
 
 #ifndef MIN
@@ -84,7 +84,7 @@ f32  atan2Table(f32 y, f32 x);
 /* Defined in src/code_80155B90.c as (Vec3f *, Poly **, Plat **, Ctx *). The
  * fourth argument here is the eye's Actor.unkD8, so that file's `Ctx` is the
  * collision record under another tag; the two out-parameters are not read. */
-f32  func_8015B524(Vec3f *arg0, void **arg1, void **arg2, struct ActCol *arg3);
+f32  findFloor(Vec3f *arg0, void **arg1, void **arg2, struct ActCol *arg3);
 void camReset(void);
 
 /* The head of this object's .rodata run (rcsid run 28, ROM 0x84A0..0x870C):
@@ -105,18 +105,18 @@ void camReset(void);
 void camInit(void) {
     memZero((u8 *)&gCamEye, sizeof(Actor));
     actorAllocParts(&gCamEye, 0x13);
-    gCamEye.unk20 = 0;
+    gCamEye.kind = 0;
     camReset();
     memZero((u8 *)&gCamera.lookAt, sizeof(Actor));
     actorAllocParts(&gCamera.lookAt, 1);
-    gCamera.lookAt.unk34.x = 33.0f;
-    gCamera.lookAt.unk34.y = 30.0f;
-    gCamera.lookAt.unk34.z = -48.0f;
-    gCamera.lookAt.unk70 = 0.2f;
-    gCamera.lookAt.unkD0->unk1C = 0.8f;
-    gCamera.lookAt.unkD0->unk08 = 30.0f;
-    gCamera.lookAt.unkD0->unk18 = gCamera.lookAt.unk70;
-    gCamera.follow = &gPlayerActor.unk34;
+    gCamera.lookAt.pos.x = 33.0f;
+    gCamera.lookAt.pos.y = 30.0f;
+    gCamera.lookAt.pos.z = -48.0f;
+    gCamera.lookAt.damping = 0.2f;
+    gCamera.lookAt.beh->spinDamping = 0.8f;
+    gCamera.lookAt.beh->maxSpeed = 30.0f;
+    gCamera.lookAt.beh->damping = gCamera.lookAt.damping;
+    gCamera.follow = &gPlayerActor.pos;
     gCamera.baseHeight = (f32)gCamHeight;
     gCamera.wantDist = (f32)gCamDist * gCamZoomScale[gCamZoom];
 }
@@ -129,26 +129,26 @@ void camInit(void) {
  * stays behind the three stores through unkD0 that precede the test, where a
  * global of its own (`extern s8 D_801E7531`) rises above them (86/101). */
 void camReset(void) {
-    gCamEye.unkD8->spheres[0].unk18 = 40.0f;
-    gCamEye.unkD8->spheres[0].unk1C = 40.0f;
+    gCamEye.col->spheres[0].unk18 = 40.0f;
+    gCamEye.col->spheres[0].unk1C = 40.0f;
     gCamHeight = -30;
     gCamDist = 100;
-    gCamEye.unk28 = 0x10;
+    gCamEye.flags = 0x10;
     gCamera.unk1B4 = 1;
     gCamera.unk1B8 = 0;
     gCamera.mode = 0;
-    gCamEye.unkD8->unk18B = 1;
-    gCamEye.unk70 = 4.0f / 15.0f;
-    gCamEye.unkD0->unk20 = -1.0f;
-    gCamEye.unkD0->unk1C = 0.8f;
-    gCamEye.unkD0->unk18 = gCamEye.unk70;
+    gCamEye.col->unk18B = 1;
+    gCamEye.damping = 4.0f / 15.0f;
+    gCamEye.beh->bounce = -1.0f;
+    gCamEye.beh->spinDamping = 0.8f;
+    gCamEye.beh->damping = gCamEye.damping;
     if (gGameState[0].level == 0x28) {
-        gCamEye.unkD0->unk08 = 200.0f;
+        gCamEye.beh->maxSpeed = 200.0f;
     } else {
-        gCamEye.unkD0->unk08 = 20.0f;
+        gCamEye.beh->maxSpeed = 20.0f;
     }
-    gCamEye.unkD0->unk28 = 0.05f;
-    gCamEye.unkD0->unk24[0] = 1;
+    gCamEye.beh->turnSpeed = 0.05f;
+    gCamEye.beh->steer[0] = 1;
     gCamEye.unk22 = 1;
     gCamera.dist = 250.0f;
     gCamera.height = 0.0f;
@@ -156,7 +156,7 @@ void camReset(void) {
     gCamera.unk174 = 2.0f;
     gCamera.unk1A4 = 1;
     lookViewExit();
-    gCamera.lead = &gPlayerActor.unk58;
+    gCamera.lead = &gPlayerActor.vel;
 }
 
 /* Sends the camera to a fixed shot: the scene's eye goes to (arg0, arg1,
@@ -172,16 +172,16 @@ void camFixedShot(f32 arg0, f32 arg1, f32 arg2, Vec3f *arg3, Vec3f *arg4, s32 ar
     gCamera.savedFollow = gCamera.follow;
     gCamera.savedLead = gCamera.lead;
     gCamera.savedMode = gCamera.mode;
-    gCamera.savedEye = gCamEye.unk34;
-    gCamEye.unk34.x = arg0;
-    gCamEye.unk34.y = arg1;
-    gCamEye.unk34.z = arg2;
-    gCamEye.unk58.x = gCamEye.unk58.y = gCamEye.unk58.z = 0.0f;
+    gCamera.savedEye = gCamEye.pos;
+    gCamEye.pos.x = arg0;
+    gCamEye.pos.y = arg1;
+    gCamEye.pos.z = arg2;
+    gCamEye.vel.x = gCamEye.vel.y = gCamEye.vel.z = 0.0f;
     gCamera.follow = arg3;
     gCamera.lead = arg4;
     gCamera.unk0F0 = gCamera.unk0EC;
-    gCamera.savedLookAt = gCamera.lookAt.unk34;
-    gCamera.lookAt.unk34 = *arg3;
+    gCamera.savedLookAt = gCamera.lookAt.pos;
+    gCamera.lookAt.pos = *arg3;
     if (gGameState[0].level != 0x2B) {
         playerLockInput(arg5 + 10);
         gCamera.unk1CC = arg6;
@@ -217,7 +217,7 @@ s32 camPushOffWalls(void);
  * VARIABLE WAS ALREADY ASSIGNED EARLIER IN THE FUNCTION; WHICH EARLIER
  * ASSIGNMENT IT WAS IS NOT RECOVERED. The initialiser is the plainest
  * statement that gives the ROM's bytes, not a recovered one: a dead load
- * (`Plane *p = gPlayerActor.unkCC->unk04;`) and `p = NULL;` as the function's
+ * (`Plane *p = gPlayerActor.shadow->unk04;`) and `p = NULL;` as the function's
  * first statement give the same bytes. Same class as func_801BA84C's
  * `i += nv;`.
  *
@@ -225,7 +225,7 @@ s32 camPushOffWalls(void);
  *  - `p` IS ASSIGNED BEFORE THE BLOCK THAT USES IT, and that is the only
  *    thing the ROM shows about the initialiser below: it leaves no
  *    instruction. The ROM has the ground plane in $s0, loaded straight into
- *    it for the NULL test at 0x801633C0, with &gCamEye.unk34 in $s1 and
+ *    it for the NULL test at 0x801633C0, with &gCamEye.pos in $s1 and
  *    &sp30 in $s2. local-alloc hands out $s0 first, so the pointer was a
  *    quantity of the block 0x801633DC..0x80163488 like the two addresses,
  *    which a value tested two blocks earlier is not: it was a second pseudo,
@@ -283,16 +283,16 @@ void camUpdate(void) {
             gCamera.follow = gCamera.savedFollow;
             gCamera.lead = gCamera.savedLead;
             gCamera.mode = gCamera.savedMode;
-            gCamEye.unk34 = gCamera.savedEye;
-            gCamera.lookAt.unk34 = gCamera.savedLookAt;
-            gCamera.lookAt.unk34.y = gCamera.unk0F0;
+            gCamEye.pos = gCamera.savedEye;
+            gCamera.lookAt.pos = gCamera.savedLookAt;
+            gCamera.lookAt.pos.y = gCamera.unk0F0;
             if (gCamera.mode == 1) {
                 gCamera.glideTo = gCamera.savedGlideTo;
             }
-            if (gCamera.follow == &D_8029F978.unk34) {
-                if (D_8029F978.unk2C != who) {
-                    gCamera.follow = &who->unk34;
-                    gCamera.lead = &who->unk58;
+            if (gCamera.follow == &gBall.pos) {
+                if (gBall.owner != who) {
+                    gCamera.follow = &who->pos;
+                    gCamera.lead = &who->vel;
                 }
             }
         }
@@ -311,41 +311,41 @@ void camUpdate(void) {
     if (gCamera.turnTimer != 0) {
         gCamera.turnTimer--;
         sp20.x = sp20.y = sp20.z = 0.0f;
-        sp20.z = angleDiff(gCamera.turnTo, gCamEye.unk78.y);
+        sp20.z = angleDiff(gCamera.turnTo, gCamEye.rot.y);
         if (ABS(sp20.z) < 0.05) {
             gCamera.turnTimer = 0;
         }
         sp20.z *= 5.0;
-        vec3RotateY(&sp20, &sp20, angleWrap(gCamEye.unk78.y - 1.570796327));
-        gCamEye.unk58.x += sp20.x;
-        gCamEye.unk58.y += sp20.y;
-        gCamEye.unk58.z += sp20.z;
+        vec3RotateY(&sp20, &sp20, angleWrap(gCamEye.rot.y - 1.570796327));
+        gCamEye.vel.x += sp20.x;
+        gCamEye.vel.y += sp20.y;
+        gCamEye.vel.z += sp20.z;
     }
-    if (gPlayerActor.unkD4->unk04 == 3 || gPlayerActor.unkD4->unk04 == 5 || gPlayerActor.unkD4->unk04 == 0x14) {
-        who = &D_8029F978;
+    if (gPlayerActor.stats->state == 3 || gPlayerActor.stats->state == 5 || gPlayerActor.stats->state == 0x14) {
+        who = &gBall;
     }
     if (gCamera.mode == 0 && gCamera.shotTimer == 0 && gCamera.wallStop == 0) {
         if (gCamera.unk168 != 0 && gPlayerStats[8] == 0) {
-            if (who->unkD8->planes[0] != NULL && who->unkCC->ground != NULL) {
-                if (who->unkD8->unk044[0] >= 2) {
-                    p = who->unkCC->ground;
+            if (who->col->planes[0] != NULL && who->shadow->ground != NULL) {
+                if (who->col->unk044[0] >= 2) {
+                    p = who->shadow->ground;
                     sp40.x = sp40.z = 0.0f;
                     sp40.y = 1.0f;
-                    sp30.x = who->unk34.x + sp40.x;
-                    sp30.y = who->unk34.y + sp40.y;
-                    sp30.z = who->unk34.z + sp40.z;
-                    d = vec3Dist(&sp30, &gCamEye.unk34);
-                    sp30.x = p->unk00.x + who->unk34.x;
-                    sp30.y = p->unk00.y + who->unk34.y;
-                    sp30.z = p->unk00.z + who->unk34.z;
-                    gCamSlopeRise = (vec3Dist(&sp30, &gCamEye.unk34) - d) * 15.0f;
+                    sp30.x = who->pos.x + sp40.x;
+                    sp30.y = who->pos.y + sp40.y;
+                    sp30.z = who->pos.z + sp40.z;
+                    d = vec3Dist(&sp30, &gCamEye.pos);
+                    sp30.x = p->n.x + who->pos.x;
+                    sp30.y = p->n.y + who->pos.y;
+                    sp30.z = p->n.z + who->pos.z;
+                    gCamSlopeRise = (vec3Dist(&sp30, &gCamEye.pos) - d) * 15.0f;
                     if (gCamSlopeRise >= 0.0f) {
                         gCamSlopeRise = MIN(9.0f, gCamSlopeRise);
                     } else {
                         gCamSlopeRise = MAX(gCamSlopeRise, -6.0f);
                     }
                 }
-            } else if (who->unkD8->unk044[0] >= 2) {
+            } else if (who->col->unk044[0] >= 2) {
                 gCamSlopeRise = 0.0f;
             }
         } else {
@@ -363,12 +363,12 @@ void camUpdate(void) {
             gCamera.dist += MIN(gCamera.wantDist - gCamera.dist, lim);
         }
     }
-    VSUB(&sp10, &gCamEye.unk34, &gCamera.lookAt.unk34);
+    VSUB(&sp10, &gCamEye.pos, &gCamera.lookAt.pos);
     a = atan2Table(sp10.x, sp10.z);
-    gCamera.prevYaw = gCamEye.unk78.y;
-    gCamEye.unk78.y = angleWrap(a + 3.141592654);
+    gCamera.prevYaw = gCamEye.rot.y;
+    gCamEye.rot.y = angleWrap(a + 3.141592654);
     if (gCamera.mode == 1) {
-        VSUB(&sp10, &gCamEye.unk34, &gCamera.glideTo);
+        VSUB(&sp10, &gCamEye.pos, &gCamera.glideTo);
         gCamera.height = 0.0f;
         sp10.x *= 0.25;
         sp10.y *= 0.25;
@@ -380,26 +380,26 @@ void camUpdate(void) {
             sp10.y *= 20.0f;
             sp10.z *= 20.0f;
         }
-        VSUB(&gCamEye.unk34, &gCamEye.unk34, &sp10);
+        VSUB(&gCamEye.pos, &gCamEye.pos, &sp10);
     } else if (gCamera.shotTimer == 0) {
         if (gCamera.unk14C == 1) {
             gCamera.unk158 = gCamera.unk150;
-            VSUB(&sp20, &gPlayerActor.unk34, &gCamEye.unk34);
+            VSUB(&sp20, &gPlayerActor.pos, &gCamEye.pos);
             b = angleDiff(angleWrap(atan2Table(sp20.x, sp20.z)), gCamera.unk150);
             if (b > 0.01) {
                 sp20.x = sp20.y = sp20.z = 0.0f;
                 sp20.z = MIN(gCamera.unk154, b * 3.0f) * 10.0f;
-                vec3RotateY(&sp20, &sp20, angleWrap(gCamEye.unk78.y + 1.570796327));
-                gCamEye.unk58.x += sp20.x;
-                gCamEye.unk58.y += sp20.y;
-                gCamEye.unk58.z += sp20.z;
+                vec3RotateY(&sp20, &sp20, angleWrap(gCamEye.rot.y + 1.570796327));
+                gCamEye.vel.x += sp20.x;
+                gCamEye.vel.y += sp20.y;
+                gCamEye.vel.z += sp20.z;
             } else if (b < -0.01) {
                 sp20.x = sp20.y = sp20.z = 0.0f;
                 sp20.z = MIN(gCamera.unk154, -b * 3.0f) * 10.0f;
-                vec3RotateY(&sp20, &sp20, angleWrap(gCamEye.unk78.y - 1.570796327));
-                gCamEye.unk58.x += sp20.x;
-                gCamEye.unk58.y += sp20.y;
-                gCamEye.unk58.z += sp20.z;
+                vec3RotateY(&sp20, &sp20, angleWrap(gCamEye.rot.y - 1.570796327));
+                gCamEye.vel.x += sp20.x;
+                gCamEye.vel.y += sp20.y;
+                gCamEye.vel.z += sp20.z;
             }
         }
         dist = sqrtf(sp10.x * sp10.x + sp10.z * sp10.z);
@@ -407,24 +407,24 @@ void camUpdate(void) {
         if (gGameState[0].level == 0x28 && gGameState[0].unk12 == 0) {
             spd = 100.0f;
         }
-        gCamEye.unkD0->unk08 = spd * 2.0f;
+        gCamEye.beh->maxSpeed = spd * 2.0f;
         if (dist > gCamera.dist + gPlayerSizeScale * 10.0f / 0.05) {
-            func_8016049C(&gCamEye, MIN((dist - (gCamera.dist + gPlayerSizeScale * 10.0f / 0.05)) / 2.0, spd), gCamEye.unkD0->unk08);
+            actorAccelForward(&gCamEye, MIN((dist - (gCamera.dist + gPlayerSizeScale * 10.0f / 0.05)) / 2.0, spd), gCamEye.beh->maxSpeed);
         }
         if (dist < gCamera.dist - gPlayerSizeScale * 10.0f / 0.05) {
-            func_8016049C(&gCamEye, -MIN((gCamera.dist - gPlayerSizeScale * 10.0f / 0.05 - dist) / 2.0, spd), gCamEye.unkD0->unk08);
+            actorAccelForward(&gCamEye, -MIN((gCamera.dist - gPlayerSizeScale * 10.0f / 0.05 - dist) / 2.0, spd), gCamEye.beh->maxSpeed);
         }
         gCamera.wallStop = camPushOffWalls();
         if (gCamera.unk1AC == 0) {
-            sp20.x = gCamera.follow->x - gCamEye.unk34.x;
-            sp20.y = gCamera.follow->y - gCamEye.unk34.y;
-            sp20.z = gCamera.follow->z - gCamEye.unk34.z;
+            sp20.x = gCamera.follow->x - gCamEye.pos.x;
+            sp20.y = gCamera.follow->y - gCamEye.pos.y;
+            sp20.z = gCamera.follow->z - gCamEye.pos.z;
             gCamera.unk158 = angleWrap(atan2Table(sp20.x, sp20.z));
             if (gCamera.unk14C == 0) {
                 if (gCamera.wallStop == 0 && D_801EC7D2 == 0 &&
-                    sqrtf(gPlayerActor.unk58.x * gPlayerActor.unk58.x + gPlayerActor.unk58.z * gPlayerActor.unk58.z) > gCamRunTurnSpeed &&
-                    gPlayerActor.unkD4->unk04 != 0x1D) {
-                    a = angleDiff(gCamEye.unk78.y, angleWrap(gPlayerActor.unk78.y));
+                    sqrtf(gPlayerActor.vel.x * gPlayerActor.vel.x + gPlayerActor.vel.z * gPlayerActor.vel.z) > gCamRunTurnSpeed &&
+                    gPlayerActor.stats->state != 0x1D) {
+                    a = angleDiff(gCamEye.rot.y, angleWrap(gPlayerActor.rot.y));
                     if (ABS(a) > gCamRunTurnWindow && ABS(a) < 3.141592654 - gCamRunTurnWindow) {
                         if (ABS(a) < 1.570796327) {
                             gCamRunTurn = ABS(a / 1.570796327);
@@ -436,24 +436,24 @@ void camUpdate(void) {
                         gCamRunTurn = gCamRunTurn * gCamZoomScale[gCamZoom];
                         if (a > 0.0f) {
                             sp20.x = sp20.y = sp20.z = 0.0f;
-                            sp20.z = gCamRunTurnFactor * sqrtf(gPlayerActor.unk58.x * gPlayerActor.unk58.x + gPlayerActor.unk58.z * gPlayerActor.unk58.z) * gCamRunTurn;
-                            vec3RotateY(&sp20, &sp20, angleWrap(gCamEye.unk78.y + 1.570796327));
-                            gCamEye.unk58.x += sp20.x;
-                            gCamEye.unk58.y += sp20.y;
-                            gCamEye.unk58.z += sp20.z;
+                            sp20.z = gCamRunTurnFactor * sqrtf(gPlayerActor.vel.x * gPlayerActor.vel.x + gPlayerActor.vel.z * gPlayerActor.vel.z) * gCamRunTurn;
+                            vec3RotateY(&sp20, &sp20, angleWrap(gCamEye.rot.y + 1.570796327));
+                            gCamEye.vel.x += sp20.x;
+                            gCamEye.vel.y += sp20.y;
+                            gCamEye.vel.z += sp20.z;
                         } else {
                             sp20.x = sp20.y = sp20.z = 0.0f;
-                            sp20.z = gCamRunTurnFactor * sqrtf(gPlayerActor.unk58.x * gPlayerActor.unk58.x + gPlayerActor.unk58.z * gPlayerActor.unk58.z) * gCamRunTurn;
-                            vec3RotateY(&sp20, &sp20, angleWrap(gCamEye.unk78.y - 1.570796327));
-                            gCamEye.unk58.x += sp20.x;
-                            gCamEye.unk58.y += sp20.y;
-                            gCamEye.unk58.z += sp20.z;
+                            sp20.z = gCamRunTurnFactor * sqrtf(gPlayerActor.vel.x * gPlayerActor.vel.x + gPlayerActor.vel.z * gPlayerActor.vel.z) * gCamRunTurn;
+                            vec3RotateY(&sp20, &sp20, angleWrap(gCamEye.rot.y - 1.570796327));
+                            gCamEye.vel.x += sp20.x;
+                            gCamEye.vel.y += sp20.y;
+                            gCamEye.vel.z += sp20.z;
                         }
                     }
                 }
                 if (gCamera.unk14C == 0 && gCamera.unk164 != 0 && gCamera.wallStop == 0 &&
                     gPads[D_80202218].stickMag == 0.0f) {
-                    a = angleDiff(gCamEye.unk78.y, angleWrap(gPlayerActor.unk78.y));
+                    a = angleDiff(gCamEye.rot.y, angleWrap(gPlayerActor.rot.y));
                     if (a > 0.0f) {
                         sp20.x = sp20.y = sp20.z = 0.0f;
                         if (a > 0.2) {
@@ -461,10 +461,10 @@ void camUpdate(void) {
                         } else {
                             sp20.z = a * 10.0;
                         }
-                        vec3RotateY(&sp20, &sp20, angleWrap(gCamEye.unk78.y + 1.570796327));
-                        gCamEye.unk58.x += sp20.x;
-                        gCamEye.unk58.y += sp20.y;
-                        gCamEye.unk58.z += sp20.z;
+                        vec3RotateY(&sp20, &sp20, angleWrap(gCamEye.rot.y + 1.570796327));
+                        gCamEye.vel.x += sp20.x;
+                        gCamEye.vel.y += sp20.y;
+                        gCamEye.vel.z += sp20.z;
                     } else {
                         sp20.x = sp20.y = sp20.z = 0.0f;
                         if (-a > 0.2) {
@@ -472,10 +472,10 @@ void camUpdate(void) {
                         } else {
                             sp20.z = -a * 10.0;
                         }
-                        vec3RotateY(&sp20, &sp20, angleWrap(gCamEye.unk78.y - 1.570796327));
-                        gCamEye.unk58.x += sp20.x;
-                        gCamEye.unk58.y += sp20.y;
-                        gCamEye.unk58.z += sp20.z;
+                        vec3RotateY(&sp20, &sp20, angleWrap(gCamEye.rot.y - 1.570796327));
+                        gCamEye.vel.x += sp20.x;
+                        gCamEye.vel.y += sp20.y;
+                        gCamEye.vel.z += sp20.z;
                     }
                 }
             }
@@ -483,18 +483,18 @@ void camUpdate(void) {
     }
     if (gCamera.shotTimer == 0 && gCamera.wallStop == 0 && gCamera.mode == 0) {
         sp10.y -= gCamera.dist / 3.0f + gCamera.height;
-        gCamEye.unk58.y -= sp10.y / 8.0f;
+        gCamEye.vel.y -= sp10.y / 8.0f;
     }
     if (gCamera.unk1C8 != 0) {
-        if (gPlayerActor.unkCC->groundDist == -1.0f) {
+        if (gPlayerActor.shadow->groundDist == -1.0f) {
             gCamera.wantDist = MAX(10.0, gCamera.wantDist / 2.0);
             if (gCamera.baseHeight < 100.0f) {
                 gCamera.baseHeight = 100.0f;
             } else {
                 gCamera.baseHeight = MIN(gCamera.baseHeight * 1.3, 500.0);
             }
-            if (gCamEye.unk58.y < 0.0f) {
-                gCamEye.unk58.y = 0.0f;
+            if (gCamEye.vel.y < 0.0f) {
+                gCamEye.vel.y = 0.0f;
             }
         } else {
             if (gCamera.baseHeight < 10.0f) {
@@ -549,14 +549,14 @@ s32 camPushOffWalls(void) {
     near = 0;
     gCamera.unk198 += (gCamera.unk19C - gCamera.unk198) / 8.0f;
     sp20.x = sp20.y = sp20.z = 0.0f;
-    r = gCamEye.unkD8->spheres[0].unk18 / 2.0f;
-    m = gCamEye.unkD8->spheres[0].unk18 - r;
+    r = gCamEye.col->spheres[0].unk18 / 2.0f;
+    m = gCamEye.col->spheres[0].unk18 - r;
     for (i = 0; i < 4; i++) {
-        p = gCamEye.unkD8->planes[i];
+        p = gCamEye.col->planes[i];
         if (p == NULL) {
             break;
         }
-        sp10 = p->unk00;
+        sp10 = p->n;
         sp10.x *= 2.0f - gCamera.wallDepth[i] / m;
         sp10.y *= 2.0f - gCamera.wallDepth[i] / m;
         sp10.z *= 2.0f - gCamera.wallDepth[i] / m;
@@ -569,14 +569,14 @@ s32 camPushOffWalls(void) {
     }
     gCamera.unk19C = 0.0f;
     if (i != 0) {
-        a = angleWrap(atan2Table(gCamEye.unk58.z, gCamEye.unk58.x));
+        a = angleWrap(atan2Table(gCamEye.vel.z, gCamEye.vel.x));
         b = angleWrap(atan2Table(sp20.z, sp20.x));
-        c = angleWrap(atan2Table(gCamEye.unk34.z - gCamera.lookAt.unk34.z, gCamEye.unk34.x - gCamera.lookAt.unk34.x));
+        c = angleWrap(atan2Table(gCamEye.pos.z - gCamera.lookAt.pos.z, gCamEye.pos.x - gCamera.lookAt.pos.x));
         if (angleDist(a, b) > 2.0 * 3.141592654 / 3.0 && angleDist(c, b) > 1.570796327) {
             if (near) {
-                sp10.x = gCamEye.unk34.x - gPlayerActor.unk34.x;
-                sp10.z = gCamEye.unk34.z - gPlayerActor.unk34.z;
-                gCamEye.unk58.x = gCamEye.unk58.y = gCamEye.unk58.z = 0.0f;
+                sp10.x = gCamEye.pos.x - gPlayerActor.pos.x;
+                sp10.z = gCamEye.pos.z - gPlayerActor.pos.z;
+                gCamEye.vel.x = gCamEye.vel.y = gCamEye.vel.z = 0.0f;
                 d = sqrtf(sp10.x * sp10.x + sp10.z * sp10.z);
                 gCamera.unk19C = MIN(gCamera.dist - d, 120.0f);
                 if (gCamera.unk19C < 0.0f) {
@@ -589,9 +589,9 @@ s32 camPushOffWalls(void) {
             sp20.y *= 1.0f / i;
             sp20.z *= 1.0f / i;
             gCamera.unk19C = 0.0f;
-            gCamEye.unk58.x += sp20.x;
-            gCamEye.unk58.y += sp20.y;
-            gCamEye.unk58.z += sp20.z;
+            gCamEye.vel.x += sp20.x;
+            gCamEye.vel.y += sp20.y;
+            gCamEye.vel.z += sp20.z;
         } else {
             sp20.x *= 1.0f / i;
             sp20.y *= 1.0f / i;
@@ -600,9 +600,9 @@ s32 camPushOffWalls(void) {
             sp20.y *= 6.0f;
             sp20.z *= 6.0f;
             gCamera.unk19C = 0.0f;
-            gCamEye.unk58.x += sp20.x;
-            gCamEye.unk58.y += sp20.y;
-            gCamEye.unk58.z += sp20.z;
+            gCamEye.vel.x += sp20.x;
+            gCamEye.vel.y += sp20.y;
+            gCamEye.vel.z += sp20.z;
         }
     }
     return ret;
@@ -674,8 +674,8 @@ void camSwing(void) {
 
     n = 0;
     if (gCamera.shotTimer != 0 && (gCamera.unk1CC & 1)) {
-        gPlayerActor.unk58.x = gPlayerActor.unk58.y = gPlayerActor.unk58.z = 0.0f;
-        D_8029F978.unk58.x = D_8029F978.unk58.y = D_8029F978.unk58.z = 0.0f;
+        gPlayerActor.vel.x = gPlayerActor.vel.y = gPlayerActor.vel.z = 0.0f;
+        gBall.vel.x = gBall.vel.y = gBall.vel.z = 0.0f;
     }
     if (gCamera.unk14C == 1) {
         return;
@@ -701,37 +701,37 @@ void camSwing(void) {
     }
     if (gCamera.unk1AC == 1) {
         if (gPads[D_80202218].down[11] != 0 || gPads[D_80202218].down[10] != 0) {
-            sp60.x = gCamera.follow->x - gCamEye.unk34.x;
-            sp60.y = gCamera.follow->y - gCamEye.unk34.y;
-            sp60.z = gCamera.follow->z - gCamEye.unk34.z;
+            sp60.x = gCamera.follow->x - gCamEye.pos.x;
+            sp60.y = gCamera.follow->y - gCamEye.pos.y;
+            sp60.z = gCamera.follow->z - gCamEye.pos.z;
             gCamera.unk158 = angleWrap(atan2Table(sp60.x, sp60.z));
         }
         if (gCamera.unk14C == 0) {
-            sp60.x = gCamera.follow->x - gCamEye.unk34.x;
-            sp60.y = gCamera.follow->y - gCamEye.unk34.y;
-            sp60.z = gCamera.follow->z - gCamEye.unk34.z;
+            sp60.x = gCamera.follow->x - gCamEye.pos.x;
+            sp60.y = gCamera.follow->y - gCamEye.pos.y;
+            sp60.z = gCamera.follow->z - gCamEye.pos.z;
             d = angleDiff(angleWrap(atan2Table(sp60.x, sp60.z)), gCamera.unk158);
             sp60.x = sp60.y = sp60.z = 0.0f;
             if (d > 0.0f) {
                 sp60.z = d * 10.0f * 4.0f;
-                vec3RotateY(&sp60, &sp60, angleWrap(gCamEye.unk78.y + 1.570796327));
+                vec3RotateY(&sp60, &sp60, angleWrap(gCamEye.rot.y + 1.570796327));
             } else {
                 sp60.z = -d * 10.0f * 4.0f;
-                vec3RotateY(&sp60, &sp60, angleWrap(gCamEye.unk78.y - 1.570796327));
+                vec3RotateY(&sp60, &sp60, angleWrap(gCamEye.rot.y - 1.570796327));
             }
             sp50 = sp60;        /* 0x80164C04..18, the only stores to sp50 */
         }
     }
     if (gCamera.unk1C8 == 0) {
         if (gPads[D_80202218].down[11] != 0) {
-            sp10.x = sinf(gCamEye.unk78.y - 1.570796327) * 4.0 * 4.0;
+            sp10.x = sinf(gCamEye.rot.y - 1.570796327) * 4.0 * 4.0;
             sp10.y = 0.0f;
-            sp10.z = cosf(gCamEye.unk78.y - 1.570796327) * 4.0 * 4.0;
+            sp10.z = cosf(gCamEye.rot.y - 1.570796327) * 4.0 * 4.0;
             sp40 = sp10;
         } else if (gPads[D_80202218].down[10] != 0) {
-            sp10.x = sinf(gCamEye.unk78.y + 1.570796327) * 4.0 * 4.0;
+            sp10.x = sinf(gCamEye.rot.y + 1.570796327) * 4.0 * 4.0;
             sp10.y = 0.0f;
-            sp10.z = cosf(gCamEye.unk78.y + 1.570796327) * 4.0 * 4.0;
+            sp10.z = cosf(gCamEye.rot.y + 1.570796327) * 4.0 * 4.0;
             sp40 = sp10;
         }
     }
@@ -743,12 +743,12 @@ void camSwing(void) {
     }
     sp20.x = sp20.y = sp20.z = 0.0f;
     for (i = 0; i < 4; i++) {
-        if (gCamEye.unkD8->planes[i] == NULL) {
+        if (gCamEye.col->planes[i] == NULL) {
             break;
         }
-        sp20.x += gCamEye.unkD8->planes[i]->unk00.x;
-        sp20.y += gCamEye.unkD8->planes[i]->unk00.y;
-        sp20.z += gCamEye.unkD8->planes[i]->unk00.z;
+        sp20.x += gCamEye.col->planes[i]->n.x;
+        sp20.y += gCamEye.col->planes[i]->n.y;
+        sp20.z += gCamEye.col->planes[i]->n.z;
         n++;
     }
     if (n != 0) {
@@ -770,7 +770,7 @@ void camSwing(void) {
             sp40.y *= a;
             sp40.z *= a;
         } else {
-            gCamEye.unk58.x = gCamEye.unk58.y = gCamEye.unk58.z = 0.0f;
+            gCamEye.vel.x = gCamEye.vel.y = gCamEye.vel.z = 0.0f;
             if (a > 0.0f) {
                 if (gPads[D_80202218].down[10] != 0) {
                     D_801EEBC8 = 20;
@@ -784,14 +784,14 @@ void camSwing(void) {
             }
         }
     }
-    gCamEye.unk58.x += sp40.x;
-    gCamEye.unk58.y += sp40.y;
-    gCamEye.unk58.z += sp40.z;
+    gCamEye.vel.x += sp40.x;
+    gCamEye.vel.y += sp40.y;
+    gCamEye.vel.z += sp40.z;
     if (n != 0) {
-        h = func_8015B524(&gCamEye.unk34, &sp70, &sp74, gCamEye.unkD8);
+        h = findFloor(&gCamEye.pos, &sp70, &sp74, gCamEye.col);
         if (h < 30.0f && h >= 0.0f) {
-            gCamEye.unk34.y += 30.0f - h;
-            gCamEye.unk58.y /= 2.0f;
+            gCamEye.pos.y += 30.0f - h;
+            gCamEye.vel.y /= 2.0f;
         }
     }
 }
@@ -801,7 +801,7 @@ void camSwing(void) {
  * it to the player and raised by gCamHeight, becomes unk134.
  * sp10 is filled x, z, y: that order makes the player's y the first of his
  * three coordinates the block sees, which is why the ROM's base register
- * holds &gPlayerActor.unk34.y and reads x at -4 (the other five orders that
+ * holds &gPlayerActor.pos.y and reads x at -4 (the other five orders that
  * keep each subtraction behind its operand score 49..52 of 60). */
 void camGlideFrom(Vec3f *arg0) {
     Vec3f sp10;
@@ -810,14 +810,14 @@ void camGlideFrom(Vec3f *arg0) {
     gCamera.mode = 1;
     sp10.x = arg0->x;
     sp10.z = arg0->z;
-    sp10.y = gPlayerActor.unk34.y;
-    sp20.x = gPlayerActor.unk34.x - sp10.x;
-    sp20.y = gPlayerActor.unk34.y - sp10.y;
-    sp20.z = gPlayerActor.unk34.z - sp10.z;
+    sp10.y = gPlayerActor.pos.y;
+    sp20.x = gPlayerActor.pos.x - sp10.x;
+    sp20.y = gPlayerActor.pos.y - sp10.y;
+    sp20.z = gPlayerActor.pos.z - sp10.z;
     vec3Normalize(&sp20);
     sp20.x *= gCamera.wantDist;
     sp20.z *= gCamera.wantDist;
-    vecXZAdd(&sp10, &gPlayerActor.unk34, &sp20);
+    vecXZAdd(&sp10, &gPlayerActor.pos, &sp20);
     sp10.y += (f32)gCamHeight;
     gCamera.glideTo = sp10;
 }
@@ -832,13 +832,13 @@ void camFaceLookAt(void) {
     Vec3f d;
     f32 a;
 
-    d.x = gCamEye.unk34.x - gCamera.lookAt.unk34.x;
-    d.y = gCamEye.unk34.y - gCamera.lookAt.unk34.y;
-    d.z = gCamEye.unk34.z - gCamera.lookAt.unk34.z;
+    d.x = gCamEye.pos.x - gCamera.lookAt.pos.x;
+    d.y = gCamEye.pos.y - gCamera.lookAt.pos.y;
+    d.z = gCamEye.pos.z - gCamera.lookAt.pos.z;
     a = atan2Table(d.x, d.z);
-    gCamera.prevYaw = gCamEye.unk78.y;
-    gCamEye.unk78.y = angleWrap(a + 3.141592654);
+    gCamera.prevYaw = gCamEye.rot.y;
+    gCamEye.rot.y = angleWrap(a + 3.141592654);
     a = atan2Table(sqrtf(d.x * d.x + d.z * d.z), d.y);
-    gCamera.prevPitch = gCamEye.unk78.x;
-    gCamEye.unk78.x = angleWrap(a - 1.570796327);
+    gCamera.prevPitch = gCamEye.rot.x;
+    gCamEye.rot.x = angleWrap(a - 1.570796327);
 }

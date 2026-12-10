@@ -865,19 +865,19 @@ D_8010B544 = 0x8010B544; // type:f32 size:0x4 force_not_migration:True
 // function can be C and they keep their own .s.
 D_8010B568 = 0x8010B568; // type:u32 size:0x8
 // The tail of run 46: the twelve bytes of linker fill behind
-// func_801B3EF4's 4-aligned 0.7 double (0x8010BAAC), a unit of its own, the
+// ballShrink's 4-aligned 0.7 double (0x8010BAAC), a unit of its own, the
 // `rodata` filler main_rdata2c_r46z in glover.yaml. The floats that used to be pinned here
 // (D_8010B8AC/B0/B4, D_8010BAA8) are literals in C now.
 D_8010BAB4 = 0x8010BAB4; // type:u32 size:0xC force_not_migration:True
-// func_801B31A8's 2.0f.  spimdisasm folded it with the high word of
-// func_801B362C's 2pi double (0x8010BA74, 4 mod 8) into one f64; both
+// actorRollWithPlatform's 2.0f.  spimdisasm folded it with the high word of
+// actorThrowPieces's 2pi double (0x8010BA74, 4 mod 8) into one f64; both
 // functions are C and their pools emit the two.  The head of the double is
 // named too, as for D_8010B84C below.
 D_8010BA70 = 0x8010BA70; // type:f32 size:0x4
-// func_801AEE04's 50.0f.  spimdisasm typed it f64 from func_801B0DDC's
+// ballUpdate's 50.0f.  spimdisasm typed it f64 from ballDestroy's
 // %lo(D_8010B848 + 0x4) pair, swallowing the high word of that function's 0.7
 // double (0x8010B84C, 4 mod 8), which its own C pool now emits.  The head
-// of that double is named too, or spimdisasm keeps the word in func_801AEE04.s.
+// of that double is named too, or spimdisasm keeps the word in ballUpdate.s.
 D_8010B848 = 0x8010B848; // type:f32 size:0x4
 D_8010B84C = 0x8010B84C; // type:f32 size:0x4
 D_8010BA74 = 0x8010BA74; // type:f32 size:0x4
@@ -887,10 +887,10 @@ D_8010BA74 = 0x8010BA74; // type:f32 size:0x4
 // emits the 1.0f.
 D_8010B8F0 = 0x8010B8F0; // type:f32 size:0x4
 D_8010B8F4 = 0x8010B8F4; // type:f32 size:0x4
-// func_801AE510's -1.0f.  The same fold: spimdisasm read it as an f64 with
-// the high word of func_801AEC14's 0.7 double (0x8010B664, 4 mod 8), which
+// ballInit's -1.0f.  The same fold: spimdisasm read it as an f64 with
+// the high word of ballHit's 0.7 double (0x8010B664, 4 mod 8), which
 // that function's C pool now emits; the head of the double is named so that
-// it does not stay in func_801AE510.s.
+// it does not stay in ballInit.s.
 D_8010B660 = 0x8010B660; // type:f32 size:0x4
 D_8010B664 = 0x8010B664; // type:f32 size:0x4
 
@@ -1151,14 +1151,14 @@ D_80100C04 = 0x80100C04; // type:f32 size:0x4
 //
 // 0x8010745C: "Freeing sprite %d from %s\n". With `compiler: IDO` a string is
 // not migrated on a reference alone, and this one has two referencing
-// functions besides: func_801626EC and the copy of it inlined into
-// func_801627AC. The out-of-line function owns it, as in the ROM, where it
-// precedes func_801628F4's pool.
+// functions besides: modelFreeSprites and the copy of it inlined into
+// actorFree. The out-of-line function owns it, as in the ROM, where it
+// precedes actorAccelOnSurface's pool.
 //
-// (0x801072D4, func_8015F098's first double sitting 4 mod 8 behind
-// func_8015EE6C's last float, had an f32 entry here while that function was
+// (0x801072D4, actorWarpUpdate's first double sitting 4 mod 8 behind
+// actorMove's last float, had an f32 entry here while that function was
 // assembly. It is C now.)
-D_8010745C = 0x8010745C; // type:asciz size:0x1C function_owner:func_801626EC
+D_8010745C = 0x8010745C; // type:asciz size:0x1C function_owner:modelFreeSprites
 
 // code_801779C0 owns rcsid run 30, ROM 0x9570..0x9780 (vram 0x80108570..
 // 0x80108780). Its li.d constants were pooled by the period assembler with no
@@ -1593,20 +1593,20 @@ D_801FA758 = 0x801FA758; // size:0xE4
 D_801E76FB = 0x801E76FB; // type:u8 size:0x1 defined:True
 
 // code_80155B90 owns rcsid run 26, ROM 0x7EA0..0x81B4 (vram 0x80106EA0..
-// 0x801071B4). Entries that make func_80157708's literals migrate into its
+// 0x801071B4). Entries that make actorCollideWorld's literals migrate into its
 // .s while it is still assembly:
 //
 // 0x80106F4C: "COLLISION PROB FOUND!!!!!!!!!!!!!!!!!!!!\n". With
 // `compiler: IDO` a string is not migrated on a reference alone.
 //
 // 0x80106FA4..0x80106FC4: the period assembler pooled this object's li.d
-// constants with no alignment, so the five doubles behind func_80157708's
+// constants with no alignment, so the five doubles behind actorCollideWorld's
 // seven-entry jump table (-3.0, 2^32 three times, 0.1) sit 4 mod 8.
 // spimdisasm reads each as "D_<8-aligned> + 0x4", invents a double at the
 // 8-aligned address -- the first of which, 0x80106FA0, is the table's last
 // entry -- and then migrates none of them. Naming the head of each real
 // double as an f32 puts the cuts where the literals are.
-D_80106F4C = 0x80106F4C; // type:asciz size:0x2C function_owner:func_80157708
+D_80106F4C = 0x80106F4C; // type:asciz size:0x2C function_owner:actorCollideWorld
 D_80106FA4 = 0x80106FA4; // type:f32 size:0x4
 D_80106FAC = 0x80106FAC; // type:f32 size:0x4
 D_80106FB4 = 0x80106FB4; // type:f32 size:0x4
@@ -1846,6 +1846,7 @@ gJalloc = 0x8025D690; // defined:True
 gCrcTable = 0x801FB2A0; // defined:True
 gRandSeed = 0x801ED3F0; // defined:True
 gMtxStack = 0x80284870; // defined:True
+gPlaneActorList = 0x8026A058; // defined:True
 gMdlScale = 0x80269EC0; // defined:True
 gDrawScale = 0x80263AB0; // defined:True
 gDrawStatMtx = 0x80263ABC; // defined:True
@@ -1900,3 +1901,6 @@ gLights = 0x802991A0;
 gRibbonTex = 0x802988BC;
 gRibbonPoints = 0x80298928;
 gRibbons = 0x802989D0;
+gActBehFlags = 0x801ED934;
+gActBehRadius = 0x801ED938;
+gBallKind = 0x8029F487;

@@ -542,3 +542,14 @@ Two places notes/reconcile/retype.py missed and were renamed by hand:
 `(*unkBC)`) and the initializer `u8 step = o->ai.unk170;` in
 nmeExecInstruction. A re-run with --merge after a conflict there needs the
 same two touches.
+
+## 2026-12-10: names (feat/names-physics)
+
+notes/names/physics.tsv, applied by tools/rename.py in four batches: the
+actor layer, collision and the ball -- 67 functions, 32 globals, `Unk164` ->
+`BallState`, 94 members (Actor, ActBeh, ActStats, SurfType, BallState,
+ActSkel, and code_8015C350.c's Trig / code_801AE510.c's Rank). The shared
+declarations in include/functions.h, include/variables.h, include/structs.h
+and linker_scripts/hardcoded_syms.txt follow the table. Member accesses
+retype.py could not place (declaration initialisers, macro arguments; 35
+lines) were renamed by hand; notes/subsystems/physics.md, "Tool notes".

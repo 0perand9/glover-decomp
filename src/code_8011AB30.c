@@ -203,38 +203,38 @@ void func_8011AB30(void) {
     cam = func_8017DBA0(1);
     n = 0;
     if (gModeFrames == 0) {
-        gCamEye.unk28 = gCamEye.unk28 & ~0x10;
+        gCamEye.flags = gCamEye.flags & ~0x10;
         D_801F7D88 = 0;
         D_801F7D74 = 0;
         D_801F7D84 = 0;
         D_801F7D70 = 0;
         cam->unk2C->unk38.x = 5.9f;
-        gPlayerActor.unk2C = &D_8029F978;
+        gPlayerActor.owner = &gBall;
         animPlay(&gPlayerActor, 0xF, 0, 0, 0.0f);
         D_801F7D4C.x = 0.0f;
         D_801F7D78 = 0.0f;
         D_801F7D4C.y = 40.0f;
         D_801F7D4C.z = -60.0f;
     }
-    gPlayerActor.unk58.x = gPlayerActor.unk58.y = gPlayerActor.unk58.z = 0.0f;
+    gPlayerActor.vel.x = gPlayerActor.vel.y = gPlayerActor.vel.z = 0.0f;
     for (i = 0x46; i < 0x50; i++) {
         o = func_8017DBA0(i);
         if (o->unk38->unk56 == 1 ||
-            (o->unk38->unk57 == 1 && o->act.unk74 == 0.0f)) {
+            (o->unk38->unk57 == 1 && o->act.speed == 0.0f)) {
             n = n + 1;
         }
     }
     for (i = 0x5A; i < 0x64; i++) {
         o = func_8017DBA0(i);
         if (o->unk38->unk56 == 1 ||
-            (o->unk38->unk57 == 1 && o->act.unk74 == 0.0f)) {
+            (o->unk38->unk57 == 1 && o->act.speed == 0.0f)) {
             n = n + 1;
         }
     }
     for (i = 0x6E; i < 0x78; i++) {
         o = func_8017DBA0(i);
         if (o->unk38->unk56 == 1 ||
-            (o->unk38->unk57 == 1 && o->act.unk74 == 0.0f)) {
+            (o->unk38->unk57 == 1 && o->act.speed == 0.0f)) {
             n = n + 1;
         }
     }
@@ -257,9 +257,9 @@ void func_8011AB30(void) {
         gCamera.unk174 = 0.0f;
         gCamera.unk178 = 5;
     }
-    gPlayerActor.unk28 = 0;
-    gPlayerActor.unkD4->unk04 = 0x29;
-    cam->act.unk28 = cam->act.unk28 | 0x4000;
+    gPlayerActor.flags = 0;
+    gPlayerActor.stats->state = 0x29;
+    cam->act.flags = cam->act.flags | 0x4000;
     cam->unk2C->unk44.y = cam->unk2C->unk38.y;
     cam->unk2C->unk44.x = cam->unk2C->unk38.x;
     if (D_801EC7D2 == 0) {
@@ -286,7 +286,7 @@ void func_8011AB30(void) {
                 : angleDist(cam->unk2C->unk44.x, cam->unk2C->unk38.x);
     if (speed != 0.0f) {
         if (gPlayer.sfx[0].handle == 0) {
-            func_801785E0(gPlayer.sfx, D_801E6752, 0, &gPlayerActor.unk34, 0x80);
+            func_801785E0(gPlayer.sfx, D_801E6752, 0, &gPlayerActor.pos, 0x80);
         }
         gPlayer.sfx[0].unk04 = (speed * D_801E674C < 100.0f)
                                   ? (s32)(speed * D_801E674C)
@@ -310,38 +310,38 @@ void func_8011AB30(void) {
     D_801F7D64.x = -12.0f;
     D_801F7D64.y = -5.0f;
     D_801F7D64.z = -2.0f;
-    vec3RotateY(&o->act.unk34, &D_801F7D64, o->unk2C->unk38.y);
+    vec3RotateY(&o->act.pos, &D_801F7D64, o->unk2C->unk38.y);
     o = func_8017DBA0(3);
     o->unk2C->unk38.y = cam->unk2C->unk38.y;
     D_801F7D64.x = 12.0f;
     D_801F7D64.y = -5.0f;
     D_801F7D64.z = -2.0f;
-    vec3RotateY(&o->act.unk34, &D_801F7D64, o->unk2C->unk38.y);
-    func_8015C350(&cam->act.unk9C, &cam->unk2C->unk38.x);
-    gPlayerActor.unk9C = cam->act.unk9C;
+    vec3RotateY(&o->act.pos, &D_801F7D64, o->unk2C->unk38.y);
+    eulerToQuat(&cam->act.orient, &cam->unk2C->unk38.x);
+    gPlayerActor.orient = cam->act.orient;
     D_801F7D64.x = 0.0f;
     D_801F7D64.z = 0.0f;
     D_801F7D64.y = 13.0f;
-    vec3RotateQuat(&D_801F7D64, &D_801F7D64, &gPlayerActor.unk9C);
-    gPlayerActor.unk34.x = D_801F7D64.x + cam->act.unk34.x;
-    gPlayerActor.unk34.y = D_801F7D64.y + cam->act.unk34.y;
-    gPlayerActor.unk34.z = D_801F7D64.z + cam->act.unk34.z;
+    vec3RotateQuat(&D_801F7D64, &D_801F7D64, &gPlayerActor.orient);
+    gPlayerActor.pos.x = D_801F7D64.x + cam->act.pos.x;
+    gPlayerActor.pos.y = D_801F7D64.y + cam->act.pos.y;
+    gPlayerActor.pos.z = D_801F7D64.z + cam->act.pos.z;
     if (D_801F9628.head.next->unk08 != 0) {
         return;
     }
     D_801F7D40.x = D_801F7D40.y = 0.0f;
     D_801F7D40.z = 40.0f;
-    vec3RotateQuat(&D_801F7D40, &D_801F7D40, &gPlayerActor.unk9C);
-    vec3RotateQuat(&D_801F7D58, &D_801F7D4C, &gPlayerActor.unk9C);
-    D_801F7D40.x = D_801F7D40.x + gPlayerActor.unk34.x;
-    D_801F7D40.y = D_801F7D40.y + gPlayerActor.unk34.y;
-    D_801F7D40.z = D_801F7D40.z + gPlayerActor.unk34.z;
-    D_801F7D58.x = D_801F7D58.x + gPlayerActor.unk34.x;
-    D_801F7D58.y = D_801F7D58.y + gPlayerActor.unk34.y;
-    D_801F7D58.z = D_801F7D58.z + gPlayerActor.unk34.z;
-    vec3Combine(&gCamEye.unk34, &gCamEye.unk34, D_801E6740, &D_801F7D58,
+    vec3RotateQuat(&D_801F7D40, &D_801F7D40, &gPlayerActor.orient);
+    vec3RotateQuat(&D_801F7D58, &D_801F7D4C, &gPlayerActor.orient);
+    D_801F7D40.x = D_801F7D40.x + gPlayerActor.pos.x;
+    D_801F7D40.y = D_801F7D40.y + gPlayerActor.pos.y;
+    D_801F7D40.z = D_801F7D40.z + gPlayerActor.pos.z;
+    D_801F7D58.x = D_801F7D58.x + gPlayerActor.pos.x;
+    D_801F7D58.y = D_801F7D58.y + gPlayerActor.pos.y;
+    D_801F7D58.z = D_801F7D58.z + gPlayerActor.pos.z;
+    vec3Combine(&gCamEye.pos, &gCamEye.pos, D_801E6740, &D_801F7D58,
                   1.0f - D_801E6740);
-    camFixedShot(gCamEye.unk34.x, gCamEye.unk34.y, gCamEye.unk34.z, &D_801F7D40,
+    camFixedShot(gCamEye.pos.x, gCamEye.pos.y, gCamEye.pos.z, &D_801F7D40,
                   &D_801ED3C4, 0xA, 0);
     if (D_801EC7D2 != 0) {
         return;
@@ -352,89 +352,89 @@ void func_8011AB30(void) {
     if (D_801F7D70 != 0) {
         D_801F7D70 = D_801F7D70 - 1;
     }
-    cam->act.unk34.x = cam->act.unk34.x * D_801E673C;
-    cam->act.unk34.y = cam->act.unk34.y * D_801E673C;
-    cam->act.unk34.z = cam->act.unk34.z * D_801E673C;
+    cam->act.pos.x = cam->act.pos.x * D_801E673C;
+    cam->act.pos.y = cam->act.pos.y * D_801E673C;
+    cam->act.pos.z = cam->act.pos.z * D_801E673C;
     if (gBullets.count < 8 && D_801F7D70 == 0 &&
         gPads[D_80202218].pressed[0] != 0) {
         D_801F7D64.x = D_801F7D64.y = 0.0f;
         D_801F7D64.z = D_801E6738;
-        vec3RotateQuat(&D_801F7D64, &D_801F7D64, &gPlayerActor.unk9C);
-        cam->act.unk34.x = cam->act.unk34.x + D_801F7D64.x;
-        cam->act.unk34.y = cam->act.unk34.y + D_801F7D64.y;
+        vec3RotateQuat(&D_801F7D64, &D_801F7D64, &gPlayerActor.orient);
+        cam->act.pos.x = cam->act.pos.x + D_801F7D64.x;
+        cam->act.pos.y = cam->act.pos.y + D_801F7D64.y;
         D_801F7D84 = D_801F7D84 + 1;
         D_801F7D70 = D_801E6744;
-        cam->act.unk34.z = cam->act.unk34.z + D_801F7D64.z;
+        cam->act.pos.z = cam->act.pos.z + D_801F7D64.z;
         p = bulletFire(&gPlayerActor, 0x16, 0);
         if (p != NULL) {
             switch (randInt(0xF)) {
             case 0:
-                objFind(&p->act.unkC8, crcString(D_801F0118[0]),
+                objFind(&p->act.model, crcString(D_801F0118[0]),
                               D_801F0118[0], 1);
-                m = p->act.unkD8;
-                p->act.unk30 = D_801EE1F8;
+                m = p->act.col;
+                p->act.radius = D_801EE1F8;
                 m->spheres[0].unk18 = D_801EE1F8;
-                p->act.unkAC.w = 0.6f;
-                func_80178134(0x19, &p->act.unk34, 0x50,
+                p->act.spin.w = 0.6f;
+                func_80178134(0x19, &p->act.pos, 0x50,
                               (s16)(randInt(0x18) + 0x74));
                 break;
             case 1:
-                objFind(&p->act.unkC8, crcString(D_801F0118[1]),
+                objFind(&p->act.model, crcString(D_801F0118[1]),
                               D_801F0118[1], 1);
-                m = p->act.unkD8;
-                p->act.unk30 = D_801EE248;
+                m = p->act.col;
+                p->act.radius = D_801EE248;
                 m->spheres[0].unk18 = D_801EE248;
-                func_80178134(0x13, &p->act.unk34, 0x50,
+                func_80178134(0x13, &p->act.pos, 0x50,
                               (s16)(randInt(0x18) + 0x74));
                 break;
             case 2:
-                objFind(&p->act.unkC8, crcString(D_801F0118[2]),
+                objFind(&p->act.model, crcString(D_801F0118[2]),
                               D_801F0118[2], 1);
-                m = p->act.unkD8;
-                p->act.unk30 = D_801EE298;
+                m = p->act.col;
+                p->act.radius = D_801EE298;
                 m->spheres[0].unk18 = D_801EE298;
-                func_80178134(0x15, &p->act.unk34, 0x50,
+                func_80178134(0x15, &p->act.pos, 0x50,
                               (s16)(randInt(0x18) + 0x74));
                 break;
             }
-            func_80178134(0x1B, &p->act.unk34, 0x50,
+            func_80178134(0x1B, &p->act.pos, 0x50,
                           (s16)(randInt(0x18) + 0x74));
-            pclSpawn(0xF, &p->act.unk34, &D_801ED3C4, 0, 0);
+            pclSpawn(0xF, &p->act.pos, &D_801ED3C4, 0, 0);
             speed = randInt(0x3E) / 10;
             for (i = 0; i < 5; i++) {
                 D_801F7D64.x = D_801F7D64.z = 0.0f;
                 D_801F7D64.y = 8.0f;
                 vec3RotateAxis(&D_801F7D64, &D_801F7D64,
                               speed + (f64)(i * 2) * 3.141592654 / 5.0, 2);
-                vec3RotateQuat(&D_801F7D64, &D_801F7D64, &gPlayerActor.unk9C);
-                D_801F7D58.x = D_801F7D64.x + p->act.unk34.x;
-                D_801F7D58.y = D_801F7D64.y + p->act.unk34.y;
-                D_801F7D58.z = D_801F7D64.z + p->act.unk34.z;
+                vec3RotateQuat(&D_801F7D64, &D_801F7D64, &gPlayerActor.orient);
+                D_801F7D58.x = D_801F7D64.x + p->act.pos.x;
+                D_801F7D58.y = D_801F7D64.y + p->act.pos.y;
+                D_801F7D58.z = D_801F7D64.z + p->act.pos.z;
                 q = pclSpawn(0x10, &D_801F7D58, &D_801F7D64, 0, 0);
                 if (q != NULL) {
-                    q->act.unk24 = 5;
-                    q->act.unkD0->unk18 = 0.6f;
-                    q->act.unk70 = 0.6f;
+                    q->act.timer = 5;
+                    q->act.beh->damping = 0.6f;
+                    q->act.damping = 0.6f;
                 }
             }
             for (i = 0; i < 0xA; i++) {
-                D_801F7D64 = p->act.unk58;
+                D_801F7D64 = p->act.vel;
                 D_801F7D64.x = D_801F7D64.x + (f32)(randInt(0xF) - 7);
                 D_801F7D64.y = D_801F7D64.y + (f32)(randInt(0xF) - 7);
                 D_801F7D64.z = D_801F7D64.z + (f32)(randInt(0xF) - 7);
                 if (i < 5) {
-                    q = pclSpawn(0x10, &p->act.unk34, &D_801F7D64, 0, 0);
+                    q = pclSpawn(0x10, &p->act.pos, &D_801F7D64, 0, 0);
                     if (q != NULL) {
-                        q->act.unk24 = 8;
-                        q->act.unkD0->unk18 = 0.6f;
-                        q->act.unk70 = 0.6f;
+                        q->act.timer = 8;
+                        q->act.beh->damping = 0.6f;
+                        q->act.damping = 0.6f;
                     }
                 } else {
-                    q = pclSpawn(0x13, &p->act.unk34, &D_801F7D64, 0, 0);
+                    q = pclSpawn(0x13, &p->act.pos, &D_801F7D64, 0, 0);
                     if (q != NULL) {
-                        q->act.unk28 = q->act.unk28 & ~0x800000;
-                        q->act.unkD0->unk18 = 0.6f;
-                        q->act.unk70 = 0.6f;
+                        q->act.flags = q->act.flags & ~0x800000;
+                        q->act.beh->damping = 0.6f;
+                        q->act.damping = 0.6f;
                     }
                 }
             }
@@ -452,24 +452,24 @@ void func_8011AB30(void) {
     t = (f32)gModeFrames / 30000.0f;
     t = (t < 0.025) ? (t + 0.015) * 0.7 : 0.028;
     v->unk00 = t;
-    cam->act.unk34.y = cam->act.unk34.y + D_801F7D78;
+    cam->act.pos.y = cam->act.pos.y + D_801F7D78;
     D_801F7D64.x = 0.0f;
     D_801F7D64.y = 13.0f;
     D_801F7D64.z = 0.0f;
-    vec3RotateQuat(&D_801F7D64, &D_801F7D64, &gPlayerActor.unk9C);
-    gPlayerActor.unk34.x = D_801F7D64.x + cam->act.unk34.x;
-    gPlayerActor.unk34.y = D_801F7D64.y + cam->act.unk34.y;
-    gPlayerActor.unk34.z = D_801F7D64.z + cam->act.unk34.z;
+    vec3RotateQuat(&D_801F7D64, &D_801F7D64, &gPlayerActor.orient);
+    gPlayerActor.pos.x = D_801F7D64.x + cam->act.pos.x;
+    gPlayerActor.pos.y = D_801F7D64.y + cam->act.pos.y;
+    gPlayerActor.pos.z = D_801F7D64.z + cam->act.pos.z;
 }
 
 void func_8011BB3C(void) {
     gCamera.unk1B4 = 0;
     func_8011BCB8();
-    if (D_8029F468.unk00 != 0) {
+    if (gBallState.lostTimer != 0) {
         if (gCamera.mode == 0) {
             if (gCamera.shotTimer == 0) {
-                camFixedShot(gCamEye.unk34.x, gCamEye.unk34.y, gCamEye.unk34.z,
-                              &gCamera.lookAt.unk34, &D_801ED3C4, 0x3C, 0);
+                camFixedShot(gCamEye.pos.x, gCamEye.pos.y, gCamEye.pos.z,
+                              &gCamera.lookAt.pos, &D_801ED3C4, 0x3C, 0);
             }
         }
     }
@@ -478,19 +478,19 @@ void func_8011BB3C(void) {
 /* The 5.8 is a bare double: the ROM has cvt.d.s / add.d / cvt.s.d around it,
  * where the f suffix would give add.s and a 4-byte constant. */
 void func_8011BBD0(void) {
-    if (D_8029F468.unk00 != 0) {
+    if (gBallState.lostTimer != 0) {
         if (gCamera.mode == 0) {
             if (gCamera.shotTimer == 0) {
-                camFixedShot(gCamEye.unk34.x, gCamEye.unk34.y, gCamEye.unk34.z,
-                              &gCamera.lookAt.unk34, &D_801ED3C4, 0x3C, 0);
+                camFixedShot(gCamEye.pos.x, gCamEye.pos.y, gCamEye.pos.z,
+                              &gCamera.lookAt.pos, &D_801ED3C4, 0x3C, 0);
             }
         }
     }
-    if (D_8029F468.unk00 != 0) {
-        gCamEye.unk34.z = gCamEye.unk34.z + 5.8;
+    if (gBallState.lostTimer != 0) {
+        gCamEye.pos.z = gCamEye.pos.z + 5.8;
     }
     func_8011BCB8();
-    if (D_8029F978.unk34.z > 3750.0f) {
+    if (gBall.pos.z > 3750.0f) {
         levelExitRequest(5, 1, 1);
     }
 }
@@ -500,16 +500,16 @@ void func_8011BBD0(void) {
  * right-to-left order a chained assignment gives, and it hoists the zero
  * into one register. */
 void func_8011BCB8(void) {
-    gPlayerActor.unk26 = 0;
-    gPlayerActor.unkBC.x = gPlayerActor.unkBC.y = gPlayerActor.unkBC.z = 0.0f;
+    gPlayerActor.alpha = 0;
+    gPlayerActor.scale.x = gPlayerActor.scale.y = gPlayerActor.scale.z = 0.0f;
     if (gControlMode == 1) {
         if (gPlayer.inputLock == 0) {
-            gCamera.follow = &D_8029F978.unk34;
-            gCamera.lead = &D_8029F978.unk58;
+            gCamera.follow = &gBall.pos;
+            gCamera.lead = &gBall.vel;
             gControlMode = 2;
         }
     }
-    if (D_8029F978.unk2C != &gPlayerActor) {
+    if (gBall.owner != &gPlayerActor) {
         playerSetState(3);
     }
 }
@@ -520,10 +520,10 @@ void func_8011BCB8(void) {
  * the two assignments, cse anchors on unk034 instead and the function comes
  * out 1/32. */
 void func_8011BD60(void) {
-    gPlayerActor.unkBC.x = gPlayerActor.unkBC.y = gPlayerActor.unkBC.z = 0.05f;
-    gPlayerActor.unk26 = 0xFF;
-    gCamera.follow = &gPlayerActor.unk34;
-    gCamera.lead = &gPlayerActor.unk58;
+    gPlayerActor.scale.x = gPlayerActor.scale.y = gPlayerActor.scale.z = 0.05f;
+    gPlayerActor.alpha = 0xFF;
+    gCamera.follow = &gPlayerActor.pos;
+    gCamera.lead = &gPlayerActor.vel;
     if (gControlMode == 0) {
         lookViewExit();
     }
@@ -560,38 +560,38 @@ void func_8011BDE0(void) {
     s32 kind;
     s32 pushKind;
 
-    if (gPlayerActor.unkD4->unk09 == 3 && (gGameState[0].unk54 & 1) == 0) {
+    if (gPlayerActor.stats->unk09 == 3 && (gGameState[0].unk54 & 1) == 0) {
         D_801F7D7C = D_801F7D7C + 1;
         if (D_801F7D7C >= 0x15) {
             levelExitRequest(5, 0, 0);
         }
     }
-    if (gCamEye.unk34.z >= (f32)D_801E6764) {
-        gCamEye.unk34.z = (f32)D_801E6764;
-    } else if (gCamEye.unk34.z <= (f32)D_801E6770) {
-        gCamEye.unk34.z = (f32)D_801E6770;
+    if (gCamEye.pos.z >= (f32)D_801E6764) {
+        gCamEye.pos.z = (f32)D_801E6764;
+    } else if (gCamEye.pos.z <= (f32)D_801E6770) {
+        gCamEye.pos.z = (f32)D_801E6770;
     }
-    if (gCamera.lookAt.unk34.z >= (f32)D_801E676C) {
-        gCamera.lookAt.unk34.z = (f32)D_801E676C;
+    if (gCamera.lookAt.pos.z >= (f32)D_801E676C) {
+        gCamera.lookAt.pos.z = (f32)D_801E676C;
         gCamera.unk174 = 0.0f;
         gCamera.unk178 = 2;
     }
-    if (gCamera.lookAt.unk34.z <= (f32)D_801E6778) {
-        gCamera.lookAt.unk34.z = (f32)D_801E6778;
+    if (gCamera.lookAt.pos.z <= (f32)D_801E6778) {
+        gCamera.lookAt.pos.z = (f32)D_801E6778;
         gCamera.unk174 = 0.0f;
         gCamera.unk178 = 2;
     }
-    if (gPlayerActor.unk34.z > (f32)D_801E6768 ||
-        gPlayerActor.unk34.z < (f32)D_801E6774) {
+    if (gPlayerActor.pos.z > (f32)D_801E6768 ||
+        gPlayerActor.pos.z < (f32)D_801E6774) {
         levelExitRequest(5, 0, 0);
     }
     if (gPlayer.otherGlove != 0) {
         gPlayer.unk540[2] = gPlayer.unk540[2] + 1;
     }
     gCamera.unk1B4 = 0;
-    if (gPlayerActor.unkD8->planes[0] != 0 && gPlayerActor.unk58.y < 0.0f) {
-        gPlayerActor.unk58.x = gPlayerActor.unk58.x * 0.6;
-        gPlayerActor.unk58.z = gPlayerActor.unk58.z * 0.6;
+    if (gPlayerActor.col->planes[0] != 0 && gPlayerActor.vel.y < 0.0f) {
+        gPlayerActor.vel.x = gPlayerActor.vel.x * 0.6;
+        gPlayerActor.vel.z = gPlayerActor.vel.z * 0.6;
     }
     if (gModeFrames == 0) {
         D_801F7D7C = 0;
@@ -601,7 +601,7 @@ void func_8011BDE0(void) {
             do {
                 if (n->id == 1 || n->id == 2) {
                     n->unk14 = n->unk14 & ~0x20000;
-                    sp18 = n->act.unk34;
+                    sp18 = n->act.pos;
                     pushKind = 1;
                     kind = n->id;
                     if (kind == pushKind) {
@@ -611,10 +611,10 @@ void func_8011BDE0(void) {
                         n->unk1C = 1000.0f;
                     } else if (kind == 2) {
                         p = jalloc(0x180, 1, "Plat");
-                        p->act.unk20 = 0x3B;
+                        p->act.kind = 0x3B;
                         p->unk14 = p->unk14 | 0x80;
                         actorAllocParts(&p->act, 0);
-                        p->act.unk70 = 1.0f;
+                        p->act.damping = 1.0f;
                         func_80179ECC(p);
                         p->id = 3;
                         p->unk1C = 1000.0f;
@@ -636,7 +636,7 @@ void func_8011BDE0(void) {
         }
         startDrawing("atbonus");
     }
-    q = gPlayerActor.unkD8->plats[0];
+    q = gPlayerActor.col->plats[0];
     if (q != NULL && q->unk20 != NULL && q->unk20->id == 3 &&
         q->unk38->unk50 < -99) {
         q->unk38->unk50 = 0x19;
@@ -645,21 +645,21 @@ void func_8011BDE0(void) {
     if (n != &D_802904D0.sentinel) {
         do {
             if (n->id == 1) {
-                n->act.unk58.z = 1.0f / D_801E6754;
-                if (n->act.unk34.z > 200.0f) {
-                    n->act.unk34.z = -4500.0f;
+                n->act.vel.z = 1.0f / D_801E6754;
+                if (n->act.pos.z > 200.0f) {
+                    n->act.pos.z = -4500.0f;
                 }
                 n->unk40->unk04 = D_801E675C;
-                n->act.unk70 = D_801E6754;
+                n->act.damping = D_801E6754;
             }
             if (n->id == 3) {
-                n->unk38->stops[0]->pos.y = n->act.unk34.y;
-                n->unk38->stops[1]->pos.y = n->act.unk34.y;
-                n->act.unk58.z = -2.0f / D_801E6758;
-                if (n->act.unk34.z < -4500.0f) {
-                    n->act.unk34.z = 200.0f;
+                n->unk38->stops[0]->pos.y = n->act.pos.y;
+                n->unk38->stops[1]->pos.y = n->act.pos.y;
+                n->act.vel.z = -2.0f / D_801E6758;
+                if (n->act.pos.z < -4500.0f) {
+                    n->act.pos.z = 200.0f;
                 }
-                n->act.unk70 = D_801E6758;
+                n->act.damping = D_801E6758;
             }
             n = n->unk00;
         } while (n != &D_802904D0.sentinel);
@@ -679,30 +679,30 @@ void func_8011C36C(void) {
     o = func_8017DBA0(4);
     p = func_8017DBA0(5);
     if (gModeFrames < 0x82) {
-        gCamera.lookAt.unk34.x = -8.1f;
-        gCamera.lookAt.unk34.y = 22.7f;
-        gCamera.lookAt.unk34.z = 268.0f;
+        gCamera.lookAt.pos.x = -8.1f;
+        gCamera.lookAt.pos.y = 22.7f;
+        gCamera.lookAt.pos.z = 268.0f;
         if (gModeFrames == 1) {
-            gCamEye.unk34 = gCamera.glideTo;
+            gCamEye.pos = gCamera.glideTo;
         }
     }
-    gCamEye.unk28 = gCamEye.unk28 & ~0x10;
-    if (gPlayerActor.unkD4->unk04 == 0x29) {
+    gCamEye.flags = gCamEye.flags & ~0x10;
+    if (gPlayerActor.stats->state == 0x29) {
         D_801F7D80 = D_801F7D80 + 1;
-        if (o->act.unk34.z > -100.0f) {
-            o->act.unk34.z = o->act.unk34.z - (o->act.unk34.z + 100.0f) / 4.0f;
+        if (o->act.pos.z > -100.0f) {
+            o->act.pos.z = o->act.pos.z - (o->act.pos.z + 100.0f) / 4.0f;
         }
         if (D_801F7D80 == 0x1E || D_801F7D80 == 0x3C) {
             q = bulletFire(&gPlayerActor, 0x19, 0);
-            o->act.unk34.z = o->act.unk34.z + D_801E677C;
+            o->act.pos.z = o->act.pos.z + D_801E677C;
             if (D_801F7D80 == 0x1E) {
                 D_80299A40[0] = D_80299A40[0] + 15.0f;
             } else {
                 D_80299A40[0] = D_80299A40[0] - 15.0f;
             }
             if (q != NULL) {
-                q->act.unk34.z = q->act.unk34.z - 50.0f;
-                q->act.unk58.y = q->act.unk58.y + 5.0f;
+                q->act.pos.z = q->act.pos.z - 50.0f;
+                q->act.vel.y = q->act.vel.y + 5.0f;
             }
         }
         if (D_801F7D80 >= 0x46) {
@@ -710,26 +710,26 @@ void func_8011C36C(void) {
                 nmeSetStep(D_802999E8, 4, 1);
                 gCamera.follow = D_802999E8 + 0x34;
                 gCamera.lead = D_802999E8 + 0x58;
-                gCamera.glideTo = gCamEye.unk34;
+                gCamera.glideTo = gCamEye.pos;
             }
             gCamera.mode = 1;
         }
-        gPlayerActor.unk84.y = 3.1415927f;
-        sp18 = o->act.unk34;
+        gPlayerActor.targetRot.y = 3.1415927f;
+        sp18 = o->act.pos;
         sp18.y = sp18.y + 17.0f;
         sp18.z = sp18.z + 4.0f;
         if (D_801F7D80 >= 0x1E) {
-            gPlayerActor.unk34.z = o->act.unk34.z + 4.0f;
+            gPlayerActor.pos.z = o->act.pos.z + 4.0f;
         } else {
-            vec3Combine(&gPlayerActor.unk34, &gPlayerActor.unk34, 0.7f, &sp18,
+            vec3Combine(&gPlayerActor.pos, &gPlayerActor.pos, 0.7f, &sp18,
                           0.3f);
         }
-    } else if (vec3DistSq(&gPlayerActor.unk34, &o->act.unk34) < D_801E6780) {
+    } else if (vec3DistSq(&gPlayerActor.pos, &o->act.pos) < D_801E6780) {
         D_801F7D80 = 0;
-        gPlayerActor.unk58.x = gPlayerActor.unk58.y = gPlayerActor.unk58.z = 0.0f;
-        gPlayerActor.unkD4->unk04 = 0x29;
+        gPlayerActor.vel.x = gPlayerActor.vel.y = gPlayerActor.vel.z = 0.0f;
+        gPlayerActor.stats->state = 0x29;
         animPlay(&gPlayerActor, 0x3E, 0, 0, 0.0f);
-        gPlayerActor.unk28 = gPlayerActor.unk28 & ~0x11;
+        gPlayerActor.flags = gPlayerActor.flags & ~0x11;
     }
-    p->act.unk34.z = o->act.unk34.z;
+    p->act.pos.z = o->act.pos.z;
 }

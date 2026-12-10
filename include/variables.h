@@ -61,7 +61,7 @@
  *   src/code_8018E380.c   all    its one, D_80299488.
  *   src/code_8018E660.c   all    its four, D_802994A0 .. D_80299508.
  *   src/code_80191120.c   all    its three, gNmeTypeCounts .. gNmes.
- *   src/code_801AE510.c   all    its sixteen, D_8029F430 .. D_8029FA60.
+ *   src/code_801AE510.c   all    its sixteen, gBallHoldOffset .. D_8029FA60.
  *   src/code_801B4010.c   all    its one, gUnderwaterPhase.
  *   src/code_801B6370.c   all    its two, gPclBeh and gPcls.
  *   src/code_801BB710.c   all    its three, D_802AAFF0 .. D_802AB000.
@@ -237,18 +237,18 @@ extern Quat D_801ED3E0;
 extern u8 D_801ED403;
 extern u8 D_801ED408;
 extern s32 gOftcCount;
-extern f32 D_801ED680;
-extern u8 D_801ED684;
-extern Vec3f D_801ED68C[];
-extern Vec3f D_801ED6EC[];
-extern SurfType D_801ED74C[];
+extern f32 gGravity;
+extern u8 gCollideRecordOnly;
+extern Vec3f gSphereOffset[];
+extern Vec3f gSpherePos[];
+extern SurfType gSurfTypes[];
 
 /* The ball's ActBeh (src/code_80191120.c points other actors at elements of
  * the same array). (code_801AE510.c) */
-extern ActBeh D_801ED8F0[];
+extern ActBeh gActBeh[];
 
 extern Vec3f D_801EE8E4;
-extern u8 D_801EEB60;
+extern u8 gPhysicsOn;
 extern f32 D_801EEB68;
 extern s32 gCamHeight;
 extern s32 gCamDist;
@@ -462,7 +462,7 @@ extern Actor *gFgObjs[];
  * symbols of their own, D_8026A140 and gDrawUseStatMtx, between. */
 extern ActorList D_80269F70;
 
-extern ActorList D_8026A058;
+extern ActorList gPlaneActorList;
 extern ActorList gActors;
 
 /* The matrix stack (see MtxStack above), and the shared debug-print buffer
@@ -490,7 +490,7 @@ extern ObjBank gObjBanks[5];
 
 /* An actor record; code_801779C0.c, the sound layer, uses it as the
  * listener. That it is an actor: 0x8028F8E0 is handed to
- * func_8015D020 next to gPlayerActor and D_8029F978 (code_80139D70.c), so it
+ * actorUpdate next to gPlayerActor and gBall (code_80139D70.c), so it
  * is the same kind of object, and code_801779C0.c reads its position at
  * +0x34, a heading at +0x7C and the byte at +9 of what +0xD4 points to,
  * exactly as it does for gPlayerActor. It ends at 0x8028F9C4; what follows
@@ -594,7 +594,7 @@ extern Vec3f D_80290270[8];
  * this pair's base. */
 extern s32 *D_802902D0[2];
 
-/* An actor record: Glover, in code_8015C350.c's reading of func_8016225C
+/* An actor record: Glover, in code_8015C350.c's reading of actorTouchWarp
  * (the ROM does not name it). BASE: func_8011C36C (code_8011AB30.c)
  * forms 0x802902D8 as "addiu $a0,$s0,-0x34" off &0x8029030C, and 0x8029030C
  * itself as -0x54 off &0x80290360; func_8011BD60 forms 0x8029030C and
@@ -629,8 +629,8 @@ extern PlatList D_802904D0;
 extern Cam D_802978E8;
 extern Blk D_80290300;
 /* The spawn cursor at 0x8029FA50 is Actor.unk0D8, NOT a bare `ActCol *` global,
- * and func_801B3EF4 is what proves it (the member-vs-scalar oracle this file
- * uses throughout).  0x8029FA50 == &D_8029F978 + 0xD8, one word past unk0D0
+ * and ballShrink is what proves it (the member-vs-scalar oracle this file
+ * uses throughout).  0x8029FA50 == &gBall + 0xD8, one word past unk0D0
  * (= D_8029FA48).  As a bare scalar pointer its load is a fixed scalar, which
  * gcc 2.7 exempts from the varying-struct stores through it, so cse hoists one
  * load and reuses it -- 35/71.  As Actor.unk0D8 the load carries
@@ -723,35 +723,35 @@ extern FootprintList gFootprints;
 extern BulletList gBullets;
 
 /* The ball's hold height, now and where it is heading (code_801AE510.c). */
-extern f32 D_8029F430;
-extern f32 D_8029F434;
+extern f32 gBallHoldOffset;
+extern f32 gBallHoldTarget;
 extern s32 *D_8029F438;
 extern struct ActSkel *D_8029F43C;
-extern Texture *D_8029F440[];
+extern Texture *gBallTextures[];
 extern s32 *D_8029F45C;
 extern struct ActSkel *D_8029F460;
 
-/* The object at 0x8029F468; see Unk164 in include/structs.h for its layout
+/* The object at 0x8029F468; see BallState in include/structs.h for its layout
  * and what is and is not shown about its base and extent. */
-extern Unk164 D_8029F468;
+extern BallState gBallState;
 
 extern struct ActSkel *D_8029F5CC;
 extern s32 *D_8029F5D0;
-extern Actor D_8029F5D8[];
+extern Actor gBallHitMarks[];
 extern s32 *D_8029F968;
 extern s32 *D_8029F96C;
 extern struct ActSkel *D_8029F970;
 
-/* An actor record: the ball, in the same reading. BASE: func_801B3BB8
+/* An actor record: the ball, in the same reading. BASE: ballSetKind
  * (code_801AE510.c) forms
  * 0x8029F978 as "addiu $s0,$v0,-0xC8" off a register holding 0x8029FA40, so
  * the object starts at or below 0x8029F978 and 0x8029FA40 is its +0xC8. It
  * is not 0x8029F9A0, which that file once took for the base: 0x8029F9A0,
- * 0x8029F9D0 and 0x8029FA48 are one object (func_801B1344 only falls into
+ * 0x8029F9D0 and 0x8029FA48 are one object (ballRelease only falls into
  * place with 0x8029FA48 a member of the object its 12-byte copy writes
  * into). 0x8029F978 is also what bulletFreeHoming compares a pointer against
- * and what func_801B3EF4 passes to func_801B362C. */
-extern Actor D_8029F978;
+ * and what ballShrink passes to actorThrowPieces. */
+extern Actor gBall;
 
 extern s32 *D_8029FA5C;
 

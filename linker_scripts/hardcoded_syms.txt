@@ -9,7 +9,7 @@
  */
 
 /* Sentinel node heading the third of the three intrusive lists that
- * func_8015C758 self-links. Unlike its two siblings (D_8026A058, gActors)
+ * actorListsInit self-links. Unlike its two siblings (gPlaneActorList, gActors)
  * splat never saw a reference to its base address, only to interior fields. */
 D_80269F70 = 0x80269F70;
 
@@ -124,7 +124,7 @@ D_801F47B8 = osViModeTable + 0x28;
 
 /* The f64 0.7 in rcsid run 46 (code_801AE510's pool), at 0x8010BAAC, 4 mod 8.
  * Its bytes are carried by the existing D_8010BAA8 (.double) and D_8010BAB0
- * data pragmas; this names the double's own head so func_801B3EF4 can reach it
+ * data pragmas; this names the double's own head so ballShrink can reach it
  * as "D_8010BAAC"/"D_8010BAAC + 0x4" (the ROM's "D_8010BAA8 + 0x4"/"D_8010BAB0"
  * -- identical resolved addresses). */
 D_8010BAAC = 0x8010BAAC;
@@ -236,9 +236,9 @@ D_801EEC3C = D_801EEC14 + 0x28; /* code_80165340.c: D_801EEC14[10] */
 /* Names for parts of code_801AE510.c's .bss (the ball's state) that files
  * declare as globals of their own. Offsets, not numbers; each is a debt of
  * the file named. */
-D_8029F458 = D_8029F440 + 0x18; /* code_8011C7F0.c: D_8029F440[6] */
-D_8029FA14 = D_8029F978 + 0x9C; /* code_801AE510.c: D_8029F978.unk9C (a Quat) */
-D_8029F487 = D_8029F468 + 0x1F; /* code_801AE510.c: D_8029F468.unk1F, its documented FREE-STANDING EXCEPTION */
+D_8029F458 = gBallTextures + 0x18; /* code_8011C7F0.c: gBallTextures[6] */
+D_8029FA14 = gBall + 0x9C; /* code_801AE510.c: gBall.unk9C (a Quat) */
+gBallKind = gBallState + 0x1F; /* code_801AE510.c: gBallState.unk1F, its documented FREE-STANDING EXCEPTION */
 
 /* The garib list's count, src/code_80182090.c's free-standing name for
  * D_802993A0.count (code_8018B310.c's .bss). An offset. */
@@ -257,19 +257,19 @@ D_8029999C = gNmes + 0x2B4; /* code_801425D0.c: gNmes[0] + 0x2B4 */
 D_802999E8 = gNmes + 0x300; /* code_8011AB30.c: &gNmes[1] */
 D_80299A40 = gNmes + 0x358; /* code_8011AB30.c: gNmes[1] + 0x58 */
 
-/* Names for records and members of D_801ED8F0, the actor behaviours
+/* Names for records and members of gActBeh, the actor behaviours
  * (ActBeh[59], 0x50 each) src/code_8015C350.c defines (its .data), that other
  * files declare as globals of their own. Offsets, not numbers; each is a debt
  * of the file that declares it. */
-D_801ED934 = D_801ED8F0 + 0x044;  /* [0].unk44 as an array of 0x50-byte views */
-D_801ED938 = D_801ED8F0 + 0x048;  /* [0].unk48, likewise */
-D_801EE1F8 = D_801ED8F0 + 0x908;  /* [28].unk48 */
-D_801EE248 = D_801ED8F0 + 0x958;  /* [29].unk48 */
-D_801EE298 = D_801ED8F0 + 0x9A8;  /* [30].unk48 */
-D_801EE4D0 = D_801ED8F0 + 0xBE0;  /* [38] */
-D_801EE8E4 = D_801ED8F0 + 0xFF4;  /* [51].unk04 as a Vec3f */
-D_801EEB10 = D_801ED8F0 + 0x1220; /* [58] */
-D_801EEB58 = D_801ED8F0 + 0x1268; /* [58].unk48 */
+gActBehFlags = gActBeh + 0x044;  /* [0].unk44 as an array of 0x50-byte views */
+gActBehRadius = gActBeh + 0x048;  /* [0].unk48, likewise */
+D_801EE1F8 = gActBeh + 0x908;  /* [28].unk48 */
+D_801EE248 = gActBeh + 0x958;  /* [29].unk48 */
+D_801EE298 = gActBeh + 0x9A8;  /* [30].unk48 */
+D_801EE4D0 = gActBeh + 0xBE0;  /* [38] */
+D_801EE8E4 = gActBeh + 0xFF4;  /* [51].unk04 as a Vec3f */
+D_801EEB10 = gActBeh + 0x1220; /* [58] */
+D_801EEB58 = gActBeh + 0x1268; /* [58].unk48 */
 
 /* D_8028F7DC: code_8010E0D0.c's and code_8011C7F0.c's view of the table
  * code_8014F400.c defines at 0x8028F7D8 (its .bss), four bytes in: their

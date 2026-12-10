@@ -777,7 +777,7 @@ void objFindNode(void **out, s32 arg1) {
     for (i = 0; i < 5; i++) {
         if (gObjBanks[i].data != 0) {
             for (j = 0; j < gObjBanks[i].count; j++) {
-                x = gObjBanks[i].entries[j].obj->unk0C;
+                x = gObjBanks[i].entries[j].obj->root;
                 r = mdlFindNode(x, arg1);
                 if (r != 0) {
                     *out = r;

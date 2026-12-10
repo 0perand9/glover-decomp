@@ -171,7 +171,7 @@ typedef struct BallKind {
     /* 0x08 */ u8  pad08[0x48];
 } BallKind; /* 0x50 */
 
-extern BallKind D_801ED934[];
+extern BallKind gActBehFlags[];
 /* D_80297BEC, the switches that are on (bit n for record n), is u32 for
  * this file's sake; include/variables.h has the evidence. */
 
@@ -187,8 +187,8 @@ s8   func_801BB938(void);
 void func_801BB9AC(u8 id, u8 show);
 s32  func_801BC5E4(s32 arg0);
 s32  crcString(u8 *name);
-void func_8015C580(void *arg0);
-void func_8015CA7C(void *arg0, s32 arg1);
+void modelAllocSprites(void *arg0);
+void modelUnlinkSprites(void *arg0, s32 arg1);
 void func_8018C700(s16 arg0, s32 arg1);
 void func_8018D39C(s32 arg0);
 void gloverAddEffectTime(s16 arg0);
@@ -309,8 +309,8 @@ void func_801BB9AC(u8 id, u8 show) {
     case 5:
         if (on) {
             D_801EFCFC = 0;
-            D_8029F978.unk28 = D_801ED934[D_8029F468.unk1F].unk00;
-            D_8029F978.unk34 = gPlayerActor.unk34;
+            gBall.flags = gActBehFlags[gBallState.kind].unk00;
+            gBall.pos = gPlayerActor.pos;
         } else {
             func_8011BD60();
         }
@@ -340,37 +340,37 @@ void func_801BB9AC(u8 id, u8 show) {
             }
             func_8018D39C(0xC);
             func_8018D39C(0xB);
-            objFind(&D_8029F978.unkC8, crcString(gNmeModelNames[D_801F21A0]), gNmeModelNames[D_801F21A0], 1);
-            func_8015C580(D_8029F978.unkC8->unk0C);
-            D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z =
-                D_8029F978.unkD8->spheres[0].unk18 * D_801EFDE8[D_801F21A0].x / D_801ED934[D_801F21A0].unk04;
-            D_8029F978.unkD8->spheres[0].unk1C = D_801ED934[D_801F21A0].unk04;
+            objFind(&gBall.model, crcString(gNmeModelNames[D_801F21A0]), gNmeModelNames[D_801F21A0], 1);
+            modelAllocSprites(gBall.model->root);
+            gBall.scale.x = gBall.scale.y = gBall.scale.z =
+                gBall.col->spheres[0].unk18 * D_801EFDE8[D_801F21A0].x / gActBehFlags[D_801F21A0].unk04;
+            gBall.col->spheres[0].unk1C = gActBehFlags[D_801F21A0].unk04;
             for (i = 0; i < 4; i++) {
-                D_8029F5D8[i].unk26 = 0;
+                gBallHitMarks[i].alpha = 0;
             }
         } else {
-            func_8015CA7C(D_8029F978.unkC8->unk0C, 1);
-            objFind(&D_8029F978.unkC8, crcString("gball.ndo"), "gball.ndo", 1);
-            D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z = D_8029F978.unkD8->spheres[0].unk18 * 0.05 / 9.0;
-            D_8029F978.unkD8->spheres[0].unk1C = D_801ED934[D_8029F468.unk1F].unk04;
+            modelUnlinkSprites(gBall.model->root, 1);
+            objFind(&gBall.model, crcString("gball.ndo"), "gball.ndo", 1);
+            gBall.scale.x = gBall.scale.y = gBall.scale.z = gBall.col->spheres[0].unk18 * 0.05 / 9.0;
+            gBall.col->spheres[0].unk1C = gActBehFlags[gBallState.kind].unk04;
             for (i = 0; i < 4; i++) {
-                D_8029F5D8[i].unk26 = 100;
+                gBallHitMarks[i].alpha = 100;
             }
         }
         break;
     case 8:
         if (on) {
-            D_801ED680 /= 2.0f;
+            gGravity /= 2.0f;
         } else {
-            D_801ED680 *= 2.0f;
+            gGravity *= 2.0f;
         }
         break;
     case 9:
         if (!(D_80297BEC & 0x80)) {
             if (on) {
-                D_8029F978.unkD8->spheres[0].unk1C = 20.0f;
+                gBall.col->spheres[0].unk1C = 20.0f;
             } else {
-                D_8029F978.unkD8->spheres[0].unk1C = D_801ED934[D_8029F468.unk1F].unk04;
+                gBall.col->spheres[0].unk1C = gActBehFlags[gBallState.kind].unk04;
             }
         }
         break;
@@ -566,7 +566,7 @@ s32 func_801BC5E4(s32 arg0) {
         }
         break;
     case 5:
-        if (D_8029F468.unk04 != NULL || gPlayer.ridden != NULL || gGameState[0].level == 8 || D_801EFCFC != 0) {
+        if (gBallState.holder != NULL || gPlayer.ridden != NULL || gGameState[0].level == 8 || D_801EFCFC != 0) {
             return 0;
         }
         break;

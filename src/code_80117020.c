@@ -147,18 +147,18 @@ s32 optionsUpdate(MenuInput *arg0, State *arg1) {
     textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].unk56], 1);
     textSetFont(0);
     if (gBannerSwayOff == 0) {
-        gFgObjs[0]->unk78.x = gBannerSpin[1];
-        gFgObjs[0]->unk78.y = sinf(gMenuTimer * 0.2) * 0.1 + 3.14;
-        gFgObjs[0]->unk78.z = sinf(gMenuTimer * 0.15) * 0.1;
-        gFgObjs[1]->unk78.x = gBannerSpin[0];
-        gFgObjs[1]->unk78.y = sinf(gMenuTimer * 0.3) * 0.1 + 3.14;
-        gFgObjs[1]->unk78.z = sinf(gMenuTimer * 0.15) * 0.1;
-        gFgObjs[2]->unk78.x = gBannerSpin[3];
-        gFgObjs[2]->unk78.y = sinf(gMenuTimer * 0.15) * 0.1 + 3.14;
-        gFgObjs[2]->unk78.z = sinf(gMenuTimer * 0.2) * 0.1;
-        gFgObjs[3]->unk78.x = gBannerSpin[2];
-        gFgObjs[3]->unk78.y = sinf(gMenuTimer * 0.19) * 0.1 + 3.14;
-        gFgObjs[3]->unk78.z = sinf(gMenuTimer * 0.2) * 0.1;
+        gFgObjs[0]->rot.x = gBannerSpin[1];
+        gFgObjs[0]->rot.y = sinf(gMenuTimer * 0.2) * 0.1 + 3.14;
+        gFgObjs[0]->rot.z = sinf(gMenuTimer * 0.15) * 0.1;
+        gFgObjs[1]->rot.x = gBannerSpin[0];
+        gFgObjs[1]->rot.y = sinf(gMenuTimer * 0.3) * 0.1 + 3.14;
+        gFgObjs[1]->rot.z = sinf(gMenuTimer * 0.15) * 0.1;
+        gFgObjs[2]->rot.x = gBannerSpin[3];
+        gFgObjs[2]->rot.y = sinf(gMenuTimer * 0.15) * 0.1 + 3.14;
+        gFgObjs[2]->rot.z = sinf(gMenuTimer * 0.2) * 0.1;
+        gFgObjs[3]->rot.x = gBannerSpin[2];
+        gFgObjs[3]->rot.y = sinf(gMenuTimer * 0.19) * 0.1 + 3.14;
+        gFgObjs[3]->rot.z = sinf(gMenuTimer * 0.2) * 0.1;
     }
     switch (arg1->cur) {
     case 0:
@@ -204,7 +204,7 @@ s32 optionsUpdate(MenuInput *arg0, State *arg1) {
     }
     func_8012643C();
     for (i = 0; i < D_801EC860; i++) {
-        func_8015C350(&gFgObjs[i]->unk9C, &gFgObjs[i]->unk78.x);
+        eulerToQuat(&gFgObjs[i]->orient, &gFgObjs[i]->rot.x);
     }
     if (arg1->cur == 1) {
         gOptionsHorn.a = FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) / 255.0f;
@@ -243,7 +243,7 @@ s32 optionsUpdate(MenuInput *arg0, State *arg1) {
             }
             menuFadeClose();
             fgSwingLeaveInit(4);
-            gFgObjs[4]->unkDC->loop = 0;
+            gFgObjs[4]->anim->loop = 0;
             animPlay(gFgObjs[4], 1, 0, 0, 0.7f);
             return 1;
         }
@@ -295,19 +295,19 @@ s32 optionsInit(MenuInput *arg0, State *arg1) {
     fgObjCreate("newwave.ndo", -25.0f, 18.0f, 500.0f, 0.1f, 0.0f, 3.14f, 1.2f, 0.7f, 1.0f, 0xFF);
     actorAllocParts(gFgObjs[0], 4);
     animPlay(gFgObjs[0], 0, 1, 1, 1.0f);
-    gFgObjs[0]->unkBC.x = 1.3f;
+    gFgObjs[0]->scale.x = 1.3f;
     fgObjCreate("newwave.ndo", -25.0f, 70.0f, 500.0f, 0.1f, 0.0f, 3.14f, 1.0f, 0.7f, 1.0f, 0xFF);
     actorAllocParts(gFgObjs[1], 4);
     animPlay(gFgObjs[1], 0, 1, 1, 1.1f);
-    gFgObjs[1]->unkBC.x = 1.3f;
+    gFgObjs[1]->scale.x = 1.3f;
     fgObjCreate("newwave.ndo", -25.0f, -125.0f, 500.0f, 0.1f, 0.0f, 3.14f, 0.9f, 0.9f, 1.0f, 0xFF);
     actorAllocParts(gFgObjs[2], 4);
     animPlay(gFgObjs[2], 0, 1, 1, 0.9f);
-    gFgObjs[2]->unkBC.x = 1.3f;
+    gFgObjs[2]->scale.x = 1.3f;
     fgObjCreate("newwave.ndo", -25.0f, -70.0f, 500.0f, 0.1f, 0.0f, 3.14f, 0.9f, 0.9f, 1.0f, 0xFF);
     actorAllocParts(gFgObjs[3], 4);
     animPlay(gFgObjs[3], 0, 1, 1, 0.9f);
-    gFgObjs[3]->unkBC.x = 1.3f;
+    gFgObjs[3]->scale.x = 1.3f;
     fgObjCreate("newglove.ndo", 360.0f, 396.0f, 550.0f, 0.0f, 3.5f, 0.0f, 1.0f, 1.0f, 1.0f, 0xFF);
     actorAllocParts(gFgObjs[4], 4);
     animPlay(gFgObjs[4], 0, 0, 0, 1.0f);
