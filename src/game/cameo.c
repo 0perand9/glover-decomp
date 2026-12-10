@@ -439,9 +439,10 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
     }
 }
 
-/* A front-end state: starts LEVEL_PRESENT in the scratch save slot 6, as a
- * demo playback ("setpresent"). */
-s32 setPresent(void) {
+/* A front-end state (the logos' slot 1, a MenuHandler that uses neither
+ * argument): starts LEVEL_PRESENT in the scratch save slot 6, as a demo
+ * playback ("setpresent"). */
+s32 setPresent(MenuInput *input, State *state) {
     stopDrawing("setpresent");
     textSetFont(0);
     gGameState[0].exitFlags = 0;

@@ -64,7 +64,7 @@ void cameoListInit(void);
 void cameoLink(Seq *seq);
 void cameoStart(s32 index);
 void cameoUpdateAll(void);
-s32 setPresent(void);
+s32 setPresent(MenuInput *input, State *state);
 void presentUpdate(void);
 void setFlythru(void);
 void flythruUpdate(void);
