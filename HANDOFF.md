@@ -246,6 +246,20 @@ authority. Two rules govern what may land:
      above it: each says what the ROM shows about the object and, where
      something is inferred (the first word of `Unk164`), says that too.
 
+## Names (2026-12-10, feat/names-core)
+
+The understanding pass has started. Read **notes/CALL_TREE.md** (the
+program from boot down: threads, game loop, game modes, frame order,
+subsystems, a proposed phase-2 split) and **notes/NAMING.md** (the
+convention: evidence for every name, recorded in the table row). Tools:
+`tools/callgraph.py` (call graph off the linked build), `tools/rename.py`
+(applies notes/names/*.tsv across src/, include/ and linker_scripts/;
+refuses collisions; `--merge` re-applies after a conflict), `tools/owners.py`
+(writes notes/names/OWNERS.md: one owner subsystem per file, shared type and
+global). objcheck.py maps renamed symbols back through the tables, so its
+baseline stays valid across renames. Phase 1 named the core (about 200
+functions and globals, notes/names/core.tsv, core_modes.tsv).
+
 ## Where it stands
 
 ```

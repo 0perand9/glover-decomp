@@ -501,7 +501,7 @@ def load():
 def cmd_callers(g, s):
     a = g.addr(s)
     print("%s (%s) %s" % (g.n(a), a, g.obj(a)))
-    for c, kind, site in sorted(set(g.callers.get(a, [])), key=lambda x: (g.obj(x[0]), x[0])):
+    for c, kind in sorted(set((c, k) for c, k, _ in g.callers.get(a, [])), key=lambda x: (g.obj(x[0]), x[0])):
         print("  %-5s %-28s %s" % (kind, g.n(c), g.obj(c)))
     for k, o in g.in_tables.get(a, []):
         print("  table %-28s +0x%X (%s)" % (g.sym(k), o, g.j["tables"][k]["obj"]))
