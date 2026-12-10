@@ -1210,7 +1210,7 @@
 ".rodata": "1 2 240 16 f1dc4982b6b96a18",
 ".text": "1 6 2ab4 16 65ea50141ffc80b4"
 },
-"symbols": "19 7a210e0ec0ced2d0"
+"symbols": "11 a2cc0af3bc15c1b1"
 },
 "build/src/game/records.c.o": {
 "functions": {

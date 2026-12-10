@@ -128,9 +128,9 @@ typedef union Vec3fA {
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 
 
-void puzzleAdd(Puzzle *n);
-void actionsStep(ActionList *l);
-void actionsStart(ActionList *l);
+static void puzzleAdd(Puzzle *n);
+static void actionsStep(ActionList *l);
+static void actionsStart(ActionList *l);
 /* What actionDo reaches, each as far as it reads it. The registries
  * are the owning files' (the list types and their names are theirs:
  * src/game/worldobj.c's VentList and BuzzerList, src/game/sound.c's AmbSndList,
@@ -163,9 +163,9 @@ Wind *windFindNext(Wind *n, s32 id);
 void garibGpRelease(s16 id, f32 height);
 f32 atan2Table(f32 y, f32 x);
 
-void actionDo(Action *a);
-s32 condListTest(CondList *l);
-s32 conditionTest(Condition *c);
+static void actionDo(Action *a);
+static s32 condListTest(CondList *l);
+static s32 conditionTest(Condition *c);
 
 /* Inserts at the head of the caller's list. */
 void condListAdd(DLink *n, CondList *l) {
@@ -190,14 +190,14 @@ void actionListAdd(DLink *n, ActionList *l) {
     }
 }
 
-void condListInit(CondList *l) {
+static void condListInit(CondList *l) {
     l->count = 0;
     l->sentinel.prev = &l->sentinel;
     l->sentinel.next = &l->sentinel;
     l->repeats = -1;
 }
 
-void actionListInit(ActionList *l) {
+static void actionListInit(ActionList *l) {
     l->count = 0;
     l->sentinel.prev = &l->sentinel;
     l->sentinel.next = &l->sentinel;
@@ -264,7 +264,7 @@ Puzzle *puzzleNew(void) {
 }
 
 /* Inserts at the head of the file-scope registry puzzleListInit initialises. */
-void puzzleAdd(Puzzle *n) {
+static void puzzleAdd(Puzzle *n) {
     if (n->next == NULL) {
         gPuzzleList.count++;
         n->prev = &gPuzzleList.sentinel;
@@ -289,7 +289,7 @@ void puzzlesUpdate(void) {
     }
 }
 
-void actionsStep(ActionList *l) {
+static void actionsStep(ActionList *l) {
     Action *n;
     s32 done = 0;
 
@@ -308,7 +308,7 @@ void actionsStep(ActionList *l) {
     }
 }
 
-void actionsStart(ActionList *l) {
+static void actionsStart(ActionList *l) {
     Action *n;
 
     l->running = 1;
@@ -358,7 +358,7 @@ void actionsStart(ActionList *l) {
  *    do/while puts the shift in the branch's delay slot instead of the
  *    annulled increment, 0x8018FA64).
  * The object builds the same 1339 words at -O3. */
-void actionDo(Action *a) {
+static void actionDo(Action *a) {
     Vec3f v;
     Vec3f d;
     AmbSnd *q;
@@ -796,7 +796,7 @@ void actionDo(Action *a) {
     }
 }
 
-s32 condListTest(CondList *l) {
+static s32 condListTest(CondList *l) {
     DLink *n;
     s32 i;
 
@@ -860,7 +860,7 @@ s32 condListTest(CondList *l) {
  *    sixteen combinations were built and only this one is exact (c.eq.s
  *    comes out with the operands swapped for the two `[i]` tests and in
  *    source order for the two `[i - 3]` ones, 0x80190D84, 0x80190DB0). */
-s32 conditionTest(Condition *c) {
+static s32 conditionTest(Condition *c) {
     Vec3f v;
     Plat *p;
     Plat *it;
