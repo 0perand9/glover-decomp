@@ -678,7 +678,7 @@ void collectsUpdate(void) {
                 n->active = 0;
                 n->timer = 10;
                 n->act.shadow->alphaTo = 0;
-                func_80178134(0x93, &n->act.pos, 100, 0x80);
+                sfxPlayAt(0x93, &n->act.pos, 100, 0x80);
                 gPlayerStats[23] = n->kind;
                 gPlayerStats[24] = n->kind;
                 if (gPlayer.otherGlove != 0 || gPlayerActor.stats->state == 0x21 || gBall.owner == &gPlayerActor ||
@@ -750,7 +750,7 @@ __inline void powerUpLoadModel(Actor *a, s32 idx, f32 scale) {
  *    above, and its two turn-to-face arms store through `a`: here the arms'
  *    tails are cross-jumped into one call and one store (0x8018CC3C), which
  *    two different global lvalues do not allow (832 instructions for 807).
- *  - the pick-up effect `func_801B760C(pos); func_80178134(0x92, pos, 100,
+ *  - the pick-up effect `func_801B760C(pos); sfxPlayAt(0x92, pos, 100,
  *    200);` is written in each of cases 3..6; jump2 merges the four tails
  *    (0x8018CCE0).
  *  - `default` shares the block of kinds 0..2 and stands last: the block is
@@ -804,7 +804,7 @@ void powerUpStart(s32 arg0, s32 arg1) {
             *D_802902D0[1] = gGloveTex[1]->palette;
         }
         func_801B760C(&gPlayerActor.pos);
-        func_80178134(0x92, &gPlayerActor.pos, 100, 200);
+        sfxPlayAt(0x92, &gPlayerActor.pos, 100, 200);
         break;
     case 4:
         gPlayer.unk510 = 1;
@@ -814,14 +814,14 @@ void powerUpStart(s32 arg0, s32 arg1) {
         playerScaleSize(&gPlayerActor.col->spheres[0].unk1C, 13.0f);
         gPlayerActor.col->spheres[0].unk18 = gPlayerActor.col->spheres[0].unk1C;
         func_801B760C(&gPlayerActor.pos);
-        func_80178134(0x92, &gPlayerActor.pos, 100, 200);
+        sfxPlayAt(0x92, &gPlayerActor.pos, 100, 200);
         break;
     case 5:
         gPlayerActor.beh->accel = 10.0f;
         gPlayerActor.beh->moveSpeed = 10.0f;
         powerUpLoadModel(&gPlayer.unk2DC, arg0, 0.2f);
         func_801B760C(&gPlayerActor.pos);
-        func_80178134(0x92, &gPlayerActor.pos, 100, 200);
+        sfxPlayAt(0x92, &gPlayerActor.pos, 100, 200);
         break;
     case 6:
         powerUpEnd(3);
@@ -836,7 +836,7 @@ void powerUpStart(s32 arg0, s32 arg1) {
         gPlayer.unk3C0.scale.y = 0.05f;
         gPlayer.unk3C0.scale.z = 0.15f;
         func_801B760C(&gPlayerActor.pos);
-        func_80178134(0x92, &gPlayerActor.pos, 100, 200);
+        sfxPlayAt(0x92, &gPlayerActor.pos, 100, 200);
         break;
     case 12:
         if (gBallState.growth != 0.0f) {
@@ -1158,12 +1158,12 @@ Collect *collectNew(s16 type, Vec3f *pos, s16 arg2, s16 arg3) {
 __inline void gainLife(void) {
     gPlayerStats[2]++;
     gHudMeters[3].value = 0x800;
-    func_801793DC(0x8F, 100, 0x80, 0x80);
-    func_801793DC(0x10D, 100, 0x80, 0x80);
+    sfxPlay(0x8F, 100, 0x80, 0x80);
+    sfxPlay(0x10D, 100, 0x80, 0x80);
 }
 
 void garibCollected(Vec3f *pos, s16 arg1, s16 arg2) {
-    func_80178134(arg2, pos, 100, arg1);
+    sfxPlayAt(arg2, pos, 100, arg1);
     if (++gPlayerStats[1] % 10 == 0 && gPlayerStats[3] < 3) {
         gPlayerStats[3]++;
         gHudMeters[2].value = 0x800;
@@ -1174,7 +1174,7 @@ void garibCollected(Vec3f *pos, s16 arg1, s16 arg2) {
     gHudMeters[0].value = 0x800;
     if (gPlayerStats[1] == gGaribTotal) {
         scoreAdd(5000);
-        func_80178134(0x110, &gPlayerActor.pos, 100, 0x80);
+        sfxPlayAt(0x110, &gPlayerActor.pos, 100, 0x80);
         if (gPlayer.otherGlove == 0 && gGameState[0].level != 0x13
             && gPlayerActor.stats->state != 0x14 && gPlayerActor.stats->state != 0x21
             && func_8015C4C8() == 0 && gPlayerActor.owner == NULL) {

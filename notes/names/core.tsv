@@ -200,3 +200,204 @@ func	func_801468EC	textCopyUpper	-	copy a string, folding lower case to upper
 func	func_801469E4	textPrint	-	allocates a "Text" entry (jalloc), fills position, colour, scale, state and the string, and queues it; returns it
 func	func_80146B98	textEncodeSmall	-	maps a string in place into the small font's encoding (digits, space, '0')
 func	func_80146CC8	textEncodeLarge	-	maps a string in place into the large font's encoding
+#
+# ===== Phase 2 (core + audio agent) =====
+#
+# --- graphics state and the frame's tasks (src/code_80139D70.c) ---
+# GBI words decoded against F3DEX's gbi.h: 0x01 G_MTX (params 1 projection, 2 load), 0xBC G_MOVEWORD,
+# 0xB6/0xB7 clear/set geometry mode, 0xBA/0xB9 SetOtherMode_H/_L, 0xFC SetCombine, 0xFF SetColorImage,
+# 0xF7 SetFillColor, 0xF6 FillRectangle, 0xFE SetDepthImage, 0x03 G_MOVEMEM.
+func	func_8013A1F4	gfxLoadModelIdentity	-	guTranslate(0, 0, 0) (func_801C61F4) into the frame's matrix at +0x40, then G_MTX 0x01020040 (modelview, load) of it
+func	func_8013A284	gfxSetupView	-	guPerspective (func_801C59C0) with gViewFov/gViewNear/gViewFar, aspect 4/3; guLookAt (func_801C4510) or guLookAtHilite (func_801C5224, when gShadingMode is 2) from gViewEye/gViewAt; loads both as the projection (0x0103/0x0101) and sets perspNorm (0xBC00000E); graphicsThread calls it each drawn frame
+func	func_8013A6B0	gfxSetupViewOrigin	-	gfxSetupView's projection with a fixed look-at from the origin along z; clears gRenderZBuffer; called by the 2D layers (code_8014A5C0, code_801425D0)
+func	func_8013A874	gfxSetRenderMode	-	pipe sync, then geometry mode, fog, combiner, primitive alpha and the SetOtherMode_L render mode chosen from gRenderXlu, gRenderTexEdge, gRenderAAMode, gRenderZBuffer, gTextureMode and the fog's enable
+func	func_8013C458	gfxSetClipRatio	-	G_MOVEWORD G_MW_CLIP at RNX/RNY/RPX/RPY (0xBC000404/0C04/1404/1C04) with n and -n for n = gClipRatio 1..6: gSPClipRatio(FRUSTRATIO_n)
+func	func_8013CA1C	gfxRspInit	-	the SDK samples' "rspinit" list: G_MOVEMEM viewport (gViewport, 320x240), clear geometry mode 0x1F3205, set G_CULL_BACK, then G_SHADE|G_SHADING_SMOOTH (gShadingMode 1) or that plus G_LIGHTING (2)
+func	func_8013CBBC	gfxRdpInit	-	the SDK samples' "rdpinit" list: SetOtherMode_H/L defaults, scissor 0,0..320,240, blend colour, SetDepthImage(0x80000430), prim colour, pipe sync
+func	func_8013CEEC	gfxInitState	-	gfxRdpInit, gfxRspInit, then gSPTexture off/on/mipmapped (0xBB, 5 levels with G_TL_LOD) and the combiner by gTextureMode and gShadingMode; graphicsThread calls it first each frame
+func	func_8013D24C	gfxClearFramebuffer	-	fill cycle, SetColorImage to gFramebuffers[gFrameIndex], fill colour = the fog's colour (RGBA5551) while gDrawActive or black, FillRectangle 0,0..319,239, then the cycle type gTextureMode needs
+func	func_8013D4DC	gfxClearZBuffer	-	SetColorImage to the depth buffer (0x430), fill colour 0xFFFCFFFC (GPACK_ZDZ(G_MAXFIXED, 0)), FillRectangle full screen
+type	Task	GfxTask	-	the gfx task record mainproc builds 2 x 10 of: the SDK's OSScTask layout (next, state, flags, framebuffer, an OSTask at 0x10, msgQ, msg), size 0x58
+member	unk00	next	GfxTask	OSScTask.next (mainproc clears it)
+member	unk04	state	GfxTask	OSScTask.state
+member	unk08	flags	GfxTask	OSScTask.flags: gfxCloseTask stores its arg there; 0x40 makes schedGfxThread swap to the framebuffer (OS_SC_SWAPBUFFER)
+member	unk0C	framebuffer	GfxTask	OSScTask.framebuffer: gfxCloseTask stores gFramebuffers[gFrameIndex]; schedGfxThread swaps to it
+member	unk10	type	GfxTask	OSTask.type: 1 (M_GFXTASK)
+member	unk14	taskFlags	GfxTask	OSTask.flags
+member	unk18	ucodeBoot	GfxTask	OSTask.ucode_boot: rspbootTextStart
+member	unk1C	ucodeBootSize	GfxTask	OSTask.ucode_boot_size: rspboot's text size
+member	unk20	ucode	GfxTask	OSTask.ucode: F3DEX_fifo or gspSprite2D text
+member	unk24	ucodeSize	GfxTask	OSTask.ucode_size: 0x1000
+member	unk28	ucodeData	GfxTask	OSTask.ucode_data: F3DEX_fifo or gspSprite2D data
+member	unk2C	ucodeDataSize	GfxTask	OSTask.ucode_data_size: 0x800
+member	unk30	dramStack	GfxTask	OSTask.dram_stack: a 16-aligned address
+member	unk34	dramStackSize	GfxTask	OSTask.dram_stack_size: 0x400
+member	unk38	outputBuff	GfxTask	OSTask.output_buff: gGfxFifo
+member	unk3C	outputBuffSize	GfxTask	OSTask.output_buff_size, a pointer to the fifo's end as in the SDK: &gGfxFifo[gGfxFifoLen]
+member	unk40	dataPtr	GfxTask	OSTask.data_ptr: the task's display list (gDisplayListHead when it opens)
+member	unk44	dataSize	GfxTask	OSTask.data_size: gfxCloseTask stores the list's length in bytes
+member	unk48	yieldDataPtr	GfxTask	OSTask.yield_data_ptr
+member	unk4C	yieldDataSize	GfxTask	OSTask.yield_data_size: 0xC00 (OS_YIELD_DATA_SIZE)
+member	unk50	msgQ	GfxTask	OSScTask.msgQ: gGfxMesgQ, which graphicsThread reads
+member	unk54	msg	GfxTask	OSScTask.msg: &gGfxDoneMsg (2), the "task done" code graphicsThread counts down on
+type	BigThing	GfxFrame	-	one frame's 0x2B230-byte graphics area (gGfxFrames[2]): matrices at 0, 0x40 and 0x4080, the display lists from 0x4100; osWritebackDCache'd whole by gfxSendTasks
+type	Msg	SchedMsg	-	what the scheduler's messages point at: an s16 code (9 retrace, 2 task done)
+member	unk00	code	SchedMsg	gameLoop tests it against 9 (the retrace)
+var	D_80202244	gGfxTasks	-	the current frame's ten GfxTask pointers (&gGfxTaskPtrs[gFrameIndex * 10]); every gfx task routine indexes it
+var	D_8025D0F0	gGfxTaskPtrs	-	2 x 10 GfxTask pointers, frame 0's then frame 1's (D_8025D118 is frame 1's half); mainproc fills them
+var	D_80200920	gGfxTaskRecords	-	the 2 x 10 GfxTask records the pointers point at (D_80200C90 is frame 1's half)
+var	D_801EC7D0	gGfxTaskCount	-	the next task's index in gGfxTasks: graphicsThread sets 1, gfxCloseTask increments, gfxSendTasks sends 1..n-1
+var	D_8025D0C8	gGfxTaskDlSize	-	per task, the display-list length gfxCloseTask measured
+var	D_801EC7C8	gGfxTasksPending	-	gfx tasks sent and not yet done: gfxSendTasks increments, the done message (2) decrements; schedEventThread withholds the frame message while it is non-zero
+var	D_801EC7CC	gGfxFrameCount	-	graphicsThread's frames: incremented per drawn frame, reset by the level loaders; jalloc goes dynamic once it is 2 or more
+var	D_8025D0C0	gGfxFrame	-	the current frame's GfxFrame (&gGfxFrames[gFrameIndex]): the matrices and, from +0x4100, gDisplayListHead
+var	D_80202280	gGfxFrames	-	the two GfxFrame areas, one per framebuffer
+var	D_8025D0B8	gFramebuffers	-	the two framebuffer addresses (mainproc: 0x80092030, 0x800B7830); gfxClearFramebuffer draws into and GfxTask.framebuffer swaps to gFramebuffers[gFrameIndex]
+var	D_801EC7F4	gFrameIndex	-	which of the two frames is being built: selects gGfxFrames, gGfxTaskPtrs, gFramebuffers, gViewEye/gViewAt; gfxCloseTask flips it on the swapping task (flags 0x40)
+var	D_80025C60	gGfxFifo	-	the RDP fifo: every GfxTask's outputBuff
+var	D_801EC7D4	gGfxFifoLen	-	the fifo's length in Gfx (0x1000): outputBuffSize = &gGfxFifo[gGfxFifoLen]
+var	D_801EC7EB	gMicrocode	-	gfxTaskSetMicrocode's switch: 4 selects F3DEX_fifo; render (code_801425D0) restores it from gMicrocodeDefault
+var	D_801EC7D1	gMicrocodeDefault	-	4; code_801425D0 copies it into gMicrocode
+var	D_80258EE0	gGfxMesgQ	-	graphicsThread's queue: mainproc's scheduler client (retrace 9) and every GfxTask's msgQ (done 2); measureRetrace waits on it
+var	D_80200900	gGfxMesgBuf	-	gGfxMesgQ's eight messages
+var	D_802008F8	gGfxClient	-	the scheduler client record mainproc adds with gGfxMesgQ
+var	D_802586E0	gGfxDoneMsg	-	the s16 2 every GfxTask's msg points at
+var	D_8025D140	gGameMesgQ	-	gameLoop's queue: its scheduler client, read once per message
+var	D_80202220	gGameMesgBuf	-	gGameMesgQ's eight messages
+var	D_80202210	gGameClient	-	the scheduler client record gameLoop adds with gGameMesgQ
+var	D_80202270	gViewport	-	the Vp gfxRspInit fills (640, 480, 511, 0 twice: 320x240 at quarter-pixel scale) and loads with G_MOVEMEM 0x80; code_8014A5C0 projects with its scale
+var	D_80202248	gViewEye	-	per frame (gFrameIndex), the eye gfxSetupView looks from: graphicsThread copies the camera record's position (D_8028F8E0.unk34)
+var	D_802586F8	gViewAt	-	per frame, the point gfxSetupView looks at: graphicsThread copies D_8028F9C8's unk34
+var	D_801EC7DE	gViewFov	-	gfxSetupView's guPerspective fovy (45); levelUpdate steps it toward gViewFovTarget
+var	D_801EC7E0	gViewFovTarget	-	the fovy levelUpdate steps gViewFov toward, a quarter of the gap at a time (flow sets 45 or 35)
+var	D_801EC7F8	gViewFovStep	-	the largest step levelUpdate takes toward gViewFovTarget (1.0)
+var	D_801EC7DC	gViewNear	-	gfxSetupView's guPerspective near (6)
+var	D_801EC7DA	gViewFar	-	gfxSetupView's guPerspective far (2000); code_8011C7F0 sets gViewFarSq from it
+var	D_801EC7A0	gViewFarSq	-	gViewFar squared (code_8011C7F0 sets it, 40000 = 200^2 by default); code_801B4010 culls beyond twice it
+var	D_801EC7BC	gViewUp	-	the up vector gfxSetupView rotates by the camera's yaw (vec3RotateY into D_80202260..68); code_801B4010 sways it about gViewUpRest
+var	D_801EC7B0	gViewUpRest	-	(0, 1, 0): the vector gViewUp sways about and is blended back toward (code_801B4010, code_801B7B40)
+var	D_801EC7E2	gRenderTexEdge	-	gfxSetRenderMode: selects the TEX_EDGE render modes (0x3078 = G_RM_AA_ZB_TEX_EDGE ...) and their combiner; code_801425D0 sets it per model node
+var	D_801EC7E3	gRenderXlu	-	gfxSetRenderMode: selects the XLU render modes (0x49D8 = G_RM_AA_ZB_XLU_SURF ...); code_801425D0 sets it per model node
+var	D_801EC7E5	gRenderAAMode	-	gfxSetRenderMode: 0 the AA render modes (0x2078 G_RM_AA_ZB_OPA_SURF), 1 the reduced-AA ones (0x2038 G_RM_RA_ZB_OPA_SURF), 2 none (0x2230 G_RM_ZB_OPA_SURF)
+var	D_801EC7E6	gRenderZBuffer	-	gfxSetRenderMode: sets G_ZBUFFER and the ZB render modes when non-zero, clears it otherwise; gfxSetupViewOrigin clears it, code_801425D0 sets it
+var	D_801EC7E7	gClipRatio	-	gfxSetClipRatio's n (4)
+var	D_801EC7E8	gTextureMode	-	0 texturing off (gSPTexture off), 1 on, 2 mipmapped (5 levels, G_TL_LOD, 2-cycle): gfxInitState, gfxSetRenderMode, gfxClearFramebuffer
+var	D_801EC7E9	gShadingMode	-	gfxRspInit: 1 G_SHADE|G_SHADING_SMOOTH, 2 that plus G_LIGHTING; gfxSetupView uses guLookAtHilite when 2
+var	D_801EC7A5	gDrawRequest	-	set by startDrawing, cleared by stopDrawing; graphicsThread copies it into gDrawActive when no gfx task is pending
+var	D_801EC7A6	gDrawActive	-	graphicsThread's copy of gDrawRequest, which stopDrawing/startDrawing wait to see; while clear graphicsThread sends only the cleared frame
+var	D_801EC7A8	gGfxFreeze	-	graphicsThread builds nothing while it is set; the screenshot routine (code_80180A80) sets it around reading the framebuffer
+var	D_801EC7D2	gWorldFrozen	-	set by levelExitRequest's freeze argument (and other exits in code_8011C7F0); levelUpdate skips the objects' updates while it is set
+var	D_801EC7F0	gDemoMode	-	controllerThread runs the demo playback (func_80135568) instead of the player's input (func_8013407C) when it is 2; the title (code_80112830) sets it
+var	D_801EC7F6	gControllerBusy	-	controllerThread skips its frame while it is set, and sets it around running a save command
+var	D_801EC7AA	gIdleThreadPri	-	the priority boot gives idleproc's thread (1)
+var	D_801EC7AC	gMainThreadPri	-	the priority idleproc gives mainproc's thread (10)
+var	D_801EC7AD	gGraphicsThreadPri	-	the priority gameLoop gives graphicsThread (20)
+var	D_801EC7AE	gControllerThreadPri	-	the priority gameLoop gives controllerThread (0x73)
+var	D_801EC7AB	gAudioThreadPri	-	0x8C; the audio init (code_801326F0) passes it as the audio manager's thread priority
+var	D_801FBC80	gPiMgrMesgQ	-	idleproc's osCreatePiManager (func_801D0480) queue argument
+var	D_801FBC50	gPiMgrMesgBuf	-	idleproc's osCreatePiManager message buffer; boot also passes its address as the idle thread's stack top
+var	D_80296C30	gFrameStartCount	-	osGetCount at the top of controllerThread's frame; the profiler measures from it
+var	D_802586E8	gRetraceTicks	-	measureRetrace: osGetCount ticks across one retrace
+#
+# --- scheduler record (src/code_8017F25C.c); members after the SDK's OSSched where the roles agree ---
+member	unk000	retraceMsg	Sched	OSSched.retraceMsg's place; schedCreate sets 1; schedEventThread broadcasts the record itself (this s16) every third retrace
+member	unk002	prenmiMsg	Sched	OSSched.prenmiMsg's place; schedCreate sets 3; schedEventThread broadcasts it on pre-NMI (0x29D)
+member	unk004	audioTaskQ	Sched	schedGetAudioTaskQ returns it; schedAudioThread receives tasks from it
+member	unk01C	audioTaskBuf	Sched	audioTaskQ's eight messages
+member	unk03C	gfxTaskQ	Sched	schedGetGfxTaskQ returns it; schedGfxThread receives tasks from it
+member	unk054	gfxTaskBuf	Sched	gfxTaskQ's eight messages
+member	unk074	eventQ	Sched	osViSetEvent (0x29A) and pre-NMI (osSetEventMesg 14, 0x29D) post to it; schedEventThread reads it
+member	unk08C	eventBuf	Sched	eventQ's eight messages
+member	unk0AC	spDoneQ	Sched	osSetEventMesg(OS_EVENT_SP, ., 0x29B): the threads wait on it for an RSP task to finish
+member	unk0C4	spDoneBuf	Sched	spDoneQ's eight messages
+member	unk0E4	dpDoneQ	Sched	osSetEventMesg(OS_EVENT_DP, ., 0x29C): schedGfxThread waits on it for the RDP
+member	unk0FC	dpDoneBuf	Sched	dpDoneQ's eight messages
+member	unk11C	waitQ	Sched	schedWaitFramebuffer waits on it as a temporary client; schedAudioThread hands the RSP back to a waiting gfx task through it
+member	unk134	waitBuf	Sched	waitQ's eight messages
+member	unk158	eventThread	Sched	schedCreate: thread 0x13, schedEventThread
+member	unk308	audioThread	Sched	schedCreate: thread 0x12, schedAudioThread
+member	unk4B8	gfxThread	Sched	schedCreate: thread 0x11, schedGfxThread
+member	unk66C	curGfxTask	Sched	the gfx task on the RSP: schedGfxThread sets it while it runs; schedAudioThread yields it
+member	unk670	curAudioTask	Sched	the audio task on the RSP: schedAudioThread sets it while it runs; schedGfxThread waits while it is set
+member	unk674	waitingGfxTask	Sched	the gfx task waiting for an audio task to finish; schedAudioThread wakes it through waitQ
+member	unk678	screenBlack	Sched	schedCreate sets it with osViBlack(1); schedGfxThread calls osViBlack(0) after the first task and clears it
+member	unk000	retraceMsg	GameCtx	the Sched record as schedCreate sees it: see Sched
+member	unk002	prenmiMsg	GameCtx	see Sched
+member	unk004	audioTaskQ	GameCtx	see Sched
+member	unk01C	audioTaskBuf	GameCtx	see Sched
+member	unk03C	gfxTaskQ	GameCtx	see Sched
+member	unk054	gfxTaskBuf	GameCtx	see Sched
+member	unk074	eventQ	GameCtx	see Sched
+member	unk08C	eventBuf	GameCtx	see Sched
+member	unk0AC	spDoneQ	GameCtx	see Sched
+member	unk0C4	spDoneBuf	GameCtx	see Sched
+member	unk0E4	dpDoneQ	GameCtx	see Sched
+member	unk0FC	dpDoneBuf	GameCtx	see Sched
+member	unk11C	waitQ	GameCtx	see Sched
+member	unk134	waitBuf	GameCtx	see Sched
+member	unk158	eventThread	GameCtx	see Sched
+member	unk308	audioThread	GameCtx	see Sched
+member	unk4B8	gfxThread	GameCtx	see Sched
+member	unk668	clientList	GameCtx	see Sched
+member	unk66C	curGfxTask	GameCtx	see Sched
+member	unk670	curAudioTask	GameCtx	see Sched
+member	unk674	waitingGfxTask	GameCtx	see Sched
+member	unk678	screenBlack	GameCtx	see Sched
+member	unk668	clientList	Obj_80180024	schedTimerLoop's view of the Sched record: see Sched
+member	unk0C	framebuffer	Fb	schedWaitFramebuffer's view of a task: OSScTask.framebuffer (see GfxTask)
+var	D_801EFC90	gPreNmiCountdown	-	schedEventThread: 0x14 on pre-NMI, counted down per retrace; the screen fades below 8 and the game's threads stop at 0
+var	D_801EFC92	gFrameInterval	-	retraces per game frame (2); seven files set 2 or 3; schedEventThread copies it into gFrameIntervalCur on each frame message
+var	D_801EFC91	gFrameIntervalCur	-	the interval schedEventThread counts the retraces against before broadcasting the frame message
+var	D_801EFC94	gSchedFrameMsg	-	the frame message's code (s16 9) schedEventThread broadcasts
+var	D_801EFC98	gSchedRetraceCount	-	schedEventThread's retrace counters: [0] toward the frame message, [1] toward the third-retrace one
+var	D_801EFC9C	gSchedTimerCount	-	schedTimerLoop's two counters, as gSchedRetraceCount
+var	D_80294C30	gSchedEventStack	-	schedEventThread's 0x2000-byte stack (schedCreate passes its end)
+var	D_80292C30	gSchedAudioStack	-	schedAudioThread's 0x2000-byte stack
+#
+# --- more core globals ---
+var	D_801EC7D3	gPaused	-	a controller button sets it (code_80133E60, with sound 0xB3) outside fades and exits; gameLoop stops the mode's frame counter while it is set; code_8011C7F0 draws its menu while set and clears it on resume/quit
+var	D_801EC7D8	gDrawStopped	-	stopDrawing sets it, startDrawing clears it
+var	D_8025D0B0	gUpdatedSinceDraw	-	gameLoop sets it after each frame's update (modes 1, 4/5, 14); graphicsThread's func_8013C9BC clears it after the draw; code_801425D0 tests it
+var	D_80201028	gGfxYieldBuf	-	every GfxTask's yieldDataPtr (0xC00 bytes)
+var	D_801FA9A8	gInitials	-	the three-letter name: gameLoop defaults it to "BTA"; the name entry (code_80118B70) and saveRecordSlot copy it into the save slot
+var	D_801EFCA0	gProfDisplay	-	profDraw draws the timers while it is non-zero; the debug keys (code_80180A80) cycle it 0..2
+#
+# --- maths tables (src/code_801D41D0.c, src/code_801DDE20.c, src/code_80147000.c) ---
+var	D_801D41D0	gAcosTable	-	the u16 arc-cosine table acosTable/acosTableLerp read (entry i = acos(i/10000 - 1) * 20000)
+var	D_801DDE20	gAtanTable	-	the arc-tangent table atanTableInit reads the two header words of and atanTable looks up
+var	D_80284DB4	gAtanScale	-	atanTableInit: the table's header word 1; atanTable scales x by it
+var	D_80284DB6	gAtanMax	-	atanTableInit: header word 0 / word 1; atanTable clamps x to it
+func	func_8014A040	quatFromYawAndNormal	-	(actor, out, normal): out = (the rotation tilting +Y onto normal: axis vecXZPerp of its ground part, angle acosTable(n.y)) * (the actor's yaw unk78.y about D_801ED3E0's axis); normal (0,-1,0) takes a half turn about x
+func	func_8014A460	screenObjInit	-	(ObjB, image name, x, y, depth, attr): binds the image by crcString(name) (func_8014FCF8), position, scale 0x400 (1.0), depth, alpha 0xFF, the sprite's attr, and func_8014A5C0's set-up; eight front-end and flow files call it
+func	func_8014A50C	screenObjAdd	-	screenObjInit, then func_8014AB20, which links the object into code_8014A5C0's depth-sorted list
+#
+# --- SN's PC file-server client (src/code_8010C920.c): the file's header comment has the evidence ---
+# The seven wrappers take SN's libsn names for commands 1..7 in libsn's own order (PCinit, PCopen, PCcreat,
+# PCclose, PCread, PCwrite, PClseek); the helpers are named by what they do, with an `sn` prefix.
+func	func_8010D490	PCinit	-	host command 0x101, no arguments
+func	func_8010D4DC	PCopen	-	(name, mode): the name copied to the board buffer, host command 0x202 (length, mode); the screenshot and demo recorder open their files with it
+func	func_8010D56C	PCcreat	-	(name, attr): as PCopen with host command 0x303
+func	func_8010D5FC	PCclose	-	(fd): host command 0x404
+func	func_8010D664	PCread	-	(fd, buf, len): host command 0x505 in 0x8000-byte chunks, each copied out of the board buffer
+func	func_8010D728	PCwrite	-	(fd, buf, len): each 0x8000-byte chunk copied into the board buffer, then host command 0x606
+func	func_8010D7F0	PClseek	-	(fd, offset, whence): host command 0x707
+func	func_8010C920	snIntDisable	-	clears SR.IE (sn_set_sr) and returns its old value; every PC* call brackets itself with it and snIntRestore
+func	func_8010C958	snIntRestore	-	ORs the saved IE bit back into SR
+func	func_8010C988	snPiWrite	-	waits for PI_STATUS (0xA4600010) idle, then stores a word at a PI address
+func	func_8010C9C0	snPiRead	-	waits for PI_STATUS idle, then loads a word from a PI address
+func	func_8010C9FC	snDelay	-	counts D_801F5680 from 0 to n
+func	func_8010CA44	snPiReadByte	-	one byte of a PI word (snPiRead of the aligned word, shifted)
+func	func_8010CA84	snPiReadBlock	-	n bytes from PI space into RAM: bytes to alignment, whole words, bytes
+func	func_8010CB60	snPokeByte	-	stores a byte into a RAM word by read-modify-write of the aligned word
+func	func_8010CB9C	snPiReadBlockPoke	-	snPiReadBlock storing every byte through snPokeByte (memory map regions flagged 8)
+func	func_8010CCB0	snPiWriteByte	-	one byte into a PI word: snPiRead, merge, snPiWrite
+func	func_8010CD28	snPiWriteBlock	-	n bytes from RAM to PI space: bytes to alignment, whole words, bytes
+func	func_8010CE14	snPiFill	-	n copies of a byte into PI space
+func	func_8010CEE0	snPiCopy	-	n bytes from PI space to PI space, one at a time
+func	func_8010CF54	snMemTransfer	-	the debugger's memory access: the address and length from the mailbox (0xB1FFFFF4/8), each region of the memory map D_801E5840 copied to (1) or from (2) the board buffer by its flags; command loop commands 0x17/0x18
+func	func_8010D104	snInit	-	installs the exception vectors (sn_install_vectors), clears the mailbox words, sets the debugger state; called from the exception code
+func	func_8010D170	snCommandLoop	-	the debugger's command loop sn_exception_handler enters: waits for a command in the mailbox, acknowledges it, acts on 0x10..0x18
+func	func_8010D39C	snHostCommand	-	posts a command and three arguments to the mailbox at 0xB1FFFFE0..EC, waits for the host, returns its answer at 0xB1FFFFDC; every PC* call goes through it
+func	func_8010D470	snStrSize	-	the length of a string counting its terminator; PCopen/PCcreat send that many bytes
+var	D_801E5840	gSnMemMap	-	the memory map (MemRegion: end, flags) snMemTransfer walks; defined in src/code_801E5840.c
+var	D_801F5680	gSnDelayCount	-	snDelay's counter (volatile)

@@ -13,17 +13,10 @@
  * splat never saw a reference to its base address, only to interior fields. */
 D_80269F70 = 0x80269F70;
 
-/* cc1 expands sqrtf() to an inline sqrt.s plus a NaN-path call it emits as
- * "jal sqrtf", so the name has to resolve even though the ROM's copy is
- * disassembled under its address-derived name in asm/main1d.s. Same routine,
- * second name -- not a second definition. */
-sqrtf = 0x801C4030;
-
-/* cc1 lowers a 64-bit unsigned division to a call it emits as "__udivdi3"
- * (schedTimerLoop divides osClockRate * 19667 by 1000000). Same situation as
- * sqrtf: the routine is in the ROM under its address-derived name, and the
- * compiler-chosen name has to resolve to it. */
-__udivdi3 = 0x801D3B40;
+/* src/libultra/gu/sqrtf.s defines sqrtf; the game's files call it under its
+ * address-derived name, because a call spelled sqrtf() is expanded inline by
+ * cc1 (sqrt.s plus a NaN-path "jal sqrtf"). Same routine, second name. */
+func_801C4030 = sqrtf;
 
 /* 0x801060D8 is float 1.0 and 0x801060DC is a double 0.1 -- 4-byte aligned,
  * so it is an assembler pool entry, not a cc1 constant (cc1 always 8-aligns a
@@ -57,20 +50,20 @@ osAppNMIBuffer = 0x8000031C;
  * io/sirawdma.c calls them by name. Four files in src/ still reach them by
  * their splat placeholders, so both spellings are kept until those are
  * renamed; only the resolved address matters for matching. */
-func_801C62C0 = 0x801C62C0;
-func_801C6470 = 0x801C6470;
+func_801C62C0 = osInvalDCache;
+func_801C6470 = osWritebackDCache;
 
 /* Three functions in the io carve that src/ still reaches by their splat
  * placeholders. Only the resolved address matters for matching, so both
  * spellings are kept until those call sites are renamed. */
-func_801CF530 = 0x801CF530;
-func_801CF5B8 = 0x801CF5B8;
-func_801D0480 = 0x801D0480;
+func_801CF530 = osContStartReadData;
+func_801CF5B8 = osContGetReadData;
+func_801D0480 = osCreatePiManager;
 /* osPiStartDma, now src/libultra/io/pidma.c. Three of the game's own files
  * (code_801326F0.c, code_8014F400.c, code_80150110.c) call it under its
  * address-derived name with their own looser prototypes. Same routine, second
  * name -- not a second definition. */
-func_801D1C50 = 0x801D1C50;
+func_801D1C50 = osPiStartDma;
 /* The gu library's objects are now built from C under their real names (see
  * linker_scripts/symbol_addrs.txt), but several of the game's own source files
  * still call them through the address-derived names splat used to emit. Same
@@ -79,31 +72,31 @@ func_801D1C50 = 0x801D1C50;
  * rename is not done here because these callers declare these with argument
  * types that do not match the recovered prototypes, and correcting that is a
  * change to those files' semantics rather than to this carve. */
-func_801C4040 = 0x801C4040;
-func_801C4510 = 0x801C4510;
-func_801C5224 = 0x801C5224;
-func_801C5300 = 0x801C5300;
-func_801C5398 = 0x801C5398;
-func_801C5440 = 0x801C5440;
-func_801C5580 = 0x801C5580;
-func_801C5710 = 0x801C5710;
-func_801C59C0 = 0x801C59C0;
+func_801C4040 = cosf;
+func_801C4510 = guLookAt;
+func_801C5224 = guLookAtHilite;
+func_801C5300 = guMtxF2L;
+func_801C5398 = guMtxL2F;
+func_801C5440 = guMtxIdentF;
+func_801C5580 = guMtxCatF;
+func_801C5710 = guMtxCatL;
+func_801C59C0 = guPerspective;
 /* func_801C5B90 = guRotateF, now src/libultra/gu/rotate.c. The one game
  * caller keeps splat's old spelling: src/code_801425D0.c:373 declares
  * "extern void func_801C5B90(f32 *m, f32 a, f32 x, f32 y, f32 z)" -- an Mtx*
  * where the landed prototype is f32[4][4], so the rename is that file's
  * business, not this carve's (see the block comment above). */
-func_801C5B90 = 0x801C5B90;
-func_801C5E70 = 0x801C5E70;
-func_801C5F20 = 0x801C5F20;
-func_801C6000 = 0x801C6000;
-func_801C61A0 = 0x801C61A0;
-func_801C61F4 = 0x801C61F4;
+func_801C5B90 = guRotateF;
+func_801C5E70 = guNormalize;
+func_801C5F20 = guScaleF;
+func_801C6000 = sinf;
+func_801C61A0 = guTranslateF;
+func_801C61F4 = guTranslate;
 /* func_801C6270 = guSprite2DInit, now src/libultra/gu/usprite.c. Its one game
  * caller, backdropDraw in src/code_8014A5C0.c, keeps splat's old spelling and
  * its own Prim view of the uSprite, for the reason in the block comment
  * above. */
-func_801C6270 = 0x801C6270;
+func_801C6270 = guSprite2DInit;
 
 /* The os/initialize.c globals keep their splat placeholder spellings for the
  * game's own callers, exactly as the func_ aliases below: D_801F43D0 is
@@ -163,7 +156,7 @@ gFootprintGrey = gFootprintAlpha + 0x1;
  * there now, and symbol_addrs.txt marks the odd ones defined. */
 
 /* Second names for two ROM file bounds (cart-domain addresses), used by
- * func_801326F0 (src/code_801326F0.c). The audio files [0xB04D58A0,
+ * audioInit (src/code_801326F0.c). The audio files [0xB04D58A0,
  * 0xB04DA9A0), [0xB04DA9A0, 0xB04E3EE0) and the one from 0xB04E3EE0 lie back
  * to back, so "end of the first" and "start of the second" share an address,
  * as a makerom spec's _xxxSegmentRomEnd and _yyySegmentRomStart do; splat's
@@ -295,7 +288,7 @@ D_80290374 = gPlayerActor + 0x9C;  /* code_801425D0.c: the player actor's unk9C 
  * The ROM's call there goes to memFill, src/code_8012C2B0.c's
  * (dst, c, n) fill routine: the same routine under the name the compiler
  * chose, as for sqrtf above -- a second name, not a second definition. */
-memset = 0x8012C2B0;
+memset = memFill;
 
 /* A MEMBER OF gSaveSlots (src/code_80132940.c defines it: SaveSlot[7]).
  * src/code_80180A80.c declares 0x801EAA48, the slot's unk04, as an array of
@@ -316,7 +309,7 @@ D_801EC879 = gDrawAlpha + 1;
 /* A BYTE OF gFog (src/code_8014A5C0.c defines it: a Fog), its enable.
  * code_8014A5C0 reads it as `u8 D_801ED403` (include/variables.h): spelled
  * as the member, its -O2 cc1 keeps &gFog.enable in $s0 across
- * func_8014BB90's calls, where the ROM loads the symbol each time (measured).
+ * sprDrawList's calls, where the ROM loads the symbol each time (measured).
  * as the member, its -O2 cc1 keeps &gFog.enable in $s0 across
  * sprDrawList's calls, where the ROM loads the symbol each time (measured).
  * An offset from the definition. */
@@ -346,9 +339,9 @@ D_430 = 0x430;             /* the same buffer as a physical address
                             * (code_80139D70.c's colour-image setup for it).
                             * A number, not "D_80000430 & 0x1FFFFFFF": objcheck
                             * reads only numbers and names here. */
-D_80025C60 = 0x80025C60;   /* code_80139D70.c: Gfx buffers, one per frame */
-D_8002DC90 = 0x8002DC90;   /* code_801326F0.c: the audio heap */
-D_80077070 = 0x80077070;   /* code_801326F0.c: an audio bank buffer */
+gGfxFifo = 0x80025C60;   /* code_80139D70.c: Gfx buffers, one per frame */
+gAudioHeap = 0x8002DC90;   /* code_801326F0.c: the audio heap */
+gAudioBankData = 0x80077070;   /* code_801326F0.c: an audio bank buffer */
 D_80092030 = 0x80092030;   /* the two framebuffers, 320x240 16-bit, */
 D_800B7830 = 0x800B7830;   /*   0x25800 bytes each, back to back */
 gFontTexBank = 0x800DD030; /* code_8014F400.c: the font texture bank, right

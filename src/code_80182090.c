@@ -379,7 +379,7 @@ void landLoad(s32 arg0) {
                 } else {
                     gLandVent->unk64 = gLandVent->unk38;
                 }
-                func_801785E0(gLandVent->unk48, 0x24, 0x64, &gLandVent->unk64, 0x64);
+                sfxSlotStart(gLandVent->unk48, 0x24, 0x64, &gLandVent->unk64, 0x64);
                 break;
             case 1:
             case 2:
@@ -741,7 +741,7 @@ extern u8     D_801ED40C[][4];
 extern Hit  D_801F95C8;
 extern Hit  D_801F95F0;
 
-extern void func_80178B6C(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7,
+extern void ambSndAddAt(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7,
                           s16 arg8, f32 arg9);
 extern void tipAdd(Tip *tip);
 extern void lightSet(LightNode *l, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
@@ -822,7 +822,7 @@ s32 landOpScenery(s16 arg0, u8 **pp) {
     if (arg0 == 0xBD) {
         landRead(sp28, pp, 6);
         if (gGameState[0].mode != 0xF) {
-            func_80178A58(sp28[0], sp28[1], sp28[2]);
+            ambSndAdd(sp28[0], sp28[1], sp28[2]);
         }
         return 1;
     }
@@ -831,7 +831,7 @@ s32 landOpScenery(s16 arg0, u8 **pp) {
         landRead(&sp38, pp, 0xC);
         landRead(&sp48, pp, 4);
         if (gGameState[0].mode != 0xF) {
-            func_80178B6C(sp28[0], sp28[1], &sp38, sp28[2], sp28[3], sp28[4], sp28[5], sp28[6], sp28[7], sp48);
+            ambSndAddAt(sp28[0], sp28[1], &sp38, sp28[2], sp28[3], sp28[4], sp28[5], sp28[6], sp28[7], sp48);
         }
         return 1;
     }
@@ -922,7 +922,7 @@ s32 landOpScenery(s16 arg0, u8 **pp) {
         landRead(&gFog.g, pp, 1);
         landRead(&gFog.b, pp, 1);
         landRead(&gFog.min, pp, 2);
-        landRead(&D_801EC7DA, pp, 2);
+        landRead(&gViewFar, pp, 2);
         func_80181DC8(&gFog.r, &gFog.g, &gFog.b);
         D_8028D7E0 = gFog;
         return 1;
@@ -1880,7 +1880,7 @@ s32 landOpPlatAttach(s16 arg0, u8 **arg1, Plat *arg2) {
             gLandBuzzer->unk74.x *= 0.5;
             gLandBuzzer->unk74.y *= 0.5;
             gLandBuzzer->unk74.z *= 0.5;
-            func_801785E0(gLandBuzzer->unk58, 0x3C, 0x64, &gLandBuzzer->unk74, 0x80);
+            sfxSlotStart(gLandBuzzer->unk58, 0x3C, 0x64, &gLandBuzzer->unk74, 0x80);
             gLandBuzzer->unk30 = 1;
         }
         gLandBuzzer->unk31 = 1;
@@ -1897,7 +1897,7 @@ s32 landOpPlatAttach(s16 arg0, u8 **arg1, Plat *arg2) {
                 gLandBuzzer->unk31 = 1;
             } else {
                 gLandBuzzer->unk31 = 0;
-                func_80178704(gLandBuzzer->unk58);
+                sfxSlotStop(gLandBuzzer->unk58);
             }
             gLandBuzzer->unk4C = gLandBuzzer->unk34[0];
         }
@@ -2122,10 +2122,10 @@ s32 landOpPlatAttach(s16 arg0, u8 **arg1, Plat *arg2) {
     if (arg0 == 0xC7) {
         memcpy(sp18, *arg1, 6);
         *arg1 += 6;
-        arg2->crumb->sfx.unk12 = sp18[0];
-        arg2->crumb->sfx.unk04 = sp18[1];
-        arg2->crumb->sfx.unk0C = sp18[1];
-        arg2->crumb->sfx.unk10 = sp18[2];
+        arg2->crumb->sfx.sound = sp18[0];
+        arg2->crumb->sfx.level = sp18[1];
+        arg2->crumb->sfx.baseLevel = sp18[1];
+        arg2->crumb->sfx.pitch = sp18[2];
         return 1;
     }
     if (arg0 == 0x6E) {
@@ -2196,10 +2196,10 @@ s32 landOpPlatOrbit(s16 arg0, u8 **arg1, Plat *arg2) {
     if (arg0 == 0xC4) {
         memcpy(sp10, *arg1, 6);
         *arg1 += 6;
-        arg2->orbit->sfx.unk12 = sp10[0];
-        arg2->orbit->sfx.unk04 = (s16)sp10[1];
-        arg2->orbit->sfx.unk0C = (s16)sp10[1];
-        arg2->orbit->sfx.unk10 = sp10[2];
+        arg2->orbit->sfx.sound = sp10[0];
+        arg2->orbit->sfx.level = (s16)sp10[1];
+        arg2->orbit->sfx.baseLevel = (s16)sp10[1];
+        arg2->orbit->sfx.pitch = sp10[2];
         return 1;
     }
     if (arg0 == 0xC6) {
@@ -2280,10 +2280,10 @@ s32 landOpPlatSpin(s16 arg0, u8 **arg1, Plat *arg2) {
     if (arg0 == 0xC3) {
         memcpy(sp48, *arg1, 6);
         *arg1 += 6;
-        arg2->spin->sfx.unk12 = sp48[0];
-        arg2->spin->sfx.unk04 = (s16)sp48[1];
-        arg2->spin->sfx.unk0C = (s16)sp48[1];
-        arg2->spin->sfx.unk10 = sp48[2];
+        arg2->spin->sfx.sound = sp48[0];
+        arg2->spin->sfx.level = (s16)sp48[1];
+        arg2->spin->sfx.baseLevel = (s16)sp48[1];
+        arg2->spin->sfx.pitch = sp48[2];
         return 1;
     }
     if (arg0 == 0xC5) {
@@ -2541,10 +2541,10 @@ s32 landOpPlatPath(s16 arg0, u8 **argPtr, Plat *actor) {
     if (arg0 == 0xC1) {
         memcpy(sp18, *arg1, 6);
         *arg1 += 6;
-        arg2->sfx.unk12 = sp18[0];
-        arg2->sfx.unk04 = (s16)sp18[1];
-        arg2->sfx.unk0C = (s16)sp18[1];
-        arg2->sfx.unk10 = sp18[2];
+        arg2->sfx.sound = sp18[0];
+        arg2->sfx.level = (s16)sp18[1];
+        arg2->sfx.baseLevel = (s16)sp18[1];
+        arg2->sfx.pitch = sp18[2];
         return 1;
     }
     if (arg0 == 0xC2) {

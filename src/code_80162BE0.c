@@ -300,12 +300,12 @@ void camUpdate(void) {
     if (gPads[gPadPort].pressed[13] != 0) {
         if (gCamZoomLocked == 0) {
             gCamZoom++;
-            func_801793DC(0xDB, 100, 0x80, 100);
+            sfxPlay(0xDB, 100, 0x80, 100);
             if (gCamZoom >= 3) {
                 gCamZoom = 0;
             }
         } else {
-            func_801793DC(0x6F, 100, 0x80, 100);
+            sfxPlay(0x6F, 100, 0x80, 100);
         }
     }
     if (gCamera.turnTimer != 0) {
@@ -421,7 +421,7 @@ void camUpdate(void) {
             sp20.z = gCamera.follow->z - gCamEye.pos.z;
             gCamera.unk158 = angleWrap(atan2Table(sp20.x, sp20.z));
             if (gCamera.unk14C == 0) {
-                if (gCamera.wallStop == 0 && D_801EC7D2 == 0 &&
+                if (gCamera.wallStop == 0 && gWorldFrozen == 0 &&
                     sqrtf(gPlayerActor.vel.x * gPlayerActor.vel.x + gPlayerActor.vel.z * gPlayerActor.vel.z) > gCamRunTurnSpeed &&
                     gPlayerActor.stats->state != 0x1D) {
                     a = angleDiff(gCamEye.rot.y, angleWrap(gPlayerActor.rot.y));

@@ -62,7 +62,7 @@
 
 
 
-extern Vec3f D_801EC7BC;
+extern Vec3f gViewUp;
 
 /* The 0x80-byte layout is src/code_8011C7F0.c's (SfxSlot at 0x58); the members
  * between are read off buzzersUpdate and buzzerUpdate. */
@@ -80,7 +80,7 @@ extern TipLine D_801EC130[];
 
 extern u8 *D_801EAB6C[];
 
-/* D_802903C0 is code_801779C0.c's list of the same node type; this file
+/* gAmbSnds is code_801779C0.c's list of the same node type; this file
  * reaches its sentinel. */
 
 extern Gfx *gDisplayListHead;
@@ -279,7 +279,7 @@ void tipsUpdate(void) {
     gTipOpen = 0;
     for (p = gTipList.sentinel.prev; p != &gTipList.sentinel; p = p->prev) {
         p->unkB0++;
-        if (D_801EC7D2 == 0 && p->state == 0) {
+        if (gWorldFrozen == 0 && p->state == 0) {
             if (p->heard == 0) {
                 bob = sineWave(5.0f, gModeFrames, 0) * 10.0f;
                 p->spr.scaleX = bob + 48.0f;
@@ -317,7 +317,7 @@ void tipsUpdate(void) {
             if ((vec3Dist(&gPlayerActor.pos, &p->pos) < 20.0f && gPads[gPadPort].pressed[1] != 0)
                 || (gGameState[0].level == 0 && p->hint == 0 && gModeFrames == 0x14A && gGameState[0].cameoActive != 0)
                 || (gGameState[0].level == 9 && p->hint == 0 && gModeFrames == 0x43)) {
-                func_80178134(0x3B, &p->pos, 0x64, 0xBE);
+                sfxPlayAt(0x3B, &p->pos, 0x64, 0xBE);
                 p->state = 1;
                 p->heard = 1;
                 p->timer = 0;
@@ -360,7 +360,7 @@ void tipPanelUpdate(Tip *p) {
 
     textSetFont(1);
     if (p->timer == 0) {
-        D_801EC7D2 = 1;
+        gWorldFrozen = 1;
         D_802AA720.x = 80.0f;
         D_802AA720.y = 60.0f;
         D_802AA828.x = D_802AA828.y = 0.0f;
@@ -405,7 +405,7 @@ void tipPanelUpdate(Tip *p) {
         D_802AA828.y = 120.0f;
     }
     if (gPads[gPadPort].pressed[0] != 0 && p->timer >= 13 && p->timer < 1000) {
-        func_80178134(0xB4, &p->pos, 0x78, 0x78);
+        sfxPlayAt(0xB4, &p->pos, 0x78, 0x78);
         i = gTipLine;
         while (gTipLines[i++].end == 0) {
         }
@@ -445,7 +445,7 @@ void tipPanelUpdate(Tip *p) {
     }
     if (p->timer == 1012) {
         p->state = 2;
-        D_801EC7D2 = 0;
+        gWorldFrozen = 0;
         gPads[gPadPort].ignore[0] = 1;
         screenSprUnlink(&D_802AA720);
         screenSprUnlink(&D_802AA828);
@@ -545,11 +545,11 @@ void buzzerUpdate(BuzzerNode *n) {
         n->timer--;
         if (n->timer == 0) {
             if (n->lit != 0) {
-                func_80178704(&n->sfx);
+                sfxSlotStop(&n->sfx);
                 n->lit = 0;
                 n->timer = n->offTimes[n->span];
             } else {
-                func_801785E0(&n->sfx, 0x3C, 0x3C, &n->mid, 0x80);
+                sfxSlotStart(&n->sfx, 0x3C, 0x3C, &n->mid, 0x80);
                 n->lit = 1;
                 n->timer = n->onTimes[n->span];
                 n->span = (n->span + 1) % n->numSpans;
@@ -614,8 +614,8 @@ void buzzerUpdate(BuzzerNode *n) {
         n->mid.x *= 0.5;
         n->mid.y *= 0.5;
         n->mid.z *= 0.5;
-        func_80178760(&n->sfx);
-        n->sfx.unk10 = sineWave(30.0f, gModeFrames, gBuzzerPhase) * 10.0f + 128.0f;
+        sfxSlotUpdate(&n->sfx);
+        n->sfx.pitch = sineWave(30.0f, gModeFrames, gBuzzerPhase) * 10.0f + 128.0f;
     }
 }
 
@@ -711,8 +711,8 @@ void ventUpdate(VentNode *n) {
                 n->firing = 0;
                 n->timer = n->offTimes[n->span];
             } else {
-                if (n->sfx.handle == 0 && n->sfx.unk12 != 0) {
-                    func_801785E0(&n->sfx, n->sfx.unk12, 0x46, &n->sfxPos, n->sfx.unk10);
+                if (n->sfx.handle == 0 && n->sfx.sound != 0) {
+                    sfxSlotStart(&n->sfx, n->sfx.sound, 0x46, &n->sfxPos, n->sfx.pitch);
                 }
                 n->firing = 1;
                 n->timer = n->onTimes[n->span];
@@ -766,7 +766,7 @@ void ventUpdate(VentNode *n) {
                     b->sub[i].anim.desc.scaleEnd *= 2;
                 }
             } else if (n->bulletKind == 0x18) {
-                func_80178134(0x1B, &b->act.pos, 0x64, 0x64);
+                sfxPlayAt(0x1B, &b->act.pos, 0x64, 0x64);
                 pclSpawn(0xF, &b->act.pos, &D_801ED3C4, 0, 0);
                 for (i = 0; i < 5; i++) {
                     dir.x = b->act.vel.x / 2.0f + randInt(7) - 3.0f;
@@ -786,12 +786,12 @@ void ventUpdate(VentNode *n) {
             b->effect = 0xF;
         }
     } else if (n->sfx.handle != 0 && gGameState[0].level != 0xF) {
-        n->sfx.unk04 -= 5;
-        if (n->sfx.unk04 <= 0) {
-            func_80178704(&n->sfx);
+        n->sfx.level -= 5;
+        if (n->sfx.level <= 0) {
+            sfxSlotStop(&n->sfx);
         }
     }
-    func_80178760(&n->sfx);
+    sfxSlotUpdate(&n->sfx);
 }
 
 /* The three searches below all take an s32 key even though the field is s16,
@@ -809,10 +809,10 @@ VentNode *ventFindNext(VentNode *n, s32 id) {
     return NULL;
 }
 
-NodeP *ambSndFindNext(NodeP *n, s32 id) {
-    NodeP *p;
+AmbSnd *ambSndFindNext(AmbSnd *n, s32 id) {
+    AmbSnd *p;
 
-    for (p = n->prev; p != &D_802903C0.sentinel; p = p->prev) {
+    for (p = n->prev; p != &gAmbSnds.sentinel; p = p->prev) {
         if (p->unk4A == id) {
             return p;
         }
@@ -834,14 +834,14 @@ BuzzerNode *buzzerFindNext(BuzzerNode *n, s32 id) {
 /* Arms the timed effect at 0x802AA708: a duration (halved, plus one, under
  * flag 4), the rate that carries a phase through arg3 turns in that time, and
  * a start time back-dated so the phase begins at 3*pi/2. Does nothing while
- * D_801EC7F0 is set.
+ * gDemoMode is set.
  *
  * __inline and not static, as blurClear: it is open-coded at the end of
  * quakeStartAt. The three doubles are its own pool, at 4 mod 8, and are
  * written as the decimal literals they round from (2*pi and 3*pi to ten
  * figures); 2.0 really is pooled and divided by. */
 __inline void quakeStart(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s32 flags) {
-    if (D_801EC7F0 == 0) {
+    if (gDemoMode == 0) {
         if (flags & 4) {
             gQuake.timer = arg0 / 2 + 1;
         } else {
@@ -879,7 +879,7 @@ void quakeStartAt(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags) 
     f32 lo;
     f32 hi;
 
-    if (D_801EC7F0 == 2) {
+    if (gDemoMode == 2) {
         return;
     }
     d = vec3Dist(gCamera.follow, pos);
@@ -930,7 +930,7 @@ void quakeUpdate(void) {
         t = (sineWave(gQuake.rate, gQuake.phase, gModeFrames) + 1.0) / 2.0;
         amp = t * gQuake.unk04 + (1.0f - t) * gQuake.unk06;
         if (gQuake.flags & 2) {
-            vec3RotateAxis(&D_801EC7BC, &D_801EC7B0, sineWave(D_801F2118, gModeFrames, 0) * (D_801F211C * MIN(amp, 500.0f)) / 200.0f, 2);
+            vec3RotateAxis(&gViewUp, &gViewUpRest, sineWave(D_801F2118, gModeFrames, 0) * (D_801F211C * MIN(amp, 500.0f)) / 200.0f, 2);
             if (gQuake.flags & 8) {
                 if (gQuake.timer & 1) {
                     gCamEye.pos.y += amp / (D_801F2110 * 2.0f);
@@ -1355,7 +1355,7 @@ void weatherUpdate(void) {
     if (gWeather.unk06 == 2 && gWeather.unk0F == 0) {
         if (randInt(2000) < 5) {
             gWeather.unk0F = randInt(5) + 5;
-            func_801793DC(0xF8, randInt(0x28) + 0x50, 0x80, randInt(0x38) + 0x64);
+            sfxPlay(0xF8, randInt(0x28) + 0x50, 0x80, randInt(0x38) + 0x64);
         }
     }
     gWeather.unk08 += gWeather.unk00;

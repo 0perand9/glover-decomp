@@ -115,9 +115,26 @@ def address(name):
         rsp = set()
         for o in glob.glob(os.path.join(ROOT, "build", "rsp", "*.o")):
             rsp |= set(elf_symbols(o))
+        # ... and the names the assembly objects define (src/**/*.s: sqrtf in
+        # src/libultra/gu/sqrtf.s), which no linker_scripts line gives either
+        for o in glob.glob(os.path.join(ROOT, "build", "src", "**", "*.s.o"), recursive=True):
+            rsp |= set(elf_symbols(o))
         for n, v in elf_symbols(os.path.join(ROOT, "build", "glover.elf")).items():
             if n in rsp:
                 _ADDR.setdefault(n, v)
+        # Aliases written by name in the linker scripts (`func_801C4030 =
+        # sqrtf;`, `gX = gY + 0x34;`): resolved once their right side is known.
+        alias = []
+        for f in glob.glob(os.path.join(ROOT, "linker_scripts", "*.txt")):
+            for ln in open(f):
+                m = re.match(r"\s*([A-Za-z_]\w*)\s*=\s*([A-Za-z_]\w*)\s*(?:\+\s*(0x[0-9A-Fa-f]+|\d+))?\s*;", ln)
+                if m:
+                    alias.append((m.group(1), m.group(2), int(m.group(3), 0) if m.group(3) else 0))
+        for _ in range(4):
+            for a, b, off in alias:
+                if a not in _ADDR and b in _ADDR:
+                    _ADDR[a] = _ADDR[b] + off
+                    _ADDR.setdefault(canonical(a), _ADDR[a])
     return _ADDR.get(name)
 
 

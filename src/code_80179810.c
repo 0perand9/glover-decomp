@@ -14,7 +14,7 @@ PlatList gPlatList;
 /* Object 0x80179810-0x8017F200, rodata run 31 (pair 0x80108780), 23
  * functions.  -O2, measured: no `addu $fp,$sp,$zero` in the object.
  *
- * Lower seam: FILL at 0x80179808, "24360000 00000000" after func_80179524's
+ * Lower seam: FILL at 0x80179808, "24360000 00000000" after cueUpdate's
  * jr $ra (0x80179800) and its delay slot.  tools/find_boundaries.py does NOT
  * propose this boundary: 0x24360000 decodes as `addiu $s6,$at,0`, so its
  * is_code() accepts the word and rule 2 discards the fill with it -- the same
@@ -132,7 +132,7 @@ void footprintFree(Footprint *n);
  *   compare against 2147483648.0f, a second trunc.w.s and the `or` with
  *   0x80000000.  include/functions.h declares the parameter s32 (a CHOICE,
  *   notes/reconcile/EXCEPTIONS.md), so the conversion is the explicit (u32)
- *   here, as in func_8018A050 (src/code_80188F90.c).  This is the second
+ *   here, as in ribbonDraw (src/code_80188F90.c).  This is the second
  *   file that needs the unsigned one; without the cast the function is 387
  *   instructions for 423.  The other eighteen calls pass constants.
  * - The first walk is counted against the list's count and starts again
@@ -177,11 +177,11 @@ void platsUpdate(void) {
                         c->sub[0].anim.desc.scaleEnd = randInt(0x38) + 0x100;
                         c->sub[1].anim.desc.scaleStart = randInt(0x100) + 0xD4;
                         c->sub[1].anim.desc.scaleEnd = randInt(0x38) + 0x100;
-                        func_801793DC(0x63, 0x64, 0x80, 0x80);
+                        sfxPlay(0x63, 0x64, 0x80, 0x80);
                     }
                 }
                 if (o->dest->burstSfx != 0) {
-                    func_80178134(o->dest->burstSfx, &o->act.pos, o->dest->unk08, o->dest->unk0C);
+                    sfxPlayAt(o->dest->burstSfx, &o->act.pos, o->dest->unk08, o->dest->unk0C);
                 }
                 for (i = 0; i < o->dest->pieces; i++) {
                     sp28 = o->act.pos;
@@ -262,7 +262,7 @@ void platAdd(Plat *n) {
  * __inline, not static: platDestroy carries an open-coded copy, with the
  * count there as two symbolic macros where this body has `la` and two
  * `0($v1)` -- the difference notes/code_801779C0/README.md section 2
- * describes for func_801779C0. */
+ * describes for ambSndUnlink. */
 __inline void platUnlink(Plat *n) {
     if (n->unk00 != NULL) {
         n->unk04->unk00 = n->unk00;
@@ -298,16 +298,16 @@ void platDestroy(Plat *o, s32 arg1) {
     s32 n = 0;
 
     if (o->sfx.handle != 0) {
-        func_80178704(&o->sfx);
+        sfxSlotStop(&o->sfx);
     }
     if (o->spin != NULL && o->spin->sfx.handle != 0) {
-        func_80178704(&o->spin->sfx);
+        sfxSlotStop(&o->spin->sfx);
     }
     if (o->orbit != NULL && o->orbit->sfx.handle != 0) {
-        func_80178704(&o->orbit->sfx);
+        sfxSlotStop(&o->orbit->sfx);
     }
     if (o->crumb != NULL && o->crumb->sfx.handle != 0) {
-        func_80178704(&o->crumb->sfx);
+        sfxSlotStop(&o->crumb->sfx);
     }
     for (p = gFootprints.sentinel.prev; p != &gFootprints.sentinel; p = next) {
         next = p->prev;
@@ -489,25 +489,25 @@ void platCrumbUpdate(Plat *o) {
         o->act.alpha = 0;
         o->flags |= 4;
         if (o->crumb->sfx.handle != 0) {
-            func_80178704(&o->crumb->sfx);
+            sfxSlotStop(&o->crumb->sfx);
         }
     }
     if (o->crumb->timer > o->crumb->fallAt) {
         o->act.vel.y -= gGravity * o->crumb->weight;
     }
-    if (o->crumb->sfx.unk12 == 0) {
+    if (o->crumb->sfx.sound == 0) {
         return;
     }
     if (o->crumb->timer > o->crumb->fallAt) {
-        o->crumb->sfx.unk04 -= 0x3C;
-        if (o->crumb->sfx.unk04 <= 0) {
-            func_80178704(&o->crumb->sfx);
+        o->crumb->sfx.level -= 0x3C;
+        if (o->crumb->sfx.level <= 0) {
+            sfxSlotStop(&o->crumb->sfx);
             return;
         }
     } else if (o->crumb->sfx.handle == 0) {
-        func_801785E0(&o->crumb->sfx, o->crumb->sfx.unk12, o->crumb->sfx.unk0C, &o->act.pos, o->crumb->sfx.unk10);
+        sfxSlotStart(&o->crumb->sfx, o->crumb->sfx.sound, o->crumb->sfx.baseLevel, &o->act.pos, o->crumb->sfx.pitch);
     }
-    func_80178760(&o->crumb->sfx);
+    sfxSlotUpdate(&o->crumb->sfx);
 }
 
 /* Move an object along its path (Plat+0x38), or just damp its velocity and
@@ -596,7 +596,7 @@ void platPathUpdate(Plat *o, Vec3f *arg1) {
                 o->path->wait = o->path->stops[o->path->target]->wait;
                 o->path->reached = o->path->target;
                 if (o->path->stops[o->path->reached]->arriveSfx != 0) {
-                    func_80178134(o->path->stops[o->path->reached]->arriveSfx, &o->act.pos, o->path->stops[o->path->reached]->unk10, o->path->stops[o->path->reached]->unk14);
+                    sfxPlayAt(o->path->stops[o->path->reached]->arriveSfx, &o->act.pos, o->path->stops[o->path->reached]->unk10, o->path->stops[o->path->reached]->unk14);
                 }
                 if (o->flags & 0x1000) {
                     o->spin->goal.y = angleWrap(atan2Table(o->act.pos.x - o->path->stops[(o->path->target + o->path->numPoints + o->path->dir) % o->path->numPoints]->pos.x, o->act.pos.z - o->path->stops[(o->path->target + o->path->numPoints + o->path->dir) % o->path->numPoints]->pos.z));
@@ -801,8 +801,8 @@ void platSpinUpdate(Plat *o) {
                                 (&o->spin->angle.x)[i] = b;
                             }
                             o->spin->nextStop = (o->spin->nextStop + 1) % o->spin->numStops;
-                            if (o->spin->sfx.unk12 == 0 && o->spin->stopSfx != 0) {
-                                func_80178134(o->spin->stopSfx, &o->act.pos, o->spin->unk90, o->spin->unk94);
+                            if (o->spin->sfx.sound == 0 && o->spin->stopSfx != 0) {
+                                sfxPlayAt(o->spin->stopSfx, &o->act.pos, o->spin->unk90, o->spin->unk94);
                             }
                         }
                     } else if (o->spin->flip != 0.0f) {
@@ -818,9 +818,9 @@ void platSpinUpdate(Plat *o) {
                             if ((o->spinStop & 2) || (o->spin->nextStop == 1 && (o->spinStop & 1))) {
                                 o->spin->speed = 0.0f;
                             }
-                            func_80178704(&o->spin->sfx);
+                            sfxSlotStop(&o->spin->sfx);
                             if (o->spin->stopSfx != 0) {
-                                func_80178134(o->spin->stopSfx, &o->act.pos, o->spin->unk90, o->spin->unk94);
+                                sfxPlayAt(o->spin->stopSfx, &o->act.pos, o->spin->unk90, o->spin->unk94);
                             }
                         }
                     }
@@ -878,20 +878,20 @@ void platOrbitUpdate(Plat *o) {
     }
     if (o->orbit->wait != 0) {
         if (o->orbit->sfx.handle != 0) {
-            func_80178760(&o->orbit->sfx);
-            o->orbit->sfx.unk04 -= 0x3C;
-            if (o->orbit->sfx.unk04 <= 0) {
-                func_80178704(&o->orbit->sfx);
+            sfxSlotUpdate(&o->orbit->sfx);
+            o->orbit->sfx.level -= 0x3C;
+            if (o->orbit->sfx.level <= 0) {
+                sfxSlotStop(&o->orbit->sfx);
                 if (o->orbit->stopSfx != 0) {
-                    func_80178134(o->orbit->stopSfx, &o->act.pos, o->orbit->unk44, o->orbit->unk48);
+                    sfxPlayAt(o->orbit->stopSfx, &o->act.pos, o->orbit->unk44, o->orbit->unk48);
                 }
             }
         }
-    } else if (o->orbit->sfx.unk12 != 0) {
+    } else if (o->orbit->sfx.sound != 0) {
         if (o->orbit->sfx.handle == 0) {
-            func_801785E0(&o->orbit->sfx, o->orbit->sfx.unk12, o->orbit->sfx.unk0C, &o->act.pos, o->orbit->sfx.unk10);
+            sfxSlotStart(&o->orbit->sfx, o->orbit->sfx.sound, o->orbit->sfx.baseLevel, &o->act.pos, o->orbit->sfx.pitch);
         } else {
-            func_80178760(&o->orbit->sfx);
+            sfxSlotUpdate(&o->orbit->sfx);
         }
     }
     axis = 10;
@@ -1233,8 +1233,8 @@ void platTurn(Plat *o) {
                 if (o->spin->unk24 != 0.0f && lim == o->spin->limit) {
                     o->flags &= ~0x10;
                     o->spin->seek[i] = 0;
-                    if (o->spin->sfx.unk12 == 0 && o->spin->stopSfx != 0) {
-                        func_80178134(o->spin->stopSfx, &o->act.pos, o->spin->unk90, o->spin->unk94);
+                    if (o->spin->sfx.sound == 0 && o->spin->stopSfx != 0) {
+                        sfxPlayAt(o->spin->stopSfx, &o->act.pos, o->spin->unk90, o->spin->unk94);
                     }
                 }
             }
@@ -1249,8 +1249,8 @@ void platTurn(Plat *o) {
                 if (o->spin->unk24 != 0.0f && lim == o->spin->limit) {
                     o->flags &= ~0x10;
                     o->spin->seek[i] = 0;
-                    if (o->spin->sfx.unk12 == 0 && o->spin->stopSfx != 0) {
-                        func_80178134(o->spin->stopSfx, &o->act.pos, o->spin->unk90, o->spin->unk94);
+                    if (o->spin->sfx.sound == 0 && o->spin->stopSfx != 0) {
+                        sfxPlayAt(o->spin->stopSfx, &o->act.pos, o->spin->unk90, o->spin->unk94);
                     }
                 }
             }
@@ -1303,20 +1303,20 @@ void platTurn(Plat *o) {
     }
     if (moving == 0.0f) {
         if (o->spin->sfx.handle != 0) {
-            func_80178760(&o->spin->sfx);
-            o->spin->sfx.unk04 -= 0x3C;
-            if (o->spin->sfx.unk04 <= 0) {
-                func_80178704(&o->spin->sfx);
+            sfxSlotUpdate(&o->spin->sfx);
+            o->spin->sfx.level -= 0x3C;
+            if (o->spin->sfx.level <= 0) {
+                sfxSlotStop(&o->spin->sfx);
                 if (o->spin->stopSfx != 0) {
-                    func_80178134(o->spin->stopSfx, &o->act.pos, o->spin->unk90, o->spin->unk94);
+                    sfxPlayAt(o->spin->stopSfx, &o->act.pos, o->spin->unk90, o->spin->unk94);
                 }
             }
         }
-    } else if (o->spin->sfx.unk12 != 0) {
+    } else if (o->spin->sfx.sound != 0) {
         if (o->spin->sfx.handle == 0) {
-            func_801785E0(&o->spin->sfx, o->spin->sfx.unk12, o->spin->sfx.unk0C, &o->act.pos, o->spin->sfx.unk10);
+            sfxSlotStart(&o->spin->sfx, o->spin->sfx.sound, o->spin->sfx.baseLevel, &o->act.pos, o->spin->sfx.pitch);
         } else {
-            func_80178760(&o->spin->sfx);
+            sfxSlotUpdate(&o->spin->sfx);
         }
     }
 }
@@ -1336,7 +1336,7 @@ void platUpdate(Plat *o) {
     Vec3f sp28;
     f32 dsq;
 
-    if (o->sfx.unk12 != 0) {
+    if (o->sfx.sound != 0) {
         sp28.x = o->act.pos.x - o->act.prevPos.x;
         sp28.y = o->act.pos.y - o->act.prevPos.y;
         sp28.z = o->act.pos.z - o->act.prevPos.z;
@@ -1344,18 +1344,18 @@ void platUpdate(Plat *o) {
         if ((o->crumb == NULL || o->crumb->timer > o->crumb->fallAt) && (dsq > 0.25 || (dsq > 0.0f && o->push == NULL))) {
             if (o->sfx.handle == 0) {
                 if (o->act.alpha != 0) {
-                    func_801785E0(&o->sfx, o->sfx.unk12, o->sfx.unk0C, &o->act.pos, o->sfx.unk10);
+                    sfxSlotStart(&o->sfx, o->sfx.sound, o->sfx.baseLevel, &o->act.pos, o->sfx.pitch);
                 }
             } else {
-                o->sfx.unk04 = o->sfx.unk0C;
-                func_80178760(&o->sfx);
+                o->sfx.level = o->sfx.baseLevel;
+                sfxSlotUpdate(&o->sfx);
             }
         } else if (o->sfx.handle != 0) {
-            o->sfx.unk04 -= 0x3C;
-            if (o->sfx.unk04 <= 0) {
-                func_80178704(&o->sfx);
+            o->sfx.level -= 0x3C;
+            if (o->sfx.level <= 0) {
+                sfxSlotStop(&o->sfx);
             } else {
-                func_80178760(&o->sfx);
+                sfxSlotUpdate(&o->sfx);
             }
         }
     }
@@ -1754,7 +1754,7 @@ void platRestUpdate(Plat *o) {
         t->sizeTarget = 0.0f;
         gPlayer.unk508 = o;
         t->camPos = gCamEye.pos;
-        func_80178134(0x118, &gBall.pos, 0x64, 0x80);
+        sfxPlayAt(0x118, &gBall.pos, 0x64, 0x80);
     }
 }
 
@@ -1823,7 +1823,7 @@ void platRestSequence(void) {
         gCheatsOn &= ~0x20;
         func_8011BD60();
         if (gPlayer.sfx[0].handle != 0) {
-            func_80178704(&gPlayer.sfx[0]);
+            sfxSlotStop(&gPlayer.sfx[0]);
         }
         playerSetState(0);
         gPlayerActor.col->spheres[0].unk18 = gPlayerActor.col->spheres[0].unk1C = 13.0f;
@@ -1964,7 +1964,7 @@ void platRestSequence(void) {
                 actorRandomSpinAxis(&gBall);
                 gBall.vel.y = gGravity * 6.0f + 2.0f;
                 gBall.spin.w = 1.2f;
-                func_80178134(0x5D, &gBall.pos, 0x64, 0x64);
+                sfxPlayAt(0x5D, &gBall.pos, 0x64, 0x64);
                 if (gGameState[0].cameoActive == 0) {
                     gCamera.follow = &gBall.pos;
                     gCamera.lead = &gBall.vel;

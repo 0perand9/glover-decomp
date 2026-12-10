@@ -488,10 +488,10 @@ void nmePlace(Nme *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6) {
 
     if (o->actor.kind == 9) {
         if (o->sfx[0].handle != 0) {
-            func_80178704(&o->sfx[0]);
+            sfxSlotStop(&o->sfx[0]);
         }
         if (o->sfx[1].handle != 0) {
-            func_80178704(&o->sfx[1]);
+            sfxSlotStop(&o->sfx[1]);
         }
     }
     o->ai.flags &= ~0x400;
@@ -617,10 +617,10 @@ void nmeLoadType(Nme *o, s32 type) {
         o->ai.flags = gNmeTypes[type].aiFlags;
     }
     if (o->sfx[0].handle != 0) {
-        func_80178704(&o->sfx[0]);
+        sfxSlotStop(&o->sfx[0]);
     }
     if (o->sfx[1].handle != 0) {
-        func_80178704(&o->sfx[1]);
+        sfxSlotStop(&o->sfx[1]);
     }
     o->actor.shadow->sphere = 0;
     VEC_ZERO(&o->actor.vel);
@@ -655,14 +655,14 @@ void nmeLoadType(Nme *o, s32 type) {
             break;
         case 22:
             if (p->actor.unk22 == 1) {
-                func_801785E0(&o->sfx[0], 0x23, 0x64, &o->actor.pos, 0x80);
+                sfxSlotStart(&o->sfx[0], 0x23, 0x64, &o->actor.pos, 0x80);
             }
             o->ai.bobPeriod = 5;
             o->ai.bobAmp = 0.2f;
             break;
         case 7:
             if (p->actor.unk22 == 1) {
-                func_801785E0(&o->sfx[0], 0x65, 0x50, &o->actor.pos, 0x28);
+                sfxSlotStart(&o->sfx[0], 0x65, 0x50, &o->actor.pos, 0x28);
             }
             o->ai.bobPeriod = 20;
             o->ai.bobAmp = 0.05f;
@@ -722,14 +722,14 @@ void nmeLoadType(Nme *o, s32 type) {
             break;
         case 25:
             if (p->actor.unk22 == 1) {
-                func_801785E0(&o->sfx[0], 0x55, 0x64, &o->actor.pos, 0x80);
+                sfxSlotStart(&o->sfx[0], 0x55, 0x64, &o->actor.pos, 0x80);
             }
             o->ai.bobPeriod = 10;
             o->ai.bobAmp = 0.05f;
             break;
         case 24:
             if (p->actor.unk22 == 1) {
-                func_801785E0(&o->sfx[0], 0x53, 0x46, &o->actor.pos, 0x80);
+                sfxSlotStart(&o->sfx[0], 0x53, 0x46, &o->actor.pos, 0x80);
             }
             p->actor.targetRot.y = 0.0f;
             o->ai.bobPeriod = 10;
@@ -804,7 +804,7 @@ void nmeLoadType(Nme *o, s32 type) {
             o->ai.bobPeriod = 10;
             o->ai.bobAmp = 1.0f / 15.0f;
             if (p->actor.unk22 == 1) {
-                func_801785E0(&o->sfx[0], 0x65, 0x28, &o->actor.pos, 0xA0);
+                sfxSlotStart(&o->sfx[0], 0x65, 0x28, &o->actor.pos, 0xA0);
             }
             break;
         case 48:
@@ -814,7 +814,7 @@ void nmeLoadType(Nme *o, s32 type) {
             break;
         case 55:
             if (p->actor.unk22 == 1) {
-                func_801785E0(&o->sfx[0], 0x65, 0x1E, &o->actor.pos, 0xE6);
+                sfxSlotStart(&o->sfx[0], 0x65, 0x1E, &o->actor.pos, 0xE6);
             }
             break;
         case 51:
@@ -989,7 +989,7 @@ void nmeLoadType(Nme *o, s32 type) {
         case 38:
             o->actor.col->unk18B = 4;
             if (p->actor.unk22 == 1) {
-                func_801785E0(&o->sfx[0], 0x64, 0x14, &o->actor.pos, 0x80);
+                sfxSlotStart(&o->sfx[0], 0x64, 0x14, &o->actor.pos, 0x80);
             }
             if (gModeFrames == 0) {
                 o->actor.stats->health = 3;
@@ -1335,7 +1335,7 @@ void func_80193988(Nme *o) {
     if (o->ai.instr.unk04.i & 1) {
         if (o->ai.stepTime < 5) {
             if (o->ai.stepTime == 2) {
-                func_80178134(0x96, &o->actor.pos, 0x64, 0x80);
+                sfxPlayAt(0x96, &o->actor.pos, 0x64, 0x80);
             }
             pclRingScaled(&o->actor.pos, 2, 0.0f, 0.8f);
         }
@@ -1787,7 +1787,7 @@ void nmeJump(Nme *o) {
             animPlay(&o->actor, 7, 0, 0, 0.0f);
         }
         if (o->actor.kind == 0x1D) {
-            func_80178134(0x13, &o->actor.pos, 0x64, 0x80);
+            sfxPlayAt(0x13, &o->actor.pos, 0x64, 0x80);
         }
     }
     if (o->ai.instr.flags & 0x800000) {
@@ -2025,7 +2025,7 @@ void nmeGrab(Nme *o, Vec3f *pos, s32 arg2, s32 flags) {
  * runs it (nmeUpdate) or, when it is asleep, only carries its position
  * to the sprites of its model's root node.  An enemy runs when its type has
  * flag 0x200000, when the frame counter is at zero, when it is the one the
- * player is holding, when it is within sqrt(D_801EC7DA^2 + 40000) of the
+ * player is holding, when it is within sqrt(gViewFar^2 + 40000) of the
  * camera's actor gCamEye, or when it is a type 9 with its first sound
  * playing.  Two flags are cleared for the next frame either way.
  *
@@ -2045,11 +2045,11 @@ void nmeUpdateAll(void) {
     s32 j;
 
     for (i = 0; i < gNmeCount; i++) {
-        func_80178760(&gNmes[i].sfx[0]);
-        func_80178760(&gNmes[i].sfx[1]);
+        sfxSlotUpdate(&gNmes[i].sfx[0]);
+        sfxSlotUpdate(&gNmes[i].sfx[1]);
         if ((gActBeh[gNmes[i].actor.kind].flags & 0x200000) || gModeFrames == 0 ||
             gBallState.holder == &gNmes[i] ||
-            vec3DistSq(&gNmes[i].actor.pos, &gCamEye.pos) <= D_801EC7DA * D_801EC7DA + 40000 ||
+            vec3DistSq(&gNmes[i].actor.pos, &gCamEye.pos) <= gViewFar * gViewFar + 40000 ||
             (gNmes[i].actor.kind == 9 && gNmes[i].sfx[0].handle != 0)) {
             nmeUpdate(i);
         } else if (gNmes[i].actor.model->root->nSub > 0) {
@@ -2139,10 +2139,10 @@ void nmeUpdate(s32 idx) {
             }
         } else {
             if (gNmes[idx].sfx[0].handle != 0) {
-                func_80178704(&gNmes[idx].sfx[0]);
+                sfxSlotStop(&gNmes[idx].sfx[0]);
             }
             if (gNmes[idx].sfx[1].handle != 0) {
-                func_80178704(&gNmes[idx].sfx[1]);
+                sfxSlotStop(&gNmes[idx].sfx[1]);
             }
         }
         if (gNmes[idx].actor.kind == 0x1D && gPlayerActor.stats->state != 0x2A && !func_8015C4C8() &&
@@ -2317,10 +2317,10 @@ void nmeKill(Nme *o) {
     scoreAdd(gNmeTypes[o->actor.kind].points);
     o->ai.flags &= ~0x400;
     if (o->sfx[0].handle != 0) {
-        func_80178704(&o->sfx[0]);
+        sfxSlotStop(&o->sfx[0]);
     }
     if (o->sfx[1].handle != 0) {
-        func_80178704(&o->sfx[1]);
+        sfxSlotStop(&o->sfx[1]);
     }
     if ((o->ai.flags & 0xC0) == 0x40) {
         o->ai.flags |= 0x80;
@@ -2362,7 +2362,7 @@ void nmeKill(Nme *o) {
     o->actor.unk22 = 2;
     if (o->ai.effectTime[2] != 0) {
         pclBurst(&o->actor.pos, 5, 0x13);
-        func_80178134(0x45, &o->actor.pos, 0x64, 0x80);
+        sfxPlayAt(0x45, &o->actor.pos, 0x64, 0x80);
         return;
     }
     if (o->actor.kind >= 0x2B) {
@@ -2371,7 +2371,7 @@ void nmeKill(Nme *o) {
     pclBurst(&o->actor.pos, 5, 0x13);
     switch (o->actor.kind) {
     case 0x27:
-        func_80177A14(gGameState[0].world * 4 + 0x20 + randInt(2));
+        musicPlay(gGameState[0].world * 4 + 0x20 + randInt(2));
         fgObjsFree();
         n = bulletNew(0xF);
         n->act.pos = o->actor.pos;
@@ -2380,7 +2380,7 @@ void nmeKill(Nme *o) {
         bulletLink(n);
         break;
     case 0x28:
-        func_80177A14(gGameState[0].world * 4 + 0x20 + randInt(2));
+        musicPlay(gGameState[0].world * 4 + 0x20 + randInt(2));
         pclRingScaled(&o->actor.pos, 4, 0.0f, 5.0f);
         pclBurst(&o->actor.pos, 5, 8);
         break;
@@ -2388,14 +2388,14 @@ void nmeKill(Nme *o) {
         pclRingScaled(&o->actor.pos, 4, 0.0f, 5.0f);
         break;
     case 0x1C:
-        func_80178134(0x1B, &o->actor.pos, 0x64, 0x80);
+        sfxPlayAt(0x1B, &o->actor.pos, 0x64, 0x80);
     case 0x25:
         if (o->actor.kind != 0x1C) {
-            func_80177A14(gGameState[0].world * 4 + 0x20 + randInt(2));
+            musicPlay(gGameState[0].world * 4 + 0x20 + randInt(2));
         }
     case 0x24:
         if (o->actor.kind != 0x1C) {
-            func_80178134(0x45, &o->actor.pos, 0x64, 0x64);
+            sfxPlayAt(0x45, &o->actor.pos, 0x64, 0x64);
         }
         gNmes[0].actor.stats->health--;
         gNmes[0].actor.stats->unk30 = 0x14;
@@ -2431,7 +2431,7 @@ void nmeKill(Nme *o) {
     case 0xF:
     case 0x13:
     case 0x2B:
-        func_80178134(0x45, &o->actor.pos, 0x64, 0x80);
+        sfxPlayAt(0x45, &o->actor.pos, 0x64, 0x80);
         break;
     }
 }
@@ -2528,7 +2528,7 @@ f32 nmeHitTop(Nme *o) {
 }
 
 /* An enemy's reaction to an event four callers raise (fearBossUpdate,
- * func_80155D54, playerFootprintUpdate and this file's nmeUpdate, all still
+ * actorCollideActors, playerFootprintUpdate and this file's nmeUpdate, all still
  * assembly), by type: types 0x1E and 0x29 only raise bit 3 of unk198, 0x13
  * does so when unkD8->unk188 is set, 0x1B when it is the record the actor
  * gBall points at through unk2C; everything else with unkD8->unk188 set

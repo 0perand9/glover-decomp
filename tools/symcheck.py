@@ -26,6 +26,12 @@ Information (listed with -v):
             an alias no object used.
   new       a name only the new ELF has
 
+Renames: a name the old ELF has and the new one does not, which
+notes/names/*.tsv renamed (func, var and static rows, followed through a
+chain a -> b -> c), is looked up under its new name; at the same address it
+is "renamed" (listed with -v), elsewhere it is "moved". --no-renames turns
+this off.
+
 --ignore-missing takes a regular expression for object-defined names whose
 disappearance is expected. The default covers splat's "<name>.NON_MATCHING"
 markers, which only its generated assembly defines, and the
@@ -35,6 +41,8 @@ extracted IPL3). Exit status 0 when nothing moved
 and nothing is missing.
 """
 import argparse
+import glob
+import os
 import re
 import subprocess
 import sys
@@ -55,6 +63,29 @@ def symbols(nm, path):
     return {k: sorted(set(v)) for k, v in addrs.items()}, kinds
 
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def renames():
+    """old name -> newest name, through notes/names/*.tsv."""
+    fwd = {}
+    for f in sorted(glob.glob(os.path.join(ROOT, "notes", "names", "*.tsv"))):
+        for ln in open(f):
+            if not ln.strip() or ln.lstrip().startswith("#"):
+                continue
+            c = [x.strip() for x in ln.rstrip("\n").split("\t")]
+            if len(c) >= 3 and c[0] in ("func", "var", "static"):
+                fwd[c[1]] = c[2]
+    out = {}
+    for o in fwd:
+        n, seen = o, set()
+        while n in fwd and n not in seen:
+            seen.add(n)
+            n = fwd[n]
+        out[o] = n
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("old")
@@ -62,34 +93,43 @@ def main():
     ap.add_argument("--nm", default="mips-unknown-linux-gnu-nm")
     ap.add_argument("--ignore-missing", default=r"\.NON_MATCHING$|^_binary_")
     ap.add_argument("-v", "--verbose", action="store_true",
-                    help="also list dropped and new names")
+                    help="also list dropped, renamed and new names")
+    ap.add_argument("--no-renames", action="store_true",
+                    help="do not follow notes/names/*.tsv's renames")
     a = ap.parse_args()
 
     (old, okind), (new, _) = symbols(a.nm, a.old), symbols(a.nm, a.new)
     ignore = re.compile(a.ignore_missing) if a.ignore_missing else None
     moved = sorted(n for n in old if n in new and old[n] != new[n])
     gone = sorted(n for n in old if n not in new)
+    ren = {} if a.no_renames else renames()
+    renamed = [n for n in gone if ren.get(n) in new and new[ren[n]] == old[n]]
+    moved += [n for n in gone if ren.get(n) in new and new[ren[n]] != old[n]]
+    gone = [n for n in gone if ren.get(n) not in new]
     dropped = [n for n in gone if okind[n] == {"A"}]
     ignored = [n for n in gone if n not in dropped and ignore and ignore.search(n)]
     missing = [n for n in gone if n not in dropped and n not in ignored]
-    added = sorted(n for n in new if n not in old)
+    taken = {ren[n] for n in renamed}
+    added = sorted(n for n in new if n not in old and n not in taken)
 
     def fmt(v):
         return ",".join("%08X" % x for x in v)
 
     for n in moved:
-        print("moved    %-32s %s -> %s" % (n, fmt(old[n]), fmt(new[n])))
+        print("moved    %-32s %s -> %s" % (n, fmt(old[n]), fmt(new.get(n, new.get(ren.get(n), [])))))
     for n in missing:
         print("missing  %-32s %s" % (n, fmt(old[n])))
     if a.verbose:
         for n in dropped:
             print("dropped  %-32s %s" % (n, fmt(old[n])))
+        for n in renamed:
+            print("renamed  %-32s %s  now %s" % (n, fmt(old[n]), ren[n]))
         for n in added:
             print("new      %-32s %s" % (n, fmt(new[n])))
     same = sum(1 for n in old if n in new and old[n] == new[n])
-    print("symcheck: %d names at the same address, %d moved, %d missing; "
+    print("symcheck: %d names at the same address, %d renamed (notes/names), %d moved, %d missing; "
           "%d unreferenced absolute names dropped, %d markers ignored, %d new"
-          % (same, len(moved), len(missing), len(dropped), len(ignored), len(added)))
+          % (same, len(renamed), len(moved), len(missing), len(dropped), len(ignored), len(added)))
     return 1 if moved or missing else 0
 
 

@@ -650,7 +650,7 @@ void textEmit(Gfx **gfxp, u8 *text, FontInfo *info) {
     Gfx *tmp;
 
     gTextLen = strlen(text);
-    if (D_801EC7F4 != 0) {
+    if (gFrameIndex != 0) {
         if ((u32)D_80284F58 + (0xB4 - gTextLen) * 0x60 < D_8028DA38) return;
     } else {
         if ((u32)D_80289458 + (0xB4 - gTextLen) * 0x60 < D_8028DA38) return;

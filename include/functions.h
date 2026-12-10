@@ -29,9 +29,9 @@
 Pcl *pclSpawn(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 
 /* src/code_8010C920.c */
-s32 func_8010D4DC(char *name, s32 mode);
-s32 func_8010D5FC(s32 fd);
-s32 func_8010D728(s32 fd, u8 *buf, u32 len);
+s32 PCopen(char *name, s32 mode);
+s32 PCclose(s32 fd);
+s32 PCwrite(s32 fd, u8 *buf, u32 len);
 
 /* src/code_8010E0D0.c */
 void menuFadeUpdate(void);
@@ -138,11 +138,11 @@ s32 padABStartPressed(u8 pad);
 /* src/code_80139D70.c */
 void debugPrint(s32 arg0);
 void debugCrash(s32 arg0);
-void func_8013A1F4(void);
-void func_8013A284(void);
-void func_8013A6B0(void);
-void func_8013A874(void);
-void func_8013CEEC(void);
+void gfxLoadModelIdentity(void);
+void gfxSetupView(void);
+void gfxSetupViewOrigin(void);
+void gfxSetRenderMode(void);
+void gfxInitState(void);
 void gfxCloseTask(s32 arg0, s32 arg1);
 
 /* src/code_8013FBC0.c */
@@ -311,17 +311,17 @@ void playerLetGoRide(void);
 void playerRestoreGlove(void);
 
 /* src/code_801779C0.c */
-void func_801779F0(void);
-void func_80177A14(u8 arg0);
-s32 func_80178134(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3);
-void func_801785E0(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
-void func_80178704(SfxSlot *s);
-void func_80178760(SfxSlot *s);
-void func_80178A58(s32 arg0, s32 arg1, s32 arg2);
-void func_80178E04(void);
-void func_80178E98(void);
-s32 func_801793DC(s32 arg0, u8 arg1, u8 arg2, u8 arg3);
-void func_80179524(void);
+void ambSndInit(void);
+void musicPlay(u8 arg0);
+s32 sfxPlayAt(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3);
+void sfxSlotStart(SfxSlot *s, s16 arg1, s16 arg2, Vec3f *arg3, s16 arg4);
+void sfxSlotStop(SfxSlot *s);
+void sfxSlotUpdate(SfxSlot *s);
+void ambSndAdd(s32 arg0, s32 arg1, s32 arg2);
+void ambSndStopAll(void);
+void ambSndUpdate(void);
+s32 sfxPlay(s32 arg0, u8 arg1, u8 arg2, u8 arg3);
+void cueUpdate(void);
 
 /* src/code_80179810.c */
 void platsUpdate(void);

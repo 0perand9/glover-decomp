@@ -1,6 +1,7 @@
 /*
- * sqrtf: one sqrt.s in the delay slot of the return. (cc1 calls it as sqrtf;
- * that name is an alias in linker_scripts/hardcoded_syms.txt.)
+ * sqrtf: one sqrt.s in the delay slot of the return. (The game's own files
+ * call it as func_801C4030, an alias in linker_scripts/hardcoded_syms.txt:
+ * spelled sqrtf, cc1 would expand the call inline.)
  *
  * libultra's assembly objects were assembly in the SDK and stay assembly
  * here. This file was generated once from the disassembly of the ROM (splat,
@@ -17,7 +18,7 @@
 
 .section .text, "ax"
 
-glabel func_801C4030
+glabel sqrtf
     jr         $ra
      sqrt.s    $f0, $f12
-endlabel func_801C4030
+endlabel sqrtf

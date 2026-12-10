@@ -133,7 +133,7 @@ s32 gEyeUnderwater = 0;
 /* THIS OBJECT'S UNINITIALISED GLOBAL: its .bss, the one word at 0x8029FA70
  * (underwaterUpdate's shake phase). include/variables.h declares it. */
 s32 gUnderwaterPhase;
-extern Vec3f D_801EC7BC;
+extern Vec3f gViewUp;
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -148,8 +148,8 @@ void waterRipples(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Texture 
 void underwaterUpdate(void);
 void pclRetire(Pcl *e);
 void pclRingRandom(Vec3f *pos, s32 arg1, f32 arg2);
-void func_801C0C70(s32 arg0, s32 arg1);
-void func_801C0E3C(s32 arg0, s32 arg1);
+void sndSetVolume(s32 arg0, s32 arg1);
+void sndSetFxMix(s32 arg0, s32 arg1);
 
 void waterListInit(void) {
     gWaters.count = 0;
@@ -394,7 +394,7 @@ void waterActorUpdate(Water *n, Actor *a, s32 arg2) {
                 if (n->level - 2.0f < hi && lo <= n->level - 2.0f) {
                     waterRipples(a->pos.x, n->level, a->pos.z, (s32)(a->radius / 8.0f + 1.0f), 2, NULL, gTexAiRipple, 0x400);
                     if (a == &gBall) {
-                        func_80178134(3, &a->pos, 0x28, 0x80);
+                        sfxPlayAt(3, &a->pos, 0x28, 0x80);
                     }
                 }
             } else if (a->vel.y < 0.0f && a->pos.y < n->level) {
@@ -520,7 +520,7 @@ void waterSplash(f32 y, Actor *a, Vec3f *dir, s16 flag) {
         w = v * 20.0f;
         waterRipples(pos.x, pos.y, pos.z, v, 1, dir, gTexAiRipple, 0x400);
         if (a->kind != 4 && w >= 40.0f) {
-            func_80178134(a->vel.y > 0.0f ? 3 : 2, &a->pos, w, 0x80);
+            sfxPlayAt(a->vel.y > 0.0f ? 3 : 2, &a->pos, w, 0x80);
         }
     }
     if (flag) {
@@ -773,9 +773,9 @@ Water *waterFind(s32 id) {
  * level; that is gEyeUnderwater, and the eye's own stats unk09 at the end. From
  * it: the fog colour, its near distance and the HUD's alpha are eased a
  * quarter of the way to the underwater values or back to the level's own
- * (D_8028D7E0); the music is ducked and filtered (func_801C0E3C,
- * func_801C0C70), the player now and then makes one of five bubble sounds
- * while under, the vector D_801EC7BC sways about D_801EC7B0 on a 20-frame
+ * (D_8028D7E0); the music is ducked and filtered (sndSetFxMix,
+ * sndSetVolume), the player now and then makes one of five bubble sounds
+ * while under, the vector gViewUp sways about gViewUpRest on a 20-frame
  * wave started when the eye went under, the scrolling textures of the list
  * at 0x802991A8 are driven or put back to rest, and the two ambient colours
  * at 0x802991A0 are eased like the fog.
@@ -868,27 +868,27 @@ void underwaterUpdate(void) {
         }
     }
     if (gEyeUnderwater) {
-        func_801C0E3C(D_80290420.handle, 0x3C);
-        func_801C0C70(D_80290420.handle, 0x37);
+        sndSetFxMix(gMusic.handle, 0x3C);
+        sndSetVolume(gMusic.handle, 0x37);
         if (!(gCheatsOn & 0x400)) {
-            D_801EC7E0 = 0x46;
+            gViewFovTarget = 0x46;
         }
         if (gPlayerActor.stats->unk09 == 3) {
             switch (randInt(100)) {
             case 1:
-                func_80178134(0x115, &gCamEye.pos, 0x3C, 0x80);
+                sfxPlayAt(0x115, &gCamEye.pos, 0x3C, 0x80);
                 break;
             case 2:
-                func_80178134(0x116, &gCamEye.pos, 0x3C, 0x80);
+                sfxPlayAt(0x116, &gCamEye.pos, 0x3C, 0x80);
                 break;
             case 3:
-                func_80178134(0x117, &gCamEye.pos, 0x3C, 0x80);
+                sfxPlayAt(0x117, &gCamEye.pos, 0x3C, 0x80);
                 break;
             case 4:
-                func_80178134(0xE8, &gCamEye.pos, 0x3C, 0x80);
+                sfxPlayAt(0xE8, &gCamEye.pos, 0x3C, 0x80);
                 break;
             case 5:
-                func_80178134(0xE9, &gCamEye.pos, 0x3C, 0x80);
+                sfxPlayAt(0xE9, &gCamEye.pos, 0x3C, 0x80);
                 break;
             }
         }
@@ -898,26 +898,26 @@ void underwaterUpdate(void) {
         if (!was) {
             gUnderwaterPhase = -gModeFrames;
         }
-        vec3RotateAxis(&D_801EC7BC, &D_801EC7B0, sineWave(20.0f, gModeFrames, gUnderwaterPhase) / 10.0f, 2);
+        vec3RotateAxis(&gViewUp, &gViewUpRest, sineWave(20.0f, gModeFrames, gUnderwaterPhase) / 10.0f, 2);
         for (p = gLights.list.sentinel.next; p != &gLights.list.sentinel; p = p->next) {
             p->angleTo[0] = angleWrap(p->angleTo[1] + 0.05);
             p->angleTo[1] = angleWrap(p->angleTo[1] + 0.1);
         }
     } else {
-        func_801C0E3C(D_80290420.handle, 0);
-        func_801C0C70(D_80290420.handle, 0x50);
+        sndSetFxMix(gMusic.handle, 0);
+        sndSetVolume(gMusic.handle, 0x50);
         if (!(gCheatsOn & 0x400)) {
             if (gGameState[0].level < 0x2E) {
-                D_801EC7E0 = 0x2D;
+                gViewFovTarget = 0x2D;
             } else {
-                D_801EC7E0 = 0x23;
+                gViewFovTarget = 0x23;
             }
         }
         r = gAmbientR;
         g = gAmbientG;
         b = gAmbientB;
-        vec3Combine(&D_801EC7BC, &D_801EC7BC, 0.49f, &D_801EC7B0, 0.51f);
-        vec3Normalize(&D_801EC7BC);
+        vec3Combine(&gViewUp, &gViewUp, 0.49f, &gViewUpRest, 0.51f);
+        vec3Normalize(&gViewUp);
         for (p = gLights.list.sentinel.next; p != &gLights.list.sentinel; p = p->next) {
             p->angleTo[0] = p->angleRest[0];
             p->angleTo[1] = p->angleRest[1];
@@ -990,7 +990,7 @@ s32 waterTestActor(Actor *a, Water *n, s32 arg2) {
 }
 
 /* The ripple an actor leaves while it straddles a surface: every third
- * frame, and only within twice D_801EC7A0 of the actor at 0x8028F8E0, one
+ * frame, and only within twice gViewFarSq of the actor at 0x8028F8E0, one
  * "Footprint" particle at pos + vel, lifted to the surface height y, sized by
  * the actor's horizontal speed clamped to 1.5..2.0, and fainter (0x32 against
  * 0x5A) when the actor is nearly still. Called only by waterTestActor, which
@@ -1024,7 +1024,7 @@ void waterWake(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q) {
     if (gModeFrames % 3 != 0) {
         return;
     }
-    if (vec3DistSq(pos, &gCamEye.pos) > D_801EC7A0 + D_801EC7A0) {
+    if (vec3DistSq(pos, &gCamEye.pos) > gViewFarSq + gViewFarSq) {
         return;
     }
     if (speed < 0.5) {

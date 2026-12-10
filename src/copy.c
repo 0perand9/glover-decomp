@@ -9,7 +9,7 @@
 
 typedef unsigned char u8;
 
-void func_801CB2D0(u8 *src, u8 *dst, int n) {
+void alCopy(u8 *src, u8 *dst, int n) {
     int i;
 
     for (i = 0; i < n; i++) {

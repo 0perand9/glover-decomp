@@ -59,16 +59,16 @@ void fgSwingLeave(s32 n);
 void gameInitNew(void);
 void stNewLevel(s32 level);
 void setFlythru(void);
-void func_8014A50C(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void cheatThrow(s32 arg0, s32 arg1);
 s32  titleUpdate(MenuInput *arg0, State *arg1);
 
 void titleEnter(void) {
     textSetFont(0);
-    D_801EC7F0 = 0;
+    gDemoMode = 0;
     sprListInit();
     if (gMenuCursor.tiles == NULL) {
-        func_8014A50C(&gMenuCursor, "glob01.bmp", 0x69, 0x3C, 0, 1);
+        screenObjAdd(&gMenuCursor, "glob01.bmp", 0x69, 0x3C, 0, 1);
         gMenuCursor.frames = D_801F1CD4;
         gMenuCursor.belowText = 0;
     }
@@ -401,9 +401,9 @@ s32 titleUpdate(MenuInput *arg0, State *arg1) {
         return 1;
     }
     if (gPads[4].pressed[2] != 0) {
-        D_801EC7F0++;
-        if (D_801EC7F0 >= 3) {
-            D_801EC7F0 = 0;
+        gDemoMode++;
+        if (gDemoMode >= 3) {
+            gDemoMode = 0;
         }
     }
     gFgSwingStage[4] = 1;
@@ -465,7 +465,7 @@ s32 titleDemoStart(void) {
     cheatThrow(0x16, 0);
     gCheatTextTick = 1;
     gameInitNew();
-    D_801EC7F0 = 2;
+    gDemoMode = 2;
     switch (gDemoIndex) {
     case 0:
         stNewLevel(10);
@@ -483,7 +483,7 @@ s32 titleDemoStart(void) {
         stNewLevel(30);
         break;
     case 5:
-        D_801EC7F0 = 0;
+        gDemoMode = 0;
         setFlythru();
         break;
     }

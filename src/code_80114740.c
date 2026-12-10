@@ -126,7 +126,7 @@ s32  abs(s32 x);
 void menuCameraOrbitUpdate(void);
 s32  menuNavigate(MenuInput *input, State *state);
 void textEncodeLarge(u8 *str);
-void func_8014A50C(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 
 void creditsPageInit(void) {
@@ -193,7 +193,7 @@ void creditsPageDraw(void) {
 
 s32 creditsInit(void) {
     gCreditsScroll = 0;
-    D_801EFC92 = 3;
+    gFrameInterval = 3;
     gTextScale = 1.0f;
     textSetFont(1);
     gMenuReady = 1;
@@ -249,7 +249,7 @@ s32 creditsExit(void) {
         }
         return 0;
     }
-    D_801EFC92 = 2;
+    gFrameInterval = 2;
     gTextScale = 1.0f;
     return 1;
 }
@@ -283,8 +283,8 @@ s32 recordsInit(MenuInput *arg0, State *arg1) {
     gRecordsSlideSpeed = 0.0f;
     fgObjCreate("titleboxb.ndo", 0.0f, -48.0f, 400.0f, 0.1f, 0.0f, 3.14f, 1.6f, 3.5f, 1.0f, 0xFF);
     fgObjCreate("titleboxbf.ndo", 0.0f, -48.0f, 400.0f, 0.1f, 0.0f, 3.14f, 1.6f, 3.5f, 1.0f, 100);
-    func_8014A50C(&gRecordsArrows[0], "arrow.bmp", 0xCD, 0xD2, 4, 1);
-    func_8014A50C(&gRecordsArrows[1], "arrowrev.bmp", 0x7D, 0xD2, 4, 1);
+    screenObjAdd(&gRecordsArrows[0], "arrow.bmp", 0xCD, 0xD2, 4, 1);
+    screenObjAdd(&gRecordsArrows[1], "arrowrev.bmp", 0x7D, 0xD2, 4, 1);
     gRecordsArrows[1].a = 0;
     D_801E6690 = 0;
     gRecordsPage = -1;
@@ -456,7 +456,7 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1) {
                     if (gRecordsStickDelay == 0) {
                         gRecordsNextPage = gRecordsPage + 1;
                         gRecordsBoxScaleTarget = 1.2f;
-                        func_801793DC(0xD4, 100, 0x80, 0x80);
+                        sfxPlay(0xD4, 100, 0x80, 0x80);
                         gRecordsStickDelay = 40;
                         gRecordsBounces = 0.0f;
                         D_801E6690 = 0;
@@ -469,7 +469,7 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1) {
                 if (gRecordsStickDelay == 0) {
                     gRecordsNextPage = gRecordsPage - 1;
                     gRecordsBoxScaleTarget = 1.2f;
-                    func_801793DC(0xD4, 100, 0x80, 0x80);
+                    sfxPlay(0xD4, 100, 0x80, 0x80);
                     gRecordsStickDelay = 40;
                     gRecordsBounces = 0.0f;
                     D_801E6690 = 0;

@@ -8,7 +8,7 @@
  * frame, and an on-screen bar chart of the frame before. The main loop
  * (src/code_80139D70.c) resets it once a frame, brackets its phases with
  * profStart / profStop ("CONTROL", "NEAR", ...) and draws it with
- * profDraw while the debug flag D_801EFCA0 is set.
+ * profDraw while the debug flag gProfDisplay is set.
  *
  * THE OBJECT is vram 0x801802E0..0x80180A7C, all five functions. The lower
  * seam is FILL ("    729 " at 0x801802D8) and the upper one is the "_fin"
@@ -24,7 +24,7 @@ typedef struct ProfTimer {
     /* 0x04 */ u32  start[10];   /* osGetCount() at each start */
     /* 0x2C */ u32  end[10];     /* osGetCount() at each stop */
     /* 0x54 */ u32  total[10];   /* ticks between them */
-    /* 0x7C */ u32  frame;       /* D_80296C30 when the frame was reset */
+    /* 0x7C */ u32  frame;       /* gFrameStartCount when the frame was reset */
     /* 0x80 */ char name[0x1F];
     /* 0x9F */ u8   count;       /* samples taken this frame */
 } ProfTimer;
@@ -35,8 +35,8 @@ typedef struct ProfTimer {
  * timers each, flush (notes/DATA_HIGH_EXTENTS.md). */
 ProfTimer gProfLast[10]; /* the last complete frame, which is drawn */
 ProfTimer gProfCur[10]; /* the frame being measured */
-extern u32 D_80296C30;           /* osGetCount() at the top of the frame */
-extern u32 D_802586E8;           /* ticks the last frame took */
+extern u32 gFrameStartCount;           /* osGetCount() at the top of the frame */
+extern u32 gRetraceTicks;           /* ticks the last frame took */
 extern Gfx *gDisplayListHead;
 
 extern u32 osGetCount(void);
@@ -125,7 +125,7 @@ void profNewFrame(void) {
         for (i = 0; i < 10; i++) {
             gProfCur[i].count = 0;
             gProfCur[i].name[0] = 0;
-            gProfCur[i].frame = D_80296C30;
+            gProfCur[i].frame = gFrameStartCount;
             for (j = 0; j < 10; j++) {
                 gProfCur[i].start[j] = 0;
                 gProfCur[i].end[j] = 0;
@@ -181,7 +181,7 @@ void profStop(s32 idx) {
  *
  * What the ROM fixes about the locals:
  *  - `max` is initialised where it is declared. 0x80180654 loads -1 into $s3
- *    in the entry block, ahead of the test of D_801EFCA0, and the wrap arm at
+ *    in the entry block, ahead of the test of gProfDisplay, and the wrap arm at
  *    0x80180948 subtracts from that register; a literal there folds away (as
  *    in profStop above) and no pass moves a load up across the test.
  *    The fill colour at 0x801807B8 is the literal and shares the register by
@@ -208,16 +208,16 @@ void profDraw(void) {
     u32 len;
     u32 off;
 
-    if (D_801EFCA0 != 0) {
+    if (gProfDisplay != 0) {
         gDPPipeSync(gDisplayListHead++);
         gDPSetRenderMode(gDisplayListHead++, 0x0F0A4000); /* G_RM_OPA_SURF, G_RM_OPA_SURF2 */
         gDPPipeSync(gDisplayListHead++);
         gDPSetCycleType(gDisplayListHead++, 0x00300000);  /* G_CYC_FILL */
         gDPSetFillColor(gDisplayListHead++, 0xFFFFFFFF);
         gDPFillRectangle(gDisplayListHead++, 100, 30, 101, 195);
-        gDPFillRectangle(gDisplayListHead++, D_802586E8 / 10000 + 100, 30, D_802586E8 / 10000 + 101, 195);
-        gDPFillRectangle(gDisplayListHead++, D_802586E8 / 20000 + 100, 30, D_802586E8 / 20000 + 101, 195);
-        gDPFillRectangle(gDisplayListHead++, D_802586E8 + 100, 30, D_802586E8 + 101, 195);
+        gDPFillRectangle(gDisplayListHead++, gRetraceTicks / 10000 + 100, 30, gRetraceTicks / 10000 + 101, 195);
+        gDPFillRectangle(gDisplayListHead++, gRetraceTicks / 20000 + 100, 30, gRetraceTicks / 20000 + 101, 195);
+        gDPFillRectangle(gDisplayListHead++, gRetraceTicks + 100, 30, gRetraceTicks + 101, 195);
         x = 100;
         y = 30;
         y2 = 35;
@@ -244,7 +244,7 @@ void profDraw(void) {
                                ? gProfLast[i].start[j] - gProfLast[i].frame
                                : (max - gProfLast[i].frame) + gProfLast[i].start[j]) / 20000;
                     len += 100;
-                    if (D_801EFCA0 != 0) {
+                    if (gProfDisplay != 0) {
                         gDPFillRectangle(gDisplayListHead++, x + off, y, len + off, y2);
                     }
                 }

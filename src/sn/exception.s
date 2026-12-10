@@ -6,7 +6,7 @@
  * runs it through cpp for the names defined below, then GNU as).
  *
  * The C half of the same library is src/code_8010C920.c, SN's PC file-server
- * client: func_8010D104 there calls sn_install_vectors, and func_8010D170 is
+ * client: snInit there calls sn_install_vectors, and snCommandLoop is
  * the debugger's command loop that the handler below enters.
  *
  * One object or several cannot be told: there is no fill, pad or seam record
@@ -158,7 +158,7 @@ endlabel sn_exc_vector_stub
  * sn_install_vectors: swap the two stubs into the exception vectors, keeping
  * what they overwrite in the *_saved areas, write back and invalidate both
  * caches so the CPU fetches the new vectors, and set the exception mask to
- * EXC_MASK_DEFAULT. Called with interrupts disabled (func_8010D104).
+ * EXC_MASK_DEFAULT. Called with interrupts disabled (snInit).
  * An ordinary leaf with a frame for $ra.
  */
 glabel sn_install_vectors
@@ -271,7 +271,7 @@ endlabel sn_set_sr
  * Stopping: the stop code (SAVE_STOP, the byte the host reads back) is the
  * ExcCode, 9 for a breakpoint, or what a break function sets; SAVE_ACTIVE
  * is set, every register is saved (sn_save_registers), $sp moves to the
- * debugger's stack (D_801F6010) and the command loop runs (func_8010D170,
+ * debugger's stack (D_801F6010) and the command loop runs (snCommandLoop,
  * C). When it returns the caches are flushed (the host may have written
  * code), SAVE_STOP becomes 1 (running), everything is restored from the save
  * area, including Status, EPC and the FPU when Status.CU1 is set (odd FPRs
@@ -334,7 +334,7 @@ glabel sn_exception_handler
      nop
     lui     $sp, %hi(D_801F6010)
     addiu   $sp, $sp, %lo(D_801F6010)
-    jal     func_8010D170
+    jal     snCommandLoop
      nop
     jal     sn_dcache_writeback_invalidate_all
      nop
@@ -584,13 +584,13 @@ glabel sn_remove_vectors
      nop
 
 /*
- * 0x408: loads func_8010D104's address (the debugger's initialisation) into
+ * 0x408: loads snInit's address (the debugger's initialisation) into
  * $v0 -- which .Lstep_over_break then overwrites with the saved $v0, so the
  * caller never sees it. As in the ROM.
  */
 .Lbreak_get_init:
-    lui     $v0, %hi(func_8010D104)
-    addiu   $v0, $v0, %lo(func_8010D104)
+    lui     $v0, %hi(snInit)
+    addiu   $v0, $v0, %lo(snInit)
     j       .Lstep_over_break
      nop
 

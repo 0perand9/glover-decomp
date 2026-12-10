@@ -262,7 +262,7 @@ void func_8011AB30(void) {
     cam->act.flags = cam->act.flags | 0x4000;
     cam->spin->prevAngle.y = cam->spin->angle.y;
     cam->spin->prevAngle.x = cam->spin->angle.x;
-    if (D_801EC7D2 == 0) {
+    if (gWorldFrozen == 0) {
         if (gCameos.head.next == NULL || gCameos.head.next->frame == 0) {
             cam->spin->angle.y = angleWrap(
                 cam->spin->angle.y -
@@ -286,16 +286,16 @@ void func_8011AB30(void) {
                 : angleDist(cam->spin->prevAngle.x, cam->spin->angle.x);
     if (speed != 0.0f) {
         if (gPlayer.sfx[0].handle == 0) {
-            func_801785E0(gPlayer.sfx, D_801E6752, 0, &gPlayerActor.pos, 0x80);
+            sfxSlotStart(gPlayer.sfx, D_801E6752, 0, &gPlayerActor.pos, 0x80);
         }
-        gPlayer.sfx[0].unk04 = (speed * D_801E674C < 100.0f)
+        gPlayer.sfx[0].level = (speed * D_801E674C < 100.0f)
                                   ? (s32)(speed * D_801E674C)
                                   : 100;
-        gPlayer.sfx[0].unk10 = (s32)(speed * 1000.0f + 128.0f);
+        gPlayer.sfx[0].pitch = (s32)(speed * 1000.0f + 128.0f);
     } else if (gPlayer.sfx[0].handle != 0) {
-        gPlayer.sfx[0].unk04 = gPlayer.sfx[0].unk04 - 5;
-        if (gPlayer.sfx[0].unk04 <= 0) {
-            func_80178704(gPlayer.sfx);
+        gPlayer.sfx[0].level = gPlayer.sfx[0].level - 5;
+        if (gPlayer.sfx[0].level <= 0) {
+            sfxSlotStop(gPlayer.sfx);
         }
     }
     if (cam->spin->angle.x != cam->spin->prevAngle.x ||
@@ -343,7 +343,7 @@ void func_8011AB30(void) {
                   1.0f - D_801E6740);
     camFixedShot(gCamEye.pos.x, gCamEye.pos.y, gCamEye.pos.z, &D_801F7D40,
                   &D_801ED3C4, 0xA, 0);
-    if (D_801EC7D2 != 0) {
+    if (gWorldFrozen != 0) {
         return;
     }
     if (gCameos.head.next != NULL && gCameos.head.next->frame != 0) {
@@ -375,7 +375,7 @@ void func_8011AB30(void) {
                 p->act.radius = D_801EE1F8;
                 m->spheres[0].unk18 = D_801EE1F8;
                 p->act.spin.w = 0.6f;
-                func_80178134(0x19, &p->act.pos, 0x50,
+                sfxPlayAt(0x19, &p->act.pos, 0x50,
                               (s16)(randInt(0x18) + 0x74));
                 break;
             case 1:
@@ -384,7 +384,7 @@ void func_8011AB30(void) {
                 m = p->act.col;
                 p->act.radius = D_801EE248;
                 m->spheres[0].unk18 = D_801EE248;
-                func_80178134(0x13, &p->act.pos, 0x50,
+                sfxPlayAt(0x13, &p->act.pos, 0x50,
                               (s16)(randInt(0x18) + 0x74));
                 break;
             case 2:
@@ -393,11 +393,11 @@ void func_8011AB30(void) {
                 m = p->act.col;
                 p->act.radius = D_801EE298;
                 m->spheres[0].unk18 = D_801EE298;
-                func_80178134(0x15, &p->act.pos, 0x50,
+                sfxPlayAt(0x15, &p->act.pos, 0x50,
                               (s16)(randInt(0x18) + 0x74));
                 break;
             }
-            func_80178134(0x1B, &p->act.pos, 0x50,
+            sfxPlayAt(0x1B, &p->act.pos, 0x50,
                           (s16)(randInt(0x18) + 0x74));
             pclSpawn(0xF, &p->act.pos, &D_801ED3C4, 0, 0);
             speed = randInt(0x3E) / 10;

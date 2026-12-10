@@ -8,7 +8,7 @@
  *
  * THE .data is certain: nine regions, each the last address it covers and
  * the access allowed there, ended by the one that covers everything; only
- * src/code_8010C920.c's func_8010CF54 reads it. It starts on a 16-byte
+ * src/code_8010C920.c's snMemTransfer reads it. It starts on a 16-byte
  * boundary behind the arc-tangent table's padding and ends eight zero bytes
  * short of code_8010E0D0's .data on the next one. Named after its .data
  * address.
@@ -34,7 +34,7 @@
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-MemRegion D_801E5840[9] = {
+MemRegion gSnMemMap[9] = {
     { 0x7FFFFFFF, 0 },
     { 0x803FFFFF, 3 },
     { 0x9FFFFFFF, 0 },

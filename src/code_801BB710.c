@@ -96,7 +96,7 @@ u8 gCheatCodeLen = 0;
 TextEntry *gCheatText = NULL;
 s32 gCheatTextTick = 1;
 /* The note each button of a code plays, indexed by cheatButtonDigit's 0..3
- * (src/code_8019A990.c's view).  unkAE goes to func_801793DC as a u8, which
+ * (src/code_8019A990.c's view).  unkAE goes to sfxPlay as a u8, which
  * is why the ROM reads only its low byte (lbu at +3). */
 CheatNote gCheatNotes[4] = {
     { 0x49, 0x80 }, { 0x6F, 0x80 }, { 0x6E, 0x80 }, { 0x6D, 0x80 },
@@ -181,7 +181,7 @@ extern BallKind gActBehFlags[];
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-void func_801C0B70(s32 arg0, s32 arg1);
+void sndStop(s32 arg0, s32 arg1);
 s32  cheatButtonDigit(void);
 s8   cheatMatch(void);
 void cheatThrow(u8 id, u8 show);
@@ -201,13 +201,13 @@ s32 cheatEnterUpdate(void) {
 
     if (gCheatNoteFrames != 0) {
         if (--gCheatNoteFrames == 0) {
-            func_801C0B70(gCheatNoteHandle, 0);
+            sndStop(gCheatNoteHandle, 0);
         }
     }
     if (gPads[gPadPort].pressed[10] || gPads[gPadPort].pressed[11] ||
         gPads[gPadPort].pressed[12] || gPads[gPadPort].pressed[13]) {
         gCheatCode[gCheatCodeLen++] = cheatButtonDigit();
-        gCheatNoteHandle = func_801793DC(gCheatNotes[gCheatCode[gCheatCodeLen - 1]].sfx, 100, 0x80,
+        gCheatNoteHandle = sfxPlay(gCheatNotes[gCheatCode[gCheatCodeLen - 1]].sfx, 100, 0x80,
                                    gCheatNotes[gCheatCode[gCheatCodeLen - 1]].pan);
         gCheatNoteFrames = 12;
         code = cheatMatch();
@@ -376,16 +376,16 @@ void cheatThrow(u8 id, u8 show) {
         break;
     case 10: /* FISH EYE */
         if (on) {
-            D_801EC7E0 = 0x78;
+            gViewFovTarget = 0x78;
         } else {
-            D_801EC7E0 = 0x2D;
+            gViewFovTarget = 0x2D;
         }
         break;
     case 11: /* CAMERA ROTATE R */
-        vec3RotateAxis(&D_801EC7B0, &D_801EC7B0, -0.7853982f, 2);
+        vec3RotateAxis(&gViewUpRest, &gViewUpRest, -0.7853982f, 2);
         break;
     case 12: /* CAMERA ROTATE L */
-        vec3RotateAxis(&D_801EC7B0, &D_801EC7B0, 0.7853982f, 2);
+        vec3RotateAxis(&gViewUpRest, &gViewUpRest, 0.7853982f, 2);
         break;
     case 13: /* MAD GARIBS */
         for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
@@ -470,9 +470,9 @@ void cheatThrow(u8 id, u8 show) {
                 cheatThrow(i, 0);
             }
         }
-        D_801EC7B0.x = 0.0f;
-        D_801EC7B0.z = 0.0f;
-        D_801EC7B0.y = 1.0f;
+        gViewUpRest.x = 0.0f;
+        gViewUpRest.z = 0.0f;
+        gViewUpRest.y = 1.0f;
         break;
     }
     screenFadeSet(0xFF, 0xFF, 0xFF, 0xFF, -0x1E);
@@ -491,7 +491,7 @@ void cheatThrow(u8 id, u8 show) {
             }
             gCheatText = textPrint(0x140, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, buf, 0);
         }
-        func_801793DC(0x8E, 0x64, 0x80, 0x80);
+        sfxPlay(0x8E, 0x64, 0x80, 0x80);
     }
 }
 
@@ -522,7 +522,7 @@ void cheatNameScroll(void) {
 void cheatCodeDraw(void) {
     s32 i = 0;
 
-    if (D_801EC7D2 != 0 || gGameState[0].level == 45) {
+    if (gWorldFrozen != 0 || gGameState[0].level == 45) {
         for (; i < 8; i++) {
             switch (gCheatCode[i]) {
             case 2:
@@ -547,7 +547,7 @@ void cheatCodeDraw(void) {
             return;
         }
     }
-    if (D_801EC7D2 != 0) {
+    if (gWorldFrozen != 0) {
         textSetFont(1);
         textPrint(0x70, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, gCheatCodeGlyphs, 0);
     }

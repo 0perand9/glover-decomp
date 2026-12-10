@@ -1309,30 +1309,30 @@ void texLoad(Texture *arg0) {
 
 
 void stopDrawing(s32 arg0) {
-    if (D_801EC7A5 == 1) {
+    if (gDrawRequest == 1) {
         debugPrint(sprintf(gDebugBuf, "Stop Drawing Requested from '%s'\n", arg0));
     }
-    D_801EC7A5 = 0;
+    gDrawRequest = 0;
     for (;;) {
-        if (D_801EC7A6 != 1) {
+        if (gDrawActive != 1) {
             break;
         }
     }
-    D_801EC7D8 = 1;
+    gDrawStopped = 1;
 }
 
 
 void startDrawing(s32 arg0) {
-    if (D_801EC7A5 == 0) {
+    if (gDrawRequest == 0) {
         debugPrint(sprintf(gDebugBuf, "Start Drawing Requested from '%s'\n", arg0));
     }
-    D_801EC7A5 = 1;
+    gDrawRequest = 1;
     for (;;) {
-        if (D_801EC7A6 != 0) {
+        if (gDrawActive != 0) {
             break;
         }
     }
-    D_801EC7D8 = 0;
+    gDrawStopped = 0;
     D_801EC7A7 = 0;
 }
 

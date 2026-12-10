@@ -566,3 +566,9 @@ notes/names/world.tsv: the world subsystem's functions and globals (level
 script loader `land*`, platforms `plat*`, garibs/pickups/power-ups, wind,
 spikes, puzzles, hints, vents, buzzers, shake, trails, weather), then its
 types and members, each row with its evidence.
+
+Phase 2, core + audio (notes/names/core.tsv from "Phase 2", notes/names/audio.tsv):
+the graphics state and frame tasks of code_80139D70 (gfx*, gView*, gRender*,
+gGfxTask*, the local `Task` -> `GfxTask` with the SDK's OSScTask member names),
+the scheduler record's members (`Sched`/`GameCtx`, OSSched's roles) and its
+globals; include/variables.h and include/functions.h follow the tables.

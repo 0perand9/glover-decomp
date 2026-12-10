@@ -33,7 +33,7 @@
  *    padding that object up to 0x80147000. check_boundaries.py: FILL, proof.
  *
  * 3. THE TAIL is the already-declared and already-derived head of
- *    code_8014A5C0 (run 23). This object ends FLUSH at it: func_8014A50C's
+ *    code_8014A5C0 (run 23). This object ends FLUSH at it: screenObjAdd's
  *    jr $ra is at 0x8014A5B8, its delay slot at 0x8014A5BC, and 0x8014A5C0
  *    is `addiu $sp,$sp,-0x30` with no fill between. Nothing new is claimed
  *    at that end.
@@ -53,8 +53,8 @@
  *   - every other use of an earlier function is an expansion of its body in
  *     place, each with its own pool entries: acosTable nine times
  *     (three each in quatTurnToward and quatTurnTowardLong, two in
- *     quatFromUp, one in func_8014A040), atanTable four times,
- *     acosTableLerp twice, and in func_8014A040 angleWrap,
+ *     quatFromUp, one in quatFromYawAndNormal), atanTable four times,
+ *     acosTableLerp twice, and in quatFromYawAndNormal angleWrap,
  *     vecXZCopy, vecXZNormalize, vecXZPerp and quatMul once
  *     and axisAngleToQuat twice: nine callees, twenty-two sites.
  *
@@ -145,7 +145,7 @@ extern void screenSprLink(ScreenSpr *node);
 s32 D_801ED3C0 = 0x1E6D3457;
 Vec3f D_801ED3C4 = { 0.0f, 0.0f, 0.0f };
 Quat D_801ED3D0 = { { 0.0f, 0.0f, 0.0f }, 1.0f };
-/* The +Y axis; func_8014A040 sets the angle. */
+/* The +Y axis; quatFromYawAndNormal sets the angle. */
 Quat D_801ED3E0 = { { 0.0f, 1.0f, 0.0f }, 0.0f };
 /* The random-number state. randInt steps it; randReset resets it
  * to this boot seed. */
@@ -153,27 +153,27 @@ u32 gRandSeed = 0x6151F;
 
 /* Data this object reads, defined elsewhere.
  *
- * D_801DDE20[0] / [1] -- the first two halfwords of the u16 table in .data
+ * gAtanTable[0] / [1] -- the first two halfwords of the u16 table in .data
  *   (.short 0x3D0A, 0x007D, then entries). Typed u16 because every read is
  *   `lhu` (an s16 would have compiled to `lh`). atanTable (still asm)
  *   indexes the same table at +4, i.e. entries start after these two header
  *   halfwords. Declared as the two separate symbols splat named because the
- *   ROM references each by its own %hi/%lo; a `u16 D_801DDE20[]` spelling
+ *   ROM references each by its own %hi/%lo; a `u16 gAtanTable[]` spelling
  *   with [0]/[1] also compiles to the identical 15 words (measured), so this
  *   is a naming choice, not a codegen one.
  *
- * D_80284DB4 / D_80284DB6 -- two u16 .bss cells written by atanTableInit
+ * gAtanScale / gAtanMax -- two u16 .bss cells written by atanTableInit
  *   (`sh`) and read by atanTable (`lhu`, then cvt.s.w), so u16. */
 /* The arc-tangent table, src/code_801DDE20.c: [0] its length, [1] its scale,
  * then the entries. */
-extern u16 D_801DDE20[];
-extern u16 D_80284DB4;
-extern u16 D_80284DB6;
+extern u16 gAtanTable[];
+extern u16 gAtanScale;
+extern u16 gAtanMax;
 
 /* The arc-cosine table in .data (src/code_801D41D0.c; 0xF56F =
  * pi*20000 at its head, ~pi/2*20000 at D_801D8FF0, its middle), u16 because
  * every read is lhu. */
-extern u16 D_801D41D0[];
+extern u16 gAcosTable[];
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
@@ -183,8 +183,8 @@ void snapToZero(f32 *p);
 void mtxStackLoad(MtxF *m);
 void mtxStackCopyTop(void);
 void vec3RotateAxisAngle(Vec3f *dst, Vec3f *src, Quat *q);
-void func_8014A460(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-void func_8014A50C(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void screenObjInit(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 
 /* Still-asm functions of this file that the C here calls. */
 void quatSlerp(Quat *from, Quat *to, f32 t, Quat *res);
@@ -239,7 +239,7 @@ void quatToAxisAngle(Quat *dst, Quat *src);
  *   CHOICE: `s32 n` and a u32 state. The callers do not decide it either.
  *   Four files pass it a float, and the ROM converts that float two ways:
  *     unsigned (compare against 2147483648.0 and a second trunc):
- *       code_80188F90.c  func_8018A050, nine calls
+ *       code_80188F90.c  ribbonDraw, nine calls
  *       code_80179810.c  three calls
  *     signed (a bare `trunc.w.s`):
  *       code_801B7B40.c  quakeUpdate, one call
@@ -351,14 +351,14 @@ void vecXZPerp(Vec3f *dst, Vec3f *src) {
 
 /* acosf by table: range-check x (printing "ACOS" through the debug path
  * when |x| > 1.000001), return 0 for exactly 1.0, otherwise the u16 entry of
- * the 20001-entry arc-cosine table D_801D41D0 at (s32)(x * 10000) + 10000,
+ * the 20001-entry arc-cosine table gAcosTable at (s32)(x * 10000) + 10000,
  * divided by 20000. (The table runs from 0xF56F = pi*20000 at x = -1 down
  * through 0x7AB9 ~ pi/2*20000 at the middle, D_801D8FF0 -- an acos table.)
  *
  * ROM, 83 words:
  *   80147114 l.d   (D_80106190 + 4) = 1.000001        cvt.d.s $f20 = (double)x,
  *                                                    x itself kept in $f22
- *   80147144 la    $s0,D_801D41D0                     table base, early, in a
+ *   80147144 la    $s0,gAcosTable                     table base, early, in a
  *                                                    callee-saved register
  *   80147140 c.lt.d 1.000001,x ; bc1f
  *   80147154 sprintf(gDebugBuf, D_80106184 "\n%f\n", (double)x in $a2/$a3)
@@ -373,7 +373,7 @@ void vecXZPerp(Vec3f *dst, Vec3f *src) {
  * - `t += (s32)(x * 10000.0f) + 10000; return *t / 20000.0f;` -- the same
  *   advanced-pointer law as atanTable (the +0x4E20 is added to the
  *   scaled index before the base, and the lhu has offset 0); `u16 *t =
- *   D_801D41D0` is assigned at the top, which is what loads the base into
+ *   gAcosTable` is assigned at the top, which is what loads the base into
  *   $s0 before the first test.
  * - the three range constants are DOUBLES compared against (double)x
  *   (cvt.d.s once into $f20/$f21, reused by all three tests and passed to
@@ -387,12 +387,12 @@ void vecXZPerp(Vec3f *dst, Vec3f *src) {
  *   same, so they are plain literals here.
  * - the ROM has this body at its own address (other objects call it) and
  *   nine more times inside quatTurnToward, quatTurnTowardLong, quatFromUp and
- *   func_8014A040, each copy with its own five pool entries and all ten
+ *   quatFromYawAndNormal, each copy with its own five pool entries and all ten
  *   sharing the two strings: the compiler's own expansions of calls (OPT LEVEL note at the
  *   top; quatTurnToward has the sharpest evidence).
  * Scored 83/83 FULL MATCH. */
 f32 acosTable(f32 x) {
-    u16 *t = D_801D41D0;
+    u16 *t = gAcosTable;
 
     if (x > 1.000001) {
         debugPrint(sprintf(gDebugBuf, "\n%f\n", x));
@@ -430,14 +430,14 @@ f32 acosTable(f32 x) {
  * - `a = *t; a /= 20000.0f;` in two statements puts the converted u16
  *   straight into a's register (72 -> 78 words right when it was found).
  * - THE SECOND LOOKUP RE-SEATS t AND READS THROUGH IT, the first lookup's
- *   own three statements over again: `t = D_801D41D0; t += i + 10000;
+ *   own three statements over again: `t = gAcosTable; t += i + 10000;
  *   b = *t; b /= 20000.0f;`. The address still folds to the ROM's
  *   symbol-plus-index form, but the two FP temporaries of the last
  *   statement then get the ROM's registers (the table value in $f0, 1 - g
- *   in $f2). Indexed, `b = D_801D41D0[i + 10000] / 20000.0f`, they come
+ *   in $f2). Indexed, `b = gAcosTable[i + 10000] / 20000.0f`, they come
  *   out exchanged and 20000.0f moves to $f6: 78/87, the residual this
  *   function was parked on (as 85/87 in another arrangement) for a long
- *   time. `t = D_801D41D0 + i + 10000;` and `t = &D_801D41D0[i + 10000];`
+ *   time. `t = gAcosTable + i + 10000;` and `t = &gAcosTable[i + 10000];`
  *   are 78 as well; `b = *t / 20000.0f;` behind the re-seating is 87.
  * - THE FRACTION IS ITS OWN VARIABLE g, not `f -= i`. Here the two spellings
  *   are the same 87 words (f and g land in $f12 both). They are told apart
@@ -449,7 +449,7 @@ f32 acosTable(f32 x) {
  *   multiplies in place.
  * Scored 87/87 FULL MATCH. */
 f32 acosTableLerp(f32 x) {
-    u16 *t = D_801D41D0;
+    u16 *t = gAcosTable;
     s32 i;
     f32 f;
     f32 a;
@@ -473,7 +473,7 @@ f32 acosTableLerp(f32 x) {
         if (i == 10000) {
             a *= 1.0f - g;
         } else {
-            t = D_801D41D0;
+            t = gAcosTable;
             t += i + 10000;
             b = *t;
             b /= 20000.0f;
@@ -484,26 +484,26 @@ f32 acosTableLerp(f32 x) {
 }
 
 /* Initialise the two u16 cells atanTable consumes from the header of
- * the u16 table at D_801DDE20: D_80284DB4 = header[1] (0x7D in the ROM
- * data) and D_80284DB6 = header[0] / header[1] (0x3D0A / 0x7D = 125 in the
+ * the u16 table at gAtanTable: gAtanScale = header[1] (0x7D in the ROM
+ * data) and gAtanMax = header[0] / header[1] (0x3D0A / 0x7D = 125 in the
  * shipped data; what the quotient means is not yet established).
- * atanTable then clamps its float argument against D_80284DB6, scales
- * it by D_80284DB4 and indexes the table body at +4.
+ * atanTable then clamps its float argument against gAtanMax, scales
+ * it by gAtanScale and indexes the table body at +4.
  *
  * ROM, 15 words:
  *   801473BC lui  $v1,%hi(D_801DDE22)
  *   801473C0 lhu  $v1,%lo(D_801DDE22)($v1)   divisor, loaded first
- *   801473C4 lui  $v0,%hi(D_801DDE20)
- *   801473C8 lhu  $v0,%lo(D_801DDE20)($v0)   dividend
+ *   801473C4 lui  $v0,%hi(gAtanTable)
+ *   801473C8 lhu  $v0,%lo(gAtanTable)($v0)   dividend
  *   801473CC divu $zero,$v0,$v1
  *   801473D0 bnez $v1,.L801473DC             } gcc's divide-by-zero trap,
  *   801473D4 nop                             } emitted by cc1 itself for
  *   801473D8 break 7                         } every integer `/`
  *   801473DC mflo $v0
- *   801473E0 lui  $at,%hi(D_80284DB4)
- *   801473E4 sh   $v1,%lo(D_80284DB4)($at)   D_80284DB4 = divisor
- *   801473E8 lui  $at,%hi(D_80284DB6)
- *   801473EC sh   $v0,%lo(D_80284DB6)($at)   D_80284DB6 = quotient
+ *   801473E0 lui  $at,%hi(gAtanScale)
+ *   801473E4 sh   $v1,%lo(gAtanScale)($at)   gAtanScale = divisor
+ *   801473E8 lui  $at,%hi(gAtanMax)
+ *   801473EC sh   $v0,%lo(gAtanMax)($at)   gAtanMax = quotient
  *   801473F0 jr   $ra
  *   801473F4 nop
  *
@@ -511,7 +511,7 @@ f32 acosTableLerp(f32 x) {
  * - `divu`, not `div`: both operands are u16 (lhu), and cc1 knows two
  *   zero-extended halfwords promoted to int are non-negative, so it uses
  *   the unsigned divide. No cast is needed or wanted.
- * - STATEMENT ORDER IS PINNED: the D_80284DB4 store must come first. With
+ * - STATEMENT ORDER IS PINNED: the gAtanScale store must come first. With
  *   the quotient assignment first, the order of the two `sh` (and the
  *   loads) changes -- measured 11/15. Writing DB4 = DE22 first also makes
  *   DE22 the first value loaded, which is why the divisor's lhu precedes
@@ -521,22 +521,22 @@ f32 acosTableLerp(f32 x) {
  *   (not volatile) are CSE'd across the two statements at -O2.
  * Scored 15/15 FULL MATCH. */
 void atanTableInit(void) {
-    D_80284DB4 = D_801DDE20[1];
-    D_80284DB6 = D_801DDE20[0] / D_801DDE20[1];
+    gAtanScale = gAtanTable[1];
+    gAtanMax = gAtanTable[0] / gAtanTable[1];
 }
 
-/* Table lookup: clamp x to D_80284DB6, scale it by D_80284DB4, and return
- * the u16 entry at that index of the table body (header at D_801DDE20 is
+/* Table lookup: clamp x to gAtanMax, scale it by gAtanScale, and return
+ * the u16 entry at that index of the table body (header at gAtanTable is
  * two halfwords, entries start at +4) divided by 40000.0f. atanTableInit
  * above sets the two cells from the table's header.
  *
  * ROM, 26 words:
- *   801473F8 lhu   D_80284DB6 / mtc1 / cvt.s.w   (f32)limit
+ *   801473F8 lhu   gAtanMax / mtc1 / cvt.s.w   (f32)limit
  *   80147408 c.lt.s $f0,$f12                     limit < x ?
- *   8014740C lui/addiu $a0,&D_801DDE20           table base, hoisted above
+ *   8014740C lui/addiu $a0,&gAtanTable           table base, hoisted above
  *                                                the clamp into its own reg
  *   80147414 bc1tl  -> mov.s $f12,$f0            x = limit  (likely slot)
- *   8014741C lhu   D_80284DB4 / mtc1 / cvt.s.w
+ *   8014741C lhu   gAtanScale / mtc1 / cvt.s.w
  *   8014742C mul.s / trunc.w.s / mfc1            (s32)(x * scale)
  *   80147438 sll   $v0,$v0,1                     *2
  *   8014743C addiu $v0,$v0,4                     +4  (the header skip)
@@ -547,40 +547,40 @@ void atanTableInit(void) {
  *   80147458 jr ; div.s $f0,$f0,$f2              in the delay slot
  *
  * WHY THIS SOURCE:
- * - `t += (s32)(x * D_80284DB4) + 2; return *t / ...;` -- the pointer is
+ * - `t += (s32)(x * gAtanScale) + 2; return *t / ...;` -- the pointer is
  *   ADVANCED and then dereferenced at offset 0. That is the only spelling
  *   measured that keeps the +4 in the index arithmetic (addiu before the
  *   addu) instead of folding it into the lhu's displacement:
- *     (&D_801DDE20)[(s32)(...) + 2]           5/26 (no early base, lhu 4(at))
- *     (&D_801DDE20)[2 + (s32)(...)]           5/26
+ *     (&gAtanTable)[(s32)(...) + 2]           5/26 (no early base, lhu 4(at))
+ *     (&gAtanTable)[2 + (s32)(...)]           5/26
  *     t[(s32)(...) + 2], t a local base       17/26 (lhu 4($v0))
  *     (t + 2)[(s32)(...)] / u8* byte forms    17/26
  *     i = (s32)(...) + 2; return t[i];        22/26
  *     t += (s32)(...) + 2; return *t;         26/26
- * - `u16 *t = &D_801DDE20;` is assigned BEFORE the clamp: that is what puts
+ * - `u16 *t = &gAtanTable;` is assigned BEFORE the clamp: that is what puts
  *   the lui/addiu of the base at 8014740C, inside the compare's shadow.
- * - The table is addressed through D_801DDE20 (the repo's existing extern,
+ * - The table is addressed through gAtanTable (the repo's existing extern,
  *   the header's first halfword) because the ROM's relocation is
- *   %hi/%lo(D_801DDE20) -- there is no separate symbol at +4.
+ *   %hi/%lo(gAtanTable) -- there is no separate symbol at +4.
  * - 40000.0f is the pool entry at 0x801061D8.
  * - The clamp is `if (x > limit) x = limit;` -- c.lt.s limit,x + bc1tl
  *   into the mov. limit is a u16 promoted to int then to float (lhu,
  *   cvt.s.w), so no cast is written.
  * Scored 26/26 FULL MATCH. */
 f32 atanTable(f32 x) {
-    u16 *t = D_801DDE20;
+    u16 *t = gAtanTable;
 
-    if (x > D_80284DB6) {
-        x = D_80284DB6;
+    if (x > gAtanMax) {
+        x = gAtanMax;
     }
-    t += (s32)(x * D_80284DB4) + 2;
+    t += (s32)(x * gAtanScale) + 2;
     return *t / 40000.0f;
 }
 
 /* atan2f by table: the angle of (x, y) in (-pi, pi], 0 for the origin.
  * Each quadrant reduces to a ratio in [0, inf) and looks it up exactly as
- * atanTable above does -- clamp to D_80284DB6, scale by D_80284DB4,
- * index the u16 table body at D_801DDE20 + 4, divide by 40000.0f -- then
+ * atanTable above does -- clamp to gAtanMax, scale by gAtanScale,
+ * index the u16 table body at gAtanTable + 4, divide by 40000.0f -- then
  * offsets the result by +-pi/2 (doubles) or negates it. The axes return
  * constants. Callers pass (y, x) in that order, e.g. atan2Table(d.x, d.z)
  * for a heading.
@@ -1580,7 +1580,7 @@ void snapToZero(f32 *p) {
  *   with literals: all three uses sit on one cse path and share one li.d.
  *   As a conditional expression the first step ends in a join cse does not
  *   carry the constant across, and the second li.d appears.
- * - func_8014A040 has an expansion of this function, and there the
+ * - quatFromYawAndNormal has an expansion of this function, and there the
  *   argument, the wrapped value and the result are three registers
  *   ($f4, $f2, $f4 again: `mov.s $f2,$f4` in the bc1fl slot, `mov.s
  *   $f4,$f2` ahead of the `< 0` test). Assigning the first step to a
@@ -1995,7 +1995,7 @@ void quatFromUp(Quat *q, Vec3f *dir) {
  *   vecXZCopy copies x and z only and vecXZPerp reads x and z
  *   only, so nothing reads the store.
  * Scored 264/264 FULL MATCH. */
-void func_8014A040(Actor *a, Quat *out, Vec3f *n) {
+void quatFromYawAndNormal(Actor *a, Quat *out, Vec3f *n) {
     Quat ax;
     Quat r;
     Vec3f v;
@@ -2052,7 +2052,7 @@ void func_8014A040(Actor *a, Quat *out, Vec3f *n) {
  * - x and y are ints converted on store (cvt.s.w) into the f32 unk0C/unk10.
  * - arg5 is the sprite's attr (ScreenSpr.unk28, the SDK Sprite, +0x14: sh 0x3C).
  * Scored 43/43 FULL MATCH. */
-void func_8014A460(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) {
+void screenObjInit(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) {
     texFind(&o->pic, crcString(name), 0);
     o->frames = 0;
     o->scaleY = 0x400;
@@ -2065,20 +2065,20 @@ void func_8014A460(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) 
     o->sprite.attr = arg5;
 }
 
-/* func_8014A460 followed by screenSprLink(o), which links the object into
+/* screenObjInit followed by screenSprLink(o), which links the object into
  * code_8014A5C0's depth-sorted list.
  *
- * ROM, 45 words: identical to func_8014A460 through 8014A584, then
+ * ROM, 45 words: identical to screenObjInit through 8014A584, then
  *   8014A588 $a0 = o (set up before the last two stores, which go through
  *            $a0: sb 0xFF,0x23($a0) and, in the jal's slot, sh $s4,0x3C($a0))
  *   8014A594 jal screenSprLink
  *
- * WHY THIS SOURCE: func_8014A460's body (same pinned store order, same
+ * WHY THIS SOURCE: screenObjInit's body (same pinned store order, same
  * s32 parameters) plus the call. screenSprLink is __inline in
  * code_8014A5C0.c, but that file still emits its out-of-line copy, which
  * is what this jal reaches; here it is a plain extern call. Scored 45/45
  * FULL MATCH. */
-void func_8014A50C(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) {
+void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5) {
     texFind(&o->pic, crcString(name), 0);
     o->frames = 0;
     o->scaleY = 0x400;

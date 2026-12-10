@@ -116,6 +116,27 @@ def rename_members(path, name, mapping):
                         n += 1
                     lines[line - 1] = text
                     continue
+        # A macro on the line makes the sequences differ (it writes accesses
+        # of its own, or copies an argument): place each access by its whole
+        # expression as written (inventory.access_sig), which tells chains
+        # (`a->unk34->unk34`) apart and finds a macro argument's access in
+        # the source text however often the macro repeats it.
+        sigs = getattr(tu, "sigs", {})
+        blanked = P.blank_comments(text)
+        spans = set()
+        for c, m in refs:
+            s = sigs.get((path, line, c))
+            hits = [mo.start(1) for mo in re.finditer(s, blanked)] if s else []
+            if not hits:
+                spans = None
+                break
+            spans.update((h, m) for h in hits)
+        if spans:
+            for s, m in sorted(spans, reverse=True):
+                text = text[:s] + mapping[m] + text[s + len(m):]
+                n += 1
+            lines[line - 1] = text
+            continue
         # the sequences differ (a macro on the line writes member accesses
         # of its own): accept only if every access to a member of that
         # name on the line is ours
