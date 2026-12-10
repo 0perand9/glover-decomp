@@ -1042,7 +1042,7 @@ void playerSetState(s32 state) {
     if (gPlayer.stateLock != 0 && gGameState[0].cameoActive != 0) {
         return;
     }
-    if (state == 0x1C && func_8015C4C8() != 0) {
+    if (state == PLAYER_STATE_HURT && func_8015C4C8() != 0) {
         func_801B13CC();
     }
     gPlayerActor.stats->prevState = gPlayerActor.stats->state;
@@ -1052,7 +1052,7 @@ void playerSetState(s32 state) {
     gPlayer.unk0C = 0;
     gPlayer.probe.flags &= ~0x10;
     actorUpdateRadius(&gPlayerActor);
-    if (state != 0x19 && state != 0x1A) {
+    if (state != PLAYER_STATE_LEDGE_GRAB && state != PLAYER_STATE_LEDGE_CLIMB) {
         gPlayer.unk4D0 = NULL;
     }
     switch (state) {
