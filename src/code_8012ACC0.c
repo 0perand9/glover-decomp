@@ -33,7 +33,7 @@
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-extern struct ObjB D_801F92F8;
+extern struct ScreenSpr D_801F92F8;
 /* Two text tables: a line per language at 0x801EAB30, and a three-line
  * message at 0x801EAB3C (D_801EAB48, src/code_8011C7F0.c, follows it). */
 extern char *D_801EAB30[];
@@ -78,11 +78,11 @@ CameoList gCameos;
 f32 sinf(f32 x);
 f32 cosf(f32 x);
 f32 sqrtf(f32 x);
-f32 func_8015B524(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol *col);
+f32 findFloor(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol *col);
 
 void func_8018C700(s16 arg0, s32 arg1);
-void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
-void func_8014A50C(struct ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
+void func_8014A50C(struct ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 
 void cameoUpdate(Seq *seq);
@@ -114,8 +114,8 @@ void cameoStart(s32 arg0) {
     if (gGameState[0].level == 0 && (gGameState[0].prevLevel == 8 || gGameState[0].prevLevel == 9)) {
         return;
     }
-    if (D_801EC740 == 0) {
-        func_801364D0();
+    if (gControlMode == 0) {
+        lookViewExit();
     }
     seq = gCameos.head.next;
     for (i = 0; i < arg0; i++) {
@@ -183,15 +183,15 @@ void cameoUpdate(Seq *seq) {
         seq->frame = 0;
     } else {
         seq->frame++;
-        func_80173CE8(2);
+        playerLockInput(2);
     }
 }
 
 /* Runs one armed step of a sequence (a cutscene script), by its opcode:
- *   0  play an animation on an actor (0 is D_802902D8, n the enemy n - 1);
+ *   0  play an animation on an actor (0 is gPlayerActor, n the enemy n - 1);
  *   1  point the camera at an actor, or (-1) at the step's own position;
  *   2  move something towards the step's position at unk18 a frame: an
- *      enemy, D_802902D8 (0), the eye (-1), the camera's target (-2), or
+ *      enemy, gPlayerActor (0), the eye (-1), the camera's target (-2), or
  *      one of the set pieces -4..-7;
  *   3  turn an actor, or (-1) push the eye along its own heading;
  *   4  put something at one of an actor's collision spheres and tie it to
@@ -210,7 +210,7 @@ void cameoUpdate(Seq *seq) {
  *    to the scaled index, index first (addu $v0,$v0,$a0 at 0x8012BB3C);
  *    assigned as a member, `*pos = ...->unk58[n].unk00`, the base comes
  *    first and the sum lands in the base's register (783/792).
- *    func_8016A058 (code_80165340.c) has the same access, written the same
+ *    playerStateUpdate (code_80165340.c) has the same access, written the same
  *    way.
  *  - the tail's `== 4` arm is empty in the ROM too: 0x8012BC18 compares the
  *    opcode with 4 and leaves, and only then with 5.
@@ -236,89 +236,89 @@ void cameoRunInst(Seq *seq, CameoInst *step) {
         break;
     case 0:
         if (step->target == 0) {
-            actor = &D_802902D8;
-            D_8028FBD8.unk00 = 2;
+            actor = &gPlayerActor;
+            gPlayer.stateLock = 2;
         } else {
-            actor = &D_802996E8[step->target - 1].actor;
+            actor = &gNmes[step->target - 1].actor;
         }
         if (step->frame == 1) {
-            actor->unkDC->unk08 = 0;
-            func_80133998(actor, step->arg.s.unk00, step->arg.s.unk02, 0, step->speed);
+            actor->anim->loop = 0;
+            animPlay(actor, step->arg.s.unk00, step->arg.s.unk02, 0, step->speed);
             if (step->length == 0) {
                 step->done = 1;
             }
         } else if (step->length == -1) {
-            if (actor->unkDC->unk04 != 0) {
+            if (actor->anim->ended != 0) {
                 step->done = 1;
             }
         }
         break;
     case 1:
-        D_8028F9C8.unk1B4 = 0;
+        gCamera.unk1B4 = 0;
         switch (step->target) {
         case -1:
-            gCameoSavedCamFollow = D_8028F9C8.unk100;
-            gCameoSavedCamFollowVel = D_8028F9C8.unk108;
-            D_8028F9C8.unk100 = &step->arg.v;
-            D_8028F9C8.unk108 = &D_801ED3C4;
+            gCameoSavedCamFollow = gCamera.follow;
+            gCameoSavedCamFollowVel = gCamera.lead;
+            gCamera.follow = &step->arg.v;
+            gCamera.lead = &D_801ED3C4;
             break;
         case 0:
-            D_8028F9C8.unk100 = &D_802902D8.unk34;
-            D_8028F9C8.unk108 = &D_802902D8.unk58;
+            gCamera.follow = &gPlayerActor.pos;
+            gCamera.lead = &gPlayerActor.vel;
             break;
         default:
-            D_8028F9C8.unk100 = &D_802996E8[step->target - 1].actor.unk34;
-            D_8028F9C8.unk108 = &D_802996E8[step->target - 1].actor.unk58;
+            gCamera.follow = &gNmes[step->target - 1].actor.pos;
+            gCamera.lead = &gNmes[step->target - 1].actor.vel;
             if (step->arg.f != 0.0f) {
-                D_8028F9C8.unk004.unk34 = *D_8028F9C8.unk100;
+                gCamera.lookAt.pos = *gCamera.follow;
             }
             break;
         }
         break;
     case 3:
         if (step->target == -1) {
-            d.x = sinf(D_8028F8E0.unk78.y - 1.570796327) * step->arg.f;
+            d.x = sinf(gCamEye.rot.y - 1.570796327) * step->arg.f;
             d.y = 0.0f;
-            d.z = cosf(D_8028F8E0.unk78.y - 1.570796327) * step->arg.f;
-            D_8028F8E0.unk58.x += d.x;
-            D_8028F8E0.unk58.y += d.y;
-            D_8028F8E0.unk58.z += d.z;
+            d.z = cosf(gCamEye.rot.y - 1.570796327) * step->arg.f;
+            gCamEye.vel.x += d.x;
+            gCamEye.vel.y += d.y;
+            gCamEye.vel.z += d.z;
         } else {
             if (step->target == 0) {
-                actor = &D_802902D8;
+                actor = &gPlayerActor;
             } else {
-                actor = &D_802996E8[step->target - 1].actor;
+                actor = &gNmes[step->target - 1].actor;
             }
             if (step->arg.f >= 0.0f) {
-                actor->unk84.y = step->arg.f;
+                actor->targetRot.y = step->arg.f;
             } else {
-                actor->unk84.x = -step->arg.f;
+                actor->targetRot.x = -step->arg.f;
             }
             if (step->length == -1) {
-                if (actor->unk78.y == actor->unk84.y) {
+                if (actor->rot.y == actor->targetRot.y) {
                     step->done = 1;
                 }
             }
         }
         break;
     case 5:
-        D_802996E8[step->target - 1].ai.unk198 |= 0x100;
+        gNmes[step->target - 1].ai.flags |= 0x100;
         break;
     case 2:
         switch (step->target) {
         case -7:
-            pos = &D_802996E8[1].actor.unk34;
-            func_801B66D4(0xF, &step->arg.v, &D_801ED3C4, 0, 0);
-            func_801B7764(&step->arg.v, 5, 0x13);
+            pos = &gNmes[1].actor.pos;
+            pclSpawn(0xF, &step->arg.v, &D_801ED3C4, 0, 0);
+            pclBurst(&step->arg.v, 5, 0x13);
             for (i = 0; i < 10; i++) {
                 d.x = randInt(11) - 5;
                 d.z = randInt(11) - 5;
                 d.y = randInt(6) + 3;
-                p = func_801B66D4(0x10, &step->arg.v, &d, 0, 0);
+                p = pclSpawn(0x10, &step->arg.v, &d, 0, 0);
                 if (p != NULL) {
-                    p->act.unk24 = 5;
-                    p->act.unkD0->unk18 = 0.6f;
-                    p->act.unk70 = 0.6f;
+                    p->act.timer = 5;
+                    p->act.beh->damping = 0.6f;
+                    p->act.damping = 0.6f;
                 }
             }
             break;
@@ -327,37 +327,37 @@ void cameoRunInst(Seq *seq, CameoInst *step) {
             gGameState[0].exitObj = NULL;
             return;
         case -5:
-            D_802996E8[(s32)step->arg.f - 1].actor.unk28 &= ~0x11;
-            D_8028FBD8.unk3C0.unk2C = &D_802996E8[(s32)step->arg.f - 1].actor;
-            D_802996E8[(s32)step->arg.f - 1].actor.unkDC->unk4C = 184.0f;
-            D_802996E8[(s32)step->arg.f - 1].actor.unkDC->unk0C = 0.0f;
-            D_802996E8[(s32)step->arg.f - 1].actor.unkDC->unk02 = 5;
-            pos = &D_8028FBD8.unk3C0.unk34;
+            gNmes[(s32)step->arg.f - 1].actor.flags &= ~0x11;
+            gPlayer.unk3C0.owner = &gNmes[(s32)step->arg.f - 1].actor;
+            gNmes[(s32)step->arg.f - 1].actor.anim->frame = 184.0f;
+            gNmes[(s32)step->arg.f - 1].actor.anim->speed = 0.0f;
+            gNmes[(s32)step->arg.f - 1].actor.anim->seg = 5;
+            pos = &gPlayer.unk3C0.pos;
             break;
         case -4:
-            D_802996E8[(s32)step->arg.f - 1].actor.unk28 |= 0x11;
-            D_8028FBD8.unk3C0.unk2C = &D_802902D8;
-            pos = &D_8028FBD8.unk3C0.unk34;
-            func_801B7764(pos, 5, 0x13);
+            gNmes[(s32)step->arg.f - 1].actor.flags |= 0x11;
+            gPlayer.unk3C0.owner = &gPlayerActor;
+            pos = &gPlayer.unk3C0.pos;
+            pclBurst(pos, 5, 0x13);
             break;
         case -2:
-            D_8028F9C8.unk1B4 = 0;
+            gCamera.unk1B4 = 0;
             if (step->frame == 1) {
-                gCameoCamPos = *D_8028F9C8.unk100;
-                D_8028F9C8.unk108 = &D_801ED3C4;
-                D_8028F9C8.unk100 = &gCameoCamPos;
+                gCameoCamPos = *gCamera.follow;
+                gCamera.lead = &D_801ED3C4;
+                gCamera.follow = &gCameoCamPos;
             }
             pos = &gCameoCamPos;
             break;
         case -1:
-            pos = &D_8028F8E0.unk34;
-            D_8028F9C8.unk1A4 = 2;
+            pos = &gCamEye.pos;
+            gCamera.unk1A4 = 2;
             break;
         case 0:
-            pos = &D_802902D8.unk34;
+            pos = &gPlayerActor.pos;
             break;
         default:
-            pos = &D_802996E8[step->target - 1].actor.unk34;
+            pos = &gNmes[step->target - 1].actor.pos;
             break;
         }
         if (ABS(step->arg.v.x - 0.1) > 0.05) {
@@ -378,74 +378,74 @@ void cameoRunInst(Seq *seq, CameoInst *step) {
             if (step->length == -1) {
                 step->done = 1;
                 if (step->target == -1) {
-                    D_8028F9C8.unk1A4 = 1;
+                    gCamera.unk1A4 = 1;
                 }
             }
         } else {
             vec3AccScaled(pos, &d, step->speed / dist);
         }
         if (step->target == -2) {
-            vecXZCopy(&D_8028F9C8.unk004.unk34, &gCameoCamPos);
-            D_8028F9C8.unk004.unk34.y = D_8028F9C8.unk0EC = D_8028F9C8.unk100->y + D_8028F9C8.unk0E8;
+            vecXZCopy(&gCamera.lookAt.pos, &gCameoCamPos);
+            gCamera.lookAt.pos.y = gCamera.unk0EC = gCamera.follow->y + gCamera.unk0E8;
             if (gGameState[0].level == 0x28) {
-                D_8028F9C8.unk004.unk34 = gCameoCamPos;
+                gCamera.lookAt.pos = gCameoCamPos;
             }
         }
-        func_80165230();
+        camFaceLookAt();
         if (step->target > 0) {
-            actor = &D_802996E8[step->target - 1].actor;
-            if (actor->unk28 & 0x100) {
-                actor->unkCC->unk00 = func_8015B524(&actor->unk34, &actor->unkCC->unk04, &plat, actor->unkD8);
+            actor = &gNmes[step->target - 1].actor;
+            if (actor->flags & 0x100) {
+                actor->shadow->groundDist = findFloor(&actor->pos, &actor->shadow->ground, &plat, actor->col);
             }
         }
         break;
     case 4:
         if (step->arg.s.unk00 == 0) {
-            actor = &D_802902D8;
+            actor = &gPlayerActor;
         } else {
-            actor = &D_802996E8[step->arg.s.unk00 - 1].actor;
+            actor = &gNmes[step->arg.s.unk00 - 1].actor;
         }
         switch (step->target) {
         case -2:
             if (step->frame == 1) {
-                gCameoCamPos = *D_8028F9C8.unk100;
-                D_8028F9C8.unk108 = &D_801ED3C4;
-                D_8028F9C8.unk100 = &gCameoCamPos;
+                gCameoCamPos = *gCamera.follow;
+                gCamera.lead = &D_801ED3C4;
+                gCamera.follow = &gCameoCamPos;
             }
             pos = &gCameoCamPos;
             break;
         case -1:
-            pos = &D_8028F8E0.unk34;
-            D_8028F9C8.unk1A4 = 2;
+            pos = &gCamEye.pos;
+            gCamera.unk1A4 = 2;
             break;
         case 0:
-            pos = &D_802902D8.unk34;
-            D_802902D8.unk2C = actor;
-            D_8028FBD8.unk502 = 0;
+            pos = &gPlayerActor.pos;
+            gPlayerActor.owner = actor;
+            gPlayer.unk502 = 0;
             break;
         default:
-            pos = &D_802996E8[step->target - 1].actor.unk34;
-            D_802996E8[step->target - 1].actor.unk2C = actor;
+            pos = &gNmes[step->target - 1].actor.pos;
+            gNmes[step->target - 1].actor.owner = actor;
             break;
         }
-        VCOPY(pos, &actor->unkD8->unk058[step->arg.s.unk02].unk00);
+        VCOPY(pos, &actor->col->spheres[step->arg.s.unk02].unk00);
         break;
     }
     if (step->frame == step->length || (step->length < -1 && seq->insts[-step->length]->done != 0)) {
         step->done = 1;
         if (step->op == 1) {
             if (step->target == -1) {
-                D_8028F9C8.unk100 = gCameoSavedCamFollow;
-                D_8028F9C8.unk108 = gCameoSavedCamFollowVel;
+                gCamera.follow = gCameoSavedCamFollow;
+                gCamera.lead = gCameoSavedCamFollowVel;
             }
-            D_8028F9C8.unk1B4 = 1;
+            gCamera.unk1B4 = 1;
         } else if (step->op == 2 && step->target == -1) {
-            D_8028F9C8.unk1A4 = 1;
+            gCamera.unk1A4 = 1;
         } else if (step->op == 2 && step->target == -2) {
-            D_8028F9C8.unk1B4 = 1;
+            gCamera.unk1B4 = 1;
         } else if (step->op == 4) {
         } else if (step->op == 5) {
-            D_802996E8[step->target - 1].ai.unk198 &= ~0x100;
+            gNmes[step->target - 1].ai.flags &= ~0x100;
         }
     }
     if (step->length != 0) {
@@ -463,41 +463,41 @@ s32 setPresent(void) {
     textSetFont(0);
     gGameState[0].exitFlags = 0;
     D_80201004 = 0;
-    D_802004E0 = 0;
+    gModeFrames = 0;
     initLevelSystems();
     gSaveSlotIndex = 6;
     gameInitNew();
     D_801EC7F0 = 2;
     stNewLevel(0x2B);
     func_80177A14(0x3B);
-    func_8014D548();
-    D_801EC748 = 1;
-    D_8028F9C8.unk1B4 = 0;
+    screenFadeIn();
+    gPauseBlocked = 1;
+    gCamera.unk1B4 = 0;
     return 1;
 }
 
 void presentUpdate(void) {
-    D_8028F9C8.unk1B4 = 0;
-    if (D_802902D8.unkD4 != NULL) {
-        if (D_802902D8.unkD4->unk04 == 0x13 && D_8028FBD8.unk12 == 8) {
+    gCamera.unk1B4 = 0;
+    if (gPlayerActor.stats != NULL) {
+        if (gPlayerActor.stats->state == 0x13 && gPlayer.stateFrames == 8) {
             D_801EFCFC = 0;
-            D_8029F978.unk34.x = D_802902D8.unk34.x;
-            D_8029F978.unk34.y = D_802902D8.unk34.y - 0.5;
-            D_8029F978.unk34.z = D_802902D8.unk34.z;
-            D_8029F978.unk28 |= 0x19;
-            func_80167604(0x14);
-            func_801B7764(&D_802902D8.unk34, 6, 0x13);
-            func_801B7764(&D_8029F978.unk34, 8, 0x15);
-        } else if (D_802902D8.unkD4->unk04 == 0x14 && D_8028FBD8.unk12 == 10) {
+            gBall.pos.x = gPlayerActor.pos.x;
+            gBall.pos.y = gPlayerActor.pos.y - 0.5;
+            gBall.pos.z = gPlayerActor.pos.z;
+            gBall.flags |= 0x19;
+            playerSetState(0x14);
+            pclBurst(&gPlayerActor.pos, 6, 0x13);
+            pclBurst(&gBall.pos, 8, 0x15);
+        } else if (gPlayerActor.stats->state == 0x14 && gPlayer.stateFrames == 10) {
             func_8018C700(-1, -1);
-            D_8029F978.unkD8->unk058[0].unk1C = 15.0f;
+            gBall.col->spheres[0].unk1C = 15.0f;
         }
     }
-    if (D_802004E0 == 199) {
-        vecXZCopy(&D_802902D8.unk34, &D_8028F8E0.unk34);
-    } else if (D_802004E0 == 100) {
+    if (gModeFrames == 199) {
+        vecXZCopy(&gPlayerActor.pos, &gCamEye.pos);
+    } else if (gModeFrames == 100) {
         func_8018C700(7, -1);
-        D_8029F978.unkD8->unk058[0].unk1C = 15.0f;
+        gBall.col->spheres[0].unk1C = 15.0f;
     }
 }
 
@@ -506,14 +506,14 @@ void setFlythru(void) {
     textSetFont(0);
     gGameState[0].exitFlags = 0;
     D_80201004 = 0;
-    D_802004E0 = 0;
+    gModeFrames = 0;
     initLevelSystems();
     D_801EE8E4.x *= 2.0f;
     D_801EE8E4.z *= 2.0f;
     gSaveSlotIndex = 6;
     stNewLevel(0x2C);
     func_8014A50C(&D_801F92F8, "glover.bmp", 0xA5, 0x28, 2, 0);
-    if (D_801EC749 == 1) {
+    if (gPad0Present == 1) {
         D_801ED62C = textPrint(0xA0, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, D_801EAB30[gGameState[0].language], 1);
     } else {
         D_801ED62C = textPrint(0xA0, 0x96, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, D_801EAB3C[0], 1);
@@ -522,20 +522,20 @@ void setFlythru(void) {
             D_801ED634 = textPrint(0xA0, 0xD2, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, D_801EAB3C[2], 1);
         }
     }
-    func_8014D548();
-    D_801EC748 = 1;
+    screenFadeIn();
+    gPauseBlocked = 1;
 }
 
 void flythruUpdate(void) {
-    D_8028F9C8.unk100 = &D_802996E8[0].actor.unk34;
-    if (D_802996E8[0].actor.unkCC->unk00 < 20.0f && D_802996E8[0].actor.unkCC->unk00 != -1.0f) {
-        D_802996E8[0].actor.unk58.y += 0.75;
+    gCamera.follow = &gNmes[0].actor.pos;
+    if (gNmes[0].actor.shadow->groundDist < 20.0f && gNmes[0].actor.shadow->groundDist != -1.0f) {
+        gNmes[0].actor.vel.y += 0.75;
     }
-    if (D_802996E8[0].actor.unkCC->unk00 > 40.0f) {
-        D_802996E8[0].actor.unk58.y -= 0.2;
+    if (gNmes[0].actor.shadow->groundDist > 40.0f) {
+        gNmes[0].actor.vel.y -= 0.2;
     }
-    if (D_801EC749 != 0) {
-        if ((func_801399EC(gPadPort) != 0 && gGameState[0].starFade == 0 && gGameState[0].fade == 0) || D_802004E0 == 0x929) {
+    if (gPad0Present != 0) {
+        if ((padABStartPressed(gPadPort) != 0 && gGameState[0].starFade == 0 && gGameState[0].fade == 0) || gModeFrames == 0x929) {
             func_801793DC(0x3B, 100, 0x80, 0xBE);
             D_801EE8E4.x /= 2.0f;
             D_801EE8E4.z /= 2.0f;

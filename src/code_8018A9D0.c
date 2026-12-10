@@ -129,11 +129,11 @@ void func_8018AA60(Plat *o) {
     if (fan->unk0C != 1) {
         return;
     }
-    for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
-        if ((fan->unk10 > 0.0f && (a->unk28 & 0x800)) || (fan->unk10 < 0.0f && (a->unk28 & 0x400))) {
-            d.x = a->unk34.x - o->act.unk34.x;
-            d.y = a->unk34.y - o->act.unk34.y;
-            d.z = a->unk34.z - o->act.unk34.z;
+    for (a = gActors.sentinel.next; a != &gActors.sentinel; a = a->next) {
+        if ((fan->unk10 > 0.0f && (a->flags & 0x800)) || (fan->unk10 < 0.0f && (a->flags & 0x400))) {
+            d.x = a->pos.x - o->act.pos.x;
+            d.y = a->pos.y - o->act.pos.y;
+            d.z = a->pos.z - o->act.pos.z;
             dot = d.x * fan->unk00.x + d.y * fan->unk00.y + d.z * fan->unk00.z;
             if (dot <= 0.0f) {
                 continue;
@@ -145,21 +145,21 @@ void func_8018AA60(Plat *o) {
                 distSq = d.x * d.x + d.y * d.y + d.z * d.z;
                 dist = sqrtf(distSq);
                 dot /= dist;
-                if (dot <= 0.1 || distSq < a->unk30 * a->unk30) {
+                if (dot <= 0.1 || distSq < a->radius * a->radius) {
                     continue;
                 }
                 f = fan->unk10 * (lim - fan->unk14) / (distSq * dot * dot * (1.0f - fan->unk14));
-                mass = a->unkD0->unk00 > 0.1 ? a->unkD0->unk00 : 0.1f;
+                mass = a->beh->mass > 0.1 ? a->beh->mass : 0.1f;
                 f *= 10.0f / mass;
                 if (ABS(f * (fan->unk18 + 1.0f)) > 0.01) {
                     vec3Combine(&push, &fan->unk00, 1.0f - fan->unk18, &d, fan->unk18 / dist);
-                    vec3AddScaled(&a->unk58, &a->unk58, &push, f);
-                    vy = a->unk58.y;
+                    vec3AddScaled(&a->vel, &a->vel, &push, f);
+                    vy = a->vel.y;
                     if (vy > 15.0) {
                         vy = 15.0f;
                     }
-                    a->unk58.y = vy;
-                    a->unk28 |= 0x1000;
+                    a->vel.y = vy;
+                    a->flags |= 0x1000;
                 }
             }
         }
@@ -196,7 +196,7 @@ void func_8018AE5C(void) {
         if (n->unk24 != 1) {
             continue;
         }
-        if (D_802004E0 & 1) {
+        if (gModeFrames & 1) {
             for (i = 0; i < n->unk28; i++) {
                 f = n->unk28 * (randInt(10) / 4.0f + 12.0f);
                 life = 0;
@@ -215,30 +215,30 @@ void func_8018AE5C(void) {
                     }
                     (&pos.x)[j] += n->unk00[j];
                 }
-                p = func_801B66D4(0x10, &pos, &n->dir, 0, 0);
+                p = pclSpawn(0x10, &pos, &n->dir, 0, 0);
                 if (p != NULL) {
-                    p->act.unk58.x *= f;
-                    p->act.unk58.y *= f;
-                    p->act.unk58.z *= f;
-                    p->act.unk24 = life;
+                    p->act.vel.x *= f;
+                    p->act.vel.y *= f;
+                    p->act.vel.z *= f;
+                    p->act.timer = life;
                     if (randInt(2) == 0) {
-                        p->unkE8.unk21 |= 2;
+                        p->spr.flags |= 2;
                     }
                 }
             }
         }
-        for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
-            if (!(a->unk28 & 0x800)) {
+        for (a = gActors.sentinel.next; a != &gActors.sentinel; a = a->next) {
+            if (!(a->flags & 0x800)) {
                 continue;
             }
             act = a;
             out = 3;
-            mass = act->unkD0->unk00 > 0.1 ? act->unkD0->unk00 : 0.1f;
+            mass = act->beh->mass > 0.1 ? act->beh->mass : 0.1f;
             for (i = 0; i < 3; i++) {
-                if ((&act->unk34.x)[i] < n->unk00[i]) {
+                if ((&act->pos.x)[i] < n->unk00[i]) {
                     side[i] = -1;
                     out--;
-                } else if (n->unk00[i] + n->unk0C[i] < (&act->unk34.x)[i]) {
+                } else if (n->unk00[i] + n->unk0C[i] < (&act->pos.x)[i]) {
                     side[i] = 1;
                     out--;
                 } else {
@@ -246,14 +246,14 @@ void func_8018AE5C(void) {
                 }
             }
             if (out == 3) {
-                vec3AddScaled(&act->unk58, &act->unk58, &n->dir, n->unk28 * 10.0f / mass);
-                act->unk28 |= 0x1000;
+                vec3AddScaled(&act->vel, &act->vel, &n->dir, n->unk28 * 10.0f / mass);
+                act->flags |= 0x1000;
             } else if (out != 0) {
                 for (j = 0; j < 3; j++) {
                     if (side[j] == 1) {
-                        d[j] = (&act->unk34.x)[j] - n->unk00[j] - n->unk0C[j];
+                        d[j] = (&act->pos.x)[j] - n->unk00[j] - n->unk0C[j];
                     } else if (side[j] == -1) {
-                        d[j] = n->unk00[j] - (&act->unk34.x)[j];
+                        d[j] = n->unk00[j] - (&act->pos.x)[j];
                     } else {
                         d[j] = 0.0f;
                     }
@@ -262,8 +262,8 @@ void func_8018AE5C(void) {
                 if (f < n->unk2C) {
                     f = n->unk28 * (n->unk2C - f) * 10.0f / (n->unk2C * mass);
                     if (f > 0.01) {
-                        vec3AddScaled(&act->unk58, &act->unk58, &n->dir, f);
-                        act->unk28 |= 0x1000;
+                        vec3AddScaled(&act->vel, &act->vel, &n->dir, f);
+                        act->flags |= 0x1000;
                     }
                 }
             }
@@ -275,7 +275,7 @@ void func_8018AE5C(void) {
  * matches. The "beql" at 0x8018B2E0 is forced rather than chosen: its delay
  * slot zeroes the return value, which on the fall-through path would clobber
  * the sentinel address that the very next instruction copies into $a0, so
- * reorg has to annul it. (Contrast func_8014308C, where the ROM's beql is NOT
+ * reorg has to annul it. (Contrast buildStatMtx, where the ROM's beql is NOT
  * reachable from C because the slot register is reset by a jal's own delay
  * slot and cc1 can prove annulling unnecessary.) */
 Wind *func_8018B2D4(Wind *n, s32 id) {

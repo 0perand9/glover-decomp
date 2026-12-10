@@ -10,7 +10,7 @@
  * ActSkel for the model); the members are the union, at the offsets those
  * had. */
 
-typedef struct ObjPlane { f32 unk00; f32 unk04; u8 pad08[0x6C]; u8 unk74; u8 pad75[3]; } PolyInfo;
+typedef struct ObjPlane { Vec3f n; f32 d; u8 pad10[0x64]; u8 surf; u8 pad75[3]; } PolyInfo;
 
 
 /* The motion-blur trail func_801877C0 hangs off a platform. Only the two
@@ -142,10 +142,10 @@ typedef struct Unk12 {
  * table): func_80182090 clears ten of them; func_801857D4 fills one per rope
  * and counts them in D_80297C22. */
 
-extern s32    D_801EFDD0;
-extern Unk12  D_801EFDE4[];
+extern s32    gNmeGaribGroup;
+extern Unk12  gNmeTypes[];
 
-extern void  func_801B6370(void);
+extern void  pclInit(void);
 /* Declared here rather than from <string.h>, and deliberately without
  * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
  * strlen() inline (lwl/lwr + swl/swr for a constant size), and the ROM
@@ -154,8 +154,8 @@ extern void  func_801B6370(void);
 extern s32   strlen(u8 *s);
 extern void  func_801B9164(Vent *vent);
 extern s32   crcString(char *name);
-extern f32   func_801570AC(MdlMesh *arg0, Vec3f *arg1, PolyInfo *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
-extern f32 func_8015B524(void *arg0, void *arg1, void *arg2, void *arg3);
+extern f32   polysFromMesh(MdlMesh *arg0, Vec3f *arg1, PolyInfo *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
+extern f32 findFloor(void *arg0, void *arg1, void *arg2, void *arg3);
 extern void  func_8018B44C(GaribGp *g);
 
 extern s32 func_801835F4(s16 arg0, u8 **pp);
@@ -168,7 +168,7 @@ extern s32 func_801857D4(s16 arg0, u8 **pp);
 extern u8      D_801EAA55[];
 extern void    func_801B87E8(Buzzer *arg0);
 /*
- * The current Plat_Rest platform, 0x802900E0, is D_8028FBD8.unk508 (Unk5AC,
+ * The current Plat_Rest platform, 0x802900E0, is gPlayer.unk508 (Player,
  * include/structs.h); this file declared it as a one-field struct `CurPlat` of its
  * own. What follows is the measurement that it MUST be MEM_IN_STRUCT_P: a member of an
  * aggregate (or, equivalently for codegen, an array element -- Plat *D_802900E0[]
@@ -208,8 +208,8 @@ extern void    func_801B87E8(Buzzer *arg0);
  *   - "D_802900F0 is a matched plain scalar": a one-field struct (or a struct ending
  *     before 0xF0) does not touch F0.
  * The object's extent was not determined from this file (the only matched neighbour
- * access, "D_802900E8 = 0;" in func_801ADFC8, sits alone in its block after a call and
- * cannot discriminate); it is Unk5AC's, derived in src/code_80165340.c, and 0x802900E8
+ * access, "D_802900E8 = 0;" in gloverAddEffectTime, sits alone in its block after a call and
+ * cannot discriminate); it is Player's, derived in src/code_80165340.c, and 0x802900E8
  * and 0x802900F0 are its unk510 and unk518.
  */
 
@@ -301,26 +301,26 @@ void func_80182090(s32 arg0) {
      * declaration for why it is a scalar). */
     D_80297C10 = 0;
     D_801EFCFC = 0;
-    D_801EFDD0 = 0;
-    D_8028FBD8.unk518 = 0;
+    gNmeGaribGroup = 0;
+    gPlayer.unk518 = 0;
     D_801F19BC = 0;
     D_801F19B8 = 0;
     if (arg0 == 0x2A && D_801EFD00 >= 0x2A) {
         D_801EFD00 = arg0;
     }
     if (D_801EFD00 == arg0) {
-        D_8029F978.unk34 = D_801EFCD8;
+        gBall.pos = D_801EFCD8;
         D_801EFCF8 = 0;
         D_801EFCFC = 0;
     } else if (D_801EFD00 != -1) {
         D_801EFCFC = 2;
-        D_8029F978.unk34.x = 0.0f;
-        D_8029F978.unk34.z = 0.0f;
+        gBall.pos.x = 0.0f;
+        gBall.pos.z = 0.0f;
         D_801EFCCC.x = 0.0f;
         D_801EFCCC.z = 0.0f;
-        D_8029F978.unk2C = 0;
+        gBall.owner = 0;
         D_801EFCF8 = 0;
-        D_8029F978.unk34.y = -5000.0f;
+        gBall.pos.y = -5000.0f;
         D_801EFCCC.y = -5000.0f;
     } else {
         D_801EFCF8 = 1;
@@ -330,12 +330,12 @@ void func_80182090(s32 arg0) {
         D_801EFCF8 = 1;
     }
 
-    p = func_80152498(arg0);
+    p = loadLandscape(arg0);
     for (i = 0; i < 10; i++) {
         memZero(&D_80290430[i], 0x10);
     }
     func_8018B3B8();
-    func_801B6370();
+    pclInit();
     if (p == NULL) {
         return;
     }
@@ -379,9 +379,9 @@ void func_80182090(s32 arg0) {
             case 0:
                 D_801EFCE8->unk0C = 4;
                 if (D_801EFCE8->unk44 != NULL) {
-                    D_801EFCE8->unk64.x = D_801EFCE8->unk38.x + D_801EFCE8->unk44->act.unk34.x;
-                    D_801EFCE8->unk64.y = D_801EFCE8->unk38.y + D_801EFCE8->unk44->act.unk34.y;
-                    D_801EFCE8->unk64.z = D_801EFCE8->unk38.z + D_801EFCE8->unk44->act.unk34.z;
+                    D_801EFCE8->unk64.x = D_801EFCE8->unk38.x + D_801EFCE8->unk44->act.pos.x;
+                    D_801EFCE8->unk64.y = D_801EFCE8->unk38.y + D_801EFCE8->unk44->act.pos.y;
+                    D_801EFCE8->unk64.z = D_801EFCE8->unk38.z + D_801EFCE8->unk44->act.pos.z;
                 } else {
                     D_801EFCE8->unk64 = D_801EFCE8->unk38;
                 }
@@ -426,32 +426,32 @@ void func_80182090(s32 arg0) {
             D_801EFD44 = 0x62;
             plat = jalloc(0x180, 1, "Platform");
             func_80179ECC(plat);
-            func_80142700(&plat->act, 0);
+            actorAllocParts(&plat->act, 0);
             func_801831FC(&sp24, &p, 4);
             func_801831FC(D_80297C18, &p, 8);
-            func_80151FD0(&plat->act.unkC8, sp24, D_80297C18, 1);
+            objFind(&plat->act.model, sp24, D_80297C18, 1);
             if (sp24 == crcString("exitpost.ndo")) {
-                plat->act.unk30 = 20.0f;
-                func_80142700(&plat->act, 4);
-                func_80133998(&plat->act, 0, 1, 0, 0);
-                plat->act.unkBC.x = plat->act.unkBC.z = 1.5f;
-                plat->act.unkBC.y = 2.0f;
+                plat->act.radius = 20.0f;
+                actorAllocParts(&plat->act, 4);
+                animPlay(&plat->act, 0, 1, 0, 0);
+                plat->act.scale.x = plat->act.scale.z = 1.5f;
+                plat->act.scale.y = 2.0f;
             }
-            numPolys = plat->act.unkC8->unk0C->unk14->count;
-            plat->act.unkE0 = jalloc(numPolys * 0x78, 1, "Plat_Plane");
-            plat->act.unk28 = 0x10004;
-            plat->act.unk20 = 0x3B;
-            func_8015C840(&plat->act);
-            plat->act.unk9C = D_801ED3D0;
-            plat->act.unk70 = 1.0f;
+            numPolys = plat->act.model->root->mesh->count;
+            plat->act.planes = jalloc(numPolys * 0x78, 1, "Plat_Plane");
+            plat->act.flags = 0x10004;
+            plat->act.kind = 0x3B;
+            actorLink(&plat->act);
+            plat->act.orient = D_801ED3D0;
+            plat->act.damping = 1.0f;
         } else if (op == 0x5D) {
             plat = jalloc(0x180, 1, "Platform");
-            plat->act.unk9C = D_801ED3D0;
+            plat->act.orient = D_801ED3D0;
             func_80179ECC(plat);
-            plat->act.unk20 = 0x3B;
+            plat->act.kind = 0x3B;
             plat->unk14 |= 0x80;
-            func_80142700(&plat->act, 0);
-            plat->act.unk70 = 1.0f;
+            actorAllocParts(&plat->act, 0);
+            plat->act.damping = 1.0f;
         } else if (op == 0x83) {
             func_801831FC(&sp28, &p, 2);
             func_801831FC(sp18, &p, 2);
@@ -459,23 +459,23 @@ void func_80182090(s32 arg0) {
             func_801831FC(&sp30, &p, 4);
             func_801831FC(&sp34, &p, 4);
             func_801831FC(&sp38, &p, 4);
-            func_80191640(sp28, sp2C, sp30, sp34, sp18[0], sp38);
-            D_802996E8[D_801F0198 - 1].ai.unk1AC.size.x = -1.0f;
-            if (D_801EFDE4[sp28].unk00 & 0x40) {
+            nmeCreate(sp28, sp2C, sp30, sp34, sp18[0], sp38);
+            gNmes[gNmeCount - 1].ai.bounds.size.x = -1.0f;
+            if (gNmeTypes[sp28].unk00 & 0x40) {
                 D_80299398 = D_80299398 + 1;
             }
         } else if (op == 0xA1) {
-            func_801831FC(&D_802996E8[D_801F0198 - 1].ai.unk1AC, &p, 0x18);
+            func_801831FC(&gNmes[gNmeCount - 1].ai.bounds, &p, 0x18);
         } else if (op == 0xBA) {
-            D_802996E8[D_801F0198 - 1].ai.unk198 |= 4;
+            gNmes[gNmeCount - 1].ai.flags |= 4;
         } else if (op == 0x84) {
-            func_80197794(&D_802996E8[D_801F0198 - 1], 0, 0);
+            nmeSetStep(&gNmes[gNmeCount - 1], 0, 0);
         } else if (op == 0x9A) {
-            func_801975A8(&p);
+            nmeAddNormal(&p);
         } else if (op == 0x9B) {
-            func_8019764C(&p);
+            nmeAddConditional(&p);
         } else if (op == 0x9C) {
-            func_801976F0(&p);
+            nmeAddAttack(&p);
         }
         }
         op = *(u16 *)p;
@@ -486,28 +486,28 @@ void func_80182090(s32 arg0) {
         return;
     }
 
-    for (actor = D_8026A148.sentinel.unk00; actor != &D_8026A148.sentinel; actor = nextActor) {
-        nextActor = actor->unk00;
-        if (actor->unk20 == 0x3C || actor->unk20 == 0x3E) {
-            numPolys = actor->unkC8->unk0C->unk14->count;
+    for (actor = gActors.sentinel.next; actor != &gActors.sentinel; actor = nextActor) {
+        nextActor = actor->next;
+        if (actor->kind == 0x3C || actor->kind == 0x3E) {
+            numPolys = actor->model->root->mesh->count;
             if (numPolys > 0) {
-                actor->unkE0 = jalloc(numPolys * 0x78, 1, "Obj_Planes");
-                actor->unk30 = func_801570AC(actor->unkC8->unk0C->unk14, &actor->unk34,
-                                             actor->unkE0, &actor->unkBC, &actor->unk9C,
-                                             actor->unk20 == 0x3C && (actor->unk28 & 4) == 0);
-                if (actor->unk20 == 0x3C) {
+                actor->planes = jalloc(numPolys * 0x78, 1, "Obj_Planes");
+                actor->radius = polysFromMesh(actor->model->root->mesh, &actor->pos,
+                                             actor->planes, &actor->scale, &actor->orient,
+                                             actor->kind == 0x3C && (actor->flags & 4) == 0);
+                if (actor->kind == 0x3C) {
                     /* unk24 is an s16 and func_80182F0C's parameter a u8: the
                      * narrowing at the call is the ROM's `lbu 0x25` (0x80182B7C,
                      * the low byte of the halfword, read directly). This file
                      * once had a view of the actor with a u8 at +0x25 for it. */
-                    func_80182F0C(actor, actor->unk24);
+                    func_80182F0C(actor, actor->timer);
                 } else {
-                    jfree(&actor->unkE0);
+                    jfree(&actor->planes);
                 }
             } else {
                 debugPrint(sprintf(gDebugBuf, "WARNING - zero poly object %s\n\n",
-                                            actor->unkC8->unk0C->name));
-                func_801627AC(actor);
+                                            actor->model->root->name));
+                actorFree(actor);
             }
         }
     }
@@ -523,7 +523,7 @@ void func_80182090(s32 arg0) {
     }
 
     for (sh = D_80299290.sentinel.prev; sh != &D_80299290.sentinel; sh = sh->prev) {
-        sh->act.unkCC->unk00 = func_8015B524(&sh->act.unk34, &sh->act.unkCC->unk04, &plat, 0);
+        sh->act.shadow->groundDist = findFloor(&sh->act.pos, &sh->act.shadow->ground, &plat, 0);
     }
 
     for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = nextG) {
@@ -534,11 +534,11 @@ void func_80182090(s32 arg0) {
         } else {
             g->unkC0.x = g->unkC0.y = g->unkC0.z = 0.0f;
             for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
-                g->unkC0.x += n->unk18.unk0C.x;
-                g->unkC0.y += n->unk18.unk0C.y;
-                g->unkC0.z += n->unk18.unk0C.z;
+                g->unkC0.x += n->unk18.pos.x;
+                g->unkC0.y += n->unk18.pos.y;
+                g->unkC0.z += n->unk18.pos.z;
                 if (n->unk0D != 0) {
-                    n->unk50 = func_8015B524(&n->unk18.unk0C, &n->unk54, &plat, 0);
+                    n->unk50 = findFloor(&n->unk18.pos, &n->unk54, &plat, 0);
                 }
             }
             g->unkC0.x = g->unkC0.x * (1.0f / g->list.count);
@@ -546,7 +546,7 @@ void func_80182090(s32 arg0) {
             g->unkC0.z = g->unkC0.z * (1.0f / g->list.count);
             maxDist = 1.0f;
             for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
-                f32 d = vec3Dist(&g->unkC0, &n->unk18.unk0C);
+                f32 d = vec3Dist(&g->unkC0, &n->unk18.pos);
                 if (maxDist < d) {
                     maxDist = d;
                 }
@@ -556,7 +556,7 @@ void func_80182090(s32 arg0) {
     }
 
     for (dc = D_802AA918.sentinel.prev; dc != &D_802AA918.sentinel; dc = dc->prev) {
-        dc->unk20 = func_8015B524(&dc->unk08, &dc->unk24, &plat, 0);
+        dc->unk20 = findFloor(&dc->unk08, &dc->unk24, &plat, 0);
     }
 }
 
@@ -564,9 +564,9 @@ void func_80182EB4(Plat *actor, u8 arg1) {
     s32 i;
     PolyInfo *p;
 
-    for (i = 0; i < actor->act.unkC8->unk0C->unk14->count; i++) {
-        p = &actor->act.unkE0[i];
-        p->unk74 = arg1;
+    for (i = 0; i < actor->act.model->root->mesh->count; i++) {
+        p = &actor->act.planes[i];
+        p->surf = arg1;
     }
 }
 
@@ -574,9 +574,9 @@ void func_80182F0C(Actor *actor, u8 arg1) {
     s32 i;
     PolyInfo *p;
 
-    for (i = 0; i < actor->unkC8->unk0C->unk14->count; i++) {
-        p = &actor->unkE0[i];
-        p->unk74 = arg1;
+    for (i = 0; i < actor->model->root->mesh->count; i++) {
+        p = &actor->planes[i];
+        p->surf = arg1;
     }
 }
 
@@ -613,13 +613,13 @@ void func_80182F64(Plat *plat, f32 x, f32 y, f32 z, s32 arg4) {
 }
 
 void func_8018315C(Plat *actor, Vec3f *pos, f32 arg2) {
-    actor->act.unk34 = *pos;
+    actor->act.pos = *pos;
     if (actor->unk20 != NULL) {
-        actor->act.unk34.x += actor->unk20->act.unk34.x;
-        actor->act.unk34.y += actor->unk20->act.unk34.y;
-        actor->act.unk34.z += actor->unk20->act.unk34.z;
+        actor->act.pos.x += actor->unk20->act.pos.x;
+        actor->act.pos.y += actor->unk20->act.pos.y;
+        actor->act.pos.z += actor->unk20->act.pos.z;
     }
-    actor->act.unk40 = actor->act.unk34;
+    actor->act.prevPos = actor->act.pos;
     func_8017D21C(actor, arg2);
 }
 
@@ -640,17 +640,17 @@ inline void func_801831FC(void *dst, u8 **pp, s32 n) {
  * 0x80183240), and its body stands three times in func_801835F4 below, the
  * only function that uses it. */
 inline void func_80183240(Actor *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5) {
-    func_80151FD0(&actor->unkC8, arg1, D_80297C18, 1);
-    if (actor->unkC8 != NULL) {
-        func_80142700(actor, arg5);
-        actor->unk34.x = x;
-        actor->unk34.y = y;
-        actor->unk34.z = z;
-        actor->unkBC.x = actor->unkBC.y = actor->unkBC.z = 1.0f;
-        actor->unk9C = D_801ED3D0;
-        if (!(actor->unk28 & 4)) {
-            if (actor->unkC8->unk0C->unk14->count == 0) {
-                actor->unk28 |= 4;
+    objFind(&actor->model, arg1, D_80297C18, 1);
+    if (actor->model != NULL) {
+        actorAllocParts(actor, arg5);
+        actor->pos.x = x;
+        actor->pos.y = y;
+        actor->pos.z = z;
+        actor->scale.x = actor->scale.y = actor->scale.z = 1.0f;
+        actor->orient = D_801ED3D0;
+        if (!(actor->flags & 4)) {
+            if (actor->model->root->mesh->count == 0) {
+                actor->flags |= 4;
             }
         }
     }
@@ -739,7 +739,7 @@ s32 func_80183340(s16 arg0, u8 **pp) {
 /* src/code_8011C7F0.c's Joint, what D_801E76B0 points to and a mesh node's
  * unk3C: a camera collision sphere. */
 
-/* src/code_801B4010.c's NodeJ, a body of water. */
+/* src/code_801B4010.c's WaterBody, a body of water. */
 typedef struct Water {
     /* 0x00 */ u8     pad00[0x8];
     /* 0x08 */ Actor *unk08;
@@ -761,12 +761,12 @@ extern Hit  D_801F95F0;
 extern void func_80178B6C(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7,
                           s16 arg8, f32 arg9);
 extern void func_801B7BD0(Tip *tip);
-extern void func_801890EC(LightNode *l, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
-extern void func_80188FD8(LightNode *l);
-extern MdlNode *func_80152220(MdlNode *arg0, s32 arg1);
+extern void lightSet(LightNode *l, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
+extern void lightAdd(LightNode *l);
+extern MdlNode *mdlFindNode(MdlNode *arg0, s32 arg1);
 extern void func_8018A9F8(Wind *w);
-extern void func_801B4030(Water *w);
-extern void func_8014AA20(Backdrop *node);
+extern void waterAdd(Water *w);
+extern void backdropLink(Backdrop *node);
 extern void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
 
 /* The opcode handler for level scenery: ambient sounds (0xBD, 0xBE), the
@@ -788,7 +788,7 @@ extern void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
  * func_80184FC0's note describes. func_80183240 has no caller left in the
  * ROM (no `jal` to it anywhere), its body stands three times in this
  * function with a 1.0f pool entry each (D_80108E50, D_80108E5C,
- * D_80108E64), and its float arguments are loaded ahead of func_80151FD0
+ * D_80108E64), and its float arguments are loaded ahead of objFind
  * (0x80184004, 0x8018410C, 0x801844DC), which only an expanded parameter
  * can be. With the calls written as calls the candidate went from 1131 to
  * 1153, and the locals it carried to steer the allocator (a held 0xFF, two
@@ -799,7 +799,7 @@ extern void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
  * The last seven words were case 0xBB's end. The sprite set-up is under
  * the test, with one `return 1` behind it; written as an early `return 1`
  * the block is a second return-1 tail, jump2's cross-jumping folds it into
- * the tail behind func_8014AC1C, and that tail and not case 0x98's becomes
+ * the tail behind sprLink, and that tail and not case 0x98's becomes
  * the one the two far branches reach (0x801836F0 and 0x801847A8 go to
  * 0x80183A54 in the ROM) -- and the test's own branch comes out `beql`
  * with an empty slot ahead of it (1147, 1162 words built).
@@ -853,7 +853,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         return 1;
     }
     if (arg0 == 0xA9) {
-        func_801831FC(&D_801ED680, pp, 4);
+        func_801831FC(&gGravity, pp, 4);
         return 1;
     }
     if (arg0 == 0xBB) {
@@ -871,17 +871,17 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         tip->unk08.y = sp4C;
         tip->unk08.z = sp50;
         tip->unkB0 = randInt(100);
-        tip->unk78.unk21 |= 1;
+        tip->unk78.flags |= 1;
         tip->unk2C = 0xFF;
         if (gSaveSlots[gSaveSlotIndex].unk11 != 0 || tip->unk18 != 0x1F) {
             func_801B7BD0(tip);
-            tip->unk78.unk08 = D_802AA798[0];
-            tip->unk78.unk0C = tip->unk08;
-            tip->unk78.unk18 = tip->unk78.unk1A = 0x2C;
-            tip->unk78.unk1D = tip->unk78.unk1E = tip->unk78.unk1F = tip->unk78.unk20 = 0xFF;
-            tip->unk78.unk22 = -tip->unk78.unk08->unk0C / 2;
-            tip->unk78.unk23 = -tip->unk78.unk08->unk0E / 2;
-            func_8014AC1C(&tip->unk78, 0);
+            tip->unk78.pic = D_802AA798[0];
+            tip->unk78.pos = tip->unk08;
+            tip->unk78.scaleX = tip->unk78.scaleY = 0x2C;
+            tip->unk78.r = tip->unk78.g = tip->unk78.b = tip->unk78.a = 0xFF;
+            tip->unk78.offsetX = -tip->unk78.pic->width / 2;
+            tip->unk78.offsetY = -tip->unk78.pic->height / 2;
+            sprLink(&tip->unk78, 0);
         }
         return 1;
     }
@@ -890,21 +890,21 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         func_801831FC(&sp48, pp, 4);
         func_801831FC(&sp4C, pp, 4);
         light = jalloc(sizeof(LightNode), 1, "Light");
-        func_801890EC(light, sp28[0], sp28[1], sp28[2], sp28[0], sp28[1], sp28[2], sp48, sp4C, 1.0f);
-        func_80188FD8(light);
-        light->unk0A = -1;
+        lightSet(light, sp28[0], sp28[1], sp28[2], sp28[0], sp28[1], sp28[2], sp48, sp4C, 1.0f);
+        lightAdd(light);
+        light->life = -1;
         light->unk09 = 0;
-        light->unk54 = 0.2f;
+        light->turnStep = 0.2f;
         return 1;
     }
     if (arg0 == 0x98) {
         func_801831FC(sp28, pp, 6);
-        func_801891E4(&D_802991A0, sp28[0], sp28[1], sp28[2]);
+        lightsSetAmbient(&gLights, sp28[0], sp28[1], sp28[2]);
         return 1;
     }
     if (arg0 == 1) {
         func_801831FC(&D_801EFCC0, pp, 0xC);
-        D_802902D8.unk34 = D_801EFCC0;
+        gPlayerActor.pos = D_801EFCC0;
         return 1;
     }
     if (arg0 == 2) {
@@ -917,9 +917,9 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
                 } else {
                     D_801EFCFC = sp28[0];
                 }
-                D_8029F978.unk34 = D_801EFCCC;
+                gBall.pos = D_801EFCCC;
                 D_801EFCF8 = 0;
-                D_8029F978.unk2C = NULL;
+                gBall.owner = NULL;
             }
         }
         if (gGameState[0].level == 0x2A && D_801EFCFC == 0) {
@@ -928,9 +928,9 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         return 1;
     }
     if (arg0 == 3) {
-        func_801831FC(&D_8028F8E0.unk34, pp, 0xC);
-        func_801831FC(&D_8028F8E0.unk78, pp, 8);
-        D_8028F9C8.unk004.unk34 = D_802902D8.unk34;
+        func_801831FC(&gCamEye.pos, pp, 0xC);
+        func_801831FC(&gCamEye.rot, pp, 8);
+        gCamera.lookAt.pos = gPlayerActor.pos;
         return 1;
     }
     if (arg0 == 0xA5) {
@@ -947,35 +947,35 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
     if (arg0 == 0xBF) {
         func_801831FC(sp28, pp, 2);
         func_801831FC(&sp54, pp, 4);
-        mesh = func_80152220(D_801EFCF0->unkC8->unk0C, sp54);
+        mesh = mdlFindNode(D_801EFCF0->model->root, sp54);
         if (sp28[0] == 0) {
             D_801E76B0 = jalloc(10 * sizeof(Hit), 1, "CamColSph");
             D_80297C20 = 0;
-            mesh->unk3C = &D_801F95C8;
+            mesh->hit = &D_801F95C8;
             D_801F95C8.unk00.x = D_801F95C8.unk00.y = D_801F95C8.unk00.z = 0.0f;
         } else if (sp28[0] == 1) {
-            mesh->unk3C = &D_801F95F0;
-            mesh->unk3C->unk00.x = 0.0f;
-            mesh->unk3C->unk00.y = 0.0f;
-            mesh->unk3C->unk00.z = 100.0f;
+            mesh->hit = &D_801F95F0;
+            mesh->hit->unk00.x = 0.0f;
+            mesh->hit->unk00.y = 0.0f;
+            mesh->hit->unk00.z = 100.0f;
         } else {
-            mesh->unk3C = &D_801E76B0[D_80297C20++];
-            mesh->unk3C->unk00.x = 0.0f;
-            mesh->unk3C->unk00.y = 0.0f;
-            mesh->unk3C->unk00.z = 0.0f;
+            mesh->hit = &D_801E76B0[D_80297C20++];
+            mesh->hit->unk00.x = 0.0f;
+            mesh->hit->unk00.y = 0.0f;
+            mesh->hit->unk00.z = 0.0f;
         }
-        mesh->unk3C->flags = 0x10;
-        mesh->unk3C->unk18 = 0;
+        mesh->hit->flags = 0x10;
+        mesh->hit->unk18 = 0;
     }
     if (arg0 == 0x91 || arg0 == 0x92 || arg0 == 0xBC) {
         if (arg0 == 0x91 || arg0 == 0xBC) {
             act = jalloc(sizeof(Actor), 1, "Bkg_Actor");
-            act->unk28 = 0x10004;
+            act->flags = 0x10004;
             D_801EFD44 = arg0;
             D_801EFCF0 = act;
         } else if (arg0 == 0x92) {
             act = jalloc(sizeof(Actor), 1, "Land_Actor");
-            act->unk28 = 0x10000;
+            act->flags = 0x10000;
             D_801EFD44 = 0x92;
             D_801EFCF0 = act;
         }
@@ -985,27 +985,27 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         func_801831FC(&sp4C, pp, 4);
         func_801831FC(&sp50, pp, 4);
         if (arg0 == 0xBC) {
-            act->unk20 = 0x3F;
+            act->kind = 0x3F;
             func_80183240(act, sp58, sp48, sp4C, sp50, 4);
             if (gGameState[0].level < 0x2E && gGameState[0].level != 0x12) {
-                func_80133998(act, 0, 1, 0, 1.0f);
+                animPlay(act, 0, 1, 0, 1.0f);
             } else {
-                func_80133998(act, 0, 0, 0, 1.0f);
+                animPlay(act, 0, 0, 0, 1.0f);
             }
         } else {
-            act->unk20 = 0x3C;
+            act->kind = 0x3C;
             func_80183240(act, sp58, sp48, sp4C, sp50, 0);
         }
-        func_8015C840(act);
+        actorLink(act);
         return 1;
     }
     if (arg0 == 0x93) {
         func_801831FC(&sp38, pp, 0xC);
-        func_8015C350(&D_801EFCF0->unk9C, &sp38.x);
+        eulerToQuat(&D_801EFCF0->orient, &sp38.x);
         return 1;
     }
     if (arg0 == 0x94) {
-        func_801831FC(&D_801EFCF0->unkBC, pp, 0xC);
+        func_801831FC(&D_801EFCF0->scale, pp, 0xC);
         return 1;
     }
     if (arg0 == 0x8C) {
@@ -1028,7 +1028,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         func_801831FC(&water->unk24.x, pp, 4);
         func_801831FC(&water->unk24.z, pp, 4);
         func_801831FC(&water->unk38, pp, 2);
-        func_801B4030(water);
+        waterAdd(water);
         water->unk34 = water->unk30;
         if (water->unk30 - 25.0f < water->box.pos.y) {
             water->box.pos.y = water->unk30 - 25.0f;
@@ -1037,25 +1037,25 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
             water->box.size.y = (water->unk30 + 25.0f) - water->box.pos.y;
         }
         act = jalloc(sizeof(Actor), 1, "Wtr_Actor");
-        act->unk20 = 0x3E;
-        act->unk28 |= 0x10004;
+        act->kind = 0x3E;
+        act->flags |= 0x10004;
         func_801831FC(&sp58, pp, 4);
         func_801831FC(D_80297C18, pp, 8);
         func_801831FC(&sp48, pp, 4);
         func_801831FC(&sp4C, pp, 4);
         func_801831FC(&sp50, pp, 4);
         func_80183240(act, sp58, sp48, sp4C, sp50, 0);
-        func_8015C840(act);
+        actorLink(act);
         water->unk08 = act;
-        act->unkC8->unk0C->flags.h.h32 |= 0x20;
+        act->model->root->flags.h.h32 |= 0x20;
         return 1;
     }
     if (arg0 == 0x99) {
         bd = jalloc(sizeof(Backdrop), 1, "Backdrop");
-        func_8014AA20(bd);
+        backdropLink(bd);
         func_801831FC(&sp54, pp, 4);
-        func_8014FCF8((void **)&bd->tex, sp54, 1);
-        bd->tex->unk0E--;
+        texFind((void **)&bd->tex, sp54, 1);
+        bd->tex->height--;
         func_801831FC(sp28, pp, 6);
         bd->unk0C = sp28[0];
         bd->unk10 = sp28[1];
@@ -1360,7 +1360,7 @@ s32 func_80184FC0(s16 arg0, u8 **arg1) {
         func_801831FC(&sp10[0], arg1, 4);
         g = jalloc(0xB0, 1, "Garib");
         func_8018B48C(D_80297C0C, g);
-        g->unk18.unk0C = sp18;
+        g->unk18.pos = sp18;
         g->unk0E = sp10[0];
         g->unk0F = sp10[1];
         g->unk50 = -1.0f;
@@ -1368,20 +1368,20 @@ s32 func_80184FC0(s16 arg0, u8 **arg1) {
         g->unk14 = g->unk10 = 1.0f;
         if (g->unk0E == 0) {
             if (gCheatsOn & 0x2000) {
-                func_8014B7F0(&g->unk18, &D_801EFD64[3], 0);
+                sprAnimStart(&g->unk18, &D_801EFD64[3], 0);
             } else {
-                func_8014B7F0(&g->unk18, &D_801EFD64[0], 0);
+                sprAnimStart(&g->unk18, &D_801EFD64[0], 0);
             }
         } else {
-            func_8014B7F0(&g->unk18, &D_801EFD64[g->unk0E], 0);
+            sprAnimStart(&g->unk18, &D_801EFD64[g->unk0E], 0);
         }
-        g->unk18.unk1D = 0xFF;
-        g->unk18.unk1E = 0xFF;
-        g->unk18.unk1F = 0xFF;
-        g->unk18.unk22 = -g->unk18.unk08->unk0C / 2;
-        g->unk18.unk23 = -g->unk18.unk08->unk0E / 2;
+        g->unk18.r = 0xFF;
+        g->unk18.g = 0xFF;
+        g->unk18.b = 0xFF;
+        g->unk18.offsetX = -g->unk18.pic->width / 2;
+        g->unk18.offsetY = -g->unk18.pic->height / 2;
         if (g->unk0D != 0) {
-            func_8014AC1C(&g->unk18, 0);
+            sprLink(&g->unk18, 0);
         }
         if (g->unk0E != 2) {
             D_80299398 += 1;
@@ -1497,7 +1497,7 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
             (&arg2->unk2C->unk38.x)[i] += (&parent->unk2C->unk38.x)[i];
             (&arg2->unk2C->unk5C.x)[i] += (&parent->unk2C->unk38.x)[i];
             if (parent->unk2C->unk04.b[i] == 0) {
-                sp10[j] = (&arg2->act.unk34.x)[i] - (&parent->act.unk34.x)[i];
+                sp10[j] = (&arg2->act.pos.x)[i] - (&parent->act.pos.x)[i];
                 j++;
             } else {
                 k = i;
@@ -1519,7 +1519,7 @@ s32 func_801852EC(s16 arg0, u8 **arg1, Plat *arg2) {
         j = 0;
         for (i = 0; i < 3; i++) {
             if (parent->unk2C->unk04.b[i] == 0) {
-                (&arg2->act.unk34.x)[i] = sp10[j] + (&parent->act.unk34.x)[i];
+                (&arg2->act.pos.x)[i] = sp10[j] + (&parent->act.pos.x)[i];
                 j++;
             }
         }
@@ -1620,14 +1620,14 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
         for (i = 0; i < sp40[0]; i++) {
             plat = jalloc(0x180, 1, "Rope_Plat");
             func_80179ECC(plat);
-            plat->act.unk20 = 0x3B;
-            func_80142700(&plat->act, 0);
-            func_80151FD0(&plat->act.unkC8, sp54, D_80297C18, 1);
-            plat->act.unkE0 = jalloc(plat->act.unkC8->unk0C->unk14->count * 0x78, 1, "Plat_Plane");
-            plat->act.unk28 = 4;
-            func_8015C840(&plat->act);
-            plat->act.unk9C = D_801ED3D0;
-            plat->act.unk70 = 1.0f;
+            plat->act.kind = 0x3B;
+            actorAllocParts(&plat->act, 0);
+            objFind(&plat->act.model, sp54, D_80297C18, 1);
+            plat->act.planes = jalloc(plat->act.model->root->mesh->count * 0x78, 1, "Plat_Plane");
+            plat->act.flags = 4;
+            actorLink(&plat->act);
+            plat->act.orient = D_801ED3D0;
+            plat->act.damping = 1.0f;
             func_80182F64(plat, sp58 + i * sp64, sp5C + i * sp68, sp60 + i * sp6C, 0);
             if (plat->unk2C == NULL) {
                 plat->unk2C = jalloc(0x98, 1, "Plat_Spin");
@@ -1692,14 +1692,14 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
         for (i = 0; i < sp40[0]; i++) {
             plat = jalloc(0x180, 1, "Sine_Plat");
             func_80179ECC(plat);
-            plat->act.unk20 = 0x3B;
-            func_80142700(&plat->act, 0);
-            func_80151FD0(&plat->act.unkC8, sp54, D_80297C18, 1);
-            plat->act.unkE0 = jalloc(plat->act.unkC8->unk0C->unk14->count * 0x78, 1, "Plat_Plane");
-            plat->act.unk28 = 4;
-            func_8015C840(&plat->act);
-            plat->act.unk9C = D_801ED3D0;
-            plat->act.unk70 = 1.0f;
+            plat->act.kind = 0x3B;
+            actorAllocParts(&plat->act, 0);
+            objFind(&plat->act.model, sp54, D_80297C18, 1);
+            plat->act.planes = jalloc(plat->act.model->root->mesh->count * 0x78, 1, "Plat_Plane");
+            plat->act.flags = 4;
+            actorLink(&plat->act);
+            plat->act.orient = D_801ED3D0;
+            plat->act.damping = 1.0f;
             func_80182F64(plat, sp58 + i * sp64, sp5C + i * sp68, sp60 + i * sp6C, 0);
             func_80182F64(plat, sp58 + i * sp64 + sp70, sp5C + i * sp68 + sp74,
                           sp60 + i * sp6C + sp78, 0);
@@ -1744,28 +1744,28 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
     for (i = 0; i < sp40[0]; i++) {
         plat = jalloc(0x180, 1, "Orbit_Plat");
         func_80179ECC(plat);
-        plat->act.unk20 = 0x3B;
-        func_80142700(&plat->act, 0);
-        func_80151FD0(&plat->act.unkC8, sp54, D_80297C18, 1);
-        plat->act.unkE0 = jalloc(plat->act.unkC8->unk0C->unk14->count * 0x78, 1, "Plat_Plane");
-        plat->act.unk28 = 4;
-        func_8015C840(&plat->act);
-        plat->act.unk9C = D_801ED3D0;
-        plat->act.unk70 = 1.0f;
+        plat->act.kind = 0x3B;
+        actorAllocParts(&plat->act, 0);
+        objFind(&plat->act.model, sp54, D_80297C18, 1);
+        plat->act.planes = jalloc(plat->act.model->root->mesh->count * 0x78, 1, "Plat_Plane");
+        plat->act.flags = 4;
+        actorLink(&plat->act);
+        plat->act.orient = D_801ED3D0;
+        plat->act.damping = 1.0f;
         plat->unk28 = jalloc(0x4C, 1, "Plat_Orbit");
         plat->unk28->unk00 = sp18[0];
         plat->unk28->unk18.x = sp58 + i * sp64;
         plat->unk28->unk18.y = sp5C + i * sp64;
         plat->unk28->unk18.z = sp60 + i * sp64;
         if (sp40[2] == -1) {
-            plat->act.unk34.x = sp58 + i * sp64 + sp70;
-            plat->act.unk34.y = sp5C + i * sp68 + sp74;
-            plat->act.unk34.z = sp60 + i * sp6C + sp78;
+            plat->act.pos.x = sp58 + i * sp64 + sp70;
+            plat->act.pos.y = sp5C + i * sp68 + sp74;
+            plat->act.pos.z = sp60 + i * sp6C + sp78;
         } else {
             j = MIN(i, sp40[0] - i - 1) + sp40[2];
-            plat->act.unk34.x = sp58 + i * sp64 + j * sp70;
-            plat->act.unk34.y = sp5C + i * sp68 + j * sp74;
-            plat->act.unk34.z = sp60 + i * sp6C + j * sp78;
+            plat->act.pos.x = sp58 + i * sp64 + j * sp70;
+            plat->act.pos.y = sp5C + i * sp68 + j * sp74;
+            plat->act.pos.z = sp60 + i * sp6C + j * sp78;
         }
         switch (sp50) {
         case 0x58:
@@ -1822,7 +1822,7 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
  *    members give the same bytes. The "< 8" test is an UNSIGNED compare in
  *    the ROM (0x80186F34: lbu + sltiu 8), hence the (u8) cast; "== 0x29"
  *    needs the sign-extended lb (0x80187060), hence none.
- *  - The 0x802900E0 store is "D_8028FBD8.unk508 = arg2", a member (the
+ *  - The 0x802900E0 store is "gPlayer.unk508 = arg2", a member (the
  *    measurement is above, after func_801B87E8's prototype).
  */
 s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
@@ -1838,9 +1838,9 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0xB3) {
         if (D_801EFD44 == 0x62) {
-            arg2->act.unkC8->unk0C->flags.h.h32 |= 0x20;
+            arg2->act.model->root->flags.h.h32 |= 0x20;
         } else {
-            D_801EFCF0->unkC8->unk0C->flags.h.h32 |= 0x20;
+            D_801EFCF0->model->root->flags.h.h32 |= 0x20;
         }
         return 1;
     }
@@ -1880,16 +1880,16 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
         *arg1 += 4;
         if (!(D_801EFD04->unk28 & 0x20)) {
             if (D_801EFD04->unk20 != NULL) {
-                D_801EFD04->unk74.x = D_801EFD04->unk08.x + D_801EFD04->unk20->act.unk34.x;
-                D_801EFD04->unk74.y = D_801EFD04->unk08.y + D_801EFD04->unk20->act.unk34.y;
-                D_801EFD04->unk74.z = D_801EFD04->unk08.z + D_801EFD04->unk20->act.unk34.z;
+                D_801EFD04->unk74.x = D_801EFD04->unk08.x + D_801EFD04->unk20->act.pos.x;
+                D_801EFD04->unk74.y = D_801EFD04->unk08.y + D_801EFD04->unk20->act.pos.y;
+                D_801EFD04->unk74.z = D_801EFD04->unk08.z + D_801EFD04->unk20->act.pos.z;
             } else {
                 D_801EFD04->unk74 = D_801EFD04->unk08;
             }
             if (D_801EFD04->unk24 != NULL) {
-                D_801EFD04->unk74.x += D_801EFD04->unk24->act.unk34.x;
-                D_801EFD04->unk74.y += D_801EFD04->unk24->act.unk34.y;
-                D_801EFD04->unk74.z += D_801EFD04->unk24->act.unk34.z;
+                D_801EFD04->unk74.x += D_801EFD04->unk24->act.pos.x;
+                D_801EFD04->unk74.y += D_801EFD04->unk24->act.pos.y;
+                D_801EFD04->unk74.z += D_801EFD04->unk24->act.pos.z;
             }
             D_801EFD04->unk74.x += D_801EFD04->unk14.x;
             D_801EFD04->unk74.y += D_801EFD04->unk14.y;
@@ -1933,9 +1933,9 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0xB9) {
         if (D_801EFD44 == 0x92) {
-            D_801EFCF0->unk28 |= 0x20000000;
+            D_801EFCF0->flags |= 0x20000000;
         } else if (D_801EFD44 == 0x62) {
-            arg2->act.unk28 |= 0x20000000;
+            arg2->act.flags |= 0x20000000;
         }
         return 1;
     }
@@ -1946,9 +1946,9 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
         *arg1 += 2;
         arg2->unk18 = sp18[0];
         if (sp18[1] == 0) {
-            arg2->act.unk26 = 0;
+            arg2->act.alpha = 0;
             arg2->unk14 |= 4;
-            jfree(&arg2->act.unkE0);
+            jfree(&arg2->act.planes);
         }
         return 1;
     }
@@ -2045,7 +2045,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
         memcpy(&arg2->unk48->unk1C, *arg1, 4);
         *arg1 += 4;
         if (arg2->unk48->unk0C != 0) {
-            arg2->act.unk28 |= 0x400;
+            arg2->act.flags |= 0x400;
         }
         return 1;
     }
@@ -2065,39 +2065,39 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
                 idx = gGameState[0].prevWorld - 1;
                 switch (idx) {
                 case 0:
-                    arg2->act.unk34.x = 0.0f;
-                    arg2->act.unk34.y = 0.0f;
-                    arg2->act.unk34.z = 1253.0f;
+                    arg2->act.pos.x = 0.0f;
+                    arg2->act.pos.y = 0.0f;
+                    arg2->act.pos.z = 1253.0f;
                     arg2->unk54->unk1C = angleWrap(3.141592741f);
                     break;
                 case 1:
-                    arg2->act.unk34.x = -1086.0f;
-                    arg2->act.unk34.y = 0.0f;
-                    arg2->act.unk34.z = 630.0f;
+                    arg2->act.pos.x = -1086.0f;
+                    arg2->act.pos.y = 0.0f;
+                    arg2->act.pos.z = 630.0f;
                     arg2->unk54->unk1C = angleWrap(8.341592789f);
                     break;
                 case 2:
-                    arg2->act.unk34.x = 1117.0f;
-                    arg2->act.unk34.y = 0.0f;
-                    arg2->act.unk34.z = 636.0f;
+                    arg2->act.pos.x = 1117.0f;
+                    arg2->act.pos.y = 0.0f;
+                    arg2->act.pos.z = 636.0f;
                     arg2->unk54->unk1C = angleWrap(4.271592617f);
                     break;
                 case 3:
-                    arg2->act.unk34.x = -1092.0f;
-                    arg2->act.unk34.y = 0.0f;
-                    arg2->act.unk34.z = -623.0f;
+                    arg2->act.pos.x = -1092.0f;
+                    arg2->act.pos.y = 0.0f;
+                    arg2->act.pos.z = -623.0f;
                     arg2->unk54->unk1C = angleWrap(7.341592789f);
                     break;
                 case 4:
-                    arg2->act.unk34.x = 1110.0f;
-                    arg2->act.unk34.y = 0.0f;
-                    arg2->act.unk34.z = -631.0f;
+                    arg2->act.pos.x = 1110.0f;
+                    arg2->act.pos.y = 0.0f;
+                    arg2->act.pos.z = -631.0f;
                     arg2->unk54->unk1C = angleWrap(5.231592655f);
                     break;
                 case 5:
-                    arg2->act.unk34.x = -10.0f;
-                    arg2->act.unk34.y = 0.0f;
-                    arg2->act.unk34.z = -1250.0f;
+                    arg2->act.pos.x = -10.0f;
+                    arg2->act.pos.y = 0.0f;
+                    arg2->act.pos.z = -1250.0f;
                     arg2->unk54->unk1C = angleWrap(6.301592827f);
                     break;
                 }
@@ -2107,7 +2107,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
              * memory dependences sw D -> lw 0x54(s1) (needs D /s, see decl) and
              * sw 4(v0) -> lb 0x801E7531 (needs the array read below). With both, the
              * four insns form a dependence chain and sched1 cannot reorder them. */
-            D_8028FBD8.unk508 = arg2;
+            gPlayer.unk508 = arg2;
             arg2->unk54->unk04.x = 0.0f;
             if (gGameState[0].level == 0x29) {
                 arg2->unk54->unk04.y = 0.0f;
@@ -2116,11 +2116,11 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
             }
             arg2->unk54->unk04.z = 169.0f;
             vec3RotateY(&arg2->unk54->unk04.x, &arg2->unk54->unk04.x, arg2->unk54->unk1C);
-            arg2->unk54->unk04.x += arg2->act.unk34.x;
-            arg2->unk54->unk04.y += arg2->act.unk34.y;
-            arg2->unk54->unk04.z += arg2->act.unk34.z;
+            arg2->unk54->unk04.x += arg2->act.pos.x;
+            arg2->unk54->unk04.y += arg2->act.pos.y;
+            arg2->unk54->unk04.z += arg2->act.pos.z;
             arg2->unk54->unk02 = 0x41;
-            D_8028F8E0.unk34 = arg2->unk54->unk04;
+            gCamEye.pos = arg2->unk54->unk04;
             arg2->unk54->unk14 = 0;
         }
         return 1;
@@ -2133,7 +2133,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
         *arg1 += 2;
         memcpy(&arg2->unk3C->unk08, *arg1, 4);
         *arg1 += 4;
-        arg2->unk3C->unk0C = *(Vec3f *)&arg2->act.unk34.x;
+        arg2->unk3C->unk0C = *(Vec3f *)&arg2->act.pos.x;
         return 1;
     }
     if (arg0 == 0xC7) {
@@ -2185,7 +2185,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
         }
         memcpy(&arg2->unk40->unk04, *arg1, 4);
         *arg1 += 4;
-        memcpy(&arg2->act.unk70, *arg1, 4);
+        memcpy(&arg2->act.damping, *arg1, 4);
         *arg1 += 4;
         memcpy(&arg2->unk1C, *arg1, 4);
         *arg1 += 4;
@@ -2243,7 +2243,7 @@ s32 func_80187444(s16 arg0, u8 **arg1, Plat *arg2) {
         j = 0;
         for (i = 0; i < 3; i++) {
             if (arg2->unk28->unk04[i] == 0) {
-                sp20[j] = (&arg2->act.unk34.x)[i] - (&arg2->unk28->unk18.x)[i];
+                sp20[j] = (&arg2->act.pos.x)[i] - (&arg2->unk28->unk18.x)[i];
                 j++;
             }
         }
@@ -2326,7 +2326,7 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
         *arg1 += 4;
         memcpy(&arg2->unk2C->unk28, *arg1, 4);
         *arg1 += 4;
-        arg2->act.unk28 |= 0x4000;
+        arg2->act.flags |= 0x4000;
         arg2->unk14 |= 0x10000;
         return 1;
     }
@@ -2526,12 +2526,12 @@ s32 func_801877C0(s16 arg0, u8 **arg1, Plat *arg2) {
         sp68.x = sp68.x * 0.82;
         sp68.y = sp68.y * 0.82;
         sp68.z = sp68.z * 0.82;
-        sp58.x += arg2->act.unk34.x;
-        sp58.y += arg2->act.unk34.y;
-        sp58.z += arg2->act.unk34.z;
-        sp68.x += arg2->act.unk34.x;
-        sp68.y += arg2->act.unk34.y;
-        sp68.z += arg2->act.unk34.z;
+        sp58.x += arg2->act.pos.x;
+        sp58.y += arg2->act.pos.y;
+        sp58.z += arg2->act.pos.z;
+        sp68.x += arg2->act.pos.x;
+        sp68.y += arg2->act.pos.y;
+        sp68.z += arg2->act.pos.z;
         if (sp20[0] != 0.0f) {
             arg2->unk58 = jalloc(0x580, 1, "Blur");
             arg2->unk58->unk578 = sp20[0];
@@ -2607,7 +2607,7 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor) {
             *arg1 += 4;
             memcpy(&arg2->unk2C->unk1C, *arg1, 4);
             *arg1 += 4;
-            memcpy(&arg2->act.unk70, *arg1, 4);
+            memcpy(&arg2->act.damping, *arg1, 4);
             *arg1 += 4;
             memcpy(&arg2->unk2C->unk34, *arg1, 4);
             *arg1 += 4;
@@ -2629,15 +2629,15 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor) {
     if (arg0 == 0xA6) {
         f32 temp;
 
-        memcpy(&arg2->act.unk34, *arg1, 0xC);
+        memcpy(&arg2->act.pos, *arg1, 0xC);
         *arg1 += 0xC;
         temp = D_801EFCF4;
         if (arg2->unk20 != NULL) {
-            arg2->act.unk34.x += arg2->unk20->act.unk34.x;
-            arg2->act.unk34.y += arg2->unk20->act.unk34.y;
-            arg2->act.unk34.z += arg2->unk20->act.unk34.z;
+            arg2->act.pos.x += arg2->unk20->act.pos.x;
+            arg2->act.pos.y += arg2->unk20->act.pos.y;
+            arg2->act.pos.z += arg2->unk20->act.pos.z;
         }
-        arg2->act.unk40 = arg2->act.unk34;
+        arg2->act.prevPos = arg2->act.pos;
         func_8017D21C(arg2, temp);
         return 1;
     }
@@ -2654,8 +2654,8 @@ s32 func_801884A4(s16 arg0, u8 **argPtr, Plat *actor) {
         *arg1 += 2;
         arg2->unk38->unk57 = sp18[0];
         arg2->unk38->unk56 = sp18[0];
-        arg2->act.unk34 = *(Vec3f *)arg2->unk38->stops[(s16)sp18[0]];
-        arg2->act.unk40 = arg2->act.unk34;
+        arg2->act.pos = *(Vec3f *)arg2->unk38->stops[(s16)sp18[0]];
+        arg2->act.prevPos = arg2->act.pos;
         arg2->unk38->unk50 = arg2->unk38->stops[(s16)sp18[0]]->unk0C;
         return 1;
     }
@@ -2683,16 +2683,16 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
     u8 v;
 
     if (arg0 == 0xC0) {
-        if (arg2->act.unkC8 != NULL) {
-            if (arg2->act.unkC8->unk18 != NULL) {
-                arg2->act.unkDC = jalloc(0x50, 1, "PlatAnim");
-                func_80133900(&arg2->act);
+        if (arg2->act.model != NULL) {
+            if (arg2->act.model->anim != NULL) {
+                arg2->act.anim = jalloc(0x50, 1, "PlatAnim");
+                animReset(&arg2->act);
             }
         }
-        func_80133998(&arg2->act, 0, 1, 0, 0);
+        animPlay(&arg2->act, 0, 1, 0, 0);
     }
     if (arg0 == 0xA4) {
-        arg2->act.unk28 |= 0x200000;
+        arg2->act.flags |= 0x200000;
         return 1;
     }
     if (arg0 == 0x5C) {
@@ -2711,7 +2711,7 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
     }
     if (arg0 == 0x64) {
         arg2->unk14 |= 4;
-        jfree(&arg2->act.unkE0);
+        jfree(&arg2->act.planes);
         return 1;
     }
     if (arg0 == 0x65) {
@@ -2733,7 +2733,7 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
         *arg1 += 4;
         memcpy(D_80297C18, *arg1, 8);
         *arg1 += 8;
-        func_80151FD0(&arg2->unk24->unk04, (s32)arg2->unk24->unk04, (u8 *)&D_80297C10 + 8, 1);
+        objFind(&arg2->unk24->unk04, (s32)arg2->unk24->unk04, (u8 *)&D_80297C10 + 8, 1);
         return 1;
     }
     if (arg0 == 0xC8) {
@@ -2745,7 +2745,7 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
         return 1;
     }
     if (arg0 == 0x9D) {
-        arg2->act.unk28 |= 1;
+        arg2->act.flags |= 1;
         return 1;
     }
     if (arg0 == 0x66) {
@@ -2757,15 +2757,15 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
         *arg1 += 2;
         if (D_801EFD44 == 0x62) {
             v = sp18[0];
-            for (j = 0; j < arg2->act.unkC8->unk0C->unk14->count; j++) {
+            for (j = 0; j < arg2->act.model->root->mesh->count; j++) {
                 /* (j << 7) - (j << 3) == j * 0x78.  Written with shifts because
                  * fold() canonicalises PLUS_EXPR(ptr, MULT_EXPR) by swapping the
                  * multiply to the front, which emits "addu $v0,$a0,$v0"; the ROM
                  * has "addu $v0,$v0,$a0". */
-                ((PolyInfo *)((u8 *)arg2->act.unkE0 + ((j << 7) - (j << 3))))->unk74 = v;
+                ((PolyInfo *)((u8 *)arg2->act.planes + ((j << 7) - (j << 3))))->surf = v;
             }
         } else {
-            D_801EFCF0->unk24 = sp18[0];
+            D_801EFCF0->timer = sp18[0];
         }
         return 1;
     }
@@ -2779,12 +2779,12 @@ s32 func_80188A5C(s16 arg0, u8 **arg1, Plat *arg2) {
         p->unk08 = arg2;
         arg2->unk14 |= 4;
         p->prev = NULL;
-        jfree(&arg2->act.unkE0);
+        jfree(&arg2->act.planes);
         func_8018E610(p);
     }
     if (arg0 == 0x79) {
         if (arg2->unk38 == NULL || arg2->unk38->numPoints == 0) {
-            memcpy(&arg2->act.unkBC, *arg1, 0xC);
+            memcpy(&arg2->act.scale, *arg1, 0xC);
             *arg1 += 0xC;
         } else {
             debugPrint(sprintf(gDebugBuf, "WARNING!! Platform %d has scale after first point\n", D_802904D0.count));

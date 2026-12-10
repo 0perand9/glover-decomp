@@ -171,7 +171,7 @@ typedef struct BallKind {
     /* 0x08 */ u8  pad08[0x48];
 } BallKind; /* 0x50 */
 
-extern BallKind D_801ED934[];
+extern BallKind gActBehFlags[];
 /* gCheatsOn, the switches that are on (bit n for record n), is u32 for
  * this file's sake; include/variables.h has the evidence. */
 
@@ -187,11 +187,11 @@ s8   cheatMatch(void);
 void cheatThrow(u8 id, u8 show);
 s32  cheatAllowed(s32 arg0);
 s32  crcString(u8 *name);
-void func_8015C580(void *arg0);
-void func_8015CA7C(void *arg0, s32 arg1);
+void modelAllocSprites(void *arg0);
+void modelUnlinkSprites(void *arg0, s32 arg1);
 void func_8018C700(s16 arg0, s32 arg1);
 void func_8018D39C(s32 arg0);
-void func_801ADFC8(s16 arg0);
+void gloverAddEffectTime(s16 arg0);
 int  sprintf(char *dst, const char *fmt, ...);
 TextEntry *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 void textQueueRemove(TextEntry *entry);
@@ -204,8 +204,8 @@ s32 cheatEnterUpdate(void) {
             func_801C0B70(gCheatNoteHandle, 0);
         }
     }
-    if (D_801FAA90[gPadPort].unk036[10] || D_801FAA90[gPadPort].unk036[11] ||
-        D_801FAA90[gPadPort].unk036[12] || D_801FAA90[gPadPort].unk036[13]) {
+    if (gPads[gPadPort].pressed[10] || gPads[gPadPort].pressed[11] ||
+        gPads[gPadPort].pressed[12] || gPads[gPadPort].pressed[13]) {
         gCheatCode[gCheatCodeLen++] = cheatButtonDigit();
         gCheatNoteHandle = func_801793DC(gCheatNotes[gCheatCode[gCheatCodeLen - 1]].sfx, 100, 0x80,
                                    gCheatNotes[gCheatCode[gCheatCodeLen - 1]].pan);
@@ -216,7 +216,7 @@ s32 cheatEnterUpdate(void) {
             return 1;
         }
     }
-    if (gCheatCodeLen == 8 || D_801FAA90[gPadPort].unk036[2]) {
+    if (gCheatCodeLen == 8 || gPads[gPadPort].pressed[2]) {
         gCheatCodeLen = 0;
         memFill(gCheatCode, 0xFF, 8);
     }
@@ -234,16 +234,16 @@ s32 cheatEnterUpdate(void) {
  * Without the fourth test jump.c folds the third into a store-flag sltu
  * (23 insns, 18/25). Landed by owner ruling 2026-12-01. */
 s32 cheatButtonDigit(void) {
-    if (D_801FAA90[gPadPort].unk036[10]) {
+    if (gPads[gPadPort].pressed[10]) {
         return 2;
     }
-    if (D_801FAA90[gPadPort].unk036[11]) {
+    if (gPads[gPadPort].pressed[11]) {
         return 3;
     }
-    if (D_801FAA90[gPadPort].unk036[12]) {
+    if (gPads[gPadPort].pressed[12]) {
         return 1;
     }
-    if (D_801FAA90[gPadPort].unk036[13]) {
+    if (gPads[gPadPort].pressed[13]) {
         return 0;
     }
     return 0;
@@ -309,8 +309,8 @@ void cheatThrow(u8 id, u8 show) {
     case 5: /* CONTROL BALL */
         if (on) {
             D_801EFCFC = 0;
-            D_8029F978.unk28 = D_801ED934[D_8029F468.unk1F].unk00;
-            D_8029F978.unk34 = D_802902D8.unk34;
+            gBall.flags = gActBehFlags[gBallState.kind].unk00;
+            gBall.pos = gPlayerActor.pos;
         } else {
             func_8011BD60();
         }
@@ -340,37 +340,37 @@ void cheatThrow(u8 id, u8 show) {
             }
             func_8018D39C(0xC);
             func_8018D39C(0xB);
-            func_80151FD0(&D_8029F978.unkC8, crcString(D_801F00A8[gCheatEnemyBall]), D_801F00A8[gCheatEnemyBall], 1);
-            func_8015C580(D_8029F978.unkC8->unk0C);
-            D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z =
-                D_8029F978.unkD8->unk058[0].unk18 * D_801EFDE8[gCheatEnemyBall].x / D_801ED934[gCheatEnemyBall].unk04;
-            D_8029F978.unkD8->unk058[0].unk1C = D_801ED934[gCheatEnemyBall].unk04;
+            objFind(&gBall.model, crcString(gNmeModelNames[gCheatEnemyBall]), gNmeModelNames[gCheatEnemyBall], 1);
+            modelAllocSprites(gBall.model->root);
+            gBall.scale.x = gBall.scale.y = gBall.scale.z =
+                gBall.col->spheres[0].unk18 * D_801EFDE8[gCheatEnemyBall].x / gActBehFlags[gCheatEnemyBall].unk04;
+            gBall.col->spheres[0].unk1C = gActBehFlags[gCheatEnemyBall].unk04;
             for (i = 0; i < 4; i++) {
-                D_8029F5D8[i].unk26 = 0;
+                gBallHitMarks[i].alpha = 0;
             }
         } else {
-            func_8015CA7C(D_8029F978.unkC8->unk0C, 1);
-            func_80151FD0(&D_8029F978.unkC8, crcString("gball.ndo"), "gball.ndo", 1);
-            D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z = D_8029F978.unkD8->unk058[0].unk18 * 0.05 / 9.0;
-            D_8029F978.unkD8->unk058[0].unk1C = D_801ED934[D_8029F468.unk1F].unk04;
+            modelUnlinkSprites(gBall.model->root, 1);
+            objFind(&gBall.model, crcString("gball.ndo"), "gball.ndo", 1);
+            gBall.scale.x = gBall.scale.y = gBall.scale.z = gBall.col->spheres[0].unk18 * 0.05 / 9.0;
+            gBall.col->spheres[0].unk1C = gActBehFlags[gBallState.kind].unk04;
             for (i = 0; i < 4; i++) {
-                D_8029F5D8[i].unk26 = 100;
+                gBallHitMarks[i].alpha = 100;
             }
         }
         break;
     case 8: /* LOW GRAVITY */
         if (on) {
-            D_801ED680 /= 2.0f;
+            gGravity /= 2.0f;
         } else {
-            D_801ED680 *= 2.0f;
+            gGravity *= 2.0f;
         }
         break;
     case 9: /* BIG BALL */
         if (!(gCheatsOn & 0x80)) {
             if (on) {
-                D_8029F978.unkD8->unk058[0].unk1C = 20.0f;
+                gBall.col->spheres[0].unk1C = 20.0f;
             } else {
-                D_8029F978.unkD8->unk058[0].unk1C = D_801ED934[D_8029F468.unk1F].unk04;
+                gBall.col->spheres[0].unk1C = gActBehFlags[gBallState.kind].unk04;
             }
         }
         break;
@@ -392,16 +392,16 @@ void cheatThrow(u8 id, u8 show) {
             for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
                 if (n->unk0E == 0) {
                     if (on) {
-                        func_8014B7F0(&n->unk18, &D_801EFD64[3], 0);
+                        sprAnimStart(&n->unk18, &D_801EFD64[3], 0);
                     } else {
-                        func_8014B7F0(&n->unk18, &D_801EFD64[0], 0);
+                        sprAnimStart(&n->unk18, &D_801EFD64[0], 0);
                     }
                 }
             }
         }
         break;
     case 14: /* DEATH SPELL */
-        if (D_80290188[6] != 0) {
+        if (gPlayerStats[6] != 0) {
             on = 0;
             func_8018D39C(1);
         } else {
@@ -410,7 +410,7 @@ void cheatThrow(u8 id, u8 show) {
         }
         break;
     case 15: /* FROG SPELL */
-        if (D_80290188[7] != 0) {
+        if (gPlayerStats[7] != 0) {
             on = 0;
             func_8018D39C(2);
         } else {
@@ -419,7 +419,7 @@ void cheatThrow(u8 id, u8 show) {
         }
         break;
     case 16: /* HERCULES */
-        if (D_80290188[9] != 0) {
+        if (gPlayerStats[9] != 0) {
             on = 0;
             func_8018D39C(4);
         } else {
@@ -428,16 +428,16 @@ void cheatThrow(u8 id, u8 show) {
         }
         break;
     case 17: /* SPEEDUP */
-        if (D_80290188[10] != 0) {
+        if (gPlayerStats[10] != 0) {
             on = 0;
-            D_80290188[10] = 1;
+            gPlayerStats[10] = 1;
         } else {
             on = 1;
             func_8018C700(5, 1000);
         }
         break;
     case 18: /* BOOMERANG BALL */
-        if (D_80290188[18] != 0) {
+        if (gPlayerStats[18] != 0) {
             on = 0;
             func_8018D39C(0xD);
         } else {
@@ -446,7 +446,7 @@ void cheatThrow(u8 id, u8 show) {
         }
         break;
     case 19: /* VANISH BALL */
-        if (D_80290188[19] != 0) {
+        if (gPlayerStats[19] != 0) {
             on = 0;
             func_8018D39C(0xE);
         } else {
@@ -455,13 +455,13 @@ void cheatThrow(u8 id, u8 show) {
         }
         break;
     case 20: /* FROGGY */
-        if (D_8028FBD8.unk540[2] >= 0x33) {
+        if (gPlayer.unk540[2] >= 0x33) {
             on = 0;
-            D_8028FBD8.unk540[2] = 0x32;
+            gPlayer.unk540[2] = 0x32;
         } else {
             on = 1;
-            func_801ADFC8(2);
-            D_8028FBD8.unk540[2] = 1000;
+            gloverAddEffectTime(2);
+            gPlayer.unk540[2] = 1000;
         }
         break;
     case 22: /* ALL CHEATS OFF! */
@@ -475,7 +475,7 @@ void cheatThrow(u8 id, u8 show) {
         D_801EC7B0.y = 1.0f;
         break;
     }
-    func_8014D61C(0xFF, 0xFF, 0xFF, 0xFF, -0x1E);
+    screenFadeSet(0xFF, 0xFF, 0xFF, 0xFF, -0x1E);
     if (show) {
         if (gCheatText != NULL) {
             textQueueRemove(gCheatText);
@@ -514,8 +514,8 @@ void cheatNameScroll(void) {
     textSetFont(1);
     textPrint(0x70, 200 - gCheatTextTick * 2, 0xFF, 0xFF, 0xFF, MIN(0x1FE - gCheatTextTick * gCheatFadeRate, 255), 1.0f, 1.0f, 1,
                   gCheatCodeShown, 0);
-    if ((D_802004E0 & 1) && gCheatTextTick >= 3) {
-        func_8014E8B4(randInt(60) + 130, 200 - gCheatTextTick * 2, 2, 0);
+    if ((gModeFrames & 1) && gCheatTextTick >= 3) {
+        debrisBurst(randInt(60) + 130, 200 - gCheatTextTick * 2, 2, 0);
     }
 }
 
@@ -566,13 +566,13 @@ s32 cheatAllowed(s32 arg0) {
         }
         break;
     case 5: /* CONTROL BALL */
-        if (D_8029F468.unk04 != NULL || D_8028FBD8.unk4F0 != NULL || gGameState[0].level == 8 || D_801EFCFC != 0) {
+        if (gBallState.holder != NULL || gPlayer.ridden != NULL || gGameState[0].level == 8 || D_801EFCFC != 0) {
             return 0;
         }
         break;
     case 18: /* BOOMERANG BALL */
     case 19: /* VANISH BALL */
-        if (D_801EFCFC != 0 || D_801EC740 == 2) {
+        if (D_801EFCFC != 0 || gControlMode == 2) {
             return 0;
         }
         break;

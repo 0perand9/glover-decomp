@@ -1,5 +1,13 @@
 # Translation-unit map from the rcsid stamps
 
+> **Correction (owner ruling, 2026-12-09):** the 12 bytes this note calls a
+> "build stamp" in front of each `$Revision:` pair are linker debris in the
+> gap before a 16-aligned object, not part of the file's `.rodata`
+> (`notes/LINKER_FILL.md`; HANDOFF.md, fifth ruling). A run is `[pair,
+> next pair)` less that debris. The measurements below stand; the reading of
+> those 12 bytes does not.
+
+
 Every source file **of the game itself** emits the same pair of rcsid strings,
 `$Revision: 1.17 $\0$Revision: 1.49 $\0` (0x24 bytes), into its own `.rodata`
 run. Scanning `baserom.z64` for that pair finds **55** of them, every one

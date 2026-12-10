@@ -243,7 +243,7 @@ var	D_801F8458	gPauseLineOn	-	whether the pause menu has its "CHECKPOINT" ([0]) 
 var	D_801F845C	gPauseLines	-	the pause menu's lines this time (0 CONTINUE, 1 CHECKPOINT, 2 RETURN TO CASTLE, 3 QUIT GAME)
 var	D_801F8460	gPauseLineCount	-	how many lines the pause menu has
 var	D_801F8464	gPauseTitleY	-	the y the pause menu's "PAUSE" is drawn at, by the line count
-var	D_801E765A	gSfxVolume	-	sfxApplyVolume scales every live sound by it / 0x8000; pauseMenuUpdate eases it toward the options' value and sends it to song channel 1
+var	D_801E765A	gSfxVolumeNow	-	sfxApplyVolume scales every live sound by it / 0x8000; pauseMenuUpdate eases it toward the options slider gSfxVolume (code_80112830, scaled by 0x7FFF / 160) and sends it to func_801C066C(1, ..)
 var	D_801F8BD0	gPadSprites	-	the eleven controller-diagram sprites loadLevel puts up during demo playback ("padnobut1.bmp", "a_button.bmp", ... "r_button.bmp")
 # the fade's steps
 var	D_801E7610	gStarFadeStepUp	-	screenFadeUpdate's step for starFade when it rises
@@ -311,3 +311,4 @@ var	D_801F9208	gMenuCursor	-	the front end's cursor sprite: the menu handler (co
 var	D_801ED400	gFog	-	the Fog record (r, g, b, enable, min) the screens set up; introUpdate copies it into the level's fog D_8028D7E0 (frontend's request)
 var	D_801ED408	gShowPadSprites	-	loadLevel sets it while a demo plays back (D_801EC7F0 == 2) together with loading the eleven controller-diagram sprites gPadSprites; the HUD (func_8014D66C) draws gPadSprites while it is set
 var	D_80202218	gPadPort	-	the controller port the game reads: every access to the controller table is D_801FAA90[D_80202218]; gameLoop sets it from func_80133E60 (player's request)
+var	D_801E7658	gMusicVolumeNow	-	pauseMenuUpdate eases it toward the options slider gMusicVolume (code_80112830, scaled by 0x7FFF / 160) and sends it to func_801C066C(2, ..); it decays while the level is frozen; func_8010E6AC fades the music through it

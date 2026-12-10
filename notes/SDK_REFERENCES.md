@@ -140,6 +140,16 @@ at or before 2.0I, and the three file-split differences point earlier than
 2.0I. A 2.0H microcode set beside an at-or-before-2.0I libultra is
 consistent; it does not establish that the libultra is 2.0H.
 
+### What the cartridge header says (2026-12-10)
+
+The header's release word at ROM 0x0C is **0x00001444** (`src/header.s`).
+It is commonly read as a libultra release, "20" + 'D' = **2.0D**. Like the
+microcode string it is a signal, not proof, and a weaker one: the word comes
+from the header template the SDK's ROM tool writes, not from any object of
+the linked libraries, so at most it dates that tool. Set beside the
+microcode's 2.0H it says only that the build environment was a 2.0-series
+SDK; it does not decide the libultra version either way.
+
 ### Where that leaves it
 
 **Glover's SDK version is not established.** One structural signal says older

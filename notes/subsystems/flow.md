@@ -154,7 +154,7 @@ takeScreenShot writes "c:\n64%04d.bmp"; texBlur animates "restart.bmp".
   matched reads it.
 - `Seq`: the ROM tag is "Cameo", but code_80182090.c (world) has a local
   `Cameo` type for the same record, so the name is taken. Request below.
-- GameState.unk10, the volumes' other channel D_801E7658, most screen
+- GameState.unk10, most screen
   sprites (ObjB globals), D_801E76B0 (joints), the boss levels' state.
 
 ## Requests and rulings
@@ -173,3 +173,13 @@ takeScreenShot writes "c:\n64%04d.bmp"; texBlur animates "restart.bmp".
   holds a union with a nested struct (the regex allows one level of braces):
   CameoInst's definition was renamed by hand, identically to the rows.
   `rename.py status` reports member rows as pending even when applied.
+  After the merge with main's fixed tools the definition pass does reach
+  CameoInst, but it also renamed the nested `arg.s.unk00/unk02` to `op` /
+  `frame` (same names as the outer members): put back by hand. And a merge
+  that leaves an old name only in comments counts the row as applied, so
+  those comments stay stale: they were renamed by a word pass over the
+  table's pairs.
+- frontend named the options sliders gSfxVolume / gMusicVolume
+  (D_801E65C0/C4), so the values pauseMenuUpdate eases toward them are
+  gSfxVolumeNow (D_801E765A, was gSfxVolume here) and gMusicVolumeNow
+  (D_801E7658: channel 2 is the music by frontend's evidence).

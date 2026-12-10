@@ -1,0 +1,33 @@
+asset symbols: 147, of which 69 moved
+reference sites: 282 (282 HI16/LO16 pairs or words checked)
+  to moved files:   131, every one followed its file
+  to unmoved files: 151, unchanged
+moved symbols with no reference in the code: 0
+bytes below the region that differ outside references: 0 words
+header checksum: recomputed (differs, as it must)
+raw asset addresses in code/data (not via a symbol): 24
+  ROM 0x0D4940  text lui 0x1062
+  ROM 0x0D6E50  data word 0xB07DB07A
+  ROM 0x0D6E54  data word 0xB078B075
+  ROM 0x0D6E58  data word 0xB072B070
+  ROM 0x0D6E5C  data word 0xB06DB06B
+  ROM 0x0D6E60  data word 0xB068B065
+  ROM 0x0D6E64  data word 0xB063B060
+  ROM 0x0D6E68  data word 0xB05EB05B
+  ROM 0x0D6E6C  data word 0xB059B056
+  ROM 0x0D6E70  data word 0xB053B051
+  ROM 0x0D6E74  data word 0xB04EB04C
+  ROM 0x0D6E78  data word 0xB049B046
+  ROM 0x0D6E7C  data word 0xB044B041
+  ROM 0x0D6E80  data word 0xB03FB03C
+  ROM 0x0D6E84  data word 0xB03AB037
+  ROM 0x0D6E88  data word 0xB034B032
+  ROM 0x0D6E8C  data word 0xB02FB02D
+  ROM 0x0D6E90  data word 0xB02AB027
+  ROM 0x0D6E94  data word 0xB025B022
+  ROM 0x0D6E98  data word 0xB020B01D
+  ROM 0x0D6E9C  data word 0xB01BB018
+  ROM 0x0D6EA0  data word 0xB015B013
+  ROM 0x0D6EA4  data word 0xB010B00E
+  ROM 0x0DF034  data word 0xB057B091
+RESULT: PASS
