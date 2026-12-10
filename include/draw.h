@@ -81,8 +81,19 @@ struct Hit {
     /* 0x20 */ u8    unk20;          /* sb at 0x801A5138; [1]: sb at 0x80192C30. Stored only, as is */
     /* 0x21 */ u8    unk21;          /* this one (sb at 0x801A5134): the sign is the files' */
     /* 0x22 */ s16   flags;          /* sh at 0x80191C18; lhu/sh at 0x8016981C, 0x80130F2C.
-                                      * `unk22` in 80165340 */
+                                      * `unk22` in 80165340 (HIT_*) */
 }; /* 0x24 */
+
+/* Hit.flags, as collide.c (actorCollideActors, the polygon test) and actor.c read
+ * them. */
+#define HIT_IGNORE_PLAYER 0x01 /* not tested against gPlayerActor */
+#define HIT_IGNORE_BALL   0x02 /* not tested against gBall */
+#define HIT_IGNORE_WORLD  0x04 /* skipped by the polygon (world) test */
+#define HIT_SOFT          0x08 /* a touch counts (damage, contact bit 8) but
+                                * neither pushes apart nor kills */
+#define HIT_ABSOLUTE      0x10 /* unk00 is a world position, not an offset the
+                                * actor's orientation rotates */
+#define HIT_CENTRED       0x20 /* centred on the actor's position */
 
 /* One key of a model node's animation track: a value (a vector, or a
  * quaternion for the rotation track; player.c's playerRideUpdate

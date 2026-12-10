@@ -255,7 +255,7 @@ void actorAllocParts(Actor *actor, s32 flags) {
         sprintf(buf, "ActCol%d", gActColCount++);
         actor->col = jalloc(0x18C, 1, buf);
         actor->col->sphereCount = 1;
-        actor->col->spheres[0].flags = 0x20;
+        actor->col->spheres[0].flags = HIT_CENTRED;
         for (i = 0; i < 4; i++) {
             actor->col->planes[i] = 0;
             actor->col->contactFrames[i] = 0;

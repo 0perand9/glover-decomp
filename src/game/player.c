@@ -2064,7 +2064,7 @@ static void playerStateUpdate(void) {
             gPlayerActor.beh->moveSpeed = 2.3333333f;
             lenSq = vec.x * vec.x + vec.y * vec.y + vec.z * vec.z;
         /* 0x8016B0C4 reads 0x188($v0), i.e. ActCol.onGround (+0x188) -- not unk062 -- and the
-         * ROM tests the positive form (`unk188 == 0 && flags & 0x1000`) falling
+         * ROM tests the positive form (`onGround == 0 && flags & 0x1000`) falling
          * into the x^2+z^2 arm, so the arms go this way round. */
         } else if (gPlayerActor.col->onGround == 0 &&
                    (gPlayerActor.flags & 0x1000) != 0) {
