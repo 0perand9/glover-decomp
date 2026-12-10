@@ -24,16 +24,15 @@
  * Sections are named .<kind>.<vram>:
  *   .debris.*   the linker's buffer contents described above. 114 pieces.
  *   .objdata.*  NOT debris: a variable of the object in front, which its .c
- *               still declares extern (the piece defines the symbol). These were stranded in the old word-
- *               aligned fillers; a piece may start on any byte, so each can
- *               now be defined in its .c (and its piece deleted). Counted as
- *               remaining work, not as linker output.
+ *               declared extern (the piece defined the symbol). None is left:
+ *               the seven were defined in their .c files in the follow-up
+ *               round of 2026-12-10 (a piece may start on any byte). The kind
+ *               stays in the tools (progress.py, demotest) for any later one.
  *   .unowned.*  NOT shown to be debris, and not shown to be anyone's: the
  *               documented unowned items (owner rulings of 2026-12-09).
  *
  * No .debris or .unowned piece defines a symbol, and the link succeeds
- * without one, so no code or data refers to those bytes by name. Each
- * .objdata piece defines the name its object's .c uses for the variable.
+ * without one, so no code or data refers to those bytes by name.
  */
 
 /* 0x801003FC, 3 bytes, behind slotsel.c .rodata, before title.c
