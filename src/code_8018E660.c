@@ -480,15 +480,15 @@ void func_8018E9AC(Action *a) {
         }
         break;
     case 19:
-        if (D_802902D8.unkD4->unk0C == NULL && D_801EC740 != 0 && D_8028FBD8.unk508->unk54->unk02 == 0) {
+        if (gPlayerActor.unkD4->unk0C == NULL && gControlMode != 0 && gPlayer.unk508->unk54->unk02 == 0) {
             D_802994A0 = a->unk14.vec;
             D_801EEBAC = 1;
             D_802994AC = gModeFrames;
         }
         break;
     case 18:
-        if (D_8028F9C8.unk12C == 0 && D_802902D8.unkD4->unk0C == NULL && D_801EC740 != 0 &&
-            D_8028FBD8.unk508->unk54->unk02 == 0) {
+        if (D_8028F9C8.unk12C == 0 && gPlayerActor.unkD4->unk0C == NULL && gControlMode != 0 &&
+            gPlayer.unk508->unk54->unk02 == 0) {
             if (gModeFrames == D_802994AC) {
                 func_80162EAC(D_802994A0.x, D_802994A0.y, D_802994A0.z, &a->unk14.vec, &D_801ED3C4, a->unk10,
                               a->unk20);
@@ -547,10 +547,10 @@ void func_8018E9AC(Action *a) {
         if (a->unk24->unk00.z != 0.0f) {
             v.x = a->unk24->unk00.x;
             v.z = a->unk24->unk00.y;
-            v.y = D_802902D8.unk34.y;
-            d.x = D_802902D8.unk34.x - v.x;
-            d.y = D_802902D8.unk34.y - v.y;
-            d.z = D_802902D8.unk34.z - v.z;
+            v.y = gPlayerActor.unk34.y;
+            d.x = gPlayerActor.unk34.x - v.x;
+            d.y = gPlayerActor.unk34.y - v.y;
+            d.z = gPlayerActor.unk34.z - v.z;
             vec3Normalize(&d);
             d.x *= a->unk24->unk00.z;
             d.z *= a->unk24->unk00.z;
@@ -558,14 +558,14 @@ void func_8018E9AC(Action *a) {
         } else {
             v.x = a->unk24->unk00.x;
             v.z = a->unk24->unk00.y;
-            v.y = D_802902D8.unk34.y;
-            d.x = D_802902D8.unk34.x - v.x;
-            d.y = D_802902D8.unk34.y - v.y;
-            d.z = D_802902D8.unk34.z - v.z;
+            v.y = gPlayerActor.unk34.y;
+            d.x = gPlayerActor.unk34.x - v.x;
+            d.y = gPlayerActor.unk34.y - v.y;
+            d.z = gPlayerActor.unk34.z - v.z;
             vec3Normalize(&d);
             d.x *= D_8028F9C8.unk15C;
             d.z *= D_8028F9C8.unk15C;
-            vecXZAdd(&v, &D_802902D8.unk34, &d);
+            vecXZAdd(&v, &gPlayerActor.unk34, &d);
         }
         v.y += D_8028F9C8.unk160;
         D_8028F9C8.unk134 = v;
@@ -840,9 +840,9 @@ s32 func_8018FF50(Condition *c) {
     switch (c->unk08) {
     case 35:
         if (c->unk0A != 0) {
-            return D_80290188[5 + c->unk09] > 0;
+            return gPlayerStats[5 + c->unk09] > 0;
         }
-        return D_80290188[5 + c->unk09] == 0;
+        return gPlayerStats[5 + c->unk09] == 0;
     case 34:
         switch (c->unk0A) {
         case 0:
@@ -920,18 +920,18 @@ s32 func_8018FF50(Condition *c) {
     case 25:
         return 1;
     case 26:
-        return boxContains(c->unk0C, &D_802902D8.unk34);
+        return boxContains(c->unk0C, &gPlayerActor.unk34);
     case 32:
         v.x = ((CondCyl *)c->unk0C)->x;
         v.z = ((CondCyl *)c->unk0C)->z;
-        if (vecXZDist(&v, &D_802902D8.unk34) < ((CondCyl *)c->unk0C)->radius &&
-                D_802902D8.unk34.y <= ((CondCyl *)c->unk0C)->top &&
-            ((CondCyl *)c->unk0C)->bottom <= D_802902D8.unk34.y) {
+        if (vecXZDist(&v, &gPlayerActor.unk34) < ((CondCyl *)c->unk0C)->radius &&
+                gPlayerActor.unk34.y <= ((CondCyl *)c->unk0C)->top &&
+            ((CondCyl *)c->unk0C)->bottom <= gPlayerActor.unk34.y) {
             return 1;
         }
         return 0;
     case 27:
-        return vec3DistSq(&D_802902D8.unk34, c->unk0C) < ((CondSphere *)c->unk0C)->radius * ((CondSphere *)c->unk0C)->radius;
+        return vec3DistSq(&gPlayerActor.unk34, c->unk0C) < ((CondSphere *)c->unk0C)->radius * ((CondSphere *)c->unk0C)->radius;
     case 28:
         return boxContains(c->unk0C, &D_8029F978.unk34);
     case 29:
@@ -1008,16 +1008,16 @@ s32 func_8018FF50(Condition *c) {
                 }
                 break;
             case 6:
-                if ((D_802902D8.unkD8->unk178[0] == p && c->unk0A != 0) ||
-                    (D_802902D8.unkD8->unk178[0] != p && c->unk0A == 0)) {
+                if ((gPlayerActor.unkD8->unk178[0] == p && c->unk0A != 0) ||
+                    (gPlayerActor.unkD8->unk178[0] != p && c->unk0A == 0)) {
                     return 1;
                 }
                 return 0;
             case 7:
-                if ((c->unk0A == 0 && D_802902D8.unkD8->unk178[1] == p && D_802902D8.unkD8->unk178[0] != p) ||
-                    (D_802902D8.unkD8->unk178[0] == p && D_802902D8.unkD8->unk178[1] != p &&
+                if ((c->unk0A == 0 && gPlayerActor.unkD8->unk178[1] == p && gPlayerActor.unkD8->unk178[0] != p) ||
+                    (gPlayerActor.unkD8->unk178[0] == p && gPlayerActor.unkD8->unk178[1] != p &&
                      (c->unk0A == 1 ||
-                         (c->unk0A == 2 && D_8028FBD8.unk12 < 3 && D_802902D8.unkD4->unk04 == 0x13)))) {
+                         (c->unk0A == 2 && gPlayer.stateFrames < 3 && gPlayerActor.unkD4->unk04 == 0x13)))) {
                     return 1;
                 }
                 return 0;
@@ -1069,14 +1069,14 @@ s32 func_8018FF50(Condition *c) {
                 }
                 return 0;
             case 12:
-                if ((D_802902D8.unkD8->unk178[2] == p && c->unk0A != 0) ||
-                    (D_802902D8.unkD8->unk178[2] != p && c->unk0A == 0)) {
+                if ((gPlayerActor.unkD8->unk178[2] == p && c->unk0A != 0) ||
+                    (gPlayerActor.unkD8->unk178[2] != p && c->unk0A == 0)) {
                     return 1;
                 }
                 return 0;
             case 13:
-                if ((c->unk0A != 0 && D_802902D8.unkD8->unk178[2] == p && D_802902D8.unkD8->unk178[3] != p) ||
-                    (c->unk0A == 0 && D_802902D8.unkD8->unk178[3] == p && D_802902D8.unkD8->unk178[2] != p)) {
+                if ((c->unk0A != 0 && gPlayerActor.unkD8->unk178[2] == p && gPlayerActor.unkD8->unk178[3] != p) ||
+                    (c->unk0A == 0 && gPlayerActor.unkD8->unk178[3] == p && gPlayerActor.unkD8->unk178[2] != p)) {
                     return 1;
                 }
                 return 0;

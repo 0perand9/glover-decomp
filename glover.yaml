@@ -163,7 +163,7 @@ segments:
       - [0x1840, .rodata, code_80117020]
       - [0x1A6C, rodata, main_rdata_r6z]
       - [0x1A70, .rodata, code_80118B70]
-      # Run 7's debris, by itself: run 8's pair is main_rdata_r8pre.
+      # Run 7's debris, by itself.
       - [0x1C24, rodata, main_rdata_r7z]
       # code_8011C7F0's read-only data -- rodata run 9, vram
       # 0x80100DC0..0x80101890, the largest run in the ROM at 0xAD0 bytes.
@@ -192,12 +192,9 @@ segments:
       # ends are 16-aligned, so the .align 3 before the 5.8 double at
       # 0x80100D30 resolves without a pad -- GNU as resolves .align against the
       # section start.
-      # The 0x24-byte "$Revision:" pair is peeled into its own asm subsegment,
-      # the same move main_rdata2pre and main_rdata2a1pre make above. Nothing
-      # references it, so splat cannot migrate it into a function's chunk --
-      # and once func_8011AB30 became C there was no pragma left to carry it.
-      - [0x1C30, rodata, main_rdata_r8pre]
-      - [0x1C54, .rodata, code_8011AB30]
+      # The run starts with the object's "$Revision:" pair, written as the two
+      # `#ident` lines at the head of src/code_8011AB30.c.
+      - [0x1C30, .rodata, code_8011AB30]
       - [0x1DC0, .rodata, code_8011C7F0]
       # Run 10 -- src/code_8012ACC0.c (ROM 0x2890..0x2998, vram
       # 0x80101890..0x80101998), cut AT the "$Revision:" pair, which is
@@ -319,27 +316,17 @@ segments:
       # The four fill bytes at 0x6B9C, by themselves: they belong to neither
       # object.
       - [0x6B9C, rodata, main_rdata1b_r17z]
-      # Run 18's "$Revision:" pair and code_80139D70's leading literals up to
-      # the run that object already owns from 0x6C00.
-      - [0x6BA0, rodata, main_rdata1b_r18]
-      # This file's read-only data: three switch jump tables interleaved with the
-      # string literals its functions use, in original source order.
-      - [0x6C00, .rodata, code_80139D70]
-      # Split so each piece's size is naturally aligned: 2a holds the .double
-      # entries and so needs 8-byte alignment (size 0x6C48); 2b is strings only
-      # (size 0xC). Left whole, the 8-byte alignment would round 0x6C54 up to
-      # 0x6C58 and shift the ROM by 4.
-      # GNU as resolves .align relative to the section start, not the absolute
-      # address. This run contains .double entries needing 8-byte alignment, so
-      # the main piece must both START and END 8-aligned or as pads it. Peel the
-      # leading 4 bytes (no doubles, so alignment 4 is fine) to get there.
-      - [0x6CCC, rodata, main_rdata2pre]
-      - [0x6CD0, rodata, main_rdata2a]
+      # This file's read-only data, run 18: its "$Revision:" pair (two
+      # `#ident` lines in the .c), then three switch jump tables interleaved
+      # with the literals its functions use, in original source order.
+      - [0x6BA0, .rodata, code_80139D70]
+      # code_80139D70's run ends at 0x6D54 (func_8013F358's 0.5f). The twelve
+      # bytes there are code_8013FBC0's build stamp, not the compiler's.
+      - [0x6D54, rodata, main_rdata2a]
       # Run 19 -- src/code_8013FBC0.c, the Jalloc heap allocator (ROM
-      # 0x6D84..0x6F44, vram 0x80105D84..0x80105F44). Cut at the first literal,
-      # pair + 0x24, as code_8011AB30's run is: the 12-byte stamp and the
-      # 0x24-byte "$Revision:" pair at 0x6D54 stay at the tail of main_rdata2a,
-      # where spimdisasm already carries them inside D_80105D50. The run is
+      # 0x6D60..0x6F44, vram 0x80105D60..0x80105F44). Cut AT its "$Revision:"
+      # pair (two `#ident` lines in the .c); the 12-byte stamp under it
+      # (0x6D54) is main_rdata2a. The run is
       # eighteen strings and NOTHING ELSE -- no float, no double, no jump
       # table -- so nothing in it needs more than .align 2 and its 4-mod-8
       # start costs nothing. All eighteen are referenced, only from
@@ -356,7 +343,7 @@ segments:
       # literal to sprintf, and six of the eighteen strings are shared (by
       # two functions, or by two call sites in one), which one object can
       # only do with one copy of the literal: the bytes have to be cc1's.
-      - [0x6D84, .rodata, code_8013FBC0]
+      - [0x6D60, .rodata, code_8013FBC0]
       # 0x6F44 is run 20's unreferenced 12-byte build stamp, all words. It was
       # the tail of main_rdata2a (inside D_80105F20) until the run above was
       # cut out. The "$Revision:" pair behind it (0x6F50, 0x24 bytes) used to
@@ -382,7 +369,13 @@ segments:
       # 0x70E4 are the next object's unreferenced build stamp, all words, and
       # 0x70F0 is its 16-aligned "$Revision:" rcsid pair.
       - [0x70E4, rodata, main_rdata2a1pre]
-      - [0x70F0, rodata, main_rdata2a1]
+      # Run 21 -- src/code_80145680.c (ROM 0x70F0..0x7151): its pair (two
+      # `#ident` lines), two file names, two floats, two li.d doubles at
+      # 4 mod 8 and "Text", in the order its functions first use them. The
+      # pool ends off a word boundary; the 15 bytes behind it (three bytes of
+      # unzeroed fill and code_80147000's 12-byte stamp) are a `bin`.
+      - [0x70F0, .rodata, code_80145680]
+      - {start: 0x7151, type: bin, name: main_rdata2a1z, linker_section_order: .rodata}
       # Run 22 -- src/code_80147000.c (ROM 0x7160..0x7434, vram
       # 0x80106160..0x80106434), the vector/quaternion maths object, cut AT its
       # "$Revision:" pair (two `#ident` lines in the .c). Closed both ways:
@@ -419,28 +412,27 @@ segments:
       # `#ident` lines; the twelve-byte build stamp under it (0x7434) is not
       # the compiler's and is the blob main_rdata2a1c.
       - [0x7440, .rodata, code_8014A5C0]
-      # 0x75F4 is the next object's unreferenced 12-byte build stamp followed by
-      # its "$Revision:" rcsid pair, the same 0x30-byte header every source file
-      # in this ROM emits ahead of its own literals.
+      # 0x75F4 is the next object's unreferenced 12-byte build stamp, not the
+      # compiler's.
       - [0x75F4, rodata, main_rdata2a1b]
-      # Run 24's object owns 0x7600..0x7890; this piece, 0x7818..0x7890, is
-      # the part of it the object's jump table and texture-error format string
-      # need (19 entries plus 11 bytes of trailing data). The end must stay
-      # 16-aligned: cutting at 0x7885 shifted .text off a word boundary and
-      # every jump target with it. Renamed from code_8014F510 when
-      # func_8014F400 and func_8014F510 were merged into one TU -- 0x8014F510
-      # was never an object start (see the `c` segment comment below).
-      # Still a partial claim: run 24's literals begin at 0x7624.
-      - [0x7818, .rodata, code_8014F400]
-      - [0x7890, rodata, main_rdata2a2]
-      # Run 25's object: the level-name literals its loader uses plus its
-      # 72-case jump table. Starts 8-aligned so the table's section-relative
-      # offset matches its absolute alignment. This is a partial carve --
-      # run 25's literals begin at 0x78B4, not 0x7908. Renamed from
-      # code_8014FE88 when that object's UNALIGNED head (8 mod 16) was
-      # corrected to 0x80150110.
-      - [0x7908, .rodata, code_80150110]
-      - [0x7D60, rodata, main_rdata2c]
+      # Run 24's object, code_8014F400, owns 0x7600..0x7890: its "$Revision:"
+      # pair (two `#ident` lines), func_8014F510's texture-bank names and
+      # messages, its 19-entry jump table and func_8014FCF8's format string,
+      # plus 11 bytes of trailing data. The end must stay 16-aligned: cutting
+      # at 0x7885 shifted .text off a word boundary and every jump target with
+      # it. Renamed from code_8014F510 when func_8014F400 and func_8014F510
+      # were merged into one TU -- 0x8014F510 was never an object start (see
+      # the `c` segment comment below).
+      - [0x7600, .rodata, code_8014F400]
+      # Run 25's object, from its "$Revision:" pair (two `#ident` lines): the
+      # level-name literals its loader uses plus its 72-case jump table.
+      # Renamed from code_8014FE88 when that object's UNALIGNED head (8 mod
+      # 16) was corrected to 0x80150110.
+      - [0x7890, .rodata, code_80150110]
+      # The pool ends off a word boundary, at 0x7E9B behind the NUL of
+      # func_80155AE4's string; the five bytes up to run 26's pair are
+      # unzeroed fill.
+      - {start: 0x7E9B, type: bin, name: main_rdata2c, linker_section_order: .rodata}
       # Run 26 -- src/code_80155B90.c (ROM 0x7EA0..0x81B4, vram
       # 0x80106EA0..0x801071B4), cut AT the "$Revision:" pair, which is
       # 16-aligned (the twelve bytes below it, 0x7E94, are the tail of run
@@ -561,8 +553,11 @@ segments:
       # pooled constant and none of them can be built from C until the object
       # owns the run.
       - [0x9780, .rodata, code_80179810]
-      # Run 32 (code_8017F25C), still verbatim.
-      - [0x9960, rodata, main_rdata2c_r32]
+      # Run 32 -- src/code_8017F25C.c (ROM 0x9960..0x99A0): its "$Revision:"
+      # pair (two `#ident` lines), two floats and three strings in the order
+      # its functions first use them, and four zero bytes of the section's
+      # trailing .align (--pad-rodata16 in the Makefile).
+      - [0x9960, .rodata, code_8017F25C]
       # Run 33 -- src/code_801802E0.c (ROM 0x99A0..0x99D0, vram
       # 0x801089A0..0x801089D0): the "$Revision:" pair and nothing else, the
       # twelve zero bytes behind it being the pad up to run 34's pair. No
@@ -3969,8 +3964,15 @@ segments:
       - { start: 0xF6680, type: .bss, vram: 0x802B0CE0, name: libultra/io/piacs }
       - { start: 0xF6680, type: bss,  vram: 0x802B0D08, name: main_bss_hi4 }
 
+  # The asset region, ROM 0xF6680 to the end of the cartridge. Not cut from
+  # the ROM: the Makefile builds it from the extracted asset files
+  # (tools/gloverassets; assets_dump/rom_files) into build/assets.o, and an
+  # `o` segment is how splat places a built object without writing anything
+  # itself. The object's bytes are in .data (objcopy -I binary). The addresses
+  # the code holds into the region come from the pack too (tools/asset_syms.py).
   - name: assets
-    type: bin
+    type: o
     start: 0xF6680
+    section: .data
 
   - [0x800000]

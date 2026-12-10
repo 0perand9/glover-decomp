@@ -205,7 +205,7 @@ void func_801B4030(NodeJ *n) {
  * speed. Every literal of its pool comes out of this source in the ROM's
  * order (25 entries, 0x8010BAE4..0x8010BB78).
  *
- * RULING NEEDED: `Actor *g = &D_802902D8;`, a block-local pointer assigned at
+ * RULING NEEDED: `Actor *g = &gPlayerActor;`, a block-local pointer assigned at
  * the head of the "ball or type 4" block and read ONCE (the second read of
  * the same member, two lines down, is the plain global).  A single-use local
  * holding an address is on the contract's forbidden list.  THE ROM SHOWS
@@ -266,10 +266,10 @@ void func_801B4030(NodeJ *n) {
  *        (same register on both sides: thread_jumps succeeds at once)
  *   `ball` read by the first compare, the literal in the second   535/535
  *   the literal in the first, `ball` in the second                535/535
- *   `Actor *g = &D_802902D8;` read by the first mode test only    535/535  (BODY A)
+ *   `Actor *g = &gPlayerActor;` read by the first mode test only    535/535  (BODY A)
  *   `g` read by both mode tests                                   533/535, 536 words
  *        (the second is behind a label; `g` survives in $a2)
- *   `Stats **gs = &D_802902D8.unkD4;` read by both                531/535
+ *   `Stats **gs = &gPlayerActor.unkD4;` read by both                531/535
  *   `Stats *st = a->unkD4;` read by the store in the 0.8 arm      533/535
  *        (the compare is right; `st` then holds $a0 across the reload at
  *        0x801B481C, which the ROM makes into $a0: lw $v0 / lbu 9($v0))
@@ -364,7 +364,7 @@ void func_801B4078(NodeJ *n, Actor *a, s32 arg2) {
                 a->unkD4->unk09 = 2;
             }
         }
-        if (a->unkD4 != NULL && a->unkD4->unk09 == 3 && a == &D_802902D8 && gModeFrames % 10 == 0) {
+        if (a->unkD4 != NULL && a->unkD4->unk09 == 3 && a == &gPlayerActor && gModeFrames % 10 == 0) {
             if (randInt(10) < 5) {
                 up.x = 0.0f;
                 up.z = 0.0f;
@@ -410,7 +410,7 @@ void func_801B4078(NodeJ *n, Actor *a, s32 arg2) {
                 a->unkD4->unk0A = 1;
             }
             if (a == &D_8029F978) {
-                if (D_802902D8.unkD4->unk04 == 0xE) {
+                if (gPlayerActor.unkD4->unk04 == 0xE) {
                     if (a->unk34.y + a->unk30 / 2.0f < n->unk30) {
                         a->unk58.x *= 0.4;
                         a->unk58.y *= 0.4;
@@ -422,7 +422,7 @@ void func_801B4078(NodeJ *n, Actor *a, s32 arg2) {
                     }
                     return;
                 }
-                if (D_802902D8.unkD4->unk04 != 0x14 && D_802902D8.unkD4->unk04 != 3) {
+                if (gPlayerActor.unkD4->unk04 != 0x14 && gPlayerActor.unkD4->unk04 != 3) {
                     if (-a->unk58.y * 1.3 < a->unk74 && sqrtf(a->unk58.x * a->unk58.x + a->unk58.z * a->unk58.z) > 5.0f) {
                         func_801B52BC(a->unk34.x, n->unk30, a->unk34.z, 2.0f, 1, NULL, D_80297BF0, 0x400);
                         a->unk58.x *= 0.8;
@@ -443,12 +443,12 @@ void func_801B4078(NodeJ *n, Actor *a, s32 arg2) {
         }
     } else if ((a->unk28 & 0x200000) && hi < n->unk30 && a->unkD4 != NULL && a->unkD4->unk0A != 0) {
         if (a == &D_8029F978 || a->unk20 == 4) {
-            Actor *g = &D_802902D8;     /* RULING NEEDED: read once; see above */
+            Actor *g = &gPlayerActor;     /* RULING NEEDED: read once; see above */
 
             if (a == &D_8029F978 && g->unkD4->unk04 == 0xE) {
-                func_80167604(0xF);
+                playerSetState(0xF);
             } else if (a->unkD4->unk09 != 0) {
-                if (a->unk20 == 4 || D_802902D8.unkD4->unk04 != 0xE) {
+                if (a->unk20 == 4 || gPlayerActor.unkD4->unk04 != 0xE) {
                     a->unkD4->unk0A = 0;
                     a->unk58.y *= 0.8;
                 }
@@ -573,7 +573,7 @@ void func_801B4BBC(void) {
  *    throws, every unk23 frames, one particle from a random corner of a
  *    random plane, pushed out from the eye at 0x8028F8E0 by D_801F1B08;
  *    and every actor's "wet" flag (stats unk09, which func_801B5F74 reads
- *    back) is cleared, and the one of D_8028FBD8.unk518's actor too;
+ *    back) is cleared, and the one of gPlayer.unk518's actor too;
  *  - every surface of the registry moves its level toward unk34 by a quarter
  *    of the difference, at most 1 a frame, keeps its box 25 either side of
  *    it and carries unk08 along; is tested against every listed actor that
@@ -640,8 +640,8 @@ void func_801B4D90(void) {
             a->unkD4->unk09 = 0;
         }
     }
-    if (D_8028FBD8.unk518 != NULL) {
-        D_8028FBD8.unk518->act.unkD4->unk09 = 0;
+    if (gPlayer.unk518 != NULL) {
+        gPlayer.unk518->act.unkD4->unk09 = 0;
     }
     for (n = D_80299250.sentinel.prev; n != &D_80299250.sentinel; n = n->prev) {
         if (n->unk30 != n->unk34) {
@@ -872,7 +872,7 @@ void func_801B5490(void) {
         if (!(D_80297BEC & 0x400)) {
             D_801EC7E0 = 0x46;
         }
-        if (D_802902D8.unkD4->unk09 == 3) {
+        if (gPlayerActor.unkD4->unk09 == 3) {
             switch (randInt(100)) {
             case 1:
                 func_80178134(0x115, &D_8028F8E0.unk34, 0x3C, 0x80);
@@ -966,7 +966,7 @@ s32 func_801B5F74(Actor *a, NodeJ *n, s32 arg2) {
     s32 ret = 0;
 
     if (boxContainsRaised(&n->box, &a->unk34, a->unk30)) {
-        if (a == &D_802902D8 && D_802902D8.unkD4->unk04 == 3) {
+        if (a == &gPlayerActor && gPlayerActor.unkD4->unk04 == 3) {
             return 0;
         }
         if (n->unk30 <= a->unk34.y + a->unk30 && a->unk40.y + a->unk30 < n->unk30) {

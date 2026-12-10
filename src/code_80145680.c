@@ -1,3 +1,9 @@
+/* The head of this object's .rodata run (run 21): the unreferenced
+ * "$Revision:" pair every source file in this ROM emits, as the two `#ident`
+ * lines it came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * everything in this file that emits rodata. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 #include "common.h"
 #include "structs.h"
 #include "functions.h"
@@ -32,9 +38,7 @@ extern FontInfo *D_802846F4;
 extern Gfx *gDisplayListHead;
 
 extern Src *D_802846F0;
-extern s32 D_80106114;
-extern s32 D_80106124;
-extern s32 crcString(s32 *arg0);
+extern s32 crcString(char *arg0);
 
 
 
@@ -43,9 +47,6 @@ extern u8  D_80289458[];
 extern u32 D_8028DA38;
 extern void textLayout(Sprite *ctx, u8 *text, FontInfo *info, s32 a, s32 b);
 extern TextEntry *D_802847F8;
-extern s32 D_8010614C;
-extern f32 D_80106134;
-extern f32 D_80106138;
 void textEmit(Gfx **gfxp, u8 *text, FontInfo *info);
 
 /* Forward declarations for functions defined later in this file. Without these,
@@ -70,8 +71,6 @@ void textQueueRemove(TextEntry *node);
  * calls libc/string.c's out-of-line copy at 0x801D211C instead. A
  * prototype that conflicts with the builtin is what keeps the call. */
 extern s32 strlen(u8 *arg0);
-extern f64 D_8010613C;
-extern f64 D_80106144;
 extern void *D_80284800;
 extern void *D_80284804;
 extern s32 D_80284864;
@@ -304,8 +303,8 @@ void textLoadFonts(void) {
     D_80201004 = 0;
     gModeFrames = 0;
     func_8014F510(10);
-    func_8014FCF8(&D_801EC900, crcString(&D_80106114), 0);
-    func_8014FCF8(&D_802846F0, crcString(&D_80106124), 0);
+    func_8014FCF8(&D_801EC900, crcString("bigfinal.bmp"), 0);
+    func_8014FCF8(&D_802846F0, crcString("helpfnt3.bmp"), 0);
     D_801ED324.unkC = D_801EC900;
     D_801ED338.unkC = D_802846F0;
 
@@ -404,8 +403,8 @@ void textQueueAdd(TextEntry *entry, s32 centered) {
     entry->unk60 = (s32)D_802846F4;
     if (centered != 0) {
         w = (f32)textWidth(entry->text, entry->scaleX, entry->scaleY);
-        entry->x = (s32)((f32)entry->x - w / D_80106134);
-        entry->y = (s32)((f32)entry->y - entry->scaleY * D_80106138);
+        entry->x = (s32)((f32)entry->x - w / 2.0f);
+        entry->y = (s32)((f32)entry->y - entry->scaleY * 12.0f);
     }
     D_801EC904 = 1;
     head = (TextEntry *)D_80284800;
@@ -588,8 +587,8 @@ void textReset(Gfx **arg0) {
     D_801ED398 = 0;
     D_801ED39C = 0x28;
     D_801ED3A0 = 1;
-    D_801ED3A8 = D_8010613C;
-    D_801ED3B0 = D_80106144;
+    D_801ED3A8 = 1.0;
+    D_801ED3B0 = 1.0;
 }
 
 /* Hand a copy of the pointer to the callee, then store it back one command
@@ -697,7 +696,7 @@ void textCopyUpper(u8 *dst, u8 *src) {
  */
 TextEntry *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy,
                      u8 state, u8 *text, u8 centered) {
-    D_802847F8 = jalloc(100, 0, &D_8010614C);
+    D_802847F8 = jalloc(100, 0, "Text");
     D_802847F8->x = x;
     D_802847F8->y = y;
     D_802847F8->r = r;

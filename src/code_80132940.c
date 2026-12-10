@@ -360,10 +360,10 @@ void saveRecordSlot(u8 arg0) {
     gSaveSlots[gSaveSlotIndex].unk00 = D_801FA9A8[0];
     gSaveSlots[gSaveSlotIndex].unk01 = D_801FA9A8[1];
     gSaveSlots[gSaveSlotIndex].unk02 = D_801FA9A8[2];
-    gSaveSlots[gSaveSlotIndex].unk0C = D_80290188[0] + D_80290188[1] * 10;
-    /* `lbu %lo(D_80290188+0xB)`: the low byte of [2], the u8 store narrowing
+    gSaveSlots[gSaveSlotIndex].unk0C = gPlayerStats[0] + gPlayerStats[1] * 10;
+    /* `lbu %lo(gPlayerStats+0xB)`: the low byte of [2], the u8 store narrowing
      * the word read (this file had the byte as a global, D_80290193). */
-    gSaveSlots[gSaveSlotIndex].unk10 = D_80290188[2];
+    gSaveSlots[gSaveSlotIndex].unk10 = gPlayerStats[2];
     saveStoreSlots();
     saveStoreChecksums();
 }

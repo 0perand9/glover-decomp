@@ -127,13 +127,13 @@ void func_80133BD0(Actor *actor);
 s32 func_80133E24(Actor *actor, f32 frame);
 
 /* src/code_80133E60.c */
-s32 func_80133E60(void);
-void func_8013407C(s32 pad);
-void func_80135568(s32 pad);
-void func_801364D0(void);
-void func_801366E8(void);
-s32 func_8013990C(u8 pad);
-s32 func_801399EC(u8 pad);
+s32 padInit(void);
+void padRead(s32 pad);
+void padReadDemo(s32 pad);
+void lookViewExit(void);
+void playerControls(void);
+s32 padABStartHeld(u8 pad);
+s32 padABStartPressed(u8 pad);
 
 /* src/code_80139D70.c */
 void debugPrint(s32 arg0);
@@ -299,16 +299,16 @@ void func_80165140(Vec3f *arg0);
 void func_80165230(void);
 
 /* src/code_80165340.c */
-void func_80167604(s32 state);
-void func_80171924(void);
-void func_80173CE8(s16 arg0);
+void playerSetState(s32 state);
+void playerUpdate(void);
+void playerLockInput(s16 arg0);
 void func_80173F6C(s16 arg0);
-void func_80174058(s16 arg0);
-void func_801743A8(s32 arg0, s16 arg1);
-void func_80175388(f32 *a, f32 b);
-void func_801758D0(s32 arg0);
-void func_801764A8(void);
-void func_80176AFC(void);
+void playerDie(s16 arg0);
+void playerDamage(s32 arg0, s16 arg1);
+void playerScaleSize(f32 *a, f32 b);
+void playerInit(s32 arg0);
+void playerLetGoRide(void);
+void playerRestoreGlove(void);
 
 /* src/code_801779C0.c */
 void func_801779F0(void);

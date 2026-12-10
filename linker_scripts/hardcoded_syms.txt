@@ -8,24 +8,6 @@
  * "%lo(D_80106138 + 0x4)" assemble to identical bytes.
  */
 
-/* Two f64 constants in the main data blob, used by textReset. */
-D_8010613C = 0x8010613C;
-D_80106144 = 0x80106144;
-
-/* Interior float constants referenced by levelUpdate; splat names only
- * the base of each rodata run, so these addresses have no symbol. */
-D_80105D34 = 0x80105D34;
-D_80105D3C = 0x80105D3C;
-
-/* Three f64 constants in measureRetrace's pool. They sit at 4-aligned (not
- * 8-aligned) addresses, which is why the ROM loads each as a pair of lwc1
- * rather than one ldc1; splat only labelled the 8-aligned neighbours, so the
- * doubles themselves are reachable only as "D_80105CF0 + 0x4" and friends.
- * Values: 4294967296.0 (2^32), 50.0, 60.0. */
-D_80105CF4 = 0x80105CF4;
-D_80105CFC = 0x80105CFC;
-D_80105D04 = 0x80105D04;
-
 /* Sentinel node heading the third of the three intrusive lists that
  * func_8015C758 self-links. Unlike its two siblings (D_8026A058, D_8026A148)
  * splat never saw a reference to its base address, only to interior fields. */
@@ -155,16 +137,16 @@ D_801EEBC9 = 0x801EEBC9;
 /* NOT A CODE LABEL. asm/main_seam_80132934.s is twelve bytes of SN object
  * debris between two objects (04000577 48050000 00001300), and spimdisasm
  * reads its first word as `bltz $zero, .L80133F14` -- a "branch" 0x15E0 bytes
- * forward into func_80133E60 (src/code_80133E60.c). While that function was
+ * forward into padInit (src/code_80133E60.c). While that function was
  * assembly its .s defined the label; now that it is C nothing does, and the
  * seam's PC-relative word still has to assemble to 0x04000577. This gives the
  * name the address it had. It can go when the seam is carried as data. */
 .L80133F14 = 0x80133F14;
 
-/* MEMBERS OF D_801FAA90: NONE LEFT HERE. src/code_80133E60.c defines the
- * array (Pad190 D_801FAA90[5], its .bss). Twenty-five names inside it that
+/* MEMBERS OF gPads: NONE LEFT HERE. src/code_80133E60.c defines the
+ * array (Pad gPads[5], its .bss). Twenty-five names inside it that
  * three C files declared as globals of their own were kept linkable by lines
- * of the form `NAME = D_801FAA90 + offset;` in this place. Every one of those
+ * of the form `NAME = gPads + offset;` in this place. Every one of those
  * files spells the members now (src/code_8011C7F0.c, src/code_8019A990.c,
  * src/code_80180A80.c), so the lines are gone. If a name inside a C-defined
  * object ever has to be kept for a while again, that form is the one to use:
@@ -185,9 +167,11 @@ D_801EEBC9 = 0x801EEBC9;
  * every repeated SYMBOL_REF under -G0, yet 0xB04DA9A0 and 0xB04E3EE0 are each
  * rebuilt with a fresh lui/addiu for the call after the one that used them
  * (one symbol per address: 17/100). Neutral placeholders, named by each
- * file's start address. Owner ruling 2026-12-01. */
-_B04D58A0SegmentRomEnd = 0xB04DA9A0;
-_B04E3EE0SegmentRomStart = 0xB04E3EE0;
+ * file's start address. Owner ruling 2026-12-01. They alias the asset pack's
+ * names for those addresses (gloverassets pack --syms, build/assets_syms.ld)
+ * so that they follow the files if the region is laid out differently. */
+_B04D58A0SegmentRomEnd = D_B04DA9A0;
+_B04E3EE0SegmentRomStart = D_B04E3EE0;
 
 /* Names for the inside of gNmeTypes (the enemy-type records) and of
  * gNmeModelNames, the enemy model-name table, both of which
@@ -298,8 +282,8 @@ D_802904D4 = D_802904D0 + 0x4;
  * debt of the file named. D_80290300 is the Blk view of the player actor
  * from +0x28 (include/variables.h; code_801A8E30.c, code_801AE510.c). */
 D_8028F914 = D_8028F8E0 + 0x34;  /* code_801425D0.c: the eye actor's unk34 */
-D_80290300 = D_802902D8 + 0x28;  /* the player actor from +0x28, as Blk */
-D_80290374 = D_802902D8 + 0x9C;  /* code_801425D0.c: the player actor's unk9C */
+D_80290300 = gPlayerActor + 0x28;  /* the player actor from +0x28, as Blk */
+D_80290374 = gPlayerActor + 0x9C;  /* code_801425D0.c: the player actor's unk9C */
 
 /* cc1 clears the tail of an initialised automatic array with a call it emits
  * as "memset" (func_801198D0's `char buf[20] = "M";`, jal at 0x80119CA4).

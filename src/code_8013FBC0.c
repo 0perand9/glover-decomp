@@ -1,3 +1,9 @@
+/* The head of this object's .rodata run (run 19): the unreferenced
+ * "$Revision:" pair every source file in this ROM emits, as the two `#ident`
+ * lines it came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * everything in this file that emits rodata. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 #include "common.h"
 #include "structs.h"
 #include "functions.h"
@@ -113,7 +119,7 @@ extern Jalloc gJalloc;
  * code_80150110.c declare both the same way). */
 
 /* The controller read-back and the active controller's index, for
- * jallocCheck's wait-for-A. D_801FB280 is the array code_80139D70.c hands
+ * jallocCheck's wait-for-A. gContPads is the array code_80139D70.c hands
  * to osContGetReadData, so this is the SDK's OSContPad (include/PR/os_cont.h);
  * this object shows the 6-byte stride (index * 6, spelled ((i << 1) + i) << 1)
  * and the lhu at +0, nothing more. */
@@ -691,7 +697,7 @@ void jallocCheck(void) {
             debugPrint(sprintf(gDebugBuf, "Uh-oh - memory crobbed on frame %d\n", gModeFrames));
             func_801C066C(1, 0x55F0);
             func_801793DC(0xF8, 0x64, 0x80, 0x80);
-            while (!(D_801FB280[D_80202218].button & 0x8000)) {
+            while (!(gContPads[D_80202218].button & 0x8000)) {
             }
         }
     }
@@ -699,7 +705,7 @@ void jallocCheck(void) {
         debugPrint(sprintf(gDebugBuf, "Uh-oh - memory clodged on frame %d\n", gModeFrames));
         func_801C066C(1, 0x55F0);
         func_801793DC(0xF8, 0x64, 0x80, 0x80);
-        while (!(D_801FB280[D_80202218].button & 0x8000)) {
+        while (!(gContPads[D_80202218].button & 0x8000)) {
         }
     }
     total = 0;
@@ -711,7 +717,7 @@ void jallocCheck(void) {
             debugPrint(sprintf(gDebugBuf, "Uh-oh - memory crobbed on frame %d\n", gModeFrames));
             func_801C066C(1, 0x55F0);
             func_801793DC(0xF8, 0x64, 0x80, 0x80);
-            while (!(D_801FB280[D_80202218].button & 0x8000)) {
+            while (!(gContPads[D_80202218].button & 0x8000)) {
             }
         }
     }
@@ -719,7 +725,7 @@ void jallocCheck(void) {
         debugPrint(sprintf(gDebugBuf, "Uh-oh - memory clodged on frame %d\n", gModeFrames));
         func_801C066C(1, 0x55F0);
         func_801793DC(0xF8, 0x64, 0x80, 0x80);
-        while (!(D_801FB280[D_80202218].button & 0x8000)) {
+        while (!(gContPads[D_80202218].button & 0x8000)) {
         }
     }
 }

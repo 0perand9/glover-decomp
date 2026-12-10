@@ -385,8 +385,8 @@ __inline void func_801B6A78(Pcl *p) {
         func_8014ACB4(&p->unkE8);
         func_8015CB44(&p->act);
         p->unkE4 = 0;
-        if (p == D_8028FBD8.unk518) {
-            D_8028FBD8.unk518 = NULL;
+        if (p == gPlayer.unk518) {
+            gPlayer.unk518 = NULL;
         }
         func_801625F0(&p->act, 0x1E);
     }

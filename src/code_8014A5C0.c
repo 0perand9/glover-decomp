@@ -1759,21 +1759,21 @@ void func_8014D66C(void) {
          * when it is within a pixel, then draw the eleven panels and grey out
          * the entries whose pickup has not been found yet. */
         func_8014B110(&D_801F8BD0[0]);
-        if (D_801FAA90[D_80202218].stickX == 0 &&
+        if (gPads[D_80202218].stickX == 0 &&
             abs((s32)(D_801F8BD0[9].unk0C - D_801F8BD0[0].unk0C - (f32)D_801ED658)) < 2) {
             D_801F8BD0[9].unk0C = D_801F8BD0[0].unk0C + (f32)D_801ED658;
         } else {
             D_801F8BD0[9].unk0C = D_801F8BD0[9].unk0C +
                 (D_801F8BD0[0].unk0C + (f32)D_801ED658 +
-                 (f32)D_801FAA90[D_80202218].stickX / D_801ED654 - D_801F8BD0[9].unk0C) / 2.0;
+                 (f32)gPads[D_80202218].stickX / D_801ED654 - D_801F8BD0[9].unk0C) / 2.0;
         }
-        if (D_801FAA90[D_80202218].stickY == 0 &&
+        if (gPads[D_80202218].stickY == 0 &&
             abs((s32)(D_801F8BD0[9].unk10 - D_801F8BD0[0].unk10 - (f32)D_801ED65A)) < 2) {
             D_801F8BD0[9].unk10 = D_801F8BD0[0].unk10 + (f32)D_801ED65A;
         } else {
             D_801F8BD0[9].unk10 = D_801F8BD0[9].unk10 +
                 (D_801F8BD0[0].unk10 + (f32)D_801ED65A -
-                 (f32)D_801FAA90[D_80202218].stickY / D_801ED654 - D_801F8BD0[9].unk10) / 2.0;
+                 (f32)gPads[D_80202218].stickY / D_801ED654 - D_801F8BD0[9].unk10) / 2.0;
         }
         for (i = 0; i < 11; i++) {
             func_8014B110(&D_801F8BD0[i]);
@@ -1782,42 +1782,42 @@ void func_8014D66C(void) {
         /* Each tint is written out rather than shared through a helper: with a
          * single `u8 c` holding the result, jump.c collapses the inner test
          * into a branchless xori/negu/ori the ROM does not have. */
-        if (D_801FAA90[D_80202218].unk01A[0] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[0]) {
+        if (gPads[D_80202218].down[0] == 0 && D_801ED650 < gPads[D_80202218].sincePressed[0]) {
             D_801F8BD0[2].unk20 = D_801F8BD0[2].unk21 = D_801F8BD0[2].unk22 = 0x64;
         } else {
             D_801F8BD0[2].unk20 = D_801F8BD0[2].unk21 = D_801F8BD0[2].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[1] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[1]) {
+        if (gPads[D_80202218].down[1] == 0 && D_801ED650 < gPads[D_80202218].sincePressed[1]) {
             D_801F8BD0[3].unk20 = D_801F8BD0[3].unk21 = D_801F8BD0[3].unk22 = 0x64;
         } else {
             D_801F8BD0[3].unk20 = D_801F8BD0[3].unk21 = D_801F8BD0[3].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[2] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[2]) {
+        if (gPads[D_80202218].down[2] == 0 && D_801ED650 < gPads[D_80202218].sincePressed[2]) {
             D_801F8BD0[4].unk20 = D_801F8BD0[4].unk21 = D_801F8BD0[4].unk22 = 0x64;
         } else {
             D_801F8BD0[4].unk20 = D_801F8BD0[4].unk21 = D_801F8BD0[4].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[12] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[12]) {
+        if (gPads[D_80202218].down[12] == 0 && D_801ED650 < gPads[D_80202218].sincePressed[12]) {
             D_801F8BD0[5].unk20 = D_801F8BD0[5].unk21 = D_801F8BD0[5].unk22 = 0x64;
         } else {
             D_801F8BD0[5].unk20 = D_801F8BD0[5].unk21 = D_801F8BD0[5].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[13] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[13]) {
+        if (gPads[D_80202218].down[13] == 0 && D_801ED650 < gPads[D_80202218].sincePressed[13]) {
             D_801F8BD0[6].unk20 = D_801F8BD0[6].unk21 = D_801F8BD0[6].unk22 = 0x64;
         } else {
             D_801F8BD0[6].unk20 = D_801F8BD0[6].unk21 = D_801F8BD0[6].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[10] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[10]) {
+        if (gPads[D_80202218].down[10] == 0 && D_801ED650 < gPads[D_80202218].sincePressed[10]) {
             D_801F8BD0[7].unk20 = D_801F8BD0[7].unk21 = D_801F8BD0[7].unk22 = 0x64;
         } else {
             D_801F8BD0[7].unk20 = D_801F8BD0[7].unk21 = D_801F8BD0[7].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[11] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[11]) {
+        if (gPads[D_80202218].down[11] == 0 && D_801ED650 < gPads[D_80202218].sincePressed[11]) {
             D_801F8BD0[8].unk20 = D_801F8BD0[8].unk21 = D_801F8BD0[8].unk22 = 0x64;
         } else {
             D_801F8BD0[8].unk20 = D_801F8BD0[8].unk21 = D_801F8BD0[8].unk22 = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[5] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[5]) {
+        if (gPads[D_80202218].down[5] == 0 && D_801ED650 < gPads[D_80202218].sincePressed[5]) {
             D_801F8BD0[10].unk20 = D_801F8BD0[10].unk21 = D_801F8BD0[10].unk22 = 0x64;
         } else {
             D_801F8BD0[10].unk20 = D_801F8BD0[10].unk21 = D_801F8BD0[10].unk22 = 0xFF;
@@ -1840,11 +1840,11 @@ void func_8014D66C(void) {
         }
     }
 
-    sprintf(D_80284DC0[1].unk14->text, "%8d", D_80290188[0]);
+    sprintf(D_80284DC0[1].unk14->text, "%8d", gPlayerStats[0]);
 
     /* Three lives pips, filled or empty, drawn from the same two templates. */
     for (i = 0; i < 3; i++) {
-        o = (i < D_80290188[3]) ? &D_8028F5A0 : &D_8028F618;
+        o = (i < gPlayerStats[3]) ? &D_8028F5A0 : &D_8028F618;
         o->unk18 = o->unk1C = D_80284DC0[2].unk00;
         o->unk23 = D_80284DC0[2].unk08;
         o->unk0C = (f32)(i * 0x10 + 0x20);
@@ -1884,7 +1884,7 @@ void func_8014D66C(void) {
      * code_80145680.c's builtin-conflicting `s32 strlen(u8 *)`, or with a
      * plain func_801D20F8 extern, the base is fetched after the jal into $v1
      * and the function drops to 1072/1068. */
-    sprintf(D_80284DC0[3].unk14->text, "%2d", D_80290188[2] < 0 ? 0 : D_80290188[2]);
+    sprintf(D_80284DC0[3].unk14->text, "%2d", gPlayerStats[2] < 0 ? 0 : gPlayerStats[2]);
     D_80284DC0[3].unk14->text[strlen(D_80284DC0[3].unk14->text)] = '*';
     D_80284DC0[3].unk14->text[strlen(D_80284DC0[3].unk14->text) + 1] = 0;
 
@@ -1930,7 +1930,7 @@ void func_8014D66C(void) {
         D_80289320.unk23 = D_80284DC0[0].unk08;
         D_80289320.unk18 = D_80289320.unk1C = D_80284DC0[0].unk00;
         func_8014B110(&D_80289320);
-        if (D_80290188[1] >= D_80299398 && D_80299398 > 0) {
+        if (gPlayerStats[1] >= D_80299398 && D_80299398 > 0) {
             /* All collected: pulse the label. The 2147483648.0f in the pool is
              * gcc's float-to-unsigned bias for the u8 store, not a constant the
              * author wrote. */
@@ -1944,7 +1944,7 @@ void func_8014D66C(void) {
             D_80284DC0[0].unk14->b = 0;
             D_80284DC0[0].unk14->r = D_80284DC0[0].unk14->g = 0xFF;
         }
-        sprintf(D_80284DC0[0].unk14->text, "%d/%d", D_80290188[1], D_80299398);
+        sprintf(D_80284DC0[0].unk14->text, "%d/%d", gPlayerStats[1], D_80299398);
     }
 
     gDPPipeSync(gDisplayListHead++);
@@ -1957,7 +1957,7 @@ void func_8014D66C(void) {
      * around the body rather than a negated `continue` guard -- because fold
      * merges the first two terms into the ROM's single bitwise test. */
     for (i = 0, j = 0; i < 15; i++) {
-        if (D_80290188[i + 5] < 3) {
+        if (gPlayerStats[i + 5] < 3) {
             continue;
         }
         if (D_8029F468.unk160 == 0 || i < 7 || i >= 13) {
@@ -1966,8 +1966,8 @@ void func_8014D66C(void) {
                                             D_801F19C0[i + 1].b, 1) << 16) |
                             GPACK_RGBA5551(D_801F19C0[i + 1].r, D_801F19C0[i + 1].g,
                                            D_801F19C0[i + 1].b, 1));
-            if (D_80290188[i + 5] < 10) {
-                t = (D_80290188[i + 5] - 10) * 3;
+            if (gPlayerStats[i + 5] < 10) {
+                t = (gPlayerStats[i + 5] - 10) * 3;
                 sp10[j] = ((j & 1) != 0) ? -t : t;
             } else {
                 sp10[j] = 0;
@@ -1981,17 +1981,17 @@ void func_8014D66C(void) {
              * clamp -- folding it into the w1 expression gives 1074. */
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF6000000 | (((x + 8) & 0x3FF) << 14) | ((y & 0x3FF) << 2);
-            h = D_80290188[i + 5] / 18;
+            h = gPlayerStats[i + 5] / 18;
             xs = (x & 0x3FF) << 14;
             if (h > 0x38) {
                 h = 0x38;
             }
             gfx->w1 = xs | (((y - h) & 0x3FF) << 2);
-            if (D_80290188[i + 5] >= 10) {
+            if (gPlayerStats[i + 5] >= 10) {
                 for (k = 0; k < D_801ED64C; k++) {
                     if (k < D_801ED64C / 2) {
                         xx = x + randInt(8) + sp10[j];
-                        h = D_80290188[i + 5] / 18;
+                        h = gPlayerStats[i + 5] / 18;
                         if (h > 0x38) {
                             h = 0x38;
                         }
@@ -2004,7 +2004,7 @@ void func_8014D66C(void) {
                     } else {
                         xx = x + randInt(8) + sp10[j];
                         if (randInt(2) == 1) {
-                            h = D_80290188[i + 5] / 18;
+                            h = gPlayerStats[i + 5] / 18;
                             if (h > 0x38) {
                                 h = 0x38;
                             }
@@ -2012,7 +2012,7 @@ void func_8014D66C(void) {
                             yy = y - d;
                             gDPFillRectangle(gDisplayListHead++, xx, yy, xx, yy);
                         } else {
-                            h = D_80290188[i + 5] / 18;
+                            h = gPlayerStats[i + 5] / 18;
                             if (h > 0x38) {
                                 h = 0x38;
                             }
@@ -2037,7 +2037,7 @@ void func_8014D66C(void) {
 
     /* Second pass over the same bars, placing the sprite that caps each one. */
     for (i = 0, j = 0; i < 15; i++) {
-        if (D_80290188[i + 5] < 3) {
+        if (gPlayerStats[i + 5] < 3) {
             continue;
         }
         if (D_8029F468.unk160 == 0 || i < 7 || i >= 13) {

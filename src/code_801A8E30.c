@@ -600,11 +600,11 @@ Bullet *bulletFire(Actor *src, s16 kind, s16 arg2) {
     for (i = first; i < count; i++) {
         b = bulletNew(kind);
         b->act.unk2C = src;
-        if (src == &D_802902D8) {
-            b->effect = D_80290188[23];
-            b->unk163 = D_80290188[24];
-            D_80290188[23] = 0xF;
-            b->unk15E = D_8028FBD8.unk556;
+        if (src == &gPlayerActor) {
+            b->effect = gPlayerStats[23];
+            b->unk163 = gPlayerStats[24];
+            gPlayerStats[23] = 0xF;
+            b->unk15E = gPlayer.unk556;
         } else {
             b->effect = 0xF;
         }
@@ -630,7 +630,7 @@ Bullet *bulletFire(Actor *src, s16 kind, s16 arg2) {
             b->act.unk34.y += off.y;
             b->act.unk34.z += off.z;
         } else {
-            if (src == &D_802902D8 && D_802902D8.unkD4->unk04 == 0x2A) {
+            if (src == &gPlayerActor && gPlayerActor.unkD4->unk04 == 0x2A) {
                 off.x = 0.0f;
                 off.y = 2.0f;
                 off.z = 8.0f;
@@ -655,7 +655,7 @@ Bullet *bulletFire(Actor *src, s16 kind, s16 arg2) {
         }
         bulletSetup(b, src, i);
         bulletFindTarget(b, &src->unk34);
-        if (src == &D_802902D8 && b->unk163 != 0xF) {
+        if (src == &gPlayerActor && b->unk163 != 0xF) {
             b->sub[0].unk1D = D_801F19C0[b->unk163 + 1].r;
             b->sub[0].unk1E = D_801F19C0[b->unk163 + 1].g;
             b->sub[0].unk1F = D_801F19C0[b->unk163 + 1].b;
@@ -728,7 +728,7 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
             b->act.unkBC.x *= 4.0f;
             b->act.unkBC.y *= 4.0f;
             b->act.unkBC.z *= 4.0f;
-            vecXZSub(&d, &D_802902D8.unk34, &b->act.unk34);
+            vecXZSub(&d, &gPlayerActor.unk34, &b->act.unk34);
             if (randInt(0x18) < (gNmes[0].actor.unkD4->unk00 - 1) * 3) {
                 b->act.unk58.y = -2.0f;
                 if (d.x > 0.0f) {
@@ -769,7 +769,7 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
             b->act.unkBC.x *= D_801F1A4C;
             b->act.unkBC.y *= D_801F1A4C;
             b->act.unkBC.z *= D_801F1A4C;
-            vecXZSub(&d, &b->act.unk34, &D_802902D8.unk34);
+            vecXZSub(&d, &b->act.unk34, &gPlayerActor.unk34);
             vecXZNormalize(&d);
             D_801ED3E0.w = angleWrap(atan2Table(d.x, d.z));
             axisAngleToQuat(&b->act.unk9C, &D_801ED3E0);
@@ -816,7 +816,7 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
             b->act.unk58.y += (f32)randInt(0x18) / 3.0;
             b->act.unkD4->unk00 = 2;
             b->age = randInt(8) * 3;
-            vecXZSub(&d, &b->act.unk34, &D_802902D8.unk34);
+            vecXZSub(&d, &b->act.unk34, &gPlayerActor.unk34);
             vecXZNormalize(&d);
             D_801ED3E0.w = angleWrap(atan2Table(d.x, d.z) + 1.570796327);
             axisAngleToQuat(&b->act.unk9C, &D_801ED3E0);
@@ -877,7 +877,7 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
             b->act.unkAC.xyz.y = 0.0f;
             b->act.unkAC.xyz.z = 0.0f;
             b->act.unkAC.w = 0.1f;
-            b->act.unk2C = &D_802902D8;
+            b->act.unk2C = &gPlayerActor;
             break;
         case 0xC:
             b->act.unkD0->unk20 = 1.0f;
@@ -1080,7 +1080,7 @@ void bulletCannonEnd(Actor *b) {
     func_80178134(0x6A, pos, 100, 128);
     func_801B7344(pos, 5, 1.0f);
     if (vec3DistSq(&D_80290300.unk00C, pos) < 1600.0f) {
-        func_801743A8(2, 1);
+        playerDamage(2, 1);
     }
 }
 
@@ -1120,13 +1120,13 @@ void bulletFireballEnd(Actor *b) {
 void bulletSnowballEnd(Actor *b) {
     Blk *blk;
 
-    if (D_8028FBD8.unk4F0 == b) {
+    if (gPlayer.ridden == b) {
         func_80173F6C(1);
         blk = &D_80290300;
         D_8028F9C8.unk100 = &blk->unk00C;
         D_8028F9C8.unk108 = blk->unk030;
         blk->flags = blk->flags & ~0x4000;
-        func_801743A8(2, 1);
+        playerDamage(2, 1);
     }
     func_801B362C(b, D_8029F460, 10, 1.8f);
     func_80178134(0x88, &b->unk34, 0xFF, 0x28);
@@ -1400,8 +1400,8 @@ s32 bulletSnowballUpdate(Bullet *o) {
         }
         o->sfx.unk04 = cool;
     }
-    if (D_8028FBD8.unk4F0 != &o->act && (o->act.unk28 & 0x4000000)) {
-        if (D_8029F978.unk2C == &D_802902D8 && randInt(100) < 50) {
+    if (gPlayer.ridden != &o->act && (o->act.unk28 & 0x4000000)) {
+        if (D_8029F978.unk2C == &gPlayerActor && randInt(100) < 50) {
             o->act.unk28 |= 0x40000000;
             func_801B13CC();
         } else {
@@ -1416,26 +1416,26 @@ s32 bulletSnowballUpdate(Bullet *o) {
             return 1;
         }
     }
-    if (D_8028FBD8.unk4F0 == NULL && (o->act.unk28 & 0x40000000)) {
-        D_8028FBD8.unk4F4.x = 0.0f;
-        D_8028FBD8.unk4F4.y = 0.0f;
-        D_8028FBD8.unk4F4.z = 13.0f;
-        D_802902D8.unk2C = &o->act;
-        D_8028FBD8.unk16 = 3;
-        D_8028FBD8.unk502 = 0;
-        D_8028FBD8.unk23 = 0;
-        D_8028FBD8.unk500 = -1;
-        D_8028FBD8.unk4F0 = &o->act;
-        func_80133998(&D_802902D8, 0x2C, 0, 0, 0);
+    if (gPlayer.ridden == NULL && (o->act.unk28 & 0x40000000)) {
+        gPlayer.rideOffset.x = 0.0f;
+        gPlayer.rideOffset.y = 0.0f;
+        gPlayer.rideOffset.z = 13.0f;
+        gPlayerActor.unk2C = &o->act;
+        gPlayer.unk16 = 3;
+        gPlayer.unk502 = 0;
+        gPlayer.unk23 = 0;
+        gPlayer.rideSphere = -1;
+        gPlayer.ridden = &o->act;
+        func_80133998(&gPlayerActor, 0x2C, 0, 0, 0);
         D_8028F9C8.unk100 = &o->act.unk34;
         D_8028F9C8.unk108 = &o->act.unk58;
     }
-    if (D_8028FBD8.unk4F0 == &o->act) {
-        D_802902D8.unkD4->unk04 = 0x29;
-        D_802902D8.unkDC->unk02 = 0x2C;
-        D_802902D8.unkDC->unk08 = 0;
-        D_802902D8.unk9C = o->act.unk9C;
-        D_802902D8.unk28 = (D_802902D8.unk28 | 0x4000) & ~0x10;
+    if (gPlayer.ridden == &o->act) {
+        gPlayerActor.unkD4->unk04 = 0x29;
+        gPlayerActor.unkDC->unk02 = 0x2C;
+        gPlayerActor.unkDC->unk08 = 0;
+        gPlayerActor.unk9C = o->act.unk9C;
+        gPlayerActor.unk28 = (gPlayerActor.unk28 | 0x4000) & ~0x10;
     }
     if (o->age >= 21) {
         if (o->act.unkD8->unk188 != 0) {
@@ -1459,7 +1459,7 @@ s32 bulletSpiderbombUpdate(Bullet *b) {
                       randInt(60) + 50);
     }
     if (b->act.unkDC->unk0C == 0.0f) {
-        vecXZSub(&dir, &b->act.unk34, &D_802902D8.unk34);
+        vecXZSub(&dir, &b->act.unk34, &gPlayerActor.unk34);
         vecXZNormalize(&dir);
         D_801ED3E0.w = angleWrap(atan2Table(dir.x, dir.z) + 1.570796327);
         axisAngleToQuat(&b->act.unk9C, &D_801ED3E0);
@@ -1489,9 +1489,9 @@ s32 bulletSpiderbombUpdate(Bullet *b) {
             bulletLink(o);
         }
     }
-    if (vecXZDist(&b->act.unk34, &D_802902D8.unk34) < D_802902D8.unk30) {
+    if (vecXZDist(&b->act.unk34, &gPlayerActor.unk34) < gPlayerActor.unk30) {
         func_801B9894(10, 50, 25, 1, 2);
-        func_801743A8(0, 1);
+        playerDamage(0, 1);
         return 1;
     }
     return 0;
@@ -1539,7 +1539,7 @@ extern s16 D_801F0F0C;
  *    `return 0`: with the early return, cse's extended block after the MAX
  *    join is fresh, so the player's unk70 / unk34.y accesses come out as
  *    absolute addresses (lui pairs) where the ROM has 0x3C($s0)/0x4($s0) off
- *    &D_802902D8.unk34 (276/367 -> 367/367);
+ *    &gPlayerActor.unk34 (276/367 -> 367/367);
  *  - the clamp is MAX(5.0f, y): the ROM stores unconditionally after a bc1tl
  *    that picks 5.0f (an `if` gives a conditional store);
  *  - unkBC.x += D_801F1A64 * 2 / ... : fold turns *2 into the add.s
@@ -1588,23 +1588,23 @@ s32 bulletBombUpdate(Bullet *b) {
         b->act.unk78.y = angleWrap(b->act.unk78.y + 0.2);
         func_8015C350(&b->act.unk9C, &b->act.unk78.x);
         if (gGameState[0].level != 40) {
-        d1.x = D_802902D8.unk34.x - b->act.unk34.x;
-        d1.y = D_802902D8.unk34.y - b->act.unk34.y;
-        d1.z = D_802902D8.unk34.z - b->act.unk34.z;
+        d1.x = gPlayerActor.unk34.x - b->act.unk34.x;
+        d1.y = gPlayerActor.unk34.y - b->act.unk34.y;
+        d1.z = gPlayerActor.unk34.z - b->act.unk34.z;
         dist1 = sqrtf(d1.x * d1.x + d1.z * d1.z);
         d2.x = D_8029F978.unk34.x - b->act.unk34.x;
         d2.y = D_8029F978.unk34.y - b->act.unk34.y;
         d2.z = D_8029F978.unk34.z - b->act.unk34.z;
         dist2 = sqrtf(d2.x * d2.x + d2.z * d2.z);
-        if (D_8028FBD8.unk1E == 0 && dist1 <= b->act.unkBC.x * D_801F1A68) {
+        if (gPlayer.deathTimer == 0 && dist1 <= b->act.unkBC.x * D_801F1A68) {
             if (D_801F1A74 <= b->act.unk26) {
-                func_80174058(0);
+                playerDie(0);
             }
-            vec3AccScaled(&D_802902D8.unk58, &d1, 14.0f / dist1);
-            D_802902D8.unk58.y = MAX(5.0f, D_802902D8.unk58.y);
-            D_802902D8.unk28 |= 0x1002010;
-            D_802902D8.unk70 = D_8028FBCC;
-            D_802902D8.unk34.y += 1.0f;
+            vec3AccScaled(&gPlayerActor.unk58, &d1, 14.0f / dist1);
+            gPlayerActor.unk58.y = MAX(5.0f, gPlayerActor.unk58.y);
+            gPlayerActor.unk28 |= 0x1002010;
+            gPlayerActor.unk70 = D_8028FBCC;
+            gPlayerActor.unk34.y += 1.0f;
         }
         if (dist2 <= b->act.unkBC.x * D_801F1A68) {
             if (D_801F1A74 <= b->act.unk26) {
@@ -1661,7 +1661,7 @@ s32 bulletBubble1Update(Bullet *b) {
 }
 
 /* Slot-1 handler of record -7: a drifting sphere bigger than Glover
- * (D_802902D8), which takes him in.  Bit 0 of D_8028FBD8.unk55C says one of
+ * (gPlayerActor), which takes him in.  Bit 0 of gPlayer.unk55C says one of
  * them holds him.  While that is set the sphere just rises on
  * sineWave's wave, wanders and speeds up like bulletBubble1Update's;
  * otherwise it homes on him (unk164).  Above y = 320 it is done (returns 1).
@@ -1670,12 +1670,12 @@ s32 bulletBubble1Update(Bullet *b) {
  *    takes him -- sets the bit, mixes the two velocities (vecXZCombine),
  *    pushes him out to its own surface (func_80155B90) and, once he rests on
  *    something, hands him its own rise.  In his state 0x13 with
- *    D_8028FBD8.unk12 == 1 he knocks it down instead and costs it one of its
+ *    gPlayer.stateFrames == 1 he knocks it down instead and costs it one of its
  *    unkD4->unk00; at none it is marked (unk24 = 1).
  *  - the two merely touching: they are drawn together, the sphere at 1.5
  *    along the line to him plus his velocity, he stopped dead on that line
  *    in state 0x12 and nudged along it otherwise; a ball he is holding is
- *    let go (func_80167604(9)).
+ *    let go (playerSetState(9)).
  *
  * The radius test is `b > his`: the ROM loads the bullet's first
  * (0x801AC74C) and compares the other way round. */
@@ -1686,7 +1686,7 @@ s32 bulletBubble2Update(Bullet *b) {
     f32 dist;
 
     b->act.unk26 = 100;
-    if (D_8028FBD8.unk55C & 1) {
+    if (gPlayer.unk55C & 1) {
         b->target = NULL;
         bob = sineWave(12.0f, 0.0f, gModeFrames) / 10.0f;
         if (bob > 0.0f) {
@@ -1700,7 +1700,7 @@ s32 bulletBubble2Update(Bullet *b) {
         b->act.unk58.x *= gBulletKinds[b->kind].accel + 1.0f;
         b->act.unk58.z *= gBulletKinds[b->kind].accel + 1.0f;
     } else {
-        b->target = &D_802902D8;
+        b->target = &gPlayerActor;
     }
     if (b->act.unk34.y > 320.0f) {
         return 1;
@@ -1713,28 +1713,28 @@ s32 bulletBubble2Update(Bullet *b) {
     if (b->act.unkD4->unk18.f < D_801F1A80) {
         b->act.unkD4->unk18.f = D_801F1A80;
     }
-    if (b->act.unk30 > D_802902D8.unk30 && !(D_8028FBD8.unk55C & 1)) {
-        dist = vec3Dist(&b->act.unk34, &D_802902D8.unk34);
-        if (dist < b->act.unk30 - D_802902D8.unk30 / 2.0f) {
+    if (b->act.unk30 > gPlayerActor.unk30 && !(gPlayer.unk55C & 1)) {
+        dist = vec3Dist(&b->act.unk34, &gPlayerActor.unk34);
+        if (dist < b->act.unk30 - gPlayerActor.unk30 / 2.0f) {
             b->target = NULL;
             if (b->act.unkD8->unk18A != 0) {
                 b->act.unk58.y = b->act.unk34.y - b->act.unk40.y;
             }
-            D_8028FBD8.unk504 = 2;
-            D_8028FBD8.unk55C |= 1;
+            gPlayer.unk504 = 2;
+            gPlayer.unk55C |= 1;
             if (b->homing & 2) {
                 b->homing &= ~2;
                 b->act.unk58.y = 0.0f;
             }
-            vecXZCombine(&b->act.unk58, &b->act.unk58, 0.9f, &D_802902D8.unk58, 0.1f);
-            func_80155B90(&D_802902D8, &b->act.unk34, b->act.unk30);
-            if (D_802902D8.unkD8->unk188 != 0) {
-                vecXZCopy(&D_802902D8.unk58, &b->act.unk58);
-                D_802902D8.unk58.x *= 0.6;
-                D_802902D8.unk58.z *= 0.6;
-                D_802902D8.unk58.y = b->act.unk58.y;
+            vecXZCombine(&b->act.unk58, &b->act.unk58, 0.9f, &gPlayerActor.unk58, 0.1f);
+            func_80155B90(&gPlayerActor, &b->act.unk34, b->act.unk30);
+            if (gPlayerActor.unkD8->unk188 != 0) {
+                vecXZCopy(&gPlayerActor.unk58, &b->act.unk58);
+                gPlayerActor.unk58.x *= 0.6;
+                gPlayerActor.unk58.z *= 0.6;
+                gPlayerActor.unk58.y = b->act.unk58.y;
             }
-            if (D_802902D8.unkD4->unk04 == 0x13 && D_8028FBD8.unk12 == 1) {
+            if (gPlayerActor.unkD4->unk04 == 0x13 && gPlayer.stateFrames == 1) {
                 func_801B10B8(&b->act, &D_801ED3E0.xyz, 3.0f, b->act.unkD0->unk30);
                 b->act.unkD4->unk1C = b->act.unkD0->unk3C * -3.141592654 / 10.0;
                 b->act.unk26 = 200;
@@ -1751,28 +1751,28 @@ s32 bulletBubble2Update(Bullet *b) {
                 }
                 b->act.unk58.y += bob;
             }
-        } else if (dist < b->act.unk30 + D_802902D8.unk30) {
-            if (D_802902D8.unkD4->unk04 == 0x12 || D_802902D8.unkD4->unk04 == 0x13) {
-                D_8028FBD8.unk55C |= 1;
+        } else if (dist < b->act.unk30 + gPlayerActor.unk30) {
+            if (gPlayerActor.unkD4->unk04 == 0x12 || gPlayerActor.unkD4->unk04 == 0x13) {
+                gPlayer.unk55C |= 1;
             }
-            if (D_8029F978.unk2C == &D_802902D8 && D_8028FBD8.unk23 == 0) {
-                func_80167604(9);
+            if (D_8029F978.unk2C == &gPlayerActor && gPlayer.unk23 == 0) {
+                playerSetState(9);
             }
-            d.x = D_802902D8.unk34.x - b->act.unk34.x;
-            d.y = D_802902D8.unk34.y - b->act.unk34.y;
-            d.z = D_802902D8.unk34.z - b->act.unk34.z;
+            d.x = gPlayerActor.unk34.x - b->act.unk34.x;
+            d.y = gPlayerActor.unk34.y - b->act.unk34.y;
+            d.z = gPlayerActor.unk34.z - b->act.unk34.z;
             vec3Normalize(&d);
             d.x *= 1.5;
             d.y *= 1.5;
             d.z *= 1.5;
-            b->act.unk58.x = d.x + D_802902D8.unk58.x;
-            b->act.unk58.y = d.y + D_802902D8.unk58.y;
-            b->act.unk58.z = d.z + D_802902D8.unk58.z;
+            b->act.unk58.x = d.x + gPlayerActor.unk58.x;
+            b->act.unk58.y = d.y + gPlayerActor.unk58.y;
+            b->act.unk58.z = d.z + gPlayerActor.unk58.z;
             vec3Negate(&d);
-            if (D_802902D8.unkD4->unk04 == 0x12) {
-                D_802902D8.unk58 = d;
+            if (gPlayerActor.unkD4->unk04 == 0x12) {
+                gPlayerActor.unk58 = d;
             } else {
-                vecXZAccScaled(&D_802902D8.unk58, &d, 0.2f);
+                vecXZAccScaled(&gPlayerActor.unk58, &d, 0.2f);
             }
         }
     }
@@ -1827,7 +1827,7 @@ s32 bulletStingUpdate(Bullet *b) {
  * it is inside (flag 0x200000, func_801B5F74), its fuse (unk24 counts down
  * to the slot-0 handler, the kind's end effect unk91 and removal), its move
  * (func_8015D020), what it touches -- the actor func_8015D020 left in
- * unk2C, D_802902D8 or D_8029F978 by flags -- its sprites, its trail (the
+ * unk2C, gPlayerActor or D_8029F978 by flags -- its sprites, its trail (the
  * kind's unk90, tinted by unk162) and finally the steering towards unk164.
  *
  * The steering: `d` is the way to the target, which for kind 0x1D is a bare
@@ -1931,12 +1931,12 @@ void bulletUpdateAll(void) {
         }
         if (gGameState[0].level != 40 && !(b->act.unk28 & 8)) {
             if (b->act.unk28 & 0x20000) {
-                if (vec3DistSq(&D_802902D8.unk34, &b->act.unk34) <=
-                    (D_802902D8.unk30 + b->act.unk30) * (D_802902D8.unk30 + b->act.unk30)) {
+                if (vec3DistSq(&gPlayerActor.unk34, &b->act.unk34) <=
+                    (gPlayerActor.unk30 + b->act.unk30) * (gPlayerActor.unk30 + b->act.unk30)) {
                     if (b->homing & 0x10) {
-                        D_8028FBD8.unk560 = 40;
+                        gPlayer.unk560 = 40;
                     }
-                    func_801743A8(0, 1);
+                    playerDamage(0, 1);
                     if (b->kind == 0x1A) {
                         b->act.unk24 = 1;
                     }
@@ -1944,7 +1944,7 @@ void bulletUpdateAll(void) {
             }
             if (b->act.unk28 & 0x140000) {
                 if (vec3DistSq(&D_8029F978.unk34, &b->act.unk34) <=
-                    (D_802902D8.unk30 + b->act.unk30) * (D_8029F978.unk30 + b->act.unk30)) {
+                    (gPlayerActor.unk30 + b->act.unk30) * (D_8029F978.unk30 + b->act.unk30)) {
                     if (b->act.unk28 & 0x100000) {
                         func_801B0DDC();
                     } else {
@@ -2066,7 +2066,7 @@ void bulletUpdateAll(void) {
 void bulletHit(Bullet *b, Actor *t) {
     Ptcl *p;
 
-    if (t == &D_802902D8) {
+    if (t == &gPlayerActor) {
         if (b->act.unk28 & 0x20000) {
             if (b->kind == 0x1A) {
                 b->act.unk24 = 1;
@@ -2086,7 +2086,7 @@ void bulletHit(Bullet *b, Actor *t) {
                     p->unk20.x = 0.0f;
                     p->unk20.y = 0.0f;
                     p->unk20.z = -1.0f;
-                    vec3RotateQuat(&p->unk20, &p->unk20, &D_802902D8.unk9C);
+                    vec3RotateQuat(&p->unk20, &p->unk20, &gPlayerActor.unk9C);
                     func_801A69F8(p);
                     if (D_80269F40[0] != NULL) {
                         D_80269F40[0]->unk26 = 200;
@@ -2098,7 +2098,7 @@ void bulletHit(Bullet *b, Actor *t) {
                     func_801B9894(10, 50, 25, 1, 2);
                 }
             }
-            func_801743A8(0, 1);
+            playerDamage(0, 1);
         }
     } else if (t == &D_8029F978) {
         if (b->act.unk28 & 0x100000) {
@@ -2114,7 +2114,7 @@ void bulletHit(Bullet *b, Actor *t) {
     case 1:
         if (t->unkD4 != NULL && t->unkD4->unk02 != -1) {
             nmeAddEffectTime(t, 1, 50);
-        } else if (t == &D_802902D8) {
+        } else if (t == &gPlayerActor) {
             gloverAddEffectTime(b->effect);
         }
         break;
@@ -2122,7 +2122,7 @@ void bulletHit(Bullet *b, Actor *t) {
     case 2:
         if (t->unkD4 != NULL && t->unkD4->unk02 != -1) {
             nmeAddEffectTime(t, b->effect, gEffectTime);
-        } else if (t == &D_802902D8) {
+        } else if (t == &gPlayerActor) {
             gloverAddEffectTime(b->effect);
         }
         break;
@@ -2154,7 +2154,7 @@ void bulletFindTarget(Bullet *b, Vec3f *pos) {
         b->target = &D_8029F978;
     } else if (b->homing & 2) {
         if (b->kind != 0x1A || b->age == 0) {
-            b->target = &D_802902D8;
+            b->target = &gPlayerActor;
         }
     } else if (b->homing & 4) {
         best = 1000000000.0f;
@@ -2164,7 +2164,7 @@ void bulletFindTarget(Bullet *b, Vec3f *pos) {
                 (b->kind == 0x1D && gNmes[i].actor.unk30 <= D_801EEC14[0])) {
                 if (gNmes[i].actor.unk22 != 0 && gNmes[i].actor.unk22 != 2 &&
                     gNmes[i].ai.effectTime[0] == 0 && gNmes[i].ai.effectTime[2] == 0) {
-                    d = vec3DistSq(&gNmes[i].actor.unk34, &D_802902D8.unk34);
+                    d = vec3DistSq(&gNmes[i].actor.unk34, &gPlayerActor.unk34);
                     if (d < best) {
                         best = d;
                         b->target = &gNmes[i].actor;
@@ -2181,7 +2181,7 @@ void bulletFindTarget(Bullet *b, Vec3f *pos) {
             for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
                 for (p = g->list.sentinel.next; p != &g->list.sentinel; p = p->next) {
                     if (p->unk0D != 0) {
-                        d = vec3DistSq(&p->unk18.unk0C, &D_802902D8.unk34);
+                        d = vec3DistSq(&p->unk18.unk0C, &gPlayerActor.unk34);
                         if (d < best) {
                             best = d;
                             b->target = (Actor *)&p->unk18.unk0C;
@@ -2268,21 +2268,21 @@ void nmeAddEffectTime(Actor *t, s16 idx, s16 delta) {
 void gloverAddEffectTime(s16 arg0) {
     s32 i;
 
-    D_8028FBD8.unk540[arg0] += gEffectTime;
+    gPlayer.unk540[arg0] += gEffectTime;
     if (arg0 == 2) {
-        if (D_8029F978.unk2C == &D_802902D8) {
-            func_80167604(9);
-            D_8028FBD8.unk23 = 0;
+        if (D_8029F978.unk2C == &gPlayerActor) {
+            playerSetState(9);
+            gPlayer.unk23 = 0;
             D_8029F978.unk2C = NULL;
         }
         for (i = 0; i < 15; i++) {
-            if (D_80290188[i + 5] >= 41) {
+            if (gPlayerStats[i + 5] >= 41) {
                 if (i < 7 || i > 12) {
                     if (i != 4) {
-                        D_80290188[i + 5] = 40;
+                        gPlayerStats[i + 5] = 40;
                     } else {
                         func_8018D39C(4);
-                        D_8028FBD8.unk510 = 0;
+                        gPlayer.unk510 = 0;
                     }
                 }
             }
@@ -2343,8 +2343,8 @@ void nmeEffectEnd(Nme *o, s16 arg1) {
  * excluded because the sign extension would steal a delay slot. */
 void func_801AE204(s16 arg0) {
     if (arg0 == 2) {
-        if (D_8028FBD8.unk546 != 0) {
-            func_80176AFC();
+        if (gPlayer.otherGlove != 0) {
+            playerRestoreGlove();
         }
     }
 }
@@ -2357,7 +2357,7 @@ void bulletFreeHoming(void) {
 
     for (n = gBullets.sentinel.prev; n != &gBullets.sentinel; n = next) {
         next = n->prev;
-        if (n->target == &D_802902D8 || n->target == &D_8029F978 ||
+        if (n->target == &gPlayerActor || n->target == &D_8029F978 ||
             gGameState[0].level == 0x1C) {
             bulletFree(n);
         }
@@ -2366,9 +2366,9 @@ void bulletFreeHoming(void) {
 
 /* A particle of kind arg0 with a short life, sunk by 5.  arg3 is not read,
  * and it is a parameter all the same: all four callers in the ROM load $a3
- * for it (bulletUpdateAll here, lb at 0x801AD2F8; func_80174D4C twice and
+ * for it (bulletUpdateAll here, lb at 0x801AD2F8; playerCompanionsUpdate twice and
  * func_801AEE04 with `addiu $a3,$a3,-0x3E8` ahead of the jal).  s32 is the
- * type func_80174D4C's calls were measured with: code_80165340.c is
+ * type playerCompanionsUpdate's calls were measured with: code_80165340.c is
  * byte-identical with this prototype in scope and with the unprototyped
  * declaration it kept while this one had three parameters. */
 void func_801AE2E8(s16 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3) {

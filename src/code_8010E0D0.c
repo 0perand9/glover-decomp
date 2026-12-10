@@ -907,25 +907,25 @@ void doMenu(void) {
     input.code = 6;
     D_801E747C++;
     if (D_801E5898 != 0) {
-        if (D_801FAA90[D_80202218].unk036[0] != 0 || D_801FAA90[D_80202218].unk036[3] != 0) {
+        if (gPads[D_80202218].pressed[0] != 0 || gPads[D_80202218].pressed[3] != 0) {
             input.code = 4;
         }
     }
     if (D_801E5898 != 0) {
-        if (D_801FAA90[D_80202218].unk036[1] != 0) {
+        if (gPads[D_80202218].pressed[1] != 0) {
             if (D_801E58B4 != 1) {
                 input.code = 5;
             }
         }
     }
     if (D_801E6590 == 0) {
-        if (D_801FAA90[D_80202218].stickY != 0) {
-            if (abs(D_801FAA90[D_80202218].stickY) > 40) {
+        if (gPads[D_80202218].stickY != 0) {
+            if (abs(gPads[D_80202218].stickY) > 40) {
                 D_801E6590 = 6;
             }
-            if (D_801FAA90[D_80202218].stickY > 40) {
+            if (gPads[D_80202218].stickY > 40) {
                 input.code = 1;
-            } else if (D_801FAA90[D_80202218].stickY < -40) {
+            } else if (gPads[D_80202218].stickY < -40) {
                 input.code = 0;
             }
         }

@@ -294,8 +294,8 @@ inline void func_801A6AEC(Ptcl *p) {
         D_8029F170.count--;
         p->prev = NULL;
     }
-    if (p == D_8028FBD8.unk558) {
-        D_8028FBD8.unk558 = NULL;
+    if (p == gPlayer.footprint) {
+        gPlayer.footprint = NULL;
     }
     jfree(&p);
 }
@@ -387,7 +387,7 @@ void func_801A6C24(void) {
         } else {
             p->unk38 -= MIN(MAX(-p->unk34, (p->unk3C - p->unk38) / 2.0f), p->unk34);
         }
-        if (gGameState[0].level != 0x28 && p->unk08 == D_80297910 && p != D_8028FBD8.unk558 && p->unk20.y == 1.0f) {
+        if (gGameState[0].level != 0x28 && p->unk08 == D_80297910 && p != gPlayer.footprint && p->unk20.y == 1.0f) {
             nmeRingPush(p);
         }
     }
@@ -637,12 +637,12 @@ Pool *func_801B5458(s32 id);
 /* The shadow pass: binds the shadow picture (D_80297908, an IA16 block
  * load) and draws a shadow quad with func_801A77D8 under every bullet, every
  * actor, the player's water-level shadow and the platforms above the water
- * in level 0x18, every blob node, the actor at D_8028FBD8.unk518 and every
+ * in level 0x18, every blob node, the actor at gPlayer.unk518 and every
  * record of D_802AA918. A shadow's opacity (unk0C) moves towards its target
  * (unk0D) by unk0E a frame, the nodes' by 10; actors of kinds 3..0x3A and
  * the nodes lose their shadow beyond 570 units (324900 is 570 squared) and
  * nothing further than 600 is drawn, the player and the ball excepted. The
- * player's own shadow lies on the plane D_8028FBD8.unk4E4 when there is one,
+ * player's own shadow lies on the plane gPlayer.unk4E4 when there is one,
  * and an actor whose shadow names a hit sphere (unk50) has it under that.
  *
  * What the ROM fixes that is not obvious:
@@ -665,10 +665,10 @@ Pool *func_801B5458(s32 id);
  *  - Hit.unk0C is a sphere's second vector (the actor loop passes it).
  *  - `pl`. Two things in the ROM, one variable:
  *    (1) the actor loop. At 0x801A80C0 the actor is compared with a
- *        register holding &D_802902D8 ($s3, loaded ahead of the loop at
+ *        register holding &gPlayerActor ($s3, loaded ahead of the loop at
  *        0x801A7F94) and on the equal path its members are still read off
  *        the loop pointer (lw 0xCC($s0), lw 0x30($s0), addiu $a0,$s0,0x34).
- *        Compared with the address itself, cse records a == &D_802902D8 at
+ *        Compared with the address itself, cse records a == &gPlayerActor at
  *        the jump and folds every a->member behind it into an absolute
  *        address (589 of the 615 instructions). So what `a` is compared with
  *        was a register whose value cse did not know there: a variable, set
@@ -754,7 +754,7 @@ void func_801A7B8C(void) {
         _g->w1 = 0 | (((D_80297908->unk0C - 1) << 2) & 0xFFF) << 12 | (((D_80297908->unk0E - 1) << 2) & 0xFFF);
     }
     for (b = gBullets.sentinel.prev; b != &gBullets.sentinel; b = b->prev) {
-        pl = &D_802902D8;
+        pl = &gPlayerActor;
         if ((b->act.unk28 & 0x100) && b->act.unk18 < 360000.0f) {
             if (b->act.unkCC->unk0C > b->act.unkCC->unk0D) {
                 b->act.unkCC->unk0C = MAX(b->act.unkCC->unk0D, b->act.unkCC->unk0C - b->act.unkCC->unk0E);
@@ -768,7 +768,7 @@ void func_801A7B8C(void) {
         }
     }
     for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
-        pl = &D_802902D8;
+        pl = &gPlayerActor;
         if ((a->unk28 & 0x100) && (a->unk18 < 360000.0f || (a == pl || a == &D_8029F978))) {
             if (a->unk20 >= 3 && a->unk20 <= 0x3A) {
                 if (a->unk18 > 324900.0f) {
@@ -783,9 +783,9 @@ void func_801A7B8C(void) {
                 a->unkCC->unk0C = (a->unkCC->unk0C + a->unkCC->unk0E < a->unkCC->unk0D) ? (u8)(a->unkCC->unk0C + a->unkCC->unk0E) : a->unkCC->unk0D;
             }
             if (a->unkCC->unk00 != -1.0f && a->unkCC->unk0C != 0) {
-                if (a == pl && D_8028FBD8.unk4E4 != NULL) {
-                    func_801A77D8(&a->unk34, &D_8028FBD8.unk4E4->n, D_802902D8.unkCC->unk08, a->unk30,
-                                  D_802902D8.unkCC->unk0C, (Vtx *)&a->unkCC->unk10, &D_8028FBD8.unk4E4->n);
+                if (a == pl && gPlayer.unk4E4 != NULL) {
+                    func_801A77D8(&a->unk34, &gPlayer.unk4E4->n, gPlayerActor.unkCC->unk08, a->unk30,
+                                  gPlayerActor.unkCC->unk0C, (Vtx *)&a->unkCC->unk10, &gPlayer.unk4E4->n);
                 } else if (a->unkCC->unk50 == 0) {
                     func_801A77D8(&a->unk34, &a->unkCC->unk04->n, a->unkCC->unk08, a->unkCC->unk00, a->unkCC->unk0C,
                                   (Vtx *)&a->unkCC->unk10, &D_801ED3E0.xyz);
@@ -799,9 +799,9 @@ void func_801A7B8C(void) {
     }
     if (gGameState[0].level == 0x18) {
         e = func_801B5458(0x9F);
-        func_801A77D8(&D_802902D8.unk34, &D_802902D8.unkCC->unk04->n, D_802902D8.unkCC->unk08,
-                      D_802902D8.unk34.y - e->unk08->unk34.y, D_802902D8.unkCC->unk0C,
-                      (Vtx *)&D_802902D8.unkCC->unk10, &D_801ED3E0.xyz);
+        func_801A77D8(&gPlayerActor.unk34, &gPlayerActor.unkCC->unk04->n, gPlayerActor.unkCC->unk08,
+                      gPlayerActor.unk34.y - e->unk08->unk34.y, gPlayerActor.unkCC->unk0C,
+                      (Vtx *)&gPlayerActor.unkCC->unk10, &D_801ED3E0.xyz);
         if (gModeFrames > 0) {
             up.x = up.z = 0.0f;
             up.y = 1.0f;
@@ -833,10 +833,10 @@ void func_801A7B8C(void) {
             }
         }
     }
-    if (D_8028FBD8.unk518 != NULL) {
-        if (D_8028FBD8.unk518->act.unkCC->unk00 != -1.0f) {
-            func_801A77D8(&D_8028FBD8.unk518->act.unk34, &D_8028FBD8.unk518->act.unkCC->unk04->n, D_8029F978.unk30 * 0.85,
-                          D_8028FBD8.unk518->act.unkCC->unk00, 0xFF, (Vtx *)&D_801F0238, &D_801ED3E0.xyz);
+    if (gPlayer.unk518 != NULL) {
+        if (gPlayer.unk518->act.unkCC->unk00 != -1.0f) {
+            func_801A77D8(&gPlayer.unk518->act.unk34, &gPlayer.unk518->act.unkCC->unk04->n, D_8029F978.unk30 * 0.85,
+                          gPlayer.unk518->act.unkCC->unk00, 0xFF, (Vtx *)&D_801F0238, &D_801ED3E0.xyz);
         }
     }
     for (t = D_802AA918.sentinel.prev; t != &D_802AA918.sentinel; t = t->prev) {
@@ -847,7 +847,7 @@ void func_801A7B8C(void) {
 
 /* Re-probes the ground under everything near enough to matter (360000 is
  * 600 squared): bullets, actors (the two players always), the blob nodes, and
- * the actor at D_8028FBD8.unk518. Skipped from level 0x2E on. */
+ * the actor at gPlayer.unk518. Skipped from level 0x2E on. */
 void func_801A8528(void) {
     Bullet *b;
     Actor *a;
@@ -865,7 +865,7 @@ void func_801A8528(void) {
     }
     for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
         if (a->unk20 != 0x3D && (a->unk28 & 0x100) &&
-            (a->unk18 < 360000.0f || a == &D_802902D8 || a == &D_8029F978)) {
+            (a->unk18 < 360000.0f || a == &gPlayerActor || a == &D_8029F978)) {
             if (a->unkCC->unk50 == 0) {
                 a->unkCC->unk00 = func_8015B524(&a->unk34, &a->unkCC->unk04, &plat, a->unkD8);
             } else {
@@ -881,9 +881,9 @@ void func_801A8528(void) {
             }
         }
     }
-    if (D_8028FBD8.unk518 != NULL) {
-        D_8028FBD8.unk518->act.unkCC->unk00 =
-            func_8015B524(&D_8028FBD8.unk518->act.unk34, &D_8028FBD8.unk518->act.unkCC->unk04, &plat, NULL);
+    if (gPlayer.unk518 != NULL) {
+        gPlayer.unk518->act.unkCC->unk00 =
+            func_8015B524(&gPlayer.unk518->act.unk34, &gPlayer.unk518->act.unkCC->unk04, &plat, NULL);
     }
 }
 
@@ -897,7 +897,7 @@ void func_801A8794(void) {
 /* The player's step, `arg0` to the side of it. In water (ActStats.unk09 1
  * or 2) it throws a kind 3 particle, half size, up and along the player's
  * velocity. On the ground (0) it leaves a footprint: as dark as
- * D_8028FBD8.unk572 says, up to 40, or D_801F0278 on surface kinds 10 and 11
+ * gPlayer.unk572 says, up to 40, or D_801F0278 on surface kinds 10 and 11
  * and none elsewhere; never on kind 5.
  * The record's colour is set before its unk8A (the ROM reads D_801F0279
  * ahead of the `sb` at 0x801A8D00, and a byte store through a pointer pins
@@ -910,18 +910,18 @@ void func_801A87CC(s16 arg0) {
     s16 alpha;
     f32 size;
 
-    if (D_802902D8.unkD4->unk09 == 1 || D_802902D8.unkD4->unk09 == 2) {
+    if (gPlayerActor.unkD4->unk09 == 1 || gPlayerActor.unkD4->unk09 == 2) {
         v.x = arg0;
         v.y = 0.0f;
         v.z = 0.0f;
-        vec3RotateY(&v, &v, D_802902D8.unk78.y);
-        v.x += D_802902D8.unk34.x;
-        v.y += D_802902D8.unk34.y;
-        v.z += D_802902D8.unk34.z;
+        vec3RotateY(&v, &v, gPlayerActor.unk78.y);
+        v.x += gPlayerActor.unk34.x;
+        v.y += gPlayerActor.unk34.y;
+        v.z += gPlayerActor.unk34.z;
         v.y += 3.0f;
-        w.x = D_802902D8.unk58.x / 1.5;
-        w.y = MIN(D_802902D8.unk74 * 2, 6.0f);
-        w.z = D_802902D8.unk58.z / 1.5;
+        w.x = gPlayerActor.unk58.x / 1.5;
+        w.y = MIN(gPlayerActor.unk74 * 2, 6.0f);
+        w.z = gPlayerActor.unk58.z / 1.5;
         q = func_801B66D4(3, &v, &w, 0, 0);
         if (q != NULL) {
             q->unkE8.unk24.desc.unk08 *= 0.5;
@@ -930,35 +930,35 @@ void func_801A87CC(s16 arg0) {
                 q->unkE8.unk21 |= 2;
             }
         }
-    } else if (D_802902D8.unkD4->unk09 == 0) {
-        if (D_8028FBD8.unk572 == 0) {
-            if (D_802902D8.unkD8->unk000[0] == NULL) {
+    } else if (gPlayerActor.unkD4->unk09 == 0) {
+        if (gPlayer.unk572 == 0) {
+            if (gPlayerActor.unkD8->unk000[0] == NULL) {
                 return;
             }
-            if (D_802902D8.unkD8->unk000[0]->unk74 != 10 && D_802902D8.unkD8->unk000[0]->unk74 != 11) {
+            if (gPlayerActor.unkD8->unk000[0]->unk74 != 10 && gPlayerActor.unkD8->unk000[0]->unk74 != 11) {
                 return;
             }
             alpha = D_801F0278;
         } else {
-            alpha = MIN(D_8028FBD8.unk572, 40);
+            alpha = MIN(gPlayer.unk572, 40);
         }
-        if (D_802902D8.unkD8->unk000[0] != NULL && D_802902D8.unkD8->unk000[0]->unk74 == 5) {
+        if (gPlayerActor.unkD8->unk000[0] != NULL && gPlayerActor.unkD8->unk000[0]->unk74 == 5) {
             return;
         }
         f = jalloc(0x90, 1, "Footprint");
-        f->unk0C = D_802902D8.unkD8->unk178[0];
+        f->unk0C = gPlayerActor.unkD8->unk178[0];
         v.x = arg0;
-        v.y = -(D_802902D8.unk30 - 2.0f);
+        v.y = -(gPlayerActor.unk30 - 2.0f);
         v.z = 0.0f;
-        vec3RotateY(&v, &v, D_802902D8.unk78.y);
-        v.x = D_802902D8.unk34.x + v.x;
-        v.y = D_802902D8.unk34.y + v.y;
-        v.z = D_802902D8.unk34.z + v.z;
+        vec3RotateY(&v, &v, gPlayerActor.unk78.y);
+        v.x = gPlayerActor.unk34.x + v.x;
+        v.y = gPlayerActor.unk34.y + v.y;
+        v.z = gPlayerActor.unk34.z + v.z;
         size = 0.3f;
         if (arg0 == 0) {
             size = 0.6f;
         }
-        if (func_801A6844(f, &v, &D_802902D8.unkD8->unk000[0]->n, size, 60.0f, D_8029793C, 0xE, 0x200)) {
+        if (func_801A6844(f, &v, &gPlayerActor.unkD8->unk000[0]->n, size, 60.0f, D_8029793C, 0xE, 0x200)) {
             f->unk2F = f->unk30 = alpha;
             if (alpha == D_801F0278) {
                 f->unk2C = f->unk2D = f->unk2E = D_801F0279;

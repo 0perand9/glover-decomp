@@ -501,6 +501,21 @@ CRC-32, EEPROM save, maths, text printer) and notes/names/core_modes.tsv (the
 game-mode handlers, stopDrawing/startDrawing, `Unk801E7530` -> `GameState`,
 `D_801E7530` -> `gGameState`, `GameState.unk00/unk01` -> `.mode/.level`).
 
+## 2026-12-10: names (feat/names-player)
+
+Applied by tools/rename.py from notes/names/player.tsv (evidence per row
+there): the controller layer and the player. Shared declarations renamed:
+`Pad190` -> `Pad` (with `stickMag`, `stickAngle`, `down`, `downPrev`,
+`pressed`, `ignore`, `stateFrames`, `sincePressed` ...), `Unk5AC` -> `Player`
+(with `stateLock`, `stateFrames`, `lastState`, `inputLock`, `deathTimer`,
+`ridden` ...), `D_801FAA90` -> `gPads`, `D_801FB280` -> `gContPads`,
+`D_8028FBD8` -> `gPlayer`, `D_802902D8` -> `gPlayerActor`, `D_80290188` ->
+`gPlayerStats`, `D_801EC740` -> `gControlMode`, and the player's functions
+in include/functions.h (`playerSetState`, `playerDamage`, `playerLockInput`
+...). include/structs.h gains byte-neutral defines: `PAD_*` (button indices),
+`PLAYER_STATE_*` (24 of the 45 states), `PSTAT_*` (gPlayerStats indices);
+only the player's two files spell them so far.
+
 ## 2026-12-10: names (feat/names-enemies)
 
 Applied: notes/names/enemies.tsv (the enemy roster, the program interpreter,
