@@ -17,7 +17,7 @@ enum Language {
 };
 
 /* The rows of the tables read with a fixed row. */
-enum MsgLevelEnd {          /* D_801EAB78 */
+enum MsgLevelEnd {          /* gMsgLevelEnd */
     MSG_END_CONGRATULATIONS,
     MSG_END_YOU_MISSED,     /* "BUT YOU MISSED" */
     MSG_END_BONUS_LEVELS
@@ -35,21 +35,21 @@ enum MsgLevelNames {        /* gMsgLevelNames */
     MSG_STAGE_BOSS,
     MSG_STAGE_BONUS
 };
-enum MsgLevelDone {         /* D_801EAC2C */
+enum MsgLevelDone {         /* gMsgLevelDone */
     MSG_DONE_WELL,
     MSG_DONE_COMPLETE,
     MSG_DONE_BONUS_OPEN,    /* "BONUS LEVEL OPEN!" */
     MSG_DONE_DONE,          /* "DONE!" */
     MSG_DONE_MISSED_GARIBS
 };
-enum MsgPauseMenu {         /* D_801EACE4 */
+enum MsgPauseMenu {         /* gMsgPauseMenu */
     MSG_PAUSE_CONTINUE,
     MSG_PAUSE_CHECKPOINT,
     MSG_PAUSE_CASTLE,       /* "RETURN TO CASTLE" */
     MSG_PAUSE_QUIT,
     MSG_PAUSE_RESTART
 };
-enum MsgMenu {              /* D_801EAD20 */
+enum MsgMenu {              /* gMsgMenu */
     MSG_MENU_START,
     MSG_MENU_PRACTICE,
     MSG_MENU_OPTIONS,
@@ -63,14 +63,14 @@ enum MsgMenu {              /* D_801EAD20 */
     MSG_MENU_NEW_BEST_TIME,
     MSG_MENU_NO_LEVELS      /* "NO LEVELS COMPLETE" */
 };
-enum MsgDifficulty {        /* D_801EADB0 */
+enum MsgDifficulty {        /* gMsgDifficulty */
     MSG_DIFF_EASY,
     MSG_DIFF_NORMAL,
     MSG_DIFF_TIME_TRIAL,
     MSG_DIFF_RESET,
     MSG_DIFF_SELECT         /* "SELECT DIFFICULTY" */
 };
-enum MsgSlot {              /* D_801EADF8 */
+enum MsgSlot {              /* gMsgSlot */
     MSG_SLOT_CONTINUE,
     MSG_SLOT_NEW_GAME,
     MSG_SLOT_COPY,
@@ -94,30 +94,30 @@ struct CreditLine {
     /* 0x04 */ u8 *heading;
 };
 
-/* The tables of src/game/messages.c, in its order. Not here: D_801EAB6C
- * (worldobj.c reads it as u8 *) and D_801EAB9C (game.c reads it as rows
+/* The tables of src/game/messages.c, in its order. Not here: gMsgTipSays
+ * (worldobj.c reads it as u8 *) and gMsgTimeUp (game.c reads it as rows
  * of a [][3] table, levelcode.c as one row); each keeps its own
  * declaration until those files agree with the definition. */
-extern char *D_801EAB30[LANG_COUNT];
-extern char *D_801EAB3C[LANG_COUNT];
-extern char *D_801EAB48[LANG_COUNT];
-extern char *D_801EAB54[LANG_COUNT];
-extern char *D_801EAB60[LANG_COUNT];
-extern char *D_801EAB78[][LANG_COUNT];
+extern char *gMsgPressStart[LANG_COUNT];
+extern char *gMsgNoController[LANG_COUNT];
+extern char *gMsgPause[LANG_COUNT];
+extern char *gMsgGame[LANG_COUNT];
+extern char *gMsgOver[LANG_COUNT];
+extern char *gMsgLevelEnd[][LANG_COUNT];
 extern char *gMsgLevelNames[][LANG_COUNT];
-extern char *D_801EAC2C[][LANG_COUNT];
-extern char *D_801EAC68[][LANG_COUNT];
-extern char *D_801EACE0;
-extern char *D_801EACE4[][LANG_COUNT];
-extern char *D_801EAD20[][LANG_COUNT];
-extern char *D_801EADB0[][LANG_COUNT];
+extern char *gMsgLevelDone[][LANG_COUNT];
+extern char *gMsgCutsceneTitles[][LANG_COUNT];
+extern char *gBuildTag;
+extern char *gMsgPauseMenu[][LANG_COUNT];
+extern char *gMsgMenu[][LANG_COUNT];
+extern char *gMsgDifficulty[][LANG_COUNT];
 extern char *gMsgCredits[LANG_COUNT];
-extern char *D_801EADF8[][LANG_COUNT];
-extern char *D_801EAEAC[][LANG_COUNT];
-extern char *D_801EAEF4[LANG_COUNT];
-extern CreditLine D_801EAF00[];
-extern TipLine D_801EB538[];
-extern TipLine D_801EBB30[];
-extern TipLine D_801EC130[];
+extern char *gMsgSlot[][LANG_COUNT];
+extern char *gMsgWorldShort[][LANG_COUNT];
+extern char *gMsgGo[LANG_COUNT];
+extern CreditLine gCreditsList[];
+extern TipLine gTipsEnglish[];
+extern TipLine gTipsFrench[];
+extern TipLine gTipsGerman[];
 
 #endif /* MESSAGES_H */

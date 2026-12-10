@@ -55,9 +55,9 @@
 
 extern struct ScreenSpr D_801F92F8;
 /* Two text tables: a line per language at 0x801EAB30, and a three-line
- * message at 0x801EAB3C (D_801EAB48, src/game/game.c, follows it). */
-extern char *D_801EAB30[];
-extern char *D_801EAB3C[];
+ * message at 0x801EAB3C (gMsgPause, src/game/game.c, follows it). */
+extern char *gMsgPressStart[];
+extern char *gMsgNoController[];
 extern void *D_801ED62C;
 extern void *D_801ED630;
 extern void *D_801ED634;
@@ -509,12 +509,12 @@ void setFlythru(void) {
     stNewLevel(LEVEL_FLYTHRU);
     screenObjAdd(&D_801F92F8, "glover.bmp", 0xA5, 0x28, 2, 0);
     if (gPad0Present == 1) {
-        D_801ED62C = textPrint(0xA0, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, D_801EAB30[gGameState[0].language], 1);
+        D_801ED62C = textPrint(0xA0, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, gMsgPressStart[gGameState[0].language], 1);
     } else {
-        D_801ED62C = textPrint(0xA0, 0x96, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, D_801EAB3C[0], 1);
+        D_801ED62C = textPrint(0xA0, 0x96, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, gMsgNoController[0], 1);
         if (D_80000300 == 0) {
-            D_801ED630 = textPrint(0xA0, 0xB4, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, D_801EAB3C[1], 1);
-            D_801ED634 = textPrint(0xA0, 0xD2, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, D_801EAB3C[2], 1);
+            D_801ED630 = textPrint(0xA0, 0xB4, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, gMsgNoController[1], 1);
+            D_801ED634 = textPrint(0xA0, 0xD2, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, gMsgNoController[2], 1);
         }
     }
     screenFadeIn();

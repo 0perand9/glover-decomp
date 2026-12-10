@@ -139,8 +139,8 @@ extern Level gLevels[];
 extern LevelBest gBestTimes[];
 
 extern u8 D_801F92F8[];
-extern char *D_801EAEF4[];
-extern char *D_801EAB9C[];
+extern char *gMsgGo[];
+extern char *gMsgTimeUp[];
 
 
 
@@ -308,7 +308,7 @@ void levelCodeUpdate(void) {
     if (sClockPulse != 0.0f) {
         if (gModeFrames >= gClockDelay * sClockFrames - 1) {
             if (gClockDelay != 0 && gClockDelay * sClockFrames + 15 >= gModeFrames) {
-                textPrint(0xA0, 0x6E, 0xFF, 0xFF, 0xFF, 255.0f - (11.0f - sClockPulse) * 25.0f, ((10.0f - sClockPulse) / 10.0f + 1.0f) * 2.0f, ((10.0f - sClockPulse) / 10.0f + 1.0f) * 2.0f, 1, D_801EAEF4[gGameState[0].language], 1);
+                textPrint(0xA0, 0x6E, 0xFF, 0xFF, 0xFF, 255.0f - (11.0f - sClockPulse) * 25.0f, ((10.0f - sClockPulse) / 10.0f + 1.0f) * 2.0f, ((10.0f - sClockPulse) / 10.0f + 1.0f) * 2.0f, 1, gMsgGo[gGameState[0].language], 1);
             }
             sprintf(buf, "%d:%02d", (gClock + 1) / 60, (gClock + 1) % 60);
             textPrint(0xA0, 50.0f - (10.0f - sClockPulse) * 4.0f, 0xFF, 0xFF, 0xFF, 255.0f - (11.0f - sClockPulse) * 25.0f, (10.0f - sClockPulse) / 10.0f + 0.8, (10.0f - sClockPulse) / 10.0f + 0.8, 1, buf, 1);
@@ -324,7 +324,7 @@ void levelCodeUpdate(void) {
     } else {
         playerLockInput(2);
         if (gClock == 1) {
-            sprintf(buf, D_801EAEF4[gGameState[0].language]);
+            sprintf(buf, gMsgGo[gGameState[0].language]);
         } else {
             sprintf(buf, "%d", gClock - 1);
         }
@@ -334,7 +334,7 @@ void levelCodeUpdate(void) {
         if (gMusicSong != gGameState[0].world * 4 + 0x1E) {
             musicPlay(gGameState[0].world * 4 + 0x1E);
         }
-        textPrint(0xA0, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, MIN((f32)(sTimeUpFrames + 1 - gTimeUpTimer) / 10.0, 1.0), MIN((f32)(sTimeUpFrames + 1 - gTimeUpTimer) / 10.0, 1.0), 1, D_801EAB9C[gGameState[0].language], 1);
+        textPrint(0xA0, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, MIN((f32)(sTimeUpFrames + 1 - gTimeUpTimer) / 10.0, 1.0), MIN((f32)(sTimeUpFrames + 1 - gTimeUpTimer) / 10.0, 1.0), 1, gMsgTimeUp[gGameState[0].language], 1);
     }
     if (gTimeUpTimer != 0) {
         gTimeUpTimer--;
@@ -1574,7 +1574,7 @@ static void flythru2Update(void) {
     if (gNmes[0].actor.shadow->groundDist > 40.0f) {
         gNmes[0].actor.vel.y -= 0.2;
     }
-    if (*D_801EAF00[D_801F6CB0].name == ' ' || (gPad0Present != 0 && !(gGameState[0].exitFlags & 1) && gGameState[0].starFade == 0 && gGameState[0].fade == 0 && (padABStartPressed(gPadPort) != 0 || (gContPads[gPadPort].button & 0x8000) || (gContPads[gPadPort].button & 0x4000)))) {
+    if (*gCreditsList[gCreditsLine].name == ' ' || (gPad0Present != 0 && !(gGameState[0].exitFlags & 1) && gGameState[0].starFade == 0 && gGameState[0].fade == 0 && (padABStartPressed(gPadPort) != 0 || (gContPads[gPadPort].button & 0x8000) || (gContPads[gPadPort].button & 0x4000)))) {
         D_801EE8E4.x /= 2.0f;
         D_801EE8E4.z /= 2.0f;
         levelExitRequest(EXIT_QUIT, 1, 1);

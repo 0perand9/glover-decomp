@@ -496,3 +496,28 @@ static	D_801F6DB0	sRecordsTicks	src/game/records.c	cleared by recordsInit, incre
 var	D_801EABA8	gMsgLevelNames	-	messages.c: the six world names then the five stage names ("ATLANTIS" .. "OUT OF THIS WORLD", "LEVEL 1" .. "BONUS"), three languages to a row; recordsUpdate and recordsDrawTimes read them
 var	D_801EADEC	gMsgCredits	-	messages.c: { "CREDITS", "CREDITS", "ABSPANN" }; optionsUpdate draws it as the CREDITS row
 member	unk3C	lateModeSet	SprList	sprDrawList clears it; sprDraw sets it when it reaches the first sprite flagged SPR_FLAG_LATE and emits that pass's render mode once (renamed by hand: retype.py does not read struct Tag definitions)
+#
+# ---- follow-up round (2026-12-10): the requests left for frontend ------
+var	D_801E58B8	gMenuKeepBanks	-	doMenu loads the texture/object banks only while it is 0 and clears it after; initialised 1, so the first doMenu keeps the banks already loaded; game.c clears it when the flythru levels go to the front end
+var	D_801F6CB0	gCreditsLine	-	the index into the credits records (D_801EAF00) the credits pages are at: creditsPageInit sets 1, creditsPageDraw steps it past headings and draws D_801EAF00[it].name; flythru2Update ends at the record whose name is "   "
+var	D_801EAB30	gMsgPressStart	-	messages.c: { "PRESS START", "APPUIE SUR START", "DR\334CKE START" }; setFlythru draws it
+var	D_801EAB3C	gMsgNoController	-	messages.c: { "CONTROLLER IS NOT CONNECTED", "MANETTE DECONNECTEE", "KEIN CONTROLLER" }; setFlythru draws the three when no controller is present
+var	D_801EAB48	gMsgPause	-	messages.c: { "PAUSE", "PAUSE", "PAUSE" }; pauseMenuUpdate draws it
+var	D_801EAB54	gMsgGame	-	messages.c: { "GAME", "GAME", "SPIEL" }; gameOverUpdate draws it above D_801EAB60
+var	D_801EAB60	gMsgOver	-	messages.c: { "OVER", "OVER", "ENDE" }; gameOverUpdate draws it below D_801EAB54
+var	D_801EAB6C	gMsgTipSays	-	messages.c: { "MR TIP SAYS:", "ASTUCE:", "DR. TIP SAGT:" }; tipPanelUpdate draws it
+var	D_801EAB78	gMsgLevelEnd	-	messages.c: "CONGRATULATIONS!", then the two lines of the missed-bonus-levels note (enum MsgLevelEnd); outroSummary draws them
+var	D_801EAB9C	gMsgTimeUp	-	messages.c: { "TIME UP", "TEMPS ECOULE", "ZEIT ABGELAUFEN" }; levelcode.c and eowScn draw it
+var	D_801EAC2C	gMsgLevelDone	-	messages.c: "WELL", "COMPLETE", "BONUS LEVEL OPEN!", "DONE!", "BUT YOU MISSED SOME GARIBS!" (enum MsgLevelDone); eowScn draws them
+var	D_801EAC68	gMsgCutsceneTitles	-	messages.c: "THE CASTLE", "THE WIZARD", "THE ACCIDENT", .. "CROSS-STITCH"; introUpdate draws row i of the cue it matched in gIntroCaptions
+var	D_801EACE0	gBuildTag	-	messages.c: "V25 08AUG98"; titleScn (the debug screen) prints it
+var	D_801EACE4	gMsgPauseMenu	-	messages.c: "CONTINUE", "CHECKPOINT", "RETURN TO CASTLE", "QUIT GAME", "RESTART" (enum MsgPauseMenu); pauseMenuUpdate draws them
+var	D_801EAD20	gMsgMenu	-	messages.c: the front end's menu rows, "START" .. "NO LEVELS COMPLETE" (enum MsgMenu); title.c, namescr.c, slotsel.c, records.c, options.c, game.c draw them
+var	D_801EADB0	gMsgDifficulty	-	messages.c: "EASY", "NORMAL", "TIME TRIAL", "RESET", "SELECT DIFFICULTY" (enum MsgDifficulty); difficultyUpdate draws them
+var	D_801EADF8	gMsgSlot	-	messages.c: the save-slot screen's rows, "CONTINUE" .. "BONUS LEVELS CLOSED" (enum MsgSlot); slotSelUpdate draws rows 0..12
+var	D_801EAEAC	gMsgWorldShort	-	messages.c: the six world names, abbreviated where the line is short; timeTrial draws row (level - 10) / 5
+var	D_801EAEF4	gMsgGo	-	messages.c: { "GO!", "PARTEZ!", "LOS!" }; levelcode.c draws it
+var	D_801EAF00	gCreditsList	-	messages.c: the credits, 199 CreditLine records (a heading or "", a name or ""); creditsPageDraw walks it with gCreditsLine
+var	D_801EB538	gTipsEnglish	-	messages.c: Mr Tip's hints in English (191 TipLines); tipListInit picks it into gTipLines for LANG_ENGLISH
+var	D_801EBB30	gTipsFrench	-	messages.c: Mr Tip's hints in French (192 TipLines); tipListInit picks it for LANG_FRENCH
+var	D_801EC130	gTipsGerman	-	messages.c: Mr Tip's hints in German (194 TipLines); tipListInit picks it for LANG_GERMAN

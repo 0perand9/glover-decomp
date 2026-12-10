@@ -175,23 +175,23 @@ __inline void actStNg(void) {
  * the three-label switch): notes/matching/namescr.md. */
 s32 difficultyUpdate(MenuInput *input, State *state) {
     textSetFont(TEXT_FONT_HELP);
-    textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EADF8[MSG_SLOT_BACK][gGameState[0].language], TEXT_ALIGN_CENTER);
-    textPrint(gFgSwingAmp[0] + 160.0f, 190, 0xFF, 0xFF, 0xFF, sDifficultyNoteAlpha, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EADF8[MSG_SLOT_BONUS_CLOSED][gGameState[0].language], TEXT_ALIGN_CENTER);
+    textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, gMsgSlot[MSG_SLOT_BACK][gGameState[0].language], TEXT_ALIGN_CENTER);
+    textPrint(gFgSwingAmp[0] + 160.0f, 190, 0xFF, 0xFF, 0xFF, sDifficultyNoteAlpha, 1.0f, 1.0f, TEXT_STATE_NEW, gMsgSlot[MSG_SLOT_BONUS_CLOSED][gGameState[0].language], TEXT_ALIGN_CENTER);
     if (state->cur == 0) {
         sDifficultyNoteAlpha = MIN(sDifficultyNoteAlpha + 30, 255);
     } else {
         sDifficultyNoteAlpha = MAX(sDifficultyNoteAlpha - 30, 0);
     }
     textSetFont(TEXT_FONT_BIG);
-    textPrint(160, 30.0f - gFgSwingAmp[0], 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, D_801EADB0[MSG_DIFF_SELECT][gGameState[0].language], TEXT_ALIGN_CENTER);
+    textPrint(160, 30.0f - gFgSwingAmp[0], 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, gMsgDifficulty[MSG_DIFF_SELECT][gGameState[0].language], TEXT_ALIGN_CENTER);
     textPrint(gFgSwingAmp[1] + 160.0f, 100, 0xFF, 0xFF, 0xFF,
                   (state->cur == 0) ? sinf(gMenuTimer * 0.65) * 90.0f + 128.0f + 38.0f : 0xFF,
                   (state->cur != 0) ? 0.8f : 1.0f, (state->cur != 0) ? 0.8f : 1.0f, TEXT_STATE_NEW,
-                  D_801EADB0[MSG_DIFF_EASY][gGameState[0].language], TEXT_ALIGN_CENTER);
+                  gMsgDifficulty[MSG_DIFF_EASY][gGameState[0].language], TEXT_ALIGN_CENTER);
     textPrint(160.0f - gFgSwingAmp[0], 139, 0xFF, 0xFF, 0xFF,
                   (state->cur == 1) ? sinf(gMenuTimer * 0.65) * 90.0f + 128.0f + 38.0f : 0xFF,
                   (state->cur != 1) ? 0.8f : 1.0f, (state->cur != 1) ? 0.8f : 1.0f, TEXT_STATE_NEW,
-                  D_801EADB0[MSG_DIFF_NORMAL][gGameState[0].language], TEXT_ALIGN_CENTER);
+                  gMsgDifficulty[MSG_DIFF_NORMAL][gGameState[0].language], TEXT_ALIGN_CENTER);
     if (gMenuFadeDone != 0) {
         menuNavigate(input, state);
     }
@@ -260,7 +260,7 @@ s32 nameScrUpdate(MenuInput *input, State *state) {
     textSetFont(TEXT_FONT_HELP);
     n = 0;
     if (gSaveSlots[gSaveSlotIndex].unk11 != 2) {
-        textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EADF8[MSG_SLOT_BACK][gGameState[0].language], TEXT_ALIGN_CENTER);
+        textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, gMsgSlot[MSG_SLOT_BACK][gGameState[0].language], TEXT_ALIGN_CENTER);
     }
     textSetFont(TEXT_FONT_BIG);
     pauseMenuUpdate();
@@ -324,9 +324,9 @@ s32 nameScrUpdate(MenuInput *input, State *state) {
     }
     textPrint(sNameTextX, sNameTextY + gFgSwingAmp[0], 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, sNameBuf, TEXT_ALIGN_LEFT);
     if (gSaveSlots[gSaveSlotIndex].unk11 == 2) {
-        textPrint(160, 30.0f - gFgSwingAmp[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, D_801EAD20[MSG_MENU_NEW_BEST_TIME][gGameState[0].language], TEXT_ALIGN_CENTER);
+        textPrint(160, 30.0f - gFgSwingAmp[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, gMsgMenu[MSG_MENU_NEW_BEST_TIME][gGameState[0].language], TEXT_ALIGN_CENTER);
     } else {
-        textPrint(160, 30.0f - gFgSwingAmp[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, D_801EAD20[MSG_MENU_ENTER_NAME][gGameState[0].language], TEXT_ALIGN_CENTER);
+        textPrint(160, 30.0f - gFgSwingAmp[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, gMsgMenu[MSG_MENU_ENTER_NAME][gGameState[0].language], TEXT_ALIGN_CENTER);
     }
     if (abs(gPads[gPadPort].stickX) > 20 && sNameStickDelay == 0) {
         sfxPlay(0xD4, 100, 0x80, 0x80);

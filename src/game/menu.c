@@ -733,11 +733,11 @@ void doMenu(void) {
         gGameState[0].fade = 0xFF;
         gGameState[0].fadeTarget = 300;
         if (gMenuState != MENU_LOGOS) {
-            if (D_801E58B8 == 0) {
+            if (gMenuKeepBanks == 0) {
                 texBankLoad(0);
                 objBankLoad(70);
             }
-            D_801E58B8 = 0;
+            gMenuKeepBanks = 0;
             pclInit();
             musicPlay(60);
             freeBackdrops();
@@ -910,7 +910,7 @@ s32 gMenuStep = 0;
 static f32 D_801E58AC = 0.3f;
 static s32 D_801E58B0 = 0;
 s32 gMenuState = MENU_LOGOS;
-s32 D_801E58B8 = 1;
+s32 gMenuKeepBanks = 1;
 
 /* The front end's thirteen screens (State, include/menu.h): the handlers
  * the dispatcher calls by slot, the cursor, the item count and the items.

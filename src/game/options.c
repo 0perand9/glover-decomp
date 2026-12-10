@@ -106,7 +106,7 @@ s32 optionsUpdate(MenuInput *input, State *state) {
     s32 j;
 
     textSetFont(TEXT_FONT_HELP);
-    textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EADF8[MSG_SLOT_BACK][gGameState[0].language], TEXT_ALIGN_CENTER);
+    textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, gMsgSlot[MSG_SLOT_BACK][gGameState[0].language], TEXT_ALIGN_CENTER);
     textSetFont(TEXT_FONT_BIG);
     if (gBannerSwayOff == 0) {
         gFgObjs[0]->rot.x = gBannerSpin[1];
@@ -184,11 +184,11 @@ s32 optionsUpdate(MenuInput *input, State *state) {
         textPrint(gFgSwingAmp[0] + 173.0f, 161, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, TEXT_STATE_NEW, gMsgCredits[gGameState[0].language], TEXT_ALIGN_CENTER);
     }
     if (state->cur == 3) {
-        textPrint(175, gFgSwingAmp[1] + 193.0f, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) / 255.0f, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAD20[MSG_MENU_HI_SCORES][gGameState[0].language], TEXT_ALIGN_CENTER);
+        textPrint(175, gFgSwingAmp[1] + 193.0f, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) / 255.0f, 1.0f, 1.0f, TEXT_STATE_NEW, gMsgMenu[MSG_MENU_HI_SCORES][gGameState[0].language], TEXT_ALIGN_CENTER);
     } else {
-        textPrint(175, gFgSwingAmp[1] + 193.0f, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, TEXT_STATE_NEW, D_801EAD20[MSG_MENU_HI_SCORES][gGameState[0].language], TEXT_ALIGN_CENTER);
+        textPrint(175, gFgSwingAmp[1] + 193.0f, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, TEXT_STATE_NEW, gMsgMenu[MSG_MENU_HI_SCORES][gGameState[0].language], TEXT_ALIGN_CENTER);
     }
-    textPrint(160, 30, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, TEXT_STATE_NEW, D_801EAD20[MSG_MENU_OPTIONS][gGameState[0].language], TEXT_ALIGN_CENTER);
+    textPrint(160, 30, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, TEXT_STATE_NEW, gMsgMenu[MSG_MENU_OPTIONS][gGameState[0].language], TEXT_ALIGN_CENTER);
     menuCameraOrbitUpdate();
     menuNavigate(input, state);
     if (input->code == MENU_INPUT_DOWN || input->code == MENU_INPUT_UP) {

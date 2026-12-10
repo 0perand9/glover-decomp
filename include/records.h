@@ -28,6 +28,6 @@ s32 recordsUpdate(MenuInput *input, State *state);
 
 /* The .bss global of src/game/records.c (the .bss rule). */
 /* 8-byte records whose first word points to text. (levelcode.c) */
-extern s32 D_801F6CB0;
+extern s32 gCreditsLine;
 
 #endif /* RECORDS_H */

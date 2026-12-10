@@ -106,7 +106,7 @@ s32 slotSelUpdate(MenuInput *input, State *state) {
     s32 saved;
 
     textSetFont(TEXT_FONT_HELP);
-    textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EADF8[MSG_SLOT_BACK][gGameState[0].language], TEXT_ALIGN_CENTER);
+    textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, gMsgSlot[MSG_SLOT_BACK][gGameState[0].language], TEXT_ALIGN_CENTER);
     textSetFont(TEXT_FONT_BIG);
     sSlotSprites[0].x = 35.0f - gFgSwingAmp[2];
     sSlotSprites[1].x = 85.0f - gFgSwingAmp[1];
@@ -145,10 +145,10 @@ s32 slotSelUpdate(MenuInput *input, State *state) {
         }
         count = count * 100 / 90;
         textSetFont(TEXT_FONT_HELP);
-        sprintf(buf, D_801EADF8[MSG_SLOT_SCORE][gGameState[0].language], gSaveSlots[gSaveSlotIndex].unk0C,
+        sprintf(buf, gMsgSlot[MSG_SLOT_SCORE][gGameState[0].language], gSaveSlots[gSaveSlotIndex].unk0C,
                 (gSaveSlots[gSaveSlotIndex].unk10 < 3) ? 3 : gSaveSlots[gSaveSlotIndex].unk10);
         textPrint(160, 80, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, buf, TEXT_ALIGN_CENTER);
-        sprintf(buf, D_801EADF8[MSG_SLOT_COMPLETE][gGameState[0].language], count);
+        sprintf(buf, gMsgSlot[MSG_SLOT_COMPLETE][gGameState[0].language], count);
         textPrint(160, 90, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, buf, TEXT_ALIGN_CENTER);
         textSetFont(TEXT_FONT_BIG);
     }
@@ -232,7 +232,7 @@ s32 slotSelUpdate(MenuInput *input, State *state) {
         }
         textSetFont(TEXT_FONT_HELP);
         if (saveSlotIsEmpty(i)) {
-            textPrint(i * 50 + (s16)(xoff + 35), sSlotRowY + 30, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, D_801EAD20[MSG_MENU_EMPTY][gGameState[0].language], TEXT_ALIGN_CENTER);
+            textPrint(i * 50 + (s16)(xoff + 35), sSlotRowY + 30, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, gMsgMenu[MSG_MENU_EMPTY][gGameState[0].language], TEXT_ALIGN_CENTER);
         } else {
             textPrint(i * 50 + (s16)(xoff + 35), sSlotRowY + 30, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, &gSaveSlots[i], TEXT_ALIGN_CENTER);
         }
@@ -282,22 +282,22 @@ s32 slotSelUpdate(MenuInput *input, State *state) {
         if (sSlotPicking != 0) {
             state->cur = sSlotAction;
         }
-        textPrint(gFgSwingAmp[0] + 160.0f, sSlotRowY + 95, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(1), ITEM_SCALE(1), ITEM_SCALE(1), TEXT_STATE_NEW, D_801EADF8[MSG_SLOT_CONTINUE][gGameState[0].language], TEXT_ALIGN_CENTER);
-        textPrint(160.0f - gFgSwingAmp[1], sSlotRowY + 126, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(2), ITEM_SCALE(2), ITEM_SCALE(2), TEXT_STATE_NEW, D_801EADF8[MSG_SLOT_NEW_GAME][gGameState[0].language], TEXT_ALIGN_CENTER);
+        textPrint(gFgSwingAmp[0] + 160.0f, sSlotRowY + 95, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(1), ITEM_SCALE(1), ITEM_SCALE(1), TEXT_STATE_NEW, gMsgSlot[MSG_SLOT_CONTINUE][gGameState[0].language], TEXT_ALIGN_CENTER);
+        textPrint(160.0f - gFgSwingAmp[1], sSlotRowY + 126, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(2), ITEM_SCALE(2), ITEM_SCALE(2), TEXT_STATE_NEW, gMsgSlot[MSG_SLOT_NEW_GAME][gGameState[0].language], TEXT_ALIGN_CENTER);
         textPrint(gFgSwingAmp[2] + 160.0f, sSlotRowY + 159, 0xFF, 0xFF, 0xFF, (state->cur == 3) ? pulse : 0xFF, ITEM_SCALE(3), ITEM_SCALE(3), TEXT_STATE_NEW,
-                      D_801EADF8[sSlotCopying + MSG_SLOT_COPY + (sSlotCopying ? (gSaveSlotIndex == sSlotCopySrc) : 0)][gGameState[0].language], TEXT_ALIGN_CENTER);
+                      gMsgSlot[sSlotCopying + MSG_SLOT_COPY + (sSlotCopying ? (gSaveSlotIndex == sSlotCopySrc) : 0)][gGameState[0].language], TEXT_ALIGN_CENTER);
         state->cur = saved;
     } else {
         gFgObjs[2]->alpha = 0;
         gFgObjs[2]->alpha = 0;
-        textPrint(gFgSwingAmp[0] + 160.0f, sSlotRowY + 124, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(2), ITEM_SCALE(2), ITEM_SCALE(2), TEXT_STATE_NEW, D_801EADF8[MSG_SLOT_YES][gGameState[0].language], TEXT_ALIGN_CENTER);
-        textPrint(160.0f - gFgSwingAmp[0], sSlotRowY + 159, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(3), ITEM_SCALE(3), ITEM_SCALE(3), TEXT_STATE_NEW, D_801EADF8[MSG_SLOT_NO][gGameState[0].language], TEXT_ALIGN_CENTER);
+        textPrint(gFgSwingAmp[0] + 160.0f, sSlotRowY + 124, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(2), ITEM_SCALE(2), ITEM_SCALE(2), TEXT_STATE_NEW, gMsgSlot[MSG_SLOT_YES][gGameState[0].language], TEXT_ALIGN_CENTER);
+        textPrint(160.0f - gFgSwingAmp[0], sSlotRowY + 159, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(3), ITEM_SCALE(3), ITEM_SCALE(3), TEXT_STATE_NEW, gMsgSlot[MSG_SLOT_NO][gGameState[0].language], TEXT_ALIGN_CENTER);
         textSetFont(TEXT_FONT_HELP);
-        textPrint(gFgSwingAmp[0] + 160.0f, sSlotRowY + 78, 0xFF, 50, 50, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EADF8[MSG_SLOT_SURE][gGameState[0].language], TEXT_ALIGN_CENTER);
+        textPrint(gFgSwingAmp[0] + 160.0f, sSlotRowY + 78, 0xFF, 50, 50, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, gMsgSlot[MSG_SLOT_SURE][gGameState[0].language], TEXT_ALIGN_CENTER);
         if (gGameState[0].language == LANG_GERMAN) {
-            textPrint(160.0f - gFgSwingAmp[0], sSlotRowY + 93, 0xFF, 50, 50, 0xFF, 0.8f, 1.0f, TEXT_STATE_NEW, D_801EADF8[MSG_SLOT_ERASE_WARNING][gGameState[0].language], TEXT_ALIGN_CENTER);
+            textPrint(160.0f - gFgSwingAmp[0], sSlotRowY + 93, 0xFF, 50, 50, 0xFF, 0.8f, 1.0f, TEXT_STATE_NEW, gMsgSlot[MSG_SLOT_ERASE_WARNING][gGameState[0].language], TEXT_ALIGN_CENTER);
         } else {
-            textPrint(160.0f - gFgSwingAmp[0], sSlotRowY + 93, 0xFF, 50, 50, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EADF8[MSG_SLOT_ERASE_WARNING][gGameState[0].language], TEXT_ALIGN_CENTER);
+            textPrint(160.0f - gFgSwingAmp[0], sSlotRowY + 93, 0xFF, 50, 50, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, gMsgSlot[MSG_SLOT_ERASE_WARNING][gGameState[0].language], TEXT_ALIGN_CENTER);
         }
         textSetFont(TEXT_FONT_BIG);
         if (state->cur < 2) {
