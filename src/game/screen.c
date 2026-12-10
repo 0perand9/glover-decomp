@@ -25,6 +25,7 @@
 #include "bullet.h"
 #include "camera.h"
 #include "collect.h"
+#include "crc.h"
 #include "draw.h"
 #include "game.h"
 #include "input.h"
@@ -45,6 +46,7 @@
 #include "screen.h"
 #include "shadow.h"
 #include "sound.h"
+#include "string.h"
 #include "texbank.h"
 #include "text.h"
 #include "wind.h"
@@ -92,7 +94,6 @@ extern Texture *gDebrisNoPic;
  * relocation the ROM uses here. */
 extern u8 D_8028DCF8[];
 
-extern s32  crcString(char *arg0);
 extern s32  sprintf(void *buf, void *fmt, ...);
 extern void func_801C6270(Prim *dst, s32 arg1, s32 arg2, u16 arg3, u16 arg4, u16 arg5, s16 arg6, s16 arg7, s32 arg8, s32 arg9);
 extern void func_801C5710(u8 *arg0, u8 *arg1, f32 *arg2);
@@ -236,14 +237,13 @@ extern ScreenSpr  D_8028F5A0;
 extern ScreenSpr  D_8028F618;
 extern ScreenSpr  D_8028F708;
 extern Boss *D_802997BC[];
-/* The standard prototype on purpose -- the opposite of text.c. This
- * must be the compiler's BUILTIN strlen (sizetype return, const char *
+/* strlen is <string.h>'s standard prototype on purpose -- the opposite of
+ * text.c. This must be the compiler's BUILTIN strlen (sizetype return, const char *
  * argument, so duplicate_decls keeps DECL_BUILT_IN): preexpand_calls skips
  * builtin callees, and hudDrawStatus's `text[strlen(text)] = c` stores need
  * the base pointer loaded before the call, which only the non-pre-expanded
  * order gives. It still compiles to `jal strlen` (no strlensi on MIPS); the
  * symbol is strlen = 0x801D20F8 in linker_scripts/symbol_addrs.txt. */
-extern unsigned int strlen(const char *);
 
 /* screenSprDraw's globals. gFrameIndex selects which of the two frame buffers'
  * display-list ends (D_80289218 / D_8028D718, compared only by address) bounds

@@ -28,6 +28,7 @@
 #include "actor.h"
 #include "anim.h"
 #include "camera.h"
+#include "crc.h"
 #include "draw.h"
 #include "input.h"
 #include "jalloc.h"
@@ -40,6 +41,7 @@
 #include "nmetype.h"
 #include "objbank.h"
 #include "options.h"
+#include "particle.h"
 #include "platform.h"
 #include "records.h"
 #include "savegame.h"
@@ -122,13 +124,8 @@ extern u8     gFramebuffer0[];
 extern u8     gFramebuffer1[];
 
 int  abs(int x);
-void screenSprFree(ScreenSpr *node);
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-s32  crcString(char *name);
 void modelFreeDeform(void *arg0);
-void lightSet(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
-void lightAdd(LightNode *n);
-void pclInit(void);
 static s32 menuNextStep(s32 *step);
 
 /* The "$Revision" pair every source file emits; it must precede all rodata. */

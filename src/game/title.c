@@ -13,6 +13,7 @@
 #include "types.h"
 #include "actor.h"
 #include "anim.h"
+#include "cameo.h"
 #include "camera.h"
 #include "cheat.h"
 #include "debug.h"
@@ -29,6 +30,7 @@
 #include "messages.h"
 #include "objbank.h"
 #include "platform.h"
+#include "prof.h"
 #include "records.h"
 #include "savegame.h"
 #include "screen.h"
@@ -58,7 +60,6 @@ static u8       sDemoIndex;
 extern u8       D_801F1CD4[0x10];
 extern ScreenSpr     gMenuCursor;
 
-void setFlythru(void);
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void cheatThrow(s32 arg0, s32 arg1);
 
@@ -206,8 +207,6 @@ static u8 sTitleTextB = 0xFF;
 static s32 sTitleIdleTimer = 600;
 static u8 sDemoIndex = 0;
 
-void menuCameraOrbitUpdate(void);
-void profDraw(void);
 f32  sinf(f32 x);
 
 #define ABS(x) ((x) > 0 ? (x) : -(x))

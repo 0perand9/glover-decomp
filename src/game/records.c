@@ -91,11 +91,9 @@ extern u8          D_801F652B;
 extern ScreenSpr        gMenuCursor;
 
 extern s32 sprintf(void *buf, void *fmt, ...);
-void screenSprFree(ScreenSpr *node);
 static void recordsDrawTimes(char *title, s32 first);
 f32  sinf(f32 x);
 s32  abs(s32 x);
-void menuCameraOrbitUpdate(void);
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 
 void creditsPageInit(void) {

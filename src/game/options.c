@@ -56,9 +56,7 @@ ScreenSpr gMusicSlider[16];
 static ScreenSpr sSfxSlider[16];
 static ScreenSpr sOptionsHorn;
 
-void screenSprFree(ScreenSpr *node);
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-void menuCameraOrbitUpdate(void);
 f32  sinf(f32 x);
 
 s32 optionsExit(MenuInput *input, State *state) {

@@ -19,6 +19,7 @@
 #include "PR/sp.h"
 #include "actor.h"
 #include "anim.h"
+#include "crc.h"
 #include "draw.h"
 #include "game.h"
 #include "jalloc.h"
@@ -65,7 +66,6 @@ extern FontInfo *gTextFont;
 extern Gfx *gDisplayListHead;
 
 extern Texture *gFontHelpPic;
-extern s32 crcString(char *arg0);
 
 extern u8  D_80284F58[];
 extern u8  D_80289458[];
