@@ -979,7 +979,7 @@
 ".rodata": "1 2 3ac 16 5a6bf97ed9a545d2",
 ".text": "1 6 3628 16 886da55ad79439ef"
 },
-"symbols": "23 817d13e922355781"
+"symbols": "8 055a31c92c0bbee5"
 },
 "build/src/game/nmetype.c.o": {
 "functions": {

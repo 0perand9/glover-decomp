@@ -75,14 +75,14 @@
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
-/* THIS OBJECT'S UNINITIALISED GLOBAL: its .bss, the word at 0x8029F100
+/* THIS OBJECT'S UNINITIALISED VARIABLE: its .bss, the word at 0x8029F100
  * (notes/DATA_HIGH_EXTENTS.md). A per-frame count nmeExecInstruction keeps and
- * nmeRunAi clears; only this object touches it. Not `static` for want
- * of evidence: a four-byte variable aligns to 4 under either rule
- * (notes/BSS_ALIGNMENT.md). */
-s32 gNmeChainedSteps;
+ * nmeRunAi clears; only this object touches it. A four-byte variable aligns
+ * to 4 as a global or a static (notes/BSS_ALIGNMENT.md), so `static` is
+ * byte-neutral here. */
+static s32 gNmeChainedSteps;
 extern s32    sprintf(void *buf, void *fmt, ...);
-s32 nmeConditionsMet(Nme *o, Instr *in);
+static s32 nmeConditionsMet(Nme *o, Instr *in);
 void pclRingScaled(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
 void actorSquash(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
 f32 atan2Table(f32 y, f32 x);
@@ -93,17 +93,17 @@ f32 sqrtf(f32 x);
 
 /* The per-kind enemy routines nmeRunAi dispatches to: the ones below it
  * in this file, then src/game/nmetype.c's. */
-void nmeUpdateMallet(Nme *o);
-void nmeUpdateYoofow(Nme *o);
-void nmeUpdateMike(Nme *o);
-void nmeUpdateChester(Actor *a);
-void nmeUpdateThrice(Nme *o);
-void nmeUpdateKeg(Nme *o);
-void nmeUpdateDennis(Nme *o);
-void nmeUpdateBugle(Nme *o);
-void nmeUpdateGeneralw(Nme *o);
-void nmeUpdateLionfish(Actor *a);
-void nmeUpdateWilly(Nme *o);
+static void nmeUpdateMallet(Nme *o);
+static void nmeUpdateYoofow(Nme *o);
+static void nmeUpdateMike(Nme *o);
+static void nmeUpdateChester(Actor *a);
+static void nmeUpdateThrice(Nme *o);
+static void nmeUpdateKeg(Nme *o);
+static void nmeUpdateDennis(Nme *o);
+static void nmeUpdateBugle(Nme *o);
+static void nmeUpdateGeneralw(Nme *o);
+static void nmeUpdateLionfish(Actor *a);
+static void nmeUpdateWilly(Nme *o);
 
 /* THIS OBJECT OWNS ITS .rodata RUN -- rcsid run 42, ROM 0xB480..0xB830,
  * declared as a ".rodata, nmeai.c" subsegment in glover.yaml.  So a
@@ -151,7 +151,7 @@ void nmeUpdateWilly(Nme *o);
  *  - `name` is never written.  The ROM passes sp+0x10 to sprintf for the %s
  *    with nothing having stored there, and the frame holds 0x100 bytes for
  *    it below the two halfwords.  It is the original's bug, kept. */
-void NMEInitInstruction(void *stream, Instr **dest) {
+static void NMEInitInstruction(void *stream, Instr **dest) {
     char name[0x100];
     s16 op;
     s16 arg;
@@ -675,7 +675,7 @@ void nmeEndAttack(Nme *o) {
  *    in the source is not shown; they are put where their code is.
  *  - case 9's 0.01 is loaded directly behind the remainder's mfhi
  *    (0x80198880); see pass 2a in tools/fixup_asm.py. */
-s32 nmeConditionsMet(Nme *o, Instr *in) {
+static s32 nmeConditionsMet(Nme *o, Instr *in) {
     Actor *a = &o->actor;
     Actor *near;
     f32 dBall;
@@ -847,7 +847,7 @@ s32 nmeConditionsMet(Nme *o, Instr *in) {
  *    nmeFacePlayer (assembly, nme.c) tests $a1 & 0x40 in its first
  *    instruction.  func_80194CC8 (C, same file) takes the enemy alone.
  *  - the tail is nmeSetStep(o, i, 1), open-coded. */
-s32 nmeCheckConditionals(Nme *o) {
+static s32 nmeCheckConditionals(Nme *o) {
     NmeAi *c = &o->ai;
     s16 i;
     s32 r;
@@ -1045,7 +1045,7 @@ void nmeRunAi(Nme *o) {
  * register the first read left ($s1) instead of the literal: cse knows that
  * register holds 1 on the path through the call.  An if/else has no second
  * read at all (39 words, 32/42 LCS). */
-void nmeUpdateMallet(Nme *o) {
+static void nmeUpdateMallet(Nme *o) {
     if (o->ai.instr.op == 1 && o->ai.stepTime == 8) {
         sfxSlotStart(&o->sfx[0], 6, 0x3C, &o->actor.pos, 0x80);
     }
@@ -1063,7 +1063,7 @@ void nmeUpdateMallet(Nme *o) {
  * time over.  The frame count is converted int -> f32 -> f64 for the divide
  * (cvt.s.w, cvt.d.s) and the quotient is narrowed again before the add
  * (add.s), which is the two casts. */
-void nmeUpdateYoofow(Nme *o) {
+static void nmeUpdateYoofow(Nme *o) {
     Bullet *p;
 
     if (o->actor.anim->seg == 0 && o->ai.stepTime >= 0x1A && gModeFrames % 10 == 0) {
@@ -1085,7 +1085,7 @@ void nmeUpdateYoofow(Nme *o) {
  * through `o` those are 0x7C($s1) and the copy is a nop (128/131).  $s0 is
  * free again after that statement and cse puts &o->actor.unk34 in it for the
  * three calls of the landing block. */
-void nmeUpdateMike(Nme *o) {
+static void nmeUpdateMike(Nme *o) {
     Actor *a = &o->actor;
 
     if (o->actor.anim->seg == 0xF && o->actor.anim->loop == 0) {
@@ -1138,7 +1138,7 @@ void nmeUpdateMike(Nme *o) {
  * positions and nmeAnimPassed's argument go through $s1, the Actor's own
  * members (unk28, unkD8, unk78, unk84, the dust position, and unkDC in the
  * clip-15 test at 0x80199370) through $s0. */
-void nmeUpdateChester(Actor *a) {
+static void nmeUpdateChester(Actor *a) {
     Nme *o = (Nme *)a;
 
     a->flags &= 0x1FFFF;
@@ -1186,7 +1186,7 @@ void nmeUpdateChester(Actor *a) {
  * does not unroll.  pclRingScaled's third parameter is an f32: the 0.0f that
  * goes into vel.z and into nmeSpawnRing lives in $f20, and the ROM passes
  * that register (mfc1 $a2,$f20) where an integer 0 would be $zero. */
-void nmeUpdateThrice(Nme *o) {
+static void nmeUpdateThrice(Nme *o) {
     NmeAi *c = &o->ai;
     s32 fire = 0;
     Vec3f pos;
@@ -1229,7 +1229,7 @@ void nmeUpdateThrice(Nme *o) {
  * steered (actorAccelForward) and its animation's unk0C follows its speed (0.3 of
  * the velocity's length); after 200 frames of that step nmeKill is
  * called. */
-void nmeUpdateKeg(Nme *o) {
+static void nmeUpdateKeg(Nme *o) {
     if (o->actor.anim->seg == 5 && nmeAnimPassed(157.0f, &o->actor)) {
         sfxPlayAt(0x49, &o->actor.pos, 0x64, 0x80);
     }
@@ -1267,7 +1267,7 @@ void nmeUpdateKeg(Nme *o) {
  * flag follows whether the player is standing on it (gPlayerActor.owner).
  *
  * The -5.0f of both tests is one load into $f20, kept across the calls. */
-void nmeUpdateDennis(Nme *o) {
+static void nmeUpdateDennis(Nme *o) {
     Vec3f dir;
     f64 d;
 
@@ -1310,7 +1310,7 @@ void nmeUpdateDennis(Nme *o) {
  * declare: the ROM forms &gBall itself from them (addiu $a0,$s2,-0x34
  * off &unk34 at 0x80199D94, addiu $a0,$s2,-0x2C off &unk2C at 0x80199FF0).
  * The clamp is MIN(3.0f, t), in that operand order (c.lt.s $f6,$f4). */
-void nmeUpdateBugle(Nme *o) {
+static void nmeUpdateBugle(Nme *o) {
     Vec3f d;
     Quat q;
     Quat axis;
@@ -1418,7 +1418,7 @@ void nmeUpdateBugle(Nme *o) {
  * src/game/debug.c declares it; src/game/game.c reaches the same three
  * words as members 0xC..0x14 of the object at 0x802978E8, and nothing here
  * tells the two apart (three symbolic stores either way). */
-void nmeUpdateGeneralw(Nme *o) {
+static void nmeUpdateGeneralw(Nme *o) {
     NmeAi *c = &o->ai;
     Vec3f pos;
     Vec3f vel;
@@ -1476,7 +1476,7 @@ void nmeUpdateGeneralw(Nme *o) {
  *    read is 0xC($s1) and the copy is gone (105/109 LCS).
  *  - The timer is read through `o` in the first half (0x25C($s0)) and
  *    through `c` in the second (0x178($s1)). */
-void nmeUpdateLionfish(Actor *a) {
+static void nmeUpdateLionfish(Actor *a) {
     NmeAi *c = &((Nme *)a)->ai;
     Nme *o = (Nme *)a;
     Instr *in = &c->instr;
@@ -1572,7 +1572,7 @@ void nmeUpdateNmefrog(Nme *o) {
  *
  * The two arms of the steering if/else store the same two members in opposite
  * orders (0x8 then 0xC, 0xC then 0x8); that is the ROM's order in each. */
-void nmeUpdateWilly(Nme *o) {
+static void nmeUpdateWilly(Nme *o) {
     Vec3f pos;
 
     switch (o->actor.anim->seg) {
