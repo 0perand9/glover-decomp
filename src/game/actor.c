@@ -35,9 +35,9 @@
  * below is written as a literal; the pool is the period assembler's, in
  * li.s/li.d order.  All 36 functions are C.
  *
- * Eight functions here are `__inline` without `static` -- eulerToQuat,
- * func_8015C4C8, modelUnlinkSprites, velAddPush, actorCapSpeed, actorCapGroundSpeed,
- * actorFreeBlocks and modelFreeSprites.  Each exists out of line at its own address and is also
+ * Eight functions here are `__inline` -- eulerToQuat, func_8015C4C8,
+ * modelUnlinkSprites, velAddPush, actorCapSpeed, actorCapGroundSpeed,
+ * actorFreeBlocks and (static) modelFreeSprites.  Each exists out of line at its own address and is also
  * open-coded in a later function of this file, which is what a non-static
  * inline gives; none is open-coded in a function ABOVE its definition
  * (actorAccelFacing calls actorCapSpeed for real).
@@ -286,7 +286,7 @@ ActBeh gActBeh[59] = {
  * also read by src/game/collide.c, src/game/debug.c and
  * src/game/player.c and are in include/actor.h). */
 u8 gPhysicsOn = 1;
-s32 D_801EEB64 = 1;
+static s32 D_801EEB64 = 1;
 f32 D_801EEB68 = 3.0f;
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
@@ -315,16 +315,16 @@ extern s32   func_801B2AF0(void);
  * generated from the definitions so they cannot drift. */
 void modelAllocSprites(MdlNode *arg0);
 __inline void modelUnlinkSprites(MdlNode *arg0, s32 arg1);
-void velRemovePush(f32 *arg0, f32 *arg1);
+static void velRemovePush(f32 *arg0, f32 *arg1);
 void platVelocityAt(Vec3f *arg0, Plat *arg1, Vec3f *arg2, s32 arg3);
-s32 actorCollideAndFall(Actor *arg0);
-void actorMove(Actor *arg0);
-s32 actorWarpUpdate(Actor *arg0);
-void actorPushAlongHeadingXZ(Actor *arg0, Actor *arg1, f32 arg2, f32 arg3);
+static s32 actorCollideAndFall(Actor *arg0);
+static void actorMove(Actor *arg0);
+static s32 actorWarpUpdate(Actor *arg0);
+static void actorPushAlongHeadingXZ(Actor *arg0, Actor *arg1, f32 arg2, f32 arg3);
 s32 actorTouchWarp(Actor *arg0, Surf *arg1);
 void modelFreeDeform(MdlNode *arg0);
-__inline void modelFreeSprites(MdlNode *arg0);
-void actorAccelOnSurfaceQuat(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, Quat *arg4, s32 arg5);
+static __inline void modelFreeSprites(MdlNode *arg0);
+static void actorAccelOnSurfaceQuat(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, Quat *arg4, s32 arg5);
 
 /* The head of this object's .rodata run (rcsid run 27, ROM 0x81C0..0x8498):
  * the unreferenced "$Revision:" pair every source file in this ROM emits,
@@ -604,7 +604,7 @@ __inline void velAddPush(f32 *arg0, f32 *arg1) {
 
 /* The counterpart: subtract arg1 from arg0, cancelling any axis on which
  * arg0 already runs past arg1 in arg1's direction. */
-void velRemovePush(f32 *arg0, f32 *arg1) {
+static void velRemovePush(f32 *arg0, f32 *arg1) {
     s32 i;
 
     if (arg0[0] * arg1[0] + arg0[1] * arg1[1] + arg0[2] * arg1[2] < 0.0f) {
@@ -901,7 +901,7 @@ void actorUpdate(Actor *arg0) {
  * `ok` takes its first three terms as one `||` so that cse still follows
  * the Glover test into the third, which is why the ROM keeps the floor
  * pointer and its normal in registers there. */
-s32 actorCollideAndFall(Actor *arg0) {
+static s32 actorCollideAndFall(Actor *arg0) {
     Vec3f sp10;
     Vec3f sp20;
     Vec3f sp30;
@@ -1118,7 +1118,7 @@ s32 actorCollideAndFall(Actor *arg0) {
  * `(k < 1.0f) ? 1.0f : k`: fold distributes the divide over the ?: and
  * evaluates the dividend once, which is the ROM's sub.s in the branch's delay
  * slot with the div.s on one side only. */
-void actorMove(Actor *arg0) {
+static void actorMove(Actor *arg0) {
     Quat q;
     s32 i;
 
@@ -1189,7 +1189,7 @@ void actorMove(Actor *arg0) {
  *   words short.
  * - the chained scale assignments store z, y, x off one value.
  * Scored 542/542 FULL MATCH. */
-s32 actorWarpUpdate(Actor *arg0) {
+static s32 actorWarpUpdate(Actor *arg0) {
     Vec3f sp18;
     Trig *t;
     s32 i;
@@ -1663,7 +1663,7 @@ void actorPushAlongHeading(Actor *arg0, Actor *arg1, f32 arg2, f32 arg3) {
 }
 
 /* ... and capped on the ground plane only. */
-void actorPushAlongHeadingXZ(Actor *arg0, Actor *arg1, f32 arg2, f32 arg3) {
+static void actorPushAlongHeadingXZ(Actor *arg0, Actor *arg1, f32 arg2, f32 arg3) {
     arg1->vel.x += arg2 * sinf(arg0->rot.y);
     arg1->vel.z += arg2 * cosf(arg0->rot.y);
     actorCapGroundSpeed(arg1, arg3);
@@ -2058,10 +2058,10 @@ void modelFreeDeform(MdlNode *arg0) {
     jfree(&arg0->mesh->uvsSaved);
 }
 
-/* Free every sprite of a model tree, logging each.  `__inline` without
- * `static`: actorFree carries a copy, and the format string is emitted
- * once, here. */
-__inline void modelFreeSprites(MdlNode *arg0) {
+/* Free every sprite of a model tree, logging each.  `__inline`: actorFree
+ * carries a copy, and the format string is emitted once, here; static,
+ * since nothing outside this file calls it (byte-identical either way). */
+static __inline void modelFreeSprites(MdlNode *arg0) {
     s32 i;
 
     if (arg0->sub != 0) {
@@ -2126,7 +2126,7 @@ void actorAccelOnSurface(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, f32 arg4,
 }
 
 /* The same with the caller's own orientation in place of D_801ED3E0. */
-void actorAccelOnSurfaceQuat(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, Quat *arg4, s32 arg5) {
+static void actorAccelOnSurfaceQuat(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, Quat *arg4, s32 arg5) {
     Quat q;
     Quat r;
     Quat ax;
