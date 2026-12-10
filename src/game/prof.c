@@ -179,7 +179,7 @@ void profDraw(void) {
         gDPPipeSync(gDisplayListHead++);
         gDPSetRenderMode(gDisplayListHead++, 0x0F0A4000); /* G_RM_OPA_SURF, G_RM_OPA_SURF2 */
         gDPPipeSync(gDisplayListHead++);
-        gDPSetCycleType(gDisplayListHead++, 0x00300000);  /* G_CYC_FILL */
+        gDPSetCycleType(gDisplayListHead++, G_CYC_FILL);
         gDPSetFillColor(gDisplayListHead++, 0xFFFFFFFF);
         gDPFillRectangle(gDisplayListHead++, 100, 30, 101, 195);
         gDPFillRectangle(gDisplayListHead++, gRetraceTicks / 10000 + 100, 30, gRetraceTicks / 10000 + 101, 195);
@@ -220,7 +220,7 @@ void profDraw(void) {
             y2 += 16;
         }
         gDPPipeSync(gDisplayListHead++);
-        gDPSetCycleType(gDisplayListHead++, 0);           /* G_CYC_1CYCLE */
+        gDPSetCycleType(gDisplayListHead++, G_CYC_1CYCLE);
         gDPPipeSync(gDisplayListHead++);
         gDPSetRenderMode(gDisplayListHead++, 0x00552078); /* G_RM_AA_ZB_OPA_SURF, G_RM_AA_ZB_OPA_SURF2 */
     }

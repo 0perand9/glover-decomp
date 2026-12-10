@@ -407,7 +407,7 @@ void gfxSetRenderMode(void) {
         g->w1 = G_FOG;
         g = gDisplayListHead++;
         g->w0 = (G_SETOTHERMODE_H << 24) | 0x001402;
-        g->w1 = 0x00100000;
+        g->w1 = G_CYC_2CYCLE;
         if (gRenderXlu != 0) {
             if (gRenderTexEdge != 0) {
                 g = gDisplayListHead++;
@@ -856,7 +856,7 @@ static void gfxClearFramebuffer(void) {
 
     g = gDisplayListHead++;
     g->w0 = (G_SETOTHERMODE_H << 24) | 0x001402;
-    g->w1 = 0x00300000;
+    g->w1 = G_CYC_FILL;
 
     g = gDisplayListHead++;
     g->w0 = (G_SETCIMG << 24) | 0x10013F;
@@ -884,11 +884,11 @@ static void gfxClearFramebuffer(void) {
     if (sTextureMode == 2) {
         g = gDisplayListHead++;
         g->w0 = (G_SETOTHERMODE_H << 24) | 0x001402;
-        g->w1 = 0x00100000;
+        g->w1 = G_CYC_2CYCLE;
     } else {
         g = gDisplayListHead++;
         g->w0 = (G_SETOTHERMODE_H << 24) | 0x001402;
-        g->w1 = 0;
+        g->w1 = G_CYC_1CYCLE;
     }
 }
 
@@ -903,7 +903,7 @@ static void gfxClearZBuffer(void) {
     gfx->w1 = 0;
     gfx = gDisplayListHead++;
     gfx->w0 = (G_SETOTHERMODE_H << 24) | 0x001402;
-    gfx->w1 = 0x00300000;
+    gfx->w1 = G_CYC_FILL;
     gfx = gDisplayListHead++;
     gfx->w0 = G_SETFILLCOLOR << 24;
     gfx->w1 = 0xFFFCFFFC;

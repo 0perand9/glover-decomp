@@ -74,7 +74,7 @@ static u8 D_801EC87C = 0;
  * (include/PR/gbi.h has no gs* macros). */
 static Gfx D_801EC880[6] = {
     { G_RDPPIPESYNC << 24, 0x00000000 }, /* gsDPPipeSync() */
-    { (G_SETOTHERMODE_H << 24) | 0x001402, 0x00100000 }, /* gsDPSetCycleType(G_CYC_2CYCLE) */
+    { (G_SETOTHERMODE_H << 24) | 0x001402, G_CYC_2CYCLE }, /* gsDPSetCycleType(G_CYC_2CYCLE) */
     { G_SETGEOMETRYMODE << 24, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH | G_CULL_BACK | G_FOG }, /* gsSPSetGeometryMode(G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH | G_CULL_BACK | G_FOG) */
     { (G_SETOTHERMODE_L << 24) | 0x00031D, 0xC8112078 }, /* gsDPSetRenderMode(G_RM_FOG_SHADE_A, G_RM_AA_ZB_OPA_SURF2) */
     { (G_SETCOMBINE << 24) | 0xFFFE04, 0xFFFCF9FC }, /* G_SETCOMBINE */
@@ -82,7 +82,7 @@ static Gfx D_801EC880[6] = {
 };
 static Gfx D_801EC8B0[6] = {
     { G_RDPPIPESYNC << 24, 0x00000000 }, /* gsDPPipeSync() */
-    { (G_SETOTHERMODE_H << 24) | 0x001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
+    { (G_SETOTHERMODE_H << 24) | 0x001402, G_CYC_1CYCLE }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
     { G_SETGEOMETRYMODE << 24, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH | G_CULL_BACK }, /* gsSPSetGeometryMode(G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH | G_CULL_BACK) */
     { (G_SETOTHERMODE_L << 24) | 0x00031D, 0x00552078 }, /* gsDPSetRenderMode(G_RM_AA_ZB_OPA_SURF, G_RM_AA_ZB_OPA_SURF2) */
     { (G_SETCOMBINE << 24) | 0x127E24, 0xFF33F9FF }, /* G_SETCOMBINE */
@@ -635,7 +635,7 @@ void drawScene(void) {
     g->w1 = 0;
     g = gDisplayListHead++;
     g->w0 = (G_SETOTHERMODE_H << 24) | 0x001402;
-    g->w1 = 0;
+    g->w1 = G_CYC_1CYCLE;
 }
 
 /* Draw one actor: build its transform, push the animation blend matrices,
