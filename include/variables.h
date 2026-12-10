@@ -138,6 +138,21 @@ extern s16 D_801EC878;
 extern Kind D_801F0330[];
 
 extern ObjB D_801F69D0[6];
+extern s32 D_801F6C90;
+extern s32 D_801F6C94;
+extern s32 D_801F6C98;
+extern s32 D_801F6C9C;
+extern s16 D_801F6CA0;
+extern s32 D_801F6CA4;
+extern s32 D_801F6CA8;
+extern s32 D_801F6CAC;
+extern f32 D_801F6CB4;
+extern f32 D_801F6CB8;
+extern f32 D_801F6CBC;
+extern s32 D_801F6CC0;
+extern s32 D_801F6CC4;
+extern ObjB D_801F6CC8[2];
+extern s32 D_801F6DB0;
 /* The HUD meters of src/code_8014A5C0.c; [3] is the lives readout. (code_8018B310.c) */
 extern Meter D_80284DC0[];
 
