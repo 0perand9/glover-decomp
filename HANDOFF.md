@@ -194,6 +194,23 @@ authority. Two rules govern what may land:
        walk them as `Vec3f[3]`, two index the floats flat, and one
        definition needs a cast chosen for codegen on one side. The local
        definitions stay; recorded in `notes/reconcile/EXCEPTIONS.md`.
+   - **Owner rulings of 2026-12-09, third set** ("as recommended").
+     - *Run 1's `$Revision` pair* (0x80100070) belongs to the text-less
+       memory-map object `src/code_801E5840.c`, by inference: cc1 writes
+       `#ident` ahead of any jump table, so `code_8010C920` (whose table is
+       below the pair) cannot have emitted it, and the only other candidate
+       is SN's hand-written code. The file says it is an inference.
+     - *`notes/reconcile/objcheck.py` reads microcode symbols from the linked
+       ELF*, for names `build/rsp/*.o` define and only those (a broader
+       version changed `code_8017F25C`'s result).
+     - *`code_8010C920.c` calls SN's routines by their `sn_*` names*; the
+       address-named aliases in `src/sn/exception.s` go.
+     - *The 0x7C0 zero bytes at 0x801F3640*, between `gspSprite2D`'s data and
+       `aspMain`'s, stay a named unowned filler: nothing reaches them.
+     - *Coverage reports original assembly separately*: RSP microcode,
+       libultra's hand-written `.s`, SN's exception code. `tools/progress.py`
+       shows the strict figure as before and a second one with that category
+       out of the denominator; neither hides the other.
    - **`func_8014D3AC` is the vindication case.** Its 73/73 was rejected for
      the scalar-as-array trick; it was later matched 73/73 with the plain
      scalar. Holding the line cost one function's delay and bought a correct
