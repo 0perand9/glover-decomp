@@ -330,7 +330,7 @@ void levelCodeUpdate(void) {
             if (gSaveSlots[gSaveSlotIndex].unk11 == DIFFICULTY_TIME_TRIAL) {
                 levelExitRequest(EXIT_TIME_TRIAL_UP, 0, 0);
             } else {
-                levelExitRequest(EXIT_TIME_UP, 0, 0);
+                levelExitRequest(EXIT_DONE_TO_WAYROOM, 0, 0);
             }
         }
     }
