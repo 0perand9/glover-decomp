@@ -42,7 +42,7 @@ static s16 sCreditsHeading;
 static s32 sRecordsLeaving;
 static s32 sHiScoresTitleTarget;
 static s32 sBestTimesTitleTarget;
-s32 D_801F6CB0;
+s32 gCreditsLine;
 static f32 sCreditsSlideX;
 static f32 sCreditsRiseY;
 static f32 D_801F6CBC;
@@ -91,16 +91,13 @@ extern u8          D_801F652B;
 extern ScreenSpr        gMenuCursor;
 
 extern s32 sprintf(void *buf, void *fmt, ...);
-void screenSprFree(ScreenSpr *node);
 static void recordsDrawTimes(char *title, s32 first);
 f32  sinf(f32 x);
 s32  abs(s32 x);
-void menuCameraOrbitUpdate(void);
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 
 void creditsPageInit(void) {
-    D_801F6CB0 = 1;
+    gCreditsLine = 1;
     sCreditsPageRest = 0;
     sCreditsHeading = 0;
     sCreditsSlideX = -300.0f;
@@ -119,13 +116,13 @@ void creditsPageDraw(void) {
 
     if (sCreditsSlideX > 500.0f) {
         sCreditsPageRest = 0;
-        D_801F6CB0++;
+        gCreditsLine++;
         sCreditsSlideX = -300.0f;
         sCreditsRiseY = 300.0f;
-        if (D_801EAF00[D_801F6CB0].name[0] == 0) {
-            sCreditsHeading = D_801F6CB0;
-            if (D_801EAF00[D_801F6CB0].heading[0] != 0) {
-                D_801F6CB0++;
+        if (gCreditsList[gCreditsLine].name[0] == 0) {
+            sCreditsHeading = gCreditsLine;
+            if (gCreditsList[gCreditsLine].heading[0] != 0) {
+                gCreditsLine++;
             }
         }
     }
@@ -145,12 +142,12 @@ void creditsPageDraw(void) {
     headingAlpha = (255.0f - ABS(sCreditsSlideX) < 0) ? 0 : 255.0f - ABS(sCreditsSlideX);
     nameAlpha = (255.0f - ABS(sCreditsSlideX * 2) < 0) ? 0 : 255.0f - ABS(sCreditsSlideX * 2);
     textSetFont(TEXT_FONT_HELP);
-    if ((sCreditsHeading == D_801F6CB0 - 1 && sCreditsPageRest < 51) || (D_801EAF00[D_801F6CB0 + 1].name[0] == 0 && sCreditsPageRest > 50)) {
-        textPrint((s32)sCreditsSlideX + 160, 180, 0xFF, 0xFF, 0, headingAlpha, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAF00[sCreditsHeading].heading, TEXT_ALIGN_CENTER);
+    if ((sCreditsHeading == gCreditsLine - 1 && sCreditsPageRest < 51) || (gCreditsList[gCreditsLine + 1].name[0] == 0 && sCreditsPageRest > 50)) {
+        textPrint((s32)sCreditsSlideX + 160, 180, 0xFF, 0xFF, 0, headingAlpha, 1.0f, 1.0f, TEXT_STATE_NEW, gCreditsList[sCreditsHeading].heading, TEXT_ALIGN_CENTER);
     } else {
-        textPrint(160, 180, 0xFF, 0xFF, 0, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAF00[sCreditsHeading].heading, TEXT_ALIGN_CENTER);
+        textPrint(160, 180, 0xFF, 0xFF, 0, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, gCreditsList[sCreditsHeading].heading, TEXT_ALIGN_CENTER);
     }
-    textPrint(160, (s32)sCreditsRiseY / 3 + 200, 0xFF, 0xFF, 0xFF, nameAlpha, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAF00[D_801F6CB0].name, TEXT_ALIGN_CENTER);
+    textPrint(160, (s32)sCreditsRiseY / 3 + 200, 0xFF, 0xFF, 0xFF, nameAlpha, 1.0f, 1.0f, TEXT_STATE_NEW, gCreditsList[gCreditsLine].name, TEXT_ALIGN_CENTER);
     textSetFont(TEXT_FONT_BIG);
 }
 
@@ -171,12 +168,12 @@ s32 creditsUpdate(MenuInput *input, State *state) {
 
     gMenuCursor.x -= (gMenuCursor.x + 32.0f) / 4.0f;
     sCreditsScroll++;
-    for (i = 0; D_801EAF00[i].heading[0] != ' ' || D_801EAF00[i].heading[1] != ' ' || D_801EAF00[i].heading[2] != ' '; i++) {
+    for (i = 0; gCreditsList[i].heading[0] != ' ' || gCreditsList[i].heading[1] != ' ' || gCreditsList[i].heading[2] != ' '; i++) {
         y = i * sCreditsLineGap - sCreditsScroll + 260;
         if (y > -20 && y < 260) {
-            textPrint(0x37, y, 0xFF, 0xFF, 0xFF, D_801F652B, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAF00[i].name, TEXT_ALIGN_LEFT);
-            textPrint(0x24, y, 0xFF, 0x9B, 0x9B, D_801F652B, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAF00[i].heading, TEXT_ALIGN_LEFT);
-        } else if (y < -19 && i > 0 && D_801EAF00[i + 1].heading[0] == ' ' && D_801EAF00[i + 1].heading[1] == ' ' && D_801EAF00[i + 1].heading[2] == ' ') {
+            textPrint(0x37, y, 0xFF, 0xFF, 0xFF, D_801F652B, 1.0f, 1.0f, TEXT_STATE_NEW, gCreditsList[i].name, TEXT_ALIGN_LEFT);
+            textPrint(0x24, y, 0xFF, 0x9B, 0x9B, D_801F652B, 1.0f, 1.0f, TEXT_STATE_NEW, gCreditsList[i].heading, TEXT_ALIGN_LEFT);
+        } else if (y < -19 && i > 0 && gCreditsList[i + 1].heading[0] == ' ' && gCreditsList[i + 1].heading[1] == ' ' && gCreditsList[i + 1].heading[2] == ' ') {
             gMenuNextState = MENU_TITLE;
             menuFadeClose();
             return 1;
@@ -194,7 +191,7 @@ s32 creditsUpdate(MenuInput *input, State *state) {
     return 0;
 }
 
-/* Scrolls the D_801EAF00 records up the screen, sCreditsLineGap pixels apart,
+/* Scrolls the gCreditsList records up the screen, sCreditsLineGap pixels apart,
  * drawing each one that is on screen as two lines of text. */
 s32 creditsExit(MenuInput *input, State *state) {
     s32 i;
@@ -203,11 +200,11 @@ s32 creditsExit(MenuInput *input, State *state) {
     sCreditsScroll++;
     if (gMenuFadeDone == 0) {
         menuFadeWait();
-        for (i = 0; D_801EAF00[i].heading[0] != ' ' || D_801EAF00[i].heading[1] != ' ' || D_801EAF00[i].heading[2] != ' '; i++) {
+        for (i = 0; gCreditsList[i].heading[0] != ' ' || gCreditsList[i].heading[1] != ' ' || gCreditsList[i].heading[2] != ' '; i++) {
             y = i * sCreditsLineGap - sCreditsScroll + 260;
             if (y > -20 && y < 260) {
-                textPrint(0x37, y, 0xFF, 0xFF, 0xFF, D_801F652B, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAF00[i].name, TEXT_ALIGN_LEFT);
-                textPrint(0x24, y, 0xFF, 0x9B, 0x9B, D_801F652B, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAF00[i].heading, TEXT_ALIGN_LEFT);
+                textPrint(0x37, y, 0xFF, 0xFF, 0xFF, D_801F652B, 1.0f, 1.0f, TEXT_STATE_NEW, gCreditsList[i].name, TEXT_ALIGN_LEFT);
+                textPrint(0x24, y, 0xFF, 0x9B, 0x9B, D_801F652B, 1.0f, 1.0f, TEXT_STATE_NEW, gCreditsList[i].heading, TEXT_ALIGN_LEFT);
             }
         }
         return 0;
@@ -316,7 +313,7 @@ s32 recordsUpdate(MenuInput *input, State *state) {
     s32 j;
 
     textSetFont(TEXT_FONT_HELP);
-    textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EADF8[MSG_SLOT_BACK][gGameState[0].language], TEXT_ALIGN_CENTER);
+    textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, gMsgSlot[MSG_SLOT_BACK][gGameState[0].language], TEXT_ALIGN_CENTER);
     textSetFont(TEXT_FONT_BIG);
     sRecordsArrows[0].scaleX = 0x400;
     sRecordsArrows[0].scaleY = 0x400;
@@ -455,8 +452,8 @@ s32 recordsUpdate(MenuInput *input, State *state) {
     }
     sHiScoresTitleAlpha -= (sHiScoresTitleAlpha - sHiScoresTitleTarget) / 5;
     sBestTimesTitleAlpha -= (sBestTimesTitleAlpha - sBestTimesTitleTarget) / 5;
-    textPrint(160, 30.0f - gFgSwingAmp[0] / 4.0f, 0xFF, 0xFF, 0xFF, sHiScoresTitleAlpha, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAD20[MSG_MENU_HI_SCORES][gGameState[0].language], TEXT_ALIGN_CENTER);
-    textPrint(160, 30.0f - gFgSwingAmp[0] / 4.0f, 0xFF, 0xFF, 0xFF, sBestTimesTitleAlpha, 1.0f, 1.0f, TEXT_STATE_NEW, D_801EAD20[MSG_MENU_BEST_TIMES][gGameState[0].language], TEXT_ALIGN_CENTER);
+    textPrint(160, 30.0f - gFgSwingAmp[0] / 4.0f, 0xFF, 0xFF, 0xFF, sHiScoresTitleAlpha, 1.0f, 1.0f, TEXT_STATE_NEW, gMsgMenu[MSG_MENU_HI_SCORES][gGameState[0].language], TEXT_ALIGN_CENTER);
+    textPrint(160, 30.0f - gFgSwingAmp[0] / 4.0f, 0xFF, 0xFF, 0xFF, sBestTimesTitleAlpha, 1.0f, 1.0f, TEXT_STATE_NEW, gMsgMenu[MSG_MENU_BEST_TIMES][gGameState[0].language], TEXT_ALIGN_CENTER);
     switch (sRecordsPage) {
     case -1:
         textSetFont(TEXT_FONT_HELP);
@@ -537,13 +534,13 @@ s32 recordsUpdate(MenuInput *input, State *state) {
     return 0;
 }
 
-/* Converts both strings of every D_801EAF00 record to the large font's glyph
+/* Converts both strings of every gCreditsList record to the large font's glyph
  * encoding. */
 static void creditsEncode(void) {
     s16 i;
 
-    for (i = 0; D_801EAF00[i].heading[0] != ' ' || D_801EAF00[i].heading[1] != ' ' || D_801EAF00[i].heading[2] != ' '; i++) {
-        textEncodeLarge(D_801EAF00[i].name);
-        textEncodeLarge(D_801EAF00[i].heading);
+    for (i = 0; gCreditsList[i].heading[0] != ' ' || gCreditsList[i].heading[1] != ' ' || gCreditsList[i].heading[2] != ' '; i++) {
+        textEncodeLarge(gCreditsList[i].name);
+        textEncodeLarge(gCreditsList[i].heading);
     }
 }

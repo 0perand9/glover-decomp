@@ -110,3 +110,13 @@ every test (`andi $v0,$s4,0xFF`), which is a QImode variable set on more
 than one path. The two trail loops count up; loop.c turns them into the
 ROM's walk down from 0x2AC (`bgez`), and written as a count down from 3 the
 counter survives beside the pointer.
+
+## cheatEnterUpdate returns u8; cheatThrow and it are in cheat.h (follow-up round, 2026-12-10)
+
+pauseMenuUpdate (game.c) tests `cheatEnterUpdate() != 0` with an `andi 0xFF`
+on the result: the caller sees a u8 return (with an s32 prototype game.c is
+4 bytes short, 17 functions move). The definition was `s32`; as `u8` cheat.c
+is byte-identical (it returns only the constants 0 and 1), so the definition
+now says u8 and cheat.h declares both entry points. title.c's
+`cheatThrow(s32, s32)` declaration went: its one call passes constants, and
+the u8 prototype leaves title.c identical.

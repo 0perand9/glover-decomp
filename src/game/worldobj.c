@@ -50,11 +50,11 @@
 extern Vec3f gViewUp;
 
 /* The hint tables, one per language (messages.c). */
-extern TipLine D_801EB538[];
-extern TipLine D_801EBB30[];
-extern TipLine D_801EC130[];
+extern TipLine gTipsEnglish[];
+extern TipLine gTipsFrench[];
+extern TipLine gTipsGerman[];
 
-extern u8 *D_801EAB6C[];
+extern u8 *gMsgTipSays[];
 
 extern Gfx *gDisplayListHead;
 
@@ -123,7 +123,6 @@ Weather gWeather;
 #define LEN(v) sqrtf((v).x * (v).x + (v).y * (v).y + (v).z * (v).z)
 
 f32 sqrtf(f32);
-void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, u8 *text, u8 centered);
 void screenSprUnlink(ScreenSpr *node);
 void screenSprLink(ScreenSpr *node);
 f32 atan2Table(f32 y, f32 x);
@@ -143,13 +142,13 @@ void tipListInit(void) {
     gTipList.count = 0;
     switch (gGameState[0].language) {
     case 0:
-        gTipLines = D_801EB538;
+        gTipLines = gTipsEnglish;
         break;
     case 1:
-        gTipLines = D_801EBB30;
+        gTipLines = gTipsFrench;
         break;
     case 2:
-        gTipLines = D_801EC130;
+        gTipLines = gTipsGerman;
         break;
     }
 }
@@ -346,7 +345,7 @@ static void tipPanelUpdate(Tip *p) {
     }
     i = gTipLine;
     line = 1;
-    textPrint(0xA0, 0x41, 0xAA, 0xAA, 0xFF, gTipAlpha, gTipTextScale, gTipTextScale, 1, D_801EAB6C[gGameState[0].language], 1);
+    textPrint(0xA0, 0x41, 0xAA, 0xAA, 0xFF, gTipAlpha, gTipTextScale, gTipTextScale, 1, gMsgTipSays[gGameState[0].language], 1);
     while (gTipLines[i].end == 0) {
         textPrint(0xA0, line++ * 0xF + 0x46, 0xFF, 0xFF, 0xFF, gTipAlpha, gTipTextScale, gTipTextScale, 1, gTipLines[i].text, 1);
         i++;

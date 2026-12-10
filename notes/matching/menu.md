@@ -336,10 +336,11 @@ and the screens' handlers are declared so in their headers. Two are
 not: titleEnter (state 1, slot 0) genuinely takes and returns nothing,
 and its initialiser draws gcc's "incompatible pointer type" warning;
 the ROM cannot show whether the original cast it, so it is not cast
-here. cameo.c's setPresent (state 0, slot 1) is defined (void) and is
-declared here without a prototype, as this codebase declares a
-function it calls through a different signature (owner ruling
-2026-12-01).
+here. cameo.c's setPresent (state 0, slot 1) was defined (void) and
+declared here without a prototype (owner ruling 2026-12-01); since the
+follow-up round (2026-12-10) it is defined as a MenuHandler,
+(MenuInput *, State *), using neither argument, and cameo.h declares it:
+cameo.c and menu.c are byte-identical so, as func_8010E0D8 was.
 Pieces nothing references are marked UNKNOWN where they stand.
 ```
 

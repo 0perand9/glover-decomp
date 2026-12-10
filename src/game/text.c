@@ -19,6 +19,7 @@
 #include "PR/sp.h"
 #include "actor.h"
 #include "anim.h"
+#include "crc.h"
 #include "draw.h"
 #include "game.h"
 #include "jalloc.h"
@@ -65,7 +66,6 @@ extern FontInfo *gTextFont;
 extern Gfx *gDisplayListHead;
 
 extern Texture *gFontHelpPic;
-extern s32 crcString(char *arg0);
 
 extern u8  D_80284F58[];
 extern u8  D_80289458[];
@@ -87,7 +87,6 @@ static void textSetColor(u8 r, u8 g, u8 b, u8 a);
 static void textSetScale(f64 sx, f64 sy);
 static void textSetTransparent(s32 on);
 static u8 *textFindChar(u8 *str, u8 c);
-void textQueueRemove(TextEntry *node);
 
 /* Declared here rather than from <string.h>, and deliberately without
  * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
@@ -326,7 +325,7 @@ void textLoadFonts(void) {
 
     D_80201004 = 0;
     gModeFrames = 0;
-    texBankLoad(10);
+    texBankLoad(TEX_BANK_FONT);
     texFind(&sFontBigPic, crcString("bigfinal.bmp"), 0);
     texFind(&gFontHelpPic, crcString("helpfnt3.bmp"), 0);
     sFontBig.unkC = sFontBigPic;

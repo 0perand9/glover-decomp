@@ -32,6 +32,7 @@
 #include "main.h"
 #include "maths.h"
 #include "menu.h"
+#include "messages.h"
 #include "nme.h"
 #include "nmeai.h"
 #include "nmetype.h"
@@ -54,13 +55,6 @@
 #ident "$Revision: 1.49 $"
 
 extern struct ScreenSpr D_801F92F8;
-/* Two text tables: a line per language at 0x801EAB30, and a three-line
- * message at 0x801EAB3C (D_801EAB48, src/game/game.c, follows it). */
-extern char *D_801EAB30[];
-extern char *D_801EAB3C[];
-extern void *D_801ED62C;
-extern void *D_801ED630;
-extern void *D_801ED634;
 
 /* This object's .data: one word, used by game.c and landload.c, not here.
  * Ownership is by position only (owner ruling 2026-12-09, second set;
@@ -91,7 +85,6 @@ f32 findFloor(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol *co
 void powerUpStart(s16 arg0, s32 arg1);
 void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
 void screenObjAdd(struct ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 
 static void cameoUpdate(Seq *seq);
 static void cameoRunInst(Seq *seq, CameoInst *step);
@@ -290,19 +283,19 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
         }
         break;
     case CAMEO_OP_FLAG_ENEMY:
-        gNmes[step->target - 1].ai.flags |= 0x100;
+        gNmes[step->target - 1].ai.flags |= NME_FLAG_HELD;
         break;
     case CAMEO_OP_MOVE:
         switch (step->target) {
         case -7:
             pos = &gNmes[1].actor.pos;
-            pclSpawn(0xF, &step->arg.v, &gVec3Zero, 0, 0);
+            pclSpawn(PCL_POPB, &step->arg.v, &gVec3Zero, 0, 0);
             pclBurst(&step->arg.v, 5, 0x13);
             for (i = 0; i < 10; i++) {
                 d.x = randInt(11) - 5;
                 d.z = randInt(11) - 5;
                 d.y = randInt(6) + 3;
-                pcl = pclSpawn(0x10, &step->arg.v, &d, 0, 0);
+                pcl = pclSpawn(PCL_P, &step->arg.v, &d, 0, 0);
                 if (pcl != NULL) {
                     pcl->act.timer = 5;
                     pcl->act.beh->damping = 0.6f;
@@ -433,7 +426,7 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
             gCamera.unk1B4 = 1;
         } else if (step->op == CAMEO_OP_ATTACH) {
         } else if (step->op == CAMEO_OP_FLAG_ENEMY) {
-            gNmes[step->target - 1].ai.flags &= ~0x100;
+            gNmes[step->target - 1].ai.flags &= ~NME_FLAG_HELD;
         }
     }
     if (step->length != 0) {
@@ -446,9 +439,10 @@ static void cameoRunInst(Seq *seq, CameoInst *step) {
     }
 }
 
-/* A front-end state: starts LEVEL_PRESENT in the scratch save slot 6, as a
- * demo playback ("setpresent"). */
-s32 setPresent(void) {
+/* A front-end state (the logos' slot 1, a MenuHandler that uses neither
+ * argument): starts LEVEL_PRESENT in the scratch save slot 6, as a demo
+ * playback ("setpresent"). */
+s32 setPresent(MenuInput *input, State *state) {
     stopDrawing("setpresent");
     textSetFont(0);
     gGameState[0].exitFlags = 0;
@@ -472,16 +466,16 @@ s32 setPresent(void) {
 void presentUpdate(void) {
     gCamera.unk1B4 = 0;
     if (gPlayerActor.stats != NULL) {
-        if (gPlayerActor.stats->state == 0x13 && gPlayer.stateFrames == 8) {
+        if (gPlayerActor.stats->state == PLAYER_STATE_POUND_LAND && gPlayer.stateFrames == 8) {
             D_801EFCFC = 0;
             gBall.pos.x = gPlayerActor.pos.x;
             gBall.pos.y = gPlayerActor.pos.y - 0.5;
             gBall.pos.z = gPlayerActor.pos.z;
             gBall.flags |= 0x19;
-            playerSetState(0x14);
+            playerSetState(PLAYER_STATE_ON_BALL);
             pclBurst(&gPlayerActor.pos, 6, 0x13);
             pclBurst(&gBall.pos, 8, 0x15);
-        } else if (gPlayerActor.stats->state == 0x14 && gPlayer.stateFrames == 10) {
+        } else if (gPlayerActor.stats->state == PLAYER_STATE_ON_BALL && gPlayer.stateFrames == 10) {
             powerUpStart(-1, -1);
             gBall.col->spheres[0].unk1C = 15.0f;
         }
@@ -509,12 +503,12 @@ void setFlythru(void) {
     stNewLevel(LEVEL_FLYTHRU);
     screenObjAdd(&D_801F92F8, "glover.bmp", 0xA5, 0x28, 2, 0);
     if (gPad0Present == 1) {
-        D_801ED62C = textPrint(0xA0, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, D_801EAB30[gGameState[0].language], 1);
+        D_801ED62C = textPrint(0xA0, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, gMsgPressStart[gGameState[0].language], 1);
     } else {
-        D_801ED62C = textPrint(0xA0, 0x96, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, D_801EAB3C[0], 1);
+        D_801ED62C = textPrint(0xA0, 0x96, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, gMsgNoController[0], 1);
         if (D_80000300 == 0) {
-            D_801ED630 = textPrint(0xA0, 0xB4, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, D_801EAB3C[1], 1);
-            D_801ED634 = textPrint(0xA0, 0xD2, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, D_801EAB3C[2], 1);
+            D_801ED630 = textPrint(0xA0, 0xB4, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, gMsgNoController[1], 1);
+            D_801ED634 = textPrint(0xA0, 0xD2, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, gMsgNoController[2], 1);
         }
     }
     screenFadeIn();
