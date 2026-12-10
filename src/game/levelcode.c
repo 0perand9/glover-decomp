@@ -179,7 +179,6 @@ void screenObjAdd(void *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void powerUpEnd(s32 arg0);
 void colourPuffRing(Vec3f *v);
 f32 atan2Table(f32 y, f32 x);
-void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 void creditsPageDraw(void);
 void creditsPageInit(void);
 f32 findFloor(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol *col);

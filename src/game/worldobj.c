@@ -123,7 +123,6 @@ Weather gWeather;
 #define LEN(v) sqrtf((v).x * (v).x + (v).y * (v).y + (v).z * (v).z)
 
 f32 sqrtf(f32);
-void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, u8 *text, u8 centered);
 void screenSprUnlink(ScreenSpr *node);
 void screenSprLink(ScreenSpr *node);
 f32 atan2Table(f32 y, f32 x);

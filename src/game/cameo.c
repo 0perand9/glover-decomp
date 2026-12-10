@@ -58,9 +58,6 @@ extern struct ScreenSpr D_801F92F8;
  * message at 0x801EAB3C (gMsgPause, src/game/game.c, follows it). */
 extern char *gMsgPressStart[];
 extern char *gMsgNoController[];
-extern void *D_801ED62C;
-extern void *D_801ED630;
-extern void *D_801ED634;
 
 /* This object's .data: one word, used by game.c and landload.c, not here.
  * Ownership is by position only (owner ruling 2026-12-09, second set;
@@ -91,7 +88,6 @@ f32 findFloor(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol *co
 void powerUpStart(s16 arg0, s32 arg1);
 void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
 void screenObjAdd(struct ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 
 static void cameoUpdate(Seq *seq);
 static void cameoRunInst(Seq *seq, CameoInst *step);

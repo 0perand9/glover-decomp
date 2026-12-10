@@ -87,7 +87,6 @@ static void textSetColor(u8 r, u8 g, u8 b, u8 a);
 static void textSetScale(f64 sx, f64 sy);
 static void textSetTransparent(s32 on);
 static u8 *textFindChar(u8 *str, u8 c);
-void textQueueRemove(TextEntry *node);
 
 /* Declared here rather than from <string.h>, and deliberately without
  * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/

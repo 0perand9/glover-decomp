@@ -59,7 +59,6 @@ static ScreenSpr sOptionsHorn;
 void screenSprFree(ScreenSpr *node);
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void menuCameraOrbitUpdate(void);
-void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 f32  sinf(f32 x);
 
 s32 optionsExit(MenuInput *input, State *state) {

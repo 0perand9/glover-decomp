@@ -59,7 +59,6 @@ s32  sprintf(char *s, const char *fmt, ...);
 f32  sinf(f32 x);
 static s32 saveSlotIsEmpty(s32 slot);
 void menuCameraOrbitUpdate(void);
-void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void screenSprFree(ScreenSpr *node);
 
@@ -234,7 +233,7 @@ s32 slotSelUpdate(MenuInput *input, State *state) {
         if (saveSlotIsEmpty(i)) {
             textPrint(i * 50 + (s16)(xoff + 35), sSlotRowY + 30, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, gMsgMenu[MSG_MENU_EMPTY][gGameState[0].language], TEXT_ALIGN_CENTER);
         } else {
-            textPrint(i * 50 + (s16)(xoff + 35), sSlotRowY + 30, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, &gSaveSlots[i], TEXT_ALIGN_CENTER);
+            textPrint(i * 50 + (s16)(xoff + 35), sSlotRowY + 30, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, &gSaveSlots[i].unk00, TEXT_ALIGN_CENTER);
         }
         textSetFont(TEXT_FONT_BIG);
     }

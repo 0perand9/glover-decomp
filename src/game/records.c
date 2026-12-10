@@ -97,7 +97,6 @@ f32  sinf(f32 x);
 s32  abs(s32 x);
 void menuCameraOrbitUpdate(void);
 void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 
 void creditsPageInit(void) {
     gCreditsLine = 1;

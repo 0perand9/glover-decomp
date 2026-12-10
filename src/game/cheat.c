@@ -151,8 +151,6 @@ void powerUpStart(s16 arg0, s32 arg1);
 void powerUpEnd(s32 arg0);
 void gloverAddEffectTime(s16 arg0);
 int  sprintf(char *dst, const char *fmt, ...);
-TextEntry *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
-void textQueueRemove(TextEntry *entry);
 
 /* The pause menu's per-tick call: on a C button, adds its digit to the code
  * and plays its note; throws the cheat once the code matches one. Returns 1

@@ -208,7 +208,6 @@ static u8 sDemoIndex = 0;
 
 void menuCameraOrbitUpdate(void);
 void profDraw(void);
-void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 f32  sinf(f32 x);
 
 #define ABS(x) ((x) > 0 ? (x) : -(x))

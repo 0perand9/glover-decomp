@@ -79,12 +79,12 @@ typedef struct Slide {
     /* 0x1C */ s32   fromRight;
 } Slide; /* 0x20 */
 
-static s32 sTitleText[14];
+static TextEntry *sTitleText[14];
 static s32 sLevelSelectCount;
-static s32 sLevelSelectText[14];
+static TextEntry *sLevelSelectText[14];
 static s32 sTimeTrialChanged;
 static s32 sTimeTrialPrompt;
-static s32 sTimeTrialText[14][3];
+static TextEntry *sTimeTrialText[14][3];
 static s32 sTimeTrialLevels[48];
 static s32 sTimeTrialCount;
 static s32 sTimeTrialFirst;
@@ -191,7 +191,6 @@ void sndSetVolume(s32 arg0, s32 arg1);
 static s32 sErrorTick;
 static u8  sErrorHoldOff;
 
-void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 
 
 static f32   sMenuCamAngle;
@@ -234,7 +233,6 @@ static s32  sLevelSelectRepeat;
 extern char D_802846F8[];
 void sndSetMasterVolume(s32 arg0, s32 arg1);
 
-void textQueueRemove(void *node);
 static void hiScoreInsert(s32 score);
 
 
@@ -861,7 +859,7 @@ void titleScn(void) {
         gFog.enable = 0;
         screenFadeIn();
         for (i = 13; i >= 0; i--) {
-            sTitleText[i] = 0;
+            sTitleText[i] = NULL;
         }
         sTitleText[13] = textPrint(0xA0, line * spacing, 0xFF, 0xFF, 0xFF, 0xFF,
                                        0.8f, 0.8f, 0, gBuildTag, 1);
@@ -977,7 +975,7 @@ void levelSelect(void) {
         stopDrawing("levelselect");
         screenFadeIn();
         for (i = 13; i >= 0; i--) {
-            sLevelSelectText[i] = 0;
+            sLevelSelectText[i] = NULL;
         }
         sLevelSelectText[11] = textPrint(0xA0, (line << 1) * spacing, 0xFF, 0xFF, 0xFF, 0xFF,
                                        1.0f, 1.0f, 0, "SELECT LEVEL", 1);
@@ -1092,7 +1090,7 @@ void timeTrial(void) {
         screenFadeIn();
         for (i = 0; i < 14; i++) {
             for (j = 2; j >= 0; j--) {
-                sTimeTrialText[i][j] = 0;
+                sTimeTrialText[i][j] = NULL;
             }
         }
         sTimeTrialText[11][0] = textPrint(0xA0, (line << 1) * spacing, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0,

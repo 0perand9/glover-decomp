@@ -85,7 +85,6 @@ static u32 sNameCols;
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
-void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 s32  abs(s32 x);
 
 s32 initNameScr(MenuInput *input, State *state) {
