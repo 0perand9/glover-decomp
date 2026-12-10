@@ -2371,7 +2371,7 @@ void func_80195D50(Unk300 *o) {
     func_801B7764(&o->actor.unk34, 5, 0x13);
     switch (o->actor.unk20) {
     case 0x27:
-        func_80177A14(gGameState[0].unk03 * 4 + 0x20 + randInt(2));
+        func_80177A14(gGameState[0].world * 4 + 0x20 + randInt(2));
         func_8010F94C();
         n = func_801AA5BC(0xF);
         n->act.unk34 = o->actor.unk34;
@@ -2380,7 +2380,7 @@ void func_80195D50(Unk300 *o) {
         func_801A8E54(n);
         break;
     case 0x28:
-        func_80177A14(gGameState[0].unk03 * 4 + 0x20 + randInt(2));
+        func_80177A14(gGameState[0].world * 4 + 0x20 + randInt(2));
         func_801B70F8(&o->actor.unk34, 4, 0.0f, 5.0f);
         func_801B7764(&o->actor.unk34, 5, 8);
         break;
@@ -2391,7 +2391,7 @@ void func_80195D50(Unk300 *o) {
         func_80178134(0x1B, &o->actor.unk34, 0x64, 0x80);
     case 0x25:
         if (o->actor.unk20 != 0x1C) {
-            func_80177A14(gGameState[0].unk03 * 4 + 0x20 + randInt(2));
+            func_80177A14(gGameState[0].world * 4 + 0x20 + randInt(2));
         }
     case 0x24:
         if (o->actor.unk20 != 0x1C) {

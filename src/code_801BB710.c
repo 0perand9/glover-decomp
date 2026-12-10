@@ -61,10 +61,10 @@
  * `Row44 D_801F21DC[]`, an array of its own starting at the sequence of
  * record 0; cheatMatch compiles to the same bytes off the member. */
 typedef struct Cheat {
-    /* 0x00 */ char unk00[0x20];    /* its name, shown as "<name> ON!" / "<name> OFF!" */
-    /* 0x20 */ u8   unk20[8];       /* the button sequence cheatMatch compares
+    /* 0x00 */ char name[0x20];    /* its name, shown as "<name> ON!" / "<name> OFF!" */
+    /* 0x20 */ u8   code[8];       /* the button sequence cheatMatch compares
                                      * D_801F2198 against */
-    /* 0x28 */ s32  unk28;          /* 0: a switch, kept as bit n of D_80297BEC. 1: a
+    /* 0x28 */ s32  oneShot;          /* 0: a switch, kept as bit n of D_80297BEC. 1: a
                                      * message only, shown as it stands */
 } Cheat; /* 0x2C */
 
@@ -98,7 +98,7 @@ s32 D_801F21A8 = 1;
 /* The note each button of a code plays, indexed by cheatButtonDigit's 0..3
  * (src/code_8019A990.c's view).  unkAE goes to func_801793DC as a u8, which
  * is why the ROM reads only its low byte (lbu at +3). */
-PairAC D_801F21AC[4] = {
+CheatNote D_801F21AC[4] = {
     { 0x49, 0x80 }, { 0x6F, 0x80 }, { 0x6E, 0x80 }, { 0x6D, 0x80 },
 };
 /* The codes. 26 records: 0x801F21BC + 26 * 0x2C is 0x801F2634, where the
@@ -207,8 +207,8 @@ s32 cheatEnterUpdate(void) {
     if (D_801FAA90[D_80202218].unk036[10] || D_801FAA90[D_80202218].unk036[11] ||
         D_801FAA90[D_80202218].unk036[12] || D_801FAA90[D_80202218].unk036[13]) {
         D_801F2198[D_801F21A1++] = cheatButtonDigit();
-        D_801F2190 = func_801793DC(D_801F21AC[D_801F2198[D_801F21A1 - 1]].unkAC, 100, 0x80,
-                                   D_801F21AC[D_801F2198[D_801F21A1 - 1]].unkAE);
+        D_801F2190 = func_801793DC(D_801F21AC[D_801F2198[D_801F21A1 - 1]].sfx, 100, 0x80,
+                                   D_801F21AC[D_801F2198[D_801F21A1 - 1]].pan);
         D_802AAFFC = 12;
         code = cheatMatch();
         if (code != -1) {
@@ -257,7 +257,7 @@ s8 cheatMatch(void) {
     for (i = 0; i < 26; i++) {
         n = 0;
         for (j = 0; j < 8; j++) {
-            if (D_801F2198[j] == D_801F21BC[i].unk20[j]) {
+            if (D_801F2198[j] == D_801F21BC[i].code[j]) {
                 n++;
             }
         }
@@ -289,7 +289,7 @@ void cheatThrow(u8 id, u8 show) {
     if (!cheatAllowed(id)) {
         return;
     }
-    if (D_801F21BC[id].unk28 == 0) {
+    if (D_801F21BC[id].oneShot == 0) {
         if (D_80297BEC & (1 << id)) {
             D_80297BEC &= ~(1 << id);
         } else {
@@ -317,7 +317,7 @@ void cheatThrow(u8 id, u8 show) {
         break;
     case 7:
         if (on) {
-            switch (gGameState[0].unk03) {
+            switch (gGameState[0].world) {
             case 1:
                 D_801F21A0 = 0xA;
                 break;
@@ -466,7 +466,7 @@ void cheatThrow(u8 id, u8 show) {
         break;
     case 22:
         for (i = 0; i < 26; i++) {
-            if ((D_80297BEC & (1 << i)) && D_801F21BC[i].unk28 == 0) {
+            if ((D_80297BEC & (1 << i)) && D_801F21BC[i].oneShot == 0) {
                 cheatThrow(i, 0);
             }
         }
@@ -481,13 +481,13 @@ void cheatThrow(u8 id, u8 show) {
             textQueueRemove(D_801F21A4);
         }
         textSetFont(0);
-        if (D_801F21BC[id].unk28 == 1) {
-            D_801F21A4 = textPrint(0x140, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, D_801F21BC[id].unk00, 0);
+        if (D_801F21BC[id].oneShot == 1) {
+            D_801F21A4 = textPrint(0x140, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, D_801F21BC[id].name, 0);
         } else {
             if (on) {
-                sprintf(buf, "%s ON!", D_801F21BC[id].unk00);
+                sprintf(buf, "%s ON!", D_801F21BC[id].name);
             } else {
-                sprintf(buf, "%s OFF!", D_801F21BC[id].unk00);
+                sprintf(buf, "%s OFF!", D_801F21BC[id].name);
             }
             D_801F21A4 = textPrint(0x140, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, buf, 0);
         }

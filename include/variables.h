@@ -318,7 +318,7 @@ extern u8 D_801F21A0;
 
 extern u8 D_801F21A1;
 extern s32 D_801F21A8;
-extern PairAC D_801F21AC[];
+extern CheatNote D_801F21AC[];
 
 /* osClockRate: a u64, divided into cycles * 1000000 to get microseconds. (code_80132940.c) */
 extern u64 D_801F43D0;
@@ -326,7 +326,7 @@ extern u64 D_801F43D0;
 /* The .bss of src/code_8010E0D0.c, all of it, in address order: that file
  * defines it above its #include of this header (the .bss rule). */
 extern LightNode D_801F6040;
-extern ObjC *D_801F6098;
+extern Backdrop *D_801F6098;
 extern f32 D_801F60A0[4];
 extern u8 D_801F60B0[0x78];
 /* [0..3] are the swing stages. [4] is the word splat labels D_801F6138, and
@@ -388,14 +388,14 @@ extern s32 D_801F7D88;
 
 /* THE .bss OF src/code_8012ACC0.c, WHOLE AND IN ORDER (the rule at the top
  * of this file): D_801F95C0 to D_801F9628. The last is the sequence list and
- * its count, see SeqList (code_8011AB30.c, code_8011C7F0.c, code_8012ACC0.c,
+ * its count, see CameoList (code_8011AB30.c, code_8011C7F0.c, code_8012ACC0.c,
  * code_8012C5E0.c, code_80139D70.c, code_8019A990.c). */
 extern Vec3f *D_801F95C0;
 extern Vec3f *D_801F95C4;
 extern Hit D_801F95C8;
 extern Hit D_801F95F0;
 extern Vec3f D_801F9618;
-extern SeqList D_801F9628;
+extern CameoList D_801F9628;
 
 /* The twenty globals of src/code_8012C5E0.c's .bss, D_801FA6A0 to D_801FA930,
  * in order. That file defines its .bss above its #include of this header

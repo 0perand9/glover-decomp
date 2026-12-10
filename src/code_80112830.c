@@ -234,7 +234,7 @@ s32 func_80112F58(void *arg0, void *arg1) {
  *    steps of 0x74. Nothing else in the ROM references them.
  *  - the cursor's easing in the `else` of `D_801E64C8 != 0` is the head of
  *    func_801100B8 (src/code_8010E0D0.c) written out again.
- *  - D_801E7584 is gGameState[0].unk54 and D_801FB108 is
+ *  - D_801E7584 is gGameState[0].exitFlags and D_801FB108 is
  *    D_801FAA90[4].unk036[2] (notes/reconcile/BLOCKERS.md). */
 extern s32      D_801E65C8[4];
 extern s32      D_801E65D8[4];
@@ -336,29 +336,29 @@ s32 func_80112F80(MenuInput *arg0, State *arg1) {
         }
         if (arg1->cur != i + 1) {
             if (i == 0) {
-                textPrint(D_801F60A0[1] + 199.0f, i * 35 + 53, D_801E6624, D_801E6625, D_801E6626, FADE(D_801F60A0[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[i][gGameState[0].unk56], 1);
+                textPrint(D_801F60A0[1] + 199.0f, i * 35 + 53, D_801E6624, D_801E6625, D_801E6626, FADE(D_801F60A0[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[i][gGameState[0].language], 1);
             }
             if (i == 1) {
-                textPrint(199.0f - D_801F60A0[0], i * 35 + 63, D_801E6624, D_801E6625, D_801E6626, FADE(D_801F60A0[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[i][gGameState[0].unk56], 1);
+                textPrint(199.0f - D_801F60A0[0], i * 35 + 63, D_801E6624, D_801E6625, D_801E6626, FADE(D_801F60A0[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[i][gGameState[0].language], 1);
             }
             if (i == 2) {
-                textPrint(D_801F60A0[2] + 199.0f, i * 35 + 73, D_801E6624, D_801E6625, D_801E6626, FADE(D_801F60A0[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[i][gGameState[0].unk56], 1);
+                textPrint(D_801F60A0[2] + 199.0f, i * 35 + 73, D_801E6624, D_801E6625, D_801E6626, FADE(D_801F60A0[0], 0xFF), 0.8f, 0.8f, 1, D_801EAD20[i][gGameState[0].language], 1);
             }
             if (i == 3) {
-                textPrint(D_801F60A0[2] + 199.0f, i * 35 + 83, D_801E6624, D_801E6625, D_801E6626, FADE(D_801F60A0[0], 0xFF), 0.8f, 0.8f, 1, D_801EADB0[2][gGameState[0].unk56], 1);
+                textPrint(D_801F60A0[2] + 199.0f, i * 35 + 83, D_801E6624, D_801E6625, D_801E6626, FADE(D_801F60A0[0], 0xFF), 0.8f, 0.8f, 1, D_801EADB0[2][gGameState[0].language], 1);
             }
         } else {
             if (i == 0) {
-                textPrint(D_801F60A0[1] + 199.0f, i * 35 + 53, D_801E6624, D_801E6625, D_801E6626, FADE(D_801F60A0[0], 255.0f) * PULSE(0.65) * (D_801E65D8[i] / 255) / 255.0f, 1.0f, 1.0f, 1, D_801EAD20[i][gGameState[0].unk56], 1);
+                textPrint(D_801F60A0[1] + 199.0f, i * 35 + 53, D_801E6624, D_801E6625, D_801E6626, FADE(D_801F60A0[0], 255.0f) * PULSE(0.65) * (D_801E65D8[i] / 255) / 255.0f, 1.0f, 1.0f, 1, D_801EAD20[i][gGameState[0].language], 1);
             }
             if (i == 1) {
-                textPrint(199.0f - D_801F60A0[0], i * 35 + 63, D_801E6624, D_801E6625, D_801E6626, FADE(D_801F60A0[0], 255.0f) * PULSE(0.65) * (D_801E65D8[i] / 255) / 255.0f, 1.0f, 1.0f, 1, D_801EAD20[i][gGameState[0].unk56], 1);
+                textPrint(199.0f - D_801F60A0[0], i * 35 + 63, D_801E6624, D_801E6625, D_801E6626, FADE(D_801F60A0[0], 255.0f) * PULSE(0.65) * (D_801E65D8[i] / 255) / 255.0f, 1.0f, 1.0f, 1, D_801EAD20[i][gGameState[0].language], 1);
             }
             if (i == 2) {
-                textPrint(D_801F60A0[2] + 199.0f, i * 35 + 73, D_801E6624, D_801E6625, D_801E6626, FADE(D_801F60A0[0], 255.0f) * PULSE(0.65) * (D_801E65D8[i] / 255) / 255.0f, 1.0f, 1.0f, 1, D_801EAD20[i][gGameState[0].unk56], 1);
+                textPrint(D_801F60A0[2] + 199.0f, i * 35 + 73, D_801E6624, D_801E6625, D_801E6626, FADE(D_801F60A0[0], 255.0f) * PULSE(0.65) * (D_801E65D8[i] / 255) / 255.0f, 1.0f, 1.0f, 1, D_801EAD20[i][gGameState[0].language], 1);
             }
             if (i == 3) {
-                textPrint(D_801F60A0[2] + 199.0f, i * 35 + 83, D_801E6624, D_801E6625, D_801E6626, FADE(D_801F60A0[0], 255.0f) * PULSE(0.65) * (D_801E65D8[i] / 255) / 255.0f, 1.0f, 1.0f, 1, D_801EADB0[2][gGameState[0].unk56], 1);
+                textPrint(D_801F60A0[2] + 199.0f, i * 35 + 83, D_801E6624, D_801E6625, D_801E6626, FADE(D_801F60A0[0], 255.0f) * PULSE(0.65) * (D_801E65D8[i] / 255) / 255.0f, 1.0f, 1.0f, 1, D_801EADB0[2][gGameState[0].language], 1);
             }
         }
         if (D_801E6608 == 0) {
@@ -396,7 +396,7 @@ s32 func_80112F80(MenuInput *arg0, State *arg1) {
         gSaveSlotIndex = 6;
         D_801F6C88 = 0;
         D_801E5894 = 1;
-        gGameState[0].unk54 |= 1;
+        gGameState[0].exitFlags |= 1;
         func_8010E400();
         return 1;
     }
@@ -433,7 +433,7 @@ s32 func_80112F80(MenuInput *arg0, State *arg1) {
         }
         if (D_801E58A4 == 9 || D_801E58A4 == 12) {
             D_801E5894 = 1;
-            gGameState[0].unk54 |= 1;
+            gGameState[0].exitFlags |= 1;
         }
         D_801E5894 = 0;
         if (arg1->cur == 2) {

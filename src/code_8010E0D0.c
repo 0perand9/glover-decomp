@@ -8,7 +8,7 @@
 /* The menu's light. */
 LightNode D_801F6040;
 /* The backdrop node the logo screens draw (code_8011C7F0 loads it too). */
-ObjC *D_801F6098;
+Backdrop *D_801F6098;
 f32 D_801F60A0[4];
 /* UNKNOWN: 0x78 bytes nothing references. */
 u8 D_801F60B0[0x78];
@@ -195,7 +195,7 @@ int  abs(int x);
 void func_8011FF08(ObjB *node);
 void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_801C066C(s32 arg0, s32 arg1);
-void func_8014AA20(ObjC *node);
+void func_8014AA20(Backdrop *node);
 s32  crcString(char *name);
 void func_80162694(void *arg0);
 void func_801890EC(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
@@ -234,8 +234,8 @@ s32 func_8010E0D8(MenuInput *arg0, State *arg1) {
         return 0;
     }
     fadeSetRgb(0, 0, 0);
-    gGameState[0].unk0C = 300;
-    gGameState[0].unk0E = 300;
+    gGameState[0].fade = 300;
+    gGameState[0].fadeTarget = 300;
     screenFadeUpdate();
     memFill(D_80092030, 0, 0x25800);
     memFill(D_800B7830, 0, 0x25800);
@@ -253,8 +253,8 @@ s32 func_8010E174(MenuInput *arg0, State *arg1) {
     }
     D_801E589C = 1;
     fadeSetRgb(0, 0, 0);
-    gGameState[0].unk0C = 300;
-    gGameState[0].unk0E = 300;
+    gGameState[0].fade = 300;
+    gGameState[0].fadeTarget = 300;
     screenFadeUpdate();
     stopDrawing("practice");
     memFill(D_80092030, 0, 0x25800);
@@ -413,10 +413,10 @@ s32 func_8010E86C(MenuInput *arg0, State *arg1) {
     if (D_801E64D4 == 1) {
         D_801F6098 = jalloc(0x70, 1, "Backdrop");
         D_801F6098->unk6C = D_801F6098->unk6D = D_801F6098->unk6E = 0xFF;
-        D_801F6098->unk6F = 0;
+        D_801F6098->alpha = 0;
         D_801F6098->unk4C = 10;
         func_8014AA20(D_801F6098);
-        func_8014FCF8(&D_801F6098->unk48,
+        func_8014FCF8(&D_801F6098->tex,
                       crcString((D_80000300 == 0) ? "n64.bmp" : "licence.bmp"), 1);
         D_801F6098->unk58 = 0x400;
         D_801F6098->unk5A = 0x400;
@@ -426,11 +426,11 @@ s32 func_8010E86C(MenuInput *arg0, State *arg1) {
     }
     if (D_801E64D4 >= 2) {
         if (D_801E64D4 < 70) {
-            if (D_801F6098->unk6F < 0xFF) {
-                if (D_801F6098->unk6F + 10 < 0x100) {
-                    D_801F6098->unk6F += 10;
+            if (D_801F6098->alpha < 0xFF) {
+                if (D_801F6098->alpha + 10 < 0x100) {
+                    D_801F6098->alpha += 10;
                 } else {
-                    D_801F6098->unk6F = 0xFF;
+                    D_801F6098->alpha = 0xFF;
                 }
             }
         }
@@ -444,7 +444,7 @@ s32 func_8010E86C(MenuInput *arg0, State *arg1) {
             goto done;
         }
         D_801E64D8 = 1;
-        func_8014FCF8(&D_801F6098->unk48, crcString("licence.bmp"), 1);
+        func_8014FCF8(&D_801F6098->tex, crcString("licence.bmp"), 1);
         func_8014D548();
     }
     if (D_801E64D4 > 250 && func_8014D5E0() != 0 && D_801E64D8 == 1) {
@@ -508,8 +508,8 @@ void killTitle(void) {
     func_8011FF08(&D_801F9208);
     jfree(&D_801F6098);
     fadeSetRgb(0, 0, 0);
-    gGameState[0].unk0C = 300;
-    gGameState[0].unk0E = 300;
+    gGameState[0].fade = 300;
+    gGameState[0].fadeTarget = 300;
     screenFadeUpdate();
     func_8010F94C();
     gGameState[0].mode = 4;
@@ -872,8 +872,8 @@ void doMenu(void) {
         func_80188FD8(&D_801F6040);
         func_801891E4(&D_802991A0, 100, 80, 80);
         fadeSetRgb(0, 0, 0);
-        gGameState[0].unk0C = 0xFF;
-        gGameState[0].unk0E = 300;
+        gGameState[0].fade = 0xFF;
+        gGameState[0].fadeTarget = 300;
         if (D_801E58B4 != 0) {
             if (D_801E58B8 == 0) {
                 func_8014F510(0);
@@ -884,9 +884,9 @@ void doMenu(void) {
             func_80177A14(60);
             freeBackdrops();
             D_801F6098 = jalloc(0x70, 1, "Backdrop");
-            D_801F6098->unk6C = D_801F6098->unk6D = D_801F6098->unk6E = D_801F6098->unk6F = 0xFF;
+            D_801F6098->unk6C = D_801F6098->unk6D = D_801F6098->unk6E = D_801F6098->alpha = 0xFF;
             func_8014AA20(D_801F6098);
-            func_8014FCF8(&D_801F6098->unk48, crcString("backgr.bmp"), 1);
+            func_8014FCF8(&D_801F6098->tex, crcString("backgr.bmp"), 1);
             D_801F6098->unk58 = 0x400;
             D_801F6098->unk5A = 0x400;
             D_801ED400.r = 0;
@@ -899,8 +899,8 @@ void doMenu(void) {
         D_801ED400.min = 990;
         D_801ED400.max = 1000;
         D_801EC7DA = 2500;
-        gGameState[0].unk0C = 0;
-        gGameState[0].unk0E = 0;
+        gGameState[0].fade = 0;
+        gGameState[0].fadeTarget = 0;
         textSetFont(1);
         startDrawing("domenu");
     }

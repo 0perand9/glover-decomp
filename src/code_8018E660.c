@@ -393,8 +393,8 @@ void func_8018E9AC(Action *a) {
         D_8028D7E0 = D_801ED400;
         break;
     case 40:
-        func_8014FCF8((void **)&D_8028F350.sentinel.next->unk48, *(s32 *)a->unk24, 1);
-        D_8028F350.sentinel.next->unk48->unk0E--;
+        func_8014FCF8((void **)&D_8028F350.sentinel.next->tex, *(s32 *)a->unk24, 1);
+        D_8028F350.sentinel.next->tex->unk0E--;
         break;
     case 39:
         if (a->unk14.w[1] > 0) {
@@ -432,7 +432,7 @@ void func_8018E9AC(Action *a) {
         break;
     case 20:
         D_801EEB74 = a->unk10;
-        if (D_801F9628.count != 0 && D_801F9628.head.next->unk08 != 0) {
+        if (D_801F9628.count != 0 && D_801F9628.head.next->frame != 0) {
             D_8028F9C8.unk000 = a->unk10;
         }
         break;

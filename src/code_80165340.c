@@ -1150,7 +1150,7 @@ void func_80167604(s32 state) {
         D_8028F9C8.unk100 = &D_802902D8.unk34;
         D_8028F9C8.unk108 = &D_802902D8.unk58;
     }
-    if (D_8028FBD8.unk00 != 0 && gGameState[0].unk12 != 0) {
+    if (D_8028FBD8.unk00 != 0 && gGameState[0].cameoActive != 0) {
         return;
     }
     if (state == 0x1C && func_8015C4C8() != 0) {
@@ -3825,16 +3825,16 @@ void func_8016A058(void) {
                             break;
                         }
                         if (((gSaveSlots[gSaveSlotIndex].unk04 >>
-                              ((gGameState[0].unk03 - 1) * 5)) & 1) == 0) {
+                              ((gGameState[0].world - 1) * 5)) & 1) == 0) {
                             if (ob->unk18 == 0x10) { VSUB(&sp28, &ob->act.unk34, &D_802902D8.unk34); }
                         } else if (((gSaveSlots[gSaveSlotIndex].unk04 >>
-                                     ((gGameState[0].unk03 - 1) * 5 + 1)) & 1) == 0) {
+                                     ((gGameState[0].world - 1) * 5 + 1)) & 1) == 0) {
                             if (ob->unk18 == 0x11) { VSUB(&sp28, &ob->act.unk34, &D_802902D8.unk34); }
                         } else if (((gSaveSlots[gSaveSlotIndex].unk04 >>
-                                     ((gGameState[0].unk03 - 1) * 5 + 2)) & 1) == 0) {
+                                     ((gGameState[0].world - 1) * 5 + 2)) & 1) == 0) {
                             if (ob->unk18 == 0x12) { VSUB(&sp28, &ob->act.unk34, &D_802902D8.unk34); }
                         } else if (((gSaveSlots[gSaveSlotIndex].unk04 >>
-                                     ((gGameState[0].unk03 - 1) * 5 + 3)) & 1) == 0) {
+                                     ((gGameState[0].world - 1) * 5 + 3)) & 1) == 0) {
                             if (ob->unk18 == 0x13) { VSUB(&sp28, &ob->act.unk34, &D_802902D8.unk34); }
                         } else if (ob->unk18 == 0x14) {
                             VSUB(&sp28, &ob->act.unk34, &D_802902D8.unk34);
@@ -3843,30 +3843,30 @@ void func_8016A058(void) {
                         VSUB(&sp28, &ob->act.unk34, &D_802902D8.unk34);
                     } else if (gGameState[0].level >= 2 && gGameState[0].level <= 3) {
                         if (ob->unk18 == 8 &&
-                            (gGameState[0].unk05[2] != 0 ||
-                             (gGameState[0].unk05[3] == 0 &&
+                            (gGameState[0].worldDone[2] != 0 ||
+                             (gGameState[0].worldDone[3] == 0 &&
                               D_8028FBD8.unk12 % 0x3C > 0x1D))) {
                             VSUB(&sp28, &ob->act.unk34, &D_802902D8.unk34);
                             break;
                         }
                         if (ob->unk18 == 7 &&
-                            (gGameState[0].unk05[3] != 0 ||
-                             (gGameState[0].unk05[2] == 0 &&
+                            (gGameState[0].worldDone[3] != 0 ||
+                             (gGameState[0].worldDone[2] == 0 &&
                               D_8028FBD8.unk12 % 0x3C < 0x1E))) {
                             VSUB(&sp28, &ob->act.unk34, &D_802902D8.unk34);
                             break;
                         }
                     } else if (gGameState[0].level >= 4 && gGameState[0].level <= 5) {
                         if (ob->unk18 == 10 &&
-                            (gGameState[0].unk05[4] != 0 ||
-                             (gGameState[0].unk05[5] == 0 &&
+                            (gGameState[0].worldDone[4] != 0 ||
+                             (gGameState[0].worldDone[5] == 0 &&
                               D_8028FBD8.unk12 % 0x3C > 0x1D))) {
                             VSUB(&sp28, &ob->act.unk34, &D_802902D8.unk34);
                             break;
                         }
                         if (ob->unk18 == 9 &&
-                            (gGameState[0].unk05[5] != 0 ||
-                             (gGameState[0].unk05[4] == 0 &&
+                            (gGameState[0].worldDone[5] != 0 ||
+                             (gGameState[0].worldDone[4] == 0 &&
                               D_8028FBD8.unk12 % 0x3C < 0x1E))) {
                             VSUB(&sp28, &ob->act.unk34, &D_802902D8.unk34);
                             break;
@@ -4533,7 +4533,7 @@ void func_80171924(void) {
     if (D_802902D8.unkD8->unk188 != 0 && D_801FAA90[D_80202218].unk004 == 0.0f &&
         D_801FAA90[D_80202218].unk01A[1] == 0 && D_801FAA90[D_80202218].unk01A[0] == 0 &&
         D_801FAA90[D_80202218].unk01A[2] == 0 && D_801FAA90[D_80202218].unk01A[5] == 0 &&
-        D_801FAA90[D_80202218].unk01A[4] == 0 && gGameState[0].unk12 == 0) {
+        D_801FAA90[D_80202218].unk01A[4] == 0 && gGameState[0].cameoActive == 0) {
         D_8028FBD8.unk20++;
     } else {
         D_8028FBD8.unk20 = 0;

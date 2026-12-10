@@ -313,31 +313,31 @@ void func_8011541C(char *title, s32 first) {
 
     textPrint(40.0f - D_801E6698, 60, 0xFF, 0xFF, 0x80, 0xFF, 0.7f, 0.7f, 1, title, 0);
     textSetFont(1);
-    sprintf(buf, "%6s", D_801EABA8[6][gGameState[0].unk56]);
+    sprintf(buf, "%6s", D_801EABA8[6][gGameState[0].language]);
     textPrint(D_801E6698 + 55.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%3s", D_801E6790[first].name);
     textPrint(D_801E6698 + 170.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%i:%02i", (s16)(D_801E6790[first].score / 60), (s16)(D_801E6790[first].score % 60));
     textPrint(D_801E6698 + 235.0f, 80, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%6s", D_801EABA8[7][gGameState[0].unk56]);
+    sprintf(buf, "%6s", D_801EABA8[7][gGameState[0].language]);
     textPrint(55.0f - D_801E6698, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%3s", D_801E6790[first + 1].name);
     textPrint(170.0f - D_801E6698, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%i:%02i", (s16)(D_801E6790[first + 1].score / 60), (s16)(D_801E6790[first + 1].score % 60));
     textPrint(235.0f - D_801E6698, 100, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%6s", D_801EABA8[8][gGameState[0].unk56]);
+    sprintf(buf, "%6s", D_801EABA8[8][gGameState[0].language]);
     textPrint(D_801E6698 + 55.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%3s", D_801E6790[first + 2].name);
     textPrint(D_801E6698 + 170.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%i:%02i", (s16)(D_801E6790[first + 2].score / 60), (s16)(D_801E6790[first + 2].score % 60));
     textPrint(D_801E6698 + 235.0f, 120, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%6s", D_801EABA8[9][gGameState[0].unk56]);
+    sprintf(buf, "%6s", D_801EABA8[9][gGameState[0].language]);
     textPrint(55.0f - D_801E6698, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%3s", D_801E6790[first + 3].name);
     textPrint(170.0f - D_801E6698, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%i:%02i", (s16)(D_801E6790[first + 3].score / 60), (s16)(D_801E6790[first + 3].score % 60));
     textPrint(235.0f - D_801E6698, 140, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
-    sprintf(buf, "%6s", D_801EABA8[10][gGameState[0].unk56]);
+    sprintf(buf, "%6s", D_801EABA8[10][gGameState[0].language]);
     textPrint(D_801E6698 + 55.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
     sprintf(buf, "%3s", D_801E6790[first + 4].name);
     textPrint(D_801E6698 + 170.0f, 160, 0xFF, 0x9B, 0x9B, 0xFF, 1.0f, 1.0f, 1, buf, 0);
@@ -387,7 +387,7 @@ s32 func_80115CE4(MenuInput *arg0, State *arg1) {
     s32 j;
 
     textSetFont(1);
-    textPrint(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].unk56], 1);
+    textPrint(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].language], 1);
     textSetFont(0);
     D_801F6CC8[0].unk18 = 0x400;
     D_801F6CC8[0].unk1C = 0x400;
@@ -526,8 +526,8 @@ s32 func_80115CE4(MenuInput *arg0, State *arg1) {
     }
     D_801F6C90 -= (D_801F6C90 - D_801F6CA8) / 5;
     D_801F6C94 -= (D_801F6C94 - D_801F6CAC) / 5;
-    textPrint(160, 30.0f - D_801F60A0[0] / 4.0f, 0xFF, 0xFF, 0xFF, D_801F6C90, 1.0f, 1.0f, 1, D_801EAD20[9][gGameState[0].unk56], 1);
-    textPrint(160, 30.0f - D_801F60A0[0] / 4.0f, 0xFF, 0xFF, 0xFF, D_801F6C94, 1.0f, 1.0f, 1, D_801EAD20[8][gGameState[0].unk56], 1);
+    textPrint(160, 30.0f - D_801F60A0[0] / 4.0f, 0xFF, 0xFF, 0xFF, D_801F6C90, 1.0f, 1.0f, 1, D_801EAD20[9][gGameState[0].language], 1);
+    textPrint(160, 30.0f - D_801F60A0[0] / 4.0f, 0xFF, 0xFF, 0xFF, D_801F6C94, 1.0f, 1.0f, 1, D_801EAD20[8][gGameState[0].language], 1);
     switch (D_801E6644) {
     case -1:
         textSetFont(1);
@@ -539,22 +539,22 @@ s32 func_80115CE4(MenuInput *arg0, State *arg1) {
         }
         break;
     case 0:
-        func_8011541C(D_801EABA8[0][gGameState[0].unk56], 0);
+        func_8011541C(D_801EABA8[0][gGameState[0].language], 0);
         break;
     case 1:
-        func_8011541C(D_801EABA8[1][gGameState[0].unk56], 5);
+        func_8011541C(D_801EABA8[1][gGameState[0].language], 5);
         break;
     case 2:
-        func_8011541C(D_801EABA8[2][gGameState[0].unk56], 10);
+        func_8011541C(D_801EABA8[2][gGameState[0].language], 10);
         break;
     case 3:
-        func_8011541C(D_801EABA8[3][gGameState[0].unk56], 15);
+        func_8011541C(D_801EABA8[3][gGameState[0].language], 15);
         break;
     case 4:
-        func_8011541C(D_801EABA8[4][gGameState[0].unk56], 20);
+        func_8011541C(D_801EABA8[4][gGameState[0].language], 20);
         break;
     case 5:
-        func_8011541C(D_801EABA8[5][gGameState[0].unk56], 25);
+        func_8011541C(D_801EABA8[5][gGameState[0].language], 25);
         break;
     }
     func_801100B8(arg0, arg1);

@@ -766,7 +766,7 @@ extern void func_80188FD8(LightNode *l);
 extern MdlNode *func_80152220(MdlNode *arg0, s32 arg1);
 extern void func_8018A9F8(Wind *w);
 extern void func_801B4030(Water *w);
-extern void func_8014AA20(ObjC *node);
+extern void func_8014AA20(Backdrop *node);
 extern void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
 
 /* The opcode handler for level scenery: ambient sounds (0xBD, 0xBE), the
@@ -834,7 +834,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
     Actor *act;
     Wind *wind;
     Water *water;
-    ObjC *bd;
+    Backdrop *bd;
 
     if (arg0 == 0xBD) {
         func_801831FC(sp28, pp, 6);
@@ -1051,15 +1051,15 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
         return 1;
     }
     if (arg0 == 0x99) {
-        bd = jalloc(sizeof(ObjC), 1, "Backdrop");
+        bd = jalloc(sizeof(Backdrop), 1, "Backdrop");
         func_8014AA20(bd);
         func_801831FC(&sp54, pp, 4);
-        func_8014FCF8((void **)&bd->unk48, sp54, 1);
-        bd->unk48->unk0E--;
+        func_8014FCF8((void **)&bd->tex, sp54, 1);
+        bd->tex->unk0E--;
         func_801831FC(sp28, pp, 6);
         bd->unk0C = sp28[0];
         bd->unk10 = sp28[1];
-        bd->unk54 = sp28[2];
+        bd->depth = sp28[2];
         func_801831FC(&bd->unk66, pp, 2);
         func_801831FC(&bd->unk58, pp, 2);
         func_801831FC(&bd->unk5A, pp, 2);
@@ -1072,12 +1072,12 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
             bd->unk6C = D_801ED40C[gGameState[0].level][0];
             bd->unk6D = D_801ED40C[gGameState[0].level][1];
             bd->unk6E = D_801ED40C[gGameState[0].level][2];
-            bd->unk6F = 0xFF;
+            bd->alpha = 0xFF;
         } else {
             bd->unk6C = 0xFF;
             bd->unk6D = 0xFF;
             bd->unk6E = 0xFF;
-            bd->unk6F = 0xFF;
+            bd->alpha = 0xFF;
         }
         if (sp28[0] != 0) {
             bd->unk08 = &D_8028F350.sentinel;
@@ -2062,7 +2062,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
         }
         if (++D_80297C10 == 1) {
             if ((u8)gGameState[0].level < 8) {
-                idx = gGameState[0].unk04 - 1;
+                idx = gGameState[0].prevWorld - 1;
                 switch (idx) {
                 case 0:
                     arg2->act.unk34.x = 0.0f;

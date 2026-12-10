@@ -2289,7 +2289,7 @@ void func_801A02A0(Vec3f *pos, s32 n, f32 a, f32 b) {
  *    (1092/1093); as a conditional expression the node pointer is loaded
  *    into $v0 (1090).
  *  - sp18's three stores at 0x801A116C are x, y, z in the source, then `t`.
- *  - gGameState[0].unk58 takes object 3 (see the member in structs.h). */
+ *  - gGameState[0].exitObj takes object 3 (see the member in structs.h). */
 void func_801A0444(Unk300 *o) {
     Vec3f sp18;
     Plat *pl;
@@ -2317,12 +2317,12 @@ void func_801A0444(Unk300 *o) {
                 if (D_801E7460 == 0) {
                     D_801E7460 = 10000;
                     func_80178134((s16)(randInt(4) + 0x10D), &D_802902D8.unk34, 0x64, 0x80);
-                    gGameState[0].unk58 = pl;
+                    gGameState[0].exitObj = pl;
                     func_80173CE8(10000);
                     D_8028FBD8.unk00 = 10000;
                     func_80167604(0x2B);
                     D_802902D8.unk84.y = angleWrap(D_8028F8E0.unk78.y + 3.141592654);
-                    gGameState[0].unk11 = 2;
+                    gGameState[0].exitReason = 2;
                     D_8029F978.unk28 &= ~0x18;
                 }
             } else {
@@ -2962,7 +2962,7 @@ void func_801A297C(Unk300 *o) {
 }
 
 /* func_801A29F0 reads three of the first step records of the first node of
- * the list at 0x801F9628 (SeqList, include/structs.h), halfwords at +2 and
+ * the list at 0x801F9628 (CameoList, include/structs.h), halfwords at +2 and
  * +8. */
 
 /* The actor at 0x801FA840, as src/code_8012C5E0.c has it (its "spring.ndo";
@@ -3086,10 +3086,10 @@ void func_801A29F0(Unk300 *o) {
         D_8029F124[D_801F0208] = o->actor.unk34;
         D_8028F9C8.unk1B4 = 0;
         D_801F0208 = 1 - D_801F0208;
-        if (D_801F9628.head.next->unk10[0]->unk08 != 0) {
+        if (D_801F9628.head.next->insts[0]->done != 0) {
             D_8029F118 = 0;
         }
-        if (D_801F9628.head.next->unk10[4]->unk02 > 0) {
+        if (D_801F9628.head.next->insts[4]->frame > 0) {
             D_8029F118 = 1;
         }
         if (D_8029F118 == 0) {
@@ -3115,8 +3115,8 @@ void func_801A29F0(Unk300 *o) {
         } else {
             o->actor.unk28 &= ~0x4000;
         }
-        if (gGameState[0].unk12 != 0) {
-            if (D_801F9628.head.next->unk10[9]->unk02 != 0 && 270.0f < o->actor.unk34.y && D_8029F13C == 0) {
+        if (gGameState[0].cameoActive != 0) {
+            if (D_801F9628.head.next->insts[9]->frame != 0 && 270.0f < o->actor.unk34.y && D_8029F13C == 0) {
                 func_80178704(&o->unk2C8[0]);
                 D_8029F13C = 0x4E;
             }
@@ -3370,14 +3370,14 @@ void func_801A29F0(Unk300 *o) {
                     func_80189E78(&sp48, &sp28, 0, 0, 0, 10, 1, 6, 1.0f, 1.0f);
                     if (D_802004E0 & 1) {
                         fadeSetRgb(0xFF, 0xFF, 0xFF);
-                        gGameState[0].unk0C = 0xEB;
+                        gGameState[0].fade = 0xEB;
                     }
                 } else {
                     func_80189E78(&sp38, &sp28, 0xFF, 0xFF, 0xFF, 10, 1, 6, 1.0f, 1.0f);
                     func_80189E78(&sp48, &sp28, 0xFF, 0xFF, 0xFF, 10, 1, 6, 1.0f, 1.0f);
                     if (D_802004E0 & 1) {
                         fadeSetRgb(0, 0, 0);
-                        gGameState[0].unk0C = 0xEB;
+                        gGameState[0].fade = 0xEB;
                     }
                 }
             } else if (o->unk2C8[0].handle != 0) {
@@ -3782,7 +3782,7 @@ void func_801A44F8(Unk300 *o) {
         VSUB(&sp30, &D_802902D8.unk34, &o->actor.unk34);
         o->actor.unk84.y = angleWrap(atan2Table(sp30.x, sp30.z));
     }
-    if (gGameState[0].unk12 != 0) {
+    if (gGameState[0].cameoActive != 0) {
         return;
     }
     switch (o->actor.unkDC->unk02) {
@@ -3944,7 +3944,7 @@ void func_801A5EDC(Unk300 *o, Vec3f *vel) {
  * the object.  Span/launch state machine: allocates the span list on entry
  * (sprintf of the level name -> crcString -> func_80152220), decays and
  * grows span elements through the SpanList/SpanElem views, and on completion
- * hands the stage's PairAC pair to func_801785E0.
+ * hands the stage's CheatNote pair to func_801785E0.
  *
  * The matching decisions worth documenting:
  *
@@ -4045,8 +4045,8 @@ void func_801A6170(Unk300 *o) {
         if (o->ai.unk188 % 15 == 3) {
             D_8029F158 = q;
             x = D_801F21DC[(s32) o->ai.unk18C].unk[q];
-            func_801785E0(&o->unk2C8[0], D_801F21AC[x].unkAC, 0x64, &o->actor.unk34,
-                          D_801F21AC[x].unkAE);
+            func_801785E0(&o->unk2C8[0], D_801F21AC[x].sfx, 0x64, &o->actor.unk34,
+                          D_801F21AC[x].pan);
             p = D_8029F15C;
             for (i = 0; i < p->unk10; i++) {
                 p->unk20[i].unk04 -= 20.0f;

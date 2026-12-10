@@ -1168,7 +1168,7 @@ void func_8018DFAC(Vec3f *pos, s16 arg1, s16 arg2) {
         D_80290188[3]++;
         D_80284DC0[2].unk00 = 0x800;
     }
-    if (D_80290188[1] % D_801E7500[gSaveSlots[gSaveSlotIndex].unk11].unk01 == 0) {
+    if (D_80290188[1] % D_801E7500[gSaveSlots[gSaveSlotIndex].unk11].garibsPerLife == 0) {
         func_8018DF4C();
     }
     D_80284DC0[0].unk00 = 0x800;
@@ -1196,7 +1196,7 @@ void func_8018E260(s32 points) {
     s32 interval;
     s32 score;
 
-    interval = D_801E7500[gSaveSlots[gSaveSlotIndex].unk11].unk02;
+    interval = D_801E7500[gSaveSlots[gSaveSlotIndex].unk11].scorePerLife;
     score = D_80290188[0] + points;
     if (score / interval > D_80290188[0] / interval) {
         func_8018DF4C();

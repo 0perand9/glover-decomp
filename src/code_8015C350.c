@@ -1871,7 +1871,7 @@ void func_80160EFC(void) {
                         : D_8028F9C8.unk174 / 2.0f;
             }
             D_8028F8E0.unk58.y *= 0.8;
-            if (D_8028F9C8.unk1B4 != 0 && gGameState[0].unk12 == 0) {
+            if (D_8028F9C8.unk1B4 != 0 && gGameState[0].cameoActive == 0) {
                 if (D_802902D8.unkD4->unk04 != 0x14) {
                     d = angleDiff(D_8028F8E0.unk78.y, angleWrap(D_802902D8.unk78.y + 3.141592654));
                 } else {

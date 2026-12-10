@@ -1817,7 +1817,7 @@ void func_8017E49C(void) {
     }
     t = D_8028FBD8.unk508->unk54;
     if (t->unk02 == 0x41) {
-        if (gGameState[0].unk03 != 0 && gGameState[0].level != 0x2A) {
+        if (gGameState[0].world != 0 && gGameState[0].level != 0x2A) {
             D_80290188[21] = 0x46;
         }
         D_80297BEC &= ~0x20;
@@ -1936,7 +1936,7 @@ void func_8017E49C(void) {
         }
     }
     if (t->unk02 == 0x23) {
-        if (D_801EFCF8 == 0 && (gGameState[0].unk12 == 0 || gGameState[0].level == 0xE)) {
+        if (D_801EFCF8 == 0 && (gGameState[0].cameoActive == 0 || gGameState[0].level == 0xE)) {
             D_8028F9C8.unk100 = &D_802902D8.unk34;
             D_8028F9C8.unk108 = &D_802902D8.unk58;
             D_8028F9C8.unk174 = 5.0f;
@@ -1965,7 +1965,7 @@ void func_8017E49C(void) {
                 D_8029F978.unk58.y = D_801ED680 * 6.0f + 2.0f;
                 D_8029F978.unkAC.w = 1.2f;
                 func_80178134(0x5D, &D_8029F978.unk34, 0x64, 0x64);
-                if (gGameState[0].unk12 == 0) {
+                if (gGameState[0].cameoActive == 0) {
                     D_8028F9C8.unk100 = &D_8029F978.unk34;
                     D_8028F9C8.unk108 = &D_8029F978.unk58;
                     D_8028F9C8.unk174 = 5.0f;
@@ -1995,7 +1995,7 @@ void func_8017E49C(void) {
         D_802902D8.unk58 = D_801ED3C4;
     }
     if (--t->unk02 == 0) {
-        if (gGameState[0].unk12 == 0) {
+        if (gGameState[0].cameoActive == 0) {
             D_8028F9C8.unk100 = &D_802902D8.unk34;
         }
         if (D_801EFCF8 != 0) {

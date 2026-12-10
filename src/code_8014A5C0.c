@@ -243,7 +243,7 @@ extern u8 D_8028D718[];
 
 void func_8014A760(ObjB *arg0);
 void func_8014B110(ObjB *arg0);
-void func_8014B4A4(ObjC *arg0);
+void func_8014B4A4(Backdrop *arg0);
 void func_8014B8F8(Spr *arg0);
 void func_8014C054(Spr *arg0);
 void func_8014D66C(void);
@@ -392,15 +392,15 @@ void func_8014A9FC(void) {
     D_8028F350.count = 0;
 }
 
-void func_8014AA20(ObjC *node) {
-    ObjC *p;
+void func_8014AA20(Backdrop *node) {
+    Backdrop *p;
 
     if (node->next == NULL) {
         for (p = D_8028F350.sentinel.next; p != &D_8028F350.sentinel; p = p->next) {
-            if (p->unk54 < node->unk54) {
+            if (p->depth < node->depth) {
                 break;
             }
-            if (p->unk48 == node->unk48 && p->unk54 == node->unk54) {
+            if (p->tex == node->tex && p->depth == node->depth) {
                 break;
             }
         }
@@ -691,7 +691,7 @@ void func_8014B110(ObjB *obj) {
 }
 
 void func_8014B360(void) {
-    ObjC *n;
+    Backdrop *n;
 
     if (D_8028F350.count != 0) {
         {
@@ -711,10 +711,10 @@ void func_8014B360(void) {
         }
 
         for (n = D_8028F350.sentinel.next; n != &D_8028F350.sentinel; n = n->next) {
-            if (n->unk60 != 0 && n->unk48 != 0) {
+            if (n->unk60 != 0 && n->tex != 0) {
                 Gfx *g = gDisplayListHead++;
                 g->w0 = 0xFA000000;
-                g->w1 = (n->unk6C << 24) | (n->unk6D << 16) | (n->unk6E << 8) | n->unk6F;
+                g->w1 = (n->unk6C << 24) | (n->unk6D << 16) | (n->unk6E << 8) | n->alpha;
                 func_8014B4A4(n);
             }
         }
@@ -730,12 +730,12 @@ void func_8014B360(void) {
 /* Emits the node's primitive record plus its colour and position commands,
  * then a second copy at +0x30 when unk62 is set -- the wrapped-around half of
  * a scrolling element, kept on screen by the unk4C sign test. */
-void func_8014B4A4(ObjC *n) {
+void func_8014B4A4(Backdrop *n) {
     Gfx *g;
 
-    func_801C6270(&n->unk18, n->unk48->unk1C, n->unk48->unk20, n->unk48->unk0C,
-                  n->unk48->unk0C, n->unk48->unk0E, n->unk48->unk18,
-                  n->unk48->unk1A, 0, 0);
+    func_801C6270(&n->unk18, n->tex->unk1C, n->tex->unk20, n->tex->unk0C,
+                  n->tex->unk0C, n->tex->unk0E, n->tex->unk18,
+                  n->tex->unk1A, 0, 0);
     g = gDisplayListHead++;
     g->w0 = 0x09000018;
     g->w1 = (u32)&n->unk18 - 0x80000000;
@@ -747,9 +747,9 @@ void func_8014B4A4(ObjC *n) {
     g->w1 = ((u16)n->unk4C << 16) | (u16)n->unk50;
 
     if (n->unk62 != 0) {
-        func_801C6270(&n->unk30, n->unk48->unk1C, n->unk48->unk20, n->unk48->unk0C,
-                      n->unk48->unk0C, n->unk48->unk0E, n->unk48->unk18,
-                      n->unk48->unk1A, 0, 0);
+        func_801C6270(&n->unk30, n->tex->unk1C, n->tex->unk20, n->tex->unk0C,
+                      n->tex->unk0C, n->tex->unk0E, n->tex->unk18,
+                      n->tex->unk1A, 0, 0);
         g = gDisplayListHead++;
         g->w0 = 0x09000018;
         g->w1 = (u32)&n->unk30 - 0x80000000;
@@ -757,15 +757,15 @@ void func_8014B4A4(ObjC *n) {
         g->w0 = 0xBE000000 | (n->unk5D << 8) | n->unk5F;
         g->w1 = ((0x100000 / n->unk58) << 16) | (u16)(0x100000 / n->unk5A);
         if (n->unk4C < 0) {
-            if (n->unk4C + (n->unk48->unk0C * n->unk58 >> 8) < 0x500) {
+            if (n->unk4C + (n->tex->unk0C * n->unk58 >> 8) < 0x500) {
                 g = gDisplayListHead++;
                 g->w0 = 0xBD000000;
-                g->w1 = ((n->unk4C + (n->unk48->unk0C * n->unk58 >> 8)) << 16) | (u16)n->unk50;
+                g->w1 = ((n->unk4C + (n->tex->unk0C * n->unk58 >> 8)) << 16) | (u16)n->unk50;
             }
         } else if (n->unk4C > 0) {
             g = gDisplayListHead++;
             g->w0 = 0xBD000000;
-            g->w1 = ((n->unk4C - (n->unk48->unk0C * n->unk58 >> 8)) << 16) | (u16)n->unk50;
+            g->w1 = ((n->unk4C - (n->tex->unk0C * n->unk58 >> 8)) << 16) | (u16)n->unk50;
         }
     }
 }
@@ -1477,8 +1477,8 @@ void func_8014CF98(void) {
     f32 sp50[16];
     Vec3f sp90;
     Vec3f spA0;
-    ObjC *n;
-    ObjC *par;
+    Backdrop *n;
+    Backdrop *par;
     s32 hw;
     s32 hh;
     f32 x;
@@ -1497,8 +1497,8 @@ void func_8014CF98(void) {
              * and a function a word longer. */
             VSUB(&sp90, &D_8028F9C8.unk004.unk34, &D_8028F8E0.unk34);
             vec3Normalize(&sp90);
-            hw = (n->unk48->unk0C * n->unk58) >> 9;
-            hh = (n->unk48->unk0E * n->unk5A) >> 9;
+            hw = (n->tex->unk0C * n->unk58) >> 9;
+            hh = (n->tex->unk0E * n->unk5A) >> 9;
             x = -(atan2Table(sp90.z, sp90.x) * n->unk62 * hw) / 3.141592654;
             n->unk68 = x + hw * n->unk62;
             while (x < -(hw << 1)) {
@@ -1513,19 +1513,19 @@ void func_8014CF98(void) {
             t = (spA0.x + n->unk66) / 2.0f + 136.0f;
             y = (t < (f32)(hh + D_801ED638)) ? t : (f32)(hh + D_801ED638);
         } else if (n->unk08 == NULL) {
-            hw = (n->unk48->unk0C * n->unk58) >> 9;
-            hh = (n->unk48->unk0E * n->unk5A) >> 9;
+            hw = (n->tex->unk0C * n->unk58) >> 9;
+            hh = (n->tex->unk0E * n->unk5A) >> 9;
             x = hw;
             y = hh;
         } else {
             par = n->unk08;
-            hw = (par->unk48->unk0C * par->unk58) >> 9;
+            hw = (par->tex->unk0C * par->unk58) >> 9;
             hw = hw * par->unk62;
             x = par->unk68 + n->unk0C * 4.0f;
             if (x > hw) {
                 x = x - hw * 2;
             }
-            hw = (n->unk48->unk0C * n->unk58) >> 9;
+            hw = (n->tex->unk0C * n->unk58) >> 9;
             if (x - hw > 1280.0f) {
                 n->unk60 = 0;
                 continue;
@@ -1534,7 +1534,7 @@ void func_8014CF98(void) {
                 n->unk60 = 0;
                 continue;
             }
-            hh = (n->unk48->unk0E * n->unk5A) >> 9;
+            hh = (n->tex->unk0E * n->unk5A) >> 9;
             y = par->unk50 + n->unk10 * 4.0f;
             if (y - hh > 960.0f) {
                 n->unk60 = 0;
@@ -1592,12 +1592,12 @@ void func_8014D3AC(void) {
         func_801437E4(&D_8028D7E8);
         if (D_801EC7DE >= 0x47) {
             t = 150.0f;
-            if (gGameState[0].unk5C < 0x97) {
-                t = gGameState[0].unk5C;
+            if (gGameState[0].starFade < 0x97) {
+                t = gGameState[0].starFade;
             }
             D_8028D8D8.unk34.z = t;
         } else {
-            D_8028D8D8.unk34.z = gGameState[0].unk5C;
+            D_8028D8D8.unk34.z = gGameState[0].starFade;
         }
         func_801437E4(&D_8028D8D8);
         D_8028D8D8.unk78.z = D_8028D8D8.unk78.z + 0.12;
@@ -1609,37 +1609,37 @@ void func_8014D3AC(void) {
 
 void func_8014D4D0(void) {
     fadeSetRgb(0, 0, 0);
-    gGameState[0].unk0C = 0;
-    gGameState[0].unk0E = 300;
-    gGameState[0].unk5C = 0;
+    gGameState[0].fade = 0;
+    gGameState[0].fadeTarget = 300;
+    gGameState[0].starFade = 0;
     if (gGameState[0].mode == 4 || gGameState[0].mode == 1) {
-        gGameState[0].unk5E = 600;
+        gGameState[0].starFadeTarget = 600;
     } else {
-        gGameState[0].unk5E = 0;
+        gGameState[0].starFadeTarget = 0;
     }
 }
 
 void func_8014D548(void) {
     fadeSetRgb(0, 0, 0);
-    gGameState[0].unk0C = 300;
-    gGameState[0].unk0E = 0;
-    gGameState[0].unk5E = 0;
+    gGameState[0].fade = 300;
+    gGameState[0].fadeTarget = 0;
+    gGameState[0].starFadeTarget = 0;
     if (gGameState[0].mode == 4 || gGameState[0].mode == 1 || gGameState[0].mode == 9 || gGameState[0].mode == 7) {
-        gGameState[0].unk5C = 600;
+        gGameState[0].starFade = 600;
     } else {
-        gGameState[0].unk5C = 0;
+        gGameState[0].starFade = 0;
     }
 }
 
 s32 func_8014D5E0(void) {
-    if (gGameState[0].unk0C >= 0x114 && gGameState[0].unk0E >= 0x114) {
+    if (gGameState[0].fade >= 0x114 && gGameState[0].fadeTarget >= 0x114) {
         return 1;
     }
     return 0;
 }
 
 s32 func_8014D60C(void) {
-    return *(s32 *)&gGameState[0].unk0C == 0;
+    return *(s32 *)&gGameState[0].fade == 0;
 }
 
 /* arg4 is s16, not u16: the call sites in src/code_8011C7F0.c (outroSummary)
@@ -1658,7 +1658,7 @@ s32 func_8014D60C(void) {
  * same bytes there too: s16, as the two parameters behind them. */
 void func_8014D61C(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4) {
     fadeSetRgb(arg0, arg1, arg2);
-    gGameState[0].unk0C = arg3;
+    gGameState[0].fade = arg3;
     gGameState[0].unk10 = arg4;
 }
 

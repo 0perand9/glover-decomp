@@ -404,7 +404,7 @@ void func_80162FF8(void) {
         }
         dist = sqrtf(sp10.x * sp10.x + sp10.z * sp10.z);
         spd = 10.0f;
-        if (gGameState[0].level == 0x28 && gGameState[0].unk12 == 0) {
+        if (gGameState[0].level == 0x28 && gGameState[0].cameoActive == 0) {
             spd = 100.0f;
         }
         D_8028F8E0.unkD0->unk08 = spd * 2.0f;

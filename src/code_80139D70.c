@@ -1036,7 +1036,7 @@ void gameLoop(s32 arg0) {
                     D_80201004++;
                     break;
                 case 5:
-                    if (!(gGameState[0].unk54 & 1) && gGameState[0].level != 0x2F) {
+                    if (!(gGameState[0].exitFlags & 1) && gGameState[0].level != 0x2F) {
                         if (func_8013990C(D_80202218) != 0 ||
                             (D_8026A148.sentinel.unk00->unkDC != NULL && D_8026A148.sentinel.unk00->unkDC->unk04 != 0)) {
                             levelExitRequest(0xE, 1, 1);

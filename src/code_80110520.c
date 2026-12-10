@@ -191,7 +191,7 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
     s32 saved;
 
     textSetFont(1);
-    textPrint(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].unk56], 1);
+    textPrint(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].language], 1);
     textSetFont(0);
     D_801F65A8[0].unk0C = 35.0f - D_801F60A0[2];
     D_801F65A8[1].unk0C = 85.0f - D_801F60A0[1];
@@ -230,10 +230,10 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
         }
         count = count * 100 / 90;
         textSetFont(1);
-        sprintf(buf, D_801EADF8[12][gGameState[0].unk56], gSaveSlots[gSaveSlotIndex].unk0C,
+        sprintf(buf, D_801EADF8[12][gGameState[0].language], gSaveSlots[gSaveSlotIndex].unk0C,
                 (gSaveSlots[gSaveSlotIndex].unk10 < 3) ? 3 : gSaveSlots[gSaveSlotIndex].unk10);
         textPrint(160, 80, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1, buf, 1);
-        sprintf(buf, D_801EADF8[11][gGameState[0].unk56], count);
+        sprintf(buf, D_801EADF8[11][gGameState[0].language], count);
         textPrint(160, 90, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1, buf, 1);
         textSetFont(0);
     }
@@ -317,7 +317,7 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
         }
         textSetFont(1);
         if (func_80112808(i)) {
-            textPrint(i * 50 + (s16)(xoff + 35), D_801E65B4 + 30, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1, D_801EAD20[5][gGameState[0].unk56], 1);
+            textPrint(i * 50 + (s16)(xoff + 35), D_801E65B4 + 30, 0xFF, 0xFF, 0, 0xFF, 0.8f, 0.8f, 1, D_801EAD20[5][gGameState[0].language], 1);
         } else {
             textPrint(i * 50 + (s16)(xoff + 35), D_801E65B4 + 30, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 1, &gSaveSlots[i], 1);
         }
@@ -367,22 +367,22 @@ s32 func_80110598(MenuInput *arg0, State *arg1) {
         if (D_801E65A8 != 0) {
             arg1->cur = D_801F6860;
         }
-        textPrint(D_801F60A0[0] + 160.0f, D_801E65B4 + 95, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(1), ITEM_SCALE(1), ITEM_SCALE(1), 1, D_801EADF8[0][gGameState[0].unk56], 1);
-        textPrint(160.0f - D_801F60A0[1], D_801E65B4 + 126, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(2), ITEM_SCALE(2), ITEM_SCALE(2), 1, D_801EADF8[1][gGameState[0].unk56], 1);
+        textPrint(D_801F60A0[0] + 160.0f, D_801E65B4 + 95, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(1), ITEM_SCALE(1), ITEM_SCALE(1), 1, D_801EADF8[0][gGameState[0].language], 1);
+        textPrint(160.0f - D_801F60A0[1], D_801E65B4 + 126, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(2), ITEM_SCALE(2), ITEM_SCALE(2), 1, D_801EADF8[1][gGameState[0].language], 1);
         textPrint(D_801F60A0[2] + 160.0f, D_801E65B4 + 159, 0xFF, 0xFF, 0xFF, (arg1->cur == 3) ? pulse : 0xFF, ITEM_SCALE(3), ITEM_SCALE(3), 1,
-                      D_801EADF8[D_801E65A0 + 2 + (D_801E65A0 ? (gSaveSlotIndex == D_801F6864) : 0)][gGameState[0].unk56], 1);
+                      D_801EADF8[D_801E65A0 + 2 + (D_801E65A0 ? (gSaveSlotIndex == D_801F6864) : 0)][gGameState[0].language], 1);
         arg1->cur = saved;
     } else {
         D_80269F40[2]->unk26 = 0;
         D_80269F40[2]->unk26 = 0;
-        textPrint(D_801F60A0[0] + 160.0f, D_801E65B4 + 124, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(2), ITEM_SCALE(2), ITEM_SCALE(2), 1, D_801EADF8[5][gGameState[0].unk56], 1);
-        textPrint(160.0f - D_801F60A0[0], D_801E65B4 + 159, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(3), ITEM_SCALE(3), ITEM_SCALE(3), 1, D_801EADF8[6][gGameState[0].unk56], 1);
+        textPrint(D_801F60A0[0] + 160.0f, D_801E65B4 + 124, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(2), ITEM_SCALE(2), ITEM_SCALE(2), 1, D_801EADF8[5][gGameState[0].language], 1);
+        textPrint(160.0f - D_801F60A0[0], D_801E65B4 + 159, 0xFF, 0xFF, 0xFF, ITEM_ALPHA(3), ITEM_SCALE(3), ITEM_SCALE(3), 1, D_801EADF8[6][gGameState[0].language], 1);
         textSetFont(1);
-        textPrint(D_801F60A0[0] + 160.0f, D_801E65B4 + 78, 0xFF, 50, 50, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[7][gGameState[0].unk56], 1);
-        if (gGameState[0].unk56 == 2) {
-            textPrint(160.0f - D_801F60A0[0], D_801E65B4 + 93, 0xFF, 50, 50, 0xFF, 0.8f, 1.0f, 1, D_801EADF8[8][gGameState[0].unk56], 1);
+        textPrint(D_801F60A0[0] + 160.0f, D_801E65B4 + 78, 0xFF, 50, 50, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[7][gGameState[0].language], 1);
+        if (gGameState[0].language == 2) {
+            textPrint(160.0f - D_801F60A0[0], D_801E65B4 + 93, 0xFF, 50, 50, 0xFF, 0.8f, 1.0f, 1, D_801EADF8[8][gGameState[0].language], 1);
         } else {
-            textPrint(160.0f - D_801F60A0[0], D_801E65B4 + 93, 0xFF, 50, 50, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[8][gGameState[0].unk56], 1);
+            textPrint(160.0f - D_801F60A0[0], D_801E65B4 + 93, 0xFF, 50, 50, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[8][gGameState[0].language], 1);
         }
         textSetFont(0);
         if (arg1->cur < 2) {

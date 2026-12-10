@@ -860,10 +860,10 @@ void func_801B5490(void) {
         D_801ED400.min = D_801ED400.min - d;
     }
     if (D_8028F350.count != 0) {
-        d = D_8028F350.sentinel.next->unk6F - alpha;
+        d = D_8028F350.sentinel.next->alpha - alpha;
         if (ABS(d) > 1.0f) {
             d = d / 4.0f;
-            D_8028F350.sentinel.next->unk6F = D_8028F350.sentinel.next->unk6F - d;
+            D_8028F350.sentinel.next->alpha = D_8028F350.sentinel.next->alpha - d;
         }
     }
     if (D_801F1B14) {

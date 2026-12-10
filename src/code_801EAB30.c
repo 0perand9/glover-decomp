@@ -58,7 +58,7 @@
 #ident "$Revision: 1.49 $"
 
 /* What follows is every message the game draws, three languages to a
- * message (English, French, German; gGameState[0].unk56 picks the column).
+ * message (English, French, German; gGameState[0].language picks the column).
  * Each table below is one initialiser: see the header for how the ROM shows
  * where one ends. The consumers are named at each. */
 
@@ -85,7 +85,7 @@ char *D_801EAB78[3][3] = {
 };
 
 /* "TIME UP" -- code_8012C5E0, and code_8011C7F0's eowScn, which
- * indexes it [gGameState[0].unk04][lang]: for a nonzero unk04 that reads
+ * indexes it [gGameState[0].prevWorld][lang]: for a nonzero unk04 that reads
  * past its end into D_801EABA8. It is a table of its own all the same: the next
  * table's first string lies ABOVE this one's in .rodata, which is where a
  * new initialiser's strings start. */

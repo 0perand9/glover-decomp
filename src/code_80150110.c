@@ -717,12 +717,12 @@ void func_80151FD0(ActSkel **out, s32 key, u8 *name, s32 verbose) {
     if (name != 0) {
         if (verbose != 0) {
             debugPrint(sprintf(gDebugBuf, D_80106D60, name));
-            sprintf(gGameState[0].unk14, D_80106D78, name);
+            sprintf(gGameState[0].errorText, D_80106D78, name);
         }
     } else {
         debugPrint(sprintf(gDebugBuf, D_80106D98, key));
         if (verbose != 0) {
-            sprintf(gGameState[0].unk14, D_80106DB8);
+            sprintf(gGameState[0].errorText, D_80106DB8);
         }
     }
     if (verbose != 0) {
@@ -796,7 +796,7 @@ s32 func_80152498(s32 count) {
         if (p >= D_B04D5890) {
             stopDrawing(D_80106DE4);
             gGameState[0].mode = 0xD;
-            sprintf(gGameState[0].unk14, D_80106DF4);
+            sprintf(gGameState[0].errorText, D_80106DF4);
             return 0;
         }
     }
@@ -827,7 +827,7 @@ s32 func_801526C4(s32 count) {
         if (p >= D_B077DE20) {
             stopDrawing(D_80106E20);
             gGameState[0].mode = 0xD;
-            sprintf(gGameState[0].unk14, D_80106E2C);
+            sprintf(gGameState[0].errorText, D_80106E2C);
             return 0;
         }
     }

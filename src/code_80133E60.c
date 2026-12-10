@@ -394,7 +394,7 @@ void func_8013407C(s32 pad) {
     D_801FAA90[pad].unk18C = D_801FAA90[pad].unk188;
     D_801FAA90[pad].unk188 = D_801FAA90[pad].unk004;
     if (gGameState[0].mode != 5 && D_801F20F0 == 0 && D_801EC7D3 == 0 && D_8028FBD8.unk1C != 0 && pad == D_80202218 &&
-        (gGameState[0].unk12 != 0 || (gGameState[0].level != 0x2C && gGameState[0].level != 0x2D &&
+        (gGameState[0].cameoActive != 0 || (gGameState[0].level != 0x2C && gGameState[0].level != 0x2D &&
                                       gGameState[0].level != 0x13 && gGameState[0].level != 0x28))) {
         D_801FAA90[pad].stickX = 0;
         D_801FAA90[pad].stickY = 0;
@@ -561,7 +561,7 @@ void func_80135568(s32 pad) {
         return;
     }
     D_801FA9E8 = D_802004E0;
-    if (D_801EC749 && gGameState[0].level != 0x27 && gGameState[0].unk0C == 0 && gGameState[0].unk5C == 0 &&
+    if (D_801EC749 && gGameState[0].level != 0x27 && gGameState[0].fade == 0 && gGameState[0].starFade == 0 &&
         ((D_801FB280[D_80202218].button & D_801EC74C[0]) || (D_801FB280[D_80202218].button & D_801EC74C[1]) ||
          (D_801FB280[D_80202218].button & D_801EC74C[3]))) {
         levelExitRequest(0xF, 1, 0);
@@ -806,7 +806,7 @@ void func_801366E8(void) {
     s32 sp50;
     f32 sp54;
 
-    if (D_801FAA90[D_80202218].unk036[3] && D_801EC7D3 == 0 && gGameState[0].unk0C == 0 && D_801E7470 == 0 && D_801EC748 == 0) {
+    if (D_801FAA90[D_80202218].unk036[3] && D_801EC7D3 == 0 && gGameState[0].fade == 0 && D_801E7470 == 0 && D_801EC748 == 0) {
         func_801793DC(0xB3, 0x78, 0x80, 0x80);
         D_801EC7D3 = 1;
     }

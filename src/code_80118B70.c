@@ -214,23 +214,23 @@ __inline void func_80118FE4(void) {
  * recovered, only that a label was there. */
 s32 func_801190BC(MenuInput *arg0, State *arg1) {
     textSetFont(1);
-    textPrint(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].unk56], 1);
-    textPrint(D_801F60A0[0] + 160.0f, 190, 0xFF, 0xFF, 0xFF, D_801E672C, 1.0f, 1.0f, 1, D_801EADF8[14][gGameState[0].unk56], 1);
+    textPrint(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].language], 1);
+    textPrint(D_801F60A0[0] + 160.0f, 190, 0xFF, 0xFF, 0xFF, D_801E672C, 1.0f, 1.0f, 1, D_801EADF8[14][gGameState[0].language], 1);
     if (arg1->cur == 0) {
         D_801E672C = MIN(D_801E672C + 30, 255);
     } else {
         D_801E672C = MAX(D_801E672C - 30, 0);
     }
     textSetFont(0);
-    textPrint(160, 30.0f - D_801F60A0[0], 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EADB0[4][gGameState[0].unk56], 1);
+    textPrint(160, 30.0f - D_801F60A0[0], 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EADB0[4][gGameState[0].language], 1);
     textPrint(D_801F60A0[1] + 160.0f, 100, 0xFF, 0xFF, 0xFF,
                   (arg1->cur == 0) ? sinf(D_801E58A0 * 0.65) * 90.0f + 128.0f + 38.0f : 0xFF,
                   (arg1->cur != 0) ? 0.8f : 1.0f, (arg1->cur != 0) ? 0.8f : 1.0f, 1,
-                  D_801EADB0[0][gGameState[0].unk56], 1);
+                  D_801EADB0[0][gGameState[0].language], 1);
     textPrint(160.0f - D_801F60A0[0], 139, 0xFF, 0xFF, 0xFF,
                   (arg1->cur == 1) ? sinf(D_801E58A0 * 0.65) * 90.0f + 128.0f + 38.0f : 0xFF,
                   (arg1->cur != 1) ? 0.8f : 1.0f, (arg1->cur != 1) ? 0.8f : 1.0f, 1,
-                  D_801EADB0[1][gGameState[0].unk56], 1);
+                  D_801EADB0[1][gGameState[0].language], 1);
     if (D_801E64C8 != 0) {
         func_801100B8(arg0, arg1);
     }
@@ -322,7 +322,7 @@ s32 func_801198D0(MenuInput *arg0, State *arg1) {
     textSetFont(1);
     n = 0;
     if (gSaveSlots[gSaveSlotIndex].unk11 != 2) {
-        textPrint(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].unk56], 1);
+        textPrint(260, D_801F60A0[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801EADF8[10][gGameState[0].language], 1);
     }
     textSetFont(0);
     pauseMenuUpdate();
@@ -386,9 +386,9 @@ s32 func_801198D0(MenuInput *arg0, State *arg1) {
     }
     textPrint(D_801E6714, D_801E6718 + D_801F60A0[0], 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_801E6700, 0);
     if (gSaveSlots[gSaveSlotIndex].unk11 == 2) {
-        textPrint(160, 30.0f - D_801F60A0[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EAD20[10][gGameState[0].unk56], 1);
+        textPrint(160, 30.0f - D_801F60A0[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EAD20[10][gGameState[0].language], 1);
     } else {
-        textPrint(160, 30.0f - D_801F60A0[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EAD20[3][gGameState[0].unk56], 1);
+        textPrint(160, 30.0f - D_801F60A0[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EAD20[3][gGameState[0].language], 1);
     }
     if (abs(D_801FAA90[D_80202218].stickX) > 20 && D_801E671C == 0) {
         func_801793DC(0xD4, 100, 0x80, 0x80);
@@ -493,9 +493,9 @@ s32 func_8011A6EC(MenuInput *arg0, State *arg1) {
     }
     func_8010F94C();
     if (gSaveSlots[gSaveSlotIndex].unk11 == 2) {
-        D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].name[0] = D_801E6700[0];
-        D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].name[1] = D_801E6700[1];
-        D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].name[2] = D_801E6700[2];
+        D_801E6790[D_801E6910[gGameState[0].prevLevel].progressIndex].name[0] = D_801E6700[0];
+        D_801E6790[D_801E6910[gGameState[0].prevLevel].progressIndex].name[1] = D_801E6700[1];
+        D_801E6790[D_801E6910[gGameState[0].prevLevel].progressIndex].name[2] = D_801E6700[2];
         saveStoreTimes();
         saveStoreChecksums();
         func_8010E0D8(arg0, arg1);
@@ -512,8 +512,8 @@ s32 func_8011A85C(void) {
     }
     D_801EC7A7 = 0;
     fadeSetRgb(0, 0, 0);
-    gGameState[0].unk0C = 300;
-    gGameState[0].unk0E = 300;
+    gGameState[0].fade = 300;
+    gGameState[0].fadeTarget = 300;
     screenFadeUpdate();
     memFill(D_80092030, 0, 0x25800);
     memFill(D_800B7830, 0, 0x25800);
@@ -528,8 +528,8 @@ s32 func_8011A900(void) {
         return 0;
     }
     fadeSetRgb(0, 0, 0);
-    gGameState[0].unk0C = 300;
-    gGameState[0].unk0E = 300;
+    gGameState[0].fade = 300;
+    gGameState[0].fadeTarget = 300;
     screenFadeUpdate();
     memFill(D_80092030, 0, 0x25800);
     memFill(D_800B7830, 0, 0x25800);
@@ -551,8 +551,8 @@ s32 func_8011A99C(MenuInput *arg0, State *arg1) {
     func_8010F94C();
     if (D_801E6720 != 0) {
         fadeSetRgb(0, 0, 0);
-        gGameState[0].unk0C = 300;
-        gGameState[0].unk0E = 300;
+        gGameState[0].fade = 300;
+        gGameState[0].fadeTarget = 300;
         screenFadeUpdate();
         memFill(D_80092030, 0, 0x25800);
         memFill(D_800B7830, 0, 0x25800);

@@ -75,3 +75,67 @@ func	func_8012A77C	hiScoreInsert	-	(score): inserts the score and the entered in
 func	func_8012A850	sfxApplyVolume	-	re-applies every live sound slot's volume (func_801C0C70) scaled by D_801E765A / 0x8000; the pause menu calls it while the volumes decay
 func	func_8012ABFC	levelIsStage	-	1 when the level lies between levels[0] and levels[2] (the three stages) of one of worlds 1..6 (D_801E7390)
 func	func_8012AC54	levelDoneAnySlot	-	1 for level 10, or when any of the six save slots has the level's complete bit (unk04 >> Level.unk2C); timeTrial lists the levels that pass this and levelIsStage
+#
+# --- batch 2: types and members ---
+type	ObjC	Backdrop	-	every record of the list at 0x8028F350 that the code allocates is jalloc(0x70, 1, "Backdrop") (code_8010E0D0, code_8011C7F0 four times, code_80182090: jalloc(sizeof(ObjC), 1, "Backdrop")), then linked by func_8014AA20
+type	PairAC	CheatNote	-	its one object is D_801F21AC[4], the note each of the four cheat-code buttons plays (cheatEnterUpdate indexes it by the entered digit)
+type	SeqStep	CameoInst	-	the level parser allocates these as jalloc(0x1C, 1, "CameoInst") and reads their operands by opcode (code_80182090.c, func_80183340); cameoRunInst runs one
+type	SeqList	CameoList	-	the list at 0x801F9628 of the "Cameo" records (code_80182090.c: jalloc(0x60, 1, "Cameo") then cameoLink), with its count
+member	unk02	prevLevel	GameState	levelTransition stores the level being left in it on every exit (`unk02 = level` before the new level is set); eolScn and levelEndSave look up the finished level's best time through it
+member	unk03	world	GameState	loadLevel stores levelGetWorld(level) in it; the exits to the wayroom set it to the world 1..6; it picks D_801E7390[world] (the world's banks and levels) and songs world * 4 + 0x20
+member	unk04	prevWorld	GameState	levelTransition copies the world into it when an exit leaves the world (unk04 = unk03, then unk03 = 0); eowScn prints that world's name and backdrop
+member	unk05	worldDone	GameState	exit reason 3 (the end of a world, eowScn) sets [world] = 1; gameInitFromSlot loads [i] from the save slot's bit (i-1)*5+3, world i's boss level; levelExitObjUpdate tests [kind - 5] for the portals 6..11
+member	unk0C	fade	GameState	screenFadeUpdate steps it toward unk0E and writes it, clamped to 0..255, as the alpha of the fade plane (D_8028D7E8.unk26); func_8014D4D0/func_8014D548 start fades by setting the pair
+member	unk0E	fadeTarget	GameState	the value screenFadeUpdate moves unk0C toward (by a sixth a frame); func_8014D5E0 reports the fade done when both are at 0x114 or more
+member	unk11	exitReason	GameState	levelExitRequest(reason, ..) stores it; levelTransition switches on it once the fade is done to pick the next mode and level (reasons 1..24, notes/subsystems/flow.md)
+member	unk12	cameoActive	GameState	cameoUpdateAll sets it to 1 while any cameo ran this frame and 0 otherwise; the player, camera and platform code test it
+member	unk14	errorText	GameState	the loaders sprintf "LEVEL UNPLAYABLE - %s MISSING" and the like into it (code_80150110) and errorScn prints it above "PRESS A TO CONTINUE"
+member	unk54	exitFlags	GameState	levelExitRequest sets bit 0 (an exit is pending; it is ignored while set) and bit 1 (its third argument: the exit counts for best time and completion); levelTransition acts on bit 0, levelEndSave tests bit 1
+member	unk55	caveStep	GameState	caveUpdate's step counter (0 take the ball, 1 carry it, 2 the player watches, then the platform is counted)
+member	unk56	language	GameState	selLang sets it from the three flags ("flaguk.ndo", "flagfr.ndo", "flagge.ndo") and every message table is indexed [..][unk56] (English, French, German: code_801EAB30.c)
+member	unk58	exitObj	GameState	levelExitObjUpdate stores the exit object it triggered; levelTransition draws the player and ball toward its position during the walk and the warp
+member	unk5C	starFade	GameState	the second fade's current value: func_8014B360 (code_8014A5C0) puts it in the fade star's z (D_8028D8D8, "fadestar.ndo"); screenFadeUpdate steps it toward unk5E
+member	unk5E	starFadeTarget	GameState	the value screenFadeUpdate steps unk5C toward (by D_801E7610 up, D_801E7614 down)
+member	unk28	objBank	Level	loadLevel loads object bank D_801E6910[level].unk28 (func_80150EA4, code_80150110's "OFTC%d" banks)
+member	unk2C	progressIndex	Level	the level's bit in the save slot's progress words (unk04 complete, unk08 all garibs, unk14 visited: `1 << unk2C`) and its index in the best-time table D_801E6790
+member	unk30	sfxRange	Level	stNewLevel copies it to D_801EF480, the distance at which code_801779C0's positioned sounds fade to nothing
+member	unk35	song	Level	loadLevel and levelSelect hand it to func_80177A14, which changes the music to that song
+member	unk36	timeLimit	Level	levelCodeUpdate's clock counts down from it (-1, 0xFFFF in the table: no clock)
+member	unk00	lives	Difficulty	gameInitNew sets the lives (D_80290188[2], which func_8018DF4C increments) to gDifficulties[difficulty].unk00: 10, 5, 3
+member	unk01	garibsPerLife	Difficulty	func_8018DFAC (code_8018B310) awards a life each time the garib count D_80290188[1] is a multiple of it
+member	unk02	scorePerLife	Difficulty	func_8018E260 (code_8018B310) awards a life each time the score crosses a multiple of it
+member	unk00	objBank	World	loadLevel loads object bank D_801E7390[world].unk00 (func_80150EA4)
+member	unk01	texBank	World	loadLevel loads texture bank D_801E7390[world].unk01 (func_8014F510, code_8014F400's "TexBank")
+member	unk02	levels	World	the world's level indices: the stages are [0]..[2] (levelIsStage), [4] the bonus level (exit reason 4), [reason - 16] for reasons 16..20
+member	unk08	backdrop	World	the world's backdrop bitmap ("atlantis.bmp", "carnivbg.bmp", ...): eolScn and eowScn bind it into their "Backdrop" record
+member	unk00	frame	Caption	introUpdate shows caption i when the intro's actor reaches animation frame unk00 (func_801A2944); 0 ends the table
+member	unk02	duration	Caption	introUpdate keeps caption i up for unk02 + 10 ticks (D_801E76A4)
+member	unk00	x	Slide	eolScn moves it toward unk10 and hands it to textPrint / the sprite as the line's x
+member	unk04	y	Slide	eolScn hands it to textPrint / the sprite as the line's y
+member	unk08	speed	Slide	eolScn adds it to unk00 every tick, accelerates it to +-20 and reverses it (* -0.3) at the target
+member	unk10	targetX	Slide	the x eolScn eases unk00 to (D_801E75B8[i])
+member	unk14	spr	Slide	the sprite the line carries (eolScn writes its x and y), or NULL
+member	unk18	delay	Slide	eolScn counts it down before the line starts to move
+member	unk1A	moving	Slide	cleared by eolScn when the line has settled at its target
+member	unk1C	fromRight	Slide	0: the line comes in from the left (speed grows), 1: from the right (speed falls)
+member	unk00	name	Cheat	printed as "%s ON!" / "%s OFF!" or as it stands ("LOCATE GARIBS", "CALL BALL", ...)
+member	unk20	code	Cheat	the eight C-button digits cheatMatch compares the entered code with
+member	unk28	oneShot	Cheat	0: a switch (cheatThrow flips its bit and prints ON!/OFF!), 1: an action printed as it stands (CAMERA ROTATE R/L, ALL CHEATS OFF!)
+member	unk00	name	Unk801F21BC	flythru2Update prints it (it is the cheat's name, code_801BB710.c's Cheat)
+member	unk20	code	Unk801F21BC	flythru2Update copies its first eight bytes to the entered code and draws them (cheatCodeDraw)
+member	unkAC	sfx	CheatNote	cheatEnterUpdate passes it to func_801793DC as the sound to start
+member	unkAE	pan	CheatNote	cheatEnterUpdate passes it to func_801793DC as the fourth argument, the pan (0x80 centre)
+member	unk00	op	CameoInst	cameoRunInst switches on it (0..6); the parser reads the operands it carries by it
+member	unk02	frame	CameoInst	frames since the instruction started: 0 not started, set to 1 when its trigger is met, counted up by cameoRunInst, reset when done
+member	unk04	length	CameoInst	the instruction is done when unk02 reaches it; -1 leaves that to the opcode; below -1 it waits for instruction -unk04
+member	unk06	trigger	CameoInst	when the instruction starts: -1 with the cameo, >= 0 when that instruction is done, below -1 at cameo frame -trigger (cameoUpdate)
+member	unk08	done	CameoInst	set by cameoRunInst when the instruction has finished; cameoUpdate counts the not-done ones
+member	unk0A	target	CameoInst	who the instruction acts on: 0 the player, n enemy n-1, negatives the camera, the eye and the set pieces (cameoRunInst)
+member	unk0C	arg	CameoInst	the operand, by opcode (two halves, a float, a position)
+member	unk18	speed	CameoInst	the animation speed of op 0 (func_80133998's f32) and the distance per frame of op 2
+member	unk08	frame	Seq	cameoStart sets it to 1, cameoUpdate counts it up while instructions run and zeroes it when none did; triggers below -1 compare with it
+member	unk0C	count	Seq	the number of instruction pointers at unk10
+member	unk10	insts	Seq	the cameo's instructions (CameoInst records)
+member	unk48	tex	Backdrop	the backdrop's picture: func_8014FCF8 (the texture lookup, "Whoops, texture '%X' not found!") binds the bitmap into &unk48
+member	unk54	depth	Backdrop	func_8014AA20 keeps the list sorted by it (a node goes in front of the first with a smaller one)
+member	unk6F	alpha	Backdrop	outroUpdate fades it in (MIN(n * 30, 0xFF)) and moves on when it reaches 0xFF; the set-ups write 0xFF to it with unk6C..unk6E
