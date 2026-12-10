@@ -90,8 +90,8 @@ s32 D_80299394[1];
 s32 gGaribTotal;
 GaribList gGaribGpList;
 
-void garibsUpdate(void);
-void collectsUpdate(void);
+static void garibsUpdate(void);
+static void collectsUpdate(void);
 void powerUpEnd(s32 arg0);
 void scoreAdd(s32 points);
 s32  crcString(u8 *name);
@@ -109,8 +109,8 @@ extern Unk801F1B24 gPclTex[];
  * The particle kind a garib throws (pclSpawn's first argument, in
  * garibsUpdate and once more below) and the third argument of the
  * combo sound (garibCollected, beside the pitch; 0x8C in the plain call). */
-s16 gGaribSparkle = 6;
-s16 D_801EFD62 = 145;
+static s16 gGaribSparkle = 6;
+static s16 D_801EFD62 = 145;
 /* The four garib kinds' sprites, indexed by kind (sprAnimStart copies one
  * into the garib's sprite): each names one of the particle textures through
  * a cast, as the ROM holds the record's address. include/screen.h
@@ -123,10 +123,10 @@ WidgetDesc gGaribSprites[4] = {
 };
 /* The rest height of each kind (garibsUpdate). Four, one per kind: the
  * fourth is 0.0. */
-f32 gGaribRestHeight[4] = { 10.0f, 13.0f, 13.0f, 0.0f };
+static f32 gGaribRestHeight[4] = { 10.0f, 13.0f, 13.0f, 0.0f };
 /* The combo timer and the combo count (garibsUpdate). */
-s16 gComboTimer = 0;
-s16 gComboCount = 0;
+static s16 gComboTimer = 0;
+static s16 gComboCount = 0;
 /* The pitch step per combo (garibsUpdate). This object's last .data, and
  * NOT DEFINED: it ends at 0x801EFDBA, off a word boundary, in front of fill
  * ("@Z.?se"), where a `data` filler cannot start; it stays in
@@ -393,7 +393,7 @@ static __inline void vecSub(Vec3f *d, Vec3f *a, Vec3f *b) {
  *    and `who` and `mult` ($s6, $s3) at 0x8018BBC0 and 0x8018BC6C likewise;
  *    and the fifth-garib test `best == dPlayer` at 0x8018BE0C reads $f24
  *    when the player block was skipped. */
-void garibsUpdate(void) {
+static void garibsUpdate(void) {
     GaribGp *n;
     Garib *s;
     Vec3f v;
@@ -620,7 +620,7 @@ void garibsUpdate(void) {
  *    set stays in the loop (328/366).
  *  - the three position components are stored to `v` although nothing reads
  *    them back (0x8018C3AC, C4, DC): the body of vec3DistSq, written out. */
-void collectsUpdate(void) {
+static void collectsUpdate(void) {
     Collect *n;
     Collect *next;
     Vec3f v;

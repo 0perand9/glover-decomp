@@ -425,7 +425,7 @@
 ".rodata": "1 2 1d0 16 c2919d3e1a0e55fc",
 ".text": "1 6 306c 16 e749a0cd5a765ae3"
 },
-"symbols": "30 d070e3c230dc4edd"
+"symbols": "23 a0350028618da388"
 },
 "build/src/game/collide.c.o": {
 "functions": {
