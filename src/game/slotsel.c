@@ -324,7 +324,7 @@ s32 slotSelUpdate(MenuInput *input, State *state) {
             }
         }
     }
-    if (gPads[gPadPort].pressed[1] != 0) {
+    if (gPads[gPadPort].pressed[PAD_B] != 0) {
         if (sSlotCopying != 0) {
             gSaveSlotIndex = sSlotCopySrc;
         } else if (sSlotPicking != 0) {
