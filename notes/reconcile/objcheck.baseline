@@ -824,7 +824,7 @@
 ".rodata": "1 2 2d4 16 0a90f5529a79455e",
 ".text": "1 6 35c0 16 c27d99bd8194c18c"
 },
-"symbols": "62 1b1f94dd60a646d1"
+"symbols": "60 739168259dcf67fc"
 },
 "build/src/game/memmap.c.o": {
 "functions": {},

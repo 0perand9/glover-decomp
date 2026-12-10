@@ -447,3 +447,4 @@ static	gTextureMode	sTextureMode	src/game/main.c	made static: only main.c uses i
 static	gShadingMode	sShadingMode	src/game/main.c	made static: only main.c uses it (notes/matching/main.md)
 static	gControllerBusy	sControllerBusy	src/game/main.c	made static: only main.c uses it (notes/matching/main.md)
 static	gViewFovStep	sViewFovStep	src/game/main.c	made static: only main.c uses it (notes/matching/main.md)
+static	gRandSeed	sRandSeed	src/game/maths.c	made static: only maths.c uses it (notes/matching/maths.md)
