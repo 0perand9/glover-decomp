@@ -135,45 +135,45 @@ void NMEInitInstruction(void *stream, Instr **dest) {
     func_801831FC(&op, stream, 2);
     func_801831FC(&arg, stream, 2);
     *dest = jalloc(0x48, 1, "Instruct");
-    (*dest)->unk02 = arg;
-    (*dest)->unk00 = op;
+    (*dest)->duration = arg;
+    (*dest)->op = op;
     if (op == 0 || op == 0x16 || op == 1 || op == 2 || op == 9 || op == 0xD) {
         func_801831FC(&(*dest)->unk04, stream, 0xC);
         func_801831FC(&(*dest)->unk1C, stream, 4);
-        func_801831FC(&(*dest)->unk30, stream, 4);
-        func_801831FC(&(*dest)->unk3C, stream, 4);
-        func_801831FC(&(*dest)->unk28, stream, 4);
-        func_801831FC(&(*dest)->unk2C, stream, 2);
+        func_801831FC(&(*dest)->condMin, stream, 4);
+        func_801831FC(&(*dest)->condMax, stream, 4);
+        func_801831FC(&(*dest)->flags, stream, 4);
+        func_801831FC(&(*dest)->cond, stream, 2);
     } else if (op == 3) {
         func_801831FC(&(*dest)->unk04, stream, 0xC);
         func_801831FC(&(*dest)->unk04.box.size, stream, 0xC);
         func_801831FC(&(*dest)->unk1C, stream, 4);
-        func_801831FC(&(*dest)->unk30, stream, 4);
-        func_801831FC(&(*dest)->unk3C, stream, 4);
-        func_801831FC(&(*dest)->unk28, stream, 4);
-        func_801831FC(&(*dest)->unk2C, stream, 2);
+        func_801831FC(&(*dest)->condMin, stream, 4);
+        func_801831FC(&(*dest)->condMax, stream, 4);
+        func_801831FC(&(*dest)->flags, stream, 4);
+        func_801831FC(&(*dest)->cond, stream, 2);
     } else if (op == 4 || op == 5 || op == 6 || op == 7 || op == 0xC || op == 0xF || op == 0xE ||
                op == 0x10 || op == 0x12 || op == 0x13 || op == 0x14 || op == 0x15 || op == 0x18) {
         func_801831FC(&(*dest)->unk04, stream, 4);
         func_801831FC(&(*dest)->unk1C, stream, 4);
-        func_801831FC(&(*dest)->unk30, stream, 4);
-        func_801831FC(&(*dest)->unk3C, stream, 4);
-        func_801831FC(&(*dest)->unk28, stream, 4);
-        func_801831FC(&(*dest)->unk2C, stream, 2);
+        func_801831FC(&(*dest)->condMin, stream, 4);
+        func_801831FC(&(*dest)->condMax, stream, 4);
+        func_801831FC(&(*dest)->flags, stream, 4);
+        func_801831FC(&(*dest)->cond, stream, 2);
     } else if (op == 8 || op == 0x11) {
         func_801831FC(&(*dest)->unk04, stream, 4);
         func_801831FC(&(*dest)->unk1C, stream, 4);
-        func_801831FC(&(*dest)->unk30, stream, 4);
-        func_801831FC(&(*dest)->unk3C, stream, 4);
-        func_801831FC(&(*dest)->unk28, stream, 4);
-        func_801831FC(&(*dest)->unk2C, stream, 2);
+        func_801831FC(&(*dest)->condMin, stream, 4);
+        func_801831FC(&(*dest)->condMax, stream, 4);
+        func_801831FC(&(*dest)->flags, stream, 4);
+        func_801831FC(&(*dest)->cond, stream, 2);
     } else if (op == 0xA || op == 0xB || op == 0x17) {
         func_801831FC(&(*dest)->unk04, stream, 0xC);
         func_801831FC(&(*dest)->unk1C, stream, 4);
-        func_801831FC(&(*dest)->unk30, stream, 4);
-        func_801831FC(&(*dest)->unk3C, stream, 4);
-        func_801831FC(&(*dest)->unk28, stream, 4);
-        func_801831FC(&(*dest)->unk2C, stream, 2);
+        func_801831FC(&(*dest)->condMin, stream, 4);
+        func_801831FC(&(*dest)->condMax, stream, 4);
+        func_801831FC(&(*dest)->flags, stream, 4);
+        func_801831FC(&(*dest)->cond, stream, 2);
     } else {
         debugPrint(sprintf(gDebugBuf, "NMEInitInstruction:error, unrecognised instruction %s\n", name));
     }
@@ -251,18 +251,18 @@ void nmeAddAttack(void *stream) {
  * words shorter (40/58 LCS). */
 __inline void nmeSetStep(Nme *o, s16 i, s32 arg2) {
     NmeAi *c = &o->ai;
-    if (o->ai.instr.unk00 == 0xD) {
+    if (o->ai.instr.op == 0xD) {
         o->actor.unk84.x = 0.0f;
     }
     if (arg2 == 0) {
-        while (nmeConditionsMet(o, c->unk16C[i]) == 0) {
+        while (nmeConditionsMet(o, c->program[i]) == 0) {
             i++;
         }
     }
-    c->unk170 = i;
-    c->instr = *c->unk16C[i];
-    c->unk178 = 0;
-    c->unk196 = c->instr.unk02;
+    c->step = i;
+    c->instr = *c->program[i];
+    c->stepTime = 0;
+    c->stepLeft = c->instr.duration;
 }
 
 /* Execute the enemy's current instruction for one frame.
@@ -326,31 +326,31 @@ __inline void nmeSetStep(Nme *o, s16 i, s32 arg2) {
  *    $a3 for the 0x80000 test at 0x80197BDC and left there for the call. */
 void nmeExecInstruction(Nme *o) {
     s32 done = 0;
-    u8 step = o->ai.unk170;
+    u8 step = o->ai.step;
     u8 next;
     NmeAi *c = &o->ai;
     Instr *in = &c->instr;
     Vec3f d;
 
-    if (o->ai.unk174 != 0) {
-        o->ai.unk174++;
+    if (o->ai.attackTime != 0) {
+        o->ai.attackTime++;
     }
-    if (o->ai.unk19E != 0) {
-        o->actor.unk58.y += sineWave(o->ai.unk19E, 0.0f, gModeFrames) * o->ai.unk1A0;
+    if (o->ai.bobPeriod != 0) {
+        o->actor.unk58.y += sineWave(o->ai.bobPeriod, 0.0f, gModeFrames) * o->ai.bobAmp;
     }
-    if (o->ai.instr.unk28 & 0x100000) {
+    if (o->ai.instr.flags & 0x100000) {
         d.x = D_802902D8.unk34.x - o->actor.unk34.x;
         d.y = D_802902D8.unk34.y - o->actor.unk34.y;
         d.z = D_802902D8.unk34.z - o->actor.unk34.z;
         o->actor.unk84.y = angleWrap(atan2Table(d.x, d.z));
     }
-    if (o->ai.instr.unk28 & 0x200000) {
+    if (o->ai.instr.flags & 0x200000) {
         d.x = D_8029F978.unk34.x - o->actor.unk34.x;
         d.y = D_8029F978.unk34.y - o->actor.unk34.y;
         d.z = D_8029F978.unk34.z - o->actor.unk34.z;
         o->actor.unk84.y = angleWrap(atan2Table(d.x, d.z));
     }
-    if (o->ai.instr.unk28 & 0x400000) {
+    if (o->ai.instr.flags & 0x400000) {
         if (vec3DistSq(&D_802902D8.unk34, &o->actor.unk34) <
             vec3DistSq(&D_8029F978.unk34, &o->actor.unk34)) {
             d.x = D_802902D8.unk34.x - o->actor.unk34.x;
@@ -363,43 +363,43 @@ void nmeExecInstruction(Nme *o) {
         }
         o->actor.unk84.y = angleWrap(atan2Table(d.x, d.z));
     }
-    switch (in->unk00) {
+    switch (in->op) {
     case 22:
         vec3AddScaled(&d, &o->actor.unk34, &in->unk04.v, 10.0f);
-        if (nmeTurnToward(o, &d) == 1 || (in->unk28 & 0x1000)) {
-            nmeMoveTo(o, &d, 0.0f, in->unk28);
+        if (nmeTurnToward(o, &d) == 1 || (in->flags & 0x1000)) {
+            nmeMoveTo(o, &d, 0.0f, in->flags);
         }
         break;
     case 0:
-        if (nmeMoveTo(o, &in->unk04.v, in->unk1C.f, in->unk28) == 1) {
-            next = c->unk170 + 1;
+        if (nmeMoveTo(o, &in->unk04.v, in->unk1C.f, in->flags) == 1) {
+            next = c->step + 1;
             done = 1;
-            if (!(in->unk28 & 0x4000)) {
+            if (!(in->flags & 0x4000)) {
                 func_80133998(&o->actor, 0xE, 0, 0, 0.0f);
             }
         }
         break;
     case 1:
-        if (c->unk178 == 0) {
-            if (in->unk28 & 0x40000) {
+        if (c->stepTime == 0) {
+            if (in->flags & 0x40000) {
                 func_80133998(&o->actor, 0xD, 0, 0, 0.0f);
                 func_80133998(&o->actor, 9, 1, 1, 0.0f);
-            } else if (!(in->unk28 & 0x4000)) {
+            } else if (!(in->flags & 0x4000)) {
                 func_80133998(&o->actor, 0xD, 0, 0, 0.0f);
                 func_80133998(&o->actor, 0xF, 1, 1, 0.0f);
             }
         }
-        if ((in->unk28 & 0x80000) && o->actor.unkDC->unk02 == 0xD) {
+        if ((in->flags & 0x80000) && o->actor.unkDC->unk02 == 0xD) {
             break;
         }
-        if (nmeMoveToXZ(o, &in->unk04.v, in->unk1C.f, in->unk28) == 1) {
-            next = c->unk170 + 1;
+        if (nmeMoveToXZ(o, &in->unk04.v, in->unk1C.f, in->flags) == 1) {
+            next = c->step + 1;
             done = 1;
         }
         break;
     case 2:
         if (nmeTurnToward(o, &in->unk04.v) == 1) {
-            next = c->unk170 + 1;
+            next = c->step + 1;
             done = 1;
         }
         break;
@@ -408,9 +408,9 @@ void nmeExecInstruction(Nme *o) {
         break;
     case 4:
         func_80193988(o);
-        if (c->unk196 < 0 && o->actor.unkDC->unk04 != 0) {
+        if (c->stepLeft < 0 && o->actor.unkDC->unk04 != 0) {
             if (o->actor.unkDC->unk04 == 6 || !(in->unk04.i & 4)) {
-                next = c->unk170 + 1;
+                next = c->step + 1;
                 done = 1;
             }
         }
@@ -420,68 +420,68 @@ void nmeExecInstruction(Nme *o) {
         return;
     case 5:
         func_80194CC8(o);
-        if (c->unk196 == -1 && o->actor.unkDC->unk04 != 0) {
-            next = c->unk170 + 1;
+        if (c->stepLeft == -1 && o->actor.unkDC->unk04 != 0) {
+            next = c->step + 1;
             done = 1;
         }
         break;
     case 7:
-        if (c->unk178 == 0) {
-            if (c->instr.unk28 & 4) {
+        if (c->stepTime == 0) {
+            if (c->instr.flags & 4) {
                 func_80133B9C(&o->actor);
             }
             if (c->instr.unk04.i >= 0) {
-                if (c->instr.unk28 & 2) {
+                if (c->instr.flags & 2) {
                     o->actor.unkDC->unk08 = 0;
                 }
-                func_80133998(&o->actor, in->unk04.i + 10, c->instr.unk28 & 1, (c->instr.unk28 >> 1) & 1,
+                func_80133998(&o->actor, in->unk04.i + 10, c->instr.flags & 1, (c->instr.flags >> 1) & 1,
                               0.0f);
             } else {
-                if (c->instr.unk28 & 2) {
+                if (c->instr.flags & 2) {
                     o->actor.unkDC->unk08 = 0;
                 }
-                func_80133998(&o->actor, in->unk1C.i, c->instr.unk28 & 1, (c->instr.unk28 >> 1) & 1,
+                func_80133998(&o->actor, in->unk1C.i, c->instr.flags & 1, (c->instr.flags >> 1) & 1,
                               0.0f);
             }
         }
-        if (c->unk196 < 0 && o->actor.unkDC->unk04 != 0 &&
+        if (c->stepLeft < 0 && o->actor.unkDC->unk04 != 0 &&
             o->actor.unkDC->unk04 == o->actor.unkDC->unk02 + 1) {
             if (in->unk04.i < 0) {
                 if (o->actor.unkDC->unk02 == in->unk1C.i) {
-                    next = c->unk170 + 1;
+                    next = c->step + 1;
                     done = 1;
                 }
             } else if (o->actor.unkDC->unk02 == in->unk04.i + 10) {
-                next = c->unk170 + 1;
+                next = c->step + 1;
                 done = 1;
             }
         }
         break;
     case 6:
         func_80194CC8(o);
-        next = c->unk170 + 1;
+        next = c->step + 1;
         done = 1;
         break;
     case 8:
-        if (nmeFacePlayer(o, c->instr.unk28) == 1 && c->unk196 < 0) {
-            next = c->unk170 + 1;
+        if (nmeFacePlayer(o, c->instr.flags) == 1 && c->stepLeft < 0) {
+            next = c->step + 1;
             done = 1;
         }
         break;
     case 9:
         if (nmeFollowPlayer(o) == 1) {
-            next = c->unk170 + 1;
+            next = c->step + 1;
             done = 1;
         }
         break;
     case 10:
-        nmeGrab(o, &in->unk04.v, in->unk1C.i, in->unk28);
-        next = c->unk170 + 1;
+        nmeGrab(o, &in->unk04.v, in->unk1C.i, in->flags);
+        next = c->step + 1;
         done = 1;
         break;
     case 11:
-        if (c->unk178 == 0) {
-            if (in->unk28 & 0x80) {
+        if (c->stepTime == 0) {
+            if (in->flags & 0x80) {
                 if (D_8029F978.unk2C == &o->actor) {
                     func_801B1344(5);
                 }
@@ -490,7 +490,7 @@ void nmeExecInstruction(Nme *o) {
                 d.z *= 0.5;
                 D_8029F978.unk58 = d;
             }
-            if (in->unk28 & 0x40) {
+            if (in->flags & 0x40) {
                 if (D_802902D8.unk2C == &o->actor) {
                     func_80173F6C(5);
                 }
@@ -500,8 +500,8 @@ void nmeExecInstruction(Nme *o) {
                 D_802902D8.unk84.x = 1.570796327f;
             }
         }
-        if (c->unk196 != -1 || o->actor.unkDC->unk04 != 0) {
-            next = c->unk170 + 1;
+        if (c->stepLeft != -1 || o->actor.unkDC->unk04 != 0) {
+            next = c->step + 1;
             done = 1;
         }
         break;
@@ -513,15 +513,15 @@ void nmeExecInstruction(Nme *o) {
         break;
     case 23:
         nmeJump(o);
-        if (c->unk178 >= 0xB) {
+        if (c->stepTime >= 0xB) {
             if (o->actor.unkDC->unk02 == 8 && o->actor.unkDC->unk04 != 0) {
-                next = c->unk170 + 1;
+                next = c->step + 1;
                 done = 1;
             } else if (o->actor.unkD4->unk09 != 0 || o->actor.unkD8->unk188 != 0) {
                 if (!(in->unk1C.i & 0x4000)) {
                     func_80133998(&o->actor, 8, 0, 0, 0.0f);
                 } else {
-                    next = c->unk170 + 1;
+                    next = c->step + 1;
                     done = 1;
                 }
             }
@@ -533,19 +533,19 @@ void nmeExecInstruction(Nme *o) {
         next = 0;
         break;
     case 16:
-        if (c->unk178 == 0 && !(in->unk28 & 0x4000)) {
+        if (c->stepTime == 0 && !(in->flags & 0x4000)) {
             func_80133998(&o->actor, 3, 0, in->unk1C.i & 0xFF, 0.0f);
         }
-        if (c->unk196 == 0 || (c->unk196 < 0 && o->actor.unkDC->unk04 != 0)) {
+        if (c->stepLeft == 0 || (c->stepLeft < 0 && o->actor.unkDC->unk04 != 0)) {
             nmeEndAttack(o);
-            next = c->unk170;
+            next = c->step;
             done = 1;
         }
         break;
     case 14:
-        next = c->unk170 + 1;
+        next = c->step + 1;
         done = 1;
-        c->unk164 = in->unk04.i;
+        c->cooldown = in->unk04.i;
         break;
     case 17:
         nmeCharge(o);
@@ -555,9 +555,9 @@ void nmeExecInstruction(Nme *o) {
         done = 1;
         break;
     case 20:
-        if (c->unk173 != 0) {
+        if (c->loopCount != 0) {
             done = 1;
-            c->unk173--;
+            c->loopCount--;
             next = in->unk04.i;
         } else {
             done = 1;
@@ -567,39 +567,39 @@ void nmeExecInstruction(Nme *o) {
     case 21:
         done = 1;
         next = step + 1;
-        c->unk173 = in->unk04.i;
+        c->loopCount = in->unk04.i;
         break;
     case 19:
         break;
     }
-    c->unk178++;
-    if (c->unk164 > 0) {
-        c->unk164--;
-    } else if (c->unk164 < 0) {
-        c->unk164++;
+    c->stepTime++;
+    if (c->cooldown > 0) {
+        c->cooldown--;
+    } else if (c->cooldown < 0) {
+        c->cooldown++;
     }
-    if (c->unk196 > 0 && !done) {
-        c->unk196--;
-        if (c->unk196 == 0) {
-            if (!(in->unk28 & 0x8000) || nmeConditionsMet(o, in) == 0) {
+    if (c->stepLeft > 0 && !done) {
+        c->stepLeft--;
+        if (c->stepLeft == 0) {
+            if (!(in->flags & 0x8000) || nmeConditionsMet(o, in) == 0) {
                 done = 1;
                 next = step + 1;
-                if (in->unk00 == 0x10) {
+                if (in->op == 0x10) {
                     nmeEndAttack(o);
-                    next = c->unk170;
+                    next = c->step;
                 }
             } else {
-                o->ai.unk196 = c->instr.unk02;
+                o->ai.stepLeft = c->instr.duration;
             }
         }
     }
     if (done == 1) {
-        if (c->unk48 == 1) {
-            c->unk170 = c->unk171;
-            c->unk16C = c->normal;
-            c->unk48 = 0;
-            if (in->unk00 != 0x12) {
-                next = c->unk170;
+        if (c->inConditional == 1) {
+            c->step = c->returnStep;
+            c->program = c->normal;
+            c->inConditional = 0;
+            if (in->op != 0x12) {
+                next = c->step;
             }
         }
         nmeSetStep(o, next, 0);
@@ -612,10 +612,10 @@ void nmeExecInstruction(Nme *o) {
 
 
 void nmeEndAttack(Nme *o) {
-    o->ai.unk174 = 0;
-    o->ai.unk16C = o->ai.normal;
-    o->ai.unk164 = o->ai.instr.unk04.i;
-    o->ai.unk170 = o->ai.unk171;
+    o->ai.attackTime = 0;
+    o->ai.program = o->ai.normal;
+    o->ai.cooldown = o->ai.instr.unk04.i;
+    o->ai.step = o->ai.returnStep;
 }
 
 /* NMECONDITIONSMET -- is this instruction's condition met?  Returns 1 or 0.
@@ -662,17 +662,17 @@ s32 nmeConditionsMet(Nme *o, Instr *in) {
     f32 hNear;
     f32 t;
 
-    if (o->actor.unk20 == 0x12 && in->unk00 == 0xF &&
+    if (o->actor.unk20 == 0x12 && in->op == 0xF &&
         (D_8029F468.unk1F == 6 || D_8029F468.unk104 != 0)) {
         return 0;
     }
-    if (in->unk00 == 0xA && D_8029F468.unk04 == o && (in->unk28 & 0x80)) {
+    if (in->op == 0xA && D_8029F468.unk04 == o && (in->flags & 0x80)) {
         return 0;
     }
-    if (in->unk00 == 0xA && D_8028FBD8.unk4F0 == &o->actor && (in->unk28 & 0x40)) {
+    if (in->op == 0xA && D_8028FBD8.unk4F0 == &o->actor && (in->flags & 0x40)) {
         return 0;
     }
-    if (in->unk00 == 0xF && o->ai.unk164 > 0) {
+    if (in->op == 0xF && o->ai.cooldown > 0) {
         return 0;
     }
     dBall = vec3Dist(&D_8029F978.unk34, &a->unk34);
@@ -682,48 +682,48 @@ s32 nmeConditionsMet(Nme *o, Instr *in) {
     hBall = vecXZDist(&D_8029F978.unk34, &a->unk34);
     hPlayer = vecXZDist(&D_802902D8.unk34, &a->unk34);
     hNear = MIN(hBall, hPlayer);
-    if (in->unk00 == 9 && o->ai.unk1AC.size.x > 0.0f) {
-        if ((in->unk28 & 0x40) && !boxContains(&o->ai.unk1AC, &D_802902D8.unk34)) {
+    if (in->op == 9 && o->ai.bounds.size.x > 0.0f) {
+        if ((in->flags & 0x40) && !boxContains(&o->ai.bounds, &D_802902D8.unk34)) {
             return 0;
         }
-        if ((in->unk28 & 0x80) && !boxContains(&o->ai.unk1AC, &D_8029F978.unk34)) {
+        if ((in->flags & 0x80) && !boxContains(&o->ai.bounds, &D_8029F978.unk34)) {
             return 0;
         }
-        if ((in->unk28 & 0x100) && !boxContains(&o->ai.unk1AC, &near->unk34)) {
+        if ((in->flags & 0x100) && !boxContains(&o->ai.bounds, &near->unk34)) {
             return 0;
         }
     }
-    if (in->unk28 & 0x10000) {
+    if (in->flags & 0x10000) {
         if (o->actor.unkDC->unk48[o->actor.unkDC->unk02].unk00 + o->actor.unkDC->unk0C * 2 <
             o->actor.unkDC->unk4C) {
             return 0;
         }
     }
-    switch (in->unk2C) {
+    switch (in->cond) {
     case 2:
-        if (D_8028FBD8.unk4F0 == NULL && D_8028FBD8.unk1E == 0 && in->unk30 <= dPlayer && dPlayer < in->unk3C) {
+        if (D_8028FBD8.unk4F0 == NULL && D_8028FBD8.unk1E == 0 && in->condMin <= dPlayer && dPlayer < in->condMax) {
             return 1;
         }
         break;
     case 3:
-        if (D_8028FBD8.unk4F0 == NULL && D_8028FBD8.unk1E == 0 && in->unk30 <= hPlayer && hPlayer < in->unk3C) {
+        if (D_8028FBD8.unk4F0 == NULL && D_8028FBD8.unk1E == 0 && in->condMin <= hPlayer && hPlayer < in->condMax) {
             return 1;
         }
         break;
     case 0:
-        if (D_8029F468.unk04 == NULL && D_8029F468.unk00 == 0 && in->unk30 <= dBall && dBall < in->unk3C) {
+        if (D_8029F468.unk04 == NULL && D_8029F468.unk00 == 0 && in->condMin <= dBall && dBall < in->condMax) {
             return 1;
         }
         break;
     case 1:
-        if (D_8029F468.unk04 == NULL && D_8029F468.unk00 == 0 && in->unk30 <= hBall && hBall < in->unk3C) {
+        if (D_8029F468.unk04 == NULL && D_8029F468.unk00 == 0 && in->condMin <= hBall && hBall < in->condMax) {
             return 1;
         }
         break;
     case 4:
         if ((near == &D_802902D8 && D_8028FBD8.unk4F0 != &o->actor && D_8028FBD8.unk1E == 0) ||
             (near == &D_8029F978 && D_8029F468.unk04 != o && D_8029F468.unk00 == 0)) {
-            if (in->unk30 <= dNear && dNear < in->unk3C) {
+            if (in->condMin <= dNear && dNear < in->condMax) {
                 return 1;
             }
         }
@@ -731,35 +731,35 @@ s32 nmeConditionsMet(Nme *o, Instr *in) {
     case 5:
         if ((near == &D_802902D8 && D_8028FBD8.unk4F0 != &o->actor && D_8028FBD8.unk1E == 0) ||
             (near == &D_8029F978 && D_8029F468.unk04 != o && D_8029F468.unk00 == 0)) {
-            if (in->unk30 <= hNear && hNear < in->unk3C) {
+            if (in->condMin <= hNear && hNear < in->condMax) {
                 return 1;
             }
         }
         break;
     case 6:
-        if (func_80160E00(a, &D_8029F978, in->unk30) == 1) {
+        if (func_80160E00(a, &D_8029F978, in->condMin) == 1) {
             return 1;
         }
         break;
     case 7:
-        if (func_80160E00(a, &D_802902D8, in->unk30) == 1) {
+        if (func_80160E00(a, &D_802902D8, in->condMin) == 1) {
             return 1;
         }
         break;
     case 20:
         return 1;
     case 8:
-        if (func_80160E00(a, near, in->unk30) == 1) {
+        if (func_80160E00(a, near, in->condMin) == 1) {
             return 0;
         }
     case 9:
-        t = gModeFrames % (s32)in->unk30;
+        t = gModeFrames % (s32)in->condMin;
         if (t < 0.01) {
             return 1;
         }
         break;
     case 10:
-        if (a->unk78.x > in->unk30 && a->unk78.x < in->unk3C) {
+        if (a->unk78.x > in->condMin && a->unk78.x < in->condMax) {
             if (gModeFrames % in->unk04.i == 0) {
                 return 1;
             }
@@ -788,13 +788,13 @@ s32 nmeConditionsMet(Nme *o, Instr *in) {
         }
         break;
     case 19:
-        if (!boxContains(&o->ai.unk1AC, &o->actor.unk34)) {
+        if (!boxContains(&o->ai.bounds, &o->actor.unk34)) {
             return 1;
         }
         break;
     case 22:
         t = randInt(1000);
-        if (t <= in->unk30) {
+        if (t <= in->condMin) {
             return 1;
         }
         break;
@@ -829,11 +829,11 @@ s32 nmeCheckConditionals(Nme *o) {
     s32 r;
 
     for (i = 0; i < c->numConditional; i++) {
-        if (c->unk16C[c->unk170] != c->conditional[i]) {
+        if (c->program[c->step] != c->conditional[i]) {
             r = nmeConditionsMet(o, c->conditional[i]);
             if (r == 1) {
-                if (c->conditional[i]->unk28 & 0x800) {
-                    switch (c->conditional[i]->unk00) {
+                if (c->conditional[i]->flags & 0x800) {
+                    switch (c->conditional[i]->op) {
                     case 5:
                         func_80194CC8(o);
                         break;
@@ -841,16 +841,16 @@ s32 nmeCheckConditionals(Nme *o) {
                         func_80194CC8(o);
                         break;
                     case 8:
-                        nmeFacePlayer(o, c->conditional[i]->unk28);
+                        nmeFacePlayer(o, c->conditional[i]->flags);
                         break;
                     }
                 } else {
-                    if (c->unk48 == 0) {
-                        c->unk171 = c->unk170;
+                    if (c->inConditional == 0) {
+                        c->returnStep = c->step;
                     }
-                    c->unk48 = r;
-                    c->unk16C = c->conditional;
-                    c->unk170 = i;
+                    c->inConditional = r;
+                    c->program = c->conditional;
+                    c->step = i;
                     nmeSetStep(o, i, 1);
                     return 1;
                 }
@@ -874,15 +874,15 @@ s32 nmeCheckConditionals(Nme *o) {
  * the pad of cc1's own `.align 3`. */
 void nmeRunAi(Nme *o) {
     if (o->ai.numNormal != 0) {
-        if (o->ai.unk194 > 0) {
-            o->ai.unk194--;
-        } else if (o->ai.unk194 < 0) {
+        if (o->ai.pause > 0) {
+            o->ai.pause--;
+        } else if (o->ai.pause < 0) {
             if (o->actor.unkDC->unk04 != 0) {
-                o->ai.unk194 = 0;
+                o->ai.pause = 0;
             }
         } else {
             gNmeChainedSteps = 0;
-            if (o->ai.unk174 == 0 && o->ai.unk164 >= 0) {
+            if (o->ai.attackTime == 0 && o->ai.cooldown >= 0) {
                 nmeCheckConditionals(o);
             }
             nmeExecInstruction(o);
@@ -1022,11 +1022,11 @@ void nmeRunAi(Nme *o) {
  * register holds 1 on the path through the call.  An if/else has no second
  * read at all (39 words, 32/42 LCS). */
 void nmeUpdateMallet(Nme *o) {
-    if (o->ai.instr.unk00 == 1 && o->ai.unk178 == 8) {
-        func_801785E0(&o->unk2C8[0], 6, 0x3C, &o->actor.unk34, 0x80);
+    if (o->ai.instr.op == 1 && o->ai.stepTime == 8) {
+        func_801785E0(&o->sfx[0], 6, 0x3C, &o->actor.unk34, 0x80);
     }
-    if (o->ai.instr.unk00 != 1 && o->unk2C8[0].handle != 0) {
-        func_80178704(&o->unk2C8[0]);
+    if (o->ai.instr.op != 1 && o->sfx[0].handle != 0) {
+        func_80178704(&o->sfx[0]);
     }
     if (nmeAnimPassed(88.0f, &o->actor)) {
         func_80178134(7, &o->actor.unk34, 0x64, 0x64);
@@ -1042,10 +1042,10 @@ void nmeUpdateMallet(Nme *o) {
 void nmeUpdateYoofow(Nme *o) {
     Bullet *p;
 
-    if (o->actor.unkDC->unk02 == 0 && o->ai.unk178 >= 0x1A && gModeFrames % 10 == 0) {
+    if (o->actor.unkDC->unk02 == 0 && o->ai.stepTime >= 0x1A && gModeFrames % 10 == 0) {
         func_80178134(0x54, &o->actor.unk34, 0x3C, 0x80);
         p = bulletFire(&o->actor, 8, 0);
-        p->act.unk58.y += (f32)((f32)(o->ai.unk178 - 0x19) / 2.5);
+        p->act.unk58.y += (f32)((f32)(o->ai.stepTime - 0x19) / 2.5);
     }
 }
 
@@ -1123,7 +1123,7 @@ void nmeUpdateChester(Actor *a) {
     }
     if (a->unkDC->unk02 == 0xC) {
         a->unk28 |= 0x60000;
-    } else if (a->unkDC->unk02 == 6 && o->ai.unk178 == 2) {
+    } else if (a->unkDC->unk02 == 6 && o->ai.stepTime == 2) {
         func_80178134(0x4D, &o->actor.unk34, 0x64, 0x3C);
     } else if (a->unkDC->unk02 == 0xF) {
         if (nmeAnimPassed(127.0f, &o->actor) || nmeAnimPassed(133.0f, &o->actor) ||
@@ -1132,8 +1132,8 @@ void nmeUpdateChester(Actor *a) {
             func_80178134(0x4C, &o->actor.unk34, 0x32, 0x80);
         }
     }
-    if (o->ai.instr.unk00 == 0x17) {
-        if (o->ai.unk178 == 2) {
+    if (o->ai.instr.op == 0x17) {
+        if (o->ai.stepTime == 2) {
             func_80178134(0x76, &o->actor.unk34, 0x32, 0x80);
         }
         a->unk84.x += 0.08;
@@ -1168,13 +1168,13 @@ void nmeUpdateThrice(Nme *o) {
     Vec3f pos;
     Vec3f vel;
 
-    if (o->ai.instr.unk00 == 4 && (o->ai.unk178 == 0x12 || o->ai.unk178 == 0x1B)) {
+    if (o->ai.instr.op == 4 && (o->ai.stepTime == 0x12 || o->ai.stepTime == 0x1B)) {
         func_80178134(0x33, &o->actor.unk34, 0x64, 0x80);
     }
-    if (c->instr.unk00 == 7 && c->instr.unk04.i == 0 && c->unk178 == 0x36) {
+    if (c->instr.op == 7 && c->instr.unk04.i == 0 && c->stepTime == 0x36) {
         fire = 1;
     }
-    if (c->instr.unk00 == 7 && c->instr.unk04.i == 1 && c->unk178 == 9) {
+    if (c->instr.op == 7 && c->instr.unk04.i == 1 && c->stepTime == 9) {
         fire = 1;
     }
     if (fire) {
@@ -1212,24 +1212,24 @@ void nmeUpdateKeg(Nme *o) {
     if (o->actor.unkDC->unk02 == 0xA && nmeAnimPassed(191.0f, &o->actor)) {
         func_80178134(0x49, &o->actor.unk34, 0x64, 0x80);
     }
-    if (o->actor.unkDC->unk02 == 0xB && o->unk2C8[0].handle == 0) {
-        func_801785E0(&o->unk2C8[0], 0x4A, 0x64, &o->actor.unk34, 0x80);
+    if (o->actor.unkDC->unk02 == 0xB && o->sfx[0].handle == 0) {
+        func_801785E0(&o->sfx[0], 0x4A, 0x64, &o->actor.unk34, 0x80);
     }
-    if (o->unk2C8[0].unk04 != 0) {
-        if (o->unk2C8[0].handle != 0) {
+    if (o->sfx[0].unk04 != 0) {
+        if (o->sfx[0].handle != 0) {
             if (o->actor.unkD8->unk188 == 0) {
-                func_80178704(&o->unk2C8[0]);
+                func_80178704(&o->sfx[0]);
             }
         } else if (o->actor.unkD8->unk188 != 0) {
-            func_801785E0(&o->unk2C8[0], 0x4A, 0x64, &o->actor.unk34, 0x80);
+            func_801785E0(&o->sfx[0], 0x4A, 0x64, &o->actor.unk34, 0x80);
         }
     }
-    if (o->ai.instr.unk00 == 7 && o->ai.instr.unk04.i == 1) {
+    if (o->ai.instr.op == 7 && o->ai.instr.unk04.i == 1) {
         func_8016049C(&o->actor, 0.85f, o->actor.unkD0->unk08);
         o->actor.unkDC->unk0C = sqrtf(o->actor.unk58.x * o->actor.unk58.x +
                                       o->actor.unk58.y * o->actor.unk58.y +
                                       o->actor.unk58.z * o->actor.unk58.z) * 0.3;
-        if (o->ai.unk178 >= 0xC9) {
+        if (o->ai.stepTime >= 0xC9) {
             nmeKill(o);
         }
     }
@@ -1298,20 +1298,20 @@ void nmeUpdateBugle(Nme *o) {
     if (D_8029F978.unk2C == &o->actor && D_8029F468.unk1F == 1) {
         o->actor.unk58.y -= D_801ED680 / 3.0f;
     }
-    if (o->ai.unk174 != 0) {
-        if (o->ai.unk170 >= 2 && o->ai.unk170 <= 3) {
-            if (o->unk2C8[0].handle == 0) {
-                func_801785E0(&o->unk2C8[0], 0x1A, 0x64, &o->actor.unk34, 0x80);
+    if (o->ai.attackTime != 0) {
+        if (o->ai.step >= 2 && o->ai.step <= 3) {
+            if (o->sfx[0].handle == 0) {
+                func_801785E0(&o->sfx[0], 0x1A, 0x64, &o->actor.unk34, 0x80);
             }
             D_8029F978.unk58.x *= 0.5;
             D_8029F978.unk58.z *= 0.5;
-        } else if (o->unk2C8[0].handle != 0) {
-            o->unk2C8[0].unk04 -= 5;
-            if (o->unk2C8[0].unk04 <= 0) {
-                func_80178704(&o->unk2C8[0]);
+        } else if (o->sfx[0].handle != 0) {
+            o->sfx[0].unk04 -= 5;
+            if (o->sfx[0].unk04 <= 0) {
+                func_80178704(&o->sfx[0]);
             }
         }
-        if (o->ai.unk170 >= 1 && o->ai.unk170 <= 3) {
+        if (o->ai.step >= 1 && o->ai.step <= 3) {
             d.x = D_8029F978.unk34.x - o->actor.unk34.x;
             d.y = D_8029F978.unk34.y - o->actor.unk34.y;
             d.z = D_8029F978.unk34.z - o->actor.unk34.z;
@@ -1320,12 +1320,12 @@ void nmeUpdateBugle(Nme *o) {
                 angleWrap(-atan2Table(d.y, sqrtf(d.x * d.x + d.z * d.z)) - 0.3);
             o->actor.unk78.z = 0.0f;
             func_8015C350(&q, &o->actor.unk78.x);
-            if (o->ai.instr.unk00 == 7) {
+            if (o->ai.instr.op == 7) {
                 o->actor.unk58.x *= 0.6;
                 o->actor.unk58.y *= 0.6;
                 o->actor.unk58.z *= 0.6;
                 vec3Normalize(&d);
-                t = (f32)o->ai.unk178 * 2.0 / 19.0 + 1.0;
+                t = (f32)o->ai.stepTime * 2.0 / 19.0 + 1.0;
                 t = MIN(3.0f, t);
                 func_801B10B8(&D_8029F978, &d, -t, 1.0f - t / 6.0f);
                 quatTurnToward(&o->actor.unk9C, &q, 0.3f, &o->actor.unk9C);
@@ -1333,9 +1333,9 @@ void nmeUpdateBugle(Nme *o) {
                 quatTurnToward(&o->actor.unk9C, &q, 0.1f, &o->actor.unk9C);
             }
             o->actor.unkAC.w = 0.0f;
-        } else if (o->ai.unk170 == 4) {
+        } else if (o->ai.step == 4) {
             o->actor.unkAC.w = 0.0f;
-            if (o->ai.unk178 >= 5) {
+            if (o->ai.stepTime >= 5) {
                 d.x = 0.0f;
                 d.y = 0.0f;
                 d.z = 1.0f;
@@ -1349,10 +1349,10 @@ void nmeUpdateBugle(Nme *o) {
             }
         }
     } else {
-        if (o->unk2C8[0].handle != 0) {
-            o->unk2C8[0].unk04 -= 5;
-            if (o->unk2C8[0].unk04 <= 0) {
-                func_80178704(&o->unk2C8[0]);
+        if (o->sfx[0].handle != 0) {
+            o->sfx[0].unk04 -= 5;
+            if (o->sfx[0].unk04 <= 0) {
+                func_80178704(&o->sfx[0]);
             }
         }
         d.x = randInt(0x15) - 10;
@@ -1403,7 +1403,7 @@ void nmeUpdateGeneralw(Nme *o) {
     if (o->actor.unkDC->unk02 == 0xF && gModeFrames % 3 == 0) {
         func_80178134(randInt(2) == 0 ? 9 : 8, &o->actor.unk34, 0x46, 0x80);
     }
-    if (c->instr.unk00 == 7 && c->instr.unk04.i == 0) {
+    if (c->instr.op == 7 && c->instr.unk04.i == 0) {
         if (o->actor.unkDC->unk4C > 10.0f && o->actor.unkDC->unk4C < 30.0f) {
             D_802978E8.unk0C.x = D_802978E8.unk0C.y = D_802978E8.unk0C.z = 30.0f;
             o->actor.unkD8->unk058[1].flags &= ~8;
@@ -1457,34 +1457,34 @@ void nmeUpdateLionfish(Actor *a) {
     Nme *o = (Nme *)a;
     Instr *in = &c->instr;
 
-    if (o->ai.instr.unk00 == 0x17) {
-        if (o->ai.unk178 == 1) {
+    if (o->ai.instr.op == 0x17) {
+        if (o->ai.stepTime == 1) {
             o->actor.unk58.x *= 0.3;
             o->actor.unk58.y *= 0.3;
             o->actor.unk58.z *= 0.3;
         }
-        if (o->ai.unk178 == 9) {
+        if (o->ai.stepTime == 9) {
             o->actor.unk58.y = o->ai.instr.unk04.v.y;
         }
-        if (o->ai.unk178 >= 9) {
-            if (o->ai.unk178 < 0xE) {
+        if (o->ai.stepTime >= 9) {
+            if (o->ai.stepTime < 0xE) {
                 o->actor.unk28 &= ~0x200000;
             } else {
                 o->actor.unk28 |= 0x200000;
             }
-            if (c->unk178 < 0x12) {
+            if (c->stepTime < 0x12) {
                 o->actor.unk58.y += D_801ED680 / 3.0f;
                 func_8016049C(a, in->unk04.v.z, 20.0f);
             } else {
-                if (c->unk178 == 0x23) {
+                if (c->stepTime == 0x23) {
                     func_80133998(&o->actor, 8, 0, 0, 0.0f);
                 }
-                if (c->unk178 < 0x23) {
+                if (c->stepTime < 0x23) {
                     o->actor.unk58.x *= 0.2;
                     o->actor.unk58.z *= 0.2;
                     o->actor.unk58.y = 0.0f;
                 }
-                if (c->unk178 >= 0x23) {
+                if (c->stepTime >= 0x23) {
                     o->actor.unk58.y -= 4.0f;
                 }
             }

@@ -1840,7 +1840,7 @@ void func_8017E49C(void) {
         D_802902D8.unk2C = NULL;
         if (gGameState[0].level != 0x1C && gGameState[0].level != 0x21 && gGameState[0].level != 0x26 && gGameState[0].level != 0x28 && gGameState[0].level != 0xD && gGameState[0].level != 0x17 && gGameState[0].level != 0x12) {
             for (i = 0; i < gNmeCount; i++) {
-                nmePlace(&gNmes[i], gNmes[i].ai.unk1D8.x, gNmes[i].ai.unk1D8.y, gNmes[i].ai.unk1D8.z, gNmes[i].ai.unk19C, gNmes[i].ai.unk1CC, gNmes[i].actor.unk20);
+                nmePlace(&gNmes[i], gNmes[i].ai.home.x, gNmes[i].ai.home.y, gNmes[i].ai.home.z, gNmes[i].ai.unk19C, gNmes[i].ai.heading, gNmes[i].actor.unk20);
             }
         }
         D_80290188[23] = D_80290188[24] = 0xF;

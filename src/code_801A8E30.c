@@ -551,7 +551,7 @@ void bulletFree(Bullet *n) {
  *    front of lbu 0x288 and the branch on it, and the value is extended
  *    there too (andi, in the branch's slot).  With `first = ...unk1A5` in
  *    the else arm the load is behind the branch (370 of 405, LCS).
- *  - the count in the first block is gBulletKinds[kind].unk92 and not
+ *  - the count in the first block is gBulletKinds[kind].shots and not
  *    k->unk92: the ROM indexes the symbol by kind * 0xC0 (0x801A9100,
  *    0x801A9154), and where kind is known to be 1 cse folds the whole
  *    address to 0x801F0482 (k->unk92: 364 of 405, LCS).
@@ -576,23 +576,23 @@ Bullet *bulletFire(Actor *src, s16 kind, s16 arg2) {
     s32 cur;
 
     if (src->unkD4 != NULL && src->unkD4->unk02 != -1) {
-        cur = gNmes[src->unkD4->unk02].ai.unk1A5;
-        if (gNmes[src->unkD4->unk02].ai.unk1A4 == 2) {
-            count = gBulletKinds[kind].unk92;
+        cur = gNmes[src->unkD4->unk02].ai.shotIndex;
+        if (gNmes[src->unkD4->unk02].ai.shotMode == 2) {
+            count = gBulletKinds[kind].shots;
             first = 0;
         } else {
             first = cur;
             count = first + 1;
-            if (gNmes[src->unkD4->unk02].ai.unk1A4 == 1) {
-                gNmes[src->unkD4->unk02].ai.unk1A5++;
-                if (gNmes[src->unkD4->unk02].ai.unk1A5 >= gBulletKinds[kind].unk92) {
-                    gNmes[src->unkD4->unk02].ai.unk1A5 = 0;
+            if (gNmes[src->unkD4->unk02].ai.shotMode == 1) {
+                gNmes[src->unkD4->unk02].ai.shotIndex++;
+                if (gNmes[src->unkD4->unk02].ai.shotIndex >= gBulletKinds[kind].shots) {
+                    gNmes[src->unkD4->unk02].ai.shotIndex = 0;
                 }
             }
         }
     } else if (kind == 1) {
         first = 0;
-        count = gBulletKinds[kind].unk92;
+        count = gBulletKinds[kind].shots;
     } else {
         first = 0;
         count = 1;
@@ -601,31 +601,31 @@ Bullet *bulletFire(Actor *src, s16 kind, s16 arg2) {
         b = bulletNew(kind);
         b->act.unk2C = src;
         if (src == &D_802902D8) {
-            b->unk162 = D_80290188[23];
+            b->effect = D_80290188[23];
             b->unk163 = D_80290188[24];
             D_80290188[23] = 0xF;
             b->unk15E = D_8028FBD8.unk556;
         } else {
-            b->unk162 = 0xF;
+            b->effect = 0xF;
         }
-        if (k->unkB4 & 2) {
-            vec3RotateY(&b->act.unk58, &k->unk28[i], src->unk78.y);
-        } else if (k->unkB4 & 1) {
-            vec3RotateQuat(&b->act.unk58, &k->unk28[i], &src->unk9C);
+        if (k->fireFlags & 2) {
+            vec3RotateY(&b->act.unk58, &k->vel[i], src->unk78.y);
+        } else if (k->fireFlags & 1) {
+            vec3RotateQuat(&b->act.unk58, &k->vel[i], &src->unk9C);
         } else {
-            b->act.unk58 = k->unk28[i];
+            b->act.unk58 = k->vel[i];
         }
-        if (k->unkB4 & 4) {
+        if (k->fireFlags & 4) {
             b->act.unk58.x += (randInt(11) - 5) / 20.0f;
             b->act.unk58.y += (randInt(11) - 5) / 20.0f;
             b->act.unk58.z += (randInt(11) - 5) / 20.0f;
         }
-        if (k->unkB4 & 0x40) {
+        if (k->fireFlags & 0x40) {
             off.x = 0.0f;
             off.y = 0.0f;
-            off.z = k->unk58[i].z;
+            off.z = k->offset[i].z;
             vec3RotateQuat(&off, &off, &src->unk9C);
-            b->act.unk34 = (src->unkD8->unk058 + (s32)k->unk58[i].x)->unk00;
+            b->act.unk34 = (src->unkD8->unk058 + (s32)k->offset[i].x)->unk00;
             b->act.unk34.x += off.x;
             b->act.unk34.y += off.y;
             b->act.unk34.z += off.z;
@@ -636,7 +636,7 @@ Bullet *bulletFire(Actor *src, s16 kind, s16 arg2) {
                 off.z = 8.0f;
                 vec3RotateQuat(&off, &off, &src->unk9C);
             } else {
-                vec3RotateQuat(&off, &k->unk58[i], &src->unk9C);
+                vec3RotateQuat(&off, &k->offset[i], &src->unk9C);
             }
             off.x *= src->unkBC.x / 0.05;
             off.y *= src->unkBC.x / 0.05;
@@ -648,7 +648,7 @@ Bullet *bulletFire(Actor *src, s16 kind, s16 arg2) {
         b->act.unk34.x += b->act.unk58.x;
         b->act.unk34.y += b->act.unk58.y;
         b->act.unk34.z += b->act.unk58.z;
-        if (k->unkB4 & 8) {
+        if (k->fireFlags & 8) {
             b->act.unk58.x += src->unk58.x;
             b->act.unk58.y += src->unk58.y;
             b->act.unk58.z += src->unk58.z;
@@ -720,7 +720,7 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
     f32 s;
 
     if (gBulletKinds[b->kind].count == 0) {
-        b->act.unkC8 = gBulletKinds[b->kind].unk10;
+        b->act.unkC8 = gBulletKinds[b->kind].model;
         switch (b->kind) {
         case 0x1A:
             func_801785E0(&b->sfx, 0x24, 0x46, &b->act.unk34, 100);
@@ -736,7 +736,7 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
                 } else {
                     d.x -= 400.0f;
                 }
-                b->unk15C = -1;
+                b->age = -1;
             }
             vecXZNormalize(&d);
             D_801ED3E0.w = angleWrap(atan2Table(d.x, d.z));
@@ -815,7 +815,7 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
         case 0x1C:
             b->act.unk58.y += (f32)randInt(0x18) / 3.0;
             b->act.unkD4->unk00 = 2;
-            b->unk15C = randInt(8) * 3;
+            b->age = randInt(8) * 3;
             vecXZSub(&d, &b->act.unk34, &D_802902D8.unk34);
             vecXZNormalize(&d);
             D_801ED3E0.w = angleWrap(atan2Table(d.x, d.z) + 1.570796327);
@@ -946,13 +946,13 @@ void bulletSetup(Bullet *b, Actor *src, s16 arg2) {
             b->act.unkD0->unk2C = 1.5f;
         }
         for (i = 0; i < gBulletKinds[b->kind].count; i++) {
-            func_8014B7F0(&b->sub[i], gBulletKinds[b->kind].unk18[i].desc, b->act.unk24);
+            func_8014B7F0(&b->sub[i], gBulletKinds[b->kind].spr[i].desc, b->act.unk24);
             b->sub[i].unk22 = -b->sub[i].unk08->unk0C / 2;
             b->sub[i].unk23 = -b->sub[i].unk08->unk0E / 2;
             b->sub[i].unk0C = b->act.unk34;
-            b->sub[i].unk1D = gBulletKinds[b->kind].unk18[i].r;
-            b->sub[i].unk1E = gBulletKinds[b->kind].unk18[i].g;
-            b->sub[i].unk1F = gBulletKinds[b->kind].unk18[i].b;
+            b->sub[i].unk1D = gBulletKinds[b->kind].spr[i].r;
+            b->sub[i].unk1E = gBulletKinds[b->kind].spr[i].g;
+            b->sub[i].unk1F = gBulletKinds[b->kind].spr[i].b;
             if (i == 0) {
                 func_8014AC1C(&b->sub[0], NULL);
             } else {
@@ -978,21 +978,21 @@ Bullet *bulletNew(s16 kind) {
     b = jalloc(0x184, 1, "Bullet");
     func_80142700(&b->act, flags);
     if (k->flags & 0x100) {
-        b->act.unkCC->unk08 = k->unkB0 * 0.7;
+        b->act.unkCC->unk08 = k->radius * 0.7;
         b->act.unkCC->unk0C = 0;
         b->act.unkCC->unk0D = 0xFF;
         b->act.unkCC->unk0E = 0x28;
     }
-    b->unk15C = 0;
+    b->age = 0;
     b->kind = kind;
-    b->act.unk24 = k->unk9C;
+    b->act.unk24 = k->life;
     b->act.unkD0->unk00 = k->unk94;
     b->act.unk20 = 4;
     b->act.unk28 = k->flags;
-    b->unk160 = k->unkA0;
+    b->homing = k->homing;
     b->act.unkD0->unk08 = k->unkA8;
     if (b->act.unkD8 != NULL) {
-        b->act.unkD8->unk058[0].unk18 = b->act.unkD8->unk058[0].unk1C = b->act.unk30 = k->unkB0;
+        b->act.unkD8->unk058[0].unk18 = b->act.unkD8->unk058[0].unk1C = b->act.unk30 = k->radius;
     }
     b->act.unk70 = k->unkAC;
     b->act.unkD0->unk18 = k->unkAC;
@@ -1211,14 +1211,14 @@ void bulletStingEnd(Actor *b) {
 s32 bulletMissileUpdate(Bullet *o) {
     f32 len;
 
-    if (o->unk164 == NULL) {
+    if (o->target == NULL) {
         len = sqrtf(o->act.unk58.x * o->act.unk58.x +
                     o->act.unk58.z * o->act.unk58.z);
         if (len != 0.0f) {
             o->act.unk58.x = o->act.unk58.x *
-                ((len + gBulletKinds[o->kind].unk88) / len);
+                ((len + gBulletKinds[o->kind].accel) / len);
             o->act.unk58.z = o->act.unk58.z *
-                ((len + gBulletKinds[o->kind].unk88) / len);
+                ((len + gBulletKinds[o->kind].accel) / len);
         }
     }
     return 0;
@@ -1252,7 +1252,7 @@ s32 bulletBoulderUpdate(Bullet *o) {
         }
         o->sfx.unk04 = cool;
     }
-    if (o->unk15C >= 21) {
+    if (o->age >= 21) {
         if (o->act.unkD8->unk188 != 0) {
             if (o->act.unkD8->unk189 == 0) {
                 if (o->act.unk64.y <= -8.0f) {
@@ -1296,7 +1296,7 @@ s32 bulletFireballUpdate(Bullet *o) {
             func_80178134(0xC6, &o->act.unk34, 0x64, 0x80);
         }
     }
-    if (o->unk15C >= 21) {
+    if (o->age >= 21) {
         if (o->act.unkD8->unk188 != 0) {
             if (o->act.unkD8->unk189 == 0) {
                 return 1;
@@ -1433,7 +1433,7 @@ s32 bulletSnowballUpdate(Bullet *o) {
         D_802902D8.unk9C = o->act.unk9C;
         D_802902D8.unk28 = (D_802902D8.unk28 | 0x4000) & ~0x10;
     }
-    if (o->unk15C >= 21) {
+    if (o->age >= 21) {
         if (o->act.unkD8->unk188 != 0) {
             if (o->act.unkD8->unk189 == 0) {
                 if (o->act.unk64.y <= -8.0f) {
@@ -1459,7 +1459,7 @@ s32 bulletSpiderbombUpdate(Bullet *b) {
         vecXZNormalize(&dir);
         D_801ED3E0.w = angleWrap(atan2Table(dir.x, dir.z) + 1.570796327);
         axisAngleToQuat(&b->act.unk9C, &D_801ED3E0);
-        if (-D_801F18CE < b->unk15C) {
+        if (-D_801F18CE < b->age) {
             func_80133998(&b->act, 0, 1, 0, 0.0f);
             func_801785E0(&b->sfx, 0x2B, 0x14, &b->act.unk34, 0xF0);
         }
@@ -1646,8 +1646,8 @@ s32 bulletBubble1Update(Bullet *b) {
     }
     b->act.unk58.y += bob;
     vec3RotateY(&b->act.unk58, &b->act.unk58, (f32)(randInt(21) - 10) / 100.0f);
-    b->act.unk58.x *= gBulletKinds[b->kind].unk88 + 1.0f;
-    b->act.unk58.z *= gBulletKinds[b->kind].unk88 + 1.0f;
+    b->act.unk58.x *= gBulletKinds[b->kind].accel + 1.0f;
+    b->act.unk58.z *= gBulletKinds[b->kind].accel + 1.0f;
     if (b->act.unkBC.x != D_801F1A7C) {
         s = b->act.unkD8->unk058[0].unk18 * D_801F1A7C / b->act.unkD8->unk058[0].unk1C;
         b->act.unkBC.x = b->act.unkBC.y = b->act.unkBC.z = s;
@@ -1683,7 +1683,7 @@ s32 bulletBubble2Update(Bullet *b) {
 
     b->act.unk26 = 100;
     if (D_8028FBD8.unk55C & 1) {
-        b->unk164 = NULL;
+        b->target = NULL;
         bob = sineWave(12.0f, 0.0f, gModeFrames) / 10.0f;
         if (bob > 0.0f) {
             bob = bob * 2.5;
@@ -1693,10 +1693,10 @@ s32 bulletBubble2Update(Bullet *b) {
             b->act.unk58.x = 0.1f;
         }
         vec3RotateY(&b->act.unk58, &b->act.unk58, (f32)(randInt(21) - 10) / 100.0f);
-        b->act.unk58.x *= gBulletKinds[b->kind].unk88 + 1.0f;
-        b->act.unk58.z *= gBulletKinds[b->kind].unk88 + 1.0f;
+        b->act.unk58.x *= gBulletKinds[b->kind].accel + 1.0f;
+        b->act.unk58.z *= gBulletKinds[b->kind].accel + 1.0f;
     } else {
-        b->unk164 = &D_802902D8;
+        b->target = &D_802902D8;
     }
     if (b->act.unk34.y > 320.0f) {
         return 1;
@@ -1712,14 +1712,14 @@ s32 bulletBubble2Update(Bullet *b) {
     if (b->act.unk30 > D_802902D8.unk30 && !(D_8028FBD8.unk55C & 1)) {
         dist = vec3Dist(&b->act.unk34, &D_802902D8.unk34);
         if (dist < b->act.unk30 - D_802902D8.unk30 / 2.0f) {
-            b->unk164 = NULL;
+            b->target = NULL;
             if (b->act.unkD8->unk18A != 0) {
                 b->act.unk58.y = b->act.unk34.y - b->act.unk40.y;
             }
             D_8028FBD8.unk504 = 2;
             D_8028FBD8.unk55C |= 1;
-            if (b->unk160 & 2) {
-                b->unk160 &= ~2;
+            if (b->homing & 2) {
+                b->homing &= ~2;
                 b->act.unk58.y = 0.0f;
             }
             vecXZCombine(&b->act.unk58, &b->act.unk58, 0.9f, &D_802902D8.unk58, 0.1f);
@@ -1885,8 +1885,8 @@ void bulletUpdateAll(void) {
         if (b->sfx.unk04 != 0) {
             func_80178760(&b->sfx);
         }
-        if (gBulletKinds[b->kind].unkBC != NULL) {
-            if (gBulletKinds[b->kind].unkBC(b) != 0) {
+        if (gBulletKinds[b->kind].onUpdate != NULL) {
+            if (gBulletKinds[b->kind].onUpdate(b) != 0) {
                 b->act.unk24 = 1;
             }
         }
@@ -1901,19 +1901,19 @@ void bulletUpdateAll(void) {
         if (b->act.unk24 > 0) {
             b->act.unk24--;
             if (b->act.unk24 <= 0) {
-                if (gBulletKinds[b->kind].unkB8 != NULL) {
-                    gBulletKinds[b->kind].unkB8(&b->act);
+                if (gBulletKinds[b->kind].onEnd != NULL) {
+                    gBulletKinds[b->kind].onEnd(&b->act);
                 }
-                if (gBulletKinds[b->kind].unk91 != 0x18) {
-                    func_801B66D4(gBulletKinds[b->kind].unk91, &b->act.unk34, &D_801ED3C4, 0, 0);
+                if (gBulletKinds[b->kind].endPtcl != 0x18) {
+                    func_801B66D4(gBulletKinds[b->kind].endPtcl, &b->act.unk34, &D_801ED3C4, 0, 0);
                 }
                 bulletFree(b);
                 continue;
             }
         }
         if (b->act.unkC8 == NULL && b->sub[0].unk08 == NULL) {
-            if (gBulletKinds[b->kind].unkB8 != NULL) {
-                gBulletKinds[b->kind].unkB8(&b->act);
+            if (gBulletKinds[b->kind].onEnd != NULL) {
+                gBulletKinds[b->kind].onEnd(&b->act);
             }
             bulletFree(b);
             continue;
@@ -1929,7 +1929,7 @@ void bulletUpdateAll(void) {
             if (b->act.unk28 & 0x20000) {
                 if (vec3DistSq(&D_802902D8.unk34, &b->act.unk34) <=
                     (D_802902D8.unk30 + b->act.unk30) * (D_802902D8.unk30 + b->act.unk30)) {
-                    if (b->unk160 & 0x10) {
+                    if (b->homing & 0x10) {
                         D_8028FBD8.unk560 = 40;
                     }
                     func_801743A8(0, 1);
@@ -1956,13 +1956,13 @@ void bulletUpdateAll(void) {
             bulletFree(b);
             continue;
         }
-        b->unk15C++;
-        if (gBulletKinds[b->kind].unk90 != 0x18) {
-            o = func_801B66D4(gBulletKinds[b->kind].unk90, &b->act.unk40, &D_801ED3C4, 0, 0);
+        b->age++;
+        if (gBulletKinds[b->kind].trailPtcl != 0x18) {
+            o = func_801B66D4(gBulletKinds[b->kind].trailPtcl, &b->act.unk40, &D_801ED3C4, 0, 0);
             if (o != NULL) {
-                o->unkE8.unk1D = D_801F19C0[b->unk162 + 1].r2;
-                o->unkE8.unk1E = D_801F19C0[b->unk162 + 1].g2;
-                o->unkE8.unk1F = D_801F19C0[b->unk162 + 1].b2;
+                o->unkE8.unk1D = D_801F19C0[b->effect + 1].r2;
+                o->unkE8.unk1E = D_801F19C0[b->effect + 1].g2;
+                o->unkE8.unk1F = D_801F19C0[b->effect + 1].b2;
                 if (b->kind == 0x1A) {
                     o->unkE8.unk18 = o->unkE8.unk18 * 5;
                     o->unkE8.unk1A = o->unkE8.unk1A * 5;
@@ -1971,7 +1971,7 @@ void bulletUpdateAll(void) {
                 }
             }
         }
-        if (b->unk160 & 8) {
+        if (b->homing & 8) {
             bulletFindTarget(b, &b->act.unk34);
         }
         if (b->kind == 2) {
@@ -1981,41 +1981,41 @@ void bulletUpdateAll(void) {
             vec3RotateY(&d, &d, randInt(7));
             func_801AE2E8(10, &b->act.unk40, &d, b->unk163);
         }
-        if (b->unk164 == NULL) {
+        if (b->target == NULL) {
             continue;
         }
         if (b->kind == 0x1D) {
-            d.x = ((Vec3f *)b->unk164)->x - b->act.unk34.x;
-            d.y = ((Vec3f *)b->unk164)->y - b->act.unk34.y;
-            d.z = ((Vec3f *)b->unk164)->z - b->act.unk34.z;
+            d.x = ((Vec3f *)b->target)->x - b->act.unk34.x;
+            d.y = ((Vec3f *)b->target)->y - b->act.unk34.y;
+            d.z = ((Vec3f *)b->target)->z - b->act.unk34.z;
         } else {
-            d.x = b->unk164->unk34.x - b->act.unk34.x;
-            d.y = b->unk164->unk34.y - b->act.unk34.y;
-            d.z = b->unk164->unk34.z - b->act.unk34.z;
+            d.x = b->target->unk34.x - b->act.unk34.x;
+            d.y = b->target->unk34.y - b->act.unk34.y;
+            d.z = b->target->unk34.z - b->act.unk34.z;
         }
         if (b->kind == 0x1A) {
             d.y += 150.0f;
         } else if (b->kind == 0x1B) {
             d.y += 150.0f;
         }
-        if (!(b->act.unk28 & 8) && b->unk15C > gBulletKinds[b->kind].unk9E &&
+        if (!(b->act.unk28 & 8) && b->age > gBulletKinds[b->kind].minHitAge &&
             d.x * d.x + d.y * d.y + d.z * d.z <=
-                (b->unk164->unk30 + b->act.unk30) * (b->unk164->unk30 + b->act.unk30)) {
-            bulletHit(b, b->unk164);
+                (b->target->unk30 + b->act.unk30) * (b->target->unk30 + b->act.unk30)) {
+            bulletHit(b, b->target);
             continue;
         }
-        if (b->unk15C < -gBulletKinds[b->kind].unk9E) {
+        if (b->age < -gBulletKinds[b->kind].minHitAge) {
             continue;
         }
-        if (gBulletKinds[b->kind].unkB4 & 0x20) {
+        if (gBulletKinds[b->kind].fireFlags & 0x20) {
             vec3Normalize(&d);
-            vec3AccScaled(&b->act.unk58, &d, gBulletKinds[b->kind].unk88);
+            vec3AccScaled(&b->act.unk58, &d, gBulletKinds[b->kind].accel);
             continue;
         }
-        if (gBulletKinds[b->kind].unkB4 & 0x10) {
-            turn = gBulletKinds[b->kind].unk8C * b->unk15C;
+        if (gBulletKinds[b->kind].fireFlags & 0x10) {
+            turn = gBulletKinds[b->kind].turnRate * b->age;
         } else {
-            turn = gBulletKinds[b->kind].unk8C;
+            turn = gBulletKinds[b->kind].turnRate;
         }
         t = b->act.unk58.x * b->act.unk58.x + b->act.unk58.z * b->act.unk58.z;
         speed = sqrtf(t);
@@ -2035,18 +2035,18 @@ void bulletUpdateAll(void) {
         }
         b->act.unk58.x = sinf(cur);
         b->act.unk58.z = cosf(cur);
-        stop = (gBulletKinds[b->kind].unk88 + ABS(b->act.unk58.y)) * b->act.unk58.y;
-        t = gBulletKinds[b->kind].unk88;
+        stop = (gBulletKinds[b->kind].accel + ABS(b->act.unk58.y)) * b->act.unk58.y;
+        t = gBulletKinds[b->kind].accel;
         stop = stop / (t * 2.0f);
         if (stop < d.y) {
             turn = t;
         } else {
             turn = -t;
         }
-        if (b->unk15C >= 0) {
+        if (b->age >= 0) {
             b->act.unk58.y += turn;
-            b->act.unk58.x *= speed + gBulletKinds[b->kind].unk88;
-            b->act.unk58.z *= speed + gBulletKinds[b->kind].unk88;
+            b->act.unk58.x *= speed + gBulletKinds[b->kind].accel;
+            b->act.unk58.z *= speed + gBulletKinds[b->kind].accel;
         }
     }
 }
@@ -2071,7 +2071,7 @@ void bulletHit(Bullet *b, Actor *t) {
                 if (D_801FA750 != 0) {
                     func_80178134(0x58, &b->act.unk34, 70, 250);
                     vec3Negate(&b->act.unk58);
-                    b->unk164 = NULL;
+                    b->target = NULL;
                     p = jalloc(0x90, 1, "Footprint");
                     func_801A6844(p, &b->act.unk34, NULL, 5.0f, 8.0f, D_80297910, 5, 0x800);
                     p->unk2F = 150;
@@ -2103,30 +2103,30 @@ void bulletHit(Bullet *b, Actor *t) {
             func_801AEC14();
         }
     }
-    if (gBulletKinds[b->kind].unkB8 != NULL) {
-        gBulletKinds[b->kind].unkB8(&b->act);
+    if (gBulletKinds[b->kind].onEnd != NULL) {
+        gBulletKinds[b->kind].onEnd(&b->act);
     }
-    switch (b->unk162) {
+    switch (b->effect) {
     case 1:
         if (t->unkD4 != NULL && t->unkD4->unk02 != -1) {
             nmeAddEffectTime(t, 1, 50);
         } else if (t == &D_802902D8) {
-            gloverAddEffectTime(b->unk162);
+            gloverAddEffectTime(b->effect);
         }
         break;
     case 0:
     case 2:
         if (t->unkD4 != NULL && t->unkD4->unk02 != -1) {
-            nmeAddEffectTime(t, b->unk162, gEffectTime);
+            nmeAddEffectTime(t, b->effect, gEffectTime);
         } else if (t == &D_802902D8) {
-            gloverAddEffectTime(b->unk162);
+            gloverAddEffectTime(b->effect);
         }
         break;
     case 15:
         break;
     default:
         if (t != &D_8029F978 || D_801EFCFC == 0) {
-            func_8018C700(b->unk162, b->unk15E);
+            func_8018C700(b->effect, b->unk15E);
         }
         break;
     }
@@ -2146,33 +2146,33 @@ void bulletFindTarget(Bullet *b, Vec3f *pos) {
     GaribGp *g;
     Garib *p;
 
-    if (b->unk160 & 1) {
-        b->unk164 = &D_8029F978;
-    } else if (b->unk160 & 2) {
-        if (b->kind != 0x1A || b->unk15C == 0) {
-            b->unk164 = &D_802902D8;
+    if (b->homing & 1) {
+        b->target = &D_8029F978;
+    } else if (b->homing & 2) {
+        if (b->kind != 0x1A || b->age == 0) {
+            b->target = &D_802902D8;
         }
-    } else if (b->unk160 & 4) {
+    } else if (b->homing & 4) {
         best = 1000000000.0f;
-        b->unk164 = NULL;
+        b->target = NULL;
         for (i = 0; i < gNmeCount; i++) {
             if ((gNmes[i].actor.unk20 < 0x2C && b->kind != 0x1D) ||
                 (b->kind == 0x1D && gNmes[i].actor.unk30 <= D_801EEC14[0])) {
                 if (gNmes[i].actor.unk22 != 0 && gNmes[i].actor.unk22 != 2 &&
-                    gNmes[i].ai.unk1D0[0] == 0 && gNmes[i].ai.unk1D0[2] == 0) {
+                    gNmes[i].ai.effectTime[0] == 0 && gNmes[i].ai.effectTime[2] == 0) {
                     d = vec3DistSq(&gNmes[i].actor.unk34, &D_802902D8.unk34);
                     if (d < best) {
                         best = d;
-                        b->unk164 = &gNmes[i].actor;
+                        b->target = &gNmes[i].actor;
                     }
                 }
             }
         }
         if (b->kind == 0x1D) {
             if ((D_801F19B0 * D_801F1998) * (D_801F19B0 * D_801F1998) < best) {
-                b->unk164 = NULL;
+                b->target = NULL;
             } else {
-                b->unk164 = (Actor *)&b->unk164->unk34;
+                b->target = (Actor *)&b->target->unk34;
             }
             for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
                 for (p = g->list.sentinel.next; p != &g->list.sentinel; p = p->next) {
@@ -2180,13 +2180,13 @@ void bulletFindTarget(Bullet *b, Vec3f *pos) {
                         d = vec3DistSq(&p->unk18.unk0C, &D_802902D8.unk34);
                         if (d < best) {
                             best = d;
-                            b->unk164 = (Actor *)&p->unk18.unk0C;
+                            b->target = (Actor *)&p->unk18.unk0C;
                         }
                     }
                 }
             }
             if ((D_801F19B0 * D_801F1998) * (D_801F19B0 * D_801F1998) < best) {
-                b->unk164 = NULL;
+                b->target = NULL;
             }
         }
     }
@@ -2202,7 +2202,7 @@ void bulletFindTarget(Bullet *b, Vec3f *pos) {
  * until then its own tally is pinned at 50.
  *
  * 0x8029999C, which the ROM forms once and keeps in $a1, is
- * &gNmes[0].ai.unk1D0; the loop's 0x802999B0 is &gNmes[0].unk2C8,
+ * &gNmes[0].ai.effectTime; the loop's 0x802999B0 is &gNmes[0].sfx,
  * which cse derives from it (`addiu $s3,$a1,0x14`).  The loop is
  * nmeEffectEnd's, member for member.
  *
@@ -2224,28 +2224,28 @@ void nmeAddEffectTime(Actor *t, s16 idx, s16 delta) {
     s32 i;
 
     if (t->unk20 != 0x1F) {
-        gNmes[t->unkD4->unk02].ai.unk1D0[idx] += delta;
+        gNmes[t->unkD4->unk02].ai.effectTime[idx] += delta;
         switch (idx) {
         case 2:
             if (gGameState[0].level == 0x17) {
                 if (t->unk20 == 0x28) {
                     t->unkD8->unk058[7].unk1C = t->unkD0->unk48;
-                    gNmes[t->unkD4->unk02].ai.unk1D0[idx] = 0;
-                } else if (gNmes[1].ai.unk1D0[2] == 0 && gNmes[2].ai.unk1D0[2] == 0) {
+                    gNmes[t->unkD4->unk02].ai.effectTime[idx] = 0;
+                } else if (gNmes[1].ai.effectTime[2] == 0 && gNmes[2].ai.effectTime[2] == 0) {
                     gNmes[0].actor.unkD8->unk058[7].unk1C = gNmes[0].actor.unkD0->unk48;
-                    gNmes[0].ai.unk1D0[2] = 0;
+                    gNmes[0].ai.effectTime[2] = 0;
                 } else {
-                    gNmes[t->unkD4->unk02].ai.unk1D0[idx] = 50;
+                    gNmes[t->unkD4->unk02].ai.effectTime[idx] = 50;
                 }
             } else if (t->unk20 == 0x21 || t->unk20 == 0x26) {
                 t->unkD8->unk058[0].unk1C = t->unkD0->unk48;
-                gNmes[t->unkD4->unk02].ai.unk1D0[idx] = 0;
+                gNmes[t->unkD4->unk02].ai.effectTime[idx] = 0;
             }
             break;
         case 0:
             for (i = 0; i < 2; i++) {
-                if (gNmes[t->unkD4->unk02].unk2C8[i].handle != 0) {
-                    func_80178704(&gNmes[t->unkD4->unk02].unk2C8[i]);
+                if (gNmes[t->unkD4->unk02].sfx[i].handle != 0) {
+                    func_80178704(&gNmes[t->unkD4->unk02].sfx[i]);
                 }
             }
             break;
@@ -2307,7 +2307,7 @@ void gloverAddEffectTime(s16 arg0) {
  * field its own lui/addu/load off a shared index register, which is what five
  * references to five DIFFERENT members produce (five pseudos with one use
  * each, so combine folds every %lo back into its own instruction).  A single
- * `SfxSlot *s = &...unk2C8[i]` is one pseudo with five uses, no fold, one base
+ * `SfxSlot *s = &...sfx[i]` is one pseudo with five uses, no fold, one base
  * register -- nine words shorter than the ROM. */
 void nmeEffectEnd(Nme *o, s16 arg1) {
     s32 i;
@@ -2316,12 +2316,12 @@ void nmeEffectEnd(Nme *o, s16 arg1) {
     case 0:
         if (gNmes[o->actor.unkD4->unk02].actor.unk20 != 0x20) {
             for (i = 0; i < 2; i++) {
-                if (gNmes[o->actor.unkD4->unk02].unk2C8[i].vol != 0) {
-                    func_801785E0(&gNmes[o->actor.unkD4->unk02].unk2C8[i],
-                                  gNmes[o->actor.unkD4->unk02].unk2C8[i].unk12,
-                                  gNmes[o->actor.unkD4->unk02].unk2C8[i].vol,
-                                  gNmes[o->actor.unkD4->unk02].unk2C8[i].unk14,
-                                  gNmes[o->actor.unkD4->unk02].unk2C8[i].unk10);
+                if (gNmes[o->actor.unkD4->unk02].sfx[i].vol != 0) {
+                    func_801785E0(&gNmes[o->actor.unkD4->unk02].sfx[i],
+                                  gNmes[o->actor.unkD4->unk02].sfx[i].unk12,
+                                  gNmes[o->actor.unkD4->unk02].sfx[i].vol,
+                                  gNmes[o->actor.unkD4->unk02].sfx[i].unk14,
+                                  gNmes[o->actor.unkD4->unk02].sfx[i].unk10);
                 }
             }
         }
@@ -2353,7 +2353,7 @@ void bulletFreeHoming(void) {
 
     for (n = gBullets.sentinel.prev; n != &gBullets.sentinel; n = next) {
         next = n->prev;
-        if (n->unk164 == &D_802902D8 || n->unk164 == &D_8029F978 ||
+        if (n->target == &D_802902D8 || n->target == &D_8029F978 ||
             gGameState[0].level == 0x1C) {
             bulletFree(n);
         }

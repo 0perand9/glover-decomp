@@ -783,7 +783,7 @@ void func_801B922C(NodeN *n) {
             bulletLink(b);
             n->unk64 = b->act.unk34;
             b->unk163 = 0xF;
-            b->unk162 = 0xF;
+            b->effect = 0xF;
         }
     } else if (n->sfx.handle != 0 && gGameState[0].level != 0xF) {
         n->sfx.unk04 -= 5;

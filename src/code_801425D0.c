@@ -525,8 +525,8 @@ void func_80142A10(void) {
 
     for (i = 0; i < 30; i++) {
         if (gBulletKinds[i].count == 0) {
-            handle = crcString(gBulletKinds[i].unk00);
-            func_80151FD0(&gBulletKinds[i].unk10, handle, gBulletKinds[i].unk00, 0);
+            handle = crcString(gBulletKinds[i].modelName);
+            func_80151FD0(&gBulletKinds[i].model, handle, gBulletKinds[i].modelName, 0);
         }
     }
 }

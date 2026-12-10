@@ -874,11 +874,11 @@ void freeLevel2(s32 arg0) {
             jfree(&gNmes[i].ai.conditional[j]);
             jfree(&gNmes[i].ai.attack[j]);
         }
-        if (gNmes[i].unk2C8[0].handle != 0) {
-            func_80178704(&gNmes[i].unk2C8[0]);
+        if (gNmes[i].sfx[0].handle != 0) {
+            func_80178704(&gNmes[i].sfx[0]);
         }
-        if (gNmes[i].unk2C8[1].handle != 0) {
-            func_80178704(&gNmes[i].unk2C8[1]);
+        if (gNmes[i].sfx[1].handle != 0) {
+            func_80178704(&gNmes[i].sfx[1]);
         }
         nmeFreeModel(&gNmes[i].actor, gNmes[i].actor.unk20);
         func_801627AC(&gNmes[i].actor);
@@ -5351,7 +5351,7 @@ void func_80129AFC(void) {
     }
     if (nmeAnimPassed(831.0f, a) != 0 || nmeAnimPassed(841.0f, a) != 0 || nmeAnimPassed(851.0f, a) != 0) {
         D_801F8480[D_801F848C] = bulletNew(0);
-        D_801F8480[D_801F848C]->unk162 = -1;
+        D_801F8480[D_801F848C]->effect = -1;
         D_801F8480[D_801F848C]->unk163 = -1;
         D_801F8480[D_801F848C]->act.unk34 = D_801E76B0[0].unk00;
         VSUB(&D_801F8480[D_801F848C]->act.unk58, &D_801E76B0[0].unk00, &D_801E76B0[1].unk00);
@@ -5483,7 +5483,7 @@ void func_8012A850(void) {
     }
     for (i = 0; i < gNmeCount; i++) {
         for (j = 0; j < 2; j++) {
-            RESCALE_SFX(gNmes[i].unk2C8[j]);
+            RESCALE_SFX(gNmes[i].sfx[j]);
         }
     }
     for (n = D_802AAF60.sentinel.prev; n != &D_802AAF60.sentinel; n = n->prev) {

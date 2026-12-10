@@ -165,3 +165,55 @@ func	func_801ABD38	bulletBombUpdate	-	gBulletKinds[15] ("bomb.ndo") +0xBC
 func	func_801AC398	bulletBubble1Update	-	gBulletKinds[12] ("bubble1.ndo") +0xBC
 func	func_801AC518	bulletBubble2Update	-	gBulletKinds[11] ("bubble2.ndo") +0xBC
 func	func_801ACBD0	bulletStingUpdate	-	gBulletKinds[10] ("sting.ndo") +0xBC
+#
+# --- batch 2: members ---
+member	unk2C8	sfx	Nme	the enemy's two sound slots: func_801785E0 starts a sound in them, func_80178704 stops it, nmeUpdateAll steps both (func_80178760) every frame
+member	unk00	aiFlags	NmeType	what nmeLoadType loads into ai.flags (keeping flag 0x80)
+member	unk08	points	NmeType	nmeKill hands it to func_8018E260, which the garib code calls with mult * 10/20/50/500 (code_8018B310): the score for killing the type (1000 for bovva, 5000 for robot)
+member	unk00	op	Instr	the opcode: nmeExecInstruction's switch, NMEInitInstruction's operand layout by it
+member	unk02	duration	Instr	nmeSetStep copies it into ai.stepLeft, which nmeExecInstruction counts down and ends the step at zero (negative: when the animation ends)
+member	unk28	flags	Instr	tested bit by bit everywhere (0x40 Glover, 0x80 the ball, 0x100 the nearer, 0x4000 no animation, 0x8000 re-test the condition, ...)
+member	unk2C	cond	Instr	the condition: the switch in nmeConditionsMet
+member	unk30	condMin	Instr	the lower bound of the distance conditions (condMin <= d < condMax); conditions 9 and 22 use it alone as a period and a per-mille chance
+member	unk3C	condMax	Instr	the upper bound of the distance conditions in nmeConditionsMet
+member	unk48	inConditional	NmeAi	set to 1 by nmeCheckConditionals when it switches to the conditional program; when that program's step ends nmeExecInstruction goes back to the normal program at returnStep and clears it
+member	unk164	cooldown	NmeAi	counted towards 0 by nmeExecInstruction every frame; while positive nmeConditionsMet refuses opcode 15 (start attack), while negative nmeRunAi skips the conditionals; nmeEndAttack and opcode 14 load it from the operand, nmeReleaseBall sets at least 60
+member	unk16C	program	NmeAi	the running program: points at normal, conditional or attack (nmePlace, nmeCheckConditionals, nmeStartAttack); nmeSetStep copies program[i] into instr
+member	unk170	step	NmeAi	the index in program of the current instruction (nmeSetStep stores it)
+member	unk171	returnStep	NmeAi	the step of the normal program to resume after an attack or a conditional (nmeStartAttack, nmeCheckConditionals save it; nmeEndAttack and nmeExecInstruction restore it)
+member	unk173	loopCount	NmeAi	opcode 21 loads it from the operand, opcode 20 jumps back while counting it down
+member	unk174	attackTime	NmeAi	nmeStartAttack makes it non-zero, nmeExecInstruction counts it up while non-zero, nmeEndAttack clears it: frames into the attack program, 0 when not attacking
+member	unk178	stepTime	NmeAi	frames into the current step: nmeSetStep clears it, nmeExecInstruction increments it; the opcodes act on its first frame (== 0)
+member	unk17C	target	NmeAi	the point the movement opcodes steer to (nmeWander's random point, nmeCharge's and nmeOrbit's aim); nmePlace sets it to the start position
+member	unk194	pause	NmeAi	nmeRunAi counts it down instead of running the program (negative: until the animation ends); nmeCheckBlocked sets 30
+member	unk196	stepLeft	NmeAi	loaded from instr.duration by nmeSetStep; nmeExecInstruction counts it down and ends the step at zero
+member	unk198	flags	NmeAi	the enemy's state bits: loaded from gNmeTypes[type].aiFlags, tested everywhere (0x10 in frog form, 0x200 can be hit by the ball, ...)
+member	unk19E	bobPeriod	NmeAi	nmeExecInstruction adds sineWave(bobPeriod, 0, gModeFrames) * bobAmp to the vertical velocity when it is non-zero; nmeLoadType sets it per type
+member	unk1A0	bobAmp	NmeAi	the amplitude of the same bobbing
+member	unk1A4	shotMode	NmeAi	bulletFire: 2 fires all of the kind's shots at once, otherwise one, and with 1 the next one each time (shotIndex)
+member	unk1A5	shotIndex	NmeAi	the shot bulletFire fires next, stepped modulo the kind's shot count when shotMode is 1
+member	unk1AC	bounds	NmeAi	a Box: nmeFollowPlayer and condition 9 require the target inside it, condition 19 holds when the enemy is outside it; code_80182090 reads it from the level
+member	unk1CC	heading	NmeAi	nmePlace's heading argument (-1.0f for none), stored so code_80179810 can place the enemy again with it
+member	unk1D0	effectTime	NmeAi	three countdowns indexed by a bullet's effect (nmeAddEffectTime adds gEffectTime): nmeUpdate counts them down and calls nmeEffectEnd at zero; [0] skips the AI and shows nmeSpinParticles, [1] runs nmeShrinkRibbons, [2] nmeUpdateFrogged
+member	unk1D8	home	NmeAi	the position nmePlace puts the enemy at; code_80179810 places it there again
+member	unk15C	age	Bullet	bulletNew clears it, bulletUpdateAll increments it every frame; compared with the kind's minHitAge and with 21 in the update routines
+member	unk160	homing	Bullet	copied from the kind (BulletKind.homing); bulletFindTarget picks the target by its bits (1 the ball, 2 Glover, 4 the nearest enemy), 8 re-picks every frame
+member	unk162	effect	Bullet	bulletHit's switch: 0..2 go to the struck enemy's effectTime[effect] or Glover's (gloverAddEffectTime), 15 is none; bulletFire takes Glover's from D_80290188[23]
+member	unk164	target	Bullet	bulletFindTarget sets it; bulletUpdateAll steers to it and calls bulletHit on reaching it
+member	unk00	modelName	BulletKind	the model's file name ("sting.ndo", "bomb.ndo", ...; "" for sprite kinds); code_801425D0's func_80142A10 loads it into model
+member	unk10	model	BulletKind	the loaded model (func_80142A10); bulletSetup gives it to a model kind's actor
+member	unk18	spr	BulletKind	the two sprites of a sprite kind (bulletSetup starts sub[i] from spr[i].desc with its colour)
+member	unk28	vel	BulletKind	per shot: the starting velocity, turned by the source's heading or rotation (bulletFire, fireFlags 2/1)
+member	unk58	offset	BulletKind	per shot: where it starts relative to the source, turned by its rotation (bulletFire)
+member	unk88	accel	BulletKind	what homing adds to a bullet's speed each frame (bulletUpdateAll, bulletMissileUpdate)
+member	unk8C	turnRate	BulletKind	the most bulletUpdateAll turns a homing bullet per frame (times its age with fireFlags 0x10)
+member	unk90	trailPtcl	BulletKind	the particle kind bulletUpdateAll spawns behind the bullet every frame (0x18: none)
+member	unk91	endPtcl	BulletKind	the particle kind bulletUpdateAll spawns where the bullet's life runs out (0x18: none)
+member	unk92	shots	BulletKind	how many of vel/offset count: bulletFire fires that many (shotMode 2) or cycles through them
+member	unk9C	life	BulletKind	bulletNew copies it into the actor's unk24, which bulletUpdateAll counts down and ends the bullet at
+member	unk9E	minHitAge	BulletKind	bulletUpdateAll lets a bullet hit its target only once its age is past it
+member	unkA0	homing	BulletKind	copied into Bullet.homing by bulletNew
+member	unkB0	radius	BulletKind	bulletNew sets the actor's radius (unk30) and its hit sphere's from it
+member	unkB4	fireFlags	BulletKind	bulletFire's bits: 2 turn vel by the heading, 1 by the rotation, 4 jitter, 8 add the source's velocity, 0x40 start at a hit sphere; bulletUpdateAll's 0x10 and 0x20 homing modes
+member	unkB8	onEnd	BulletKind	bulletUpdateAll and bulletHit call it when the bullet ends (life out, no model, a hit)
+member	unkBC	onUpdate	BulletKind	bulletUpdateAll calls it every frame; non-zero ends the bullet

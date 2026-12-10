@@ -347,7 +347,7 @@ void nmeUpdateSwish(Nme *o) {
         o->actor.unk28 &= ~0x01000000;
     }
 
-    if (D_8029F468.unk1E != 2 && o->ai.unk174 == 0 && func_8015C4C8() == 0 &&
+    if (D_8029F468.unk1E != 2 && o->ai.attackTime == 0 && func_8015C4C8() == 0 &&
         func_80160E00(&D_802902D8, &o->actor, 1.2f) != 0 &&
         func_80160E00(&o->actor, &D_802902D8, 1.2f) == 0 &&
         D_802902D8.unkD4->unk04 != 0x1C && D_802902D8.unkD4->unk04 != 9 &&
@@ -361,8 +361,8 @@ void nmeUpdateSwish(Nme *o) {
         D_8028FBD8.unk4F0 = &o->actor;
         D_8028FBD8.unk500 = 2;
         func_80133998(&o->actor, 0xF, 1, 0, o->actor.unkDC->unk48[15].unk04 * D_801EF444);
-        o->ai.unk194 = 0x7530;
-        o->ai.unk164 = 0x7530;
+        o->ai.pause = 0x7530;
+        o->ai.cooldown = 0x7530;
         D_802902D8.unk28 &= ~1;
         func_80167604(0x28);
         D_8028F9C8.unk100 = &o->actor.unk34;
@@ -402,13 +402,13 @@ __inline void nmeSetSpinY(Nme *o, f32 v) {
 void nmeUpdateCrumpet(Nme *o) {
     Vec3f sp18;
 
-    if (o->ai.unk178 == 1) {
-        if (o->ai.instr.unk00 == 0) {
+    if (o->ai.stepTime == 1) {
+        if (o->ai.instr.op == 0) {
             func_80133998(&o->actor, 0xD, 0, 0, 0.0f);
             func_80133998(&o->actor, 0xF, 1, 1, 0.0f);
-        } else if (o->ai.instr.unk00 == 2) {
+        } else if (o->ai.instr.op == 2) {
             func_80133998(&o->actor, 5, 1, 0, 0.0f);
-        } else if (o->ai.instr.unk00 == 4) {
+        } else if (o->ai.instr.op == 4) {
             if (randInt(10) < 5) {
                 func_80178134(0x25, &o->actor.unk34, 0x64, 0x80);
             }
@@ -421,12 +421,12 @@ void nmeUpdateCrumpet(Nme *o) {
         }
     }
 
-    if (o->ai.unk174 == 2) {
+    if (o->ai.attackTime == 2) {
         func_80178134(0x25, &o->actor.unk34, 0x64, 0x80);
     }
 
     if (o->actor.unkDC->unk02 == 0xC) {
-        if (o->ai.unk178 == 1) {
+        if (o->ai.stepTime == 1) {
             if (vec3DistSq(&o->actor.unk34, &D_802902D8.unk34) < vec3DistSq(&o->actor.unk34, &D_8029F978.unk34)) {
                 o->ai.unk188 = 1;
             } else {
@@ -445,16 +445,16 @@ void nmeUpdateCrumpet(Nme *o) {
         o->actor.unk84.y = angleWrap(atan2Table(sp18.x, sp18.z) + 3.141592654);
         o->actor.unk84.x = angleWrap(atan2Table(sp18.y, sqrtf(sp18.x * sp18.x + sp18.z * sp18.z)) - 0.4);
         if (o->actor.unkDC->unk48[12].unk00 + 0x23 < o->actor.unkDC->unk4C) {
-            if (o->unk2C8[1].handle == 0) {
-                func_801785E0(&o->unk2C8[1], 0x24, 0x50, &o->actor.unk34, 0x80);
+            if (o->sfx[1].handle == 0) {
+                func_801785E0(&o->sfx[1], 0x24, 0x50, &o->actor.unk34, 0x80);
             }
             bulletFire(&o->actor, 6, 0);
         }
     } else {
-        if (o->unk2C8[1].handle != 0) {
-            o->unk2C8[1].unk04 -= 5;
-            if (o->unk2C8[1].unk04 <= 0) {
-                func_80178704(&o->unk2C8[1]);
+        if (o->sfx[1].handle != 0) {
+            o->sfx[1].unk04 -= 5;
+            if (o->sfx[1].unk04 <= 0) {
+                func_80178704(&o->sfx[1]);
             }
         }
         o->actor.unk84.x = 0.0f;
@@ -479,14 +479,14 @@ void nmeUpdateCannon(Nme *o) {
     f32 speed;
 
     speed = sqrtf(o->actor.unk58.x * o->actor.unk58.x + o->actor.unk58.z * o->actor.unk58.z);
-    if (o->ai.unk198 & 8) {
+    if (o->ai.flags & 8) {
         func_80162B60(&o->actor);
-        o->ai.unk1D0[0] = 500;
+        o->ai.effectTime[0] = 500;
         o->actor.unkAC.w = 3.0f;
         o->actor.unk28 &= ~0x20;
     }
     if (o->actor.unk28 & 0x20) {
-        if (o->ai.instr.unk00 != 9) {
+        if (o->ai.instr.op != 9) {
             o->actor.unk28 &= ~0x08000000;
             if (speed < D_801F01B4) {
                 D_801ED3E0.w = atan2Table(D_802902D8.unk34.x - o->actor.unk34.x, D_802902D8.unk34.z - o->actor.unk34.z);
@@ -498,10 +498,10 @@ void nmeUpdateCannon(Nme *o) {
             }
         } else {
             o->actor.unk28 |= 0x08000000;
-            if (o->ai.unk178 > 0x14) {
+            if (o->ai.stepTime > 0x14) {
                 if (randInt(0x46) == 0) {
                     nmeSetSpinY(o, D_801F01B0);
-                    o->ai.unk1D0[0] = 0x32;
+                    o->ai.effectTime[0] = 0x32;
                     o->actor.unk58.y += 9.0f;
                 }
             }
@@ -511,7 +511,7 @@ void nmeUpdateCannon(Nme *o) {
             o->actor.unkAC.w = 0.0f;
             o->actor.unk28 |= 0x20;
         } else {
-            o->ai.unk194 = 2;
+            o->ai.pause = 2;
         }
     }
 }
@@ -552,17 +552,17 @@ void nmeUpdateMalcom(Nme *o) {
 }
 
 void nmeUpdateSamtex(Nme *o) {
-    if (o->ai.instr.unk00 == 0x17 && o->ai.unk178 == 1 && o->actor.unkDC->unk02 != 0xC) {
+    if (o->ai.instr.op == 0x17 && o->ai.stepTime == 1 && o->actor.unkDC->unk02 != 0xC) {
         func_80178134(0x68, &o->actor.unk34, 0x64, 0x80);
     }
-    if (o->ai.unk174 != 0) {
-        if (o->ai.unk174 == 2) {
-            func_801785E0(&o->unk2C8[0], 0x69, 0x64, &o->actor.unk34, 0x80);
+    if (o->ai.attackTime != 0) {
+        if (o->ai.attackTime == 2) {
+            func_801785E0(&o->sfx[0], 0x69, 0x64, &o->actor.unk34, 0x80);
         }
         o->actor.unkDC->unk0C = o->actor.unkDC->unk48[o->actor.unkDC->unk02].unk04 * 2.0f;
-        if (o->ai.unk174 >= 0x64 && o->actor.unkDC->unk02 != 0xC) {
+        if (o->ai.attackTime >= 0x64 && o->actor.unkDC->unk02 != 0xC) {
             func_80133998(&o->actor, 0xC, 0, 0, 0.0f);
-            o->ai.unk194 = 0x64;
+            o->ai.pause = 0x64;
         }
     }
     if (o->actor.unk22 != 2 && o->actor.unkDC->unk02 == 0xC && o->actor.unkDC->unk04 != 0) {
@@ -625,10 +625,10 @@ void nmeUpdateSucker(Nme *o) {
     if (D_8029F468.unk04 == o && o->actor.unkDC->unk02 != 10 && o->actor.unkDC->unk02 != 3) {
         func_80133998(&o->actor, 9, 1, 0, 0.0f);
         o->actor.unk28 |= 0x1000000;
-        if (o->ai.unk198 & 8) {
+        if (o->ai.flags & 8) {
             o->actor.unk84.y = o->actor.unk78.y;
             func_80133998(&o->actor, 10, 0, 0, 0.0f);
-            o->ai.unk194 = 0x1E;
+            o->ai.pause = 0x1E;
         }
     } else {
         o->actor.unk28 &= ~0x1000000;
@@ -641,7 +641,7 @@ void nmeUpdateSucker(Nme *o) {
             D_8029F978.unk28 |= 0x1000018;
             func_80133998(&o->actor, 0xB, 0, 0, 0.0f);
             func_80133998(&o->actor, 0xF, 1, 1, 0.0f);
-            o->ai.unk164 = 0x96;
+            o->ai.cooldown = 0x96;
             func_80178134(0x5D, &o->actor.unk34, 0xC8, 0x80);
         }
     }
@@ -656,8 +656,8 @@ void nmeUpdateSucker(Nme *o) {
     }
 
     if (o->actor.unkDC->unk02 == 0xC) {
-        if (o->unk2C8[0].handle == 0) {
-            func_801785E0(&o->unk2C8[0], 0x5B, 0x64, &o->actor.unk34, 0x80);
+        if (o->sfx[0].handle == 0) {
+            func_801785E0(&o->sfx[0], 0x5B, 0x64, &o->actor.unk34, 0x80);
         }
         VEC_SCALE_XZ(&D_8029F978.unk58, 0.5);
         sp18.x = D_8029F978.unk34.x - o->actor.unk34.x;
@@ -673,7 +673,7 @@ void nmeUpdateSucker(Nme *o) {
         if (d != 0.0f) {
             VSCALE(&sp18, 1.0f / d);
         }
-        t = (f32)o->ai.unk178 * 2.0 / 10.0 + 1.0;
+        t = (f32)o->ai.stepTime * 2.0 / 10.0 + 1.0;
         t = MIN(3.0f, t);
         func_801B10B8(&D_8029F978, &sp18, -t, 1.0f - t / 6.0f);
         if (o->actor.unkDC->unk48[12].unk00 + 10 <= o->actor.unkDC->unk4C) {
@@ -683,16 +683,16 @@ void nmeUpdateSucker(Nme *o) {
             }
             if (d <= 12.0f) {
                 vec3AccScaled(&D_8029F978.unk34, &sp18, -d);
-                nmeSetStep(o, o->ai.unk170 + 1, 1);
+                nmeSetStep(o, o->ai.step + 1, 1);
             } else {
                 vec3AccScaled(&D_8029F978.unk34, &sp18, -12.0f);
             }
         }
     } else {
-        if (o->unk2C8[0].handle != 0) {
-            o->unk2C8[0].unk04 -= 10;
-            if (o->unk2C8[0].unk04 <= 0) {
-                func_80178704(&o->unk2C8[0]);
+        if (o->sfx[0].handle != 0) {
+            o->sfx[0].unk04 -= 10;
+            if (o->sfx[0].unk04 <= 0) {
+                func_80178704(&o->sfx[0]);
             }
         }
     }
@@ -763,7 +763,7 @@ void nmeUpdateOpec(Nme *o) {
     if (o->actor.unk28 & 0x4000000) {
         if (D_8029F978.unk2C != &D_802902D8 || D_8028FBD8.unk23 != 0) {
             func_80133998(&o->actor, 4, 0, 0, 0.0f);
-            o->ai.unk194 = -1;
+            o->ai.pause = -1;
         }
     }
 
@@ -828,17 +828,17 @@ void nmeUpdateOpec(Nme *o) {
         dist = vecXZDist(&D_802902D8.unk34, &o->actor.unk34);
         /* Bitwise & => branchless AND, single branch (see header note). */
         if ((D_8028FBD8.unk1E == 0) & (dist < 100.0f)) {
-            if (o->ai.unk19E != 0) {
-                o->actor.unk58.y = o->actor.unk58.y - (sineWave((f32)o->ai.unk19E, 0.0f, gModeFrames) * o->ai.unk1A0) * 0.5;
+            if (o->ai.bobPeriod != 0) {
+                o->actor.unk58.y = o->actor.unk58.y - (sineWave((f32)o->ai.bobPeriod, 0.0f, gModeFrames) * o->ai.bobAmp) * 0.5;
             }
             sp18.y = D_802902D8.unk34.y + 15.0f;
-            if (o->ai.normal[0]->unk28 & 8) {
+            if (o->ai.normal[0]->flags & 8) {
                 sp18.x = D_802902D8.unk34.x;
-                sp18.z = o->ai.unk17C.z;
+                sp18.z = o->ai.target.z;
             } else {
                 /* .z before .x: matches the ROM store order in this arm. */
                 sp18.z = D_802902D8.unk34.z;
-                sp18.x = o->ai.unk17C.x;
+                sp18.x = o->ai.target.x;
             }
             nmeMoveTo(o, &sp18, 10.0f, 0x1006);
             sp18.x = D_802902D8.unk34.x - o->actor.unk34.x;
@@ -863,9 +863,9 @@ void nmeUpdateOpec(Nme *o) {
                 }
                 bulletFire(&o->actor, 3, 0);
             }
-            c->unk194 = 1;                               /* sh 0x194($s2), $s2 = &o->ai */
+            c->pause = 1;                               /* sh 0x194($s2), $s2 = &o->ai */
         } else {
-            o->actor.unk84.y = o->ai.unk1CC;
+            o->actor.unk84.y = o->ai.heading;
             if (o->actor.unkDC->unk02 == 11) {
                 func_80133998(&o->actor, 3, 0, 0, 0.0f);
                 func_80133998(&o->actor, 6, 1, 1, 0.0f);
@@ -952,14 +952,14 @@ void nmeUpdateRobes(Nme *o) {
         }
     }
 
-    if (o->ai.unk178 == 1 && o->ai.instr.unk00 == 4) {
+    if (o->ai.stepTime == 1 && o->ai.instr.op == 4) {
         if (randInt(10) < 5) {
             func_80178134(0x39, &o->actor.unk34, 0x64, 0x80);
         }
     }
 
     for (n = gBullets.sentinel.prev; n != &gBullets.sentinel; n = n->prev) {
-        if (n->unk164 == &o->actor) {
+        if (n->target == &o->actor) {
             d = vec3Dist(&n->act.unk34, &o->actor.unk34);
             if (d <= 250.0f) {
                 found = 1;
@@ -981,7 +981,7 @@ void nmeUpdateRobes(Nme *o) {
                             if (d <= 26.0f) {
                                 mode = 0;
                                 n->act.unk58.x = n->act.unk58.y = n->act.unk58.z = 0.0f;
-                                n->unk15C = -2;
+                                n->age = -2;
                             } else {
                                 o->actor.unkDC->unk0C = 0.0f;
                             }
@@ -990,16 +990,16 @@ void nmeUpdateRobes(Nme *o) {
                             mode = 1;
                         } else {
                             func_80160920(&n->act, 8.0f, 100.0f, &o->actor.unk9C, 1);
-                            n->unk164 = &D_802902D8;
+                            n->target = &D_802902D8;
                             n->act.unk24 = 100;
-                            n->unk15C = 0;
+                            n->age = 0;
                             n->act.unk2C = &o->actor;
-                            if (o->ai.unk174 != 0) {
+                            if (o->ai.attackTime != 0) {
                                 nmeEndAttack(o);
-                                o->ai.unk164 = 0x32;
+                                o->ai.cooldown = 0x32;
                             }
                             nmeSetStep(o, 1, 1);
-                            o->ai.unk178 = 2;
+                            o->ai.stepTime = 2;
                         }
                     }
                 }
@@ -1034,19 +1034,19 @@ void nmeUpdateRobes(Nme *o) {
         }
     }
 
-    if (o->ai.instr.unk00 == 4) {
-        if (o->ai.unk178 == 1) {
+    if (o->ai.instr.op == 4) {
+        if (o->ai.stepTime == 1) {
             func_80133998(&o->actor, 0xE, 0, 1, 0.0f);
             func_80133998(&o->actor, 5, 1, 1, 0.0f);
             o->actor.unkDC->unk08 = 0;
         }
-    } else if (o->ai.instr.unk00 == 3) {
-        if (o->actor.unkDC->unk02 != 15 && o->ai.unk178 == 1) {
+    } else if (o->ai.instr.op == 3) {
+        if (o->actor.unkDC->unk02 != 15 && o->ai.stepTime == 1) {
             func_80133998(&o->actor, 0xD, 0, 1, 0.0f);
             func_80133998(&o->actor, 0xF, 1, 1, 0.0f);
             o->actor.unkDC->unk08 = 0;
         }
-    } else if (o->ai.instr.unk00 == 7 && o->ai.instr.unk1C.i == 0) {
+    } else if (o->ai.instr.op == 7 && o->ai.instr.unk1C.i == 0) {
         VSCALE(&o->actor.unk58, 0.5);
         if (D_8029F468.unk162 == 0 && D_8029F468.unk1F != 6 && D_8029F468.unk104 == 0) {
             if (181.0f <= o->actor.unkDC->unk4C && o->actor.unkDC->unk4C <= 186.0f) {
@@ -1102,12 +1102,12 @@ void nmeUpdateRobes(Nme *o) {
             o->actor.unk84.y = angleWrap(atan2Table(sp18.x, sp18.z));
         }
     } else if (o->actor.unkDC->unk02 == 1) {
-        if (o->ai.unk178 == 1) {
+        if (o->ai.stepTime == 1) {
             func_80178134(0x3A, &o->actor.unk34, 0x64, 0x80);
         }
         VSUB(&sp18, &D_802902D8.unk34, &o->actor.unk34);
         o->actor.unk84.y = angleWrap(atan2Table(sp18.x, sp18.z));
-        if (o->ai.unk178 == 0x18) {
+        if (o->ai.stepTime == 0x18) {
             bulletFire(&o->actor, 7, 0);
             func_80178134(0x3B, &o->actor.unk34, 0x64, 0x80);
         }
@@ -1206,8 +1206,8 @@ void nmeUpdateChuck(Nme *o) {
     f32 d;
 
     if (D_8029F468.unk04 == o) {
-        if (o->unk2C8[0].handle == 0) {
-            func_801785E0(&o->unk2C8[0], 0x17, 0x64, &o->actor.unk34, 0x80);
+        if (o->sfx[0].handle == 0) {
+            func_801785E0(&o->sfx[0], 0x17, 0x64, &o->actor.unk34, 0x80);
         }
         o->actor.unk28 |= 0x1000000;
         if (D_8029F468.unk1F == 1) {
@@ -1215,16 +1215,16 @@ void nmeUpdateChuck(Nme *o) {
             o->actor.unk58.z = o->actor.unk58.z * 0.8;
         }
     } else {
-        if (o->unk2C8[0].handle != 0) {
-            o->unk2C8[0].unk04 = o->unk2C8[0].unk04 - 5;
-            if (o->unk2C8[0].unk04 <= 0) {
-                func_80178704(&o->unk2C8[0]);
+        if (o->sfx[0].handle != 0) {
+            o->sfx[0].unk04 = o->sfx[0].unk04 - 5;
+            if (o->sfx[0].unk04 <= 0) {
+                func_80178704(&o->sfx[0]);
             }
         }
         o->actor.unk28 &= ~0x1000000;
     }
 
-    if (o->actor.unkDC->unk02 == 7 && (o->ai.instr.unk28 & 0x80)) {
+    if (o->actor.unkDC->unk02 == 7 && (o->ai.instr.flags & 0x80)) {
         if (func_8015C4C8() == 0) {
             D_8029F978.unk58.x = D_8029F978.unk58.x * 0.7;
             D_8029F978.unk58.z = D_8029F978.unk58.z * 0.7;
@@ -1250,17 +1250,17 @@ void nmeUpdateChuck(Nme *o) {
         }
         if (there) {
             o->actor.unk34 = sp18;
-            nmeGrab(o, &o->ai.instr.unk04.v, o->ai.instr.unk1C.i, o->ai.instr.unk28);
+            nmeGrab(o, &o->ai.instr.unk04.v, o->ai.instr.unk1C.i, o->ai.instr.flags);
             D_8029F978.unk28 |= 1;
             func_80133998(&o->actor, 9, 1, 1, 0.0f);
             o->actor.unk58 = D_8029F978.unk58;
             D_8029F468.unk08.x = D_8029F978.unk34.x - o->actor.unk34.x;
             D_8029F468.unk08.y = D_8029F978.unk34.y - o->actor.unk34.y;
             D_8029F468.unk08.z = D_8029F978.unk34.z - o->actor.unk34.z;
-            nmeSetStep(o, o->ai.unk170 + 1, 1);
+            nmeSetStep(o, o->ai.step + 1, 1);
         }
     } else {
-        if (o->ai.instr.unk00 != 0x17 && o->ai.instr.unk00 != 9 && o->actor.unkDC->unk02 != 0xA &&
+        if (o->ai.instr.op != 0x17 && o->ai.instr.op != 9 && o->actor.unkDC->unk02 != 0xA &&
             o->actor.unkDC->unk02 != 8 && o->ai.unk188 == 0 &&
             func_80160E00(&o->actor, &D_802902D8, 0.6f) != 0 &&
             vecXZDist(&o->actor.unk34, &D_802902D8.unk34) <= 150.0f) {
@@ -1272,25 +1272,25 @@ void nmeUpdateChuck(Nme *o) {
         }
     }
 
-    if (o->ai.instr.unk00 == 3 && D_8029F978.unk2C == &o->actor) {
+    if (o->ai.instr.op == 3 && D_8029F978.unk2C == &o->actor) {
         o->actor.unk84.y =
             angleWrap(atan2Table(o->actor.unk58.x, o->actor.unk58.z) + 3.141592654);
     }
 
-    if ((o->ai.unk198 & 8) || (D_8029F468.unk10C & 8) || D_8029F978.unkCC->unk00 == -1.0f ||
+    if ((o->ai.flags & 8) || (D_8029F468.unk10C & 8) || D_8029F978.unkCC->unk00 == -1.0f ||
         D_8029F978.unk30 + 50.0f < D_8029F978.unkCC->unk00) {
         if (D_8029F468.unk04 == o) {
             func_80178134(0x7C, &o->actor.unk34, 0x64, 0x87);
             func_801B1344(5);
             nmeEndAttack(o);
             func_80133998(&o->actor, 0xF, 1, 1, 0.0f);
-            nmeSetStep(o, o->ai.unk170, 0);
+            nmeSetStep(o, o->ai.step, 0);
             o->actor.unk58.y = o->actor.unk58.y + 8.0f;
             func_8016049C(&o->actor, -3.0f, 20.0f);
-            o->ai.unk164 = 0x46;
+            o->ai.cooldown = 0x46;
             o->ai.unk188 = 0x46;
         } else {
-            if (o->actor.unkD8->unk188 != 0 && (o->ai.unk198 & 8)) {
+            if (o->actor.unkD8->unk188 != 0 && (o->ai.flags & 8)) {
                 func_80178134(0x6D, &o->actor.unk34, 0x64, 0x87);
                 o->actor.unk58.y = 5.0f;
             }
@@ -1310,7 +1310,7 @@ void nmeUpdateFrog(Nme *o) {
     Vec3f sp10;
     Vec3f sp20;
 
-    if (o->ai.instr.unk00 == 0x17 && o->ai.unk178 == 2) {
+    if (o->ai.instr.op == 0x17 && o->ai.stepTime == 2) {
         func_80178134(0x68, &o->actor.unk34, 0x32, 0x8C);
     }
     if (o->actor.unkD8->unk188 != 0) {
@@ -1321,14 +1321,14 @@ void nmeUpdateFrog(Nme *o) {
             o->actor.unk58.x = o->actor.unk58.x * 0.6;
             o->actor.unk58.z = o->actor.unk58.z * 0.6;
         }
-        if (o->ai.unk164 == 0) {
-            if (boxContainsXZ(&o->ai.unk1AC.pos, &o->actor.unk34) == 0) {
-                sp20.x = o->ai.unk1AC.pos.x + o->ai.unk1AC.size.x / 2.0f;
-                sp20.z = o->ai.unk1AC.pos.z + o->ai.unk1AC.size.z / 2.0f;
+        if (o->ai.cooldown == 0) {
+            if (boxContainsXZ(&o->ai.bounds.pos, &o->actor.unk34) == 0) {
+                sp20.x = o->ai.bounds.pos.x + o->ai.bounds.size.x / 2.0f;
+                sp20.z = o->ai.bounds.pos.z + o->ai.bounds.size.z / 2.0f;
                 vecXZSub(&sp10, &sp20, &o->actor.unk34);
                 o->actor.unk84.y = angleWrap(atan2Table(sp10.x, sp10.z));
                 nmeSetStep(o, 1, 0);
-                o->ai.unk164 = 0x50;
+                o->ai.cooldown = 0x50;
             }
         }
     }
@@ -1357,13 +1357,13 @@ void nmeUpdateFrog(Nme *o) {
 void nmeUpdateBovva(Nme *o) {
     Vec3f sp10;
 
-    if (o->ai.unk188 == 1 && o->ai.unk194 == 0) {
+    if (o->ai.unk188 == 1 && o->ai.pause == 0) {
         if (o->actor.unk28 & 0x4000000) {
             o->ai.unk188 = 0x14;
             vec3AccScaled(&D_8029F978.unk58, &o->actor.unk58, 3.0f);
         }
-        if (o->ai.unk164 == 0) {
-            o->ai.unk164 = 0x64;
+        if (o->ai.cooldown == 0) {
+            o->ai.cooldown = 0x64;
             o->ai.unk188 = 0;
         }
         nmeMoveTo(o, &D_8029F978.unk34, 0.0f, 0x2001);
@@ -1371,9 +1371,9 @@ void nmeUpdateBovva(Nme *o) {
         o->ai.unk188 = o->ai.unk188 - 1;
     }
 
-    if (o->ai.unk174 == 0 && o->ai.unk164 == 0) {
+    if (o->ai.attackTime == 0 && o->ai.cooldown == 0) {
         if (vec3Dist(&o->actor.unk34, &D_8029F978.unk34) <= 130.0f) {
-            o->ai.unk164 = 0x96;
+            o->ai.cooldown = 0x96;
             o->ai.unk188 = 1;
         }
     }
@@ -1389,7 +1389,7 @@ void nmeUpdateBovva(Nme *o) {
         func_80160228(&o->actor, 0);
     }
 
-    if (o->actor.unkDC->unk02 == 3 && o->ai.unk178 == 1) {
+    if (o->actor.unkDC->unk02 == 3 && o->ai.stepTime == 1) {
         func_80178134(0x66, &o->actor.unk34, 0x64, 0x80);
         bulletFire(&o->actor, 0xA, 0);
         o->actor.unk84.x = 0.0f;
@@ -1416,8 +1416,8 @@ void nmeUpdateTracey(Nme *o) {
         nmeMoveToXZ(o, &D_802902D8.unk34, 0.0f, 1);
     }
     if (o->actor.unkDC->unk02 == 5) {
-        if (o->unk2C8[0].handle == 0) {
-            func_801785E0(&o->unk2C8[0], 0x26, 0x64, &o->actor.unk34, 0x80);
+        if (o->sfx[0].handle == 0) {
+            func_801785E0(&o->sfx[0], 0x26, 0x64, &o->actor.unk34, 0x80);
         }
         if (nmeAnimPassed(15.0f, o)) {
             func_80178134(0x28, &o->actor.unk34, 0x32, 0x80);
@@ -1429,10 +1429,10 @@ void nmeUpdateTracey(Nme *o) {
             func_80178134(0x29, &o->actor.unk34, 0x32, 0x80);
         }
     } else {
-        if (o->unk2C8[0].handle != 0) {
-            o->unk2C8[0].unk04 -= 5;
-            if (o->unk2C8[0].unk04 <= 0) {
-                func_80178704(&o->unk2C8[0]);
+        if (o->sfx[0].handle != 0) {
+            o->sfx[0].unk04 -= 5;
+            if (o->sfx[0].unk04 <= 0) {
+                func_80178704(&o->sfx[0]);
             }
         }
     }
@@ -1460,8 +1460,8 @@ void nmeUpdateTracey(Nme *o) {
             func_801B66D4(0x12, &sp18, &sp28, 0, 0);
         }
     }
-    if (o->ai.instr.unk00 == 0x17) {
-        if (o->ai.unk178 == 2) {
+    if (o->ai.instr.op == 0x17) {
+        if (o->ai.stepTime == 2) {
             func_80178134(0x7D, &o->actor.unk34, 0x64, 0x80);
         }
         o->actor.unk28 |= 0x80080000;
@@ -1511,29 +1511,29 @@ void nmeUpdateCymon(Nme *o) {
     s32 fade;
     f64 d;
 
-    if (in->unk00 != 9) {
+    if (in->op != 9) {
         o->actor.unk84.z = 0.0f;
     }
-    if (o->ai.unk174 == 2) {
+    if (o->ai.attackTime == 2) {
         func_80178134(0x58, &o->actor.unk34, 0x64, 0x80);
     }
     if (o->actor.unkDC->unk02 == 15 || o->actor.unkDC->unk02 == 13 || o->actor.unkDC->unk02 == 9) {
         fade = (o->actor.unkDC->unk02 == 9) ? 0x96 : 0x78;
-        if (o->unk2C8[0].handle == 0) {
-            func_801785E0(&o->unk2C8[0], 0x59, 0x64, &o->actor.unk34, fade);
-            func_801785E0(&o->unk2C8[1], 0x5A, 0x64, &o->actor.unk34, fade);
+        if (o->sfx[0].handle == 0) {
+            func_801785E0(&o->sfx[0], 0x59, 0x64, &o->actor.unk34, fade);
+            func_801785E0(&o->sfx[1], 0x5A, 0x64, &o->actor.unk34, fade);
         }
     } else {
-        func_80178704(&o->unk2C8[0]);
-        func_80178704(&o->unk2C8[1]);
+        func_80178704(&o->sfx[0]);
+        func_80178704(&o->sfx[1]);
     }
-    if (in->unk00 == 9) {
-        if (c->unk178 == 1) {
+    if (in->op == 9) {
+        if (c->stepTime == 1) {
             func_80133998(&p->actor, 9, 1, 0, 0.0f);
         }
     }
-    if (in->unk00 == 2) {
-        if (c->unk178 == 1) {
+    if (in->op == 2) {
+        if (c->stepTime == 1) {
             d = angleDiff(p->actor.unk84.y, p->actor.unk78.y) - 1.570796327;
             if (ABS(d) < 0.4) {
                 func_80133998(&p->actor, 0xA, 0, 0, 0.0f);
@@ -1550,18 +1550,18 @@ void nmeUpdateCymon(Nme *o) {
             }
         }
     }
-    if ((o->actor.unk28 & 0x04000000) && o->ai.unk174 == 0) {
+    if ((o->actor.unk28 & 0x04000000) && o->ai.attackTime == 0) {
         o->ai.unk188 = 0x46;
-        o->ai.unk194 = 0x46;
+        o->ai.pause = 0x46;
         o->actor.unk84.x = 4.712389f;
-        o->ai.unk198 |= 1;
+        o->ai.flags |= 1;
         o->actor.unkDC->unk0C = 0.0f;
     }
     if (o->ai.unk188 > 0) {
         o->ai.unk188 = o->ai.unk188 - 1;
         if (o->ai.unk188 == 0xA) {
             o->actor.unk84.x = 0.0f;
-            o->ai.unk198 &= ~1;
+            o->ai.flags &= ~1;
             o->actor.unkDC->unk0C = o->actor.unkDC->unk48[o->actor.unkDC->unk02].unk04;
         }
     }
@@ -1577,9 +1577,9 @@ void nmeUpdateCymon(Nme *o) {
  * 0x8019E754); the 100.0f is one load in $f20 for both distance tests. */
 void nmeUpdateFumble(Nme *o) {
     if (o->actor.unkDC->unk02 == 6) {
-        o->ai.unk198 |= 1;
+        o->ai.flags |= 1;
     } else {
-        o->ai.unk198 &= ~1;
+        o->ai.flags &= ~1;
     }
 
     switch (o->actor.unkDC->unk02) {
@@ -1612,11 +1612,11 @@ void nmeUpdateFumble(Nme *o) {
     if (o->actor.unkDC->unk02 == 5) {
         if (vec3Dist(&D_802902D8.unk34, &o->actor.unk34) <= 100.0f ||
             vec3Dist(&D_8029F978.unk34, &o->actor.unk34) <= 100.0f) {
-            o->ai.unk196 = 1;
+            o->ai.stepLeft = 1;
         }
     } else if (o->actor.unkDC->unk02 == 15) {
         o->ai.unk188 = 0;
-        o->ai.unk164 = 0;
+        o->ai.cooldown = 0;
     }
 
     if (o->actor.unkDC->unk02 == 9) {
@@ -1625,20 +1625,20 @@ void nmeUpdateFumble(Nme *o) {
         o->actor.unk28 &= ~0x1000000;
     }
 
-    if ((o->ai.unk198 & 8) && o->ai.unk188 == 0) {
+    if ((o->ai.flags & 8) && o->ai.unk188 == 0) {
         o->actor.unk84.y = o->actor.unk78.y;
         func_80160610(&o->actor, -3.0f, 20.0f);
         o->ai.unk188 = 1;
-        o->ai.unk164 = 2000;
-        if (o->ai.unk174 != 0) {
-            o->ai.unk174 = 0;
+        o->ai.cooldown = 2000;
+        if (o->ai.attackTime != 0) {
+            o->ai.attackTime = 0;
         }
         if (D_8029F468.unk04 == o) {
             nmeReleaseBall();
             D_8029F978.unk58.y = 9.0f;
             func_80160B6C(&o->actor, &D_8029F978, 5.0f, 30.0f);
         }
-        o->ai.unk16C = o->ai.normal;
+        o->ai.program = o->ai.normal;
         nmeSetStep(o, 3, 1);
     }
 }
@@ -1735,7 +1735,7 @@ void nmeUpdateJoff(Nme *o) {
 
     if (o->ai.unk188 != 2) {
         if (ABS(o->actor.unk90[1]) < 0.05) {
-            o->ai.unk194 = 0;
+            o->ai.pause = 0;
             o->actor.unkD0->unk24[1] = 1;
             o->actor.unk90[1] = 0.0f;
         }
@@ -1743,8 +1743,8 @@ void nmeUpdateJoff(Nme *o) {
 
     if (o->actor.unkDC->unk02 == 0xC) {
         if (135.0f <= o->actor.unkDC->unk4C && o->actor.unkDC->unk4C <= 146.0f) {
-            if (o->unk2C8[0].handle == 0) {
-                func_801785E0(&o->unk2C8[0], 0xC, 0x64, &o->actor.unk34, 0x80);
+            if (o->sfx[0].handle == 0) {
+                func_801785E0(&o->sfx[0], 0xC, 0x64, &o->actor.unk34, 0x80);
             }
             part = bulletFire(&o->actor, 0xD, 0);
             if (part != 0) {
@@ -1756,10 +1756,10 @@ void nmeUpdateJoff(Nme *o) {
             }
         }
     } else {
-        if (o->unk2C8[0].handle != 0) {
-            o->unk2C8[0].unk04 = o->unk2C8[0].unk04 - 5;
-            if (o->unk2C8[0].unk04 <= 0) {
-                func_80178704(&o->unk2C8[0]);
+        if (o->sfx[0].handle != 0) {
+            o->sfx[0].unk04 = o->sfx[0].unk04 - 5;
+            if (o->sfx[0].unk04 <= 0) {
+                func_80178704(&o->sfx[0]);
             }
         }
     }
@@ -1795,7 +1795,7 @@ void nmeUpdateJoff(Nme *o) {
         }
     }
 
-    if ((o->actor.unk28 & 0x4000000) && o->ai.unk194 == 0 && D_8029F978.unkD8->unk188 == 0 &&
+    if ((o->actor.unk28 & 0x4000000) && o->ai.pause == 0 && D_8029F978.unkD8->unk188 == 0 &&
         D_8028FBD8.unk1E == 0 && (D_8029F978.unk2C == NULL || D_8028FBD8.unk23 != 0)) {
         o->actor.unkD4->unk30 = 0x14;
         func_80178134(0x75, &o->actor.unk34, 0x64, 0x46);
@@ -1812,8 +1812,8 @@ void nmeUpdateJoff(Nme *o) {
             o->actor.unk70 = 1.0f;
             o->ai.unk188 = hp;
             o->actor.unkD0->unk28 = 0.45f;
-            o->ai.unk194 = 0x2710;
-            o->ai.unk164 = 0x2710;
+            o->ai.pause = 0x2710;
+            o->ai.cooldown = 0x2710;
             nmeSetStep(&gNmes[1], 1, 1);
             gNmes[1].actor.unk28 |= 0x111;
             gNmes[1].ai.unk188 = 1;
@@ -1821,9 +1821,9 @@ void nmeUpdateJoff(Nme *o) {
             nmeSetStep(&gNmes[2], 1, 1);
             gNmes[2].actor.unk28 |= 0x110;
             gNmes[2].ai.unk188 = 1;
-            gNmes[2].ai.unk164 = 0x96;
+            gNmes[2].ai.cooldown = 0x96;
         } else {
-            o->ai.unk194 = 0x2710;
+            o->ai.pause = 0x2710;
             if (gModeFrames & 1) {
                 o->actor.unk90[1] = 0.6f;
             } else {
@@ -1928,7 +1928,7 @@ void nmeUpdateCancer(Nme *o) {
         o->actor.unkD0->unk28 = o->actor.unkD0->unk28 * 4.0f;
         func_80160228(&o->actor, 2);
         o->actor.unkD0->unk28 = o->actor.unkD0->unk28 / 4.0f;
-        o->ai.unk164 = 2;
+        o->ai.cooldown = 2;
         o->ai.unk188 = o->ai.unk188 - 1;
         if (o->ai.unk188 < 31) {
             o->actor.unk84.z = 0.0f;
@@ -1942,20 +1942,20 @@ void nmeUpdateCancer(Nme *o) {
             }
             return;
         }
-        if ((o->ai.unk198 & 8) ||
+        if ((o->ai.flags & 8) ||
             ((o->actor.unk28 & 0x04000000) && D_8029F468.unk1F == 1 && D_8029F978.unk74 > 7.0f)) {
             nmeKill(o);
             D_801EEB70 = 300;
             nmeSetStep(&gNmes[2], 0, 1);
             gNmes[2].ai.unk188 = 2;
-            gNmes[2].ai.unk174 = 0;
-            gNmes[2].ai.unk164 = 0;
+            gNmes[2].ai.attackTime = 0;
+            gNmes[2].ai.cooldown = 0;
         }
         return;
     }
 
     o->actor.unk78.x = 0.0f;
-    if ((o->ai.unk198 & 8) ||
+    if ((o->ai.flags & 8) ||
         ((o->actor.unk28 & 0x04000000) && D_8029F468.unk1F == 1 && D_8029F978.unk74 > 7.0f)) {
         if ((D_8028FBD8.unk55C & 1) || o->actor.unkDC->unk02 != 15) {
             func_80167604(0x13);
@@ -1972,7 +1972,7 @@ void nmeUpdateCancer(Nme *o) {
             D_802902D8.unk28 |= 0x01002000;
         }
     } else {
-        if (o->ai.unk174 == 0) {
+        if (o->ai.attackTime == 0) {
             if (o->actor.unkD8->unk188 != 0 && o->actor.unkDC->unk02 == 15 && D_8029F468.unk1E != 2) {
                 if (vec3Dist(&o->actor.unk34, &D_802902D8.unk34) < 100.0f &&
                     func_80160E00(&o->actor, &D_802902D8, 1.0f)) {
@@ -2016,10 +2016,10 @@ void nmeUpdateCancer(Nme *o) {
                     o->actor.unk58.y = 0.0f;
                 }
             }
-            if (o->ai.unk164 == 0) {
+            if (o->ai.cooldown == 0) {
                 if (358.0f <= o->actor.unkDC->unk4C && o->actor.unkDC->unk4C < o->actor.unkDC->unk0C + 358.0f) {
                     bulletFire(&o->actor, 0xE, 0);
-                    o->ai.unk164 = 0xA;
+                    o->ai.cooldown = 0xA;
                 }
             }
         }
@@ -2088,7 +2088,7 @@ void nmeUpdateKirk(Nme *o) {
     if (o->ai.unk188 == 1) {
         o->actor.unkD0->unk04 = 0.05f;
         o->actor.unkD0->unk28 = 0.05f;
-        if (o->ai.unk164 != 0) {
+        if (o->ai.cooldown != 0) {
             return;
         }
         if (o->ai.unk188 != 0) {
@@ -2096,8 +2096,8 @@ void nmeUpdateKirk(Nme *o) {
                 return;
             }
         }
-        o->ai.unk194 = 0x1E;
-        o->ai.unk164 = 0x96;
+        o->ai.pause = 0x1E;
+        o->ai.cooldown = 0x96;
         o->actor.unkDC->unk08 = 0;
         func_80133B9C(&o->actor);
         func_80133998(&o->actor, 0xC, 0, 1, 0.0f);
@@ -2107,20 +2107,20 @@ void nmeUpdateKirk(Nme *o) {
 
     o->actor.unkD0->unk04 = 1.0f;
     o->actor.unkD0->unk28 = 0.1f;
-    if (o->ai.unk174 != 0) {
+    if (o->ai.attackTime != 0) {
         if (o->actor.unk28 & 0x01000000) {
             if (o->actor.unkD8->unk000[0] != NULL) {
                 func_80178134(0xD, &o->actor.unk34, 0xFF, 0x80);
                 func_80133998(&o->actor, 4, 0, 0, 0.0f);
                 nmeSpawnRing(&o->actor.unk34, 0x1E, -o->actor.unk30 / 1.1, -0.7f);
                 func_801B9974(&o->actor.unk34, 5, 5000.0f, 2500.0f, 1, 3);
-                o->ai.unk164 = 0x7D0;
-                o->ai.unk174 = 0;
-                o->ai.unk198 |= 1;
+                o->ai.cooldown = 0x7D0;
+                o->ai.attackTime = 0;
+                o->ai.flags |= 1;
                 o->actor.unk28 &= 0xFEF3FFFF;
                 return;
             }
-            if (o->ai.unk164 == 0) {
+            if (o->ai.cooldown == 0) {
                 o->actor.unkDC->unk08 = 0;
                 func_80133998(&o->actor, 0, 0, 1, 0.0f);
                 if (o->actor.unkDC->unk02 == 0) {
@@ -2138,13 +2138,13 @@ void nmeUpdateKirk(Nme *o) {
         }
         sp18.x = 0.0f;
         sp18.z = 70.0f;
-        vec3RotateY(&sp18, &sp18, (f32)o->ai.unk174 / 15.0f);
+        vec3RotateY(&sp18, &sp18, (f32)o->ai.attackTime / 15.0f);
         vecXZAddTo(&sp18, &D_802902D8.unk34);
         nmeMoveToXZ(o, &sp18, 0.0f, 0x2001);
         o->actor.unk58.y = o->actor.unk58.y + 0.05;
         if (D_802902D8.unk34.y + 250.0f <= o->actor.unk34.y) {
             if (100.0f < o->actor.unkCC->unk00) {
-                o->ai.unk164 = 0x19;
+                o->ai.cooldown = 0x19;
                 o->actor.unk28 |= 0x010C0000;
             }
         }
@@ -2162,13 +2162,13 @@ void nmeUpdateKirk(Nme *o) {
         o->actor.unk58.y = 12.0f;
     }
     if (o->actor.unkDC->unk04 == 0xB) {
-        o->ai.unk164 = 0;
+        o->ai.cooldown = 0;
     }
-    if (o->ai.unk164 != 0) {
+    if (o->ai.cooldown != 0) {
         return;
     }
-    o->ai.unk174 = 1;
-    o->ai.unk198 &= ~1;
+    o->ai.attackTime = 1;
+    o->ai.flags &= ~1;
 }
 
 
@@ -2332,7 +2332,7 @@ void nmeUpdateRobot(Nme *o) {
         }
         if (d < 50.0f) {
             D_801F01CC = 1;
-            o->ai.unk164 = o->ai.unk194 = 0x7530;
+            o->ai.cooldown = o->ai.pause = 0x7530;
             o->ai.unk188 = 1000;
             o->actor.unkDC->unk0C = 0.0f;
             func_8017DBA0(1)->act.unk58.x = func_8017DBA0(1)->act.unk58.y = func_8017DBA0(1)->act.unk58.z = 0.0f;
@@ -2344,8 +2344,8 @@ void nmeUpdateRobot(Nme *o) {
         }
     }
 
-    o->unk2C8[0].unk04 = MAX(70.0, o->actor.unkBC.x * 100.0 / gNmeTypes[38].scale);
-    o->unk2C8[0].unk10 = (gNmeTypes[38].scale - o->actor.unkBC.x) * 200.0 + 128.0;
+    o->sfx[0].unk04 = MAX(70.0, o->actor.unkBC.x * 100.0 / gNmeTypes[38].scale);
+    o->sfx[0].unk10 = (gNmeTypes[38].scale - o->actor.unkBC.x) * 200.0 + 128.0;
 
     pl = func_8017DBA0(1);
     VSUB(&sp18, &o->actor.unkD8->unk058[1].unk00, &o->actor.unk34);
@@ -2449,7 +2449,7 @@ void nmeUpdateRobot(Nme *o) {
     vec3RotateY(&sp18, &sp18, o->actor.unk78.y);
     VADD(&pl->act.unk34, &o->actor.unk34, &sp18);
 
-    if (o->ai.unk170 == 0) {
+    if (o->ai.step == 0) {
         if (o->actor.unkDC->unk04 == 0) {
             sp18.x = 2000.0f;
             sp18.y = 0.0f;
@@ -2462,7 +2462,7 @@ void nmeUpdateRobot(Nme *o) {
                 nmeMoveToXZ(o, &sp18, 0.0f, 2);
             }
         }
-        if (o->ai.unk170 == 0) {
+        if (o->ai.step == 0) {
             return;
         }
     }
@@ -2489,7 +2489,7 @@ void nmeUpdateRobot(Nme *o) {
         if (o->actor.unkDC->unk04 == 0xB) {
             func_80133998(&o->actor, 0xB, 0, 0, 0.0f);
             bulletFire(&o->actor, 0xF, 0);
-            o->ai.unk17C = o->actor.unk34;
+            o->ai.target = o->actor.unk34;
             func_80178134(0x77, &o->actor.unk34, 0xFF, 0);
         } else if (o->actor.unkDC->unk04 == 0xC) {
             o->ai.unk188 = 0x4B;
@@ -2526,7 +2526,7 @@ void nmeUpdateRobot(Nme *o) {
             o->ai.unk188 = 180;
         }
     } else {
-        if (nmeMoveToXZ(o, &o->ai.unk17C, 10.0f, 1)) {
+        if (nmeMoveToXZ(o, &o->ai.target, 10.0f, 1)) {
             o->ai.unk188 = 0;
         }
     }
@@ -2569,7 +2569,7 @@ void nmeUpdateSpank(Nme *o) {
     if (gModeFrames == 1) {
         o->actor.unkD8->unk058[7].unk18 = o->actor.unkD8->unk058[7].unk1C = o->actor.unkD0->unk48 / 2.0f;
     }
-    o->ai.unk17C.y = (gNmeTypes[40].scale - o->actor.unkBC.y) * 35.0f / 0.04;
+    o->ai.target.y = (gNmeTypes[40].scale - o->actor.unkBC.y) * 35.0f / 0.04;
     o->actor.unkBC.y = o->actor.unkBC.z = o->actor.unkBC.x = o->actor.unkD8->unk058[7].unk18 / o->actor.unkD0->unk48 * gNmeTypes[40].scale;
     o->actor.unkCC->unk08 = o->actor.unkD8->unk058[7].unk18 * 0.8;
     o->actor.unkD8->unk058[1].unk1C = o->actor.unkD8->unk058[7].unk1C * 20.0f / o->actor.unkD0->unk48;
@@ -2605,7 +2605,7 @@ void nmeUpdateSpank(Nme *o) {
             if (D_801F01E0 < sqrtf(D_8029F978.unk58.x * D_8029F978.unk58.x + D_8029F978.unk58.y * D_8029F978.unk58.y + D_8029F978.unk58.z * D_8029F978.unk58.z)) {
                 if (D_8029F978.unk2C == NULL || D_8028FBD8.unk23 != 0) {
                     func_80178134(0x75, &o->actor.unk34, 0x64, 0x80);
-                    o->ai.unk164 = -300;
+                    o->ai.cooldown = -300;
                     o->actor.unkDC->unk08 = 0;
                     o->ai.unk18C = D_801F01DC;
                     func_80133998(&o->actor, 0xB, 0, 0, 0.0f);
@@ -2677,11 +2677,11 @@ void nmeUpdateSpank(Nme *o) {
             if (o->ai.unk188 == 0x50) {
                 o->ai.unk188 = 0;
                 func_80133B9C(&o->actor);
-                o->ai.unk16C = o->ai.normal;
+                o->ai.program = o->ai.normal;
                 nmeSetStep(o, 1, 1);
                 func_801A28AC();
             }
-            if (o->ai.unk198 & 8) {
+            if (o->ai.flags & 8) {
                 func_80178134(0x75, &o->actor.unk34, 0x64, 0x80);
                 o->actor.unkD4->unk00--;
                 o->actor.unkD8->unk058[7].unk1C -= o->actor.unkD0->unk48 / 4.0f;
@@ -2691,7 +2691,7 @@ void nmeUpdateSpank(Nme *o) {
                     o->ai.unk188 = 1;
                 } else {
                     o->ai.unk188 = 0;
-                    o->ai.unk16C = o->ai.normal;
+                    o->ai.program = o->ai.normal;
                     func_80133998(&o->actor, 4, 0, 0, 0.0f);
                     nmeSetStep(o, 1, 1);
                     D_802902D8.unk58.y = 7.0f;
@@ -2706,16 +2706,16 @@ void nmeUpdateSpank(Nme *o) {
             o->actor.unkD8->unk188 = 0;
             o->actor.unkD8->unk000[0] = NULL;
             o->actor.unk84.y = 0.0f;
-            sp18.x = o->ai.unk17C.x - o->actor.unk34.x;
-            sp18.y = o->ai.unk17C.y - o->actor.unk34.y;
-            sp18.z = o->ai.unk17C.z - o->actor.unk34.z;
+            sp18.x = o->ai.target.x - o->actor.unk34.x;
+            sp18.y = o->ai.target.y - o->actor.unk34.y;
+            sp18.z = o->ai.target.z - o->actor.unk34.z;
             d = sqrtf(sp18.x * sp18.x + sp18.y * sp18.y + sp18.z * sp18.z);
             D_801F01D0 = (gNmeTypes[40].scale - o->actor.unkBC.x) * 30.0f + 4.0f;
             if (d <= D_801F01D0) {
                 o->actor.unk58.x = o->actor.unk58.y = o->actor.unk58.z = 0.0f;
-                o->actor.unk34 = o->ai.unk17C;
+                o->actor.unk34 = o->ai.target;
                 if (o->actor.unkDC->unk04 != 0) {
-                    o->ai.unk196 = 1;
+                    o->ai.stepLeft = 1;
                 }
             } else {
                 o->actor.unk58.x = o->actor.unk58.y = o->actor.unk58.z = 0.0f;
@@ -2726,13 +2726,13 @@ void nmeUpdateSpank(Nme *o) {
                 func_80178134(0x52, &o->actor.unk34, 0x32, 0x80);
             }
             o->actor.unk28 |= 0x1000000;
-            if (o->ai.instr.unk00 != 9) {
+            if (o->ai.instr.op != 9) {
                 nmeMoveToXZ(o, &D_802902D8.unk34, 0.0f, 1);
             }
             sp18.x = 0.0f;
             sp18.z = 140.0f;
-            if (D_802902D8.unk34.z < o->ai.unk17C.z - 10.0f ||
-                (o->ai.unk178 > 30 && -100.0f < o->actor.unk34.z && o->ai.unk170 != 6 && 180.0f < vecXZDist(&sp18, &o->actor.unk34))) {
+            if (D_802902D8.unk34.z < o->ai.target.z - 10.0f ||
+                (o->ai.stepTime > 30 && -100.0f < o->actor.unk34.z && o->ai.step != 6 && 180.0f < vecXZDist(&sp18, &o->actor.unk34))) {
                 o->actor.unkDC->unk08 = 0;
                 func_80133B9C(&o->actor);
                 func_80133998(&o->actor, 0xD, 0, 1, 0.0f);
@@ -2769,15 +2769,15 @@ void nmeUpdateBabySpk(Nme *o) {
     Vec3f sp18;
 
     if (gModeFrames == 1) {
-        o->ai.unk1D0[2] = 10000;
+        o->ai.effectTime[2] = 10000;
         o->ai.unk188 = o->actor.unkD4->unk02;
     }
-    if (o->ai.unk1D0[2] != 0) {
+    if (o->ai.effectTime[2] != 0) {
         return;
     }
     if (gModeFrames < 500) {
-        if (o->ai.instr.unk00 == 9) {
-            o->ai.unk196 = 1;
+        if (o->ai.instr.op == 9) {
+            o->ai.stepLeft = 1;
         }
     }
     if (gModeFrames % 50 == 0) {
@@ -2785,15 +2785,15 @@ void nmeUpdateBabySpk(Nme *o) {
             func_80178134((s16)(randInt(2) + 0x4E), &o->actor.unk34, 0x64, 0x80);
         }
     }
-    if (o->ai.unk174 != 0 && o->ai.instr.unk00 == 7 && o->ai.unk196 == -1 && o->actor.unkDC->unk08 != 0) {
+    if (o->ai.attackTime != 0 && o->ai.instr.op == 7 && o->ai.stepLeft == -1 && o->actor.unkDC->unk08 != 0) {
         o->actor.unkDC->unk08 = 0;
         if (o->actor.unkDC->unk44 == 0) {
             func_80133998(&o->actor, 9, 1, 1, 0.0f);
         }
     }
-    if (o->ai.unk164 < 2) {
+    if (o->ai.cooldown < 2) {
         if (func_8015C4C8()) {
-            o->ai.unk164 = 2;
+            o->ai.cooldown = 2;
         }
     }
     if (o->actor.unkDC->unk02 == 10) {
@@ -2802,9 +2802,9 @@ void nmeUpdateBabySpk(Nme *o) {
                 s32 i = o->actor.unkD4->unk02;
                 i = 3 - i;
                 gNmes[i].ai.unk188 = 1;
-                gNmes[i].ai.unk164 = 0x46;
+                gNmes[i].ai.cooldown = 0x46;
                 if (&gNmes[i].actor == D_8029F978.unk2C) {
-                    gNmes[i].ai.unk16C = gNmes[i].ai.normal;
+                    gNmes[i].ai.program = gNmes[i].ai.normal;
                     nmeSetStep(&gNmes[i], 4, 1);
                 }
                 nmeGrab(o, &D_801ED3C4, 2, 0x20080);
@@ -2816,15 +2816,15 @@ void nmeUpdateBabySpk(Nme *o) {
         o->actor.unkD8->unk058[1].unk1C = 15.0f;
     }
     if (D_8029F978.unk2C == &o->actor) {
-        if (o->ai.unk164 == 0x10) {
-            o->ai.unk16C = o->ai.normal;
+        if (o->ai.cooldown == 0x10) {
+            o->ai.program = o->ai.normal;
             nmeSetStep(o, 1, 1);
         } else {
-            if ((f32)o->ai.unk178 >= D_801F01EC) {
+            if ((f32)o->ai.stepTime >= D_801F01EC) {
                 if (randInt(5) == 0) {
                     o->actor.unkDC->unk08 = 0;
                     func_80133B9C(&o->actor);
-                    o->ai.unk194 = 0x50;
+                    o->ai.pause = 0x50;
                     func_80133998(&o->actor, 0xC, 0, 1, 0.0f);
                     func_80133998(&o->actor, 0, 0, 1, 0.0f);
                     func_80133998(&o->actor, 9, 1, 1, 0.0f);
@@ -2834,37 +2834,37 @@ void nmeUpdateBabySpk(Nme *o) {
                         o->ai.unk188 = 0;
                         gNmes[i].ai.unk188 = 0;
                     }
-                    o->ai.unk16C = o->ai.normal;
+                    o->ai.program = o->ai.normal;
                     nmeSetStep(o, 1, 1);
-                    o->ai.unk164 = 0x46;
-                    o->ai.unk194 = 2;
+                    o->ai.cooldown = 0x46;
+                    o->ai.pause = 2;
                 }
             }
         }
     } else {
         if (o->ai.unk188 == 1) {
-            if (o->ai.unk194 == 0) {
+            if (o->ai.pause == 0) {
                 nmeMoveToXZ(o, &D_8029F978.unk34, 0, 1);
             }
-        } else if (o->ai.instr.unk00 == 4) {
-            o->ai.unk16C = o->ai.normal;
+        } else if (o->ai.instr.op == 4) {
+            o->ai.program = o->ai.normal;
             nmeSetStep(o, 1, 1);
         }
     }
-    if ((o->ai.unk198 & 8) && o->actor.unkDC->unk02 != 6 && o->actor.unkDC->unk02 != 4) {
+    if ((o->ai.flags & 8) && o->actor.unkDC->unk02 != 6 && o->actor.unkDC->unk02 != 4) {
         if (D_8029F978.unk2C == &o->actor) {
             s32 i = o->actor.unkD4->unk02;
             i = 3 - i;
             o->ai.unk188 = 0;
             gNmes[i].ai.unk188 = 0;
             nmeReleaseBall();
-            if (gNmes[i].ai.unk174 == 0) {
+            if (gNmes[i].ai.attackTime == 0) {
                 nmeSetStep(&gNmes[i], 1, 1);
             }
             D_8029F978.unk58.y = 7.0f;
             func_80160B6C(&o->actor, &D_8029F978, -3.0f, 30.0f);
         } else {
-            o->ai.unk164 = 0xAA;
+            o->ai.cooldown = 0xAA;
             func_80133B9C(&o->actor);
             o->actor.unkDC->unk08 = 0;
             func_80133998(&o->actor, 0xB, 0, 0, 0.0f);
@@ -2877,7 +2877,7 @@ void nmeUpdateBabySpk(Nme *o) {
         if (o->actor.unkDC->unk04 == 2) {
             func_80133998(&o->actor, 9, 1, 0, 0.0f);
         }
-        o->ai.unk194 = 2;
+        o->ai.pause = 2;
     } else if (o->actor.unkDC->unk02 == 0xC) {
         if (o->actor.unkDC->unk4C > 88.0f) {
             if (D_8029F468.unk1E != 2) {
@@ -2901,10 +2901,10 @@ void nmeUpdateBabySpk(Nme *o) {
                 o->actor.unkDC->unk08 = 0;
             }
         }
-        if (o->ai.unk198 & 8) {
-            if (o->ai.unk174 != 0) {
+        if (o->ai.flags & 8) {
+            if (o->ai.attackTime != 0) {
                 nmeEndAttack(o);
-                nmeSetStep(o, o->ai.unk170, 0);
+                nmeSetStep(o, o->ai.step, 0);
             }
             func_80133998(&o->actor, 4, 0, 0, 0.0f);
             func_80133998(&o->actor, 6, 1, 1, 0.0f);
@@ -2923,10 +2923,10 @@ void func_801A28AC(void) {
     s32 i;
 
     for (i = 1; i < 3; i++) {
-        if (gNmes[i].ai.unk174 == 0) {
+        if (gNmes[i].ai.attackTime == 0) {
             nmeStartAttack(&gNmes[i]);
             nmeSetStep(&gNmes[i], 2, 1);
-            gNmes[i].ai.unk196 = 300;
+            gNmes[i].ai.stepLeft = 300;
         }
     }
 }
@@ -3053,11 +3053,11 @@ void nmeUpdateEvilGlove(Nme *o) {
             }
         }
         if (gGameState[0].level == 0x26) {
-            o->ai.unk19E = 5;
-            o->ai.unk1A0 = 0.2f;
+            o->ai.bobPeriod = 5;
+            o->ai.bobAmp = 0.2f;
             func_8018C584(&D_8028FBD8.unk3C0, 0, 0.2f);
             D_8028FBD8.unk3C0.unk34.x = D_8028FBD8.unk3C0.unk34.y = D_8028FBD8.unk3C0.unk34.z = 0.0f;
-            func_801785E0(&o->unk2C8[1], 0x138, 0x3C, &D_8028FBD8.unk3C0.unk34, 0xCD);
+            func_801785E0(&o->sfx[1], 0x138, 0x3C, &D_8028FBD8.unk3C0.unk34, 0xCD);
             D_8028FBD8.unk3C0.unk2C = &o->actor;
             D_8028FBD8.unk3C0.unkBC.x = 0.15f;
             D_8028FBD8.unk3C0.unkBC.y = 0.05f;
@@ -3067,9 +3067,9 @@ void nmeUpdateEvilGlove(Nme *o) {
         if (gGameState[0].level == 0x28) {
             D_8029F13C = 0;
             o->actor.unk78.x = o->actor.unk84.x = 1.5707964f;
-            func_801785E0(&o->unk2C8[0], 0x156, 0x28, &o->actor.unk34, 0x50);
+            func_801785E0(&o->sfx[0], 0x156, 0x28, &o->actor.unk34, 0x50);
         } else if (gGameState[0].level == 0x27) {
-            func_801785E0(&o->unk2C8[1], 0x156, 0x28, &o->actor.unk34, 0x50);
+            func_801785E0(&o->sfx[1], 0x156, 0x28, &o->actor.unk34, 0x50);
         }
     }
     if (gGameState[0].level == 0x27) {
@@ -3078,7 +3078,7 @@ void nmeUpdateEvilGlove(Nme *o) {
         sp28.z = 0.0f;
         VADD(&sp28, &o->actor.unk58, &sp28);
         func_801A5EDC(o, &sp28);
-        if (o->actor.unkDC->unk02 != 4 && o->ai.unk170 == 5) {
+        if (o->actor.unkDC->unk02 != 4 && o->ai.step == 5) {
             func_80133998(&o->actor, 4, 0, 0, 1.5f);
         }
     }
@@ -3117,7 +3117,7 @@ void nmeUpdateEvilGlove(Nme *o) {
         }
         if (gGameState[0].unk12 != 0) {
             if (D_801F9628.head.next->unk10[9]->unk02 != 0 && 270.0f < o->actor.unk34.y && D_8029F13C == 0) {
-                func_80178704(&o->unk2C8[0]);
+                func_80178704(&o->sfx[0]);
                 D_8029F13C = 0x4E;
             }
             if (D_8029F13C != 0) {
@@ -3137,13 +3137,13 @@ void nmeUpdateEvilGlove(Nme *o) {
                     if (D_8029F13C == 0x32 || D_8029F13C == 0x1E) {
                         func_80178134(0x152, &gNmes[0].actor.unk34, 0xC8, 0x50);
                     } else if (D_8029F13C == 10) {
-                        func_801785E0(&gNmes[0].unk2C8[0], 0x153, 0xA0, &gNmes[0].actor.unk34, 0x50);
+                        func_801785E0(&gNmes[0].sfx[0], 0x153, 0xA0, &gNmes[0].actor.unk34, 0x50);
                     }
                 }
             }
             if (gNmes[0].actor.unkD4->unk00 == 0) {
-                if (o->unk2C8[0].handle == 0 && 4000.0f < o->actor.unk34.y) {
-                    func_801785E0(&o->unk2C8[0], 0x147, 0x64, &o->actor.unk34, 0x64);
+                if (o->sfx[0].handle == 0 && 4000.0f < o->actor.unk34.y) {
+                    func_801785E0(&o->sfx[0], 0x147, 0x64, &o->actor.unk34, 0x64);
                 }
                 if (-5000.0f < o->actor.unk34.y) {
                     VSUB(&sp28, &D_8029F124[1 - D_801F0208], &D_8029F124[D_801F0208]);
@@ -3163,13 +3163,13 @@ void nmeUpdateEvilGlove(Nme *o) {
         }
     }
 
-    if (o->actor.unkDC->unk02 == 4 && o->unk2C8[0].handle == 0) {
-        func_801785E0(&o->unk2C8[0], 0x1C, 0x64, &o->actor.unk34, 0x14);
+    if (o->actor.unkDC->unk02 == 4 && o->sfx[0].handle == 0) {
+        func_801785E0(&o->sfx[0], 0x1C, 0x64, &o->actor.unk34, 0x14);
         D_8029F114 = 1;
     }
-    if (D_8029F114 != 0 && o->unk2C8[0].unk04 != 0) {
+    if (D_8029F114 != 0 && o->sfx[0].unk04 != 0) {
         if (150.0f < o->actor.unkDC->unk4C || o->actor.unkDC->unk02 != 4) {
-            o->unk2C8[0].unk04 -= 2;
+            o->sfx[0].unk04 -= 2;
         }
     }
     if (o->actor.unkDC->unk02 == 6) {
@@ -3203,7 +3203,7 @@ void nmeUpdateEvilGlove(Nme *o) {
                 D_801FA840.unk70 = 0.9f;
                 D_801FA840.unk34.y = -5000.0f;
             } else if (gGameState[0].level == 0x26) {
-                func_80178704(&o->unk2C8[1]);
+                func_80178704(&o->sfx[1]);
                 D_8028FBD8.unk3C0.unkC8 = NULL;
                 func_8015CB44(&D_8028FBD8.unk3C0);
             }
@@ -3268,8 +3268,8 @@ void nmeUpdateEvilGlove(Nme *o) {
     }
 
     if (o->actor.unkDC->unk02 == 2) {
-        if (o->unk2C8[1].handle == 0) {
-            func_801785E0(&o->unk2C8[1], 0x24, 0x64, &o->actor.unk34, 0x80);
+        if (o->sfx[1].handle == 0) {
+            func_801785E0(&o->sfx[1], 0x24, 0x64, &o->actor.unk34, 0x80);
         }
         e = bulletNew(6);
         e->act.unk34 = o->actor.unk34;
@@ -3287,14 +3287,14 @@ void nmeUpdateEvilGlove(Nme *o) {
             func_8017DBA0(1)->act.unkBC.y -= 11.0 / 70.0;
         }
     } else if (gGameState[0].level == 0x1C) {
-        if (o->unk2C8[1].handle != 0) {
+        if (o->sfx[1].handle != 0) {
             pl = func_8017DBA0(1);
             if (pl != NULL) {
                 func_80179F5C(pl, 0);
             }
-            o->unk2C8[1].unk04 -= 5;
-            if (o->unk2C8[1].unk04 <= 0) {
-                func_80178704(&o->unk2C8[1]);
+            o->sfx[1].unk04 -= 5;
+            if (o->sfx[1].unk04 <= 0) {
+                func_80178704(&o->sfx[1]);
             }
         }
     }
@@ -3311,24 +3311,24 @@ void nmeUpdateEvilGlove(Nme *o) {
             if (nmeAnimPassed(89.0f, o)) {
                 e = bulletFire(&o->actor, 2, 1);
                 e->act.unk28 &= ~0x10;
-                e->unk162 = e->unk163 = 2;
+                e->effect = e->unk163 = 2;
                 switch (gGameState[0].level) {
                 case 0x17:
                     e->act.unk28 &= ~8;
-                    if (gNmes[1].ai.unk1D0[2] > 0x32) {
-                        e->unk164 = &gNmes[1].actor;
-                    } else if (gNmes[2].ai.unk1D0[2] > 0x32) {
-                        e->unk164 = &gNmes[2].actor;
+                    if (gNmes[1].ai.effectTime[2] > 0x32) {
+                        e->target = &gNmes[1].actor;
+                    } else if (gNmes[2].ai.effectTime[2] > 0x32) {
+                        e->target = &gNmes[2].actor;
                     } else {
-                        e->unk164 = &gNmes[0].actor;
+                        e->target = &gNmes[0].actor;
                     }
                     break;
                 case 0xE:
-                    e->unk164 = &D_802902D8;
+                    e->target = &D_802902D8;
                     break;
                 case 0x12:
                 case 0x26:
-                    e->unk164 = &gNmes[0].actor;
+                    e->target = &gNmes[0].actor;
                     break;
                 }
             }
@@ -3336,8 +3336,8 @@ void nmeUpdateEvilGlove(Nme *o) {
         case 0xD:
         case 0x21:
             if (89.0f <= o->actor.unkDC->unk4C && o->actor.unkDC->unk4C <= 100.0f) {
-                if (o->unk2C8[0].handle == 0) {
-                    func_801785E0(&o->unk2C8[0], 0x3E, 0x64, &o->actor.unk34, 0x80);
+                if (o->sfx[0].handle == 0) {
+                    func_801785E0(&o->sfx[0], 0x3E, 0x64, &o->actor.unk34, 0x80);
                 }
                 if (gGameState[0].level == 0xD) {
                     sp28.x = sp28.z = 0.0f;
@@ -3380,8 +3380,8 @@ void nmeUpdateEvilGlove(Nme *o) {
                         gGameState[0].unk0C = 0xEB;
                     }
                 }
-            } else if (o->unk2C8[0].handle != 0) {
-                func_80178704(&o->unk2C8[0]);
+            } else if (o->sfx[0].handle != 0) {
+                func_80178704(&o->sfx[0]);
             }
             break;
         }
@@ -3601,13 +3601,13 @@ void nmeUpdateEvilRobot(Nme *o) {
         o->actor.unk58.x *= 0.6;
         o->actor.unk78.z += 0.01;
         o->actor.unk58.z *= 0.6;
-        o->ai.unk194 = 5;
-        if (o->unk2C8[0].handle != 0) {
+        o->ai.pause = 5;
+        if (o->sfx[0].handle != 0) {
             if (randInt(0x28) < 4) {
-                func_80178704(&o->unk2C8[0]);
+                func_80178704(&o->sfx[0]);
             }
         } else if (randInt(0x28) < 4) {
-            func_801785E0(&o->unk2C8[0], 0x153, 0xA0, &o->actor.unk34, 0x50);
+            func_801785E0(&o->sfx[0], 0x153, 0xA0, &o->actor.unk34, 0x50);
         }
         if (o->actor.unk34.y <= o->actor.unk30 * 3.0f / 4.0f) {
             nmeKill(o);
@@ -3632,13 +3632,13 @@ void nmeUpdateEvilRobot(Nme *o) {
             }
         }
     }
-    if (o->ai.unk19E != 0) {
-        o->actor.unk58.y += sineWave(o->ai.unk19E, 0.0f, D_8029F14C);
+    if (o->ai.bobPeriod != 0) {
+        o->actor.unk58.y += sineWave(o->ai.bobPeriod, 0.0f, D_8029F14C);
     }
-    if (o->ai.unk170 == 1) {
-        if (o->ai.unk19E == 0) {
+    if (o->ai.step == 1) {
+        if (o->ai.bobPeriod == 0) {
             func_8010EEF8("panel.ndo", 0.0f, 0.0f, -300.0f, 0.0f, 3.1415927f, 0.0f, 1.0f, 1.0f, 1.0f, 0xFF);
-            o->ai.unk19E = 8;
+            o->ai.bobPeriod = 8;
             D_8029F14C = 0;
             D_8029F150 = 0;
             D_8029F154 = 0;
@@ -3707,7 +3707,7 @@ void nmeUpdateEvilRobot(Nme *o) {
             }
         }
     }
-    if (o->ai.unk19E != 0 && (gModeFrames & 1)) {
+    if (o->ai.bobPeriod != 0 && (gModeFrames & 1)) {
         sp30.x = 80.0f;
         sp30.y = -100.0f;
         sp30.z = 0.0f;
@@ -3747,18 +3747,18 @@ void nmeUpdateEvilRobot(Nme *o) {
         }
     }
     if (o->ai.unk188 != 0) {
-        o->ai.unk194 = 3;
+        o->ai.pause = 3;
         if (o->ai.unk188 <= D_801F021C) {
             if (o->ai.unk188 >= 0x8D) {
                 o->ai.unk18C = 5.0f;
-                o->unk2C8[0].unk04 = MAX(0x14, o->unk2C8[0].unk04 - 2);
+                o->sfx[0].unk04 = MAX(0x14, o->sfx[0].unk04 - 2);
                 o->actor.unk28 |= 0x1000000;
                 sp30.x = o->actor.unk34.x;
                 sp30.y = 2000.0f;
                 sp30.z = o->actor.unk34.z;
                 nmeMoveTo(o, &sp30, 100.0f, 2);
             } else {
-                o->unk2C8[0].unk04 = MIN(o->unk2C8[0].unk04 + 2, 0xA0);
+                o->sfx[0].unk04 = MIN(o->sfx[0].unk04 + 2, 0xA0);
                 o->actor.unkD0->unk04 = 10.0f;
                 o->actor.unk28 &= ~0x1000000;
                 sp30.x = o->actor.unk34.x;
@@ -3778,7 +3778,7 @@ void nmeUpdateEvilRobot(Nme *o) {
     if (o->ai.unk188 >= 0x3C) {
         return;
     }
-    if (o->ai.unk194 != 0) {
+    if (o->ai.pause != 0) {
         VSUB(&sp30, &D_802902D8.unk34, &o->actor.unk34);
         o->actor.unk84.y = angleWrap(atan2Table(sp30.x, sp30.z));
     }
@@ -3792,7 +3792,7 @@ void nmeUpdateEvilRobot(Nme *o) {
             if ((o->actor.unkD4->unk00 == 1 && (gModeFrames & 1) == 0) || o->actor.unkDC->unk0C == 0.0f || (gModeFrames % 20 == 0 && randInt(0x32) < 0x28)) {
                 o->actor.unkDC->unk08 = 0;
                 if (o->actor.unkD4->unk00 == 1 || randInt(10) < 5) {
-                    o->ai.unk1A5 = 0;
+                    o->ai.shotIndex = 0;
                     if (o->actor.unkD4->unk00 == 1 && o->ai.unk18C == 0.0f) {
                         func_80133998(&o->actor, 0xB, 0, 0.0f < o->actor.unkDC->unk0C, 0.0f);
                         func_80133998(&o->actor, randInt(2) + 5, 1, 1, 0.0f);
@@ -3830,7 +3830,7 @@ void nmeUpdateEvilRobot(Nme *o) {
         }
         if (nmeAnimPassed(198.0f, o) && D_8029F154 + 5 < gModeFrames) {
             D_8029F154 = gModeFrames;
-            o->ai.unk1A4 = 2;
+            o->ai.shotMode = 2;
             bulletFire(&o->actor, 0x1C, 0);
             func_80178134(0x5D, &o->actor.unk34, 0x8C, 0x32);
         }
@@ -3838,7 +3838,7 @@ void nmeUpdateEvilRobot(Nme *o) {
     case 12:
         if (nmeAnimPassed(156.0f, o) && D_8029F154 + 5 < gModeFrames) {
             D_8029F154 = gModeFrames;
-            o->ai.unk1A4 = 1;
+            o->ai.shotMode = 1;
             bulletFire(&o->actor, 0x1B, 0);
             func_80178134(0x54, &o->actor.unk34, 0x8C, 0x32);
         }
@@ -3854,14 +3854,14 @@ void nmeUpdateEvilRobot(Nme *o) {
         if (nmeAnimPassed(65.0f, o) && D_8029F154 + 5 < gModeFrames) {
             D_8029F154 = gModeFrames;
             if (D_8029F140[0] != 0 && D_8029F140[1] != 0) {
-                o->ai.unk1A4 = 2;
-                o->ai.unk1A5 = 0;
+                o->ai.shotMode = 2;
+                o->ai.shotIndex = 0;
             } else {
-                o->ai.unk1A4 = 1;
+                o->ai.shotMode = 1;
                 if (D_8029F140[0] != 0) {
-                    o->ai.unk1A5 = 0;
+                    o->ai.shotIndex = 0;
                 } else {
-                    o->ai.unk1A5 = 1;
+                    o->ai.shotIndex = 1;
                 }
             }
             bulletFire(&o->actor, 0x1A, 0);
@@ -3872,8 +3872,8 @@ void nmeUpdateEvilRobot(Nme *o) {
         if (nmeAnimPassed(93.0f, o) && D_8029F154 + 5 < gModeFrames) {
             D_8029F154 = gModeFrames;
             if (D_8029F140[0] != 0) {
-                o->ai.unk1A4 = 1;
-                o->ai.unk1A5 = 0;
+                o->ai.shotMode = 1;
+                o->ai.shotIndex = 0;
                 bulletFire(&o->actor, 0x1A, 0);
                 func_80178134(0x6A, &o->actor.unk34, 0x8C, 0x50);
             }
@@ -3883,8 +3883,8 @@ void nmeUpdateEvilRobot(Nme *o) {
         if (nmeAnimPassed(121.0f, o) && D_8029F154 + 5 < gModeFrames) {
             D_8029F154 = gModeFrames;
             if (D_8029F140[1] != 0) {
-                o->ai.unk1A4 = 1;
-                o->ai.unk1A5 = 1;
+                o->ai.shotMode = 1;
+                o->ai.shotIndex = 1;
                 bulletFire(&o->actor, 0x1A, 0);
                 func_80178134(0x6A, &o->actor.unk34, 0x8C, 0x50);
             }
@@ -4045,7 +4045,7 @@ void nmeUpdateHubChicken(Nme *o) {
         if (o->ai.unk188 % 15 == 3) {
             D_8029F158 = q;
             x = D_801F21DC[(s32) o->ai.unk18C].unk[q];
-            func_801785E0(&o->unk2C8[0], D_801F21AC[x].unkAC, 0x64, &o->actor.unk34,
+            func_801785E0(&o->sfx[0], D_801F21AC[x].unkAC, 0x64, &o->actor.unk34,
                           D_801F21AC[x].unkAE);
             p = D_8029F15C;
             for (i = 0; i < p->unk10; i++) {
@@ -4056,7 +4056,7 @@ void nmeUpdateHubChicken(Nme *o) {
             if (D_8029F158 == 7) {
                 o->ai.unk188 = 0;
             }
-            func_80178704(&o->unk2C8[0]);
+            func_80178704(&o->sfx[0]);
         }
     }
 }

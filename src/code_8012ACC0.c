@@ -302,7 +302,7 @@ void func_8012B048(Seq *seq, SeqStep *step) {
         }
         break;
     case 5:
-        gNmes[step->unk0A - 1].ai.unk198 |= 0x100;
+        gNmes[step->unk0A - 1].ai.flags |= 0x100;
         break;
     case 2:
         switch (step->unk0A) {
@@ -445,7 +445,7 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             D_8028F9C8.unk1B4 = 1;
         } else if (step->unk00 == 4) {
         } else if (step->unk00 == 5) {
-            gNmes[step->unk0A - 1].ai.unk198 &= ~0x100;
+            gNmes[step->unk0A - 1].ai.flags &= ~0x100;
         }
     }
     if (step->unk04 != 0) {

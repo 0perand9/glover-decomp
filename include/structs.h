@@ -1227,8 +1227,8 @@ typedef struct Hit {
  * at +4; it is unk04.box.size here (one use, NMEInitInstruction reading twelve
  * bytes of the stream into it: addiu 0x10 at 0x80197434). */
 typedef struct Instr {
-    /* 0x00 */ s16 unk00;            /* the opcode. lh at 0x801977B0, 0x8019B0AC */
-    /* 0x02 */ s16 unk02;            /* its first operand. sh at 0x801973B4, lh at 0x80197BF4 */
+    /* 0x00 */ s16 op;            /* the opcode. lh at 0x801977B0, 0x8019B0AC */
+    /* 0x02 */ s16 duration;            /* its first operand. sh at 0x801973B4, lh at 0x80197BF4 */
     /* 0x04 */ union {
                    s32   i;          /* lw at 0x801982F0, 0x801939FC */
                    Vec3f v;
@@ -1239,14 +1239,14 @@ typedef struct Instr {
                    f32 f;            /* lwc1 at 0x80193C74; lw into $a2 at 0x80197B24 */
                } unk1C;
     /* 0x20 */ u8  pad20[0x8];
-    /* 0x28 */ u32 unk28;            /* flag bits. CHOICE of sign (EXCEPTIONS.md): u32 in 80197360
+    /* 0x28 */ u32 flags;            /* flag bits. CHOICE of sign (EXCEPTIONS.md): u32 in 80197360
                                       * and 8019A990, s32 in 80191120; only masked. lw at
                                       * 0x80197910, 0x8019317C */
-    /* 0x2C */ s16 unk2C;            /* a condition (nmeConditionsMet's switch: lh at 0x801985A8) */
+    /* 0x2C */ s16 cond;            /* a condition (nmeConditionsMet's switch: lh at 0x801985A8) */
     /* 0x2E */ u8  pad2E[0x2];
-    /* 0x30 */ f32 unk30;            /* 80197360: lwc1 at 0x801985EC */
+    /* 0x30 */ f32 condMin;            /* 80197360: lwc1 at 0x801985EC */
     /* 0x34 */ u8  pad34[0x8];
-    /* 0x3C */ f32 unk3C;            /* 80197360: lwc1 at 0x80198600 */
+    /* 0x3C */ f32 condMax;            /* 80197360: lwc1 at 0x80198600 */
     /* 0x40 */ u8  pad40[0x8];
 } Instr; /* 0x48 */
 
@@ -1272,57 +1272,57 @@ typedef struct Instr {
  * `instr` is the current instruction, copied by value out of the running
  * program (nmeSetStep). Three programs follow as tables of pointers to
  * allocated instructions, with their fill counts as three adjacent s16;
- * unk16C points at whichever table is running, unk170 is the live step in
- * it, unk178 a per-step frame counter. Five files had a view (NmeAi in four,
+ * `program` points at whichever table is running, `step` is the live step in
+ * it, `stepTime` a per-step frame counter. Five files had a view (NmeAi in four,
  * NmeCfg in code_80197360.c). */
 typedef struct NmeAi {
     /* 0x000 [0x0E4] */ Instr  instr;        /* addiu 0xE4 at 0x8019E258, 0x801941C0 */
-    /* 0x048 [0x12C] */ s32    unk48;        /* sw at 0x8019194C; lw at 0x801981B4 */
+    /* 0x048 [0x12C] */ s32    inConditional;        /* sw at 0x8019194C; lw at 0x801981B4 */
     /* 0x04C [0x130] */ Instr *normal[0x1E]; /* lw at 0x8019C300; addiu 0x130 at 0x8019193C */
     /* 0x0C4 [0x1A8] */ Instr *conditional[0xA]; /* addiu 0xC4 at 0x80197680; lw at 0x80198AA4 */
     /* 0x0EC [0x1D0] */ Instr *attack[0x1E]; /* addiu 0xEC at 0x80197724; addiu 0x1D0 at 0x80193278 */
-    /* 0x164 [0x248] */ s16    unk164;       /* sh at 0x8019AFD0, 0x80176564; lh at 0x8019647C */
+    /* 0x164 [0x248] */ s16    cooldown;       /* sh at 0x8019AFD0, 0x80176564; lh at 0x8019647C */
     /* 0x166 [0x24A] */ s16    numNormal;    /* lh at 0x80198C30; sh at 0x8019173C */
     /* 0x168 [0x24C] */ s16    numConditional; /* lh at 0x80198A74; sh at 0x80191740 */
     /* 0x16A [0x24E] */ s16    numAttack;    /* lh at 0x8019771C, 0x80193224 */
-    /* 0x16C [0x250] */ Instr **unk16C;      /* the running program. sw at 0x8019E7B4, 0x80191944 */
-    /* 0x170 [0x254] */ u8     unk170;       /* its live step. lbu at 0x8019BEE8, 0x8019326C */
-    /* 0x171 [0x255] */ u8     unk171;       /* lbu at 0x801982F4; sb at 0x80193274 */
+    /* 0x16C [0x250] */ Instr **program;      /* the running program. sw at 0x8019E7B4, 0x80191944 */
+    /* 0x170 [0x254] */ u8     step;       /* its live step. lbu at 0x8019BEE8, 0x8019326C */
+    /* 0x171 [0x255] */ u8     returnStep;       /* lbu at 0x801982F4; sb at 0x80193274 */
     /* 0x172 [0x256] */ u8     pad172;
-    /* 0x173 [0x257] */ u8     unk173;       /* a loop count: opcode 21 sets it, opcode 20 counts it
+    /* 0x173 [0x257] */ u8     loopCount;       /* a loop count: opcode 21 sets it, opcode 20 counts it
                                               * down. lbu at 0x801980C8 */
-    /* 0x174 [0x258] */ s32    unk174;       /* lw at 0x8019AE98, 0x80193258 */
-    /* 0x178 [0x25C] */ s32    unk178;       /* per-step timer, cleared on advance. lw at 0x8019B09C */
-    /* 0x17C [0x260] */ Vec3f  unk17C;       /* assigned whole (sw x3 from 0x801918DC); lwc1 at
+    /* 0x174 [0x258] */ s32    attackTime;       /* lw at 0x8019AE98, 0x80193258 */
+    /* 0x178 [0x25C] */ s32    stepTime;       /* per-step timer, cleared on advance. lw at 0x8019B09C */
+    /* 0x17C [0x260] */ Vec3f  target;       /* assigned whole (sw x3 from 0x801918DC); lwc1 at
                                               * 0x8019C334 */
     /* 0x188 [0x26C] */ s32    unk188;       /* a countdown. sw at 0x8019B20C; lw at 0x8019B214 */
     /* 0x18C [0x270] */ f32    unk18C;       /* swc1 at 0x801A0D4C, 0x8019494C */
     /* 0x190 [0x274] */ f32    unk190;       /* 80191120: swc1 at 0x80194940 */
-    /* 0x194 [0x278] */ s16    unk194;       /* a pause: counts down; negative waits for the
+    /* 0x194 [0x278] */ s16    pause;       /* a pause: counts down; negative waits for the
                                               * animation. sh at 0x8019AFCC; lh at 0x80192F9C */
-    /* 0x196 [0x27A] */ s16    unk196;       /* a mirror of the current instruction's operand.
+    /* 0x196 [0x27A] */ s16    stepLeft;       /* a mirror of the current instruction's operand.
                                               * sh at 0x8019785C, 0x8019E6DC */
-    /* 0x198 [0x27C] */ s32    unk198;       /* flag bits. CHOICE of sign: s32 in 80191120, 8019A990
+    /* 0x198 [0x27C] */ s32    flags;       /* flag bits. CHOICE of sign: s32 in 80191120, 8019A990
                                               * and 80182090, u32 in 80165340; only masked.
                                               * lw at 0x8019B428, 0x80191820 */
     /* 0x19C [0x280] */ s16    unk19C;       /* 80191120: sh at 0x801918EC */
-    /* 0x19E [0x282] */ s16    unk19E;       /* bobbing: the period (lh, then to float, into
+    /* 0x19E [0x282] */ s16    bobPeriod;       /* bobbing: the period (lh, then to float, into
                                               * sineWave: 0x8019C290), and */
-    /* 0x1A0 [0x284] */ f32    unk1A0;       /* the amplitude. lwc1 at 0x8019C2B8 */
-    /* 0x1A4 [0x288] */ u8     unk1A4;       /* sb at 0x801A5B80, 0x80191A2C. Stored only, as is */
-    /* 0x1A5 [0x289] */ u8     unk1A5;       /* this one (sb at 0x801A5828): the sign is the files' */
+    /* 0x1A0 [0x284] */ f32    bobAmp;       /* the amplitude. lwc1 at 0x8019C2B8 */
+    /* 0x1A4 [0x288] */ u8     shotMode;       /* sb at 0x801A5B80, 0x80191A2C. Stored only, as is */
+    /* 0x1A5 [0x289] */ u8     shotIndex;       /* this one (sb at 0x801A5828): the sign is the files' */
     /* 0x1A6 [0x28A] */ u8     pad1A6[0x2];
     /* 0x1A8 [0x28C] */ f32    unk1A8;       /* 80191120: swc1 at 0x80191A34 */
-    /* 0x1AC [0x290] */ Box    unk1AC;       /* handed to the box tests (addiu 0x290 at 0x8019DC44,
+    /* 0x1AC [0x290] */ Box    bounds;       /* handed to the box tests (addiu 0x290 at 0x8019DC44,
                                               * 0x801942A8); 80182090 fills it from the stream as
                                               * six floats */
     /* 0x1C4 [0x2A8] */ f32    unk1C4;       /* 80191120: swc1 at 0x80191B2C */
     /* 0x1C8 [0x2AC] */ f32    unk1C8;       /* 80191120: swc1 at 0x80191B00 */
-    /* 0x1CC [0x2B0] */ f32    unk1CC;       /* lwc1 at 0x8019C4A8; swc1 at 0x801918F4 */
-    /* 0x1D0 [0x2B4] */ s16    unk1D0[3];    /* indexed with a variable in three files (80191120,
+    /* 0x1CC [0x2B0] */ f32    heading;       /* lwc1 at 0x8019C4A8; swc1 at 0x801918F4 */
+    /* 0x1D0 [0x2B4] */ s16    effectTime[3];    /* indexed with a variable in three files (80191120,
                                               * 8019A990, 8012C5E0), so no fixed displacement to cite */
     /* 0x1D6 [0x2BA] */ u8     pad1D6[0x2];
-    /* 0x1D8 [0x2BC] */ Vec3f  unk1D8;       /* 80191120: swc1 at 0x801918B8 */
+    /* 0x1D8 [0x2BC] */ Vec3f  home;       /* 80191120: swc1 at 0x801918B8 */
 } NmeAi; /* 0x1E4 */
 
 /* One enemy: an actor, the enemy's own state and two sound slots, 0x300
@@ -1344,7 +1344,7 @@ typedef struct NmeAi {
 typedef struct Nme {
     /* 0x000 */ Actor   actor;
     /* 0x0E4 */ NmeAi   ai;
-    /* 0x2C8 */ SfxSlot unk2C8[2];   /* `sfx` in two files */
+    /* 0x2C8 */ SfxSlot sfx[2];   /* `sfx` in two files */
 } Nme; /* 0x300 */
 
 /* ---- sprites ---------------------------------------------------------------- */
@@ -1640,15 +1640,15 @@ typedef struct Bullet {
     /* 0x008 */ Actor act;           /* func_80142700's argument, 0x801AA634 */
     /* 0x0EC */ Spr   sub[2];        /* addiu 0xEC at 0x80169F94; [0].unk18 is lh 0x104 at
                                       * 0x801A43C4, [1].unk18 lh 0x13C at 0x801A43E4 */
-    /* 0x15C */ s16   unk15C;        /* sh at 0x801AA694; lh at 0x801AB0F0 */
+    /* 0x15C */ s16   age;        /* sh at 0x801AA694; lh at 0x801AB0F0 */
     /* 0x15E */ s16   unk15E;        /* lh at 0x801ADABC (bulletHit) */
-    /* 0x160 */ u8    unk160;        /* sb at 0x801AA6C4; lbu at 0x801AC7F4 */
+    /* 0x160 */ u8    homing;        /* sb at 0x801AA6C4; lbu at 0x801AC7F4 */
     /* 0x161 */ u8    kind;          /* bulletNew's argument: sb at 0x801AA698. lbu at
                                       * 0x801A8E88; it indexes the 0xC0-byte records at 0x801F0330 */
-    /* 0x162 */ s8    unk162;        /* SIGNED, by the ROM: lb at 0x801AD1F8 (bulletUpdateAll, still
+    /* 0x162 */ s8    effect;        /* SIGNED, by the ROM: lb at 0x801AD1F8 (bulletUpdateAll, still
                                       * assembly). The three files that name it only store */
     /* 0x163 */ s8    unk163;        /* lb at 0x801A9530 (bulletFire, still assembly) */
-    /* 0x164 */ Actor *unk164;       /* whose it is: 8019A990 compares it with the enemy and sets
+    /* 0x164 */ Actor *target;       /* whose it is: 8019A990 compares it with the enemy and sets
                                       * it to the player. lw at 0x801AAFD8, 0x8019C884 */
     /* 0x168 */ SfxSlot sfx;         /* 8011C7F0; bulletFree passes its address to
                                       * func_80178704 (addiu 0x168 at 0x801A9018) */
@@ -2232,9 +2232,9 @@ typedef struct {
 
 /* NmeType: one definition for 3 files (8018E660, 80191120, 8019A990). The text is src/code_80191120.c's. */
 typedef struct NmeType {
-    /* 0x00 */ s32 unk00;
+    /* 0x00 */ s32 aiFlags;
     /* 0x04 */ f32 scale;
-    /* 0x08 */ s32 unk08;
+    /* 0x08 */ s32 points;
 } NmeType;
 
 /* NodeN: one definition for 3 files (8011C7F0, 8018E660, 801B7B40). The text is src/code_801B7B40.c's. */
@@ -2769,33 +2769,33 @@ typedef struct KindSpr {
 } KindSpr; /* 0x08 */
 
 typedef struct BulletKind {
-    /* 0x00 */ u8  unk00[0x10];
-    /* 0x10 */ struct ActSkel *unk10;
+    /* 0x00 */ u8  modelName[0x10];
+    /* 0x10 */ struct ActSkel *model;
     /* 0x14 */ s16 count;
     /* 0x16 */ u8  pad16[2];
-    /* 0x18 */ KindSpr unk18[2];
-    /* 0x28 */ Vec3f unk28[4];
-    /* 0x58 */ Vec3f unk58[4];
-    /* 0x88 */ f32 unk88;
-    /* 0x8C */ f32 unk8C;
-    /* 0x90 */ u8  unk90;
-    /* 0x91 */ u8  unk91;
-    /* 0x92 */ u8  unk92;
+    /* 0x18 */ KindSpr spr[2];
+    /* 0x28 */ Vec3f vel[4];
+    /* 0x58 */ Vec3f offset[4];
+    /* 0x88 */ f32 accel;
+    /* 0x8C */ f32 turnRate;
+    /* 0x90 */ u8  trailPtcl;
+    /* 0x91 */ u8  endPtcl;
+    /* 0x92 */ u8  shots;
     /* 0x93 */ u8  pad93;
     /* 0x94 */ f32 unk94;
     /* 0x98 */ f32 unk98;      /* 10.0 or 6.0 in five records of the table, 0 in the
                                 * rest; no instruction in the ROM reads it */
-    /* 0x9C */ u16 unk9C;
-    /* 0x9E */ s16 unk9E;
-    /* 0xA0 */ u8  unkA0;
+    /* 0x9C */ u16 life;
+    /* 0x9E */ s16 minHitAge;
+    /* 0xA0 */ u8  homing;
     /* 0xA1 */ u8  padA1[3];
     /* 0xA4 */ u32 flags;
     /* 0xA8 */ f32 unkA8;
     /* 0xAC */ f32 unkAC;
-    /* 0xB0 */ f32 unkB0;
-    /* 0xB4 */ u32 unkB4;
-    /* 0xB8 */ void (*unkB8)(Actor *);
-    /* 0xBC */ s32 (*unkBC)(Bullet *);
+    /* 0xB0 */ f32 radius;
+    /* 0xB4 */ u32 fireFlags;
+    /* 0xB8 */ void (*onEnd)(Actor *);
+    /* 0xBC */ s32 (*onUpdate)(Bullet *);
 } BulletKind;
 
 /* The block whose base address bulletSnowballEnd keeps in one register.  Its

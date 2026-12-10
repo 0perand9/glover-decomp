@@ -460,14 +460,14 @@ void func_80182090(s32 arg0) {
             func_801831FC(&sp34, &p, 4);
             func_801831FC(&sp38, &p, 4);
             nmeCreate(sp28, sp2C, sp30, sp34, sp18[0], sp38);
-            gNmes[gNmeCount - 1].ai.unk1AC.size.x = -1.0f;
+            gNmes[gNmeCount - 1].ai.bounds.size.x = -1.0f;
             if (gNmeTypes[sp28].unk00 & 0x40) {
                 D_80299398 = D_80299398 + 1;
             }
         } else if (op == 0xA1) {
-            func_801831FC(&gNmes[gNmeCount - 1].ai.unk1AC, &p, 0x18);
+            func_801831FC(&gNmes[gNmeCount - 1].ai.bounds, &p, 0x18);
         } else if (op == 0xBA) {
-            gNmes[gNmeCount - 1].ai.unk198 |= 4;
+            gNmes[gNmeCount - 1].ai.flags |= 4;
         } else if (op == 0x84) {
             nmeSetStep(&gNmes[gNmeCount - 1], 0, 0);
         } else if (op == 0x9A) {

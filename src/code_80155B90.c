@@ -399,7 +399,7 @@ void func_80155D54(Actor *a) {
                                     D_8029F468.unk10C |= 8;
                                     if (D_8029F468.unk04 != NULL && D_8029F468.unk04->actor.unkD4 != NULL &&
                                         D_8029F468.unk04->actor.unkD4->unk02 != -1) {
-                                        gNmes[D_8029F468.unk04->actor.unkD4->unk02].ai.unk198 |= 8;
+                                        gNmes[D_8029F468.unk04->actor.unkD4->unk02].ai.flags |= 8;
                                     }
                                 }
                             } else if (o == &D_802902D8) {
@@ -409,16 +409,16 @@ void func_80155D54(Actor *a) {
                                     D_8029F468.unk10C |= 8;
                                     if (D_8029F468.unk04 != NULL && D_8029F468.unk04->actor.unkD4 != NULL &&
                                         D_8029F468.unk04->actor.unkD4->unk02 != -1) {
-                                        gNmes[D_8029F468.unk04->actor.unkD4->unk02].ai.unk198 |= 8;
+                                        gNmes[D_8029F468.unk04->actor.unkD4->unk02].ai.flags |= 8;
                                     }
                                 }
                             }
                             if (n != -1 && gNmes[n].actor.unk22 != 2) {
-                                gNmes[n].ai.unk198 |= 8;
-                                if (!(gNmes[n].ai.unk198 & 0x20)) {
+                                gNmes[n].ai.flags |= 8;
+                                if (!(gNmes[n].ai.flags & 0x20)) {
                                     nmeHit(&gNmes[n]);
                                 }
-                                if ((gNmes[n].ai.unk198 & 1) || gNmes[n].ai.unk1D0[2] != 0) {
+                                if ((gNmes[n].ai.flags & 1) || gNmes[n].ai.effectTime[2] != 0) {
                                     nmeKill(&gNmes[n]);
                                     return;
                                 }
@@ -427,8 +427,8 @@ void func_80155D54(Actor *a) {
                         if (!soft) {
                             if (a == &D_802902D8 && (o->unk28 & 0x80000) &&
                                 (o->unkD4 == NULL || o->unkD4->unk02 == -1 ||
-                                 (!(gNmes[o->unkD4->unk02].ai.unk198 & 0x400) &&
-                                  gNmes[o->unkD4->unk02].ai.unk1D0[0] == 0))) {
+                                 (!(gNmes[o->unkD4->unk02].ai.flags & 0x400) &&
+                                  gNmes[o->unkD4->unk02].ai.effectTime[0] == 0))) {
                                 if ((o->unk28 & 0x80000000) && D_802902D8.unkD8->unk188 != 0 &&
                                     o->unk58.y < -D_801ED680) {
                                     func_801743A8(3, -1);
@@ -439,8 +439,8 @@ void func_80155D54(Actor *a) {
                             }
                             if (o == &D_802902D8 && (a->unk28 & 0x80000) &&
                                 (a->unkD4 == NULL || a->unkD4->unk02 == -1 ||
-                                 (!(gNmes[a->unkD4->unk02].ai.unk198 & 0x400) &&
-                                  gNmes[a->unkD4->unk02].ai.unk1D0[0] == 0))) {
+                                 (!(gNmes[a->unkD4->unk02].ai.flags & 0x400) &&
+                                  gNmes[a->unkD4->unk02].ai.effectTime[0] == 0))) {
                                 if ((a->unk28 & 0x80000000) && D_802902D8.unkD8->unk188 != 0 &&
                                     a->unk58.y < -D_801ED680) {
                                     func_801743A8(3, -1);
@@ -453,15 +453,15 @@ void func_80155D54(Actor *a) {
                                 !(D_802902D8.unkD4->unk06 == 0x12 && D_8028FBD8.unk12 < 6)) {
                                 if (a == &D_802902D8 && (o->unk28 & 0x20000) &&
                                     (o->unkD4 == NULL || o->unkD4->unk02 == -1 ||
-                                     (!(gNmes[o->unkD4->unk02].ai.unk198 & 0x400) &&
-                                      gNmes[o->unkD4->unk02].ai.unk1D0[0] == 0))) {
+                                     (!(gNmes[o->unkD4->unk02].ai.flags & 0x400) &&
+                                      gNmes[o->unkD4->unk02].ai.effectTime[0] == 0))) {
                                     func_801743A8(0, 1);
                                     return;
                                 }
                                 if (o == &D_802902D8 && (a->unk28 & 0x20000) &&
                                     (a->unkD4 == NULL || a->unkD4->unk02 == -1 ||
-                                     (!(gNmes[a->unkD4->unk02].ai.unk198 & 0x400) &&
-                                      gNmes[a->unkD4->unk02].ai.unk1D0[0] == 0))) {
+                                     (!(gNmes[a->unkD4->unk02].ai.flags & 0x400) &&
+                                      gNmes[a->unkD4->unk02].ai.effectTime[0] == 0))) {
                                     func_801743A8(0, 1);
                                     return;
                                 }
@@ -475,7 +475,7 @@ void func_80155D54(Actor *a) {
                                     bulletMissileEnd(a);
                                 }
                                 if (o->unkD4 == NULL || o->unkD4->unk02 == -1 ||
-                                    gNmes[o->unkD4->unk02].ai.unk1D0[0] == 0) {
+                                    gNmes[o->unkD4->unk02].ai.effectTime[0] == 0) {
                                     if (o->unk28 & 0x100000) {
                                         func_801B0DDC();
                                         return;
@@ -494,7 +494,7 @@ void func_80155D54(Actor *a) {
                                             }
                                         }
                                         if (o->unk20 == 8 && o->unk74 > 6.0f) {
-                                            gNmes[o->unkD4->unk02].ai.unk1D0[0] = 50;
+                                            gNmes[o->unkD4->unk02].ai.effectTime[0] = 50;
                                         }
                                     }
                                 }
@@ -507,7 +507,7 @@ void func_80155D54(Actor *a) {
                                     bulletMissileEnd(o);
                                 }
                                 if (a->unkD4 == NULL || a->unkD4->unk02 == -1 ||
-                                    gNmes[a->unkD4->unk02].ai.unk1D0[0] == 0) {
+                                    gNmes[a->unkD4->unk02].ai.effectTime[0] == 0) {
                                     if (a->unk28 & 0x100000) {
                                         func_801B0DDC();
                                         return;
@@ -526,7 +526,7 @@ void func_80155D54(Actor *a) {
                                             }
                                         }
                                         if (a->unk20 == 8 && a->unk74 > 6.0f) {
-                                            gNmes[a->unkD4->unk02].ai.unk1D0[0] = 50;
+                                            gNmes[a->unkD4->unk02].ai.effectTime[0] = 50;
                                         }
                                     }
                                 }
