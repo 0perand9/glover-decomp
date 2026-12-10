@@ -22,6 +22,15 @@ enum CameoOp {
     CAMEO_OP_LIGHTNING      /* the weather's flash count, and a sound */
 };
 
+/* CameoInst.target: who a step acts on (cameoRunInst's cases). A value
+ * n > 0 is enemy n - 1 (gNmes[target - 1]); -4..-7 are the set pieces of
+ * CAMEO_OP_MOVE, one each, and stay numbers. */
+enum CameoTarget {
+    CAMEO_TARGET_CAMERA = -2,   /* the camera's target (MOVE, ATTACH: gCameoCamPos) */
+    CAMEO_TARGET_SELF = -1,     /* the step's own position (CAMERA), or the eye (MOVE, TURN, ATTACH) */
+    CAMEO_TARGET_PLAYER = 0     /* gPlayerActor */
+};
+
 /* One step of a cameo (the level file's "CameoInst"). */
 struct CameoInst {
     /* 0x00 */ s16 op;

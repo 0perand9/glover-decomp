@@ -130,6 +130,12 @@ enum ExitReason {
     EXIT_RESTART = 24           /* the pause menu's restart (time trial) */
 };
 
+/* gGameState[0].exitFlags: levelExitRequest sets PENDING before the fade,
+ * and COUNTS when its `counts` argument is set; eolScn reads COUNTS for the
+ * best time, stNewLevel clears both. */
+#define EXIT_FLAG_PENDING 0x01
+#define EXIT_FLAG_COUNTS  0x02
+
 /* A save slot's unk11, gDifficulties' index (gMsgDifficulty's strings). */
 enum DifficultyLevel {
     DIFFICULTY_EASY,
