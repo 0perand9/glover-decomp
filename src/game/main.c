@@ -1,7 +1,18 @@
-/* The head of this object's .rodata run (run 18): the unreferenced
- * "$Revision:" pair every source file in this ROM emits, as the two `#ident`
- * lines it came from (see src/game/menu.c). They have to stay ahead of
- * everything in this file that emits rodata. */
+/*
+ * main.c: boot, the game's threads and the frame's graphics tasks.
+ *
+ * boot -> idleproc (PI manager) -> mainproc (scheduler, heap, the 2 x 10
+ * graphics task records, every subsystem's init) -> gameLoop, which starts
+ * controllerThread and graphicsThread and dispatches each frame message to
+ * the game mode's handler; levelUpdate is the in-level frame.
+ * graphicsThread builds a frame as up to ten GfxTasks (gfxInitState and the
+ * clears, the 3D passes, the 2D passes, the swap) and gfxSendTasks hands the
+ * last frame's to the scheduler.
+ *
+ * Records: GfxTask (the SDK's OSScTask, flattened), GfxFrame (gGfxFrames[2]).
+ * Notes: notes/matching/main.md, notes/code_80139D70_DATA.md.
+ */
+/* The rcsid pair stays ahead of everything that emits rodata. */
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 #include "common.h"
@@ -49,13 +60,18 @@
 #include "worldobj.h"
 #include "PR/gbi.h"
 
-/* THIS OBJECT'S .data, vram 0x801EC7A0..0x801EC7FC (ROM 0xED7A0..0xED7FC),
- * in the ROM's order (notes/code_80139D70_DATA.md): flush on the 16-byte
- * boundary behind input.c's block, and "aits..llocator" debris above
- * it. gViewFarSq, which only game.c and water.c use, is here BY
- * POSITION ONLY: it could as well be input.c's last variable or the
- * CRC object's only one; nothing in the ROM separates the three. The ones
- * other files use are declared in include/main.h. */
+#define GFX_TASKS   10     /* graphics tasks per frame */
+#define GFX_DL_MAX  0x4E20 /* "Overran the graphics list" from here */
+#define GFX_DONE_MSG 2     /* a task's done message (gGfxDoneMsg) */
+#define MICROCODE_F3DEX_FIFO 4 /* gMicrocode: F3DEX_fifo */
+
+/* sRenderAAMode, read by gfxSetRenderMode. */
+#define RENDER_AA         0
+#define RENDER_AA_REDUCED 1
+#define RENDER_AA_NONE    2
+
+/* .data, in the ROM's order (notes/code_80139D70_DATA.md). gViewFarSq is
+ * this object's by position only. */
 f32 gViewFarSq = 40000.0f;
 u8 D_801EC7A4 = 0;
 u8 gDrawRequest = 1;
@@ -135,18 +151,9 @@ typedef struct {
     /* 0x54 */ void *msg;
 } GfxTask; /* 0x58 */
 
-
-
-
-
-
-
 typedef struct {
     s16 code;
 } SchedMsg;
-
-
-
 
 extern s32  gRetraceTicks;
 extern f32  D_80201000;
@@ -156,11 +163,8 @@ extern OSMesg gGameMesgBuf[8];
 extern u8 gGameClient[];
 extern u8 gHiScores[];
 extern u8 gBestTimes[];
-/* Declared here rather than from <string.h>, and deliberately without
- * const/size_t: at -O2 this cc1 expands a standard-prototype memcpy()/
- * strlen() inline (lwl/lwr + swl/swr for a constant size), and the ROM
- * calls libc/string.c's out-of-line copy at 0x801D211C instead. A
- * prototype that conflicts with the builtin is what keeps the call. */
+/* Not <string.h>'s: a conflicting prototype keeps the call out of line
+ * (notes/matching/main.md). */
 extern void memcpy(u8 *dst, u8 *src, s32 len);
 extern s32 gFrameStartCount;
 extern s32  osGetCount(void);
@@ -193,8 +197,6 @@ extern f32 D_801EEB80;
 extern f32 gCamZoomScaleBase;
 extern f32 D_801EEB98;
 extern f32 D_801EEB9C;
-
-
 
 extern Vec3f  gViewEye[];
 extern f32 D_80202260;
@@ -263,24 +265,10 @@ extern u8  gspSprite2DTextStart;
 extern u8  gspF3DEX_fifoTextStart;
 extern u8 D_430;
 
-
-
-
-
-
-
-
-
-
-
-
-
-/* Forward declarations for functions defined in this file,
- * generated from the definitions so they cannot drift. */
 void boot(void);
 static void idleproc(void *arg0);
 static void createMesgQueues(void);
-static void gfxTaskSetMicrocode(s32 arg0, s32 arg1);
+static void gfxTaskSetMicrocode(s32 task, s32 sprite);
 static void gfxSetClipRatio(void);
 static void func_8013C9BC(void);
 static void gfxRspInit(void);
@@ -318,7 +306,6 @@ void boot(void) {
     osStartThread(&gIdleThread);
 }
 
-
 static void idleproc(void *arg0) {
     func_801D0480(0x96, &gPiMgrMesgQ, &gPiMgrMesgBuf, 0xC);
     osCreateThread(&gMainThread, 3, mainproc, (void *)arg0, &gMainThread, sMainThreadPri);
@@ -328,7 +315,6 @@ static void idleproc(void *arg0) {
     }
 }
 
-
 static void createMesgQueues(void) {
     osCreateMesgQueue(&gDmaMesgQ, &D_802586EC, 1);
     osCreateMesgQueue(&D_80201C40, &D_80258EF8, 1);
@@ -336,24 +322,23 @@ static void createMesgQueues(void) {
     osCreateMesgQueue(&D_801FFE48, &D_8020226C, 1);
 }
 
-static void gfxTaskSetMicrocode(s32 arg0, s32 arg1) {
-    gGfxTasks[arg0]->ucodeBoot = &rspbootTextStart;
-    gGfxTasks[arg0]->ucodeBootSize = (s32)&rspbootTextEnd - (s32)&rspbootTextStart;
+static void gfxTaskSetMicrocode(s32 task, s32 sprite) {
+    gGfxTasks[task]->ucodeBoot = &rspbootTextStart;
+    gGfxTasks[task]->ucodeBootSize = (s32)&rspbootTextEnd - (s32)&rspbootTextStart;
     switch (gMicrocode) {
-    case 4:
-        gGfxTasks[arg0]->ucode = &gspF3DEX_fifoTextStart;
-        gGfxTasks[arg0]->ucodeData = &gspF3DEX_fifoDataStart;
-        gGfxTasks[arg0]->outputBuffSize = &gGfxFifo[sGfxFifoLen];
-        gGfxTasks[arg0]->taskFlags = 0;
+    case MICROCODE_F3DEX_FIFO:
+        gGfxTasks[task]->ucode = &gspF3DEX_fifoTextStart;
+        gGfxTasks[task]->ucodeData = &gspF3DEX_fifoDataStart;
+        gGfxTasks[task]->outputBuffSize = &gGfxFifo[sGfxFifoLen];
+        gGfxTasks[task]->taskFlags = 0;
         break;
     }
-    if (arg1 != 0) {
-        gGfxTasks[arg0]->ucode = &gspSprite2DTextStart;
-        gGfxTasks[arg0]->ucodeData = &gspSprite2DDataStart;
+    if (sprite != 0) {
+        gGfxTasks[task]->ucode = &gspSprite2DTextStart;
+        gGfxTasks[task]->ucodeData = &gspSprite2DDataStart;
     }
-    gGfxTasks[arg0 + 1]->dataPtr = gDisplayListHead;
+    gGfxTasks[task + 1]->dataPtr = gDisplayListHead;
 }
-
 
 void gfxLoadModelIdentity(void) {
     Gfx *gfx;
@@ -365,9 +350,9 @@ void gfxLoadModelIdentity(void) {
 }
 
 void gfxSetupView(void) {
-    u16 sp50;
+    u16 perspNorm;
 
-    func_801C59C0(gGfxFrame, &sp50, (f32)gViewFov, 1.3333334f,
+    func_801C59C0(gGfxFrame, &perspNorm, (f32)gViewFov, 1.3333334f,
                   (f32)gViewNear, (f32)gViewFar, 1.0f);
     vec3RotateY(&D_80202260, &gViewUp, gCamEye.rot.y);
     if (sShadingMode == 2) {
@@ -392,7 +377,7 @@ void gfxSetupView(void) {
     }
     { Gfx *g = gDisplayListHead++; g->w0 = 0x01030040; g->w1 = (u32)gGfxFrame + 0x80000000; }
     { Gfx *g = gDisplayListHead++; g->w0 = 0x01010040; g->w1 = (u32)gGfxFrame + 0x80004080; }
-    { Gfx *g = gDisplayListHead++; g->w0 = 0xBC00000E; g->w1 = sp50; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0xBC00000E; g->w1 = perspNorm; }
 }
 
 void gfxSetupViewOrigin(void) {
@@ -450,35 +435,35 @@ void gfxSetRenderMode(void) {
             g = gDisplayListHead++;
             g->w0 = 0xFA000000;
             g->w1 = (s16)(gDrawAlpha & 0xFF);
-            if (sRenderAAMode == 0 && gRenderZBuffer != 0) {
+            if (sRenderAAMode == RENDER_AA && gRenderZBuffer != 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
                 g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (sTextureMode == 2) ? 0x0C1849D8 : 0xC81049D8;
-            } else if (sRenderAAMode == 2 && gRenderZBuffer != 0) {
+            } else if (sRenderAAMode == RENDER_AA_NONE && gRenderZBuffer != 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
                 g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (sTextureMode == 2) ? 0x0C184A50 : 0xC8104A50;
-            } else if (sRenderAAMode == 0 && gRenderZBuffer == 0) {
+            } else if (sRenderAAMode == RENDER_AA && gRenderZBuffer == 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
                 g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (sTextureMode == 2) ? 0x0C1841C8 : 0xC81041C8;
-            } else if (sRenderAAMode == 1 && gRenderZBuffer != 0) {
+            } else if (sRenderAAMode == RENDER_AA_REDUCED && gRenderZBuffer != 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
                 g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (sTextureMode == 2) ? 0x0C192038 : 0xC8112038;
-            } else if (sRenderAAMode == 1 && gRenderZBuffer == 0) {
+            } else if (sRenderAAMode == RENDER_AA_REDUCED && gRenderZBuffer == 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
@@ -497,35 +482,35 @@ void gfxSetRenderMode(void) {
             g = gDisplayListHead++;
             g->w0 = 0xFC127FFF;
             g->w1 = 0xFFFFF238;
-            if (sRenderAAMode == 0 && gRenderZBuffer != 0) {
+            if (sRenderAAMode == RENDER_AA && gRenderZBuffer != 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
                 g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (sTextureMode == 2) ? 0x0C193078 : 0xC8113078;
-            } else if (sRenderAAMode == 2 && gRenderZBuffer != 0) {
+            } else if (sRenderAAMode == RENDER_AA_NONE && gRenderZBuffer != 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
                 g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (sTextureMode == 2) ? 0x0C193078 : 0xC8113078;
-            } else if (sRenderAAMode == 0 && gRenderZBuffer == 0) {
+            } else if (sRenderAAMode == RENDER_AA && gRenderZBuffer == 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
                 g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (sTextureMode == 2) ? 0x0C193048 : 0xC8113048;
-            } else if (sRenderAAMode == 1 && gRenderZBuffer != 0) {
+            } else if (sRenderAAMode == RENDER_AA_REDUCED && gRenderZBuffer != 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
                 g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (sTextureMode == 2) ? 0x0C193078 : 0xC8113078;
-            } else if (sRenderAAMode == 1 && gRenderZBuffer == 0) {
+            } else if (sRenderAAMode == RENDER_AA_REDUCED && gRenderZBuffer == 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
@@ -544,35 +529,35 @@ void gfxSetRenderMode(void) {
             g = gDisplayListHead++;
             g->w0 = 0xFC127FFF;
             g->w1 = 0xFFFFF638;
-            if (sRenderAAMode == 0 && gRenderZBuffer != 0) {
+            if (sRenderAAMode == RENDER_AA && gRenderZBuffer != 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
                 g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (sTextureMode == 2) ? 0x0C192078 : 0xC8112078;
-            } else if (sRenderAAMode == 2 && gRenderZBuffer != 0) {
+            } else if (sRenderAAMode == RENDER_AA_NONE && gRenderZBuffer != 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
                 g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (sTextureMode == 2) ? 0x0C192230 : 0xC8112230;
-            } else if (sRenderAAMode == 0 && gRenderZBuffer == 0) {
+            } else if (sRenderAAMode == RENDER_AA && gRenderZBuffer == 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
                 g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (sTextureMode == 2) ? 0x0C192048 : 0xC8112048;
-            } else if (sRenderAAMode == 1 && gRenderZBuffer != 0) {
+            } else if (sRenderAAMode == RENDER_AA_REDUCED && gRenderZBuffer != 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
                 g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (sTextureMode == 2) ? 0x0C192038 : 0xC8112038;
-            } else if (sRenderAAMode == 1 && gRenderZBuffer == 0) {
+            } else if (sRenderAAMode == RENDER_AA_REDUCED && gRenderZBuffer == 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
@@ -602,35 +587,35 @@ void gfxSetRenderMode(void) {
         g->w0 = 0xFA000000;
         g->w1 = (s16)(gDrawAlpha & 0xFF);
         if (gRenderXlu != 0) {
-            if (sRenderAAMode == 0 && gRenderZBuffer != 0) {
+            if (sRenderAAMode == RENDER_AA && gRenderZBuffer != 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
                 g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (sTextureMode == 2) ? 0x0C1849D8 : 0x005049D8;
-            } else if (sRenderAAMode == 2 && gRenderZBuffer != 0) {
+            } else if (sRenderAAMode == RENDER_AA_NONE && gRenderZBuffer != 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
                 g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (sTextureMode == 2) ? 0x0C184A50 : 0x00504A50;
-            } else if (sRenderAAMode == 0 && gRenderZBuffer == 0) {
+            } else if (sRenderAAMode == RENDER_AA && gRenderZBuffer == 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
                 g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (sTextureMode == 2) ? 0x0C1841C8 : 0x005041C8;
-            } else if (sRenderAAMode == 1 && gRenderZBuffer != 0) {
+            } else if (sRenderAAMode == RENDER_AA_REDUCED && gRenderZBuffer != 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
                 g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (sTextureMode == 2) ? 0x0C192038 : 0x00552038;
-            } else if (sRenderAAMode == 1 && gRenderZBuffer == 0) {
+            } else if (sRenderAAMode == RENDER_AA_REDUCED && gRenderZBuffer == 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
@@ -649,35 +634,35 @@ void gfxSetRenderMode(void) {
             g = gDisplayListHead++;
             g->w0 = 0xFC127E24;
             g->w1 = 0xFF33F9FF;
-            if (sRenderAAMode == 0 && gRenderZBuffer != 0) {
+            if (sRenderAAMode == RENDER_AA && gRenderZBuffer != 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
                 g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (sTextureMode == 2) ? 0x0C193078 : 0x00553078;
-            } else if (sRenderAAMode == 2 && gRenderZBuffer != 0) {
+            } else if (sRenderAAMode == RENDER_AA_NONE && gRenderZBuffer != 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
                 g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (sTextureMode == 2) ? 0x0C193078 : 0x00553078;
-            } else if (sRenderAAMode == 0 && gRenderZBuffer == 0) {
+            } else if (sRenderAAMode == RENDER_AA && gRenderZBuffer == 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
                 g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (sTextureMode == 2) ? 0x0C193048 : 0x00553048;
-            } else if (sRenderAAMode == 1 && gRenderZBuffer != 0) {
+            } else if (sRenderAAMode == RENDER_AA_REDUCED && gRenderZBuffer != 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
                 g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (sTextureMode == 2) ? 0x0C193078 : 0x00553078;
-            } else if (sRenderAAMode == 1 && gRenderZBuffer == 0) {
+            } else if (sRenderAAMode == RENDER_AA_REDUCED && gRenderZBuffer == 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
@@ -693,35 +678,35 @@ void gfxSetRenderMode(void) {
                 g->w1 = 0x0F0A7008;
             }
         } else {
-            if (sRenderAAMode == 0 && gRenderZBuffer != 0) {
+            if (sRenderAAMode == RENDER_AA && gRenderZBuffer != 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
                 g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (sTextureMode == 2) ? 0x0C192078 : 0x00552078;
-            } else if (sRenderAAMode == 2 && gRenderZBuffer != 0) {
+            } else if (sRenderAAMode == RENDER_AA_NONE && gRenderZBuffer != 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
                 g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (sTextureMode == 2) ? 0x0C192230 : 0x00552230;
-            } else if (sRenderAAMode == 0 && gRenderZBuffer == 0) {
+            } else if (sRenderAAMode == RENDER_AA && gRenderZBuffer == 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
                 g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (sTextureMode == 2) ? 0x0C192048 : 0x00552048;
-            } else if (sRenderAAMode == 1 && gRenderZBuffer != 0) {
+            } else if (sRenderAAMode == RENDER_AA_REDUCED && gRenderZBuffer != 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB7000000;
                 g->w1 = 1;
                 g = gDisplayListHead++;
                 g->w0 = 0xB900031D;
                 g->w1 = (sTextureMode == 2) ? 0x0C192038 : 0x00552038;
-            } else if (sRenderAAMode == 1 && gRenderZBuffer == 0) {
+            } else if (sRenderAAMode == RENDER_AA_REDUCED && gRenderZBuffer == 0) {
                 g = gDisplayListHead++;
                 g->w0 = 0xB6000000;
                 g->w1 = 1;
@@ -781,7 +766,8 @@ static void gfxSetClipRatio(void) {
     }
 }
 
-/* Tear down profiling scope 3 and reset the pause state. */
+/* The world pass: the light buffer emptied (under the NEAR timer), then
+ * drawScene. */
 static void func_8013C9BC(void) {
     profStart(PROF_NEAR, "NEAR");
     gLightBufCount = 0;
@@ -942,7 +928,7 @@ static void gfxClearZBuffer(void) {
     gfx->w1 = 0;
 }
 
-void gfxCloseTask(s32 arg0, s32 arg1) {
+void gfxCloseTask(s32 sprite, s32 flags) {
     s32 unused;
     Gfx *g;
 
@@ -957,17 +943,17 @@ void gfxCloseTask(s32 arg0, s32 arg1) {
     gGfxTasks[sGfxTaskCount]->dataSize = (gDisplayListHead - (Gfx *)gGfxTasks[sGfxTaskCount]->dataPtr) * sizeof(Gfx);
     gGfxTaskDlSize[sGfxTaskCount] = gGfxTasks[sGfxTaskCount]->dataSize;
 
-    if (gGfxTasks[sGfxTaskCount]->dataSize >= 0x4E20) {
+    if (gGfxTasks[sGfxTaskCount]->dataSize >= GFX_DL_MAX) {
         debugPrint(sprintf(gDebugBuf, "Overran the graphics list......."));
         return;
         debugCrash((s32)"GFX LIST");
     }
 
-    gfxTaskSetMicrocode(sGfxTaskCount, arg0);
-    gGfxTasks[sGfxTaskCount]->flags = arg1;
+    gfxTaskSetMicrocode(sGfxTaskCount, sprite);
+    gGfxTasks[sGfxTaskCount]->flags = flags;
     gGfxTasks[sGfxTaskCount]->framebuffer = gFramebuffers[gFrameIndex];
 
-    if (arg1 == 0x40) {
+    if (flags == GFX_SWAPBUFFER) {
         unused = (gDisplayListHead - ((Gfx *)gGfxFrame + 0x820)) * sizeof(Gfx);
         gFrameIndex ^= 1;
     }
@@ -990,20 +976,19 @@ static void gfxSendTasks(void) {
     }
 }
 
-
-static void gameLoop(s32 arg0) {
+static void gameLoop(s32 arg) {
     SchedMsg *msg;
 
     msg = NULL;
     gPadPort = padInit();
     gPadPort = padInit();
     saveQueueClear();
-    osCreateThread(gControllerThread, 6, controllerThread, (void *)arg0, gControllerThread, sControllerThreadPri);
+    osCreateThread(gControllerThread, 6, controllerThread, (void *)arg, gControllerThread, sControllerThreadPri);
     osStartThread(gControllerThread);
     saveProbe();
     osCreateMesgQueue(&gGameMesgQ, gGameMesgBuf, 8);
     schedAddClient(gSched, gGameClient, &gGameMesgQ);
-    osCreateThread(gGraphicsThread, 4, graphicsThread, (void *)arg0, gGraphicsThread, sGraphicsThreadPri);
+    osCreateThread(gGraphicsThread, 4, graphicsThread, (void *)arg, gGraphicsThread, sGraphicsThreadPri);
     osStartThread(gGraphicsThread);
     gScreenTick = 0;
     gCheatsOn = 0;
@@ -1038,7 +1023,7 @@ static void gameLoop(s32 arg0) {
         osRecvMesg(&gGameMesgQ, &msg, 1);
         textQueueReap();
 
-        if (msg->code == 9) {
+        if (msg->code == SCHED_FRAME_MSG) {
             if (gGameState[0].mode == 2) {
                 levelSelect();
             } else if (gGameState[0].mode == 1) {
@@ -1048,7 +1033,7 @@ static void gameLoop(s32 arg0) {
             }
         }
 
-        if (msg->code == 9) {
+        if (msg->code == SCHED_FRAME_MSG) {
             switch (gGameState[0].mode) {
                 case 2:
                 case 15:
@@ -1109,23 +1094,20 @@ static void gameLoop(s32 arg0) {
     }
 }
 
-
-
-
 static void controllerThread(s32 arg0) {
-    OSMesgQueue sp10;
-    OSMesg sp28[8];
-    u8 sp48[8];
-    s16 *sp50 = NULL;
-    s32 sp54;
+    OSMesgQueue mq;
+    OSMesg mesgBuf[8];
+    u8 client[8];
+    s16 *msg = NULL;
+    s32 wasBusy;
 
-    osCreateMesgQueue(&sp10, sp28, 8);
-    schedAddClient(&gSched, sp48, &sp10);
+    osCreateMesgQueue(&mq, mesgBuf, 8);
+    schedAddClient(&gSched, client, &mq);
 
     while (1) {
         if (sControllerBusy == 0) {
-            osRecvMesg(&sp10, &sp50, 1);
-            if (*sp50 == 9) {
+            osRecvMesg(&mq, &msg, 1);
+            if (*msg == SCHED_FRAME_MSG) {
                 gFrameStartCount = osGetCount();
                 profNewFrame();
                 profStart(PROF_CONTROL, "CONTROL");
@@ -1139,7 +1121,7 @@ static void controllerThread(s32 arg0) {
                 }
                 profStop(PROF_CONTROL);
                 if (gSaveQueue[0] != 0) {
-                    sp54 = sControllerBusy;
+                    wasBusy = sControllerBusy;
                     sControllerBusy = 1;
                     switch (gSaveQueue[0]) {
                         case SAVE_CMD_WRITE_SCORES:
@@ -1174,26 +1156,23 @@ static void controllerThread(s32 arg0) {
                             break;
                     }
                     saveQueuePop();
-                    sControllerBusy = sp54;
+                    sControllerBusy = wasBusy;
                 }
             }
         }
     }
 }
 
-
-
-
 static void graphicsThread(s32 arg0) {
-    s32 sp10 = 0;
-    s16 *sp14 = NULL;
-    f32 sp18;
-    f32 sp1C;
+    s32 dlLen = 0;
+    s16 *msg = NULL;
+    f32 moved;
+    f32 jumpDistSq;
 
     while (1) {
-        osRecvMesg(&gGfxMesgQ, &sp14, 1);
-        switch (*sp14) {
-        case 9:
+        osRecvMesg(&gGfxMesgQ, &msg, 1);
+        switch (*msg) {
+        case SCHED_FRAME_MSG:
             if (gGfxTasksPending == 0) {
                 if (gDrawRequest == 1) {
                     gDrawActive = 1;
@@ -1215,14 +1194,14 @@ static void graphicsThread(s32 arg0) {
             camFaceLookAt();
             if (gGameState[0].mode != 1 && gGameState[0].mode != 2 && gModeFrames >= 0xB && gGameState[0].level >= 0x2E) {
                 if (gGameState[0].level == 0x28) {
-                    sp1C = 100000000.0f;
+                    jumpDistSq = 100000000.0f;
                 } else {
-                    sp1C = 2500.0f;
+                    jumpDistSq = 2500.0f;
                 }
                 if (angleDist(gCamEye.rot.x, gCamera.prevPitch) > 0.5 ||
                     angleDist(gCamEye.rot.y, gCamera.prevYaw) > 0.5 ||
-                    (vec3DistSq(&gCamEye.pos, &gCamEye.prevPos) > sp1C &&
-                     (sp18 = (vec3DistSq(&gCamera.lookAt.pos, &gCamera.lookAt.prevPos) > sp1C) ? 1.0f : 0.0f) != 0.0f)) {
+                    (vec3DistSq(&gCamEye.pos, &gCamEye.prevPos) > jumpDistSq &&
+                     (moved = (vec3DistSq(&gCamera.lookAt.pos, &gCamera.lookAt.prevPos) > jumpDistSq) ? 1.0f : 0.0f) != 0.0f)) {
                     gCamEye.prevPos = gCamEye.pos;
                     gCamera.lookAt.prevPos = gCamera.lookAt.pos;
                     gfxSetupView();
@@ -1240,7 +1219,7 @@ static void graphicsThread(s32 arg0) {
             profStart(PROF_GRAPHICS, "GRAPHICS");
             gfxSendTasks();
             gGfxFrame = (u8 *)&gGfxFrames[gFrameIndex];
-            gGfxTasks = &gGfxTaskPtrs[gFrameIndex * 10];
+            gGfxTasks = &gGfxTaskPtrs[gFrameIndex * GFX_TASKS];
             gDisplayListHead = (Gfx *)(gGfxFrame + 0x4100);
             sGfxTaskCount = 1;
             gGfxTasks[sGfxTaskCount]->dataPtr = gDisplayListHead;
@@ -1249,53 +1228,49 @@ static void graphicsThread(s32 arg0) {
             gfxClearFramebuffer();
             gfxCloseTask(0, 0);
             if (gDrawActive == 0 && D_801EC7A7 == 0) {
-                goto block_874;
+                goto swap;
             }
-    profStop(PROF_GRAPHICS);
-    if (D_801EC7A4 == 0) {
-        D_801EC7A4 = 1;
-        buildStatMtx();
-    }
-    profStart(PROF_GRAPHICS, "GRAPHICS");
-    gfxSetupView();
-    if (gGameState[0].mode == 2 || gGameState[0].mode == 0xF || gameModeHasWorld() != 0) {
-        backdropPlaceAll();
-    }
-    backdropDrawAll();
-    gfxCloseTask(1, 0);
-    profStop(PROF_GRAPHICS);
-    if (D_801EC7A7 != 0) {
-        goto block_874;
-    }
-    if (gGameState[0].mode != 0xD) {
-        if (gWorldFrozen == 0 && gModeFrames >= 3) {
-            meshAnimateAll();
-        }
-        func_8013C9BC();
-    }
-    profStart(PROF_GRAPHICS, "GRAPHICS");
-    hudDraw();
-    textQueueDraw();
-    screenSprDrawOver();
-    screenFadeDraw();
-    gfxCloseTask(0, 0);
-        block_874:
+            profStop(PROF_GRAPHICS);
+            if (D_801EC7A4 == 0) {
+                D_801EC7A4 = 1;
+                buildStatMtx();
+            }
+            profStart(PROF_GRAPHICS, "GRAPHICS");
+            gfxSetupView();
+            if (gGameState[0].mode == 2 || gGameState[0].mode == 0xF || gameModeHasWorld() != 0) {
+                backdropPlaceAll();
+            }
+            backdropDrawAll();
+            gfxCloseTask(1, 0);
+            profStop(PROF_GRAPHICS);
+            if (D_801EC7A7 != 0) {
+                goto swap;
+            }
+            if (gGameState[0].mode != 0xD) {
+                if (gWorldFrozen == 0 && gModeFrames >= 3) {
+                    meshAnimateAll();
+                }
+                func_8013C9BC();
+            }
+            profStart(PROF_GRAPHICS, "GRAPHICS");
+            hudDraw();
+            textQueueDraw();
+            screenSprDrawOver();
+            screenFadeDraw();
+            gfxCloseTask(0, 0);
+        swap:
             profDraw();
-            gfxCloseTask(0, 0x40);
-            sp10 = gDisplayListHead - ((Gfx *)gGfxFrame + 0x820);
+            gfxCloseTask(0, GFX_SWAPBUFFER);
+            dlLen = gDisplayListHead - ((Gfx *)gGfxFrame + 0x820);
             screenFadeUpdate();
             profStop(PROF_GRAPHICS);
             break;
-        case 2:
+        case GFX_DONE_MSG:
             gGfxTasksPending--;
             break;
         }
     }
 }
-
-
-
-
 
 static void measureRetrace(void) {
     s32 start;
@@ -1360,13 +1335,13 @@ static void mainproc(void *arg0) {
     osCreateMesgQueue(&gGfxMesgQ, gGfxMesgBuf, 8);
     schedAddClient(&gSched, &gGfxClient, &gGfxMesgQ);
     gGfxTaskQ = schedGetGfxTaskQ(&gSched);
-    gGfxDoneMsg = 2;
+    gGfxDoneMsg = GFX_DONE_MSG;
     osViSetSpecialFeatures(0x66);
     jallocInit(&D_802B0D10, 0x80400000 - (s32)&D_802B0D10);
 
     gGfxTasks = gGfxTaskPtrs;
     i = 0;
-    while (i < 10) {
+    while (i < GFX_TASKS) {
         gGfxTasks[i] = &gGfxTaskRecords[i];
         gGfxTasks[i]->type = 1;
         gGfxTasks[i]->taskFlags = 0;
@@ -1387,7 +1362,7 @@ static void mainproc(void *arg0) {
 
     gGfxTasks = D_8025D118;
     i = 0;
-    while (i < 10) {
+    while (i < GFX_TASKS) {
         gGfxTasks[i] = &D_80200C90[i];
         gGfxTasks[i]->type = 1;
         gGfxTasks[i]->taskFlags = 0;
@@ -1407,7 +1382,7 @@ static void mainproc(void *arg0) {
     }
 
     gGfxFrame = (u8 *)&gGfxFrames[gFrameIndex];
-    gGfxTasks = &gGfxTaskPtrs[gFrameIndex * 10];
+    gGfxTasks = &gGfxTaskPtrs[gFrameIndex * GFX_TASKS];
     gFramebuffers[0] = (u32)&gFramebuffer0;
     gFramebuffers[1] = (u32)&gFramebuffer1;
     createMesgQueues();
@@ -1425,9 +1400,6 @@ static void mainproc(void *arg0) {
     gameLoop((s32)arg0);
 }
 
-
-
-
 void func_8013F2E4(void) {
     s32 i;
 
@@ -1436,10 +1408,9 @@ void func_8013F2E4(void) {
     }
 }
 
-
 static void levelUpdate(void) {
-    Vec3f sp10;
-    f32 sp20;
+    Vec3f ballVel;
+    f32 zoom;
 
     ambSndUpdate();
     if (gCheatText != 0) {
@@ -1460,10 +1431,10 @@ static void levelUpdate(void) {
         } else {
             D_8028D8A4 = D_8028D8A8 = D_8028D8AC = 1.0f;
         }
-        sp20 = 301.87 / func_801C4030((f32)(gViewFov * gViewFov * gViewFov));
-        gCamZoomScale = gCamZoomScaleBase * sp20;
-        D_801EEB80 = (D_801EEB98 * sp20 < 0.3) ? 0.3f : D_801EEB98 * sp20;
-        D_801EEB84 = (D_801EEB9C * sp20 < 0.5) ? 0.5f : D_801EEB9C * sp20;
+        zoom = 301.87 / func_801C4030((f32)(gViewFov * gViewFov * gViewFov));
+        gCamZoomScale = gCamZoomScaleBase * zoom;
+        D_801EEB80 = (D_801EEB98 * zoom < 0.3) ? 0.3f : D_801EEB98 * zoom;
+        D_801EEB84 = (D_801EEB9C * zoom < 0.5) ? 0.5f : D_801EEB9C * zoom;
         debrisUpdateAll();
         texAnimatePalettes();
         texBlur((u8 *)gTexRestart->pixels, gTexRestart->width, gTexRestart->height);
@@ -1500,13 +1471,13 @@ static void levelUpdate(void) {
     if (gameModeHasWorld() != 0 && gWorldFrozen == 0) {
         profStart(PROF_MAIN, "Main");
         gPlayer.unk532 = 0;
-        sp10 = gBall.vel;
+        ballVel = gBall.vel;
         D_8025D678 = gPlayerActor.pos;
         gBallState.unk10C &= ~8;
         gBall.flags &= ~0x40000000;
         actorUpdate(&gPlayerActor);
         actorUpdate(&gBall);
-        gBall.prevVel = sp10;
+        gBall.prevVel = ballVel;
     }
     if (gWorldFrozen == 0) {
         if (gControlMode == 0) {
