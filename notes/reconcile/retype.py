@@ -149,6 +149,31 @@ def rename_members(path, name, mapping):
     return n, problems
 
 
+def leftovers(path, rows):
+    """After a rename: (stale, untyped) for rows = {type: {old: new}}.
+    stale: accesses the parser places on the type that still spell an old name;
+    untyped: accesses spelling an old name whose left side the parser could not
+    type (so nothing could decide whether they are the type's). Each is
+    (line, text). Raises whatever the parse raises."""
+    tu = load(path)
+    stale, untyped = [], []
+    lines = open(os.path.join(ROOT, path)).read().split("\n")
+    recs = {}
+    for typ in rows:
+        r = find_rec(tu, typ)
+        if r is not None:
+            recs[id(r)] = typ
+    for r, m, f, line, col in tu.refs:
+        typ = recs.get(id(r))
+        if typ is not None and f == path and m in rows[typ]:
+            stale.append((line, "%s.%s" % (typ, m), lines[line - 1].strip()))
+    olds = {m for mp in rows.values() for m in mp}
+    for m, f, line, col in tu.unresolved:
+        if f == path and m in olds:
+            untyped.append((line, m, lines[line - 1].strip()))
+    return stale, untyped
+
+
 def definition_span(path, name):
     """Lines of `typedef struct [Tag] { ... } Name;` (0-based, inclusive), or None."""
     raw = open(os.path.join(ROOT, path)).read()
