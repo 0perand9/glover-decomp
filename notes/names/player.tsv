@@ -121,3 +121,7 @@ var	D_801EC794	gLookExitPitch	-	the pitch playerControls turns the eye back to o
 # --- batch 4 ---
 func	func_80176758	playerGloveChangeUpdate	-	playerUpdate calls it while gPlayer.unk540[2] runs: shrinks the player and rebuilds it as the other glove (model D_802996E4, otherGlove = 1, state 0x25), or shrinks it back and calls playerRestoreGlove
 func	func_80174D4C	playerCompanionsUpdate	-	moves the three actors embedded in gPlayer at +0x1F8/+0x2DC (circling the player 20 out, bobbing on sineWave, shrinking on their timers) and +0x3C0 (hung 22 off what it is tied to); playerUpdate calls it every frame
+#
+# --- clean-player (2026-12-10): file-scope functions and statics of src/game/player.c ---
+static	func_8017541C	playerThrowHigh	src/game/player.c	gives actor a the player's velocity, pushes it along the player's heading by 5.25 x the mass ratio and upward by twice that; PLAYER_STATE_THROW_HIGH launches the ball with it on B released, AIM_HIGH a stand-in of the ball
+static	func_801754C0	playerThrowLong	src/game/player.c	as playerThrowHigh with 14 x the mass ratio along the heading and 5.25 x upward; PLAYER_STATE_THROW_LONG (A released) launches the ball with it, AIM_LONG a stand-in

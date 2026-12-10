@@ -181,37 +181,48 @@ struct Player {
     /* 0x574 */ SfxSlot sfx[2];
 };                                  /* 0x5AC */
 
-/* The player's states: gPlayerActor.unkD4->unk04, set by playerSetState,
+/* The player's states: gPlayerActor.stats->state, set by playerSetState,
  * run by playerStateUpdate, chained by gPlayerStateTable and
  * playerCanEnterState (notes/subsystems/player.md has the evidence for each).
  * Only the states whose bodies show what they are have a name; the others
- * stay numbers. */
-#define PLAYER_STATE_IDLE        0x00 /* stick still, on the ground, slow; idle animations past 400 frames */
-#define PLAYER_STATE_WALK        0x01 /* stick > 5 on the ground; gait and footsteps by speed */
-#define PLAYER_STATE_AIR         0x02 /* entered (playerSetState) it is the jump, A on the ground; stored directly it is the fall */
-#define PLAYER_STATE_BALL        0x03 /* the ball is the player's (ball.unk2C), the stick pushes the ball */
-#define PLAYER_STATE_SKID        0x07 /* the stick reversed at speed, or a slippery surface; dust */
-#define PLAYER_STATE_CROUCH      0x08 /* Z held on the ground: contact size 4 */
-#define PLAYER_STATE_CROUCH_END  0x0A /* Z let go: size 13 again */
-#define PLAYER_STATE_LAND        0x11 /* touching ground after the air states */
-#define PLAYER_STATE_POUND       0x12 /* Z in the air: held still, then falling at -14 */
-#define PLAYER_STATE_POUND_LAND  0x13 /* its landing: dust, sound, the footprint blast */
-#define PLAYER_STATE_ON_BALL     0x14 /* L with the ball: standing on it (contact forced), the stick rolls it */
-#define PLAYER_STATE_CRAWL       0x15 /* the stick while crouched */
-#define PLAYER_STATE_EDGE_CLIMB  0x17 /* back up from EDGE_HANG */
-#define PLAYER_STATE_EDGE_HANG   0x18 /* walked slowly over an edge with a drop of 30 beyond: turned round and held at the edge */
-#define PLAYER_STATE_LEDGE_GRAB  0x19 /* in the air, the probe 18 ahead finds a floor within 12: held at its edge */
-#define PLAYER_STATE_LEDGE_CLIMB 0x1A /* up from LEDGE_GRAB, 16 above the probe */
-#define PLAYER_STATE_LEDGE_DROP  0x1B /* Z, or the stick one way, from EDGE_HANG / LEDGE_GRAB: pushed off */
-#define PLAYER_STATE_HURT        0x1C /* playerDamage and playerDie */
-#define PLAYER_STATE_PUSH        0x1D /* walking into a wall for more than three frames */
-#define PLAYER_STATE_CAST        0x20 /* R with a potion (gPlayerStats[22]): the potion's projectiles and lights */
-#define PLAYER_STATE_TAKE_BALL   0x22 /* B with the ball within 40 (playerCanTakeBall): moved onto it, then BALL */
-#define PLAYER_STATE_SLIDE       0x23 /* landed on a slope steeper than its surface allows (playerCheckSlide) */
-#define PLAYER_STATE_RIDE        0x24 /* on the back of gPlayerActor.unk2C (playerRideUpdate); Z lets go */
-#define PLAYER_STATE_LOCATE      0x2A /* B held with no ball to take: the thought bubble points to the ball (or the nearest garib) */
+ * stay numbers (45 in all, the table's size). "High" and "long" are the two
+ * throws' paths: playerThrowHigh launches upward twice its push,
+ * playerThrowLong pushes 14 for 5.25 upward. */
+enum PlayerState {
+    PLAYER_STATE_IDLE        = 0x00, /* stick still, on the ground, slow; idle animations past 400 frames */
+    PLAYER_STATE_WALK        = 0x01, /* stick > 5 on the ground; gait and footsteps by speed */
+    PLAYER_STATE_AIR         = 0x02, /* entered (playerSetState) it is the jump, A on the ground; stored directly it is the fall */
+    PLAYER_STATE_BALL        = 0x03, /* the ball is the player's (ball.unk2C), the stick pushes the ball */
+    PLAYER_STATE_THROW_HIGH  = 0x04, /* B let go in AIM_HIGH (its only way in): a frame later playerThrowHigh launches the ball; sound 0xA7 */
+    PLAYER_STATE_AIM_LONG    = 0x05, /* A held 3 frames with the ball: the player held still, a stand-in of the ball sent along playerThrowLong's path; Z cancels */
+    PLAYER_STATE_THROW_LONG  = 0x06, /* A let go in AIM_LONG (its only way in): a frame later playerThrowLong launches the ball; sound 0xAB */
+    PLAYER_STATE_SKID        = 0x07, /* the stick reversed at speed, or a slippery surface; dust */
+    PLAYER_STATE_CROUCH      = 0x08, /* Z held on the ground: contact size 4 */
+    PLAYER_STATE_CROUCH_END  = 0x0A, /* Z let go: size 13 again */
+    PLAYER_STATE_AIM_HIGH    = 0x0B, /* B held 5 frames with the ball within five radii in height: as AIM_LONG, along playerThrowHigh's path */
+    PLAYER_STATE_LAND        = 0x11, /* touching ground after the air states */
+    PLAYER_STATE_POUND       = 0x12, /* Z in the air: held still, then falling at -14 */
+    PLAYER_STATE_POUND_LAND  = 0x13, /* its landing: dust, sound, the footprint blast */
+    PLAYER_STATE_ON_BALL     = 0x14, /* L with the ball: standing on it (contact forced), the stick rolls it */
+    PLAYER_STATE_CRAWL       = 0x15, /* the stick while crouched */
+    PLAYER_STATE_LUNGE       = 0x16, /* Z tapped on the ground: size 6.5, a hop at frame 4, pushed forward to frame 21 */
+    PLAYER_STATE_EDGE_CLIMB  = 0x17, /* back up from EDGE_HANG */
+    PLAYER_STATE_EDGE_HANG   = 0x18, /* walked slowly over an edge with a drop of 30 beyond: turned round and held at the edge */
+    PLAYER_STATE_LEDGE_GRAB  = 0x19, /* in the air, the probe 18 ahead finds a floor within 12: held at its edge */
+    PLAYER_STATE_LEDGE_CLIMB = 0x1A, /* up from LEDGE_GRAB, 16 above the probe */
+    PLAYER_STATE_LEDGE_DROP  = 0x1B, /* Z, or the stick one way, from EDGE_HANG / LEDGE_GRAB: pushed off */
+    PLAYER_STATE_HURT        = 0x1C, /* playerDamage and playerDie */
+    PLAYER_STATE_PUSH        = 0x1D, /* walking into a wall for more than three frames */
+    PLAYER_STATE_CAST        = 0x20, /* R with a potion (gPlayerStats[PSTAT_POTION]): the potion's projectiles and lights */
+    PLAYER_STATE_TAKE_BALL   = 0x22, /* B with the ball within 40 (playerCanTakeBall): moved onto it, then BALL */
+    PLAYER_STATE_SLIDE       = 0x23, /* landed on a slope steeper than its surface allows (playerCheckSlide) */
+    PLAYER_STATE_RIDE        = 0x24, /* on the back of gPlayerActor.unk2C (playerRideUpdate); Z lets go */
+    PLAYER_STATE_LOCATE      = 0x2A  /* B held with no ball to take: the thought bubble points to the ball (or the nearest garib) */
+};
 
 /* Indices of gPlayerStats (s32[25]) that the code shows. */
+#define PSTAT_SCORE       0  /* scoreAdd adds to it; the HUD prints it "%6d"; hiScoreInsert takes it */
+#define PSTAT_GARIBS      1  /* collect.c counts a garib into it; compared with gGaribTotal; the HUD prints it "%4d/%d" */
 #define PSTAT_LIVES       2  /* playerLoseLife decrements it; the HUD prints it "%2d"; collect.c adds one */
 #define PSTAT_HEALTH      3  /* playerDamage subtracts from it, playerDie at 0; refilled to 3 */
 #define PSTAT_HURT_FRAMES 21 /* 0x3C after a hit: playerDamage ignores hits and playerUpdate flickers the player while it counts down */
