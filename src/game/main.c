@@ -23,6 +23,7 @@
 #include "PR/os_vi.h"
 #include "actor.h"
 #include "anim.h"
+#include "audioinit.h"
 #include "ball.h"
 #include "bullet.h"
 #include "cameo.h"
@@ -228,7 +229,6 @@ extern void osWritebackDCache(void *arg0, u32 arg1);
 extern void *gGfxTaskQ;
 extern void schedCreate(void *arg0, u8 arg1, u8 arg2);
 extern void schedAddClient(void *arg0, void *arg1, void *arg2);
-extern void audioInit(void);
 extern u8    gSched[];
 extern OSMesgQueue gGfxMesgQ;
 extern OSMesg gGfxMesgBuf[8];

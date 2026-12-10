@@ -38,6 +38,13 @@ s32 sndSetTempo(s32 id, s32 value);
 s32 sndSetFxMix(s32 id, s32 value);
 void sndLoadBank(struct SeqBank *bank, u8 *table);
 s32 sndPlaySongBank(struct SeqBank *bank, struct SeqSong *song);
+/* The rest of the player's interface, which nothing in the game calls (a
+ * library header declares its API: driver's ruling, 2026-12-10). */
+s32 sndPlaySoundBank(struct SeqBank *bank, s32 sound);
+s32 sndStartSoundBank(struct SeqBank *bank, s32 sound, s32 vol, s32 pan, s32 any, s32 prio);
+s32 sndGetBank(s32 id);
+s32 sndPause(s32 id);
+s32 sndSetSongFx(s32 on);
 
 /* sndInit's config.flags; bit 0: the sample data is in RAM already, so the
  * audio manager's DMA callback returns its address instead of reading the

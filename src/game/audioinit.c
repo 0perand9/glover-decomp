@@ -15,6 +15,7 @@
 #include "actor.h"
 #include "anim.h"
 #include "assets.h"
+#include "audioinit.h"
 #include "draw.h"
 #include "jalloc.h"
 #include "landload.h"
