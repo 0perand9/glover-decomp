@@ -393,14 +393,14 @@ static void actionDo(Action *a) {
         }
         break;
     case ACTION_CAM_MARK:
-        if (gPlayerActor.stats->warp == NULL && gControlMode != 0 && gPlayer.unk508->rest->countdown == 0) {
+        if (gPlayerActor.stats->warp == NULL && gControlMode != CONTROL_MODE_LOOK && gPlayer.unk508->rest->countdown == 0) {
             gPuzzleCamPos = a->args.vec;
             gCamZoomLocked = 1;
             gPuzzleCamFrame = gModeFrames;
         }
         break;
     case ACTION_CAM_SHOT:
-        if (gCamera.shotTimer == 0 && gPlayerActor.stats->warp == NULL && gControlMode != 0 &&
+        if (gCamera.shotTimer == 0 && gPlayerActor.stats->warp == NULL && gControlMode != CONTROL_MODE_LOOK &&
             gPlayer.unk508->rest->countdown == 0) {
             if (gModeFrames == gPuzzleCamFrame) {
                 camFixedShot(gPuzzleCamPos.x, gPuzzleCamPos.y, gPuzzleCamPos.z, &a->args.vec, &gVec3Zero, a->value,

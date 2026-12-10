@@ -1617,7 +1617,7 @@ void platRestSequence(void) {
         gCamera.lookAt.pos = *gCamera.follow;
         gCamera.lead = &gPlayerActor.vel;
         gCamera.shotTimer = 0;
-        if (gControlMode == 0) {
+        if (gControlMode == CONTROL_MODE_LOOK) {
             lookViewExit();
         }
         gBallState.unk10C = 0;

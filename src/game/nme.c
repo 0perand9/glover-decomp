@@ -1512,7 +1512,7 @@ void nmeTypeAction(Nme *o) {
  * at offset `pos`, on hit sphere `sphere` when flag 0x20000 is set; whatever
  * held them lets go first. Nothing while gControlMode is 2. */
 void nmeGrab(Nme *o, Vec3f *pos, s32 sphere, s32 flags) {
-    if (gControlMode == 2) {
+    if (gControlMode == CONTROL_MODE_BALL_CAM) {
         return;
     }
     if (gCamera.follow == &gBall.pos) {

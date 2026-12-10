@@ -382,7 +382,7 @@ static s32 playerCanEnterState(s32 state) {
             return 1;
         }
         if (gPads[gPadPort].stickMag == 0.0f) {
-            if (gControlMode != 1) {
+            if (gControlMode != CONTROL_MODE_NORMAL) {
                 break;
             }
             if (gPlayerActor.stats->unk09 != 0 && !(gPlayerActor.flags & 0x200000) &&
@@ -417,7 +417,7 @@ static s32 playerCanEnterState(s32 state) {
         break;
     case PLAYER_STATE_WALK:
         if (gPads[gPadPort].stickMag > 5.0f) {
-            if (gControlMode != 1) {
+            if (gControlMode != CONTROL_MODE_NORMAL) {
                 break;
             }
             if (!(gPlayerActor.flags & 0x1000) && gPlayerActor.col->unk188 == 0) {
@@ -449,7 +449,7 @@ static s32 playerCanEnterState(s32 state) {
             return 1;
         }
         if (gPads[gPadPort].down[PAD_A] != 0) {
-            if (gControlMode != 1) {
+            if (gControlMode != CONTROL_MODE_NORMAL) {
                 break;
             }
             if (gPlayerActor.col->unk188 == 0 && gPlayerActor.stats->state != PLAYER_STATE_ON_BALL) {
@@ -507,7 +507,7 @@ static s32 playerCanEnterState(s32 state) {
         if (gPads[gPadPort].stateFrames[PAD_B] < 5) {
             break;
         }
-        if (gControlMode != 1) {
+        if (gControlMode != CONTROL_MODE_NORMAL) {
             break;
         }
         if (ABS(gPlayerActor.pos.y - gBall.pos.y) < gBall.radius * 5.0f) {
@@ -515,7 +515,7 @@ static s32 playerCanEnterState(s32 state) {
         }
         break;
     case 12:
-        if (gPads[gPadPort].pressed[PAD_Z] != 0 && gControlMode == 1) {
+        if (gPads[gPadPort].pressed[PAD_Z] != 0 && gControlMode == CONTROL_MODE_NORMAL) {
             return 1;
         }
         break;
@@ -523,7 +523,7 @@ static s32 playerCanEnterState(s32 state) {
         if (gPlayerActor.stats->prevState == 0x1F) {
             break;
         }
-        if (gPads[gPadPort].down[PAD_B] == 0 && gControlMode == 1) {
+        if (gPads[gPadPort].down[PAD_B] == 0 && gControlMode == CONTROL_MODE_NORMAL) {
             return 1;
         }
         break;
@@ -533,7 +533,7 @@ static s32 playerCanEnterState(s32 state) {
         }
         if (gPlayerActor.stats->state == PLAYER_STATE_IDLE) {
             if (gPads[gPadPort].stickMag < 5.0f) {
-                if (gControlMode != 1) {
+                if (gControlMode != CONTROL_MODE_NORMAL) {
                     break;
                 }
                 if (gPlayerActor.col->planes[0] == NULL) {
@@ -548,7 +548,7 @@ static s32 playerCanEnterState(s32 state) {
             }
             break;
         }
-        if (gPads[gPadPort].stickMag < 5.0f && gControlMode == 1 &&
+        if (gPads[gPadPort].stickMag < 5.0f && gControlMode == CONTROL_MODE_NORMAL &&
             ((gPlayer.gaitPrev == 2 && gPlayer.stateFrames > 10) ||
              (gPlayerActor.col->planes[0] != NULL &&
               gSurfTypes[gPlayerActor.col->planes[0]->surf].slip > 1.0f && VEC_LEN_XZ(&gPlayerActor.vel) > 1.5))) {
@@ -558,7 +558,7 @@ static s32 playerCanEnterState(s32 state) {
             break;
         }
         if (gPlayerActor.col->unk188 != 0) {
-            if (gControlMode != 1) {
+            if (gControlMode != CONTROL_MODE_NORMAL) {
                 break;
             }
             if (gPlayerActor.stats->state != PLAYER_STATE_WALK) {
@@ -576,7 +576,7 @@ static s32 playerCanEnterState(s32 state) {
         break;
     case PLAYER_STATE_CRAWL:
         if (gPads[gPadPort].stickMag != 0.0f) {
-            if (gControlMode != 1) {
+            if (gControlMode != CONTROL_MODE_NORMAL) {
                 break;
             }
             if (gPlayer.stateFrames >= 5) {
@@ -585,16 +585,16 @@ static s32 playerCanEnterState(s32 state) {
         }
         break;
     case PLAYER_STATE_CROUCH:
-        if (gPlayerActor.col->unk188 != 0 && gPads[gPadPort].down[PAD_Z] != 0 && gControlMode == 1 &&
+        if (gPlayerActor.col->unk188 != 0 && gPads[gPadPort].down[PAD_Z] != 0 && gControlMode == CONTROL_MODE_NORMAL &&
             !(gPlayerActor.flags & 0x8000) && gPads[gPadPort].stateFrames[PAD_Z] == 4 && gPlayerActor.stats->state != PLAYER_STATE_CRAWL) {
             return 1;
         }
-        if (gPlayerActor.stats->state == PLAYER_STATE_CRAWL && gPads[gPadPort].stickMag == 0.0f && gControlMode == 1) {
+        if (gPlayerActor.stats->state == PLAYER_STATE_CRAWL && gPads[gPadPort].stickMag == 0.0f && gControlMode == CONTROL_MODE_NORMAL) {
             return 1;
         }
         break;
     case PLAYER_STATE_CROUCH_END:
-        if (gPads[gPadPort].down[PAD_Z] == 0 && gControlMode == 1 && gPlayer.inputLock == 0) {
+        if (gPads[gPadPort].down[PAD_Z] == 0 && gControlMode == CONTROL_MODE_NORMAL && gPlayer.inputLock == 0) {
             return 1;
         }
         if (gPlayerActor.col->unk188 == 0 && gPlayerActor.stats->state == PLAYER_STATE_CROUCH) {
@@ -603,7 +603,7 @@ static s32 playerCanEnterState(s32 state) {
         break;
     case PLAYER_STATE_AIM_LONG:
         if (gPads[gPadPort].down[PAD_A] != 0) {
-            if (gControlMode != 1) {
+            if (gControlMode != CONTROL_MODE_NORMAL) {
                 break;
             }
             if (gPads[gPadPort].stateFrames[PAD_A] >= 3) {
@@ -612,13 +612,13 @@ static s32 playerCanEnterState(s32 state) {
         }
         break;
     case PLAYER_STATE_THROW_LONG:
-        if (gPads[gPadPort].down[PAD_A] == 0 && gControlMode == 1) {
+        if (gPads[gPadPort].down[PAD_A] == 0 && gControlMode == CONTROL_MODE_NORMAL) {
             return 1;
         }
         break;
     case 9:
         if (gPads[gPadPort].pressed[PAD_Z] != 0) {
-            if (gControlMode != 1) {
+            if (gControlMode != CONTROL_MODE_NORMAL) {
                 break;
             }
             if ((gPlayerStats[13] != 0 || gPlayerStats[14] != 0) && gPlayerStats[9] == 0) {
@@ -634,8 +634,8 @@ static s32 playerCanEnterState(s32 state) {
         }
         break;
     case 14:
-        if ((gControlMode == 2 && gPads[gPadPort].down[PAD_A] == 0 && gPads[gPadPort].sincePressed[PAD_A] < 6) ||
-            (gPads[gPadPort].down[PAD_B] == 0 && gControlMode != 0 && gPads[gPadPort].sincePressed[PAD_B] < 6)) {
+        if ((gControlMode == CONTROL_MODE_BALL_CAM && gPads[gPadPort].down[PAD_A] == 0 && gPads[gPadPort].sincePressed[PAD_A] < 6) ||
+            (gPads[gPadPort].down[PAD_B] == 0 && gControlMode != CONTROL_MODE_LOOK && gPads[gPadPort].sincePressed[PAD_B] < 6)) {
             gPlayer.unk08 = 1;
             return 1;
         }
@@ -659,7 +659,7 @@ static s32 playerCanEnterState(s32 state) {
         break;
     case 16:
         if (gPads[gPadPort].down[PAD_A] != 0) {
-            if (gControlMode != 1) {
+            if (gControlMode != CONTROL_MODE_NORMAL) {
                 break;
             }
             if (gPlayerActor.pos.y - gBall.pos.y < gBall.radius * 1.5) {
@@ -679,7 +679,7 @@ static s32 playerCanEnterState(s32 state) {
         break;
     case PLAYER_STATE_POUND:
         if (gPads[gPadPort].pressed[PAD_Z] != 0) {
-            if (gControlMode != 1) {
+            if (gControlMode != CONTROL_MODE_NORMAL) {
                 break;
             }
             if (gPlayerActor.vel.y > -9.0f) {
@@ -707,7 +707,7 @@ static s32 playerCanEnterState(s32 state) {
         if (gPads[gPadPort].down[PAD_Z] != 0) {
             break;
         }
-        if (gControlMode != 1) {
+        if (gControlMode != CONTROL_MODE_NORMAL) {
             break;
         }
         if (gPads[gPadPort].sincePressed[PAD_Z] > 0 && gPads[gPadPort].sincePressed[PAD_Z] < 6) {
@@ -728,7 +728,7 @@ static s32 playerCanEnterState(s32 state) {
         }
         if (gPlayerActor.speed > 0.0f) {
             if ((gPlayerActor.speed < 3.0 && gPads[gPadPort].stickMag < 50.0f) || gPlayerActor.stats->state == PLAYER_STATE_SKID) {
-                if (gControlMode != 1) {
+                if (gControlMode != CONTROL_MODE_NORMAL) {
                     break;
                 }
                 d = findFloor(&gPlayer.unk030.pos, &pl, &plat, NULL);
@@ -811,11 +811,11 @@ static s32 playerCanEnterState(s32 state) {
         }
         break;
     case PLAYER_STATE_LEDGE_CLIMB:
-        if (gPads[gPadPort].pressed[PAD_A] != 0 && gControlMode == 1) {
+        if (gPads[gPadPort].pressed[PAD_A] != 0 && gControlMode == CONTROL_MODE_NORMAL) {
             return 1;
         }
         if (gPads[gPadPort].stickMag != 0.0f) {
-            if (gControlMode != 1) {
+            if (gControlMode != CONTROL_MODE_NORMAL) {
                 break;
             }
             if (angleDist(gPlayerActor.rot.y,
@@ -826,11 +826,11 @@ static s32 playerCanEnterState(s32 state) {
         }
         break;
     case PLAYER_STATE_EDGE_CLIMB:
-        if (gPads[gPadPort].pressed[PAD_A] != 0 && gControlMode == 1) {
+        if (gPads[gPadPort].pressed[PAD_A] != 0 && gControlMode == CONTROL_MODE_NORMAL) {
             return 1;
         }
         if (gPads[gPadPort].stickMag != 0.0f) {
-            if (gControlMode != 1) {
+            if (gControlMode != CONTROL_MODE_NORMAL) {
                 break;
             }
             if (gPlayerActor.stats->state != PLAYER_STATE_EDGE_HANG) {
@@ -847,7 +847,7 @@ static s32 playerCanEnterState(s32 state) {
             return 1;
         }
         if (gPads[gPadPort].stickMag != 0.0f) {
-            if (gControlMode != 1) {
+            if (gControlMode != CONTROL_MODE_NORMAL) {
                 break;
             }
             if (gPlayerActor.stats->state == PLAYER_STATE_EDGE_HANG) {
@@ -866,7 +866,7 @@ static s32 playerCanEnterState(s32 state) {
         break;
     case PLAYER_STATE_PUSH:
         if (gPads[gPadPort].stickMag != 0.0f) {
-            if (gControlMode != 1) {
+            if (gControlMode != CONTROL_MODE_NORMAL) {
                 break;
             }
             if (gPlayerActor.col->unk188 == 0) {
@@ -898,7 +898,7 @@ static s32 playerCanEnterState(s32 state) {
         if (gPads[gPadPort].down[PAD_A] != 0) {
             break;
         }
-        if (gControlMode != 1) {
+        if (gControlMode != CONTROL_MODE_NORMAL) {
             break;
         }
         if (gPads[gPadPort].sincePressed[PAD_A] < 4) {
@@ -915,7 +915,7 @@ static s32 playerCanEnterState(s32 state) {
             break;
         }
         if (gPads[gPadPort].down[PAD_R] != 0) {
-            if (gControlMode != 1) {
+            if (gControlMode != CONTROL_MODE_NORMAL) {
                 break;
             }
             if (gPlayerStats[PSTAT_POTION] == 0xF && !(gCheatsOn & 1) && D_801E7464 == 0) {
@@ -928,7 +928,7 @@ static s32 playerCanEnterState(s32 state) {
     case PLAYER_STATE_TAKE_BALL:
         if (gPads[gPadPort].pressed[PAD_B] != 0 ||
             (gPads[gPadPort].down[PAD_B] != 0 && gPlayerActor.stats->state == PLAYER_STATE_LOCATE && gPlayer.unk564 == 0)) {
-            if (gControlMode != 1) {
+            if (gControlMode != CONTROL_MODE_NORMAL) {
                 break;
             }
             if (gPlayerActor.flags & 0x8000) {
@@ -952,7 +952,7 @@ static s32 playerCanEnterState(s32 state) {
         break;
     case 38:
         if (gPads[gPadPort].down[PAD_A] != 0) {
-            if (gControlMode != 1) {
+            if (gControlMode != CONTROL_MODE_NORMAL) {
                 break;
             }
             if (gPlayerActor.col->unk188 == 0) {
@@ -964,7 +964,7 @@ static s32 playerCanEnterState(s32 state) {
         }
         break;
     case 39:
-        if (gControlMode != 1) {
+        if (gControlMode != CONTROL_MODE_NORMAL) {
             break;
         }
         if (gPads[gPadPort].down[PAD_B] == 0) {
@@ -1952,15 +1952,15 @@ static void playerStateUpdate(void) {
             break;
         }
         if (gPads[gPadPort].pressed[PAD_L] != 0) {
-            if (gControlMode == 1) {
+            if (gControlMode == CONTROL_MODE_NORMAL) {
                 playerSetState(PLAYER_STATE_ON_BALL);
                 break;
             }
-        } else if (gControlMode == 1 && gPlayer.idleFrames == 400) {
+        } else if (gControlMode == CONTROL_MODE_NORMAL && gPlayer.idleFrames == 400) {
             playerSetState(0x2B);
             break;
         }
-        if ((gCheatsOn & 0x80) == 0 && gControlMode == 1 && gBallState.unk104 == 0 &&
+        if ((gCheatsOn & 0x80) == 0 && gControlMode == CONTROL_MODE_NORMAL && gBallState.unk104 == 0 &&
             gBallState.growth <= 0.9 &&
             gPads[gPadPort].down[PAD_R] != 0 && gBallState.unk160 == 0) {
             gBallState.unk160 = 0x1E;
@@ -2003,7 +2003,7 @@ static void playerStateUpdate(void) {
         }
         break;
     case PLAYER_STATE_IDLE:    /* 0x8016ACBC */
-        if (gPlayer.idleFrames < 0x191 || gControlMode != 1) { break; }
+        if (gPlayer.idleFrames < 0x191 || gControlMode != CONTROL_MODE_NORMAL) { break; }
         if (gPlayerActor.anim->seg == 0x2A) {
             if (randInt(0x32) < 0x19 || gPlayerStats[8] != 0) {
                 animPlay(&gPlayerActor, 6, 0, 0, 1.0f);
@@ -2238,7 +2238,7 @@ static void playerStateUpdate(void) {
         }
         break;
     case PLAYER_STATE_AIM_LONG:    /* 0x8016B9D4 */
-        if (gPads[gPadPort].down[PAD_Z] != 0 && gControlMode == 1) {
+        if (gPads[gPadPort].down[PAD_Z] != 0 && gControlMode == CONTROL_MODE_NORMAL) {
             gPads[gPadPort].ignore[PAD_A] = 1;
             playerSetState(PLAYER_STATE_BALL);
             animPlay(&gPlayerActor, 0x48, 0, 0, (-1.0f));
@@ -2277,7 +2277,7 @@ static void playerStateUpdate(void) {
             }
         }
         gPlayerActor.vel.y = 0.0f;
-        if (gPads[gPadPort].down[PAD_Z] != 0 && gControlMode == 1) {
+        if (gPads[gPadPort].down[PAD_Z] != 0 && gControlMode == CONTROL_MODE_NORMAL) {
             gPads[gPadPort].ignore[PAD_B] = 1;
             playerSetState(PLAYER_STATE_BALL);
             animPlay(&gPlayerActor, 0x44, 0, 0, (-1.0f));
@@ -2340,15 +2340,15 @@ static void playerStateUpdate(void) {
                 (f32)(gPlayerActor.vel.y * 0.85 + gBall.vel.y * 0.15);
         }
         fv = vec3Dist(&gPlayerActor.pos, &gBall.pos);
-        if (((gControlMode == 2 && gPlayer.unk08 != 0) ||
+        if (((gControlMode == CONTROL_MODE_BALL_CAM && gPlayer.unk08 != 0) ||
              /* unk01B / unk01A: ROM 0x8016C120 lbu +0x1B, 0x8016C158
               * lbu +0x1A */
              (gPlayer.unk08 != 0 && gPads[gPadPort].down[PAD_B] == 0 &&
-              gControlMode != 0)) &&
+              gControlMode != CONTROL_MODE_LOOK)) &&
             gPads[gPadPort].down[PAD_A] == 0) {
             if (fv < gBall.col->spheres[0].unk18 + gPlayerSizeScale * 7.0 / 0.05) {
                 if (gBall.vel.y < gPlayerSizeScale / 0.05) {
-                    if (gControlMode != 2) {
+                    if (gControlMode != CONTROL_MODE_BALL_CAM) {
                         sfxPlayAt(0xAC, &gPlayerActor.pos, 100, 0x80);
                     }
                     if ((gBall.col->unk18A & 2) != 0) {
@@ -2374,7 +2374,7 @@ static void playerStateUpdate(void) {
         /* unk036 / unk037 (ROM 0x8016C380 +0x36, 0x8016C394 +0x37), not
          * unk03A / unk03B. */
         if ((gPads[gPadPort].pressed[PAD_A] != 0 ||
-             gPads[gPadPort].pressed[PAD_B] != 0) && gControlMode != 0) {
+             gPads[gPadPort].pressed[PAD_B] != 0) && gControlMode != CONTROL_MODE_LOOK) {
             /* 0x8016C3BC stores unk08 BETWEEN `lw unk0DC` and `lw 0x4($v0)`:
              * sched keeps a pointer load behind a store only when the store is
              * to a struct member (true_dependence); past a fixed scalar it moves
@@ -2427,7 +2427,7 @@ static void playerStateUpdate(void) {
         if (gPlayer.stateFrames >= 1 && gPlayer.stateFrames <= 4 && gPlayerActor.stats->prevState != PLAYER_STATE_POUND &&
             /* unk01A: ROM 0x8016C6C0 `lbu $v0,-0x5556($at)` is
              * gPads + 0x1A */
-            gPads[gPadPort].down[PAD_A] != 0 && gControlMode == 1) {
+            gPads[gPadPort].down[PAD_A] != 0 && gControlMode == CONTROL_MODE_NORMAL) {
             gPlayerActor.vel.y =
                 (f32)(gPlayerActor.vel.y + gPlayerSizeScale * 1.2 / 0.05);
         }
@@ -2438,7 +2438,7 @@ static void playerStateUpdate(void) {
              * the global again at the store reloads it after the calls and
              * is two instructions longer (measured). */
             mode = gControlMode;
-            if (mode == 1 && gPlayer.airJumpUsed == 0 && (-13.0f) <= gPlayerActor.vel.y) {
+            if (mode == CONTROL_MODE_NORMAL && gPlayer.airJumpUsed == 0 && (-13.0f) <= gPlayerActor.vel.y) {
                 sfxPlayAt((s16)(randInt(4) + 0xFB), &gPlayerActor.pos,
                               100, 0x80);
                 animPlay(&gPlayerActor, 0x42, 0, 0, 1.4f);
@@ -2476,15 +2476,15 @@ static void playerStateUpdate(void) {
         gBall.beh->moveSpeed = gPlayerActor.beh->moveSpeed;
         /* 0x8016CAA4 -- case 7 cross-jumps into this call */
         if (((gBall.flags & 0x200000) == 0 || gBall.stats->unk09 == 0) &&
-            gPads[gPadPort].pressed[PAD_L] != 0 && gControlMode == 1) {
+            gPads[gPadPort].pressed[PAD_L] != 0 && gControlMode == CONTROL_MODE_NORMAL) {
             playerSetState(PLAYER_STATE_BALL);
             break;
         }
-        if (gPads[gPadPort].down[PAD_Z] != 0 && gControlMode == 1) {
+        if (gPads[gPadPort].down[PAD_Z] != 0 && gControlMode == CONTROL_MODE_NORMAL) {
             playerLetGo();
             break;
         }
-        if (gPads[gPadPort].down[PAD_A] == 0 && gControlMode == 1) {
+        if (gPads[gPadPort].down[PAD_A] == 0 && gControlMode == CONTROL_MODE_NORMAL) {
             gPlayer.hopCount = 0;
         }
         if (gPlayer.stateLock == 0 &&
@@ -2796,7 +2796,7 @@ static void playerStateUpdate(void) {
         gPlayer.sfx[1].level = MIN(gPlayer.unk50C * 60.0f + 60.0f, 220.0f);
         gPlayer.sfx[1].pitch = MIN(MAX(10.0f, gPlayer.unk50C * 200.0f - 50.0f), 200.0f);
         gPlayer.unk50C = gPlayer.unk50C * 0.95;
-        if (gPads[gPadPort].down[PAD_A] != 0 && gControlMode == 1) {
+        if (gPads[gPadPort].down[PAD_A] != 0 && gControlMode == CONTROL_MODE_NORMAL) {
             dv = gPlayer.unk50C + gGravity * 0.06;
             if (gGravity * 1.001 < dv) { dv = gGravity * 1.001; }
             gPlayer.unk50C = dv;
@@ -2804,7 +2804,7 @@ static void playerStateUpdate(void) {
         g = gPlayer.unk50C;
         if (g < gGravity * 0.25) { g = gGravity * 0.25; }
         gPlayer.unk50C = g;
-        if (gControlMode == 1) {
+        if (gControlMode == CONTROL_MODE_NORMAL) {
             if (gPads[gPadPort].down[PAD_B] != 0) {
                 gb = gPads[gPadPort].stickMag / 300.0f;
                 gPlayerActor.targetRot.x =
@@ -2988,11 +2988,11 @@ static void playerStateUpdate(void) {
         gPlayerActor.owner->targetRot = gPlayerActor.targetRot;
         actorSteerAngle(gPlayerActor.owner, 1);
         gNmes[gPlayerActor.owner->stats->enemyIndex].ai.pause = 10;
-        if (gPads[gPadPort].down[PAD_A] == 0 && gControlMode == 1) {
+        if (gPads[gPadPort].down[PAD_A] == 0 && gControlMode == CONTROL_MODE_NORMAL) {
             gPlayer.hopCount = 0;
         }
         playerRideUpdate();
-        if (gPads[gPadPort].down[PAD_A] != 0 && gControlMode == 1 &&
+        if (gPads[gPadPort].down[PAD_A] != 0 && gControlMode == CONTROL_MODE_NORMAL &&
             gPlayerActor.owner->col->unk188 != 0 && gPlayer.actionDelay == 0 &&
             gPlayer.stateFrames > 5) {
             if (gPlayer.hopCount == 0) {
@@ -3020,7 +3020,7 @@ static void playerStateUpdate(void) {
         }
         /* the same statement ends case 40; jump2 cross-jumps the two copies and
          * keeps case 40's (0x80170238), so no goto is needed */
-        if (gPads[gPadPort].pressed[PAD_Z] != 0 && gControlMode == 1) {
+        if (gPads[gPadPort].pressed[PAD_Z] != 0 && gControlMode == CONTROL_MODE_NORMAL) {
             playerLetGoRide();
         }
         break;
@@ -3290,7 +3290,7 @@ static void playerStateUpdate(void) {
                           gPlayer.ridden->anim->segs[0xF].speed *
                               D_801EF444);
         }
-        if (gPads[gPadPort].pressed[PAD_Z] != 0 && gControlMode == 1) {
+        if (gPads[gPadPort].pressed[PAD_Z] != 0 && gControlMode == CONTROL_MODE_NORMAL) {
             playerLetGoRide();
         }
         break;
@@ -4351,7 +4351,7 @@ void playerDie(s16 kind) {
     if (gPlayer.ridden != NULL) {
         nmeReleaseGlover();
     }
-    if (gControlMode == 0) {
+    if (gControlMode == CONTROL_MODE_LOOK) {
         lookViewExit();
     }
     gPlayerActor.flags = (gPlayerActor.flags & ~8) | 0x11;
@@ -4412,7 +4412,7 @@ void playerDie(s16 kind) {
 
 /* The player takes `amount` points of damage (1 if 0 is passed; a negative
  * amount empties the meter) from a hit of kind `kind`.  Nothing happens while
- * paused (gControlMode == 2), invulnerable (gPlayer.deathTimer) or still in the
+ * paused (gControlMode == CONTROL_MODE_BALL_CAM), invulnerable (gPlayer.deathTimer) or still in the
  * last hit's pause (gPlayerStats[PSTAT_HURT_FRAMES]).  The other glove is lost in place of
  * health.  Whatever is held is let go; with nothing left it is
  * playerDie(kind); otherwise a sound, 0x3C frames of pause, state 0x1C,
@@ -4426,7 +4426,7 @@ void playerDamage(s32 kind, s16 amount) {
     f32 push = 13.0f;
 
     powerUpEnd(6);
-    if (gControlMode == 2) {
+    if (gControlMode == CONTROL_MODE_BALL_CAM) {
         return;
     }
     if (gPlayer.deathTimer != 0) {
@@ -4536,7 +4536,7 @@ void playerLoseLife(void) {
     if (gGameState[0].level != 0x28 && gPlayer.unk508 != NULL && gPlayer.unk508->rest->countdown == 0) {
         gPlayer.unk508->rest->countdown = 0x41;
     }
-    if (gControlMode == 0) {
+    if (gControlMode == CONTROL_MODE_LOOK) {
         lookViewExit();
     }
 }

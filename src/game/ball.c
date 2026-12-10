@@ -610,7 +610,7 @@ void ballUpdate(void) {
         }
     }
     if (gBallState.state == BALL_STATE_DESTROYED) {
-        if (gPlayer.deathTimer == 0 && gControlMode != 2) {
+        if (gPlayer.deathTimer == 0 && gControlMode != CONTROL_MODE_BALL_CAM) {
             if (gPlayerActor.stats->state != PLAYER_STATE_LOCATE) {
                 playerSetState(PLAYER_STATE_LOCATE);
             } else {
@@ -674,7 +674,7 @@ void ballDestroy(void) {
             sfxSlotStart(gPlayer.sfx, 0x114, 100, &gPlayerActor.pos, 0x8C);
             ballSetLost(60);
             gPlayer.unk564 = 0;
-            if (gPlayer.deathTimer == 0 && gControlMode != 2) {
+            if (gPlayer.deathTimer == 0 && gControlMode != CONTROL_MODE_BALL_CAM) {
                 playerSetState(PLAYER_STATE_LOCATE);
             }
             gPlayerActor.vel.x *= 0.4;

@@ -412,11 +412,11 @@ void prehistBonusUpdate(void) {
 void ballCamModeEnter(void) {
     gPlayerActor.alpha = 0;
     gPlayerActor.scale.x = gPlayerActor.scale.y = gPlayerActor.scale.z = 0.0f;
-    if (gControlMode == 1) {
+    if (gControlMode == CONTROL_MODE_NORMAL) {
         if (gPlayer.inputLock == 0) {
             gCamera.follow = &gBall.pos;
             gCamera.lead = &gBall.vel;
-            gControlMode = 2;
+            gControlMode = CONTROL_MODE_BALL_CAM;
         }
     }
     if (gBall.owner != &gPlayerActor) {
@@ -432,10 +432,10 @@ void ballCamModeExit(void) {
     gPlayerActor.alpha = 0xFF;
     gCamera.follow = &gPlayerActor.pos;
     gCamera.lead = &gPlayerActor.vel;
-    if (gControlMode == 0) {
+    if (gControlMode == CONTROL_MODE_LOOK) {
         lookViewExit();
     }
-    gControlMode = 1;
+    gControlMode = CONTROL_MODE_NORMAL;
 }
 
 /* ATLANTIS BONUS: the camera and Glover are held between the level's z
