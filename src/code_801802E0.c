@@ -8,7 +8,7 @@
  * frame, and an on-screen bar chart of the frame before. The main loop
  * (src/code_80139D70.c) resets it once a frame, brackets its phases with
  * profStart / profStop ("CONTROL", "NEAR", ...) and draws it with
- * profDraw while the debug flag D_801EFCA0 is set.
+ * profDraw while the debug flag gProfDisplay is set.
  *
  * THE OBJECT is vram 0x801802E0..0x80180A7C, all five functions. The lower
  * seam is FILL ("    729 " at 0x801802D8) and the upper one is the "_fin"
@@ -181,7 +181,7 @@ void profStop(s32 idx) {
  *
  * What the ROM fixes about the locals:
  *  - `max` is initialised where it is declared. 0x80180654 loads -1 into $s3
- *    in the entry block, ahead of the test of D_801EFCA0, and the wrap arm at
+ *    in the entry block, ahead of the test of gProfDisplay, and the wrap arm at
  *    0x80180948 subtracts from that register; a literal there folds away (as
  *    in profStop above) and no pass moves a load up across the test.
  *    The fill colour at 0x801807B8 is the literal and shares the register by
@@ -208,7 +208,7 @@ void profDraw(void) {
     u32 len;
     u32 off;
 
-    if (D_801EFCA0 != 0) {
+    if (gProfDisplay != 0) {
         gDPPipeSync(gDisplayListHead++);
         gDPSetRenderMode(gDisplayListHead++, 0x0F0A4000); /* G_RM_OPA_SURF, G_RM_OPA_SURF2 */
         gDPPipeSync(gDisplayListHead++);
@@ -244,7 +244,7 @@ void profDraw(void) {
                                ? gProfLast[i].start[j] - gProfLast[i].frame
                                : (max - gProfLast[i].frame) + gProfLast[i].start[j]) / 20000;
                     len += 100;
-                    if (D_801EFCA0 != 0) {
+                    if (gProfDisplay != 0) {
                         gDPFillRectangle(gDisplayListHead++, x + off, y, len + off, y2);
                     }
                 }

@@ -1301,7 +1301,7 @@ void stopDrawing(s32 arg0) {
             break;
         }
     }
-    D_801EC7D8 = 1;
+    gDrawStopped = 1;
 }
 
 
@@ -1315,7 +1315,7 @@ void startDrawing(s32 arg0) {
             break;
         }
     }
-    D_801EC7D8 = 0;
+    gDrawStopped = 0;
     D_801EC7A7 = 0;
 }
 

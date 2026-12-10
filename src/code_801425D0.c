@@ -804,7 +804,7 @@ void func_801437E4(Actor *a) {
      * function then gets emitted here instead of at its real position. See
      * the note in the commit message. */
     if (D_801EC866 == 0 && func_80145258(a) == 0) return;
-    if (gWorldFrozen == 0 && D_8025D0B0 != 0) {
+    if (gWorldFrozen == 0 && gUpdatedSinceDraw != 0) {
         p = a->unkD4;
         if (p == NULL || p->unk02 == -1 || D_8029999C[p->unk02].unk00 == 0) {
             func_80133BD0(a);

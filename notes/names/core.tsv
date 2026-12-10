@@ -353,3 +353,51 @@ var	D_801EFC98	gSchedRetraceCount	-	schedEventThread's retrace counters: [0] tow
 var	D_801EFC9C	gSchedTimerCount	-	schedTimerLoop's two counters, as gSchedRetraceCount
 var	D_80294C30	gSchedEventStack	-	schedEventThread's 0x2000-byte stack (schedCreate passes its end)
 var	D_80292C30	gSchedAudioStack	-	schedAudioThread's 0x2000-byte stack
+#
+# --- more core globals ---
+var	D_801EC7D3	gPaused	-	a controller button sets it (code_80133E60, with sound 0xB3) outside fades and exits; gameLoop stops the mode's frame counter while it is set; code_8011C7F0 draws its menu while set and clears it on resume/quit
+var	D_801EC7D8	gDrawStopped	-	stopDrawing sets it, startDrawing clears it
+var	D_8025D0B0	gUpdatedSinceDraw	-	gameLoop sets it after each frame's update (modes 1, 4/5, 14); graphicsThread's func_8013C9BC clears it after the draw; code_801425D0 tests it
+var	D_80201028	gGfxYieldBuf	-	every GfxTask's yieldDataPtr (0xC00 bytes)
+var	D_801FA9A8	gInitials	-	the three-letter name: gameLoop defaults it to "BTA"; the name entry (code_80118B70) and saveRecordSlot copy it into the save slot
+var	D_801EFCA0	gProfDisplay	-	profDraw draws the timers while it is non-zero; the debug keys (code_80180A80) cycle it 0..2
+#
+# --- maths tables (src/code_801D41D0.c, src/code_801DDE20.c, src/code_80147000.c) ---
+var	D_801D41D0	gAcosTable	-	the u16 arc-cosine table acosTable/acosTableLerp read (entry i = acos(i/10000 - 1) * 20000)
+var	D_801DDE20	gAtanTable	-	the arc-tangent table atanTableInit reads the two header words of and atanTable looks up
+var	D_80284DB4	gAtanScale	-	atanTableInit: the table's header word 1; atanTable scales x by it
+var	D_80284DB6	gAtanMax	-	atanTableInit: header word 0 / word 1; atanTable clamps x to it
+func	func_8014A040	quatFromYawAndNormal	-	(actor, out, normal): out = (the rotation tilting +Y onto normal: axis vecXZPerp of its ground part, angle acosTable(n.y)) * (the actor's yaw unk78.y about D_801ED3E0's axis); normal (0,-1,0) takes a half turn about x
+func	func_8014A460	screenObjInit	-	(ObjB, image name, x, y, depth, attr): binds the image by crcString(name) (func_8014FCF8), position, scale 0x400 (1.0), depth, alpha 0xFF, the sprite's attr, and func_8014A5C0's set-up; eight front-end and flow files call it
+func	func_8014A50C	screenObjAdd	-	screenObjInit, then func_8014AB20, which links the object into code_8014A5C0's depth-sorted list
+#
+# --- SN's PC file-server client (src/code_8010C920.c): the file's header comment has the evidence ---
+# The seven wrappers take SN's libsn names for commands 1..7 in libsn's own order (PCinit, PCopen, PCcreat,
+# PCclose, PCread, PCwrite, PClseek); the helpers are named by what they do, with an `sn` prefix.
+func	func_8010D490	PCinit	-	host command 0x101, no arguments
+func	func_8010D4DC	PCopen	-	(name, mode): the name copied to the board buffer, host command 0x202 (length, mode); the screenshot and demo recorder open their files with it
+func	func_8010D56C	PCcreat	-	(name, attr): as PCopen with host command 0x303
+func	func_8010D5FC	PCclose	-	(fd): host command 0x404
+func	func_8010D664	PCread	-	(fd, buf, len): host command 0x505 in 0x8000-byte chunks, each copied out of the board buffer
+func	func_8010D728	PCwrite	-	(fd, buf, len): each 0x8000-byte chunk copied into the board buffer, then host command 0x606
+func	func_8010D7F0	PClseek	-	(fd, offset, whence): host command 0x707
+func	func_8010C920	snIntDisable	-	clears SR.IE (sn_set_sr) and returns its old value; every PC* call brackets itself with it and snIntRestore
+func	func_8010C958	snIntRestore	-	ORs the saved IE bit back into SR
+func	func_8010C988	snPiWrite	-	waits for PI_STATUS (0xA4600010) idle, then stores a word at a PI address
+func	func_8010C9C0	snPiRead	-	waits for PI_STATUS idle, then loads a word from a PI address
+func	func_8010C9FC	snDelay	-	counts D_801F5680 from 0 to n
+func	func_8010CA44	snPiReadByte	-	one byte of a PI word (snPiRead of the aligned word, shifted)
+func	func_8010CA84	snPiReadBlock	-	n bytes from PI space into RAM: bytes to alignment, whole words, bytes
+func	func_8010CB60	snPokeByte	-	stores a byte into a RAM word by read-modify-write of the aligned word
+func	func_8010CB9C	snPiReadBlockPoke	-	snPiReadBlock storing every byte through snPokeByte (memory map regions flagged 8)
+func	func_8010CCB0	snPiWriteByte	-	one byte into a PI word: snPiRead, merge, snPiWrite
+func	func_8010CD28	snPiWriteBlock	-	n bytes from RAM to PI space: bytes to alignment, whole words, bytes
+func	func_8010CE14	snPiFill	-	n copies of a byte into PI space
+func	func_8010CEE0	snPiCopy	-	n bytes from PI space to PI space, one at a time
+func	func_8010CF54	snMemTransfer	-	the debugger's memory access: the address and length from the mailbox (0xB1FFFFF4/8), each region of the memory map D_801E5840 copied to (1) or from (2) the board buffer by its flags; command loop commands 0x17/0x18
+func	func_8010D104	snInit	-	installs the exception vectors (sn_install_vectors), clears the mailbox words, sets the debugger state; called from the exception code
+func	func_8010D170	snCommandLoop	-	the debugger's command loop sn_exception_handler enters: waits for a command in the mailbox, acknowledges it, acts on 0x10..0x18
+func	func_8010D39C	snHostCommand	-	posts a command and three arguments to the mailbox at 0xB1FFFFE0..EC, waits for the host, returns its answer at 0xB1FFFFDC; every PC* call goes through it
+func	func_8010D470	snStrSize	-	the length of a string counting its terminator; PCopen/PCcreat send that many bytes
+var	D_801E5840	gSnMemMap	-	the memory map (MemRegion: end, flags) snMemTransfer walks; defined in src/code_801E5840.c
+var	D_801F5680	gSnDelayCount	-	snDelay's counter (volatile)

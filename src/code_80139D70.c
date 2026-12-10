@@ -31,9 +31,9 @@ s32 gGfxFrameCount = 0;
 u8 gGfxTaskCount = 1;
 u8 gMicrocodeDefault = 4;
 u8 gWorldFrozen = 0;
-u8 D_801EC7D3 = 0;
+u8 gPaused = 0;
 s32 gGfxFifoLen = 0x1000;
-u8 D_801EC7D8 = 0;
+u8 gDrawStopped = 0;
 u8 D_801EC7D9 = 1;
 s16 gViewFar = 2000;
 s16 gViewNear = 6;
@@ -234,7 +234,7 @@ extern GfxTask  gGfxTaskRecords[10];
 extern GfxTask  D_80200C90[10];
 extern u8    D_802004F7;
 extern u8    D_801F6030;
-extern u8    D_80201028;
+extern u8    gGfxYieldBuf;
 extern GfxFrame gGfxFrames[];
 extern u32 gFramebuffers[];
 extern void *D_8025D0BC;
@@ -775,7 +775,7 @@ void func_8013C9BC(void) {
     D_801EFD50 = 0;
     profStop(3);
     func_801431AC();
-    D_8025D0B0 = 0;
+    gUpdatedSinceDraw = 0;
 }
 
 void gfxRspInit(void) {
@@ -1015,9 +1015,9 @@ void gameLoop(s32 arg0) {
         saveStoreSlots();
         saveStoreSignature();
         saveStoreChecksums();
-        D_801FA9A8[0] = 0x42;
-        D_801FA9A8[1] = 0x54;
-        D_801FA9A8[2] = 0x41;
+        gInitials[0] = 0x42;
+        gInitials[1] = 0x54;
+        gInitials[2] = 0x41;
     }
 
     gGameState[0].mode = 1;
@@ -1042,7 +1042,7 @@ void gameLoop(s32 arg0) {
                 case 15:
                     break;
                 case 1:
-                    D_8025D0B0 = 1;
+                    gUpdatedSinceDraw = 1;
                     D_801EC818 = 0;
                     D_802004E0++;
                     D_80201004++;
@@ -1061,9 +1061,9 @@ void gameLoop(s32 arg0) {
                     }
                     levelUpdate();
                     func_80180A80();
-                    D_8025D0B0 = 1;
+                    gUpdatedSinceDraw = 1;
                     D_801EC818 = 1;
-                    if (D_801EC7D3 == 0) {
+                    if (gPaused == 0) {
                         D_802004E0++;
                     }
                     D_80201004++;
@@ -1089,7 +1089,7 @@ void gameLoop(s32 arg0) {
                     errorScn();
                     break;
                 case 14:
-                    D_8025D0B0 = 1;
+                    gUpdatedSinceDraw = 1;
                     selLang();
                     break;
             }
@@ -1366,7 +1366,7 @@ void mainproc(void *arg0) {
         gGfxTasks[i]->dramStackSize = 0x400;
         gGfxTasks[i]->outputBuff = gGfxFifo;
         gGfxTasks[i]->outputBuffSize = &D_801F6030;
-        gGfxTasks[i]->yieldDataPtr = &D_80201028;
+        gGfxTasks[i]->yieldDataPtr = &gGfxYieldBuf;
         gGfxTasks[i]->yieldDataSize = 0xC00;
         gGfxTasks[i]->next = 0;
         gGfxTasks[i]->flags = 0;
@@ -1387,7 +1387,7 @@ void mainproc(void *arg0) {
         gGfxTasks[i]->dramStackSize = 0x400;
         gGfxTasks[i]->outputBuff = gGfxFifo;
         gGfxTasks[i]->outputBuffSize = &D_801F6030;
-        gGfxTasks[i]->yieldDataPtr = &D_80201028;
+        gGfxTasks[i]->yieldDataPtr = &gGfxYieldBuf;
         gGfxTasks[i]->yieldDataSize = 0xC00;
         gGfxTasks[i]->next = 0;
         gGfxTasks[i]->flags = 0;

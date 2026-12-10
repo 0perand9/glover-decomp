@@ -210,7 +210,7 @@ void func_8013067C(void);
 void func_8013072C(void);
 void func_80131424(void);
 void func_801320E8(void);
-void func_8014A50C(void *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void screenObjAdd(void *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_8018D39C(s32 arg0);
 void func_801B760C(Vec3f *v);
 f32 atan2Table(f32 y, f32 x);
@@ -349,7 +349,7 @@ void func_8012C5E0(void) {
         if (D_801FA754 == -1) {
             return;
         }
-        func_8014A50C(&D_801F92F8, "clock.bmp", 0xA0, 0x1E, 2, 1);
+        screenObjAdd(&D_801F92F8, "clock.bmp", 0xA0, 0x1E, 2, 1);
     }
     if (D_801FA754 == -1) {
         return;

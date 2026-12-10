@@ -204,7 +204,7 @@ f32 D_801EC790 = 0.007f;
 f32 D_801EC794 = 6.0f;
 f32 D_801EC798 = 1.0f;
 f32 D_801EC79C = 5.0f;
-extern u8 D_801EC7D3;
+extern u8 gPaused;
 extern f32 D_801EEB84;
 extern u8 D_801F20F0;         /* as src/code_801B7B40.c */
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x801FA9E0, 0x801FB298),
@@ -234,7 +234,7 @@ s32 D_801FA9E8;               /* the frame func_80135568 last ran in */
 OSMesgQueue D_801FA9F0;
 OSContStatus D_801FAA08[4];   /* what osContInit fills: one per port */
 /* Nothing in this object uses it. src/code_80180A80.c (`extern s32`) stores
- * what func_8010D4DC returns here when it writes the demo record out, and
+ * what PCopen returns here when it writes the demo record out, and
  * func_8012399C in src/code_8011C7F0.c reads it. It is defined here because
  * it lies between two of this object's variables. */
 s32 D_801FAA18;
@@ -337,7 +337,7 @@ s32 func_80133E60(void) {
  * long. The length two frames back is kept in unk188 / unk18C first.
  *
  * While D_8028FBD8.unk1C is set for the port in play (and the game is not in
- * mode 5, nothing in D_801F20F0 or D_801EC7D3, and either unk12 of the game
+ * mode 5, nothing in D_801F20F0 or gPaused, and either unk12 of the game
  * state is set or the level is not 0x2C, 0x2D, 0x13 or 0x28) the port reads
  * as idle: stick zeroed, every button up, and only button 3 still followed.
  * Otherwise:
@@ -393,7 +393,7 @@ void func_8013407C(s32 pad) {
 
     D_801FAA90[pad].unk18C = D_801FAA90[pad].unk188;
     D_801FAA90[pad].unk188 = D_801FAA90[pad].unk004;
-    if (gGameState[0].mode != 5 && D_801F20F0 == 0 && D_801EC7D3 == 0 && D_8028FBD8.unk1C != 0 && pad == D_80202218 &&
+    if (gGameState[0].mode != 5 && D_801F20F0 == 0 && gPaused == 0 && D_8028FBD8.unk1C != 0 && pad == D_80202218 &&
         (gGameState[0].unk12 != 0 || (gGameState[0].level != 0x2C && gGameState[0].level != 0x2D &&
                                       gGameState[0].level != 0x13 && gGameState[0].level != 0x28))) {
         D_801FAA90[pad].stickX = 0;
@@ -703,7 +703,7 @@ void func_801364D0(void) {
  * and decides nearly everything below.
  *
  *  1. Button 3 pressed with nothing else going on asks for the pause
- *     (func_801793DC, D_801EC7D3).
+ *     (func_801793DC, gPaused).
  *  2. Nothing more while D_8028FBD8.unk1C is set.
  *  3. In the ordinary view (D_801EC740 1 or 2), standing on something that
  *     allows it, button 12 enters the look-around view (func_8013640C).
@@ -806,9 +806,9 @@ void func_801366E8(void) {
     s32 sp50;
     f32 sp54;
 
-    if (D_801FAA90[D_80202218].unk036[3] && D_801EC7D3 == 0 && gGameState[0].unk0C == 0 && D_801E7470 == 0 && D_801EC748 == 0) {
+    if (D_801FAA90[D_80202218].unk036[3] && gPaused == 0 && gGameState[0].unk0C == 0 && D_801E7470 == 0 && D_801EC748 == 0) {
         func_801793DC(0xB3, 0x78, 0x80, 0x80);
-        D_801EC7D3 = 1;
+        gPaused = 1;
     }
     if (D_8028FBD8.unk1C != 0) {
         return;

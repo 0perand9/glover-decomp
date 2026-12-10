@@ -126,7 +126,7 @@ s32  abs(s32 x);
 void func_8012519C(void);
 s32  func_801100B8(MenuInput *input, State *state);
 void textEncodeLarge(u8 *str);
-void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void screenObjAdd(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 
 void func_80114740(void) {
@@ -283,8 +283,8 @@ s32 func_801151C8(MenuInput *arg0, State *arg1) {
     D_801E669C = 0.0f;
     func_8010EEF8("titleboxb.ndo", 0.0f, -48.0f, 400.0f, 0.1f, 0.0f, 3.14f, 1.6f, 3.5f, 1.0f, 0xFF);
     func_8010EEF8("titleboxbf.ndo", 0.0f, -48.0f, 400.0f, 0.1f, 0.0f, 3.14f, 1.6f, 3.5f, 1.0f, 100);
-    func_8014A50C(&D_801F6CC8[0], "arrow.bmp", 0xCD, 0xD2, 4, 1);
-    func_8014A50C(&D_801F6CC8[1], "arrowrev.bmp", 0x7D, 0xD2, 4, 1);
+    screenObjAdd(&D_801F6CC8[0], "arrow.bmp", 0xCD, 0xD2, 4, 1);
+    screenObjAdd(&D_801F6CC8[1], "arrowrev.bmp", 0x7D, 0xD2, 4, 1);
     D_801F6CC8[1].unk23 = 0;
     D_801E6690 = 0;
     D_801E6644 = -1;

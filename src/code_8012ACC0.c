@@ -82,7 +82,7 @@ f32 func_8015B524(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol
 
 void func_8018C700(s16 arg0, s32 arg1);
 void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
-void func_8014A50C(struct ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void screenObjAdd(struct ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 
 void func_8012AE8C(Seq *seq);
@@ -512,7 +512,7 @@ void func_8012BEE0(void) {
     D_801EE8E4.z *= 2.0f;
     gSaveSlotIndex = 6;
     stNewLevel(0x2C);
-    func_8014A50C(&D_801F92F8, "glover.bmp", 0xA5, 0x28, 2, 0);
+    screenObjAdd(&D_801F92F8, "glover.bmp", 0xA5, 0x28, 2, 0);
     if (D_801EC749 == 1) {
         D_801ED62C = textPrint(0xA0, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, D_801EAB30[gGameState[0].unk56], 1);
     } else {

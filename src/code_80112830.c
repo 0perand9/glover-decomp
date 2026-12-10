@@ -59,7 +59,7 @@ void func_8010F23C(s32 n);
 void func_8011F9F4(void);
 void stNewLevel(s32 level);
 void func_8012BEE0(void);
-void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void screenObjAdd(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_801BB9AC(s32 arg0, s32 arg1);
 s32  func_80112F80(MenuInput *arg0, State *arg1);
 
@@ -68,7 +68,7 @@ void func_80112830(void) {
     gDemoMode = 0;
     func_8014ABEC();
     if (D_801F9208.unk24 == NULL) {
-        func_8014A50C(&D_801F9208, "glob01.bmp", 0x69, 0x3C, 0, 1);
+        screenObjAdd(&D_801F9208, "glob01.bmp", 0x69, 0x3C, 0, 1);
         D_801F9208.unk70 = D_801F1CD4;
         D_801F9208.unk6C = 0;
     }

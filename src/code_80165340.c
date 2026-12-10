@@ -269,7 +269,7 @@ void func_80145298(void *o, f32 t, s16 lo, s16 hi, f32 dt);
 f32 atan2Table(f32 a, f32 b);
 void quatSlerp(Quat *a, Quat *b, f32 t, Quat *out);
 void quatTurnTowardLong(Quat *a, Quat *b, f32 t, Quat *out);
-void func_8014A040(Actor *a, Quat *out, Plane *pl);
+void quatFromYawAndNormal(Actor *a, Quat *out, Plane *pl);
 void quatTurnToward(Quat *a, Quat *b, f32 c, Quat *d);
 void quatToAxisAngle(Quat *a, Quat *b);
 void vec3RotateAxisAngle(Vec3f *a, Vec3f *b, Quat *c);
@@ -4294,7 +4294,7 @@ void func_80171924(void) {
         if (D_802902D8.unkD8->unk000[0] != NULL && D_8028FBD8.unk1E < 0x46) {
             func_801B33A0(&D_802902D8, &sp48, &i);
             D_802902D8.unk28 |= 0x4000;
-            func_8014A040(&D_802902D8, &sp18, sp48);
+            quatFromYawAndNormal(&D_802902D8, &sp18, sp48);
             quatSlerp(&D_802902D8.unk9C, &sp18, 0.1f, &D_802902D8.unk9C);
         }
     }
@@ -4422,7 +4422,7 @@ void func_80171924(void) {
                 D_802902D8.unk84.x =
                     angleWrap(1.570796327 - acosTable(sp38.x * sp48->unk00.x + sp38.z * sp48->unk00.z));
                 func_80160228(&D_802902D8, 0);
-                func_8014A040(&D_802902D8, &D_801EEBD8, sp48);
+                quatFromYawAndNormal(&D_802902D8, &D_801EEBD8, sp48);
             }
         } else {
             D_801ED3E0.w = D_802902D8.unk78.y;
@@ -4473,7 +4473,7 @@ void func_80171924(void) {
             D_8028FBD8.unk4E8 = 0;
         }
         if (D_8028FBD8.unk4E4 != NULL) {
-            func_8014A040(&D_802902D8, &sp18, D_8028FBD8.unk4E4);
+            quatFromYawAndNormal(&D_802902D8, &sp18, D_8028FBD8.unk4E4);
         } else {
             D_801ED3E0.w = D_802902D8.unk78.y;
             axisAngleToQuat(&sp18, &D_801ED3E0);

@@ -193,7 +193,7 @@ extern u8     D_800B7830[];
 
 int  abs(int x);
 void func_8011FF08(ObjB *node);
-void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void screenObjAdd(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void func_801C066C(s32 arg0, s32 arg1);
 void func_8014AA20(ObjC *node);
 s32  crcString(char *name);
@@ -292,8 +292,8 @@ __inline void func_8010E2B4(void) {
  * [0] b, g, r (two chains in [0], [1] order store [0] first; the harness
  * cannot see that, the link can). */
 __inline void func_8010E2F4(void) {
-    func_8014A50C(&D_801F6440[0], "fade1.bmp", 0xA0, 0x78, 0, 1);
-    func_8014A50C(&D_801F6440[1], "fade2.bmp", 0xA0, 0x78, 0, 1);
+    screenObjAdd(&D_801F6440[0], "fade1.bmp", 0xA0, 0x78, 0, 1);
+    screenObjAdd(&D_801F6440[1], "fade2.bmp", 0xA0, 0x78, 0, 1);
     D_801F6440[0].unk0C = -250.0f;
     D_801F6440[1].unk0C = 550.0f;
     D_801F6440[0].unk1C = D_801F6440[1].unk1C = 0x2454;
@@ -1041,7 +1041,7 @@ s32 func_801100B8(MenuInput *input, State *state) {
 /* THIS OBJECT'S .data, vram 0x801E5890..0x801E659C (ROM 0xE6890..0xE759C),
  * defined here in the ROM's order, below every function it names
  * (notes/code_8010E0D0_DATA.md). It starts behind asm/main.s's memory map
- * (D_801E5840, 0x50 bytes); "@@8" debris at 0x801E659C ends it. The other
+ * (gSnMemMap, 0x50 bytes); "@@8" debris at 0x801E659C ends it. The other
  * files' screen functions the state table names are declared here without a
  * prototype, as this codebase declares a function it calls through a
  * different signature (owner ruling 2026-12-01): each table slot is called

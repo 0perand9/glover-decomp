@@ -177,7 +177,7 @@ s32 func_80118FA4(u8 *a, u8 *b, s32 n) {
     return 0;
 }
 
-/* Copies the three name bytes at D_801E6700 into D_801FA9A8 and into the
+/* Copies the three name bytes at D_801E6700 into gInitials and into the
  * current save slot, then saveRecordSlot(0) and level 0x2E. __inline and not
  * static: the ROM has this body out of line here and again inside
  * func_8011A99C, and -O2 does not inline on its own. */
@@ -185,9 +185,9 @@ __inline void func_80118FE4(void) {
     killTitle();
     stopDrawing("actstng");
     func_8011F9F4();
-    gSaveSlots[gSaveSlotIndex].unk00 = D_801FA9A8[0] = D_801E6700[0];
-    gSaveSlots[gSaveSlotIndex].unk01 = D_801FA9A8[1] = D_801E6700[1];
-    gSaveSlots[gSaveSlotIndex].unk02 = D_801FA9A8[2] = D_801E6700[2];
+    gSaveSlots[gSaveSlotIndex].unk00 = gInitials[0] = D_801E6700[0];
+    gSaveSlots[gSaveSlotIndex].unk01 = gInitials[1] = D_801E6700[1];
+    gSaveSlots[gSaveSlotIndex].unk02 = gInitials[2] = D_801E6700[2];
     saveRecordSlot(0);
     stNewLevel(0x2E);
 }

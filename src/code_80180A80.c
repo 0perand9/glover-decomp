@@ -274,7 +274,7 @@ void func_80180B78(void) {
         D_801EAA48[gSaveSlotIndex].unk00 = D_801EAA48[gSaveSlotIndex].unk04 = -1;
     }
     if (D_801FAA90[4].unk036[2]) {
-        D_801EFCA0 = (D_801EFCA0 + 1) % 3;
+        gProfDisplay = (gProfDisplay + 1) % 3;
     }
     if (D_801FAA90[4].unk01A[2]) {
         if (D_801FAA90[4].stickX >= 0x10) {
@@ -393,7 +393,7 @@ void func_80180B78(void) {
                         D_802846F8[i] = '_';
                     }
                 }
-                D_801FAA18 = func_8010D4DC(D_802846F8, 0);
+                D_801FAA18 = PCopen(D_802846F8, 0);
                 /* Same local as the loop counter above. With a second local
                  * the ROM's registers are unreachable: the counter and
                  * loop.c's giv swap $s0/$s1 and the count lands in $a2.
@@ -406,8 +406,8 @@ void func_80180B78(void) {
                     i += 0x10 - i % 0x10;
                 }
                 *(s32 *)D_801EC768 = i;
-                func_8010D728(D_801FAA18, D_801EC768, i);
-                func_8010D5FC(D_801FAA18);
+                PCwrite(D_801FAA18, D_801EC768, i);
+                PCclose(D_801FAA18);
                 jfree(&D_801EC768);
                 gDemoMode = 0;
             }
@@ -488,13 +488,13 @@ void func_80181B4C(void) {
     debugPrint(sprintf(gDebugBuf, "==================\n"));
     debugPrint(sprintf(gDebugBuf, "Taking screen shot\n"));
     sprintf(name, "c:\\n64%04d.bmp", D_801EFCBC++);
-    fd = func_8010D4DC(name, 0);
+    fd = PCopen(name, 0);
     if (fd == -1) {
         startDrawing("scsho");
         debugPrint(sprintf(gDebugBuf, "FILEERROR:could not open file:\n"));
         return;
     }
-    func_8010D728(fd, hdr, 0x36);
+    PCwrite(fd, hdr, 0x36);
     y = 239;
     while (y >= 0) {
         for (x = 0, i = 0; x < 320; x++) {
@@ -510,9 +510,9 @@ void func_80181B4C(void) {
             i++;
         }
         y--;
-        func_8010D728(fd, line, 0x3C0);
+        PCwrite(fd, line, 0x3C0);
     }
-    func_8010D5FC(fd);
+    PCclose(fd);
     gGfxFreeze = 0;
     startDrawing("bum");
 }

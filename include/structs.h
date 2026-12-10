@@ -1505,14 +1505,14 @@ typedef struct SprList {
  * SDK Sprite (PR/sp.h) it is drawn through, and an optional frame list.
  * code_8014A5C0.c owns its lists (D_8028D9C0 and the two beside it hold the
  * count at head + 0x74; func_8014B03C computes `addiu $a0,$a1,-0x74` back
- * from one) and draws it (func_8014B110); func_8014A460 / func_8014A50C
+ * from one) and draws it (func_8014B110); screenObjInit / screenObjAdd
  * (code_80147000.c) make one. code_801B7B40.c's hint panel is three of them.
  * Ten files had their own copy, all of code_8014A5C0.c's layout; the text is
  * that file's. */
 typedef struct ObjB {
     /* 0x00 */ struct ObjB *next;
     /* 0x04 */ struct ObjB *prev;
-    /* 0x08 */ Src *unk08;           /* the picture: func_8014FCF8 binds it (func_8014A460);
+    /* 0x08 */ Src *unk08;           /* the picture: func_8014FCF8 binds it (screenObjInit);
                                       * func_8014B110 stores a frame of unk70 here */
     /* 0x0C */ f32 unk0C;            /* screen x / y (func_8014D66C writes both) */
     /* 0x10 */ f32 unk10;
@@ -1528,7 +1528,7 @@ typedef struct ObjB {
     /* 0x24 */ Bitmap *unk24;        /* the tiles func_8014A760 lays out; unk28.bitmap is
                                       * pointed at them */
     /* 0x28 */ Sprite unk28;         /* struct-assigned from the template D_801ED34C
-                                      * (func_8014A5C0); its attr is func_8014A460's last
+                                      * (func_8014A5C0); its attr is screenObjInit's last
                                       * argument (sh at 0x8014A4E4) */
     /* 0x6C */ s32 unk6C;
     /* 0x70 */ WidgetSub *unk70;     /* frame list, or NULL for a still sprite: the same
@@ -3245,8 +3245,8 @@ typedef struct State {
 } State; /* 0xEC */
 
 /* MemRegion: one entry of the host-access memory map, src/code_801E5840.c's
- * table, which src/code_8010C920.c's func_8010CF54 walks until `end` reaches
- * the requested address. flags is the access allowed (func_8010CF54 tests it
+ * table, which src/code_8010C920.c's snMemTransfer walks until `end` reaches
+ * the requested address. flags is the access allowed (snMemTransfer tests it
  * against the request's mode, 1 or 2, and bit 2). */
 typedef struct MemRegion {
     /* 0x0 */ u32 end;

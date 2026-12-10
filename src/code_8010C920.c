@@ -26,23 +26,23 @@
  * object or several cannot be told; it is carved as one.
  *
  * What it is. Everything talks to the SN development board through PI space:
- * func_8010C988/func_8010C9C0 write/read a word after polling PI_STATUS
+ * snPiWrite/snPiRead write/read a word after polling PI_STATUS
  * (0xA4600010) for idle, the next group moves bytes and blocks between RAM
- * and the board on top of those, and func_8010D39C posts a four-word command
+ * and the board on top of those, and snHostCommand posts a four-word command
  * to the mailbox at 0xB1FFFFE0..0xB1FFFFEC and spins until the host answers.
  * The seven wrappers above it issue commands 0x101..0x707, which are SN's
  * PCinit, PCopen(name, mode), PCcreat(name, attr), PCclose(fd),
  * PCread(fd, buf, len), PCwrite(fd, buf, len), PClseek(fd, offset, mode);
  * the game's demo recorder calls PCopen/PCwrite/PCclose
- * (func_8010D4DC/func_8010D728/func_8010D5FC, src/code_80180A80.c).
- * func_8010D104 installs the hand-written vectors (sn_install_vectors,
- * src/sn/exception.s) and func_8010D170 is the debugger's command loop that
+ * (PCopen/PCwrite/PCclose, src/code_80180A80.c).
+ * snInit installs the hand-written vectors (sn_install_vectors,
+ * src/sn/exception.s) and snCommandLoop is the debugger's command loop that
  * sn_exception_handler there enters.
  *
  * All 24 functions are C and byte-exact. The object's .rodata is
- * func_8010D170's switch table, jtbl_80100040, the first nine words of
+ * snCommandLoop's switch table, jtbl_80100040, the first nine words of
  * .rodata (ROM 0x1040..0x1064, its subsegment in glover.yaml); it has no
- * "$Revision:" pair. It has no .data or .bss of its own: D_801F5680..
+ * "$Revision:" pair. It has no .data or .bss of its own: gSnDelayCount..
  * D_801F59B2 and D_801F5808, which it uses, are at the head of .bss, below
  * everything any game object defines, and are not claimed here.
  */
@@ -52,62 +52,62 @@
 extern u32 sn_get_sr(void);
 extern void sn_set_sr(u32 sr);
 extern void sn_install_vectors(void);
-extern volatile s32 D_801F5680;
+extern volatile s32 gSnDelayCount;
 extern u8 D_801F5690[];
 extern u8 D_801F59B0;
 extern u8 D_801F59B2;
 extern s32 D_801F5808;
 
-/* The memory map func_8010CF54 checks a host request against: defined in
+/* The memory map snMemTransfer checks a host request against: defined in
  * src/code_801E5840.c (MemRegion is in include/structs.h). */
-extern MemRegion D_801E5840[];
+extern MemRegion gSnMemMap[];
 
-s32 func_8010C920(void) {
+s32 snIntDisable(void) {
     u32 sr = sn_get_sr();
 
     sn_set_sr(sr & ~1);
     return sr & 1;
 }
 
-void func_8010C958(s32 ie) {
+void snIntRestore(s32 ie) {
     sn_set_sr(sn_get_sr() | ie);
 }
 
-void func_8010C988(u32 addr, u32 value) {
+void snPiWrite(u32 addr, u32 value) {
     while (*(volatile u32 *)0xA4600010 & 3) {
     }
     *(u32 *)addr = value;
 }
 
-u32 func_8010C9C0(u32 addr) {
+u32 snPiRead(u32 addr) {
     while (*(volatile u32 *)0xA4600010 & 3) {
     }
     return *(u32 *)addr;
 }
 
-void func_8010C9FC(s32 n) {
-    for (D_801F5680 = 0; D_801F5680 < n; D_801F5680++) {
+void snDelay(s32 n) {
+    for (gSnDelayCount = 0; gSnDelayCount < n; gSnDelayCount++) {
     }
 }
 
-u8 func_8010CA44(u32 addr) {
+u8 snPiReadByte(u32 addr) {
     s32 shift = (~addr & 3) * 8;
 
-    return func_8010C9C0(addr & ~3) >> shift;
+    return snPiRead(addr & ~3) >> shift;
 }
 
-void func_8010CA84(u32 src, u8 *dst, u32 n) {
+void snPiReadBlock(u32 src, u8 *dst, u32 n) {
     u32 w;
 
     while (n != 0) {
         if ((src & 3) == 0) {
             break;
         }
-        *dst++ = func_8010CA44(src++);
+        *dst++ = snPiReadByte(src++);
         n--;
     }
     while (n >= 4) {
-        w = func_8010C9C0(src);
+        w = snPiRead(src);
         *dst++ = w >> 24;
         *dst++ = w >> 16;
         *dst++ = w >> 8;
@@ -116,78 +116,78 @@ void func_8010CA84(u32 src, u8 *dst, u32 n) {
         n -= 4;
     }
     while (n != 0) {
-        *dst++ = func_8010CA44(src++);
+        *dst++ = snPiReadByte(src++);
         n--;
     }
 }
 
-void func_8010CB60(u32 addr, u8 value) {
+void snPokeByte(u32 addr, u8 value) {
     s32 shift = (~addr & 3) * 8;
     u32 *p = (u32 *)(addr & ~3);
 
     *p = (*p & ~(0xFF << shift)) | (value << shift);
 }
 
-void func_8010CB9C(u32 src, u32 dst, u32 n) {
+void snPiReadBlockPoke(u32 src, u32 dst, u32 n) {
     u32 w;
 
     while (n != 0) {
         if ((src & 3) == 0) {
             break;
         }
-        func_8010CB60(dst++, func_8010CA44(src++));
+        snPokeByte(dst++, snPiReadByte(src++));
         n--;
     }
     while (n >= 4) {
-        w = func_8010C9C0(src);
-        func_8010CB60(dst++, w >> 24);
-        func_8010CB60(dst++, w >> 16);
-        func_8010CB60(dst++, w >> 8);
-        func_8010CB60(dst++, w);
+        w = snPiRead(src);
+        snPokeByte(dst++, w >> 24);
+        snPokeByte(dst++, w >> 16);
+        snPokeByte(dst++, w >> 8);
+        snPokeByte(dst++, w);
         src += 4;
         n -= 4;
     }
     while (n != 0) {
-        func_8010CB60(dst++, func_8010CA44(src++));
+        snPokeByte(dst++, snPiReadByte(src++));
         n--;
     }
 }
 
-void func_8010CCB0(u32 addr, u8 value) {
+void snPiWriteByte(u32 addr, u8 value) {
     s32 shift = (~addr & 3) * 8;
 
     addr &= ~3;
-    func_8010C988(addr, (func_8010C9C0(addr) & ~(0xFF << shift)) | (value << shift));
+    snPiWrite(addr, (snPiRead(addr) & ~(0xFF << shift)) | (value << shift));
 }
 
-void func_8010CD28(u32 dst, u8 *src, u32 n) {
+void snPiWriteBlock(u32 dst, u8 *src, u32 n) {
     while (n != 0) {
         if ((dst & 3) == 0) {
             break;
         }
-        func_8010CCB0(dst++, *src++);
+        snPiWriteByte(dst++, *src++);
         n--;
     }
     while (n >= 4) {
-        func_8010C988(dst, (src[0] << 24) | (src[1] << 16) | (src[2] << 8) | src[3]);
+        snPiWrite(dst, (src[0] << 24) | (src[1] << 16) | (src[2] << 8) | src[3]);
         dst += 4;
         src += 4;
         n -= 4;
     }
     while (n != 0) {
-        func_8010CCB0(dst++, *src++);
+        snPiWriteByte(dst++, *src++);
         n--;
     }
 }
 
-void func_8010CE14(u32 dst, u8 c, u32 n) {
+void snPiFill(u32 dst, u8 c, u32 n) {
     u32 w;
 
     while (n != 0) {
         if ((dst & 3) == 0) {
             break;
         }
-        func_8010CCB0(dst++, c);
+        snPiWriteByte(dst++, c);
         n--;
     }
     /* The fill word is built after the n >= 4 test and held in $s2. Built
@@ -195,27 +195,27 @@ void func_8010CE14(u32 dst, u8 c, u32 n) {
     if (n >= 4) {
         w = (c << 24) | (c << 16) | (c << 8) | c;
         do {
-            func_8010C988(dst, w);
+            snPiWrite(dst, w);
             n -= 4;
             dst += 4;
         } while (n >= 4);
     }
     while (n != 0) {
-        func_8010CCB0(dst++, c);
+        snPiWriteByte(dst++, c);
         n--;
     }
 }
 
-void func_8010CEE0(u32 dst, u32 src, u32 n) {
+void snPiCopy(u32 dst, u32 src, u32 n) {
     while (n--) {
-        func_8010CCB0(dst++, func_8010CA44(src++));
+        snPiWriteByte(dst++, snPiReadByte(src++));
     }
 }
 
-void func_8010CF54(s32 mode) {
+void snMemTransfer(s32 mode) {
     u32 buf = 0xB1FE0000;
-    u32 addr = func_8010C9C0(0xB1FFFFF4);
-    u32 len = func_8010C9C0(0xB1FFFFF8);
+    u32 addr = snPiRead(0xB1FFFFF4);
+    u32 len = snPiRead(0xB1FFFFF8);
     u32 n;
     u32 flags;
     s32 i;
@@ -224,31 +224,31 @@ void func_8010CF54(s32 mode) {
         addr += (u32)D_801F5690 - 0xF1000000;
     }
     while (len != 0) {
-        for (i = 0; D_801E5840[i].end < addr; i++) {
+        for (i = 0; gSnMemMap[i].end < addr; i++) {
         }
         /* `end - addr + 1` is 103/108: fold reassociates it into an add of 1
          * after the subtract, where the ROM subtracts addr - 1. */
-        n = D_801E5840[i].end + 1 - addr;
+        n = gSnMemMap[i].end + 1 - addr;
         if (len < n) {
             n = len;
         }
-        flags = D_801E5840[i].flags;
+        flags = gSnMemMap[i].flags;
         if (!(flags & mode)) {
             if (mode == 1) {
-                func_8010CE14(buf, 0, n);
+                snPiFill(buf, 0, n);
             }
         } else if (flags & 4) {
             if (mode == 1) {
-                func_8010CEE0(buf, addr, n);
+                snPiCopy(buf, addr, n);
             } else {
-                func_8010CEE0(addr, buf, n);
+                snPiCopy(addr, buf, n);
             }
         } else if (mode == 1) {
-            func_8010CD28(buf, (u8 *)addr, n);
+            snPiWriteBlock(buf, (u8 *)addr, n);
         } else if (flags & 8) {
-            func_8010CB9C(buf, addr, n);
+            snPiReadBlockPoke(buf, addr, n);
         } else {
-            func_8010CA84(buf, (u8 *)addr, n);
+            snPiReadBlock(buf, (u8 *)addr, n);
         }
         buf += n;
         len -= n;
@@ -256,15 +256,15 @@ void func_8010CF54(s32 mode) {
     }
 }
 
-void func_8010D104(void) {
-    s32 ie = func_8010C920();
+void snInit(void) {
+    s32 ie = snIntDisable();
 
     sn_install_vectors();
-    func_8010C988(0xB1FFFFF0, 0);
-    func_8010C988(0xB1FFFFFC, 0);
+    snPiWrite(0xB1FFFFF0, 0);
+    snPiWrite(0xB1FFFFFC, 0);
     D_801F59B0 = 1;
     D_801F59B2 = 0xFF;
-    func_8010C958(ie);
+    snIntRestore(ie);
 }
 
 /* The debugger's command loop, which sn_exception_handler
@@ -277,27 +277,27 @@ void func_8010D104(void) {
  * no 0x10 label cc1 builds eight words based at 0x11. 0x11 leaves the loop once the debugger is running
  * (D_801F59B2 nonzero); 0x12 stops it and masks the interrupt again; 0x13,
  * 0x14 and 0x15 set its state; 0x16 reports that state at 0xB1FE0000; 0x17
- * and 0x18 call func_8010CF54 with 2 and 1. */
-void func_8010D170(void) {
+ * and 0x18 call snMemTransfer with 2 and 1. */
+void snCommandLoop(void) {
     s32 cmd;
     s32 stay;
 
     do {
         stay = 1;
-        while ((cmd = func_8010C9C0(0xB1FFFFF0)) == 0) {
-            func_8010C9FC(1000);
+        while ((cmd = snPiRead(0xB1FFFFF0)) == 0) {
+            snDelay(1000);
         }
         if (cmd == 2) {
-            func_8010C988(0xB1FFFFFC, 0);
-            func_8010C9FC(1000);
+            snPiWrite(0xB1FFFFFC, 0);
+            snDelay(1000);
             continue;
         }
-        func_8010C988(0xB1FFFFFC, 0x101);
-        while (func_8010C9C0(0xB1FFFFF0) == cmd) {
-            func_8010C9FC(500);
+        snPiWrite(0xB1FFFFFC, 0x101);
+        while (snPiRead(0xB1FFFFF0) == cmd) {
+            snDelay(500);
         }
-        if (func_8010C9C0(0xB1FFFFF0) == 2) {
-            func_8010C988(0xB1FFFFFC, 0);
+        if (snPiRead(0xB1FFFFF0) == 2) {
+            snPiWrite(0xB1FFFFFC, 0);
             continue;
         }
         switch (cmd) {
@@ -323,41 +323,41 @@ void func_8010D170(void) {
             D_801F59B2 = 0;
             break;
         case 0x16:
-            func_8010C988(0xB1FE0000, (D_801F59B2 << 24) | (D_801F59B0 << 16));
+            snPiWrite(0xB1FE0000, (D_801F59B2 << 24) | (D_801F59B0 << 16));
             break;
         case 0x17:
-            func_8010CF54(2);
+            snMemTransfer(2);
             break;
         case 0x18:
-            func_8010CF54(1);
+            snMemTransfer(1);
             break;
         }
-        func_8010C988(0xB1FFFFFC, 0);
-        while (func_8010C9C0(0xB1FFFFF0) == 1) {
-            func_8010C9FC(500);
+        snPiWrite(0xB1FFFFFC, 0);
+        while (snPiRead(0xB1FFFFF0) == 1) {
+            snDelay(500);
         }
     } while (stay || D_801F59B2 == 0);
 }
 
-s32 func_8010D39C(s32 cmd, s32 arg0, s32 arg1, s32 arg2) {
-    func_8010C988(0xB1FFFFE4, arg0);
-    func_8010C988(0xB1FFFFE8, arg1);
-    func_8010C988(0xB1FFFFEC, arg2);
-    func_8010C988(0xB1FFFFE0, cmd);
+s32 snHostCommand(s32 cmd, s32 arg0, s32 arg1, s32 arg2) {
+    snPiWrite(0xB1FFFFE4, arg0);
+    snPiWrite(0xB1FFFFE8, arg1);
+    snPiWrite(0xB1FFFFEC, arg2);
+    snPiWrite(0xB1FFFFE0, cmd);
     do {
-        func_8010C9FC(1000);
-        if (func_8010C9C0(0xB1FFFFF0) != 0) {
-            func_8010C988(0xB1FFFFE0, 0);
+        snDelay(1000);
+        if (snPiRead(0xB1FFFFF0) != 0) {
+            snPiWrite(0xB1FFFFE0, 0);
             /* `break 1` at 0x8010D420: a debugger trap, which C has no
              * spelling for. The original had inline assembly here too. */
             __asm__("break 1");
-            func_8010C988(0xB1FFFFE0, cmd);
+            snPiWrite(0xB1FFFFE0, cmd);
         }
-    } while (func_8010C9C0(0xB1FFFFE0) != 0);
-    return func_8010C9C0(0xB1FFFFDC);
+    } while (snPiRead(0xB1FFFFE0) != 0);
+    return snPiRead(0xB1FFFFDC);
 }
 
-s32 func_8010D470(char *s) {
+s32 snStrSize(char *s) {
     char *p = s;
 
     while (*p++ != 0) {
@@ -365,85 +365,85 @@ s32 func_8010D470(char *s) {
     return p - s;
 }
 
-s32 func_8010D490(void) {
-    s32 ie = func_8010C920();
-    s32 ret = func_8010D39C(0x101, 0, 0, 0);
+s32 PCinit(void) {
+    s32 ie = snIntDisable();
+    s32 ret = snHostCommand(0x101, 0, 0, 0);
 
-    func_8010C958(ie);
+    snIntRestore(ie);
     return ret;
 }
 
-s32 func_8010D4DC(char *name, s32 mode) {
-    s32 ie = func_8010C920();
-    s32 len = func_8010D470(name);
+s32 PCopen(char *name, s32 mode) {
+    s32 ie = snIntDisable();
+    s32 len = snStrSize(name);
     s32 ret;
 
-    func_8010CD28(0xB1FF0000, (u8 *)name, len);
-    ret = func_8010D39C(0x202, len, mode, 0);
+    snPiWriteBlock(0xB1FF0000, (u8 *)name, len);
+    ret = snHostCommand(0x202, len, mode, 0);
     if (ret & 0x8000) {
         ret |= 0xFFFF0000;
     }
-    func_8010C958(ie);
+    snIntRestore(ie);
     return ret;
 }
 
-s32 func_8010D56C(char *name, s32 attr) {
-    s32 ie = func_8010C920();
-    s32 len = func_8010D470(name);
+s32 PCcreat(char *name, s32 attr) {
+    s32 ie = snIntDisable();
+    s32 len = snStrSize(name);
     s32 ret;
 
-    func_8010CD28(0xB1FF0000, (u8 *)name, len);
-    ret = func_8010D39C(0x303, len, attr, 0);
+    snPiWriteBlock(0xB1FF0000, (u8 *)name, len);
+    ret = snHostCommand(0x303, len, attr, 0);
     if (ret & 0x8000) {
         ret |= 0xFFFF0000;
     }
-    func_8010C958(ie);
+    snIntRestore(ie);
     return ret;
 }
 
-s32 func_8010D5FC(s32 fd) {
-    s32 ie = func_8010C920();
-    s32 ret = func_8010D39C(0x404, fd, 0, 0);
+s32 PCclose(s32 fd) {
+    s32 ie = snIntDisable();
+    s32 ret = snHostCommand(0x404, fd, 0, 0);
 
     if (ret & 0x8000) {
         ret |= 0xFFFF0000;
     }
-    func_8010C958(ie);
+    snIntRestore(ie);
     return ret;
 }
 
 /* A zero-length reply returns without restoring the interrupt state: the ROM
  * branches straight to the epilogue at 0x8010D6F8, past the call at
- * 0x8010D6F0. func_8010D728 does the same at 0x8010D7A0. */
-s32 func_8010D664(s32 fd, u8 *buf, u32 len) {
-    s32 ie = func_8010C920();
+ * 0x8010D6F0. PCwrite does the same at 0x8010D7A0. */
+s32 PCread(s32 fd, u8 *buf, u32 len) {
+    s32 ie = snIntDisable();
     s32 total = 0;
     u32 n;
 
     while (len != 0) {
-        n = func_8010D39C(0x505, fd, MIN(len, 0x8000), 0);
+        n = snHostCommand(0x505, fd, MIN(len, 0x8000), 0);
         if (n == 0) {
             return total;
         }
-        func_8010CA84(0xB1FF0000, buf, n);
+        snPiReadBlock(0xB1FF0000, buf, n);
         buf += n;
         len -= n;
         total += n;
     }
-    func_8010C958(ie);
+    snIntRestore(ie);
     return total;
 }
 
-s32 func_8010D728(s32 fd, u8 *buf, u32 len) {
-    s32 ie = func_8010C920();
+s32 PCwrite(s32 fd, u8 *buf, u32 len) {
+    s32 ie = snIntDisable();
     s32 total = 0;
     u32 chunk;
     u32 n;
 
     while (len != 0) {
         chunk = MIN(len, 0x8000);
-        func_8010CD28(0xB1FF0000, buf, chunk);
-        n = func_8010D39C(0x606, fd, chunk, 0);
+        snPiWriteBlock(0xB1FF0000, buf, chunk);
+        n = snHostCommand(0x606, fd, chunk, 0);
         if (n == 0) {
             return total;
         }
@@ -451,14 +451,14 @@ s32 func_8010D728(s32 fd, u8 *buf, u32 len) {
         len -= n;
         total += n;
     }
-    func_8010C958(ie);
+    snIntRestore(ie);
     return total;
 }
 
-s32 func_8010D7F0(s32 fd, s32 offset, s32 whence) {
-    s32 ie = func_8010C920();
-    s32 ret = func_8010D39C(0x707, fd, offset, whence);
+s32 PClseek(s32 fd, s32 offset, s32 whence) {
+    s32 ie = snIntDisable();
+    s32 ret = snHostCommand(0x707, fd, offset, whence);
 
-    func_8010C958(ie);
+    snIntRestore(ie);
     return ret;
 }

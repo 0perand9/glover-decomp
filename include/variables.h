@@ -68,7 +68,7 @@
  *   src/code_8012C5E0.c   all    its twenty globals; it defines its .bss
  *                                above its #include of this header, because
  *                                three of the block are static.
- *   src/code_80132940.c   all    its three, D_801FA9A8 .. gSaveChecksums.
+ *   src/code_80132940.c   all    its three, gInitials .. gSaveChecksums.
  *   src/code_8012ACC0.c   all    its six, D_801F95C0 .. D_801F9628.
  *   src/code_8011AB30.c   all    its nine globals; .bss defined above the
  *                                #include (two statics).
@@ -225,8 +225,8 @@ extern s32 gGfxFrameCount;
 
 extern u8 gGfxTaskCount;
 extern u8 gWorldFrozen;
-extern u8 D_801EC7D3;
-extern u8 D_801EC7D8;
+extern u8 gPaused;
+extern u8 gDrawStopped;
 extern s16 gViewFar;
 extern s16 gViewNear;
 extern s16 gViewFov;
@@ -285,7 +285,7 @@ extern s32 D_801EF480;
 extern s32 D_801EF484;
 extern s8 D_801EFC80[];
 extern u8 gFrameInterval;
-extern u8 D_801EFCA0;
+extern u8 gProfDisplay;
 extern Vec3f D_801EFCCC;
 extern Vec3f D_801EFCD8;
 extern s32 D_801EFCF8;
@@ -422,8 +422,8 @@ extern Spr *D_801FA928[2];
 extern Vec3f D_801FA930;
 
 /* THE .bss OF src/code_80132940.c, WHOLE AND IN ORDER (the rule at the top
- * of this file): three lines, D_801FA9A8 to gSaveChecksums. */
-extern u8 D_801FA9A8[];
+ * of this file): three lines, gInitials to gSaveChecksums. */
+extern u8 gInitials[];
 
 extern u8 gSaveQueue[];
 extern s32 gSaveChecksums[];
@@ -463,7 +463,7 @@ extern u8 gControllerThread[];
 extern u8 D_80202218;
 
 extern u8 gGraphicsThread[];
-extern u8 D_8025D0B0;
+extern u8 gUpdatedSinceDraw;
 extern u8 *gGfxFrame;
 extern u8 gDmaIoMesg[];
 
@@ -703,7 +703,7 @@ extern s32 D_80299394[];
  * true_dependence exemption and lets sched1 pull the store above the two `lh`
  * loads. Different symbols at different addresses, so this is not a
  * contradiction -- the same per-TU divergence the file already records for
- * D_801FA9A8. (code_8011C7F0.c) */
+ * gInitials. (code_8011C7F0.c) */
 extern s32 D_80299398;
 extern GaribList D_802993A0;
 

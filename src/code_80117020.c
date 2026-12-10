@@ -66,7 +66,7 @@ void func_8010F23C(s32 n);
 void func_8010E558(void);
 void func_8010E560(void);
 void func_8010F0B8(s32 n);
-void func_8014A50C(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
+void screenObjAdd(ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 s32  func_801170DC(MenuInput *arg0, State *arg1);
 void func_8010E400(void);
 void func_8010F1AC(s32 n);
@@ -271,7 +271,7 @@ s32 func_80118590(MenuInput *arg0, State *arg1) {
     D_801E6614[3] = 0.0f;
     textSetFont(0);
     for (i = 0; i < 16; i++) {
-        func_8014A50C(&D_801F6E38[i], "sliderbit.bmp", i * 6 + 155, 80, 0, 1);
+        screenObjAdd(&D_801F6E38[i], "sliderbit.bmp", i * 6 + 155, 80, 0, 1);
         D_801F6E38[i].unk23 = 0xFF;
         D_801F6E38[i].unk20 = 0xFF;
         D_801F6E38[i].unk21 = 0x50;
@@ -281,7 +281,7 @@ s32 func_80118590(MenuInput *arg0, State *arg1) {
         if ((f32)(D_801E65C4 - 5) / 10.0 < i) {
             D_801F6E38[i].unk23 = 0x5A;
         }
-        func_8014A50C(&D_801F7578[i], "sliderbit.bmp", i * 6 + 155, 110, 0, 1);
+        screenObjAdd(&D_801F7578[i], "sliderbit.bmp", i * 6 + 155, 110, 0, 1);
         D_801F7578[i].unk23 = 0xFF;
         D_801F7578[i].unk20 = 0x50;
         D_801F7578[i].unk21 = 0xFF;
@@ -312,10 +312,10 @@ s32 func_80118590(MenuInput *arg0, State *arg1) {
     func_80142700(D_80269F40[4], 4);
     func_80133998(D_80269F40[4], 0, 0, 0, 1.0f);
     func_80133998(D_80269F40[4], 2, 1, 1, 1.0f);
-    func_8014A50C(&D_801F7CB8, "horn0001.bmp", 270, 112, 0, 1);
+    screenObjAdd(&D_801F7CB8, "horn0001.bmp", 270, 112, 0, 1);
     D_801F7CB8.unk70 = &D_801F1B24[33];
     D_801F7CB8.unk6C = 0;
-    func_8014A50C(&D_801F6DC0, "note0001.bmp", 260, 70, 0, 1);
+    screenObjAdd(&D_801F6DC0, "note0001.bmp", 260, 70, 0, 1);
     D_801F6DC0.unk70 = &D_801F1B24[34];
     D_801F6DC0.unk6C = 0;
     func_8010F0B8(4);
