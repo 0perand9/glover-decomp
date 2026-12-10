@@ -1,33 +1,14 @@
 #include "common.h"
 
-/* A TEXT-LESS OBJECT: the sound effects' byte streams and the two tables
- * audioInit hands the audio library, .data vram 0x801E7760..0x801EA9D4
- * (ROM 0xE8760..0xEB9D4, 0x3274 bytes). It has no code, no .rodata and no
- * .bss. notes/code_801E7760_DATA.md has the evidence; in short:
+/*
+ * sfxdata.c: the sound effects' data, which audioInit hands the sequencer:
+ * one event stream per sound (sSfxStreamNNN, named by sound number), the
+ * table of them by sound number (gSfxStreams) and each sound's priority
+ * (gSfxPrios). The stream bytes are the sequencer's events
+ * (notes/subsystems/audio.md, "Event bytes"); every stream ends with 0x80.
  *
- * WHY IT IS AN OBJECT OF ITS OWN. Both ends are 16-byte boundaries with
- * linker debris in front of them -- twelve bytes ("har_traits@G") behind
- * audioinit.c's one .data word gAudioHeapUsed below, and twelve
- * ("V?$allocator") behind the last table word above, where savegame.c's
- * .data begins -- and debris only ever lies BETWEEN objects. Nothing in it is
- * referenced by an instruction except the two tables, by audioinit.c.
- * It emits no "$Revision:" pair (runs 13, 14 and 15 are audioinit.c's,
- * savegame.c's and messages.c's), so, like libsn.c and
- * crc.c, it did not include the game's common header: a generated
- * file is the likely reading, not a proved one. The name is its .data
- * address, as for messages.c.
- *
- * WHY EACH STREAM IS A DEFINITION. The last non-zero byte of every one of
- * the 420 streams is 0x80, and behind it are zero to three zero bytes,
- * exactly up to the next word: cc1 aligns every array to a word, so that is what 420 separate
- * `u8[]` definitions, each as long as its bytes through the 0x80, produce.
- * No stream is pointed at twice and every pointer is a stream's first byte.
- * They are in address order, which is definition order; the table lists
- * them in another order, the effects' numbering. What the bytes inside a
- * stream mean is not decoded here; 0x80 also occurs inside streams, so it
- * is read as an end only because every stream ends with it. Each size is
- * therefore "through the last 0x80": a stream that really ended in zero
- * bytes would compile the same.
+ * A text-less object of its own; why, and why each stream is a definition of
+ * its own: notes/matching/sfxdata.md.
  */
 
 static u8 sSfxStream000[1] = {
@@ -1772,8 +1753,8 @@ static u8 sSfxStream342[23] = {
     0x04, 0x02, 0x02, 0x9C, 0x7F, 0xA6, 0x64, 0x2B, 0xFF, 0xFF, 0x80,
 };
 
-/* The streams by effect number: audioInit puts it in AudioConfig.unk20.
- * 420 words, every one of them a raw address in the ROM until this file. */
+/* The streams by sound number: AudioConfig.sounds, the sequencer's
+ * gSndSounds. */
 u8 *gSfxStreams[420] = {
     sSfxStream000, sSfxStream001, sSfxStream002, sSfxStream003, sSfxStream004, sSfxStream005,
     sSfxStream006, sSfxStream007, sSfxStream008, sSfxStream009, sSfxStream010, sSfxStream011,
@@ -1847,8 +1828,10 @@ u8 *gSfxStreams[420] = {
     sSfxStream414, sSfxStream415, sSfxStream416, sSfxStream417, sSfxStream418, sSfxStream419,
 };
 
-/* One s32 per effect, AudioConfig.unk24: 0 for effect 0 and 100 for every
- * other. Not decoded beyond that (the audio library is the IDO objects'). */
+/* Each sound's priority: AudioConfig.soundPrios, the sequencer's
+ * gSndSoundPrios. sndStartSound uses it when no priority is given, and a
+ * sound may only take over a track playing a sound of lower priority. 0 for
+ * sound 0 and 100 for every other. */
 s32 gSfxPrios[420] = {
     0, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
     100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
