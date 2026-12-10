@@ -125,7 +125,7 @@ s32 difficultyInit(MenuInput *input, State *state) {
     animPlay(gFgObjs[1], 0, 1, 1, 0.9f);
     gFgObjs[1]->model->root->flags.h.h32 |= 2;
     sDifficultyChosen = 0;
-    state->cur = 1;
+    state->cur = DIFFICULTY_NORMAL;
     fgSwingInit(2);
     gFgSwingDir[0] = 1;
     gFgSwingDir[1] = 3;
@@ -169,13 +169,14 @@ __inline void actStNg(void) {
 /* The difficulty screen, drawn and run every frame: the heading, the
  * BONUS LEVELS CLOSED line (fading in while EASY is selected), and EASY and
  * NORMAL, the selected one pulsing. Back returns to name entry; select
- * clears the current save slot and sets its difficulty. Matching (the frame,
+ * clears the current save slot and sets its difficulty: State.cur is the
+ * DifficultyLevel stored (row 0 EASY, row 1 NORMAL). Matching (the frame,
  * the three-label switch): notes/matching/namescr.md. */
 s32 difficultyUpdate(MenuInput *input, State *state) {
     textSetFont(TEXT_FONT_HELP);
     textPrint(260, gFgSwingAmp[0] / 4.0f + 227.0f, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, gMsgSlot[MSG_SLOT_BACK][gGameState[0].language], TEXT_ALIGN_CENTER);
     textPrint(gFgSwingAmp[0] + 160.0f, 190, 0xFF, 0xFF, 0xFF, sDifficultyNoteAlpha, 1.0f, 1.0f, TEXT_STATE_NEW, gMsgSlot[MSG_SLOT_BONUS_CLOSED][gGameState[0].language], TEXT_ALIGN_CENTER);
-    if (state->cur == 0) {
+    if (state->cur == DIFFICULTY_EASY) {
         sDifficultyNoteAlpha = MIN(sDifficultyNoteAlpha + 30, 255);
     } else {
         sDifficultyNoteAlpha = MAX(sDifficultyNoteAlpha - 30, 0);
@@ -183,12 +184,12 @@ s32 difficultyUpdate(MenuInput *input, State *state) {
     textSetFont(TEXT_FONT_BIG);
     textPrint(160, 30.0f - gFgSwingAmp[0], 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, gMsgDifficulty[MSG_DIFF_SELECT][gGameState[0].language], TEXT_ALIGN_CENTER);
     textPrint(gFgSwingAmp[1] + 160.0f, 100, 0xFF, 0xFF, 0xFF,
-                  (state->cur == 0) ? sinf(gMenuTimer * 0.65) * 90.0f + 128.0f + 38.0f : 0xFF,
-                  (state->cur != 0) ? 0.8f : 1.0f, (state->cur != 0) ? 0.8f : 1.0f, TEXT_STATE_NEW,
+                  (state->cur == DIFFICULTY_EASY) ? sinf(gMenuTimer * 0.65) * 90.0f + 128.0f + 38.0f : 0xFF,
+                  (state->cur != DIFFICULTY_EASY) ? 0.8f : 1.0f, (state->cur != DIFFICULTY_EASY) ? 0.8f : 1.0f, TEXT_STATE_NEW,
                   gMsgDifficulty[MSG_DIFF_EASY][gGameState[0].language], TEXT_ALIGN_CENTER);
     textPrint(160.0f - gFgSwingAmp[0], 139, 0xFF, 0xFF, 0xFF,
-                  (state->cur == 1) ? sinf(gMenuTimer * 0.65) * 90.0f + 128.0f + 38.0f : 0xFF,
-                  (state->cur != 1) ? 0.8f : 1.0f, (state->cur != 1) ? 0.8f : 1.0f, TEXT_STATE_NEW,
+                  (state->cur == DIFFICULTY_NORMAL) ? sinf(gMenuTimer * 0.65) * 90.0f + 128.0f + 38.0f : 0xFF,
+                  (state->cur != DIFFICULTY_NORMAL) ? 0.8f : 1.0f, (state->cur != DIFFICULTY_NORMAL) ? 0.8f : 1.0f, TEXT_STATE_NEW,
                   gMsgDifficulty[MSG_DIFF_NORMAL][gGameState[0].language], TEXT_ALIGN_CENTER);
     if (gMenuFadeDone != 0) {
         menuNavigate(input, state);
@@ -218,19 +219,19 @@ s32 difficultyUpdate(MenuInput *input, State *state) {
             return 0;
         }
         switch (state->cur) {
-        case 0:
+        case DIFFICULTY_EASY:
             memZero(&gSaveSlots[gSaveSlotIndex], 0x1C);
             gSaveSlots[gSaveSlotIndex].unk11 = DIFFICULTY_EASY;
             sDifficultyChosen = 1;
             gMenuExitFade = 1;
             break;
-        case 1:
+        case DIFFICULTY_NORMAL:
             memZero(&gSaveSlots[gSaveSlotIndex], 0x1C);
             gSaveSlots[gSaveSlotIndex].unk11 = DIFFICULTY_NORMAL;
             sDifficultyChosen = 1;
             gMenuExitFade = 1;
             break;
-        case 2:
+        case DIFFICULTY_TIME_TRIAL:
             break;
         }
         fgSwingLeaveInit(2);
