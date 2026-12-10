@@ -81,8 +81,6 @@ f32 cosf(f32 x);
 f32 sqrtf(f32 x);
 f32 findFloor(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol *col);
 
-void screenObjAdd(struct ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-
 static void cameoUpdate(Seq *seq);
 static void cameoRunInst(Seq *seq, CameoInst *step);
 

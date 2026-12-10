@@ -1577,7 +1577,6 @@ void fadeCreate(void) {
 extern u8     D_801F1CE4[][0x10];
 static s16    sEolSlideX[6];
 static u8     sEolHoldOff;
-void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 static s32  levelEndSave(void);
 
 /* The end-of-level screen. The first tick does the level-end bookkeeping

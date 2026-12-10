@@ -93,7 +93,6 @@ extern s32 sprintf(void *buf, void *fmt, ...);
 static void recordsDrawTimes(char *title, s32 first);
 f32  sinf(f32 x);
 s32  abs(s32 x);
-void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 
 void creditsPageInit(void) {
     gCreditsLine = 1;

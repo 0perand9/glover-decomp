@@ -57,7 +57,6 @@ int  abs(int x);
 s32  sprintf(char *s, const char *fmt, ...);
 f32  sinf(f32 x);
 static s32 saveSlotIsEmpty(s32 slot);
-void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 
 /* Starts or ends a slot copy: the first press remembers the slot under the
  * cursor as the source, the second asks to overwrite if the cursor has moved.

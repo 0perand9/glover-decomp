@@ -69,7 +69,6 @@ f32  vecXZDistSq(Vec3f *a, Vec3f *b);
 void snapToZero(f32 *p);
 void mtxStackLoad(MtxF *m);
 void mtxStackCopyTop(void);
-void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 
 /* Defined below, called above their definitions. */
 void quatSlerp(Quat *from, Quat *to, f32 t, Quat *res);

@@ -124,7 +124,6 @@ extern u8     gFramebuffer0[];
 extern u8     gFramebuffer1[];
 
 int  abs(int x);
-void screenObjAdd(ScreenSpr *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 static s32 menuNextStep(s32 *step);
 
 /* The "$Revision" pair every source file emits; it must precede all rodata. */
