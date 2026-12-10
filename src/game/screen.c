@@ -1036,7 +1036,7 @@ static void sprDrawRect(Gfx **dlp, Spr *w, f32 x, f32 y, s32 depth, s32 scaleS, 
 
     if (w->pic != gSprs.lastPic) {
         switch (w->pic->siz) {
-        case 0:
+        case G_IM_SIZ_4b:
             {
                 Gfx *g = dl++;
                 g->w0 = 0xBA000E02;
@@ -1108,7 +1108,7 @@ static void sprDrawRect(Gfx **dlp, Spr *w, f32 x, f32 y, s32 depth, s32 scaleS, 
                 g->w1 = (((w->pic->width - 1) * 4 & 0xFFF) << 12) | ((w->pic->height - 1) * 4 & 0xFFF);
             }
             break;
-        case 1:
+        case G_IM_SIZ_8b:
             {
                 Gfx *g = dl++;
                 g->w0 = 0xBA000E02;
@@ -1180,7 +1180,7 @@ static void sprDrawRect(Gfx **dlp, Spr *w, f32 x, f32 y, s32 depth, s32 scaleS, 
                 g->w1 = (((w->pic->width - 1) * 4 & 0xFFF) << 12) | ((w->pic->height - 1) * 4 & 0xFFF);
             }
             break;
-        case 2:
+        case G_IM_SIZ_16b:
             {
                 Gfx *g = dl++;
                 g->w0 = 0xBA000E02;
@@ -1222,7 +1222,7 @@ static void sprDrawRect(Gfx **dlp, Spr *w, f32 x, f32 y, s32 depth, s32 scaleS, 
                 g->w1 = (((w->pic->width - 1) * 4 & 0xFFF) << 12) | ((w->pic->height - 1) * 4 & 0xFFF);
             }
             break;
-        case 3:
+        case G_IM_SIZ_32b:
             {
                 Gfx *g = dl++;
                 g->w0 = 0xFD180000 | ((w->pic->fmt & 7) << 21) | ((w->pic->width - 1) & 0xFFF);
@@ -1576,42 +1576,42 @@ static void hudDrawStatus(void) {
         /* Each tint is written out rather than shared through a helper: with a
          * single `u8 c` holding the result, jump.c collapses the inner test
          * into a branchless xori/negu/ori the ROM does not have. */
-        if (gPads[gPadPort].down[0] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[0]) {
+        if (gPads[gPadPort].down[PAD_A] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[PAD_A]) {
             gPadSprites[2].r = gPadSprites[2].g = gPadSprites[2].b = 0x64;
         } else {
             gPadSprites[2].r = gPadSprites[2].g = gPadSprites[2].b = 0xFF;
         }
-        if (gPads[gPadPort].down[1] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[1]) {
+        if (gPads[gPadPort].down[PAD_B] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[PAD_B]) {
             gPadSprites[3].r = gPadSprites[3].g = gPadSprites[3].b = 0x64;
         } else {
             gPadSprites[3].r = gPadSprites[3].g = gPadSprites[3].b = 0xFF;
         }
-        if (gPads[gPadPort].down[2] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[2]) {
+        if (gPads[gPadPort].down[PAD_Z] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[PAD_Z]) {
             gPadSprites[4].r = gPadSprites[4].g = gPadSprites[4].b = 0x64;
         } else {
             gPadSprites[4].r = gPadSprites[4].g = gPadSprites[4].b = 0xFF;
         }
-        if (gPads[gPadPort].down[12] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[12]) {
+        if (gPads[gPadPort].down[PAD_CUP] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[PAD_CUP]) {
             gPadSprites[5].r = gPadSprites[5].g = gPadSprites[5].b = 0x64;
         } else {
             gPadSprites[5].r = gPadSprites[5].g = gPadSprites[5].b = 0xFF;
         }
-        if (gPads[gPadPort].down[13] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[13]) {
+        if (gPads[gPadPort].down[PAD_CDOWN] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[PAD_CDOWN]) {
             gPadSprites[6].r = gPadSprites[6].g = gPadSprites[6].b = 0x64;
         } else {
             gPadSprites[6].r = gPadSprites[6].g = gPadSprites[6].b = 0xFF;
         }
-        if (gPads[gPadPort].down[10] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[10]) {
+        if (gPads[gPadPort].down[PAD_CLEFT] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[PAD_CLEFT]) {
             gPadSprites[7].r = gPadSprites[7].g = gPadSprites[7].b = 0x64;
         } else {
             gPadSprites[7].r = gPadSprites[7].g = gPadSprites[7].b = 0xFF;
         }
-        if (gPads[gPadPort].down[11] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[11]) {
+        if (gPads[gPadPort].down[PAD_CRIGHT] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[PAD_CRIGHT]) {
             gPadSprites[8].r = gPadSprites[8].g = gPadSprites[8].b = 0x64;
         } else {
             gPadSprites[8].r = gPadSprites[8].g = gPadSprites[8].b = 0xFF;
         }
-        if (gPads[gPadPort].down[5] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[5]) {
+        if (gPads[gPadPort].down[PAD_R] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[PAD_R]) {
             gPadSprites[10].r = gPadSprites[10].g = gPadSprites[10].b = 0x64;
         } else {
             gPadSprites[10].r = gPadSprites[10].g = gPadSprites[10].b = 0xFF;
@@ -1744,24 +1744,24 @@ static void hudDrawStatus(void) {
     gDPPipeSync(gDisplayListHead++);
     gDPSetRenderMode(gDisplayListHead++, 0x0F0A4000);
     gDPPipeSync(gDisplayListHead++);
-    gDPSetCycleType(gDisplayListHead++, 0x00300000);
+    gDPSetCycleType(gDisplayListHead++, G_CYC_FILL);
 
     /* Up to five bars in a two-column grid, each with a wobbling tip made of
      * one-pixel rectangles. The skip test is spelled positively -- three ors
      * around the body rather than a negated `continue` guard -- because fold
      * merges the first two terms into the ROM's single bitwise test. */
     for (i = 0, j = 0; i < 15; i++) {
-        if (gPlayerStats[i + 5] < 3) {
+        if (gPlayerStats[PSTAT_POWERUP(i)] < 3) {
             continue;
         }
-        if (gBallState.unk160 == 0 || i < 7 || i >= 13) {
+        if (gBallState.unk160 == 0 || i < POWERUP_BOWLING || i >= POWERUP_BOOMER) {
             gDPSetFillColor(gDisplayListHead++,
                             (GPACK_RGBA5551(D_801F19C0[i + 1].r, D_801F19C0[i + 1].g,
                                             D_801F19C0[i + 1].b, 1) << 16) |
                             GPACK_RGBA5551(D_801F19C0[i + 1].r, D_801F19C0[i + 1].g,
                                            D_801F19C0[i + 1].b, 1));
-            if (gPlayerStats[i + 5] < 10) {
-                t = (gPlayerStats[i + 5] - 10) * 3;
+            if (gPlayerStats[PSTAT_POWERUP(i)] < 10) {
+                t = (gPlayerStats[PSTAT_POWERUP(i)] - 10) * 3;
                 sp10[j] = ((j & 1) != 0) ? -t : t;
             } else {
                 sp10[j] = 0;
@@ -1775,17 +1775,17 @@ static void hudDrawStatus(void) {
              * clamp -- folding it into the w1 expression gives 1074. */
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF6000000 | (((x + 8) & 0x3FF) << 14) | ((y & 0x3FF) << 2);
-            h = gPlayerStats[i + 5] / 18;
+            h = gPlayerStats[PSTAT_POWERUP(i)] / 18;
             xs = (x & 0x3FF) << 14;
             if (h > 0x38) {
                 h = 0x38;
             }
             gfx->w1 = xs | (((y - h) & 0x3FF) << 2);
-            if (gPlayerStats[i + 5] >= 10) {
+            if (gPlayerStats[PSTAT_POWERUP(i)] >= 10) {
                 for (k = 0; k < D_801ED64C; k++) {
                     if (k < D_801ED64C / 2) {
                         xx = x + randInt(8) + sp10[j];
-                        h = gPlayerStats[i + 5] / 18;
+                        h = gPlayerStats[PSTAT_POWERUP(i)] / 18;
                         if (h > 0x38) {
                             h = 0x38;
                         }
@@ -1798,7 +1798,7 @@ static void hudDrawStatus(void) {
                     } else {
                         xx = x + randInt(8) + sp10[j];
                         if (randInt(2) == 1) {
-                            h = gPlayerStats[i + 5] / 18;
+                            h = gPlayerStats[PSTAT_POWERUP(i)] / 18;
                             if (h > 0x38) {
                                 h = 0x38;
                             }
@@ -1806,7 +1806,7 @@ static void hudDrawStatus(void) {
                             yy = y - d;
                             gDPFillRectangle(gDisplayListHead++, xx, yy, xx, yy);
                         } else {
-                            h = gPlayerStats[i + 5] / 18;
+                            h = gPlayerStats[PSTAT_POWERUP(i)] / 18;
                             if (h > 0x38) {
                                 h = 0x38;
                             }
@@ -1831,10 +1831,10 @@ static void hudDrawStatus(void) {
 
     /* Second pass over the same bars, placing the sprite that caps each one. */
     for (i = 0, j = 0; i < 15; i++) {
-        if (gPlayerStats[i + 5] < 3) {
+        if (gPlayerStats[PSTAT_POWERUP(i)] < 3) {
             continue;
         }
-        if (gBallState.unk160 == 0 || i < 7 || i >= 13) {
+        if (gBallState.unk160 == 0 || i < POWERUP_BOWLING || i >= POWERUP_BOOMER) {
             /* Same left-to-right shape as the first pass's
              * `(j % 2) * 260 + D_801ED648 + sp10[j]`, with the constant in
              * the middle. The ROM adds 0x22 to the lh'd sp10[j] ($a1) and then
@@ -1893,7 +1893,7 @@ void debrisBurst(s32 x, s32 y, s32 count, s32 kind) {
         v.z = 3.0f;
         v.x = 0.0f;
         vec3RotateY(&v, &v, ang);
-        if (kind == 0) {
+        if (kind == DEBRIS_SPARK) {
             v.z = v.z + 1.2;
         }
         debrisSpawn(x, y, v.x, v.z, kind, 0);

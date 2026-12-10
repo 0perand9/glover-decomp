@@ -158,8 +158,8 @@ u8 cheatEnterUpdate(void) {
             sndStop(sCheatNoteHandle, 0);
         }
     }
-    if (gPads[gPadPort].pressed[10] || gPads[gPadPort].pressed[11] ||
-        gPads[gPadPort].pressed[12] || gPads[gPadPort].pressed[13]) {
+    if (gPads[gPadPort].pressed[PAD_CLEFT] || gPads[gPadPort].pressed[PAD_CRIGHT] ||
+        gPads[gPadPort].pressed[PAD_CUP] || gPads[gPadPort].pressed[PAD_CDOWN]) {
         gCheatCode[gCheatCodeLen++] = cheatButtonDigit();
         sCheatNoteHandle = sfxPlay(gCheatNotes[gCheatCode[gCheatCodeLen - 1]].sfx, 100, 0x80,
                                    gCheatNotes[gCheatCode[gCheatCodeLen - 1]].pan);
@@ -170,7 +170,7 @@ u8 cheatEnterUpdate(void) {
             return 1;
         }
     }
-    if (gCheatCodeLen == 8 || gPads[gPadPort].pressed[2]) {
+    if (gCheatCodeLen == 8 || gPads[gPadPort].pressed[PAD_Z]) {
         gCheatCodeLen = 0;
         memFill(gCheatCode, 0xFF, 8);
     }
@@ -181,16 +181,16 @@ u8 cheatEnterUpdate(void) {
  * The fourth test is dead as compiled; the ROM needs it (owner ruling
  * 2026-12-01, notes/matching/cheat.md). */
 static s32 cheatButtonDigit(void) {
-    if (gPads[gPadPort].pressed[10]) {
+    if (gPads[gPadPort].pressed[PAD_CLEFT]) {
         return CHEAT_DIGIT_C_LEFT;
     }
-    if (gPads[gPadPort].pressed[11]) {
+    if (gPads[gPadPort].pressed[PAD_CRIGHT]) {
         return CHEAT_DIGIT_C_RIGHT;
     }
-    if (gPads[gPadPort].pressed[12]) {
+    if (gPads[gPadPort].pressed[PAD_CUP]) {
         return CHEAT_DIGIT_C_UP;
     }
-    if (gPads[gPadPort].pressed[13]) {
+    if (gPads[gPadPort].pressed[PAD_CDOWN]) {
         return CHEAT_DIGIT_C_DOWN;
     }
     return 0;
@@ -245,9 +245,9 @@ void cheatThrow(u8 id, u8 show) {
     switch (id) {
     case CHEAT_POWERBALL:
         if (on) {
-            powerUpStart(8, -1);
+            powerUpStart(POWERUP_POWER, -1);
         } else {
-            powerUpEnd(8);
+            powerUpEnd(POWERUP_POWER);
         }
         break;
     case CHEAT_CONTROL_BALL:
@@ -282,8 +282,8 @@ void cheatThrow(u8 id, u8 show) {
                 gCheatEnemyBall = 8;
                 break;
             }
-            powerUpEnd(0xC);
-            powerUpEnd(0xB);
+            powerUpEnd(POWERUP_CBALL);
+            powerUpEnd(POWERUP_SNOW);
             objFind(&gBall.model, crcString(gNmeModelNames[gCheatEnemyBall]), gNmeModelNames[gCheatEnemyBall], 1);
             modelAllocSprites(gBall.model->root);
             gBall.scale.x = gBall.scale.y = gBall.scale.z =
@@ -326,15 +326,15 @@ void cheatThrow(u8 id, u8 show) {
         }
         break;
     case CHEAT_CAMERA_ROTATE_R:
-        vec3RotateAxis(&gViewUpRest, &gViewUpRest, -0.7853982f, 2);
+        vec3RotateAxis(&gViewUpRest, &gViewUpRest, -0.7853982f, AXIS_Z);
         break;
     case CHEAT_CAMERA_ROTATE_L:
-        vec3RotateAxis(&gViewUpRest, &gViewUpRest, 0.7853982f, 2);
+        vec3RotateAxis(&gViewUpRest, &gViewUpRest, 0.7853982f, AXIS_Z);
         break;
     case CHEAT_MAD_GARIBS:
         for (group = gGaribGpList.sentinel.next; group != &gGaribGpList.sentinel; group = group->next) {
             for (garib = group->list.sentinel.next; garib != &group->list.sentinel; garib = garib->next) {
-                if (garib->kind == 0) {
+                if (garib->kind == GARIB_KIND_PLAIN) {
                     if (on) {
                         sprAnimStart(&garib->spr, &gGaribSprites[3], 0);
                     } else {
@@ -345,57 +345,57 @@ void cheatThrow(u8 id, u8 show) {
         }
         break;
     case CHEAT_DEATH_SPELL:
-        if (gPlayerStats[6] != 0) {
+        if (gPlayerStats[PSTAT_POWERUP(POWERUP_DEATH)] != 0) {
             on = 0;
-            powerUpEnd(1);
+            powerUpEnd(POWERUP_DEATH);
         } else {
             on = 1;
-            powerUpStart(1, 1000);
+            powerUpStart(POWERUP_DEATH, 1000);
         }
         break;
     case CHEAT_FROG_SPELL:
-        if (gPlayerStats[7] != 0) {
+        if (gPlayerStats[PSTAT_POWERUP(POWERUP_FROG)] != 0) {
             on = 0;
-            powerUpEnd(2);
+            powerUpEnd(POWERUP_FROG);
         } else {
             on = 1;
-            powerUpStart(2, 1000);
+            powerUpStart(POWERUP_FROG, 1000);
         }
         break;
     case CHEAT_HERCULES:
-        if (gPlayerStats[9] != 0) {
+        if (gPlayerStats[PSTAT_POWERUP(POWERUP_HERCULES)] != 0) {
             on = 0;
-            powerUpEnd(4);
+            powerUpEnd(POWERUP_HERCULES);
         } else {
             on = 1;
-            powerUpStart(4, 1000);
+            powerUpStart(POWERUP_HERCULES, 1000);
         }
         break;
     case CHEAT_SPEEDUP:
-        if (gPlayerStats[10] != 0) {
+        if (gPlayerStats[PSTAT_POWERUP(POWERUP_FAST)] != 0) {
             on = 0;
-            gPlayerStats[10] = 1;
+            gPlayerStats[PSTAT_POWERUP(POWERUP_FAST)] = 1;
         } else {
             on = 1;
-            powerUpStart(5, 1000);
+            powerUpStart(POWERUP_FAST, 1000);
         }
         break;
     case CHEAT_BOOMERANG_BALL:
-        if (gPlayerStats[18] != 0) {
+        if (gPlayerStats[PSTAT_POWERUP(POWERUP_BOOMER)] != 0) {
             on = 0;
-            powerUpEnd(0xD);
+            powerUpEnd(POWERUP_BOOMER);
         } else {
             on = 1;
-            powerUpStart(0xD, 1000);
+            powerUpStart(POWERUP_BOOMER, 1000);
         }
         break;
     case CHEAT_VANISH_BALL:
-        if (gPlayerStats[19] != 0) {
+        if (gPlayerStats[PSTAT_POWERUP(POWERUP_VANISH)] != 0) {
             on = 0;
-            powerUpEnd(0xE);
+            powerUpEnd(POWERUP_VANISH);
         } else {
             on = 1;
-            powerUpStart(0xE, 1000);
+            powerUpStart(POWERUP_VANISH, 1000);
         }
         break;
     case CHEAT_FROGGY:
@@ -424,16 +424,16 @@ void cheatThrow(u8 id, u8 show) {
         if (gCheatText != NULL) {
             textQueueRemove(gCheatText);
         }
-        textSetFont(0);
+        textSetFont(TEXT_FONT_BIG);
         if (gCheats[id].oneShot == 1) {
-            gCheatText = textPrint(0x140, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, gCheats[id].name, 0);
+            gCheatText = textPrint(0x140, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, gCheats[id].name, TEXT_ALIGN_LEFT);
         } else {
             if (on) {
                 sprintf(buf, "%s ON!", gCheats[id].name);
             } else {
                 sprintf(buf, "%s OFF!", gCheats[id].name);
             }
-            gCheatText = textPrint(0x140, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, buf, 0);
+            gCheatText = textPrint(0x140, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, buf, TEXT_ALIGN_LEFT);
         }
         sfxPlay(0x8E, 0x64, 0x80, 0x80);
     }
@@ -445,7 +445,7 @@ void cheatThrow(u8 id, u8 show) {
 void cheatNameScroll(void) {
     s32 centre;
 
-    textSetFont(0);
+    textSetFont(TEXT_FONT_BIG);
     centre = gCheatText->x + textWidth(gCheatText->text, gCheatText->scaleX, gCheatText->scaleY) / 2;
     if (centre > 160) {
         gCheatText->x -= MIN(MAX(1, (centre - 160) / 2), 50);
@@ -458,9 +458,9 @@ void cheatNameScroll(void) {
             gCheatText = NULL;
         }
     }
-    textSetFont(1);
-    textPrint(0x70, 200 - gCheatTextTick * 2, 0xFF, 0xFF, 0xFF, MIN(0x1FE - gCheatTextTick * sCheatFadeRate, 255), 1.0f, 1.0f, 1,
-                  sCheatCodeShown, 0);
+    textSetFont(TEXT_FONT_HELP);
+    textPrint(0x70, 200 - gCheatTextTick * 2, 0xFF, 0xFF, 0xFF, MIN(0x1FE - gCheatTextTick * sCheatFadeRate, 255), 1.0f, 1.0f, TEXT_STATE_NEW,
+                  sCheatCodeShown, TEXT_ALIGN_LEFT);
     if ((gModeFrames & 1) && gCheatTextTick >= 3) {
         debrisBurst(randInt(60) + 130, 200 - gCheatTextTick * 2, 2, DEBRIS_SPARK);
     }
@@ -499,8 +499,8 @@ void cheatCodeDraw(void) {
         }
     }
     if (gWorldFrozen != 0) {
-        textSetFont(1);
-        textPrint(0x70, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, gCheatCodeGlyphs, 0);
+        textSetFont(TEXT_FONT_HELP);
+        textPrint(0x70, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, TEXT_STATE_NEW, gCheatCodeGlyphs, TEXT_ALIGN_LEFT);
     }
     if (gCheatTextTick == 0 && gCheatCodeLen != 0) {
         gCheatCodeLen = 0;
@@ -524,7 +524,7 @@ static s32 cheatAllowed(s32 id) {
         break;
     case CHEAT_BOOMERANG_BALL:
     case CHEAT_VANISH_BALL:
-        if (D_801EFCFC != 0 || gControlMode == 2) {
+        if (D_801EFCFC != 0 || gControlMode == CONTROL_MODE_BALL_CAM) {
             return 0;
         }
         break;

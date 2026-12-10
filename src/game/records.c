@@ -380,7 +380,7 @@ s32 recordsUpdate(MenuInput *input, State *state) {
                     if (sRecordsStickDelay == 0) {
                         sRecordsNextPage = sRecordsPage + 1;
                         sRecordsBoxScaleTarget = 1.2f;
-                        sfxPlay(0xD4, 100, 0x80, 0x80);
+                        sfxPlay(SFX_MENU_MOVE, 100, 0x80, 0x80);
                         sRecordsStickDelay = 40;
                         sRecordsBounces = 0.0f;
                         D_801E6690 = 0;
@@ -393,7 +393,7 @@ s32 recordsUpdate(MenuInput *input, State *state) {
                 if (sRecordsStickDelay == 0) {
                     sRecordsNextPage = sRecordsPage - 1;
                     sRecordsBoxScaleTarget = 1.2f;
-                    sfxPlay(0xD4, 100, 0x80, 0x80);
+                    sfxPlay(SFX_MENU_MOVE, 100, 0x80, 0x80);
                     sRecordsStickDelay = 40;
                     sRecordsBounces = 0.0f;
                     D_801E6690 = 0;

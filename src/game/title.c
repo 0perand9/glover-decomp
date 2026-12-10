@@ -59,6 +59,18 @@ static s32      sTitleBannerXOff;
 static u8       sDemoIndex;
 extern u8       D_801F1CD4[0x10];
 
+/* State.cur on the title screen: the rows of sMenuStates[MENU_TITLE]
+ * (menu.c), by the screen each leads to and the label titleUpdate prints
+ * for it (gMsgMenu's START, PRACTICE, OPTIONS; TIME TRIAL). Row 0 is
+ * reachable only with CHEAT_LEVEL_SELECT on. */
+enum TitleRow {
+    TITLE_ROW_LEVEL_SELECT, /* MENU_LEVELSEL */
+    TITLE_ROW_START,        /* MENU_SLOTS */
+    TITLE_ROW_PRACTICE,     /* MENU_PRACTICE */
+    TITLE_ROW_OPTIONS,      /* MENU_OPTIONS */
+    TITLE_ROW_TIME_TRIAL    /* MENU_TIMETRIAL */
+};
+
 void titleEnter(void) {
     textSetFont(TEXT_FONT_BIG);
     gDemoMode = 0;
@@ -79,7 +91,7 @@ void titleEnter(void) {
 s32 initTitleWait(MenuInput *input, State *state) {
     menuFadeOpen();
     gMenuActive = 1;
-    state->cur = 1;
+    state->cur = TITLE_ROW_START;
     gFgSwingStage[4] = 1;
     gFgSwingDir[0] = 1;
     gFgSwingDir[1] = 2;
@@ -96,7 +108,7 @@ s32 initTitleWait(MenuInput *input, State *state) {
     gFgObjs[0]->rot.x = -0.2f;
     gFgObjs[0]->alpha = 0xFF;
     gFgObjs[0]->model->root->flags.h.h32 |= 2;
-    actorAllocParts(gFgObjs[0], 4);
+    actorAllocParts(gFgObjs[0], ACTOR_PART_ANIM);
     animPlay(gFgObjs[0], 0, 1, 1, 1.0f);
     gFgObjs[1] = jalloc(0xE4, 1, "TitA1");
     actorLoadModel(gFgObjs[1], "newwave.ndo", -15.0f, 35.0f, 400.0f, 0);
@@ -106,7 +118,7 @@ s32 initTitleWait(MenuInput *input, State *state) {
     gFgObjs[1]->scale.y = 0.6f;
     gFgObjs[1]->alpha = 0xFF;
     gFgObjs[1]->model->root->flags.h.h32 |= 2;
-    actorAllocParts(gFgObjs[1], 4);
+    actorAllocParts(gFgObjs[1], ACTOR_PART_ANIM);
     animPlay(gFgObjs[1], 0, 1, 1, 0.8f);
     gFgObjs[2] = jalloc(0xE4, 1, "TitA1");
     actorLoadModel(gFgObjs[2], "newwave.ndo", -15.0f, 95.0f, 400.0f, 0);
@@ -114,7 +126,7 @@ s32 initTitleWait(MenuInput *input, State *state) {
     gFgObjs[2]->rot.y = 0.0f;
     gFgObjs[2]->alpha = 0xFF;
     gFgObjs[2]->model->root->flags.h.h32 |= 2;
-    actorAllocParts(gFgObjs[2], 4);
+    actorAllocParts(gFgObjs[2], ACTOR_PART_ANIM);
     animPlay(gFgObjs[2], 0, 1, 1, 1.1f);
     gFgObjs[3] = jalloc(0xE4, 1, "TitA1");
     actorLoadModel(gFgObjs[3], "newwave.ndo", -15.0f, -90.0f, 400.0f, 0);
@@ -122,11 +134,11 @@ s32 initTitleWait(MenuInput *input, State *state) {
     gFgObjs[3]->rot.y = 0.0f;
     gFgObjs[3]->alpha = 0xFF;
     gFgObjs[3]->model->root->flags.h.h32 |= 2;
-    actorAllocParts(gFgObjs[3], 4);
+    actorAllocParts(gFgObjs[3], ACTOR_PART_ANIM);
     animPlay(gFgObjs[3], 0, 1, 1, 1.1f);
     gFgObjCount = 4;
     fgObjCreate("newglove.ndo", 325.0f, 396.0f, 550.0f, 0.0f, 3.5f, 0.0f, 1.0f, 1.0f, 1.0f, 0xFF);
-    actorAllocParts(gFgObjs[4], 4);
+    actorAllocParts(gFgObjs[4], ACTOR_PART_ANIM);
     animPlay(gFgObjs[4], 0, 0, 0, 1.0f);
     animPlay(gFgObjs[4], 3, 0, 1, 1.0f);
     animPlay(gFgObjs[4], 2, 1, 1, 1.0f);
@@ -326,11 +338,11 @@ s32 titleUpdate(MenuInput *input, State *state) {
         gSaveSlotIndex = 6;
         gMenuCallOnLeave = 0;
         gMenuExitFade = 1;
-        gGameState[0].exitFlags |= 1;
+        gGameState[0].exitFlags |= EXIT_FLAG_PENDING;
         menuFadeClose();
         return 1;
     }
-    if (gPads[4].pressed[2] != 0) {
+    if (gPads[4].pressed[PAD_Z] != 0) {
         gDemoMode++;
         if (gDemoMode >= 3) {
             gDemoMode = 0;
@@ -345,8 +357,8 @@ s32 titleUpdate(MenuInput *input, State *state) {
         gMenuCursor.x -= (gMenuCursor.x - (f32)gMenuCursorX) / 3.0f;
         gMenuCursor.y -= (gMenuCursor.y - (f32)gMenuCursorY) / 3.0f;
     }
-    if (state->cur == 0 && !(gCheatsOn & 0x800000)) {
-        state->cur = 1;
+    if (state->cur == TITLE_ROW_LEVEL_SELECT && !(gCheatsOn & CHEAT_BIT(CHEAT_LEVEL_SELECT))) {
+        state->cur = TITLE_ROW_START;
     }
     if (input->code == MENU_INPUT_DOWN || input->code == MENU_INPUT_UP) {
         if (state->cur > 0) {
@@ -363,10 +375,10 @@ s32 titleUpdate(MenuInput *input, State *state) {
         }
         if (gMenuNextState == MENU_LEVELSEL || gMenuNextState == MENU_TIMETRIAL) {
             gMenuExitFade = 1;
-            gGameState[0].exitFlags |= 1;
+            gGameState[0].exitFlags |= EXIT_FLAG_PENDING;
         }
         gMenuExitFade = 0;
-        if (state->cur == 2) {
+        if (state->cur == TITLE_ROW_PRACTICE) {
             gMenuExitFade = 1;
         }
         menuFadeClose();
@@ -391,26 +403,26 @@ s32 titleDemoStart(MenuInput *input, State *state) {
     stopDrawing("dkr");
     gMenuExitFade = 1;
     gSaveSlotIndex = 6;
-    gSaveSlots[gSaveSlotIndex].unk11 = 1;
-    cheatThrow(0x16, 0);
+    gSaveSlots[gSaveSlotIndex].unk11 = DIFFICULTY_NORMAL;
+    cheatThrow(CHEAT_ALL_CHEATS_OFF, 0);
     gCheatTextTick = 1;
     gameInitNew();
     gDemoMode = 2;
     switch (sDemoIndex) {
     case 0:
-        stNewLevel(10);
+        stNewLevel(LEVEL_ATLANTIS_1);
         break;
     case 1:
-        stNewLevel(16);
+        stNewLevel(LEVEL_CARNIVAL_2);
         break;
     case 2:
-        stNewLevel(20);
+        stNewLevel(LEVEL_PIRATES_1);
         break;
     case 3:
-        stNewLevel(25);
+        stNewLevel(LEVEL_PREHIST_1);
         break;
     case 4:
-        stNewLevel(30);
+        stNewLevel(LEVEL_FEAR_1);
         break;
     case 5:
         gDemoMode = 0;

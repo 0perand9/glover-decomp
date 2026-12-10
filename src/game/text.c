@@ -286,7 +286,7 @@ Sprite gTextSprite = {
     0, 1,                   /* istart, istep */
     960, 11544,             /* nbitmaps, ndisplist */
     128, 208,               /* bmheight, bmHreal */
-    0, 2,                   /* bmfmt, bmsiz: G_IM_FMT_RGBA, G_IM_SIZ_16b */
+    G_IM_FMT_RGBA, G_IM_SIZ_16b, /* bmfmt, bmsiz */
     0,                      /* pad32 */
     D_8026A230,             /* bitmap */
     D_8026DE30,             /* rsp_dl */

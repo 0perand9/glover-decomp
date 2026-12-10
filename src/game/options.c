@@ -58,6 +58,16 @@ static ScreenSpr sOptionsHorn;
 
 f32  sinf(f32 x);
 
+/* State.cur on the options screen: the rows of sMenuStates[MENU_OPTIONS]
+ * (menu.c), by what optionsUpdate does on each (the stick moves
+ * gMusicVolume on row 0, gSfxVolume on row 1) and the labels it prints. */
+enum OptionsRow {
+    OPTIONS_ROW_MUSIC,      /* gMusicVolume, sOptionsNote pulses */
+    OPTIONS_ROW_SFX,        /* gSfxVolume, sOptionsHorn pulses */
+    OPTIONS_ROW_CREDITS,    /* gMsgCredits; MENU_CREDITS */
+    OPTIONS_ROW_HI_SCORES   /* MSG_MENU_HI_SCORES; MENU_RECORDS */
+};
+
 s32 optionsExit(MenuInput *input, State *state) {
     s32 i;
 
@@ -119,14 +129,14 @@ s32 optionsUpdate(MenuInput *input, State *state) {
         gFgObjs[3]->rot.z = sinf(gMenuTimer * 0.2) * 0.1;
     }
     switch (state->cur) {
-    case 0:
+    case OPTIONS_ROW_MUSIC:
         gMusicVolume += (s16)(gPads[gPadPort].stickX / 30);
         break;
-    case 1:
+    case OPTIONS_ROW_SFX:
         gSfxVolume += (s16)(gPads[gPadPort].stickX / 30);
         if (gPads[gPadPort].stickX != 0) {
             if (sSfxClickDelay == 0) {
-                sndStartSound(0x83, 100, 0x80, 0, SND_PRIO_DEFAULT);
+                sndStartSound(SFX_BOUNCE, 100, 0x80, 0, SND_PRIO_DEFAULT);
                 sSfxClickDelay = 5;
             } else {
                 sSfxClickDelay--;
@@ -164,22 +174,22 @@ s32 optionsUpdate(MenuInput *input, State *state) {
     for (i = 0; i < gFgObjCount; i++) {
         eulerToQuat(&gFgObjs[i]->orient, &gFgObjs[i]->rot.x);
     }
-    if (state->cur == 1) {
+    if (state->cur == OPTIONS_ROW_SFX) {
         sOptionsHorn.a = FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) / 255.0f;
     } else {
         sOptionsHorn.a = FADE(gFgSwingAmp[0], 0xFF);
     }
-    if (state->cur == 0) {
+    if (state->cur == OPTIONS_ROW_MUSIC) {
         sOptionsNote.a = FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) / 255.0f;
     } else {
         sOptionsNote.a = FADE(gFgSwingAmp[0], 0xFF);
     }
-    if (state->cur == 2) {
+    if (state->cur == OPTIONS_ROW_CREDITS) {
         textPrint(gFgSwingAmp[0] + 173.0f, 161, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) / 255.0f, 1.0f, 1.0f, TEXT_STATE_NEW, gMsgCredits[gGameState[0].language], TEXT_ALIGN_CENTER);
     } else {
         textPrint(gFgSwingAmp[0] + 173.0f, 161, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, TEXT_STATE_NEW, gMsgCredits[gGameState[0].language], TEXT_ALIGN_CENTER);
     }
-    if (state->cur == 3) {
+    if (state->cur == OPTIONS_ROW_HI_SCORES) {
         textPrint(175, gFgSwingAmp[1] + 193.0f, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 255.0f) * PULSE(0.65) / 255.0f, 1.0f, 1.0f, TEXT_STATE_NEW, gMsgMenu[MSG_MENU_HI_SCORES][gGameState[0].language], TEXT_ALIGN_CENTER);
     } else {
         textPrint(175, gFgSwingAmp[1] + 193.0f, 0xFF, 0xFF, 0xFF, FADE(gFgSwingAmp[0], 0xFF), 0.8f, 0.8f, TEXT_STATE_NEW, gMsgMenu[MSG_MENU_HI_SCORES][gGameState[0].language], TEXT_ALIGN_CENTER);
@@ -195,7 +205,7 @@ s32 optionsUpdate(MenuInput *input, State *state) {
     gBannerSpin[2] *= 0.9;
     gBannerSpin[3] *= 0.9;
     if (input->code == MENU_INPUT_SELECT || input->code == MENU_INPUT_BACK) {
-        if (state->cur >= 2 || input->code == MENU_INPUT_BACK) {
+        if (state->cur >= OPTIONS_ROW_CREDITS || input->code == MENU_INPUT_BACK) {
             if (gMenuFadeDir == MENU_FADE_CLOSE && gMenuFadeDone == 0) {
                 return 0;
             }
@@ -251,23 +261,23 @@ s32 optionsInit(MenuInput *input, State *state) {
         }
     }
     fgObjCreate("newwave.ndo", -25.0f, 18.0f, 500.0f, 0.1f, 0.0f, 3.14f, 1.2f, 0.7f, 1.0f, 0xFF);
-    actorAllocParts(gFgObjs[0], 4);
+    actorAllocParts(gFgObjs[0], ACTOR_PART_ANIM);
     animPlay(gFgObjs[0], 0, 1, 1, 1.0f);
     gFgObjs[0]->scale.x = 1.3f;
     fgObjCreate("newwave.ndo", -25.0f, 70.0f, 500.0f, 0.1f, 0.0f, 3.14f, 1.0f, 0.7f, 1.0f, 0xFF);
-    actorAllocParts(gFgObjs[1], 4);
+    actorAllocParts(gFgObjs[1], ACTOR_PART_ANIM);
     animPlay(gFgObjs[1], 0, 1, 1, 1.1f);
     gFgObjs[1]->scale.x = 1.3f;
     fgObjCreate("newwave.ndo", -25.0f, -125.0f, 500.0f, 0.1f, 0.0f, 3.14f, 0.9f, 0.9f, 1.0f, 0xFF);
-    actorAllocParts(gFgObjs[2], 4);
+    actorAllocParts(gFgObjs[2], ACTOR_PART_ANIM);
     animPlay(gFgObjs[2], 0, 1, 1, 0.9f);
     gFgObjs[2]->scale.x = 1.3f;
     fgObjCreate("newwave.ndo", -25.0f, -70.0f, 500.0f, 0.1f, 0.0f, 3.14f, 0.9f, 0.9f, 1.0f, 0xFF);
-    actorAllocParts(gFgObjs[3], 4);
+    actorAllocParts(gFgObjs[3], ACTOR_PART_ANIM);
     animPlay(gFgObjs[3], 0, 1, 1, 0.9f);
     gFgObjs[3]->scale.x = 1.3f;
     fgObjCreate("newglove.ndo", 360.0f, 396.0f, 550.0f, 0.0f, 3.5f, 0.0f, 1.0f, 1.0f, 1.0f, 0xFF);
-    actorAllocParts(gFgObjs[4], 4);
+    actorAllocParts(gFgObjs[4], ACTOR_PART_ANIM);
     animPlay(gFgObjs[4], 0, 0, 0, 1.0f);
     animPlay(gFgObjs[4], 2, 1, 1, 1.0f);
     screenObjAdd(&sOptionsHorn, "horn0001.bmp", 270, 112, 0, 1);
