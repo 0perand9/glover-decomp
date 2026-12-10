@@ -68,16 +68,12 @@ extern f32   sqrtf(f32 x);
 
 extern s32  sprintf(void *buf, void *fmt, ...);
 static void nmeUpdateFrogged(Nme *o);
-extern void pclBurst(Vec3f *pos, s32 n, s16 kind);
 extern f32  D_801EEB58;
 static f32 nmeHitTop(Nme *o);
 extern f32  findFloor(Vec3f *pos, void **arg1, void **arg2, ActCol *col);
 
 static void nmeUpdate(s32 idx);
-extern void actorUpdate(Nme *o);
 static void nmeShrinkRibbons(Nme *o);
-
-extern f32  atan2Table(f32 y, f32 x);
 
 extern MdlNode *mdlFindNode(MdlNode *arg0, s32 arg1);
 extern WidgetDesc D_801F02C0;
@@ -1622,7 +1618,7 @@ static void nmeUpdate(s32 idx) {
         if (gBallState.holder == &gNmes[idx]) {
             gBallState.holderRot = gNmes[idx].actor.rot;
         }
-        actorUpdate(&gNmes[idx]);
+        actorUpdate(&gNmes[idx].actor);
         if ((gNmes[idx].ai.flags & NME_FLAG_BALL_HITS) && (gNmes[idx].actor.flags & 0x4000000)) {
             if (gBallState.kind == 1) {
                 if (gBall.speed > 5.0f) {

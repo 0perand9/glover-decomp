@@ -148,10 +148,6 @@ changes (the callee narrows the argument). Its eight callers (ball, bullet,
 cameo, collect, game, levelcode, puzzle, nme) declare it `(Vec3f *, s32,
 s32)` themselves. Measured: with `void pclBurst(Vec3f *pos, s32 n, s16 kind);`
 in include/particle.h and every local declaration dropped, all 185 objects
-are byte-identical (objcheck). The header line cannot land alone (it
-conflicts with the callers' locals, which are groups B and C's files), so it
-is staged as notes/patches/pclburst_footprintstep_prototypes.patch, to be
-applied in one commit with the callers' side. Since group B's merge, ball,
-bullet, collect, nme and puzzle declare `s16 kind` themselves; cameo.c,
-game.c and levelcode.c (group C) still declare `s32 arg2`, and they are what
-keeps the line out of include/particle.h.
+are byte-identical (objcheck). The line is in include/particle.h now and
+every caller's local is gone (tidy-up, 2026-12-10; measured again: objcheck
+185/185, verify identical). The staged patch it was kept in is deleted.

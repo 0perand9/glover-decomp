@@ -77,7 +77,6 @@ void quatToMtx(Quat *q, f32 *m);
 static void platBuildPlanes(Plat *o, f32 lift);
 f32 sinf(f32 x);
 f32 cosf(f32 x);
-f32 atan2Table(f32 y, f32 x);
 static void platPathUpdate(Plat *o, Vec3f *target);
 static void platSpinUpdate(Plat *o);
 static void platOrbitUpdate(Plat *o);
@@ -86,10 +85,7 @@ static void platTurn(Plat *o);
 static void platWaterUpdate(Plat *o);
 static void platRestUpdate(Plat *o);
 f32 findFloor(Vec3f *arg0, Poly **arg1, Plat **arg2, void *arg3);
-void quatToAxisAngle(Quat *dst, Quat *src);
 void blurAddSeg(Blur *t, Vec3f *a, Vec3f *b);
-void actorUpdate(Actor *a);
-void camUpdate(void);
 static void platChainsUpdate(void);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))

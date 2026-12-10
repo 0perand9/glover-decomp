@@ -1018,9 +1018,6 @@ static f32 polyEdgeDist(Vec3f *point, Poly *poly, f32 radius, Vec3f *hit) {
     return 0.0f;
 }
 
-void quatToAxisAngle(Quat *dst, Quat *src);
-f32 atan2Table(f32 y, f32 x);
-
 /* A vector against a plane's normal. */
 #define PDOT(v, p) ((v)->x * (p)->n.x + (v)->y * (p)->n.y + (v)->z * (p)->n.z)
 

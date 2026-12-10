@@ -144,7 +144,6 @@ extern BallKind gActBehFlags[];
 static s32 cheatButtonDigit(void);
 static s8 cheatMatch(void);
 static s32 cheatAllowed(s32 id);
-void gloverAddEffectTime(s16 arg0);
 int  sprintf(char *dst, const char *fmt, ...);
 
 /* The pause menu's per-tick call: on a C button, adds its digit to the code

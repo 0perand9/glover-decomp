@@ -337,8 +337,6 @@ static f32 D_801F1A84 = 0.75f;
 
 extern f32 D_801F1998;
 
-void pclBurst(Vec3f *pos, s32 n, s16 kind);
-void powerUpStart(s32 kind, s32 time);
 f32 sqrtf(f32 x);
 
 /* pclRingScaled (particle.h): its arg3 is an f32, and o32 puts the fourth
@@ -349,11 +347,7 @@ f32 sqrtf(f32 x);
 
 static void bulletFindTarget(Bullet *b, Vec3f *pos);
 static void bulletHit(Bullet *b, Actor *t);
-/* Still assembly (actor.c); main.c hands it the three
- * actors. */
-void actorUpdate(Actor *a);
 extern s16 D_801F18CE;
-f32 atan2Table(f32 y, f32 x);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))

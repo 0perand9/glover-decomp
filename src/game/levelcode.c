@@ -158,8 +158,6 @@ extern LevelBest gBestTimes[];
 
 f32 sqrtf(f32 x);
 MdlNode *mdlFindNode(MdlNode *arg0, s32 arg1);
-void actorUpdate(Actor *a);
-void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
 s32 sprintf(char *s, const char *fmt, ...);
 static void piratesBossUpdate(void);
 static void carnivalBossUpdate(void);
@@ -169,8 +167,6 @@ static void piratesBonusUpdate(void);
 static void wayroomUpdate(void);
 static void spaceBoss2Update(void);
 static void flythru2Update(void);
-void screenObjAdd(void *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
-f32 atan2Table(f32 y, f32 x);
 f32 findFloor(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol *col);
 static void platGoToStop(Plat *o, s32 stop);
 static void platIdGoToStop(s16 id, s16 stop);

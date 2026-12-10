@@ -507,6 +507,7 @@ notes/names/flow.tsv (the flow subsystem: code_8011C7F0, code_8012C5E0,
 code_8012ACC0, code_801BB710, code_80180A80), applied by tools/rename.py in
 batches; the table carries the evidence. It renames declarations in
 include/functions.h, include/variables.h and include/structs.h.
+
 ## 2026-12-10: names (feat/names-frontend)
 
 notes/names/frontend.tsv: the front end's state machine, fades, foreground
@@ -604,7 +605,7 @@ carry / pull / bounce / bounceAxes, PlatMvSpn vel / standId / velBias, the
 PlatCat members, the rest of Weather's; include/platform.h and worldobj.h
 follow the table.
 Follow-up round, enemies (enemies.tsv, last block): func_801AE204 -> gloverEffectEnd, func_801AE2E8 -> pclSpawnShort; include/bullet.h follows.
-Follow-up round, player (player.tsv, last block): func_80173F6C -> playerRelease, Player.unk502 -> releaseTimer; include/player.h follows. (rename.py check on player.tsv alone reports six chain rows 'found nowhere' -- their static rows are in core.tsv; apply core.tsv with it.)
+Follow-up round, player (player.tsv, last block): func_80173F6C -> playerRelease, Player.unk502 -> releaseTimer; include/player.h follows. (Their six chain rows end in core.tsv's static rows; rename.py links chains through every table under notes/names/ since the tidy-up, so player.tsv checks clean alone.)
 
 Follow-up round, frontend (notes/names/frontend.tsv, "follow-up round"):
 D_801E58B8 -> gMenuKeepBanks, D_801F6CB0 -> gCreditsLine, and messages.c's
@@ -628,3 +629,9 @@ include/draw.h follows). Applied across every user by rename.py.
 ActCol members (render.tsv, follow-up round, physics' proposals): points, sphereIdx,
 contactFrames, isFloor, onGround, wasOnGround, contactFlags, sphereCount;
 include/draw.h follows.
+
+Tidy-up (feat/tidy, 2026-12-10): no rename. world.tsv's `Tele` rows (unk0E ->
+on, unk14 -> target) and flow.tsv's `Unk801F21BC` rows are comments now: the
+tree has physics.tsv's PlatTele names (live, plat) and cheat.h's Cheat
+(name, code). `rename.py apply --merge notes/names/*.tsv` reports nothing and
+changes nothing on the merged tree.

@@ -265,19 +265,16 @@ f32 gProbeHeight = 3.0f;
 extern f32   sqrtf(f32 arg0);
 extern f32   sinf(f32 arg0);
 extern f32   cosf(f32 arg0);
-extern f32   atan2Table(f32 y, f32 x);
 extern s32   sprintf(void *buf, void *fmt, ...);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
-void modelAllocSprites(MdlNode *node);
 __inline void modelUnlinkSprites(MdlNode *node, s32 release);
 static void velRemovePush(f32 *vel, f32 *push);
 static s32 actorCollideAndFall(Actor *actor);
 static void actorMove(Actor *actor);
 static s32 actorWarpUpdate(Actor *actor);
 static void actorPushAlongHeadingXZ(Actor *pusher, Actor *actor, f32 accel, f32 maxSpeed);
-void modelFreeDeform(MdlNode *node);
 static __inline void modelFreeSprites(MdlNode *node);
 static void actorAccelOnSurfaceQuat(Actor *actor, Vec3f *normal, f32 accel, f32 maxSpeed, Quat *orient, s32 cap3D);
 

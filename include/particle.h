@@ -61,6 +61,7 @@ void pclRingScaled(Vec3f *pos, s32 n, f32 y, f32 scale);
 void pclRing(Vec3f *pos, s32 n, f32 y);
 void pclRingRandom(Vec3f *pos, s32 n, f32 y);
 void colourPuffRing(Vec3f *pos);
+void pclBurst(Vec3f *pos, s32 n, s16 kind);
 void pclRing5(Vec3f *pos, f32 y);
 
 extern ActBeh gPclBeh[PCL_MAX];

@@ -121,8 +121,11 @@ member	unk1C	fromRight	Slide	0: the line comes in from the left (speed grows), 1
 member	unk00	name	Cheat	printed as "%s ON!" / "%s OFF!" or as it stands ("LOCATE GARIBS", "CALL BALL", ...)
 member	unk20	code	Cheat	the eight C-button digits cheatMatch compares the entered code with
 member	unk28	oneShot	Cheat	0: a switch (cheatThrow flips its bit and prints ON!/OFF!), 1: an action printed as it stands (CAMERA ROTATE R/L, ALL CHEATS OFF!)
-member	unk00	name	Unk801F21BC	flythru2Update prints it (it is the cheat's name, cheat.c's Cheat)
-member	unk20	code	Unk801F21BC	flythru2Update copies its first eight bytes to the entered code and draws them (cheatCodeDraw)
+# (Tidy-up, 2026-12-10: Unk801F21BC, levelcode.c's view of gCheats, was merged by hand into
+# cheat.h's Cheat, whose rows above give unk00 -> name and unk20 -> code already; a row
+# retargeted to Cheat would rename those members twice. Kept as comments for the evidence.)
+# member	unk00	name	Unk801F21BC	flythru2Update prints it (it is the cheat's name, cheat.c's Cheat)
+# member	unk20	code	Unk801F21BC	flythru2Update copies its first eight bytes to the entered code and draws them (cheatCodeDraw)
 member	unkAC	sfx	CheatNote	cheatEnterUpdate passes it to func_801793DC as the sound to start
 member	unkAE	pan	CheatNote	cheatEnterUpdate passes it to func_801793DC as the fourth argument, the pan (0x80 centre)
 member	unk00	op	CameoInst	cameoRunInst switches on it (0..6); the parser reads the operands it carries by it

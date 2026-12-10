@@ -143,11 +143,8 @@ static f32 sBallHoldStep = 6.0f;
 static s32 ballPushSpot(Vec3f *target, Vec3f *ahead);
 f32 sinf(f32 x);
 f32 cosf(f32 x);
-void powerUpStart(s32 kind, s32 time);
-void pclBurst(Vec3f *pos, s32 n, s16 kind);
 static void ballShrink(f32 pieceSpeed, f32 targetStep, f32 radiusStep);
 int sprintf(char *dst, const char *fmt, ...);
-void quatToAxisAngle(Quat *dst, Quat *src);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -921,8 +918,6 @@ void playerEaseToPushSpot(void) {
         gPlayerActor.pos.y = gBall.pos.y;
     }
 }
-
-f32 atan2Table(f32 x, f32 z);
 
 /* The spot behind the ball, opposite Glover's facing at the ball's radius
  * (target), and the same offset turned along the ball's motion (ahead);

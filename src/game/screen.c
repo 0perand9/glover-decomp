@@ -66,7 +66,6 @@ typedef struct Boss {
 extern ScreenDebris  gDebris[];
 extern Gfx  *gDisplayListHead;
 
-extern u8  D_801EC7D9;
 extern f32 D_8028DCC8;
 extern u8 *gVtxHead;
 /* The viewport: vscale x/y/z at 0x70/0x72/0x74, vtrans x/y/z at 0x78/0x7A/0x7C. */
@@ -101,8 +100,6 @@ extern void func_801C5710(u8 *arg0, u8 *arg1, f32 *arg2);
  * angle is the third argument, so o32 hands it over in $a2 as a GPR. */
 extern void func_801C5398(Mtx4 arg0, f32 *arg1);
 extern f32  sqrtf(f32 arg0);
-/* Returns the squared distance between the two points. */
-extern f32  atan2Table(f32 y, f32 x);
 
 /* The object's .data, 0x801ED400..0x801ED66C (notes/code_8014A5C0_DATA.md),
  * between the debris "DD@Z..?do" and "@?$c". */

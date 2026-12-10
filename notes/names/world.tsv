@@ -389,8 +389,12 @@ member	unk0E	burstSfx	PlatDest	platsUpdate plays it (func_80178134) when the pla
 member	unk00	axes	PlatPush	script op 0x5B sets [i] = 1 for each axis bit
 member	unk00	bounds	PlatConf	script op 0x72: three lower bounds then three extents; platMove clamps the position into them
 member	unk08	stiffness	Chain	platChainsUpdate: the neighbour pull's factor; a chain with 0 ends the table (script op 0x8D)
-member	unk0E	on	Tele	puzzle action 7 (flag 0x10) sets it; script op 0x89 starts it at 1
-member	unk14	target	Tele	the platform script op 0x89 teleports to (by tag, "cannot TELEPORT - no such target tag")
+# (Tidy-up, 2026-12-10: the two rows below are superseded. Tele is the typedef of struct
+# PlatTele, whose one definition (include/landload.h) took actor.c's member names by hand
+# in the follow-up round: unk0E -> live, unk14 -> plat, physics.tsv's PlatTele rows.
+# Kept as comments for their evidence; rename.py refuses two names for one member.)
+# member	unk0E	on	Tele	puzzle action 7 (flag 0x10) sets it; script op 0x89 starts it at 1
+# member	unk14	target	Tele	the platform script op 0x89 teleports to (by tag, "cannot TELEPORT - no such target tag")
 member	unk02	countdown	ObjRest	platRestSequence runs the sequence by it (started at 0x41, ends at 0); player code reads it
 member	unk04	camPos	ObjRest	platRestUpdate saves the camera actor's position (D_8028F8E0) into it; platRestSequence restores it
 member	unk14	armed	ObjRest	platRestUpdate watches for the ball only while it is set; cleared when the ball enters

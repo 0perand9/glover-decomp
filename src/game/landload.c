@@ -261,7 +261,6 @@ extern s16 gLandLastOp;
 
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern void *memcpy(void *dst, void *src, s32 n);
-extern f32   atan2Table(f32 y, f32 x);
 extern f32   sqrtf(f32);
 extern void  blurAdd(Blur *blur);
 extern void blurStart(Blur *blur, Vec3f *arg1, Vec3f *arg2, u8 arg3, u8 arg4, u8 arg5, u8 arg6);
@@ -788,7 +787,6 @@ static s32 landOpCameo(s16 op, u8 **pp) {
 extern void ambSndAddAt(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7,
                           s16 arg8, f32 arg9);
 extern MdlNode *mdlFindNode(MdlNode *arg0, s32 arg1);
-extern void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
 
 /* The opcode handler for level scenery: ambient sounds (0xBD, 0xBE), the
  * gravity (0xA9, read straight into gGravity), a hint-giver (0xBB), lights (0x97, 0x98), the
