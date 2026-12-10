@@ -342,8 +342,6 @@ __inline void pclRetire(Pcl *p) {
     }
 }
 
-void actorUpdate(Actor *a);
-
 /* The particles' frame. For each one in use: a PCL_TRAJ particle sheds a
  * PCL_TRAIL one of its own colour; a particle whose kind has frames but
  * which has no picture is retired at once; otherwise PCL_BURSTER shrinks,

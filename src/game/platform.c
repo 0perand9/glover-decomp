@@ -88,7 +88,6 @@ static void platRestUpdate(Plat *o);
 f32 findFloor(Vec3f *arg0, Poly **arg1, Plat **arg2, void *arg3);
 void quatToAxisAngle(Quat *dst, Quat *src);
 void blurAddSeg(Blur *t, Vec3f *a, Vec3f *b);
-void actorUpdate(Actor *a);
 void camUpdate(void);
 static void platChainsUpdate(void);
 

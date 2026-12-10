@@ -349,9 +349,6 @@ f32 sqrtf(f32 x);
 
 static void bulletFindTarget(Bullet *b, Vec3f *pos);
 static void bulletHit(Bullet *b, Actor *t);
-/* Still assembly (actor.c); main.c hands it the three
- * actors. */
-void actorUpdate(Actor *a);
 extern s16 D_801F18CE;
 f32 atan2Table(f32 y, f32 x);
 

@@ -158,7 +158,6 @@ extern LevelBest gBestTimes[];
 
 f32 sqrtf(f32 x);
 MdlNode *mdlFindNode(MdlNode *arg0, s32 arg1);
-void actorUpdate(Actor *a);
 void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
 s32 sprintf(char *s, const char *fmt, ...);
 static void piratesBossUpdate(void);

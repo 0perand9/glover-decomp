@@ -218,6 +218,7 @@ void modelUnlinkSprites(MdlNode *node, s32 release);
 void actorUnlink(Actor *actor);
 void velAddPush(f32 *vel, f32 *push);
 void platVelocityAt(Vec3f *out, Plat *plat, Vec3f *at, s32 store);
+void actorUpdate(Actor *actor);
 void actorSteerAngle(Actor *actor, s32 axis);
 void actorAccelForward(Actor *actor, f32 accel, f32 maxSpeed);
 void actorAccelFacing(Actor *actor, f32 accel, f32 maxSpeed);

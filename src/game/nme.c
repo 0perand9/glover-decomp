@@ -74,7 +74,6 @@ static f32 nmeHitTop(Nme *o);
 extern f32  findFloor(Vec3f *pos, void **arg1, void **arg2, ActCol *col);
 
 static void nmeUpdate(s32 idx);
-extern void actorUpdate(Nme *o);
 static void nmeShrinkRibbons(Nme *o);
 
 extern f32  atan2Table(f32 y, f32 x);
@@ -1622,7 +1621,7 @@ static void nmeUpdate(s32 idx) {
         if (gBallState.holder == &gNmes[idx]) {
             gBallState.holderRot = gNmes[idx].actor.rot;
         }
-        actorUpdate(&gNmes[idx]);
+        actorUpdate(&gNmes[idx].actor);
         if ((gNmes[idx].ai.flags & NME_FLAG_BALL_HITS) && (gNmes[idx].actor.flags & 0x4000000)) {
             if (gBallState.kind == 1) {
                 if (gBall.speed > 5.0f) {

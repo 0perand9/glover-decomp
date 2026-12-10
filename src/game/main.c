@@ -177,7 +177,6 @@ extern void func_801CF5B8(s32 *arg0);
 
 extern s32  *D_8028DA38;
 extern f32  func_801C4030(f32);
-extern void actorUpdate(Actor *actor);
 extern void bulletUpdateAll(void);
 extern TextEntry *gCheatText;
 extern f32 D_8028D8A4;
