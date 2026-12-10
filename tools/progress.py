@@ -5,7 +5,8 @@ Report decompilation progress.
 Classifies every byte of the ROM's code segment by its provenance:
   C        - built from src/*.c   (decompiled)
   asm      - built from asm/*.s   (disassembled, not yet decompiled)
-  raw      - built from assets/*.bin (not yet classified at all)
+  raw      - linked verbatim from a file extracted from the ROM: the IPL3
+             boot code (boot_dump/), which is not the game's
   assets   - the asset region, packed from assets_dump/rom_files (not code)
 
 Reads the linker .map when present; otherwise falls back to counting the
@@ -30,21 +31,26 @@ source. By linker-map object path, exactly these (ORIG_ASM_PREFIXES):
                           (src/rsp/*.s, armips; notes/MICROCODE.md).
   build/sn/exception.o    SN's exception handler and debugger entry
                           (src/sn/exception.s; notes/FUNCTION_REGIONS.md 6).
-  build/asm/libultra/     libultra's .s objects (sqrtf, bcopy, bzero,
-  build/asm/data/libultra/  exceptasm, interrupt, getsr, setsr, the cache
-                          and TLB leaves, parameters, ...) and the .data and
-                          .rodata of those objects (exceptasm, setintmask,
-                          libm_vals). Each is a .s in both SDK references,
-                          ultralib and libreultra (notes/FUNCTION_REGIONS.md 3).
-  build/asm/entry.s.o     the 64-byte crt0 at ROM 0x1000: zeroes .bss, sets
-                          the stack, jumps to the game. Assembly in the
-                          original as in every N64 build (owner, 2026-12-09).
+  build/src/**.s.o        assembly source under src/ (src/**/*.s, built by
+                          the Makefile's build/src/%.s.o rule):
+                            libultra's .s objects (src/libultra/: sqrtf,
+                            bcopy, bzero, exceptasm, interrupt, getsr, setsr,
+                            the cache and TLB leaves, parameters, libm_vals)
+                            with their .data and .rodata. Each is a .s in
+                            both SDK references, ultralib and libreultra
+                            (notes/FUNCTION_REGIONS.md 3).
+                            crt0 (src/entry.s), the 64 bytes at ROM 0x1000:
+                            zeroes .bss, sets the stack, jumps to the game.
+                            Assembly in the original as in every N64 build
+                            (owner, 2026-12-09).
+                            the cartridge header (src/header.s): not code,
+                            written by the SDK's ROM tool.
 
 linker, "linker output (fill and debris)": what the original linker put
 between objects and no object contains (notes/LINKER_FILL.md). Exactly:
 
   *fill* in .main         the zeros of the 16-byte alignment rule, which
-                          tools/link_fill.py writes as ". = ALIGN(16);" in
+                          linker_scripts/rom.ld writes as ". = ALIGN(16);" in
                           front of every input statement; the map lists each
                           gap as a *fill* line inside the .main output
                           section (its .bss is NOLOAD and not counted).
@@ -58,7 +64,7 @@ between objects and no object contains (notes/LINKER_FILL.md). Exactly:
 
 Not in either: the .objdata.* sections of build/sn/linker_debris.o (object
 variables whose .c files still declare them extern -- that is work), the
-ROM header (asm/header.s), data blobs that C will own, and GLOBAL_ASM
+data blobs that C will own, and GLOBAL_ASM
 pragmas.
 """
 import os
@@ -71,6 +77,8 @@ CODE_SEG_END = 0xF6680  # end of the main linked segment (start of assets)
 # The asset region, packed from the extracted files (Makefile, "the asset
 # region"). Counted on its own, never as code.
 ASSETS_OBJ = "build/assets.o"
+# The CIC-6102 boot code, extracted from the ROM (Makefile, "the boot code").
+IPL3_OBJ = "build/ipl3.o"
 ASSET_DUMP = os.environ.get("ASSET_DUMP", "assets_dump")
 
 
@@ -88,9 +96,7 @@ def extracted_files():
 ORIG_ASM_PREFIXES = (
     "build/rsp/",
     "build/sn/exception.o",
-    "build/asm/libultra/",
-    "build/asm/data/libultra/",
-    "build/asm/entry.s.o",
+    # and every build/src/**.s.o (from_map)
 )
 
 # Linker output (docstring: the rule).
@@ -188,16 +194,19 @@ def from_map(path):
         if key in seen:
             continue
         seen.add(key)
-        if "/src/" in obj or obj.endswith(".c.o"):
+        if obj.endswith(".s.o") and obj.startswith("build/src/"):
+            k = "asm"       # assembly source under src/: never C
+        elif "/src/" in obj or obj.endswith(".c.o"):
             k = "C"
         elif obj == ASSETS_OBJ:
             k = "assets"
-        elif "/assets/" in obj:
+        elif "/assets/" in obj or obj == IPL3_OBJ:
             k = "raw"
         else:
             k = "asm"
         buckets[k] += size
-        if k == "asm" and obj.startswith(ORIG_ASM_PREFIXES):
+        if k == "asm" and (obj.startswith(ORIG_ASM_PREFIXES) or
+                           (obj.startswith("build/src/") and obj.endswith(".s.o"))):
             buckets["orig"] += size
         if obj == LINKER_FILL_OBJ and sec.startswith(LINKER_OUTPUT_SECTIONS):
             buckets["linker"] += size
@@ -300,20 +309,21 @@ def main():
         print(f"\n  the remaining {buckets['asm']:,} B of asm, by kind (the first two are not"
               f"\n  work and are what the second figure leaves out):")
         print(f"    original assembly                {orig:>7,} B  RSP microcode, libultra's .s"
-              f"\n                                               objects, SN's exception code")
+              f"\n                                               objects, SN's exception code,"
+              f"\n                                               crt0, the cartridge header")
         print(f"    linker output (fill and debris)  {linker:>7,} B  {fill:,} B of 16-byte alignment zeros,"
               f"\n                                               {linker - fill:,} B of src/sn/linker_debris.s"
               f"\n                                               (debris and the unowned items)")
-        print(f"    everything else                  {other:>7,} B  still work: the ROM header, and"
-              f"\n                                               variables placed as .objdata pieces")
+        print(f"    everything else                  {other:>7,} B  still work: variables placed"
+              f"\n                                               as .objdata pieces")
     if buckets["assets"]:
         n = extracted_files()
         built = f"built from {n} extracted files" if n else "built from extracted files"
         print(f"\n  assets: {buckets['assets']:,} B, {built}\n"
               f"   ({ASSET_DUMP}/rom_files; not code, so not in the figures above)")
     if buckets["raw"]:
-        print(f"\n  (excluded: {buckets['raw']:,} B of raw blobs -- the boot code,\n"
-              f"   linked verbatim from assets/.\n"
+        print(f"\n  (excluded: {buckets['raw']:,} B of raw blobs -- the IPL3 boot code,\n"
+              f"   extracted from the ROM into boot_dump/ and linked verbatim.\n"
               f"   ROM total {total:,} B)")
     return 0
 
