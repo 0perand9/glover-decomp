@@ -31,7 +31,42 @@
  * instruction, so this is FILL and not a two-word PAD.
  */
 #include "common.h"
-#include "structs.h"
+#include "types.h"
+#include "PR/os_cont.h"
+#include "actor.h"
+#include "anim.h"
+#include "ball.h"
+#include "bullet.h"
+#include "cameo.h"
+#include "camera.h"
+#include "cheat.h"
+#include "collide.h"
+#include "draw.h"
+#include "game.h"
+#include "input.h"
+#include "jalloc.h"
+#include "levplat.h"
+#include "light.h"
+#include "lzss.h"
+#include "main.h"
+#include "maths.h"
+#include "menu.h"
+#include "messages.h"
+#include "nme.h"
+#include "nmeai.h"
+#include "nmetype.h"
+#include "objbank.h"
+#include "particle.h"
+#include "platform.h"
+#include "player.h"
+#include "records.h"
+#include "savegame.h"
+#include "screen.h"
+#include "sound.h"
+#include "texbank.h"
+#include "text.h"
+#include "water.h"
+#include "worldobj.h"
 
 /* THIS OBJECT'S .bss, vram 0x801FA6A0..0x801FA93C (notes/code_8012C5E0_DATA.md).
  * It stands ABOVE variables.h on purpose: the block is one list in the order
@@ -72,8 +107,7 @@ Actor D_801FA840;
 Spr *D_801FA928[2];
 Vec3f D_801FA930;
 
-#include "functions.h"
-#include "variables.h"
+#include "levelcode.h"
 
 /* The types below are this file's views of objects other files own; a member
  * is named when a function here touches it. */

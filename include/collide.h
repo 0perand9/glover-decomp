@@ -1,0 +1,52 @@
+#ifndef COLLIDE_H
+#define COLLIDE_H
+
+/*
+ * src/game/collide.c (physics):
+ * actorCollideWorld/actorCollideActors/actorCollidePoly, poly*; "COLLISION
+ * PROB FOUND"
+ */
+
+#include "types.h"
+#include "actor.h"
+#include "maths.h"
+
+/* +0xE0: the actor's collision planes, an array. The ROM names it too:
+ * platAddPathPoint (landload.c) allocates `numPolys * 0x78` bytes for it
+ * under the tag "Obj_Planes", so one element is 0x78 bytes. Declared by tag
+ * like the six above, and for the same reason.
+ *
+ * ONE RECORD, ONE TAG: it is also what ActShad.unk04 and Player.unk4E4 point
+ * at and what ActCol names in its first four words (the planes an actor
+ * touches). Until notes/reconcile/RENAMES.md four files completed a second
+ * tag, `struct Plane`, for those uses; playerUpdate (player.c)
+ * assigns ActShad.unk04 to one, compares it with the ActCol pointers
+ * (0x80172EB0) and passes it to playerCheckSlide, and nmetype.c and
+ * nme.c had the same ActCol member under the two tags. */
+struct ObjPlane;
+
+/* SurfType: one definition for 5 files (80133E60, 80155B90, 8015C350, 80165340, 801AE510). The text is src/game/actor.c's. */
+struct SurfType {
+    /* 0x00 */ f32 slip;
+    /* 0x04 */ f32 bounce;
+    /* 0x08 */ f32 minSpeedDiv;
+    /* 0x0C */ f32 slopeDiv;
+    /* 0x10 */ f32 grip;
+    /* 0x14 */ f32 breakSpeed;
+    /* 0x18 */ f32 unk18;
+};
+
+/* Defined in collide.c on a view of its own; what it is handed here is
+ * Glover's actor. (bullet.c) */
+void actorConfineToSphere(Actor *obj, Vec3f *arg1, f32 arg2);
+void actorPlaceSpheres(Actor *obj);
+
+extern f32 gGravity;
+extern u8 gCollideRecordOnly;
+extern Vec3f gSphereOffset[];
+extern Vec3f gSpherePos[];
+extern SurfType gSurfTypes[];
+
+extern ActorList gPlaneActorList;
+
+#endif /* COLLIDE_H */

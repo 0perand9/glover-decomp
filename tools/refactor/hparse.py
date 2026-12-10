@@ -65,6 +65,13 @@ def items(text):
                 break
             j += 1
         j += 1
+        # the rest of the line: a trailing comment, which may run on to
+        # further lines, belongs to this declaration
+        while True:
+            m = re.match(r"[ \t]*/\*", text[j:])
+            if not m:
+                break
+            j = text.index("*/", j) + 2
         m = re.match(r"[^\n]*\n", text[j:])
         if m:
             j += m.end()

@@ -1,0 +1,43 @@
+#ifndef TEXT_H
+#define TEXT_H
+
+/*
+ * src/game/text.c (frontend): text*: textPrint, textQueueAdd/Draw/Reap,
+ * textLoadFonts
+ */
+
+#include "types.h"
+
+/* A queued line of text (text.c): what textPrint queues and
+ * returns, a node of the circular list headed at gTextQueue (the first two
+ * members are the links), the text, a position, two scales, a colour, a
+ * state (textQueueDraw draws entries in state 1 once and promotes them to 2,
+ * and skips those in 2). Four files had it, identically, as Entry; the name
+ * is five other records' too. */
+struct TextEntry {
+    /* 0x00 */ struct TextEntry *next;
+    /* 0x04 */ struct TextEntry *prev;
+    /* 0x08 */ u8  text[0x40];
+    /* 0x48 */ s32 x;
+    /* 0x4C */ s32 y;
+    /* 0x50 */ f32 scaleX;
+    /* 0x54 */ f32 scaleY;
+    /* 0x58 */ u8  r;
+    /* 0x59 */ u8  g;
+    /* 0x5A */ u8  b;
+    /* 0x5B */ u8  a;
+    /* 0x5C */ s32 state;
+    /* 0x60 */ s32 font;
+}; /* 0x64 */
+
+void textSetFont(u8 arg0);
+void textLoadFonts(void);
+void textQueueInit(void);
+s16 textWidth(u8 *str, f32 scale, f32 arg2);
+void textQueueReap(void);
+void textQueueClear(void);
+void textQueueDraw(void);
+
+extern f32 gTextScale;
+
+#endif /* TEXT_H */

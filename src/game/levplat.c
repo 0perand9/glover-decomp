@@ -117,7 +117,27 @@
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 #include "common.h"
-#include "structs.h"
+#include "types.h"
+#include "actor.h"
+#include "anim.h"
+#include "ball.h"
+#include "bullet.h"
+#include "cameo.h"
+#include "camera.h"
+#include "draw.h"
+#include "game.h"
+#include "input.h"
+#include "jalloc.h"
+#include "landload.h"
+#include "main.h"
+#include "maths.h"
+#include "nmeai.h"
+#include "nmetype.h"
+#include "objbank.h"
+#include "particle.h"
+#include "platform.h"
+#include "player.h"
+#include "sound.h"
 
 /* THIS OBJECT'S .bss, vram 0x801F7D40..0x801F7D8C (notes/code_8011AB30_DATA.md),
  * defined above variables.h because two of it are static, which a header
@@ -138,8 +158,7 @@ s32 D_801F7D7C;
 s32 D_801F7D80;
 s32 D_801F7D84;
 s32 D_801F7D88;
-#include "functions.h"
-#include "variables.h"
+#include "levplat.h"
 
 /* One stop of a path, as far as this file reads it: the float at +4, which
  * atBonus sets to the platform's y (src/game/platform.c and

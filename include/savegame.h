@@ -1,0 +1,92 @@
+#ifndef SAVEGAME_H
+#define SAVEGAME_H
+
+/*
+ * src/game/savegame.c (core): saveLoad*, saveStore*, saveQueue*, eepRead*,
+ * eepWrite*. NOT "save.c": the ROM's "save.c" is libaudio's
+ * (src/libaudio/save.c, alSavePull's assert); a second save.c would be
+ * ambiguous in the map, objcheck and callgraph output
+ */
+
+#include "types.h"
+
+/* SaveSlot: one definition for 12 files (8010E0D0, 80110520, 80112830, 80118B70, 8011C7F0, 8012C5E0, 80132940, 80133E60, 80165340, 80182090, 8018B310, 801AE510). The text is src/game/game.c's. */
+struct SaveSlot {
+    /* 0x00 */ u8  unk00;
+    /* 0x01 */ u8  unk01;
+    /* 0x02 */ u8  unk02;
+    /* 0x03 */ u8  pad03[1];
+    /* 0x04 */ s32 unk04;
+    /* 0x08 */ s32 unk08;
+    /* 0x0C */ s32 unk0C;
+    /* 0x10 */ u8  unk10;
+    /* 0x11 */ u8  unk11;
+    /* 0x12 */ u8  unk12;
+    /* 0x13 */ u8  unk13;
+    /* 0x14 */ s32 unk14;
+    /* 0x18 */ s16 unk18;
+    /* 0x1A */ s16 unk1A;
+}; /* 0x1C */
+
+/* HiScore: one definition for 2 files (80114740, 8011C7F0). The text is src/game/records.c's. */
+struct HiScore {
+    /* 0x00 */ s32  score;
+    /* 0x04 */ char name[4];
+}; /* 0x08 */
+
+void saveQueuePop(void);
+void saveProbe(void);
+void saveQueueClear(void);
+void saveLoadScores(void);
+void saveStoreScores(void);
+void saveLoadTimes(void);
+void saveStoreTimes(void);
+void saveLoadSlots(void);
+void saveStoreSlots(void);
+void saveStoreSignature(void);
+void saveLoadChecksums(void);
+void saveStoreChecksums(void);
+void eepDelay(s16 arg0);
+void eepWriteScores(void);
+void eepReadScores(void);
+void eepWriteTimes(void);
+void eepReadTimes(void);
+void eepWriteSlots(void);
+void eepReadSlots(void);
+void eepCheckSignature(void);
+void eepWriteSignature(void);
+void eepWriteChecksums(void);
+void eepReadChecksums(void);
+void saveRecordSlot(u8 arg0);
+void saveRepair(void);
+
+/* The default high-score table, gHiScores's backup: six 8-byte records,
+ * game.c's HiScore. Typed for the same reason as gBestTimesDefault above:
+ * recordsUpdate copies the 0x30 bytes with a word-aligned loop
+ * (0x80116AC0..0x80116AEC) and no run-time alignment test. */
+extern HiScore gHiScoresDefault[];
+
+/* The 0x1C-byte save slot src/game/savegame.c recovered, with the members
+ * src/game/game.c added. (menu.c)
+ *
+ * A save slot, six of them at 0x801EAA44 (src/game/savegame.c recovered it;
+ * the two words are src/game/game.c's). (levelcode.c) */
+extern SaveSlot gSaveSlots[];
+
+/* s16 in src/game/savegame.c, which indexes the same array with it. (game.c) */
+extern s16 gSaveSlotIndex;
+
+/* Set by eepCheckSignature when the EEPROM's four-byte signature matches. (savegame.c) */
+extern u8 gSaveSigned;
+
+/* osClockRate: a u64, divided into cycles * 1000000 to get microseconds. (savegame.c) */
+extern u64 D_801F43D0;
+
+/* THE .bss OF src/game/savegame.c, WHOLE AND IN ORDER (the rule at the top
+ * of this file): three lines, gInitials to gSaveChecksums. */
+extern u8 gInitials[];
+
+extern u8 gSaveQueue[];
+extern s32 gSaveChecksums[];
+
+#endif /* SAVEGAME_H */

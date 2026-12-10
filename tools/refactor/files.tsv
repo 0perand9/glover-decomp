@@ -12,7 +12,7 @@ code_8012ACC0	src/game/cameo.c	flow	cameoStart/cameoUpdate/cameoRunInst, setPres
 code_8012C2B0	src/game/lzss.c	core	lzssDecode, lzssPutByte
 code_8012C5E0	src/game/levelcode.c	flow	levelCodeUpdate (a switch on the level), the bosses (carnivalBossUpdate, fearBossUpdate, ...)
 code_801326F0	src/game/audioinit.c	audio	func_801326F0 audio init and bank loading (mainproc calls it; CALL_TREE.md)
-code_80132940	src/game/savegame.c	core	saveLoad*/saveStore*/saveQueue*, eepRead*/eepWrite*. NOT "save.c": the ROM's "save.c" is libaudio's (src/libaudio/save.c, alSavePull's assert); a second save.c would be ambiguous in the map, objcheck and callgraph output
+code_80132940	src/game/savegame.c	core	saveLoad*, saveStore*, saveQueue*, eepRead*, eepWrite*. NOT "save.c": the ROM's "save.c" is libaudio's (src/libaudio/save.c, alSavePull's assert); a second save.c would be ambiguous in the map, objcheck and callgraph output
 code_80133900	src/game/anim.c	render	animReset/animPlay/animStep/animAtFrame; "Act_Anim"
 code_80133E60	src/game/input.c	player	padInit/padRead/padReadDemo, playerControls, the demo record/playback
 code_80139C40	src/game/crc.c	core	crcInit, crcBuffer, crcString
@@ -46,7 +46,7 @@ code_801A6820	src/game/shadow.c	render	shadowDraw/shadowsDraw/platShadowsCreate,
 code_801A8E30	src/game/bullet.c	enemies	bulletFire/bulletHit/bullet<Kind>Update ("Bullet")
 code_801AE510	src/game/ball.c	physics	the ball: ballInit/ballUpdate/ballHit; "newball2.bmp", "bowling.bmp", "beach.bmp"
 code_801B4010	src/game/water.c	render	waterAdd/waterUpdate/waterSplash ("Water"), underwaterUpdate
-code_801B6370	src/game/particle.c	render	pclInit ("SFL_Tex"), pclSpawn, pclUpdateAll, pclRing*/pclBurst
+code_801B6370	src/game/particle.c	render	pclInit ("SFL_Tex"), pclSpawn, pclUpdateAll, pclRing*, pclBurst
 code_801B7B40	src/game/worldobj.c	world	the smaller world objects: tips (tipsUpdate), vents, buzzers ("Buzzer"), blur trails ("Blur"), quake, blast, weather
 code_801BB710	src/game/cheat.c	flow	cheatEnterUpdate/cheatMatch/cheatCodeDraw ("LOCATE GARIBS")
 code_801BF800	src/audio/sequencer.c	audio	IDO-compiled music sequencer (43 event handlers, songs and effects)

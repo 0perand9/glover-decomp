@@ -20,7 +20,7 @@ names; this is the key. The evidence for each name is in the table.
 | src/code_8012C2B0.c | src/game/lzss.c | core | lzssDecode, lzssPutByte |
 | src/code_8012C5E0.c | src/game/levelcode.c | flow | levelCodeUpdate (a switch on the level), the bosses (carnivalBossUpdate, fearBossUpdate, ...) |
 | src/code_801326F0.c | src/game/audioinit.c | audio | func_801326F0 audio init and bank loading (mainproc calls it; CALL_TREE.md) |
-| src/code_80132940.c | src/game/savegame.c | core | saveLoad*/saveStore*/saveQueue*, eepRead*/eepWrite*. NOT "save.c": the ROM's "save.c" is libaudio's (src/libaudio/save.c, alSavePull's assert); a second save.c would be ambiguous in the map, objcheck and callgraph output |
+| src/code_80132940.c | src/game/savegame.c | core | saveLoad*, saveStore*, saveQueue*, eepRead*, eepWrite*. NOT "save.c": the ROM's "save.c" is libaudio's (src/libaudio/save.c, alSavePull's assert); a second save.c would be ambiguous in the map, objcheck and callgraph output |
 | src/code_80133900.c | src/game/anim.c | render | animReset/animPlay/animStep/animAtFrame; "Act_Anim" |
 | src/code_80133E60.c | src/game/input.c | player | padInit/padRead/padReadDemo, playerControls, the demo record/playback |
 | src/code_80139C40.c | src/game/crc.c | core | crcInit, crcBuffer, crcString |
@@ -54,7 +54,7 @@ names; this is the key. The evidence for each name is in the table.
 | src/code_801A8E30.c | src/game/bullet.c | enemies | bulletFire/bulletHit/bullet<Kind>Update ("Bullet") |
 | src/code_801AE510.c | src/game/ball.c | physics | the ball: ballInit/ballUpdate/ballHit; "newball2.bmp", "bowling.bmp", "beach.bmp" |
 | src/code_801B4010.c | src/game/water.c | render | waterAdd/waterUpdate/waterSplash ("Water"), underwaterUpdate |
-| src/code_801B6370.c | src/game/particle.c | render | pclInit ("SFL_Tex"), pclSpawn, pclUpdateAll, pclRing*/pclBurst |
+| src/code_801B6370.c | src/game/particle.c | render | pclInit ("SFL_Tex"), pclSpawn, pclUpdateAll, pclRing*, pclBurst |
 | src/code_801B7B40.c | src/game/worldobj.c | world | the smaller world objects: tips (tipsUpdate), vents, buzzers ("Buzzer"), blur trails ("Blur"), quake, blast, weather |
 | src/code_801BB710.c | src/game/cheat.c | flow | cheatEnterUpdate/cheatMatch/cheatCodeDraw ("LOCATE GARIBS") |
 | src/code_801BF800.c | src/audio/sequencer.c | audio | IDO-compiled music sequencer (43 event handlers, songs and effects) |
