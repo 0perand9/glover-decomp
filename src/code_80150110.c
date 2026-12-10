@@ -1,3 +1,9 @@
+/* The head of this object's .rodata run (run 25): the unreferenced
+ * "$Revision:" pair every source file in this ROM emits, as the two `#ident`
+ * lines it came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * everything in this file that emits rodata. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 #include "common.h"
 #include "structs.h"
 #include "functions.h"
@@ -5,17 +11,17 @@
 #include "PR/gbi.h"
 
 /* THIS OBJECT'S INITIALISED GLOBAL: its .data, the one word at 0x801ED670
- * (glover.yaml; notes/DATA_HIGH_EXTENTS.md). The counter func_8015092C
- * numbers the copies it names with (sprintf of D_801068B4);
+ * (glover.yaml; notes/DATA_HIGH_EXTENTS.md). The counter mdlRelocate
+ * numbers the copies it names with (sprintf of "OFTC%d");
  * src/code_8011C7F0.c resets it. include/variables.h declares it. */
-s32 D_801ED670 = 0;
+s32 gOftcCount = 0;
 
 /* THIS OBJECT'S UNINITIALISED GLOBAL (the part shown): the five object
  * banks, vram [0x8028F828, 0x8028F878) (notes/DATA_HIGH_EXTENTS.md). The
  * object's block starts on the 16-byte line at 0x8028F820; what fills the
  * eight bytes in front of the table nothing references, and they are not
  * defined. include/variables.h declares the table. */
-ObjBank D_8028F828[5];
+ObjBank gObjBanks[5];
 
 /* RUN 25'S OBJECT, WHOLE: vram [0x80150110, 0x80155B84), 15 functions.
  *
@@ -23,12 +29,12 @@ ObjBank D_8028F828[5];
  * 8 mod 16 and was one of the two UNALIGNED object starts
  * notes/TU_MAP.md condemns. Object starts in this ROM are 16-byte aligned
  * without exception -- 16 for 16 across every record-confirmed seam -- so
- * 0x8014FE88 could not have been one. func_8014FE88 has moved into
+ * 0x8014FE88 could not have been one. texAnimatePalettes has moved into
  * src/code_8014F400.c, which is run 24's object and carries the full
  * derivation; the summary is that the rcsid partition puts the 24/25 seam in
  * (0x8014FE4C, 0x80150A64], 0x80150110 is the only 16-aligned function start
- * in that window, and D_8028F780/D_8028F814 are referenced by
- * func_8014F400/F510/FE88 and by nothing at or above 0x80150110, so the
+ * in that window, and gPalAnimTex/gPalAnimTexCount are referenced by
+ * texBanksInit/F510/FE88 and by nothing at or above 0x80150110, so the
  * three of them are one object.
  *
  * THE UPPER SEAM is record-proved and unchanged: the 12 bytes
@@ -43,7 +49,7 @@ ObjBank D_8028F828[5];
  * as well.
  *
  * BY FILL CLASS THIS SEAM IS ONLY A BET, and check_boundaries.py says so: it
- * reports SLOT, because func_8014FE88 ends flush on the 16-byte line and the
+ * reports SLOT, because texAnimatePalettes ends flush on the 16-byte line and the
  * lone zero word at 0x8015010C is its jr $ra's delay slot, not padding. No
  * fill was emitted here at all. Expect that row to keep reading SLOT; the
  * partition, the alignment rule and the closure argument are what make the
@@ -88,33 +94,33 @@ extern u8 D_802846F8[];
 #define EMIT_80153588(vi, fld)                              \
     sp2C = sp28 + sp34->fld;                       \
     sp4C = sp50 + sp34->fld;                       \
-    D_80269F3C[vi].v.ob[0] = sp2C->x;              \
-    D_80269F3C[vi].v.ob[1] = sp2C->y;              \
-    D_80269F3C[vi].v.ob[2] = sp2C->z;              \
-    D_80269F3C[vi].v.flag = 0;                     \
-    D_80269F3C[vi].v.tc[0] = sp24->u;              \
-    D_80269F3C[vi].v.tc[1] = (sp24++)->v;          \
-    D_80269F3C[vi].v.cn[0] = sp4C->r;              \
-    D_80269F3C[vi].v.cn[1] = sp4C->g;              \
-    D_80269F3C[vi].v.cn[2] = sp4C->b;              \
-    D_80269F3C[vi].v.cn[3] = D_801EC879;
+    gVtxHead[vi].v.ob[0] = sp2C->x;              \
+    gVtxHead[vi].v.ob[1] = sp2C->y;              \
+    gVtxHead[vi].v.ob[2] = sp2C->z;              \
+    gVtxHead[vi].v.flag = 0;                     \
+    gVtxHead[vi].v.tc[0] = sp24->u;              \
+    gVtxHead[vi].v.tc[1] = (sp24++)->v;          \
+    gVtxHead[vi].v.cn[0] = sp4C->r;              \
+    gVtxHead[vi].v.cn[1] = sp4C->g;              \
+    gVtxHead[vi].v.cn[2] = sp4C->b;              \
+    gVtxHead[vi].v.cn[3] = D_801EC879;
 
 #define GVTXW0(n) ((((((n) * 3) << 10) | ((((n) * 3) << 4) - 1)) & 0xFFFF) | 0x04000000)
 #define TRI1(v0, v1, v2) (((((v0) * 2) & 0xFF) << 16) | ((((v1) * 2) & 0xFF) << 8) | (((v2) * 2) & 0xFF))
 #define EMIT(vi, fld)                              \
     sp2C = sp28 + sp34->fld;                       \
-    D_80269F3C[vi].v.ob[0] = sp2C->x;              \
-    D_80269F3C[vi].v.ob[1] = sp2C->y;              \
-    D_80269F3C[vi].v.ob[2] = sp2C->z;              \
-    D_80269F3C[vi].v.flag = 0;                     \
-    D_80269F3C[vi].v.tc[0] = sp24->u;              \
-    D_80269F3C[vi].v.tc[1] = (sp24++)->v;          \
-    D_80269F3C[vi].v.cn[0] = sp4C->r;              \
-    D_80269F3C[vi].v.cn[1] = sp4C->g;              \
-    D_80269F3C[vi].v.cn[2] = sp4C->b;              \
-    D_80269F3C[vi].v.cn[3] = D_801EC879;
+    gVtxHead[vi].v.ob[0] = sp2C->x;              \
+    gVtxHead[vi].v.ob[1] = sp2C->y;              \
+    gVtxHead[vi].v.ob[2] = sp2C->z;              \
+    gVtxHead[vi].v.flag = 0;                     \
+    gVtxHead[vi].v.tc[0] = sp24->u;              \
+    gVtxHead[vi].v.tc[1] = (sp24++)->v;          \
+    gVtxHead[vi].v.cn[0] = sp4C->r;              \
+    gVtxHead[vi].v.cn[1] = sp4C->g;              \
+    gVtxHead[vi].v.cn[2] = sp4C->b;              \
+    gVtxHead[vi].v.cn[3] = D_801EC879;
 
-extern Vtx *D_80269F3C;
+extern Vtx *gVtxHead;
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
@@ -161,15 +167,15 @@ extern f32 func_801C4030(f32 arg0);
 
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
-void func_80150168(u8 *arg0, s32 arg1, Obj *arg2);
-void func_8015092C(Obj *arg0, s32 arg1);
-f32 func_80151EC0(Unk80151EC0 *arg0);
-Unk80152220 *func_80152220(Unk80152220 *arg0, s32 arg1);
-void func_801528E0(MdlNode *arg0);
+void dlRelocate(u8 *arg0, s32 arg1, Obj *arg2);
+void mdlRelocate(Obj *arg0, s32 arg1);
+f32 meshRadius(Unk80151EC0 *arg0);
+Unk80152220 *mdlFindNode(Unk80152220 *arg0, s32 arg1);
+void meshDraw(MdlNode *arg0);
 void func_80153588(MdlNode *arg0);
-void func_80154300(Src *arg0);
+void texLoad(Texture *arg0);
 
-s32 func_80150110(s32 arg0, s32 arg1) {
+s32 objReloc(s32 arg0, s32 arg1) {
     s32 v;
 
     v = arg0 & 0xFFFFFF;
@@ -178,7 +184,12 @@ s32 func_80150110(s32 arg0, s32 arg1) {
 }
 
 
-void func_80150168(u8 *arg0, s32 arg1, Obj *arg2) {
+/* Relocates a model's display list in place: each G_VTX address, and each
+ * G_SETTIMG operand, a texture key, replaced by the texture's pixels (ahead
+ * of a G_SETTILE) or its palette (ahead of a G_RDPTILESYNC, the TLUT load).
+ * For the models "gball", "cball", "GShinL", "GShinR" and the first
+ * "gbl_bt" the operand's address is kept in a global as well. */
+void dlRelocate(u8 *arg0, s32 arg1, Obj *arg2) {
     u8 *p;
     s32 t;
     s32 *pp;
@@ -193,7 +204,7 @@ void func_80150168(u8 *arg0, s32 arg1, Obj *arg2) {
         case 0x04:
             pp = (s32 *) (p + 4);
             t = *pp;
-            t = func_80150110(t, arg1);
+            t = objReloc(t, arg1);
             *pp = t;
             p = p + 8;
             break;
@@ -201,7 +212,7 @@ void func_80150168(u8 *arg0, s32 arg1, Obj *arg2) {
             if (p[8] == 0xF5) {
                 pp = (s32 *) (p + 4);
                 t = *pp;
-                func_8014FCF8(&q, t, 1);
+                texFind(&q, t, 1);
                 if (q != 0) {
                     *pp = q->unk1C;
                 }
@@ -220,7 +231,7 @@ void func_80150168(u8 *arg0, s32 arg1, Obj *arg2) {
             } else if (p[8] == 0xE8) {
                 pp = (s32 *) (p + 4);
                 t = *pp;
-                func_8014FCF8(&q, t, 1);
+                texFind(&q, t, 1);
                 if (q != 0) {
                     *pp = q->unk20;
                 }
@@ -250,83 +261,83 @@ void func_80150168(u8 *arg0, s32 arg1, Obj *arg2) {
 
 
 
-void func_8015092C(Obj *arg0, s32 arg1) {
+void mdlRelocate(Obj *arg0, s32 arg1) {
     s32 sp;
     s32 i;
     u8 buf[16];
 
     sp = (s32) arg0->unk14;
     if (sp != 0) {
-        arg0->unk14 = (S1 *) func_80150110((s32) arg0->unk14, arg1);
-        arg0->unk14->unk04 = func_80150110(arg0->unk14->unk04, arg1);
+        arg0->unk14 = (S1 *) objReloc((s32) arg0->unk14, arg1);
+        arg0->unk14->unk04 = objReloc(arg0->unk14->unk04, arg1);
         if (arg0->unk14->unk00 != 0) {
-            arg0->unk14->unk08 = func_80150110(arg0->unk14->unk08, arg1);
+            arg0->unk14->unk08 = objReloc(arg0->unk14->unk08, arg1);
             if (arg0->unk14->unk0C != 0) {
-                arg0->unk14->unk0C = func_80150110(arg0->unk14->unk0C, arg1);
+                arg0->unk14->unk0C = objReloc(arg0->unk14->unk0C, arg1);
             }
             if (arg0->unk14->unk10 != 0) {
-                arg0->unk14->unk10 = func_80150110(arg0->unk14->unk10, arg1);
-                sprintf(buf, D_801068B4, D_801ED670++);
+                arg0->unk14->unk10 = objReloc(arg0->unk14->unk10, arg1);
+                sprintf(buf, "OFTC%d", gOftcCount++);
                 arg0->unk14->unk14 = jalloc(arg0->unk14->unk00 * 12, 1, buf);
                 memcpy((void *) arg0->unk14->unk14, (void *) arg0->unk14->unk10, arg0->unk14->unk00 * 12);
             }
             if (arg0->unk14->unk1C != 0) {
-                arg0->unk14->unk1C = func_80150110(arg0->unk14->unk1C, arg1);
+                arg0->unk14->unk1C = objReloc(arg0->unk14->unk1C, arg1);
             }
             if (arg0->unk14->unk20 != 0) {
-                arg0->unk14->unk20 = (s32 *) func_80150110((s32) arg0->unk14->unk20, arg1);
+                arg0->unk14->unk20 = (s32 *) objReloc((s32) arg0->unk14->unk20, arg1);
                 for (i = 0; i < arg0->unk14->unk00; i++) {
-                    func_8014FCF8(&arg0->unk14->unk20[i], arg0->unk14->unk20[i], 1);
+                    texFind(&arg0->unk14->unk20[i], arg0->unk14->unk20[i], 1);
                 }
             }
         }
         if (arg0->unk14->unk18 != 0) {
-            arg0->unk14->unk18 = func_80150110(arg0->unk14->unk18, arg1);
+            arg0->unk14->unk18 = objReloc(arg0->unk14->unk18, arg1);
         }
     }
     sp = (s32) arg0->unk2C;
     if (sp != 0) {
-        arg0->unk2C = (MdlSpr *) func_80150110((s32) arg0->unk2C, arg1);
+        arg0->unk2C = (MdlSpr *) objReloc((s32) arg0->unk2C, arg1);
         for (i = 0; i < arg0->unk28; i++) {
-            func_8014FCF8(&arg0->unk2C[i], arg0->unk2C[i].unk00, 1);
+            texFind(&arg0->unk2C[i], arg0->unk2C[i].unk00, 1);
         }
     }
     sp = arg0->unk18;
     if (sp != 0) {
-        arg0->unk18 = func_80150110(arg0->unk18, arg1);
+        arg0->unk18 = objReloc(arg0->unk18, arg1);
     }
     sp = arg0->unk1C;
     if (sp != 0) {
-        arg0->unk1C = func_80150110(arg0->unk1C, arg1);
+        arg0->unk1C = objReloc(arg0->unk1C, arg1);
     }
     sp = arg0->unk20;
     if (sp != 0) {
-        arg0->unk20 = func_80150110(arg0->unk20, arg1);
+        arg0->unk20 = objReloc(arg0->unk20, arg1);
     }
     sp = arg0->unk24;
     if (sp != 0) {
-        arg0->unk24 = func_80150110(arg0->unk24, arg1);
+        arg0->unk24 = objReloc(arg0->unk24, arg1);
     }
     sp = (s32) arg0->unk34;
     if (sp != 0) {
-        arg0->unk34 = (Obj *) func_80150110((s32) arg0->unk34, arg1);
+        arg0->unk34 = (Obj *) objReloc((s32) arg0->unk34, arg1);
     }
     sp = (s32) arg0->unk38;
     if (sp != 0) {
-        arg0->unk38 = (Obj *) func_80150110((s32) arg0->unk38, arg1);
+        arg0->unk38 = (Obj *) objReloc((s32) arg0->unk38, arg1);
     }
     if (arg0->unk18 != 0) {
-        func_80150168(arg0->unk18, arg1, arg0);
+        dlRelocate(arg0->unk18, arg1, arg0);
     }
     if (arg0->unk34 != 0) {
-        func_8015092C(arg0->unk34, arg1);
+        mdlRelocate(arg0->unk34, arg1);
     }
     if (arg0->unk38 != 0) {
-        func_8015092C(arg0->unk38, arg1);
+        mdlRelocate(arg0->unk38, arg1);
     }
 }
 
-void func_80150EA4(s32 arg0) {
+void objBankLoad(s32 arg0) {
     s32 sp10;
     u8 *sp14;
     u8 *sp18;
@@ -342,42 +353,42 @@ void func_80150EA4(s32 arg0) {
     case 71:
         sp14 = D_B03CB680;
         sp18 = D_B03CFB40;
-        sprintf(D_802846F8, D_801068BC);
+        sprintf(D_802846F8, "TWEEN");
         break;
     case 0:
         sp14 = D_B047D680;
         sp18 = D_B047DA80;
-        sprintf(D_802846F8, D_801068C4);
+        sprintf(D_802846F8, "SYSTEM");
         break;
     case 67:
         sp14 = D_B0402540;
         sp18 = D_B040A540;
-        sprintf(D_802846F8, D_801068CC);
+        sprintf(D_802846F8, "WAYROOM");
         break;
     case 66:
         sp14 = D_B046B180;
         sp18 = D_B047D680;
-        sprintf(D_802846F8, D_801068D4);
+        sprintf(D_802846F8, "OUTRO");
         break;
     case 68:
         sp14 = D_B047DA80;
         sp18 = D_B0485880;
-        sprintf(D_802846F8, D_801068DC);
+        sprintf(D_802846F8, "PRESENTATION");
         break;
     case 69:
         sp14 = D_B0485880;
         sp18 = D_B0492500;
-        sprintf(D_802846F8, D_801068EC);
+        sprintf(D_802846F8, "FLYTHRU");
         break;
     case 65:
         sp14 = D_B03E15C0;
         sp18 = D_B0402540;
-        sprintf(D_802846F8, D_801068F4);
+        sprintf(D_802846F8, "INTRO");
         break;
     case 64:
         sp14 = D_B037A100;
         sp18 = D_B037EF00;
-        sprintf(D_802846F8, D_801068FC);
+        sprintf(D_802846F8, "HUB_SHARED");
         break;
     case 2:
         sp14 = D_B037EF00;
@@ -638,7 +649,7 @@ void func_80150EA4(s32 arg0) {
         return;
     }
     for (;;) {
-        if (D_8028F828[++i].unk04 == 0) {
+        if (gObjBanks[++i].data == 0) {
             break;
         }
     }
@@ -647,29 +658,29 @@ void func_80150EA4(s32 arg0) {
 "));
         return;
     }
-    D_8028F828[i].unk04 = sp10;
-    D_8028F828[i].unk0C = (ObjBankEntry *) sp10;
+    gObjBanks[i].data = sp10;
+    gObjBanks[i].entries = (ObjBankEntry *) sp10;
     j = 0;
     for (;;) {
-        if (D_8028F828[i].unk0C[j].unk04 == 0) {
+        if (gObjBanks[i].entries[j].obj == 0) {
             break;
         }
-        sp24 = (s32) D_8028F828[i].unk0C[j].unk04;
-        D_8028F828[i].unk0C[j].unk04 = (ActSkel *) func_80150110(sp24, sp10);
-        sp28 = (Unk80150EA4Obj *) D_8028F828[i].unk0C[j].unk04;
-        sp28->unk0C = func_80150110(sp28->unk0C, sp10);
+        sp24 = (s32) gObjBanks[i].entries[j].obj;
+        gObjBanks[i].entries[j].obj = (ActSkel *) objReloc(sp24, sp10);
+        sp28 = (Unk80150EA4Obj *) gObjBanks[i].entries[j].obj;
+        sp28->unk0C = objReloc(sp28->unk0C, sp10);
         if (sp28->unk18 != 0) {
-            sp28->unk18 = func_80150110(sp28->unk18, sp10);
+            sp28->unk18 = objReloc(sp28->unk18, sp10);
             if (((Unk80150EA4Obj *) sp28->unk18)->unk48 != 0) {
-                ((Unk80150EA4Obj *) sp28->unk18)->unk48 = func_80150110(((Unk80150EA4Obj *) sp28->unk18)->unk48, sp10);
+                ((Unk80150EA4Obj *) sp28->unk18)->unk48 = objReloc(((Unk80150EA4Obj *) sp28->unk18)->unk48, sp10);
             }
         }
-        func_8015092C(sp28->unk0C, sp10);
+        mdlRelocate(sp28->unk0C, sp10);
         j++;
     }
-    D_8028F828[i].unk08 = j;
+    gObjBanks[i].count = j;
     if (arg0 == 0) {
-        func_80120A90();
+        fadeCreate();
     }
 }
 
@@ -678,15 +689,15 @@ void func_80150EA4(s32 arg0) {
 
 
 
-f32 func_80151EC0(Unk80151EC0 *arg0) {
+f32 meshRadius(Unk80151EC0 *arg0) {
     s32 i;
     f32 max;
     f32 len;
     Vec3f *v;
 
     max = 0.0f;
-    for (i = 0; i < arg0->unk02; i++) {
-        v = arg0->unk04 + i;
+    for (i = 0; i < arg0->nVerts; i++) {
+        v = arg0->verts + i;
         len = func_801C4030((v->x * v->x) + (v->y * v->y) + (v->z * v->z));
         if (len > max) {
             max = len;
@@ -697,17 +708,17 @@ f32 func_80151EC0(Unk80151EC0 *arg0) {
 
 
 
-void func_80151FD0(ActSkel **out, s32 key, u8 *name, s32 verbose) {
+void objFind(ActSkel **out, s32 key, u8 *name, s32 verbose) {
     s32 i;
     s32 j;
     s32 x;
 
     for (i = 0; i < 5; i++) {
-        if (D_8028F828[i].unk04 != 0) {
-            x = D_8028F828[i].unk00;
-            for (j = 0; j < D_8028F828[i].unk08; j++) {
-                if (D_8028F828[i].unk0C[j].unk00 == key) {
-                    *out = D_8028F828[i].unk0C[j].unk04;
+        if (gObjBanks[i].data != 0) {
+            x = gObjBanks[i].unk00;
+            for (j = 0; j < gObjBanks[i].count; j++) {
+                if (gObjBanks[i].entries[j].id == key) {
+                    *out = gObjBanks[i].entries[j].obj;
                     return;
                 }
             }
@@ -716,17 +727,17 @@ void func_80151FD0(ActSkel **out, s32 key, u8 *name, s32 verbose) {
     *out = NULL;
     if (name != 0) {
         if (verbose != 0) {
-            debugPrint(sprintf(gDebugBuf, D_80106D60, name));
-            sprintf(gGameState[0].unk14, D_80106D78, name);
+            debugPrint(sprintf(gDebugBuf, "Object '%s' not found\n", name));
+            sprintf(gGameState[0].errorText, "LEVEL UNPLAYABLE - %s MISSING", name);
         }
     } else {
-        debugPrint(sprintf(gDebugBuf, D_80106D98, key));
+        debugPrint(sprintf(gDebugBuf, "Whoops, object '%X' not found!\n", key));
         if (verbose != 0) {
-            sprintf(gGameState[0].unk14, D_80106DB8);
+            sprintf(gGameState[0].errorText, "LEVEL UNPLAYABLE - OBJECT MISSING");
         }
     }
     if (verbose != 0) {
-        stopDrawing(D_80106DDC);
+        stopDrawing("fondobj");
         gGameState[0].mode = 0xD;
     }
     return;
@@ -734,21 +745,21 @@ void func_80151FD0(ActSkel **out, s32 key, u8 *name, s32 verbose) {
 
 
 
-Unk80152220 *func_80152220(Unk80152220 *arg0, s32 arg1) {
+Unk80152220 *mdlFindNode(Unk80152220 *arg0, s32 arg1) {
     Unk80152220 *node = NULL;
 
     node = arg0;
     if (node->unk00 == arg1) {
         return node;
     }
-    if (arg0->unk34 != NULL) {
-        node = func_80152220(arg0->unk34, arg1);
+    if (arg0->child != NULL) {
+        node = mdlFindNode(arg0->child, arg1);
         if ((node != NULL) && (node->unk00 == arg1)) {
             return node;
         }
     }
-    if (arg0->unk38 != NULL) {
-        node = func_80152220(arg0->unk38, arg1);
+    if (arg0->next != NULL) {
+        node = mdlFindNode(arg0->next, arg1);
         if ((node != NULL) && (node->unk00 == arg1)) {
             return node;
         }
@@ -757,17 +768,17 @@ Unk80152220 *func_80152220(Unk80152220 *arg0, s32 arg1) {
 }
 
 
-void func_80152330(void **out, s32 arg1) {
+void objFindNode(void **out, s32 arg1) {
     s32 i;
     s32 j;
     void *x;
     void *r;
 
     for (i = 0; i < 5; i++) {
-        if (D_8028F828[i].unk04 != 0) {
-            for (j = 0; j < D_8028F828[i].unk08; j++) {
-                x = D_8028F828[i].unk0C[j].unk04->unk0C;
-                r = func_80152220(x, arg1);
+        if (gObjBanks[i].data != 0) {
+            for (j = 0; j < gObjBanks[i].count; j++) {
+                x = gObjBanks[i].entries[j].obj->root;
+                r = mdlFindNode(x, arg1);
                 if (r != 0) {
                     *out = r;
                     return;
@@ -776,11 +787,11 @@ void func_80152330(void **out, s32 arg1) {
         }
     }
     *out = NULL;
-    debugPrint(sprintf(gDebugBuf, D_80106D98, arg1));
+    debugPrint(sprintf(gDebugBuf, "Whoops, object '%X' not found!\n", arg1));
 }
 
 
-s32 func_80152498(s32 count) {
+s32 loadLandscape(s32 count) {
     u8 *p;
     s32 ret;
     s32 i;
@@ -794,9 +805,9 @@ s32 func_80152498(s32 count) {
         osRecvMesg(&gDmaMesgQ, 0, 1);
         p = p + size.v;
         if (p >= D_B04D5890) {
-            stopDrawing(D_80106DE4);
+            stopDrawing("loadlandscape");
             gGameState[0].mode = 0xD;
-            sprintf(gGameState[0].unk14, D_80106DF4);
+            sprintf(gGameState[0].errorText, "LEVEL UNPLAYABLE - NO LEV FILE");
             return 0;
         }
     }
@@ -804,14 +815,14 @@ s32 func_80152498(s32 count) {
     osWritebackDCache(&size, 4);
     func_801D1C50(gDmaIoMesg, 0, 0, p, &size, 4, &gDmaMesgQ);
     osRecvMesg(&gDmaMesgQ, 0, 1);
-    ret = jalloc(DMAGetSize(p, p + size.v), 1, D_80106E14);
+    ret = jalloc(DMAGetSize(p, p + size.v), 1, "LandData");
     DMAMemory(ret, p, p + size.v);
     return ret;
 }
 
 
 
-s32 func_801526C4(s32 count) {
+s32 loadRecord(s32 count) {
     u8 *p;
     s32 ret;
     s32 i;
@@ -825,9 +836,9 @@ s32 func_801526C4(s32 count) {
         osRecvMesg(&gDmaMesgQ, 0, 1);
         p = p + size.v;
         if (p >= D_B077DE20) {
-            stopDrawing(D_80106E20);
+            stopDrawing("loadrecord");
             gGameState[0].mode = 0xD;
-            sprintf(gGameState[0].unk14, D_80106E2C);
+            sprintf(gGameState[0].errorText, "LEVEL UNPLAYABLE - NO MOO FILE");
             return 0;
         }
     }
@@ -836,14 +847,14 @@ s32 func_801526C4(s32 count) {
     func_801D1C50(gDmaIoMesg, 0, 0, p, &size, 4, &gDmaMesgQ);
     osRecvMesg(&gDmaMesgQ, 0, 1);
     p = p + 4;
-    ret = jalloc(size.v, 1, D_80106E4C);
+    ret = jalloc(size.v, 1, "RecKey");
     DMAMemory(ret, p, p + size.v);
     return ret;
 }
 
 
 
-void func_801528E0(MdlNode *arg0) {
+void meshDraw(MdlNode *arg0) {
     s32 sp10;
     s32 sp14;
     s32 sp18;
@@ -864,8 +875,8 @@ void func_801528E0(MdlNode *arg0) {
     Gfx *sp54;
 
     sp18 = 0;
-    sp20 = arg0->unk14;
-    sp24 = sp20->unk10;
+    sp20 = arg0->mesh;
+    sp24 = sp20->uvs;
     sp28 = sp20->verts;
     sp30 = sp20->tris;
     sp3C = sp20->count / 10;
@@ -881,7 +892,7 @@ void func_801528E0(MdlNode *arg0) {
         if (sp10 >= sp3C) {
             break;
         }
-        sp38 = D_80269F3C;
+        sp38 = gVtxHead;
         sp14 = 0;
         for (;;) {
             if (sp14 >= 10) {
@@ -893,7 +904,7 @@ void func_801528E0(MdlNode *arg0) {
             EMIT(1, v[1])
             EMIT(2, v[2])
             sp18++;
-            D_80269F3C = D_80269F3C + 3;
+            gVtxHead = gVtxHead + 3;
             sp14++;
         }
         sp54 = gDisplayListHead++;
@@ -904,12 +915,12 @@ void func_801528E0(MdlNode *arg0) {
             if (sp1C >= 10) {
                 break;
             }
-            if (sp48 != *(arg0->unk14->unk20 + (sp1C + sp18) - 10)) {
-                sp48 = *(arg0->unk14->unk20 + (sp1C + sp18) - 10);
+            if (sp48 != *(arg0->mesh->textures + (sp1C + sp18) - 10)) {
+                sp48 = *(arg0->mesh->textures + (sp1C + sp18) - 10);
                 sp54 = gDisplayListHead++;
                 sp54->w0 = 0xE7000000;
                 sp54->w1 = 0;
-                func_80154300(sp48);
+                texLoad(sp48);
             }
             sp54 = gDisplayListHead++;
             sp54->w0 = 0xBF000000;
@@ -919,7 +930,7 @@ void func_801528E0(MdlNode *arg0) {
         sp10++;
     }
 
-    sp38 = D_80269F3C;
+    sp38 = gVtxHead;
     sp14 = 0;
     for (;;) {
         if (sp14 >= sp40) {
@@ -931,7 +942,7 @@ void func_801528E0(MdlNode *arg0) {
         EMIT(1, v[1])
         EMIT(2, v[2])
         sp18++;
-        D_80269F3C = D_80269F3C + 3;
+        gVtxHead = gVtxHead + 3;
         sp14++;
     }
 
@@ -946,12 +957,12 @@ void func_801528E0(MdlNode *arg0) {
             if (sp10 >= sp40) {
                 break;
             }
-            if (sp48 != arg0->unk14->unk20[sp18]) {
-                sp48 = arg0->unk14->unk20[sp18];
+            if (sp48 != arg0->mesh->textures[sp18]) {
+                sp48 = arg0->mesh->textures[sp18];
                 sp54 = gDisplayListHead++;
                 sp54->w0 = 0xE7000000;
                 sp54->w1 = 0;
-                func_80154300(sp48);
+                texLoad(sp48);
             }
             sp54 = gDisplayListHead++;
             sp54->w0 = 0xBF000000;
@@ -966,6 +977,9 @@ void func_801528E0(MdlNode *arg0) {
 
 
 
+/* meshDraw with the mesh's second colour set (+0x18) and a pipe sync after
+ * each vertex load and at the end; mdlDrawNode uses it for nodes with flag 1.
+ * What the second set is (colours or normals) the code does not show. */
 void func_80153588(MdlNode *arg0) {
     s32 sp10;
     s32 sp14;
@@ -987,14 +1001,14 @@ void func_80153588(MdlNode *arg0) {
     Gfx *sp54;
 
     sp18 = 0;
-    sp20 = arg0->unk14;
-    sp24 = sp20->unk10;
+    sp20 = arg0->mesh;
+    sp24 = sp20->uvs;
     sp28 = sp20->verts;
     sp30 = sp20->tris;
     sp3C = sp20->count / 10;
     sp40 = sp20->count % 10;
     sp48 = 0;
-    sp50 = sp20->unk18;
+    sp50 = sp20->colours2;
     sp54 = gDisplayListHead++;
     sp54->w0 = 0xE7000000;
     sp54->w1 = 0;
@@ -1004,7 +1018,7 @@ void func_80153588(MdlNode *arg0) {
         if (sp10 >= sp3C) {
             break;
         }
-        sp38 = D_80269F3C;
+        sp38 = gVtxHead;
         sp14 = 0;
         for (;;) {
             if (sp14 >= 10) {
@@ -1015,7 +1029,7 @@ void func_80153588(MdlNode *arg0) {
             EMIT_80153588(1, v[1])
             EMIT_80153588(2, v[2])
             sp18++;
-            D_80269F3C = D_80269F3C + 3;
+            gVtxHead = gVtxHead + 3;
             sp14++;
         }
         sp54 = gDisplayListHead++;
@@ -1029,12 +1043,12 @@ void func_80153588(MdlNode *arg0) {
             if (sp1C >= 10) {
                 break;
             }
-            if (sp48 != *(arg0->unk14->unk20 + (sp1C + sp18) - 10)) {
-                sp48 = *(arg0->unk14->unk20 + (sp1C + sp18) - 10);
+            if (sp48 != *(arg0->mesh->textures + (sp1C + sp18) - 10)) {
+                sp48 = *(arg0->mesh->textures + (sp1C + sp18) - 10);
                 sp54 = gDisplayListHead++;
                 sp54->w0 = 0xE7000000;
                 sp54->w1 = 0;
-                func_80154300(sp48);
+                texLoad(sp48);
             }
             sp54 = gDisplayListHead++;
             sp54->w0 = 0xBF000000;
@@ -1044,7 +1058,7 @@ void func_80153588(MdlNode *arg0) {
         sp10++;
     }
 
-    sp38 = D_80269F3C;
+    sp38 = gVtxHead;
     sp14 = 0;
     for (;;) {
         if (sp14 >= sp40) {
@@ -1055,7 +1069,7 @@ void func_80153588(MdlNode *arg0) {
         EMIT_80153588(1, v[1])
         EMIT_80153588(2, v[2])
         sp18++;
-        D_80269F3C = D_80269F3C + 3;
+        gVtxHead = gVtxHead + 3;
         sp14++;
     }
 
@@ -1070,12 +1084,12 @@ void func_80153588(MdlNode *arg0) {
             if (sp10 >= sp40) {
                 break;
             }
-            if (sp48 != arg0->unk14->unk20[sp18]) {
-                sp48 = arg0->unk14->unk20[sp18];
+            if (sp48 != arg0->mesh->textures[sp18]) {
+                sp48 = arg0->mesh->textures[sp18];
                 sp54 = gDisplayListHead++;
                 sp54->w0 = 0xE7000000;
                 sp54->w1 = 0;
-                func_80154300(sp48);
+                texLoad(sp48);
             }
             sp54 = gDisplayListHead++;
             sp54->w0 = 0xBF000000;
@@ -1093,13 +1107,16 @@ void func_80153588(MdlNode *arg0) {
 
 
 
-void func_80154300(Src *arg0) {
+/* gDPLoadTextureBlock by the texture's pixel size, a 16-bit block load or an
+ * 8- or 4-bit one behind a gDPLoadTLUT of its palette; the tile mirrors in s
+ * and t while D_801EC7EC is set. */
+void texLoad(Texture *arg0) {
     Gfx *gfx;
 
     if (arg0 == 0) {
         return;
     }
-    switch (arg0->unk1A) {
+    switch (arg0->siz) {
 
     case 2:
         gfx = gDisplayListHead++;
@@ -1107,48 +1124,48 @@ void func_80154300(Src *arg0) {
         gfx->w1 = 0;
         if (D_801EC7EC != 0) {
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xFD100000;
-            gfx->w1 = arg0->unk1C;
+            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xFD100000;
+            gfx->w1 = arg0->pixels;
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xF5100000;
-            gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (1 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
+            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xF5100000;
+            gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (1 << 8) | ((arg0->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE6000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF3000000;
-            gfx->w1 = 0x07000000 | ((MIN(arg0->unk0C * arg0->unk0E - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->unk0C * 2 / 8) - 1) / MAX(1, arg0->unk0C * 2 / 8)) & 0xFFF);
+            gfx->w1 = 0x07000000 | ((MIN(arg0->width * arg0->height - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->width * 2 / 8) - 1) / MAX(1, arg0->width * 2 / 8)) & 0xFFF);
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE7000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF5000000 | ((arg0->unk18 & 7) << 21) | 0x00100000 | (((arg0->unk0C * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
-            gfx->w1 = 0 | 0 | (1 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (1 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
+            gfx->w0 = 0xF5000000 | ((arg0->fmt & 7) << 21) | 0x00100000 | (((arg0->width * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w1 = 0 | 0 | (1 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (1 << 8) | ((arg0->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF2000000;
-            gfx->w1 = 0 | (((arg0->unk0C - 1) << 2) & 0xFFF) << 12 | (((arg0->unk0E - 1) << 2) & 0xFFF);
+            gfx->w1 = 0 | (((arg0->width - 1) << 2) & 0xFFF) << 12 | (((arg0->height - 1) << 2) & 0xFFF);
         } else {
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xFD100000;
-            gfx->w1 = arg0->unk1C;
+            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xFD100000;
+            gfx->w1 = arg0->pixels;
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xF5100000;
-            gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (0 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
+            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xF5100000;
+            gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (0 << 8) | ((arg0->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE6000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF3000000;
-            gfx->w1 = 0x07000000 | ((MIN(arg0->unk0C * arg0->unk0E - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->unk0C * 2 / 8) - 1) / MAX(1, arg0->unk0C * 2 / 8)) & 0xFFF);
+            gfx->w1 = 0x07000000 | ((MIN(arg0->width * arg0->height - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->width * 2 / 8) - 1) / MAX(1, arg0->width * 2 / 8)) & 0xFFF);
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE7000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF5000000 | ((arg0->unk18 & 7) << 21) | 0x00100000 | (((arg0->unk0C * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
-            gfx->w1 = 0 | 0 | (0 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (0 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
+            gfx->w0 = 0xF5000000 | ((arg0->fmt & 7) << 21) | 0x00100000 | (((arg0->width * 2 + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w1 = 0 | 0 | (0 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (0 << 8) | ((arg0->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF2000000;
-            gfx->w1 = 0 | (((arg0->unk0C - 1) << 2) & 0xFFF) << 12 | (((arg0->unk0E - 1) << 2) & 0xFFF);
+            gfx->w1 = 0 | (((arg0->width - 1) << 2) & 0xFFF) << 12 | (((arg0->height - 1) << 2) & 0xFFF);
         }
         break;
     case 1:
@@ -1157,7 +1174,7 @@ void func_80154300(Src *arg0) {
         gfx->w1 = 0x8000;
         gfx = gDisplayListHead++;
         gfx->w0 = 0xFD100000;
-        gfx->w1 = arg0->unk20;
+        gfx->w1 = arg0->palette;
         gfx = gDisplayListHead++;
         gfx->w0 = 0xE8000000;
         gfx->w1 = 0;
@@ -1175,48 +1192,48 @@ void func_80154300(Src *arg0) {
         gfx->w1 = 0;
         if (D_801EC7EC != 0) {
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xFD100000;
-            gfx->w1 = arg0->unk1C;
+            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xFD100000;
+            gfx->w1 = arg0->pixels;
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xF5100000;
-            gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (1 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
+            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xF5100000;
+            gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (1 << 8) | ((arg0->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE6000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF3000000;
-            gfx->w1 = 0x07000000 | ((MIN(((arg0->unk0C * arg0->unk0E + 1) >> 1) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->unk0C / 8) - 1) / MAX(1, arg0->unk0C / 8)) & 0xFFF);
+            gfx->w1 = 0x07000000 | ((MIN(((arg0->width * arg0->height + 1) >> 1) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->width / 8) - 1) / MAX(1, arg0->width / 8)) & 0xFFF);
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE7000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF5000000 | ((arg0->unk18 & 7) << 21) | 0x00080000 | (((arg0->unk0C + 7) >> 3) & 0x1FF) << 9 | 0;
-            gfx->w1 = 0 | 0 | (1 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (1 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
+            gfx->w0 = 0xF5000000 | ((arg0->fmt & 7) << 21) | 0x00080000 | (((arg0->width + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w1 = 0 | 0 | (1 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (1 << 8) | ((arg0->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF2000000;
-            gfx->w1 = 0 | (((arg0->unk0C - 1) << 2) & 0xFFF) << 12 | (((arg0->unk0E - 1) << 2) & 0xFFF);
+            gfx->w1 = 0 | (((arg0->width - 1) << 2) & 0xFFF) << 12 | (((arg0->height - 1) << 2) & 0xFFF);
         } else {
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xFD100000;
-            gfx->w1 = arg0->unk1C;
+            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xFD100000;
+            gfx->w1 = arg0->pixels;
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xF5100000;
-            gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (0 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
+            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xF5100000;
+            gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (0 << 8) | ((arg0->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE6000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF3000000;
-            gfx->w1 = 0x07000000 | ((MIN(((arg0->unk0C * arg0->unk0E + 1) >> 1) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->unk0C / 8) - 1) / MAX(1, arg0->unk0C / 8)) & 0xFFF);
+            gfx->w1 = 0x07000000 | ((MIN(((arg0->width * arg0->height + 1) >> 1) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->width / 8) - 1) / MAX(1, arg0->width / 8)) & 0xFFF);
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE7000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF5000000 | ((arg0->unk18 & 7) << 21) | 0x00080000 | (((arg0->unk0C + 7) >> 3) & 0x1FF) << 9 | 0;
-            gfx->w1 = 0 | 0 | (0 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (0 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
+            gfx->w0 = 0xF5000000 | ((arg0->fmt & 7) << 21) | 0x00080000 | (((arg0->width + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w1 = 0 | 0 | (0 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (0 << 8) | ((arg0->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF2000000;
-            gfx->w1 = 0 | (((arg0->unk0C - 1) << 2) & 0xFFF) << 12 | (((arg0->unk0E - 1) << 2) & 0xFFF);
+            gfx->w1 = 0 | (((arg0->width - 1) << 2) & 0xFFF) << 12 | (((arg0->height - 1) << 2) & 0xFFF);
         }
         break;
     case 0:
@@ -1225,7 +1242,7 @@ void func_80154300(Src *arg0) {
         gfx->w1 = 0x8000;
         gfx = gDisplayListHead++;
         gfx->w0 = 0xFD100000;
-        gfx->w1 = arg0->unk20;
+        gfx->w1 = arg0->palette;
         gfx = gDisplayListHead++;
         gfx->w0 = 0xE8000000;
         gfx->w1 = 0;
@@ -1243,48 +1260,48 @@ void func_80154300(Src *arg0) {
         gfx->w1 = 0;
         if (D_801EC7EC != 0) {
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xFD100000;
-            gfx->w1 = arg0->unk1C;
+            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xFD100000;
+            gfx->w1 = arg0->pixels;
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xF5100000;
-            gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (1 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
+            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xF5100000;
+            gfx->w1 = 0x07000000 | 0 | (1 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (1 << 8) | ((arg0->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE6000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF3000000;
-            gfx->w1 = 0x07000000 | ((MIN(((arg0->unk0C * arg0->unk0E + 3) >> 2) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->unk0C / 16) - 1) / MAX(1, arg0->unk0C / 16)) & 0xFFF);
+            gfx->w1 = 0x07000000 | ((MIN(((arg0->width * arg0->height + 3) >> 2) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->width / 16) - 1) / MAX(1, arg0->width / 16)) & 0xFFF);
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE7000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF5000000 | ((arg0->unk18 & 7) << 21) | 0x00000000 | (((arg0->unk0C / 2 + 7) >> 3) & 0x1FF) << 9 | 0;
-            gfx->w1 = 0 | 0 | (1 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (1 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
+            gfx->w0 = 0xF5000000 | ((arg0->fmt & 7) << 21) | 0x00000000 | (((arg0->width / 2 + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w1 = 0 | 0 | (1 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (1 << 8) | ((arg0->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF2000000;
-            gfx->w1 = 0 | (((arg0->unk0C - 1) << 2) & 0xFFF) << 12 | (((arg0->unk0E - 1) << 2) & 0xFFF);
+            gfx->w1 = 0 | (((arg0->width - 1) << 2) & 0xFFF) << 12 | (((arg0->height - 1) << 2) & 0xFFF);
         } else {
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xFD100000;
-            gfx->w1 = arg0->unk1C;
+            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xFD100000;
+            gfx->w1 = arg0->pixels;
             gfx = gDisplayListHead++;
-            gfx->w0 = ((arg0->unk18 & 7) << 21) | 0xF5100000;
-            gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (0 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
+            gfx->w0 = ((arg0->fmt & 7) << 21) | 0xF5100000;
+            gfx->w1 = 0x07000000 | 0 | (0 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (0 << 8) | ((arg0->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE6000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF3000000;
-            gfx->w1 = 0x07000000 | ((MIN(((arg0->unk0C * arg0->unk0E + 3) >> 2) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->unk0C / 16) - 1) / MAX(1, arg0->unk0C / 16)) & 0xFFF);
+            gfx->w1 = 0x07000000 | ((MIN(((arg0->width * arg0->height + 3) >> 2) - 1, 0x7FF)) & 0xFFF) << 12 | (((0x800 + MAX(1, arg0->width / 16) - 1) / MAX(1, arg0->width / 16)) & 0xFFF);
             gfx = gDisplayListHead++;
             gfx->w0 = 0xE7000000;
             gfx->w1 = 0;
             gfx = gDisplayListHead++;
-            gfx->w0 = 0xF5000000 | ((arg0->unk18 & 7) << 21) | 0x00000000 | (((arg0->unk0C / 2 + 7) >> 3) & 0x1FF) << 9 | 0;
-            gfx->w1 = 0 | 0 | (0 << 18) | ((arg0->unk12 & 0xF) << 14) | 0 | (0 << 8) | ((arg0->unk10 & 0xF) << 4) | 0;
+            gfx->w0 = 0xF5000000 | ((arg0->fmt & 7) << 21) | 0x00000000 | (((arg0->width / 2 + 7) >> 3) & 0x1FF) << 9 | 0;
+            gfx->w1 = 0 | 0 | (0 << 18) | ((arg0->maskt & 0xF) << 14) | 0 | (0 << 8) | ((arg0->masks & 0xF) << 4) | 0;
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF2000000;
-            gfx->w1 = 0 | (((arg0->unk0C - 1) << 2) & 0xFFF) << 12 | (((arg0->unk0E - 1) << 2) & 0xFFF);
+            gfx->w1 = 0 | (((arg0->width - 1) << 2) & 0xFFF) << 12 | (((arg0->height - 1) << 2) & 0xFFF);
         }
         break;
     }
@@ -1293,7 +1310,7 @@ void func_80154300(Src *arg0) {
 
 void stopDrawing(s32 arg0) {
     if (gDrawRequest == 1) {
-        debugPrint(sprintf(gDebugBuf, D_80106E54, arg0));
+        debugPrint(sprintf(gDebugBuf, "Stop Drawing Requested from '%s'\n", arg0));
     }
     gDrawRequest = 0;
     for (;;) {
@@ -1307,7 +1324,7 @@ void stopDrawing(s32 arg0) {
 
 void startDrawing(s32 arg0) {
     if (gDrawRequest == 0) {
-        debugPrint(sprintf(gDebugBuf, D_80106E78, arg0));
+        debugPrint(sprintf(gDebugBuf, "Start Drawing Requested from '%s'\n", arg0));
     }
     gDrawRequest = 1;
     for (;;) {

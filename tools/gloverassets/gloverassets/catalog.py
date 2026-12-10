@@ -180,13 +180,6 @@ SONGS = [
 RECKEYS = (0x77BBE0, 0x77DE20)      # 44 size-prefixed input recordings
 # 0x77DE20..0x800000 is zero fill to the end of the cartridge.
 
-# Second names the decomp gives two of these addresses
-# (linker_scripts/hardcoded_syms.txt).
-ALIASES = {
-    '_B04D58A0SegmentRomEnd': 0x4DA9A0,
-    '_B04E3EE0SegmentRomStart': 0x4E3EE0,
-}
-
 # Alignment the original layout keeps, used when packing edited files (an
 # unedited file always lands on its original offset).
 ALIGN = {

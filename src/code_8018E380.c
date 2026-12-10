@@ -8,7 +8,7 @@
  * RODATA.  This object owns rcsid run 39, ROM 0xA7D0..0xA810
  * (vram 0x801097D0..0x80109810).  notes/TU_MAP.md's stamp oracle says a
  * file's literals begin at its "$Revision:" pair + 0x24, and
- * 0x801097F4 is referenced by func_8018E380 -- the first
+ * 0x801097F4 is referenced by spikesUpdate -- the first
  * rodata-referencing function of this text range.  Reference closure over the
  * fourteen runs is exact in BOTH directions: across all 437 labels in main1f
  * not one function references two runs, and the runs' function ranges are
@@ -44,10 +44,10 @@
 /* THIS OBJECT'S UNINITIALISED GLOBAL: its .bss, the spike list at
  * [0x80299488, 0x80299498) (notes/DATA_HIGH_EXTENTS.md; include/variables.h
  * declares it). */
-SpikeList D_80299488;
+SpikeList gSpikeList;
 
 
-void func_801B0DDC(void);
+void ballDestroy(void);
 f32 sqrtf(f32 x);
 
 /* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 39, ROM 0xA7D0..0xA810,
@@ -70,56 +70,56 @@ f32 sqrtf(f32 x);
 #ident "$Revision: 1.49 $"
 
 /* THIS OBJECT'S INITIALISED GLOBAL: its .data, the one word at 0x801EFDC0
- * (glover.yaml; notes/DATA_HIGH_EXTENTS.md). The reach func_8018E380 adds to
+ * (glover.yaml; notes/DATA_HIGH_EXTENTS.md). The reach spikesUpdate adds to
  * the player's radius; src/code_8011C7F0.c reads it too. include/variables.h
  * declares it. */
-s32 D_801EFDC0 = 20;
+s32 gSpikeReach = 20;
 
-void func_8018E380(void) {
+void spikesUpdate(void) {
     Spike *n;
     Actor *a;
     Vec3f pos;
 
-    for (n = D_80299488.sentinel.prev; n != &D_80299488.sentinel; n = n->prev) {
-        pos = n->unk08->act.unk34;
-        for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
-            if (a == &D_802902D8) {
-                if (VEC_LEN_XZ(&D_802902D8.unk58) > 1.6
-                    || D_802902D8.unkD8->unk188 == 0) {
-                    if (vec3Dist(&a->unk34, &pos) < D_802902D8.unkD8->unk058[0].unk18 + 1.0 + D_801EFDC0) {
-                        func_801743A8(0, 1);
+    for (n = gSpikeList.sentinel.prev; n != &gSpikeList.sentinel; n = n->prev) {
+        pos = n->plat->act.pos;
+        for (a = gActors.sentinel.next; a != &gActors.sentinel; a = a->next) {
+            if (a == &gPlayerActor) {
+                if (VEC_LEN_XZ(&gPlayerActor.vel) > 1.6
+                    || gPlayerActor.col->unk188 == 0) {
+                    if (vec3Dist(&a->pos, &pos) < gPlayerActor.col->spheres[0].unk18 + 1.0 + gSpikeReach) {
+                        playerDamage(0, 1);
                     }
                 }
-            } else if (a == &D_8029F978) {
-                if (D_8029F468.unk1E != 2) {
-                    if (vec3Dist(&a->unk34, &pos) < D_8029F978.unk30 + 1.0 + D_801EFDC0) {
-                        func_801B0DDC();
+            } else if (a == &gBall) {
+                if (gBallState.state != 2) {
+                    if (vec3Dist(&a->pos, &pos) < gBall.radius + 1.0 + gSpikeReach) {
+                        ballDestroy();
                     }
                 }
-            } else if (a->unk20 == 0x1C) {
-                if (vec3Dist(&a->unk34, &pos) < a->unkD8->unk058[0].unk18 + 4.0 + D_801EFDC0) {
-                    func_80195D50(&D_802996E8[a->unkD4->unk02]);
+            } else if (a->kind == 0x1C) {
+                if (vec3Dist(&a->pos, &pos) < a->col->spheres[0].unk18 + 4.0 + gSpikeReach) {
+                    nmeKill(&gNmes[a->stats->enemyIndex]);
                 }
             }
         }
     }
 }
 
-void func_8018E5F0(void) {
-    D_80299488.count = 0;
-    D_80299488.sentinel.next = &D_80299488.sentinel;
-    D_80299488.sentinel.prev = &D_80299488.sentinel;
+void spikeListInit(void) {
+    gSpikeList.count = 0;
+    gSpikeList.sentinel.next = &gSpikeList.sentinel;
+    gSpikeList.sentinel.prev = &gSpikeList.sentinel;
 }
 
 /* Appends at the tail. sentinel.prev is the tail and sentinel.next the head,
  * so (Spike *)&sentinel is itself a usable node and the list is never
  * null-checked. */
-void func_8018E610(Spike *n) {
+void spikeAdd(Spike *n) {
     if (n->prev == NULL) {
-        D_80299488.count++;
-        n->next = &D_80299488.sentinel;
-        n->prev = D_80299488.sentinel.prev;
-        D_80299488.sentinel.prev->next = n;
-        D_80299488.sentinel.prev = n;
+        gSpikeList.count++;
+        n->next = &gSpikeList.sentinel;
+        n->prev = gSpikeList.sentinel.prev;
+        gSpikeList.sentinel.prev->next = n;
+        gSpikeList.sentinel.prev = n;
     }
 }

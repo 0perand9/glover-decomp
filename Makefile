@@ -1,20 +1,32 @@
 # Glover (USA) matching decompilation
 #
 # Primary targets:
-#   make split     - disassemble baserom.z64 into asm/ + assets/ (run once, or after
-#                    editing glover.yaml)
-#   make           - build build/glover.z64
+#   make           - build build/glover.z64 from the tracked source, the layout
+#                    linker_scripts/rom.ld, and two things extracted once from
+#                    baserom.z64 (on the first make): the asset files
+#                    (assets_dump/) and the IPL3 boot code (boot_dump/)
+#   make split     - disassemble baserom.z64 into asm/ (a development aid for
+#                    reading and matching code; the build does not use it)
 #   make verify    - build, then prove the result is byte-identical to baserom.z64
 #   make progress  - report how much of the ROM is decompiled to C
 #   make clean     - remove build output
-#   make distclean - also remove split output
+#   make distclean - also remove split output (never assets_dump/ or boot_dump/:
+#                    they are what the ROM is built from, and may hold edits)
 
 BASENAME  := glover
 BASEROM   := baserom.z64
 TARGET    := build/$(BASENAME).z64
 ELF       := build/$(BASENAME).elf
 MAP       := build/$(BASENAME).map
-LDSCRIPT  := linker_scripts/$(BASENAME).ld
+# The layout of the whole cartridge, hand-maintained: every segment and every
+# object's sections in ROM order, with the original linker's gap rule written
+# out (notes/LINKER_FILL.md). It is also the list of what is linked: ld opens
+# each file it names, and O_FILES below is read from it.
+LDSCRIPT  := linker_scripts/rom.ld
+LINKER_DEBRIS   := src/sn/linker_debris.s
+# The .bss ranges the C does not define yet, one section per range, placed by
+# the layout like the debris and checked the same way.
+UNOWNED_BSS     := src/bss_unowned.s
 BASEROM_SHA1 := 270be17b3c8da9b88a7b99c2a545b0bce16837f4
 
 # Toolchain. Override CROSS= if you have your own mips binutils on PATH.
@@ -25,7 +37,9 @@ OBJCOPY := $(CROSS)objcopy
 OBJDUMP := $(CROSS)objdump
 NM      := $(CROSS)nm
 
-PYTHON  ?= ../.venv/bin/python
+# The build needs only the standard library (the nix shell's python3 will
+# do); the development tools want the venv beside the checkout (splat etc.).
+PYTHON  ?= $(if $(wildcard ../.venv/bin/python),../.venv/bin/python,python3)
 
 # Period compiler. GCC 2.7.2.3 (1997) is what actually built this game; modern
 # GCC does not come close. Only cc1 is needed -- it emits .s and binutils takes
@@ -149,12 +163,60 @@ COMM_IN_ORDER_CMD = awk 'BEGIN { FS = "[\t,]+" } /^\t\.l?comm\t/ { s = $$4 + 0; 
 # before it is switched on: gas allocates those as it meets them.
 SDK_COMM_IN_ORDER :=
 SDK_COMM_IN_ORDER_CMD = awk 'BEGIN { FS = "[\t,]+" } /^\t\.comm\t/ { s = $$4 + 0; a = 1; k = 0; while (a < s && a < 16) { a *= 2; k++ }; printf "\t.globl\t%s\n\t.section\t.bss\n\t.align\t%d\n%s:\n\t.space\t%d\n", $$3, k, $$3, s; next } { print }' build/$*.fixed.s > build/$*.fixed2.s && mv build/$*.fixed2.s build/$*.fixed.s
-# The *_auto.txt fragments are pure symbol assignments emitted by splat for
-# addresses it could not attribute to a split section (mostly .bss). They must
-# be fed to ld alongside the main script or the link fails on undefined refs.
-AUTO_SYMS := linker_scripts/undefined_syms_auto.txt \
-             linker_scripts/undefined_funcs_auto.txt \
-             linker_scripts/hardcoded_syms.txt
+# The symbol scripts linked beside the layout. Every symbol an object
+# references is defined by an object, except:
+#   * linker_scripts/hardcoded_syms.txt: tracked, commented assignments --
+#     addresses outside every object (the boot area, the RAM below the code
+#     the game lays out by hand, the heap above .bss) and second names for
+#     symbols objects define (aliases and offsets from a definition);
+#   * $(ASSETS_SYMS): the asset region's names (D_B0xxxxxx), which the asset
+#     pack assigns from the region actually linked, so they move with the
+#     files;
+#   * build/assets_check.ld: the ASSERT that the layout puts the region where
+#     the pack laid it out. tools/asset_syms.py writes it, and fails if any
+#     other script assigns an asset name or a raw asset address.
+# splat's undefined_*_auto.txt (written by `make split`) are not read.
+# The pack's names come first: hardcoded_syms.txt aliases two of them.
+SYM_SCRIPTS  = $(ASSETS_SYMS) \
+               linker_scripts/hardcoded_syms.txt \
+               build/assets_check.ld
+
+# --- the asset region ----------------------------------------------------------
+# ROM 0xF6680 to the end of the cartridge is built from the extracted asset
+# files, not cut from the ROM (tools/gloverassets/README.md):
+#
+#   baserom.z64 --extract--> $(ASSET_DUMP)/rom_files + manifest.json
+#               --pack-----> build/assets.bin + build/assets_syms.ld
+#               --objcopy--> build/assets.o, which the layout places
+#
+# Extraction runs once, when the manifest is missing (a clean tree, or
+# `make split`), and never over an existing dump: rom_files/ is where edits
+# go. It skips the PNG/OBJ/WAV views (`make assets-extract` writes them).
+# Packing runs on every make, because no timestamp can tell it everything
+# that matters (an edit reverted with an older mtime, a different
+# ASSET_DUMP): FLA2 compressions are kept in build/assets_cache/ by content,
+# so it takes well under a second unless a bank changed, and build/assets.bin
+# is replaced only when its bytes change, so an unedited tree relinks nothing.
+ASSET_DUMP     ?= assets_dump
+ASSETS_TOOL    := PYTHONPATH=tools/gloverassets $(PYTHON) -m gloverassets
+ASSET_MANIFEST := $(ASSET_DUMP)/manifest.json
+ASSET_TOOL_PY  := $(wildcard tools/gloverassets/gloverassets/*.py)
+ASSETS_BIN     := build/assets.bin
+ASSETS_SYMS    := build/assets_syms.ld
+ASSETS_O       := build/assets.o
+
+# --- the boot code ----------------------------------------------------------
+# ROM 0x40-0x1000 is IPL3, the boot code of the cartridge's CIC-6102 lockout
+# chip: Nintendo's code, shipped on every cartridge of that CIC, checked by
+# the PIF, not part of the game and not something this project can write as
+# source. Like the assets it is extracted from your ROM, once, into a
+# gitignored directory next to $(ASSET_DUMP)/, and linked from there; an
+# existing file is never overwritten (delete it to extract again). The
+# extraction checks it is the IPL3 this ROM has.
+IPL3_DUMP ?= boot_dump
+IPL3      := $(IPL3_DUMP)/ipl3_6102.bin
+IPL3_SHA1 := b2afae246e1dab746bfb28cb346e2911965eefa1
+IPL3_O    := build/ipl3.o
 
 # -G 0 matches the -G 0 every object is compiled and assembled with. ld's own
 # default is -G 8, and the MIPS backend uses that threshold to move any COMMON
@@ -182,51 +244,42 @@ AUTO_SYMS := linker_scripts/undefined_syms_auto.txt \
 # objects whose commons happen to be declared smallest-alignment-first. See
 # notes/IO_REST_NOTES.md for io/leodiskinit.c, the one carved object where the
 # two orders disagree.
-LDFLAGS := -T $(LDSCRIPT) $(foreach f,$(AUTO_SYMS),-T $(f)) \
+LDFLAGS := -T $(LDSCRIPT) $(foreach f,$(SYM_SCRIPTS),-T $(f)) \
            -G 0 --sort-common=ascending \
            --no-check-sections --accept-unknown-input-arch \
            -Map $(MAP)
 
-# NOTE: the splat-generated linker script refers to objects as <path>.s.o and
-# <path>.bin.o (extension kept, .o appended), so the rules below must match that
-# naming exactly or the linker will silently drop the input into /DISCARD/.
-# -L follows symlinks: a git worktree symlinks asm/ and assets/ back to the
-# primary checkout (they are generated, so untracked), and plain find would
-# silently descend into nothing and link a ROM with no assembly in it.
-#
 # RSP microcode (notes/MICROCODE.md). Each src/rsp/<name>.s is armips source
 # for one microcode, which writes its IMEM text and DMEM data as two raw
-# images; a two-section wrapper turns them into build/rsp/<name>.o, the
-# object glover.yaml's `o` segments place (text at 0x8011C720 / 0x801BC710
-# up, data at 0x801F2640 up). The wrapper defines the SDK's names for the
-# extents, <name>TextStart/TextEnd and <name>DataStart/DataEnd, which the
-# OSTask setups in the C reference.
+# images; a two-section wrapper turns them into build/rsp/<name>.o, whose
+# .text and .data the layout places (text at 0x8011C720 / 0x801BC710 up, data
+# at 0x801F2640 up). The wrapper defines the SDK's names for the extents,
+# <name>TextStart/TextEnd and <name>DataStart/DataEnd, which the OSTask setups
+# in the C reference.
 ARMIPS     ?= armips
-RSP_UCODES := rspboot gspF3DEX_fifo gspSprite2D aspMain
-RSP_O_FILES := $(foreach n,$(RSP_UCODES),build/rsp/$(n).o)
-# SN's hand-written exception code, src/sn/*.s, placed by glover.yaml's
-# `o` segment at 0x8010D860. Kept out of build/src/ on purpose:
-# tools/progress.py counts anything under build/src/ as C.
-SN_O_FILES := build/sn/exception.o
+# SN's hand-written exception code, src/sn/exception.s (at 0x8010D860), and
+# the SN linker's debris between objects, src/sn/linker_debris.s, one section
+# per piece, which the layout places behind the object each follows. Built to
+# build/sn/ and not build/src/ on purpose: tools/progress.py counts anything
+# under build/src/ as C.
 C_FILES   := $(shell find -L src -name '*.c' 2>/dev/null)
-S_FILES   := $(shell find -L asm -name '*.s' -not -path 'asm/nonmatchings/*' 2>/dev/null)
-BIN_FILES := $(shell find -L assets -name '*.bin' 2>/dev/null)
-O_FILES   := $(foreach f,$(S_FILES),build/$(f).o) \
-             $(foreach f,$(C_FILES),build/$(f).o) \
-             $(foreach f,$(BIN_FILES),build/$(f).o) \
-             $(RSP_O_FILES) \
-             $(SN_O_FILES)
+# What is linked is what the layout names, in the layout's order (ld opens the
+# files as it meets them, so no object goes on the command line).
+O_FILES   := $(shell grep -oE 'build/[^ ()]+\.o' $(LDSCRIPT) | awk '!seen[$$0]++')
 
-.PHONY: all split verify progress clean distclean check-tools objcheck \
-        assets-extract assets-pack assets-verify
+.PHONY: all split verify progress clean distclean check-tools objcheck symcheck layout-check \
+        assets-extract assets-pack assets-verify assets-views
 
 all: $(TARGET)
 
 # --- split -------------------------------------------------------------------
-split: $(BASEROM)
+# Also extracts the asset files if there is no dump yet (see "the asset region").
+split: $(BASEROM) $(ASSET_MANIFEST)
 	$(PYTHON) -m splat split glover.yaml
 
 # --- assemble ----------------------------------------------------------------
+# splat's disassembly (asm/, from `make split`) is not part of the link; this
+# assembles one of its files on request, to compare against.
 build/%.s.o: %.s
 	@mkdir -p $(dir $@)
 	$(AS) $(ASFLAGS) -o $@ $<
@@ -250,6 +303,14 @@ build/rsp/%.o: build/rsp/%.text.bin build/rsp/%.data.bin
 build/sn/%.o: src/sn/%.s
 	@mkdir -p $(dir $@)
 	$(CPP) -P -undef -x assembler-with-cpp $< | $(AS) $(ASFLAGS) -o $@ -
+
+# The rest of the hand-written assembly, which is source like the C: the
+# cartridge header, crt0 (src/entry.s) and libultra's assembly objects. cpp
+# for named constants, then GNU as at -O0 like asm/: every instruction,
+# each nop included, is the file's own.
+build/src/%.s.o: src/%.s
+	@mkdir -p $(dir $@)
+	$(CPP) -P -undef -x assembler-with-cpp -Iinclude -I$(dir $<) $< | $(AS) $(ASFLAGS) -o $@ -
 
 # C -> .s via the period cc1, then the move fixup, then assemble.
 # GCC 2.7 emits "move $d,$s"; the period assembler expanded that to addu while
@@ -532,6 +593,10 @@ build/src/code_8017F25C.c.o: CC1FLAGS  := -O0 -G0 -quiet
 # Defines its own .bss: `-G 0` for gas and COMM_IN_ORDER, as code_80133E60.
 build/src/code_8017F25C.c.o: ASFLAGS_C := -EB -march=vr4300 -mabi=32 -G 0 -no-pad-sections -O1 -Iinclude -I.
 build/src/code_8017F25C.c.o: COMM_IN_ORDER := 1
+# Its .rodata run is ROM 0x9960..0x99A0 and its last literal ("RDP") ends at
+# 0x999C; the four zero bytes up to code_801802E0's pair belong to no symbol,
+# so the section's own trailing .align emits them (as for code_801779C0).
+build/src/code_8017F25C.c.o: FIXUPFLAGS := --pad-rodata16
 build/src/code_80180A80.c.o: CC1FLAGS  := -O2 -G0 -quiet
 # Defines its own .data and .bss: `-G 0` for gas and COMM_IN_ORDER, as
 # code_80133E60.
@@ -1208,20 +1273,23 @@ build/src/libultra/gu/lookathil.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad
 build/src/libultra/gu/cosf.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-rodata16
 build/src/libultra/gu/sinf.c.o: FIXUPFLAGS := --sdk --no-pool-doubles --pad-rodata16
 
-# Raw binary blobs (assets, and any region not yet classified) are wrapped into
-# relocatable objects so the linker can place them verbatim. The blob must land
-# in .data because that is the section the linker script pulls from.
-build/%.bin.o: %.bin
-	@mkdir -p $(dir $@)
-	$(OBJCOPY) -I binary -O elf32-big -B mips $< $@
-
 # --- link + extract ----------------------------------------------------------
-$(ELF): $(O_FILES) $(LDSCRIPT) $(AUTO_SYMS)
+# The layout writes the gap rule out and places each piece of
+# $(LINKER_DEBRIS) and of $(UNOWNED_BSS) behind the object it follows;
+# --check then fails the link if a piece is missing or landed anywhere but the
+# address in its name.
+$(ELF): $(O_FILES) $(LDSCRIPT) $(SYM_SCRIPTS) tools/link_fill.py
 	@mkdir -p $(dir $@)
-	$(LD) $(LDFLAGS) -o $@ $(O_FILES)
+	$(LD) $(LDFLAGS) -o $@
+	$(PYTHON) tools/link_fill.py --check $(MAP) --fill $(LINKER_DEBRIS) --fill $(UNOWNED_BSS) \
+	  || { rm -f $@; exit 1; }
 
-$(TARGET): $(ELF)
+# The asset region begins inside the megabyte (ROM 0x1000-0x101000) the
+# CIC-6102 boot code checksums, so the header's two CRC words are recomputed
+# for whatever was linked. For an unedited build they come out as the ROM's.
+$(TARGET): $(ELF) $(ASSET_TOOL_PY)
 	$(OBJCOPY) -O binary --gap-fill 0x00 --pad-to 0x800000 $< $@
+	$(ASSETS_TOOL) checksum $@ || { rm -f $@; exit 1; }
 
 # --- verification ------------------------------------------------------------
 # This is the contract of the whole project: the build must reproduce the ROM
@@ -1238,6 +1306,18 @@ verify: $(TARGET)
 objcheck: $(foreach f,$(C_FILES),build/$(f).o)
 	@$(PYTHON) notes/reconcile/objcheck.py check
 
+# After a glover.yaml change: does the layout still list the objects in the
+# order the yaml (through splat's script, build/splat/glover.ld) does?
+layout-check:
+	@$(PYTHON) tools/layout_check.py --layout $(LDSCRIPT) --splat build/splat/$(BASENAME).ld
+
+# Compare the linked ELF's symbol table with a trusted build's: every symbol
+# at the same address, .bss included, which `make verify` (ROM bytes) cannot
+# see. make symcheck REF=path/to/old/glover.elf
+symcheck: $(ELF)
+	@test -n "$(REF)" || { echo "usage: make symcheck REF=path/to/trusted/glover.elf"; exit 2; }
+	@$(PYTHON) tools/symcheck.py $(REF) $(ELF) --nm $(NM)
+
 verify-quick: $(TARGET)
 	@echo "$(BASEROM_SHA1)  $(TARGET)" | sha1sum -c - >/dev/null \
 	  && printf '\033[32mOK\033[0m matches\n' \
@@ -1247,21 +1327,58 @@ progress:
 	@$(PYTHON) tools/progress.py
 
 # --- assets: tools/gloverassets/README.md --------------------------------------
-# assets-extract dumps every asset to $(ASSET_DUMP)/ (open index.html there);
-# assets-pack rebuilds the asset region from $(ASSET_DUMP)/rom_files and a whole
-# ROM beside it; assets-verify proves an unedited dump packs back to the ROM.
-ASSET_DUMP  ?= assets_dump
-ASSETS_TOOL := PYTHONPATH=tools/gloverassets $(PYTHON) -m gloverassets
+# The build's own rules (variables: "the asset region" above).
+$(ASSET_MANIFEST): | $(BASEROM)
+	$(ASSETS_TOOL) extract --no-views $(BASEROM) $(ASSET_DUMP)
 
+$(ASSETS_BIN) $(ASSETS_SYMS) &: $(ASSET_MANIFEST) FORCE
+	@mkdir -p build
+	@$(ASSETS_TOOL) pack $(ASSET_DUMP) -o $(ASSETS_BIN).new --syms $(ASSETS_SYMS).new \
+	  --cache build/assets_cache > build/assets_pack.log || { cat build/assets_pack.log; exit 1; }
+	@grep -v '^wrote ' build/assets_pack.log || true
+	@for f in $(ASSETS_BIN) $(ASSETS_SYMS); do \
+	  if cmp -s $$f.new $$f; then rm $$f.new; else mv $$f.new $$f; echo "packed $$f"; fi; done
+
+FORCE:
+
+$(IPL3): | $(BASEROM)
+	@mkdir -p $(dir $@)
+	dd if=$(BASEROM) of=$@.new bs=64 skip=1 count=63 status=none
+	@echo "$(IPL3_SHA1)  $@.new" | sha1sum -c --quiet - || \
+	  { echo "$(BASEROM) bytes 0x40-0x1000 are not the CIC-6102 IPL3 Glover (USA) has"; rm -f $@.new; exit 1; }
+	mv $@.new $@
+
+$(IPL3_O): $(IPL3)
+	@mkdir -p $(dir $@)
+	$(OBJCOPY) -I binary -O elf32-big -B mips $< $@
+
+$(ASSETS_O): $(ASSETS_BIN)
+	$(OBJCOPY) -I binary -O elf32-big -B mips $< $@
+
+build/assets_check.ld: $(ASSETS_SYMS) linker_scripts/hardcoded_syms.txt $(LDSCRIPT) \
+                       tools/asset_syms.py $(ASSET_TOOL_PY)
+	$(PYTHON) tools/asset_syms.py $(ASSETS_SYMS) -o $@ \
+	  --check linker_scripts/hardcoded_syms.txt $(LDSCRIPT)
+
+# assets-extract dumps every asset to $(ASSET_DUMP)/ with the browsable views
+# (open index.html there). It refuses to overwrite an existing dump, whose
+# rom_files/ is what the ROM is built from: ASSETS_FORCE=1 to start over.
+# assets-views regenerates the views from rom_files/ (after an edit, or for a
+# dump the build extracted without them); assets-pack is the region alone;
+# assets-verify proves the dump packs back to exactly the original ROM's.
 assets-extract: $(BASEROM)
+	@if [ -e $(ASSET_MANIFEST) ] && [ -z "$(ASSETS_FORCE)" ]; then \
+	  echo "$(ASSET_DUMP)/ exists and the ROM is built from it; not overwriting." \
+	       "ASSETS_FORCE=1 to re-extract (edits under rom_files/ are lost)," \
+	       "or 'make assets-views' for the views only."; exit 1; fi
 	$(ASSETS_TOOL) extract $(BASEROM) $(ASSET_DUMP)
 
-assets-pack:
-	@mkdir -p build
-	$(ASSETS_TOOL) pack $(ASSET_DUMP) -o build/assets.bin --syms build/assets_syms.txt
-	$(ASSETS_TOOL) pack $(ASSET_DUMP) --rom $(BASEROM) -o build/$(BASENAME)_assets.z64
+assets-views: $(ASSET_MANIFEST)
+	$(ASSETS_TOOL) views $(ASSET_DUMP) --rom $(BASEROM)
 
-assets-verify:
+assets-pack: $(ASSETS_BIN)
+
+assets-verify: $(ASSET_MANIFEST)
 	$(ASSETS_TOOL) verify $(ASSET_DUMP) $(BASEROM)
 
 check-tools:

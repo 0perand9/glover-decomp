@@ -8,7 +8,7 @@
  * RODATA.  This object owns rcsid run 50, ROM 0xCF40..0xD064
  * (vram 0x8010BF40..0x8010C064).  notes/TU_MAP.md's stamp oracle says a
  * file's literals begin at its "$Revision:" pair + 0x24, and
- * 0x8010BF64 is referenced by func_801BB9AC -- the first
+ * 0x8010BF64 is referenced by cheatThrow -- the first
  * rodata-referencing function of this text range.  Reference closure over the
  * fourteen runs is exact in BOTH directions: across all 437 labels in main1f
  * not one function references two runs, and the runs' function ranges are
@@ -35,13 +35,13 @@
  * uses.
  *
  * This is the cheat-code object, and all seven functions are C: the buttons
- * are read and the entered code matched against the table (func_801BB710,
- * func_801BB8D4, func_801BB938), the matched cheat is thrown
- * (func_801BB9AC, gated by func_801BC5E4) and its name scrolled across the
- * screen (func_801BC240).  There is no GLOBAL_ASM left in this file.
+ * are read and the entered code matched against the table (cheatEnterUpdate,
+ * cheatButtonDigit, cheatMatch), the matched cheat is thrown
+ * (cheatThrow, gated by cheatAllowed) and its name scrolled across the
+ * screen (cheatNameScroll).  There is no GLOBAL_ASM left in this file.
  *
  * The .rodata half is owned (glover.yaml, `[0xCF40, .rodata, code_801BB710]`),
- * cut at the pair and ending at 0x8010C064, the end of func_801BC5E4's jump
+ * cut at the pair and ending at 0x8010C064, the end of cheatAllowed's jump
  * table jtbl_8010C018 -- the last literal anything here references.  The
  * twelve bytes above it stay in main_rdata2c2f with the library data.
  */
@@ -54,17 +54,17 @@
 
 /* The cheat-code table at 0x801F21BC: 26 records of 44 bytes
  * (src/code_8012C5E0.c's Unk801F21BC, which names the first two members).
- * func_801BB9AC is what shows the third: it tests the word at +0x28 against
+ * cheatThrow is what shows the third: it tests the word at +0x28 against
  * 0 and 1 (lw at 0x801BBA0C, 0x801BC140) and hands the record's address to
  * sprintf's %s (0x801BC1A4).
  * This file used to declare the same bytes a second time as
  * `Row44 D_801F21DC[]`, an array of its own starting at the sequence of
- * record 0; func_801BB938 compiles to the same bytes off the member. */
+ * record 0; cheatMatch compiles to the same bytes off the member. */
 typedef struct Cheat {
-    /* 0x00 */ char unk00[0x20];    /* its name, shown as "<name> ON!" / "<name> OFF!" */
-    /* 0x20 */ u8   unk20[8];       /* the button sequence func_801BB938 compares
-                                     * D_801F2198 against */
-    /* 0x28 */ s32  unk28;          /* 0: a switch, kept as bit n of D_80297BEC. 1: a
+    /* 0x00 */ char name[0x20];    /* its name, shown as "<name> ON!" / "<name> OFF!" */
+    /* 0x20 */ u8   code[8];       /* the button sequence cheatMatch compares
+                                     * gCheatCode against */
+    /* 0x28 */ s32  oneShot;          /* 0: a switch, kept as bit n of gCheatsOn. 1: a
                                      * message only, shown as it stands */
 } Cheat; /* 0x2C */
 
@@ -79,33 +79,33 @@ typedef struct Cheat {
  * of these lines IS the layout. A variable holding zero is here, and not in
  * .bss, because the source gave it an explicit `= 0`.
  *
- * D_801F2190 is the playing note's sound handle and D_802AAFFC (.bss,
+ * gCheatNoteHandle is the playing note's sound handle and gCheatNoteFrames (.bss,
  * below) the frames until it is stopped. */
-s32 D_801F2190 = 0;
+s32 gCheatNoteHandle = 0;
 /* How fast the scrolled code fades: alpha 0x1FE - frames * this
- * (func_801BC240). */
-s32 D_801F2194 = 12;
-/* The code entered so far, one button (func_801BB8D4's 0..3) per byte, 0xFF
- * where none has been entered yet; D_801F21A1 is how many. func_8012643C
+ * (cheatNameScroll). */
+s32 gCheatFadeRate = 12;
+/* The code entered so far, one button (cheatButtonDigit's 0..3) per byte, 0xFF
+ * where none has been entered yet; gCheatCodeLen is how many. pauseMenuUpdate
  * (src/code_8011C7F0.c) puts it back to all 0xFF the same way. */
-u8 D_801F2198[8] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
-u8 D_801F21A0 = 0;
-u8 D_801F21A1 = 0;
-/* D_801F21A4 is the entry func_801BC240 scrolls, and D_801F21A8 the frames
+u8 gCheatCode[8] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
+u8 gCheatEnemyBall = 0;
+u8 gCheatCodeLen = 0;
+/* gCheatText is the entry cheatNameScroll scrolls, and gCheatTextTick the frames
  * it has been scrolling. */
-TextEntry *D_801F21A4 = NULL;
-s32 D_801F21A8 = 1;
-/* The note each button of a code plays, indexed by func_801BB8D4's 0..3
+TextEntry *gCheatText = NULL;
+s32 gCheatTextTick = 1;
+/* The note each button of a code plays, indexed by cheatButtonDigit's 0..3
  * (src/code_8019A990.c's view).  unkAE goes to sfxPlay as a u8, which
  * is why the ROM reads only its low byte (lbu at +3). */
-PairAC D_801F21AC[4] = {
+CheatNote gCheatNotes[4] = {
     { 0x49, 0x80 }, { 0x6F, 0x80 }, { 0x6E, 0x80 }, { 0x6D, 0x80 },
 };
 /* The codes. 26 records: 0x801F21BC + 26 * 0x2C is 0x801F2634, where the
  * next word begins. src/code_8019A990.c reaches record 0's sequence as a
  * symbol of its own, D_801F21DC, which linker_scripts/hardcoded_syms.txt
  * gives as an offset from this array. */
-Cheat D_801F21BC[26] = {
+Cheat gCheats[26] = {
     { "LOCATE GARIBS", { 2, 1, 3, 0, 2, 1, 2, 2 }, 0 },
     { "CALL BALL", { 1, 2, 2, 1, 3, 2, 0, 1 }, 0 },
     { "CHECKPOINTS", { 0, 0, 3, 2, 1, 1, 0, 2 }, 0 },
@@ -135,33 +135,33 @@ Cheat D_801F21BC[26] = {
 };
 /* UNKNOWN. Four bytes nothing in the ROM references, 00 0A 00 8E; read as
  * halfwords they are 10 and 142, which says nothing certain. Defined as
- * bytes because D_801F2638's address depends on them; the type is not
+ * bytes because gCheatTextHold's address depends on them; the type is not
  * known. */
 u8 D_801F2634[4] = { 0x00, 0x0A, 0x00, 0x8E };
-/* The frames the scrolled name holds before it leaves (func_801BC240). The
+/* The frames the scrolled name holds before it leaves (cheatNameScroll). The
  * word behind it, 0x00004810 at 0x801F263C, is not claimed: it sits in front
  * of the microcode's data at the 16-byte boundary 0x801F2640 and reads as
  * the linker's unzeroed fill (0x801F218C, in front of this block, holds
  * 0x00004010). */
-s32 D_801F2638 = 20;
+s32 gCheatTextHold = 20;
 
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x802AAFF0,
  * 0x802AB009), in the order include/variables.h first declares them (which
  * is address order; the Makefile's COMM_IN_ORDER keeps that order).
- * D_802AAFF0 is the entered code as glyphs (0xAA..0xAD the four C-button
- * arrows) with its terminator at [8] (func_801BC43C writes [0..8]), and
- * D_802AB000 the copy func_801BC240 scrolls: memcpy'd eight bytes from
- * D_802AAFF0 and drawn as a string, so its [8] is the zero the array never
+ * gCheatCodeGlyphs is the entered code as glyphs (0xAA..0xAD the four C-button
+ * arrows) with its terminator at [8] (cheatCodeDraw writes [0..8]), and
+ * gCheatCodeShown the copy cheatNameScroll scrolls: memcpy'd eight bytes from
+ * gCheatCodeGlyphs and drawn as a string, so its [8] is the zero the array never
  * has written into it.
- * THE SIZES ARE MINIMA. 9 for D_802AAFF0 is what the code writes and any of
- * 9..12 puts D_802AAFFC where it is. Nothing past D_802AB000[8] is
+ * THE SIZES ARE MINIMA. 9 for gCheatCodeGlyphs is what the code writes and any of
+ * 9..12 puts gCheatNoteFrames where it is. Nothing past gCheatCodeShown[8] is
  * referenced up to the audio objects' .bss at 0x802AB010, so the ROM says
  * only that the buffer is 9 to 16 bytes; the rest stays in the filler. */
-u8  D_802AAFF0[9];
-s32 D_802AAFFC;
-u8  D_802AB000[9];
+u8  gCheatCodeGlyphs[9];
+s32 gCheatNoteFrames;
+u8  gCheatCodeShown[9];
 
-/* What func_801BB9AC reaches of the things its switches act on. */
+/* What cheatThrow reaches of the things its switches act on. */
 
 /* The ball kinds, 0x50 bytes each (src/code_801AE510.c's `Rank`, one word
  * further in): the actor flags a ball of that kind carries and its radius. */
@@ -171,8 +171,8 @@ typedef struct BallKind {
     /* 0x08 */ u8  pad08[0x48];
 } BallKind; /* 0x50 */
 
-extern BallKind D_801ED934[];
-/* D_80297BEC, the switches that are on (bit n for record n), is u32 for
+extern BallKind gActBehFlags[];
+/* gCheatsOn, the switches that are on (bit n for record n), is u32 for
  * this file's sake; include/variables.h has the evidence. */
 
 /* The head of this object's .rodata run: the unreferenced 0x24-byte
@@ -182,74 +182,74 @@ extern BallKind D_801ED934[];
 #ident "$Revision: 1.49 $"
 
 void sndStop(s32 arg0, s32 arg1);
-s32  func_801BB8D4(void);
-s8   func_801BB938(void);
-void func_801BB9AC(u8 id, u8 show);
-s32  func_801BC5E4(s32 arg0);
+s32  cheatButtonDigit(void);
+s8   cheatMatch(void);
+void cheatThrow(u8 id, u8 show);
+s32  cheatAllowed(s32 arg0);
 s32  crcString(u8 *name);
-void func_8015C580(void *arg0);
-void func_8015CA7C(void *arg0, s32 arg1);
-void func_8018C700(s16 arg0, s32 arg1);
-void func_8018D39C(s32 arg0);
-void func_801ADFC8(s16 arg0);
+void modelAllocSprites(void *arg0);
+void modelUnlinkSprites(void *arg0, s32 arg1);
+void powerUpStart(s16 arg0, s32 arg1);
+void powerUpEnd(s32 arg0);
+void gloverAddEffectTime(s16 arg0);
 int  sprintf(char *dst, const char *fmt, ...);
 TextEntry *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 void textQueueRemove(TextEntry *entry);
 
-s32 func_801BB710(void) {
+s32 cheatEnterUpdate(void) {
     s8 code;
 
-    if (D_802AAFFC != 0) {
-        if (--D_802AAFFC == 0) {
-            sndStop(D_801F2190, 0);
+    if (gCheatNoteFrames != 0) {
+        if (--gCheatNoteFrames == 0) {
+            sndStop(gCheatNoteHandle, 0);
         }
     }
-    if (D_801FAA90[D_80202218].unk036[10] || D_801FAA90[D_80202218].unk036[11] ||
-        D_801FAA90[D_80202218].unk036[12] || D_801FAA90[D_80202218].unk036[13]) {
-        D_801F2198[D_801F21A1++] = func_801BB8D4();
-        D_801F2190 = sfxPlay(D_801F21AC[D_801F2198[D_801F21A1 - 1]].unkAC, 100, 0x80,
-                                   D_801F21AC[D_801F2198[D_801F21A1 - 1]].unkAE);
-        D_802AAFFC = 12;
-        code = func_801BB938();
+    if (gPads[gPadPort].pressed[10] || gPads[gPadPort].pressed[11] ||
+        gPads[gPadPort].pressed[12] || gPads[gPadPort].pressed[13]) {
+        gCheatCode[gCheatCodeLen++] = cheatButtonDigit();
+        gCheatNoteHandle = sfxPlay(gCheatNotes[gCheatCode[gCheatCodeLen - 1]].sfx, 100, 0x80,
+                                   gCheatNotes[gCheatCode[gCheatCodeLen - 1]].pan);
+        gCheatNoteFrames = 12;
+        code = cheatMatch();
         if (code != -1) {
-            func_801BB9AC(code, 1);
+            cheatThrow(code, 1);
             return 1;
         }
     }
-    if (D_801F21A1 == 8 || D_801FAA90[D_80202218].unk036[2]) {
-        D_801F21A1 = 0;
-        memFill(D_801F2198, 0xFF, 8);
+    if (gCheatCodeLen == 8 || gPads[gPadPort].pressed[2]) {
+        gCheatCodeLen = 0;
+        memFill(gCheatCode, 0xFF, 8);
     }
     return 0;
 }
 
-/* Which of the four C buttons went down, as the 0..3 digit func_801BB710
+/* Which of the four C buttons went down, as the 0..3 digit cheatEnterUpdate
  * stores (it calls this only when one of unk036[10..13] is set).
  *
  * The [13] test is dead as compiled: both outcomes return 0, so jump.c drops
  * its branch and its load (the ROM never reads +0x43 here, though
- * func_801BB710 does). It is the fourth arm of the four-button mapping.
+ * cheatEnterUpdate does). It is the fourth arm of the four-button mapping.
  * What the ROM shows is that `return 0` is reached from two places: its tail
  * is `bnez / li $v0,1` then `move $v0,$zero` (0x801BB924..0x801BB92C).
  * Without the fourth test jump.c folds the third into a store-flag sltu
  * (23 insns, 18/25). Landed by owner ruling 2026-12-01. */
-s32 func_801BB8D4(void) {
-    if (D_801FAA90[D_80202218].unk036[10]) {
+s32 cheatButtonDigit(void) {
+    if (gPads[gPadPort].pressed[10]) {
         return 2;
     }
-    if (D_801FAA90[D_80202218].unk036[11]) {
+    if (gPads[gPadPort].pressed[11]) {
         return 3;
     }
-    if (D_801FAA90[D_80202218].unk036[12]) {
+    if (gPads[gPadPort].pressed[12]) {
         return 1;
     }
-    if (D_801FAA90[D_80202218].unk036[13]) {
+    if (gPads[gPadPort].pressed[13]) {
         return 0;
     }
     return 0;
 }
 
-s8 func_801BB938(void) {
+s8 cheatMatch(void) {
     s32 i;
     s32 j;
     u8 n;
@@ -257,7 +257,7 @@ s8 func_801BB938(void) {
     for (i = 0; i < 26; i++) {
         n = 0;
         for (j = 0; j < 8; j++) {
-            if (D_801F2198[j] == D_801F21BC[i].unk20[j]) {
+            if (gCheatCode[j] == gCheats[i].code[j]) {
                 n++;
             }
         }
@@ -269,7 +269,7 @@ s8 func_801BB938(void) {
 }
 
 /* Throws cheat `id`, and with `show` says so on screen.
- * A record with unk28 == 0 is a switch: its bit in D_80297BEC is flipped and
+ * A record with oneShot == 0 is a switch: its bit in gCheatsOn is flipped and
  * `on` says which way. Then what the cheat does, by number; the ones from 14
  * to 20 are not switches but grants (a power-up for 1000 frames, or taken
  * away if it is running), and set `on` themselves. 22 throws every switch
@@ -279,195 +279,195 @@ s8 func_801BB938(void) {
  * than one path. The two trail loops count up; loop.c turns them into the
  * ROM's walk down from 0x2AC (`bgez`), and written as a count down from 3
  * the counter survives beside the pointer. */
-void func_801BB9AC(u8 id, u8 show) {
+void cheatThrow(u8 id, u8 show) {
     char buf[64];
     GaribGp *g;
     Garib *n;
     s32 i;
     u8 on = 0;
 
-    if (!func_801BC5E4(id)) {
+    if (!cheatAllowed(id)) {
         return;
     }
-    if (D_801F21BC[id].unk28 == 0) {
-        if (D_80297BEC & (1 << id)) {
-            D_80297BEC &= ~(1 << id);
+    if (gCheats[id].oneShot == 0) {
+        if (gCheatsOn & (1 << id)) {
+            gCheatsOn &= ~(1 << id);
         } else {
-            D_80297BEC |= 1 << id;
+            gCheatsOn |= 1 << id;
             on = 1;
         }
     }
-    D_801F21A8 = 0;
+    gCheatTextTick = 0;
     switch (id) {
-    case 4:
+    case 4: /* POWERBALL */
         if (on) {
-            func_8018C700(8, -1);
+            powerUpStart(8, -1);
         } else {
-            func_8018D39C(8);
+            powerUpEnd(8);
         }
         break;
-    case 5:
+    case 5: /* CONTROL BALL */
         if (on) {
             D_801EFCFC = 0;
-            D_8029F978.unk28 = D_801ED934[D_8029F468.unk1F].unk00;
-            D_8029F978.unk34 = D_802902D8.unk34;
+            gBall.flags = gActBehFlags[gBallState.kind].unk00;
+            gBall.pos = gPlayerActor.pos;
         } else {
             func_8011BD60();
         }
         break;
-    case 7:
+    case 7: /* ENEMY BALL */
         if (on) {
-            switch (gGameState[0].unk03) {
+            switch (gGameState[0].world) {
             case 1:
-                D_801F21A0 = 0xA;
+                gCheatEnemyBall = 0xA;
                 break;
             case 2:
-                D_801F21A0 = 0x1C;
+                gCheatEnemyBall = 0x1C;
                 break;
             case 4:
-                D_801F21A0 = 7;
+                gCheatEnemyBall = 7;
                 break;
             case 5:
-                D_801F21A0 = 0x2B;
+                gCheatEnemyBall = 0x2B;
                 break;
             case 6:
-                D_801F21A0 = 0x19;
+                gCheatEnemyBall = 0x19;
                 break;
             case 0:
             case 3:
-                D_801F21A0 = 8;
+                gCheatEnemyBall = 8;
                 break;
             }
-            func_8018D39C(0xC);
-            func_8018D39C(0xB);
-            func_80151FD0(&D_8029F978.unkC8, crcString(D_801F00A8[D_801F21A0]), D_801F00A8[D_801F21A0], 1);
-            func_8015C580(D_8029F978.unkC8->unk0C);
-            D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z =
-                D_8029F978.unkD8->unk058[0].unk18 * D_801EFDE8[D_801F21A0].x / D_801ED934[D_801F21A0].unk04;
-            D_8029F978.unkD8->unk058[0].unk1C = D_801ED934[D_801F21A0].unk04;
+            powerUpEnd(0xC);
+            powerUpEnd(0xB);
+            objFind(&gBall.model, crcString(gNmeModelNames[gCheatEnemyBall]), gNmeModelNames[gCheatEnemyBall], 1);
+            modelAllocSprites(gBall.model->root);
+            gBall.scale.x = gBall.scale.y = gBall.scale.z =
+                gBall.col->spheres[0].unk18 * D_801EFDE8[gCheatEnemyBall].x / gActBehFlags[gCheatEnemyBall].unk04;
+            gBall.col->spheres[0].unk1C = gActBehFlags[gCheatEnemyBall].unk04;
             for (i = 0; i < 4; i++) {
-                D_8029F5D8[i].unk26 = 0;
+                gBallHitMarks[i].alpha = 0;
             }
         } else {
-            func_8015CA7C(D_8029F978.unkC8->unk0C, 1);
-            func_80151FD0(&D_8029F978.unkC8, crcString("gball.ndo"), "gball.ndo", 1);
-            D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z = D_8029F978.unkD8->unk058[0].unk18 * 0.05 / 9.0;
-            D_8029F978.unkD8->unk058[0].unk1C = D_801ED934[D_8029F468.unk1F].unk04;
+            modelUnlinkSprites(gBall.model->root, 1);
+            objFind(&gBall.model, crcString("gball.ndo"), "gball.ndo", 1);
+            gBall.scale.x = gBall.scale.y = gBall.scale.z = gBall.col->spheres[0].unk18 * 0.05 / 9.0;
+            gBall.col->spheres[0].unk1C = gActBehFlags[gBallState.kind].unk04;
             for (i = 0; i < 4; i++) {
-                D_8029F5D8[i].unk26 = 100;
+                gBallHitMarks[i].alpha = 100;
             }
         }
         break;
-    case 8:
+    case 8: /* LOW GRAVITY */
         if (on) {
-            D_801ED680 /= 2.0f;
+            gGravity /= 2.0f;
         } else {
-            D_801ED680 *= 2.0f;
+            gGravity *= 2.0f;
         }
         break;
-    case 9:
-        if (!(D_80297BEC & 0x80)) {
+    case 9: /* BIG BALL */
+        if (!(gCheatsOn & 0x80)) {
             if (on) {
-                D_8029F978.unkD8->unk058[0].unk1C = 20.0f;
+                gBall.col->spheres[0].unk1C = 20.0f;
             } else {
-                D_8029F978.unkD8->unk058[0].unk1C = D_801ED934[D_8029F468.unk1F].unk04;
+                gBall.col->spheres[0].unk1C = gActBehFlags[gBallState.kind].unk04;
             }
         }
         break;
-    case 10:
+    case 10: /* FISH EYE */
         if (on) {
             gViewFovTarget = 0x78;
         } else {
             gViewFovTarget = 0x2D;
         }
         break;
-    case 11:
+    case 11: /* CAMERA ROTATE R */
         vec3RotateAxis(&gViewUpRest, &gViewUpRest, -0.7853982f, 2);
         break;
-    case 12:
+    case 12: /* CAMERA ROTATE L */
         vec3RotateAxis(&gViewUpRest, &gViewUpRest, 0.7853982f, 2);
         break;
-    case 13:
-        for (g = D_802993A0.sentinel.next; g != &D_802993A0.sentinel; g = g->next) {
+    case 13: /* MAD GARIBS */
+        for (g = gGaribGpList.sentinel.next; g != &gGaribGpList.sentinel; g = g->next) {
             for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
-                if (n->unk0E == 0) {
+                if (n->kind == 0) {
                     if (on) {
-                        func_8014B7F0(&n->unk18, &D_801EFD64[3], 0);
+                        sprAnimStart(&n->spr, &gGaribSprites[3], 0);
                     } else {
-                        func_8014B7F0(&n->unk18, &D_801EFD64[0], 0);
+                        sprAnimStart(&n->spr, &gGaribSprites[0], 0);
                     }
                 }
             }
         }
         break;
-    case 14:
-        if (D_80290188[6] != 0) {
+    case 14: /* DEATH SPELL */
+        if (gPlayerStats[6] != 0) {
             on = 0;
-            func_8018D39C(1);
+            powerUpEnd(1);
         } else {
             on = 1;
-            func_8018C700(1, 1000);
+            powerUpStart(1, 1000);
         }
         break;
-    case 15:
-        if (D_80290188[7] != 0) {
+    case 15: /* FROG SPELL */
+        if (gPlayerStats[7] != 0) {
             on = 0;
-            func_8018D39C(2);
+            powerUpEnd(2);
         } else {
             on = 1;
-            func_8018C700(2, 1000);
+            powerUpStart(2, 1000);
         }
         break;
-    case 16:
-        if (D_80290188[9] != 0) {
+    case 16: /* HERCULES */
+        if (gPlayerStats[9] != 0) {
             on = 0;
-            func_8018D39C(4);
+            powerUpEnd(4);
         } else {
             on = 1;
-            func_8018C700(4, 1000);
+            powerUpStart(4, 1000);
         }
         break;
-    case 17:
-        if (D_80290188[10] != 0) {
+    case 17: /* SPEEDUP */
+        if (gPlayerStats[10] != 0) {
             on = 0;
-            D_80290188[10] = 1;
+            gPlayerStats[10] = 1;
         } else {
             on = 1;
-            func_8018C700(5, 1000);
+            powerUpStart(5, 1000);
         }
         break;
-    case 18:
-        if (D_80290188[18] != 0) {
+    case 18: /* BOOMERANG BALL */
+        if (gPlayerStats[18] != 0) {
             on = 0;
-            func_8018D39C(0xD);
+            powerUpEnd(0xD);
         } else {
             on = 1;
-            func_8018C700(0xD, 1000);
+            powerUpStart(0xD, 1000);
         }
         break;
-    case 19:
-        if (D_80290188[19] != 0) {
+    case 19: /* VANISH BALL */
+        if (gPlayerStats[19] != 0) {
             on = 0;
-            func_8018D39C(0xE);
+            powerUpEnd(0xE);
         } else {
             on = 1;
-            func_8018C700(0xE, 1000);
+            powerUpStart(0xE, 1000);
         }
         break;
-    case 20:
-        if (D_8028FBD8.unk540[2] >= 0x33) {
+    case 20: /* FROGGY */
+        if (gPlayer.unk540[2] >= 0x33) {
             on = 0;
-            D_8028FBD8.unk540[2] = 0x32;
+            gPlayer.unk540[2] = 0x32;
         } else {
             on = 1;
-            func_801ADFC8(2);
-            D_8028FBD8.unk540[2] = 1000;
+            gloverAddEffectTime(2);
+            gPlayer.unk540[2] = 1000;
         }
         break;
-    case 22:
+    case 22: /* ALL CHEATS OFF! */
         for (i = 0; i < 26; i++) {
-            if ((D_80297BEC & (1 << i)) && D_801F21BC[i].unk28 == 0) {
-                func_801BB9AC(i, 0);
+            if ((gCheatsOn & (1 << i)) && gCheats[i].oneShot == 0) {
+                cheatThrow(i, 0);
             }
         }
         gViewUpRest.x = 0.0f;
@@ -475,109 +475,109 @@ void func_801BB9AC(u8 id, u8 show) {
         gViewUpRest.y = 1.0f;
         break;
     }
-    func_8014D61C(0xFF, 0xFF, 0xFF, 0xFF, -0x1E);
+    screenFadeSet(0xFF, 0xFF, 0xFF, 0xFF, -0x1E);
     if (show) {
-        if (D_801F21A4 != NULL) {
-            textQueueRemove(D_801F21A4);
+        if (gCheatText != NULL) {
+            textQueueRemove(gCheatText);
         }
         textSetFont(0);
-        if (D_801F21BC[id].unk28 == 1) {
-            D_801F21A4 = textPrint(0x140, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, D_801F21BC[id].unk00, 0);
+        if (gCheats[id].oneShot == 1) {
+            gCheatText = textPrint(0x140, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, gCheats[id].name, 0);
         } else {
             if (on) {
-                sprintf(buf, "%s ON!", D_801F21BC[id].unk00);
+                sprintf(buf, "%s ON!", gCheats[id].name);
             } else {
-                sprintf(buf, "%s OFF!", D_801F21BC[id].unk00);
+                sprintf(buf, "%s OFF!", gCheats[id].name);
             }
-            D_801F21A4 = textPrint(0x140, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, buf, 0);
+            gCheatText = textPrint(0x140, 0x78, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, buf, 0);
         }
         sfxPlay(0x8E, 0x64, 0x80, 0x80);
     }
 }
 
-void func_801BC240(void) {
+void cheatNameScroll(void) {
     s32 x;
 
     textSetFont(0);
-    x = D_801F21A4->x + textWidth(D_801F21A4->text, D_801F21A4->scaleX, D_801F21A4->scaleY) / 2;
+    x = gCheatText->x + textWidth(gCheatText->text, gCheatText->scaleX, gCheatText->scaleY) / 2;
     if (x > 160) {
-        D_801F21A4->x -= MIN(MAX(1, (x - 160) / 2), 50);
+        gCheatText->x -= MIN(MAX(1, (x - 160) / 2), 50);
     } else {
-        if (D_801F21A8++ > D_801F2638) {
-            D_801F21A4->x -= (D_801F21A8 - D_801F2638) * 3;
+        if (gCheatTextTick++ > gCheatTextHold) {
+            gCheatText->x -= (gCheatTextTick - gCheatTextHold) * 3;
         }
-        if (D_801F21A4->x < -480) {
-            textQueueRemove(D_801F21A4);
-            D_801F21A4 = NULL;
+        if (gCheatText->x < -480) {
+            textQueueRemove(gCheatText);
+            gCheatText = NULL;
         }
     }
     textSetFont(1);
-    textPrint(0x70, 200 - D_801F21A8 * 2, 0xFF, 0xFF, 0xFF, MIN(0x1FE - D_801F21A8 * D_801F2194, 255), 1.0f, 1.0f, 1,
-                  D_802AB000, 0);
-    if ((D_802004E0 & 1) && D_801F21A8 >= 3) {
-        func_8014E8B4(randInt(60) + 130, 200 - D_801F21A8 * 2, 2, 0);
+    textPrint(0x70, 200 - gCheatTextTick * 2, 0xFF, 0xFF, 0xFF, MIN(0x1FE - gCheatTextTick * gCheatFadeRate, 255), 1.0f, 1.0f, 1,
+                  gCheatCodeShown, 0);
+    if ((gModeFrames & 1) && gCheatTextTick >= 3) {
+        debrisBurst(randInt(60) + 130, 200 - gCheatTextTick * 2, 2, 0);
     }
 }
 
-void func_801BC43C(void) {
+void cheatCodeDraw(void) {
     s32 i = 0;
 
     if (gWorldFrozen != 0 || gGameState[0].level == 45) {
         for (; i < 8; i++) {
-            switch (D_801F2198[i]) {
+            switch (gCheatCode[i]) {
             case 2:
-                D_802AAFF0[i] = 0xAA;
+                gCheatCodeGlyphs[i] = 0xAA;
                 break;
             case 3:
-                D_802AAFF0[i] = 0xAB;
+                gCheatCodeGlyphs[i] = 0xAB;
                 break;
             case 1:
-                D_802AAFF0[i] = 0xAC;
+                gCheatCodeGlyphs[i] = 0xAC;
                 break;
             case 0:
-                D_802AAFF0[i] = 0xAD;
+                gCheatCodeGlyphs[i] = 0xAD;
                 break;
             default:
-                D_802AAFF0[i] = ' ';
+                gCheatCodeGlyphs[i] = ' ';
                 break;
             }
         }
-        D_802AAFF0[i] = '\0';
+        gCheatCodeGlyphs[i] = '\0';
         if (gGameState[0].level == 45) {
             return;
         }
     }
     if (gWorldFrozen != 0) {
         textSetFont(1);
-        textPrint(0x70, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, D_802AAFF0, 0);
+        textPrint(0x70, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 1, gCheatCodeGlyphs, 0);
     }
-    if (D_801F21A8 == 0 && D_801F21A1 != 0) {
-        D_801F21A1 = 0;
-        memcpy(D_802AB000, D_802AAFF0, 8);
-        memFill(D_801F2198, 0xFF, 8);
+    if (gCheatTextTick == 0 && gCheatCodeLen != 0) {
+        gCheatCodeLen = 0;
+        memcpy(gCheatCodeShown, gCheatCodeGlyphs, 8);
+        memFill(gCheatCode, 0xFF, 8);
     }
 }
 
-s32 func_801BC5E4(s32 arg0) {
+s32 cheatAllowed(s32 arg0) {
     switch (arg0) {
-    case 1:
+    case 1: /* CALL BALL */
         if (gGameState[0].level == 8) {
             return 0;
         }
         break;
-    case 5:
-        if (D_8029F468.unk04 != NULL || D_8028FBD8.unk4F0 != NULL || gGameState[0].level == 8 || D_801EFCFC != 0) {
+    case 5: /* CONTROL BALL */
+        if (gBallState.holder != NULL || gPlayer.ridden != NULL || gGameState[0].level == 8 || D_801EFCFC != 0) {
             return 0;
         }
         break;
-    case 18:
-    case 19:
-        if (D_801EFCFC != 0 || D_801EC740 == 2) {
+    case 18: /* BOOMERANG BALL */
+    case 19: /* VANISH BALL */
+        if (D_801EFCFC != 0 || gControlMode == 2) {
             return 0;
         }
         break;
-    case 14:
-    case 15:
+    case 14: /* DEATH SPELL */
+    case 15: /* FROG SPELL */
         if (gGameState[0].level == 13 || gGameState[0].level == 18 || gGameState[0].level == 23 || gGameState[0].level == 28 || gGameState[0].level == 33 || gGameState[0].level == 38 ||
             gGameState[0].level == 40) {
             return 0;

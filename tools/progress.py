@@ -5,40 +5,67 @@ Report decompilation progress.
 Classifies every byte of the ROM's code segment by its provenance:
   C        - built from src/*.c   (decompiled)
   asm      - built from asm/*.s   (disassembled, not yet decompiled)
-  raw      - built from assets/*.bin (not yet classified at all)
+  raw      - linked verbatim from a file extracted from the ROM: the IPL3
+             boot code (boot_dump/), which is not the game's
+  assets   - the asset region, packed from assets_dump/rom_files (not code)
 
 Reads the linker .map when present; otherwise falls back to counting the
 sizes of the split output on disk.
 
-Two figures are printed (owner ruling of 2026-12-09, third set):
+Two figures are printed (owner rulings of 2026-12-09, third set, and
+2026-12-10):
 
   matching C coverage   C / (C + asm). The strict figure, computed exactly
                         as it always has been.
-  excluding original    C / (C + asm - orig), where orig is the part of asm
-    assembly            that was assembly in the ORIGINAL build too, is now
-                        built from source here, and so will never become C.
+  excluding original    C / (C + asm - orig - linker): the part of asm that
+    assembly and        will never become C taken out of the denominator, in
+    linker output       two categories, each a subset of asm and shown on its
+                        own line.
 
-The rule for orig: an object is in it if it was a hand-written assembly
-object in the original and this tree builds it from assembly source. By
-linker-map object path, exactly these (ORIG_ASM_PREFIXES):
+orig, "original assembly": an object is in it if it was a hand-written
+assembly object in the original and this tree builds it from assembly
+source. By linker-map object path, exactly these (ORIG_ASM_PREFIXES):
 
   build/rsp/              the RSP microcode: rspboot, gspF3DEX_fifo,
                           gspSprite2D, aspMain, text and DMEM data
                           (src/rsp/*.s, armips; notes/MICROCODE.md).
-  build/sn/               SN's exception handler and debugger entry
+  build/sn/exception.o    SN's exception handler and debugger entry
                           (src/sn/exception.s; notes/FUNCTION_REGIONS.md 6).
-  build/asm/libultra/     libultra's .s objects (sqrtf, bcopy, bzero,
-  build/asm/data/libultra/  exceptasm, interrupt, getsr, setsr, the cache
-                          and TLB leaves, parameters, ...) and the .data and
-                          .rodata of those objects (exceptasm, setintmask,
-                          libm_vals). Each is a .s in both SDK references,
-                          ultralib and libreultra (notes/FUNCTION_REGIONS.md 3).
-  build/asm/entry.s.o     the 64-byte crt0 at ROM 0x1000: zeroes .bss, sets
-                          the stack, jumps to the game. Assembly in the
-                          original as in every N64 build (owner, 2026-12-09).
+  build/src/**.s.o        assembly source under src/ (src/**/*.s, built by
+                          the Makefile's build/src/%.s.o rule):
+                            libultra's .s objects (src/libultra/: sqrtf,
+                            bcopy, bzero, exceptasm, interrupt, getsr, setsr,
+                            the cache and TLB leaves, parameters, libm_vals)
+                            with their .data and .rodata. Each is a .s in
+                            both SDK references, ultralib and libreultra
+                            (notes/FUNCTION_REGIONS.md 3).
+                            crt0 (src/entry.s), the 64 bytes at ROM 0x1000:
+                            zeroes .bss, sets the stack, jumps to the game.
+                            Assembly in the original as in every N64 build
+                            (owner, 2026-12-09).
+                            the cartridge header (src/header.s): not code,
+                            written by the SDK's ROM tool.
 
-Not in it: linker fill and seam records (main_seam_*, pad_*), data blobs
-that C will own, and GLOBAL_ASM pragmas -- all of those are still work.
+linker, "linker output (fill and debris)": what the original linker put
+between objects and no object contains (notes/LINKER_FILL.md). Exactly:
+
+  *fill* in .main         the zeros of the 16-byte alignment rule, which
+                          linker_scripts/rom.ld writes as ". = ALIGN(16);" in
+                          front of every input statement; the map lists each
+                          gap as a *fill* line inside the .main output
+                          section (its .bss is NOLOAD and not counted).
+  .debris.* sections      of build/sn/linker_debris.o: the non-zero contents
+                          of those gaps, fragments of the linker's memory.
+  .unowned.* sections     of the same object: the documented unowned items
+                          placed the same way (the 1,984-byte zero run at
+                          0x801F3640 and two words). They are in this
+                          category because they are not work either: no
+                          evidence assigns them to any object.
+
+Not in either: the .objdata.* sections of build/sn/linker_debris.o (object
+variables whose .c files still declare them extern -- that is work), the
+data blobs that C will own, and GLOBAL_ASM
+pragmas.
 """
 import os
 import re
@@ -47,14 +74,36 @@ import sys
 CODE_SEG_START = 0x1000
 CODE_SEG_END = 0xF6680  # end of the main linked segment (start of assets)
 
+# The asset region, packed from the extracted files (Makefile, "the asset
+# region"). Counted on its own, never as code.
+ASSETS_OBJ = "build/assets.o"
+# The CIC-6102 boot code, extracted from the ROM (Makefile, "the boot code").
+IPL3_OBJ = "build/ipl3.o"
+ASSET_DUMP = os.environ.get("ASSET_DUMP", "assets_dump")
+
+
+def extracted_files():
+    """How many files under rom_files/ the region is packed from, or None."""
+    import json
+    try:
+        with open(os.path.join(ASSET_DUMP, "manifest.json")) as f:
+            entries = json.load(f)["entries"]
+    except (OSError, ValueError, KeyError):
+        return None
+    return sum(len(e["records"]) if "records" in e else 1 for e in entries)
+
 # Objects that were assembly in the original (docstring: the rule).
 ORIG_ASM_PREFIXES = (
     "build/rsp/",
-    "build/sn/",
-    "build/asm/libultra/",
-    "build/asm/data/libultra/",
-    "build/asm/entry.s.o",
+    "build/sn/exception.o",
+    # and every build/src/**.s.o (from_map)
 )
+
+# Linker output (docstring: the rule).
+LINKER_FILL_OBJ = "build/sn/linker_debris.o"
+LINKER_OUTPUT_SECTIONS = (".debris.", ".unowned.")
+GAP_SECTIONS = (".debris.", ".unowned.", ".objdata.")
+MAIN_SECTION = ".main"
 
 
 def map_symbol_sizes(map_path):
@@ -123,9 +172,9 @@ def from_map(path):
     pat = re.compile(
         r"^\s*(\.[\w.\-$]+)\s*\n?\s*0x([0-9a-fA-F]+)\s+0x([0-9a-fA-F]+)\s+(\S+)", re.M
     )
-    # "orig" is a subset of "asm", not a fourth bucket: the strict figure
-    # does not change.
-    buckets = {"C": 0, "asm": 0, "raw": 0, "orig": 0}
+    # "orig" and "linker" are subsets of "asm", not further buckets: the
+    # strict figure does not change.
+    buckets = {"C": 0, "asm": 0, "raw": 0, "orig": 0, "linker": 0, "assets": 0}
     per_file = {}
     seen = set()  # a map can list the same input section more than once
     for m in pat.finditer(text):
@@ -134,7 +183,7 @@ def from_map(path):
         # Only sections that actually reach the ROM. The assembler also emits
         # .pdr/.reginfo/.MIPS.abiflags metadata, which the linker discards --
         # counting those inflated the total by ~43 KB.
-        if size == 0 or not sec.startswith((".text", ".data", ".rodata")):
+        if size == 0 or not sec.startswith((".text", ".data", ".rodata") + GAP_SECTIONS):
             continue
         # The map lists both output sections (".main 0x.. 0x.. load address ..")
         # and the input sections that feed them. Counting both double-counts
@@ -145,18 +194,40 @@ def from_map(path):
         if key in seen:
             continue
         seen.add(key)
-        if "/src/" in obj or obj.endswith(".c.o"):
+        if obj.endswith(".s.o") and obj.startswith("build/src/"):
+            k = "asm"       # assembly source under src/: never C
+        elif "/src/" in obj or obj.endswith(".c.o"):
             k = "C"
-        elif "/assets/" in obj:
+        elif obj == ASSETS_OBJ:
+            k = "assets"
+        elif "/assets/" in obj or obj == IPL3_OBJ:
             k = "raw"
         else:
             k = "asm"
         buckets[k] += size
-        if k == "asm" and obj.startswith(ORIG_ASM_PREFIXES):
+        if k == "asm" and (obj.startswith(ORIG_ASM_PREFIXES) or
+                           (obj.startswith("build/src/") and obj.endswith(".s.o"))):
             buckets["orig"] += size
+        if obj == LINKER_FILL_OBJ and sec.startswith(LINKER_OUTPUT_SECTIONS):
+            buckets["linker"] += size
         per_file[obj] = per_file.get(obj, 0) + size
     if not any(buckets.values()):
         return None
+    # The alignment fill: *fill* lines inside the main segment's output
+    # section. They belong to no object, so they are counted as asm and as
+    # linker output; before the rule they were pad_* blobs, counted as asm.
+    m = re.search(r"^" + re.escape(MAIN_SECTION) + r"\s+0x([0-9a-fA-F]+)\s+0x([0-9a-fA-F]+)", text, re.M)
+    if m:
+        lo = int(m.group(1), 16)
+        hi = lo + int(m.group(2), 16)
+        fill = 0
+        for f in re.finditer(r"^ \*fill\*\s+0x([0-9a-fA-F]+)\s+0x([0-9a-fA-F]+)", text, re.M):
+            a = int(f.group(1), 16) & 0xFFFFFFFF
+            if lo <= a < hi:
+                fill += int(f.group(2), 16)
+        buckets["asm"] += fill
+        buckets["linker"] += fill
+        buckets["fill"] = fill
     # Reclassify GLOBAL_ASM bytes: they sit in a .c but are still assembly.
     for obj, n in global_asm_bytes().items():
         n = min(n, per_file.get(obj, 0))
@@ -167,7 +238,7 @@ def from_map(path):
 
 def from_disk():
     """Fallback: size split output directly."""
-    buckets = {"C": 0, "asm": 0, "raw": 0, "orig": 0}
+    buckets = {"C": 0, "asm": 0, "raw": 0, "orig": 0, "linker": 0, "assets": 0}
 
     def walk(root, key, exts):
         n = 0
@@ -209,10 +280,11 @@ def main():
     buckets, per_file = res
 
     # Raw asset blobs (textures, audio, level data) are not decompilation work --
-    # they link verbatim in any matching decomp. Progress is measured against
+    # they link verbatim in any matching decomp, and the asset region is built
+    # from extracted files rather than from code. Progress is measured against
     # code only, which is what there is actually C to write for.
     code_total = buckets["C"] + buckets["asm"]
-    total = buckets["C"] + buckets["asm"] + buckets["raw"]
+    total = buckets["C"] + buckets["asm"] + buckets["raw"] + buckets["assets"]
     if total == 0:
         print("nothing to measure yet - run 'make split' first")
         return 1
@@ -227,15 +299,31 @@ def main():
     print(f"  {'code total':<22} {'':40}  {'':6}  {code_total:>9,} B")
 
     print(f"\n  matching C coverage: {100 * buckets['C'] / code_total:.2f}% of code")
-    if buckets["orig"]:
-        rest = code_total - buckets["orig"]
-        print(f"  excluding original assembly: {100 * buckets['C'] / rest:.2f}% of {rest:,} B"
-              f"\n    ({buckets['orig']:,} B of the remaining asm was assembly in the original"
-              f"\n     and is kept as source: RSP microcode, libultra's .s objects, SN's"
-              f"\n     exception code)")
+    orig, linker = buckets["orig"], buckets["linker"]
+    if orig or linker:
+        rest = code_total - orig - linker
+        other = buckets["asm"] - orig - linker
+        fill = buckets.get("fill", 0)
+        print(f"  excluding original assembly and linker output: "
+              f"{100 * buckets['C'] / rest:.2f}% of {rest:,} B")
+        print(f"\n  the remaining {buckets['asm']:,} B of asm, by kind (the first two are not"
+              f"\n  work and are what the second figure leaves out):")
+        print(f"    original assembly                {orig:>7,} B  RSP microcode, libultra's .s"
+              f"\n                                               objects, SN's exception code,"
+              f"\n                                               crt0, the cartridge header")
+        print(f"    linker output (fill and debris)  {linker:>7,} B  {fill:,} B of 16-byte alignment zeros,"
+              f"\n                                               {linker - fill:,} B of src/sn/linker_debris.s"
+              f"\n                                               (debris and the unowned items)")
+        print(f"    everything else                  {other:>7,} B  still work: variables placed"
+              f"\n                                               as .objdata pieces")
+    if buckets["assets"]:
+        n = extracted_files()
+        built = f"built from {n} extracted files" if n else "built from extracted files"
+        print(f"\n  assets: {buckets['assets']:,} B, {built}\n"
+              f"   ({ASSET_DUMP}/rom_files; not code, so not in the figures above)")
     if buckets["raw"]:
-        print(f"\n  (excluded: {buckets['raw']:,} B of raw assets -- textures, audio and\n"
-              f"   level data that link verbatim and are not decompilation work.\n"
+        print(f"\n  (excluded: {buckets['raw']:,} B of raw blobs -- the IPL3 boot code,\n"
+              f"   extracted from the ROM into boot_dump/ and linked verbatim.\n"
               f"   ROM total {total:,} B)")
     return 0
 

@@ -7,7 +7,7 @@
  * functions.  -O2, measured: no `addu $fp,$sp,$zero` in the object.
  *
  * Lower seam: FILL, the single NON-ZERO word 0x00000300 at 0x801779BC.
- * func_8017797C's jr $ra is at 0x801779B4 and its delay slot is the zero word
+ * playerToIdle's jr $ra is at 0x801779B4 and its delay slot is the zero word
  * at 0x801779B8, so the slot is already spent; cc1's nop is always
  * 0x00000000, so a non-zero word above a spent delay slot is linker fill.
  * Upper seam: FILL, "24360000 00000000" at 0x80179808 -- a boundary
@@ -629,7 +629,7 @@ s32 sfxPlayAt(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3) {
     s32 h;
 
     vol = arg2;
-    d = vec3DistSq(&D_8028F8E0.unk34, arg1);
+    d = vec3DistSq(&gCamEye.pos, arg1);
     if ((f32)(gSfxRange * gSfxRange) < d) {
         return 0;
     }
@@ -637,9 +637,9 @@ s32 sfxPlayAt(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3) {
     t = (f32)gSfxRange - d;
     t = t / (f32)gSfxRange;
     vol = vol * t;
-    vecXZSub(&sp18, arg1, &D_8028F8E0.unk34);
+    vecXZSub(&sp18, arg1, &gCamEye.pos);
     d = angleWrap(atan2Table(sp18.x, sp18.z));
-    t = angleDist(angleWrap(D_8028F8E0.unk78.y + 1.570796327), d) * (255.0 / 3.141592654);
+    t = angleDist(angleWrap(gCamEye.rot.y + 1.570796327), d) * (255.0 / 3.141592654);
     if (arg0 != 0) {
         vol = vol * 1.8;
         if (vol > 255.0f) {
@@ -651,7 +651,7 @@ s32 sfxPlayAt(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3) {
     } else {
         h = 0;
     }
-    if (gSfxReverb != 0 || D_8028F8E0.unkD4->unk09 != 0) {
+    if (gSfxReverb != 0 || gCamEye.stats->unk09 != 0) {
         sndSetFxMix(h, 0x1E);
     }
     return h;
@@ -679,10 +679,10 @@ s32 sfxPlayAtRadius(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3, f32 arg4) {
     s32 h;
 
     vol = arg2;
-    if (vec3Dist(&D_8028F8E0.unk34, arg1) - arg4 < 0.0f) {
+    if (vec3Dist(&gCamEye.pos, arg1) - arg4 < 0.0f) {
         d = 0.0f;
     } else {
-        d = vec3Dist(&D_8028F8E0.unk34, arg1) - arg4;
+        d = vec3Dist(&gCamEye.pos, arg1) - arg4;
     }
     if ((f32)gSfxRange < d) {
         return 0;
@@ -690,9 +690,9 @@ s32 sfxPlayAtRadius(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3, f32 arg4) {
     t = (f32)gSfxRange - d;
     t = t / (f32)gSfxRange;
     vol = vol * t;
-    vecXZSub(&sp18, arg1, &D_8028F8E0.unk34);
+    vecXZSub(&sp18, arg1, &gCamEye.pos);
     d = angleWrap(atan2Table(sp18.x, sp18.z));
-    t = angleDist(angleWrap(D_8028F8E0.unk78.y + 1.570796327), d) * (255.0 / 3.141592654);
+    t = angleDist(angleWrap(gCamEye.rot.y + 1.570796327), d) * (255.0 / 3.141592654);
     if (arg0 != 0) {
         vol = vol * 1.8;
         if (vol > 255.0f) {
@@ -704,7 +704,7 @@ s32 sfxPlayAtRadius(s16 arg0, Vec3f *arg1, s16 arg2, s16 arg3, f32 arg4) {
     } else {
         h = 0;
     }
-    if (gSfxReverb != 0 || D_8028F8E0.unkD4->unk09 != 0) {
+    if (gSfxReverb != 0 || gCamEye.stats->unk09 != 0) {
         sndSetFxMix(h, 0x1E);
     }
     return h;
@@ -799,10 +799,10 @@ void sfxSlotUpdate(SfxSlot *s) {
         return;
     }
     if (s->radius != 0.0f) {
-        if (vec3Dist(&D_8028F8E0.unk34, s->pos) - s->radius < 0.0f) {
+        if (vec3Dist(&gCamEye.pos, s->pos) - s->radius < 0.0f) {
             f = 0.0f;
         } else {
-            f = vec3Dist(&D_8028F8E0.unk34, s->pos) - s->radius;
+            f = vec3Dist(&gCamEye.pos, s->pos) - s->radius;
         }
         if ((f32)gSfxRange < f) {
             if (s->handle != 0) {
@@ -813,7 +813,7 @@ void sfxSlotUpdate(SfxSlot *s) {
             return;
         }
     } else {
-        f = vec3DistSq(&D_8028F8E0.unk34, s->pos);
+        f = vec3DistSq(&gCamEye.pos, s->pos);
         if ((f32)(gSfxRange * gSfxRange) < f) {
             if (s->handle != 0) {
                 sndStop(s->handle, 0);
@@ -827,12 +827,12 @@ void sfxSlotUpdate(SfxSlot *s) {
     f = (f32)gSfxRange - f;
     f = f / (f32)gSfxRange;
     s->vol = (f32)s->level * f;
-    vecXZSub(&sp18, s->pos, &D_8028F8E0.unk34);
+    vecXZSub(&sp18, s->pos, &gCamEye.pos);
     f = angleWrap(atan2Table(sp18.x, sp18.z));
-    f = angleDist(angleWrap(D_8028F8E0.unk78.y + 1.570796327), f) * (255.0 / 3.141592654);
+    f = angleDist(angleWrap(gCamEye.rot.y + 1.570796327), f) * (255.0 / 3.141592654);
     if (s->handle == 0) {
         s->handle = sndStartSound(s->sound, s->vol, f, 0, -1);
-        if (gSfxReverb != 0 || D_8028F8E0.unkD4->unk09 != 0) {
+        if (gSfxReverb != 0 || gCamEye.stats->unk09 != 0) {
             sndSetFxMix(s->handle, 0x1E);
         }
         gSfxSlotsPlaying++;
@@ -905,7 +905,7 @@ void ambSndAddAt(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4,
     gAmbSnds.count++;
     if (arg7 != 0) {
         n->offset = *arg2;
-        n->plat = func_8017DBA0(arg7);
+        n->plat = platFind(arg7);
     } else {
         n->pos = *arg2;
         n->plat = NULL;
@@ -949,8 +949,8 @@ void ambSndStopAll(void) {
 
 
 /* Per-frame update of the registry.  While gWorldFrozen is set or the game is
- * paused (gGameState[0].unk54 bit 0) it only re-applies the master level
- * D_801E765A.  Otherwise each node is either a fixed sound (position
+ * paused (gGameState[0].exitFlags bit 0) it only re-applies the master level
+ * gSfxVolumeNow.  Otherwise each node is either a fixed sound (position
  * &D_801ED3C4), re-levelled -- sound 0xDF also has its pitch and level
  * swept by two slow oscillators -- or a positional one, which follows its
  * object, is updated by sfxSlotUpdate and runs its repeat timer: a periodic
@@ -968,10 +968,10 @@ void ambSndUpdate(void) {
     f32 f;
     s32 v;
 
-    if (gWorldFrozen != 0 || (gGameState[0].unk54 & 1)) {
+    if (gWorldFrozen != 0 || (gGameState[0].exitFlags & 1)) {
         for (n = gAmbSnds.sentinel.prev; n != &gAmbSnds.sentinel; n = n->prev) {
             if (n->slot.handle != 0) {
-                sndSetVolume(n->slot.handle, n->slot.vol * D_801E765A / 0x8000);
+                sndSetVolume(n->slot.handle, n->slot.vol * gSfxVolumeNow / 0x8000);
             }
         }
         return;
@@ -980,23 +980,23 @@ void ambSndUpdate(void) {
         next = n->prev;
         if (n->slot.pos == &D_801ED3C4) {
             if (n->slot.sound == 0xDF) {
-                f = sineWave(50.0f, D_802004E0, 0) * 30.0f + 128.0f;
+                f = sineWave(50.0f, gModeFrames, 0) * 30.0f + 128.0f;
                 sndSetPitch(n->slot.handle, (f - 128.0f) / 10.0);
                 sndSetTempo(n->slot.handle, f);
-                f = (sineWave(60.0f, D_802004E0, 0) + 1.0f) / 4.0f + 0.5;
+                f = (sineWave(60.0f, gModeFrames, 0) + 1.0f) / 4.0f + 0.5;
                 f = f * (f32)n->slot.baseLevel;
                 v = f;
                 sndSetVolume(n->slot.handle, v);
                 n->slot.vol = v;
             } else if (n->slot.handle != 0) {
-                sndSetVolume(n->slot.handle, n->slot.vol * D_801E765A / 0x8000);
+                sndSetVolume(n->slot.handle, n->slot.vol * gSfxVolumeNow / 0x8000);
             }
         } else {
             if (n->plat != NULL) {
-                vec3RotateQuat(&n->pos, &n->offset, &n->plat->act.unk9C);
-                n->pos.x += n->plat->act.unk34.x;
-                n->pos.y += n->plat->act.unk34.y;
-                n->pos.z += n->plat->act.unk34.z;
+                vec3RotateQuat(&n->pos, &n->offset, &n->plat->act.orient);
+                n->pos.x += n->plat->act.pos.x;
+                n->pos.y += n->plat->act.pos.y;
+                n->pos.z += n->plat->act.pos.z;
             }
             if (n->slot.level != 0) {
                 sfxSlotUpdate(&n->slot);
@@ -1068,7 +1068,7 @@ void cueTableSet(Cue *arg0) {
     gCueTable = arg0;
 }
 
-/* Whether the music clock D_802004E0 has reached position (arg0, arg1).  The
+/* Whether the music clock gModeFrames has reached position (arg0, arg1).  The
  * built-in table D_801EF494 counts in whole units offset by 4; any other
  * table counts 20 to the unit plus 0.8 per sub-unit.
  *
@@ -1077,7 +1077,7 @@ void cueTableSet(Cue *arg0) {
  * words:
  *   - the result is `return 1` / `return 0`, not the value of the
  *     comparison: the ROM branches and loads 0 or 1 where an `==` used as a
- *     value would be xor/sltiu, and it loads D_802004E0 once in each arm
+ *     value would be xor/sltiu, and it loads gModeFrames once in each arm
  *     with the two compares cross-jumped into one tail;
  *   - the tick count is assigned back to arg0.  A parameter that is never
  *     assigned is substituted into an inlined body as the caller's own
@@ -1094,14 +1094,14 @@ __inline s32 cueReached(s16 arg0, s16 arg1) {
     f32 f;
 
     if (gCueTable == D_801EF494) {
-        if (D_802004E0 == arg0 + 4) {
+        if (gModeFrames == arg0 + 4) {
             return 1;
         }
     } else {
         arg0 = arg0 * 20;
         f = (f32)arg1 * 0.8;
         arg0 = arg0 + f;
-        if (D_802004E0 == arg0) {
+        if (gModeFrames == arg0) {
             return 1;
         }
     }
@@ -1130,13 +1130,13 @@ void cueUpdate(void) {
         return;
     }
     for (; e->start >= 0; e++) {
-        if (e->end != -1 || (gGameState[0].unk54 & 1)) {
-            if ((gGameState[0].unk54 & 1) || cueReached(e->end, e->endSub)) {
+        if (e->end != -1 || (gGameState[0].exitFlags & 1)) {
+            if ((gGameState[0].exitFlags & 1) || cueReached(e->end, e->endSub)) {
                 sndStop(e->handle, 0);
             }
         }
     }
-    if (gGameState[0].unk54 & 1) {
+    if (gGameState[0].exitFlags & 1) {
         return;
     }
     for (e = gCueTable; e->start >= 0; e++) {

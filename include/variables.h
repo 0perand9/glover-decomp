@@ -9,7 +9,7 @@
  * MEMBER OR GLOBAL OF ITS OWN. An address inside an object is declared as that
  * object's member, never as a symbol of its own: under this compiler the two
  * compile differently as soon as a function touches the object twice (see
- * "The vector-access mechanism" in notes/func_8016A058/HANDOFF.md), so the
+ * "The vector-access mechanism" in notes/playerStateUpdate/HANDOFF.md), so the
  * spelling is a claim the ROM can test. Where a file is byte-exact only with
  * the free-standing spelling, it keeps its own declaration, marked
  * FREE-STANDING EXCEPTION with the measurement, and
@@ -23,7 +23,7 @@
  * .bss in the order it FIRST DECLARES them, headers included: cc1 writes the
  * .comm lines at the end of the file in first-declaration order and the link
  * keeps it (notes/STITCH_FREE.md, "What a header may and may not do";
- * measured there with D_801FAA90 and gSiMesgQ). So an `extern` here for one
+ * measured there with gPads and gSiMesgQ). So an `extern` here for one
  * such global, seen before the file's own definitions, moves that variable
  * to the front of the file's block and the ROM no longer matches. Therefore:
  *
@@ -43,33 +43,33 @@
  * so.
  *
  *   defining file         state  since
- *   src/code_80133E60.c   all    its fourteen, D_801FA9E0 .. D_801FB280, are
+ *   src/code_80133E60.c   all    its fourteen, gPadRecordFrame .. gContPads, are
  *                                one run below, in the order the file
  *                                defines them. (It was at "none" while two
  *                                of them had SDK types no game file could
  *                                name; PR/os_cont.h ended that.)
- *   src/code_8014F400.c   all    its four, D_8028F780 .. D_8028F814.
- *   src/code_80150110.c   all    its one, D_8028F828.
+ *   src/code_8014F400.c   all    its four, gPalAnimTex .. gPalAnimTexCount.
+ *   src/code_80150110.c   all    its one, gObjBanks.
  *   src/code_801779C0.c   all    its six, gAmbSnds .. gMusicSong.
- *   src/code_80162BE0.c   all    its three, D_8028F8E0 .. D_8028FB98.
- *   src/code_80165340.c   all    its sixteen, D_8028FBA0 .. D_802902D8.
- *   src/code_80179810.c   all    its two, D_80290430 and D_802904D0.
- *   src/code_80180A80.c   all    its eleven, D_802978E8 .. D_80297BF0.
- *   src/code_80188F90.c   all    its ten, D_80297C30 .. D_802991A0.
- *   src/code_8018A9D0.c   all    its one, D_80299210.
- *   src/code_8018B310.c   all    its four, D_80299290 .. D_802993A0.
- *   src/code_8018E380.c   all    its one, D_80299488.
- *   src/code_8018E660.c   all    its four, D_802994A0 .. D_80299508.
- *   src/code_80191120.c   all    its three, D_802996A8 .. D_802996E8.
- *   src/code_801AE510.c   all    its sixteen, D_8029F430 .. D_8029FA60.
- *   src/code_801B4010.c   all    its one, D_8029FA70.
- *   src/code_801B6370.c   all    its two, D_8029FA80 and D_802A2000.
- *   src/code_801BB710.c   all    its three, D_802AAFF0 .. D_802AB000.
+ *   src/code_80162BE0.c   all    its three, gCamEye .. D_8028FB98.
+ *   src/code_80165340.c   all    its sixteen, D_8028FBA0 .. gPlayerActor.
+ *   src/code_80179810.c   all    its two, gPlatChains and gPlatList.
+ *   src/code_80180A80.c   all    its eleven, D_802978E8 .. gTexAiRipple.
+ *   src/code_80188F90.c   all    its ten, D_80297C30 .. gLights.
+ *   src/code_8018A9D0.c   all    its one, gWindList.
+ *   src/code_8018B310.c   all    its four, gCollectList .. gGaribGpList.
+ *   src/code_8018E380.c   all    its one, gSpikeList.
+ *   src/code_8018E660.c   all    its four, gPuzzleCamPos .. gPuzzleVars.
+ *   src/code_80191120.c   all    its three, gNmeTypeCounts .. gNmes.
+ *   src/code_801AE510.c   all    its sixteen, gBallHoldOffset .. D_8029FA60.
+ *   src/code_801B4010.c   all    its one, gUnderwaterPhase.
+ *   src/code_801B6370.c   all    its two, gPclBeh and gPcls.
+ *   src/code_801BB710.c   all    its three, gCheatCodeGlyphs .. gCheatCodeShown.
  *   src/code_8012C5E0.c   all    its twenty globals; it defines its .bss
  *                                above its #include of this header, because
  *                                three of the block are static.
  *   src/code_80132940.c   all    its three, gInitials .. gSaveChecksums.
- *   src/code_8012ACC0.c   all    its six, D_801F95C0 .. D_801F9628.
+ *   src/code_8012ACC0.c   all    its six, gCameoSavedCamFollow .. gCameos.
  *   src/code_8011AB30.c   all    its nine globals; .bss defined above the
  *                                #include (two statics).
  *   src/code_8011C7F0.c   none   .bss defined above the #include (eight
@@ -79,7 +79,7 @@
  *   src/code_8012C2B0.c   none   its two are used by no other file.
  *   src/code_801326F0.c   none   its one has a type only that file has.
  *
- *   src/code_801B7B40.c   all    its fourteen, D_802AA700 .. D_802AAFD8, one
+ *   src/code_801B7B40.c   all    its fourteen, gTipHint .. gWeather, one
  *                                run in address order (the extent is in
  *                                notes/DATA_HIGH_EXTENTS.md).
  */
@@ -88,69 +88,47 @@
 #include "structs.h"
 
 extern s32 D_80000300;
-extern u8 D_801068B4[];
-extern u8 D_801068BC[];
-extern u8 D_801068C4[];
-extern u8 D_801068CC[];
-extern u8 D_801068D4[];
-extern u8 D_801068DC[];
-extern u8 D_801068EC[];
-extern u8 D_801068F4[];
-extern u8 D_801068FC[];
-extern u8 D_80106D60[];
-extern u8 D_80106D78[];
-extern u8 D_80106D98[];
-extern u8 D_80106DB8[];
-extern u8 D_80106DDC[];
-extern u8 D_80106DE4[];
-extern u8 D_80106DF4[];
-extern u8 D_80106E14[];
-extern u8 D_80106E20[];
-extern u8 D_80106E2C[];
-extern u8 D_80106E4C[];
-extern u8 D_80106E54[];
-extern u8 D_80106E78[];
-extern s32 D_801E5894;
-extern s32 D_801E5898;
-extern s32 D_801E589C;
-extern f32 D_801E58A0;
-extern s32 D_801E58A4;
-extern s32 D_801E58A8;
-extern s32 D_801E58B4;
+extern s32 gMenuExitFade;
+extern s32 gMenuReady;
+extern s32 gPracticeMode;
+extern f32 gMenuTimer;
+extern s32 gMenuNextState;
+extern s32 gMenuStep;
+extern s32 gMenuState;
 extern s32 D_801E58B8;
-extern s32 D_801E64C0;
-extern s32 D_801E64C8;
+extern s32 gMenuFadeDir;
+extern s32 gMenuFadeDone;
 
 /* The four swing slots' kinds, src/code_8010E0D0.c's array. (code_80110520.c) */
-extern s32 D_801E650C[];
+extern s32 gFgSwingDir[];
 
-extern f32 D_801E6598;
-extern s32 D_801E65B0;
-extern s32 D_801E65C0;
-extern s32 D_801E65C4;
-extern s32 D_801E6608;
-extern f32 D_801E6614[4];
+extern f32 gMenuCursorXOff;
+extern s32 gMenuActive;
+extern s32 gSfxVolume;
+extern s32 gMusicVolume;
+extern s32 gBannerSwayOff;
+extern f32 gBannerSpin[4];
 
-/* The alpha last sent to the RDP. s16 by the ROM: as u16 func_80143AFC
+/* The alpha last sent to the RDP. s16 by the ROM: as u16 mdlDrawNode
  * (code_801425D0.c) changes; code_80139D70.c, which had u16, is identical
  * either way. */
-extern s16 D_801EC878;
+extern s16 gDrawAlpha;
 
-/* func_80142A10's globals. The model handles are ActSkel * because that is what
- * func_80151FD0 loads into (Actor.unkC8 is the same type). (code_801425D0.c) */
-extern Kind D_801F0330[];
+/* loadCommonModels's globals. The model handles are ActSkel * because that is what
+ * objFind loads into (Actor.unkC8 is the same type). (code_801425D0.c) */
+extern BulletKind gBulletKinds[];
 
 /* The HUD meters of src/code_8014A5C0.c; [3] is the lives readout. (code_8018B310.c) */
-extern Meter D_80284DC0[];
+extern Meter gHudMeters[];
 
-extern ListB D_8028D9C0;
-extern ListC D_8028F350;
+extern ListB gScreenSprs;
+extern ListC gBackdrops;
 
 
-extern ListJ D_80299250;
-/* The default best times, D_801E6790's backup: six-byte records at alignment
+extern ListJ gWaters;
+/* The default best times, gBestTimes's backup: six-byte records at alignment
  * 2, the layout four files call LevelBest (code_8011C7F0.c's comment has it).
- * A complete type and not `u8[]`, because code decides it: func_80115CE4
+ * A complete type and not `u8[]`, because code decides it: recordsUpdate
  * (code_80114740.c, -O2) copies five records at a time with inline
  * lwl/lwr words and an `lh`/`sh` tail (0x80116B08..0x80116B7C), which cc1
  * emits for memcpy only when BOTH declarations are known to be 2-aligned; a
@@ -159,32 +137,32 @@ extern ListJ D_80299250;
  * include/structs.h now; code_8011C7F0.c defines the table. The two -O0
  * objects that pass it to memcpy as bytes (code_80132940.c,
  * code_80139D70.c) emit calls either way. */
-extern LevelBest D_801E6850[];
+extern LevelBest gBestTimesDefault[];
 
-extern s16 D_801E7460;
+extern s16 gExitWalkTimer;
 extern s16 D_801E7464;
-extern s32 D_801E7470;
-extern s32 D_801E747C;
-extern Difficulty D_801E7500[];
+extern s32 gGameOverTick;
+extern s32 gScreenTick;
+extern Difficulty gDifficulties[];
 
 /* The game-state record; see GameState in structs.h for what is and is not
  * established about it. */
 extern GameState gGameState[];
 
-extern s16 D_801E7620;
-extern s16 D_801E7658;
+extern s16 gWarpTimer;
+extern s16 gMusicVolumeNow;
 
 /* `lh`/`sh` at every reference in the ROM, and a real variable rather than a
  * constant -- it drives a real `mult`. (code_8011C7F0.c) */
-extern s16 D_801E765A;
+extern s16 gSfxVolumeNow;
 
 extern Hit *D_801E76B0;
-extern s16 D_801E76D4;
-extern s16 D_801E76DC;
+extern s16 gClockDelay;
+extern s16 gTimeUpTimer;
 
 /* The default high-score table, gHiScores's backup: six 8-byte records,
- * code_8011C7F0.c's HiScore. Typed for the same reason as D_801E6850 above:
- * func_80115CE4 copies the 0x30 bytes with a word-aligned loop
+ * code_8011C7F0.c's HiScore. Typed for the same reason as gBestTimesDefault above:
+ * recordsUpdate copies the 0x30 bytes with a word-aligned loop
  * (0x80116AC0..0x80116AEC) and no run-time alignment test. */
 extern HiScore gHiScoresDefault[];
 
@@ -204,11 +182,11 @@ extern u8 gSaveSigned;
 extern char *D_801EAD20[][3];
 extern char *D_801EADB0[][3];
 extern char *D_801EADF8[][3];
-extern Unk801EAF00 D_801EAF00[];
-extern s32 D_801EC740;
-extern u8 D_801EC748;
-extern u8 D_801EC749;
-extern s16 *D_801EC768;
+extern CreditLine D_801EAF00[];
+extern s32 gControlMode;
+extern u8 gPauseBlocked;
+extern u8 gPad0Present;
+extern s16 *gDemoRecord;
 extern f32 gViewFarSq;
 extern u8 D_801EC7A4;
 extern u8 gDrawRequest;
@@ -219,7 +197,7 @@ extern Vec3f gViewUpRest;
 extern s32 gGfxTasksPending;
 
 /* jalloc's switch between the two ends of the table: allocations made
- * once the frame counter D_802004E0 is running, with gGfxFrameCount at 2 or more,
+ * once the frame counter gModeFrames is running, with gGfxFrameCount at 2 or more,
  * are dynamic. Both are s32 in the files that own them. (code_8013FBC0.c) */
 extern s32 gGfxFrameCount;
 
@@ -240,9 +218,9 @@ extern s32 gDemoMode;
 extern u8 gFrameIndex;
 extern s32 D_801EC818;
 extern s32 D_801EC860;
-extern s32 D_801EC86C;
+extern s32 gFrameMtxCount;
 extern u8 D_801EC879;
-extern f32 D_801ED3BC;
+extern f32 gTextScale;
 
 /* The zero vector (.data, all zeros): passed as the velocity of a particle
  * that starts at rest, and copied whole. Its members are floats:
@@ -257,52 +235,52 @@ extern Quat D_801ED3D0;
 extern Quat D_801ED3E0;
 
 extern u8 D_801ED403;
-extern u8 D_801ED408;
-extern s32 D_801ED670;
-extern f32 D_801ED680;
-extern u8 D_801ED684;
-extern Vec3f D_801ED68C[];
-extern Vec3f D_801ED6EC[];
-extern SurfType D_801ED74C[];
+extern u8 gShowPadSprites;
+extern s32 gOftcCount;
+extern f32 gGravity;
+extern u8 gCollideRecordOnly;
+extern Vec3f gSphereOffset[];
+extern Vec3f gSpherePos[];
+extern SurfType gSurfTypes[];
 
 /* The ball's ActBeh (src/code_80191120.c points other actors at elements of
  * the same array). (code_801AE510.c) */
-extern ActBeh D_801ED8F0[];
+extern ActBeh gActBeh[];
 
 extern Vec3f D_801EE8E4;
-extern u8 D_801EEB60;
+extern u8 gPhysicsOn;
 extern f32 D_801EEB68;
-extern s32 D_801EEB70;
-extern s32 D_801EEB74;
-extern s16 D_801EEB78;
+extern s32 gCamHeight;
+extern s32 gCamDist;
+extern s16 gCamZoom;
 extern f32 D_801EEB84;
-extern u8 D_801EEBAC;
+extern u8 gCamZoomLocked;
 extern f32 D_801EEC14[];
-extern f32 D_801EEC40;
+extern f32 gPlayerSizeScale;
 extern f32 D_801EF444;
 extern f32 D_801EF474;
 extern s32 gSfxRange;
 extern s32 gSfxReverb;
-extern s8 D_801EFC80[];
+extern s8 gEulerOrder[];
 extern u8 gFrameInterval;
 extern u8 gProfDisplay;
-extern Vec3f D_801EFCCC;
-extern Vec3f D_801EFCD8;
+extern Vec3f gBallStart;
+extern Vec3f gSavedBallPos;
 extern s32 D_801EFCF8;
 extern s32 D_801EFCFC;
-extern s32 D_801EFD00;
-extern s32 D_801EFD50;
+extern s32 gSavedBallLevel;
+extern s32 gLightBufCount;
 
-/* What the game's stock sprites animate from: func_8014B7F0 is given an
+/* What the game's stock sprites animate from: sprAnimStart is given an
  * element (three files; one had declared them as pictures). */
-extern WidgetDesc D_801EFD64[];
+extern WidgetDesc gGaribSprites[];
 
-extern s32 D_801EFDC0;
+extern s32 gSpikeReach;
 extern Vec3f D_801EFDE8[];
 extern f32 D_801F00A0;
-extern u8 *D_801F00A8[];
-extern s32 D_801F0198;
-extern ShadQuad D_801F0238;
+extern u8 *gNmeModelNames[];
+extern s32 gNmeCount;
+extern ShadQuad gShadQuad;
 extern s16 D_801F19B0;
 extern s32 D_801F19B8;
 extern s32 D_801F19BC;
@@ -310,47 +288,47 @@ extern Rgb D_801F19C0[];
 extern f32 D_801F1A6C;
 extern f32 D_801F1A94;
 extern s16 D_801F1A98[];
-extern u8 D_801F20F0;
+extern u8 gTipOpen;
 
 /* The model the "big ball" switch gives the ball, an index into the names
- * D_801F00A8 and the scales D_801EFDE8. (code_801BB710.c) */
-extern u8 D_801F21A0;
+ * gNmeModelNames and the scales D_801EFDE8. (code_801BB710.c) */
+extern u8 gCheatEnemyBall;
 
-extern u8 D_801F21A1;
-extern s32 D_801F21A8;
-extern PairAC D_801F21AC[];
+extern u8 gCheatCodeLen;
+extern s32 gCheatTextTick;
+extern CheatNote gCheatNotes[];
 
 /* osClockRate: a u64, divided into cycles * 1000000 to get microseconds. (code_80132940.c) */
 extern u64 D_801F43D0;
 
 /* The .bss of src/code_8010E0D0.c, all of it, in address order: that file
  * defines it above its #include of this header (the .bss rule). */
-extern LightNode D_801F6040;
-extern ObjC *D_801F6098;
-extern f32 D_801F60A0[4];
+extern LightNode gMenuLight;
+extern Backdrop *gMenuBackdrop;
+extern f32 gFgSwingAmp[4];
 extern u8 D_801F60B0[0x78];
 /* [0..3] are the swing stages. [4] is the word splat labels D_801F6138, and
- * it has to be reached through this array: func_8010F520 loads it as
- * 0x10($s2) off the register holding &D_801F6128[0], which only an address
+ * it has to be reached through this array: fgSwingArrive loads it as
+ * 0x10($s2) off the register holding &gFgSwingStage[0], which only an address
  * expressed against the same symbol can become -- as a separate
  * `extern s32 D_801F6138` that function is 270 words against 267. Whether the
  * original was a longer array or a struct of {s32[4]; s32} the codegen does
  * not say (both spellings are byte-identical). Nothing shows the word after
- * it, D_801F613C, to belong to the same object, so that one stays a scalar. (code_8010E0D0.c) */
-extern s32 D_801F6128[5];
-extern s32 D_801F613C;
+ * it, gMenuItemCount, to belong to the same object, so that one stays a scalar. (code_8010E0D0.c) */
+extern s32 gFgSwingStage[5];
+extern s32 gMenuItemCount;
 extern u8 D_801F6140[0x1D0];
-extern ObjB D_801F6310;
-extern ObjB D_801F6388;
-extern s32 D_801F63FC;
-extern s32 D_801F6400;
+extern ScreenSpr gHighlightA;
+extern ScreenSpr gHighlightB;
+extern s32 gMenuCursorX;
+extern s32 gMenuCursorY;
 extern u8 D_801F6408[0x28];
-extern f32 D_801F6430[4];
-extern ObjB D_801F6440[2];
-extern s32 D_801F6528;
+extern f32 gFgSwingSpeed[4];
+extern ScreenSpr gMenuFadeSprites[2];
+extern s32 gMenuFadeAlpha;
 
 /* The .bss of src/code_80112830.c, in address order (the .bss rule). */
-extern ObjB D_801F69D0[6];
+extern ScreenSpr D_801F69D0[6];
 extern s32 D_801F6C88;
 
 /* The .bss of src/code_80114740.c, all of it, in address order (the .bss
@@ -370,7 +348,7 @@ extern f32 D_801F6CB8;
 extern f32 D_801F6CBC;
 extern s32 D_801F6CC0;
 extern s32 D_801F6CC4;
-extern ObjB D_801F6CC8[2];
+extern ScreenSpr gRecordsArrows[2];
 extern s32 D_801F6DB0;
 
 /* The seven globals of src/code_8011AB30.c's .bss, in order. That file
@@ -387,20 +365,20 @@ extern s32 D_801F7D84;
 extern s32 D_801F7D88;
 
 /* THE .bss OF src/code_8012ACC0.c, WHOLE AND IN ORDER (the rule at the top
- * of this file): D_801F95C0 to D_801F9628. The last is the sequence list and
- * its count, see SeqList (code_8011AB30.c, code_8011C7F0.c, code_8012ACC0.c,
+ * of this file): gCameoSavedCamFollow to gCameos. The last is the sequence list and
+ * its count, see CameoList (code_8011AB30.c, code_8011C7F0.c, code_8012ACC0.c,
  * code_8012C5E0.c, code_80139D70.c, code_8019A990.c). */
-extern Vec3f *D_801F95C0;
-extern Vec3f *D_801F95C4;
+extern Vec3f *gCameoSavedCamFollow;
+extern Vec3f *gCameoSavedCamFollowVel;
 extern Hit D_801F95C8;
 extern Hit D_801F95F0;
-extern Vec3f D_801F9618;
-extern SeqList D_801F9628;
+extern Vec3f gCameoCamPos;
+extern CameoList gCameos;
 
-/* The twenty globals of src/code_8012C5E0.c's .bss, D_801FA6A0 to D_801FA930,
+/* The twenty globals of src/code_8012C5E0.c's .bss, gClockFrames to D_801FA930,
  * in order. That file defines its .bss above its #include of this header
  * (three of the block are static), so this list cannot reorder it. */
-extern s16 D_801FA6A0;
+extern s16 gClockFrames;
 extern Plat *D_801FA6A4;
 extern Vec3f D_801FA6A8;
 extern Vec3f D_801FA6C0;
@@ -410,12 +388,12 @@ extern s32 D_801FA6FC;
 extern Spr D_801FA700;
 extern u8 D_801FA738;
 extern s32 D_801FA73C;
-extern s32 D_801FA740;
-extern s32 D_801FA744;
-extern f32 D_801FA748;
+extern s32 gCheatShowIndex;
+extern s32 gCheatShowAlpha;
+extern f32 gCheatShowSlide;
 extern s32 D_801FA74C;
 extern s32 D_801FA750;
-extern s16 D_801FA754;
+extern s16 gClock;
 extern Actor D_801FA758;
 extern Actor D_801FA840;
 extern Spr *D_801FA928[2];
@@ -429,27 +407,27 @@ extern u8 gSaveQueue[];
 extern s32 gSaveChecksums[];
 
 /* THE .bss OF src/code_80133E60.c, WHOLE AND IN ORDER (the rule at the top of
- * this file): fourteen lines, D_801FA9E0 to D_801FB280. Do not remove one,
+ * this file): fourteen lines, gPadRecordFrame to gContPads. Do not remove one,
  * reorder them, or declare one of them earlier in any header; the file's own
  * definitions carry the evidence for each type. */
-extern s32 D_801FA9E0;
+extern s32 gPadRecordFrame;
 
-extern u16 D_801FA9E4;
-extern s32 D_801FA9E8;
-extern OSMesgQueue D_801FA9F0;
-extern OSContStatus D_801FAA08[4];
+extern u16 gDemoButtons;
+extern s32 gDemoReadFrame;
+extern OSMesgQueue gContMesgQ;
+extern OSContStatus gContStatus[4];
 extern s32 D_801FAA18;
-extern f32 D_801FAA1C;
-extern OSMesg D_801FAA20[8];
+extern f32 gLookSavedYaw;
+extern OSMesg gSiMesgBuf[8];
 extern u8 D_801FAA40[0x50];
-extern Pad190 D_801FAA90[5];
-extern s16 *D_801FB260;
-extern OSMesg D_801FB264[1];
+extern Pad gPads[5];
+extern s16 *gDemoCursor;
+extern OSMesg gContMesgBuf[1];
 extern OSMesgQueue gSiMesgQ;
-extern OSContPad D_801FB280[4];
+extern OSContPad gContPads[4];
 
 /* end of the .bss of src/code_80133E60.c */
-extern s32 D_802004E0;
+extern s32 gModeFrames;
 
 extern s32 D_80201004;
 
@@ -460,7 +438,7 @@ extern OSMesgQueue gDmaMesgQ;
 extern u8 gControllerThread[];
 
 /* u8 in src/code_80139D70.c. (code_8011C7F0.c) */
-extern u8 D_80202218;
+extern u8 gPadPort;
 
 extern u8 gGraphicsThread[];
 extern u8 gUpdatedSinceDraw;
@@ -473,19 +451,19 @@ extern u8 gDebugBuf[];
 
 extern Vec3f D_8025D678;
 
-/* A table of actor pointers: func_801431AC walks it after the three lists
+/* A table of actor pointers: drawScene walks it after the three lists
  * below (five files). */
-extern Actor *D_80269F40[];
+extern Actor *gFgObjs[];
 
 /* The three lists of actors (ActorList in include/structs.h has the evidence
  * that each is one object with its count): chained through unk10/unk14,
  * unk08/unk0C and unk00/unk04 in that order. They are NOT contiguous: the
  * second ends at 0x8026A140 and the third starts at 0x8026A148, with two
- * symbols of their own, D_8026A140 and D_8026A144, between. */
+ * symbols of their own, D_8026A140 and gDrawUseStatMtx, between. */
 extern ActorList D_80269F70;
 
-extern ActorList D_8026A058;
-extern ActorList D_8026A148;
+extern ActorList gPlaneActorList;
+extern ActorList gActors;
 
 /* The matrix stack (see MtxStack above), and the shared debug-print buffer
  * code_8014A5C0.c / code_80180A80.c also declare as u8 gDebugBuf[]. (code_80147000.c) */
@@ -494,54 +472,54 @@ extern MtxStack gMtxStack;
 extern s32 D_80284E98;
 
 /* The list of sprites (SprList, include/structs.h). Four files. */
-extern SprList D_802892D8;
+extern SprList gSprs;
 
 extern s32 D_80289398;
 extern Fog D_8028D7E0;
-extern Actor D_8028D7E8;
-extern Actor D_8028D8D8;
+extern Actor gFadePlane;
+extern Actor gFadeStar;
 extern s32 D_8028F1FC[];
 /* code_8014F400.c's .bss, with an unreferenced word between the two
  * tables (see its definitions). */
-extern s32 D_8028F780[20];
+extern s32 gPalAnimTex[20];
 extern u8 D_8028F7D0[4];
-extern Unk8028F7D8 D_8028F7D8[5];
+extern TexBank gTexBanks[5];
 extern Unk8028F7DC D_8028F7DC[];
-extern s32 D_8028F814;
-extern ObjBank D_8028F828[5];
+extern s32 gPalAnimTexCount;
+extern ObjBank gObjBanks[5];
 
 /* An actor record; code_801779C0.c, the sound layer, uses it as the
  * listener. That it is an actor: 0x8028F8E0 is handed to
- * func_8015D020 next to D_802902D8 and D_8029F978 (code_80139D70.c), so it
+ * actorUpdate next to gPlayerActor and gBall (code_80139D70.c), so it
  * is the same kind of object, and code_801779C0.c reads its position at
  * +0x34, a heading at +0x7C and the byte at +9 of what +0xD4 points to,
- * exactly as it does for D_802902D8. It ends at 0x8028F9C4; what follows
+ * exactly as it does for gPlayerActor. It ends at 0x8028F9C4; what follows
  * (the camera object) is not declared here yet. */
-extern Actor D_8028F8E0;
+extern Actor gCamEye;
 
 /* The camera object; see Camera in include/structs.h for its extent and for
  * the open question of its base (0x8028F9C8 or 0x8028F9C4). */
 /* The object at 0x8028F9C8 that src/code_80165340.c derives (its `Camera`,
  * `Aud` at +0x38 in src/code_8011AB30.c): a float, an actor record at +4,
  * two pointers to the position and velocity it follows, and the members
- * func_8017E49C sets besides. (code_80179810.c)
+ * platRestSequence sets besides. (code_80179810.c)
  *
  * The object at 0x8028F9C8 (src/code_80165340.c derives its start and calls
  * it Camera; src/code_8011AB30.c bases the same storage at 0x8028FA00).  The
- * two pointers func_80194D30 retargets are what it follows: a position and a
+ * two pointers nmeGrab retargets are what it follows: a position and a
  * velocity. (code_80191120.c) */
-extern Camera D_8028F9C8;
+extern Camera gCamera;
 /* code_80162BE0.c's last word; code_80133E60.c reads it. */
 extern s32 D_8028FB98;
 
 /* Where Glover's left and right shin materials keep their palette words:
- * func_80150110 fills [0] for "GShinL" and [1] for "GShinR", once per
+ * objReloc fills [0] for "GShinL" and [1] for "GShinR", once per
  * material kind (this pair for one, D_802902D0 below for the other), and
  * src/code_8018B310.c writes the skin texture's words through them when a
  * power-up recolours him.
- * AN ARRAY OF TWO AND NOT TWO POINTERS, by the ROM (func_8018C700, case 3):
+ * AN ARRAY OF TWO AND NOT TWO POINTERS, by the ROM (powerUpStart, case 3):
  * the load of [0] at 0x8018C8EC stands BEHIND the store to
- * D_802902D8.unk28 (0x8018C8E8, through a register). A pointer variable of
+ * gPlayerActor.unk28 (0x8018C8E8, through a register). A pointer variable of
  * its own is a scalar at a fixed address, which sched1 moves above a store
  * to a structure member; an array element is not, and stays. Measured: two
  * scalars 801/807 in the best of the 24 orders of that case's four
@@ -550,16 +528,16 @@ extern s32 D_8028FB98;
  * scalar as an array".  What the ROM shows is that each first pointer is a
  * member of an aggregate, by codegen two scalars cannot give.  What it does
  * not show is the aggregate's extent, that it is exactly the pair: that is
- * read from func_80150110 (left and right of one material) and from
- * D_8028FBB8[2], the two skin textures these words come from.
+ * read from objReloc (left and right of one material) and from
+ * gGloveTex[2], the two skin textures these words come from.
  * LARGER STRUCT? Checked 2026-12-09 (notes/BLANKET_REVISIT.md), for this
  * pair and D_802902D0: none shown. Every instruction in the ROM that touches
  * either pair addresses it by its own symbol (%hi/%lo of the pair, [1] as
  * +4); nothing reaches it off a neighbour's base or a neighbour off its base.
- * The neighbours (D_8028FBB8[2] here, the Actor D_802902D8 behind D_802902D0)
+ * The neighbours (gGloveTex[2] here, the Actor gPlayerActor behind D_802902D0)
  * are aggregates already, so their codegen could not tell a larger record
  * from separate globals either. The other materials' words that
- * func_80150168 records (D_8029F438/D_8029F96C for "gball", D_8029F45C/
+ * dlRelocate records (D_8029F438/D_8029F96C for "gball", D_8029F45C/
  * D_8029FA5C for "cball", D_8029F968/D_8029F5D0 for "gbl_bt") sit at no
  * common offset from anything, so they show no per-character record. The
  * pair is the smallest aggregate the ROM requires and the largest its users
@@ -568,40 +546,40 @@ extern s32 D_8028FB98;
 extern Quat D_8028FBA0;
 extern s32 *D_8028FBB0[2];
 /* Glover's two skin textures (code_8018B310.c binds into them). */
-extern Src *D_8028FBB8[2];
+extern Texture *gGloveTex[2];
 extern Vec3f D_8028FBC0;
 
 extern f32 D_8028FBCC;
 extern s32 D_8028FBD0;
 
 /* The 0x5AC-byte object at 0x8028FBD8, whose base and extent
- * src/code_80165340.c derives (func_801758D0 zeroes exactly that); see Unk5AC
+ * src/code_80165340.c derives (playerInit zeroes exactly that); see Player
  * in include/structs.h. */
-extern Unk5AC D_8028FBD8;
+extern Player gPlayer;
 
-/* The 100 bytes behind it, [0x80290188, 0x802901EC).  func_8011F9F4 and
- * func_8011FB8C (matched, src/code_8011C7F0.c) zero exactly that with
- * memZero(D_80290188, 100), and func_8011FB8C stores 0x802901E0 as
- * "sw 0x58($s0)" off &D_80290188 (0x8011FCE0).  Every access anywhere is a
+/* The 100 bytes behind it, [0x80290188, 0x802901EC).  gameInitNew and
+ * gameInitFromSlot (matched, src/code_8011C7F0.c) zero exactly that with
+ * memZero(gPlayerStats, 100), and gameInitFromSlot stores 0x802901E0 as
+ * "sw 0x58($s0)" off &gPlayerStats (0x8011FCE0).  Every access anywhere is a
  * word, or a byte of one narrowed by a byte store (src/code_80132940.c), so
  * twenty-five s32; an array, as that file declares it -- a struct of words
  * would assemble identically.  [18] is shown to be an element here too: its
- * load keeps its place after case 30's D_801FAA90[i].unk0E8 store in
- * func_8016A058 (a varying in-struct store may alias an in-struct load, not a
+ * load keeps its place after case 30's gPads[i].unk0E8 store in
+ * playerStateUpdate (a varying in-struct store may alias an in-struct load, not a
  * scalar), landing in $v1 just ahead of the test, so case 6's tail
  * cross-jumps to 0x8016D88C.  [5..19] are fifteen counters walked as one run
  * (src/code_8014A5C0.c, src/code_801A8E30.c, src/code_801AE510.c). */
-extern s32 D_80290188[25];
+extern s32 gPlayerStats[25];
 extern Vec3f D_802901F0;
 extern s32 D_802901FC;
-extern Vec3f D_80290200;
+extern Vec3f gPlayerEdgePoint;
 extern Bullet *D_8029020C;
 extern Vec3f D_80290210[8];
 extern Vec3f D_80290270[8];
 
 /* The second pair of shin palette words (see D_8028FBB0 above).
  * AN ARRAY OF TWO AND NOT TWO POINTERS, by the ROM, at two sites
- * (func_8018D39C 0x8018D698..0x8018D6DC, func_8018C700 0x8018C914..0x8018C958):
+ * (powerUpEnd 0x8018D698..0x8018D6DC, powerUpStart 0x8018C914..0x8018C958):
  * `if (p[0] != NULL) *p[0] = v; if (p[1] != NULL) *p[1] = v;` loads [0]
  * TWICE, once for the test and once for the store, and [1] once. For a
  * pointer variable of its own both loads are the same (mem (symbol_ref)) and
@@ -612,11 +590,11 @@ extern Vec3f D_80290270[8];
  * never meet, while at offset 4 the address is a sum, is folded, and they
  * do. The asymmetry between the two elements is that rule and nothing else
  * produces it. No larger struct is shown (see D_8028FBB0 above): in
- * particular nothing addresses D_802902D8, the actor directly behind, from
+ * particular nothing addresses gPlayerActor, the actor directly behind, from
  * this pair's base. */
 extern s32 *D_802902D0[2];
 
-/* An actor record: Glover, in code_8015C350.c's reading of func_8016225C
+/* An actor record: Glover, in code_8015C350.c's reading of actorTouchWarp
  * (the ROM does not name it). BASE: func_8011C36C (code_8011AB30.c)
  * forms 0x802902D8 as "addiu $a0,$s0,-0x34" off &0x8029030C, and 0x8029030C
  * itself as -0x54 off &0x80290360; func_8011BD60 forms 0x8029030C and
@@ -624,7 +602,7 @@ extern s32 *D_802902D0[2];
  * only relate two addresses that share a symbol base, so these are one
  * object and it starts at or below 0x802902D8. That it starts AT 0x802902D8
  * is from its being passed where an actor is expected. */
-extern Actor D_802902D8;
+extern Actor gPlayerActor;
 
 /* code_801779C0.c's .bss, in its order: the sound list (code_801B7B40.c and
  * code_8011C7F0.c walk its sentinel), the music data, an unreferenced word,
@@ -640,101 +618,101 @@ extern Song gMusic;
 extern s32 gMusicSong;
 
 /* code_80179810.c's .bss: the rope table and the list of platforms. */
-extern Chain D_80290430[10];
+extern Chain gPlatChains[10];
 /* The list of platforms: see PlatList in include/structs.h for why the count
  * and the sentinel are one object. Two held files still name the sentinel
  * as a symbol of its own, D_802904D4 (notes/reconcile/BLOCKERS.md). */
-extern PlatList D_802904D0;
+extern PlatList gPlatList;
 
 /* code_80180A80.c's .bss, in its order: the title camera, the pictures, a
  * picture record, a picture, three actors, the cheat switches, a picture. */
 extern Cam D_802978E8;
 extern Blk D_80290300;
 /* The spawn cursor at 0x8029FA50 is Actor.unk0D8, NOT a bare `ActCol *` global,
- * and func_801B3EF4 is what proves it (the member-vs-scalar oracle this file
- * uses throughout).  0x8029FA50 == &D_8029F978 + 0xD8, one word past unk0D0
+ * and ballShrink is what proves it (the member-vs-scalar oracle this file
+ * uses throughout).  0x8029FA50 == &gBall + 0xD8, one word past unk0D0
  * (= D_8029FA48).  As a bare scalar pointer its load is a fixed scalar, which
  * gcc 2.7 exempts from the varying-struct stores through it, so cse hoists one
  * load and reuses it -- 35/71.  As Actor.unk0D8 the load carries
  * MEM_IN_STRUCT_P, the f32 stores through the cursor conflict with it, and the
  * pointer is reloaded before every dereference exactly as the ROM does -- 71/71.
  * func_801AEB0C's single use does not discriminate, so nothing contradicts it. (code_801AE510.c) */
-extern Src *D_80297900;
-extern Src *D_80297904;
-extern Src *D_80297908;
-extern Src *D_8029790C;
-extern Src *D_80297910;
-extern Src D_80297918[1];
-extern Src *D_8029793C;
+extern Texture *gTexRestart;
+extern Texture *gTexBubble;
+extern Texture *gTexShadow;
+extern Texture *gTexAiWake;
+extern Texture *gTexBlastRing;
+extern Texture gFadeTex[1];
+extern Texture *gTexGlovePrint;
 extern Actor D_80297940[3];
 /* The cheat switches that are on, bit n for cheat n (code_801BB710.c).
- * UNSIGNED, and the ROM decides it: func_801BB9AC tests
- * `D_80297BEC & (1 << n)` by building the mask (`sllv` / `and`, 0x801BBA20
- * and 0x801BC078); on an s32 fold rewrites that as `(D_80297BEC >> n) & 1`
+ * UNSIGNED, and the ROM decides it: cheatThrow tests
+ * `gCheatsOn & (1 << n)` by building the mask (`sllv` / `and`, 0x801BBA20
+ * and 0x801BC078); on an s32 fold rewrites that as `(gCheatsOn >> n) & 1`
  * (`srav` / `andi 1`). The other twelve files test it against constant masks
  * and are byte-identical either way (measured). */
-extern u32 D_80297BEC;
-extern Src *D_80297BF0;
+extern u32 gCheatsOn;
+extern Texture *gTexAiRipple;
 /* code_80188F90.c's .bss, in its order: a counter, the light slots, three
  * bytes, a picture, the scene's lights, ribbon scratch, the requests and the
  * level's lights. */
 extern s32 D_80297C30;
-extern Light D_80297C38[100][2];
-extern u8 D_802988B8;
-extern u8 D_802988B9;
-extern u8 D_802988BA;
-extern Src *D_802988BC;
+extern Light gLightBuf[100][2];
+extern u8 gAmbientR;
+extern u8 gAmbientG;
+extern u8 gAmbientB;
+extern Texture *gRibbonTex;
 extern Lights D_802988C0;
-extern Vec3f D_80298928[14];
-extern Req D_802989D0[50];
-extern Lights D_802991A0;
+extern Vec3f gRibbonPoints[14];
+extern Ribbon gRibbons[50];
+extern Lights gLights;
 
 /* The wind list (code_8018A9D0.c defines it). */
-extern WindList D_80299210;
+extern WindList gWindList;
 
 /* code_8018B310.c's .bss, in its order: the collectibles, two words, the
  * garibs. */
-extern CollectList D_80299290;
+extern CollectList gCollectList;
 extern s32 D_80299394[];
 /* A BARE SCALAR here, not D_80299394[1], even though the two are adjacent
- * words and func_8012801C needs the aggregate for its own neighbour. Spelling
- * this store as an array element costs func_8011FB8C 14 words (104/118):
+ * words and levelEndSave needs the aggregate for its own neighbour. Spelling
+ * this store as an array element costs gameInitFromSlot 14 words (104/118):
  * expand_expr sets MEM_IN_STRUCT_P on an ARRAY_REF, which defeats the
  * true_dependence exemption and lets sched1 pull the store above the two `lh`
  * loads. Different symbols at different addresses, so this is not a
  * contradiction -- the same per-TU divergence the file already records for
  * gInitials. (code_8011C7F0.c) */
-extern s32 D_80299398;
-extern GaribList D_802993A0;
+extern s32 gGaribTotal;
+extern GaribList gGaribGpList;
 
 /* The spikes (code_8018E380.c defines it). */
-extern SpikeList D_80299488;
+extern SpikeList gSpikeList;
 
 /* code_8018E660.c's .bss, in its order: a position, a word, the puzzles and
  * a hundred words. */
-extern Vec3f D_802994A0;
-extern s32 D_802994AC;
-extern PuzzleList D_802994B0;
-extern s32 D_80299508[100];
+extern Vec3f gPuzzleCamPos;
+extern s32 gPuzzleCamFrame;
+extern PuzzleList gPuzzleList;
+extern s32 gPuzzleVars[100];
 
 /* code_80191120.c's .bss, in its order: one byte per enemy model, the
  * model of the current enemy, the enemies. */
-extern u8 D_802996A8[59];
-extern struct ActSkel *D_802996E4;
+extern u8 gNmeTypeCounts[59];
+extern struct ActSkel *gNmeFrogModel;
 
-/* The enemies (Unk300, include/structs.h). THE ARRAY IS HERE, at 0x802996E8: a word in .data points at
+/* The enemies (Nme, include/structs.h). THE ARRAY IS HERE, at 0x802996E8: a word in .data points at
  * it (0x801F0194), and ten files index it from this base. The ROM also has
  * the address 0x802993E8, one record lower, at three places in two matched
- * files and in func_8012B048 (still assembly): that is this array indexed
+ * files and in cameoRunInst (still assembly): that is this array indexed
  * [n - 1] with the -1 folded into the symbol (written so, the three places
  * are byte-identical), not an object; 0x802993E8 lies inside the list at
  * 0x802993A0. */
-extern Unk300 D_802996E8[];
+extern Nme gNmes[];
 
 extern struct ActSkel *D_8029F0F0;
 
-/* The footprints (Ptcl), code_801A6820.c's list. */
-extern PtclList D_8029F170;
+/* The footprints (Footprint), code_801A6820.c's list. */
+extern FootprintList gFootprints;
 
 /* The list of bullets (BulletList, include/structs.h). 0x8029F394 is its
  * count, a member and not a scalar of its own, in two files' code: in
@@ -742,38 +720,38 @@ extern PtclList D_8029F170;
  * where as a non-struct scalar its load floats above the three stores into
  * cam->unk0B4 and reorg then takes the third into the `beqz` delay slot,
  * where the ROM has a nop. Five files. */
-extern BulletList D_8029F210;
+extern BulletList gBullets;
 
 /* The ball's hold height, now and where it is heading (code_801AE510.c). */
-extern f32 D_8029F430;
-extern f32 D_8029F434;
+extern f32 gBallHoldOffset;
+extern f32 gBallHoldTarget;
 extern s32 *D_8029F438;
 extern struct ActSkel *D_8029F43C;
-extern Src *D_8029F440[];
+extern Texture *gBallTextures[];
 extern s32 *D_8029F45C;
 extern struct ActSkel *D_8029F460;
 
-/* The object at 0x8029F468; see Unk164 in include/structs.h for its layout
+/* The object at 0x8029F468; see BallState in include/structs.h for its layout
  * and what is and is not shown about its base and extent. */
-extern Unk164 D_8029F468;
+extern BallState gBallState;
 
 extern struct ActSkel *D_8029F5CC;
 extern s32 *D_8029F5D0;
-extern Actor D_8029F5D8[];
+extern Actor gBallHitMarks[];
 extern s32 *D_8029F968;
 extern s32 *D_8029F96C;
 extern struct ActSkel *D_8029F970;
 
-/* An actor record: the ball, in the same reading. BASE: func_801B3BB8
+/* An actor record: the ball, in the same reading. BASE: ballSetKind
  * (code_801AE510.c) forms
  * 0x8029F978 as "addiu $s0,$v0,-0xC8" off a register holding 0x8029FA40, so
  * the object starts at or below 0x8029F978 and 0x8029FA40 is its +0xC8. It
  * is not 0x8029F9A0, which that file once took for the base: 0x8029F9A0,
- * 0x8029F9D0 and 0x8029FA48 are one object (func_801B1344 only falls into
+ * 0x8029F9D0 and 0x8029FA48 are one object (ballRelease only falls into
  * place with 0x8029FA48 a member of the object its 12-byte copy writes
- * into). 0x8029F978 is also what func_801AE244 compares a pointer against
- * and what func_801B3EF4 passes to func_801B362C. */
-extern Actor D_8029F978;
+ * into). 0x8029F978 is also what bulletFreeHoming compares a pointer against
+ * and what ballShrink passes to actorThrowPieces. */
+extern Actor gBall;
 
 extern s32 *D_8029FA5C;
 
@@ -781,49 +759,49 @@ extern s32 *D_8029FA5C;
  * file reads the byte at +0x11 of the one in use. (code_801AE510.c) */
 extern struct ActSkel *D_8029FA60;
 
-/* The pool of particles func_801B66D4 hands out; the count is declared by
+/* The pool of particles pclSpawn hands out; the count is declared by
  * code_80179810.c and code_801B4010.c, whose loops stop at 120. Four files. */
-extern s32 D_8029FA70;
+extern s32 gUnderwaterPhase;
 
-extern ActBeh D_8029FA80[120];
-extern Pcl D_802A2000[120];
+extern ActBeh gPclBeh[120];
+extern Pcl gPcls[120];
 
 /* The screen shake src/code_801B7B40.c runs (its Quake); unk00 is the
  * countdown, nonzero while one is running. (code_80197360.c)
  *
  * The screen-shake state at 0x802AA708 (src/code_801B7B40.c's Quake);
  * unk00 is non-zero while one is running. (code_8019A990.c) */
-extern s16 D_802AA700;
+extern s16 gTipHint;
 
-extern Quake D_802AA708;
+extern Quake gQuake;
 
 /* The hint panel: D_802AA720, D_802AA828 and D_802AA8A0. */
-extern ObjB D_802AA720;
+extern ScreenSpr D_802AA720;
 
-extern s32 D_802AA794;
+extern s32 gBuzzerPhase;
 
 /* The two pictures of the hint-giver (mrtip.bmp, mrtip2.bmp; loadLevel
  * binds them), which code_801B7B40.c and code_80182090.c set as its sprite's
  * frame. */
-extern Src *D_802AA798[2];
+extern Texture *gTipSprites[2];
 
-extern ListO D_802AA7A0;
-extern ObjB D_802AA828;
-extern ObjB D_802AA8A0;
-extern ListP D_802AA918;
-/* Four bytes nothing references, between the ListP and the hint table
+extern BuzzerList gBuzzerList;
+extern ScreenSpr D_802AA828;
+extern ScreenSpr D_802AA8A0;
+extern TipList gTipList;
+/* Four bytes nothing references, between the TipList and the hint table
  * (code_801B7B40.c defines them as an unknown; see its note). */
 extern u8 D_802AA9D4[4];
 
-/* The hint table in use, one of the three by language (func_801B7B40). */
-extern TipLine *D_802AA9D8;
+/* The hint table in use, one of the three by language (tipListInit). */
+extern TipLine *gTipLines;
 
-extern ListQ D_802AA9E0;
-extern ListN D_802AAF60;
-extern Weather D_802AAFD8;
-extern u8 D_802AAFF0[];
-extern s32 D_802AAFFC;
-extern u8 D_802AB000[];
+extern BlurList gBlurList;
+extern VentList gVentList;
+extern Weather gWeather;
+extern u8 gCheatCodeGlyphs[];
+extern s32 gCheatNoteFrames;
+extern u8 gCheatCodeShown[];
 extern u8 D_802B0D10;
 extern u8 D_B02607C0[];
 extern u8 D_B0282600[];

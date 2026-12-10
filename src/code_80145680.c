@@ -1,3 +1,9 @@
+/* The head of this object's .rodata run (run 21): the unreferenced
+ * "$Revision:" pair every source file in this ROM emits, as the two `#ident`
+ * lines it came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * everything in this file that emits rodata. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 #include "common.h"
 #include "structs.h"
 #include "functions.h"
@@ -11,30 +17,28 @@ typedef struct FontInfo {
     u8 *chars;            /* 0x00 */
     Bitmap *glyphs;       /* 0x04 */
     s32 unk08;            /* 0x08: the texture's unk1C, its base */
-    Src *unkC;            /* 0x0C: the texture record */
+    Texture *unkC;            /* 0x0C: the texture record */
     union {                              /* 0x10 */
         s32 spacing;                     /*   read as a whole word */
         struct { u16 hi; u16 unk12; } h; /*   big-endian: unk12 at 0x12 */
     } u10;
 } FontInfo;
 /* The text is drawn as one sprite of the N64 SDK's sprite library
- * (<PR/sp.h>, through structs.h), D_801ED34C, whose bitmap array
+ * (<PR/sp.h>, through structs.h), gTextSprite, whose bitmap array
  * textLayout fills with the font's glyphs.
  *
  * The glyph tables are that library's Bitmap arrays too: each font's glyph
- * pointer is one (D_801ECAA4, D_801ECE04), whose buf textLoadFonts relocates
+ * pointer is one (gFontBigGlyphs, gFontHelpGlyphs), whose buf textLoadFonts relocates
  * glyph by glyph. They were GlyphEntry views based at +8 (D_801ECAAC,
  * D_801ECE0C) until the data was defined; the code is byte-identical as
  * Bitmap members. */
-extern FontInfo *D_802846F4;
+extern FontInfo *gTextFont;
 
 
 extern Gfx *gDisplayListHead;
 
-extern Src *D_802846F0;
-extern s32 D_80106114;
-extern s32 D_80106124;
-extern s32 crcString(s32 *arg0);
+extern Texture *gFontHelpPic;
+extern s32 crcString(char *arg0);
 
 
 
@@ -42,10 +46,7 @@ extern u8  D_80284F58[];
 extern u8  D_80289458[];
 extern u32 D_8028DA38;
 extern void textLayout(Sprite *ctx, u8 *text, FontInfo *info, s32 a, s32 b);
-extern TextEntry *D_802847F8;
-extern s32 D_8010614C;
-extern f32 D_80106134;
-extern f32 D_80106138;
+extern TextEntry *gTextLastEntry;
 void textEmit(Gfx **gfxp, u8 *text, FontInfo *info);
 
 /* Forward declarations for functions defined later in this file. Without these,
@@ -54,12 +55,12 @@ void textEmit(Gfx **gfxp, u8 *text, FontInfo *info);
  * reporting it cleanly.
  */
 void textReset(Gfx **arg0);
-void func_801464BC(s32 arg0, s32 arg1);
-void func_801464FC(s32 arg0, s32 arg1);
-void func_80146468(Gfx **arg0);
-void func_80146594(u8 arg0, u8 arg1, u8 arg2, u8 arg3);
-void func_8014653C(f64 arg0, f64 arg1);
-void func_80146604(s32 arg0);
+void textSetGrid(s32 arg0, s32 arg1);
+void textSetPos(s32 arg0, s32 arg1);
+void textFinish(Gfx **arg0);
+void textSetColor(u8 arg0, u8 arg1, u8 arg2, u8 arg3);
+void textSetScale(f64 arg0, f64 arg1);
+void textSetTransparent(s32 arg0);
 u8 *textFindChar(u8 *str, u8 c);
 void textQueueRemove(TextEntry *node);
 
@@ -70,19 +71,17 @@ void textQueueRemove(TextEntry *node);
  * calls libc/string.c's out-of-line copy at 0x801D211C instead. A
  * prototype that conflicts with the builtin is what keeps the call. */
 extern s32 strlen(u8 *arg0);
-extern f64 D_8010613C;
-extern f64 D_80106144;
-extern void *D_80284800;
-extern void *D_80284804;
-extern s32 D_80284864;
+extern void *gTextQueue;
+extern void *gTextQueueTail;
+extern s32 gTextQueueCount;
 
-Src *D_801EC900 = NULL;
-s16 D_801EC904 = 0;
+Texture *gFontBigPic = NULL;
+s16 gTextQueueBusy = 0;
 /* The two fonts' character maps, in glyph order. */
-u8 D_801EC908[] = " /!*-,.0123456789:'?ABCDEFGHIJKLMNOPQRSTUVWXYZ\x80\x81\x82\xe9\xea\xc4\xd6\xdc";
-u8 D_801EC940[] = " !'*+,-.0123456789:;ABCDEFGHIJKLMNOPQRSTUVWXYZ\xc4\xb5\xb5\xdc\xd6%\xe9\xb5\xb5\xb5\xb5\xb5\xb5\xb5\xb5\xea\xb5\xb5\xb5\xb5\xa3\xa4\xa5\xa6\xb5\xb5\xb5\xb5\xa8\xa9?/\xaa\xab\xac\xad";
+u8 gFontBigChars[] = " /!*-,.0123456789:'?ABCDEFGHIJKLMNOPQRSTUVWXYZ\x80\x81\x82\xe9\xea\xc4\xd6\xdc";
+u8 gFontHelpChars[] = " !'*+,-.0123456789:;ABCDEFGHIJKLMNOPQRSTUVWXYZ\xc4\xb5\xb5\xdc\xd6%\xe9\xb5\xb5\xb5\xb5\xb5\xb5\xb5\xb5\xea\xb5\xb5\xb5\xb5\xa3\xa4\xa5\xa6\xb5\xb5\xb5\xb5\xa8\xa9?/\xaa\xab\xac\xad";
 /* Each glyph's texel offset within its font's texture. */
-u16 D_801EC994[54] = {
+u16 gFontBigTexOffsets[54] = {
     0x0000, 0x0000, 0x0000, 0x0000, 0x0A80, 0x0A80, 0x0A80, 0x1500,
     0x1500, 0x1500, 0x1F80, 0x1F80, 0x1F80, 0x2A00, 0x2A00, 0x2A00,
     0x3480, 0x3480, 0x3480, 0x3480, 0x3F00, 0x3F00, 0x3F00, 0x4980,
@@ -91,7 +90,7 @@ u16 D_801EC994[54] = {
     0x7E00, 0x8880, 0x8880, 0x8880, 0x9300, 0x9300, 0x9300, 0x9D80,
     0x9D80, 0xA800, 0xA800, 0xB380, 0xB380, 0xB380,
 };
-u16 D_801ECA00[82] = {
+u16 gFontHelpTexOffsets[82] = {
     0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0800, 0x0800,
     0x0800, 0x0800, 0x0800, 0x1000, 0x1000, 0x1000, 0x1000, 0x1000,
     0x1800, 0x1800, 0x1800, 0x1800, 0x1800, 0x2000, 0x2000, 0x2000,
@@ -104,7 +103,7 @@ u16 D_801ECA00[82] = {
     0x7200, 0x7200, 0x7A00, 0x7A00, 0x7A00, 0x7A00, 0x8200, 0x8200,
     0x8200, 0x8200,
 };
-Bitmap D_801ECAA4[54] = {
+Bitmap gFontBigGlyphs[54] = {
     { 17, 64, 0, 0, NULL, 1, 0 },
     { 12, 64, 6, 0, NULL, 21, 0 },
     { 11, 64, 27, 0, NULL, 21, 0 },
@@ -160,7 +159,7 @@ Bitmap D_801ECAA4[54] = {
     { 20, 64, 22, 0, NULL, 21, 0 },
     { 17, 64, 44, 0, NULL, 21, 0 },
 };
-Bitmap D_801ECE04[82] = {
+Bitmap gFontHelpGlyphs[82] = {
     { 10, 64, 0, 0, NULL, 1, 0 },
     { 6, 64, 2, 0, NULL, 16, 0 },
     { 6, 64, 11, 0, NULL, 16, 0 },
@@ -244,15 +243,15 @@ Bitmap D_801ECE04[82] = {
     { 13, 64, 27, 0, NULL, 16, 0 },
     { 13, 64, 40, 0, NULL, 16, 0 },
 };
-FontInfo D_801ED324 = { D_801EC908, D_801ECAA4, 0, NULL, { -3 } };
-FontInfo D_801ED338 = { D_801EC940, D_801ECE04, 0, NULL, { -1 } };
+FontInfo gFontBig = { gFontBigChars, gFontBigGlyphs, 0, NULL, { -3 } };
+FontInfo gFontHelp = { gFontHelpChars, gFontHelpGlyphs, 0, NULL, { -1 } };
 
 /* The sprite every string is laid out into (textLayout) and drawn as.
  * Its bitmap array and display-list buffer are .bss arrays sized by
  * nbitmaps and ndisplist. */
 extern Bitmap D_8026A230[960];
 extern Gfx D_8026DE30[11544];
-Sprite D_801ED34C = {
+Sprite gTextSprite = {
     0, 0,                   /* x, y */
     0, 0,                   /* width, height: textLayout sets them */
     1.0f, 1.0f,             /* scalex, scaley */
@@ -271,25 +270,25 @@ Sprite D_801ED34C = {
     NULL,                   /* rsp_dl_next */
     0, 0,                   /* frac_s, frac_t */
 };
-u8 D_801ED390 = 0xFF;
-u8 D_801ED391 = 0xFF;
-u8 D_801ED392 = 0xFF;
-u8 D_801ED393 = 0xFF;
-s32 D_801ED394 = 0;
-s32 D_801ED398 = 0;
-s32 D_801ED39C = 0x28;
-s32 D_801ED3A0 = 1;
-f64 D_801ED3A8 = 1.0;
-f64 D_801ED3B0 = 1.0;
-s32 D_801ED3B8 = 10;
-f32 D_801ED3BC = 1.0f;
+u8 gTextR = 0xFF;
+u8 gTextG = 0xFF;
+u8 gTextB = 0xFF;
+u8 gTextA = 0xFF;
+s32 gTextX = 0;
+s32 gTextY = 0;
+s32 gTextCols = 0x28;
+s32 gTextRows = 1;
+f64 gTextScaleX = 1.0;
+f64 gTextScaleY = 1.0;
+s32 gTextLen = 10;
+f32 gTextScale = 1.0f;
 
 /* Select which of two tables the global pointer refers to. */
 void textSetFont(u8 arg0) {
     if (arg0 == 0) {
-        D_802846F4 = &D_801ED324;
+        gTextFont = &gFontBig;
     } else {
-        D_802846F4 = &D_801ED338;
+        gTextFont = &gFontHelp;
     }
 }
 
@@ -302,26 +301,26 @@ void textLoadFonts(void) {
     s32 i;
 
     D_80201004 = 0;
-    D_802004E0 = 0;
-    func_8014F510(10);
-    func_8014FCF8(&D_801EC900, crcString(&D_80106114), 0);
-    func_8014FCF8(&D_802846F0, crcString(&D_80106124), 0);
-    D_801ED324.unkC = D_801EC900;
-    D_801ED338.unkC = D_802846F0;
+    gModeFrames = 0;
+    texBankLoad(10);
+    texFind(&gFontBigPic, crcString("bigfinal.bmp"), 0);
+    texFind(&gFontHelpPic, crcString("helpfnt3.bmp"), 0);
+    gFontBig.unkC = gFontBigPic;
+    gFontHelp.unkC = gFontHelpPic;
 
-    n = strlen(D_801EC908);
+    n = strlen(gFontBigChars);
     for (i = 0; i < n; i++) {
-        D_801ECAA4[i].buf = (void *)(D_801EC994[i] + D_801EC900->unk1C);
+        gFontBigGlyphs[i].buf = (void *)(gFontBigTexOffsets[i] + gFontBigPic->pixels);
     }
-    D_801ED324.unk08 = D_801EC900->unk1C;
+    gFontBig.unk08 = gFontBigPic->pixels;
 
-    n = strlen(D_801EC940);
+    n = strlen(gFontHelpChars);
     for (i = 0; i < n; i++) {
-        D_801ECE04[i].buf = (void *)(D_801ECA00[i] + D_802846F0->unk1C);
+        gFontHelpGlyphs[i].buf = (void *)(gFontHelpTexOffsets[i] + gFontHelpPic->pixels);
     }
-    D_801ED338.unk08 = D_802846F0->unk1C;
+    gFontHelp.unk08 = gFontHelpPic->pixels;
 
-    D_802846F4 = &D_801ED324;
+    gTextFont = &gFontBig;
 }
 
 
@@ -330,13 +329,13 @@ void textLoadFonts(void) {
  * counter is cleared.
  *
  * Matching note: the two link stores must be one chained assignment. Written as
- * two statements, -O0 recomputes &D_80284800 for the second store; the ROM
+ * two statements, -O0 recomputes &gTextQueue for the second store; the ROM
  * computes it once and reuses $v0. The order (0x4804 assigned first) fixes
  * which way round the chain is written.
  */
 void textQueueInit(void) {
-    D_80284800 = D_80284804 = &D_80284800;
-    D_80284864 = 0;
+    gTextQueue = gTextQueueTail = &gTextQueue;
+    gTextQueueCount = 0;
 }
 
 /* Total rendered width of a string, scaled, including letter spacing.
@@ -355,15 +354,15 @@ s16 textWidth(u8 *str, f32 scale, f32 arg2) {
     total = 0.0f;
     len = strlen(str);
     for (i = 0; i < len; i++) {
-        glyph = textFindChar(D_802846F4->chars, str[i]);
+        glyph = textFindChar(gTextFont->chars, str[i]);
         if (glyph == NULL) {
-            glyph = D_802846F4->chars;
+            glyph = gTextFont->chars;
         }
-        total += (f32)D_802846F4->glyphs[glyph - D_802846F4->chars].width;
+        total += (f32)gTextFont->glyphs[glyph - gTextFont->chars].width;
     }
     total = total * scale;
     if (len >= 2) {
-        total += (f32)(len * D_802846F4->u10.spacing);
+        total += (f32)(len * gTextFont->u10.spacing);
     }
     return (s16)total;
 }
@@ -380,11 +379,11 @@ s16 textCharWidth(u8 *str, s16 index, f32 scale, s32 arg3) {
     f32 t;
     u8 *g;
 
-    g = textFindChar(D_802846F4->chars, str[index]);
+    g = textFindChar(gTextFont->chars, str[index]);
     if (g == NULL) {
-        g = D_802846F4->chars;
+        g = gTextFont->chars;
     }
-    t = (f32)D_802846F4->glyphs[g - D_802846F4->chars].width;
+    t = (f32)gTextFont->glyphs[g - gTextFont->chars].width;
     t = t * scale;
     return (s16)t;
 }
@@ -393,7 +392,7 @@ s16 textCharWidth(u8 *str, s16 index, f32 scale, s32 arg3) {
 /* Queue an entry for drawing: record the current font, optionally re-centre it
  * on its own measured width, then link it in at the head of the list.
  *
- * D_801EC904 is raised around the list surgery and lowered afterwards, so it
+ * gTextQueueBusy is raised around the list surgery and lowered afterwards, so it
  * reads as a "list is being modified" guard.
  */
 void textQueueAdd(TextEntry *entry, s32 centered) {
@@ -401,33 +400,33 @@ void textQueueAdd(TextEntry *entry, s32 centered) {
     f32 w;
 
     w = 0.0f;
-    entry->unk60 = (s32)D_802846F4;
+    entry->font = (s32)gTextFont;
     if (centered != 0) {
         w = (f32)textWidth(entry->text, entry->scaleX, entry->scaleY);
-        entry->x = (s32)((f32)entry->x - w / D_80106134);
-        entry->y = (s32)((f32)entry->y - entry->scaleY * D_80106138);
+        entry->x = (s32)((f32)entry->x - w / 2.0f);
+        entry->y = (s32)((f32)entry->y - entry->scaleY * 12.0f);
     }
-    D_801EC904 = 1;
-    head = (TextEntry *)D_80284800;
+    gTextQueueBusy = 1;
+    head = (TextEntry *)gTextQueue;
     entry->prev = head;
     entry->next = head->next;
     head->next->prev = entry;
     head->next = entry;
-    D_801EC904 = 0;
-    D_80284864++;
+    gTextQueueBusy = 0;
+    gTextQueueCount++;
 }
 
 /* Unlink a node from the circular list, drop the count, and hand it back.
  *
- * Matching note: the count update must be "D_80284864--", not
- * "D_80284864 = D_80284864 - 1". At -O0 the post-decrement form materialises the
+ * Matching note: the count update must be "gTextQueueCount--", not
+ * "gTextQueueCount = gTextQueueCount - 1". At -O0 the post-decrement form materialises the
  * result and then moves it into place, which is the extra addu the ROM has.
  */
 void textQueueRemove(TextEntry *node) {
     if (node != NULL && node->next != NULL) {
         node->prev->next = node->next;
         node->next->prev = node->prev;
-        D_80284864--;
+        gTextQueueCount--;
         node->next = NULL;
         jfree(&node);
     }
@@ -445,10 +444,10 @@ void textQueueReap(void) {
     TextEntry *p;
     TextEntry *next;
 
-    if (D_801EC904 != 0) {
+    if (gTextQueueBusy != 0) {
         return;
     }
-    for (p = (TextEntry *)D_80284800; p != (TextEntry *)&D_80284800; p = next) {
+    for (p = (TextEntry *)gTextQueue; p != (TextEntry *)&gTextQueue; p = next) {
         next = p->next;
         if (p->state == 2) {
             textQueueRemove(p);
@@ -467,7 +466,7 @@ void textQueueClear(void) {
     TextEntry *p;
     TextEntry *next;
 
-    for (p = (TextEntry *)D_80284800; p != (TextEntry *)&D_80284800; p = next) {
+    for (p = (TextEntry *)gTextQueue; p != (TextEntry *)&gTextQueue; p = next) {
         next = p->next;
         textQueueRemove(p);
     }
@@ -481,18 +480,18 @@ void textQueueDraw(void) {
     TextEntry *p;
 
     textReset(&gDisplayListHead);
-    for (p = (TextEntry *)D_80284800; p != (TextEntry *)&D_80284800; p = p->next) {
+    for (p = (TextEntry *)gTextQueue; p != (TextEntry *)&gTextQueue; p = p->next) {
         if (p->state != 2) {
-            func_801464FC(p->x - 1, p->y - 1);
-            func_80146594(p->r, p->g, p->b, p->a);
-            func_8014653C(p->scaleX, p->scaleY);
-            textEmit(&gDisplayListHead, p->text, (FontInfo *)p->unk60);
+            textSetPos(p->x - 1, p->y - 1);
+            textSetColor(p->r, p->g, p->b, p->a);
+            textSetScale(p->scaleX, p->scaleY);
+            textEmit(&gDisplayListHead, p->text, (FontInfo *)p->font);
             if (p->state == 1) {
                 p->state = 2;
             }
         }
     }
-    func_80146468(&gDisplayListHead);
+    textFinish(&gDisplayListHead);
 }
 
 
@@ -578,36 +577,36 @@ void textReset(Gfx **arg0) {
 
     sp10 = *arg0;
     spInit(&sp10);
-    D_801ED34C.rsp_dl_next = D_801ED34C.rsp_dl;
+    gTextSprite.rsp_dl_next = gTextSprite.rsp_dl;
     *arg0 = sp10;
-    D_801ED390 = 0xFF;
-    D_801ED391 = 0xFF;
-    D_801ED392 = 0xFF;
-    D_801ED393 = 0xFF;
-    D_801ED394 = 0;
-    D_801ED398 = 0;
-    D_801ED39C = 0x28;
-    D_801ED3A0 = 1;
-    D_801ED3A8 = D_8010613C;
-    D_801ED3B0 = D_80106144;
+    gTextR = 0xFF;
+    gTextG = 0xFF;
+    gTextB = 0xFF;
+    gTextA = 0xFF;
+    gTextX = 0;
+    gTextY = 0;
+    gTextCols = 0x28;
+    gTextRows = 1;
+    gTextScaleX = 1.0;
+    gTextScaleY = 1.0;
 }
 
 /* Hand a copy of the pointer to the callee, then store it back one command
- * (8 bytes) back, as func_8014B110 does with the same cursor. */
-void func_80146468(Gfx **arg0) {
+ * (8 bytes) back, as screenSprDraw does with the same cursor. */
+void textFinish(Gfx **arg0) {
     Gfx *p = *arg0;
     spFinish(&p);
     *arg0 = p - 1;
 }
 
-void func_801464BC(s32 arg0, s32 arg1) {
-    D_801ED39C = arg0;
-    D_801ED3A0 = arg1;
+void textSetGrid(s32 arg0, s32 arg1) {
+    gTextCols = arg0;
+    gTextRows = arg1;
 }
 
-void func_801464FC(s32 arg0, s32 arg1) {
-    D_801ED394 = arg0;
-    D_801ED398 = arg1;
+void textSetPos(s32 arg0, s32 arg1) {
+    gTextX = arg0;
+    gTextY = arg1;
 }
 
 /* Store two doubles into adjacent globals.
@@ -616,25 +615,25 @@ void func_801464FC(s32 arg0, s32 arg1) {
  * turns those into single sdc1/ldc1 instructions, but the ROM has the MIPS I
  * expansion into swc1/lwc1 word pairs, so tools/fixup_asm.py expands them.
  */
-void func_8014653C(f64 arg0, f64 arg1) {
-    D_801ED3A8 = arg0;
-    D_801ED3B0 = arg1;
+void textSetScale(f64 arg0, f64 arg1) {
+    gTextScaleX = arg0;
+    gTextScaleY = arg1;
 }
 
 /* Set four adjacent byte globals (looks like an RGBA quad). */
-void func_80146594(u8 arg0, u8 arg1, u8 arg2, u8 arg3) {
-    D_801ED390 = arg0;
-    D_801ED391 = arg1;
-    D_801ED392 = arg2;
-    D_801ED393 = arg3;
+void textSetColor(u8 arg0, u8 arg1, u8 arg2, u8 arg3) {
+    gTextR = arg0;
+    gTextG = arg1;
+    gTextB = arg2;
+    gTextA = arg3;
 }
 
 /* Enable or disable the same resource depending on the flag. */
-void func_80146604(s32 arg0) {
+void textSetTransparent(s32 arg0) {
     if (arg0 != 0) {
-        spSetAttribute(&D_801ED34C, 3);
+        spSetAttribute(&gTextSprite, 3);
     } else {
-        spClearAttribute(&D_801ED34C, 3);
+        spClearAttribute(&gTextSprite, 3);
     }
 }
 
@@ -650,24 +649,24 @@ void textEmit(Gfx **gfxp, u8 *text, FontInfo *info) {
     Gfx *gfx;
     Gfx *tmp;
 
-    D_801ED3B8 = strlen(text);
+    gTextLen = strlen(text);
     if (gFrameIndex != 0) {
-        if ((u32)D_80284F58 + (0xB4 - D_801ED3B8) * 0x60 < D_8028DA38) return;
+        if ((u32)D_80284F58 + (0xB4 - gTextLen) * 0x60 < D_8028DA38) return;
     } else {
-        if ((u32)D_80289458 + (0xB4 - D_801ED3B8) * 0x60 < D_8028DA38) return;
+        if ((u32)D_80289458 + (0xB4 - gTextLen) * 0x60 < D_8028DA38) return;
     }
 
     gfx = *gfxp;
-    ctx = &D_801ED34C;
-    ctx->LUT = (void *)info->unkC->unk20;
-    ctx->width = D_801ED39C * 8 + 8;
-    ctx->height = D_801ED3A0 * 16 + 8;
-    textLayout(ctx, text, info, D_801ED39C, D_801ED3A0);
+    ctx = &gTextSprite;
+    ctx->LUT = (void *)info->unkC->palette;
+    ctx->width = gTextCols * 8 + 8;
+    ctx->height = gTextRows * 16 + 8;
+    textLayout(ctx, text, info, gTextCols, gTextRows);
     ctx->expx = info->u10.h.unk12;
     ctx->rsp_dl_next = (Gfx *)D_8028DA38;
-    spMove(ctx, D_801ED394, D_801ED398);
-    spColor(ctx, D_801ED390, D_801ED391, D_801ED392, D_801ED393);
-    spScale(ctx, (f32)D_801ED3A8, (f32)D_801ED3B0);
+    spMove(ctx, gTextX, gTextY);
+    spColor(ctx, gTextR, gTextG, gTextB, gTextA);
+    spScale(ctx, (f32)gTextScaleX, (f32)gTextScaleY);
     tmp = gfx++;
     tmp->w0 = 0x06000000;
     tmp->w1 = (u32)spDraw(ctx);
@@ -697,19 +696,19 @@ void textCopyUpper(u8 *dst, u8 *src) {
  */
 TextEntry *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy,
                      u8 state, u8 *text, u8 centered) {
-    D_802847F8 = jalloc(100, 0, &D_8010614C);
-    D_802847F8->x = x;
-    D_802847F8->y = y;
-    D_802847F8->r = r;
-    D_802847F8->g = g;
-    D_802847F8->b = b;
-    D_802847F8->a = a;
-    D_802847F8->scaleX = sx * D_801ED3BC;
-    D_802847F8->scaleY = sy * D_801ED3BC;
-    D_802847F8->state = state & 0xFF;
-    textCopyUpper(D_802847F8->text, text);
-    textQueueAdd(D_802847F8, centered);
-    return D_802847F8;
+    gTextLastEntry = jalloc(100, 0, "Text");
+    gTextLastEntry->x = x;
+    gTextLastEntry->y = y;
+    gTextLastEntry->r = r;
+    gTextLastEntry->g = g;
+    gTextLastEntry->b = b;
+    gTextLastEntry->a = a;
+    gTextLastEntry->scaleX = sx * gTextScale;
+    gTextLastEntry->scaleY = sy * gTextScale;
+    gTextLastEntry->state = state & 0xFF;
+    textCopyUpper(gTextLastEntry->text, text);
+    textQueueAdd(gTextLastEntry, centered);
+    return gTextLastEntry;
 }
 
 

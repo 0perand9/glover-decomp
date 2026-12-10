@@ -11,17 +11,17 @@ typedef f32 Mtx4[4][4];
 /* Three circular doubly-linked lists. In each case the counter splat labelled
  * as a standalone global (D_80289310, D_8028DA34, D_8028F3C0) sits at
  * head + sizeof(element), so it is a member of the same object as the head --
- * func_8014B03C literally computes addiu $a0,$a1,-0x74 back from one of them.
+ * screenSprDrawOver literally computes addiu $a0,$a1,-0x74 back from one of them.
  * The distinction is load-bearing, not cosmetic: a plain scalar counter is a
  * non-struct reference, which gcc 2.7's MEM_IN_STRUCT_P rule lets float above
  * the neighbouring link stores. As a member it stays where the ROM has it.
  *
- * D_8028D9C0's list is addressed in two visibly different shapes inside this
- * one file -- `la $r,SYM+off` + `0($r)` in func_8014A9D8/AAB8/AB20/AD0C/B03C,
- * bare %hi/%lo in func_8014E9F4/ED9C -- and that once looked like proof of two
+ * gScreenSprs's list is addressed in two visibly different shapes inside this
+ * one file -- `la $r,SYM+off` + `0($r)` in screenSprListInit/AAB8/AB20/AD0C/B03C,
+ * bare %hi/%lo in debrisSpawn/ED9C -- and that once looked like proof of two
  * declarations in two translation units, which is how this carve came to be
- * split at 0x8014E760 for a few hours. It is one declaration: func_8014AAB8
- * and func_8014AB20 are __inline and the upper two functions contain open-coded
+ * split at 0x8014E760 for a few hours. It is one declaration: screenSprUnlink
+ * and screenSprLink are __inline and the upper two functions contain open-coded
  * copies of them, and expand_inline_function replays the callee's saved RTL
  * without ever reaching memory_address -> break_out_memory_refs -> force_reg,
  * so an inlined member reference keeps the constant address AND
@@ -39,13 +39,13 @@ typedef struct Boss {
 
 /* One colour of the bar palette at D_801F19C0, 8-byte stride. */
 
-extern SprSlot  D_8028DCD0[];
+extern ScreenDebris  gDebris[];
 extern Gfx  *gDisplayListHead;
 
-extern Sprite D_801ED34C;
+extern Sprite gTextSprite;
 extern u8  D_801EC7D9;
 extern f32 D_8028DCC8;
-extern u8 *D_80269F3C;
+extern u8 *gVtxHead;
 /* The viewport: vscale x/y/z at 0x70/0x72/0x74, vtrans x/y/z at 0x78/0x7A/0x7C. */
 extern s16 gViewport;
 extern s16 D_80202272;
@@ -55,24 +55,24 @@ extern s16 D_8020227A;
 extern s16 D_8020227C;
 /* The camera eye and target. Six separate f32 scalars rather than two Vec3f:
  * as structs, loop-invariant motion hoists the two base addresses into
- * callee-saved registers and grows func_8014CF98's frame, where the ROM keeps
+ * callee-saved registers and grows backdropPlaceAll's frame, where the ROM keeps
  * the lui/%lo symbolic form on every load. */
 
 extern Mtx4 D_8028DC88;
 
 
-/* The six texture-bank handles. They are Src * variables, not byte arrays:
- * func_8014E9F4 assigns one of them straight into a slot's unk08 (an lw of the
- * variable's value) and func_8014ED9C compares against two of them, while
- * func_8014E760 hands their ADDRESSES to func_8014FCF8, which is the loader
+/* The six texture-bank handles. They are Texture * variables, not byte arrays:
+ * debrisSpawn assigns one of them straight into a slot's unk08 (an lw of the
+ * variable's value) and debrisUpdate compares against two of them, while
+ * debrisInit hands their ADDRESSES to texFind, which is the loader
  * that fills them in. */
-extern Src *D_8028D8CC;
-extern Src *D_80289394;
-extern Src *D_8028D7D8;
-extern Src *D_8028D8D0;
-extern Src *D_8028D8D4;
-extern Src *D_8028F3C8;
-/* D_8028DCF8 is D_8028DCD0 + 0x28; kept under its own name because that is the
+extern Texture *gDebrisSparkPic;
+extern Texture *gDebrisLivesPic;
+extern Texture *gDebrisRainPic;
+extern Texture *gDebrisSnowPic;
+extern Texture *gDebrisYesPic;
+extern Texture *gDebrisNoPic;
+/* D_8028DCF8 is gDebris + 0x28; kept under its own name because that is the
  * relocation the ROM uses here. */
 extern u8 D_8028DCF8[];
 
@@ -90,8 +90,8 @@ extern f32  atan2Table(f32 y, f32 x);
 /* The object's .data, 0x801ED400..0x801ED66C (notes/code_8014A5C0_DATA.md),
  * between the debris "DD@Z..?do" and "@?$c". */
 /* The fog colour, enable and range; nine files use it. */
-Fog D_801ED400 = { 0x00, 0x51, 0xB3, 0xFF, 995, 1000 };
-u8 D_801ED408 = 0;
+Fog gFog = { 0x00, 0x51, 0xB3, 0xFF, 995, 1000 };
+u8 gShowPadSprites = 0;
 /* An RGBA per gGameState[0].level: code_80182090 takes the colour,
  * code_801B4010 the alpha of [6]. */
 u8 D_801ED40C[8][4] = {
@@ -109,8 +109,8 @@ s32 D_801ED42C = 0;
 /* Render-state display lists. The words are written out, each with the
  * Fast3D macro it encodes beside it (include/PR/gbi.h has no gs* macros);
  * the two combine modes are not decoded. D_801ED608, the 1-cycle twin of
- * D_801ED5E8, is referenced by nothing. */
-Gfx D_801ED430[15] = {
+ * gDlSpr2Cycle, is referenced by nothing. */
+Gfx gDlScreenSprMode[15] = {
     { 0xBA001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
     { 0xBA001701, 0x00000000 }, /* gsDPPipelineMode(G_PM_NPRIMITIVE) */
     { 0xBA001001, 0x00000000 }, /* gsDPSetTextureLOD(G_TL_TILE) */
@@ -127,12 +127,12 @@ Gfx D_801ED430[15] = {
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-Gfx D_801ED4A8[3] = {
+Gfx gDlScreenSprGeom[3] = {
     { 0xB6000000, 0x001F3000 }, /* gsSPClearGeometryMode(G_CULL_FRONT | G_CULL_BACK | G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD) */
     { 0xBB000000, 0x00000000 }, /* gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF) */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-Gfx D_801ED4C0[15] = {
+Gfx gDlBackdropMode[15] = {
     { 0xBA001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
     { 0xBA001701, 0x00000000 }, /* gsDPPipelineMode(G_PM_NPRIMITIVE) */
     { 0xBA001001, 0x00000000 }, /* gsDPSetTextureLOD(G_TL_TILE) */
@@ -149,19 +149,19 @@ Gfx D_801ED4C0[15] = {
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-Gfx D_801ED538[4] = {
+Gfx gDlBackdropGeom[4] = {
     { 0xB6000000, 0x001F3204 }, /* gsSPClearGeometryMode(G_SHADE | G_SHADING_SMOOTH | G_CULL_FRONT | G_CULL_BACK | G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD) */
     { 0xBB000000, 0x00000000 }, /* gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF) */
     { 0xB7000000, 0x00000204 }, /* gsSPSetGeometryMode(G_SHADE | G_SHADING_SMOOTH) */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-Gfx D_801ED558[4] = {
+Gfx gDlSprGeom[4] = {
     { 0xB6000000, 0x001F3204 }, /* gsSPClearGeometryMode(G_SHADE | G_SHADING_SMOOTH | G_CULL_FRONT | G_CULL_BACK | G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD) */
     { 0xBB000000, 0x00000000 }, /* gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF) */
     { 0xB7000000, 0x00000204 }, /* gsSPSetGeometryMode(G_SHADE | G_SHADING_SMOOTH) */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-Gfx D_801ED578[14] = {
+Gfx gDlSprMode[14] = {
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
     { 0xBA001402, 0x00000000 }, /* gsDPSetCycleType(G_CYC_1CYCLE) */
     { 0xBA001701, 0x00000000 }, /* gsDPPipelineMode(G_PM_NPRIMITIVE) */
@@ -177,7 +177,7 @@ Gfx D_801ED578[14] = {
     { 0xB9000201, 0x00000004 }, /* gsDPSetDepthSource(G_ZS_PRIM) */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-Gfx D_801ED5E8[4] = {
+Gfx gDlSpr2Cycle[4] = {
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
     { 0xBA001402, 0x00100000 }, /* gsDPSetCycleType(G_CYC_2CYCLE) */
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
@@ -190,14 +190,14 @@ Gfx D_801ED608[4] = {
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
 
-s32 D_801ED628 = 0;
+s32 gScreenSprBitCount = 0;
 TextEntry *D_801ED62C = NULL;
 TextEntry *D_801ED630 = NULL;
 TextEntry *D_801ED634 = NULL;
 s32 D_801ED638 = 0;
 /* UNKNOWN: a word nothing references. */
 s32 D_801ED63C = 0x00FA0000;
-/* func_8014D66C's settings. None of these is referenced anywhere else in
+/* hudDrawStatus's settings. None of these is referenced anywhere else in
  * this file. */
 s32 D_801ED640 = 80;
 s32 D_801ED644 = 108;
@@ -207,47 +207,47 @@ s16 D_801ED650 = 4;
 f32 D_801ED654 = 20.0f;
 s16 D_801ED658 = 24;
 s16 D_801ED65A = 2;
-/* func_8014ED9C's. */
+/* debrisUpdate's. */
 f32 D_801ED65C = 2000000.0f;
 f32 D_801ED660 = -3000.0f;
 f32 D_801ED664 = -3.0f;
 f32 D_801ED668 = 1200.0f;
-extern ObjB  D_801F8BD0[];
-extern ObjB  D_80289320;
-extern ObjB  D_8028DA40[];
-extern ObjB  D_8028F3D0[];
-extern ObjB  D_8028F5A0;
-extern ObjB  D_8028F618;
-extern ObjB  D_8028F708;
+extern ScreenSpr  gPadSprites[];
+extern ScreenSpr  D_80289320;
+extern ScreenSpr  D_8028DA40[];
+extern ScreenSpr  D_8028F3D0[];
+extern ScreenSpr  D_8028F5A0;
+extern ScreenSpr  D_8028F618;
+extern ScreenSpr  D_8028F708;
 extern Boss *D_802997BC[];
 /* The standard prototype on purpose -- the opposite of code_80145680.c. This
  * must be the compiler's BUILTIN strlen (sizetype return, const char *
  * argument, so duplicate_decls keeps DECL_BUILT_IN): preexpand_calls skips
- * builtin callees, and func_8014D66C's `text[strlen(text)] = c` stores need
+ * builtin callees, and hudDrawStatus's `text[strlen(text)] = c` stores need
  * the base pointer loaded before the call, which only the non-pre-expanded
  * order gives. It still compiles to `jal strlen` (no strlensi on MIPS); the
  * symbol is strlen = 0x801D20F8 in linker_scripts/symbol_addrs.txt. */
 extern unsigned int strlen(const char *);
 
-/* func_8014B110's globals. gFrameIndex selects which of the two frame buffers'
+/* screenSprDraw's globals. gFrameIndex selects which of the two frame buffers'
  * display-list ends (D_80289218 / D_8028D718, compared only by address) bounds
- * the D_8028D9C0.unk78 cursor. */
+ * the gScreenSprs.unk78 cursor. */
 extern u8 D_80289218[];
 extern u8 D_8028D718[];
 
-/* Plain textbook min/max, used by func_8014C6B0. gcc 2.7 turns MAX(v, 0) on
+/* Plain textbook min/max, used by sprDrawRect. gcc 2.7 turns MAX(v, 0) on
  * an int into the nor/sra 31/and mask and MIN(v, 0) into slti/negu/and -- the
  * exact sequences the ROM has -- so no hand-written mask is needed. */
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
-void func_8014A760(ObjB *arg0);
-void func_8014B110(ObjB *arg0);
-void func_8014B4A4(ObjC *arg0);
-void func_8014B8F8(Spr *arg0);
-void func_8014C054(Spr *arg0);
-void func_8014D66C(void);
-void func_8014C6B0(Gfx **arg0, Spr *arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5, s32 arg6);
+void screenSprTile(ScreenSpr *arg0);
+void screenSprDraw(ScreenSpr *arg0);
+void backdropDraw(Backdrop *arg0);
+void sprAnimStep(Spr *arg0);
+void sprDraw(Spr *arg0);
+void hudDrawStatus(void);
+void sprDrawRect(Gfx **arg0, Spr *arg1, f32 arg2, f32 arg3, s32 arg4, s32 arg5, s32 arg6);
 
 static __inline s32 ceildiv(s32 n, s32 d) {
     return n / d + (n % d != 0);
@@ -269,40 +269,40 @@ static __inline s32 ceildiv(s32 n, s32 d) {
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-void func_8014A5C0(ObjB *arg0) {
+void screenSprBuild(ScreenSpr *arg0) {
     char sp10[16];
-    Src *p = arg0->unk08;
+    Texture *p = arg0->pic;
     s32 dw;
     s32 dh;
     s32 n;
 
     dw = 0x20;
     dh = 0x20;
-    if (p->unk0C >= 0x41) {
+    if (p->width >= 0x41) {
         dw = 0x10;
     }
-    if (p->unk0C >= 0x81) {
+    if (p->width >= 0x81) {
         dw = 8;
     }
-    n = ceildiv(p->unk0C, dh) * ceildiv(p->unk0E, dw);
+    n = ceildiv(p->width, dh) * ceildiv(p->height, dw);
 
-    sprintf(sp10, "bit-%d", D_801ED628++);
-    arg0->unk24 = jalloc(n << 4, 1, sp10);
-    arg0->unk22 = 0xFF;
-    arg0->unk21 = 0xFF;
-    arg0->unk20 = 0xFF;
-    arg0->unk23 = 0x7F;
-    arg0->unk28 = D_801ED34C;
-    arg0->unk28.bmfmt = p->unk18;
-    arg0->unk28.bmsiz = p->unk1A;
-    arg0->unk28.width = p->unk0C;
-    arg0->unk28.height = p->unk0E;
-    arg0->unk6C = 1;
-    func_8014A760(arg0);
+    sprintf(sp10, "bit-%d", gScreenSprBitCount++);
+    arg0->tiles = jalloc(n << 4, 1, sp10);
+    arg0->b = 0xFF;
+    arg0->g = 0xFF;
+    arg0->r = 0xFF;
+    arg0->a = 0x7F;
+    arg0->sprite = gTextSprite;
+    arg0->sprite.bmfmt = p->fmt;
+    arg0->sprite.bmsiz = p->siz;
+    arg0->sprite.width = p->width;
+    arg0->sprite.height = p->height;
+    arg0->belowText = 1;
+    screenSprTile(arg0);
 }
 
-void func_8014A760(ObjB *obj) {
-    Src *img;
+void screenSprTile(ScreenSpr *obj) {
+    Texture *img;
     Bitmap *p;
     s32 w;
     s32 h;
@@ -317,10 +317,10 @@ void func_8014A760(ObjB *obj) {
     s32 rem2;
     s32 t;
 
-    img = obj->unk08;
+    img = obj->pic;
     th = 0x20;
-    w = img->unk0C;
-    h = img->unk0E;
+    w = img->width;
+    h = img->height;
     tw = 0x20;
     if (w >= 0x41) {
         th = 0x10;
@@ -332,7 +332,7 @@ void func_8014A760(ObjB *obj) {
     ny = h / th;
     nx += (w % tw != 0);
     ny += (h % th != 0);
-    p = obj->unk24;
+    p = obj->tiles;
     total = nx * ny;
     for (j = 0; j < ny; j++) {
         for (i = 0; i < nx; i++) {
@@ -350,7 +350,7 @@ void func_8014A760(ObjB *obj) {
                 p->width = tw;
             }
             p->width_img = w;
-            p->buf = (void *)(img->unk1C + j * th * w * 2);
+            p->buf = (void *)(img->pixels + j * th * w * 2);
             if (h < th) {
                 p->actualHeight = h;
             } else if (j == ny - 1 && j > 0) {
@@ -366,41 +366,41 @@ void func_8014A760(ObjB *obj) {
             p++;
         }
     }
-    t = img->unk0E;
+    t = img->height;
     if (th < t) {
         t = th;
     }
-    obj->unk28.bmheight = t;
-    t = img->unk0E;
+    obj->sprite.bmheight = t;
+    t = img->height;
     if (th < t) {
         t = th;
     }
-    obj->unk28.bmHreal = t;
-    obj->unk28.nbitmaps = total;
-    obj->unk28.ndisplist = total * 12 + 0x18;
-    obj->unk28.bitmap = obj->unk24;
+    obj->sprite.bmHreal = t;
+    obj->sprite.nbitmaps = total;
+    obj->sprite.ndisplist = total * 12 + 0x18;
+    obj->sprite.bitmap = obj->tiles;
 }
 
 
-void func_8014A9D8(void) {
-    D_8028D9C0.sentinel.next = D_8028D9C0.sentinel.prev = &D_8028D9C0.sentinel;
-    D_8028D9C0.count = 0;
+void screenSprListInit(void) {
+    gScreenSprs.sentinel.next = gScreenSprs.sentinel.prev = &gScreenSprs.sentinel;
+    gScreenSprs.count = 0;
 }
 
-void func_8014A9FC(void) {
-    D_8028F350.sentinel.next = D_8028F350.sentinel.prev = &D_8028F350.sentinel;
-    D_8028F350.count = 0;
+void backdropListInit(void) {
+    gBackdrops.sentinel.next = gBackdrops.sentinel.prev = &gBackdrops.sentinel;
+    gBackdrops.count = 0;
 }
 
-void func_8014AA20(ObjC *node) {
-    ObjC *p;
+void backdropLink(Backdrop *node) {
+    Backdrop *p;
 
     if (node->next == NULL) {
-        for (p = D_8028F350.sentinel.next; p != &D_8028F350.sentinel; p = p->next) {
-            if (p->unk54 < node->unk54) {
+        for (p = gBackdrops.sentinel.next; p != &gBackdrops.sentinel; p = p->next) {
+            if (p->depth < node->depth) {
                 break;
             }
-            if (p->unk48 == node->unk48 && p->unk54 == node->unk54) {
+            if (p->tex == node->tex && p->depth == node->depth) {
                 break;
             }
         }
@@ -408,42 +408,42 @@ void func_8014AA20(ObjC *node) {
         node->prev = p->prev;
         p->prev->next = node;
         p->prev = node;
-        D_8028F350.count++;
+        gBackdrops.count++;
         node->unk60 = 1;
     }
 }
 
 /* __inline, and not static: this TU emits the out-of-line copy here *and*
- * open-codes the body into func_8014E9F4 / func_8014ED9C. The two copies look
- * like two different declarations of D_8028D9C0 -- `la` + `0(reg)` here, bare
+ * open-codes the body into debrisSpawn / debrisUpdate. The two copies look
+ * like two different declarations of gScreenSprs -- `la` + `0(reg)` here, bare
  * %hi/%lo there -- because expand_inline_function does not go through
  * expand_expr's force_reg of a COMPONENT_REF's constant address, so the
  * inlined MEM keeps both the symbolic address and MEM_IN_STRUCT_P. It is one
  * declaration. See notes/nearmiss/README_split_code_8014A5C0.md section 5 and
  * probe_member_vs_scalar4.py. */
-__inline void func_8014AAB8(ObjB *node) {
+__inline void screenSprUnlink(ScreenSpr *node) {
     if (node->next != NULL) {
-        jfree(&node->unk24);
+        jfree(&node->tiles);
         node->prev->next = node->next;
         node->next->prev = node->prev;
         node->next = NULL;
-        D_8028D9C0.count--;
+        gScreenSprs.count--;
     }
 }
 
-/* See the note on func_8014AAB8. */
-__inline void func_8014AB20(ObjB *node) {
-    ObjB *p;
+/* See the note on screenSprUnlink. */
+__inline void screenSprLink(ScreenSpr *node) {
+    ScreenSpr *p;
 
     if (node->next != NULL) {
         return;
     }
-    p = D_8028D9C0.sentinel.next;
-    while (p != &D_8028D9C0.sentinel) {
+    p = gScreenSprs.sentinel.next;
+    while (p != &gScreenSprs.sentinel) {
         if (p == NULL) {
             debugPrint(sprintf(gDebugBuf, "oo la la\n"));
         }
-        if (p->unk14 < node->unk14) {
+        if (p->depth < node->depth) {
             break;
         }
         p = p->next;
@@ -452,23 +452,23 @@ __inline void func_8014AB20(ObjB *node) {
     node->prev = p->prev;
     p->prev->next = node;
     p->prev = node;
-    D_8028D9C0.count++;
+    gScreenSprs.count++;
 }
 
-void func_8014ABEC(void) {
-    D_802892D8.sentinel.next = D_802892D8.sentinel.prev = &D_802892D8.sentinel;
-    D_802892D8.count = 0;
-    D_802892D8.sentinel.unk21 = 1;
+void sprListInit(void) {
+    gSprs.sentinel.next = gSprs.sentinel.prev = &gSprs.sentinel;
+    gSprs.count = 0;
+    gSprs.sentinel.flags = 1;
 }
 
-void func_8014AC1C(Spr *node, Spr *after) {
+void sprLink(Spr *node, Spr *after) {
     if (node->next != NULL) {
         return;
     }
     if (after == NULL) {
-        after = &D_802892D8.sentinel;
-        while (after != D_802892D8.sentinel.prev) {
-            if (!(node->unk21 & 1) && (after->next->unk21 & 1)) {
+        after = &gSprs.sentinel;
+        while (after != gSprs.sentinel.prev) {
+            if (!(node->flags & 1) && (after->next->flags & 1)) {
                 break;
             }
             after = after->next;
@@ -478,20 +478,20 @@ void func_8014AC1C(Spr *node, Spr *after) {
     node->next = after->next;
     after->next->prev = node;
     after->next = node;
-    D_802892D8.count++;
+    gSprs.count++;
     node->unk1C = 0;
 }
 
-void func_8014ACB4(Spr *node) {
+void sprUnlink(Spr *node) {
     if (node->next != NULL) {
-        node->unk24.desc.unk05 = 0;
+        node->anim.desc.mode = 0;
         node->prev->next = node->next;
         node->next->prev = node->prev;
         if (node->unk1C == 0) {
             node->next->unk1C = 0;
         }
         node->next = NULL;
-        D_802892D8.count--;
+        gSprs.count--;
     }
 }
 
@@ -501,25 +501,25 @@ void func_8014ACB4(Spr *node) {
  * The three 2147483648.0f entries this function's literal pool ends up holding
  * are gcc's float-to-unsigned bias for the implicit f32 -> u8 alpha store, not
  * constants the author wrote. */
-void func_8014AD0C(void) {
+void hudDraw(void) {
     Gfx *gfx;
-    ObjB *p;
+    ScreenSpr *p;
 
     gfx = gDisplayListHead++;
     gfx->w0 = 0xE7000000;
     gfx->w1 = 0;
     gfx = gDisplayListHead++;
     gfx->w0 = 0x06000000;
-    gfx->w1 = (u32)D_801ED4A8;
+    gfx->w1 = (u32)gDlScreenSprGeom;
     gfx = gDisplayListHead++;
     gfx->w0 = 0x06000000;
-    gfx->w1 = (u32)D_801ED430;
+    gfx->w1 = (u32)gDlScreenSprMode;
 
-    if (D_8028D9C0.count != 0 && D_801EC7D9 != 0) {
-        p = D_8028D9C0.sentinel.next;
-        while (p != &D_8028D9C0.sentinel) {
-            if (p->unk6C != 0) {
-                func_8014B110(p);
+    if (gScreenSprs.count != 0 && D_801EC7D9 != 0) {
+        p = gScreenSprs.sentinel.next;
+        while (p != &gScreenSprs.sentinel) {
+            if (p->belowText != 0) {
+                screenSprDraw(p);
             }
             p = p->next;
         }
@@ -531,52 +531,52 @@ void func_8014AD0C(void) {
     if (gGameState[0].mode == 4) {
         if (gGameState[0].level != 0x2B && gGameState[0].level != 0x27 &&
             gGameState[0].level != 0x2C && gGameState[0].level != 0x2D) {
-            func_8014D66C();
+            hudDrawStatus();
         }
     }
 
     if (gGameState[0].mode == 4 && gGameState[0].level == 0x2C) {
         if (D_801ED62C != NULL) {
-            D_801ED62C->a = (sineWave(2.0f, D_802004E0 / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
+            D_801ED62C->a = (sineWave(2.0f, gModeFrames / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
         }
         if (D_801ED630 != NULL) {
-            D_801ED630->a = (sineWave(2.0f, (D_802004E0 + 5) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
+            D_801ED630->a = (sineWave(2.0f, (gModeFrames + 5) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
         }
         if (D_801ED634 != NULL) {
-            D_801ED634->a = (sineWave(2.0f, (D_802004E0 + 10) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
+            D_801ED634->a = (sineWave(2.0f, (gModeFrames + 10) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
         }
     }
 }
 
-void func_8014B03C(void) {
+void screenSprDrawOver(void) {
     Gfx *gfx;
-    ObjB *p;
+    ScreenSpr *p;
 
     gfx = gDisplayListHead++;
     gfx->w0 = 0xE7000000;
     gfx->w1 = 0;
     gfx = gDisplayListHead++;
     gfx->w0 = 0x06000000;
-    gfx->w1 = (u32)D_801ED4A8;
+    gfx->w1 = (u32)gDlScreenSprGeom;
     gfx = gDisplayListHead++;
     gfx->w0 = 0x06000000;
-    gfx->w1 = (u32)D_801ED430;
+    gfx->w1 = (u32)gDlScreenSprMode;
 
-    if (D_8028D9C0.count != 0 && D_801EC7D9 != 0) {
-        p = D_8028D9C0.sentinel.next;
-        while (p != &D_8028D9C0.sentinel) {
-            if (p->unk6C == 0) {
-                func_8014B110(p);
+    if (gScreenSprs.count != 0 && D_801EC7D9 != 0) {
+        p = gScreenSprs.sentinel.next;
+        while (p != &gScreenSprs.sentinel) {
+            if (p->belowText == 0) {
+                screenSprDraw(p);
             }
             p = p->next;
         }
     }
 }
 
-/* Draws one ListB node as a libultra sprite (func_8014B03C walks the list and
+/* Draws one ListB node as a libultra sprite (screenSprDrawOver walks the list and
  * calls this for every node whose unk6C is clear).
  *
- * Shape, in ROM order: bail out if the display-list cursor D_8028D9C0.unk78
+ * Shape, in ROM order: bail out if the display-list cursor gScreenSprs.unk78
  * has already run past this frame's buffer end (D_80289218 / D_8028D718 are
  * the two double-buffered ends, picked by gFrameIndex), or if either scale is
  * zero; step the node's animation (unk70 / unk16); then spInit, point the
@@ -587,7 +587,7 @@ void func_8014B03C(void) {
  * WHY each spelling is the one that matches (148/148, measured with
  * try_match.sh -O2 -G0, AS_OPT=-O1, game assembler):
  *
- * - D_8028D9C0.unk78, not a scalar extern D_8028DA38. It is ListB's member at
+ * - gScreenSprs.unk78, not a scalar extern D_8028DA38. It is ListB's member at
  *   +0x78 (see ListB). The ROM addresses it three ways inside this one
  *   function -- %hi/%lo at each of the two entry tests (single use per arm),
  *   and `la $s1` held in a callee-saved register across three calls for the
@@ -629,71 +629,71 @@ void func_8014B03C(void) {
  * - `g = gfx++` then two stores through g: the block-local Gfx pointer per
  *   macro site (gSPDisplayList), matching the post-increment the ROM does on
  *   the stack slot. */
-void func_8014B110(ObjB *obj) {
-    Sprite *sp = &obj->unk28;
+void screenSprDraw(ScreenSpr *obj) {
+    Sprite *sp = &obj->sprite;
     Gfx *gfx;
     Gfx *g;
-    Src *img;
+    Texture *img;
     f32 hw;
     f32 hh;
     f32 px;
     f32 py;
 
     if (gFrameIndex) {
-        if ((u32)D_80289218 < (u32)D_8028D9C0.unk78) {
+        if ((u32)D_80289218 < (u32)gScreenSprs.unk78) {
             return;
         }
     } else {
-        if ((u32)D_8028D718 < (u32)D_8028D9C0.unk78) {
+        if ((u32)D_8028D718 < (u32)gScreenSprs.unk78) {
             return;
         }
     }
-    if (obj->unk18 == 0) {
+    if (obj->scaleX == 0) {
         return;
     }
-    if (obj->unk1C == 0) {
+    if (obj->scaleY == 0) {
         return;
     }
-    if (obj->unk70 != 0) {
+    if (obj->frames != 0) {
         /* A multi-tile sprite (nbitmaps >= 2) is rebuilt from the new frame by
-         * func_8014A760; a single-tile one just repoints its one tile. */
-        if (obj->unk28.nbitmaps >= 2) {
-            obj->unk08 = obj->unk70->unk00[obj->unk16];
-            func_8014A760(obj);
+         * screenSprTile; a single-tile one just repoints its one tile. */
+        if (obj->sprite.nbitmaps >= 2) {
+            obj->pic = obj->frames->frames[obj->frame];
+            screenSprTile(obj);
         } else {
-            obj->unk28.bitmap->buf = (void *)obj->unk70->unk00[obj->unk16]->unk1C;
+            obj->sprite.bitmap->buf = (void *)obj->frames->frames[obj->frame]->pixels;
         }
-        obj->unk16++;
-        if (obj->unk16 >= obj->unk70->unk04) {
-            obj->unk16 = 0;
+        obj->frame++;
+        if (obj->frame >= obj->frames->count) {
+            obj->frame = 0;
         }
     }
 
     gfx = gDisplayListHead;
     spInit(&gfx);
-    sp->rsp_dl_next = D_8028D9C0.unk78;
-    img = obj->unk08;
-    hw = img->unk0C / 2.0f;
-    hh = img->unk0E / 2.0f;
-    px = hw * (obj->unk18 / 1024.0f);
-    px = obj->unk0C - px;
-    py = hh * (obj->unk1C / 1024.0f);
-    py = obj->unk10 - py;
+    sp->rsp_dl_next = gScreenSprs.unk78;
+    img = obj->pic;
+    hw = img->width / 2.0f;
+    hh = img->height / 2.0f;
+    px = hw * (obj->scaleX / 1024.0f);
+    px = obj->x - px;
+    py = hh * (obj->scaleY / 1024.0f);
+    py = obj->y - py;
     spMove(sp, (s32)px, (s32)py);
-    spColor(sp, obj->unk20, obj->unk21, obj->unk22, obj->unk23);
-    spScale(sp, obj->unk18 / 1024.0f, obj->unk1C / 1024.0f);
+    spColor(sp, obj->r, obj->g, obj->b, obj->a);
+    spScale(sp, obj->scaleX / 1024.0f, obj->scaleY / 1024.0f);
     g = gfx++;
     g->w0 = 0x06000000;
     g->w1 = (u32)spDraw(sp);
-    D_8028D9C0.unk78 = sp->rsp_dl_next;
+    gScreenSprs.unk78 = sp->rsp_dl_next;
     spFinish(&gfx);
     gDisplayListHead = gfx - 1;
 }
 
-void func_8014B360(void) {
-    ObjC *n;
+void backdropDrawAll(void) {
+    Backdrop *n;
 
-    if (D_8028F350.count != 0) {
+    if (gBackdrops.count != 0) {
         {
             Gfx *g = gDisplayListHead++;
             g->w0 = 0xE7000000;
@@ -702,20 +702,20 @@ void func_8014B360(void) {
         {
             Gfx *g = gDisplayListHead++;
             g->w0 = 0x06000000;
-            g->w1 = (u32)D_801ED4C0;
+            g->w1 = (u32)gDlBackdropMode;
         }
         {
             Gfx *g = gDisplayListHead++;
             g->w0 = 0x06000000;
-            g->w1 = (u32)D_801ED538;
+            g->w1 = (u32)gDlBackdropGeom;
         }
 
-        for (n = D_8028F350.sentinel.next; n != &D_8028F350.sentinel; n = n->next) {
-            if (n->unk60 != 0 && n->unk48 != 0) {
+        for (n = gBackdrops.sentinel.next; n != &gBackdrops.sentinel; n = n->next) {
+            if (n->unk60 != 0 && n->tex != 0) {
                 Gfx *g = gDisplayListHead++;
                 g->w0 = 0xFA000000;
-                g->w1 = (n->unk6C << 24) | (n->unk6D << 16) | (n->unk6E << 8) | n->unk6F;
-                func_8014B4A4(n);
+                g->w1 = (n->unk6C << 24) | (n->unk6D << 16) | (n->unk6E << 8) | n->alpha;
+                backdropDraw(n);
             }
         }
     }
@@ -730,12 +730,12 @@ void func_8014B360(void) {
 /* Emits the node's primitive record plus its colour and position commands,
  * then a second copy at +0x30 when unk62 is set -- the wrapped-around half of
  * a scrolling element, kept on screen by the unk4C sign test. */
-void func_8014B4A4(ObjC *n) {
+void backdropDraw(Backdrop *n) {
     Gfx *g;
 
-    func_801C6270(&n->unk18, n->unk48->unk1C, n->unk48->unk20, n->unk48->unk0C,
-                  n->unk48->unk0C, n->unk48->unk0E, n->unk48->unk18,
-                  n->unk48->unk1A, 0, 0);
+    func_801C6270(&n->unk18, n->tex->pixels, n->tex->palette, n->tex->width,
+                  n->tex->width, n->tex->height, n->tex->fmt,
+                  n->tex->siz, 0, 0);
     g = gDisplayListHead++;
     g->w0 = 0x09000018;
     g->w1 = (u32)&n->unk18 - 0x80000000;
@@ -747,9 +747,9 @@ void func_8014B4A4(ObjC *n) {
     g->w1 = ((u16)n->unk4C << 16) | (u16)n->unk50;
 
     if (n->unk62 != 0) {
-        func_801C6270(&n->unk30, n->unk48->unk1C, n->unk48->unk20, n->unk48->unk0C,
-                      n->unk48->unk0C, n->unk48->unk0E, n->unk48->unk18,
-                      n->unk48->unk1A, 0, 0);
+        func_801C6270(&n->unk30, n->tex->pixels, n->tex->palette, n->tex->width,
+                      n->tex->width, n->tex->height, n->tex->fmt,
+                      n->tex->siz, 0, 0);
         g = gDisplayListHead++;
         g->w0 = 0x09000018;
         g->w1 = (u32)&n->unk30 - 0x80000000;
@@ -757,39 +757,39 @@ void func_8014B4A4(ObjC *n) {
         g->w0 = 0xBE000000 | (n->unk5D << 8) | n->unk5F;
         g->w1 = ((0x100000 / n->unk58) << 16) | (u16)(0x100000 / n->unk5A);
         if (n->unk4C < 0) {
-            if (n->unk4C + (n->unk48->unk0C * n->unk58 >> 8) < 0x500) {
+            if (n->unk4C + (n->tex->width * n->unk58 >> 8) < 0x500) {
                 g = gDisplayListHead++;
                 g->w0 = 0xBD000000;
-                g->w1 = ((n->unk4C + (n->unk48->unk0C * n->unk58 >> 8)) << 16) | (u16)n->unk50;
+                g->w1 = ((n->unk4C + (n->tex->width * n->unk58 >> 8)) << 16) | (u16)n->unk50;
             }
         } else if (n->unk4C > 0) {
             g = gDisplayListHead++;
             g->w0 = 0xBD000000;
-            g->w1 = ((n->unk4C - (n->unk48->unk0C * n->unk58 >> 8)) << 16) | (u16)n->unk50;
+            g->w1 = ((n->unk4C - (n->tex->width * n->unk58 >> 8)) << 16) | (u16)n->unk50;
         }
     }
 }
 
-void func_8014B7F0(Spr *self, WidgetDesc *desc, u16 arg2) {
-    self->unk24.desc = *desc;
-    self->unk21 = self->unk24.desc.unk0C;
-    self->unk24.unk13 = 0;
-    self->unk20 = self->unk24.desc.unk06;
-    if (self->unk24.desc.unk05 == 6) {
-        self->unk24.unk12 = self->unk24.desc.unk00->unk04 - 1;
-        self->unk18 = self->unk1A = self->unk24.desc.unk0A;
-        self->unk21 |= 0x10;
+void sprAnimStart(Spr *self, WidgetDesc *desc, u16 arg2) {
+    self->anim.desc = *desc;
+    self->flags = self->anim.desc.flags;
+    self->anim.delay = 0;
+    self->a = self->anim.desc.alphaStart;
+    if (self->anim.desc.mode == 6) {
+        self->anim.frame = self->anim.desc.frames->count - 1;
+        self->scaleX = self->scaleY = self->anim.desc.scaleEnd;
+        self->flags |= 0x10;
     } else {
-        self->unk24.unk12 = 0;
-        self->unk18 = self->unk1A = self->unk24.desc.unk08;
-        self->unk21 &= 0xEF;
+        self->anim.frame = 0;
+        self->scaleX = self->scaleY = self->anim.desc.scaleStart;
+        self->flags &= 0xEF;
     }
-    self->unk24.unk10 = self->unk24.desc.unk0E = arg2;
-    if (self->unk24.desc.unk05 == 4) {
-        self->unk24.unk12 = randInt(self->unk24.desc.unk00->unk04);
-        self->unk24.desc.unk05 = 1;
+    self->anim.life = self->anim.desc.life = arg2;
+    if (self->anim.desc.mode == 4) {
+        self->anim.frame = randInt(self->anim.desc.frames->count);
+        self->anim.desc.mode = 1;
     }
-    self->unk08 = desc->unk00->unk00[self->unk24.unk12];
+    self->pic = desc->frames->frames[self->anim.frame];
 }
 
 /* The sprite's per-frame animation step.
@@ -825,96 +825,96 @@ void func_8014B7F0(Spr *self, WidgetDesc *desc, u16 arg2) {
  *   WidgetDesc copy (`lhu $v1,0x10($a1)`, `lbu 0x12($a1)`, `lb 0x13($a1)`). */
 static __inline void step8(Spr *self, WidgetAnim *a, u8 from, s32 to) {
     if (from != to) {
-        if (a->desc.unk0E != 0) {
-            self->unk20 = from + (to - from) * a->unk10 / a->desc.unk0E;
+        if (a->desc.life != 0) {
+            self->a = from + (to - from) * a->life / a->desc.life;
         } else {
-            self->unk20 = from + (to - from) * (a->desc.unk00->unk04 - a->unk12 - 1) / (a->desc.unk00->unk04 - 1);
+            self->a = from + (to - from) * (a->desc.frames->count - a->frame - 1) / (a->desc.frames->count - 1);
         }
     }
 }
 
 static __inline void step16(Spr *self, WidgetAnim *a, u16 from, s32 to) {
     if (from != to) {
-        if (a->desc.unk0E != 0) {
-            self->unk18 = self->unk1A = from + (to - from) * a->unk10 / a->desc.unk0E;
+        if (a->desc.life != 0) {
+            self->scaleX = self->scaleY = from + (to - from) * a->life / a->desc.life;
         } else {
-            self->unk18 = self->unk1A = from + (to - from) * (a->desc.unk00->unk04 - a->unk12 - 1) / (a->desc.unk00->unk04 - 1);
+            self->scaleX = self->scaleY = from + (to - from) * (a->desc.frames->count - a->frame - 1) / (a->desc.frames->count - 1);
         }
     }
 }
 
-void func_8014B8F8(Spr *self) {
-    WidgetAnim *a = &self->unk24;
+void sprAnimStep(Spr *self) {
+    WidgetAnim *a = &self->anim;
 
-    if (self->unk24.desc.unk0E != 0) {
-        self->unk24.unk10--;
-        if (self->unk24.unk10 == 0) {
-            self->unk08 = 0;
-            self->unk24.desc.unk05 = 0;
+    if (self->anim.desc.life != 0) {
+        self->anim.life--;
+        if (self->anim.life == 0) {
+            self->pic = 0;
+            self->anim.desc.mode = 0;
             return;
         }
     }
-    if (a->desc.unk05 == 7) {
+    if (a->desc.mode == 7) {
         return;
     }
-    step8(self, a, a->desc.unk07, a->desc.unk06);
-    step16(self, a, a->desc.unk0A, a->desc.unk08);
-    if (a->desc.unk05 == 5) {
+    step8(self, a, a->desc.alphaEnd, a->desc.alphaStart);
+    step16(self, a, a->desc.scaleEnd, a->desc.scaleStart);
+    if (a->desc.mode == 5) {
         return;
     }
-    if (a->unk12 >= a->desc.unk00->unk04) {
-        if (a->desc.unk05 == 1) {
-            a->unk12 = 0;
-        } else if (a->desc.unk05 == 2) {
-            self->unk08 = 0;
+    if (a->frame >= a->desc.frames->count) {
+        if (a->desc.mode == 1) {
+            a->frame = 0;
+        } else if (a->desc.mode == 2) {
+            self->pic = 0;
             return;
         }
-    } else if (a->desc.unk05 == 6) {
-        if (a->unk12 == 0) {
-            self->unk08 = 0;
+    } else if (a->desc.mode == 6) {
+        if (a->frame == 0) {
+            self->pic = 0;
             return;
         }
     }
-    self->unk08 = a->desc.unk00->unk00[a->unk12];
-    if (a->unk13 > 0) {
-        a->unk13 -= 0x20;
+    self->pic = a->desc.frames->frames[a->frame];
+    if (a->delay > 0) {
+        a->delay -= 0x20;
         return;
     }
-    if (self->unk21 & 0x10) {
-        a->unk12--;
+    if (self->flags & 0x10) {
+        a->frame--;
     } else {
-        a->unk12++;
+        a->frame++;
     }
-    a->unk13 += a->desc.unk04;
-    if (a->desc.unk05 == 3) {
-        if (a->unk12 >= a->desc.unk00->unk04) {
-            self->unk21 |= 0x10;
-            a->unk12--;
-        } else if (a->unk12 == 0) {
-            self->unk21 &= 0xEF;
+    a->delay += a->desc.frameDelay;
+    if (a->desc.mode == 3) {
+        if (a->frame >= a->desc.frames->count) {
+            self->flags |= 0x10;
+            a->frame--;
+        } else if (a->frame == 0) {
+            self->flags &= 0xEF;
         }
     }
 }
 
 /* Draws the SprList chain from the head until it reaches a node flagged
- * unk21 & 1, and hands that node back; func_8014BE1C is the same walk resumed
+ * unk21 & 1, and hands that node back; sprDrawListFrom is the same walk resumed
  * from a given node. The `addu $v0,$s0,$zero` in every branch delay slot is
  * that live return value -- src/code_801425D0.c stores the result and passes
  * it on. */
-Spr *func_8014BB90(void) {
+Spr *sprDrawList(void) {
     f32 sp10[16];
     Spr *p;
 
-    D_802892D8.unk40 = 0;
-    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED558; }
-    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED578; }
-    D_8028DCC8 = 0x1F400 / (D_801ED400.max - D_801ED400.min);
+    gSprs.lastPic = 0;
+    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)gDlSprGeom; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)gDlSprMode; }
+    D_8028DCC8 = 0x1F400 / (gFog.max - gFog.min);
     if (D_801ED403 != 0) {
-        Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED5E8;
+        Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)gDlSpr2Cycle;
     }
     func_801C5710(gGfxFrame + 0x4080, gGfxFrame, sp10);
     func_801C5398(D_8028DC88, sp10);
-    D_802892D8.unk3C = 0;
+    gSprs.unk3C = 0;
     if (D_801ED403 != 0) {
         { Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0xC4113078; }
         { Gfx *g = gDisplayListHead++; g->w0 = 0xFC1197FF; g->w1 = 0xFFFFFE38; }
@@ -923,17 +923,17 @@ Spr *func_8014BB90(void) {
         { Gfx *g = gDisplayListHead++; g->w0 = 0xFC119623; g->w1 = 0xFF2FFFFF; }
     }
     if (gWorldFrozen != 0) {
-        p = D_802892D8.sentinel.next;
-        while (p != &D_802892D8.sentinel && (p->unk21 & 1) == 0) {
-            func_8014C054(p);
+        p = gSprs.sentinel.next;
+        while (p != &gSprs.sentinel && (p->flags & 1) == 0) {
+            sprDraw(p);
             p = p->next;
         }
     } else {
-        p = D_802892D8.sentinel.next;
-        while (p != &D_802892D8.sentinel && (p->unk21 & 1) == 0) {
-            func_8014C054(p);
-            if (p->unk24.desc.unk05 != 0) {
-                func_8014B8F8(p);
+        p = gSprs.sentinel.next;
+        while (p != &gSprs.sentinel && (p->flags & 1) == 0) {
+            sprDraw(p);
+            if (p->anim.desc.mode != 0) {
+                sprAnimStep(p);
             }
             p = p->next;
         }
@@ -941,16 +941,16 @@ Spr *func_8014BB90(void) {
     return p;
 }
 
-void func_8014BE1C(Spr *arg0) {
+void sprDrawListFrom(Spr *arg0) {
     f32 sp10[16];
     Spr *p;
 
-    D_802892D8.unk40 = 0;
-    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED558; }
-    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED578; }
-    D_8028DCC8 = 0x1F400 / (D_801ED400.max - D_801ED400.min);
+    gSprs.lastPic = 0;
+    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)gDlSprGeom; }
+    { Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)gDlSprMode; }
+    D_8028DCC8 = 0x1F400 / (gFog.max - gFog.min);
     if (D_801ED403 != 0) {
-        Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)D_801ED5E8;
+        Gfx *g = gDisplayListHead++; g->w0 = 0x06000000; g->w1 = (u32)gDlSpr2Cycle;
     }
     func_801C5710(gGfxFrame + 0x4080, gGfxFrame, sp10);
     func_801C5398(D_8028DC88, sp10);
@@ -963,15 +963,15 @@ void func_8014BE1C(Spr *arg0) {
     }
     p = arg0;
     if (gWorldFrozen != 0) {
-        while (p != &D_802892D8.sentinel) {
-            func_8014C054(p);
+        while (p != &gSprs.sentinel) {
+            sprDraw(p);
             p = p->next;
         }
     } else {
-        while (p != &D_802892D8.sentinel) {
-            func_8014C054(p);
-            if (p->unk24.desc.unk05 != 0) {
-                func_8014B8F8(p);
+        while (p != &gSprs.sentinel) {
+            sprDraw(p);
+            if (p->anim.desc.mode != 0) {
+                sprAnimStep(p);
             }
             p = p->next;
         }
@@ -980,7 +980,7 @@ void func_8014BE1C(Spr *arg0) {
 
 /* Projects one billboard, culls it against the near/far radii, the frustum and
  * the screen rectangle, then emits its prim/fog colour and hands the rest to
- * func_8014C6B0.
+ * sprDrawRect.
  *
  * Two shapes here are load-bearing rather than cosmetic. The fade is clamped
  * with a conditional expression because the ROM keeps the unclamped value and
@@ -989,7 +989,7 @@ void func_8014BE1C(Spr *arg0) {
  * the two texture scales start from a copy of one another: spelled as two
  * independent `((s32)(d * gViewFov) << 8) / ...` expressions cse folds the
  * two shifts into one and the function comes out a word short. */
-void func_8014C054(Spr *arg0) {
+void sprDraw(Spr *arg0) {
     f32 d;
     f32 pw;
     f32 sx;
@@ -1002,17 +1002,17 @@ void func_8014C054(Spr *arg0) {
     s32 sscale;
     s32 tscale;
 
-    if (arg0->unk08 == NULL) {
+    if (arg0->pic == NULL) {
         return;
     }
-    if (arg0->unk18 == 0) {
+    if (arg0->scaleX == 0) {
         return;
     }
-    if (arg0->unk1A == 0) {
+    if (arg0->scaleY == 0) {
         return;
     }
 
-    d = vec3DistSq(&D_8028F8E0.unk34, &arg0->unk0C.x);
+    d = vec3DistSq(&gCamEye.pos, &arg0->pos.x);
     if (d > (f32)(gViewFar * gViewFar)) {
         return;
     }
@@ -1020,18 +1020,18 @@ void func_8014C054(Spr *arg0) {
         return;
     }
 
-    pw = D_8028DC88[0][3] * arg0->unk0C.x + D_8028DC88[1][3] * arg0->unk0C.y + D_8028DC88[2][3] * arg0->unk0C.z + D_8028DC88[3][3];
+    pw = D_8028DC88[0][3] * arg0->pos.x + D_8028DC88[1][3] * arg0->pos.y + D_8028DC88[2][3] * arg0->pos.z + D_8028DC88[3][3];
     if (pw <= 0.0f) {
         return;
     }
-    sz = D_8028DC88[0][2] * arg0->unk0C.x + D_8028DC88[1][2] * arg0->unk0C.y + D_8028DC88[2][2] * arg0->unk0C.z + D_8028DC88[3][2];
+    sz = D_8028DC88[0][2] * arg0->pos.x + D_8028DC88[1][2] * arg0->pos.y + D_8028DC88[2][2] * arg0->pos.z + D_8028DC88[3][2];
     if (sz < 0.0f) {
         return;
     }
-    sx = D_8028DC88[0][0] * arg0->unk0C.x + D_8028DC88[1][0] * arg0->unk0C.y + D_8028DC88[2][0] * arg0->unk0C.z + D_8028DC88[3][0];
+    sx = D_8028DC88[0][0] * arg0->pos.x + D_8028DC88[1][0] * arg0->pos.y + D_8028DC88[2][0] * arg0->pos.z + D_8028DC88[3][0];
     sx = sx * gViewport / pw + D_80202278;
     sz = (sz * D_80202274 / pw + D_8020227C) * 32.0f;
-    sy = D_8028DC88[0][1] * arg0->unk0C.x + D_8028DC88[1][1] * arg0->unk0C.y + D_8028DC88[2][1] * arg0->unk0C.z + D_8028DC88[3][1];
+    sy = D_8028DC88[0][1] * arg0->pos.x + D_8028DC88[1][1] * arg0->pos.y + D_8028DC88[2][1] * arg0->pos.z + D_8028DC88[3][1];
     sy = sy * D_80202272 / pw + D_8020227A;
 
     t = (sz - 16360.0f) / 16360.0f * D_8028DCC8 + 255.0f - D_8028DCC8;
@@ -1043,25 +1043,25 @@ void func_8014C054(Spr *arg0) {
     sy = 960.0f - sy;
     d = sqrtf(d);
 
-    w = arg0->unk18 * 33;
-    sx = sx + (f32)((arg0->unk22 * w) << 4) / (d * gViewFov);
+    w = arg0->scaleX * 33;
+    sx = sx + (f32)((arg0->offsetX * w) << 4) / (d * gViewFov);
     if (sx > 1280.0f) {
         return;
     }
-    if (sx + (f32)((arg0->unk08->unk0C * w) << 4) / (d * gViewFov) <= 0.0f) {
+    if (sx + (f32)((arg0->pic->width * w) << 4) / (d * gViewFov) <= 0.0f) {
         return;
     }
-    h = arg0->unk1A * 33;
-    sy = sy + (f32)((arg0->unk23 * h) << 4) / (d * gViewFov);
+    h = arg0->scaleY * 33;
+    sy = sy + (f32)((arg0->offsetY * h) << 4) / (d * gViewFov);
     if (sy > 960.0f) {
         return;
     }
-    if (sy + (f32)((arg0->unk08->unk0E * h) << 4) / (d * gViewFov) <= 0.0f) {
+    if (sy + (f32)((arg0->pic->height * h) << 4) / (d * gViewFov) <= 0.0f) {
         return;
     }
 
-    if (D_802892D8.unk3C == 0 && (arg0->unk21 & 1)) {
-        D_802892D8.unk3C = 1;
+    if (gSprs.unk3C == 0 && (arg0->flags & 1)) {
+        gSprs.unk3C = 1;
         if (D_801ED403 != 0) {
             Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0xC4104B50;
         } else {
@@ -1071,31 +1071,31 @@ void func_8014C054(Spr *arg0) {
     if (D_801ED403 != 0) {
         Gfx *g = gDisplayListHead++;
         g->w0 = 0xF8000000;
-        g->w1 = (D_801ED400.r << 24) | (D_801ED400.g << 16) | (D_801ED400.b << 8) | ((u32)a & 0xFF);
+        g->w1 = (gFog.r << 24) | (gFog.g << 16) | (gFog.b << 8) | ((u32)a & 0xFF);
     }
     {
         Gfx *g = gDisplayListHead++;
         g->w0 = 0xFA000000;
-        g->w1 = (arg0->unk1D << 24) | (arg0->unk1E << 16) | (arg0->unk1F << 8) | arg0->unk20;
+        g->w1 = (arg0->r << 24) | (arg0->g << 16) | (arg0->b << 8) | arg0->a;
     }
     sscale = (s32)(d * gViewFov);
     tscale = sscale;
-    sscale = (sscale << 8) / (arg0->unk18 * 33);
-    tscale = (tscale << 8) / (arg0->unk1A * 33);
-    func_8014C6B0(&gDisplayListHead, arg0, sx, sy, (s32)sz, sscale, tscale);
+    sscale = (sscale << 8) / (arg0->scaleX * 33);
+    tscale = (tscale << 8) / (arg0->scaleY * 33);
+    sprDrawRect(&gDisplayListHead, arg0, sx, sy, (s32)sz, sscale, tscale);
     {
         Gfx *g = gDisplayListHead++;
         g->w0 = 0xE7000000;
         g->w1 = 0;
     }
-    D_802892D8.unk40 = arg0->unk08;
+    gSprs.lastPic = arg0->pic;
 }
 
 
-/* Emits one SprList node's textured rectangle (func_8014C054 is the only
- * caller): G_SETPRIMDEPTH from arg4, then -- only when the node's Src differs
- * from the one last loaded, D_802892D8.unk40, which the caller updates right
- * after this returns -- the TLUT/tile load chosen by Src.unk1A (0 = CI4,
+/* Emits one SprList node's textured rectangle (sprDraw is the only
+ * caller): G_SETPRIMDEPTH from arg4, then -- only when the node's Texture differs
+ * from the one last loaded, gSprs.lastPic, which the caller updates right
+ * after this returns -- the TLUT/tile load chosen by Texture.unk1A (0 = CI4,
  * 1 = CI8, 2 = 16b, 3 = 32b), then G_TEXRECT + G_RDPHALF_1 + G_RDPHALF_2.
  * arg5/arg6 are the s/t scales (dsdx/dtdy, 1<<10 = 1:1) the caller derived
  * from the node's size; unk21 bits 2 and 4 mirror the rectangle in s and t.
@@ -1120,12 +1120,12 @@ void func_8014C054(Spr *arg0) {
  *       number, i.e. declaration order; dtdy must win to take $t6 (ROM) and
  *       leave $t7 to dsdx.
  *
- * - arg4 is s32 (the prototype func_8014C054 is compiled against) and is
+ * - arg4 is s32 (the prototype sprDraw is compiled against) and is
  *   narrowed with (u16) at its one use; the ROM reads only the low half of
  *   the stack slot (`lhu 0x1A($sp)`), and the cast gives exactly that.
  *
- * - D_802892D8.unk40, not a scalar D_80289318: same address (SprList head +
- *   0x40), and func_8014C054 already stores the node's Src there under this
+ * - gSprs.lastPic, not a scalar D_80289318: same address (SprList head +
+ *   0x40), and sprDraw already stores the node's Texture there under this
  *   name; a single use per block compiles to the same bare %hi/%lo load
  *   either way.
  *
@@ -1142,7 +1142,7 @@ void func_8014C054(Spr *arg0) {
  *   one-expression form the two chains are local quantities of 6 refs each
  *   and outrank the 3-ref literal, which drops to $f6 -- 8 words of FP
  *   register swap. 4096.0f is a plain literal for the same pool-ownership
- *   reason as in func_8014B110 (this object owns D_801064E0).
+ *   reason as in screenSprDraw (this object owns D_801064E0).
  *
  * - The G_RDPHALF_1 word is ONE expression with the s and t selections as
  *   nested conditionals -- the gSPTextureRectangle shape, where s and t are
@@ -1153,7 +1153,7 @@ void func_8014C054(Spr *arg0) {
  *   merges them (-3 words; the ROM keeps both copies), and sched1 also hoists
  *   the next `dl++` above the w1 store. As one expression the arms' RTL is
  *   not identical at jump2 time and the store order stays as in the ROM. */
-void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6) {
+void sprDrawRect(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6) {
     Gfx *dl = *dlp;
     s32 dtdy;
     s32 dsdx;
@@ -1171,11 +1171,11 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
     }
 
     dsdx = arg5;
-    if (w->unk21 & 2) {
+    if (w->flags & 2) {
         dsdx = -dsdx;
     }
     dtdy = arg6;
-    if (w->unk21 & 4) {
+    if (w->flags & 4) {
         dtdy = -dtdy;
     }
 
@@ -1187,8 +1187,8 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
     }
     xoff = -16;
 
-    if (w->unk08 != D_802892D8.unk40) {
-        switch (w->unk08->unk1A) {
+    if (w->pic != gSprs.lastPic) {
+        switch (w->pic->siz) {
         case 0:
             {
                 Gfx *g = dl++;
@@ -1198,7 +1198,7 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
             {
                 Gfx *g = dl++;
                 g->w0 = 0xFD100000;
-                g->w1 = w->unk08->unk20;
+                g->w1 = w->pic->palette;
             }
             {
                 Gfx *g = dl++;
@@ -1227,12 +1227,12 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
             }
             {
                 Gfx *g = dl++;
-                g->w0 = 0xFD080000 | ((w->unk08->unk18 & 7) << 21) | (((w->unk08->unk0C >> 1) - 1) & 0xFFF);
-                g->w1 = w->unk08->unk1C;
+                g->w0 = 0xFD080000 | ((w->pic->fmt & 7) << 21) | (((w->pic->width >> 1) - 1) & 0xFFF);
+                g->w1 = w->pic->pixels;
             }
             {
                 Gfx *g = dl++;
-                g->w0 = 0xF5080000 | ((w->unk08->unk18 & 7) << 21) | ((((w->unk08->unk0C >> 1) + 7) >> 3 & 0x1FF) << 9);
+                g->w0 = 0xF5080000 | ((w->pic->fmt & 7) << 21) | ((((w->pic->width >> 1) + 7) >> 3 & 0x1FF) << 9);
                 g->w1 = 0x07080200;
             }
             {
@@ -1243,7 +1243,7 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
             {
                 Gfx *g = dl++;
                 g->w0 = 0xF4000000;
-                g->w1 = 0x07000000 | (((w->unk08->unk0C - 1) * 2 & 0xFFF) << 12) | ((w->unk08->unk0E - 1) * 4 & 0xFFF);
+                g->w1 = 0x07000000 | (((w->pic->width - 1) * 2 & 0xFFF) << 12) | ((w->pic->height - 1) * 4 & 0xFFF);
             }
             {
                 Gfx *g = dl++;
@@ -1252,13 +1252,13 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
             }
             {
                 Gfx *g = dl++;
-                g->w0 = 0xF5000000 | ((w->unk08->unk18 & 7) << 21) | ((((w->unk08->unk0C >> 1) + 7) >> 3 & 0x1FF) << 9);
+                g->w0 = 0xF5000000 | ((w->pic->fmt & 7) << 21) | ((((w->pic->width >> 1) + 7) >> 3 & 0x1FF) << 9);
                 g->w1 = 0x00080200;
             }
             {
                 Gfx *g = dl++;
                 g->w0 = 0xF2000000;
-                g->w1 = (((w->unk08->unk0C - 1) * 4 & 0xFFF) << 12) | ((w->unk08->unk0E - 1) * 4 & 0xFFF);
+                g->w1 = (((w->pic->width - 1) * 4 & 0xFFF) << 12) | ((w->pic->height - 1) * 4 & 0xFFF);
             }
             break;
         case 1:
@@ -1270,7 +1270,7 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
             {
                 Gfx *g = dl++;
                 g->w0 = 0xFD100000;
-                g->w1 = w->unk08->unk20;
+                g->w1 = w->pic->palette;
             }
             {
                 Gfx *g = dl++;
@@ -1299,12 +1299,12 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
             }
             {
                 Gfx *g = dl++;
-                g->w0 = 0xFD080000 | ((w->unk08->unk18 & 7) << 21) | ((w->unk08->unk0C - 1) & 0xFFF);
-                g->w1 = w->unk08->unk1C;
+                g->w0 = 0xFD080000 | ((w->pic->fmt & 7) << 21) | ((w->pic->width - 1) & 0xFFF);
+                g->w1 = w->pic->pixels;
             }
             {
                 Gfx *g = dl++;
-                g->w0 = 0xF5080000 | ((w->unk08->unk18 & 7) << 21) | (((w->unk08->unk0C + 7) >> 3 & 0x1FF) << 9);
+                g->w0 = 0xF5080000 | ((w->pic->fmt & 7) << 21) | (((w->pic->width + 7) >> 3 & 0x1FF) << 9);
                 g->w1 = 0x07080200;
             }
             {
@@ -1315,7 +1315,7 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
             {
                 Gfx *g = dl++;
                 g->w0 = 0xF4000000;
-                g->w1 = 0x07000000 | (((w->unk08->unk0C - 1) * 4 & 0xFFF) << 12) | ((w->unk08->unk0E - 1) * 4 & 0xFFF);
+                g->w1 = 0x07000000 | (((w->pic->width - 1) * 4 & 0xFFF) << 12) | ((w->pic->height - 1) * 4 & 0xFFF);
             }
             {
                 Gfx *g = dl++;
@@ -1324,13 +1324,13 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
             }
             {
                 Gfx *g = dl++;
-                g->w0 = 0xF5080000 | ((w->unk08->unk18 & 7) << 21) | (((w->unk08->unk0C + 7) >> 3 & 0x1FF) << 9);
+                g->w0 = 0xF5080000 | ((w->pic->fmt & 7) << 21) | (((w->pic->width + 7) >> 3 & 0x1FF) << 9);
                 g->w1 = 0x00080200;
             }
             {
                 Gfx *g = dl++;
                 g->w0 = 0xF2000000;
-                g->w1 = (((w->unk08->unk0C - 1) * 4 & 0xFFF) << 12) | ((w->unk08->unk0E - 1) * 4 & 0xFFF);
+                g->w1 = (((w->pic->width - 1) * 4 & 0xFFF) << 12) | ((w->pic->height - 1) * 4 & 0xFFF);
             }
             break;
         case 2:
@@ -1341,12 +1341,12 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
             }
             {
                 Gfx *g = dl++;
-                g->w0 = 0xFD100000 | ((w->unk08->unk18 & 7) << 21) | ((w->unk08->unk0C - 1) & 0xFFF);
-                g->w1 = w->unk08->unk1C;
+                g->w0 = 0xFD100000 | ((w->pic->fmt & 7) << 21) | ((w->pic->width - 1) & 0xFFF);
+                g->w1 = w->pic->pixels;
             }
             {
                 Gfx *g = dl++;
-                g->w0 = 0xF5100000 | ((w->unk08->unk18 & 7) << 21) | (((w->unk08->unk0C * 2 + 7) >> 3 & 0x1FF) << 9);
+                g->w0 = 0xF5100000 | ((w->pic->fmt & 7) << 21) | (((w->pic->width * 2 + 7) >> 3 & 0x1FF) << 9);
                 g->w1 = 0x07080200;
             }
             {
@@ -1357,7 +1357,7 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
             {
                 Gfx *g = dl++;
                 g->w0 = 0xF4000000;
-                g->w1 = 0x07000000 | (((w->unk08->unk0C - 1) * 4 & 0xFFF) << 12) | ((w->unk08->unk0E - 1) * 4 & 0xFFF);
+                g->w1 = 0x07000000 | (((w->pic->width - 1) * 4 & 0xFFF) << 12) | ((w->pic->height - 1) * 4 & 0xFFF);
             }
             {
                 Gfx *g = dl++;
@@ -1366,24 +1366,24 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
             }
             {
                 Gfx *g = dl++;
-                g->w0 = 0xF5100000 | ((w->unk08->unk18 & 7) << 21) | (((w->unk08->unk0C * 2 + 7) >> 3 & 0x1FF) << 9);
+                g->w0 = 0xF5100000 | ((w->pic->fmt & 7) << 21) | (((w->pic->width * 2 + 7) >> 3 & 0x1FF) << 9);
                 g->w1 = 0x00080200;
             }
             {
                 Gfx *g = dl++;
                 g->w0 = 0xF2000000;
-                g->w1 = (((w->unk08->unk0C - 1) * 4 & 0xFFF) << 12) | ((w->unk08->unk0E - 1) * 4 & 0xFFF);
+                g->w1 = (((w->pic->width - 1) * 4 & 0xFFF) << 12) | ((w->pic->height - 1) * 4 & 0xFFF);
             }
             break;
         case 3:
             {
                 Gfx *g = dl++;
-                g->w0 = 0xFD180000 | ((w->unk08->unk18 & 7) << 21) | ((w->unk08->unk0C - 1) & 0xFFF);
-                g->w1 = w->unk08->unk1C;
+                g->w0 = 0xFD180000 | ((w->pic->fmt & 7) << 21) | ((w->pic->width - 1) & 0xFFF);
+                g->w1 = w->pic->pixels;
             }
             {
                 Gfx *g = dl++;
-                g->w0 = 0xF5180000 | ((w->unk08->unk18 & 7) << 21) | (((w->unk08->unk0C * 2 + 7) >> 3 & 0x1FF) << 9);
+                g->w0 = 0xF5180000 | ((w->pic->fmt & 7) << 21) | (((w->pic->width * 2 + 7) >> 3 & 0x1FF) << 9);
                 g->w1 = 0x07080200;
             }
             {
@@ -1394,7 +1394,7 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
             {
                 Gfx *g = dl++;
                 g->w0 = 0xF4000000;
-                g->w1 = 0x07000000 | (((w->unk08->unk0C - 1) * 4 & 0xFFF) << 12) | ((w->unk08->unk0E - 1) * 4 & 0xFFF);
+                g->w1 = 0x07000000 | (((w->pic->width - 1) * 4 & 0xFFF) << 12) | ((w->pic->height - 1) * 4 & 0xFFF);
             }
             {
                 Gfx *g = dl++;
@@ -1403,34 +1403,34 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
             }
             {
                 Gfx *g = dl++;
-                g->w0 = 0xF5180000 | ((w->unk08->unk18 & 7) << 21) | (((w->unk08->unk0C * 2 + 7) >> 3 & 0x1FF) << 9);
+                g->w0 = 0xF5180000 | ((w->pic->fmt & 7) << 21) | (((w->pic->width * 2 + 7) >> 3 & 0x1FF) << 9);
                 g->w1 = 0x00080200;
             }
             {
                 Gfx *g = dl++;
                 g->w0 = 0xF2000000;
-                g->w1 = (((w->unk08->unk0C - 1) * 4 & 0xFFF) << 12) | ((w->unk08->unk0E - 1) * 4 & 0xFFF);
+                g->w1 = (((w->pic->width - 1) * 4 & 0xFFF) << 12) | ((w->pic->height - 1) * 4 & 0xFFF);
             }
             break;
         }
     }
 
-    lrx = w->unk08->unk0C - 1;
+    lrx = w->pic->width - 1;
     lrx *= 4096.0f;
     lrx /= arg5;
     lrx += x;
-    lry = w->unk08->unk0E - 1;
+    lry = w->pic->height - 1;
     lry *= 4096.0f;
     lry /= arg6;
     lry += y;
 
-    if (w->unk21 & 2) {
-        uls = w->unk08->unk0C * 32 - xoff - 32;
+    if (w->flags & 2) {
+        uls = w->pic->width * 32 - xoff - 32;
     } else {
         uls = xoff;
     }
-    if (w->unk21 & 4) {
-        ult = w->unk08->unk0E * 32 - yoff - 32;
+    if (w->flags & 4) {
+        ult = w->pic->height * 32 - yoff - 32;
     } else {
         ult = yoff;
     }
@@ -1463,22 +1463,22 @@ void func_8014C6B0(Gfx **dlp, Spr *w, f32 x, f32 y, s32 arg4, s32 arg5, s32 arg6
 /* Per-frame placement pass over the ListC chain. A node with unk62 set is a
  * cylindrical scroller: its horizontal position comes from the bearing of the
  * camera-to-target vector, wrapped into +-one strip width, and its vertical
- * position from the camera pitch vector rotated by D_8028F8E0.unk78.x, clamped so it
+ * position from the camera pitch vector rotated by gCamEye.rot.x, clamped so it
  * never sinks below hh + D_801ED638. A node with a parent (unk08) is placed
  * relative to the parent's already-computed unk68/unk50 and culled against the
- * 1280x960 screen box. unk60 is the "draw me" flag func_8014B360 tests.
+ * 1280x960 screen box. unk60 is the "draw me" flag backdropDrawAll tests.
  *
  * The float constants are written as plain literals because this object owns
  * its own .rodata block (ROM 0x7440..0x75F4); as externs they become MEMs and
  * the global allocator ranks them differently. 3.141592654 is a double, hence
  * the cvt.d.s / div.d / cvt.s.d around the divide. */
-void func_8014CF98(void) {
+void backdropPlaceAll(void) {
     u8 sp10[0x40];
     f32 sp50[16];
     Vec3f sp90;
     Vec3f spA0;
-    ObjC *n;
-    ObjC *par;
+    Backdrop *n;
+    Backdrop *par;
     s32 hw;
     s32 hh;
     f32 x;
@@ -1488,17 +1488,17 @@ void func_8014CF98(void) {
     func_801C5710(gGfxFrame + 0x4080, gGfxFrame, sp50);
     func_801C5398(sp10, sp50);
 
-    for (n = D_8028F350.sentinel.next; n != &D_8028F350.sentinel; n = n->next) {
+    for (n = gBackdrops.sentinel.next; n != &gBackdrops.sentinel; n = n->next) {
         if (n->unk62 != 0) {
             /* VSUB (include/structs.h): every operand an address. All three
              * loads of the actor's position are absolute (lui/lwc1 %lo) in
              * the ROM, inside this loop, which has a call in it; the direct
-             * members `D_8028F8E0.unk34.x/.y/.z` give 0/4/8 off one register
+             * members `gCamEye.pos.x/.y/.z` give 0/4/8 off one register
              * and a function a word longer. */
-            VSUB(&sp90, &D_8028F9C8.unk004.unk34, &D_8028F8E0.unk34);
+            VSUB(&sp90, &gCamera.lookAt.pos, &gCamEye.pos);
             vec3Normalize(&sp90);
-            hw = (n->unk48->unk0C * n->unk58) >> 9;
-            hh = (n->unk48->unk0E * n->unk5A) >> 9;
+            hw = (n->tex->width * n->unk58) >> 9;
+            hh = (n->tex->height * n->unk5A) >> 9;
             x = -(atan2Table(sp90.z, sp90.x) * n->unk62 * hw) / 3.141592654;
             n->unk68 = x + hw * n->unk62;
             while (x < -(hw << 1)) {
@@ -1509,23 +1509,23 @@ void func_8014CF98(void) {
             }
             spA0.x = 0.0f;
             spA0.z = 500.0f;
-            vec3RotateY(&spA0, &spA0, D_8028F8E0.unk78.x);
+            vec3RotateY(&spA0, &spA0, gCamEye.rot.x);
             t = (spA0.x + n->unk66) / 2.0f + 136.0f;
             y = (t < (f32)(hh + D_801ED638)) ? t : (f32)(hh + D_801ED638);
         } else if (n->unk08 == NULL) {
-            hw = (n->unk48->unk0C * n->unk58) >> 9;
-            hh = (n->unk48->unk0E * n->unk5A) >> 9;
+            hw = (n->tex->width * n->unk58) >> 9;
+            hh = (n->tex->height * n->unk5A) >> 9;
             x = hw;
             y = hh;
         } else {
             par = n->unk08;
-            hw = (par->unk48->unk0C * par->unk58) >> 9;
+            hw = (par->tex->width * par->unk58) >> 9;
             hw = hw * par->unk62;
             x = par->unk68 + n->unk0C * 4.0f;
             if (x > hw) {
                 x = x - hw * 2;
             }
-            hw = (n->unk48->unk0C * n->unk58) >> 9;
+            hw = (n->tex->width * n->unk58) >> 9;
             if (x - hw > 1280.0f) {
                 n->unk60 = 0;
                 continue;
@@ -1534,7 +1534,7 @@ void func_8014CF98(void) {
                 n->unk60 = 0;
                 continue;
             }
-            hh = (n->unk48->unk0E * n->unk5A) >> 9;
+            hh = (n->tex->height * n->unk5A) >> 9;
             y = par->unk50 + n->unk10 * 4.0f;
             if (y - hh > 960.0f) {
                 n->unk60 = 0;
@@ -1575,7 +1575,7 @@ void func_8014CF98(void) {
  * load above it (its result feeds the call argument, the store's only
  * successor is the call itself, an anti-dependence of cost zero), and the two
  * come out in the opposite order. */
-void func_8014D3AC(void) {
+void screenFadeDraw(void) {
     u8 *flag;
     u8 saved;
     f32 t;
@@ -1588,81 +1588,81 @@ void func_8014D3AC(void) {
     gfxSetupView();
     gfxLoadModelIdentity();
     gfxSetupViewOrigin();
-    if (D_80269F3C != NULL) {
-        func_801437E4(&D_8028D7E8);
+    if (gVtxHead != NULL) {
+        actorDraw(&gFadePlane);
         if (gViewFov >= 0x47) {
             t = 150.0f;
-            if (gGameState[0].unk5C < 0x97) {
-                t = gGameState[0].unk5C;
+            if (gGameState[0].starFade < 0x97) {
+                t = gGameState[0].starFade;
             }
-            D_8028D8D8.unk34.z = t;
+            gFadeStar.pos.z = t;
         } else {
-            D_8028D8D8.unk34.z = gGameState[0].unk5C;
+            gFadeStar.pos.z = gGameState[0].starFade;
         }
-        func_801437E4(&D_8028D8D8);
-        D_8028D8D8.unk78.z = D_8028D8D8.unk78.z + 0.12;
-        func_8015C350(&D_8028D8D8.unk9C, &D_8028D8D8.unk78.x);
+        actorDraw(&gFadeStar);
+        gFadeStar.rot.z = gFadeStar.rot.z + 0.12;
+        eulerToQuat(&gFadeStar.orient, &gFadeStar.rot.x);
     }
     D_801ED403 = saved;
 }
 
 
-void func_8014D4D0(void) {
-    func_8012A738(0, 0, 0);
-    gGameState[0].unk0C = 0;
-    gGameState[0].unk0E = 300;
-    gGameState[0].unk5C = 0;
+void screenFadeOut(void) {
+    fadeSetRgb(0, 0, 0);
+    gGameState[0].fade = 0;
+    gGameState[0].fadeTarget = 300;
+    gGameState[0].starFade = 0;
     if (gGameState[0].mode == 4 || gGameState[0].mode == 1) {
-        gGameState[0].unk5E = 600;
+        gGameState[0].starFadeTarget = 600;
     } else {
-        gGameState[0].unk5E = 0;
+        gGameState[0].starFadeTarget = 0;
     }
 }
 
-void func_8014D548(void) {
-    func_8012A738(0, 0, 0);
-    gGameState[0].unk0C = 300;
-    gGameState[0].unk0E = 0;
-    gGameState[0].unk5E = 0;
+void screenFadeIn(void) {
+    fadeSetRgb(0, 0, 0);
+    gGameState[0].fade = 300;
+    gGameState[0].fadeTarget = 0;
+    gGameState[0].starFadeTarget = 0;
     if (gGameState[0].mode == 4 || gGameState[0].mode == 1 || gGameState[0].mode == 9 || gGameState[0].mode == 7) {
-        gGameState[0].unk5C = 600;
+        gGameState[0].starFade = 600;
     } else {
-        gGameState[0].unk5C = 0;
+        gGameState[0].starFade = 0;
     }
 }
 
-s32 func_8014D5E0(void) {
-    if (gGameState[0].unk0C >= 0x114 && gGameState[0].unk0E >= 0x114) {
+s32 screenFadeIsOut(void) {
+    if (gGameState[0].fade >= 0x114 && gGameState[0].fadeTarget >= 0x114) {
         return 1;
     }
     return 0;
 }
 
-s32 func_8014D60C(void) {
-    return *(s32 *)&gGameState[0].unk0C == 0;
+s32 screenFadeIsIn(void) {
+    return *(s32 *)&gGameState[0].fade == 0;
 }
 
-/* arg4 is s16, not u16: the call sites in src/code_8011C7F0.c (func_801230A8)
- * and at 0x801312D8 (func_801308A4, still assembly) pass -30/-20 and reach the
+/* arg4 is s16, not u16: the call sites in src/code_8011C7F0.c (outroSummary)
+ * and at 0x801312D8 (prehistBossUpdate, still assembly) pass -30/-20 and reach the
  * callee as `addiu $v0,$zero,-0x1E`/`-0x14`, which only a signed declaration
  * emits. This function's own bytes do not prove either width (an `sb` stores
  * the low half either way).
  *
- * arg0..arg2 are not u8, which is what they were declared until func_801ABD38
+ * arg0..arg2 are not u8, which is what they were declared until bulletBombUpdate
  * (code_801A8E30.c): the `andi 0xFF` on each here is the conversion to
- * func_8012A738's u8 parameters, and this function is 20/20 with u8, s16 or
+ * fadeSetRgb's u8 parameters, and this function is 20/20 with u8, s16 or
  * s32.  Every other caller in matched code passes constants and is identical
- * under all three.  func_801ABD38 passes variables and the ROM sign-extends
+ * under all three.  bulletBombUpdate passes variables and the ROM sign-extends
  * them (sll/sra 16 at 0x801ABEC8..D4) where a u8 parameter is masked: with
  * u8 it is 365 words for 367.  CHOICE between s16 and s32, which give the
  * same bytes there too: s16, as the two parameters behind them. */
-void func_8014D61C(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4) {
-    func_8012A738(arg0, arg1, arg2);
-    gGameState[0].unk0C = arg3;
+void screenFadeSet(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4) {
+    fadeSetRgb(arg0, arg1, arg2);
+    gGameState[0].fade = arg3;
     gGameState[0].unk10 = arg4;
 }
 
-/* The display-list macros func_8014D66C uses. Each one declares its own
+/* The display-list macros hudDrawStatus uses. Each one declares its own
  * block-local Gfx pointer rather than assigning a shared one: with a single
  * function-wide `Gfx *gfx` the pseudo lives across every emit site and local
  * allocation inserts a copy at each one, where the ROM gets a fresh register
@@ -1712,7 +1712,7 @@ void func_8014D61C(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4) {
 #define GPACK_RGBA5551(r, g, b, a) \
     ((((r) << 8) & 0xf800) | (((g) << 3) & 0x7c0) | (((b) >> 2) & 0x3e) | ((a) & 0x1))
 
-/* The whole per-frame HUD: the pause/inventory screen when D_801ED408 is set,
+/* The whole per-frame HUD: the pause/inventory screen when gShowPadSprites is set,
  * otherwise the in-game readouts -- the eased counters and their text, the
  * lives row, the boss health bar on boss levels, and the multi-bar gauge the
  * remaining modes draw with fill rectangles. 1085/1085 (0x8014D66C-0x8014E760).
@@ -1729,10 +1729,10 @@ void func_8014D61C(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4) {
  * earlier history): strlen as the compiler builtin (1068 -> 1079), the
  * second-pass x expression's grouping (-> 1080) and the conditional spelling
  * of the lives clamp (-> 1085). Each is explained at its statement. */
-void func_8014D66C(void) {
+void hudDrawStatus(void) {
     s16 sp10[4];
     Gfx *gfx;
-    ObjB *o;
+    ScreenSpr *o;
     Meter *m;
     s32 i;
     s32 j;
@@ -1749,78 +1749,78 @@ void func_8014D66C(void) {
     u8 g;
     u8 b;
 
-    if (D_802004E0 <= 0) {
+    if (gModeFrames <= 0) {
         return;
     }
     textSetFont(0);
 
-    if (D_801ED408 != 0) {
+    if (gShowPadSprites != 0) {
         /* Inventory screen: ease the cursor toward the selected cell, snapping
          * when it is within a pixel, then draw the eleven panels and grey out
          * the entries whose pickup has not been found yet. */
-        func_8014B110(&D_801F8BD0[0]);
-        if (D_801FAA90[D_80202218].stickX == 0 &&
-            abs((s32)(D_801F8BD0[9].unk0C - D_801F8BD0[0].unk0C - (f32)D_801ED658)) < 2) {
-            D_801F8BD0[9].unk0C = D_801F8BD0[0].unk0C + (f32)D_801ED658;
+        screenSprDraw(&gPadSprites[0]);
+        if (gPads[gPadPort].stickX == 0 &&
+            abs((s32)(gPadSprites[9].x - gPadSprites[0].x - (f32)D_801ED658)) < 2) {
+            gPadSprites[9].x = gPadSprites[0].x + (f32)D_801ED658;
         } else {
-            D_801F8BD0[9].unk0C = D_801F8BD0[9].unk0C +
-                (D_801F8BD0[0].unk0C + (f32)D_801ED658 +
-                 (f32)D_801FAA90[D_80202218].stickX / D_801ED654 - D_801F8BD0[9].unk0C) / 2.0;
+            gPadSprites[9].x = gPadSprites[9].x +
+                (gPadSprites[0].x + (f32)D_801ED658 +
+                 (f32)gPads[gPadPort].stickX / D_801ED654 - gPadSprites[9].x) / 2.0;
         }
-        if (D_801FAA90[D_80202218].stickY == 0 &&
-            abs((s32)(D_801F8BD0[9].unk10 - D_801F8BD0[0].unk10 - (f32)D_801ED65A)) < 2) {
-            D_801F8BD0[9].unk10 = D_801F8BD0[0].unk10 + (f32)D_801ED65A;
+        if (gPads[gPadPort].stickY == 0 &&
+            abs((s32)(gPadSprites[9].y - gPadSprites[0].y - (f32)D_801ED65A)) < 2) {
+            gPadSprites[9].y = gPadSprites[0].y + (f32)D_801ED65A;
         } else {
-            D_801F8BD0[9].unk10 = D_801F8BD0[9].unk10 +
-                (D_801F8BD0[0].unk10 + (f32)D_801ED65A -
-                 (f32)D_801FAA90[D_80202218].stickY / D_801ED654 - D_801F8BD0[9].unk10) / 2.0;
+            gPadSprites[9].y = gPadSprites[9].y +
+                (gPadSprites[0].y + (f32)D_801ED65A -
+                 (f32)gPads[gPadPort].stickY / D_801ED654 - gPadSprites[9].y) / 2.0;
         }
         for (i = 0; i < 11; i++) {
-            func_8014B110(&D_801F8BD0[i]);
+            screenSprDraw(&gPadSprites[i]);
         }
 
         /* Each tint is written out rather than shared through a helper: with a
          * single `u8 c` holding the result, jump.c collapses the inner test
          * into a branchless xori/negu/ori the ROM does not have. */
-        if (D_801FAA90[D_80202218].unk01A[0] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[0]) {
-            D_801F8BD0[2].unk20 = D_801F8BD0[2].unk21 = D_801F8BD0[2].unk22 = 0x64;
+        if (gPads[gPadPort].down[0] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[0]) {
+            gPadSprites[2].r = gPadSprites[2].g = gPadSprites[2].b = 0x64;
         } else {
-            D_801F8BD0[2].unk20 = D_801F8BD0[2].unk21 = D_801F8BD0[2].unk22 = 0xFF;
+            gPadSprites[2].r = gPadSprites[2].g = gPadSprites[2].b = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[1] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[1]) {
-            D_801F8BD0[3].unk20 = D_801F8BD0[3].unk21 = D_801F8BD0[3].unk22 = 0x64;
+        if (gPads[gPadPort].down[1] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[1]) {
+            gPadSprites[3].r = gPadSprites[3].g = gPadSprites[3].b = 0x64;
         } else {
-            D_801F8BD0[3].unk20 = D_801F8BD0[3].unk21 = D_801F8BD0[3].unk22 = 0xFF;
+            gPadSprites[3].r = gPadSprites[3].g = gPadSprites[3].b = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[2] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[2]) {
-            D_801F8BD0[4].unk20 = D_801F8BD0[4].unk21 = D_801F8BD0[4].unk22 = 0x64;
+        if (gPads[gPadPort].down[2] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[2]) {
+            gPadSprites[4].r = gPadSprites[4].g = gPadSprites[4].b = 0x64;
         } else {
-            D_801F8BD0[4].unk20 = D_801F8BD0[4].unk21 = D_801F8BD0[4].unk22 = 0xFF;
+            gPadSprites[4].r = gPadSprites[4].g = gPadSprites[4].b = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[12] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[12]) {
-            D_801F8BD0[5].unk20 = D_801F8BD0[5].unk21 = D_801F8BD0[5].unk22 = 0x64;
+        if (gPads[gPadPort].down[12] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[12]) {
+            gPadSprites[5].r = gPadSprites[5].g = gPadSprites[5].b = 0x64;
         } else {
-            D_801F8BD0[5].unk20 = D_801F8BD0[5].unk21 = D_801F8BD0[5].unk22 = 0xFF;
+            gPadSprites[5].r = gPadSprites[5].g = gPadSprites[5].b = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[13] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[13]) {
-            D_801F8BD0[6].unk20 = D_801F8BD0[6].unk21 = D_801F8BD0[6].unk22 = 0x64;
+        if (gPads[gPadPort].down[13] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[13]) {
+            gPadSprites[6].r = gPadSprites[6].g = gPadSprites[6].b = 0x64;
         } else {
-            D_801F8BD0[6].unk20 = D_801F8BD0[6].unk21 = D_801F8BD0[6].unk22 = 0xFF;
+            gPadSprites[6].r = gPadSprites[6].g = gPadSprites[6].b = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[10] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[10]) {
-            D_801F8BD0[7].unk20 = D_801F8BD0[7].unk21 = D_801F8BD0[7].unk22 = 0x64;
+        if (gPads[gPadPort].down[10] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[10]) {
+            gPadSprites[7].r = gPadSprites[7].g = gPadSprites[7].b = 0x64;
         } else {
-            D_801F8BD0[7].unk20 = D_801F8BD0[7].unk21 = D_801F8BD0[7].unk22 = 0xFF;
+            gPadSprites[7].r = gPadSprites[7].g = gPadSprites[7].b = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[11] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[11]) {
-            D_801F8BD0[8].unk20 = D_801F8BD0[8].unk21 = D_801F8BD0[8].unk22 = 0x64;
+        if (gPads[gPadPort].down[11] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[11]) {
+            gPadSprites[8].r = gPadSprites[8].g = gPadSprites[8].b = 0x64;
         } else {
-            D_801F8BD0[8].unk20 = D_801F8BD0[8].unk21 = D_801F8BD0[8].unk22 = 0xFF;
+            gPadSprites[8].r = gPadSprites[8].g = gPadSprites[8].b = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[5] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[5]) {
-            D_801F8BD0[10].unk20 = D_801F8BD0[10].unk21 = D_801F8BD0[10].unk22 = 0x64;
+        if (gPads[gPadPort].down[5] == 0 && D_801ED650 < gPads[gPadPort].sincePressed[5]) {
+            gPadSprites[10].r = gPadSprites[10].g = gPadSprites[10].b = 0x64;
         } else {
-            D_801F8BD0[10].unk20 = D_801F8BD0[10].unk21 = D_801F8BD0[10].unk22 = 0xFF;
+            gPadSprites[10].r = gPadSprites[10].g = gPadSprites[10].b = 0xFF;
         }
         return;
     }
@@ -1828,37 +1828,37 @@ void func_8014D66C(void) {
     /* Every readout halves the distance to its target, and the second pair
      * doubles as the alpha of the entry's queued text. */
     for (i = 0; i < 9; i++) {
-        m = &D_80284DC0[i];
-        if (m->unk04 != m->unk00) {
-            m->unk00 = m->unk00 + (m->unk04 - m->unk00) / 2;
+        m = &gHudMeters[i];
+        if (m->target != m->value) {
+            m->value = m->value + (m->target - m->value) / 2;
         }
-        if (m->unk0C != m->unk08) {
-            m->unk08 = m->unk08 + (m->unk0C - m->unk08) / 2;
+        if (m->alphaTarget != m->alpha) {
+            m->alpha = m->alpha + (m->alphaTarget - m->alpha) / 2;
         }
-        if (m->unk14 != NULL) {
-            m->unk14->a = m->unk08;
+        if (m->text != NULL) {
+            m->text->a = m->alpha;
         }
     }
 
-    sprintf(D_80284DC0[1].unk14->text, "%8d", D_80290188[0]);
+    sprintf(gHudMeters[1].text->text, "%8d", gPlayerStats[0]);
 
     /* Three lives pips, filled or empty, drawn from the same two templates. */
     for (i = 0; i < 3; i++) {
-        o = (i < D_80290188[3]) ? &D_8028F5A0 : &D_8028F618;
-        o->unk18 = o->unk1C = D_80284DC0[2].unk00;
-        o->unk23 = D_80284DC0[2].unk08;
-        o->unk0C = (f32)(i * 0x10 + 0x20);
-        func_8014B110(o);
+        o = (i < gPlayerStats[3]) ? &D_8028F5A0 : &D_8028F618;
+        o->scaleX = o->scaleY = gHudMeters[2].value;
+        o->a = gHudMeters[2].alpha;
+        o->x = (f32)(i * 0x10 + 0x20);
+        screenSprDraw(o);
     }
 
-    D_8028F708.unk10 = 210.0f;
-    D_8028F708.unk18 = D_8028F708.unk1C = D_80284DC0[3].unk00;
-    D_8028F708.unk23 = D_80284DC0[3].unk08;
-    D_8028F708.unk0C = 280.0f;
-    func_8014B110(&D_8028F708);
+    D_8028F708.y = 210.0f;
+    D_8028F708.scaleX = D_8028F708.scaleY = gHudMeters[3].value;
+    D_8028F708.a = gHudMeters[3].alpha;
+    D_8028F708.x = 280.0f;
+    screenSprDraw(&D_8028F708);
 
     for (i = 0; i < 4; i++) {
-        D_80284DC0[3].unk14->text[i] = 0;
+        gHudMeters[3].text->text[i] = 0;
     }
     /* The lives count, clamped at zero, then a '*' appended by hand.
      *
@@ -1884,9 +1884,9 @@ void func_8014D66C(void) {
      * code_80145680.c's builtin-conflicting `s32 strlen(u8 *)`, or with a
      * plain func_801D20F8 extern, the base is fetched after the jal into $v1
      * and the function drops to 1072/1068. */
-    sprintf(D_80284DC0[3].unk14->text, "%2d", D_80290188[2] < 0 ? 0 : D_80290188[2]);
-    D_80284DC0[3].unk14->text[strlen(D_80284DC0[3].unk14->text)] = '*';
-    D_80284DC0[3].unk14->text[strlen(D_80284DC0[3].unk14->text) + 1] = 0;
+    sprintf(gHudMeters[3].text->text, "%2d", gPlayerStats[2] < 0 ? 0 : gPlayerStats[2]);
+    gHudMeters[3].text->text[strlen(gHudMeters[3].text->text)] = '*';
+    gHudMeters[3].text->text[strlen(gHudMeters[3].text->text) + 1] = 0;
 
     if (gGameState[0].level == 13 || gGameState[0].level == 18 || gGameState[0].level == 23 ||
         gGameState[0].level == 40 || gGameState[0].level == 28) {
@@ -1899,52 +1899,52 @@ void func_8014D66C(void) {
          * the alpha (unk23) is stored before the x position (unk0C), which is
          * the ROM's store order; swapping the two statements gives 1073. */
         for (i = 0; i < D_802997BC[0]->unk00; i++) {
-            D_8028DA40[i].unk0C = (f32)(i * 0x20 + 0x2C);
-            func_8014B110(&D_8028DA40[i]);
+            D_8028DA40[i].x = (f32)(i * 0x20 + 0x2C);
+            screenSprDraw(&D_8028DA40[i]);
         }
         if (D_802997BC[0]->unk30 == 0) {
             return;
         }
-        D_8028DA40[i].unk1C = D_8028DA40[i].unk18 = ((0x14 - D_802997BC[0]->unk30) << 7) + 0x400;
-        D_8028DA40[i].unk23 = D_802997BC[0]->unk30 * 255 / 20;
-        D_8028DA40[i].unk0C = (f32)(i * 0x20 + 0x40);
+        D_8028DA40[i].scaleY = D_8028DA40[i].scaleX = ((0x14 - D_802997BC[0]->unk30) << 7) + 0x400;
+        D_8028DA40[i].a = D_802997BC[0]->unk30 * 255 / 20;
+        D_8028DA40[i].x = (f32)(i * 0x20 + 0x40);
         if (D_802997BC[0]->unk30 >= 0x14) {
-            r = D_8028DA40[i].unk20;
-            g = D_8028DA40[i].unk21;
-            b = D_8028DA40[i].unk22;
-            D_8028DA40[i].unk20 = 0xFF;
-            D_8028DA40[i].unk21 = 0xFF;
-            D_8028DA40[i].unk22 = 0xFF;
+            r = D_8028DA40[i].r;
+            g = D_8028DA40[i].g;
+            b = D_8028DA40[i].b;
+            D_8028DA40[i].r = 0xFF;
+            D_8028DA40[i].g = 0xFF;
+            D_8028DA40[i].b = 0xFF;
         }
-        func_8014B110(&D_8028DA40[i]);
+        screenSprDraw(&D_8028DA40[i]);
         if (D_802997BC[0]->unk30 < 0x14) {
             return;
         }
-        D_8028DA40[i].unk20 = r;
-        D_8028DA40[i].unk21 = g;
-        D_8028DA40[i].unk22 = b;
+        D_8028DA40[i].r = r;
+        D_8028DA40[i].g = g;
+        D_8028DA40[i].b = b;
         return;
     }
 
-    if (D_80299398 != 0) {
-        D_80289320.unk23 = D_80284DC0[0].unk08;
-        D_80289320.unk18 = D_80289320.unk1C = D_80284DC0[0].unk00;
-        func_8014B110(&D_80289320);
-        if (D_80290188[1] >= D_80299398 && D_80299398 > 0) {
+    if (gGaribTotal != 0) {
+        D_80289320.a = gHudMeters[0].alpha;
+        D_80289320.scaleX = D_80289320.scaleY = gHudMeters[0].value;
+        screenSprDraw(&D_80289320);
+        if (gPlayerStats[1] >= gGaribTotal && gGaribTotal > 0) {
             /* All collected: pulse the label. The 2147483648.0f in the pool is
              * gcc's float-to-unsigned bias for the u8 store, not a constant the
              * author wrote. */
-            D_80284DC0[0].unk14->b = 0x80;
+            gHudMeters[0].text->b = 0x80;
             /* Both colour chains are written r = g = value: the ROM stores g
              * first, then r. The reversed chain costs a row at each of the
              * two sites (1083 / 1084). */
-            D_80284DC0[0].unk14->r = D_80284DC0[0].unk14->g =
-                sineWave(3.0f, (f32)D_802004E0, 0) * 64.0f + 127.0f + 64.0f;
+            gHudMeters[0].text->r = gHudMeters[0].text->g =
+                sineWave(3.0f, (f32)gModeFrames, 0) * 64.0f + 127.0f + 64.0f;
         } else {
-            D_80284DC0[0].unk14->b = 0;
-            D_80284DC0[0].unk14->r = D_80284DC0[0].unk14->g = 0xFF;
+            gHudMeters[0].text->b = 0;
+            gHudMeters[0].text->r = gHudMeters[0].text->g = 0xFF;
         }
-        sprintf(D_80284DC0[0].unk14->text, "%d/%d", D_80290188[1], D_80299398);
+        sprintf(gHudMeters[0].text->text, "%d/%d", gPlayerStats[1], gGaribTotal);
     }
 
     gDPPipeSync(gDisplayListHead++);
@@ -1957,17 +1957,17 @@ void func_8014D66C(void) {
      * around the body rather than a negated `continue` guard -- because fold
      * merges the first two terms into the ROM's single bitwise test. */
     for (i = 0, j = 0; i < 15; i++) {
-        if (D_80290188[i + 5] < 3) {
+        if (gPlayerStats[i + 5] < 3) {
             continue;
         }
-        if (D_8029F468.unk160 == 0 || i < 7 || i >= 13) {
+        if (gBallState.unk160 == 0 || i < 7 || i >= 13) {
             gDPSetFillColor(gDisplayListHead++,
                             (GPACK_RGBA5551(D_801F19C0[i + 1].r, D_801F19C0[i + 1].g,
                                             D_801F19C0[i + 1].b, 1) << 16) |
                             GPACK_RGBA5551(D_801F19C0[i + 1].r, D_801F19C0[i + 1].g,
                                            D_801F19C0[i + 1].b, 1));
-            if (D_80290188[i + 5] < 10) {
-                t = (D_80290188[i + 5] - 10) * 3;
+            if (gPlayerStats[i + 5] < 10) {
+                t = (gPlayerStats[i + 5] - 10) * 3;
                 sp10[j] = ((j & 1) != 0) ? -t : t;
             } else {
                 sp10[j] = 0;
@@ -1981,17 +1981,17 @@ void func_8014D66C(void) {
              * clamp -- folding it into the w1 expression gives 1074. */
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF6000000 | (((x + 8) & 0x3FF) << 14) | ((y & 0x3FF) << 2);
-            h = D_80290188[i + 5] / 18;
+            h = gPlayerStats[i + 5] / 18;
             xs = (x & 0x3FF) << 14;
             if (h > 0x38) {
                 h = 0x38;
             }
             gfx->w1 = xs | (((y - h) & 0x3FF) << 2);
-            if (D_80290188[i + 5] >= 10) {
+            if (gPlayerStats[i + 5] >= 10) {
                 for (k = 0; k < D_801ED64C; k++) {
                     if (k < D_801ED64C / 2) {
                         xx = x + randInt(8) + sp10[j];
-                        h = D_80290188[i + 5] / 18;
+                        h = gPlayerStats[i + 5] / 18;
                         if (h > 0x38) {
                             h = 0x38;
                         }
@@ -2004,7 +2004,7 @@ void func_8014D66C(void) {
                     } else {
                         xx = x + randInt(8) + sp10[j];
                         if (randInt(2) == 1) {
-                            h = D_80290188[i + 5] / 18;
+                            h = gPlayerStats[i + 5] / 18;
                             if (h > 0x38) {
                                 h = 0x38;
                             }
@@ -2012,7 +2012,7 @@ void func_8014D66C(void) {
                             yy = y - d;
                             gDPFillRectangle(gDisplayListHead++, xx, yy, xx, yy);
                         } else {
-                            h = D_80290188[i + 5] / 18;
+                            h = gPlayerStats[i + 5] / 18;
                             if (h > 0x38) {
                                 h = 0x38;
                             }
@@ -2032,15 +2032,15 @@ void func_8014D66C(void) {
     }
 
     gDPPipeSync(gDisplayListHead++);
-    gSPDisplayList(gDisplayListHead++, D_801ED4A8);
-    gSPDisplayList(gDisplayListHead++, D_801ED430);
+    gSPDisplayList(gDisplayListHead++, gDlScreenSprGeom);
+    gSPDisplayList(gDisplayListHead++, gDlScreenSprMode);
 
     /* Second pass over the same bars, placing the sprite that caps each one. */
     for (i = 0, j = 0; i < 15; i++) {
-        if (D_80290188[i + 5] < 3) {
+        if (gPlayerStats[i + 5] < 3) {
             continue;
         }
-        if (D_8029F468.unk160 == 0 || i < 7 || i >= 13) {
+        if (gBallState.unk160 == 0 || i < 7 || i >= 13) {
             /* Same left-to-right shape as the first pass's
              * `(j % 2) * 260 + D_801ED648 + sp10[j]`, with the constant in
              * the middle. The ROM adds 0x22 to the lh'd sp10[j] ($a1) and then
@@ -2048,8 +2048,8 @@ void func_8014D66C(void) {
              * `(j % 2) * 260 + (sp10[j] + 0x22)` lets fold reassociate 0x22
              * onto the product (addiu on $v0, 1079), and a separate temporary
              * for sp10[j] + 0x22 perturbs allocation across the loop (1074). */
-            D_8028F3D0[j].unk0C = (f32)((j % 2) * 260 + 0x22 + sp10[j]);
-            func_8014B110(&D_8028F3D0[j]);
+            D_8028F3D0[j].x = (f32)((j % 2) * 260 + 0x22 + sp10[j]);
+            screenSprDraw(&D_8028F3D0[j]);
             j++;
             if (j == 5) {
                 break;
@@ -2059,33 +2059,33 @@ void func_8014D66C(void) {
 }
 
 /* Loads the six texture banks. The six filenames are this function's own
- * literals, in the run between func_8014D66C's and func_8014E8B4's. */
-void func_8014E760(void) {
-    SprSlot *p;
+ * literals, in the run between hudDrawStatus's and debrisBurst's. */
+void debrisInit(void) {
+    ScreenDebris *p;
     s32 i;
 
     for (i = 0; i < 0x28; i++) {
-        p = &D_8028DCD0[i];
-        D_8028DCD0[i].unk88 = 0;
-        D_8028DCD0[i].unk8A = 0;
-        p->unk18 = p->unk1C = 0x400;
-        p->unk0C = 0;
-        p->unk10 = 0;
-        p->unk14 = 1;
-        p->unk23 = 0xFF;
-        p->unk00 = 0;
+        p = &gDebris[i];
+        gDebris[i].inUse = 0;
+        gDebris[i].life = 0;
+        p->scaleX = p->scaleY = 0x400;
+        p->x = 0;
+        p->y = 0;
+        p->depth = 1;
+        p->a = 0xFF;
+        p->next = 0;
     }
 
-    func_8014FCF8(&D_8028D8CC, crcString("sspark1.bmp"), 0);
-    func_8014FCF8(&D_80289394, crcString("numlives01.bmp"), 0);
-    func_8014FCF8(&D_8028D7D8, crcString("raindrop.bmp"), 0);
-    func_8014FCF8(&D_8028D8D0, crcString("ai_snow.bmp"), 0);
-    func_8014FCF8(&D_8028D8D4, crcString("yes.bmp"), 0);
-    func_8014FCF8(&D_8028F3C8, crcString("no.bmp"), 0);
+    texFind(&gDebrisSparkPic, crcString("sspark1.bmp"), 0);
+    texFind(&gDebrisLivesPic, crcString("numlives01.bmp"), 0);
+    texFind(&gDebrisRainPic, crcString("raindrop.bmp"), 0);
+    texFind(&gDebrisSnowPic, crcString("ai_snow.bmp"), 0);
+    texFind(&gDebrisYesPic, crcString("yes.bmp"), 0);
+    texFind(&gDebrisNoPic, crcString("no.bmp"), 0);
 }
 
 /* Spreads `count` debris sprites evenly around a circle, one call to
- * func_8014E9F4 each. `v` is only ever read back through .x and .z, which is
+ * debrisSpawn each. `v` is only ever read back through .x and .z, which is
  * why .y is never initialised -- vec3RotateY copies it through untouched and
  * nothing downstream looks at it.
  *
@@ -2093,7 +2093,7 @@ void func_8014E760(void) {
  * and that is load-bearing rather than cosmetic: as `extern const` they are
  * MEMs, which ranks them differently in the global allocator and exchanges
  * $f24 and $f26 between `step` and the hoisted 3.0f. See glover.yaml. */
-void func_8014E8B4(s32 arg0, s32 arg1, s32 count, s32 arg3) {
+void debrisBurst(s32 arg0, s32 arg1, s32 count, s32 arg3) {
     Vec3f v;
     s32 i;
     f32 step;
@@ -2109,25 +2109,25 @@ void func_8014E8B4(s32 arg0, s32 arg1, s32 count, s32 arg3) {
         if (arg3 == 0) {
             v.z = v.z + 1.2;
         }
-        func_8014E9F4(arg0, arg1, v.x, v.z, arg3, 0);
+        debrisSpawn(arg0, arg1, v.x, v.z, arg3, 0);
         ang = ang + step;
     }
 }
 
-/* func_8014E9F4 landed 2026-10-30. The list insert is the inlined copy of
- * this TU's own __inline func_8014AB20 (line 633) -- which is why the counter
- * update comes out symbolic and struct-pinned here (see the D_8028D9C0 note).
+/* debrisSpawn landed 2026-10-30. The list insert is the inlined copy of
+ * this TU's own __inline screenSprLink (line 633) -- which is why the counter
+ * update comes out symbolic and struct-pinned here (see the gScreenSprs note).
  * The kind==0/6 arm is a FLAG OR: p->unk8D = 5 THEN |= 2 (kind 0) / |= 0x10
  * (kind 6); cse folds 5|2/5|0x15 to the constants, but the |= keeps the equiv
  * note off the second setter's pseudo, which is what lets jump2 cross-jump the
  * two sb stores and drop the j. A register local instead reaches the ROM load
  * order but 190/206; every plain-store spelling keeps the j. */
-SprSlot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force) {
-    SprSlot *p;
+ScreenDebris *debrisSpawn(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force) {
+    ScreenDebris *p;
     s32 i;
 
     for (i = 0; i < 40; i++) {
-        if (D_8028DCD0[i].unk88 == 0) {
+        if (gDebris[i].inUse == 0) {
             break;
         }
     }
@@ -2137,88 +2137,88 @@ SprSlot *func_8014E9F4(s32 x, s32 y, f32 arg2, f32 arg3, s32 kind, s32 force) {
         }
         i = kind;
     }
-    p = &D_8028DCD0[i];
-    p->unk18 = p->unk1C = 0x400;
+    p = &gDebris[i];
+    p->scaleX = p->scaleY = 0x400;
     if (kind == 0 || kind == 6) {
-        p->unk84 = 0x400;
-        p->unk86 = 0x2000;
-        p->unk80 = 0xFF;
-        p->unk8E = 0xF;
-        p->unk8A = 0x14;
-        p->unk82 = 0;
-        p->unk8D = 5;
-        if (kind == 0) { p->unk8D |= 2; } else { p->unk8D |= 0x10; }
-        p->unk08 = D_8028D8CC;
+        p->scale = 0x400;
+        p->scaleTarget = 0x2000;
+        p->alpha = 0xFF;
+        p->fadeDelay = 0xF;
+        p->life = 0x14;
+        p->alphaTarget = 0;
+        p->flags = 5;
+        if (kind == 0) { p->flags |= 2; } else { p->flags |= 0x10; }
+        p->pic = gDebrisSparkPic;
     } else if (kind == 1) {
-        p->unk8E = 0xF;
-        p->unk8D = 7;
-        p->unk84 = 0x400;
-        p->unk86 = 0xBB8;
-        p->unk80 = 0xFF;
-        p->unk82 = 0;
-        p->unk8A = 0x3C;
-        p->unk08 = D_80289394;
+        p->fadeDelay = 0xF;
+        p->flags = 7;
+        p->scale = 0x400;
+        p->scaleTarget = 0xBB8;
+        p->alpha = 0xFF;
+        p->alphaTarget = 0;
+        p->life = 0x3C;
+        p->pic = gDebrisLivesPic;
     } else if (kind == 2) {
-        p->unk8E = 0xF;
-        p->unk8D = 0;
-        p->unk84 = 0x400;
-        p->unk86 = 0x400;
-        p->unk80 = 0x64;
-        p->unk82 = 0x64;
-        p->unk8A = 0x3C;
-        p->unk08 = D_8028D7D8;
+        p->fadeDelay = 0xF;
+        p->flags = 0;
+        p->scale = 0x400;
+        p->scaleTarget = 0x400;
+        p->alpha = 0x64;
+        p->alphaTarget = 0x64;
+        p->life = 0x3C;
+        p->pic = gDebrisRainPic;
     } else if (kind == 3) {
-        p->unk8E = 0xF;
-        p->unk8D = 0;
-        p->unk84 = 0x400;
-        p->unk86 = 0x400;
-        p->unk80 = 0x64;
-        p->unk82 = 0x64;
-        p->unk8A = 0x3C;
-        p->unk08 = D_8028D8D0;
+        p->fadeDelay = 0xF;
+        p->flags = 0;
+        p->scale = 0x400;
+        p->scaleTarget = 0x400;
+        p->alpha = 0x64;
+        p->alphaTarget = 0x64;
+        p->life = 0x3C;
+        p->pic = gDebrisSnowPic;
     } else if (kind == 4 || kind == 5) {
-        p->unk8E = 0;
-        p->unk8D = 8;
-        p->unk84 = 0x400;
-        p->unk86 = 0x400;
-        p->unk80 = 0xFF;
-        p->unk82 = 0xFF;
-        p->unk8A = 2;
-        p->unk08 = D_8028D8D4;
+        p->fadeDelay = 0;
+        p->flags = 8;
+        p->scale = 0x400;
+        p->scaleTarget = 0x400;
+        p->alpha = 0xFF;
+        p->alphaTarget = 0xFF;
+        p->life = 2;
+        p->pic = gDebrisYesPic;
         if (kind == 5) {
-            p->unk08 = D_8028F3C8;
+            p->pic = gDebrisNoPic;
         }
     } else {
         debugCrash("SCREEN DEBRIS");
     }
-    func_8014A5C0((ObjB *)p);
-    p->unk88 = 1;
-    p->unk0C = x;
-    p->unk10 = y;
-    p->unk14 = 0;
-    p->unk74 = arg2;
-    p->unk78 = arg3;
-    p->unk8C = 0;
-    p->unk8F = randInt(50);
-    func_8014AB20((ObjB *)p);
+    screenSprBuild((ScreenSpr *)p);
+    p->inUse = 1;
+    p->x = x;
+    p->y = y;
+    p->depth = 0;
+    p->velX = arg2;
+    p->velY = arg3;
+    p->age = 0;
+    p->phase = randInt(50);
+    screenSprLink((ScreenSpr *)p);
     p->unk6C = 0;
     return p;
 }
 
 
-void func_8014ED2C(void) {
+void debrisUpdateAll(void) {
     s32 i;
 
     for (i = 0; i < 40; i++) {
-        if (D_8028DCD0[i].unk88 != 0) {
-            func_8014ED9C(&D_8028DCD0[i]);
+        if (gDebris[i].inUse != 0) {
+            debrisUpdate(&gDebris[i]);
         }
     }
 }
 
 extern f32  func_801C6000(f32 a);
 
-void func_8014ED9C(SprSlot *p) {
+void debrisUpdate(ScreenDebris *p) {
     Vec3f v;
     f32 ang;
     f32 base;
@@ -2226,109 +2226,109 @@ void func_8014ED9C(SprSlot *p) {
     f32 t;
     s32 n;
 
-    if (p->unk08 == D_8028D8D0 || p->unk08 == D_8028D7D8) {
+    if (p->pic == gDebrisSnowPic || p->pic == gDebrisRainPic) {
         v.x = 1.0f;
         v.z = 0.0f;
-        vec3RotateY(&v, &v, D_8028F8E0.unk78.y);
-        p->unk0C = p->unk0C - (v.x * D_8028F8E0.unk58.x + v.z * D_8028F8E0.unk58.z) * (f32)p->unk84 * (f32)p->unk84 / D_801ED65C;
-        p->unk0C = p->unk0C + angleDiff(D_8028F9C8.unk1C0, D_8028F8E0.unk78.y) * (f32)p->unk84 * (f32)p->unk84 / D_801ED660;
-        if (p->unk0C > 360.0f) {
-            p->unk0C = p->unk0C - 400.0f;
-        } else if (p->unk0C < -40.0f) {
-            p->unk0C = p->unk0C + 400.0f;
+        vec3RotateY(&v, &v, gCamEye.rot.y);
+        p->x = p->x - (v.x * gCamEye.vel.x + v.z * gCamEye.vel.z) * (f32)p->scale * (f32)p->scale / D_801ED65C;
+        p->x = p->x + angleDiff(gCamera.prevYaw, gCamEye.rot.y) * (f32)p->scale * (f32)p->scale / D_801ED660;
+        if (p->x > 360.0f) {
+            p->x = p->x - 400.0f;
+        } else if (p->x < -40.0f) {
+            p->x = p->x + 400.0f;
         }
-        if (p->unk08 == D_8028D8D0) {
-            p->unk74 = sineWave(10.0f, (f32)p->unk8A, 0) * (f32)p->unk84 / 256.0;
+        if (p->pic == gDebrisSnowPic) {
+            p->velX = sineWave(10.0f, (f32)p->life, 0) * (f32)p->scale / 256.0;
             vec3RotateY(&v, &v, 1.5707964f);
-            t = v.x * D_8028F8E0.unk58.x + v.z * D_8028F8E0.unk58.z;
-            p->unk84 = p->unk86 = (f32)p->unk86 + t * D_801ED664;
-            if ((f32)p->unk86 > D_801ED668 || p->unk86 < 100) {
-                p->unk84 = p->unk86 = D_801ED668;
+            t = v.x * gCamEye.vel.x + v.z * gCamEye.vel.z;
+            p->scale = p->scaleTarget = (f32)p->scaleTarget + t * D_801ED664;
+            if ((f32)p->scaleTarget > D_801ED668 || p->scaleTarget < 100) {
+                p->scale = p->scaleTarget = D_801ED668;
             }
-            n = D_802AAFD8.unk0E >> 1;
-            p->unk80 = p->unk82 = (f32)n + (f32)((255 - n) * p->unk84) / D_801ED668;
-            p->unk78 = D_802AAFD8.unk11 * 0.25 + (f32)(D_802AAFD8.unk11 * p->unk84) / D_801ED668;
+            n = gWeather.unk0E >> 1;
+            p->alpha = p->alphaTarget = (f32)n + (f32)((255 - n) * p->scale) / D_801ED668;
+            p->velY = gWeather.unk11 * 0.25 + (f32)(gWeather.unk11 * p->scale) / D_801ED668;
         }
     }
 
-    if (p->unk84 < p->unk86) {
-        s32 d = (p->unk86 - p->unk84) / 2;
+    if (p->scale < p->scaleTarget) {
+        s32 d = (p->scaleTarget - p->scale) / 2;
         if (d > 100) {
             d = 100;
         }
-        p->unk84 = p->unk84 + d;
+        p->scale = p->scale + d;
     } else {
-        s32 d = (p->unk84 - p->unk86) / 2;
+        s32 d = (p->scale - p->scaleTarget) / 2;
         s32 v;
         if (d < -100) {
-            v = p->unk84 + 100;
+            v = p->scale + 100;
         } else {
-            v = p->unk84 - d;
+            v = p->scale - d;
         }
-        p->unk84 = v;
+        p->scale = v;
     }
 
-    if (p->unk8E != 0) {
-        p->unk8E = p->unk8E - 1;
-    } else if (p->unk8A & 1) {
-        if (p->unk80 < p->unk82) {
-            s32 d = (p->unk82 - p->unk80) / 2;
+    if (p->fadeDelay != 0) {
+        p->fadeDelay = p->fadeDelay - 1;
+    } else if (p->life & 1) {
+        if (p->alpha < p->alphaTarget) {
+            s32 d = (p->alphaTarget - p->alpha) / 2;
             if (d > 1) {
                 d = 1;
             }
-            p->unk80 = p->unk80 + d;
+            p->alpha = p->alpha + d;
         } else {
-            s32 d = (p->unk80 - p->unk82) / 2;
+            s32 d = (p->alpha - p->alphaTarget) / 2;
             s32 v;
             if (d < -1) {
-                v = p->unk80 + 1;
+                v = p->alpha + 1;
             } else {
-                v = p->unk80 - d;
+                v = p->alpha - d;
             }
-            p->unk80 = v;
+            p->alpha = v;
         }
     }
 
-    p->unk23 = p->unk80;
-    p->unk18 = p->unk1C = p->unk84;
-    if (!(p->unk8D & 8)) {
-        p->unk8A = p->unk8A - 1;
+    p->a = p->alpha;
+    p->scaleX = p->scaleY = p->scale;
+    if (!(p->flags & 8)) {
+        p->life = p->life - 1;
     }
 
-    if (p->unk8A == 0 ||
-        ((p->unk08 == D_8028D7D8 || p->unk08 == D_8028D8D0) && p->unk10 > 240.0f)) {
-        p->unk88 = 0;
-        p->unk8C = 0;
-        func_8014AAB8((ObjB *)p);
+    if (p->life == 0 ||
+        ((p->pic == gDebrisRainPic || p->pic == gDebrisSnowPic) && p->y > 240.0f)) {
+        p->inUse = 0;
+        p->age = 0;
+        screenSprUnlink((ScreenSpr *)p);
     }
 
-    p->unk0C = p->unk0C + p->unk74;
-    p->unk10 = p->unk10 - p->unk78;
-    if (p->unk8D & 1) {
-        p->unk74 = p->unk74 * 0.9;
-        if (p->unk78 > 0.0f || (p->unk8D & 0x10)) {
-            p->unk78 = p->unk78 * 0.9;
+    p->x = p->x + p->velX;
+    p->y = p->y - p->velY;
+    if (p->flags & 1) {
+        p->velX = p->velX * 0.9;
+        if (p->velY > 0.0f || (p->flags & 0x10)) {
+            p->velY = p->velY * 0.9;
         }
     }
-    if (p->unk8D & 2) {
-        p->unk78 = p->unk78 - 0.5;
+    if (p->flags & 2) {
+        p->velY = p->velY - 0.5;
     }
-    if (p->unk8D & 4) {
-        t = (f32)p->unk8F;
+    if (p->flags & 4) {
+        t = (f32)p->phase;
         ang = t / 2.0f;
-        base = (f32)p->unk18;
+        base = (f32)p->scaleX;
         if (func_801C6000(ang) > 0.0f) {
             m = (s32)(base * func_801C6000(ang));
         } else {
             m = (s32)(base * -func_801C6000(ang));
         }
-        p->unk18 = m + 1;
+        p->scaleX = m + 1;
     }
-    p->unk8C = p->unk8C + 1;
-    p->unk8F = p->unk8F + 1;
+    p->age = p->age + 1;
+    p->phase = p->phase + 1;
 }
 
-void func_8014F38C(void) {
+void debrisFree(void) {
     s32 i;
     u8 *base;
     u8 *p;

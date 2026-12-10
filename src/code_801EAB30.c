@@ -58,23 +58,23 @@
 #ident "$Revision: 1.49 $"
 
 /* What follows is every message the game draws, three languages to a
- * message (English, French, German; gGameState[0].unk56 picks the column).
+ * message (English, French, German; gGameState[0].language picks the column).
  * Each table below is one initialiser: see the header for how the ROM shows
  * where one ends. The consumers are named at each. */
 
-/* "PRESS START" -- code_8012ACC0 (func_8012BEE0). */
+/* "PRESS START" -- code_8012ACC0 (setFlythru). */
 char *D_801EAB30[3] = { "PRESS START", "APPUIE SUR START", "DR\334CKE START" };
-/* The three lines of the no-controller message; func_8012BEE0 draws all
+/* The three lines of the no-controller message; setFlythru draws all
  * three, so this one is read [0], [1], [2] rather than by language. */
 char *D_801EAB3C[3] = { "CONTROLLER IS NOT CONNECTED", "MANETTE DECONNECTEE", "KEIN CONTROLLER" };
-/* "PAUSE" -- code_8011C7F0 (func_8012643C). */
+/* "PAUSE" -- code_8011C7F0 (pauseMenuUpdate). */
 char *D_801EAB48[3] = { "PAUSE", "PAUSE", "PAUSE" };
-/* "GAME" and "OVER", two tables -- code_8011C7F0 (func_80125294). */
+/* "GAME" and "OVER", two tables -- code_8011C7F0 (gameOverUpdate). */
 char *D_801EAB54[3] = { "GAME", "GAME", "SPIEL" };
 char *D_801EAB60[3] = { "OVER", "OVER", "ENDE" };
-/* "MR TIP SAYS:" -- code_801B7B40 (func_801B80A4). */
+/* "MR TIP SAYS:" -- code_801B7B40 (tipPanelUpdate). */
 char *D_801EAB6C[3] = { "MR TIP SAYS:", "ASTUCE:", "DR. TIP SAGT:" };
-/* The end-of-level messages -- code_8011C7F0 (func_801230A8): [0], and
+/* The end-of-level messages -- code_8011C7F0 (outroSummary): [0], and
  * [1], [2] as the two lines of the missed-bonus-levels note. One table: the
  * strings of rows 1 and 2 lie BELOW row 0's in .rodata, which a second
  * definition would have put above them. */
@@ -85,13 +85,13 @@ char *D_801EAB78[3][3] = {
 };
 
 /* "TIME UP" -- code_8012C5E0, and code_8011C7F0's eowScn, which
- * indexes it [gGameState[0].unk04][lang]: for a nonzero unk04 that reads
+ * indexes it [gGameState[0].prevWorld][lang]: for a nonzero unk04 that reads
  * past its end into D_801EABA8. It is a table of its own all the same: the next
  * table's first string lies ABOVE this one's in .rodata, which is where a
  * new initialiser's strings start. */
 char *D_801EAB9C[3] = { "TIME UP", "TEMPS ECOULE", "ZEIT ABGELAUFEN" };
 /* The six world names, then the five stage names of a world -- code_80114740:
- * func_80115CE4 rows 0..5, func_8011541C rows 6..10 (it once had the stage
+ * recordsUpdate rows 0..5, recordsDrawTimes rows 6..10 (it once had the stage
  * names as a D_801EABF0 of their own; their strings lie below the world
  * names', so they are rows of this initialiser). */
 char *D_801EABA8[11][3] = {
@@ -121,8 +121,8 @@ char *D_801EAC2C[5][3] = {
     { "BUT YOU MISSED SOME GARIBS!", "MAIS IL TE MANQUE DES GARIBS!", "DU HAST EINIGE KARTEN \334BERSEHEN!" },
 };
 
-/* The cutscene titles, seven of them -- code_8011C7F0 (func_80129AFC, row i
- * of the trigger it matched in D_801E743C). The 0x24 zero bytes behind the
+/* The cutscene titles, seven of them -- code_8011C7F0 (introUpdate, row i
+ * of the trigger it matched in gIntroCaptions). The 0x24 zero bytes behind the
  * seventh are three more rows: [10][3] with seven initialised is the
  * reading made; nothing references the zeros, so the ROM cannot separate it
  * from a seven-row table followed by an unused zeroed definition. */
@@ -138,7 +138,7 @@ char *D_801EAC68[10][3] = {
 
 /* The build tag the debug screen prints -- code_8011C7F0 (titleScn). */
 char *D_801EACE0 = "V25 08AUG98";
-/* The pause menu -- code_8011C7F0 (func_8012643C). */
+/* The pause menu -- code_8011C7F0 (pauseMenuUpdate). */
 char *D_801EACE4[5][3] = {
     { "CONTINUE", "CONTINUER", "WEITER" },
     { "CHECKPOINT", "REGENERATEUR", "CHECKPUNKT" },
@@ -170,7 +170,7 @@ char *D_801EAD20[12][3] = {
     { "NO LEVELS COMPLETE", "PAS DE NIVEAU TERMINE", "KEINE LEVEL ABGESCHLOSSEN" },
 };
 
-/* The difficulty screen -- code_80118B70 (func_801190BC: rows 0, 1, 4),
+/* The difficulty screen -- code_80118B70 (difficultyUpdate: rows 0, 1, 4),
  * code_80112830 and code_8011C7F0 (row 2, "TIME TRIAL"). Rows 1, 2 and 4
  * were D_801EADBC, D_801EADC8 and D_801EADE0. */
 char *D_801EADB0[5][3] = {
@@ -181,12 +181,12 @@ char *D_801EADB0[5][3] = {
     { "SELECT DIFFICULTY", "CHOIX DIFFICULTE", "SCHWIERIGKEITSGRAD" },
 };
 
-/* "CREDITS" -- code_80117020 (func_801170DC). */
+/* "CREDITS" -- code_80117020 (optionsUpdate). */
 char *D_801EADEC[3] = { "CREDITS", "CREDITS", "ABSPANN" };
 /* The save-slot screen's messages and the shared ones behind them --
- * code_80110520 (func_80110598, rows 0..12), row 10 "BACK" in five files,
+ * code_80110520 (slotSelUpdate, rows 0..12), row 10 "BACK" in five files,
  * rows 13 and 14 in code_8011C7F0 (timeTrial) and code_80118B70
- * (func_801190BC). Row 10 was D_801EAE70 and row 14 D_801EAEA0.
+ * (difficultyUpdate). Row 10 was D_801EAE70 and row 14 D_801EAEA0.
  * timeTrial's notes measured the extent from the other side: 0x801EAE94
  * belongs to this array, 0x801EAEAC (the next table) does not. */
 char *D_801EADF8[15][3] = {
@@ -221,13 +221,13 @@ char *D_801EAEAC[6][3] = {
 /* "GO!" -- code_8012C5E0. */
 char *D_801EAEF4[3] = { "GO!", "PARTEZ!", "LOS!" };
 /* The credits, two strings to a record: a heading or "" in unk00, a name or
- * "" in unk04 -- code_80114740 (func_80114784, func_80114CC0, func_80114F64,
- * func_80116F4C) and code_8012C5E0 (func_801320E8). The scrolling list ends
+ * "" in unk04 -- code_80114740 (creditsPageDraw, creditsUpdate, creditsExit,
+ * creditsEncode) and code_8012C5E0 (flythru2Update). The scrolling list ends
  * at the record whose second string is "   " (0x801EB4F0); the seven records
  * behind it ("THE END" among them) and the closing {0, 0} are read by
  * nothing that indexes from here, but the strings show they belong to this
  * initialiser, not to a next one. 199 records, to 0x801EB538. */
-Unk801EAF00 D_801EAF00[199] = {
+CreditLine D_801EAF00[199] = {
     { "", "TEAM LEADER" },
     { "DARREN WOOD", "" },
     { "", "" },
@@ -429,8 +429,8 @@ Unk801EAF00 D_801EAF00[199] = {
     { 0, 0 },
 };
 
-/* Mr Tip's hints, one table per language -- code_801B7B40 (func_801B7B40
- * picks one into D_802AA9D8). English: */
+/* Mr Tip's hints, one table per language -- code_801B7B40 (tipListInit
+ * picks one into gTipLines). English: */
 TipLine D_801EB538[191] = {
     { "HI, MY NAME IS", 0 },
     { "MR TIP.  IF YOU WANT", 0 },

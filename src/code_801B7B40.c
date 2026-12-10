@@ -8,7 +8,7 @@
  * RODATA.  This object owns rcsid run 49, ROM 0xCDB0..0xCF40
  * (vram 0x8010BDB0..0x8010BF40).  notes/TU_MAP.md's stamp oracle says a
  * file's literals begin at its "$Revision:" pair + 0x24, and
- * 0x8010BDD4 is referenced by func_801B7C0C -- the first
+ * 0x8010BDD4 is referenced by tipsUpdate -- the first
  * rodata-referencing function of this text range.  Reference closure over the
  * fourteen runs is exact in BOTH directions: across all 437 labels in main1f
  * not one function references two runs, and the runs' function ranges are
@@ -31,12 +31,12 @@
  * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
  * uses.
  *
- * All 35 functions are C.  func_801BA84C carries one store nothing reads,
+ * All 35 functions are C.  blurDraw carries one store nothing reads,
  * landed under an owner ruling; the evidence is at the function.
  *
  * What lives here: the hint-givers (Tip) and their text panel, the beams
- * (NodeO), the launchers (NodeN), the screen shake (Quake), the blast, the
- * motion-blur trails (NodeQ, "Blur" to its allocator) and the weather.
+ * (BuzzerNode), the launchers (VentNode), the screen shake (Quake), the blast, the
+ * motion-blur trails (BlurTrail, "Blur" to its allocator) and the weather.
  */
 
 #include "common.h"
@@ -52,9 +52,9 @@
 
 /* A launcher: fires something of kind unk0C from unk38 along unk2C, on a
  * duty cycle of up to six on/off spans. The 0x70-byte layout is
- * src/code_8011C7F0.c's; the members are read off func_801B922C.
+ * src/code_8011C7F0.c's; the members are read off ventUpdate.
  *
- * unk0E and unk0F are two bytes -- func_801B922C tests and clears the first
+ * unk0E and unk0F are two bytes -- ventUpdate tests and clears the first
  * with lbu/sb and divides by the second -- where both this file and that one
  * had carried a single unverified s16. */
 
@@ -65,10 +65,10 @@
 extern Vec3f gViewUp;
 
 /* The 0x80-byte layout is src/code_8011C7F0.c's (SfxSlot at 0x58); the members
- * between are read off func_801B8824 and func_801B889C. */
+ * between are read off buzzersUpdate and buzzerUpdate. */
 
-/* The timed shake func_801B9894 arms and func_801B9C44 runs. One object:
- * func_801B9C44 reads and decrements the countdown through a single
+/* The timed shake quakeStart arms and quakeUpdate runs. One object:
+ * quakeUpdate reads and decrements the countdown through a single
  * `la $v1` and 0($v1), three words, where a bare scalar -- which is how
  * src/code_8019A990.c, reading it once, has it -- costs four and never puts
  * its address in a register. */
@@ -85,8 +85,8 @@ extern u8 *D_801EAB6C[];
 
 extern Gfx *gDisplayListHead;
 
-/* The emitter state func_801BB554 fills in and func_801BB1DC runs every frame.
- * One object, not thirteen scalars: func_801BB1DC's spawn loop reads nine of
+/* The emitter state weatherSet fills in and weatherUpdate runs every frame.
+ * One object, not thirteen scalars: weatherUpdate's spawn loop reads nine of
  * these members off a single hoisted register (0x802AAFE8, offsets -0xE..+2). */
 
 
@@ -99,33 +99,33 @@ extern Gfx *gDisplayListHead;
  * layout. A variable holding zero is in .data because the source gave it an
  * explicit `= 0`.
  *
- * Set while a hint is being read (func_801B7C0C stores 1 and 0);
+ * Set while a hint is being read (tipsUpdate stores 1 and 0);
  * src/code_8011C7F0.c and src/code_80133E60.c hold the player still on it.
  * include/variables.h declares it. */
-u8 D_801F20F0 = 0;
-/* The weather drops' five colours, one RGB triple each (func_801BB5C4
+u8 gTipOpen = 0;
+/* The weather drops' five colours, one RGB triple each (colourPuffSpawn
  * copies one into a drop's unkE8.unk1D..1F). */
-u8 D_801F20F4[5][3] = {
+u8 gPuffColours[5][3] = {
     { 0xFD, 0xAD, 0x29 }, { 0xFF, 0xD2, 0x05 }, { 0xFE, 0x8D, 0x1E },
     { 0xFB, 0xE3, 0x15 }, { 0xFF, 0x6A, 0x11 },
 };
 /* The hint panel: the cue it has reached, its text scale and its alpha. */
-s32 D_801F2104 = 0;
-f32 D_801F2108 = 0.0f;
-u8 D_801F210C = 0;
-/* The screen shake's tuning (func_801B9C44). */
+s32 gTipLine = 0;
+f32 gTipTextScale = 0.0f;
+u8 gTipAlpha = 0;
+/* The screen shake's tuning (quakeUpdate). */
 f32 D_801F2110 = 10.0f;
 f32 D_801F2114 = 60.0f;
 f32 D_801F2118 = 0.1f;
 f32 D_801F211C = 0.05f;
-/* The vertex every trail vertex starts as (func_801BA5BC): at the origin,
+/* The vertex every trail vertex starts as (blurClear): at the origin,
  * grey 0xC8 and transparent. */
-Vtx D_801F2120 = { { { 0, 0, 0 }, 0, { 0, 0 }, { 0xC8, 0xC8, 0xC8, 0x00 } } };
-/* The trails' render state, which func_801BB0A4 calls (G_DL, 0x06) ahead of
+Vtx gBlurVtxTemplate = { { { 0, 0, 0 }, 0, { 0, 0 }, { 0xC8, 0xC8, 0xC8, 0x00 } } };
+/* The trails' render state, which blursDraw calls (G_DL, 0x06) ahead of
  * drawing the trails. Written as the words, as include/PR/gbi.h asks (it has
  * no g* macros); each is annotated with the SDK command the words are,
  * decoded against F3D's encoding. */
-Gfx D_801F2130[10] = {
+Gfx gBlurRenderDl[10] = {
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
     { 0xB6000000, 0x001F3204 }, /* gsSPClearGeometryMode(G_SHADE | G_SHADING_SMOOTH | G_CULL_BOTH |
                                  *   G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD) */
@@ -138,39 +138,39 @@ Gfx D_801F2130[10] = {
     { 0xE7000000, 0x00000000 }, /* gsDPPipeSync() */
     { 0xB8000000, 0x00000000 }, /* gsSPEndDisplayList() */
 };
-/* Which of three sizes the next drop is (func_801BB1DC). NOT DEFINED HERE:
+/* Which of three sizes the next drop is (weatherUpdate). NOT DEFINED HERE:
  * it is a byte at 0x801F2180 and the next eleven bytes and the word behind
  * them (00004010, fill in front of code_801BB710's .data at 0x801F2190) are
  * nobody's, and a `data` filler cannot start off a word boundary, so it stays
  * with them in main_data_r49z (as code_80182090's s16 at 0x801EFD44 does). */
-extern u8 D_801F2180;
+extern u8 gWeatherDropSize;
 
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x802AA700,
  * 0x802AAFEC), in the order include/variables.h first declares them (one
  * run in address order; the Makefile's COMM_IN_ORDER keeps it). Every gap
  * is the global ladder's (8 for 8 bytes or more, 4, 2) but one, at
  * 0x802AA9D4. */
-s16 D_802AA700;
-Quake D_802AA708;
-ObjB D_802AA720;
-s32 D_802AA794;
-Src *D_802AA798[2];
-ListO D_802AA7A0;
-ObjB D_802AA828;
-ObjB D_802AA8A0;
-ListP D_802AA918;
-/* UNKNOWN. The ListP above is 0xBC bytes and ends at 0x802AA9D4; the hint
+s16 gTipHint;
+Quake gQuake;
+ScreenSpr D_802AA720;
+s32 gBuzzerPhase;
+Texture *gTipSprites[2];
+BuzzerList gBuzzerList;
+ScreenSpr D_802AA828;
+ScreenSpr D_802AA8A0;
+TipList gTipList;
+/* UNKNOWN. The TipList above is 0xBC bytes and ends at 0x802AA9D4; the hint
  * table pointer behind it is at 0x802AA9D8, where the ladder (4 for a
  * pointer) would have put it at 0x802AA9D4. So four bytes nothing in the
  * ROM references lie between: an unused variable of four bytes or less, or
- * a ListP declared larger than its members (its type is shared and not this
+ * a TipList declared larger than its members (its type is shared and not this
  * file's to change). Defined as four bytes, the smaller claim; the type is
  * not known. */
 u8 D_802AA9D4[4];
-TipLine *D_802AA9D8;
-ListQ D_802AA9E0;
-ListN D_802AAF60;
-Weather D_802AAFD8;
+TipLine *gTipLines;
+BlurList gBlurList;
+VentList gVentList;
+Weather gWeather;
 
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -179,32 +179,32 @@ Weather D_802AAFD8;
 
 f32 sqrtf(f32);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, u8 *text, u8 centered);
-void func_8014AAB8(ObjB *node);
-void func_8014AB20(ObjB *node);
+void screenSprUnlink(ScreenSpr *node);
+void screenSprLink(ScreenSpr *node);
 f32 atan2Table(f32 y, f32 x);
-void func_801B0DDC(void);
-void func_801B80A4(Tip *p);
+void ballDestroy(void);
+void tipPanelUpdate(Tip *p);
 
-void func_801B889C(NodeO *n);
-s32 func_801B8F84(Actor *a, Vec3f *p0, Vec3f *p1);
-void func_801B922C(NodeN *n);
-void func_801BA7B8(NodeQ *n);
-void func_801BA84C(NodeQ *n);
+void buzzerUpdate(BuzzerNode *n);
+s32 actorTouchesSegment(Actor *a, Vec3f *p0, Vec3f *p1);
+void ventUpdate(VentNode *n);
+void blurFade(BlurTrail *n);
+void blurDraw(BlurTrail *n);
 
 /* Empties the registry and picks the cue table for the current language.
- * Chained, with `next` inner, as func_801B87C4 below. */
-void func_801B7B40(void) {
-    D_802AA918.sentinel.prev = D_802AA918.sentinel.next = &D_802AA918.sentinel;
-    D_802AA918.count = 0;
-    switch (gGameState[0].unk56) {
+ * Chained, with `next` inner, as buzzerListInit below. */
+void tipListInit(void) {
+    gTipList.sentinel.prev = gTipList.sentinel.next = &gTipList.sentinel;
+    gTipList.count = 0;
+    switch (gGameState[0].language) {
     case 0:
-        D_802AA9D8 = D_801EB538;
+        gTipLines = D_801EB538;
         break;
     case 1:
-        D_802AA9D8 = D_801EBB30;
+        gTipLines = D_801EBB30;
         break;
     case 2:
-        D_802AA9D8 = D_801EC130;
+        gTipLines = D_801EC130;
         break;
     }
 }
@@ -220,18 +220,18 @@ void func_801B7B40(void) {
  *    and reorg then fills the jr's delay slot with the last store, 14 words
  *    against the ROM's 15 (5/15). Statement order cannot override it -- count
  *    first, count last and an explicit "= count + 1" all give the identical
- *    14-word schedule, the same shape as func_80142A10's closed case.
+ *    14-word schedule, the same shape as loadCommonModels's closed case.
  *
  * As a member the count's load carries MEM_IN_STRUCT_P and so conflicts with
  * the stores made through Tip *, which is what pins it after them. */
-void func_801B7BD0(Tip *n) {
-    Tip *h = D_802AA918.sentinel.prev;
+void tipAdd(Tip *n) {
+    Tip *h = gTipList.sentinel.prev;
 
     n->next = h;
     n->prev = h->prev;
     h->prev->next = n;
     h->prev = n;
-    D_802AA918.count++;
+    gTipList.count++;
 }
 
 /* THIS OBJECT NOW OWNS ITS .rodata RUN -- rcsid run 49, ROM 0xCDB0..0xCF40,
@@ -247,7 +247,7 @@ void func_801B7BD0(Tip *n) {
  * pair at the head of the run (cc1 puts them at the head of .rdata,
  * unlabelled and unaligned; src/code_80133E60.c has the measurement). They
  * were a GLOBAL_ASM pragma for D_8010BDB0, the last standalone D_* unit this
- * file had; the other, the four bytes at 0x8010BE10, was func_801B80A4's
+ * file had; the other, the four bytes at 0x8010BE10, was tipPanelUpdate's
  * "\xA3" string and comes out of cc1 with that function.  Inside an owned
  * block the order of the units in this .c is the order of the bytes, so the
  * functions stay in address order, and the pair stays ahead of them. */
@@ -258,7 +258,7 @@ void func_801B7BD0(Tip *n) {
  * against each other round 48), sheds a spark every other frame and blinks
  * one frame in twenty; one already heard only pulses. Either opens when the
  * player is within 20 units with the button down, or on its own at two fixed
- * moments of two particular levels. An open one is handed to func_801B80A4.
+ * moments of two particular levels. An open one is handed to tipPanelUpdate.
  *
  * What the ROM decided:
  *  - `dir` is declared before `pos`. The first aggregate's address is never a
@@ -270,66 +270,66 @@ void func_801B7BD0(Tip *n) {
  *  - in the heard arm the image is assigned before the two bytes. The other
  *    way round the 0x8C is at the head of the block and is what reorg copies
  *    into the conversion's `j`, where the ROM has the unk98 store. */
-void func_801B7C0C(void) {
+void tipsUpdate(void) {
     Tip *p;
     Vec3f dir;
     Vec3f pos;
     f32 bob;
 
-    D_801F20F0 = 0;
-    for (p = D_802AA918.sentinel.prev; p != &D_802AA918.sentinel; p = p->prev) {
+    gTipOpen = 0;
+    for (p = gTipList.sentinel.prev; p != &gTipList.sentinel; p = p->prev) {
         p->unkB0++;
-        if (gWorldFrozen == 0 && p->unk14 == 0) {
-            if (p->unk15 == 0) {
-                bob = sineWave(5.0f, D_802004E0, 0) * 10.0f;
-                p->unk78.unk18 = bob + 48.0f;
-                p->unk78.unk1A = 48.0f - bob;
+        if (gWorldFrozen == 0 && p->state == 0) {
+            if (p->heard == 0) {
+                bob = sineWave(5.0f, gModeFrames, 0) * 10.0f;
+                p->spr.scaleX = bob + 48.0f;
+                p->spr.scaleY = 48.0f - bob;
                 bob = sineWave(2.0f, p->unkB0 / 3.0f, 0);
                 dir.x = 1.0f;
                 dir.y = -0.5f;
                 dir.z = 0.0f;
-                vec3RotateY(&dir, &dir, D_802004E0);
-                pos = p->unk08;
-                p->unk78.unk0C.y = p->unk08.y + bob * 4.0f + 10.0f;
+                vec3RotateY(&dir, &dir, gModeFrames);
+                pos = p->pos;
+                p->spr.pos.y = p->pos.y + bob * 4.0f + 10.0f;
                 pos.y += bob;
-                if (D_802004E0 & 1) {
-                    pos = p->unk78.unk0C;
+                if (gModeFrames & 1) {
+                    pos = p->spr.pos;
                     pos.x += randInt(7) - 3;
                     pos.y -= 5.0f;
                     pos.z += randInt(7) - 3;
-                    func_801B66D4(7, &pos, &dir, 0, 0);
+                    pclSpawn(7, &pos, &dir, 0, 0);
                 }
                 if (randInt(0x14) == 1) {
-                    p->unk78.unk08 = D_802AA798[1];
+                    p->spr.pic = gTipSprites[1];
                 } else {
-                    p->unk78.unk08 = D_802AA798[0];
+                    p->spr.pic = gTipSprites[0];
                 }
-                p->unk78.unk20 = 0xF0;
+                p->spr.a = 0xF0;
             } else {
-                bob = sineWave(10.0f, D_802004E0, 0) * 10.0f;
-                p->unk78.unk18 = bob + 48.0f;
-                p->unk78.unk1A = 48.0f - bob;
-                p->unk78.unk20 = (sineWave(5.0f, p->unkB0 / 3.0f, 0) + 1.0f) * 30.0f + 60.0f;
-                p->unk78.unk08 = D_802AA798[1];
+                bob = sineWave(10.0f, gModeFrames, 0) * 10.0f;
+                p->spr.scaleX = bob + 48.0f;
+                p->spr.scaleY = 48.0f - bob;
+                p->spr.a = (sineWave(5.0f, p->unkB0 / 3.0f, 0) + 1.0f) * 30.0f + 60.0f;
+                p->spr.pic = gTipSprites[1];
                 p->unk2C = 0x8C;
                 p->unk2D = 0x8C;
             }
-            if ((vec3Dist(&D_802902D8.unk34, &p->unk08) < 20.0f && D_801FAA90[D_80202218].unk036[1] != 0)
-                || (gGameState[0].level == 0 && p->unk18 == 0 && D_802004E0 == 0x14A && gGameState[0].unk12 != 0)
-                || (gGameState[0].level == 9 && p->unk18 == 0 && D_802004E0 == 0x43)) {
-                sfxPlayAt(0x3B, &p->unk08, 0x64, 0xBE);
-                p->unk14 = 1;
-                p->unk15 = 1;
-                p->unk16 = 0;
-                D_802AA700 = p->unk18;
+            if ((vec3Dist(&gPlayerActor.pos, &p->pos) < 20.0f && gPads[gPadPort].pressed[1] != 0)
+                || (gGameState[0].level == 0 && p->hint == 0 && gModeFrames == 0x14A && gGameState[0].cameoActive != 0)
+                || (gGameState[0].level == 9 && p->hint == 0 && gModeFrames == 0x43)) {
+                sfxPlayAt(0x3B, &p->pos, 0x64, 0xBE);
+                p->state = 1;
+                p->heard = 1;
+                p->timer = 0;
+                gTipHint = p->hint;
             }
         }
-        if (p->unk14 == 1) {
-            D_801F20F0 = 1;
-            func_801B80A4(p);
+        if (p->state == 1) {
+            gTipOpen = 1;
+            tipPanelUpdate(p);
         }
-        if (p->unk14 == 2) {
-            p->unk14 = 0;
+        if (p->state == 2) {
+            p->state = 0;
         }
     }
 }
@@ -354,151 +354,151 @@ void func_801B7C0C(void) {
  *    the ROM;
  *  - the page's lines count with `line++` inside the call's argument, which
  *    is what puts the y step at the top of the loop. */
-void func_801B80A4(Tip *p) {
+void tipPanelUpdate(Tip *p) {
     s32 i = 0;
     s32 line;
 
     textSetFont(1);
-    if (p->unk16 == 0) {
+    if (p->timer == 0) {
         gWorldFrozen = 1;
-        D_802AA720.unk0C = 80.0f;
-        D_802AA720.unk10 = 60.0f;
-        D_802AA828.unk0C = D_802AA828.unk10 = 0.0f;
-        D_802AA8A0.unk0C = 180.0f;
-        D_802AA8A0.unk10 = 160.0f;
-        func_8014AB20(&D_802AA828);
-        func_8014AB20(&D_802AA720);
-        D_802AA720.unk18 = 0x40;
-        D_802AA720.unk1C = 0x40;
-        D_802AA720.unk18 = 0x400;
-        D_802AA720.unk1C = 0x400;
-        D_802AA720.unk23 = 0;
-        D_802AA828.unk18 = 0;
-        D_802AA828.unk1C = 0;
-        D_802AA8A0.unk1C = 0;
-        D_802AA8A0.unk18 = 0;
-        D_802AA828.unk23 = 0xC8;
-        D_802AA828.unk20 = 0xFF;
-        D_802AA828.unk21 = 0xC8;
-        D_802AA828.unk22 = 0xFF;
-        D_801F210C = 0;
-        D_801F2104 = 0;
-        D_801F2108 = 1.0f;
-        for (; i < p->unk18; i++) {
-            while (D_802AA9D8[D_801F2104].unk04 != 2) {
-                D_801F2104++;
+        D_802AA720.x = 80.0f;
+        D_802AA720.y = 60.0f;
+        D_802AA828.x = D_802AA828.y = 0.0f;
+        D_802AA8A0.x = 180.0f;
+        D_802AA8A0.y = 160.0f;
+        screenSprLink(&D_802AA828);
+        screenSprLink(&D_802AA720);
+        D_802AA720.scaleX = 0x40;
+        D_802AA720.scaleY = 0x40;
+        D_802AA720.scaleX = 0x400;
+        D_802AA720.scaleY = 0x400;
+        D_802AA720.a = 0;
+        D_802AA828.scaleX = 0;
+        D_802AA828.scaleY = 0;
+        D_802AA8A0.scaleY = 0;
+        D_802AA8A0.scaleX = 0;
+        D_802AA828.a = 0xC8;
+        D_802AA828.r = 0xFF;
+        D_802AA828.g = 0xC8;
+        D_802AA828.b = 0xFF;
+        gTipAlpha = 0;
+        gTipLine = 0;
+        gTipTextScale = 1.0f;
+        for (; i < p->hint; i++) {
+            while (gTipLines[gTipLine].end != 2) {
+                gTipLine++;
             }
-            D_801F2104++;
+            gTipLine++;
         }
     }
-    if (p->unk16 < 6) {
-        D_802AA828.unk0C += 26.0f;
-        D_802AA828.unk10 += 20.0f;
-        D_802AA828.unk18 += 0x42A;
-        D_802AA828.unk1C += 0x341;
-    } else if (p->unk16 < 12) {
-        D_802AA828.unk18 = 0x1900;
-        D_802AA828.unk1C = 0x1388;
-        D_801F210C += 0x2A;
-        D_802AA720.unk23 += 0x2A;
-        D_802AA828.unk0C = 160.0f;
-        D_802AA828.unk10 = 120.0f;
+    if (p->timer < 6) {
+        D_802AA828.x += 26.0f;
+        D_802AA828.y += 20.0f;
+        D_802AA828.scaleX += 0x42A;
+        D_802AA828.scaleY += 0x341;
+    } else if (p->timer < 12) {
+        D_802AA828.scaleX = 0x1900;
+        D_802AA828.scaleY = 0x1388;
+        gTipAlpha += 0x2A;
+        D_802AA720.a += 0x2A;
+        D_802AA828.x = 160.0f;
+        D_802AA828.y = 120.0f;
     }
-    if (D_801FAA90[D_80202218].unk036[0] != 0 && p->unk16 >= 13 && p->unk16 < 1000) {
-        sfxPlayAt(0xB4, &p->unk08, 0x78, 0x78);
-        i = D_801F2104;
-        while (D_802AA9D8[i++].unk04 == 0) {
+    if (gPads[gPadPort].pressed[0] != 0 && p->timer >= 13 && p->timer < 1000) {
+        sfxPlayAt(0xB4, &p->pos, 0x78, 0x78);
+        i = gTipLine;
+        while (gTipLines[i++].end == 0) {
         }
         i--;
-        if (D_802AA9D8[i].unk04 == 2) {
-            p->unk16 = 1000;
+        if (gTipLines[i].end == 2) {
+            p->timer = 1000;
         } else {
-            while (D_802AA9D8[D_801F2104++].unk04 == 0) {
+            while (gTipLines[gTipLine++].end == 0) {
             }
         }
     }
-    if (p->unk16 == 100) {
-        D_802AA8A0.unk1C = 0x400;
-        D_802AA8A0.unk18 = 0x400;
-        if (D_802004E0 & 4) {
-            D_802AA8A0.unk20 = D_802AA8A0.unk21 = D_802AA8A0.unk22 = 0xFF;
+    if (p->timer == 100) {
+        D_802AA8A0.scaleY = 0x400;
+        D_802AA8A0.scaleX = 0x400;
+        if (gModeFrames & 4) {
+            D_802AA8A0.r = D_802AA8A0.g = D_802AA8A0.b = 0xFF;
         } else {
-            D_802AA8A0.unk20 = D_802AA8A0.unk21 = D_802AA8A0.unk22 = 0xC8;
+            D_802AA8A0.r = D_802AA8A0.g = D_802AA8A0.b = 0xC8;
         }
     } else {
-        D_802AA8A0.unk1C = 0;
-        D_802AA8A0.unk18 = 0;
+        D_802AA8A0.scaleY = 0;
+        D_802AA8A0.scaleX = 0;
     }
-    if (!(p->unk16 >= 100 && p->unk16 < 1000)) {
-        p->unk16++;
+    if (!(p->timer >= 100 && p->timer < 1000)) {
+        p->timer++;
     }
-    if (p->unk16 >= 1000 && p->unk16 < 1007) {
-        D_801F210C -= 0x2A;
-        D_802AA720.unk23 -= 0x2A;
+    if (p->timer >= 1000 && p->timer < 1007) {
+        gTipAlpha -= 0x2A;
+        D_802AA720.a -= 0x2A;
     }
-    if (p->unk16 >= 1007) {
-        D_802AA828.unk0C += 26.0f;
-        D_802AA828.unk10 += 20.0f;
-        D_801F210C = 0;
-        D_802AA828.unk18 -= 0x42A;
-        D_802AA828.unk1C -= 0x341;
+    if (p->timer >= 1007) {
+        D_802AA828.x += 26.0f;
+        D_802AA828.y += 20.0f;
+        gTipAlpha = 0;
+        D_802AA828.scaleX -= 0x42A;
+        D_802AA828.scaleY -= 0x341;
     }
-    if (p->unk16 == 1012) {
-        p->unk14 = 2;
+    if (p->timer == 1012) {
+        p->state = 2;
         gWorldFrozen = 0;
-        D_801FAA90[D_80202218].unk060[0] = 1;
-        func_8014AAB8(&D_802AA720);
-        func_8014AAB8(&D_802AA828);
+        gPads[gPadPort].ignore[0] = 1;
+        screenSprUnlink(&D_802AA720);
+        screenSprUnlink(&D_802AA828);
     }
-    i = D_801F2104;
+    i = gTipLine;
     line = 1;
-    textPrint(0xA0, 0x41, 0xAA, 0xAA, 0xFF, D_801F210C, D_801F2108, D_801F2108, 1, D_801EAB6C[gGameState[0].unk56], 1);
-    while (D_802AA9D8[i].unk04 == 0) {
-        textPrint(0xA0, line++ * 0xF + 0x46, 0xFF, 0xFF, 0xFF, D_801F210C, D_801F2108, D_801F2108, 1, D_802AA9D8[i].unk00, 1);
+    textPrint(0xA0, 0x41, 0xAA, 0xAA, 0xFF, gTipAlpha, gTipTextScale, gTipTextScale, 1, D_801EAB6C[gGameState[0].language], 1);
+    while (gTipLines[i].end == 0) {
+        textPrint(0xA0, line++ * 0xF + 0x46, 0xFF, 0xFF, 0xFF, gTipAlpha, gTipTextScale, gTipTextScale, 1, gTipLines[i].text, 1);
         i++;
     }
-    textPrint(0xA0, line * 0xF + 0x46, 0xFF, 0xFF, 0xFF, D_801F210C, D_801F2108, D_801F2108, 1, D_802AA9D8[i].unk00, 1);
-    if (D_802004E0 & 8) {
-        textPrint(0xF5, 0xBE, 0xFF, 0xFF, 0xFF, D_801F210C, D_801F2108, D_801F2108, 1, "\xA3", 1);
+    textPrint(0xA0, line * 0xF + 0x46, 0xFF, 0xFF, 0xFF, gTipAlpha, gTipTextScale, gTipTextScale, 1, gTipLines[i].text, 1);
+    if (gModeFrames & 8) {
+        textPrint(0xF5, 0xBE, 0xFF, 0xFF, 0xFF, gTipAlpha, gTipTextScale, gTipTextScale, 1, "\xA3", 1);
     }
     textSetFont(0);
 }
 
-/* Chained, with `next` inner: see the note on func_801A6820 in
+/* Chained, with `next` inner: see the note on footprintListInit in
  * src/code_801A6820.c. Two plain statements make cc1 address one member off
  * the other and the function comes out a word short. */
-void func_801B87C4(void) {
-    D_802AA7A0.sentinel.prev = D_802AA7A0.sentinel.next = &D_802AA7A0.sentinel;
-    D_802AA7A0.count = 0;
+void buzzerListInit(void) {
+    gBuzzerList.sentinel.prev = gBuzzerList.sentinel.next = &gBuzzerList.sentinel;
+    gBuzzerList.count = 0;
 }
 
-void func_801B87E8(NodeO *n) {
-    NodeO *h = D_802AA7A0.sentinel.prev;
+void buzzerAdd(BuzzerNode *n) {
+    BuzzerNode *h = gBuzzerList.sentinel.prev;
 
     n->next = h;
     n->prev = h->prev;
     h->prev->next = n;
     h->prev = n;
-    D_802AA7A0.count++;
+    gBuzzerList.count++;
 }
 
-/* Runs every enabled node, with D_802AA794 handing each one a phase 60 further
+/* Runs every enabled node, with gBuzzerPhase handing each one a phase 60 further
  * on than the last. */
-void func_801B8824(void) {
-    NodeO *p;
+void buzzersUpdate(void) {
+    BuzzerNode *p;
 
-    D_802AA794 = 0;
-    for (p = D_802AA7A0.sentinel.prev; p != &D_802AA7A0.sentinel; p = p->prev) {
-        if (p->unk30 != 0) {
-            func_801B889C(p);
+    gBuzzerPhase = 0;
+    for (p = gBuzzerList.sentinel.prev; p != &gBuzzerList.sentinel; p = p->prev) {
+        if (p->on != 0) {
+            buzzerUpdate(p);
         }
-        D_802AA794 += 0x3C;
+        gBuzzerPhase += 0x3C;
     }
 }
 
 /* A colour channel held to 0..255. The floor is applied to the s16 and the
  * ceiling to an int copy of it, and that split is what the ROM shows at each
- * of func_801B889C's three channels: mask the 16-bit value, sign-extend it
+ * of buzzerUpdate's three channels: mask the 16-bit value, sign-extend it
  * into a fresh register, compare and overwrite THAT. Both tests on the s16
  * itself give 324/442 there; on s16 temporaries, 435, three words long. An
  * int local in the caller per channel matches as well as this helper does;
@@ -527,11 +527,11 @@ static __inline s32 clamp(s16 x) {
  *    spelled out in the macro argument: the ROM takes the square root four
  *    times, once per expansion, and pools 10.0 and 5.0 twice;
  *  - the flash is one chained assignment, blue innermost;
- *  - func_80189E78's eighth parameter is signed. unk28 goes to it through an
+ *  - ribbonQueue's eighth parameter is signed. unk28 goes to it through an
  *    lh; with a u16 parameter that load is an lhu. The definition in
  *    src/code_80188F90.c used to say u16 and now says s16: its own code only
  *    stores the value into a 16-bit member and is the same either way. */
-void func_801B889C(NodeO *n) {
+void buzzerUpdate(BuzzerNode *n) {
     Vec3f a;
     Vec3f b;
     Vec3f d;
@@ -541,81 +541,81 @@ void func_801B889C(NodeO *n) {
     s16 green;
     s16 blue;
 
-    if (n->unk4C > 0) {
-        n->unk4C--;
-        if (n->unk4C == 0) {
-            if (n->unk31 != 0) {
+    if (n->timer > 0) {
+        n->timer--;
+        if (n->timer == 0) {
+            if (n->lit != 0) {
                 sfxSlotStop(&n->sfx);
-                n->unk31 = 0;
-                n->unk4C = n->unk34[n->unk4E];
+                n->lit = 0;
+                n->timer = n->offTimes[n->span];
             } else {
-                sfxSlotStart(&n->sfx, 0x3C, 0x3C, &n->unk74, 0x80);
-                n->unk31 = 1;
-                n->unk4C = n->unk40[n->unk4E];
-                n->unk4E = (n->unk4E + 1) % n->unk32;
+                sfxSlotStart(&n->sfx, 0x3C, 0x3C, &n->mid, 0x80);
+                n->lit = 1;
+                n->timer = n->onTimes[n->span];
+                n->span = (n->span + 1) % n->numSpans;
             }
         }
     }
-    if (n->unk31 != 0 && D_802004E0 != 0) {
-        if (n->unk20 != NULL) {
-            vec3RotateQuat(&a, &n->unk08, &n->unk20->act.unk9C);
-            a.x += n->unk20->act.unk34.x;
-            a.y += n->unk20->act.unk34.y;
-            a.z += n->unk20->act.unk34.z;
+    if (n->lit != 0 && gModeFrames != 0) {
+        if (n->plat0 != NULL) {
+            vec3RotateQuat(&a, &n->p0, &n->plat0->act.orient);
+            a.x += n->plat0->act.pos.x;
+            a.y += n->plat0->act.pos.y;
+            a.z += n->plat0->act.pos.z;
         } else {
-            a = n->unk08;
+            a = n->p0;
         }
-        if (n->unk24 != NULL) {
-            vec3RotateQuat(&b, &n->unk14, &n->unk24->act.unk9C);
-            b.x += n->unk24->act.unk34.x;
-            b.y += n->unk24->act.unk34.y;
-            b.z += n->unk24->act.unk34.z;
+        if (n->plat1 != NULL) {
+            vec3RotateQuat(&b, &n->p1, &n->plat1->act.orient);
+            b.x += n->plat1->act.pos.x;
+            b.y += n->plat1->act.pos.y;
+            b.z += n->plat1->act.pos.z;
         } else {
-            b = n->unk14;
+            b = n->p1;
         }
         d.x = a.x - b.x;
         d.y = a.y - b.y;
         d.z = a.z - b.z;
         count = MIN(MAX(LEN(d) / 10.0, 5.0), 13.0);
         for (i = 0; i < 2; i++) {
-            if ((n->unk28 & 0x10) && randInt(10) < 3) {
+            if ((n->flags & 0x10) && randInt(10) < 3) {
                 red = green = blue = 0xFF;
-            } else if (n->unk2F != 0) {
-                red = n->unk2C + randInt(n->unk2F * 2 + 1) - n->unk2F;
-                green = n->unk2D + randInt(n->unk2F * 2 + 1) - n->unk2F;
-                blue = n->unk2E + randInt(n->unk2F * 2 + 1) - n->unk2F;
+            } else if (n->jitter != 0) {
+                red = n->r + randInt(n->jitter * 2 + 1) - n->jitter;
+                green = n->g + randInt(n->jitter * 2 + 1) - n->jitter;
+                blue = n->b + randInt(n->jitter * 2 + 1) - n->jitter;
                 red = clamp(red);
                 green = clamp(green);
                 blue = clamp(blue);
             } else {
-                red = n->unk2C;
-                green = n->unk2D;
-                blue = n->unk2E;
+                red = n->r;
+                green = n->g;
+                blue = n->b;
             }
-            func_80189E78(&a, &b, red, green, blue, count, 1, n->unk28, n->unk50, n->unk54);
+            ribbonQueue(&a, &b, red, green, blue, count, 1, n->flags, n->unk50, n->unk54);
         }
-        if ((D_802004E0 & 1) && (n->unk28 & 0x40)) {
-            gGameState[0].unk0C = 0xEB;
+        if ((gModeFrames & 1) && (n->flags & 0x40)) {
+            gGameState[0].fade = 0xEB;
             if (red == 0xFF && green == 0xFF && blue == 0xFF) {
-                func_8012A738(0, 0, 0);
+                fadeSetRgb(0, 0, 0);
             } else {
-                func_8012A738(0xD7, 0xD7, 0xFF);
+                fadeSetRgb(0xD7, 0xD7, 0xFF);
             }
         }
-        if (func_801B8F84(&D_802902D8, &a, &b)) {
-            func_801743A8(0, 0);
+        if (actorTouchesSegment(&gPlayerActor, &a, &b)) {
+            playerDamage(0, 0);
         }
-        if (func_801B8F84(&D_8029F978, &a, &b)) {
-            func_801B0DDC();
+        if (actorTouchesSegment(&gBall, &a, &b)) {
+            ballDestroy();
         }
-        n->unk74.x = a.x + b.x;
-        n->unk74.y = a.y + b.y;
-        n->unk74.z = a.z + b.z;
-        n->unk74.x *= 0.5;
-        n->unk74.y *= 0.5;
-        n->unk74.z *= 0.5;
+        n->mid.x = a.x + b.x;
+        n->mid.y = a.y + b.y;
+        n->mid.z = a.z + b.z;
+        n->mid.x *= 0.5;
+        n->mid.y *= 0.5;
+        n->mid.z *= 0.5;
         sfxSlotUpdate(&n->sfx);
-        n->sfx.pitch = sineWave(30.0f, D_802004E0, D_802AA794) * 10.0f + 128.0f;
+        n->sfx.pitch = sineWave(30.0f, gModeFrames, gBuzzerPhase) * 10.0f + 128.0f;
     }
 }
 
@@ -625,7 +625,7 @@ void func_801B889C(NodeO *n) {
  *
  * `inv` and `t` are two variables. With the reciprocal kept in `t` until the
  * projection overwrites it the projection lands in $f0, not the ROM's $f4. */
-s32 func_801B8F84(Actor *a, Vec3f *p0, Vec3f *p1) {
+s32 actorTouchesSegment(Actor *a, Vec3f *p0, Vec3f *p1) {
     Vec3f d;
     Vec3f q;
     f32 len;
@@ -643,51 +643,51 @@ s32 func_801B8F84(Actor *a, Vec3f *p0, Vec3f *p1) {
     d.x *= inv;
     d.y *= inv;
     d.z *= inv;
-    t = (d.x * a->unk34.x + d.y * a->unk34.y + d.z * a->unk34.z) - (p0->x * d.x + p0->y * d.y + p0->z * d.z);
+    t = (d.x * a->pos.x + d.y * a->pos.y + d.z * a->pos.z) - (p0->x * d.x + p0->y * d.y + p0->z * d.z);
     if (t < 0.0f || len < t) {
         return 0;
     }
     vec3AddScaled(&q, p0, &d, t);
-    d.x = a->unk34.x - q.x;
-    d.y = a->unk34.y - q.y;
-    d.z = a->unk34.z - q.z;
-    return d.x * d.x + d.y * d.y + d.z * d.z < a->unk30 * a->unk30;
+    d.x = a->pos.x - q.x;
+    d.y = a->pos.y - q.y;
+    d.z = a->pos.z - q.z;
+    return d.x * d.x + d.y * d.y + d.z * d.z < a->radius * a->radius;
 }
 
-void func_801B9140(void) {
-    D_802AAF60.sentinel.prev = D_802AAF60.sentinel.next = &D_802AAF60.sentinel;
-    D_802AAF60.count = 0;
+void ventListInit(void) {
+    gVentList.sentinel.prev = gVentList.sentinel.next = &gVentList.sentinel;
+    gVentList.count = 0;
 }
 
-void func_801B9164(NodeN *n) {
-    NodeN *h = D_802AAF60.sentinel.prev;
+void ventAdd(VentNode *n) {
+    VentNode *h = gVentList.sentinel.prev;
 
     n->next = h;
     n->prev = h->prev;
     h->prev->next = n;
     h->prev = n;
-    D_802AAF60.count++;
+    gVentList.count++;
 }
 
-void func_801B91A0(NodeN *n) {
+void ventRemove(VentNode *n) {
     n->next->prev = n->prev;
     n->prev->next = n->next;
-    D_802AAF60.count--;
+    gVentList.count--;
 }
 
-void func_801B91D0(void) {
-    NodeN *p;
+void ventsUpdate(void) {
+    VentNode *p;
 
-    for (p = D_802AAF60.sentinel.prev; p != &D_802AAF60.sentinel; p = p->prev) {
-        if (p->unk0D != 0) {
-            func_801B922C(p);
+    for (p = gVentList.sentinel.prev; p != &gVentList.sentinel; p = p->prev) {
+        if (p->on != 0) {
+            ventUpdate(p);
         }
     }
 }
 
 /* One launcher's frame: run the duty cycle, and while it is on (and the game
- * clock is running) fire. Kind 8 only sheds particles; the rest take a
- * projectile from func_801AA5BC, aim it -- through the platform's rotation if
+ * clock is running) fire. BulletKind 8 only sheds particles; the rest take a
+ * projectile from bulletNew, aim it -- through the platform's rotation if
  * the launcher rides one -- jitter it, and finish it by type. A launcher that
  * is off lets its sound decay.
  *
@@ -697,93 +697,93 @@ void func_801B91D0(void) {
  * into that (the same 368 words with or without a temporary, so there is
  * none). A zero-length "on" span restarts the cycle by calling this function
  * again, and returns without the tail call the other paths share. */
-void func_801B922C(NodeN *n) {
+void ventUpdate(VentNode *n) {
     Vec3f dir;
     Vec3f pos;
     Bullet *b;
     Pcl *p;
     s32 i;
 
-    if (n->unk28 > 0) {
-        n->unk28--;
-        if (n->unk28 == 0) {
-            if (n->unk0E != 0) {
-                n->unk0E = 0;
-                n->unk28 = n->unk10[n->unk2A];
+    if (n->timer > 0) {
+        n->timer--;
+        if (n->timer == 0) {
+            if (n->firing != 0) {
+                n->firing = 0;
+                n->timer = n->offTimes[n->span];
             } else {
                 if (n->sfx.handle == 0 && n->sfx.sound != 0) {
-                    sfxSlotStart(&n->sfx, n->sfx.sound, 0x46, &n->unk64, n->sfx.pitch);
+                    sfxSlotStart(&n->sfx, n->sfx.sound, 0x46, &n->sfxPos, n->sfx.pitch);
                 }
-                n->unk0E = 1;
-                n->unk28 = n->unk1C[n->unk2A];
-                n->unk2A = (n->unk2A + 1) % n->unk0F;
-                if (n->unk28 == 0) {
-                    n->unk0E = 0;
-                    n->unk28 = 1;
-                    func_801B922C(n);
+                n->firing = 1;
+                n->timer = n->onTimes[n->span];
+                n->span = (n->span + 1) % n->numSpans;
+                if (n->timer == 0) {
+                    n->firing = 0;
+                    n->timer = 1;
+                    ventUpdate(n);
                     return;
                 }
             }
         }
     }
-    if (n->unk0E != 0 && D_802004E0 != 0) {
-        if (n->unk08 == 8) {
+    if (n->firing != 0 && gModeFrames != 0) {
+        if (n->type == 8) {
             if (randInt(10) < 5) {
-                dir = n->unk2C;
+                dir = n->dir;
                 dir.y += 1.0f;
-                pos = n->unk38;
+                pos = n->pos;
                 pos.x += randInt(10) - 5;
                 pos.y += randInt(10) - 5;
                 pos.z += randInt(10) - 5;
-                func_801B66D4(0x14, &pos, &dir, 0, 0);
+                pclSpawn(0x14, &pos, &dir, 0, 0);
             }
         } else {
-            b = func_801AA5BC(n->unk0C);
-            if (n->unk44 != NULL) {
-                vec3RotateQuat(&b->act.unk58, &n->unk2C, &n->unk44->act.unk9C);
-                vec3RotateQuat(&b->act.unk34, &n->unk38, &n->unk44->act.unk9C);
-                b->act.unk58.x += n->unk44->act.unk58.x;
-                b->act.unk58.y += n->unk44->act.unk58.y;
-                b->act.unk58.z += n->unk44->act.unk58.z;
-                b->act.unk34.x += n->unk44->act.unk34.x;
-                b->act.unk34.y += n->unk44->act.unk34.y;
-                b->act.unk34.z += n->unk44->act.unk34.z;
+            b = bulletNew(n->bulletKind);
+            if (n->plat != NULL) {
+                vec3RotateQuat(&b->act.vel, &n->dir, &n->plat->act.orient);
+                vec3RotateQuat(&b->act.pos, &n->pos, &n->plat->act.orient);
+                b->act.vel.x += n->plat->act.vel.x;
+                b->act.vel.y += n->plat->act.vel.y;
+                b->act.vel.z += n->plat->act.vel.z;
+                b->act.pos.x += n->plat->act.pos.x;
+                b->act.pos.y += n->plat->act.pos.y;
+                b->act.pos.z += n->plat->act.pos.z;
             } else {
-                b->act.unk34 = n->unk38;
-                b->act.unk58 = n->unk2C;
+                b->act.pos = n->pos;
+                b->act.vel = n->dir;
             }
-            if (n->unk0C != 0x12) {
-                b->act.unk58.x += (randInt(11) - 5) / 20.0f;
-                b->act.unk58.y += (randInt(11) - 5) / 20.0f;
-                b->act.unk58.z += (randInt(11) - 5) / 20.0f;
+            if (n->bulletKind != 0x12) {
+                b->act.vel.x += (randInt(11) - 5) / 20.0f;
+                b->act.vel.y += (randInt(11) - 5) / 20.0f;
+                b->act.vel.z += (randInt(11) - 5) / 20.0f;
             }
-            func_801A96A8(b, 0, 0);
-            if (n->unk0C == 4 && gGameState[0].level == 0xF) {
+            bulletSetup(b, 0, 0);
+            if (n->bulletKind == 4 && gGameState[0].level == 0xF) {
                 for (i = 0; i < 2; i++) {
-                    b->sub[i].unk18 *= 2;
-                    b->sub[i].unk1A *= 2;
-                    b->sub[i].unk24.desc.unk08 *= 2;
-                    b->sub[i].unk24.desc.unk0A *= 2;
+                    b->sub[i].scaleX *= 2;
+                    b->sub[i].scaleY *= 2;
+                    b->sub[i].anim.desc.scaleStart *= 2;
+                    b->sub[i].anim.desc.scaleEnd *= 2;
                 }
-            } else if (n->unk0C == 0x18) {
-                sfxPlayAt(0x1B, &b->act.unk34, 0x64, 0x64);
-                func_801B66D4(0xF, &b->act.unk34, &D_801ED3C4, 0, 0);
+            } else if (n->bulletKind == 0x18) {
+                sfxPlayAt(0x1B, &b->act.pos, 0x64, 0x64);
+                pclSpawn(0xF, &b->act.pos, &D_801ED3C4, 0, 0);
                 for (i = 0; i < 5; i++) {
-                    dir.x = b->act.unk58.x / 2.0f + randInt(7) - 3.0f;
-                    dir.y = b->act.unk58.y / 2.0f + randInt(7) - 3.0f;
-                    dir.z = b->act.unk58.z / 2.0f + randInt(7) - 3.0f;
-                    p = func_801B66D4(0x10, &b->act.unk34, &dir, 0, 0);
+                    dir.x = b->act.vel.x / 2.0f + randInt(7) - 3.0f;
+                    dir.y = b->act.vel.y / 2.0f + randInt(7) - 3.0f;
+                    dir.z = b->act.vel.z / 2.0f + randInt(7) - 3.0f;
+                    p = pclSpawn(0x10, &b->act.pos, &dir, 0, 0);
                     if (p != NULL) {
-                        p->act.unk24 = 5;
-                        p->act.unkD0->unk18 = 0.6f;
-                        p->act.unk70 = 0.6f;
+                        p->act.timer = 5;
+                        p->act.beh->damping = 0.6f;
+                        p->act.damping = 0.6f;
                     }
                 }
             }
-            func_801A8E54(b);
-            n->unk64 = b->act.unk34;
+            bulletLink(b);
+            n->sfxPos = b->act.pos;
             b->unk163 = 0xF;
-            b->unk162 = 0xF;
+            b->effect = 0xF;
         }
     } else if (n->sfx.handle != 0 && gGameState[0].level != 0xF) {
         n->sfx.level -= 5;
@@ -795,13 +795,13 @@ void func_801B922C(NodeN *n) {
 }
 
 /* The three searches below all take an s32 key even though the field is s16,
- * for the reason given on func_801B5458 in src/code_801B4010.c: an s16
+ * for the reason given on waterFind in src/code_801B4010.c: an s16
  * parameter forces a sign-extending sll into the loop-guard branch's delay
  * slot and the beql degrades to beq. */
-NodeN *func_801B97EC(NodeN *n, s32 id) {
-    NodeN *p;
+VentNode *ventFindNext(VentNode *n, s32 id) {
+    VentNode *p;
 
-    for (p = n->prev; p != &D_802AAF60.sentinel; p = p->prev) {
+    for (p = n->prev; p != &gVentList.sentinel; p = p->prev) {
         if (p->id == id) {
             return p;
         }
@@ -809,7 +809,7 @@ NodeN *func_801B97EC(NodeN *n, s32 id) {
     return NULL;
 }
 
-AmbSnd *func_801B9824(AmbSnd *n, s32 id) {
+AmbSnd *ambSndFindNext(AmbSnd *n, s32 id) {
     AmbSnd *p;
 
     for (p = n->prev; p != &gAmbSnds.sentinel; p = p->prev) {
@@ -820,10 +820,10 @@ AmbSnd *func_801B9824(AmbSnd *n, s32 id) {
     return NULL;
 }
 
-NodeO *func_801B985C(NodeO *n, s32 id) {
-    NodeO *p;
+BuzzerNode *buzzerFindNext(BuzzerNode *n, s32 id) {
+    BuzzerNode *p;
 
-    for (p = n->prev; p != &D_802AA7A0.sentinel; p = p->prev) {
+    for (p = n->prev; p != &gBuzzerList.sentinel; p = p->prev) {
         if (p->id == id) {
             return p;
         }
@@ -836,22 +836,22 @@ NodeO *func_801B985C(NodeO *n, s32 id) {
  * a start time back-dated so the phase begins at 3*pi/2. Does nothing while
  * gDemoMode is set.
  *
- * __inline and not static, as func_801BA5BC: it is open-coded at the end of
- * func_801B9974. The three doubles are its own pool, at 4 mod 8, and are
+ * __inline and not static, as blurClear: it is open-coded at the end of
+ * quakeStartAt. The three doubles are its own pool, at 4 mod 8, and are
  * written as the decimal literals they round from (2*pi and 3*pi to ten
  * figures); 2.0 really is pooled and divided by. */
-__inline void func_801B9894(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s32 flags) {
+__inline void quakeStart(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s32 flags) {
     if (gDemoMode == 0) {
         if (flags & 4) {
-            D_802AA708.unk00 = arg0 / 2 + 1;
+            gQuake.timer = arg0 / 2 + 1;
         } else {
-            D_802AA708.unk00 = arg0;
+            gQuake.timer = arg0;
         }
-        D_802AA708.unk0C = D_802AA708.unk00 / (f32)(arg3 * 6.283185308);
-        D_802AA708.unk08 = D_802AA708.unk0C * 9.424777962 / 2.0 - D_802004E0;
-        D_802AA708.unk06 = arg2;
-        D_802AA708.unk04 = arg1;
-        D_802AA708.unk10 = flags;
+        gQuake.rate = gQuake.timer / (f32)(arg3 * 6.283185308);
+        gQuake.phase = gQuake.rate * 9.424777962 / 2.0 - gModeFrames;
+        gQuake.unk06 = arg2;
+        gQuake.unk04 = arg1;
+        gQuake.flags = flags;
     }
 }
 
@@ -869,12 +869,12 @@ __inline void func_801B9894(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s32 flags) {
  *  - the clamps are MIN(MAX(x, lo), hi), both macros on `<`. fold distributes
  *    the outer comparison over the inner ?:, which is the ROM's second test
  *    of `x < lo` after `x < hi` has passed (0x801B9AA8, 0x801B9AEC);
- *  - the tail is func_801B9894 open-coded.
+ *  - the tail is quakeStart open-coded.
  *
  * This was one word short until tools/fixup_asm.py's pass 0a: `hi *= 5.0f`
  * lands in the delay slot of the first clamp's bc1t, the assembler hoists it,
  * and the ROM has the compare's nop ahead of it (0x801B9A80). */
-void func_801B9974(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags) {
+void quakeStartAt(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags) {
     f32 d;
     f32 lo;
     f32 hi;
@@ -882,7 +882,7 @@ void func_801B9974(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags)
     if (gDemoMode == 2) {
         return;
     }
-    d = vec3Dist(D_8028F9C8.unk100, pos);
+    d = vec3Dist(gCamera.follow, pos);
     if (!(d < near) && gGameState[0].level != 0x26) {
         return;
     }
@@ -898,10 +898,10 @@ void func_801B9974(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags)
         lo = MIN(MAX(lo, 50.0f), 800.0f);
         hi = MIN(MAX(hi, 25.0f), 400.0f);
     }
-    if (D_802AA708.unk00 != 0 && !(D_802AA708.unk04 < d)) {
+    if (gQuake.timer != 0 && !(gQuake.unk04 < d)) {
         return;
     }
-    func_801B9894(arg1, lo, hi, arg4, flags);
+    quakeStart(arg1, lo, hi, arg4, flags);
 }
 
 /* Runs the shake: a countdown whose strength eases from unk06 to unk04 along
@@ -919,36 +919,36 @@ void func_801B9974(Vec3f *pos, s16 arg1, f32 near, f32 far, s16 arg4, s32 flags)
  *  - a vector is indexed by a random axis through the address of its first
  *    member, the struct form being what every other file matches these same
  *    objects with. */
-void func_801B9C44(void) {
+void quakeUpdate(void) {
     Vec3f v;
     f32 amp;
     f32 t;
     s32 axis;
 
-    if (D_802AA708.unk00 > 0) {
-        D_802AA708.unk00--;
-        t = (sineWave(D_802AA708.unk0C, D_802AA708.unk08, D_802004E0) + 1.0) / 2.0;
-        amp = t * D_802AA708.unk04 + (1.0f - t) * D_802AA708.unk06;
-        if (D_802AA708.unk10 & 2) {
-            vec3RotateAxis(&gViewUp, &gViewUpRest, sineWave(D_801F2118, D_802004E0, 0) * (D_801F211C * MIN(amp, 500.0f)) / 200.0f, 2);
-            if (D_802AA708.unk10 & 8) {
-                if (D_802AA708.unk00 & 1) {
-                    D_8028F8E0.unk34.y += amp / (D_801F2110 * 2.0f);
-                    D_8028F9C8.unk004.unk34.y += amp / (D_801F2110 * 2.0f);
+    if (gQuake.timer > 0) {
+        gQuake.timer--;
+        t = (sineWave(gQuake.rate, gQuake.phase, gModeFrames) + 1.0) / 2.0;
+        amp = t * gQuake.unk04 + (1.0f - t) * gQuake.unk06;
+        if (gQuake.flags & 2) {
+            vec3RotateAxis(&gViewUp, &gViewUpRest, sineWave(D_801F2118, gModeFrames, 0) * (D_801F211C * MIN(amp, 500.0f)) / 200.0f, 2);
+            if (gQuake.flags & 8) {
+                if (gQuake.timer & 1) {
+                    gCamEye.pos.y += amp / (D_801F2110 * 2.0f);
+                    gCamera.lookAt.pos.y += amp / (D_801F2110 * 2.0f);
                 } else {
-                    D_8028F8E0.unk34.y -= amp / (D_801F2110 * 2.0f);
-                    D_8028F9C8.unk004.unk34.y -= amp / (D_801F2110 * 2.0f);
+                    gCamEye.pos.y -= amp / (D_801F2110 * 2.0f);
+                    gCamera.lookAt.pos.y -= amp / (D_801F2110 * 2.0f);
                 }
             } else {
                 if (randInt(10) < 5) {
-                    (&D_8028F8E0.unk58.x)[randInt(3)] += amp / (D_801F2110 * 2.0f);
+                    (&gCamEye.vel.x)[randInt(3)] += amp / (D_801F2110 * 2.0f);
                 } else {
-                    (&D_8028F8E0.unk58.x)[randInt(3)] -= amp / (D_801F2110 * 2.0f);
+                    (&gCamEye.vel.x)[randInt(3)] -= amp / (D_801F2110 * 2.0f);
                 }
                 if (randInt(10) < 5) {
-                    (&D_8028F9C8.unk004.unk34.x)[randInt(3)] += amp / (D_801F2110 * 4.0f);
+                    (&gCamera.lookAt.pos.x)[randInt(3)] += amp / (D_801F2110 * 4.0f);
                 } else {
-                    (&D_8028F9C8.unk004.unk34.x)[randInt(3)] -= amp / (D_801F2110 * 4.0f);
+                    (&gCamera.lookAt.pos.x)[randInt(3)] -= amp / (D_801F2110 * 4.0f);
                 }
             }
         }
@@ -957,12 +957,12 @@ void func_801B9C44(void) {
         if (axis == 1) {
             axis = 2;
         }
-        if (D_802AA708.unk10 & 1) {
-            if (D_802902D8.unkD8->unk188 != 0) {
-                (&D_802902D8.unk58.x)[axis] += amp * 10.0f / D_802902D8.unkD0->unk00;
+        if (gQuake.flags & 1) {
+            if (gPlayerActor.col->unk188 != 0) {
+                (&gPlayerActor.vel.x)[axis] += amp * 10.0f / gPlayerActor.beh->mass;
             }
-            if (D_8029F978.unkD8->unk188 != 0) {
-                (&D_8029F978.unk58.x)[axis] += amp * 10.0f / D_8029F978.unkD0->unk00;
+            if (gBall.col->unk188 != 0) {
+                (&gBall.vel.x)[axis] += amp * 10.0f / gBall.beh->mass;
             }
         }
     }
@@ -970,16 +970,16 @@ void func_801B9C44(void) {
 
 /* Offset and distance from `pos` to the actor; true when within `range`.
  *
- * __inline and not static: func_801BA0E0 has it open-coded three times. Those
+ * __inline and not static: blastAt has it open-coded three times. Those
  * copies are also what decide how the result is spelled. `return *dist <=
  * range;` matches here just as well (44/44 either way), but inlined it builds
  * the flag in a scratch register and copies it, `bc1t` over a `li 1`/`li 0`
  * pair, where the ROM sets the caller's variable directly, `bc1f` over
  * `li 0`/`li 1`. */
-__inline s32 func_801BA030(Actor *a, Vec3f *pos, f32 range, Vec3f *d, f32 *dist) {
-    d->x = a->unk34.x - pos->x;
-    d->y = a->unk34.y - pos->y;
-    d->z = a->unk34.z - pos->z;
+__inline s32 actorWithin(Actor *a, Vec3f *pos, f32 range, Vec3f *d, f32 *dist) {
+    d->x = a->pos.x - pos->x;
+    d->y = a->pos.y - pos->y;
+    d->z = a->pos.z - pos->z;
     *dist = sqrtf(d->x * d->x + d->y * d->y + d->z * d->z);
     if (*dist <= range) {
         return 1;
@@ -988,86 +988,86 @@ __inline s32 func_801BA030(Actor *a, Vec3f *pos, f32 range, Vec3f *d, f32 *dist)
 }
 
 /* A blast at `pos`. Every live enemy within pushRange except `skip` is told
- * (func_80195D50); each of the two actors within pushRange is thrown away from
+ * (nmeKill); each of the two actors within pushRange is thrown away from
  * the centre in proportion to how far inside it is, with at least 8 of lift
  * up to 12, and each within hitRange takes the hit.
  *
  * What the ROM decided:
- *  - the three distance tests are func_801BA030 open-coded, so that function
+ *  - the three distance tests are actorWithin open-coded, so that function
  *    is __inline, and its result is `if (...) return 1; return 0;` -- see
  *    there;
  *  - the first actor's velocity is cleared through a pointer. Cleared as three
- *    members of D_802902D8, the y store comes out as 4($s0) off the register
+ *    members of gPlayerActor, the y store comes out as 4($s0) off the register
  *    the x store uses; the ROM has y and z absolute and only x through the
  *    register, which is what cse leaves of `v->y` when it knows what `v` is;
  *  - "in neither mode 8 nor 0x15" is `(a == 8 || a == 0x15) == 0`. Spelled `!(...)`, fold
  *    turns it into `a != 8 && a != 0x15` and the two sltiu/or/bnez become
  *    sltu/and/beqz. An inline predicate would do as well; the ROM does not
  *    say which. */
-void func_801BA0E0(Vec3f *pos, f32 hitRange, f32 pushRange, Unk300 *skip, f32 arg4, f32 force) {
+void blastAt(Vec3f *pos, f32 hitRange, f32 pushRange, Nme *skip, f32 arg4, f32 force) {
     Vec3f d;
     f32 dist;
     s32 i;
     s32 hit;
     Vec3f *v;
 
-    for (i = 0; i < D_801F0198; i++) {
-        if (D_802996E8[i].actor.unk22 != 0 && &D_802996E8[i] != skip) {
-            if (func_801BA030(&D_802996E8[i].actor, pos, pushRange, &d, &dist)) {
-                func_80195D50(&D_802996E8[i]);
+    for (i = 0; i < gNmeCount; i++) {
+        if (gNmes[i].actor.unk22 != 0 && &gNmes[i] != skip) {
+            if (actorWithin(&gNmes[i].actor, pos, pushRange, &d, &dist)) {
+                nmeKill(&gNmes[i]);
             }
         }
     }
-    hit = func_801BA030(&D_802902D8, pos, hitRange, &d, &dist);
+    hit = actorWithin(&gPlayerActor, pos, hitRange, &d, &dist);
     if (dist < pushRange) {
-        if ((D_802902D8.unkD4->unk04 == 8 || D_802902D8.unkD4->unk04 == 0x15) == 0 && D_8028FBD8.unk1E == 0) {
-            func_80167604(2);
+        if ((gPlayerActor.stats->state == 8 || gPlayerActor.stats->state == 0x15) == 0 && gPlayer.deathTimer == 0) {
+            playerSetState(2);
         }
-        v = &D_802902D8.unk58;
+        v = &gPlayerActor.vel;
         v->x = v->y = v->z = 0.0f;
         vec3AccScaled(v, &d, (pushRange - dist) * force);
-        func_80160728(&D_802902D8, arg4);
-        if (D_802902D8.unk58.y < 12.0f) {
-            D_802902D8.unk58.y = MIN(D_802902D8.unk58.y + 8.0f, 12.0f);
-            func_80160728(&D_802902D8, arg4);
+        actorCapSpeed(&gPlayerActor, arg4);
+        if (gPlayerActor.vel.y < 12.0f) {
+            gPlayerActor.vel.y = MIN(gPlayerActor.vel.y + 8.0f, 12.0f);
+            actorCapSpeed(&gPlayerActor, arg4);
         }
-        if (D_8029F978.unk2C == &D_802902D8) {
+        if (gBall.owner == &gPlayerActor) {
             func_801B13CC();
         }
-        if ((D_802902D8.unkD4->unk04 == 8 || D_802902D8.unkD4->unk04 == 0x15) == 0) {
-            D_802902D8.unk28 |= 0x1002000;
-            D_802902D8.unk84.x = 1.5707964f;
-            D_802902D8.unk84.y = angleWrap(atan2Table(D_802902D8.unk58.x, D_802902D8.unk58.z));
-            D_802902D8.unkD8->unk188 = 0;
+        if ((gPlayerActor.stats->state == 8 || gPlayerActor.stats->state == 0x15) == 0) {
+            gPlayerActor.flags |= 0x1002000;
+            gPlayerActor.targetRot.x = 1.5707964f;
+            gPlayerActor.targetRot.y = angleWrap(atan2Table(gPlayerActor.vel.x, gPlayerActor.vel.z));
+            gPlayerActor.col->unk188 = 0;
         }
     }
     if (hit) {
-        if (D_802902D8.unkD4->unk04 == 8 || D_802902D8.unkD4->unk04 == 0x15) {
-            func_801743A8(0, 1);
+        if (gPlayerActor.stats->state == 8 || gPlayerActor.stats->state == 0x15) {
+            playerDamage(0, 1);
         } else {
-            func_80174058(0);
+            playerDie(0);
         }
     }
-    hit = func_801BA030(&D_8029F978, pos, hitRange, &d, &dist);
+    hit = actorWithin(&gBall, pos, hitRange, &d, &dist);
     if (dist < pushRange) {
-        vec3AccScaled(&D_8029F978.unk58, &d, (pushRange - dist) * force);
-        func_80160728(&D_8029F978, arg4);
-        if (D_8029F978.unk58.y < 12.0f) {
-            D_8029F978.unk58.y = MIN(D_8029F978.unk58.y + 8.0f, 12.0f);
-            func_80160728(&D_8029F978, arg4);
+        vec3AccScaled(&gBall.vel, &d, (pushRange - dist) * force);
+        actorCapSpeed(&gBall, arg4);
+        if (gBall.vel.y < 12.0f) {
+            gBall.vel.y = MIN(gBall.vel.y + 8.0f, 12.0f);
+            actorCapSpeed(&gBall, arg4);
         }
-        D_8029F978.unkD8->unk188 = 0;
+        gBall.col->unk188 = 0;
     }
     if (hit) {
-        func_801B0DDC();
+        ballDestroy();
     }
 }
 
 /* Clears a trail: no segment visible, every vertex the template. __inline
  * and not static: it exists at its own address and is also open-coded in
- * func_801BAF8C, where the template is read through four absolute loads
+ * blurAdd, where the template is read through four absolute loads
  * instead of the hoisted register it gets here. */
-__inline void func_801BA5BC(NodeQ *n) {
+__inline void blurClear(BlurTrail *n) {
     s32 i;
 
     for (i = 0; i < 15; i++) {
@@ -1075,13 +1075,13 @@ __inline void func_801BA5BC(NodeQ *n) {
         n->unk008[i].unk19 = 0;
     }
     for (i = 0; i < 30; i++) {
-        n->unk1B0[0][i] = D_801F2120;
-        n->unk1B0[1][i] = D_801F2120;
+        n->unk1B0[0][i] = gBlurVtxTemplate;
+        n->unk1B0[1][i] = gBlurVtxTemplate;
     }
 }
 
 /* Starts a trail at its first cross-section. */
-void func_801BA644(NodeQ *n, Vec3f *a, Vec3f *b, u8 arg3, u8 arg4, u8 arg5, u8 arg6) {
+void blurStart(BlurTrail *n, Vec3f *a, Vec3f *b, u8 arg3, u8 arg4, u8 arg5, u8 arg6) {
     n->unk575 = 0;
     n->unk576 = 0;
     n->unk571 = arg3;
@@ -1096,7 +1096,7 @@ void func_801BA644(NodeQ *n, Vec3f *a, Vec3f *b, u8 arg3, u8 arg4, u8 arg5, u8 a
 }
 
 /* Appends a cross-section at the ring's write index. */
-void func_801BA700(NodeQ *n, Vec3f *a, Vec3f *b) {
+void blurAddSeg(BlurTrail *n, Vec3f *a, Vec3f *b) {
     n->unk008[n->unk575].unk00 = *a;
     n->unk008[n->unk575].unk0C = *b;
     n->unk008[n->unk575].unk18 = n->unk571;
@@ -1109,7 +1109,7 @@ void func_801BA700(NodeQ *n, Vec3f *a, Vec3f *b) {
 
 /* Fades every cross-section by the trail's two rates. An alpha of 1 is the
  * floor for a live segment; from there the next step takes it to 0. */
-void func_801BA7B8(NodeQ *n) {
+void blurFade(BlurTrail *n) {
     s32 i;
 
     for (i = 0; i < 15; i++) {
@@ -1130,7 +1130,7 @@ void func_801BA7B8(NodeQ *n) {
     }
 }
 
-/* The display-list macros func_801BA84C is written with. gSPVertex is the
+/* The display-list macros blurDraw is written with. gSPVertex is the
  * F3DEX one, through gDma1p: the ROM builds `(n << 10) | (16n - 1)` and masks
  * it ONCE to 16 bits (`andi 0xFFFF`). The later form masks the count to 6
  * bits and the size to 10 separately, which is not what the ROM has. */
@@ -1206,11 +1206,11 @@ void func_801BA7B8(NodeQ *n) {
  * scored in notes/code_801B7B40_NOTES.md.
  *
  * The first arm looks unreachable: this object keeps both ring indices below
- * 15 (func_801BA644, func_801BA700 and SEG wrap them), so at most fourteen
+ * 15 (blurStart, blurAddSeg and SEG wrap them), so at most fourteen
  * cross-sections and twenty-eight vertices are collected and `nv > 30` is
  * never true. It is in the ROM all the same (its 27-step loop tests at
  * 0x801BAE4C, `slti $v0,$a3,0x1B`). */
-void func_801BA84C(NodeQ *n) {
+void blurDraw(BlurTrail *n) {
     s32 i;
     s32 nv = 0;
     s32 k;
@@ -1258,65 +1258,65 @@ void func_801BA84C(NodeQ *n) {
     n->unk570 = 1 - n->unk570;
 }
 
-void func_801BAF6C(void) {
-    D_802AA9E0.count = 0;
-    D_802AA9E0.sentinel.next = &D_802AA9E0.sentinel;
-    D_802AA9E0.sentinel.prev = &D_802AA9E0.sentinel;
+void blurListInit(void) {
+    gBlurList.count = 0;
+    gBlurList.sentinel.next = &gBlurList.sentinel;
+    gBlurList.sentinel.prev = &gBlurList.sentinel;
 }
 
 /* Clears a trail and links it in. The head is read at the declaration: the
- * ROM loads it ahead of the open-coded func_801BA5BC. */
-void func_801BAF8C(NodeQ *n) {
-    NodeQ *h = D_802AA9E0.sentinel.prev;
+ * ROM loads it ahead of the open-coded blurClear. */
+void blurAdd(BlurTrail *n) {
+    BlurTrail *h = gBlurList.sentinel.prev;
 
-    func_801BA5BC(n);
+    blurClear(n);
     n->unk577 = 0;
     n->next = h;
     n->prev = h->prev;
     h->prev->next = n;
     h->prev = n;
-    D_802AA9E0.count++;
+    gBlurList.count++;
 }
 
-/* __inline for the same reason as func_801BA5BC: func_801BB128 has it
+/* __inline for the same reason as blurClear: blursUpdate has it
  * open-coded. */
-__inline void func_801BB064(NodeQ *n) {
+__inline void blurRemove(BlurTrail *n) {
     if (n->prev != NULL) {
         n->next->prev = n->prev;
         n->prev->next = n->next;
         n->prev = NULL;
-        D_802AA9E0.count--;
+        gBlurList.count--;
     }
 }
 
 /* Draws every trail, behind one G_DL to the shared render state. */
-void func_801BB0A4(void) {
-    NodeQ *p;
+void blursDraw(void) {
+    BlurTrail *p;
 
-    if (D_802AA9E0.count != 0) {
+    if (gBlurList.count != 0) {
         Gfx *g = gDisplayListHead++;
 
         g->w0 = 0x06000000;
-        g->w1 = (u32)D_801F2130;
-        for (p = D_802AA9E0.sentinel.prev; p != &D_802AA9E0.sentinel; p = p->prev) {
-            func_801BA84C(p);
+        g->w1 = (u32)gBlurRenderDl;
+        for (p = gBlurList.sentinel.prev; p != &gBlurList.sentinel; p = p->prev) {
+            blurDraw(p);
         }
     }
 }
 
 /* Fades every trail, and unlinks one whose unk577 has run past 10 (0xFF marks
- * one that is still being fed). The unlink is func_801BB064 open-coded: written
+ * one that is still being fed). The unlink is blurRemove open-coded: written
  * out here instead, loop.c hoists the count's address into a fourth
  * callee-saved register and the function comes out a word long. */
-void func_801BB128(void) {
-    NodeQ *p;
-    NodeQ *next;
+void blursUpdate(void) {
+    BlurTrail *p;
+    BlurTrail *next;
 
-    for (p = D_802AA9E0.sentinel.prev; p != &D_802AA9E0.sentinel; p = next) {
+    for (p = gBlurList.sentinel.prev; p != &gBlurList.sentinel; p = next) {
         next = p->prev;
-        func_801BA7B8(p);
+        blurFade(p);
         if (p->unk577 != 0xFF && p->unk577 > 10) {
-            func_801BB064(p);
+            blurRemove(p);
         }
     }
 }
@@ -1324,7 +1324,7 @@ void func_801BB128(void) {
 /* The emitter's frame: flash the screen while a lightning strike is still
  * counting down, then (while the emitter is on) roll for a new strike if it
  * is the stormy kind, and turn the accumulated rate into drops, unk02 of them
- * per 0x40 of unk08. Drops cycle through three sizes, D_801F2180 keeping the
+ * per 0x40 of unk08. Drops cycle through three sizes, gWeatherDropSize keeping the
  * place.
  *
  * What the ROM decided:
@@ -1334,94 +1334,94 @@ void func_801BB128(void) {
  *    alone of the three sizes, hoisted into $s3;
  *  - in the two smaller sizes the scale follows the stores. Scale first, and
  *    sched1 interleaves the second multiply ahead of the first store. */
-void func_801BB1DC(void) {
-    SprSlot *s;
+void weatherUpdate(void) {
+    ScreenDebris *s;
     s16 i;
 
-    if ((D_802004E0 & 1) && D_802AAFD8.unk0F != 0) {
-        D_802AAFD8.unk0F--;
+    if ((gModeFrames & 1) && gWeather.unk0F != 0) {
+        gWeather.unk0F--;
         if (randInt(10) & 1) {
-            func_8014D61C(0xDC, 0xDC, 0xFF, 0xE6, -0x1E);
+            screenFadeSet(0xDC, 0xDC, 0xFF, 0xE6, -0x1E);
         } else {
-            func_8014D61C(0, 0, 0, 0xE6, -0x1E);
+            screenFadeSet(0, 0, 0, 0xE6, -0x1E);
         }
     }
-    if (D_802AAFD8.unk04 == 0) {
+    if (gWeather.unk04 == 0) {
         return;
     }
-    if (D_802AAFD8.unk04 > 0) {
-        D_802AAFD8.unk04--;
+    if (gWeather.unk04 > 0) {
+        gWeather.unk04--;
     }
-    if (D_802AAFD8.unk06 == 2 && D_802AAFD8.unk0F == 0) {
+    if (gWeather.unk06 == 2 && gWeather.unk0F == 0) {
         if (randInt(2000) < 5) {
-            D_802AAFD8.unk0F = randInt(5) + 5;
+            gWeather.unk0F = randInt(5) + 5;
             sfxPlay(0xF8, randInt(0x28) + 0x50, 0x80, randInt(0x38) + 0x64);
         }
     }
-    D_802AAFD8.unk08 += D_802AAFD8.unk00;
-    while (D_802AAFD8.unk08 > 0x40) {
-        for (i = 0; i < D_802AAFD8.unk02; i++) {
-            s = func_8014E9F4(randInt(0x15E), 0, D_802AAFD8.unk10, D_802AAFD8.unk11, D_802AAFD8.unk06, 0);
+    gWeather.unk08 += gWeather.unk00;
+    while (gWeather.unk08 > 0x40) {
+        for (i = 0; i < gWeather.unk02; i++) {
+            s = debrisSpawn(randInt(0x15E), 0, gWeather.unk10, gWeather.unk11, gWeather.unk06, 0);
             if (s == NULL) {
-                D_802AAFD8.unk08 %= 0x40;
+                gWeather.unk08 %= 0x40;
                 return;
             }
-            if (D_801F2180 == 0) {
-                s->unk84 = s->unk86 = 0x400;
-                s->unk80 = s->unk82 = D_802AAFD8.unk0C;
+            if (gWeatherDropSize == 0) {
+                s->scale = s->scaleTarget = 0x400;
+                s->alpha = s->alphaTarget = gWeather.unk0C;
             }
-            if (D_801F2180 == 1) {
-                s->unk84 = s->unk86 = 0x300;
-                s->unk80 = s->unk82 = D_802AAFD8.unk0D;
-                s->unk74 *= 0.75;
-                s->unk78 *= 0.75;
+            if (gWeatherDropSize == 1) {
+                s->scale = s->scaleTarget = 0x300;
+                s->alpha = s->alphaTarget = gWeather.unk0D;
+                s->velX *= 0.75;
+                s->velY *= 0.75;
             }
-            if (D_801F2180 == 2) {
-                s->unk84 = s->unk86 = 0x200;
-                s->unk80 = s->unk82 = D_802AAFD8.unk0E;
-                s->unk74 *= 0.5;
-                s->unk78 *= 0.5;
+            if (gWeatherDropSize == 2) {
+                s->scale = s->scaleTarget = 0x200;
+                s->alpha = s->alphaTarget = gWeather.unk0E;
+                s->velX *= 0.5;
+                s->velY *= 0.5;
             }
-            s->unk8A = (s8)D_802AAFD8.unk12 + randInt(2);
-            D_801F2180++;
-            if (D_801F2180 == 3) {
-                D_801F2180 = 0;
+            s->life = (s8)gWeather.unk12 + randInt(2);
+            gWeatherDropSize++;
+            if (gWeatherDropSize == 3) {
+                gWeatherDropSize = 0;
             }
         }
-        D_802AAFD8.unk08 -= 0x40;
+        gWeather.unk08 -= 0x40;
     }
 }
 
 /* Configures the emitter. The members are written in parameter order, which is
  * not address order. */
-void func_801BB554(s16 arg0, s16 arg1, s16 arg2, u8 arg3, u8 arg4, u8 arg5, s8 arg6, s8 arg7, u8 arg8, s16 arg9) {
-    D_802AAFD8.unk06 = arg0;
-    D_802AAFD8.unk00 = arg1;
-    D_802AAFD8.unk02 = arg2;
-    D_802AAFD8.unk0C = arg3;
-    D_802AAFD8.unk0D = arg4;
-    D_802AAFD8.unk0E = arg5;
-    D_802AAFD8.unk10 = arg6;
-    D_802AAFD8.unk11 = arg7;
-    D_802AAFD8.unk12 = arg8;
-    D_802AAFD8.unk04 = arg9;
+void weatherSet(s16 arg0, s16 arg1, s16 arg2, u8 arg3, u8 arg4, u8 arg5, s8 arg6, s8 arg7, u8 arg8, s16 arg9) {
+    gWeather.unk06 = arg0;
+    gWeather.unk00 = arg1;
+    gWeather.unk02 = arg2;
+    gWeather.unk0C = arg3;
+    gWeather.unk0D = arg4;
+    gWeather.unk0E = arg5;
+    gWeather.unk10 = arg6;
+    gWeather.unk11 = arg7;
+    gWeather.unk12 = arg8;
+    gWeather.unk04 = arg9;
 }
 
 /* Spawns a type-0x15 particle in one of five colours and scales its two
  * sizes. The pair of 2147483648.0f the pool ends on are cc1's own, one per
  * float-to-u16 conversion. */
-void func_801BB5C4(Vec3f *pos, Vec3f *vel, f32 scale) {
-    Pcl *p = func_801B66D4(0x15, pos, vel, 0, 0);
+void colourPuffSpawn(Vec3f *pos, Vec3f *vel, f32 scale) {
+    Pcl *p = pclSpawn(0x15, pos, vel, 0, 0);
 
     if (p != NULL) {
         u8 i = randInt(5);
 
-        p->unkE8.unk1D = D_801F20F4[i][0];
-        p->unkE8.unk1E = D_801F20F4[i][1];
-        p->unkE8.unk1F = D_801F20F4[i][2];
-        p->unkE8.unk1A = 0;
-        p->unkE8.unk18 = 0;
-        p->unkE8.unk24.desc.unk08 = p->unkE8.unk24.desc.unk08 * scale;
-        p->unkE8.unk24.desc.unk0A = p->unkE8.unk24.desc.unk0A * scale;
+        p->spr.r = gPuffColours[i][0];
+        p->spr.g = gPuffColours[i][1];
+        p->spr.b = gPuffColours[i][2];
+        p->spr.scaleY = 0;
+        p->spr.scaleX = 0;
+        p->spr.anim.desc.scaleStart = p->spr.anim.desc.scaleStart * scale;
+        p->spr.anim.desc.scaleEnd = p->spr.anim.desc.scaleEnd * scale;
     }
 }
