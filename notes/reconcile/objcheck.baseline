@@ -1523,7 +1523,7 @@
 ".rodata": "1 2 1fc 16 cd603b11c5dde4ca",
 ".text": "1 6 2354 16 d3bf51cf73c2adb1"
 },
-"symbols": "19 1c43494882db265c"
+"symbols": "10 f3070ccd05090a26"
 },
 "build/src/game/wind.c.o": {
 "functions": {

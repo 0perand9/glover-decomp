@@ -326,3 +326,5 @@ type	Obj_8014FE88	TexPalAnim	-	texAnimatePalettes' view of a Texture: the palett
 type	Node_8014F510	TexRecord	-	texBankLoad's local view of a Texture record: it points pixels at the record's end (+0x24) and relocates palette
 func	func_801B760C	colourPuffRing	-	six colourPuffSpawn calls, velocity (6, 3, 0) rotated by i = 0..5 radians, all from the point 5 units from pos towards gCamEye (vec3Normalize of the difference, times 5, plus pos); ball.c calls it at the ball's position
 member	unk0C	damping	PclKind	pclSpawn stores it to both act.damping and act.beh->damping
+static	D_801F1B04	sPlaneDripKind	src/game/water.c	waterUpdate: the kind of the particle it throws off a random corner of a random plane of every actor with planes and a period (unk23); 10
+static	D_801F1B08	sPlaneDripPush	src/game/water.c	waterUpdate: that particle's start is pushed along the direction from the camera by this much (vec3AccScaled; -6.0, i.e. toward the camera)
