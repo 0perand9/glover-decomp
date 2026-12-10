@@ -245,27 +245,27 @@ extern Rank gActBehRadius[];
  * The ball's squash and the value it moves a quarter of the way to
  * (ballUpdate); src/game/input.c sets the second for the look-around
  * view. include/ball.h declares D_801F1A94 and D_801F1A98. */
-f32 D_801F1A90 = 0.003f;
+static f32 D_801F1A90 = 0.003f;
 f32 D_801F1A94 = 0.003f;
 /* Per ball kind (gBallState.kind); src/game/player.c copies an element
  * into two power-up timers. Six: the next symbol is twelve bytes on. */
 s16 D_801F1A98[6] = { 7, 9, -1, 12, -1, -1 };
 /* ballUpdate sets it to 8 or -1. */
-s16 D_801F1AA4 = -1;
+static s16 D_801F1AA4 = -1;
 /* Two more per-kind tables, read by ballUpdate (added into the rolling
  * sound's unk10 from the first, a volume factor out of 256 from the second). Eight
  * each by their extent; the last element of each is zero and whether it is
  * an element or the two bytes of alignment ahead of the next array the ROM
  * cannot say. */
-s16 D_801F1AA8[8] = { 60, -30, 70, 90, 28, 30, 28, 0 };
-s16 D_801F1AB8[8] = { 0x14C, 0x1400, 0x14C, 0x100, 0, 0x100, 0, 0 };
+static s16 D_801F1AA8[8] = { 60, -30, 70, 90, 28, 30, 28, 0 };
+static s16 D_801F1AB8[8] = { 0x14C, 0x1400, 0x14C, 0x100, 0, 0x100, 0, 0 };
 /* The ball's tuning, all read by ballUpdate: the growth per frame (0.05,
  * or 0.2 when ballUpdate sets it), the shrink divisor, the frames a
  * change of look runs, the period of the circling particle's spin. */
-f32 D_801F1AC8 = 0.05f;
-f32 D_801F1ACC = 1.0f;
-f32 D_801F1AD0 = 20.0f;
-f32 D_801F1AD4 = 2.0f;
+static f32 D_801F1AC8 = 0.05f;
+static f32 D_801F1ACC = 1.0f;
+static f32 D_801F1AD0 = 20.0f;
+static f32 D_801F1AD4 = 2.0f;
 /* The periods of the three colour channels of the circling particle. An
  * array of three and not three scalars: with three scalars the loads for
  * the first sineWave are scheduled above the four `sh` stores through
@@ -287,18 +287,18 @@ f32 D_801F1AD4 = 2.0f;
  * whole run; the data shows no record (the run is scalars and the two s16
  * tables D_801F1AA8/D_801F1AB8, each with its own symbol in every
  * reference), and the values (2.1, 4.1, 6.1) are one set, used by index. */
-f32 D_801F1AD8[3] = { 2.1f, 4.1f, 6.1f };
-s32 D_801F1AE4 = 3;
+static f32 D_801F1AD8[3] = { 2.1f, 4.1f, 6.1f };
+static s32 D_801F1AE4 = 3;
 /* The factor func_801B182C eases (the first) toward the second. */
-f32 D_801F1AE8 = 0.3f;
-f32 D_801F1AEC = 0.3f;
+static f32 D_801F1AE8 = 0.3f;
+static f32 D_801F1AEC = 0.3f;
 /* How far the ball is held above (or sunk below) the hand: gBallHoldHeight is
  * the full hold height, lower with the power-up gPlayerStats[9]; each frame
  * the hold moves at most gBallHoldStep either way. */
-f32 gBallHoldHeight = 16.5f;
-f32 gBallHoldStep = 6.0f;
+static f32 gBallHoldHeight = 16.5f;
+static f32 gBallHoldStep = 6.0f;
 
-s32 func_801B1B4C(Vec3f *arg0, Vec3f *arg1);
+static s32 func_801B1B4C(Vec3f *arg0, Vec3f *arg1);
 f32 sinf(f32 x);
 f32 cosf(f32 x);
 void powerUpStart(s16 arg0, s32 arg1);
@@ -307,7 +307,7 @@ void powerUpEnd(s32 arg0);
 void actorRoll(Actor *a, f32 b, f32 c);
 void ballShatter(void);
 void ballDestroy(void);
-void ballShrink(f32 arg0, f32 arg1, f32 arg2);
+static void ballShrink(f32 arg0, f32 arg1, f32 arg2);
 int sprintf(char *dst, const char *fmt, ...);
 s32 crcString(char *name);
 void quatToAxisAngle(Quat *dst, Quat *src);
@@ -1245,7 +1245,7 @@ void func_801B182C(void) {
  * the multiply in both arms". */
 f32 atan2Table(f32 x, f32 z);
 
-s32 func_801B1B4C(Vec3f *arg0, Vec3f *arg1) {
+static s32 func_801B1B4C(Vec3f *arg0, Vec3f *arg1) {
     Vec3f v;
     Vec3f w;
     f32 dx;
@@ -1760,7 +1760,7 @@ void powerUpEnd(s32 arg0);
 void actorRoll(Actor *a, f32 b, f32 c);
 void ballShatter(void);
 void ballDestroy(void);
-void ballShrink(f32 arg0, f32 arg1, f32 arg2);
+static void ballShrink(f32 arg0, f32 arg1, f32 arg2);
 int sprintf(char *dst, const char *fmt, ...);
 s32 crcString(char *name);
 void quatToAxisAngle(Quat *dst, Quat *src);
@@ -1966,7 +1966,7 @@ void ballPlaceHitMarks(void) {
  *
  * The second comparison is single precision (c.le.s): the per-mode threshold is
  * compared against the cursor's own unk058[0].unk1C with no conversion. */
-void ballShrink(f32 arg0, f32 arg1, f32 arg2) {
+static void ballShrink(f32 arg0, f32 arg1, f32 arg2) {
     if ((f64) gBall.col->spheres[0].unk18 > (f64) gActBehRadius[gBallState.kind].sphereRadius + 0.7) {
         actorThrowPieces(&gBall, D_8029F460, 8, arg0);
     }
