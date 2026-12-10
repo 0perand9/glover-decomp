@@ -1,0 +1,24 @@
+1. SYMBOLS
+   2070 symbols defined by an object in the shifted region; 2070 moved as expected
+   57 symbols in the shifted region are given their value by a linker script, not by an object:
+     44 as an offset from a defined symbol; they moved as expected
+       of this object: none
+     13 as a NUMBER; they did not move
+       of this object: none
+       of the rest of .data/.bss: 13
+   this object's own, defined by the object:
+     D_801ED3C0   801ED3C0 -> 801ED3D0  +16
+     D_801ED3C4   801ED3C4 -> 801ED3D4  +16
+     D_801ED3D0   801ED3D0 -> 801ED3E0  +16
+     D_801ED3E0   801ED3E0 -> 801ED3F0  +16
+     D_801ED3F0   801ED3F0 -> 801ED400  +16
+2. RELOCATIONS
+   196 references to this object's globals; 196 followed
+   references to OTHER symbols of the shifted region that did not follow: 36, to 9 symbols
+     D_801ED401(3) D_801ED402(3) D_801ED403(9) D_801ED427(1) D_801ED65A(2) D_801EEBC9(3) D_801F0279(1) D_801F5690(1) D_80269F70(13)
+3. WORDS OF THE IMAGE
+   13745 words differ between the two images (position-corrected); 0 of them are not relocation sites
+   raw words holding an address of this object (verified image, every byte offset): 0
+     word-aligned, at a relocation site: 0
+     word-aligned, NOT at a relocation site: 0 
+     unaligned: 0, of which 0 are the low half of a relocated lui followed by the next opcode

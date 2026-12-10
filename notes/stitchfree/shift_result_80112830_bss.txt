@@ -1,0 +1,37 @@
+1. SYMBOLS
+   2701 symbols defined by an object in the shifted region; 2701 moved as expected
+   54 symbols in the shifted region are given their value by a linker script, not by an object:
+     49 as an offset from a defined symbol; they moved as expected
+       of this object: none
+     5 as a NUMBER; they did not move
+       of this object: none
+       of the rest of .data/.bss: 5
+   this object's own, defined by the object:
+     D_801E65C0   801E65C0 -> 801E65D0  +16
+     D_801E65C4   801E65C4 -> 801E65D4  +16
+     D_801E65C8   801E65C8 -> 801E65D8  +16
+     D_801E65D8   801E65D8 -> 801E65E8  +16
+     D_801E65E8   801E65E8 -> 801E65F8  +16
+     D_801E65F8   801E65F8 -> 801E6608  +16
+     D_801E6608   801E6608 -> 801E6618  +16
+     D_801E660C   801E660C -> 801E661C  +16
+     D_801E6610   801E6610 -> 801E6620  +16
+     D_801E6614   801E6614 -> 801E6624  +16
+     D_801E6624   801E6624 -> 801E6634  +16
+     D_801E6625   801E6625 -> 801E6635  +16
+     D_801E6626   801E6626 -> 801E6636  +16
+     D_801E6628   801E6628 -> 801E6638  +16
+     D_801E662C   801E662C -> 801E663C  +16
+     D_801F69D0   801F69D0 -> 801F69F0  +32
+     D_801F6C88   801F6C88 -> 801F6CA8  +32
+2. RELOCATIONS
+   127 references to this object's globals; 127 followed
+   references to OTHER symbols of the shifted region that did not follow: 18, to 4 symbols
+     D_801EEBC9(3) D_801F0279(1) D_801F5690(1) D_80269F70(13)
+3. WORDS OF THE IMAGE
+   16854 words differ between the two images (position-corrected); 0 of them are not relocation sites
+   raw words holding an address of this object (verified image, every byte offset): 1
+     word-aligned, at a relocation site: 0
+     word-aligned, NOT at a relocation site: 0 
+     unaligned: 1, of which 0 are the low half of a relocated lui followed by the next opcode
+       other: rom 0x2649E2=801E65E0

@@ -1,0 +1,54 @@
+1. SYMBOLS
+   2685 symbols defined by an object in the shifted region; 2684 moved as expected
+   NOT AS EXPECTED: _binary_assets_main_data_r4d_bin_end 801E6630 -> 801E6630
+   54 symbols in the shifted region are given their value by a linker script, not by an object:
+     49 as an offset from a defined symbol; they moved as expected
+       of this object: none
+     5 as a NUMBER; they did not move
+       of this object: none
+       of the rest of .data/.bss: 5
+   this object's own, defined by the object:
+     _binary_assets_main_data_r4d_bin_end 801E6630 -> 801E6630  +0  ???
+     D_801E6630   801E6630 -> 801E6640  +16
+     D_801E6634   801E6634 -> 801E6644  +16
+     D_801E6638   801E6638 -> 801E6648  +16
+     D_801E663C   801E663C -> 801E664C  +16
+     D_801E6640   801E6640 -> 801E6650  +16
+     D_801E6644   801E6644 -> 801E6654  +16
+     D_801E6648   801E6648 -> 801E6658  +16
+     D_801E664C   801E664C -> 801E665C  +16
+     D_801E6680   801E6680 -> 801E6690  +16
+     D_801E6684   801E6684 -> 801E6694  +16
+     D_801E6688   801E6688 -> 801E6698  +16
+     D_801E668C   801E668C -> 801E669C  +16
+     D_801E6690   801E6690 -> 801E66A0  +16
+     D_801E6694   801E6694 -> 801E66A4  +16
+     D_801E6698   801E6698 -> 801E66A8  +16
+     D_801E669C   801E669C -> 801E66AC  +16
+     D_801E66A0   801E66A0 -> 801E66B0  +16
+     D_801F6C90   801F6C90 -> 801F6CB0  +32
+     D_801F6C94   801F6C94 -> 801F6CB4  +32
+     D_801F6C98   801F6C98 -> 801F6CB8  +32
+     D_801F6C9C   801F6C9C -> 801F6CBC  +32
+     D_801F6CA0   801F6CA0 -> 801F6CC0  +32
+     D_801F6CA4   801F6CA4 -> 801F6CC4  +32
+     D_801F6CA8   801F6CA8 -> 801F6CC8  +32
+     D_801F6CAC   801F6CAC -> 801F6CCC  +32
+     D_801F6CB0   801F6CB0 -> 801F6CD0  +32
+     D_801F6CB4   801F6CB4 -> 801F6CD4  +32
+     D_801F6CB8   801F6CB8 -> 801F6CD8  +32
+     D_801F6CBC   801F6CBC -> 801F6CDC  +32
+     D_801F6CC0   801F6CC0 -> 801F6CE0  +32
+     D_801F6CC4   801F6CC4 -> 801F6CE4  +32
+     D_801F6CC8   801F6CC8 -> 801F6CE8  +32
+     D_801F6DB0   801F6DB0 -> 801F6DD0  +32
+2. RELOCATIONS
+   182 references to this object's globals; 182 followed
+   references to OTHER symbols of the shifted region that did not follow: 18, to 4 symbols
+     D_801EEBC9(3) D_801F0279(1) D_801F5690(1) D_80269F70(13)
+3. WORDS OF THE IMAGE
+   16732 words differ between the two images (position-corrected); 0 of them are not relocation sites
+   raw words holding an address of this object (verified image, every byte offset): 0
+     word-aligned, at a relocation site: 0
+     word-aligned, NOT at a relocation site: 0 
+     unaligned: 0, of which 0 are the low half of a relocated lui followed by the next opcode

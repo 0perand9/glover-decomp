@@ -1,0 +1,49 @@
+1. SYMBOLS
+   2033 symbols defined by an object in the shifted region; 2033 moved as expected
+   50 symbols in the shifted region are given their value by a linker script, not by an object:
+     45 as an offset from a defined symbol; they moved as expected
+       of this object: D_801ED403
+     5 as a NUMBER; they did not move
+       of this object: none
+       of the rest of .data/.bss: 5
+   this object's own, defined by the object:
+     D_801ED400   801ED400 -> 801ED410  +16
+     D_801ED408   801ED408 -> 801ED418  +16
+     D_801ED40C   801ED40C -> 801ED41C  +16
+     D_801ED42C   801ED42C -> 801ED43C  +16
+     D_801ED430   801ED430 -> 801ED440  +16
+     D_801ED4A8   801ED4A8 -> 801ED4B8  +16
+     D_801ED4C0   801ED4C0 -> 801ED4D0  +16
+     D_801ED538   801ED538 -> 801ED548  +16
+     D_801ED558   801ED558 -> 801ED568  +16
+     D_801ED578   801ED578 -> 801ED588  +16
+     D_801ED5E8   801ED5E8 -> 801ED5F8  +16
+     D_801ED608   801ED608 -> 801ED618  +16
+     D_801ED628   801ED628 -> 801ED638  +16
+     D_801ED62C   801ED62C -> 801ED63C  +16
+     D_801ED630   801ED630 -> 801ED640  +16
+     D_801ED634   801ED634 -> 801ED644  +16
+     D_801ED638   801ED638 -> 801ED648  +16
+     D_801ED63C   801ED63C -> 801ED64C  +16
+     D_801ED640   801ED640 -> 801ED650  +16
+     D_801ED644   801ED644 -> 801ED654  +16
+     D_801ED648   801ED648 -> 801ED658  +16
+     D_801ED64C   801ED64C -> 801ED65C  +16
+     D_801ED650   801ED650 -> 801ED660  +16
+     D_801ED654   801ED654 -> 801ED664  +16
+     D_801ED658   801ED658 -> 801ED668  +16
+     D_801ED65A   801ED65A -> 801ED66A  +16
+     D_801ED65C   801ED65C -> 801ED66C  +16
+     D_801ED660   801ED660 -> 801ED670  +16
+     D_801ED664   801ED664 -> 801ED674  +16
+     D_801ED668   801ED668 -> 801ED678  +16
+2. RELOCATIONS
+   184 references to this object's globals; 184 followed
+   references to OTHER symbols of the shifted region that did not follow: 18, to 4 symbols
+     D_801EEBC9(3) D_801F0279(1) D_801F5690(1) D_80269F70(13)
+3. WORDS OF THE IMAGE
+   13567 words differ between the two images (position-corrected); 0 of them are not relocation sites
+   raw words holding an address of this object (verified image, every byte offset): 0
+     word-aligned, at a relocation site: 0
+     word-aligned, NOT at a relocation site: 0 
+     unaligned: 0, of which 0 are the low half of a relocated lui followed by the next opcode

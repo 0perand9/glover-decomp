@@ -1,6 +1,37 @@
 #include "common.h"
 #include "structs.h"
 #include "functions.h"
+
+/* The object's .bss, 0x801F6040..0x801F652C (notes/code_8010E0D0_DATA.md),
+ * in address order. include/variables.h declares all of them, in this order
+ * (the header's .bss rule). */
+/* The menu's light. */
+LightNode D_801F6040;
+/* The backdrop node the logo screens draw (code_8011C7F0 loads it too). */
+ObjC *D_801F6098;
+f32 D_801F60A0[4];
+/* UNKNOWN: 0x78 bytes nothing references. */
+u8 D_801F60B0[0x78];
+s32 D_801F6128[5];
+s32 D_801F613C;
+/* UNKNOWN: 0x1D0 bytes nothing references (four ObjB's size). */
+u8 D_801F6140[0x1D0];
+/* Two highlight sprites whose colour (unk20..unk23) func_8010EB14 pulses.
+ * The instruction stream addresses only those bytes; that they are ObjB is
+ * read off the spacing (0x78: 0x74 on the global ladder, and the second ends
+ * at D_801F63FC) and the member. */
+ObjB D_801F6310;
+ObjB D_801F6388;
+s32 D_801F63FC;
+s32 D_801F6400;
+/* UNKNOWN: 0x28 bytes nothing references; the four in front are the
+ * ladder's padding. */
+u8 D_801F6408[0x28];
+f32 D_801F6430[4];
+/* The two fade sprites, "fade1.bmp" and "fade2.bmp". */
+ObjB D_801F6440[2];
+s32 D_801F6528;
+
 #include "variables.h"
 
 /* RUN 2'S OBJECT: vram [0x8010E0D0, 0x80110518), 24 functions, 5192 bytes.
@@ -122,14 +153,11 @@
  * unk10 the state to enter. */
 
 
-/* The two fade sprites, "fade1.bmp" and "fade2.bmp". */
-extern ObjB   D_801F6440[];
 /* The fade's direction (-1, 0, +1) and speed, its "busy" flag, and whether
  * the sprites are loaded. */
 extern f32    D_801E64C4;
 extern s32    D_801E64CC;
 extern State  D_801E58BC[];
-extern s32    D_801F613C;
 extern u32    D_801E64B8;
 extern u32    D_801E64BC;
 extern s32    D_801E58B0;
@@ -140,7 +168,6 @@ extern s32    D_801E58B0;
 extern f32    D_801E652C[];
 extern f32    D_801E654C[];
 extern f32    D_801E656C[];
-extern f32    D_801F6430[];
 /* Per-slot kind, start tick and bounce factor (initialised data), and the
  * divisor that turns an amplitude into the rotation term. */
 extern s32    D_801E64FC[];
@@ -148,16 +175,14 @@ extern f32    D_801E64E8[];
 extern f32    D_801E658C;
 extern s32    D_801E64F8;
 /* The logo screens' tick counter (unsigned: every test on it is sltiu) and
- * which screen is up, and the backdrop node they draw. */
+ * which screen is up. */
 extern u32    D_801E64D4;
 extern s16    D_801E64D8;
-extern ObjC  *D_801F6098;
 /* The menu cursor sprite. */
 extern ObjB   D_801F9208;
 extern Fog    D_801ED400;
 /* osTvType. */
 extern Unk801F1B24 D_801F1B24[];
-extern LightNode   D_801F6040;
 /* The stick's repeat delay. */
 extern s16    D_801E6590;
 /* The cursor's target scale and x offset, and the integer position it is
@@ -165,18 +190,6 @@ extern s16    D_801E6590;
 extern f32    D_801E5890;
 extern u8     D_80092030[];
 extern u8     D_800B7830[];
-/* Two RGBA byte quads 0x78 apart, written only here and read by nothing that
- * names them, so the records they sit in are not recoverable from the ROM.
- * Left as the eight bytes the instruction stream addresses: a u8[4] at each
- * address compiles to the same 53 words, so the codegen does not say more. */
-extern u8     D_801F6330;
-extern u8     D_801F6331;
-extern u8     D_801F6332;
-extern u8     D_801F6333;
-extern u8     D_801F63A8;
-extern u8     D_801F63A9;
-extern u8     D_801F63AA;
-extern u8     D_801F63AB;
 
 int  abs(int x);
 void func_8011FF08(ObjB *node);
@@ -453,14 +466,14 @@ done:
  * is within 6. Both are unsigned (sltu), and each test re-reads the alpha the
  * previous one may have stored. */
 s32 func_8010EB14(void) {
-    D_801F6330 = 0;
-    D_801F6331 = 0xFF;
-    D_801F6332 = 0;
-    D_801F6333 = D_801E64B8;
-    D_801F63A8 = 0;
-    D_801F63A9 = 0xFF;
-    D_801F63AA = 0xE6;
-    D_801F63AB = ~D_801E64B8;
+    D_801F6310.unk20 = 0;
+    D_801F6310.unk21 = 0xFF;
+    D_801F6310.unk22 = 0;
+    D_801F6310.unk23 = D_801E64B8;
+    D_801F6388.unk20 = 0;
+    D_801F6388.unk21 = 0xFF;
+    D_801F6388.unk22 = 0xE6;
+    D_801F6388.unk23 = ~D_801E64B8;
     if (D_801E64BC < D_801E64B8) {
         D_801E64B8 -= 6;
     }
