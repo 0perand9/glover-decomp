@@ -130,7 +130,7 @@ enum ActionKind {
     ACTION_SPIN_PAUSE      = 5,
     ACTION_SPIN_AXIS       = 6,
     ACTION_SWITCH          = 7,  /* on or off: vents, buzzers, and per the flags a fan, teleport, catapult, harm */
-    ACTION_CARRY           = 8,  /* Plat.unk5C, PLAT_FLAG_CARRIES */
+    ACTION_CARRY           = 8,  /* Plat.carry, PLAT_FLAG_CARRIES */
     ACTION_SHOW            = 9,  /* show, or hide (destroy, with a Plat_Dest) */
     ACTION_FALLS           = 10, /* actor flag 1 */
     ACTION_VAR_SET         = 11,

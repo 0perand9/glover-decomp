@@ -94,13 +94,13 @@ enum LandOp {
     LAND_OP_DEST             = 0x65, /* "Plat_Dest" */
     LAND_OP_PATH_REVERSES    = 0x66,
     LAND_OP_CRUMB            = 0x67, /* "Plat_Crumb" */
-    LAND_OP_CARRY            = 0x68, /* Plat.unk5C, PLAT_FLAG_CARRIES */
+    LAND_OP_CARRY            = 0x68, /* Plat.carry, PLAT_FLAG_CARRIES */
     LAND_OP_CATAPULT         = 0x69, /* "Plat_Cat" */
     LAND_OP_SURFACE          = 0x6A, /* every collision plane's surface kind */
     LAND_OP_POINT            = 0x6B, /* a "Path_Point" (POINTS) */
     LAND_OP_MAX_SPEED        = 0x6C,
     LAND_OP_PATH_ACCEL       = 0x6D,
-    LAND_OP_BOUNCE           = 0x6E, /* Plat.unk74 (bounce axes) and unk70 (bounce factor) */
+    LAND_OP_BOUNCE           = 0x6E, /* Plat.bounceAxes and bounce (the factor) */
     LAND_OP_ID               = 0x6F,
     LAND_OP_SPRING           = 0x70, /* a spin with a spring back to rest, and a "Blur" */
     LAND_OP_PARENTTAG        = 0x71,
@@ -145,7 +145,7 @@ enum LandOp {
     LAND_OP_NME_CONDITIONAL  = 0x9B, /* nmeAddConditional */
     LAND_OP_NME_ATTACK       = 0x9C, /* nmeAddAttack */
     LAND_OP_FALLS            = 0x9D, /* actor flag 1: platMove drops it under gravity */
-    LAND_OP_CARRY_PULL       = 0x9E, /* Plat.unk5C and unk68 (the pull) */
+    LAND_OP_CARRY_PULL       = 0x9E, /* Plat.carry and pull */
     LAND_OP_SELF_RIGHTING    = 0x9F,
     LAND_OP_WATER            = 0xA0, /* "Water" and its "Wtr_Actor" */
     LAND_OP_NME_BOUNDS       = 0xA1,
@@ -155,7 +155,7 @@ enum LandOp {
     LAND_OP_FOG              = 0xA5,
     LAND_OP_POSITION         = 0xA6,
     LAND_OP_START_STOP       = 0xA7,
-    LAND_OP_EXIT             = 0xA8, /* Plat.unk18, the exit kind */
+    LAND_OP_EXIT             = 0xA8, /* Plat.exitKind */
     LAND_OP_GRAVITY          = 0xA9,
     LAND_OP_CAMEO            = 0xAA, /* "Cameo" */
     LAND_OP_CAMEO_INST       = 0xAB, /* "CameoInst" */
@@ -1421,9 +1421,9 @@ static s32 landOpPlatMvSpn(s16 op, u8 **pp, Plat *plat) {
         if (plat->mvSpn == NULL) {
             plat->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
         }
-        memcpy(&plat->mvSpn->unk0C, *pp, 2);
+        memcpy(&plat->mvSpn->standId, *pp, 2);
         *pp += 2;
-        memcpy(&plat->mvSpn->unk00.x, *pp, 0xC);
+        memcpy(&plat->mvSpn->vel.x, *pp, 0xC);
         *pp += 0xC;
         return 1;
     }
@@ -1431,7 +1431,7 @@ static s32 landOpPlatMvSpn(s16 op, u8 **pp, Plat *plat) {
         if (plat->mvSpn == NULL) {
             plat->mvSpn = jalloc(0x40, 1, "Plat_MvSpn");
         }
-        memcpy(&plat->mvSpn->unk34.x, *pp, 0xC);
+        memcpy(&plat->mvSpn->velBias.x, *pp, 0xC);
         *pp += 0xC;
         return 1;
     }
@@ -1836,7 +1836,7 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
         *pp += 2;
         memcpy(&shorts[1], *pp, 2);
         *pp += 2;
-        plat->unk18 = shorts[0];
+        plat->exitKind = shorts[0];
         if (shorts[1] == 0) {
             plat->act.alpha = 0;
             plat->flags |= PLAT_FLAG_INTANGIBLE;
@@ -1854,30 +1854,30 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
             memZero(plat->spin, 0x98);
         }
         plat->spin->damping = 1.0f;
-        memcpy(&plat->cat->unk20, *pp, 2);
+        memcpy(&plat->cat->launchDelay, *pp, 2);
         *pp += 2;
         memcpy(plat->cat, *pp, 0xC);
         *pp += 0xC;
-        memcpy(&plat->cat->unk0C, *pp, 4);
+        memcpy(&plat->cat->throwSpeed, *pp, 4);
         *pp += 4;
-        memcpy(&plat->cat->unk10, *pp, 4);
+        memcpy(&plat->cat->throwLift, *pp, 4);
         *pp += 4;
-        memcpy(&plat->cat->unk1C, *pp, 4);
+        memcpy(&plat->cat->swing, *pp, 4);
         *pp += 4;
-        plat->cat->unk14 = 1;
+        plat->cat->on = 1;
         return 1;
     }
     if (op == LAND_OP_CARRY) {
         plat->flags |= PLAT_FLAG_CARRIES;
-        memcpy(&plat->unk5C, *pp, 0xC);
+        memcpy(&plat->carry, *pp, 0xC);
         *pp += 0xC;
         return 1;
     }
     if (op == LAND_OP_CARRY_PULL) {
         plat->flags |= PLAT_FLAG_CARRIES;
-        memcpy(&plat->unk5C, *pp, 0xC);
+        memcpy(&plat->carry, *pp, 0xC);
         *pp += 0xC;
-        memcpy(&plat->unk68, *pp, 4);
+        memcpy(&plat->pull, *pp, 4);
         *pp += 4;
         return 1;
     }
@@ -2041,15 +2041,15 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
         memcpy(shorts, *pp, 2);
         *pp += 2;
         if (shorts[0] & 1) {
-            plat->unk74[0] = 1;
+            plat->bounceAxes[0] = 1;
         }
         if (shorts[0] & 2) {
-            plat->unk74[1] = 1;
+            plat->bounceAxes[1] = 1;
         }
         if (shorts[0] & 4) {
-            plat->unk74[2] = 1;
+            plat->bounceAxes[2] = 1;
         }
-        memcpy(&plat->unk70, *pp, 4);
+        memcpy(&plat->bounce, *pp, 4);
         *pp += 4;
         return 1;
     }

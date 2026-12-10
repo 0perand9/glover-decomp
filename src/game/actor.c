@@ -583,20 +583,20 @@ static void velRemovePush(f32 *vel, f32 *push) {
 /* The velocity a platform imparts to something at point `at`: stored into
  * out (with store set) or added to it.  A platform with no pull just hands over its own
  * motion, turned by its orientation when it has a parent; one with a pull
- * (Plat.unk68) drags toward (positive) or away from its centre on the ground
+ * (Plat.pull) drags toward (positive) or away from its centre on the ground
  * plane, never faster than the pull and never past the centre. */
 void platVelocityAt(Vec3f *out, Plat *plat, Vec3f *at, s32 store) {
     Vec3f v;
     f32 len;
 
-    if (plat->unk68 == 0.0f) {
+    if (plat->pull == 0.0f) {
         if (plat->spin != 0) {
-            vec3RotateQuat(&v, &plat->unk5C, &plat->act.orient);
+            vec3RotateQuat(&v, &plat->carry, &plat->act.orient);
         } else {
-            v = plat->unk5C;
+            v = plat->carry;
         }
     } else {
-        vecXZAdd(&v, &plat->act.pos, &plat->unk5C);
+        vecXZAdd(&v, &plat->act.pos, &plat->carry);
         vecXZSub(&v, &v, at);
         len = sqrtf(v.x * v.x + v.z * v.z);
         if (len == 0.0f) {
@@ -604,10 +604,10 @@ void platVelocityAt(Vec3f *out, Plat *plat, Vec3f *at, s32 store) {
         }
         v.x *= 1.0f / len;
         v.z *= 1.0f / len;
-        if (0.0f < plat->unk68) {
-            len = (plat->unk68 < len) ? plat->unk68 : len;
+        if (0.0f < plat->pull) {
+            len = (plat->pull < len) ? plat->pull : len;
         } else {
-            len = (plat->unk68 < -len) ? -len : plat->unk68;
+            len = (plat->pull < -len) ? -len : plat->pull;
         }
         v.x *= len;
         v.z *= len;
@@ -722,7 +722,7 @@ void actorUpdate(Actor *actor) {
     if (actor->stats != NULL && actor->stats->warp != NULL && actor->kind != ACTOR_KIND_PROJECTILE && actorWarpUpdate(actor)) {
         return;
     }
-    if (actor == &gPlayerActor && gPlayer.catapult != NULL && gPlayer.catapult->cat->unk1A > 0) {
+    if (actor == &gPlayerActor && gPlayer.catapult != NULL && gPlayer.catapult->cat->launchTimer > 0) {
         if (gPlayerActor.stats->state == PLAYER_STATE_BALL) {
             gBall.vel.x = gBall.vel.y = gBall.vel.z = 0.0f;
         } else {
@@ -883,7 +883,7 @@ static s32 actorCollideAndFall(Actor *actor) {
             }
         }
         if (actor == &gPlayerActor) {
-            if (gPlayer.catapult != NULL && gPlayer.catapult->cat->unk1A > 0) {
+            if (gPlayer.catapult != NULL && gPlayer.catapult->cat->launchTimer > 0) {
                 if (gPlayerActor.stats->state == PLAYER_STATE_BALL) {
                     gBall.col->plats[0] = gPlayerActor.col->plats[0] = gPlayer.catapult;
                 } else {

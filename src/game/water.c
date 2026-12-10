@@ -318,9 +318,9 @@ void meshAnimateAll(void) {
         }
     }
     for (plat = gPlatList.sentinel.unk00; plat != &gPlatList.sentinel; plat = plat->unk00) {
-        if ((plat->flags & 0x200) && plat->unk68 == 0.0f) {
+        if ((plat->flags & 0x200) && plat->pull == 0.0f) {
             if (gModeFrames < 12 || plat->act.model->root->unk00 < gModeFrames) {
-                meshScrollUv(&plat->act, -plat->unk5C.z, -plat->unk5C.x);
+                meshScrollUv(&plat->act, -plat->carry.z, -plat->carry.x);
                 plat->act.model->root->unk00 = gModeFrames;
             }
         }

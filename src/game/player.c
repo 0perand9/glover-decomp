@@ -1130,7 +1130,7 @@ void playerSetState(s32 state) {
             }
             sfxPlayAt(0x13, &gBall.pos, gPlayer.hopCount * 20 + 0x32, gPlayer.hopCount * 10 + 0x64);
         }
-        if (gPlayerActor.col->plats[0] != NULL && gPlayerActor.col->plats[0]->unk70 != 0.0f) {
+        if (gPlayerActor.col->plats[0] != NULL && gPlayerActor.col->plats[0]->bounce != 0.0f) {
             gPlayerActor.vel.y += (f32)gPlayer.bounceCount * 2.0;
             if (gPlayer.bounceCount < 4) {
                 gPlayer.bounceCount++;
@@ -3417,47 +3417,47 @@ static void playerStateUpdate(void) {
                 /* An if / else-if chain on the level, the subtraction written
                  * out in every arm. [M28] */
                 for (plat = D_802904D4.unk00; plat != &D_802904D4; plat = plat->unk00) {
-                    if (gSavedBallLevel == 8 && plat->unk18 == 0xC) {
+                    if (gSavedBallLevel == 8 && plat->exitKind == 0xC) {
                         VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                         break;
                     }
-                    if (gSavedBallLevel == plat->unk18 + 0x24) {
+                    if (gSavedBallLevel == plat->exitKind + 0x24) {
                         VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                         break;
                     }
                     if (gGameState[0].level == 8) {
-                        if (plat->unk18 != 0) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
+                        if (plat->exitKind != 0) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
                     } else if (gGameState[0].level == 0x2A) {
-                        if (gSavedBallLevel >= 1 && gSavedBallLevel <= 6 && plat->unk18 == 0xD) {
+                        if (gSavedBallLevel >= 1 && gSavedBallLevel <= 6 && plat->exitKind == 0xD) {
                             VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                             break;
                         }
                         if (((gSaveSlots[gSaveSlotIndex].unk04 >>
                               ((gGameState[0].world - 1) * 5)) & 1) == 0) {
-                            if (plat->unk18 == 0x10) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
+                            if (plat->exitKind == 0x10) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
                         } else if (((gSaveSlots[gSaveSlotIndex].unk04 >>
                                      ((gGameState[0].world - 1) * 5 + 1)) & 1) == 0) {
-                            if (plat->unk18 == 0x11) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
+                            if (plat->exitKind == 0x11) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
                         } else if (((gSaveSlots[gSaveSlotIndex].unk04 >>
                                      ((gGameState[0].world - 1) * 5 + 2)) & 1) == 0) {
-                            if (plat->unk18 == 0x12) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
+                            if (plat->exitKind == 0x12) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
                         } else if (((gSaveSlots[gSaveSlotIndex].unk04 >>
                                      ((gGameState[0].world - 1) * 5 + 3)) & 1) == 0) {
-                            if (plat->unk18 == 0x13) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
-                        } else if (plat->unk18 == 0x14) {
+                            if (plat->exitKind == 0x13) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
+                        } else if (plat->exitKind == 0x14) {
                             VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                         }
-                    } else if (plat->unk18 == 6 && gGameState[0].level == 1) {
+                    } else if (plat->exitKind == 6 && gGameState[0].level == 1) {
                         VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                     } else if (gGameState[0].level >= 2 && gGameState[0].level <= 3) {
-                        if (plat->unk18 == 8 &&
+                        if (plat->exitKind == 8 &&
                             (gGameState[0].worldDone[2] != 0 ||
                              (gGameState[0].worldDone[3] == 0 &&
                               gPlayer.stateFrames % 0x3C > 0x1D))) {
                             VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                             break;
                         }
-                        if (plat->unk18 == 7 &&
+                        if (plat->exitKind == 7 &&
                             (gGameState[0].worldDone[3] != 0 ||
                              (gGameState[0].worldDone[2] == 0 &&
                               gPlayer.stateFrames % 0x3C < 0x1E))) {
@@ -3465,21 +3465,21 @@ static void playerStateUpdate(void) {
                             break;
                         }
                     } else if (gGameState[0].level >= 4 && gGameState[0].level <= 5) {
-                        if (plat->unk18 == 10 &&
+                        if (plat->exitKind == 10 &&
                             (gGameState[0].worldDone[4] != 0 ||
                              (gGameState[0].worldDone[5] == 0 &&
                               gPlayer.stateFrames % 0x3C > 0x1D))) {
                             VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                             break;
                         }
-                        if (plat->unk18 == 9 &&
+                        if (plat->exitKind == 9 &&
                             (gGameState[0].worldDone[5] != 0 ||
                              (gGameState[0].worldDone[4] == 0 &&
                               gPlayer.stateFrames % 0x3C < 0x1E))) {
                             VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                             break;
                         }
-                    } else if (plat->unk18 == 0xB && gGameState[0].level == 6) {
+                    } else if (plat->exitKind == 0xB && gGameState[0].level == 6) {
                         VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                     }
                 }
@@ -4182,8 +4182,8 @@ static void playerCatapultUpdate(void) {
     if (gPlayer.catapult != NULL) {
         o = gPlayer.catapult;
         gPlayerActor.damping = D_8028FBCC;
-        if (o->cat->unk18 > 0) {
-            cup = o->cat->unk00;
+        if (o->cat->settleTimer > 0) {
+            cup = o->cat->seat;
             if (o->spin != NULL) {
                 vec3RotateY(&cup, &cup, o->spin->angle.y);
             }
@@ -4193,13 +4193,13 @@ static void playerCatapultUpdate(void) {
             } else {
                 vecXZCombine(&gPlayerActor.pos, &gPlayerActor.pos, 0.8f, &cup, 0.2f);
             }
-            o->cat->unk18--;
-            if (o->cat->unk18 == 0 && gPlayerActor.col->plats[0] == o && o->cat->unk1A == 0) {
+            o->cat->settleTimer--;
+            if (o->cat->settleTimer == 0 && gPlayerActor.col->plats[0] == o && o->cat->launchTimer == 0) {
                 if (gPlayerActor.stats->state != PLAYER_STATE_BALL) {
                     gPlayerActor.targetRot.x = 1.5707964f;
                 }
-                gPlayerActor.col->plats[0]->spin->turn.x = -o->cat->unk1C;
-                o->cat->unk1A = o->cat->unk20;
+                gPlayerActor.col->plats[0]->spin->turn.x = -o->cat->swing;
+                o->cat->launchTimer = o->cat->launchDelay;
             }
             if (gPlayerActor.stats->state == PLAYER_STATE_BALL) {
                 vecXZCopy(&gBall.vel, &gVec3Zero);
@@ -4208,38 +4208,38 @@ static void playerCatapultUpdate(void) {
                 vecXZCopy(&gPlayerActor.vel, &gVec3Zero);
             }
         }
-        if (o->cat->unk1A > 0) {
-            if (--o->cat->unk1A == 0) {
+        if (o->cat->launchTimer > 0) {
+            if (--o->cat->launchTimer == 0) {
                 o->spin->turn.x = -o->spin->turn.x / 4.0f;
-                o->cat->unk1A = -1;
+                o->cat->launchTimer = -1;
                 gPlayerActor.flags = (gPlayerActor.flags | 0x2000) & ~0x10;
                 if (gPlayerActor.stats->state == PLAYER_STATE_BALL) {
                     gBall.vel = gVec3Zero;
-                    actorPushAlongHeading(&gPlayerActor, &gBall, o->cat->unk0C, 100000.0f);
-                    gBall.vel.y = o->cat->unk10;
+                    actorPushAlongHeading(&gPlayerActor, &gBall, o->cat->throwSpeed, 100000.0f);
+                    gBall.vel.y = o->cat->throwLift;
                     gBall.flags |= 0x01000000;
                 } else {
                     gPlayerActor.vel = gVec3Zero;
                     playerSetState(PLAYER_STATE_AIR);
-                    actorAccelForward(&gPlayerActor, gPlayer.catapult->cat->unk0C, 100000.0f);
-                    gPlayerActor.vel.y = o->cat->unk10;
+                    actorAccelForward(&gPlayerActor, gPlayer.catapult->cat->throwSpeed, 100000.0f);
+                    gPlayerActor.vel.y = o->cat->throwLift;
                     gPlayerActor.damping = D_8028FBCC;
                     gPlayerActor.flags |= 0x01000000;
                 }
             }
-        } else if (o->cat->unk1A != 0) {
-            if (--o->cat->unk1A == (1 - o->cat->unk20) * 4) {
+        } else if (o->cat->launchTimer != 0) {
+            if (--o->cat->launchTimer == (1 - o->cat->launchDelay) * 4) {
                 gPlayer.catapult = NULL;
                 o->spin->turn.x = 0.0f;
                 o->spin->angle.x = 0.0f;
-                o->cat->unk1A = 0;
+                o->cat->launchTimer = 0;
             }
         }
     }
     if (gPlayerActor.col->plats[0] != NULL && gPlayerActor.col->plats[0]->cat != NULL &&
-        gPlayerActor.col->plats[0]->cat->unk14 != 0 &&
-        gPlayerActor.col->plats[0]->cat->unk18 == 0 && gPlayerActor.col->plats[0]->cat->unk1A == 0) {
-        cup = gPlayerActor.col->plats[0]->cat->unk00;
+        gPlayerActor.col->plats[0]->cat->on != 0 &&
+        gPlayerActor.col->plats[0]->cat->settleTimer == 0 && gPlayerActor.col->plats[0]->cat->launchTimer == 0) {
+        cup = gPlayerActor.col->plats[0]->cat->seat;
         if (gPlayerActor.col->plats[0]->spin != NULL) {
             vec3RotateY(&cup, &cup, gPlayerActor.col->plats[0]->spin->angle.y);
         }
@@ -4256,9 +4256,9 @@ static void playerCatapultUpdate(void) {
             }
             debugPrint(sprintf(gDebugBuf, "catapult activated\n"));
             gPlayer.catapult = gPlayerActor.col->plats[0];
-            gPlayer.catapult->cat->unk18 = 10;
+            gPlayer.catapult->cat->settleTimer = 10;
             gPlayer.catapult->cat->unk16 = 0;
-            gPlayer.stateLock = gPlayer.catapult->cat->unk20 + 0xB;
+            gPlayer.stateLock = gPlayer.catapult->cat->launchDelay + 0xB;
             playerLockInput(gPlayer.stateLock);
             gPlayerActor.targetRot.y = angleWrap(gPlayerActor.col->plats[0]->spin->angle.y + 3.141592654);
         }
@@ -4555,14 +4555,14 @@ static void playerDrivePlats(void) {
 
     if (gPlayerActor.col->plats[0] != NULL && gPlayerActor.col->plats[0]->path != NULL &&
         (gPlayerActor.col->plats[0]->path->wait == -1 || gPlayerActor.col->plats[0]->path->wait == -2)) {
-        if (gPlayerActor.col->plats[0]->mvSpn != NULL && gPlayerActor.col->plats[0]->mvSpn->unk0C != NULL) {
-            for (q = platFindNext(&D_802904D4, gPlayerActor.col->plats[0]->mvSpn->unk0C[0]); q != NULL;
-                 q = platFindNext(q, gPlayerActor.col->plats[0]->mvSpn->unk0C[0])) {
-                q->act.vel = gPlayerActor.col->plats[0]->mvSpn->unk00;
+        if (gPlayerActor.col->plats[0]->mvSpn != NULL && gPlayerActor.col->plats[0]->mvSpn->standId != NULL) {
+            for (q = platFindNext(&D_802904D4, gPlayerActor.col->plats[0]->mvSpn->standId[0]); q != NULL;
+                 q = platFindNext(q, gPlayerActor.col->plats[0]->mvSpn->standId[0])) {
+                q->act.vel = gPlayerActor.col->plats[0]->mvSpn->vel;
                 if (q->mvSpn != NULL) {
-                    q->act.vel.x += q->mvSpn->unk34.x;
-                    q->act.vel.y += q->mvSpn->unk34.y;
-                    q->act.vel.z += q->mvSpn->unk34.z;
+                    q->act.vel.x += q->mvSpn->velBias.x;
+                    q->act.vel.y += q->mvSpn->velBias.y;
+                    q->act.vel.z += q->mvSpn->velBias.z;
                 }
             }
         } else if (gPlayerActor.stats->state == PLAYER_STATE_POUND) {
@@ -4574,14 +4574,14 @@ static void playerDrivePlats(void) {
         }
     } else if (gPlayerActor.col->plats[1] != NULL && gPlayerActor.col->plats[1]->path != NULL &&
                gPlayerActor.col->plats[1]->path->wait == -1 &&
-               gPlayerActor.col->plats[1]->mvSpn != NULL && gPlayerActor.col->plats[1]->mvSpn->unk0C != NULL) {
-        for (q = platFindNext(&D_802904D4, gPlayerActor.col->plats[1]->mvSpn->unk0C[0]); q != NULL;
-             q = platFindNext(q, gPlayerActor.col->plats[1]->mvSpn->unk0C[0])) {
-            q->act.vel = gPlayerActor.col->plats[1]->mvSpn->unk00;
+               gPlayerActor.col->plats[1]->mvSpn != NULL && gPlayerActor.col->plats[1]->mvSpn->standId != NULL) {
+        for (q = platFindNext(&D_802904D4, gPlayerActor.col->plats[1]->mvSpn->standId[0]); q != NULL;
+             q = platFindNext(q, gPlayerActor.col->plats[1]->mvSpn->standId[0])) {
+            q->act.vel = gPlayerActor.col->plats[1]->mvSpn->vel;
             if (q->mvSpn != NULL) {
-                q->act.vel.x += q->mvSpn->unk34.x;
-                q->act.vel.y += q->mvSpn->unk34.y;
-                q->act.vel.z += q->mvSpn->unk34.z;
+                q->act.vel.x += q->mvSpn->velBias.x;
+                q->act.vel.y += q->mvSpn->velBias.y;
+                q->act.vel.z += q->mvSpn->velBias.z;
             }
         }
     }
@@ -5212,7 +5212,7 @@ void playerRestoreGlove(void) {
 static s32 playerOnBouncyPlat(void) {
     Plat *s = gPlayerActor.col->plats[0];
 
-    return (s != NULL) && (s->unk70 != 0.0f);
+    return (s != NULL) && (s->bounce != 0.0f);
 }
 
 /* The player's ground marker: a "Footprnt" particle on the plane the player

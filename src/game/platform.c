@@ -1132,10 +1132,10 @@ static void platTurn(Plat *o) {
         if (o->mvSpn != NULL) {
             if (o->mvSpn->turnVelScale != 0.0f) {
                 for (q = platFindNext(&gPlatList.sentinel, o->mvSpn->turnVelId); q != NULL; q = platFindNext(q, o->mvSpn->turnVelId)) {
-                    q->act.vel = o->mvSpn->unk00;
-                    q->act.vel.x += q->mvSpn->unk34.x;
-                    q->act.vel.y += q->mvSpn->unk34.y;
-                    q->act.vel.z += q->mvSpn->unk34.z;
+                    q->act.vel = o->mvSpn->vel;
+                    q->act.vel.x += q->mvSpn->velBias.x;
+                    q->act.vel.y += q->mvSpn->velBias.y;
+                    q->act.vel.z += q->mvSpn->velBias.z;
                     q->act.vel.x *= (&o->spin->turn.x)[i] * o->mvSpn->turnVelScale;
                     q->act.vel.y *= (&o->spin->turn.x)[i] * o->mvSpn->turnVelScale;
                     q->act.vel.z *= (&o->spin->turn.x)[i] * o->mvSpn->turnVelScale;
@@ -1224,7 +1224,7 @@ void platUpdate(Plat *o) {
     if (o->act.unk23 != 0 && o->planesFrame < gModeFrames) {
         platUpdatePlanes(o);
     }
-    if (o->unk18 != 0) {
+    if (o->exitKind != 0) {
         levelExitObjUpdate(o);
     }
     if (o->act.flags & 0x200000) {

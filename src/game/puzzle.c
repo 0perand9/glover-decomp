@@ -543,8 +543,8 @@ static void actionDo(Action *a) {
                 }
                 switch (a->kind) {
                 case ACTION_CARRY:
-                    p->unk5C = a->args.vec;
-                    if (sqrtf(p->unk5C.x * p->unk5C.x + p->unk5C.y * p->unk5C.y + p->unk5C.z * p->unk5C.z) != 0.0f) {
+                    p->carry = a->args.vec;
+                    if (sqrtf(p->carry.x * p->carry.x + p->carry.y * p->carry.y + p->carry.z * p->carry.z) != 0.0f) {
                         p->flags |= PLAT_FLAG_CARRIES;
                     } else {
                         p->flags &= ~PLAT_FLAG_CARRIES;
@@ -627,7 +627,7 @@ static void actionDo(Action *a) {
                         p->tele->on = a->value;
                     }
                     if (a->flags & ACTION_FLAG_CATAPULT) {
-                        p->cat->unk14 = a->value;
+                        p->cat->on = a->value;
                     }
                     if (a->flags & ACTION_FLAG_HARMFUL) {
                         if (a->value != 0.0f) {

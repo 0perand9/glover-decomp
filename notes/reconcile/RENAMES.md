@@ -599,3 +599,7 @@ fearBonusUpdate / spBtweenUpdate, ballCamModeEnter/Exit, gCarnivalShots/Hits
 (include/levplat.h), gLastGaribTotal (include/collect.h; game.c's local
 extern follows). tools/demotest/layout.py tracks gCollectList with an
 explicit 0x108, the extent the references had while D_80299394 was skipped.
+Follow-up round, world members (world.tsv, same block): Plat exitKind /
+carry / pull / bounce / bounceAxes, PlatMvSpn vel / standId / velBias, the
+PlatCat members, the rest of Weather's; include/platform.h and worldobj.h
+follow the table.

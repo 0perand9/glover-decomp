@@ -2030,9 +2030,9 @@ void debrisUpdate(ScreenDebris *p) {
             if ((f32)p->scaleTarget > D_801ED668 || p->scaleTarget < 100) {
                 p->scale = p->scaleTarget = D_801ED668;
             }
-            n = gWeather.unk0E >> 1;
+            n = gWeather.alphaSmall >> 1;
             p->alpha = p->alphaTarget = (f32)n + (f32)((255 - n) * p->scale) / D_801ED668;
-            p->velY = gWeather.unk11 * 0.25 + (f32)(gWeather.unk11 * p->scale) / D_801ED668;
+            p->velY = gWeather.velY * 0.25 + (f32)(gWeather.velY * p->scale) / D_801ED668;
         }
     }
 

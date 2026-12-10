@@ -1126,47 +1126,47 @@ void weatherUpdate(void) {
     ScreenDebris *s;
     s16 i;
 
-    if ((gModeFrames & 1) && gWeather.unk0F != 0) {
-        gWeather.unk0F--;
+    if ((gModeFrames & 1) && gWeather.flash != 0) {
+        gWeather.flash--;
         if (randInt(10) & 1) {
             screenFadeSet(0xDC, 0xDC, 0xFF, 0xE6, -0x1E);
         } else {
             screenFadeSet(0, 0, 0, 0xE6, -0x1E);
         }
     }
-    if (gWeather.unk04 == 0) {
+    if (gWeather.timer == 0) {
         return;
     }
-    if (gWeather.unk04 > 0) {
-        gWeather.unk04--;
+    if (gWeather.timer > 0) {
+        gWeather.timer--;
     }
-    if (gWeather.kind == 2 && gWeather.unk0F == 0) {
+    if (gWeather.kind == 2 && gWeather.flash == 0) {
         if (randInt(2000) < 5) {
-            gWeather.unk0F = randInt(5) + 5;
+            gWeather.flash = randInt(5) + 5;
             sfxPlay(0xF8, randInt(0x28) + 0x50, 0x80, randInt(0x38) + 0x64);
         }
     }
     gWeather.accum += gWeather.rate;
     while (gWeather.accum > 0x40) {
         for (i = 0; i < gWeather.perBatch; i++) {
-            s = debrisSpawn(randInt(0x15E), 0, gWeather.unk10, gWeather.unk11, gWeather.kind, 0);
+            s = debrisSpawn(randInt(0x15E), 0, gWeather.velX, gWeather.velY, gWeather.kind, 0);
             if (s == NULL) {
                 gWeather.accum %= 0x40;
                 return;
             }
             if (gWeatherDropSize == 0) {
                 s->scale = s->scaleTarget = 0x400;
-                s->alpha = s->alphaTarget = gWeather.unk0C;
+                s->alpha = s->alphaTarget = gWeather.alphaLarge;
             }
             if (gWeatherDropSize == 1) {
                 s->scale = s->scaleTarget = 0x300;
-                s->alpha = s->alphaTarget = gWeather.unk0D;
+                s->alpha = s->alphaTarget = gWeather.alphaMedium;
                 s->velX *= 0.75;
                 s->velY *= 0.75;
             }
             if (gWeatherDropSize == 2) {
                 s->scale = s->scaleTarget = 0x200;
-                s->alpha = s->alphaTarget = gWeather.unk0E;
+                s->alpha = s->alphaTarget = gWeather.alphaSmall;
                 s->velX *= 0.5;
                 s->velY *= 0.5;
             }
@@ -1186,13 +1186,13 @@ void weatherSet(s16 kind, s16 rate, s16 perBatch, u8 alphaLarge, u8 alphaMedium,
     gWeather.kind = kind;
     gWeather.rate = rate;
     gWeather.perBatch = perBatch;
-    gWeather.unk0C = alphaLarge;
-    gWeather.unk0D = alphaMedium;
-    gWeather.unk0E = alphaSmall;
-    gWeather.unk10 = velX;
-    gWeather.unk11 = velY;
+    gWeather.alphaLarge = alphaLarge;
+    gWeather.alphaMedium = alphaMedium;
+    gWeather.alphaSmall = alphaSmall;
+    gWeather.velX = velX;
+    gWeather.velY = velY;
     gWeather.life = life;
-    gWeather.unk04 = timer;
+    gWeather.timer = timer;
 }
 
 /* Spawns a type-0x15 particle in one of five colours and scales its two

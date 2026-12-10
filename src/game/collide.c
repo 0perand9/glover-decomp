@@ -1245,12 +1245,12 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
                             platVelocityAt(&sPlatPush, plat, &actor->pos, 0);
                         }
                         for (k = 0; k < 3; k++) {
-                            if (plat->unk74[k] != 0) {
+                            if (plat->bounceAxes[k] != 0) {
                                 Vec3f *rv;
 
                                 sfxPlayAt(0x12, &actor->pos, 100, randInt(0x32) + 100);
                                 rv = &refl[sBounceCount];
-                                (&rv->x)[k] *= plat->unk70;
+                                (&rv->x)[k] *= plat->bounce;
                             }
                         }
                     }

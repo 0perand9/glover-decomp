@@ -1182,16 +1182,16 @@ void actorRoll(Actor *actor, f32 dx, f32 dz) {
                 move.y = 0.0f;
                 move.z = dz;
             }
-            if (plat != NULL && (plat->flags & 0x200) && plat->unk68 == 0.0f) {
+            if (plat != NULL && (plat->flags & 0x200) && plat->pull == 0.0f) {
                 if (plat->spin != NULL) {
-                    vec3RotateQuat(&platMove, &plat->unk5C, &plat->act.orient);
+                    vec3RotateQuat(&platMove, &plat->carry, &plat->act.orient);
                     move.x -= platMove.x;
                     move.y -= platMove.y;
                     move.z -= platMove.z;
                 } else {
-                    move.x -= plat->unk5C.x;
-                    move.y -= plat->unk5C.y;
-                    move.z -= plat->unk5C.z;
+                    move.x -= plat->carry.x;
+                    move.y -= plat->carry.y;
+                    move.z -= plat->carry.z;
                 }
             }
             k = move.x * plane->n.x + move.y * plane->n.y + move.z * plane->n.z;
@@ -1256,16 +1256,16 @@ void actorRollWithPlatform(Actor *actor) {
         actorRoll(actor, 0.0f, 0.0f);
         return;
     }
-    if (plat != NULL && (plat->flags & 0x200) && plat->unk68 == 0.0f) {
+    if (plat != NULL && (plat->flags & 0x200) && plat->pull == 0.0f) {
         if (plat->spin != NULL) {
             ang = -plat->spin->angle.y;
-            vx = -plat->unk5C.x;
-            vz = -plat->unk5C.z;
+            vx = -plat->carry.x;
+            vz = -plat->carry.z;
             x = cosf(ang) * vx - sinf(ang) * vz;
             z = cosf(ang) * vz + sinf(ang) * vx;
         } else {
-            x = -plat->unk5C.x;
-            z = -plat->unk5C.z;
+            x = -plat->carry.x;
+            z = -plat->carry.z;
         }
         x -= actor->prevPos.x - actor->pos.x;
         z -= actor->prevPos.z - actor->pos.z;

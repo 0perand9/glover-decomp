@@ -46,7 +46,7 @@ struct Plat {
     /* 0x014 */ u32   flags;         /* flag bits. CHOICE of sign (EXCEPTIONS.md): u32 in six
                                       * files, s32 in four; only masked. lw at 0x80179888;
                                       * playerCanEnterState tests 0x200 at 0x801666B8 */
-    /* 0x018 */ s32   unk18;         /* 80179810 (lw at 0x8017D060), 80182090, 80165340, 8011C7F0 */
+    /* 0x018 */ s32   exitKind;         /* 80179810 (lw at 0x8017D060), 80182090, 80165340, 8011C7F0 */
     /* 0x01C */ f32   maxSpeed;         /* lwc1 at 0x8017AC90; swc1 at 0x8011C0C8 */
     /* 0x020 */ struct Plat *parent;  /* another platform (four files). sw at 0x8017A094, lw at
                                       * 0x8015FC2C */
@@ -67,17 +67,17 @@ struct Plat {
     /* 0x054 */ struct PlatRest  *rest;  /* lw at 0x8017A558, 0x8016A35C. 80165340 typed the pointee
                                            * ActAnim from an s16 at +2 of it; it is this block */
     /* 0x058 */ struct Blur      *blur;  /* lw at 0x8017C648, 0x80188404 */
-    /* 0x05C */ Vec3f unk5C;         /* A Vec3f: platVelocityAt copies it whole (lw at 0x8015CE98,
+    /* 0x05C */ Vec3f carry;         /* A Vec3f: platVelocityAt copies it whole (lw at 0x8015CE98,
                                       * 9C, A0). 80182090 had f32[3] and only takes its address;
                                       * 801B4010 reads x and z (lwc1 at 0x801B4D30, 0x801B4D2C) */
-    /* 0x068 */ f32   unk68;         /* 8015C350 (lwc1 at 0x8015CE5C), 801B4010, 80182090 */
+    /* 0x068 */ f32   pull;         /* 8015C350 (lwc1 at 0x8015CE5C), 801B4010, 80182090 */
     /* 0x06C */ s16   id;            /* the number a platform is found by (platFind and
                                       * platFindNext compare it: lh at 0x8017DBB8, 0x8017DBF0).
                                       * CHOICE of name: `id` in 80179810 and 8012C5E0, which
                                       * have nearly every use; unk06C in 8011AB30 */
     /* 0x06E */ u16   planesFrame;         /* lhu at 0x8017D040, 0x8015B778 */
-    /* 0x070 */ f32   unk70;         /* swc1 at 0x80187D84; lwc1 at 0x80176C50 */
-    /* 0x074 */ u8    unk74[3];      /* one byte per axis: actorCollidePoly (80155B90) indexes it with
+    /* 0x070 */ f32   bounce;         /* swc1 at 0x80187D84; lwc1 at 0x80176C50 */
+    /* 0x074 */ u8    bounceAxes[3];      /* one byte per axis: actorCollidePoly (80155B90) indexes it with
                                       * a variable, base first (addu $v0,$s5,$s0 at 0x80159E3C);
                                       * 80182090 stores [0], [1], [2] (sb at 0x80182EDC,
                                       * 0x80187264, 0x80187278) */
@@ -101,7 +101,7 @@ struct Plat {
 #define PLAT_FLAG_TURNS_WITH_PARENT 0x00040 /* platFollowParent adds the parent's turn to its angles (op 0x7B) */
 #define PLAT_FLAG_NO_MODEL          0x00080 /* made without a model (op 0x5D, atBonus): no planes built */
 #define PLAT_FLAG_BREAKABLE         0x00100 /* collide.c destroys it when a fast actor (actor flag 0x200) hits it */
-#define PLAT_FLAG_CARRIES           0x00200 /* moves what touches it at Plat.unk5C, or pulls it (Plat.unk68): platVelocityAt */
+#define PLAT_FLAG_CARRIES           0x00200 /* moves what touches it at Plat.carry, or pulls it (Plat.pull): platVelocityAt */
 #define PLAT_FLAG_LOOK_AT_HAND      0x00400 /* platTurn turns it to face Glover (script keyword LOOKATHAND) */
 #define PLAT_FLAG_LOOK_AT_BALL      0x00800 /* ... to face the ball (LOOKATBALL) */
 #define PLAT_FLAG_LOOK_AT_POINT     0x01000 /* ... to face its path's next stop (LOOKATPOINT) */
@@ -197,15 +197,15 @@ struct PlatStr {
 }; /* 0x28 */
 
 /* What hangs off Plat+0x34, "Plat_MvSpn" (0x40 bytes): three couplings to
- * other platforms. Its turn times turnVelScale scales a velocity (unk00
- * plus the driven platform's own unk34) given to the platforms with
+ * other platforms. Its turn times turnVelScale scales a velocity (vel
+ * plus the driven platform's own velBias) given to the platforms with
  * turnVelId; its turn times turnSpinScale becomes the PlatSpin speed of
  * those with turnSpinId; its movement along moveAxis times moveSpinScale
- * the PlatSpin speed of those with moveSpinId. player.c gives unk00 to the
- * platforms with id unk0C[0] while Glover stands on this one. */
+ * the PlatSpin speed of those with moveSpinId. player.c gives vel to the
+ * platforms with id standId[0] while Glover stands on this one. */
 struct PlatMvSpn {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ s16   unk0C[2];
+    /* 0x00 */ Vec3f vel;
+    /* 0x0C */ s16   standId[2];
     /* 0x10 */ f32   turnVelScale;
     /* 0x14 */ s16   turnVelId;
     /* 0x16 */ u8    pad16[2];
@@ -216,7 +216,7 @@ struct PlatMvSpn {
     /* 0x24 */ s16   moveSpinId;
     /* 0x26 */ u8    pad26[2];
     /* 0x28 */ Vec3f moveAxis;
-    /* 0x34 */ Vec3f unk34;
+    /* 0x34 */ Vec3f velBias;
 }; /* 0x40 */
 
 /* What hangs off Plat+0x40, "Plat_Push" (8 bytes): per-axis flags and a
@@ -250,15 +250,15 @@ struct PlatConf {
  * s16, playerCatapultUpdate changes; the loader memcpy's two bytes to its address,
  * which compiles the same either way. */
 struct PlatCat {
-    /* 0x00 */ Vec3f unk00;
-    /* 0x0C */ f32   unk0C;
-    /* 0x10 */ f32   unk10;
-    /* 0x14 */ s16   unk14;
+    /* 0x00 */ Vec3f seat;
+    /* 0x0C */ f32   throwSpeed;
+    /* 0x10 */ f32   throwLift;
+    /* 0x14 */ s16   on;
     /* 0x16 */ s16   unk16;
-    /* 0x18 */ s16   unk18;
-    /* 0x1A */ s16   unk1A;
-    /* 0x1C */ f32   unk1C;
-    /* 0x20 */ s32   unk20;
+    /* 0x18 */ s16   settleTimer;
+    /* 0x1A */ s16   launchTimer;
+    /* 0x1C */ f32   swing;
+    /* 0x20 */ s32   launchDelay;
 }; /* 0x24 */
 
 /* What hangs off Plat+0x2C, "Plat_Spin" (0x98 bytes): the platform's own
