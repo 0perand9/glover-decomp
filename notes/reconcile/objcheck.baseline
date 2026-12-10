@@ -1122,7 +1122,7 @@
 ".rodata": "1 2 1e0 16 4c3ee4af49ac93ad",
 ".text": "1 6 59f0 16 487412c1ea47a0b8"
 },
-"symbols": "27 5731fce59d0f7459"
+"symbols": "14 467fa4f9699c4b2a"
 },
 "build/src/game/player.c.o": {
 "functions": {

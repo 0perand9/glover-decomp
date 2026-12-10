@@ -95,7 +95,7 @@ typedef struct ObjPlane {
  * (notes/DATA_HIGH_EXTENTS.md). */
 s8 gEulerOrder[3] = { 1, 2, 0 };
 /* The height margin platMove adds (`lim = o->unk08.y + gPlatGroundMargin`). */
-f32 gPlatGroundMargin = 1.0f;
+static f32 gPlatGroundMargin = 1.0f;
 
 
 
@@ -106,18 +106,18 @@ void quatToMtx(Quat *q, f32 *m);
 void polyDropSharedEdges(s32 n, Poly *polys, s32 i);
 void polyInit(Poly *arg0);
 void polyUpdate(Poly *arg0);
-void platBuildPlanes(Plat *o, f32 arg1);
+static void platBuildPlanes(Plat *o, f32 arg1);
 f32 sinf(f32 x);
 f32 cosf(f32 x);
 f32 atan2Table(f32 y, f32 x);
 void platFanUpdate(Plat *o);
-void platPathUpdate(Plat *o, Vec3f *arg1);
-void platSpinUpdate(Plat *o);
-void platOrbitUpdate(Plat *o);
-void platMove(Plat *o);
-void platTurn(Plat *o);
-void platWaterUpdate(Plat *a0);
-void platRestUpdate(Plat *o);
+static void platPathUpdate(Plat *o, Vec3f *arg1);
+static void platSpinUpdate(Plat *o);
+static void platOrbitUpdate(Plat *o);
+static void platMove(Plat *o);
+static void platTurn(Plat *o);
+static void platWaterUpdate(Plat *a0);
+static void platRestUpdate(Plat *o);
 f32 findFloor(Vec3f *arg0, Poly **arg1, Plat **arg2, void *arg3);
 void quatToAxisAngle(Quat *dst, Quat *src);
 void blurAddSeg(Blur *t, Vec3f *a, Vec3f *b);
@@ -127,7 +127,7 @@ void camUpdate(void);
 void powerUpEnd(s32 arg0);
 void ballInit(void);
 void pclRingScaled(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
-void platChainsUpdate(void);
+static void platChainsUpdate(void);
 void footprintFree(Footprint *n);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
@@ -445,7 +445,7 @@ void platDestroy(Plat *o, s32 arg1) {
  *   driver pointer is reloaded once per EBB (once for the step, once for the
  *   snap) exactly as the ROM does.
  * Scored 98/98 FULL MATCH. */
-void platStrUpdate(Plat *arg) {
+static void platStrUpdate(Plat *arg) {
     s32 i;
     s32 nsnap;
     f32 vb;
@@ -498,7 +498,7 @@ void platStrUpdate(Plat *arg) {
  * compared BEFORE it is incremented (`slt` against the value loaded for the
  * guards, the sum stored from a copy), which is the post-increment inside
  * the test. */
-void platCrumbUpdate(Plat *o) {
+static void platCrumbUpdate(Plat *o) {
     PlatCrumb *t = o->crumb;
 
     if (t == NULL) {
@@ -563,7 +563,7 @@ void platCrumbUpdate(Plat *o) {
  *   preexpand_calls leaves them where they stand and the left operand is
  *   still an unloaded MEM when the call is emitted.
  * - The speed clamp is platWaterUpdate's, statement for statement. */
-void platPathUpdate(Plat *o, Vec3f *arg1) {
+static void platPathUpdate(Plat *o, Vec3f *arg1) {
     Vec3f sp10;
     Vec3f sp20;
     Plat *q;
@@ -693,7 +693,7 @@ void platPathUpdate(Plat *o, Vec3f *arg1) {
  * entry test branches past that reload (it would be redundant there), which
  * is reorg threading the branch over an insn it can prove does nothing on
  * that path, not a second copy of the loop in the source. */
-void platFollowParent(Plat *o, Vec3f *arg1) {
+static void platFollowParent(Plat *o, Vec3f *arg1) {
     Vec3f sp10;
     Plat *par;
     s32 i;
@@ -774,7 +774,7 @@ void platFollowParent(Plat *o, Vec3f *arg1) {
  * - The turn is stored in two places (after the `++`, and for a zero
  *   countdown): the zero arm stores through the Spin pointer the test
  *   loaded, the other reloads it past the `sh`. */
-void platSpinUpdate(Plat *o) {
+static void platSpinUpdate(Plat *o) {
     Quat sp10;
     Quat sp20;
     Quat sp30;
@@ -893,7 +893,7 @@ void platSpinUpdate(Plat *o) {
  *   cross-jumping leaves of four.
  * - With no parent the velocity is stored and then added to (two `swc1`
  *   to the same word in the ROM); with one it is a single expression. */
-void platOrbitUpdate(Plat *o) {
+static void platOrbitUpdate(Plat *o) {
     f32 sp18[2];
     Plat *par = o->parent;
     s32 i;
@@ -1043,7 +1043,7 @@ void platOrbitUpdate(Plat *o) {
  *   it in one register across the `par` test.  The second parent access is
  *   indexed (`addu $v0,$a1,$s2`) where the first walks a pointer; that is
  *   loop.c's own choice between two givs, with the source the same. */
-void platMove(Plat *o) {
+static void platMove(Plat *o) {
     Vec3f sp10;
     Poly *sp20;
     Plat *sp24;
@@ -1143,7 +1143,7 @@ void platMove(Plat *o) {
  * - The two limit blocks are written out twice; the ROM has both copies.
  * - The 2.0f handed to vec3AccScaled twice sits in $f20 across the first
  *   call; that is cse keeping one constant, d being dead there. */
-void platTurn(Plat *o) {
+static void platTurn(Plat *o) {
     Vec3f sp18;
     Vec3f sp28;
     Vec3f sp38;
@@ -1424,7 +1424,7 @@ void platUpdate(Plat *o) {
  *   twice reloaded): cc1-sn0001 at -O2 does not CSE the float divide, so the
  *   three `unk1C / unkF4` expressions each emit their own `div.s`, matching the
  *   ROM. */
-void platWaterUpdate(Plat *a0) {
+static void platWaterUpdate(Plat *a0) {
     Water *p;
     f32 len;
 
@@ -1511,7 +1511,7 @@ void platSetupPlanes(Plat *o, f32 arg1) {
  * The vertex is indexed afresh for each component -- cse merges the three --
  * rather than through a pointer: `verts[k].x` adds base to the scaled index
  * (`addu $v0,$v0,$a0`), a pointer temp the other way round. */
-void platBuildPlanes(Plat *o, f32 arg1) {
+static void platBuildPlanes(Plat *o, f32 arg1) {
     Vec3f sp10;
     Vec3f sp20;
     f32 m[16];
@@ -1686,7 +1686,7 @@ Plat *platFindNext(Plat *n, s32 id) {
  *   subtraction).  Written `id - (first + 1)` it is 441/453.
  * - The outer counter lives on the stack (0x4D4($sp)) for want of a
  *   register; nothing in the source asks for that. */
-void platChainsUpdate(void) {
+static void platChainsUpdate(void) {
     Vec3f sp10[100];
     Vec3f sp4C0;
     Plat *a;
@@ -1759,7 +1759,7 @@ void platChainsUpdate(void) {
  * The counter is a u8: the ROM masks it with 0xFF for the `sltiu 6`.  The
  * 8.0f of the divide and of sp10.x is one pool entry, loaded once into
  * $f20. */
-void platRestUpdate(Plat *o) {
+static void platRestUpdate(Plat *o) {
     Vec3f sp10;
     ObjRest *t = o->rest;
     u8 i;
