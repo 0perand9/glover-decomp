@@ -93,6 +93,7 @@ calls, its functions share a prefix so that a call site reads its subsystem:
 | core: maths | `vec3`, `vecXZ`, `quat`, `mtx`, `mtxStack`, `angle`, `box` | `vec3Normalize` |
 | core: text | `text` | `textPrint` |
 | core: graphics task | `gfx` | `gfxCloseTask` |
+| physics | `actor` (one actor's motion and collision), `actors`/`physics` (all of them), `poly` (one collision triangle), `ball`, `vel` (velocity helpers); `platCarry`/`platVelocityAt` take world's `plat` because their subject is the platform | `actorUpdate`, `actorCollidePoly`, `polyInit`, `ballHit` |
 | the others | chosen by their phase-2 owner from the records they own (`plat`, `garib`, `actor`, `nme`, `ball`, `cam`, `hud`, `sfx`, ...) and added to this table | |
 
 ## What is never renamed
