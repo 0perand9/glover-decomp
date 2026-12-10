@@ -110,12 +110,12 @@ typedef struct Cheat {
  * of these lines IS the layout. A variable holding zero is here, and not in
  * .bss, because the source gave it an explicit `= 0`.
  *
- * gCheatNoteHandle is the playing note's sound handle and gCheatNoteFrames (.bss,
+ * sCheatNoteHandle is the playing note's sound handle and sCheatNoteFrames (.bss,
  * below) the frames until it is stopped. */
-s32 gCheatNoteHandle = 0;
+static s32 sCheatNoteHandle = 0;
 /* How fast the scrolled code fades: alpha 0x1FE - frames * this
  * (cheatNameScroll). */
-s32 gCheatFadeRate = 12;
+static s32 sCheatFadeRate = 12;
 /* The code entered so far, one button (cheatButtonDigit's 0..3) per byte, 0xFF
  * where none has been entered yet; gCheatCodeLen is how many. pauseMenuUpdate
  * (src/game/game.c) puts it back to all 0xFF the same way. */
@@ -166,31 +166,31 @@ Cheat gCheats[26] = {
 };
 /* UNKNOWN. Four bytes nothing in the ROM references, 00 0A 00 8E; read as
  * halfwords they are 10 and 142, which says nothing certain. Defined as
- * bytes because gCheatTextHold's address depends on them; the type is not
+ * bytes because sCheatTextHold's address depends on them; the type is not
  * known. */
-u8 D_801F2634[4] = { 0x00, 0x0A, 0x00, 0x8E };
+static u8 D_801F2634[4] = { 0x00, 0x0A, 0x00, 0x8E };
 /* The frames the scrolled name holds before it leaves (cheatNameScroll). The
  * word behind it, 0x00004810 at 0x801F263C, is not claimed: it sits in front
  * of the microcode's data at the 16-byte boundary 0x801F2640 and reads as
  * the linker's unzeroed fill (0x801F218C, in front of this block, holds
  * 0x00004010). */
-s32 gCheatTextHold = 20;
+static s32 sCheatTextHold = 20;
 
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x802AAFF0,
  * 0x802AB009), in the order include/cheat.h first declares them (which
  * is address order; the Makefile's COMM_IN_ORDER keeps that order).
  * gCheatCodeGlyphs is the entered code as glyphs (0xAA..0xAD the four C-button
  * arrows) with its terminator at [8] (cheatCodeDraw writes [0..8]), and
- * gCheatCodeShown the copy cheatNameScroll scrolls: memcpy'd eight bytes from
+ * sCheatCodeShown the copy cheatNameScroll scrolls: memcpy'd eight bytes from
  * gCheatCodeGlyphs and drawn as a string, so its [8] is the zero the array never
  * has written into it.
  * THE SIZES ARE MINIMA. 9 for gCheatCodeGlyphs is what the code writes and any of
- * 9..12 puts gCheatNoteFrames where it is. Nothing past gCheatCodeShown[8] is
+ * 9..12 puts sCheatNoteFrames where it is. Nothing past sCheatCodeShown[8] is
  * referenced up to the audio objects' .bss at 0x802AB010, so the ROM says
  * only that the buffer is 9 to 16 bytes; the rest stays in the filler. */
 u8  gCheatCodeGlyphs[9];
-s32 gCheatNoteFrames;
-u8  gCheatCodeShown[9];
+static s32 sCheatNoteFrames;
+static u8  sCheatCodeShown[9];
 
 /* What cheatThrow reaches of the things its switches act on. */
 
@@ -213,10 +213,10 @@ extern BallKind gActBehFlags[];
 #ident "$Revision: 1.49 $"
 
 void sndStop(s32 arg0, s32 arg1);
-s32  cheatButtonDigit(void);
-s8   cheatMatch(void);
+static s32 cheatButtonDigit(void);
+static s8 cheatMatch(void);
 void cheatThrow(u8 id, u8 show);
-s32  cheatAllowed(s32 arg0);
+static s32 cheatAllowed(s32 arg0);
 s32  crcString(u8 *name);
 void modelAllocSprites(void *arg0);
 void modelUnlinkSprites(void *arg0, s32 arg1);
@@ -230,17 +230,17 @@ void textQueueRemove(TextEntry *entry);
 s32 cheatEnterUpdate(void) {
     s8 code;
 
-    if (gCheatNoteFrames != 0) {
-        if (--gCheatNoteFrames == 0) {
-            sndStop(gCheatNoteHandle, 0);
+    if (sCheatNoteFrames != 0) {
+        if (--sCheatNoteFrames == 0) {
+            sndStop(sCheatNoteHandle, 0);
         }
     }
     if (gPads[gPadPort].pressed[10] || gPads[gPadPort].pressed[11] ||
         gPads[gPadPort].pressed[12] || gPads[gPadPort].pressed[13]) {
         gCheatCode[gCheatCodeLen++] = cheatButtonDigit();
-        gCheatNoteHandle = sfxPlay(gCheatNotes[gCheatCode[gCheatCodeLen - 1]].sfx, 100, 0x80,
+        sCheatNoteHandle = sfxPlay(gCheatNotes[gCheatCode[gCheatCodeLen - 1]].sfx, 100, 0x80,
                                    gCheatNotes[gCheatCode[gCheatCodeLen - 1]].pan);
-        gCheatNoteFrames = 12;
+        sCheatNoteFrames = 12;
         code = cheatMatch();
         if (code != -1) {
             cheatThrow(code, 1);
@@ -264,7 +264,7 @@ s32 cheatEnterUpdate(void) {
  * is `bnez / li $v0,1` then `move $v0,$zero` (0x801BB924..0x801BB92C).
  * Without the fourth test jump.c folds the third into a store-flag sltu
  * (23 insns, 18/25). Landed by owner ruling 2026-12-01. */
-s32 cheatButtonDigit(void) {
+static s32 cheatButtonDigit(void) {
     if (gPads[gPadPort].pressed[10]) {
         return 2;
     }
@@ -280,7 +280,7 @@ s32 cheatButtonDigit(void) {
     return 0;
 }
 
-s8 cheatMatch(void) {
+static s8 cheatMatch(void) {
     s32 i;
     s32 j;
     u8 n;
@@ -534,8 +534,8 @@ void cheatNameScroll(void) {
     if (x > 160) {
         gCheatText->x -= MIN(MAX(1, (x - 160) / 2), 50);
     } else {
-        if (gCheatTextTick++ > gCheatTextHold) {
-            gCheatText->x -= (gCheatTextTick - gCheatTextHold) * 3;
+        if (gCheatTextTick++ > sCheatTextHold) {
+            gCheatText->x -= (gCheatTextTick - sCheatTextHold) * 3;
         }
         if (gCheatText->x < -480) {
             textQueueRemove(gCheatText);
@@ -543,8 +543,8 @@ void cheatNameScroll(void) {
         }
     }
     textSetFont(1);
-    textPrint(0x70, 200 - gCheatTextTick * 2, 0xFF, 0xFF, 0xFF, MIN(0x1FE - gCheatTextTick * gCheatFadeRate, 255), 1.0f, 1.0f, 1,
-                  gCheatCodeShown, 0);
+    textPrint(0x70, 200 - gCheatTextTick * 2, 0xFF, 0xFF, 0xFF, MIN(0x1FE - gCheatTextTick * sCheatFadeRate, 255), 1.0f, 1.0f, 1,
+                  sCheatCodeShown, 0);
     if ((gModeFrames & 1) && gCheatTextTick >= 3) {
         debrisBurst(randInt(60) + 130, 200 - gCheatTextTick * 2, 2, 0);
     }
@@ -584,12 +584,12 @@ void cheatCodeDraw(void) {
     }
     if (gCheatTextTick == 0 && gCheatCodeLen != 0) {
         gCheatCodeLen = 0;
-        memcpy(gCheatCodeShown, gCheatCodeGlyphs, 8);
+        memcpy(sCheatCodeShown, gCheatCodeGlyphs, 8);
         memFill(gCheatCode, 0xFF, 8);
     }
 }
 
-s32 cheatAllowed(s32 arg0) {
+static s32 cheatAllowed(s32 arg0) {
     switch (arg0) {
     case 1: /* CALL BALL */
         if (gGameState[0].level == 8) {

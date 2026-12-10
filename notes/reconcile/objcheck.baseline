@@ -394,7 +394,7 @@
 ".rodata": "1 2 124 16 4269f4edda933089",
 ".text": "1 6 ffc 16 7ffcee8bf6912fa9"
 },
-"symbols": "21 3654bf5ac27e90eb"
+"symbols": "12 fbf11481742d1036"
 },
 "build/src/game/collect.c.o": {
 "functions": {

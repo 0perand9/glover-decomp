@@ -10,6 +10,17 @@
 #include "draw.h"
 #include "maths.h"
 
+/* CameoInst.op: what cameoRunInst does with a step. */
+enum CameoOp {
+    CAMEO_OP_ANIMATE,       /* play an animation on an actor */
+    CAMEO_OP_CAMERA,        /* point the camera at an actor or the step's position */
+    CAMEO_OP_MOVE,          /* move something towards the step's position */
+    CAMEO_OP_TURN,          /* turn an actor, or push the eye along its heading */
+    CAMEO_OP_ATTACH,        /* put something at an actor's collision sphere */
+    CAMEO_OP_FLAG_ENEMY,    /* set an enemy's flag 0x100 for the step's duration */
+    CAMEO_OP_LIGHTNING      /* the weather's flash count, and a sound */
+};
+
 /* The list at 0x801F9628 and its count. Compared field by field: cameo.c
  * (Seq/CameoInst, which links, arms and runs it), game.c and
  * nmetype.c (NodeK: frees it; reads the first node's steps) and

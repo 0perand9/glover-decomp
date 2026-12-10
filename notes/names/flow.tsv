@@ -312,3 +312,10 @@ var	D_801ED400	gFog	-	the Fog record (r, g, b, enable, min) the screens set up; 
 var	D_801ED408	gShowPadSprites	-	loadLevel sets it while a demo plays back (D_801EC7F0 == 2) together with loading the eleven controller-diagram sprites gPadSprites; the HUD (func_8014D66C) draws gPadSprites while it is set
 var	D_80202218	gPadPort	-	the controller port the game reads: every access to the controller table is D_801FAA90[D_80202218]; gameLoop sets it from func_80133E60 (player's request)
 var	D_801E7658	gMusicVolumeNow	-	pauseMenuUpdate eases it toward the options slider gMusicVolume (title.c, scaled by 0x7FFF / 160) and sends it to func_801C066C(2, ..); it decays while the level is frozen; func_8010E6AC fades the music through it
+#
+# --- refactor step 2: file-scope variables of cheat.c (used by no other file) ---
+static	gCheatNoteHandle	sCheatNoteHandle	src/game/cheat.c	(made static: no other object references it) the sound handle of the playing note
+static	gCheatFadeRate	sCheatFadeRate	src/game/cheat.c	(made static) how fast the scrolled code fades
+static	gCheatTextHold	sCheatTextHold	src/game/cheat.c	(made static) the ticks the cheat's name holds before it scrolls away
+static	gCheatNoteFrames	sCheatNoteFrames	src/game/cheat.c	(made static) frames until the playing note is stopped
+static	gCheatCodeShown	sCheatCodeShown	src/game/cheat.c	(made static) the copy of gCheatCodeGlyphs cheatNameScroll draws

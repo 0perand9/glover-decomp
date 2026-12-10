@@ -12,6 +12,131 @@
 #include "records.h"
 #include "screen.h"
 
+/* gGameState[0].mode: what gameLoop runs each frame (notes/CALL_TREE.md).
+ * Modes 3 and 11 are tested by gameModeHasWorld and set by nothing. */
+enum GameMode {
+    GAME_MODE_MENU = 1,          /* doMenu: the front end */
+    GAME_MODE_LEVEL_SELECT = 2,  /* levelSelect */
+    GAME_MODE_LEVEL = 4,         /* a level is being played */
+    GAME_MODE_CUTSCENE = 5,      /* the levels from LEVEL_INTRO up; a button exits (EXIT_SKIP_INTRO) */
+    GAME_MODE_END_OF_LEVEL = 7,  /* eolScn */
+    GAME_MODE_NEXT_LEVEL = 8,    /* stNewLevel(gGameState[0].level) */
+    GAME_MODE_END_OF_WORLD = 9,  /* eowScn */
+    GAME_MODE_TO_WAYROOM = 10,   /* as 8, after a hub portal (EXIT_PORTAL_*) */
+    GAME_MODE_ERROR = 13,        /* errorScn */
+    GAME_MODE_LANGUAGE = 14,     /* selLang */
+    GAME_MODE_TIME_TRIAL = 15    /* timeTrial */
+};
+
+/* The 48 records of gLevels, by the names they carry. */
+enum LevelId {
+    LEVEL_HUB_1,
+    LEVEL_HUB_2,
+    LEVEL_HUB_3,
+    LEVEL_HUB_4,
+    LEVEL_HUB_5,
+    LEVEL_HUB_6,
+    LEVEL_HUB_7,
+    LEVEL_HUB_8,
+    LEVEL_CAVE,
+    LEVEL_ASSAULT_COURSE,
+    LEVEL_ATLANTIS_1,           /* 10 */
+    LEVEL_ATLANTIS_2,
+    LEVEL_ATLANTIS_3,
+    LEVEL_ATLANTIS_BOSS,
+    LEVEL_ATLANTIS_BONUS,
+    LEVEL_CARNIVAL_1,           /* 15 */
+    LEVEL_CARNIVAL_2,
+    LEVEL_CARNIVAL_3,
+    LEVEL_CARNIVAL_BOSS,
+    LEVEL_CARNIVAL_BONUS,
+    LEVEL_PIRATES_1,            /* 20 */
+    LEVEL_PIRATES_2,
+    LEVEL_PIRATES_3,
+    LEVEL_PIRATES_BOSS,
+    LEVEL_PIRATES_BONUS,
+    LEVEL_PREHIST_1,            /* 25 */
+    LEVEL_PREHIST_2,
+    LEVEL_PREHIST_3,
+    LEVEL_PREHIST_BOSS,
+    LEVEL_PREHIST_BONUS,
+    LEVEL_FEAR_1,               /* 30 */
+    LEVEL_FEAR_2,
+    LEVEL_FEAR_3,
+    LEVEL_FEAR_BOSS,
+    LEVEL_FEAR_BONUS,
+    LEVEL_SPACE_1,              /* 35 */
+    LEVEL_SPACE_2,
+    LEVEL_SPACE_3,
+    LEVEL_SPACE_BOSS_1,
+    LEVEL_SPBTWEEN,
+    LEVEL_SPACE_BOSS_2,         /* 40 */
+    LEVEL_SPACE_BONUS,
+    LEVEL_WAYROOM,              /* 0x2A */
+    LEVEL_PRESENT,
+    LEVEL_FLYTHRU,
+    LEVEL_FLYTHRU2,
+    LEVEL_INTRO,                /* 0x2E */
+    LEVEL_OUTRO,
+    LEVEL_COUNT
+};
+
+/* gGameState[0].world (levelGetWorld; gWorlds' index). levelGetWorld also
+ * answers 7 for LEVEL_INTRO and LEVEL_OUTRO. */
+enum WorldId {
+    WORLD_HUB,
+    WORLD_ATLANTIS,
+    WORLD_CARNIVAL,
+    WORLD_PIRATES,
+    WORLD_PREHIST,
+    WORLD_FEAR,
+    WORLD_SPACE
+};
+
+/* gGameState[0].exitReason: levelExitRequest's first argument, what
+ * levelTransition does next (notes/subsystems/flow.md has the table). An
+ * exit object's kind (Plat.unk18) is the reason it requests. */
+enum ExitReason {
+    EXIT_LEVEL_DONE = 1,        /* the score screen, then the next level */
+    EXIT_NEXT_LEVEL = 2,        /* the next level */
+    EXIT_WORLD_DONE = 3,        /* the warp: the world's boss is beaten */
+    EXIT_DONE_TO_BONUS = 4,     /* the score screen, then the world's bonus level */
+    EXIT_TIME_UP = 5,           /* the clock ran out: the score screen, then the wayroom */
+    EXIT_PORTAL_ATLANTIS = 6,   /* 6..11: a hub portal, to that world's wayroom */
+    EXIT_PORTAL_CARNIVAL = 7,
+    EXIT_PORTAL_PIRATES = 8,
+    EXIT_PORTAL_PREHIST = 9,
+    EXIT_PORTAL_FEAR = 10,
+    EXIT_PORTAL_SPACE = 11,
+    EXIT_TO_CAVE = 12,
+    EXIT_TO_HUB = 13,           /* the pause menu's "return to castle" */
+    EXIT_SKIP_INTRO = 14,       /* mode 5's button: from LEVEL_INTRO to LEVEL_HUB_1 */
+    EXIT_QUIT = 15,             /* to the front end */
+    EXIT_TO_STAGE_1 = 16,       /* 16..20: the world's level [reason - 16] */
+    EXIT_TO_STAGE_2 = 17,
+    EXIT_TO_STAGE_3 = 18,
+    EXIT_TO_BOSS = 19,
+    EXIT_TO_BONUS = 20,
+    EXIT_TO_ASSAULT_COURSE = 21,
+    EXIT_TO_OUTRO = 22,         /* caveUpdate: all seven crystals placed */
+    EXIT_TIME_TRIAL_UP = 23,    /* the time trial's clock ran out */
+    EXIT_RESTART = 24           /* the pause menu's restart (time trial) */
+};
+
+/* A save slot's unk11, gDifficulties' index (D_801EADB0's strings). */
+enum DifficultyLevel {
+    DIFFICULTY_EASY,
+    DIFFICULTY_NORMAL,
+    DIFFICULTY_TIME_TRIAL
+};
+
+/* gGameState[0].language (selLang). */
+enum Language {
+    LANGUAGE_ENGLISH,
+    LANGUAGE_FRENCH,
+    LANGUAGE_GERMAN
+};
+
 /* ---- the game-state record at 0x801E7530 ------------------------------ */
 
 /* 0x60 bytes of global game state, declared as an array because five files
