@@ -224,10 +224,12 @@ void playerLockInput(s16 arg0);
 void func_80173F6C(s16 arg0);
 void playerDie(s16 arg0);
 void playerDamage(s32 arg0, s16 arg1);
+void playerLoseLife(void);
 void playerScaleSize(f32 *a, f32 b);
 void playerInit(s32 arg0);
 void playerLetGoRide(void);
 void playerRestoreGlove(void);
+void playerToIdle(void);
 
 extern f32 D_801EEC14[];
 extern f32 gPlayerSizeScale;

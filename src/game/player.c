@@ -46,39 +46,40 @@
 
 /* 45 bytes per row.  The row scale is synthesized as (x*3)<<4 - (x*3), which
  * is how cc1 multiplies by 45; a 45-byte row is what makes arg0 the row. */
-/* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801EEBD0,
+/* THIS OBJECT'S INITIALISED DATA: its .data, vram [0x801EEBD0,
  * 0x801EF47C), DEFINED here in the ROM's order (glover.yaml;
  * notes/DATA_HIGH_EXTENTS.md has the extent's evidence, notes/STITCH_FREE.md
  * the rules). The order of these lines is the layout; the three bytes at
  * 0x801EF42D and the two at 0x801EF472 are cc1's `.align 2` ahead of a
  * float. Defined here, ahead of everything, because the transition table
- * below is read by the first function.
+ * below is read by the first function. What no other file reads is static
+ * (measured byte-identical, the unreferenced ones included).
  *
  * The motion-blur trail objects of the player's state handler (playerStateUpdate
  * allocates the first as "Blur"). */
-BlurTrail *gPlayerBlur = NULL;
-BlurTrail *gRideBlur = NULL;
+static BlurTrail *gPlayerBlur = NULL;
+static BlurTrail *gRideBlur = NULL;
 /* The identity rotation. */
-Quat D_801EEBD8 = { 0.0f, 0.0f, 0.0f, 1.0f };
-f32 D_801EEBE8 = -0.4f;
-s32 D_801EEBEC = 0;
+static Quat D_801EEBD8 = { 0.0f, 0.0f, 0.0f, 1.0f };
+static f32 D_801EEBE8 = -0.4f;
+static s32 D_801EEBEC = 0;
 /* UNKNOWN. Two zero bytes nothing in the ROM references; defined as bytes
  * because D_801EEBF2's address depends on them, the type is not known. */
-u8 D_801EEBF0[2] = { 0, 0 };
+static u8 D_801EEBF0[2] = { 0, 0 };
 /* The sound and the range of a nmeAnimPassed test in playerStateUpdate. */
-s16 D_801EEBF2 = 257;
-s32 D_801EEBF4 = 275;
-f32 D_801EEBF8 = 7.0f;
-f32 D_801EEBFC = 7.0f;
-f32 D_801EEC00 = 8.0f;
-f32 D_801EEC04 = 10.0f;
+static s16 D_801EEBF2 = 257;
+static s32 D_801EEBF4 = 275;
+static f32 D_801EEBF8 = 7.0f;
+static f32 D_801EEBFC = 7.0f;
+static f32 D_801EEC00 = 8.0f;
+static f32 D_801EEC04 = 10.0f;
 /* UNKNOWN. Two words nothing references, 10.0f and 1.0f by their bytes,
  * defined as what the bytes say because D_801EEC10's address depends on
  * them (the D_801EC790 precedent in src/game/input.c). */
-f32 D_801EEC08 = 10.0f;
-f32 D_801EEC0C = 1.0f;
-u16 D_801EEC10 = 28;
-u16 D_801EEC12 = 48;
+static f32 D_801EEC08 = 10.0f;
+static f32 D_801EEC0C = 1.0f;
+static u16 D_801EEC10 = 28;
+static u16 D_801EEC12 = 48;
 /* [0] is a reach two functions compare against (here and in
  * src/game/bullet.c); [1..10] the squash-and-stretch steps the player's
  * frame reads by gPlayer.unk510 (1..10). This file also reads [10] by a
@@ -96,7 +97,7 @@ f32 gPlayerSizeScale = 0.05f;
  * next, 1 where the change is allowed (playerStateAllowed returns an element;
  * playerUpdate walks a row). 45 x 45 by the row stride (cc1's multiply by
  * 45) and the extent: 2025 bytes and the float pad end at 0x801EF430. */
-u8 gPlayerStateTable[45][45] = {
+static u8 gPlayerStateTable[45][45] = {
     /*  0 */ { 0, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0 },
     /*  1 */ { 1, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0 },
     /*  2 */ { 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0 },
@@ -143,33 +144,33 @@ u8 gPlayerStateTable[45][45] = {
     /* 43 */ { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
     /* 44 */ { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
 };
-f32 D_801EF430 = 2.0f;
-f32 D_801EF434 = 5.0f;
-f32 D_801EF438 = 0.2f;
-f32 D_801EF43C = 0.5f;
-f32 D_801EF440 = 0.0f;
+static f32 D_801EF430 = 2.0f;
+static f32 D_801EF434 = 5.0f;
+static f32 D_801EF438 = 0.2f;
+static f32 D_801EF43C = 0.5f;
+static f32 D_801EF440 = 0.0f;
 /* include/player.h declares it. */
 f32 D_801EF444 = 1.5f;
-f32 D_801EF448 = 1.0f;
-f32 D_801EF44C = 2.5f;
-f32 D_801EF450 = 2.0f;
-f32 D_801EF454 = 3.5f;
-f32 D_801EF458 = 2.0f;
+static f32 D_801EF448 = 1.0f;
+static f32 D_801EF44C = 2.5f;
+static f32 D_801EF450 = 2.0f;
+static f32 D_801EF454 = 3.5f;
+static f32 D_801EF458 = 2.0f;
 /* The frames of a blend (gPlayer.unk504 counts them down). */
-s32 D_801EF45C = 20;
-f32 D_801EF460 = 0.0f;
+static s32 D_801EF45C = 20;
+static f32 D_801EF460 = 0.0f;
 /* The period of the hover bob (sineWave). */
-s32 D_801EF464 = 4;
-s32 D_801EF468 = 1;
-u8 D_801EF46C = 0xFF;
-u8 D_801EF46D = 0x80;
-u8 D_801EF46E = 0x00;
-u8 D_801EF46F = 0xFF;
-u8 D_801EF470 = 0xFF;
-u8 D_801EF471 = 0xFF;
+static s32 D_801EF464 = 4;
+static s32 D_801EF468 = 1;
+static u8 D_801EF46C = 0xFF;
+static u8 D_801EF46D = 0x80;
+static u8 D_801EF46E = 0x00;
+static u8 D_801EF46F = 0xFF;
+static u8 D_801EF470 = 0xFF;
+static u8 D_801EF471 = 0xFF;
 /* include/player.h declares it. */
 f32 D_801EF474 = 0.5f;
-f32 D_801EF478 = 10.0f;
+static f32 D_801EF478 = 10.0f;
 
 /* THIS OBJECT'S UNINITIALISED GLOBALS: its .bss, vram [0x8028FBA0,
  * 0x802903BC), in the order include/player.h declares them (address
@@ -178,7 +179,12 @@ f32 D_801EF478 = 10.0f;
  * power-up timers, the hold vectors and the bullet held, two tables of eight
  * vectors, two pointers and the player actor. Every gap is the global
  * ladder's (notes/DATA_HIGH_EXTENTS.md, which also has why the bases stay
- * where they are declared). */
+ * where they are declared).
+ * All of them stay global, even those only this file uses: the block needs
+ * Player from include/player.h above it, and a static in it would need that
+ * header below it (include/README.md, the .bss rule). The ROM shows
+ * D_802901F0 is global: a static's alignment would put it at 0x802901EC
+ * (notes/BSS_ALIGNMENT.md). */
 Quat D_8028FBA0;
 s32 *D_8028FBB0[2];
 Texture *gGloveTex[2];
@@ -305,27 +311,6 @@ void quatTurnToward(Quat *a, Quat *b, f32 c, Quat *d);
 void quatToAxisAngle(Quat *a, Quat *b);
 void vec3RotateAxisAngle(Vec3f *a, Vec3f *b, Quat *c);
 MdlNode *mdlFindNode(MdlNode *root, s32 key);
-s32 playerCanEnterState(s32 state);
-void playerLoseLife(void);
-void playerCatapultUpdate(void);
-s32 playerFindEdge(Actor *a, Plane *pl);
-void func_801748D0(void);
-void playerCompanionsUpdate(void);
-void playerCheckSlide(Plane *pl);
-void playerGloveChangeUpdate(void);
-void playerFootprintUpdate(void);
-s32 playerCanTakeBall(void);
-s32 playerBallInReach(void);
-void func_8017541C(Actor *a);
-void func_801754C0(Actor *a);
-void func_80175560(void);
-void playerLetGo(void);
-void playerRideUpdate(void);
-void playerLetGo(void);
-void playerFootsteps(void);
-void func_80177888(Vec3f *a);
-void func_80177910(void);
-void playerToIdle(void);
 void powerUpEnd(s32 arg0);
 void gainLife(void);
 void nmeUniqueModel(Actor *o, s32 idx);
@@ -335,9 +320,6 @@ f32 findFloor(Vec3f *pos, Plane **pl, Plat **plat, struct ActCol *col);
 void actorCollideWorld(Actor *a);
 void platCarry(Vec3f *arg0, Vec3f *arg1, Vec3f *arg2, Vec3f *arg3, Vec3f *arg4, Quat *arg5, u8 arg6, s32 arg7, Plat *arg8, Plat *arg9);
 void actorSquash(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
-s32 func_80176C3C(void);
-void playerMakeFootprint(void);
-void playerThoughtBubble(void *arg0);
 /* The 0x58-byte light node of src/game/light.c (`Node` there). */
 void lightSet(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
 void lightAdd(LightNode *n);
@@ -352,6 +334,29 @@ void blurRemove(BlurTrail *n);
 f32 sqrtf(f32);
 int abs(int x);
 s32 sprintf(void *buf, void *fmt, ...);
+
+/* This file's own functions, in the order it defines them. */
+static s32 playerCanEnterState(s32 state);
+static void playerCatapultUpdate(void);
+static s32 playerFindEdge(Actor *a, Plane *pl);
+static void func_801748D0(void);
+static s32 playerBallInReach(void);
+static void playerCompanionsUpdate(void);
+static void func_8017541C(Actor *a);
+static void func_801754C0(Actor *a);
+static void func_80175560(void);
+static void playerCheckSlide(Plane *pl);
+static void playerRideUpdate(void);
+static void playerLetGo(void);
+static void playerGloveChangeUpdate(void);
+static s32 func_80176C3C(void);
+static void playerMakeFootprint(void);
+static void playerFootprintUpdate(void);
+static s32 playerCanTakeBall(void);
+static void playerThoughtBubble(void *arg0);
+static void playerFootsteps(void);
+static void func_80177888(Vec3f *a);
+static void func_80177910(void);
 
 /* The textbook pair, as screen.c / objbank.c already define it.
  * MIN(MAX(lo, x), hi) is the ROM's clamp shape (test x<lo, test x<hi, RE-test
@@ -384,7 +389,7 @@ s32 sprintf(void *buf, void *fmt, ...);
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-u8 playerStateAllowed(s32 arg0, s32 arg1) {
+static u8 playerStateAllowed(s32 arg0, s32 arg1) {
     return gPlayerStateTable[arg0][arg1];
 }
 
@@ -442,7 +447,7 @@ u8 playerStateAllowed(s32 arg0, s32 arg1) {
  *  - randInt is not called.  The platform's +0x54 pointee is not
  *    read.
  */
-s32 playerCanEnterState(s32 state) {
+static s32 playerCanEnterState(s32 state) {
     Vec3f v;
     Vec3f pos;
     Vec3f off;
@@ -1945,7 +1950,7 @@ void playerSetState(s32 state) {
  * notes/playerStateUpdate/objcheck.sh compares this file's object with the ROM;
  * addrscan.py and bzscan.py are the searches the object bases rest on.
  */
-void playerStateUpdate(void) {
+static void playerStateUpdate(void) {
     /* One set of locals for the head, all 39 bodies and the tail.  The order
      * is load-bearing twice over: stack slots follow it (sp28, sp38, q48 at
      * 0x48, spD8 at 0x58), and so do pseudo numbers, which break ties in
@@ -4657,7 +4662,7 @@ void playerUpdate(void) {
  *  - `st == 3 && near` or `st != 3 && near`: the second half re-reads the
  *    state and compares it with the register the first read left ($s1,
  *    which cse knows to hold 3 on that path, 0x80173B74). */
-void playerCatapultUpdate(void) {
+static void playerCatapultUpdate(void) {
     Vec3f sp18;
     Plat *o;
 
@@ -4786,7 +4791,7 @@ __inline void playerLockInput(s16 arg0) {
  * empty slot where the ROM has `bc1tl` and the loop's first increment in it
  * (144 words for 145).  d1 and d2 serve both the dot products and the two
  * lengths ($f20 and $f6 throughout). */
-s32 playerFindEdge(Actor *a, Plane *pl) {
+static s32 playerFindEdge(Actor *a, Plane *pl) {
     Vec3f sp18;
     Vec3f sp28;
     f32 d1;
@@ -5079,7 +5084,7 @@ void playerLoseLife(void) {
  * Everything is read through gPlayerActor.col each time; the ROM reloads the
  * chain after every call and at every join.  The gear's id list is an array:
  * the test at 0x80174918 is of its address (`addiu $v0,$v1,0xC` / `beqz`). */
-void func_801748D0(void) {
+static void func_801748D0(void) {
     Plat *q;
 
     if (gPlayerActor.col->plats[0] != NULL && gPlayerActor.col->plats[0]->path != NULL &&
@@ -5125,7 +5130,7 @@ void func_801748D0(void) {
  * a of it in plan.  a and b are 0x1E and 0 in state 0x1F, 0x14 and 0x14
  * otherwise.  The `addiu $s0,$zero,0x14` in the slot of the state test is the
  * else arm's first statement, taken by reorg. */
-s32 playerBallInReach(void) {
+static s32 playerBallInReach(void) {
     s32 a;
     s32 b;
 
@@ -5196,7 +5201,7 @@ s32 playerBallInReach(void) {
  *    src/game/bullet.c declares (include/bullet.h);
  *  - sp10's vector part is copied from sp40 a float at a time
  *    (0x8017530C..0x80175328): a Quat's members from a Vec3f's. */
-void playerCompanionsUpdate(void) {
+static void playerCompanionsUpdate(void) {
     Quat sp10;
     Quat sp20;
     Quat sp30;
@@ -5310,7 +5315,7 @@ void playerScaleSize(f32 *a, f32 b) {
  * (`lwc1 $f20` then `mul.s $f20,$f0,$f20`, 0x80175470): written as one
  * expression, in either operand order, or with the ratio assigned first, the
  * quotient takes $f20 and the constant $f0 (36/41, five spellings). */
-void func_8017541C(Actor *a) {
+static void func_8017541C(Actor *a) {
     f32 f = 5.25f;
 
     a->vel = gPlayerActor.vel;
@@ -5324,7 +5329,7 @@ void func_8017541C(Actor *a) {
  * func_8017541C, here in double, 5.25 of it upward and 14 as the push.
  * Both products are computed before the store to unk58.y (one load of each
  * mass serves both), so they are two locals. */
-void func_801754C0(Actor *a) {
+static void func_801754C0(Actor *a) {
     f32 y;
     f32 s;
 
@@ -5343,7 +5348,7 @@ void func_801754C0(Actor *a) {
  * The pointer is a member and is read again from memory after every store
  * made through it.  The flags are an if/else: as a conditional expression
  * the two arms share one store and the function is six words short. */
-void func_80175560(void) {
+static void func_80175560(void) {
     gPlayer.unk518 = pclSpawn(0xD, &gBall.pos, &D_801ED3C4, 0, 0);
     if (gPlayer.unk518 != NULL) {
         *gPlayer.unk518->act.beh = *gBall.beh;
@@ -5379,7 +5384,7 @@ void func_80175560(void) {
  * The last test is written `y > D_801EF474`: the plane's y is loaded first
  * (0x80175884); with the operands the other way round the two loads swap
  * (93/97). */
-void playerCheckSlide(Plane *pl) {
+static void playerCheckSlide(Plane *pl) {
     Vec3f sp10;
 
     if (gSurfTypes[pl->surf].grip < 1.0f) {
@@ -5534,7 +5539,7 @@ void playerInit(s32 arg0) {
  *    a second time there (0x8017640C..0x80176414), which is `x = x * 1.0f`
  *    after fold.  A tuning constant that was 1 in the shipped build, by the
  *    look of it. */
-void playerRideUpdate(void) {
+static void playerRideUpdate(void) {
     Vec3f sp10;
     Vec3f sp20;
     Quat sp30;
@@ -5709,7 +5714,7 @@ void playerLetGoRide(void) {
 
 /* The player lets go: hands to state 2, state 9, half the vertical speed and
  * a push of -10, and the pad's third "pressed" flag cleared. */
-void playerLetGo(void) {
+static void playerLetGo(void) {
     playerSetState(PLAYER_STATE_AIR);
     gPlayerActor.stats->state = 9;
     gPlayerActor.vel.y = gPlayerActor.vel.y * 0.5;
@@ -5731,7 +5736,7 @@ void playerLetGo(void) {
  * is one chain x, y, z from the left (x is stored in each arm and the y and
  * z stores are shared, 0x801768F8), and unk058[0].unk1C is stored ahead of
  * unk18. */
-void playerGloveChangeUpdate(void) {
+static void playerGloveChangeUpdate(void) {
     if (gPlayer.otherGlove != 0) {
         if (gPlayer.unk540[2] < 0x32) {
             VSCALE(&gPlayerActor.scale, 0.5);
@@ -5819,7 +5824,7 @@ void playerRestoreGlove(void) {
  * evaluation of a boolean-valued expression produces.  The 0.0f comparand
  * comes from `mtc1 $zero` rather than from a pool literal, which is how cc1
  * spells the float constant zero. */
-s32 func_80176C3C(void) {
+static s32 func_80176C3C(void) {
     Plat *s = gPlayerActor.col->plats[0];
 
     return (s != NULL) && (s->unk70 != 0.0f);
@@ -5838,7 +5843,7 @@ s32 func_80176C3C(void) {
  * three); this is the first of them.  unk2F is read back from memory for the quotient
  * (`sb` then `lbu`, 0x80176D5C), and the quotient goes to a u8 through the
  * unsigned conversion. */
-void playerMakeFootprint(void) {
+static void playerMakeFootprint(void) {
     Plane *sp20;
     s32 sp24;
     Footprint *p;
@@ -5887,7 +5892,7 @@ void playerMakeFootprint(void) {
  *    bytes.
  *  - `* 10.0f / 10.0f`: the ROM multiplies and divides by one loaded 10.0
  *    (0x80177074..0x8017707C). */
-void playerFootprintUpdate(void) {
+static void playerFootprintUpdate(void) {
     Vec3f sp10;
     f32 r2;
     f32 r1;
@@ -5934,7 +5939,7 @@ void playerFootprintUpdate(void) {
  * ahead of the loop from their absolute addresses (0x8017729C..0x801772C4),
  * the pointer-operand row of the table in notes/playerStateUpdate/HANDOFF.md.
  * playerStateUpdate's case 34 is the same test with two pointer locals. */
-s32 playerCanTakeBall(void) {
+static s32 playerCanTakeBall(void) {
     s32 i;
     Plane *pl;
 
@@ -5973,7 +5978,7 @@ s32 playerCanTakeBall(void) {
  * third reference are absolute (109 words for 107).  The `sll`/`addu` ahead
  * of the test is loop.c replacing `i == 1` by a compare of the reduced
  * pointer, with the 1 it shares with the store to unk21. */
-void playerThoughtBubble(void *arg0) {
+static void playerThoughtBubble(void *arg0) {
     s32 i;
 
     for (i = 0; i < 2; i++) {
@@ -6011,7 +6016,7 @@ void playerThoughtBubble(void *arg0) {
  * with D_801E7462.  footprintStep(-4) and (4) at two more sets of frames.
  * Nothing while the player is in the air, unless D_801E7462 is set.
  * randInt is called with integers only here. */
-void playerFootsteps(void) {
+static void playerFootsteps(void) {
     if (gPlayerActor.col->unk188 != 0 || D_801E7462 != 0) {
         if (animAtFrame(&gPlayerActor, 27.0f) || animAtFrame(&gPlayerActor, 69.0f) || animAtFrame(&gPlayerActor, 85.0f)) {
             if (gPlayerActor.stats->unk09 != 0 || (gPlayerActor.col->planes[0] != NULL && gPlayerActor.col->planes[0]->surf == 5)) {
@@ -6049,7 +6054,7 @@ void playerFootsteps(void) {
  * predecessor named).  The sprite's address is written at both calls: cse
  * shares it and it is formed in the `beqz`'s slot.  A pointer local assigned
  * ahead of the stores is 26/34 (the constant 1 and the size swap $v0/$v1). */
-void func_80177888(Vec3f *a) {
+static void func_80177888(Vec3f *a) {
     Pcl *p;
 
     p = pclSpawn(0x16, a, &D_801ED3C4, 0, 0);
@@ -6068,7 +6073,7 @@ void func_80177888(Vec3f *a) {
 }
 
 /* Plays the next of four step sounds (0x109..0x10C) at the player. */
-void func_80177910(void) {
+static void func_80177910(void) {
     sfxPlayAt(D_801EEBEC + 0x109, &gPlayerActor.pos, 0x64, 0x8A);
     D_801EEBEC = (D_801EEBEC + 1) % 4;
 }
