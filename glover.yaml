@@ -1114,9 +1114,9 @@ segments:
       # stub; see notes/MAIN_CARVE.md for the cause.
       # (2026-12-09) It is the SDK's rspboot, the RSP's boot microcode:
       # every OSTask the game builds names it as ucode_boot. Built from
-      # src/rsp/rspboot.s by armips (notes/MICROCODE.md); the object defines
+      # lib/ucode/src/rspboot.s by armips (notes/MICROCODE.md); the object defines
       # rspbootTextStart/rspbootTextEnd, which replace D_8011C720/D_8011C7F0.
-      - [0x1D720, o, rsp/rspboot]
+      - [0x1D720, o, lib/ucode/rspboot]
       - [0x1D7F0, c, src/game/game]
       - [0x2BCC0, c, src/game/cameo]
       - [0x2D2B0, c, src/game/lzss]
@@ -1708,16 +1708,16 @@ segments:
       # compiler, so they are inside the c subsegments and not pad_ segments.
       #
       # The RSP text, split by microcode (2026-12-09, notes/MICROCODE.md).
-      # The three objects are built from armips source, src/rsp/*.s (the
+      # The three objects are built from armips source, lib/ucode/src/*.s (the
       # Makefile's RSP rules); their .data halves are placed below, at
       # main_data_r50z. Extents come from the OSTasks the game builds
       # (main.c, audiomgr.c), sizes from the next object:
       #   gspF3DEX_fifo  F3DEX 1.21, fifo        0x801BC710  0x1430 bytes
       #   gspSprite2D    Sprite2D 2.0H, XBUS     0x801BDB40   0xEA0
       #   aspMain        the SDK audio ucode     0x801BE9E0   0xE20
-      - [0x0BD710, o, rsp/gspF3DEX_fifo]
-      - [0x0BEB40, o, rsp/gspSprite2D]
-      - [0x0BF9E0, o, rsp/aspMain]
+      - [0x0BD710, o, lib/ucode/gspF3DEX_fifo]
+      - [0x0BEB40, o, lib/ucode/gspSprite2D]
+      - [0x0BF9E0, o, lib/ucode/aspMain]
       - [0x0C0800, c, src/audio/sequencer]
       - [0x0C3C10, c, src/audio/audiomgr]
       - [0x0C4710, c, src/audio/synth]
@@ -3063,9 +3063,9 @@ segments:
       # bytes 0x801F3640..0x801F3E00 between the second and third are not
       # shown to belong to either (notes/LINKER_FILL.md): they are the
       # piece .unowned.801F3640 in src/linker_debris.s.
-      - { start: 0xF3640, type: o, name: rsp/gspF3DEX_fifo, section: .data }
-      - { start: 0xF3E40, type: o, name: rsp/gspSprite2D, section: .data }
-      - { start: 0xF4E00, type: o, name: rsp/aspMain, section: .data }
+      - { start: 0xF3640, type: o, name: lib/ucode/gspF3DEX_fifo, section: .data }
+      - { start: 0xF3E40, type: o, name: lib/ucode/gspSprite2D, section: .data }
+      - { start: 0xF4E00, type: o, name: lib/ucode/aspMain, section: .data }
       # The IDO audio objects' .data (notes/IDO_AUDIO.md). Below 0x801F40C0
       # is the audio microcode's data (audiomgr.c passes 0x801F3E00 as
       # the task's ucode_data); from there, in text order: sequencer.c's

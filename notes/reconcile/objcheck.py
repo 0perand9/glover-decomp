@@ -108,12 +108,12 @@ def address(name):
                 if v is not None:
                     _ADDR[n] = v
         # Last: the RSP microcode's SDK names (rspbootTextEnd, aspMainDataStart,
-        # ...), which build/rsp/*.o define rather than a linker_scripts line
+        # ...), which build/lib/ucode/*.o define rather than a linker_scripts line
         # (Makefile). Their address is the one the link gave them, so this
         # needs a linked build/glover.elf. Only those names: anything else
         # still unknown is reported as before.
         rsp = set()
-        for o in glob.glob(os.path.join(ROOT, "build", "rsp", "*.o")):
+        for o in glob.glob(os.path.join(ROOT, "build", "lib", "ucode", "*.o")):
             rsp |= set(elf_symbols(o))
         # ... and the names the assembly objects define (src/**/*.s: sqrtf in
         # src/libultra/gu/sqrtf.s), which no linker_scripts line gives either

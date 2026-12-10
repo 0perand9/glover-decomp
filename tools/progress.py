@@ -26,9 +26,9 @@ orig, "original assembly": an object is in it if it was a hand-written
 assembly object in the original and this tree builds it from assembly
 source. By linker-map object path, exactly these (ORIG_ASM_PREFIXES):
 
-  build/rsp/              the RSP microcode: rspboot, gspF3DEX_fifo,
+  build/lib/ucode/        the RSP microcode: rspboot, gspF3DEX_fifo,
                           gspSprite2D, aspMain, text and DMEM data
-                          (src/rsp/*.s, armips; notes/MICROCODE.md).
+                          (lib/ucode/src/*.s, armips; notes/MICROCODE.md).
   build/{src,lib}/**.s.o  assembly source (src/**/*.s and lib/*/src/**/*.s,
                           built by the Makefile's build/src/%.s.o and
                           build/lib/%.s.o rules), except the linker debris:
@@ -99,7 +99,7 @@ def extracted_files():
 
 # Objects that were assembly in the original (docstring: the rule).
 ORIG_ASM_PREFIXES = (
-    "build/rsp/",
+    "build/lib/ucode/",
     # and every build/{src,lib}/**.s.o but the debris (from_map)
 )
 

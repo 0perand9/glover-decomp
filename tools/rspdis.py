@@ -2,7 +2,7 @@
 """Disassemble the ROM's RSP microcode into armips source that reassembles
 byte-for-byte (notes/MICROCODE.md).
 
-    python3 tools/rspdis.py baserom.z64 gspF3DEX_fifo > src/rsp/gspF3DEX_fifo.s
+    python3 tools/rspdis.py baserom.z64 gspF3DEX_fifo > lib/ucode/src/gspF3DEX_fifo.s
     python3 tools/rspdis.py baserom.z64 --check     # every microcode, round trip
 
 The decoder is this file's own (the RSP ISA is small); nothing is taken from

@@ -261,14 +261,6 @@ LDFLAGS := -T $(LDSCRIPT) $(foreach f,$(SYM_SCRIPTS),-T $(f)) \
            --no-check-sections --accept-unknown-input-arch \
            -Map $(MAP)
 
-# RSP microcode (notes/MICROCODE.md). Each src/rsp/<name>.s is armips source
-# for one microcode, which writes its IMEM text and DMEM data as two raw
-# images; a two-section wrapper turns them into build/rsp/<name>.o, whose
-# .text and .data the layout places (text at 0x8011C720 / 0x801BC710 up, data
-# at 0x801F2640 up). The wrapper defines the SDK's names for the extents,
-# <name>TextStart/TextEnd and <name>DataStart/DataEnd, which the OSTask setups
-# in the C reference.
-ARMIPS     ?= armips
 C_FILES   := $(shell find -L src lib -name '*.c' 2>/dev/null)
 # What is linked is what the layout names, in the layout's order (ld opens the
 # files as it meets them, so no object goes on the command line), plus the
@@ -301,20 +293,6 @@ $(SPLAT_LD): glover.yaml | $(BASEROM) $(ASSET_MANIFEST)
 build/%.s.o: %.s
 	@mkdir -p $(dir $@)
 	$(AS) $(ASFLAGS) $(ASMACROS) -o $@ $<
-
-# RSP microcode: armips writes the text and data images (the source opens
-# TEXT_BIN and DATA_BIN; rspboot has no data and writes an empty one).
-build/rsp/%.text.bin build/rsp/%.data.bin: src/rsp/%.s
-	@mkdir -p build/rsp
-	$(ARMIPS) -strequ TEXT_BIN build/rsp/$*.text.bin \
-	          -strequ DATA_BIN build/rsp/$*.data.bin $<
-
-build/rsp/%.o: build/rsp/%.text.bin build/rsp/%.data.bin
-	{ printf '%s\n' '.section .text' '.globl $*TextStart' '$*TextStart:' \
-	    '.incbin "build/rsp/$*.text.bin"' '.globl $*TextEnd' '$*TextEnd:'; \
-	  if [ -s build/rsp/$*.data.bin ]; then printf '%s\n' '.section .data' \
-	    '.globl $*DataStart' '$*DataStart:' '.incbin "build/rsp/$*.data.bin"' \
-	    '.globl $*DataEnd' '$*DataEnd:'; fi; } | $(AS) $(ASFLAGS) -o $@ -
 
 # The hand-written assembly, which is source like the C: the ROM's own (the
 # cartridge header, crt0 src/entry.s, the SN linker's debris
@@ -446,7 +424,7 @@ define ARCHIVE
 @$(foreach o,$^,cp $(o) $(@:.a=.members)/$(call member,$(o)) &&) true
 $(AR) rcsD $@ $(foreach o,$^,$(@:.a=.members)/$(call member,$(o)))
 endef
-LIBS := libsn libgcc
+LIBS := libsn libgcc ucode
 include $(foreach l,$(LIBS),lib/$(l)/Makefile)
 .PHONY: libs $(LIBS)
 libs: $(LIB_ARCHIVES)

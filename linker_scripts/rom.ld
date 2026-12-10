@@ -389,7 +389,7 @@ SECTIONS
         . = ALIGN(16); build/src/game/namescr.c.o(.text);
                        build/src/linker_debris.s.o(.debris.8011AB24);
         . = ALIGN(16); build/src/game/levplat.c.o(.text);
-        . = ALIGN(16); build/rsp/rspboot.o(.text);
+        . = ALIGN(16); build/lib/ucode/rspboot.o(.text);
         . = ALIGN(16); build/src/game/game.c.o(.text);
                        build/src/linker_debris.s.o(.debris.8012ACB8);
         . = ALIGN(16); build/src/game/cameo.c.o(.text);
@@ -466,10 +466,10 @@ SECTIONS
                        build/src/linker_debris.s.o(.debris.801BB704);
         . = ALIGN(16); build/src/game/cheat.c.o(.text);
 
-        /* RSP microcode: graphics, sprite, audio (armips, src/rsp/) */
-        . = ALIGN(16); build/rsp/gspF3DEX_fifo.o(.text);
-        . = ALIGN(16); build/rsp/gspSprite2D.o(.text);
-        . = ALIGN(16); build/rsp/aspMain.o(.text);
+        /* RSP microcode: graphics, sprite, audio (armips, lib/ucode/) */
+        . = ALIGN(16); build/lib/ucode/gspF3DEX_fifo.o(.text);
+        . = ALIGN(16); build/lib/ucode/gspSprite2D.o(.text);
+        . = ALIGN(16); build/lib/ucode/aspMain.o(.text);
 
         /* the audio sequencer, manager and synth setup (IDO 7.1) */
         . = ALIGN(16); build/src/audio/sequencer.c.o(.text);
@@ -731,10 +731,10 @@ SECTIONS
                        build/src/linker_debris.s.o(.debris.801F2181);
         . = ALIGN(16); build/src/game/cheat.c.o(.data);
                        build/src/linker_debris.s.o(.debris.801F263C);
-        . = ALIGN(16); build/rsp/gspF3DEX_fifo.o(.data);
-        . = ALIGN(16); build/rsp/gspSprite2D.o(.data);
+        . = ALIGN(16); build/lib/ucode/gspF3DEX_fifo.o(.data);
+        . = ALIGN(16); build/lib/ucode/gspSprite2D.o(.data);
                        build/src/linker_debris.s.o(.unowned.801F3640);
-        . = ALIGN(16); build/rsp/aspMain.o(.data);
+        . = ALIGN(16); build/lib/ucode/aspMain.o(.data);
         . = ALIGN(16); build/src/audio/sequencer.c.o(.data);
         . = ALIGN(16); build/src/audio/audiomgr.c.o(.data);
         . = ALIGN(16); build/src/audio/synth.c.o(.data);
