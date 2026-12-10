@@ -47,6 +47,15 @@ enum CheatId {
 
 #define CHEAT_BIT(id) (1 << (id))
 
+/* The digits a code is made of: which C button (cheatButtonDigit; the
+ * buttons are Pad.pressed[10..13] by input.c's gPadButtonMasks). */
+enum CheatDigit {
+    CHEAT_DIGIT_C_DOWN,
+    CHEAT_DIGIT_C_UP,
+    CHEAT_DIGIT_C_LEFT,
+    CHEAT_DIGIT_C_RIGHT
+};
+
 /* One record of the cheat table gCheats (0x801F21BC, 44 bytes each). */
 struct Cheat {
     /* 0x00 */ char name[0x20];    /* its name, shown as "<name> ON!" / "<name> OFF!" */

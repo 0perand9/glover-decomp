@@ -97,8 +97,12 @@ Entered in the pause menu (pauseMenuUpdate calls cheatEnterUpdate from tick
 playing a note (gCheatNotes). Eight digits; cheatMatch looks the code up in
 gCheats; cheatThrow (gated by cheatAllowed) flips bit n of gCheatsOn for a
 switch and prints "%s ON!"/"%s OFF!", or prints the name of a one-shot.
-Digits: C-up/C-down/C-left/C-right as Pad190.unk036[10..13] -> 2, 3, 1, 0
-(cheatButtonDigit; drawn as glyphs 0xAA..0xAD).
+Digits: Pad.pressed[10..13] are C-left, C-right, C-up and C-down (input.c's
+gPadButtonMasks: 0x0002, 0x0001, 0x0008, 0x0004), and cheatButtonDigit maps
+them to 2, 3, 1, 0: C-down 0, C-up 1, C-left 2, C-right 3 (CHEAT_DIGIT_* in
+include/cheat.h). Drawn as glyphs 0xAA..0xAD for digits 2, 3, 1, 0
+(cheatCodeDraw). (Corrected 2026-12-10: this line had the buttons in the
+wrong order; docs/frontend.md follows the code.)
 
 | n | name | code | what the code shows |
 |---|---|---|---|

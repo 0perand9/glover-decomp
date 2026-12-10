@@ -13,7 +13,9 @@
 #include "screen.h"
 
 /* gGameState[0].mode: what gameLoop runs each frame (notes/CALL_TREE.md).
- * Modes 3 and 11 are tested by gameModeHasWorld and set by nothing. */
+ * Modes 3 and 11 are tested by gameModeHasWorld and set by nothing: every
+ * store to the member in the C writes one of the values below (menu.c's
+ * cheatStart takes its mode from its two callers, 15 and 2). */
 enum GameMode {
     GAME_MODE_MENU = 1,          /* doMenu: the front end */
     GAME_MODE_LEVEL_SELECT = 2,  /* levelSelect */

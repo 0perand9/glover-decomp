@@ -113,7 +113,8 @@ static u8 D_801F2634[4] = { 0x00, 0x0A, 0x00, 0x8E };
 static s32 sCheatTextHold = 20;
 
 /* This object's .bss, in first-declaration order (the .bss rule): the
- * entered code as glyphs (0xAA..0xAD, the C-button arrows) and its
+ * entered code as glyphs (0xAA..0xAD, the C-left, C-right, C-up and C-down
+ * arrows) and its
  * terminator, the note's countdown, and the copy cheatNameScroll draws.
  * The array sizes are minima (notes/matching/cheat.md). */
 u8  gCheatCodeGlyphs[9];
@@ -189,16 +190,16 @@ s32 cheatEnterUpdate(void) {
  * 2026-12-01, notes/matching/cheat.md). */
 static s32 cheatButtonDigit(void) {
     if (gPads[gPadPort].pressed[10]) {
-        return 2;
+        return CHEAT_DIGIT_C_LEFT;
     }
     if (gPads[gPadPort].pressed[11]) {
-        return 3;
+        return CHEAT_DIGIT_C_RIGHT;
     }
     if (gPads[gPadPort].pressed[12]) {
-        return 1;
+        return CHEAT_DIGIT_C_UP;
     }
     if (gPads[gPadPort].pressed[13]) {
-        return 0;
+        return CHEAT_DIGIT_C_DOWN;
     }
     return 0;
 }
@@ -483,16 +484,16 @@ void cheatCodeDraw(void) {
     if (gWorldFrozen != 0 || gGameState[0].level == LEVEL_FLYTHRU2) {
         for (; i < 8; i++) {
             switch (gCheatCode[i]) {
-            case 2:
+            case CHEAT_DIGIT_C_LEFT:
                 gCheatCodeGlyphs[i] = 0xAA;
                 break;
-            case 3:
+            case CHEAT_DIGIT_C_RIGHT:
                 gCheatCodeGlyphs[i] = 0xAB;
                 break;
-            case 1:
+            case CHEAT_DIGIT_C_UP:
                 gCheatCodeGlyphs[i] = 0xAC;
                 break;
-            case 0:
+            case CHEAT_DIGIT_C_DOWN:
                 gCheatCodeGlyphs[i] = 0xAD;
                 break;
             default:
