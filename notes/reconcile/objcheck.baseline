@@ -869,7 +869,7 @@
 ".rodata": "1 2 180 16 f5125378f6963b7c",
 ".text": "1 6 2448 16 67d2ca679be590e1"
 },
-"symbols": "72 e46117caada169eb"
+"symbols": "39 2ead275ac66f677d"
 },
 "build/src/game/messages.c.o": {
 "functions": {},

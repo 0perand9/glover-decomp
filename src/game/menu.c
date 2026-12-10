@@ -4,7 +4,6 @@
 #include "anim.h"
 #include "camera.h"
 #include "draw.h"
-#include "game.h"
 #include "input.h"
 #include "jalloc.h"
 #include "landload.h"
@@ -12,7 +11,6 @@
 #include "lzss.h"
 #include "main.h"
 #include "maths.h"
-#include "menu.h"
 #include "nmetype.h"
 #include "objbank.h"
 #include "platform.h"
@@ -27,34 +25,42 @@
 #include "wind.h"
 
 /* The object's .bss, 0x801F6040..0x801F652C (notes/code_8010E0D0_DATA.md),
- * in address order. include/menu.h declares all of them, in this order
- * (the header's .bss rule). */
+ * in address order. Its statics need the block ahead of include/menu.h,
+ * which declares the globals (the header's .bss rule), and so ahead of
+ * game.h, which includes it. A static is aligned on the largest power of
+ * two dividing its size, at most 4, a global on 8 from 8 bytes up
+ * (notes/BSS_ALIGNMENT.md): gHighlightB (0x801F6388) and D_801F6408
+ * (0x801F6408) sit on 8 behind objects that end at 4 mod 8, so they are
+ * global. */
 /* The menu's light. */
-LightNode gMenuLight;
+static LightNode gMenuLight;
 /* The backdrop node the logo screens draw (game.c loads it too). */
 Backdrop *gMenuBackdrop;
 f32 gFgSwingAmp[4];
 /* UNKNOWN: 0x78 bytes nothing references. */
-u8 D_801F60B0[0x78];
+static u8 D_801F60B0[0x78];
 s32 gFgSwingStage[5];
-s32 gMenuItemCount;
+static s32 gMenuItemCount;
 /* UNKNOWN: 0x1D0 bytes nothing references (four ScreenSpr's size). */
-u8 D_801F6140[0x1D0];
+static u8 D_801F6140[0x1D0];
 /* Two highlight sprites whose colour (unk20..unk23) highlightPulse pulses.
  * The instruction stream addresses only those bytes; that they are ScreenSpr is
  * read off the spacing (0x78: 0x74 on the global ladder, and the second ends
  * at gMenuCursorX) and the member. */
-ScreenSpr gHighlightA;
+static ScreenSpr gHighlightA;
 ScreenSpr gHighlightB;
 s32 gMenuCursorX;
 s32 gMenuCursorY;
 /* UNKNOWN: 0x28 bytes nothing references; the four in front are the
  * ladder's padding. */
 u8 D_801F6408[0x28];
-f32 gFgSwingSpeed[4];
+static f32 gFgSwingSpeed[4];
 /* The two fade sprites, "fade1.bmp" and "fade2.bmp". */
-ScreenSpr gMenuFadeSprites[2];
+static ScreenSpr gMenuFadeSprites[2];
 s32 gMenuFadeAlpha;
+
+#include "game.h"
+#include "menu.h"
 
 
 /* RUN 2'S OBJECT: vram [0x8010E0D0, 0x80110518), 24 functions, 5192 bytes.
@@ -178,39 +184,39 @@ s32 gMenuFadeAlpha;
 
 /* The fade's direction (-1, 0, +1) and speed, its "busy" flag, and whether
  * the sprites are loaded. */
-extern f32    gMenuFadeSpeed;
-extern s32    gMenuFadeLoaded;
-extern State  gMenuStates[];
-extern u32    gHighlightAlpha;
-extern u32    gHighlightTarget;
-extern s32    D_801E58B0;
+static f32    gMenuFadeSpeed;
+static s32    gMenuFadeLoaded;
+static State  gMenuStates[13];
+static u32    gHighlightAlpha;
+static u32    gHighlightTarget;
+static s32    D_801E58B0;
 /* Per-actor rest x, rest y and a rest rotation term, eight slots each (the
  * three arrays are 0x20 apart), and the swing amplitudes and speeds. The
  * rotation term is read from unk78[1] and written back, displaced, to
  * unk78[0]: +0x7C and +0x78 in the ROM. */
-extern f32    gFgRestX[];
-extern f32    gFgRestY[];
-extern f32    gFgRestRot[];
+static f32    gFgRestX[8];
+static f32    gFgRestY[8];
+static f32    gFgRestRot[8];
 /* Per-slot kind, start tick and bounce factor (initialised data), and the
  * divisor that turns an amplitude into the rotation term. */
-extern s32    gFgSwingDelay[];
-extern f32    gFgSwingBounce[];
-extern f32    gFgSwingRotDiv;
-extern s32    gFgSwingTick;
+static s32    gFgSwingDelay[4];
+static f32    gFgSwingBounce[4];
+static f32    gFgSwingRotDiv;
+static s32    gFgSwingTick;
 /* The logo screens' tick counter (unsigned: every test on it is sltiu) and
  * which screen is up. */
-extern u32    gLogoTick;
-extern s16    gLogoScreen;
+static u32    gLogoTick;
+static s16    gLogoScreen;
 /* The menu cursor sprite. */
 extern ScreenSpr   gMenuCursor;
 extern Fog    gFog;
 /* osTvType. */
 extern Unk801F1B24 gPclTex[];
 /* The stick's repeat delay. */
-extern s16    gMenuStickDelay;
+static s16    gMenuStickDelay;
 /* The cursor's target scale and x offset, and the integer position it is
  * easing towards (also written by titleUpdate in the next object). */
-extern f32    gMenuCursorScale;
+static f32    gMenuCursorScale;
 extern u8     D_80092030[];
 extern u8     D_800B7830[];
 
@@ -225,7 +231,7 @@ void lightSet(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v,
 void lightAdd(LightNode *n);
 void pclInit(void);
 void func_8010E558(void);
-s32  menuNextStep(s32 *arg0);
+static s32 menuNextStep(s32 *arg0);
 void killTitle(void);
 void cheatStart(s32 arg0);
 
@@ -239,7 +245,7 @@ void cheatStart(s32 arg0);
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-void func_8010E0D0(void) {
+static void func_8010E0D0(void) {
 }
 
 /* Leaves the fade screen once gMenuFadeDone is set: black background, both fades
@@ -269,7 +275,7 @@ s32 timeTrialStart(MenuInput *arg0, State *arg1) {
 /* As timeTrialStart, into the practice level: slot 6 of the save table is
  * cleared and made current. cse folds the index of the first gSaveSlots
  * reference to the 6 just stored; the second, across the call, reloads it. */
-s32 practiceStart(MenuInput *arg0, State *arg1) {
+static s32 practiceStart(MenuInput *arg0, State *arg1) {
     if (gMenuFadeDone == 0) {
         func_8010E558();
         return 0;
@@ -426,7 +432,7 @@ void menuFadeUpdate(void) {
  *    `andi`. A u8 local is promoted to SImode and has none.
  *  - the ternary names "n64.bmp" first: that is the pool order, and the
  *    opposite test sense flips the `bnez` to `beqz`. */
-s32 logoScreens(MenuInput *arg0, State *arg1) {
+static s32 logoScreens(MenuInput *arg0, State *arg1) {
     s32 i;
 
     if (gLogoTick == 0) {
@@ -488,7 +494,7 @@ done:
  * random target gHighlightTarget by -6 / +5 a tick; a new target is drawn once it
  * is within 6. Both are unsigned (sltu), and each test re-reads the alpha the
  * previous one may have stored. */
-s32 highlightPulse(void) {
+static s32 highlightPulse(void) {
     gHighlightA.r = 0;
     gHighlightA.g = 0xFF;
     gHighlightA.b = 0;
@@ -839,7 +845,7 @@ void cheatStart(s32 arg0) {
  * and the increment are two statements on one variable -- `v = *arg0 + 1`
  * puts the load in $v0 and the sum in $a2 -- and the two exclusions are
  * nested ifs, since `&&` folds them into one xori/sltu/and test. */
-s32 menuNextStep(s32 *arg0) {
+static s32 menuNextStep(s32 *arg0) {
     s32 v;
     s32 prev;
 
@@ -1110,7 +1116,7 @@ s32 difficultyExit();
 s32 setPresent();
 void slotSelCopyToggle();
 
-f32 gMenuCursorScale = 1.0f;
+static f32 gMenuCursorScale = 1.0f;
 s32 gMenuExitFade = 1;
 s32 gMenuReady = 0;
 s32 gPracticeMode = 0;
@@ -1118,8 +1124,8 @@ f32 gMenuTimer = 0.0f;
 s32 gMenuNextState = 13;
 s32 gMenuStep = 0;
 /* UNKNOWN: a word nothing references; its bytes are 0.3f. */
-f32 D_801E58AC = 0.3f;
-s32 D_801E58B0 = 0;
+static f32 D_801E58AC = 0.3f;
+static s32 D_801E58B0 = 0;
 s32 gMenuState = 0;
 s32 D_801E58B8 = 1;
 
@@ -1127,7 +1133,7 @@ s32 D_801E58B8 = 1;
  * the dispatcher calls by slot, the cursor, the item count and the items.
  * 36 words of it were raw code addresses in the ROM's data; they are the
  * functions named here. */
-State gMenuStates[13] = {
+static State gMenuStates[13] = {
     { { logoScreens, setPresent, 0, 0, 0, 0, 0 },
       0, 1,
       {
@@ -1220,28 +1226,28 @@ State gMenuStates[13] = {
       } },
 };
 
-u32 gHighlightAlpha = 0;
-u32 gHighlightTarget = 0xFF;
+static u32 gHighlightAlpha = 0;
+static u32 gHighlightTarget = 0xFF;
 s32 gMenuFadeDir = 0;
-f32 gMenuFadeSpeed = 1.0f;
+static f32 gMenuFadeSpeed = 1.0f;
 s32 gMenuFadeDone = 1;
-s32 gMenuFadeLoaded = 0;
+static s32 gMenuFadeLoaded = 0;
 /* UNKNOWN: a word nothing references; its bytes are 0.5f. */
-f32 D_801E64D0 = 0.5f;
-u32 gLogoTick = 0;
-s16 gLogoScreen = 0;
+static f32 D_801E64D0 = 0.5f;
+static u32 gLogoTick = 0;
+static s16 gLogoScreen = 0;
 /* UNKNOWN: three words nothing references, each 1.0f by its bytes. */
-f32 D_801E64DC[3] = { 1.0f, 1.0f, 1.0f };
-f32 gFgSwingBounce[4] = { 0.35f, 0.3f, 0.25f, 0.2f };
-s32 gFgSwingTick = 0;
-s32 gFgSwingDelay[4] = { 0, 8, 16, 24 };
+static f32 D_801E64DC[3] = { 1.0f, 1.0f, 1.0f };
+static f32 gFgSwingBounce[4] = { 0.35f, 0.3f, 0.25f, 0.2f };
+static s32 gFgSwingTick = 0;
+static s32 gFgSwingDelay[4] = { 0, 8, 16, 24 };
 s32 gFgSwingDir[8] = { 1, 2, 0, 3, 0, 0, 0, 0 };
-f32 gFgRestX[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
-f32 gFgRestY[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
-f32 gFgRestRot[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
-f32 gFgSwingRotDiv = 10.0f;
-s16 gMenuStickDelay = 0;
+static f32 gFgRestX[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+static f32 gFgRestY[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+static f32 gFgRestRot[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+static f32 gFgSwingRotDiv = 10.0f;
+static s16 gMenuStickDelay = 0;
 /* UNKNOWN: a word nothing references, between the s16 above and the float
  * below, which would otherwise sit at 0x801E6594. */
-s32 D_801E6594 = 0;
+static s32 D_801E6594 = 0;
 f32 gMenuCursorXOff = 0.0f;

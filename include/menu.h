@@ -7,7 +7,6 @@
  */
 
 #include "types.h"
-#include "light.h"
 #include "screen.h"
 
 /* What a front-end state handler is handed as its first argument (State's
@@ -95,12 +94,11 @@ extern s32 gFgSwingDir[];
 
 extern f32 gMenuCursorXOff;
 
-/* The .bss of src/game/menu.c, all of it, in address order: that file
- * defines it above its #include of this header (the .bss rule). */
-extern LightNode gMenuLight;
+/* The .bss globals of src/game/menu.c, in address order: that file
+ * defines them, with its statics, above its #include of this header (the
+ * .bss rule). */
 extern Backdrop *gMenuBackdrop;
 extern f32 gFgSwingAmp[4];
-extern u8 D_801F60B0[0x78];
 /* [0..3] are the swing stages. [4] is the word splat labels D_801F6138, and
  * it has to be reached through this array: fgSwingArrive loads it as
  * 0x10($s2) off the register holding &gFgSwingStage[0], which only an address
@@ -110,15 +108,10 @@ extern u8 D_801F60B0[0x78];
  * not say (both spellings are byte-identical). Nothing shows the word after
  * it, gMenuItemCount, to belong to the same object, so that one stays a scalar. (menu.c) */
 extern s32 gFgSwingStage[5];
-extern s32 gMenuItemCount;
-extern u8 D_801F6140[0x1D0];
-extern ScreenSpr gHighlightA;
 extern ScreenSpr gHighlightB;
 extern s32 gMenuCursorX;
 extern s32 gMenuCursorY;
 extern u8 D_801F6408[0x28];
-extern f32 gFgSwingSpeed[4];
-extern ScreenSpr gMenuFadeSprites[2];
 extern s32 gMenuFadeAlpha;
 
 /* A table of actor pointers: drawScene walks it after the three lists
