@@ -52,12 +52,9 @@
 static s32 sNmeChainedSteps;
 extern s32    sprintf(void *buf, void *fmt, ...);
 static s32 nmeConditionsMet(Nme *o, Instr *in);
-void pclRingScaled(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
-void actorSquash(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
 f32 atan2Table(f32 y, f32 x);
 void quatTurnToward(Quat *a, Quat *b, f32 c, Quat *d);
 void vec3RotateAxisAngle(Vec3f *dst, Vec3f *src, Quat *q);
-void actorRoll(Actor *a, f32 b, f32 c);
 f32 sqrtf(f32 x);
 
 /* The per-kind enemy routines nmeRunAi dispatches to: the ones below it

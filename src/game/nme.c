@@ -25,6 +25,7 @@
 #include "cheat.h"
 #include "collect.h"
 #include "collide.h"
+#include "crc.h"
 #include "debug.h"
 #include "draw.h"
 #include "game.h"
@@ -66,17 +67,13 @@ Nme gNmes[30];
 extern f32   sqrtf(f32 x);
 
 extern s32  sprintf(void *buf, void *fmt, ...);
-extern void pclRingScaled(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 static void nmeUpdateFrogged(Nme *o);
-extern s32  crcString(u8 *name);
 extern void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
 extern f32  D_801EEB58;
 void nmeChangeType(Nme *o, s32 type);
 static f32 nmeHitTop(Nme *o);
 extern f32  findFloor(Vec3f *pos, void **arg1, void **arg2, ActCol *col);
 
-extern void scoreAdd(s32 arg0);
-extern void garibGpAdd(GaribGp *g);
 static void nmeUpdate(s32 idx);
 extern void actorUpdate(Nme *o);
 static void nmeShrinkRibbons(Nme *o);

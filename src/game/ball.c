@@ -23,6 +23,7 @@
 #include "cheat.h"
 #include "collect.h"
 #include "collide.h"
+#include "crc.h"
 #include "debug.h"
 #include "draw.h"
 #include "game.h"
@@ -70,8 +71,6 @@ struct ActSkel *D_8029F970;
 Actor gBall;
 s32 *D_8029FA5C;
 struct ActSkel *D_8029FA60;
-
-struct ActCol;
 
 /* The surface an actor stands on, as src/game/input.c has it: a material
  * byte at +0x74 indexing gSurfTypes. */
@@ -146,10 +145,8 @@ f32 sinf(f32 x);
 f32 cosf(f32 x);
 void powerUpStart(s16 arg0, s32 arg1);
 void pclBurst(Vec3f *arg0, s32 arg1, s32 arg2);
-void powerUpEnd(s32 arg0);
 static void ballShrink(f32 pieceSpeed, f32 targetStep, f32 radiusStep);
 int sprintf(char *dst, const char *fmt, ...);
-s32 crcString(char *name);
 void quatToAxisAngle(Quat *dst, Quat *src);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
@@ -303,7 +300,6 @@ void ballHit(void) {
     }
 }
 
-void playerLoseLife(void);
 f32 sqrtf(f32 x);
 
 #define CLAMP(x, lo, hi) MIN(MAX(lo, x), hi)

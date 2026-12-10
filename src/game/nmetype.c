@@ -25,6 +25,7 @@
 #include "cheat.h"
 #include "collect.h"
 #include "collide.h"
+#include "crc.h"
 #include "debug.h"
 #include "draw.h"
 #include "game.h"
@@ -160,15 +161,7 @@ s16 D_801F0228[3] = { 1, 5, 15 };
 
 /* Callees of the enemy routines further down, as the files that define them
  * have them. */
-void ballDestroy(void);
 extern f32 D_801F0DA0;
-
-/* nmeUpdateTracey's callees. */
-extern void pclRing5(Vec3f *p, f32 a);
-
-/* The camera object (include/player.h); unk100 and unk108 are the position
- * and the velocity it follows. */
-extern Camera gCamera;
 
 /* This object's .bss, in definition order (COMM_IN_ORDER; no header declares
  * it). All but gEvilRobotPartCooldown are static, and alignment requires
@@ -203,14 +196,10 @@ static s32 sEvilRobotLastShot;      /* the frame it last fired on */
 static s32 D_8029F158;
 static SpanList *sHubChickNode;
 static s32 sHubChickTimer;
-/* The controller state, one record a port (defined in src/game/input.c;
- * the header leaves it to each file, see include/nmetype.h on the .bss rule). */
-extern Pad gPads[];
 /* The tunes the hub chickens play, 44 notes each (nmeUpdateHubChicken). */
 extern Row44 D_801F21DC[];
 
 extern s32  sprintf(void *buf, void *fmt, ...);
-extern s32  crcString(u8 *name);
 extern SpanList *mdlFindNode(void *arg0, s32 arg1);
 static void nmeStartHelperAttacks(void);
 
@@ -502,7 +491,6 @@ void nmeUpdateSamtex(Nme *o) {
     }
 }
 
-void actorSquash(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3);
 /* A guess from the one call at 0x8019BBF8 (two integers); its body is still
  * assembly. */
 void powerUpStart(s32 arg0, s32 arg1);
@@ -731,10 +719,6 @@ void nmeUpdateOpec(Nme *o) {
         }
     }
 }
-
-/* Both still assembly in src/game/ball.c (func_801AEB0C is C there with a
- * pointer parameter and is called here with 500); guesses from these calls. */
-void ballHit(void);
 
 /* The frame of an enemy that catches thrown things and throws them back, and
  * swallows the ball. It trails a particle every sRobesPclPeriod frames (the
@@ -1588,8 +1572,6 @@ void nmeUpdateJoff(Nme *o) {
     }
 }
 
-extern f32 D_8028FBCC;
-
 /* The frame of the second rider on enemy record 0 (nmeUpdateKirk is the
  * first): until it is let go it sits on that record's second sphere. It first
  * puts a point for the camera to look at, 70 above a spot pushed out from the
@@ -1910,8 +1892,6 @@ void nmeRingPush(Footprint *p) {
         }
     }
 }
-
-extern Texture *gTexBlastRing;
 
 /* Leaves a footprint particle at `pos`: n frames long, raised by `a`, of size
  * `b`. On level 13 it is kept at least 0.5 up. (notes/matching/nmetype.md) */
@@ -2582,12 +2562,6 @@ void nmeUpdateReggie(Nme *o) {
  * the list at 0x801F9628 (CameoList, include/cameo.h), halfwords at +2 and
  * +8. */
 
-/* The actor at 0x801FA840, as src/game/levelcode.c has it (its "spring.ndo";
- * here the bomb of level 0x12). */
-extern f32 gGravity;
-/* Assembly in src/game/collect.c; from the call at 0x801A2AE4, whose third
- * argument is the 0.2f also stored into the enemy (mfc1 $a2). */
-void powerUpLoadModel(Actor *a, s32 kind, f32 scale);
 /* Defined lower in this file; both take or return what default promotions
  * would change. */
 static void nmeTrailParticles(Nme *o, Vec3f *vel);

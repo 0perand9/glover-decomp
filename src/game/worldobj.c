@@ -120,10 +120,7 @@ Weather gWeather;
 #define LEN(v) sqrtf((v).x * (v).x + (v).y * (v).y + (v).z * (v).z)
 
 f32 sqrtf(f32);
-void screenSprUnlink(ScreenSpr *node);
-void screenSprLink(ScreenSpr *node);
 f32 atan2Table(f32 y, f32 x);
-void ballDestroy(void);
 static void tipPanelUpdate(Tip *p);
 
 static void buzzerUpdate(BuzzerNode *n);

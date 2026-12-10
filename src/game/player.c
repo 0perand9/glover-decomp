@@ -34,6 +34,7 @@
 #include "cheat.h"
 #include "collect.h"
 #include "collide.h"
+#include "crc.h"
 #include "debug.h"
 #include "draw.h"
 #include "game.h"
@@ -248,15 +249,12 @@ extern s16      D_801F19B2;
  * reads its first word. */
 extern ActBeh   D_801EE4D0;
 extern ActBeh   D_801EEB10;
-extern Pad   gPads[];
 extern s32      D_80284DF0;
 extern f32      D_8028F714;
 extern f32      D_8028F718;
 extern Plat     D_802904D4;
-extern Texture *gTexBlastRing;
 extern Vec3f     D_8029F398[];
 
-s32 crcString(char *name);
 void func_80145298(void *o, f32 t, s16 lo, s16 hi, f32 dt);
 f32 atan2Table(f32 a, f32 b);
 void quatSlerp(Quat *a, Quat *b, f32 t, Quat *out);
@@ -266,26 +264,14 @@ void quatTurnToward(Quat *a, Quat *b, f32 c, Quat *d);
 void quatToAxisAngle(Quat *a, Quat *b);
 void vec3RotateAxisAngle(Vec3f *a, Vec3f *b, Quat *c);
 MdlNode *mdlFindNode(MdlNode *root, s32 key);
-void powerUpEnd(s32 arg0);
-void gainLife(void);
 void nmeUniqueModel(Actor *o, s32 idx);
 void footprintStep(s32 a);
-s32 ballPlayerOnTop(void);
 f32 findFloor(Vec3f *pos, Plane **pl, Plat **plat, struct ActCol *col);
-void actorCollideWorld(Actor *a);
 void platCarry(Vec3f *arg0, Vec3f *arg1, Vec3f *arg2, Vec3f *arg3, Vec3f *arg4, Quat *arg5, u8 arg6, s32 arg7, Plat *arg8, Plat *arg9);
-void actorSquash(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
-/* The 0x58-byte light node of src/game/light.c (`Node` there). */
-void lightSet(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
-void lightAdd(LightNode *n);
-void actorRoll(Actor *a, f32 b, f32 c);
-void playerEaseToPushSpot(void);
 void actorTopPlane(Actor *a, Plane **best, s32 *bestIdx);
-void pclRing(Vec3f *a, s32 b, f32 c);
 void blurStart(void *a, Vec3f *b, Vec3f *c, u8 arg3, u8 arg4, u8 arg5, u8 arg6);
 void blurAddSeg(void *a, Vec3f *b, Vec3f *c);
 void blurAdd(void *a);
-void blurRemove(BlurTrail *n);
 f32 sqrtf(f32);
 int abs(int x);
 s32 sprintf(void *buf, void *fmt, ...);

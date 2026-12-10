@@ -73,11 +73,7 @@ s8 gEulerOrder[3] = { 1, 2, 0 };
 static f32 gPlatGroundMargin = 1.0f;
 
 f32 sqrtf(f32 x);
-extern void waterActorUpdate(Water *n, Actor *a, s32 c);
 void quatToMtx(Quat *q, f32 *m);
-void polyDropSharedEdges(s32 n, Poly *polys, s32 i);
-void polyInit(Poly *arg0);
-void polyUpdate(Poly *arg0);
 static void platBuildPlanes(Plat *o, f32 lift);
 f32 sinf(f32 x);
 f32 cosf(f32 x);
@@ -93,12 +89,8 @@ f32 findFloor(Vec3f *arg0, Poly **arg1, Plat **arg2, void *arg3);
 void quatToAxisAngle(Quat *dst, Quat *src);
 void blurAddSeg(Blur *t, Vec3f *a, Vec3f *b);
 void actorUpdate(Actor *a);
-void physicsLateUpdate(void);
 void camUpdate(void);
-void ballInit(void);
-void pclRingScaled(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 static void platChainsUpdate(void);
-void footprintFree(Footprint *n);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))

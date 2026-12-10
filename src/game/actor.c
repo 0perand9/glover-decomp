@@ -21,7 +21,9 @@
 #include "ball.h"
 #include "bullet.h"
 #include "camera.h"
+#include "collect.h"
 #include "collide.h"
+#include "crc.h"
 #include "draw.h"
 #include "game.h"
 #include "input.h"
@@ -281,9 +283,7 @@ extern f32   sqrtf(f32 arg0);
 extern f32   sinf(f32 arg0);
 extern f32   cosf(f32 arg0);
 extern f32   atan2Table(f32 y, f32 x);
-extern void  powerUpEnd(s32 arg0);
 extern s32   sprintf(void *buf, void *fmt, ...);
-extern s32   crcString(u8 *name);
 extern void  nmeChangeType(Nme *o, s32 idx);
 
 /* Forward declarations for functions defined in this file,

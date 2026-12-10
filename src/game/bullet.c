@@ -46,6 +46,7 @@
 #include "player.h"
 #include "records.h"
 #include "screen.h"
+#include "sequencer.h"
 #include "shadow.h"
 #include "sound.h"
 #include "texbank.h"
@@ -337,24 +338,15 @@ static f32 D_801F1A84 = 0.75f;
 
 extern f32 D_801F1998;
 
-void pclRing(Vec3f *arg0, s32 arg1, f32 arg2);
-void pclRingRandom(Vec3f *arg0, s32 arg1, f32 arg2);
 void pclBurst(Vec3f *arg0, s32 arg1, s32 arg2);
-s32 waterTestActor(Actor *arg0, Water *arg1, s32 arg2);
-void powerUpEnd(s32 arg0);
 void powerUpStart(s16 arg0, s32 arg1);
-void scoreAdd(s32 arg0);
-void gainLife(void);
-void garibCollected(Vec3f *pos, s16 arg1, s16 arg2);
 f32 sqrtf(f32 x);
 
-/* arg3 is an f32, and o32 puts the fourth argument in $a3 as a word, which is
- * why the ROM materialises the constant with lui (plus ori when the low half
- * is non-zero) instead of loading it from a pool. Getting the prototype lost
- * makes cc1 pass a double instead: two swc1 to the stack and a pooled
- * constant, 0/11. */
-void pclRingScaled(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
-void actorSquash(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
+/* pclRingScaled (particle.h): its arg3 is an f32, and o32 puts the fourth
+ * argument in $a3 as a word, which is why the ROM materialises the constant
+ * with lui (plus ori when the low half is non-zero) instead of loading it
+ * from a pool. Without the prototype cc1 passes a double instead: two swc1 to
+ * the stack and a pooled constant, 0/11. */
 
 void bulletMissileEnd(Actor *b);
 static void bulletFindTarget(Bullet *b, Vec3f *pos);
@@ -364,15 +356,11 @@ static void bulletHit(Bullet *b, Actor *t);
 void actorUpdate(Actor *a);
 void nmeAddEffectTime(Actor *t, s16 effect, s16 delta);
 void gloverAddEffectTime(s16 effect);
-void ballDestroy(void);
-void ballHit(void);
 extern s16 D_801F18CE;
 f32 atan2Table(f32 y, f32 x);
-void sndSetPitch(s32 arg0, f32 arg1);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
-extern Texture *gTexBlastRing;
 
 /* Same forced chained assignment as footprintListInit; see the note there. */
 void bulletListInit(void) {

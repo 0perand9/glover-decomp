@@ -24,6 +24,7 @@
 #include "cheat.h"
 #include "collect.h"
 #include "collide.h"
+#include "crc.h"
 #include "debug.h"
 #include "draw.h"
 #include "game.h"
@@ -59,7 +60,6 @@ GaribList gGaribGpList;
 
 static void garibsUpdate(void);
 static void collectsUpdate(void);
-s32  crcString(u8 *name);
 
 extern u8 *gPowerUpModels[];
 /* The particle textures (src/game/particle.c), as far as this file's sprite
@@ -90,14 +90,10 @@ s16 gComboPitchStep = 8;
  * bursts debris from its position. */
 extern Spr D_80289320;
 int abs(int x);
-void debrisBurst(s32 arg0, s32 arg1, s32 count, s32 arg3);
 void powerUpStart(s32 kind, s32 time);
 void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
 
 extern Texture *gGloveTex[2];      /* Glover's two skin textures; `void *` in src/game/player.c */
-void playerToIdle(void);
-void ballSetKind(s32 arg0);
-void colourPuffRing(Vec3f *v);
 
 /* Three registries, each a circular list whose sentinel is a whole node in
  * the list record, with the count behind it. */

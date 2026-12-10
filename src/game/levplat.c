@@ -23,6 +23,7 @@
 #include "bullet.h"
 #include "cameo.h"
 #include "camera.h"
+#include "crc.h"
 #include "draw.h"
 #include "game.h"
 #include "input.h"
@@ -87,8 +88,6 @@ static s32 sAtBonusPlayerMinZ = -4100;
 static s32 sAtBonusLookMinZ = -3865;
 static f32 sSpBtweenKick = 17.0f;
 static f32 sSpBtweenRangeSq = 900.0f;
-
-s32   crcString(u8 *arg0);
 
 /* CARNIVAL BONUS: Glover rides a turret (platform 1) the stick turns; the
  * camera sits behind it, the turning plays a sound, and a button fires a ball with

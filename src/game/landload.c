@@ -26,6 +26,7 @@
 #include "cheat.h"
 #include "collect.h"
 #include "collide.h"
+#include "crc.h"
 #include "debug.h"
 #include "draw.h"
 #include "game.h"
@@ -186,8 +187,6 @@ enum LandOp {
  * at +0x74 (collide.c's ObjPlane, `surf`). */
 typedef struct ObjPlane { Vec3f n; f32 d; u8 pad10[0x64]; u8 surf; u8 pad75[3]; } PolyInfo;
 
-struct PlatTele;
-
 /* The level's "Buzzer" (0x80 bytes) as the loader fills it: worldobj.c's
  * BuzzerNode, in this file's own view (its halfwords' signedness differs). */
 typedef struct Buzzer {
@@ -214,8 +213,6 @@ typedef struct Buzzer {
     /* 0x58 */ u8    unk58[0x1C];
     /* 0x74 */ Vec3f unk74;
 } Buzzer;
-
-extern void cameoLink(Seq *c);
 
 extern f32 func_801C4040(f32 a);
 extern f32 func_801C6000(f32 a);
@@ -277,13 +274,10 @@ static s32 landOpPlatPath(s16 op, u8 **ppArg, Plat *platArg);
 static s32 landOpPlatProps(s16 op, u8 **pp, Plat *plat);
 static void actorSetSurface(Actor *actor, u8 surf);
 
-extern void  pclInit(void);
 /* Declared here without const/size_t: with the standard prototype this cc1
  * expands strlen/memcpy in line, and the ROM calls libc's copies. */
 extern s32   strlen(u8 *s);
 extern void  ventAdd(Vent *vent);
-extern s32   crcString(char *name);
-extern f32   polysFromMesh(MdlMesh *arg0, Vec3f *arg1, PolyInfo *arg2, Vec3f *arg3, Quat *arg4, s32 arg5);
 extern f32 findFloor(void *arg0, void *arg1, void *arg2, void *arg3);
 
 static s32 landOpScenery(s16 op, u8 **pp);
@@ -791,18 +785,9 @@ static s32 landOpCameo(s16 op, u8 **pp) {
     return 1;
 }
 
-extern Fog    gFog;
-extern u8     D_801ED40C[][4];
-extern Hit  gCamColSphEye;
-extern Hit  gCamColSphLook;
-
 extern void ambSndAddAt(s32 arg0, s32 arg1, Vec3f *arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7,
                           s16 arg8, f32 arg9);
-extern void lightSet(LightNode *l, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate);
-extern void lightAdd(LightNode *l);
 extern MdlNode *mdlFindNode(MdlNode *arg0, s32 arg1);
-extern void waterAdd(Water *w);
-extern void backdropLink(Backdrop *node);
 extern void func_80181DC8(u8 *arg0, u8 *arg1, u8 *arg2);
 
 /* The opcode handler for level scenery: ambient sounds (0xBD, 0xBE), the
