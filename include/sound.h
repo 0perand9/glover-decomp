@@ -11,6 +11,40 @@
 
 /* ---- sound -------------------------------------------------------------- */
 
+/* Sound effect ids (the sound bank's numbering), named only where every call
+ * site shows what the sound is for (notes/MAGIC.md, D). The rest stay
+ * numbers: one enemy's sounds, ids whose sites disagree (0x13, 0x6A, 0xF8,
+ * 0xB4: the checkpoint step and the tip panel), 0x8B/0x5B, 0xA7/0xA8, and
+ * 0x10D..0x110 (picked as `randInt(4) + 0x10D`). */
+enum SfxId {
+    SFX_STEP_WATER     = 0x003, /* playerFootsteps in water or on SURF_WATER; waterActorUpdate */
+    SFX_ROLL           = 0x067, /* ballUpdate on BallState.sfx[0] ("rolling"); a rolling bullet */
+    SFX_BOUNCE         = 0x083, /* actorCollideWorld: ball kind 0 and every other actor */
+    SFX_BOUNCE_BOWLING = 0x084, /* actorCollideWorld, ball kind 1 */
+    SFX_BOUNCE_POWER   = 0x085, /* kind 2 */
+    SFX_BOUNCE_BEARING = 0x086, /* kind 3 */
+    SFX_BOUNCE_BEACH   = 0x087, /* kind 4 */
+    SFX_BOUNCE_SNOW    = 0x088, /* the grown ball (power-up 11); bulletSnowballEnd */
+    SFX_BOUNCE_CBALL   = 0x089, /* kind 6 */
+    SFX_GARIB          = 0x08C, /* the garib pickup (garibCollected's sound) */
+    SFX_EXTRA_LIFE     = 0x08F, /* gainLife */
+    SFX_POWERUP        = 0x092, /* powerUpStart */
+    SFX_PICKUP         = 0x093, /* collectsUpdate: a Collect picked up */
+    SFX_STEP_1         = 0x094, /* playerFootsteps, the first foot; the evil glove's */
+    SFX_STEP_2         = 0x095, /* the second foot */
+    SFX_EDGE_CLIMB     = 0x098, /* playerSetState(PLAYER_STATE_EDGE_CLIMB) */
+    SFX_PAUSE          = 0x0B3, /* Start pauses (playerControls); the pause menu's cursor */
+    SFX_PAUSE_SELECT   = 0x0B5, /* pauseMenuUpdate on A */
+    SFX_MENU_MOVE      = 0x0D4, /* menuNavigate on MENU_INPUT_DOWN/UP, and the other menus' cursors */
+    SFX_MENU_SELECT    = 0x0D8, /* menuNavigate on MENU_INPUT_SELECT */
+    SFX_MENU_BACK      = 0x0D9, /* menuNavigate on MENU_INPUT_BACK */
+    SFX_BALL_GONE      = 0x114, /* the ball destroyed or lost (gPlayer.sfx) */
+    SFX_STEP_STICKY    = 0x139, /* playerFootsteps with ACTOR_FLAG_CAP_3D (the sticky power-up) */
+    SFX_WARP_IN        = 0x13D, /* actorTouchWarp */
+    SFX_WARP_OUT       = 0x13E, /* actorWarpUpdate, where the actor comes out */
+    SFX_LEVEL_EXIT     = 0x14E  /* levelExitObjUpdate, levelTransition */
+};
+
 /* One playing (or playable) positional sound, 0x1C bytes. sound.c,
  * the sound layer, owns it (sfxSlotStart starts one, sfxSlotStop and
  * sfxSlotUpdate stop and update it) and its functions name every member:

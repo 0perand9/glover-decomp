@@ -21,6 +21,15 @@ struct Vec3f {
     /* 0x8 */ f32 z;
 }; /* 0xC */
 
+/* vec3RotateAxis's axis, also the index of the component it keeps
+ * (`((f32 *)&t)[axis]`): its switch rotates (y, z) for 0, (z, x) for 1 and
+ * (x, y) for 2, i.e. about x, y and z. */
+enum Axis {
+    AXIS_X, /* 0 */
+    AXIS_Y, /* 1 */
+    AXIS_Z  /* 2 */
+};
+
 /* Vector arithmetic written out per component, with EVERY OPERAND AN
  * ADDRESS. These are macros because the ROM says so: `(&obj.member)->x` and
  * `obj.member.x` are the same C and different code under this cc1. A member

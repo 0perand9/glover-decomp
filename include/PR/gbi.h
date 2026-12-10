@@ -99,6 +99,28 @@ typedef struct Gfx {
 #define G_LOD                0x00100000
 #define G_CLIPPING           0x00800000
 
+/* A texture image's format and texel size (G_SETTIMG, G_SETTILE): the SDK's
+ * values. texLoad and sprDrawRect switch on Texture.siz; the sprite
+ * library's own copies in src/sp/sprite.c are identical redefinitions. */
+#define G_IM_FMT_RGBA 0
+#define G_IM_FMT_YUV  1
+#define G_IM_FMT_CI   2
+#define G_IM_FMT_IA   3
+#define G_IM_FMT_I    4
+
+#define G_IM_SIZ_4b   0
+#define G_IM_SIZ_8b   1
+#define G_IM_SIZ_16b  2
+#define G_IM_SIZ_32b  3
+
+/* G_SETOTHERMODE_H's cycle type (w0 `(G_SETOTHERMODE_H << 24) | 0x001402`:
+ * shift 20, two bits), the SDK's values. */
+#define G_MDSFT_CYCLETYPE 20
+#define G_CYC_1CYCLE (0 << G_MDSFT_CYCLETYPE)
+#define G_CYC_2CYCLE (1 << G_MDSFT_CYCLETYPE)
+#define G_CYC_COPY   (2 << G_MDSFT_CYCLETYPE)
+#define G_CYC_FILL   (3 << G_MDSFT_CYCLETYPE)
+
 /* One RSP vertex: position, flag, texture coordinates, colour (G_VTX loads
  * them, 0x10 bytes each). texbank.c, objbank.c and
  * light.c fill them member by member; a Footprint carries four.

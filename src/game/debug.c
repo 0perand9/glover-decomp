@@ -109,7 +109,7 @@ void func_80180A80(void) {
         dir.x = 0.0f;
         dir.y = 0.0f;
         dir.z = 100.0f;
-        vec3RotateAxis(&dir, &dir, -gCamEye.rot.x, 0);
+        vec3RotateAxis(&dir, &dir, -gCamEye.rot.x, AXIS_X);
         vec3RotateY(&dir, &dir, gCamEye.rot.y);
         gCamera.lookAt.pos.x = gCamEye.pos.x + dir.x;
         gCamera.lookAt.pos.y = gCamEye.pos.y + dir.y;
@@ -137,7 +137,7 @@ static void debugControls(void) {
         found = 0;
         for (p = gPlatList.sentinel.unk00; p != &gPlatList.sentinel; p = p->unk00) {
             /* A branch, not `count += ...`: notes/matching/debug.md. */
-            if (!(p->flags & 0x80)) {
+            if (!(p->flags & PLAT_FLAG_NO_MODEL)) {
                 count++;
             }
             if (p == sDebugWarpPlat) {
@@ -156,7 +156,7 @@ static void debugControls(void) {
                     ;
                 }
             }
-            while (p == &gPlatList.sentinel || (p->flags & 0x80) ||
+            while (p == &gPlatList.sentinel || (p->flags & PLAT_FLAG_NO_MODEL) ||
                    (p == sDebugWarpPlat && count >= 2)) {
                 p = p->unk00;
             }
@@ -166,7 +166,7 @@ static void debugControls(void) {
                     ;
                 }
             }
-            while (p == &gPlatList.sentinel || (p->flags & 0x80) ||
+            while (p == &gPlatList.sentinel || (p->flags & PLAT_FLAG_NO_MODEL) ||
                    (p == sDebugWarpPlat && count >= 2)) {
                 p = p->unk04;
             }
@@ -189,7 +189,7 @@ static void debugControls(void) {
             act->prevPos = act->pos;
             act->vel = gVec3Zero;
             act->vel.y -= gGravity;
-            if (!(sDebugWarpPlat->flags & 4)) {
+            if (!(sDebugWarpPlat->flags & PLAT_FLAG_INTANGIBLE)) {
                 /* Chained, as the ROM requires: notes/matching/debug.md. */
                 act->col->plats[0] = act->col->plats[1] = sDebugWarpPlat;
             }
@@ -209,7 +209,7 @@ static void debugControls(void) {
         act->prevPos = act->pos;
         act->vel = gVec3Zero;
         act->vel.y -= gGravity;
-        if (!(sDebugWarpPlat->flags & 4)) {
+        if (!(sDebugWarpPlat->flags & PLAT_FLAG_INTANGIBLE)) {
             act->col->plats[0] = act->col->plats[1] = sDebugWarpPlat;
         }
         /* Save the previous eye/target (the Vec3f behind each), then move both by

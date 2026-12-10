@@ -255,6 +255,16 @@ struct ActCol {
     /* 0x18B */ u8     sphereCount;
 }; /* 0x18C */
 
+/* actorAllocParts's flags (and actorFreeBlocks's, actor.c, which frees the
+ * same members by the same bits): the sub-object each bit allocates, named
+ * by its jalloc tag ("ActBeh%d", "ActCol%d", "Act_Anim", "Act_Shad",
+ * "Act_Stats"). */
+#define ACTOR_PART_BEH    0x01
+#define ACTOR_PART_COL    0x02
+#define ACTOR_PART_ANIM   0x04
+#define ACTOR_PART_SHADOW 0x08
+#define ACTOR_PART_STATS  0x10
+
 void actorAllocParts(Actor *actor, s32 flags);
 void actorLoadModel(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
 void loadCommonModels(void);

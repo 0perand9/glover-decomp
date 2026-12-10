@@ -10,6 +10,68 @@
 
 #define OBJ_BANK_SLOTS 5 /* object banks loaded at once (gObjBanks) */
 
+/* objBankLoad's bank numbers: the names its case labels print into the
+ * "Loaded object bank %s" message ("ASSAULT COURSE" and "TITLE_BANK" as
+ * spelled there). The gaps have no case: objBankLoad stops on them. */
+enum ObjBankId {
+    OBJ_BANK_SYSTEM             = 0,
+    OBJ_BANK_GENERIC            = 1,
+    OBJ_BANK_HUB_PART1          = 2,
+    OBJ_BANK_HUB_PART2          = 3,
+    OBJ_BANK_HUB_PART3          = 4,
+    OBJ_BANK_HUB_PART4          = 5,
+    OBJ_BANK_HUB_PART5          = 6,
+    OBJ_BANK_HUB_PART6          = 7,
+    OBJ_BANK_HUB_PART7          = 8,
+    OBJ_BANK_HUB_PART8          = 9,
+    OBJ_BANK_CAVE               = 10,
+    OBJ_BANK_ASSAULT_COURSE     = 11,
+    OBJ_BANK_ATLANTIS_SHARED    = 12,
+    OBJ_BANK_ATLANTIS_L1        = 13,
+    OBJ_BANK_ATLANTIS_L2        = 14,
+    OBJ_BANK_ATLANTIS_L3A       = 15,
+    OBJ_BANK_ATLANTIS_BOSS      = 17,
+    OBJ_BANK_ATLANTIS_BONUS     = 18,
+    OBJ_BANK_CARNIVAL_SHARED    = 19,
+    OBJ_BANK_CARNIVAL_L1        = 20,
+    OBJ_BANK_CARNIVAL_L2A       = 21,
+    OBJ_BANK_CARNIVAL_L3A       = 23,
+    OBJ_BANK_CARNIVAL_BOSS      = 25,
+    OBJ_BANK_CARNIVAL_BONUS     = 26,
+    OBJ_BANK_OOTW_SHARED        = 27,
+    OBJ_BANK_OOTW_L2A           = 29,
+    OBJ_BANK_OOTW_L2B           = 30,
+    OBJ_BANK_OOTW_L3            = 31,
+    OBJ_BANK_OOTW_BOSS1         = 33,
+    OBJ_BANK_OOTW_BONUS         = 35,
+    OBJ_BANK_PIRATES_SHARED     = 38,
+    OBJ_BANK_PIRATES_L1         = 39,
+    OBJ_BANK_PIRATES_L2A        = 40,
+    OBJ_BANK_PIRATES_L3B        = 43,
+    OBJ_BANK_PIRATES_BOSS       = 44,
+    OBJ_BANK_PIRATES_BONUS      = 45,
+    OBJ_BANK_PREHISTORIC_SHARED = 46,
+    OBJ_BANK_PREHISTORIC_L1A    = 47,
+    OBJ_BANK_PREHISTORIC_L2A    = 49,
+    OBJ_BANK_PREHISTORIC_L3B    = 52,
+    OBJ_BANK_PREHISTORIC_BOSS   = 53,
+    OBJ_BANK_PREHISTORIC_BONUS  = 54,
+    OBJ_BANK_FORTRESS_SHARED    = 55,
+    OBJ_BANK_FORTRESS_L1A       = 56,
+    OBJ_BANK_FORTRESS_L2A       = 58,
+    OBJ_BANK_FORTRESS_L3B       = 61,
+    OBJ_BANK_FORTRESS_BOSS      = 62,
+    OBJ_BANK_FORTRESS_BONUS     = 63,
+    OBJ_BANK_HUB_SHARED         = 64,
+    OBJ_BANK_INTRO              = 65,
+    OBJ_BANK_OUTRO              = 66,
+    OBJ_BANK_WAYROOM            = 67,
+    OBJ_BANK_PRESENTATION       = 68,
+    OBJ_BANK_FLYTHRU            = 69,
+    OBJ_BANK_TITLE              = 70,
+    OBJ_BANK_TWEEN              = 71
+};
+
 /* Unk80150EA4Obj: one definition for 4 files (8010E0D0, 8011C7F0, 8014F400, 80150110). The text is src/game/objbank.c's. */
 typedef struct {
     s32 unk00;

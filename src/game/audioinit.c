@@ -137,7 +137,7 @@ void romRead(u32 devAddr, void *vAddr, s32 len) {
         }
         osInvalDCache(vAddr, chunk);
         osPiStartDma(&mb, 0, 0, devAddr, vAddr, chunk, &gDmaMesgQ);
-        osRecvMesg(&gDmaMesgQ, &msg, 1);
+        osRecvMesg(&gDmaMesgQ, &msg, OS_MESG_BLOCK);
         devAddr += chunk;
         len -= chunk;
         vAddr = (u8 *)vAddr + chunk;
