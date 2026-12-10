@@ -978,8 +978,8 @@ static s32 playerCanEnterState(s32 state) {
         }
         break;
     case PLAYER_STATE_LOCATE:
-        if (D_801EFCFC != 2 || gGameState[0].level == 0x2A || gGameState[0].level == 8 ||
-            (gGameState[0].level >= 0 && gGameState[0].level <= 6)) {
+        if (D_801EFCFC != 2 || gGameState[0].level == LEVEL_WAYROOM || gGameState[0].level == LEVEL_CAVE ||
+            (gGameState[0].level >= 0 && gGameState[0].level <= LEVEL_HUB_7)) {
             if (gPads[gPadPort].down[PAD_B] == 0) {
                 break;
             }
@@ -1872,7 +1872,7 @@ static void playerStateUpdate(void) {
         gPlayerActor.flags = gPlayerActor.flags | 1;
     }
     if (gPlayerActor.stats->state != PLAYER_STATE_AIM_LONG && gPlayerActor.stats->state != PLAYER_STATE_AIM_HIGH) {
-        if (gGameState[0].level == 0x28) {
+        if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
             gPlayerActor.beh->turnSpeed = 0.5f;
         } else if (gPlayerActor.stats->state == 0x21) {
             gPlayerActor.beh->turnSpeed = 0.2f;
@@ -3417,7 +3417,7 @@ static void playerStateUpdate(void) {
                 /* An if / else-if chain on the level, the subtraction written
                  * out in every arm. [M28] */
                 for (plat = D_802904D4.unk00; plat != &D_802904D4; plat = plat->unk00) {
-                    if (gSavedBallLevel == 8 && plat->exitKind == 0xC) {
+                    if (gSavedBallLevel == 8 && plat->exitKind == EXIT_TO_CAVE) {
                         VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                         break;
                     }
@@ -3425,61 +3425,61 @@ static void playerStateUpdate(void) {
                         VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                         break;
                     }
-                    if (gGameState[0].level == 8) {
+                    if (gGameState[0].level == LEVEL_CAVE) {
                         if (plat->exitKind != 0) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
-                    } else if (gGameState[0].level == 0x2A) {
-                        if (gSavedBallLevel >= 1 && gSavedBallLevel <= 6 && plat->exitKind == 0xD) {
+                    } else if (gGameState[0].level == LEVEL_WAYROOM) {
+                        if (gSavedBallLevel >= 1 && gSavedBallLevel <= 6 && plat->exitKind == EXIT_TO_HUB) {
                             VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                             break;
                         }
                         if (((gSaveSlots[gSaveSlotIndex].unk04 >>
                               ((gGameState[0].world - 1) * 5)) & 1) == 0) {
-                            if (plat->exitKind == 0x10) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
+                            if (plat->exitKind == EXIT_TO_STAGE_1) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
                         } else if (((gSaveSlots[gSaveSlotIndex].unk04 >>
                                      ((gGameState[0].world - 1) * 5 + 1)) & 1) == 0) {
-                            if (plat->exitKind == 0x11) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
+                            if (plat->exitKind == EXIT_TO_STAGE_2) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
                         } else if (((gSaveSlots[gSaveSlotIndex].unk04 >>
                                      ((gGameState[0].world - 1) * 5 + 2)) & 1) == 0) {
-                            if (plat->exitKind == 0x12) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
+                            if (plat->exitKind == EXIT_TO_STAGE_3) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
                         } else if (((gSaveSlots[gSaveSlotIndex].unk04 >>
                                      ((gGameState[0].world - 1) * 5 + 3)) & 1) == 0) {
-                            if (plat->exitKind == 0x13) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
-                        } else if (plat->exitKind == 0x14) {
+                            if (plat->exitKind == EXIT_TO_BOSS) { VSUB(&vec, &plat->act.pos, &gPlayerActor.pos); }
+                        } else if (plat->exitKind == EXIT_TO_BONUS) {
                             VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                         }
-                    } else if (plat->exitKind == 6 && gGameState[0].level == 1) {
+                    } else if (plat->exitKind == EXIT_PORTAL_ATLANTIS && gGameState[0].level == LEVEL_HUB_2) {
                         VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
-                    } else if (gGameState[0].level >= 2 && gGameState[0].level <= 3) {
-                        if (plat->exitKind == 8 &&
+                    } else if (gGameState[0].level >= LEVEL_HUB_3 && gGameState[0].level <= LEVEL_HUB_4) {
+                        if (plat->exitKind == EXIT_PORTAL_PIRATES &&
                             (gGameState[0].worldDone[2] != 0 ||
                              (gGameState[0].worldDone[3] == 0 &&
                               gPlayer.stateFrames % 0x3C > 0x1D))) {
                             VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                             break;
                         }
-                        if (plat->exitKind == 7 &&
+                        if (plat->exitKind == EXIT_PORTAL_CARNIVAL &&
                             (gGameState[0].worldDone[3] != 0 ||
                              (gGameState[0].worldDone[2] == 0 &&
                               gPlayer.stateFrames % 0x3C < 0x1E))) {
                             VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                             break;
                         }
-                    } else if (gGameState[0].level >= 4 && gGameState[0].level <= 5) {
-                        if (plat->exitKind == 10 &&
+                    } else if (gGameState[0].level >= LEVEL_HUB_5 && gGameState[0].level <= LEVEL_HUB_6) {
+                        if (plat->exitKind == EXIT_PORTAL_FEAR &&
                             (gGameState[0].worldDone[4] != 0 ||
                              (gGameState[0].worldDone[5] == 0 &&
                               gPlayer.stateFrames % 0x3C > 0x1D))) {
                             VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                             break;
                         }
-                        if (plat->exitKind == 9 &&
+                        if (plat->exitKind == EXIT_PORTAL_PREHIST &&
                             (gGameState[0].worldDone[5] != 0 ||
                              (gGameState[0].worldDone[4] == 0 &&
                               gPlayer.stateFrames % 0x3C < 0x1E))) {
                             VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                             break;
                         }
-                    } else if (plat->exitKind == 0xB && gGameState[0].level == 6) {
+                    } else if (plat->exitKind == EXIT_PORTAL_SPACE && gGameState[0].level == LEVEL_HUB_7) {
                         VSUB(&vec, &plat->act.pos, &gPlayerActor.pos);
                     }
                 }
@@ -3771,7 +3771,7 @@ void playerUpdate(void) {
             }
         }
     }
-    if (gGameState[0].level == 0x28 || gPlayerActor.stats->state == PLAYER_STATE_EDGE_HANG || gPlayerActor.stats->state == PLAYER_STATE_LEDGE_GRAB) {
+    if (gGameState[0].level == LEVEL_SPACE_BOSS_2 || gPlayerActor.stats->state == PLAYER_STATE_EDGE_HANG || gPlayerActor.stats->state == PLAYER_STATE_LEDGE_GRAB) {
         gPlayerActor.beh->mass = 999999.0f;
         gPlayerActor.flags |= 0x10000000;
     } else {
@@ -3858,7 +3858,7 @@ void playerUpdate(void) {
     }
     if (gPlayerStats[PSTAT_HURT_FRAMES] != 0) {
         gPlayerStats[PSTAT_HURT_FRAMES]--;
-        if (gGameState[0].level != 0x28) {
+        if (gGameState[0].level != LEVEL_SPACE_BOSS_2) {
             if (gPlayerStats[PSTAT_HURT_FRAMES] & 2) {
                 gPlayerActor.alpha = 0;
             } else {
@@ -4069,7 +4069,7 @@ void playerUpdate(void) {
             }
         }
     }
-    if (gGameState[0].level == 0xE) {
+    if (gGameState[0].level == LEVEL_ATLANTIS_BONUS) {
         /* In thousandths: 6283.185308 is 2000 pi.  The half step is added to
          * `ang` in a statement of its own ($a0 is added to in place,
          * 0x80173078); `(ang + step / 2) / step * step` is 1838/1841.  The
@@ -4270,7 +4270,7 @@ static void playerCatapultUpdate(void) {
  * inlined, playerCatapultUpdate above it calls it.
  * Matching notes: notes/matching/player.md, playerLockInput. */
 __inline void playerLockInput(s16 frames) {
-    if (gGameState[0].mode == 4 || gGameState[0].mode == 5) {
+    if (gGameState[0].mode == GAME_MODE_LEVEL || gGameState[0].mode == GAME_MODE_CUTSCENE) {
         if (gPlayer.inputLock < frames) {
             gPlayer.inputLock = frames;
         }
@@ -4362,7 +4362,7 @@ void playerDie(s16 kind) {
         }
     }
     if (gPlayer.deathTimer == 0) {
-        if (gGameState[0].level == 0x28) {
+        if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
             playerLoseLife();
         } else {
             playerSetState(PLAYER_STATE_HURT);
@@ -4467,7 +4467,7 @@ void playerDamage(s32 kind, s16 amount) {
         playerLetGo();
     }
     if (gPlayerStats[PSTAT_HEALTH] <= 0) {
-        if (gGameState[0].level == 0x28) {
+        if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
             gPlayerStats[PSTAT_HURT_FRAMES] = 5;
         }
         playerDie(kind);
@@ -4475,7 +4475,7 @@ void playerDamage(s32 kind, s16 amount) {
     }
     D_80284DF0 = 0x800;
     sfxPlayAt(randInt(4) + 0x105, &gPlayerActor.pos, 0x8C, 0x80);
-    if (gGameState[0].level == 0x28) {
+    if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
         gPlayerStats[PSTAT_HURT_FRAMES] = 5;
         return;
     }
@@ -4533,7 +4533,7 @@ void playerLoseLife(void) {
     if (gPlayerStats[PSTAT_LIVES] != -1) {
         gPlayerStats[PSTAT_HEALTH] = 3;
     }
-    if (gGameState[0].level != 0x28 && gPlayer.unk508 != NULL && gPlayer.unk508->rest->countdown == 0) {
+    if (gGameState[0].level != LEVEL_SPACE_BOSS_2 && gPlayer.unk508 != NULL && gPlayer.unk508->rest->countdown == 0) {
         gPlayer.unk508->rest->countdown = 0x41;
     }
     if (gControlMode == CONTROL_MODE_LOOK) {
@@ -4747,7 +4747,7 @@ static void playerCompanionsUpdate(void) {
 void playerScaleSize(f32 *a, f32 b) {
     f32 s;
 
-    if (gGameState[0].level != 0x28) {
+    if (gGameState[0].level != LEVEL_SPACE_BOSS_2) {
         *a = b * gPlayerSizeScale / 0.05;
         if (gPlayerStats[9] != 0) {
             s = gPlayerActor.scale.x;
@@ -4882,7 +4882,7 @@ void playerInit(s32 reset) {
     gPlayerActor.flags = 0x40091D;
     gPlayerActor.rot.z = gPlayerActor.targetRot.z = 0.0f;
     gPlayerActor.rot.x = gPlayerActor.targetRot.x = 0.0f;
-    if (gGameState[0].level == 0x13) {
+    if (gGameState[0].level == LEVEL_CARNIVAL_BONUS) {
         gPlayerSizeScale = 0.025f;
     } else {
         gPlayerSizeScale = 0.05f;
@@ -4911,7 +4911,7 @@ void playerInit(s32 reset) {
         actorAllocParts(&gPlayer.probe, 3);
         gPlayer.probe.col->spheres[0].unk1C = gPlayer.probe.col->spheres[0].unk18 = 10.0f;
         gPlayer.probe.radius = 10.0f;
-        if (gGameState[0].level == 0x28) {
+        if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
             playerSetState(0x29);
             *gPlayerActor.beh = D_801EE4D0;
             gPlayerActor.col->spheres[0].unk18 = gPlayerActor.col->spheres[0].unk1C = gPlayerActor.beh->sphereRadius = 180.0f;

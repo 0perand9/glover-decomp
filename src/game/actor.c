@@ -1580,7 +1580,7 @@ void physicsLateUpdate(void) {
     f32 len;
 
     gCamera.lookAt.prevPos = gCamera.lookAt.pos;
-    if (gGameState[0].level >= 0x2E) {
+    if (gGameState[0].level >= LEVEL_INTRO) {
         return;
     }
     v.x = v.y = 0.0f;

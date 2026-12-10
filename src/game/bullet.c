@@ -962,7 +962,7 @@ static void bulletSnowballEnd(Actor *b) {
 
 static void bulletRingEnd(Actor *b) {
     if (randInt(10) < 5) {
-        if (gGameState[0].level == 13) {
+        if (gGameState[0].level == LEVEL_ATLANTIS_BOSS) {
             if (randInt(10) < 5) {
                 sfxPlayAt(2, &b->pos, 0x50, 0x96);
             }
@@ -1319,7 +1319,7 @@ static s32 bulletBombUpdate(Bullet *b) {
             }
             screenFadeSet(r, g, bl, b->act.timer / D_801F1A6C * 255.0f, -30);
         }
-        if (gGameState[0].level == 40) {
+        if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
             b->act.scale.x += D_801F1A64 * 2 / (D_801F1A6C * D_801F1A70 - b->act.timer);
             b->act.timer--;
         } else {
@@ -1330,7 +1330,7 @@ static s32 bulletBombUpdate(Bullet *b) {
         b->act.alpha = b->act.timer / D_801F1A6C * 100.0f;
         b->act.rot.y = angleWrap(b->act.rot.y + 0.2);
         eulerToQuat(&b->act.orient, &b->act.rot.x);
-        if (gGameState[0].level != 40) {
+        if (gGameState[0].level != LEVEL_SPACE_BOSS_2) {
         d1.x = gPlayerActor.pos.x - b->act.pos.x;
         d1.y = gPlayerActor.pos.y - b->act.pos.y;
         d1.z = gPlayerActor.pos.z - b->act.pos.z;
@@ -1370,7 +1370,7 @@ static s32 bulletBombUpdate(Bullet *b) {
 static s32 bulletWaterUpdate(Bullet *o) {
     Water *p;
 
-    if (gGameState[0].level == 13) {
+    if (gGameState[0].level == LEVEL_ATLANTIS_BOSS) {
         if (o->act.pos.y < sWaterKillY) {
             o->act.timer = 1;
         }
@@ -1618,7 +1618,7 @@ void bulletUpdateAll(void) {
             bulletHit(b, b->act.owner);
             continue;
         }
-        if (gGameState[0].level != 40 && !(b->act.flags & 8)) {
+        if (gGameState[0].level != LEVEL_SPACE_BOSS_2 && !(b->act.flags & 8)) {
             if (b->act.flags & 0x20000) {
                 if (vec3DistSq(&gPlayerActor.pos, &b->act.pos) <=
                     (gPlayerActor.radius + b->act.radius) * (gPlayerActor.radius + b->act.radius)) {
@@ -1891,7 +1891,7 @@ void nmeAddEffectTime(Actor *t, s16 effect, s16 delta) {
         gNmes[t->stats->enemyIndex].ai.effectTime[effect] += delta;
         switch (effect) {
         case NME_EFFECT_FROG:
-            if (gGameState[0].level == 0x17) {
+            if (gGameState[0].level == LEVEL_PIRATES_BOSS) {
                 if (t->kind == NME_SPANK) {
                     t->col->spheres[7].unk1C = t->beh->sphereRadius;
                     gNmes[t->stats->enemyIndex].ai.effectTime[effect] = 0;
@@ -1997,7 +1997,7 @@ void bulletFreeHoming(void) {
     for (n = gBullets.sentinel.prev; n != &gBullets.sentinel; n = next) {
         next = n->prev;
         if (n->target == &gPlayerActor || n->target == &gBall ||
-            gGameState[0].level == 0x1C) {
+            gGameState[0].level == LEVEL_PREHIST_BOSS) {
             bulletFree(n);
         }
     }

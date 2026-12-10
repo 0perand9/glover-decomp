@@ -252,7 +252,7 @@ void ballInit(void) {
     actorUpdateRadius(&gBall);
     gBall.alpha = 100;
     gBall.vel.x = gBall.vel.y = gBall.vel.z = 0.0f;
-    if (gGameState[0].level >= 0x2E) {
+    if (gGameState[0].level >= LEVEL_INTRO) {
         gBall.flags = 0;
     }
     gBall.owner = NULL;
@@ -420,7 +420,7 @@ void ballUpdate(void) {
             gBallState.unk160++;
         }
     }
-    if (gGameState[0].level == 0x1C) {
+    if (gGameState[0].level == LEVEL_PREHIST_BOSS) {
         sGrowStep = 0.2f;
     } else {
         sGrowStep = 0.05f;
@@ -445,7 +445,7 @@ void ballUpdate(void) {
             powerUpStart(0xB, 1);
         } else {
             gBall.col->spheres[0].unk1C =
-                MIN(gBall.col->spheres[0].unk1C + sGrowStep, (gGameState[0].level == 0x1C) ? 40.0f : 18.0f);
+                MIN(gBall.col->spheres[0].unk1C + sGrowStep, (gGameState[0].level == LEVEL_PREHIST_BOSS) ? 40.0f : 18.0f);
         }
     }
     if (gBallState.growth != 0.0f) {
@@ -454,7 +454,7 @@ void ballUpdate(void) {
         ballBlendPalette(5, gBallState.kind, gBallState.growth);
         gBall.beh->mass = (gBall.col->spheres[0].unk18 - 9.0) * 10.0 / 18.0 + 10.0;
         gBall.beh->accel = 4.5 / gBall.col->spheres[0].unk18;
-        if (gGameState[0].level != 0x1C || (gPlayerActor.pos.z < -42.0f && gBall.pos.z < -42.0f)) {
+        if (gGameState[0].level != LEVEL_PREHIST_BOSS || (gPlayerActor.pos.z < -42.0f && gBall.pos.z < -42.0f)) {
             if ((gBallState.unk10C & 8) ||
                 (gBall.col->planes[0] != NULL &&
                  sqrtf(gBall.prevVel.x * gBall.prevVel.x + gBall.prevVel.y * gBall.prevVel.y +

@@ -759,7 +759,7 @@ void nmeUpdateRobes(Nme *o) {
     o->actor.alpha = sineWave(8.0f, 0.0f, gModeFrames) * 40.0f + 80.0f;
     found = 0;
     if (gModeFrames == 0) {
-        if (gGameState[0].level == 0x1E) {
+        if (gGameState[0].level == LEVEL_FEAR_1) {
             sRobesPclLife = 0x28;
             sRobesPclPeriod = 3;
             sRobesPclAlpha = 0x3C;
@@ -909,7 +909,7 @@ void nmeUpdateRobes(Nme *o) {
                     }
                     sfxPlayAt(0x39, &o->actor.pos, 0x64, 0x80);
                     sfxPlayAt(0x3B, &o->actor.pos, 0x64, 0x80);
-                    if (gGameState[0].level == 0x22) {
+                    if (gGameState[0].level == LEVEL_FEAR_BONUS) {
                         ballHit();
                     } else if (randInt(100) < 0x32) {
                         powerUpStart(0xC, -1);
@@ -1921,7 +1921,7 @@ void nmeSpawnRing(Vec3f *pos, s32 n, f32 a, f32 b) {
     p = jalloc(sizeof(Footprint), 1, "Footprnt");
     if (footprintInit(p, pos, NULL, n / 2 + 1, n, gTexBlastRing, 6, 0x800) != 0) {
         p->pos.y = p->pos.y + a;
-        if (gGameState[0].level == 0xD) {
+        if (gGameState[0].level == LEVEL_ATLANTIS_BOSS) {
             if (p->pos.y < 0.5) {
                 p->pos.y = 0.5f;
             }
@@ -1982,7 +1982,7 @@ void nmeUpdateRobot(Nme *o) {
                     gPlayer.stateLock = 10000;
                     playerSetState(0x2B);
                     gPlayerActor.targetRot.y = angleWrap(gCamEye.rot.y + 3.141592654);
-                    gGameState[0].exitReason = 2;
+                    gGameState[0].exitReason = EXIT_NEXT_LEVEL;
                     gBall.flags &= ~0x18;
                 }
             } else {
@@ -2618,14 +2618,14 @@ void nmeUpdateEvilGlove(Nme *o) {
         D_8029F118 = 1;
         sEvilGloveAnim2Count = 0;
         sEvilGloveAnim4Sfx = 0;
-        if (gGameState[0].level == 0x12) {
+        if (gGameState[0].level == LEVEL_CARNIVAL_BOSS) {
             for (sEvilGloveProp = gActors.sentinel.next; sEvilGloveProp != &gActors.sentinel; sEvilGloveProp = sEvilGloveProp->next) {
                 if (sEvilGloveProp->kind == 0x3F) {
                     break;
                 }
             }
         }
-        if (gGameState[0].level == 0x26) {
+        if (gGameState[0].level == LEVEL_SPACE_BOSS_1) {
             o->ai.bobPeriod = 5;
             o->ai.bobAmp = 0.2f;
             powerUpLoadModel(&gPlayer.unk3C0, 0, 0.2f);
@@ -2637,15 +2637,15 @@ void nmeUpdateEvilGlove(Nme *o) {
             gPlayer.unk3C0.scale.z = 0.15f;
             gPlayer.unk50C = gGravity;
         }
-        if (gGameState[0].level == 0x28) {
+        if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
             sEvilGloveTimer = 0;
             o->actor.rot.x = o->actor.targetRot.x = 1.5707964f;
             sfxSlotStart(&o->sfx[0], 0x156, 0x28, &o->actor.pos, 0x50);
-        } else if (gGameState[0].level == 0x27) {
+        } else if (gGameState[0].level == LEVEL_SPBTWEEN) {
             sfxSlotStart(&o->sfx[1], 0x156, 0x28, &o->actor.pos, 0x50);
         }
     }
-    if (gGameState[0].level == 0x27) {
+    if (gGameState[0].level == LEVEL_SPBTWEEN) {
         v.x = 0.0f;
         v.y = -7.0f;
         v.z = 0.0f;
@@ -2655,7 +2655,7 @@ void nmeUpdateEvilGlove(Nme *o) {
             animPlay(&o->actor, 4, 0, 0, 1.5f);
         }
     }
-    if (gGameState[0].level == 0x28) {
+    if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
         sEvilGlovePos[sEvilGlovePosIdx] = o->actor.pos;
         gCamera.unk1B4 = 0;
         sEvilGlovePosIdx = 1 - sEvilGlovePosIdx;
@@ -2756,7 +2756,7 @@ void nmeUpdateEvilGlove(Nme *o) {
         if (o->actor.anim->ended == 7) {
             screenFadeSet(0xFF, 0, 0, 0x12C, 0);
             nmeKill(o);
-            if (gGameState[0].level == 0x12) {
+            if (gGameState[0].level == LEVEL_CARNIVAL_BOSS) {
                 actorLoadModel(&gBossWeapon, "bomb.ndo", 0.0f, 300.0f, 0.0f, 0);
                 pclBurst(&sEvilGloveProp->pos, 5, 0x13);
                 pclSpawn(0xF, &sEvilGloveProp->pos, &gVec3Zero, 0, 0);
@@ -2775,7 +2775,7 @@ void nmeUpdateEvilGlove(Nme *o) {
                 gBossWeapon.beh->bounce = 0.5f;
                 gBossWeapon.damping = 0.9f;
                 gBossWeapon.pos.y = -5000.0f;
-            } else if (gGameState[0].level == 0x26) {
+            } else if (gGameState[0].level == LEVEL_SPACE_BOSS_1) {
                 sfxSlotStop(&o->sfx[1]);
                 gPlayer.unk3C0.model = NULL;
                 actorUnlink(&gPlayer.unk3C0);
@@ -2791,7 +2791,7 @@ void nmeUpdateEvilGlove(Nme *o) {
         sEvilGloveDyingSfx = 0;
     }
 
-    if (gGameState[0].level == 0x12) {
+    if (gGameState[0].level == LEVEL_CARNIVAL_BOSS) {
         sEvilGloveProp->anim->speed = 0.87f;
         gBossWeapon.pos.y = 39.0f;
         gBossWeapon.flags = 4;
@@ -2859,7 +2859,7 @@ void nmeUpdateEvilGlove(Nme *o) {
         if (sEvilGloveAnim2Count++ > 10) {
             platFind(1)->act.scale.y -= 11.0 / 70.0;
         }
-    } else if (gGameState[0].level == 0x1C) {
+    } else if (gGameState[0].level == LEVEL_PREHIST_BOSS) {
         if (o->sfx[1].handle != 0) {
             pl = platFind(1);
             if (pl != NULL) {
@@ -2912,7 +2912,7 @@ void nmeUpdateEvilGlove(Nme *o) {
                 if (o->sfx[0].handle == 0) {
                     sfxSlotStart(&o->sfx[0], 0x3E, 0x64, &o->actor.pos, 0x80);
                 }
-                if (gGameState[0].level == 0xD) {
+                if (gGameState[0].level == LEVEL_ATLANTIS_BOSS) {
                     v.x = v.z = 0.0f;
                     if (500.0f < gNmes[0].actor.pos.y) {
                         v.y = 36.0f;
@@ -2924,7 +2924,7 @@ void nmeUpdateEvilGlove(Nme *o) {
                     if (gModeFrames % 3 == 0) {
                         pclBurst(&v, 5, 0x13);
                     }
-                } else if (gGameState[0].level == 0x21) {
+                } else if (gGameState[0].level == LEVEL_FEAR_BOSS) {
                     v.x = v.z = 0.0f;
                     v.y = 400.0f;
                 }
@@ -3565,10 +3565,10 @@ void nmeUpdateHubChicken(Nme *o) {
 
 s32 nmeHubChickIndex(void) {
     if (gGameState[0].level >= 0) {
-        if (gGameState[0].level < 3) {
+        if (gGameState[0].level < LEVEL_HUB_4) {
             return 2;
         }
-        if (gGameState[0].level < 5) {
+        if (gGameState[0].level < LEVEL_HUB_6) {
             return 1;
         }
     }

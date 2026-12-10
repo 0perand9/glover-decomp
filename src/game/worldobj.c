@@ -219,8 +219,8 @@ void tipsUpdate(void) {
                 p->unk2D = 0x8C;
             }
             if ((vec3Dist(&gPlayerActor.pos, &p->pos) < 20.0f && gPads[gPadPort].pressed[1] != 0)
-                || (gGameState[0].level == 0 && p->hint == 0 && gModeFrames == 0x14A && gGameState[0].cameoActive != 0)
-                || (gGameState[0].level == 9 && p->hint == 0 && gModeFrames == 0x43)) {
+                || (gGameState[0].level == LEVEL_HUB_1 && p->hint == 0 && gModeFrames == 0x14A && gGameState[0].cameoActive != 0)
+                || (gGameState[0].level == LEVEL_ASSAULT_COURSE && p->hint == 0 && gModeFrames == 0x43)) {
                 sfxPlayAt(0x3B, &p->pos, 0x64, 0xBE);
                 p->state = 1;
                 p->heard = 1;
@@ -624,7 +624,7 @@ void ventUpdate(VentNode *n) {
                 b->act.vel.z += (randInt(11) - 5) / 20.0f;
             }
             bulletSetup(b, 0, 0);
-            if (n->bulletKind == 4 && gGameState[0].level == 0xF) {
+            if (n->bulletKind == 4 && gGameState[0].level == LEVEL_CARNIVAL_1) {
                 for (i = 0; i < 2; i++) {
                     b->sub[i].scaleX *= 2;
                     b->sub[i].scaleY *= 2;
@@ -651,7 +651,7 @@ void ventUpdate(VentNode *n) {
             b->unk163 = 0xF;
             b->effect = 0xF;
         }
-    } else if (n->sfx.handle != 0 && gGameState[0].level != 0xF) {
+    } else if (n->sfx.handle != 0 && gGameState[0].level != LEVEL_CARNIVAL_1) {
         n->sfx.level -= 5;
         if (n->sfx.level <= 0) {
             sfxSlotStop(&n->sfx);
@@ -731,7 +731,7 @@ void quakeStartAt(Vec3f *pos, s16 frames, f32 near, f32 far, s16 cycles, s32 fla
         return;
     }
     d = vec3Dist(gCamera.follow, pos);
-    if (!(d < near) && gGameState[0].level != 0x26) {
+    if (!(d < near) && gGameState[0].level != LEVEL_SPACE_BOSS_1) {
         return;
     }
     lo = near - d;
@@ -740,7 +740,7 @@ void quakeStartAt(Vec3f *pos, s16 frames, f32 near, f32 far, s16 cycles, s32 fla
     hi = far - d;
     hi *= 0.2;
     hi = MIN(hi, 1000.0f);
-    if (gGameState[0].level == 0x26) {
+    if (gGameState[0].level == LEVEL_SPACE_BOSS_1) {
         lo *= 5.0f;
         hi *= 5.0f;
         lo = MIN(MAX(lo, 50.0f), 800.0f);

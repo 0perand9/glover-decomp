@@ -509,7 +509,7 @@ static void collectsUpdate(void) {
                 gPlayerStats[PSTAT_CAST] = n->kind;
                 gPlayerStats[24] = n->kind;
                 if (gPlayer.otherGlove != 0 || gPlayerActor.stats->state == 0x21 || gBall.owner == &gPlayerActor ||
-                    gGameState[0].level == 0x29 || n->kind == POWERUP_DEATH || n->kind == POWERUP_FROG || n->kind == POWERUP_RBLADES) {
+                    gGameState[0].level == LEVEL_SPACE_BONUS || n->kind == POWERUP_DEATH || n->kind == POWERUP_FROG || n->kind == POWERUP_RBLADES) {
                     powerUpStart(n->kind, n->time);
                 } else {
                     playerSetState(PLAYER_STATE_CAST);
@@ -674,7 +674,7 @@ void powerUpStart(s32 kind, s32 time) {
         gBall.col->spheres[0].unk1C = gBall.beh->sphereRadius;
         gBall.shadow->alphaTo = 0xFF;
         ballSetKind(kind - 6);
-        if (gGameState[0].level == 0x1C) {
+        if (gGameState[0].level == LEVEL_PREHIST_BOSS) {
             gBall.damping = 1.0f;
         } else {
             gBall.damping = gBall.beh->damping;
@@ -961,7 +961,7 @@ void garibCollected(Vec3f *pos, s16 pitch, s16 sound) {
     if (gPlayerStats[1] == gGaribTotal) {
         scoreAdd(5000);
         sfxPlayAt(0x110, &gPlayerActor.pos, 100, 0x80);
-        if (gPlayer.otherGlove == 0 && gGameState[0].level != 0x13
+        if (gPlayer.otherGlove == 0 && gGameState[0].level != LEVEL_CARNIVAL_BONUS
             && gPlayerActor.stats->state != PLAYER_STATE_ON_BALL && gPlayerActor.stats->state != 0x21
             && playerHoldsBall() == 0 && gPlayerActor.owner == NULL) {
             animPlay(&gPlayerActor, 0xD, 0, 0, 0.0f);

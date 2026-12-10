@@ -1732,7 +1732,7 @@ static void nmeUpdateFrogged(Nme *o) {
             actorUnlink(&o->actor);
             nmeFreeModel(o, o->actor.kind);
             o->actor.model = gNmeFrogModel;
-            if (gGameState[0].level != 0x17) {
+            if (gGameState[0].level != LEVEL_PIRATES_BOSS) {
                 screenFadeSet(0, 0xC8, 0, 0xFA, -0x1E);
             }
             flags = o->ai.flags;
@@ -1751,7 +1751,7 @@ static void nmeUpdateFrogged(Nme *o) {
             if (gPlayer.ridden == (Actor *)o) {
                 nmeReleaseGlover();
             }
-            if (gGameState[0].level == 0x17) {
+            if (gGameState[0].level == LEVEL_PIRATES_BOSS) {
                 o->ai.unk188 = o->actor.stats->enemyIndex;
             } else {
                 o->ai.unk188 = 0;

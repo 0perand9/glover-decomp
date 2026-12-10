@@ -373,7 +373,7 @@ void actorCollideActors(Actor *actor) {
                         if (actor->kind == ACTOR_KIND_BALL) {
                             other->flags |= ACTOR_FLAG_TOUCHED_BALL;
                             if (!soft) {
-                                if (gGameState[0].level == 0x28 && other->stats->health == 1) {
+                                if (gGameState[0].level == LEVEL_SPACE_BOSS_2 && other->stats->health == 1) {
                                     actor->timer = 1;
                                     bulletMissileEnd(actor);
                                 }
@@ -405,7 +405,7 @@ void actorCollideActors(Actor *actor) {
                         } else if (other->kind == ACTOR_KIND_BALL) {
                             actor->flags |= ACTOR_FLAG_TOUCHED_BALL;
                             if (!soft) {
-                                if (gGameState[0].level == 0x28 && actor->stats->health == 1) {
+                                if (gGameState[0].level == LEVEL_SPACE_BOSS_2 && actor->stats->health == 1) {
                                     other->timer = 1;
                                     bulletMissileEnd(other);
                                 }
@@ -783,7 +783,7 @@ void actorCollideWorld(Actor *actor) {
         return;
     }
 done:
-    if (actor->kind == ACTOR_KIND_BALL || gGameState[0].level == 0x13) {
+    if (actor->kind == ACTOR_KIND_BALL || gGameState[0].level == LEVEL_CARNIVAL_BONUS) {
         if (sImpactCount != 0 || (actor->col->planes[0] != NULL && sPrevContacts[0] == NULL)) {
             volume = 0.0f;
             for (j = 0; j < gContactCount; j++) {
@@ -1146,9 +1146,9 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
             sEntryEdgePoly = NULL;
             sEdgeSphere = i;
             if (plat != NULL && plat->path != NULL && plat->path->wait == -3 && actor->kind == ACTOR_KIND_BALL) {
-                if (gGameState[0].level == 0x13) {
+                if (gGameState[0].level == LEVEL_CARNIVAL_BONUS) {
                     sfxPlayAt(0x6E, &actor->pos, 100, 0x80);
-                } else if (gGameState[0].level == 0x28) {
+                } else if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
                     bulletMissileEnd(actor);
                     actor->timer = 1;
                 }
@@ -1367,9 +1367,9 @@ static s32 actorCollidePoly(Actor *actor, Poly *poly, Plat *plat) {
             plat->crumb->timer = 1;
         }
         if (plat != NULL && plat->path != NULL && plat->path->wait == -3 && actor->kind == ACTOR_KIND_BALL) {
-            if (gGameState[0].level == 0x13) {
+            if (gGameState[0].level == LEVEL_CARNIVAL_BONUS) {
                 sfxPlayAt(0x6E, &actor->pos, 100, 0x80);
-            } else if (gGameState[0].level == 0x28) {
+            } else if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
                 bulletMissileEnd(actor);
                 actor->timer = 1;
             }

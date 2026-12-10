@@ -414,7 +414,7 @@ void landLoad(s32 level) {
     op = *(u16 *)p;
     while (op != LAND_OP_END) {
         p += 2;
-        if (gGameState[0].mode == 0xD) {
+        if (gGameState[0].mode == GAME_MODE_ERROR) {
             break;
         }
         if (!landOpScenery(op, &p) && !landOpCameo(op, &p) && !landOpPuzzle(op, &p) &&
@@ -544,7 +544,7 @@ void landLoad(s32 level) {
     }
 
     jfree(&script);
-    if (gGameState[0].mode == 0xD) {
+    if (gGameState[0].mode == GAME_MODE_ERROR) {
         return;
     }
 
@@ -829,7 +829,7 @@ static s32 landOpScenery(s16 op, u8 **pp) {
 
     if (op == LAND_OP_AMBSND) {
         landRead(shorts, pp, 6);
-        if (gGameState[0].mode != 0xF) {
+        if (gGameState[0].mode != GAME_MODE_TIME_TRIAL) {
             ambSndAdd(shorts[0], shorts[1], shorts[2]);
         }
         return 1;
@@ -838,7 +838,7 @@ static s32 landOpScenery(s16 op, u8 **pp) {
         landRead(shorts, pp, 0x10);
         landRead(&vec, pp, 0xC);
         landRead(&x, pp, 4);
-        if (gGameState[0].mode != 0xF) {
+        if (gGameState[0].mode != GAME_MODE_TIME_TRIAL) {
             ambSndAddAt(shorts[0], shorts[1], &vec, shorts[2], shorts[3], shorts[4], shorts[5], shorts[6], shorts[7], x);
         }
         return 1;
@@ -922,7 +922,7 @@ static s32 landOpScenery(s16 op, u8 **pp) {
                 gBall.owner = NULL;
             }
         }
-        if (gGameState[0].level == 0x2A && D_801EFCFC == 0) {
+        if (gGameState[0].level == LEVEL_WAYROOM && D_801EFCFC == 0) {
             D_801EFCF8 = 1;
         }
         return 1;
@@ -987,7 +987,7 @@ static s32 landOpScenery(s16 op, u8 **pp) {
         if (op == LAND_OP_BKG_ACTOR_ANIM) {
             act->kind = 0x3F;
             landActorSetup(act, word, x, y, z, 4);
-            if (gGameState[0].level < 0x2E && gGameState[0].level != 0x12) {
+            if (gGameState[0].level < LEVEL_INTRO && gGameState[0].level != LEVEL_CARNIVAL_BOSS) {
                 animPlay(act, 0, 1, 0, 1.0f);
             } else {
                 animPlay(act, 0, 0, 0, 1.0f);
@@ -1068,7 +1068,7 @@ static s32 landOpScenery(s16 op, u8 **pp) {
         landRead(&bd->unk62, pp, 2);
         landRead(&bd->unk64, pp, 2);
         landRead(shorts, pp, 2);
-        if (gGameState[0].level >= 0 && gGameState[0].level < 8) {
+        if (gGameState[0].level >= 0 && gGameState[0].level < LEVEL_CAVE) {
             bd->unk6C = D_801ED40C[gGameState[0].level][0];
             bd->unk6D = D_801ED40C[gGameState[0].level][1];
             bd->unk6E = D_801ED40C[gGameState[0].level][2];
@@ -1946,7 +1946,7 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
             plat->rest->sizeTarget = 1.0f;
         }
         if (++gLandRestCount == 1) {
-            if ((u8)gGameState[0].level < 8) {
+            if ((u8)gGameState[0].level < LEVEL_CAVE) {
                 idx = gGameState[0].prevWorld - 1;
                 switch (idx) {
                 case 0:
@@ -1994,7 +1994,7 @@ static s32 landOpPlatAttach(s16 op, u8 **pp, Plat *plat) {
              * four insns form a dependence chain and sched1 cannot reorder them. */
             gPlayer.unk508 = plat;
             plat->rest->camPos.x = 0.0f;
-            if (gGameState[0].level == 0x29) {
+            if (gGameState[0].level == LEVEL_SPACE_BONUS) {
                 plat->rest->camPos.y = 0.0f;
             } else {
                 plat->rest->camPos.y = 195.0f;

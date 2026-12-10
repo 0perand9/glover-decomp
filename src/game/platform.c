@@ -134,7 +134,7 @@ void platsUpdate(void) {
         n++;
         if (o->flags & PLAT_FLAG_DESTROY) {
             if (o->dest != NULL) {
-                if (o->id == 0x74 && gGameState[0].level == 0x23) {
+                if (o->id == 0x74 && gGameState[0].level == LEVEL_SPACE_1) {
                     screenFadeSet(0xDC, 0x64, 0x64, 0xFF, -0x1E);
                     for (i = 0; i < 20; i++) {
                         chunk = bulletNew(4);
@@ -1595,7 +1595,7 @@ void platRestSequence(void) {
     f32 k;
     f64 d;
 
-    if (gGameState[0].mode == 1) {
+    if (gGameState[0].mode == GAME_MODE_MENU) {
         return;
     }
     if (gPlayer.unk508 == NULL) {
@@ -1603,7 +1603,7 @@ void platRestSequence(void) {
     }
     rest = gPlayer.unk508->rest;
     if (rest->countdown == 0x41) {
-        if (gGameState[0].world != 0 && gGameState[0].level != 0x2A) {
+        if (gGameState[0].world != 0 && gGameState[0].level != LEVEL_WAYROOM) {
             gPlayerStats[PSTAT_HURT_FRAMES] = 0x46;
         }
         gCheatsOn &= ~0x20;
@@ -1624,14 +1624,14 @@ void platRestSequence(void) {
         gBallState.lostTimer = 0;
         gPlayer.deathTimer = 0;
         gPlayerActor.owner = NULL;
-        if (gGameState[0].level != 0x1C && gGameState[0].level != 0x21 && gGameState[0].level != 0x26 && gGameState[0].level != 0x28 && gGameState[0].level != 0xD && gGameState[0].level != 0x17 && gGameState[0].level != 0x12) {
+        if (gGameState[0].level != LEVEL_PREHIST_BOSS && gGameState[0].level != LEVEL_FEAR_BOSS && gGameState[0].level != LEVEL_SPACE_BOSS_1 && gGameState[0].level != LEVEL_SPACE_BOSS_2 && gGameState[0].level != LEVEL_ATLANTIS_BOSS && gGameState[0].level != LEVEL_PIRATES_BOSS && gGameState[0].level != LEVEL_CARNIVAL_BOSS) {
             for (i = 0; i < gNmeCount; i++) {
                 nmePlace(&gNmes[i], gNmes[i].ai.home.x, gNmes[i].ai.home.y, gNmes[i].ai.home.z, gNmes[i].ai.unk19C, gNmes[i].ai.heading, gNmes[i].actor.kind);
             }
         }
         gPlayerStats[PSTAT_CAST] = gPlayerStats[24] = POWERUP_NONE;
         gCamera.unk1C8 = 0;
-        if (gGameState[0].level == 0x28) {
+        if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
             gPlayerActor.pos = gPlayer.unk508->act.pos;
             rest->countdown = 0;
             gPlayerActor.rot.y = gPlayerActor.targetRot.y = angleWrap(gPlayer.unk508->rest->facing + 3.141592654);
@@ -1696,7 +1696,7 @@ void platRestSequence(void) {
         gBallState.unk18 = 0;
         gPlayer.fallFrames = 0;
         playerInit(0);
-    } else if (gGameState[0].level == 0x28) {
+    } else if (gGameState[0].level == LEVEL_SPACE_BOSS_2) {
         return;
     }
     if (rest->countdown <= 0) {
@@ -1722,7 +1722,7 @@ void platRestSequence(void) {
         }
     }
     if (rest->countdown == 0x23) {
-        if (D_801EFCF8 == 0 && (gGameState[0].cameoActive == 0 || gGameState[0].level == 0xE)) {
+        if (D_801EFCF8 == 0 && (gGameState[0].cameoActive == 0 || gGameState[0].level == LEVEL_ATLANTIS_BONUS)) {
             gCamera.follow = &gPlayerActor.pos;
             gCamera.lead = &gPlayerActor.vel;
             gCamera.unk174 = 5.0f;

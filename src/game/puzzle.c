@@ -429,7 +429,7 @@ static void actionDo(Action *a) {
                     gNmeTypes[gNmes[i].actor.kind].scale;
                 actorLink(&gNmes[i].actor);
                 pclBurst(&gNmes[i].actor.pos, 6, 0x13);
-                if (gGameState[0].level == 15) {
+                if (gGameState[0].level == LEVEL_CARNIVAL_1) {
                     screenFadeSet(0xFF, 0, 0, 0xF5, -0x1E);
                 }
             }
