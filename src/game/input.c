@@ -189,9 +189,9 @@ void padRead(s32 pad) {
 
     gPads[pad].stickMag2 = gPads[pad].stickMag1;
     gPads[pad].stickMag1 = gPads[pad].stickMag;
-    if (gGameState[0].mode != 5 && gTipOpen == 0 && gPaused == 0 && gPlayer.inputLock != 0 && pad == gPadPort &&
-        (gGameState[0].cameoActive != 0 || (gGameState[0].level != 0x2C && gGameState[0].level != 0x2D &&
-                                      gGameState[0].level != 0x13 && gGameState[0].level != 0x28))) {
+    if (gGameState[0].mode != GAME_MODE_CUTSCENE && gTipOpen == 0 && gPaused == 0 && gPlayer.inputLock != 0 && pad == gPadPort &&
+        (gGameState[0].cameoActive != 0 || (gGameState[0].level != LEVEL_FLYTHRU && gGameState[0].level != LEVEL_FLYTHRU2 &&
+                                      gGameState[0].level != LEVEL_CARNIVAL_BONUS && gGameState[0].level != LEVEL_SPACE_BOSS_2))) {
         gPads[pad].stickX = 0;
         gPads[pad].stickY = 0;
         gPads[pad].stickMag = 0.0f;
@@ -336,10 +336,10 @@ void padReadDemo(s32 pad) {
         return;
     }
     gDemoReadFrame = gModeFrames;
-    if (gPad0Present && gGameState[0].level != 0x27 && gGameState[0].fade == 0 && gGameState[0].starFade == 0 &&
+    if (gPad0Present && gGameState[0].level != LEVEL_SPBTWEEN && gGameState[0].fade == 0 && gGameState[0].starFade == 0 &&
         ((gContPads[gPadPort].button & sPadButtonMasks[PAD_A]) || (gContPads[gPadPort].button & sPadButtonMasks[PAD_B]) ||
          (gContPads[gPadPort].button & sPadButtonMasks[PAD_START]))) {
-        levelExitRequest(0xF, 1, 0);
+        levelExitRequest(EXIT_QUIT, 1, 0);
         jfree((void **)&gDemoRecord);
         gDemoCursor = NULL;
         gDemoMode = 0;
@@ -358,10 +358,10 @@ void padReadDemo(s32 pad) {
     if (sDemoEndTimer != 0) {
         sDemoEndTimer--;
         if (sDemoEndTimer == 0) {
-            if (gGameState[0].level == 0x27) {
-                levelExitRequest(2, 1, 0);
+            if (gGameState[0].level == LEVEL_SPBTWEEN) {
+                levelExitRequest(EXIT_NEXT_LEVEL, 1, 0);
             } else {
-                levelExitRequest(0xF, 1, 0);
+                levelExitRequest(EXIT_QUIT, 1, 0);
             }
             jfree((void **)&gDemoRecord);
             gDemoCursor = NULL;
@@ -493,7 +493,7 @@ void playerControls(void) {
         return;
     }
     if (gPlayerActor.stats->state != 0x28 && (gPlayer.unk4E4 == NULL || gPlayer.unk4E4->n.y > 0.0f) &&
-        gGameState[0].level != 0x28 &&
+        gGameState[0].level != LEVEL_SPACE_BOSS_2 &&
         (gPlayerActor.col->unk188 || gPlayerActor.stats->state == PLAYER_STATE_EDGE_HANG || gPlayerActor.stats->state == PLAYER_STATE_LEDGE_GRAB ||
          (gBall.owner == &gPlayerActor &&
           (gBall.col->unk188 || ((gBall.flags & 0x200000) && gBall.stats->unk09)))) &&

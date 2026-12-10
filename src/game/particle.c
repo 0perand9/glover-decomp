@@ -257,7 +257,7 @@ Pcl *pclSpawn(s32 kind, Vec3f *pos, Vec3f *vel, s32 after, s32 reuse) {
     if (gPclOff != 0) {
         return NULL;
     }
-    if (gGameState[0].level != 0x28) {
+    if (gGameState[0].level != LEVEL_SPACE_BOSS_2) {
         if (vec3DistSq(&gCamEye.pos, pos) > 2250000.0f) {
             return NULL;
         }

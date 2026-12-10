@@ -326,7 +326,7 @@ void footprintsDraw(void) {
         } else {
             fp->size -= MIN(MAX(-fp->sizeRate, (fp->sizeTo - fp->size) / 2.0f), fp->sizeRate);
         }
-        if (gGameState[0].level != 0x28 && fp->tex == gTexBlastRing && fp != gPlayer.footprint && fp->normal.y == 1.0f) {
+        if (gGameState[0].level != LEVEL_SPACE_BOSS_2 && fp->tex == gTexBlastRing && fp != gPlayer.footprint && fp->normal.y == 1.0f) {
             nmeRingPush(fp);
         }
     }
@@ -676,7 +676,7 @@ void shadowsDraw(void) {
             }
         }
     }
-    if (gGameState[0].level == 0x18) {
+    if (gGameState[0].level == LEVEL_PIRATES_BONUS) {
         water = waterFind(0x9F);
         shadowDraw(&gPlayerActor.pos, &gPlayerActor.shadow->ground->n, gPlayerActor.shadow->size,
                       gPlayerActor.pos.y - water->unk08->pos.y, gPlayerActor.shadow->alpha,
@@ -734,7 +734,7 @@ void shadowsProbe(void) {
     Garib *n;
     void *plat;
 
-    if (gGameState[0].level >= 0x2E) {
+    if (gGameState[0].level >= LEVEL_INTRO) {
         return;
     }
     for (b = gBullets.sentinel.prev; b != &gBullets.sentinel; b = b->prev) {

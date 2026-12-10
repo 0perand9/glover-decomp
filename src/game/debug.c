@@ -347,7 +347,7 @@ static void debugControls(void) {
                 jfree(&gDemoRecord);
                 gDemoMode = 0;
             }
-            gGameState[0].mode = 1;
+            gGameState[0].mode = GAME_MODE_MENU;
             gPalAnimTexCount = 0;
             levelQuit();
             return;

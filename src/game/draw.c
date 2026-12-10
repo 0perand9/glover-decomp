@@ -514,7 +514,7 @@ void drawScene(void) {
     s32 i;
     s32 d;
 
-    profStart(3, "NEAR");
+    profStart(PROF_NEAR, "NEAR");
     if (gBallState.hits != 0) {
         ballPlaceHitMarks();
     }
@@ -526,12 +526,12 @@ void drawScene(void) {
         p->eyeDistSq = vec3DistSq(&p->pos, D_8028F914);
         actorSortInsert(p);
     }
-    profStop(3);
+    profStop(PROF_NEAR);
     gFrameMtxCount = 0;
     gRenderZBuffer = 1;
     D_801EC866 = 0;
     gVtxHead = gVtxBufs + gFrameIndex * 12800;
-    profStart(3, "NEAR");
+    profStart(PROF_NEAR, "NEAR");
     gMicrocode = gMicrocodeDefault;
     gfxInitState();
     gfxSetRenderMode();
@@ -598,7 +598,7 @@ void drawScene(void) {
     if (D_80289310 != 0) {
         sprDrawListFrom(sp);
     }
-    if (gGameState[0].mode >= 4 && gGameState[0].mode <= 5) {
+    if (gGameState[0].mode >= GAME_MODE_LEVEL && gGameState[0].mode <= GAME_MODE_CUTSCENE) {
         drawResetState();
         D_801EC7E4 = 1;
         for (q = D_80269F70.sentinel.sortNext; q != &D_80269F70.sentinel; q = q->sortNext) {
@@ -630,7 +630,7 @@ void drawScene(void) {
         actorDraw(gFgObjs[i]);
     }
     gfxCloseTask(0, 0);
-    profStop(3);
+    profStop(PROF_NEAR);
     g = gDisplayListHead++;
     g->w0 = 0xE7000000;
     g->w1 = 0;

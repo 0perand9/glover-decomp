@@ -1467,7 +1467,7 @@ static void levelUpdate(void) {
         gBall.prevVel = ballVel;
     }
     if (gWorldFrozen == 0) {
-        if (gControlMode == 0) {
+        if (gControlMode == CONTROL_MODE_LOOK) {
             gCamera.prevYaw = gCamEye.rot.y;
         }
         actorUpdate(&gCamEye);

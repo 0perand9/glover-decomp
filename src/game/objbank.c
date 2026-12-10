@@ -680,7 +680,7 @@ void objFind(ActSkel **out, s32 key, u8 *name, s32 verbose) {
     }
     if (verbose != 0) {
         stopDrawing("fondobj");
-        gGameState[0].mode = 0xD;
+        gGameState[0].mode = GAME_MODE_ERROR;
     }
     return;
 }
@@ -747,7 +747,7 @@ s32 loadLandscape(s32 count) {
         p = p + size.v;
         if (p >= D_B04D5890) {
             stopDrawing("loadlandscape");
-            gGameState[0].mode = 0xD;
+            gGameState[0].mode = GAME_MODE_ERROR;
             sprintf(gGameState[0].errorText, "LEVEL UNPLAYABLE - NO LEV FILE");
             return 0;
         }
@@ -776,7 +776,7 @@ s32 loadRecord(s32 count) {
         p = p + size.v;
         if (p >= D_B077DE20) {
             stopDrawing("loadrecord");
-            gGameState[0].mode = 0xD;
+            gGameState[0].mode = GAME_MODE_ERROR;
             sprintf(gGameState[0].errorText, "LEVEL UNPLAYABLE - NO MOO FILE");
             return 0;
         }

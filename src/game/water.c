@@ -497,9 +497,9 @@ static void underwaterUpdate(void) {
         }
     }
     if (gEyeUnderwater) {
-        r = (gGameState[0].level == 0x18) ? 0x15 : 0x2B;
-        g = (gGameState[0].level == 0x18) ? 0x68 : 0xD0;
-        b = (gGameState[0].level == 0x18) ? 0x4C : 0x99;
+        r = (gGameState[0].level == LEVEL_PIRATES_BONUS) ? 0x15 : 0x2B;
+        g = (gGameState[0].level == LEVEL_PIRATES_BONUS) ? 0x68 : 0xD0;
+        b = (gGameState[0].level == LEVEL_PIRATES_BONUS) ? 0x4C : 0x99;
         dist = gUnderwaterFogMin;
         alpha = 0;
     } else {
@@ -507,7 +507,7 @@ static void underwaterUpdate(void) {
         g = D_8028D7E0.g;
         b = D_8028D7E0.b;
         dist = D_8028D7E0.min;
-        alpha = (gGameState[0].level == 6) ? D_801ED40C[6][3] : 0xFF;
+        alpha = (gGameState[0].level == LEVEL_HUB_7) ? D_801ED40C[6][3] : 0xFF;
     }
     d = gFog.r - r;
     if (ABS(d) > 1.0f) {
@@ -576,7 +576,7 @@ static void underwaterUpdate(void) {
         sndSetFxMix(gMusic.handle, 0);
         sndSetVolume(gMusic.handle, 0x50);
         if (!(gCheatsOn & 0x400)) {
-            if (gGameState[0].level < 0x2E) {
+            if (gGameState[0].level < LEVEL_INTRO) {
                 gViewFovTarget = 0x2D;
             } else {
                 gViewFovTarget = 0x23;
