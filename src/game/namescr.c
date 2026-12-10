@@ -117,11 +117,11 @@ s32 difficultyInit(MenuInput *input, State *state) {
     gBannerSpin[3] = 0.0f;
     x = gBannerSpin[0];
     fgObjCreate("newwave.ndo", x, -30.0f, 400.0f, 0.1f, x, 3.14f, 1.0f, 1.0f, 1.0f, 0xFF);
-    actorAllocParts(gFgObjs[0], 4);
+    actorAllocParts(gFgObjs[0], ACTOR_PART_ANIM);
     animPlay(gFgObjs[0], 0, 1, 1, 1.0f);
     gFgObjs[0]->model->root->flags.h.h32 |= 2;
     fgObjCreate("newwave.ndo", x, 25.0f, 400.0f, 0.1f, x, 3.14f, 1.0f, 1.0f, 1.0f, 0xFF);
-    actorAllocParts(gFgObjs[1], 4);
+    actorAllocParts(gFgObjs[1], ACTOR_PART_ANIM);
     animPlay(gFgObjs[1], 0, 1, 1, 0.9f);
     gFgObjs[1]->model->root->flags.h.h32 |= 2;
     sDifficultyChosen = 0;
@@ -328,7 +328,7 @@ s32 nameScrUpdate(MenuInput *input, State *state) {
         textPrint(160, 30.0f - gFgSwingAmp[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, TEXT_STATE_NEW, gMsgMenu[MSG_MENU_ENTER_NAME][gGameState[0].language], TEXT_ALIGN_CENTER);
     }
     if (abs(gPads[gPadPort].stickX) > 20 && sNameStickDelay == 0) {
-        sfxPlay(0xD4, 100, 0x80, 0x80);
+        sfxPlay(SFX_MENU_MOVE, 100, 0x80, 0x80);
         if (gPads[gPadPort].stickX > 0) {
             if (sNameCursor % sNameCols == sNameCols - 1) {
                 sNameCursor -= 9;
@@ -351,7 +351,7 @@ s32 nameScrUpdate(MenuInput *input, State *state) {
         sNameStickDelay = 7;
     }
     if (abs(gPads[gPadPort].stickY) > 20 && sNameStickDelay == 0) {
-        sfxPlay(0xD4, 100, 0x80, 0x80);
+        sfxPlay(SFX_MENU_MOVE, 100, 0x80, 0x80);
         if (gPads[gPadPort].stickY > 0) {
             if (sNameCursor >= sNameCols) {
                 sNameCursor -= sNameCols;
@@ -376,11 +376,11 @@ s32 nameScrUpdate(MenuInput *input, State *state) {
     if ((gMenuFadeDone != 0 || gMenuFadeDir != MENU_FADE_CLOSE) && gMenuReady != 0) {
         if (gPads[gPadPort].pressed[PAD_Z] != 0 && strlen(sNameBuf) != 0) {
             sNameBuf[strlen(sNameBuf) - 1] = 0;
-            sfxPlay(0xD9, 100, 0x80, 0x80);
+            sfxPlay(SFX_MENU_BACK, 100, 0x80, 0x80);
         }
     }
     if (gMenuReady != 0 && gPads[gPadPort].pressed[PAD_A] != 0 && sNameDone == 0) {
-        sfxPlay(0xD8, 100, 0x80, 0x80);
+        sfxPlay(SFX_MENU_SELECT, 100, 0x80, 0x80);
         if (sNameChars[sNameCursor] == '$') {
             if (strlen(sNameBuf) != 0) {
                 sNameBuf[strlen(sNameBuf) - 1] = 0;
@@ -408,7 +408,7 @@ s32 nameScrUpdate(MenuInput *input, State *state) {
     }
     if (input->code == MENU_INPUT_BACK) {
         if (gMenuNextState != MENU_SLOTS) {
-            sfxPlay(0xD9, 100, 0x80, 0x80);
+            sfxPlay(SFX_MENU_BACK, 100, 0x80, 0x80);
             gMenuNextState = MENU_SLOTS;
             menuFadeClose();
             fgSwingLeaveInit(2);
