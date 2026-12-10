@@ -1,3 +1,9 @@
+/* The head of this object's .rodata run (run 18): the unreferenced
+ * "$Revision:" pair every source file in this ROM emits, as the two `#ident`
+ * lines it came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * everything in this file that emits rodata. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 #include "common.h"
 #include "structs.h"
 #include "functions.h"
@@ -55,7 +61,6 @@ u8 D_801EC7F4 = 0;
 s16 D_801EC7F6 = 0;
 float D_801EC7F8 = 1.0f;
 
-extern s32 D_80105BC4;
 extern s32 sprintf(void *buf, void *fmt, ...);
 extern void func_801C61F4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 extern u8 D_802B0D40[];
@@ -168,9 +173,6 @@ extern f32 D_80202260;
 extern f32 D_80202264;
 extern f32 D_80202268;
 extern Vec3f  D_802586F8[];
-extern f32 D_80105BE4;
-extern f32 D_80105BE8;
-extern f32 D_80105BEC;
 extern void func_801C5224(u8 *a, u8 *b, u8 *c, f32 d, f32 e, f32 f, f32 g, f32 h, f32 i, f32 j, f32 k, f32 l, s32 m, s32 n, f32 o, s32 p, s32 q, f32 r, s32 s, s32 t);
 
 #define GPACK_RGBA5551(r, g, b, a) ((((r) << 8) & 0xF800) | \
@@ -181,9 +183,6 @@ extern Gfx *D_80202240;
 extern s16 D_80202270[8];
 /* The fog (code_8014A5C0.c defines it): its colour here, its enable below. */
 extern Fog D_801ED400;
-extern f32 D_80105BF0;
-extern f32 D_80105BF4;
-extern f32 D_80105BF8;
 extern void func_801C59C0(void *m, u16 *perspNorm, f32 fovy, f32 aspect, f32 near, f32 far, f32 scale);
 extern void func_801C4510(void *m, f32 xEye, f32 yEye, f32 zEye, f32 xAt, f32 yAt, f32 zAt, f32 xUp, f32 yUp, f32 zUp);
 extern u32 D_8025D0C8[];
@@ -277,7 +276,7 @@ void func_80139D70(s32 arg0) {
 }
 
 void func_80139D94(s32 arg0) {
-    func_80139D70(sprintf(&D_8025D578, &D_80105BC4, arg0));
+    func_80139D70(sprintf(&D_8025D578, "\n\nCRASHED %s!!!!!!!!!!!!!!!\n", arg0));
 }
 
 void func_80139DE8(void) {
@@ -344,7 +343,7 @@ void func_8013A284(void) {
     u16 sp50;
 
     func_801C59C0(D_8025D0C0, &sp50, (f32)D_801EC7DE, 1.3333334f,
-                  (f32)D_801EC7DC, (f32)D_801EC7DA, D_80105BE4);
+                  (f32)D_801EC7DC, (f32)D_801EC7DA, 1.0f);
     func_801490AC(&D_80202260, &D_801EC7BC, D_8028F8E0.unk78.y);
     if (D_801EC7E9 == 2) {
         func_801C5224(D_8025D0C0 + 0x4080, D_8025D0C0 + 0x2B200, D_8025D0C0 + 0x2B220,
@@ -355,7 +354,7 @@ void func_8013A284(void) {
                       D_802586F8[D_801EC7F4].y,
                       D_802586F8[D_801EC7F4].z,
                       D_80202260, D_80202264, D_80202268,
-                      0, 0, D_80105BE8, 0, 0, D_80105BEC, 0x20, 0x20);
+                      0, 0, 127.0f, 0, 0, 127.0f, 0x20, 0x20);
     } else {
         func_801C4510(D_8025D0C0 + 0x4080,
                       D_80202248[D_801EC7F4].x,
@@ -379,8 +378,8 @@ void func_8013A6B0(void) {
     g->w0 = 0xE7000000;
     g->w1 = 0;
 
-    func_801C59C0(D_8025D0C0, &perspNorm, (f32)D_801EC7DE, 1.3333334f, (f32)D_801EC7DC, (f32)D_801EC7DA, D_80105BF0);
-    func_801C4510((u8 *)D_8025D0C0 + 0x40C0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, D_80105BF4, 0.0f, D_80105BF8, 0.0f);
+    func_801C59C0(D_8025D0C0, &perspNorm, (f32)D_801EC7DE, 1.3333334f, (f32)D_801EC7DC, (f32)D_801EC7DA, 1.0f);
+    func_801C4510((u8 *)D_8025D0C0 + 0x40C0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f);
 
     g = D_80202240++;
     g->w0 = 0x01030040;

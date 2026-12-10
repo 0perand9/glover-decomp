@@ -316,12 +316,10 @@ segments:
       # The four fill bytes at 0x6B9C, by themselves: they belong to neither
       # object.
       - [0x6B9C, rodata, main_rdata1b_r17z]
-      # Run 18's "$Revision:" pair and code_80139D70's leading literals up to
-      # the run that object already owns from 0x6C00.
-      - [0x6BA0, rodata, main_rdata1b_r18]
-      # This file's read-only data: three switch jump tables interleaved with the
-      # string literals its functions use, in original source order.
-      - [0x6C00, .rodata, code_80139D70]
+      # This file's read-only data, run 18: its "$Revision:" pair (two
+      # `#ident` lines in the .c), then three switch jump tables interleaved
+      # with the literals its functions use, in original source order.
+      - [0x6BA0, .rodata, code_80139D70]
       # Split so each piece's size is naturally aligned: 2a holds the .double
       # entries and so needs 8-byte alignment (size 0x6C48); 2b is strings only
       # (size 0xC). Left whole, the 8-byte alignment would round 0x6C54 up to
