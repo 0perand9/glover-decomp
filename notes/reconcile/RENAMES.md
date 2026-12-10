@@ -513,3 +513,32 @@ Batch 2: the types `ObjB` -> `ScreenSpr`, `SprSlot` -> `ScreenDebris`,
 `Unk801EAF00` -> `CreditLine`; code_8014A5C0's screen sprites, world
 sprites, backdrop lists, screen fade, HUD and debris; the text printer's
 state (`D_801ED34C` -> `gTextSprite`, `D_802846F4` -> `gTextFont`, ...).
+
+## 2026-12-10: names (feat/names-player)
+
+Applied by tools/rename.py from notes/names/player.tsv (evidence per row
+there): the controller layer and the player. Shared declarations renamed:
+`Pad190` -> `Pad` (with `stickMag`, `stickAngle`, `down`, `downPrev`,
+`pressed`, `ignore`, `stateFrames`, `sincePressed` ...), `Unk5AC` -> `Player`
+(with `stateLock`, `stateFrames`, `lastState`, `inputLock`, `deathTimer`,
+`ridden` ...), `D_801FAA90` -> `gPads`, `D_801FB280` -> `gContPads`,
+`D_8028FBD8` -> `gPlayer`, `D_802902D8` -> `gPlayerActor`, `D_80290188` ->
+`gPlayerStats`, `D_801EC740` -> `gControlMode`, and the player's functions
+in include/functions.h (`playerSetState`, `playerDamage`, `playerLockInput`
+...). include/structs.h gains byte-neutral defines: `PAD_*` (button indices),
+`PLAYER_STATE_*` (24 of the 45 states), `PSTAT_*` (gPlayerStats indices);
+only the player's two files spell them so far.
+
+## 2026-12-10: names (feat/names-enemies)
+
+Applied: notes/names/enemies.tsv (the enemy roster, the program interpreter,
+the per-type routines named after their models, bullets and their per-kind
+routines; `Unk300` -> `Nme`, `Kind` -> `BulletKind`, `D_802996E8` ->
+`gNmes`, `D_801F0198` -> `gNmeCount`, `D_801EFDE4` -> `gNmeTypes`,
+`D_8029F210` -> `gBullets`, `D_801F0330` -> `gBulletKinds`, `D_802004E0` ->
+`gModeFrames`; members of Nme, NmeAi, NmeType, Instr, Bullet, BulletKind).
+Two places notes/reconcile/retype.py missed and were renamed by hand:
+`BulletKind`'s function-pointer members in the definition (`(*unkB8)`,
+`(*unkBC)`) and the initializer `u8 step = o->ai.unk170;` in
+nmeExecInstruction. A re-run with --merge after a conflict there needs the
+same two touches.

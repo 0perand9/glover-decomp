@@ -385,8 +385,8 @@ __inline void func_801B6A78(Pcl *p) {
         sprUnlink(&p->unkE8);
         func_8015CB44(&p->act);
         p->unkE4 = 0;
-        if (p == D_8028FBD8.unk518) {
-            D_8028FBD8.unk518 = NULL;
+        if (p == gPlayer.unk518) {
+            gPlayer.unk518 = NULL;
         }
         func_801625F0(&p->act, 0x1E);
     }
@@ -450,7 +450,7 @@ void func_801B6B3C(void) {
                     if (randInt(3) == 1) {
                         v.x = 0.7f;
                         v.z = 0.0f;
-                        vec3RotateY(&v, &v, D_802004E0);
+                        vec3RotateY(&v, &v, gModeFrames);
                         D_802A2000[i].act.unk58.x *= 0.5;
                         D_802A2000[i].act.unk58.z *= 0.5;
                         D_802A2000[i].act.unk58.x += v.x;

@@ -142,8 +142,8 @@ typedef struct Unk12 {
  * table): func_80182090 clears ten of them; func_801857D4 fills one per rope
  * and counts them in D_80297C22. */
 
-extern s32    D_801EFDD0;
-extern Unk12  D_801EFDE4[];
+extern s32    gNmeGaribGroup;
+extern Unk12  gNmeTypes[];
 
 extern void  func_801B6370(void);
 /* Declared here rather than from <string.h>, and deliberately without
@@ -168,7 +168,7 @@ extern s32 func_801857D4(s16 arg0, u8 **pp);
 extern u8      D_801EAA55[];
 extern void    func_801B87E8(Buzzer *arg0);
 /*
- * The current Plat_Rest platform, 0x802900E0, is D_8028FBD8.unk508 (Unk5AC,
+ * The current Plat_Rest platform, 0x802900E0, is gPlayer.unk508 (Player,
  * include/structs.h); this file declared it as a one-field struct `CurPlat` of its
  * own. What follows is the measurement that it MUST be MEM_IN_STRUCT_P: a member of an
  * aggregate (or, equivalently for codegen, an array element -- Plat *D_802900E0[]
@@ -208,8 +208,8 @@ extern void    func_801B87E8(Buzzer *arg0);
  *   - "D_802900F0 is a matched plain scalar": a one-field struct (or a struct ending
  *     before 0xF0) does not touch F0.
  * The object's extent was not determined from this file (the only matched neighbour
- * access, "D_802900E8 = 0;" in func_801ADFC8, sits alone in its block after a call and
- * cannot discriminate); it is Unk5AC's, derived in src/code_80165340.c, and 0x802900E8
+ * access, "D_802900E8 = 0;" in gloverAddEffectTime, sits alone in its block after a call and
+ * cannot discriminate); it is Player's, derived in src/code_80165340.c, and 0x802900E8
  * and 0x802900F0 are its unk510 and unk518.
  */
 
@@ -301,8 +301,8 @@ void func_80182090(s32 arg0) {
      * declaration for why it is a scalar). */
     D_80297C10 = 0;
     D_801EFCFC = 0;
-    D_801EFDD0 = 0;
-    D_8028FBD8.unk518 = 0;
+    gNmeGaribGroup = 0;
+    gPlayer.unk518 = 0;
     D_801F19BC = 0;
     D_801F19B8 = 0;
     if (arg0 == 0x2A && D_801EFD00 >= 0x2A) {
@@ -459,23 +459,23 @@ void func_80182090(s32 arg0) {
             func_801831FC(&sp30, &p, 4);
             func_801831FC(&sp34, &p, 4);
             func_801831FC(&sp38, &p, 4);
-            func_80191640(sp28, sp2C, sp30, sp34, sp18[0], sp38);
-            D_802996E8[D_801F0198 - 1].ai.unk1AC.size.x = -1.0f;
-            if (D_801EFDE4[sp28].unk00 & 0x40) {
+            nmeCreate(sp28, sp2C, sp30, sp34, sp18[0], sp38);
+            gNmes[gNmeCount - 1].ai.bounds.size.x = -1.0f;
+            if (gNmeTypes[sp28].unk00 & 0x40) {
                 D_80299398 = D_80299398 + 1;
             }
         } else if (op == 0xA1) {
-            func_801831FC(&D_802996E8[D_801F0198 - 1].ai.unk1AC, &p, 0x18);
+            func_801831FC(&gNmes[gNmeCount - 1].ai.bounds, &p, 0x18);
         } else if (op == 0xBA) {
-            D_802996E8[D_801F0198 - 1].ai.unk198 |= 4;
+            gNmes[gNmeCount - 1].ai.flags |= 4;
         } else if (op == 0x84) {
-            func_80197794(&D_802996E8[D_801F0198 - 1], 0, 0);
+            nmeSetStep(&gNmes[gNmeCount - 1], 0, 0);
         } else if (op == 0x9A) {
-            func_801975A8(&p);
+            nmeAddNormal(&p);
         } else if (op == 0x9B) {
-            func_8019764C(&p);
+            nmeAddConditional(&p);
         } else if (op == 0x9C) {
-            func_801976F0(&p);
+            nmeAddAttack(&p);
         }
         }
         op = *(u16 *)p;
@@ -904,7 +904,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
     }
     if (arg0 == 1) {
         func_801831FC(&D_801EFCC0, pp, 0xC);
-        D_802902D8.unk34 = D_801EFCC0;
+        gPlayerActor.unk34 = D_801EFCC0;
         return 1;
     }
     if (arg0 == 2) {
@@ -930,7 +930,7 @@ s32 func_801835F4(s16 arg0, u8 **pp) {
     if (arg0 == 3) {
         func_801831FC(&D_8028F8E0.unk34, pp, 0xC);
         func_801831FC(&D_8028F8E0.unk78, pp, 8);
-        D_8028F9C8.unk004.unk34 = D_802902D8.unk34;
+        D_8028F9C8.unk004.unk34 = gPlayerActor.unk34;
         return 1;
     }
     if (arg0 == 0xA5) {
@@ -1822,7 +1822,7 @@ s32 func_801857D4(s16 arg0, u8 **pp) {
  *    members give the same bytes. The "< 8" test is an UNSIGNED compare in
  *    the ROM (0x80186F34: lbu + sltiu 8), hence the (u8) cast; "== 0x29"
  *    needs the sign-extended lb (0x80187060), hence none.
- *  - The 0x802900E0 store is "D_8028FBD8.unk508 = arg2", a member (the
+ *  - The 0x802900E0 store is "gPlayer.unk508 = arg2", a member (the
  *    measurement is above, after func_801B87E8's prototype).
  */
 s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
@@ -2107,7 +2107,7 @@ s32 func_80186420(s16 arg0, u8 **arg1, Plat *arg2) {
              * memory dependences sw D -> lw 0x54(s1) (needs D /s, see decl) and
              * sw 4(v0) -> lb 0x801E7531 (needs the array read below). With both, the
              * four insns form a dependence chain and sched1 cannot reorder them. */
-            D_8028FBD8.unk508 = arg2;
+            gPlayer.unk508 = arg2;
             arg2->unk54->unk04.x = 0.0f;
             if (gGameState[0].level == 0x29) {
                 arg2->unk54->unk04.y = 0.0f;

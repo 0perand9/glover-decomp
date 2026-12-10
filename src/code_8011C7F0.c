@@ -289,7 +289,7 @@ extern Src   D_80297918[];
  * members.
  *
  * The 0x5AC-byte object at 0x8028FBD8 and the 0x164-byte one at 0x8029F468
- * (src/code_80165340.c's `Unk5AC` and `Unk164`): unk20 was this file's
+ * (src/code_80165340.c's `Player` and `Unk164`): unk20 was this file's
  * D_8028FBF8, unk574 its D_8029014C, unk124 its D_8029F58C. */
 
 extern Camera D_8028F9C8;
@@ -343,13 +343,13 @@ extern s32   D_801E746C;
 /* s32, as src/code_8017F25C.c and src/code_80139D70.c already declare it. */
 
 
-/* The controller table, 0x190 bytes per port: Pad190 (structs.h), as
+/* The controller table, 0x190 bytes per port: Pad (structs.h), as
  * src/code_80133E60.c fills it in. This file used to base the array two bytes
  * in, at 0x801FAA92, with the stick's y as its first member; selLang
- * reads the stick's x (lh of D_801FAA90 + 400x at 0x8012892C), so the record
+ * reads the stick's x (lh of gPads + 400x at 0x8012892C), so the record
  * starts where that file says it does. Byte-identical for every function
  * that was matched under the old spelling. */
-extern Pad190 D_801FAA90[];
+extern Pad gPads[];
 extern s16 D_801E7668;
 extern s16 D_801E766A;
 
@@ -463,14 +463,14 @@ extern LevelBest D_801E6790[];
  * way. */
 extern f32 D_801F94CC;
 
-/* Two adjacent word pairs, D_80290188[0..1] (include/variables.h) and these.
+/* Two adjacent word pairs, gPlayerStats[0..1] (include/variables.h) and these.
  * The AGGREGATE reference is proved and the shape is not: as bare
  * `extern s32` the same true_dependence clause lets sched1 hoist the second
  * word's load above the store into gSaveSlots[i].unk04 and func_8012801C
  * reads 167/168; with both as aggregates it is 168/168. %lo(sym+4) and
  * %lo(sym_plus_4) assemble identically, so array versus members cannot be
  * told apart -- the array reading is supported, not proved, by func_8011F9F4
- * in this same object passing &D_80290188 with a byte count. */
+ * in this same object passing &gPlayerStats with a byte count. */
 extern s32 D_80299394[];
 
 
@@ -576,11 +576,11 @@ void func_8011C8F4(s32 level) {
     s32 i;
     Plat *p;
 
-    func_801758D0(1);
+    playerInit(1);
     func_801AE510();
     func_80162BE0();
     debugPrint(sprintf(gDebugBuf, "IMP:level:%d\n", level));
-    func_8015C924(&D_802902D8);
+    func_8015C924(&gPlayerActor);
     func_8015C924(&D_8029F978);
     D_801EC7DA = 1000;
     func_80182090(level);
@@ -593,7 +593,7 @@ void func_8011C8F4(s32 level) {
         }
     }
     if (gGameState[0].level != 0x28) {
-        func_80133998(&D_802902D8, 0x2A, 1, 0, 0);
+        func_80133998(&gPlayerActor, 0x2A, 1, 0, 0);
     }
     func_80133998(&D_8029F978, 0x2A, 1, 0, 0);
     func_801A7360();
@@ -725,8 +725,8 @@ void func_8011FE48(void);
  *    0x58 is the inlined drainSceneList()'s own `n`, on an 8-byte boundary as
  *    in func_801282BC. The lists walked without `&` (0x8026A148, 0x8029F210,
  *    0x802904D4) keep their node in a register.
- *  - the enemy loop indexes D_802996E8[i].ai.unk4C[j] directly. With a local
- *    `NmeAi *ai = &D_802996E8[i].ai` loop.c reduces the local itself and the
+ *  - the enemy loop indexes gNmes[i].ai.unk4C[j] directly. With a local
+ *    `NmeAi *ai = &gNmes[i].ai` loop.c reduces the local itself and the
  *    function needs one register fewer: arg0 then gets $fp where the ROM
  *    keeps it in a stack slot (0x6C, reloaded at 0x8011D0E8, 0x8011D61C and
  *    0x8011D808), 222/719.
@@ -786,15 +786,15 @@ void freeLevel2(s32 arg0) {
     Spr *oa;
     Spr *oanext;
 
-    D_8028FBD8.unk1C = 0;
+    gPlayer.inputLock = 0;
     D_801ED408 = 0;
     D_801E765A = 0;
     D_801E7658 = 0;
     func_801C066C(2, 0);
     func_801C066C(1, 0);
     for (i = 0; i < 2; i++) {
-        if (D_8028FBD8.unk574[i].handle != 0) {
-            func_80178704(&D_8028FBD8.unk574[i]);
+        if (gPlayer.sfx[i].handle != 0) {
+            func_80178704(&gPlayer.sfx[i]);
         }
         if (D_8029F468.unk124[i].handle != 0) {
             func_80178704(&D_8029F468.unk124[i]);
@@ -818,8 +818,8 @@ void freeLevel2(s32 arg0) {
     jfree(&D_801E76B0);
     D_8028F814 = 0;
     D_8028F9C8.unk12C = 0;
-    if (D_8028FBD8.unk546 != 0) {
-        func_80176AFC();
+    if (gPlayer.otherGlove != 0) {
+        playerRestoreGlove();
     }
     if (D_801EC7F4 != 0) {
         D_8028DA38 = &D_80284E98;
@@ -828,10 +828,10 @@ void freeLevel2(s32 arg0) {
     }
     func_8018DD18();
     func_80178E04();
-    D_8028FBD8.unk1C = 0;
+    gPlayer.inputLock = 0;
     gGameState[0].unk12 = 0;
     D_801E747C = 0;
-    D_802004E0 = 0;
+    gModeFrames = 0;
     debugPrint(sprintf(gDebugBuf, "\n\nLevel Cleared\n"));
     memZero(D_8028F8E0.unkD8, 0x18C);
     textQueueClear();
@@ -868,20 +868,20 @@ void freeLevel2(s32 arg0) {
     for (i = 0; i < 38; i++) {
         jfree(&D_801F1B24[i].unk00);
     }
-    for (i = 0; i < D_801F0198; i++) {
+    for (i = 0; i < gNmeCount; i++) {
         for (j = 0; j < 30; j++) {
-            jfree(&D_802996E8[i].ai.normal[j]);
-            jfree(&D_802996E8[i].ai.conditional[j]);
-            jfree(&D_802996E8[i].ai.attack[j]);
+            jfree(&gNmes[i].ai.normal[j]);
+            jfree(&gNmes[i].ai.conditional[j]);
+            jfree(&gNmes[i].ai.attack[j]);
         }
-        if (D_802996E8[i].unk2C8[0].handle != 0) {
-            func_80178704(&D_802996E8[i].unk2C8[0]);
+        if (gNmes[i].sfx[0].handle != 0) {
+            func_80178704(&gNmes[i].sfx[0]);
         }
-        if (D_802996E8[i].unk2C8[1].handle != 0) {
-            func_80178704(&D_802996E8[i].unk2C8[1]);
+        if (gNmes[i].sfx[1].handle != 0) {
+            func_80178704(&gNmes[i].sfx[1]);
         }
-        func_80191548(&D_802996E8[i].actor, D_802996E8[i].actor.unk20);
-        func_801627AC(&D_802996E8[i].actor);
+        nmeFreeModel(&gNmes[i].actor, gNmes[i].actor.unk20);
+        func_801627AC(&gNmes[i].actor);
     }
     for (i = 0; i < 120; i++) {
         func_801625F0(&D_802A2000[i].act, -1);
@@ -983,18 +983,18 @@ void freeLevel2(s32 arg0) {
     }
     func_801627AC(&D_8028F8E0);
     func_801627AC(&D_8028F9C8.unk004);
-    func_801627AC(&D_802902D8);
+    func_801627AC(&gPlayerActor);
     func_801627AC(&D_8029F978);
-    func_801627AC(&D_8028FBD8.unk030);
-    func_801627AC(&D_8028FBD8.unk114);
+    func_801627AC(&gPlayer.unk030);
+    func_801627AC(&gPlayer.probe);
     for (act = D_8026A148.sentinel.unk00; act != &D_8026A148.sentinel; act = actnext) {
         actnext = act->unk00;
-        func_80191548(act, act->unk20);
+        nmeFreeModel(act, act->unk20);
         func_801627AC(act);
     }
-    for (m = D_8029F210.sentinel.prev; m != &D_8029F210.sentinel; m = mnext) {
+    for (m = gBullets.sentinel.prev; m != &gBullets.sentinel; m = mnext) {
         mnext = m->prev;
-        func_801A8EF8(m);
+        bulletFree(m);
     }
     for (plat = D_802904D0.sentinel.unk00; plat != &D_802904D0.sentinel; plat = platnext) {
         platnext = plat->unk00;
@@ -1010,7 +1010,7 @@ void freeLevel2(s32 arg0) {
     gGameState[0].unk54 &= ~1;
     func_80188F90();
     func_801A6820();
-    D_801F0198 = 0;
+    gNmeCount = 0;
     if (arg0 != 0) {
         func_8011FD80();
     } else {
@@ -1039,8 +1039,8 @@ void freeLevel2(s32 arg0) {
  *    squared D_801EC7DA under the case labels and 40000.0f as the default
  *    (anything from 46 up takes the 40000.0f arm).
  *  - D_801F0124 is a `char *`: the byte at [10] is set to '1' plus
- *    func_801A67E4()'s result, a digit in a file name.
- *  - 0x801FAB78 is D_801FAA90[port].unk0E0[2], "frames since the button last
+ *    nmeHubChickIndex()'s result, a digit in a file name.
+ *  - 0x801FAB78 is gPads[port].sincePressed[2], "frames since the button last
  *    went down", set to 99999.
  * &gGameState[0].level in $s3 from 0x8011D8D0 to 0x8011DD4C and again in $s0
  * from 0x8011DDF0 is cse sharing the member's address along each path; every
@@ -1050,12 +1050,12 @@ void loadLevel(s32 level) {
     stopDrawing("loadlevel");
     D_801EC7A4 = 0;
     D_801E7468 = 0;
-    D_80290188[1] = 0;
+    gPlayerStats[1] = 0;
     D_8029F5D0 = 0;
     D_8029F968 = 0;
     gGameState[0].level = level;
     D_80297BEC &= 0xFFEFF87F;
-    D_801F0124[10] = func_801A67E4() + '1';
+    D_801F0124[10] = nmeHubChickIndex() + '1';
     D_801EFC92 = 3;
     D_801E765A = 0;
     D_801E7658 = 0;
@@ -1063,8 +1063,8 @@ void loadLevel(s32 level) {
     func_801C066C(2, 0);
     func_801C066C(1, 0);
     debugPrint(sprintf(gDebugBuf, "Loading Level: %s\n-----------------------------------------------\n", D_801E6910[level].name));
-    D_801F0198 = 0;
-    func_80191260();
+    gNmeCount = 0;
+    nmeClearTypeCounts();
     func_8014F510(2);
     D_801ED408 = 0;
     if (D_801EC7F0 == 2) {
@@ -1152,7 +1152,7 @@ void loadLevel(s32 level) {
         D_801EC7A0 = 40000.0f;
         break;
     }
-    D_801FAA90[D_80202218].unk0E0[2] = 99999;
+    gPads[D_80202218].sincePressed[2] = 99999;
 }
 
 /* The title screen's menu. The three-way `switch` is the reason this object
@@ -1176,7 +1176,7 @@ void titleScn(void) {
         textSetFont(0);
         gGameState[0].unk54 = 0;
         D_80201004 = 0;
-        D_802004E0 = 0;
+        gModeFrames = 0;
         D_801E7598 = 0;
         D_801E7599 = 0;
         func_8011FD80();
@@ -1191,7 +1191,7 @@ void titleScn(void) {
                                        0.8f, 0.8f, 0, D_801EACE0, 1);
         D_801E7594 = 999;
     }
-    if (D_802004E0 >= 26) {
+    if (gModeFrames >= 26) {
         startDrawing("titlescn");
     }
     func_80125040();
@@ -1213,19 +1213,19 @@ void titleScn(void) {
     }
     D_801E747C = D_801E747C + 1;
     if (D_801E7599 == 0) {
-        if (func_801399EC(D_80202218) != 0) {
+        if (padABStartPressed(D_80202218) != 0) {
             screenFadeOut();
             D_801E7599 = 200;
         }
     }
-    if (D_801FAA90[D_80202218].stickY >= 51) {
+    if (gPads[D_80202218].stickY >= 51) {
         if (D_801E7599 == 0) {
             if (D_801E7598 != 0) {
                 D_801E7598 = D_801E7598 - 1;
                 D_801E7599 = 10;
             }
         }
-    } else if (D_801FAA90[D_80202218].stickY < -50) {
+    } else if (gPads[D_80202218].stickY < -50) {
         if (D_801E7599 == 0) {
             if (D_801E7598 < 2) {
                 D_801E7598 = D_801E7598 + 1;
@@ -1248,7 +1248,7 @@ void titleScn(void) {
         case 0:
             func_8011C810();
             D_80201004 = 0;
-            D_802004E0 = 0;
+            gModeFrames = 0;
             D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
             gGameState[0].unk0C = 300;
             func_801C0A2C(1, 1);
@@ -1262,7 +1262,7 @@ void titleScn(void) {
         case 1:
             func_8011C810();
             D_80201004 = 0;
-            D_802004E0 = 0;
+            gModeFrames = 0;
             D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
             gGameState[0].unk0C = 300;
             func_801C0A2C(1, 1);
@@ -1374,8 +1374,8 @@ void titleScn(void) {
  * unk11 through a reloaded gSaveSlotIndex (lh at 0x8011E578, after the call);
  * the stick tests are two independent `if`s inside the repeat-delay `else`
  * (0x8011E854..0x8011E8CC: the first decrements from the cursor value
- * already in $a0, the second reloads); D_801FAA90[..].unk036[2] is Pad190's
- * third "went down" byte (lbu of D_801FAA90+0x38 = 0x801FAAC8 at 0x8011E900); the
+ * already in $a0, the second reloads); gPads[..].pressed[2] is Pad's
+ * third "went down" byte (lbu of gPads+0x38 = 0x801FAAC8 at 0x8011E900); the
  * level record's +0x35 byte is Level.unk35 (0x8011E928); the teardown tail
  * repeats titleScn's sequence including the right-to-left
  * `r = g = b = 0` chain (sb +2,+1,+0 at 0x8011EA04..EA14). */
@@ -1430,17 +1430,17 @@ void levelSelect(void) {
     if (D_801E75A8 != 0) {                              /* 0x8011E83C: repeat delay */
         D_801E75A8--;
     } else {
-        if (D_801FAA90[D_80202218].stickY >= 51) {       /* 0x8011E87C slti 0x33 */
+        if (gPads[D_80202218].stickY >= 51) {       /* 0x8011E87C slti 0x33 */
             D_801E75A0--;
             D_801E75A8 = 1;
         }
-        if (D_801FAA90[D_80202218].stickY < -50) {       /* 0x8011E8A8 slti -0x32 */
+        if (gPads[D_80202218].stickY < -50) {       /* 0x8011E8A8 slti -0x32 */
             D_801E75A8 = 1;
             D_801E75A0++;
         }
     }
     func_801C066C(2, 20000);                            /* 0x8011E8D4 */
-    if (D_801FAA90[D_80202218].unk036[2] != 0) {            /* 0x8011E900 */
+    if (gPads[D_80202218].pressed[2] != 0) {            /* 0x8011E900 */
         func_80177A14(D_801E6910[D_801E75A0].unk35);    /* 0x8011E92C */
     }
     menuFadeUpdate();
@@ -1448,7 +1448,7 @@ void levelSelect(void) {
                      ? (D_801E75A0 > 0 ? D_801E75A0 : 0)
                      : D_801F7DC8 - 1;                  /* point 2: 0x8011E93C..E988 */
     if (D_801E75A8 == 0) {                              /* 0x8011E98C */
-        if (func_801399EC(D_80202218) != 0) {
+        if (padABStartPressed(D_80202218) != 0) {
             screenFadeOut();
             D_801E75A8 = 200;
         }
@@ -1458,7 +1458,7 @@ void levelSelect(void) {
         D_8028F9C8.unk12C = 0;
         func_8011C810();
         D_80201004 = 0;
-        D_802004E0 = 0;
+        gModeFrames = 0;
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
         gGameState[0].unk0C = 300;
         func_801C0A2C(1, 1);
@@ -1646,14 +1646,14 @@ void timeTrial(void) {
     if (D_801E75B4 != 0) {
         D_801E75B4--;
     } else if (D_801F7E08 == 0) {
-        if (D_801FAA90[D_80202218].stickY >= 51) {
+        if (gPads[D_80202218].stickY >= 51) {
             if (D_801E75AC > 0) {
                 func_801793DC(0xD4, 100, 0x80, 0x80);
                 D_801E75AC--;
             }
             D_801E75B4 = 3;
         }
-        if (D_801FAA90[D_80202218].stickY < -50) {
+        if (gPads[D_80202218].stickY < -50) {
             if (D_801E75AC < D_801F7F74 - 1) {
                 func_801793DC(0xD4, 100, 0x80, 0x80);
                 D_801E75AC++;
@@ -1666,7 +1666,7 @@ void timeTrial(void) {
                      ? (D_801E75AC > 0 ? D_801E75AC : 0)
                      : D_801F7F74 - 1;
     if (D_801E75B4 == 0) {
-        if (D_801FAA90[D_80202218].unk036[2] != 0 && D_801F7F74 != 0) {
+        if (gPads[D_80202218].pressed[2] != 0 && D_801F7F74 != 0) {
             if (D_801F7E08 == 0) {
                 func_801793DC(0xD8, 100, 0x80, 0x80);
                 D_801F7E08 = 1;
@@ -1678,13 +1678,13 @@ void timeTrial(void) {
                 D_801F7E08 = 0;
             }
         }
-        if (D_801FAA90[D_80202218].unk036[0] != 0 && D_801F7F74 != 0) {
+        if (gPads[D_80202218].pressed[0] != 0 && D_801F7F74 != 0) {
             func_801793DC(0xD8, 100, 0x80, 0x80);
             D_801EC7D2 = 1;
             screenFadeOut();
             D_801E75B4 = 200;
-        } else if (D_801FAA90[D_80202218].unk036[1] != 0 ||
-                   (D_801FAA90[D_80202218].unk036[0] != 0 && D_801F7F74 == 0)) {
+        } else if (gPads[D_80202218].pressed[1] != 0 ||
+                   (gPads[D_80202218].pressed[0] != 0 && D_801F7F74 == 0)) {
             func_801793DC(0xD9, 100, 0x80, 0x80);
             if (D_801F7E08 != 0) {
                 D_801F7E08 = 0;
@@ -1701,7 +1701,7 @@ void timeTrial(void) {
         func_8011C810();
         D_801E747C = 0;
         D_80201004 = 0;
-        D_802004E0 = 0;
+        gModeFrames = 0;
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
         gGameState[0].unk0C = 300;
         func_801C0A2C(1, 1);
@@ -1767,13 +1767,13 @@ void func_8011F9F4(void) {
     gGameState[0].unk04 = 0;
     gGameState[0].unk03 = 0;
     gGameState[0].unk54 = 0;
-    D_8028FBD8.unk20 = 0;
-    memZero(D_80290188, 100);
-    gSaveSlots[gSaveSlotIndex].unk10 = D_80290188[2] =
+    gPlayer.idleFrames = 0;
+    memZero(gPlayerStats, 100);
+    gSaveSlots[gSaveSlotIndex].unk10 = gPlayerStats[2] =
         D_801E7500[gSaveSlots[gSaveSlotIndex].unk11].unk00;
-    D_80290188[3] = 3;
-    D_80290188[22] = 15;
-    D_8028F9C8.unk100 = &D_802902D8.unk34;
+    gPlayerStats[3] = 3;
+    gPlayerStats[22] = 15;
+    D_8028F9C8.unk100 = &gPlayerActor.unk34;
     D_8028F9C8.unk15C = 180.0f;
 }
 
@@ -1793,13 +1793,13 @@ void func_8011F9F4(void) {
  * different symbol_refs never conflict in memrefs_conflict_p, so sched1 does
  * reorder them freely. The oracle only holds for stores sched1 cannot prove
  * disjoint -- through a pointer, or into the same object. Same reason the
- * `?:` for D_80290188[2] has to precede the `[3]` store: written the other
+ * `?:` for gPlayerStats[2] has to precede the `[3]` store: written the other
  * way round the store is emitted ahead of the branch and in symbolic form,
  * 55/118.
  *
  * The camera's two members (0x8028FAC8, 0x8028FB24) are written after
- * `D_80290188[0] = ...unk0C`, as func_8011F9F4 has them behind its own
- * D_80290188 stores. While this file declared them as two scalars the
+ * `gPlayerStats[0] = ...unk0C`, as func_8011F9F4 has them behind its own
+ * gPlayerStats stores. While this file declared them as two scalars the
  * function matched with the camera pointer written ahead of that statement
  * (a scalar store floats past the varying load; a member's does not): with
  * the members, all 120 orders of the five statements from `[3] = 3` were
@@ -1823,15 +1823,15 @@ void func_8011FB8C(void) {
     gGameState[0].level = gSaveSlots[gSaveSlotIndex].unk13;
     gGameState[0].unk54 = 0;
     D_801EFD00 = -1;
-    D_8028FBD8.unk20 = 0;
-    memZero(D_80290188, 100);
-    D_80290188[2] = (gSaveSlots[gSaveSlotIndex].unk10 < 3)
+    gPlayer.idleFrames = 0;
+    memZero(gPlayerStats, 100);
+    gPlayerStats[2] = (gSaveSlots[gSaveSlotIndex].unk10 < 3)
                         ? 3
                         : gSaveSlots[gSaveSlotIndex].unk10;
-    D_80290188[3] = 3;
-    D_80290188[22] = 15;
-    D_80290188[0] = gSaveSlots[gSaveSlotIndex].unk0C;
-    D_8028F9C8.unk100 = &D_802902D8.unk34;
+    gPlayerStats[3] = 3;
+    gPlayerStats[22] = 15;
+    gPlayerStats[0] = gSaveSlots[gSaveSlotIndex].unk0C;
+    D_8028F9C8.unk100 = &gPlayerActor.unk34;
     D_8028F9C8.unk15C = 180.0f;
     D_801FA9A8[0] = gSaveSlots[gSaveSlotIndex].unk00;
     D_801FA9A8[1] = gSaveSlots[gSaveSlotIndex].unk01;
@@ -1843,8 +1843,8 @@ void func_8011FB8C(void) {
  * stNewLevel (0x8012022C..0x80120238); written out there the bytes are the
  * same. */
 __inline void func_8011FD64(void) {
-    D_8028FBD8.unk20 = 0;
-    D_80290188[22] = 15;
+    gPlayer.idleFrames = 0;
+    gPlayerStats[22] = 15;
 }
 
 /* The same 21-call init run as func_8011FE48 below, with one extra call at
@@ -1863,7 +1863,7 @@ __inline void func_8011FD80(void) {
     func_801A6820();
     sprListInit();
     func_8015C758();
-    func_801A8E30();
+    bulletListInit();
     func_801B4010();
     func_8018A9D0();
     func_80179EAC();
@@ -1888,7 +1888,7 @@ void func_8011FE48(void) {
     func_801A6820();
     sprListInit();
     func_8015C758();
-    func_801A8E30();
+    bulletListInit();
     func_801B4010();
     func_8018A9D0();
     func_80179EAC();
@@ -1976,9 +1976,9 @@ void stNewLevel(s32 level) {
     D_801E7620 = 0;
     D_801E7460 = 0;
     randReset();
-    D_8028F9C8.unk100 = &D_802902D8.unk34;
+    D_8028F9C8.unk100 = &gPlayerActor.unk34;
     D_80201004 = 0;
-    D_802004E0 = 0;
+    gModeFrames = 0;
     D_801EC7CC = 0;
     D_801ED680 = 1.2f;
     stopDrawing("stnewlevel");
@@ -1986,10 +1986,10 @@ void stNewLevel(s32 level) {
     func_8011FD80();
     D_801EF480 = D_801E6910[level].unk30;
     if (D_801EC7F0 == 1) {
-        D_801EC768 = jalloc(0x2800, 0, "reckey");
-        D_801FB260 = D_801EC768 + 2;
+        gDemoRecord = jalloc(0x2800, 0, "reckey");
+        gDemoCursor = gDemoRecord + 2;
     } else if (D_801EC7F0 == 2) {
-        D_801EC768 = (s16 *)func_801526C4(level);
+        gDemoRecord = (s16 *)func_801526C4(level);
     }
     func_8011C870();
     func_8011FD64();
@@ -2082,7 +2082,7 @@ void stNewLevel(s32 level) {
     D_80284DC0[1].text = textPrint(0xB4, 0x12, 0xFF, 0xFF, 0xFF, D_80284DC0[1].alpha, 1.0f, 1.0f, 0, "", 0);
     D_80284DC0[3].text = textPrint(0xDC, 0xC7, 0xFF, 0xFF, 0xFF, D_80284DC0[3].alpha, 1.0f, 1.0f, 0, "", 0);
     D_80284DC0[0].text = textPrint(0x36, 0x12, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, "", 0);
-    D_80290188[4] = 0;
+    gPlayerStats[4] = 0;
     if (gGameState[0].mode != 0xD) {
         if (gGameState[0].level < 0x2E) {
             gGameState[0].mode = 4;
@@ -2412,14 +2412,14 @@ void eolScn(void) {
         }
     }
     if (D_801E746C > 150) {
-        if (D_80290188[1] != 0) {
+        if (gPlayerStats[1] != 0) {
             if (D_801E746C & 1) {
-                D_80290188[1]--;
+                gPlayerStats[1]--;
                 func_801793DC(0x8C, 100, 0x80, 0x80);
                 func_8018E260(10);
             }
         }
-        if (D_80290188[1] == 0 && D_801F7F7C == -1) {
+        if (gPlayerStats[1] == 0 && D_801F7F7C == -1) {
             D_801F7F7C = 60;
         }
     }
@@ -2443,9 +2443,9 @@ void eolScn(void) {
             g = 0xFF;
             r = 0xFF;
         }
-        sprintf(D_802846F8, "%4d/%d", D_80290188[1], D_80299394[0]);
+        sprintf(D_802846F8, "%4d/%d", gPlayerStats[1], D_80299394[0]);
         textPrint((s16)D_801F90D0[5].unk00, (s16)D_801F90D0[5].unk04, r, g, b, 0xFF, 1.0f, 1.0f, 1, D_802846F8, 1);
-        sprintf(D_802846F8, "%6d", D_80290188[0]);
+        sprintf(D_802846F8, "%6d", gPlayerStats[0]);
         textPrint((s16)D_801F90D0[6].unk00, (s16)D_801F90D0[6].unk04, 0xFF, 0xFF, 0xFF, D_801F9548.a, 1.0f,
                       1.0f, 1, D_802846F8, 1);
     }
@@ -2454,7 +2454,7 @@ void eolScn(void) {
         debrisBurst(D_801F90D0[1].unk00 + t, D_801F90D0[1].unk04 + randInt(11) - 5.0f, randInt(3) + 3, 6);
     }
     D_801E746C++;
-    if ((D_801E75C4 == 0 && D_801FAA90[D_80202218].unk036[0] != 0) || D_801F7F7C == 0) {
+    if ((D_801E75C4 == 0 && gPads[D_80202218].pressed[0] != 0) || D_801F7F7C == 0) {
         D_801F7F7C = -1;
         D_801E75C4 = 200;
         screenFadeOut();
@@ -2469,7 +2469,7 @@ void eolScn(void) {
         D_801E746C = 0;
         fgObjsFree();
         freeScn();
-        func_8018E260(D_80290188[1] * 10);
+        func_8018E260(gPlayerStats[1] * 10);
         stNewLevel(gGameState[0].level);
     }
 }
@@ -2492,7 +2492,7 @@ extern u8     D_801E7674;
 extern f32    D_801E766C;
 extern f32    D_801E7670;
 /* u8 in src/code_80133E60.c, which owns it. */
-extern u8     D_801EC749;
+extern u8     gPad0Present;
 void func_8012BEE0(void);
 
 /* What eowScn (the end-of-world screen) keeps: its tick counter and
@@ -2711,7 +2711,7 @@ void eowScn(void) {
         screenFadeOut();
         D_801EC7D2 = 1;
     }
-    if (D_801E75F4 == 0 && func_801399EC(D_80202218) != 0) {
+    if (D_801E75F4 == 0 && padABStartPressed(D_80202218) != 0) {
         D_801E75F4 = 200;
         screenFadeOut();
         D_801EC7D2 = 1;
@@ -2753,7 +2753,7 @@ void errorScn(void) {
                       "PRESS A TO CONTINUE", 1);
     }
     if (D_801E760E == 0) {
-        if (D_801FAA90[D_80202218].unk036[0] != 0) {
+        if (gPads[D_80202218].pressed[0] != 0) {
             D_801E760E = 0xC8;
             screenFadeOut();
         }
@@ -2839,9 +2839,9 @@ void func_801230A8(void) {
     if (++D_801E7468 == 2) {
         D_801F83E0 = 320.0f;
         saveRecordSlot(0);
-        func_8012A77C(D_80290188[0]);
+        func_8012A77C(gPlayerStats[0]);
     }
-    if ((D_801E7468 >= 20 && D_801E7618 == 0 && D_801FAA90[D_80202218].unk036[0] != 0) ||
+    if ((D_801E7468 >= 20 && D_801E7618 == 0 && gPads[D_80202218].pressed[0] != 0) ||
         D_801E7468 == 200) {
         D_801E7618 = 200;
         screenFadeOut();
@@ -2911,7 +2911,7 @@ s32  func_80128D34(void);
  * (D_801E7460: both characters are drawn to the exit object, the glove's
  * animation is watched for three frames of it, and the end of the animation,
  * the count or the A button makes the change), the warp (D_801E7620, with
- * its two sounds), or simply the level's clock, D_80290188[4]. Then the
+ * its two sounds), or simply the level's clock, gPlayerStats[4]. Then the
  * three levels with a frame of their own (8 the hub, 0x2F the ending, 0x2E
  * the hub's cutscene). When the fade is over and a change is pending, the
  * level is timed, freed (freeLevel2) and the switch on the reason,
@@ -2941,7 +2941,7 @@ s32  func_80128D34(void);
  *  - the level table's index in cases 16..20 is `unk11 - 16`, which cc1
  *    folds into the symbol (`lbu $3,D_801E7390-14($2)`, 0x80123B68); the
  *    period assembler's $at there is tools/fixup_asm.py's SYMBASE rule.
- *  - D_80290188[4] is incremented through its address (`la` + lw/sw
+ *  - gPlayerStats[4] is incremented through its address (`la` + lw/sw
  *    0($v1), 0x80123934).
  *
  * randInt: one call, an integer constant. */
@@ -2956,47 +2956,47 @@ void levelTransition(void) {
             }
         } else if (D_801E7460 != 0) {
             vecXZCombine(&D_8029F978.unk34, &D_8029F978.unk34, 0.8f, &((Plat *)gGameState[0].unk58)->act.unk34, 0.2f);
-            vecXZCombine(&D_802902D8.unk34, &D_802902D8.unk34, 0.8f, &((Plat *)gGameState[0].unk58)->act.unk34, 0.2f);
-            func_80160228(&D_802902D8, 1);
-            if (D_802902D8.unkDC->unk02 == 3) {
-                if (func_801A2944(1163.0f, &D_802902D8) != 0) {
-                    D_802902D8.unkD4->unk04 = 0x29;
+            vecXZCombine(&gPlayerActor.unk34, &gPlayerActor.unk34, 0.8f, &((Plat *)gGameState[0].unk58)->act.unk34, 0.2f);
+            func_80160228(&gPlayerActor, 1);
+            if (gPlayerActor.unkDC->unk02 == 3) {
+                if (nmeAnimPassed(1163.0f, &gPlayerActor) != 0) {
+                    gPlayerActor.unkD4->unk04 = 0x29;
                     D_8029F978.unk58.y = 9.0f;
                 }
-                if (func_801A2944(1177.0f, &D_802902D8) != 0) {
+                if (nmeAnimPassed(1177.0f, &gPlayerActor) != 0) {
                     func_80177A14(gGameState[0].unk03 * 4 + 0x20 + randInt(2));
-                    func_80178134(0xA5, &D_802902D8.unk34, 100, 0x8C);
+                    func_80178134(0xA5, &gPlayerActor.unk34, 100, 0x8C);
                     func_801B7764(&D_8029F978.unk34, 5, 0x13);
                     D_8029F978.unk26 = 0;
                     func_801B13CC();
                     D_8029F978.unk34.y = -8000.0f;
                     D_8029F978.unk28 &= ~1;
                 }
-                if (D_802902D8.unkDC->unk4C > 1275.0f) {
-                    VSCALE(&D_802902D8.unkBC, 0.8);
+                if (gPlayerActor.unkDC->unk4C > 1275.0f) {
+                    VSCALE(&gPlayerActor.unkBC, 0.8);
                 }
             }
-            if (D_801EC7D2 == 0 && (D_802902D8.unkDC->unk04 == 4 || --D_801E7460 == 0 ||
-                                    (D_801FB280[D_80202218].button & 0x8000))) {
+            if (D_801EC7D2 == 0 && (gPlayerActor.unkDC->unk04 == 4 || --D_801E7460 == 0 ||
+                                    (gContPads[D_80202218].button & 0x8000))) {
                 levelExitRequest(gGameState[0].unk11, 1, 1);
             }
         } else if (D_801E7620 != 0) {
             if (gGameState[0].unk58 != NULL) {
                 vecXZCombine(&D_8029F978.unk34, &D_8029F978.unk34, 0.8f, &((Plat *)gGameState[0].unk58)->act.unk34, 0.2f);
                 D_8029F978.unk34.y = ((Plat *)gGameState[0].unk58)->act.unk34.y + 6.0f + D_8029F978.unk30;
-                D_802902D8.unkD4->unk04 = 3;
+                gPlayerActor.unkD4->unk04 = 3;
             }
             if (--D_801E7620 == 40) {
-                func_80178134(0x14E, &D_802902D8.unk34, 100, 0x9B);
+                func_80178134(0x14E, &gPlayerActor.unk34, 100, 0x9B);
             }
             if (D_801E7620 == 20) {
-                func_80178134(0x14E, &D_802902D8.unk34, 100, 0xB4);
+                func_80178134(0x14E, &gPlayerActor.unk34, 100, 0xB4);
             }
             if (D_801E7620 == 0) {
                 levelExitRequest(3, 0, 1);
             }
-        } else if (D_802004E0 > D_801E76D4 * 20) {
-            D_80290188[4]++;
+        } else if (gModeFrames > D_801E76D4 * 20) {
+            gPlayerStats[4]++;
         }
     }
     if (gGameState[0].level == 8) {
@@ -3013,9 +3013,9 @@ void levelTransition(void) {
             func_8010D5FC(D_801FAA18);
         }
         if (D_80000300 == 0) {
-            D_801F94CC = (f32)D_80290188[4] / 16.666666666666668;
+            D_801F94CC = (f32)gPlayerStats[4] / 16.666666666666668;
         } else {
-            D_801F94CC = (f32)D_80290188[4] / 20.0f;
+            D_801F94CC = (f32)gPlayerStats[4] / 20.0f;
         }
         D_801ED400.r = D_801ED400.g = D_801ED400.b = 0;
         gGameState[0].unk0C = 300;
@@ -3051,7 +3051,7 @@ void levelTransition(void) {
             break;
         case 15:
             D_801E747C = 0;
-            D_802004E0 = 0;
+            gModeFrames = 0;
             gGameState[0].mode = 1;
             break;
         case 14:
@@ -3118,7 +3118,7 @@ void levelTransition(void) {
             if (gSaveSlots[gSaveSlotIndex].unk12 == 0) {
                 gSaveSlots[gSaveSlotIndex].unk12 = 1;
             }
-            if (D_8029F978.unk2C != &D_802902D8 && D_801EFCFC == 0) {
+            if (D_8029F978.unk2C != &gPlayerActor && D_801EFCFC == 0) {
                 D_801EFCD8 = D_8029F978.unk34;
                 D_801EFD00 = gGameState[0].unk02;
             } else {
@@ -3127,7 +3127,7 @@ void levelTransition(void) {
             break;
         case 13:
             if (gGameState[0].level == 0x2A) {
-                if (D_8029F978.unk2C != &D_802902D8) {
+                if (D_8029F978.unk2C != &gPlayerActor) {
                     if (D_801EFCFC == 0) {
                         D_801EFD00 = 0x2A;
                         D_801EFCD8 = D_8029F978.unk34;
@@ -3157,7 +3157,7 @@ void levelTransition(void) {
             gGameState[0].unk04 = gGameState[0].unk03;
             gGameState[0].level = 0x2A;
             gGameState[0].unk03 = 1;
-            if (D_8029F978.unk2C != &D_802902D8 && D_801EFCFC == 0) {
+            if (D_8029F978.unk2C != &gPlayerActor && D_801EFCFC == 0) {
                 D_801EFCD8 = D_8029F978.unk34;
                 D_801EFD00 = gGameState[0].unk02;
             } else if (D_801EFD00 != 0x2A) {
@@ -3170,7 +3170,7 @@ void levelTransition(void) {
             gGameState[0].unk04 = gGameState[0].unk03;
             gGameState[0].level = 0x2A;
             gGameState[0].unk03 = 2;
-            if (D_8029F978.unk2C != &D_802902D8 && D_801EFCFC == 0) {
+            if (D_8029F978.unk2C != &gPlayerActor && D_801EFCFC == 0) {
                 D_801EFCD8 = D_8029F978.unk34;
                 D_801EFD00 = gGameState[0].unk02;
             } else if (D_801EFD00 != 0x2A) {
@@ -3183,7 +3183,7 @@ void levelTransition(void) {
             gGameState[0].unk04 = gGameState[0].unk03;
             gGameState[0].level = 0x2A;
             gGameState[0].unk03 = 3;
-            if (D_8029F978.unk2C != &D_802902D8 && D_801EFCFC == 0) {
+            if (D_8029F978.unk2C != &gPlayerActor && D_801EFCFC == 0) {
                 D_801EFCD8 = D_8029F978.unk34;
                 D_801EFD00 = gGameState[0].unk02;
             } else if (D_801EFD00 != 0x2A) {
@@ -3196,7 +3196,7 @@ void levelTransition(void) {
             gGameState[0].unk04 = gGameState[0].unk03;
             gGameState[0].level = 0x2A;
             gGameState[0].unk03 = 4;
-            if (D_8029F978.unk2C != &D_802902D8 && D_801EFCFC == 0) {
+            if (D_8029F978.unk2C != &gPlayerActor && D_801EFCFC == 0) {
                 D_801EFCD8 = D_8029F978.unk34;
                 D_801EFD00 = gGameState[0].unk02;
             } else if (D_801EFD00 != 0x2A) {
@@ -3209,7 +3209,7 @@ void levelTransition(void) {
             gGameState[0].unk04 = gGameState[0].unk03;
             gGameState[0].level = 0x2A;
             gGameState[0].unk03 = 5;
-            if (D_8029F978.unk2C != &D_802902D8 && D_801EFCFC == 0) {
+            if (D_8029F978.unk2C != &gPlayerActor && D_801EFCFC == 0) {
                 D_801EFCD8 = D_8029F978.unk34;
                 D_801EFD00 = gGameState[0].unk02;
             } else if (D_801EFD00 != 0x2A) {
@@ -3222,7 +3222,7 @@ void levelTransition(void) {
             gGameState[0].unk04 = gGameState[0].unk03;
             gGameState[0].level = 0x2A;
             gGameState[0].unk03 = 6;
-            if (D_8029F978.unk2C != &D_802902D8 && D_801EFCFC == 0) {
+            if (D_8029F978.unk2C != &gPlayerActor && D_801EFCFC == 0) {
                 D_801EFCD8 = D_8029F978.unk34;
                 D_801EFD00 = gGameState[0].unk02;
             } else if (D_801EFD00 != 0x2A) {
@@ -3234,22 +3234,22 @@ void levelTransition(void) {
             gGameState[0].mode = 1;
             gMenuState = 1;
             D_801E58B8 = 0;
-            D_801EC748 = 0;
+            gPauseBlocked = 0;
         }
         if (gGameState[0].level == 0x2B) {
             gGameState[0].mode = 0xE;
-            D_802004E0 = 0;
+            gModeFrames = 0;
         }
         if (gSaveSlots[gSaveSlotIndex].unk11 == 2 && gGameState[0].unk11 != 0xF && gGameState[0].unk11 != 0x18) {
             D_801E747C = 0;
-            D_802004E0 = 0;
+            gModeFrames = 0;
             if ((gGameState[0].unk54 & 2) &&
                 D_801F94CC < D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].score) {
                 D_801E6790[D_801E6910[gGameState[0].unk02].unk2C].score = D_801F94CC;
                 gGameState[0].mode = 1;
                 gMenuState = 5;
                 gMenuStep = 0;
-                D_802004E0 = 0;
+                gModeFrames = 0;
                 D_801E747C = 0;
                 func_80177A14(0x19);
             } else {
@@ -3287,7 +3287,7 @@ void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
  *  - the two slot bytes are compared `unk12 != unk13` at 0x80124854 and
  *    `unk13 == unk12` at 0x80124C3C (the order of the two lbu).
  *  - the branches into the tail at 0x80124DF4, past its first test, are jump
- *    threading: `... || D_8029F978.unk2C == &D_802902D8` failing is the
+ *    threading: `... || D_8029F978.unk2C == &gPlayerActor` failing is the
  *    tail's own first condition already decided.
  *  - 0x801E7530 + kind (the lb at 0x80124894, formed off &unk03) is
  *    unk05[kind - 5].
@@ -3301,7 +3301,7 @@ void func_801246AC(Plat *o) {
     if (gGameState[0].mode != 4) {
         return;
     }
-    if (D_802004E0 & 1) {
+    if (gModeFrames & 1) {
         if (o->unk18 == 1 || o->unk18 == 3 || gGameState[0].level == 9) {
             sp18.x = 2.0f;
             sp18.y = 12.0f;
@@ -3326,25 +3326,25 @@ void func_801246AC(Plat *o) {
         o->unk18 == 9 || o->unk18 == 10 || o->unk18 == 11 ||
         (o->unk18 == 0xD && gGameState[0].level != 9) || gGameState[0].level == 0x2A ||
         gGameState[0].level == 0xE || gGameState[0].level == 0xC || gGameState[0].level == 0xF) {
-        pos = &D_802902D8.unk34;
+        pos = &gPlayerActor.unk34;
     } else {
         pos = &D_8029F978.unk34;
     }
     if (o->unk18 == 3) {
         if (D_8029F978.unkD8->unk178[0] == o && func_8015C4C8() != 0) {
-            func_80173CE8(500);
+            playerLockInput(500);
             D_8029F978.unk58.x = D_8029F978.unk58.y = D_8029F978.unk58.z = 0.0f;
             if (D_801E7620 == 0 && (gGameState[0].unk54 & 1) == 0) {
-                if (D_802902D8.unkD4->unk04 != 3) {
-                    func_80167604(3);
+                if (gPlayerActor.unkD4->unk04 != 3) {
+                    playerSetState(3);
                     D_8029F468.unk160 = 0;
                 }
                 D_8028F9C8.unk130 = 1;
                 D_8028F9C8.unk134 = D_8028F8E0.unk34;
                 D_801E7620 = 60;
                 o->unk38->unk50 = 30;
-                func_80178134(randInt(4) + 0x10D, &D_802902D8.unk34, 100, 0x80);
-                func_80178134(0x14E, &D_802902D8.unk34, 100, 0x82);
+                func_80178134(randInt(4) + 0x10D, &gPlayerActor.unk34, 100, 0x80);
+                func_80178134(0x14E, &gPlayerActor.unk34, 100, 0x82);
                 gGameState[0].unk58 = o;
             }
         }
@@ -3366,18 +3366,18 @@ void func_801246AC(Plat *o) {
                vec3Dist(pos, &o->act.unk34) < o->act.unk30) {
         if (o->unk18 == 0x15 || gGameState[0].level == 0x2A || gGameState[0].level == 0xE ||
             (o->unk18 == 0xD && (gSaveSlots[gSaveSlotIndex].unk13 == gSaveSlots[gSaveSlotIndex].unk12 || D_801EFCFC != 0)) ||
-            (o->unk18 != 0xD && (func_8015C4C8() != 0 || D_8029F978.unk2C == &D_802902D8))) {
+            (o->unk18 != 0xD && (func_8015C4C8() != 0 || D_8029F978.unk2C == &gPlayerActor))) {
             if ((o->unk18 == 1 || gGameState[0].level == 9) && gGameState[0].level != 0x26 &&
                 gGameState[0].level != 0xC && gGameState[0].level != 0xF) {
-                if (gGameState[0].level != 9 || func_8015C4C8() != 0 || D_8029F978.unk2C == &D_802902D8) {
-                    func_80178134(randInt(4) + 0x10D, &D_802902D8.unk34, 100, 0x80);
+                if (gGameState[0].level != 9 || func_8015C4C8() != 0 || D_8029F978.unk2C == &gPlayerActor) {
+                    func_80178134(randInt(4) + 0x10D, &gPlayerActor.unk34, 100, 0x80);
                     D_801E7460 = 10000;
                     func_8018D39C(4);
                     gGameState[0].unk58 = o;
-                    func_80173CE8(10000);
-                    D_8028FBD8.unk00 = 10000;
-                    func_80167604(0x2B);
-                    D_802902D8.unk84.y = angleWrap(D_8028F8E0.unk78.y + 3.141592654);
+                    playerLockInput(10000);
+                    gPlayer.stateLock = 10000;
+                    playerSetState(0x2B);
+                    gPlayerActor.unk84.y = angleWrap(D_8028F8E0.unk78.y + 3.141592654);
                     D_8029F978.unk28 &= ~0x18;
                     gGameState[0].unk11 = o->unk18;
                 }
@@ -3386,7 +3386,7 @@ void func_801246AC(Plat *o) {
             }
         }
     }
-    if (D_8029F978.unk2C != &D_802902D8 && func_8015C4C8() == 0) {
+    if (D_8029F978.unk2C != &gPlayerActor && func_8015C4C8() == 0) {
         if ((o->unk18 == 0xC || o->unk18 == 6 || o->unk18 == 7 || o->unk18 == 8 || o->unk18 == 9 ||
              o->unk18 == 10 || o->unk18 == 11) &&
             (gGameState[0].unk54 & 1) == 0 && D_801EFCFC != 2 &&
@@ -3543,21 +3543,21 @@ void func_80125294(void) {
             fgObjsFree();
             D_801EC7D2 = 0;
             func_8012AD30(2);
-            D_802902D8.unk26 = 100;
+            gPlayerActor.unk26 = 100;
             D_80299960 = 200;
         } else if (D_801E7470 < 20) {
-            D_802902D8.unk34.x = randInt(21) - 10;
-            D_802902D8.unk34.y = randInt(21) + 240;
-            D_802902D8.unk34.z = randInt(21) - 10;
+            gPlayerActor.unk34.x = randInt(21) - 10;
+            gPlayerActor.unk34.y = randInt(21) + 240;
+            gPlayerActor.unk34.z = randInt(21) - 10;
             D_801E7470++;
             return;
         } else if (D_801E7470 == 20) {
-            D_802902D8.unk26 = 0;
-            node = func_801AA5BC(15);
-            node->act.unk34 = D_802902D8.unk34;
+            gPlayerActor.unk26 = 0;
+            node = bulletNew(15);
+            node->act.unk34 = gPlayerActor.unk34;
             node->act.unk9C = D_801ED3D0;
             node->act.unk24 = D_801F1A6C;
-            func_801A8E54(node);
+            bulletLink(node);
         } else if (D_801E7470 < 40) {
             D_801E7470++;
             return;
@@ -3573,7 +3573,7 @@ void func_80125294(void) {
         D_801F841C = 0.0f;
         D_801F8420[0] = -32.0f;
         D_801F8420[1] = 288.0f;
-        func_8012A77C(D_80290188[0]);
+        func_8012A77C(gPlayerStats[0]);
     }
     v = D_801F841C + 1.5;
     D_801F8420[0] = D_801F8420[0] + v;
@@ -3595,7 +3595,7 @@ void func_80125294(void) {
             }
         }
     }
-    if ((D_801E764C == 0 && D_801FAA90[D_80202218].unk036[0] != 0 && D_801E7470 >= 20) ||
+    if ((D_801E764C == 0 && gPads[D_80202218].pressed[0] != 0 && D_801E7470 >= 20) ||
         D_801E7470 == 100) {
         D_801E764C = 200;
         screenFadeOut();
@@ -3677,17 +3677,17 @@ void func_80125794(void) {
     s16 b;
     f32 len;
 
-    if (D_802004E0 == 1) {
+    if (gModeFrames == 1) {
         D_801E7468 = 0;
-        D_802902D8.unk78.y = D_802902D8.unk84.y = 3.141592654f;
+        gPlayerActor.unk78.y = gPlayerActor.unk84.y = 3.141592654f;
     }
     func_801B392C(6);
     func_801B39DC(6, 0, 1.0f);
     *D_8029F45C = D_8029F458->unk1C;
     *D_8029FA5C = D_8029F458->unk20;
-    if (D_802902D8.unkDC->unk02 == 0x17) {
-        func_80160228(&D_802902D8, 1);
-        func_8015C350(&D_802902D8.unk9C, &D_802902D8.unk78.x);
+    if (gPlayerActor.unkDC->unk02 == 0x17) {
+        func_80160228(&gPlayerActor, 1);
+        func_8015C350(&gPlayerActor.unk9C, &gPlayerActor.unk78.x);
     }
     if (gSaveSlots[gSaveSlotIndex].unk13 == 7) {
         if (D_801E7468 == 0) {
@@ -3695,7 +3695,7 @@ void func_80125794(void) {
             D_801EEB74 = 150;
         }
         D_801E7468++;
-        func_80173CE8(2);
+        playerLockInput(2);
         for (i = 1; i < 8; i++) {
             n = (D_801E7468 - (i - 1) * 10 < 0) ? 0 : D_801E7468 - (i - 1) * 10;
             if (n != 0) {
@@ -3726,36 +3726,36 @@ void func_80125794(void) {
     } else {
         D_801E7468 = 0;
     }
-    if (D_80290188[17] != 0) {
-        D_80290188[17] = 2;
+    if (gPlayerStats[17] != 0) {
+        gPlayerStats[17] = 2;
     }
     if (D_801F842C.handle != 0) {
         func_80178760(&D_801F842C);
     }
-    if (D_802004E0 == 1) {
+    if (gModeFrames == 1) {
         D_801F8428 = gSaveSlots[gSaveSlotIndex].unk13;
         D_801F842C.handle = 0;
         gGameState[0].unk55 = 0;
     }
     for (i = 0; i < D_801F8428; i++) {
-        func_8017DBA0(i + 1)->act.unk26 = sineWave(5.0f, i * 10, D_802004E0) * 30.0f + 110.0f;
+        func_8017DBA0(i + 1)->act.unk26 = sineWave(5.0f, i * 10, gModeFrames) * 30.0f + 110.0f;
     }
     if (gSaveSlots[gSaveSlotIndex].unk13 < gSaveSlots[gSaveSlotIndex].unk12) {
-        if (D_8029F978.unk34.z < 500.0f || D_802004E0 >= 0x47) {
+        if (D_8029F978.unk34.z < 500.0f || gModeFrames >= 0x47) {
             if (D_801EFCFC == 0) {
                 if (gGameState[0].unk55 == 0) {
                     gGameState[0].unk55 = 1;
                     D_8029F978.unk28 &= ~0x19;
                     D_8029F978.unkD8->unk188 = 0;
                     D_8029F978.unkD8->unk000[0] = 0;
-                    if (D_8029F978.unk2C == &D_802902D8) {
-                        func_80167604(9);
+                    if (D_8029F978.unk2C == &gPlayerActor) {
+                        playerSetState(9);
                     }
-                    D_8029F978.unk2C = &D_802902D8;
-                    D_8028FBD8.unk23 = 0;
+                    D_8029F978.unk2C = &gPlayerActor;
+                    gPlayer.unk23 = 0;
                     D_8029F468.unk16 = 0;
                 } else {
-                    func_80173CE8(2000);
+                    playerLockInput(2000);
                     if (gSaveSlots[gSaveSlotIndex].unk13 != gSaveSlots[gSaveSlotIndex].unk12 && randInt(10) < 8) {
                         sp28.x = 25.0f;
                         sp28.y = 0.0f;
@@ -3805,12 +3805,12 @@ void func_80125794(void) {
                     } else {
                         gGameState[0].unk55++;
                         if (gGameState[0].unk55 == 2) {
-                            func_80178134(randInt(4) + 0x10D, &D_802902D8.unk34, 100, 0x80);
-                            func_80133998(&D_802902D8, 0x17, 0, 0, 0);
-                            D_802902D8.unk84.y = angleWrap(D_8028F8E0.unk78.y - 1.570796327);
-                            D_802902D8.unkD4->unk04 = 0x29;
-                            D_8028FBD8.unk00 = 0x3FF;
-                            func_80173CE8(20);
+                            func_80178134(randInt(4) + 0x10D, &gPlayerActor.unk34, 100, 0x80);
+                            func_80133998(&gPlayerActor, 0x17, 0, 0, 0);
+                            gPlayerActor.unk84.y = angleWrap(D_8028F8E0.unk78.y - 1.570796327);
+                            gPlayerActor.unkD4->unk04 = 0x29;
+                            gPlayer.stateLock = 0x3FF;
+                            playerLockInput(20);
                             D_8029F978.unk34 = sp28;
                             func_80178134(0x61, &D_8029F978.unk34, 100, 0x80);
                             func_8018C700(0xC, 2);
@@ -3833,7 +3833,7 @@ void func_80125794(void) {
                             D_801EFCFC = 2;
                             D_801F8428++;
                             func_801570AC(p->act.unkC8->unk0C->unk14, &p->act.unk34, p->act.unkE0, &p->act.unkBC, &p->act.unk9C, 1);
-                            D_8028FBD8.unk1C = 1;
+                            gPlayer.inputLock = 1;
                         }
                     }
                 }
@@ -3923,7 +3923,7 @@ u8    func_801BB710(void);
  *    behind the answer (0x8012776C). As `if (== 0) .. else if (== 1) ..` the
  *    opening comes first. The three openings share a tail and the three
  *    "no" are one copy, both cross-jumping's doing.
- *  - `D_80290188[2] = ...; D_80290188[3] = 3;` in that order at 0x80127784:
+ *  - `gPlayerStats[2] = ...; gPlayerStats[3] = 3;` in that order at 0x80127784:
  *    the other way round the `[3]` store is in front of the loads.
  *  - `if (D_801F844C >= 2 && k == 1)`: the two tests are and-ed as values in
  *    that order (0x80127158..68); swapped, 1757.
@@ -3985,8 +3985,8 @@ void func_8012643C(void) {
              gGameState[0].level != 28 && gGameState[0].level != 33 && gGameState[0].unk12 == 0 &&
              gGameState[0].level != 14 && gGameState[0].level != 19 && gGameState[0].level != 24 &&
              gGameState[0].level != 29 && gGameState[0].level != 34 && gGameState[0].level != 41 &&
-             (D_802902D8.unkD8->unk188 != 0 || D_8029F978.unk2C == &D_802902D8) &&
-             D_8028FBD8.unk1E == 0 && D_8029F468.unk00 == 0 &&
+             (gPlayerActor.unkD8->unk188 != 0 || D_8029F978.unk2C == &gPlayerActor) &&
+             gPlayer.deathTimer == 0 && D_8029F468.unk00 == 0 &&
              (D_801EFCFC != 0 || D_8029F978.unkD8->unk188 != 0 ||
               ((D_8029F978.unk28 & 0x200000) && D_8029F978.unkD4->unk09 != 0)))) {
             D_801F8458[0] = 1;
@@ -4030,14 +4030,14 @@ void func_8012643C(void) {
         D_801E7660 = 0.5f;
         for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
             if (p->unk54 != NULL && (p->unk54->unk14 == 0 || (D_80297BEC & 4))) {
-                if (D_8028FBD8.unk508 == p) {
+                if (gPlayer.unk508 == p) {
                     D_801F8448 = D_801F844C;
                 }
                 D_801F844C++;
             }
         }
         D_801F8450 = 0;
-        D_801F8454 = D_8028FBD8.unk508;
+        D_801F8454 = gPlayer.unk508;
     }
     if (D_801E765C > 6 && D_801E765C < 1000 && func_80128F0C() == 0 && gGameState[0].level != 40 &&
         func_801BB710() != 0) {
@@ -4052,7 +4052,7 @@ void func_8012643C(void) {
     }
     if (D_801F8450 == 0) {
         if (D_801E7665 == 1 && D_801F844C >= 2 && gSaveSlots[gSaveSlotIndex].unk11 != 2) {
-            if (D_801FAA90[D_80202218].stickX >= 40) {
+            if (gPads[D_80202218].stickX >= 40) {
                 func_801793DC(0xB4, 100, 0x80, 0x80);
                 D_801F8448 = (D_801F8448 + 1) % D_801F844C;
                 D_801F8450 = 5;
@@ -4066,7 +4066,7 @@ void func_8012643C(void) {
                 }
                 D_801F8454 = p;
             }
-            if (D_801FAA90[D_80202218].stickX < -39) {
+            if (gPads[D_80202218].stickX < -39) {
                 func_801793DC(0xB4, 100, 0x80, 0x80);
                 D_801F8448 = (D_801F8448 + D_801F844C - 1) % D_801F844C;
                 D_801F8450 = 5;
@@ -4158,7 +4158,7 @@ void func_8012643C(void) {
     }
     textPrint(0xA0, y, 0xFF, 0xFF, 0xFF, alpha, (D_801F845C[D_801E7665] == 3) ? 1.0f : 0.8f,
                   (D_801F845C[D_801E7665] == 3) ? 1.0f : 0.8f, 1, D_801EACE4[3][gGameState[0].unk56], 1);
-    if (D_801FAA90[D_80202218].unk036[3] != 0 && D_801E765C > 12 && D_801E765C < 1000) {
+    if (gPads[D_80202218].pressed[3] != 0 && D_801E765C > 12 && D_801E765C < 1000) {
         D_801E765C = 1000;
         D_801E7667 = 0;
         if (D_801E7650 != NULL) {
@@ -4168,11 +4168,11 @@ void func_8012643C(void) {
             D_801E7654->flags &= ~8;
         }
     }
-    if (D_801FAA90[D_80202218].unk036[0] != 0 && D_801E765C > 12 && D_801E765C < 1000) {
+    if (gPads[D_80202218].pressed[0] != 0 && D_801E765C > 12 && D_801E765C < 1000) {
         func_801793DC(0xB5, 100, 0x80, 0x80);
-        D_801FAA90[D_80202218].unk060[0] = 1;
+        gPads[D_80202218].ignore[0] = 1;
         D_801E7666 = 0;
-        D_801FAA90[D_80202218].unk0E0[0] = 99999;
+        gPads[D_80202218].sincePressed[0] = 99999;
         switch (D_801F845C[D_801E7665]) {
         case 0:
             D_801E765C = 1000;
@@ -4182,11 +4182,11 @@ void func_8012643C(void) {
                 if (D_801E7667 != 0) {
                     if (D_801E7667 == 1) {
                         D_801E765C = 1000;
-                        D_80290188[2] = D_801E7500[gSaveSlots[gSaveSlotIndex].unk11].unk00;
-                        D_80290188[3] = 3;
+                        gPlayerStats[2] = D_801E7500[gSaveSlots[gSaveSlotIndex].unk11].unk00;
+                        gPlayerStats[3] = 3;
                         levelExitRequest(0x18, 1, 0);
                         D_80299398 = 0;
-                        D_80290188[0] = 0;
+                        gPlayerStats[0] = 0;
                         D_801E7667 = 0;
                     } else {
                         D_801E7667 = 0;
@@ -4203,8 +4203,8 @@ void func_8012643C(void) {
                     D_801E7667 = 1;
                 }
             } else {
-                D_8028FBD8.unk508 = D_801F8454;
-                D_8028FBD8.unk508->unk54->unk02 = 0x41;
+                gPlayer.unk508 = D_801F8454;
+                gPlayer.unk508->unk54->unk02 = 0x41;
                 if (D_801F8454->unk54->unk14 != 0) {
                     D_801F8454->unk54->unk04 = D_801F8454->act.unk34;
                     D_801F8454->unk54->unk04.z += 100.0f;
@@ -4217,7 +4217,7 @@ void func_8012643C(void) {
                 if (D_801E7667 == 1) {
                     D_801E765C = 1000;
                     levelExitRequest(0xD, 1, 0);
-                    D_80290188[3] = 3;
+                    gPlayerStats[3] = 3;
                     D_801E7667 = 0;
                 } else {
                     D_801E7667 = 0;
@@ -4243,7 +4243,7 @@ void func_8012643C(void) {
                     D_801EC7D3 = 0;
                     D_801EC7D2 = 0;
                     D_801E7667 = 0;
-                    D_802004E0 = 0;
+                    gModeFrames = 0;
                     D_801E747C = 0;
                     return;
                 } else {
@@ -4290,7 +4290,7 @@ void func_8012643C(void) {
         D_801E765C = 0;
     }
     if (D_801E7667 == 0) {
-        if (D_801FAA90[D_80202218].stickY > 50) {
+        if (gPads[D_80202218].stickY > 50) {
             if (D_801E7666 == 0) {
                 if (D_801E7665 != 0) {
                     D_801E7665--;
@@ -4298,7 +4298,7 @@ void func_8012643C(void) {
                 }
             }
             D_801E7666 = 1;
-        } else if (D_801FAA90[D_80202218].stickY < -50) {
+        } else if (gPads[D_80202218].stickY < -50) {
             if (D_801E7666 == 0) {
                 if (D_801E7665 < D_801F8460 - 1) {
                     D_801E7665++;
@@ -4348,12 +4348,12 @@ void func_8012643C(void) {
                 D_801E7654->x = 400.0f;
             }
         }
-        if ((D_801FAA90[D_80202218].stickX > 50 || D_801FAA90[D_80202218].stickY < -50) &&
+        if ((gPads[D_80202218].stickX > 50 || gPads[D_80202218].stickY < -50) &&
             D_801E7667 == 1) {
             D_801E7667 = 2;
             func_801793DC(0xB3, 100, 0x80, 0x80);
         }
-        if ((D_801FAA90[D_80202218].stickX < -50 || D_801FAA90[D_80202218].stickY > 50) &&
+        if ((gPads[D_80202218].stickX < -50 || gPads[D_80202218].stickY > 50) &&
             D_801E7667 == 2) {
             D_801E7667 = 1;
             func_801793DC(0xB3, 100, 0x80, 0x80);
@@ -4379,14 +4379,14 @@ s32 func_8012801C(void) {
     }
     if (gGameState[0].unk54 & 2) {
         gSaveSlots[gSaveSlotIndex].unk04 |= 1 << D_801E6910[gGameState[0].unk02].unk2C;
-        if (D_80290188[1] >= D_80299394[1] && D_80299394[1] > 0) {
+        if (gPlayerStats[1] >= D_80299394[1] && D_80299394[1] > 0) {
             gSaveSlots[gSaveSlotIndex].unk08 |= 1 << D_801E6910[gGameState[0].unk02].unk2C;
             ret = 1;
         }
     }
     D_80299394[0] = D_80299394[1];
     D_80299394[1] = 0;
-    gSaveSlots[gSaveSlotIndex].unk0C = D_80290188[0] + D_80290188[1] * 10;
+    gSaveSlots[gSaveSlotIndex].unk0C = gPlayerStats[0] + gPlayerStats[1] * 10;
     saveRecordSlot(ret);
     saveStoreTimes();
     saveStoreScores();
@@ -4414,7 +4414,7 @@ s32 func_8012801C(void) {
  * the first is dead on every path but cannot be deleted because `mode`'s
  * address escapes to menuRunState.
  *
- * D_801FAA90[D_80202218] is written out at each use rather than cached in a
+ * gPads[D_80202218] is written out at each use rather than cached in a
  * local: that is what re-loads D_80202218 and re-computes the 400x index
  * after the `mode = 4` store, which is what the ROM does. */
 void func_801282BC(void) {
@@ -4423,14 +4423,14 @@ void func_801282BC(void) {
     mode.code = 6;
     if (D_801E747C == 0) {
         D_80201004 = 0;
-        D_802004E0 = 0;
+        gModeFrames = 0;
         func_8011FD80();
         D_8028F9C8.unk100 = &D_801ED3C4;
         loadLevel(1);
         D_801ED400.enable = 0;
         screenFadeIn();
     }
-    if (D_802004E0 >= 0x1A) {
+    if (gModeFrames >= 0x1A) {
         startDrawing("u3dtg");
     }
     func_80125040();
@@ -4451,21 +4451,21 @@ void func_801282BC(void) {
     D_801E747C = D_801E747C + 1;
     if (D_801EC7D8 == 0) {
         mode.code = 6;
-        if (D_801FAA90[D_80202218].unk036[0] != 0 || D_801FAA90[D_80202218].unk036[1] != 0 ||
-            D_801FAA90[D_80202218].unk036[3] != 0) {
+        if (gPads[D_80202218].pressed[0] != 0 || gPads[D_80202218].pressed[1] != 0 ||
+            gPads[D_80202218].pressed[3] != 0) {
             mode.code = 4;
         }
-        if (D_801FAA90[D_80202218].unk036[2] != 0) {
+        if (gPads[D_80202218].pressed[2] != 0) {
             mode.code = 5;
         }
         if (D_801E766A == 0) {
-            if (D_801FAA90[D_80202218].stickY != 0) {
-                if (abs(D_801FAA90[D_80202218].stickY) >= 0x29) {
+            if (gPads[D_80202218].stickY != 0) {
+                if (abs(gPads[D_80202218].stickY) >= 0x29) {
                     D_801E766A = 2;
                 }
-                if (D_801FAA90[D_80202218].stickY >= 0x29) {
+                if (gPads[D_80202218].stickY >= 0x29) {
                     mode.code = 1;
-                } else if (D_801FAA90[D_80202218].stickY < -0x28) {
+                } else if (gPads[D_80202218].stickY < -0x28) {
                     mode.code = 0;
                 }
             }
@@ -4487,8 +4487,8 @@ void func_801282BC(void) {
  * the ten-tick exit.
  *
  * Matched at the first build, so little here was decided by exclusion:
- *  - the stick is Pad190's x, at +0 of the record based at 0x801FAA90 (lh at
- *    0x8012892C). That is what re-based this file's Pad190 from 0x801FAA92.
+ *  - the stick is Pad's x, at +0 of the record based at 0x801FAA90 (lh at
+ *    0x8012892C). That is what re-based this file's Pad from 0x801FAA92.
  *  - the easing is `x = x -/+ MIN(f() / 2.0f, 0.1)` with the macro's double
  *    evaluation: the ROM calls angleDist in the test and again in the
  *    taken arm (0x80128B38, 0x80128B98), loads x once ahead of the compare
@@ -4509,11 +4509,11 @@ void selLang(void) {
         gGameState[0].unk56 = 0;
         gGameState[0].mode = 1;
         D_80201004 = 0;
-        D_802004E0 = 0;
+        gModeFrames = 0;
         func_8012BEE0();
         return;
     }
-    if (D_802004E0 == 0) {
+    if (gModeFrames == 0) {
         D_801E7678 = 0;
         gGameState[0].unk56 = 0;
         stopDrawing("sellang");
@@ -4547,13 +4547,13 @@ void selLang(void) {
     }
     debrisUpdateAll();
     if (D_801E7678 < 1000) {
-        if (D_802004E0 > 400 || func_801399EC(D_80202218) != 0) {
+        if (gModeFrames > 400 || padABStartPressed(D_80202218) != 0) {
             D_801E7678 = 1000;
             screenFadeOut();
             func_801793DC(0xD8, 0x80, 0x78, 0x78);
         }
     }
-    if (D_801FAA90[D_80202218].stickX >= 51) {
+    if (gPads[D_80202218].stickX >= 51) {
         if (D_801E7674 == 0) {
             D_801E7674 = 5;
             if (gGameState[0].unk56 < 2) {
@@ -4561,7 +4561,7 @@ void selLang(void) {
                 func_801793DC(0xD4, 0x80, 0x78, 0x78);
             }
         }
-    } else if (D_801FAA90[D_80202218].stickX < -50) {
+    } else if (gPads[D_80202218].stickX < -50) {
         if (D_801E7674 == 0) {
             D_801E7674 = 5;
             if (gGameState[0].unk56 > 0) {
@@ -4578,7 +4578,7 @@ void selLang(void) {
     for (i = 0; i < 3; i++) {
         if (i == gGameState[0].unk56) {
             gFgObjs[i]->unk26 = 100;
-            gFgObjs[i]->unk78.z = sineWave(D_801E766C, D_802004E0, 0) / D_801E7670;
+            gFgObjs[i]->unk78.z = sineWave(D_801E766C, gModeFrames, 0) / D_801E7670;
         } else {
             gFgObjs[i]->unk26 = 50;
             a = gFgObjs[i];
@@ -4602,12 +4602,12 @@ void selLang(void) {
     for (j = 0; j < D_801EC860; j++) {
         func_8015C350(&gFgObjs[j]->unk9C, &gFgObjs[j]->unk78.x);
     }
-    D_802004E0++;
+    gModeFrames++;
     D_80201004++;
     if (D_801E7678 < 100 || D_801E7678 >= 1000) {
         D_801E7678++;
     }
-    if (D_801E7678 == 1010 || D_801EC749 == 0) {
+    if (D_801E7678 == 1010 || gPad0Present == 0) {
         if (D_80000300 != 0) {
             gGameState[0].unk56 = 0;
         }
@@ -4619,7 +4619,7 @@ void selLang(void) {
         jfree(&gMenuBackdrop);
         gGameState[0].mode = 1;
         D_80201004 = 0;
-        D_802004E0 = 0;
+        gModeFrames = 0;
         func_8012BEE0();
     }
 }
@@ -4670,15 +4670,15 @@ void levelExitRequest(s32 arg0, s32 arg1, s32 arg2) {
         }
         D_801E746C = 0;
         if (D_80000300 == 0) {
-            D_801F94CC = (f32)D_80290188[4] / 16.666666666666668;
+            D_801F94CC = (f32)gPlayerStats[4] / 16.666666666666668;
         } else {
-            D_801F94CC = (f32)D_80290188[4] / 20.0f;
+            D_801F94CC = (f32)gPlayerStats[4] / 20.0f;
         }
         if (arg1 != 0) {
             D_801EC7D2 = 1;
         }
         if (arg0 == 15) {
-            func_8012A77C(D_80290188[0]);
+            func_8012A77C(gPlayerStats[0]);
         }
     }
 }
@@ -4703,7 +4703,7 @@ s32 func_80128F0C(void) {
 
 
 /* The ending's own state: the wizard's fireball (a Bullet from
- * func_801AA5BC) and where it circles, the backdrop it fades to, the fade
+ * bulletNew) and where it circles, the backdrop it fades to, the fade
  * counter, the frame of the throw and the fireball's speeds. All reached
  * only by func_80128F74. D_8028D7E0 is the level's own fog
  * (src/code_801B4010.c). */
@@ -4715,7 +4715,7 @@ extern f32    D_801E7684;
 extern f32    D_801E7688;
 extern s32    D_801E768C;
 void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
-void func_801AE348(Vec3f *pos);
+void bulletFlash(Vec3f *pos);
 void vec3RotateAxisAngle(Vec3f *dst, Vec3f *src, Quat *q);
 
 /* The ending, one call a frame, keyed on the animation time `t` of the first
@@ -4758,7 +4758,7 @@ void func_80128F74(void) {
         func_801230A8();
         return;
     }
-    if (D_802004E0 == 1) {
+    if (gModeFrames == 1) {
         D_801F8468 = NULL;
         D_801E768C = 0;
     }
@@ -4798,16 +4798,16 @@ void func_80128F74(void) {
     if (t > 200.0f && t < 260.0f) {
         VSUB(&sp18, &D_801E76B0[0].unk0C, &D_801E76B0[0].unk00);
         if (randInt(30) < 20) {
-            func_801A41B4(&D_801E76B0[0].unk00, &sp18, 6, 3.0f, 2.0f);
+            bulletSpawnScaled(&D_801E76B0[0].unk00, &sp18, 6, 3.0f, 2.0f);
         } else {
-            func_801A41B4(&D_801E76B0[0].unk00, &sp18, 0x11, 2.0f, 1.5f);
+            bulletSpawnScaled(&D_801E76B0[0].unk00, &sp18, 0x11, 2.0f, 1.5f);
         }
     }
     if (t >= 428.0f && t < 429.0f) {
         func_801B70F8(&D_801E76B0[0].unk00, 4, 0.0f, 2.0f);
     }
     if (t > 450.0f && t < 500.0f) {
-        if (D_802004E0 & 1) {
+        if (gModeFrames & 1) {
             sp18 = D_801E76B0[0].unk00;
             sp18.y -= 14.0f;
             sp18.x += randInt(9) - 4;
@@ -4817,18 +4817,18 @@ void func_80128F74(void) {
     }
     if (t >= D_801E767C && t < D_801E767C + 1) {
         screenFadeSet(0xFF, 0xFF, 0, 0xFF, -30);
-        D_801F8468 = func_801AA5BC(7);
+        D_801F8468 = bulletNew(7);
         D_801F8468->act.unk34 = D_801E76B0[1].unk00;
         VSUB(&D_801F8468->act.unk58, &D_801E76B0[0].unk00, &D_801F8468->act.unk34);
         vec3Normalize(&D_801F8468->act.unk58);
         VSCALE(&D_801F8468->act.unk58, 7.0f);
-        func_801A96A8(D_801F8468, 0, 0);
+        bulletSetup(D_801F8468, 0, 0);
         D_801F8468->sub[0].r = 0xFF;
         D_801F8468->sub[0].g = 0x32;
         D_801F8468->sub[0].b = 0x32;
-        func_801A8E54(D_801F8468);
+        bulletLink(D_801F8468);
         VADD(&sp18, &D_801F8468->act.unk34, &D_801F8468->act.unk58);
-        func_801AE348(&sp18);
+        bulletFlash(&sp18);
         D_801F8468->act.unk58.x = D_801F8468->act.unk58.y = D_801F8468->act.unk58.z = 0.0f;
         D_801F846C = D_801F8468->act.unk34;
     }
@@ -4837,11 +4837,11 @@ void func_80128F74(void) {
         if (VEC_LEN(&sp28.xyz) < D_801E7684) {
             func_801B66D4(0xF, &D_801F8468->act.unk34, &D_801ED3C4, 0, 0);
             func_801B7764(&D_801F8468->act.unk34, 5, 0x13);
-            func_801A8EF8(D_801F8468);
+            bulletFree(D_801F8468);
             D_801F8468 = NULL;
         } else {
             vec3Normalize(&sp28.xyz);
-            sp28.w = D_802004E0 / D_801E7680;
+            sp28.w = gModeFrames / D_801E7680;
             sp18.x = 6.0f;
             sp18.y = 0.0f;
             sp18.z = 0.0f;
@@ -4852,7 +4852,7 @@ void func_80128F74(void) {
         }
     }
     if (t > 520.0f && t < 570.0f) {
-        if ((D_802004E0 & 1) == 0) {
+        if ((gModeFrames & 1) == 0) {
             if (t < 555.0f) {
                 sp18.x = (randInt(9) - 4) / 5.0f;
                 sp18.y = 2.0f;
@@ -4881,7 +4881,7 @@ void func_80128F74(void) {
     }
     if (t < 200.0f) {
         for (i = 2; i < 9; i++) {
-            if (D_802004E0 & 1) {
+            if (gModeFrames & 1) {
                 sp18.x = D_801E76B0[i].unk00.x + randInt(19) - 9.0f;
                 sp18.y = D_801E76B0[i].unk00.y + randInt(19) - 9.0f;
                 sp18.z = D_801E76B0[i].unk00.z + randInt(19) - 9.0f;
@@ -5194,8 +5194,8 @@ u8 D_801E76A0[3] = { 0x82, 0xFF, 0x14 };
 s16 D_801E76A4 = 0;
 
 /* The hub's cutscene (the one that swaps in "hubevil.bmp"), one call a
- * frame, keyed on the frame counter D_802004E0 and on the animation of the
- * first actor in the list (func_801A2944 answers "did it reach frame x this
+ * frame, keyed on the frame counter gModeFrames and on the animation of the
+ * first actor in the list (nmeAnimPassed answers "did it reach frame x this
  * tick"): captions from D_801E743C, flashes at 777..779, the fog and the
  * backdrop changed at 779, smoke between 0x152 and 0x1A4, a burst of twelve
  * at 0x1BD, the lights dimmed by D_801E7698 a frame between D_801E7690 and
@@ -5203,7 +5203,7 @@ s16 D_801E76A4 = 0;
  * sparks along joints 3..9.
  *
  * What the ROM decided:
- *  - the two smoke sizes are `(D_802004E0 * 3 - K + randInt(0x38)) / 2`
+ *  - the two smoke sizes are `(gModeFrames * 3 - K + randInt(0x38)) / 2`
  *    in that order of terms. Five orders were built: with the call first, or
  *    the constant last, fold moves the constant onto the other operand
  *    (767..777/783).
@@ -5234,7 +5234,7 @@ void func_80129AFC(void) {
     Pcl *pcl;
     s32 i;
 
-    if (D_802004E0 < 2) {
+    if (gModeFrames < 2) {
         D_801E76A4 = 0;
         D_801F8480[0] = D_801F8480[1] = D_801F8480[2] = NULL;
         D_801F848C = 0;
@@ -5249,7 +5249,7 @@ void func_80129AFC(void) {
         }
     } else {
         for (i = 0; D_801E743C[i].unk00 != 0; i++) {
-            if (func_801A2944(D_801E743C[i].unk00, a) != 0) {
+            if (nmeAnimPassed(D_801E743C[i].unk00, a) != 0) {
                 screenFadeSet(0xFF, 0xFF, 0xFF, 0x118, 1);
                 D_801F847C = textPrint(0xA0, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 0.8f, 0.8f, 0,
                                            D_801EAC68[i][gGameState[0].unk56], 1);
@@ -5257,10 +5257,10 @@ void func_80129AFC(void) {
             }
         }
     }
-    if (func_801A2944(777.0f, a) != 0 || func_801A2944(778.0f, a) != 0 || func_801A2944(779.0f, a) != 0) {
+    if (nmeAnimPassed(777.0f, a) != 0 || nmeAnimPassed(778.0f, a) != 0 || nmeAnimPassed(779.0f, a) != 0) {
         screenFadeSet(0xFF, 0, 0, 0xFF, 0);
     }
-    if (func_801A2944(779.0f, a) != 0) {
+    if (nmeAnimPassed(779.0f, a) != 0) {
         D_801ED400.r = 0xA4;
         D_801ED400.g = 0x10;
         D_801ED400.b = 2;
@@ -5270,21 +5270,21 @@ void func_80129AFC(void) {
         func_8014FCF8(&D_8028F350.sentinel.next->unk48, crcString("hubevil.bmp"), 1);
         D_8028F350.sentinel.next->unk48->unk0E--;
     }
-    if (D_802004E0 >= 0x35C && D_802004E0 <= 0x36C) {
-        if (D_802004E0 == 0x36C) {
+    if (gModeFrames >= 0x35C && gModeFrames <= 0x36C) {
+        if (gModeFrames == 0x36C) {
             for (i = 0; i < 3; i++) {
-                func_801A8EF8(D_801F8480[i]);
+                bulletFree(D_801F8480[i]);
             }
         } else {
             sp30.x = 0.707f;
             sp30.y = -0.707f;
             sp30.z = 0.0f;
-            vec3AddScaled(&D_801F8480[0]->act.unk34, &D_801E76B0[2].unk00, &sp30, (0x36B - D_802004E0) * 4);
+            vec3AddScaled(&D_801F8480[0]->act.unk34, &D_801E76B0[2].unk00, &sp30, (0x36B - gModeFrames) * 4);
         }
     }
-    if (D_802004E0 >= 0x152 && D_802004E0 <= 0x1A4) {
-        if ((D_802004E0 & 1) == 0) {
-            m = func_801AA5BC(0x11);
+    if (gModeFrames >= 0x152 && gModeFrames <= 0x1A4) {
+        if ((gModeFrames & 1) == 0) {
+            m = bulletNew(0x11);
             m->act.unk34.x = -25.0f;
             m->act.unk34.y = -40.0f;
             m->act.unk34.z = 0.0f;
@@ -5293,41 +5293,41 @@ void func_80129AFC(void) {
             m->act.unk58.x = 0.0f;
             m->act.unk58.y = randInt(4) + 4;
             m->act.unk58.z = 0.0f;
-            func_801A96A8(m, 0, 0);
-            m->sub[0].anim.desc.unk08 = (D_802004E0 * 3 - 0x3DE + randInt(0x38)) / 2;
-            m->sub[0].anim.desc.unk0A = (D_802004E0 * 3 - 0x366 + randInt(0x38)) / 2;
+            bulletSetup(m, 0, 0);
+            m->sub[0].anim.desc.unk08 = (gModeFrames * 3 - 0x3DE + randInt(0x38)) / 2;
+            m->sub[0].anim.desc.unk0A = (gModeFrames * 3 - 0x366 + randInt(0x38)) / 2;
             m->sub[0].r = D_801E76A0[0] + randInt(0x28);
             m->sub[0].g = D_801E76A0[1];
             m->sub[0].b = D_801E76A0[2] + randInt(0x28);
-            func_801A8E54(m);
+            bulletLink(m);
         }
     }
-    if (D_802004E0 == 0x280) {
+    if (gModeFrames == 0x280) {
         func_801B7344(&D_801E76B0[1].unk00, 5, 1.0f);
     }
-    if (D_802004E0 == 0x284) {
+    if (gModeFrames == 0x284) {
         func_801B7344(&D_801E76B0[1].unk00, 3, 1.0f);
     }
-    if (D_802004E0 == 0x1BD) {
+    if (gModeFrames == 0x1BD) {
         screenFadeSet(0xFF, 0x80, 0, 0xC8, 0);
         for (i = 0; i < 12; i++) {
-            m = func_801AA5BC(4);
+            m = bulletNew(4);
             m->act.unk34.x = -25.0f;
             m->act.unk34.y = -40.0f;
             m->act.unk34.z = 0.0f;
             m->act.unk58.x = randInt(10) - 5;
             m->act.unk58.y = randInt(4) + 7;
             m->act.unk58.z = randInt(10) - 5;
-            func_801A96A8(m, 0, 0);
+            bulletSetup(m, 0, 0);
             m->sub[0].anim.desc.unk08 = (randInt(0x100) + 0xD4) / 3;
             m->sub[0].anim.desc.unk0A = (randInt(0x38) + 0x100) / 3;
             m->sub[1].anim.desc.unk08 = (randInt(0x100) + 0xD4) / 3;
             m->sub[1].anim.desc.unk0A = (randInt(0x38) + 0x100) / 3;
-            func_801A8E54(m);
+            bulletLink(m);
         }
     }
-    if (D_802004E0 > D_801E7690 && D_802004E0 <= D_801E7694) {
-        if (D_802004E0 == D_801E7694) {
+    if (gModeFrames > D_801E7690 && gModeFrames <= D_801E7694) {
+        if (gModeFrames == D_801E7694) {
             D_802991A0.a.l.col[0] = D_802991A0.a.l.colc[0] = D_802988B8 = 0x6E;
             D_802991A0.a.l.col[1] = D_802991A0.a.l.colc[1] = D_802988B9 = 0x6E;
             D_802991A0.a.l.col[2] = D_802991A0.a.l.colc[2] = D_802988BA = 0x96;
@@ -5349,23 +5349,23 @@ void func_80129AFC(void) {
             }
         }
     }
-    if (func_801A2944(831.0f, a) != 0 || func_801A2944(841.0f, a) != 0 || func_801A2944(851.0f, a) != 0) {
-        D_801F8480[D_801F848C] = func_801AA5BC(0);
-        D_801F8480[D_801F848C]->unk162 = -1;
+    if (nmeAnimPassed(831.0f, a) != 0 || nmeAnimPassed(841.0f, a) != 0 || nmeAnimPassed(851.0f, a) != 0) {
+        D_801F8480[D_801F848C] = bulletNew(0);
+        D_801F8480[D_801F848C]->effect = -1;
         D_801F8480[D_801F848C]->unk163 = -1;
         D_801F8480[D_801F848C]->act.unk34 = D_801E76B0[0].unk00;
         VSUB(&D_801F8480[D_801F848C]->act.unk58, &D_801E76B0[0].unk00, &D_801E76B0[1].unk00);
         VADD(&D_801F8480[D_801F848C]->act.unk34, &D_801F8480[D_801F848C]->act.unk34, &D_801F8480[D_801F848C]->act.unk58);
-        func_801AE348(&D_801F8480[D_801F848C]->act.unk34);
-        func_801A96A8(D_801F8480[D_801F848C], 0, 0);
+        bulletFlash(&D_801F8480[D_801F848C]->act.unk34);
+        bulletSetup(D_801F8480[D_801F848C], 0, 0);
         D_801F8480[D_801F848C]->sub[0].r = D_801F19C0[0].r;
         D_801F8480[D_801F848C]->sub[0].g = D_801F19C0[0].g;
         D_801F8480[D_801F848C]->sub[0].b = D_801F19C0[0].b;
-        func_801A8E54(D_801F8480[D_801F848C]);
+        bulletLink(D_801F8480[D_801F848C]);
         D_801F848C++;
     }
     for (i = 3; i < 10; i++) {
-        if (D_802004E0 & 1) {
+        if (gModeFrames & 1) {
             sp30.x = D_801E76B0[i].unk00.x + randInt(19) - 9.0f;
             sp30.y = D_801E76B0[i].unk00.y + randInt(19) - 9.0f;
             sp30.z = D_801E76B0[i].unk00.z + randInt(19) - 9.0f;
@@ -5481,19 +5481,19 @@ void func_8012A850(void) {
             RESCALE_SFX(plat->unk3C->sfx);
         }
     }
-    for (i = 0; i < D_801F0198; i++) {
+    for (i = 0; i < gNmeCount; i++) {
         for (j = 0; j < 2; j++) {
-            RESCALE_SFX(D_802996E8[i].unk2C8[j]);
+            RESCALE_SFX(gNmes[i].sfx[j]);
         }
     }
     for (n = D_802AAF60.sentinel.prev; n != &D_802AAF60.sentinel; n = n->prev) {
         RESCALE_SFX(n->sfx);
     }
-    for (m = D_8029F210.sentinel.prev; m != &D_8029F210.sentinel; m = m->prev) {
+    for (m = gBullets.sentinel.prev; m != &gBullets.sentinel; m = m->prev) {
         RESCALE_SFX(m->sfx);
     }
     for (i = 0; i < 2; i++) {
-        RESCALE_SFX(D_8028FBD8.unk574[i]);
+        RESCALE_SFX(gPlayer.sfx[i]);
         RESCALE_SFX(D_8029F468.unk124[i]);
     }
 }

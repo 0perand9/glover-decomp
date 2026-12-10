@@ -1,3 +1,9 @@
+/* The head of this object's .rodata run (run 21): the unreferenced
+ * "$Revision:" pair every source file in this ROM emits, as the two `#ident`
+ * lines it came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * everything in this file that emits rodata. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 #include "common.h"
 #include "structs.h"
 #include "functions.h"
@@ -32,9 +38,7 @@ extern FontInfo *gTextFont;
 extern Gfx *gDisplayListHead;
 
 extern Src *gFontHelpPic;
-extern s32 D_80106114;
-extern s32 D_80106124;
-extern s32 crcString(s32 *arg0);
+extern s32 crcString(char *arg0);
 
 
 
@@ -43,9 +47,6 @@ extern u8  D_80289458[];
 extern u32 D_8028DA38;
 extern void textLayout(Sprite *ctx, u8 *text, FontInfo *info, s32 a, s32 b);
 extern TextEntry *gTextLastEntry;
-extern s32 D_8010614C;
-extern f32 D_80106134;
-extern f32 D_80106138;
 void textEmit(Gfx **gfxp, u8 *text, FontInfo *info);
 
 /* Forward declarations for functions defined later in this file. Without these,
@@ -70,8 +71,6 @@ void textQueueRemove(TextEntry *node);
  * calls libc/string.c's out-of-line copy at 0x801D211C instead. A
  * prototype that conflicts with the builtin is what keeps the call. */
 extern s32 strlen(u8 *arg0);
-extern f64 D_8010613C;
-extern f64 D_80106144;
 extern void *gTextQueue;
 extern void *gTextQueueTail;
 extern s32 gTextQueueCount;
@@ -302,10 +301,10 @@ void textLoadFonts(void) {
     s32 i;
 
     D_80201004 = 0;
-    D_802004E0 = 0;
+    gModeFrames = 0;
     func_8014F510(10);
-    func_8014FCF8(&gFontBigPic, crcString(&D_80106114), 0);
-    func_8014FCF8(&gFontHelpPic, crcString(&D_80106124), 0);
+    func_8014FCF8(&gFontBigPic, crcString("bigfinal.bmp"), 0);
+    func_8014FCF8(&gFontHelpPic, crcString("helpfnt3.bmp"), 0);
     gFontBig.unkC = gFontBigPic;
     gFontHelp.unkC = gFontHelpPic;
 
@@ -404,8 +403,8 @@ void textQueueAdd(TextEntry *entry, s32 centered) {
     entry->font = (s32)gTextFont;
     if (centered != 0) {
         w = (f32)textWidth(entry->text, entry->scaleX, entry->scaleY);
-        entry->x = (s32)((f32)entry->x - w / D_80106134);
-        entry->y = (s32)((f32)entry->y - entry->scaleY * D_80106138);
+        entry->x = (s32)((f32)entry->x - w / 2.0f);
+        entry->y = (s32)((f32)entry->y - entry->scaleY * 12.0f);
     }
     gTextQueueBusy = 1;
     head = (TextEntry *)gTextQueue;
@@ -588,8 +587,8 @@ void textReset(Gfx **arg0) {
     gTextY = 0;
     gTextCols = 0x28;
     gTextRows = 1;
-    gTextScaleX = D_8010613C;
-    gTextScaleY = D_80106144;
+    gTextScaleX = 1.0;
+    gTextScaleY = 1.0;
 }
 
 /* Hand a copy of the pointer to the callee, then store it back one command
@@ -697,7 +696,7 @@ void textCopyUpper(u8 *dst, u8 *src) {
  */
 TextEntry *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy,
                      u8 state, u8 *text, u8 centered) {
-    gTextLastEntry = jalloc(100, 0, &D_8010614C);
+    gTextLastEntry = jalloc(100, 0, "Text");
     gTextLastEntry->x = x;
     gTextLastEntry->y = y;
     gTextLastEntry->r = r;

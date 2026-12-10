@@ -448,8 +448,8 @@ s32 recordsUpdate(MenuInput *arg0, State *arg1) {
     gFgObjs[1]->unkBC.y = gRecordsBoxScale * 3.5;
     gFgObjs[1]->unkBC.x = gRecordsBoxScale * 1.6;
     if (gMenuReady != 0 && gRecordsConfirmReset == 0) {
-        if (abs(D_801FAA90[D_80202218].stickX) > 20) {
-            if (D_801FAA90[D_80202218].stickX > 0) {
+        if (abs(gPads[D_80202218].stickX) > 20) {
+            if (gPads[D_80202218].stickX > 0) {
                 if (gRecordsPage < 5) {
                     D_801F9208.x = 210.0f;
                     D_801E6630 = 600.0f;

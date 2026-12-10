@@ -537,13 +537,13 @@ void hudDraw(void) {
 
     if (gGameState[0].mode == 4 && gGameState[0].level == 0x2C) {
         if (D_801ED62C != NULL) {
-            D_801ED62C->a = (sineWave(2.0f, D_802004E0 / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
+            D_801ED62C->a = (sineWave(2.0f, gModeFrames / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
         }
         if (D_801ED630 != NULL) {
-            D_801ED630->a = (sineWave(2.0f, (D_802004E0 + 5) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
+            D_801ED630->a = (sineWave(2.0f, (gModeFrames + 5) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
         }
         if (D_801ED634 != NULL) {
-            D_801ED634->a = (sineWave(2.0f, (D_802004E0 + 10) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
+            D_801ED634->a = (sineWave(2.0f, (gModeFrames + 10) / 3.0f, 0) + 1.0f) * 60.0f + 45.0f;
         }
     }
 }
@@ -1648,11 +1648,11 @@ s32 screenFadeIsIn(void) {
  * emits. This function's own bytes do not prove either width (an `sb` stores
  * the low half either way).
  *
- * arg0..arg2 are not u8, which is what they were declared until func_801ABD38
+ * arg0..arg2 are not u8, which is what they were declared until bulletBombUpdate
  * (code_801A8E30.c): the `andi 0xFF` on each here is the conversion to
  * func_8012A738's u8 parameters, and this function is 20/20 with u8, s16 or
  * s32.  Every other caller in matched code passes constants and is identical
- * under all three.  func_801ABD38 passes variables and the ROM sign-extends
+ * under all three.  bulletBombUpdate passes variables and the ROM sign-extends
  * them (sll/sra 16 at 0x801ABEC8..D4) where a u8 parameter is masked: with
  * u8 it is 365 words for 367.  CHOICE between s16 and s32, which give the
  * same bytes there too: s16, as the two parameters behind them. */
@@ -1749,7 +1749,7 @@ void hudDrawStatus(void) {
     u8 g;
     u8 b;
 
-    if (D_802004E0 <= 0) {
+    if (gModeFrames <= 0) {
         return;
     }
     textSetFont(0);
@@ -1759,21 +1759,21 @@ void hudDrawStatus(void) {
          * when it is within a pixel, then draw the eleven panels and grey out
          * the entries whose pickup has not been found yet. */
         screenSprDraw(&D_801F8BD0[0]);
-        if (D_801FAA90[D_80202218].stickX == 0 &&
+        if (gPads[D_80202218].stickX == 0 &&
             abs((s32)(D_801F8BD0[9].x - D_801F8BD0[0].x - (f32)D_801ED658)) < 2) {
             D_801F8BD0[9].x = D_801F8BD0[0].x + (f32)D_801ED658;
         } else {
             D_801F8BD0[9].x = D_801F8BD0[9].x +
                 (D_801F8BD0[0].x + (f32)D_801ED658 +
-                 (f32)D_801FAA90[D_80202218].stickX / D_801ED654 - D_801F8BD0[9].x) / 2.0;
+                 (f32)gPads[D_80202218].stickX / D_801ED654 - D_801F8BD0[9].x) / 2.0;
         }
-        if (D_801FAA90[D_80202218].stickY == 0 &&
+        if (gPads[D_80202218].stickY == 0 &&
             abs((s32)(D_801F8BD0[9].y - D_801F8BD0[0].y - (f32)D_801ED65A)) < 2) {
             D_801F8BD0[9].y = D_801F8BD0[0].y + (f32)D_801ED65A;
         } else {
             D_801F8BD0[9].y = D_801F8BD0[9].y +
                 (D_801F8BD0[0].y + (f32)D_801ED65A -
-                 (f32)D_801FAA90[D_80202218].stickY / D_801ED654 - D_801F8BD0[9].y) / 2.0;
+                 (f32)gPads[D_80202218].stickY / D_801ED654 - D_801F8BD0[9].y) / 2.0;
         }
         for (i = 0; i < 11; i++) {
             screenSprDraw(&D_801F8BD0[i]);
@@ -1782,42 +1782,42 @@ void hudDrawStatus(void) {
         /* Each tint is written out rather than shared through a helper: with a
          * single `u8 c` holding the result, jump.c collapses the inner test
          * into a branchless xori/negu/ori the ROM does not have. */
-        if (D_801FAA90[D_80202218].unk01A[0] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[0]) {
+        if (gPads[D_80202218].down[0] == 0 && D_801ED650 < gPads[D_80202218].sincePressed[0]) {
             D_801F8BD0[2].r = D_801F8BD0[2].g = D_801F8BD0[2].b = 0x64;
         } else {
             D_801F8BD0[2].r = D_801F8BD0[2].g = D_801F8BD0[2].b = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[1] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[1]) {
+        if (gPads[D_80202218].down[1] == 0 && D_801ED650 < gPads[D_80202218].sincePressed[1]) {
             D_801F8BD0[3].r = D_801F8BD0[3].g = D_801F8BD0[3].b = 0x64;
         } else {
             D_801F8BD0[3].r = D_801F8BD0[3].g = D_801F8BD0[3].b = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[2] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[2]) {
+        if (gPads[D_80202218].down[2] == 0 && D_801ED650 < gPads[D_80202218].sincePressed[2]) {
             D_801F8BD0[4].r = D_801F8BD0[4].g = D_801F8BD0[4].b = 0x64;
         } else {
             D_801F8BD0[4].r = D_801F8BD0[4].g = D_801F8BD0[4].b = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[12] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[12]) {
+        if (gPads[D_80202218].down[12] == 0 && D_801ED650 < gPads[D_80202218].sincePressed[12]) {
             D_801F8BD0[5].r = D_801F8BD0[5].g = D_801F8BD0[5].b = 0x64;
         } else {
             D_801F8BD0[5].r = D_801F8BD0[5].g = D_801F8BD0[5].b = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[13] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[13]) {
+        if (gPads[D_80202218].down[13] == 0 && D_801ED650 < gPads[D_80202218].sincePressed[13]) {
             D_801F8BD0[6].r = D_801F8BD0[6].g = D_801F8BD0[6].b = 0x64;
         } else {
             D_801F8BD0[6].r = D_801F8BD0[6].g = D_801F8BD0[6].b = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[10] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[10]) {
+        if (gPads[D_80202218].down[10] == 0 && D_801ED650 < gPads[D_80202218].sincePressed[10]) {
             D_801F8BD0[7].r = D_801F8BD0[7].g = D_801F8BD0[7].b = 0x64;
         } else {
             D_801F8BD0[7].r = D_801F8BD0[7].g = D_801F8BD0[7].b = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[11] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[11]) {
+        if (gPads[D_80202218].down[11] == 0 && D_801ED650 < gPads[D_80202218].sincePressed[11]) {
             D_801F8BD0[8].r = D_801F8BD0[8].g = D_801F8BD0[8].b = 0x64;
         } else {
             D_801F8BD0[8].r = D_801F8BD0[8].g = D_801F8BD0[8].b = 0xFF;
         }
-        if (D_801FAA90[D_80202218].unk01A[5] == 0 && D_801ED650 < D_801FAA90[D_80202218].unk0E0[5]) {
+        if (gPads[D_80202218].down[5] == 0 && D_801ED650 < gPads[D_80202218].sincePressed[5]) {
             D_801F8BD0[10].r = D_801F8BD0[10].g = D_801F8BD0[10].b = 0x64;
         } else {
             D_801F8BD0[10].r = D_801F8BD0[10].g = D_801F8BD0[10].b = 0xFF;
@@ -1840,11 +1840,11 @@ void hudDrawStatus(void) {
         }
     }
 
-    sprintf(D_80284DC0[1].text->text, "%8d", D_80290188[0]);
+    sprintf(D_80284DC0[1].text->text, "%8d", gPlayerStats[0]);
 
     /* Three lives pips, filled or empty, drawn from the same two templates. */
     for (i = 0; i < 3; i++) {
-        o = (i < D_80290188[3]) ? &D_8028F5A0 : &D_8028F618;
+        o = (i < gPlayerStats[3]) ? &D_8028F5A0 : &D_8028F618;
         o->scaleX = o->scaleY = D_80284DC0[2].value;
         o->a = D_80284DC0[2].alpha;
         o->x = (f32)(i * 0x10 + 0x20);
@@ -1884,7 +1884,7 @@ void hudDrawStatus(void) {
      * code_80145680.c's builtin-conflicting `s32 strlen(u8 *)`, or with a
      * plain func_801D20F8 extern, the base is fetched after the jal into $v1
      * and the function drops to 1072/1068. */
-    sprintf(D_80284DC0[3].text->text, "%2d", D_80290188[2] < 0 ? 0 : D_80290188[2]);
+    sprintf(D_80284DC0[3].text->text, "%2d", gPlayerStats[2] < 0 ? 0 : gPlayerStats[2]);
     D_80284DC0[3].text->text[strlen(D_80284DC0[3].text->text)] = '*';
     D_80284DC0[3].text->text[strlen(D_80284DC0[3].text->text) + 1] = 0;
 
@@ -1930,7 +1930,7 @@ void hudDrawStatus(void) {
         D_80289320.a = D_80284DC0[0].alpha;
         D_80289320.scaleX = D_80289320.scaleY = D_80284DC0[0].value;
         screenSprDraw(&D_80289320);
-        if (D_80290188[1] >= D_80299398 && D_80299398 > 0) {
+        if (gPlayerStats[1] >= D_80299398 && D_80299398 > 0) {
             /* All collected: pulse the label. The 2147483648.0f in the pool is
              * gcc's float-to-unsigned bias for the u8 store, not a constant the
              * author wrote. */
@@ -1939,12 +1939,12 @@ void hudDrawStatus(void) {
              * first, then r. The reversed chain costs a row at each of the
              * two sites (1083 / 1084). */
             D_80284DC0[0].text->r = D_80284DC0[0].text->g =
-                sineWave(3.0f, (f32)D_802004E0, 0) * 64.0f + 127.0f + 64.0f;
+                sineWave(3.0f, (f32)gModeFrames, 0) * 64.0f + 127.0f + 64.0f;
         } else {
             D_80284DC0[0].text->b = 0;
             D_80284DC0[0].text->r = D_80284DC0[0].text->g = 0xFF;
         }
-        sprintf(D_80284DC0[0].text->text, "%d/%d", D_80290188[1], D_80299398);
+        sprintf(D_80284DC0[0].text->text, "%d/%d", gPlayerStats[1], D_80299398);
     }
 
     gDPPipeSync(gDisplayListHead++);
@@ -1957,7 +1957,7 @@ void hudDrawStatus(void) {
      * around the body rather than a negated `continue` guard -- because fold
      * merges the first two terms into the ROM's single bitwise test. */
     for (i = 0, j = 0; i < 15; i++) {
-        if (D_80290188[i + 5] < 3) {
+        if (gPlayerStats[i + 5] < 3) {
             continue;
         }
         if (D_8029F468.unk160 == 0 || i < 7 || i >= 13) {
@@ -1966,8 +1966,8 @@ void hudDrawStatus(void) {
                                             D_801F19C0[i + 1].b, 1) << 16) |
                             GPACK_RGBA5551(D_801F19C0[i + 1].r, D_801F19C0[i + 1].g,
                                            D_801F19C0[i + 1].b, 1));
-            if (D_80290188[i + 5] < 10) {
-                t = (D_80290188[i + 5] - 10) * 3;
+            if (gPlayerStats[i + 5] < 10) {
+                t = (gPlayerStats[i + 5] - 10) * 3;
                 sp10[j] = ((j & 1) != 0) ? -t : t;
             } else {
                 sp10[j] = 0;
@@ -1981,17 +1981,17 @@ void hudDrawStatus(void) {
              * clamp -- folding it into the w1 expression gives 1074. */
             gfx = gDisplayListHead++;
             gfx->w0 = 0xF6000000 | (((x + 8) & 0x3FF) << 14) | ((y & 0x3FF) << 2);
-            h = D_80290188[i + 5] / 18;
+            h = gPlayerStats[i + 5] / 18;
             xs = (x & 0x3FF) << 14;
             if (h > 0x38) {
                 h = 0x38;
             }
             gfx->w1 = xs | (((y - h) & 0x3FF) << 2);
-            if (D_80290188[i + 5] >= 10) {
+            if (gPlayerStats[i + 5] >= 10) {
                 for (k = 0; k < D_801ED64C; k++) {
                     if (k < D_801ED64C / 2) {
                         xx = x + randInt(8) + sp10[j];
-                        h = D_80290188[i + 5] / 18;
+                        h = gPlayerStats[i + 5] / 18;
                         if (h > 0x38) {
                             h = 0x38;
                         }
@@ -2004,7 +2004,7 @@ void hudDrawStatus(void) {
                     } else {
                         xx = x + randInt(8) + sp10[j];
                         if (randInt(2) == 1) {
-                            h = D_80290188[i + 5] / 18;
+                            h = gPlayerStats[i + 5] / 18;
                             if (h > 0x38) {
                                 h = 0x38;
                             }
@@ -2012,7 +2012,7 @@ void hudDrawStatus(void) {
                             yy = y - d;
                             gDPFillRectangle(gDisplayListHead++, xx, yy, xx, yy);
                         } else {
-                            h = D_80290188[i + 5] / 18;
+                            h = gPlayerStats[i + 5] / 18;
                             if (h > 0x38) {
                                 h = 0x38;
                             }
@@ -2037,7 +2037,7 @@ void hudDrawStatus(void) {
 
     /* Second pass over the same bars, placing the sprite that caps each one. */
     for (i = 0, j = 0; i < 15; i++) {
-        if (D_80290188[i + 5] < 3) {
+        if (gPlayerStats[i + 5] < 3) {
             continue;
         }
         if (D_8029F468.unk160 == 0 || i < 7 || i >= 13) {

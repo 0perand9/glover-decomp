@@ -196,7 +196,7 @@ void func_8018AE5C(void) {
         if (n->unk24 != 1) {
             continue;
         }
-        if (D_802004E0 & 1) {
+        if (gModeFrames & 1) {
             for (i = 0; i < n->unk28; i++) {
                 f = n->unk28 * (randInt(10) / 4.0f + 12.0f);
                 life = 0;

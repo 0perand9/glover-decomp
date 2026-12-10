@@ -836,15 +836,15 @@ jallocCheck = 0x801420E0; // type:func size:0x4E8
 // starts below, and none inside any fragment. Zero of them anywhere in
 // [0x80133900, 0x80133E60) below, which is what makes the seam a proof rather
 // than the FLUSH bet MAIN_CARVE had to leave it as.
-func_80133E60 = 0x80133E60; // type:func size:0x21C
-func_8013407C = 0x8013407C; // type:func size:0x14EC
-func_80135568 = 0x80135568; // type:func size:0xEA4
-func_8013640C = 0x8013640C; // type:func size:0xC4
-func_801364D0 = 0x801364D0; // type:func size:0x218
-func_801366E8 = 0x801366E8; // type:func size:0x3224
-func_8013990C = 0x8013990C; // type:func size:0xE0
-func_801399EC = 0x801399EC; // type:func size:0xE0
-func_80139ACC = 0x80139ACC; // type:func size:0x168
+padInit = 0x80133E60; // type:func size:0x21C
+padRead = 0x8013407C; // type:func size:0x14EC
+padReadDemo = 0x80135568; // type:func size:0xEA4
+lookViewEnter = 0x8013640C; // type:func size:0xC4
+lookViewExit = 0x801364D0; // type:func size:0x218
+playerControls = 0x801366E8; // type:func size:0x3224
+padABStartHeld = 0x8013990C; // type:func size:0xE0
+padABStartPressed = 0x801399EC; // type:func size:0xE0
+actorCapSpeedXZ = 0x80139ACC; // type:func size:0x168
 
 // main1f rodata runs 45 and 46 (ROM 0xC200..0xCAC0), now owned by
 // src/code_801A8E30.c and src/code_801AE510.c as ".rodata" subsegments.
@@ -860,7 +860,7 @@ func_80139ACC = 0x80139ACC; // type:func size:0x168
 D_8010B38C = 0x8010B38C; // type:f32 size:0x4 force_not_migration:True
 D_8010B3A8 = 0x8010B3A8; // type:f32 size:0x4 force_not_migration:True
 D_8010B544 = 0x8010B544; // type:f32 size:0x4 force_not_migration:True
-// The run's last eight bytes, after func_801AE348's pool; nothing in .text
+// The run's last eight bytes, after bulletFlash's pool; nothing in .text
 // names them. Split off the 2^31 double they were read into so that the
 // function can be C and they keep their own .s.
 D_8010B568 = 0x8010B568; // type:u32 size:0x8
@@ -955,10 +955,6 @@ D_80297918 = 0x80297918;
 // func_8011BDE0's own chunk, where the ROM has them, instead of after it.
 D_80100D40 = 0x80100D40; // function_owner:func_8011BDE0
 D_80100D54 = 0x80100D54; // function_owner:func_8011BDE0
-// The "$Revision:" pair at the head of run 8. Nothing references it, so
-// migration cannot place it; it has to be a standalone unit leading
-// src/code_8011AB30.c or every literal in the run lands 0x24 bytes early.
-D_80100C30 = 0x80100C30; // force_not_migration:True
 // The pooled double at 0x80100D5C -- func_8011BDE0's 0.6, which sits 4 mod 8.
 // spimdisasm types the 8-aligned word at 0x80100D58 as an f64 and swallows the
 // real double's high word, so neither word gets emitted and the link fails on
@@ -970,15 +966,15 @@ D_80100D58 = 0x80100D58; // type:u32 size:0x8 function_owner:func_8011BDE0
 // jump tables and constants, so the run needs no entry here: the nineteen it
 // had (function_owner for each string, and an f32 cut wherever a pooled
 // double at 4 mod 8 straddled two functions' pools) named owners that were
-// assembly and are gone with the last of them, func_80167604. A function of
+// assembly and are gone with the last of them, playerSetState. A function of
 // this object turned back into a pragma needs its literals' owners named
 // again; the list is in the history of this file (commit that removed it) and
-// the reasons are in notes/func_8016A058/LINKING.md.
+// the reasons are in notes/playerStateUpdate/LINKING.md.
 // The run's last eight bytes (0x80108568, zero) are not a literal: they come
 // from the object's trailing .align (--pad-rodata16 in the Makefile).
 
-// code_8013FBC0 owns rcsid run 19, ROM 0x6D84..0x6F44 (vram 0x80105D84..
-// 0x80105F44): eighteen strings. With `compiler: IDO` a string is never
+// code_8013FBC0 owns rcsid run 19, ROM 0x6D60..0x6F44 (vram 0x80105D60..
+// 0x80105F44): its "$Revision:" pair (#ident) and eighteen strings. With `compiler: IDO` a string is never
 // migrated on a reference alone, so each needs its owner named. Where two
 // functions share a string the owner is the lower one -- cc1 emits a literal
 // once, at its first use.
@@ -1247,9 +1243,9 @@ jtbl_8010C018 = 0x8010C018; // size:0x4C
 // 0x8010A830). Its pool was built by the period assembler with no alignment,
 // so three function-to-function boundaries fall at 4 mod 8, inside what
 // spimdisasm cuts as one 8-aligned "double":
-//   0x8010A6F0  func_80198F60's 88.0f | func_80199008's 2.5 (high word)
-//   0x8010A6F8  func_80199008's 2.5 (low word) | func_801990D4's 0.5
-//   0x8010A7B0  func_8019A018's 5.0f | func_8019A2C8's 0.3 (high word)
+//   0x8010A6F0  nmeUpdateMallet's 88.0f | nmeUpdateYoofow's 2.5 (high word)
+//   0x8010A6F8  nmeUpdateYoofow's 2.5 (low word) | nmeUpdateMike's 0.5
+//   0x8010A7B0  nmeUpdateGeneralw's 5.0f | nmeUpdateLionfish's 0.3 (high word)
 // Declaring the upper word as its own f32, owned by the function it belongs
 // to, puts each cut on the function boundary, so that any one of the five can
 // come out of assembly without its neighbour.
@@ -1257,12 +1253,12 @@ jtbl_8010C018 = 0x8010C018; // size:0x4C
 // Three words in the run are not literals at all, and each used to ride on the
 // symbol in front of it (a migrated string, a float), which leaves with that
 // function's pragma:
-//   0x8010A53C  zero. The pad the `.align 3` ahead of func_8019787C's jump
-//               table (0x8010A540) produces; behind func_801976F0's string.
-//   0x8010A62C  zero. The same for func_80198C20's table (0x8010A630); behind
-//               func_80198310's 0.01.
+//   0x8010A53C  zero. The pad the `.align 3` ahead of nmeExecInstruction's jump
+//               table (0x8010A540) produces; behind nmeAddAttack's string.
+//   0x8010A62C  zero. The same for nmeRunAi's table (0x8010A630); behind
+//               nmeConditionsMet's 0.01.
 //   0x8010A82C  00083C44. Linker debris between the end of this object's pool
-//               (func_8019A668's 90.0f at 0x8010A828) and the next object's
+//               (nmeUpdateWilly's 90.0f at 0x8010A828) and the next object's
 //               "$Revision:" pair at 0x8010A830.
 // Each was a standalone pragma in the .c while the function that emits it was
 // still assembly. All 22 functions are C now: the two pads come from cc1's
@@ -1271,9 +1267,9 @@ jtbl_8010C018 = 0x8010C018; // size:0x4C
 // again if one of the functions ever goes back to a GLOBAL_ASM pragma.
 D_8010A53C = 0x8010A53C; // type:u32 size:0x4 force_not_migration:True
 D_8010A62C = 0x8010A62C; // type:u32 size:0x4 force_not_migration:True
-D_8010A6F4 = 0x8010A6F4; // type:f32 size:0x4 function_owner:func_80199008
-D_8010A6FC = 0x8010A6FC; // type:f32 size:0x4 function_owner:func_801990D4
-D_8010A7B4 = 0x8010A7B4; // type:f32 size:0x4 function_owner:func_8019A2C8
+D_8010A6F4 = 0x8010A6F4; // type:f32 size:0x4 function_owner:nmeUpdateYoofow
+D_8010A6FC = 0x8010A6FC; // type:f32 size:0x4 function_owner:nmeUpdateMike
+D_8010A7B4 = 0x8010A7B4; // type:f32 size:0x4 function_owner:nmeUpdateLionfish
 D_8010A82C = 0x8010A82C; // type:u32 size:0x4 force_not_migration:True
 
 // code_80191120 owns rcsid run 41, ROM 0xAA50..0xB480 (vram 0x80109A50..
@@ -1285,84 +1281,84 @@ D_8010A82C = 0x8010A82C; // type:u32 size:0x4 force_not_migration:True
 // Strings: with `compiler: IDO` a string is not migrated on a reference
 // alone, so each one's owner is named. Every string below has exactly one
 // referencing function while that function is assembly. "UniqAct" and
-// "UniqSpr" (0x80109D04, 0x80109D0C) are func_80191120's by first use;
-// func_80191284 inlines that function and names them too.
-D_80109D04 = 0x80109D04; // type:asciz size:0x8 function_owner:func_80191120
-D_80109D0C = 0x80109D0C; // type:asciz size:0x8 function_owner:func_80191120
-D_80109D14 = 0x80109D14; // function_owner:func_80191284
-D_80109D20 = 0x80109D20; // function_owner:func_80191284
-D_80109D40 = 0x80109D40; // function_owner:func_801919F4
-D_80109D4C = 0x80109D4C; // function_owner:func_801919F4
-D_80109D54 = 0x80109D54; // function_owner:func_801919F4
-D_80109D5C = 0x80109D5C; // function_owner:func_801919F4
-D_80109D64 = 0x80109D64; // function_owner:func_801919F4
-D_80109D6C = 0x80109D6C; // function_owner:func_801919F4
-D_80109D78 = 0x80109D78; // function_owner:func_801919F4
-D_80109D84 = 0x80109D84; // function_owner:func_801919F4
-D_80109D8C = 0x80109D8C; // function_owner:func_801919F4
-D_80109D98 = 0x80109D98; // function_owner:func_801919F4
-D_80109DA0 = 0x80109DA0; // function_owner:func_801919F4
-D_80109DA8 = 0x80109DA8; // function_owner:func_801919F4
-D_80109DB4 = 0x80109DB4; // function_owner:func_801919F4
-D_80109DC0 = 0x80109DC0; // function_owner:func_801919F4
-D_80109DCC = 0x80109DCC; // function_owner:func_801919F4
-D_80109DD4 = 0x80109DD4; // function_owner:func_801919F4
-D_80109DE0 = 0x80109DE0; // function_owner:func_801919F4
-D_80109DEC = 0x80109DEC; // function_owner:func_801919F4
-D_80109DF8 = 0x80109DF8; // function_owner:func_801919F4
-D_80109E04 = 0x80109E04; // function_owner:func_801919F4
-D_80109E0C = 0x80109E0C; // function_owner:func_801919F4
-D_80109E14 = 0x80109E14; // function_owner:func_801919F4
-D_80109E20 = 0x80109E20; // function_owner:func_801919F4
-D_80109E2C = 0x80109E2C; // function_owner:func_801919F4
-D_80109E38 = 0x80109E38; // function_owner:func_801919F4
-D_80109E48 = 0x80109E48; // function_owner:func_801919F4
-D_80109E58 = 0x80109E58; // function_owner:func_801919F4
-D_80109E64 = 0x80109E64; // function_owner:func_801919F4
-D_80109E6C = 0x80109E6C; // function_owner:func_801919F4
-D_80109E78 = 0x80109E78; // function_owner:func_801919F4
-D_80109E84 = 0x80109E84; // function_owner:func_801919F4
-D_80109E8C = 0x80109E8C; // function_owner:func_801919F4
-D_80109E94 = 0x80109E94; // function_owner:func_801919F4
-D_80109E9C = 0x80109E9C; // function_owner:func_801919F4
-D_80109EA4 = 0x80109EA4; // function_owner:func_801919F4
-D_80109EAC = 0x80109EAC; // function_owner:func_801919F4
-D_80109EB4 = 0x80109EB4; // function_owner:func_801919F4
-D_80109EC0 = 0x80109EC0; // function_owner:func_801919F4
-D_80109ECC = 0x80109ECC; // function_owner:func_801919F4
-D_80109ED8 = 0x80109ED8; // function_owner:func_801919F4
-D_80109EE4 = 0x80109EE4; // function_owner:func_801919F4
-D_80109EF0 = 0x80109EF0; // function_owner:func_801919F4
-D_80109F00 = 0x80109F00; // function_owner:func_801919F4
-D_8010A1A8 = 0x8010A1A8; // function_owner:func_80193FC8
-D_8010A1E0 = 0x8010A1E0; // function_owner:func_8019418C
-D_8010A20C = 0x8010A20C; // function_owner:func_80194354
-D_8010A23C = 0x8010A23C; // function_owner:func_80194548
-D_8010A314 = 0x8010A314; // function_owner:func_80195D50
-D_8010A320 = 0x8010A320; // function_owner:func_80195D50
+// "UniqSpr" (0x80109D04, 0x80109D0C) are nmeCopyMdlNode's by first use;
+// nmeUniqueModel inlines that function and names them too.
+D_80109D04 = 0x80109D04; // type:asciz size:0x8 function_owner:nmeCopyMdlNode
+D_80109D0C = 0x80109D0C; // type:asciz size:0x8 function_owner:nmeCopyMdlNode
+D_80109D14 = 0x80109D14; // function_owner:nmeUniqueModel
+D_80109D20 = 0x80109D20; // function_owner:nmeUniqueModel
+D_80109D40 = 0x80109D40; // function_owner:nmeLoadType
+D_80109D4C = 0x80109D4C; // function_owner:nmeLoadType
+D_80109D54 = 0x80109D54; // function_owner:nmeLoadType
+D_80109D5C = 0x80109D5C; // function_owner:nmeLoadType
+D_80109D64 = 0x80109D64; // function_owner:nmeLoadType
+D_80109D6C = 0x80109D6C; // function_owner:nmeLoadType
+D_80109D78 = 0x80109D78; // function_owner:nmeLoadType
+D_80109D84 = 0x80109D84; // function_owner:nmeLoadType
+D_80109D8C = 0x80109D8C; // function_owner:nmeLoadType
+D_80109D98 = 0x80109D98; // function_owner:nmeLoadType
+D_80109DA0 = 0x80109DA0; // function_owner:nmeLoadType
+D_80109DA8 = 0x80109DA8; // function_owner:nmeLoadType
+D_80109DB4 = 0x80109DB4; // function_owner:nmeLoadType
+D_80109DC0 = 0x80109DC0; // function_owner:nmeLoadType
+D_80109DCC = 0x80109DCC; // function_owner:nmeLoadType
+D_80109DD4 = 0x80109DD4; // function_owner:nmeLoadType
+D_80109DE0 = 0x80109DE0; // function_owner:nmeLoadType
+D_80109DEC = 0x80109DEC; // function_owner:nmeLoadType
+D_80109DF8 = 0x80109DF8; // function_owner:nmeLoadType
+D_80109E04 = 0x80109E04; // function_owner:nmeLoadType
+D_80109E0C = 0x80109E0C; // function_owner:nmeLoadType
+D_80109E14 = 0x80109E14; // function_owner:nmeLoadType
+D_80109E20 = 0x80109E20; // function_owner:nmeLoadType
+D_80109E2C = 0x80109E2C; // function_owner:nmeLoadType
+D_80109E38 = 0x80109E38; // function_owner:nmeLoadType
+D_80109E48 = 0x80109E48; // function_owner:nmeLoadType
+D_80109E58 = 0x80109E58; // function_owner:nmeLoadType
+D_80109E64 = 0x80109E64; // function_owner:nmeLoadType
+D_80109E6C = 0x80109E6C; // function_owner:nmeLoadType
+D_80109E78 = 0x80109E78; // function_owner:nmeLoadType
+D_80109E84 = 0x80109E84; // function_owner:nmeLoadType
+D_80109E8C = 0x80109E8C; // function_owner:nmeLoadType
+D_80109E94 = 0x80109E94; // function_owner:nmeLoadType
+D_80109E9C = 0x80109E9C; // function_owner:nmeLoadType
+D_80109EA4 = 0x80109EA4; // function_owner:nmeLoadType
+D_80109EAC = 0x80109EAC; // function_owner:nmeLoadType
+D_80109EB4 = 0x80109EB4; // function_owner:nmeLoadType
+D_80109EC0 = 0x80109EC0; // function_owner:nmeLoadType
+D_80109ECC = 0x80109ECC; // function_owner:nmeLoadType
+D_80109ED8 = 0x80109ED8; // function_owner:nmeLoadType
+D_80109EE4 = 0x80109EE4; // function_owner:nmeLoadType
+D_80109EF0 = 0x80109EF0; // function_owner:nmeLoadType
+D_80109F00 = 0x80109F00; // function_owner:nmeLoadType
+D_8010A1A8 = 0x8010A1A8; // function_owner:nmeFacePlayer
+D_8010A1E0 = 0x8010A1E0; // function_owner:nmeFollowPlayer
+D_8010A20C = 0x8010A20C; // function_owner:nmeFleePlayer
+D_8010A23C = 0x8010A23C; // function_owner:nmeCharge
+D_8010A314 = 0x8010A314; // function_owner:nmeKill
+D_8010A320 = 0x8010A320; // function_owner:nmeKill
 // Assembler-pooled doubles at 4 mod 8: spimdisasm cuts its symbols at
 // 8-aligned addresses, which leaves the last word of one function's pool and
 // the first word of the next function's inside one 8-byte "double". Typing
 // the words as f32 puts each cut on the function boundary:
-//   0x8010A2B8  func_801948C8's 1.0f        | func_80194D30's 0.1
-//   0x8010A2C0  func_80194D30's 0.1 (low)   | func_80195224's 0.05
-//   0x8010A2D8  func_80195224's 20.0f       | func_80195794's 0.5
+//   0x8010A2B8  nmeOrbit's 1.0f        | nmeGrab's 0.1
+//   0x8010A2C0  nmeGrab's 0.1 (low)   | nmeUpdate's 0.05
+//   0x8010A2D8  nmeUpdate's 20.0f       | nmeUpdateFrogged's 0.5
 // and the same thing behind the two jump tables, whose last entry spimdisasm
 // reads as the high half of a double:
-//   0x8010A3C0  func_80195D50's table, entry 35 | its own 1.6
-//   0x8010A430  func_80196610's table, entry 25 | func_801966D8's 0.94
-D_8010A2B8 = 0x8010A2B8; // type:f32 size:0x4 function_owner:func_801948C8
-D_8010A2BC = 0x8010A2BC; // type:f32 size:0x4 function_owner:func_80194D30
-D_8010A2C0 = 0x8010A2C0; // type:f32 size:0x4 function_owner:func_80194D30
-D_8010A2C4 = 0x8010A2C4; // type:f32 size:0x4 function_owner:func_80195224
-D_8010A2D8 = 0x8010A2D8; // type:f32 size:0x4 function_owner:func_80195224
-D_8010A2DC = 0x8010A2DC; // type:f32 size:0x4 function_owner:func_80195794
-D_8010A3C4 = 0x8010A3C4; // type:f32 size:0x4 function_owner:func_80195D50
-D_8010A434 = 0x8010A434; // type:f32 size:0x4 function_owner:func_801966D8
+//   0x8010A3C0  nmeKill's table, entry 35 | its own 1.6
+//   0x8010A430  nmeHit's table, entry 25 | nmeShrinkRibbons's 0.94
+D_8010A2B8 = 0x8010A2B8; // type:f32 size:0x4 function_owner:nmeOrbit
+D_8010A2BC = 0x8010A2BC; // type:f32 size:0x4 function_owner:nmeGrab
+D_8010A2C0 = 0x8010A2C0; // type:f32 size:0x4 function_owner:nmeGrab
+D_8010A2C4 = 0x8010A2C4; // type:f32 size:0x4 function_owner:nmeUpdate
+D_8010A2D8 = 0x8010A2D8; // type:f32 size:0x4 function_owner:nmeUpdate
+D_8010A2DC = 0x8010A2DC; // type:f32 size:0x4 function_owner:nmeUpdateFrogged
+D_8010A3C4 = 0x8010A3C4; // type:f32 size:0x4 function_owner:nmeKill
+D_8010A434 = 0x8010A434; // type:f32 size:0x4 function_owner:nmeShrinkRibbons
 // The run's last word, 0x00078404, is not a literal: it sits between
-// func_801971A8's -15.0f and the next object's pair and nothing reads it. It
+// nmeSpinParticles's -15.0f and the next object's pair and nothing reads it. It
 // has a symbol of its own so that it does not ride on D_8010A478 and vanish
-// when func_801971A8 becomes C; the .c places it with a pragma at its end.
+// when nmeSpinParticles becomes C; the .c places it with a pragma at its end.
 D_8010A47C = 0x8010A47C; // type:u32 size:0x4 force_not_migration:True
 
 // code_80162BE0 owns rcsid run 28, ROM 0x84A0..0x870C (vram 0x801074A0..
@@ -1468,8 +1464,8 @@ func_801B48D4 = 0x801B48D4; // type:func size:0x8
 // The period assembler pooled this object's li.d constants with no alignment,
 // and two function-to-function boundaries fall at 4 mod 8, in the middle of
 // what spimdisasm cuts as one 8-aligned "double":
-//   0x80105968  func_8013640C's 5.0f            | func_801364D0's 0.5
-//   0x80105B88  func_801366E8's last 0.32 (low) | func_80139ACC's 0.9
+//   0x80105968  lookViewEnter's 5.0f            | lookViewExit's 0.5
+//   0x80105B88  playerControls's last 0.32 (low) | actorCapSpeedXZ's 0.9
 // While those four functions were assembly each word was declared as its own
 // f32 with a function_owner, which put the cut on the function boundary (the
 // carve, 9727f65). All four are C now and write their constants as literals,
@@ -1486,14 +1482,14 @@ func_801B48D4 = 0x801B48D4; // type:func size:0x8
 // The period assembler pooled this object's li.d constants with no alignment.
 // While their functions were assembly four words needed entries of their own
 // so that splat cut on the function boundary or migrated a string:
-// 0x8010A8A4 (func_8019B078's 3.141592654, high word, behind func_8019B02C's
-// 1.0f), 0x8010A9EC (func_8019D58C's 0.8 behind func_8019D294's 90.0f), and
-// 0x8010AC20 / 0x8010AC2C (func_801A02A0's "Footprnt" and the 0.5 behind
+// 0x8010A8A4 (nmeUpdateCrumpet's 3.141592654, high word, behind nmeSetSpinY's
+// 1.0f), 0x8010A9EC (nmeUpdateChuck's 0.8 behind nmeUpdateRaptor's 90.0f), and
+// 0x8010AC20 / 0x8010AC2C (nmeSpawnRing's "Footprnt" and the 0.5 behind
 // it). All three functions are C now and write their literals; an entry has
 // to come back if its function is ever returned to a pragma.
 //
 // The run's last word, 0x0002178A at 0x8010B0DC, is not a literal: it sits
-// between func_801A6170's last 20.0f and the next object's pair and nothing
+// between nmeUpdateHubChicken's last 20.0f and the next object's pair and nothing
 // reads it. It has a symbol of its own so that it does not ride on
 // D_8010B0D8; the .c places it with a pragma at its end.
 D_8010B0DC = 0x8010B0DC; // type:u32 size:0x4 force_not_migration:True
@@ -1540,17 +1536,17 @@ D_801018D8 = 0x801018D8; // type:f32 size:4
 // link. They are here to shape what splat's DISASSEMBLY writes, and the shift
 // test in that note is what shows none of these names is tied to a number.
 //
-// D_801FAA90's size makes a function still in assembly refer to a member of
-// the pad array as `D_801FAA90 + 0x36` and not as a symbol of its own
+// gPads's size makes a function still in assembly refer to a member of
+// the pad array as `gPads + 0x36` and not as a symbol of its own
 // (D_801FAAC6), which nothing would define now that the array is one C
 // object: 122 references from functions in twelve objects, 21 names. Without
 // it the link stops on those names. It can go when those functions are C.
-D_801FAA90 = 0x801FAA90; // size:0x7D0
+gPads = 0x801FAA90; // size:0x7D0
 // The other three keep four PINS out of undefined_syms_auto.txt. splat
 // disassembles every function from the ROM whether or not it is C, and a
 // reference to an address inside .data that is not a multiple of four is to
 // it a symbol nobody defines (its scan of a `.data` range only makes symbols
-// on word boundaries), so it writes `D_801EC749 = 0x801EC749;` into the file
+// on word boundaries), so it writes `gPad0Present = 0x801EC749;` into the file
 // the link reads -- which silently overrides the C definition with the
 // number. That is how two of this object's variables stayed pinned after
 // they were defined (twelve references that did not move in the shift test).
@@ -1559,9 +1555,9 @@ D_801FAA90 = 0x801FAA90; // size:0x7D0
 // object names them) into offsets. These do NOT go away when other files
 // become C: they are needed for as long as undefined_syms_auto.txt is
 // generated and linked.
-D_801EC749 = 0x801EC749; // defined:True
-D_801EC74C = 0x801EC74C; // size:0x1C
-D_801EC772 = 0x801EC772; // defined:True
+gPad0Present = 0x801EC749; // defined:True
+gPadButtonMasks = 0x801EC74C; // size:0x1C
+gDemoNextFrame = 0x801EC772; // defined:True
 
 // src/code_80132940.c's .data (notes/code_80132940_DATA.md), for the same
 // reason as the three above: without these, undefined_syms_auto.txt pins
@@ -1665,7 +1661,7 @@ D_802A2000 = 0x802A2000; // size:0x8700
 // src/code_801A8E30.c DEFINES its .data. The sizes make the names inside its
 // three tables offsets.
 D_801F0280 = 0x801F0280; // size:0xB0
-D_801F0330 = 0x801F0330; // size:0x1680
+gBulletKinds = 0x801F0330; // size:0x1680
 D_801F19C0 = 0x801F19C0; // size:0x88
 // An s16 at 2 mod 4 that src/code_80165340.c names: without this splat pins
 // it in undefined_syms_auto.txt over the definition.
@@ -1693,11 +1689,11 @@ D_801F0232 = 0x801F0232; // defined:True
 // src/code_80191120.c DEFINES its .data [0x801EFDD0, 0x801F01A4): the byte
 // colour at 0x801EFDD4..9 (two names at odd addresses) and the size of the
 // enemy-type records, which makes the names inside them offsets.
-D_801EFDD5 = 0x801EFDD5; // defined:True
-D_801EFDD6 = 0x801EFDD6; // defined:True
+gNmeRibbonG = 0x801EFDD5; // defined:True
+gNmeRibbonB = 0x801EFDD6; // defined:True
 D_801EFDD7 = 0x801EFDD7; // defined:True
-D_801EFDD9 = 0x801EFDD9; // defined:True
-D_801EFDE4 = 0x801EFDE4; // size:0x2C4
+gNmeRibbonSpread = 0x801EFDD9; // defined:True
+gNmeTypes = 0x801EFDE4; // size:0x2C4
 
 // src/code_8018B310.c DEFINES its .data: an s16 at 2 mod 4 it names.
 D_801EFD62 = 0x801EFD62; // defined:True
@@ -1725,7 +1721,7 @@ D_801EF46E = 0x801EF46E; // defined:True
 D_801EF46F = 0x801EF46F; // defined:True
 D_801EF471 = 0x801EF471; // defined:True
 D_801EEC14 = 0x801EEC14; // size:0x2C
-D_801EEC44 = 0x801EEC44; // size:0x7E9
+gPlayerStateTable = 0x801EEC44; // size:0x7E9
 
 // src/code_8011C7F0.c's .data (notes/code_8011C7F0_DATA.md). Its variables at
 // addresses that are not a multiple of four are marked defined, and its
@@ -1850,6 +1846,7 @@ gJalloc = 0x8025D690; // defined:True
 gCrcTable = 0x801FB2A0; // defined:True
 gRandSeed = 0x801ED3F0; // defined:True
 gMtxStack = 0x80284870; // defined:True
+gModeFrames = 0x802004E0; // defined:True
 gFgObjs = 0x80269F40; // defined:True
 gScreenSprs = 0x8028D9C0; // defined:True
 gSprs = 0x802892D8; // defined:True

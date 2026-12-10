@@ -1,3 +1,9 @@
+/* The head of this object's .rodata run (run 24): the unreferenced
+ * "$Revision:" pair every source file in this ROM emits, as the two `#ident`
+ * lines it came from (see src/code_8010E0D0.c). They have to stay ahead of
+ * everything in this file that emits rodata. */
+#ident "$Revision: 1.17 $"
+#ident "$Revision: 1.49 $"
 #include "common.h"
 #include "structs.h"
 #include "functions.h"
@@ -136,30 +142,6 @@ typedef struct {
 } Node_8014F510;
 
 extern s32 D_800DD030[];
-extern u8 D_80106624[];
-extern u8 D_80106634[];
-extern u8 D_80106648[];
-extern u8 D_8010665C[];
-extern u8 D_80106670[];
-extern u8 D_80106680[];
-extern u8 D_80106690[];
-extern u8 D_801066A0[];
-extern u8 D_801066B0[];
-extern u8 D_801066C4[];
-extern u8 D_801066D8[];
-extern u8 D_801066EC[];
-extern u8 D_80106700[];
-extern u8 D_80106714[];
-extern u8 D_8010672C[];
-extern u8 D_80106740[];
-extern u8 D_80106750[];
-extern u8 D_80106764[];
-extern u8 D_80106778[];
-extern u8 D_80106790[];
-extern u8 D_801067A4[];
-extern u8 D_801067AC[];
-extern u8 D_801067CC[];
-extern u8 D_801067EC[];
 extern u8 D_B00F6780[];
 extern u8 D_B0115240[];
 extern u8 D_B01266C0[];
@@ -298,122 +280,122 @@ void func_8014F510(s32 arg0) {
     case 18:
         sp14 = D_B025EFC0;
         sp18 = D_B02607C0;
-        sprintf(D_802846F8, D_80106624);
+        sprintf(D_802846F8, "RCDEMO_TEX_BANK");
         break;
     case 15:
         sp14 = D_B0250880;
         sp18 = D_B0251FC0;
-        sprintf(D_802846F8, D_80106634);
+        sprintf(D_802846F8, "CKBONUS_TEX_BANK");
         break;
     case 16:
         sp14 = D_B0251FC0;
         sp18 = D_B0253C00;
-        sprintf(D_802846F8, D_80106648);
+        sprintf(D_802846F8, "CKCHEAT1_TEX_BANK");
         break;
     case 17:
         sp14 = D_B0253C00;
         sp18 = D_B0255740;
-        sprintf(D_802846F8, D_8010665C);
+        sprintf(D_802846F8, "CKCHEAT2_TEX_BANK");
         break;
     case 10:
         sp14 = D_B01E5F40;
         sp18 = D_B01EA940;
-        sprintf(D_802846F8, D_80106670);
+        sprintf(D_802846F8, "FONT_TEX_BANK");
         sp20 = 0;
         break;
     case 9:
         sp14 = D_B018F800;
         sp18 = D_B01B0AC0;
-        sprintf(D_802846F8, D_80106680);
+        sprintf(D_802846F8, "HUB_TEX_BANK");
         break;
     case 11:
         sp14 = D_B01EA940;
         sp18 = D_B0206500;
-        sprintf(D_802846F8, D_80106690);
+        sprintf(D_802846F8, "CAMEO_TEX_BANK");
         break;
     case 0:
         sp14 = D_B00F6780;
         sp18 = D_B0115240;
-        sprintf(D_802846F8, D_801066A0);
+        sprintf(D_802846F8, "TITLE_TEX_BANK");
         break;
     case 1:
         sp14 = D_B01B0AC0;
         sp18 = D_B01E5F40;
-        sprintf(D_802846F8, D_801066B0);
+        sprintf(D_802846F8, "LEVELEND_TEX_BANK");
         break;
     case 14:
         sp14 = D_B0206500;
         sp18 = D_B023AB40;
-        sprintf(D_802846F8, D_801066B0);
+        sprintf(D_802846F8, "LEVELEND_TEX_BANK");
         break;
     case 2:
         sp14 = D_B0115240;
         sp18 = D_B01266C0;
-        sprintf(D_802846F8, D_801066C4);
+        sprintf(D_802846F8, "GENERIC_TEX_BANK");
         break;
     case 3:
         sp14 = D_B01266C0;
         sp18 = D_B01373C0;
-        sprintf(D_802846F8, D_801066D8);
+        sprintf(D_802846F8, "ATLANTIS_TEX_BANK");
         break;
     case 4:
         sp14 = D_B01373C0;
         sp18 = D_B0143B00;
-        sprintf(D_802846F8, D_801066EC);
+        sprintf(D_802846F8, "CARNIVAL_TEX_BANK");
         break;
     case 6:
         sp14 = D_B0143B00;
         sp18 = D_B0157A80;
-        sprintf(D_802846F8, D_80106700);
+        sprintf(D_802846F8, "PIRATES_TEX_BANK");
         break;
     case 7:
         sp14 = D_B0157A80;
         sp18 = D_B016BEC0;
-        sprintf(D_802846F8, D_80106714);
+        sprintf(D_802846F8, "PREHISTORIC_TEX_BANK");
         break;
     case 8:
         sp14 = D_B016BEC0;
         sp18 = D_B0180F00;
-        sprintf(D_802846F8, D_8010672C);
+        sprintf(D_802846F8, "FORTRESS_TEX_BANK");
         break;
     case 5:
         sp14 = D_B0180F00;
         sp18 = D_B018F800;
-        sprintf(D_802846F8, D_80106740);
+        sprintf(D_802846F8, "OOTW_TEX_BANK");
         break;
     case 12:
         sp14 = D_B023AB40;
         sp18 = D_B024DEC0;
-        sprintf(D_802846F8, D_80106750);
+        sprintf(D_802846F8, "PRESENT_TEX_BANK");
         break;
     case 13:
         sp14 = D_B024DEC0;
         sp18 = D_B0250880;
-        sprintf(D_802846F8, D_80106764);
+        sprintf(D_802846F8, "FLYTHRU_TEX_BANK");
         break;
     default:
-        debugPrint(sprintf(gDebugBuf, D_80106778));
-        debugCrash(D_80106790);
+        debugPrint(sprintf(gDebugBuf, "Invalid texture bank!\n"));
+        debugCrash("LOAD TEXTURE BANK");
         break;
     }
     sp1C = sp18 - sp14;
     if (arg0 != 10) {
-        sp10 = (s32 *)jalloc(DMAGetSize(sp14, sp18), 0, D_801067A4);
+        sp10 = (s32 *)jalloc(DMAGetSize(sp14, sp18), 0, "TexBank");
     } else {
         sp10 = D_800DD030;
     }
     DMAMemory((s32)sp10, sp14, sp18);
     if (sp10 != 0) {
-        debugPrint(sprintf(gDebugBuf, D_801067AC, D_802846F8, sp1C));
+        debugPrint(sprintf(gDebugBuf, "Loaded texture bank %s [%d]\n", D_802846F8, sp1C));
     } else {
-        debugPrint(sprintf(gDebugBuf, D_801067CC, D_802846F8));
+        debugPrint(sprintf(gDebugBuf, "Unable to load texture bank %s\n", D_802846F8));
         return;
     }
     if (arg0 != 10) {
         while (D_8028F7D8[++sp20].unk04 != 0) {
         }
         if (sp20 >= 5) {
-            debugPrint(sprintf(gDebugBuf, D_801067EC));
+            debugPrint(sprintf(gDebugBuf, "ERROR:too many texture banks downloaded\n"));
             return;
         }
     }

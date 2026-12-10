@@ -162,11 +162,11 @@ s32 optionsUpdate(MenuInput *arg0, State *arg1) {
     }
     switch (arg1->cur) {
     case 0:
-        gMusicVolume += (s16)(D_801FAA90[D_80202218].stickX / 30);
+        gMusicVolume += (s16)(gPads[D_80202218].stickX / 30);
         break;
     case 1:
-        gSfxVolume += (s16)(D_801FAA90[D_80202218].stickX / 30);
-        if (D_801FAA90[D_80202218].stickX != 0) {
+        gSfxVolume += (s16)(gPads[D_80202218].stickX / 30);
+        if (gPads[D_80202218].stickX != 0) {
             if (gSfxClickDelay == 0) {
                 func_801C08E4(0x83, 100, 0x80, 0, -1);
                 gSfxClickDelay = 5;

@@ -114,8 +114,8 @@ void func_8012AD30(s32 arg0) {
     if (gGameState[0].level == 0 && (gGameState[0].unk02 == 8 || gGameState[0].unk02 == 9)) {
         return;
     }
-    if (D_801EC740 == 0) {
-        func_801364D0();
+    if (gControlMode == 0) {
+        lookViewExit();
     }
     seq = D_801F9628.head.next;
     for (i = 0; i < arg0; i++) {
@@ -183,15 +183,15 @@ void func_8012AE8C(Seq *seq) {
         seq->unk08 = 0;
     } else {
         seq->unk08++;
-        func_80173CE8(2);
+        playerLockInput(2);
     }
 }
 
 /* Runs one armed step of a sequence (a cutscene script), by its opcode:
- *   0  play an animation on an actor (0 is D_802902D8, n the enemy n - 1);
+ *   0  play an animation on an actor (0 is gPlayerActor, n the enemy n - 1);
  *   1  point the camera at an actor, or (-1) at the step's own position;
  *   2  move something towards the step's position at unk18 a frame: an
- *      enemy, D_802902D8 (0), the eye (-1), the camera's target (-2), or
+ *      enemy, gPlayerActor (0), the eye (-1), the camera's target (-2), or
  *      one of the set pieces -4..-7;
  *   3  turn an actor, or (-1) push the eye along its own heading;
  *   4  put something at one of an actor's collision spheres and tie it to
@@ -210,7 +210,7 @@ void func_8012AE8C(Seq *seq) {
  *    to the scaled index, index first (addu $v0,$v0,$a0 at 0x8012BB3C);
  *    assigned as a member, `*pos = ...->unk58[n].unk00`, the base comes
  *    first and the sum lands in the base's register (783/792).
- *    func_8016A058 (code_80165340.c) has the same access, written the same
+ *    playerStateUpdate (code_80165340.c) has the same access, written the same
  *    way.
  *  - the tail's `== 4` arm is empty in the ROM too: 0x8012BC18 compares the
  *    opcode with 4 and leaves, and only then with 5.
@@ -236,10 +236,10 @@ void func_8012B048(Seq *seq, SeqStep *step) {
         break;
     case 0:
         if (step->unk0A == 0) {
-            actor = &D_802902D8;
-            D_8028FBD8.unk00 = 2;
+            actor = &gPlayerActor;
+            gPlayer.stateLock = 2;
         } else {
-            actor = &D_802996E8[step->unk0A - 1].actor;
+            actor = &gNmes[step->unk0A - 1].actor;
         }
         if (step->unk02 == 1) {
             actor->unkDC->unk08 = 0;
@@ -263,12 +263,12 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             D_8028F9C8.unk108 = &D_801ED3C4;
             break;
         case 0:
-            D_8028F9C8.unk100 = &D_802902D8.unk34;
-            D_8028F9C8.unk108 = &D_802902D8.unk58;
+            D_8028F9C8.unk100 = &gPlayerActor.unk34;
+            D_8028F9C8.unk108 = &gPlayerActor.unk58;
             break;
         default:
-            D_8028F9C8.unk100 = &D_802996E8[step->unk0A - 1].actor.unk34;
-            D_8028F9C8.unk108 = &D_802996E8[step->unk0A - 1].actor.unk58;
+            D_8028F9C8.unk100 = &gNmes[step->unk0A - 1].actor.unk34;
+            D_8028F9C8.unk108 = &gNmes[step->unk0A - 1].actor.unk58;
             if (step->unk0C.f != 0.0f) {
                 D_8028F9C8.unk004.unk34 = *D_8028F9C8.unk100;
             }
@@ -285,9 +285,9 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             D_8028F8E0.unk58.z += d.z;
         } else {
             if (step->unk0A == 0) {
-                actor = &D_802902D8;
+                actor = &gPlayerActor;
             } else {
-                actor = &D_802996E8[step->unk0A - 1].actor;
+                actor = &gNmes[step->unk0A - 1].actor;
             }
             if (step->unk0C.f >= 0.0f) {
                 actor->unk84.y = step->unk0C.f;
@@ -302,12 +302,12 @@ void func_8012B048(Seq *seq, SeqStep *step) {
         }
         break;
     case 5:
-        D_802996E8[step->unk0A - 1].ai.unk198 |= 0x100;
+        gNmes[step->unk0A - 1].ai.flags |= 0x100;
         break;
     case 2:
         switch (step->unk0A) {
         case -7:
-            pos = &D_802996E8[1].actor.unk34;
+            pos = &gNmes[1].actor.unk34;
             func_801B66D4(0xF, &step->unk0C.v, &D_801ED3C4, 0, 0);
             func_801B7764(&step->unk0C.v, 5, 0x13);
             for (i = 0; i < 10; i++) {
@@ -327,17 +327,17 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             gGameState[0].unk58 = NULL;
             return;
         case -5:
-            D_802996E8[(s32)step->unk0C.f - 1].actor.unk28 &= ~0x11;
-            D_8028FBD8.unk3C0.unk2C = &D_802996E8[(s32)step->unk0C.f - 1].actor;
-            D_802996E8[(s32)step->unk0C.f - 1].actor.unkDC->unk4C = 184.0f;
-            D_802996E8[(s32)step->unk0C.f - 1].actor.unkDC->unk0C = 0.0f;
-            D_802996E8[(s32)step->unk0C.f - 1].actor.unkDC->unk02 = 5;
-            pos = &D_8028FBD8.unk3C0.unk34;
+            gNmes[(s32)step->unk0C.f - 1].actor.unk28 &= ~0x11;
+            gPlayer.unk3C0.unk2C = &gNmes[(s32)step->unk0C.f - 1].actor;
+            gNmes[(s32)step->unk0C.f - 1].actor.unkDC->unk4C = 184.0f;
+            gNmes[(s32)step->unk0C.f - 1].actor.unkDC->unk0C = 0.0f;
+            gNmes[(s32)step->unk0C.f - 1].actor.unkDC->unk02 = 5;
+            pos = &gPlayer.unk3C0.unk34;
             break;
         case -4:
-            D_802996E8[(s32)step->unk0C.f - 1].actor.unk28 |= 0x11;
-            D_8028FBD8.unk3C0.unk2C = &D_802902D8;
-            pos = &D_8028FBD8.unk3C0.unk34;
+            gNmes[(s32)step->unk0C.f - 1].actor.unk28 |= 0x11;
+            gPlayer.unk3C0.unk2C = &gPlayerActor;
+            pos = &gPlayer.unk3C0.unk34;
             func_801B7764(pos, 5, 0x13);
             break;
         case -2:
@@ -354,10 +354,10 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             D_8028F9C8.unk1A4 = 2;
             break;
         case 0:
-            pos = &D_802902D8.unk34;
+            pos = &gPlayerActor.unk34;
             break;
         default:
-            pos = &D_802996E8[step->unk0A - 1].actor.unk34;
+            pos = &gNmes[step->unk0A - 1].actor.unk34;
             break;
         }
         if (ABS(step->unk0C.v.x - 0.1) > 0.05) {
@@ -393,7 +393,7 @@ void func_8012B048(Seq *seq, SeqStep *step) {
         }
         func_80165230();
         if (step->unk0A > 0) {
-            actor = &D_802996E8[step->unk0A - 1].actor;
+            actor = &gNmes[step->unk0A - 1].actor;
             if (actor->unk28 & 0x100) {
                 actor->unkCC->unk00 = func_8015B524(&actor->unk34, &actor->unkCC->unk04, &plat, actor->unkD8);
             }
@@ -401,9 +401,9 @@ void func_8012B048(Seq *seq, SeqStep *step) {
         break;
     case 4:
         if (step->unk0C.s.unk00 == 0) {
-            actor = &D_802902D8;
+            actor = &gPlayerActor;
         } else {
-            actor = &D_802996E8[step->unk0C.s.unk00 - 1].actor;
+            actor = &gNmes[step->unk0C.s.unk00 - 1].actor;
         }
         switch (step->unk0A) {
         case -2:
@@ -419,13 +419,13 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             D_8028F9C8.unk1A4 = 2;
             break;
         case 0:
-            pos = &D_802902D8.unk34;
-            D_802902D8.unk2C = actor;
-            D_8028FBD8.unk502 = 0;
+            pos = &gPlayerActor.unk34;
+            gPlayerActor.unk2C = actor;
+            gPlayer.unk502 = 0;
             break;
         default:
-            pos = &D_802996E8[step->unk0A - 1].actor.unk34;
-            D_802996E8[step->unk0A - 1].actor.unk2C = actor;
+            pos = &gNmes[step->unk0A - 1].actor.unk34;
+            gNmes[step->unk0A - 1].actor.unk2C = actor;
             break;
         }
         VCOPY(pos, &actor->unkD8->unk058[step->unk0C.s.unk02].unk00);
@@ -445,7 +445,7 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             D_8028F9C8.unk1B4 = 1;
         } else if (step->unk00 == 4) {
         } else if (step->unk00 == 5) {
-            D_802996E8[step->unk0A - 1].ai.unk198 &= ~0x100;
+            gNmes[step->unk0A - 1].ai.flags &= ~0x100;
         }
     }
     if (step->unk04 != 0) {
@@ -463,7 +463,7 @@ s32 func_8012BCA8(void) {
     textSetFont(0);
     gGameState[0].unk54 = 0;
     D_80201004 = 0;
-    D_802004E0 = 0;
+    gModeFrames = 0;
     func_8011FD80();
     gSaveSlotIndex = 6;
     func_8011F9F4();
@@ -471,31 +471,31 @@ s32 func_8012BCA8(void) {
     stNewLevel(0x2B);
     func_80177A14(0x3B);
     screenFadeIn();
-    D_801EC748 = 1;
+    gPauseBlocked = 1;
     D_8028F9C8.unk1B4 = 0;
     return 1;
 }
 
 void func_8012BD44(void) {
     D_8028F9C8.unk1B4 = 0;
-    if (D_802902D8.unkD4 != NULL) {
-        if (D_802902D8.unkD4->unk04 == 0x13 && D_8028FBD8.unk12 == 8) {
+    if (gPlayerActor.unkD4 != NULL) {
+        if (gPlayerActor.unkD4->unk04 == 0x13 && gPlayer.stateFrames == 8) {
             D_801EFCFC = 0;
-            D_8029F978.unk34.x = D_802902D8.unk34.x;
-            D_8029F978.unk34.y = D_802902D8.unk34.y - 0.5;
-            D_8029F978.unk34.z = D_802902D8.unk34.z;
+            D_8029F978.unk34.x = gPlayerActor.unk34.x;
+            D_8029F978.unk34.y = gPlayerActor.unk34.y - 0.5;
+            D_8029F978.unk34.z = gPlayerActor.unk34.z;
             D_8029F978.unk28 |= 0x19;
-            func_80167604(0x14);
-            func_801B7764(&D_802902D8.unk34, 6, 0x13);
+            playerSetState(0x14);
+            func_801B7764(&gPlayerActor.unk34, 6, 0x13);
             func_801B7764(&D_8029F978.unk34, 8, 0x15);
-        } else if (D_802902D8.unkD4->unk04 == 0x14 && D_8028FBD8.unk12 == 10) {
+        } else if (gPlayerActor.unkD4->unk04 == 0x14 && gPlayer.stateFrames == 10) {
             func_8018C700(-1, -1);
             D_8029F978.unkD8->unk058[0].unk1C = 15.0f;
         }
     }
-    if (D_802004E0 == 199) {
-        vecXZCopy(&D_802902D8.unk34, &D_8028F8E0.unk34);
-    } else if (D_802004E0 == 100) {
+    if (gModeFrames == 199) {
+        vecXZCopy(&gPlayerActor.unk34, &D_8028F8E0.unk34);
+    } else if (gModeFrames == 100) {
         func_8018C700(7, -1);
         D_8029F978.unkD8->unk058[0].unk1C = 15.0f;
     }
@@ -506,14 +506,14 @@ void func_8012BEE0(void) {
     textSetFont(0);
     gGameState[0].unk54 = 0;
     D_80201004 = 0;
-    D_802004E0 = 0;
+    gModeFrames = 0;
     func_8011FD80();
     D_801EE8E4.x *= 2.0f;
     D_801EE8E4.z *= 2.0f;
     gSaveSlotIndex = 6;
     stNewLevel(0x2C);
     func_8014A50C(&D_801F92F8, "glover.bmp", 0xA5, 0x28, 2, 0);
-    if (D_801EC749 == 1) {
+    if (gPad0Present == 1) {
         D_801ED62C = textPrint(0xA0, 0xC8, 0xFF, 0xFF, 0xFF, 0xFF, 1.0f, 1.0f, 0, D_801EAB30[gGameState[0].unk56], 1);
     } else {
         D_801ED62C = textPrint(0xA0, 0x96, 0xFF, 0xFF, 0xFF, 0xFF, 0.6f, 1.0f, 0, D_801EAB3C[0], 1);
@@ -523,19 +523,19 @@ void func_8012BEE0(void) {
         }
     }
     screenFadeIn();
-    D_801EC748 = 1;
+    gPauseBlocked = 1;
 }
 
 void func_8012C124(void) {
-    D_8028F9C8.unk100 = &D_802996E8[0].actor.unk34;
-    if (D_802996E8[0].actor.unkCC->unk00 < 20.0f && D_802996E8[0].actor.unkCC->unk00 != -1.0f) {
-        D_802996E8[0].actor.unk58.y += 0.75;
+    D_8028F9C8.unk100 = &gNmes[0].actor.unk34;
+    if (gNmes[0].actor.unkCC->unk00 < 20.0f && gNmes[0].actor.unkCC->unk00 != -1.0f) {
+        gNmes[0].actor.unk58.y += 0.75;
     }
-    if (D_802996E8[0].actor.unkCC->unk00 > 40.0f) {
-        D_802996E8[0].actor.unk58.y -= 0.2;
+    if (gNmes[0].actor.unkCC->unk00 > 40.0f) {
+        gNmes[0].actor.unk58.y -= 0.2;
     }
-    if (D_801EC749 != 0) {
-        if ((func_801399EC(D_80202218) != 0 && gGameState[0].unk5C == 0 && gGameState[0].unk0C == 0) || D_802004E0 == 0x929) {
+    if (gPad0Present != 0) {
+        if ((padABStartPressed(D_80202218) != 0 && gGameState[0].unk5C == 0 && gGameState[0].unk0C == 0) || gModeFrames == 0x929) {
             func_801793DC(0x3B, 100, 0x80, 0xBE);
             D_801EE8E4.x /= 2.0f;
             D_801EE8E4.z /= 2.0f;

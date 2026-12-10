@@ -391,9 +391,9 @@ s32 nameScrUpdate(MenuInput *arg0, State *arg1) {
     } else {
         textPrint(160, 30.0f - gFgSwingAmp[1] / 2.0f, 0xFF, 0xFF, 55, 0xFF, 0.8f, 0.8f, 1, D_801EAD20[3][gGameState[0].unk56], 1);
     }
-    if (abs(D_801FAA90[D_80202218].stickX) > 20 && gNameStickDelay == 0) {
+    if (abs(gPads[D_80202218].stickX) > 20 && gNameStickDelay == 0) {
         func_801793DC(0xD4, 100, 0x80, 0x80);
-        if (D_801FAA90[D_80202218].stickX > 0) {
+        if (gPads[D_80202218].stickX > 0) {
             if (gNameCursor % gNameCols == gNameCols - 1) {
                 gNameCursor -= 9;
             } else {
@@ -414,9 +414,9 @@ s32 nameScrUpdate(MenuInput *arg0, State *arg1) {
         }
         gNameStickDelay = 7;
     }
-    if (abs(D_801FAA90[D_80202218].stickY) > 20 && gNameStickDelay == 0) {
+    if (abs(gPads[D_80202218].stickY) > 20 && gNameStickDelay == 0) {
         func_801793DC(0xD4, 100, 0x80, 0x80);
-        if (D_801FAA90[D_80202218].stickY > 0) {
+        if (gPads[D_80202218].stickY > 0) {
             if (gNameCursor >= gNameCols) {
                 gNameCursor -= gNameCols;
             } else {
@@ -438,12 +438,12 @@ s32 nameScrUpdate(MenuInput *arg0, State *arg1) {
         gNameStickDelay = 7;
     }
     if ((gMenuFadeDone != 0 || gMenuFadeDir != 1) && gMenuReady != 0) {
-        if (D_801FAA90[D_80202218].unk036[2] != 0 && strlen(gNameBuf) != 0) {
+        if (gPads[D_80202218].pressed[2] != 0 && strlen(gNameBuf) != 0) {
             gNameBuf[strlen(gNameBuf) - 1] = 0;
             func_801793DC(0xD9, 100, 0x80, 0x80);
         }
     }
-    if (gMenuReady != 0 && D_801FAA90[D_80202218].unk036[0] != 0 && gNameDone == 0) {
+    if (gMenuReady != 0 && gPads[D_80202218].pressed[0] != 0 && gNameDone == 0) {
         func_801793DC(0xD8, 100, 0x80, 0x80);
         if (gNameChars[gNameCursor] == '$') {
             if (strlen(gNameBuf) != 0) {

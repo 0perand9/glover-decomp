@@ -38,7 +38,7 @@ PlatList D_802904D0;
 
 /* What hangs off Plat+0x54: a scale the object eases towards, an armed flag,
  * a flag the rest of the game reads at +0x02 (func_8017A514 here,
- * src/code_80165340.c through D_8028FBD8.unk508) and a saved position. */
+ * src/code_80165340.c through gPlayer.unk508) and a saved position. */
 
 /* One collision triangle of an object's mesh in world space (Plat+0x160
  * points at an array of them): plane normal and distance, then the three
@@ -166,13 +166,13 @@ void func_80179810(void) {
                 if (o->id == 0x74 && gGameState[0].level == 0x23) {
                     screenFadeSet(0xDC, 0x64, 0x64, 0xFF, -0x1E);
                     for (i = 0; i < 20; i++) {
-                        c = func_801AA5BC(4);
+                        c = bulletNew(4);
                         c->act.unk34 = o->act.unk34;
                         c->act.unk58.x = randInt(0x28) - 0x14;
                         c->act.unk58.y = randInt(0x28) - 0x14;
                         c->act.unk58.z = randInt(0x28) - 0x14;
-                        func_801A96A8(c, 0, 0);
-                        func_801A8E54(c);
+                        bulletSetup(c, 0, 0);
+                        bulletLink(c);
                         c->sub[0].anim.desc.unk08 = randInt(0x100) + 0xD4;
                         c->sub[0].anim.desc.unk0A = randInt(0x38) + 0x100;
                         c->sub[1].anim.desc.unk08 = randInt(0x100) + 0xD4;
@@ -273,7 +273,7 @@ __inline void func_80179F1C(Plat *n) {
 }
 
 /* Destroy an object: stop its four sounds, detach or delete what hangs off
- * it in the registry at 0x8029F170 (the one node D_8028FBD8.unk558 names is
+ * it in the registry at 0x8029F170 (the one node gPlayer.footprint names is
  * kept, moved to where it is in the world), clear every actor's
  * standing-on pointers that name it, destroy its actor, and with arg1 set
  * destroy the objects attached to it first.  Then unlink it and free its
@@ -312,7 +312,7 @@ void func_80179F5C(Plat *o, s32 arg1) {
     for (p = D_8029F170.sentinel.prev; p != &D_8029F170.sentinel; p = next) {
         next = p->prev;
         if (p->unk0C == o) {
-            if (p == D_8028FBD8.unk558) {
+            if (p == gPlayer.footprint) {
                 vec3RotateQuat(&p->unk14, &p->unk14, &p->unk0C->act.unk9C);
                 p->unk14.x += p->unk0C->act.unk34.x;
                 p->unk14.y += p->unk0C->act.unk34.y;
@@ -477,7 +477,7 @@ void func_8017A514(Plat *o) {
     if (t->unk00 <= 0) {
         return;
     }
-    if (t->unk02 + 0x190 < t->unk00 || D_8028FBD8.unk508->unk54->unk02 != 0) {
+    if (t->unk02 + 0x190 < t->unk00 || gPlayer.unk508->unk54->unk02 != 0) {
         o->act.unk34 = t->unk0C;
         o->act.unk26 = 0x64;
         o->act.unk58.x = o->act.unk58.y = o->act.unk58.z = 0.0f;
@@ -556,7 +556,7 @@ void func_8017A6B8(Plat *o, Vec3f *arg1) {
             }
         }
         if (o->unk38->unk50 >= -15 && o->unk38->unk50 <= -10) {
-            if (D_802902D8.unkD8->unk178[0] == o) {
+            if (gPlayerActor.unkD8->unk178[0] == o) {
                 o->unk38->unk50 = -10;
             } else {
                 if (--o->unk38->unk50 == -16) {
@@ -911,7 +911,7 @@ void func_8017B780(Plat *o) {
         }
     }
     r = sqrtf(sp18[0] * sp18[0] + sp18[1] * sp18[1]);
-    if (D_802004E0 == 0) {
+    if (gModeFrames == 0) {
         ang = atan2Table(sp18[1], sp18[0]);
         o->unk28->unk14 = o->unk28->unk24 = ang;
     } else {
@@ -1134,7 +1134,7 @@ void func_8017C17C(Plat *o) {
     if (o->unk14 & 0x800) {
         tgt = &D_8029F978;
     } else if (o->unk14 & 0x400) {
-        tgt = &D_802902D8;
+        tgt = &gPlayerActor;
     }
     if (tgt != NULL) {
         o->unk2C->unk5C.y = angleWrap(atan2Table(tgt->unk34.x - o->act.unk34.x, tgt->unk34.z - o->act.unk34.z));
@@ -1359,7 +1359,7 @@ void func_8017CF00(Plat *o) {
             }
         }
     }
-    if (o->act.unk23 != 0 && o->unk6E < D_802004E0) {
+    if (o->act.unk23 != 0 && o->unk6E < gModeFrames) {
         func_8017D7B8(o);
     }
     if (o->unk18 != 0) {
@@ -1497,7 +1497,7 @@ void func_8017D558(Plat *o, f32 arg1) {
     if (o->unk14 & 0x84) {
         return;
     }
-    o->unk6E = D_802004E0;
+    o->unk6E = gModeFrames;
     quatToMtx(&o->act.unk9C, m);
     for (i = 0; i < mesh->count; i++) {
         p = &o->act.unkE0[i];
@@ -1553,7 +1553,7 @@ void func_8017D7B8(Plat *o) {
     if (o->unk14 & 0x20084) {
         return;
     }
-    o->unk6E = D_802004E0;
+    o->unk6E = gModeFrames;
     if (o->unk2C == NULL && o->act.unk9C.w == 1.0f) {
         for (i = 0; i < mesh->count; i++) {
             p = &o->act.unkE0[i];
@@ -1723,7 +1723,7 @@ void func_8017DC10(void) {
  * actor (D_8029F978) coming within the object's radius at or below its
  * height.  When it does: six puffs flung outwards a radian apart
  * (func_801BB5C4), the port is disarmed and its target scale zeroed, the
- * object becomes D_8028FBD8.unk508, the camera actor's position is saved and
+ * object becomes gPlayer.unk508, the camera actor's position is saved and
  * sound 0x118 plays.
  *
  * The counter is a u8: the ROM masks it with 0xFF for the `sltiu 6`.  The
@@ -1752,17 +1752,17 @@ void func_8017E324(Plat *o) {
         }
         t->unk14 = 0;
         t->unk18 = 0.0f;
-        D_8028FBD8.unk508 = o;
+        gPlayer.unk508 = o;
         t->unk04 = D_8028F8E0.unk34;
         func_80178134(0x118, &D_8029F978.unk34, 0x64, 0x80);
     }
 }
 
 /* The ObjRest sequence: what happens once func_8017E324 has made an object
- * D_8028FBD8.unk508.  The port's countdown (ObjRest+0x02) is started elsewhere
+ * gPlayer.unk508.  The port's countdown (ObjRest+0x02) is started elsewhere
  * at 0x41.  On that first frame the level is put into the state the
  * sequence runs in -- sounds stopped, timers and flags cleared, the camera
- * (the `Camera` at 0x8028F9C8) pointed at the object, the player (D_802902D8)
+ * (the `Camera` at 0x8028F9C8) pointed at the object, the player (gPlayerActor)
  * put under it and shrunk to nothing, the second actor (D_8029F978) parked
  * if there is one, and the scene stepped twenty frames (thirty, and nothing
  * else, on level 0x28).  Every frame after that the object throws six
@@ -1812,47 +1812,47 @@ void func_8017E49C(void) {
     if (gGameState[0].mode == 1) {
         return;
     }
-    if (D_8028FBD8.unk508 == NULL) {
+    if (gPlayer.unk508 == NULL) {
         return;
     }
-    t = D_8028FBD8.unk508->unk54;
+    t = gPlayer.unk508->unk54;
     if (t->unk02 == 0x41) {
         if (gGameState[0].unk03 != 0 && gGameState[0].level != 0x2A) {
-            D_80290188[21] = 0x46;
+            gPlayerStats[21] = 0x46;
         }
         D_80297BEC &= ~0x20;
         func_8011BD60();
-        if (D_8028FBD8.unk574[0].handle != 0) {
-            func_80178704(&D_8028FBD8.unk574[0]);
+        if (gPlayer.sfx[0].handle != 0) {
+            func_80178704(&gPlayer.sfx[0]);
         }
-        func_80167604(0);
-        D_802902D8.unkD8->unk058[0].unk18 = D_802902D8.unkD8->unk058[0].unk1C = 13.0f;
-        D_8028F9C8.unk100 = &D_8028FBD8.unk508->act.unk34;
+        playerSetState(0);
+        gPlayerActor.unkD8->unk058[0].unk18 = gPlayerActor.unkD8->unk058[0].unk1C = 13.0f;
+        D_8028F9C8.unk100 = &gPlayer.unk508->act.unk34;
         D_8028F9C8.unk004.unk34 = *D_8028F9C8.unk100;
-        D_8028F9C8.unk108 = &D_802902D8.unk58;
+        D_8028F9C8.unk108 = &gPlayerActor.unk58;
         D_8028F9C8.unk12C = 0;
-        if (D_801EC740 == 0) {
-            func_801364D0();
+        if (gControlMode == 0) {
+            lookViewExit();
         }
         D_8029F468.unk10C = 0;
         D_8029F468.unk00 = 0;
-        D_8028FBD8.unk1E = 0;
-        D_802902D8.unk2C = NULL;
+        gPlayer.deathTimer = 0;
+        gPlayerActor.unk2C = NULL;
         if (gGameState[0].level != 0x1C && gGameState[0].level != 0x21 && gGameState[0].level != 0x26 && gGameState[0].level != 0x28 && gGameState[0].level != 0xD && gGameState[0].level != 0x17 && gGameState[0].level != 0x12) {
-            for (i = 0; i < D_801F0198; i++) {
-                func_80191794(&D_802996E8[i], D_802996E8[i].ai.unk1D8.x, D_802996E8[i].ai.unk1D8.y, D_802996E8[i].ai.unk1D8.z, D_802996E8[i].ai.unk19C, D_802996E8[i].ai.unk1CC, D_802996E8[i].actor.unk20);
+            for (i = 0; i < gNmeCount; i++) {
+                nmePlace(&gNmes[i], gNmes[i].ai.home.x, gNmes[i].ai.home.y, gNmes[i].ai.home.z, gNmes[i].ai.unk19C, gNmes[i].ai.heading, gNmes[i].actor.unk20);
             }
         }
-        D_80290188[23] = D_80290188[24] = 0xF;
+        gPlayerStats[23] = gPlayerStats[24] = 0xF;
         D_8028F9C8.unk1C8 = 0;
         if (gGameState[0].level == 0x28) {
-            D_802902D8.unk34 = D_8028FBD8.unk508->act.unk34;
+            gPlayerActor.unk34 = gPlayer.unk508->act.unk34;
             t->unk02 = 0;
-            D_802902D8.unk78.y = D_802902D8.unk84.y = angleWrap(D_8028FBD8.unk508->unk54->unk1C + 3.141592654);
-            D_802902D8.unkBC.x = 0.5f;
-            D_802902D8.unkBC.y = 0.5f;
-            D_802902D8.unkBC.z = 0.5f;
-            D_8028FBD8.unk508->act.unk26 = 0;
+            gPlayerActor.unk78.y = gPlayerActor.unk84.y = angleWrap(gPlayer.unk508->unk54->unk1C + 3.141592654);
+            gPlayerActor.unkBC.x = 0.5f;
+            gPlayerActor.unkBC.y = 0.5f;
+            gPlayerActor.unkBC.z = 0.5f;
+            gPlayer.unk508->act.unk26 = 0;
             for (i = 0; i < 0x1E; i++) {
                 func_8015D020(&D_8028F8E0);
                 func_80160EFC();
@@ -1860,56 +1860,56 @@ void func_8017E49C(void) {
             }
             return;
         }
-        func_801AE244();
+        bulletFreeHoming();
         for (i = 0; i < 3; i++) {
-            if (D_8028FBD8.unk540[i] != 0) {
+            if (gPlayer.unk540[i] != 0) {
                 func_801AE204(i);
-                D_8028FBD8.unk540[i] = 0;
+                gPlayer.unk540[i] = 0;
             }
         }
         if (D_801EFCF8 != 0) {
             func_801B101C(0xA);
             D_8029F468.unk00 = 0;
         }
-        D_8028FBD8.unk510 = 0;
+        gPlayer.unk510 = 0;
         if (D_8029F468.unk104 != 0) {
             D_8029F468.unk104 = 1;
         }
-        D_802902D8.unk28 &= ~0x4000;
+        gPlayerActor.unk28 &= ~0x4000;
         if (D_801EFCF8 != 0) {
             D_8029F978.unkBC.x = D_8029F978.unkBC.y = D_8029F978.unkBC.z = 0.0f;
         }
         D_8029F468.unk1E = 0;
-        D_802902D8.unkBC.x = D_802902D8.unkBC.y = D_802902D8.unkBC.z = 0.0f;
+        gPlayerActor.unkBC.x = gPlayerActor.unkBC.y = gPlayerActor.unkBC.z = 0.0f;
         if (D_801EFCF8 != 0) {
             D_8029F978.unkD8->unk058[0].unk18 = D_8029F978.unkD8->unk058[0].unk1C = 0.0f;
             D_8029F978.unk30 = 0.0f;
-            D_8029F978.unk34 = D_8028FBD8.unk508->act.unk34;
+            D_8029F978.unk34 = gPlayer.unk508->act.unk34;
             D_8029F978.unk34.y += 100.0f;
-            D_8028FBD8.unk1C = 0x4B;
+            gPlayer.inputLock = 0x4B;
         } else {
-            D_8028FBD8.unk1C = 0x2D;
+            gPlayer.inputLock = 0x2D;
         }
-        D_802902D8.unk34 = D_8028FBD8.unk508->act.unk34;
-        D_802902D8.unk34.y -= D_801EEC40 * 12.0 / 0.05;
+        gPlayerActor.unk34 = gPlayer.unk508->act.unk34;
+        gPlayerActor.unk34.y -= gPlayerSizeScale * 12.0 / 0.05;
         D_8029F468.unk16 = 0;
-        D_8028FBD8.unk23 = 0;
-        func_80173CE8(0x41);
+        gPlayer.unk23 = 0;
+        playerLockInput(0x41);
         D_8028F8E0.unk34 = t->unk04;
-        D_8028F9C8.unk004.unk34 = D_802902D8.unk34;
+        D_8028F9C8.unk004.unk34 = gPlayerActor.unk34;
         D_8028F9C8.unk004.unk34.y += D_8028F9C8.unk000 / 11.0f;
         D_8028F8E0.unk58.x = D_8028F8E0.unk58.y = D_8028F8E0.unk58.z = 0.0f;
         D_8028F9C8.unk17C = D_8028F9C8.unk184 = 0.0f;
-        t->unk18 = D_801EEC40 / 0.05 * 0.8;
-        D_802902D8.unk78.y = D_802902D8.unk84.y = t->unk1C;
+        t->unk18 = gPlayerSizeScale / 0.05 * 0.8;
+        gPlayerActor.unk78.y = gPlayerActor.unk84.y = t->unk1C;
         for (i = 0; i < 0x14; i++) {
             func_8015D020(&D_8028F8E0);
             func_80160EFC();
             func_80162FF8();
         }
         D_8029F468.unk18 = 0;
-        D_8028FBD8.unk28 = 0;
-        func_801758D0(0);
+        gPlayer.fallFrames = 0;
+        playerInit(0);
     } else if (gGameState[0].level == 0x28) {
         return;
     }
@@ -1917,11 +1917,11 @@ void func_8017E49C(void) {
         return;
     }
     D_8029F468.unk16 = 0;
-    D_8028FBD8.unk23 = 0;
+    gPlayer.unk23 = 0;
     sp20.x = 8.0f;
     sp20.y = 0.0f;
     sp20.z = 0.0f;
-    vec3RotateY(&sp20, &sp20, D_8028FBD8.unk508->unk2C->unk38.y);
+    vec3RotateY(&sp20, &sp20, gPlayer.unk508->unk2C->unk38.y);
     if (t->unk02 == 0x23 || (t->unk02 == 0xA && D_801EFCF8 != 0)) {
         k = 2.0f;
     } else if (t->unk02 == 0x24 || (t->unk02 == 0xB && D_801EFCF8 != 0)) {
@@ -1929,22 +1929,22 @@ void func_8017E49C(void) {
     } else {
         k = 0.5f;
     }
-    if (k >= 1.0f || (D_802004E0 & 1)) {
+    if (k >= 1.0f || (gModeFrames & 1)) {
         for (i = 0; i < 6; i++) {
             vec3RotateY(&sp20, &sp20, 1.0f);
-            func_801BB5C4(&D_8028FBD8.unk508->act.unk34, &sp20, k);
+            func_801BB5C4(&gPlayer.unk508->act.unk34, &sp20, k);
         }
     }
     if (t->unk02 == 0x23) {
         if (D_801EFCF8 == 0 && (gGameState[0].unk12 == 0 || gGameState[0].level == 0xE)) {
-            D_8028F9C8.unk100 = &D_802902D8.unk34;
-            D_8028F9C8.unk108 = &D_802902D8.unk58;
+            D_8028F9C8.unk100 = &gPlayerActor.unk34;
+            D_8028F9C8.unk108 = &gPlayerActor.unk58;
             D_8028F9C8.unk174 = 5.0f;
         }
-        func_80167604(2);
-        D_802902D8.unk58.y = D_801ED680 * 5.0f + 3.0f;
-        D_802902D8.unk90[2] = 1.257f;
-        D_802902D8.unk78.z = D_802902D8.unk84.z = 0.0f;
+        playerSetState(2);
+        gPlayerActor.unk58.y = D_801ED680 * 5.0f + 3.0f;
+        gPlayerActor.unk90[2] = 1.257f;
+        gPlayerActor.unk78.z = gPlayerActor.unk84.z = 0.0f;
     }
     if (t->unk02 < 0x24) {
         for (i = 0; i < 0xF; i++) {
@@ -1952,15 +1952,15 @@ void func_8017E49C(void) {
         }
         d = 0.05;
         sp20.x = sp20.y = sp20.z = d;
-        D_802902D8.unkBC = sp20;
-        D_802902D8.unkBC.x *= D_801EEC40 / d;
-        D_802902D8.unkBC.y *= D_801EEC40 / d;
-        D_802902D8.unkBC.z *= D_801EEC40 / d;
+        gPlayerActor.unkBC = sp20;
+        gPlayerActor.unkBC.x *= gPlayerSizeScale / d;
+        gPlayerActor.unkBC.y *= gPlayerSizeScale / d;
+        gPlayerActor.unkBC.z *= gPlayerSizeScale / d;
         k = 9.0f;
         if (D_801EFCF8 != 0) {
             if (t->unk02 == 0xA) {
                 func_801AE510();
-                D_8029F978.unk34 = D_8028FBD8.unk508->act.unk34;
+                D_8029F978.unk34 = gPlayer.unk508->act.unk34;
                 func_80162B60(&D_8029F978);
                 D_8029F978.unk58.y = D_801ED680 * 6.0f + 2.0f;
                 D_8029F978.unkAC.w = 1.2f;
@@ -1972,9 +1972,9 @@ void func_8017E49C(void) {
                 }
             }
             if (t->unk02 < 0xB) {
-                D_8029F978.unkD8->unk058[0].unk18 = D_8029F978.unkD8->unk058[0].unk1C = k * D_801EEC40 / 0.05;
+                D_8029F978.unkD8->unk058[0].unk18 = D_8029F978.unkD8->unk058[0].unk1C = k * gPlayerSizeScale / 0.05;
             } else {
-                D_8029F978.unk34 = D_8028FBD8.unk508->act.unk34;
+                D_8029F978.unk34 = gPlayer.unk508->act.unk34;
                 D_8029F978.unk34.y += 100.0f;
                 D_8029F978.unk34.x += 100.0f;
                 D_8029F978.unk58 = D_801ED3C4;
@@ -1982,34 +1982,34 @@ void func_8017E49C(void) {
             }
         }
     } else {
-        D_8028FBD8.unk00 = 2;
+        gPlayer.stateLock = 2;
         if (D_801EFCF8 != 0) {
             D_8029F978.unkD8->unk058[0].unk18 = D_8029F978.unkD8->unk058[0].unk1C = 0.0f;
-            D_8029F978.unk34 = D_8028FBD8.unk508->act.unk34;
+            D_8029F978.unk34 = gPlayer.unk508->act.unk34;
             D_8029F978.unk34.y += 100.0f;
             D_8029F978.unk34.x += 100.0f;
             D_8029F978.unk58.x = D_8029F978.unk58.y = D_8029F978.unk58.z = 0.0f;
         }
-        D_802902D8.unkBC.x = D_802902D8.unkBC.y = D_802902D8.unkBC.z = 0.0f;
-        D_802902D8.unk34.y = D_8028FBD8.unk508->act.unk34.y - D_801EEC40 * 12.0 / 0.05;
-        D_802902D8.unk58 = D_801ED3C4;
+        gPlayerActor.unkBC.x = gPlayerActor.unkBC.y = gPlayerActor.unkBC.z = 0.0f;
+        gPlayerActor.unk34.y = gPlayer.unk508->act.unk34.y - gPlayerSizeScale * 12.0 / 0.05;
+        gPlayerActor.unk58 = D_801ED3C4;
     }
     if (--t->unk02 == 0) {
         if (gGameState[0].unk12 == 0) {
-            D_8028F9C8.unk100 = &D_802902D8.unk34;
+            D_8028F9C8.unk100 = &gPlayerActor.unk34;
         }
         if (D_801EFCF8 != 0) {
-            D_8029F978.unkD8->unk058[0].unk18 = D_8029F978.unkD8->unk058[0].unk1C = D_801EEC40 * 9.0 / 0.05;
+            D_8029F978.unkD8->unk058[0].unk18 = D_8029F978.unkD8->unk058[0].unk1C = gPlayerSizeScale * 9.0 / 0.05;
         }
         t->unk18 = 0.0f;
         t->unk14 = 0;
-        D_802902D8.unkBC.x = D_802902D8.unkBC.y = D_802902D8.unkBC.z = 0.05f;
-        D_802902D8.unkBC.x *= D_801EEC40 / 0.05;
-        D_802902D8.unkBC.y *= D_801EEC40 / 0.05;
-        D_802902D8.unkBC.z *= D_801EEC40 / 0.05;
-        D_802902D8.unkD8->unk058[0].unk18 = D_802902D8.unkD8->unk058[0].unk1C = 13.0f;
-        D_802902D8.unkCC->unk08 = D_802902D8.unkD8->unk058[0].unk18 * 0.6;
-        func_801758D0(0);
+        gPlayerActor.unkBC.x = gPlayerActor.unkBC.y = gPlayerActor.unkBC.z = 0.05f;
+        gPlayerActor.unkBC.x *= gPlayerSizeScale / 0.05;
+        gPlayerActor.unkBC.y *= gPlayerSizeScale / 0.05;
+        gPlayerActor.unkBC.z *= gPlayerSizeScale / 0.05;
+        gPlayerActor.unkD8->unk058[0].unk18 = gPlayerActor.unkD8->unk058[0].unk1C = 13.0f;
+        gPlayerActor.unkCC->unk08 = gPlayerActor.unkD8->unk058[0].unk18 * 0.6;
+        playerInit(0);
     }
     if (t->unk02 == 0xA) {
         t->unk18 = 0.0f;

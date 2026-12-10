@@ -235,7 +235,7 @@ s32 titleStartSway(void *arg0, void *arg1) {
  *  - the cursor's easing in the `else` of `gMenuFadeDone != 0` is the head of
  *    menuNavigate (src/code_8010E0D0.c) written out again.
  *  - D_801E7584 is gGameState[0].unk54 and D_801FB108 is
- *    D_801FAA90[4].unk036[2] (notes/reconcile/BLOCKERS.md). */
+ *    gPads[4].pressed[2] (notes/reconcile/BLOCKERS.md). */
 extern s32      gTitleItemBrightTarget[4];
 extern s32      gTitleItemBright[4];
 extern f32      D_801E65E8[4];
@@ -400,7 +400,7 @@ s32 titleUpdate(MenuInput *arg0, State *arg1) {
         menuFadeClose();
         return 1;
     }
-    if (D_801FAA90[4].unk036[2] != 0) {
+    if (gPads[4].pressed[2] != 0) {
         D_801EC7F0++;
         if (D_801EC7F0 >= 3) {
             D_801EC7F0 = 0;

@@ -272,9 +272,9 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
     }
     if (arg1->cur == 0 || gSlotCopying != 0) {
         if (gMenuActive != 0 && gSlotPrompt == 0 && gMenuFadeDone != 0) {
-            if (abs(D_801FAA90[D_80202218].stickX) > 20) {
+            if (abs(gPads[D_80202218].stickX) > 20) {
                 if (gSlotStickDelay == 0) {
-                    if (D_801FAA90[D_80202218].stickX > 0) {
+                    if (gPads[D_80202218].stickX > 0) {
                         if (gSaveSlotIndex < 5) {
                             gSaveSlotIndex++;
                             func_801793DC(0xD4, 100, 0x80, 0x80);
@@ -414,7 +414,7 @@ s32 slotSelUpdate(MenuInput *arg0, State *arg1) {
             }
         }
     }
-    if (D_801FAA90[D_80202218].unk036[1] != 0) {
+    if (gPads[D_80202218].pressed[1] != 0) {
         if (gSlotCopying != 0) {
             gSaveSlotIndex = gSlotCopySrc;
         } else if (gSlotPicking != 0) {

@@ -9,31 +9,45 @@ baserom.z64   sha1 270be17b3c8da9b88a7b99c2a545b0bce16837f4   8,388,608 bytes
 
 ## Status
 
-**96.50% of the code segment is C**, byte-for-byte identical to the original ROM
-(`make progress`, 2026-12-09). **98.90%** of what can be C is: 24,400 B of
-the rest was assembly in the original too, and is built here from source
-that will never be C (the RSP microcode, libultra's `.s` objects, SN's
-exception code; the rule is in `tools/progress.py`'s docstring).
+**97.17% of the code segment is C**, byte-for-byte identical to the original ROM
+(`make progress`, 2026-12-10). **99.99%** of what can be C is. The rest of the
+code segment is not work, in two categories that `tools/progress.py` shows on
+their own lines (the rules are in its docstring):
+
+* **original assembly**, 24,464 B: assembly in the original too, built here
+  from source that will never be C (the RSP microcode, libultra's `.s`
+  objects, SN's exception code, the crt0);
+* **linker output (fill and debris)**, 3,908 B: what the original linker put
+  between objects -- 16-byte alignment zeros, which the build makes with a
+  rule, and fragments of its own memory, copied into
+  `src/sn/linker_debris.s` with the documented unowned items
+  (`notes/LINKER_FILL.md`).
+
+What is left is 80 B: the 64-byte ROM header and seven variables still
+placed from `src/sn/linker_debris.s` that their `.c` files can now define.
 
 ```
-built from C                     970,008 B   96.50%
-built from assembly               35,172 B    3.50%
-  of which original assembly      24,400 B
-code segment total             1,005,180 B
-C, excluding original assembly   970,008 of 980,780 B   98.90%
-                                    (+ 7,383,421 B of raw assets, excluded below)
+built from C                          976,796 B   97.17%
+built from assembly                    28,452 B    2.83%
+  of which original assembly           24,464 B
+  of which linker output                3,908 B
+code segment total                  1,005,248 B
+C, excluding original assembly
+  and linker output                 976,796 of 976,876 B   99.99%
+                                    (+ 7,379,328 B of assets, built from 233
+                                       extracted files and excluded below)
 ```
 
 | | game | SDK libraries | total |
 |---|---|---|---|
-| source files | 50 | 121 | 171 |
-| of those, complete (no assembly left) | 49 | 121 | 170 |
-| functions still in assembly (`GLOBAL_ASM`) | 1 | 0 | 1 |
+| source files | 59 | 126 | 185 |
+| of those, complete (no assembly left) | 59 | 126 | 185 |
+| functions still in assembly (`GLOBAL_ASM`) | 0 | 0 | 0 |
 | data still pulled in as assembly (`GLOBAL_ASM`) | 0 | 0 | 0 |
 
 | | |
 |---|---|
-| object boundaries proved | 147 (plus 42 bets, 0 unaligned) |
+| object boundaries proved | 151 (plus 42 bets, 0 unaligned) |
 
 Run `make progress` for live numbers.
 
@@ -53,21 +67,23 @@ shrunk since), from the linker map:
 | 12,736 | RSP microcode: rspboot, F3DEX 1.21 (fifo), Sprite2D, aspMain text, built from armips source in `src/rsp/` (`notes/MICROCODE.md`); their 4,800 bytes of DMEM data likewise | no -- assembly in the original |
 | 2,160 | SN's hand-written exception code, built from readable source in `src/sn/exception.s` (`notes/FUNCTION_REGIONS.md`, section 6) | no -- assembly in the original |
 | 4,448 | libultra's hand-written `.s` objects | no -- assembly in the original |
-| 1,228 | linker fill and seam records | no |
+| 1,228 | linker fill and seam records (since 2026-12-10 an alignment rule plus `src/sn/linker_debris.s`, `notes/LINKER_FILL.md`) | no |
 | 536 | `func_80191284` (landed 2026-12-10, now C) | yes |
 
 So the game's GCC functions are done (`func_80191284`, the last, landed on 2026-12-10); the data is the job that is left.
 
 The 7.4 MB asset region — textures, audio, level data — is **not** decompilation
-work. It links verbatim in any matching decomp, so the percentages above are
-measured against the ~1 MB of actual code, not against the ROM size. Headline
-figures that include assets are misleading and this project does not quote them.
+work. It is built from the extracted asset files (below, "Editing assets"), not
+from code, so the percentages above are measured against the ~1 MB of actual
+code, not against the ROM size. Headline figures that include assets are
+misleading and this project does not quote them.
 
 ## The ROM is not part of this repository
 
-`baserom.z64` is in `.gitignore`, along with `asm/` and `assets/`, because
-everything in those directories is derived from the copyrighted game image. You
-supply your own dump. Nothing here redistributes the game.
+`baserom.z64` is in `.gitignore`, along with `asm/`, `assets/` and
+`assets_dump/`, because everything in those directories is derived from the
+copyrighted game image. You supply your own dump. Nothing here redistributes
+the game, and nothing under `assets_dump/` is ever to be committed.
 
 ## The contract
 
@@ -175,7 +191,7 @@ performs, is still rejected.
 | `0x000040`–`0x001000` | `0xA4000040`              | IPL3 boot code                      |
 | `0x001000`–`0x0F6680` | `0x80100000`              | main segment: `.text/.rodata/.data` |
 | —                     | `0x801F5680`–`0x802B0D10` | `.bss` (0xBB690, zeroed at boot)    |
-| `0x0F6680`–`0x800000` | —                         | assets / data                       |
+| `0x0F6680`–`0x800000` | —                         | assets, built from `assets_dump/rom_files` |
 
 The `.bss` bounds are not guessed — they are read out of the entry stub at ROM
 `0x1000`, which zeroes exactly that range before calling `main`:
@@ -312,19 +328,64 @@ the original had an `if` block, `&&` where it had `?:`).
 
 ```sh
 nix-shell            # mips binutils + make
-make split           # disassemble baserom.z64 -> asm/ + assets/   (once)
-make                 # assemble + link -> build/glover.z64
+make split           # disassemble baserom.z64 -> asm/ + assets/, and extract
+                     #   the asset files to assets_dump/ if not there   (once)
+make                 # assemble + pack the assets + link -> build/glover.z64
 make verify          # prove build/glover.z64 == baserom.z64
 make verify-quick    # hash only, no diff attribution
 make objcheck        # rebuild C objects, compare each with a verified baseline
 make progress        # how much is decompiled to C
-make assets-extract  # dump every texture/model/sound to assets_dump/ (index.html)
+make assets-views    # PNG/OBJ/WAV views of assets_dump/rom_files (index.html)
 make assets-verify   # prove the dump packs back to the ROM's asset region
 ```
 
 The asset tools are `tools/gloverassets/` (see its README): they unpack the
-7.4 MB asset region into browsable PNG/OBJ/WAV files plus the game's own files,
-and repack those byte for byte, including the FLA2 compression.
+7.4 MB asset region into the game's own files plus browsable PNG/OBJ/WAV views,
+and repack those files byte for byte, including the FLA2 compression.
+
+### The asset region is built from files
+
+The build does not cut the asset region out of `baserom.z64`. It goes
+
+```
+baserom.z64 --extract (once)--> assets_dump/rom_files/ + manifest.json
+            --pack (every make)--> build/assets.bin + build/assets_syms.ld
+            --objcopy----------> build/assets.o  (glover.yaml's `o` segment "assets")
+```
+
+and the header CRCs are recomputed after the link (the region starts inside
+the megabyte the CIC-6102 boot code checksums). Extraction happens when
+`assets_dump/manifest.json` is missing, i.e. on a clean tree or at
+`make split`, and never over an existing dump. Packing takes well under a
+second (FLA2 output is cached by content in `build/assets_cache/`) and
+replaces `build/assets.bin` only when its bytes change. An unedited dump
+packs to exactly the original bytes, so `make verify` is unaffected.
+
+The code reaches every asset file through an address compiled into it
+(`D_B0xxxxxx`, 0xB0000000 + ROM offset). Those names are defined by the pack
+(`build/assets_syms.ld`), not by numbers: `tools/asset_syms.py` removes them
+from splat's `undefined_syms_auto.txt` and fails the link if any linker script
+still holds an address inside the region as a number. A file that outgrows its
+slot pushes the files behind it along and the code is relinked against their
+new addresses; `notes/assets_build/` has the shift test that proves every
+reference follows (282 of 282).
+
+### Editing assets
+
+1. `make split` (or `make`) once, so `assets_dump/` exists. `make assets-views`
+   if you want the PNG/OBJ/WAV views to browse.
+2. Edit files under `assets_dump/rom_files/` (texture and object banks are
+   stored decompressed; landscapes and input demos one file per record; the
+   formats are in `tools/gloverassets/`'s module docstrings). The views are
+   derived and editing them changes nothing.
+3. `make`. The pack recompresses what changed, moves the files behind any file
+   that grew, relinks the code against the new addresses and fixes the header
+   checksum. `build/glover.z64` is the modified ROM. `make verify` will now
+   report a mismatch, as it should.
+
+To go back to the original, re-extract: `make assets-extract ASSETS_FORCE=1`
+(this overwrites `rom_files/`, so keep a copy of edits you want). Everything
+under `assets_dump/` is derived from your ROM: never commit it.
 
 ### How matching stays guaranteed
 

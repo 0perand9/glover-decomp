@@ -190,7 +190,7 @@ extern void func_801C5580(f32 *d, f32 *a, f32 *b);
  * arguments. Checked: the cc1 -O2 -G0 output for the rest of this file is
  * byte-identical under this prototype, so func_80142700 is unaffected. */
 extern s32  sprintf(void *buf, void *fmt, ...);
-extern void func_80191284(Actor *actor, s32 arg1);
+extern void nmeUniqueModel(Actor *actor, s32 arg1);
 extern void quatSlerp(MdlKey *a, MdlKey *b, f32 t, Quat *out);
 extern void func_801C5B90(f32 *m, f32 a, f32 x, f32 y, f32 z);
 extern void mtxToQuat(f32 *m, u8 *name);
@@ -381,7 +381,7 @@ void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5) {
  *    place in the block. No other code references those labels.
  *  - the candidate's stand-in structs were dropped in favour of the TU's
  *    types: Actor gained unk00/unk28 and the 0xE4 tail pad (no offsets
- *    moved), the loader's `Model` is the TU's ActSkel, and Kind was added next
+ *    moved), the loader's `Model` is the TU's ActSkel, and BulletKind was added next
  *    to Actor.
  */
 
@@ -399,7 +399,7 @@ void func_80142A10(void) {
     s32 handle;
     s8 type;
 
-    p = &D_802902D8;
+    p = &gPlayerActor;
     p->unk00 = 0;
     p->unk28 |= 4;
     type = gGameState[0].level;
@@ -414,7 +414,7 @@ void func_80142A10(void) {
             p->unk9C = D_801ED3D0;
         }
         p->unkBC.x = p->unkBC.y = p->unkBC.z = 0.5f;
-        func_80191284(p, 0x26);
+        nmeUniqueModel(p, 0x26);
     } else {
         if (type >= 0x2C && type <= 0x2D) {
             loadModel(p, "hoop.ndo");
@@ -481,7 +481,7 @@ void func_80142A10(void) {
     func_80151FD0(&D_8029F0F0, handle, buf, 0);
     sprintf(buf, "nmefrog.ndo");
     handle = crcString(buf);
-    func_80151FD0(&D_802996E4, handle, buf, 0);
+    func_80151FD0(&gNmeFrogModel, handle, buf, 0);
 
     for (i = 0; i < 3; i++) {
         p = &D_80297940[i];
@@ -524,9 +524,9 @@ void func_80142A10(void) {
     }
 
     for (i = 0; i < 30; i++) {
-        if (D_801F0330[i].count == 0) {
-            handle = crcString(D_801F0330[i].unk00);
-            func_80151FD0(&D_801F0330[i].unk10, handle, D_801F0330[i].unk00, 0);
+        if (gBulletKinds[i].count == 0) {
+            handle = crcString(gBulletKinds[i].modelName);
+            func_80151FD0(&gBulletKinds[i].model, handle, gBulletKinds[i].modelName, 0);
         }
     }
 }
@@ -687,8 +687,8 @@ void func_801431AC(void) {
             func_801437E4(&D_802A2000[i].act);
         }
     }
-    lw = &D_8029F210;
-    for (w = lw->sentinel.prev; w != &D_8029F210.sentinel; w = w->prev) {
+    lw = &gBullets;
+    for (w = lw->sentinel.prev; w != &gBullets.sentinel; w = w->prev) {
         if (w->act.unkC8 != 0 && (w->act.unkC8->unk0C->flags.h.h32 & 2) == 0) {
             func_80189224(&w->act);
             func_801437E4(&w->act);
@@ -714,8 +714,8 @@ void func_801431AC(void) {
             func_801437E4(q);
         }
     }
-    lw = &D_8029F210;
-    for (w = lw->sentinel.prev; w != &D_8029F210.sentinel; w = w->prev) {
+    lw = &gBullets;
+    for (w = lw->sentinel.prev; w != &gBullets.sentinel; w = w->prev) {
         if (w->act.unkC8 != 0 && (w->act.unkC8->unk0C->flags.h.h32 & 2) != 0) {
             func_80189224(&w->act);
             func_801437E4(&w->act);
@@ -1029,7 +1029,7 @@ void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d) {
 
         if (m->nRot >= 2) {
             if (m->flags.h.h32 & 0x40) {
-                t = (f32)(D_802004E0 % 40 + 1);
+                t = (f32)(gModeFrames % 40 + 1);
             }
             i0 = -1;
             i1 = -1;
@@ -1374,9 +1374,9 @@ void func_80144F0C(MdlNode *m) {
         for (i = 0; i < m->unk14->count; i++) {
             for (j = 0; j < 3; j++) {
                 v = &m->unk14->verts[m->unk14->tris[i].v[j]];
-                d = (s32)(sineWave(20.0f, (f32)(s16)(v->x + v->y + v->z), D_802004E0) * 8.0f);
+                d = (s32)(sineWave(20.0f, (f32)(s16)(v->x + v->y + v->z), gModeFrames) * 8.0f);
                 wave->u += d;
-                d = (s32)(sineWave(20.0f, (f32)((s16)(v->x + v->y + v->z) / 2), D_802004E0) * 8.0f);
+                d = (s32)(sineWave(20.0f, (f32)((s16)(v->x + v->y + v->z) / 2), gModeFrames) * 8.0f);
                 wave->v += d;
                 wave++;
             }
@@ -1385,8 +1385,8 @@ void func_80144F0C(MdlNode *m) {
         for (i = 0; i < m->unk14->count; i++) {
             for (j = 0; j < 3; j++) {
                 v = &m->unk14->verts[m->unk14->tris[i].v[j]];
-                wave->u = (u32)((f32)base->u + sineWave(20.0f, (v->x + v->z) / D_801EC8E8, D_802004E0) * 300.0f);
-                wave->v = (u32)((f32)base->v + sineWave(25.0f, (v->x + v->z) / D_801EC8EC + 37.699111848, D_802004E0) * 300.0f);
+                wave->u = (u32)((f32)base->u + sineWave(20.0f, (v->x + v->z) / D_801EC8E8, gModeFrames) * 300.0f);
+                wave->v = (u32)((f32)base->v + sineWave(25.0f, (v->x + v->z) / D_801EC8EC + 37.699111848, gModeFrames) * 300.0f);
                 wave++;
                 base++;
             }

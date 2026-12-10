@@ -519,7 +519,7 @@ void killTitle(void) {
     D_801E747C = 0;
     gBannerSwayOff = 0x1F;
     D_8028F9C8.unk12C = 0;
-    D_802004E0 = 0;
+    gModeFrames = 0;
     jallocDump();
     screenSprListInit();
     sprListInit();
@@ -827,7 +827,7 @@ s32 menuNextStep(s32 *arg0) {
         gMenuNextState = 0xD;
         gMenuState = prev;
         v = 0;
-        if (D_802004E0 >= 0xB) {
+        if (gModeFrames >= 0xB) {
             if (prev != 0xA) {
                 if (prev != 6) {
                     D_801E58B0 = 0x14;
@@ -910,25 +910,25 @@ void doMenu(void) {
     input.code = 6;
     D_801E747C++;
     if (gMenuReady != 0) {
-        if (D_801FAA90[D_80202218].unk036[0] != 0 || D_801FAA90[D_80202218].unk036[3] != 0) {
+        if (gPads[D_80202218].pressed[0] != 0 || gPads[D_80202218].pressed[3] != 0) {
             input.code = 4;
         }
     }
     if (gMenuReady != 0) {
-        if (D_801FAA90[D_80202218].unk036[1] != 0) {
+        if (gPads[D_80202218].pressed[1] != 0) {
             if (gMenuState != 1) {
                 input.code = 5;
             }
         }
     }
     if (gMenuStickDelay == 0) {
-        if (D_801FAA90[D_80202218].stickY != 0) {
-            if (abs(D_801FAA90[D_80202218].stickY) > 40) {
+        if (gPads[D_80202218].stickY != 0) {
+            if (abs(gPads[D_80202218].stickY) > 40) {
                 gMenuStickDelay = 6;
             }
-            if (D_801FAA90[D_80202218].stickY > 40) {
+            if (gPads[D_80202218].stickY > 40) {
                 input.code = 1;
-            } else if (D_801FAA90[D_80202218].stickY < -40) {
+            } else if (gPads[D_80202218].stickY < -40) {
                 input.code = 0;
             }
         }
