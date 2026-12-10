@@ -112,15 +112,15 @@ void func_80180A80(void) {
     if (D_80297BEC & 0x20) {
         func_8011BCB8();
     }
-    if (D_8028F9C8.unk1A4 == 0 && D_801EC7D2 == 0) {
+    if (gCamera.unk1A4 == 0 && D_801EC7D2 == 0) {
         sp10.x = 0.0f;
         sp10.y = 0.0f;
         sp10.z = 100.0f;
-        vec3RotateAxis(&sp10, &sp10, -D_8028F8E0.unk78.x, 0);
-        vec3RotateY(&sp10, &sp10, D_8028F8E0.unk78.y);
-        D_8028F9C8.unk004.unk34.x = D_8028F8E0.unk34.x + sp10.x;
-        D_8028F9C8.unk004.unk34.y = D_8028F8E0.unk34.y + sp10.y;
-        D_8028F9C8.unk004.unk34.z = D_8028F8E0.unk34.z + sp10.z;
+        vec3RotateAxis(&sp10, &sp10, -gCamEye.unk78.x, 0);
+        vec3RotateY(&sp10, &sp10, gCamEye.unk78.y);
+        gCamera.unk004.unk34.x = gCamEye.unk34.x + sp10.x;
+        gCamera.unk004.unk34.y = gCamEye.unk34.y + sp10.y;
+        gCamera.unk004.unk34.z = gCamEye.unk34.z + sp10.z;
     }
 }
 
@@ -255,20 +255,20 @@ void func_80180B78(void) {
          * first instead -- a separate D_8028F920 destination -- the source's
          * pseudo is exactly &D_8028F914, .x shares it as a plain register,
          * and the ROM's symbolic .x load becomes 0($reg). */
-        (&D_8028F8E0.unk34)[1] = D_8028F8E0.unk34;
-        (&D_8028F9C8.unk004.unk34)[1] = D_8028F9C8.unk004.unk34;
-        D_8028F8E0.unk34.x -= sp10.x;
-        D_8028F8E0.unk34.y -= sp10.y;
-        D_8028F8E0.unk34.z -= sp10.z;
-        D_8028F9C8.unk004.unk34.x -= sp10.x;
-        D_8028F9C8.unk004.unk34.y -= sp10.y;
-        D_8028F9C8.unk004.unk34.z -= sp10.z;
-        D_8028F8E0.unk34.x += D_802902D8.unk34.x;
-        D_8028F8E0.unk34.y += D_802902D8.unk34.y;
-        D_8028F8E0.unk34.z += D_802902D8.unk34.z;
-        D_8028F9C8.unk004.unk34.x += D_802902D8.unk34.x;
-        D_8028F9C8.unk004.unk34.y += D_802902D8.unk34.y;
-        D_8028F9C8.unk004.unk34.z += D_802902D8.unk34.z;
+        (&gCamEye.unk34)[1] = gCamEye.unk34;
+        (&gCamera.unk004.unk34)[1] = gCamera.unk004.unk34;
+        gCamEye.unk34.x -= sp10.x;
+        gCamEye.unk34.y -= sp10.y;
+        gCamEye.unk34.z -= sp10.z;
+        gCamera.unk004.unk34.x -= sp10.x;
+        gCamera.unk004.unk34.y -= sp10.y;
+        gCamera.unk004.unk34.z -= sp10.z;
+        gCamEye.unk34.x += D_802902D8.unk34.x;
+        gCamEye.unk34.y += D_802902D8.unk34.y;
+        gCamEye.unk34.z += D_802902D8.unk34.z;
+        gCamera.unk004.unk34.x += D_802902D8.unk34.x;
+        gCamera.unk004.unk34.y += D_802902D8.unk34.y;
+        gCamera.unk004.unk34.z += D_802902D8.unk34.z;
     }
     if (D_801FAA90[4].unk036[4]) {
         D_801EAA48[gSaveSlotIndex].unk00 = D_801EAA48[gSaveSlotIndex].unk04 = -1;
@@ -322,8 +322,8 @@ void func_80180B78(void) {
         func_80177A14((D_80290428 - 1) % 61);
     }
     if (D_801FAA90[4].unk01A[7]) {
-        func_80189BE8(&D_802991A0, 0, 0.0f, 0.2f);
-        func_80189BE8(&D_802991A0, 1, 0.0f, 0.2f);
+        lightTurnBy(&gLights, 0, 0.0f, 0.2f);
+        lightTurnBy(&gLights, 1, 0.0f, 0.2f);
     }
     if (D_801FAA90[4].unk036[7]) {
         func_80177A14((D_80290428 + 1) % 61);
@@ -332,8 +332,8 @@ void func_80180B78(void) {
         func_801B760C(&D_802902D8.unk34);
     }
     if (D_801FAA90[4].unk01A[9]) {
-        func_80189BE8(&D_802991A0, 0, -0.2f, 0.0f);
-        func_80189BE8(&D_802991A0, 1, -0.2f, 0.0f);
+        lightTurnBy(&gLights, 0, -0.2f, 0.0f);
+        lightTurnBy(&gLights, 1, -0.2f, 0.0f);
     }
     if (D_80297BEC & 2) {
         if (D_801FAA90[D_80202218].unk036[4] != 0) {
@@ -412,7 +412,7 @@ void func_80180B78(void) {
                 D_801EC7F0 = 0;
             }
             gGameState[0].mode = 1;
-            D_8028F814 = 0;
+            gPalAnimTexCount = 0;
             func_8011CCF0();
             return;
         }

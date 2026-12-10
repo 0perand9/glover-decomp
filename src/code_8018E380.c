@@ -82,7 +82,7 @@ void func_8018E380(void) {
 
     for (n = D_80299488.sentinel.prev; n != &D_80299488.sentinel; n = n->prev) {
         pos = n->unk08->act.unk34;
-        for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
+        for (a = gActors.sentinel.unk00; a != &gActors.sentinel; a = a->unk00) {
             if (a == &D_802902D8) {
                 if (VEC_LEN_XZ(&D_802902D8.unk58) > 1.6
                     || D_802902D8.unkD8->unk188 == 0) {

@@ -40,7 +40,7 @@
 
 /* The sprite animation records, src/code_8010E0D0.c's table. */
 
-extern Unk801F1B24 D_801F1B24[];
+extern Unk801F1B24 gPclTex[];
 extern char *D_801EADEC[];
 
 /* THIS OBJECT'S DATA, defined here (notes/code_80117020_DATA.md).
@@ -244,7 +244,7 @@ s32 func_801170DC(MenuInput *arg0, State *arg1) {
             func_8010E400();
             func_8010F1AC(4);
             D_80269F40[4]->unkDC->unk08 = 0;
-            func_80133998(D_80269F40[4], 1, 0, 0, 0.7f);
+            animPlay(D_80269F40[4], 1, 0, 0, 0.7f);
             return 1;
         }
     }
@@ -293,30 +293,30 @@ s32 func_80118590(MenuInput *arg0, State *arg1) {
         }
     }
     func_8010EEF8("newwave.ndo", -25.0f, 18.0f, 500.0f, 0.1f, 0.0f, 3.14f, 1.2f, 0.7f, 1.0f, 0xFF);
-    func_80142700(D_80269F40[0], 4);
-    func_80133998(D_80269F40[0], 0, 1, 1, 1.0f);
+    actorAllocParts(D_80269F40[0], 4);
+    animPlay(D_80269F40[0], 0, 1, 1, 1.0f);
     D_80269F40[0]->unkBC.x = 1.3f;
     func_8010EEF8("newwave.ndo", -25.0f, 70.0f, 500.0f, 0.1f, 0.0f, 3.14f, 1.0f, 0.7f, 1.0f, 0xFF);
-    func_80142700(D_80269F40[1], 4);
-    func_80133998(D_80269F40[1], 0, 1, 1, 1.1f);
+    actorAllocParts(D_80269F40[1], 4);
+    animPlay(D_80269F40[1], 0, 1, 1, 1.1f);
     D_80269F40[1]->unkBC.x = 1.3f;
     func_8010EEF8("newwave.ndo", -25.0f, -125.0f, 500.0f, 0.1f, 0.0f, 3.14f, 0.9f, 0.9f, 1.0f, 0xFF);
-    func_80142700(D_80269F40[2], 4);
-    func_80133998(D_80269F40[2], 0, 1, 1, 0.9f);
+    actorAllocParts(D_80269F40[2], 4);
+    animPlay(D_80269F40[2], 0, 1, 1, 0.9f);
     D_80269F40[2]->unkBC.x = 1.3f;
     func_8010EEF8("newwave.ndo", -25.0f, -70.0f, 500.0f, 0.1f, 0.0f, 3.14f, 0.9f, 0.9f, 1.0f, 0xFF);
-    func_80142700(D_80269F40[3], 4);
-    func_80133998(D_80269F40[3], 0, 1, 1, 0.9f);
+    actorAllocParts(D_80269F40[3], 4);
+    animPlay(D_80269F40[3], 0, 1, 1, 0.9f);
     D_80269F40[3]->unkBC.x = 1.3f;
     func_8010EEF8("newglove.ndo", 360.0f, 396.0f, 550.0f, 0.0f, 3.5f, 0.0f, 1.0f, 1.0f, 1.0f, 0xFF);
-    func_80142700(D_80269F40[4], 4);
-    func_80133998(D_80269F40[4], 0, 0, 0, 1.0f);
-    func_80133998(D_80269F40[4], 2, 1, 1, 1.0f);
+    actorAllocParts(D_80269F40[4], 4);
+    animPlay(D_80269F40[4], 0, 0, 0, 1.0f);
+    animPlay(D_80269F40[4], 2, 1, 1, 1.0f);
     func_8014A50C(&D_801F7CB8, "horn0001.bmp", 270, 112, 0, 1);
-    D_801F7CB8.unk70 = &D_801F1B24[33];
+    D_801F7CB8.unk70 = &gPclTex[33];
     D_801F7CB8.unk6C = 0;
     func_8014A50C(&D_801F6DC0, "note0001.bmp", 260, 70, 0, 1);
-    D_801F6DC0.unk70 = &D_801F1B24[34];
+    D_801F6DC0.unk70 = &gPclTex[34];
     D_801F6DC0.unk6C = 0;
     func_8010F0B8(4);
     D_801E650C[0] = 3;

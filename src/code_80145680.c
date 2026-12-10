@@ -303,9 +303,9 @@ void textLoadFonts(void) {
 
     D_80201004 = 0;
     D_802004E0 = 0;
-    func_8014F510(10);
-    func_8014FCF8(&D_801EC900, crcString(&D_80106114), 0);
-    func_8014FCF8(&D_802846F0, crcString(&D_80106124), 0);
+    texBankLoad(10);
+    texFind(&D_801EC900, crcString(&D_80106114), 0);
+    texFind(&D_802846F0, crcString(&D_80106124), 0);
     D_801ED324.unkC = D_801EC900;
     D_801ED338.unkC = D_802846F0;
 

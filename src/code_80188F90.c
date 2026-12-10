@@ -10,28 +10,28 @@
  * four bytes at 0x80297C34 put the light slots (8-aligned SDK Lights) on 8
  * (notes/DATA_HIGH_EXTENTS.md). */
 s32 D_80297C30;
-Light D_80297C38[100][2];
-u8 D_802988B8;
-u8 D_802988B9;
-u8 D_802988BA;
-Src *D_802988BC;
+Light gLightBuf[100][2];
+u8 gAmbientR;
+u8 gAmbientG;
+u8 gAmbientB;
+Src *gRibbonTex;
 Lights D_802988C0;
-Vec3f D_80298928[14];
-Req D_802989D0[50];
-Lights D_802991A0;
+Vec3f gRibbonPoints[14];
+Req gRibbons[50];
+Lights gLights;
 
 /* THIS OBJECT'S INITIALISED GLOBAL: its .data, the one word at 0x801EFD50
  * (glover.yaml; notes/DATA_HIGH_EXTENTS.md). The next free entry of
- * D_80297C38, 0..99 (func_80189224). include/variables.h declares it. */
-s32 D_801EFD50 = 0;
+ * gLightBuf, 0..99 (lightsEmit). include/variables.h declares it. */
+s32 gLightBufCount = 0;
 
 /* One entry of either registry. The list links are the first two words, so
  * (LightNode *)&list is itself a usable sentinel node. */
 
 
-/* The SDK light records the RSP consumes (PR/gbi.h). D_80297C38 is 0xC80
+/* The SDK light records the RSP consumes (PR/gbi.h). gLightBuf is 0xC80
  * bytes, exactly 100 slots of two lights (one per viewport, indexed by
- * D_801EC7F4); the next symbol, D_802988B8, starts right after it. */
+ * D_801EC7F4); the next symbol, gAmbientR, starts right after it. */
 
 /* Same layout the byte-exact code_801425D0.c and code_8014A5C0.c recovered.
  * The `enable` flag at +3 is what splat calls D_801ED403; spelling it as the
@@ -42,9 +42,9 @@ s32 D_801EFD50 = 0;
 
 
 
-/* func_8018A050's vertex cursor (advanced by 2n+2 per ribbon), point-chain
+/* ribbonDraw's vertex cursor (advanced by 2n+2 per ribbon), point-chain
  * scratch (n <= 13, 14 slots) and the angle the sideways offset is rotated by. */
-extern Vtx *D_80269F3C;
+extern Vtx *gVtxHead;
 
 
 extern Gfx *gDisplayListHead;
@@ -52,13 +52,13 @@ extern Fog D_801ED400;
 
 
 extern s32 sprintf(void *buf, void *fmt, ...);
-extern void func_80154300(Src *arg0);
-extern void func_8018A050(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, s16 arg5, s16 arg6, f32 arg7, f32 arg8);
+extern void texLoad(Src *arg0);
+extern void ribbonDraw(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, s16 arg5, s16 arg6, f32 arg7, f32 arg8);
 
 f32 sqrtf(f32 x);
 
-void func_80189908(LightNode *n);
-void func_80189A58(LightNode *n);
+void lightTurn(LightNode *n);
+void lightFadeStep(LightNode *n);
 
 /* The head of this object's .rodata run (rcsid run 36, ROM 0xA4F0..0xA590):
  * the unreferenced "$Revision:" pair every source file in this ROM emits,
@@ -70,12 +70,12 @@ void func_80189A58(LightNode *n);
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-void func_80188F90(void) {
-    LightNode *sentinel = &D_802991A0.list.sentinel;
+void lightsInit(void) {
+    LightNode *sentinel = &gLights.list.sentinel;
 
-    D_802991A0.list.sentinel.prev = sentinel;
+    gLights.list.sentinel.prev = sentinel;
     sentinel->next = sentinel;
-    D_802991A0.list.count = 0;
+    gLights.list.count = 0;
 }
 
 void func_80188FB4(void) {
@@ -86,28 +86,28 @@ void func_80188FB4(void) {
     D_802988C0.list.count = 0;
 }
 
-void func_80188FD8(LightNode *n) {
-    LightNode *head = D_802991A0.list.sentinel.next;
+void lightAdd(LightNode *n) {
+    LightNode *head = gLights.list.sentinel.next;
 
-    if (D_802991A0.list.count < 7 && n->next == NULL) {
+    if (gLights.list.count < 7 && n->next == NULL) {
         n->next = head;
         n->prev = head->prev;
         head->prev->next = n;
         head->prev = n;
-        n->id = D_802991A0.list.count;
-        D_802991A0.list.count = D_802991A0.list.count + 1;
+        n->id = gLights.list.count;
+        gLights.list.count = gLights.list.count + 1;
     }
 }
 
-/* Declared inline, and genuinely inlined into func_8018978C below: that call
+/* Declared inline, and genuinely inlined into lightsUpdate below: that call
  * site has this whole body open-coded, down to spilling the parameter to its
  * own stack slot for jfree. A non-static "__inline" still emits the
  * out-of-line copy the rest of the game calls. */
-__inline void func_80189040(LightNode *n) {
+__inline void lightFree(LightNode *n) {
     if (n->next != NULL) {
         n->prev->next = n->next;
         n->next->prev = n->prev;
-        D_802991A0.list.count = D_802991A0.list.count - 1;
+        gLights.list.count = gLights.list.count - 1;
         n->next = NULL;
     }
     jfree(&n);
@@ -128,7 +128,7 @@ void func_80189098(LightNode *n) {
 
 /* Initialise one entry: the two colour triples arrive as u8 components and are
  * converted to float, the three UV copies all start at the same value. */
-void func_801890EC(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate) {
+void lightSet(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f32 v, f32 rate) {
     n->cur.x = r;
     n->cur.y = g;
     n->cur.z = b;
@@ -142,11 +142,11 @@ void func_801890EC(LightNode *n, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2, f32 u, f
     n->duv[1] = v;
     n->unk4C[0] = u;
     n->unk4C[1] = v;
-    func_80189908(n);
+    lightTurn(n);
     n->unk09 = 0;
 }
 
-void func_801891A4(Light *t, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2) {
+void lightFill(Light *t, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2) {
     t->l.col[0] = r;
     t->l.col[1] = g;
     t->l.col[2] = b;
@@ -161,7 +161,7 @@ void func_801891A4(Light *t, u8 r, u8 g, u8 b, u8 r2, u8 g2, u8 b2) {
     t->l.dir[2] = b2;
 }
 
-void func_801891E4(Lights *t, u8 r, u8 g, u8 b) {
+void lightsSetAmbient(Lights *t, u8 r, u8 g, u8 b) {
     t->a.l.col[0] = r;
     t->a.l.col[1] = g;
     t->a.l.col[2] = b;
@@ -170,29 +170,29 @@ void func_801891E4(Lights *t, u8 r, u8 g, u8 b) {
     t->a.l.colc[1] = g;
     t->a.l.colc[2] = b;
     t->a.l.pad2 = 0;
-    D_802988B8 = r;
-    D_802988B9 = g;
-    D_802988BA = b;
+    gAmbientR = r;
+    gAmbientG = g;
+    gAmbientB = b;
 }
 
 /* Emits this frame's lights. Each live registry entry becomes one 12-byte
- * Light in the D_80297C38 buffer plus a gSPLight referring to it, and the
- * ambient at &D_802991A0 closes the list. D_801EFD50 is the global light
+ * Light in the gLightBuf buffer plus a gSPLight referring to it, and the
+ * ambient at &gLights closes the list. gLightBufCount is the global light
  * counter, capped at 100 slots. The arg0->unk28 & 0x10000 arm skips entries
  * flagged unk09 == 2 and so emits count - unk5A lights, which is the count
- * func_8018978C maintains in unk5A.
+ * lightsUpdate maintains in unk5A.
  *
  * Three spellings the ROM's codegen pins down:
  *
- * - D_801EFD50 and D_801EC7F4 are read into locals *before* the six float
+ * - gLightBufCount and D_801EC7F4 are read into locals *before* the six float
  *   conversions. The ROM's two loads sit in the loop body's first basic block
  *   while the shift-and-add forming the light address sits in the join block
- *   after the last conversion, and a single &D_80297C38[D_801EFD50][...]
+ *   after the last conversion, and a single &gLightBuf[gLightBufCount][...]
  *   cannot straddle a basic-block boundary (fixuns_truncsfsi2 is a
  *   define_expand with real labels, so each conversion ends a block).
  *
  * - the light address adds the array base *last*, (idx*32 + sub*16) + base.
- *   &D_80297C38[idx][sub] folds the other way, to idx*32 + (sub*16 + base),
+ *   &gLightBuf[idx][sub] folds the other way, to idx*32 + (sub*16 + base),
  *   and costs 42 words. The gSPLight argument below is written with the array
  *   form precisely because the ROM emits that second association there.
  *
@@ -202,7 +202,7 @@ void func_801891E4(Lights *t, u8 r, u8 g, u8 b) {
  *   0x03000010 constant is pushed to the head of the block ahead of the
  *   address -- which then takes $a3 away from idx and rotates four more
  *   registers. */
-void func_80189224(Actor *arg0) {
+void lightsEmit(Actor *arg0) {
     LightNode *n;
     s32 num;
     Light *l;
@@ -216,14 +216,14 @@ void func_80189224(Actor *arg0) {
     u8 dz;
 
     num = 1;
-    if (D_801EFD50 >= 100) {
+    if (gLightBufCount >= 100) {
         return;
     }
     if (arg0->unk28 & 0x10000) {
-        { Gfx *g = gDisplayListHead; g->w0 = 0xBC000002; g->w1 = (D_802991A0.list.count - D_802991A0.list.unk5A + 1) * 32 - 0x80000000; gDisplayListHead = g + 1; }
-        for (n = D_802991A0.list.sentinel.next; n != &D_802991A0.list.sentinel; n = n->next) {
+        { Gfx *g = gDisplayListHead; g->w0 = 0xBC000002; g->w1 = (gLights.list.count - gLights.list.unk5A + 1) * 32 - 0x80000000; gDisplayListHead = g + 1; }
+        for (n = gLights.list.sentinel.next; n != &gLights.list.sentinel; n = n->next) {
             if (n->unk09 != 2) {
-                idx = D_801EFD50;
+                idx = gLightBufCount;
                 sub = D_801EC7F4;
                 r = n->cur.x;
                 g = n->cur.y;
@@ -231,7 +231,7 @@ void func_80189224(Actor *arg0) {
                 dx = n->unk0C.x;
                 dy = n->unk0C.y;
                 dz = n->unk0C.z;
-                l = (Light *)((u8 *)D_80297C38 + (idx * 32 + sub * 16));
+                l = (Light *)((u8 *)gLightBuf + (idx * 32 + sub * 16));
 
                 l->l.col[0] = r;
                 l->l.col[1] = g;
@@ -245,18 +245,18 @@ void func_80189224(Actor *arg0) {
                 l->l.dir[0] = dx;
                 l->l.dir[1] = dy;
                 l->l.dir[2] = dz;
-                { Gfx *g2 = gDisplayListHead++; g2->w0 = 0x03000010 | (((0x86 + (num - 1) * 2) & 0xFF) << 16); g2->w1 = (u32)&D_80297C38[D_801EFD50][D_801EC7F4]; }
+                { Gfx *g2 = gDisplayListHead++; g2->w0 = 0x03000010 | (((0x86 + (num - 1) * 2) & 0xFF) << 16); g2->w1 = (u32)&gLightBuf[gLightBufCount][D_801EC7F4]; }
                 num++;
-                D_801EFD50 = D_801EFD50 + 1;
-                if (D_801EFD50 >= 100) {
+                gLightBufCount = gLightBufCount + 1;
+                if (gLightBufCount >= 100) {
                     return;
                 }
             }
         }
     } else {
-        { Gfx *g = gDisplayListHead; g->w0 = 0xBC000002; g->w1 = (D_802991A0.list.count + 1) * 32 - 0x80000000; gDisplayListHead = g + 1; }
-        for (n = D_802991A0.list.sentinel.next; n != &D_802991A0.list.sentinel; n = n->next) {
-            idx = D_801EFD50;
+        { Gfx *g = gDisplayListHead; g->w0 = 0xBC000002; g->w1 = (gLights.list.count + 1) * 32 - 0x80000000; gDisplayListHead = g + 1; }
+        for (n = gLights.list.sentinel.next; n != &gLights.list.sentinel; n = n->next) {
+            idx = gLightBufCount;
             sub = D_801EC7F4;
             r = n->cur.x;
             g = n->cur.y;
@@ -264,7 +264,7 @@ void func_80189224(Actor *arg0) {
             dx = n->unk0C.x;
             dy = n->unk0C.y;
             dz = n->unk0C.z;
-            l = (Light *)((u8 *)D_80297C38 + (idx * 32 + sub * 16));
+            l = (Light *)((u8 *)gLightBuf + (idx * 32 + sub * 16));
 
             l->l.col[0] = r;
             l->l.col[1] = g;
@@ -278,26 +278,26 @@ void func_80189224(Actor *arg0) {
             l->l.dir[0] = dx;
             l->l.dir[1] = dy;
             l->l.dir[2] = dz;
-            { Gfx *g2 = gDisplayListHead++; g2->w0 = 0x03000010 | (((0x86 + (num - 1) * 2) & 0xFF) << 16); g2->w1 = (u32)&D_80297C38[D_801EFD50][D_801EC7F4]; }
+            { Gfx *g2 = gDisplayListHead++; g2->w0 = 0x03000010 | (((0x86 + (num - 1) * 2) & 0xFF) << 16); g2->w1 = (u32)&gLightBuf[gLightBufCount][D_801EC7F4]; }
             num++;
-            D_801EFD50 = D_801EFD50 + 1;
-            if (D_801EFD50 >= 100) {
+            gLightBufCount = gLightBufCount + 1;
+            if (gLightBufCount >= 100) {
                 return;
             }
         }
     }
-    { Gfx *g = gDisplayListHead; g->w0 = 0x03000010 | (((0x84 + num * 2) & 0xFF) << 16); g->w1 = (u32)&D_802991A0; gDisplayListHead = g + 1; }
+    { Gfx *g = gDisplayListHead; g->w0 = 0x03000010 | (((0x84 + num * 2) & 0xFF) << 16); g->w1 = (u32)&gLights; gDisplayListHead = g + 1; }
     D_80297C30 = arg0->unk28;
 }
 
 /* Per-frame update over the whole registry: age each entry out, drop the ones
  * whose colour has faded to nothing, and re-evaluate the rest. */
-void func_8018978C(void) {
+void lightsUpdate(void) {
     LightNode *n;
     LightNode *next;
 
-    D_802991A0.list.unk5A = 0;
-    for (n = D_802991A0.list.sentinel.next; n != &D_802991A0.list.sentinel; n = next) {
+    gLights.list.unk5A = 0;
+    for (n = gLights.list.sentinel.next; n != &gLights.list.sentinel; n = next) {
         next = n->next;
         if (n->unk0A > 0) {
             n->unk0A = n->unk0A - 1;
@@ -306,15 +306,15 @@ void func_8018978C(void) {
             }
         } else if (n->unk0A == 0) {
             if (sqrtf(n->cur.x * n->cur.x + n->cur.y * n->cur.y + n->cur.z * n->cur.z) < 1.0f) {
-                func_80189040(n);
+                lightFree(n);
                 continue;
             }
         }
         if (n->unk09 == 2) {
-            D_802991A0.list.unk5A = D_802991A0.list.unk5A + 1;
+            gLights.list.unk5A = gLights.list.unk5A + 1;
         }
-        func_80189908(n);
-        func_80189A58(n);
+        lightTurn(n);
+        lightFadeStep(n);
     }
 }
 
@@ -337,7 +337,7 @@ void func_8018978C(void) {
  * ifs it is 82 instructions against the ROM's 84, with three loads; with an
  * explicit `f32 *u` it gets a second induction variable
  * (notes/nearmiss/README_code_80188F90.md has both). */
-void func_80189908(LightNode *n) {
+void lightTurn(LightNode *n) {
     Vec3f v;
     f32 d;
     s32 i;
@@ -364,7 +364,7 @@ void func_80189908(LightNode *n) {
 
 /* Step cur toward tgt by rate along the unit vector between them, clamping
  * each component at zero. */
-void func_80189A58(LightNode *n) {
+void lightFadeStep(LightNode *n) {
     Vec3f d;
 
     d.x = n->tgt.x - n->cur.x;
@@ -388,7 +388,7 @@ void func_80189A58(LightNode *n) {
     }
 }
 
-void func_80189B50(Lights *g, s32 id, f32 u, f32 v, f32 w) {
+void lightSetDir(Lights *g, s32 id, f32 u, f32 v, f32 w) {
     LightNode *n;
 
     for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
@@ -402,7 +402,7 @@ void func_80189B50(Lights *g, s32 id, f32 u, f32 v, f32 w) {
     }
 }
 
-void func_80189BE8(Lights *g, s32 id, f32 du, f32 dv) {
+void lightTurnBy(Lights *g, s32 id, f32 du, f32 dv) {
     LightNode *n;
 
     for (n = g->list.sentinel.next; n != &g->list.sentinel; n = n->next) {
@@ -423,13 +423,13 @@ void func_80189BE8(Lights *g, s32 id, f32 du, f32 dv) {
 /* Emit the deferred effect requests. The whole display-list preamble is issued
  * once, on the first live slot found, which is what the `started` flag is for;
  * each live slot then ages by one frame. */
-void func_80189C9C(void) {
+void ribbonsDraw(void) {
     s32 i;
     s32 started;
 
     started = 0;
     for (i = 0; i < 50; i++) {
-        if (D_802989D0[i].unk1C != 0) {
+        if (gRibbons[i].unk1C != 0) {
             if (started == 0) {
                 { Gfx *g = gDisplayListHead; g->w0 = 0xB6000000; g->w1 = 0x00020000; gDisplayListHead = g + 1; }
                 if (D_801ED400.enable != 0) {
@@ -439,21 +439,21 @@ void func_80189C9C(void) {
                     { Gfx *g = gDisplayListHead++; g->w0 = 0xB900031D; g->w1 = 0x00504B50; }
                     { Gfx *g = gDisplayListHead++; g->w0 = 0xFC119623; g->w1 = 0xFF2FFFFF; }
                 }
-                func_80154300(D_802988BC);
+                texLoad(gRibbonTex);
                 started = 1;
             }
-            func_8018A050(&D_802989D0[i].pos, &D_802989D0[i].dir,
-                          D_802989D0[i].unk18, D_802989D0[i].unk19,
-                          D_802989D0[i].unk1A, D_802989D0[i].unk1B,
-                          D_802989D0[i].unk1E, D_802989D0[i].unk20,
-                          D_802989D0[i].unk24);
-            D_802989D0[i].unk1C--;
+            ribbonDraw(&gRibbons[i].pos, &gRibbons[i].dir,
+                          gRibbons[i].unk18, gRibbons[i].unk19,
+                          gRibbons[i].unk1A, gRibbons[i].unk1B,
+                          gRibbons[i].unk1E, gRibbons[i].unk20,
+                          gRibbons[i].unk24);
+            gRibbons[i].unk1C--;
         }
     }
 }
 
-/* func_80189E78 -- queue a ribbon request (pos -> dir) in the first free slot
- * of D_802989D0[50], unless the segment midpoint is too far from the camera.
+/* ribbonQueue -- queue a ribbon request (pos -> dir) in the first free slot
+ * of gRibbons[50], unless the segment midpoint is too far from the camera.
  * 118/118, byte-exact. Only caller: src/code_801A8E30.c.
  *
  * ROM map (vram):
@@ -473,13 +473,13 @@ void func_80189C9C(void) {
  *   80189F08..80189F2C  (f32)(D_801EC7DA * D_801EC7DA), c.lt.s, early return
  *   80189F30..80189F58  free-slot scan, unk1C (+0x1C) == 0, stride 0x28
  *   80189F5C            i == 50 -> return
- *   80189F64..80189F68  lui/addiu D_802989D0 into $a0 -- the standalone base
- *                       load that only `tbl = D_802989D0` produces (see 2.)
+ *   80189F64..80189F68  lui/addiu gRibbons into $a0 -- the standalone base
+ *                       load that only `tbl = gRibbons` produces (see 2.)
  *   80189F6C..80189F8C  i*40 expansion, row = $v0 + $a0, .pos 3-word copy
- *   80189F90..80189FAC  addiu $a0,$a0,0xC (D_802989D0+12 rewritten against the
+ *   80189F90..80189FAC  addiu $a0,$a0,0xC (gRibbons+12 rewritten against the
  *                       live base), .dir 3-word copy
  *   80189FB0..8018A00C  unk18..unk1B sb, unk1E sh, unk20/unk24 swc1, unk1C sh
- *                       (symbol+%lo form: each store is its own D_802989D0[i]
+ *                       (symbol+%lo form: each store is its own gRibbons[i]
  *                       reference, not through tbl)
  *
  * Two spellings are forced by the ROM and are not free choices:
@@ -497,17 +497,17 @@ void func_80189C9C(void) {
  *     consecutive writes exactly when the write goes through a scalar pointer
  *     variable that holds the address), the same law that closed spDraw at
  *     813/813:
- *       - The ROM materialises the table base (lui/addiu D_802989D0) into a
+ *       - The ROM materialises the table base (lui/addiu gRibbons) into a
  *         register as a STANDALONE instruction before the i*40 expansion. An
  *         array reference can never do that: expand_expr's both_summands puts
  *         the MULT first in the address rtx ("put a multiplication first"),
  *         and force_operand expands operand 0 before forcing operand 1, so a
- *         plain D_802989D0[i] always emits the symbol's lui/addiu immediately
+ *         plain gRibbons[i] always emits the symbol's lui/addiu immediately
  *         before the addu. A base register born early IS the trace of a
  *         pointer variable assigned the array.
  *       - Measured alternates (this pass, SEGSCORE, -O2 -G0):
- *         all ten stores on D_802989D0[i] (no tbl) .......... 104/118
- *         `tbl = D_802989D0;` assigned but unused ............ 104/118
+ *         all ten stores on gRibbons[i] (no tbl) .......... 104/118
+ *         `tbl = gRibbons;` assigned but unused ............ 104/118
  *           (flow deletes the dead local -- it must be USED)
  *         .pos AND .dir through tbl[i] ...................... 116 insns
  *           (cse shares one row address and reaches .dir at +0xC off
@@ -515,7 +515,7 @@ void func_80189C9C(void) {
  *         every store through tbl[i] ........................ 100 insns
  *           (the eight scalar stores lose their symbol+%lo form)
  *         this spelling ..................................... 118/118
- *       Only the .dir copy on the symbol gives D_802989D0+12 as a distinct
+ *       Only the .dir copy on the symbol gives gRibbons+12 as a distinct
  *       constant, which cse then rewrites against the live base register
  *       as the ROM's `addiu $a0,$a0,0xC` (80189F90). The eight scalar
  *       stores keep the lui/addu $at/%lo form (80189FB0..) that only a
@@ -524,46 +524,46 @@ void func_80189C9C(void) {
  *     (rank_for_schedule tie -> INSN_LUID), so the residual was a
  *     generation-order fact that only the pointer local supplies.
  *
- * unk1C is written LAST (8018A00C): func_80189C9C treats a non-zero unk1C
+ * unk1C is written LAST (8018A00C): ribbonsDraw treats a non-zero unk1C
  * as "slot live", so this sh is the publish store; moving it changes the
  * store order the ROM pins (all ten stores conflict through one symbol). */
-void func_80189E78(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6, s16 arg7, f32 arg8, f32 arg9) {
+void ribbonQueue(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6, s16 arg7, f32 arg8, f32 arg9) {
     Vec3f mid;
     Req *tbl;
     s32 i;
 
     vec3Combine(&mid, pos, 0.5f, dir, 0.5f);
-    if (vec3DistSq(&mid, &D_8028F8E0.unk34) > (f32)(D_801EC7DA * D_801EC7DA)) {
+    if (vec3DistSq(&mid, &gCamEye.unk34) > (f32)(D_801EC7DA * D_801EC7DA)) {
         return;
     }
     for (i = 0; i < 50; i++) {
-        if (D_802989D0[i].unk1C == 0) {
+        if (gRibbons[i].unk1C == 0) {
             break;
         }
     }
     if (i == 50) {
         return;
     }
-    tbl = D_802989D0;           /* standalone base-register load (see 2.) */
+    tbl = gRibbons;           /* standalone base-register load (see 2.) */
     tbl[i].pos = *pos;          /* row copy through the pointer local       */
-    D_802989D0[i].dir = *dir;   /* symbol form: D_802989D0+12 -> addiu 0xC  */
-    D_802989D0[i].unk18 = arg2;
-    D_802989D0[i].unk19 = arg3;
-    D_802989D0[i].unk1A = arg4;
-    D_802989D0[i].unk1B = arg5;
-    D_802989D0[i].unk1E = arg7;
-    D_802989D0[i].unk20 = arg8;
-    D_802989D0[i].unk24 = arg9;
-    D_802989D0[i].unk1C = arg6; /* publish last: non-zero = slot live       */
+    gRibbons[i].dir = *dir;   /* symbol form: gRibbons+12 -> addiu 0xC  */
+    gRibbons[i].unk18 = arg2;
+    gRibbons[i].unk19 = arg3;
+    gRibbons[i].unk1A = arg4;
+    gRibbons[i].unk1B = arg5;
+    gRibbons[i].unk1E = arg7;
+    gRibbons[i].unk20 = arg8;
+    gRibbons[i].unk24 = arg9;
+    gRibbons[i].unk1C = arg6; /* publish last: non-zero = slot live       */
 }
 
-/* func_8018A050 -- draw one deferred request as a two-vertex-wide jagged
- * ribbon. 606/606, byte-exact. Only caller: func_80189C9C (once per live slot).
+/* ribbonDraw -- draw one deferred request as a two-vertex-wide jagged
+ * ribbon. 606/606, byte-exact. Only caller: ribbonsDraw (once per live slot).
  *
  * Emits gDPSetPrimColor(r,g,b,0xFF), builds a chain of n+1 points from *pos to
- * *dir in D_80298928[14], jitters the interior points by a random amount
+ * *dir in gRibbonPoints[14], jitters the interior points by a random amount
  * scaled by the segment length, converts each point plus a sideways offset
- * (rotated by the angle D_8028F95C) into a pair of Vtx in *D_80269F3C,
+ * (rotated by the angle D_8028F95C) into a pair of Vtx in *gVtxHead,
  * then emits gSPVertex(2n+2) and n pairs of G_TRI2 (0xB1) words.
  *
  * ROM map (vram; call-bounded segments as SEGSCORE splits them):
@@ -578,7 +578,7 @@ void func_80189E78(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u
  *   8018A59C..8018A85C  loop 3: the Vtx pairs; first vertex 8018A5E8..8018A690,
  *                       width table 8018A694..8018A754, vec3RotateY at
  *                       8018A778, second vertex 8018A780..8018A850
- *   8018A860..8018A8B4  gSPVertex (0x04000000 | ...), D_80269F3C += i * 2
+ *   8018A860..8018A8B4  gSPVertex (0x04000000 | ...), gVtxHead += i * 2
  *   8018A8B8..end       loop 4: two G_TRI2 words per segment
  *
  * The closing fact (this pass): the six coordinate stores are written
@@ -624,14 +624,14 @@ void func_80189E78(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u
  *    cvt.s.d) and `1.0f`, `2.0f`, `8.0f` floats; the two undeduplicated
  *    `10.0` pool entries (D_80109570, D_80109578) are two source literals.
  *    Pool order D_80109544..D_80109580 = first-use order in this body.
- *  - the colour stores are four separate D_80269F3C[...] array references:
- *    the ROM reloads D_80269F3C before each sb (8018A654..8018A690) -- a QImode
+ *  - the colour stores are four separate gVtxHead[...] array references:
+ *    the ROM reloads gVtxHead before each sb (8018A654..8018A690) -- a QImode
  *    store may alias the pointer variable itself, so cse forgets it. A Vtx *
  *    local for the vertex (assigned per vertex) instead grows the function to
  *    611 and spills (measured 531/606 LCS), so the coordinate stores are
  *    array references too.
  *  - colour bytes are the constant 0xFF held in $s3 for the whole loop. */
-void func_8018A050(Vec3f *pos, Vec3f *dir, u8 r, u8 g, u8 b, s16 n, s16 flags, f32 scale, f32 width) {
+void ribbonDraw(Vec3f *pos, Vec3f *dir, u8 r, u8 g, u8 b, s16 n, s16 flags, f32 scale, f32 width) {
     Vec3f sp10;
     s32 i;
     f32 step;
@@ -641,8 +641,8 @@ void func_8018A050(Vec3f *pos, Vec3f *dir, u8 r, u8 g, u8 b, s16 n, s16 flags, f
 
     { Gfx *gp = gDisplayListHead++; gp->w0 = 0xFA000000; gp->w1 = (r << 24) | (g << 16) | (b << 8) | 0xFF; }
     step = 1.0f / n;
-    D_80298928[0] = *pos;
-    D_80298928[n] = *dir;
+    gRibbonPoints[0] = *pos;
+    gRibbonPoints[n] = *dir;
     sp10.x = dir->x - pos->x;
     sp10.y = dir->y - pos->y;
     sp10.z = dir->z - pos->z;
@@ -650,8 +650,8 @@ void func_8018A050(Vec3f *pos, Vec3f *dir, u8 r, u8 g, u8 b, s16 n, s16 flags, f
     sp10.y = sp10.y * step;
     sp10.z = sp10.z * step;
     for (i = 1; i < n + 1; i++) {
-        dst = &D_80298928[i];
-        q = &D_80298928[i - 1];
+        dst = &gRibbonPoints[i];
+        q = &gRibbonPoints[i - 1];
         dst->x = q->x + sp10.x;
         dst->y = q->y + sp10.y;
         dst->z = q->z + sp10.z;
@@ -676,22 +676,22 @@ void func_8018A050(Vec3f *pos, Vec3f *dir, u8 r, u8 g, u8 b, s16 n, s16 flags, f
             sp10.y = sp10.y * 0.5;
             sp10.z = sp10.z * 0.5;
         }
-        p = &D_80298928[i];
+        p = &gRibbonPoints[i];
         p->x = p->x + sp10.x;
         p->y = p->y + sp10.y;
         p->z = p->z + sp10.z;
     }
     for (i = 0; i < n + 1; i++) {
-        D_80269F3C[i * 2].v.ob[0] = (s32)D_80298928[i].x;
-        D_80269F3C[i * 2].v.ob[1] = (s32)D_80298928[i].y;
-        D_80269F3C[i * 2].v.ob[2] = (s32)D_80298928[i].z;
-        D_80269F3C[i * 2].v.flag = 0;
-        D_80269F3C[i * 2].v.tc[0] = 0;
-        D_80269F3C[i * 2].v.tc[1] = (i & 1) ? 0x200 : 0;
-        D_80269F3C[i * 2].v.cn[0] = 0xFF;
-        D_80269F3C[i * 2].v.cn[1] = 0xFF;
-        D_80269F3C[i * 2].v.cn[2] = 0xFF;
-        D_80269F3C[i * 2].v.cn[3] = 0xFF;
+        gVtxHead[i * 2].v.ob[0] = (s32)gRibbonPoints[i].x;
+        gVtxHead[i * 2].v.ob[1] = (s32)gRibbonPoints[i].y;
+        gVtxHead[i * 2].v.ob[2] = (s32)gRibbonPoints[i].z;
+        gVtxHead[i * 2].v.flag = 0;
+        gVtxHead[i * 2].v.tc[0] = 0;
+        gVtxHead[i * 2].v.tc[1] = (i & 1) ? 0x200 : 0;
+        gVtxHead[i * 2].v.cn[0] = 0xFF;
+        gVtxHead[i * 2].v.cn[1] = 0xFF;
+        gVtxHead[i * 2].v.cn[2] = 0xFF;
+        gVtxHead[i * 2].v.cn[3] = 0xFF;
         if (flags & 1) {
             sp10.x = (f32)i * (5.0 / n) + 3.0;
         } else if (flags & 2) {
@@ -706,26 +706,26 @@ void func_8018A050(Vec3f *pos, Vec3f *dir, u8 r, u8 g, u8 b, s16 n, s16 flags, f
         sp10.x = sp10.x * width;
         sp10.y = 0.0f;
         sp10.z = 0.0f;
-        vec3RotateY(&sp10, &sp10, D_8028F8E0.unk78.y);
-        p = &D_80298928[i];
+        vec3RotateY(&sp10, &sp10, gCamEye.unk78.y);
+        p = &gRibbonPoints[i];
         sp10.x = sp10.x + p->x;
         sp10.y = sp10.y + p->y;
         sp10.z = sp10.z + p->z;
-        D_80269F3C[i * 2 + 1].v.ob[0] = (s32)sp10.x;
-        D_80269F3C[i * 2 + 1].v.ob[1] = (s32)sp10.y;
-        D_80269F3C[i * 2 + 1].v.ob[2] = (s32)sp10.z;
-        D_80269F3C[i * 2 + 1].v.flag = 0;
-        D_80269F3C[i * 2 + 1].v.tc[0] = 0x200;
-        D_80269F3C[i * 2 + 1].v.tc[1] = (i & 1) ? 0x200 : 0;
-        D_80269F3C[i * 2 + 1].v.cn[0] = 0xFF;
-        D_80269F3C[i * 2 + 1].v.cn[1] = 0xFF;
-        D_80269F3C[i * 2 + 1].v.cn[2] = 0xFF;
-        D_80269F3C[i * 2 + 1].v.cn[3] = 0xFF;
+        gVtxHead[i * 2 + 1].v.ob[0] = (s32)sp10.x;
+        gVtxHead[i * 2 + 1].v.ob[1] = (s32)sp10.y;
+        gVtxHead[i * 2 + 1].v.ob[2] = (s32)sp10.z;
+        gVtxHead[i * 2 + 1].v.flag = 0;
+        gVtxHead[i * 2 + 1].v.tc[0] = 0x200;
+        gVtxHead[i * 2 + 1].v.tc[1] = (i & 1) ? 0x200 : 0;
+        gVtxHead[i * 2 + 1].v.cn[0] = 0xFF;
+        gVtxHead[i * 2 + 1].v.cn[1] = 0xFF;
+        gVtxHead[i * 2 + 1].v.cn[2] = 0xFF;
+        gVtxHead[i * 2 + 1].v.cn[3] = 0xFF;
     }
     { Gfx *gp = gDisplayListHead++;
       gp->w0 = 0x04000000 | ((((i * 2) << 10) | (16 * (i * 2) - 1)) & 0xFFFF);
-      gp->w1 = (u32)D_80269F3C; }
-    D_80269F3C += i * 2;
+      gp->w1 = (u32)gVtxHead; }
+    gVtxHead += i * 2;
     for (i = 0; i < n; i++) {
         { Gfx *gp = gDisplayListHead++;
           gp->w0 = ((((i * 2) * 2) & 0xFF) << 16)

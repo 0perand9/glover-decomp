@@ -71,7 +71,7 @@ f32 D_801EFC84 = 1.0f;
 
 /* collision-registry sentinel */
 f32 sqrtf(f32 x);
-extern void func_801B4078(NodeJ *n, Actor *a, s32 c);
+extern void waterActorUpdate(NodeJ *n, Actor *a, s32 c);
 void quatToMtx(Quat *q, f32 *m);
 void func_8015739C(s32 n, Poly *polys, s32 i);
 void func_8015BA6C(Poly *arg0);
@@ -93,12 +93,12 @@ void quatToAxisAngle(Quat *dst, Quat *src);
 void func_801BA700(Blur *t, Vec3f *a, Vec3f *b);
 void func_8015D020(Actor *a);
 void func_80160EFC(void);
-void func_80162FF8(void);
+void camUpdate(void);
 void func_8018D39C(s32 arg0);
 void func_801AE510(void);
-void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
+void pclRingScaled(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 void func_8017DC10(void);
-void func_801A6AEC(Ptcl *n);
+void footprintFree(Ptcl *n);
 
 #define ABS(x) ((x) > 0.0f ? (x) : -(x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -118,9 +118,9 @@ void func_801A6AEC(Ptcl *n);
 
 /* The objects' frame.  First every object marked dead (flag 2) is destroyed:
  * if it has a Burst it plays the burst's sound and throws that many pieces
- * (func_801B66D4), each from the object's position jittered within its
+ * (pclSpawn), each from the object's position jittered within its
  * half extents and moving a fifth of that offset, with a second kind of
- * piece and a puff (func_801B70F8) unless flag 0x80000; object 0x74 on level
+ * piece and a puff (pclRingScaled) unless flag 0x80000; object 0x74 on level
  * 0x23 also flashes the screen and scatters twenty chunks.  Then
  * func_8017CF00 for every object left, a shake about its rest position for
  * one whose PlatCrumb has started and is not yet falling, and the orientation
@@ -132,7 +132,7 @@ void func_801A6AEC(Ptcl *n);
  *   compare against 2147483648.0f, a second trunc.w.s and the `or` with
  *   0x80000000.  include/functions.h declares the parameter s32 (a CHOICE,
  *   notes/reconcile/EXCEPTIONS.md), so the conversion is the explicit (u32)
- *   here, as in func_8018A050 (src/code_80188F90.c).  This is the second
+ *   here, as in ribbonDraw (src/code_80188F90.c).  This is the second
  *   file that needs the unsigned one; without the cast the function is 387
  *   instructions for 423.  The other eighteen calls pass constants.
  * - The first walk is counted against the list's count and starts again
@@ -195,7 +195,7 @@ void func_80179810(void) {
                     sp18.y *= 0.2;
                     sp18.z *= 0.2;
                     sp18.y = randInt(0xA) + 5;
-                    a = func_801B66D4(4, &sp28, &sp18, 0, 0);
+                    a = pclSpawn(4, &sp28, &sp18, 0, 0);
                     if (a != NULL) {
                         a->act.unk28 |= 0x10000;
                         a->act.unkC8 = o->unk24->unk04;
@@ -209,12 +209,12 @@ void func_80179810(void) {
                         sp18.x = (randInt(0x65) - 0x32) / 10.0f;
                         sp18.z = (randInt(0x65) - 0x32) / 10.0f;
                         sp18.y = randInt(0x65) / 10.0f;
-                        func_801B66D4(2, &sp28, &sp18, 0, 0);
+                        pclSpawn(2, &sp28, &sp18, 0, 0);
                     }
                 }
             }
             if (!(o->unk14 & 0x80000)) {
-                func_801B70F8(&o->act.unk34, 5, 8.0f, 2.0f);
+                pclRingScaled(&o->act.unk34, 5, 8.0f, 2.0f);
             }
             func_80179F5C(o, 1);
             next = D_802904D0.sentinel.unk00;
@@ -309,7 +309,7 @@ void func_80179F5C(Plat *o, s32 arg1) {
     if (o->unk3C != NULL && o->unk3C->sfx.handle != 0) {
         func_80178704(&o->unk3C->sfx);
     }
-    for (p = D_8029F170.sentinel.prev; p != &D_8029F170.sentinel; p = next) {
+    for (p = gFootprints.sentinel.prev; p != &gFootprints.sentinel; p = next) {
         next = p->prev;
         if (p->unk0C == o) {
             if (p == D_8028FBD8.unk558) {
@@ -321,11 +321,11 @@ void func_80179F5C(Plat *o, s32 arg1) {
                 p->unk0C = NULL;
                 p->unk10 = NULL;
             } else {
-                func_801A6AEC(p);
+                footprintFree(p);
             }
         }
     }
-    for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
+    for (a = gActors.sentinel.unk00; a != &gActors.sentinel; a = a->unk00) {
         if (a->unkD8 != NULL) {
             if (a->unkD8->unk178[0] == o) {
                 a->unkD8->unk178[0] = NULL;
@@ -342,8 +342,8 @@ void func_80179F5C(Plat *o, s32 arg1) {
         }
     }
     for (i = 0; i < 120; i++) {
-        if (D_802A2000[i].unkE4 != 0 && D_802A2000[i].act.unkD8 != NULL) {
-            a = &D_802A2000[i].act;
+        if (gPcls[i].unkE4 != 0 && gPcls[i].act.unkD8 != NULL) {
+            a = &gPcls[i].act;
             if (a->unkD8->unk178[0] == o) {
                 a->unkD8->unk178[0] = NULL;
             }
@@ -1207,9 +1207,9 @@ void func_8017C17C(Plat *o) {
                 sp28.x += o->act.unk34.x;
                 sp28.y += o->act.unk34.y;
                 sp28.z += o->act.unk34.z;
-                sp38.x = sp18.x - D_8028F8E0.unk34.x;
-                sp38.y = sp18.y - D_8028F8E0.unk34.y;
-                sp38.z = sp18.z - D_8028F8E0.unk34.z;
+                sp38.x = sp18.x - gCamEye.unk34.x;
+                sp38.y = sp18.y - gCamEye.unk34.y;
+                sp38.z = sp18.z - gCamEye.unk34.z;
                 vec3Normalize(&sp38);
                 vec3AccScaled(&sp18, &sp38, 2.0f);
                 vec3AccScaled(&sp28, &sp38, 2.0f);
@@ -1380,9 +1380,9 @@ void func_8017CF00(Plat *o) {
     func_8017E324(o);
 }
 
-/* Walk the collision registry (D_80299250); for every node whose box contains
+/* Walk the collision registry (gWaters); for every node whose box contains
  * the object's position (boxContains), pull the object down, hand its actor
- * to func_801B4078 and clamp its velocity (act.unk58) to the maximum speed at
+ * to waterActorUpdate and clamp its velocity (act.unk58) to the maximum speed at
  * Plat+0x1C; act.unk74 keeps the speed.
  *
  * WHY THIS SPELLING:
@@ -1398,10 +1398,10 @@ void func_8017D0FC(Plat *a0) {
     NodeJ *p;
     f32 len;
 
-    for (p = D_80299250.sentinel.prev; p != &D_80299250.sentinel; p = p->prev) {
+    for (p = gWaters.sentinel.prev; p != &gWaters.sentinel; p = p->prev) {
         if (boxContains(&p->box, &a0->act.unk34)) {
             a0->act.unk58.y -= D_801ED680;
-            func_801B4078(p, &a0->act, 0);
+            waterActorUpdate(p, &a0->act, 0);
             len = sqrtf(a0->act.unk58.x * a0->act.unk58.x + a0->act.unk58.y * a0->act.unk58.y + a0->act.unk58.z * a0->act.unk58.z);
             a0->act.unk74 = len;
             if (a0->unk1C < len) {
@@ -1753,7 +1753,7 @@ void func_8017E324(Plat *o) {
         t->unk14 = 0;
         t->unk18 = 0.0f;
         D_8028FBD8.unk508 = o;
-        t->unk04 = D_8028F8E0.unk34;
+        t->unk04 = gCamEye.unk34;
         func_80178134(0x118, &D_8029F978.unk34, 0x64, 0x80);
     }
 }
@@ -1827,10 +1827,10 @@ void func_8017E49C(void) {
         }
         func_80167604(0);
         D_802902D8.unkD8->unk058[0].unk18 = D_802902D8.unkD8->unk058[0].unk1C = 13.0f;
-        D_8028F9C8.unk100 = &D_8028FBD8.unk508->act.unk34;
-        D_8028F9C8.unk004.unk34 = *D_8028F9C8.unk100;
-        D_8028F9C8.unk108 = &D_802902D8.unk58;
-        D_8028F9C8.unk12C = 0;
+        gCamera.unk100 = &D_8028FBD8.unk508->act.unk34;
+        gCamera.unk004.unk34 = *gCamera.unk100;
+        gCamera.unk108 = &D_802902D8.unk58;
+        gCamera.unk12C = 0;
         if (D_801EC740 == 0) {
             func_801364D0();
         }
@@ -1844,7 +1844,7 @@ void func_8017E49C(void) {
             }
         }
         D_80290188[23] = D_80290188[24] = 0xF;
-        D_8028F9C8.unk1C8 = 0;
+        gCamera.unk1C8 = 0;
         if (gGameState[0].level == 0x28) {
             D_802902D8.unk34 = D_8028FBD8.unk508->act.unk34;
             t->unk02 = 0;
@@ -1854,9 +1854,9 @@ void func_8017E49C(void) {
             D_802902D8.unkBC.z = 0.5f;
             D_8028FBD8.unk508->act.unk26 = 0;
             for (i = 0; i < 0x1E; i++) {
-                func_8015D020(&D_8028F8E0);
+                func_8015D020(&gCamEye);
                 func_80160EFC();
-                func_80162FF8();
+                camUpdate();
             }
             return;
         }
@@ -1895,17 +1895,17 @@ void func_8017E49C(void) {
         D_8029F468.unk16 = 0;
         D_8028FBD8.unk23 = 0;
         func_80173CE8(0x41);
-        D_8028F8E0.unk34 = t->unk04;
-        D_8028F9C8.unk004.unk34 = D_802902D8.unk34;
-        D_8028F9C8.unk004.unk34.y += D_8028F9C8.unk000 / 11.0f;
-        D_8028F8E0.unk58.x = D_8028F8E0.unk58.y = D_8028F8E0.unk58.z = 0.0f;
-        D_8028F9C8.unk17C = D_8028F9C8.unk184 = 0.0f;
+        gCamEye.unk34 = t->unk04;
+        gCamera.unk004.unk34 = D_802902D8.unk34;
+        gCamera.unk004.unk34.y += gCamera.unk000 / 11.0f;
+        gCamEye.unk58.x = gCamEye.unk58.y = gCamEye.unk58.z = 0.0f;
+        gCamera.unk17C = gCamera.unk184 = 0.0f;
         t->unk18 = D_801EEC40 / 0.05 * 0.8;
         D_802902D8.unk78.y = D_802902D8.unk84.y = t->unk1C;
         for (i = 0; i < 0x14; i++) {
-            func_8015D020(&D_8028F8E0);
+            func_8015D020(&gCamEye);
             func_80160EFC();
-            func_80162FF8();
+            camUpdate();
         }
         D_8029F468.unk18 = 0;
         D_8028FBD8.unk28 = 0;
@@ -1937,9 +1937,9 @@ void func_8017E49C(void) {
     }
     if (t->unk02 == 0x23) {
         if (D_801EFCF8 == 0 && (gGameState[0].unk12 == 0 || gGameState[0].level == 0xE)) {
-            D_8028F9C8.unk100 = &D_802902D8.unk34;
-            D_8028F9C8.unk108 = &D_802902D8.unk58;
-            D_8028F9C8.unk174 = 5.0f;
+            gCamera.unk100 = &D_802902D8.unk34;
+            gCamera.unk108 = &D_802902D8.unk58;
+            gCamera.unk174 = 5.0f;
         }
         func_80167604(2);
         D_802902D8.unk58.y = D_801ED680 * 5.0f + 3.0f;
@@ -1966,9 +1966,9 @@ void func_8017E49C(void) {
                 D_8029F978.unkAC.w = 1.2f;
                 func_80178134(0x5D, &D_8029F978.unk34, 0x64, 0x64);
                 if (gGameState[0].unk12 == 0) {
-                    D_8028F9C8.unk100 = &D_8029F978.unk34;
-                    D_8028F9C8.unk108 = &D_8029F978.unk58;
-                    D_8028F9C8.unk174 = 5.0f;
+                    gCamera.unk100 = &D_8029F978.unk34;
+                    gCamera.unk108 = &D_8029F978.unk58;
+                    gCamera.unk174 = 5.0f;
                 }
             }
             if (t->unk02 < 0xB) {
@@ -1996,7 +1996,7 @@ void func_8017E49C(void) {
     }
     if (--t->unk02 == 0) {
         if (gGameState[0].unk12 == 0) {
-            D_8028F9C8.unk100 = &D_802902D8.unk34;
+            gCamera.unk100 = &D_802902D8.unk34;
         }
         if (D_801EFCF8 != 0) {
             D_8029F978.unkD8->unk058[0].unk18 = D_8029F978.unkD8->unk058[0].unk1C = D_801EEC40 * 9.0 / 0.05;

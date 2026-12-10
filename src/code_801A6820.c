@@ -8,7 +8,7 @@
  * RODATA.  This object owns rcsid run 44, ROM 0xC0E0..0xC200
  * (vram 0x8010B0E0..0x8010B200).  notes/TU_MAP.md's stamp oracle says a
  * file's literals begin at its "$Revision:" pair + 0x24, and
- * 0x8010B104 is referenced by func_801A6844 -- the first
+ * 0x8010B104 is referenced by footprintInit -- the first
  * rodata-referencing function of this text range.  Reference closure over the
  * fourteen runs is exact in BOTH directions: across all 437 labels in main1f
  * not one function references two runs, and the runs' function ranges are
@@ -32,7 +32,7 @@
  * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
  * uses.
  *
- * Fifteen of the sixteen functions are C.  func_801A7B8C is still
+ * Fifteen of the sixteen functions are C.  shadowsDraw is still
  * GLOBAL_ASM.
  */
 
@@ -50,7 +50,7 @@
  * `Garib`): an outer list whose nodes carry an inner list, sentinel at +8. */
 
 /* What hangs off Plat+0x54 ("Plat_Rest"), as src/code_80182090.c and
- * src/code_80179810.c have it, plus the two members func_801A76CC reads: the
+ * src/code_80179810.c have it, plus the two members platShadowSize reads: the
  * byte at +0x17 (lbu at 0x801A76E4) and the f32 at +0x10 (lwc1 at
  * 0x801A776C). */
 
@@ -74,13 +74,13 @@ extern Src *D_8029793C;
  * and NOT DEFINED: they end at 0x801F027A, off a word boundary, in front of
  * six bytes of fill, where a `data` filler cannot start; they stay in
  * main_data_r43z (the code_80182090 precedent). */
-extern u8 D_801F0278;
+extern u8 gFootprintAlpha;
 
 /* THIS OBJECT'S UNINITIALISED GLOBAL: its .bss, the footprint list at
  * [0x8029F170, 0x8029F204) (notes/DATA_HIGH_EXTENTS.md; include/variables.h
  * declares it). */
-PtclList D_8029F170;
-extern u8 D_801F0279;
+PtclList gFootprints;
+extern u8 gFootprintGrey;
 
 extern Gfx *gDisplayListHead;
 extern Fog  D_801ED400;
@@ -120,11 +120,11 @@ f32 func_8015B524(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *
              (((b) & 0xFF) << 8) | ((a) & 0xFF);                            \
 }
 
-/* func_801A77D8's types and callees. Vtx is the SDK's (PR/gbi.h); a Ptcl
+/* shadowDraw's types and callees. Vtx is the SDK's (PR/gbi.h); a Ptcl
  * carries four of its Vtx_t. Mtx is the SDK's (PR/gbi.h); PR/gu.h is not
  * included, its MtxF typedef colliding with structs.h's, so the gu
  * prototypes are spelled as code_80147000.c spells them.
- * D_801F0238 is the ShadQuad (include/structs.h) code_801425D0.c copies into
+ * gShadQuad is the ShadQuad (include/structs.h) code_801425D0.c copies into
  * every new ActShad.unk10; the only use here is the address. */
 
 /* THIS OBJECT'S INITIALISED GLOBALS: its .data, vram [0x801F0230,
@@ -135,14 +135,14 @@ f32 func_8015B524(Vec3f *pos, struct ObjPlane **pl, void **plat, struct ActCol *
  * UNKNOWN. Two zero bytes nothing in the ROM references; defined as bytes
  * because D_801F0232's address depends on them, the type is not known. */
 u8 D_801F0230[2] = { 0, 0 };
-/* func_801A6FD0 stores the picture's unk18 here. The four zero bytes behind
+/* footprintDraw stores the picture's unk18 here. The four zero bytes behind
  * it are cc1's `.align 3` ahead of the 8-aligned quad. */
 s16 D_801F0232 = 0;
 /* The shadow quad every ActShad starts from: the square with corners at
  * +-1 in x and z (y 0), texture coordinates 0 and 0x400 (32 texels in
  * 10.5), and in cn[] the normal (0, 127, 0), straight up, with alpha 0xFF.
  * include/variables.h declares it. */
-ShadQuad D_801F0238 = { {
+ShadQuad gShadQuad = { {
     { { { 1, 0, 1 }, 0, { 0, 0 }, { 0x00, 0x7F, 0x00, 0xFF } } },
     { { { 1, 0, -1 }, 0, { 0, 0x400 }, { 0x00, 0x7F, 0x00, 0xFF } } },
     { { { -1, 0, -1 }, 0, { 0x400, 0x400 }, { 0x00, 0x7F, 0x00, 0xFF } } },
@@ -161,15 +161,15 @@ void guMtxF2L(f32 mf[4][4], Mtx *m);
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
 /* The chained assignment with `next` inner is required. The value
- * &sentinel == &D_8029F170 goes into $v0 and is then both the value stored and
+ * &sentinel == &gFootprints goes into $v0 and is then both the value stored and
  * the base for the offset-0 store; the offset-4 store is a separate lui/%lo
  * macro that cse never relates to $v0. Two plain statements make cc1 anchor on
  * whichever member is written first and address the other off it, which is
  * seven instructions rather than the ROM's nine: prev-then-next 6/9,
  * next-then-prev 2/9, and putting the count first 2/9. */
-void func_801A6820(void) {
-    D_8029F170.sentinel.prev = D_8029F170.sentinel.next = &D_8029F170.sentinel;
-    D_8029F170.count = 0;
+void footprintListInit(void) {
+    gFootprints.sentinel.prev = gFootprints.sentinel.next = &gFootprints.sentinel;
+    gFootprints.count = 0;
 }
 
 /* THIS OBJECT OWNS ITS .rodata RUN -- rcsid run 44, ROM 0xC0E0..0xC200,
@@ -182,7 +182,7 @@ void func_801A6820(void) {
  * the rodata runs", has the mechanism.
  *
  * Inside an owned block the order of the units in this .c is the order of
- * the bytes: the functions and the one pragma left (func_801A7B8C) are
+ * the bytes: the functions and the one pragma left (shadowsDraw) are
  * listed ASCENDING BY RODATA ADDRESS.
  *
  * The head of the run is the unreferenced "$Revision:" pair every source file
@@ -193,10 +193,10 @@ void func_801A6820(void) {
 #ident "$Revision: 1.17 $"
 #ident "$Revision: 1.49 $"
 
-/* Fills a record in. `inline`, like func_801A6AEC below: func_801A7360 and
- * func_801A87CC each carry this whole body, the Quat on their own frames
+/* Fills a record in. `inline`, like footprintFree below: platShadowsCreate and
+ * footprintStep each carry this whole body, the Quat on their own frames
  * (0x28($sp) and 0x38($sp)), and neither calls it. */
-inline s32 func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, Src *arg5, s32 arg6, s32 arg7) {
+inline s32 footprintInit(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, Src *arg5, s32 arg6, s32 arg7) {
     Quat q;
 
     if (p->unk0C != NULL && vel == NULL) {
@@ -246,52 +246,52 @@ inline s32 func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, Sr
     return 1;
 }
 
-void func_801A6FC0(Ptcl *o);
+void footprintRetire(Ptcl *o);
 
 /* Links a record in behind the last one that draws the same picture, and
  * retires the oldest fading one when there are more than 40. `inline` for
  * the same reason: both functions that make a footprint have this body
  * open-coded (0x801A75B0 and 0x801A8D18). */
-inline void func_801A69F8(Ptcl *p) {
+inline void footprintLink(Ptcl *p) {
     Ptcl *it;
     s32 best;
 
     best = 0;
-    for (it = D_8029F170.sentinel.prev; it != &D_8029F170.sentinel; it = it->prev) {
+    for (it = gFootprints.sentinel.prev; it != &gFootprints.sentinel; it = it->prev) {
         if (it->unk08 == p->unk08) {
             break;
         }
     }
-    if (it == &D_8029F170.sentinel) {
-        it = D_8029F170.sentinel.prev;
+    if (it == &gFootprints.sentinel) {
+        it = gFootprints.sentinel.prev;
     }
     if (p->prev == NULL) {
-        D_8029F170.count++;
+        gFootprints.count++;
         p->prev = it;
         p->next = it->next;
         it->next->prev = p;
         it->next = p;
-        if (D_8029F170.count > 40) {
-            for (it = D_8029F170.sentinel.prev; it != &D_8029F170.sentinel; it = it->prev) {
+        if (gFootprints.count > 40) {
+            for (it = gFootprints.sentinel.prev; it != &gFootprints.sentinel; it = it->prev) {
                 if ((it->unk31 & 2) && best < it->unk42) {
                     best = it->unk42;
                     p = it;
                 }
             }
-            func_801A6FC0(p);
+            footprintRetire(p);
         }
     }
 }
 
-/* Unlinks a record and frees it. `inline`: func_801A6B5C carries a full copy
+/* Unlinks a record and frees it. `inline`: footprintReap carries a full copy
  * of this body, down to `p` being stored to a fresh stack slot (0x801A6BAC) so
  * that its address can go to jfree, and -O2 does not inline on its
  * own. */
-inline void func_801A6AEC(Ptcl *p) {
+inline void footprintFree(Ptcl *p) {
     if (p->prev != NULL) {
         p->next->prev = p->prev;
         p->prev->next = p->next;
-        D_8029F170.count--;
+        gFootprints.count--;
         p->prev = NULL;
     }
     if (p == D_8028FBD8.unk558) {
@@ -301,38 +301,38 @@ inline void func_801A6AEC(Ptcl *p) {
 }
 
 /* Counts down every record's +0x8B and frees the ones that reach zero. */
-void func_801A6B5C(void) {
+void footprintReap(void) {
     Ptcl *p;
     Ptcl *next;
 
-    for (p = D_8029F170.sentinel.prev; p != &D_8029F170.sentinel; p = next) {
+    for (p = gFootprints.sentinel.prev; p != &gFootprints.sentinel; p = next) {
         next = p->prev;
         if (p->unk8B != 0) {
             if (--p->unk8B == 0) {
-                func_801A6AEC(p);
+                footprintFree(p);
             }
         }
     }
 }
 
-void func_801A6FD0(Ptcl *p);
-void func_801A76CC(Ptcl *p);
+void footprintDraw(Ptcl *p);
+void platShadowSize(Ptcl *p);
 
 /* The records' frame: draws them, then ages them.
  * Drawing sets the render state once (with or without fog) and walks the
- * list, loading a picture (func_80154300) only when it differs from the one
- * before -- which is why func_801A69F8 keeps records of one picture
+ * list, loading a picture (texLoad) only when it differs from the one
+ * before -- which is why footprintLink keeps records of one picture
  * together.
  * Ageing, per record: counts unk42 up; retires one that has faded out;
  * counts the lifetime unk40 down and at zero starts the fade (flag 8) or
  * retires it; steps the alpha unk2F towards unk30 by unk8A; sizes it --
- * func_801A76CC for one on a platform with a rest block, otherwise towards
+ * platShadowSize for one on a platform with a rest block, otherwise towards
  * unk3C by the fraction unk34, or (unk34 not positive) by a clamped step;
  * and hands a flat blast ring that is not the player's to func_801A0064
  * (not in level 0x28).
  * `last` is initialised where it is declared: the ROM clears it ahead of the
  * fog test (the `beqz`'s delay slot at 0x801A6C88), not at the loop. */
-void func_801A6C24(void) {
+void footprintsDraw(void) {
     Ptcl *p;
     Ptcl *next;
     void *last = NULL;
@@ -350,20 +350,20 @@ void func_801A6C24(void) {
         gDPSetRenderMode(gDisplayListHead++, 0x00504B50);
         gDPSetCombine(gDisplayListHead++, 0x119623, 0xFF2FFFFF);
     }
-    for (p = D_8029F170.sentinel.prev; p != &D_8029F170.sentinel; p = p->prev) {
+    for (p = gFootprints.sentinel.prev; p != &gFootprints.sentinel; p = p->prev) {
         if (p->unk08 != NULL && p->unk8B == 0 && p->unk2F != 0) {
             if (p->unk08 != last) {
-                func_80154300(p->unk08);
+                texLoad(p->unk08);
             }
             last = p->unk08;
-            func_801A6FD0(p);
+            footprintDraw(p);
         }
     }
-    for (p = D_8029F170.sentinel.prev; p != &D_8029F170.sentinel; p = next) {
+    for (p = gFootprints.sentinel.prev; p != &gFootprints.sentinel; p = next) {
         next = p->prev;
         p->unk42++;
         if (p->unk30 == 0 && p->unk2F == 0 && p->unk8B == 0) {
-            func_801A6FC0(p);
+            footprintRetire(p);
         }
         if (p->unk40 > 0) {
             p->unk40--;
@@ -371,7 +371,7 @@ void func_801A6C24(void) {
                 if (p->unk31 & 8) {
                     p->unk30 = 0;
                 } else {
-                    func_801A6FC0(p);
+                    footprintRetire(p);
                 }
             }
         }
@@ -381,7 +381,7 @@ void func_801A6C24(void) {
             p->unk2F -= p->unk8A;
         }
         if (p->unk0C != NULL && p->unk0C->unk54 != NULL) {
-            func_801A76CC(p);
+            platShadowSize(p);
         } else if (p->unk34 > 0.0f) {
             p->unk38 += (p->unk3C - p->unk38) * p->unk34;
         } else {
@@ -393,7 +393,7 @@ void func_801A6C24(void) {
     }
 }
 
-void func_801A6FC0(Ptcl *o) {
+void footprintRetire(Ptcl *o) {
     o->unk2F = 0;
     o->unk8B = 5;
 }
@@ -408,7 +408,7 @@ void func_801A6FC0(Ptcl *o) {
  * tracking them, which is what scatters the ROM's order (0x801A71F0..
  * 0x801A72D0). unk88 is the texture's extent in s and t. The second triangle
  * is drawn only for flag 0x20. */
-void func_801A6FD0(Ptcl *p) {
+void footprintDraw(Ptcl *p) {
     Quat q;
     MtxF rot;
     MtxF scale;
@@ -438,11 +438,11 @@ void func_801A6FD0(Ptcl *p) {
     guScaleF(scale.m, p->unk38, 1.0f, p->unk38);
     guMtxCatF(rot.m, trans.m, m.m);
     guMtxCatF(scale.m, m.m, m.m);
-    guMtxF2L(m.m, (Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C);
+    guMtxF2L(m.m, (Mtx *)(D_8025D0C0 + 0x80) + gFrameMtxCount);
     {
         Gfx *_g = gDisplayListHead++;
         _g->w0 = 0x01040040;
-        _g->w1 = (u32)((Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C++) - 0x80000000;
+        _g->w1 = (u32)((Mtx *)(D_8025D0C0 + 0x80) + gFrameMtxCount++) - 0x80000000;
     }
     p->unk48[0].ob[0] = 10;
     p->unk48[0].ob[1] = 0;
@@ -508,9 +508,9 @@ void func_801A6FD0(Ptcl *p) {
 
 /* Gives every platform that has a rest block a shadow: a "Footprint" record
  * on the ground below it (the name is the ROM's, and it is one string for
- * this function and func_801A87CC), black, riding the platform.
- * func_801A6844 and func_801A69F8 are open-coded here. */
-void func_801A7360(void) {
+ * this function and footprintStep), black, riding the platform.
+ * footprintInit and footprintLink are open-coded here. */
+void platShadowsCreate(void) {
     Vec3f pos;
     struct ObjPlane *poly;
     void *plat;
@@ -522,11 +522,11 @@ void func_801A7360(void) {
             pos = p->act.unk34;
             pos.y -= func_8015B524(&pos, &poly, &plat, NULL) - 1.5;
             q = jalloc(0x90, 1, "Footprint");
-            func_801A6844(q, &pos, &poly->n, 20.0f, -1.0f, D_80297908, 5, 0x400);
+            footprintInit(q, &pos, &poly->n, 20.0f, -1.0f, D_80297908, 5, 0x400);
             q->unk0C = p;
             q->unk2F = q->unk30 = 200;
             q->unk2C = q->unk2D = q->unk2E = 0;
-            func_801A69F8(q);
+            footprintLink(q);
         }
     }
 }
@@ -543,7 +543,7 @@ void func_801A7360(void) {
  * leaves of the macro's second copy. With the quotient assigned to `s` and
  * clamped by an `if`, or by MAX(0.5, s), `s` is one pseudo across the branch
  * and lands in $f6 (59 and 58 of the 67 words). */
-void func_801A76CC(Ptcl *p) {
+void platShadowSize(Ptcl *p) {
     struct ObjPlane *poly;
     void *plat;
     f32 h;
@@ -561,7 +561,7 @@ void func_801A76CC(Ptcl *p) {
     p->unk38 = p->unk0C->act.unkBC.x * s;
 }
 
-void func_801A77D8(Vec3f *pos, Vec3f *dir, f32 size, f32 dist, u16 alpha, Vtx *vtx, Vec3f *off) {
+void shadowDraw(Vec3f *pos, Vec3f *dir, f32 size, f32 dist, u16 alpha, Vtx *vtx, Vec3f *off) {
     Quat q;
     MtxF rot;
     MtxF scale;
@@ -576,7 +576,7 @@ void func_801A77D8(Vec3f *pos, Vec3f *dir, f32 size, f32 dist, u16 alpha, Vtx *v
     }
     s = (MIN(size * sqrtf(size / dist), size) * 7.0f + size) / 8.0f;
     gDPSetPrimColor(gDisplayListHead++, 0, 0, 0, 0, 0, alpha);
-    if (vtx != (Vtx *)&D_801F0238) {
+    if (vtx != (Vtx *)&gShadQuad) {
         for (i = 0; i < 4; i++) {
             vtx[i].v.cn[3] = alpha;
         }
@@ -588,11 +588,11 @@ void func_801A77D8(Vec3f *pos, Vec3f *dir, f32 size, f32 dist, u16 alpha, Vtx *v
     guScaleF(scale.m, s, 1.0f, s);
     guMtxCatF(rot.m, trans.m, m.m);
     guMtxCatF(scale.m, m.m, m.m);
-    guMtxF2L(m.m, (Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C);
+    guMtxF2L(m.m, (Mtx *)(D_8025D0C0 + 0x80) + gFrameMtxCount);
     {
         Gfx *_g = gDisplayListHead++;
         _g->w0 = 0x01040040;
-        _g->w1 = (u32)((Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C++) - 0x80000000;
+        _g->w1 = (u32)((Mtx *)(D_8025D0C0 + 0x80) + gFrameMtxCount++) - 0x80000000;
     }
     {
         Gfx *_g = gDisplayListHead++;
@@ -626,16 +626,16 @@ void func_801A7AC4(u8 alpha) {
 }
 
 /* A water surface, src/code_801B4010.c's NodeJ as far as this file reads it:
- * the actor it moves with. func_801B5458 finds one by id. */
+ * the actor it moves with. waterFind finds one by id. */
 typedef struct Pool {
     /* 0x00 */ struct Pool *prev;
     /* 0x04 */ struct Pool *next;
     /* 0x08 */ Actor *unk08;
 } Pool;
-Pool *func_801B5458(s32 id);
+Pool *waterFind(s32 id);
 
 /* The shadow pass: binds the shadow picture (D_80297908, an IA16 block
- * load) and draws a shadow quad with func_801A77D8 under every bullet, every
+ * load) and draws a shadow quad with shadowDraw under every bullet, every
  * actor, the player's water-level shadow and the platforms above the water
  * in level 0x18, every blob node, the actor at D_8028FBD8.unk518 and every
  * record of D_802AA918. A shadow's opacity (unk0C) moves towards its target
@@ -656,7 +656,7 @@ Pool *func_801B5458(s32 id);
  *    target (addu $v0,$t0,$a1 / addu $v0,$a3,$zero), a conditional whose arm
  *    is not the compared operand -- the (u8) cast. MIN(cur + step, target)
  *    loses the two `andi 0xFF`; an if/else of two assignments is two stores.
- *  - func_801A77D8's register arguments are expanded before the stack ones,
+ *  - shadowDraw's register arguments are expanded before the stack ones,
  *    which is why the shadow pointer is reloaded once, for the vertices.
  *  - `up` is assigned and never read; the ROM stores it (0x801A8240..4C).
  *    The zero goes through an FP register, so x and z are one chain.
@@ -692,7 +692,7 @@ Pool *func_801B5458(s32 id);
  *    heading the bullet loop, `continue` forms of its test, `pl` initialised
  *    in its declaration or assigned once ahead of the bullet loop -- none
  *    exact (notes/BLANKET_REVISIT.md has the counts). */
-void func_801A7B8C(void) {
+void shadowsDraw(void) {
     Vec3f up;
     Bullet *b;
     Actor *a;
@@ -762,12 +762,12 @@ void func_801A7B8C(void) {
                 b->act.unkCC->unk0C = (b->act.unkCC->unk0C + b->act.unkCC->unk0E < b->act.unkCC->unk0D) ? (u8)(b->act.unkCC->unk0C + b->act.unkCC->unk0E) : b->act.unkCC->unk0D;
             }
             if (b->act.unkCC->unk00 != -1.0f) {
-                func_801A77D8(&b->act.unk34, &b->act.unkCC->unk04->n, b->act.unkCC->unk08, b->act.unkCC->unk00,
+                shadowDraw(&b->act.unk34, &b->act.unkCC->unk04->n, b->act.unkCC->unk08, b->act.unkCC->unk00,
                               b->act.unkCC->unk0C, (Vtx *)&b->act.unkCC->unk10, &D_801ED3E0.xyz);
             }
         }
     }
-    for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
+    for (a = gActors.sentinel.unk00; a != &gActors.sentinel; a = a->unk00) {
         pl = &D_802902D8;
         if ((a->unk28 & 0x100) && (a->unk18 < 360000.0f || (a == pl || a == &D_8029F978))) {
             if (a->unk20 >= 3 && a->unk20 <= 0x3A) {
@@ -784,13 +784,13 @@ void func_801A7B8C(void) {
             }
             if (a->unkCC->unk00 != -1.0f && a->unkCC->unk0C != 0) {
                 if (a == pl && D_8028FBD8.unk4E4 != NULL) {
-                    func_801A77D8(&a->unk34, &D_8028FBD8.unk4E4->n, D_802902D8.unkCC->unk08, a->unk30,
+                    shadowDraw(&a->unk34, &D_8028FBD8.unk4E4->n, D_802902D8.unkCC->unk08, a->unk30,
                                   D_802902D8.unkCC->unk0C, (Vtx *)&a->unkCC->unk10, &D_8028FBD8.unk4E4->n);
                 } else if (a->unkCC->unk50 == 0) {
-                    func_801A77D8(&a->unk34, &a->unkCC->unk04->n, a->unkCC->unk08, a->unkCC->unk00, a->unkCC->unk0C,
+                    shadowDraw(&a->unk34, &a->unkCC->unk04->n, a->unkCC->unk08, a->unkCC->unk00, a->unkCC->unk0C,
                                   (Vtx *)&a->unkCC->unk10, &D_801ED3E0.xyz);
                 } else {
-                    func_801A77D8(&a->unkD8->unk058[a->unkCC->unk50 - 1].unk0C, &a->unkCC->unk04->n,
+                    shadowDraw(&a->unkD8->unk058[a->unkCC->unk50 - 1].unk0C, &a->unkCC->unk04->n,
                                   a->unkCC->unk08, a->unkCC->unk00, a->unkCC->unk0C, (Vtx *)&a->unkCC->unk10,
                                   &D_801ED3E0.xyz);
                 }
@@ -798,8 +798,8 @@ void func_801A7B8C(void) {
         }
     }
     if (gGameState[0].level == 0x18) {
-        e = func_801B5458(0x9F);
-        func_801A77D8(&D_802902D8.unk34, &D_802902D8.unkCC->unk04->n, D_802902D8.unkCC->unk08,
+        e = waterFind(0x9F);
+        shadowDraw(&D_802902D8.unk34, &D_802902D8.unkCC->unk04->n, D_802902D8.unkCC->unk08,
                       D_802902D8.unk34.y - e->unk08->unk34.y, D_802902D8.unkCC->unk0C,
                       (Vtx *)&D_802902D8.unkCC->unk10, &D_801ED3E0.xyz);
         if (D_802004E0 > 0) {
@@ -807,7 +807,7 @@ void func_801A7B8C(void) {
             up.y = 1.0f;
             for (p = D_802904D0.sentinel.unk00; p != &D_802904D0.sentinel; p = p->unk00) {
                 if (p->act.unk34.y > e->unk08->unk34.y) {
-                    func_801A77D8(&p->act.unk34, &p->act.unkCC->unk04->n, 30.0f, p->act.unk34.y - e->unk08->unk34.y, 200,
+                    shadowDraw(&p->act.unk34, &p->act.unkCC->unk04->n, 30.0f, p->act.unk34.y - e->unk08->unk34.y, 200,
                                   (Vtx *)&p->act.unkCC->unk10, &D_801ED3E0.xyz);
                 }
             }
@@ -827,20 +827,20 @@ void func_801A7B8C(void) {
                     } else {
                         n->unk5D = 0xFF;
                     }
-                    func_801A77D8(&n->unk18.unk0C, &n->unk54->n, n->unk10 * n->unk18.unk08->unk0C * 0.25, n->unk50, n->unk5C,
-                                  (Vtx *)&D_801F0238, &D_801ED3E0.xyz);
+                    shadowDraw(&n->unk18.unk0C, &n->unk54->n, n->unk10 * n->unk18.unk08->unk0C * 0.25, n->unk50, n->unk5C,
+                                  (Vtx *)&gShadQuad, &D_801ED3E0.xyz);
                 }
             }
         }
     }
     if (D_8028FBD8.unk518 != NULL) {
         if (D_8028FBD8.unk518->act.unkCC->unk00 != -1.0f) {
-            func_801A77D8(&D_8028FBD8.unk518->act.unk34, &D_8028FBD8.unk518->act.unkCC->unk04->n, D_8029F978.unk30 * 0.85,
-                          D_8028FBD8.unk518->act.unkCC->unk00, 0xFF, (Vtx *)&D_801F0238, &D_801ED3E0.xyz);
+            shadowDraw(&D_8028FBD8.unk518->act.unk34, &D_8028FBD8.unk518->act.unkCC->unk04->n, D_8029F978.unk30 * 0.85,
+                          D_8028FBD8.unk518->act.unkCC->unk00, 0xFF, (Vtx *)&gShadQuad, &D_801ED3E0.xyz);
         }
     }
     for (t = D_802AA918.sentinel.prev; t != &D_802AA918.sentinel; t = t->prev) {
-        func_801A77D8(&t->unk08, &t->unk24->n, 10.0f, t->unk20, t->unk2C, (Vtx *)&D_801F0238, &D_801ED3E0.xyz);
+        shadowDraw(&t->unk08, &t->unk24->n, 10.0f, t->unk20, t->unk2C, (Vtx *)&gShadQuad, &D_801ED3E0.xyz);
     }
 }
 
@@ -848,7 +848,7 @@ void func_801A7B8C(void) {
 /* Re-probes the ground under everything near enough to matter (360000 is
  * 600 squared): bullets, actors (the two players always), the blob nodes, and
  * the actor at D_8028FBD8.unk518. Skipped from level 0x2E on. */
-void func_801A8528(void) {
+void shadowsProbe(void) {
     Bullet *b;
     Actor *a;
     GaribGp *g;
@@ -863,7 +863,7 @@ void func_801A8528(void) {
             b->act.unkCC->unk00 = func_8015B524(&b->act.unk34, &b->act.unkCC->unk04, &plat, NULL);
         }
     }
-    for (a = D_8026A148.sentinel.unk00; a != &D_8026A148.sentinel; a = a->unk00) {
+    for (a = gActors.sentinel.unk00; a != &gActors.sentinel; a = a->unk00) {
         if (a->unk20 != 0x3D && (a->unk28 & 0x100) &&
             (a->unk18 < 360000.0f || a == &D_802902D8 || a == &D_8029F978)) {
             if (a->unkCC->unk50 == 0) {
@@ -897,12 +897,12 @@ void func_801A8794(void) {
 /* The player's step, `arg0` to the side of it. In water (ActStats.unk09 1
  * or 2) it throws a kind 3 particle, half size, up and along the player's
  * velocity. On the ground (0) it leaves a footprint: as dark as
- * D_8028FBD8.unk572 says, up to 40, or D_801F0278 on surface kinds 10 and 11
+ * D_8028FBD8.unk572 says, up to 40, or gFootprintAlpha on surface kinds 10 and 11
  * and none elsewhere; never on kind 5.
- * The record's colour is set before its unk8A (the ROM reads D_801F0279
+ * The record's colour is set before its unk8A (the ROM reads gFootprintGrey
  * ahead of the `sb` at 0x801A8D00, and a byte store through a pointer pins
  * every later load behind it). */
-void func_801A87CC(s16 arg0) {
+void footprintStep(s16 arg0) {
     Vec3f v;
     Vec3f w;
     Pcl *q;
@@ -922,7 +922,7 @@ void func_801A87CC(s16 arg0) {
         w.x = D_802902D8.unk58.x / 1.5;
         w.y = MIN(D_802902D8.unk74 * 2, 6.0f);
         w.z = D_802902D8.unk58.z / 1.5;
-        q = func_801B66D4(3, &v, &w, 0, 0);
+        q = pclSpawn(3, &v, &w, 0, 0);
         if (q != NULL) {
             q->unkE8.unk24.desc.unk08 *= 0.5;
             q->unkE8.unk24.desc.unk0A *= 0.5;
@@ -938,7 +938,7 @@ void func_801A87CC(s16 arg0) {
             if (D_802902D8.unkD8->unk000[0]->unk74 != 10 && D_802902D8.unkD8->unk000[0]->unk74 != 11) {
                 return;
             }
-            alpha = D_801F0278;
+            alpha = gFootprintAlpha;
         } else {
             alpha = MIN(D_8028FBD8.unk572, 40);
         }
@@ -958,15 +958,15 @@ void func_801A87CC(s16 arg0) {
         if (arg0 == 0) {
             size = 0.6f;
         }
-        if (func_801A6844(f, &v, &D_802902D8.unkD8->unk000[0]->n, size, 60.0f, D_8029793C, 0xE, 0x200)) {
+        if (footprintInit(f, &v, &D_802902D8.unkD8->unk000[0]->n, size, 60.0f, D_8029793C, 0xE, 0x200)) {
             f->unk2F = f->unk30 = alpha;
-            if (alpha == D_801F0278) {
-                f->unk2C = f->unk2D = f->unk2E = D_801F0279;
+            if (alpha == gFootprintAlpha) {
+                f->unk2C = f->unk2D = f->unk2E = gFootprintGrey;
                 f->unk8A = 2;
             } else {
                 f->unk8A = 1;
             }
-            func_801A69F8(f);
+            footprintLink(f);
         }
     }
 }

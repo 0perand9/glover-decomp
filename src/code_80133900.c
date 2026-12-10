@@ -16,7 +16,7 @@
  *  - the end, 0x80133E60, is proved (optimisation level: run 17's object
  *    above is -O0, nine `addu $fp,$sp,$zero`, and there is none here);
  *  - rodata run 16 (the pair at 0x80105910 and ONE literal, the -1.0f that
- *    func_80133BD0 loads at 0x80133D9C) belongs to the object func_80133BD0
+ *    animStep loads at 0x80133D9C) belongs to the object animStep
  *    is in;
  *  - rodata run 15, directly below it, is 0x3940 bytes of message strings
  *    that no instruction references. If the file those strings come from
@@ -26,9 +26,9 @@
  *    16's object. This file is that third reading.
  *
  * The C is the same under all three: no function here touches a global, the
- * one call inside the range (func_80133998 -> func_80133B9C) compiles the
+ * one call inside the range (animPlay -> animClearQueue) compiles the
  * same with the callee in this file or another, and every FP constant below
- * func_80133BD0 is 0.0f, so nothing in the code depends on where the seam
+ * animStep is 0.0f, so nothing in the code depends on where the seam
  * is. Splitting this file at either candidate later moves functions and
  * changes no byte.
  *
@@ -47,8 +47,8 @@
 /* Reset an actor's animation state from its model's. One struct assignment
  * (the 0x50-byte word loop) and then ten stores, each through a fresh
  * actor->unkDC; the five queue slots are written out, not looped
- * (func_80133B9C is the loop). */
-void func_80133900(Actor *actor) {
+ * (animClearQueue is the loop). */
+void animReset(Actor *actor) {
     *actor->unkDC = *actor->unkC8->unk18;
     actor->unkDC->unk02 = -1;
     actor->unkDC->unk10[0] = -1;
@@ -67,7 +67,7 @@ void func_80133900(Actor *actor) {
  * `if (seg > anim->unk00) seg = 0;` is the ROM's `seg &= -(count >= seg)`;
  * the two early tests are one `&&` chain (the ROM's `and` of two set-flags)
  * followed by a nested `if`. */
-void func_80133998(Actor *actor, s32 seg, u8 loop, u8 queue, f32 speed) {
+void animPlay(Actor *actor, s32 seg, u8 loop, u8 queue, f32 speed) {
     ActAnim *anim = actor->unkDC;
     AnimSeg *s;
     f32 rate;
@@ -96,7 +96,7 @@ void func_80133998(Actor *actor, s32 seg, u8 loop, u8 queue, f32 speed) {
         anim->unk04 = 0;
         s = &anim->unk48[anim->unk02];
         anim->unk4C = s->unk00;
-        func_80133B9C(actor);
+        animClearQueue(actor);
         if (rate < 0.0f) {
             anim->unk4C = s->unk02;
         }
@@ -113,12 +113,12 @@ void func_80133998(Actor *actor, s32 seg, u8 loop, u8 queue, f32 speed) {
 }
 
 /* Set the playing speed. */
-void func_80133B90(Actor *actor, f32 speed) {
+void animSetSpeed(Actor *actor, f32 speed) {
     actor->unkDC->unk0C = speed;
 }
 
 /* Empty the queue. */
-void func_80133B9C(Actor *actor) {
+void animClearQueue(Actor *actor) {
     s32 i;
 
     actor->unkDC->unk44 = 0;
@@ -131,7 +131,7 @@ void func_80133B9C(Actor *actor) {
  * The clamp is MIN(MAX(frame, first), last) as macros: the ROM has the
  * comparison distributed over both arms (first < frame ? frame < last :
  * first < last) and then the inner MAX evaluated again. */
-void func_80133BD0(Actor *actor) {
+void animStep(Actor *actor) {
     ActAnim *anim = actor->unkDC;
     AnimSeg *s;
     s32 i;
@@ -178,7 +178,7 @@ void func_80133BD0(Actor *actor) {
 
 /* Is the current frame in [frame, frame + speed)? The sum is `speed + frame`
  * in that operand order (add.s $f0,$f0,$f2). */
-s32 func_80133E24(Actor *actor, f32 frame) {
+s32 animAtFrame(Actor *actor, f32 frame) {
     if (actor->unkDC->unk4C >= frame && actor->unkDC->unk4C < actor->unkDC->unk0C + frame) {
         return 1;
     }

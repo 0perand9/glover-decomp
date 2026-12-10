@@ -8,7 +8,7 @@
  * RODATA.  This object owns rcsid run 48, ROM 0xCCC0..0xCDB0
  * (vram 0x8010BCC0..0x8010BDB0).  notes/TU_MAP.md's stamp oracle says a
  * file's literals begin at its "$Revision:" pair + 0x24, and
- * 0x8010BCE4 is referenced by func_801B6370 -- the first
+ * 0x8010BCE4 is referenced by pclInit -- the first
  * rodata-referencing function of this text range.  Reference closure over the
  * fourteen runs is exact in BOTH directions: across all 437 labels in main1f
  * not one function references two runs, and the runs' function ranges are
@@ -30,7 +30,7 @@
  * builds an -O0 frame pointer; the 77 $fp mentions are ordinary callee-saved
  * uses.
  *
- * This is the particle system: func_801B6370 sets it up, func_801B66D4 makes
+ * This is the particle system: pclInit sets it up, pclSpawn makes
  * a particle, and the functions behind them throw rings and bursts of them.
  */
 
@@ -39,11 +39,11 @@
 #include "functions.h"
 #include "variables.h"
 
-/* The particle kinds, 0x14 bytes each, indexed by Pcl.unkE5 (func_801B66D4
- * stores its first argument there, clamped to 0x17). func_801B66D4 reads the
+/* The particle kinds, 0x14 bytes each, indexed by Pcl.unkE5 (pclSpawn
+ * stores its first argument there, clamped to 0x17). pclSpawn reads the
  * first five members: +0x00 into act.unk28, +0x04 plus a randInt roll
  * of +0x06 into unkE6, +0x08 into act.unk30, +0x0C into the scale. +0x10 is
- * the kind a dying particle is replaced by (func_801B6A78); 0x18 means none. */
+ * the kind a dying particle is replaced by (pclRetire); 0x18 means none. */
 typedef struct PclKind {
     /* 0x00 */ u32 unk00;
     /* 0x04 */ u16 unk04;
@@ -94,14 +94,14 @@ typedef struct PclTex {
  * layout. A variable holding zero is in .data because the source gave it an
  * explicit `= 0`.
  *
- * Set to turn particles off: func_801B66D4 makes none. */
-s32 D_801F1B20 = 0;
+ * Set to turn particles off: pclSpawn makes none. */
+s32 gPclOff = 0;
 /* The textures. The frames pointer is NULL in the ROM, and so is every
  * count but the one texture whose count is given (11: four frames of
- * "fardus", flagged in unk06 not to be counted); func_801B6370 fills the rest
+ * "fardus", flagged in unk06 not to be counted); pclInit fills the rest
  * in at start-up. src/code_80117020.c points sprites at [33] and [34], and
  * src/code_8010E0D0.c and src/code_8011C7F0.c release every [i].unk00. */
-PclTex D_801F1B24[38] = {
+PclTex gPclTex[38] = {
     { NULL, 0, 0, "smoke" },
     { NULL, 0, 0, "smk" },
     { NULL, 0, 0, "plat" },
@@ -141,41 +141,41 @@ PclTex D_801F1B24[38] = {
     { NULL, 0, 0, "rgarib" },
     { NULL, 0, 0, "traj" },
 };
-/* What each kind's sprite animates from, indexed like D_801F1F04
+/* What each kind's sprite animates from, indexed like gPclKinds
  * (`sll $v1,$a0,4` at 0x801B6920); it sits directly behind the 38 textures,
  * whose records its entries point at. The pointer is a WidgetSub * (a frames
  * pointer and a count, the head of a PclTex), so each entry names a texture
  * record through a cast: the ROM has the record's address, 0x801F1B24 +
  * k * 0x10, in the word (raw in the old blob; the four zero words of entry 4
  * are a kind with no sprite). */
-WidgetDesc D_801F1D84[24] = {
-    { (WidgetSub *)&D_801F1B24[0], 0, 5, 160, 16, 32, 64, 1, 0 },
-    { (WidgetSub *)&D_801F1B24[1], 32, 2, 160, 32, 96, 96, 1, 0 },
-    { (WidgetSub *)&D_801F1B24[2], 0, 1, 128, 128, 32, 32, 0, 0 },
-    { (WidgetSub *)&D_801F1B24[3], 0, 5, 248, 32, 54, 32, 1, 0 },
+WidgetDesc gPclSprites[24] = {
+    { (WidgetSub *)&gPclTex[0], 0, 5, 160, 16, 32, 64, 1, 0 },
+    { (WidgetSub *)&gPclTex[1], 32, 2, 160, 32, 96, 96, 1, 0 },
+    { (WidgetSub *)&gPclTex[2], 0, 1, 128, 128, 32, 32, 0, 0 },
+    { (WidgetSub *)&gPclTex[3], 0, 5, 248, 32, 54, 32, 1, 0 },
     { NULL, 0, 0, 0, 0, 0, 0, 0, 0 },
-    { (WidgetSub *)&D_801F1B24[4], 0, 2, 255, 50, 96, 96, 1, 0 },
-    { (WidgetSub *)&D_801F1B24[5], 16, 1, 255, 50, 96, 96, 1, 0 },
-    { (WidgetSub *)&D_801F1B24[6], 16, 2, 255, 255, 64, 64, 1, 0 },
-    { (WidgetSub *)&D_801F1B24[7], 0, 4, 255, 128, 80, 32, 1, 0 },
-    { (WidgetSub *)&D_801F1B24[8], 0, 3, 255, 30, 128, 128, 1, 0 },
-    { (WidgetSub *)&D_801F1B24[9], 32, 2, 200, 100, 112, 112, 1, 0 },
-    { (WidgetSub *)&D_801F1B24[11], 0, 2, 255, 255, 96, 96, 1, 0 },
-    { (WidgetSub *)&D_801F1B24[8], 0, 5, 255, 100, 128, 64, 1, 0 },
-    { (WidgetSub *)&D_801F1B24[37], 0, 7, 128, 128, 32, 32, 1, 0 },
-    { (WidgetSub *)&D_801F1B24[14], 0, 5, 255, 255, 64, 100, 0, 0 },
-    { (WidgetSub *)&D_801F1B24[15], 0, 5, 255, 0, 2, 200, 1, 0 },
-    { (WidgetSub *)&D_801F1B24[18], 0, 4, 255, 255, 64, 64, 1, 0 },
-    { (WidgetSub *)&D_801F1B24[22], 16, 2, 255, 255, 64, 64, 0, 0 },
-    { (WidgetSub *)&D_801F1B24[23], 16, 5, 255, 0, 64, 128, 1, 0 },
-    { (WidgetSub *)&D_801F1B24[24], 0, 5, 255, 0, 64, 16, 1, 0 },
-    { (WidgetSub *)&D_801F1B24[26], 0, 0, 155, 155, 32, 32, 1, 0 },
-    { (WidgetSub *)&D_801F1B24[31], 0, 5, 255, 0, 48, 0, 1, 0 },
-    { (WidgetSub *)&D_801F1B24[37], 0, 5, 255, 0, 32, 32, 1, 0 },
-    { (WidgetSub *)&D_801F1B24[10], 0, 5, 255, 0, 64, 64, 1, 0 },
+    { (WidgetSub *)&gPclTex[4], 0, 2, 255, 50, 96, 96, 1, 0 },
+    { (WidgetSub *)&gPclTex[5], 16, 1, 255, 50, 96, 96, 1, 0 },
+    { (WidgetSub *)&gPclTex[6], 16, 2, 255, 255, 64, 64, 1, 0 },
+    { (WidgetSub *)&gPclTex[7], 0, 4, 255, 128, 80, 32, 1, 0 },
+    { (WidgetSub *)&gPclTex[8], 0, 3, 255, 30, 128, 128, 1, 0 },
+    { (WidgetSub *)&gPclTex[9], 32, 2, 200, 100, 112, 112, 1, 0 },
+    { (WidgetSub *)&gPclTex[11], 0, 2, 255, 255, 96, 96, 1, 0 },
+    { (WidgetSub *)&gPclTex[8], 0, 5, 255, 100, 128, 64, 1, 0 },
+    { (WidgetSub *)&gPclTex[37], 0, 7, 128, 128, 32, 32, 1, 0 },
+    { (WidgetSub *)&gPclTex[14], 0, 5, 255, 255, 64, 100, 0, 0 },
+    { (WidgetSub *)&gPclTex[15], 0, 5, 255, 0, 2, 200, 1, 0 },
+    { (WidgetSub *)&gPclTex[18], 0, 4, 255, 255, 64, 64, 1, 0 },
+    { (WidgetSub *)&gPclTex[22], 16, 2, 255, 255, 64, 64, 0, 0 },
+    { (WidgetSub *)&gPclTex[23], 16, 5, 255, 0, 64, 128, 1, 0 },
+    { (WidgetSub *)&gPclTex[24], 0, 5, 255, 0, 64, 16, 1, 0 },
+    { (WidgetSub *)&gPclTex[26], 0, 0, 155, 155, 32, 32, 1, 0 },
+    { (WidgetSub *)&gPclTex[31], 0, 5, 255, 0, 48, 0, 1, 0 },
+    { (WidgetSub *)&gPclTex[37], 0, 5, 255, 0, 32, 32, 1, 0 },
+    { (WidgetSub *)&gPclTex[10], 0, 5, 255, 0, 64, 64, 1, 0 },
 };
 /* The kinds (see PclKind above). unk10 24 (0x18) is "none". */
-PclKind D_801F1F04[24] = {
+PclKind gPclKinds[24] = {
     { 0x0, 20, 0, 5.0f, 0.7f, 24 },
     { 0x0, 0, 0, 5.0f, 0.9f, 24 },
     { 0x1, 20, 0, 5.0f, 0.8f, 24 },
@@ -208,8 +208,8 @@ PclKind D_801F1F04[24] = {
  * records, one each: 120 * 0x50 bytes end where the pool begins, and the
  * pool, 120 * 0x120 bytes, ends at 0x802AA700 where code_801B7B40's block
  * begins. */
-ActBeh D_8029FA80[120];
-Pcl D_802A2000[120];
+ActBeh gPclBeh[120];
+Pcl gPcls[120];
 
 s32 crcString(char *name);
 int sprintf(char *dst, const char *fmt, ...);
@@ -224,7 +224,7 @@ int sprintf(char *dst, const char *fmt, ...);
  * loop entered at its test; a do-while's is hoisted to the top of the
  * function. The last loop counts in `n`: its counter is in $s1 like the two
  * frame counters, not in $s5 like `i`. */
-void func_801B6370(void) {
+void pclInit(void) {
     char name[0x100];
     s32 pic;
     s32 i;
@@ -235,56 +235,56 @@ void func_801B6370(void) {
     total = 0;
     for (i = 0; i < 0x26; i++) {
         more = 1;
-        if (D_801F1B24[i].unk06 != 0) {
-            total += D_801F1B24[i].unk04;
+        if (gPclTex[i].unk06 != 0) {
+            total += gPclTex[i].unk04;
         } else {
             n = 0;
             while (more == 1) {
-                sprintf(name, "%s%02d.bmp", D_801F1B24[i].unk08, n + 1);
-                func_8014FCF8((void **)&pic, crcString(name), 0);
+                sprintf(name, "%s%02d.bmp", gPclTex[i].unk08, n + 1);
+                texFind((void **)&pic, crcString(name), 0);
                 if (pic == 0) {
                     more = 0;
                 } else {
                     n++;
                 }
             }
-            D_801F1B24[i].unk04 = n;
+            gPclTex[i].unk04 = n;
             total += n;
         }
     }
-    D_801F1B24[0].unk00 = jalloc(total * 4, 0, "SFL_Tex");
+    gPclTex[0].unk00 = jalloc(total * 4, 0, "SFL_Tex");
     for (i = 0; i < 0x26; i++) {
         if (i != 0) {
-            D_801F1B24[i].unk00 = D_801F1B24[i - 1].unk00 + D_801F1B24[i - 1].unk04;
+            gPclTex[i].unk00 = gPclTex[i - 1].unk00 + gPclTex[i - 1].unk04;
         }
-        if (D_801F1B24[i].unk04 != 0) {
-            for (n = 0; n < D_801F1B24[i].unk04; n++) {
-                sprintf(name, "%s%02d.bmp", D_801F1B24[i].unk08, n + 1);
-                func_8014FCF8((void **)&pic, crcString(name), 1);
-                D_801F1B24[i].unk00[n] = pic;
+        if (gPclTex[i].unk04 != 0) {
+            for (n = 0; n < gPclTex[i].unk04; n++) {
+                sprintf(name, "%s%02d.bmp", gPclTex[i].unk08, n + 1);
+                texFind((void **)&pic, crcString(name), 1);
+                gPclTex[i].unk00[n] = pic;
             }
         }
     }
     for (n = 0; n < 120; n++) {
-        D_802A2000[n].unkE4 = 0;
-        memZero((u8 *)&D_802A2000[n].act, 0xE4);
-        D_802A2000[n].act.unkD0 = &D_8029FA80[n];
-        D_802A2000[n].act.unk20 = 3;
-        D_802A2000[n].act.unk70 = 0.7f;
-        D_802A2000[n].act.unkD0->unk1C = 1.0f;
-        D_802A2000[n].act.unk28 = 5;
-        D_802A2000[n].act.unkD0->unk00 = 0.0f;
-        D_802A2000[n].act.unkD0->unk08 = 10.0f;
-        D_802A2000[n].act.unkD0->unk20 = 0.9f;
-        D_802A2000[n].act.unkD0->unk10 = 0.2f;
-        D_802A2000[n].act.unkD0->unk14 = 0.1f;
-        D_802A2000[n].act.unkD0->unk18 = D_802A2000[n].act.unk70;
-        D_802A2000[n].act.unkD0->unk30 = 0.0f;
-        D_802A2000[n].act.unk9C = D_801ED3D0;
-        D_802A2000[n].act.unkBC.x = 1.0f;
-        D_802A2000[n].act.unkBC.y = 1.0f;
-        D_802A2000[n].act.unkBC.z = 1.0f;
-        D_802A2000[n].unkE8.next = NULL;
+        gPcls[n].unkE4 = 0;
+        memZero((u8 *)&gPcls[n].act, 0xE4);
+        gPcls[n].act.unkD0 = &gPclBeh[n];
+        gPcls[n].act.unk20 = 3;
+        gPcls[n].act.unk70 = 0.7f;
+        gPcls[n].act.unkD0->unk1C = 1.0f;
+        gPcls[n].act.unk28 = 5;
+        gPcls[n].act.unkD0->unk00 = 0.0f;
+        gPcls[n].act.unkD0->unk08 = 10.0f;
+        gPcls[n].act.unkD0->unk20 = 0.9f;
+        gPcls[n].act.unkD0->unk10 = 0.2f;
+        gPcls[n].act.unkD0->unk14 = 0.1f;
+        gPcls[n].act.unkD0->unk18 = gPcls[n].act.unk70;
+        gPcls[n].act.unkD0->unk30 = 0.0f;
+        gPcls[n].act.unk9C = D_801ED3D0;
+        gPcls[n].act.unkBC.x = 1.0f;
+        gPcls[n].act.unkBC.y = 1.0f;
+        gPcls[n].act.unkBC.z = 1.0f;
+        gPcls[n].unkE8.next = NULL;
     }
 }
 
@@ -292,36 +292,36 @@ void func_801B6370(void) {
  * it; NULL when particles are off, when the place is too far from the camera
  * (1500 units, except in level 0x28) or behind it, or when the pool is full.
  * `arg4` is a particle to reuse instead of taking a free one
- * (func_801B6A78 passes the dying one); `arg3` is the sprite the new one is
+ * (pclRetire passes the dying one); `arg3` is the sprite the new one is
  * linked behind. Kinds from 0x17 up are kind 0x17 drawn with frame
  * kind - 0x17.
  * The four chained assignments are the ROM's store order (right to left):
  * unkD0->unk18 before unk70, unkE4 before unk22, unkE6 before unk24, and
  * the collision radii +0x74 before +0x70. */
-Pcl *func_801B66D4(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
+Pcl *pclSpawn(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
     Pcl *p = (Pcl *)arg4;
     s32 i;
 
-    if (D_801F1B20 != 0) {
+    if (gPclOff != 0) {
         return NULL;
     }
     if (gGameState[0].level != 0x28) {
-        if (vec3DistSq(&D_8028F8E0.unk34, pos) > 2250000.0f) {
+        if (vec3DistSq(&gCamEye.unk34, pos) > 2250000.0f) {
             return NULL;
         }
     }
-    if (!func_80160E80(&D_8028F8E0, pos, 3.1415927f)) {
+    if (!func_80160E80(&gCamEye, pos, 3.1415927f)) {
         return NULL;
     }
     if (p == NULL) {
         i = 0;
-        while (D_802A2000[i].unkE4 != 0) {
+        while (gPcls[i].unkE4 != 0) {
             i++;
         }
         if (i >= 0x78) {
             return NULL;
         }
-        p = &D_802A2000[i];
+        p = &gPcls[i];
     }
     p->act.unk58 = *vel;
     if (kind >= 0x17) {
@@ -338,15 +338,15 @@ Pcl *func_801B66D4(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
     p->act.unkBC.x = 1.0f;
     p->act.unkBC.y = 1.0f;
     p->act.unkBC.z = 1.0f;
-    p->act.unk30 = D_801F1F04[p->unkE5].unk08;
-    p->act.unk28 = D_801F1F04[p->unkE5].unk00;
-    p->act.unk70 = p->act.unkD0->unk18 = D_801F1F04[p->unkE5].unk0C;
+    p->act.unk30 = gPclKinds[p->unkE5].unk08;
+    p->act.unk28 = gPclKinds[p->unkE5].unk00;
+    p->act.unk70 = p->act.unkD0->unk18 = gPclKinds[p->unkE5].unk0C;
     p->act.unk34 = *pos;
     p->act.unk40 = *pos;
     p->act.unk22 = p->unkE4 = 1;
-    p->act.unk24 = p->unkE6 = D_801F1F04[p->unkE5].unk04 + randInt(D_801F1F04[p->unkE5].unk06);
-    if (D_801F1D84[p->unkE5].unk00 != NULL && D_801F1D84[p->unkE5].unk00->unk00 != NULL) {
-        func_8014B7F0(&p->unkE8, &D_801F1D84[p->unkE5], p->unkE6);
+    p->act.unk24 = p->unkE6 = gPclKinds[p->unkE5].unk04 + randInt(gPclKinds[p->unkE5].unk06);
+    if (gPclSprites[p->unkE5].unk00 != NULL && gPclSprites[p->unkE5].unk00->unk00 != NULL) {
+        func_8014B7F0(&p->unkE8, &gPclSprites[p->unkE5], p->unkE6);
         if (kind >= 0x17) {
             p->unkE8.unk24.unk12 = kind - 0x17;
             p->unkE8.unk08 = p->unkE8.unk24.desc.unk00->unk00[p->unkE8.unk24.unk12];
@@ -362,25 +362,25 @@ Pcl *func_801B66D4(s32 kind, Vec3f *pos, Vec3f *vel, s32 arg3, s32 arg4) {
         p->act.unk26 = 0x64;
     }
     if (p->act.unk28 & 0x18) {
-        func_80142700(&p->act, 2);
+        actorAllocParts(&p->act, 2);
         p->act.unkD8->unk058[0].unk18 = p->act.unkD8->unk058[0].unk1C = p->act.unk30;
     }
     if (p->unkE5 == 0xD) {
-        func_80142700(&p->act, 0x18);
+        actorAllocParts(&p->act, 0x18);
     }
     return p;
 }
 
 /* Retires a particle: replaces it by its kind's successor (PclKind.unk10),
  * or frees it when there is none (0x18).
- * `__inline` without `static`: func_801B6B3C below has this body open-coded
+ * `__inline` without `static`: pclUpdateAll below has this body open-coded
  * twice (0x801B6C6C and 0x801B7000) and the ROM has the function itself here
  * as well. */
-__inline void func_801B6A78(Pcl *p) {
-    if (D_801F1F04[p->unkE5].unk10 != 0x18) {
+__inline void pclRetire(Pcl *p) {
+    if (gPclKinds[p->unkE5].unk10 != 0x18) {
         p->unkE4 = 0;
         func_8014ACB4(&p->unkE8);
-        func_801B66D4(D_801F1F04[p->unkE5].unk10, &p->act.unk34, &D_801ED3C4, 0, (s32)p);
+        pclSpawn(gPclKinds[p->unkE5].unk10, &p->act.unk34, &D_801ED3C4, 0, (s32)p);
     } else {
         func_8014ACB4(&p->unkE8);
         func_8015CB44(&p->act);
@@ -392,7 +392,7 @@ __inline void func_801B6A78(Pcl *p) {
     }
 }
 
-void func_801B7344(Vec3f *pos, s32 n, f32 y);
+void pclRing(Vec3f *pos, s32 n, f32 y);
 void func_8015D020(Actor *a);
 
 /* The particles' frame. For each one in use: a kind 0xD particle sheds a
@@ -403,9 +403,9 @@ void func_8015D020(Actor *a);
  * lifetime in act.unk24 counts down -- at zero kind 4 bursts (one kind 0
  * particle, or a ring of three and a double-size one) and the particle is
  * retired.
- * Retiring is func_801B6A78, open-coded at both places: it is `__inline`
+ * Retiring is pclRetire, open-coded at both places: it is `__inline`
  * above, and its out-of-line copy is still in the ROM for other files. */
-void func_801B6B3C(void) {
+void pclUpdateAll(void) {
     Vec3f v;
     Pcl *q;
     s32 i;
@@ -413,59 +413,59 @@ void func_801B6B3C(void) {
     Vec3f *s;
 
     for (i = 0; i < 120; i++) {
-        if (D_802A2000[i].unkE4) {
-            if (D_802A2000[i].unkE5 == 0xD) {
-                q = func_801B66D4(0x16, &D_802A2000[i].act.unk34, &D_801ED3C4, 0, 0);
+        if (gPcls[i].unkE4) {
+            if (gPcls[i].unkE5 == 0xD) {
+                q = pclSpawn(0x16, &gPcls[i].act.unk34, &D_801ED3C4, 0, 0);
                 if (q != NULL) {
-                    q->unkE8.unk1D = D_802A2000[i].unkE8.unk1D;
-                    q->unkE8.unk1E = D_802A2000[i].unkE8.unk1E;
-                    q->unkE8.unk1F = D_802A2000[i].unkE8.unk1F;
+                    q->unkE8.unk1D = gPcls[i].unkE8.unk1D;
+                    q->unkE8.unk1E = gPcls[i].unkE8.unk1E;
+                    q->unkE8.unk1F = gPcls[i].unkE8.unk1F;
                 }
             }
-            if (D_801F1D84[D_802A2000[i].unkE5].unk00 != NULL && D_801F1D84[D_802A2000[i].unkE5].unk00->unk00 != NULL &&
-                D_802A2000[i].unkE8.unk08 == NULL) {
-                func_801B6A78(&D_802A2000[i]);
+            if (gPclSprites[gPcls[i].unkE5].unk00 != NULL && gPclSprites[gPcls[i].unkE5].unk00->unk00 != NULL &&
+                gPcls[i].unkE8.unk08 == NULL) {
+                pclRetire(&gPcls[i]);
             } else {
-                if (D_802A2000[i].unkE5 == 4) {
+                if (gPcls[i].unkE5 == 4) {
                     /* Through a pointer: the ROM forms the scale's address once
                      * (lui/addiu/addu $v0 at 0x801B6D24) and reads and writes
-                     * 0/4/8 off it. Spelled D_802A2000[i].act.unkBC.x like the
+                     * 0/4/8 off it. Spelled gPcls[i].act.unkBC.x like the
                      * velocity below, each of the six accesses is its own
                      * symbol-plus-index, nine words longer. */
-                    s = &D_802A2000[i].act.unkBC;
+                    s = &gPcls[i].act.unkBC;
                     s->x *= 0.94;
                     s->y *= 0.94;
                     s->z *= 0.94;
                 }
-                if (D_802A2000[i].unkE8.unk08 != NULL) {
-                    D_802A2000[i].unkE8.unk0C = D_802A2000[i].act.unk34;
+                if (gPcls[i].unkE8.unk08 != NULL) {
+                    gPcls[i].unkE8.unk0C = gPcls[i].act.unk34;
                 }
-                if (!(D_802A2000[i].act.unk28 & 0x800000)) {
-                    func_8015D020(&D_802A2000[i].act);
+                if (!(gPcls[i].act.unk28 & 0x800000)) {
+                    func_8015D020(&gPcls[i].act);
                 }
-                if (D_802A2000[i].unkE5 == 0x14) {
-                    f = sineWave(10.0f, D_802A2000[i].act.unk24 * 6, 0) * 7.0f;
-                    D_802A2000[i].unkE8.unk18 = f + 32.0f;
-                    D_802A2000[i].unkE8.unk1A = 32.0f - f;
+                if (gPcls[i].unkE5 == 0x14) {
+                    f = sineWave(10.0f, gPcls[i].act.unk24 * 6, 0) * 7.0f;
+                    gPcls[i].unkE8.unk18 = f + 32.0f;
+                    gPcls[i].unkE8.unk1A = 32.0f - f;
                     if (randInt(3) == 1) {
                         v.x = 0.7f;
                         v.z = 0.0f;
                         vec3RotateY(&v, &v, D_802004E0);
-                        D_802A2000[i].act.unk58.x *= 0.5;
-                        D_802A2000[i].act.unk58.z *= 0.5;
-                        D_802A2000[i].act.unk58.x += v.x;
-                        D_802A2000[i].act.unk58.z += v.z;
+                        gPcls[i].act.unk58.x *= 0.5;
+                        gPcls[i].act.unk58.z *= 0.5;
+                        gPcls[i].act.unk58.x += v.x;
+                        gPcls[i].act.unk58.z += v.z;
                     }
                 }
-                if (D_802A2000[i].act.unk24 > 0) {
-                    D_802A2000[i].act.unk24--;
-                    if (D_802A2000[i].act.unk24 == 0) {
-                        if (D_802A2000[i].unkE5 == 4) {
-                            if (D_802A2000[i].act.unk28 & 0x2000) {
-                                func_801B66D4(0, &D_802A2000[i].act.unk34, &D_801ED3C4, 0, 0);
+                if (gPcls[i].act.unk24 > 0) {
+                    gPcls[i].act.unk24--;
+                    if (gPcls[i].act.unk24 == 0) {
+                        if (gPcls[i].unkE5 == 4) {
+                            if (gPcls[i].act.unk28 & 0x2000) {
+                                pclSpawn(0, &gPcls[i].act.unk34, &D_801ED3C4, 0, 0);
                             } else {
-                                func_801B7344(&D_802A2000[i].act.unk34, 3, 5.0f);
-                                q = func_801B66D4(0, &D_802A2000[i].act.unk34, &D_801ED3C4, 0, 0);
+                                pclRing(&gPcls[i].act.unk34, 3, 5.0f);
+                                q = pclSpawn(0, &gPcls[i].act.unk34, &D_801ED3C4, 0, 0);
                                 if (q != NULL) {
                                     q->unkE8.unk18 *= 2;
                                     q->unkE8.unk1A *= 2;
@@ -474,7 +474,7 @@ void func_801B6B3C(void) {
                                 }
                             }
                         }
-                        func_801B6A78(&D_802A2000[i]);
+                        pclRetire(&gPcls[i]);
                     }
                 }
             }
@@ -482,7 +482,7 @@ void func_801B6B3C(void) {
     }
 }
 
-void func_801B70F8(Vec3f *pos, s32 n, f32 y, f32 scale) {
+void pclRingScaled(Vec3f *pos, s32 n, f32 y, f32 scale) {
     Vec3f v;
     f32 step;
     f32 ang;
@@ -502,7 +502,7 @@ void func_801B70F8(Vec3f *pos, s32 n, f32 y, f32 scale) {
         vec3RotateY(&v, &v, ang);
         v.y = y;
         ang = angleWrap(ang + step);
-        p = func_801B66D4(0, pos, &v, 0, 0);
+        p = pclSpawn(0, pos, &v, 0, 0);
         if (p != NULL) {
             if (i & 1) {
                 p->unkE8.unk21 |= 4;
@@ -515,7 +515,7 @@ void func_801B70F8(Vec3f *pos, s32 n, f32 y, f32 scale) {
     }
 }
 
-void func_801B7344(Vec3f *pos, s32 n, f32 y) {
+void pclRing(Vec3f *pos, s32 n, f32 y) {
     Vec3f v;
     f32 step;
     f32 ang;
@@ -535,14 +535,14 @@ void func_801B7344(Vec3f *pos, s32 n, f32 y) {
         vec3RotateY(&v, &v, ang);
         v.y = y;
         ang = angleWrap(ang + step);
-        p = func_801B66D4(0, pos, &v, 0, 0);
+        p = pclSpawn(0, pos, &v, 0, 0);
         if (p != NULL && (i & 1)) {
             p->unkE8.unk21 |= 4;
         }
     }
 }
 
-void func_801B7494(Vec3f *pos, s32 n, f32 y) {
+void pclRingRandom(Vec3f *pos, s32 n, f32 y) {
     Vec3f v;
     f32 step;
     f32 ang;
@@ -562,7 +562,7 @@ void func_801B7494(Vec3f *pos, s32 n, f32 y) {
         vec3RotateY(&v, &v, ang);
         v.y = y + randInt(9);
         ang = angleWrap(ang + step);
-        p = func_801B66D4(3, pos, &v, 0, 0);
+        p = pclSpawn(3, pos, &v, 0, 0);
         if ((i & 1) && p != NULL) {
             p->unkE8.unk21 |= 2;
         }
@@ -574,9 +574,9 @@ void func_801B760C(Vec3f *pos) {
     Vec3f d;
     s32 i;
 
-    d.x = D_8028F8E0.unk34.x - pos->x;
-    d.y = D_8028F8E0.unk34.y - pos->y;
-    d.z = D_8028F8E0.unk34.z - pos->z;
+    d.x = gCamEye.unk34.x - pos->x;
+    d.y = gCamEye.unk34.y - pos->y;
+    d.z = gCamEye.unk34.z - pos->z;
     vec3Normalize(&d);
     d.x *= 5.0f;
     d.y *= 5.0f;
@@ -593,7 +593,7 @@ void func_801B760C(Vec3f *pos) {
     }
 }
 
-void func_801B7764(Vec3f *pos, s32 n, s16 kind) {
+void pclBurst(Vec3f *pos, s32 n, s16 kind) {
     Vec3f v;
     f32 step;
     f32 ang;
@@ -613,7 +613,7 @@ void func_801B7764(Vec3f *pos, s32 n, s16 kind) {
         vec3RotateY(&v, &v, ang);
         v.y = (randInt(10) / 40.0f + 1.0f) * 10.0f;
         ang += step;
-        p = func_801B66D4(kind, pos, &v, 0, 0);
+        p = pclSpawn(kind, pos, &v, 0, 0);
         if (kind == 0x13 && p != NULL) {
             p->act.unk28 &= ~0x800000;
             p->act.unk70 = 0.9f;
@@ -629,7 +629,7 @@ void func_801B7764(Vec3f *pos, s32 n, s16 kind) {
     }
 }
 
-void func_801B7984(Vec3f *pos, f32 y) {
+void pclRing5(Vec3f *pos, f32 y) {
     Vec3f v;
     Vec3f dir;
     f32 step;
@@ -652,7 +652,7 @@ void func_801B7984(Vec3f *pos, f32 y) {
         v.y += pos->y;
         v.z += pos->z;
         ang += step;
-        p = func_801B66D4(0, &v, &dir, 0, 0);
+        p = pclSpawn(0, &v, &dir, 0, 0);
         if (p != NULL) {
             if (i & 1) {
                 p->unkE8.unk21 |= 2;

@@ -11,17 +11,17 @@
  * something nothing references does. Defined as four unknown bytes, the
  * smaller claim (the ladder pads the next variable to 8 either way); the
  * type is not known. notes/DATA_HIGH_EXTENTS.md has the extent. */
-s32 D_8028F780[20];
+s32 gPalAnimTex[20];
 u8 D_8028F7D0[4];
-Unk8028F7D8 D_8028F7D8[5];
-s32 D_8028F814;
+Unk8028F7D8 gTexBanks[5];
+s32 gPalAnimTexCount;
 #include "PR/gbi.h"
 
 /* RUN 24'S OBJECT, WHOLE: vram [0x8014F400, 0x80150110), 4 functions --
- * func_8014F400, func_8014F510, func_8014FCF8, func_8014FE88.
+ * texBanksInit, texBankLoad, texFind, texAnimatePalettes.
  *
  * This file absorbs the whole of the old src/code_8014F510.c and
- * func_8014FE88 from the old src/code_8014FE88.c. THREE translation units
+ * texAnimatePalettes from the old src/code_8014FE88.c. THREE translation units
  * had been carved over what the oracles say are TWO objects, and the upper
  * of the two bad seams -- 0x8014FE88, 8 mod 16 -- was one of the two
  * UNALIGNED object starts notes/TU_MAP.md condemns.
@@ -49,10 +49,10 @@ s32 D_8028F814;
  *    0x80150110 is the only candidate the window admits, and the three
  *    alternatives are excluded rather than merely outscored.
  *
- * 3. REFERENCE CLOSURE, which is what makes func_8014FE88 this object's
- *    function rather than the next object's first. D_8028F780 and
- *    D_8028F814 are referenced by func_8014F400, func_8014F510 and
- *    func_8014FE88 and by NOTHING at or above 0x80150110; putting the seam
+ * 3. REFERENCE CLOSURE, which is what makes texAnimatePalettes this object's
+ *    function rather than the next object's first. gPalAnimTex and
+ *    gPalAnimTexCount are referenced by texBanksInit, texBankLoad and
+ *    texAnimatePalettes and by NOTHING at or above 0x80150110; putting the seam
  *    at 0x8014FE88 splits a two-global cluster that only these three
  *    functions touch. Evaluated over every global referenced in
  *    [0x8014F400, 0x80155B90), the straddle count is 5 at 0x8014FE88 and
@@ -64,9 +64,9 @@ s32 D_8028F814;
  *    closure minimum.
  *
  * WHY 0x8014F510 WAS ALSO SPURIOUS: run 24's literals are referenced only
- * from func_8014F510 and func_8014FCF8 (instructions 0x8014F550..0x8014FE4C),
- * so func_8014F400 -- which references no rodata at all -- can only belong
- * to run 24's object, and D_8028F780/D_8028F814 tie it to func_8014F510
+ * from texBankLoad and texFind (instructions 0x8014F550..0x8014FE4C),
+ * so texBanksInit -- which references no rodata at all -- can only belong
+ * to run 24's object, and gPalAnimTex/gPalAnimTexCount tie it to texBankLoad
  * directly. The two seams came from tools/split_tu.py partitioning on
  * rodata blocks, which is not the same partition as the rcsid runs.
  *
@@ -135,7 +135,7 @@ typedef struct {
     /* 0x24 */ u8    unk24[4];
 } Node_8014F510;
 
-extern s32 D_800DD030[];
+extern s32 gFontTexBank[];
 extern u8 D_80106624[];
 extern u8 D_80106634[];
 extern u8 D_80106648[];
@@ -186,33 +186,33 @@ extern u8 D_802846F8[];
 #define EMIT_80153588(vi, fld)                              \
     sp2C = sp28 + sp34->fld;                       \
     sp4C = sp50 + sp34->fld;                       \
-    D_80269F3C[vi].v.ob[0] = sp2C->x;              \
-    D_80269F3C[vi].v.ob[1] = sp2C->y;              \
-    D_80269F3C[vi].v.ob[2] = sp2C->z;              \
-    D_80269F3C[vi].v.flag = 0;                     \
-    D_80269F3C[vi].v.tc[0] = sp24->u;              \
-    D_80269F3C[vi].v.tc[1] = (sp24++)->v;          \
-    D_80269F3C[vi].v.cn[0] = sp4C->r;              \
-    D_80269F3C[vi].v.cn[1] = sp4C->g;              \
-    D_80269F3C[vi].v.cn[2] = sp4C->b;              \
-    D_80269F3C[vi].v.cn[3] = D_801EC879;
+    gVtxHead[vi].v.ob[0] = sp2C->x;              \
+    gVtxHead[vi].v.ob[1] = sp2C->y;              \
+    gVtxHead[vi].v.ob[2] = sp2C->z;              \
+    gVtxHead[vi].v.flag = 0;                     \
+    gVtxHead[vi].v.tc[0] = sp24->u;              \
+    gVtxHead[vi].v.tc[1] = (sp24++)->v;          \
+    gVtxHead[vi].v.cn[0] = sp4C->r;              \
+    gVtxHead[vi].v.cn[1] = sp4C->g;              \
+    gVtxHead[vi].v.cn[2] = sp4C->b;              \
+    gVtxHead[vi].v.cn[3] = D_801EC879;
 
 #define GVTXW0(n) ((((((n) * 3) << 10) | ((((n) * 3) << 4) - 1)) & 0xFFFF) | 0x04000000)
 #define TRI1(v0, v1, v2) (((((v0) * 2) & 0xFF) << 16) | ((((v1) * 2) & 0xFF) << 8) | (((v2) * 2) & 0xFF))
 #define EMIT(vi, fld)                              \
     sp2C = sp28 + sp34->fld;                       \
-    D_80269F3C[vi].v.ob[0] = sp2C->x;              \
-    D_80269F3C[vi].v.ob[1] = sp2C->y;              \
-    D_80269F3C[vi].v.ob[2] = sp2C->z;              \
-    D_80269F3C[vi].v.flag = 0;                     \
-    D_80269F3C[vi].v.tc[0] = sp24->u;              \
-    D_80269F3C[vi].v.tc[1] = (sp24++)->v;          \
-    D_80269F3C[vi].v.cn[0] = sp4C->r;              \
-    D_80269F3C[vi].v.cn[1] = sp4C->g;              \
-    D_80269F3C[vi].v.cn[2] = sp4C->b;              \
-    D_80269F3C[vi].v.cn[3] = D_801EC879;
+    gVtxHead[vi].v.ob[0] = sp2C->x;              \
+    gVtxHead[vi].v.ob[1] = sp2C->y;              \
+    gVtxHead[vi].v.ob[2] = sp2C->z;              \
+    gVtxHead[vi].v.flag = 0;                     \
+    gVtxHead[vi].v.tc[0] = sp24->u;              \
+    gVtxHead[vi].v.tc[1] = (sp24++)->v;          \
+    gVtxHead[vi].v.cn[0] = sp4C->r;              \
+    gVtxHead[vi].v.cn[1] = sp4C->g;              \
+    gVtxHead[vi].v.cn[2] = sp4C->b;              \
+    gVtxHead[vi].v.cn[3] = D_801EC879;
 
-extern Vtx *D_80269F3C;
+extern Vtx *gVtxHead;
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
@@ -256,33 +256,33 @@ extern f32 func_801C4030(f32 arg0);
 
 
 
-void func_80150168(u8 *arg0, s32 arg1, Obj *arg2);
-void func_8015092C(Obj *arg0, s32 arg1);
-f32 func_80151EC0(Unk80151EC0 *arg0);
-Unk80152220 *func_80152220(Unk80152220 *arg0, s32 arg1);
-void func_801528E0(MdlNode *arg0);
+void dlRelocate(u8 *arg0, s32 arg1, Obj *arg2);
+void mdlRelocate(Obj *arg0, s32 arg1);
+f32 meshRadius(Unk80151EC0 *arg0);
+Unk80152220 *mdlFindNode(Unk80152220 *arg0, s32 arg1);
+void meshDraw(MdlNode *arg0);
 void func_80153588(MdlNode *arg0);
-void func_80154300(Src *arg0);
+void texLoad(Src *arg0);
 
 
 
 
-void func_8014F400(void) {
+void texBanksInit(void) {
     s32 i;
 
     for (i = 0; i < 5; i++) {
-        D_8028F7D8[i].unk04 = 0;
-        D_8028F7D8[i].unk00 = 0;
-        D_8028F7D8[i].unk08 = 0;
+        gTexBanks[i].unk04 = 0;
+        gTexBanks[i].unk00 = 0;
+        gTexBanks[i].unk08 = 0;
     }
-    D_8028F814 = 0;
+    gPalAnimTexCount = 0;
     for (i = 0; i < 20; i++) {
-        D_8028F780[i] = 0;
+        gPalAnimTex[i] = 0;
     }
 }
 
 
-void func_8014F510(s32 arg0) {
+void texBankLoad(s32 arg0) {
     s32 *sp10;
     u8 *sp14;
     u8 *sp18;
@@ -400,7 +400,7 @@ void func_8014F510(s32 arg0) {
     if (arg0 != 10) {
         sp10 = (s32 *)jalloc(DMAGetSize(sp14, sp18), 0, D_801067A4);
     } else {
-        sp10 = D_800DD030;
+        sp10 = gFontTexBank;
     }
     DMAMemory((s32)sp10, sp14, sp18);
     if (sp10 != 0) {
@@ -410,20 +410,20 @@ void func_8014F510(s32 arg0) {
         return;
     }
     if (arg0 != 10) {
-        while (D_8028F7D8[++sp20].unk04 != 0) {
+        while (gTexBanks[++sp20].unk04 != 0) {
         }
         if (sp20 >= 5) {
             debugPrint(sprintf(gDebugBuf, D_801067EC));
             return;
         }
     }
-    D_8028F7D8[sp20].unk04 = (s32)sp10;
-    D_8028F7D8[sp20].unk08 = *sp10;
+    gTexBanks[sp20].unk04 = (s32)sp10;
+    gTexBanks[sp20].unk08 = *sp10;
     sp10 = sp10 + 1;
-    D_8028F7D8[sp20].unk00 = (u8 *)sp10;
-    sp28 = D_8028F7D8[sp20].unk00;
+    gTexBanks[sp20].unk00 = (u8 *)sp10;
+    sp28 = gTexBanks[sp20].unk00;
     sp22 = 0;
-    while (sp22 < D_8028F7D8[sp20].unk08) {
+    while (sp22 < gTexBanks[sp20].unk08) {
         sp24 = (Node_8014F510 *)sp28;
         sp24->unk1C = (u8 *)sp24 + 0x24;
         if (sp24->unk20 != 0) {
@@ -431,7 +431,7 @@ void func_8014F510(s32 arg0) {
         }
         sp28 = sp28 + sp24->unk14;
         if (sp24->unk06 & 4) {
-            D_8028F780[D_8028F814++] = (s32)sp24;
+            gPalAnimTex[gPalAnimTexCount++] = (s32)sp24;
         }
         sp22++;
     }
@@ -440,16 +440,16 @@ void func_8014F510(s32 arg0) {
 
 
 
-void func_8014FCF8(void **out, s32 key, s32 verbose) {
+void texFind(void **out, s32 key, s32 verbose) {
     s32 i;
     s32 j;
     Src *e;
     u8 *p;
 
     for (i = 4; i >= 0; i--) {
-        if (D_8028F7D8[i].unk04 != 0) {
-            p = D_8028F7D8[i].unk00;
-            for (j = 0; j < D_8028F7D8[i].unk08; j++) {
+        if (gTexBanks[i].unk04 != 0) {
+            p = gTexBanks[i].unk00;
+            for (j = 0; j < gTexBanks[i].unk08; j++) {
                 e = (Src *)p;
                 if (e->unk00 == key) {
                     *out = e;
@@ -474,15 +474,15 @@ void func_8014FCF8(void **out, s32 key, s32 verbose) {
 }
 
 
-void func_8014FE88(void) {
+void texAnimatePalettes(void) {
     s32 i;
     s32 j;
     Obj_8014FE88 *p;
     u16 *q;
     u16 t;
 
-    for (i = 0; i < D_8028F814; i++) {
-        p = D_8028F780[i];
+    for (i = 0; i < gPalAnimTexCount; i++) {
+        p = gPalAnimTex[i];
         q = p->unk20;
         p->unkA = p->unkA + abs(p->unk8);
         while (p->unkA >= 0x40) {

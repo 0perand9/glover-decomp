@@ -414,8 +414,8 @@ void func_8015C580(MdlNode *arg0) {
 }
 
 void func_8015C758(void) {
-    D_8026A148.count = 0;
-    D_8026A148.sentinel.unk00 = D_8026A148.sentinel.unk04 = &D_8026A148.sentinel;
+    gActors.count = 0;
+    gActors.sentinel.unk00 = gActors.sentinel.unk04 = &gActors.sentinel;
     D_8026A058.count = 0;
     D_8026A058.sentinel.unk08 = D_8026A058.sentinel.unk0C = &D_8026A058.sentinel;
     D_80269F70.count = 0;
@@ -447,7 +447,7 @@ void func_8015C840(Actor *arg0) {
     Actor *q;
     MdlNode *o;
 
-    p = D_8026A148.sentinel.unk00;
+    p = gActors.sentinel.unk00;
     if (arg0->unk00 == 0) {
         if ((arg0->unk28 & 4) == 0) {
             q = D_8026A058.sentinel.unk08;
@@ -460,13 +460,13 @@ void func_8015C840(Actor *arg0) {
         if (arg0->unkC8 != 0) {
             o = arg0->unkC8->unk0C;
             if ((o->flags.h.h32 & 2) != 0) {
-                p = &D_8026A148.sentinel;
+                p = &gActors.sentinel;
             }
             if (o != 0) {
                 func_8015C580(o);
             }
         }
-        D_8026A148.count += 1;
+        gActors.count += 1;
         arg0->unk00 = p;
         arg0->unk04 = p->unk04;
         p->unk04->unk00 = arg0;
@@ -539,7 +539,7 @@ void func_8015CB44(Actor *arg0) {
     if (arg0->unk00 != 0) {
         arg0->unk04->unk00 = arg0->unk00;
         arg0->unk00->unk04 = arg0->unk04;
-        D_8026A148.count -= 1;
+        gActors.count -= 1;
         arg0->unk00 = 0;
     }
     if (arg0->unk08 != 0) {
@@ -672,7 +672,7 @@ void func_8015D020(Actor *arg0) {
         if (arg0->unkD4 != NULL && arg0->unkD4->unk02 != -1 &&
             D_802996E8[arg0->unkD4->unk02].ai.unk1D0[2] != 0) {
             func_80191548((Unk300 *)arg0, 0x3A);
-            func_80151FD0(&arg0->unkC8, crcString(D_801F00A8[D_802996E8[arg0->unkD4->unk02].actor.unk20]),
+            objFind(&arg0->unkC8, crcString(D_801F00A8[D_802996E8[arg0->unkD4->unk02].actor.unk20]),
                           D_801F00A8[D_802996E8[arg0->unkD4->unk02].actor.unk20], 1);
             D_802996E8[arg0->unkD4->unk02].ai.unk198 &= ~0x10;
             func_80195CD4(&D_802996E8[arg0->unkD4->unk02], arg0->unk20);
@@ -1155,9 +1155,9 @@ void func_8015EE6C(Actor *arg0) {
  *   way. Written in the expression (`sp18.z += randInt(31) - 15`),
  *   through three variables, or through a variable at the third site only,
  *   those two words are exchanged: 540/542 each.
- * - the camera block uses the shared objects' members (D_8028F9C8.unk100 is
+ * - the camera block uses the shared objects' members (gCamera.unk100 is
  *   the point the camera follows, .unk004.unk34 its own position;
- *   D_8028F8E0.unk34 the eye's): the eye's x keeps a register, everything of
+ *   gCamEye.unk34 the eye's): the eye's x keeps a register, everything of
  *   the camera's is absolute. With the camera's position at offset 0 of an
  *   object of its own, as an earlier layout had it, this block is eight
  *   words short.
@@ -1181,7 +1181,7 @@ s32 func_8015F098(Actor *arg0) {
             sp18.y += r;
             r = randInt(31) - 15;
             sp18.z += r;
-            func_801B66D4(5, &sp18, &D_801ED3C4, 0, 0);
+            pclSpawn(5, &sp18, &D_801ED3C4, 0, 0);
         }
         if (arg0->unkD4->unk03 == 0) {
             t = arg0->unkD4->unk0C;
@@ -1240,19 +1240,19 @@ s32 func_8015F098(Actor *arg0) {
             } else {
                 arg0->unk34 = t->unk00;
             }
-            if (D_8028F9C8.unk100 == &arg0->unk34) {
-                D_8028F8E0.unk34.x += arg0->unk34.x;
-                D_8028F8E0.unk34.y += arg0->unk34.y;
-                D_8028F8E0.unk34.z += arg0->unk34.z;
-                D_8028F8E0.unk34.x -= arg0->unk40.x;
-                D_8028F8E0.unk34.y -= arg0->unk40.y;
-                D_8028F8E0.unk34.z -= arg0->unk40.z;
-                D_8028F9C8.unk004.unk34.x += arg0->unk34.x;
-                D_8028F9C8.unk004.unk34.y += arg0->unk34.y;
-                D_8028F9C8.unk004.unk34.z += arg0->unk34.z;
-                D_8028F9C8.unk004.unk34.x -= arg0->unk40.x;
-                D_8028F9C8.unk004.unk34.y -= arg0->unk40.y;
-                D_8028F9C8.unk004.unk34.z -= arg0->unk40.z;
+            if (gCamera.unk100 == &arg0->unk34) {
+                gCamEye.unk34.x += arg0->unk34.x;
+                gCamEye.unk34.y += arg0->unk34.y;
+                gCamEye.unk34.z += arg0->unk34.z;
+                gCamEye.unk34.x -= arg0->unk40.x;
+                gCamEye.unk34.y -= arg0->unk40.y;
+                gCamEye.unk34.z -= arg0->unk40.z;
+                gCamera.unk004.unk34.x += arg0->unk34.x;
+                gCamera.unk004.unk34.y += arg0->unk34.y;
+                gCamera.unk004.unk34.z += arg0->unk34.z;
+                gCamera.unk004.unk34.x -= arg0->unk40.x;
+                gCamera.unk004.unk34.y -= arg0->unk40.y;
+                gCamera.unk004.unk34.z -= arg0->unk40.z;
             }
             if (t->unk0C & 0x10) {
                 arg0->unk58.x = arg0->unk58.y = arg0->unk58.z = 0.0f;
@@ -1705,7 +1705,7 @@ void func_80160EFC(void) {
     f32 max;
     f32 len;
 
-    D_8028F9C8.unk004.unk40 = D_8028F9C8.unk004.unk34;
+    gCamera.unk004.unk40 = gCamera.unk004.unk34;
     if (gGameState[0].level >= 0x2E) {
         return;
     }
@@ -1829,9 +1829,9 @@ void func_80160EFC(void) {
                 D_802902D8.unk58.y = 0.0f;
             }
         }
-    } else if (D_8028F9C8.unk1A4 != 0 &&
-               (D_8028F9C8.unk100 != &D_802902D8.unk34 || D_802902D8.unkD4->unk04 != 0xB)) {
-        vec3AccScaled(&D_8028F9C8.unk004.unk34, D_8028F9C8.unk108, 0.4f);
+    } else if (gCamera.unk1A4 != 0 &&
+               (gCamera.unk100 != &D_802902D8.unk34 || D_802902D8.unkD4->unk04 != 0xB)) {
+        vec3AccScaled(&gCamera.unk004.unk34, gCamera.unk108, 0.4f);
     }
     if (D_8029F978.unk74 != 0.0f && D_8029F978.unkD8->unk189 == 0 &&
         ((D_802902D8.unkD4->unk04 != 3) & (D_802902D8.unkD4->unk04 != 0xE)) && D_8029F978.unkD8->unk188 != 0 &&
@@ -1840,88 +1840,88 @@ void func_80160EFC(void) {
         d /= D_8029F978.unk74;
         VEC_SCALE_XZ(&D_8029F978.unk58, MIN(1.6 - d, 0.9));
     }
-    if (D_8028F9C8.unk1A4 != 0) {
-        func_80165230();
-        if (D_8028F9C8.unk12C == 0 && D_8028F9C8.unk1B8 == 0) {
-            if (D_8028F9C8.unk100 == &D_802902D8.unk34 && func_801B2AF0()) {
-                D_8028F9C8.unk100 = &D_8029F978.unk34;
-                D_8028F9C8.unk108 = &D_8029F978.unk58;
-            } else if (D_8028F9C8.unk100 == &D_8029F978.unk34 &&
+    if (gCamera.unk1A4 != 0) {
+        camFaceLookAt();
+        if (gCamera.unk12C == 0 && gCamera.unk1B8 == 0) {
+            if (gCamera.unk100 == &D_802902D8.unk34 && func_801B2AF0()) {
+                gCamera.unk100 = &D_8029F978.unk34;
+                gCamera.unk108 = &D_8029F978.unk58;
+            } else if (gCamera.unk100 == &D_8029F978.unk34 &&
                        ((D_802902D8.unkD4->unk04 == 0xB) | (D_802902D8.unkD4->unk04 == 0x10))) {
-                D_8028F9C8.unk100 = &D_802902D8.unk34;
-                D_8028F9C8.unk108 = &D_802902D8.unk58;
+                gCamera.unk100 = &D_802902D8.unk34;
+                gCamera.unk108 = &D_802902D8.unk58;
             }
-            if ((D_8028F9C8.unk100 == &D_802902D8.unk34 || D_8028F9C8.unk100 == &D_8029F978.unk34) &&
+            if ((gCamera.unk100 == &D_802902D8.unk34 || gCamera.unk100 == &D_8029F978.unk34) &&
                 D_802902D8.unkD4->unk04 == 0xE) {
-                D_8028F9C8.unk0EC = D_8029F978.unk34.y + (D_802902D8.unk34.y - D_8029F978.unk34.y) / 2.0f;
+                gCamera.unk0EC = D_8029F978.unk34.y + (D_802902D8.unk34.y - D_8029F978.unk34.y) / 2.0f;
             } else {
-                D_8028F9C8.unk0EC = D_8028F9C8.unk100->y + D_8028F9C8.unk0E8;
+                gCamera.unk0EC = gCamera.unk100->y + gCamera.unk0E8;
             }
-            D_8028F9C8.unk0E8 = D_8028F9C8.unk000 / 11.0f;
-            if (D_8028F9C8.unk004.unk34.y < D_8028F9C8.unk0EC) {
-                D_8028F9C8.unk004.unk34.y +=
-                    (D_8028F9C8.unk174 / 2.0f > (D_8028F9C8.unk0EC - D_8028F9C8.unk004.unk34.y) / 3.0f)
-                        ? (D_8028F9C8.unk0EC - D_8028F9C8.unk004.unk34.y) / 3.0f
-                        : D_8028F9C8.unk174 / 2.0f;
+            gCamera.unk0E8 = gCamera.unk000 / 11.0f;
+            if (gCamera.unk004.unk34.y < gCamera.unk0EC) {
+                gCamera.unk004.unk34.y +=
+                    (gCamera.unk174 / 2.0f > (gCamera.unk0EC - gCamera.unk004.unk34.y) / 3.0f)
+                        ? (gCamera.unk0EC - gCamera.unk004.unk34.y) / 3.0f
+                        : gCamera.unk174 / 2.0f;
             }
-            if (D_8028F9C8.unk004.unk34.y > D_8028F9C8.unk0EC) {
-                D_8028F9C8.unk004.unk34.y -=
-                    (D_8028F9C8.unk174 / 2.0f > (D_8028F9C8.unk004.unk34.y - D_8028F9C8.unk0EC) / 3.0f)
-                        ? (D_8028F9C8.unk004.unk34.y - D_8028F9C8.unk0EC) / 3.0f
-                        : D_8028F9C8.unk174 / 2.0f;
+            if (gCamera.unk004.unk34.y > gCamera.unk0EC) {
+                gCamera.unk004.unk34.y -=
+                    (gCamera.unk174 / 2.0f > (gCamera.unk004.unk34.y - gCamera.unk0EC) / 3.0f)
+                        ? (gCamera.unk004.unk34.y - gCamera.unk0EC) / 3.0f
+                        : gCamera.unk174 / 2.0f;
             }
-            D_8028F8E0.unk58.y *= 0.8;
-            if (D_8028F9C8.unk1B4 != 0 && gGameState[0].unk12 == 0) {
+            gCamEye.unk58.y *= 0.8;
+            if (gCamera.unk1B4 != 0 && gGameState[0].unk12 == 0) {
                 if (D_802902D8.unkD4->unk04 != 0x14) {
-                    d = angleDiff(D_8028F8E0.unk78.y, angleWrap(D_802902D8.unk78.y + 3.141592654));
+                    d = angleDiff(gCamEye.unk78.y, angleWrap(D_802902D8.unk78.y + 3.141592654));
                 } else {
-                    d = angleDiff(D_8028F8E0.unk78.y, D_802902D8.unk78.y);
+                    d = angleDiff(gCamEye.unk78.y, D_802902D8.unk78.y);
                 }
                 f = ABS(3.141592654 - ABS(d));
                 if (f < 0.4 || f > 2.741592654) {
-                    D_8028F9C8.unk180 = 0.0f;
+                    gCamera.unk180 = 0.0f;
                 } else if ((f > 0.5 && f < 2.641592654) || (f < 2.641592654 && f > 0.5)) {
                     if (d > 0.0f) {
-                        D_8028F9C8.unk180 = MIN(D_8028F9C8.unk000 / 10.0f, 40.0f);
+                        gCamera.unk180 = MIN(gCamera.unk000 / 10.0f, 40.0f);
                     } else {
-                        D_8028F9C8.unk180 = MAX(-40.0f, -D_8028F9C8.unk000 / 10.0f);
+                        gCamera.unk180 = MAX(-40.0f, -gCamera.unk000 / 10.0f);
                     }
                 }
-                d = (D_8028F9C8.unk180 - D_8028F9C8.unk17C) / 10.0f;
+                d = (gCamera.unk180 - gCamera.unk17C) / 10.0f;
                 if (d > 0.0f) {
                     d = MIN(d, 0.5);
                 } else {
                     d = MAX(-0.5, d);
                 }
-                D_8028F9C8.unk184 = (D_8028F9C8.unk184 + d) * 0.6;
-                D_8028F9C8.unk17C += D_8028F9C8.unk184;
-                sp10.x = D_8028F9C8.unk17C;
+                gCamera.unk184 = (gCamera.unk184 + d) * 0.6;
+                gCamera.unk17C += gCamera.unk184;
+                sp10.x = gCamera.unk17C;
                 sp10.y = 0.0f;
                 sp10.z = 0.0f;
-                vec3RotateY(&sp10, &sp10, D_8028F8E0.unk78.y);
+                vec3RotateY(&sp10, &sp10, gCamEye.unk78.y);
             } else {
                 sp10.x = sp10.y = sp10.z = 0.0f;
             }
         } else {
             sp10.x = sp10.y = sp10.z = 0.0f;
         }
-        if (D_8028F9C8.unk1B8 == 0) {
-            vecXZSub(&sp20, D_8028F9C8.unk100, &D_8028F9C8.unk004.unk34);
+        if (gCamera.unk1B8 == 0) {
+            vecXZSub(&sp20, gCamera.unk100, &gCamera.unk004.unk34);
             vecXZAddTo(&sp20, &sp10);
-            if (D_8028F9C8.unk178 != 0) {
-                D_8028F9C8.unk178--;
-            } else if (D_8028F9C8.unk174 < 20.0f) {
-                D_8028F9C8.unk174 += MIN((20.0f - D_8028F9C8.unk174) / 8.0f, 1.0f);
+            if (gCamera.unk178 != 0) {
+                gCamera.unk178--;
+            } else if (gCamera.unk174 < 20.0f) {
+                gCamera.unk174 += MIN((20.0f - gCamera.unk174) / 8.0f, 1.0f);
             }
-            max = D_8028F9C8.unk174;
+            max = gCamera.unk174;
             len = sqrtf(sp20.x * sp20.x + sp20.z * sp20.z);
             if (max < len) {
-                vecXZAccScaled(&D_8028F9C8.unk004.unk34, &sp20, max / len);
+                vecXZAccScaled(&gCamera.unk004.unk34, &sp20, max / len);
             } else {
-                vecXZAddTo(&D_8028F9C8.unk004.unk34, &sp20);
+                vecXZAddTo(&gCamera.unk004.unk34, &sp20);
             }
         }
-        D_8028F9C8.unk1B4 = 1;
+        gCamera.unk1B4 = 1;
     }
 }
 

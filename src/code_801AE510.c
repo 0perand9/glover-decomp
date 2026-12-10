@@ -58,15 +58,15 @@
  * THE ONE BET IN THIS CARVE -- 0x801B4010 vs 0x801B4030.
  *
  * Run 46's last referencing function is func_801B3EF4 and run 47's first is
- * func_801B4078, which is 8 mod 16 and so cannot be an object start.  The
+ * waterActorUpdate, which is 8 mod 16 and so cannot be an object start.  The
  * 16-byte-aligned function starts in the window are exactly two,
- * func_801B4010 and func_801B4030, and there is no fill at either: both are
+ * waterListInit and waterAdd, and there is no fill at either: both are
  * flush.  check_boundaries.py reports SLOT for 0x801B4010.
  *
  * 0x801B4010 is chosen on the structure of the two functions.  They are the
- * init and the insert of one doubly-linked registry: func_801B4010 zeroes the
- * count at D_8029928C and points both D_80299250 and D_80299254 at the
- * sentinel, func_801B4030 increments that count and links a node in.  The
+ * init and the insert of one doubly-linked registry: waterListInit zeroes the
+ * count at D_8029928C and points both gWaters and D_80299254 at the
+ * sentinel, waterAdd increments that count and links a node in.  The
  * same init/insert pair opens object 1 of this very carve -- func_8018A9D0
  * (init of D_8029924C, setting D_80299244 and D_80299248) followed
  * immediately by func_8018A9F8 (insert) -- at the head of the object, and
@@ -76,18 +76,18 @@
  * any lower.
  *
  * WHAT WAS TRIED AND DID NOT SETTLE IT.  D_8029928C is referenced by both
- * candidates and by freeLevel2 outside; D_80299250 by func_801B4030 and
+ * candidates and by freeLevel2 outside; gWaters by waterAdd and
  * three functions higher in code_801B4010, but also by func_801AC2F4 and
  * func_801ACDFC in code_801A8E30 and by two functions outside main1f.  Those
  * are .bss globals, so crossing an object seam proves nothing about it --
  * unlike a rodata literal.  The member-vs-scalar codegen oracle that settled
- * code_8014A5C0 cannot speak here either: func_801B4030 reaches D_80299250
+ * code_8014A5C0 cannot speak here either: waterAdd reaches gWaters
  * both as -0x3C($v1) off a D_8029928C base and as a bare %lo, and for a
  * member at offset 0 those two spellings assemble to identical bytes.
- * func_801B4010's five callers are all in the `main` subsegment, so it is
+ * waterListInit's five callers are all in the `main` subsegment, so it is
  * non-static either way.
  *
- * WHY THE BET IS CHEAP.  Neither func_801B4010 nor func_801B4030 references
+ * WHY THE BET IS CHEAP.  Neither waterListInit nor waterAdd references
  * any rodata, so whichever way it falls the rodata ownership of both objects
  * is unchanged and no other function's spelling is affected.  The cost of
  * being wrong is one 0x20-byte function sitting in the wrong file.  If a
@@ -110,7 +110,7 @@
  *
  * The hold height and its target (see below, ahead of func_80175388's
  * users), then the three model records of the ball kinds ("gball" et al.,
- * func_80150168) and the textures of its seven looks, indexed by kind
+ * dlRelocate) and the textures of its seven looks, indexed by kind
  * (D_8029F440[0..6], bound by func_801AE510; code_8011C7F0.c names [6] as
  * D_8029F458, an offset in linker_scripts/hardcoded_syms.txt). */
 f32 D_8029F430;
@@ -273,7 +273,7 @@ s32 func_801B1B4C(Vec3f *arg0, Vec3f *arg1);
 f32 sinf(f32 x);
 f32 cosf(f32 x);
 void func_8018C700(s16 arg0, s32 arg1);
-void func_801B7764(Vec3f *arg0, s32 arg1, s32 arg2);
+void pclBurst(Vec3f *arg0, s32 arg1, s32 arg2);
 void func_8018D39C(s32 arg0);
 void func_801B2B58(Actor *a, f32 b, f32 c);
 void func_801B3408(void);
@@ -354,19 +354,19 @@ void func_801AE510(void) {
         axisAngleToQuat(&D_8029F5D8[i].unkAC, &q);
     }
     sprintf(name, "newball2.bmp");
-    func_8014FCF8((void **)&D_8029F440[0], crcString(name), 1);
+    texFind((void **)&D_8029F440[0], crcString(name), 1);
     sprintf(name, "bowling.bmp");
-    func_8014FCF8((void **)&D_8029F440[1], crcString(name), 1);
+    texFind((void **)&D_8029F440[1], crcString(name), 1);
     sprintf(name, "power.bmp");
-    func_8014FCF8((void **)&D_8029F440[2], crcString(name), 1);
+    texFind((void **)&D_8029F440[2], crcString(name), 1);
     sprintf(name, "beach.bmp");
-    func_8014FCF8((void **)&D_8029F440[4], crcString(name), 1);
+    texFind((void **)&D_8029F440[4], crcString(name), 1);
     sprintf(name, "bearing.bmp");
-    func_8014FCF8((void **)&D_8029F440[3], crcString(name), 1);
+    texFind((void **)&D_8029F440[3], crcString(name), 1);
     sprintf(name, "snow2.bmp");
-    func_8014FCF8((void **)&D_8029F440[5], crcString(name), 1);
+    texFind((void **)&D_8029F440[5], crcString(name), 1);
     sprintf(name, "cball.bmp");
-    func_8014FCF8((void **)&D_8029F440[6], crcString(name), 1);
+    texFind((void **)&D_8029F440[6], crcString(name), 1);
     D_8029F978.unkD0 = D_801ED8F0;
     D_8029F978.unk70 = D_8029F978.unkD0->unk18;
     D_8029F978.unk20 = 2;
@@ -587,7 +587,7 @@ void func_801AEE04(void) {
             v.y += (f32)(randInt(0x65) - 0x32) / 50.0;
             v.z += (f32)(randInt(0x65) - 0x32) / 50.0;
             vec3AddScaled(&w, &D_8029F5D8[n].unk34, &v, D_8029F978.unk30 / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z));
-            p = func_801B66D4(0x10, &w, &v, 0, 0);
+            p = pclSpawn(0x10, &w, &v, 0, 0);
             if (p != NULL) {
                 p->unkE8.unk20 = p->unkE8.unk24.desc.unk06 = D_8029F468.unk162 * 3 + 0x3C;
                 p->unkE8.unk24.desc.unk07 = 0;
@@ -638,7 +638,7 @@ void func_801AEE04(void) {
             w.x = 0.0f;
             w.y = 5.0f;
             w.z = 0.0f;
-            p = func_801B66D4(0x15, &v, &w, 0, 0);
+            p = pclSpawn(0x15, &v, &w, 0, 0);
             if (p != NULL) {
                 p->unkE8.unk24.unk10 = 0x14;
                 p->unkE8.unk24.desc.unk0E = 0x14;
@@ -738,7 +738,7 @@ void func_801AEE04(void) {
             v.z = D_8029F978.unk34.z + randInt(0xF) - 7.0f;
             vecXZCopy(&w, &D_8029F978.unk58);
             w.y = D_8029F978.unk58.y + D_801ED680;
-            func_801B66D4(10, &v, &w, 0, 0);
+            pclSpawn(10, &v, &w, 0, 0);
         }
     }
     if (D_8029F468.unk104 != 0) {
@@ -861,7 +861,7 @@ void func_801AEE04(void) {
         }
         D_8029F978.unk28 &= ~9;
         if (D_8029F978.unkD0->unk30 != 0.0f) {
-            p = func_801B66D4(0x10, &D_8029F978.unk34, &D_8029F978.unk58, 0, 0);
+            p = pclSpawn(0x10, &D_8029F978.unk34, &D_8029F978.unk58, 0, 0);
             if (p != NULL) {
                 p->unkE8.unk24.desc.unk07 = 0;
                 vec3Negate(&p->act.unk58);
@@ -1006,9 +1006,9 @@ void func_801B13CC(void) {
     D_8029F978.unkCC->unk0E = 30;
     func_80175388(D_80290300.unk0B0 + 0x74, 13.0f);
     D_8028FBD8.unk23 = 7;
-    if (D_8028F9C8.unk100 == (u8 *)&D_8029F978.unk34) {
-        D_8028F9C8.unk100 = &D_80290300.unk00C;
-        D_8028F9C8.unk108 = D_80290300.unk030;
+    if (gCamera.unk100 == (u8 *)&D_8029F978.unk34) {
+        gCamera.unk100 = &D_80290300.unk00C;
+        gCamera.unk108 = D_80290300.unk030;
     }
     D_80290300.unk048 = D_8028FBCC;
     if (D_8029F468.unk160 > 0) {
@@ -1760,7 +1760,7 @@ void func_801B362C(Actor *a, struct ActSkel *model, s32 n, f32 speed) {
         dir.z *= 0.7;
         vec3RotateY(&dir, &dir, ang + (randInt(11) - 5) / 20.0f);
         ang += step;
-        p = func_801B66D4(4, &pos, &dir, 0, 0);
+        p = pclSpawn(4, &pos, &dir, 0, 0);
         if (p != NULL) {
             p->act.unkC8 = model;
             p->act.unk24 = p->unkE6 -= 4;
@@ -1892,7 +1892,7 @@ void func_801B3CA8(void) {
     D_8029F978.unkAC.xyz = D_801ED3E0.xyz;
     D_8029F468.unk160 = -20;
     D_8029F978.unkAC.w = 2.0f;
-    func_801B7764(&D_8029F978.unk34, 5, 0x13);
+    pclBurst(&D_8029F978.unk34, 5, 0x13);
 }
 
 void func_801B3D60(void) {

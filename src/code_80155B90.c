@@ -234,7 +234,7 @@ void func_801AEC14(void);
 void func_801B0DDC(void);
 void func_801B10B8(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
 
-/* Collides actor a with every actor of the D_8026A148 list, sphere against
+/* Collides actor a with every actor of the gActors list, sphere against
  * sphere, and resolves each contact.
  *
  * A candidate o has flag 8, a mass (unkD0->unk00), a kind (unk20) and is not
@@ -303,7 +303,7 @@ void func_80155D54(Actor *a) {
     if (a->unkD0->unk00 == 0.0f) {
         return;
     }
-    for (o = D_8026A148.sentinel.unk00; o != &D_8026A148.sentinel; o = o->unk00) {
+    for (o = gActors.sentinel.unk00; o != &gActors.sentinel; o = o->unk00) {
         ok = 0;
         if ((o->unk28 & 8) && o->unkD0->unk00 != 0.0f && o->unk20 != 0 && o != a) {
             ok = 1;
@@ -890,7 +890,7 @@ void func_80157708(Actor *a) {
         D_8028F880[j] = a->unkD8->unk000[j];
         a->unkD8->unk000[j] = NULL;
     }
-    if (a == &D_8028F8E0 || a == &D_8028FBD8.unk114) {
+    if (a == &gCamEye || a == &D_8028FBD8.unk114) {
         D_801ED684 = 1;
     } else {
         D_801ED684 = 0;
@@ -901,7 +901,7 @@ void func_80157708(Actor *a) {
         }
         r = a->unk30 + o->unk30;
         r = r * r;
-        if (a == &D_8028F8E0 && (o->unk28 & 0x20000000)) {
+        if (a == &gCamEye && (o->unk28 & 0x20000000)) {
             continue;
         }
         if (vec3DistSq(&a->unk34, &o->unk34) > r) {
@@ -924,7 +924,7 @@ void func_80157708(Actor *a) {
         if (p->unk14 & 0x84) {
             continue;
         }
-        if (a == &D_8028F8E0 && (p->act.unk28 & 0x20000000)) {
+        if (a == &gCamEye && (p->act.unk28 & 0x20000000)) {
             continue;
         }
         tmp.x = a->unk34.x - p->act.unk34.x;
@@ -1197,8 +1197,8 @@ f32 func_80158DC4(Vec3f *arg0, Poly *arg1, f32 arg2, Vec3f *arg3) {
 
 extern Src *D_80297910;
 
-void func_801B48DC(f32 y, Actor *a, Vec3f *dir, s16 flag);
-void func_801B52BC(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Src *arg6, s16 arg7);
+void waterSplash(f32 y, Actor *a, Vec3f *dir, s16 flag);
+void waterRipples(f32 x, f32 y, f32 z, f32 arg3, s32 count, Vec3f *dir, Src *arg6, s16 arg7);
 void func_801B3408(void);
 s32 func_8016225C(Actor *arg0, Plat *arg1);
 void func_8015CE38(Vec3f *arg0, Plat *arg1, Vec3f *arg2, s32 arg3);
@@ -1267,11 +1267,11 @@ f32 atan2Table(f32 y, f32 x);
  *    `(&refl[n].x)[k] *= s` and `((f32 *)&refl[n])[k] *= s` both give the
  *    first form there (2302), and without rv the address of refl is not
  *    hoisted at all and the frame is 8 bytes smaller.
- *  - `res |= 4` stands BEHIND each func_801B52BC call.  The ROM has it
+ *  - `res |= 4` stands BEHIND each waterRipples call.  The ROM has it
  *    ahead of the jal (0x80159D88): res crosses calls anyway, so sched1 is
  *    free to move the insn up past the call, and does.  Ahead of the call in
  *    the source it is emitted before the arguments, a block earlier.
- *  - the first func_801B52BC call's speed is the whole product written in
+ *  - the first waterRipples call's speed is the whole product written in
  *    the argument, and the ROM evaluates it four times, once per arm of
  *    MIN(MAX(ABS())); the second has it in vn and evaluates it once.
  *  - the bounce test's four reasons are one condition (the ROM stores the 0
@@ -1441,8 +1441,8 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                 res |= 2;
             }
             if (D_801ED684 != 0) {
-                if (a == &D_8028F8E0) {
-                    D_8028F9C8.unk188[D_801ED8D4 - 1] = -d;
+                if (a == &gCamEye) {
+                    gCamera.unk188[D_801ED8D4 - 1] = -d;
                 }
                 return res;
             }
@@ -1483,10 +1483,10 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                 }
                 if (bounced == 1) {
                     if (p->unk74 == 5) {
-                        func_801B48DC(pos.y + d + 2.0f, a, (Vec3f *)p, 1);
+                        waterSplash(pos.y + d + 2.0f, a, (Vec3f *)p, 1);
                     }
                     if (p->unk74 == 0xC) {
-                        func_801B52BC(proj.x + p->unk00, proj.y + p->unk04, proj.z + p->unk08,
+                        waterRipples(proj.x + p->unk00, proj.y + p->unk04, proj.z + p->unk08,
                                       MIN(MAX(ABS(PDOT(&a->unk58, p)) / 4.0f, 1.0f), 5.0f), 2, (Vec3f *)p,
                                       D_80297910, 0x800);
                         res |= 4;
@@ -1525,12 +1525,12 @@ s32 func_80158F84(Actor *a, Poly *p, Plat *plat) {
                 }
                 if (bounced == 0 || a->unkD0->unk20 <= 0.0f) {
                     if (p->unk74 == 5) {
-                        func_801B614C(&pos, &a->unk58, plat, pos.y + d + 2.0f, D_8028F8C4, (Quat *)p);
+                        waterWake(&pos, &a->unk58, plat, pos.y + d + 2.0f, D_8028F8C4, (Quat *)p);
                     }
                     if (p->unk74 == 0xC) {
                         vn = PDOT(&a->unk58, p);
                         if (vn < -0.5) {
-                            func_801B52BC(proj.x + p->unk00, proj.y + p->unk04, proj.z + p->unk08,
+                            waterRipples(proj.x + p->unk00, proj.y + p->unk04, proj.z + p->unk08,
                                           MIN(MAX(ABS(vn) / 4.0f, 1.0f), 5.0f), 1, (Vec3f *)p, D_80297910, 0x800);
                             res |= 4;
                         }

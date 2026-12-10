@@ -94,46 +94,46 @@ s32 func_801128C8(MenuInput *arg0, State *arg1) {
     D_801E6614[2] = 0.0f;
     D_801E6614[3] = 0.0f;
     D_80269F40[0] = jalloc(0xE4, 1, "TitA1");
-    func_80142928(D_80269F40[0], "newwave.ndo", -15.0f, -30.0f, 400.0f, 0);
+    actorLoadModel(D_80269F40[0], "newwave.ndo", -15.0f, -30.0f, 400.0f, 0);
     D_80269F40[0]->unk78.z = 3.14f;
     D_80269F40[0]->unk78.y = 0.0f;
     D_80269F40[0]->unk78.x = -0.2f;
     D_80269F40[0]->unk26 = 0xFF;
     D_80269F40[0]->unkC8->unk0C->flags.h.h32 |= 2;
-    func_80142700(D_80269F40[0], 4);
-    func_80133998(D_80269F40[0], 0, 1, 1, 1.0f);
+    actorAllocParts(D_80269F40[0], 4);
+    animPlay(D_80269F40[0], 0, 1, 1, 1.0f);
     D_80269F40[1] = jalloc(0xE4, 1, "TitA1");
-    func_80142928(D_80269F40[1], "newwave.ndo", -15.0f, 35.0f, 400.0f, 0);
+    actorLoadModel(D_80269F40[1], "newwave.ndo", -15.0f, 35.0f, 400.0f, 0);
     D_80269F40[1]->unk78.z = 3.14f;
     D_80269F40[1]->unk78.y = 0.0f;
     D_80269F40[1]->unk78.x = -0.2f;
     D_80269F40[1]->unkBC.y = 0.6f;
     D_80269F40[1]->unk26 = 0xFF;
     D_80269F40[1]->unkC8->unk0C->flags.h.h32 |= 2;
-    func_80142700(D_80269F40[1], 4);
-    func_80133998(D_80269F40[1], 0, 1, 1, 0.8f);
+    actorAllocParts(D_80269F40[1], 4);
+    animPlay(D_80269F40[1], 0, 1, 1, 0.8f);
     D_80269F40[2] = jalloc(0xE4, 1, "TitA1");
-    func_80142928(D_80269F40[2], "newwave.ndo", -15.0f, 95.0f, 400.0f, 0);
+    actorLoadModel(D_80269F40[2], "newwave.ndo", -15.0f, 95.0f, 400.0f, 0);
     D_80269F40[2]->unk78.z = 3.14f;
     D_80269F40[2]->unk78.y = 0.0f;
     D_80269F40[2]->unk26 = 0xFF;
     D_80269F40[2]->unkC8->unk0C->flags.h.h32 |= 2;
-    func_80142700(D_80269F40[2], 4);
-    func_80133998(D_80269F40[2], 0, 1, 1, 1.1f);
+    actorAllocParts(D_80269F40[2], 4);
+    animPlay(D_80269F40[2], 0, 1, 1, 1.1f);
     D_80269F40[3] = jalloc(0xE4, 1, "TitA1");
-    func_80142928(D_80269F40[3], "newwave.ndo", -15.0f, -90.0f, 400.0f, 0);
+    actorLoadModel(D_80269F40[3], "newwave.ndo", -15.0f, -90.0f, 400.0f, 0);
     D_80269F40[3]->unk78.z = 3.14f;
     D_80269F40[3]->unk78.y = 0.0f;
     D_80269F40[3]->unk26 = 0xFF;
     D_80269F40[3]->unkC8->unk0C->flags.h.h32 |= 2;
-    func_80142700(D_80269F40[3], 4);
-    func_80133998(D_80269F40[3], 0, 1, 1, 1.1f);
+    actorAllocParts(D_80269F40[3], 4);
+    animPlay(D_80269F40[3], 0, 1, 1, 1.1f);
     D_801EC860 = 4;
     func_8010EEF8("newglove.ndo", 325.0f, 396.0f, 550.0f, 0.0f, 3.5f, 0.0f, 1.0f, 1.0f, 1.0f, 0xFF);
-    func_80142700(D_80269F40[4], 4);
-    func_80133998(D_80269F40[4], 0, 0, 0, 1.0f);
-    func_80133998(D_80269F40[4], 3, 0, 1, 1.0f);
-    func_80133998(D_80269F40[4], 2, 1, 1, 1.0f);
+    actorAllocParts(D_80269F40[4], 4);
+    animPlay(D_80269F40[4], 0, 0, 0, 1.0f);
+    animPlay(D_80269F40[4], 3, 0, 1, 1.0f);
+    animPlay(D_80269F40[4], 2, 1, 1, 1.0f);
     D_80269F40[0]->unk34.x += D_801E660C;
     D_80269F40[1]->unk34.x += D_801E660C;
     D_80269F40[2]->unk34.x += D_801E660C;
@@ -384,8 +384,8 @@ s32 func_80112F80(MenuInput *arg0, State *arg1) {
     if (randInt(200) == 15) {
         if (D_80269F40[4]->unkDC->unk02 == 2 && D_80269F40[4]->unkDC->unk08 != 0) {
             D_80269F40[4]->unkDC->unk08 = 0;
-            func_80133998(D_80269F40[4], 3, 0, 1, 1.0f);
-            func_80133998(D_80269F40[4], 2, 1, 1, 1.0f);
+            animPlay(D_80269F40[4], 3, 0, 1, 1.0f);
+            animPlay(D_80269F40[4], 2, 1, 1, 1.0f);
         }
     }
     D_801E6628--;
@@ -442,7 +442,7 @@ s32 func_80112F80(MenuInput *arg0, State *arg1) {
         func_8010E400();
         func_8010F1AC(4);
         D_80269F40[4]->unkDC->unk08 = 0;
-        func_80133998(D_80269F40[4], 1, 0, 0, 0.7f);
+        animPlay(D_80269F40[4], 1, 0, 0, 0.7f);
         return 1;
     }
     profDraw();

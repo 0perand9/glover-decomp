@@ -144,8 +144,8 @@ D_801065EC = 0x801065EC; // type:f32 size:0x4 function_owner:func_8014ED9C
 
 // code_801425D0 owns ROM 0x6F50..0x70E4 of .rodata. The literals of its
 // functions that are already decompiled (five actor-buffer names and four
-// floats of func_80142700 / func_80142928, "NEAR" and a 1.0f of func_801431AC
-// / func_801437E4) used to be listed here as force_not_migration blobs; the C
+// floats of actorAllocParts / actorLoadModel, "NEAR" and a 1.0f of drawScene
+// / actorDraw) used to be listed here as force_not_migration blobs; the C
 // writes them as literals now, so the entries are gone with their pragmas.
 
 // The same block's assembler-built li.s/li.d pool (0x801060B4..0x801060E3).
@@ -165,7 +165,7 @@ D_801060E0 = 0x801060E0; // type:f32 size:0x4
 // Five filename literals in the same block that spimdisasm's string guesser
 // misses and dumps as .word -- a .word symbol is not migration-eligible, so
 // without the type the bytes are silently dropped from the owning function's
-// chunk. Marked asciz they migrate with the rest of func_80142A10's strings.
+// chunk. Marked asciz they migrate with the rest of loadCommonModels's strings.
 D_80105FC0 = 0x80105FC0; // type:asciz size:0xC
 D_80105FCC = 0x80105FCC; // type:asciz size:0xC
 D_80105FD8 = 0x80105FD8; // type:asciz size:0x10
@@ -1377,84 +1377,84 @@ D_8010A47C = 0x8010A47C; // type:u32 size:0x4 force_not_migration:True
 // what spimdisasm cuts as one 8-aligned "double": the low word is the last
 // float of the function below, the high word the first half of the next
 // function's first double.
-//   0x801074F8  func_80162D18's 250.0f | func_80162FF8's 0.05
-//   0x801076F8  func_801648E0's 2.0f   | func_80165230's 3.141592654
+//   0x801074F8  camReset's 250.0f | camUpdate's 0.05
+//   0x801076F8  camSwing's 2.0f   | camFaceLookAt's 3.141592654
 // Declaring the upper word as its own f32 puts the cut on the function
 // boundary.
-D_801074FC = 0x801074FC; // type:f32 size:0x4 function_owner:func_80162FF8
-D_801076FC = 0x801076FC; // type:f32 size:0x4 function_owner:func_80165230
+D_801074FC = 0x801074FC; // type:f32 size:0x4 function_owner:camUpdate
+D_801076FC = 0x801076FC; // type:f32 size:0x4 function_owner:camFaceLookAt
 
 // code_801A6820 owns rcsid run 44 (ROM 0xC0E0..0xC200). Three of its
 // "doubles" are spimdisasm's, not the ROM's:
-// 0x8010B130 is func_801A7360's last literal (1.0f) plus the high word of
-// func_801A76CC's 4-aligned 1.5 -- uncut, that word is emitted twice once
-// func_801A76CC is C; 0x8010B140 is func_801A76CC's 3.0f plus the high word
+// 0x8010B130 is platShadowsCreate's last literal (1.0f) plus the high word of
+// platShadowSize's 4-aligned 1.5 -- uncut, that word is emitted twice once
+// platShadowSize is C; 0x8010B140 is platShadowSize's 3.0f plus the high word
 // of its 4-aligned 0.5.
-// The tail is the same problem as the other runs': func_801A87CC's last
+// The tail is the same problem as the other runs': footprintStep's last
 // literal is the 1.0f at 0x8010B1F0, and the twelve bytes behind it, 0001403A
 // 00013D22 00013A10, are linker fill up to 0x8010B200. Cut apart, the float
 // migrates into its function and the fill stays a unit of its own (the
 // `rodata` filler main_rdata2c_r44z in glover.yaml).
-D_8010B130 = 0x8010B130; // type:f32 size:0x4 function_owner:func_801A7360
-D_8010B134 = 0x8010B134; // type:f32 size:0x4 function_owner:func_801A76CC
-D_8010B138 = 0x8010B138; // type:f32 size:0x4 function_owner:func_801A76CC
-D_8010B140 = 0x8010B140; // type:f32 size:0x4 function_owner:func_801A76CC
-D_8010B144 = 0x8010B144; // type:f32 size:0x4 function_owner:func_801A76CC
-D_8010B148 = 0x8010B148; // type:f32 size:0x4 function_owner:func_801A76CC
-D_8010B1F0 = 0x8010B1F0; // type:f32 size:0x4 function_owner:func_801A87CC
+D_8010B130 = 0x8010B130; // type:f32 size:0x4 function_owner:platShadowsCreate
+D_8010B134 = 0x8010B134; // type:f32 size:0x4 function_owner:platShadowSize
+D_8010B138 = 0x8010B138; // type:f32 size:0x4 function_owner:platShadowSize
+D_8010B140 = 0x8010B140; // type:f32 size:0x4 function_owner:platShadowSize
+D_8010B144 = 0x8010B144; // type:f32 size:0x4 function_owner:platShadowSize
+D_8010B148 = 0x8010B148; // type:f32 size:0x4 function_owner:platShadowSize
+D_8010B1F0 = 0x8010B1F0; // type:f32 size:0x4 function_owner:footprintStep
 D_8010B1F4 = 0x8010B1F4; // type:u32 size:0xC force_not_migration:True
 
 // code_801B4010 owns rcsid run 47 (ROM 0xCAC0..0xCCC0). Like run 49 above it,
 // its pool was built by the period assembler with no alignment, and two
 // function-to-function boundaries fall at 4 mod 8, inside what spimdisasm cuts
 // as one 8-aligned "double":
-//   0x8010BBA8  func_801B48DC's 5.0f | func_801B4BBC's 2.5 (high word; its low
-//               word is the "float 0" spimdisasm already gives func_801B4BBC)
-//   0x8010BC90  func_801B5490's 2147483648.0f | func_801B614C's 0.5
+//   0x8010BBA8  waterSplash's 5.0f | meshAnimateAll's 2.5 (high word; its low
+//               word is the "float 0" spimdisasm already gives meshAnimateAll)
+//   0x8010BC90  underwaterUpdate's 2147483648.0f | waterWake's 0.5
 // Declaring the upper word as its own f32, owned by the function it belongs
 // to, puts each cut on the function boundary.
 //
-// The run's tail is the same problem with nothing above it: func_801B614C's
+// The run's tail is the same problem with nothing above it: waterWake's
 // last literal is the 0.6f at 0x8010BCB8, and the word behind it, 5A003F3F
 // ("Z\0??"), is linker fill up to code_801B6370's pair at 0x8010BCC0, not a
 // literal. spimdisasm made one "double" of the two and left it standalone;
 // cut apart, the float migrates into its function and the fill stays a unit
 // of its own (the `rodata` filler main_rdata2c_r47z in glover.yaml), so it does not vanish
-// on the day func_801B614C becomes C.
-D_8010BBAC = 0x8010BBAC; // type:f32 size:0x4 function_owner:func_801B4BBC
-D_8010BC94 = 0x8010BC94; // type:f32 size:0x4 function_owner:func_801B614C
-D_8010BCB8 = 0x8010BCB8; // type:f32 size:0x4 function_owner:func_801B614C
+// on the day waterWake becomes C.
+D_8010BBAC = 0x8010BBAC; // type:f32 size:0x4 function_owner:meshAnimateAll
+D_8010BC94 = 0x8010BC94; // type:f32 size:0x4 function_owner:waterWake
+D_8010BCB8 = 0x8010BCB8; // type:f32 size:0x4 function_owner:waterWake
 D_8010BCBC = 0x8010BCBC; // type:u32 size:0x4 force_not_migration:True
 
 // code_801B6370 owns rcsid run 48 (ROM 0xCCC0..0xCDB0), and its tail is the
-// same problem as run 47's: func_801B7984's last literal is the 16.0f at
+// same problem as run 47's: pclRing5's last literal is the 16.0f at
 // 0x8010BDA4, and the eight bytes behind it, 50415849 405A003F ("PAXI@Z\0?"),
 // are linker fill up to 0x8010BDB0, not literals. spimdisasm made one unit of
 // the three words and left it standalone, so it would double the 16.0f the
-// day func_801B7984 became C; cut apart, the float migrates into its function
+// day pclRing5 became C; cut apart, the float migrates into its function
 // and the fill stays a unit of its own (the `rodata` filler
 // main_rdata2c_r48z in glover.yaml).
 // Two more "doubles" in the same run straddle function pools: 0x8010BD38 is
-// func_801B6B3C's 0.7f plus the high word of func_801B70F8's 4-aligned 2pi, and
-// 0x8010BD48 is func_801B70F8's 2^31 float plus func_801B7344's 2pi high word.
+// pclUpdateAll's 0.7f plus the high word of pclRingScaled's 4-aligned 2pi, and
+// 0x8010BD48 is pclRingScaled's 2^31 float plus pclRing's 2pi high word.
 // Uncut, each word is emitted twice once both owners are C (+16 bytes).
 D_8010BD18 = 0x8010BD18; // type:f32 size:0x4
-D_8010BD1C = 0x8010BD1C; // type:f32 size:0x4 function_owner:func_801B6B3C
-D_8010BD20 = 0x8010BD20; // type:f32 size:0x4 function_owner:func_801B6B3C
-D_8010BD24 = 0x8010BD24; // type:f32 size:0x4 function_owner:func_801B6B3C
-D_8010BD28 = 0x8010BD28; // type:f32 size:0x4 function_owner:func_801B6B3C
-D_8010BD3C = 0x8010BD3C; // type:f32 size:0x4 function_owner:func_801B70F8
-D_8010BD4C = 0x8010BD4C; // type:f32 size:0x4 function_owner:func_801B7344
-D_8010BDA4 = 0x8010BDA4; // type:f32 size:0x4 function_owner:func_801B7984
+D_8010BD1C = 0x8010BD1C; // type:f32 size:0x4 function_owner:pclUpdateAll
+D_8010BD20 = 0x8010BD20; // type:f32 size:0x4 function_owner:pclUpdateAll
+D_8010BD24 = 0x8010BD24; // type:f32 size:0x4 function_owner:pclUpdateAll
+D_8010BD28 = 0x8010BD28; // type:f32 size:0x4 function_owner:pclUpdateAll
+D_8010BD3C = 0x8010BD3C; // type:f32 size:0x4 function_owner:pclRingScaled
+D_8010BD4C = 0x8010BD4C; // type:f32 size:0x4 function_owner:pclRing
+D_8010BDA4 = 0x8010BDA4; // type:f32 size:0x4 function_owner:pclRing5
 D_8010BDA8 = 0x8010BDA8; // type:u32 size:0x8 force_not_migration:True
 
-// src/code_801B4010.c -- an empty function directly behind func_801B4078:
+// src/code_801B4010.c -- an empty function directly behind waterActorUpdate:
 // 0x801B48D4 is a second `jr $ra` / nop pair, 8 bytes, that nothing in the ROM
 // calls. spimdisasm has no reference to cut on, so it left the pair inside
-// func_801B4078's .s (537 words where the function is 535). Declared here so
-// that it is a function of its own, in C, and func_801B4078 can come out of
+// waterActorUpdate's .s (537 words where the function is 535). Declared here so
+// that it is a function of its own, in C, and waterActorUpdate can come out of
 // assembly without it.
-func_801B4078 = 0x801B4078; // type:func size:0x85C
+waterActorUpdate = 0x801B4078; // type:func size:0x85C
 func_801B48D4 = 0x801B48D4; // type:func size:0x8
 
 // code_80133E60 owns rcsid run 17, ROM 0x6940..0x6B9C (vram 0x80105940..
@@ -1588,7 +1588,7 @@ D_801E76FD = 0x801E76FD; // defined:True
 // 0x801FA758 is an actor record (0xE4 bytes, "elecplat.ndo" / "klospie.ndo"):
 // the ROM forms it as 0x801FA780 - 0x28 (func_8012EFD0 0x8012F0BC..C8,
 // func_8012D478 0x8012D5A4..AC), 0x801FA780 being its flags word, and hands
-// it to func_80142928, which takes an actor. The record ends on 0x801FA83C;
+// it to actorLoadModel, which takes an actor. The record ends on 0x801FA83C;
 // the next actor is at 0x801FA840.
 // 0x801E76FB is a u8 beside the u8 at 0x801E76FA: each is read, incremented
 // and written back by absolute address (0x8012FCE0.., 0x8012FDC4..), which
@@ -1656,11 +1656,11 @@ D_801F20F4 = 0x801F20F4; // size:0xF
 // inside the particle textures and the pool offsets, both in the blobs that
 // still point into the texture table (WidgetDesc tables at 0x801EFD64 and
 // 0x801F0280..) and in splat's disassembly.
-D_801F1B24 = 0x801F1B24; // size:0x260
-D_801F1D84 = 0x801F1D84; // size:0x180
-D_801F1F04 = 0x801F1F04; // size:0x1E0
-D_8029FA80 = 0x8029FA80; // size:0x2580
-D_802A2000 = 0x802A2000; // size:0x8700
+gPclTex = 0x801F1B24; // size:0x260
+gPclSprites = 0x801F1D84; // size:0x180
+gPclKinds = 0x801F1F04; // size:0x1E0
+gPclBeh = 0x8029FA80; // size:0x2580
+gPcls = 0x802A2000; // size:0x8700
 
 // src/code_801A8E30.c DEFINES its .data. The sizes make the names inside its
 // three tables offsets.
@@ -1788,11 +1788,11 @@ D_801EC7EA = 0x801EC7EA; // defined:True
 D_801EC7EB = 0x801EC7EB; // defined:True
 D_801EC7F6 = 0x801EC7F6; // defined:True
 // src/code_801425D0.c's .data: two odd-address variables, and the s16
-// D_801EC878 given its size so that its low byte (D_801EC879, which
+// gDrawAlpha given its size so that its low byte (D_801EC879, which
 // hardcoded_syms.txt names as an offset) is not written as a number.
 D_801EC866 = 0x801EC866; // defined:True
-D_801EC87A = 0x801EC87A; // defined:True
-D_801EC878 = 0x801EC878; // size:0x2
+gDrawActorAlpha = 0x801EC87A; // defined:True
+gDrawAlpha = 0x801EC878; // size:0x2
 // The RSP microcode (notes/MICROCODE.md): the SDK's names for where each
 // image starts, defined by build/rsp/<name>.o (Makefile). Only the starts are
 // listed: each end is the next object's start (0x8011C7F0 is func_8011C7F0,
@@ -1850,3 +1850,15 @@ gJalloc = 0x8025D690; // defined:True
 gCrcTable = 0x801FB2A0; // defined:True
 gRandSeed = 0x801ED3F0; // defined:True
 gMtxStack = 0x80284870; // defined:True
+gMdlScale = 0x80269EC0; // defined:True
+gDrawScale = 0x80263AB0; // defined:True
+gDrawStatMtx = 0x80263ABC; // defined:True
+gDrawUseStatMtx = 0x8026A144; // defined:True
+gDrawActor = 0x80269F38; // defined:True
+gVtxHead = 0x80269F3C; // defined:True
+gVtxBufs = 0x80263AC0; // defined:True
+gActors = 0x8026A148; // defined:True
+gFootprintAlpha = 0x801F0278; // defined:True
+gFootprintGrey = 0x801F0279; // defined:True
+gWaters = 0x80299250; // defined:True
+gFontTexBank = 0x800DD030;

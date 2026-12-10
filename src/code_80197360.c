@@ -59,7 +59,7 @@
 s32 D_8029F100;
 extern s32    sprintf(void *buf, void *fmt, ...);
 s32 func_80198310(Unk300 *o, Instr *in);
-void func_801B70F8(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
+void pclRingScaled(Vec3f *arg0, s32 arg1, f32 arg2, f32 arg3);
 void func_801B10B8(Actor *a, Vec3f *dir, f32 arg2, f32 arg3);
 f32 atan2Table(f32 y, f32 x);
 void quatTurnToward(Quat *a, Quat *b, f32 c, Quat *d);
@@ -320,7 +320,7 @@ __inline void func_80197794(Unk300 *o, s16 i, s32 arg2) {
  *    0x170($s1) at 0x801981E4); with the byte store last cse forwards the
  *    stored value, the read is gone (668 words), and `in` then outlives `c`,
  *    which makes cse2 swap which of the two is the copy.
- *  - Opcode 7's flags reach func_80133998 as two arguments, bit 0 and bit 1
+ *  - Opcode 7's flags reach animPlay as two arguments, bit 0 and bit 1
  *    (andi / srl / andi off one load in $a3).
  *  - func_801936CC takes the flags as a fourth argument: they are loaded into
  *    $a3 for the 0x80000 test at 0x80197BDC and left there for the call. */
@@ -375,18 +375,18 @@ void func_8019787C(Unk300 *o) {
             next = c->unk170 + 1;
             done = 1;
             if (!(in->unk28 & 0x4000)) {
-                func_80133998(&o->actor, 0xE, 0, 0, 0.0f);
+                animPlay(&o->actor, 0xE, 0, 0, 0.0f);
             }
         }
         break;
     case 1:
         if (c->unk178 == 0) {
             if (in->unk28 & 0x40000) {
-                func_80133998(&o->actor, 0xD, 0, 0, 0.0f);
-                func_80133998(&o->actor, 9, 1, 1, 0.0f);
+                animPlay(&o->actor, 0xD, 0, 0, 0.0f);
+                animPlay(&o->actor, 9, 1, 1, 0.0f);
             } else if (!(in->unk28 & 0x4000)) {
-                func_80133998(&o->actor, 0xD, 0, 0, 0.0f);
-                func_80133998(&o->actor, 0xF, 1, 1, 0.0f);
+                animPlay(&o->actor, 0xD, 0, 0, 0.0f);
+                animPlay(&o->actor, 0xF, 1, 1, 0.0f);
             }
         }
         if ((in->unk28 & 0x80000) && o->actor.unkDC->unk02 == 0xD) {
@@ -428,19 +428,19 @@ void func_8019787C(Unk300 *o) {
     case 7:
         if (c->unk178 == 0) {
             if (c->instr.unk28 & 4) {
-                func_80133B9C(&o->actor);
+                animClearQueue(&o->actor);
             }
             if (c->instr.unk04.i >= 0) {
                 if (c->instr.unk28 & 2) {
                     o->actor.unkDC->unk08 = 0;
                 }
-                func_80133998(&o->actor, in->unk04.i + 10, c->instr.unk28 & 1, (c->instr.unk28 >> 1) & 1,
+                animPlay(&o->actor, in->unk04.i + 10, c->instr.unk28 & 1, (c->instr.unk28 >> 1) & 1,
                               0.0f);
             } else {
                 if (c->instr.unk28 & 2) {
                     o->actor.unkDC->unk08 = 0;
                 }
-                func_80133998(&o->actor, in->unk1C.i, c->instr.unk28 & 1, (c->instr.unk28 >> 1) & 1,
+                animPlay(&o->actor, in->unk1C.i, c->instr.unk28 & 1, (c->instr.unk28 >> 1) & 1,
                               0.0f);
             }
         }
@@ -519,7 +519,7 @@ void func_8019787C(Unk300 *o) {
                 done = 1;
             } else if (o->actor.unkD4->unk09 != 0 || o->actor.unkD8->unk188 != 0) {
                 if (!(in->unk1C.i & 0x4000)) {
-                    func_80133998(&o->actor, 8, 0, 0, 0.0f);
+                    animPlay(&o->actor, 8, 0, 0, 0.0f);
                 } else {
                     next = c->unk170 + 1;
                     done = 1;
@@ -534,7 +534,7 @@ void func_8019787C(Unk300 *o) {
         break;
     case 16:
         if (c->unk178 == 0 && !(in->unk28 & 0x4000)) {
-            func_80133998(&o->actor, 3, 0, in->unk1C.i & 0xFF, 0.0f);
+            animPlay(&o->actor, 3, 0, in->unk1C.i & 0xFF, 0.0f);
         }
         if (c->unk196 == 0 || (c->unk196 < 0 && o->actor.unkDC->unk04 != 0)) {
             func_801982F0(o);
@@ -1077,23 +1077,23 @@ void func_801990D4(Unk300 *o) {
         a->unk84.y = a->unk78.y;
     }
     if (o->actor.unkD8->unk188 == 1 && o->actor.unkD8->unk189 == 0) {
-        func_801B70F8(&o->actor.unk34, 3, 0.0f, 2.0f);
+        pclRingScaled(&o->actor.unk34, 3, 0.0f, 2.0f);
         func_801B9974(&o->actor.unk34, 6, 2000.0f, 500.0f, 1, 2);
         func_80178134(0x36, &o->actor.unk34, 0x64, 0x80);
     }
     if (o->actor.unkDC->unk02 == 0xF) {
-        if (func_80133E24(&o->actor, 42.0f)) {
+        if (animAtFrame(&o->actor, 42.0f)) {
             func_80178134(0x34, &o->actor.unk34, 0x64, 0x80);
         }
-        if (func_80133E24(&o->actor, 60.0f)) {
+        if (animAtFrame(&o->actor, 60.0f)) {
             func_80178134(0x35, &o->actor.unk34, 0x64, 0x80);
         }
     }
     if (o->actor.unkDC->unk02 == 5) {
-        if (func_80133E24(&o->actor, 25.0f)) {
+        if (animAtFrame(&o->actor, 25.0f)) {
             func_80178134(0x34, &o->actor.unk34, 0x32, 0x80);
         }
-        if (func_80133E24(&o->actor, 35.0f)) {
+        if (animAtFrame(&o->actor, 35.0f)) {
             func_80178134(0x35, &o->actor.unk34, 0x32, 0x80);
         }
     }
@@ -1144,7 +1144,7 @@ void func_801992E0(Actor *a) {
             if (o->actor.unkDC->unk02 == 8) {
                 func_80178134(0x4B, &o->actor.unk34, 0x64, 0x80);
             }
-            func_801B70F8(&a->unk34, 3, 0.0f, 2.0f);
+            pclRingScaled(&a->unk34, 3, 0.0f, 2.0f);
             a->unk78.x -= 1.0f;
         }
     }
@@ -1159,7 +1159,7 @@ void func_801992E0(Actor *a) {
  *
  * `c` is a variable (o + 0xE4 in $s0, with the first test still through `o`:
  * 0xE4($s2), 0x25C($s2)).  The two throws are written out twice; this cc1
- * does not unroll.  func_801B70F8's third parameter is an f32: the 0.0f that
+ * does not unroll.  pclRingScaled's third parameter is an f32: the 0.0f that
  * goes into vel.z and into func_801A02A0 lives in $f20, and the ROM passes
  * that register (mfc1 $a2,$f20) where an integer 0 would be $zero. */
 void func_80199500(Unk300 *o) {
@@ -1180,17 +1180,17 @@ void func_80199500(Unk300 *o) {
     if (fire) {
         pos = o->actor.unkD8->unk058[1].unk00;
         pos.y -= o->actor.unkD8->unk058[1].unk18 - 2.0f;
-        func_801B70F8(&pos, 6, 0.0f, 0.5f);
+        pclRingScaled(&pos, 6, 0.0f, 0.5f);
         vel.x = 5.0f;
         vel.y = randInt(5) + 10;
         vel.z = 0.0f;
         vec3RotateY(&vel, &vel, randInt(6));
-        func_801B66D4(2, &pos, &vel, 0, 0);
+        pclSpawn(2, &pos, &vel, 0, 0);
         vel.x = 5.0f;
         vel.y = randInt(5) + 10;
         vel.z = 0.0f;
         vec3RotateY(&vel, &vel, randInt(6));
-        func_801B66D4(2, &pos, &vel, 0, 0);
+        pclSpawn(2, &pos, &vel, 0, 0);
         func_801B9974(&o->actor.unk34, 6, 800.0f, 600.0f, 1, 0xA);
         func_80178134(0x32, &o->actor.unk34, 0x64, 0x80);
         func_801A02A0(&pos, 0xA, 0.0f, 0.2f);
@@ -1251,9 +1251,9 @@ void func_8019993C(Unk300 *o) {
         if (o->actor.unk64.y < -5.0f) {
             func_80178134(0x14, &o->actor.unk34, 0x64, 0x80);
         }
-        func_80133998(&o->actor, 5, 1, 0, 0.0f);
+        animPlay(&o->actor, 5, 1, 0, 0.0f);
         if (o->actor.unk64.y < -5.0f) {
-            func_801B70F8(&o->actor.unk34, 4, 0.0f, 2.0f);
+            pclRingScaled(&o->actor.unk34, 4, 0.0f, 2.0f);
         }
         dir = o->actor.unk58;
         vec3Normalize(&dir);
@@ -1415,17 +1415,17 @@ void func_8019A018(Unk300 *o) {
             func_80178134(0xB, &o->actor.unk34, 0x64, 0x80);
             pos = o->actor.unkD8->unk058[1].unk00;
             pos.y -= o->actor.unkD8->unk058[1].unk18;
-            func_801B70F8(&pos, 4, 2.0f, 2.0f);
+            pclRingScaled(&pos, 4, 2.0f, 2.0f);
             vel.x = 5.0f;
             vel.y = randInt(5) + 10;
             vel.z = 0.0f;
             vec3RotateY(&vel, &vel, randInt(6));
-            func_801B66D4(2, &pos, &vel, 0, 0);
+            pclSpawn(2, &pos, &vel, 0, 0);
             vel.x = 5.0f;
             vel.y = randInt(5) + 10;
             vel.z = 0.0f;
             vec3RotateY(&vel, &vel, randInt(6));
-            func_801B66D4(2, &pos, &vel, 0, 0);
+            pclSpawn(2, &pos, &vel, 0, 0);
         }
     }
 }
@@ -1477,7 +1477,7 @@ void func_8019A2C8(Actor *a) {
                 func_8016049C(a, in->unk04.v.z, 20.0f);
             } else {
                 if (c->unk178 == 0x23) {
-                    func_80133998(&o->actor, 8, 0, 0, 0.0f);
+                    animPlay(&o->actor, 8, 0, 0, 0.0f);
                 }
                 if (c->unk178 < 0x23) {
                     o->actor.unk58.x *= 0.2;
@@ -1514,21 +1514,21 @@ void func_8019A47C(Unk300 *o) {
         case 5:
             if (o->ai.unk188 != 0) {
                 o->ai.unk188--;
-                func_80133998(&o->actor, 5, 0, 0, 0.0f);
+                animPlay(&o->actor, 5, 0, 0, 0.0f);
             } else {
-                func_80133998(&o->actor, 0xA, 0, 0, 0.0f);
+                animPlay(&o->actor, 0xA, 0, 0, 0.0f);
             }
             break;
         case 10:
-            func_80133998(&o->actor, 7, 0, 0, 0.0f);
+            animPlay(&o->actor, 7, 0, 0, 0.0f);
             o->actor.unk58.y = 8.0f;
             func_80178134(0x68, &o->actor.unk34, 0x32, 0x6E);
             func_8016049C(&o->actor, 4.0f, 50.0f);
             break;
         case 7:
             if (o->actor.unkD8->unk188 != 0) {
-                func_80133998(&o->actor, 8, 0, 0, 0.0f);
-                func_80133998(&o->actor, 5, 0, 1, 0.0f);
+                animPlay(&o->actor, 8, 0, 0, 0.0f);
+                animPlay(&o->actor, 5, 0, 1, 0.0f);
                 o->ai.unk188 = 3;
                 o->actor.unk84.y = angleWrap(o->actor.unk84.y + 1.2);
             }
@@ -1589,7 +1589,7 @@ void func_8019A668(Unk300 *o) {
             pos.x = o->actor.unk34.x + randInt(5) - 2.0f;
             pos.y = o->actor.unk34.y - o->actor.unk30 + 3.0f;
             pos.z = o->actor.unk34.z + randInt(5) - 2.0f;
-            func_801B66D4(0, &pos, &D_801ED3C4, 0, 0);
+            pclSpawn(0, &pos, &D_801ED3C4, 0, 0);
         }
         o->actor.unk70 = 0.96f;
     } else {

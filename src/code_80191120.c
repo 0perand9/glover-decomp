@@ -93,10 +93,10 @@ extern s32  sprintf(void *buf, void *fmt, ...);
  * pooled float constant there.  Every call in this file passes zero, and
  * gcc 2.7's movsf stores a CONST_DOUBLE 0.0 to memory as `sw $0`, so the bytes
  * are the same either way here.  arg2 and arg3 are u8: see func_80193988. */
-extern void func_801B70F8(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
+extern void pclRingScaled(Vec3f *pos, s32 arg1, f32 arg2, f32 arg3);
 void func_80195794(Unk300 *o);
 extern s32  crcString(u8 *name);
-extern void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
+extern void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
 extern f32  D_801EEB58;
 void func_80195CD4(Unk300 *o, s32 idx);
 f32 func_8019655C(Unk300 *o);
@@ -118,7 +118,7 @@ extern void func_801ADDC4(Unk300 *o, s32 arg1, s32 arg2);
 extern f32  atan2Table(f32 y, f32 x);
 
 void func_801919F4(Unk300 *o, s32 type);
-extern MdlNode *func_80152220(MdlNode *arg0, s32 arg1);
+extern MdlNode *mdlFindNode(MdlNode *arg0, s32 arg1);
 extern WidgetDesc D_801F02C0;
 
 /* Defined below; declared here because the inline body it wraps recurses
@@ -452,7 +452,7 @@ void func_80191640(s32 arg0, f32 x, f32 y, f32 z, s32 arg4, f32 arg5) {
 
     memZero(o, 0xE4);
     memZero(o, 0x300);
-    func_80142928(&o->actor, D_801F00A8[arg0], x, y, z, 0x1E);
+    actorLoadModel(&o->actor, D_801F00A8[arg0], x, y, z, 0x1E);
     o->actor.unk22 = 0;
     func_8015C350(&o->actor.unk9C, &o->actor.unk78.x);
     o->actor.unk20 = arg0;
@@ -561,7 +561,7 @@ void func_80191794(Unk300 *o, f32 x, f32 y, f32 z, s32 arg4, f32 arg5, s32 arg6)
  *    `o->unkD4` and takes the constant 0x17 (0x80192C04).  All through `o`
  *    the function is 1375 words for 1380.
  *  - `n` is a variable that more than one case uses.  The last statement of
- *    case 38 copies func_80152220's result out of $v0 (0x80192EA0); written
+ *    case 38 copies mdlFindNode's result out of $v0 (0x80192EA0); written
  *    on the call's value, or with a variable no other block mentions, the
  *    load takes $v1 and the copy is gone (1379 words).  Three spellings are
  *    byte-identical: `n` in case 30 and there, `n` in every `->unk3C` line
@@ -634,20 +634,20 @@ void func_801919F4(Unk300 *o, s32 type) {
             p->actor.unkD8->unk058[1].flags |= 0x1C;
             p->actor.unkD8->unk058[1].flags &= ~0x20;
             p->actor.unkD8->unk058[1].unk00 = p->actor.unk34;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("ballheart"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("ballheart"));
             n->unk3C = &p->actor.unkD8->unk058[1];
             break;
         case 30:
             p->actor.unkD8->unk058[0].flags &= ~0x20;
             p->actor.unkD8->unk058[0].unk00.y = -10.0f;
             o->ai.unk1C4 += 10.0f;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("egg1"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("egg1"));
             func_8014B7F0(n->sub->unk04, &D_801F02C0, 0);
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("egg2"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("egg2"));
             func_8014B7F0(n->sub->unk04, &D_801F02C0, 0);
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("egg3"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("egg3"));
             func_8014B7F0(n->sub->unk04, &D_801F02C0, 0);
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("egg4"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("egg4"));
             func_8014B7F0(n->sub->unk04, &D_801F02C0, 0);
             break;
         case 21:
@@ -670,16 +670,16 @@ void func_801919F4(Unk300 *o, s32 type) {
             break;
         case 16:
             p->actor.unkD8->unk18B = 2;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("swishblade"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("swishblade"));
             n->unk3C = &p->actor.unkD8->unk058[1];
             p->actor.unkD8->unk058[1].flags = 0x14;
             p->actor.unkD8->unk058[1].unk1C = p->actor.unkD8->unk058[1].unk18 = 5.0f;
             p->actor.unkD8->unk058[0].flags = 0x28;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("swishboty"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("swishboty"));
             n->unk3C = &p->actor.unkD8->unk058[2];
             break;
         case 9:
-            func_80133998(&o->actor, 5, 0, 0, 0.0f);
+            animPlay(&o->actor, 5, 0, 0, 0.0f);
             p->actor.unkD8->unk058[0].unk00.y = -5.0f;
             p->actor.unkD8->unk058[0].flags &= ~0x20;
             o->ai.unk1C4 = p->actor.unkD8->unk058[0].unk1C + 10.0f;
@@ -696,9 +696,9 @@ void func_801919F4(Unk300 *o, s32 type) {
             p->actor.unkD8->unk058[1].flags &= ~0x20;
             p->actor.unkD8->unk058[1].unk00 = p->actor.unk34;
             p->actor.unkD8->unk18B = 2;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("SukFan"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("SukFan"));
             n->unk3C = &p->actor.unkD8->unk058[1];
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("SukWhist"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("SukWhist"));
             n->unk3C = &p->actor.unkD8->unk058[2];
             o->ai.unk1C4 = p->actor.unkD8->unk058[0].unk1C + 20.0f;
             break;
@@ -715,7 +715,7 @@ void func_801919F4(Unk300 *o, s32 type) {
             p->actor.unkD8->unk058[2].unk1C = p->actor.unkD8->unk058[1].unk18 = 1.0f;
             p->actor.unkD8->unk058[2].flags &= ~0x20;
             p->actor.unkD8->unk058[2].flags |= 0x17;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("CyHandR"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("CyHandR"));
             n->unk3C = &p->actor.unkD8->unk058[2];
             p->actor.unkD8->unk18B = 3;
             p->actor.unkCC->unk08 = 10.0f;
@@ -740,7 +740,7 @@ void func_801919F4(Unk300 *o, s32 type) {
             o->ai.unk1A4 = 2;
             break;
         case 12:
-            func_80133998(&p->actor, 5, 1, 0, 0.0f);
+            animPlay(&p->actor, 5, 1, 0, 0.0f);
             break;
         case 11:
             p->actor.unkD8->unk058[0].flags |= 8;
@@ -749,12 +749,12 @@ void func_801919F4(Unk300 *o, s32 type) {
             p->actor.unkD8->unk058[1].unk18 = 25.0f;
             p->actor.unkD8->unk058[1].flags |= 0x1C;
             p->actor.unkD8->unk058[1].flags &= ~0x20;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("SkHead"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("SkHead"));
             n->unk3C = &p->actor.unkD8->unk058[1];
-            func_80133998(&p->actor, 0, 1, 0, 0.0f);
+            animPlay(&p->actor, 0, 1, 0, 0.0f);
             break;
         case 10:
-            func_80133998(&p->actor, 5, 1, 0, 0.0f);
+            animPlay(&p->actor, 5, 1, 0, 0.0f);
             o->ai.unk1C4 = p->actor.unkD8->unk058[0].unk1C + 0.1;
             break;
         case 28:
@@ -779,7 +779,7 @@ void func_801919F4(Unk300 *o, s32 type) {
             p->actor.unkD8->unk058[1].flags |= 0x14;
             p->actor.unkD8->unk058[1].flags &= ~0x20;
             p->actor.unkD8->unk058[1].unk00 = p->actor.unk34;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("spikeybit"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("spikeybit"));
             n->unk3C = &p->actor.unkD8->unk058[1];
             break;
         case 20:
@@ -790,13 +790,13 @@ void func_801919F4(Unk300 *o, s32 type) {
             p->actor.unkD8->unk058[1].flags |= 0x14;
             p->actor.unkD8->unk058[1].flags &= ~0x20;
             p->actor.unkD8->unk058[1].unk00 = p->actor.unk34;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("bootleft"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("bootleft"));
             n->unk3C = &p->actor.unkD8->unk058[1];
             p->actor.unkD8->unk058[2].unk18 = p->actor.unkD8->unk058[2].unk1C = 10.0f;
             p->actor.unkD8->unk058[2].flags |= 0x14;
             p->actor.unkD8->unk058[2].flags &= ~0x20;
             p->actor.unkD8->unk058[2].unk00 = p->actor.unk34;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("bootright"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("bootright"));
             n->unk3C = &p->actor.unkD8->unk058[2];
             p->actor.unkCC->unk08 = 20.0f;
             break;
@@ -842,22 +842,22 @@ void func_801919F4(Unk300 *o, s32 type) {
             p->actor.unkD8->unk18B = 4;
             p->actor.unkD8->unk058[0].flags = 0xA;
             p->actor.unkD8->unk058[0].unk00.y = -30.0f;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("GrmHead"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("GrmHead"));
             n->unk3C = &p->actor.unkD8->unk058[1];
             p->actor.unkD8->unk058[1].unk18 = p->actor.unkD8->unk058[1].unk1C = 18.0f;
             p->actor.unkD8->unk058[1].flags = 0x18;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("Ei_LegL2"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("Ei_LegL2"));
             n->unk3C = &p->actor.unkD8->unk058[2];
             p->actor.unkD8->unk058[2].unk18 = p->actor.unkD8->unk058[2].unk1C = 20.0f;
             p->actor.unkD8->unk058[2].flags = 0x14;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("Ei_LegR2"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("Ei_LegR2"));
             n->unk3C = &p->actor.unkD8->unk058[3];
             p->actor.unkD8->unk058[3].unk18 = p->actor.unkD8->unk058[3].unk1C = 20.0f;
             p->actor.unkD8->unk058[3].flags = 0x14;
             break;
         case 31:
             sprintf(name, "HubChick%d", func_801A67E4() + 1);
-            n = func_80152220(p->actor.unkC8->unk0C, crcString(name));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString(name));
             n->unk3C = &p->actor.unkD8->unk058[0];
             p->actor.unkD8->unk058[0].flags = 0x10;
             o->actor.unkCC->unk50 = 1;
@@ -868,29 +868,29 @@ void func_801919F4(Unk300 *o, s32 type) {
             p->actor.unkD8->unk18B = 4;
             p->actor.unkD8->unk058[0].flags = 0x2A;
             p->actor.unkD8->unk058[0].unk18 = p->actor.unkD8->unk058[0].unk1C = 40.0f;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("KlosFingL"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("KlosFingL"));
             n->unk3C = &p->actor.unkD8->unk058[1];
             p->actor.unkD8->unk058[1].unk18 = p->actor.unkD8->unk058[1].unk1C = 1.0f;
             p->actor.unkD8->unk058[1].flags = 0x18;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("KloToeL"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("KloToeL"));
             n->unk3C = &p->actor.unkD8->unk058[2];
             p->actor.unkD8->unk058[2].unk18 = p->actor.unkD8->unk058[2].unk1C = 15.0f;
             p->actor.unkD8->unk058[2].flags = 0x14;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("KloToeR"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("KloToeR"));
             n->unk3C = &p->actor.unkD8->unk058[3];
             p->actor.unkD8->unk058[3].unk18 = p->actor.unkD8->unk058[3].unk1C = 15.0f;
             p->actor.unkD8->unk058[3].flags = 0x14;
             break;
         case 34:
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("RapFootR"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("RapFootR"));
             n->unk3C = &p->actor.unkD8->unk058[1];
             p->actor.unkD8->unk058[1].flags = 0x1C;
             p->actor.unkD8->unk058[1].unk1C = 25.0f;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("RapFootL"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("RapFootL"));
             n->unk3C = &p->actor.unkD8->unk058[2];
             p->actor.unkD8->unk058[2].flags = 0x1C;
             p->actor.unkD8->unk058[2].unk1C = 25.0f;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("RapHeart"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("RapHeart"));
             n->unk3C = &p->actor.unkD8->unk058[3];
             p->actor.unkD8->unk058[3].flags = 0x1C;
             p->actor.unkD8->unk058[3].unk1C = 0.0f;
@@ -911,11 +911,11 @@ void func_801919F4(Unk300 *o, s32 type) {
             p->actor.unkD8->unk058[0].flags = 0x23;
             p->actor.unkD8->unk058[1].unk18 = p->actor.unkD8->unk058[1].unk1C = 23.0f;
             p->actor.unkD8->unk058[1].flags = 0x2C;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("canlftlinkclaw"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("canlftlinkclaw"));
             n->unk3C = &p->actor.unkD8->unk058[2];
             p->actor.unkD8->unk058[2].unk18 = p->actor.unkD8->unk058[2].unk1C = 10.0f;
             p->actor.unkD8->unk058[2].flags = 0x14;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("canrtlinkclaw"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("canrtlinkclaw"));
             n->unk3C = &p->actor.unkD8->unk058[3];
             p->actor.unkD8->unk058[3].unk18 = p->actor.unkD8->unk058[3].unk1C = 10.0f;
             p->actor.unkD8->unk058[3].flags = 0x14;
@@ -925,10 +925,10 @@ void func_801919F4(Unk300 *o, s32 type) {
             if (D_802004E0 == 0) {
                 o->actor.unkD4->unk00 = 5;
             }
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("cancerpolly"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("cancerpolly"));
             n->unk3C = &p->actor.unkD8->unk058[1];
             p->actor.unkD8->unk058[1].flags = 0x17;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("kpolly"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("kpolly"));
             n->unk3C = &p->actor.unkD8->unk058[2];
             p->actor.unkD8->unk058[2].flags = 0x17;
             break;
@@ -939,7 +939,7 @@ void func_801919F4(Unk300 *o, s32 type) {
             o->actor.unkCC->unk50 = 2;
             o->actor.unkD8->unk18B = 2;
             p->actor.unkD8->unk058[0].flags |= 0xB;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("SpkTorso"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("SpkTorso"));
             n->unk3C = &p->actor.unkD8->unk058[1];
             p->actor.unkD8->unk058[1].flags = 0x14;
             p->actor.unkD8->unk058[1].unk1C = 20.0f;
@@ -948,11 +948,11 @@ void func_801919F4(Unk300 *o, s32 type) {
             o->actor.unkCC->unk50 = 2;
             o->actor.unkD8->unk18B = 2;
             p->actor.unkD8->unk058[0].flags |= 0xB;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("SpJTorso"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("SpJTorso"));
             n->unk3C = &p->actor.unkD8->unk058[1];
             p->actor.unkD8->unk058[1].flags = 0x14;
             p->actor.unkD8->unk058[1].unk1C = 12.0f;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("SpJBall"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("SpJBall"));
             n->unk3C = &p->actor.unkD8->unk058[2];
             p->actor.unkD8->unk058[2].flags = 0x10;
             break;
@@ -961,26 +961,26 @@ void func_801919F4(Unk300 *o, s32 type) {
                 o->actor.unkD4->unk00 = 3;
             }
             p->actor.unkD8->unk18B = 1;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("roblsho"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("roblsho"));
             n->unk3C = &p->actor.unkD8->unk058[1];
             p->actor.unkD8->unk058[1].flags = 0x17;
             p->actor.unkD8->unk058[1].unk18 = p->actor.unkD8->unk058[1].unk1C = 0.0f;
             p->actor.unkD8->unk058[1].unk20 = p->actor.unkD8->unk058[1].unk21 = 1;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("robrsho"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("robrsho"));
             n->unk3C = &p->actor.unkD8->unk058[2];
             p->actor.unkD8->unk058[2].flags = 0x17;
             p->actor.unkD8->unk058[2].unk18 = p->actor.unkD8->unk058[2].unk1C = 0.0f;
             p->actor.unkD8->unk058[2].unk20 = p->actor.unkD8->unk058[2].unk21 = 2;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("robface"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("robface"));
             n->unk3C = &p->actor.unkD8->unk058[3];
             p->actor.unkD8->unk058[3].flags = 0x17;
             p->actor.unkD8->unk058[3].unk18 = p->actor.unkD8->unk058[3].unk1C = 0.0f;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("roblgun"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("roblgun"));
             n->unk3C = &p->actor.unkD8->unk058[4];
             p->actor.unkD8->unk058[4].flags = 0x17;
             p->actor.unkD8->unk058[4].unk18 = p->actor.unkD8->unk058[4].unk1C = 0.0f;
             p->actor.unkD8->unk058[4].unk20 = 4;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("robrgun"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("robrgun"));
             n->unk3C = &p->actor.unkD8->unk058[5];
             p->actor.unkD8->unk058[5].flags = 0x17;
             p->actor.unkD8->unk058[5].unk18 = p->actor.unkD8->unk058[5].unk1C = 0.0f;
@@ -994,22 +994,22 @@ void func_801919F4(Unk300 *o, s32 type) {
             if (D_802004E0 == 0) {
                 o->actor.unkD4->unk00 = 3;
             }
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("bot_foot_R"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("bot_foot_R"));
             n->unk3C = &p->actor.unkD8->unk058[1];
             p->actor.unkD8->unk058[1].flags = 0x1F;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("bot_foot_L"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("bot_foot_L"));
             n->unk3C = &p->actor.unkD8->unk058[2];
             p->actor.unkD8->unk058[2].flags = 0x1F;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("bot_sac01"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("bot_sac01"));
             n->unk3C = &p->actor.unkD8->unk058[3];
             p->actor.unkD8->unk058[3].flags = 0x1F;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("bot_eye_L"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("bot_eye_L"));
             n->unk3C = &p->actor.unkD8->unk058[4];
             p->actor.unkD8->unk058[4].flags = 0x1F;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("bot_eye_R"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("bot_eye_R"));
             n->unk3C = &p->actor.unkD8->unk058[5];
             p->actor.unkD8->unk058[5].flags = 0x1F;
-            n = func_80152220(p->actor.unkC8->unk0C, crcString("bot_hed_light"));
+            n = mdlFindNode(p->actor.unkC8->unk0C, crcString("bot_hed_light"));
             n->flags.h.h32 |= 0x40;
             break;
         case 8:
@@ -1299,10 +1299,10 @@ s32 func_801936CC(Unk300 *o, Vec3f *pos, f32 dist, s32 flags) {
  * first frame (unk178 == 0) it starts animation 0xE if bit 1 is set and then,
  * unless the instruction's own flags have 0x4000, animation 5 with the byte
  * of operand +0x1C; bit 2 clears unkDC->unk08 first and passes 1 instead of
- * 0.  Bit 0 throws up dust (func_801B70F8) for the first five frames, with a
+ * 0.  Bit 0 throws up dust (pclRingScaled) for the first five frames, with a
  * sound on the third.  Type 0x2B halves its velocity every frame.
  *
- * func_80133998's third and fourth parameters are u8: the callee masks both
+ * animPlay's third and fourth parameters are u8: the callee masks both
  * with `andi 0xFF` (0x801339CC, 0x80133A2C), and it is what turns the s32
  * operand passed here into the ROM's `lbu 0x103`.  The three identical tails
  * are cross-jumping again; each call is written where it happens. */
@@ -1316,19 +1316,19 @@ void func_80193988(Unk300 *o) {
         if (o->ai.instr.unk04.i & 2) {
             if (o->ai.instr.unk04.i & 4) {
                 o->actor.unkDC->unk08 = 0;
-                func_80133998(&o->actor, 0xE, 0, 1, 0.0f);
+                animPlay(&o->actor, 0xE, 0, 1, 0.0f);
             } else {
-                func_80133998(&o->actor, 0xE, 0, 0, 0.0f);
+                animPlay(&o->actor, 0xE, 0, 0, 0.0f);
             }
             if (!(o->ai.instr.unk28 & 0x4000)) {
-                func_80133998(&o->actor, 5, o->ai.instr.unk1C.i, 1, 0.0f);
+                animPlay(&o->actor, 5, o->ai.instr.unk1C.i, 1, 0.0f);
             }
         } else if (!(o->ai.instr.unk28 & 0x4000)) {
             if (o->ai.instr.unk04.i & 4) {
                 o->actor.unkDC->unk08 = 0;
-                func_80133998(&o->actor, 5, o->ai.instr.unk1C.i, 1, 0.0f);
+                animPlay(&o->actor, 5, o->ai.instr.unk1C.i, 1, 0.0f);
             } else {
-                func_80133998(&o->actor, 5, o->ai.instr.unk1C.i, 0, 0.0f);
+                animPlay(&o->actor, 5, o->ai.instr.unk1C.i, 0, 0.0f);
             }
         }
     }
@@ -1337,7 +1337,7 @@ void func_80193988(Unk300 *o) {
             if (o->ai.unk178 == 2) {
                 func_80178134(0x96, &o->actor.unk34, 0x64, 0x80);
             }
-            func_801B70F8(&o->actor.unk34, 2, 0.0f, 0.8f);
+            pclRingScaled(&o->actor.unk34, 2, 0.0f, 0.8f);
         }
     }
 }
@@ -1350,7 +1350,7 @@ void func_80193988(Unk300 *o) {
  *
  * Exactly the two if-TESTS of the middle block (0x100, and the second 0x25C)
  * address through $s1; every other reference -- 0x10C, the first 0x25C, the
- * func_80133998 argument, 0x34/0x38/0x3C, both 0x88 stores, the return's
+ * animPlay argument, 0x34/0x38/0x3C, both 0x88 stores, the return's
  * 0x88/0x7C -- goes through $s0.  Measured, not assumed (scratch sweep, 2026-10-30):
  *   - one pointer throughout (either name): 66 insn, the copy is coalesced
  *     away and $s2 disappears with it (53/70 LCS);
@@ -1385,7 +1385,7 @@ __inline s32 func_80193B14(Unk300 *o, Vec3f *pos) {
 
     if (!(p->ai.instr.unk28 & 0x4000)) {
         if (p->ai.unk178 == 0) {
-            func_80133998(&p->actor, 0xF, 1, 0, 0.0f);
+            animPlay(&p->actor, 0xF, 1, 0, 0.0f);
         }
     }
     if (o->ai.instr.unk1C.i == 0) {
@@ -1475,12 +1475,12 @@ void func_80193D60(Unk300 *o) {
     } else if (!(o->ai.instr.unk28 & 0x4000)) {
         r = 0;
         if (o->actor.unk20 == 0x18) {
-            func_80133998(&o->actor, 0xD, 0, 0, 0.0f);
-            func_80133998(&o->actor, 0xF, 1, 1, 0.0f);
+            animPlay(&o->actor, 0xD, 0, 0, 0.0f);
+            animPlay(&o->actor, 0xF, 1, 1, 0.0f);
         } else if (o->ai.instr.unk28 & 0x40000) {
-            func_80133998(&o->actor, 9, 1, 0, 0.0f);
+            animPlay(&o->actor, 9, 1, 0, 0.0f);
         } else {
-            func_80133998(&o->actor, 0xF, 1, 0, 0.0f);
+            animPlay(&o->actor, 0xF, 1, 0, 0.0f);
         }
     }
     if (o->ai.unk178 == 0 || r != 0) {
@@ -1505,7 +1505,7 @@ void func_80193D60(Unk300 *o) {
  * written four times, and the message is its own witness.  It is kept as
  * the ROM has it under the owner's standing decision that an unassigned
  * read the ROM itself performs is recovered source (as `pick` in
- * func_8016A058 and `sp50` in func_801648E0).
+ * func_8016A058 and `sp50` in camSwing).
  *
  * What makes it the ROM's and not a spelling: on the error path the register
  * that holds `target` is read and no instruction on that path writes it.
@@ -1784,7 +1784,7 @@ void func_80194754(Unk300 *o) {
         o->actor.unk58.y = o->ai.instr.unk04.box.pos.y;
         func_8016049C(&o->actor, o->ai.instr.unk04.box.pos.z, 50.0f);
         if (!(o->ai.instr.unk28 & 0x4000)) {
-            func_80133998(&o->actor, 7, 0, 0, 0.0f);
+            animPlay(&o->actor, 7, 0, 0, 0.0f);
         }
         if (o->actor.unk20 == 0x1D) {
             func_80178134(0x13, &o->actor.unk34, 0x64, 0x80);
@@ -1936,7 +1936,7 @@ void func_80194CC8(Unk300 *o) {
         if (o->actor.unk20 > 25) {
             if (o->actor.unk20 == 26) {
                 if (o->ai.unk178 == 1) {
-                    func_80133998(&o->actor, 0, 0, 0, 0);
+                    animPlay(&o->actor, 0, 0, 0, 0);
                 }
             }
         }
@@ -1967,9 +1967,9 @@ void func_80194D30(Unk300 *o, Vec3f *pos, s32 arg2, s32 flags) {
     if (D_801EC740 == 2) {
         return;
     }
-    if (D_8028F9C8.unk100 == &D_8029F978.unk34) {
-        D_8028F9C8.unk100 = &D_802902D8.unk34;
-        D_8028F9C8.unk108 = &D_802902D8.unk58;
+    if (gCamera.unk100 == &D_8029F978.unk34) {
+        gCamera.unk100 = &D_802902D8.unk34;
+        gCamera.unk108 = &D_802902D8.unk58;
     }
     if (D_8029F978.unk2C != NULL) {
         if (D_8029F978.unk2C == &D_802902D8) {
@@ -2026,7 +2026,7 @@ void func_80194D30(Unk300 *o, Vec3f *pos, s32 arg2, s32 flags) {
  * to the sprites of its model's root node.  An enemy runs when its type has
  * flag 0x200000, when the frame counter is at zero, when it is the one the
  * player is holding, when it is within sqrt(D_801EC7DA^2 + 40000) of the
- * camera's actor D_8028F8E0, or when it is a type 9 with its first sound
+ * camera's actor gCamEye, or when it is a type 9 with its first sound
  * playing.  Two flags are cleared for the next frame either way.
  *
  * Everything is written off D_802996E8[i]; there is no pointer to the
@@ -2049,7 +2049,7 @@ void func_80194FE8(void) {
         func_80178760(&D_802996E8[i].unk2C8[1]);
         if ((D_801ED8F0[D_802996E8[i].actor.unk20].unk44 & 0x200000) || D_802004E0 == 0 ||
             D_8029F468.unk04 == &D_802996E8[i] ||
-            vec3DistSq(&D_802996E8[i].actor.unk34, &D_8028F8E0.unk34) <= D_801EC7DA * D_801EC7DA + 40000 ||
+            vec3DistSq(&D_802996E8[i].actor.unk34, &gCamEye.unk34) <= D_801EC7DA * D_801EC7DA + 40000 ||
             (D_802996E8[i].actor.unk20 == 9 && D_802996E8[i].unk2C8[0].handle != 0)) {
             func_80195224(i);
         } else if (D_802996E8[i].actor.unkC8->unk0C->nSub > 0) {
@@ -2157,7 +2157,7 @@ void func_80195224(s32 idx) {
                         D_8028FBD8.unk502 = 0;
                         D_8028FBD8.unk23 = 0;
                         func_80167604(0x24);
-                        func_80133998(&D_802996E8[idx].actor, 5, 1, 0, 0.0f);
+                        animPlay(&D_802996E8[idx].actor, 5, 1, 0, 0.0f);
                         D_802996E8[idx].ai.unk1D0[0] = 0;
                     }
                 }
@@ -2190,7 +2190,7 @@ void func_80195224(s32 idx) {
  *    has the register, the second reloads.
  *  - The four angle zeroes at the end are one chain: the ROM stores them
  *    from one $f0 in the order 0x8C, 0x80, 0x84, 0x78, and the same register
- *    then serves unkD4->unk18 and func_80133998's float argument.  As four
+ *    then serves unkD4->unk18 and animPlay's float argument.  As four
  *    statements they are `sw $zero` each (329/336).  Whether unk18 was part
  *    of the chain the ROM does not say; both are byte-identical.
  *  - The two identical "grow" tails are cross-jumped; they are written out
@@ -2207,9 +2207,9 @@ void func_80195794(Unk300 *o) {
             if (o->actor.unkBC.x <= 0.001) {
                 func_8015CB44(&o->actor);
                 func_80191548(o, 0x3A);
-                func_80151FD0(&o->actor.unkC8, crcString(D_801F00A8[o->actor.unk20]), D_801F00A8[o->actor.unk20], 1);
+                objFind(&o->actor.unkC8, crcString(D_801F00A8[o->actor.unk20]), D_801F00A8[o->actor.unk20], 1);
                 o->ai.unk198 &= ~0x10;
-                func_801B7764(&o->actor.unk34, 5, 0x13);
+                pclBurst(&o->actor.unk34, 5, 0x13);
                 func_80195CD4(o, o->actor.unk20);
                 func_80197794(o, 0, 1);
                 o->actor.unkDC->unk4C = 1.0f;
@@ -2245,7 +2245,7 @@ void func_80195794(Unk300 *o) {
             flags = o->ai.unk198;
             func_80195CD4(o, 0x3A);
             o->ai.unk198 |= 0x10;
-            func_801B7764(&o->actor.unk34, 5, 0x13);
+            pclBurst(&o->actor.unk34, 5, 0x13);
             if (flags & 0x40) {
                 o->ai.unk198 |= 0x40;
             }
@@ -2265,7 +2265,7 @@ void func_80195794(Unk300 *o) {
             }
             o->actor.unk78.x = o->actor.unk84.x = o->actor.unk78.z = o->actor.unk84.z = 0.0f;
             o->actor.unkD4->unk18.f = 0.0f;
-            func_80133998(&o->actor, 5, 0, 0, 0.0f);
+            animPlay(&o->actor, 5, 0, 0, 0.0f);
         }
     }
 }
@@ -2275,7 +2275,7 @@ void func_80195794(Unk300 *o) {
 void func_80195CD4(Unk300 *o, s32 idx) {
     o->actor.unkD0 = &D_801ED8F0[idx];
     func_80191284(o, idx);
-    func_80133900(&o->actor);
+    animReset(&o->actor);
     func_8015C840(&o->actor);
     o->actor.unkBC.x = o->actor.unkBC.y = o->actor.unkBC.z = 0.0f;
     func_801919F4(o, idx);
@@ -2361,14 +2361,14 @@ void func_80195D50(Unk300 *o) {
     }
     o->actor.unk22 = 2;
     if (o->ai.unk1D0[2] != 0) {
-        func_801B7764(&o->actor.unk34, 5, 0x13);
+        pclBurst(&o->actor.unk34, 5, 0x13);
         func_80178134(0x45, &o->actor.unk34, 0x64, 0x80);
         return;
     }
     if (o->actor.unk20 >= 0x2B) {
-        func_801B66D4(5, &o->actor.unk34, &D_801ED3C4, 0, 0);
+        pclSpawn(5, &o->actor.unk34, &D_801ED3C4, 0, 0);
     }
-    func_801B7764(&o->actor.unk34, 5, 0x13);
+    pclBurst(&o->actor.unk34, 5, 0x13);
     switch (o->actor.unk20) {
     case 0x27:
         func_80177A14(gGameState[0].unk03 * 4 + 0x20 + randInt(2));
@@ -2381,11 +2381,11 @@ void func_80195D50(Unk300 *o) {
         break;
     case 0x28:
         func_80177A14(gGameState[0].unk03 * 4 + 0x20 + randInt(2));
-        func_801B70F8(&o->actor.unk34, 4, 0.0f, 5.0f);
-        func_801B7764(&o->actor.unk34, 5, 8);
+        pclRingScaled(&o->actor.unk34, 4, 0.0f, 5.0f);
+        pclBurst(&o->actor.unk34, 5, 8);
         break;
     case 0x23:
-        func_801B70F8(&o->actor.unk34, 4, 0.0f, 5.0f);
+        pclRingScaled(&o->actor.unk34, 4, 0.0f, 5.0f);
         break;
     case 0x1C:
         func_80178134(0x1B, &o->actor.unk34, 0x64, 0x80);
@@ -2404,7 +2404,7 @@ void func_80195D50(Unk300 *o) {
             v.x = randInt(0x15) - 10;
             v.z = randInt(0x15) - 10;
             v.y = randInt(10) + 5;
-            pc = func_801B66D4(2, &o->actor.unk34, &v, 0, 0);
+            pc = pclSpawn(2, &o->actor.unk34, &v, 0, 0);
             if (o->actor.unk20 == 9 && pc != NULL) {
                 pc->unkE8.unk18 *= 2;
                 pc->unkE8.unk1A *= 2;
@@ -2423,8 +2423,8 @@ void func_80195D50(Unk300 *o) {
                 pc->act.unk70 = 1.0f;
             }
         }
-        func_801B66D4(0xE, &o->actor.unk34, &D_801ED3C4, 0, 0);
-        func_801B66D4(0xF, &o->actor.unk34, &D_801ED3C4, 0, 0);
+        pclSpawn(0xE, &o->actor.unk34, &D_801ED3C4, 0, 0);
+        pclSpawn(0xF, &o->actor.unk34, &D_801ED3C4, 0, 0);
         break;
     case 0xA:
     case 0xC:
@@ -2461,11 +2461,11 @@ void func_801963AC(void) {
         }
         if (o->actor.unk20 == 0x29) {
             o->actor.unkDC->unk08 = 0;
-            func_80133B9C(&o->actor);
+            animClearQueue(&o->actor);
             o->ai.unk194 = 0x28;
-            func_80133998(&o->actor, 0xB, 0, 0, 0);
-            func_80133998(&o->actor, 6, 0, 1, 0);
-            func_80133998(&o->actor, 1, 0, 1, 0);
+            animPlay(&o->actor, 0xB, 0, 0, 0);
+            animPlay(&o->actor, 6, 0, 1, 0);
+            animPlay(&o->actor, 1, 0, 1, 0);
         }
         o->ai.unk164 = (o->ai.unk164 < 0x3C) ? 0x3C : o->ai.unk164;
         func_801B1344(1);
@@ -2605,7 +2605,7 @@ void func_80196610(Unk300 *o) {
     if (b > 0xFF) {                                                                           \
         b = 0xFF;                                                                             \
     }                                                                                         \
-    func_80189E78(from, to, r, g, b, D_801EFDD7, D_801EFDD8, 6, D_801EFDDC, D_801EFDE0)
+    ribbonQueue(from, to, r, g, b, D_801EFDD7, D_801EFDD8, 6, D_801EFDDC, D_801EFDE0)
 
 /* A frame of unk1D0[1]'s countdown: the enemy shrinks by 0.94 (its shadow
  * with it, and its collision records' unk1C by 0.96) while bolts run round
@@ -2703,7 +2703,7 @@ void func_801971A8(Vec3f *pos) {
     v.x += pos->x;
     v.y += pos->y;
     v.z += pos->z;
-    func_801B66D4(0x13, &v, &D_801ED3C4, 0, 0);
+    pclSpawn(0x13, &v, &D_801ED3C4, 0, 0);
     v.x = 0.0f;
     v.z = -15.0f;
     v.y = -sineWave(D_801F01A0, D_802004E0, 0) * 5.0f;
@@ -2711,5 +2711,5 @@ void func_801971A8(Vec3f *pos) {
     v.x += pos->x;
     v.y += pos->y;
     v.z += pos->z;
-    func_801B66D4(0x13, &v, &D_801ED3C4, 0, 0);
+    pclSpawn(0x13, &v, &D_801ED3C4, 0, 0);
 }

@@ -25,8 +25,8 @@
 
 /* not defined in C */
 /* as src/code_8014A5C0.c (code_8011C7F0.c) */
-/* Still assembly (code_801B6370.c). Read off the body: $a0 is compared as a signed word (slti 0x17 at 0x801B67E0); $a1 and $a2 are copied whole, three words each, to +0x34 and +0x58 of the record (0x801B6894, 0x801B67C8); $a3 and the word at 0x38($sp) are kept whole; the result is an element of D_802A2000[] (index * 0x120) or 0. Twelve files declared it, with five return types. */
-Pcl *func_801B66D4(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
+/* Still assembly (code_801B6370.c). Read off the body: $a0 is compared as a signed word (slti 0x17 at 0x801B67E0); $a1 and $a2 are copied whole, three words each, to +0x34 and +0x58 of the record (0x801B6894, 0x801B67C8); $a3 and the word at 0x38($sp) are kept whole; the result is an element of gPcls[] (index * 0x120) or 0. Twelve files declared it, with five return types. */
+Pcl *pclSpawn(s32 arg0, Vec3f *arg1, Vec3f *arg2, s32 arg3, s32 arg4);
 
 /* src/code_8010C920.c */
 s32 func_8010D4DC(char *name, s32 mode);
@@ -117,14 +117,14 @@ void saveRecordSlot(u8 arg0);
 void saveRepair(void);
 
 /* src/code_80133900.c */
-void func_80133900(Actor *actor);
+void animReset(Actor *actor);
 /* An actor: unkDC is loaded off it (lw 0xDC, 0x801339B4). loop and queue are u8: the body masks both (andi 0xFF at 0x801339CC and 0x80133A2C). speed is f32: lwc1 0x38($sp) at 0x801339B8. Eight files declared it, six with s32 for the two bytes and one with s32 for the float; every caller is byte-identical with this. */
-void func_80133998(Actor *actor, s32 seg, u8 loop, u8 queue, f32 speed);
-void func_80133B90(Actor *actor, f32 speed);
+void animPlay(Actor *actor, s32 seg, u8 loop, u8 queue, f32 speed);
+void animSetSpeed(Actor *actor, f32 speed);
 /* An actor (lw 0xDC off it at 0x80133B9C). Two files declared the parameter as the 0x300-byte record that opens with one. */
-void func_80133B9C(Actor *actor);
-void func_80133BD0(Actor *actor);
-s32 func_80133E24(Actor *actor, f32 frame);
+void animClearQueue(Actor *actor);
+void animStep(Actor *actor);
+s32 animAtFrame(Actor *actor, f32 frame);
 
 /* src/code_80133E60.c */
 s32 func_80133E60(void);
@@ -155,12 +155,12 @@ s32 DMAGetSize(u8 *start, u8 *end);
 void DMAMemory(u8 *dst, u8 *start, u8 *end);
 
 /* src/code_801425D0.c */
-void func_80142700(Actor *actor, s32 flags);
-void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
-void func_80142A10(void);
-void func_801431AC(void);
-void func_801437E4(Actor *a);
-void func_80144AF8(Actor *a, f32 sx, f32 sz);
+void actorAllocParts(Actor *actor, s32 flags);
+void actorLoadModel(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5);
+void loadCommonModels(void);
+void drawScene(void);
+void actorDraw(Actor *a);
+void meshScrollUv(Actor *a, f32 sx, f32 sz);
 
 /* src/code_80145680.c */
 void textSetFont(u8 arg0);
@@ -221,7 +221,7 @@ void func_8014ACB4(Spr *node);
 void func_8014AD0C(void);
 void func_8014B03C(void);
 void func_8014B360(void);
-/* The third argument is UNSIGNED, on two callers' evidence: func_801B66D4
+/* The third argument is UNSIGNED, on two callers' evidence: pclSpawn
  * loads it from an s16 member with `lhu $a2,0xE6($s0)` (0x801B6948) and
  * func_801A96A8 with `lhu` at 0x801AA464; for an s16 parameter both loads
  * are `lh`. Every other caller passes a literal 0. The definition only
@@ -244,18 +244,18 @@ void func_8014ED9C(SprSlot *p);
 void func_8014F38C(void);
 
 /* src/code_8014F400.c */
-void func_8014F400(void);
-void func_8014F510(s32 arg0);
-void func_8014FCF8(void * *out, s32 key, s32 verbose);
-void func_8014FE88(void);
+void texBanksInit(void);
+void texBankLoad(s32 arg0);
+void texFind(void * *out, s32 key, s32 verbose);
+void texAnimatePalettes(void);
 
 /* src/code_80150110.c */
-s32 func_80150110(s32 arg0, s32 arg1);
-void func_80150EA4(s32 arg0);
-void func_80151FD0(ActSkel **out, s32 key, u8 *name, s32 verbose);
-void func_80152330(void * *out, s32 arg1);
-s32 func_80152498(s32 count);
-s32 func_801526C4(s32 count);
+s32 objReloc(s32 arg0, s32 arg1);
+void objBankLoad(s32 arg0);
+void objFind(ActSkel **out, s32 key, u8 *name, s32 verbose);
+void objFindNode(void * *out, s32 arg1);
+s32 loadLandscape(s32 count);
+s32 loadRecord(s32 count);
 void stopDrawing(s32 arg0);
 void startDrawing(s32 arg0);
 
@@ -289,14 +289,14 @@ void func_801628F4(Actor *arg0, Vec3f *arg1, f32 arg2, f32 arg3, f32 arg4, s32 a
 void func_80162B60(Actor *arg0);
 
 /* src/code_80162BE0.c */
-void func_80162BE0(void);
+void camInit(void);
 /* Seven arguments, and the first three really are f32 reaching $a0-$a2 by
  * `lw`: plain o32 passes only the first two FP arguments in $f12/$f14. The
  * other call site, func_8011AB30, pins the tail (&D_801ED3C4, 0xA, 0). (code_8011C7F0.c) */
-void func_80162EAC(f32 arg0, f32 arg1, f32 arg2, Vec3f *arg3, Vec3f *arg4, s32 arg5, s32 arg6);
-void func_801648E0(void);
-void func_80165140(Vec3f *arg0);
-void func_80165230(void);
+void camFixedShot(f32 arg0, f32 arg1, f32 arg2, Vec3f *arg3, Vec3f *arg4, s32 arg5, s32 arg6);
+void camSwing(void);
+void camGlideFrom(Vec3f *arg0);
+void camFaceLookAt(void);
 
 /* src/code_80165340.c */
 void func_80167604(s32 state);
@@ -364,14 +364,14 @@ void func_801831FC(void *dst, u8 **pp, s32 n);
 void func_80183240(Actor *actor, s32 arg1, f32 x, f32 y, f32 z, s32 arg5);
 
 /* src/code_80188F90.c */
-void func_80188F90(void);
+void lightsInit(void);
 void func_80188FB4(void);
-void func_801891E4(Lights *t, u8 r, u8 g, u8 b);
-void func_80189224(Actor *arg0);
-void func_8018978C(void);
-void func_80189BE8(Lights *g, s32 id, f32 du, f32 dv);
-void func_80189C9C(void);
-void func_80189E78(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6, s16 arg7, f32 arg8, f32 arg9);
+void lightsSetAmbient(Lights *t, u8 r, u8 g, u8 b);
+void lightsEmit(Actor *arg0);
+void lightsUpdate(void);
+void lightTurnBy(Lights *g, s32 id, f32 du, f32 dv);
+void ribbonsDraw(void);
+void ribbonQueue(Vec3f *pos, Vec3f *dir, u8 arg2, u8 arg3, u8 arg4, u8 arg5, u16 arg6, s16 arg7, f32 arg8, f32 arg9);
 
 /* src/code_8018A9D0.c */
 void func_8018A9D0(void);
@@ -482,9 +482,9 @@ void func_801A6170(Unk300 *o);
 s32 func_801A67E4(void);
 
 /* src/code_801A6820.c */
-void func_801A6820(void);
-s32 func_801A6844(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, Src *arg5, s32 arg6, s32 arg7);
-void func_801A69F8(Ptcl *p);
+void footprintListInit(void);
+s32 footprintInit(Ptcl *p, Vec3f *pos, Vec3f *vel, f32 arg3, f32 arg4, Src *arg5, s32 arg6, s32 arg7);
+void footprintLink(Ptcl *p);
 void func_801A8794(void);
 
 /* src/code_801A8E30.c */
@@ -517,10 +517,10 @@ void func_801B39DC(s32 arg0, s32 arg1, f32 arg2);
 void func_801B3CA8(void);
 
 /* src/code_801B4010.c */
-void func_801B4010(void);
-void func_801B4BBC(void);
-void func_801B4D90(void);
-void func_801B614C(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q);
+void waterListInit(void);
+void meshAnimateAll(void);
+void waterUpdate(void);
+void waterWake(Vec3f *pos, Vec3f *vel, void *arg2, f32 y, f32 speed, Quat *q);
 
 /* src/code_801B7B40.c */
 void func_801B7B40(void);

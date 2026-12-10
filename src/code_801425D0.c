@@ -10,8 +10,8 @@
  * files use are declared in include/variables.h. Pieces nothing references
  * are marked UNKNOWN; each is the smallest declaration that keeps the next
  * address. */
-s32 D_801EC810 = 0;
-s32 D_801EC814 = 0;
+s32 gActColCount = 0;
+s32 gActBehCount = 0;
 s32 D_801EC818 = 0;
 /* UNKNOWN: 0x44 zero bytes. */
 s32 D_801EC81C[17] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -20,13 +20,13 @@ s32 D_801EC860 = 0;
  * 0x801EC864. */
 s16 D_801EC864 = 0;
 u8 D_801EC866 = 0;
-s32 D_801EC868 = 0;
-s32 D_801EC86C = 0;
-s32 D_801EC870 = 0;
+s32 gMdlDepth = 0;
+s32 gFrameMtxCount = 0;
+s32 gMtxLoadDepth = 0;
 /* UNKNOWN: a zero word. */
 s32 D_801EC874 = 0;
-s16 D_801EC878 = 0x8F;
-s16 D_801EC87A = 0;
+s16 gDrawAlpha = 0x8F;
+s16 gDrawActorAlpha = 0;
 u8 D_801EC87C = 0;
 /* UNKNOWN: two display lists nothing references by name, the first for a
  * fogged and the second for a plain shaded opaque surface. Written as the
@@ -51,7 +51,7 @@ Gfx D_801EC8B0[6] = {
 };
 /* UNKNOWN: a zero word. */
 s32 D_801EC8E0 = 0;
-u8 D_801EC8E4 = 1;
+u8 gDrawStateDirty = 1;
 f32 D_801EC8E8 = 1.0f;
 f32 D_801EC8EC = 0.5f;
 s32 D_801EC8F0 = 0;
@@ -62,7 +62,7 @@ s32 D_801EC8F0 = 0;
  * This object owns the .rodata block 0x80105F50-0x801060E3, declared in
  * glover.yaml. The ROM shows an assembler-built pool at its tail: 20.0f,
  * 8.0f, 300.0f, 2^31, 20.0f, a double, 25.0f, then 1.0f, 1.0f and the
- * double 0.1 -- the first-use order of func_80144F0C followed by
+ * double 0.1 -- the first-use order of meshWaveUv followed by
  * func_80145298, with two undeduplicated repeats and 0.1 landing at the
  * 4-byte-aligned 0x801060DC. Both are MATCHING_GUIDE's tells for a pool the
  * period assembler built rather than one cc1 emitted; fixup_asm.py's
@@ -73,12 +73,12 @@ s32 D_801EC8F0 = 0;
  *
  * The block matters to the remaining GLOBAL_ASM functions. The 2^31 at
  * 0x801060C0 is emitted by cc1 itself to lower a float->unsigned
- * conversion, so no extern spelling can reproduce it (func_80144F0C stalls
+ * conversion, so no extern spelling can reproduce it (meshWaveUv stalls
  * at 209/211 without it). And a li.s is a const_double rather than a MEM,
  * so it escapes the unconditional call anti-dependence gcc 2.7's scheduler
  * places on every memory read -- an `extern const f32` load can never be
  * hoisted above a preceding call however it is spelled, which costs
- * func_80142A10 a 4-word shift at 329/415.
+ * loadCommonModels a 4-word shift at 329/415.
  *
  * Every decompiled function writes its literals as plain literals; the
  * functions matched before ownership landed referenced theirs as externs
@@ -162,33 +162,33 @@ extern u8      D_8028F914[];
  * CSE, which only fires when the addresses share one symbol. */
 extern u8      D_801EC7D1;
 extern u8      D_801EC7E4;
-extern u8      D_80263AC0[];
-extern u8     *D_80269F3C;
+extern u8      gVtxBufs[];
+extern u8     *gVtxHead;
 extern Fog     D_801ED400;
 extern Gfx    *gDisplayListHead;
 extern s32     D_80289310;
 extern Elem    D_8029999C[];
-extern Vec3fG  D_80263AB0;
-extern s32     D_80263ABC;
-extern u8      D_8026A144;
+extern Vec3fG  gDrawScale;
+extern s32     gDrawStatMtx;
+extern u8      gDrawUseStatMtx;
 extern u8      D_80290374[];
-extern Vec3fG  D_80269EC0[];
-extern Actor  *D_80269F38;
+extern Vec3fG  gMdlScale[];
+extern Actor  *gDrawActor;
 
 extern s32  crcString(u8 *name);
 extern void profStart(s32, u8 *);
 extern void profStop(s32);
 extern void func_801B3D60(void);
 extern void func_801A7AC4(u8);
-extern void func_801A7B8C(void);
-extern void func_801A6C24(void);
+extern void shadowsDraw(void);
+extern void footprintsDraw(void);
 extern void func_801C61A0(f32 *m, f32 x, f32 y, f32 z);
 extern void func_801C5F20(f32 *m, f32 x, f32 y, f32 z);
 extern void quatToMtx(Quat *q, f32 *m);
 extern void func_801C5580(f32 *d, f32 *a, f32 *b);
-/* Variadic, as every other TU declares it: func_80142A10 calls it with two
+/* Variadic, as every other TU declares it: loadCommonModels calls it with two
  * arguments. Checked: the cc1 -O2 -G0 output for the rest of this file is
- * byte-identical under this prototype, so func_80142700 is unaffected. */
+ * byte-identical under this prototype, so actorAllocParts is unaffected. */
 extern s32  sprintf(void *buf, void *fmt, ...);
 extern void func_80191284(Actor *actor, s32 arg1);
 extern void quatSlerp(MdlKey *a, MdlKey *b, f32 t, Quat *out);
@@ -199,10 +199,10 @@ extern int  abs(int x);
 /* Forward declarations for functions defined in this file,
  * generated from the definitions so they cannot drift. */
 s32  func_801425D0(RelocNode **pp, s16 arg);
-void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d);
-void func_80144F0C(MdlNode *m);
+void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d);
+void meshWaveUv(MdlNode *m);
 void func_80145298(Anim *o, f32 t, s16 lo, s16 hi, f32 dt);
-s32  func_80145258(Actor *a);
+s32  actorInRange(Actor *a);
 
 /* Relocation pass over one freshly DMA'd object and its two children.
  * D_80269F68 is the bump pointer into the staging buffer: it doubles as the
@@ -250,23 +250,23 @@ s32 func_801425D0(RelocNode **pp, s16 arg) {
 
 /* Attach an actor's optional sub-objects, one per flag bit. Each allocation
  * names itself: the "%d" ones format a running counter into a stack buffer
- * first, so D_801EC814 and D_801EC810 are post-incremented in the call.
+ * first, so gActBehCount and gActColCount are post-incremented in the call.
  *
  * Which stores are chained decides the register allocation. unkBC/unkC0/unkC4
  * and unk0C/unk0D are chained so each keeps one base register; the rest are
  * separate statements, and the ROM reloads the base for each one. */
-void func_80142700(Actor *actor, s32 flags) {
+void actorAllocParts(Actor *actor, s32 flags) {
     char buf[0x18];
     s32 i;
 
     actor->unkBC.x = actor->unkBC.y = actor->unkBC.z = 1.0f;
     if (flags & 1) {
-        sprintf(buf, "ActBeh%d", D_801EC814++);
+        sprintf(buf, "ActBeh%d", gActBehCount++);
         actor->unkD0 = jalloc(0x50, 1, buf);
         actor->unkD0->unk2C = 2.5f;
     }
     if (flags & 2) {
-        sprintf(buf, "ActCol%d", D_801EC810++);
+        sprintf(buf, "ActCol%d", gActColCount++);
         actor->unkD8 = jalloc(0x18C, 1, buf);
         actor->unkD8->unk18B = 1;
         actor->unkD8->unk058[0].flags = 0x20;
@@ -278,12 +278,12 @@ void func_80142700(Actor *actor, s32 flags) {
     if (flags & 4) {
         if (actor->unkC8 != 0 && actor->unkC8->unk18 != 0) {
             actor->unkDC = jalloc(0x50, 1, "Act_Anim");
-            func_80133900(actor);
+            animReset(actor);
         }
     }
     if (flags & 8) {
         actor->unkCC = jalloc(0x58, 1, "Act_Shad");
-        actor->unkCC->unk10 = D_801F0238;
+        actor->unkCC->unk10 = gShadQuad;
         actor->unkCC->unk0C = actor->unkCC->unk0D = 0xFF;
         actor->unkCC->unk0E = 0xA;
     }
@@ -301,10 +301,10 @@ void func_80142700(Actor *actor, s32 flags) {
 /* Load a model by name into an actor and place it. The chained assignment on
  * unkBC/unkC0/unkC4 is required: it emits the stores in C4, C0, BC order off
  * one register, which three separate statements do not. */
-void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5) {
-    func_80151FD0(&actor->unkC8, crcString(name), name, 1);
+void actorLoadModel(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5) {
+    objFind(&actor->unkC8, crcString(name), name, 1);
     if (actor->unkC8 != NULL) {
-        func_80142700(actor, arg5);
+        actorAllocParts(actor, arg5);
         actor->unk34.x = x;
         actor->unk34.y = y;
         actor->unk34.z = z;
@@ -313,11 +313,11 @@ void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5) {
     }
 }
 
-/* func_80142A10 -- 415/415 (seg 415, LCS 415), .rodata 0x80105FC0-0x80106087
+/* loadCommonModels -- 415/415 (seg 415, LCS 415), .rodata 0x80105FC0-0x80106087
  * byte-identical (200 bytes) from the same object.
  *
  * Score:  nix-shell shell.nix --run "AS_OPT=-O1 SEGSCORE=1 tools/try_match.sh \
- *             <this file> func_80142A10 '-O2 -G0'"
+ *             <this file> loadCommonModels '-O2 -G0'"
  * NOTE: SDK must be 0 (the default) for this TU.  SDK=1 selects the SDK
  * assembler (-march=mips2, s.d -> real sdc1), but the ROM prologue saves the
  * FP callee-saves as swc1 pairs (0x80142A30-3C: swc1 $f23/$f22/$f21/$f20), and
@@ -349,7 +349,7 @@ void func_80142928(Actor *actor, u8 *name, f32 x, f32 y, f32 z, s32 arg5) {
  * at the end of the long call-free-for-sched basic block that starts at
  * .L80142D04 (calls do not end a basic block for gcc 2.7's scheduler).  With
  * no dependencies at all, sched1 lifts them over the eight sprintf/
- * crcString/func_80151FD0 calls to the top of the block, and their high
+ * crcString/objFind calls to the top of the block, and their high
  * LUIDs order them AFTER the a0/a1 setup of the first sprintf (insns 349/351)
  * and BEFORE the 0.05f for the D_8029F978 stores (insn 336).  sched1 output is
  * therefore  a0, a1, 1.0, 1/45, 0.05, i=0, &D_80297940, swc1 x3, jal  and
@@ -389,10 +389,10 @@ static __inline void loadModel(Actor *a, u8 *name) {
     s32 handle;
 
     handle = crcString(name);
-    func_80151FD0(&a->unkC8, handle, name, 1);
+    objFind(&a->unkC8, handle, name, 1);
 }
 
-void func_80142A10(void) {
+void loadCommonModels(void) {
     u8 buf[0x10];
     Actor *p;
     s32 i;
@@ -406,7 +406,7 @@ void func_80142A10(void) {
     if (type == 0x28) {
         loadModel(p, "robot.ndo");
         if (p->unkC8 != NULL) {
-            func_80142700(p, -1);
+            actorAllocParts(p, -1);
             p->unk34.x = 0.0f;
             p->unk34.y = 0.0f;
             p->unk34.z = 0.0f;
@@ -419,7 +419,7 @@ void func_80142A10(void) {
         if (type >= 0x2C && type <= 0x2D) {
             loadModel(p, "hoop.ndo");
             if (p->unkC8 != NULL) {
-                func_80142700(p, -1);
+                actorAllocParts(p, -1);
                 p->unk34.x = 0.0f;
                 p->unk34.y = 0.0f;
                 p->unk34.z = 0.0f;
@@ -429,7 +429,7 @@ void func_80142A10(void) {
         } else {
             loadModel(p, "goodglov.ndo");
             if (p->unkC8 != NULL) {
-                func_80142700(p, -1);
+                actorAllocParts(p, -1);
                 p->unk34.x = 0.0f;
                 p->unk34.y = 0.0f;
                 p->unk34.z = 0.0f;
@@ -446,7 +446,7 @@ void func_80142A10(void) {
     p->unk28 |= 4;
     loadModel(p, "gball.ndo");
     if (p->unkC8 != NULL) {
-        func_80142700(p, 0x1A);
+        actorAllocParts(p, 0x1A);
         p->unk34.x = 0.0f;
         p->unk34.y = 0.0f;
         p->unk34.z = 0.0f;
@@ -463,25 +463,25 @@ void func_80142A10(void) {
 
     sprintf(buf, "crystalball.ndo");
     handle = crcString(buf);
-    func_80151FD0(&D_8029F5CC, handle, buf, 0);
+    objFind(&D_8029F5CC, handle, buf, 0);
     sprintf(buf, "ballbit.ndo");
     handle = crcString(buf);
-    func_80151FD0(&D_8029FA60, handle, buf, 0);
+    objFind(&D_8029FA60, handle, buf, 0);
     sprintf(buf, "snowbit.ndo");
     handle = crcString(buf);
-    func_80151FD0(&D_8029F460, handle, buf, 0);
+    objFind(&D_8029F460, handle, buf, 0);
     sprintf(buf, "boulderbit.ndo");
     handle = crcString(buf);
-    func_80151FD0(&D_8029F43C, handle, buf, 0);
+    objFind(&D_8029F43C, handle, buf, 0);
     sprintf(buf, "frag.ndo");
     handle = crcString(buf);
-    func_80151FD0(&D_8029F970, handle, buf, 0);
+    objFind(&D_8029F970, handle, buf, 0);
     sprintf(buf, "explosion.ndo");
     handle = crcString(buf);
-    func_80151FD0(&D_8029F0F0, handle, buf, 0);
+    objFind(&D_8029F0F0, handle, buf, 0);
     sprintf(buf, "nmefrog.ndo");
     handle = crcString(buf);
-    func_80151FD0(&D_802996E4, handle, buf, 0);
+    objFind(&D_802996E4, handle, buf, 0);
 
     for (i = 0; i < 3; i++) {
         p = &D_80297940[i];
@@ -489,7 +489,7 @@ void func_80142A10(void) {
         p->unk28 |= 4;
         loadModel(p, "gball.ndo");
         if (p->unkC8 != NULL) {
-            func_80142700(p, 0);
+            actorAllocParts(p, 0);
             p->unk34.x = 0.0f;
             p->unk34.y = 0.0f;
             p->unk34.z = 0.0f;
@@ -513,7 +513,7 @@ void func_80142A10(void) {
         p->unk28 |= 4;
         loadModel(p, "plaster.ndo");
         if (p->unkC8 != NULL) {
-            func_80142700(p, 0x10);
+            actorAllocParts(p, 0x10);
             p->unk34.x = 0.0f;
             p->unk34.y = 0.0f;
             p->unk34.z = 0.0f;
@@ -526,7 +526,7 @@ void func_80142A10(void) {
     for (i = 0; i < 30; i++) {
         if (D_801F0330[i].count == 0) {
             handle = crcString(D_801F0330[i].unk00);
-            func_80151FD0(&D_801F0330[i].unk10, handle, D_801F0330[i].unk00, 0);
+            objFind(&D_801F0330[i].unk10, handle, D_801F0330[i].unk00, 0);
         }
     }
 }
@@ -539,10 +539,10 @@ void func_80142A10(void) {
 extern void mtxStackCopyTop(void);
 extern void guMtxF2L(f32 mf[4][4], void *m);
 
-/* Gives every actor of kind 0x3C in the D_8026A148 list a baked matrix:
+/* Gives every actor of kind 0x3C in the gActors list a baked matrix:
  * unk1C is (re)allocated as a 0x40-byte "statMtx" and filled with
  * translate * rotate * scale, built on the matrix stack and converted to
- * fixed point. Every other actor's unk1C is cleared. func_801437E4 builds
+ * fixed point. Every other actor's unk1C is cleared. actorDraw builds
  * no transform for an actor that has one (while D_801EC87C is 0).
  *
  * The else arm leaves with `continue` and the matrix work stands behind the
@@ -564,7 +564,7 @@ extern void guMtxF2L(f32 mf[4][4], void *m);
  *    store is lifted out of it. Written `if (!= 0x3C) { clear; continue; }`
  *    ahead of everything, the store is the fall-through and the ROM's two
  *    words become four (`beq`, `nop`, `j`, store: 75 instructions).
- *  - 0x8014317C forms &D_8026A148 again at the bottom of every pass, while
+ *  - 0x8014317C forms &gActors again at the bottom of every pass, while
  *    0x3C and the two matrix addresses sit in $s3/$s2/$s1. loop.c moves an
  *    invariant out when threshold * uses * lifetime >= the loop's insn
  *    count, and takes 3 off the threshold for each one moved: 61, 58, 55,
@@ -577,17 +577,17 @@ extern void guMtxF2L(f32 mf[4][4], void *m);
  *    them (the loads have to lead the call by their latency) and reorg
  *    takes it for the call's delay slot; here the join label is between.
  *
- * `l` is this file's list walk (func_801431AC has the note): the head is
+ * `l` is this file's list walk (drawScene has the note): the head is
  * read through the local, the end is compared with the constant address. */
-void func_8014308C(void) {
+void buildStatMtx(void) {
     f32 m0[16];
     f32 m1[16];
     f32 m2[16];
     ActorList *l;
     Actor *p;
 
-    l = &D_8026A148;
-    for (p = l->sentinel.unk00; p != &D_8026A148.sentinel; p = p->unk00) {
+    l = &gActors;
+    for (p = l->sentinel.unk00; p != &gActors.sentinel; p = p->unk00) {
         if (p->unk20 == 0x3C) {
             if (p->unkC8 != NULL) {
                 jfree((void **)&p->unk1C);
@@ -625,7 +625,7 @@ void func_8014308C(void) {
  * global directly gives a symbolic lw plus a second address materialisation
  * (one word too many); routing the comparison through the pointer too
  * coalesces them (one word too few). The ROM has the mix. */
-void func_801431AC(void) {
+void drawScene(void) {
     Actor *q;
     Actor *p;
     Bullet *w;
@@ -647,16 +647,16 @@ void func_801431AC(void) {
     D_80269F70.count = 0;
     D_80269F70.sentinel.unk14 = &D_80269F70.sentinel;
     D_80269F70.sentinel.unk10 = &D_80269F70.sentinel;
-    l2 = &D_8026A148;
-    for (p = l2->sentinel.unk00; p != &D_8026A148.sentinel; p = p->unk00) {
+    l2 = &gActors;
+    for (p = l2->sentinel.unk00; p != &gActors.sentinel; p = p->unk00) {
         p->unk18 = vec3DistSq(&p->unk34, D_8028F914);
         func_8015C7C4(p);
     }
     profStop(3);
-    D_801EC86C = 0;
+    gFrameMtxCount = 0;
     D_801EC7E6 = 1;
     D_801EC866 = 0;
-    D_80269F3C = D_80263AC0 + D_801EC7F4 * 12800;
+    gVtxHead = gVtxBufs + D_801EC7F4 * 12800;
     profStart(3, "NEAR");
     D_801EC7EB = D_801EC7D1;
     func_8013CEEC();
@@ -676,22 +676,22 @@ void func_801431AC(void) {
         m = q->unkC8->unk0C;
         if ((m->flags.w & 0x82) == 0) {
             if ((m->flags.h.h32 & 8) == 0) {
-                func_80189224(q);
+                lightsEmit(q);
             }
-            func_801437E4(q);
+            actorDraw(q);
         }
     }
     for (i = 0; i < 120; i++) {
-        if (D_802A2000[i].unkE4 != 0 && D_802A2000[i].act.unkC8 != 0) {
-            func_80189224(&D_802A2000[i].act);
-            func_801437E4(&D_802A2000[i].act);
+        if (gPcls[i].unkE4 != 0 && gPcls[i].act.unkC8 != 0) {
+            lightsEmit(&gPcls[i].act);
+            actorDraw(&gPcls[i].act);
         }
     }
     lw = &D_8029F210;
     for (w = lw->sentinel.prev; w != &D_8029F210.sentinel; w = w->prev) {
         if (w->act.unkC8 != 0 && (w->act.unkC8->unk0C->flags.h.h32 & 2) == 0) {
-            func_80189224(&w->act);
-            func_801437E4(&w->act);
+            lightsEmit(&w->act);
+            actorDraw(&w->act);
         }
     }
     if (D_80289310 != 0) {
@@ -709,16 +709,16 @@ void func_801431AC(void) {
         m = q->unkC8->unk0C;
         if ((m->flags.w & 0x82) == 2) {
             if ((m->flags.h.h32 & 8) == 0) {
-                func_80189224(q);
+                lightsEmit(q);
             }
-            func_801437E4(q);
+            actorDraw(q);
         }
     }
     lw = &D_8029F210;
     for (w = lw->sentinel.prev; w != &D_8029F210.sentinel; w = w->prev) {
         if (w->act.unkC8 != 0 && (w->act.unkC8->unk0C->flags.h.h32 & 2) != 0) {
-            func_80189224(&w->act);
-            func_801437E4(&w->act);
+            lightsEmit(&w->act);
+            actorDraw(&w->act);
         }
     }
     if (D_80289310 != 0) {
@@ -731,17 +731,17 @@ void func_801431AC(void) {
             fl = q->unkC8->unk0C->flags.h.h32;
             if ((fl & 0x80) != 0) {
                 if ((fl & 8) == 0) {
-                    func_80189224(q);
+                    lightsEmit(q);
                 }
                 func_801A7AC4(q->unk26);
-                func_801437E4(q);
+                actorDraw(q);
             }
         }
         D_801EC7E4 = 0;
         D_801EC7EC = 1;
-        func_801A7B8C();
-        func_801A6C24();
-        func_80189C9C();
+        shadowsDraw();
+        footprintsDraw();
+        ribbonsDraw();
         func_801BB0A4();
         D_801EC7EC = 0;
     }
@@ -751,9 +751,9 @@ void func_801431AC(void) {
     for (i = 0; i < D_801EC860; i++) {
         D_80269F40[i]->unk18 = 0;
         if ((D_80269F40[i]->unkC8->unk0C->flags.h.h32 & 8) == 0) {
-            func_80189224(D_80269F40[i]);
+            lightsEmit(D_80269F40[i]);
         }
-        func_801437E4(D_80269F40[i]);
+        actorDraw(D_80269F40[i]);
     }
     gfxCloseTask(0, 0);
     profStop(3);
@@ -766,21 +766,21 @@ void func_801431AC(void) {
 }
 
 /* Draw one actor: build its transform, push the animation blend matrices,
- * then hand the model to func_80143AFC and pop back.
+ * then hand the model to mdlDrawNode and pop back.
  *
  * Three spellings decided this one. The `t` temp is needed because
- * `D_80263ABC = a->unk1C` followed by `if (a->unk1C != 0)` emits two loads
- * where the ROM has one. D_80263AB0 and D_80269EC0 must be struct members
+ * `gDrawStatMtx = a->unk1C` followed by `if (a->unk1C != 0)` emits two loads
+ * where the ROM has one. gDrawScale and gMdlScale must be struct members
  * rather than scalars so their accesses conflict with the actor's under
  * MEM_IN_STRUCT_P, which is what pins the ROM's load/store interleave; as
  * scalars the scheduler hoists all three loads to the top of the block. And
- * the D_80269EC0 stores are chained so they come out EC8, EC4, EC0 off a
+ * the gMdlScale stores are chained so they come out EC8, EC4, EC0 off a
  * single load, as the ROM has them.
  *
  * The frame is 0xF8: 0x10 of outgoing args, then m0/m1/m2 at sp+0x10, +0x50
  * and +0x90 and the quaternion at +0xD0. cc1 lays BLKmode locals out in
  * declaration order at -O2, so that order is what reproduces the layout. */
-void func_801437E4(Actor *a) {
+void actorDraw(Actor *a) {
     f32 m0[16];
     f32 m1[16];
     f32 m2[16];
@@ -791,11 +791,11 @@ void func_801437E4(Actor *a) {
 
     val = 0.0f;
     t = a->unk1C;
-    D_80263ABC = t;
+    gDrawStatMtx = t;
     if (t != 0 && D_801EC87C == 0) {
-        D_8026A144 = 1;
+        gDrawUseStatMtx = 1;
     } else {
-        D_8026A144 = 0;
+        gDrawUseStatMtx = 0;
     }
     /* Written as one short-circuit test, not nested ifs, because
      * tools/asm_processor.py locates a compiled function's definition by the
@@ -803,18 +803,18 @@ void func_801437E4(Actor *a) {
      * in an `if` condition looks exactly like a definition to it, and the
      * function then gets emitted here instead of at its real position. See
      * the note in the commit message. */
-    if (D_801EC866 == 0 && func_80145258(a) == 0) return;
+    if (D_801EC866 == 0 && actorInRange(a) == 0) return;
     if (D_801EC7D2 == 0 && D_8025D0B0 != 0) {
         p = a->unkD4;
         if (p == NULL || p->unk02 == -1 || D_8029999C[p->unk02].unk00 == 0) {
-            func_80133BD0(a);
+            animStep(a);
         }
     }
     if (a->unk26 == 0) {
         return;
     }
-    D_801EC870 = 0;
-    if (D_801EC87C == 1 || D_8026A144 == 0) {
+    gMtxLoadDepth = 0;
+    if (D_801EC87C == 1 || gDrawUseStatMtx == 0) {
         func_801C61A0(m2, a->unk34.x, a->unk34.y, a->unk34.z);
         mtxStackPush(m2);
         p = a->unkD4;
@@ -830,22 +830,22 @@ void func_801437E4(Actor *a) {
         }
         quatToMtx(&a->unk9C, m0);
         mtxStackPush(m0);
-        D_80263AB0.unk00 = a->unkBC.x;
-        D_80263AB0.unk04 = a->unkBC.y;
-        D_80263AB0.unk08 = a->unkBC.z;
-        D_80269EC0[0].unk00 = D_80269EC0[0].unk04 = D_80269EC0[0].unk08 = 1.0f;
-        D_801EC868 = 0;
+        gDrawScale.unk00 = a->unkBC.x;
+        gDrawScale.unk04 = a->unkBC.y;
+        gDrawScale.unk08 = a->unkBC.z;
+        gMdlScale[0].unk00 = gMdlScale[0].unk04 = gMdlScale[0].unk08 = 1.0f;
+        gMdlDepth = 0;
         val = 0.0f;
         if (a->unkDC != NULL && a->unkDC->unk48 != 0) {
             val = a->unkDC->unk4C;
         }
     }
-    D_80269F38 = a;
-    D_801EC87A = a->unk26;
+    gDrawActor = a;
+    gDrawActorAlpha = a->unk26;
     if (a->unkC8->unk0C != NULL) {
-        func_80143AFC(a->unkC8->unk0C, val, 0, 0);
+        mdlDrawNode(a->unkC8->unk0C, val, 0, 0);
     }
-    if (D_801EC87C == 1 || D_8026A144 == 0) {
+    if (D_801EC87C == 1 || gDrawUseStatMtx == 0) {
         mtxStackPop();
         mtxStackPop();
         if (a->unkD4 != NULL && a->unkD4->unk18.f != 0.0f) {
@@ -861,7 +861,7 @@ extern MtxF    D_80284D74;
 
 extern void mtxStackCopyTop(void);
 extern void func_80153588(MdlNode *m);
-extern void func_801528E0(MdlNode *m);
+extern void meshDraw(MdlNode *m);
 extern void guMtxXFMF(f32 mf[4][4], f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *oz);
 
 /* Draws one node of an actor's model and recurses into its child (unk34) and
@@ -874,7 +874,7 @@ extern void guMtxXFMF(f32 mf[4][4], f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *
  * is converted and loaded, and the node's display list or its deform mesh is
  * drawn. After that the points riding the node (Sub, unk3C) are given their
  * size, alpha and world position, and the matrix is popped again. With
- * D_8026A144 set (an actor that carries a ready-made matrix, D_80263ABC) no
+ * gDrawUseStatMtx set (an actor that carries a ready-made matrix, gDrawStatMtx) no
  * matrix is built: that one is copied into the frame's matrix buffer instead.
  *
  * The spellings the ROM requires:
@@ -887,11 +887,11 @@ extern void guMtxXFMF(f32 mf[4][4], f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *
  *   0x8014470C, 0x80144728). Written once, the load-and-bump of gDisplayListHead
  *   shares a cse block with those five sites, cse replaces all five loads
  *   with the register (as it does for consecutive commands everywhere else,
- *   func_801431AC above included), and the function is 14 instructions short.
+ *   drawScene above included), and the function is 14 instructions short.
  *   cse.c ends a block only at a CODE_LABEL, and the label that does it here
  *   is the join of the two arms, which exists through both cse passes and is
  *   deleted when the tails are merged. The tails have to match to the end for
- *   that: with `D_801EC870++` after the join instead, or D_801EC86C bumped in
+ *   that: with `gMtxLoadDepth++` after the join instead, or gFrameMtxCount bumped in
  *   a statement of its own, the block comes out in another order (993/1023).
  * - `abs()` and then a second statement for the division, as func_80145298
  *   has it: abs is one insn (mips.md's abssi2), an `if` would end the block.
@@ -909,9 +909,9 @@ extern void guMtxXFMF(f32 mf[4][4], f32 x, f32 y, f32 z, f32 *ox, f32 *oy, f32 *
  * - The guMtxXFMF call in the Sub loop reads `m->sub->unk08`, the first
  *   entry's, for every entry: the ROM does not add the loop's offset
  *   (0x80144870). That is how it is.
- * - D_80263ABC is the s32 func_801437E4 stores from the actor; here it is the
+ * - gDrawStatMtx is the s32 actorDraw stores from the actor; here it is the
  *   address of a matrix. */
-void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d) {
+void mdlDrawNode(MdlNode *m, f32 t, s16 c, s16 d) {
     Quat q;
     f32 m0[16];
     f32 m1[16];
@@ -933,7 +933,7 @@ void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d) {
     sx = 1.0f;
     sy = 1.0f;
     sz = 1.0f;
-    if (D_801EC87C == 1 || D_8026A144 == 0) {
+    if (D_801EC87C == 1 || gDrawUseStatMtx == 0) {
         i1 = -1;
         if (m->nPos >= 2) {
             lo = 0;
@@ -1068,65 +1068,65 @@ void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d) {
             quatSlerp(&m->rot[i1], &m->rot[i0], frac, &q);
             quatToMtx(&q, m0);
             if (m->unk3C != NULL && m->unk3C->unk21 != 0) {
-                quatMul(&func_8017DBA0(m->unk3C->unk21)->act.unk9C, &D_80269F38->unk9C, &q);
+                quatMul(&func_8017DBA0(m->unk3C->unk21)->act.unk9C, &gDrawActor->unk9C, &q);
             }
         } else {
             quatToMtx((Quat *)m->rot, m0);
             if (m->unk3C != NULL && m->unk3C->unk21 != 0) {
-                quatMul(&func_8017DBA0(m->unk3C->unk21)->act.unk9C, &D_80269F38->unk9C, (Quat *)m->rot);
+                quatMul(&func_8017DBA0(m->unk3C->unk21)->act.unk9C, &gDrawActor->unk9C, (Quat *)m->rot);
             }
         }
 
-        func_801C61A0(m2, px * D_80263AB0.unk00 * D_80269EC0[D_801EC868].unk00,
-                          py * D_80263AB0.unk04 * D_80269EC0[D_801EC868].unk04,
-                          pz * D_80263AB0.unk08 * D_80269EC0[D_801EC868].unk08);
+        func_801C61A0(m2, px * gDrawScale.unk00 * gMdlScale[gMdlDepth].unk00,
+                          py * gDrawScale.unk04 * gMdlScale[gMdlDepth].unk04,
+                          pz * gDrawScale.unk08 * gMdlScale[gMdlDepth].unk08);
         m0[12] = m2[12];
         m0[13] = m2[13];
         m0[14] = m2[14];
         m0[15] = m2[15];
         mtxStackPush(m0);
-        func_801C5F20(m1, sx * D_80263AB0.unk00, sy * D_80263AB0.unk04, sz * D_80263AB0.unk08);
+        func_801C5F20(m1, sx * gDrawScale.unk00, sy * gDrawScale.unk04, sz * gDrawScale.unk08);
         mtxStackPush(m1);
     }
 
-    D_801EC8E4 = 0;
+    gDrawStateDirty = 0;
     if (D_801EC7E4 == 0) {
         if (m->flags.h.h32 & 4) {
             if (D_801EC7E2 == 0) {
                 D_801EC7E2 = 1;
-                D_801EC8E4 = 1;
+                gDrawStateDirty = 1;
             }
         } else {
             if (D_801EC7E2 == 1) {
                 D_801EC7E2 = 0;
-                D_801EC8E4 = 1;
+                gDrawStateDirty = 1;
             }
         }
         if (m->flags.h.h32 & 2) {
             if (D_801EC7E3 == 0) {
                 D_801EC7E3 = 1;
-                D_801EC8E4 = 1;
+                gDrawStateDirty = 1;
             }
             if (m->unk18 == NULL) {
                 D_801EC7E3 = 1;
             }
-            frac = (f32)D_801EC87A / 100.0f;
+            frac = (f32)gDrawActorAlpha / 100.0f;
             frac = frac * (f32)m->unk0D;
             if (255.0f < frac) {
                 frac = 255.0f;
             }
             alpha = (s32)frac;
-            if (alpha != D_801EC878) {
-                D_801EC8E4 = 1;
+            if (alpha != gDrawAlpha) {
+                gDrawStateDirty = 1;
             }
-            D_801EC878 = alpha;
+            gDrawAlpha = alpha;
         } else {
             if (D_801EC7E3 == 1) {
                 D_801EC7E3 = 0;
-                D_801EC8E4 = 1;
+                gDrawStateDirty = 1;
             }
         }
-        if (D_801EC8E4 != 0) {
+        if (gDrawStateDirty != 0) {
             func_8013A874();
         }
     } else {
@@ -1135,26 +1135,26 @@ void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d) {
         g->w1 = m->unk0D | 0xFFFFFF00;
     }
 
-    if (D_801EC87C == 1 || D_8026A144 == 0) {
+    if (D_801EC87C == 1 || gDrawUseStatMtx == 0) {
         mtxStackCopyTop();
-        guMtxF2L(D_80284D74.m, (Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C);
-        if (D_801EC87C == 1 && D_80263ABC != 0) {
-            guMtxF2L(D_80284D74.m, (Mtx *)D_80263ABC);
+        guMtxF2L(D_80284D74.m, (Mtx *)(D_8025D0C0 + 0x80) + gFrameMtxCount);
+        if (D_801EC87C == 1 && gDrawStatMtx != 0) {
+            guMtxF2L(D_80284D74.m, (Mtx *)gDrawStatMtx);
         }
         {
             Gfx *g = gDisplayListHead++;
             g->w0 = 0x01040040;
-            g->w1 = (u32)((Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C++) - 0x80000000;
+            g->w1 = (u32)((Mtx *)(D_8025D0C0 + 0x80) + gFrameMtxCount++) - 0x80000000;
         }
-        D_801EC870++;
+        gMtxLoadDepth++;
     } else {
-        ((Mtx *)(D_8025D0C0 + 0x80))[D_801EC86C] = *(Mtx *)D_80263ABC;
+        ((Mtx *)(D_8025D0C0 + 0x80))[gFrameMtxCount] = *(Mtx *)gDrawStatMtx;
         {
             Gfx *g = gDisplayListHead++;
             g->w0 = 0x01040040;
-            g->w1 = (u32)((Mtx *)(D_8025D0C0 + 0x80) + D_801EC86C++) - 0x80000000;
+            g->w1 = (u32)((Mtx *)(D_8025D0C0 + 0x80) + gFrameMtxCount++) - 0x80000000;
         }
-        D_801EC870++;
+        gMtxLoadDepth++;
     }
 
     if (m->unk18 != NULL) {
@@ -1183,7 +1183,7 @@ void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d) {
                 g->w0 = 0xB6000000;
                 g->w1 = 0x00020000;
             }
-            func_801528E0(m);
+            meshDraw(m);
         }
     }
 
@@ -1191,9 +1191,9 @@ void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d) {
         for (k = 0; k < m->nSub; k++) {
             part = m->sub[k].unk04;
             if (part != NULL) {
-                part->unk18 = (s32)((f32)m->sub[k].unk0E * D_80263AB0.unk00 * sx);
-                m->sub[k].unk04->unk1A = (s32)((f32)m->sub[k].unk10 * D_80263AB0.unk04 * sy);
-                sa = m->unk0D * D_80269F38->unk26 / 100;
+                part->unk18 = (s32)((f32)m->sub[k].unk0E * gDrawScale.unk00 * sx);
+                m->sub[k].unk04->unk1A = (s32)((f32)m->sub[k].unk10 * gDrawScale.unk04 * sy);
+                sa = m->unk0D * gDrawActor->unk26 / 100;
                 m->sub[k].unk04->unk20 = (sa < 0x100) ? sa : 0xFF;
                 if (sa >= 0xFF) {
                     m->sub[k].unk04->unk21 = m->sub[k].unk04->unk21 & 0xFE;
@@ -1222,25 +1222,25 @@ void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d) {
         g->w0 = 0xBD000000;
         g->w1 = 0;
     }
-    D_801EC870--;
-    if (D_801EC87C == 1 || D_8026A144 == 0) {
+    gMtxLoadDepth--;
+    if (D_801EC87C == 1 || gDrawUseStatMtx == 0) {
         mtxStackPop();
         if (m->unk34 != NULL) {
-            D_801EC868++;
-            D_80269EC0[D_801EC868].unk00 = sx;
-            D_80269EC0[D_801EC868].unk04 = sy;
-            D_80269EC0[D_801EC868].unk08 = sz;
-            func_80143AFC(m->unk34, t, c, d);
-            D_801EC868--;
+            gMdlDepth++;
+            gMdlScale[gMdlDepth].unk00 = sx;
+            gMdlScale[gMdlDepth].unk04 = sy;
+            gMdlScale[gMdlDepth].unk08 = sz;
+            mdlDrawNode(m->unk34, t, c, d);
+            gMdlDepth--;
         }
         mtxStackPop();
         if (m->unk38 != NULL) {
-            func_80143AFC(m->unk38, t, c, d);
+            mdlDrawNode(m->unk38, t, c, d);
         }
     }
 }
 
-/* Clamps the deform mesh's wave table back after func_80144F0C has pushed it.
+/* Clamps the deform mesh's wave table back after meshWaveUv has pushed it.
  * For each triangle it measures the widest spread of the three vertices' wave
  * pairs, converts that against the triangle's largest extent in x and in z
  * (scaled by the actor's unkBC/unkC4 when those are set), adds the resulting
@@ -1252,7 +1252,7 @@ void func_80143AFC(MdlNode *m, f32 t, s16 c, s16 d) {
  * is the write cursor the update loop leaves pointing past the triangle, so
  * the fix-up loops address it as w[-1..-3]. Keeping them separate is what
  * gives the ROM's two loop registers for the reads plus the running one. */
-void func_80144AF8(Actor *a, f32 sx, f32 sz) {
+void meshScrollUv(Actor *a, f32 sx, f32 sz) {
     Vec3f *p[3];
     MdlNode *mdl;
     Uv *w;
@@ -1360,7 +1360,7 @@ void func_80144AF8(Actor *a, f32 sx, f32 sz) {
  * that vertex's u16 pair. D_801EC8F0 selects between the additive "ripple"
  * pass and the absolute "flow" pass, which rebases each pair off the stored
  * base pair instead of adding to it. */
-void func_80144F0C(MdlNode *m) {
+void meshWaveUv(MdlNode *m) {
     Uv *wave;
     Uv *base;
     s32 i;
@@ -1398,7 +1398,7 @@ void func_80144F0C(MdlNode *m) {
  * local array the body never reads -- cc1 still assigns BLKmode locals their
  * slot at -O2, so the declaration has to stay for the frame to come out the
  * ROM's size. */
-s32 func_80145258(Actor *a) {
+s32 actorInRange(Actor *a) {
     f32 scratch[16];
     f32 d;
 

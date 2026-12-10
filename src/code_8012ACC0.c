@@ -81,7 +81,7 @@ f32 sqrtf(f32 x);
 f32 func_8015B524(Vec3f *pos, struct ObjPlane **arg1, void **arg2, struct ActCol *col);
 
 void func_8018C700(s16 arg0, s32 arg1);
-void func_801B7764(Vec3f *pos, s32 arg1, s32 arg2);
+void pclBurst(Vec3f *pos, s32 arg1, s32 arg2);
 void func_8014A50C(struct ObjB *o, char *name, s32 x, s32 y, s32 depth, s32 arg5);
 void *textPrint(s16 x, s16 y, u8 r, u8 g, u8 b, u8 a, f32 sx, f32 sy, u8 state, void *text, u8 centered);
 
@@ -243,7 +243,7 @@ void func_8012B048(Seq *seq, SeqStep *step) {
         }
         if (step->unk02 == 1) {
             actor->unkDC->unk08 = 0;
-            func_80133998(actor, step->unk0C.s.unk00, step->unk0C.s.unk02, 0, step->unk18);
+            animPlay(actor, step->unk0C.s.unk00, step->unk0C.s.unk02, 0, step->unk18);
             if (step->unk04 == 0) {
                 step->unk08 = 1;
             }
@@ -254,35 +254,35 @@ void func_8012B048(Seq *seq, SeqStep *step) {
         }
         break;
     case 1:
-        D_8028F9C8.unk1B4 = 0;
+        gCamera.unk1B4 = 0;
         switch (step->unk0A) {
         case -1:
-            D_801F95C0 = D_8028F9C8.unk100;
-            D_801F95C4 = D_8028F9C8.unk108;
-            D_8028F9C8.unk100 = &step->unk0C.v;
-            D_8028F9C8.unk108 = &D_801ED3C4;
+            D_801F95C0 = gCamera.unk100;
+            D_801F95C4 = gCamera.unk108;
+            gCamera.unk100 = &step->unk0C.v;
+            gCamera.unk108 = &D_801ED3C4;
             break;
         case 0:
-            D_8028F9C8.unk100 = &D_802902D8.unk34;
-            D_8028F9C8.unk108 = &D_802902D8.unk58;
+            gCamera.unk100 = &D_802902D8.unk34;
+            gCamera.unk108 = &D_802902D8.unk58;
             break;
         default:
-            D_8028F9C8.unk100 = &D_802996E8[step->unk0A - 1].actor.unk34;
-            D_8028F9C8.unk108 = &D_802996E8[step->unk0A - 1].actor.unk58;
+            gCamera.unk100 = &D_802996E8[step->unk0A - 1].actor.unk34;
+            gCamera.unk108 = &D_802996E8[step->unk0A - 1].actor.unk58;
             if (step->unk0C.f != 0.0f) {
-                D_8028F9C8.unk004.unk34 = *D_8028F9C8.unk100;
+                gCamera.unk004.unk34 = *gCamera.unk100;
             }
             break;
         }
         break;
     case 3:
         if (step->unk0A == -1) {
-            d.x = sinf(D_8028F8E0.unk78.y - 1.570796327) * step->unk0C.f;
+            d.x = sinf(gCamEye.unk78.y - 1.570796327) * step->unk0C.f;
             d.y = 0.0f;
-            d.z = cosf(D_8028F8E0.unk78.y - 1.570796327) * step->unk0C.f;
-            D_8028F8E0.unk58.x += d.x;
-            D_8028F8E0.unk58.y += d.y;
-            D_8028F8E0.unk58.z += d.z;
+            d.z = cosf(gCamEye.unk78.y - 1.570796327) * step->unk0C.f;
+            gCamEye.unk58.x += d.x;
+            gCamEye.unk58.y += d.y;
+            gCamEye.unk58.z += d.z;
         } else {
             if (step->unk0A == 0) {
                 actor = &D_802902D8;
@@ -308,13 +308,13 @@ void func_8012B048(Seq *seq, SeqStep *step) {
         switch (step->unk0A) {
         case -7:
             pos = &D_802996E8[1].actor.unk34;
-            func_801B66D4(0xF, &step->unk0C.v, &D_801ED3C4, 0, 0);
-            func_801B7764(&step->unk0C.v, 5, 0x13);
+            pclSpawn(0xF, &step->unk0C.v, &D_801ED3C4, 0, 0);
+            pclBurst(&step->unk0C.v, 5, 0x13);
             for (i = 0; i < 10; i++) {
                 d.x = randInt(11) - 5;
                 d.z = randInt(11) - 5;
                 d.y = randInt(6) + 3;
-                p = func_801B66D4(0x10, &step->unk0C.v, &d, 0, 0);
+                p = pclSpawn(0x10, &step->unk0C.v, &d, 0, 0);
                 if (p != NULL) {
                     p->act.unk24 = 5;
                     p->act.unkD0->unk18 = 0.6f;
@@ -338,20 +338,20 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             D_802996E8[(s32)step->unk0C.f - 1].actor.unk28 |= 0x11;
             D_8028FBD8.unk3C0.unk2C = &D_802902D8;
             pos = &D_8028FBD8.unk3C0.unk34;
-            func_801B7764(pos, 5, 0x13);
+            pclBurst(pos, 5, 0x13);
             break;
         case -2:
-            D_8028F9C8.unk1B4 = 0;
+            gCamera.unk1B4 = 0;
             if (step->unk02 == 1) {
-                D_801F9618 = *D_8028F9C8.unk100;
-                D_8028F9C8.unk108 = &D_801ED3C4;
-                D_8028F9C8.unk100 = &D_801F9618;
+                D_801F9618 = *gCamera.unk100;
+                gCamera.unk108 = &D_801ED3C4;
+                gCamera.unk100 = &D_801F9618;
             }
             pos = &D_801F9618;
             break;
         case -1:
-            pos = &D_8028F8E0.unk34;
-            D_8028F9C8.unk1A4 = 2;
+            pos = &gCamEye.unk34;
+            gCamera.unk1A4 = 2;
             break;
         case 0:
             pos = &D_802902D8.unk34;
@@ -378,20 +378,20 @@ void func_8012B048(Seq *seq, SeqStep *step) {
             if (step->unk04 == -1) {
                 step->unk08 = 1;
                 if (step->unk0A == -1) {
-                    D_8028F9C8.unk1A4 = 1;
+                    gCamera.unk1A4 = 1;
                 }
             }
         } else {
             vec3AccScaled(pos, &d, step->unk18 / dist);
         }
         if (step->unk0A == -2) {
-            vecXZCopy(&D_8028F9C8.unk004.unk34, &D_801F9618);
-            D_8028F9C8.unk004.unk34.y = D_8028F9C8.unk0EC = D_8028F9C8.unk100->y + D_8028F9C8.unk0E8;
+            vecXZCopy(&gCamera.unk004.unk34, &D_801F9618);
+            gCamera.unk004.unk34.y = gCamera.unk0EC = gCamera.unk100->y + gCamera.unk0E8;
             if (gGameState[0].level == 0x28) {
-                D_8028F9C8.unk004.unk34 = D_801F9618;
+                gCamera.unk004.unk34 = D_801F9618;
             }
         }
-        func_80165230();
+        camFaceLookAt();
         if (step->unk0A > 0) {
             actor = &D_802996E8[step->unk0A - 1].actor;
             if (actor->unk28 & 0x100) {
@@ -408,15 +408,15 @@ void func_8012B048(Seq *seq, SeqStep *step) {
         switch (step->unk0A) {
         case -2:
             if (step->unk02 == 1) {
-                D_801F9618 = *D_8028F9C8.unk100;
-                D_8028F9C8.unk108 = &D_801ED3C4;
-                D_8028F9C8.unk100 = &D_801F9618;
+                D_801F9618 = *gCamera.unk100;
+                gCamera.unk108 = &D_801ED3C4;
+                gCamera.unk100 = &D_801F9618;
             }
             pos = &D_801F9618;
             break;
         case -1:
-            pos = &D_8028F8E0.unk34;
-            D_8028F9C8.unk1A4 = 2;
+            pos = &gCamEye.unk34;
+            gCamera.unk1A4 = 2;
             break;
         case 0:
             pos = &D_802902D8.unk34;
@@ -435,14 +435,14 @@ void func_8012B048(Seq *seq, SeqStep *step) {
         step->unk08 = 1;
         if (step->unk00 == 1) {
             if (step->unk0A == -1) {
-                D_8028F9C8.unk100 = D_801F95C0;
-                D_8028F9C8.unk108 = D_801F95C4;
+                gCamera.unk100 = D_801F95C0;
+                gCamera.unk108 = D_801F95C4;
             }
-            D_8028F9C8.unk1B4 = 1;
+            gCamera.unk1B4 = 1;
         } else if (step->unk00 == 2 && step->unk0A == -1) {
-            D_8028F9C8.unk1A4 = 1;
+            gCamera.unk1A4 = 1;
         } else if (step->unk00 == 2 && step->unk0A == -2) {
-            D_8028F9C8.unk1B4 = 1;
+            gCamera.unk1B4 = 1;
         } else if (step->unk00 == 4) {
         } else if (step->unk00 == 5) {
             D_802996E8[step->unk0A - 1].ai.unk198 &= ~0x100;
@@ -472,12 +472,12 @@ s32 func_8012BCA8(void) {
     func_80177A14(0x3B);
     func_8014D548();
     D_801EC748 = 1;
-    D_8028F9C8.unk1B4 = 0;
+    gCamera.unk1B4 = 0;
     return 1;
 }
 
 void func_8012BD44(void) {
-    D_8028F9C8.unk1B4 = 0;
+    gCamera.unk1B4 = 0;
     if (D_802902D8.unkD4 != NULL) {
         if (D_802902D8.unkD4->unk04 == 0x13 && D_8028FBD8.unk12 == 8) {
             D_801EFCFC = 0;
@@ -486,15 +486,15 @@ void func_8012BD44(void) {
             D_8029F978.unk34.z = D_802902D8.unk34.z;
             D_8029F978.unk28 |= 0x19;
             func_80167604(0x14);
-            func_801B7764(&D_802902D8.unk34, 6, 0x13);
-            func_801B7764(&D_8029F978.unk34, 8, 0x15);
+            pclBurst(&D_802902D8.unk34, 6, 0x13);
+            pclBurst(&D_8029F978.unk34, 8, 0x15);
         } else if (D_802902D8.unkD4->unk04 == 0x14 && D_8028FBD8.unk12 == 10) {
             func_8018C700(-1, -1);
             D_8029F978.unkD8->unk058[0].unk1C = 15.0f;
         }
     }
     if (D_802004E0 == 199) {
-        vecXZCopy(&D_802902D8.unk34, &D_8028F8E0.unk34);
+        vecXZCopy(&D_802902D8.unk34, &gCamEye.unk34);
     } else if (D_802004E0 == 100) {
         func_8018C700(7, -1);
         D_8029F978.unkD8->unk058[0].unk1C = 15.0f;
@@ -527,7 +527,7 @@ void func_8012BEE0(void) {
 }
 
 void func_8012C124(void) {
-    D_8028F9C8.unk100 = &D_802996E8[0].actor.unk34;
+    gCamera.unk100 = &D_802996E8[0].actor.unk34;
     if (D_802996E8[0].actor.unkCC->unk00 < 20.0f && D_802996E8[0].actor.unkCC->unk00 != -1.0f) {
         D_802996E8[0].actor.unk58.y += 0.75;
     }
